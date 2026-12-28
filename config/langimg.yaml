@@ -215,6 +215,8 @@ segments:
       - [0xB2510, .data, lib_05] # 800C3D00: libpad PADIF's, PADPORTD's, libspu S_INI's (lib/psyq/src)
       - [0xB25C0, .data, lib_06] # 800C3DB0: libspu SPU's, S_M's, ZEROBUF's, S_N2P's (lib/psyq/src/libspu)
       - [0xB2B50, data, data_800C4340] # 800C4340
+      - [0xB2E30, .data, lib_07] # 800C4620: libapi PAD's, libc2 CTYPE_0's (lib/psyq/src)
+      - [0xB2ED0, data, data_800C46C0] # 800C46C0: libc2 SPRINTF's on
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
       - [0xB3110, .sdata, chunk_02] # 800C4900
@@ -318,12 +320,11 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D8588, name: lib_02 } # libgpu FONT's, SYS's
       # the developers' pad layer's (lib_03, lib_04: lib/psyq/langimg/input),
       # libpad's (lib_04: PADMAIN's, lib_05: PADCMD's, PADPORTD's; lib/psyq/src/libpad),
-      # the heap's (lib_07, lib/psyq/src/heap)
+      # the heap's and libapi's and libc2's (lib_07, lib/psyq/src)
       - { start: 0xB8758, type: .bss, vram: 0x800DE2E8, name: lib_03 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE398, name: lib_04 }
       - { start: 0xB8758, type: .bss, vram: 0x800DE440, name: lib_05 }
       - { start: 0xB8758, type: bss, vram: 0x800DE6C0, name: bss_800DE6C0 }
-      - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 }
-      - { start: 0xB8758, type: bss, vram: 0x800DE720, name: bss_800DE720 }
+      - { start: 0xB8758, type: .bss, vram: 0x800DE6E8, name: lib_07 } # the heap's, libapi FIRST's, PAD's, CHCLRPAD's, PATCH's, libc2 RAND's, PUTCHAR's
   # 0xB8758-0xB8810: zeros up to the end of the 2 KB sector, added by the Makefile
   - [0xB8758]

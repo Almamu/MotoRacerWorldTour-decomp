@@ -415,7 +415,7 @@ and `.bss`, then libgte MSC00's `.data`), lib_04 (libgte PATCHGTE's `.bss`, then
 pad layer's `.data` and `.bss`, then libpad PADMAIN's), lib_05 right after it
 (libpad PADIF's and PADPORTD's `.data`, PADCMD's and PADPORTD's `.bss`), `bss_801CEA20`
 after it (WAITRC2's commons on),
-`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's lib_00 first (SNMAIN's
+lib_10 (libapi COUNTER's, libc2 CTYPE_0's and PUTCHAR's `.data`, then `data_801C0A34`; the heap's and PUTCHAR's `.bss`, the last); the game's lib_00 first (SNMAIN's
 `.data` and `.sbss`, then libcd EVENT's and SYS's `.data`), `data_800BD010` and `sbss_800CC4C8` after it, lib_01
 right after that (libcd ISO9660's, CDREAD's and libpress's `.data`; ISO9660's
 `.bss`, after `bss_800D6150`'s), lib_02 right after it (libetc's, then libgpu FONT's and SYS's, their `.bss` after ISO9660's), then lib_03 (libgte MSC00's, CSTBL's and RATAN's `.data` and PATCHGTE's `.bss`,
@@ -425,10 +425,11 @@ modules), lib_04 right after it (the second object's, in its first module,
 `padana.c`, then libpad PADMAIN's), lib_05 right after it (libpad PADIF's,
 PADPORTD's and libspu S_INI's `.data`, libpad PADCMD's and PADPORTD's `.bss`),
 `bss_800DE6C0` after it (WAITRC2's commons on), lib_06 (libspu SPU's, S_M's, ZEROBUF's and S_N2P's) right after,
-`data_800C4340` after lib_06, and `bss_800DE720` after lib_07 (the heap's
-`.bss`); in the boot executable lib_06 (SPU's,
+`data_800C4340` after lib_06, and lib_07 (libapi PAD's and libc2 CTYPE_0's `.data`,
+then `data_800C46C0`; the heap's, libapi FIRST's, PAD's, CHCLRPAD's and PATCH's, libc2
+RAND's and PUTCHAR's `.bss`, the last); in the boot executable lib_06 (SPU's,
 S_INI's, S_M's, ZEROBUF's, S_RMP0's, then libsnd SSINIT's and SSSTART's),
-`data_801C0484` after it and `data_801C0974` after lib_08 (S_N2P's and
+`data_801C0484` after it and lib_08 (S_N2P's and
 libsnd VM_N2P's), and in `.bss` lib_08's (libsnd VM_INIT's, its own
 `_ss_spu_vm_rec`) between `bss_801CEA20` and lib_10's. The heap's globals are in
 `.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
@@ -462,6 +463,11 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libapi's BIOS call stubs: `A07`-`A13` (events), `A23`-`A25`, `A50`-`A54` (files), `A65`-`A69`, `A91`, `C58`, `C68`, `C73`, `C112`, `C114` (its version stamp), `L02`, `L03`, `L10`; `A36`, `A37` (the critical section's syscalls); `A39` (SetSp) | 21 (no `A39`, `A50`-`A52`, `A54`, `A65`-`A69`, `C112`) | 31 | psy-q-decomp `src/api/mips/*.s` and `src/api/gnu/{a66,c114}.s` as they are, with C114's 4.4 stamp in the boot executable; `C58` (`_exit`) and `A39` (SetSp) written here; `lib/psyq/src/libapi/` |
 | libc2's string functions: `BZERO`, `MEMCPY`, `MEMSET`, `STRCAT`, `STRCMP`, `STRCPY`, `STRLEN`, `STRNCMP`, `MEMCHR`, `PUTS`; libc's `MEMMOVE` | all but `MEMSET` | all | dcb_decomp's `src/main/psyq/libc2_*.c` (4.7) as they are, `MEMMOVE` psy-q-decomp's `src/c/memmove.c`; `STRLEN` with the pre970318 cc1 (970404's sets the NULL case's 0 from the count's register); `lib/psyq/src/libc2/`, `lib/psyq/src/libc/` |
 | libc2's `STRNCPY`, `ATOI_0` (`atoi`), `CTYPE_2` (`tolower`), `TODIGIT`; libc's `BCMP` | `BCMP` | all | no source has them: written here from the SDK objects; `ATOI_0` with the pre970318 cc1 (970404's sets the NULL case's 0 from the count's and schedules the multiply otherwise); `BCMP` compares before it steps (`while (*s1 == *s2) { s1++; s2++; ... }`) |
+| libapi's `FIRST` (`firstfile`; its statics, `.bss`) | | all | psy-q-decomp `src/api/gnu/first.c` as it is, `-O3` with the pre970318 cc1 as psy-q-decomp builds it; `lib/psyq/src/libapi/first.c` |
+| libapi's `PAD` (`ReadInitPadFlag` only; its `.data` and `.bss`), `CHCLRPAD` and `PATCH` (their `.bss` only) | | all | psy-q-decomp `src/api/pad.c` (VERSION 43) without what the game lacks (`PAD_LINKED_ONLY`), `src/api/gnu/chclrpad.s` and `patch.s`'s `.lcomm`s: the linker that made the executables left out the code nothing calls (PAD's but `ReadInitPadFlag`, all of CHCLRPAD's and PATCH's, which PAD's `PAD_init` and `InitPAD` call) but kept each module's data, the 0x30 bytes after FIRST's `.bss`; `lib/psyq/src/libapi/`, `lib/psyq/langimg/libapi/pad.c` |
+| libapi's `COUNTER` (`SetRCnt`, `ResetRCnt`; the addresses and masks, `.data`) | all | | psy-q-decomp `src/api/counter.c` without `GetRCnt`, `StartRCnt`, `StopRCnt` (`COUNTER_LINKED_ONLY`, padded with `MODULE_PAD16_SKEW` 0x9C), its counter's padding as named fields (970404's cc1 makes the unnamed bit-fields' struct 14 bytes, not 16); `lib/psyq/src/libapi/counter.c`, `lib/psyq/sces/libapi/counter.c` |
+| libc2's `CTYPE_0` (`_ctype_`, data only: 4.6's), `RAND` (`rand`; its seed, `.bss`), `PUTCHAR` (`_putchar`, `_putchar_flash`; the column and count, `.data`, the buffer, `.bss`) | `CTYPE_0`, `PUTCHAR` | all | `CTYPE_0`'s table and `RAND` written here from the SDK objects (the executables' have no `srand`); `PUTCHAR` dcb_decomp's `src/main/psyq/libc2_putchar.c` (4.7) without `putchar`. In the game PUTCHAR's `.data` is still in the data disassembly (`PUTCHAR_EXTERN_DATA`): it's after SPRINTF's, which isn't C (`data_800C46C0`); `lib/psyq/src/libc2/` |
+| libc's `QSORT` (`qsort`, its swap a static) | | all | no source has it: written here from the SDK object, with the pre970318 cc1 (970404's swaps the registers of the partition's index and last element; decomp-permuter found nothing closer with it); `lib/psyq/src/libc/qsort.c` |
 | libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libsn's `_OP_DELE`, `_OP_NEW`, `_OP_VDEL`, `_OP_VNEW` (`__builtin_delete`, `__builtin_new`, `__builtin_vec_delete`, `__builtin_vec_new`), `_NEW_HAN` (`__default_new_handler`; `__new_handler`, `.sdata`) | `_OP_DELE`, `_NEW_HAN` | all | no source has them: written here from the SDK objects (libgcc's); they come out the same with Sony's GNU toolchain, but `_OP_NEW`, which Sony assembled with ASPSX (one before 2.50: its `li` an `ori`, its epilogue's loads not in the `jr`'s delay slot): Sony's cc1, then maspsx (`--aspsx-version=2.34`) and GNU `as` (`MODULE_MASPSX`, Makefile). `_NEW_HAN` is built with `-G8`, its `__new_handler` small data as in Sony's object: lib_00's `.sdata`, which `ld` puts after every other object's, as psylink did (the end of the game's small data; in the boot executable, which has no other, right after `.data`, and its `.bin` takes `.sdata` too); `lib/psyq/src/libsn/` |
 | libgte's `REG13` (`SetGeomScreen`) | all | all | psy-q-decomp `src/gte/mips/reg13.s` as it is; `lib/psyq/src/libgte/reg13.s` |
@@ -676,9 +682,9 @@ sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
 "input" below).
 The 16-byte function after
 libapi's `A66` is libapi `PAD`'s `ReadInitPadFlag` (libcard's `InitCARD`
-calls it; it returns the first word of PAD's `.data`, `D_800C4620`, with
-PAD's 0x1F801040 and 0x1F801070 after it): named, `make sdk` links it from
-PAD alone. The boot executable's 8
+calls it; it returns the first word of PAD's `.data`, with PAD's 0x1F801040
+and 0x1F801070 after it): C now, the module's only code in the game, all of
+its data. The boot executable's 8
 bytes after libc2's `PUTS` (and `SETJMP`) were its `__CTOR_LIST__` and
 `__DTOR_LIST__` (a constructor and a destructor), split as a function:
 they're the `ctors` segment now, as in the game, and the library code ends

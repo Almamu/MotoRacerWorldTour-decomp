@@ -48,9 +48,9 @@
 
 #include "../src/libapi/l10.s"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SetRCnt);
+#include "libapi/counter.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ResetRCnt);
+#include "../src/libc2/ctype.c"
 
 #include "../src/libc2/bzero.c"
 
@@ -74,9 +74,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ResetRCnt);
 
 #include "../src/libc2/memchr.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar_flash);
+#include "../src/libc2/putchar.c"
 
 #include "../src/libapi/a53.s"
 

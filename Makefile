@@ -171,7 +171,7 @@ $(PSYQ_O3_MODULES): MODULE_CFLAGS := -O3
 $(PSYQ_O3_MODULES): MODULE_PAD16 := 1
 # libc2's and libc's modules in lib/psyq/src/ (but ATOI_0 and CTYPE_2, 4.6's,
 # which the executables have without their last word of padding) too.
-PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp libgte/ratan,build/$(t)/lib/psyq/src/$(m).o))
+PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libapi/first libc2/ctype libc/qsort libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp libgte/ratan,build/$(t)/lib/psyq/src/$(m).o))
 $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
 # A module the executables have without its first functions (the linker left
 # out what nothing calls) is padded as the whole one was: MODULE_PAD16_SKEW is
@@ -250,6 +250,20 @@ $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padcmd.o): MODULE_PAD_B
 # Sony's objects pad to 16 bytes (MODULE_PAD_BSS: the bytes).
 build/sces/lib/psyq/sces/libcd/c_004.o: MODULE_PAD_BSS := 8
 build/sces/lib/psyq/sces/libcd/c_011.o: MODULE_PAD_BSS := 12
+# libc2's RAND (its seed) and libapi's FIRST (its statics) the same way.
+build/langimg/lib/psyq/src/libc2/rand.o: MODULE_PAD_BSS := 12
+build/langimg/lib/psyq/src/libapi/first.o: MODULE_PAD_BSS := 8
+# libapi's COUNTER without GetRCnt, StartRCnt and StopRCnt (0x9C bytes,
+# between its two functions), padded as the whole one.
+build/sces/lib/psyq/sces/libapi/counter.o: MODULE_PAD16 := 1
+build/sces/lib/psyq/sces/libapi/counter.o: MODULE_PAD16_SKEW := 0x9C
+# libapi's FIRST as psy-q-decomp builds it: -O3 (its statics inlined) and the
+# pre970318 cc1.
+build/langimg/lib/psyq/src/libapi/first.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libc QSORT with it too: 970404's allocates its index and last element the
+# other way around.
+build/langimg/lib/psyq/src/libc/qsort.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -427,10 +441,9 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/data_801C0484.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_07.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_08.o \
-	$(BUILD)/sces/asm/sces/data/data_801C0974.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_09.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_10.o \
-	$(BUILD)/sces/asm/sces/data/bss_801CFDB8.bss.o
+	$(BUILD)/sces/asm/sces/data/data_801C0A34.data.o
 # Its resources: the files in src/sces/data/ as array initialisers
 # (tools/bin2c.py), which src/sces/resources.c includes.
 sces_RESOURCES := $(patsubst %,$(BUILD)/sces/%.inc,$(wildcard src/sces/data/*))
@@ -552,7 +565,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_06.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C4340.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_07.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800DE720.bss.o
+	$(BUILD)/langimg/asm/langimg/data/data_800C46C0.data.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
 # isn't known.
 langimg_WORD    := 0x0009F720
