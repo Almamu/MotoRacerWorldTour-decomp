@@ -68,6 +68,13 @@ struct Team {
     int m_riders;
 };
 extern Team *D_800C9EE0;
+// The names the menus' "f_team" entries show (another root of the game's file, D_800C9EE4; 12
+// bytes): by a seat's bike (Seat::m_01) or a race entry's m_50 (chunk_24)
+struct TeamName {
+    char *m_name;
+    u8 m_04[8];
+};
+extern TeamName *D_800C9EE4;
 
 struct RaceEntry {
     union {

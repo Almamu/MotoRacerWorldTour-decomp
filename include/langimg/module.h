@@ -130,6 +130,12 @@ struct GameMenuKeys {
     CModuleGameMenu *m_owner; // 0x8C
 };
 
+// The pause menu's script variables (14 words at its scene's m_varBuf + 8): what was chosen,
+// read by CModuleGameMenuFrame
+struct GameMenuVars {
+    int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
+};
+
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
@@ -175,6 +181,11 @@ struct CModuleMenu : CModuleKeep {
 
 extern ModuleVtEntry gCModuleVtable[] __asm__("_vt.7CModule");
 extern ModuleVtEntry gCModuleKeepVtable[];
+// The same, declared small so its address is one la (chunk_24)
+extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
+// The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user known (chunk_68b
+// defines them)
+extern int D_800CBE90, D_800CBE94;
 // gModuleRunner's m_nextId, m_time and m_list under names of their own (chunk_26 defines them)
 extern int gModuleNextId; // the next m_id
 // gModuleRunner's m_time, declared
@@ -225,6 +236,9 @@ int CModuleKeepFrame(CModuleKeep *k);         // 5: m_04 counted
 void CModuleKeepStop(CModuleKeep *k);         // 6
 void CModuleKeepDestroy(CModuleKeep *k);      // 7: then CModuleDestroy
 int CModuleKeepDetach(CModuleKeep *k);        // 21: 1
+// CModuleKeepStart declared int (CModuleGameMenuStart: with void, its first loads take other
+// registers)
+int CModuleKeepStartI(struct CModuleGameMenu *o, int a) asm("CModuleKeepStart");
 // The layout of its display set (display.h's DisplaySetLayout)
 int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap);
 int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...);

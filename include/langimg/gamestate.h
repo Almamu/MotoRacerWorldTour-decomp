@@ -12,9 +12,9 @@
 // loaded save back over it).
 //
 // Many of its fields have symbols of their own, as the game's other chunks
-// read them: gGameBike, gGameTrack and gGameMode, declared below, and, each
-// declared by its users (some as arrays or small, for their code), gGameSettings,
-// gGameChamps, gGameCurChamp, gGameFlagIndex, gGameSound, gSpeedUnits, gGameSetups,
+// read them: gGameBike, gGameTrack, gGameMode, gGameSettings and gGameSound, declared
+// below, and, each declared by its users (some as arrays or small, for their code),
+// gGameChamps, gGameCurChamp, gGameFlagIndex, gSpeedUnits, gGameSetups,
 // gGameTrackSetups, gGameRecords, gGameSeats, gGameRaceFlags, gGameFlagPtrs,
 // gGamePoints and gGameCheats. The fields whose meaning isn't clear keep their D_ symbols.
 // Plain names: no class is known.
@@ -168,6 +168,16 @@ extern int gGameMode;  // m_mode
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
 extern int gGameStateSmall asm("gGameState");
+// m_settings and its m_sound declared small (ints): their address one la
+extern int gGameSettingsSmall asm("gGameSettings");
+extern int gGameSoundSmall asm("gGameSound");
+// Fields with symbols of their own whose meaning isn't clear
+extern int D_800D49EC;                 // m_settings.m_150
+extern int D_800D5EC4;                 // m_162C
+extern int D_800D5F60;                 // m_16C8
+extern int D_800D5F64;                 // m_16CC
+extern int D_800D5F68;                 // m_16D0
+extern int D_800D5F6C;                 // m_16D4
 extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
 // &gGameState, declared void *: chunks 69-70 memcpy a save over the state through
 // it, which GCC expands inline when the pointer is typed (aligned)

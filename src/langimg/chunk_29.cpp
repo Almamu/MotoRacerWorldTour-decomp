@@ -69,7 +69,6 @@ struct Lp29 {
     s8 m_0C;
 };
 extern char *D_800C9E94; // a table of names
-extern char D_800D4798;
 extern int D_800CB2C0;
 char *func_8004B96C(int k);
 int func_8004B844(int a, int b);
@@ -192,9 +191,7 @@ SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char D_800C5F2C[];
 extern char D_800C5F48[];
 extern char D_800C5F4C[];
-extern char D_800D4798;
 extern char D_800CB1C0;
-extern int D_800D5F6C;
 extern int D_800CB2C0; // small
 extern int D_800CB2D8;
 extern int gModuleRunner_28 asm("gModuleRunner");
@@ -646,7 +643,6 @@ int func_8004AC78(int k) {
     return 1;
 }
 
-extern int D_800D5F60;
 extern int D_800D48A8[];  // the state by player (Tab28's 0x0C)
 extern int gGameChamps[]; // the championships' progress, 20 bytes each
 
