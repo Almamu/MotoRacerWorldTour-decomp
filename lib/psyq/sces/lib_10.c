@@ -2,7 +2,7 @@
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SsVabTransCompleted);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SpuIsTransferCompleted);
+#include "libspu/s_itc.c"
 
 #include "heap/heap.c"
 

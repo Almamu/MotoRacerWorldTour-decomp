@@ -1,6 +1,6 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", SpuSetReverbModeDepth);
+#include "libspu/s_srmd.c"
 
 #include "heap/heap.c"
 

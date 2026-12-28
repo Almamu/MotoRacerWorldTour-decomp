@@ -1,10 +1,10 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _spu_setReverbAttr);
+#include "libspu/s_sra.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SsUtSetReverbType);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuSetReverb);
+#include "libspu/s_sr.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SsUtReverbOff);
 
@@ -18,27 +18,25 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmDamperOff);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmFlush);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuSetNoiseVoice);
+#include "libspu/s_snv.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SpuSetAnyVoice);
+#include "libspu/s_sav.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuSetReverbVoice);
+#include "libspu/s_srv.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuSetKey);
+#include "libspu/s_sk.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuSetVoiceAttr);
+#include "libspu/s_sva.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _spu_note2pitch);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuGetVoiceEnvelope);
+#include "libspu/s_gvex.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _SsVmInit);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", SpuInitMalloc);
+#include "libspu/s_m_init.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _spu_setInTransfer);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_08", _spu_getInTransfer);
+#include "libspu/s_it.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_08", note2pitch2);
 

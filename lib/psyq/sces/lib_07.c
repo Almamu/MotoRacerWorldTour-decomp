@@ -32,4 +32,4 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsUtKeyOn);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SsUtSetReverbDepth);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_07", SpuSetReverbModeParam);
+#include "libspu/s_srmp.c"

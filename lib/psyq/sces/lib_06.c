@@ -12,7 +12,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", setRC2wait);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", chkRC2wait);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SpuClearReverbWorkArea);
+#include "libspu/s_crwa.c"
 
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_06", D_8014CCC0);
 
@@ -40,9 +40,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _spu_Fw1ts);
 
 #include "libspu/s_ini.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SpuDataCallback);
+#include "libspu/s_dcb.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SpuIsInAllocateArea_);
+#include "libspu/s_m_util.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsEnd);
 
@@ -54,7 +54,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SsInit);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsQuit);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SpuQuit);
+#include "libspu/s_q.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsSetSerialAttr);
 

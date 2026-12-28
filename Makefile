@@ -165,7 +165,12 @@ $(PSYQ_O3_MODULES): MODULE_PAD16 := 1
 # which the executables have without their last word of padding) too.
 PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/puts libc2/todigit libc/memmove libc/bcmp,build/$(t)/lib/psyq/src/$(m).o))
 $(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
-PSYQ_PRE := libspu/s_ini
+# A module the executables have without its first functions (the linker left
+# out what nothing calls) is padded as the whole one was: MODULE_PAD16_SKEW is
+# where its .text started in Sony's object. libspu SR_GAKS's SpuGetAllKeysStatus
+# was at 0xD4, after SpuRGetAllKeysStatus, and the game has 4 bytes after it.
+build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: MODULE_PAD16_SKEW := 0xD4
+PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_sav s_sk s_sr s_sra s_srmp s_stsa s_sva)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
 # default flags, padded as libspu's.
@@ -632,7 +637,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W) -I include -o $$@)
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
