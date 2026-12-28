@@ -112,9 +112,31 @@ CD_pos = 0x801BD968;
 CD_mode = 0x801BD96C;
 CD_com = 0x801BD96D;
 gInputStarted = 0x801BFD98;
+_padFuncNextPort = 0x801BFE5C;
+_padFuncGetTxd = 0x801BFE64;
+_padFuncCurrLimit = 0x801BFE68;
+_padFuncPtr2Port = 0x801BFE6C;
+_padFuncPort2Info = 0x801BFE70;
+_padFuncClrCmdNo = 0x801BFE80;
+_padFuncIntGun = 0x801BFE84;
+_padFuncSetGunPort = 0x801BFE88;
+_padFuncGetGunPos = 0x801BFE8C;
+_padInfoDir = 0x801BFE90;
+_padIntExec = 0x801BFE94;
+_padGunExec = 0x801BFE98;
+_padSioChan = 0x801BFE9C;
+_padSioState = 0x801BFEA0;
+_padTotalCurr = 0x801BFEA4;
+_padModeMtap = 0x801BFEA8;
+_padChanStart = 0x801BFEAC;
+_padChanStop = 0x801BFEB0;
+_padFixResult = 0x801BFEB4;
+padIntFunc = 0x801BFEE4;
 gSliceBuf = 0x801C0A60;
 // libspu S_SCA's XBSS common (nothing uses it): where psylink left 4 bytes,
 // after S_INI's _spu_RQ
+_startTime = 0x801CEA20;
+_waitTime = 0x801CEA24;
 SpuCommonError = 0x801CEA3C;
 // libsnd's XBSS commons nothing in the executable names otherwise (SSINIT's,
 // VM_F's, VM_INIT's, VS_VTB's), by the SDK objects' relocations

@@ -10396,6 +10396,32 @@ one asm share one register, so the grouping sets the pattern: chunk_53's
 `ModelSetMatrix` has `$t2, $t1, $t2, $t2, $t1` for the rotation's five words,
 the words at 8 and 12 in one asm.
 
+### Sony's GNU toolchain: a volatile field, an array's base, a module's .bss
+
+From libpad (PADMAIN, PADIF, PADPORTD, `lib/psyq/src/libpad/`), with
+cygnus-2.7.2's cc1:
+- A `volatile` pointer field keeps its store out of a loop's pointer
+  family: PADPORTD's `PadInitDirect` sets the answer buffer's pointer
+  through `p + 0x3C` (`$s0`) where the original goes through the next
+  field's pointer (`-4($a0)`). PADCMD needs that field `volatile` (it
+  loads it again after each store), the other modules don't
+  (`LIBPAD_RX`).
+- An array's element through a pointer of its own (`res =
+  &_padFixResult[chan]`) loads the index's shift before the array's
+  address; the same element written `_padFixResult[chan]` each time gets
+  the address first (loop-invariant motion builds the pointer itself).
+- Stores to distinct globals can come out of their order: the scheduler
+  moves them. The original's `_padInfoDir = padPorts` is after six other
+  stores in its code and first in its C (its address then loaded right
+  after the call before them).
+- A module's `.bss` padding as `SDK_PAD(".bss", n)` lands before cc1's
+  statics, which come out at the end of the file: `MODULE_PAD_BSS`
+  appends it after them.
+- `section` attributes aren't supported for this target, and
+  `-fno-common` puts a global without an initializer in `.data`: a
+  function still in asm reaches a static by a label set in a top-level asm
+  (`D_800DE440 = padBlockPtr`).
+
 ## Open problems
 
 - **Loops from 0 over a global array** (`lib/sound`), each field's

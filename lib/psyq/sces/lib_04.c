@@ -40,12 +40,4 @@
 
 #include "libpad/padentry.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _padSetVsyncParam);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_80140110);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_80140178);
-
-#include "libpad/pdmaiini.c"
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _padInitSioMode);
+#include "libpad/padmain.c"

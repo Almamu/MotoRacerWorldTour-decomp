@@ -590,17 +590,26 @@ def module_start(target, obj):
     """(address, size) of a module's .text in the normal build: where its
     first global symbol in .text is in build/<target>.elf, less its offset
     (an assembly module can start with words before it: a version stamp).
-    A module with only data (libspu's S_M, ZEROBUF, libgte's CSTBL) has none: (None, 0)."""
+    A module whose functions are all static (libpad's PADIF) is found by
+    one of them, whose name no other symbol of the executable has. A module
+    with only data (libspu's S_M, ZEROBUF, libgte's CSTBL) has none: (None, 0)."""
     d = (ROOT / obj).read_bytes()
     _, sections, _, _ = elf(ROOT / obj)
     toff, tsize, tidx = sections[".text"]
     if tsize == 0:
         return None, 0
+    exe = symtab((ROOT / "build" / f"{target}.elf").read_bytes())
     syms = sorted((v, n) for n, v, sz, sh, bind, _, typ in symtab(d) if sh == tidx and bind == 1)
+    addrs = {n: v for n, v, sz, sh, bind, _, typ in exe if bind == 1}
+    if not syms:
+        count = defaultdict(int)
+        for n, *_ in exe:
+            count[n] += 1
+        syms = sorted((v, n) for n, v, sz, sh, bind, _, typ in symtab(d)
+                      if sh == tidx and bind == 0 and typ == 2 and count[n] == 1)
+        addrs = {n: v for n, v, sz, sh, bind, _, typ in exe if typ == 2 and count[n] == 1}
     if not syms:
         sys.exit(f"{obj}: no global symbol in its .text")
-    addrs = {n: v for n, v, sz, sh, bind, _, typ in symtab((ROOT / "build" / f"{target}.elf").read_bytes())
-             if bind == 1}
     v, n = syms[0]
     return addrs[n] - v, tsize
 

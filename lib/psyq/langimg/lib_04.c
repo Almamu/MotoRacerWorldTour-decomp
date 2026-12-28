@@ -16,16 +16,4 @@
 
 #include "libpad/padentry.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", _padSetVsyncParam);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B0804);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B086C);
-
-#include "libpad/pdmaiini.c"
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", _padInitSioMode);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", func_800B0E1C);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_04", _padSioRW);
+#include "libpad/padmain.c"

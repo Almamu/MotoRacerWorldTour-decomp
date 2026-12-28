@@ -7,8 +7,10 @@
  * (VERSION), with dcb_decomp's 4.7 libpad (libpad_pdresres_2.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. The executables lack
  * _padSetCmd (PADCMD_NO_SETCMD). The block being read's pointer is the
- * module's .bss, which stays in the disassembly (PADCMD_PTR). */
+ * module's .bss (PADCMD_PTR; an executable whose copy has a function still in
+ * asm that uses it names it in a top-level asm). */
 
+#define LIBPAD_RX volatile
 #include "libpad.h"
 #include "sdkpad.h"
 
@@ -32,7 +34,14 @@
 
 extern int (*_padFuncChkEng)(PadPort *p);
 extern void (*_padFuncClrInfo)(PadPort *p);
+#ifndef PADCMD_PTR
+#define PADCMD_PTR padBlockPtr
+#endif
+#if PADCMD_PARTS & PADCMD_A
+static u_char *PADCMD_PTR;
+#else
 extern u_char *PADCMD_PTR;
+#endif
 
 int _padGetActSize(PadPort *p);
 int _padLoadActInfo(PadPort *p, u_char *buf);
