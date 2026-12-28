@@ -301,16 +301,15 @@ function or two: libpad's `PADCMD` is 4.3's (4.4's in the boot
 executable) without `_padSetCmd`; libsn's `SNMAIN` has its
 `__SN_ENTRY_POINT` but not `__do_global_dtors`, and its `__main` has
 `addiu $t0, $zero, 1` where the releases' has `ori` (SNMAIN is Sony's
-assembly, so `__main` is in `config/<target>/handwritten.txt`; both
-executables' `main` call it as g++ does, first); libgpu's `SYS`,
+assembly, hand-written here: "Modules in C"; both executables' `main` call
+`__main` as g++ does, first); libgpu's `SYS`,
 libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.
 
 What's left: nothing (0 of 327 functions in the game, 0 of 340 in the boot
 executable). Every `INCLUDE_ASM` in `lib/psyq/<target>/lib_*.c` is linked
-by `make sdk` (`build/sdk/<target>.sdk_functions.txt`) but SNMAIN's
-hand-written `__main`; what it can't link (libcd's, the developers' pad
+by `make sdk` (`build/sdk/<target>.sdk_functions.txt`); what it can't link (libcd's, the developers' pad
 layer, the heap) is C, "Modules in C" below.
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
@@ -406,13 +405,14 @@ pad layer (below) and the heap. The chunk's object then has `.data` or
 libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 `[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
 disassembled ones), and the piece before it is linked before the chunk, the
-rest after: the boot executable's `data_801BD884` before lib_02 (libpress's
+rest after: the boot executable's lib_00 first (libsn SNMAIN's `.data` and
+`.sbss`, then libcd CDROM's and EVENT's `.data`), `data_801BD8C8` before lib_02 (libpress's
 `.data`, then libetc's), `data_801BF058` after it (lib_03's last module's,
 libgte MSC00's, follows), `bss` before lib_04 (libgte PATCHGTE's `.bss`, then the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
-`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's `data_800BCF5C`
-before lib_00 (libcd EVENT's `.data`), `data_800BCF90` after it and before
-lib_01 (libpress's `.data`), lib_02 right after it (libetc's, then libgpu FONT's), `data_800BF1F0` after it, `bss_800D6150`
+`bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's lib_00 first (SNMAIN's
+`.data` and `.sbss`, then libcd EVENT's `.data`), `data_800BCF90` and `sbss_800CC4C8` after it, lib_01
+right after that (libpress's `.data`), lib_02 right after it (libetc's, then libgpu FONT's), `data_800BF1F0` after it, `bss_800D6150`
 before lib_03 (libgte MSC00's, CSTBL's and RATAN's `.data` and PATCHGTE's `.bss`,
 then the pad layer's first object's `.data` and `.bss`, in `pad.c`,
 then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
@@ -460,6 +460,7 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libsn's `_OP_DELE`, `_OP_VDEL`, `_OP_VNEW` (`__builtin_delete`, `__builtin_vec_delete`, `__builtin_vec_new`), `_NEW_HAN`'s `__default_new_handler` | `_OP_DELE`, `__default_new_handler` | all | no source has them: written here from the SDK objects (libgcc's); they come out the same with Sony's GNU toolchain (`_OP_NEW` doesn't: its `li` is an `ori` and its epilogue unscheduled, ASPSX's, so it stays asm). `_NEW_HAN`'s `__new_handler` is still in the data asm; `lib/psyq/src/libsn/` |
 | libgte's `REG13` (`SetGeomScreen`) | all | all | psy-q-decomp `src/gte/mips/reg13.s` as it is; `lib/psyq/src/libgte/reg13.s` |
+| libsn's `SNMAIN` (`__SN_ENTRY_POINT`, `__main`; the heap's bounds and psylink's table of the sections, `.data`; the saved return address, `.sbss`) | all | all | Sony's assembly, no source has it: `lib/psyq/src/libsn/snmain.s`, written here from the SDK object and the executables (`__main`'s `addiu` where the releases' have `ori`; no `__do_global_dtors`). The section bounds and sizes psylink computed (and the constructors' count) are `--defsym`s of each executable's link (`<target>_LDSYMS`, Makefile) from `ld`'s symbols: the game's `.text` from after its exception regions, its `.bss` from `D_800CC4C8` (4 bytes `ld` puts in `.sbss`, psylink in `.bss`), the boot executable's small data from libsn `_NEW_HAN`'s `__new_handler` (the end of `.data` here); `tools/shift_test.py` takes them as section bounds |
 | libetc's `VSYNC`, `INTR`, `INTR_VB`, `INTR_DMA`, `VMODE` (VSync, the interrupt callbacks, startIntrVSync, startIntrDMA, Set/GetVideoMode; their data) | all | all | psy-q-decomp `src/etc/*.c` (VERSION 44 in the boot executable, 43 in the game): `VSYNC` with 4.4's stamp in the boot executable, `INTR` without VSyncCallbacks, RestartCallback and GetIntrMask (the executables lack them; its `.text` unpadded, `SDK_PAD` on its `.data` and `.rodata`); `VSYNC` and `INTR` with the pre970318 cc1, as psy-q-decomp builds them; `lib/psyq/src/libetc/`. The game's lib_02 starts at VSync (it started in `INTR`, 0x800AB0A4, before), so the modules are in one chunk |
 | libc2's `PRINTF` (`printf`), `PRNT` (`prnt`, its formatter, with its strings and jump table) | all | | dcb_decomp's `src/main/psyq/libc2_printf.c`, `libc2_prnt.c` (4.7) with the character table by its name (`_ctype_`); `PRNT` with the pre970318 cc1 (970404's sets a zero from another register); `lib/psyq/src/libc2/` |
 | libgte's `MTX_01` (`ApplyRotMatrixLV`) | | all | Sony's assembly, no source has it: `lib/psyq/src/libgte/mtx_01.s`, written here (the GTE's MVMVA as `.word`s) |
@@ -654,7 +655,7 @@ including it, and defines its data:
 No open-source decompilation with a licence has the rest of what `make
 sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
 "input" below).
-SNMAIN's `__main` is Sony's assembly (above). The 16-byte function after
+The 16-byte function after
 libapi's `A66` is libapi `PAD`'s `ReadInitPadFlag` (libcard's `InitCARD`
 calls it; it returns the first word of PAD's `.data`, `D_800C4620`, with
 PAD's 0x1F801040 and 0x1F801070 after it): named, `make sdk` links it from

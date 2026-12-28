@@ -61,7 +61,8 @@ changed.
   MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
   from their C (`lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `lib/psyq/src/libgte/`), the rest disassembled
-  (`data_800BCF5C`, `data_800BCF90`, `data_800BF1F0`, ...).
+  (`data_800BCF90`, `data_800BF1F0`, ...), SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
+  `lib/psyq/src/libsn/snmain.s`.
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
@@ -333,9 +334,10 @@ psylink laid it out as two sections, each in link order:
 
 - **`.sbss`, 0x800C9F48-0x800CC4CC**: the game's files in link order (the
   sound engine's, the Cobjet file's matrix stack, chunk_06's frustum, ...,
-  chunk_71's), then the libraries' `.sbss`: SNMAIN's (`D_800CC4C0`, the
-  return address its startup keeps; Sony's SNMAIN.OBJ has a 4-byte
-  `.sbss`) and lib_07's. Everything `$gp` reaches in `.bss` is here
+  chunk_71's), then the libraries' `.sbss`: SNMAIN's (0x800CC4C0-0x800CC4C8,
+  the return address its startup keeps, `lib/psyq/src/libsn/snmain.s`; Sony's
+  SNMAIN.OBJ has a 4-byte `.sbss`, the executables 8 bytes) and 4 bytes
+  psylink counts as `.bss` (`D_800CC4C8`, `sbss_800CC4C8`). Everything `$gp` reaches in `.bss` is here
   (`0x800C9F48`-`0x800CBF20`, offsets up to 0x7830), but its sizes are
   mixed: chunk_02d's `gCobjetMatrixStack` is 0x400 bytes, chunk_06's
   `gFrustum` 0x15C.
@@ -503,10 +505,10 @@ The rest (the last disassembled runs, once every file was cut):
   instead, the word would have to be a variable of its own; that is the
   only reason for the choice.
 
-So the game's `.sbss` is all from C (0x800C9F48-0x800CC4C0). What's left
-disassembled is SNMAIN's 4 bytes (`D_800CC4C0`, `sbss_800CC4C0`, Sony's:
-its startup keeps the return address there) and lib_07's 8 bytes after it,
-both libraries' (`make sdk` links Sony's objects in their place).
+So the game's `.sbss` is all from C (0x800C9F48-0x800CC4C0), then SNMAIN's
+8 bytes (its startup keeps the return address there, `lib/psyq/src/libsn/snmain.s`).
+What's left disassembled is the 4 bytes after them (`D_800CC4C8`,
+`sbss_800CC4C8`), where psylink's `.bss` starts (SNMAIN's table says so).
 
 **What goes in `.bss`.** Not size alone (the game's `.bss` has 4-byte
 words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
@@ -626,7 +628,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs), its limit and state | `src/sces/vlc.s` (hand-written) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
-| 0x801BD884-0x801BD8A8 | the libraries' data (lib_00's first) | disassembled (`data_801BD884`) |
+| 0x801BD884-0x801BD8A8 | libsn SNMAIN's (lib_00): the heap's bounds, psylink's table of the sections | `lib/psyq/src/libsn/snmain.s` |
 | 0x801BD8A8-0x801BD8C8 | libcd CDROM's and EVENT's (lib_00) | `lib/psyq/src/libcd/cdrom.c`, `event.c` |
 | 0x801BD8C8-0x801BDCB8 | the libraries' data (lib_00, lib_01) | disassembled (`data_801BD8C8`) |
 | 0x801BDCB8-0x801BDD18 | libcd's streaming modules' (lib_01: C_002 to C_010) | `lib/psyq/src/libcd/c_0*.c` |
@@ -641,7 +643,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0484-0x801C0734 | the libraries' data (libspu S_RMP2's on) | disassembled (`data_801C0484`) |
 | 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
 | 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
-| 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
+| 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801CE668 | `.bss`: the libraries' (lib_00 to lib_03) | disassembled (`bss`) |
 | 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |
@@ -696,9 +698,9 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   0x801BD890: `.text` 0x80133334 and its size, `.data` 0x8014D0C0 and
   0x73994, `.bss` 0x801C0A60 and 0xF378) and the startup (it clears from
   `D_801C0A58` to `_end`, and sets `$gp` to 0x801C0A54) give psylink's
-  groups: `.data` to 0x801C0A54, one word of `.sdata` (zero, nothing names
-  it; it stays at the end of the disassembled `.data`, where `ld` lays out
-  the same bytes), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
+  groups: `.data` to 0x801C0A54, one word of `.sdata` (libsn `_NEW_HAN`'s
+  `__new_handler`, `__default_new_handler`; it stays at the end of the
+  disassembled `.data`, where `ld` lays out the same bytes), 8 bytes of `.sbss` (SNMAIN's), then `.bss`, whose first
   object is chunk_00's: `ld`'s default script also puts `.sbss` before
   `.bss`, and `.bss` in link order.
 - **The game's `.bss` is one buffer.** Its C++ globals without an

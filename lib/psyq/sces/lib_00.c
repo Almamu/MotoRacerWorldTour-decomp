@@ -1,8 +1,6 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __SN_ENTRY_POINT);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __main);
+#include "libsn/snmain.s"
 
 #include "../src/libsn/op_dele.c"
 

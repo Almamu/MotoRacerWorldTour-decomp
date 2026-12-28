@@ -365,6 +365,12 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # theirs that define their own (libpress's in lib_02, the pad layer's in
 # lib_04, the heap's in lib_10): the pieces before each linked before its
 # chunk, the rest after.
+# SNMAIN's bounds (langimg_LDSYMS): the small data from libsn _NEW_HAN's
+# __new_handler (.sdata to psylink, the end of .data here), the .bss ld's.
+sces_LDSYMS := --defsym=__psyq_text_start=_ftext --defsym=__psyq_text_len=__CTOR_LIST__-_ftext \
+	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=__new_handler --defsym=__psyq_data_len=__new_handler-_fdata \
+	--defsym=__psyq_sbss_start=__bss_start '--defsym=__psyq_bss_start=ADDR(.bss)' '--defsym=__psyq_bss_len=SIZEOF(.bss)' \
+	'--defsym=__psyq_ctors_count=(__DTOR_LIST__-__CTOR_LIST__)/4'
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -374,7 +380,6 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
-	$(BUILD)/sces/asm/sces/data/data_801BD884.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/asm/sces/data/data_801BD8C8.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
@@ -382,7 +387,6 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/asm/sces/data/data_801BF058.data.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
-	$(BUILD)/sces/asm/sces/data/sbss.sbss.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
 	$(BUILD)/sces/asm/sces/data/data_801BFE54.data.o \
@@ -414,7 +418,17 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # checks the chunks are all there, in config/langimg.yaml's order). The
 # per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
 # data, splat's head, chunk_01b, the -G0 files' and the PsyQ libraries'
-# (data_800BCF5C), before every .sdata.
+# (from libsn SNMAIN's, lib_00), before every .sdata.
+# libsn SNMAIN's section bounds and sizes, which psylink computed
+# (lib/psyq/src/libsn/snmain.s), from ld's symbols and the objects': .text
+# from after the exception regions (src/langimg/text_table.s) to the
+# constructors, .data to the small data ($gp's base, ld's _gp less its bias),
+# .sbss from its start and .bss from the 4 bytes after SNMAIN's .sbss
+# (D_800CC4C8: .sbss to ld, .bss to psylink) to the end; the constructors' count.
+langimg_LDSYMS := --defsym=__psyq_text_start=_ftext+0x20 --defsym=__psyq_text_len=__CTOR_LIST__-_ftext-0x20 \
+	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=_gp-0x7FF0 --defsym=__psyq_data_len=_gp-0x7FF0-_fdata \
+	--defsym=__psyq_sbss_start=__bss_start --defsym=__psyq_bss_start=D_800CC4C8 --defsym=__psyq_bss_len=_end-D_800CC4C8 \
+	'--defsym=__psyq_ctors_count=(__DTOR_LIST__-__CTOR_LIST__)/4'
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
@@ -484,7 +498,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_70b.o \
 	$(BUILD)/langimg/src/langimg/chunk_71b.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \
-	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C0.sbss.o \
 	$(BUILD)/langimg/src/langimg/chunk_72d.o \
 	$(BUILD)/langimg/src/langimg/chunk_72e.o \
 	$(BUILD)/langimg/src/langimg/chunk_72b.o \
@@ -497,9 +510,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/helpers.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF90.data.o \
+	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C8.sbss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BF1F0.data.o \
@@ -610,10 +623,10 @@ clean:
 # Each executable: the objects in link order, with ld's default script (see
 # sces_OBJECTS). -N keeps .data right after .rodata (no page alignment).
 $(BUILD)/langimg.elf: $(langimg_OBJECTS)
-	$(LD) -EL -N -Ttext=$(langimg_LOAD) -e $(langimg_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) -o $@ $(langimg_OBJECTS)
+	$(LD) -EL -N -Ttext=$(langimg_LOAD) -e $(langimg_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(langimg_LDSYMS) -o $@ $(langimg_OBJECTS)
 
 $(BUILD)/sces.elf: $(sces_OBJECTS)
-	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) -o $@ $(sces_OBJECTS)
+	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(sces_LDSYMS) -o $@ $(sces_OBJECTS)
 
 # LANGIMG.DAT: the 16-byte header, written from the ELF (it isn't linked),
 # then the image: what ld loads (.text, .rodata, .data, .sdata), in whole

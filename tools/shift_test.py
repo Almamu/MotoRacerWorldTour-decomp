@@ -42,6 +42,7 @@ reached through $gp and the first .bss is in reach of it. A target with no
 import argparse
 import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -147,7 +148,7 @@ def link_objects(target, objects, kind, pad, out):
     objects.insert(i + 1 if kind == "text" else i, pad_object(kind, pad))
     cmd = [binutil("ld"), "-EL", "-N", "-Ttext=" + paths.make_var(f"{target}_LOAD"),
            "-e", paths.make_var(f"{target}_ENTRY"), "--no-warn-rwx-segments", "-Map", out[:-4] + ".map",
-           "-o", out] + objects
+           *shlex.split(paths.make_var(f"{target}_LDSYMS") or ""), "-o", out] + objects
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     return r.returncode == 0, r.stderr
 
@@ -168,11 +169,18 @@ def unique(symbols):
 # The bounds ld's own script defines where a section starts.
 LD_MARKERS = {"_ftext", "_fdata", "_edata", "edata", "_fbss", "__bss_start"}
 
+# libsn SNMAIN's copy of psylink's section bounds (lib/psyq/src/libsn/snmain.s,
+# from the --defsym'd __psyq_* symbols, <target>_LDSYMS in the Makefile): where
+# a section starts stays before the padding, as ld's markers do, and the
+# sections' sizes grow with it.
+PSYLINK_STARTS = {"__text", "__data", "__bss"}
+PSYLINK_SIZES = {"__textlen", "__datalen", "__bsslen"}
+
 
 def marker_name(n):
     """splat's segment and section bounds and ld's, which stay before the
     padding."""
-    return n.startswith("__romPos") or n in LD_MARKERS or (n.startswith(("main_", "header_")) and
+    return n.startswith(("__romPos", "__psyq_")) or n in LD_MARKERS or (n.startswith(("main_", "header_")) and
                                                            n.endswith(("_START", "_END", "_VRAM", "_SIZE")))
 
 
@@ -249,6 +257,9 @@ def compare(target, old, new, kind, pad, limit):
     keys = [v for v, n in named]
     symvals = set(keys)
 
+    # A section starts at the padding: what refers to its start stays.
+    starts_at_pad = any(v == P and marker_name(n) for n, (v, x) in syms.items())
+
     def where(a):
         i = bisect_right(keys, a) - 1
         if i < 0:
@@ -313,6 +324,8 @@ def compare(target, old, new, kind, pad, limit):
                         found.append(("differs", "%s: lui %08X -> %08X" % (where(a), w, nw)))
                     continue
                 naddr = (((nw & 0xFFFF) << 16) + lo_of(nword(base + ks[0] * 4))) & 0xFFFFFFFF
+                if naddr == addr == P and starts_at_pad:
+                    continue  # a section's start (SNMAIN's .bss clearing)
                 if naddr != exp(addr):
                     found.append(("hi/lo", "%s: %s 0x%08X (%s)" % (
                         where(a), "stays at" if naddr == addr else "moves to 0x%08X, not" % naddr, addr, where(addr))))
@@ -331,6 +344,8 @@ def compare(target, old, new, kind, pad, limit):
             elif (lo_img <= w <= hi_img and moves(w) and not (w & 3 and text_lo <= w < text_hi)
                   and not any(lo <= a < hi for lo, hi in NOT_POINTERS.get(target, []))):
                 # (an unaligned address in .text is no pointer: gTanTable's 0x80018001)
+                if nw == w == P and where(a) in PSYLINK_STARTS:
+                    continue
                 if nw != exp(w):
                     exact = w in symvals
                     found.append(("word" if exact else "word?", "%s: .word 0x%08X (%s)%s" % (
@@ -339,7 +354,8 @@ def compare(target, old, new, kind, pad, limit):
             elif code and op in LO_OPS and (nw ^ w) >> 16 == 0 and (nw - w) & 0xFFFF == pad & 0xFFFF:
                 pass  # the %lo of a moved address whose %hi is out of sight
             elif (nw != w and not (lo_img <= w <= hi_img)
-                  and not (name == ".header" and 0 < nw - w <= pad + 0x800)):  # a size, rounded to 2 KB
+                  and not (name == ".header" and 0 < nw - w <= pad + 0x800)  # a size, rounded to 2 KB
+                  and not (nw - w == pad and where(a) in PSYLINK_SIZES)):
                 found.append(("differs", "%s: %08X -> %08X" % (where(a) if a >= lo_img else "%s+0x%X" % (name, a - base), w, nw)))
     return P, found
 

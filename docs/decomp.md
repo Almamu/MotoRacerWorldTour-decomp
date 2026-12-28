@@ -589,8 +589,8 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   known). splat's configs have `[0x0, pad, header]` for them.
 - Every name the code uses is defined by an object: the end of `.bss` the
   startup code clears up to is `ld`'s `_end`; second names come from
-  `SECOND_NAME`; the BIOS's low memory (`0x80000004`) and `__main`'s constructor count
-  (1) are numbers in the startup asm, and 0x1 is `ignore:true` in the boot
+  `SECOND_NAME`; the BIOS's low memory (`0x80000004`) is a number in the
+  startup code (`__main`'s constructor count is `ld`'s, `<target>_LDSYMS`), and 0x1 is `ignore:true` in the boot
   executable's `symbol_addrs.txt` so splat doesn't make it a symbol in the
   data either. The game's INCLUDE_ASM dependencies come from `as`, and
   chunk_52's `.gcc_except_table` is removed from its object (the
@@ -658,7 +658,7 @@ function, no count and no terminator. psylink built them in the original
 from each file's `.ctors` and `.dtors`, in link order, and SNMAIN's
 `__main` calls the first list: its start is `__CTOR_LIST__`, its count
 psylink's `(.ctors end - .ctors start) / 4`, a number in `__main`'s code
-(0x13, 1). Nothing calls the second. The toolchain can't make them here:
+(0x13, 1), here `ld`'s (`<target>_LDSYMS`, Makefile). Nothing calls the second. The toolchain can't make them here:
 
 - GCC 2.91.66 for the PlayStation writes no `.ctors` section: it marks each
   file's `_GLOBAL_.I.*` and `_GLOBAL_.D.*` with collect2's set-vector stabs
@@ -675,7 +675,7 @@ psylink's `(.ctors end - .ctors start) / 4`, a number in `__main`'s code
 
 So each list is one hand-written `.rodata` object, linked first in
 `.rodata` (`ctors.o`), its entries named. A static initializer added or
-removed is a line here (and `__main`'s count, Sony's asm, changes with it).
+removed is a line here (`__main`'s count follows, `<target>_LDSYMS`).
 
 ## Hand-written assembly
 
@@ -706,17 +706,16 @@ in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py`
 counts the functions of a `hasm` segment as done, and `check` makes sure
 every `.s` in `src/` is a segment's or included by a source.
 
-Sony's libraries' hand-written code (SNMAIN's `__main`) is still in their
-disassembly (`asm/<target>/nonmatchings/lib_*`), listed in
-`config/<target>/handwritten.txt`.
+Sony's libraries' hand-written code (SNMAIN, the BIOS call stubs, ...) is
+source too, `lib/psyq/src/<library>/*.s` (docs/libraries.md, "Modules in C").
 
 `make sdk` links both the same way: `tools/psyq_link.py` works on the
 script splat would write for the Makefile's objects (each in `.text`,
 `.rodata` and the data sections it has) and puts the result back in
 command-line order (`build/sdk/<target>/<target>.objects`), the SDK
 objects' `.rdata` renamed `.rodata` and the addresses read back from the
-original given with `--defsym`. The game's SDK build links Sony's SNMAIN,
-which loads `$gp` from `__psyq_sdata.start`, read back as 0x800C46F0.
+original given with `--defsym`, and SNMAIN's section bounds as the
+Makefile's link has them (`<target>_LDSYMS`).
 
 ## Shifting
 
