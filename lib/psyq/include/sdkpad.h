@@ -9,6 +9,7 @@
 #ifndef SDKPAD_H
 #define SDKPAD_H
 
-#define SDK_PAD(section, bytes) __asm__("\t.section " section "\n\t.space " #bytes "\n\t.previous")
+#define SDK_PAD(section, bytes) SDK_PAD_(section, bytes) /* bytes a macro too */
+#define SDK_PAD_(section, bytes) __asm__("\t.section " section "\n\t.space " #bytes "\n\t.previous")
 
 #endif

@@ -36,17 +36,9 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _patch_gte);
 
 #include "input/padcom.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadGetState);
+#include "libpad/pdent2.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadInfoMode);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadInfoAct);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadSetActAlign);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadSetMainMode);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadSetAct);
+#include "libpad/padentry.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _padSetVsyncParam);
 
@@ -54,8 +46,6 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_80140110);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_04", func_80140178);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadStartCom);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_04", PadStopCom);
+#include "libpad/pdmaiini.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_04", _padInitSioMode);

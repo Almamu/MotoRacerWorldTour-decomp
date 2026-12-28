@@ -8,9 +8,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _dirFailAuto);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142A90);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", setRC2wait);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", chkRC2wait);
+#include "libpad/waitrc2.c"
 
 #include "libspu/s_crwa.c"
 
