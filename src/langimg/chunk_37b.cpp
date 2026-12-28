@@ -72,8 +72,8 @@ Pic37 *func_8008280C(int l, int a, int b, int c);
 void func_8008422C(Pic37 *p);
 extern int D_800C6AB0[];                   // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
-extern int D_800CBD58[];                   // the fonts
-extern int D_800CBD58_s asm("D_800CBD58"); // the same, small to cc1: one la
+extern int gRaceFont0[];                   // the fonts
+extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int D_800D49A4;
 extern int gTexts;
 extern int D_800C9EFC;
@@ -469,17 +469,17 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     o->m_3DE = 2;
     s = Mr3Text(o, 0x37);
     {
-        int *f = &(&D_800CBD58_s)[o->m_3DC];
+        int *f = &(&gRaceFont0_s)[o->m_3DC];
 
         o->m_3CC.vx = -FontTextWidth((Font *)*f, (char *)s);
     }
     i = 2;
     o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
     o->m_3D4.pad = o->m_3C4.vy;
-    o->m_3CC.pad = -(*(u8 *)(&D_800CBD58_s)[o->m_3DE] * 2);
+    o->m_3CC.pad = -(*(u8 *)(&gRaceFont0_s)[o->m_3DE] * 2);
     for (; i >= 0; i--) {
-        o->m_3B8[i].m_38 = (void *)(&D_800CBD58_s)[o->m_3DC];
-        o->m_3B8[i].m_3C = (void *)(&D_800CBD58_s)[o->m_3DE];
+        o->m_3B8[i].m_38 = (void *)(&gRaceFont0_s)[o->m_3DC];
+        o->m_3B8[i].m_3C = (void *)(&gRaceFont0_s)[o->m_3DE];
         o->m_3B8[i].m_30 = (char *)s;
         o->m_3B8[i].m_2C = 0;
         if (i >= 3) {

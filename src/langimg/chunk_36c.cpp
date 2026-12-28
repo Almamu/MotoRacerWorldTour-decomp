@@ -349,7 +349,7 @@ extern int D_800C679C;
 extern int D_800C67A0;
 extern int D_800C67A4;
 extern int D_800C67A8;
-extern short D_800CBD48[4];
+extern short gProgressGauge[4];
 extern int D_800D5EC4;
 extern int gParticles[];
 extern void *gSkidMarks;
@@ -738,7 +738,7 @@ void func_8005A59C(CModuleMr3 *o) {
         D_800C67A4 = 0;
         D_800C67A0 = 0;
         D_800C679C = 0;
-        memset(D_800CBD48, 0, 8);
+        memset(gProgressGauge, 0, 8);
         {
             // A pin, as the SeqResetLinks loop's: the argument set before the loop and again after
             // each call, so the bgez's slot takes the copy and the call after the loop finds o
@@ -880,8 +880,8 @@ extern int D_800D5F6C;
 Pic37 *func_8008280C(int l, int a, int b, int c);
 extern int D_800C6AB0_37[] asm("D_800C6AB0"); // "n_motoX"
 extern int D_800CB400;                        // a table of ints, declared small
-extern int D_800CBD58[];                      // the fonts
-extern int D_800CBD58_s asm("D_800CBD58");    // the same, small to cc1: one la
+extern int gRaceFont0[];                      // the fonts
+extern int gRaceFont0_s asm("gRaceFont0");    // the same, small to cc1: one la
 extern void *gHud;
 extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
 

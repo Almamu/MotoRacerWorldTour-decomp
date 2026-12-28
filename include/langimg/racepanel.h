@@ -61,6 +61,8 @@ void RacePanelSetLap(RacePanel *p, int row, int v, int max);
 void RacePanelSetLapTime(RacePanel *p, Race *r);               // coloured by how fast
 void RacePanelUpdateRow(RacePanel *p, int row, CModuleMr3 *m); // for the rider shown
 void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text
+// The race HUD's four fonts (gRaceFont0 to gRaceFont3) from gVrmTable
+void RaceFontsInit(void);
 
 #ifdef __cplusplus
 }

@@ -482,7 +482,7 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   asm") is GCC's: the slots go `$s0` at 0 to `$s5` at 0x14, `$s0`-`$s2`
   are stored first because the copies of `a1`-`a3` into them follow at
   once, then `$s5`, `$s4`, `$s3` in GCC's descending order; chunk_57's
-  `func_80084720` stores its first four the same way. The restores run
+  `ProgressGaugeDraw` stores its first four the same way. The restores run
   `$s5` down to `$s0`. Its `$t9`, read and never set, is the caller's
   `register ... asm("$25")`, as in the chunk's matched `Rnd*`.
 

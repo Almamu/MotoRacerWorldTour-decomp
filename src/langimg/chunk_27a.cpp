@@ -42,7 +42,6 @@ void *__builtin_vec_new(unsigned int n);
 extern "C" {
 extern char D_800C5E30[];
 extern int D_800C71BC;
-void func_800815B0(void *p);
 void HudSpriteInit(Mr3Part *p);
 void *ReplayInputInit(void *p);
 void func_8005F358(void *p);
@@ -85,7 +84,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
             e++;
         } while (--i != -1);
     }
-    func_800815B0(o->m_C30);
+    ModelMeshInit(&o->m_C30);
     {
         Mr3Part *e = o->m_C74;
 
@@ -209,7 +208,7 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
         ReplayInputDelete(o->m_308, 3);
         o->m_308 = 0;
     }
-    func_800816B4(o->m_C30, 2);
+    ModelMeshDelete(&o->m_C30, 2);
     if (o->m_7A4) {
         e = o->m_7A4 + 3;
         while (o->m_7A4 != e) {
@@ -390,7 +389,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
                 BackdropSetView(o->m_C60, 1, ScreenListGet(&gDisplay->m_screens, o->m_BC[1]), fog);
             }
         }
-        func_8008264C();
+        RaceFontsInit();
     }
     if (!r) {
         VCALL(o, 21);

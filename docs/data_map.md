@@ -463,8 +463,8 @@ The rest (the last disassembled runs, once every file was cut):
   fields from `m_bar`, second names), then on 8 the six words its static
   initializer sets (`D_800CBD30`, its fields `D_800CBD34` to `D_800CBD44`
   second names), the gauge's ends (four shorts on 8), the race panel's list
-  `D_800CBD50`, on 8 the four fonts (`D_800CBD58`, which chunk_36c and 37b
-  index; `D_800CBD5C` to `D_800CBD64` second names: the word before is
+  `D_800CBD50`, on 8 the four fonts (`gRaceFont0`, which chunk_36c and 37b
+  index; `gRaceFont1` to `gRaceFont3` second names: the word before is
   their alignment), the five map markers (`D_800CBD68`, 16 bytes each),
   `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
   only by chunk_29, whose race script binds it next to `D_800CBD50` and the

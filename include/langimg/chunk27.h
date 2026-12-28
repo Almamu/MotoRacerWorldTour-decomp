@@ -53,7 +53,6 @@ void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
 void __builtin_vec_delete(void *p);
 // module.h's gModuleRunner declared small (an int), as chunk_26 does
 extern int gModuleRunnerS __asm__("gModuleRunner");
-void func_800816B4(void *p, int f);
 void ReplayInputDelete(void *p, int f);
 void func_80050850(Race *r, int a);
 int func_8004B900(CModuleMr3 *o, CModuleGameMenu *m);
@@ -112,7 +111,6 @@ void HudFeedSetScreen(void *o, int a);
 void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, int h, int i,
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
-void func_8008264C(void);
 extern s8 D_800C9D74;
 extern int D_800D49A0, D_800D49A4;
 int CModuleMr3Attach(CModuleMr3 *o, int f);

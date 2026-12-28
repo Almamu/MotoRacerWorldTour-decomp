@@ -4,6 +4,7 @@
 #include "common.h"
 #include "psyq.h"
 #include "langimg/vrm.h"
+#include "langimg/vector.h"
 
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the points' indices
 // (16 bits each) into the mesh's SVECTORs, the colours or UVs, and the flags (bit 30: drawn
@@ -111,16 +112,24 @@ struct MeshFace {
     int m_flags;      // 0x18: the code it's made with, | 0x18000000 once it has its points
 };
 
-// A model's cells (ModelDrawCells): their count at 0xA (a power of two), the
-// spheres the frustum tests at 0x10, and the codes at 0xC
+// A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at 0xA (a power of
+// two), the spheres the frustum tests at 0x10, and the codes at 0xC. ModelMeshPart allocates and
+// frees the arrays by kind, sized by the mesh's faces or points or by the counts here.
 struct ModelCells {
-    u8 m_00[0xA];
+    void *m_00;
+    void *m_04; // m_08 items of 12 bytes (kind 5)
+    u16 m_08;   // how many m_04
     u8 m_count; // 0x0A
     u8 m_0B;    // how many spheres
-    int m_0C;
-    int m_10;
-    u8 m_14[0xC];
-    int m_20; // ModelEnvMapUVs's
+    int m_0C;   // the faces' codes (a u16 each)
+    int m_10;   // the spheres (16 bytes each, kind 4)
+    u8 m_14[4];
+    void *m_18; // kind 7
+    void *m_1C; // kind 8
+    int m_20;   // ModelEnvMapUVs's: a word per point (kind 6)
+    void *m_24; // 12 bytes per face (kind 1)
+    void *m_28; // a word per face (kind 2)
+    void *m_2C; // 12 bytes per face (kind 3)
 };
 
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
@@ -129,12 +138,15 @@ struct ModelMesh {
     short m_faceCount; // 0x00
     u8 m_02[2];
     short m_pointCount; // 0x04
-    u8 m_flags;         // 0x06: 2 drawn by cells, 4 environment mapped
-    u8 m_07[0xD];
+    u8 m_flags; // 0x06: 1 its faces are its own (ModelMeshFree deletes them), 2 drawn by cells, 4
+                // environment mapped
+    u8 m_07;
+    Vector3 m_08; // zeroed by ModelMeshReset (the bounding sphere's centre?)
     int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
     int m_points; // 0x18: its points (SVECTORs)
     int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
-    u8 m_20[8];
+    int m_20;
+    void *m_24;          // freed with the mesh
     ModelCells *m_cells; // 0x28
 };
 
@@ -151,6 +163,17 @@ struct Model {
 // chunk_61c's: a quad's colour (*col), code and points set, and its points alone
 MeshFace *MeshFaceInit(MeshFace *f, int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3);
 void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
+// chunk_56's: a mesh's cells made (zeroed) and deleted (flags & 1: freed too)
+ModelCells *ModelCellsInit(ModelCells *c);
+void ModelCellsDelete(ModelCells *c, int flags);
+// chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags & 1: freed too)
+ModelMesh *ModelMeshInit(ModelMesh *o);
+void ModelMeshReset(ModelMesh *o);
+void ModelMeshFree(ModelMesh *o);
+void ModelMeshDelete(ModelMesh *o, int flags);
+// chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the cells themselves)
+// allocated if missing, or freed
+void ModelMeshPart(ModelMesh *o, int kind, int alloc);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
 void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
 
