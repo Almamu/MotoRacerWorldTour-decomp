@@ -329,7 +329,7 @@ What's still disassembly is Sony's:
   (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
   (`data_800BCF90` after SNMAIN and libcd EVENT, `data_800BF1F0` after libetc and libgpu FONT, `data_800C3C80` from libpad on to libspu's S_INI, `data_800C4340` after libspu's S_N2P,
   and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
-  `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C8`, after SNMAIN's) and `.bss` (`bss_800D6150`, `bss_800DC998` after libgpu FONT's, `bss_800DE420`,
+  `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C8`, after SNMAIN's) and `.bss` (`bss_800D6150`, `bss_800DC998` after libcd ISO9660's and libgpu FONT's, `bss_800DE420`,
   `bss_800DE720`). `make sdk` links Sony's objects in their place. The modules
   in C (libpress, libcard, pieces of libcd) and the two parts that aren't Sony's, the
   developers' pad layer and the heap (docs/libraries.md, "Modules in C"), are

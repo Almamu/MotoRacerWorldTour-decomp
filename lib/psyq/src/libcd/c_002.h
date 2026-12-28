@@ -3,7 +3,8 @@
  * Adapted from psy-q-decomp's src/cd/c_002.h
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: an include guard. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: an include guard; StFunc1 and
+ * StFunc2, where C_005 defines them, in .bss. */
 
 #ifndef C_002_H
 #define C_002_H
@@ -45,8 +46,11 @@ ST_EXTERN s32 StFinalSector; /* 23 */
 extern s32 StFunc1;
 extern s32 StFunc2;
 #elif !(VERSION >= 40 && defined(CDROM_DEFINE_ALL))
-s32 StFunc1;
-s32 StFunc2;
+/* In .bss, as Sony's C_005 has them: cc1 makes them commons, which ld
+ * would allocate after every object's .bss. */
+extern s32 StFunc1;
+extern s32 StFunc2;
+__asm__("\t.globl StFunc1\n\t.lcomm StFunc1, 4\n\t.globl StFunc2\n\t.lcomm StFunc2, 4");
 #endif
 ST_EXTERN s32 Stframe_no;      /* 26 */
 ST_EXTERN s16 Stsector_offset; /* 27 */
