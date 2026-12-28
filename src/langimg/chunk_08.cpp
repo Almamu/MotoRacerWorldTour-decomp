@@ -253,17 +253,17 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         st = p->m_jumpState;
         st0 = st;
         if ((st == 0 && in->m_158) || st == 1 || st == 2) {
-            if (st0 == 0 && p->m_60 <= pos.vy) {
+            if (st0 == 0 && p->m_crouchSpeed <= pos.vy) {
                 p->m_jumpState = 1;
                 st = 1;
             }
             if (st < 2) {
-                x2 = p->m_60 += -(p->m_crouch * 0x1999) / 4096;
+                x2 = p->m_crouchSpeed += -(p->m_crouch * 0x1999) / 4096;
                 if (x2 < 0) {
-                    p->m_60 = x2 + -x2 / 12;
+                    p->m_crouchSpeed = x2 + -x2 / 12;
                 }
                 if (p->m_jumpState == 1) {
-                    p->m_crouch += p->m_60 * dt / 1000;
+                    p->m_crouch += p->m_crouchSpeed * dt / 1000;
                     if (p->m_crouch > 0) {
                         p->m_crouch = 0;
                     }
@@ -272,7 +272,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                 p->m_crouch = EaseStep(&p->m_crouchChan, dt);
             }
             if (p->m_jumpState == 1) {
-                if (p->m_60 >= 0) {
+                if (p->m_crouchSpeed >= 0) {
                     p->m_jumpState = 2;
                 }
                 x2 = p->m_crouch;
@@ -305,14 +305,14 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
                 }
             }
         } else if (in->m_158) {
-            p->m_60 = 0;
+            p->m_crouchSpeed = 0;
             x2 = p->m_crouch;
             if (x2) {
                 p->m_crouch = x2 + -x2 / 4;
             }
         } else {
             p->m_jumpState = 0;
-            p->m_60 = pos.vy;
+            p->m_crouchSpeed = pos.vy;
             x2 = p->m_crouch;
             if (x2) {
                 p->m_crouch = x2 + -x2 / 4;
@@ -380,24 +380,24 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     if (in->m_158) {
         x5 = 0x800;
         x5 -= lean > 0 ? lean << 3 : lean * 8;
-        p->m_4C = p->m_4C * 3 / 4 + x5 / 4;
-        p->m_4C -= (lean - p->m_lastLean) * 8;
+        p->m_leanWeight = p->m_leanWeight * 3 / 4 + x5 / 4;
+        p->m_leanWeight -= (lean - p->m_lastLean) * 8;
     } else {
-        p->m_4C -= p->m_4C / 8;
-        if (p->m_4C > 0) {
-            p->m_4C--;
-            if (p->m_4C < 0) {
-                p->m_4C = 0;
+        p->m_leanWeight -= p->m_leanWeight / 8;
+        if (p->m_leanWeight > 0) {
+            p->m_leanWeight--;
+            if (p->m_leanWeight < 0) {
+                p->m_leanWeight = 0;
             }
-        } else if (p->m_4C < 0) {
-            p->m_4C++;
-            if (p->m_4C > 0) {
-                p->m_4C = 0;
+        } else if (p->m_leanWeight < 0) {
+            p->m_leanWeight++;
+            if (p->m_leanWeight > 0) {
+                p->m_leanWeight = 0;
             }
         }
     }
     p->m_lastLean = lean;
-    x6 = p->m_4C;
+    x6 = p->m_leanWeight;
     w = x6 < 0 ? 0 : x6 > 0x1000 ? 0x1000 : x6;
     chan = &o->m_pose;
     PoseBlend4(chan, k, w, a0, a1, a2, a0);
@@ -424,8 +424,8 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     o->m_curPose = chan;
     dy = 0;
     z.vx = z.vy = z.vz = 0;
-    if (p->m_4C > 0x1000) {
-        x8 = (p->m_4C - 0x1000) / 8 >> 2;
+    if (p->m_leanWeight > 0x1000) {
+        x8 = (p->m_leanWeight - 0x1000) / 8 >> 2;
         if (flag) {
             if (x8 > 22) {
                 x8 = 22;
@@ -434,16 +434,16 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             x8 = (x8 - 22) / 2 + 22;
         }
         ((Joint08 *)o->m_pose.m_angles)->m_0C = x8;
-    } else if (p->m_4C < 0) {
-        x8 = p->m_4C / 8 >> 2;
+    } else if (p->m_leanWeight < 0) {
+        x8 = p->m_leanWeight / 8 >> 2;
         if (flag && x8 < -20) {
             x8 = -20;
         }
         ((Joint08 *)o->m_pose.m_angles)->m_0C = x8;
     }
     if (flag) {
-        if (p->m_4C > 0x800) {
-            dy = -abs((p->m_4C - 0x800) / 8) >> 4;
+        if (p->m_leanWeight > 0x800) {
+            dy = -abs((p->m_leanWeight - 0x800) / 8) >> 4;
         }
     } else {
         dy = -(abs(lean) >> 4);
@@ -519,14 +519,14 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     hold = 0;
     if (in->m_59) {
         if (in->m_158 == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
-            abs(rot) < p->m_13E) {
+            abs(rot) < p->m_holdTurn) {
             hold = !in->m_throttleHeld;
         }
         if (BIKE08(o)->m_554) {
             hold = 0;
         }
     } else if (in->m_158 == 3 && as < p->m_holdSpeed && in->m_10C < p->m_holdSpeed &&
-               abs(rot) < p->m_13E) {
+               abs(rot) < p->m_holdTurn) {
         hold = 1;
     }
     if (o->m_flagBytes[1] == 1) {
@@ -562,7 +562,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             p->m_stillTime += t;
         }
     } else {
-        if (p->m_10C) {
+        if (p->m_gestureHeld) {
             p->m_lookBlend += gTimerFrameMs * 6;
         } else {
             p->m_lookBlend += gTimerFrameMs * 18;
@@ -573,31 +573,31 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         }
         p->m_stillTime = 0;
     }
-    if (p->m_110 == 0 && o->m_44 * 200 + 0xA28 < gTimerGameTime && o->m_flagBytes[1] == 1) {
-        p->m_10D = 1;
+    if (p->m_gestureMs == 0 && o->m_44 * 200 + 0xA28 < gTimerGameTime && o->m_flagBytes[1] == 1) {
+        p->m_gestureOn = 1;
     }
     if (in->m_58 == 3) {
         func_80051940(o, p->m_lookBlend);
     }
     bl = p->m_lookBlend;
     if (bl < 0x1000) {
-        if (p->m_10C) {
+        if (p->m_gestureHeld) {
             if (bl < 0x800) {
                 PoseBlend(chan, bl * 2, &an[15], an2);
             } else {
                 PoseBlend(chan, (bl - 0x800) * 2, an2, chan);
             }
-        } else if (p->m_10D) {
+        } else if (p->m_gestureOn) {
             {
                 int t = gTimerFrameMs;
 
-                p->m_110 += t;
+                p->m_gestureMs += t;
             }
-            if (p->m_110 > 1000) {
+            if (p->m_gestureMs > 1000) {
                 bl = 0x1000;
-                p->m_10C = 1;
+                p->m_gestureHeld = 1;
             } else {
-                bl = (p->m_110 << 12) / 1000;
+                bl = (p->m_gestureMs << 12) / 1000;
             }
             PoseBlend(chan, bl, &an[8], &an[15]);
         } else if (p->m_lookSide < 0) {
@@ -606,7 +606,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             PoseBlend(chan, bl, &an[8], chan);
         }
         o->m_curPose = chan;
-        if (!p->m_10C) {
+        if (!p->m_gestureHeld) {
             Vector3 a;
             SVECTOR s1;
             SVECTOR s2;
@@ -620,8 +620,8 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
             Place08(o, in, &a, &s1, &s2, &bb, &sv, &m1, &m2, &cc);
         }
     } else if (o->m_flagBytes[1] != 1) {
-        p->m_10C = 0;
-        p->m_10D = 0;
+        p->m_gestureHeld = 0;
+        p->m_gestureOn = 0;
     }
 }
 
@@ -757,11 +757,11 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     y += d.vy;
     zz += d.vz;
     if (lean > 0) {
-        ((Joint08 *)o->m_pose.m_angles)->m_0C -= lean * p->m_120 >> 14;
+        ((Joint08 *)o->m_pose.m_angles)->m_0C -= lean * p->m_leanTurnPos >> 14;
     } else {
-        ((Joint08 *)o->m_pose.m_angles)->m_0C -= lean * p->m_11E >> 14;
-        y -= lean * p->m_122 >> 10;
-        zz -= lean * p->m_124 >> 10;
+        ((Joint08 *)o->m_pose.m_angles)->m_0C -= lean * p->m_leanTurnNeg >> 14;
+        y -= lean * p->m_leanShiftY >> 10;
+        zz -= lean * p->m_leanShiftZ >> 10;
     }
     if (p->m_jointMaxX < x) {
         x = p->m_jointMaxX;
@@ -785,19 +785,19 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     ((JointPos08 *)o->m_pose.m_positions)->m_1A = y;
     ((JointPos08 *)o->m_pose.m_positions)->m_1C = zz;
     if (speed < 0x1000 && !in->m_throttleHeld) {
-        p->m_D8.m_target = 0;
-        p->m_D8.m_rate = 0x4CC;
+        p->m_movingChan.m_target = 0;
+        p->m_movingChan.m_rate = 0x4CC;
         {
             int t = gTimerFrameMs;
             p->m_stillTime += t;
         }
     } else {
-        p->m_D8.m_target = 0x1000;
-        p->m_D8.m_rate = 0x266;
+        p->m_movingChan.m_target = 0x1000;
+        p->m_movingChan.m_rate = 0x266;
         p->m_stillTime = 0;
     }
-    EaseStep(&p->m_D8, dt);
-    PoseBlend(&o->m_pose, p->m_D8.m_value, &an[11], &o->m_pose);
+    EaseStep(&p->m_movingChan, dt);
+    PoseBlend(&o->m_pose, p->m_movingChan.m_value, &an[11], &o->m_pose);
 }
 
 /* Holds a pose while the input stays small, for m_holdMs; or blends
@@ -807,7 +807,7 @@ void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a) {
     int x = in->m_110;
     int y = in->m_rx;
 
-    if (p->m_holding || (IABS(x) < p->m_holdSpeed && IABS(y) < p->m_13E)) {
+    if (p->m_holding || (IABS(x) < p->m_holdSpeed && IABS(y) < p->m_holdTurn)) {
         if (!p->m_holding) {
             int now = gTimerGameTime;
 
@@ -847,16 +847,16 @@ int RiderReset(RiderState *p) {
     VecCopy(&p->m_lastMove, &z);
     VecZero(&p->m_bounce);
     VecZero(&p->m_bounceSpeed);
-    p->m_4C = 0;
+    p->m_leanWeight = 0;
     p->m_crouch = 0;
     p->m_lastLean = 0;
     p->m_lastSteer = 0;
     p->m_twist = 0;
-    p->m_60 = 0;
+    p->m_crouchSpeed = 0;
     p->m_jumpState = 2;
     EaseReset(&p->m_leanChan, 0);
     EaseReset(&p->m_BC, 0);
-    EaseReset(&p->m_D8, 0);
+    EaseReset(&p->m_movingChan, 0);
     EaseReset(&p->m_crouchChan, 0);
     EaseReset(&p->m_throttleChan, 0);
     p->m_shake = 0;
@@ -868,9 +868,9 @@ int RiderReset(RiderState *p) {
     p->m_stillTime = 0xFB;
     p->m_lookBlend = 0;
     p->m_lookSide = 0;
-    p->m_10C = 0;
-    p->m_10D = 0;
-    p->m_110 = 0;
+    p->m_gestureHeld = 0;
+    p->m_gestureOn = 0;
+    p->m_gestureMs = 0;
     return 1;
 }
 

@@ -16,6 +16,7 @@
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
 #include "langimg/trackvis.h"
+#include "langimg/gamestate.h"
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's
@@ -24,129 +25,6 @@
  * functions go on across the old 8 KB cut (MotorTorque, then MotorSpeedToRpm),
  * then the old chunk_09 to chunk_12, chunk_12b, and chunk_12c to chunk_17's
  * head (docs/matching/issue-9-langimg-chunk08.md, issue-10-langimg-chunk09.md). */
-
-extern "C" {
-// What the pose follows (the bike), as chunk_08 reads an entry's m_bike
-struct PoseInput {
-    u8 m_00[0x58];
-    s8 m_58; // 0x58: 3 in some mode
-    s8 m_59;
-    u8 m_5A[0xA];
-    Vector3 m_64;
-    short m_70; // 0x70: three angles, the lean first
-    short m_72;
-    short m_74;
-    u8 m_76[0x86];
-    Vector3 m_FC;
-    u8 m_108[4];
-    int m_10C;
-    int m_110; // 0x110: the speed
-    u8 m_114[8];
-    Vector3 m_11C;
-    u8 m_128[0x21];
-    s8 m_149; // 0x149: in the air
-    u8 m_14A[2];
-    s8 m_14C;
-    u8 m_14D[7];
-    int m_154;
-    s8 m_158;
-    u8 m_159[0x2E7];
-    int m_440;
-    int m_444;
-    u8 m_448[0x91];
-    s8 m_4D9;
-    u8 m_4DA[0x5A];
-    int m_534;
-    u8 m_538[0x1C];
-    int m_554;
-};
-
-// This chunk's copies of cobjet.h's MatRotationSV and anim.h's PosFromVec (docs/decomp.md,
-// "Renaming")
-void MatRotationSV_08(MATRIX *a, SVECTOR *v);
-void PosFromVec_08(SVECTOR *out, Vector3 *in);
-}
-
-// What a pose's angles (anim.h's Pose::m_angles) point at, for RiderAnimFromInput: its
-// entries (PoseAngles), 10 bits each, the one at 0x28 read unsigned
-
-// What its positions (m_positions) point at: the entries (PosePosition)
-struct JointPos08 {
-    u8 m_00[0x18];
-    short m_18, m_1A, m_1C;
-};
-
-static inline void SVecSet08(SVECTOR *v, int x, int y, int z) {
-    v->vx = x;
-    v->vy = y;
-    v->vz = z;
-}
-
-static inline void VecZero08(Vector3 *v) {
-    v->vx = v->vy = v->vz = 0;
-}
-
-// A joint's position, as three shorts
-struct SVec08 {
-    short vx, vy, vz;
-};
-
-static inline void SVecToVec08(Vector3 *d, SVec08 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
-}
-
-static inline void SVecCopy08(SVec08 *d, SVECTOR *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
-}
-
-static inline void VecLoad08(Vector3 *d, Vector3 *s) {
-    int x = s->vx;
-    int y = s->vy;
-    int z = s->vz;
-
-    d->vx = x;
-    d->vy = y;
-    d->vz = z;
-}
-
-// The joint's position turned by the bike's angles (without the lean),
-// then back by all three
-static inline void Place08(RaceEntry *o, PoseInput *in, Vector3 *a, SVECTOR *s1, SVECTOR *s2,
-                           Vector3 *bb, SVECTOR *sv, MATRIX *m1, MATRIX *m2, Vector3 *cc) {
-    Vector3 *t;
-    MATRIX *pm;
-
-    SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
-    SVecSet08(s1, 0, in->m_72, in->m_74);
-    SVecSet08(s2, in->m_70, in->m_72, in->m_74);
-    MatRotationSV_08(m1, s1);
-    t = &in->m_64;
-    VecZero08((Vector3 *)m1->t);
-    VecLoad08((Vector3 *)m1->t, t);
-    MatRotationSV_08(m2, s2);
-    pm = m2;
-    VecZero08((Vector3 *)m2->t);
-    VecLoad08((Vector3 *)m2->t, t);
-    MatInvert(pm);
-    VecRotate(m1, a, bb);
-    VecAdd(bb, (Vector3 *)m1->t);
-    VecRotate(pm, bb, cc);
-    VecAdd(cc, (Vector3 *)m2->t);
-    PosFromVec_08(sv, cc);
-    SVecCopy08((SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18, sv);
-}
 
 /* The vector turned a quarter about y, in the plane. */
 Vector3 *VecPerpY(Vector3 *out, Vector3 *in) {
@@ -2255,7 +2133,6 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-extern int gGameMode; // gamestate.h's (its gGameStatePtr clashes with Opts14 here)
 extern int D_800D5F30;
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -4717,12 +4594,6 @@ struct Text14 {
     short m_4A;
 };
 Text14 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-// Its settings
-struct Opts14 {
-    u8 m_00[0x110];
-    int m_110;
-};
-extern Opts14 *gGameStatePtr;
 extern void *gHud;
 extern char D_800D4798; // the sign, then the text
 
@@ -4770,7 +4641,8 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
         }
         D_800D4798 = sign;
         n = SpeedInUnits(v);
-        if (gGameStatePtr->m_110) {
+        // km/h or mph, read through gGameStatePtr (as the original: a load, not a la)
+        if (((GameState *)gGameStatePtr)->m_settings.m_speedUnits) {
             if (n < 6) {
                 return;
             }
@@ -5471,7 +5343,6 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 extern "C" {
-extern int gGameTrack; // gamestate.h's
 void MotoImpactSpin_12c(CobjetMotoHumain *b, int a, int c) asm("MotoImpactSpin");
 }
 
