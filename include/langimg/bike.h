@@ -8,6 +8,7 @@
 #include "langimg/collision.h"
 #include "langimg/ease.h"
 #include "langimg/motobase.h"
+#include "langimg/gamestate.h"
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
@@ -211,7 +212,6 @@ struct CobjetMotoHumain : MotoBase {
     MotoState *m_nextState;
 };
 
-extern int gGameCheats;
 // CobjetMotoHumain's vtable, constructor and destructor, written as plain
 // functions on a struct under their mangled names (docs/decomp.md, "Headers")
 extern u8 gMotoHumainVtable[] __asm__("_vt.16CobjetMotoHumain");

@@ -17,77 +17,15 @@
 #include "langimg/picture.h"
 #include "langimg/music.h"
 #include "langimg/loading.h"
+#include "langimg/module.h"
 
 /* The menus' pages (the old chunk_69; docs/matching/issue-70-langimg-chunk69.md) and their
  * bindings (the old chunk_70's head, below): one file (docs/source_files.md). */
 
-struct Scr69 {
-    u8 m_00[4];
-    Motor *m_04;
-    MotorSetup m_08; // the player's setup, as the page opened
-    u8 m_13;
-    union {
-        short m_14;
-        int m_14w; // the track, read as a word by StandShowStats
-    };
-    int m_18;
-    u8 m_1C[0x14];
-    CobjetText *m_30;
-    u8 m_34[0x1C];
-    CobjetText *m_50;
-    u8 m_54[8];
-    WidgetStepper *m_5C[8]; // the setup's steppers
-    u8 m_7C[0x14];
-    CobjetText *m_90;
-    CobjetText *m_94;
-    Widget *m_98; // its state set (WidgetWord)
-    void *m_9C;   // the graph's corners' objects
-    void *m_A0;
-    Cobjet *m_A4;
-    u8 m_A8[0x10];
-    int m_B8[0x21]; // the speeds sampled
-    int m_13C;
-    int m_140;
-    u8 m_144[0x1EB4];
-    MotorStats m_1FF8[6]; // per track and units
-    u8 m_2160[0x18];
-    int m_2178;             // the graph's top value
-    int m_217C;             // its bottom value
-    CobjetText *m_2180[11]; // the measures' lines
-    int m_21AC[2];          // the units' names, kph and mph
-    int m_21B4;
-    u8 m_21B8[4];
-    int m_21BC;
-    Widget *m_21C0;
-    Widget *m_21C4;
-    Cobjet *m_21C8;
-    Cobjet *m_21CC;
-    short m_21D0;
-    u8 m_21D2[2];
-    int m_21D4;
-    int m_21D8;
-    int m_21DC;
-    int m_21E0;
-};
-
-struct Rec69 {
-    int m_00;
-    u8 m_04[8];
-    int m_0C;
-    short *m_10;
-    u8 m_14[0x30];
-    int m_44;
-    int m_48;
-};
-
-struct Tab69 {
-    int m_00[3];
-};
-
-// chunk_58's buffer
-extern Tab69 D_800C933C[];
+// This file's data (below): the setup banks by track class
+extern TrackClassTable gChampSetupBankByClass[];
 extern int D_800D5F50;
-extern Tab69 D_800C9330;
+extern TrackClassTable gSetupBankByClass;
 extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
@@ -116,7 +54,7 @@ extern char D_800C92C8[];
     }
 
 extern "C" {
-void BdVitesseUpdate(Scr69 *s, Scene *o);
+void BdVitesseUpdate(StandPage *s, Scene *o);
 void RaceSettingsFromMenu(void);
 void RaceChooseTrack(void);
 int SfxPlay(int id, int a); // returns a handle (chunk_71)
@@ -125,7 +63,6 @@ void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
 void MenuStandOpen(Scene *o);
-int sprintf(char *buf, const char *fmt, ...);
 void MenuStandHandle(Scene *o);
 void MenuSrChampPreOpen(Scene *o);
 void MenuSrSinglePreOpen(Scene *o);
@@ -136,17 +73,7 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r);
 void MenuBdVitesseOpen(Scene *o);
 void MenuActionPitsYes(Scene *o, int s);
 void MenuActionPitsNo(Scene *o, int s);
-// A script's item: its code at 8
-struct Key69 {
-    u8 m_00[8];
-    u16 m_08;
-};
-struct Who69 {
-    u8 m_00[0xBC];
-    int m_BC;
-};
-extern int gGameCheats;
-void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c);
+void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
 void MenuActionClear(Scene *o, int s);
 void MenuFirstPageOpen(Scene *o);
 void MenuFirstPageDisp(Scene *o);
@@ -177,7 +104,7 @@ void MenuActionClearChamp(Scene *o, int s);
 // The page's name, read twice (here and in MenuBdVitesseDraw), stored once
 char D_800C92CC[] = "BdVitesse";
 
-void BdVitesseUpdate(Scr69 *s, Scene *o) {
+void BdVitesseUpdate(StandPage *s, Scene *o) {
     ScenePage *v = o->m_page;
 
     if (s->m_18 && !stricmp(v->m_name, D_800C92CC)) {
@@ -273,7 +200,7 @@ void BdVitesseUpdate(Scr69 *s, Scene *o) {
 
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and chunk_48), which gives the original's base + offset order
 void MenuBdVitesseOpen(Scene *o) {
-    Scr69 *s = (Scr69 *)o->m_page->m_data;
+    StandPage *s = (StandPage *)o->m_page->m_data;
     Motor *d = s->m_04;
     int k = 0;
     int i;
@@ -308,7 +235,7 @@ void MenuBdVitesseOpen(Scene *o) {
 /* The name copied to the screen's drawing, unless f. */
 void MenuBdVitesseClose(Scene *o, int f) {
     ScenePage *v;
-    Scr69 *sc;
+    StandPage *sc;
     Motor *d;
 
     if (o->m_state == 1 || o->m_state == 4) {
@@ -316,7 +243,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
     } else {
         v = o->m_page;
     }
-    sc = (Scr69 *)v->m_data;
+    sc = (StandPage *)v->m_data;
     d = sc->m_04;
     if (!f) {
         d->m_config.m_setups[1] = sc->m_08;
@@ -325,7 +252,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
 
 void MenuBdVitesseHandle(Scene *o) {
     if (o->m_page->m_data) {
-        BdVitesseUpdate((Scr69 *)o->m_page->m_data, o);
+        BdVitesseUpdate((StandPage *)o->m_page->m_data, o);
     }
 }
 
@@ -342,7 +269,7 @@ static inline void VecCopyL69(Vector3 *d, Vector3 *s) {
 void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
     int f = (*r->m_var << 12) / (r->m_max - r->m_min);
     Cobjet *t = r->m_object;
-    Scr69 *sc = (Scr69 *)o->m_page->m_data;
+    StandPage *sc = (StandPage *)o->m_page->m_data;
     Vector3 v;
 
     VecCopyL69(&v, (Vector3 *)t->m_matp->t);
@@ -359,7 +286,7 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
 // stores (group D66).
 void MenuBdVitesseDraw(Scene *o) {
     ScenePage *v = o->m_page;
-    Scr69 *g = (Scr69 *)v->m_data;
+    StandPage *g = (StandPage *)v->m_data;
     short c[4]; // the two corners' screen positions
     int x0, y0, x1, y1, lx, ly, w, h, n, x, y, d;
     int one; // the switch's case 1 (below)
@@ -476,7 +403,7 @@ char D_800C92D8[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
 // stored once, though it's inlined four times)
-static inline void Time69(Scr69 *s, int k, int v) {
+static inline void Time69(StandPage *s, int k, int v) {
     if (v) {
         sprintf(s->m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
     } else {
@@ -486,7 +413,7 @@ static inline void Time69(Scr69 *s, int k, int v) {
 
 /* The run's measures, sampled from its speeds, in tenths, then shown. */
 void StandShowStats(Scene *o) {
-    Scr69 *s = (Scr69 *)o->m_page->m_data;
+    StandPage *s = (StandPage *)o->m_page->m_data;
     Motor *d = s->m_04;
     MotorStats *r;
     int n;
@@ -536,7 +463,7 @@ void StandShowStats(Scene *o) {
 /* The view's four items shown (flag 2) or hidden, and its layout's two
  * values set to match. */
 void StandShowPits(ScenePage *v, int on) {
-    Scr69 *s = (Scr69 *)v->m_data;
+    StandPage *s = (StandPage *)v->m_data;
 
     if (on) {
         s->m_21C0->m_object->m_flags |= 2;
@@ -558,15 +485,15 @@ void StandShowPits(ScenePage *v, int on) {
 
 void MenuStandHandle(Scene *o) {
     ScenePage *v = o->m_page;
-    Scr69 *sc = (Scr69 *)v->m_data;
+    StandPage *sc = (StandPage *)v->m_data;
 
     if (stricmp(v->m_name, "Stand")) {
         return;
     }
     if (sc->m_21E0) {
         if (sc->m_21D8) {
-            Scr69 *s2 = (Scr69 *)v->m_data;
-            Rec69 *q = (Rec69 *)(o->m_varBuf + 8);
+            StandPage *s2 = (StandPage *)v->m_data;
+            MenuVars *q = (MenuVars *)(o->m_varBuf + 8);
 
             s2->m_04->m_config.m_setups[1] = s2->m_04->m_config.m_setups[0];
             q->m_44 = (u8)s2->m_04->m_config.m_setups[1].m_tyres;
@@ -593,13 +520,13 @@ void MenuStandHandle(Scene *o) {
  * player, its name the saved one; then the view's items hidden. */
 void MenuStandOpen(Scene *o) {
     ScenePage *v = o->m_page;
-    Rec69 *q = (Rec69 *)(o->m_varBuf + 8);
-    Scr69 *s = (Scr69 *)v->m_data;
-    Tab69 t = D_800C9330;
+    MenuVars *q = (MenuVars *)(o->m_varBuf + 8);
+    StandPage *s = (StandPage *)v->m_data;
+    TrackClassTable t = gSetupBankByClass;
 
     if (!s->m_04) {
         Motor *d = *(Motor **)s->m_00;
-        int k = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
+        int k = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_18 - 1];
 
         *(int *)&s->m_14 = k;
         d += D_800D5F50 + gGameBike * 8 + k * 16;
@@ -621,16 +548,16 @@ void MenuStandOpen(Scene *o) {
 
 void MenuStandClose(Scene *o, int f) {
     ScenePage *v;
-    Scr69 *sc;
-    Rec69 *q;
+    StandPage *sc;
+    MenuVars *q;
 
     if (o->m_state == 1 || o->m_state == 4) {
         v = o->m_prev;
     } else {
         v = o->m_page;
     }
-    q = (Rec69 *)(o->m_varBuf + 8);
-    sc = (Scr69 *)v->m_data;
+    q = (MenuVars *)(o->m_varBuf + 8);
+    sc = (StandPage *)v->m_data;
     StandShowPits(v, 0);
     if (!f) {
         MotorSetup *d;
@@ -645,7 +572,7 @@ void MenuStandClose(Scene *o, int f) {
 }
 
 void MenuActionPitsYes(Scene *o, int s) {
-    Scr69 *sc = (Scr69 *)o->m_page->m_data;
+    StandPage *sc = (StandPage *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21D8 = 1;
@@ -653,7 +580,7 @@ void MenuActionPitsYes(Scene *o, int s) {
 }
 
 void MenuActionPitsNo(Scene *o, int s) {
-    Scr69 *sc = (Scr69 *)o->m_page->m_data;
+    StandPage *sc = (StandPage *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21DC = 1;
@@ -661,7 +588,7 @@ void MenuActionPitsNo(Scene *o, int s) {
 }
 
 void MenuActionClear(Scene *o, int s) {
-    Scr69 *sc = (Scr69 *)o->m_page->m_data;
+    StandPage *sc = (StandPage *)o->m_page->m_data;
 
     if (s == 2) {
         sc->m_21D4 = 1;
@@ -677,9 +604,9 @@ void MenuActionClear(Scene *o, int s) {
 // h->m_08, and h is kept in a saved register of its own.
 void MenuSrChampPreOpen(Scene *o) {
     u8 *h = o->m_varBuf;
-    Rec69 *q = (Rec69 *)(h + 8);
+    MenuVars *q = (MenuVars *)(h + 8);
     ScenePage *v = o->m_page;
-    Scr69 *sc = (Scr69 *)v->m_data;
+    StandPage *sc = (StandPage *)v->m_data;
     GameSettings *p = (GameSettings *)o->m_shared;
 
     SceneSaveState(o);
@@ -689,19 +616,19 @@ void MenuSrChampPreOpen(Scene *o) {
     }
     RaceChooseTrack();
     if (sc) {
-        Tab69 t = D_800C933C[0];
+        TrackClassTable t = gChampSetupBankByClass[0];
         Championship *l;
         ChampProgress *ps;
         ChampStage *e;
 
         q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
+        q->m_0C = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_18 - 1];
         l = ChampionshipCurrent();
         ps = ChampProgressCurrent();
         e = l->m_stages + ps->m_stage;
         sprintf(PageObjectText(v, D_800C9348)->m_letters, D_800C9354, ps->m_race + 1, e->m_races);
-        q->m_10 = (short *)gGameBike + q->m_0C;
+        q->m_10 = (int)((short *)gGameBike + q->m_0C);
     }
 }
 
@@ -709,9 +636,9 @@ void MenuSrChampPreOpen(Scene *o) {
 // first call, as MenuSrChampPreOpen; the pad read before the screen.
 void MenuSrSinglePreOpen(Scene *o) {
     u8 *h = o->m_varBuf;
-    Rec69 *q = (Rec69 *)(h + 8);
+    MenuVars *q = (MenuVars *)(h + 8);
     GameSettings *p = (GameSettings *)o->m_shared;
-    Scr69 *sc = (Scr69 *)o->m_page->m_data;
+    StandPage *sc = (StandPage *)o->m_page->m_data;
 
     SceneSaveState(o);
     h = 0;
@@ -720,13 +647,13 @@ void MenuSrSinglePreOpen(Scene *o) {
     }
     RaceChooseTrack();
     if (sc) {
-        Tab69 t = D_800C933C[0];
+        TrackClassTable t = gChampSetupBankByClass[0];
 
         q->m_00 = sc->m_140 = gGameTrack;
         sc->m_13C = -1;
-        q->m_0C = t.m_00[gTrackList->m_tracks[gGameTrack].m_18 - 1];
+        q->m_0C = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_18 - 1];
         q->m_00 = sc->m_140 = gGameTrack;
-        q->m_10 = (short *)gGameBike + q->m_0C;
+        q->m_10 = (int)((short *)gGameBike + q->m_0C);
     }
 }
 
@@ -817,7 +744,7 @@ void MenuActionClearChamp(Scene *o, int s) {
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
+void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
     Scene *o = c->m_scene;
     ScenePage *v;
     GameSettings *p;
@@ -829,7 +756,7 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
         v = o->m_page;
     }
     p = (GameSettings *)o->m_shared;
-    k = KeySeqFeed(it->m_08, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
+    k = KeySeqFeed(it->cur, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
     if (k != -1) {
         switch (k) {
         case 5: {
@@ -860,7 +787,7 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
             break;
         case 9:
             o->m_flags |= 4;
-            w->m_BC = 1;
+            w->m_BC[0] = 1;
             break;
         default:
             gGameCheats ^= 1 << k;
@@ -886,8 +813,8 @@ void MenuStartCheatKey(Key69 *it, Who69 *w, ScenePlayer *c) {
  * two bindings' pointers (read with $gp there), the cheats' sequences and the
  * card file's name. chunk_70's words among this file's: 69/70 interleave, one
  * file? */
-Tab69 D_800C9330 = {{2, 1, 0}};
-Tab69 D_800C933C[1] = {{{1, 1, 0}}};
+TrackClassTable gSetupBankByClass = {{2, 1, 0}};
+TrackClassTable gChampSetupBankByClass[1] = {{{1, 1, 0}}};
 char D_800C9348[] = "f_track (1)";
 char D_800C9354[] = "%d/%d";
 SceneBindings *gMenuBindings = 0;
