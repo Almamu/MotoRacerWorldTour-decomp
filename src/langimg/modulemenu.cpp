@@ -8,10 +8,10 @@
  * 0x800C56B0-0x800C5E0C, which ends with CModuleMenu's vtable. */
 
 #include "input.h"
-#include "langimg/chunk27.h"
 #include "langimg/gamestate.h"
 #include "langimg/loading.h"
 #include "langimg/memcard.h"
+#include "langimg/modulemenu.h"
 #include "langimg/music.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
@@ -875,7 +875,7 @@ void CobjetVFontsDelete_27(Obj27b *o, int f) {
 }
 
 /* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
- * (chunk27.h), then what GCC writes at the end of the file: CModuleMenu's
+ * (modulemenu.h), then what GCC writes at the end of the file: CModuleMenu's
  * vtable, two small ones, and chunk_26's zero table (CModuleMenuInit's m_60),
  * with chunk_35's D_800C5E09 a second name in its last bytes. 26/27 are one
  * file: chunk_26's data is before (0x800C56B0) and in this run. */

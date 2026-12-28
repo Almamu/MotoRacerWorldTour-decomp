@@ -6,7 +6,6 @@
  * (the old chunk_27b) and the old chunk_28's head, to CModuleMr3StaticInit, its
  * static initializer. */
 
-#include "langimg/chunk27.h"
 #include "langimg/cobjet.h"
 #include "langimg/controls.h"
 #include "langimg/display.h"
@@ -14,6 +13,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
 #include "langimg/memcard.h"
+#include "langimg/modulemenu.h"
 #include "langimg/racepanel.h"
 #include "langimg/replay.h"
 #include "langimg/rumble.h"

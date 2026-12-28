@@ -22,6 +22,13 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_08 | src/langimg/rider.cpp |
 | chunk_09 | src/langimg/bike.cpp |
 | chunk_17b | src/langimg/crashbody.cpp (the track's visibility, then the crashed bodies) |
+| chunk_18 | src/langimg/scene.cpp (the controls, widgets, pages and the scene) |
+| chunk_22b | src/langimg/scene_bind.cpp (`SceneBindPages`, `-fno-gcse`: the scene's file) |
+| chunk_23 | src/langimg/scene_module.cpp (the scene's script bindings and CModule: the scene's file's end) |
+| chunk_24 | src/langimg/gamemenu.cpp (CModuleGameMenu, CModuleKeep) |
+| chunk_26 | src/langimg/modulerunner.cpp |
+| chunk_27 | src/langimg/modulemenu.cpp (CModuleMenu; chunk27.h is modulemenu.h) |
+| chunk_27a | src/langimg/modulemr3.cpp (CModuleMr3) |
 
 ## What marks a file
 

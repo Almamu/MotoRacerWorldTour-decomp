@@ -1,7 +1,8 @@
-#ifndef LANGIMG_CHUNK27_H
-#define LANGIMG_CHUNK27_H
+#ifndef LANGIMG_MODULEMENU_H
+#define LANGIMG_MODULEMENU_H
 
-// chunk_27's types and declarations, shared with CModuleMr3's file (chunk_27a).
+// CModuleMenu's file's types and declarations (modulemenu.cpp, the old
+// chunk_27), shared with CModuleMr3's file (modulemr3.cpp).
 
 #include "langimg/display.h"
 #include "langimg/font.h"
