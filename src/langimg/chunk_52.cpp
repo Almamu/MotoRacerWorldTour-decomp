@@ -24,7 +24,6 @@ extern int gDrawTime[]; // the last frame's length
 extern int D_800B8870[];
 extern VSyncHook gVSyncHook[]; // a callback each vsync
 extern int gVSyncHookArg[];    // and its argument
-void ScreenListLinkOts(void *o);
 int DisplayEntry7(void);
 int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);
@@ -40,7 +39,6 @@ extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 void *malloc(int n);
-int ScreenListClearOts(u8 *p);
 int func_800AC110(RECT *r, int x, int y);
 // A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
@@ -210,7 +208,7 @@ int DisplayBeginFrame(Display *g) {
 
     r = 0;
     if (ok) {
-        r = ScreenListClearOts((u8 *)&g->m_screens) != 0;
+        r = ScreenListClearOts(&g->m_screens) != 0;
     }
     return r;
 }
@@ -225,7 +223,7 @@ int DisplayEntry7(void) {
 
 void DisplayEndFrame(Display *g) {
     DisplayDrawAreas(g);
-    ScreenListLinkOts((u8 *)&g->m_screens);
+    ScreenListLinkOts(&g->m_screens);
 }
 
 /* The screen cleared, or r; the line at 510 copied to 511. */

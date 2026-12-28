@@ -307,6 +307,7 @@ ScreenListAt = 0x800891C8; // type:func
 ScreenListGet = 0x800891E8; // type:func
 ScreenListFind = 0x80089200; // type:func
 ScreenListSelect = 0x800892DC; // type:func
+ScreenListCurrentRect = 0x80089354; // type:func
 gDisplayVtable = 0x800B77E0;
 gDrawTime = 0x800B886C;
 gVSyncHook = 0x800B8874;

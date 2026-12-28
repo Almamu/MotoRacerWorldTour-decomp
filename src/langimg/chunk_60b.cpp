@@ -15,60 +15,12 @@
  * file's (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
-struct Node60;
-struct Ent60 {
-    Ent60 *m_prev;
-    Ent60 *m_next;
-    u8 m_08[4];
-    struct Node60 *m_0C[2]; // per parity: nodes given back to the list at 0x3C
-    struct Node60 *m_14[2];
-    struct Node60 *m_1C[2]; // and to the list at 0x4C
-    struct Node60 *m_24[2];
-    u16 m_frame; // 0x2C
-    s8 m_done[2];
-    u8 m_30[5];
-    s8 m_35;
-    u8 m_36;
-    u8 m_37; // bits 0 and 1: kept for each parity
-    int m_38;
-    int *m_3C;
-    short m_40; // its id
-};
-
-// A list of nodes
-struct Node60 {
-    int m_00;
-    Node60 *m_next;
-};
 // A model: whether its frames are 12 bytes (1) or 8, and the frames
 struct Model60 {
     u8 m_00[0x16];
     u8 m_16;
     u8 m_17;
     u8 *m_18;
-};
-// A pooled item (0x68 bytes, NodePoolAlloc's), linked in its pool's list
-struct Node68 {
-    Node68 *m_00; // the newer
-    Node68 *m_04; // the older
-    WorldViewBlock *m_08;
-    int m_0C[8];
-    u8 m_2C[2];
-    u8 m_2E, m_2F;
-    short *m_30;
-    u8 m_34, m_35;
-    u8 m_36, m_37;
-    u8 *m_38;
-    Node68 **m_3C;
-    short m_40;
-};
-// An entry of the game's table at 0xC70's 0x50 (16 bytes)
-struct Spr60 {
-    short m_00; // its frame
-    short m_02; // its id
-    u8 m_04, m_05;
-    short m_06;
-    Node68 *m_08[2]; // per holder
 };
 
 void __builtin_delete(void *p);
@@ -80,8 +32,8 @@ extern int gPacketNext_far; // gPacketNext by its second name, not one of the sm
 SECOND_NAME("gPacketNext_far", "gPacketNext");
 
 // This file's own, on its entries and faces
-void NodeListAddChain(PiecePool *l, Node60 *n);
-void WorldViewMakePackets(WorldView *o, Ent60 *e, struct Face60 *f, int b);
+void NodeListAddChain(PiecePool *l, WorldPiece *n);
+void WorldViewMakePackets(WorldView *o, WorldViewSector *e, struct Face60 *f, int b);
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
@@ -416,11 +368,11 @@ void WorldViewDraw(WorldView *o) {
 }
 
 /* A chain of nodes added, unlinked. */
-void NodeListAddChain(PiecePool *l, Node60 *n) {
+void NodeListAddChain(PiecePool *l, WorldPiece *n) {
     int i = l->m_nfree;
 
     do {
-        Node60 *next;
+        WorldPiece *next;
 
         l->m_free[i] = (u8 *)n;
         next = n->m_next;
@@ -435,7 +387,7 @@ void NodeListAddChain(PiecePool *l, Node60 *n) {
  * parity, and those two frames old freed. */
 void WorldViewReleaseOld(WorldView *o) {
     int frame = o->m_frame;
-    Ent60 *e = (Ent60 *)o->m_sectors.m_00;
+    WorldViewSector *e = (WorldViewSector *)o->m_sectors.m_00;
     int par = frame & 1;
 
     if (e) {
@@ -443,8 +395,8 @@ void WorldViewReleaseOld(WorldView *o) {
 
         do {
             int rm = 0;
-            int f = (s8)e->m_37;
-            Ent60 *next;
+            int f = (s8)e->m_failed;
+            WorldViewSector *next;
 
             if (par) {
                 f >>= 1;
@@ -452,21 +404,21 @@ void WorldViewReleaseOld(WorldView *o) {
             next = e->m_next;
             f &= 1;
             if (e->m_frame != frame || f) {
-                if (e->m_0C[par]) {
-                    NodeListAddChain(&o->m_flat, e->m_0C[par]);
-                    e->m_0C[par] = 0;
+                if (e->m_ft3[par]) {
+                    NodeListAddChain(&o->m_flat, e->m_ft3[par]);
+                    e->m_ft3[par] = 0;
                 }
-                if (e->m_14[par]) {
-                    NodeListAddChain(&o->m_flat, e->m_14[par]);
-                    e->m_14[par] = 0;
+                if (e->m_ft4[par]) {
+                    NodeListAddChain(&o->m_flat, e->m_ft4[par]);
+                    e->m_ft4[par] = 0;
                 }
-                if (e->m_1C[par]) {
-                    NodeListAddChain(&o->m_shaded, e->m_1C[par]);
-                    e->m_1C[par] = 0;
+                if (e->m_gt3[par]) {
+                    NodeListAddChain(&o->m_shaded, e->m_gt3[par]);
+                    e->m_gt3[par] = 0;
                 }
-                if (e->m_24[par]) {
-                    NodeListAddChain(&o->m_shaded, e->m_24[par]);
-                    e->m_24[par] = 0;
+                if (e->m_gt4[par]) {
+                    NodeListAddChain(&o->m_shaded, e->m_gt4[par]);
+                    e->m_gt4[par] = 0;
                 }
                 e->m_done[par] = 0;
                 if (frame - e->m_frame >= 2) {
@@ -477,8 +429,8 @@ void WorldViewReleaseOld(WorldView *o) {
             if (rm == 1) {
                 NodePool *p;
 
-                *e->m_3C = 0;
-                IdTableRelease(&o->m_blocks, e->m_40);
+                *e->m_owner = 0;
+                IdTableRelease(&o->m_blocks, e->m_id);
                 p = &o->m_sectors;
                 if (e->m_next) {
                     e->m_next->m_prev = e->m_prev;
@@ -498,17 +450,17 @@ void WorldViewReleaseOld(WorldView *o) {
 /* chunk_60's WorldViewAddSector (docs/matching/issue-61-langimg-chunk60.md). */
 
 // An item taken from the pool and put at the head of its list, or 0
-static inline Node68 *Take60(NodePool *p) {
-    Node68 *n;
+static inline WorldViewSector *Take60(NodePool *p) {
+    WorldViewSector *n;
 
     if (!p->m_0C) {
         return 0;
     }
-    n = (Node68 *)p->m_free[--p->m_0C];
-    n->m_00 = 0;
-    n->m_04 = (Node68 *)p->m_00;
+    n = (WorldViewSector *)p->m_free[--p->m_0C];
+    n->m_prev = 0;
+    n->m_next = (WorldViewSector *)p->m_00;
     if (p->m_00) {
-        ((Node68 *)p->m_00)->m_00 = n;
+        ((WorldViewSector *)p->m_00)->m_prev = n;
     }
     p->m_00 = (int)n;
     return n;
@@ -522,13 +474,13 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
     if (gRace && w) {
         Model60 *m = (Model60 *)h->m_mesh->m_28;
         World *b = gRace->m_world;
-        Spr60 *tbl = (Spr60 *)b->m_sectors;
+        WorldSector *tbl = (WorldSector *)b->m_sectors;
         short *ids = b->m_indices;
         int wide = m->m_16 == 1;
         u16 t = h->m_frame;
         u8 *frames = m->m_18;
-        Spr60 *e;
-        Node68 *n;
+        WorldSector *e;
+        WorldViewSector *n;
 
         if (w->m_sector == -1) {
             return;
@@ -540,31 +492,31 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
                 return;
             }
             e->m_08[h->m_index] = n;
-            n->m_37 = 0;
-            n->m_2E = 0;
-            n->m_2F = 0;
-            *(short *)n->m_2C = t - 2;
-            n->m_34 = e->m_05;
-            n->m_35 = e->m_04;
-            n->m_0C[0] = 0;
-            n->m_0C[2] = 0;
-            n->m_0C[4] = 0;
-            n->m_0C[6] = 0;
-            n->m_0C[1] = 0;
-            n->m_0C[3] = 0;
-            n->m_0C[5] = 0;
-            n->m_0C[7] = 0;
-            n->m_30 = &ids[e->m_06];
+            n->m_failed = 0;
+            n->m_done[0] = 0;
+            n->m_done[1] = 0;
+            n->m_frame = t - 2;
+            n->m_pointCount = e->m_05;
+            n->m_faceCount = e->m_faceCount;
+            n->m_ft3[0] = 0;
+            n->m_ft4[0] = 0;
+            n->m_gt3[0] = 0;
+            n->m_gt4[0] = 0;
+            n->m_ft3[1] = 0;
+            n->m_ft4[1] = 0;
+            n->m_gt3[1] = 0;
+            n->m_gt4[1] = 0;
+            n->m_indices = &ids[e->m_firstIndex];
             if (wide) {
-                n->m_38 = frames + e->m_00 * 12;
+                n->m_faces = frames + e->m_firstFace * 12;
             } else {
-                n->m_38 = frames + e->m_00 * 8;
+                n->m_faces = frames + e->m_firstFace * 8;
             }
-            n->m_08 = IdTableRef(&h->m_blocks, e->m_02);
-            n->m_40 = e->m_02;
-            n->m_3C = &e->m_08[h->m_index];
+            n->m_block = IdTableRef(&h->m_blocks, e->m_block);
+            n->m_id = e->m_block;
+            n->m_owner = &e->m_08[h->m_index];
         }
-        *(short *)e->m_08[h->m_index]->m_2C = t;
+        e->m_08[h->m_index]->m_frame = t;
     }
 }
 
@@ -629,7 +581,7 @@ static inline Prim60 *Take60(PiecePool *l) {
  * (or the colours' pointer), as the original orders it. In every case the
  * code is or-ed into the first colour as a statement of its own (c0 |=
  * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
-void WorldViewMakePackets(WorldView *o, Ent60 *e, Face60 *f, int n) {
+void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
     int full;
@@ -874,11 +826,11 @@ void WorldViewMakePackets(WorldView *o, Ent60 *e, Face60 *f, int n) {
     } while (--n);
 done:
     par = o->m_frame & 1;
-    e->m_37 = (e->m_37 & ~(1 << par)) | (fail << par);
-    e->m_0C[par] = (Node60 *)h0;
-    e->m_14[par] = (Node60 *)h1;
-    e->m_1C[par] = (Node60 *)h2;
-    e->m_24[par] = (Node60 *)h3;
+    e->m_failed = (e->m_failed & ~(1 << par)) | (fail << par);
+    e->m_ft3[par] = (WorldPiece *)h0;
+    e->m_ft4[par] = (WorldPiece *)h1;
+    e->m_gt3[par] = (WorldPiece *)h2;
+    e->m_gt4[par] = (WorldPiece *)h3;
     if (h0) {
         t0->m_04 = 0;
     }
@@ -896,11 +848,11 @@ done:
 /* The entries of this frame not done yet for its parity, done. */
 void WorldViewBuildPending(WorldView *o) {
     int par = o->m_frame & 1;
-    Ent60 *p = (Ent60 *)o->m_sectors.m_00;
+    WorldViewSector *p = (WorldViewSector *)o->m_sectors.m_00;
 
     while (p) {
         if (p->m_frame == o->m_frame && !p->m_done[par]) {
-            WorldViewMakePackets(o, p, (Face60 *)p->m_38, p->m_35);
+            WorldViewMakePackets(o, p, (Face60 *)p->m_faces, p->m_faceCount);
             p->m_done[par] = 1;
         }
         p = p->m_next;

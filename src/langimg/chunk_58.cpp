@@ -322,20 +322,9 @@ struct Set59 {
 };
 
 extern "C" {
-int ScreenListFree(ScreenList *g);
-Screen *ScreenListNewScreen(ScreenList *g, int i);
-int ScreenListLinkOts(ScreenList *g);
-int ScreenListPlace(ScreenList *g, int a, int b, int c);
 Snd59 *func_8008784C(Snd59 *s);
 void func_8008788C(Snd59 *s, int f);
 void func_80087900(Set59 *s, int a, int b);
-ScreenList *ScreenListInit(ScreenList *g);
-void ScreenListDelete(ScreenList *g, int f);
-int ScreenListResize(ScreenList *g, int w, int h);
-int ScreenListClearOts(ScreenList *g);
-Screen *ScreenListAt(ScreenList *g, int i);
-int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h, int k, int fl,
-                   va_list ap);
 void *memset(void *p, int c, unsigned int n);
 }
 
@@ -1176,14 +1165,6 @@ extern "C" {
 // A GCC 2 vtable entry
 #define VCALL(o, i) ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
 
-struct Node60;
-
-// A list of nodes
-struct Node60 {
-    int m_00;
-    Node60 *m_next;
-};
-
 extern int D_800C8C74;
 void __builtin_delete(void *p);
 
@@ -1192,7 +1173,6 @@ void *memset(void *p, int c, size_t n);
 
 extern short gTanTable[];
 long ratan2(long y, long x);
-int func_80089354(ScreenList *m, int a);
 }
 
 /* The first entry that can be chosen, from the end or the start. The
@@ -1239,11 +1219,12 @@ int ScreenListSelect(ScreenList *m, int i) {
     return gOt != 0;
 }
 
-int func_80089354(ScreenList *m, int a) {
+/* The selected screen's rectangle, if it has one placed. */
+int ScreenListCurrentRect(ScreenList *m, RECT *a) {
     int r = 0;
 
     if (a && m->m_cur >= 0 && m->m_cur < m->m_n && m->m_items[m->m_cur]->m_placed) {
-        r = ScreenGetRect(m->m_items[m->m_cur], (RECT *)a);
+        r = ScreenGetRect(m->m_items[m->m_cur], a);
     }
     return r;
 }

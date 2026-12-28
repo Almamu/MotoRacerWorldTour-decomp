@@ -26,19 +26,12 @@ extern "C" {
 
 void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
-void ScreenListLinkOts(void *p);
-void ScreenListResize(void *p, int a, int b);
 int DisplayBaseEntry7(void);
 int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);
 int DisplayBaseEntry11(Display *o);
 extern int D_800C8870;
 void *malloc(unsigned int n);
-
-int ScreenListClearOts(void *p);
-void ScreenListMake(void *p, int a, int b, int c, int e, int f, int g, int h, int i, va_list ap);
-void ScreenListDelete(void *p, int a);
-void ScreenListInit(void *p);
 
 void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 Display *DisplayInit(void *p); // chunk_52's
