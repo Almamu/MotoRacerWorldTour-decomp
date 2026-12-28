@@ -2476,7 +2476,7 @@ at the cost of a second test.
 - **Two identical returns kept apart.** GCC merges two `return &X;`;
   chunk_64's `PoseGetPosition` has the default's address built twice, which
   `return found ? &t[i] : &X;` at the end gave.
-- **The block laid out first is the `if`'s.** chunk_26's `func_80046B78`
+- **The block laid out first is the `if`'s.** chunk_26's `CModuleMenuCheckRaceReturn`
   sets a flag to 0 or 1 after a chain of tests; the original has the 0
   block first, so its source is one condition for 0: `if (a || (b &&
   ...)) x = 0; else x = 1;`. Written as nested `if`/`else`s, each
@@ -5567,7 +5567,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A global re-read after stores through a pointer: a struct's field.**
   GCC 2's alias analysis assumes a store through a struct pointer (a
   varying address in a struct) can't change a plain scalar global, so it
-  keeps a global's value across such stores. chunk_26's `func_80046C40`
+  keeps a global's value across such stores. chunk_26's `CModuleMenuShowRaceResult`
   stores `D_800D5F0C` into a struct through a pointer, then two more
   fields, and the original reads `D_800D5F0C` again for its next test:
   in its source the global was a field of a struct. A one-field struct
@@ -5866,7 +5866,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
   a second permuter run found it after a first and every source change
   missed it).
-  And the other way: chunk_26's `func_80046C40` needs `SceneOpenPage`
+  And the other way: chunk_26's `CModuleMenuShowRaceResult` needs `SceneOpenPage`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.

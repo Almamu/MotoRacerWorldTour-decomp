@@ -1,7 +1,7 @@
 #include "common.h"
 
 /* CModuleMenu's file (docs/source_files.md), from its constructor (the old
- * chunk_26's tail) to func_80048A04: a class on chunk_23's named objects, its
+ * chunk_26's tail) to the class table's two destructors: a class on chunk_23's named objects, its
  * destructor and its handlers, written as plain functions on a struct
  * (docs/matching/issue-28-langimg-chunk27.md). Its data is 0x800C56B0-0x800C5E0C,
  * which ends with CModuleMenu's vtable. */
@@ -92,10 +92,13 @@ extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern Big27 *D_800C9EDC;
 extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
-extern VtEntry27 D_800C5CB8[];
-void func_80046B78(CModuleMenu *o);
+extern VtEntry27 gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
+// m_B4 set: 0 when the menus come back from a race (the mode's results to show), 1 when they
+// start afresh (the memory card set up)
+void CModuleMenuCheckRaceReturn(CModuleMenu *o);
 void CModuleMenuLoad(CModuleMenu *o, int f);
-void func_80046C40(CModuleMenu *o);
+// Back from a race (m_B4 clear): the settings given to the scene, its page for what was raced opened
+void CModuleMenuShowRaceResult(CModuleMenu *o);
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
@@ -227,7 +230,7 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
     o->m_A4->m_buttonY = 230;
 }
 
-void func_80046B78(CModuleMenu *o) {
+void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
     if (D_800C9D3D ||
         (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !D_800D5F3C && D_800D5EF8 == 1 &&
          (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) || (gGameRaceFlags & 0xD)))) {
@@ -301,8 +304,9 @@ void MusicPlay(int a, int b);
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
 
-/* The race's display set from the settings, then the name shown. */
-void func_80046C40(CModuleMenu *o) {
+/* Back from a race: the race's display set from the settings, then the page for the mode played
+ * opened (the podium's, a championship stage's, the quick race's). */
+void CModuleMenuShowRaceResult(CModuleMenu *o) {
     if (!D_800C9D3D) {
         Sel26 *e = &((Hud26 *)o->m_A4->m_varBuf)->m_08;
         Names26 a = D_800C58D8;
@@ -364,7 +368,7 @@ static inline Anim27 *Move27(Anim27 *p) {
 
 static inline Cob27 *Fonts27(Cob27 *p) {
     CobjetCtor27(p);
-    p->m_vtable = (VtEntry27 *)D_800C5CC8;
+    p->m_vtable = (VtEntry27 *)gCobjetVFontsVtable_27;
     p->m_54 = 0;
     p->m_58 = 0;
     return p;
@@ -372,7 +376,7 @@ static inline Cob27 *Fonts27(Cob27 *p) {
 
 static inline Cob27 *EnvMap27(Cob27 *p) {
     CobjetCtor27(p);
-    p->m_vtable = D_800C5CB8;
+    p->m_vtable = gCobjetEnvMapVtable;
     return p;
 }
 
@@ -405,7 +409,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
     gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
     CModuleKeepStart(o, (int)a);
-    func_80046B78(o);
+    CModuleMenuCheckRaceReturn(o);
     dbg = D_800D49EC != 0;
     if (o->m_B4) {
         o->m_BC[1] = 1;
@@ -542,7 +546,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     D_800CBE94 = o->m_80;
     CModuleMenuLoad(o, 2);
     gTexts = *(int *)o->m_9C;
-    func_80046C40(o);
+    CModuleMenuShowRaceResult(o);
     o->m_A4->m_sounds = new int[21];
     o->m_A4->m_sounds[1] = 1;
     o->m_A4->m_sounds[2] = 0;
@@ -870,12 +874,12 @@ void CModuleMenuDetach(CModuleMenu *o) {
     CModuleKeepDetach(o);
 }
 
-void func_800489E4(Obj27b *o, int f) {
+void CobjetEnvMapDelete(Obj27b *o, int f) {
     CobjetDtor27(o, f);
 }
 
-void func_80048A04(Obj27b *o, int f) {
-    o->m_50 = D_800C5CC8;
+void CobjetVFontsDelete_27(Obj27b *o, int f) {
+    o->m_50 = gCobjetVFontsVtable_27;
     CobjetDtor27(o, f);
 }
 
@@ -931,8 +935,10 @@ VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_FUNC(CModuleSetVisible),
     VT_FUNC(func_8003FE78),
 };
-VtEntry D_800C5CB8_def[2] __asm__("D_800C5CB8") = {VT_NONE, VT_FUNC(func_800489E4)};
-VtEntry D_800C5CC8_def[2] __asm__("D_800C5CC8") = {VT_NONE, VT_FUNC(func_80048A04)};
+VtEntry gCobjetEnvMapVtable_def[2] __asm__("_vt.12CobjetEnvMap") = {VT_NONE,
+                                                                    VT_FUNC(CobjetEnvMapDelete)};
+VtEntry gCobjetVFontsVtable_27_def[2] __asm__("gCobjetVFontsVtable_27") = {
+    VT_NONE, VT_FUNC(CobjetVFontsDelete_27)};
 }
 int D_800C5CD8_def[77] __asm__("D_800C5CD8") = {0};
 __asm__(".globl D_800C5E09\n.set D_800C5E09, D_800C5CD8 + 0x131");
