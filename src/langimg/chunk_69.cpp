@@ -108,7 +108,7 @@ extern Tab69 D_800C9330;
 extern char D_800C9348[];
 extern char D_800C9354[];
 extern int D_800C94C8;
-extern int gSpeedUnits; // the units: 0 kph, 1 mph
+extern int gSpeedUnits; // the units: 0 mph, 1 km/h (SpeedInUnits)
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char D_800C92C8[];
