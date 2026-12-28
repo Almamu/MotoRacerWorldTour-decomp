@@ -33,8 +33,8 @@ for t in langimg sces; do
     done < "$d/objects.txt"
     # As the Makefile links it: the objects in order, ld's own script. The
     # SDK objects' .rdata is .rodata to it, and the addresses psyq_link.py
-    # read back are --defsym's.
-    find "$d/sdk" -name '*.o' -exec $OBJCOPY --rename-section .rdata=.rodata {} \;
+    # read back are --defsym's. A target without library asm left links none.
+    if [ -d "$d/sdk" ]; then find "$d/sdk" -name '*.o' -exec $OBJCOPY --rename-section .rdata=.rodata {} \;; fi
     mapfile -t objects < "$d/$t.objects"
     mapfile -t syms < <(sed -n 's/^\([^ ]*\) = \(0x[0-9A-Fa-f]*\);$/--defsym=\1=\2/p' "$d/${t}_syms.ld")
     eval "ldsyms=($(mkvar ${t}_LDSYMS))"  # libsn SNMAIN's bounds (quoted in the Makefile)
