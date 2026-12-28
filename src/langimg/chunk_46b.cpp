@@ -550,7 +550,7 @@ TrackPathPoint *TrackSectionFirst(TrackSection *l) {
 }
 
 TrackPathPoint *TrackSectionLast(TrackSection *l) {
-    return TrackSectionPoint(l, l->m_08 - 1);
+    return TrackSectionPoint(l, l->m_pointCount - 1);
 }
 
 /* Whether key is one of the links' sections, from n on. */
@@ -560,7 +560,7 @@ int TrackLinkFind(TrackSection *o, TrackSection *key, TrackSection::TrackSection
 next:
     if (n) {
         found = n->m_section == key;
-        n = n->m_00;
+        n = n->m_next;
         if (!found) {
             goto next;
         }
@@ -644,7 +644,7 @@ int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step, i
 
 fwd:
     d = *dist;
-    if (pt == l->m_08 - 1) {
+    if (pt == l->m_pointCount - 1) {
     none:
         r = -1;
         goto out;
@@ -657,7 +657,7 @@ fwd:
         goto b_found;
     }
 b_top:
-    if (i >= l->m_08) {
+    if (i >= l->m_pointCount) {
         goto b_end;
     }
     if (i == lo) {
@@ -679,7 +679,7 @@ b_end:
         goto none;
     }
 b_found:
-    if (i == l->m_08 - 1) {
+    if (i == l->m_pointCount - 1) {
         r = pt;
         *dist = d;
         goto out;
@@ -691,7 +691,7 @@ b_found:
         goto out;
     }
     for (;;) {
-        if (i >= l->m_08) {
+        if (i >= l->m_pointCount) {
             goto out;
         }
         end = cur;
@@ -702,9 +702,9 @@ b_found:
         cur = TrackSectionPoint(l, i);
         d = TrackPointAhead(cur, p);
         if (d >= 0) {
-            if (i == l->m_08 - 1) {
+            if (i == l->m_pointCount - 1) {
                 *dist = d;
-                r = l->m_08 - 1;
+                r = l->m_pointCount - 1;
                 goto c_next;
             }
         } else if (!f || TrackPointsAround(*p, end, cur)) {
@@ -726,7 +726,7 @@ ahead:
     if (step < 0) {
         goto back;
     }
-    if (pt == l->m_08 - 1) {
+    if (pt == l->m_pointCount - 1) {
     found:
         r = pt;
         goto out;
@@ -739,7 +739,7 @@ ahead:
         goto out;
     }
     for (;;) {
-        if (i >= l->m_08) {
+        if (i >= l->m_pointCount) {
             goto out;
         }
         end = cur;
@@ -750,9 +750,9 @@ ahead:
         cur = TrackSectionPoint(l, i);
         d = TrackPointAhead(cur, p);
         if (d >= 0) {
-            if (i == l->m_08 - 1) {
+            if (i == l->m_pointCount - 1) {
                 *dist = d;
-                r = l->m_08 - 1;
+                r = l->m_pointCount - 1;
                 goto d_next;
             }
         } else if (!f || TrackPointsAround(*p, end, cur)) {

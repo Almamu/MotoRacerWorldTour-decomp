@@ -68,7 +68,7 @@ MotoBase *MotoBaseInit(MotoBase *o) {
     o->m_5A = 1;
     o->m_topSpeed = 0x1E000;
     o->m_59 = 0;
-    o->m_54 = 0;
+    o->m_entry = 0;
     o->m_spinTime = 0;
     o->m_spin = 0;
     o->m_108 = 0;
@@ -122,7 +122,7 @@ void MotoBaseReset(MotoBase *o) {
     VecZero40(&o->m_B4);
     VecSet40(&o->m_FC, 0, 0x1000, 0);
     VecSet40(&o->m_138, 0, 0x1000, 0);
-    o->m_158 = 3;
+    o->m_onGround = 3;
     o->m_160 = 0;
     o->m_15C = 0;
     o->m_154 = 0;
@@ -140,7 +140,7 @@ void MotoBaseReset(MotoBase *o) {
     o->m_170 = 0;
     o->m_61 = 0;
     MotoBaseResetDrive(o);
-    RacePosInit(&o->m_1B4);
+    RacePosInit(&o->m_racePos);
 }
 
 void MotoBaseResetDrive(MotoBase *o) {
@@ -152,7 +152,7 @@ void MotoBaseResetDrive(MotoBase *o) {
     o->m_E4 = 0;
     o->m_10C = 0;
     o->m_110 = 0;
-    VecZero40(&o->m_11C);
+    VecZero40(&o->m_baseVelocity);
     // A workaround (the permuter's): with o stepped and back, the vector's address takes $v0 and
     // the first 0x199 is loaded after its stores, as in the original; without it GCC loads the
     // constant first and the address goes to $v1 (13 off).
@@ -160,11 +160,11 @@ void MotoBaseResetDrive(MotoBase *o) {
     o--;
     o->m_12E = 0x199;
     o->m_revsShown = o->m_134 = 0x199;
-    o->m_158 = 3;
+    o->m_onGround = 3;
     o->m_128 = 0;
     o->m_accel = 0;
     o->m_offRoad = 0;
-    o->m_12C = 0;
+    o->m_gearShown = 0;
     o->m_154 = 0;
     o->m_steerAngle = 0;
     o->m_barAngle = 0;
@@ -187,9 +187,9 @@ void MotoBaseKeepLast(MotoBase *o) {
     VecCopyL40(&o->m_A8, &o->m_9C);
     VecCopyL40(&o->m_C0, &o->m_B4);
     o->m_114 = o->m_110;
-    o->m_12D = o->m_12C;
+    o->m_12D = o->m_gearShown;
     o->m_14B = o->m_braking;
-    o->m_159 = o->m_158;
+    o->m_159 = o->m_onGround;
     if (o->m_rearColl && o->m_rearColl->m_face) {
         o->m_150 = MotoBaseRearSurface(o);
     } else {
@@ -218,9 +218,9 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
         v = 0xFFF;
     }
     i = 1;
-    if (o->m_58 == 0) {
+    if (o->m_motorKind == 0) {
         t = &D_800C7644;
-    } else if (o->m_58 == 1) {
+    } else if (o->m_motorKind == 1) {
         t = &D_800C7650;
     } else {
         t = &D_800C765C;
@@ -229,7 +229,7 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
         t++;
         i++;
     }
-    o->m_12C = i;
+    o->m_gearShown = i;
     s = v * *t / 4096;
     o->m_revsShown = s;
     o->m_revs = o->m_revsShown = o->m_12E + (0x1000 - o->m_12E) * o->m_revsShown / 4096;
@@ -282,10 +282,10 @@ void MotoBaseBounce(MotoBase *o, Vector3 v) {
 
 void MotoBaseGetPlace(MotoBase *o, int *a, int *b) {
     if (a) {
-        *a = o->m_1B4.m_sec1;
+        *a = o->m_racePos.m_sec1;
     }
     if (b) {
-        *b = o->m_1B4.m_pt1;
+        *b = o->m_racePos.m_pt1;
     }
 }
 
@@ -445,7 +445,7 @@ int MotoBaseSpeed(MotoBase *o) {
 
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed to MotoBaseAvoid. */
 void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
-    RaceEntry *self = o->m_54;
+    RaceEntry *self = o->m_entry;
     int k;
 
     switch (g->m_race->m_10->m_state) {
@@ -476,7 +476,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
                 do {
                     do {
                         do {
-                            t = g->m_3EC;
+                            t = g->m_track;
                         } while (0);
                     } while (0);
                 } while (0);
@@ -489,50 +489,50 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
             // jump takes it from there (at then lands in the first test's slot).
             register Track *ta asm("$4");
 
-            if (t->m_enabled && (ta = t, o->m_1B4.m_next)) {
-                RaceEntry *b = o->m_1B4.m_prev;
+            if (t->m_enabled && (ta = t, o->m_racePos.m_next)) {
+                RaceEntry *b = o->m_racePos.m_prev;
                 MotoBase *p;
                 int d;
 
-                at = &o->m_1B4;
-                while (p = b->m_bike, d = TrackGap(ta, at, &p->m_1B4), d <= t->m_38) {
+                at = &o->m_racePos;
+                while (p = b->m_bike, d = TrackGap(ta, at, &p->m_racePos), d <= t->m_aiLookAhead) {
                     if (d < -0x1FFF) {
                         break;
                     }
                     {
                         int *pos = (int *)&p->m_pos;
-                        u8 *vel = (u8 *)&p->m_11C;
+                        u8 *vel = (u8 *)&p->m_baseVelocity;
                         int sp = p->m_10C;
 
                         MotoBaseAvoid(o, pos, vel, sp, k, p, d);
                     }
-                    b = p->m_1B4.m_prev;
-                    if (b == o->m_54) {
+                    b = p->m_racePos.m_prev;
+                    if (b == o->m_entry) {
                         break;
                     }
                     ta = t; // $a0 again for the next TrackGap (the call above took it)
                 }
-                b = o->m_1B4.m_next;
-                while (p = b->m_bike, d = TrackGap(t, at, &p->m_1B4), d <= t->m_38) {
+                b = o->m_racePos.m_next;
+                while (p = b->m_bike, d = TrackGap(t, at, &p->m_racePos), d <= t->m_aiLookAhead) {
                     if (d <= 0) {
                         break;
                     }
                     {
                         int *pos = (int *)&p->m_pos;
-                        u8 *vel = (u8 *)&p->m_11C;
+                        u8 *vel = (u8 *)&p->m_baseVelocity;
                         int sp = p->m_10C;
 
                         MotoBaseAvoid(o, pos, vel, sp, k, p, d);
                     }
-                    b = p->m_1B4.m_next;
-                    if (b == o->m_54) {
+                    b = p->m_racePos.m_next;
+                    if (b == o->m_entry) {
                         break;
                     }
                 }
             }
         }
-        o = o->m_1B4.m_next->m_bike;
-    } while (((o->m_54->m_flags << 26) >> 27) == 2 && self != o->m_54);
+        o = o->m_racePos.m_next->m_bike;
+    } while (((o->m_entry->m_flags << 26) >> 27) == 2 && self != o->m_entry);
 }
 
 // A vector copied field by field
@@ -553,7 +553,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *o
     Vector3 *pw;
     Vector3 *pu;
 
-    if (o->m_54->m_bike->m_59) {
+    if (o->m_entry->m_bike->m_59) {
         return;
     }
     dn = *dir;
@@ -570,7 +570,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k, MotoBase *o
         w.vx = -w.vx;
         w.vz = -w.vz;
     }
-    u = o->m_11C;
+    u = o->m_baseVelocity;
     u.vy = 0;
     v = *dir;
     v.vy = 0;
@@ -712,7 +712,7 @@ void MotoBaseKeepGround(MotoBase *o) {
         o->m_15C = 16;
     }
     o->m_160 <<= 2;
-    o->m_160 |= o->m_158 & 3;
+    o->m_160 |= o->m_onGround & 3;
 }
 
 void MatRotationSV_41(void *o, short *v) {

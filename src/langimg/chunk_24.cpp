@@ -137,9 +137,9 @@ MenuEntry *GameMenuSetMr3Text(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, in
     EntryData *d = e->m_10;
 
     if (d->m_00 & 0x40000) {
-        d->m_08 = o->m_138->m_37C[x];
+        d->m_08 = o->m_mr3->m_37C[x];
     } else {
-        e = GameMenuSetText(o, h, e, Mr3Text(o->m_138, x));
+        e = GameMenuSetText(o, h, e, Mr3Text(o->m_mr3, x));
     }
     return e;
 }
@@ -240,7 +240,7 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
     r = VCALL1(o, 25, a);
     GameMenuLoadFonts(o);
     GameMenuSetupScene(o);
-    o->m_138 = 0;
+    o->m_mr3 = 0;
     o->m_A4 = 0;
     o->m_keys.m_owner = o;
     *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
@@ -456,18 +456,18 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             GameMenuKey *r = &o->m_keys.m_keys[o->m_keys.m_found];
 
             SceneClearHistory(o->m_A0);
-            SceneSetPage(o->m_A0, (ScenePage *)r->m_00, 0);
+            SceneSetPage(o->m_A0, (ScenePage *)r->m_page, 0);
             reset = 1;
             Reset23(o->m_A0);
-            r->m_08 = r->m_04;
+            r->m_timeLeft = r->m_04;
             if (r->m_10 & 0xC00) {
                 SfxStopRace();
             }
             if (r->m_10 & 3) {
-                if (r->m_0C == -1) {
+                if (r->m_sound == -1) {
                     MusicStop(0);
                 } else {
-                    MusicPlay(r->m_0C, 1);
+                    MusicPlay(r->m_sound, 1);
                 }
             }
             o->m_keys.m_found = -1;
@@ -475,13 +475,13 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         } else if (o->m_13C == 3) {
             GameMenuKey *c = GameMenuKeysCurrent(l);
 
-            if (c && !o->m_138->m_35C) {
+            if (c && !o->m_mr3->m_35C) {
                 int f = c->m_10;
                 int end = 0;
 
-                if ((f & 0xC0) && c->m_08 >= 0) {
-                    c->m_08 -= gTimerElapsed;
-                    end = c->m_08 < 0;
+                if ((f & 0xC0) && c->m_timeLeft >= 0) {
+                    c->m_timeLeft -= gTimerElapsed;
+                    end = c->m_timeLeft < 0;
                 }
                 if ((f & 0x30) && MusicEnded()) {
                     end = 1;
@@ -546,17 +546,17 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             SceneSetPage(o->m_A0, (ScenePage *)o->m_A4, 0);
         } else if (!k34) {
             if (k00) {
-                o->m_138->m_304 = 0;
+                o->m_mr3->m_304 = 0;
                 done = 1;
-                o->m_138->m_2F4 = one;
+                o->m_mr3->m_2F4 = one;
             } else if (k08) {
                 D_800D5F60++;
-                o->m_138->m_304 = 0;
+                o->m_mr3->m_304 = 0;
                 done = 1;
-                o->m_138->m_2F4 = one;
+                o->m_mr3->m_2F4 = one;
             } else if (k18) {
-                o->m_138->m_304 = one;
-                o->m_138->m_2F4 = one;
+                o->m_mr3->m_304 = one;
+                o->m_mr3->m_2F4 = one;
                 done = 1;
                 o->m_A4 = (int)o->m_A0->m_page;
             } else if (!k04) {
@@ -572,7 +572,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
                     quit = 1;
                 } else if (k14) {
                     D_800D5EC4 = 0;
-                    if (o->m_138->m_race->m_00 & 0xA8) {
+                    if (o->m_mr3->m_race->m_00 & 0xA8) {
                         D_800D49EC = 6;
                     }
                     quit = 1;
@@ -584,21 +584,21 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         }
         if (quit) {
             SceneFree(o->m_A0, 1, 0);
-            Mr3EndRace(o->m_138);
+            Mr3EndRace(o->m_mr3);
         } else {
-            if (o->m_138->m_2F4) {
-                Mr3ScriptStop(o->m_138->m_script, o->m_138);
+            if (o->m_mr3->m_2F4) {
+                Mr3ScriptStop(o->m_mr3->m_script, o->m_mr3);
             }
             if (done) {
                 if (on) {
                     SfxRestartRace();
                 }
-                VCALL1V(o->m_138, 22, 1);
+                VCALL1V(o->m_mr3, 22, 1);
                 Reset23(o->m_A0);
                 VCALL1V(o, 22, 0);
                 VCALL1V(o, 23, 0);
                 if (one) {
-                    VCALL1V(o->m_138, 24, 1);
+                    VCALL1V(o->m_mr3, 24, 1);
                     VCALL1V(o, 24, 0);
                 }
                 o->m_15C = 0;
@@ -644,7 +644,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         }
     }
     if (reset && names && !strncmp(*v, gGameMenuScoreResultsName, 13)) {
-        Mr3HidePlaces(o->m_138);
+        Mr3HidePlaces(o->m_mr3);
     }
     if (o->m_display != -1) {
         DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;
@@ -708,7 +708,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
         v = &o->m_vtable[22];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 1);
-        res = r->m_1E3C;
+        res = r->m_record;
         if (res) {
             ScenePage *d = SceneFindPage(o->m_A0, gGameMenuScoreTop5Name);
             MenuEntry *e;
@@ -726,7 +726,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
             }
             for (i = 0; i < 5; i++) {
                 l = &res->m_best[i];
-                on = l->m_08 != -1;
+                on = l->m_racer != -1;
                 sprintf(buf, gGameMenuNumberItemFormat, i + 1);
                 t = ((MenuEntry *)CobjetListFind(d->m_objects, buf, -1))->m_10;
                 t->m_0C[1] = 0;
@@ -762,7 +762,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
                 }
             }
             l = &res->m_one;
-            on = l->m_08 != -1;
+            on = l->m_racer != -1;
             memcpy(buf, D_800C5064, 9);
             e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
             t = e->m_10;
@@ -881,7 +881,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
                 }
             }
             if (r->m_00 != 0x10 && r->m_00 != 4) {
-                if (TimeToStr(buf, b->m_04, 0)) {
+                if (TimeToStr(buf, b->m_time, 0)) {
                     GameMenuSetMr3Text(o, d, tm, 0x24)->m_04f.m_flags |= 2;
                     GameMenuSetText(o, d, tn, buf)->m_04f.m_flags |= 2;
                     f[1] = 1;
@@ -889,11 +889,12 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
             }
             if (r->m_00 == 0x10) {
                 GameMenuSetMr3Text(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
-                GameMenuSetText(o, d, bn, gGameMenuIntStrFormat, b->m_0C, Mr3Text(o->m_138, 0x31))
+                GameMenuSetText(o, d, bn, gGameMenuIntStrFormat, b->m_points,
+                                Mr3Text(o->m_mr3, 0x31))
                     ->m_04f.m_flags |= 2;
                 f[2] = 1;
             } else if (r->m_00 == 4) {
-                if (TimeToStr(buf, b->m_04, 0)) {
+                if (TimeToStr(buf, b->m_time, 0)) {
                     GameMenuSetMr3Text(o, d, bl, 0x24)->m_04f.m_flags |= 2;
                     GameMenuSetText(o, d, bn, buf)->m_04f.m_flags |= 2;
                     f[2] = 1;
@@ -978,7 +979,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
         sprintf(buf, gGameMenuNameItemFormat, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (on) {
-            GameMenuSetText(o, d, e, b->m_48);
+            GameMenuSetText(o, d, e, b->m_name);
             e->m_0C = 0xFFFFFF;
             e->m_04f.m_flags |= 2;
             if ((short)b->m_bits.m_kind == 1) {
@@ -992,11 +993,11 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
         sprintf(buf, gGameMenuScoreItemFormat, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (on) {
-            CModuleMr3 *w = o->m_138;
+            CModuleMr3 *w = o->m_mr3;
             int t;
 
             if (w->m_304 || b->m_flagBytes[1] == 3) {
-                t = w->m_304 ? r->m_194[k] : b->m_04;
+                t = w->m_304 ? r->m_194[k] : b->m_time;
                 if (t != -1) {
                     int mn, sec, cs;
 
@@ -1042,7 +1043,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
 
 void GameMenuFillTop5(CModuleGameMenu *o, Race *r, ScenePage *d) {
     char buf[16];
-    RecordTable *base = r->m_1E3C;
+    RecordTable *base = r->m_record;
     char *name = base->m_best[0].m_name;
     int *id = &base->m_best[0].m_value;
     int i;
@@ -1089,7 +1090,7 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         }
         on = 0;
         if (t) {
-            on = t->m_02 != 0;
+            on = t->m_rank != 0;
         }
         sprintf(buf, gGameMenuNameItemFormat, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
@@ -1097,9 +1098,9 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         if (on) {
             e->m_04f.m_flags |= 2;
             if ((b->m_flags << 26 >> 27) == 1) {
-                GameMenuSetText(o, d, e, b->m_48);
+                GameMenuSetText(o, d, e, b->m_name);
             } else {
-                GameMenuSetText(o, d, e, b->m_48);
+                GameMenuSetText(o, d, e, b->m_name);
             }
         } else {
             e->m_04f.m_flags &= ~2;
@@ -1119,7 +1120,7 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (on && b) {
             e->m_04f.m_flags |= 2;
-            GameMenuSetText(o, d, e, "%4d", b->m_0C);
+            GameMenuSetText(o, d, e, "%4d", b->m_points);
         } else {
             e->m_04f.m_flags &= ~2;
         }
@@ -1302,11 +1303,11 @@ static inline RaceEntry *RaceEntryAt24(Race *r, int i) {
     { \
         int kind = (b)->m_bits.m_kind; \
         if (kind == 1) { \
-            char *nm = (b)->m_48; \
+            char *nm = (b)->m_name; \
             int no = (b)->m_4C; \
             GameMenuSetText(o, d, e, gGameMenuNameParenFormat, nm, no); \
         } else { \
-            GameMenuSetText(o, d, e, (b)->m_48); \
+            GameMenuSetText(o, d, e, (b)->m_name); \
         } \
     }
 
@@ -1402,7 +1403,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         e->m_04f.m_flags &= ~2;
         f = 0;
         if (~RACE_BEST24(r) && TimeSplit(RACE_BEST24(r), &mn, &sec, &cs)) {
-            s8 *t = (s8 *)Mr3Text(o->m_138, 0x2E);
+            s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
 
             if (t && *t) {
                 GameMenuSetText(o, d, e, gGameMenuNamedTimeFormat, t, mn, sec, cs);
@@ -1424,7 +1425,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e->m_04f.m_flags |= 2;
             n = r->m_laps - b->m_lap;
             if (n >= 2) {
-                s8 *t = (s8 *)Mr3Text(o->m_138, 0x4C);
+                s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x4C);
 
                 if (t && *t) {
                     char *p = IntToStr(&gTextBuf, n);
@@ -1438,7 +1439,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                     e->m_04f.m_flags &= ~2;
                 }
             } else if (n == 1) {
-                s8 *t = (s8 *)Mr3Text(o->m_138, 0x2D);
+                s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2D);
 
                 if (t && *t) {
                     GameMenuSetText(o, d, e, (char *)t);
@@ -1550,8 +1551,8 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
     } else if (!strcmp(d->m_name, gGameMenuReplayDifpilotName)) {
         int mn, sec, cs;
         Mr3Pair *p = (Mr3Pair *)o->m_148; // the caption's argument (chunk_35: the racers' gap)
-        int a = p->m_00;
-        int c = p->m_01;
+        int a = p->m_behind;
+        int c = p->m_ahead;
         RaceEntry *b0 = RaceEntryAt24(r, a);
         RaceEntry *b1 = RaceEntryAt24(r, c);
         GameState *sa;
@@ -1562,8 +1563,8 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuName2Item, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
-        GameMenuSetListText(o, d, gGameMenuTeam1Item, sa->m_seats[0].m_01);
-        GameMenuSetListText(o, d, gGameMenuTeam2Item, CARDS25(c)->m_seats[0].m_01);
+        GameMenuSetListText(o, d, gGameMenuTeam1Item, sa->m_seats[0].m_bike);
+        GameMenuSetListText(o, d, gGameMenuTeam2Item, CARDS25(c)->m_seats[0].m_bike);
         // The sprites' entries as block locals: they don't live across a call, so they stay in
         // $a3, as the original's; e (the names' and the time's) takes $s1 (group D61)
         {
@@ -1571,7 +1572,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
             if (o->m_158) {
                 e->m_04 |= 2;
-                PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_01]);
+                PageSetSprite(d, (Cobjet *)e, o->m_144[sa->m_seats[0].m_bike]);
             } else {
                 e->m_04 &= ~2;
             }
@@ -1581,7 +1582,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
             if (o->m_158) {
                 e->m_04 |= 2;
-                PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_01]);
+                PageSetSprite(d, (Cobjet *)e, o->m_144[CARDS25(c)->m_seats[0].m_bike]);
             } else {
                 e->m_04 &= ~2;
             }
@@ -1611,7 +1612,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
-                int k = o->m_138->m_race->m_laps - 1;
+                int k = o->m_mr3->m_race->m_laps - 1;
                 u32 best = (u32)-1;
 
                 for (; k >= 0; k--) {
@@ -1622,7 +1623,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                     }
                 }
                 if (best && TimeSplit(best, &mn, &sec, &cs)) {
-                    s8 *t = (s8 *)Mr3Text(o->m_138, 0x2E);
+                    s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
 
                     if (t && *t) {
                         GameMenuSetText(o, d, e, gGameMenuNamedTimeFormat, t, mn, sec, cs);
@@ -1631,13 +1632,13 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                 }
             }
             sl = CARDS25(i);
-            GameMenuSetListText(o, d, gGameMenuTeamItem, sl->m_seats[0].m_01);
+            GameMenuSetListText(o, d, gGameMenuTeamItem, sl->m_seats[0].m_bike);
             {
                 MenuEntry *e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuEcurie1Item, -1);
 
                 if (o->m_158) {
                     e->m_04 |= 2;
-                    PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_01]);
+                    PageSetSprite(d, (Cobjet *)e, o->m_144[sl->m_seats[0].m_bike]);
                 } else {
                     e->m_04 &= ~2;
                 }
@@ -1656,21 +1657,21 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             en->m_04f.m_flags &= ~2;
             e5 = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuPaysItem, -1);
             e5->m_04f.m_flags &= ~2;
-            if (b->m_50 != -1) {
-                if (gTeams[b->m_50].m_riders >= 2) {
+            if (b->m_team != -1) {
+                if (gTeams[b->m_team].m_riders >= 2) {
                     // The text and the count read into locals first, in that order, with
                     // gGameMenuIntStrFormat unsized (its address split): sched1 places the format's lui
                     // after the count's address, as the original (group D65)
-                    s8 *t = (s8 *)Mr3Text(o->m_138, 4);
-                    int c = gTeams[b->m_50].m_riders;
+                    s8 *t = (s8 *)Mr3Text(o->m_mr3, 4);
+                    int c = gTeams[b->m_team].m_riders;
                     GameMenuSetText(o, d, en, gGameMenuIntStrFormat, c, t);
                     en->m_04f.m_flags |= 2;
                     GameMenuShowEntry(o, d, gGameMenuBandhautItem);
                 } else {
                     GameMenuHideEntry(o, d, gGameMenuBandhautItem);
                 }
-                if (gTeams[b->m_50].m_text != -1) {
-                    GameMenuSetMr3Text(o, d, e5, gTeams[b->m_50].m_text + 0xE);
+                if (gTeams[b->m_team].m_text != -1) {
+                    GameMenuSetMr3Text(o, d, e5, gTeams[b->m_team].m_text + 0xE);
                     e5->m_04f.m_flags |= 2;
                 }
             }
@@ -1681,7 +1682,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBeslapItem, -1);
 
         if (~RACE_BEST24(r) && gGameTrack != 13) {
-            s8 *t = (s8 *)Mr3Text(o->m_138, 0x2E);
+            s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
 
             TimeToStr(&gTextBuf, RACE_BEST24(r), 0);
             if (t && *t) {
@@ -1706,9 +1707,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             char *buf = &gTextBuf;
 
             if ((u32)r->m_laps < 2) {
-                t = (s8 *)Mr3Text(o->m_138, 0x4B);
+                t = (s8 *)Mr3Text(o->m_mr3, 0x4B);
             } else {
-                t = (s8 *)Mr3Text(o->m_138, 0x4C);
+                t = (s8 *)Mr3Text(o->m_mr3, 0x4C);
             }
 
             if (t && *t) {
@@ -1745,7 +1746,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             GameState *g = CARDS25(i);
 
             e->m_04 |= 2;
-            PageSetSprite(d, (Cobjet *)e, o->m_144[g->m_seats[0].m_01]);
+            PageSetSprite(d, (Cobjet *)e, o->m_144[g->m_seats[0].m_bike]);
         } else {
             e->m_04 &= ~2;
         }
@@ -1769,10 +1770,10 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         } else {
             GameMenuHideEntry(o, d, gGameMenuBeslapItem);
         }
-        if (b->m_50 != -1) {
-            GameMenuSetTextNamed(o, d, gGameMenuTeamItem, gTeamNames[b->m_50].m_name);
+        if (b->m_team != -1) {
+            GameMenuSetTextNamed(o, d, gGameMenuTeamItem, gTeamNames[b->m_team].m_name);
         }
-        GameMenuSetTextNamed(o, d, gGameMenuName2Item, b->m_48);
+        GameMenuSetTextNamed(o, d, gGameMenuName2Item, b->m_name);
     } else if (!strcmp(d->m_name, gGameMenuReplayStartingName)) {
         int i;
 
@@ -1795,7 +1796,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                 RaceEntry *b = RaceEntryAt24(r, k);
 
                 if (((u32)b->m_flags >> 6) & 1) {
-                    GameMenuSetText(o, d, e3[i], b->m_48);
+                    GameMenuSetText(o, d, e3[i], b->m_name);
                     e3[i]->m_04f.m_flags |= 2;
                     e2[i]->m_04f.m_flags |= 2;
                     e1[i]->m_04f.m_flags |= 2;
@@ -1815,10 +1816,10 @@ void GameMenuKeysInit(GameMenuKeys *l) {
     for (i = 6; i != 0; i--) {
         e->m_bits.m_e = 0;
         e->m_bits.m_key = 0;
-        e->m_00 = 0;
+        e->m_page = 0;
         e->m_04 = -1;
         e->m_bits.m_d = 0;
-        e->m_0C = -1;
+        e->m_sound = -1;
         e->m_bits.m_a = 0;
         e->m_bits.m_c = 0;
         e++;
@@ -1837,13 +1838,13 @@ int GameMenuKeysAdd(GameMenuKeys *l, int key, void *a, int f, int b, int c, int 
 
         // The plain fields' stores between the bitfields' keep the flags word stored three
         // times, as the original (GCC drops a word's store when the next one follows).
-        e->m_00 = (int)a;
+        e->m_page = (int)a;
         e->m_bits.m_e = 1;
         e->m_bits.m_key = key;
         e->m_bits.m_f = f;
         e->m_04 = b;
         e->m_bits.m_d = b != -1;
-        e->m_0C = c;
+        e->m_sound = c;
         e->m_bits.m_b = z;
         e->m_bits.m_a = y;
         e->m_bits.m_c = x;
@@ -1857,7 +1858,7 @@ int GameMenuKeysFindFrom(GameMenuKeys *l, int i) {
     int r = 0;
 
     if (l->m_count > 0 && i >= 0 && i < l->m_count) {
-        while (!l->m_keys[i].m_bits.m_e || !l->m_keys[i].m_00) {
+        while (!l->m_keys[i].m_bits.m_e || !l->m_keys[i].m_page) {
             if (++i >= l->m_count) {
                 goto done;
             }
@@ -1889,10 +1890,10 @@ int GameMenuKeysFindCurrent(GameMenuKeys *l) {
 
         i = 5;
         e = &l->m_keys[4];
-        if (l->m_keys[5].m_00 != k) {
+        if (l->m_keys[5].m_page != k) {
         next:
             if (--i >= 0) {
-                if (e->m_00 != k) {
+                if (e->m_page != k) {
                     e--;
                     goto next;
                 }

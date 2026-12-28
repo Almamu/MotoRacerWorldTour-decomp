@@ -321,7 +321,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
             }
             if (bike->m_3DE) {
                 o->m_fallTrack = gCrashFallTrack[o->m_fall];
-                TrackStart(&bike->m_player, (AnimTrack *)bike->m_3E0[o->m_fallTrack],
+                TrackStart(&bike->m_player, (AnimTrack *)bike->m_riderTracks[o->m_fallTrack],
                            gTimerGameTime, (int)o->m_owner->m_curPose);
             }
             {

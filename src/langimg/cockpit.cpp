@@ -114,7 +114,7 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
             QuatFromAxis(&q2, &v->m_revAxis, (b->m_revsShown * v->m_revGain) << 4 >> 16);
             QuatMatrix(&q2, &v->m_mats[1]);
         }
-        kind = CockpitBike(me)->m_12C;
+        kind = CockpitBike(me)->m_gearShown;
         if (b->m_braking) {
             CockpitPoseTo(v, &v->m_poses[2]);
             v->m_shiftSteps = 0;
@@ -221,8 +221,8 @@ void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
             CockpitTurn17(v->m_pitch, &r1, &m2, &out);
             VecAdd(MatTrans17(&out), MatTrans17(&m2));
         }
-        c->m_00 = out;
-        c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
+        c->m_matrix = out;
+        c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
         VecCopyL17(&c->m_pos, &b->m_pos);
         MatRotationV(&out, &v->m_angles);
         out.t[0] = out.t[1] = out.t[2] = 0;
@@ -376,7 +376,7 @@ void CockpitResetPose(Cockpit *v, RaceEntry *r) {
         one = 0x1000;
         v->m_blendT = one;
         v->m_shiftSteps = 0;
-        v->m_gear = CockpitBike(r)->m_12C;
+        v->m_gear = CockpitBike(r)->m_gearShown;
         if (b->m_braking) {
             v->m_to = &v->m_poses[2];
         } else {

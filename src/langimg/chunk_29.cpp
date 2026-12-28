@@ -48,9 +48,9 @@ extern int D_800D5FCC;
 void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
 void CNameDtor29(void *o, int f) asm("_._5CName");
 void CNamedDelete(Named29 *o, int f);
-// An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
-#define LP29(e) ((Lp29 *)(e)->m_28)
-#define VIEW29(e) ((int *)(e)->m_31C)
+// An entry's m_controls, its m_cockpit and its two flag bytes at 0x188 as one, as chunk_29 reads them
+#define LP29(e) ((Lp29 *)(e)->m_controls)
+#define VIEW29(e) ((int *)(e)->m_cockpit)
 #define FLAGS188_29(e) (*(u16 *)&(e)->m_188)
 struct Lp29 {
     u8 m_00[0xC];
@@ -179,7 +179,7 @@ static inline void Show28(Sc29 *e, int n, CModuleMr3 *g, void *snd, int f) {
     int c = TrackMemScale(e, n, e->m_10[e->m_38], 0x48);
     int d = TrackMemScale(e, n, e->m_18[e->m_38], 0x7C);
 
-    WorldViewSetup((WorldView *)snd, g->m_world->m_44, a, b, c, d, g->m_world->m_mesh,
+    WorldViewSetup((WorldView *)snd, g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
                    (int)g->m_world->m_blocks, f);
 }
 
@@ -288,8 +288,8 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
 int RaceSlotsLoad(ModuleSlotsOwner *l) {
     Clss28 cls;
     int ok = 0;
-    u8 *a = (u8 *)l->m_04[0]; // the modules made: the race's and the game menu's
-    u8 *b = (u8 *)l->m_04[1];
+    u8 *a = (u8 *)l->m_modules[0]; // the modules made: the race's and the game menu's
+    u8 *b = (u8 *)l->m_modules[1];
 
     VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, gGameTwoPlayers));
     func_800200E4();
@@ -415,16 +415,16 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int RaceSlotsStart(ModuleSlotsOwner *o) {
     Sc29 *e = &((Sc29 *)D_800C5FF4s)[gGameTrack];
-    CModuleMr3 *g = (CModuleMr3 *)o->m_04[0];
+    CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
     int n, s;
     int m = 16;
     DisplayVtEntry *v;
 
-    e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_08[0])->m_screens.m_layout;
+    e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_args[0])->m_screens.m_layout;
     n = HeapLargestFree() - m;
-    s = g->m_world->m_44 << 2;
+    s = g->m_world->m_blockCount << 2;
     if (e->m_38) {
-        s = g->m_world->m_44 << 3;
+        s = g->m_world->m_blockCount << 3;
     }
     {
         int t = TrackMemSize(e);

@@ -292,7 +292,7 @@ struct ScreenNew : Screen {
 
 // An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it owns. Its only
 // instance is chunk_37b's file-scope static (D_800CB3D0), built and destroyed by that file's
-// static constructor and destructor (func_8005DB30, func_8005DAF4, under a users' count); nothing
+// static constructor and destructor (Mr3SetupStaticInit, Mr3SetupStaticFini, under gMr3SetupStaticUsers); nothing
 // else reads it, so what it is isn't known (#162)
 struct Static59 {
     struct {

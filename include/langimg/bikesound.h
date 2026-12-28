@@ -26,22 +26,22 @@ struct BikeSoundVtEntry {
 // The base (0x10 bytes, gBikeSoundVtable): the engine's sound
 struct BikeSound {
     int m_00;
-    int m_04; // its voice, or -1
-    u8 m_08;  // the gear
-    u8 m_09;  // last time's
+    int m_voice;   // its voice, or -1
+    u8 m_gear;     // the gear
+    u8 m_lastGear; // last time's
     u8 m_0A[2];
     BikeSoundVtEntry *m_0C;
 };
 
 // The first kind (0x40 bytes, gBikeSoundAVtable)
 struct BikeSoundA : BikeSound {
-    int m_10[5]; // its voices
-    int m_24;    // when the idle sound started
+    int m_10[5];     // its voices
+    int m_idleStart; // when the idle sound started
     u8 m_28;
-    s8 m_29; // in the air last time
+    s8 m_wasInAir; // in the air last time
     short m_2A;
     int m_2C;
-    int m_30; // the idle sound's length
+    int m_idleLength; // the idle sound's length
     int m_34;
     s8 m_38[6]; // the sample lists' next
     u8 m_3E[2];

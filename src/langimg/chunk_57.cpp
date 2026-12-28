@@ -807,10 +807,10 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
                 int px, py;
 
                 side = r->m_38;
-                if (r->m_43 != -1) {
+                if (r->m_index != -1) {
                     col = 0xFF0000;
                 }
-                int at1 = r->m_10;
+                int at1 = r->m_lapProgress;
                 int at2 = r->m_14;
                 // A workaround: the original loads the first position into $v0, copies it
                 // into the test's $v1 and negates the load (addu $v1, $v0, $zero); a plain
@@ -967,7 +967,7 @@ void DashboardShow(int x, int y) {
             if (f) {
                 SfxPlay(0x44, 0x7F);
             }
-            g = b->m_12C;
+            g = b->m_gearShown;
             up = 0;
             if (!(((t + 4) & 7) < 3)) {
                 up = MotoShouldShiftUp(b) != 0;
@@ -979,7 +979,7 @@ void DashboardShow(int x, int y) {
         } else {
             /* read into an int first: stored straight to the short, the
              * s8 is loaded unsigned and sign-extended by shifts */
-            int gear = b->m_12C;
+            int gear = b->m_gearShown;
 
             gDashboardGear = gear;
             gDashboardShift = 0;
@@ -1070,7 +1070,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
                 m->who = i;
                 m->m_next = 0;
                 m->kind = 0;
-                if (b->m_43 == -1) {
+                if (b->m_index == -1) {
                     m->m_colour = ((u32 *)&gRacerColours_la)[(int)(((u32)b->m_flags) << 26) >> 27];
                 } else {
                     m->m_colour = 0xFF0000;
@@ -1281,7 +1281,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     }
     GTE_CTC2(a, 29);
     GTE_CTC2(e, 30);
-    r = c->m_40;
+    r = c->m_viewRot;
     ScaleY58(&r, p);
     r2 = r;
     r2.m[2][0] = -r2.m[2][0];
@@ -1783,36 +1783,36 @@ void Mr3PicSetPlace(Mr3Pic *c, SVECTOR *v) {
     c->m_40 = *v;
     c->m_0C = *v;
     c->m_48 = *v;
-    c->m_58 = 0x1000;
+    c->m_progress = 0x1000;
 }
 
 void Mr3PicMoveTo(Mr3Pic *c, SVECTOR *v, int a) {
     c->m_40 = c->m_0C;
     c->m_48 = *v;
-    c->m_50 = gTimerRunTime;
-    c->m_54 = a;
-    c->m_58 = 0;
+    c->m_moveStart = gTimerRunTime;
+    c->m_moveTime = a;
+    c->m_progress = 0;
 }
 
 /* The camera moved along: both pairs interpolated by the time elapsed. The
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
 void Mr3PicUpdate(Mr3Pic *c) {
-    int t = gTimerRunTime - c->m_50;
+    int t = gTimerRunTime - c->m_moveStart;
     int n;
     int r = 0;
     int f;
     int d0, d1, d2, d3, d4;
 
     if (t >= 0) {
-        n = c->m_54;
+        n = c->m_moveTime;
         if (n < t) {
             r = n;
         } else {
             r = t;
         }
     } else {
-        n = c->m_54;
+        n = c->m_moveTime;
     }
     f = (r << 12) / n;
     d0 = (c->m_48.vx - c->m_40.vx) * (short)f;
@@ -1820,7 +1820,7 @@ void Mr3PicUpdate(Mr3Pic *c) {
     d2 = (c->m_48.vz - c->m_40.vz) * (short)f;
     d3 = (c->m_48.pad - c->m_40.pad) * (short)f;
     d4 = (c->m_24.vx - c->m_1C.vx) * (short)f;
-    c->m_58 = f;
+    c->m_progress = f;
     c->m_0C.vx = c->m_40.vx + (d0 >> 12);
     c->m_0C.vy = c->m_40.vy + (d1 >> 12);
     c->m_0C.vz = c->m_40.vz + (d2 >> 12);
@@ -1874,7 +1874,7 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     int oy = sy * my;
     int bx = gScreen->m_left;
     int by = gScreen->m_top;
-    ModelMesh *s = o->m_00->m_mesh;
+    ModelMesh *s = o->m_model->m_mesh;
     MATRIX m;
     int x, y, tx, ty;
     u32 *d;

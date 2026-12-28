@@ -19,9 +19,9 @@
 extern "C" {
 // A player's last gap at a gate (12 bytes, chunk_35's; its first two bytes are set to -1)
 struct Mr3Pair {
-    s8 m_00; // the racer behind
-    s8 m_01; // the racer ahead
-    s8 m_02; // their places
+    s8 m_behind; // the racer behind
+    s8 m_ahead;  // the racer ahead
+    s8 m_02;     // their places
     s8 m_03;
     u32 m_04; // their times at the gate
     u32 m_08;
@@ -32,23 +32,23 @@ struct Mr3Pair {
 // 32, 36c, 37 and 39 declare hud.h's functions their own way)
 struct Mr3Part {
     u8 m_00[4];
-    int m_04; // how long it's shown
+    int m_showTime; // how long it's shown
     u8 m_08[4];
     VtEntry *m_0C; // its vtable (gHudSpriteVtable)
-    int m_10;      // its place
+    int m_place;   // its place
     int m_14;
     u8 m_18[0x20];
-    int m_38; // its colour
-    int m_3C; // its alignment
+    int m_colour; // its colour
+    int m_align;  // its alignment
     u8 m_40[8];
-    int m_48; // its image
+    int m_image; // its image
 };
 
 // A box on the screen with a model drawn in it and two lines of text under it (0x5C bytes),
 // one per entry at the module's m_3B8: chunk_37 sets them up, chunk_58 moves them
 // (Mr3PicMoveTo, Mr3PicUpdate) and draws them (Mr3PicDraw), chunk_32 draws those shown
 struct Mr3Pic {
-    Model *m_00;       // its model
+    Model *m_model;    // its model
     short m_04, m_06;  // the model's centre
     short m_08, m_0A;  // its size
     SVECTOR m_0C;      // where it goes: x, y, then its size there (drawn while both are > 0)
@@ -60,10 +60,10 @@ struct Mr3Pic {
     void *m_38, *m_3C; // their fonts
     SVECTOR m_40;      // m_0C moves from here
     SVECTOR m_48;      // to here
-    int m_50;          // when it started moving (gTimerRunTime)
-    int m_54;          // how long it takes
-    short m_58;        // how far along, in 4096ths
-    short m_5A;        // whose it is (the module's m_C4, chunks 32 and 37)
+    int m_moveStart;   // when it started moving (gTimerRunTime)
+    int m_moveTime;    // how long it takes
+    short m_progress;  // how far along, in 4096ths
+    short m_owner;     // whose it is (the module's m_C4, chunks 32 and 37)
 };
 // A player's flags (the module's m_488): chunk_30's camera is live while b0 is set, and
 // chunk_32 reads b0-b9
@@ -146,9 +146,9 @@ struct CModuleMr3 : CModuleKeep {
     int m_AC;
     int m_B0;
     int m_B4;
-    CModuleGameMenu *m_B8; // the game menu's (its m_138 is this module)
-    int m_BC[2];           // the players' tiles
-    int m_C4[2];           // and the others'
+    CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
+    int m_BC[2];                 // the players' tiles
+    int m_C4[2];                 // and the others'
     int m_CC[2];
     int m_D4[2];
     int m_DC[2];
@@ -156,19 +156,19 @@ struct CModuleMr3 : CModuleKeep {
     u8 m_F0[0x200];
     void *m_2F0;
     int m_2F4;
-    int m_2F8; // how many times the race was started (chunk_36c)
+    int m_startCount; // how many times the race was started (chunk_36c)
     int m_2FC;
     int m_300; // the frame ran unpaused: its controls recorded and checked (chunk_33)
     int m_304;
-    struct ReplayInput *m_308; // its recorder of the controls (replay.h)
+    struct ReplayInput *m_replayInput; // its recorder of the controls (replay.h)
     int m_30C;
     struct HudFeed *m_310[2]; // the players' HUD feeds (hud.h)
     int m_318;                // chunk_33's copies of the race's flags, kind and laps
     int m_31C;
     int m_320;
-    int m_324; // the entries racing
-    int m_328; // the players' (kind 1) racing
-    int m_32C; // the screens: 2 with two players (the race's flags & 0xA8)
+    int m_racing;        // the entries racing
+    int m_playersRacing; // the players' (kind 1) racing
+    int m_screens;       // the screens: 2 with two players (the race's flags & 0xA8)
     u8 m_330[0x14];
     int m_344;
     int m_348;
@@ -183,7 +183,7 @@ struct CModuleMr3 : CModuleKeep {
     short m_380;
     short m_382;
     int m_384;
-    struct Motor *m_388; // the motors (motor.h), by slot
+    struct Motor *m_motors; // the motors (motor.h), by slot
     int m_38C;
     void *m_390; // by bike, 0x34 bytes each (chunk_41's Mot41)
     int m_394, m_398;
@@ -197,7 +197,7 @@ struct CModuleMr3 : CModuleKeep {
     int m_3E0;
     void *m_3E4;               // chunk_38's models by detail (Lod40)
     struct Cockpit *m_cockpit; // 0x3E8: the player's (cockpit.h; given to its entry, chunk_31)
-    Track *m_3EC;              // the track (TrackReset)
+    Track *m_track;            // the track (TrackReset)
     int m_3F0, m_3F4;
     int m_3F8[2];
     int m_400[2];
@@ -223,7 +223,7 @@ struct CModuleMr3 : CModuleKeep {
     int m_474[2];
     int m_47C;
     int m_480;
-    TrackMap *m_484;   // the track's map
+    TrackMap *m_map;   // the track's map
     Mr3Flags m_488[2]; // the players' flags
     int m_490;
     Mr3Script *m_script; // 0x494

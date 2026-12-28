@@ -1124,8 +1124,8 @@ extern Game46 *gRace46 asm("gRace"); // mr3.h's, as this part reads it
 
 // Sounds heard from p, facing nowhere
 static inline void Listen46(SfxWorld *w, Vector3 *p) {
-    w->m_1CD4 = p;
-    w->m_1CD8 = 0;
+    w->m_earPos = p;
+    w->m_facing = 0;
 }
 
 static inline void VecCopyL46(Vector3 *d, Vector3 *s) {

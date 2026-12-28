@@ -76,17 +76,17 @@ int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o) {
 }
 
 int RaceEntryPathDone(RaceEntry *b) {
-    if (!b->m_55C) {
+    if (!b->m_path) {
         return 0;
     }
-    return b->m_540 >= b->m_55C->m_count - 1;
+    return b->m_540 >= b->m_path->m_count - 1;
 }
 
 void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o) {
     Race *r = o->m_race;
 
-    if (!(r->m_00 & 0xA8) && b->m_55C) {
-        r->m_1DF0 = b->m_55C->m_points[n].m_14[D_800D5F30];
+    if (!(r->m_00 & 0xA8) && b->m_path) {
+        r->m_timeLimit = b->m_path->m_points[n].m_14[D_800D5F30];
         SfxPlay(0x45, 0x7F);
     }
 }
@@ -99,7 +99,7 @@ static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
 
 int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
     int r;
-    RacePath *p = b->m_55C;
+    RacePath *p = b->m_path;
     Vector3 pos;
 
     if (!p) {
@@ -125,18 +125,18 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
             }
             if (ok) {
                 if (b->m_bike->m_frontColl->m_face->m_surface == 6 &&
-                    b->m_540 < b->m_55C->m_count - 2) {
+                    b->m_540 < b->m_path->m_count - 2) {
                     ok = 0;
                 }
                 if (ok) {
-                    func_80051618_set(&b->m_548, &next);
+                    func_80051618_set(&b->m_startPos, &next);
                     r = 1;
-                    if (b->m_540 < b->m_55C->m_count - 1) {
-                        b->m_554 = pt[1].m_angles;
+                    if (b->m_540 < b->m_path->m_count - 1) {
+                        b->m_startAngles = pt[1].m_angles;
                     }
-                    if (gGameTrack == 11 && b->m_540 == 3 && b->m_44 == 1 && gRace &&
+                    if (gGameTrack == 11 && b->m_540 == 3 && b->m_playerIndex == 1 && gRace &&
                         (gRace->m_race->m_00 & 0xA8)) {
-                        b->m_554.vy = 0;
+                        b->m_startAngles.vy = 0;
                     }
                 }
             }
@@ -150,7 +150,7 @@ void RaceEntryRespawn(RaceEntry *b) {
 
     if (s && s->m_onSurface6 && s->m_surface6Armed && !RaceEntryPathDone(b)) {
         if (s->m_surface6Time >= 0x899 || (s->m_surface6Time >= 0x1F5 && !s->m_10C)) {
-            MotoPlaceAt(s, &b->m_548, &b->m_554);
+            MotoPlaceAt(s, &b->m_startPos, &b->m_startAngles);
             if (!b->m_540) {
                 s->m_surface6Armed = 0;
             }
@@ -171,12 +171,12 @@ void RaceEntryPenalty(RaceEntry *b, int x) {
         }
         if (on && !was) {
             b->m_560++;
-            gRace->m_race->m_lapTimes[b->m_44][0] += 5000;
-            if (b->m_43 != -1) {
+            gRace->m_race->m_lapTimes[b->m_playerIndex][0] += 5000;
+            if (b->m_index != -1) {
                 HudLayout *p;
 
-                RacePanelSetLap(gRacePanel, b->m_43, b->m_560, 0);
-                p = Mr3HudLayout(gRace, b->m_43);
+                RacePanelSetLap(gRacePanel, b->m_index, b->m_560, 0);
+                p = Mr3HudLayout(gRace, b->m_index);
                 if (p) {
                     HudLabel *q = HudLayoutGet(p, 2, 1);
 
@@ -241,19 +241,19 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
                     if (rr->m_1E24[0] >= 0) {
                         b = &((RaceEntry *)rr->m_entries)[rr->m_1E24[0]];
                     }
-                    if (b->m_flagBytes[1] == 3 && (!b->m_41 || kind == 4) && rr->m_1F58) {
+                    if (b->m_flagBytes[1] == 3 && (!b->m_place || kind == 4) && rr->m_ghostBike) {
                         CobjetMotoHumain *nb, *old;
 
                         if (kind == 2) {
                             MusicPlay(14, 0);
                         }
                         old = (CobjetMotoHumain *)b->m_bike;
-                        nb = (CobjetMotoHumain *)o->m_race->m_1F58;
+                        nb = (CobjetMotoHumain *)o->m_race->m_ghostBike;
                         p->m_entry = b;
                         p->m_bike = (CobjetMotoHumain *)b->m_bike;
                         b->m_bike = nb;
                         b->m_flags = (b->m_flags & ~0x3E) | 4;
-                        nb->m_54 = b;
+                        nb->m_entry = b;
                         MotoAiCopy((MotoAi *)nb, (MotoAi *)old, o);
                         p->m_left = p->m_length;
                         r = 1;
@@ -330,7 +330,7 @@ int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o) {
             n = p->m_bike;
             old = (CobjetMotoHumain *)b->m_bike;
             b->m_bike = n;
-            n->m_54 = b;
+            n->m_entry = b;
             MotoPlaceFrom32(n, old, o);
             break;
         }
@@ -357,7 +357,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
         switch (p->m_kind) {
         case 8:
             p->m_left -= gTimerElapsed;
-            done = p->m_left < 0 && (u32)(o->m_race->m_1E08 - 5) < 4;
+            done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
             break;
         case 10:
             done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
@@ -423,7 +423,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
             r = Mr3ScriptStart(s, o, s->m_cur + 1);
         }
         if (!r) {
-            o->m_B8->m_keys.m_04 = -1;
+            o->m_gameMenu->m_keys.m_04 = -1;
         }
     }
     return r;
@@ -523,7 +523,7 @@ int Mr3Draw(CModuleMr3 *o) {
                     if (fl.b4 && *o->m_84 > 0) {
                         CobjetListDraw((CobjetList *)o->m_74, 0, *o->m_84);
                     }
-                    if (fl.b9 && o->m_race->m_1E08 == 3) {
+                    if (fl.b9 && o->m_race->m_kind == 3) {
                         int a;
                         Display *sys;
 
@@ -563,8 +563,8 @@ int Mr3Draw(CModuleMr3 *o) {
                     }
                     if (!o->m_304 && fl.b9) {
                         Mr3DrawViewText(o, j);
-                        if (o->m_race->m_1E08 < 4 && !(o->m_race->m_00 & 0xA8) && o->m_484) {
-                            TrackMapDraw(o->m_484);
+                        if (o->m_race->m_kind < 4 && !(o->m_race->m_00 & 0xA8) && o->m_map) {
+                            TrackMapDraw(o->m_map);
                         }
                     }
                     if (fl.b8) {
@@ -683,7 +683,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 
                     if (i != 1 || o->m_race->m_00 != 2 || b->m_flagBytes[1] != 3) {
                         int hit = FrustumContains(&o->m_49C[j], &b->m_bike->m_pos, 0x3000,
-                                                  o->m_world->m_38, &depth);
+                                                  o->m_world->m_viewDistance, &depth);
 
                         if (hit || b->m_189) {
                             int ax, ay, az, mx, dist;
@@ -731,7 +731,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
                             }
                             // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
                             // == 1 into andi 0x3E and a compare with 2
-                            if ((o->m_race->m_1E08 == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
+                            if ((o->m_race->m_kind == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
                                 b->m_189 || (n == 1 && !gGameMode)) {
                                 l = 3;
                             }
@@ -782,12 +782,12 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
                                 prev = 0;
                             }
                             z = b->m_325 == 0;
-                            if (b->m_43 == j) {
+                            if (b->m_index == j) {
                                 if ((u32)(o->m_430[j] - 8) < 2) {
                                     goto next;
                                 }
                                 if (b->m_320) {
-                                    CockpitDraw((Cockpit *)b->m_31C, b, (Camera *)mdl);
+                                    CockpitDraw((Cockpit *)b->m_cockpit, b, (Camera *)mdl);
                                     BikeDraw(o, i, b, mdl, prev, 3, 0);
                                     goto next;
                                 }
@@ -842,14 +842,14 @@ void Mr3DrawText(CModuleMr3 *o) {
 void Mr3DrawTimeLeft(CModuleMr3 *o) {
     Race *r = o->m_race;
 
-    if (r->m_1E08 == 3) {
+    if (r->m_kind == 3) {
         int f = -1;
 
-        if (r->m_1DF0 < 2000) {
+        if (r->m_timeLimit < 2000) {
             f = 2;
-        } else if (r->m_1DF0 < 5000) {
+        } else if (r->m_timeLimit < 5000) {
             f = 4;
-        } else if (r->m_1DF0 < 10000) {
+        } else if (r->m_timeLimit < 10000) {
             f = 8;
         }
         if (o->m_04 & f) {
@@ -899,11 +899,11 @@ HudLayout *Mr3HudLayout(CModuleMr3 *o, int i) {
         } else if (b->m_flagBytes[1] == 4) {
             v = 6;
         } else {
-            v = r->m_1E08;
+            v = r->m_kind;
         }
         return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_00, v, i);
     }
-    return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_00, r->m_1E08, i);
+    return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_00, r->m_kind, i);
 }
 
 void Mr3DrawViewText(CModuleMr3 *o, int i) {
@@ -922,7 +922,8 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     e = &gDisplay->m_vt[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, o->m_C4[i]);
     for (k = 2; k >= 0; k--) {
-        if (o->m_3B8[k].m_5A == o->m_C4[i] && o->m_3B8[k].m_0C.vz > 0 && o->m_3B8[k].m_0C.pad > 0) {
+        if (o->m_3B8[k].m_owner == o->m_C4[i] && o->m_3B8[k].m_0C.vz > 0 &&
+            o->m_3B8[k].m_0C.pad > 0) {
             Mr3PicDraw(&o->m_3B8[k]);
         }
     }
@@ -982,10 +983,10 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     if (gRaceGap) {
         RaceGapDraw((RaceGap *)gRaceGap, i);
     }
-    if (gGameMode == 0 && (o->m_race->m_1E08 == 3 || o->m_race->m_1E08 == 4)) {
+    if (gGameMode == 0 && (o->m_race->m_kind == 3 || o->m_race->m_kind == 4)) {
         RacePanelSetLapTime(gRacePanel, o->m_race);
         Mr3DrawPoints(o, i, b);
-    } else if (gGameMode == 2 && o->m_race->m_1E08 == 3) {
+    } else if (gGameMode == 2 && o->m_race->m_kind == 3) {
         Mr3MarkNextPoint(o, i);
     }
     if (o->m_race->m_00 == 8 && (m = D_800D49A4) == 1) {

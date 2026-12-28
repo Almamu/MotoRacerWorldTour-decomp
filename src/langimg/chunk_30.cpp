@@ -96,9 +96,9 @@ extern int gRaceSlotsUsers;                           // how many times construc
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // vtables
 extern int gCNamedVtable;                             // a vtable
 // module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
-// An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
-#define LP29(e) ((Lp29 *)(e)->m_28)
-#define VIEW29(e) ((int *)(e)->m_31C)
+// An entry's m_controls, its m_cockpit and its two flag bytes at 0x188 as one, as chunk_29 reads them
+#define LP29(e) ((Lp29 *)(e)->m_controls)
+#define VIEW29(e) ((int *)(e)->m_cockpit)
 #define FLAGS188_29(e) (*(u16 *)&(e)->m_188)
 struct Lp29 {
     u8 m_00[0xC];
@@ -162,7 +162,7 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
 
     if (*pk != (s8)-1) {
         b = &g->m_race->m_entries[*pk];
-        b->m_43 = -1;
+        b->m_index = -1;
         b->m_38 = 0x110;
     }
     *pk = k;
@@ -173,7 +173,7 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
         b = &g->m_race->m_entries[k];
         e = ScreenListGet(&r->m_screens, g->m_BC[i]);
         if (e && e->m_48) {
-            b->m_43 = i;
+            b->m_index = i;
             b->m_38 = e->m_4C;
         } else {
             b->m_38 = 0x110;
@@ -336,19 +336,19 @@ void Mr3CamerasUpdate(CModuleMr3 *g) {
 /* The player's state from their bike: 9 when it can go on, else 7, 8 or 1; 0 when it isn't racing. */
 void Mr3CameraModeFromBike(CModuleMr3 *g, int i, RaceEntry *b) {
     if (b->m_320) {
-        if (((b->m_flags << 26) >> 27) == 1 && b->m_28 && LP29(b)->m_0C && !FLAGS188_29(b)) {
+        if (((b->m_flags << 26) >> 27) == 1 && b->m_controls && LP29(b)->m_0C && !FLAGS188_29(b)) {
             g->m_430[i] = 9;
         } else {
             g->m_430[i] = 7;
         }
     } else if (b->m_322) {
-        if (((b->m_flags << 26) >> 27) == 1 && b->m_28 && LP29(b)->m_0C && !FLAGS188_29(b)) {
+        if (((b->m_flags << 26) >> 27) == 1 && b->m_controls && LP29(b)->m_0C && !FLAGS188_29(b)) {
             g->m_430[i] = 9;
         } else {
             g->m_430[i] = 8;
         }
     } else if (((b->m_flags << 26) >> 27) == 1) {
-        if (b->m_28) {
+        if (b->m_controls) {
             if (LP29(b)->m_0C && !FLAGS188_29(b)) {
                 g->m_430[i] = 9;
             } else {
@@ -373,7 +373,7 @@ int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
         b = &rc->m_entries[k];
     }
     x = Mr3ScriptCurrent(g->m_script);
-    if (i == 0 && (c = *(Cur29 **)g->m_464) && (g->m_race->m_1E08 == 1 || (c->m_04 & 0x200))) {
+    if (i == 0 && (c = *(Cur29 **)g->m_464) && (g->m_race->m_kind == 1 || (c->m_04 & 0x200))) {
         g->m_430[0] = 3;
     } else if (i == 0 && (g->m_304 || ((D_800CB3BC || x) && !(g->m_race->m_00 & 0xA8) &&
                                        g->m_race->m_00 != 2))) {
@@ -443,7 +443,7 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
             }
             g->m_45C = c;
             if (!r) {
-                IdentMat29(&p->m_00);
+                IdentMat29(&p->m_matrix);
                 ZeroVec29(&p->m_pos);
                 Mr3CameraModeFromBike(g, i, b);
             }
@@ -494,8 +494,8 @@ void Mr3CameraObject(CModuleMr3 *g, int i) {
         VecCopyL29(&p->m_at, &v);
         CameraLookAt(p, &v);
     } else {
-        p->m_00 = *m;
-        p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
+        p->m_matrix = *m;
+        p->m_matrix.t[0] = p->m_matrix.t[1] = p->m_matrix.t[2] = 0;
         {
             int x = m->t[0];
             int y = m->t[1];
@@ -742,33 +742,33 @@ void Mr3CameraMode9(CModuleMr3 *g, int i) {
         }
         sn = sn * l >> 12;
         cs = cs * l >> 12;
-        p->m_00.m[1][0] = 0;
-        p->m_00.m[0][1] = 0;
-        p->m_00.m[1][1] = 0x1000;
-        p->m_00.m[2][1] = 0;
-        p->m_00.m[1][2] = 0;
-        p->m_00.m[2][0] = -sn;
-        p->m_00.m[0][2] = sn;
-        p->m_00.m[0][0] = cs;
-        p->m_00.m[2][2] = cs;
+        p->m_matrix.m[1][0] = 0;
+        p->m_matrix.m[0][1] = 0;
+        p->m_matrix.m[1][1] = 0x1000;
+        p->m_matrix.m[2][1] = 0;
+        p->m_matrix.m[1][2] = 0;
+        p->m_matrix.m[2][0] = -sn;
+        p->m_matrix.m[0][2] = sn;
+        p->m_matrix.m[0][0] = cs;
+        p->m_matrix.m[2][2] = cs;
         {
             MATRIX out;
             MATRIX r;
 
-            Turn29(&p->m_00, p->m_00.t, &out, &r);
-            p->m_00 = out;
+            Turn29(&p->m_matrix, p->m_matrix.t, &out, &r);
+            p->m_matrix = out;
         }
         VecCopyL29(&p->m_pos, (Vector3 *)((u8 *)m + 0x64));
-        p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
+        p->m_matrix.t[0] = p->m_matrix.t[1] = p->m_matrix.t[2] = 0;
         {
             Vector3 w, v;
 
             SetVec29(&v, 0, 0x2000, 0);
-            VecRotate(&p->m_00, &v, &w);
-            VecAdd(&w, (Vector3 *)p->m_00.t);
+            VecRotate(&p->m_matrix, &v, &w);
+            VecAdd(&w, (Vector3 *)p->m_matrix.t);
             VecAdd(&p->m_pos, &w);
         }
-        MatInvert(&p->m_00);
+        MatInvert(&p->m_matrix);
     }
 }
 
@@ -803,8 +803,8 @@ static inline void func_8004D560_set(Camera *c, MATRIX *r) {
     MATRIX t;
 
     MatInverse(&t, r);
-    c->m_00 = t;
-    c->m_00.t[0] = c->m_00.t[1] = c->m_00.t[2] = 0;
+    c->m_matrix = t;
+    c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
 }
 
 // The offset (0, 0x1000, 0) turned by a matrix, moved by t and added to pos
@@ -1103,7 +1103,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
                 c->m_swingState = 0;
                 EaseReset(&c->m_swing, 0);
                 o->m_438[i] = 1;
-                if (!bk->m_44 && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) && !D_800D49A4) {
+                if (!bk->m_playerIndex && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) &&
+                    !D_800D49A4) {
                     c->m_104.vy += 0x1333;
                 }
                 if (gGameMode == 8) {
@@ -1501,7 +1502,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
 
                 VecCopyL30(&p->m_pos, &x);
                 VecSubTo(&e, &p->m_pos, old);
-                VecDivTo(pd, &e, p->m_188);
+                VecDivTo(pd, &e, p->m_followRate);
                 VecMulToK(&w, p->m_18C, pd);
                 VecAddTo(&x, old, &w);
                 VecCopyL30(&p->m_pos, &x);
@@ -1581,7 +1582,7 @@ static inline void SetAng30(SVECTOR *a, int y) {
 }
 
 static inline void Move30(Camera *c, MATRIX *out, MATRIX *r) {
-    VecRotateGte((Vector3 *)c->m_00.t, (Vector3 *)out->t);
+    VecRotateGte((Vector3 *)c->m_matrix.t, (Vector3 *)out->t);
     VecAdd((Vector3 *)out->t, (Vector3 *)r->t);
 }
 
@@ -1610,16 +1611,16 @@ void Mr3CameraPath(CModuleMr3 *o, int i) {
             u.v = p->m_0C;
             VecCopyL30(&c->m_pos, &u.v);
             SetAng30(&u.a, p->m_68);
-            RotY30(&c->m_00, u.a.vy);
+            RotY30(&c->m_matrix, u.a.vy);
             if (!span) {
                 y = p->m_74;
             } else {
                 y = (p->m_74 - p->m_72) * (u.a.vy - lo) / span + p->m_72;
             }
             RotZ30(&r, y);
-            MatMul(&r, &c->m_00, &out);
+            MatMul(&r, &c->m_matrix, &out);
             Move30(c, &out, &r);
-            c->m_00 = out;
+            c->m_matrix = out;
             f = p->m_6E;
             if (f < 100) {
                 f = 100;
@@ -1667,7 +1668,7 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
             {
                 RaceEntry *b = Bike30At(o->m_race, o->m_470[i]);
 
-                CockpitPlaceCamera((Cockpit *)b->m_31C, b, (Camera *)c);
+                CockpitPlaceCamera((Cockpit *)b->m_cockpit, b, (Camera *)c);
             }
             break;
         case 8:
@@ -1803,7 +1804,7 @@ void Mr3ViewFrustum(CModuleMr3 *o, Camera *p, Frustum *m) {
 
     CameraSetLook(p);
     CameraSetView(p);
-    t = p->m_20;
+    t = p->m_inverse;
     SetTrans31(&t, &p->m_pos);
     FrustumTransform(m, &t);
 }
@@ -1830,7 +1831,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
 }
 
 void Mr3UseCamera(CModuleMr3 *o, Camera *c) {
-    gViewMatrix = &c->m_40;
+    gViewMatrix = &c->m_viewRot;
 }
 
 /* v moved by CollProbeFloor; when it hit (bit 1), pushed back out along the normal, flat. */

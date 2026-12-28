@@ -31,8 +31,8 @@ public:
 struct SeqSet {
     int m_00;
     Seq *m_first;
-    int m_08; // this frame's SeqStep results, or'ed
-    int m_0C; // last frame's
+    int m_results;     // this frame's SeqStep results, or'ed
+    int m_lastResults; // last frame's
 };
 
 extern "C" {

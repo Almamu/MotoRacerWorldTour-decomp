@@ -26,7 +26,7 @@ struct WorldSector {
     short m_firstFace;        // its first face
     short m_block;            // its block (the track point its points follow)
     u8 m_faceCount;           // how many faces
-    u8 m_05;                  // how many points
+    u8 m_pointCount;          // how many points
     short m_firstIndex;       // its first point index
     WorldViewSector *m_08[2]; // per player's view, at run time (WorldView::m_index's)
 };
@@ -43,7 +43,7 @@ struct WorldBlock {
 struct WorldFaceSet;
 struct WorldMesh {
     u8 m_00[4];
-    short m_04; // how many points
+    short m_pointCount; // how many points
     u8 m_06[0x12];
     SVECTOR *m_points; // 0x18: its points
     u8 m_1C[0xC];
@@ -105,12 +105,12 @@ struct World {
     WorldCell **m_visC; // 0x28: the visible lists (allocated by chunk_37)
     WorldCell **m_visB;
     WorldCell **m_visA;
-    int m_34; // a cell's diagonal, in 32nds
-    int m_38; // how far objects are seen (10 times m_34)
+    int m_cellDiagonal; // a cell's diagonal, in 32nds
+    int m_viewDistance; // how far objects are seen (10 times m_34)
     u8 m_3C[4];
-    int m_40; // how many point indices
-    int m_44; // how many blocks
-    int m_48; // how many sectors
+    int m_indexCount;  // how many point indices
+    int m_blockCount;  // how many blocks
+    int m_sectorCount; // how many sectors
     u8 m_4C[4];
     WorldSector *m_sectors; // 0x50
     WorldBlock *m_blocks;
@@ -125,11 +125,11 @@ struct World {
 
 // A pool of the sectors' entries (0x68 bytes each, WorldViewSector)
 struct NodePool {
-    int m_00;    // the entries in use (the newest; they're linked both ways)
-    u8 *m_items; // 0x04
-    u8 **m_free; // 0x08
-    short m_0C;  // how many free
-    short m_0E;  // how many
+    int m_used;        // the entries in use (the newest; they're linked both ways)
+    u8 *m_items;       // 0x04
+    u8 **m_free;       // 0x08
+    short m_freeCount; // how many free
+    short m_count;     // how many
 };
 
 // A pool of items of any size (0x10 bytes): the faces' nodes, given back by NodeListAddChain

@@ -31,9 +31,9 @@ struct SfxWorld {
     u8 m_04[0x1C08];
     SfxListener m_1C0C[2];
     u8 m_1C84[0x4C];
-    SfxListener *m_1CD0; // the one in use
-    Vector3 *m_1CD4;     // where sounds are heard from
-    Vector3 *m_1CD8;     // and the point faced
+    SfxListener *m_listener; // the one in use
+    Vector3 *m_earPos;       // where sounds are heard from
+    Vector3 *m_facing;       // and the point faced
     u8 m_1CDC[0x1A];
     short m_1CF6;
     int m_1CF8;

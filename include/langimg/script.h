@@ -49,8 +49,8 @@ struct ScriptVars {
 // A script: its operations and variables
 struct Script {
     ScriptOp *m_00;
-    int m_04; // the error
-    int m_08; // how many operations
+    int m_error;   // the error
+    int m_opCount; // how many operations
     ScriptVars *m_0C;
 };
 

@@ -15,7 +15,7 @@ struct Ent36 {
     short m_08;
 };
 // The race's list at its 0x1E3C (race.h leaves it untyped)
-#define LIST36(r) ((List36 *)(r)->m_1E3C)
+#define LIST36(r) ((List36 *)(r)->m_record)
 struct List36 {
     int m_00;
     Ent36 m_04[5];
@@ -33,11 +33,11 @@ int Mr3EndUpdate(CModuleMr3 *o) {
     int r = 0;
     Race *run;
 
-    if (o->m_B8->m_13C == 3 || o->m_B8->m_keys.m_found != -1) {
+    if (o->m_gameMenu->m_13C == 3 || o->m_gameMenu->m_keys.m_found != -1) {
         if (!(o->m_race->m_00 & 0x3D)) {
             RaceSortPlaces(o->m_race, o->m_304);
         }
-        GameMenuFillScore(o->m_B8, o->m_race);
+        GameMenuFillScore(o->m_gameMenu, o->m_race);
         run = o->m_race;
     } else {
         run = o->m_race;
@@ -72,7 +72,7 @@ int Mr3EndUpdate(CModuleMr3 *o) {
             }
         }
     }
-    if (run->m_1E08 == 7 || run->m_1E08 == 5) {
+    if (run->m_kind == 7 || run->m_kind == 5) {
         Mr3ScriptStep *st = Mr3ScriptCurrent(o->m_script);
 
         if (!busy && st) {

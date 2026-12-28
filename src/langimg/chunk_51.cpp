@@ -257,7 +257,7 @@ static inline void SetVec51(Vector3 *v, int x, int y, int z) {
 /* An object's defaults: its matrix the identity, its vectors cleared, its settings set and
  * its channel at 0x160 reset. */
 void CameraDefaults(Camera *o) {
-    IdentMat51(&o->m_00);
+    IdentMat51(&o->m_matrix);
     ZeroVec51(&o->m_pos);
     ZeroVec51(&o->m_lastPos);
     ZeroVec51(&o->m_speed);
@@ -271,7 +271,7 @@ void CameraDefaults(Camera *o) {
     o->m_184 = 0x32;
     o->m_pitch = 0;
     o->m_yaw = 0;
-    o->m_188 = 3;
+    o->m_followRate = 3;
     o->m_180 = 0x28000;
     o->m_18C = 2;
     o->m_height = 0x1800;
@@ -288,7 +288,7 @@ void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
     o->m_17C = src[0];
     o->m_180 = src[1];
     o->m_184 = src[2];
-    o->m_188 = src[3];
+    o->m_followRate = src[3];
     o->m_18C = src[4];
     o->m_height = src[5];
     o->m_offset.vz = src[6];
@@ -318,16 +318,16 @@ void CameraLookAt(Camera *o, Vector3 *at) {
         int c = (d.vz << 12) / l;
         int y = d.vy;
 
-        o->m_00.m[0][0] = c;
-        o->m_00.m[1][0] = y * a / 4096;
-        o->m_00.m[2][0] = -(l * a) / 4096;
-        o->m_00.m[0][1] = 0;
-        o->m_00.m[1][1] = l;
-        o->m_00.m[2][1] = y;
-        o->m_00.m[0][2] = a;
-        o->m_00.m[1][2] = -(y * c) / 4096;
-        o->m_00.m[2][2] = l * c / 4096;
-        o->m_00.t[0] = o->m_00.t[1] = o->m_00.t[2] = 0;
+        o->m_matrix.m[0][0] = c;
+        o->m_matrix.m[1][0] = y * a / 4096;
+        o->m_matrix.m[2][0] = -(l * a) / 4096;
+        o->m_matrix.m[0][1] = 0;
+        o->m_matrix.m[1][1] = l;
+        o->m_matrix.m[2][1] = y;
+        o->m_matrix.m[0][2] = a;
+        o->m_matrix.m[1][2] = -(y * c) / 4096;
+        o->m_matrix.m[2][2] = l * c / 4096;
+        o->m_matrix.t[0] = o->m_matrix.t[1] = o->m_matrix.t[2] = 0;
     }
 }
 
@@ -352,37 +352,37 @@ void CameraSetView(Camera *c) {
     {
         MATRIX inv;
 
-        MatInverse(&inv, &o->m_00);
-        o->m_20 = inv;
+        MatInverse(&inv, &o->m_matrix);
+        o->m_inverse = inv;
     }
-    o->m_40 = o->m_00;
+    o->m_viewRot = o->m_matrix;
     {
         Vector3 v, w;
 
-        SetTrans51(&o->m_40, &o->m_pos);
-        VecRotate(&o->m_40, (Vector3 *)o->m_40.t, &v);
+        SetTrans51(&o->m_viewRot, &o->m_pos);
+        VecRotate(&o->m_viewRot, (Vector3 *)o->m_viewRot.t, &v);
         VecNegToV(&w, &v);
-        SetTrans51(&o->m_40, &w);
+        SetTrans51(&o->m_viewRot, &w);
         v.vx = w.vx;
         v.vy = w.vy;
         v.vz = w.vz;
     }
     if (o->m_lens) {
         CameraLens *l = o->m_lens;
-        MATRIX *m = &o->m_40;
+        MATRIX *m = &o->m_viewRot;
 
         m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
         m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
         m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
         m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
     }
-    o->m_40.m[1][0] = -o->m_40.m[1][0];
-    o->m_40.m[1][1] = -o->m_40.m[1][1];
-    o->m_40.m[1][2] = -o->m_40.m[1][2];
-    o->m_40.t[1] = -o->m_40.t[1];
-    o->m_view = o->m_40;
+    o->m_viewRot.m[1][0] = -o->m_viewRot.m[1][0];
+    o->m_viewRot.m[1][1] = -o->m_viewRot.m[1][1];
+    o->m_viewRot.m[1][2] = -o->m_viewRot.m[1][2];
+    o->m_viewRot.t[1] = -o->m_viewRot.t[1];
+    o->m_view = o->m_viewRot;
     SetTrans51(&o->m_view, &o->m_pos);
-    o->m_80 = o->m_20;
+    o->m_80 = o->m_inverse;
     {
         MATRIX *m = &o->m_80;
 
@@ -397,7 +397,7 @@ void CameraSetView(Camera *c) {
         o->m_80.m[1][1] = -o->m_80.m[1][1];
         o->m_80.m[2][1] = -o->m_80.m[2][1];
         SetTrans51(m, &o->m_pos);
-        gViewMatrix = &o->m_40;
+        gViewMatrix = &o->m_viewRot;
     }
 }
 
@@ -407,9 +407,9 @@ void CameraSetLook(Camera *o) {
     MATRIX *p;
     short t;
 
-    MatLookAlong(&m, &o->m_00);
+    MatLookAlong(&m, &o->m_matrix);
     o->m_A0 = m;
-    MatRotationY(&m, &o->m_00);
+    MatRotationY(&m, &o->m_matrix);
     o->m_C0 = m;
     p = &o->m_C0;
     t = p->m[0][1];

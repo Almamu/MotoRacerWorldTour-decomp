@@ -60,21 +60,21 @@ BikeSound *BikeSoundInit(BikeSound *s) {
 }
 
 void BikeSoundSetup(BikeSound *s) {
-    s->m_04 = -1;
+    s->m_voice = -1;
     VCALL46(s, 2);
 }
 
 void BikeSoundReset(BikeSound *s) {
     s->m_00 = 0;
-    s->m_09 = 0;
-    s->m_08 = 0;
+    s->m_lastGear = 0;
+    s->m_gear = 0;
     VCALL46(s, 3);
 }
 
 void BikeSoundStop(BikeSound *s) {
-    if (s->m_04 != -1) {
-        SndWorldStop(&gSndWorld, s->m_04);
-        s->m_04 = -1;
+    if (s->m_voice != -1) {
+        SndWorldStop(&gSndWorld, s->m_voice);
+        s->m_voice = -1;
     }
 }
 
@@ -100,14 +100,14 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
     int a;
     s8 g;
 
-    if (r->m_158) {
+    if (r->m_onGround) {
         s->m_00 = gTimerNow.m_t;
     }
-    s->m_09 = s->m_08;
+    s->m_lastGear = s->m_gear;
     {
         int n = MotoBaseRearSurface(r);
 
-        s->m_08 = n;
+        s->m_gear = n;
         sp = r->m_110;
         g = n;
         if (gSfxRaceKind != 5) {
@@ -132,18 +132,18 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
     }
     none = -1;
     if (vol && k != none && !b->m_189) {
-        if ((s8)s->m_09 != g) {
-            StopVoice46(&s->m_04);
+        if ((s8)s->m_lastGear != g) {
+            StopVoice46(&s->m_voice);
         }
-        if (s->m_04 == none) {
+        if (s->m_voice == none) {
             int n = SndWorldPlay(&gSndWorldB, k, 0);
 
-            s->m_04 = n;
+            s->m_voice = n;
             SndWorldRestart(&gSndWorldB, n);
         }
-        SndWorldSetVolume(&gSndWorldB, s->m_04, vol);
+        SndWorldSetVolume(&gSndWorldB, s->m_voice, vol);
     } else {
-        StopVoice46(&s->m_04);
+        StopVoice46(&s->m_voice);
     }
 }
 
@@ -221,8 +221,8 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     c14A = r->m_braking;
     e4 = r->m_E4;
     p = r->m_pos;
-    q = r->m_11C;
-    gear = (s8)s->m_08;
+    q = r->m_baseVelocity;
+    gear = (s8)s->m_gear;
     if (sp < 0) {
         sp = 0;
     }
@@ -352,7 +352,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     if (vol && !b->m_189) {
         int id = *(short *)((gear << 1) + (int)&D_800C8368);
 
-        if ((s8)s->m_09 != gear) {
+        if ((s8)s->m_lastGear != gear) {
             StopVoice46(&s->m_10[3]);
             if (id == 0x55) {
                 int h = SndWorldPlay(&gSndWorld, 0x63, 0);
@@ -381,10 +381,10 @@ void BikeSoundASetup(BikeSoundA *s) {
     s->m_10[3] = -1;
     s->m_10[4] = -1;
     s->m_28 = 0;
-    s->m_29 = 3;
+    s->m_wasInAir = 3;
     s->m_2C = 0;
     s->m_2A = 0;
-    s->m_30 = 0;
+    s->m_idleLength = 0;
     s->m_38[0] = 0;
     s->m_38[1] = 0;
     s->m_38[2] = 0;
@@ -458,15 +458,15 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
     r = b->m_bike;
     {
         s8 g1 = r->m_12D;
-        s8 g0 = r->m_12C;
+        s8 g0 = r->m_gearShown;
 
-        air = r->m_158;
+        air = r->m_onGround;
 
         c149 = r->m_throttleHeld;
         rpm = r->m_revs;
         sp = r->m_110;
         p = r->m_pos;
-        q = r->m_11C;
+        q = r->m_baseVelocity;
         if (sp < 0) {
             sp = 0;
         }
@@ -475,7 +475,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
             shift = g0 != 0;
         }
     }
-    if (!s->m_29 && air) {
+    if (!s->m_wasInAir && air) {
         int y = q.vy >> 8;
         int vol;
         int h;
@@ -526,7 +526,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
     } else {
         int pt;
 
-        if (shift || !s->m_29) {
+        if (shift || !s->m_wasInAir) {
             StopVoice46(&s->m_10[1]);
         }
         if (s->m_10[1] == -1) {
@@ -539,7 +539,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
             do {
                 smp = -1;
             } while (0);
-            if (!s->m_29) {
+            if (!s->m_wasInAir) {
                 l = &set->m_18;
                 ix = &s->m_38[3];
             } else if (shift) {
@@ -606,16 +606,16 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
             int smp = Next46(&set->m_20, &s->m_38[4]);
             int h;
 
-            s->m_30 = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
+            s->m_idleLength = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
             h = SndWorldPlay(&gSndWorld, 0x4E, 0);
             s->m_10[2] = h;
             if (smp != -1) {
                 SndWorldSetLoop(&gSndWorld, h, smp);
             }
             SndWorldRestart(&gSndWorld, s->m_10[2]);
-            s->m_24 = gTimerNow.m_t;
+            s->m_idleStart = gTimerNow.m_t;
         }
-        if (s->m_10[2] != -1 && (u32)s->m_30 < (u32)(gTimerNow.m_t - s->m_24)) {
+        if (s->m_10[2] != -1 && (u32)s->m_idleLength < (u32)(gTimerNow.m_t - s->m_idleStart)) {
             idle = 1;
         }
     }
@@ -627,7 +627,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
         s->m_10[0] = h;
         SndWorldRestart(&gSndWorld, h);
     }
-    s->m_29 = air;
+    s->m_wasInAir = air;
     s->m_2C = q.vy;
 }
 
@@ -874,22 +874,22 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     w->m_1CF8 = 0x24E6;
     // m_320 and m_322 tested together, as one word
     if (*(u32 *)&b->m_320 & 0xFF00FF) {
-        SfxListener *cam = w->m_1CD0;
+        SfxListener *cam = w->m_listener;
 
         w->m_1CF6 = 0x1000;
-        w->m_1CD4 = &cam->m_08;
-        w->m_1CD8 = &cam->m_14;
+        w->m_earPos = &cam->m_08;
+        w->m_facing = &cam->m_14;
     } else {
         MotoBase *p = b->m_bike;
 
         w->m_1CF6 = 0xCCC;
-        w->m_1CD4 = &p->m_pos;
-        w->m_1CD8 = &p->m_84;
+        w->m_earPos = &p->m_pos;
+        w->m_facing = &p->m_84;
     }
-    k = b->m_44;
+    k = b->m_playerIndex;
     gSndWorld.m_1CFC = k;
     SndWorldSetupNote(&gSndWorld, k, 0x20);
-    if ((u32)(b->m_2C->m_3EC - 5) < 2) {
+    if ((u32)(b->m_info->m_3EC - 5) < 2) {
         int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
 
         if (hard) {
@@ -904,7 +904,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     }
     m = b->m_bike;
     if (m->m_59) {
-        s8 f = m->m_158;
+        s8 f = m->m_onGround;
 
         if (!(e->m_70 & 1) && (f & 1)) {
             int sp = -m->m_128;
@@ -1058,7 +1058,7 @@ void SfxSetListener(int i, Vector3 *a, Vector3 *b, Vector3 *d, Vector3 *e) {
     SfxListener *c = &w->m_1C0C[i];
 
     SndListenerPlace(c, a, b, d, e);
-    w->m_1CD0 = c;
+    w->m_listener = c;
 }
 
 void SfxSetOutput(int mode) {

@@ -749,17 +749,17 @@ int SeqSetStep(SeqSet *set) {
             SeqFlagObjects(s, 0, 0x200);
         }
     }
-    set->m_0C = set->m_08;
-    set->m_08 = 0;
+    set->m_lastResults = set->m_results;
+    set->m_results = 0;
     for (s = set->m_first; s; s = s->m_next) {
         int st;
 
         s->m_prev = s->m_state;
         if ((st = s->m_state)) {
-            set->m_08 |= SeqStep(s);
+            set->m_results |= SeqStep(s);
         }
     }
-    return set->m_08;
+    return set->m_results;
 }
 
 /* Sets the dashboard up from its definition. */
@@ -1704,7 +1704,7 @@ void TrackReset(Track *t, CModuleMr3 *w) {
             count[k]++;
         }
     }
-    t->m_74 = 0;
+    t->m_ringFirst = 0;
     t->m_78 = 0;
     t->m_playerPlace = 7;
     t->m_80 = -1;
@@ -1732,20 +1732,20 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
             TrackPlaceBike(t, i, w, 0);
         }
     }
-    TrackGroupBehind(t, t->m_74);
+    TrackGroupBehind(t, t->m_ringFirst);
     TrackRankGroups(t);
     D_800CB42C = 0;
-    e = t->m_74;
-    if (e->m_bike->m_1B4.m_next) {
+    e = t->m_ringFirst;
+    if (e->m_bike->m_racePos.m_next) {
         do {
             MotoBase *x = e->m_bike;
 
             VecZero(&x->m_174);
             VecZero(&x->m_18C);
             VecZero(&x->m_180);
-            e = x->m_1B4.m_next;
+            e = x->m_racePos.m_next;
             x->m_198 = 0x1000;
-        } while (e != t->m_74);
+        } while (e != t->m_ringFirst);
     }
 }
 
@@ -1796,11 +1796,11 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
     }
     {
         MotoBase *x = e->m_bike;
-        RacePos *p = &x->m_1B4;
+        RacePos *p = &x->m_racePos;
         Vector3 *pos = &x->m_pos;
 
         if (p->m_placed) {
-            Vector3 *n1 = &x->m_1B4.m_n1;
+            Vector3 *n1 = &x->m_racePos.m_n1;
             TrackGateList *s1 = &t->m_lists[p->m_sec1];
             TrackGateList *s2 = &t->m_lists[p->m_sec2];
             Vector3 *n2;
@@ -1894,7 +1894,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
                 j = r->m_placeOf[i];
                 p->m_place = j;
                 j++;
-                if (j >= r->m_16) {
+                if (j >= r->m_racing) {
                     p->m_behind = 0;
                 } else {
                     p->m_behind = EntryAt(r, r->m_byPlace[j]);
@@ -1908,7 +1908,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
                 if ((e->m_flags << 26 >> 27) == 1) {
                     RaceEntry *o;
 
-                    t->m_74 = e;
+                    t->m_ringFirst = e;
                     t->m_playerPlace = ++j;
                     o = p->m_ahead;
                     if (o && (o->m_flags << 26 >> 27) == 2) {
@@ -1916,7 +1916,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
                         int kk = ox->m_474;
 
                         if (t->m_78 != kk) {
-                            if (abs(TrackGap(t, p, &ox->m_1B4)) < t->m_rivalRange &&
+                            if (abs(TrackGap(t, p, &ox->m_racePos)) < t->m_rivalRange &&
                                 t->m_84 != kk) {
                                 t->m_80 = kk;
                                 t->m_84 = kk;
@@ -1927,7 +1927,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
                     }
                     if (e->m_lap != -1) {
                         t->m_88 = 0;
-                        if ((u32)e->m_lap >= (u32)(r->m_laps - 1) && e->m_10 > 0xE66666) {
+                        if ((u32)e->m_lap >= (u32)(r->m_laps - 1) && e->m_lapProgress > 0xE66666) {
                             t->m_88 = 1;
                         }
                     }
@@ -1979,7 +1979,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
             TrackPlaceBike(t, i, w, again);
         }
         if (again) {
-            e->m_bike->m_1B4.m_lastDist = e->m_bike->m_1B4.m_dist;
+            e->m_bike->m_racePos.m_lastDist = e->m_bike->m_racePos.m_dist;
         }
     }
 }
@@ -2170,7 +2170,7 @@ void TrackGroupBehind(Track *t, RaceEntry *e) {
     RaceEntry *x;
 
     t->m_78 = 0;
-    for (x = e->m_bike->m_1B4.m_behind; x; x = x->m_bike->m_1B4.m_behind) {
+    for (x = e->m_bike->m_racePos.m_behind; x; x = x->m_bike->m_racePos.m_behind) {
         int k = x->m_bits.m_kind;
 
         if (k == 2 && t->m_78 < ((MotoAi *)x->m_bike)->m_474) {
@@ -2200,12 +2200,12 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
     }
     last = n - 1;
     for (j = last; j > 0; j--) {
-        RacePos *p = &list[0]->m_bike->m_1B4;
+        RacePos *p = &list[0]->m_bike->m_racePos;
 
         for (i = 0; i < j; i++) {
             RacePos *q = p;
 
-            p = &list[i + 1]->m_bike->m_1B4;
+            p = &list[i + 1]->m_bike->m_racePos;
             if (q->m_dist > p->m_dist) {
                 RaceEntry *tmp = list[i];
 
@@ -2218,8 +2218,8 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
     for (j = 1; j < last; j++) {
         MotoBase *x = list[j]->m_bike;
 
-        x->m_1B4.m_next = list[j + 1];
-        x->m_1B4.m_prev = list[j - 1];
+        x->m_racePos.m_next = list[j + 1];
+        x->m_racePos.m_prev = list[j - 1];
     }
     if (n >= 2) {
         int gap;
@@ -2229,15 +2229,15 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
         MotoBase *xl = list[last]->m_bike;
         MotoBase *x0 = list[0]->m_bike;
 
-        xl->m_1B4.m_next = list[0];
-        xl->m_1B4.m_prev = list[n - 2];
-        x0->m_1B4.m_prev = list[last];
-        x0->m_1B4.m_next = list[1];
-        gap = abs(TrackGap(t, &list[last]->m_bike->m_1B4, &list[0]->m_bike->m_1B4));
+        xl->m_racePos.m_next = list[0];
+        xl->m_racePos.m_prev = list[n - 2];
+        x0->m_racePos.m_prev = list[last];
+        x0->m_racePos.m_next = list[1];
+        gap = abs(TrackGap(t, &list[last]->m_bike->m_racePos, &list[0]->m_bike->m_racePos));
         best = 0;
         i = last;
         for (j = 0; j < n; j++) {
-            int d = abs(TrackGap(t, &list[i]->m_bike->m_1B4, &list[j]->m_bike->m_1B4));
+            int d = abs(TrackGap(t, &list[i]->m_bike->m_racePos, &list[j]->m_bike->m_racePos));
 
             if (gap < d) {
                 gap = d;
@@ -2249,22 +2249,22 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
         for (j = 0; j < n; j++) {
             MotoBase *x = list[j]->m_bike;
 
-            RaceEntry *a = x->m_1B4.m_lastPrev;
-            RaceEntry *b = x->m_1B4.m_next;
+            RaceEntry *a = x->m_racePos.m_lastPrev;
+            RaceEntry *b = x->m_racePos.m_next;
 
-            if (a && a == b && now - list[j]->m_530 > 10000) {
-                list[j]->m_530 = now;
+            if (a && a == b && now - list[j]->m_neighbourTime > 10000) {
+                list[j]->m_neighbourTime = now;
                 list[j]->m_534 = 0;
             }
-            list[j]->m_bike->m_1B4.m_lastPrev = list[j]->m_bike->m_1B4.m_prev;
+            list[j]->m_bike->m_racePos.m_lastPrev = list[j]->m_bike->m_racePos.m_prev;
         }
         return list[best];
     }
     if (n) {
         MotoBase *x = list[0]->m_bike;
 
-        x->m_1B4.m_next = 0;
-        x->m_1B4.m_prev = 0;
+        x->m_racePos.m_next = 0;
+        x->m_racePos.m_prev = 0;
     }
     return 0;
 }
@@ -2283,14 +2283,14 @@ void TrackRankGroups(Track *t) {
                 MotoAi *a = t->m_groups[k][i];
                 MotoAi *b = t->m_groups[k][j];
 
-                if (a->m_1B4.m_place < b->m_1B4.m_place) {
+                if (a->m_racePos.m_place < b->m_racePos.m_place) {
                     t->m_groups[k][i] = b;
                     t->m_groups[k][j] = a;
                 }
             }
         }
         for (j = 0; j < n; j++) {
-            t->m_groups[k][j]->m_1B4.m_groupRank = j;
+            t->m_groups[k][j]->m_racePos.m_groupRank = j;
         }
     }
 }

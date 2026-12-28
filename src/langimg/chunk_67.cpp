@@ -79,7 +79,7 @@ int ScriptEval(Script *s) {
     u16 t;
     int k;
 
-    for (i = 0; i < s->m_08; i++) {
+    for (i = 0; i < s->m_opCount; i++) {
         if (s->m_00[i].m_04 != 0 && s->m_00[i].m_04 != 18) {
             if (ents[n - 1].m_06 == 2) {
                 ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
@@ -155,7 +155,7 @@ int ScriptEval(Script *s) {
                 }
                 return *(int *)ents[0].m_00;
             }
-            s->m_04 = 3;
+            s->m_error = 3;
             return 0;
         case 8:
             vals[n - 2] = vals[n - 2] + vals[n - 1];
@@ -227,7 +227,7 @@ int ScriptEval(Script *s) {
     }
     return vals[0];
 unset:
-    s->m_04 = 4;
+    s->m_error = 4;
     return 0;
 }
 
