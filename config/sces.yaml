@@ -122,8 +122,7 @@ segments:
       - [0x8D3E0, .data, lib_06] # 801BFF14: libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's, SSSTART's (lib/psyq/src)
       - [0x8D950, data, data_801C0484] # 801C0484: libspu S_RMP2's on
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
-      - [0x8DE40, .data, lib_10] # 801C0974: libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's (lib/psyq/src)
-      - [0x8DF00, data, data_801C0A34] # 801C0A34: libc2 SPRINTF's, PUTS's
+      - [0x8DE40, .data, lib_10] # 801C0974: libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's, SPRINTF's, PUTS's (lib/psyq/src)
       - [0x8DF20, .sdata, lib_00] # 801C0A54: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
       # but the pad layer's (lib_04) and the heap's (lib_10)
