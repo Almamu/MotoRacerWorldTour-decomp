@@ -12,6 +12,7 @@
 #include "langimg/mr3.h"
 #include "langimg/music.h"
 #include "langimg/racepanel.h"
+#include "langimg/replay.h"
 #include "langimg/rumble.h"
 #include "langimg/screen.h"
 #include "langimg/sdf.h"
@@ -28,39 +29,23 @@
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-// An object on Cobjet: its vtable at 0x50
-struct Obj29 {
-  u8 m_00[0x50];
-  void *m_50;
-};
-// An object on CName: its flags at 4, its vtable at 8
-struct Named29 {
-  u8 m_00[4];
-  int m_04;
-  void *m_08;
-};
 // The race's modules' slots owner (module.h's ModuleSlotsOwner, declared as its
 // words: small, each address one la), its users count and its vtables
 extern int gRaceSlotsUsers; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
 extern int gCNamedVtable; // a vtable
-void CobjetDtor29(void *o, int f) asm("_._6Cobjet");
+// CName's destructor, a plain function on the object
 void CNameDtor29(void *o, int f) asm("_._5CName");
-void CNamedDelete(Named29 *o, int f);
-// An entry's m_controls, its m_cockpit and its two flag bytes at 0x188 as one,
-// as chunk_29 reads them
-#define LP29(e) ((Lp29 *)(e)->m_controls)
-#define VIEW29(e) ((int *)(e)->m_cockpit)
-#define FLAGS188_29(e) (*(u16 *)&(e)->m_crashStart)
-struct Lp29 {
-  u8 m_00[0xC];
-  s8 m_0C;
-};
+// Cobjet2dVFonts' base's destructor (its base has the vtable at 8, not
+// modelled: cobjet.h)
+void CNamedDelete(Cobjet2dVFonts *o, int f);
 extern char *gTrackShortNames; // a table of names
 extern int D_800CB2C0;
-// A scale's four weights for each of its kinds, and its sizes
-struct Sc29 {
+// A track's memory budget (D_800C5FF4, one per track, this file's data): a
+// scale's four weights for each of its kinds (the screen's layout, m_38), and
+// its sizes. Only this file reads it, so the type stays here.
+struct TrackMemBudget {
   u8 m_00[8];
   short m_08[4];
   short m_10[4];
@@ -69,8 +54,8 @@ struct Sc29 {
   int m_28[4];
   int m_38; // the kind
 };
-int TrackMemSize(Sc29 *o);
-int TrackMemScale(Sc29 *o, int x, int y, int z);
+int TrackMemSize(TrackMemBudget *o);
+int TrackMemScale(TrackMemBudget *o, int x, int y, int z);
 }
 
 extern "C" {
@@ -84,38 +69,10 @@ extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
-// A save: its settings, a 0x20-byte block and a 0x14-byte block
-struct Blk28 {
-  s8 m_00;
-  s8 m_01;
-  u8 m_02[2];
-  int m[9];
-};
-struct Blk28b {
-  int m[5];
-};
-struct Save28 {
-  u8 m_00[4];
-  Blk28 m_04;
-  Blk28b m_2C;
-  u8 m_40[0xA0];
-  int m_E0;
-  int m_E4;
-  u8 m_E8[4];
-  int m_EC;
-  u8 m_F0[0x2C];
-  int m_11C;
-  int m_120;
-  int m_124;
-  u8 m_128[4];
-  int m_12C;
-};
-
 extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
 extern int gWorldView1; // the second
-extern char *gTrackShortNames; // names, by number
 extern int D_800C5E2C;
 extern int
     D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
@@ -127,49 +84,20 @@ extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char D_800C5F4C[];
 extern char gLevelFileName;
-extern int D_800CB2C0; // small
 extern int gRaceSlots;
 extern int gGameP1Bike_28 asm("gGameP1Bike");
-extern int gGameSeats_28 asm("gGameSeats");     // a Blk28, declared small
-extern int D_800D5F70_29 __asm__("D_800D5F70"); // a Blk28b, declared small
-// The race's settings (RaceChooseTrack)
-struct Tab28 {
-  u8 m_00[0x18];
-  int m_18;
-  int m_1C, m_20, m_24; // the settings for the modes 3, 2 and 1
-  int m_28[4][2];       // by player: two values
-};
-struct Ent28 {
-  int *m_00[3];
-  int *m_0C;
-  u8 m_10[4];
-  int m_14;
-};
-struct Lst28 {
-  Ent28 *m_00;
-};
-struct Sel28 {
-  int m_00, m_04;
-};
-struct Car28 {
-  int m_00, m_04, m_08, m_0C, m_10;
-  int m_14[3];
-};
-struct Cars28 {
-  u8 m_00[4];
-  Car28 *m_04;
-};
-extern Tab28 gGameSettings;
-extern int gGameSettingsSmall __asm__(
-    "gGameSettings"); // declared small: its address one la
+extern int gGameSeats_28 asm("gGameSeats"); // ReplayDemoSeats, declared small
+extern int
+    D_800D5F70_29 __asm__("D_800D5F70"); // ReplayDemoWords, declared small
 extern int gSettingsCurTrack_la __asm__(
     "gSettingsCurTrack"); // declared small: its address one la
 extern int gGameP2Bike_arr[] __asm__("gGameP2Bike");
 extern int gGameP2Bike_la __asm__("gGameP2Bike");
 extern int gGameSeatBike2_la __asm__("gGameSeatBike2");
-extern Cars28 *gSeriesTable;
+extern SeriesTable *gSeriesTable; // the data file's root 3 (other chunks
+                                  // read it as ints)
 extern char gBikeSuffixB[];
-extern Sc29 D_800C5FF4[];
+extern TrackMemBudget D_800C5FF4[];
 // The display's vtable: the entry at 0x60
 extern int _ramsize;
 extern int _stacksize;
@@ -178,7 +106,8 @@ extern char gMemUsedFormat[];
 extern "C" {}
 
 // The four values of a screen, then a sound set from them
-static inline void Show28(Sc29 *e, int n, CModuleMr3 *g, void *snd, int f) {
+static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
+                          int f) {
   int a = TrackMemScale(e, n, e->m_20[e->m_38], 0x92);
   int b = TrackMemScale(e, n, e->m_08[e->m_38], 0x3C);
   int c = TrackMemScale(e, n, e->m_10[e->m_38], 0x48);
@@ -190,7 +119,7 @@ static inline void Show28(Sc29 *e, int n, CModuleMr3 *g, void *snd, int f) {
 
 extern "C" {
 void func_8004B4B0_28(void) asm("RacePostModules");
-int RaceSettingsRestore(Save28 *s);
+int RaceSettingsRestore(ReplayDemo *s);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
@@ -203,82 +132,42 @@ char *Mr3LevelFileName(int i, int x, int f) {
   return &gLevelFileName;
 }
 
-// A class's name and its vtable, as the loader's table has them (0x24 bytes)
-struct Cls28 {
-  char m_name[0x20];
-  void *m_vt;
-};
-// The eleven classes, copied as one
-struct Clss28 {
-  Cls28 m_e[11];
+// The eleven classes, copied as one (the original's copy of its array: a
+// wrapper for the copy only, so it stays here)
+struct SdfClasses28 {
+  SdfClass m_e[11];
 };
 // A string of n bytes, copied as a block (byte-aligned: lwl/lwr)
 template <int N> struct Str28 {
   char m_c[N];
-};
-// A vtable with its destructor (entry 1, called with the in-charge flags)
-struct VtC28 {
-  VtEntry m_e[2];
-};
-// The objects whose vtables the table takes: the vtable at 0x34, 0x50 or 8
-struct Ob34 {
-  u8 m_00[0x34];
-  VtC28 *m_vt;
-};
-struct Ob50 {
-  u8 m_00[0x50];
-  VtC28 *m_vt;
-};
-struct Ob08 {
-  u8 m_00[8];
-  VtC28 *m_vt;
-};
-struct Pair28 {
-  void *m_00;
-  void *m_04;
 };
 extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCanimMoveClassName[], gCanimMoveCameraClassName[], gCobjetClassName[],
     gCobjetHudClassName[], gCobjetCameraMotionClassName[],
     gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
-// cobjet.h's vtables (cobjet.h isn't included: this chunk's own declarations
-// clash with it)
-extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
-extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
-extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8,
     gHudLayouts, gRaceGap, gTrickMsg, D_800C5F28, gTrackVis;
-void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
-// canim.h's, untyped (canim.h comes with cobjet.h, which this chunk doesn't
-// include)
-extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
-void *CanimVertexInit_28(void *o) __asm__("__11CanimVertex");
-void CanimBaseInit_28(void *o) asm("CanimBaseInit");
-void *CanimSideInit_28(void *o) __asm__("__9CanimSide");
-void *CanimMoveCameraInit_28(void *o) __asm__("__15CanimMoveCamera");
-void *CobjetCameraMotionInit_28(void *o) __asm__(
-    "__18CobjetCameraMotion"); // cobjet.h's, untyped
-void *
-MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain"); // bike.h's, untyped
-void *CobjetLightMotionInit_28(void *o) __asm__(
-    "__17CobjetLightMotion"); // cobjet.h's, untyped
+// bike.h's (bike.h's other declarations clash with this file's)
+CobjetMotoHumain *
+MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHumain");
 void memset28(void *p, int c, unsigned int n) asm("memset");
 }
 
-#define DEL28(o)                                                               \
+// The object deleted through its vtable vt (entry 1, the destructor, with the
+// in-charge flags)
+#define DEL28(o, vt)                                                           \
   if (o) {                                                                     \
-    ((void (*)(void *, int))(o)->m_vt->m_e[1].m_func)(                         \
-        (char *)(o) + (o)->m_vt->m_e[1].m_delta, 3);                           \
+    ((void (*)(void *, int))(vt)[1].m_func)((char *)(o) + (vt)[1].m_delta, 3); \
   }
 #define CLS28(e, s, n, v)                                                      \
-  memset(&(e), 0, sizeof(Cls28));                                              \
+  memset(&(e), 0, sizeof(SdfClass));                                           \
   *(Str28<n> *)(e).m_name = *(Str28<n> *)(s);                                  \
   memset28((e).m_name + (n), 0, 0x20 - (n));                                   \
-  (e).m_vt = (v);
+  (e).m_vtable = (int)(v);
 
 /* The class names are byte copies from the strings in .data plus memsets
  * (the original's `char m_name[0x20] = "..."` initializers, whose literals
@@ -293,7 +182,7 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
 /* The level's loader: each class's vtable taken from a made object (then
  * deleted), the 51 variables it may set, and the level read. */
 int RaceSlotsLoad(ModuleSlotsOwner *l) {
-  Clss28 cls;
+  SdfClasses28 cls;
   int ok = 0;
   u8 *a =
       (u8 *)l->m_modules[0]; // the modules made: the race's and the game menu's
@@ -304,84 +193,84 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
   RaceLoadSounds();
   Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
   {
-    Ob50 *o11; // first: its pseudo before o1's (above)
-    Ob34 *o1 = (Ob34 *)CanimVertexInit_28(__builtin_new(0x4C));
-    Ob34 *o2;
-    Ob34 *o3;
-    Ob34 *o4;
-    Ob50 *o5;
-    Ob50 *o6;
-    Ob50 *o7;
-    Ob50 *o8;
-    Ob50 *o9;
-    Ob08 *o10;
+    CobjetLightMotion *o11; // first: its pseudo before o1's (above)
+    CanimVertex *o1 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
+    CanimMove *o2;
+    CanimSide *o3;
+    CanimMoveCamera *o4;
+    Cobjet *o5;
+    CobjetHud *o6;
+    CobjetCameraMotion *o7;
+    CobjetMotoHumain *o8;
+    CobjetVFonts *o9;
+    Cobjet2dVFonts *o10;
 
     {
-      Ob34 *p = (Ob34 *)__builtin_new(0x9C);
+      CanimMove *p = (CanimMove *)__builtin_new(0x9C);
 
-      CanimBaseInit_28(p);
-      p->m_vt = (VtC28 *)&gCanimMoveVtable;
-      p->m_00[0x94] = 0;
+      CanimBaseInit(p);
+      CANIM_VTABLE(p) = &gCanimMoveVtable;
+      p->m_facePath = 0;
       o2 = p;
     }
-    o3 = (Ob34 *)CanimSideInit_28(__builtin_new(0x48));
-    o4 = (Ob34 *)CanimMoveCameraInit_28(__builtin_new(0xA0));
-    o5 = (Ob50 *)CobjetCtor28(__builtin_new(0x54));
+    o3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
+    o4 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
+    o5 = CobjetInit((Cobjet *)__builtin_new(0x54));
     {
-      Ob50 *p = (Ob50 *)__builtin_new(0x64);
+      CobjetHud *p = (CobjetHud *)__builtin_new(0x64);
 
-      CobjetCtor28(p);
-      p->m_vt = (VtC28 *)gCobjetHudVtable;
+      CobjetInit(p);
+      COBJET_VTABLE(p) = (VtEntry *)gCobjetHudVtable;
       o6 = p;
     }
-    o7 = (Ob50 *)CobjetCameraMotionInit_28(__builtin_new(0x60));
-    o8 = (Ob50 *)MotoHumainInit(__builtin_new(0x5D4));
+    o7 = CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
+    o8 = MotoHumainInit((CobjetMotoHumain *)__builtin_new(0x5D4));
     {
-      Ob50 *p = (Ob50 *)__builtin_new(0x5C);
+      CobjetVFonts *p = (CobjetVFonts *)__builtin_new(0x5C);
 
-      CobjetCtor28(p);
-      p->m_vt = (VtC28 *)gCobjetVFontsVtable;
-      *(int *)&p->m_00[0x54] = 0;
-      *(int *)&p->m_00[0x58] = 0;
+      CobjetInit(p);
+      COBJET_VTABLE(p) = (VtEntry *)gCobjetVFontsVtable;
+      p->m_colour = 0;
+      p->m_text = 0;
       o9 = p;
     }
     {
-      Ob08 *p = (Ob08 *)__builtin_new(0x14);
+      Cobjet2dVFonts *p = (Cobjet2dVFonts *)__builtin_new(0x14);
 
       CNameCtor28(p);
-      p->m_vt = (VtC28 *)gCobjet2dVFontsVtable;
-      *(int *)&p->m_00[0xC] = 0;
-      *(int *)&p->m_00[0x10] = 0;
+      p->m_vtable = gCobjet2dVFontsVtable;
+      p->m_colour = 0;
+      p->m_text = 0;
       o10 = p;
     }
-    o11 = (Ob50 *)CobjetLightMotionInit_28(__builtin_new(0x58));
+    o11 = CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
     {
-      Clss28 t;
+      SdfClasses28 t;
 
-      CLS28(t.m_e[0], gCanimVertexClassName, 12, o1->m_vt);
-      CLS28(t.m_e[1], gCanimSideClassName, 10, o3->m_vt);
-      CLS28(t.m_e[2], gCanimMoveClassName, 10, o2->m_vt);
-      CLS28(t.m_e[3], gCanimMoveCameraClassName, 16, o4->m_vt);
-      CLS28(t.m_e[4], gCobjetClassName, 7, o5->m_vt);
-      CLS28(t.m_e[5], gCobjetHudClassName, 10, o6->m_vt);
-      CLS28(t.m_e[6], gCobjetCameraMotionClassName, 19, o7->m_vt);
-      CLS28(t.m_e[7], gCobjetMotoHumainClassName, 17, o8->m_vt);
-      CLS28(t.m_e[8], gCobjetVFontsClassName, 13, o9->m_vt);
-      CLS28(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vt);
-      CLS28(t.m_e[10], gCobjetLightMotionClassName, 18, o11->m_vt);
+      CLS28(t.m_e[0], gCanimVertexClassName, 12, CANIM_VTABLE(o1));
+      CLS28(t.m_e[1], gCanimSideClassName, 10, CANIM_VTABLE(o3));
+      CLS28(t.m_e[2], gCanimMoveClassName, 10, CANIM_VTABLE(o2));
+      CLS28(t.m_e[3], gCanimMoveCameraClassName, 16, CANIM_VTABLE(o4));
+      CLS28(t.m_e[4], gCobjetClassName, 7, COBJET_VTABLE(o5));
+      CLS28(t.m_e[5], gCobjetHudClassName, 10, COBJET_VTABLE(o6));
+      CLS28(t.m_e[6], gCobjetCameraMotionClassName, 19, COBJET_VTABLE(o7));
+      CLS28(t.m_e[7], gCobjetMotoHumainClassName, 17, COBJET_VTABLE(o8));
+      CLS28(t.m_e[8], gCobjetVFontsClassName, 13, COBJET_VTABLE(o9));
+      CLS28(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vtable);
+      CLS28(t.m_e[10], gCobjetLightMotionClassName, 18, COBJET_VTABLE(o11));
       cls = t;
     }
-    DEL28(o1);
-    DEL28(o3);
-    DEL28(o2);
-    DEL28(o4);
-    DEL28(o5);
-    DEL28(o6);
-    DEL28(o7);
-    DEL28(o8);
-    DEL28(o9);
-    DEL28(o10);
-    DEL28(o11);
+    DEL28(o1, ((VtEntry *)CANIM_VTABLE(o1)));
+    DEL28(o3, ((VtEntry *)CANIM_VTABLE(o3)));
+    DEL28(o2, ((VtEntry *)CANIM_VTABLE(o2)));
+    DEL28(o4, ((VtEntry *)CANIM_VTABLE(o4)));
+    DEL28(o5, COBJET_VTABLE(o5));
+    DEL28(o6, COBJET_VTABLE(o6));
+    DEL28(o7, COBJET_VTABLE(o7));
+    DEL28(o8, COBJET_VTABLE(o8));
+    DEL28(o9, COBJET_VTABLE(o9));
+    DEL28(o10, ((VtEntry *)o10->m_vtable));
+    DEL28(o11, COBJET_VTABLE(o11));
   }
   {
     void *vars[51] = {
@@ -398,7 +287,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
         a + 0xAC,
     };
     void **pv = vars;
-    Pair28 p[1] = {{a + 0x47C, a + 0x480}};
+    SdfExport p[1] = {{(u8 **)(a + 0x47C), (int *)(a + 0x480)}};
 
     if (!(gTimerNowWord & 0x40000000)) {
       RECT r;
@@ -409,8 +298,8 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((l->m_00 = SdfLoad(&gLevelFileName, pv, 0x33, (SdfClass *)&cls, 0xB,
-                           (SdfExport *)p, 1)) != 0) {
+    if ((l->m_00 = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
+        0) {
       ok = 1;
     }
   }
@@ -424,7 +313,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
  * added) and the vtable's function returning an int. */
 extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
 int RaceSlotsStart(ModuleSlotsOwner *o) {
-  Sc29 *e = &((Sc29 *)D_800C5FF4s)[gGameTrack];
+  TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameTrack];
   CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
   int n, s;
   int m = 16;
@@ -477,22 +366,22 @@ int RaceSlotsEnd(void) {
 }
 
 /* A save's settings copied out. */
-int RaceSettingsRestore(Save28 *s) {
+int RaceSettingsRestore(ReplayDemo *s) {
   int r = 0;
 
   if (s) {
     D_800D5F44 = s->m_12C;
-    gGameTrack = s->m_E0;
-    gGameBike = s->m_11C;
-    gGameMode = s->m_E4;
-    gGameTwoPlayers = s->m_EC;
+    gGameTrack = s->m_track;
+    gGameBike = s->m_bike;
+    gGameMode = s->m_mode;
+    gGameTwoPlayers = s->m_twoPlayers;
     r = 1;
     gGameDifficulty = s->m_120;
     D_800D5F4C = s->m_124;
-    gGameP1Bike_28 = s->m_04.m_00;
-    gGameSeatBikes = s->m_04.m_01;
-    *(Blk28 *)&gGameSeats_28 = s->m_04;
-    *(Blk28b *)&D_800D5F70_29 = s->m_2C;
+    gGameP1Bike_28 = (s8)s->m_seats.m_seat[0].m_colour;
+    gGameSeatBikes = s->m_seats.m_seat[0].m_bike;
+    *(ReplayDemoSeats *)&gGameSeats_28 = s->m_seats;
+    *(ReplayDemoWords *)&D_800D5F70_29 = s->m_2C;
   }
   return r;
 }
@@ -520,7 +409,7 @@ int DemoStart(int k) {
 }
 
 extern int gSettingsGameMode_arr[] __asm__(
-    "gSettingsGameMode"); // the state by player (Tab28's 0x0C)
+    "gSettingsGameMode"); // the state by player (GameSettings' m_0C)
 extern int gGameChamps[]; // the championships' progress, 20 bytes each
 
 extern int gSettingsGameModes[2] __asm__("gSettingsGameMode");
@@ -535,12 +424,12 @@ extern int gSettingsGameModes[2] __asm__("gSettingsGameMode");
  * order, the shift after gGameDifficulty's store and the address after
  * gGameP1Bike_28's (the stores that free their registers). */
 int RaceSettingsFromMenu(void) {
-  Tab28 *t = (Tab28 *)&gGameSettingsSmall;
-  int a = *(int *)((u8 *)t + 4);
-  int b = *(int *)((u8 *)t + 0xD0);
-  int c = *(int *)((u8 *)t + 0xD4);
-  int d = *(int *)((u8 *)t + 0x38);
-  int k = *(int *)((u8 *)t + 8);
+  GameSettings *t = (GameSettings *)&gGameSettingsSmall;
+  int a = t->m_difficulty;
+  int b = t->m_bike[0];
+  int c = t->m_bike[1];
+  int d = t->m_champTeam;
+  int k = t->m_twoPlayers;
 
   *(volatile int *)&D_800D5F6C = 0;
   *(volatile int *)&D_800D5F60 = 0;
@@ -554,7 +443,7 @@ int RaceSettingsFromMenu(void) {
   if (gGameMode == 4) {
     GameStateSeriesStart((GameState *)&gGameStateSmall);
   } else if (gGameMode == 8) {
-    int n = *(int *)((u8 *)t + 0x78);
+    int n = t->m_curChamp;
 
     do {
       GameStateChampChoose((GameState *)&gGameStateSmall, n,
@@ -618,19 +507,19 @@ void GameModeForTrack(int k, int f) {
 }
 
 int RaceChooseTrack(void) {
-  Tab28 *t = (Tab28 *)&gGameSettingsSmall;
+  GameSettings *t = (GameSettings *)&gGameSettingsSmall;
   int ok = 1;
 
   if (gGameMode == 8) {
-    Lst28 *l = (Lst28 *)ChampionshipCurrent();
-    Sel28 *c = (Sel28 *)ChampProgressCurrent();
-    Ent28 *e = &l->m_00[c->m_00];
+    Championship *l = ChampionshipCurrent();
+    ChampProgress *c = ChampProgressCurrent();
+    ChampStage *e = &l->m_stages[c->m_stage];
 
     if (D_800D5FC8 == -1) {
-      gGameTrack = e->m_0C[c->m_04];
-      gGameBike = l->m_00[c->m_00].m_14;
+      gGameTrack = e->m_tracks[c->m_race];
+      gGameBike = l->m_stages[c->m_stage].m_bike;
       gGameP1Bike_28 = gGameSeatBikes;
-      D_800D5F4C = e->m_00[gGameDifficulty][c->m_04];
+      D_800D5F4C = e->m_settings[gGameDifficulty][c->m_race];
     } else {
       switch (D_800D5FC8) {
       case 2:
@@ -663,12 +552,12 @@ int RaceChooseTrack(void) {
     }
     D_800D5F44 = gTrackList->m_tracks[gGameTrack].m_14;
   } else if (gGameMode == 4) {
-    Car28 *k = &gSeriesTable->m_04[gGameSeriesEntry];
+    SeriesRace *k = &gSeriesTable->m_races[gGameSeriesEntry];
 
-    gGameTrack = k->m_04;
-    gGameBike = k->m_00;
+    gGameTrack = k->m_track;
+    gGameBike = k->m_bike;
     gGameSeatBikes = gGameP1Bike_28 = k->m_0C;
-    D_800D5F44 = k->m_10;
+    D_800D5F44 = k->m_laps;
     D_800D5F48 = k->m_08;
     D_800D5F4C = k->m_14[gGameDifficulty];
   } else {
@@ -677,20 +566,20 @@ int RaceChooseTrack(void) {
 
     func_800A1268((GameState *)&gGameStateSmall);
     if (gGameTwoPlayers == ok) {
-      GameModeForTrack(t->m_18, 1);
+      GameModeForTrack(t->m_curTrack[1], 1);
     }
     if (!gGameMode) {
       gGameTrack = 13;
       gGameP1Bike_28 = 0;
     } else if (gGameMode == 2) {
       gGameP1Bike_28 = 0;
-      gGameTrack = t->m_20;
+      gGameTrack = t->m_curTrack[3];
     } else if (gGameMode == ok) {
       gGameP1Bike_28 = 0;
-      gGameTrack = t->m_24;
+      gGameTrack = t->m_curTrack[4];
     } else if (gGameMode == 3) {
       gGameP1Bike_28 = 0;
-      gGameTrack = t->m_1C;
+      gGameTrack = t->m_curTrack[2];
     } else {
       gGameTrack =
           *(int *)((u8 *)&gSettingsCurTrack_la + (gGameTwoPlayers << 2));
@@ -701,7 +590,7 @@ int RaceChooseTrack(void) {
         gGameTrack == 12 || gGameTrack == 13) {
       i = 1;
     }
-    gGameBike = t->m_28[gGameTwoPlayers][i];
+    gGameBike = t->m_category[gGameTwoPlayers][i];
     if (gGameMode == 9) {
       D_800D5F44 = 1;
     } else {
@@ -987,21 +876,7 @@ char *TrackPictureFileName(int k) {
 #define VCALL29A(o, off, v)                                                    \
   (((int (*)(void *, int))((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_func)(     \
       (u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
-// A record: five best times with their names, and the best lap's
-struct Best29 {
-  int m_00;
-  struct {
-    int m_time;
-    char m_name[8];
-  } m_04[5];
-  int m_40;
-  char m_44[0x54];
-};
 extern "C" {
-extern Best29 D_800D53E0_29[] __asm__("D_800D53E0");
-extern Best29 gGameRecords_29[] __asm__("gGameRecords");
-extern int gGameRecordsSmall asm("gGameRecords");
-extern int D_800D53E0s asm("D_800D53E0");
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
     gRecordNoShortText[];
 }
@@ -1028,7 +903,7 @@ void TrackRecordsDraw(int a) {
     char *name = TrackPictureFileName(gGameTrack);
     Font *font = (Font *)gVrmTable[49];
     Display *d = gDisplay;
-    Best29 *b;
+    TrackRecords *b;
     int i;
     char buf[0x38];
 
@@ -1039,9 +914,9 @@ void TrackRecordsDraw(int a) {
     ShowPicture(0, name);
     VCALL29(d, 0x28);
     if (gGameMode == 4) {
-      b = &((Best29 *)&gGameRecordsSmall)[gGameTrack];
+      b = &((TrackRecords *)&gGameRecords)[gGameTrack];
     } else {
-      b = &((Best29 *)&D_800D53E0s)[gGameTrack];
+      b = &((TrackRecords *)&D_800D53E0)[gGameTrack];
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {
@@ -1060,11 +935,11 @@ void TrackRecordsDraw(int a) {
       // gets a pointer of its own, and puts the name's pointer below i in
       // allocation order
       do {
-        n = b->m_04[i].m_name;
+        n = b->m_a.m_best[i].m_name;
       } while (0);
       FontDrawText(font, n, 0x1E, i * 10 + 0x5B);
       Colour29(0xFFFFFF);
-      t = b->m_04[i].m_time;
+      t = b->m_a.m_best[i].m_value;
       if (t != -1) {
         if (gGameTrack != 13) {
           int m, s, c;
@@ -1086,11 +961,11 @@ void TrackRecordsDraw(int a) {
     }
     if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
       Colour29(0xFFFF);
-      FontDrawText(font, b->m_44, 0x1E, 0xAA);
-      if (b->m_40 != -1) {
+      FontDrawText(font, b->m_a.m_one.m_name, 0x1E, 0xAA);
+      if (b->m_a.m_one.m_value != -1) {
         int m, s, c;
 
-        TimeSplit(b->m_40, &m, &s, &c);
+        TimeSplit(b->m_a.m_one.m_value, &m, &s, &c);
         sprintf(buf, gRecordTimeFormat, m, s, c);
       } else {
         sprintf(buf, gRecordNoTimeText);
@@ -1126,15 +1001,17 @@ void RaceSlotsStaticInit(void) {
 }
 
 // The scale's start: its size times 281/256, doubled
-static inline int Base29(Sc29 *o) { return o->m_28[o->m_38] * 281 / 256 * 2; }
+static inline int Base29(TrackMemBudget *o) {
+  return o->m_28[o->m_38] * 281 / 256 * 2;
+}
 
 // A kind's third weight times 31 (an inline of its own: the original reads it
 // through a copy of the column's address)
-static inline int W18_29(Sc29 *o, int k) { return o->m_18[k] * 31; }
+static inline int W18_29(TrackMemBudget *o, int k) { return o->m_18[k] * 31; }
 
 // Its length: the kind's weighted sum (doubled past the first kind), plus the
 // start
-static inline int Len29(Sc29 *o) {
+static inline int Len29(TrackMemBudget *o) {
   int k = o->m_38;
   int t =
       (o->m_08[k] * 15 + W18_29(o, k)) * 4 + o->m_10[k] * 72 + o->m_20[k] * 146;
@@ -1144,14 +1021,14 @@ static inline int Len29(Sc29 *o) {
 }
 
 /* x placed on the scale, in steps of y. */
-int TrackMemScale(Sc29 *o, int x, int y, int z) {
+int TrackMemScale(TrackMemBudget *o, int x, int y, int z) {
   int b = Base29(o);
 
   x -= b;
   return x / z * y / ((Len29(o) - b) / z + 1);
 }
 
-int TrackMemSize(Sc29 *o) { return Len29(o); }
+int TrackMemSize(TrackMemBudget *o) { return Len29(o); }
 
 int ModuleSlotsOwnerEntry4(void) { return 1; }
 
@@ -1161,26 +1038,22 @@ int ModuleSlotsOwnerEntry2(void) { return 1; }
 
 int ModuleSlotsOwnerEntry1(void) { return 1; }
 
-// The objects as this chunk reads them
-#define OBJ29(o) ((Obj29 *)(void *)(o))
-#define NAMED29(o) ((Named29 *)(void *)(o))
-
 void CobjetVFontsDelete(CobjetVFonts *o, int f) {
-  OBJ29(o)->m_50 = gCobjetVFontsVtable;
-  CobjetDtor29(o, f);
+  COBJET_VTABLE(o) = (VtEntry *)gCobjetVFontsVtable;
+  CobjetDelete(o, f);
 }
 
-void CobjetHudDelete(CobjetHud *o, int f) { CobjetDtor29(o, f); }
+void CobjetHudDelete(CobjetHud *o, int f) { CobjetDelete(o, f); }
 
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o, int f) {
-  NAMED29(o)->m_08 = &gCNamedVtable;
-  NAMED29(o)->m_04 &= ~0x7FF;
+  o->m_vtable = &gCNamedVtable;
+  o->m_flags &= ~0x7FF;
   CNameDtor29(o, f);
 }
 
-void CNamedDelete(Named29 *o, int f) {
-  o->m_08 = &gCNamedVtable;
-  o->m_04 &= ~0x7FF;
+void CNamedDelete(Cobjet2dVFonts *o, int f) {
+  o->m_vtable = &gCNamedVtable;
+  o->m_flags &= ~0x7FF;
   CNameDtor29(o, f);
 }
 
