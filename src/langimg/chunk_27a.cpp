@@ -408,11 +408,6 @@ int gRace_def __asm__("gRace") = 0;
  * initializer. Its data follows the three words above (0x800C5E18-0x800C5F28: the
  * colours, then CModuleMr3's vtable). */
 
-// A 0x74-byte object, built and torn down in pairs
-struct Snd28 {
-    u8 m_00[0x74];
-};
-
 // The game object
 // The game's vtable: the entry at 0xD0
 struct VtG28 {
@@ -472,8 +467,8 @@ extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
 extern int gReplayPathPlayed;
-extern int D_800CAFB8; // two Snd28: declared small, so its address is an la
-extern int D_800CB02C; // the second
+extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldView1; // the second
 extern int gReplayPathRecorded;
 extern char *D_800C9E94; // names, by number
 extern int D_800C5E2C;
@@ -513,8 +508,6 @@ int func_8004AFBC(void);
 void HudFeedDelete(void *p, int f);
 void ReplayPathInit(void *p);
 void ReplayPathDelete(void *p, int f);
-void WorldViewInit(Snd28 *s);
-void WorldViewDelete(Snd28 *s, int f);
 void func_8004970C(Game28 *g);
 void func_800497AC(Game28 *g);
 void func_800544A0(Game28 *g);
@@ -608,10 +601,10 @@ char *func_800499DC(int i) {
 /* The static objects destroyed, the last time. */
 void func_80049A24(void) {
     if (--D_800CAFA8 == 0) {
-        Snd28 *b = (Snd28 *)&D_800CAFB8;
+        WorldView *b = (WorldView *)&gWorldViews;
 
         if (b) {
-            Snd28 *p = (Snd28 *)&gReplayPathRecorded;
+            WorldView *p = (WorldView *)&gReplayPathRecorded;
 
             while (p != b) {
                 p--;
@@ -636,7 +629,7 @@ void func_80049AE8(void) {
         ReplayPathInit(&gReplayPathRecorded);
     }
     if (++D_800CAFA8 == 1) {
-        Snd28 *p = (Snd28 *)&D_800CAFB8;
+        WorldView *p = (WorldView *)&gWorldViews;
         int i;
 
         for (i = 1; i != -1; i--) {
@@ -707,15 +700,15 @@ char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
 int D_800CAFA8_def asm("D_800CAFA8");
 int D_800CAFAC_def asm("D_800CAFAC");
 int D_800CAFB0_def[2] asm("D_800CAFB0");
-Snd28 D_800CAFB8_def[2] asm("D_800CAFB8");
+WorldView gWorldViews_def[2] asm("gWorldViews");
 char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
 int D_800CB1BC_def asm("D_800CB1BC");
 }
-__asm__(".globl D_800CAF80, D_800CB014, D_800CB02C, D_800CB088, D_800CB190, D_800CB194");
+__asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, D_800CB190, D_800CB194");
 SECOND_NAME("D_800CAF80", "gReplayPathPlayed + 0xF0");
-SECOND_NAME("D_800CB014", "D_800CAFB8 + 0x5C");
-SECOND_NAME("D_800CB02C", "D_800CAFB8 + 0x74");
-SECOND_NAME("D_800CB088", "D_800CAFB8 + 0xD0");
+SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
+SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
+SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");
 SECOND_NAME("D_800CB190", "gReplayPathRecorded + 0xF0");
 SECOND_NAME("D_800CB194", "gReplayPathRecorded + 0xF4");

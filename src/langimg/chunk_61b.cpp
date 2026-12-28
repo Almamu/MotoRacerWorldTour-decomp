@@ -8,6 +8,7 @@
 #include "langimg/timer.h"
 #include "langimg/race.h"
 #include "langimg/trackcam.h"
+#include "langimg/world.h"
 
 /* chunk_61 from TrackCamAtPoint to WorldViewStaticInit, the static initializer that ends the file of
  * chunk_60b and chunk_61, built without -fno-expensive-optimizations
@@ -20,10 +21,6 @@ extern int D_800CBDE8;
 extern int D_800CBDEC;
 extern int D_800CBDF0;
 extern int D_800CBDF4;
-
-extern "C" {
-void WorldViewStaticInit(void);
-}
 
 TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r, TrackSections *t) {
     int lap, odd, k;
@@ -89,6 +86,8 @@ TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
     return r;
 }
 
+/* The file's static initializer: seven counters incremented, which nothing else reads (as chunk_27a's,
+ * the counts of a header's objects constructed, by the look of them; here nothing is built). */
 void WorldViewStaticInit(void) {
     D_800CBDD4++;
     D_800CBDF4++;

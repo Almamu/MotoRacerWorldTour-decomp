@@ -2401,8 +2401,8 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
 #define CLAMP05(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
 
 extern "C" {
-extern u16 D_800CB088;
-extern u16 D_800CB014;
+extern u16 gWorldView1Load;
+extern u16 gWorldView0Load;
 extern int D_800D49A4;
 extern s8 D_800C9D74;
 extern short gTanTable[]; // tangents by angle
@@ -2425,11 +2425,11 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     int f;
 
     if (gRace && !gRace->m_34C) {
-        u32 k = D_800CB088;
+        u32 k = gWorldView1Load;
         int m;
 
-        if (k < D_800CB014) {
-            k = D_800CB014;
+        if (k < gWorldView0Load) {
+            k = gWorldView0Load;
         }
         if (k == 0x119) {
             k = 0x80;
