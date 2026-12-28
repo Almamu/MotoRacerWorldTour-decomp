@@ -381,7 +381,7 @@ gets them on its object (`MODULE_CFLAGS`, Makefile). One built with the
 other cc1 in that tarball, cygnus-2.7.2-pre970318's (`PSYQ_CC1_PRE`), names
 it in `MODULE_CC1` on its object. psy-q-decomp's `config/gnu.txt` builds
 several of 4.3's libcd modules with it (BIOS, SYS, EVENT, CDREAD2). Here it
-builds CDREAD, whose `cd_read_retry` passes `CdControl(CdlPause, NULL,
+builds CDREAD (and ISO9660, C_011), whose `cd_read_retry` passes `CdControl(CdlPause, NULL,
 NULL)` two separate zeros; 970404's cc1 copies the first zero into the
 second (`move $a2, $a1`). CDREAD's other functions come out the same with
 either cc1.
@@ -393,7 +393,7 @@ asm between them (compiled as any chunk) and the modules' objects, joined
 in order with `ld -r`: the chunk is still one object, as the Makefile's
 list has it. A module is all C (a function that doesn't match stays an
 `INCLUDE_ASM` in the chunk, between two modules' files). A Sony module of
-which only some functions are C (CDREAD's statics, ...) leaves its
+which only some functions are C (BIOS's `getintr`, ...) leaves its
 data in the data disassembly (`extern`s to its labels: `make sdk`
 links Sony's); its read-only data (strings, jump tables) is its own, where
 the functions' `.s` files had theirs. `make sdk` links the module's object
@@ -406,13 +406,17 @@ libraries' data disassembly is cut around it in `config/<target>.yaml` (a
 `[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
 disassembled ones), and the piece before it is linked before the chunk, the
 rest after: the boot executable's lib_00 first (libsn SNMAIN's `.data` and
-`.sbss`, then libcd CDROM's and EVENT's `.data`), `data_801BD8C8` before lib_02 (libpress's
-`.data`, then libetc's and libgpu FONT's; `bss` before it, FONT's `.bss`), `data_801BFBE8` and `bss_801CCD18` after it (lib_03's last module's,
+`.sbss`, then libcd CDROM's and EVENT's `.data`), `data_801BD8C8` and `bss`
+before lib_01 (libcd ISO9660's and CDREAD's `.data`, then the streaming
+modules'; ISO9660's, C_004's, C_005's and C_011's `.bss`: `bss` has nothing
+but `.bss`, so it can be linked that early), lib_02 right after it (libpress's
+`.data`, then libetc's and libgpu FONT's; FONT's `.bss`), `data_801BFBE8` and `bss_801CCD18` after it (lib_03's last module's,
 libgte MSC00's, follows), lib_04 (libgte PATCHGTE's `.bss`, then the
 pad layer's `.data` and `.bss`), `data_801BFE54` and `bss_801CE780` after it,
 `bss_801CFDB8` after lib_10 (the heap's `.bss`); the game's lib_00 first (SNMAIN's
 `.data` and `.sbss`, then libcd EVENT's `.data`), `data_800BCF90` and `sbss_800CC4C8` after it, lib_01
-right after that (libpress's `.data`), lib_02 right after it (libetc's, then libgpu FONT's, its `.bss` after `bss_800D6150`'s), `data_800BF1F0` and `bss_800DC998` after it,
+right after that (libcd ISO9660's, CDREAD's and libpress's `.data`; ISO9660's
+`.bss`, after `bss_800D6150`'s), lib_02 right after it (libetc's, then libgpu FONT's, its `.bss` after ISO9660's), `data_800BF1F0` and `bss_800DC998` after it,
 before lib_03 (libgte MSC00's, CSTBL's and RATAN's `.data` and PATCHGTE's `.bss`,
 then the pad layer's first object's `.data` and `.bss`, in `pad.c`,
 then libcard's, INIT's `.data`, PATCH's and END's `.bss`: lib_03's last
@@ -467,7 +471,6 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libgte's `MSC00` (InitGeom; SAVERA, `.data`), `PATCHGTE` (`_patch_gte`; its saved return address, `.bss`) | all | all | psy-q-decomp `src/gte/gnu/msc00.s` (with 4.4's stamp added) and `patchgte.s` as they are; `lib/psyq/src/libgte/` |
 | libgte's `RATAN` (`ratan2`, `ratan_tbl`), `CSTBL` (`rcossin_tbl`, the game's `gSinCosTable`: data only) | | all | psy-q-decomp `src/gte/ratan.c` as it is, with the pre970318 cc1 (970404's sets the second flag's 0 from the first's register), and `rcossin.c`'s table with 4.3's values (psy-q-decomp's are one less in 3888 entries); `lib/psyq/src/libgte/ratan.c`, `cstbl.c` |
 | libcd `BIOS`'s `getintr` | `func_80137494` | `func_800A7CA0` | psy-q-decomp `src/cd/bios.c` (VERSION 43) as it is; `lib/psyq/src/libcd/getintr.c` |
-| libcd `CDREAD`'s statics | `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` | `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` | psy-q-decomp `src/cd/cdread.c` (VERSION 40): this build keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `cd_read_retry` (the last) as below; `lib/psyq/src/libcd/cdread.c`, with the pre970318 cc1 |
 | libcd's `CdStatus`, `CdMode`, `CdLastPos`, `CdSetDebug` | `func_80136E28`, `func_80136E38`, `func_80136E48`, `func_80136E74` | `func_800A7614`, `func_800A7624`, `func_800A7660` (its `CdLastPos` `make sdk` links) | psy-q-decomp `src/cd/sys.c`; `CdStatus` reads its byte. Found in several places in the SDK objects, so `make sdk` can't place them |
 | the heap's InitHeap, `malloc`, `free`, its copy and `realloc` | `func_8014A3C8`, `func_8014A454`, `free`, `func_8014A7B8`, `func_8014A838` | `func_800B52C0`, `malloc`, `free`, `func_800B56B0`, `func_800B5730` | no source: written here, `lib/psyq/src/heap/heap.c`, with GCC 2.8.1's cc1 (below) |
 | the heap's `calloc` | | `func_800B5990` | the same, `lib/psyq/src/heap/calloc.c` |
@@ -487,10 +490,9 @@ needed three changes to match:
   saved registers instead of three.
 - The module is built with the pre970318 cc1 (above).
 
-CDREAD's `.rdata` in the executables ends in 12 zero bytes, which pad it
-to 16 as in the SDK's object. The module's object doesn't have them, so
-each chunk keeps them as an `INCLUDE_RODATA` after the module
-(`D_800B81C8`, `D_8014C8B4`).
+CDREAD is a whole module now (its "Whole modules" row below), padded as
+Sony's: its `.rdata`'s last 12 bytes, which were an `INCLUDE_RODATA` after it
+while only its statics were C, come from the padding.
 
 **The heap** (InitHeap, `malloc`, `free`, a static word copy, `realloc`,
 `calloc` in the game only, and the largest free block's size) is no
@@ -634,11 +636,14 @@ including it, and defines its data:
 | libspu `S_M_UTIL` (`_SpuIsInAllocateArea_` only) | lib_06 | lib_06 | psy-q-decomp `src/spu/s_m_util.c`, the first function static (inlined) |
 | libsnd `SSEND`, `SSINIT_C`, `SSQUIT`, `SSSATTR`, `SSSMV`, `SSCALL`, `CRES`, `PAUSE`, `PLAY`, `MIDIREAD`, `MIDITIME`, `NEXT`, `REPLAY`, `SSSV`, `SSTABLE`, `SSTICK`, `TEMPO`, `UT_RDEP`, `UT_ROFF`, `UT_RON`, `VM_DOFF`, `VM_VSU`, `VS_VTC` | | lib_06 to lib_10 | psy-q-decomp's files as they are (VERSION 44) |
 | libcd `CDROM` (`StSetRing`), `C_002`, `C_005`, `C_007`, `C_008`, `C_009`, `C_010` (the streaming ring: `StClearRing`, `StSetStream`, `StFreeRing`, `init_ring_status`, `StGetNext`, `StSetMask`), `CDREAD2` (`CdRead2`) | | lib_00, lib_01 | psy-q-decomp's files as they are (VERSION 44; `event.c`'s KERNEL.H not needed); each has a `.data` of four unused statics (the CD-ROM's registers), from C: `data_801BD884` is cut around lib_00's and lib_01's. The ring's globals are XBSS commons (PsyQ's, allocated apart): the C's tentative definitions resolve to the labels in `bss`, named now (`StRingBase`, ...) |
+| libcd `CDREAD` (`CdRead`, `CdReadSync`, their callbacks and retry: `func_800A9D24`, `func_800A9D58`, `func_800A9FCC`, `func_800AA09C` in the game, `func_80139490`, `func_801394C4`, `func_80139738`, `func_80139808` in the boot executable; the read's state, `.data`) | lib_01 | lib_01 | psy-q-decomp `src/cd/cdread.c` (VERSION 40), with the pre970318 cc1: this build (no release's: 4.4's `CdRead` and `CdReadSync`, 4.3's statics) keeps the read mode apart and a busy flag, and has a sync callback (`cb_sync`, the first) that puts the caller's back; `CdRead` waits for it (2 seconds at most) and `CdReadSync` counts a read still pausing as one to go, its `CdReady` and return inside its loop (after it, the flag's address isn't kept in a register); `cd_read_retry` (the last) as above; `lib/psyq/src/libcd/cdread.c` |
+| libcd `ISO9660` (`CdSearchFile`, its caches of the path table and a directory: `.data`, `.bss`) | lib_01 | lib_01 | psy-q-decomp `src/cd/iso9660.c` (VERSION 40 on), with the pre970318 cc1 (970404's copies a zero from another register): `memcpy` is libc's (not a static) from 4.0 on, and in 4.3's on `CdSearchFile` sets its directory to the root after the path's first check and `CD_newmedia` starts at the path table before its debug message. BIOS's `CD_debug` and `CD_nopen` named by the executable's module (`lib/psyq/<target>/libcd/iso9660.c`). Its `.data` and CDREAD's are lib_01's first (`data_800BCF90`, `data_801BD8C8` end before them), its `.bss` lib_01's (after `bss_800D6150`, before libgpu FONT's; in the boot executable `bss`, linked before lib_01 now, ends before it, and FONT's follows C_011's). `CdSearchFile` compares with the end of its 0x800-byte buffer, which FONT's wrapper named as its own until this was C |
+| libcd `C_004` (`data_ready_callback`, without `StGetBackloc`: nothing calls it), `C_011` (`StCdInterrupt`, its statics `mem2mem` and `dma_execute`; `debug_cause`) | | lib_01 | psy-q-decomp `src/cd/c_004.c` (`C_004_NO_BACKLOC`) and `c_011.c` as they are (VERSION 44), C_011 with the pre970318 cc1. C_004's `.text` isn't padded (its padding was after `StGetBackloc`), C_011's is (`MODULE_PAD16`). Their statics without an initializer are `.lcomm`s, after the section's other contents, so the padding Sony's objects give their `.bss` (16 bytes) is `.lcomm`s too (`MODULE_PAD_BSS`, `lib/psyq/pad_bss.s`). C_005's `StFunc1` and `StFunc2` are in its `.bss` (between C_004's and C_011's), not commons: `c_002.h` defines them in assembly (`.lcomm`, made global; cc1 has no section attribute for MIPS). C_011's string was lib_02's `D_8014C8C0` |
 | libcd `EVENT` (`CdInit`, its static reset, the default callbacks; `CD_cbread`, `CD_read_dma_mode`) | lib_00 | lib_00 | psy-q-decomp `src/cd/event.c` (its 4.3-on form) with what it used of KERNEL.H declared, the pre970318 cc1. splat put SYS's read-only data (the command names, from `"none"` on) with CdInit's: an `INCLUDE_RODATA` of its own after the module (`D_800B7D24`, `D_8014C410`). Its `.data` is after CDROM's in the boot executable; in the game `data_800BCF5C` is cut around it |
 | libsnd `VS_VAB` (`SsVabClose`) | | lib_09 | psy-q-decomp `src/snd/vs_vab.c` with 4.4's `SsVabClose` written here (a `switch` on the bank's state, 1 or 2, and the transfer flag put back) |
 | libsnd `UT_REV` (`SsUtSetReverbType` only) | | lib_08 | psy-q-decomp `src/snd/ut_rev.c` (its 4.1-on form), `SsUtGetReverbType` static (left out), and no padding: it went with the last function |
 | libspu `SR_GAKS` (`SpuGetAllKeysStatus` only) | lib_06 | | psy-q-decomp `src/spu/sr_gaks.c`, `SpuRGetAllKeysStatus` static (left out); `SpuGetAllKeysStatus` as 4.3's |
-| libgpu `FONT` (`FntPrint`, the only function of the object the executables have; the streams, CLUT and bitmap, `.data`; the digits' string, `.rdata`; FntOpen's and FntLoad's buffers, `.bss`) | lib_02 | lib_02 | psy-q-decomp `src/gpu/font.c` (VERSION 37 on: 4.3's and 4.4's are the same) with `padZeros` a `char`, `sign` an `int` and `va_arg` loading before it steps on; the data global (cc1 drops unused initialized statics); FntOpen's statics at file scope, the `.bss` padded by a last one (as aligns it to 8); cygnus-2.7.2-pre970318's cc1 (970404's reuses a -1 in FntPrint's last loop); `SDK_PAD` (.text 12, .rodata 4). Its `.bss` is the 0x4410 bytes after libcd ISO9660's 0x2400 (game 0x800D8588, boot 0x801C8908, after libcd C_011's there), as both objects' `.bss` sizes and the link order give: CdSearchFile's end-of-buffer compare in the game is `D_800D8588` (`lib/psyq/langimg/libgpu/font.c` exports it); `lib/psyq/src/libgpu/font.c` |
+| libgpu `FONT` (`FntPrint`, the only function of the object the executables have; the streams, CLUT and bitmap, `.data`; the digits' string, `.rdata`; FntOpen's and FntLoad's buffers, `.bss`) | lib_02 | lib_02 | psy-q-decomp `src/gpu/font.c` (VERSION 37 on: 4.3's and 4.4's are the same) with `padZeros` a `char`, `sign` an `int` and `va_arg` loading before it steps on; the data global (cc1 drops unused initialized statics); FntOpen's statics at file scope, the `.bss` padded by a last one (as aligns it to 8); cygnus-2.7.2-pre970318's cc1 (970404's reuses a -1 in FntPrint's last loop); `SDK_PAD` (.text 12, .rodata 4). Its `.bss` is the 0x4410 bytes after libcd ISO9660's 0x2400 (game 0x800D8588, boot 0x801C8908, after libcd C_011's there), as both objects' `.bss` sizes and the link order give; `lib/psyq/src/libgpu/font.c` |
 | libpad `PADENTRY` (`PadGetState` in the game, `PadInfoMode`, `PadInfoAct`, `PadSetActAlign`, `PadSetMainMode`, `PadSetAct`), `WAITRC2` (`setRC2wait`, `chkRC2wait`), `PDMAIINI` (`PadStartCom`, `PadStopCom`), `PDENT2` (`PadGetState`, boot only) | lib_04, lib_05 | lib_04, lib_06 | PADENTRY and WAITRC2 written here from 4.3's objects (psy-q-decomp has no libpad), PADENTRY's padding the release's (`SDK_PAD`, 8 bytes in the game, 12 in the boot executable); PDMAIINI and PDENT2 (4.7's) from dcb_decomp's `libpad_pdmaiini.c`, `libpad_pdent2.c` as they are; their data stays in the disassembly (PDMAIINI's `.data` in the executables isn't the object's, WAITRC2's words are libpad's commons); `lib/psyq/src/libpad/` |
 | libpad `PADCMD` (`_padSetAct`, `_padSendAtLoadInfo`, `_padRecvAtLoadInfo`, `_padGetActSize`, `_padLoadActInfo`, `_padSetActAlign`, `_padSetMainMode`, `_padCmdParaMode` and its 11 statics; no `_padSetCmd`): whole in the boot executable, but its blocks' receive function (`func_800B173C`, asm) in the game | lib_05 | lib_05 | written here from 4.3's and 4.4's objects (`VERSION`; psy-q-decomp has no libpad), with dcb_decomp's 4.7 `libpad_pdresres_2.c` as a guide (4.4's reads each answer twice, as 4.7's); the port's record in `lib/psyq/src/libpad/libpad.h`, its answer buffer's pointer `volatile` (4.3 loads it again after each store); cygnus-2.7.2-pre970318's cc1 (970404's sets a store's 1 from the return value's register), `_padFuncChkEng` called with the port (without an argument its pointer is loaded before the prologue's stores), `_padLoadActInfo`'s aligned buffer through a variable of its own (found by the permuter); in the game the function still asm splits the module into two objects (`PADCMD_PARTS`), its statics then global under the game's names (`lib/psyq/langimg/libpad/padcmd.h`); the release's padding (`SDK_PAD`); its `.bss` word stays in the disassembly; `lib/psyq/src/libpad/padcmd.c` |
 | libspu `SPU` (`_spu_init`, the transfers, the registers; its `.data`, `.rdata` and the common `_spu_RQ`) | lib_06 | lib_06 | psy-q-decomp `src/spu/spu.c` with the `spu_i.c` and `spu_sb.c` it includes, its 4.x form only, without `_spu_Fr_`, `_spu_Fr` and `_spu_FgetRXXa` (`SPU_LINKED_ONLY`), with the pre970318 cc1; the 0x148 bytes they took were in the middle of Sony's object, so its padding is 8 bytes (`MODULE_PAD16_SKEW`) |

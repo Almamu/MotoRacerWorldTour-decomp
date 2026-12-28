@@ -8,16 +8,9 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A92D0);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A92DC);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
+#include "libcd/iso9660.c"
 
 #include "libcd/cdread.c"
-
-/* CDREAD.OBJ's .rdata padding (the module's object hasn't it). */
-INCLUDE_RODATA("asm/langimg/nonmatchings/lib_01", D_800B81C8);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdRead);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdReadSync);
 
 #include "libpress/libpress.c"
 

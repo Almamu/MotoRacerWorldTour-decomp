@@ -1,8 +1,5 @@
 #include "common.h"
 
-/* lib_01's StCdInterrupt's string (libcd), which splat puts with this chunk's .rodata. */
-INCLUDE_RODATA("asm/sces/nonmatchings/lib_02", D_8014C8C0);
-
 #include "libpress/libpress.c"
 
 #include "libetc/vsync.c"

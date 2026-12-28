@@ -97,7 +97,7 @@ segments:
       - [0x19864, .rodata, chunk_01b] # 8014C398
       - [0x198BC, .rodata, lib_00] # 8014C3F0
       - [0x19B4C, .rodata, lib_01] # 8014C680
-      - [0x19D8C, .rodata, lib_02] # 8014C8C0
+      - [0x19DAC, .rodata, lib_02] # 8014C8E0
       - [0x1A114, .rodata, lib_03] # 8014CC48
       - [0x1A16C, .rodata, lib_04] # 8014CCA0
       - [0x1A18C, .rodata, lib_06] # 8014CCC0
@@ -114,8 +114,7 @@ segments:
       # (lib_04's input modules)
       - [0x8AD50, .data, lib_00] # 801BD884: libsn SNMAIN's (lib/psyq/src/libsn/snmain.s), libcd CDROM's and EVENT's (lib/psyq/src/libcd)
       - [0x8AD94, data, data_801BD8C8] # 801BD8C8
-      - [0x8B184, .data, lib_01] # 801BDCB8: libcd's streaming modules' (C_002 to C_010, lib/psyq/src/libcd)
-      - [0x8B1E4, data, data_801BDD18] # 801BDD18
+      - [0x8B134, .data, lib_01] # 801BDC68: libcd ISO9660's, CDREAD's, the streaming modules' (C_002 to C_011; lib/psyq/src/libcd)
       - [0x8B244, .data, lib_02] # 801BDD78: libpress's, libetc's, libgpu FONT's (lib/psyq/src)
       - [0x8D0B4, data, data_801BFBE8] # 801BFBE8: libgpu SYS's on
       - [0x8D254, .data, lib_03] # 801BFD88: libgte MSC00's (lib/psyq/src/libgte/msc00.s)
@@ -130,6 +129,7 @@ segments:
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's
       - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
       - { start: 0x8DF24, type: bss, vram: 0x801C6460, name: bss }
+      - { start: 0x8DF24, type: .bss, vram: 0x801C64E0, name: lib_01 } # libcd ISO9660's, C_004's, C_005's, C_011's
       - { start: 0x8DF24, type: .bss, vram: 0x801C8908, name: lib_02 } # libgpu FONT's
       - { start: 0x8DF24, type: bss, vram: 0x801CCD18, name: bss_801CCD18 }
       - { start: 0x8DF24, type: .bss, vram: 0x801CE668, name: lib_04 }

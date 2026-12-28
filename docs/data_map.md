@@ -53,13 +53,13 @@ changed.
   the files were cut out of the chunks.
 - **0x800BCF5C-0x800C46F0**: the PsyQ libraries' `.data` (lib_00 to lib_07 in
   order), with libgte's 16 KB table at 0x800BF3A0 (read by many game chunks);
-  libcd EVENT's (0x800BCF80-0x800BCF90, lib_00), libpress's
-  (0x800BD380-0x800BD4D0, lib_01), libetc's (0x800BD4D0-0x800BE660,
+  libcd EVENT's (0x800BCF80-0x800BCF90, lib_00), libcd ISO9660's, CDREAD's and
+  libpress's (0x800BD330-0x800BD4D0, lib_01), libetc's (0x800BD4D0-0x800BE660,
   lib_02: VSync's registers and counts, the interrupt handler's environment and
   stack, the callbacks, the video mode) and libgpu FONT's
   (0x800BE660-0x800BF1F0, lib_02) and libgte's (0x800BF390-0x800C3BB0, lib_03:
   MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
-  from their C (`lib/psyq/src/libpress/libpress.c`,
+  from their C (`lib/psyq/src/libcd/`, `lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `lib/psyq/src/libgte/`), the rest disassembled
   (`data_800BCF90`, `data_800BF1F0`, ...), SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
   `lib/psyq/src/libsn/snmain.s`.
@@ -632,9 +632,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801BD8A8 | libsn SNMAIN's (lib_00): the heap's bounds, psylink's table of the sections | `lib/psyq/src/libsn/snmain.s` |
 | 0x801BD8A8-0x801BD8C8 | libcd CDROM's and EVENT's (lib_00) | `lib/psyq/src/libcd/cdrom.c`, `event.c` |
-| 0x801BD8C8-0x801BDCB8 | the libraries' data (lib_00, lib_01) | disassembled (`data_801BD8C8`) |
-| 0x801BDCB8-0x801BDD18 | libcd's streaming modules' (lib_01: C_002 to C_010) | `lib/psyq/src/libcd/c_0*.c` |
-| 0x801BDD18-0x801BDD78 | the libraries' data (lib_01's rest) | disassembled (`data_801BDD18`) |
+| 0x801BD8C8-0x801BDC68 | the libraries' data (lib_00, lib_01's libcd BIOS) | disassembled (`data_801BD8C8`) |
+| 0x801BDC68-0x801BDD78 | libcd ISO9660's, CDREAD's and the streaming modules' (lib_01: C_002 to C_011) | `lib/psyq/src/libcd/` |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |
 | 0x801BF058-0x801BFBE8 | libgpu FONT's data (lib_02): the streams, the CLUT, the bitmap, the digits' pointer | `lib/psyq/src/libgpu/font.c` |
@@ -648,7 +647,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
-| 0x801C6460-0x801C8908 | `.bss`: the libraries' (lib_00, lib_01: libcd's) | disassembled (`bss`) |
+| 0x801C6460-0x801C64E0 | `.bss`: the libraries' (libcd's commons, BIOS's) | disassembled (`bss`, linked before lib_01) |
+| 0x801C64E0-0x801C8908 | `.bss`: libcd ISO9660's, C_004's, C_005's, C_011's (lib_01) | `lib/psyq/src/libcd/` |
 | 0x801C8908-0x801CCD18 | `.bss`: libgpu FONT's (lib_02): FntOpen's text and sprites, FntLoad's texture page and CLUT | `lib/psyq/src/libgpu/font.c` |
 | 0x801CCD18-0x801CE668 | `.bss`: the libraries' (libgpu SYS's on, lib_02, lib_03) | disassembled (`bss_801CCD18`) |
 | 0x801CE668-0x801CE678 | `.bss`: libgte PATCHGTE's (lib_04): `_patch_gte`'s saved return address | `lib/psyq/src/libgte/patchgte.s` |

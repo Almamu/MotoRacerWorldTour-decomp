@@ -109,10 +109,11 @@ PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 # executable (docs/libraries.md). A module of another release sets its own.
 build/langimg/%.o: PSYQ_VERSION = 43
 build/sces/%.o: PSYQ_VERSION = 44
-# libcd's CDREAD with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp builds 4.3's
-# libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the first of
-# CdControl(CdlPause, NULL, NULL)'s zeros into the second (cd_read_retry).
-build/langimg/lib/psyq/langimg/libcd/cdread.o build/sces/lib/psyq/sces/libcd/cdread.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libcd's CDREAD and ISO9660 with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp
+# builds 4.3's libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the
+# first of CdControl(CdlPause, NULL, NULL)'s zeros into the second
+# (cd_read_retry), and a zero from another register in CdSearchFile.
+$(foreach t,langimg sces,$(foreach m,cdread iso9660,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc2's STRLEN too: 970404's cc1 sets the result for NULL from the count's
 # register (both are 0), the original with a 0 of its own.
 # And ATOI_0's, which 970404's also schedules otherwise, and PRNT's (a zero
@@ -208,14 +209,20 @@ $(PSYQ_CARD_MODULES): MODULE_PAD16 := 1
 # libcd's whole modules (CDROM, the streaming ones), with libcd's -O2 and
 # padded as Sony's; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
 # config/gnu.txt).
-PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 cdread2 event,build/sces/lib/psyq/sces/libcd/$(m).o) \
-                 build/langimg/lib/psyq/langimg/libcd/event.o
+PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 c_011 cdread2,build/sces/lib/psyq/sces/libcd/$(m).o) \
+                 $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o))
 $(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
-build/sces/lib/psyq/sces/libcd/cdread2.o $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libpad's PADCMD with the pre970318 cc1 too: 970404's sets a store's 1 from
 # the return value's register.
 PSYQ_PAD_PRE := $(foreach f,$(wildcard lib/psyq/*/libpad/padcmd*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
+build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o \
+  $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/event.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# C_004 (data_ready_callback, without StGetBackloc: nothing pads its .text
+# where the executable has it) and C_011 have a static or two in .bss, which
+# Sony's objects pad to 16 bytes (MODULE_PAD_BSS: the bytes).
+build/sces/lib/psyq/sces/libcd/c_004.o: MODULE_PAD_BSS := 8
+build/sces/lib/psyq/sces/libcd/c_011.o: MODULE_PAD_BSS := 12
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -382,9 +389,8 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/asm/sces/data/data_801BD8C8.data.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
-	$(BUILD)/sces/asm/sces/data/data_801BDD18.data.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/asm/sces/data/data_801BFBE8.data.o \
 	$(BUILD)/sces/asm/sces/data/bss_801CCD18.bss.o \
@@ -692,7 +698,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) -I include -o $$@)
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
