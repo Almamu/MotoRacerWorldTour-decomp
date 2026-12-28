@@ -67,6 +67,13 @@ void WorldDrawObjects(void);
 void WorldDraw(void);
 // v shifted so its largest component has 22 significant bits (chunk_65's)
 void VecShiftTo22Bits(Vector3 *v);
+// v projected from its own position; p, the next point, kept as v[1]'s position
+void RndProjectVertex(RenderVertex *v, SVECTOR *p);
+// Whether the face a, b, c (the vertices' positions) faces the camera
+int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
+// Block i's origin moved into the camera's frame (the GTE's translation), and its first point
+// in the mesh's points
+SVECTOR *WorldSetAnchor(int i, SVECTOR *points);
 }
 
 #endif

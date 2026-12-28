@@ -24,6 +24,11 @@ extern "C" {
 // The sines and cosines by angle (4.12; 4096 entries, a turn): [a][0] the sine, [a][1]
 // the cosine (data, 0x800BF3A0)
 extern short gSinCosTable[][2];
+// The tangents by angle (4096 entries; chunk_71b's data)
+extern short gTanTable[];
+// libgte's: v rotated by the GTE's rotation matrix into out, which it returns (PsyQ's VECTOR *,
+// on the game's vectors)
+Vector3 *ApplyRotMatrixLV(Vector3 *v, Vector3 *out);
 
 // chunk_67
 int MathDiv64(u32 lo, u32 hi, u32 d); // (lo, hi) / d

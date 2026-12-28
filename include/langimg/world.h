@@ -2,6 +2,7 @@
 #define LANGIMG_WORLD_H
 
 #include "common.h"
+#include "psyq.h"
 #include "langimg/vector.h"
 
 // The level's ground ("world", SDF root 6, the race module's m_world; docs/formats/sdf.md,
@@ -39,13 +40,45 @@ struct WorldBlock {
 };
 
 // The ground's mesh (docs/formats/sdf.md, "Meshes"), as the world's draw item holds it
+struct WorldFaceSet;
 struct WorldMesh {
     u8 m_00[4];
     short m_04; // how many points
     u8 m_06[0x12];
-    void *m_points; // 0x18: its points (chunk_65's Pt65)
+    SVECTOR *m_points; // 0x18: its points
     u8 m_1C[0xC];
-    void *m_28; // its faces and textures (chunk_65's Set65)
+    WorldFaceSet *m_faceSet; // 0x28: its faces and textures
+};
+
+// A face of the ground (8 bytes, 12 when the set's m_wide is 1: with its colour word, or its
+// colours' address when shaded)
+struct WorldFace {
+    u16 m_flags;   // 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100 two-sided; the
+                   // depth's bias in the low two bits
+    u16 m_texture; // its texture's offset into the set's m_textures
+    u32 m_points;  // its points, a byte each (indices into the sector's)
+    u32 m_08;      // its colour (or its colours' address), when wide
+};
+
+// A face's texture: its points' UVs (the CLUT and the texture page in the first two words' top
+// halves), then its colour, or its four colours when shaded
+struct WorldFaceTex {
+    u32 m_uv0; // the first point's UV, the CLUT above
+    u32 m_uv1; // the second's, the texture page above
+    union {
+        u32 m_uv23;     // the third's and the fourth's
+        u16 m_uv23s[2]; // the same, each
+    };
+    u32 m_colors[4];
+};
+
+// The mesh's faces and their textures
+struct WorldFaceSet {
+    u8 m_00[0x16];
+    u8 m_wide; // 1: each face has a colour word at 8 (12 bytes, not 8)
+    u8 m_17;
+    u8 *m_faces;    // 0x18: the faces (WorldFace, 8 or 12 bytes each)
+    u8 *m_textures; // 0x1C: the textures (WorldFaceTex), by the faces' offsets
 };
 
 // A row of the grid (World::m_rows'): its runs of cells (filled when

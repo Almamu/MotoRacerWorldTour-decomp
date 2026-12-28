@@ -15,14 +15,6 @@
  * file's (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
-// A model: whether its frames are 12 bytes (1) or 8, and the frames
-struct Model60 {
-    u8 m_00[0x16];
-    u8 m_16;
-    u8 m_17;
-    u8 *m_18;
-};
-
 void __builtin_delete(void *p);
 void *__builtin_vec_new(unsigned int n);
 void __builtin_vec_delete(void *p);
@@ -32,7 +24,7 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
 
 // This file's own, on its entries and faces
 void NodeListAddChain(PiecePool *l, WorldPiece *n);
-void WorldViewMakePackets(WorldView *o, WorldViewSector *e, struct Face60 *f, int b);
+void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int b);
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
@@ -471,13 +463,13 @@ static inline WorldViewSector *Take60(NodePool *p) {
 // copy out again.
 void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
     if (gRace && w) {
-        Model60 *m = (Model60 *)h->m_mesh->m_28;
+        WorldFaceSet *m = h->m_mesh->m_faceSet;
         World *b = gRace->m_world;
         WorldSector *tbl = (WorldSector *)b->m_sectors;
         short *ids = b->m_indices;
-        int wide = m->m_16 == 1;
+        int wide = m->m_wide == 1;
         u16 t = h->m_frame;
-        u8 *frames = m->m_18;
+        u8 *frames = m->m_faces;
         WorldSector *e;
         WorldViewSector *n;
 
@@ -522,40 +514,9 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
 /* chunk_60 from WorldViewMakePackets on, cut after WorldViewAddSector (chunk_60b)
  * (docs/matching/issue-61-langimg-chunk60.md). */
 
-extern "C" {
-
-struct Face60;
-}
-
-// A face's textures: two words, two u16s and its colour
-struct Uv60 {
-    u32 m_00;
-    u32 m_04;
-    u16 m_08;
-    u16 m_0A;
-    u32 m_0C;
-};
-// What the model's faces index
-struct Tex60 {
-    u8 m_00[0x16];
-    u8 m_16; // 1: the faces carry their colours (12 bytes each, not 8)
-    u8 m_17[5];
-    u8 *m_1C; // the faces' textures
-};
-struct Mdl60 {
-    u8 m_00[0x28];
-    Tex60 *m_28;
-};
-// A face: its flags, its texture's offset, its depth and colour (or colours)
-struct Face60 {
-    u16 m_00;
-    u16 m_02;
-    u32 m_04;
-    u32 m_08;
-};
 // A face's node: its texture, the next, its flags, depth and the packet
 struct Prim60 {
-    Uv60 *m_00;
+    WorldFaceTex *m_00;
     Prim60 *m_04;
     int m_08;
     u32 m_0C;
@@ -580,7 +541,7 @@ static inline Prim60 *Take60(PiecePool *l) {
  * (or the colours' pointer), as the original orders it. In every case the
  * code is or-ed into the first colour as a statement of its own (c0 |=
  * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
-void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
+void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f, int n) {
     Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
     Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
     int full;
@@ -588,21 +549,21 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
     int fail = 0;
     int par;
 
-    full = ((Mdl60 *)o->m_mesh)->m_28->m_16 == 1;
+    full = o->m_mesh->m_faceSet->m_wide == 1;
     step = 8;
     if (full) {
         step = 12;
     }
     do {
-        u32 fl = f->m_00;
+        u32 fl = f->m_flags;
         u32 q = fl & 0xC;
         int k = q == 0xC;
-        Uv60 *uv;
+        WorldFaceTex *uv;
 
         if (fl & 0x10) {
             k |= 2;
         }
-        uv = (Uv60 *)(((Mdl60 *)o->m_mesh)->m_28->m_1C + f->m_02);
+        uv = (WorldFaceTex *)(o->m_mesh->m_faceSet->m_textures + f->m_texture);
         switch (k) {
         case 0: {
             Prim60 *p;
@@ -621,17 +582,17 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
                 goto done;
             }
             code = (fl & 0x40) ? 0x26 : 0x24;
-            w = f->m_04;
+            w = f->m_points;
             if (full) {
                 c0 = f->m_08;
             } else {
-                c0 = uv->m_0C;
+                c0 = uv->m_colors[0];
             }
             c0 |= code << 24;
             m = (int)((fl << 30) & 0xC0000000) >> 9;
-            u0 = uv->m_00;
-            u1 = uv->m_04;
-            u2 = uv->m_08;
+            u0 = uv->m_uv0;
+            u1 = uv->m_uv1;
+            u2 = uv->m_uv23s[0];
             pk[1] = c0;
             ((u8 *)pk)[3] = 7;
             pk[3] = u0;
@@ -671,18 +632,18 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
                 goto done;
             }
             code = (fl & 0x40) ? 0x2E : 0x2C;
-            w = f->m_04;
+            w = f->m_points;
             if (full) {
                 c0 = f->m_08;
             } else {
-                c0 = uv->m_0C;
+                c0 = uv->m_colors[0];
             }
             c0 |= code << 24;
             m = (int)((fl << 30) & 0xC0000000) >> 9;
-            u0 = uv->m_00;
-            u1 = uv->m_04;
-            u2 = uv->m_08;
-            u3 = uv->m_0A;
+            u0 = uv->m_uv0;
+            u1 = uv->m_uv1;
+            u2 = uv->m_uv23s[0];
+            u3 = uv->m_uv23s[1];
             pk[1] = c0;
             ((u8 *)pk)[3] = 9;
             pk[3] = u0;
@@ -724,8 +685,8 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
                 goto done;
             }
             code = (fl & 0x40) ? 0x36 : 0x34;
-            w = f->m_04;
-            c = &uv->m_0C;
+            w = f->m_points;
+            c = uv->m_colors;
             if (full) {
                 c = (u32 *)f->m_08;
             }
@@ -734,9 +695,9 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
             c0 |= code << 24;
             c1 = c[1];
             c2 = c[2];
-            u0 = uv->m_00;
-            u1 = uv->m_04;
-            u2 = uv->m_08;
+            u0 = uv->m_uv0;
+            u1 = uv->m_uv1;
+            u2 = uv->m_uv23s[0];
             ((u8 *)pk)[3] = 9;
             pk[3] = u0;
             pk[6] = u1;
@@ -779,8 +740,8 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
                 goto done;
             }
             code = (fl & 0x40) ? 0x3E : 0x3C;
-            w = f->m_04;
-            c = &uv->m_0C;
+            w = f->m_points;
+            c = uv->m_colors;
             if (full) {
                 c = (u32 *)f->m_08;
             }
@@ -790,10 +751,10 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
             c1 = c[1];
             c2 = c[2];
             c3 = c[3];
-            u0 = uv->m_00;
-            u1 = uv->m_04;
-            u2 = uv->m_08;
-            u3 = uv->m_0A;
+            u0 = uv->m_uv0;
+            u1 = uv->m_uv1;
+            u2 = uv->m_uv23s[0];
+            u3 = uv->m_uv23s[1];
             ((u8 *)pk)[3] = 12;
             pk[3] = u0;
             pk[6] = u1;
@@ -821,7 +782,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, Face60 *f, int n) {
             break;
         }
         }
-        f = (Face60 *)((u8 *)f + step);
+        f = (WorldFace *)((u8 *)f + step);
     } while (--n);
 done:
     par = o->m_frame & 1;
@@ -851,7 +812,7 @@ void WorldViewBuildPending(WorldView *o) {
 
     while (p) {
         if (p->m_frame == o->m_frame && !p->m_done[par]) {
-            WorldViewMakePackets(o, p, (Face60 *)p->m_faces, p->m_faceCount);
+            WorldViewMakePackets(o, p, (WorldFace *)p->m_faces, p->m_faceCount);
             p->m_done[par] = 1;
         }
         p = p->m_next;

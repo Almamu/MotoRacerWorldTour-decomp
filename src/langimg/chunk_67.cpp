@@ -36,7 +36,6 @@ extern "C" {
                      : "r"(x))
 extern int D_800C8D98;   // a table
 extern u16 gAcosTable[]; // an arc cosine table
-int ratan2(long y, long x);
 void GameInitHook(void);
 // Codegen: MatLookAt and MatLookAlong match only with these declared void
 // (their results unused; vecmath.h has them returning d)
