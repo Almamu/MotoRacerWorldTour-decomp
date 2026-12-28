@@ -7,6 +7,7 @@
 #include "langimg/timer.h"
 #include "langimg/anim.h"
 #include "langimg/crashbody.h"
+#include "langimg/shadow.h"
 
 extern "C" {
 
@@ -91,11 +92,11 @@ struct RaceEntry {
     s8 m_44;          // its player's index (chunk_42)
     s8 m_45;
     u8 m_46[2];
-    char *m_48;           // its name (chunk_24)
-    int m_4C;             // the name its record is made with (chunk_34)
-    int m_50;             // its slot's (chunk_31's func_800510B4); its team, or -1 (chunk_24)
-    u8 m_54[0x74];        // chunk_38 passes it to ShadowPlace
-    u8 m_C8[0x74];        // and this
+    char *m_48;  // its name (chunk_24)
+    int m_4C;    // the name its record is made with (chunk_34)
+    int m_50;    // its slot's (chunk_31's func_800510B4); its team, or -1 (chunk_24)
+    Shadow m_54; // its two shadows (shadow.h; chunk_33 makes, moves and draws them)
+    Shadow m_C8;
     Vector3 m_13C, m_148; // its rider's box (chunk_33), its low and high corners
     Vector3 m_154, m_160; // its bike's
     Vector3 m_16C, m_178; // its model's first subtree's

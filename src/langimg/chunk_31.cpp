@@ -67,7 +67,6 @@ void func_80051114(RaceEntry *b);
 void func_800510B4(RaceEntry *b, int k);
 void func_80050850(Race *r, int load);
 void func_8005148C(RaceEntry *b, int v);
-void ShadowFree(void *p);
 int func_80050EBC(int k);
 void func_80050F5C(Race *r);
 void func_80050CA4(Race *r);
@@ -543,8 +542,8 @@ void func_80050CA4(Race *r) {
             VDELETE31(b->m_bike);
             b->m_bike = 0;
         }
-        ShadowFree(b->m_54);
-        ShadowFree(b->m_C8);
+        ShadowFree(&b->m_54);
+        ShadowFree(&b->m_C8);
         i++;
         b++;
     }
