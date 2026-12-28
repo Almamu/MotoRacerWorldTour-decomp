@@ -1001,7 +1001,7 @@ void DashboardShow(int x, int y) {
     if (gRace->m_race->m_10->m_state != 5) {
       on = 0;
       if (gRace->m_race->m_10->m_state != 6 &&
-          (!(gRace->m_race->m_00 & 0xA8) || D_800D49A4 == 1)) {
+          (!(gRace->m_race->m_00 & 0xA8) || gSettingsSplitMode == 1)) {
         on = 1;
       }
       DashboardDraw((Dashboard *)&gDashboardSmall, on);

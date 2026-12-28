@@ -41,7 +41,7 @@ struct MenuVarBuf {
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
 // D_800C92C4)
 struct StandPage {
-  Motor *m_motors;    // by setup bank, bike and (D_800D5F50) the series
+  Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_04;        // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
   u8 m_13;

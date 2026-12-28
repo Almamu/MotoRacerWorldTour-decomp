@@ -4352,8 +4352,8 @@ D71d).
   instructions off from that alone).
 
 - **A global read once for two tests.** chunk_32's `Mr3DrawViewText`
-  compares `D_800D49A4` with 1, then the player with the same value
-  after a call: `(m = D_800D49A4) == 1` and `i == m`, `m` a local of its
+  compares `gSettingsSplitMode` with 1, then the player with the same value
+  after a call: `(m = gSettingsSplitMode) == 1` and `i == m`, `m` a local of its
   own (reusing another local changed the registers throughout).
 - **Elements through the array, not a local pointer.** The same
   function's loop over three cameras reads each as `o->m_3B8[k].f`

@@ -74,7 +74,7 @@ values passed on: the distance eased through `MulDiv64` by the
 screen's larger side (`gWorldView1Load`, `gWorldView0Load`: 0x80 for 0x119, else
 0x10000 over it within 0x40..0x200, 0x100 for 0), averaged with the one
 asked for and clamped (by the racer's range, then by the game's mode:
-`m_304`, the race holder's kind 0x80 and `D_800D49A4`); then, when the
+`m_304`, the race holder's kind 0x80 and `gSettingsSplitMode`); then, when the
 angle or distance changed, the models' level of detail
 (`CobjetListScaleModels`), the racer's 0x138 to 0x170 (`MULSHIFT`s by the
 tangent table `gTanTable`), its frame as in `FrustumSetup`, and its

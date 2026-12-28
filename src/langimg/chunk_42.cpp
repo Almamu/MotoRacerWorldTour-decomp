@@ -440,7 +440,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   } else {
     o->m_334 = 350;
   }
-  switch (D_800D5F30) {
+  switch (gGameDifficulty) {
   case 0:
     f = g->m_track->m_174[0] + D_800D5F4C;
     break;

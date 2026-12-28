@@ -2469,7 +2469,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     if (gRace->m_304) {
       v = CLAMP05(v, m / 2, m + m / 2);
     } else if (gRace->m_race->m_00 == 0x80) {
-      if (!D_800D49A4) {
+      if (!gSettingsSplitMode) {
         v = CLAMP05(v, m / 3, m * 3 / 4);
       } else {
         // The same clamp as below, written another way: the

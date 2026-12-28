@@ -169,8 +169,8 @@ after it. Read into a local before that store (`Scene *b = o->m_A0;
 o->m_15C = 1; if (b->m_A90 == 1 || ...)`), its value dies at the store
 for GCSE (a store kills every load in 2.91.66's gcse), the end reloads
 it and it was 234 off. Then two shapes: mode 6's `k30` branch as
-`quit = 1; D_800D49EC = 4;` (in the other order its tail is
-cross-jumped with the `k14` branch's `D_800D49EC = 6; quit = 1;`), and
+`quit = 1; gSettingsRestartMenu = 4;` (in the other order its tail is
+cross-jumped with the `k14` branch's `gSettingsRestartMenu = 6; quit = 1;`), and
 the flag 0x40's scene pointer a local read before the state's test (16
 off, only the four virtual calls' registers). The virtual calls whose
 result isn't used are through a `void` function pointer (`VCALL1V`):

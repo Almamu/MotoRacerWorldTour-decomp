@@ -248,7 +248,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
       Pic37 *e = HudLayoutFind37(gHudLayouts37, o->m_race->m_00, j, i);
 
       if (e) {
-        if (D_800D49A4 == 1 && o->m_race->m_00 == 8) {
+        if (gSettingsSplitMode == 1 && o->m_race->m_00 == 8) {
           int f = e->m_0C;
 
           f &= ~4;
@@ -349,7 +349,7 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     o->m_3C4.vz = (o->m_3C4.pad << 13) / 3 >> 12;
   } else {
     if (o->m_race->m_00 & 0xA8) {
-      if (D_800D49A4 == 1) {
+      if (gSettingsSplitMode == 1) {
         if (!gGameMode) {
           o->m_3AC = 0x64;
         } else {
@@ -430,7 +430,7 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
   }
   f = 0;
   if (o->m_race->m_00 & 0xA8) {
-    f = !D_800D49A4;
+    f = !gSettingsSplitMode;
   }
   if (o->m_race->m_10->m_state == 5) {
     if (f) {
@@ -633,7 +633,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
         if ((u32)(run->m_10->m_state - 1) < 3 && gGameTrack != 16 &&
             gGameTrack != 17 && gGameMode != 4) {
-          m->m_automatic = (&D_800D4974)[i] == 0;
+          m->m_automatic = (&gSettingsP1Gear)[i] == 0;
         } else {
           m->m_automatic = 1;
         }

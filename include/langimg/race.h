@@ -49,7 +49,7 @@ struct RacePos {
 struct RacePathPoint {
   Vector3 m_pos;
   SVECTOR m_angles; // the bike's there (chunk_32 puts it back with them)
-  u16 m_14[4];      // chunk_32 reads the time limit from it, by D_800D5F30
+  u16 m_14[4];      // chunk_32 reads the time limit from it, by gGameDifficulty
   int *
       m_1C; // what shows it (chunk_33 sets and clears bit 1 of its second word)
 };
@@ -370,7 +370,7 @@ struct Track {
   // 0x138: the AI's settings, which chunk_41 copies into its globals
   int m_138, m_13C, m_140, m_144, m_148, m_14C, m_150, m_154;
   int m_158, m_15C, m_160, m_164, m_168, m_16C, m_170;
-  int m_174[3]; // by D_800D5F30
+  int m_174[3]; // by gGameDifficulty
   int m_180;
   int m_rivalRange; // how near a rival counts
 };

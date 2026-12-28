@@ -390,12 +390,14 @@ void Mr3RaceOver(CModuleMr3 *o) {
         ChampCurrentAtLastRace()) {
       int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
-      if (D_800D5F30 == 2) {
+      if (gGameDifficulty == 2) {
         if (gGameCurChamp == 0) {
-          if (s == D_800D5F30 && D_800D495C && D_800D4954) {
+          if (s == gGameDifficulty && gSettingsValidDragster1 &&
+              gSettingsValidTraffic) {
             s = 9;
           }
-        } else if (gGameCurChamp == 1 && s == 5 && D_800D4950 && D_800D4948) {
+        } else if (gGameCurChamp == 1 && s == 5 && gSettingsValidFreeStyle &&
+                   gSettingsValidTrial) {
           s = 10;
         }
       }
@@ -699,7 +701,7 @@ int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
         }
         e = t->m_C4[b->m_nextGate];
         {
-          int v = e[D_800D5F30];
+          int v = e[gGameDifficulty];
 
           if (!k && gGameMode == 4) {
             o->m_race->m_timeLimit += v * 1000;

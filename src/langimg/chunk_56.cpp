@@ -845,7 +845,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
     } else {
       e = ScreenListGet(&o->m_screens, r->m_C4[0]);
       f = ScreenListGet(&o->m_screens, r->m_BC[0]);
-      if (D_800D49A4 == 1) {
+      if (gSettingsSplitMode == 1) {
         int w = e->m_top;
 
         v = f->x + f->w;

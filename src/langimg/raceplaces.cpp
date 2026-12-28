@@ -514,7 +514,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     }
     o->m_gameMenu->m_154 = -1;
     TimerReset(&gTimer);
-    o->m_race->m_timeLimit = o->m_race->m_10->m_564[D_800D5F30] * 1000;
+    o->m_race->m_timeLimit = o->m_race->m_10->m_564[gGameDifficulty] * 1000;
     if (o->m_race->m_00 & 0x54) {
       if (o->m_304) {
         ReplayInputRewind(o->m_replayInput);
