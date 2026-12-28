@@ -95,7 +95,12 @@ gOtSize = 0x8019DB6C;
 gCdReading = 0x8019DB70;
 gVlcTable = 0x8019DB74;
 gVlcState = 0x8019DC50;
+gInputStarted = 0x801BFD98;
 gSliceBuf = 0x801C0A60;
+gInputPortCount = 0x801CE6E0;
+gInputDeadZone = 0x801CE700;
+gInputScale = 0x801CE720;
+gInputCentre = 0x801CE758;
 
 // Library functions the signatures don't name, from how they're used
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)
@@ -107,6 +112,25 @@ CdGetSector2 = 0x801372AC; // type:func
 DecDCTReset = 0x8013AB7C; // type:func
 DecDCTBufSize = 0x8013ABB0; // type:func
 DecDCToutSync = 0x8013AC58; // type:func
+InputPortMode = 0x8013E8D4; // type:func
+InputSetMainMode = 0x8013E90C; // type:func
+InputStart = 0x8013E9A8; // type:func
+InputStop = 0x8013EAE0; // type:func
+InputFindPads = 0x8013EB30; // type:func
+InputCheckPort = 0x8013EBF4; // type:func
+InputPortBuf = 0x8013EC5C; // type:func
+InputButtons = 0x8013ECC8; // type:func
+InputSetAnalogScale = 0x8013EDE4; // type:func
+InputSetAnalogCentre = 0x8013EE2C; // type:func
+InputSetDeadZone = 0x8013EE74; // type:func
+InputReadAnalog = 0x8013EEBC; // type:func
+InputInit = 0x8013F188; // type:func
+InputDigitalRelease = 0x8013F3F0; // type:func
+InputAnalogRelease = 0x8013F7A0; // type:func
+InputReleaseAll = 0x8013F914; // type:func
+InputPoll = 0x8013FA3C; // type:func
+InputStartCom = 0x8013FD38; // type:func
+InputStopCom = 0x8013FD58; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

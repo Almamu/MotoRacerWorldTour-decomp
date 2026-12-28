@@ -5,7 +5,7 @@
 
 extern int D_801CE6D8[2]; /* the ports' numbers */
 
-int func_8013E90C(int p, int mode) {
+int InputSetMainMode(int p, int mode) {
     int n = 100;
     int r = PadInfoMode(D_801CE6D8[p], 2, 0);
     if (r != 0) {

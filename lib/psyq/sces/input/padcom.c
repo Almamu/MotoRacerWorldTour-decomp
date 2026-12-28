@@ -3,10 +3,10 @@
 
 #include "input.h"
 
-void func_8013FD38(void) {
+void InputStartCom(void) {
     PadStartCom();
 }
 
-void func_8013FD58(void) {
+void InputStopCom(void) {
     PadStopCom();
 }

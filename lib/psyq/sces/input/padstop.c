@@ -3,17 +3,17 @@
 
 #include "input.h"
 
-extern int D_801BFD98; /* started */
+extern int gInputStarted; /* started */
 extern int D_801BFDA0;
 
-void func_8013FD58(void);
+void InputStopCom(void);
 
-int func_8013EAE0(void) {
-    if (D_801BFD98 == 0) {
+int InputStop(void) {
+    if (gInputStarted == 0) {
         return 0;
     }
-    func_8013FD58();
-    D_801BFD98 = 0;
+    InputStopCom();
+    gInputStarted = 0;
     return 1;
 }
 

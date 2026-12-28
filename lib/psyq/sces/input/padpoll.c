@@ -15,22 +15,22 @@ extern int D_801BFE4C;             /* the modes taken */
 extern void *D_801BFE50;           /* the handlers last polled */
 extern PadSys D_801CE6C0;
 extern int D_801CE6D8[];    /* the ports' numbers */
-extern int D_801CE6E0;      /* ports in use */
+extern int gInputPortCount; /* ports in use */
 extern PadTypes D_801CE6E8; /* the types the handlers were last told (n unused) */
 extern int D_801CE778;
 extern int D_801CE77C; /* their argument */
 
 int PadGetState(int port);
 int PadSetActAlign(int port, unsigned char *data);
-int func_8013E8D4(int port);
-int func_8013E90C(int port, int mode);
-int func_8013EBF4(int port);
-void func_8013F914(H *h, int arg);
+int InputPortMode(int port);
+int InputSetMainMode(int port, int mode);
+int InputCheckPort(int port);
+void InputReleaseAll(H *h, int arg);
 /* Unlike the game's, these take no test flag ($a3 is left as it is). */
 int func_8013F204(int port, H *h, int arg);
 int func_8013F4E0(int port, H *h, int arg);
 
-int func_8013FA3C(H *h, int arg) {
+int InputPoll(H *h, int arg) {
     Ev ev;
     int ret;
     int i;
@@ -42,11 +42,11 @@ int func_8013FA3C(H *h, int arg) {
         return 0;
     }
     if (D_801BFE50 != 0 && D_801BFE50 != h) {
-        func_8013F914(D_801BFE50, D_801CE77C);
+        InputReleaseAll(D_801BFE50, D_801CE77C);
         D_801BFE50 = h;
         D_801CE77C = arg;
     }
-    for (i = 0; i < D_801CE6E0; i++) {
+    for (i = 0; i < gInputPortCount; i++) {
         if ((D_801BFE48 >> i) & 1) {
             if (D_801CE6C0.type[i] != D_801CE6E8.type[i]) {
                 if (h[i].type != 0) {
@@ -68,8 +68,8 @@ int func_8013FA3C(H *h, int arg) {
                     D_801CE6C0.state[i] = 1;
                 } else if (state == 6) {
                     ok = PadSetActAlign(D_801CE6D8[i], D_801BFDA4) != 0;
-                    D_801BFE2C[i] = func_8013E8D4(i);
-                    if (D_801BFE34[i] != -1 && func_8013E90C(i, D_801BFE34[i]) != -1) {
+                    D_801BFE2C[i] = InputPortMode(i);
+                    if (D_801BFE34[i] != -1 && InputSetMainMode(i, D_801BFE34[i]) != -1) {
                         D_801BFE34[i] = -1;
                     }
                     if (ok) {
@@ -93,7 +93,7 @@ int func_8013FA3C(H *h, int arg) {
                 }
                 break;
             default:
-                D_801CE778 = func_8013EBF4(i);
+                D_801CE778 = InputCheckPort(i);
                 break;
             }
         }

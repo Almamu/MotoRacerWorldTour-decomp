@@ -127,7 +127,7 @@ the words being a stream header's width and height): the pointer then
 takes `hdr`'s saved register, which fixed the rotated saved registers and
 the stack arguments' order (57 aligned to 8). Swapping the stores of
 `gMovieId` and `gMovieTable` (sweep.py `swap`) fixed the prologue, and
-`func_8013ED84` and `func_8013FA3C` declared as returning `int` (they do)
+`func_8013ED84` and `InputPoll` declared as returning `int` (they do)
 fixed two loads that take `$v1` after those calls.
 
 The last difference was `.rodata`, where the original has `"Retry \n"`

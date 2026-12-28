@@ -5,40 +5,40 @@
 
 #include "input.h"
 
-extern int D_801CE6E0; /* ports in use */
-extern int D_801CE700[][4];
-extern int D_801CE720[][4];
-extern int D_801CE758[][4];
+extern int gInputPortCount; /* ports in use */
+extern int gInputDeadZone[][4];
+extern int gInputScale[][4];
+extern int gInputCentre[][4];
 
-int func_8013EDE4(int a, int b, int c, int d) {
+int InputSetAnalogScale(int a, int b, int c, int d) {
     int i;
-    for (i = 0; i < D_801CE6E0; i++) {
-        D_801CE720[i][0] = a;
-        D_801CE720[i][1] = b;
-        D_801CE720[i][2] = c;
-        D_801CE720[i][3] = d;
+    for (i = 0; i < gInputPortCount; i++) {
+        gInputScale[i][0] = a;
+        gInputScale[i][1] = b;
+        gInputScale[i][2] = c;
+        gInputScale[i][3] = d;
     }
     return 1;
 }
 
-int func_8013EE2C(int a, int b, int c, int d) {
+int InputSetAnalogCentre(int a, int b, int c, int d) {
     int i;
-    for (i = 0; i < D_801CE6E0; i++) {
-        D_801CE758[i][0] = a;
-        D_801CE758[i][1] = b;
-        D_801CE758[i][2] = c;
-        D_801CE758[i][3] = d;
+    for (i = 0; i < gInputPortCount; i++) {
+        gInputCentre[i][0] = a;
+        gInputCentre[i][1] = b;
+        gInputCentre[i][2] = c;
+        gInputCentre[i][3] = d;
     }
     return 1;
 }
 
-int func_8013EE74(int a, int b, int c, int d) {
+int InputSetDeadZone(int a, int b, int c, int d) {
     int i;
-    for (i = 0; i < D_801CE6E0; i++) {
-        D_801CE700[i][0] = a;
-        D_801CE700[i][1] = b;
-        D_801CE700[i][2] = c;
-        D_801CE700[i][3] = d;
+    for (i = 0; i < gInputPortCount; i++) {
+        gInputDeadZone[i][0] = a;
+        gInputDeadZone[i][1] = b;
+        gInputDeadZone[i][2] = c;
+        gInputDeadZone[i][3] = d;
     }
     return 1;
 }

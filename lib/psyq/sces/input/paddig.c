@@ -8,11 +8,11 @@
 extern int D_801BFE4C; /* the modes taken */
 extern unsigned short D_801CE6F8;
 
-PadBuf *func_8013EC5C(int p);
+PadBuf *InputPortBuf(int p);
 
 /* Port p's buttons (a pressed one's bit set), or 0; with digital set, only a
  * digital controller's. */
-unsigned short *func_8013ECC8(int port, int digital) {
+unsigned short *InputButtons(int port, int digital) {
     PadBuf *p;
     int type;
     int flags;
@@ -20,7 +20,7 @@ unsigned short *func_8013ECC8(int port, int digital) {
     int hi;
     int lo;
 
-    p = func_8013EC5C(port);
+    p = InputPortBuf(port);
     if (p == 0) {
         return 0;
     }
@@ -53,13 +53,13 @@ int func_8013ED84(void) {
     unsigned short *p;
     int bits;
 
-    p = func_8013ECC8(1, 0);
+    p = InputButtons(1, 0);
     bits = 0;
     if (p != 0) {
         bits = *p;
     }
     bits <<= 16;
-    p = func_8013ECC8(0, 0);
+    p = InputButtons(0, 0);
     if (p != 0) {
         bits |= *p;
     }

@@ -65,7 +65,7 @@ struct Choice {
 /* A handler of the pad layer (lib/psyq/sces/input/pad2.h's H, 0x98 bytes):
  * its callbacks for the controller's type, each digital and analog button,
  * the axes and any analog change, called with the event (its value first),
- * the poll's argument and the handler's id. func_8013FA3C takes one per
+ * the poll's argument and the handler's id. InputPoll takes one per
  * port. */
 typedef void (*PadCallback)(int *ev, void *arg, int id);
 struct PadHandler {
@@ -180,13 +180,13 @@ void func_80136E74(int mode); /* libcd, near CdInit */
 int func_8014A454(u32 size);
 int func_8014A838(void *p, u32 size);
 int func_8014AA98(void);
-void func_8013C6F0(void *prim);              /* libgpu: DrawPrim, by its use */
-int func_8013FA3C(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
-void func_8013F188(int a, int b);            /* libpad */
-void func_8013EB24(int a);                   /* libpad */
-void func_8013F908(int a);                   /* libpad */
-void func_8013F1D0(void);                    /* libpad */
-int func_8013B35C(void);                     /* libetc */
+void func_8013C6F0(void *prim);          /* libgpu: DrawPrim, by its use */
+int InputPoll(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
+void InputInit(int a, int b);            /* libpad */
+void func_8013EB24(int a);               /* libpad */
+void func_8013F908(int a);               /* libpad */
+void func_8013F1D0(void);                /* libpad */
+int func_8013B35C(void);                 /* libetc */
 
 #ifdef __cplusplus
 }

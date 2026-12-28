@@ -542,20 +542,20 @@ signed char and maspsx** (`INPUT_281` in the Makefile: `MODULE_GCC :=
 2.8.1-psx`, the compiler the heap's modules use the cc1 of). Its functions
 are the game's C, with the boot executable's symbols, and 2.91.66 gets
 most of them wrong in the same few ways: the registers it allocates
-(`func_8013EC5C` keeps its flag in `$v1`, as if it scheduled after
+(`InputPortBuf` keeps its flag in `$v1`, as if it scheduled after
 reload, which changes 2.91.66's local allocation), a field's offset folded
 into the symbol (`la t+4; addu i` where the original has `addu t, i; sb
-4(...)`), a pointer per field in its loops (`func_8013EDE4`), a load moved
-above a store to another global (`func_8013EBF4`). 2.8.1 gets them as the
+4(...)`), a pointer per field in its loops (`InputSetAnalogScale`), a load moved
+above a store to another global (`InputCheckPort`). 2.8.1 gets them as the
 game's C has them. Sony's binutils `as` after 2.8.1's cc1 is right but for
 `func_8013F4E0`, where it puts a load's `nop` before a loop's label and the
 original (maspsx) after it. A few differ from the game's: the event
 functions `func_8013F204` and `func_8013F4E0` take no test flag (their
 callers leave `$a3` as it is), set the event's value before updating the
 port's buttons, and read the handler's table into a local first;
-`func_8013E9A8` has its loop's bound 2 in a variable. The last two,
+`InputStart` has its loop's bound 2 in a variable. The last two,
 `func_8013ED84` (both ports' buttons, in `paddig.c`; the game has none)
-and `func_8013F188` (the game's `InputInit`, in `padquit.c`), each
+and `InputInit` (the game's `InputInit`, in `padquit.c`), each
 copy a constant from a register that already holds it: 2.91.66 never did,
 2.8.1 does as written.
 

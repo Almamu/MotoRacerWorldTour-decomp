@@ -9,7 +9,7 @@
 
 #include "pad2.h"
 
-int D_801BFD98 = 0; /* started */
+int gInputStarted = 0; /* started */
 int D_801BFD9C = 0;
 int D_801BFDA0 = 0; /* stop at the first callback */
 unsigned char D_801BFDA4[8] = {0x00, 0x01, 0xFF, 0xFF,
@@ -33,20 +33,20 @@ PadBuf *D_801CE6BC;
 PadSys D_801CE6C0;
 unsigned char D_801CE6D0[2][2]; /* each port's motors */
 int D_801CE6D4;
-int D_801CE6D8[2]; /* the ports' numbers */
-int D_801CE6E0;    /* ports in use */
+int D_801CE6D8[2];   /* the ports' numbers */
+int gInputPortCount; /* ports in use */
 int D_801CE6E4;
 PadSys D_801CE6E8; /* the types the handlers were last told (n unused) */
 unsigned short D_801CE6F8;
 unsigned short D_801CE6FA[3];
-int D_801CE700[2][4]; /* dead zones */
-int D_801CE720[2][4]; /* divisors */
-Ana D_801CE740;       /* the analog stick's state */
+int gInputDeadZone[2][4]; /* dead zones */
+int gInputScale[2][4];    /* divisors */
+Ana D_801CE740;           /* the analog stick's state */
 int D_801CE754;
-int D_801CE758[2][4]; /* centres */
+int gInputCentre[2][4]; /* centres */
 int D_801CE778;
 int D_801CE77C;
 
-int func_8013E8D4(int p) {
+int InputPortMode(int p) {
     return PadInfoMode(D_801CE6D8[p], 3, 0);
 }
