@@ -583,7 +583,7 @@ int SeqStep(Seq *s) {
   if ((e = s->m_entries)) {
     seen = 0;
     if (gRace) {
-      seen = (int *)gRace->m_E4; // 4 flags, one per object type
+      seen = (int *)gRace->m_kindSeen; // 4 flags, one per object type
     }
     for (; e; e = e->m_next) {
       Cobjet *o = 0;
@@ -1629,7 +1629,7 @@ out:
 
   lookup:
     g = 0;
-    gs = (CollSurface *)gRace->m_C6C;
+    gs = (CollSurface *)gRace->m_coll;
     r = CollSurfaceFindFace(gs, v, (int)t->m_face, 0);
     if (r != -1) {
       g = gs->m_faces + r;
@@ -2466,7 +2466,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     v = CLAMP05(v, ((r->m_closeDist + r->m_eyeHalfWidth * 3) << 12) + 0x14000,
                 r->m_farMax + r->m_farMax / 2);
     m = r->m_farMax;
-    if (gRace->m_304) {
+    if (gRace->m_replaying) {
       v = CLAMP05(v, m / 2, m + m / 2);
     } else if (gRace->m_race->m_00 == 0x80) {
       if (!gSettingsSplitMode) {

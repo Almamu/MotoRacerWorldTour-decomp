@@ -64,13 +64,13 @@ extern int D_800D49F0;
 }
 
 void Mr3ShowDashboard(CModuleMr3 *o, int i, void *unused) {
-  if (!o->m_358) {
+  if (!o->m_reset) {
     DashboardShow(gScreen->m_right, gScreen->m_bottom);
   }
 }
 
 void Mr3MarkNextPoint(CModuleMr3 *o, int i) {
-  int k = o->m_470[i];
+  int k = o->m_playerEntry[i];
   Race *r = o->m_race;
   RaceEntry *b = 0;
   RacePath *t;
@@ -164,7 +164,7 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
     gSlipstreamImage2 = c;
     gSlipstreamImage3 = d;
   }
-  k = o->m_470[i];
+  k = o->m_playerEntry[i];
   r = o->m_race;
   b = 0;
   if (k >= 0) {
@@ -215,10 +215,10 @@ void Mr3MarkCells(CModuleMr3 *o, WorldCell **z, int n) {
   int skip;
   Cobjet *s;
 
-  if (!o->m_304 || gGameTrack == 1) {
+  if (!o->m_replaying || gGameTrack == 1) {
     test = 1;
   }
-  s = *(Cobjet **)o->m_464; // the first player's character (chunk_38's)
+  s = *(Cobjet **)o->m_chars; // the first player's character (chunk_38's)
   skip = 0;
   if (s && (o->m_race->m_kind == 1 || (s->m_flags & 0x200))) {
     skip = 1;
@@ -252,7 +252,7 @@ void Mr3MarkCells(CModuleMr3 *o, WorldCell **z, int n) {
 }
 
 void Mr3MarkObjects(CModuleMr3 *o) {
-  CobjetList *l = (CobjetList *)o->m_74;
+  CobjetList *l = (CobjetList *)o->m_objects;
   int n = l->m_count;
   Cobjet **p = l->m_items;
   Vector3 v;
@@ -329,8 +329,8 @@ static inline void SetTrans33(MATRIX *m, Vector3 *v) {
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
 void Mr3DrawView(CModuleMr3 *o, int i) {
-  u32 f = ((u32 *)o->m_488)[i]; // through a pointer: i * 4 + the array, as the
-                                // original adds them
+  u32 f = ((u32 *)o->m_playerFlags)[i]; // through a pointer: i * 4 + the array,
+                                        // as the original adds them
   MATRIX t;
   MATRIX u;
 
@@ -375,9 +375,9 @@ void Mr3DrawView(CModuleMr3 *o, int i) {
   if ((f >> 1) & 1) {
     Vector3 v;
 
-    CobjetGetPosition((Cobjet *)RaceEntryAt33(o->m_race, o->m_470[i])->m_bike,
-                      &v);
-    SpadStackCall((void *)BackdropDraw, o->m_C60, i, 0);
+    CobjetGetPosition(
+        (Cobjet *)RaceEntryAt33(o->m_race, o->m_playerEntry[i])->m_bike, &v);
+    SpadStackCall((void *)BackdropDraw, o->m_backdrop, i, 0);
   }
 }
 
@@ -473,7 +473,8 @@ void Mr3DrawShadows(CModuleMr3 *o) {
       }
     }
   }
-  for (j = 0, c = o->m_BC, f = (int *)o->m_488; j < 2; c++, j++, f++) {
+  for (j = 0, c = o->m_viewScreen, f = (int *)o->m_playerFlags; j < 2;
+       c++, j++, f++) {
     if (*f & 1) {
       Display *g = gDisplay;
       ((int (*)(void *, int))g->m_vt[14].m_func)(
@@ -511,12 +512,12 @@ char *RaceModeName(int i) {
 
 static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, char *a, int b, int img,
                                 int c, int d) {
-  return HudFeedAdd((HudFeed *)o->m_310[i], a, b, img, c, 0, 300, d);
+  return HudFeedAdd((HudFeed *)o->m_feeds[i], a, b, img, c, 0, 300, d);
 }
 int Mr3Message(CModuleMr3 *o, char *a, int b, u32 i, int k, int c, int d) {
   int r = -1;
 
-  if (i < 2 && o->m_310[i]) {
+  if (i < 2 && o->m_feeds[i]) {
     if (k >= 0) {
       if (k < 5) {
         r = k;
@@ -557,7 +558,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
   if (!g) {
     return;
   }
-  k = o->m_470[i];
+  k = o->m_playerEntry[i];
   r = o->m_race;
   b = 0;
   if (k >= 0) {
@@ -573,24 +574,24 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
   vt = g->m_vt;
   s = ((Screen * (*)(void *, int)) vt[14].m_func)(
       (char *)g + vt[14].m_delta,
-      o->m_C4[i]); // the screen selected
+      o->m_hudScreen[i]); // the screen selected
   v = st->m_crouch.m_value;
   q = st->m_crouchRate / 4;
   h = st->m_takeoffCrouchRate / 2;
-  o->m_39C[i] -= 0x51;
-  if (o->m_39C[i] < 0) {
-    o->m_39C[i] = 0;
+  o->m_gaugeFlash[i] -= 0x51;
+  if (o->m_gaugeFlash[i] < 0) {
+    o->m_gaugeFlash[i] = 0;
   }
-  if (h != o->m_3A4[i]) {
-    o->m_3A4[i] = h;
-    o->m_39C[i] = 0x1000;
+  if (h != o->m_gaugeLast[i]) {
+    o->m_gaugeLast[i] = h;
+    o->m_gaugeFlash[i] = 0x1000;
   }
   lo = v - 0x1000;
   {
-    int d = o->m_3A4[i] - lo - q;
+    int d = o->m_gaugeLast[i] - lo - q;
     int u = v + q;
 
-    u += (o->m_39C[i] * d) >> 12;
+    u += (o->m_gaugeFlash[i] * d) >> 12;
     w = (u * sc >> 12) + 0x666;
   }
   gSpriteLevel = 0x80;
@@ -604,7 +605,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
   if (!i && a) {
     x = s->m_left;
   }
-  SpriteDrawScaled(img, 0x220, x + 0x21, s->m_top + o->m_3AC, 0x1000, w, 0);
+  SpriteDrawScaled(img, 0x220, x + 0x21, s->m_top + o->m_crouchY, 0x1000, w, 0);
 }
 
 extern "C" {
@@ -619,32 +620,32 @@ int Mr3Frame(CModuleMr3 *o) {
   int ran = 0;
   int a, v;
 
-  if (!o->m_304) {
+  if (!o->m_replaying) {
     gRumbleOn = 1;
   } else {
     gRumbleOn = 0;
   }
   gRace = (CModuleMr3 *)gModuleAdding;
   CModuleKeepFrame(o);
-  o->m_348 = 0;
+  o->m_ended = 0;
   Mr3EndCrashes(o);
   SPAD_STACK(0x1F8003F8);
   Mr3FrameBegin(o);
   SPAD_STACK_END();
-  if (!o->m_348 && !o->m_35C) {
-    o->m_380 = o->m_382 != 0;
+  if (!o->m_ended && !o->m_paused) {
+    o->m_bikesStep = o->m_bikesState != 0;
     SPAD_STACK(0x1F800300);
     HudListUpdate(gHud, 0);
     SPAD_STACK_END();
-    HudFeedUpdate((HudFeed *)o->m_310[0]);
-    if (o->m_310[1]) {
-      HudFeedUpdate((HudFeed *)o->m_310[1]);
+    HudFeedUpdate((HudFeed *)o->m_feeds[0]);
+    if (o->m_feeds[1]) {
+      HudFeedUpdate((HudFeed *)o->m_feeds[1]);
     }
-    if (o->m_358 || (o->m_498->m_19)) {
+    if (o->m_reset || (o->m_steps->m_clockOn)) {
       if (o->m_race->m_kind != 1) {
         Mr3ClockUpdate(o);
       }
-      o->m_490 |= o->m_race->m_1E3A || o->m_358;
+      o->m_490 |= o->m_race->m_1E3A || o->m_reset;
       switch (o->m_race->m_kind) {
       case 1:
         break;
@@ -664,7 +665,7 @@ int Mr3Frame(CModuleMr3 *o) {
         Mr3EndMenuRanked(o);
         break;
       }
-      if ((o->m_380 = o->m_380 && o->m_382)) {
+      if ((o->m_bikesStep = o->m_bikesStep && o->m_bikesState)) {
         Mr3BikesFrame(o);
         ran = 1;
         SPAD_STACK(0x1F8003F8);
@@ -677,7 +678,7 @@ int Mr3Frame(CModuleMr3 *o) {
           for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
             if ((b->m_flags & 0x7E) == 0x42 && RaceEntryCheckpoints(b, o)) {
               RaceEntrySetMode(b, 3);
-              if (!o->m_304) {
+              if (!o->m_replaying) {
                 RaceSortPlaces(o->m_race, 0);
                 {
                   int p = o->m_race->m_placeOf[i];
@@ -692,9 +693,9 @@ int Mr3Frame(CModuleMr3 *o) {
         if (o->m_race->m_00 == 2) {
           Mr3ScriptUpdate(o->m_script, o);
         }
-        AnimListUpdate((AnimList *)o->m_3E0, gTimerGameTime);
+        AnimListUpdate((AnimList *)o->m_animList, gTimerGameTime);
         SPAD_STACK(0x1F8003F8);
-        TrafficUpdate((Traffic *)o->m_3F4, o->m_track);
+        TrafficUpdate((Traffic *)o->m_traffic, o->m_track);
         SPAD_STACK_END();
         if (gRaceGap) {
           int k;
@@ -710,11 +711,11 @@ int Mr3Frame(CModuleMr3 *o) {
           k = two;
           do {
             TrickMsgUpdate((TrickMsg *)gTrickMsg, k,
-                           RaceEntryAt33(o->m_race, o->m_470[k]));
+                           RaceEntryAt33(o->m_race, o->m_playerEntry[k]));
           } while (--k >= 0);
         }
         if (two) {
-          RaceEntry *b = RaceEntryAt33(o->m_race, o->m_470[1]);
+          RaceEntry *b = RaceEntryAt33(o->m_race, o->m_playerEntry[1]);
 
           if (b) {
             MotoBaseGetPlace(b->m_bike, &a, &v);
@@ -723,7 +724,7 @@ int Mr3Frame(CModuleMr3 *o) {
           }
         }
         {
-          RaceEntry *b = RaceEntryAt33(o->m_race, o->m_470[0]);
+          RaceEntry *b = RaceEntryAt33(o->m_race, o->m_playerEntry[0]);
 
           if (b) {
             MotoBaseGetPlace(b->m_bike, &a, &v);
@@ -740,7 +741,7 @@ int Mr3Frame(CModuleMr3 *o) {
 
         k = 2;
         do {
-          Mr3PicUpdate(&o->m_3B8[k]);
+          Mr3PicUpdate(&o->m_pics[k]);
         } while (--k >= 0);
       }
     }
@@ -766,25 +767,25 @@ int Mr3Frame(CModuleMr3 *o) {
   SPAD_STACK(0x1F8003F8);
   Mr3FrameRecord(o);
   SPAD_STACK_END();
-  if (!o->m_348) {
-    if (o->m_304) {
+  if (!o->m_ended) {
+    if (o->m_replaying) {
       GameMenuFillResultPages(o->m_gameMenu, o->m_race);
     }
     Mr3CamerasUpdate(o);
     SPAD_STACK(0x1F8003F8);
     Mr3UpdateFrustums(o);
     SPAD_STACK_END();
-    if (!o->m_358 && o->m_380 && o->m_382 == 1) {
+    if (!o->m_reset && o->m_bikesStep && o->m_bikesState == 1) {
       Mr3SoundsUpdate(o, ran);
     }
   }
-  if (o->m_382 < 0) {
-    o->m_382++;
+  if (o->m_bikesState < 0) {
+    o->m_bikesState++;
   }
   gRace = 0;
-  o->m_358 = 0;
-  if (o->m_gameMenu->m_170 > 0) {
-    o->m_gameMenu->m_170--;
+  o->m_reset = 0;
+  if (o->m_gameMenu->m_resumeWait > 0) {
+    o->m_gameMenu->m_resumeWait--;
   }
   return 1;
 }
@@ -826,30 +827,31 @@ void Mr3CountEntries(CModuleMr3 *o) {
 int Mr3FrameBegin(CModuleMr3 *o) {
   int i;
 
-  o->m_35C = gTimerPaused;
+  o->m_paused = gTimerPaused;
   o->m_race->m_1E3A = 0;
-  o->m_300 = 0;
-  o->m_380 = 1;
-  if (o->m_358 || (o->m_498->m_19)) {
+  o->m_recordFrame = 0;
+  o->m_bikesStep = 1;
+  if (o->m_reset || (o->m_steps->m_clockOn)) {
     int a = -1;
-    if (!o->m_35C && !o->m_358) {
-      o->m_300 = 1;
+    if (!o->m_paused && !o->m_reset) {
+      o->m_recordFrame = 1;
       a = Mr3ReplayPlay(o);
     }
     TimerEndFrame((Timer *)&gTimerSmall, a);
     CanimGameClockUpdate();
   }
-  if (o->m_358) {
+  if (o->m_reset) {
     Mr3StartSeqs(o);
   }
   for (i = 3; i >= 0; i--) {
-    ((int *)o->m_E4)[i] = 0; // one per object kind (chunk_03)
+    ((int *)o->m_kindSeen)[i] = 0; // one per object kind (chunk_03)
   }
   // The players' flags as words: b0 cleared and b1-b9 set for the second, b0-b9
   // for the first
-  ((int *)o->m_488)[1] = (((int *)o->m_488)[1] & ~1) | 0x3FE;
-  ((int *)o->m_488)[0] |= 0x3FF;
-  if ((o->m_race->m_00 & 0xA8) && (o->m_498->m_19) && o->m_race->m_kind != 1) {
+  ((int *)o->m_playerFlags)[1] = (((int *)o->m_playerFlags)[1] & ~1) | 0x3FE;
+  ((int *)o->m_playerFlags)[0] |= 0x3FF;
+  if ((o->m_race->m_00 & 0xA8) && (o->m_steps->m_clockOn) &&
+      o->m_race->m_kind != 1) {
     D_800D49F0 |= 0x10;
   } else {
     D_800D49F0 &= ~0x10;
@@ -876,14 +878,14 @@ int Mr3StartSeqs(CModuleMr3 *o) {
       SeqStart(s, 1, 0, -1);
     }
   }
-  if (o->m_498->m_seqs[10]) {
-    SeqStart(o->m_498->m_seqs[10], 1, 1, -1);
+  if (o->m_steps->m_seqs[10]) {
+    SeqStart(o->m_steps->m_seqs[10], 1, 1, -1);
   }
   return 1;
 }
 
 int Mr3FrameRecord(CModuleMr3 *o) {
-  if (o->m_300) {
+  if (o->m_recordFrame) {
     Mr3ReplayRecord(o);
     Mr3ReplayCheck(o);
   }
@@ -893,7 +895,7 @@ int Mr3FrameRecord(CModuleMr3 *o) {
 int Mr3EndCrashes(CModuleMr3 *o) {
   int i;
 
-  if (o->m_2F4) {
+  if (o->m_restart) {
     RaceEntry *b = o->m_race->m_entries;
     for (i = 0; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1 && b->m_crashing) {
@@ -905,7 +907,7 @@ int Mr3EndCrashes(CModuleMr3 *o) {
       }
     }
     Mr3RaceReset(o);
-    o->m_2F4 = 0;
+    o->m_restart = 0;
   }
   return 1;
 }

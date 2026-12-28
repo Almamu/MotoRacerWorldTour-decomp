@@ -33,8 +33,8 @@ struct CameraLens {
 // The camera (0x194 bytes; chunk_51's CameraInit). The view matrices are
 // CameraSetView's, the two at 0xA0 CameraSetLook's; from 0x140 its motion
 // (CameraSetMotion, from a table's entry and the view's height and distance):
-// what the race's players' cameras (CModuleMr3's m_43C, chunk_30) follow their
-// bike by
+// what the race's players' cameras (CModuleMr3's m_cameras, chunk_30) follow
+// their bike by
 struct Camera {
   MATRIX m_matrix;  // its matrix
   MATRIX m_inverse; // its inverse

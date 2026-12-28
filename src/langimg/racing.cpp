@@ -154,7 +154,8 @@ static inline int Dot36(Vector3 *a, Vector3 *b) {
 }
 
 void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
-  if (!o->m_304 && (o->m_488[b->m_index].b9) && b->m_index != -1) {
+  if (!o->m_replaying && (o->m_playerFlags[b->m_index].b9) &&
+      b->m_index != -1) {
     int ahead = 1;
 
     if (l) {
@@ -173,12 +174,12 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
       if (b->m_lapProgress != -2) {
         int k = b->m_index;
 
-        if (o->m_C74[k].m_image == D_800C8A74[0]) {
+        if (o->m_signs[k].m_image == D_800C8A74[0]) {
           // through a pointer: the index's offset plus the race, as the
           // original adds them
-          VtEntry *v = &(o->m_C74 + k)->m_0C[5];
+          VtEntry *v = &(o->m_signs + k)->m_0C[5];
 
-          ((void (*)(void *))v->m_func)((char *)&o->m_C74[k] + v->m_delta);
+          ((void (*)(void *))v->m_func)((char *)&o->m_signs[k] + v->m_delta);
         }
       }
     } else if (!b->m_crashing && MotoBaseSpeed(b->m_bike) >= 0 &&
@@ -189,15 +190,15 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
 }
 
 void Mr3ShowSign(CModuleMr3 *o, int i, int s, int a) {
-  Mr3Part *p = &o->m_C74[s];
+  Mr3Part *p = &o->m_signs[s];
 
-  p->m_place = o->m_3B0;
-  p->m_14 = o->m_3B4;
+  p->m_x = o->m_signX;
+  p->m_y = o->m_signY;
   p->m_image = D_800C8A70[i];
   p->m_colour = 0xFFFFFF;
   p->m_showTime = a;
   p->m_align = 0x10;
-  HudListAdd(gHud, o->m_C4[s], (HudItem *)p, 5);
+  HudListAdd(gHud, o->m_hudScreen[s], (HudItem *)p, 5);
 }
 
 int Mr3RacingUpdate(CModuleMr3 *o) {

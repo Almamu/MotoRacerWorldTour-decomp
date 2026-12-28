@@ -227,14 +227,14 @@ int Mr3RaceInit(CModuleMr3 *o) {
   Race *r;
 
   o->m_race->m_kind = 1;
-  o->m_498->m_idx = 0;
+  o->m_steps->m_idx = 0;
   if (o->m_race->m_00 & 0xA8) {
-    o->m_498->m_idx = 7;
+    o->m_steps->m_idx = 7;
   }
   RecordTableClear((RecordTable *)&D_800D5E70);
   Mr3SetVar(o, "BonusTrack", &D_800D5F10, -1);
   if (D_800D5F6C == 2) {
-    o->m_304 = 1;
+    o->m_replaying = 1;
   } else {
     if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
       func_800A1268((GameState *)&gGameStateSmall);
@@ -326,83 +326,84 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
   int i, s;
   Screen *t = ScreenListGet(
       &DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens,
-      o->m_C4[0]);
+      o->m_hudScreen[0]);
   u8 *g = (u8 *)gVrmTable[22];
 
-  o->m_3B0 = 0x800000;
+  o->m_signX = 0x800000;
   if (gGameMode == 4 || gGameMode == 2 || !gGameMode) {
-    o->m_3B4 = 0x30;
+    o->m_signY = 0x30;
   } else {
-    o->m_3B4 = 0x20;
+    o->m_signY = 0x20;
   }
   for (i = 2; i >= 0; i--) {
-    (&D_800CB400)[i] = (o->m_3B8[i].m_08 << 12) / -o->m_3B8[i].m_0A;
+    (&D_800CB400)[i] = (o->m_pics[i].m_w << 12) / -o->m_pics[i].m_h;
   }
   if (o->m_race->m_00 == 2) {
-    o->m_3C4.pad = t->m_innerH >> 1;
-    o->m_3C4.vy = t->m_innerH >> 2;
-    o->m_3BC.pad = 4;
-    o->m_3BC.vy = t->m_innerH >> 1;
-    o->m_3C4.vx = 0;
-    o->m_3BC.vz = 0;
-    o->m_3BC.vx = 0;
-    o->m_3C4.vz = (o->m_3C4.pad << 13) / 3 >> 12;
+    o->m_picTo.pad = t->m_innerH >> 1;
+    o->m_picTo.vy = t->m_innerH >> 2;
+    o->m_picFrom.pad = 4;
+    o->m_picFrom.vy = t->m_innerH >> 1;
+    o->m_picTo.vx = 0;
+    o->m_picFrom.vz = 0;
+    o->m_picFrom.vx = 0;
+    o->m_picTo.vz = (o->m_picTo.pad << 13) / 3 >> 12;
   } else {
     if (o->m_race->m_00 & 0xA8) {
       if (gSettingsSplitMode == 1) {
         if (!gGameMode) {
-          o->m_3AC = 0x64;
+          o->m_crouchY = 0x64;
         } else {
-          o->m_3AC = 0x54;
+          o->m_crouchY = 0x54;
         }
-        o->m_3C4.pad = t->m_innerH >> 1;
-        o->m_3C4.vy = t->m_innerH >> 2;
-        o->m_3BC.pad = 4;
-        o->m_3BC.vy = t->m_innerH >> 1;
+        o->m_picTo.pad = t->m_innerH >> 1;
+        o->m_picTo.vy = t->m_innerH >> 2;
+        o->m_picFrom.pad = 4;
+        o->m_picFrom.vy = t->m_innerH >> 1;
       } else {
-        o->m_3AC = 0x54;
-        o->m_3C4.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
-        o->m_3C4.vy = 8;
-        o->m_3BC.pad = 2;
-        o->m_3BC.vy = t->m_innerH >> 1;
-        o->m_3B4 = 0x800000;
-        o->m_3B0 = (g[4] - g[0]) >> 1;
+        o->m_crouchY = 0x54;
+        o->m_picTo.pad = ((t->m_innerH * 3) << 12 >> 14) - 8;
+        o->m_picTo.vy = 8;
+        o->m_picFrom.pad = 2;
+        o->m_picFrom.vy = t->m_innerH >> 1;
+        o->m_signY = 0x800000;
+        o->m_signX = (g[4] - g[0]) >> 1;
       }
     } else {
-      o->m_3AC = 0x49;
-      o->m_3C4.pad = t->m_innerH >> 1;
-      o->m_3C4.vy = 0;
-      o->m_3BC.pad = 4;
-      o->m_3BC.vy = t->m_innerH >> 1;
+      o->m_crouchY = 0x49;
+      o->m_picTo.pad = t->m_innerH >> 1;
+      o->m_picTo.vy = 0;
+      o->m_picFrom.pad = 4;
+      o->m_picFrom.vy = t->m_innerH >> 1;
     }
-    o->m_3BC.vz = 0;
-    o->m_3BC.vx = t->m_innerW >> 1;
+    o->m_picFrom.vz = 0;
+    o->m_picFrom.vx = t->m_innerW >> 1;
   }
-  o->m_3DC = 2;
-  o->m_3DE = 2;
+  o->m_picFont1 = 2;
+  o->m_picFont2 = 2;
   s = (int)Mr3Text(o, 0x37);
   {
-    int *f = &(&gRaceFont0_s)[o->m_3DC];
+    int *f = &(&gRaceFont0_s)[o->m_picFont1];
 
-    o->m_3CC.vx = -FontTextWidth((Font *)*f, (char *)s);
+    o->m_picLinesFrom.vx = -FontTextWidth((Font *)*f, (char *)s);
   }
   i = 2;
-  o->m_3CC.vy = o->m_3D4.vy = o->m_3C4.vy + o->m_3C4.pad + 2;
-  o->m_3D4.pad = o->m_3C4.vy;
-  o->m_3CC.pad = -(*(u8 *)(&gRaceFont0_s)[o->m_3DE] * 2);
+  o->m_picLinesFrom.vy = o->m_picLinesTo.vy =
+      o->m_picTo.vy + o->m_picTo.pad + 2;
+  o->m_picLinesTo.pad = o->m_picTo.vy;
+  o->m_picLinesFrom.pad = -(*(u8 *)(&gRaceFont0_s)[o->m_picFont2] * 2);
   for (; i >= 0; i--) {
-    o->m_3B8[i].m_38 = (void *)(&gRaceFont0_s)[o->m_3DC];
-    o->m_3B8[i].m_3C = (void *)(&gRaceFont0_s)[o->m_3DE];
-    o->m_3B8[i].m_30 = (char *)s;
-    o->m_3B8[i].m_2C = 0;
+    o->m_pics[i].m_font1 = (void *)(&gRaceFont0_s)[o->m_picFont1];
+    o->m_pics[i].m_font2 = (void *)(&gRaceFont0_s)[o->m_picFont2];
+    o->m_pics[i].m_line1 = (char *)s;
+    o->m_pics[i].m_line2Dx = 0;
     if (i >= 3) {
-      o->m_3B8[i].m_34 = Mr3Text(o, 0x36);
+      o->m_pics[i].m_line2 = Mr3Text(o, 0x36);
     } else if (i >= 2) {
-      o->m_3B8[i].m_34 = Mr3Text(o, 0x35);
+      o->m_pics[i].m_line2 = Mr3Text(o, 0x35);
     } else if (i > 0) {
-      o->m_3B8[i].m_34 = Mr3Text(o, 0x34);
+      o->m_pics[i].m_line2 = Mr3Text(o, 0x34);
     } else {
-      o->m_3B8[i].m_34 = Mr3Text(o, 0x33);
+      o->m_pics[i].m_line2 = Mr3Text(o, 0x33);
     }
   }
 }
@@ -423,10 +424,10 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
   o->m_race->m_08 = c->m_0C;
   o->m_race->m_laps = c->m_08;
   for (i = 0; i < 2; i++) {
-    o->m_43C[i] = CameraInit((Camera *)operator new(0x194));
+    o->m_cameras[i] = CameraInit((Camera *)operator new(0x194));
   }
   for (i = 0; i < 3; i++) {
-    o->m_444[i] = CameraInit((Camera *)operator new(0x194));
+    o->m_hudCameras[i] = CameraInit((Camera *)operator new(0x194));
   }
   f = 0;
   if (o->m_race->m_00 & 0xA8) {
@@ -466,26 +467,27 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     }
   }
   for (i = 0; i < 2; i++) {
-    Camera *p = o->m_43C[i];
+    Camera *p = o->m_cameras[i];
 
     CameraSetMotion(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
-    o->m_450 = o->m_race->m_10->m_554;
+    o->m_focal = o->m_race->m_10->m_554;
     o->m_454 = o->m_race->m_10->m_558;
-    o->m_400[i] = p->m_pitch;
-    o->m_408[i] = p->m_yaw;
-    o->m_3F8[i] = -p->m_offset.vz;
+    o->m_camPitch[i] = p->m_pitch;
+    o->m_camYaw[i] = p->m_yaw;
+    o->m_camDistance[i] = -p->m_offset.vz;
   }
   Mr3SetupRaceEnd(o);
   o->m_world->m_visA = (WorldCell **)new u8[0x12C];
   o->m_world->m_visB = (WorldCell **)new u8[0xAF0];
   o->m_world->m_visC = (WorldCell **)new u8[0x14];
   if (!(o->m_race->m_00 & 0xA8)) {
-    SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_47C, D_800C5F28->m_04 << 3);
+    SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_buffer, D_800C5F28->m_04 << 3);
   }
   if (o->m_race->m_00 & 0x54) {
-    ReplayInputAlloc(
-        o->m_replayInput, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
-        (int)((u8 *)o->m_47C + (D_800C5F28->m_04 << 3)), D_800C5F28->m_08 << 3);
+    ReplayInputAlloc(o->m_replayInput, 0x3000, Width37(o),
+                     ((int *)o->m_B4)[1] << 1,
+                     (int)((u8 *)o->m_buffer + (D_800C5F28->m_04 << 3)),
+                     D_800C5F28->m_08 << 3);
   }
   SfxSetTwoPlayers((o->m_race->m_00 & 0xA8) != 0);
   return 1;
@@ -506,7 +508,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
     if (o->m_demo && RaceSettingsRestore((Cfg38 *)o->m_demo) &&
         Mr3ReplayRestore(o, (Cfg38 *)o->m_demo)) {
       *(int *)o->m_replayInput = ((Cfg38 *)o->m_demo)->m_F0;
-      o->m_304 = r;
+      o->m_replaying = r;
     }
     c->m_04 = ((Cfg38 *)o->m_demo)->m_E8;
     c->m_0C = RaceTrackKind(gGameTrack);
@@ -515,7 +517,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
   gGameRaceFlags = 0;
   D_800D5EC4 = 0;
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_74;
+  D_800C4938 = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   o->m_startCount = 0;
@@ -527,25 +529,25 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
     r = ((int (*)(void *, Arg38 *))v->m_func)((char *)o + v->m_delta, c);
   }
-  o->m_30C = -1;
-  if (((Ghost38 *)o->m_464)->m_08) {
-    MATRIX *src = ((Ghost38 *)o->m_464)->m_08->m_34;
+  o->m_keptView = -1;
+  if (((Ghost38 *)o->m_chars)->m_08) {
+    MATRIX *src = ((Ghost38 *)o->m_chars)->m_08->m_34;
     int k;
 
     for (k = 2; k >= 0; k--) {
       Vector3 v;
       int x, y, z;
 
-      o->m_444[k]->m_matrix = *src;
-      o->m_444[k]->m_matrix.t[0] = o->m_444[k]->m_matrix.t[1] =
-          o->m_444[k]->m_matrix.t[2] = 0;
+      o->m_hudCameras[k]->m_matrix = *src;
+      o->m_hudCameras[k]->m_matrix.t[0] = o->m_hudCameras[k]->m_matrix.t[1] =
+          o->m_hudCameras[k]->m_matrix.t[2] = 0;
       x = src->t[0];
       y = src->t[1];
       z = src->t[2];
       v.vx = x;
       v.vy = y;
       v.vz = z;
-      VecCopyL38(&o->m_444[k]->m_pos, &v);
+      VecCopyL38(&o->m_hudCameras[k]->m_pos, &v);
     }
   }
   o->m_race->m_1E39 = 0;
@@ -569,7 +571,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
   if (!run->m_record || D_800D5F6C) {
     run->m_1E39 = 0;
   }
-  o->m_304 = 0;
+  o->m_replaying = 0;
   if (o->m_race->m_00 & 0x102) {
     ReplayPathAlloc((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathClearWritten(&gReplayPathPlayedSmall);
@@ -595,7 +597,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
     name = D_800C6AD4_38;
     name.m_00[9] = '1' + i;
-    x = CobjetListFind((CobjetList *)o->m_74, (const char *)&name, 10);
+    x = CobjetListFind((CobjetList *)o->m_objects, (const char *)&name, 10);
     if (x) {
       RaceEntry *b;
 
@@ -673,22 +675,23 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry, 0);
   }
   TrackGroupAi(o->m_track, o);
-  o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
+  o->m_freeSlot = CobjetListFreeSlot((CobjetList *)o->m_objects);
   {
     RaceEntry *b = o->m_race->m_entries;
 
     for (int i = 0; i < 5; i++, b++) {
       if (b->m_bike) {
-        CobjetListSet((CobjetList *)o->m_74, o->m_344, (Cobjet *)b->m_bike);
-        o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
+        CobjetListSet((CobjetList *)o->m_objects, o->m_freeSlot,
+                      (Cobjet *)b->m_bike);
+        o->m_freeSlot = CobjetListFreeSlot((CobjetList *)o->m_objects);
       }
     }
   }
   if (o->m_race->m_ghostBike) {
     do {
-      CobjetListSet((CobjetList *)o->m_74, o->m_344,
+      CobjetListSet((CobjetList *)o->m_objects, o->m_freeSlot,
                     (Cobjet *)o->m_race->m_ghostBike);
-      o->m_344 = CobjetListFreeSlot((CobjetList *)o->m_74);
+      o->m_freeSlot = CobjetListFreeSlot((CobjetList *)o->m_objects);
     } while (0);
   }
   {
@@ -720,16 +723,16 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 
     for (; i < 5; i++, b++) {
       if ((b->m_flags & 0x7E) == 0x42) {
-        b->m_controls = (BikeControls *)((u8 *)o->m_2F0 + n * 0x330);
+        b->m_controls = (BikeControls *)((u8 *)o->m_controls + n * 0x330);
         n++;
       }
     }
   }
   for (int i = 1; i >= 0; i--) {
-    o->m_470[i] = -1;
+    o->m_playerEntry[i] = -1;
   }
   Mr3RaceInit(o);
-  o->m_2F4 = 1;
+  o->m_restart = 1;
   {
     Display *h = gDisplay;
     u8 *col = h->m_bg;

@@ -615,7 +615,7 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     {
       int *pd = &depth;
 
-      c->m_visible[i] = FrustumContains(&gRace->m_49C[i], &pos, 0x3000,
+      c->m_visible[i] = FrustumContains(&gRace->m_frustums[i], &pos, 0x3000,
                                         gRace->m_world->m_viewDistance, pd);
     }
     if (c->m_visible[i]) {
@@ -843,8 +843,8 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
         d[3] = h;
       }
     } else {
-      e = ScreenListGet(&o->m_screens, r->m_C4[0]);
-      f = ScreenListGet(&o->m_screens, r->m_BC[0]);
+      e = ScreenListGet(&o->m_screens, r->m_hudScreen[0]);
+      f = ScreenListGet(&o->m_screens, r->m_viewScreen[0]);
       if (gSettingsSplitMode == 1) {
         int w = e->m_top;
 
@@ -1089,7 +1089,7 @@ void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r,
   void *v = 0;
   Race *run = r->m_race;
 
-  if (r->m_04 & 4) {
+  if (r->m_frames & 4) {
     switch (it->m_flagBytes[1]) {
     case 1:
       v = "NOT STARTED";

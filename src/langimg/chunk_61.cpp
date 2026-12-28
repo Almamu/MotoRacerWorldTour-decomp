@@ -365,7 +365,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
   c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
   f = gFrustumFarMax + gFrustumFarMax / 2;
   FrustumSetView((Frustum *)&gFrustumSmall, f, gTrackCamLens, 0x800, 0);
-  FrustumSetView(gRace->m_49C, f, gTrackCamLens, 0x800, 0);
+  FrustumSetView(gRace->m_frustums, f, gTrackCamLens, 0x800, 0);
   gTrackCamFrames++;
   if (o->m_flags & 4) {
     b->m_hidden = 1;

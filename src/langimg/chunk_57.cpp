@@ -500,7 +500,7 @@ int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
 
       y += 3 + *gRaceFont1;
       v = h->m_value[i];
-      if ((u32)(h->m_state[i] - 3) >= 2 || (gRace->m_04 & 2)) {
+      if ((u32)(h->m_state[i] - 3) >= 2 || (gRace->m_frames & 2)) {
         char buf[16];
         char *t;
 
@@ -592,7 +592,7 @@ SECOND_NAME("gRaceFont0_far", "gRaceFont0");
  * one variable, and the colour indices are masked int fields. */
 void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
   Screen *sc = gHudContextScreen;
-  int mask = gModuleAdding->m_04;
+  int mask = gModuleAdding->m_frames;
   int i;
 
   for (i = first; i <= last; i++) {
@@ -1471,7 +1471,7 @@ void StartLightsInit(StartLights *c, int b) {
 extern "C" void StartLightsUpdate(StartLights *c, int now) {
   CModuleMr3 *o = gRace;
   RaceEntry *b = 0;
-  int k = o->m_470[0];
+  int k = o->m_playerEntry[0];
   Race *r = o->m_race;
   int t, v;
   int a, n;
@@ -1826,15 +1826,15 @@ void StartLightsDraw(StartLights *o) {
 }
 
 void Mr3PicSetPlace(Mr3Pic *c, SVECTOR *v) {
-  c->m_40 = *v;
-  c->m_0C = *v;
-  c->m_48 = *v;
+  c->m_boxFrom = *v;
+  c->m_box = *v;
+  c->m_boxTo = *v;
   c->m_progress = 0x1000;
 }
 
 void Mr3PicMoveTo(Mr3Pic *c, SVECTOR *v, int a) {
-  c->m_40 = c->m_0C;
-  c->m_48 = *v;
+  c->m_boxFrom = c->m_box;
+  c->m_boxTo = *v;
   c->m_moveStart = gTimerRunTime;
   c->m_moveTime = a;
   c->m_progress = 0;
@@ -1861,20 +1861,23 @@ void Mr3PicUpdate(Mr3Pic *c) {
     n = c->m_moveTime;
   }
   f = (r << 12) / n;
-  d0 = (c->m_48.vx - c->m_40.vx) * (short)f;
-  d1 = (c->m_48.vy - c->m_40.vy) * (short)f;
-  d2 = (c->m_48.vz - c->m_40.vz) * (short)f;
-  d3 = (c->m_48.pad - c->m_40.pad) * (short)f;
-  d4 = (c->m_24.vx - c->m_1C.vx) * (short)f;
+  d0 = (c->m_boxTo.vx - c->m_boxFrom.vx) * (short)f;
+  d1 = (c->m_boxTo.vy - c->m_boxFrom.vy) * (short)f;
+  d2 = (c->m_boxTo.vz - c->m_boxFrom.vz) * (short)f;
+  d3 = (c->m_boxTo.pad - c->m_boxFrom.pad) * (short)f;
+  d4 = (c->m_linesTo.vx - c->m_linesFrom.vx) * (short)f;
   c->m_progress = f;
-  c->m_0C.vx = c->m_40.vx + (d0 >> 12);
-  c->m_0C.vy = c->m_40.vy + (d1 >> 12);
-  c->m_0C.vz = c->m_40.vz + (d2 >> 12);
-  c->m_0C.pad = c->m_40.pad + (d3 >> 12);
-  c->m_14.vx = c->m_1C.vx + (d4 >> 12);
-  c->m_14.vy = c->m_1C.vy + ((c->m_24.vy - c->m_1C.vy) * (short)f >> 12);
-  c->m_14.vz = c->m_1C.vz + ((c->m_24.vz - c->m_1C.vz) * (short)f >> 12);
-  c->m_14.pad = c->m_1C.pad + ((c->m_24.pad - c->m_1C.pad) * (short)f >> 12);
+  c->m_box.vx = c->m_boxFrom.vx + (d0 >> 12);
+  c->m_box.vy = c->m_boxFrom.vy + (d1 >> 12);
+  c->m_box.vz = c->m_boxFrom.vz + (d2 >> 12);
+  c->m_box.pad = c->m_boxFrom.pad + (d3 >> 12);
+  c->m_lines.vx = c->m_linesFrom.vx + (d4 >> 12);
+  c->m_lines.vy = c->m_linesFrom.vy +
+                  ((c->m_linesTo.vy - c->m_linesFrom.vy) * (short)f >> 12);
+  c->m_lines.vz = c->m_linesFrom.vz +
+                  ((c->m_linesTo.vz - c->m_linesFrom.vz) * (short)f >> 12);
+  c->m_lines.pad = c->m_linesFrom.pad +
+                   ((c->m_linesTo.pad - c->m_linesFrom.pad) * (short)f >> 12);
 }
 
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,
@@ -1904,7 +1907,7 @@ static inline void Ident58(MATRIX *m) {
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
  * two lines of text. Matched in group D47 (the text's fields read in the
- * original's order); 6 aligned in group D45 (m_04 and m_06 read into the
+ * original's order); 6 aligned in group D45 (m_cx and m_cy read into the
  * points' mx and my, the scales' stores without the do and before the
  * translation, the scales pinned), 31 in group D43 (the identity's store order,
  * the translation's three moves, ADD_PRIM_E and the faces' count pinned), 56 in
@@ -1912,14 +1915,14 @@ static inline void Ident58(MATRIX *m) {
 extern "C" void Mr3PicDraw(Mr3Pic *o) {
   // A workaround (group D45): the scales pinned to the original's $a2 and $a1
   // (local alloc gives ty, ranked above both, $a1; 18 to 6 aligned)
-  register int sx asm("$6") = (o->m_0C.vz << 12) / o->m_08;
-  register int sy asm("$5") = (o->m_0C.pad << 12) / o->m_0A;
+  register int sx asm("$6") = (o->m_box.vz << 12) / o->m_w;
+  register int sy asm("$5") = (o->m_box.pad << 12) / o->m_h;
   // The point's two GTE results' variables, as the original's (its $a3 and
   // $t3): set twice, the loads aren't raised by sched1 and stay with the scales
   // (group D45)
-  int mx = o->m_04;
+  int mx = o->m_cx;
   int ox = sx * mx;
-  int my = o->m_06;
+  int my = o->m_cy;
   int oy = sy * my;
   int bx = gScreen->m_left;
   int by = gScreen->m_top;
@@ -1930,8 +1933,8 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
 
   Ident58(&m);
   m.m[2][2] = 0;
-  x = o->m_0C.vx + bx;
-  y = o->m_0C.vy + by;
+  x = o->m_box.vx + bx;
+  y = o->m_box.vy + by;
   m.m[0][0] = sx;
   m.m[1][1] = sy;
   tx = x - (ox >> 12);
@@ -2012,9 +2015,9 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     // The fields read in this order, as the original's registers (vx $a0, left
     // $a2, vy $v0, top $a1; group D47)
     int l = gScreen->m_left;
-    int a = o->m_14.vx;
+    int a = o->m_lines.vx;
     int t = gScreen->m_top;
-    int b = o->m_14.vy;
+    int b = o->m_lines.vy;
     x = a + l;
     y = b + t;
   }
@@ -2028,14 +2031,14 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     FontSetColour();
   }
   gFontFlags = 16;
-  FontDraw((Font *)o->m_38, o->m_30, x, y, 0);
+  FontDraw((Font *)o->m_font1, o->m_line1, x, y, 0);
   gFontFlags = 0;
   {
     // left read before the call: sched1 then places gScreen's load between
-    // m_3C's and m_34's, as the original (group D47)
+    // m_font2 and m_line2, as the original (group D47)
     int l = gScreen->m_left;
-    FontDraw((Font *)o->m_3C, o->m_34, o->m_14.vz + l + o->m_2C,
-             o->m_14.pad + gScreen->m_top, 0);
+    FontDraw((Font *)o->m_font2, o->m_line2, o->m_lines.vz + l + o->m_line2Dx,
+             o->m_lines.pad + gScreen->m_top, 0);
   }
 }
 

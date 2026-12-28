@@ -60,7 +60,7 @@ void RaceResetTimes(Race *r) {
     for (j = 0; j < 8; j++) {
       r->m_lapTimes[i][j] = (u32)-1;
     }
-    if (!gRace->m_304) {
+    if (!gRace->m_replaying) {
       for (j = 0; j < 8; j++) {
         r->m_F4[i][j] = (u32)-1;
         r->m_194[i] = -1;

@@ -65,7 +65,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     } while (--n != -1);
   }
   {
-    Frustum *e = o->m_49C;
+    Frustum *e = o->m_frustums;
 
     i = 1;
     do {
@@ -74,7 +74,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     } while (--i != -1);
   }
   {
-    Frustum *e = o->m_7A4;
+    Frustum *e = o->m_hudFrustums;
 
     i = 2;
     do {
@@ -82,9 +82,9 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
       e++;
     } while (--i != -1);
   }
-  ModelMeshInit(&o->m_C30);
+  ModelMeshInit(&o->m_mesh);
   {
-    Mr3Part *e = o->m_C74;
+    Mr3Part *e = o->m_signs;
 
     i = 1;
     do {
@@ -94,56 +94,56 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   }
   o->m_kind = 0x10;
   o->m_gameMenu = 0;
-  o->m_35C = 0;
+  o->m_paused = 0;
   for (k = 0; k < 2; k++) {
-    o->m_400[k] = 0;
-    o->m_408[k] = 0;
+    o->m_camPitch[k] = 0;
+    o->m_camYaw[k] = 0;
     o->m_410[k] = 0;
-    o->m_3F8[k] = 0x7000;
-    o->m_418[k] = 0x15;
-    o->m_420[k] = -0x5B;
-    o->m_428[k] = -0xFB;
-    o->m_430[k] = 4;
-    o->m_438[k] = 1;
-    o->m_474[k] = 0;
-    o->m_43C[k] = 0;
-    o->m_444[k] = 0;
-    o->m_310[k] = 0;
+    o->m_camDistance[k] = 0x7000;
+    o->m_camPointX[k] = 0x15;
+    o->m_camPointY[k] = -0x5B;
+    o->m_camPointZ[k] = -0xFB;
+    o->m_camMode[k] = 4;
+    o->m_camCut[k] = 1;
+    o->m_bodies[k] = 0;
+    o->m_cameras[k] = 0;
+    o->m_hudCameras[k] = 0;
+    o->m_feeds[k] = 0;
   }
   o->m_354 = 1;
   o->m_34C = 0;
-  o->m_60 = (void *)&D_800C71BC;
+  o->m_padHandlers = (void *)&D_800C71BC;
   o->m_C5C = 0;
-  o->m_C60 = 0;
+  o->m_backdrop = 0;
   memset(o->m_F0, 0, 0x200);
   o->m_trackCam = 0;
   o->m_trackCams = 0;
   o->m_460 = 0;
-  o->m_464 = 0;
+  o->m_chars = 0;
   CModuleSetName(o, gCModuleMr3Name);
-  o->m_358 = 0;
+  o->m_reset = 0;
   o->m_replayInput = 0;
   o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
-  o->m_3E4 = 0;
-  o->m_3E0 = 0;
+  o->m_lods = 0;
+  o->m_animList = 0;
   o->m_cockpit = 0;
-  o->m_3F4 = 0;
+  o->m_traffic = 0;
   o->m_track = 0;
-  o->m_37C = 0;
+  o->m_textIds = 0;
   o->m_restarts = 0;
-  o->m_394 = 0;
-  o->m_2F4 = 0;
-  o->m_304 = 0;
+  o->m_drawnCount = 0;
+  o->m_restart = 0;
+  o->m_replaying = 0;
   o->m_C68 = 1;
-  o->m_450 = 0x1000;
+  o->m_focal = 0x1000;
   o->m_454 = 0x1000;
   o->m_390 = 0;
   o->m_384 = 0;
   o->m_motors = 0;
   o->m_38C = 0;
-  o->m_398 = 0;
+  o->m_startAngles = 0;
   o->m_3F0 = 0;
-  o->m_47C = 0;
+  o->m_buffer = 0;
   o->m_480 = 0;
   {
     u8 *v = (u8 *)__builtin_vec_new(0x660);
@@ -154,7 +154,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
       BikeControlsInit((BikeControls *)q);
       q += 0x330;
     } while (--i != -1);
-    o->m_2F0 = v;
+    o->m_controls = v;
   }
   o->m_script = 0;
   o->m_map = 0;
@@ -187,7 +187,7 @@ void Mr3EndRace(CModuleMr3 *o) {
   } else {
     RaceQuitToMenu(o, o->m_gameMenu);
   }
-  o->m_348 = 1;
+  o->m_ended = 1;
 }
 
 /* The destructor: its members' destructors, last first, then chunk_23's. */
@@ -196,24 +196,24 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
   Frustum *e;
 
   o->m_vtable = gCModuleMr3Vtable;
-  if (o->m_2F0) {
-    __builtin_vec_delete(o->m_2F0);
-    o->m_2F0 = 0;
+  if (o->m_controls) {
+    __builtin_vec_delete(o->m_controls);
+    o->m_controls = 0;
   }
   if (o->m_replayInput) {
     ReplayInputDelete(o->m_replayInput, 3);
     o->m_replayInput = 0;
   }
-  ModelMeshDelete(&o->m_C30, 2);
-  if (o->m_7A4) {
-    e = o->m_7A4 + 3;
-    while (o->m_7A4 != e) {
+  ModelMeshDelete(&o->m_mesh, 2);
+  if (o->m_hudFrustums) {
+    e = o->m_hudFrustums + 3;
+    while (o->m_hudFrustums != e) {
       FrustumDelete(--e, 2);
     }
   }
-  if (o->m_49C) {
-    e = o->m_49C + 2;
-    while (o->m_49C != e) {
+  if (o->m_frustums) {
+    e = o->m_frustums + 2;
+    while (o->m_frustums != e) {
       FrustumDelete(--e, 2);
     }
   }
@@ -236,24 +236,24 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
     }
     i = n - 1;
     do {
-      t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
-      FrustumSetLens(&o->m_49C[i], &t->m_lens);
-      t->m_focal = o->m_450;
+      t = (Screen *)VCALLD1(p, 14, o->m_viewScreen[i]);
+      FrustumSetLens(&o->m_frustums[i], &t->m_lens);
+      t->m_focal = o->m_focal;
       t->m_F4 = o->m_454;
-      t->m_camera = o->m_43C[i];
+      t->m_camera = o->m_cameras[i];
       i--;
     } while (i >= 0);
     FrustumSetLens(&gFrustum,
-                   &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
+                   &ScreenListGet(&p->m_screens, o->m_viewScreen[0])->m_lens);
     for (i = 2; i >= 0; i--) {
       if (i < n || i == 2) {
         if (i == 2) {
           t = (Screen *)VCALLD1(p, 14, 2);
         } else {
-          t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
+          t = (Screen *)VCALLD1(p, 14, o->m_hudScreen[i]);
         }
-        FrustumSetLens(&o->m_7A4[i], &t->m_lens);
-        t->m_camera = o->m_444[i];
+        FrustumSetLens(&o->m_hudFrustums[i], &t->m_lens);
+        t->m_camera = o->m_hudCameras[i];
       }
     }
   }
@@ -312,7 +312,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
   if (CModuleKeepSetLayout(o, 1, k, 0, 1, 0x16, 0x10)) {
     ScreenList *g = &p->m_screens;
     int s = g->m_layout;
-    int *bc = o->m_BC;
+    int *bc = o->m_viewScreen;
     int i, n;
 
     for (i = 0; i < 2; i++) {
@@ -322,12 +322,12 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       {
         int b = h->m_04 + 2;
 
-        o->m_D4[i] = i * h->m_rowLen + b;
+        o->m_feedScreen[i] = i * h->m_rowLen + b;
       }
       {
         int b = h->m_04 + 3;
 
-        o->m_C4[i] = i * h->m_rowLen + b;
+        o->m_hudScreen[i] = i * h->m_rowLen + b;
       }
       {
         int b = h->m_04 + 6;
@@ -340,13 +340,13 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
         bc[i] = i * h->m_rowLen + b;
       }
     }
-    o->m_310[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-    HudFeedAlloc(o->m_310[0], 0x20);
-    HudFeedSetScreen(o->m_310[0], o->m_D4[0]);
+    o->m_feeds[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
+    HudFeedAlloc(o->m_feeds[0], 0x20);
+    HudFeedSetScreen(o->m_feeds[0], o->m_feedScreen[0]);
     if (o->m_race->m_00 & 0xA8) {
-      o->m_310[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-      HudFeedAlloc(o->m_310[1], 0x20);
-      HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
+      o->m_feeds[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
+      HudFeedAlloc(o->m_feeds[1], 0x20);
+      HudFeedSetScreen(o->m_feeds[1], o->m_feedScreen[1]);
     }
     D_800C9D74 = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
@@ -371,13 +371,13 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     for (i = 1; i >= 0; i--) {
       Race *run = o->m_race;
 
-      FrustumSetup(&o->m_49C[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
-                   run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
-                   (int)o->m_world->m_rows, o->m_world->m_width,
-                   o->m_world->m_height);
+      FrustumSetup(
+          &o->m_frustums[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
+          run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
+          (int)o->m_world->m_rows, o->m_world->m_width, o->m_world->m_height);
     }
     for (i = 2; i >= 0; i--) {
-      FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
+      FrustumSetup(&o->m_hudFrustums[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
     }
     ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s],
                          o->m_race->m_10->m_4E8);
@@ -391,14 +391,15 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)
                   ->m_screens.m_layout;
       int fog = o->m_race->m_10->m_51C[k];
-      Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_BC[0]);
+      Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[0]);
 
       fog <<= 13;
       fog /= 360;
-      BackdropSetView(o->m_C60, 0, t, fog);
+      BackdropSetView(o->m_backdrop, 0, t, fog);
       if (o->m_race->m_00 & 0xA8) {
-        BackdropSetView(o->m_C60, 1,
-                        ScreenListGet(&gDisplay->m_screens, o->m_BC[1]), fog);
+        BackdropSetView(o->m_backdrop, 1,
+                        ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[1]),
+                        fog);
       }
     }
     RaceFontsInit();
@@ -440,9 +441,9 @@ void CModuleMr3Detach(CModuleMr3 *o) {
   RumbleStop(&o->m_rumble);
   VSync(0);
   for (i = 1; i >= 0; i--) {
-    if (o->m_310[i]) {
-      HudFeedDelete(o->m_310[i], 3);
-      o->m_310[i] = 0;
+    if (o->m_feeds[i]) {
+      HudFeedDelete(o->m_feeds[i], 3);
+      o->m_feeds[i] = 0;
     }
   }
   CModuleKeepDetach(o);
@@ -472,7 +473,7 @@ void CModuleMr3Stop(CModuleMr3 *o) {
   ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
   CModuleKeepStop(o);
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_74;
+  D_800C4938 = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
@@ -482,19 +483,19 @@ void CModuleMr3Destroy(CModuleMr3 *o) {
   int i;
 
   for (i = 1; i >= 0; i--) {
-    if (o->m_43C[i]) {
-      operator delete(o->m_43C[i]);
-      o->m_43C[i] = 0;
+    if (o->m_cameras[i]) {
+      operator delete(o->m_cameras[i]);
+      o->m_cameras[i] = 0;
     }
   }
   for (i = 2; i >= 0; i--) {
-    if (o->m_444[i]) {
-      operator delete(o->m_444[i]);
-      o->m_444[i] = 0;
+    if (o->m_hudCameras[i]) {
+      operator delete(o->m_hudCameras[i]);
+      o->m_hudCameras[i] = 0;
     }
   }
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_74;
+  D_800C4938 = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
