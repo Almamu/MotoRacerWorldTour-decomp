@@ -119,7 +119,6 @@ static inline void VecLoad08(Vector3 *d, Vector3 *s) {
 
 extern "C" {
 void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag);
-void func_80051940(RaceEntry *o, int x);
 }
 
 static inline void Look08(CobjetMotoHumain *in, Vector3 *v, MATRIX *m, Vector3 *rr) {
@@ -577,7 +576,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         p->m_gestureOn = 1;
     }
     if (in->m_58 == 3) {
-        func_80051940(o, p->m_lookBlend);
+        RaceEntryPenalty(o, p->m_lookBlend);
     }
     bl = p->m_lookBlend;
     if (bl < 0x1000) {

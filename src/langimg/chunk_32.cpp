@@ -24,7 +24,7 @@
  * (docs/matching/issue-33-langimg-chunk32.md). */
 
 extern "C" {
-// A sprite (what func_80053198 returns)
+// A sprite (what Mr3HudLayout returns)
 struct Spr32 {
     u8 m_00[8];
     short m_08;
@@ -52,7 +52,7 @@ struct Part32 {
         u32 c : 5;
     } m_1C;
 };
-// What the vtable's call returns (func_80052868)
+// What the vtable's call returns (Mr3DrawBikes)
 struct Ob32 {
     u8 m_00[0x9C];
     void *m_9C;
@@ -82,7 +82,6 @@ extern void *gSkidMarks;
 extern int gParticles[];
 void RaceGapPlace(int t, int i, int k, void *w, int flags);
 void TrickMsgPlace(void *h, int i, int k, void *w, int flags, int c);
-void func_80052868(CModuleMr3 *o, Display *s);
 extern int gFrustumDistScale;
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l, int z);
 void func_800544A8(CModuleMr3 *o);
@@ -98,7 +97,7 @@ void func_800539DC(CModuleMr3 *o, int i);
 void HudListDraw(void *c, int id);
 void HudFeedDraw(void *g);
 void PauseTextDraw(void);
-void func_80052720_o(CModuleMr3 *o) __asm__("func_80052720");
+void func_80052720_o(CModuleMr3 *o) __asm__("Mr3DrawCheatBits");
 // bike.h's MotoPlaceFrom, called with the race's module in $a2 as well
 void MotoPlaceFrom32(CobjetMotoHumain *b, CobjetMotoHumain *s, CModuleMr3 *o) asm("MotoPlaceFrom");
 void func_800536F4(CModuleMr3 *o, int i, Spr32 *s);
@@ -117,22 +116,11 @@ void ProgressGaugeDraw(CModuleMr3 *o, Display *s);
 void StartLightsDraw(int *a);
 void MusicPlay(int a, int b);
 
-int func_800514F4(RaceEntry *b, CModuleMr3 *o);
-int func_80051578(RaceEntry *b);
-void func_800515A8(RaceEntry *b, int n, CModuleMr3 *o);
-int func_80051618(RaceEntry *b, CModuleMr3 *o);
-void func_80051884(RaceEntry *b);
-void func_80051940(RaceEntry *b, int x);
-int func_8005215C(CModuleMr3 *o);
-void func_80052720(void);
-void func_80052EB0(CModuleMr3 *o);
-void func_80053048(CModuleMr3 *o);
-Spr32 *func_80053198(CModuleMr3 *o, int i);
-void func_80053250(CModuleMr3 *o, int i);
+Spr32 *Mr3HudLayout(CModuleMr3 *o, int i);
 }
 
-int func_800514F4(RaceEntry *b, CModuleMr3 *o) {
-    int n = func_80051618(b, o);
+int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o) {
+    int n = RaceEntryPassCheckpoint(b, o);
     int r = 0;
 
     if (n) {
@@ -140,23 +128,23 @@ int func_800514F4(RaceEntry *b, CModuleMr3 *o) {
         n = b->m_540;
         if (b->m_544 < n) {
             b->m_544 = n;
-            func_800515A8(b, n, o);
+            RaceEntryReachCheckpoint(b, n, o);
         }
-        if (func_80051578(b)) {
+        if (RaceEntryPathDone(b)) {
             r = 1;
         }
     }
     return r;
 }
 
-int func_80051578(RaceEntry *b) {
+int RaceEntryPathDone(RaceEntry *b) {
     if (!b->m_55C) {
         return 0;
     }
     return b->m_540 >= b->m_55C->m_count - 1;
 }
 
-void func_800515A8(RaceEntry *b, int n, CModuleMr3 *o) {
+void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o) {
     Race *r = o->m_race;
 
     if (!(r->m_00 & 0xA8) && b->m_55C) {
@@ -171,7 +159,7 @@ static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
     d->vz = s->vz;
 }
 
-int func_80051618(RaceEntry *b, CModuleMr3 *o) {
+int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
     int r;
     RacePath *p = b->m_55C;
     Vector3 pos;
@@ -219,10 +207,10 @@ int func_80051618(RaceEntry *b, CModuleMr3 *o) {
     return r;
 }
 
-void func_80051884(RaceEntry *b) {
+void RaceEntryRespawn(RaceEntry *b) {
     CobjetMotoHumain *s = (CobjetMotoHumain *)b->m_bike;
 
-    if (s && s->m_onSurface6 && s->m_surface6Armed && !func_80051578(b)) {
+    if (s && s->m_onSurface6 && s->m_surface6Armed && !RaceEntryPathDone(b)) {
         if (s->m_surface6Time >= 0x899 || (s->m_surface6Time >= 0x1F5 && !s->m_10C)) {
             MotoPlaceAt(s, &b->m_548, &b->m_554);
             if (!b->m_540) {
@@ -233,7 +221,7 @@ void func_80051884(RaceEntry *b) {
     }
 }
 
-void func_80051940(RaceEntry *b, int x) {
+void RaceEntryPenalty(RaceEntry *b, int x) {
     if (gRace->m_race->m_10->m_state == 5) {
         int on = b->m_564;
         int was = on;
@@ -250,7 +238,7 @@ void func_80051940(RaceEntry *b, int x) {
                 Spr32 *p;
 
                 RacePanelSetLap(gRacePanel, b->m_43, b->m_560, 0);
-                p = func_80053198(gRace, b->m_43);
+                p = Mr3HudLayout(gRace, b->m_43);
                 if (p) {
                     Part32 *q = HudLayoutGet(p, 2, 1);
 
@@ -524,7 +512,7 @@ Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s) {
  *   pass keeps the branch (no store-flag) and the j over the arm. reorg fills the bne's slot
  *   with the then arm's 0x200 and the j's with the 1. */
 // Group X2: no local for o->m_C4, read at each use (12 -> 11 aligned).
-int func_8005215C(CModuleMr3 *o) {
+int Mr3Draw(CModuleMr3 *o) {
     int i;
     int c;
 
@@ -565,7 +553,7 @@ int func_8005215C(CModuleMr3 *o) {
                           c);
         } while (--i >= 0);
     }
-    func_80052868(o, gDisplay);
+    Mr3DrawBikes(o, gDisplay);
     SpadStackCall((void *)func_800544A8, o);
     RacePanelUpdateRow(gRacePanel, -1, o);
     {
@@ -635,7 +623,7 @@ int func_8005215C(CModuleMr3 *o) {
                         HudListDraw(gHud, o->m_BC[j]);
                     }
                     if (!o->m_304 && fl.b9) {
-                        func_80053250(o, j);
+                        Mr3DrawViewText(o, j);
                         if (o->m_race->m_1E08 < 4 && !(o->m_race->m_00 & 0xA8) && o->m_484) {
                             TrackMapDraw(o->m_484);
                         }
@@ -653,7 +641,7 @@ int func_8005215C(CModuleMr3 *o) {
     do {
         HudListDraw(gHud, i);
     } while (--i >= 0);
-    func_80052EB0(o);
+    Mr3DrawText(o);
     if (o->m_35C) {
         PauseTextDraw();
     }
@@ -668,7 +656,7 @@ int func_8005215C(CModuleMr3 *o) {
  * taken before its test, from the text's own name (d, a copy of it, clears the first byte), and
  * the next byte's index is a variable of its own; the call's coordinates are read into locals
  * first. */
-void func_80052720(void) {
+void Mr3DrawCheatBits(void) {
     if (gGameCheats & 0x400) {
         int c = ++D_800C676C;
         int m;
@@ -733,7 +721,7 @@ static inline void VecCopyL32(Vector3 *d, Vector3 *s) {
  * MULSHIFT's, the $t1 saved around each call GCC's caller-save. The views' tables are
  * indexed by j, not stepped through pointers: loop.c's givs are the original's stack
  * slots (group D41). */
-void func_80052868(CModuleMr3 *o, Display *s) {
+void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
     int lv[2][5];
     Vector3 w;
     Vector3 t;
@@ -881,7 +869,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
 
 // The text's mode and colours. The font is read into a local between the colour's
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
-void func_80052EB0(CModuleMr3 *o) {
+void Mr3DrawText(CModuleMr3 *o) {
     int t;
     DisplayVtEntry *e = &gDisplay->m_vt[14];
     Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
@@ -892,7 +880,7 @@ void func_80052EB0(CModuleMr3 *o) {
         FontSetColour();
     }
     if (gGameMode == 4 || gGameMode == 0 || o->m_race->m_00 == 4) {
-        func_80053048(o);
+        Mr3DrawTimeLeft(o);
     }
     if (o->m_304) {
         int f;
@@ -912,7 +900,7 @@ void func_80052EB0(CModuleMr3 *o) {
     }
 }
 
-void func_80053048(CModuleMr3 *o) {
+void Mr3DrawTimeLeft(CModuleMr3 *o) {
     Race *r = o->m_race;
 
     if (r->m_1E08 == 3) {
@@ -956,7 +944,7 @@ void func_80053048(CModuleMr3 *o) {
     }
 }
 
-Spr32 *func_80053198(CModuleMr3 *o, int i) {
+Spr32 *Mr3HudLayout(CModuleMr3 *o, int i) {
     Race *r = o->m_race;
     int k = o->m_470[i];
     RaceEntry *b = 0;
@@ -979,7 +967,7 @@ Spr32 *func_80053198(CModuleMr3 *o, int i) {
     return (Spr32 *)HudLayoutFind(gHudLayouts, r->m_00, r->m_1E08, i);
 }
 
-void func_80053250(CModuleMr3 *o, int i) {
+void Mr3DrawViewText(CModuleMr3 *o, int i) {
     DisplayVtEntry *e;
     Race *r;
     int n, m;
@@ -1008,7 +996,7 @@ void func_80053250(CModuleMr3 *o, int i) {
     if (!HudContextSet(r, b, n, gScreen, i, o->m_04)) {
         return;
     }
-    sp = func_80053198(o, i);
+    sp = Mr3HudLayout(o, i);
     if (sp) {
         int t, t0, t1;
         int f;

@@ -457,7 +457,6 @@ int ReplayPathPlay(int *t, int dt, Vector3 *pos, SVECTOR *rot);
 void ReplayPathRecord(int *t, int dt, Vector3 pos, SVECTOR rot);
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-void func_80051884(RaceEntry *b);
 void MotoFrameStart(CobjetMotoHumain *m);
 void MotoDriveStep(CobjetMotoHumain *m, int a, int b);
 void MotoGravity(CobjetMotoHumain *m);
@@ -561,7 +560,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
         CobjetMotoHumain *m;
 
         if (o->m_race->m_10->m_state == 5) {
-            func_80051884(b);
+            RaceEntryRespawn(b);
         }
         m = BIKE38(b);
         if (m) {

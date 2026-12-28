@@ -241,7 +241,7 @@ struct CModuleMr3 : CModuleKeep {
 };
 
 // The race's module while one of its vtable's entries 3, 4 and 5 runs
-// (chunk_38's Mr3Start, chunk_32's func_8005215C, its draw, and chunk_33's
+// (chunk_38's Mr3Start, chunk_32's Mr3Draw, its draw, and chunk_33's
 // func_800549EC, its frame): each sets it to gModuleAdding first and clears it
 // at the end
 extern CModuleMr3 *gRace;
@@ -281,6 +281,26 @@ int Mr3ReplayRecord(CModuleMr3 *o); // the player's controls recorded for the fr
 int Mr3ReplayPlay(CModuleMr3 *o);   // and played back: the frame's event, or -1
 void Mr3ReplayCheck(CModuleMr3 *o); // the bike's position checked against the recording's
 int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b);
+// The race's path of checkpoints (an entry's m_55C, chunk_32): each frame the entry passes its
+// next point (RaceEntryPassCheckpoint), its best counted and the point's time given to the race
+// (RaceEntryReachCheckpoint, the time left in m_1DF0); done at the last point. RaceEntryRespawn
+// puts the bike back at its last point after its time on surface 6; RaceEntryPenalty adds 5 s
+// once it's x off (x over 0xF00)
+int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o);
+int RaceEntryPathDone(RaceEntry *b);
+void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o);
+int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o);
+void RaceEntryRespawn(RaceEntry *b);
+void RaceEntryPenalty(RaceEntry *b, int x);
+// The race's draw (its vtable's entry 4, chunk_32): the bikes for each view, the cheat's bits,
+// the text, the time left, each view's text (Mr3HudLayout, player i's HUD layout, is declared
+// on chunks 32 and 34's views of racehud.h's HudLayout)
+int Mr3Draw(CModuleMr3 *o);
+void Mr3DrawCheatBits(void);
+void Mr3DrawBikes(CModuleMr3 *o, struct Display *s);
+void Mr3DrawText(CModuleMr3 *o);
+void Mr3DrawTimeLeft(CModuleMr3 *o);
+void Mr3DrawViewText(CModuleMr3 *o, int i);
 // The module's cockpit given to the entry when it's the player's (chunk_31)
 void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *o);
 // An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)

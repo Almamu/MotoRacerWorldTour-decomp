@@ -652,7 +652,7 @@ char D_800C5E30[] = "CModuleMr3";
 char D_800C5E3C[] = "Data\\Final\\%s%s.Vrm";
 extern "C" {
 void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
-void Mr3Start(), func_8005215C(), func_800549EC();
+void Mr3Start(), func_800549EC();
 void func_800547F4();
 void Vt28SetActive() __asm__("SetActive__7CModulei");
 void Vt28SetVisible() __asm__("SetVisible__7CModulei");
@@ -663,7 +663,7 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(Vt28Mr3Delete),
     VT_FUNC(Mr3Setup),
     VT_FUNC(Mr3Start),
-    VT_FUNC(func_8005215C),
+    VT_FUNC(Mr3Draw),
     VT_FUNC(func_800549EC),
     VT_FUNC(func_800497AC),
     VT_FUNC(func_800498E4),
