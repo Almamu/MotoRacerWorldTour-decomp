@@ -88,7 +88,7 @@ void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o) {
   Race *r = o->m_race;
 
   if (!(r->m_00 & 0xA8) && b->m_path) {
-    r->m_timeLimit = b->m_path->m_points[n].m_14[D_800D5F30];
+    r->m_timeLimit = b->m_path->m_points[n].m_14[gGameDifficulty];
     SfxPlay(0x45, 0x7F);
   }
 }
@@ -491,7 +491,7 @@ int Mr3Draw(CModuleMr3 *o) {
       int m = o->m_race->m_00 & 0xA8;
 
       i = m != 0;
-      if (m && D_800D49A4 == 1) {
+      if (m && gSettingsSplitMode == 1) {
         w = 0x200;
         c = 1;
       } else {
@@ -554,7 +554,7 @@ int Mr3Draw(CModuleMr3 *o) {
             }
             sys = gDisplay;
             a = 0;
-            if (D_800D49A4 == 1 &&
+            if (gSettingsSplitMode == 1 &&
                 (o->m_race->m_00 == 0x20 || o->m_race->m_00 == 8)) {
               a = 1;
             }
@@ -883,7 +883,7 @@ void Mr3DrawTimeLeft(CModuleMr3 *o) {
       if (gGameMode == 4) {
         x += 0x1C;
       }
-      if ((r->m_00 & 0xA8) && !D_800D49A4) {
+      if ((r->m_00 & 0xA8) && !gSettingsSplitMode) {
         x = gScreen->m_cy;
         y = 0x110;
       }
@@ -1006,7 +1006,7 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
   } else if (gGameMode == 2 && o->m_race->m_kind == 3) {
     Mr3MarkNextPoint(o, i);
   }
-  if (o->m_race->m_00 == 8 && (m = D_800D49A4) == 1) {
+  if (o->m_race->m_00 == 8 && (m = gSettingsSplitMode) == 1) {
     HudLabel *q = HudLayoutGet(sp, 8, 0);
 
     if (q) {

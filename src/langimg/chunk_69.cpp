@@ -539,7 +539,7 @@ void MenuStandOpen(Scene *o) {
     int k = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
 
     *(int *)&s->m_14 = k;
-    d += D_800D5F50 + gGameBike * 8 + k * 16;
+    d += gGameP1Bike + gGameBike * 8 + k * 16;
     s->m_04 = d;
     d->m_config.m_setups[1] =
         *GameStateCurrentSetup((GameState *)&gGameStateSmall);
@@ -622,7 +622,7 @@ void MenuSrChampPreOpen(Scene *o) {
 
   SceneSaveState(o);
   h = 0;
-  if (p->m_150 != 5) {
+  if (p->m_restartMenu != 5) {
     RaceSettingsFromMenu();
   }
   RaceChooseTrack();
@@ -654,7 +654,7 @@ void MenuSrSinglePreOpen(Scene *o) {
 
   SceneSaveState(o);
   h = 0;
-  if (p->m_150 != 5) {
+  if (p->m_restartMenu != 5) {
     RaceSettingsFromMenu();
   }
   RaceChooseTrack();
@@ -731,8 +731,8 @@ void MenuLectureClose(Scene *o) {
     SoundSettingsApply(&p->m_sound);
   }
   CardStartupEnd(sc);
-  p->m_12C[2] = 0;
-  p->m_12C[0] = 0;
+  p->m_pageButton[2] = 0;
+  p->m_pageButton[0] = 0;
   MusicPlay(11, 1);
   SceneClearHistory(o);
   o->m_flags |= 0x40;

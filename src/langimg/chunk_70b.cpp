@@ -321,7 +321,7 @@ void MenuLoadClose(Scene *m) {
     DisplayApplySettings(g);
     SoundSettingsApply(&d->m_sound);
   }
-  d->m_12C[2] = 3;
+  d->m_pageButton[2] = 3;
   CardTaskFree(o);
   CardQuit();
 }
@@ -619,13 +619,13 @@ int MotosUpdate(Scene *m, ScenePage *h) {
   d = (GameSettings *)m->m_shared;
   q = (MenuVars *)(m->m_varBuf + 8);
   p = (Page70 *)h->m_data;
-  k = d->m_14[d->m_08];
+  k = d->m_curTrack[d->m_twoPlayers];
   j = p->m_0C->m_28[k];
   r = WidgetSelected(p->m_2C);
   q->m_0C = r;
   q->m_10 = p->m_10->m_28[k];
   e = p->m_14;
-  e += q->m_10 * (d->m_28[d->m_08][j] + 1);
+  e += q->m_10 * (d->m_category[d->m_twoPlayers][j] + 1);
   p->m_78[0]->m_letters[0] = (*e)->m_28[r * 4] + '0';
   p->m_78[0]->m_letters[1] = 0;
   p->m_78[1]->m_letters[0] = (*e)->m_28[r * 4 + 0x20] + '0';
@@ -634,7 +634,7 @@ int MotosUpdate(Scene *m, ScenePage *h) {
   p->m_78[2]->m_letters[1] = 0;
   p->m_78[3]->m_letters[0] = (*e)->m_28[r * 4 + 0x60] + '0';
   p->m_78[3]->m_letters[1] = 0;
-  return j + d->m_28[d->m_08][j] * 2;
+  return j + d->m_category[d->m_twoPlayers][j] * 2;
 }
 
 void MenuMotosHandle(Scene *m) { MotosUpdate(m, m->m_page); }
@@ -651,7 +651,7 @@ void MenuMotosOpen(Scene *m) {
   MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
   ScenePage *h = m->m_page;
   Page70 *p = (Page70 *)h->m_data;
-  int y = d->m_D0[0];
+  int y = d->m_bike[0];
   int r;
   int i;
   CobjetText *l;
@@ -661,15 +661,15 @@ void MenuMotosOpen(Scene *m) {
   Img70 *img;
   RECT *pr;
 
-  if (d->m_08 == 1) {
-    if (q->m_08 == d->m_08) {
+  if (d->m_twoPlayers == 1) {
+    if (q->m_08 == d->m_twoPlayers) {
       l = p->m_74;
       v = p->m_00;
     } else {
       l = p->m_74;
       v = p->m_04;
       do {
-        y = d->m_D0[1];
+        y = d->m_bike[1];
       } while (0);
     }
   } else {
@@ -1353,11 +1353,11 @@ void MenuWorldOpen(Scene *m) {
 
   PageFindList(n, gWorldSelWorldName);
   s->m_13C = -1;
-  if (!o->m_08) {
-    k = o->m_12C[6];
+  if (!o->m_twoPlayers) {
+    k = o->m_pageButton[6];
     r = PageFindList(n, gWorldSelWorldName);
   } else {
-    k = o->m_12C[7];
+    k = o->m_pageButton[7];
     r = PageFindList(n, gWorldSelWorld2Name);
   }
   if (k) {

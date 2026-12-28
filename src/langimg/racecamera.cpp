@@ -149,8 +149,8 @@ struct Seat29 {
 };
 extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index
                              // added first)
-extern u8 D_800D5F50_u8[8] __asm__(
-    "D_800D5F50"); // a colour by seat, 4 bytes each, declared 8 bytes long
+extern u8 gGameP1Bike_u8[8] __asm__(
+    "gGameP1Bike"); // a colour by seat, 4 bytes each, declared 8 bytes long
 }
 
 extern "C" {
@@ -1115,7 +1115,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         EaseReset(&c->m_swing, 0);
         o->m_438[i] = 1;
         if (!bk->m_playerIndex && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) &&
-            !D_800D49A4) {
+            !gSettingsSplitMode) {
           c->m_104.vy += 0x1333;
         }
         if (gGameMode == 8) {
@@ -1148,7 +1148,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         p104 = &c->m_104;
 
         if (o->m_race->m_00 & 0xA8) {
-          f = !D_800D49A4;
+          f = !gSettingsSplitMode;
         }
         // k = 50 in its own arm, not set ahead: each arm a block of its own
         // that PRE can put c->m_158's load in (the original's lw $a2 before the
@@ -1290,14 +1290,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_00 & 0xA8) && !D_800D49A4) {
+          if ((o->m_race->m_00 & 0xA8) && !gSettingsSplitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
             }
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_00 & 0xA8) && !D_800D49A4) {
+        } else if ((o->m_race->m_00 & 0xA8) && !gSettingsSplitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
           }

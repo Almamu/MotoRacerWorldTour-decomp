@@ -76,8 +76,8 @@ int TrackMemScale(Sc29 *o, int x, int y, int z);
 extern "C" {
 extern Seat gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8:
                            // the index added first)
-extern u8 D_800D5F50_u8[8] __asm__(
-    "D_800D5F50"); // a colour by seat, 4 bytes each, declared 8 bytes long
+extern u8 gGameP1Bike_u8[8] __asm__(
+    "gGameP1Bike"); // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
 }
 
@@ -129,7 +129,7 @@ extern char D_800C5F4C[];
 extern char gLevelFileName;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
-extern int D_800D5F50_28 asm("D_800D5F50");
+extern int gGameP1Bike_28 asm("gGameP1Bike");
 extern int gGameSeats_28 asm("gGameSeats");     // a Blk28, declared small
 extern int D_800D5F70_29 __asm__("D_800D5F70"); // a Blk28b, declared small
 // The race's settings (RaceChooseTrack)
@@ -162,10 +162,10 @@ struct Cars28 {
 extern Tab28 gGameSettings;
 extern int gGameSettingsSmall __asm__(
     "gGameSettings"); // declared small: its address one la
-extern int
-    D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
-extern int D_800D5F54_arr[] __asm__("D_800D5F54");
-extern int D_800D5F54_la __asm__("D_800D5F54");
+extern int gSettingsCurTrack_la __asm__(
+    "gSettingsCurTrack"); // declared small: its address one la
+extern int gGameP2Bike_arr[] __asm__("gGameP2Bike");
+extern int gGameP2Bike_la __asm__("gGameP2Bike");
 extern int D_800D5F5C_la __asm__("D_800D5F5C");
 extern Cars28 *gSeriesTable;
 extern char gBikeSuffixB[];
@@ -487,10 +487,10 @@ int RaceSettingsRestore(Save28 *s) {
     gGameMode = s->m_E4;
     gGameTwoPlayers = s->m_EC;
     r = 1;
-    D_800D5F30 = s->m_120;
+    gGameDifficulty = s->m_120;
     D_800D5F4C = s->m_124;
-    D_800D5F50_28 = s->m_04.m_00;
-    D_800D5F58 = s->m_04.m_01;
+    gGameP1Bike_28 = s->m_04.m_00;
+    gGameChampTeam = s->m_04.m_01;
     *(Blk28 *)&gGameSeats_28 = s->m_04;
     *(Blk28b *)&D_800D5F70_29 = s->m_2C;
   }
@@ -505,10 +505,10 @@ int DemoStart(int k) {
   gGameBike = 0;
   gGameMode = 7;
   gGameTwoPlayers = 0;
-  D_800D5F30 = 0;
+  gGameDifficulty = 0;
   D_800D5F4C = 0;
-  D_800D5F50_28 = 0;
-  D_800D5F58 = 0;
+  gGameP1Bike_28 = 0;
+  gGameChampTeam = 0;
   D_800CB2C0 = 0;
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, &gRaceSlots, 0x10,
                    0x12, 0);
@@ -519,11 +519,11 @@ int DemoStart(int k) {
   return 1;
 }
 
-extern int D_800D48A8_arr[] __asm__(
-    "D_800D48A8");        // the state by player (Tab28's 0x0C)
+extern int gSettingsGameMode_arr[] __asm__(
+    "gSettingsGameMode"); // the state by player (Tab28's 0x0C)
 extern int gGameChamps[]; // the championships' progress, 20 bytes each
 
-extern int D_800D48A8s[2] __asm__("D_800D48A8");
+extern int gSettingsGameModes[2] __asm__("gSettingsGameMode");
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. The seven stores and the state's load go through volatile:
  * the original's load of the state stays below the stores (as a load that
@@ -532,8 +532,8 @@ extern int D_800D48A8s[2] __asm__("D_800D48A8");
  * schedulers; GCC's alias analysis gives the plain forms different symbols
  * as bases, so they don't conflict. The index is added first, so its shift
  * is expanded before the table's address: sched2 then keeps the two in that
- * order, the shift after D_800D5F30's store and the address after
- * D_800D5F50_28's (the stores that free their registers). */
+ * order, the shift after gGameDifficulty's store and the address after
+ * gGameP1Bike_28's (the stores that free their registers). */
 int RaceSettingsFromMenu(void) {
   Tab28 *t = (Tab28 *)&gGameSettingsSmall;
   int a = *(int *)((u8 *)t + 4);
@@ -544,12 +544,12 @@ int RaceSettingsFromMenu(void) {
 
   *(volatile int *)&D_800D5F6C = 0;
   *(volatile int *)&D_800D5F60 = 0;
-  *(volatile int *)&D_800D5F30 = a;
-  *(volatile int *)&D_800D5F50_28 = b;
-  *(volatile int *)&D_800D5F54_la = c;
-  *(volatile int *)&D_800D5F58 = d;
+  *(volatile int *)&gGameDifficulty = a;
+  *(volatile int *)&gGameP1Bike_28 = b;
+  *(volatile int *)&gGameP2Bike_la = c;
+  *(volatile int *)&gGameChampTeam = d;
   *(volatile int *)&gGameTwoPlayers = k;
-  gGameMode = *(volatile int *)((k << 2) + (char *)D_800D48A8s);
+  gGameMode = *(volatile int *)((k << 2) + (char *)gSettingsGameModes);
   D_800D5F4C = 0;
   if (gGameMode == 4) {
     GameStateSeriesStart((GameState *)&gGameStateSmall);
@@ -593,7 +593,7 @@ void GameModeForTrack(int k, int f) {
   case 11:
   case 12:
     if (f) {
-      D_800D48BC = k;
+      gSettingsTrialTrack = k;
     }
     gGameMode = 2;
     break;
@@ -603,14 +603,14 @@ void GameModeForTrack(int k, int f) {
   case 14:
   case 15:
     if (f) {
-      D_800D48C0 = k;
+      gSettingsTrafficTrack = k;
     }
     gGameMode = 1;
     break;
   case 16:
   case 17:
     if (f) {
-      D_800D48B8 = k;
+      gSettingsDragsterTrack = k;
     }
     gGameMode = 3;
     break;
@@ -629,8 +629,8 @@ int RaceChooseTrack(void) {
     if (D_800D5FC8 == -1) {
       gGameTrack = e->m_0C[c->m_04];
       gGameBike = l->m_00[c->m_00].m_14;
-      D_800D5F50_28 = D_800D5F58;
-      D_800D5F4C = e->m_00[D_800D5F30][c->m_04];
+      gGameP1Bike_28 = gGameChampTeam;
+      D_800D5F4C = e->m_00[gGameDifficulty][c->m_04];
     } else {
       switch (D_800D5FC8) {
       case 2:
@@ -656,8 +656,8 @@ int RaceChooseTrack(void) {
         break;
       }
       GameModeForTrack(gGameTrack, 0);
-      D_800D5F50_28 = 0;
-      D_800D5F58 = 0;
+      gGameP1Bike_28 = 0;
+      gGameChampTeam = 0;
       gGameBike = 0;
       D_800D5F4C = 0;
     }
@@ -667,10 +667,10 @@ int RaceChooseTrack(void) {
 
     gGameTrack = k->m_04;
     gGameBike = k->m_00;
-    D_800D5F58 = D_800D5F50_28 = k->m_0C;
+    gGameChampTeam = gGameP1Bike_28 = k->m_0C;
     D_800D5F44 = k->m_10;
     D_800D5F48 = k->m_08;
-    D_800D5F4C = k->m_14[D_800D5F30];
+    D_800D5F4C = k->m_14[gGameDifficulty];
   } else {
     int n, i;
     int *p, *q;
@@ -681,18 +681,19 @@ int RaceChooseTrack(void) {
     }
     if (!gGameMode) {
       gGameTrack = 13;
-      D_800D5F50_28 = 0;
+      gGameP1Bike_28 = 0;
     } else if (gGameMode == 2) {
-      D_800D5F50_28 = 0;
+      gGameP1Bike_28 = 0;
       gGameTrack = t->m_20;
     } else if (gGameMode == ok) {
-      D_800D5F50_28 = 0;
+      gGameP1Bike_28 = 0;
       gGameTrack = t->m_24;
     } else if (gGameMode == 3) {
-      D_800D5F50_28 = 0;
+      gGameP1Bike_28 = 0;
       gGameTrack = t->m_1C;
     } else {
-      gGameTrack = *(int *)((u8 *)&D_800D48B0_la + (gGameTwoPlayers << 2));
+      gGameTrack =
+          *(int *)((u8 *)&gSettingsCurTrack_la + (gGameTwoPlayers << 2));
     }
     i = 0;
     if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 ||
@@ -708,7 +709,7 @@ int RaceChooseTrack(void) {
     }
     n = 1;
     p = &D_800D5F5C_la;
-    q = &D_800D5F54_la;
+    q = &gGameP2Bike_la;
     do {
       *p-- = *q--;
     } while (--n >= 0);
@@ -934,7 +935,7 @@ int RacePostModules(void) {
 
     do {
       gGameSeats[j].m_colour =
-          ((u8(*)[4])D_800D5F50_u8)[j][0] + m * *(volatile int *)&gGameBike;
+          ((u8(*)[4])gGameP1Bike_u8)[j][0] + m * *(volatile int *)&gGameBike;
       j++;
     } while (j < n1);
   }

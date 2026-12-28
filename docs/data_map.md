@@ -560,7 +560,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   stay placeholders ("Alignment", above).
 - **The game state is large.** `gGameState` (0x800D4898) is one struct of
   0x1744 bytes (gamestate.h), over `SBSS_MAX`: the "4-byte words many chunks
-  read" (`gGameTrack`, `gGameMode`, `D_800D5F30`, ...) are its fields, read
+  read" (`gGameTrack`, `gGameMode`, `gGameDifficulty`, ...) are its fields, read
   by names of their own (second names now), and its file is `-G0` anyway.
   `gGameStateUsers` is its users count (`GameStateInit`'s `++gGameStateUsers[0] ==
   1`, the file's static initializer and its last function), `gGameStatePtr`

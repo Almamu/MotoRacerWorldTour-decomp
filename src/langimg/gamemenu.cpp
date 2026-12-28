@@ -383,7 +383,7 @@ void CModuleGameMenuStop(CModuleGameMenu *o) {
 }
 
 void GameMenuFreeScene(CModuleGameMenu *o) {
-  if (D_800D49EC == 10) {
+  if (gSettingsRestartMenu == 10) {
     SceneFree(o->m_A0, 1, 0);
   }
 }
@@ -585,13 +585,13 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
           o->m_160 = 0;
         } else if (k30) {
           quit = 1;
-          D_800D49EC = 4;
+          gSettingsRestartMenu = 4;
         } else if (k10) {
           quit = 1;
         } else if (k14) {
           D_800D5EC4 = 0;
           if (o->m_mr3->m_race->m_00 & 0xA8) {
-            D_800D49EC = 6;
+            gSettingsRestartMenu = 6;
           }
           quit = 1;
         }

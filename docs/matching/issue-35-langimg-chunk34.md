@@ -61,7 +61,7 @@ globals.
   `o->m_378` in each test instead of a local, which put it in `$a2` where
   the original has it, except for the time's test (5 off, parked).
 - **Values read before the tests that use them.** `Mr3EntryPassGate` reads
-  the gate's time (`int v = e[D_800D5F30];`) and its value at 3 into
+  the gate's time (`int v = e[gGameDifficulty];`) and its value at 3 into
   locals before testing the mode and its sign; `Mr3EntryLapDone` reads the
   distance past the line before testing the lap's length, and the bike's
   index before setting 0x490.

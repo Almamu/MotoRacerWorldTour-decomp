@@ -77,36 +77,61 @@ typedef struct SoundSettings {
 } SoundSettings;
 
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
-// GameSettingsDefaults has their defaults)
+// GameSettingsDefaults has their defaults). They are the menu scenes' shared
+// script variables, in this order (SceneSetState copies them after the 2 + 20
+// local ones: every Menu_N.Sdf lists the same 107 variables, the last 85
+// these), so the fields take the variables' names: Language, Difficulty,
+// NbPlayers, GameMode and GameMode2, ...
 typedef struct GameSettings {
-  int m_00[2];
-  int m_08; // which of m_14 and m_28 the MOTOS pages show
-  int m_0C[2];
-  int m_14[5];    // 0x14: by m_08
-  int m_28[2][2]; // 0x28: by m_08
-  int m_38;
-  ChampProgress m_champ[3]; // 0x3C
-  int m_curChamp;           // 0x78: the championship being run
-  int m_thirdChamp; // 0x7C: set when the first two have all their stages placed
-  int m_tracks[11]; // 0x80: a flag per track, set by a championship's race on
-                    // it
-  int m_flags[9];   // 0xAC: the flags m_flagPtrs points to
-  int m_D0[4];      // [0] and [1]: read by the MOTOS pages (a y each)
-  SoundSettings m_sound; // 0xE0
-  int m_screenX; // 0xFC: the screen's position (Display's m_x, -10 to 20)
-  int m_screenY; // 0x100: (m_y, 0 to 40)
-  int m_104[2];
-  int m_speedUnits; // 0x10C: 0 mph, 1 km/h (gSpeedUnits; SpeedInUnits,
-                    // chunk_09)
-  int m_byTrack; // 0x110: GameStateCurrentSetup picks from m_trackSetups, not
-                 // by the laps
-  int m_padLayouts[4]; // 0x114: each player's buttons' layout (chunk_68b's 8),
-                       // [2 + i] for an analog pad
-  int m_padVibration[2]; // 0x124: each player's vibration (0 off)
-  int m_12C[8];
-  int m_flagIndex; // 0x14C: the flag set by a championship's race (m_flagPtrs'
-                   // index), or -1
-  int m_150;       // 2 or 5 once a championship's race is done
+  int m_language;    // Language
+  int m_difficulty;  // Difficulty (RaceSettingsFromMenu: gGameDifficulty)
+  int m_twoPlayers;  // NbPlayers: 0 one player, 1 two (gGameTwoPlayers); the
+                     // MOTOS pages pick m_curTrack and m_category by it
+  int m_gameMode[2]; // GameMode, GameMode2: the mode by m_twoPlayers
+                     // (gGameMode)
+  // 0x14: CurTrack, CurTrack2 (by m_twoPlayers), DragsterTrack, TrialTrack,
+  // TrafficTrack
+  int m_curTrack[5];
+  int m_category[2][2]; // 0x28: CategorySpeed, CategoryDirt; for two players,
+                        // CategorySpeed2, CategoryDirt2
+  int m_champTeam;      // 0x38: ChampTeam
+  // 0x3C: ChSpeedSeason, ChCrossSeason, ChWorldTourSeason (each with its
+  // Track and Val1-Val3)
+  ChampProgress m_champ[3];
+  int m_curChamp;   // 0x78: ChampType, the championship being run
+  int m_thirdChamp; // 0x7C: ChWorldTourValid, set when the first two have all
+                    // their stages placed
+  // 0x80: ValidStdFrance, ValidSuzuka, ..., ValidIleMan3: a flag per track, set
+  // by a championship's race on it
+  int m_tracks[11];
+  // 0xAC: ValidTrial, ValidTrial2, ValidFreeStyle, ValidTraffic,
+  // ValidTraffic2, ValidDragster1, ValidDragster2, Valid500Speed, Valid250Dirt:
+  // the flags m_flagPtrs points to
+  int m_flags[9];
+  int m_bike[2];         // 0xD0: P1_NoMoto, P2_NoMoto (the MOTOS pages' rows)
+  int m_gear[2];         // 0xD8: P1_GearType, P2_GearType
+  SoundSettings m_sound; // 0xE0: SndType, SndMaster, SndMoto, SndAmbience,
+                         // SndSfx, SndVoice, SndCD
+  int m_screenX; // 0xFC: PosScreenX, the screen's position (Display's m_x, -10
+                 // to 20)
+  int m_screenY; // 0x100: PosScreenY (m_y, 0 to 40)
+  int m_is4_3;   // 0x104: Is4_3
+  int m_splitMode;     // 0x108: Split_Mode (Mr3SetupRace's cameras for two)
+  int m_speedUnits;    // 0x10C: SpeedUnit: 0 mph, 1 km/h (gSpeedUnits;
+                       // SpeedInUnits, chunk_09)
+  int m_byTrack;       // 0x110: CustomExpert: GameStateCurrentSetup picks from
+                       // m_trackSetups, not by the laps
+  int m_padLayouts[4]; // 0x114: Pad1, Pad2, DualShock1, DualShock2: each
+                       // player's buttons' layout (chunk_68b's 8), [2 + i] for
+                       // an analog pad
+  int m_padVibration[2]; // 0x124: Vib1, Vib2: each player's vibration (0 off)
+  // 0x12C: nBPStart, nBPModes, nBPOptions, nBPChamp, nBPPits, nBPTimeAttack,
+  // nBPTrack1, nBPTrack2: the button each of those pages has selected
+  int m_pageButton[8];
+  int m_flagIndex;   // 0x14C: HandlingMsg: the flag set by a championship's
+                     // race (m_flagPtrs' index), or -1
+  int m_restartMenu; // 0x150: ReStartMenu: 2 or 5 once a championship's race
+                     // is done
 } GameSettings;
 
 // A seat of the race (8 bytes, chunk_29's Seat29)
@@ -146,14 +171,18 @@ typedef struct GameState {
   u8 m_165C[0x38];
   int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable
                      // (GameStateSeriesNext)
-  int m_1698;
-  int m_bike;       // 0x169C: the player's bike (gGameBike)
-  int m_track;      // 0x16A0: the current track
-  int m_twoPlayers; // 0x16A4
-  int m_mode;       // 0x16A8: 8 a championship
+  int m_difficulty;  // 0x1698: the settings' (gGameDifficulty), for the race
+  int m_bike;        // 0x169C: the player's bike (gGameBike)
+  int m_track;       // 0x16A0: the current track
+  int m_twoPlayers;  // 0x16A4
+  int m_mode;        // 0x16A8: 8 a championship
   u8 m_16AC[0xC];
-  int m_16B8;
-  u8 m_16BC[0xC];
+  // 0x16B8: the players' bikes in their class (the settings' P1_NoMoto and
+  // P2_NoMoto; gGameP1Bike, gGameP2Bike), and the championship's (ChampTeam)
+  int m_p1Bike;
+  int m_p2Bike;
+  int m_champTeam;
+  u8 m_16C4[4];
   int m_16C8;
   int m_16CC;
   u8 m_16D0[4];
@@ -187,27 +216,28 @@ extern int gGameStateSmall asm("gGameState");
 extern int gGameSettingsSmall asm("gGameSettings");
 extern int gGameSoundSmall asm("gGameSound");
 // Fields read by their own symbols (as ints, or arrays where every reader reads
-// one; the D_ ones' meaning isn't clear), by their offset in gGameState.
+// one; the D_ ones' meaning isn't clear), by their offset in gGameState. The
+// settings' (gSettings*) take the menus' variables' names (GameSettings).
 // Readers that read one as something else declare that view under another name,
 // the symbol as its asm name
-extern int D_800D48A8;     // m_10
-extern int D_800D48B0[];   // m_18
-extern int D_800D48B8;     // m_20
-extern int D_800D48BC;     // m_24
-extern int D_800D48C0;     // m_28
-extern int gGameCurChamp;  // m_7C
-extern int D_800D4948;     // m_B0
-extern int D_800D4950;     // m_B8
-extern int D_800D4954;     // m_BC
-extern int D_800D4958[];   // m_C0: m_settings.m_flags[4]
-extern int D_800D495C;     // m_C4
-extern int D_800D496C;     // m_D4
-extern int D_800D4970;     // m_D8
-extern int D_800D4974;     // m_DC
-extern int D_800D49A0;     // m_108
-extern int D_800D49A4;     // m_10C
-extern int gGameFlagIndex; // m_150 (m_settings.m_14C)
-extern int D_800D49EC;     // m_154 (m_settings.m_150)
+extern int gSettingsGameMode;        // m_10
+extern int gSettingsCurTrack[];      // m_18
+extern int gSettingsDragsterTrack;   // m_20
+extern int gSettingsTrialTrack;      // m_24
+extern int gSettingsTrafficTrack;    // m_28
+extern int gGameCurChamp;            // m_7C
+extern int gSettingsValidTrial;      // m_B0
+extern int gSettingsValidFreeStyle;  // m_B8
+extern int gSettingsValidTraffic;    // m_BC
+extern int gSettingsValidTraffic2[]; // m_C0: m_settings.m_flags[4], and on
+extern int gSettingsValidDragster1;  // m_C4
+extern int gSettingsP1Bike;          // m_D4
+extern int gSettingsP2Bike;          // m_D8
+extern int gSettingsP1Gear;          // m_DC
+extern int gSettingsIs4_3;           // m_108
+extern int gSettingsSplitMode;       // m_10C
+extern int gGameFlagIndex;           // m_150 (m_settings.m_14C)
+extern int gSettingsRestartMenu;     // m_154 (m_settings.m_150)
 extern int
     gGameSetups; // m_15C: the player's setups (48), declared small (one la)
 extern int
@@ -233,14 +263,14 @@ extern int D_800D5F20;       // m_1688
 extern int D_800D5F24;       // m_168C
 extern int D_800D5F28;       // m_1690
 extern int gGameSeriesEntry; // m_seriesEntry
-extern int D_800D5F30;       // m_1698
+extern int gGameDifficulty;  // m_1698
 extern int gGameTwoPlayers;  // m_twoPlayers
 extern int D_800D5F44;       // m_16AC
 extern int D_800D5F48;       // m_16B0
 extern int D_800D5F4C;       // m_16B4
-extern int D_800D5F50;       // m_16B8
-extern int D_800D5F54;       // m_16BC
-extern int D_800D5F58;       // m_16C0
+extern int gGameP1Bike;      // m_16B8
+extern int gGameP2Bike;      // m_16BC
+extern int gGameChampTeam;   // m_16C0
 extern int D_800D5F5C[];     // m_16C4
 extern int D_800D5F60;       // m_16C8
 extern int D_800D5F64;       // m_16CC

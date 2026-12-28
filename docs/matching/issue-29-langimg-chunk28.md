@@ -103,14 +103,14 @@ declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
 
 `RaceChooseTrack` (the race's settings by game mode, 316 instructions) matched
 with the same symbol for its last store, plus:
-- small `__asm__` aliases for `gGameState`, `gGameSettings` and `D_800D48B0`,
+- small `__asm__` aliases for `gGameState`, `gGameSettings` and `gSettingsCurTrack`,
   whose addresses the original builds with one `la` each;
 - the modes' branches each storing their own pair, so GCC merges their
   tails as the original's;
 - one `n = 1` after the `if`, which reorg copies into the jump's delay slot;
-- `D_800D48B0` indexed by a hand-scaled byte offset;
+- `gSettingsCurTrack` indexed by a hand-scaled byte offset;
 - the clamp as `if (c > 0) { r = 8; if (c < 9) r = c; } else r = 1;`;
-- in the first branch, `gGameBike` stored before `D_800D5F50` and
+- in the first branch, `gGameBike` stored before `gGameP1Bike` and
   `D_800D5F4C` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
   (`D_800B7544`).
@@ -126,9 +126,9 @@ with the same symbol for its last store, plus:
 `RaceSettingsFromMenu` is written and parked (38 off): the cards' block's five
 fields read into locals before the stores (GCC won't move a load from
 the block's pointer above a store to a global), the state from
-`D_800D48A8` by the player, and the card's function for the state. What
+`gSettingsGameMode` by the player, and the card's function for the state. What
 differs is the scheduling of the first twenty instructions: GCC loads the
-index first and the state's word from `D_800D48A8` above the zero stores,
+index first and the state's word from `gSettingsGameMode` above the zero stores,
 where the original loads the five fields in their stores' order and the
 state only after the store to `gGameTwoPlayers`, as if that load could alias
 the stores. Tried: the fields read in place, through the block's address
@@ -141,9 +141,9 @@ a 15-minute permuter run.
 
 `RaceSettingsFromMenu` from 38 to 13 off: three statements wrapped in
 `do { } while (0)` (`tools/sweep.py dowhile`, run again on each result:
-the call in the kind 8 branch, then the stores to `D_800D5F58` and
-`D_800D5F30`) gave the five fields' loads and the call's arguments the
-original's registers. Left: the `D_800D48A8` table's address, which the
+the call in the kind 8 branch, then the stores to `gGameChampTeam` and
+`gGameDifficulty`) gave the five fields' loads and the call's arguments the
+original's registers. Left: the `gSettingsGameMode` table's address, which the
 original builds among the stores and GCC after them.
 
 ## Group 2c, wave 4
@@ -161,16 +161,16 @@ the scaled width's register (`$v1`, the original `$v0`, in every form
 of the product tried).
 
 `RaceSettingsFromMenu` (13 off) again: the original computes the state table's
-address between the stores (`sll` after the store to `D_800D5F30`, the
-`la` after `D_800D5F50`'s). Each of its three `do { } while (0)`s removed
+address between the stores (`sll` after the store to `gGameDifficulty`, the
+`la` after `gGameP1Bike`'s). Each of its three `do { } while (0)`s removed
 (16 to 38 off), the table's address in a pointer set after either of the
 first stores or before them (21, 22), or read through a pointer set at
 the start (22): all further off.
 
 ## Group 2h, wave 4
 
-`RaceSettingsFromMenu` from 13 to 11 off: the state table `D_800D48A8` declared
-8 bytes long (`extern int D_800D48A8s[2] __asm__("D_800D48A8");`, -G8
+`RaceSettingsFromMenu` from 13 to 11 off: the state table `gSettingsGameMode` declared
+8 bytes long (`extern int D_800D48A8s[2] __asm__("gSettingsGameMode");`, -G8
 small data) and the four middle stores in `do { } while (0)`s (all 256
 combinations of the eight stores compiled) give every register. Left: the
 index's `sll` and the table's `lui`/`addiu`, which the original schedules
@@ -221,7 +221,7 @@ address among the stores is still open.
 
 ## Group 2m, wave 4
 
-`RaceSettingsFromMenu` (4 aligned): D_800D48A8 is the block's 0x0C (Tab28 at
+`RaceSettingsFromMenu` (4 aligned): gSettingsGameMode is the block's 0x0C (Tab28 at
 gGameSettings). Read through the block (`((int *)((u8 *)t + 0xC))[k]`, or
 with the offset added after the index), CSE folds the table's address
 into the block's, two instructions shorter (15 aligned). A pointer to the
@@ -303,7 +303,7 @@ gives the same code (CSE); `pv` declared after `p` is worse (11).
 `RaceSettingsFromMenu` (4 aligned): 30 min (`-j1`), 14k iterations, base score
 685, best 330. Every candidate under the base adds a dead
 `if (D_800D48A8s) { } else { D_800D5F54_la = c; }` (the table's address
-tested, always true), which pulls `%hi(D_800D48A8)` up among the
+tested, always true), which pulls `%hi(gSettingsGameMode)` up among the
 stores. Our count says it is worse (14 aligned), not better. So is
 `int *e = &D_800D48A8s[k];` among the loads at the top (13).
 
@@ -377,7 +377,7 @@ order. Without the `do { } while (0)`s (`-dS`), sched1 gives each field
 load a top priority (`7f000001`: set once, live after), because the
 loads through `t` (base `gGameSettings`) and the stores to the other
 globals can't alias. So the index's load and the state's
-`D_800D48A8[k]` go to the top, which differs from the original. In the
+`gSettingsGameMode[k]` go to the top, which differs from the original. In the
 original all five loads come before the first store, in source order,
 and the state's load stays after `gGameTwoPlayers`'s store but above
 `D_800D5F4C`'s. That fits memory references that may alias each other,
@@ -394,7 +394,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
 `base_alias_check`, `true_dependence`) and `-dS`/`-dR` dumps.
 - Without the `do`s, the stores to the `D_800D5F*` scalars don't
   depend on each other (different symbols), and the table's load
-  (base `D_800D48A8`) can't alias them. sched1 then moves everything
+  (base `gSettingsGameMode`) can't alias them. sched1 then moves everything
   (26 aligned).
 - With the table's base unknown (an `int` copy of its address passed
   through an empty asm, `*(int *)(k * 4 + tb)`), the load does conflict
@@ -405,7 +405,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
   `find_base_value` returns a pointer register itself as the base, and
   a `REG` base never conflicts with a symbol (`base_alias_check`
   returns 0 for two non-`ADDRESS` bases), so it has to be an integer.
-- With `t` hidden too, or the table read as `t->m_0C[k]` (`D_800D48A8`
+- With `t` hidden too, or the table read as `t->m_0C[k]` (`gSettingsGameMode`
   is `gGameSettings + 0xC`), hidden or not: 20 to 27.
 - Natural forms that might give an unknown base all fold back to a
   symbol in CSE: the address in a variable set twice (`p += k`,
@@ -414,21 +414,21 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
 - The `do` form's order comes from its loop notes. Each note makes the
   insn after it a barrier, so the `sll`, the `la` and the sum can't go
   above `gGameTwoPlayers`'s store. The original's `sll` sits between the
-  stores to `D_800D5F30` and `D_800D5F50`, and its `la` between
-  `D_800D5F50` and `D_800D5F54`. Barriers would explain that only if
+  stores to `gGameDifficulty` and `gGameP1Bike`, and its `la` between
+  `gGameP1Bike` and `gGameP2Bike`. Barriers would explain that only if
   the index and the address were computed in the source between those
   stores.
 
 ## Group D10
 
-`RaceSettingsFromMenu` (4 aligned): I tried the state table split (`D_800D48A8[k]`),
+`RaceSettingsFromMenu` (4 aligned): I tried the state table split (`gSettingsGameMode[k]`),
 small (`D_800D48A8s[k]`), and as a pointer taken before the stores
-(`int *p = &D_800D48A8[k];`), each with each of the 16 combinations of
+(`int *p = &gSettingsGameMode[k];`), each with each of the 16 combinations of
 `do { } while (0)` around the four field stores. The best is the current
 form (small, all four in `do`s, 4). Split with the first and third
 stores in `do`s gives 6. The `sll` and the `la` sit right after the
-stores that free their registers (`$v0` after `D_800D5F30`, `$v1` after
-`D_800D5F50`). That is where a free-floating insn goes in the backward
+stores that free their registers (`$v0` after `gGameDifficulty`, `$v1` after
+`gGameP1Bike`). That is where a free-floating insn goes in the backward
 schedule, so the original had no barrier in that block. The blocker is
 the load's memory dependence on the stores (group D6b), not the
 address's split.
@@ -437,7 +437,7 @@ address's split.
 
 `RaceSettingsFromMenu` matches (4 aligned before). Two pieces:
 - The seven stores before the state's load, and the load itself, go
-  through `volatile` (`*(volatile int *)&D_800D5F30 = a;`, `gGameMode =
+  through `volatile` (`*(volatile int *)&gGameDifficulty = a;`, `gGameMode =
   *(volatile int *)(...)`). sched.c never moves two volatile references
   past each other (alias.c's `true_dependence` and `anti_dependence`
   return 1 when both are volatile), so the load stays under the stores
@@ -447,12 +447,12 @@ address's split.
 - The table is read as `*(volatile int *)((k << 2) + (char
   *)D_800D48A8s)`, the index first, so the `sll` is expanded before the
   table's `la`. After reload the `sll` writes `$v0`, which
-  `D_800D5F30`'s store reads, and the `la` writes `$v1`, which
-  `D_800D5F50`'s reads, so each has an anti-dependence on its store. In
+  `gGameDifficulty`'s store reads, and the `la` writes `$v1`, which
+  `gGameP1Bike`'s reads, so each has an anti-dependence on its store. In
   sched2 the two become ready together after the `addu`, both priority 2
   with no unit, and the tie goes to the later luid. With the `la`
-  expanded second it is placed lower, under `D_800D5F50`'s store, and
-  the `sll` goes up under `D_800D5F30`'s, as in the original. As
+  expanded second it is placed lower, under `gGameP1Bike`'s store, and
+  the `sll` goes up under `gGameDifficulty`'s, as in the original. As
   `D_800D48A8s[k]` it is 1 aligned (the two swapped).
 - Why the plain form can't do it. alias.c gives the load's address,
   `(plus (reg sll) (reg la))`, the table's symbol as its base

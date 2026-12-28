@@ -302,7 +302,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     k = 0;
     if (o->m_race->m_00 & 0xA8) {
       k = 3;
-      if (!D_800D49A4) {
+      if (!gSettingsSplitMode) {
         k = 2;
       }
     }
@@ -348,7 +348,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       HudFeedAlloc(o->m_310[1], 0x20);
       HudFeedSetScreen(o->m_310[1], o->m_D4[1]);
     }
-    D_800C9D74 = !D_800D49A0;
+    D_800C9D74 = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
       CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
 

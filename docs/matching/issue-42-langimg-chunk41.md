@@ -90,7 +90,7 @@ small globals.
   0x45C-0x48C and 0x118 from its motor's entry (0x34 bytes) in the race's
   table at 0x390, and twenty globals from the race's settings at 0x3EC,
   through `MULSHIFT` by a factor (the settings' value at 0x174 by
-  `D_800D5F30`, plus `D_800D5F4C`, at least 0x199) or `0x2000` minus it.
+  `gGameDifficulty`, plus `D_800D5F4C`, at least 0x199) or `0x2000` minus it.
   Three things mattered:
   - the last switch (the game mode, 1-4 and 5-6) written with a body per
     case: with the cases sharing two bodies GCC compared; with one each it

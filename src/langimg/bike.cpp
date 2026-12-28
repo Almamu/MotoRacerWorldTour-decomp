@@ -2461,7 +2461,7 @@ void MotoControlsStep(CobjetMotoHumain *b) {
         d = d * 7 / 10;
       } else if (gGameMode == 1) {
         d = d * 9 / 10;
-      } else if (!D_800D5F30 || gGameMode == 4) {
+      } else if (!gGameDifficulty || gGameMode == 4) {
         d = d * 8 / 10;
       }
       b->m_heat += d;
@@ -3399,7 +3399,7 @@ void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
     b->m_airBraked = 0;
     b->m_pitchRate = 0;
     b->m_airPitch = 0;
-    if (!D_800D5F30) {
+    if (!gGameDifficulty) {
       b->m_airPitch = 1;
     } else if (gRace->m_race->m_10->m_state == 6) {
       b->m_airPitch = 1;
@@ -4824,7 +4824,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
 
         int lim = 15000;
 
-        if (!D_800D5F30) {
+        if (!gGameDifficulty) {
           lim = 27000;
         }
         Motor *mo1 = b->m_motor;

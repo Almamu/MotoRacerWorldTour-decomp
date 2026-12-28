@@ -72,8 +72,8 @@ globals `D_800C676C` and `D_800CB374`.
 - **The clearing block first.** The same function's test `if (a == 7 &&
   b) set; else clear;` came out with the set first; the original's
   `clear` is first: `if (a != 7 || !b) clear; else set;`.
-- **A global's value in a local.** It compares `D_800D49A4` with 1, then
-  the player with the same value after a call: `(m = D_800D49A4) == 1`
+- **A global's value in a local.** It compares `gSettingsSplitMode` with 1, then
+  the player with the same value after a call: `(m = gSettingsSplitMode) == 1`
   and `i == m`. A reused local (the bike's index) made it live across
   the function (227 off).
 - **The cameras read through the array.** Its loop over the three
@@ -214,11 +214,11 @@ only that flag gives (99 to 51 with the steps below). What it took:
   the original's `srl`/`andi` of the copy, with `fl >> 8` kept;
 - `Mr3DrawCheatBits` called with the race (`$a0` set before it) through an
   asm-labelled alias;
-- `gDisplay` read into a local before the `D_800D49A4 == 1` test (the
+- `gDisplay` read into a local before the `gSettingsSplitMode == 1` test (the
   original loads it into `$a1` before the branch).
 
 What's left: the second HUD block's flag (`c = 1` only in two-player
-when `D_800D49A4 == 1`) comes out as a store-flag (`xori`, `sltiu`)
+when `gSettingsSplitMode == 1`) comes out as a store-flag (`xori`, `sltiu`)
 where the original branches. Jump's store-flag finds the flag's `c = 0`
 through `reg_set_last`, which only stops at a label; written `c = <a
 register CSE later finds is 0>` the branch comes back, so the
@@ -231,7 +231,7 @@ does it.
 `Mr3Draw` from 20 to 17 off: the index of the second block is the
 original's store-flag (`sltu $s0, $zero, $v0` in the branch's delay
 slot) once written `i = m != 0;` from the flags in a local, the
-two-player flag as `c = m ? D_800D49A4 == 1 : 0;` (or `c = 0` in both
+two-player flag as `c = m ? gSettingsSplitMode == 1 : 0;` (or `c = 0` in both
 arms around its `if`). Written as an `if` under the flags' own `if`, or
 `c = m && ...`, the jump pass makes both of them store-flags (295 off).
 The flag is still a store-flag where the original branches.
@@ -242,7 +242,7 @@ The flag is still a store-flag where the original branches.
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
 `TrickMsgPlace` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
-{ if (D_800D49A4 == 1) c = 1; }` (with `i = m != 0` before or after,
+{ if (gSettingsSplitMode == 1) c = 1; }` (with `i = m != 0` before or after,
 `&&` in one test, a `goto` around the set, a `switch`), `c` as `s8`,
 `u8`, `short` or `u32`, and `c` from an expression that is 0
 (`m - m`, `i ^ i`), which fold folds first.
@@ -250,19 +250,19 @@ The flag is still a store-flag where the original branches.
 ## Wave 10 (group 3n)
 
 `Mr3Draw` (14 off) tried, none kept: the flag read from the loaded
-byte (`!(c = ((s8 *)gTrickMsg)[0])`, then `if (m && D_800D49A4 == 1) c =
+byte (`!(c = ((s8 *)gTrickMsg)[0])`, then `if (m && gSettingsSplitMode == 1) c =
 1;`) keeps the original's branch but loads the byte into the flag's
 register (11 aligned, 300 by position, an instruction short): there is
 no separate `addu $s4, $zero, $zero`. A zero of its own (`int c = 0;`,
-`c = b` from the byte, `c = D_800D49A4` for the 1, a function-scope `c`)
+`c = b` from the byte, `c = gSettingsSplitMode` for the 1, a function-scope `c`)
 always becomes the store-flag again (18 aligned): the jump pass after
 CSE finds the 0 (`reg_set_last` looks back to the last label, so only a
-label between the 0 and the `D_800D49A4` test would stop it).
+label between the 0 and the `gSettingsSplitMode` test would stop it).
 
 ## Wave 11 (group 3o)
 
 `Mr3Draw` (14 off): a named label between the 0 and the test
-(`c = 0; ... keep: if (D_800D49A4 == 1) c = 1;`, three placements) is
+(`c = 0; ... keep: if (gSettingsSplitMode == 1) c = 1;`, three placements) is
 no help: the first jump pass deletes the unused label
 (`NOTE_INSN_DELETED_LABEL` in `-dj`'s dump) before it makes the
 store-flag, which is already in `.jump` (292 off, 18 aligned). The
@@ -334,7 +334,7 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
   `Mr3UseCamera`). The sweep's best swap (175) moved `ax = d.x` above
   the `VecSubTo(&d, ...)` that sets `d`, so it was dropped.
 - `Mr3Draw` (14 off), #683's lead: the two-player flag written as
-  `c = 0; if (m && D_800D49A4 == 1) c = 1;` (or nested ifs, `c = i - i`)
+  `c = 0; if (m && gSettingsSplitMode == 1) c = 1;` (or nested ifs, `c = i - i`)
   gets the original's branch but loses the store-flag index (18 aligned,
   292 by position); `c = i` in the if, `c = m & 0`, or `m ? ... : m`: 14
   aligned, 303 by position. Kept as is.
@@ -357,7 +357,7 @@ inserted by loop after the 0x100 sits where the original's does.
 `Mr3Draw` (12 aligned, unchanged). The flag gets the original's
 branch (`j` with the 1 in its slot) when the chain's three arms each set
 both `i` and `c` to constants (`if (!m) { i = 0; c = 0; } else if
-(D_800D49A4 == 1) { i = 1; c = 1; } else { i = 1; c = 0; }`): an arm of
+(gSettingsSplitMode == 1) { i = 1; c = 1; } else { i = 1; c = 0; }`): an arm of
 two sets isn't the jump pass's store-flag pattern. But `i` is then
 branches too (14 aligned). With `i = m != 0` in the arms instead, `i`'s
 `sltu` goes into the `bne`'s slot (18); with `i = m != 0` before the
@@ -371,12 +371,12 @@ position).
 ## Group 3ab
 
 `Mr3Draw` (12 aligned, unchanged), #697's test-in-a-variable lead:
-`c = 0; if (m) { int t = D_800D49A4 == 1; if (t) c = 1; }` (or `c =
-t`) is a store-flag again (18 aligned). `if (D_800D49A4 == 1) c = i;`
+`c = 0; if (m) { int t = gSettingsSplitMode == 1; if (t) c = 1; }` (or `c =
+t`) is a store-flag again (18 aligned). `if (gSettingsSplitMode == 1) c = i;`
 under `if (m)` (or `c = m != 0`, `i | 1`, `-(-i)`) keeps the original's
 `bne`, but the arm is a copy that falls through where the original's 1
 is in a `j`'s slot, and `c` takes `$s3` for the original's `$s4` (14
-aligned); `c = i; if (c && D_800D49A4 != 1) c = 0;`: 11 aligned, 15 by
+aligned); `c = i; if (c && gSettingsSplitMode != 1) c = 0;`: 11 aligned, 15 by
 position.
 
 ## Group 3ae (workarounds reviewed, none removed)
@@ -409,9 +409,9 @@ test's delay slot), branches, and sets it to 1 with `li`. It is a
 store-flag in ours because of jump.c's `if (...) x = b;` conversion.
 That needs `reg_set_last` to find a constant earlier set of `x`, and
 `reg_set_last` scans back through jumps and stops only at a label.
-- `c = 0;` first, then `if (m) { if (D_800D49A4 == 1) c = 1; }`, or `if
-  (m && ...)`, or `c++`, or `c = D_800D49A4` in the inner `if`: still a
-  store-flag (13 to 18). CSE folds `c = D_800D49A4` to 1 there and the
+- `c = 0;` first, then `if (m) { if (gSettingsSplitMode == 1) c = 1; }`, or `if
+  (m && ...)`, or `c++`, or `c = gSettingsSplitMode` in the inner `if`: still a
+  store-flag (13 to 18). CSE folds `c = gSettingsSplitMode` to 1 there and the
   jump pass after CSE converts it.
 - `c = i;` or `c = m != 0;` in the inner `if` (both equal 1 there):
   branches as in the original, 9 aligned. CSE turns the 1 into a copy
@@ -477,7 +477,7 @@ The rest is spills: the original spills `j` (0x7C), the view's pointers
 ## Group D25: `Mr3Draw` 12 (11) to 8 aligned
 
 The two-player flag's 0 behind `OPAQUE` (`int c = 0; OPAQUE(c);`, then
-`i = m != 0; if (m && D_800D49A4 == 1) c = 1;`): jump's store-flag
+`i = m != 0; if (m && gSettingsSplitMode == 1) c = 1;`): jump's store-flag
 conversion finds no constant set of `c` before the `if` (its
 `reg_set_last` now meets the asm), so the flag branches as in the
 original (11 to 8 aligned). Left: the flag and the hoisted 0x200 in
@@ -542,7 +542,7 @@ original's variables instead of adding workarounds. The barrier and the
   with the 0x200 in its slot, then `j` to the loop with the 1 in its slot,
   then a second 0x200 for the `m == 0` path. So before reorg the 0x200 was
   set in both arms, and the else arm wasn't empty. The second block's 0x200
-  is a local `w`, set in both arms (`if (m && D_800D49A4 == 1) { w = 0x200;
+  is a local `w`, set in both arms (`if (m && gSettingsSplitMode == 1) { w = 0x200;
   c = 1; } else { w = 0x200; }`), with `c = 0` as the block's first
   statement. The else arm isn't empty, so the jump pass keeps the branch
   (no store-flag) and the `j`. sched2 puts the then arm's 0x200 before

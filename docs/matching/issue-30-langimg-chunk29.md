@@ -117,7 +117,7 @@ small globals.
   race's five seats (`gGameSeats`, 8 bytes each: a colour byte and a kind,
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `gGameTwoPlayers` (a `switch`), the
-  colours from `D_800D5F50` plus 1 or 8 times `gGameBike`, then three
+  colours from `gGameP1Bike` plus 1 or 8 times `gGameBike`, then three
   `ModuleRunnerPost` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
   `RaceTrackKind` for the player count's compare, which shifts everything
@@ -225,8 +225,8 @@ short).
 
 ## Group 2h, wave 4
 
-`RacePostModules` from 150 to 144 off: the seats' table `D_800D5F50` declared
-8 bytes long (`extern u8 D_800D5F50s[8] __asm__("D_800D5F50");`, read
+`RacePostModules` from 150 to 144 off: the seats' table `gGameP1Bike` declared
+8 bytes long (`extern u8 D_800D5F50s[8] __asm__("gGameP1Bike");`, read
 through a cast to `u8 (*)[4]`), as -G8 small data GCC adds the index
 before the table's address. The constant 1 kept in a saved register by
 the original is still the main difference. The same on `TrackRecordsDraw`'s

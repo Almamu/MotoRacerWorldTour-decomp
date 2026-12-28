@@ -105,7 +105,7 @@ void Mr3DrawPoints(CModuleMr3 *o, int a, RaceEntry *l) {
   short h[4];
   char buf[16];
 
-  if (!a || !(o->m_race->m_00 & 0xA8) || !D_800D49A4) {
+  if (!a || !(o->m_race->m_00 & 0xA8) || !gSettingsSplitMode) {
     x = scr->m_left;
     y = scr->m_top;
     m = 0;

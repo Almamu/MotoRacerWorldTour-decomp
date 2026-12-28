@@ -196,8 +196,8 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
 
 void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
   if (D_800C9D3D ||
-      (D_800D5FD0 && (D_800D48A8 == 8 || D_800D48A8 == 4) && !gGameTwoPlayers &&
-       D_800D5EF8 == 1 &&
+      (D_800D5FD0 && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
+       !gGameTwoPlayers && D_800D5EF8 == 1 &&
        (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) ||
         (gGameRaceFlags & 0xD)))) {
     o->m_B4 = 0;
@@ -386,7 +386,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
   CModuleKeepStart(o, (int)a);
   CModuleMenuCheckRaceReturn(o);
-  dbg = D_800D49EC != 0;
+  dbg = gSettingsRestartMenu != 0;
   if (o->m_B4) {
     o->m_BC[1] = 1;
     o->m_C4[0] = (int)&D_800C56B0;
@@ -563,7 +563,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   gCardSlotsPtr = __builtin_new(0x46CC);
   InputSetPortCount(2);
   if (dbg) {
-    if (D_800D49EC == 10) {
+    if (gSettingsRestartMenu == 10) {
       goto end;
     }
     SceneBegin(o->m_A4, &gGameSettingsSmall, 0x154, o->m_B4);
@@ -735,7 +735,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     break;
   case 7: {
     CModuleMenuQuit(o);
-    D_800D49EC = 10;
+    gSettingsRestartMenu = 10;
     {
       int v = D_800D5F64;
       int r;
@@ -783,14 +783,14 @@ int CModuleMenuFrame(CModuleMenu *o) {
           o->m_BC[0] = 0;
           ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
                            &D_800CB2C0, 7);
-          D_800D49EC = s;
+          gSettingsRestartMenu = s;
         }
       } else {
         CModuleMenuQuit(o);
-        if ((u32)(D_800D49EC - 4) < 2) {
-          if (D_800D49EC == 4) {
-            D_800D5F50 = D_800D496C;
-            D_800D5F54 = D_800D4970;
+        if ((u32)(gSettingsRestartMenu - 4) < 2) {
+          if (gSettingsRestartMenu == 4) {
+            gGameP1Bike = gSettingsP1Bike;
+            gGameP2Bike = gSettingsP2Bike;
           }
           RaceStartI();
         } else {
