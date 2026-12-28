@@ -1456,7 +1456,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 }
                 VecCopyL30(&c->m_11C, &at);
                 if (bk->m_189) {
-                    VecCopyL30(&at, &bk->m_crash.m_E8);
+                    VecCopyL30(&at, &bk->m_crash.m_riderPos);
                 }
                 if (kind != 3) {
                     p128 = &c->m_128;

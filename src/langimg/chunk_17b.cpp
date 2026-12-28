@@ -213,7 +213,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
                     SVECTOR *rot) {
     int i;
 
-    o->m_168 = 0;
+    o->m_nextTracks = 0;
     o->m_ownerGround = ground;
     o->m_owner = bike;
     VecCopyL17(&o->m_startPos, &bike->m_bike->m_pos);
@@ -272,8 +272,8 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
             VecShlTo(&d, &v, 12 - o->m_owner->m_anim.m_model->m_shift);
             sign = 0x1000;
             VecCopyL17(&r, &d);
-            VecRotate(&o->m_matrix, &r, &o->m_E8);
-            VecAdd(&o->m_E8, (Vector3 *)o->m_matrix.t);
+            VecRotate(&o->m_matrix, &r, &o->m_riderPos);
+            VecAdd(&o->m_riderPos, (Vector3 *)o->m_matrix.t);
         }
         y = VecLength(&o->m_moveVelocity);
         if (y & 1) {
@@ -292,7 +292,7 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
             } else if (o->m_fall == 3) {
                 x = 0x5000;
                 y = 0x4000;
-                o->m_E8.vy += 0x400;
+                o->m_riderPos.vy += 0x400;
             } else if ((u8)(o->m_fall - 4) < 2) {
                 MATRIX n, l;
                 Vector3 z;
@@ -328,16 +328,16 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
                 MATRIX m;
 
                 MatRotationYV(&m, &o->m_matrix);
-                o->m_80 = m;
+                o->m_riderFrame = m;
             }
             {
                 SVECTOR r;
                 MATRIX a, b;
                 SVECTOR q;
 
-                Rel17(&q, &a, &b, &o->m_80, &o->m_matrix);
+                Rel17(&q, &a, &b, &o->m_riderFrame, &o->m_matrix);
                 r = q;
-                o->m_10 = r;
+                o->m_riderAngles = r;
             }
             {
                 Vector3 t;
@@ -347,11 +347,11 @@ void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch, RaceEn
             }
             o->m_ground.m_face = ground->m_face;
             o->m_ground.m_04 = ground->m_lastFace;
-            o->m_114 = o->m_matrix;
+            o->m_riderMatrix = o->m_matrix;
             o->m_touching = 0;
             o->m_touchingMore = 0;
             o->m_hit = 0;
-            o->m_16F = 0;
+            o->m_touchSpeedY = 0;
             o->m_bounces = 0;
             o->m_landed = 0;
             o->m_groundFrames = 0;
@@ -913,7 +913,7 @@ void CrashBodyContact(CrashBody *o) {
             o->m_touchingMore = 0;
         }
         if (o->m_touchingMore) {
-            o->m_16F = vy;
+            o->m_touchSpeedY = vy;
         }
         o->m_lastTouching = n;
         o->m_velocity.vy -= dt * 0x4C8 >> 12;
@@ -975,7 +975,7 @@ void CrashBodyEnd(CrashBody *o) {
         CollPosMove(o->m_ownerGround, &v);
         o->m_owner->m_bike->m_pos.vy = CollFaceHeight(o->m_ownerGround->m_face, &v, 0);
     }
-    o->m_16F = 0;
+    o->m_touchSpeedY = 0;
     o->m_bounces = 0;
     o->m_landed = 0;
     o->m_lastGroundFrames = 0;
@@ -1025,14 +1025,14 @@ static inline void RotSV18(MATRIX *m, SVECTOR *a) {
     MatRotationSV_18(m, a);
 }
 
-// The product's translation turned and moved by the shape's: nt and m_80.t passed fresh, as the
-// original's; mt (o->m_114.t) the caller's, kept in a spill slot (group D61)
+// The product's translation turned and moved by the shape's: nt and m_riderFrame.t passed fresh, as the
+// original's; mt (o->m_riderMatrix.t) the caller's, kept in a spill slot (group D61)
 static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
     VecRotateGte(mt, nt);
-    VecAdd(nt, (Vector3 *)o->m_80.t);
+    VecAdd(nt, (Vector3 *)o->m_riderFrame.t);
 }
 
-// The fall's step; &o->m_E8 taken at the add, where the original computes it (and spills it).
+// The fall's step; &o->m_riderPos taken at the add, where the original computes it (and spills it).
 // Group D74: b's address set through *pb, the caller's pointer (as a pointer of the inline's own,
 // integrate puts the constant address in at each use), so it is one pseudo in $s3 for both
 // calls, kept for the aim's e (the same slot; the caller sets it again to &e).
@@ -1045,11 +1045,11 @@ static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
     *pb = &b;
     VecMulToV(*pb, sp, 0xCC);
     VecShrTo(&a, *pb, 12);
-    VecAdd(&o->m_E8, &a);
+    VecAdd(&o->m_riderPos, &a);
 }
 
 // m's translation set to v. Group D74: through the matrix's address, so the stores are 0x14($s4)..
-// off &o->m_114 (kept for the aim's Apply18), as the original's; VecCopyL18 into m_114.t keeps
+// off &o->m_riderMatrix (kept for the aim's Apply18), as the original's; VecCopyL18 into m_riderMatrix.t keeps
 // that address apart (a spilled pointer, reloaded for the copy).
 static inline void SetT18(MATRIX *m, Vector3 *v) {
     int x = v->vx, y = v->vy, z = v->vz;
@@ -1091,12 +1091,12 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a, SVE
     VecCopyL18(e, pg);
     Apply18(pg, m, e);
     VecAdd(pg, pf);
-    SetT18(&o->m_114, pe);
-    Apply18(pos, &o->m_114, &g);
+    SetT18(&o->m_riderMatrix, pe);
+    Apply18(pos, &o->m_riderMatrix, &g);
 }
 
 // |v| < k, branchless. A workaround: the field and the test pinned to $v1 and $a0, the original's
-// (the sign then takes $v0, and m_168's pointer, live across, $a1) (group D78)
+// (the sign then takes $v0, and m_nextTracks's pointer, live across, $a1) (group D78)
 #define ABSLT18(v, k) \
     ({ \
         register int x_ asm("$3") = (v); \
@@ -1133,18 +1133,18 @@ void CrashBodyMove(CrashBody *o) {
     {
         MATRIX n, m;
 
-        RotSV18(&m, &o->m_10);
+        RotSV18(&m, &o->m_riderAngles);
         m.t[0] = m.t[1] = m.t[2] = 0;
-        o->m_114 = m;
-        MatMul(&o->m_80, &o->m_114, &n);
-        TAddO18((Vector3 *)n.t, (Vector3 *)o->m_114.t, o);
-        o->m_114 = n;
+        o->m_riderMatrix = m;
+        MatMul(&o->m_riderFrame, &o->m_riderMatrix, &n);
+        TAddO18((Vector3 *)n.t, (Vector3 *)o->m_riderMatrix.t, o);
+        o->m_riderMatrix = n;
     }
     {
         int k = 0xC00;
 
-        o->m_10.vx = o->m_10.vx * k >> 12;
-        o->m_10.vz = o->m_10.vz * k >> 12;
+        o->m_riderAngles.vx = o->m_riderAngles.vx * k >> 12;
+        o->m_riderAngles.vz = o->m_riderAngles.vz * k >> 12;
     }
     Vector3 pos;
     {
@@ -1175,10 +1175,10 @@ void CrashBodyMove(CrashBody *o) {
         hit = 0;
         // &e as a constant, so the inline's field stores fold to 0x24($sp).., while CSE gives its
         // calls p20's $s3, still holding sp+0x20 from the fall (groups D74, D77)
-        Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_E8);
+        Aim18(o, &pos, &e, &a, &u, &b, &c, &d, r, pm, &o->m_riderPos);
     }
     Vector3 last = pos;
-    VecCopyL18(&o->m_15C, &pos);
+    VecCopyL18(&o->m_riderPosFree, &pos);
     {
         int r = CollPosMove((CollPos *)&o->m_ground, &pos);
         // One pointer for &o->m_ground.m_normal from here to the hit block, set before the test (the original's
@@ -1227,7 +1227,7 @@ void CrashBodyMove(CrashBody *o) {
         }
         VecAdd(&pos, &d);
         VecSubTo(&e, &pos, &last);
-        VecAdd(&o->m_E8, &e);
+        VecAdd(&o->m_riderPos, &e);
         l = VecDotFix(sp, pn);
         // Field by field through pn: the first load folds to 0x148($s6), the others stay 0x4($s1).., as
         // the original's (group D77)
@@ -1259,7 +1259,7 @@ void CrashBodyMove(CrashBody *o) {
                 if (hit != 2) {
                     goto turn;
                 }
-                o->m_10.vy += (u << 12) / 360;
+                o->m_riderAngles.vy += (u << 12) / 360;
             }
             if (hit == 2) {
                 VecShr(&n, 1);
@@ -1288,14 +1288,14 @@ void CrashBodyMove(CrashBody *o) {
                     sp->vz = z;
                 }
             }
-            if (hit == 1 && o->m_168 && !ABSLT18(o->m_moveVelocity.vx, 3001) &&
-                !ABSLT18(o->m_moveVelocity.vz, 3001) && *o->m_168 != -1 &&
+            if (hit == 1 && o->m_nextTracks && !ABSLT18(o->m_moveVelocity.vx, 3001) &&
+                !ABSLT18(o->m_moveVelocity.vz, 3001) && *o->m_nextTracks != -1 &&
                 o->m_owner->m_189 == -2) {
                 o->m_hit = hit;
-                o->m_168 = D_800C7601 + o->m_fall * 10;
+                o->m_nextTracks = D_800C7601 + o->m_fall * 10;
             }
-            if (o->m_168 && ABSLT18(o->m_moveVelocity.vx, 1000) &&
-                ABSLT18(o->m_moveVelocity.vz, 1000) && *o->m_168 != -1) {
+            if (o->m_nextTracks && ABSLT18(o->m_moveVelocity.vx, 1000) &&
+                ABSLT18(o->m_moveVelocity.vz, 1000) && *o->m_nextTracks != -1) {
                 o->m_hit = 1;
             }
         } else {
@@ -1315,9 +1315,9 @@ void CrashBodyMove(CrashBody *o) {
             } else if ((u8)(o->m_fall - 4) < 2 && hit == 1) {
             } else {
                 if (hit == 2) {
-                    o->m_168 = D_800C75FC + c * 10;
+                    o->m_nextTracks = D_800C75FC + c * 10;
                 } else {
-                    o->m_168 = D_800C7601 + c * 10;
+                    o->m_nextTracks = D_800C7601 + c * 10;
                 }
                 o->m_owner->m_189 = -1;
             }
@@ -1337,7 +1337,7 @@ void CrashBodyMove(CrashBody *o) {
         o->m_moveVelocity.vz >>= 12;
     }
     o->m_speed = VecLength(sp);
-    SetT18(&o->m_114, &o->m_E8);
+    SetT18(&o->m_riderMatrix, &o->m_riderPos);
 }
 
 void MatRotationSV_18(void *a, SVECTOR *v) {
