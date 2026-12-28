@@ -17,6 +17,9 @@
 #include "langimg/bikesound.h"
 #include "langimg/scene.h"
 #include "langimg/picture.h"
+#include "langimg/music.h"
+#include "langimg/skidmark.h"
+#include "langimg/traffic.h"
 
 /* chunk_36 from func_80059ECC on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): func_8005A148 matches only with it. */
@@ -344,11 +347,9 @@ extern int D_800C67A8;
 extern short gProgressGauge[4];
 extern int D_800D5EC4;
 extern int gParticles[];
-extern void *gSkidMarks;
 
 void func_8004FE88(Race *r);
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
-void MusicPlay(int a, int b);
 void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
@@ -362,8 +363,6 @@ void MapMarkersReset(CModuleMr3 *o);
 void func_80050850(Race *r, int a);
 void func_800507B0(Race *r);
 void ParticlesReset(int *a);
-void SkidMarksReset(void *a);
-void TrafficReset(void *a, Race *r);
 void func_80057CF4(CModuleMr3 *o);
 void func_8005A59C(CModuleMr3 *o);
 }
@@ -896,7 +895,6 @@ struct Cfg37 {
     u8 m_00[4];
     int m_04, m_08, m_0C;
 };
-extern void *gSkidMarks;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
     D_800C66A0[], D_800C66BC[];

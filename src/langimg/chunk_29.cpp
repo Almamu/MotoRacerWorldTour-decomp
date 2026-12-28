@@ -21,6 +21,8 @@
 #include "langimg/vrm.h"
 #include "langimg/rumble.h"
 #include "langimg/racepanel.h"
+#include "langimg/music.h"
+#include "langimg/sfx.h"
 
 /* Classes on Cobjet and CName, their globals (docs/matching/issue-30-langimg-chunk29.md) */
 
@@ -69,7 +71,6 @@ struct Lp29 {
 extern char *D_800C9E94; // a table of names
 extern char D_800D4798;
 extern int D_800CB2C0;
-char *strcat(char *d, const char *s);
 char *func_8004B96C(int k);
 int func_8004B844(int a, int b);
 // A scale's four weights for each of its kinds, and its sizes
@@ -286,7 +287,6 @@ extern int gRndSplitLength;
 extern char D_800C642C[];
 extern "C" {
 int func_800B5A1C(void);
-int printf(const char *fmt, ...);
 int func_8004C02C_28(Scr28 *o) asm("func_8004C02C");
 int func_8004BF30_28(Scr28 *o, int x, int y, int z) asm("func_8004BF30");
 int func_8004A774(Mem28 *o);
@@ -307,13 +307,10 @@ extern int D_800D48BC;
 extern int D_800D48C0;
 
 extern "C" {
-int sprintf(char *buf, const char *fmt, ...);
 int func_8004ADB0(void);
 int func_8004AFBC(void);
 void func_8004B4B0_28(void) asm("func_8004B4B0");
 void func_8004BA04(int a);
-void SfxUnloadRace(void);
-void MusicStop(int a);
 int func_8004AC78(int k);
 int ModuleRunnerPost_28(void *a, int b, int c, int d, ...) asm("ModuleRunnerPost");
 int func_8004AB7C(Save28 *s);
@@ -396,7 +393,6 @@ void *CobjetCtor28(void *o) asm("__6Cobjet");
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
-void RaceLoadSounds(void);
 // canim.h's, untyped (canim.h comes with cobjet.h, which this chunk doesn't include)
 extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
 void *CanimVertexInit_28(void *o) __asm__("__11CanimVertex");
@@ -406,11 +402,8 @@ void *CanimMoveCameraInit_28(void *o) __asm__("__15CanimMoveCamera");
 void *CobjetCameraMotionInit_28(void *o) __asm__("__18CobjetCameraMotion"); // cobjet.h's, untyped
 void *MotoHumainInit(void *o) __asm__("__16CobjetMotoHumain");              // bike.h's, untyped
 void *CobjetLightMotionInit_28(void *o) __asm__("__17CobjetLightMotion");   // cobjet.h's, untyped
-void VrmTableFill(void);
 int func_80049C14(Ld28 *l);
-void *__builtin_new(unsigned int n);
 void memset28(void *p, int c, unsigned int n) asm("memset");
-void *memset(void *p, int c, unsigned int n);
 }
 
 #define DEL28(o) \
@@ -1133,7 +1126,6 @@ extern Best29 gGameRecords[], D_800D53E0[];
 extern int gGameRecordsSmall asm("gGameRecords");
 extern int D_800D53E0s asm("D_800D53E0");
 extern char D_800C6454[], D_800C6464[], D_800C6470[], D_800C647C[];
-int sprintf(char *buf, const char *fmt, ...);
 void func_8004BA04(int a);
 }
 

@@ -12,6 +12,8 @@
 #include "langimg/gamestate.h"
 #include "stdarg.h"
 #include "langimg/loading.h"
+#include "langimg/music.h"
+#include "langimg/bikesound.h"
 
 /* The game menu's module: CModuleGameMenu, its entries' texts, the results
  * pages, and CModuleKeep, its base. One file of the original (docs/data_map.md):
@@ -37,8 +39,6 @@ extern Snd25 *D_800C9EE4;
 // registers, CModuleGameMenuFrame)
 #define VCALL1V(o, i, a) \
     (((void (*)(void *, int))(o)->m_vtable[i].m_func)((char *)(o) + (o)->m_vtable[i].m_delta, a))
-
-void __builtin_vec_delete(void *p);
 
 // Seven words copied into a stage's m_varBuf + 0x40
 struct Seven {
@@ -392,11 +392,6 @@ struct Keys23 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30, m_34;
 };
 extern "C" {
-void SfxStopRace(void);
-void SfxRestartRace(void);
-int MusicEnded(void);
-void MusicPlay(int a, int b);
-void MusicStop(int a);
 extern int D_800CABB8;
 extern int D_800D5EC4;
 extern int D_800D5F60;
@@ -769,8 +764,6 @@ extern char D_800C5054[];
 extern int D_800D5F60;
 extern char D_800C4FE8[];
 extern char D_800C501C[];
-
-void SfxStopRace(void);
 }
 
 int CModuleGameMenuAttach(void) {
@@ -1377,7 +1370,6 @@ int GameMenuCompareTotals(const void *a, const void *b) {
 extern "C" {
 // An entry's flags: a 20-bit key and six 2-bit fields
 
-extern int D_800C4938;
 extern int D_800CBE90;
 extern int D_800CBE94;
 // Declared small so its address is one la (module.h's is an unsized array)

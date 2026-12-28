@@ -24,7 +24,6 @@ extern void *gHud;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 
 void func_8004FFE4(Race *r, int a);
-void GameMenuFillScore(CModuleGameMenu *o, Race *r);
 void HudListRemoveId(void *c, int id);
 
 int func_80059CD4(CModuleMr3 *o);

@@ -7,6 +7,7 @@
 #include "langimg/scene.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
+#include "langimg/sfx.h"
 
 /* The module runner's file (docs/source_files.md): what runs the modules
  * (module.h), from ModuleRunnerInit (the old chunk_24's tail) to
@@ -387,8 +388,6 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
 
 extern "C" {
 extern u8 D_800CAE84; // cleared every frame, read nowhere
-void CanimClocksUpdate(void);
-void SfxUpdate(void);
 void FrameEndHook(int a);
 }
 

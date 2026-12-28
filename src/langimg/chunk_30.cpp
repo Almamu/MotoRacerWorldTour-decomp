@@ -20,6 +20,7 @@
 #include "mulshift.h"
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
+#include "langimg/trackcam.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -153,9 +154,6 @@ struct Body29 {
     u8 m_417;
 };
 extern int *D_800CB2F4;
-void *TrackCamAtPoint(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
-void *TrackCamNearest(int a, CModuleMr3 *g, Vector3 *v, int n);
-void TrackCamUpdate(void *c, Camera *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
 int func_8004CB5C(CModuleMr3 *g, int i);
 void func_8004F0C4(CModuleMr3 *g, int i);
 void func_8004C4E4(CModuleMr3 *g, int i, int c);
