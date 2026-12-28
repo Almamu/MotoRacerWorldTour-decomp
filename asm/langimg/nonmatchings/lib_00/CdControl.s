@@ -15,8 +15,8 @@ glabel CdControl
     /* 95EF8 800A76E8 0C80033C */  lui        $v1, %hi(D_800BCF90)
     /* 95EFC 800A76EC 90CF6324 */  addiu      $v1, $v1, %lo(D_800BCF90)
     /* 95F00 800A76F0 2400B5AF */  sw         $s5, 0x24($sp)
-    /* 95F04 800A76F4 0C80153C */  lui        $s5, %hi(D_800BD018)
-    /* 95F08 800A76F8 18D0B58E */  lw         $s5, %lo(D_800BD018)($s5)
+    /* 95F04 800A76F4 0C80153C */  lui        $s5, %hi(CD_cbsync)
+    /* 95F08 800A76F8 18D0B58E */  lw         $s5, %lo(CD_cbsync)($s5)
     /* 95F0C 800A76FC 80101300 */  sll        $v0, $s3, 2
     /* 95F10 800A7700 2800B6AF */  sw         $s6, 0x28($sp)
     /* 95F14 800A7704 21B04300 */  addu       $s6, $v0, $v1
@@ -26,8 +26,8 @@ glabel CdControl
     /* 95F24 800A7714 FFFF1E24 */  addiu      $fp, $zero, -0x1
     /* 95F28 800A7718 3400BFAF */  sw         $ra, 0x34($sp)
   .L800A771C:
-    /* 95F2C 800A771C 0C80013C */  lui        $at, %hi(D_800BD018)
-    /* 95F30 800A7720 18D020AC */  sw         $zero, %lo(D_800BD018)($at)
+    /* 95F2C 800A771C 0C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 95F30 800A7720 18D020AC */  sw         $zero, %lo(CD_cbsync)($at)
     /* 95F34 800A7724 01000824 */  addiu      $t0, $zero, 0x1
     /* 95F38 800A7728 0B006812 */  beq        $s3, $t0, .L800A7758
     /* 95F3C 800A772C 00000000 */   nop
@@ -55,8 +55,8 @@ glabel CdControl
     /* 95F90 800A7780 0A004014 */  bnez       $v0, .L800A77AC
     /* 95F94 800A7784 00000000 */   nop
   .L800A7788:
-    /* 95F98 800A7788 0C80013C */  lui        $at, %hi(D_800BD018)
-    /* 95F9C 800A778C 18D035AC */  sw         $s5, %lo(D_800BD018)($at)
+    /* 95F98 800A7788 0C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 95F9C 800A778C 18D035AC */  sw         $s5, %lo(CD_cbsync)($at)
     /* 95FA0 800A7790 FF008432 */  andi       $a0, $s4, 0xFF
     /* 95FA4 800A7794 21282002 */  addu       $a1, $s1, $zero
     /* 95FA8 800A7798 21304002 */  addu       $a2, $s2, $zero
@@ -68,8 +68,8 @@ glabel CdControl
     /* 95FBC 800A77AC FFFF1026 */  addiu      $s0, $s0, -0x1
     /* 95FC0 800A77B0 DAFF1E16 */  bne        $s0, $fp, .L800A771C
     /* 95FC4 800A77B4 00000000 */   nop
-    /* 95FC8 800A77B8 0C80013C */  lui        $at, %hi(D_800BD018)
-    /* 95FCC 800A77BC 18D035AC */  sw         $s5, %lo(D_800BD018)($at)
+    /* 95FC8 800A77B8 0C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 95FCC 800A77BC 18D035AC */  sw         $s5, %lo(CD_cbsync)($at)
     /* 95FD0 800A77C0 FFFF1724 */  addiu      $s7, $zero, -0x1
     /* 95FD4 800A77C4 0100E226 */  addiu      $v0, $s7, 0x1
   .L800A77C8:

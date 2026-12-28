@@ -10,7 +10,10 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_00", __main);
 
 #include "libcd/cdrom.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdInit);
+#include "libcd/event.c"
+
+/* SYS's read-only data (its command names), which splat put with CdInit's. */
+INCLUDE_RODATA("asm/sces/nonmatchings/lib_00", D_8014C410);
 
 #include "libcd/sys_a.c"
 

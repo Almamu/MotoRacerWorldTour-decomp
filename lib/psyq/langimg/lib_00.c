@@ -18,7 +18,10 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdGetToc2);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_00", CdInit);
+#include "libcd/event.c"
+
+/* SYS's read-only data (its command names), which splat put with CdInit's. */
+INCLUDE_RODATA("asm/langimg/nonmatchings/lib_00", D_800B7D24);
 
 #include "libcd/sys_a.c"
 

@@ -17,8 +17,8 @@ glabel CdControlB
     /* 4640 80137174 1C80033C */  lui        $v1, %hi(D_801BD8C8)
     /* 4644 80137178 C8D86324 */  addiu      $v1, $v1, %lo(D_801BD8C8)
     /* 4648 8013717C 2400B5AF */  sw         $s5, 0x24($sp)
-    /* 464C 80137180 1C80153C */  lui        $s5, %hi(D_801BD950)
-    /* 4650 80137184 50D9B58E */  lw         $s5, %lo(D_801BD950)($s5)
+    /* 464C 80137180 1C80153C */  lui        $s5, %hi(CD_cbsync)
+    /* 4650 80137184 50D9B58E */  lw         $s5, %lo(CD_cbsync)($s5)
     /* 4654 80137188 80101300 */  sll        $v0, $s3, 2
     /* 4658 8013718C 2800B6AF */  sw         $s6, 0x28($sp)
     /* 465C 80137190 21B04300 */  addu       $s6, $v0, $v1
@@ -26,9 +26,9 @@ glabel CdControlB
     /* 4664 80137198 FFFF1724 */  addiu      $s7, $zero, -0x1
     /* 4668 8013719C 3400BFAF */  sw         $ra, 0x34($sp)
   .L801371A0:
-    /* 466C 801371A0 1C80013C */  lui        $at, %hi(D_801BD950)
+    /* 466C 801371A0 1C80013C */  lui        $at, %hi(CD_cbsync)
     /* 4670 801371A4 0B007E12 */  beq        $s3, $fp, .L801371D4
-    /* 4674 801371A8 50D920AC */   sw        $zero, %lo(D_801BD950)($at)
+    /* 4674 801371A8 50D920AC */   sw        $zero, %lo(CD_cbsync)($at)
     /* 4678 801371AC 1C80023C */  lui        $v0, %hi(D_801BD95C)
     /* 467C 801371B0 5CD94290 */  lbu        $v0, %lo(D_801BD95C)($v0)
     /* 4680 801371B4 00000000 */  nop
@@ -53,8 +53,8 @@ glabel CdControlB
     /* 46C8 801371FC 0A004014 */  bnez       $v0, .L80137228
     /* 46CC 80137200 00000000 */   nop
   .L80137204:
-    /* 46D0 80137204 1C80013C */  lui        $at, %hi(D_801BD950)
-    /* 46D4 80137208 50D935AC */  sw         $s5, %lo(D_801BD950)($at)
+    /* 46D0 80137204 1C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 46D4 80137208 50D935AC */  sw         $s5, %lo(CD_cbsync)($at)
     /* 46D8 8013720C FF008432 */  andi       $a0, $s4, 0xFF
     /* 46DC 80137210 21282002 */  addu       $a1, $s1, $zero
     /* 46E0 80137214 21304002 */  addu       $a2, $s2, $zero
@@ -66,8 +66,8 @@ glabel CdControlB
     /* 46F4 80137228 FFFF1026 */  addiu      $s0, $s0, -0x1
     /* 46F8 8013722C DCFF1716 */  bne        $s0, $s7, .L801371A0
     /* 46FC 80137230 FFFF0224 */   addiu     $v0, $zero, -0x1
-    /* 4700 80137234 1C80013C */  lui        $at, %hi(D_801BD950)
-    /* 4704 80137238 50D935AC */  sw         $s5, %lo(D_801BD950)($at)
+    /* 4700 80137234 1C80013C */  lui        $at, %hi(CD_cbsync)
+    /* 4704 80137238 50D935AC */  sw         $s5, %lo(CD_cbsync)($at)
   .L8013723C:
     /* 4708 8013723C 06004014 */  bnez       $v0, .L80137258
     /* 470C 80137240 21200000 */   addu      $a0, $zero, $zero
