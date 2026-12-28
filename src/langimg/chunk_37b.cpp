@@ -66,9 +66,7 @@ struct Pic37 {
     int m_08;
     u16 m_0C;
 };
-extern int D_800D5E70;
 extern int D_800D5F10;
-extern int D_800D5F6C;
 extern int gHudLayouts;
 Pic37 *HudLayoutFind(int l, int a, int b, int c);
 void HudLayoutInherit(Pic37 *p);
@@ -76,7 +74,6 @@ extern int gMr3MotoXItem[];                // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
-extern int D_800D49A4;
 extern int D_800C9EFC;
 extern int D_800D5F70; // four ints, declared small
 
@@ -192,14 +189,11 @@ struct Arg38 {
 };
 // The track's bump maps by surface
 
-extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 extern int D_800C4938, D_800CBE90, D_800CBE94;
 // tables, each addressed as one la
-extern int D_800D5E70; // a record table, addressed as one la
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
 extern int gGameRecords, D_800D53E0;
 typedef u8 Rec38s[0x98];
-extern int D_800D4974; // each player's automatic setting, declared small (one la)
 extern Name38 D_800C6AD4_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);

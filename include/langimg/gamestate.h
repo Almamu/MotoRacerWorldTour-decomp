@@ -12,11 +12,12 @@
 // loaded save back over it).
 //
 // Many of its fields have symbols of their own, as the game's other chunks
-// read them: gGameBike, gGameTrack, gGameMode, gGameSettings and gGameSound, declared
-// below, and, each declared by its users (some as arrays or small, for their code),
-// gGameChamps, gGameCurChamp, gGameFlagIndex, gSpeedUnits, gGameSetups,
-// gGameTrackSetups, gGameRecords, gGameSeats, gGameRaceFlags, gGameFlagPtrs,
-// gGamePoints and gGameCheats. The fields whose meaning isn't clear keep their D_ symbols.
+// read them: gGameBike, gGameTrack, gGameMode, gGameSettings, gGameSound, gGameCheats and
+// the ones read as ints (gGameFlagIndex, gGameSetups, gGameTrackSetups, gGameRaceFlags,
+// gGamePoints and D_ ones), declared below; gSpeedUnits (strutil.h); and, declared by their
+// users (as arrays or their own views, for their code), gGameChamps, gGameCurChamp,
+// gGameRecords, gGameSeats, gGameFlagPtrs and some D_ ones. The fields whose meaning isn't
+// clear keep their D_ symbols.
 // Plain names: no class is known.
 
 #include "common.h"
@@ -174,13 +175,53 @@ extern int gGameStateSmall asm("gGameState");
 // m_settings and its m_sound declared small (ints): their address one la
 extern int gGameSettingsSmall asm("gGameSettings");
 extern int gGameSoundSmall asm("gGameSound");
-// Fields with symbols of their own whose meaning isn't clear
-extern int D_800D49EC;                 // m_settings.m_150
+// Fields read by their own symbols, as ints (the D_ ones' meaning isn't clear), by their
+// offset in gGameState
+extern int D_800D48B8;                 // m_20
+extern int D_800D48BC;                 // m_24
+extern int D_800D48C0;                 // m_28
+extern int D_800D4948;                 // m_B0
+extern int D_800D4950;                 // m_B8
+extern int D_800D4954;                 // m_BC
+extern int D_800D495C;                 // m_C4
+extern int D_800D4974;                 // m_DC
+extern int D_800D49A4;                 // m_10C
+extern int gGameFlagIndex;             // m_150 (m_settings.m_14C)
+extern int D_800D49EC;                 // m_154 (m_settings.m_150)
+extern int gGameSetups;                // m_15C: the player's setups (48), declared small (one la)
+extern int gGameTrackSetups;           // m_36C: the setups by track (11 by 16), declared small
+extern int D_800D5E70;                 // m_15D8
+extern int gGameRaceFlags;             // m_1628
 extern int D_800D5EC4;                 // m_162C
+extern int D_800D5EF4;                 // m_165C
+extern int D_800D5EF8;                 // m_1660
+extern int D_800D5EFC;                 // m_1664
+extern int D_800D5F00;                 // m_1668
+extern int D_800D5F04;                 // m_166C
+extern int D_800D5F08;                 // m_1670
+extern int D_800D5F0C;                 // m_1674
+extern int D_800D5F14;                 // m_167C
+extern int D_800D5F18;                 // m_1680
+extern int D_800D5F1C;                 // m_1684
+extern int D_800D5F20;                 // m_1688
+extern int D_800D5F24;                 // m_168C
+extern int D_800D5F28;                 // m_1690
+extern int D_800D5F2C;                 // m_1694
+extern int D_800D5F30;                 // m_1698
+extern int D_800D5F3C;                 // m_16A4
+extern int D_800D5F44;                 // m_16AC
+extern int D_800D5F48;                 // m_16B0
+extern int D_800D5F4C;                 // m_16B4
+extern int D_800D5F58;                 // m_16C0
 extern int D_800D5F60;                 // m_16C8
 extern int D_800D5F64;                 // m_16CC
 extern int D_800D5F68;                 // m_16D0
 extern int D_800D5F6C;                 // m_16D4
+extern int gGamePoints;                // m_1714: m_points, a table of 5
+extern int D_800D5FC0;                 // m_1728: a count per racer
+extern int D_800D5FC4;                 // m_172C
+extern int D_800D5FC8;                 // m_1730
+extern int D_800D5FD0;                 // m_1738
 extern Championship *gChampionships[]; // the data file's (a pointer), read as an array
 
 // A track's entry in the data file's track list (0x1C bytes)

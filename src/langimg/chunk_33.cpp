@@ -57,7 +57,6 @@ int D_800C67A0 = 0;
 int D_800C67A4 = 0;
 int D_800C67A8 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
-extern int D_800D49A4;
 extern int gRaceFont1, gRaceFont3; // fonts
 extern int D_800D49F0;
 }

@@ -2132,7 +2132,6 @@ void MotoLimitDrive(CobjetMotoHumain *b, short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-extern int D_800D5F30;
 int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm("MotoForwardSpeed");
 extern int D_800D4798_la __asm__(
     "D_800D4798"); // the text shown, declared small: its address built at each use

@@ -2397,7 +2397,6 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
 extern "C" {
 extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
-extern int D_800D49A4;
 extern s8 D_800C9D74;
 extern short gTanTable[]; // tangents by angle
 int MulDiv64(int a, int b, int c);

@@ -98,7 +98,6 @@ struct Item56 {
     u8 m_01; // its kind
 };
 extern u32 D_800D49F0;
-extern int D_800D49A4;
 extern short gProgressGauge[4];
 // Twelve bytes, no constructor
 struct Pod12 {

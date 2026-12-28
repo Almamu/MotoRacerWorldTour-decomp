@@ -69,8 +69,6 @@ extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: on
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
-extern int gGameSetups;      // the player's setups (48), declared small: one la
-extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern Big27 *D_800C9EDC;
 extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
@@ -108,7 +106,7 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 extern s8 D_800C9D3D;
-extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
+extern int D_800D48A8;
 }
 
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
@@ -264,7 +262,7 @@ struct Word26 {
     int m_00;
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
-extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
+extern int D_800D5F10, gGameCurChamp;
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }

@@ -60,10 +60,7 @@ struct Slot36 {
     int m_48;
 };
 
-extern int D_800D5F6C;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-extern int D_800D5FC0;
-extern int D_800D5FC4;
 extern char gMr3EndTwoPlayersName[];
 extern char gMr3IntFormat[];
 extern char gMr3Score1Item[];
@@ -76,9 +73,6 @@ extern char gMr3QaEndName[];
 extern char gMr3Time1Item[];
 extern char gMr3Time2Item[];
 extern char gMr3EndRestartName[];
-extern int D_800D5FC8;
-extern int gGameFlagIndex;
-extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
@@ -280,18 +274,6 @@ extern char gMr3ScoreEndRaceName[];
 extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
-extern int D_800D5F00;
-extern int D_800D5F14;
-extern int D_800D5F28;
-extern int D_800D5F08;
-extern int D_800D5F0C;
-extern int D_800D5F18;
-extern int D_800D5F1C;
-extern int D_800D5F20;
-extern int D_800D5F24;
-extern int D_800D5EFC;
-extern int D_800D5F04;
-extern int D_800D5F30;
 extern int D_800CB3A0;
 extern TrackClassTable D_800C6A5C;
 extern TrackClassTable D_800C6A68;
@@ -307,7 +289,6 @@ extern int D_800C67A0;
 extern int D_800C67A4;
 extern int D_800C67A8;
 extern short gProgressGauge[4];
-extern int D_800D5EC4;
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void BikeControlsClear(Ctl36 *c);
 void MapMarkersReset(CModuleMr3 *o);
@@ -808,7 +789,6 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 extern int D_800CB3C0;
-extern int D_800D5F6C;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
 extern int D_800CB400;                           // a table of ints, declared small
 extern int gRaceFont0[];                         // the fonts

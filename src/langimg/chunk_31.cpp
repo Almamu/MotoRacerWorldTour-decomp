@@ -22,8 +22,6 @@ extern "C" {
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
 extern int *D_800C9EF0;
-extern int gGamePoints; // a table of 5
-extern int D_800D5F68;
 extern short
     D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
 }

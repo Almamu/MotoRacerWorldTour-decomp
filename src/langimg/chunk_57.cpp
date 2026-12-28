@@ -38,7 +38,6 @@ struct Msg57 {
 
 // The context as six words (declared with one, so reached through $gp)
 extern int gHudContext[1];
-extern int D_800D49A4;
 extern Msg57 D_800C73F8[];
 extern char D_800D4798;
 extern u8 *gRaceFont1;

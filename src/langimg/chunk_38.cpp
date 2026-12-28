@@ -67,7 +67,6 @@ struct Bump38 {
     u8 m_20[8]; // each surface's map
 };
 
-extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
 // Reached with lui here and with $gp by the old chunk_39's code (its --small-externs), so a second
 // name for the lui: ASPSX reached a symbol with lui until it knew its size, and evidently learned
@@ -1104,8 +1103,6 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void TrafficMakeWay(int a, RaceEntry *b, Track *c);
-extern int D_800D5F6C;
-extern int D_800D5FC8;
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
