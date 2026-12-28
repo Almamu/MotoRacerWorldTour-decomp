@@ -52,27 +52,27 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SetRCnt);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014ACF8);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", bzero);
+#include "../src/libc2/bzero.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", bcmp);
+#include "../src/libc/bcmp.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", memcpy);
+#include "../src/libc2/memcpy.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", strcat);
+#include "../src/libc2/strcat.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", strcmp);
+#include "../src/libc2/strcmp.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", strcpy);
+#include "../src/libc2/strcpy.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", strlen);
+#include "../src/libc2/strlen.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", strncmp);
+#include "../src/libc2/strncmp.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", printf);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", prnt);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", memchr);
+#include "../src/libc2/memchr.c"
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar);
 
@@ -82,8 +82,8 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_10", _putchar_flash);
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", sprintf);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", memmove);
+#include "../src/libc/memmove.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", puts);
+#include "../src/libc2/puts.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014C1E8);
+#include "../src/libc2/setjmp.s"

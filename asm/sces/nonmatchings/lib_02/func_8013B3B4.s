@@ -25,7 +25,7 @@ glabel func_8013B3B4
     /* 88D4 8013B408 000045AC */  sw         $a1, 0x0($v0)
     /* 88D8 8013B40C 2FEE040C */  jal        func_8013B8BC
     /* 88DC 8013B410 1A040524 */   addiu     $a1, $zero, 0x41A
-    /* 88E0 8013B414 7A30050C */  jal        func_8014C1E8
+    /* 88E0 8013B414 7A30050C */  jal        setjmp
     /* 88E4 8013B418 38000426 */   addiu     $a0, $s0, 0x38
     /* 88E8 8013B41C 03004010 */  beqz       $v0, .L8013B42C
     /* 88EC 8013B420 00000000 */   nop

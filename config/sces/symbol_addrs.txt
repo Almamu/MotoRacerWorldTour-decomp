@@ -131,6 +131,7 @@ InputReleaseAll = 0x8013F914; // type:func
 InputPoll = 0x8013FA3C; // type:func
 InputStartCom = 0x8013FD38; // type:func
 InputStopCom = 0x8013FD58; // type:func
+setjmp = 0x8014C1E8; // type:func
 
 // PsyQ library functions: library/object and the SDK versions whose code
 // matches there. "exact" ones are Sony's object itself (tools/psyq_match.py),

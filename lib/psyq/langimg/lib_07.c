@@ -72,46 +72,46 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", firstfile);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", ReadInitPadFlag);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", atoi);
+#include "../src/libc2/atoi.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", bzero);
+#include "../src/libc2/bzero.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", tolower);
+#include "../src/libc2/tolower.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", bcmp);
+#include "../src/libc/bcmp.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", memcpy);
+#include "../src/libc2/memcpy.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", memset);
+#include "../src/libc2/memset.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", qsort);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", rand);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strcat);
+#include "../src/libc2/strcat.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strcmp);
+#include "../src/libc2/strcmp.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strcpy);
+#include "../src/libc2/strcpy.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strlen);
+#include "../src/libc2/strlen.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strncmp);
+#include "../src/libc2/strncmp.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", strncpy);
+#include "../src/libc2/strncpy.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", todigit);
+#include "../src/libc2/todigit.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", sprintf);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", memchr);
+#include "../src/libc2/memchr.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", memmove);
+#include "../src/libc/memmove.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", puts);
+#include "../src/libc2/puts.c"
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _putchar);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", _putchar_flash);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_07", func_800B7130);
+#include "../src/libc2/setjmp.s"

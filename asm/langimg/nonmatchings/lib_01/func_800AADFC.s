@@ -25,7 +25,7 @@ glabel func_800AADFC
     /* 99660 800AAE50 000045AC */  sw         $a1, 0x0($v0)
     /* 99664 800AAE54 C1AC020C */  jal        func_800AB304
     /* 99668 800AAE58 1A040524 */   addiu     $a1, $zero, 0x41A
-    /* 9966C 800AAE5C 4CDC020C */  jal        func_800B7130
+    /* 9966C 800AAE5C 4CDC020C */  jal        setjmp
     /* 99670 800AAE60 38000426 */   addiu     $a0, $s0, 0x38
     /* 99674 800AAE64 03004010 */  beqz       $v0, .L800AAE74
     /* 99678 800AAE68 00000000 */   nop
