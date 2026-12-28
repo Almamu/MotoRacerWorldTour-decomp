@@ -79,8 +79,8 @@ glabel CD_sync
     /* 4FA8 80137ADC 21105400 */  addu       $v0, $v0, $s4
     /* 4FAC 80137AE0 80200400 */  sll        $a0, $a0, 2
     /* 4FB0 80137AE4 0000438C */  lw         $v1, 0x0($v0)
-    /* 4FB4 80137AE8 1C80023C */  lui        $v0, %hi(D_801BD96D)
-    /* 4FB8 80137AEC 6DD94290 */  lbu        $v0, %lo(D_801BD96D)($v0)
+    /* 4FB4 80137AE8 1C80023C */  lui        $v0, %hi(CD_com)
+    /* 4FB8 80137AEC 6DD94290 */  lbu        $v0, %lo(CD_com)($v0)
     /* 4FBC 80137AF0 21209400 */  addu       $a0, $a0, $s4
     /* 4FC0 80137AF4 80100200 */  sll        $v0, $v0, 2
     /* 4FC4 80137AF8 21105E00 */  addu       $v0, $v0, $fp

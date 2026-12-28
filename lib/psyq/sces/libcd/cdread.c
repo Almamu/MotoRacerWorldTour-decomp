@@ -6,9 +6,9 @@
 #define CDREAD_RETRY func_80139808
 #define CDREAD_MODE CD_read_dma_mode
 #define CDREAD_CB CD_cbread
-#define CDREAD_CDSTATUS func_80136E28
-#define CDREAD_CDMODE func_80136E38
-#define CDREAD_CDLASTPOS func_80136E48
-#define CDREAD_CDFLUSH CdSync
+#define CDREAD_CDSTATUS CdStatus
+#define CDREAD_CDMODE CdMode
+#define CDREAD_CDLASTPOS CdLastPos
+#define CDREAD_CDFLUSH CdFlush
 
 #include "../../src/libcd/cdread.c"

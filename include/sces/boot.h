@@ -175,7 +175,7 @@ void GraphicsDrawSyncCb(void);
 void GraphicsVSyncCb(void);
 
 /* The libraries' functions the signatures don't name, by their use */
-void func_80136E74(int mode); /* libcd, near CdInit */
+void CdSetDebug(int mode); /* libcd, near CdInit */
 /* The heap (libsn, next to free): from their use, malloc, realloc and the
  * size of the largest free block. Declared returning int as the boot
  * executable was built (it changes the registers after the calls). */

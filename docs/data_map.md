@@ -61,7 +61,7 @@ changed.
   MSC00's saved return address, CSTBL's sines and cosines, RATAN's arctangents)
   from their C (`lib/psyq/src/libcd/`, `lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `lib/psyq/src/libgte/`), the rest disassembled
-  (`data_800BCF90`, `data_800BF1F0`, ...), SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
+  (`data_800BD010`: libcd BIOS's, `data_800BF1F0`, ...), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
   `lib/psyq/src/libsn/snmain.s`.
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
@@ -632,7 +632,8 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801BD8A8 | libsn SNMAIN's (lib_00): the heap's bounds, psylink's table of the sections | `lib/psyq/src/libsn/snmain.s` |
 | 0x801BD8A8-0x801BD8C8 | libcd CDROM's and EVENT's (lib_00) | `lib/psyq/src/libcd/cdrom.c`, `event.c` |
-| 0x801BD8C8-0x801BDC68 | the libraries' data (lib_00, lib_01's libcd BIOS) | disassembled (`data_801BD8C8`) |
+| 0x801BD8C8-0x801BD948 | libcd SYS's (lib_00): `setloc`, the commands that take a position | `lib/psyq/src/libcd/sys.c` |
+| 0x801BD948-0x801BDC68 | libcd BIOS's (lib_00, lib_01) | disassembled (`data_801BD948`) |
 | 0x801BDC68-0x801BDD78 | libcd ISO9660's, CDREAD's and the streaming modules' (lib_01: C_002 to C_011) | `lib/psyq/src/libcd/` |
 | 0x801BDD78-0x801BDEC8 | libpress's data (lib_02): the MDEC's tables and registers | `lib/psyq/src/libpress/libpress.c` |
 | 0x801BDEC8-0x801BF058 | libetc's data (lib_02): VSync's registers and counts, the interrupt handler's environment and stack, the vertical blank's and DMA's callbacks, the video mode | `lib/psyq/src/libetc/` |

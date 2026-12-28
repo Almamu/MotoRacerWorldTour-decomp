@@ -1,11 +1,11 @@
 /* libcd BIOS.OBJ's getintr() (lib/psyq/src/libcd/getintr.c), with the game's data. */
 
 #define CD_GETINTR func_800A7CA0
-#define CD_DEBUG D_800BD020
-#define CD_STATUS D_800BD024
-#define CD_STATUS1 D_800BD028
-#define CD_NOPEN D_800BD02C
-#define CD_COM D_800BD035
+#define CD_DEBUG CD_debug
+#define CD_STATUS CD_status
+#define CD_STATUS1 CD_status1
+#define CD_NOPEN CD_nopen
+#define CD_COM CD_com
 #define CD_COMSTR D_800BD03C
 #define CD_COMATTR D_800BD0DC
 #define CD_REG0 D_800BD2DC

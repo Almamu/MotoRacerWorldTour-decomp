@@ -10,38 +10,11 @@
 
 #include "libcd/event.c"
 
-/* SYS's read-only data (its command names), which splat put with CdInit's. */
+/* SYS's read-only data (CdComstr's "none", the function left out), then BIOS's
+ * (the command names), which splat put with CdInit's. */
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_00", D_8014C410);
 
-#include "libcd/sys_a.c"
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdSync);
-
-#include "libcd/sys_b.c"
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdReady);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdSyncCallback);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdReadyCallback);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdControl);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdControlF);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdControlB);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdGetSector);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdGetSector2);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdDataCallback);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdDataSync);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdIntToPos);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_00", CdPosToInt);
+#include "libcd/sys.c"
 
 INCLUDE_RODATA("asm/sces/nonmatchings/lib_00", D_8014C55C);
 

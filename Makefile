@@ -109,11 +109,11 @@ PSYQ_CFLAGS := -O2 -G0 -fsigned-char
 # executable (docs/libraries.md). A module of another release sets its own.
 build/langimg/%.o: PSYQ_VERSION = 43
 build/sces/%.o: PSYQ_VERSION = 44
-# libcd's CDREAD and ISO9660 with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp
+# libcd's CDREAD, ISO9660 and SYS with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp
 # builds 4.3's libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the
 # first of CdControl(CdlPause, NULL, NULL)'s zeros into the second
 # (cd_read_retry), and a zero from another register in CdSearchFile.
-$(foreach t,langimg sces,$(foreach m,cdread iso9660,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
+$(foreach t,langimg sces,$(foreach m,cdread iso9660 sys,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc2's STRLEN too: 970404's cc1 sets the result for NULL from the count's
 # register (both are 0), the original with a 0 of its own.
 # And ATOI_0's, which 970404's also schedules otherwise, and PRNT's (a zero
@@ -388,7 +388,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
-	$(BUILD)/sces/asm/sces/data/data_801BD8C8.data.o \
+	$(BUILD)/sces/asm/sces/data/data_801BD948.data.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
@@ -518,7 +518,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BCF90.data.o \
+	$(BUILD)/langimg/asm/langimg/data/data_800BD010.data.o \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C8.sbss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \

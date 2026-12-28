@@ -104,6 +104,13 @@ CD_cbread = 0x801BD8B8;
 CD_read_dma_mode = 0x801BD8BC;
 CD_cbsync = 0x801BD950;
 CD_cbready = 0x801BD954;
+CD_debug = 0x801BD958;
+CD_status = 0x801BD95C;
+CD_status1 = 0x801BD960;
+CD_nopen = 0x801BD964;
+CD_pos = 0x801BD968;
+CD_mode = 0x801BD96C;
+CD_com = 0x801BD96D;
 gInputStarted = 0x801BFD98;
 gSliceBuf = 0x801C0A60;
 // libspu S_SCA's XBSS common (nothing uses it): where psylink left 4 bytes,
@@ -144,6 +151,10 @@ gInputCentre = 0x801CE758;
 
 // Library functions the signatures don't name, from how they're used
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)
+CdStatus = 0x80136E28; // type:func
+CdMode = 0x80136E38; // type:func
+CdLastPos = 0x80136E48; // type:func
+CdSetDebug = 0x80136E74; // type:func
 ResetRCnt = 0x8014ACF8; // type:func
 __CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
 __DTOR_LIST__ = 0x8014C228;
@@ -186,7 +197,7 @@ __SN_ENTRY_POINT = 0x80136B4C; // type:func LIBSN.LIB/SNMAIN.OBJ 330-3611
 __builtin_delete = 0x80136C64; // type:func size:0x24 LIBSN.LIB/_OP_DELE.OBJ exact 430 440
 StSetRing = 0x80136CA8; // type:func size:0x30 LIBCD.LIB/CDROM.OBJ exact 430 440 440p
 CdInit = 0x80136CD8; // type:func size:0x150 LIBCD.LIB/EVENT.OBJ exact 430 440 440p
-CdSync = 0x80136E54; // type:func LIBCD.LIB/SYS.OBJ 400
+CdFlush = 0x80136E54; // type:func LIBCD.LIB/SYS.OBJ 400
 CdReady = 0x80136E88; // type:func LIBCD.LIB/SYS.OBJ 410-450
 CdSyncCallback = 0x80136EA8; // type:func LIBCD.LIB/SYS.OBJ 410-450
 CdReadyCallback = 0x80136EBC; // type:func LIBCD.LIB/SYS.OBJ 410-450

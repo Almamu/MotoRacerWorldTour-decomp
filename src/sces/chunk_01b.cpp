@@ -446,7 +446,7 @@ void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
 
 int CdStart(int arg) {
     CdInit();
-    func_80136E74(0);
+    CdSetDebug(0);
     CdDaStart(arg);
     if (CdReadVolume() == 0) {
         return -1;
