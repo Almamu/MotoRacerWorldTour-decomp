@@ -182,7 +182,7 @@ void CdSetDebug(int mode); /* libcd, near CdInit */
 int func_8014A454(u32 size);
 int func_8014A838(void *p, u32 size);
 int func_8014AA98(void);
-void func_8013C6F0(void *prim);          /* libgpu: DrawPrim, by its use */
+void DrawPrim(void *prim);               /* libgpu: DrawPrim, by its use */
 int InputPoll(PadHandler *h, void *arg); /* returns a value (the movie loop ignores it) */
 void InputInit(int a, int b);            /* libpad */
 void func_8013EB24(int a);               /* libpad */

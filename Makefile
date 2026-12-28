@@ -198,10 +198,14 @@ $(filter %/intr.o %/vsync.o,$(PSYQ_ETC_MODULES)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # padding is the release's (SDK_PAD), and it's built with
 # cygnus-2.7.2-pre970318's cc1 (970404's reuses the -1 FntPrint's last loop
 # compares with, where the original loads it again).
+# And SYS, which the executables have without some of its functions too
+# (SDK_PAD), built with the pre970318 cc1 (970404's allocates the registers of
+# SetGraphQueue, DrawOTag and the transfers' statics otherwise).
 PSYQ_GPU_FONT := $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o)
-PSYQ_GPU_MODULES := $(filter-out $(PSYQ_GPU_FONT),$(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o)))
+PSYQ_GPU_SYS := $(foreach t,langimg sces,$(foreach m,sys sys_b,build/$(t)/lib/psyq/$(t)/libgpu/$(m).o))
+PSYQ_GPU_MODULES := $(filter-out $(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS),$(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o)))
 $(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
-$(PSYQ_GPU_FONT): MODULE_CC1 := $(PSYQ_CC1_PRE)
+$(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libcard's modules in C (lib/psyq/src/libcard/: INIT, CARD), whole ones of
 # Sony's, with the default flags, padded as libspu's.
 PSYQ_CARD_MODULES := $(patsubst %.c,build/langimg/%.o,$(wildcard lib/psyq/src/libcard/*.c))
@@ -392,8 +396,6 @@ sces_OBJECTS := \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
-	$(BUILD)/sces/asm/sces/data/data_801BFBE8.data.o \
-	$(BUILD)/sces/asm/sces/data/bss_801CCD18.bss.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_04.o \
 	$(BUILD)/sces/asm/sces/data/data_801BFE54.data.o \
@@ -522,8 +524,6 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/asm/langimg/data/sbss_800CC4C8.sbss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BF1F0.data.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800DC998.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_04.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800C3C80.data.o \

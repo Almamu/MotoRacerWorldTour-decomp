@@ -156,6 +156,7 @@ CdMode = 0x80136E38; // type:func
 CdLastPos = 0x80136E48; // type:func
 CdSetDebug = 0x80136E74; // type:func
 ResetRCnt = 0x8014ACF8; // type:func
+DrawPrim = 0x8013C6F0; // type:func
 __CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
 __DTOR_LIST__ = 0x8014C228;
 __default_new_handler = 0x80136C88; // type:func

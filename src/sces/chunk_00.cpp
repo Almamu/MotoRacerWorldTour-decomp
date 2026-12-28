@@ -713,7 +713,7 @@ void LanguageFrameDraw(int x, int y, int color) {
     p.y2 = y;
     p.x3 = x + 131;
     p.y3 = y - 3;
-    func_8013C6F0(&p);
+    DrawPrim(&p);
     ((u_char *)&p.tag)[3] = 5;
     p.code = 0x28;
     p.r0 = c;
@@ -727,7 +727,7 @@ void LanguageFrameDraw(int x, int y, int color) {
     p.y2 = y + 43;
     p.x3 = x + 131;
     p.y3 = y + 46;
-    func_8013C6F0(&p);
+    DrawPrim(&p);
     ((u_char *)&p.tag)[3] = 5;
     p.code = 0x28;
     p.r0 = c;
@@ -741,7 +741,7 @@ void LanguageFrameDraw(int x, int y, int color) {
     p.y2 = y + 43;
     p.x3 = x - 3;
     p.y3 = y + 46;
-    func_8013C6F0(&p);
+    DrawPrim(&p);
     ((u_char *)&p.tag)[3] = 5;
     p.code = 0x28;
     p.r0 = c;
@@ -755,7 +755,7 @@ void LanguageFrameDraw(int x, int y, int color) {
     p.y2 = y + 43;
     p.x3 = x + 131;
     p.y3 = y + 46;
-    func_8013C6F0(&p);
+    DrawPrim(&p);
 }
 
 /* The language choice: shows the picture, then moves a frame over a 3x2

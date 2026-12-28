@@ -38,7 +38,6 @@ extern u8 *gPacketNextArr[] asm("gPacketNext");
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
-int func_800AC110(RECT *r, int x, int y);
 // A matrix and its translation
 // The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The do { } while (0)
 // (a macro's usual wrapper) moves ModelDrawSprite's registers to the original's.
@@ -242,7 +241,7 @@ int DisplayClear(Display *g, RECT *r) {
         a.y = 0x1FE;
         a.w = g->m_disp[0].disp.w;
         a.h = 1;
-        func_800AC110(&a, 0, 0x1FF);
+        MoveImage(&a, 0, 0x1FF);
     } else {
         ClearImage(r, 0, 0, 0);
     }
