@@ -50,9 +50,9 @@ Found in this order; each is a build setting, not source:
 | `SndStop` | matches | takes the handle and passes it on |
 | `SndSlotsFree` | matches | (group D1) in chunk_00c, no second CSE pass; `ClearFlags` |
 | `SndSetFixedVoice` | matches | takes the handle |
-| `func_800130CC` | matches | takes the handle |
+| `SndIsPlaying` | matches | takes the handle |
 | `SndSlotOf` | matches | 2.91.66 only |
-| `func_80013440`, `func_80013448`, `SndListenerFrame` | match | empty |
+| `SndWorldPreInit`, `SndListenerInit`, `SndListenerFrame` | match | empty |
 | `SndInit` | matches | (second pass) |
 | `SndFreeAll` | matches | (group D1b) cc1's `-G1024`; `FreeSlot` |
 | `SndDirFind` | matches | a struct array and a plain `for` |
@@ -106,7 +106,7 @@ fix those two. Under 2.91.66, `t += note[2]; return t->unkC;` matches;
 for `1 << voice`; the original loads 1 again. Moving `r = 1;` after the
 stores matches.
 
-### SndStop, SndSetFixedVoice, func_800130CC
+### SndStop, SndSetFixedVoice, SndIsPlaying
 
 They call `SndSlotOf` with `$a0` untouched: they take a sound handle
 and pass it on. Written with no parameters they matched as well (the

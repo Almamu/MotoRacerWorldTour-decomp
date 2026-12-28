@@ -87,7 +87,7 @@ globals.
     through the base (`addiu $v0, $t0, %lo(gSndWorld)`, `0x1CD4($v0)`,
     `0x1CD8($v0)`); written in place, GCC folded each offset into the
     symbol. The voice's start time read into a local before those stores
-    (the original loads it first). `func_8001456C` takes two arguments
+    (the original loads it first). `SndWorldIsPlaying` takes two arguments
     (m2c's third was a leftover `$a2`). The elapsed time is unsigned, which
     gives every `sltu` and `divu`; the one signed division casts it.
   - The two distances' declarations swapped (`dist` before `near`) put

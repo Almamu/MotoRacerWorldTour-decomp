@@ -1,10 +1,12 @@
 #include "common.h"
 #include "sound.h"
 
-void func_80013440(SndWorld *w) {
+/* Empty in the shipped game: SndWorldInit calls it first, and each
+ * listener's SndListenerInit after. */
+void SndWorldPreInit(SndWorld *w) {
 }
 
-void func_80013448(SndListener *l) {
+void SndListenerInit(SndListener *l) {
 }
 
 /* Places the listener; its angle is the facing direction's (c) on the

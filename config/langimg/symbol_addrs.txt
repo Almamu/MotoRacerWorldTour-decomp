@@ -2156,6 +2156,10 @@ ShadowFitGround = 0x80082468; // type:func
 ShadowDraw = 0x8008259C; // type:func
 
 // A bike's base class (motobase.h, chunk_41)
+SndIsPlaying = 0x800130CC; // type:func
+SndWorldPreInit = 0x80013440; // type:func
+SndListenerInit = 0x80013448; // type:func
+SndWorldIsPlaying = 0x8001456C; // type:func
 MotoBaseGetSteerAngle = 0x80063428; // type:func
 MotoBaseSetSteerAngle = 0x80063434; // type:func
 MotoBaseGetBarAngle = 0x8006343C; // type:func

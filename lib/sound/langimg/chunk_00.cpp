@@ -856,7 +856,9 @@ void SndSetFixedVoice(u32 handle) {
     }
 }
 
-int func_800130CC(u32 handle) {
+/* Whether a sound's slot still has voices; an emitter keeps its flag 2
+ * while it does (SndEmitterFrame). */
+int SndIsPlaying(u32 handle) {
     int r = 0;
     SoundSlot *p = SndSlotOf(handle);
 

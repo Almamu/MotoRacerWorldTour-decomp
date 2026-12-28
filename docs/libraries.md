@@ -149,7 +149,7 @@ and every matched function still matches. The cuts are at the first
 function that needs a flag and the last before one that can't have it,
 except chunk_00b/chunk_00c: `SndSlotKeyOff` and `SndStop` match
 either way, and the cut is put before `SndStop`, the first that
-takes a slot's handle. chunk_00c ends before the empty `func_80013440`,
+takes a slot's handle. chunk_00c ends before the empty `SndWorldPreInit`,
 where the listener's code starts (`SndEmitterFacingVolume` needs the second CSE
 pass).
 

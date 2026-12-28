@@ -117,7 +117,7 @@ void SndWorldSetPitch(SfxWorld *w, int h, int x);
 void SndWorldSetLoop(SfxWorld *w, int h, int x);
 void SndWorldSetParams(SfxWorld *w, int h, SfxParams *p);
 void SndWorldSetPlace(SfxWorld *w, Vector3 *a, Vector3 *b);
-int func_8001456C(SfxWorld *w, int h);
+int SndWorldIsPlaying(SfxWorld *w, int h);
 void SndWorldFreeAll(SfxWorld *w);
 int SndWorldPlayPaired(SfxWorld *w, int a, int b, int other);
 void SndWorldInitSpu(SfxWorld *w);
