@@ -86,7 +86,7 @@ void strSync(DECENV *dec, int mode);
 int strNextVlc(DECENV *dec);
 /* The decoder callback; one type for the declaration and the definition
  * (a function pointer type spelled inside extern "C" is a different type). */
-typedef void (*StrCallback)();
+typedef void (*StrCallback)(void);
 
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode);
 void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h);

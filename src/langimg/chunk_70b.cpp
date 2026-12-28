@@ -310,7 +310,7 @@ void MenuLoadClose(Scene *m) {
     d = (GameSettings *)m->m_shared;
     if (o->m_done) {
         memcpy(gGameStatePtr, CardTaskData(o), 0x15AC);
-        SceneSetState(m, (int *)&CardTaskData(o)->m_settings, 0x154, -1, 1, 1);
+        SceneSetState(m, (int *)&CardTaskData(o)->m_settings, 0x154, (u32)-1, 1, 1);
         m->m_light = 0x84;
         g = gDisplay;
         g->m_x = CardTaskData(o)->m_settings.m_screenX;
@@ -1262,7 +1262,6 @@ void MenuWorldEndDraw(Scene *m) {
         Cobjet *at;
         DVECTOR pt[2];
         u_long *p;
-        u_long *ot;
 
         if (s) {
             s->m_140 = k->m_focus;
@@ -1398,7 +1397,7 @@ int GameSetup(void) {
     SfxInit();
     CobjetAnglesClear();
     D_800C8DC0 = 0;
-    gHud = HudListInit(__builtin_new(0xC));
+    gHud = HudListInit((HudList *)__builtin_new(0xC));
     HudListAlloc(gHud, 0x40);
     HudTextPoolAlloc(&gHudTexts, 0x10, 0x400);
     r = DbLoad();

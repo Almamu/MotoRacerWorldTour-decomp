@@ -646,14 +646,14 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
 #define GTE_SET_ROT_VA_SPLIT(m) \
     __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3"); \
     __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4"); \
-    __asm__ volatile("ctc2 $3, $0"); \
-    __asm__ volatile("ctc2 $4, $1"); \
+    __asm__("ctc2 $3, $0"); \
+    __asm__("ctc2 $4, $1"); \
     __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3"); \
     __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4"); \
-    __asm__ volatile("ctc2 $3, $2"); \
+    __asm__("ctc2 $3, $2"); \
     __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3"); \
-    __asm__ volatile("ctc2 $4, $3"); \
-    __asm__ volatile("ctc2 $3, $4")
+    __asm__("ctc2 $4, $3"); \
+    __asm__("ctc2 $3, $4")
 #define GTE_SET_TRANS_0_SPLIT() \
     GTE_CTC2(0, 5); \
     GTE_CTC2(0, 6); \
@@ -665,7 +665,7 @@ void PosFromVec_07(SVECTOR *out, Vector3 *in); // this chunk's copy of anim.h's 
  * group. The particles have the original's $fp, cz and n are spilled and len and the OT
  * have $t8/$t9 as there. */
 
-#define GTE_DPCS() __asm__ volatile("nop\n\tnop\n\t.word 0x4A780010")
+#define GTE_DPCS() __asm__("nop\n\tnop\n\t.word 0x4A780010")
 
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
  * the particle's sprite (gVrmTable, by m_sprite), sized by the depth cue
@@ -1489,14 +1489,14 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
 #define GTE_SET_ROT_VA_SPLIT(m) \
     __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3"); \
     __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4"); \
-    __asm__ volatile("ctc2 $3, $0"); \
-    __asm__ volatile("ctc2 $4, $1"); \
+    __asm__("ctc2 $3, $0"); \
+    __asm__("ctc2 $4, $1"); \
     __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3"); \
     __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4"); \
-    __asm__ volatile("ctc2 $3, $2"); \
+    __asm__("ctc2 $3, $2"); \
     __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3"); \
-    __asm__ volatile("ctc2 $4, $3"); \
-    __asm__ volatile("ctc2 $3, $4")
+    __asm__("ctc2 $4, $3"); \
+    __asm__("ctc2 $3, $4")
 #define GTE_SET_TRANS_0_SPLIT() \
     GTE_CTC2(0, 5); \
     GTE_CTC2(0, 6); \
@@ -1547,7 +1547,7 @@ struct SkidMarksDrawn {
  * 200 quads at most. */
 // rtpt with one nop before it, as chunk_54's GTE_RTPS_1: the original has a nop between next's
 // lh and the rtpt that nothing needs, and maspsx puts none before a .word (D64)
-#define GTE_RTPT_1() __asm__ volatile("nop\n\t.word 0x4A280030")
+#define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 
 void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
     register u8 *seen asm("$5") = seen_; // pinned: kept in $a1, as the original

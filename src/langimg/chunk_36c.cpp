@@ -686,7 +686,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         SkidMarksReset(gSkidMarks);
         o->m_2F8++;
         if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {
-            TrafficReset((void *)o->m_3F4, o->m_race);
+            TrafficReset((Traffic *)o->m_3F4, o->m_race);
         }
         Mr3RestartSounds(o);
         if (o->m_race->m_00 & 0x30) {
@@ -902,7 +902,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     }
     RaceEntryClearState(b);
     RaceEntrySetMode(b, 1);
-    b->m_04 = -1;
+    b->m_04 = (u32)-1;
     b->m_lap = -1;
     b->m_flags &= ~0x80;
     b->m_42 = o->m_race->m_sections.m_104;
@@ -914,7 +914,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     }
     b->m_0E = 0;
     for (j = 0; j < 8; j++) {
-        o->m_race->m_lapTimes[n][j] = -1;
+        o->m_race->m_lapTimes[n][j] = (u32)-1;
     }
     s = b->m_bike;
     Mr3PlaceOnGrid(o, b, n, k);
@@ -1062,7 +1062,7 @@ int Mr3ShowFinish(CModuleMr3 *o, RaceEntry *e) {
             Spr37 *p;
 
             HudListRemoveId(gHud, k + 3);
-            p = HudListAddText_37(gHud, o->m_C4[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
+            p = HudListAddText_37(gHud, o->m_C4[k], (int)a, 0x800000, 0x50, 0xFFFFFF, k + 3);
             if (p) {
                 p->m_4A = 0x11;
                 p->m_40 = 8;

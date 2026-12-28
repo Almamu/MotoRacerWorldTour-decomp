@@ -1341,5 +1341,5 @@ void CrashBodyMove(CrashBody *o) {
 }
 
 void MatRotationSV_18(void *a, SVECTOR *v) {
-    MatRotation(a, v->vx, v->vy, v->vz);
+    MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
 }

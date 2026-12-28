@@ -24,7 +24,7 @@ struct RacePos {
     RaceEntry *m_next; // around the ring of racing entries, by distance
     RaceEntry *m_prev;
     RaceEntry *m_lastPrev; // m_prev last frame
-    int m_ahead;           // the entry one place ahead (a RaceEntry *), or 0
+    RaceEntry *m_ahead;    // the entry one place ahead, or 0
     RaceEntry *m_behind;   // 0x10: the entry one place behind, or 0
     Vector3 m_n1;          // 0x14: the plane of the point behind (its heading)
     int m_d1;              // 0x20: and its distance

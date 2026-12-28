@@ -817,8 +817,8 @@ void WorldViewBuildPending(WorldView *o) {
 }
 
 // The rotation times IR, unscaled, and times V0, scaled by 12 bits
-#define GTE_RTIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A41E012")
-#define GTE_RTV0_N() __asm__ volatile(".word 0x4A486012")
+#define GTE_RTIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A41E012")
+#define GTE_RTV0_N() __asm__(".word 0x4A486012")
 
 // A value split in 15-bit halves, its sign on both
 #define SPLIT60(x, hi) \
@@ -893,7 +893,7 @@ void WorldViewPlacePoints(WorldView *o) {
     }
 }
 
-#define GTE_RTPS_B60() __asm__ volatile(".word 0x4A180001")
+#define GTE_RTPS_B60() __asm__(".word 0x4A180001")
 
 /* A strip's points projected into the scratchpad: for each index, the point's
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered

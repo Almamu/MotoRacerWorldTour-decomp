@@ -721,7 +721,7 @@ void BikeControlsClear(BikeControls *c) {
 
 /* This file's .data (0x800C6AE0): the colours, the picks' tables of the old chunk_39's functions and
  * the picks by index (read through the declarations above) */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 extern "C" {}
 int D_800C6AF0[1] = {0};
 int D_800C6AF4[1] = {1};

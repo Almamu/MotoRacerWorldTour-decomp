@@ -182,7 +182,7 @@ CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) {
     o->m_150 = -1;
     o->m_A0 = 0;
     o->m_kind = 0x12;
-    o->m_60 = (int)D_800C54B8;
+    o->m_60 = (void *)D_800C54B8;
     o->m_140 = 0;
     o->m_15C = 0;
     o->m_148 = 0;
@@ -235,7 +235,6 @@ int CModuleGameMenuCreate(CModuleGameMenu *o) {
 int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
     u8 *p = o->m_A0->m_varBuf;
     int r;
-    int *t;
 
     CModuleKeepStartI(o, a);
     r = VCALL1(o, 25, a);
@@ -544,7 +543,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             done = 1;
             on = 0;
         } else if (k2C) {
-            SceneSetPage(o->m_A0, o->m_A4, 0);
+            SceneSetPage(o->m_A0, (ScenePage *)o->m_A4, 0);
         } else if (!k34) {
             if (k00) {
                 o->m_138->m_304 = 0;
@@ -900,7 +899,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
                     f[2] = 1;
                 }
             } else if (!(r->m_00 & 0x3C)) {
-                u32 best = -1;
+                u32 best = (u32)-1;
                 int i;
 
                 for (i = r->m_laps - 1; i >= 0; i--) {
@@ -1478,7 +1477,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         }
         // first declared here, after the first loop: its pseudo then comes after the loop's
         // hoisted addresses and its spill slot after theirs (0xFC), as the original's (group D61)
-        u32 first = -1;
+        u32 first = (u32)-1;
         laps = o->m_148;
         last = laps - 1;
         GameMenuSetTextNamed(o, d, gGameMenuNum1Item, gGameMenuIntFormat, laps);
@@ -1613,7 +1612,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e->m_04f.m_flags &= ~2;
             if (!D_800D5F6C) {
                 int k = o->m_138->m_race->m_laps - 1;
-                u32 best = -1;
+                u32 best = (u32)-1;
 
                 for (; k >= 0; k--) {
                     u32 t = r->m_F4[i][k];
@@ -1751,7 +1750,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e->m_04 &= ~2;
         }
         k = b->m_lap - 1;
-        best = -1;
+        best = (u32)-1;
         if (k >= 8) {
             k = 7;
         }

@@ -578,7 +578,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
         w = (u * sc >> 12) + 0x666;
     }
     gSpriteLevel = 0x80;
-    img = gVrmTable[151];
+    img = (VrmTexture *)gVrmTable[151];
     gSpriteMode = 0;
     {
         int y = s->m_right - 1;

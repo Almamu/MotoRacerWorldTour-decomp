@@ -402,5 +402,5 @@ void CockpitPoseTo(Cockpit *v, Pose *t) {
 }
 
 void MatRotationSV_17b(void *a, SVECTOR *v) {
-    MatRotation(a, v->vx, v->vy, v->vz);
+    MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
 }

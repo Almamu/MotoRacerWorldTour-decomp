@@ -92,7 +92,7 @@ ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w, int h) asm("MeshF
 // A vertex into V0 (lwc2)
 #define GTE_LOAD_V0(p) __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
-#define GTE_MVMVA_RV0TR() __asm__ volatile("nop\n\tnop\n\t.word 0x4A480012")
+#define GTE_MVMVA_RV0TR() __asm__("nop\n\tnop\n\t.word 0x4A480012")
 struct Item56 {
     u8 m_00;
     u8 m_01; // its kind
@@ -115,15 +115,6 @@ struct Ctor16 {
     }
 };
 }
-
-// The GTE's count of leading zeros (or ones)
-#define GTE_LZC(r, x) \
-    __asm__ volatile("mtc2 %1, $30\n\t" \
-                     "nop\n\t" \
-                     "nop\n\t" \
-                     "mfc2 %0, $31" \
-                     : "=r"(r) \
-                     : "r"(x))
 
 static inline void VecZero56(Vector3 *v) {
     v->vx = 0;
@@ -610,7 +601,7 @@ static inline void Mul56(MATRIX *r, MATRIX *m) {
     *r = q;
 }
 // The rotation times IR (mvmva 1, 0, 3, 3, 0)
-#define GTE_RTIR56() __asm__ volatile("nop\n\tnop\n\t.word 0x4A49E012")
+#define GTE_RTIR56() __asm__("nop\n\tnop\n\t.word 0x4A49E012")
 
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
@@ -1010,7 +1001,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
     if (gGameMode == sel) {
         char *c = (char *)g + row * 16;
 
-        if (run->m_lapTimes[f][0] != -1) {
+        if (run->m_lapTimes[f][0] != (u32)-1) {
             TimeToStr(c, run->m_lapTimes[f][0], 0);
         }
     } else {

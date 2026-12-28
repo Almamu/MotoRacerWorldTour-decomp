@@ -63,7 +63,7 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t, int 
     for (j = 0; j < 8; j++) {
         u32 *tt = o->m_race->m_lapTimes[n];
 
-        tt[j] = -1;
+        tt[j] = (u32)-1;
     }
     for (j = 0; j < 8; j++) {
         // The race's address moved j splits along, then row n of that: the original adds j * 8
@@ -246,7 +246,7 @@ int Mr3RaceStart(CModuleMr3 *o) {
                 b->m_lap = 0;
             }
             for (j = 0; j < 8; j++) {
-                o->m_race->m_lapTimes[i][j] = -1;
+                o->m_race->m_lapTimes[i][j] = (u32)-1;
             }
             for (j = 0; j < 8; j++) {
                 PairClear35(&o->m_race->m_1A8[i][j]);
@@ -316,7 +316,7 @@ void Mr3SoundsUpdate(CModuleMr3 *o, int all) {
             SetVec35(&t, 0, 0x1000, 0);
             Axis35(&m, tr, &t, &w, &c);
         }
-        SfxSetListener(i, &pos, &a, &b, &c);
+        SfxSetListener(i, (int)&pos, (int)&a, (int)&b, (int)&c);
         SceneSoundUpdate(i, ob);
         if (all) {
             int j;

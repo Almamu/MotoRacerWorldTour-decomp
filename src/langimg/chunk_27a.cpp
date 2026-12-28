@@ -110,7 +110,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     }
     o->m_354 = 1;
     o->m_34C = 0;
-    o->m_60 = (int)&D_800C71BC;
+    o->m_60 = (void *)&D_800C71BC;
     o->m_C5C = 0;
     o->m_C60 = 0;
     memset(o->m_F0, 0, 0x200);
@@ -538,7 +538,7 @@ void CModuleMr3StaticInit(void) {
  * level's file, CModuleMr3's vtable (its entries chunk_28's to chunk_38's;
  * GCC wrote it here, before the rest of the file's data), the scene's
  * files, the class table's names, the screens' layouts and two strings. */
-static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
+static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C5E28 = 0;
 int *D_800C5E2C_def __asm__("D_800C5E2C") = &D_800C5E28;
 char gCModuleMr3Name[] = "CModuleMr3";

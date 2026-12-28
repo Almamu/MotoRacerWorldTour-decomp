@@ -10,6 +10,11 @@ typedef signed short s16;
 typedef unsigned int u32;
 typedef signed int s32;
 
+/* A variable or function the code never reads but the match needs (a frame's
+ * padding, a slot the original has, data the original keeps): -Wall doesn't
+ * warn about it, and the code is the same. */
+#define UNUSED __attribute__((unused))
+
 #ifdef __cplusplus
 extern "C" {
 #endif

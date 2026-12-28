@@ -14,7 +14,7 @@ void SndSetCdVolume(int unused, s8 left, s8 right) {
 /* Waits, at most 300 frames, until SndVoicesStatus says the voices are
  * quiet, then 30 more. */
 void SndWaitQuiet(void) {
-    int unused[6]; /* the original's frame has 24 bytes of unused locals */
+    int unused[6] UNUSED; /* the original's frame has 24 bytes of unused locals */
     int n = 300;
 
     /* Jumps into the loop: the first VSync comes before any test */

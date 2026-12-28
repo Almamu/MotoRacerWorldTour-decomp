@@ -752,12 +752,12 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
             }
         }
         if (o->m_304 && b->m_43 != -1 && b->m_lap > 0) {
-            u32 best = -1;
+            u32 best = (u32)-1;
             int i;
 
             i = b->m_lap - 1;
             do {
-                if (best == -1 || o->m_race->m_lapTimes[k][i] < best) {
+                if (best == (u32)-1 || o->m_race->m_lapTimes[k][i] < best) {
                     best = o->m_race->m_lapTimes[k][i];
                 }
                 i--;
@@ -777,7 +777,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
         if (!o->m_304) {
             if (b->m_lap == o->m_race->m_laps - 1) {
                 if ((u32)o->m_race->m_laps >= 2 && b->m_43 != -1) {
-                    void *t = Mr3Text(o, 45);
+                    char *t = Mr3Text(o, 45);
 
                     if (t) {
                         Mr3Message(o, t, 4000, b->m_43, 2, 0xFF00, 4);

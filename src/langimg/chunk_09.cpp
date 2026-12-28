@@ -2792,7 +2792,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
         b->m_gearTopSpeed = b->m_topSpeed;
     }
     {
-        volatile int unused; // the frame's last 8 bytes
+        volatile int unused UNUSED; // the frame's last 8 bytes
         short r = ratio;
         short c = b->m_driveShare;
         int d = MULSHIFT(0x800, r - c, 12);
@@ -4883,7 +4883,7 @@ done:
             int h, f, g, r, t, q, u;
 
             {
-                Vector3 unused, s;
+                Vector3 unused UNUSED, s;
 
                 VecAddToV(&s, &b->m_frontNormal, &b->m_rearNormal);
                 VecCopyL_14(&n, &s);
@@ -7131,5 +7131,5 @@ void MotoUpdateObject(CobjetMotoHumain *b) {
 }
 
 void MatRotationSV_17(void *a, SVECTOR *v) {
-    MatRotation(a, v->vx, v->vy, v->vz);
+    MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
 }

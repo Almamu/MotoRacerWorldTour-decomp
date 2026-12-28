@@ -716,7 +716,7 @@ void MotoBaseKeepGround(MotoBase *o) {
 }
 
 void MatRotationSV_41(void *o, short *v) {
-    MatRotation(o, v[0], v[1], v[2]);
+    MatRotation((MATRIX *)o, v[0], v[1], v[2]);
 }
 
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */

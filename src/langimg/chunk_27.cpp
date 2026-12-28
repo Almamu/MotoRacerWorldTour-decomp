@@ -488,7 +488,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         gMenuData[14].m_value = D_800C9CEC;
     }
     MenuBindingsInit();
-    SceneInit(o->m_A4, o->m_60, gMenuBindings, &gGameSettingsSmall, 0x154, 1);
+    SceneInit(o->m_A4, (SceneKeys *)o->m_60, gMenuBindings, &gGameSettingsSmall, 0x154, 1);
     Sub27 *q = &((Mod27 *)o->m_A4->m_varBuf)->m_08;
     Words27 t = D_800C5BA0;
     {

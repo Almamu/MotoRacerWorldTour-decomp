@@ -468,8 +468,8 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
 #define MULT67(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
 // IR times IR0 (gpf 1) and the outer product of the rotation's diagonal and
 // IR (op 1), with their nops
-#define GTE_GPF67() __asm__ volatile("nop\n\tnop\n\t.word 0x4B98003D")
-#define GTE_OP67() __asm__ volatile("nop\n\tnop\n\t.word 0x4B78000C")
+#define GTE_GPF67() __asm__("nop\n\tnop\n\t.word 0x4B98003D")
+#define GTE_OP67() __asm__("nop\n\tnop\n\t.word 0x4B78000C")
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
@@ -809,10 +809,10 @@ SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
 // The rotation matrix times IR, unshifted, with the two nops before it (mvmva
 // 0, 0, 3, 3, 0); times IR, V0 and V1, shifted, without them (mvmva 1, 0, 3,
 // 3, 0; 1, 0, 0, 3, 0; 1, 0, 1, 3, 0)
-#define GTE_RTIR_SF0() __asm__ volatile("nop\n\tnop\n\t.word 0x4A41E012")
-#define GTE_RTIR_N() __asm__ volatile(".word 0x4A49E012")
-#define GTE_RTV0_N() __asm__ volatile(".word 0x4A486012")
-#define GTE_RTV1_N() __asm__ volatile(".word 0x4A48E012")
+#define GTE_RTIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A41E012")
+#define GTE_RTIR_N() __asm__(".word 0x4A49E012")
+#define GTE_RTV0_N() __asm__(".word 0x4A486012")
+#define GTE_RTV1_N() __asm__(".word 0x4A48E012")
 // The rotation matrix from m's first 5 words, through two registers GCC picks
 // (the second listed first: $v0 and $v1 in VecRotate)
 #define GTE_SET_ROT_R(m) \
@@ -1197,15 +1197,6 @@ int D_800C8D98_tab[9] __asm__("D_800C8D98") = {
                      : "=r"(lo), "=r"(hi) \
                      : "r"(x))
 
-// The GTE's count of leading zeros (or ones)
-#define GTE_LZC(r, x) \
-    __asm__ volatile("mtc2 %1, $30\n\t" \
-                     "nop\n\t" \
-                     "nop\n\t" \
-                     "mfc2 %0, $31" \
-                     : "=r"(r) \
-                     : "r"(x))
-
 // The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
@@ -1366,7 +1357,7 @@ u32 VecLengthSq(Vector3 *v) {
     l = tl < s;
     h2 += l;
     if (h2) {
-        r = -1;
+        r = (u32)-1;
     }
     return r;
 }
@@ -1394,7 +1385,7 @@ u32 VecLengthSqShr(Vector3 *v, int n) {
     r = (c >> n) | (hs << (32 - n));
     hs >>= n;
     if (hs) {
-        r = -1;
+        r = (u32)-1;
     }
     return r;
 }

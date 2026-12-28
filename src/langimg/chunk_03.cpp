@@ -732,7 +732,7 @@ void SeqSetReset(SeqSet *set, int mode) {
     Seq *s;
 
     for (s = set->m_first; s; s = s->m_next) {
-        if (!mode || s->m_mode == mode) {
+        if (!mode || (int)s->m_mode == mode) {
             SeqFlagObjects(s, 0x180000, 0);
         }
     }
@@ -2185,7 +2185,6 @@ void TrackGroupBehind(Track *t, RaceEntry *e) {
 RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
     RaceEntry *list[5];
     RaceEntry *e;
-    RaceEntry *r;
     int n = 0;
     int k;
     int i;
@@ -2251,8 +2250,8 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
         for (j = 0; j < n; j++) {
             MotoBase *x = list[j]->m_bike;
 
-            int a = x->m_1B4.m_lastPrev;
-            int b = x->m_1B4.m_next;
+            RaceEntry *a = x->m_1B4.m_lastPrev;
+            RaceEntry *b = x->m_1B4.m_next;
 
             if (a && a == b && now - list[j]->m_530 > 10000) {
                 list[j]->m_530 = now;
@@ -2411,7 +2410,7 @@ static inline void VecSet05(Vector3 *v, int x, int y, int z) {
  * values from them. */
 void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     Vector3 t;
-    int u[2]; // never used, but it has its 8 bytes in the frame, as in the original
+    int u[2] UNUSED; // never used, but it has its 8 bytes in the frame, as in the original
     int v = a;
     int f;
 
@@ -2621,10 +2620,10 @@ void FrustumClearCells(Frustum *r) {
 void FrustumTransform(Frustum *r, MATRIX *m) {
     Vector3 p;
     Vector3 a, b, c, d, e, f, g, h, t, k;
-    volatile int u; // never used: its 4 bytes come before the spill slot, as in the original
+    volatile int u UNUSED; // never used: its 4 bytes come before the spill slot, as in the original
     Plane *pl;
     int i;
-    int w, s, x;
+    int w, s;
 
     if (r->m_lens) {
         int j = (r->m_lens->m_38 / 2) & 0xFFF;

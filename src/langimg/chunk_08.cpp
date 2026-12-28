@@ -179,7 +179,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     int steer = in->m_rz;
     int slide;
     int on;
-    int x, x2, x3, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
+    int x, x2, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
     int y3, y4, y10;
     int k;
     int w;
@@ -196,7 +196,6 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     Pose *a0, *a1, *a2;
     Pose *an2;
     Pose *chan;
-    void *b, *c;
     unsigned hold;
 
     slide = 0;
@@ -537,7 +536,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
         if (in->m_58 == 3) {
             t = 0x578;
         }
-        if (t < p->m_stillTime) {
+        if (t < (u32)p->m_stillTime) {
             p->m_lookBlend -= gTimerFrameMs * 11;
             if (p->m_lookBlend < 0) {
                 p->m_lookBlend = 0;
@@ -812,7 +811,7 @@ void RiderAnimHold(RiderState *p, RaceEntry *o, Pose *a) {
 
             p->m_holding = 1;
             p->m_holdUntil = now + p->m_holdMs;
-        } else if (gTimerGameTime > p->m_holdUntil) {
+        } else if ((u32)gTimerGameTime > p->m_holdUntil) {
             p->m_holding = 0;
         }
         PoseCopy(&o->m_pose, &a[7]);
