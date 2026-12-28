@@ -8,6 +8,7 @@
 #include "langimg/rumble.h"
 #include "langimg/world.h"
 #include "langimg/mesh.h"
+#include "langimg/camera.h"
 
 // CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
 // (module.h). chunk_27 has its constructor (it names the object
@@ -180,8 +181,8 @@ struct CModuleMr3 : CModuleKeep {
     int m_430[2];
     s8 m_438[2]; // by player (chunk_30 counts it down)
     u8 m_43A[2];
-    void *m_43C[2]; // the players' cameras (chunk_30's Cam30)
-    void *m_444[3];
+    Camera *m_43C[2]; // the players' cameras (chunk_30)
+    Camera *m_444[3]; // placed at a matrix and a position (chunk_37b's func_8005BC94)
     int m_450;
     int m_454;
     int m_458;    // the track's cameras (trackcam.h's TrackCamSet)

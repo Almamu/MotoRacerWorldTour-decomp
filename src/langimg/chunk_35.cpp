@@ -13,26 +13,15 @@
 #include "langimg/bikesound.h"
 #include "langimg/gamestate.h"
 #include "langimg/traffic.h"
+#include "langimg/scenesound.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
-// The race's current step
-struct Obj35 {
-    u8 m_00[0x20];
-    MATRIX m_20;
-    u8 m_40[0xAC];
-    Vector3 m_EC;
-    Vector3 m_F8;
-    u8 m_104[0x18];
-    Vector3 m_11C;
-};
-
 extern int gReplayPathPlayed, gReplayPathRecorded; // tables, each addressed as one la
 void func_8005108C(RaceEntry *b, int a);
 void SfxSetListener(int i, Vector3 *pos, Vector3 *a, Vector3 *b, Vector3 *c);
-void SceneSoundUpdate(int i, Obj35 *o);
 void func_80057D14(CModuleMr3 *o, int all);
 void ReplayPathRewind(void *a);
 void ReplayPathClear(void *a);
@@ -327,7 +316,7 @@ void func_80057D14(CModuleMr3 *o, int all) {
         n = 2;
     }
     for (i = 0; i < n; i++) {
-        Obj35 *ob = (Obj35 *)o->m_43C[i];
+        Camera *ob = o->m_43C[i];
         Vector3 pos, a, b, c;
         MATRIX m;
         Vector3 w, u, t;
@@ -336,8 +325,8 @@ void func_80057D14(CModuleMr3 *o, int all) {
             continue;
         }
         m = ob->m_20;
-        VecCopyL35(&pos, &ob->m_F8);
-        VecCopyL35(&a, &ob->m_EC);
+        VecCopyL35(&pos, &ob->m_pos);
+        VecCopyL35(&a, &ob->m_speed);
         SetVec35(&u, 0, 0, 0x1000);
         {
             Vector3 *tr = (Vector3 *)m.t;

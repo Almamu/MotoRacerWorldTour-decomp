@@ -13,6 +13,7 @@
 #include "common.h"
 #include "langimg/vector.h"
 #include "langimg/cobjet.h"
+#include "langimg/camera.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -135,12 +136,12 @@ int SceneSoundListUsed(SceneSoundList *h);
 void SceneSoundListSetup(SceneSoundList *h);
 void SceneSoundListStop(SceneSoundList *h);
 void SceneSoundListTrigger(SceneSoundList *h);
-void SceneSoundListUpdate(SceneSoundList *h, int a);
+void SceneSoundListUpdate(SceneSoundList *h, Camera *cam);
 void SceneSoundSetSetup(SceneSoundSet *b);
 void SceneSoundSetStop(SceneSoundSet *b);
 int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c, SceneSoundDef *e); // the list's index, or -1
 void SceneSoundSetFreeFor(SceneSoundSet *b, Cobjet *c);
-void SceneSoundSetUpdate(SceneSoundSet *b, int a);
+void SceneSoundSetUpdate(SceneSoundSet *b, Camera *cam);
 void SceneSoundsResolve(SceneSounds *o, SfxWorld *a);
 // These three take the sounds as their two sets (m_sets)
 void SceneSoundsSetup(SceneSoundSet *b);
@@ -149,18 +150,19 @@ void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i);
 int SceneSoundsStartIn(SceneSounds *o, Cobjet *s, int i);
 int SceneSoundsStart(SceneSounds *o, Cobjet *s); // in both sets
 void SceneSoundsFree(SceneSounds *m, Cobjet *a);
-void SceneSoundsUpdate(SceneSounds *m, int i, int b);
+void SceneSoundsUpdate(SceneSounds *m, int i, Camera *cam);
 void SceneSoundsTrigger(SceneSounds *m, int k);
 void SceneSoundVoiceSetup(SceneSoundVoice *v); // from its bank's next definition
 void SceneSoundVoiceApply(SceneSoundVoice *v);
 void SceneSoundVoiceStart(SceneSoundVoice *v);
 void SceneSoundVoiceStop(SceneSoundVoice *v);
-void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who);
+void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, Camera *cam);
 // On gSceneSounds (SceneSoundStart and SceneSoundStop are declared in cobjet.h)
 void SceneSoundResolve(void);
 void SceneSoundSetupAll(void);
 void SceneSoundStopAll(void);
-void SceneSoundUpdate(int a, int b);
+// Set i's sounds placed for the camera that hears them (a player's)
+void SceneSoundUpdate(int i, Camera *cam);
 
 #ifdef __cplusplus
 }

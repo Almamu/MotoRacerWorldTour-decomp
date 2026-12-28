@@ -57,7 +57,6 @@ int CModuleKeepStartI(CModuleGameMenu *o, int a) asm("CModuleKeepStart");
 int NameListFind(int a, const char *name);
 extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern int D_800D49EC;
-void *CameraInit(void *p);
 }
 
 void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
@@ -235,7 +234,7 @@ void func_800405A0(CModuleGameMenu *o) {
 
 int CModuleGameMenuCreate(CModuleGameMenu *o) {
     CModuleKeepCreate(o);
-    o->m_9C = CameraInit(__builtin_new(0x194));
+    o->m_9C = CameraInit((Camera *)__builtin_new(0x194));
     return 1;
 }
 

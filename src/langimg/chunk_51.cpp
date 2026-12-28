@@ -28,12 +28,6 @@ void *__builtin_new(unsigned int n);
 void __builtin_delete(void *p);
 void ScreenListLinkOts(void *p);
 void ScreenListResize(void *p, int a, int b);
-// The camera's own (camera.h's Camera), declared here: chunks 24 and 30 declare them on their own
-// views of it, and include camera.h
-Camera *CameraInit(Camera *o);
-void CameraDefaults(Camera *o);
-void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i);
-void CameraLookAt(Camera *o, Vector3 *at);
 int DisplayBaseEntry7(void);
 int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);
@@ -244,9 +238,9 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy, int
 }
 
 Camera *CameraInit(Camera *o) {
-    EaseInit(&o->m_160);
+    EaseInit(&o->m_swing);
     CameraDefaults(o);
-    o->m_154 = 3;
+    o->m_viewKind = 3;
     return o;
 }
 
@@ -275,25 +269,25 @@ static inline void SetVec51(Vector3 *v, int x, int y, int z) {
 void CameraDefaults(Camera *o) {
     IdentMat51(&o->m_00);
     ZeroVec51(&o->m_pos);
-    ZeroVec51(&o->m_E0);
-    ZeroVec51(&o->m_EC);
+    ZeroVec51(&o->m_lastPos);
+    ZeroVec51(&o->m_speed);
     ZeroVec51(&o->m_104);
     ZeroVec51(&o->m_110);
     ZeroVec51(&o->m_128);
-    SetVec51((Vector3 *)&o->m_148, 0, 0, 0x7000);
+    SetVec51(&o->m_offset, 0, 0, 0x7000);
     o->m_134 = 0x1000;
     o->m_138 = 0x1000;
     o->m_17C = 0x2000;
     o->m_184 = 0x32;
-    o->m_140 = 0;
-    o->m_144 = 0;
+    o->m_pitch = 0;
+    o->m_yaw = 0;
     o->m_188 = 3;
     o->m_180 = 0x28000;
     o->m_18C = 2;
-    o->m_190 = 0x1800;
+    o->m_height = 0x1800;
     o->m_158 = 0;
-    o->m_15C = 0;
-    EaseReset(&o->m_160, 0);
+    o->m_swingState = 0;
+    EaseReset(&o->m_swing, 0);
     o->m_lens = 0;
 }
 
@@ -306,18 +300,18 @@ void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
     o->m_184 = src[2];
     o->m_188 = src[3];
     o->m_18C = src[4];
-    o->m_190 = src[5];
-    o->m_150 = src[6];
+    o->m_height = src[5];
+    o->m_offset.vz = src[6];
     // src[9] read before i is stored (the permuter's find): GCC otherwise loads i, the stack
     // argument, first
     e = src[9];
-    o->m_154 = i;
-    o->m_140 = e;
-    o->m_190 = t1[i];
-    o->m_150 = -t2[i];
+    o->m_viewKind = i;
+    o->m_pitch = e;
+    o->m_height = t1[i];
+    o->m_offset.vz = -t2[i];
     o->m_158 = 0;
-    o->m_15C = 0;
-    EaseReset(&o->m_160, 0);
+    o->m_swingState = 0;
+    EaseReset(&o->m_swing, 0);
 }
 
 /* The object's matrix turned to face a point: the direction from its position at 0xF8,

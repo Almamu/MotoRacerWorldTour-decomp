@@ -903,7 +903,6 @@ struct Cfg37 {
     u8 m_00[4];
     int m_04, m_08, m_0C;
 };
-// One of chunk_51's objects (0x194 bytes)
 extern void *gSkidMarks;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
