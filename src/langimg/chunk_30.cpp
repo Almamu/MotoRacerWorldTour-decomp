@@ -1865,14 +1865,7 @@ struct Two31 {
     u8 m_490[0xC];
     u8 m_49C[2][0x184];
 };
-// An entry of D_800C9EE0's table
-struct Ent31 {
-    int m_00;
-    u8 m_04[4];
-    u8 m_08[0xC];
-};
 extern int D_800C8868;
-extern Ent31 *D_800C9EE0;
 extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
 void func_8004F828(int a, int b);

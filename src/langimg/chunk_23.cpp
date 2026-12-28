@@ -249,7 +249,7 @@ int CModuleDraw(CModule *o) {
 
 /* CModule's vtable, at the end of its file's data: the original file ends
    here (GCC 2 writes a file's vtables after its other data). From
-   func_8003FF70 on, the game menu's functions are another file's: chunk_24. */
+   GameMenuOptionKey on, the game menu's functions are another file's: chunk_24. */
 // clang-format off
 #define VT23(fn) {0, 0, (int (*)(void *))fn}
 ModuleVtEntry gCModuleVtable[25] = {

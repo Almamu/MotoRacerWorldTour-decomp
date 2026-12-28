@@ -195,9 +195,9 @@ struct CModuleMr3 : CModuleKeep {
     SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
     short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
     int m_3E0;
-    void *m_3E4; // chunk_38's models by detail (Lod40)
-    int m_3E8;
-    Track *m_3EC; // the track (TrackReset)
+    void *m_3E4;               // chunk_38's models by detail (Lod40)
+    struct Cockpit *m_cockpit; // 0x3E8: the player's (cockpit.h; given to its entry, chunk_31)
+    Track *m_3EC;              // the track (TrackReset)
     int m_3F0, m_3F4;
     int m_3F8[2];
     int m_400[2];
@@ -281,6 +281,8 @@ int Mr3ReplayRecord(CModuleMr3 *o); // the player's controls recorded for the fr
 int Mr3ReplayPlay(CModuleMr3 *o);   // and played back: the frame's event, or -1
 void Mr3ReplayCheck(CModuleMr3 *o); // the bike's position checked against the recording's
 int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b);
+// The module's cockpit given to the entry when it's the player's (chunk_31)
+void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *o);
 // An entry's bike's model parts, or an object's, set from the race's m_0C (chunk_38)
 struct Cobjet;
 void func_800614C0(CModuleMr3 *o, int i);

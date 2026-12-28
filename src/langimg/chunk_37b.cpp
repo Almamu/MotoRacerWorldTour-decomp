@@ -212,7 +212,6 @@ void func_800505BC(Race *r, Arg38 *c);
 void func_80050A4C(Race *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 void func_800542A4(CModuleMr3 *o);
-void func_80051060(struct RaceEntry *b, CModuleMr3 *o);
 void func_800550C0(CModuleMr3 *o);
 void SceneSoundResolve(void);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
@@ -816,7 +815,7 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
         RaceEntry *b = o->m_race->m_entries;
 
         for (int i = 0; i < 5; i++, b++) {
-            func_80051060(b, o);
+            RaceEntrySetCockpit(b, o);
         }
     }
     func_800550C0(o);

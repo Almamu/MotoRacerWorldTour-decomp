@@ -16,7 +16,7 @@
 /* The game menu's module: CModuleGameMenu, its entries' texts, the results
  * pages, and CModuleKeep, its base. One file of the original (docs/data_map.md):
  * its strings in one run, shared between the three parts, then the vtables.
- * These were chunk_23's tail (from func_8003FF70), chunk_24 and
+ * These were chunk_23's tail (from GameMenuOptionKey), chunk_24 and
  * chunk_25 (docs/matching/issue-24-langimg-chunk23.md,
  * issue-25-langimg-chunk24.md, issue-26-langimg-chunk25.md); the three
  * declared the entry functions with their own structs (NamedEntry, Entry24,
@@ -58,7 +58,7 @@ extern int D_800C54B8[]; // unsized, so its address is split as the original
 extern int D_800D49EC;
 }
 
-void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
+void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
     Scene *s = b->m_scene;
     int i;
 
@@ -81,7 +81,7 @@ void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b) {
     }
 }
 
-void func_80040034(CModuleGameMenu *o, int a) {
+void GameMenuClearKeys(CModuleGameMenu *o, int a) {
     int i;
 
     o->m_160 = 1;
@@ -94,8 +94,8 @@ void func_80040034(CModuleGameMenu *o, int a) {
 /* An entry's text from a format and its arguments, cut to its room. The buffer through a
  * small alias, for its one la; the empty room's test as an if/else around the first strncpy
  * (its length then tested in $v0 and copied to $a2 for the call the branches share). */
-MenuEntry *func_8004009C(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, const char *fmt,
-                         char *ap) {
+MenuEntry *GameMenuEntryFormatV(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, const char *fmt,
+                                char *ap) {
 
     if (e) {
         EntryData *d = e->m_10;
@@ -124,57 +124,58 @@ MenuEntry *func_8004009C(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, const c
     return e;
 }
 
-MenuEntry *func_80040178(CModuleGameMenu *o, ScenePage *h, const char *name, const char *fmt, ...) {
+MenuEntry *GameMenuSetTextNamed(CModuleGameMenu *o, ScenePage *h, const char *name, const char *fmt,
+                                ...) {
     char *ap = (char *)&fmt + sizeof(fmt);
     MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
-    func_8004009C(o, h, e, fmt, ap);
+    GameMenuEntryFormatV(o, h, e, fmt, ap);
     return e;
 }
 
-/* func_8004009C with the rest of the arguments as a list; returns the entry. */
-MenuEntry *func_800401FC(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, ...) {
+/* GameMenuEntryFormatV with the rest of the arguments as a list; returns the entry. */
+MenuEntry *GameMenuSetText(CModuleGameMenu *o, ScenePage *d, MenuEntry *e, const char *fmt, ...) {
     char *ap = (char *)&fmt + sizeof(fmt);
 
-    func_8004009C(o, d, e, fmt, ap);
+    GameMenuEntryFormatV(o, d, e, fmt, ap);
     return e;
 }
 
-MenuEntry *func_80040234(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, int x) {
+MenuEntry *GameMenuSetMr3Text(CModuleGameMenu *o, ScenePage *h, MenuEntry *e, int x) {
     EntryData *d = e->m_10;
 
     if (d->m_00 & 0x40000) {
         d->m_08 = o->m_138->m_37C[x];
     } else {
-        e = func_800401FC(o, h, e, Mr3Text(o->m_138, x));
+        e = GameMenuSetText(o, h, e, Mr3Text(o->m_138, x));
     }
     return e;
 }
 
-void func_800402D0(CModuleGameMenu *o, ScenePage *h, const char *name, int x) {
+void GameMenuSetMr3TextNamed(CModuleGameMenu *o, ScenePage *h, const char *name, int x) {
     MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
     if (e) {
-        func_80040234(o, h, e, x);
+        GameMenuSetMr3Text(o, h, e, x);
     }
 }
 
-MenuEntry *func_80040344(CModuleGameMenu *o, ScenePage *h, const char *name, unsigned int k) {
+MenuEntry *GameMenuSetListText(CModuleGameMenu *o, ScenePage *h, const char *name, unsigned int k) {
     MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
     e->m_04f.m_flags &= ~2;
     if (k < 8 && D_800C9EE4[k].m_00) {
-        func_800401FC(o, h, e, D_800C9EE4[k].m_00);
+        GameMenuSetText(o, h, e, D_800C9EE4[k].m_00);
         e->m_04f.m_flags |= 2;
     }
     return e;
 }
 
-void func_8004041C(CModuleGameMenu *o, ScenePage *h, const char *name) {
+void GameMenuShowEntry(CModuleGameMenu *o, ScenePage *h, const char *name) {
     ((MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name)))->m_04f.m_flags |= 2;
 }
 
-void func_8004047C(CModuleGameMenu *o, ScenePage *h, const char *name) {
+void GameMenuHideEntry(CModuleGameMenu *o, ScenePage *h, const char *name) {
     ((MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name)))->m_04f.m_flags &= ~2;
 }
 
@@ -211,7 +212,7 @@ void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
     CModuleDelete(o, flags);
 }
 
-void func_800405A0(CModuleGameMenu *o) {
+void GameMenuSetupScene(CModuleGameMenu *o) {
     o->m_A0->m_images[0] = 0;
     o->m_A0->m_images[1] = gVrmTable[58];
     o->m_A0->m_images[2] = gVrmTable[59];
@@ -246,8 +247,8 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
 
     CModuleKeepStartI(o, a);
     r = VCALL1(o, 25, a);
-    func_80040B04(o);
-    func_800405A0(o);
+    GameMenuLoadFonts(o);
+    GameMenuSetupScene(o);
     o->m_138 = 0;
     o->m_A4 = 0;
     o->m_keys.m_owner = o;
@@ -303,7 +304,7 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
     return 1;
 }
 
-void func_80040B04(CModuleGameMenu *o) {
+void GameMenuLoadFonts(CModuleGameMenu *o) {
     int v;
 
     FontSetKerning((Font *)gVrmTable[17], (u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
@@ -319,7 +320,7 @@ void func_80040B04(CModuleGameMenu *o) {
     KeyTableAdd(gFontTable, (int)gVrmTable[16], 0);
     KeyTableAdd(gFontTable, (int)gVrmTable[20], 0);
     SceneSetupEnd(o->m_A0);
-    func_800405A0(o);
+    GameMenuSetupScene(o);
 }
 
 int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
@@ -365,14 +366,14 @@ void CModuleGameMenuDestroy(CModuleGameMenu *o) {
 void CModuleGameMenuStop(CModuleGameMenu *o) {
     InputReleaseAll(o->m_60, o);
     OptionBindingsFree();
-    func_80040E18(o);
+    GameMenuFreeScene(o);
     if (gFontTable) {
         KeyTableDelete(gFontTable, 3);
         gFontTable = 0;
     }
 }
 
-void func_80040E18(CModuleGameMenu *o) {
+void GameMenuFreeScene(CModuleGameMenu *o) {
     if (D_800D49EC == 10) {
         SceneFree(o->m_A0, 1, 0);
     }
@@ -520,7 +521,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
             int i;
 
             for (i = 0; i < o->m_16C; i++) {
-                SceneSetKey(o->m_A0, 12, i, (SceneKeyFn)func_8003FF70);
+                SceneSetKey(o->m_A0, 12, i, (SceneKeyFn)GameMenuOptionKey);
             }
             o->m_16C = 0;
             o->m_168 = -1;
@@ -858,14 +859,14 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
                 e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
                 if (res->m_00) {
                     if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
-                        func_800401FC(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
+                        GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs)->m_04f.m_flags |= 2;
                     } else {
-                        func_800401FC(o, d, e, D_800C5054)->m_04f.m_flags |= 2;
+                        GameMenuSetText(o, d, e, D_800C5054)->m_04f.m_flags |= 2;
                     }
                 } else {
                     if (l->m_id != 0) {
                         if (l->m_id != -1) {
-                            func_800401FC(o, d, e, D_800C5060, l->m_id)->m_04f.m_flags |= 2;
+                            GameMenuSetText(o, d, e, D_800C5060, l->m_id)->m_04f.m_flags |= 2;
                             continue;
                         }
                     }
@@ -889,9 +890,9 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
             if (res->m_00 && gGameMode != 2) {
                 e->m_04f.m_flags |= 2;
                 if (TimeSplit(l->m_id, &mn, &sec, &cs)) {
-                    func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
+                    GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs);
                 } else {
-                    func_800401FC(o, d, e, D_800C5054);
+                    GameMenuSetText(o, d, e, D_800C5054);
                 }
             } else {
                 e->m_04f.m_flags &= ~2;
@@ -986,27 +987,27 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
                 int place = r->m_placeOf[k];
 
                 if (place >= 3) {
-                    func_80040234(o, d, pl, 0x23)->m_04f.m_flags |= 2;
-                    func_800401FC(o, d, pn, D_800C5114, place + 1)->m_04f.m_flags |= 2;
+                    GameMenuSetMr3Text(o, d, pl, 0x23)->m_04f.m_flags |= 2;
+                    GameMenuSetText(o, d, pn, D_800C5114, place + 1)->m_04f.m_flags |= 2;
                     f[0] = 1;
                 }
             }
             if (r->m_00 != 0x10 && r->m_00 != 4) {
                 if (TimeToStr(buf, b->m_04, 0)) {
-                    func_80040234(o, d, tm, 0x24)->m_04f.m_flags |= 2;
-                    func_800401FC(o, d, tn, buf)->m_04f.m_flags |= 2;
+                    GameMenuSetMr3Text(o, d, tm, 0x24)->m_04f.m_flags |= 2;
+                    GameMenuSetText(o, d, tn, buf)->m_04f.m_flags |= 2;
                     f[1] = 1;
                 }
             }
             if (r->m_00 == 0x10) {
-                func_80040234(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
-                func_800401FC(o, d, bn, D_800C5118, b->m_0C, Mr3Text(o->m_138, 0x31))
+                GameMenuSetMr3Text(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
+                GameMenuSetText(o, d, bn, D_800C5118, b->m_0C, Mr3Text(o->m_138, 0x31))
                     ->m_04f.m_flags |= 2;
                 f[2] = 1;
             } else if (r->m_00 == 4) {
                 if (TimeToStr(buf, b->m_04, 0)) {
-                    func_80040234(o, d, bl, 0x24)->m_04f.m_flags |= 2;
-                    func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
+                    GameMenuSetMr3Text(o, d, bl, 0x24)->m_04f.m_flags |= 2;
+                    GameMenuSetText(o, d, bn, buf)->m_04f.m_flags |= 2;
                     f[2] = 1;
                 }
             } else if (!(r->m_00 & 0x3C)) {
@@ -1024,8 +1025,8 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
                 }
                 if (best != (u32)-1) {
                     TimeToStr(buf, best, 0);
-                    func_80040234(o, d, bl, 0x2E)->m_04f.m_flags |= 2;
-                    func_800401FC(o, d, bn, buf)->m_04f.m_flags |= 2;
+                    GameMenuSetMr3Text(o, d, bl, 0x2E)->m_04f.m_flags |= 2;
+                    GameMenuSetText(o, d, bn, buf)->m_04f.m_flags |= 2;
                     f[1] = 1;
                 } else {
                     bn->m_04f.m_flags &= ~2;
@@ -1089,7 +1090,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
         sprintf(buf, D_800C501C, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (on) {
-            func_800401FC(o, d, e, b->m_48);
+            GameMenuSetText(o, d, e, b->m_48);
             e->m_0C = 0xFFFFFF;
             e->m_04f.m_flags |= 2;
             if ((short)b->m_00f.m_kind == 1) {
@@ -1112,31 +1113,31 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
                     int mn, sec, cs;
 
                     TimeSplit(t, &mn, &sec, &cs);
-                    func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
+                    GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs);
                 } else {
-                    func_800401FC(o, d, e, D_800C5054);
+                    GameMenuSetText(o, d, e, D_800C5054);
                 }
             } else if (b->m_00b[1] == 2) {
                 int m = w->m_04 & 3;
 
                 if (m == 0) {
-                    func_800401FC(o, d, e, "-   ");
+                    GameMenuSetText(o, d, e, "-   ");
                 } else if (m == 1) {
-                    func_800401FC(o, d, e, " -  ");
+                    GameMenuSetText(o, d, e, " -  ");
                 } else if (m == 2) {
-                    func_800401FC(o, d, e, "  - ");
+                    GameMenuSetText(o, d, e, "  - ");
                 } else {
-                    func_800401FC(o, d, e, "   -");
+                    GameMenuSetText(o, d, e, "   -");
                 }
             } else if (b->m_00b[1] == 1) {
-                func_800401FC(o, d, e, "----");
+                GameMenuSetText(o, d, e, "----");
             } else if (b->m_00b[1] == 4) {
                 char *str = Mr3Text(w, 0x29);
 
                 if (str) {
-                    func_800401FC(o, d, e, str);
+                    GameMenuSetText(o, d, e, str);
                 } else {
-                    func_800401FC(o, d, e, "****");
+                    GameMenuSetText(o, d, e, "****");
                 }
             }
             if ((short)b->m_00f.m_kind == 1) {
@@ -1208,9 +1209,9 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         if (on) {
             e->m_04f.m_flags |= 2;
             if (((int)b->m_00 << 26 >> 27) == 1) {
-                func_800401FC(o, d, e, b->m_48);
+                GameMenuSetText(o, d, e, b->m_48);
             } else {
-                func_800401FC(o, d, e, b->m_48);
+                GameMenuSetText(o, d, e, b->m_48);
             }
         } else {
             e->m_04f.m_flags &= ~2;
@@ -1230,7 +1231,7 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (on && b) {
             e->m_04f.m_flags |= 2;
-            func_800401FC(o, d, e, "%4d", b->m_0C);
+            GameMenuSetText(o, d, e, "%4d", b->m_0C);
         } else {
             e->m_04f.m_flags &= ~2;
         }
@@ -1293,7 +1294,7 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
         }
     }
     if (idx != -1) {
-        func_800402D0(o, d, "f_title (1)", idx);
+        GameMenuSetMr3TextNamed(o, d, "f_title (1)", idx);
     }
     s = o->m_A0;
     s->m_state = 0;
@@ -1410,14 +1411,8 @@ struct Duel25 {
     int m_04; // the start and end times
     int m_08;
 };
-struct Team25 {
-    u8 m_00[0xC];
-    int m_0C;
-    int m_10;
-};
 extern int D_800D5F6C;
 extern int D_800D5F70; // five ints, declared small
-extern Team25 *D_800C9EE0;
 extern char D_800D4798;
 extern char D_800C4FE0[], D_800C51CC[], D_800C51DC[], D_800C51EC[], D_800C5200[];
 extern char D_800C5210[], D_800C5220[], D_800C5138[], D_800C5230[], D_800C501C[];
@@ -1452,9 +1447,9 @@ static inline RaceEntry *RaceEntryAt24(Race *r, int i) {
         if (kind == 1) { \
             char *nm = (b)->m_48; \
             int no = (b)->m_4C; \
-            func_800401FC(o, d, e, D_800C5274, nm, no); \
+            GameMenuSetText(o, d, e, D_800C5274, nm, no); \
         } else { \
-            func_800401FC(o, d, e, (b)->m_48); \
+            GameMenuSetText(o, d, e, (b)->m_48); \
         } \
     }
 
@@ -1553,7 +1548,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             s8 *t = (s8 *)Mr3Text(o->m_138, 0x2E);
 
             if (t && *t) {
-                func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
+                GameMenuSetText(o, d, e, D_800C51EC, t, mn, sec, cs);
                 f = 1;
                 e->m_04f.m_flags |= 2;
             }
@@ -1581,7 +1576,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                     do {
                         strcpy(p + 1, (char *)t);
                     } while (0);
-                    func_800401FC(o, d, e, &D_800D4798);
+                    GameMenuSetText(o, d, e, &D_800D4798);
                 } else {
                     e->m_04f.m_flags &= ~2;
                 }
@@ -1589,7 +1584,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                 s8 *t = (s8 *)Mr3Text(o->m_138, 0x2D);
 
                 if (t && *t) {
-                    func_800401FC(o, d, e, (char *)t);
+                    GameMenuSetText(o, d, e, (char *)t);
                 } else {
                     e->m_04f.m_flags &= ~2;
                 }
@@ -1628,9 +1623,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         u32 first = -1;
         laps = o->m_148;
         last = laps - 1;
-        func_80040178(o, d, D_800C524C, D_800C5114, laps);
-        func_80040178(o, d, D_800C5258, D_800C5114, r->m_laps);
-        func_80040178(o, d, D_800C5264, r->m_10->m_574);
+        GameMenuSetTextNamed(o, d, D_800C524C, D_800C5114, laps);
+        GameMenuSetTextNamed(o, d, D_800C5258, D_800C5114, r->m_laps);
+        GameMenuSetTextNamed(o, d, D_800C5264, r->m_10->m_574);
         strupr(&D_800D4798);
         // n = 0 after the calls: scheduled after the first call's arguments, as the original's
         n = 0;
@@ -1684,11 +1679,11 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                         dt = sum - first;
                     }
                     if (TimeSplit(dt, &mn, &sec, &cs)) {
-                        func_800401FC(o, d, e4[i], D_800C5044, mn, sec, cs);
+                        GameMenuSetText(o, d, e4[i], D_800C5044, mn, sec, cs);
                         e4[i]->m_04f.m_flags |= 2;
                     }
                 } else {
-                    func_800401FC(o, d, e4[i], D_800C5054);
+                    GameMenuSetText(o, d, e4[i], D_800C5054);
                     e4[i]->m_04f.m_flags |= 2;
                 }
                 e3[i]->m_04f.m_flags |= 2;
@@ -1710,8 +1705,8 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, D_800C5298, -1);
         BIKENAME25(o, d, e, b1);
         sa = CARDS25(a);
-        func_80040344(o, d, D_800C52A4, sa->m_seats[0].m_01);
-        func_80040344(o, d, D_800C52B0, CARDS25(c)->m_seats[0].m_01);
+        GameMenuSetListText(o, d, D_800C52A4, sa->m_seats[0].m_01);
+        GameMenuSetListText(o, d, D_800C52B0, CARDS25(c)->m_seats[0].m_01);
         // The sprites' entries as block locals: they don't live across a call, so they stay in
         // $a3, as the original's; e (the names' and the time's) takes $s1 (group D61)
         {
@@ -1743,9 +1738,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, D_800C52FC, -1);
         TimeSplit(p->m_08 - p->m_04, &mn, &sec, &cs);
         if (mn > 0) {
-            func_800401FC(o, d, e, D_800C5044, mn, sec, cs);
+            GameMenuSetText(o, d, e, D_800C5044, mn, sec, cs);
         } else {
-            func_800401FC(o, d, e, D_800C530C, sec, cs);
+            GameMenuSetText(o, d, e, D_800C530C, sec, cs);
         }
     } else if (!strcmp(d->m_name, D_800C5318)) {
         int i = o->m_148;
@@ -1773,13 +1768,13 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                     s8 *t = (s8 *)Mr3Text(o->m_138, 0x2E);
 
                     if (t && *t) {
-                        func_800401FC(o, d, e, D_800C51EC, t, mn, sec, cs);
+                        GameMenuSetText(o, d, e, D_800C51EC, t, mn, sec, cs);
                         e->m_04f.m_flags |= 2;
                     }
                 }
             }
             sl = CARDS25(i);
-            func_80040344(o, d, D_800C5328, sl->m_seats[0].m_01);
+            GameMenuSetListText(o, d, D_800C5328, sl->m_seats[0].m_01);
             {
                 MenuEntry *e = (MenuEntry *)CobjetListFind(d->m_objects, D_800C52BC, -1);
 
@@ -1793,7 +1788,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e = (MenuEntry *)CobjetListFind(d->m_objects, D_800C5298, -1);
             BIKENAME25(o, d, e, b);
             if (r->m_placeOf[i] != -1) {
-                func_80040178(o, d, D_800C5334, D_800C5114, r->m_placeOf[i] + 1);
+                GameMenuSetTextNamed(o, d, D_800C5334, D_800C5114, r->m_placeOf[i] + 1);
                 e->m_04f.m_flags |= 2;
             } else {
                 e->m_04f.m_flags &= ~2;
@@ -1804,20 +1799,20 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             e5 = (MenuEntry *)CobjetListFind(d->m_objects, D_800C534C, -1);
             e5->m_04f.m_flags &= ~2;
             if (b->m_50 != -1) {
-                if (D_800C9EE0[b->m_50].m_10 >= 2) {
+                if (D_800C9EE0[b->m_50].m_riders >= 2) {
                     // The text and the count read into locals first, in that order, with
                     // D_800C5118 unsized (its address split): sched1 places the format's lui
                     // after the count's address, as the original (group D65)
                     s8 *t = (s8 *)Mr3Text(o->m_138, 4);
-                    int c = D_800C9EE0[b->m_50].m_10;
-                    func_800401FC(o, d, en, D_800C5118, c, t);
+                    int c = D_800C9EE0[b->m_50].m_riders;
+                    GameMenuSetText(o, d, en, D_800C5118, c, t);
                     en->m_04f.m_flags |= 2;
-                    func_8004041C(o, d, D_800C5358);
+                    GameMenuShowEntry(o, d, D_800C5358);
                 } else {
-                    func_8004047C(o, d, D_800C5358);
+                    GameMenuHideEntry(o, d, D_800C5358);
                 }
-                if (D_800C9EE0[b->m_50].m_0C != -1) {
-                    func_80040234(o, d, e5, D_800C9EE0[b->m_50].m_0C + 0xE);
+                if (D_800C9EE0[b->m_50].m_text != -1) {
+                    GameMenuSetMr3Text(o, d, e5, D_800C9EE0[b->m_50].m_text + 0xE);
                     e5->m_04f.m_flags |= 2;
                 }
             }
@@ -1832,9 +1827,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
             TimeToStr(&D_800D4798, RACE_BEST24(r), 0);
             if (t && *t) {
-                func_800401FC(o, d, e, D_800C5374, t, &D_800D4798);
+                GameMenuSetText(o, d, e, D_800C5374, t, &D_800D4798);
             } else {
-                func_800401FC(o, d, e, D_800C537C, &D_800D4798);
+                GameMenuSetText(o, d, e, D_800C537C, &D_800D4798);
             }
             e->m_04f.m_flags |= 2;
         } else {
@@ -1866,19 +1861,19 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
             } else {
                 *buf = 0;
             }
-            func_800401FC(o, d, e, &D_800D4798);
+            GameMenuSetText(o, d, e, &D_800D4798);
         }
         if (gSpeedUnits) {
-            func_80040178(o, d, D_800C5394, r->m_10->m_57C);
+            GameMenuSetTextNamed(o, d, D_800C5394, r->m_10->m_57C);
         } else {
-            func_80040178(o, d, D_800C5394, r->m_10->m_580);
+            GameMenuSetTextNamed(o, d, D_800C5394, r->m_10->m_580);
         }
         strcpy(&D_800D4798, r->m_10->m_578);
         strupr(&D_800D4798);
-        func_80040178(o, d, D_800C534C, D_800C53A0, &D_800D4798);
+        GameMenuSetTextNamed(o, d, D_800C534C, D_800C53A0, &D_800D4798);
         strcpy(&D_800D4798, r->m_10->m_574);
         strupr(&D_800D4798);
-        func_80040178(o, d, D_800C53A8, &D_800D4798);
+        GameMenuSetTextNamed(o, d, D_800C53A8, &D_800D4798);
     } else if (!strcmp(d->m_name, D_800C53B4)) {
         int i = o->m_148;
         RaceEntry *b = RaceEntryAt24(r, i);
@@ -1912,18 +1907,18 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         buf6 = &D_800D4798;
         if (best != (u32)-1) {
             TimeToStr(buf6, best, 0);
-            func_80040178(o, d, D_800C51DC, buf6)->m_04f.m_flags |= 2;
+            GameMenuSetTextNamed(o, d, D_800C51DC, buf6)->m_04f.m_flags |= 2;
         } else {
-            func_8004047C(o, d, D_800C51DC);
+            GameMenuHideEntry(o, d, D_800C51DC);
         }
         if (b->m_50 != -1) {
-            func_80040178(o, d, D_800C5328, D_800C9EE4[b->m_50].m_00);
+            GameMenuSetTextNamed(o, d, D_800C5328, D_800C9EE4[b->m_50].m_00);
         }
-        func_80040178(o, d, D_800C5298, b->m_48);
+        GameMenuSetTextNamed(o, d, D_800C5298, b->m_48);
     } else if (!strcmp(d->m_name, D_800C53C4)) {
         int i;
 
-        func_80040178(o, d, D_800C5264, r->m_10->m_574);
+        GameMenuSetTextNamed(o, d, D_800C5264, r->m_10->m_574);
         for (i = 0; i < 5; i++) {
             sprintf(buf, D_800C5010, i + 1);
             e1[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
@@ -1942,7 +1937,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
                 RaceEntry *b = RaceEntryAt24(r, k);
 
                 if (((u32)b->m_flags >> 6) & 1) {
-                    func_800401FC(o, d, e3[i], b->m_48);
+                    GameMenuSetText(o, d, e3[i], b->m_48);
                     e3[i]->m_04f.m_flags |= 2;
                     e2[i]->m_04f.m_flags |= 2;
                     e1[i]->m_04f.m_flags |= 2;
@@ -2212,7 +2207,7 @@ ModuleVtEntry gCModuleKeepVtable[25] = {
 /* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
  * ".bss"), in this order, under names of their own so the order is theirs:
  * gTrackVis (which chunk_29 and chunk_33 read), a 63-byte buffer and the byte
- * after it (func_8004009C), and two words (CModuleGameMenuFrame). */
+ * after it (GameMenuEntryFormatV), and two words (CModuleGameMenuFrame). */
 extern "C" {
 int gTrackVis_def[4] asm("gTrackVis");
 char D_800CAB78_def[0x3F] asm("D_800CAB78");

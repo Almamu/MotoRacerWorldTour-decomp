@@ -95,7 +95,7 @@ globals.
 | `func_80050F1C` | matches | a `qsort` comparator, without the low 4 bits |
 | `func_80050F38`, `func_80050F5C` | match | the rank list cleared, and the bikes ranked |
 | `func_8005102C` | matches | a bike's place in the rank list |
-| `func_80051060`, `func_8005108C`, `func_80051094` | match | a bike's values set or reset |
+| `RaceEntrySetCockpit`, `func_8005108C`, `func_80051094` | match | a bike's values set or reset |
 | `func_800510B4`, `func_80051114` | match | a bike's entry from a table, a call when a flag is set |
 | `func_8005114C` | matched (wave 5) | a bike's box from its model's corners |
 | `func_8005148C` | matches | a bike's position from its model |

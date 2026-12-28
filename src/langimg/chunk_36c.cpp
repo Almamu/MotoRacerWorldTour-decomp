@@ -39,12 +39,6 @@ struct List36 {
     Ent36 m_04[5];
     Ent36 m_40;
 };
-// An entry of D_800C9EE0's table (20 bytes)
-struct Rec36 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[8];
-};
 // A slot of the race's (0x4C bytes), an object with a vtable at 0xC
 struct Slot36 {
     u8 m_00[4];
@@ -62,7 +56,6 @@ struct Slot36 {
 
 extern void *gHud;
 extern int D_800D5F6C;
-extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 extern int D_800D5FC0;
 extern int D_800D5FC4;
@@ -123,9 +116,9 @@ int func_80059FAC(CModuleMr3 *o) {
                 ScenePage *h = SceneFindPage(o->m_B8->m_A0, D_800C690C);
 
                 sprintf(buf, D_800C691C, D_800D5FC0);
-                func_80040178(o->m_B8, h, D_800C6920, buf);
+                GameMenuSetTextNamed(o->m_B8, h, D_800C6920, buf);
                 sprintf(buf, D_800C691C, D_800D5FC4);
-                func_80040178(o->m_B8, h, D_800C692C, buf);
+                GameMenuSetTextNamed(o->m_B8, h, D_800C692C, buf);
                 GameMenuOpenMenu(o->m_B8, D_800C690C, 6, 0);
             } else if (gGameMode != 2) {
                 if (gGameMode == 4) {
@@ -211,22 +204,22 @@ int func_8005A148(CModuleMr3 *o) {
                     RaceEntry *p, *q;
 
                     sprintf(buf, D_800C691C, D_800D5FC0);
-                    func_80040178(o->m_B8, h, D_800C6920, buf);
+                    GameMenuSetTextNamed(o->m_B8, h, D_800C6920, buf);
                     sprintf(buf, D_800C691C, D_800D5FC4);
-                    func_80040178(o->m_B8, h, D_800C692C, buf);
+                    GameMenuSetTextNamed(o->m_B8, h, D_800C692C, buf);
                     run = o->m_race;
                     p = Bike36At(run, run->m_1E24[0]);
                     q = Bike36At(run, run->m_1E24[1]);
                     if (run->m_00 == 0x20) {
                         IntToStr(buf, p->m_0C);
-                        func_80040178(o->m_B8, h, D_800C6988, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, D_800C6988, buf);
                         IntToStr(buf, q->m_0C);
-                        func_80040178(o->m_B8, h, D_800C6990, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf);
                     } else {
                         TimeToStr(buf, p->m_04, 0);
-                        func_80040178(o->m_B8, h, D_800C6988, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, D_800C6988, buf);
                         TimeToStr(buf, q->m_04, 0);
-                        func_80040178(o->m_B8, h, D_800C6990, buf);
+                        GameMenuSetTextNamed(o->m_B8, h, D_800C6990, buf);
                     }
                     GameMenuOpenMenu(o->m_B8, D_800C690C, 2, 0);
                 } else if (o->m_race->m_00 & 0x54) {

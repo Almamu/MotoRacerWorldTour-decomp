@@ -239,7 +239,7 @@ GameMenuKey *GameMenuKeysCurrent(GameMenuKeys *l);
 GameMenuKey *GameMenuKeysFind(GameMenuKeys *l, int key);
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by name and
-// given texts (func_80040178 to func_8004047C), its vtable's entries (CModuleGameMenu<What>,
+// given texts (GameMenuSetTextNamed to GameMenuHideEntry), its vtable's entries (CModuleGameMenu<What>,
 // module.h's numbering), and the results pages filled from the race (GameMenu*)
 struct ScenePage;
 struct Race;
@@ -278,27 +278,28 @@ struct SceneEvent {
 };
 
 int CModuleGameMenuDisplayOff(CModuleGameMenu *o);
-void func_8004047C(CModuleGameMenu *o, struct ScenePage *h, const char *name);
-void func_8004041C(CModuleGameMenu *o, struct ScenePage *h, const char *name);
+void GameMenuHideEntry(CModuleGameMenu *o, struct ScenePage *h, const char *name);
+void GameMenuShowEntry(CModuleGameMenu *o, struct ScenePage *h, const char *name);
 void CModuleGameMenuStop(CModuleGameMenu *o);
-void func_80040034(CModuleGameMenu *o, int a);
-void func_800402D0(CModuleGameMenu *o, struct ScenePage *h, const char *name, int x);
-MenuEntry *func_80040178(CModuleGameMenu *o, struct ScenePage *h, const char *name, const char *fmt,
-                         ...);
+void GameMenuClearKeys(CModuleGameMenu *o, int a);
+void GameMenuSetMr3TextNamed(CModuleGameMenu *o, struct ScenePage *h, const char *name, int x);
+MenuEntry *GameMenuSetTextNamed(CModuleGameMenu *o, struct ScenePage *h, const char *name,
+                                const char *fmt, ...);
 int CModuleGameMenuDisplayOn(CModuleGameMenu *o);
-MenuEntry *func_80040234(CModuleGameMenu *o, struct ScenePage *h, MenuEntry *e, int x);
+MenuEntry *GameMenuSetMr3Text(CModuleGameMenu *o, struct ScenePage *h, MenuEntry *e, int x);
 void CModuleGameMenuDestroy(CModuleGameMenu *o);
-void func_8003FF70(SceneEvent *ev, int a, SceneEvent *b);
-MenuEntry *func_80040344(CModuleGameMenu *o, struct ScenePage *h, const char *name, unsigned int k);
+void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b);
+MenuEntry *GameMenuSetListText(CModuleGameMenu *o, struct ScenePage *h, const char *name,
+                               unsigned int k);
 int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a);
 int CModuleGameMenuStart(CModuleGameMenu *o, int a);
-void func_800405A0(CModuleGameMenu *o);
-void func_80040B04(CModuleGameMenu *o);
-MenuEntry *func_800401FC(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e, const char *fmt,
-                         ...);
-MenuEntry *func_8004009C(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e, const char *fmt,
-                         char *ap);
-void func_80040E18(CModuleGameMenu *o);
+void GameMenuSetupScene(CModuleGameMenu *o);
+void GameMenuLoadFonts(CModuleGameMenu *o);
+MenuEntry *GameMenuSetText(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e, const char *fmt,
+                           ...);
+MenuEntry *GameMenuEntryFormatV(CModuleGameMenu *o, struct ScenePage *d, MenuEntry *e,
+                                const char *fmt, char *ap);
+void GameMenuFreeScene(CModuleGameMenu *o);
 int CModuleGameMenuCreate(CModuleGameMenu *o);
 int CModuleGameMenuDraw(CModuleGameMenu *o);
 int CModuleGameMenuFrame(CModuleGameMenu *o);

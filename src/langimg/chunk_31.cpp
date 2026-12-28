@@ -39,18 +39,7 @@ void func_8005044C(Race *t, RaceEntry *o, TrackSection *s, int d);
 MotoBase *func_800508B4(void *a, const char *name, int kind);
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
-struct Ctl31 {
-    u8 m_00[0x3E8];
-    int m_3E8;
-};
-// An entry of D_800C9EE0's table
-struct Ent31 {
-    int m_00;
-    u8 m_04[4];
-    u8 m_08[0xC];
-};
 extern int *D_800C9EF0;
-extern Ent31 *D_800C9EE0;
 extern int gGamePoints; // a table of 5
 int func_80050EBC(int k);
 void func_800505BC(Race *r);
@@ -60,7 +49,6 @@ int func_8004FFC8(int *a, int *b);
 int func_80050F1C(int *a, int *b);
 void func_80051094(RaceEntry *b);
 void func_80050F38(Race *r);
-void func_80051060(RaceEntry *b, Ctl31 *c);
 void func_80050E88(int i);
 int func_8005102C(Race *r, int k);
 void func_80051114(RaceEntry *b);
@@ -662,9 +650,9 @@ found:
     return i;
 }
 
-void func_80051060(RaceEntry *b, Ctl31 *c) {
+void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *c) {
     if (((b->m_flags << 26) >> 27) == 1) {
-        b->m_31C = c->m_3E8;
+        b->m_31C = c->m_cockpit;
     }
 }
 
@@ -687,8 +675,8 @@ void func_800510B4(RaceEntry *b, int k) {
         b->m_48 = 0;
         b->m_4C = 0;
     } else {
-        b->m_48 = (char *)D_800C9EE0[k].m_00;
-        b->m_4C = D_800C9EE0[k].m_08;
+        b->m_48 = D_800C9EE0[k].m_name;
+        b->m_4C = (int)&D_800C9EE0[k].m_record;
     }
 }
 

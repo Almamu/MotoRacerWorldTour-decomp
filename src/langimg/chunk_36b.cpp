@@ -20,14 +20,7 @@ struct List36 {
     Ent36 m_04[5];
     Ent36 m_40;
 };
-// An entry of D_800C9EE0's table (20 bytes)
-struct Rec36 {
-    u8 m_00[8];
-    int m_08;
-    u8 m_0C[8];
-};
 extern void *gHud;
-extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 
 void func_8004FFE4(Race *r, int a);
@@ -80,7 +73,7 @@ int func_80059CD4(CModuleMr3 *o) {
                 }
 
                 if (found) {
-                    D_800C9EE0[k].m_08 = found->m_04;
+                    D_800C9EE0[k].m_record = found->m_04;
                     run = o->m_race;
                 }
             }
