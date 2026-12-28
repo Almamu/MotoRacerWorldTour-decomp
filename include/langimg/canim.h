@@ -5,7 +5,7 @@
 #include "psyq.h"
 #include "langimg/vector.h"
 
-// The vtables live in the disassembled data (docs/decomp.md, "Data sections")
+// The vtables are data tables in canim.cpp (vtable.h), not GCC's (docs/decomp.md, "Vtables")
 #pragma interface
 
 // The scene's animations (canim.cpp), what an object's links (Cobjet::m_links)

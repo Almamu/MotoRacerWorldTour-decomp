@@ -315,10 +315,10 @@ original's bytes there, in order. The first was chunk_27's
   who uses each label (`tools/data_map.py`) and draft and place a chunk's
   data (`tools/data_own.py`): [data_map.md](data_map.md).
 - **What a segment can't cover.** An object's `.data` is one run, so a
-  chunk owns one contiguous range; data of another chunk inside it (the
-  original files don't follow the chunks: chunk_26 and chunk_27 interleave,
-  and so did chunk_38 and chunk_39, one file now), vtables (`#pragma interface`) and
-  strings nothing reads stay in the disassembly around it.
+  chunk owns one contiguous range. Where the original files don't follow the
+  chunks (chunk_26 and chunk_27 interleave, and so did chunk_38 and chunk_39,
+  one file now), the chunk whose range it is defines the other's data at its
+  place (chunk_26 holds chunk_27's tables).
 - **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
   chunks' per-file data: it's the `.data` of the files built with `-G0`
   (no `$gp` in their code, their strings in `.rodata`), in link order: the
@@ -359,8 +359,34 @@ it gets the same symbol. `INCLUDE_ASM` takes any of these names, dots
 included. Class names are only known where the game shows them (`Cobjet`
 is from its class table); otherwise keep a placeholder.
 
-Headers with classes use `#pragma interface`, so GCC doesn't emit the
-vtables, which are still in the data disassembly.
+### Vtables
+
+The vtables are data: each is a `VtEntry` table (`include/langimg/vtable.h`,
+`{0, 0, 0}` then `{0, 0, fn}` per entry) at the end of the file that owns it,
+under its mangled name (`_vt.6Cobjet` in chunk_02a, canim.cpp's five), and
+`cobjet.h` and `canim.h` keep `#pragma interface`, so GCC doesn't emit them
+from the classes. GCC can't write them with the game's bytes:
+
+- **The section.** GCC 2.91.66 writes a vtable to `.rdata` (checked: without
+  the pragma chunk_02a, which defines `Cobjet::~Cobjet`, emits `_vt.6Cobjet`
+  in its `.rodata`, and langimg no longer matches). The game's `-G8` files have
+  theirs in their per-file data, among their strings and globals
+  (`_vt.6Cobjet` at 0x800C4978, after chunk_03's three). Only the display's
+  (chunk_52, a `-G0` file) is `.rodata`, and it is a table too.
+- **The order.** GCC writes a file's vtables at its end in the reverse order
+  of the classes' definitions (checked with five classes shaped like
+  canim.h's: `V, S, MC, M, B`); canim.cpp's are CanimBase, CanimMoveCamera,
+  CanimMove, CanimSide, CanimVertex, which no definition order gives.
+- **The entries.** Most of the classes' constructors and destructors are
+  plain functions under their mangled names (the subclasses' set the
+  vtable pointer themselves), so no file defines the key method GCC would
+  emit their vtable for; CanimMoveCamera's destructor doesn't store its
+  vtable pointer, which GCC's destructors do.
+
+Without the pragma GCC also writes, in every file including the header, the
+vtables and synthesized destructors of the subclasses that declare no
+destructor (`_vt.9CanimMove`, `_._9CanimMove`, ...), which the tables
+already define.
 
 ### Renaming
 
@@ -839,10 +865,6 @@ original translation unit.
 
 ## Open questions
 
-- **Data sections.** The `.rodata` end and the start of small data are
-  known; the `.data`/`.sdata` contents (vtables included, e.g. `Cobjet`'s at
-  0x800C4978) are still one block each. Decompiled data will need them
-  split by chunk like `.rodata`.
 - **Library compiler.** See "Libraries".
 - **maspsx options.** `--aspsx-version=2.79 --expand-div` haven't been
   checked against code that divides.
