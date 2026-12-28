@@ -46,12 +46,6 @@ void TrackMapInit(TrackMap *c, int a, int b) {
   c->m_image = (VrmTexture *)gVrmTable[34];
 }
 
-// A draw mode packet: its tag and its one word
-struct Dm58 {
-  u_long m_tag;
-  u_long m_code;
-};
-
 /* The draw mode packet and the map's quad are linked with ADD_PRIM_E (a
  * statement expression, not a do { } while (0)), the first followed by
  * gPacketNext58 += 8: the original keeps a copy of the packet pointer for the
@@ -98,10 +92,10 @@ void TrackMapDraw(TrackMap *m) {
         }
       }
       {
-        Dm58 *p = (Dm58 *)gPacketNext58;
+        DR_TPAGE *p = (DR_TPAGE *)gPacketNext58;
 
-        p->m_tag = 0x1000000;
-        p->m_code = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
+        p->tag = 0x1000000;
+        p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
         ADD_PRIM_E(gOt + 1, gPacketNext58);
         gPacketNext58 += 8;
       }
@@ -260,12 +254,6 @@ char *gLanguageNames[6] = {gLanguageEnglishName, gLanguageFrancaisName,
                            gLanguageDeutschName, gLanguageItalianoName,
                            gLanguageEspanolName, gLanguageSvenskaName};
 
-// A primitive's tag: the next one's address and its length (PsyQ's P_TAG)
-struct Tag59 {
-  unsigned m_addr : 24;
-  unsigned m_len : 8;
-};
-
 // A screen as the list makes them (new, new[]): its lens set up first
 // (chunk_60's LensSetup), then the screen (chunk_65's ScreenInit);
 // ScreenDelete when it's deleted. screen.h's Screen is plain C, so the
@@ -289,29 +277,6 @@ struct ScreenNew : Screen {
   }
   ~ScreenNew() { ScreenDelete(this); }
 };
-
-// An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it
-// owns. Its only instance is chunk_37b's file-scope static (D_800CB3D0), built
-// and destroyed by that file's static constructor and destructor
-// (Mr3SetupStaticInit, Mr3SetupStaticFini, under gMr3SetupStaticUsers); nothing
-// else reads it, so what it is isn't known (#162)
-struct Static59 {
-  struct {
-    unsigned m_a : 12;
-    unsigned m_b : 2;
-    unsigned m_c : 2;
-    unsigned m_d : 16;
-  } m_00;
-  ModelMesh *m_04; // deleted with it
-  int m_08;
-  u8 m_0C[0x1C];
-  void *m_28;
-};
-
-extern "C" {
-Static59 *func_8008784C(Static59 *s);
-void func_8008788C(Static59 *s, int f);
-}
 
 extern "C" {
 void DecDCTReset(int mode);
@@ -430,7 +395,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
   }
 }
 
-Static59 *func_8008784C(Static59 *s) {
+Mr3Static *func_8008784C(Mr3Static *s) {
   s->m_00.m_a = 1;
   s->m_28 = 0;
   s->m_04 = 0;
@@ -440,7 +405,7 @@ Static59 *func_8008784C(Static59 *s) {
   return s;
 }
 
-void func_8008788C(Static59 *s, int f) {
+void func_8008788C(Mr3Static *s, int f) {
   if (s->m_28) {
     operator delete(s->m_28);
     s->m_28 = 0;
@@ -1114,18 +1079,18 @@ int ScreenListLinkOts(ScreenList *g) {
         if (t && t->m_used && t->m_44) {
           OtBuffer *o = t->m_ot;
           OtBuffer *q = prev->m_ot;
-          Tag59 *a = (Tag59 *)((u_long * (*)(void *)) o->m_vt[7].m_func)(
+          P_TAG *a = (P_TAG *)((u_long * (*)(void *)) o->m_vt[7].m_func)(
               (u8 *)o + o->m_vt[7].m_delta); // the first primitive
           u32 *b = (u32 *)((u_long * (*)(void *)) q->m_vt[6].m_func)(
               (u8 *)q + q->m_vt[6].m_delta); // the first and last
           u32 k = b[0] & 0xFFFFFF;
-          u32 v = a->m_addr;
-          Tag59 *r = (Tag59 *)(b[1] | 0x80000000);
+          u32 v = a->addr;
+          P_TAG *r = (P_TAG *)(b[1] | 0x80000000);
 
-          while (r->m_addr != k) {
-            r = (Tag59 *)(r->m_addr | 0x80000000);
+          while (r->addr != k) {
+            r = (P_TAG *)(r->addr | 0x80000000);
           }
-          r->m_addr = v;
+          r->addr = v;
         }
         prev = t;
       }

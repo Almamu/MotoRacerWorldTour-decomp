@@ -67,10 +67,9 @@ extern Name38 gMr3CurMotoXItem_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 void SfxBikeSetup(int i, struct RaceEntry *b);
 int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c);
 extern int gMr3SetupStaticUsers;
+// mr3.h's Mr3Static, declared as a word: in .sbss, reached through $gp
 extern int D_800CB3D0;
 
-void func_8008788C(int *a, int b);
-void func_8008784C(int *a);
 void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c);
@@ -676,13 +675,13 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
 
 void Mr3SetupStaticFini(void) {
   if (--gMr3SetupStaticUsers == 0) {
-    func_8008788C(&D_800CB3D0, 2);
+    func_8008788C((Mr3Static *)&D_800CB3D0, 2);
   }
 }
 
 void Mr3SetupStaticInit(void) {
   if (++gMr3SetupStaticUsers == 1) {
-    func_8008784C(&D_800CB3D0);
+    func_8008784C((Mr3Static *)&D_800CB3D0);
   }
 }
 

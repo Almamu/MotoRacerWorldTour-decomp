@@ -134,6 +134,28 @@ struct TrackBumps {
   u8 m_bySurface[8];
 };
 
+// An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it
+// owns. Its only instance is chunk_37b's file-scope static (D_800CB3D0), built
+// and destroyed by that file's static constructor and destructor
+// (Mr3SetupStaticInit, Mr3SetupStaticFini, under gMr3SetupStaticUsers); nothing
+// else reads it, so what it is isn't known (#162)
+struct Mr3Static {
+  struct {
+    unsigned m_a : 12;
+    unsigned m_b : 2;
+    unsigned m_c : 2;
+    unsigned m_d : 16;
+  } m_00;
+  ModelMesh *m_04; // deleted with it
+  int m_08;
+  u8 m_0C[0x1C];
+  void *m_28;
+};
+
+// chunk_58: its constructor and destructor (f & 1: deletes it too)
+Mr3Static *func_8008784C(Mr3Static *s);
+void func_8008788C(Mr3Static *s, int f);
+
 struct CobjetMotoHumain;
 struct CModuleMr3;
 struct Mr3ScriptStep {
