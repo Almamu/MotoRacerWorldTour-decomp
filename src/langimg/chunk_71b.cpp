@@ -20,15 +20,6 @@
  * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-// A track (chunk_69's)
-struct Trk71 {
-    u8 m_00[0x18];
-    int m_18;
-};
-struct Lvl71 {
-    int m_00; // how many tracks
-    Trk71 *m_04;
-};
 struct Sig71 {
     int m_00; // 0x12345670
     u8 m_04;
@@ -40,10 +31,9 @@ extern int
 extern int
     gGameSettingsSmall asm("gGameSettings"); // gGameState's m_settings, declared small (one la)
 extern int D_800C9EDC, D_800C9EE0, D_800C9EE4, D_800C9EF0, D_800C9EF4, D_800C9EF8, D_800C9EFC;
-extern int D_800C6710;
-extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
-extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
-extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
+// gTrackList read as an array: its load split (lui, lw %lo), as GameStateCurrentName's is
+extern TrackList *gTrackListArr[] asm("gTrackList");
+extern int *D_800C9EF0_ asm("D_800C9EF0"); // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
@@ -234,7 +224,7 @@ MotorSetup *GameStateCurrentSetup(GameState *c) {
         r = &c->m_trackSetups[k][c->m_16B8 + c->m_bike * 8];
     } else {
         int t[3] = {2, 1, 0};
-        int j = t[D_800C6710a[0]->m_04[k].m_18 - 1];
+        int j = t[gTrackListArr[0]->m_tracks[k].m_18 - 1];
 
         r = &c->m_setups[c->m_16B8 + c->m_bike * 8 + j * 16];
     }

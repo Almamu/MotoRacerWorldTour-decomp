@@ -665,8 +665,8 @@ register pins (group D18's technique):
   inlining; a pinned parameter wouldn't). Global alloc's copy preference
   from `lw $a2, 4(s)` had given it `$a2`. 23 to 13.
 - The track loop (`k` over the eleven tracks): its offset into
-  `D_800C6710->m_04` written as a variable stepped by
-  `sizeof(Ent27)` and added as `off + (u32)D_800C6710->m_04` (the
+  `gTrackList->m_04` written as a variable stepped by
+  `sizeof(Ent27)` and added as `off + (u32)gTrackList->m_04` (the
   original's `addu $v1, $a2, $v1` operand order; `(char *)` or the
   other order give `addu $v1, $v1, $a2`), `k`, `dst` and `off` set in
   that order before a `for (; k < 11; k++)`, and `k` pinned to `$a1`.

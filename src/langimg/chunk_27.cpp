@@ -54,14 +54,6 @@ struct Sig27 {
     int m_00; // 0x12345670
     int m_04;
 };
-struct Ent27 {
-    u8 m_00[0x18];
-    int m_18;
-};
-struct Tab27 {
-    int m_00;
-    Ent27 *m_04;
-};
 struct Pair27b {
     int m_00;
     void *m_04;
@@ -83,7 +75,6 @@ struct Big27 {
 extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: one la each
 extern Pair27b gMenuData[];
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
-extern Tab27 *D_800C6710;
 extern Sig27 *D_800BC888;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
@@ -513,7 +504,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         int *pt = (int *)&t;
         int k;
 
-        k = D_800C6710->m_04[gGameTrack].m_18 - 1;
+        k = gTrackList->m_tracks[gGameTrack].m_18 - 1;
         q->m_0C = -1;
         if ((u32)k < 3) {
             q->m_0C = *(int *)((char *)pt + (k << 2));
@@ -590,9 +581,9 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
             off = 0;
             for (; k < 11; k++) {
-                int m = ((Ent27 *)(off + (u32)D_800C6710->m_04))->m_18 - 1;
+                int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_18 - 1;
 
-                off += sizeof(Ent27);
+                off += sizeof(TrackInfo);
 
                 *dst = ((Rec27 *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j].m_name;
                 dst += 16;

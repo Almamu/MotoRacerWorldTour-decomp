@@ -262,15 +262,6 @@ struct Pl36 {
     int m_F0;
     int m_F4;
 };
-// A track's entry (0x1C bytes)
-struct Trk36 {
-    u8 m_00[0x18];
-    int m_18; // its kind
-};
-struct Lvl36 {
-    u8 m_00[4];
-    Trk36 *m_04;
-};
 struct Tab36_3 {
     int m_00[3];
 };
@@ -327,7 +318,6 @@ extern int D_800D5EFC;
 extern int D_800D5F04;
 extern int D_800D5F30;
 extern int D_800CB3A0;
-extern Lvl36 *D_800C6710;
 extern Tab36_3 D_800C6A5C;
 extern Tab36_3 D_800C6A68;
 extern Tab36_3 D_800C6A74;
@@ -529,7 +519,7 @@ void func_8005A59C(CModuleMr3 *o) {
             }
             music = D_800CB3A0;
         } else {
-            int kind = D_800C6710->m_04[gGameTrack].m_18;
+            int kind = gTrackList->m_tracks[gGameTrack].m_18;
             Tab36_3 a = D_800C6A68;
             Tab36_3 b = D_800C6A74;
             Tab36_5 c = D_800C6A80;

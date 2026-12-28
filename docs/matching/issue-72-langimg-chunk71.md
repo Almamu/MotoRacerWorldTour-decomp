@@ -193,10 +193,10 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Wave 4h
 
-- `GameStateCurrentName` matches, from 35 off. The level pointer `D_800C6710` is
-  loaded split here (`lui $a0`, `lw $v1, %lo(D_800C6710)($a0)`), so it's
+- `GameStateCurrentName` matches, from 35 off. The level pointer `gTrackList` is
+  loaded split here (`lui $a0`, `lw $v1, %lo(gTrackList)($a0)`), so it's
   read through a third declaration as an array (`extern Lvl71
-  *D_800C6710a[] asm("D_800C6710")`, `D_800C6710a[0]->m_04[k]`); that
+  *D_800C6710a[] asm("D_800C6710")`, `D_800C6710a[0]->m_04[k]`; now `gTrackListArr`); that
   alone was 32 off. A permuter run then found the rest: the lookup into
   the local table in a variable of its own (`int j = t[...];`) before the
   cell's address. The card then gets `$a2` and the table's copy
