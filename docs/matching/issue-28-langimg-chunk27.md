@@ -495,7 +495,7 @@ the gcse and CSE flags and `-fmove-all-movables` toggled) found
 `CModuleMr3Attach` (19 aligned) matching as it was with unsplit addresses: the
 original loads `&gFrustum` as one `la`, where split addresses schedule
 the `lui` apart from its `addiu`. On the whole chunk the flag changes one
-matched function, `CModuleMenuDestroy`, whose `%lo(D_800C5BB8)` sits in a
+matched function, `CModuleMenuDestroy`, whose `%lo(gEndCineMessage)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built
 differently, and chunk_27 is cut at `CModuleMr3Attach` into chunk_27b
 (`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for

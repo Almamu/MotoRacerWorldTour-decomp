@@ -711,7 +711,7 @@ int D_800C8870 = 0;
 
 /* Two strings nothing reads, then the display base class's vtable, the end of
  * this file's .data (0x800C8874) */
-char D_800C8874[] = "ERROR X%x";
+char gErrorCodeFormat[] = "ERROR X%x";
 char D_800C8880[] = "";
 VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
     VT_NONE,

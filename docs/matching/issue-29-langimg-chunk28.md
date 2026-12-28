@@ -36,7 +36,7 @@ small globals.
   (`RaceSlotsEnd`).
 - **The byte-offset form, again.** `Mr3VrmFileName` shifts its index
   before loading the table's address:
-  `*(char **)((u8 *)&D_800C9E94 + (i << 2))` with the table declared as
+  `*(char **)((u8 *)&gTrackShortNames + (i << 2))` with the table declared as
   a scalar.
 - **Not a mixed chunk.** Before the size rule, these functions looked as
   if built without split addresses. With `-mno-split-addresses`,

@@ -302,267 +302,267 @@ int ReplayInputCheckParity(ReplayInput *t, CobjetMotoHumain *s) {
    gSfxRaceNames' first names, the bike sets share "accel" and "decel") or
    twice in one (gSfxBanks' "traffic"), and the file's literals aren't merged
    (-fwritable-strings). */
-char D_800C7768[] = "back";
-char D_800C7770[] = "cancel";
-char D_800C7778[] = "clack";
-char D_800C7780[] = "continue";
-char D_800C778C[] = "deplett";
-char D_800C7794[] = "focus";
-char D_800C779C[] = "select";
-char D_800C77A4[] = "tictic";
-char D_800C77AC[] = "land1";
-char D_800C77B4[] = "land2";
-char D_800C77BC[] = "choc1";
-char D_800C77C4[] = "choc2";
-char D_800C77CC[] = "choc_grave";
-char D_800C77D8[] = "rouleman";
-char D_800C77E4[] = "derap";
-char D_800C77EC[] = "crash";
-char D_800C77F4[] = "wheel";
-char D_800C77FC[] = "wheel2";
-char D_800C7804[] = "wheel3";
-char D_800C780C[] = "brake1";
-char D_800C7814[] = "brake2";
-char D_800C781C[] = "herbe";
-char D_800C7824[] = "vibre";
-char D_800C782C[] = "terre";
-char D_800C7834[] = "pont_bois";
-char D_800C7840[] = "criss";
-char D_800C7848[] = "horn";
-char D_800C7850[] = "lfo";
-char D_800C7854[] = "cri1";
-char D_800C785C[] = "cri2";
-char D_800C7864[] = "cri3";
-char D_800C786C[] = "cri4";
-char D_800C7874[] = "chute_pilote";
-char D_800C7884[] = "glisse";
-char D_800C788C[] = "start";
-char D_800C7894[] = "start2";
-char D_800C789C[] = "alarm";
-char D_800C78A4[] = "checkpoint";
-char D_800C78B0[] = "finish";
-char D_800C78B8[] = "idle";
-char D_800C78C0[] = "idle2";
-char D_800C78C8[] = "b18";
-char D_800C78CC[] = "b19";
-char D_800C78D0[] = "b20";
-char D_800C78D4[] = "b21";
-char D_800C78D8[] = "b22";
-char D_800C78DC[] = "b23";
-char D_800C78E0[] = "b24";
-char D_800C78E4[] = "b25";
-char D_800C78E8[] = "b26";
-char D_800C78EC[] = "b27";
-char D_800C78F0[] = "b28";
-char D_800C78F4[] = "b29";
-char D_800C78F8[] = "b30";
-char D_800C78FC[] = "b31";
-char D_800C7900[] = "b32";
-char D_800C7904[] = "b33";
-char D_800C7908[] = "b34";
-char D_800C790C[] = "b35";
-char D_800C7910[] = "b36";
-char D_800C7914[] = "b37";
-char D_800C7918[] = "b38";
-char D_800C791C[] = "b39";
-char D_800C7920[] = "b40";
-char D_800C7924[] = "b41";
-char D_800C7928[] = "three";
-char D_800C7930[] = "two";
-char D_800C7934[] = "one";
-char D_800C7938[] = "go";
-char D_800C793C[] = "timeout";
-char D_800C7944[] = "tryagain";
-char D_800C7950[] = "wrongway";
-char D_800C795C[] = "racecompleted";
-char D_800C796C[] = "raceover";
-char D_800C7978[] = "bestlap";
-char D_800C7980[] = "finallap";
-char D_800C798C[] = "gameover";
-char D_800C7998[] = "newrecord";
-char D_800C79A4[] = "youwin";
-char D_800C79AC[] = "youlose";
-char D_800C79B4[] = "winner";
-char D_800C79BC[] = "topspeed";
-char D_800C79C8[] = "a6";
-char D_800C79CC[] = "a47";
-char D_800C79D0[] = "a17";
-char D_800C79D4[] = "a45";
-char D_800C79D8[] = "a46";
-char D_800C79DC[] = "a54";
-char D_800C79E0[] = "a60";
-char D_800C79E4[] = "a58";
-char D_800C79E8[] = "a57";
-char D_800C79EC[] = "a56";
-char D_800C79F0[] = "a55";
-char D_800C79F4[] = "a59";
+char gSfxBackName[] = "back";
+char gSfxCancelName[] = "cancel";
+char gSfxClackName[] = "clack";
+char gSfxContinueName[] = "continue";
+char gSfxDeplettName[] = "deplett";
+char gSfxFocusName[] = "focus";
+char gSfxSelectName[] = "select";
+char gSfxTicticName[] = "tictic";
+char gSfxLand1Name[] = "land1";
+char gSfxLand2Name[] = "land2";
+char gSfxChoc1Name[] = "choc1";
+char gSfxChoc2Name[] = "choc2";
+char gSfxChocGraveName[] = "choc_grave";
+char gSfxRoulemanName[] = "rouleman";
+char gSfxDerapName[] = "derap";
+char gSfxCrashName[] = "crash";
+char gSfxWheelName[] = "wheel";
+char gSfxWheel2Name[] = "wheel2";
+char gSfxWheel3Name[] = "wheel3";
+char gSfxBrake1Name[] = "brake1";
+char gSfxBrake2Name[] = "brake2";
+char gSfxHerbeName[] = "herbe";
+char gSfxVibreName[] = "vibre";
+char gSfxTerreName[] = "terre";
+char gSfxPontBoisName[] = "pont_bois";
+char gSfxCrissName[] = "criss";
+char gSfxHornName[] = "horn";
+char gSfxLfoName[] = "lfo";
+char gSfxCri1Name[] = "cri1";
+char gSfxCri2Name[] = "cri2";
+char gSfxCri3Name[] = "cri3";
+char gSfxCri4Name[] = "cri4";
+char gSfxChutePiloteName[] = "chute_pilote";
+char gSfxGlisseName[] = "glisse";
+char gSfxStartName[] = "start";
+char gSfxStart2Name[] = "start2";
+char gSfxAlarmName[] = "alarm";
+char gSfxCheckpointName[] = "checkpoint";
+char gSfxFinishName[] = "finish";
+char gSfxIdleName[] = "idle";
+char gSfxIdle2Name[] = "idle2";
+char gSfxB18Name[] = "b18";
+char gSfxB19Name[] = "b19";
+char gSfxB20Name[] = "b20";
+char gSfxB21Name[] = "b21";
+char gSfxB22Name[] = "b22";
+char gSfxB23Name[] = "b23";
+char gSfxB24Name[] = "b24";
+char gSfxB25Name[] = "b25";
+char gSfxB26Name[] = "b26";
+char gSfxB27Name[] = "b27";
+char gSfxB28Name[] = "b28";
+char gSfxB29Name[] = "b29";
+char gSfxB30Name[] = "b30";
+char gSfxB31Name[] = "b31";
+char gSfxB32Name[] = "b32";
+char gSfxB33Name[] = "b33";
+char gSfxB34Name[] = "b34";
+char gSfxB35Name[] = "b35";
+char gSfxB36Name[] = "b36";
+char gSfxB37Name[] = "b37";
+char gSfxB38Name[] = "b38";
+char gSfxB39Name[] = "b39";
+char gSfxB40Name[] = "b40";
+char gSfxB41Name[] = "b41";
+char gSfxThreeName[] = "three";
+char gSfxTwoName[] = "two";
+char gSfxOneName[] = "one";
+char gSfxGoName[] = "go";
+char gSfxTimeoutName[] = "timeout";
+char gSfxTryagainName[] = "tryagain";
+char gSfxWrongwayName[] = "wrongway";
+char gSfxRacecompletedName[] = "racecompleted";
+char gSfxRaceoverName[] = "raceover";
+char gSfxBestlapName[] = "bestlap";
+char gSfxFinallapName[] = "finallap";
+char gSfxGameoverName[] = "gameover";
+char gSfxNewrecordName[] = "newrecord";
+char gSfxYouwinName[] = "youwin";
+char gSfxYouloseName[] = "youlose";
+char gSfxWinnerName[] = "winner";
+char gSfxTopspeedName[] = "topspeed";
+char gSfxA6Name[] = "a6";
+char gSfxA47Name[] = "a47";
+char gSfxA17Name[] = "a17";
+char gSfxA45Name[] = "a45";
+char gSfxA46Name[] = "a46";
+char gSfxA54Name[] = "a54";
+char gSfxA60Name[] = "a60";
+char gSfxA58Name[] = "a58";
+char gSfxA57Name[] = "a57";
+char gSfxA56Name[] = "a56";
+char gSfxA55Name[] = "a55";
+char gSfxA59Name[] = "a59";
 // clang-format off
 SfxName gSfxRaceNames[94] = {
-    {D_800C7768, 0},
-    {D_800C7770, 1},
-    {D_800C7778, 2},
-    {D_800C7780, 3},
-    {D_800C778C, 4},
-    {D_800C7794, 5},
-    {D_800C779C, 7},
-    {D_800C77A4, 10},
-    {D_800C77AC, 96},
-    {D_800C77B4, 97},
-    {D_800C77BC, 92},
-    {D_800C77C4, 93},
-    {D_800C77CC, 94},
-    {D_800C77D8, 95},
-    {D_800C77E4, 84},
-    {D_800C77EC, 87},
-    {D_800C77F4, 88},
-    {D_800C77FC, 89},
-    {D_800C7804, 90},
-    {D_800C780C, 85},
-    {D_800C7814, 86},
-    {D_800C781C, 98},
-    {D_800C7824, 100},
-    {D_800C782C, 101},
-    {D_800C7834, 102},
-    {D_800C7840, 99},
-    {D_800C7848, 103},
-    {D_800C7850, 104},
-    {D_800C7854, 105},
-    {D_800C785C, 106},
-    {D_800C7864, 107},
-    {D_800C786C, 108},
-    {D_800C7874, 109},
-    {D_800C7884, 110},
-    {D_800C788C, 66},
-    {D_800C7894, 67},
-    {D_800C789C, 68},
-    {D_800C78A4, 69},
-    {D_800C78B0, 65606},
-    {D_800C78B8, 72},
-    {D_800C78C0, 73},
-    {D_800C78C8, 13},
-    {D_800C78CC, 14},
-    {D_800C78D0, 15},
-    {D_800C78D4, 16},
-    {D_800C78D8, 17},
-    {D_800C78DC, 18},
-    {D_800C78E0, 19},
-    {D_800C78E4, 20},
-    {D_800C78E8, 21},
-    {D_800C78EC, 22},
-    {D_800C78F0, 23},
-    {D_800C78F4, 24},
-    {D_800C78F8, 25},
-    {D_800C78FC, 26},
-    {D_800C7900, 27},
-    {D_800C7904, 28},
-    {D_800C7908, 29},
-    {D_800C790C, 30},
-    {D_800C7910, 31},
-    {D_800C7914, 32},
-    {D_800C7918, 33},
-    {D_800C791C, 34},
-    {D_800C7920, 35},
-    {D_800C7924, 36},
-    {D_800C7928, 37},
-    {D_800C7930, 38},
-    {D_800C7934, 39},
-    {D_800C7938, 40},
-    {D_800C793C, 41},
-    {D_800C7944, 42},
-    {D_800C7950, 43},
-    {D_800C795C, 47},
-    {D_800C796C, 48},
-    {D_800C7978, 52},
-    {D_800C7980, 56},
-    {D_800C798C, 57},
-    {D_800C7998, 58},
-    {D_800C79A4, 53},
-    {D_800C79AC, 54},
-    {D_800C79B4, 45},
-    {D_800C79BC, 44},
-    {D_800C79C8, 55},
-    {D_800C79CC, 51},
-    {D_800C79D0, 46},
-    {D_800C79D4, 49},
-    {D_800C79D8, 50},
-    {D_800C79DC, 63},
-    {D_800C79E0, 59},
-    {D_800C79E4, 60},
-    {D_800C79E8, 61},
-    {D_800C79EC, 62},
-    {D_800C79F0, 64},
-    {D_800C79F4, 65},
+    {gSfxBackName, 0},
+    {gSfxCancelName, 1},
+    {gSfxClackName, 2},
+    {gSfxContinueName, 3},
+    {gSfxDeplettName, 4},
+    {gSfxFocusName, 5},
+    {gSfxSelectName, 7},
+    {gSfxTicticName, 10},
+    {gSfxLand1Name, 96},
+    {gSfxLand2Name, 97},
+    {gSfxChoc1Name, 92},
+    {gSfxChoc2Name, 93},
+    {gSfxChocGraveName, 94},
+    {gSfxRoulemanName, 95},
+    {gSfxDerapName, 84},
+    {gSfxCrashName, 87},
+    {gSfxWheelName, 88},
+    {gSfxWheel2Name, 89},
+    {gSfxWheel3Name, 90},
+    {gSfxBrake1Name, 85},
+    {gSfxBrake2Name, 86},
+    {gSfxHerbeName, 98},
+    {gSfxVibreName, 100},
+    {gSfxTerreName, 101},
+    {gSfxPontBoisName, 102},
+    {gSfxCrissName, 99},
+    {gSfxHornName, 103},
+    {gSfxLfoName, 104},
+    {gSfxCri1Name, 105},
+    {gSfxCri2Name, 106},
+    {gSfxCri3Name, 107},
+    {gSfxCri4Name, 108},
+    {gSfxChutePiloteName, 109},
+    {gSfxGlisseName, 110},
+    {gSfxStartName, 66},
+    {gSfxStart2Name, 67},
+    {gSfxAlarmName, 68},
+    {gSfxCheckpointName, 69},
+    {gSfxFinishName, 65606},
+    {gSfxIdleName, 72},
+    {gSfxIdle2Name, 73},
+    {gSfxB18Name, 13},
+    {gSfxB19Name, 14},
+    {gSfxB20Name, 15},
+    {gSfxB21Name, 16},
+    {gSfxB22Name, 17},
+    {gSfxB23Name, 18},
+    {gSfxB24Name, 19},
+    {gSfxB25Name, 20},
+    {gSfxB26Name, 21},
+    {gSfxB27Name, 22},
+    {gSfxB28Name, 23},
+    {gSfxB29Name, 24},
+    {gSfxB30Name, 25},
+    {gSfxB31Name, 26},
+    {gSfxB32Name, 27},
+    {gSfxB33Name, 28},
+    {gSfxB34Name, 29},
+    {gSfxB35Name, 30},
+    {gSfxB36Name, 31},
+    {gSfxB37Name, 32},
+    {gSfxB38Name, 33},
+    {gSfxB39Name, 34},
+    {gSfxB40Name, 35},
+    {gSfxB41Name, 36},
+    {gSfxThreeName, 37},
+    {gSfxTwoName, 38},
+    {gSfxOneName, 39},
+    {gSfxGoName, 40},
+    {gSfxTimeoutName, 41},
+    {gSfxTryagainName, 42},
+    {gSfxWrongwayName, 43},
+    {gSfxRacecompletedName, 47},
+    {gSfxRaceoverName, 48},
+    {gSfxBestlapName, 52},
+    {gSfxFinallapName, 56},
+    {gSfxGameoverName, 57},
+    {gSfxNewrecordName, 58},
+    {gSfxYouwinName, 53},
+    {gSfxYouloseName, 54},
+    {gSfxWinnerName, 45},
+    {gSfxTopspeedName, 44},
+    {gSfxA6Name, 55},
+    {gSfxA47Name, 51},
+    {gSfxA17Name, 46},
+    {gSfxA45Name, 49},
+    {gSfxA46Name, 50},
+    {gSfxA54Name, 63},
+    {gSfxA60Name, 59},
+    {gSfxA58Name, 60},
+    {gSfxA57Name, 61},
+    {gSfxA56Name, 62},
+    {gSfxA55Name, 64},
+    {gSfxA59Name, 65},
 };
-char D_800C7CE8[] = "accel";
-char D_800C7CF0[] = "decel";
-char D_800C7CF8[] = "accel2";
-char D_800C7D00[] = "decel2";
-char D_800C7D08[] = "freeWheel";
-SfxName D_800C7D14[5] = {
-    {D_800C7CE8, 74},
-    {D_800C7CF0, 78},
-    {D_800C7CF8, 75},
-    {D_800C7D00, 79},
-    {D_800C7D08, 83},
+char gSfxAccelName[] = "accel";
+char gSfxDecelName[] = "decel";
+char gSfxAccel2Name[] = "accel2";
+char gSfxDecel2Name[] = "decel2";
+char gSfxFreeWheelName[] = "freeWheel";
+SfxName gSfxDirtBikeNames[5] = {
+    {gSfxAccelName, 74},
+    {gSfxDecelName, 78},
+    {gSfxAccel2Name, 75},
+    {gSfxDecel2Name, 79},
+    {gSfxFreeWheelName, 83},
 };
-char D_800C7D3C[] = "acc2";
-char D_800C7D44[] = "acc3";
-char D_800C7D4C[] = "acc4";
-char D_800C7D54[] = "dec2";
-char D_800C7D5C[] = "dec3";
-char D_800C7D64[] = "dec4";
-SfxName D_800C7D6C[8] = {
-    {D_800C7CE8, 74},
-    {D_800C7D3C, 75},
-    {D_800C7D44, 76},
-    {D_800C7D4C, 77},
-    {D_800C7CF0, 78},
-    {D_800C7D54, 79},
-    {D_800C7D5C, 80},
-    {D_800C7D64, 81},
+char gSfxAcc2Name[] = "acc2";
+char gSfxAcc3Name[] = "acc3";
+char gSfxAcc4Name[] = "acc4";
+char gSfxDec2Name[] = "dec2";
+char gSfxDec3Name[] = "dec3";
+char gSfxDec4Name[] = "dec4";
+SfxName gSfxRoadBikeNames[8] = {
+    {gSfxAccelName, 74},
+    {gSfxAcc2Name, 75},
+    {gSfxAcc3Name, 76},
+    {gSfxAcc4Name, 77},
+    {gSfxDecelName, 78},
+    {gSfxDec2Name, 79},
+    {gSfxDec3Name, 80},
+    {gSfxDec4Name, 81},
 };
-char D_800C7DAC[] = "glassbrk";
-char D_800C7DB8[] = "select2";
-char D_800C7DC0[] = "title";
-char D_800C7DC8[] = "vent1";
-char D_800C7DD0[] = "mrwt";
+char gSfxGlassbrkName[] = "glassbrk";
+char gSfxSelect2Name[] = "select2";
+char gSfxTitleName[] = "title";
+char gSfxVent1Name[] = "vent1";
+char gSfxMrwtName[] = "mrwt";
 SfxName gSfxMenuNames[13] = {
-    {D_800C7768, 0},
-    {D_800C7770, 1},
-    {D_800C7778, 2},
-    {D_800C7780, 3},
-    {D_800C778C, 4},
-    {D_800C7794, 5},
-    {D_800C7DAC, 6},
-    {D_800C779C, 7},
-    {D_800C7DB8, 11},
-    {D_800C7DC0, 8},
-    {D_800C7DC8, 9},
-    {D_800C77A4, 10},
-    {D_800C7DD0, 12},
+    {gSfxBackName, 0},
+    {gSfxCancelName, 1},
+    {gSfxClackName, 2},
+    {gSfxContinueName, 3},
+    {gSfxDeplettName, 4},
+    {gSfxFocusName, 5},
+    {gSfxGlassbrkName, 6},
+    {gSfxSelectName, 7},
+    {gSfxSelect2Name, 11},
+    {gSfxTitleName, 8},
+    {gSfxVent1Name, 9},
+    {gSfxTicticName, 10},
+    {gSfxMrwtName, 12},
 };
-char D_800C7E40[] = "traffic";
-char D_800C7E48[] = "cross1";
-char D_800C7E50[] = "cross2";
-char D_800C7E58[] = "scross1";
-char D_800C7E60[] = "scross2";
-char D_800C7E68[] = "fstyle";
-char D_800C7E70[] = "trial";
-char D_800C7E78[] = "speed1";
-char D_800C7E80[] = "speed2";
-char D_800C7E88[] = "dragster";
+char gSfxBankTrafficName[] = "traffic";
+char gSfxBankCross1Name[] = "cross1";
+char gSfxBankCross2Name[] = "cross2";
+char gSfxBankScross1Name[] = "scross1";
+char gSfxBankScross2Name[] = "scross2";
+char gSfxBankFstyleName[] = "fstyle";
+char gSfxBankTrialName[] = "trial";
+char gSfxBankSpeed1Name[] = "speed1";
+char gSfxBankSpeed2Name[] = "speed2";
+char gSfxBankDragsterName[] = "dragster";
 SfxBank gSfxBanks[11] = {
-    {(int)D_800C7E40, 5, 0, 14, 8, D_800C7D6C},
-    {(int)D_800C7E40, 5, 0, 15, 8, D_800C7D6C},
-    {(int)D_800C7E48, 1, 0, -1, 5, D_800C7D14},
-    {(int)D_800C7E50, 1, 1, -1, 5, D_800C7D14},
-    {(int)D_800C7E58, 2, 0, -1, 5, D_800C7D14},
-    {(int)D_800C7E60, 2, 1, -1, 5, D_800C7D14},
-    {(int)D_800C7E68, 4, 0, -1, 5, D_800C7D14},
-    {(int)D_800C7E70, 3, 0, -1, 5, D_800C7D14},
-    {(int)D_800C7E78, 5, 0, -1, 8, D_800C7D6C},
-    {(int)D_800C7E80, 5, 1, -1, 8, D_800C7D6C},
-    {(int)D_800C7E88, 6, 0, -1, 8, D_800C7D6C},
+    {(int)gSfxBankTrafficName, 5, 0, 14, 8, gSfxRoadBikeNames},
+    {(int)gSfxBankTrafficName, 5, 0, 15, 8, gSfxRoadBikeNames},
+    {(int)gSfxBankCross1Name, 1, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankCross2Name, 1, 1, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankScross1Name, 2, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankScross2Name, 2, 1, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankFstyleName, 4, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankTrialName, 3, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)gSfxBankSpeed1Name, 5, 0, -1, 8, gSfxRoadBikeNames},
+    {(int)gSfxBankSpeed2Name, 5, 1, -1, 8, gSfxRoadBikeNames},
+    {(int)gSfxBankDragsterName, 6, 0, -1, 8, gSfxRoadBikeNames},
 };
 // clang-format on
 

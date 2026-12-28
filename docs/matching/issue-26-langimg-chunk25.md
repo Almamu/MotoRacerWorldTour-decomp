@@ -191,12 +191,12 @@ the `do` around the `TimeSplit` block, 232); the stack arguments'
 ## Group D52
 
 `GameMenuFillResultPages` 108 to 101 aligned (1551 built), still
-parked: `D_800C5118` (`"%d %s"`) declared with its size,
-`extern char D_800C5118[6];`. At 6 bytes it is small to cc1 (the
+parked: `gGameMenuIntStrFormat` (`"%d %s"`) declared with its size,
+`extern char gGameMenuIntStrFormat[6];`. At 6 bytes it is small to cc1 (the
 target's `-G8`), so its address costs one instruction, and the call
 using it schedules as the original's. Each of the other strings of 8
-bytes or less (`D_800C4FE0`, `D_800C5114`, `D_800C5274`, `D_800C5374`,
-`D_800C53A0`) sized alone, or in any combination with it: 101 to 174.
+bytes or less (`gGameMenuEndMenuName`, `gGameMenuIntFormat`, `gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat`,
+`gGameMenuParenFormat`) sized alone, or in any combination with it: 101 to 174.
 Every string sized: 174. chunk_24's other use of the same string
 doesn't need the size.
 
@@ -206,7 +206,7 @@ doesn't need the size.
 original only, within the time. The aligned diff has 70 hunks: the
 cards' four spill slots (`0xF0`-`0xFC`) rotated by one, `$fp`'s `0` set
 after the slots' stores, the `TimeSplit` arm's `-0x800` rebuilt, the
-four `D_800C5274` calls' `lui` before the stack argument's `sw`, and
+four `gGameMenuNameParenFormat` calls' `lui` before the stack argument's `sw`, and
 from 0xA24 on the duel's arm with `gGameState` in `$s1` and the slot in
 `$s0` (the original's `$s0`/`$s2`), its `addu $s1, $v0` copy in `$a3`.
 
@@ -219,7 +219,7 @@ aligned diff with registers ignored) 5 left.
   after the first loop (`u32 first = -1;`): its pseudo comes after the
   loop's three hoisted addresses, so its slot is 0xFC and theirs
   0xF0-0xF8, as the original's (92).
-- **The four `D_800C5274` calls.** `BIKENAME25` reads the name and the
+- **The four `gGameMenuNameParenFormat` calls.** `BIKENAME25` reads the name and the
   number into locals before the call: the format's `lui` and both loads
   come before the stack stores, as the original's (85). Through casts
   or an `int *` the loads stay where they were.
@@ -235,7 +235,7 @@ aligned diff with registers ignored) 5 left.
   declared first or the bikes read later change nothing. The
   `TimeSplit` arm's `-0x800` (CSE's path takes the `done[k]` arm where
   the original takes the `else`), `n = 0` scheduled two insns early,
-  `D_800C5118`'s `lui`, and `-0x800` in `$s2`/`$s4` in the bike arm.
+  `gGameMenuIntStrFormat`'s `lui`, and `-0x800` in `$s2`/`$s4` in the bike arm.
 
 
 ## Group D63: `GameMenuFillResultPages` (56 to 1 aligned)
@@ -263,10 +263,10 @@ Still parked, 1551 instructions; 2 differ (one pair in the other order).
 - **`n = 0`** written after `strupr`, just before its loop: the
   scheduler puts `$fp`'s zero after the first call's arguments, as the
   original's (2 to 1). Anywhere before the first call it came first.
-- Left: in the bike arm's team line, `lui $a3, %hi(D_800C5118)` comes
+- Left: in the bike arm's team line, `lui $a3, %hi(gGameMenuIntStrFormat)` comes
   after the count's `lw $t1, 0x10($v1)` (the original's has it before).
   Tried: the text or the count in locals first, the format in a local,
-  `&D_800C5118[0]`, the count through `(D_800C9EE0 + b->m_50)`, the
+  `&gGameMenuIntStrFormat[0]`, the count through `(D_800C9EE0 + b->m_50)`, the
   format sized 2 or 8 (the same), unsized or sized 9 (the whole address
   moves first, 9), `b->m_50` in a local (31). Without `sched1` the
   registers change, so the order comes from sched2's tie between the
@@ -274,7 +274,7 @@ Still parked, 1551 instructions; 2 differ (one pair in the other order).
 
 ## Group D65: `GameMenuFillResultPages` (1 aligned to a match)
 
-The last pair, the team line's `lui $a3, %hi(D_800C5118)` before the
+The last pair, the team line's `lui $a3, %hi(gGameMenuIntStrFormat)` before the
 count's `lw $t1, 0x10($v1)` in the original, came from sched1, not
 sched2. The original's address is split (`lui`, the count's `lw`,
 `addiu`), so the D52 size (one `la`) could never give it. Unsized, the
@@ -283,7 +283,7 @@ insn of the count's chain, and losing each tie to them, since it was
 expanded before the count's `lw` of `b->m_50`: it went to the block's
 top and took `$a3` from the index. `Mr3Text`'s result and the count read
 into locals first (`s8 *t = Mr3Text(o->m_138, 4); int c =
-D_800C9EE0[b->m_50].m_10;`), with `D_800C5118[]` unsized: a match.
+D_800C9EE0[b->m_50].m_10;`), with `gGameMenuIntStrFormat[]` unsized: a match.
 Of the six orders tried (count, format, text in locals), only the text
 then the count gave it; the format in a local after them, the same;
 count first, or the format first, 30-40 aligned. No workarounds.

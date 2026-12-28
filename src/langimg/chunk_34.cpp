@@ -42,36 +42,37 @@ struct Times34x5 {
 extern int D_800D5F6C;
 extern int D_800D5F68;
 extern int D_800D5FC0; // a count per racer
-extern char D_800C685C[];
-extern char D_800C686C[];
+extern char gMr3ReplayPresentName[];
+extern char gMr3ReplayStartingName[];
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
 extern int D_800D5F30;
-extern char D_800C687C[];
-extern char D_800C688C[];
-extern char D_800C689C[];
+extern char gMr3ReplayBestLapName[];
+extern char gMr3ReplayClasTourName[];
+extern char gMr3ReplayReplayName[];
 extern int D_800D5FC8;
 extern int D_800CAF80, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
 extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
 extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
 extern int *gGameFlagPtrs[];
-extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
+extern char gMr3FinalPositionName[], gMr3PointsRankingName[], gMr3EndOfRaceStatusName[],
+    gMr3BonusName[], gMr3UpdateTop5Name[];
 }
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",
 // "PointsRanking", "Bonus"), and they're this file's data, before chunk_35's.
 // The extern declarations above come first, so none is taken for small data.
-char D_800C6818[] = "FinalPosition";
-char D_800C6828[] = "PointsRanking";
-char D_800C6838[] = "EndOfRaceStatus";
-char D_800C6848[] = "Bonus";
-char D_800C6850[] = "UpdateTop5";
-char D_800C685C[] = "Replay_Present";
-char D_800C686C[] = "Replay_Starting";
-char D_800C687C[] = "Replay_BestLap";
-char D_800C688C[] = "Replay_ClasTour";
-char D_800C689C[] = "Replay_Replay";
+char gMr3FinalPositionName[] = "FinalPosition";
+char gMr3PointsRankingName[] = "PointsRanking";
+char gMr3EndOfRaceStatusName[] = "EndOfRaceStatus";
+char gMr3BonusName[] = "Bonus";
+char gMr3UpdateTop5Name[] = "UpdateTop5";
+char gMr3ReplayPresentName[] = "Replay_Present";
+char gMr3ReplayStartingName[] = "Replay_Starting";
+char gMr3ReplayBestLapName[] = "Replay_BestLap";
+char gMr3ReplayClasTourName[] = "Replay_ClasTour";
+char gMr3ReplayReplayName[] = "Replay_Replay";
 
 // The run's bike k, or 0
 static inline RaceEntry *Bike34At(Race *r, int k) {
@@ -272,7 +273,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
             if (o->m_race->m_1E24[0] != -1) {
                 k = o->m_race->m_placeOf[o->m_race->m_1E24[0]];
             }
-            Mr3SetVar(o, D_800C6818, &D_800D5F04, k);
+            Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, k);
         }
         ReplayInputAddEvent(o->m_308, 9, 0);
         D_800D5EC4 = !ok;
@@ -345,10 +346,10 @@ void Mr3RaceOver(CModuleMr3 *o) {
                 (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
             }
             RaceRankByPoints(o->m_race);
-            Mr3SetVar(o, D_800C6828, &D_800D5F08, RaceRankOf(o->m_race, 0));
+            Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08, RaceRankOf(o->m_race, 0));
         }
         o->m_race->m_1E10 = ok ? 2 : 1;
-        Mr3SetVar(o, D_800C6838, &D_800D5EF8, o->m_race->m_1E10);
+        Mr3SetVar(o, gMr3EndOfRaceStatusName, &D_800D5EF8, o->m_race->m_1E10);
         if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
             int k = o->m_race->m_1E24[0];
 
@@ -394,7 +395,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
                 }
             }
             if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
-                Mr3SetVar(o, D_800C6848, &D_800D5F0C, s);
+                Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, s);
                 gGameFlagIndex = s;
             }
         }
@@ -469,7 +470,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
                 GameMenuKey *e;
                 GameMenuKey *f;
 
-                Mr3SetVar(o, D_800C6850, &D_800D5EF4, o->m_race->m_1E39);
+                Mr3SetVar(o, gMr3UpdateTop5Name, &D_800D5EF4, o->m_race->m_1E39);
                 n = o->m_B8;
                 if (LIST34(n)->m_count > 0) {
                     if (D_800D5FC8 != -1) {
@@ -532,9 +533,9 @@ int Mr3NextIntroSeq(CModuleMr3 *o) {
                 int x = o->m_498->m_seqs[k]->m_14;
 
                 if (k == 2) {
-                    GameMenuShowCaption(o->m_B8, D_800C685C, x, 1, 0, 0, 1);
+                    GameMenuShowCaption(o->m_B8, gMr3ReplayPresentName, x, 1, 0, 0, 1);
                 } else if (k == 7) {
-                    GameMenuShowCaption(o->m_B8, D_800C686C, x, 1, 0, 1, 1);
+                    GameMenuShowCaption(o->m_B8, gMr3ReplayStartingName, x, 1, 0, 1, 1);
                 }
             }
             o->m_438[0] = 2;
@@ -767,7 +768,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
                 i--;
             } while (i >= 0);
             if (o->m_race->m_lapTimes[k][b->m_lap] < best) {
-                GameMenuShowCaption(o->m_B8, D_800C687C, 5000, 1, k, 0, 1);
+                GameMenuShowCaption(o->m_B8, gMr3ReplayBestLapName, 5000, 1, k, 0, 1);
             }
         }
         {
@@ -809,9 +810,9 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
             }
             if (b->m_43 != -1) {
                 if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-                    GameMenuShowCaption(o->m_B8, D_800C688C, 7000, 0, b->m_lap, 0, 1);
+                    GameMenuShowCaption(o->m_B8, gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0, 1);
                 } else {
-                    GameMenuShowCaption(o->m_B8, D_800C689C, 3000, 1, k, 0, 1);
+                    GameMenuShowCaption(o->m_B8, gMr3ReplayReplayName, 3000, 1, k, 0, 1);
                 }
             }
         }

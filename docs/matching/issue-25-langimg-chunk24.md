@@ -15,8 +15,8 @@ vtable at 0x68):
 - the scene's current definition (0xA80, or 0xA84 in the modes 1 and 4)
   compared by name with four and passed to the screen it fills
   (`GameMenuFillScore`);
-- screens filled per racer (`sprintf`'s names `D_800C501C`, `D_800C5010`,
-  `D_800C5034`, `D_800C5138`, and `CobjetListFind` for the entries):
+- screens filled per racer (`sprintf`'s names `gGameMenuNameItemFormat`, `gGameMenuNumberItemFormat`,
+  `gGameMenuScoreItemFormat`, `gGameMenuOvItemFormat`, and `CobjetListFind` for the entries):
   three-letter names from the run's slots at 0x1E3C (`GameMenuFillTop5`),
   the lines for the run's bikes by place (`GameMenuFillChamp`,
   `GameMenuFillEndRace`: their names, place, time from `TimeSplit` or a

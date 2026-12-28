@@ -283,7 +283,7 @@ original's bytes there, in order. The first was chunk_27's
   what precedes it is the previous file's (its last globals, then its
   vtables, as GCC writes those at the end). So chunk_01's data starts at
   0x800C48D0 (the colours, then its strings), chunk_38's at 0x800C6AE0
-  (its name, `D_800C6AD4`, ends chunk_37b's); each defines `static int
+  (its name, `gMr3CurMotoXItem`, ends chunk_37b's); each defines `static int
   sColours[4]` first. The others say the same for files not yet split
   so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
   by the colours at 0x800C7F94 is the last global of the file before
@@ -301,7 +301,7 @@ original's bytes there, in order. The first was chunk_27's
   the file doesn't already.
 - **A string read twice but stored once** is one object, not two literals:
   a named `char x[] = "...";` (chunk_22's `gPageListName`, chunk_69's
-  `D_800C92CC`), or a block-scope `static char` for the function that
+  `gMenuBdVitesseName`), or a block-scope `static char` for the function that
   reads it. A literal in an inline function is one object for all its
   inlined copies, written out at the first (chunk_69's `Time69`, four
   calls, its two formats once each).

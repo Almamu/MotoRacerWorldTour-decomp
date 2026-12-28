@@ -72,7 +72,7 @@ extern int D_800D5F6C;
 extern int gHudLayouts;
 Pic37 *HudLayoutFind(int l, int a, int b, int c);
 void HudLayoutInherit(Pic37 *p);
-extern int D_800C6AB0[];                   // "n_motoX"
+extern int gMr3MotoXItem[];                // "n_motoX"
 extern int D_800CB400;                     // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
@@ -200,7 +200,7 @@ extern int D_800D5E70; // a record table, addressed as one la
 extern int gGameRecords, D_800D53E0;
 typedef u8 Rec38s[0x98];
 extern int D_800D4974; // each player's automatic setting, declared small (one la)
-extern Name38 D_800C6AD4_38 asm("D_800C6AD4"); // "n_curmotoX"
+extern Name38 D_800C6AD4_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
@@ -829,7 +829,7 @@ void Mr3SetupStaticInit(void) {
 }
 
 /* chunk_38's name, the last of this file's .data (0x800C6AD4): its 11 bytes copied as a block */
-char D_800C6AD4[11] = "n_curmotoX";
+char gMr3CurMotoXItem[11] = "n_curmotoX";
 
 /* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), under names of their own
  * so the order is theirs: Mr3SetupStaticInit's users count, the object it constructs (0x30 bytes, on

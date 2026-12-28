@@ -40,7 +40,7 @@ CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on thi
 }
 
 extern "C" {
-extern char D_800C5E30[];
+extern char gCModuleMr3Name[];
 extern int D_800C71BC;
 void BikeControlsInit(void *p);
 }
@@ -118,7 +118,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     o->m_458 = 0;
     o->m_460 = 0;
     o->m_464 = 0;
-    CModuleSetName(o, D_800C5E30);
+    CModuleSetName(o, gCModuleMr3Name);
     o->m_358 = 0;
     o->m_308 = 0;
     o->m_308 = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
@@ -407,11 +407,11 @@ int gRace_def __asm__("gRace") = 0;
 extern int D_800CB1BC; // how many times each was constructed
 extern int D_800CAFAC;
 extern int D_800CAFA8;
-extern int gWorldViews;  // the two WorldViews (world.h): declared small, so its address is an la
-extern int gWorldView1;  // the second
-extern char *D_800C9E94; // names, by number
+extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
+extern int gWorldView1; // the second
+extern char *gTrackShortNames; // names, by number
 extern int D_800C5E2C;
-extern char D_800C5E3C[];
+extern char gVrmFileFormat[];
 
 void CModuleMr3Detach(CModuleMr3 *o) {
     int i;
@@ -486,7 +486,8 @@ void CModuleMr3FreeBikes(CModuleMr3 *o) {
 }
 
 char *Mr3VrmFileName(int i) {
-    sprintf(&D_800D4798, D_800C5E3C, *(char **)((u8 *)&D_800C9E94 + (i << 2)), D_800C5E2C);
+    sprintf(&D_800D4798, gVrmFileFormat, *(char **)((u8 *)&gTrackShortNames + (i << 2)),
+            D_800C5E2C);
     return &D_800D4798;
 }
 
@@ -540,8 +541,8 @@ void CModuleMr3StaticInit(void) {
 static int sColours[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C5E28 = 0;
 int *D_800C5E2C_def __asm__("D_800C5E2C") = &D_800C5E28;
-char D_800C5E30[] = "CModuleMr3";
-char D_800C5E3C[] = "Data\\Final\\%s%s.Vrm";
+char gCModuleMr3Name[] = "CModuleMr3";
+char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 extern "C" {
 void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
 void Mr3Start();
