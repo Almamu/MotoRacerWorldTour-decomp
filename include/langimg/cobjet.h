@@ -340,11 +340,6 @@ void CobjetListSetFlags(CobjetList *l, int set, int clear, int from, int to);
 void CobjetListFindTops(CobjetList *l);
 void CobjetListResolveTextures(CobjetList *l);
 void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b, int kind);
-
-void *__builtin_new(size_t n);
-void __builtin_delete(void *p);
-void *__builtin_vec_new(size_t n);
-void __builtin_vec_delete(void *p);
 }
 
 #endif

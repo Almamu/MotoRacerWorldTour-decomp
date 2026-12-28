@@ -39,22 +39,17 @@ struct Times34x5 {
 // The race's records, the record to beat (race.h's m_1E3C)
 #define REC34(r) ((RecordTable *)(r)->m_1E3C)
 
-extern int D_800D5F6C;
-extern int D_800D5F68;
-extern int D_800D5FC0; // a count per racer
 extern char gMr3ReplayPresentName[];
 extern char gMr3ReplayStartingName[];
 // mr3.h's Mr3ShowFinish, called with the entry's index too: the calls set $a2
 int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b, int k) __asm__("Mr3ShowFinish");
-extern int D_800D5F30;
 extern char gMr3ReplayBestLapName[];
 extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
-extern int D_800D5FC8;
 extern int D_800CAF80, D_800CB190, D_800CB194[8];
 extern int *D_800C9EF4;
-extern int gGameCurChamp, D_800D4948, D_800D4950, D_800D4954, D_800D495C, gGameFlagIndex;
-extern int D_800D5EC4, D_800D5EF4, D_800D5EF8, D_800D5F04, D_800D5F08, D_800D5F0C, D_800D5F84[5];
+extern int gGameCurChamp;
+extern int D_800D5F84[5];
 extern int *gGameFlagPtrs[];
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[], gMr3EndOfRaceStatusName[],
     gMr3BonusName[], gMr3UpdateTop5Name[];

@@ -62,9 +62,6 @@ int gDashboardDef_def[13] __asm__("gDashboardDef") = {
     0,          0,          0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0,
 };
 
-void __builtin_delete(void *p);
-void __builtin_vec_delete(void *p);
-
 // A colour stored where it isn't aligned
 struct Packed56 {
     int v;
@@ -101,7 +98,6 @@ struct Item56 {
     u8 m_01; // its kind
 };
 extern u32 D_800D49F0;
-extern int D_800D49A4;
 extern short gProgressGauge[4];
 // Twelve bytes, no constructor
 struct Pod12 {

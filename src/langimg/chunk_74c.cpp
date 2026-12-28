@@ -11,6 +11,7 @@
 #include "langimg/sdf.h"
 #include "langimg/music.h"
 #include "cdaudio.h"
+#include "langimg/sfx.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -34,10 +35,8 @@ extern Display *gDisplayArr[] asm("gDisplay");
 // Read as an array: its address's high half built apart (lui, lw)
 extern int gSpeedUnitsArr[] asm("gSpeedUnits");
 
-void SfxQuit(void);
 void StopCallback(void);
 void FlushCache(void);
-void SfxInit(void);
 void ThrowStub(void);
 void TerminateStub(void);
 }

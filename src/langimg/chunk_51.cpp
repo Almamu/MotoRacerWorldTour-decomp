@@ -24,8 +24,6 @@ void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 
 extern "C" {
 
-void *__builtin_new(unsigned int n);
-void __builtin_delete(void *p);
 int DisplayBaseEntry7(void);
 int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);

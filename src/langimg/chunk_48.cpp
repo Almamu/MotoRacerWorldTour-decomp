@@ -43,8 +43,6 @@ extern int gTrafficPatternScripts;
 extern int gTrafficScriptSpeed;
 extern int gTrafficScriptLane;
 extern int gTrafficScriptNext;
-
-int abs(int x);
 }
 
 TrackSection *TrackSectionAt(TrackSections *l, int i) {

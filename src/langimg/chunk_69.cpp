@@ -29,7 +29,6 @@ extern TrackClassTable gSetupBankByClass;
 extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];
 extern int D_800C94C8;
-extern int gSpeedUnits; // the units: 0 mph, 1 km/h (SpeedInUnits)
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char gMenuIntFormat[];
@@ -846,7 +845,6 @@ char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
 extern "C" {
 
 void MenuStartCheatKey();
-extern int D_800D5F0C;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss"; gMenuData
 // aligned to 8)
 extern int gMenuDataRefs;

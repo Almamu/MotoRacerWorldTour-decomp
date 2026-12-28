@@ -252,7 +252,7 @@ int CModuleDraw(CModule *o) {
    GameMenuOptionKey on, the game menu's functions are another file's: chunk_24. */
 // clang-format off
 #define VT23(fn) {0, 0, (int (*)(void *))fn}
-ModuleVtEntry gCModuleVtable[25] = {
+VtEntry gCModuleVtable[25] = {
     {0, 0, 0},
     VT23(CModuleDelete),
     VT23(CModuleCreate),

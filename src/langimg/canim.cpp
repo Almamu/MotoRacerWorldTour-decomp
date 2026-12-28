@@ -21,10 +21,6 @@
  * matches with chunk_50's flags (-fmove-all-movables).
  * (docs/matching/issue-50-langimg-chunk49.md) */
 
-extern "C" {
-int abs(int x);
-}
-
 // The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md ".bss")
 int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
@@ -1245,8 +1241,6 @@ extern "C" {
 // (docs/decomp.md, "Renaming")
 void PosFromVec_51(SVECTOR *d, Vector3 *s);
 
-void *__builtin_new(unsigned int n);
-void __builtin_vec_delete(void *p);
 // A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
 #define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
 // SVecAddTo returns its destination, but CanimVertexApplyKey and CanimVertexUpdate were built against a

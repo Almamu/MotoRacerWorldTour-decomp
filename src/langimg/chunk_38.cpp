@@ -24,6 +24,7 @@
 #include "langimg/mesh.h"
 #include "langimg/controls.h"
 #include "langimg/replay.h"
+#include "langimg/racehud.h"
 
 // An entry's rider state (race.h types its first word, m_3EC)
 #define RIDER38(o) ((RiderState *)&(o)->m_3EC)
@@ -67,7 +68,6 @@ struct Bump38 {
     u8 m_20[8]; // each surface's map
 };
 
-extern int D_800D5F6C, D_800D5F44, gGameRaceFlags, D_800D5EC4;
 // The records tables (0x98 bytes a track), declared small: each addressed as one la
 // Reached with lui here and with $gp by the old chunk_39's code (its --small-externs), so a second
 // name for the lui: ASPSX reached a symbol with lui until it knew its size, and evidently learned
@@ -1083,7 +1083,6 @@ struct Lnk39 {
     u8 m_0C[0x28];
     u8 m_34;
 };
-void BikeControlsNewFrame(BikeControls *e);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 /* The table itself, the first of this file's .data (0x800C6FD8), before the functions' literals */
 short D_800C6FD8[218] = {
@@ -1104,12 +1103,9 @@ short D_800C6FD8[218] = {
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
 void TrafficMakeWay(int a, RaceEntry *b, Track *c);
-extern int D_800D5F6C;
-extern int D_800D5FC8;
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
-extern void *gTrickMsg;
 extern void *gHud;
 extern int D_800C7570;
 extern int D_800C75D0[];
@@ -1120,11 +1116,8 @@ extern s8 D_800C75F7;
 extern Trick39 D_800C72C0[];
 extern char gTrickPointsFormat[];
 void RaceEntryAnimate(RaceEntry *o, u8 *p);
-void TrickMsgShow(void *h, int i, int k);
-void TrickMsgSetState(void *h, int i, int a, int t, int v);
 int SfxPlay(int id, int a);
 Text39 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-int sprintf(char *d, const char *f, ...);
 }
 
 void BikeControlsNewFrame(BikeControls *e) {
@@ -1905,7 +1898,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
                             o->m_3DD = e->m_0D + 26;
                             if (!still && !o->m_3D8) {
                                 if (o->m_43 != k && gTrickMsg) {
-                                    TrickMsgShow(gTrickMsg, o->m_43, o->m_3DD - 26);
+                                    TrickMsgShow((TrickMsg *)gTrickMsg, o->m_43, o->m_3DD - 26);
                                 }
                                 o->m_3D8 = gTimerGameTime;
                             }
@@ -1979,7 +1972,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
                 if (done) {
                     o->m_3D2 = t->m_04;
                     if (o->m_43 != -1 && gTrickMsg) {
-                        TrickMsgSetState(gTrickMsg, o->m_43, 3, 2000, o->m_3D2);
+                        TrickMsgSetState((TrickMsg *)gTrickMsg, o->m_43, 3, 2000, o->m_3D2);
                     }
                 }
             } else {
@@ -1997,7 +1990,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
 
                     o->m_3D2 = h;
                     if (o->m_43 != -1 && gTrickMsg) {
-                        TrickMsgSetState(gTrickMsg, o->m_43, 4, 2000, h);
+                        TrickMsgSetState((TrickMsg *)gTrickMsg, o->m_43, 4, 2000, h);
                     }
                     o->m_326++;
                 }

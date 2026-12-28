@@ -23,17 +23,12 @@
 #include "langimg/music.h"
 #include "langimg/skidmark.h"
 #include "langimg/traffic.h"
+#include "langimg/vtable.h"
 
 /* chunk_36 from Mr3StartIdle on, with GCSE again (GCC 2.91.66, -G8, split addresses;
  * docs/matching/issue-37-langimg-chunk36.md): Mr3EndMenuRanked matches only with it. */
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry36 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
 // An entry of the run's list at 0x1E3C (12 bytes)
 struct Ent36 {
     int m_00;
@@ -50,7 +45,7 @@ struct Slot36 {
     u8 m_00[4];
     int m_04;
     u8 m_08[4];
-    VtEntry36 *m_0C;
+    VtEntry *m_0C;
     int m_10;
     int m_14;
     u8 m_18[0x20];
@@ -60,10 +55,7 @@ struct Slot36 {
     int m_48;
 };
 
-extern int D_800D5F6C;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
-extern int D_800D5FC0;
-extern int D_800D5FC4;
 extern char gMr3EndTwoPlayersName[];
 extern char gMr3IntFormat[];
 extern char gMr3Score1Item[];
@@ -76,9 +68,6 @@ extern char gMr3QaEndName[];
 extern char gMr3Time1Item[];
 extern char gMr3Time2Item[];
 extern char gMr3EndRestartName[];
-extern int D_800D5FC8;
-extern int gGameFlagIndex;
-extern int D_800D5F2C;
 extern int *D_800C9EEC;
 int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
@@ -105,7 +94,7 @@ int Mr3EndMenu(CModuleMr3 *o) {
 
     if (!Mr3EndUpdate(o)) {
         if (!D_800D5F6C) {
-            VtEntry36 *v;
+            VtEntry *v;
 
             if (o->m_race->m_00 & 0xA8) {
                 char buf[32];
@@ -123,11 +112,11 @@ int Mr3EndMenu(CModuleMr3 *o) {
             } else {
                 GameMenuOpenMenu(o->m_B8, gMr3EndRestartReplayName, 6, 0);
             }
-            v = (VtEntry36 *)&o->m_vtable[22];
+            v = (VtEntry *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
             r = 1;
             o->m_380 = 0;
-            v = (VtEntry36 *)&o->m_vtable[24];
+            v = (VtEntry *)&o->m_vtable[24];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
             Mr3EndRace(o);
@@ -152,7 +141,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
 
     if (!Mr3EndUpdate(o)) {
         if (!D_800D5F6C) {
-            VtEntry36 *v;
+            VtEntry *v;
             int place = RaceRankOf(o->m_race, 0);
 
             switch (gGameMode) {
@@ -225,10 +214,10 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
                 }
                 break;
             }
-            v = (VtEntry36 *)&o->m_vtable[22];
+            v = (VtEntry *)&o->m_vtable[22];
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
             r = 1;
-            v = (VtEntry36 *)&o->m_vtable[24];
+            v = (VtEntry *)&o->m_vtable[24];
             o->m_380 = 0;
             ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         } else {
@@ -280,18 +269,6 @@ extern char gMr3ScoreEndRaceName[];
 extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
-extern int D_800D5F00;
-extern int D_800D5F14;
-extern int D_800D5F28;
-extern int D_800D5F08;
-extern int D_800D5F0C;
-extern int D_800D5F18;
-extern int D_800D5F1C;
-extern int D_800D5F20;
-extern int D_800D5F24;
-extern int D_800D5EFC;
-extern int D_800D5F04;
-extern int D_800D5F30;
 extern int D_800CB3A0;
 extern TrackClassTable D_800C6A5C;
 extern TrackClassTable D_800C6A68;
@@ -307,7 +284,6 @@ extern int D_800C67A0;
 extern int D_800C67A4;
 extern int D_800C67A8;
 extern short gProgressGauge[4];
-extern int D_800D5EC4;
 void func_800A0248_36(List36 *l) asm("RecordTableClearRacers");
 void BikeControlsClear(Ctl36 *c);
 void MapMarkersReset(CModuleMr3 *o);
@@ -568,7 +544,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
             BikeControlsClear(&((Ctl36 *)o->m_2F0)[i]);
         }
         for (i = 1; i >= 0; i--) {
-            VtEntry36 *v = &((Slot36 *)o->m_C74)[i].m_0C[5];
+            VtEntry *v = &((Slot36 *)o->m_C74)[i].m_0C[5];
 
             ((void (*)(void *))v->m_func)((char *)&((Slot36 *)o->m_C74)[i] + v->m_delta);
         }
@@ -728,11 +704,11 @@ void Mr3RaceReset(CModuleMr3 *o) {
             }
         }
     } else {
-        VtEntry36 *v;
+        VtEntry *v;
 
-        v = (VtEntry36 *)&o->m_vtable[24];
+        v = (VtEntry *)&o->m_vtable[24];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
-        v = (VtEntry36 *)&o->m_vtable[23];
+        v = (VtEntry *)&o->m_vtable[23];
         ((void (*)(void *, int))v->m_func)((char *)o + v->m_delta, 0);
         Mr3EndRace(o);
     }
@@ -808,7 +784,6 @@ struct Ent37 {
     Ent37 *m_50; // the next
 };
 extern int D_800CB3C0;
-extern int D_800D5F6C;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
 extern int D_800CB400;                           // a table of ints, declared small
 extern int gRaceFont0[];                         // the fonts

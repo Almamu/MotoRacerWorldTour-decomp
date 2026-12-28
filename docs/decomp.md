@@ -383,6 +383,11 @@ from the classes. GCC can't write them with the game's bytes:
   emit their vtable for; CanimMoveCamera's destructor doesn't store its
   vtable pointer, which GCC's destructors do.
 
+The code reads a vtable through the same type: `VtEntry`'s function is typed
+for the commonest call, on the object alone, and a call with arguments casts
+it (the display's, the bike sounds', the ordering table's and chunk_29's
+destructor entries still have entry types of their own, typed for their calls).
+
 Without the pragma GCC also writes, in every file including the header, the
 vtables and synthesized destructors of the subclasses that declare no
 destructor (`_vt.9CanimMove`, `_._9CanimMove`, ...), which the tables

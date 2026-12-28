@@ -26,13 +26,13 @@ extern "C" {
 // A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
 struct Anim27 {
     u8 m_00[0x34];
-    VtEntry27 *m_vtable;
+    VtEntry *m_vtable;
     u8 m_38[0x5C];
     u8 m_94;
 };
 struct Cob27 {
     u8 m_00[0x50];
-    VtEntry27 *m_vtable;
+    VtEntry *m_vtable;
     int m_54;
     int m_58;
 };
@@ -69,12 +69,10 @@ extern int D_800C5A80, D_800C5AC8, D_800C5B10, D_800C5B58; // declared small: on
 extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC, *D_800C92C4;
 extern int D_800C9D40;
 extern Words27 D_800C5BA0, D_800C5BAC;
-extern int gGameSetups;      // the player's setups (48), declared small: one la
-extern int gGameTrackSetups; // the setups by track (11 by 16), declared small
 extern Big27 *D_800C9EDC;
 extern int gGameRecords; // declared small
 extern int D_800C56B0, D_800C56CC;
-extern VtEntry27 gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
+extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
 Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
 Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
@@ -108,7 +106,7 @@ int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
 extern "C" {
 extern u8 D_800C5CD8[];
 extern s8 D_800C9D3D;
-extern int D_800D5FD0, D_800D48A8, D_800D5F3C, D_800D5EF8, D_800D5F0C, gGameRaceFlags;
+extern int D_800D48A8;
 }
 
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
@@ -264,7 +262,7 @@ struct Word26 {
     int m_00;
 };
 extern Word26 D_800D5F0C_s asm("D_800D5F0C");
-extern int D_800D5F08, D_800D5F10, D_800D5F1C, D_800D5F20, gGameCurChamp;
+extern int D_800D5F10, gGameCurChamp;
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
@@ -326,14 +324,14 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
 // The classes' constructors, inlined
 static inline Anim27 *Move27(Anim27 *p) {
     CanimBaseInit((CanimBase *)p);
-    p->m_vtable = (VtEntry27 *)&gCanimMoveVtable;
+    p->m_vtable = (VtEntry *)&gCanimMoveVtable;
     p->m_94 = 0;
     return p;
 }
 
 static inline Cob27 *Fonts27(Cob27 *p) {
     CobjetCtor27(p);
-    p->m_vtable = (VtEntry27 *)gCobjetVFontsVtable_27;
+    p->m_vtable = (VtEntry *)gCobjetVFontsVtable_27;
     p->m_54 = 0;
     p->m_58 = 0;
     return p;

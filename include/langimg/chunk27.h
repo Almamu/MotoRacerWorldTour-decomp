@@ -15,12 +15,6 @@
 #include "langimg/picture.h"
 
 extern "C" {
-// A GCC 2 vtable entry
-struct VtEntry27 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 
 // What the scene's m_varBuf points at (scene.h)
 struct Stage27c {
@@ -46,9 +40,7 @@ struct Obj27b {
 // vtables, a destructor each. CobjetVFonts' are this file's copies of chunk_28's
 // (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md, "A chunk's copy of a function")
 extern u8 gCobjetVFontsVtable_27[];
-extern int D_800D5FC8;
 void CobjetDtor27(void *o, int f) asm("_._6Cobjet");
-void __builtin_vec_delete(void *p);
 int printf(const char *fmt, ...);
 extern char gAvailableMemFormat[];
 struct Buf27; // chunk_58's buffer
@@ -75,10 +67,8 @@ extern int D_800D5FCC[2]; // and D_800D5FD0
 extern char gEndCineMessage[], gEndCinePath[];
 void MusicStop(int a);
 void SfxUnloadMenu(void);
-void __builtin_delete(void *p);
 void CobjetEnvMapDelete(Obj27b *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(Obj27b *o, int f);
-extern int gGameFlagIndex;
 extern int D_800D496C, D_800D4970, D_800D5F50, D_800D5F54;
 extern int D_800C57EC[], D_800C57F8[];
 extern int D_800CB2C0;
@@ -86,7 +76,7 @@ void FrustumSetup(Frustum *e, int a, int b, int c, int d, int e2, int f, int g, 
                   int j);
 void BackdropSetView(void *v, int i, Screen *t, int a);
 extern s8 D_800C9D74;
-extern int D_800D49A0, D_800D49A4;
+extern int D_800D49A0;
 }
 
 #endif

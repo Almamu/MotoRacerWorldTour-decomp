@@ -13,7 +13,6 @@
  * docs/matching/issue-73-langimg-chunk72.md) */
 
 extern "C" {
-int CdInit(void);
 void CdSetDebug(int a);
 }
 void CdReadingBegin(void) {

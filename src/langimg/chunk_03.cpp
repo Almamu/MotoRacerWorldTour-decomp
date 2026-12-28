@@ -554,7 +554,6 @@ int SeqStart(Seq *s, int a, int back, int c) {
 extern "C" {
 
 extern int gRaceFont0; // the font
-extern "C" int sprintf(char *buf, const char *fmt, ...);
 
 struct Hist04 {
     CollFace *m_00;
@@ -1683,10 +1682,6 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-extern "C" {
-int abs(int x);
-}
-
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
 void TrackReset(Track *t, CModuleMr3 *w) {
@@ -2402,10 +2397,7 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
 extern "C" {
 extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
-extern int D_800D49A4;
 extern s8 D_800C9D74;
-extern short gTanTable[]; // tangents by angle
-int MulDiv64(int a, int b, int c);
 }
 
 static inline void VecSet05(Vector3 *v, int x, int y, int z) {

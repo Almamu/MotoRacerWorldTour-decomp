@@ -29,7 +29,7 @@ extern "C" {
 // A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
 struct Cob27 {
     u8 m_00[0x50];
-    VtEntry27 *m_vtable;
+    VtEntry *m_vtable;
     int m_54;
     int m_58;
 };

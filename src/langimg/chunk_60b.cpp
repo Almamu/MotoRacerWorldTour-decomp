@@ -15,9 +15,6 @@
  * file's (docs/matching/issue-61-langimg-chunk60.md). */
 
 extern "C" {
-void __builtin_delete(void *p);
-void *__builtin_vec_new(unsigned int n);
-void __builtin_vec_delete(void *p);
 void *calloc(int n, int size);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");

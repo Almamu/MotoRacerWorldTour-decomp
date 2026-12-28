@@ -47,8 +47,6 @@ void MatRotationSV_44_41(MATRIX *m, SVec41 *a) __asm__("MatRotationSV_44");
 struct Mot41 {
     int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C, m_30;
 };
-extern int D_800D5F30;
-extern int D_800D5F4C;
 }
 
 // A vector copied with all three loads first (chunk_46's VecCopyL)
@@ -1538,14 +1536,12 @@ struct Ctr43 {
 };
 
 extern int D_800CB448;
-extern int gGameCheats;
 void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r, Vector3 *v) __asm__("CobjetSetRotationXYZ");
 
 extern int D_800CB434, D_800CB43C;
 extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444, D_800CB458, D_800CB45C,
     D_800CB460;
 void MotoAiBehave(MotoAi *m, RaceEntry *b, void *o, Hold43 *h, Track *c);
-int abs(int x);
 }
 
 static inline void VecCopyL43(Vector3 *d, Vector3 *s) {

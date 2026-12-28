@@ -255,7 +255,6 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
 
 extern "C" {
 extern u16 gAcosTable[]; // the arc cosines, by cosine
-void IkTurnTwoBones(AnimChannel *o, int k);
 }
 
 // The GTE's square with the result shifted, without the nops before it

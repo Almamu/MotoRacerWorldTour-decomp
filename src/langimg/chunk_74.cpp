@@ -7,6 +7,7 @@
 #include "langimg/timer.h"
 #include "langimg/archive.h"
 #include "langimg/sdf.h"
+#include "langimg/module.h"
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them
@@ -19,11 +20,6 @@
 #define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
 
 /* Small helpers: strings, relocations, a global object (docs/matching/issue-75-langimg-chunk74.md) */
-
-extern "C" {
-
-void FrameEndHook(int a); // module.h's (chunk_74 doesn't include it)
-}
 
 void FrameEndHook(int a) {
 }

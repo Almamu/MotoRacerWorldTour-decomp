@@ -143,7 +143,6 @@ struct Seat29 {
 };
 extern Seat29 gGameSeats[1]; // 5 of them, declared 8 bytes long (-G8: the index added first)
 extern u8 D_800D5F50[8];     // a colour by seat, 4 bytes each, declared 8 bytes long
-extern int D_800D5F3C, D_800D5F44, D_800D5F48;
 }
 
 extern "C" {
@@ -894,7 +893,6 @@ static inline void Fwd30(MATRIX *t, Vector3 *out) {
 }
 
 extern "C" {
-extern int D_800D49A4;
 extern int D_800CB2F0;
 }
 

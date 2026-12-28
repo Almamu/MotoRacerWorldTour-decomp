@@ -77,7 +77,6 @@ extern Seat
     gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8: the index added first)
 extern u8 D_800D5F50[8]; // a colour by seat, 4 bytes each, declared 8 bytes long
 extern int D_800CB2C4, D_800CB2C8, D_800CB2CC;
-extern int D_800D5F3C, D_800D5F44, D_800D5F48;
 }
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail) declares
@@ -125,15 +124,9 @@ extern char D_800C5F4C[];
 extern char D_800CB1C0;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
-extern int D_800D5F30;
-extern int D_800D5F3C;
-extern int D_800D5F44;
-extern int D_800D5F4C;
 extern int D_800D5F50_28 asm("D_800D5F50");
-extern int D_800D5F58;
 extern int gGameSeats_28 asm("gGameSeats"); // a Blk28, declared small
 extern int D_800D5F70;                      // a Blk28b, declared small
-extern int D_800D48B8;
 // The race's settings (RaceChooseTrack)
 struct Tab28 {
     u8 m_00[0x18];
@@ -165,9 +158,6 @@ extern Tab28 gGameSettings;
 extern int gGameSettingsSmall __asm__("gGameSettings"); // declared small: its address one la
 extern int D_800D48B0[];
 extern int D_800D48B0_la __asm__("D_800D48B0"); // declared small: its address one la
-extern int D_800D5FC8;
-extern int D_800D5F2C;
-extern int D_800D5F48;
 extern int D_800D5F54[];
 extern int D_800D5F5C[];
 extern int D_800D5F54_la __asm__("D_800D5F54");
@@ -192,9 +182,6 @@ static inline void Show28(Sc29 *e, int n, CModuleMr3 *g, void *snd, int f) {
     WorldViewSetup((WorldView *)snd, g->m_world->m_44, a, b, c, d, g->m_world->m_mesh,
                    (int)g->m_world->m_blocks, f);
 }
-
-extern int D_800D48BC;
-extern int D_800D48C0;
 
 extern "C" {
 void func_8004B4B0_28(void) asm("RacePostModules");
@@ -967,16 +954,10 @@ char *TrackPictureFileName(int k) {
     return b;
 }
 
-// The display's vtable entries called with no argument
-struct VtE29 {
-    short m_delta;
-    short m_index;
-    int (*m_func)(void *self);
-};
 // A virtual call of the display by the vtable's offset
 #define VCALL29(o, off) \
-    (((VtE29 *)((u8 *)(o)->m_vt + (off))) \
-         ->m_func((u8 *)(o) + ((VtE29 *)((u8 *)(o)->m_vt + (off)))->m_delta))
+    (((VtEntry *)((u8 *)(o)->m_vt + (off))) \
+         ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta))
 #define VCALL29A(o, off, v) \
     (((DisplayVtEntry *)((u8 *)(o)->m_vt + (off))) \
          ->m_func((u8 *)(o) + ((DisplayVtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
@@ -1106,12 +1087,12 @@ void RaceSlotsStaticInit(void) {
     if (++D_800CB2D0 == 1) {
         ModuleSlotsOwner *g = (ModuleSlotsOwner *)&gRaceSlots;
 
-        g->m_vtable = (ModuleVtEntry *)&gModuleSlotsOwnerVtable;
+        g->m_vtable = (VtEntry *)&gModuleSlotsOwnerVtable;
         gRaceSlots = 0;
         D_800CB2DC = 0;
         D_800CB2E0 = 0;
         D_800CB2E4 = 0;
-        g->m_vtable = (ModuleVtEntry *)&gRaceSlotsVtable;
+        g->m_vtable = (VtEntry *)&gRaceSlotsVtable;
     }
 }
 
