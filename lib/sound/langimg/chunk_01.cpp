@@ -47,8 +47,8 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
         gSndNotes[e->unkE].flags |= 0x800;
         SndSetFixedVoice(e->link->unk0);
     }
-    D_800C473E = (flags >> 19) & 1;
-    D_800C473D = (flags >> 20) & 1;
+    gSndReverbAll = (flags >> 19) & 1;
+    gSndReverb = (flags >> 20) & 1;
     if (flags & 8) {
         if (!(flags & 0x1000)) {
             SndVector pos;
@@ -61,8 +61,8 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
             flag = 0;
             pitch = SndEmitterFacingVolume(e, &pos, &dir) * pitch >> 12;
             pan = e->unk16;
-            D_800C471C = pan != 0x40;
-            D_800C4720 = pan;
+            gSndPanFixed = pan != 0x40;
+            gSndPan = pan;
             if (flags & 0x8000) {
                 int near = e->unk34;
                 int far = e->unk38;
@@ -76,8 +76,8 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
             SndPlay3D(e->unk0, e->unk1A, pitch, &e->listener->unk8, &pos, e->listener->angle, unkA,
                       flag);
             flags &= ~0x40;
-            gSndNearDist = D_800C4714;
-            gSndFarDist = D_800C4718;
+            gSndNearDist = gSndBaseNearDist;
+            gSndFarDist = gSndBaseFarDist;
             e->unk28 = -1;
             if (!(flags & 0x800)) {
                 flags &= ~0x100;
@@ -275,7 +275,7 @@ void SndWorldFrame(SndWorld *w, int dt) {
         SndWorldGiveEmitter(w, done[i]);
     }
     SndVoicesUpdate();
-    D_800C473D = 0;
+    gSndReverb = 0;
 }
 
 /* Takes a free emitter; -1 when none is. */

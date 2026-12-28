@@ -311,34 +311,34 @@ extern Voice gSndVoices[24];
 extern int gSndVoicesPlaying; /* voices playing */
 extern SoundSlot gSndSlots[30];
 
-extern u8 *gSndVab;        /* the VAB header in memory */
-extern int gSndVoiceCount; /* 24 minus the voices reserved */
-extern int gSndKeyOn;      /* voices to key on (a bit each) */
-extern s8 D_800C473C;
-extern int gSndSpuState; /* the SPU is set up */
-extern int D_800C46F8;
-extern u8 *gSndPanVolume; /* volume by pan (128) */
-extern u8 D_800C4750[];
-extern u8 D_800C47D0[];
+extern u8 *gSndVab;          /* the VAB header in memory */
+extern int gSndVoiceCount;   /* 24 minus the voices reserved */
+extern int gSndKeyOn;        /* voices to key on (a bit each) */
+extern s8 D_800C473C;        /* only cleared (with the keys) */
+extern int gSndSpuState;     /* the SPU is set up */
+extern int gSndOutput;       /* SndSetOutput's mode: 0 mono, else stereo (its pan table) */
+extern u8 *gSndPanVolume;    /* volume by pan (128) */
+extern u8 gSndPanMono[];     /* volume by pan in mono (all 0x7F) */
+extern u8 gSndPanStereo[];   /* and in stereo */
 extern int gSndFixedVoice;   /* the voice for notes that take a fixed one (0x800) */
 extern int gSndNotesStarted; /* counts the notes started */
 extern Dir *gSndBank;        /* the bank, freed at shutdown */
-extern s8 D_800C473D;
-extern s8 D_800C473E;
-extern int D_800C4740;
-extern int gSndNearDist;     /* distance where the volume starts to fall */
-extern int gSndFarDist;      /* and where it reaches 0 */
+extern s8 gSndReverb;    /* the playing emitter's reverb (its flag 0x100000): notes with flag 4 */
+extern s8 gSndReverbAll; /* (0x80000) and with it, every note */
+extern int D_800C4740;   /* only cleared */
+extern int gSndNearDist; /* distance where the volume starts to fall */
+extern int gSndFarDist;  /* and where it reaches 0 */
 extern u8 gSndDistVolume[];  /* volume by distance (128) */
 extern int gSndMasterVolume; /* the master volume */
 extern int gSndStereo;       /* 1: stereo */
-extern int D_800C4704;
-extern int D_800C4714;
-extern int D_800C4718;
-extern int D_800C471C;
-extern int D_800C4720;
-extern Dir *gSndDir;        /* the sound bank's directory */
-extern SndNote *gSndNotes;  /* the bank's notes */
-extern SndNote *D_800C4728; /* the same, never read */
+extern int gSndStereoVolume; /* SndNotePlayStereo's volume (0x7F) */
+extern int gSndBaseNearDist; /* gSndNearDist and gSndFarDist as SndInit set them, put back */
+extern int gSndBaseFarDist;  /* after an emitter's own (SndEmitterFrame) */
+extern int gSndPanFixed;     /* the playing emitter has a pan of its own (not 0x40): gSndPan */
+extern int gSndPan;          /* replaces SndNotePlay3D's */
+extern Dir *gSndDir;         /* the sound bank's directory */
+extern SndNote *gSndNotes;   /* the bank's notes */
+extern SndNote *D_800C4728;  /* the same, never read */
 
 /* A voice's bookkeeping. The loops over the voices only compile like the
  * original's through this form, (&gSndVoices[i])->field; with

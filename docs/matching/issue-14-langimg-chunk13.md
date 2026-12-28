@@ -17,7 +17,7 @@ three called from chunk_14's `MotoLanding`:
   gear table at 0x185 and a scale passed in (`MotoFollowGround`, parked);
 - the channel at 0x534 stepped through the states at 0x550 (0 to 3) with
   `EaseStep`, its rate of change kept at 0x554 and 0x55C
-  (`func_8002D3C0`, parked).
+  (`MotoCrouchStep`, parked).
 
 One file, `src/langimg/chunk_13.cpp`, 0x8002B800-0x8002D700. Named in
 `bike.h`: 0x550, 0x558, 0x55C; in `motor.h`: the `short` at 0x168.
@@ -47,7 +47,7 @@ globals.
   `MotoFollowGround1` and `MotoFollowGround` are marked hand-written for the
   macro's `sub`.
 - **Parked.**
-  - `func_8002D3C0`: GCC loads the channel's value once, before the
+  - `MotoCrouchStep`: GCC loads the channel's value once, before the
     state's test, for both the 0xFE0 test and the rate after it; the
     original loads it after the test and again for the rate (76 off).
 - **`MotoGroundContacts`** (1390 instructions): written and parked in wave 7, below.
@@ -60,7 +60,7 @@ globals.
 | `MotoGroundContacts` | matched | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (group D24) |
 | `MotoFollowGround` | matches | a vector's height eased |
 | `MotoFollowGround1` | matches | a vector's height eased towards a plane |
-| `func_8002D3C0` | matches | the channel at 0x534's states (wave 4) |
+| `MotoCrouchStep` | matches | the channel at 0x534's states (wave 4) |
 
 ## Near-misses pass
 
@@ -69,7 +69,7 @@ globals.
   `l && (...)`, or set in `if`s, the length and the flag took each other's
   temporaries.
 
-## Wave 4, group 1: `func_8002D3C0`
+## Wave 4, group 1: `MotoCrouchStep`
 
 From 76 off to matching:
 - **The old rate saved first.** `b->m_55C = b->m_554;` written before

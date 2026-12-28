@@ -17,7 +17,7 @@ at 0x80014CB8 (docs/libraries.md):
 1. **The compiler.** `SndWorldInit` (sets a world up) matches with
    2.91.66 and is 30 instructions off with 2.95.2.
 2. **No `$gp`.** The functions read the sound engine's small globals
-   (`gSndNotes`, `D_800C473D`) with `lui` + `lw`, where the engine itself
+   (`gSndNotes`, `gSndReverb`) with `lui` + `lw`, where the engine itself
    uses `%gp_rel`: this file was built with `-G0`. `SndWorldNoteLoop`
    matched once compiled with `--cflags=-G0`.
 3. **Two files.** From `CdDaUpdate` on, the code has `lui` in branch

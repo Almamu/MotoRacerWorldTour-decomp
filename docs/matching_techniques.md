@@ -4992,7 +4992,7 @@ D71d).
 - **Store and keep in one statement.** `t = *p = v - x;` keeps the new
   value in the register it's computed into, stores it and tests it from
   there; `t = v - x; *p = t;` gave other registers in all four branches
-  of chunk_14's `func_8002E984` (20 off to matching, the permuter's find,
+  of chunk_14's `MotoSlopeDamp` (20 off to matching, the permuter's find,
   wave 2).
 - **A `do { } while (0)` moves registers.** The permuter's last step on
   chunk_06's `FrustumScanTriangles` (51 to 24 off) wrapped one `MULSHIFT`
@@ -8099,7 +8099,7 @@ compiled with the chunks' own cc1plus flags:
   the original reloads a field after a test of it (and after storing a
   constant to it on one side) where GCC keeps the tested value or the
   constant, an unrelated store moved in between can be what made the
-  original reload: chunk_13's `func_8002D3C0` matched (76 off to 2) once
+  original reload: chunk_13's `MotoCrouchStep` matched (76 off to 2) once
   `b->m_55C = b->m_554;` came before the rate computed from the field,
   rather than after it.
 - **A count read from its field each time, not kept in a local.**

@@ -79,11 +79,11 @@ struct CobjetMotoHumain : MotoBase {
     Vector3 m_pitchDamping; // x: the springs' damping's
     int m_fwdSpeedValid;
     int m_fwdSpeed;
-    int m_groundLoad;  // its weight on the ground (MotoGroundForce; the grip's drag)
-    Vector3 m_heading; // its heading
-    Vector3 m_forward; // its forward axis (2.26): m_heading, or its angles' z
-    Vector3 m_up;      // and its up axis
-    Vector3 m_354;
+    int m_groundLoad;       // its weight on the ground (MotoGroundForce; the grip's drag)
+    Vector3 m_heading;      // its heading
+    Vector3 m_forward;      // its forward axis (2.26): m_heading, or its angles' z
+    Vector3 m_up;           // and its up axis
+    Vector3 m_steerHeading; // the heading turned by the steering (MotoSteerHeading)
     Vector3 m_moveDir;
     Vector3 m_step;
     Ease m_steerChan;
@@ -124,9 +124,9 @@ struct CobjetMotoHumain : MotoBase {
     s8 m_shiftHeld;    // a shift button held since m_sideLook's last toggle
     s8 m_crouchForced; // braking on a slope (modes 1 and 2): m_crouch held on
     u8 m_sideSlopeOn;  // m_sideSlope pushed the front this frame
-    u8 m_417;
-    int m_cheatLean; // the lean stepped by the steering (cheat 8, slow)
-    int m_sideLook;  // mode 3: +-0x2AA, set and cleared by the shift buttons (chunk_30's camera)
+    u8 m_leanStepped;  // cheat 8's lean stepped (chunk_30's camera swings while it's set)
+    int m_cheatLean;   // the lean stepped by the steering (cheat 8, slow)
+    int m_sideLook;    // mode 3: +-0x2AA, set and cleared by the shift buttons (chunk_30's camera)
     int m_surface4Speed; // the speed along that surface 4 holds it to (-1 off it)
     int m_sideSlope;     // the ground's slope across the front wheel's move, past its limit
     short m_throttle;
@@ -264,7 +264,7 @@ void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y);
 void MotoAirDrag(CobjetMotoHumain *b);
 void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
 void MotoGroundDrag(CobjetMotoHumain *b);
-// Empty, a step of the frame's physics (after func_8002E7EC, RaceEntryStep)
+// Empty, a step of the frame's physics (after MotoSteerHeading, RaceEntryStep)
 void func_8002A260(CobjetMotoHumain *b);
 void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
 // The steering (RaceEntryStep): the stick's or the buttons' (x, f), then the turn it makes
@@ -279,15 +279,18 @@ int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
 void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
 int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
 int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
-void func_8002D3C0(CobjetMotoHumain *b, int a, int c);
+// m_crouch stepped by the 0x200 button (not in mode 0), its state and rate (MotoLanding)
+void MotoCrouchStep(CobjetMotoHumain *b, int a, int c);
 void MotoShowLandingSpeed(CobjetMotoHumain *b, int v);
 void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
 void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
-void func_8002E7EC(CobjetMotoHumain *b);
+// m_steerHeading: the heading, turned by the steering in modes 1 and 2 (RaceEntryStep)
+void MotoSteerHeading(CobjetMotoHumain *b);
 void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c);
-void func_8002E984(CobjetMotoHumain *b, int *p, int k);
+// *p brought towards 0 by |k|, scaled by the ground's side slope (MotoVelocityStep, modes 1-3)
+void MotoSlopeDamp(CobjetMotoHumain *b, int *p, int k);
 void MotoVelocityStep(CobjetMotoHumain *b);
 void MotoAccelPitch(CobjetMotoHumain *b);
 void MotoSuspensionPitch(CobjetMotoHumain *b);
