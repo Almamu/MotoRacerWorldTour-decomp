@@ -98,7 +98,7 @@ every PR, from clean:
 ```sh
 make clean && make
 make NON_MATCHING=1 build    # parked C has to keep building and linking
-tools/format.py --check      # clang-format (tools/format.py fixes it)
+tools/format.py --check      # clang-format (tools/format.py fixes it); `make check` runs it and a build from clean
 tools/chunks.py check        # every INCLUDE_ASM has its .s, no stale .s, asm/ up to date
 tools/chunks.py status
 ```
@@ -140,6 +140,22 @@ Mechanical commits that change no line's meaning (a reformat) are listed in
 `.git-blame-ignore-revs`: `git config blame.ignoreRevsFile
 .git-blame-ignore-revs` makes `git blame` look past them, and GitHub's
 blame view does so by itself.
+
+### Warnings
+
+Every compiler builds with `-Wall -Wno-uninitialized -Werror` (the
+Makefile's `WARNFLAGS`), so the build has no warnings and a new one fails
+it. `-Wuninitialized` is left out: these GCCs flag a variable set and read
+under the same test, and only an initialiser the original doesn't have
+would silence it. Fix a warning without changing a byte: the implicit
+conversion written as a cast, the real type of a local, a prototype,
+`UNUSED` (common.h) on padding or data the match needs, `RETURN_V0()`
+(match.h) where the original returns whatever `$v0` holds. Where every
+honest fix changes the code, silence that one site and say why in a
+comment (a per-object `-Wno-...` in the Makefile is the last resort).
+
+`make check` runs the formatting check, then a build from clean (with
+its warnings as errors) and the comparison.
 
 ### Continuous integration
 
