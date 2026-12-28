@@ -1281,9 +1281,7 @@ static inline void Clear25(void) {
     D_800CBE94 = 0;
 }
 
-extern "C" {
-extern int D_800D5F70; // five ints, declared small
-}
+extern "C" {}
 
 // A bike of the run by its index, if any
 // The race's best lap: its record's time, read unsigned (-1 for none)

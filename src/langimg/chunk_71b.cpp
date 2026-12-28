@@ -22,16 +22,15 @@
  * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-extern int D_800D5F10[];
+extern int D_800D5F10_arr[] __asm__("D_800D5F10");
 // gTrackList read as an array: its load split (lui, lw %lo), as GameStateCurrentName's is
 extern TrackList *gTrackListArr[] asm("gTrackList");
 
-extern int gGameCurChamp[];         // not one of the small globals
-extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
+extern int gGameCurChamp_arr[] __asm__("gGameCurChamp"); // not one of the small globals
+extern ChampProgress gGameChamps[];                      // gGameState's m_settings.m_champ
 extern int gSeriesStartEntry[];
 extern int *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int D_800BC88C[];    // where m_flagPtrs[0] and [3] point
-extern int D_800D4958[];    // gGameState's m_settings.m_flags[4]
 extern int gGameStateUsers[];
 }
 /* n bytes copied backwards. */
@@ -401,7 +400,7 @@ int GameStateChampRaceDone(GameState *c) {
     }
     GameStateRankOf(c, 0);
     if (c->m_162C && !c->m_settings.m_tracks[c->m_track]) {
-        D_800D5F10[0] = c->m_track;
+        D_800D5F10_arr[0] = c->m_track;
         c->m_settings.m_tracks[c->m_track] = 1;
     }
     return 0;
@@ -566,7 +565,7 @@ Championship *ChampionshipGet(int i) {
 }
 
 Championship *ChampionshipCurrent(void) {
-    return &gChampionships[0][gGameCurChamp[0]];
+    return &gChampionships[0][gGameCurChamp_arr[0]];
 }
 
 ChampProgress *ChampProgressGet(int i) {

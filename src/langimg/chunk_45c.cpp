@@ -24,7 +24,7 @@ struct Flags45 {
     u32 m_b0 : 1;
     u32 m_b1 : 1;
 };
-extern Flags45 D_800D5FD8;
+extern Flags45 D_800D5FD8_45 __asm__("D_800D5FD8");
 
 extern int D_800D13D8;
 }
@@ -76,7 +76,7 @@ int ReplayInputAlloc(ReplayInput *o, int a, int b, int c, int d, int e) {
 /* The table emptied. */
 void ReplayInputClear(ReplayInput *t) {
     gReplayDesyncs = 0;
-    D_800D5FD8.m_b1 = 0;
+    D_800D5FD8_45.m_b1 = 0;
     t->m_recorded = 0;
     t->m_count = 0;
     t->m_played = 0;
@@ -91,7 +91,7 @@ void ReplayInputClear(ReplayInput *t) {
 /* The table reset. */
 void ReplayInputRewind(ReplayInput *t) {
     gReplayDesyncs = 0;
-    D_800D5FD8.m_b1 = 0;
+    D_800D5FD8_45.m_b1 = 0;
     t->m_played = 0;
     t->m_cursor = 0;
     t->m_08 = 0;
