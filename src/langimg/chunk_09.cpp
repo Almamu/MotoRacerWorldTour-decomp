@@ -4597,8 +4597,6 @@ struct Text14 {
 Text14 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 extern void *gHud;
 extern char D_800D4798; // the sign, then the text
-
-int func_80051578(RaceEntry *o);
 }
 
 static inline void VecCopyL_14(Vector3 *d, Vector3 *s) {
@@ -4861,7 +4859,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
                 k = VecDotShift(&b->m_velocity, &b->m_heading, 26) > 0 ? -1 : -2;
                 if (!b->m_surface6Armed ||
                     (MotoBaseFrontSurface(b) != 6 && MotoBaseRearSurface(b) != 6) ||
-                    func_80051578(b->m_54)) {
+                    RaceEntryPathDone(b->m_54)) {
                     on = 0;
                 }
             }

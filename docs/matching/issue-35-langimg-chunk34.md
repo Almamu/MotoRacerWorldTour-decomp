@@ -98,7 +98,7 @@ globals.
 ## Group B large functions, third pass
 
 `func_80056F64` matches. The index in `$a1` was an argument: the
-original passes the bike's index to `func_80053198`, whose definition
+original passes the bike's index to `Mr3HudLayout`, whose definition
 takes `(Own34 *o, int i)`, but the prototype here declared only the
 first. With the second argument declared and passed, the function
 matches with no other change.
