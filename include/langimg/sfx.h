@@ -106,7 +106,8 @@ void SndSetReverb(int type, int depth); // the reverb
 void SndSetGroupVolume(void *group, int vol);
 void SndSetOutput(int mode);
 void SpuSetCommonMasterVolume(short left, short right);
-void SndListenerPlace(SfxListener *l, int a, int b, int d, int e);
+// Its position, speed and the ears' axes (sound.h's SndVectors)
+void SndListenerPlace(SfxListener *l, Vector3 *pos, Vector3 *speed, Vector3 *front, Vector3 *up);
 void SndWorldInit(SfxWorld *w); // the world's constructor
 void SndWorldAddNotes(SfxWorld *w, int n, SfxName *names);
 short SndWorldFindNote(SfxWorld *w, int name);
@@ -142,7 +143,7 @@ void SfxUnloadRace(void);
 int SfxPlay(int id, int vol); // a handle, or -1
 void SfxStop(int h);
 int SfxPlayRandom(int vol, int a, int b, int c, int d, int e); // one of up to five
-void SfxSetListener(int i, int a, int b, int d, int e);
+void SfxSetListener(int i, Vector3 *pos, Vector3 *speed, Vector3 *front, Vector3 *up);
 void SfxSetOutput(int mode);
 void SfxSetVolume(int ch, int vol);
 short SfxGetVolume(int ch);

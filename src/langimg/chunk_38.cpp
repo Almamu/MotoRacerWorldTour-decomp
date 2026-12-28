@@ -26,6 +26,7 @@
 #include "langimg/replay.h"
 #include "langimg/racehud.h"
 #include "langimg/hud.h"
+#include "langimg/traffic.h"
 
 // An entry's rider state (race.h types its first word, m_3EC)
 #define RIDER38(o) ((RiderState *)&(o)->m_3EC)
@@ -1094,7 +1095,6 @@ short D_800C6FD8[218] = {
     0x80, 0x10, 0x10, 0x80, 0x40, 0x0,  0x0,  0x0,  0x18, 0x0,
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
-void TrafficMakeWay(int a, RaceEntry *b, Track *c);
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
@@ -1588,7 +1588,7 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
                 b = &r->m_entries[k];
             }
             b->m_324 = 1;
-            TrafficMakeWay(o->m_3F4, b, o->m_3EC);
+            TrafficMakeWay((Traffic *)o->m_3F4, b, o->m_3EC);
         }
     }
 }

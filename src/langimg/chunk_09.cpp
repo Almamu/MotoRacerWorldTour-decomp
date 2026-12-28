@@ -19,6 +19,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/font.h"
 #include "langimg/hud.h"
+#include "langimg/motobase.h"
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's
@@ -5302,7 +5303,6 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
  * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
  * chunk_14 look like one file, its vtable at the end. */
 extern "C" {
-void MotoBaseBounce();
 int D_800C4D5C = 0;
 VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
     VT_NONE,

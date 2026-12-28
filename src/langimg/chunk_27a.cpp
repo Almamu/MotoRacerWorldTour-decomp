@@ -21,6 +21,7 @@
 #include "langimg/hud.h"
 #include "langimg/world.h"
 #include "langimg/cobjet.h"
+#include "langimg/controls.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -42,7 +43,6 @@ CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on thi
 extern "C" {
 extern char gCModuleMr3Name[];
 extern int D_800C71BC;
-void BikeControlsInit(void *p);
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
@@ -149,7 +149,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
 
         i = 1;
         do {
-            BikeControlsInit(q);
+            BikeControlsInit((BikeControls *)q);
             q += 0x330;
         } while (--i != -1);
         o->m_2F0 = v;
