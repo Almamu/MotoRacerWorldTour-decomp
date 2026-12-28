@@ -11,17 +11,11 @@
 
 #include "common.h"
 #include "langimg/race.h"
+#include "langimg/vtable.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-// A GCC 2 vtable entry
-struct BikeSoundVtEntry {
-    short m_delta;
-    short m_index;
-    void (*m_func)(void *self);
-};
 
 // The base (0x10 bytes, gBikeSoundVtable): the engine's sound
 struct BikeSound {
@@ -30,7 +24,7 @@ struct BikeSound {
     u8 m_gear;     // the gear
     u8 m_lastGear; // last time's
     u8 m_0A[2];
-    BikeSoundVtEntry *m_0C;
+    VtEntry *m_0C;
 };
 
 // The first kind (0x40 bytes, gBikeSoundAVtable)
@@ -65,7 +59,7 @@ struct BikeSounds {
     int m_78; // a voice playing, or -1
 };
 
-extern BikeSoundVtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtable[];
+extern VtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtable[];
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 extern int gBikeSoundsUsers;      // SfxStaticInit's count of gBikeSounds' users
 extern BikeSounds gBikeSounds[5]; // the race's bikes'

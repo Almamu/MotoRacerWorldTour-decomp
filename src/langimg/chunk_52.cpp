@@ -309,13 +309,13 @@ int DisplayFlip(Display *d) {
     }
     if (ok && o) {
         int t = gPacketNextArr[0] - gPacketStartArr[0];
-        OtBufferVtEntry *v;
+        VtEntry *v;
 
         if (d->m_peak < t) {
             d->m_peak = t;
         }
         v = &o->m_vt[7];
-        DrawOTag((u_long *)v->m_func((u8 *)o + v->m_delta));
+        DrawOTag((u_long *)((u_long * (*)(void *)) v->m_func)((u8 *)o + v->m_delta));
     }
     gDrawBufferArr[0] ^= 1;
     return 1;
@@ -330,7 +330,7 @@ void DisplayDrawAreas(Display *g) {
         if (e->m_48) {
             Display *y = gDisplayArr[0];
 
-            y->m_vt[14].m_func((char *)y + y->m_vt[14].m_delta, i);
+            ((int (*)(void *, int))y->m_vt[14].m_func)((char *)y + y->m_vt[14].m_delta, i);
             {
                 int a0 = e->x, a1 = e->y, a2 = e->w, a3 = e->h;
 

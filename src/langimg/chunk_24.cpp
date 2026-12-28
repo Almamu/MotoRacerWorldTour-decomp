@@ -319,7 +319,8 @@ int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
     Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
     if (p) {
-        ((Screen *)p->m_vt[14].m_func((char *)p + p->m_vt[14].m_delta, ((int *)o->m_A0)[2]))
+        ((Screen *)((int (*)(void *, int))p->m_vt[14].m_func)((char *)p + p->m_vt[14].m_delta,
+                                                              ((int *)o->m_A0)[2]))
             ->m_camera = (Camera *)o->m_camera;
     }
     return r;

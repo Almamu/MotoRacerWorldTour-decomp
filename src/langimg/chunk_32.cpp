@@ -26,6 +26,7 @@
 #include "langimg/hud.h"
 #include "langimg/racehud.h"
 #include "langimg/particle.h"
+#include "langimg/vtable.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
@@ -505,7 +506,7 @@ int Mr3Draw(CModuleMr3 *o) {
             Mr3Flags fl = o->m_488[j];
 
             if (fl.b0) {
-                DisplayVtEntry *e = &gDisplay->m_vt[14];
+                VtEntry *e = &gDisplay->m_vt[14];
                 Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta,
                                                                     o->m_BC[j]);
                 Camera *s = g->m_camera;
@@ -600,7 +601,7 @@ void Mr3DrawCheatBits(void) {
         int c = ++D_800C676C;
         int m;
         int i;
-        DisplayVtEntry *e;
+        VtEntry *e;
 
         if (!(c & 0x3F)) {
             D_800D5FD8 &= ~1;
@@ -766,7 +767,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
                         void *mdl;
 
                         if (key != o->m_BC[j]) {
-                            DisplayVtEntry *e;
+                            VtEntry *e;
 
                             key = o->m_BC[j];
                             e = &s->m_vt[14];
@@ -810,7 +811,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 // stores, through an unsized alias: GCC then loads it after the second store, as the original.
 void Mr3DrawText(CModuleMr3 *o) {
     int t;
-    DisplayVtEntry *e = &gDisplay->m_vt[14];
+    VtEntry *e = &gDisplay->m_vt[14];
     Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, 10);
 
     if (gFontMode != 8 || gFontGrey != 0) {
@@ -907,7 +908,7 @@ HudLayout *Mr3HudLayout(CModuleMr3 *o, int i) {
 }
 
 void Mr3DrawViewText(CModuleMr3 *o, int i) {
-    DisplayVtEntry *e;
+    VtEntry *e;
     Race *r;
     int n, m;
     RaceEntry *b;
