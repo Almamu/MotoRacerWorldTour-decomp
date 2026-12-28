@@ -535,7 +535,7 @@ void MenuStandOpen(Scene *o) {
   TrackClassTable t = gSetupBankByClass;
 
   if (!s->m_04) {
-    Motor *d = *(Motor **)s->m_00;
+    Motor *d = s->m_motors;
     int k = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
 
     *(int *)&s->m_14 = k;

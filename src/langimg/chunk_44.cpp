@@ -38,29 +38,29 @@ void MotorApplySetup(MotorConfig *s, int i, Motor *m) {
     m->m_gears = s->m_gearCount;
     m->m_peakPower = v;
     {
-      int sc = s->m_parts->m_atPeak[c->m_engine].a;
+      int sc = s->m_parts->m_curve[1][c->m_engine].a;
 
       m->m_peakPower = MULSHIFT(m->m_peakPower, sc, 12);
     }
     {
-      int sc = s->m_parts->m_atPeak[c->m_engine].b;
+      int sc = s->m_parts->m_curve[1][c->m_engine].b;
 
       m->m_peakRpm = MULSHIFT(m->m_redline, sc, 12);
     }
     m->m_powerRedline = v;
     {
-      int sc = s->m_parts->m_atRedline[c->m_engine].a;
+      int sc = s->m_parts->m_curve[2][c->m_engine].a;
 
       m->m_powerRedline = MULSHIFT(m->m_powerRedline, sc, 12);
     }
     m->m_power0 = v;
     {
-      int sc = s->m_parts->m_atIdle[c->m_engine].a;
+      int sc = s->m_parts->m_curve[0][c->m_engine].a;
 
       m->m_power0 = MULSHIFT(m->m_power0, sc, 12);
     }
     {
-      int sc = s->m_parts->m_atIdle[c->m_engine].b;
+      int sc = s->m_parts->m_curve[0][c->m_engine].b;
 
       k = MULSHIFT(m->m_redline, sc, 12);
     }

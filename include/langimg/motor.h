@@ -14,12 +14,14 @@ struct MotorScale {
 struct MotorParts {
   int m_choices[8]; // per part: the gearbox's per gear, the final drive, the
                     // wheel
-  u8 m_gearbox[6][6][2];  // 0x20: per gear, per gearbox choice
-  u8 m_finalDrive[4][2];  // 0x68: per final drive choice
-  u8 m_wheel[42][2];      // 0x70: per wheel choice
-  MotorScale m_atIdle[5]; // 0xC4: per engine choice: m_power0's scale, m_idle's
-  MotorScale m_atPeak[5]; // 0xD8: m_peakPower's, m_peakRpm's
-  MotorScale m_atRedline[5]; // 0xEC: m_powerRedline's
+  u8 m_gearbox[6][6][2]; // 0x20: per gear, per gearbox choice
+  u8 m_finalDrive[4][2]; // 0x68: per final drive choice
+  u8 m_wheel[40][2];     // 0x70: per wheel choice
+  int m_engines;         // 0xC0: how many engine choices (the CURVE page's)
+  // 0xC4: the engine's power curve's scales, per point and engine choice:
+  // [0] at idle (m_power0's, m_idle's), [1] at the peak (m_peakPower's,
+  // m_peakRpm's), [2] at the redline (m_powerRedline's)
+  MotorScale m_curve[3][5];
 };
 // A setup: each part's choice in the parts' table (11 bytes, copied as a block)
 struct MotorSetup {
