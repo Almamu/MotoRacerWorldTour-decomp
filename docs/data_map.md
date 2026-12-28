@@ -616,7 +616,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
 | 0x801BD884-0x801BFD98 | the libraries' data (lib_00 to lib_04) | disassembled (`data_801BD884`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
-| 0x801BFE54-0x801C0A58 | the libraries' data (libpad's on) | disassembled (`data_801BFE54`) |
+| 0x801BFE54-0x801BFF74 | the libraries' data (libpad's to libspu's SPU) | disassembled (`data_801BFE54`) |
+| 0x801BFF74-0x801BFFF4 | libspu S_INI's (lib_06) | `lib/psyq/src/libspu/s_ini.c` |
+| 0x801BFFF4-0x801C0A58 | the libraries' data (libspu's allocator's on) | disassembled (`data_801BFFF4`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |

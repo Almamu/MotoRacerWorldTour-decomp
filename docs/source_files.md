@@ -322,7 +322,7 @@ rest is Sony's:
 
 - Sony's PsyQ libraries (lib_00 to lib_07): their functions
   (`asm/langimg/nonmatchings/lib_*`) and their data, `.data`
-  (`data_800BCF5C`, libcard's `data_800C3C54`, `data_800C3C80` from libpad on,
+  (`data_800BCF5C`, libcard's `data_800C3C54`, `data_800C3C80` from libpad on to libspu's S_INI, `data_800C3DB0` after it,
   and the 16 bytes at 0x800B8734 in `data.data.s`), `.sdata` (libgcc's
   `__new_handler`, `sdata_800C9F40`), `.sbss` (`sbss_800CC4C0`: SNMAIN's and
   lib_07's) and `.bss` (`bss_800D6150`, `bss_800DE378`, `bss_800DE420`,
@@ -342,7 +342,7 @@ rest is Sony's:
 **SCES_030.37**
 
 - Sony's libraries (lib_00 to lib_10): their functions and data
-  (`data_801BD884`, `data_801BFE54`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
+  (`data_801BD884`, `data_801BFE54`, `data_801BFFF4`, `.sbss` `sbss` (SNMAIN's), `.bss` `bss`,
   `bss_801CE780`, `bss_801CFDB8`). `make sdk` links them. The pad layer and the
   heap are C here too.
 - `ctors.rodata.s` (one constructor, one destructor), as in the game.

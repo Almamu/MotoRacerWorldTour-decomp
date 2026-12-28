@@ -112,6 +112,8 @@ segments:
       - [0x8AD50, data, data_801BD884] # 801BD884
       - [0x8D264, .data, lib_04] # 801BFD98: the pad layer's (lib/psyq/sces/input)
       - [0x8D320, data, data_801BFE54] # 801BFE54: libpad's on
+      - [0x8D440, .data, lib_06] # 801BFF74: libspu S_INI's (lib/psyq/src/libspu)
+      - [0x8D4C0, data, data_801BFFF4] # 801BFFF4: libspu's allocator's on
       # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
       # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: sbss, vram: 0x801C0A58, name: sbss }

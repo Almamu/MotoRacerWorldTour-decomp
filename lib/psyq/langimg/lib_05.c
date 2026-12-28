@@ -70,8 +70,6 @@ INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", setRC2wait);
 
 INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", chkRC2wait);
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", SpuInit);
+#include "libspu/s_i.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", _SpuInit);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_05", SpuStart);
+#include "libspu/s_ini.c"
