@@ -6,20 +6,20 @@ run's 0x1E24, when that bike is of kind 1 in the race:
 - the camera's matrix from the bike's model's angles at 0x70 and the value
   at 0x15A (through chunk_17's `CockpitAngles`), its translation cleared,
   its position the model's at 0x64 plus a vector (0, 0x1000, 0) turned by
-  a second matrix (`func_8004D560`);
+  a second matrix (`Mr3CameraMode8`);
 - the camera along the race's path at 0x45C: its position the path's at
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
   both built inline from the sine table `gSinCosTable`, then
   `FrustumSetView` twice with the path's value at 0x6E (at least 100)
-  (`func_8004EE10`);
+  (`Mr3CameraPath`);
 - each camera by its mode at 0x430 (`Mr3CameraUpdate`): the
-  camera at 0x488 bit 0 live or not by `func_8004C9D0`, the fog from the
+  camera at 0x488 bit 0 live or not by `Mr3CameraChooseMode`, the fog from the
   setting's table (in 1/360ths) set before each mode's function, the mode
   5 function tried until it gives a mode, then the camera's speed at 0xEC
   from its move unless it was cut (0x438), its mode changed or it moved
   too far;
-- the camera that follows a bike from behind (`func_8004E99C`) and the
+- the camera that follows a bike from behind (`Mr3CameraChase`) and the
   camera that rides on the bike (`Mr3CameraFollow`).
 
 One file, `src/langimg/chunk_30.cpp`, 0x8004D560-0x8004F6C8.
@@ -33,7 +33,7 @@ globals.
 
 ## Notes
 
-- **Two locals in one stack slot: a union.** `func_8004EE10` copies the
+- **Two locals in one stack slot: a union.** `Mr3CameraPath` copies the
   path's position into a vector at 0x18, then writes an angle (a short
   vector) over the same slot and reads its y back: declared as a union
   of the two, first, they got the original's slots (the matrices after
@@ -41,30 +41,30 @@ globals.
 - **The index read before the run.** Both functions load the racer's
   index at 0x470 before the run's pointer: `int k = o->m_470[i];` first.
 - **Parked at first** (both match now, see the last section).
-  - `func_8004D560`: the original needs a saved register less: it keeps
+  - `Mr3CameraMode8`: the original needs a saved register less: it keeps
     the angles' and the second matrix's addresses in one register and
     recomputes the last vector's address; GCC keeps each in its own (a
     frame of 0xA0 against 0x98, 119 off).
-  - `func_8004EE10`: the original computes the product's translation
+  - `Mr3CameraPath`: the original computes the product's translation
     address (`sp+0x5C`) again for each of its two calls; GCC keeps it in
     a saved register (a frame of 0x80 against 0x78, 149 off), the stack
     slots and the two rotations' stores otherwise as the original's.
-- **Still asm.** `Mr3CameraFollow` (1185 instructions) and `func_8004E99C`
+- **Still asm.** `Mr3CameraFollow` (1185 instructions) and `Mr3CameraChase`
   (285, with `$fp` and a 0x130 frame), not tried.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004D560` | matches | a camera from its bike |
+| `Mr3CameraMode8` | matches | a camera from its bike |
 | `Mr3CameraFollow` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
-| `func_8004E99C` | matches | the camera that follows a bike from behind (group D26b) |
-| `func_8004EE10` | matches | a camera along the path |
+| `Mr3CameraChase` | matches | the camera that follows a bike from behind (group D26b) |
+| `Mr3CameraPath` | matches | a camera along the path |
 | `Mr3CameraUpdate` | matches | each camera by its mode |
 
 ## Group B large-functions pass
 
-- `func_8004EE10` (parked) went from 149 to 5 off with #289's finding: the
+- `Mr3CameraPath` (parked) went from 149 to 5 off with #289's finding: the
   product's two calls (`VecRotateGte`, `VecAdd`), the turn about y
   (`RotY30`) and the one about z (`RotZ30`) through inline functions, which
   recompute the stack matrices' addresses as the original does, and the
@@ -74,12 +74,12 @@ globals.
 
 ## Group B large functions, continued
 
-- `func_8004EE10` matches: the fog clamp as an `if` (`f = p->m_6E; if (f <
+- `Mr3CameraPath` matches: the fog clamp as an `if` (`f = p->m_6E; if (f <
   100) f = 100;`), and `gFrustum` declared as a small object (`extern
   int`, passed as `&gFrustum`) so that its address is one `la` the
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
-- `func_8004D560` matches with #289's finding, written like chunk_17's
+- `Mr3CameraMode8` matches with #289's finding, written like chunk_17's
   `CockpitPlaceCamera`: the transposed matrix is an inline function's own
   local (its address computed straight into `$a0`), the offset vector and
   its result belong to a second inline function, and the second matrix is
@@ -96,10 +96,10 @@ globals.
 
 ## Group 2
 
-`func_8004E99C` (the camera behind a bike: the bike's matrix turned by the
+`Mr3CameraChase` (the camera behind a bike: the bike's matrix turned by the
 camera's two angles, the eye from its offset eased towards the last one and
 kept at its distance, then aimed above the bike) is written and parked,
-206 off. It is chunk_29's `func_8004D068` with more after it, and is
+206 off. It is chunk_29's `Mr3CameraBody` with more after it, and is
 written the same way: both turns in one inline (`Turn2_30`), the eye
 through an inline (`Apply30`), the bike's position and the eye's old
 position copied to locals with pointers kept to them. The calls come in
@@ -149,13 +149,13 @@ returning the vector by value added copies.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep (`do`s, splits and return types only, aligned) kept:
-`func_8004E99C` (179 to 126 aligned: a `do` around the up vector's
+`Mr3CameraChase` (179 to 126 aligned: a `do` around the up vector's
 `SetVec30` and others, `VecShr` returning `int`), `Mr3CameraFollow`
 (469 to 319 aligned).
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned): `func_8004E99C` 116 to 111 aligned with a
+The greedy sweep (aligned): `Mr3CameraChase` 116 to 111 aligned with a
 `do` around `a = c` (the struct copy). On `Mr3CameraFollow` it went from
 273 to 234 aligned, but its best swap put `VecCopyL30(p110, &r)` before
 the `VecAddTo(&r, ...)` that sets `r`; without that swap the rest
@@ -179,7 +179,7 @@ tried (only `a, d, b` was better than before, 39 aligned).
   `VecAddTo` that sets it; the original stores `m_110` from the
   call's result (0x3C550), so it was dropped, and without it the rest of
   that path is worse (282).
-- `func_8004E99C` (111): nothing better.
+- `Mr3CameraChase` (111): nothing better.
 
 ## Group 3ad (#706 and #704 sweeps)
 
@@ -193,7 +193,7 @@ original's `addiu $s2, $sp, 0x80` before the first call there (#706's
 pointer set before the previous call), but the arms' other registers swap
 and the frame is still 0x168, so the whole is worse (270 to 281 aligned):
 not kept. The lead stands for when the frame matches. No GTE macro in the
-chunk (#704 doesn't apply). `func_8004E99C`'s differences of this kind
+chunk (#704 doesn't apply). `Mr3CameraChase`'s differences of this kind
 are the frame's slots, not a rebuilt address.
 
 ## Group X2: the newer techniques, swept over the parked functions
@@ -202,7 +202,7 @@ A script applied each transformation that matched or moved a parked function sin
 
 `Mr3CameraFollow`: 291 to 258 aligned. `VecAddTo` and `VecDivTo` are called as `void` (291 to 273 and 265). Three `VecCopyL30` sources (`e`, `at`, `r`) are passed through block-local pointers, and `o` is declared `CModuleMr3 *const`. After that, X1's transformations add one `do` as a block (257), which isn't kept.
 
-`func_8004E99C`: 112 to 111 aligned, with `MatRotationY` called as `void`.
+`Mr3CameraChase`: 112 to 111 aligned, with `MatRotationY` called as `void`.
 
 ## Group D14
 
@@ -231,7 +231,7 @@ Tried next: one function-level pair of pointers, assigned in both blocks,
 so the spilled `&c->m_104` is one pseudo over the whole function. That is
 worse: 394 aligned with both blocks, 266 with only the second.
 
-## Group D26: `func_8004E99C` (111 to 6 aligned)
+## Group D26: `Mr3CameraChase` (111 to 6 aligned)
 
 The frame first. The original's 0x130 bytes, read from the calls'
 addresses: `r` at 0x10, the turned matrix `t` then `bp` at 0x30, `op`
@@ -275,7 +275,7 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 
 `Mr3CameraFollow`: 258 to 257 aligned (1054 to 1008 by position) without the `do` around `f = 0`. Its other three `do`s are still needed.
 
-## Group D26b: `func_8004E99C` matches (6 aligned to 0)
+## Group D26b: `Mr3CameraChase` matches (6 aligned to 0)
 
 The `do { } while (0)` around the first `Apply30` is no longer needed
 (6 without it, also found by group X4's sweep) and went. Then `o`

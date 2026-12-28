@@ -2021,7 +2021,7 @@ every parked function: it finds chunk_05's `TrackPlaceBike` (`Track
 *const t`, 13 aligned to 0, the change that matched it in #943, where
 the parameter is spilled) and gains 1 or 2 in `Mr3CameraFollow` and
 `AnimDrawKind0`; nothing else moves.
-Worth trying again once a function is close: chunk_30's `func_8004E99C`
+Worth trying again once a function is close: chunk_30's `Mr3CameraChase`
 didn't move with it at 111 aligned (X2), but at 4 (group D26b) `CModuleMr3
 *const o` gave the original's tail: `o + i * 4` copied into `$s7` in the
 load delay slot after `lw 0x408` (ours after the store, one `nop` more),
@@ -3944,7 +3944,7 @@ shows what was rolled.
   keeps the counter live on the found path (GCC then undoes the `i--` it
   took into a delay slot, as the original does), and around a whole
   function's body (`PadStart`, its registers). chunk_29's
-  `func_8004C9D0` has one around its last `if`/`else`. chunk_33's
+  `Mr3CameraChooseMode` has one around its last `if`/`else`. chunk_33's
   `func_800542A4` has one around a loop body's first three statements (a
   vector copied to the stack, a store, a call taking the copy): without
   it, the copy's address was hoisted out of the loop and kept on the
@@ -4404,7 +4404,7 @@ D71d).
   global first, GCC loaded the font first. `int *font = &gRaceFont3;
   f(*font, ...)` put it second (the permuter's find).
 - **The index shifted before it's added: a byte offset in a local.**
-  chunk_29's `func_8004D068` shifts `i` and adds it to `g + 0x474`: `int k
+  chunk_29's `Mr3CameraBody` shifts `i` and adds it to `g + 0x474`: `int k
   = i << 2; u8 *b0 = (u8 *)g->m_474; p = (T **)(b0 + k);`. Written
   `g->m_474 + i`, GCC added 0x474 to the shifted index; with the shift
   inline (`b0 + (i << 2)`) the add came before the shift.
@@ -4526,7 +4526,7 @@ D71d).
   gave the frame (and the vectors' uses in the draw branches and the child
   block are the same variables); 103 aligned to matching with the copies
   below.
-  chunk_30's `func_8004E99C` was 0x10 short with the vectors declared at
+  chunk_30's `Mr3CameraChase` was 0x10 short with the vectors declared at
   the top of their blocks: the original has two vectors at 0x80 and 0x90,
   over the turn's matrix `o1` (gone by then) and under the next block's.
   `Vector3 a, x;` declared right after `o1`'s block, in the block that
@@ -4805,7 +4805,7 @@ D71d).
 - **A call with no declaration.** cc1plus 2.91.66 only warns about a
   call to an undeclared function ("implicit declaration of function `int
   f(...)'") and compiles it as returning `int`, so parked C can carry one
-  unnoticed. chunk_29's `func_8004D068` called `MatRotationY` that way;
+  unnoticed. chunk_29's `Mr3CameraBody` called `MatRotationY` that way;
   declared `void`, as the other chunks have it, it matched (6 off to 0
   with the change below). Compile a chunk with `-D NON_MATCHING` and read
   the warnings.
@@ -4835,7 +4835,7 @@ D71d).
 - **Two locals in one stack slot: a union.** When the original writes a
   value of one type over a slot it just used for another (a vector, then
   a short vector read back), declare the two as a union, before the
-  locals that come after them in the frame (chunk_30's `func_8004EE10`).
+  locals that come after them in the frame (chunk_30's `Mr3CameraPath`).
 - **Arguments passed through.** A function that keeps a register it never
   sets (the original uses `$a3` for its object where yours uses `$a2`) may
   take an argument it only passes on: chunk_44's `HudItemDraw(o, a)` hands
@@ -8989,7 +8989,7 @@ two (or two merged into one).
   original adds the index to the array's address (`addiu $v1, $s2, 0x470;
   addu $a2, $v1, $s4`) and GCC adds the field's offset to the index first,
   return the array from an inline accessor: `Picks29(g) + i` (chunk_29's
-  `func_8004C1BC`).
+  `Mr3SetPlayerEntry`).
 - **A call's arguments read into locals in order.** `DisplayDrawAreas`
   (chunk_52) matched once the four fields passed to a call were read into
   locals first; read in the call's argument list, GCC loaded the stack
@@ -9217,14 +9217,14 @@ two (or two merged into one).
   turn's `Rot35(&e, &k)` has `r` and `z` the inline's, so they go after
   0x70 (147 to 99 aligned, the frame the original's).
 - **An inline that reads its values itself.** chunk_29's
-  `func_8004CEFC` (a view turned by two angles, then an eye placed and
+  `Mr3CameraAtPoint` (a view turned by two angles, then an eye placed and
   aimed) matched with chunk_17's recipe: the turn in an inline taking the
   player (`View29(p, &a, &out)`), the translations added in the caller
   through `MatTrans29`, and the eye in a second inline with its vector
   local and the result's address in a pointer local. With the two angles
   passed as `int` arguments both were loaded before the first call; the
   original loads the second after it, so the inline reads `p->m_140`
-  itself. Its sibling `func_8004D068` (two turns) gets its four turn
+  itself. Its sibling `Mr3CameraBody` (two turns) gets its four turn
   locals in the original's four slots only with both turns in one inline:
   two calls of a one-turn inline share their locals' slots.
 - **Only the part with the calls in the inline function.** With the whole

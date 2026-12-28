@@ -664,7 +664,6 @@ void TrickMsgUpdate(void *p, int k, RaceEntry *b);
 void StartLightsInit(int *p, int t);
 void StartLightsUpdate(int *p, int t);
 int func_800567CC(CModuleMr3 *o);
-void func_8004C7EC(CModuleMr3 *o);
 void func_8004F76C(CModuleMr3 *o);
 void func_80057D14(CModuleMr3 *o, int all);
 int func_800549EC(CModuleMr3 *o);
@@ -827,7 +826,7 @@ int func_800549EC(CModuleMr3 *o) {
         if (o->m_304) {
             GameMenuFillResultPages(o->m_B8, o->m_race);
         }
-        func_8004C7EC(o);
+        Mr3CamerasUpdate(o);
         SPAD_STACK(0x1F8003F8);
         func_8004F76C(o);
         SPAD_STACK_END();

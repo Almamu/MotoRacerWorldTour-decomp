@@ -266,6 +266,35 @@ char *Mr3VrmFileName(int i);
 char *Mr3VrmFileName3(int i, int x, int f) asm("Mr3VrmFileName");
 void CModuleMr3StaticFini(void);
 void CModuleMr3StaticInit(void);
+// The players' cameras (chunk_30). Player i follows entry k (Mr3SetPlayerEntry, -1 for none);
+// its camera's view kind (0 to 5: 1 the cockpit, 0 on the bike, 2 and up the chase views'
+// distances D_800CB2F8 and heights D_800CB2F4) set, stepped back or reset, and its pitch, yaw
+// and point (m_400 to m_410) and distance (m_3F8) kept by player. Each frame (Mr3CamerasUpdate,
+// Mr3CameraUpdate) the camera's mode (m_430) is chosen: from the bike (Mr3CameraModeFromBike:
+// 9 when it can go on, 7 the cockpit, 8 on the bike, 1 following, 0 a body), 3 an object's,
+// 5 the track's cameras; then its mode's update runs (Mr3CameraFollow is mode 1's, the rest
+// are named by their mode, or for what they do: 2 a chase camera kept at its distance, 6 along
+// the track camera's path, 4 about a point)
+int Mr3SetPlayerEntry(CModuleMr3 *o, int i, int k);
+void Mr3CamerasReset(CModuleMr3 *o);
+void Mr3SetCameraAngles(CModuleMr3 *o, int i, int pitch, int yaw, int c);
+void Mr3SetCameraDistance(CModuleMr3 *o, int i, int v);
+void Mr3CameraPrevView(CModuleMr3 *o, int i);
+void Mr3SetCameraView(CModuleMr3 *o, int i, int kind);
+void Mr3CameraDefaults(CModuleMr3 *o, int i);
+void Mr3CamerasUpdate(CModuleMr3 *o);
+void Mr3CameraModeFromBike(CModuleMr3 *o, int i, RaceEntry *b);
+int Mr3CameraChooseMode(CModuleMr3 *o, int i); // 0 when player i's camera isn't shown
+int Mr3CameraTrack(CModuleMr3 *o, int i);      // mode 5: 0 when no track camera sees the bike
+void Mr3CameraObject(CModuleMr3 *o, int i);    // 3
+void Mr3CameraAtPoint(CModuleMr3 *o, int i);   // 4
+void Mr3CameraBody(CModuleMr3 *o, int i);      // 0
+void Mr3CameraMode9(CModuleMr3 *o, int i);
+void Mr3CameraMode8(CModuleMr3 *o, int i);
+void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
+void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
+void Mr3CameraPath(CModuleMr3 *o, int i);         // 6
+void Mr3CameraUpdate(CModuleMr3 *o, int i);
 // Empty (chunk_33); CModuleMr3Stop's first call
 void func_800544A0(CModuleMr3 *o);
 
