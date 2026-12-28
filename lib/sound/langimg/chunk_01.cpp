@@ -679,4 +679,4 @@ u32 SndWorldNoteLength(SndWorld *w, int i) {
 }
 
 /* A string nothing reads, the last of the file's data (0x800C48F4) */
-char D_800C48F4[] = "Null handle";
+char gSndNullHandleMessage[] = "Null handle";

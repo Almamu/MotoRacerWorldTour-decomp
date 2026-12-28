@@ -2278,7 +2278,7 @@ void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // The lists to sort: their words and how many, in pairs
 extern int *D_800C75D4;
 extern int D_800C75D8;
-extern int D_800CB418; // the sorts done once
+extern int gAnimListsUsers; // the sorts done once
 
 extern "C" {
 // What AnimSolveChains is given: the model at 8
@@ -3009,7 +3009,7 @@ int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w) {
 void AnimListsStaticInit(void) {
     u32 i;
 
-    if (++D_800CB418 == 1) {
+    if (++gAnimListsUsers == 1) {
         for (i = 0; i < 4; i++) {
             qsort((&D_800C75D4)[i * 2], (&D_800C75D8)[i * 2], 4,
                   (int (*)(const void *, const void *))IntCompare);
@@ -3062,12 +3062,12 @@ SECOND_NAME("D_800C7601", "D_800C75FC + 5");
 char gTrickPointsFormat[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under names of their own
- * so the order is theirs: three words (D_800CB418, AnimListsStaticInit's users count), each followed by
+ * so the order is theirs: three words (gAnimListsUsers, AnimListsStaticInit's users count), each followed by
  * a word nothing reads. */
 extern "C" {
 int D_800CB410_def asm("D_800CB410");
 int D_800CB414_def asm("D_800CB414");
-int D_800CB418_def asm("D_800CB418");
+int gAnimListsUsers_def asm("gAnimListsUsers");
 int D_800CB41C_def asm("D_800CB41C");
 int D_800CB420_def asm("D_800CB420");
 int D_800CB424_def asm("D_800CB424");

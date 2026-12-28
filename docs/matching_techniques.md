@@ -4175,12 +4175,12 @@ D71d).
 - **A global's address in a saved register for some uses and built again
   for others: a pointer variable for the first.** chunk_24's
   `GameMenuFillResultPages` (group D48, 113 to 108 aligned): the
-  original passes `$s2` (`&D_800D4798`, there for a later call's stack
+  original passes `$s2` (`&gTextBuf`, there for a later call's stack
   argument) to `IntToStr` and clears the buffer through it, but builds
   the address again (`lui $a3`) for the next call's register argument.
-  Written `&D_800D4798` everywhere, a constant loaded straight into an
+  Written `&gTextBuf` everywhere, a constant loaded straight into an
   argument register or folded into a store's address is never looked up
-  in `$s2`. `char *buf = &D_800D4798;` for the two that use `$s2` puts the
+  in `$s2`. `char *buf = &gTextBuf;` for the two that use `$s2` puts the
   address in a pseudo, which then shares the register. Read the asm for
   which uses come from the register and which are built in place.
 
@@ -4228,11 +4228,11 @@ D71d).
 - **A global's address in a pointer local of its own, then the index
   added.** When the original's `lui`/`addiu` of a table comes earlier than
   ours (before stores that come before it in the source), take the
-  address in its own statement: `imgs = &D_800C679C; p = imgs + n;`
-  instead of `p = &D_800C679C + n;`. The address is then a pseudo of its
+  address in its own statement: `imgs = &gSlipstreamImage0; p = imgs + n;`
+  instead of `p = &gSlipstreamImage0 + n;`. The address is then a pseudo of its
   own, which sched1 can place among the earlier stores. chunk_33's
   `Mr3DrawSlipstream` (6 aligned to matching; found by the permuter).
-  `p = &D_800C679C; p += n;` does not do it (8 aligned).
+  `p = &gSlipstreamImage0; p += n;` does not do it (8 aligned).
 - **Each loop on a pointer of its own, the shared one set after it.** A
   stack slot that takes a register's value at a loop's exit (`sw $t6,
   0x48($sp)` after the loop, the loop stepping `$t6`) is a variable
@@ -5408,7 +5408,7 @@ says it held one (`Words3`, chunk_45's `ReplayInputRead`).
 A 12-byte string copied from the data matched as a `memcpy` from the
 string's symbol (chunk_29's `TrackPictureFileName`, `"Data\Final\"`): GCC's
 block move keeps both addresses in registers when they're symbols. The
-buffer had to be a scalar (`extern char D_800D4798;`) with its address
+buffer had to be a scalar (`extern char gTextBuf;`) with its address
 taken into a local before the copy, the `memcpy` naming the symbol.
 
 A vector copied with its first load folded and the next two through an
@@ -8804,7 +8804,7 @@ two (or two merged into one).
   variable for both (`for (m = list; m; m = m->m_0C)`) gave that, and
   made a loop's hoisted constants a few insns longer-lived, which moved
   the next loop's table address into `$t9`; reading that table through
-  a pointer local to the loop body (`int *sh = &D_800C8B58[s];`) put it
+  a pointer local to the loop body (`int *sh = &gMapDistanceShifts[s];`) put it
   back (group D32).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
   `WorldViewDraw` loads two `short` fields with `lhu` and sign-extends
@@ -9489,12 +9489,12 @@ two (or two merged into one).
   ... asm("$25")` back with `sed` (pycparser doesn't read it).
 - **The stack on the scratchpad: C for the save and restore, an asm for
   the new `$sp`.** Several of the race's frame functions run calls with
-  `$sp` in the scratchpad: `sw $sp, %lo(D_800BCF54)($sN)` (the `%hi` in a
+  `$sp` in the scratchpad: `sw $sp, %lo(gSpadStackSave)($sN)` (the `%hi` in a
   saved register, hoisted), `li $sp, 0x1F8003F8`, the call, `lw $sp,
-  %lo(D_800BCF54)($sN)`. `SPAD_STACK(top)` and `SPAD_STACK_END()` in
+  %lo(gSpadStackSave)($sN)`. `SPAD_STACK(top)` and `SPAD_STACK_END()` in
   `include/langimg/spadstack.h` give it: the store and the load are C
   through a register variable (`register int sp_ __asm__("$29");
-  D_800BCF54[0] = sp_;`), so GCC splits the global's address itself;
+  gSpadStackSave[0] = sp_;`), so GCC splits the global's address itself;
   the `li` is an asm whose output is `sp_`, which GCC can't split but the
   scheduler moves other instructions around (the original's argument
   loads land between the store and the `li`). An asm `sw` with an `"m"`
@@ -9922,9 +9922,9 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   define it after (chunk_65's `CdReadVolume`).
   Where a function after the definition reads it, define the array
   without `const` under a name of its own, labelled with the original's
-  (`char D_8014C3C0_def[] asm("D_8014C3C0") __attribute__((section(".rodata")))
+  (`char D_8014C3C0_def[] asm("gVabTransBodyFailedMessage") __attribute__((section(".rodata")))
   = "...";`): the functions read the `extern` declaration, whose contents
-  GCC doesn't know (sces chunk_01b's `D_8014C3C0`, chunk_73's
+  GCC doesn't know (sces chunk_01b's `gVabTransBodyFailedMessage`, chunk_73's
   `D_800B7BE8`; with `const` the boot executable's `.rodata` grew by a
   second copy of the text).
 - **A local array's initializer is `.rodata`.** `int t[3] = {2, 1, 0};`
@@ -10031,15 +10031,15 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
 - **Orphan literals.** Identical string literals are merged within a
   source file, so an unreferenced copy of a string belongs to the next
   file. Until the chunks follow the original files such data is spelled
-  out (`D_8014C38C` was, after `Startup`; it opens `chunk_01` now, the
+  out (`gMr3DatFileName` was, after `Startup`; it opens `chunk_01` now, the
   file after it). The same for strings nothing uses at
   all (`lib/cdaudio`'s "Pause Play", ...): an `extern "C" const char`
   array after the function whose strings they follow; while that function
   is parked, inside its `NON_MATCHING` block, because its `.s` carries
   them (splat migrates unreferenced `.rodata` to the function before it).
 - **A symbol inside another.** splat names an address it sees loaded, even
-  inside another object: chunk_14's `D_800D4799` is `D_800D4798`'s buffer
-  plus 1 (a sign, then the text). Written as `&D_800D4798 + 1`, the
+  inside another object: chunk_14's `D_800D4799` is `gTextBuf`'s buffer
+  plus 1 (a sign, then the text). Written as `&gTextBuf + 1`, the
   original's scheduling came out; through the separate symbol it didn't.
 - **Static object init/fini** (GCC's `_GLOBAL_.I`/`.D` functions) come at
   the end of the file that defines the object; inside a chunk they're

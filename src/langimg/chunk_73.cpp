@@ -5,7 +5,8 @@
 #include "langimg/memcard.h"
 
 extern char D_800B7B60[];
-extern const char D_800B7BD4[]; // "%s%s%s", in .rodata (a literal this short would go to .sdata)
+extern const char
+    gCardPathFormat[]; // "%s%s%s", in .rodata (a literal this short would go to .sdata)
 
 extern "C" {
 int erase(char *name);
@@ -13,7 +14,7 @@ int open(char *name, int mode);
 int close(int fd);
 }
 
-// The literals CardFileSave reads, in .rodata (defined after it, see D_800B7BD4)
+// The literals CardFileSave reads, in .rodata (defined after it, see gCardPathFormat)
 extern const char D_800B7B9C[];
 extern const char D_800B7BA4[];
 extern const char D_800B7BA8[];
@@ -157,7 +158,7 @@ int CardFileErase(int n, char *name) {
     int i;
 
     sprintf(gCardSlots[0][n].m_path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
-    sprintf(path, D_800B7BD4, gCardNames[n], gCardPrefix[0], name);
+    sprintf(path, gCardPathFormat, gCardNames[n], gCardPrefix[0], name);
     r = erase(gCardSlots[0][n].m_path);
     if (r) {
         CardFile *p, *q;
@@ -180,7 +181,7 @@ int CardFileErase(int n, char *name) {
     return r;
 }
 
-extern "C" const char D_800B7BD4[8] __attribute__((section(".rodata"))) = "%s%s%s";
+extern "C" const char gCardPathFormat[8] __attribute__((section(".rodata"))) = "%s%s%s";
 // Unused (it follows the format above)
 extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) = "bu%02x:%s";
 
@@ -192,8 +193,8 @@ CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
 extern const char D_800B7BE8[];
 }
-extern "C" const char D_800B7BF0[]; // "%s*", in .rodata (defined after its use)
-extern "C" const char D_800B7BF4[]; // "%s%s"
+extern "C" const char gCardDirPatternFormat[]; // "%s*", in .rodata (defined after its use)
+extern "C" const char gCardDirPathFormat[];    // "%s%s"
 
 // The polls' test of the index against the count, as the original compares it: the index loaded
 // into $v1 and a copy of the count in $v0 (in the load's delay slot), the count itself in $a0.
@@ -228,7 +229,7 @@ int CardDirRead(int n, int *out, int mode) {
         d = gCardSlots[0][n].m_dir;
         sprintf(gCardSlots[0][n].m_path, D_800B7BE8, gCardNames[n]);
         strcpy(gCardDirPath, gCardSlots[0][n].m_path);
-        sprintf(buf, D_800B7BF0, gCardSlots[0][n].m_path);
+        sprintf(buf, gCardDirPatternFormat, gCardSlots[0][n].m_path);
         if (firstfile(buf, d) == d) {
             do {
                 gCardSlots[0][n].m_free -= (d->m_size + 0x1FFF) / 0x2000 << 13;
@@ -252,7 +253,7 @@ int CardDirRead(int n, int *out, int mode) {
         if (gCardGameOnly[0]) {
             if (gCardSlots[0][n].m_gameCount) {
                 if (!mode) {
-                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                    sprintf(buf, gCardDirPathFormat, gCardDirPath,
                             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
                     gCardDirCount[0] = gCardSlots[0][n].m_gameCount;
                     r = CardFileReadAll(
@@ -266,7 +267,7 @@ int CardDirRead(int n, int *out, int mode) {
         } else {
             if (gCardSlots[0][n].m_count) {
                 if (!mode) {
-                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                    sprintf(buf, gCardDirPathFormat, gCardDirPath,
                             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
                     gCardDirCount[0] = gCardSlots[0][n].m_count;
                     r = CardFileReadAll(
@@ -295,7 +296,7 @@ int CardDirRead(int n, int *out, int mode) {
                     gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
                 gCardDirIndex[0]++;
                 if (gCardDirIndex[0] != gCardSlots[0][n].m_gameCount) {
-                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                    sprintf(buf, gCardDirPathFormat, gCardDirPath,
                             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
                     r = CardFileReadAll(
                         buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0x10);
@@ -315,7 +316,7 @@ int CardDirRead(int n, int *out, int mode) {
                     gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
                 gCardDirIndex[0]++;
                 if (gCardDirIndex[0] != gCardSlots[0][n].m_count) {
-                    sprintf(buf, D_800B7BF4, gCardDirPath,
+                    sprintf(buf, gCardDirPathFormat, gCardDirPath,
                             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_name);
                     r = CardFileReadAll(
                         buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header, 0x200, 0x10);
@@ -331,8 +332,8 @@ int CardDirRead(int n, int *out, int mode) {
     }
     return r;
 }
-extern "C" const char D_800B7BF0[4] __attribute__((section(".rodata"))) = "%s*";
-extern "C" const char D_800B7BF4[8] __attribute__((section(".rodata"))) = "%s%s";
+extern "C" const char gCardDirPatternFormat[4] __attribute__((section(".rodata"))) = "%s*";
+extern "C" const char gCardDirPathFormat[8] __attribute__((section(".rodata"))) = "%s%s";
 
 /* The slots made idle. */
 int CardInit(void) {
@@ -446,7 +447,7 @@ int _card_read(char *name, int block, u8 *buf);
 int _card_chan(void);
 int format(char *name);
 }
-extern int D_800BC930[];
+extern int gCardLastError[];
 extern int D_800D60BC[];
 extern "C" const char D_800B7BE8[];
 extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
@@ -725,12 +726,12 @@ int CardUpdate(int n, int *out) {
                 break;
             case 0:
                 r = 1;
-                D_800BC930[0] = 0;
+                gCardLastError[0] = 0;
                 break;
             case 1:
                 r = 4;
-                printf("ERROR:[%d,%d](%d)\n", gCardChan[0], _card_chan(), D_800BC930[0]);
-                D_800BC930[0] = 0;
+                printf("ERROR:[%d,%d](%d)\n", gCardChan[0], _card_chan(), gCardLastError[0]);
+                gCardLastError[0] = 0;
                 break;
             case 2:
                 r = 2;
@@ -747,7 +748,7 @@ int CardUpdate(int n, int *out) {
         break;
     }
     if (gCardSlots[0][n].m_state != 0x12) {
-        D_800BC930[0] = 0;
+        gCardLastError[0] = 0;
     }
     return r;
 }
@@ -776,7 +777,7 @@ unsigned short gSjisPunct_def[52] asm("gSjisPunct") = {
     0x0000, 0x2120, 0x2322, 0x2524, 0x2726, 0x2928, 0x2B2A, 0x2D2C, 0x2F2E, 0x3B3A, 0x3D3C,
     0x3F3E, 0x5B40, 0x5D5C, 0x5F5E, 0x7B60, 0x7D7C, 0x007E, 0x0000,
 };
-int D_800BC930_def[1] asm("D_800BC930") = {0}; /* the last error (chunk_73) */
+int gCardLastError_def[1] asm("gCardLastError") = {0}; /* the last error (chunk_73) */
 int gCardPollFrames_def[1] asm("gCardPollFrames") = {
     0}; /* frames since the card's status was asked */
 

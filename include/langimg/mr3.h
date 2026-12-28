@@ -260,7 +260,7 @@ void CModuleMr3Stop(CModuleMr3 *o);
 void CModuleMr3Destroy(CModuleMr3 *o);
 void CModuleMr3FreeBikes(CModuleMr3 *o);
 // The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by number, in
-// D_800D4798
+// gTextBuf
 char *Mr3VrmFileName(int i);
 // The same declared with the two more arguments chunk_29's call passes it (unread)
 char *Mr3VrmFileName3(int i, int x, int f) asm("Mr3VrmFileName");
@@ -331,7 +331,7 @@ int ModuleSlotsOwnerEntry2(void);
 int ModuleSlotsOwnerEntry3(void);
 int ModuleSlotsOwnerEntry4(void);
 void RaceSlotsStaticInit(void);
-// The track's picture's file name (Data\Final\<name>.bs, in D_800D4798) and its records drawn
+// The track's picture's file name (Data\Final\<name>.bs, in gTextBuf) and its records drawn
 // (or, with a set, its picture shown)
 char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
@@ -395,7 +395,7 @@ void Mr3DrawTimeLeft(CModuleMr3 *o);
 void Mr3DrawViewText(CModuleMr3 *o, int i);
 // chunk_36c: the race's entries in order (those of kind 2, then 1, then -1s: D_800D5F70), an
 // entry put on the track's section it's at, and the file's static initializer (its users
-// count D_800CB3C0); chunk_37b's Mr3SetupRaceEnd, called at the end of Mr3SetupRace, is empty
+// count gMr3StaticUsers); chunk_37b's Mr3SetupRaceEnd, called at the end of Mr3SetupRace, is empty
 void Mr3StoreEntryOrder(CModuleMr3 *o);
 void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b);
 void Mr3StaticInit(void);

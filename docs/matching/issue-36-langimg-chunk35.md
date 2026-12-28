@@ -97,9 +97,9 @@ frame of the bikes, nine loops over the five bikes with calls between,
 several of them on the scratchpad's stack. Two things made it:
 
 - **The scratchpad's stack**, `SPAD_STACK(top)` / `SPAD_STACK_END()` in
-  `include/langimg/spadstack.h`: `$sp` stored to `D_800BCF54` and read
+  `include/langimg/spadstack.h`: `$sp` stored to `gSpadStackSave` and read
   back through a register variable (`register int sp_ __asm__("$29");
-  D_800BCF54[0] = sp_;`), so GCC splits the global's address and keeps
+  gSpadStackSave[0] = sp_;`), so GCC splits the global's address and keeps
   its `%hi` in a saved register as the original; the new `$sp` from an
   asm with `$sp` as its output (`__asm__("li\t%0, %1" : "=r"(sp_) :
   "i"(top))`), which the scheduler moves other instructions around but

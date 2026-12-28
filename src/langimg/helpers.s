@@ -8,7 +8,7 @@
  *
  * void SpadStackCall(void *f, ...) (spadstack.h): f called with the three
  * arguments after it, on a stack in the scratchpad (from 0x1F8003B0); $ra and
- * $sp saved in D_800BCF54 and put back after. Not reentrant. */
+ * $sp saved in gSpadStackSave and put back after. Not reentrant. */
 
 .include "macro.inc"
 
@@ -68,8 +68,8 @@ glabel SpadStackCall
     addu    $a0, $a1, $zero
     addu    $a1, $a2, $zero
     addu    $a2, $a3, $zero
-    lui     $v1, %hi(D_800BCF54)
-    addiu   $v1, $v1, %lo(D_800BCF54)
+    lui     $v1, %hi(gSpadStackSave)
+    addiu   $v1, $v1, %lo(gSpadStackSave)
     sw      $ra, 0x0($v1)
     sw      $sp, 0x4($v1)
     lui     $v1, SPAD_STACK >> 16
@@ -77,8 +77,8 @@ glabel SpadStackCall
     addu    $sp, $v1, $zero
     jalr    $v0
      nop
-    lui     $v1, %hi(D_800BCF54)
-    addiu   $v1, $v1, %lo(D_800BCF54)
+    lui     $v1, %hi(gSpadStackSave)
+    addiu   $v1, $v1, %lo(gSpadStackSave)
     lw      $ra, 0x0($v1)
     lw      $sp, 0x4($v1)
     nop
@@ -91,6 +91,6 @@ endlabel SpadStackCall
 /* SpadStackCall's $ra and $sp (spadstack.h's C saves $sp in the first word).
  * The words it starts with aren't read: 2 and the address of MulDiv64's
  * .Lmuldiv_high. */
-dlabel D_800BCF54
+dlabel gSpadStackSave
     .word 2, .Lmuldiv_high
-enddlabel D_800BCF54
+enddlabel gSpadStackSave

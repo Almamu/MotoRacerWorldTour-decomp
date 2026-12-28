@@ -40,7 +40,7 @@ struct Named29 {
 };
 // The race's modules' slots owner (module.h's ModuleSlotsOwner, declared as its words: small,
 // each address one la), its users count and its vtables
-extern int D_800CB2D0; // how many times constructed
+extern int gRaceSlotsUsers; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
 extern int gCNamedVtable; // a vtable
@@ -108,7 +108,7 @@ struct Save28 {
     int m_12C;
 };
 
-extern int D_800CB1BC;  // how many times each was constructed
+extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
@@ -121,7 +121,7 @@ SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char D_800C5F4C[];
-extern char D_800CB1C0;
+extern char gLevelFileName;
 extern int D_800CB2C0; // small
 extern int gRaceSlots;
 extern int D_800D5F50_28 asm("D_800D5F50");
@@ -194,8 +194,8 @@ char *Mr3LevelFileName(int i, int x, int f) {
     int w = D_800C5E2C_far;
     char *s = f == 1 ? gLevelSuffix2 : D_800C5F4C;
 
-    sprintf(&D_800CB1C0, fmt, *name, w, s, 0x73);
-    return &D_800CB1C0;
+    sprintf(&gLevelFileName, fmt, *name, w, s, 0x73);
+    return &gLevelFileName;
 }
 
 // A class's name and its vtable, as the loader's table has them (0x24 bytes)
@@ -399,8 +399,8 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
             r.h = 0x200;
             ClearImage(&r, 0, 0, 0);
         }
-        if ((l->m_00 = SdfLoad(&D_800CB1C0, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)p, 1)) !=
-            0) {
+        if ((l->m_00 = SdfLoad(&gLevelFileName, pv, 0x33, (SdfClass *)&cls, 0xB, (SdfExport *)p,
+                               1)) != 0) {
             ok = 1;
         }
     }
@@ -945,10 +945,10 @@ int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
-    char *b = &D_800D4798;
+    char *b = &gTextBuf;
     char *n = (&gTrackShortNames)[k];
 
-    memcpy(&D_800D4798, "Data\\Final\\", 12);
+    memcpy(&gTextBuf, "Data\\Final\\", 12);
     strcat(b, n);
     strcat(b, ".bs");
     return b;
@@ -1084,7 +1084,7 @@ void TrackRecordsDraw(int a) {
 /* The race's slots owner constructed once (the file's static initializer): its base's vtable,
  * its fields, its own vtable. */
 void RaceSlotsStaticInit(void) {
-    if (++D_800CB2D0 == 1) {
+    if (++gRaceSlotsUsers == 1) {
         ModuleSlotsOwner *g = (ModuleSlotsOwner *)&gRaceSlots;
 
         g->m_vtable = (VtEntry *)&gModuleSlotsOwnerVtable;
@@ -1196,12 +1196,12 @@ VtEntry gCNamedVtable_def[2] __asm__("gCNamedVtable") = {VT_NONE, VT_FUNC(CNamed
  * the 0x18-byte object it builds, on 8 (the names of its other words are
  * second names). */
 extern "C" {
-char D_800CB1C0_def[0x100] asm("D_800CB1C0");
+char gLevelFileName_def[0x100] asm("gLevelFileName");
 int D_800CB2C0_def asm("D_800CB2C0");
 int D_800CB2C4_def asm("D_800CB2C4");
 int D_800CB2C8_def asm("D_800CB2C8");
 int D_800CB2CC_def asm("D_800CB2CC");
-int D_800CB2D0_def asm("D_800CB2D0");
+int gRaceSlotsUsers_def asm("gRaceSlotsUsers");
 int gRaceSlots_def[6] asm("gRaceSlots");
 }
 __asm__(".globl D_800CB2DC, D_800CB2E0, D_800CB2E4");

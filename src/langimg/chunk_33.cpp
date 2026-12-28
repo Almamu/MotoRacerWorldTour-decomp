@@ -41,7 +41,8 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 extern "C" {
 
 extern int D_800C6804[];
-extern int D_800C679C, D_800C67A0, D_800C67A4, D_800C67A8; // four images
+extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
+    gSlipstreamImage3; // four images
 extern int D_800C6770[2];
 extern short D_800C6778[2];
 extern int D_800C677C[1]
@@ -52,10 +53,10 @@ extern int D_800C677C[1]
 int D_800C6770[2] = {0, 0};
 short D_800C6778[2] = {0, 0};
 int D_800C677C_def[8] asm("D_800C677C") = {15, 0, 11, 6, 6, 9, 0, 13};
-int D_800C679C = 0;
-int D_800C67A0 = 0;
-int D_800C67A4 = 0;
-int D_800C67A8 = 0;
+int gSlipstreamImage0 = 0;
+int gSlipstreamImage1 = 0;
+int gSlipstreamImage2 = 0;
+int gSlipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int gRaceFont1, gRaceFont3; // fonts
 extern int D_800D49F0;
@@ -150,15 +151,15 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
     if (!on) {
         return;
     }
-    if (!D_800C679C) {
+    if (!gSlipstreamImage0) {
         int a = (int)gVrmTable[27];
         int b = (int)gVrmTable[26];
         int c = (int)gVrmTable[25];
         int d = (int)gVrmTable[24];
-        D_800C679C = a;
-        D_800C67A0 = b;
-        D_800C67A4 = c;
-        D_800C67A8 = d;
+        gSlipstreamImage0 = a;
+        gSlipstreamImage1 = b;
+        gSlipstreamImage2 = c;
+        gSlipstreamImage3 = d;
     }
     k = o->m_470[i];
     r = o->m_race;
@@ -188,7 +189,7 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
             gSpriteColour = 0xFFFFFF;
             scr = gScreen;
             n = D_800C6770[i] >> 2;
-            imgs = &D_800C679C;
+            imgs = &gSlipstreamImage0;
             p = imgs + n;
             x = scr->m_right;
             y = scr->m_top;

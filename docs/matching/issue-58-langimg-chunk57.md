@@ -266,7 +266,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
   were `MenuConfigurationShow` (51 to 48, `D_800C9290`), `MapMarkersSort` (212 to
-  209, `D_800C8B58`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
+  209, `gMapDistanceShifts`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 
 ## Group 5, wave 7
@@ -799,7 +799,7 @@ parked functions are compiled code and stay parked; none was added to
 `MapMarkersDraw`: 163 to 93 aligned (126 by position from 257), its
 opcodes and frame now the original's. In order:
 
-- `gMapMarkers` and `D_800C8A60` through small `__asm__` aliases
+- `gMapMarkers` and `gRacerColours` through small `__asm__` aliases
   (`extern int D_800CBD68_la __asm__("gMapMarkers");`): each use is its own
   `la`, so the markers' field bases are `gMapMarkers+8` and `+0xC` as
   constants (the symbols the disassembly calls `D_800CBD70` and
@@ -975,9 +975,9 @@ taken (aligned counts by `tools/try_func.py --aligned`):
   0x22000000 `$t7`, as the original's (92 to 86).
 - One pointer, `m`, for the markers and then the list (`for (m = list;
   ...)`): the original has both in `$t2` (variable reuse; 85). With it,
-  `D_800C8B58[s]`'s hoisted address outranked `D_800C8A60`'s by a few
+  `gMapDistanceShifts[s]`'s hoisted address outranked `gRacerColours`'s by a few
   insns of life and took `$t9`, moving every constant down a register;
-  reading the shift through a pointer (`int *sh = &D_800C8B58[s];`, a
+  reading the shift through a pointer (`int *sh = &gMapDistanceShifts[s];`, a
   local of the `if (show & bit)` block) puts it back in `$s1` after the
   `1` (74 with the pointer before the loop, 21 in the block).
 - `*bp++ = b->m_30;` first in the marker's block, before the bitfield

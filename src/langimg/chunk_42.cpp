@@ -38,7 +38,7 @@ struct SVec41 {
     short z;
     short pad;
 };
-extern int D_800C7684; // a vtable
+extern int gMotoAiVtable; // a vtable
 // this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at its end
 void MatRotationSV_44_41(MATRIX *m, SVec41 *a) __asm__("MatRotationSV_44");
 // An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase)
@@ -143,7 +143,7 @@ MotoAi *MotoAiInit(MotoAi *o) {
     int j;
 
     MotoBaseInit(o);
-    o->m_vtable = &D_800C7684;
+    o->m_vtable = &gMotoAiVtable;
     q = (u8 *)o;
     j = 7;
     do {
@@ -165,7 +165,7 @@ MotoAi *MotoAiInit(MotoAi *o) {
 }
 
 void MotoAiDelete(MotoAi *o, int f) {
-    o->m_vtable = &D_800C7684;
+    o->m_vtable = &gMotoAiVtable;
     MotoBaseDelete(o, f);
 }
 
@@ -2718,6 +2718,6 @@ void MatRotationSV_44(int a, short *v) {
 /* The file's data (0x800C7684): the class's vtable. */
 extern "C" {
 // clang-format off
-VtEntry D_800C7684_def[3] __asm__("D_800C7684") = {VT_NONE, VT_FUNC(MotoAiDelete), VT_FUNC(MotoAiBounce)};
+VtEntry gMotoAiVtable_def[3] __asm__("gMotoAiVtable") = {VT_NONE, VT_FUNC(MotoAiDelete), VT_FUNC(MotoAiBounce)};
 // clang-format on
 }

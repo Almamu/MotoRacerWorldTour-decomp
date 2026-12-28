@@ -32,7 +32,7 @@ extern int D_800C9D60[];
 extern int *D_800C9EEC[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int D_800BC88C[];  // where m_flagPtrs[0] and [3] point
 extern int D_800D4958[];  // gGameState's m_settings.m_flags[4]
-extern int D_800D4790[];
+extern int gGameStateUsers[];
 }
 /* n bytes copied backwards. */
 void MemCopyBack(u8 *d, u8 *s, int n) {
@@ -599,7 +599,7 @@ void GameStateInit(void) {
     TrackRecords *p;
     Seat *s;
 
-    if (++D_800D4790[0] == 1) {
+    if (++gGameStateUsers[0] == 1) {
         GameState *c = &gGameState;
 
         GameSettingsInit(&c->m_settings);
@@ -623,7 +623,7 @@ void GameStateInit(void) {
  * and its uninitialized globals .bss (0x800D4788), in this order
  * (docs/data_map.md, ".bss"; definitions under their own names, so the order
  * is theirs, not the headers'). gGameState, 0x1744 bytes, is the users count
- * D_800D4790's (GameStateInit); the words nothing reads keep placeholders.
+ * gGameStateUsers's (GameStateInit); the words nothing reads keep placeholders.
  * The names other chunks read gGameState's fields by are second names. */
 extern "C" {
 // archive.h: a CD read is going on (chunk_72d)
@@ -1239,8 +1239,8 @@ int D_800BC88C_def[3] asm("D_800BC88C") = {
     1, 0, 1};                             /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive_def[1] asm("gArchive"); // MR3.DAT
 int D_800D478C;                           // nothing reads it
-int D_800D4790_def asm("D_800D4790");     // gGameState's users (GameStateInit)
-char D_800D4798_def[0x100] asm("D_800D4798"); // a text built to be drawn (chunks 11-57)
+int gGameStateUsers_def asm("gGameStateUsers"); // gGameState's users (GameStateInit)
+char gTextBuf_def[0x100] asm("gTextBuf");       // a text built to be drawn (chunks 11-57)
 GameState gGameState_def asm("gGameState");
 int D_800D5FDC; // nothing reads them
 int D_800D5FE0[8];
@@ -1257,7 +1257,7 @@ __asm__(".globl D_800D4799, gGameSettings, D_800D48A8, D_800D48B0, D_800D48B8, D
         "D_800D5F50, D_800D5F54, D_800D5F58, D_800D5F5C, D_800D5F60, D_800D5F64, D_800D5F68, "
         "D_800D5F6C, D_800D5F70, D_800D5F84, gGamePoints, D_800D5FC0, D_800D5FC4, D_800D5FC8, "
         "D_800D5FCC, D_800D5FD0, gGameCheats, D_800D5FD8");
-SECOND_NAME("D_800D4799", "D_800D4798 + 1");
+SECOND_NAME("D_800D4799", "gTextBuf + 1");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("D_800D48A8", "gGameState + 0x10");
 SECOND_NAME("D_800D48B0", "gGameState + 0x18");

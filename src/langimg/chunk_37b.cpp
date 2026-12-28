@@ -152,7 +152,7 @@ extern Name38 D_800C6AD4_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
 int RaceSettingsRestore(struct Cfg38 *r);
 void SfxBikeSetup(int i, struct RaceEntry *b);
 int Mr3Start(CModuleMr3 *o, Arg38 *c);
-extern int D_800CB3C8;
+extern int gMr3SetupStaticUsers;
 extern int D_800CB3D0;
 
 void func_8008788C(int *a, int b);
@@ -749,13 +749,13 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
 }
 
 void Mr3SetupStaticFini(void) {
-    if (--D_800CB3C8 == 0) {
+    if (--gMr3SetupStaticUsers == 0) {
         func_8008788C(&D_800CB3D0, 2);
     }
 }
 
 void Mr3SetupStaticInit(void) {
-    if (++D_800CB3C8 == 1) {
+    if (++gMr3SetupStaticUsers == 1) {
         func_8008784C(&D_800CB3D0);
     }
 }
@@ -768,7 +768,7 @@ char gMr3CurMotoXItem[11] = "n_curmotoX";
  * 8), the two scales Mr3PlacesLayout writes (Mr3ShowPlace, the file before's, reads them), then 8
  * bytes nothing reads. */
 extern "C" {
-int D_800CB3C8_def asm("D_800CB3C8");
+int gMr3SetupStaticUsers_def asm("gMr3SetupStaticUsers");
 int D_800CB3D0_def[0xC] asm("D_800CB3D0");
 int D_800CB400_def[2] asm("D_800CB400");
 int D_800CB408_def[2] asm("D_800CB408");

@@ -725,7 +725,7 @@ and an object in the Makefile's list in link order:
 | `src/langimg/worldview_draw.s` | `WorldViewDrawGT3`, `GT4`, `FT3`, `FT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
 | `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
 | `src/langimg/vlc.s`, `src/sces/vlc.s` | the VLC decoder (`VlcTableLoad`/`VlcInit`, `VlcDecode` and its parts), with its table and state | after chunk_74c; after chunk_01b |
-| `src/langimg/helpers.s` | `MulDiv64`, `SpadStackCall`, and `D_800BCF54` | after the VLC decoder |
+| `src/langimg/helpers.s` | `MulDiv64`, `SpadStackCall`, and `gSpadStackSave` | after the VLC decoder |
 
 They're assembled by GNU `as` alone (no maspsx), with `.set noreorder` and
 `.set noat`: every delay slot and load delay `nop` is written out, and the

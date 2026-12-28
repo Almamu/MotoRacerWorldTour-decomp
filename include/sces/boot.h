@@ -142,9 +142,9 @@ int CdReadVolume(void);  /* empty */
 void CdDaStart(int arg); /* empty */
 
 /* The sound (chunk_01b): libsnd, the reverb and the menu's sound bank. */
-extern short gMenuVab;          /* the menu sound bank's VAB id */
-extern char gSeqTable[];        /* the libsnd sequence table */
-extern const char D_8014C3C0[]; /* "VAB trans body failed\n" */
+extern short gMenuVab;                          /* the menu sound bank's VAB id */
+extern char gSeqTable[];                        /* the libsnd sequence table */
+extern const char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
 int SoundInit(void);
 void SoundEnd(void);
 void SoundVolumeMax(void);

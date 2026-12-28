@@ -5,7 +5,7 @@
 /* An unreferenced copy of the path, the file's first .rodata: something
  * compiled out used it (identical literals are merged within a file, so it
  * isn't Startup's). */
-extern "C" const char D_8014C38C[] = "\\MR3.DAT;1";
+extern "C" const char gMr3DatFileName[] = "\\MR3.DAT;1";
 
 /* The file's data (0x8014D3F8-0x8019D480). The global CPair is defined as
  * plain storage: GCC 2.91.66 would write its fini (_GLOBAL_.D) before its

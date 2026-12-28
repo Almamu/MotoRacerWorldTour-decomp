@@ -54,7 +54,7 @@ int D_800C8A04[23] = {
     0xC000C0, 0x00C0C0, 0xFFFFFF, 0xC0C0C0, 0x808080, 0x505050, 0x000000,
 };
 // clang-format on
-int D_800C8A60[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
+int gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
 int D_800C8A70[1] = {-1};
 int D_800C8A74[2] = {22, 23};
 int gDashboardDef_def[13] __asm__("gDashboardDef") = {
