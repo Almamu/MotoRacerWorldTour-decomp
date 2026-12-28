@@ -430,6 +430,11 @@ GCC 2.8.1 writes a global without an initializer as a common symbol, which
 the pad layer's (built with maspsx, which writes a common symbol as `.bss`
 where the file ends) don't need one.
 
+`tools/psyq_cmp.py TARGET OBJECT ADDRESS` compares a module's object with the
+original executable from where the module starts, but for what its relocations
+fill in, before its data and names are in place (`tools/psyq_cmp.py sces
+build/sces/lib/psyq/sces/libsnd/vm_init.o 80147D94`).
+
 `tools/try_func.py NAME` compiles the module a function is in, with its
 own command, while its `.s` file is still there (with a name both
 executables have, the one whose chunk has C for it).
