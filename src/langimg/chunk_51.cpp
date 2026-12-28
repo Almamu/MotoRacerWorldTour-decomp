@@ -31,7 +31,6 @@ int DisplayBaseEntry9(void);
 int DisplayBaseEntry10(void);
 int DisplayBaseEntry11(Display *o);
 extern int D_800C8870;
-void *malloc(unsigned int n);
 
 void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g, int h, int i, ...);
 Display *DisplayInit(void *p); // chunk_52's

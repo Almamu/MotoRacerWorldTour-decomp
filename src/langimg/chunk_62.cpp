@@ -21,10 +21,6 @@ struct Pt62 {
     int m_00, m_04;
 };
 
-extern "C" {
-void ClearOTagR(u_long *ot, int n);
-}
-
 // All three read first
 static inline void VecCopyL62(Vector3 *d, Vector3 *s) {
     int x = s->vx;

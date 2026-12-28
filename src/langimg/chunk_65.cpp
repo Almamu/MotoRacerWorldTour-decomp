@@ -1747,7 +1747,6 @@ void *memcpy(void *d, const void *s, unsigned int n);
 
 extern s8 D_800C9D74;
 void *__builtin_new(unsigned int n);
-void *malloc(unsigned int n);
 
 #define VCALL2(o, i, a, b) \
     (((int (*)(void *, int, int))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta, a, b))

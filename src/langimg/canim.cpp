@@ -539,19 +539,16 @@ out:
 /* Was chunk_50 (docs/matching/issue-51-langimg-chunk50.md) */
 
 // The model's primitives CanimSide sets (cobjet.h's gModels' items, as this part reads them)
-// A primitive of the model (28 bytes)
+// A face of the model (28 bytes, mesh.h's faces' layout): its points, its colour (or, flags
+// 0x20004 set, its corners' colours through a pointer), its texture (vrm.h's 12 bytes) and flags
 struct Prim50 {
-    u8 m_00[8];
+    u16 m_points[4];
     union {
-        u32 *m_08;
-        u8 m_08c[4]; // as a colour
+        u32 *m_colours;
+        u8 m_rgb[4]; // its colour's bytes
     };
-    u8 m_0C, m_0D;
-    short m_0E;
-    u8 m_10, m_11;
-    short m_12;
-    u8 m_14, m_15, m_16, m_17;
-    u32 m_18; // flags: 0x18000000, the count; 0x20004
+    VrmTexture m_tex; // 0x0C
+    u32 m_flags;      // 0x18: 0x18000000 the corners less one; 0x20004 its colours
 };
 // A model's primitives (gModels' item, mesh.h's Model)
 #define PRIMS50(m) ((Prim50 *)((Model *)(m))->m_mesh->m_faces)
@@ -951,40 +948,40 @@ void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
                 Prim50 *p = &prims[*idx];
                 int k;
 
-                p->m_12 = src->m_tpage;
-                p->m_0E = src->m_clut;
+                p->m_tex.m_tpage = src->m_tpage;
+                p->m_tex.m_clut = src->m_clut;
                 FaceSetTexturePage((BackdropFace *)p);
-                if ((p->m_18 & 0x20004) == 0x20000) {
+                if ((p->m_flags & 0x20004) == 0x20000) {
                     *c0 &= 0xFF000000;
-                    *c0 |= (u32)p->m_08 & 0xFFFFFF;
+                    *c0 |= (u32)p->m_colours & 0xFFFFFF;
                 }
-                k = (p->m_18 & 0x18000000) >> 27;
+                k = (p->m_flags & 0x18000000) >> 27;
                 do {
                     u8 *ca, *cb;
 
-                    if ((p->m_18 & 0x20004) == 0x20004) {
+                    if ((p->m_flags & 0x20004) == 0x20004) {
                         ((u32 *)poly)[k + 2] &= 0xFF000000;
-                        ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
+                        ((u32 *)poly)[k + 2] |= p->m_colours[k] & 0xFFFFFF;
                     }
                     cb = &poly->m_u[k];
                     ca = cb;
                     cb += 4;
                     switch (k) {
                     case 0:
-                        *ca = p->m_0C;
-                        *cb = p->m_0D;
+                        *ca = p->m_tex.m_u0;
+                        *cb = p->m_tex.m_v0;
                         break;
                     case 1:
-                        *ca = p->m_10;
-                        *cb = p->m_11;
+                        *ca = p->m_tex.m_u1;
+                        *cb = p->m_tex.m_v1;
                         break;
                     case 2:
-                        *ca = p->m_14;
-                        *cb = p->m_15;
+                        *ca = p->m_tex.m_u2;
+                        *cb = p->m_tex.m_v2;
                         break;
                     case 3:
-                        *ca = p->m_16;
-                        *cb = p->m_17;
+                        *ca = p->m_tex.m_u3;
+                        *cb = p->m_tex.m_v3;
                         break;
                     }
                 } while (--k >= 0);
@@ -1013,37 +1010,37 @@ void CanimSideApplyKey(CanimSide *o) {
 
             *dst = *poly;
             p = &prims[*idx];
-            f = p->m_18;
+            f = p->m_flags;
             if ((f & 0x20004) == 0x20000) {
-                p->m_08 = (u32 *)((u32)p->m_08 & 0xFF000000);
-                p->m_08 = (u32 *)((u32)p->m_08 | (poly->m_rgb[0] & 0xFFFFFF));
+                p->m_colours = (u32 *)((u32)p->m_colours & 0xFF000000);
+                p->m_colours = (u32 *)((u32)p->m_colours | (poly->m_rgb[0] & 0xFFFFFF));
             }
             k = (f & 0x18000000) >> 27;
             do {
                 u8 a, b;
 
-                if ((p->m_18 & 0x20004) == 0x20004) {
-                    p->m_08[k] &= 0xFF000000;
-                    p->m_08[k] |= ((u32 *)poly)[k + 2] & 0xFFFFFF;
+                if ((p->m_flags & 0x20004) == 0x20004) {
+                    p->m_colours[k] &= 0xFF000000;
+                    p->m_colours[k] |= ((u32 *)poly)[k + 2] & 0xFFFFFF;
                 }
                 a = poly->m_u[k];
                 b = poly->m_v[k];
                 switch (k) {
                 case 0:
-                    p->m_0C = a;
-                    p->m_0D = b;
+                    p->m_tex.m_u0 = a;
+                    p->m_tex.m_v0 = b;
                     break;
                 case 1:
-                    p->m_10 = a;
-                    p->m_11 = b;
+                    p->m_tex.m_u1 = a;
+                    p->m_tex.m_v1 = b;
                     break;
                 case 2:
-                    p->m_14 = a;
-                    p->m_15 = b;
+                    p->m_tex.m_u2 = a;
+                    p->m_tex.m_v2 = b;
                     break;
                 case 3:
-                    p->m_16 = a;
-                    p->m_17 = b;
+                    p->m_tex.m_u3 = a;
+                    p->m_tex.m_v3 = b;
                     break;
                 }
             } while (--k >= 0);
@@ -1067,17 +1064,17 @@ void CanimSideKeepState(CanimSide *o) {
         Prim50 *p = &prims[*idx];
         int k;
 
-        if ((p->m_18 & 0x20004) == 0x20000) {
+        if ((p->m_flags & 0x20004) == 0x20000) {
             *c0 &= 0xFF000000;
-            *c0 |= (u32)p->m_08 & 0xFFFFFF;
+            *c0 |= (u32)p->m_colours & 0xFFFFFF;
         }
-        k = (p->m_18 & 0x18000000) >> 27;
+        k = (p->m_flags & 0x18000000) >> 27;
         do {
             u8 *ca, *cb;
 
-            if ((p->m_18 & 0x20004) == 0x20004) {
+            if ((p->m_flags & 0x20004) == 0x20004) {
                 ((u32 *)poly)[k + 2] &= 0xFF000000;
-                ((u32 *)poly)[k + 2] |= p->m_08[k] & 0xFFFFFF;
+                ((u32 *)poly)[k + 2] |= p->m_colours[k] & 0xFFFFFF;
             }
             // k + poly, then + 4: the original adds the index first (poly->m_v + k gives poly + k
             // shared with ca, then + 4 in another order).
@@ -1086,20 +1083,20 @@ void CanimSideKeepState(CanimSide *o) {
             ca = &poly->m_u[k];
             switch (k) {
             case 0:
-                *cb = p->m_0C;
-                *ca = p->m_0D;
+                *cb = p->m_tex.m_u0;
+                *ca = p->m_tex.m_v0;
                 break;
             case 1:
-                *cb = p->m_10;
-                *ca = p->m_11;
+                *cb = p->m_tex.m_u1;
+                *ca = p->m_tex.m_v1;
                 break;
             case 2:
-                *cb = p->m_14;
-                *ca = p->m_15;
+                *cb = p->m_tex.m_u2;
+                *ca = p->m_tex.m_v2;
                 break;
             case 3:
-                *cb = p->m_16;
-                *ca = p->m_17;
+                *cb = p->m_tex.m_u3;
+                *ca = p->m_tex.m_v3;
                 break;
             }
         } while (--k >= 0);
@@ -1120,36 +1117,36 @@ int CanimSideSetPrims(CanimSide *o, CanimSideKey *s, int *m) {
         Prim50 *p = &prims[*idx];
         int k;
 
-        if ((p->m_18 & 0x20004) == 0x20000) {
-            *(u32 *)&p->m_08 &= 0xFF000000;
-            *(u32 *)&p->m_08 |= a->m_rgb[0] & 0xFFFFFF;
+        if ((p->m_flags & 0x20004) == 0x20000) {
+            *(u32 *)&p->m_colours &= 0xFF000000;
+            *(u32 *)&p->m_colours |= a->m_rgb[0] & 0xFFFFFF;
         }
-        k = (p->m_18 & 0x18000000) >> 27;
+        k = (p->m_flags & 0x18000000) >> 27;
         do {
             u8 ca, cb;
 
-            if ((p->m_18 & 0x20004) == 0x20004) {
-                p->m_08[k] &= 0xFF000000;
-                p->m_08[k] |= ((u32 *)a)[k + 2] & 0xFFFFFF;
+            if ((p->m_flags & 0x20004) == 0x20004) {
+                p->m_colours[k] &= 0xFF000000;
+                p->m_colours[k] |= ((u32 *)a)[k + 2] & 0xFFFFFF;
             }
             ca = a->m_u[k];
             cb = a->m_v[k];
             switch (k) {
             case 0:
-                p->m_0C = ca;
-                p->m_0D = cb;
+                p->m_tex.m_u0 = ca;
+                p->m_tex.m_v0 = cb;
                 break;
             case 1:
-                p->m_10 = ca;
-                p->m_11 = cb;
+                p->m_tex.m_u1 = ca;
+                p->m_tex.m_v1 = cb;
                 break;
             case 2:
-                p->m_14 = ca;
-                p->m_15 = cb;
+                p->m_tex.m_u2 = ca;
+                p->m_tex.m_v2 = cb;
                 break;
             case 3:
-                p->m_16 = ca;
-                p->m_17 = cb;
+                p->m_tex.m_u3 = ca;
+                p->m_tex.m_v3 = cb;
                 break;
             }
         } while (--k >= 0);
@@ -1180,30 +1177,30 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
         int c = a->m_tpage; // stored as read (the original's sh of the loaded byte)
 
         if (c == 0x40) {
-            p->m_12 = c;
+            p->m_tex.m_tpage = c;
             FaceSetTexturePage((BackdropFace *)p);
         }
-        f = p->m_18;
+        f = p->m_flags;
         if ((f & 0x20004) == 0x20000) {
-            p->m_08c[0] =
+            p->m_rgb[0] =
                 b->m_rgbc[0][0] + (a->m_rgbc[0][0] - b->m_rgbc[0][0]) * o->m_progress / 0x10000;
-            p->m_08c[1] =
+            p->m_rgb[1] =
                 b->m_rgbc[0][1] + (a->m_rgbc[0][1] - b->m_rgbc[0][1]) * o->m_progress / 0x10000;
-            p->m_08c[2] =
+            p->m_rgb[2] =
                 b->m_rgbc[0][2] + (a->m_rgbc[0][2] - b->m_rgbc[0][2]) * o->m_progress / 0x10000;
         }
         k = (f & 0x18000000) >> 27;
         do {
             u8 ca, cb;
 
-            if ((p->m_18 & 0x20004) == 0x20004) {
-                ((u8 *)&p->m_08[k])[0] =
+            if ((p->m_flags & 0x20004) == 0x20004) {
+                ((u8 *)&p->m_colours[k])[0] =
                     ((u8 *)&b->m_rgb[k])[0] +
                     (((u8 *)&a->m_rgb[k])[0] - ((u8 *)&b->m_rgb[k])[0]) * o->m_progress / 0x10000;
-                ((u8 *)&p->m_08[k])[1] =
+                ((u8 *)&p->m_colours[k])[1] =
                     ((u8 *)&b->m_rgb[k])[1] +
                     (((u8 *)&a->m_rgb[k])[1] - ((u8 *)&b->m_rgb[k])[1]) * o->m_progress / 0x10000;
-                ((u8 *)&p->m_08[k])[2] =
+                ((u8 *)&p->m_colours[k])[2] =
                     ((u8 *)&b->m_rgb[k])[2] +
                     (((u8 *)&a->m_rgb[k])[2] - ((u8 *)&b->m_rgb[k])[2]) * o->m_progress / 0x10000;
             }
@@ -1211,20 +1208,20 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
             cb = b->m_v[k] + (a->m_v[k] - b->m_v[k]) * o->m_progress / 0x10000;
             switch (k) {
             case 0:
-                p->m_0C = ca;
-                p->m_0D = cb;
+                p->m_tex.m_u0 = ca;
+                p->m_tex.m_v0 = cb;
                 break;
             case 1:
-                p->m_10 = ca;
-                p->m_11 = cb;
+                p->m_tex.m_u1 = ca;
+                p->m_tex.m_v1 = cb;
                 break;
             case 2:
-                p->m_14 = ca;
-                p->m_15 = cb;
+                p->m_tex.m_u2 = ca;
+                p->m_tex.m_v2 = cb;
                 break;
             case 3:
-                p->m_16 = ca;
-                p->m_17 = cb;
+                p->m_tex.m_u3 = ca;
+                p->m_tex.m_v3 = cb;
                 break;
             }
         } while (--k >= 0);
@@ -1250,12 +1247,8 @@ void PosFromVec_51(SVECTOR *d, Vector3 *s);
 
 void *__builtin_new(unsigned int n);
 void __builtin_vec_delete(void *p);
-// A model point (8 bytes): CanimVertex moves them
-struct Pt51 {
-    short m_00[4];
-};
-// A model's points (gModels' item, mesh.h's Model)
-#define POINTS51(m) ((Pt51 *)((Model *)(m))->m_mesh->m_points)
+// A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
+#define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
 // SVecAddTo returns its destination, but CanimVertexApplyKey and CanimVertexUpdate were built against a
 // void declaration (with the pointer return, CanimVertexUpdate's first copy loads x and y into $v0 and
 // $v1 the other way round)
@@ -1332,13 +1325,13 @@ void CanimVertexStart(CanimVertex *o, int a, int b, int c, int d) {
             int i = o->m_count - 1;
             int *idx = &o->m_points[i];
             SVECTOR *out = &o->m_start[i];
-            Pt51 *pts = POINTS51(gModels->m_items[o->m_model]);
+            SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
 
             do {
                 int k = *idx--;
 
                 out--;
-                SVecSubToV(&r, (SVECTOR *)&pts[k], &o->m_offset[k]);
+                SVecSubToV(&r, &pts[k], &o->m_offset[k]);
                 {
                     short x = r.vx;
                     short y = pr->vy;
@@ -1364,7 +1357,7 @@ void CanimVertexApplyKey(CanimVertex *o) {
         SVECTOR *from = &((CanimVertexKey *)o->m_key)->m_points[i];
         SVECTOR *out = &o->m_start[i];
         int *idx = &o->m_points[i];
-        SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
+        SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
 
         do {
             int k = *idx--;
@@ -1401,13 +1394,13 @@ void CanimVertexKeepState(CanimVertex *o) {
     int i = o->m_count - 1;
     int *idx = &o->m_points[i];
     SVECTOR *out = &o->m_start[i];
-    Pt51 *pts = POINTS51(gModels->m_items[o->m_model]);
+    SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
 
     do {
         int k = *idx--;
 
         out--;
-        SVecSubToV(&r, (SVECTOR *)&pts[k], &o->m_offset[k]);
+        SVecSubToV(&r, &pts[k], &o->m_offset[k]);
         {
             short x = r.vx;
             short y = pr->vy;
@@ -1437,7 +1430,7 @@ int CanimVertexUpdate(CanimVertex *o) {
                 SVECTOR *pa = &a;
                 int i = o->m_count - 1;
                 SVECTOR *from = &src->m_points[i];
-                SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
+                SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
                 int *idx = &o->m_points[i];
 
                 do {
@@ -1463,7 +1456,7 @@ int CanimVertexUpdate(CanimVertex *o) {
                 int i = o->m_count - 1;
                 SVECTOR *from = &src->m_points[i];
                 SVECTOR *off = &o->m_start[i];
-                SVECTOR *pts = (SVECTOR *)POINTS51(gModels->m_items[o->m_model]);
+                SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
                 int *idx = &o->m_points[i];
 
                 do {

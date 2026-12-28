@@ -51,6 +51,8 @@ extern SceneBindings *gMenuBindings;   // the main menus' (made by MenuBindingsI
 extern SceneBindings *gOptionBindings; // the in-game options' (OptionBindingsInit)
 
 // chunk_70
+// The menu's music started at the options' volume, or stopped (each frame)
+void SndPreviewUpdate(void);
 void MenuBindingsInit(void);
 void OptionBindingsInit(void);
 void MenuBindingsFree(void);

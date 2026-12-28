@@ -13,6 +13,7 @@
 #include "langimg/scene.h"
 #include "langimg/menu.h"
 #include "langimg/menupages.h"
+#include "langimg/sfx.h"
 
 /* The memory card menus, the data file, the archive and the game state's
  * records, settings and championships (gamestate.h;
@@ -28,7 +29,6 @@ struct Lvl71 {
     int m_00; // how many tracks
     Trk71 *m_04;
 };
-void SndPreviewUpdate(void);
 struct Sig71 {
     int m_00; // 0x12345670
     u8 m_04;
@@ -45,16 +45,8 @@ extern Lvl71 *D_800C6710_ asm("D_800C6710");   // also read here as a pointer
 extern Lvl71 *D_800C6710a[] asm("D_800C6710"); // and as an array (loaded split)
 extern int *D_800C9EF0_ asm("D_800C9EF0");     // also read here as a pointer
 extern int D_800C8DC0, D_800D5FC8, D_800D5F6C, D_800CBF20;
-void *__builtin_new(unsigned int n);
-// A frame counter in the low 30 bits
-struct Clock71 {
-    int m_t : 30;
-};
-void SfxSetVolume(int a, int b);
-void SfxSetOutput(int a);
 int func_800B5A1C(void);
 void *func_800B5730(void *p, int size);
-void *malloc(int size);
 }
 
 #include "common.h"

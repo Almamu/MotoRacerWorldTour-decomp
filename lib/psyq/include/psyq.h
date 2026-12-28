@@ -80,6 +80,7 @@ int printf(const char *fmt, ...);
 /* Declared returning int in what the game was built against: with void the
  * registers after the call come out differently. */
 int free(void *p);
+void *malloc(unsigned int n);
 char *strcpy(char *dst, const char *src);
 char *strcat(char *dst, const char *src);
 int sprintf(char *buf, const char *fmt, ...);
@@ -132,6 +133,7 @@ DISPENV *PutDispEnv(DISPENV *env);
 DRAWENV *PutDrawEnv(DRAWENV *env);
 int DrawSync(int mode);
 void DrawOTag(u_long *p);
+void ClearOTagR(u_long *ot, int n);
 int DrawSyncCallback(void (*f)());
 int ClearImage(RECT *rect, u_char r, u_char g, u_char b);
 int MoveImage(RECT *rect, int x, int y);

@@ -17,7 +17,6 @@
  * docs/matching/issue-73-langimg-chunk72.md) */
 
 extern "C" {
-void *malloc(unsigned int n);
 // A three-point Gouraud line (LINE_G3) as words
 struct Line72 {
     u32 m_tag;
