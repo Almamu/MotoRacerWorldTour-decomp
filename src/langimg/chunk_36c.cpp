@@ -450,7 +450,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
             }
             music = D_800CB3A0;
         } else {
-            int kind = gTrackList->m_tracks[gGameTrack].m_18;
+            int kind = gTrackList->m_tracks[gGameTrack].m_class;
             TrackClassTable a = D_800C6A68;
             TrackClassTable b = D_800C6A74;
             Tab36_5 c = D_800C6A80;
@@ -517,7 +517,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
             // takes the next block's lui (one insn more).
             register Seq *a asm("$4");
 
-            s = o->m_6C->m_first;
+            s = o->m_seqs->m_first;
             a = s;
             if (s) {
                 do {

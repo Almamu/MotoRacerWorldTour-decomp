@@ -490,7 +490,7 @@ static inline int CameraLod(Vector3 *pos) {
     if (m < z) {
         m = z;
     }
-    lod = (((m * 2 + x + y + z) * l->m_48) >> 8) * 4 / ((l->m_14 << 12) * 3);
+    lod = (((m * 2 + x + y + z) * l->m_lodScale) >> 8) * 4 / ((l->m_14 << 12) * 3);
     if ((u32)lod > 3) {
         lod = 3;
     }

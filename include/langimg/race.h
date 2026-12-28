@@ -316,8 +316,8 @@ struct CModuleMr3;
 struct Track {
     int m_00;
     u8 m_04[0xC];
-    int m_10; // racing lines per gate list
-    int m_14; // lines the bikes are spread over at the start
+    int m_linesPerGate; // racing lines per gate list
+    int m_startLines;   // lines the bikes are spread over at the start
     u8 m_18[0xC];
     int m_listCount;
     TrackGateList *m_lists; // 0x28: list 0 is the lap
@@ -348,14 +348,14 @@ struct TrackGate {
     Vector3 m_pos;
     int m_dist;      // along its list
     short m_heading; // 0x10: (low 12 bits)
-    u8 m_12;         // the room to either side (chunk_42)
+    u8 m_room;       // the room to either side (chunk_42)
     u8 m_13;
 };
 
 // A racing line's record at a gate (0x20 bytes)
 struct TrackLine {
     u8 m_00[6];
-    s8 m_06;     // the lean, in 1/8ths (chunk_42)
+    s8 m_lean;   // the lean, in 1/8ths (chunk_42)
     s8 m_offset; // 0x07: across the track, from the gate (x 512)
     u8 m_08[6];
     u8 m_0E; // a value in 2048ths, eased between gates (chunks 41-43)

@@ -201,7 +201,7 @@ MotorSetup *GameStateCurrentSetup(GameState *c) {
         r = &c->m_trackSetups[k][c->m_16B8 + c->m_bike * 8];
     } else {
         int t[3] = {2, 1, 0};
-        int j = t[gTrackListArr[0]->m_tracks[k].m_18 - 1];
+        int j = t[gTrackListArr[0]->m_tracks[k].m_class - 1];
 
         r = &c->m_setups[c->m_16B8 + c->m_bike * 8 + j * 16];
     }

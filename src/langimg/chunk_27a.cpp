@@ -114,8 +114,8 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     o->m_C5C = 0;
     o->m_C60 = 0;
     memset(o->m_F0, 0, 0x200);
-    o->m_45C = 0;
-    o->m_458 = 0;
+    o->m_trackCam = 0;
+    o->m_trackCams = 0;
     o->m_460 = 0;
     o->m_464 = 0;
     CModuleSetName(o, gCModuleMr3Name);
@@ -237,7 +237,7 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
         do {
             t = (Screen *)VCALLD1(p, 14, o->m_BC[i]);
             FrustumSetLens(&o->m_49C[i], &t->m_lens);
-            t->m_F0 = o->m_450;
+            t->m_focal = o->m_450;
             t->m_F4 = o->m_454;
             t->m_camera = o->m_43C[i];
             i--;
@@ -366,7 +366,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
         for (i = 2; i >= 0; i--) {
             FrustumSetup(&o->m_7A4[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
         }
-        ModelTableSetZScales(o->m_78, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
+        ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s], o->m_race->m_10->m_4E8);
         if (p->m_08 == 6) {
             DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                                 (VSyncHook)RumbleVSync, 0);
@@ -451,9 +451,9 @@ void CModuleMr3Stop(CModuleMr3 *o) {
     // Entry 26 (CModuleMr3FreeBikes), called as void: as int, its function and table swap registers
     ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
     CModuleKeepStop(o);
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
 }
@@ -473,9 +473,9 @@ void CModuleMr3Destroy(CModuleMr3 *o) {
             o->m_444[i] = 0;
         }
     }
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     CModuleKeepDestroy(o);

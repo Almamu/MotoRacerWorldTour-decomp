@@ -1332,7 +1332,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     p->m_marks[slot].m_size = sz >> 1;
     nd = SkidNodeNext(&p->m_nodes[p->m_nextNode]);
     if (nd) {
-        int hx = nd->m_06;
+        int hx = nd->m_pos;
         int hy = nd->m_0E;
         int hz = nd->m_16;
 
@@ -1346,7 +1346,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
         VecShrTo(&x, &l, 5);
         VecSubToV(&sv, &q, &x);
         VecCopy07(&h, &sv);
-        nd->m_06 = h.vx;
+        nd->m_pos = h.vx;
         nd->m_0E = h.vy;
         nd->m_16 = h.vz;
     }
@@ -1355,7 +1355,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     VecShr(&l, 5);
     VecShr(&u, 5);
     VecShr(&f, 5);
-    p->m_nodes[p->m_nextNode].m_06 = u.vx;
+    p->m_nodes[p->m_nextNode].m_pos = u.vx;
     p->m_nodes[p->m_nextNode].m_0E = u.vy;
     p->m_nodes[p->m_nextNode].m_16 = u.vz;
     p->m_nodes[p->m_nextNode].m_1E = f.vx;
@@ -1655,7 +1655,7 @@ again:
             z <<= 7;
             z -= cz;
             nd = &p->m_nodes[next];
-            dx = nd->m_06;
+            dx = nd->m_pos;
             x += dx;
             z1 = nd->m_16; // loaded into z1, as the original's $t1
             dy = nd->m_0E;
@@ -1698,7 +1698,7 @@ again:
                 nd += next;
                 if (next != none) {
                     // The first node's sums again (D64)
-                    dx = nd->m_06;
+                    dx = nd->m_pos;
                     x += dx;
                     z1 = nd->m_16;
                     dy = nd->m_0E;

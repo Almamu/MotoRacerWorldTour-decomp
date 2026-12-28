@@ -117,7 +117,7 @@ CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
     o->m_kind = 0x11;
     o->m_60 = D_800C5CD8;
     o->m_A4 = 0;
-    o->m_A0 = 0;
+    o->m_camera = 0;
     o->m_AC = 0;
     o->m_B0 = 0;
     o->m_B4 = 1;
@@ -415,10 +415,10 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     DEL27(c5);
     CModuleMenuLoad(o, 1);
     SfxLoadMenu();
-    o->m_A0 = CameraInit((Camera *)__builtin_new(0x194));
-    void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
-                     &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
-                     &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &gVrmTableHashes};
+    o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
+    void *out[15] = {&o->m_A4,    &o->m_models, &o->m_anims, &o->m_7C,    &o->m_80,
+                     &o->m_B0,    &o->m_AC,     &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
+                     &D_800C9C18, &D_800C8DCC,  &D_800C92C4, &o->m_9C,    &gVrmTableHashes};
     {
         char name[0x20];
 
@@ -429,12 +429,12 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             static char fmt[] = "data\\final\\Menu_%d.Sdf";
 
             LangPrint27(name, fmt);
-            o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+            o->m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         } else {
             static char fmt[] = "data\\final\\EndM_%d.Sdf";
 
             LangPrint27(name, fmt);
-            o->m_A8 = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+            o->m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
         }
     }
     gTexts = *(Texts **)o->m_9C;
@@ -496,16 +496,16 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
         int *pt = (int *)&t;
         int k;
 
-        k = gTrackList->m_tracks[gGameTrack].m_18 - 1;
+        k = gTrackList->m_tracks[gGameTrack].m_class - 1;
         q->m_0C = -1;
         if ((u32)k < 3) {
             q->m_0C = *(int *)((char *)pt + (k << 2));
         }
     }
     SceneBindScript(o->m_A4);
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     CModuleMenuLoad(o, 2);
@@ -573,7 +573,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
             dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
             off = 0;
             for (; k < 11; k++) {
-                int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_18 - 1;
+                int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_class - 1;
 
                 off += sizeof(TrackInfo);
 
@@ -596,7 +596,7 @@ int CModuleMenuDisplayOn(CModuleMenu *o) {
     int r = VCALL1(o, 20, 1);
 
     if (r) {
-        ((Screen *)VCALLD1(p, 14, o->m_A4->m_screen))->m_camera = (Camera *)o->m_A0;
+        ((Screen *)VCALLD1(p, 14, o->m_A4->m_screen))->m_camera = (Camera *)o->m_camera;
     }
     return r;
 }
@@ -633,9 +633,9 @@ void CModuleMenuDestroy(CModuleMenu *o) {
         __builtin_delete(gCardSlotsPtr);
         gCardSlotsPtr = 0;
     }
-    if (o->m_A0) {
-        __builtin_delete(o->m_A0);
-        o->m_A0 = 0;
+    if (o->m_camera) {
+        __builtin_delete(o->m_camera);
+        o->m_camera = 0;
     }
     if (gFontTable) {
         KeyTableDelete(gFontTable, 3);
@@ -651,12 +651,12 @@ void CModuleMenuDestroy(CModuleMenu *o) {
             o->m_A4->m_eventSounds = 0;
         }
     }
-    if (o->m_A8) {
-        free(o->m_A8);
-        o->m_A8 = 0;
+    if (o->m_script) {
+        free(o->m_script);
+        o->m_script = 0;
     }
-    o->m_78 = 0;
-    o->m_70 = 0;
+    o->m_models = 0;
+    o->m_anims = 0;
     o->m_7C = 0;
     o->m_80 = 0;
     o->m_A4 = 0;
@@ -670,9 +670,9 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     MenuBindingsFree();
     VCALLD(gDisplay, 13);
     VrmFree();
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     if (o->m_B8) {
@@ -799,12 +799,12 @@ int CModuleMenuAttach(CModuleMenu *o) {
     if (p) {
         r = CModuleKeepSetLayout(o, 1, 1);
         if (r) {
-            ModelTableSetZScales(o->m_78, 0x3C, 0x3C);
+            ModelTableSetZScales(o->m_models, 0x3C, 0x3C);
             if (p->m_08 == 6) {
                 int v;
                 int a;
 
-                p->m_180 = 1;
+                p->m_clearBg = 1;
                 *(int *)p->m_bg = 0; // the colour and m_16F
                 p->m_x = ((GameSettings *)o->m_A4->m_shared)->m_screenX;
                 p->m_y = ((GameSettings *)o->m_A4->m_shared)->m_screenY;
@@ -832,7 +832,7 @@ void CModuleMenuDetach(CModuleMenu *o) {
     if (p->m_08 == 6) {
         p->m_hook = 0;
         p->m_17C = 1;
-        p->m_180 = 0;
+        p->m_clearBg = 0;
         DisplayApplySettings(p);
     }
     CModuleKeepDetach(o);

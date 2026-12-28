@@ -252,9 +252,9 @@ int Mr3RaceStart(CModuleMr3 *o) {
             }
         }
     }
-    SeqSetReset(o->m_6C, 5);
-    SeqSetReset(o->m_6C, 6);
-    SeqSetReset(o->m_6C, 7);
+    SeqSetReset(o->m_seqs, 5);
+    SeqSetReset(o->m_seqs, 6);
+    SeqSetReset(o->m_seqs, 7);
     if (o->m_498->m_seqs[9]) {
         SeqStart(o->m_498->m_seqs[9], 1, 0, -1);
     }

@@ -361,9 +361,9 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
     }
     o->m_490 = 6;
     o->m_384 = 1;
-    if (g->m_track->m_14 && o->m_entry) {
+    if (g->m_track->m_startLines && o->m_entry) {
         if (o->m_3F0 == 3 || o->m_3F0 == 7 || o->m_3F0 == 8) {
-            switch (g->m_track->m_14) {
+            switch (g->m_track->m_startLines) {
             case 1:
                 o->m_racePos.m_lane = 0;
                 break;
@@ -375,11 +375,11 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
                 }
                 break;
             default:
-                o->m_racePos.m_lane = (o->m_entry->m_08 + 1) % g->m_track->m_14;
+                o->m_racePos.m_lane = (o->m_entry->m_08 + 1) % g->m_track->m_startLines;
                 break;
             }
         } else {
-            switch (g->m_track->m_14) {
+            switch (g->m_track->m_startLines) {
             case 1:
                 o->m_racePos.m_lane = 0;
                 break;
@@ -407,7 +407,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
                 }
                 break;
             default:
-                o->m_racePos.m_lane = o->m_entry->m_08 % g->m_track->m_14;
+                o->m_racePos.m_lane = o->m_entry->m_08 % g->m_track->m_startLines;
                 break;
             }
         }
@@ -982,7 +982,7 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
                     }
                     m->m_348 = h;
                     p = &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1];
-                    lo = p->m_12 << 8;
+                    lo = p->m_room << 8;
                     hi = -(p->m_13 << 8);
                     if (dot < lo && hi < dot) {
                         int q1 = big / (dot - lo);
@@ -1262,7 +1262,7 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
                         // in one register)
                         int v = t->m_lists[m->m_racePos.m_sec1]
                                     .m_lines[m->m_racePos.m_lane][m->m_racePos.m_pt1]
-                                    .m_06;
+                                    .m_lean;
 
                         v *= 8;
                         v = (m->m_2A0 * 2 + v) / 3;
@@ -2365,7 +2365,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             // The cell's kind read into a variable first (D80c): the original's lb, before the
             // height map's pointer
             kind = m->m_bodyColl->m_face->m_surface;
-            h = (Hmap43 *)o->m_C64;
+            h = (Hmap43 *)o->m_bumps;
             p = h->m_00[h->m_20[kind & 7] & 7];
             // pos set before the branch (D88): CSE folds vx's read into 0x64($s1), but vz's stays
             // through pos (in another block, combine can't fold it), the original's $s2, set in

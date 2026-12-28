@@ -6674,7 +6674,7 @@ int MotoDrift(CobjetMotoHumain *const b) {
     hi = 0x1000;
     if (b->m_motorKind == 2) {
 
-        lo = b->m_motor->m_13A;
+        lo = b->m_motor->m_pitchLow;
         if (b->m_motor->m_16C) {
             int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
@@ -6684,9 +6684,9 @@ int MotoDrift(CobjetMotoHumain *const b) {
                 lo += 0x333;
             }
         }
-        hi = b->m_motor->m_13C;
+        hi = b->m_motor->m_pitchHigh;
     } else if (b->m_motorKind == 1) {
-        lo = b->m_motor->m_13A;
+        lo = b->m_motor->m_pitchLow;
         if (b->m_motor->m_16C) {
             int k = b->m_motor->m_config.m_setups[b->m_motor->m_setup].m_tyres;
 
@@ -6697,7 +6697,7 @@ int MotoDrift(CobjetMotoHumain *const b) {
             }
         }
         if (!b->m_brakeSlide) {
-            int d = (b->m_motor->m_13C - lo) * s / 4096;
+            int d = (b->m_motor->m_pitchHigh - lo) * s / 4096;
             int q = (b->m_steer << 12) / b->m_motor->m_120;
 
             int c = q < -0x1000 ? -0x1000 : (q > 0x1000 ? 0x1000 : q);
@@ -6705,7 +6705,7 @@ int MotoDrift(CobjetMotoHumain *const b) {
             d = d * abs(c) / 4096;
             lo += d;
         }
-        hi = b->m_motor->m_13C;
+        hi = b->m_motor->m_pitchHigh;
     } else if (b->m_motorKind == 0) {
 
         if (b->m_motor->m_20 & 1) {
@@ -6734,12 +6734,14 @@ int MotoDrift(CobjetMotoHumain *const b) {
         } else {
             if ((b->m_offRoad & 2) || (b->m_offRoad & 1)) {
                 hi = r;
-                hi = hi < 0x800 ? 0x800 : (hi > b->m_motor->m_13C ? b->m_motor->m_13C : hi);
+                hi = hi < 0x800 ? 0x800
+                                : (hi > b->m_motor->m_pitchHigh ? b->m_motor->m_pitchHigh : hi);
             } else if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 && b->m_spin) {
                 hi = r;
-                hi = hi < 0x800 ? 0x800 : (hi > b->m_motor->m_13C ? b->m_motor->m_13C : hi);
+                hi = hi < 0x800 ? 0x800
+                                : (hi > b->m_motor->m_pitchHigh ? b->m_motor->m_pitchHigh : hi);
             }
-            lo = b->m_motor->m_13A;
+            lo = b->m_motor->m_pitchLow;
         }
     }
     if ((b->m_motor->m_20 & 4) && r > 0x1000) {

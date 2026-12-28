@@ -26,7 +26,7 @@ struct CameraLens {
     int m_3C;
     int m_40; // scales the view's y (BackdropDraw)
     int m_44;
-    int m_48; // LOD scale
+    int m_lodScale; // LOD scale
     int m_4C;
 };
 

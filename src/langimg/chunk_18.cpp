@@ -584,7 +584,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
         }
         c->m_flags |= 0x800000;
         c->m_which = i;
-        c->m_13 = m->m_58;
+        c->m_13 = m->m_firstLetter;
         c->m_letter = FontToSymbol(c->m_letters[i]);
     } else if (c->m_flags & 0x800000) {
         if (it) {

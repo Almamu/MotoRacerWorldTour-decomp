@@ -226,7 +226,7 @@ void GameMenuSetupScene(CModuleGameMenu *o) {
 
 int CModuleGameMenuCreate(CModuleGameMenu *o) {
     CModuleKeepCreate(o);
-    o->m_9C = CameraInit((Camera *)__builtin_new(0x194));
+    o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
     return 1;
 }
 
@@ -287,9 +287,9 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
     SceneInit(o->m_A0, (SceneKeys *)o->m_60, gOptionBindings, &o->m_14C, 4, 1);
     SceneBegin(o->m_A0, &o->m_14C, 4, 1);
     SceneBindScript(o->m_A0);
-    gCobjetAnims = o->m_70;
+    gCobjetAnims = o->m_anims;
     D_800C4938 = o->m_74;
-    gModels = o->m_78;
+    gModels = o->m_models;
     D_800CBE90 = o->m_7C;
     D_800CBE94 = o->m_80;
     return 1;
@@ -320,7 +320,7 @@ int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
 
     if (p) {
         ((Screen *)p->m_vt[14].m_func((char *)p + p->m_vt[14].m_delta, ((int *)o->m_A0)[2]))
-            ->m_camera = (Camera *)o->m_9C;
+            ->m_camera = (Camera *)o->m_camera;
     }
     return r;
 }
@@ -338,9 +338,9 @@ int CModuleGameMenuDisplayOff(CModuleGameMenu *o) {
 void CModuleGameMenuDestroy(CModuleGameMenu *o) {
     Scene *a;
 
-    if (o->m_9C) {
-        __builtin_delete(o->m_9C);
-        o->m_9C = 0;
+    if (o->m_camera) {
+        __builtin_delete(o->m_camera);
+        o->m_camera = 0;
     }
     if ((a = o->m_A0)) {
         if (a->m_sounds) {
@@ -1265,9 +1265,9 @@ int GameMenuCompareTotals(const void *a, const void *b) {
 
 // The five globals set from the object's copies
 static inline void Restore25(CModuleKeep *k) {
-    gCobjetAnims = k->m_70;
+    gCobjetAnims = k->m_anims;
     D_800C4938 = k->m_74;
-    gModels = k->m_78;
+    gModels = k->m_models;
     D_800CBE90 = k->m_7C;
     D_800CBE94 = k->m_80;
 }
@@ -1936,9 +1936,9 @@ int CModuleGameMenuEntry13(void) {
 CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
     CModuleInit(k);
     k->m_vtable = (VtEntry *)&gCModuleKeepVtableS;
-    k->m_70 = 0;
+    k->m_anims = 0;
     k->m_74 = 0;
-    k->m_78 = 0;
+    k->m_models = 0;
     k->m_7C = 0;
     k->m_80 = 0;
     return k;

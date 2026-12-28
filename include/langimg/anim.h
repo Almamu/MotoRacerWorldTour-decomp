@@ -134,7 +134,7 @@ struct AnimOt {
     u_long *m_04;
     int m_08;
     int m_0C;
-    int m_10; // its nearest depth
+    int m_nearest; // its nearest depth
 };
 
 // A box: its lowest and highest corners
@@ -195,7 +195,7 @@ struct AnimTrack {
     int m_00;
     int m_keyCount;        // how many keys
     unsigned int m_length; // how long
-    u8 m_0C;               // a trick's sound (chunk_38)
+    u8 m_sound;            // a trick's sound (chunk_38)
     u8 m_0D[3];
     PoseKey *m_keys;
 };

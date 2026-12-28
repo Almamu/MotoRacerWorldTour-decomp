@@ -1407,7 +1407,7 @@ int GameSetup(void) {
             int i;
 
             for (i = 0; i < 0x12; i++) {
-                D_800C9EF0_[i] = gTrackList->m_tracks[i].m_18;
+                D_800C9EF0_[i] = gTrackList->m_tracks[i].m_class;
             }
         }
         int t = DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
