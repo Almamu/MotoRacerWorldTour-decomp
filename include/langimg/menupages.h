@@ -24,21 +24,31 @@ struct MenuVars {
   int m_0C; // STAND: the setup bank (by the track's class); MOTOS sets it too
   int m_10; // STAND: gGameBike plus twice the bank; MOTOS: a count it
             // multiplies by
-  u8 m_14[0x30];
+  u8 m_14[4];
+  int m_padLayouts[2]; // 0x18: CONFIGURATION: the players' buttons' layouts
+                       // being chosen
+  u8 m_20[0x24];
   int m_44; // the second setup's tyres
   int m_48; // and suspension
 };
+// The scene's variables' buffer (Scene::m_varBuf): two words, then the menu's
+struct MenuVarBuf {
+  int m_00[2];
+  MenuVars m_menu;
+};
 
-// The STAND (the pits) and BDVITESSE (the gearing's speed graph) pages' data
-// (their ScenePage::m_data)
+// The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
+// engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
+// D_800C92C4)
 struct StandPage {
-  u8 m_00[4];
-  Motor *m_04;
+  Motor *m_motors;    // by setup bank, bike and (D_800D5F50) the series
+  Motor *m_04;        // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
   u8 m_13;
   union {
     short m_14;
-    int m_14w; // the track, read as a word by StandShowStats
+    int m_14w; // the track's setup bank, read as a word by StandShowStats and
+               // the CURVE page
   };
   int m_18;
   u8 m_1C[0x14];
@@ -54,13 +64,20 @@ struct StandPage {
   void *m_9C;   // the graph's corners' objects
   void *m_A0;
   Cobjet *m_A4;
-  u8 m_A8[0x10];
+  int m_curveMaxX; // 0xA8: the CURVE graph's bounds (engine speed, power)
+  int m_curveMaxY;
+  int m_curveMinX;
+  int m_curveMinY;
   int m_B8[0x21]; // the speeds sampled
   int m_13C;
   int m_140;
   u8 m_144[0x1EB4];
-  MotorStats m_1FF8[6]; // per track and units
-  u8 m_2160[0x18];
+  MotorStats m_1FF8[6];      // per track and units
+  WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
+  Cobjet *m_curveCorners[2]; // the graph's corners
+  CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
+  CobjetText *m_curveRpm;    // and engine speed
+  CobjetText *m_curveRedline;
   int m_graphTop;         // the graph's top value
   int m_graphBottom;      // its bottom value
   CobjetText *m_2180[11]; // the measures' lines
@@ -78,6 +95,22 @@ struct StandPage {
   int m_21D8;
   int m_21DC;
   int m_21E0;
+};
+
+// The CONFIGURATION page's data (its ScenePage::m_data, D_800C8DCC): the pad
+// buttons' images (MenuConfigurationSetImages), the objects showing each
+// player's buttons, pad and vibration, and its pad's type
+struct ConfigPage {
+  int m_images[24];           // the buttons' textures (gVrmTable's)
+  CobjetText *m_buttons[20];  // 0x60: ten per player, a button's image each
+  CobjetText *m_padType[2];   // 0xB0: the pad's image (m_padImages')
+  CobjetText *m_padNumber[2]; // 0xB8
+  Cobjet *m_buttonsShown[2];  // 0xC0: its flag 2 the buttons shown
+  Cobjet *m_vibration[2][2];  // 0xC8: shown when the pad can vibrate
+  WidgetStepper *m_layout[2]; // 0xD8: the buttons' layout chosen
+  int m_padTypes[2];          // 0xE0: 4 digital, 7 analog
+  int m_padImages[3];         // 0xE8: digital, analog, none
+  int m_vibrationTime[2];     // 0xF4: frames left
 };
 
 // A message of the card pages: its text id
