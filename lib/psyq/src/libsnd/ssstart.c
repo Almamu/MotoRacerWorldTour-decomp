@@ -51,8 +51,6 @@ static void _SsStart(int use_vsync) {
     void (*cb)(void);
     void (*prevCb)(void);
 
-    struct SndSeqTickEnv *env = &_snd_seq_tick_env;
-
     wait = 999;
     do {
         wait--;

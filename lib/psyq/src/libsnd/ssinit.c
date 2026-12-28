@@ -46,7 +46,7 @@ static int __ps_libinfo__[] = {0x19107350, 0x004166B3};
 #elif VERSION == 43
 static int __ps_libinfo__[] = {0x25107350, 0x0043539B};
 #elif VERSION == 44
-static int __ps_libinfo__[] = {0x00107350, 0x00440000};
+static int __ps_libinfo__[] __attribute__((unused)) = {0x00107350, 0x00440000};
 #else
 static int __ps_libinfo__[] = {0x00107350, 0x00460000};
 #endif

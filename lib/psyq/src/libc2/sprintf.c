@@ -41,7 +41,7 @@ typedef struct {
 static printf_info default_format = {0};
 
 s32 sprintf(char *out, char *f, ...) {
-    char buf[0x200];
+    char buf[0x200] __attribute__((unused));
     printf_info info;
     va_list args;
     char *hexChars;
@@ -75,7 +75,7 @@ s32 sprintf(char *out, char *f, ...) {
                 info.alternativeForm = true;
             } else {
                 zero = '0';
-                if (ch == zero) {
+                if (ch == (u32)zero) {
                     info.leadingZeros = true;
                 } else {
                     break;
@@ -292,7 +292,7 @@ s32 sprintf(char *out, char *f, ...) {
             break;
 
         case 'n':
-            bufPtr = va_arg(args, s32 *);
+            bufPtr = (char *)va_arg(args, s32 *);
             if (info.isHalf) {
                 LOH(*bufPtr) = written;
             } else if (info.isLong) {

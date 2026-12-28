@@ -40,7 +40,7 @@ static u_long mdec_coef[] = {0x60000000, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x5
                              0x82756A6D, 0x95927D8A, 0xE707471C};
 
 /* The release's stamp ("Ps", the library, the version and a date). */
-static u_long __ps_libinfo__[2] = {LIBPRESS_LIBINFO};
+static u_long __ps_libinfo__[2] __attribute__((unused)) = {LIBPRESS_LIBINFO};
 
 void DecDCTReset(int option) {
     if (option == 0) {
@@ -105,12 +105,12 @@ static volatile u_long *d0_chcr = (u_long *)0x1F801088;
 static volatile u_long *d1_madr = (u_long *)0x1F801090;
 static volatile u_long *d1_bcr = (u_long *)0x1F801094;
 static volatile u_long *d1_chcr = (u_long *)0x1F801098;
-static volatile u_long d2_madr = 0x1F8010A0;
-static volatile u_long d2_bcr = 0x1F8010A4;
-static volatile u_long d2_chcr = 0x1F8010A8;
-static volatile u_long d3_madr = 0x1F8010B0;
-static volatile u_long d3_bcr = 0x1F8010B4;
-static volatile u_long d3_chcr = 0x1F8010B8;
+static volatile u_long d2_madr __attribute__((unused)) = 0x1F8010A0;
+static volatile u_long d2_bcr __attribute__((unused)) = 0x1F8010A4;
+static volatile u_long d2_chcr __attribute__((unused)) = 0x1F8010A8;
+static volatile u_long d3_madr __attribute__((unused)) = 0x1F8010B0;
+static volatile u_long d3_bcr __attribute__((unused)) = 0x1F8010B4;
+static volatile u_long d3_chcr __attribute__((unused)) = 0x1F8010B8;
 static volatile u_long *mdec0 = (u_long *)0x1F801820;
 static volatile u_long *mdec1 = (u_long *)0x1F801824;
 static volatile u_long *d_pcr = (u_long *)0x1F8010F0;

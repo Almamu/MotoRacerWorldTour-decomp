@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/spu/s_stsa.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #if VERSION <= 30
 #include "spu_old.h"
@@ -42,7 +42,9 @@ unsigned long SpuSetTransferStartAddr(unsigned long addr) {
 
 ulong SpuSetTransferStartAddr(ulong addr) {
     ulong offset;
+#if VERSION != 36 && VERSION < 41
     u16 base_addr;
+#endif
 
     offset = addr - 0x1010;
     if (offset > 0x7efe8) {

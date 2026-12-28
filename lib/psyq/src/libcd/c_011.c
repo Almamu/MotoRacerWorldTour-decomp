@@ -6,13 +6,13 @@
  * Adapted from psy-q-decomp's src/cd/c_011.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #include "libcd.h"
 #include "c_002.h"
 
 static volatile u8 *HADR0 = (u8 *)0x1F801800;
-static volatile u8 *HADR1 = (u8 *)0x1F801801;
+static volatile u8 *HADR1 __attribute__((unused)) = (u8 *)0x1F801801;
 static volatile u8 *HADR2 = (u8 *)0x1F801802;
 static volatile u8 *HADR3 = (u8 *)0x1F801803;
 static volatile u32 *DEV5_DELAY = (u32 *)0x1F801018;
@@ -20,15 +20,15 @@ static volatile u32 *COMMON_DELAY = (u32 *)0x1F801020;
 static volatile u32 *Dma_PCR = (u32 *)0x1F8010F0;
 static volatile u32 *Dma_ICR = (u32 *)0x1F8010F4;
 static volatile u32 *Dma_CHCR1 = (u32 *)0x1F801098;
-static volatile u32 *Dma_MADR1 = (u32 *)0x1F801090;
-static volatile u32 *Dma_CHCR2 = (u32 *)0x1F8010A8;
-static volatile u32 *Dma_MADR2 = (u32 *)0x1F8010A0;
+static volatile u32 *Dma_MADR1 __attribute__((unused)) = (u32 *)0x1F801090;
+static volatile u32 *Dma_CHCR2 __attribute__((unused)) = (u32 *)0x1F8010A8;
+static volatile u32 *Dma_MADR2 __attribute__((unused)) = (u32 *)0x1F8010A0;
 static volatile u32 *Dma_CHCR3 = (u32 *)0x1F8010B8;
-static volatile u32 *Dma_MADR3 = (u32 *)0x1F8010B0;
-static volatile u32 *Dma_CHCR5 = (u32 *)0x1F8010D8;
-static volatile u32 *Dma_MADR5 = (u32 *)0x1F8010D0;
-static volatile u32 *i_reg = (u32 *)0x1F801070;
-static volatile u32 *i_mask = (u32 *)0x1F801074;
+static volatile u32 *Dma_MADR3 __attribute__((unused)) = (u32 *)0x1F8010B0;
+static volatile u32 *Dma_CHCR5 __attribute__((unused)) = (u32 *)0x1F8010D8;
+static volatile u32 *Dma_MADR5 __attribute__((unused)) = (u32 *)0x1F8010D0;
+static volatile u32 *i_reg __attribute__((unused)) = (u32 *)0x1F801070;
+static volatile u32 *i_mask __attribute__((unused)) = (u32 *)0x1F801074;
 #if VERSION >= 41
 u32 debug_cause[1] = {0};
 #else
@@ -51,7 +51,7 @@ extern s32 StMode;
 void StCdInterrupt(void) {
     static volatile u16 *HeaderArea;
 #if VERSION >= 41
-    static int count = 0;
+    static int count __attribute__((unused)) = 0;
 #endif
     volatile s16 subroutine_arg8[4];
     CdlLOC loc;
@@ -60,7 +60,9 @@ void StCdInterrupt(void) {
     s32 var_t0;
     u32 *var_a0;
     u32 var_v1_2;
+#if VERSION < 41
     u32 var_v1_3;
+#endif
     u8 *var_v1;
 
     if (StFinalSector == 1) {
@@ -115,9 +117,9 @@ void StCdInterrupt(void) {
     }
     var_t0 = 0x11000000;
     if (StEmu_Addr != 0) {
-        mem2mem(HeaderArea, EMU_SECTOR_ADDR, 8, 0);
+        mem2mem((s32 *)HeaderArea, (s32 *)(EMU_SECTOR_ADDR), 8, 0);
     } else {
-        dma_execute(3, HeaderArea, 0, 8, var_t0, 0, 0);
+        dma_execute(3, (void *)HeaderArea, 0, 8, var_t0, 0, 0);
     }
     while (*Dma_CHCR3 & 0x01000000) {
     }
@@ -199,7 +201,7 @@ void StCdInterrupt(void) {
             }
             HeaderArea[0] = 1;
             var_a1 = (u32 *)StRingAddr;
-            var_a0 = HeaderArea;
+            var_a0 = (u32 *)HeaderArea;
             StRingIdx1 = 0;
 #if VERSION >= 41
             for (var_v1_2 = 0; var_v1_2 < 8; var_v1_2++) {
@@ -227,7 +229,7 @@ void StCdInterrupt(void) {
     if ((HeaderArea[3] - 1) == HeaderArea[2]) {
         StFinalSector = 1;
         if (StEmu_Addr != 0) {
-            mem2mem((s32 *)StRingBase, EMU_SECTOR_ADDR + 0x20, 0x1F8, 1);
+            mem2mem((s32 *)StRingBase, (s32 *)(EMU_SECTOR_ADDR + 0x20), 0x1F8, 1);
             StEmu_Idx++;
         } else {
             dma_execute(3, (void *)StRingBase, 0, 0x1F8, var_t0, 1, 0);
@@ -237,7 +239,7 @@ void StCdInterrupt(void) {
         CChannel = StCHANNEL;
     } else {
         if (StEmu_Addr != 0) {
-            mem2mem((s32 *)StRingBase, EMU_SECTOR_ADDR + 0x20, 0x1F8, 0);
+            mem2mem((s32 *)StRingBase, (s32 *)(EMU_SECTOR_ADDR + 0x20), 0x1F8, 0);
             StEmu_Idx++;
         } else {
             dma_execute(3, (void *)StRingBase, 0, 0x1F8, var_t0, 0, 0);

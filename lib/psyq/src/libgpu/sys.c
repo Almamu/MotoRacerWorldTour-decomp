@@ -141,7 +141,7 @@ static int _exeque(void);
 static int _getctl(int n);
 static int _otc(u_long *ot, int n);
 static int _param(int n);
-static int _reset(int mode);
+static inline int _reset(int mode);
 static u_long _status(void);
 static int _sync(int mode);
 static void checkRECT(const char *log, RECT *r);
@@ -151,7 +151,7 @@ static u_long get_cs(short x, short y);
 static u_long get_ce(short x, short y);
 static u_long get_ofs(short x, short y);
 static u_long get_tw(RECT *tw);
-static void set_alarm(void);
+static inline void set_alarm(void);
 static int get_alarm(void);
 static int _version(int mode);
 static void memset(void *ptr, int value, int num);
@@ -178,9 +178,9 @@ void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
      ((volatile RECT *)(r1))->w == (r2).w && ((volatile RECT *)(r1))->h == (r2).h)
 
 #if VERSION == 43
-static int __ps_libinfo__[2] = {0x25077350, 0x0043539b};
+static int __ps_libinfo__[2] __attribute__((unused)) = {0x25077350, 0x0043539b};
 #else
-static int __ps_libinfo__[2] = {0x00077350, 0x00440000};
+static int __ps_libinfo__[2] __attribute__((unused)) = {0x00077350, 0x00440000};
 #endif
 
 static gpu jtb = {
@@ -214,7 +214,7 @@ int ResetGraph(int mode) {
     switch (mode & 7) {
     case 3:
     case 0:
-        printf("ResetGraph:jtb=%08x,env=%08x\n", &jtb, &GEnv);
+        printf("ResetGraph:jtb=%08x,env=%08x\n", (unsigned int)&jtb, (unsigned int)&GEnv);
     case 5:
         memset(&GEnv, 0, sizeof(GEnv));
         ResetCallback();
@@ -236,7 +236,7 @@ int ResetGraph(int mode) {
 int SetGraphDebug(int level) {
     u_char old = GEnv.level;
 
-    if (GEnv.level = level) {
+    if ((GEnv.level = level)) {
         GPU_printf("SetGraphDebug:level:%d,type:%d reverse:%d\n", GEnv.level, GEnv.version,
                    GEnv.reverse);
     }
@@ -313,7 +313,7 @@ static void checkRECT(const char *log, RECT *r) {
 
 int ClearImage(RECT *rect, u_char r, u_char g, u_char b) {
     checkRECT("ClearImage", rect);
-    return jtbp->addque2(jtbp->clr, rect, sizeof(RECT), (b << 0x10) | (g << 8) | r);
+    return jtbp->addque2((void (*)())jtbp->clr, rect, sizeof(RECT), (b << 0x10) | (g << 8) | r);
 }
 
 #ifdef NO_ClearImage2
@@ -321,12 +321,12 @@ static inline
 #endif
     int ClearImage2(RECT *rect, u_char r, u_char g, u_char b) {
     checkRECT("ClearImage2", rect);
-    return jtbp->addque2(jtbp->clr, rect, sizeof(RECT), 0x80000000 | (b << 0x10) | (g << 8) | r);
+    return jtbp->addque2((void (*)())jtbp->clr, rect, sizeof(RECT), 0x80000000 | (b << 0x10) | (g << 8) | r);
 }
 
 int LoadImage(RECT *rect, u_long *p) {
     checkRECT("LoadImage", rect);
-    return jtbp->addque2(jtbp->dws, rect, sizeof(RECT), p);
+    return jtbp->addque2((void (*)())jtbp->dws, rect, sizeof(RECT), (int)p);
 }
 
 #ifdef NO_StoreImage
@@ -334,7 +334,7 @@ static inline
 #endif
     int StoreImage(RECT *rect, u_long *p) {
     checkRECT("StoreImage", rect);
-    return jtbp->addque2(jtbp->drs, rect, sizeof(RECT), p);
+    return jtbp->addque2((void (*)())jtbp->drs, rect, sizeof(RECT), (int)p);
 }
 
 static u_long com[5] = {0x04FFFFFF, 0x80000000};
@@ -431,7 +431,7 @@ static inline
     return env;
 }
 
-static u_short unk_120[2] = {2, 1};
+static u_short unk_120[2] __attribute__((unused)) = {2, 1};
 static struct {
     u_short start, end;
 } hrange[2][5] = {
@@ -915,7 +915,7 @@ static int _addque2(void (*func)(), void *param, int len, int arg) {
             for (i = 0; i < len / 4; i++) {
                 _que[_qin].buf[i] = ((u_long *)param)[i];
             }
-            _que[_qin].param = _que[_qin].buf;
+            _que[_qin].param = (void *)_que[_qin].buf;
         } else {
             _que[_qin].param = param;
         }
@@ -965,7 +965,7 @@ static inline int _reset(int mode) {
         *d_pcr |= 0x800;
         *gp1 = 0;
         memset(ctlbuf, 0, sizeof(ctlbuf));
-        memset(_que, 0, sizeof(_que));
+        memset((void *)_que, 0, sizeof(_que));
         break;
     case 1:
     case 3:
@@ -1021,8 +1021,8 @@ static inline void set_alarm(void) {
 static int get_alarm(void) {
     if (target < VSync(-1) || nenter++ > 0xF0000) {
         *gp1;
-        printf("GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x\n", (_qin - _qout) & 0x3F, *gp1,
-               *d2_chcr, *d2_madr);
+        printf("GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x\n", (_qin - _qout) & 0x3F, (unsigned int)*gp1,
+               (unsigned int)*d2_chcr, (unsigned int)*d2_madr);
         _reset(1);
         return -1;
     }

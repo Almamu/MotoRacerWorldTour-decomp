@@ -140,7 +140,9 @@ static int padSendAct(PadPort *p) {
     int i;
     int r;
     int mtap;
+#if VERSION < 44
     int id;
+#endif
     int chan;
     int n;
     PadPort *q;

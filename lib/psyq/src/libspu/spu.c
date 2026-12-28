@@ -164,7 +164,7 @@ static void _spu_FwriteByIO(void *_arg0, u32 arg1) {
         _spu_Fw1ts();
 
         for (var_v1 = 0; _spu_RXX->rxx.spustat & 0x400;) {
-            if (++var_v1 > 0xF00U) {
+            if ((u32)++var_v1 > 0xF00U) {
                 printf("SPU:T/O [%s]\n", "wait (wrdy H -> L)");
                 break;
             }
@@ -180,7 +180,7 @@ static void _spu_FwriteByIO(void *_arg0, u32 arg1) {
     _spu_RXX->rxx.spucnt = cnt;
 
     for (var_v1 = 0; (_spu_RXX->rxx.spustat & 0x7FF) != temp_a1_2;) {
-        if (++var_v1 > 0xF00U) {
+        if ((u32)++var_v1 > 0xF00U) {
             printf("SPU:T/O [%s]\n", "wait (dmaf clear/W)");
             break;
         }
@@ -201,7 +201,7 @@ void _spu_FiDMA(void) {
     _spu_RXX->rxx.spucnt &= ~0x30;
 
     for (i = 0; _spu_RXX->rxx.spucnt & 0x30;) {
-        if (++i > 0xF00U) {
+        if ((u32)++i > 0xF00U) {
             break;
         }
     }

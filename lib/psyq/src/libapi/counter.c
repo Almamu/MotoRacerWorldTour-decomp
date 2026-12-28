@@ -23,11 +23,11 @@ typedef struct {
 } Counter;
 
 // https://psx-spx.consoledev.net/timers/
-static volatile s32 *intc = (s32 *)0x1F801070;
+static volatile s32 *intc __attribute__((unused)) = (s32 *)0x1F801070;
 
 static volatile Counter *timer = (Counter *)0x1F801100;
 
-static volatile s32 rcntmask[4] = {0x00000010, 0x00000020, 0x00000040, 0x00000001};
+static volatile s32 rcntmask[4] __attribute__((unused)) = {0x00000010, 0x00000020, 0x00000040, 0x00000001};
 
 s32 SetRCnt(s32 spec, s16 target, s32 flags) {
     s32 i = spec & 0xFFFF;
@@ -38,7 +38,7 @@ s32 SetRCnt(s32 spec, s16 target, s32 flags) {
     timer[i].mode = 0;
     timer[i].target = target;
 
-    if (i < 2u) {
+    if ((u32)i < 2u) {
         if (flags & 0x10) {
             final_mode = 0x49;
         }

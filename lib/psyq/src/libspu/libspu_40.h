@@ -343,6 +343,24 @@ extern s32 _spu_FgetRXXa(s32 arg0, s32 arg1);
 extern void _spu_FsetPCR(s32 arg0);
 extern void _spu_Fw1ts(void);
 
+#if VERSION >= 40
+/* Defined in s_sav.c, s_m_util.c, s_sra.c, s_m_int.c, s_dcb.c, s_n2p.c and libapi. */
+extern u32 _SpuSetAnyVoice(long on_off, unsigned long voice_bit, s32 arg2, s32 arg3);
+extern s32 _SpuIsInAllocateArea_(s32 arg0);
+extern void _spu_setReverbAttr(ReverbPreset *preset);
+extern void _spu_gcSPU(void);
+extern void _SpuDataCallback(void (*func)());
+#if VERSION >= 43
+extern u16 _spu_note2pitch(int cen_note, int cen_fine, int note, int fine);
+#else
+extern u16 _spu_note2pitch(u16 arg0, u16 arg1, u16 arg2, u16 arg3);
+#endif
+extern void *DMACallback(int dma, void (*func)());
+extern void WaitEvent(s32);
+extern int EnterCriticalSection(void);
+extern void ExitCriticalSection(void);
+#endif
+
 extern union SpuUnion *_spu_RXX;
 extern u16 _spu_tsa;
 extern s32 _spu_transMode;

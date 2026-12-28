@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/spu/s_snv.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #if VERSION <= 30
 #include "spu_old.h"
@@ -26,6 +26,6 @@ unsigned long SpuSetNoiseVoice(long on_off, unsigned long voice_bit) {
 #include "libspu_i.h"
 
 unsigned long SpuSetNoiseVoice(long on_off, unsigned long voice_bit) {
-    _SpuSetAnyVoice(on_off, voice_bit, 0xCA, 0xCB);
+    return _SpuSetAnyVoice(on_off, voice_bit, 0xCA, 0xCB);
 }
 #endif /* VERSION > 30 */

@@ -563,7 +563,7 @@ static inline cd_cw(u8 com, u8 *param, u_char *result, s32 arg3) {
     return -1;
 }
 #else
-static inline cd_cw(u8 com, u8 *param, u_char *result, s32 arg3) {
+static inline int cd_cw(u8 com, u8 *param, u_char *result, s32 arg3) {
     CdlCB old = CD_cbsync;
     int count = 4;
 

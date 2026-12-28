@@ -51,8 +51,10 @@ typedef struct {
     int dummy;
 } INTRQ;
 
+#ifndef PAD_LINKED_ONLY
 static int SetPatchPad(void);
 static int RemovePatchPad(void);
+#endif
 
 static int init_pad_flag = 0;
 
@@ -124,10 +126,10 @@ void StopPAD(void) {
 }
 #endif
 
-static volatile u16 *sio = (u16 *)0x1F801040;
-static volatile s32 *intc = (s32 *)0x1F801070;
+static volatile u16 *sio __attribute__((unused)) = (u16 *)0x1F801040;
+static volatile s32 *intc __attribute__((unused)) = (s32 *)0x1F801070;
 
-static INTRQ patch0;
+static INTRQ patch0 __attribute__((unused));
 
 #ifndef PAD_LINKED_ONLY
 static int _Pad1(void);

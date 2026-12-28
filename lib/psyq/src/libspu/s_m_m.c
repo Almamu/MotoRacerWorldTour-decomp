@@ -34,7 +34,7 @@ long SpuMalloc(long size) {
         _spu_gcSPU();
 
         for (; i < _spu_AllocBlockNum; i++) {
-            if (BLK_IS_END(i) || (BLK_IS_FREE(i) && BLK(i)->size >= size)) {
+            if (BLK_IS_END(i) || (BLK_IS_FREE(i) && BLK(i)->size >= (u_long)size)) {
                 var_s2 = i;
                 break;
             }
@@ -45,7 +45,7 @@ long SpuMalloc(long size) {
         return -1;
 
     if (BLK_IS_END(var_s2)) {
-        if (var_s2 < _spu_AllocBlockNum && BLK(var_s2)->size - var_s3 >= size) {
+        if (var_s2 < _spu_AllocBlockNum && BLK(var_s2)->size - var_s3 >= (u_long)size) {
             int next = var_s2 + 1;
 
             BLK(next)->addr =
@@ -62,7 +62,7 @@ long SpuMalloc(long size) {
             return BLK(var_s2)->addr;
         }
     } else {
-        if ((size < BLK(var_s2)->size) && (_spu_AllocLastNum < _spu_AllocBlockNum)) {
+        if (((u_long)size < BLK(var_s2)->size) && (_spu_AllocLastNum < _spu_AllocBlockNum)) {
             long t_addr, t_size;
             long _addr = BLK(var_s2)->addr + size;
             long _size = BLK(var_s2)->size - size;

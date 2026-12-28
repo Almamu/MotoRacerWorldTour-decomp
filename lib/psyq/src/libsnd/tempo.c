@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/snd/tempo.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #if VERSION >= 36
 #include "libsnd_i.h"
@@ -20,29 +20,29 @@ void _SsSndTempo(short seq_no, short sep_no) {
     }
     if (score->unk4E > 0) {
         if (score->unkA8 % score->unk4E == 0) {
-            if (score->unk94 > score->unkAC) {
+            if (score->unk94 > (u32)score->unkAC) {
                 score->unk94--;
-            } else if (score->unk94 < score->unkAC) {
+            } else if (score->unk94 < (u32)score->unkAC) {
                 score->unk94++;
             }
             score->unk54 = (score->resolution * score->unk94 * 10) / (VBLANK_MINUS * 60);
             if (score->unk54 <= 0) {
                 score->unk54 = 1;
             }
-            if (score->unkA8 == 0 || score->unk94 == score->unkAC) {
+            if (score->unkA8 == 0 || score->unk94 == (u32)score->unkAC) {
                 _ss_score[seq_no][sep_no].flags &= ~0x40;
                 _ss_score[seq_no][sep_no].flags &= ~0x80;
             }
         }
     } else {
-        if (score->unk94 > score->unkAC) {
+        if (score->unk94 > (u32)score->unkAC) {
             score->unk94 += score->unk4E;
-            if (score->unk94 < score->unkAC) {
+            if (score->unk94 < (u32)score->unkAC) {
                 score->unk94 = score->unkAC;
             }
-        } else if (score->unk94 < score->unkAC) {
+        } else if (score->unk94 < (u32)score->unkAC) {
             score->unk94 -= score->unk4E;
-            if (score->unk94 > score->unkAC) {
+            if (score->unk94 > (u32)score->unkAC) {
                 score->unk94 = score->unkAC;
             }
         }
@@ -50,7 +50,7 @@ void _SsSndTempo(short seq_no, short sep_no) {
         if (score->unk54 <= 0) {
             score->unk54 = 1;
         }
-        if (score->unkA8 == 0 || score->unk94 == score->unkAC) {
+        if (score->unkA8 == 0 || score->unk94 == (u32)score->unkAC) {
             _ss_score[seq_no][sep_no].flags &= ~0x40;
             _ss_score[seq_no][sep_no].flags &= ~0x80;
         }

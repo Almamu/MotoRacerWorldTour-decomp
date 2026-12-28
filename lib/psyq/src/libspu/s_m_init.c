@@ -3,15 +3,15 @@
  * Adapted from psy-q-decomp's src/spu/s_m_init.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #include "libspu_i.h"
 
 long SpuInitMalloc(long num, char *top) {
-    SPU_MALLOC *temp = top;
+    SPU_MALLOC *temp = (SPU_MALLOC *)top;
     if (num > 0) {
         temp->addr = 0x40001010;
-        _spu_memList = temp;
+        _spu_memList = (s8 *)temp;
         _spu_AllocLastNum = 0;
         _spu_AllocBlockNum = num;
         temp->size = (s32)((0x10000 << _spu_mem_mode_plus) - 0x1010);

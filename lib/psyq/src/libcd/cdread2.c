@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/cd/cdread2.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: what -Wall asks for (casts, declarations). */
 
 #include "../types.h"
 
@@ -48,7 +48,7 @@ int CdRead2(long mode) {
 #if VERSION == 33
         CdReadyCallback(StCdInterrupt);
 #else
-        CdReadyCallback(StCdInterrupt2);
+        CdReadyCallback((void (*)())StCdInterrupt2);
 #endif
     }
     return CdControl(CdlReadS, 0, 0);

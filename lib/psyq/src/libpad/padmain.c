@@ -56,9 +56,9 @@ extern u_long _startTime;
 extern int (*padIntFunc[])(PadPort *p);
 
 #if VERSION >= 44
-static u_long padLibInfo[2] = {0x000C7350, 0x00440000};
+static u_long padLibInfo[2] __attribute__((unused)) = {0x000C7350, 0x00440000};
 #else
-static u_long padLibInfo[2] = {0x250C7350, 0x0043539B};
+static u_long padLibInfo[2] __attribute__((unused)) = {0x250C7350, 0x0043539B};
 #endif
 void (*_padFuncNextPort)(long r) = NULL;
 void (*_padFuncClrInfo)(PadPort *p) = NULL;

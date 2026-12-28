@@ -110,17 +110,18 @@ static Callback setDMACallback(int index, Callback f) {
 
 typedef void (*Callback)();
 
-Callback setIntrDMA(int index, Callback callback);
-void trapIntrDMA(void);
-void memclr(int *ptr, int size);
+static Callback setIntrDMA(int index, Callback callback);
+static void trapIntrDMA(void);
+static void memclr(int *ptr, int size);
+extern int printf(const char *, ...);
 
 extern void InterruptCallback(int, void *);
-static volatile u_long *d_icr = 0x1F8010F4;
+static volatile u_long *d_icr = (u_long *)0x1F8010F4;
 static Callback cbIntrDMA[8] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
-static unsigned long *madr_top = 0x1f801080;
+static unsigned long *madr_top = (unsigned long *)0x1f801080;
 
 void *startIntrDMA(void) {
-    memclr(&cbIntrDMA, 8);
+    memclr((int *)&cbIntrDMA, 8);
     *d_icr = 0;
     InterruptCallback(3, &trapIntrDMA);
     return &setIntrDMA;
@@ -142,9 +143,9 @@ static void trapIntrDMA(void) {
     }
 
     if ((*d_icr & 0xFF000000) == 0x80000000 || *d_icr & 0x8000) {
-        printf("DMA bus error: code=%08x\n", *d_icr);
+        printf("DMA bus error: code=%08x\n", (unsigned int)*d_icr);
         for (i = 0; i < 7; i++) {
-            printf("MADR[%d]=%08x\n", i, madr_top[4 * i]);
+            printf("MADR[%d]=%08x\n", i, (unsigned int)madr_top[4 * i]);
         }
     }
 }

@@ -90,16 +90,16 @@ static Callback setVBLNKCallback(Callback f) {
 
 typedef void (*Callback)();
 
-void trapIntrVSync(void);
-void setIntrVSync(int index, Callback callback);
-void memclr(int *, int);
+static void trapIntrVSync(void);
+static void setIntrVSync(int index, Callback callback);
+static void memclr(int *, int);
 
 extern void InterruptCallback(int, void *);
 static Callback cbIntrVSync[8] = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 volatile int Vcount = 0;
 
 void *startIntrVSync(void) {
-    static volatile u_long *t1_mode = 0x1F801114;
+    static volatile u_long *t1_mode = (u_long *)0x1F801114;
 
 #if VERSION >= 43
     *t1_mode = 0x100;
@@ -107,7 +107,7 @@ void *startIntrVSync(void) {
     *t1_mode = 0x107;
 #endif
     Vcount = 0;
-    memclr(&cbIntrVSync, 8);
+    memclr((int *)&cbIntrVSync, 8);
     InterruptCallback(0, &trapIntrVSync);
     return &setIntrVSync;
 }
