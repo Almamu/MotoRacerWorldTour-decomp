@@ -189,7 +189,7 @@ langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
 langimg.chunk_52_CFLAGS := -fexceptions
 langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
 # Its exception table (.gcc_except_table) isn't linked: the original's copy is
-# the 8 words at the start of .text (asm/langimg/text_table.s). It goes from
+# the 8 words at the start of .text (src/langimg/text_table.s). It goes from
 # the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
 # between .rodata and .data.
 build/langimg/src/langimg/chunk_52.o: OBJ_REMOVE := --remove-section=.gcc_except_table
@@ -287,8 +287,9 @@ TARGETS  := langimg sces
 
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
 # executable). Everything the build needs is in the repository: the sources
-# and the disassembly splat wrote (asm/). Only re-splitting needs the
-# originals in extracted/.
+# (the game's hand-written assembly among them, src/<target>/*.s) and the
+# disassembly of Sony's libraries splat wrote (asm/). Only re-splitting needs
+# the originals in extracted/.
 langimg_ORIGINAL := extracted/mr3dat/data/LANGIMG.DAT
 sces_ORIGINAL    := extracted/disc/SCES_030.37
 
@@ -308,8 +309,9 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # command line, with ld's own script, .text at the load address (-Ttext) and
 # the entry point (-e). ld lays out each output section (.text, .rodata,
 # .data, .sdata, .bss) from the objects in command-line order, so an object
-# with only data goes where its data belongs: here ctors.rodata.o first, for
-# __CTOR_LIST__ at the start of .rodata, resources.o after the VLC decoder,
+# with only data goes where its data belongs: here ctors.o first, for
+# __CTOR_LIST__ at the start of .rodata (src/sces/ctors.s, written by hand:
+# docs/decomp.md, "The constructor lists"), resources.o after the VLC decoder,
 # and the libraries' data, .sbss and .bss disassembly around the modules of
 # theirs that define their own (libpress's in lib_02, the pad layer's in
 # lib_04, the heap's in lib_10): the pieces before each linked before its
@@ -317,11 +319,11 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
-	$(BUILD)/sces/asm/sces/data/ctors.rodata.o \
+	$(BUILD)/sces/src/sces/ctors.o \
 	$(BUILD)/sces/src/sces/chunk_00.o \
 	$(BUILD)/sces/src/sces/chunk_01.o \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
-	$(BUILD)/sces/asm/sces/vlc.o \
+	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
@@ -364,11 +366,11 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
-	$(BUILD)/langimg/asm/langimg/text_table.o \
+	$(BUILD)/langimg/src/langimg/text_table.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
 	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
-	$(BUILD)/langimg/asm/langimg/data/ctors.rodata.o \
+	$(BUILD)/langimg/src/langimg/ctors.o \
 	$(BUILD)/langimg/asm/langimg/data/data.data.o \
 	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
 	$(BUILD)/langimg/src/langimg/chunk_02.o \
@@ -418,6 +420,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \
 	$(BUILD)/langimg/src/langimg/chunk_60b.o \
+	$(BUILD)/langimg/src/langimg/worldview_draw.o \
 	$(BUILD)/langimg/src/langimg/chunk_61.o \
 	$(BUILD)/langimg/src/langimg/chunk_61b.o \
 	$(BUILD)/langimg/src/langimg/chunk_61c.o \
@@ -438,6 +441,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_74.o \
 	$(BUILD)/langimg/src/langimg/chunk_74b.o \
 	$(BUILD)/langimg/src/langimg/chunk_74c.o \
+	$(BUILD)/langimg/src/langimg/vlc.o \
+	$(BUILD)/langimg/src/langimg/helpers.o \
 	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/asm/langimg/data/sdata_800C9F40.sdata.o \
 	$(BUILD)/langimg/asm/langimg/data/data_800BCF5C.data.o \

@@ -85,8 +85,9 @@ void BackdropMatrix(Backdrop *o, MATRIX *m) {
 }
 
 // The polygon a of n points clipped against a plane (each point's distance to it
-// in m_10's high half) into b: the new count (hand-written, config/langimg/handwritten.txt)
-INCLUDE_ASM("asm/langimg/nonmatchings/chunk_65", ClipPolygonPlane);
+// in m_10's high half) into b: the new count. Hand-written assembly, in its place between
+// the file's functions (docs/source_files.md, "Hand-written assembly")
+__asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 
 // Matched from 118 off aligned. What it took: each packet loop's loaded values as block
 // locals set once (three per group, each dying once, so local alloc gives them $v0, $v1, $a0

@@ -125,7 +125,7 @@ asm label: `void Settings51(F51c *o) asm("DisplayDefaults");`), and only
 with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup; the name is a second name of
 the function, `SECOND_NAME`, as are `__throw` and `terminate__Fv`). The regions' table (three words each, ended by -1, -1)
-is the 8 words at the start of the game's `.text` (`asm/langimg/text_table.s`,
+is the 8 words at the start of the game's `.text` (`src/langimg/text_table.s`,
 hand-written relative to `DisplayInit`; the object's `.gcc_except_table` is
 removed from the object, the Makefile's `OBJ_REMOVE`).
 GCC also writes DWARF frame info for every function at the end of `.data`,
@@ -9903,10 +9903,12 @@ each use. Its parked C gives the frame and the first 95 instructions
 (group D22). A frame like that, or a parameter kept in the caller's slot
 (`lw $s6, 0x58($sp)`), is GCC's.
 
-Stays assembly: a run of it at the end of a chunk becomes its own `asm`
-segment (`asm/sces/vlc.s`); a single function inside a chunk is listed in
-`config/<target>/handwritten.txt` (it keeps its `INCLUDE_ASM` and counts
-as done).
+Stays assembly: it becomes a source of its own, `src/<target>/<name>.s`
+(a `hasm` segment, an object in link order; docs/decomp.md, "Hand-written
+assembly"), cleaned up: named labels, symbols, a header. One between two
+functions of a C file that can't be its own object is assembled in its
+place by a top-level `__asm__(".include ...")` (chunk_65's
+`ClipPolygonPlane`).
 
 ## Data
 

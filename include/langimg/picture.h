@@ -63,7 +63,7 @@ void PictureRgb24To15(WorkBuf *b, unsigned long *p, int w, int h);
 int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y, PictureMask *mask);
 
 // The game's own VLC decoder, PictureShow's in place of libpress's DecDCTvlc
-// (chunk_74c, hand-written): its table (gVlcTable, pairs of bytes) unpacked
+// (hand-written, src/langimg/vlc.s): its table (gVlcTable, pairs of bytes) unpacked
 // into the scratchpad, then a strip's bitstream decoded into run-level codes
 void VlcTableLoad(void);
 void VlcDecode(u_long *bs, u_long *buf);

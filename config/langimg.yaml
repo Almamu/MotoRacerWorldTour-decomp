@@ -22,6 +22,9 @@ options:
   # C files are written by hand (src/, lib/), never generated: a chunk moved
   # to lib/ mustn't come back as a stub in src/.
   create_c_files: False
+  # The hand-written assembly (hasm segments) is source too, src/<target>/<name>.s,
+  # and splat never overwrites it once there (docs/decomp.md, "Hand-written assembly")
+  hasm_in_src_path: True
   # The INCLUDE_ASM dependencies come from as (--MD), not splat
   create_asm_dependencies: False
 
@@ -68,7 +71,7 @@ segments:
     vram: 0x80011800
     bss_size: 0x14868 # 0x800C9F48-0x800DE7B0, cleared by the entry point
     subsegments:
-      - [0x10, hasm, text_table] # 8 words of data at the start of .text
+      - [0x10, hasm, text_table] # 8 words of data at the start of .text (src/langimg/text_table.s)
       # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
       # the game, lib_* the libraries from the startup code on.
       - [0x30, cpp, chunk_00] # 80011820: the sound engine (the old chunk_00, 00b and 00c: one file)
@@ -122,7 +125,8 @@ segments:
       - [0x719CC, cpp, chunk_57] # 800831BC: the dashboard and the map (chunk_57 and chunk_58's head: one file)
       - [0x75248, cpp, chunk_58] # 80086A38: the texts' lookup, the screens' list, the ordering tables (chunk_58's tail, chunk_59, chunk_60's head: one file)
       - [0x78160, cpp, chunk_60b] # 80089950: the views (chunk_60's tail, chunk_60b, chunk_60c; with chunk_61 and 61b one file)
-      - [0x79A18, cpp, chunk_61] # 8008B208: -fmove-all-movables -fno-expensive-optimizations
+      - [0x79A18, hasm, worldview_draw] # 8008B208: the strips' drawers, hand-written (in the views' file)
+      - [0x7A008, cpp, chunk_61] # 8008B7F8: -fmove-all-movables -fno-expensive-optimizations
       - [0x7AD10, cpp, chunk_61b] # 8008C500: to func_8008C78C, the file's static initializer
       - [0x7AFF8, cpp, chunk_61c] # 8008C7E8: the layers, a rectangle, copies (chunk_61b's tail)
       - [0x7B978, cpp, chunk_62] # 8008D168: the animations' poses and drawing (chunk_62, 63, chunk_64's head: one file)
@@ -141,6 +145,8 @@ segments:
       - [0x93D00, cpp, chunk_74] # 800A54F0: SDF files
       - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, -G0 (to TimerAcquire, its static initializer)
       - [0x945B4, cpp, chunk_74c] # 800A5DA4: strings, CRC-32, overlays and more, -G0
+      - [0x9525C, hasm, vlc] # 800A6A4C: the VLC decoder, hand-written, with its .data
+      - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with D_800BCF54
       - [0x95894, c, lib_00] # 800A7084
       - [0x978F4, c, lib_01] # 800A90E4
       - [0x998B4, c, lib_02] # 800AB0A4
@@ -149,7 +155,7 @@ segments:
       - [0x9F8CC, c, lib_05] # 800B10BC
       - [0xA182C, c, lib_06] # 800B301C
       - [0xA3AA0, c, lib_07] # 800B5290
-      - [0xA597C, rodata, ctors] # __CTOR_LIST__ / __DTOR_LIST__
+      - [0xA597C, .rodata, ctors] # 800B716C: __CTOR_LIST__ / __DTOR_LIST__, src/langimg/ctors.s
       # .rodata, each piece with the chunk whose functions use it
       - [0xA59E8, .rodata, chunk_01b] # 800B71D8
       - [0xA5AA8, .rodata, chunk_03] # 800B7298
@@ -196,6 +202,8 @@ segments:
       - [0xAB0A8, .data, chunk_73] # 800BC898: the memory card's
       - [0xAB148, .data, chunk_74b] # 800BC938: the timer's gClockMs
       - [0xAB14C, .data, chunk_74c] # 800BC93C: gCaseFold, the CRC table...
+      - [0xAB654, .data, vlc] # 800BCE44: gVlcTable, gVlcLimit, gVlcState
+      - [0xAB764, .data, helpers] # 800BCF54: D_800BCF54
       # the PsyQ libraries', but libpress's (lib_01) and the developers' pad layer's
       # (lib/psyq/langimg/input: its first object's in lib_03, its second's in lib_04,
       # libcard's between)

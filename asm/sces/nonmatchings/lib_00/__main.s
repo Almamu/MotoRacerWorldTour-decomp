@@ -11,8 +11,8 @@ glabel __main
     /* 40DC 80136C10 01000824 */   addiu     $t0, $zero, 0x1
     /* 40E0 80136C14 1C80013C */  lui        $at, %hi(D_801BD884)
     /* 40E4 80136C18 84D828AC */  sw         $t0, %lo(D_801BD884)($at)
-    /* 40E8 80136C1C 1580103C */  lui        $s0, %hi(D_8014C224)
-    /* 40EC 80136C20 24C21026 */  addiu      $s0, $s0, %lo(D_8014C224)
+    /* 40E8 80136C1C 1580103C */  lui        $s0, %hi(__CTOR_LIST__)
+    /* 40EC 80136C20 24C21026 */  addiu      $s0, $s0, %lo(__CTOR_LIST__)
     /* 40F0 80136C24 0000113C */  lui        $s1, %hi(0x1)
     /* 40F4 80136C28 01003126 */  addiu      $s1, $s1, %lo(0x1)
     /* 40F8 80136C2C 07002012 */  beqz       $s1, .L80136C4C

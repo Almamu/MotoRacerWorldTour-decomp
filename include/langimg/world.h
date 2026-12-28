@@ -265,7 +265,7 @@ void WorldViewDrawSectors(WorldView *v);
 void WorldViewProject(int *pts, short *idx, int n);
 // A cell's sector added, its entry made the first time (f, 0 or 1, unread); its frame set
 void WorldViewAddSector(WorldView *h, WorldCell *w, int f);
-// chunk_61's hand-written drawers of a strip's list of faces' nodes
+// The hand-written drawers of a strip's list of faces' nodes (src/langimg/worldview_draw.s)
 void WorldViewDrawGT3(WorldView *v, WorldPiece *p);
 void WorldViewDrawGT4(WorldView *v, WorldPiece *p);
 void WorldViewDrawFT3(WorldView *v, WorldPiece *p);

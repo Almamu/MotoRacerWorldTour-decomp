@@ -50,6 +50,8 @@ GraphicsDrawSyncCb = 0x801365C0; // type:func
 GraphicsVSyncCb = 0x801365F0; // type:func
 VlcInit = 0x801365F8; // type:func
 VlcDecode = 0x80136644; // type:func
+VlcDecodeEmit = 0x80136784; // type:func
+VlcDecodeTail = 0x80136900; // type:func
 gMovieVlcBuf0 = 0x8014D0C0;
 gMovieVlcBuf1 = 0x8014D0C4;
 gMovieWidth = 0x8014D0C8;
@@ -94,6 +96,7 @@ gPrimBuf = 0x8019DB68;
 gOtSize = 0x8019DB6C;
 gCdReading = 0x8019DB70;
 gVlcTable = 0x8019DB74;
+gVlcLimit = 0x8019DC4C;
 gVlcState = 0x8019DC50;
 gInputStarted = 0x801BFD98;
 gSliceBuf = 0x801C0A60;
@@ -104,6 +107,8 @@ gInputCentre = 0x801CE758;
 
 // Library functions the signatures don't name, from how they're used
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)
+__CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
+__DTOR_LIST__ = 0x8014C228;
 PutDrawEnv = 0x8013C74C; // type:func (func_801343A0 calls it after PutDispEnv with a DRAWENV)
 // libcd's SYS.OBJ has CdMix, CdGetSector, CdGetSector2, CdDataCallback in a
 // row, as in the game; the signatures put CdGetSector one function late here

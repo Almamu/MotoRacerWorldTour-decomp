@@ -14,7 +14,7 @@
 extern "C" {
 extern int D_800BCF54[]; // $sp while on the scratchpad's stack
 // f called with the arguments that follow on the scratchpad's stack, $sp and
-// $ra saved by hand (chunk_74c, hand-written)
+// $ra saved by hand (hand-written, src/langimg/helpers.s)
 void SpadStackCall(void *f, ...);
 }
 

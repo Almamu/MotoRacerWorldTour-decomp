@@ -1,0 +1,47 @@
+/* The constructor and destructor lists, at the start of .rodata (written
+ * by hand: no linker script of ours, and ld's own can't make them; docs/
+ * decomp.md, "The constructor lists").
+ *
+ * psylink built them in the original from each file's static initializer
+ * and finalizer, in link order: __CTOR_LIST__ is the 19 initializers, which
+ * SNMAIN's __main calls in order (their count, 19, is a number in its code,
+ * psylink's (.ctors end - .ctors start) / 4), then __DTOR_LIST__, the 8
+ * finalizers, which nothing calls (SNMAIN has no __do_global_dtors). No
+ * count word and no terminator. */
+
+.include "macro.inc"
+
+.section .rodata, "a"
+
+dlabel __CTOR_LIST__
+    .word CobjetStaticInit
+    .word FrustumStaticInit
+    .word RandomFractionsInit
+    .word ModuleRunnerAcquire
+    .word CModuleMr3StaticInit
+    .word RaceSlotsStaticInit
+    .word Mr3StaticInit
+    .word Mr3SetupStaticInit
+    .word AnimListsStaticInit
+    .word HudStaticInit
+    .word SfxStaticInit
+    .word DisplayTableStaticInit
+    .word DrawStaticInit
+    .word DashboardStaticInit
+    .word WorldViewStaticInit
+    .word PoseInitDefaults
+    .word MenuDataStaticInit
+    .word GameStateInit
+    .word TimerAcquire
+enddlabel __CTOR_LIST__
+
+dlabel __DTOR_LIST__
+    .word FrustumStaticFini
+    .word ModuleRunnerRelease
+    .word CModuleMr3StaticFini
+    .word Mr3SetupStaticFini
+    .word HudStaticFini
+    .word SfxStaticFini
+    .word DisplayTableStaticFini
+    .word TimerRelease
+enddlabel __DTOR_LIST__
