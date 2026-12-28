@@ -1,13 +1,5 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CD_getsector);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CD_getsector2);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A92D0);
-
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800A92DC);
-
 #include "libcd/iso9660.c"
 
 #include "libcd/cdread.c"

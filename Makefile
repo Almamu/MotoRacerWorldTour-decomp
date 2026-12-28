@@ -115,11 +115,11 @@ PSYQ_COMM4  := sed -E 's/^(\t\.comm\t[^,]+,([4-9]|[1-9][0-9]+))$$/\1,4/'
 # executable (docs/libraries.md). A module of another release sets its own.
 build/langimg/%.o: PSYQ_VERSION = 43
 build/sces/%.o: PSYQ_VERSION = 44
-# libcd's CDREAD, ISO9660 and SYS with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp
+# libcd's CDREAD, ISO9660, SYS and BIOS with cygnus-2.7.2-pre970318's cc1, as psy-q-decomp
 # builds 4.3's libcd BIOS, SYS, EVENT and CDREAD2 with: 970404's copies the
 # first of CdControl(CdlPause, NULL, NULL)'s zeros into the second
 # (cd_read_retry), and a zero from another register in CdSearchFile.
-$(foreach t,langimg sces,$(foreach m,cdread iso9660 sys,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
+$(foreach t,langimg sces,$(foreach m,cdread iso9660 sys bios,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc2's STRLEN too: 970404's cc1 sets the result for NULL from the count's
 # register (both are 0), the original with a 0 of its own.
 # And ATOI_0's, which 970404's also schedules otherwise, and PRNT's (a zero
@@ -275,6 +275,17 @@ build/langimg/lib/psyq/src/libc2/sprintf.o build/sces/lib/psyq/src/libc2/sprintf
 # libc2 PUTS (lib/psyq/<target>/libc2/puts.c: its version stamp) padded as the rest of libc2.
 build/langimg/lib/psyq/langimg/libc2/puts.o build/sces/lib/psyq/sces/libc2/puts.o: MODULE_PAD16 := 1
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
+# SYS's .rdata (CdComstr's and CdIntstr's "none", without them) padded as
+# Sony's: its .text was 0x104 bytes more in the game's (CdLastCom, CdReset,
+# CdComstr, CdIntstr, CdSync), 0x124 in the boot executable's (CdMix too).
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/sys.o): MODULE_PAD16 := 1
+build/langimg/lib/psyq/langimg/libcd/sys.o: MODULE_PAD16_SKEW := 0x104
+build/sces/lib/psyq/sces/libcd/sys.o: MODULE_PAD16_SKEW := 0x124
+# BIOS, 4.3's (4.4's) without CD_initintr (and CD_vol): its sections padded
+# as the whole one's (its .bss in its C, with StMode: SDK_XBSS).
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/bios.o): MODULE_PAD16 := 1
+build/langimg/lib/psyq/langimg/libcd/bios.o: MODULE_PAD16_SKEW := 0x4C
+build/sces/lib/psyq/sces/libcd/bios.o: MODULE_PAD16_SKEW := 0xD4
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -439,9 +450,8 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/chunk_01b.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
-	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
-	$(BUILD)/sces/asm/sces/data/data_801BD948.data.o \
 	$(BUILD)/sces/asm/sces/data/bss.bss.o \
+	$(BUILD)/sces/lib/psyq/sces/lib_00.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_01.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_02.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_03.o \
@@ -559,9 +569,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/chunk_74c.o \
 	$(BUILD)/langimg/src/langimg/vlc.o \
 	$(BUILD)/langimg/src/langimg/helpers.o \
-	$(BUILD)/langimg/asm/langimg/data/bss_800D6150.bss.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
-	$(BUILD)/langimg/asm/langimg/data/data_800BD010.data.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_01.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_02.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_03.o \

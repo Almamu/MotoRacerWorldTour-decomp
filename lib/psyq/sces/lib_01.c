@@ -1,7 +1,5 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_01", func_80138A48);
-
 #include "libcd/iso9660.c"
 
 #include "libcd/cdread.c"
