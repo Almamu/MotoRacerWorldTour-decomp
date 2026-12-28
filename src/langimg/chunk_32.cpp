@@ -37,11 +37,6 @@ struct Seq32 {
     int m_04; // the current step
     int m_08; // the count
 };
-// The run (chunk_38's Run38)
-struct Ent32 {
-    u8 m_00[0x15C];
-    int m_15C;
-};
 // An element of a list, linked at 0x0C
 struct Node32 {
     u8 m_00[0xC];
@@ -80,11 +75,6 @@ struct Part32 {
         u32 b : 16;
         u32 c : 5;
     } m_1C;
-};
-// A player's view (the race's 0x43C)
-struct Pl32 {
-    u8 m_00[0xF8];
-    Vector3 m_F8;
 };
 // What the vtable's call returns (func_80052868)
 struct Ob32 {
@@ -397,7 +387,7 @@ int func_80051AE0(Seq32 *s, CModuleMr3 *o, int i) {
                     }
                     if (b->m_flagBytes[1] == 3) {
                         r = 1;
-                        ((Ent32 *)o->m_43C[0])->m_15C = 6;
+                        o->m_43C[0]->m_swingState = 6;
                         o->m_382 = 0;
                         SfxStopRace();
                     }
@@ -519,7 +509,7 @@ int func_80051EA4(Seq32 *s, CModuleMr3 *o) {
             }
             break;
         case 5:
-            if (!((Ent32 *)o->m_43C[0])->m_15C) {
+            if (!o->m_43C[0]->m_swingState) {
                 done = 1;
             }
             break;
@@ -782,9 +772,9 @@ void func_80052868(CModuleMr3 *o, Display *s) {
     int n = o->m_488[0].b0 + o->m_488[1].b0;
 
     for (j = 0; j < 2; j++) {
-        Pl32 *p;
+        Camera *p;
 
-        if (o->m_488[j].b0 && (p = (Pl32 *)o->m_43C[j])) {
+        if (o->m_488[j].b0 && (p = o->m_43C[j])) {
             int i;
             RaceEntry *b = (RaceEntry *)o->m_race->m_entries;
 
@@ -799,7 +789,7 @@ void func_80052868(CModuleMr3 *o, Display *s) {
 
                         if (hit || b->m_189) {
                             int ax, ay, az, mx, dist;
-                            Vector3 *f = &p->m_F8;
+                            Vector3 *f = &p->m_pos;
 
                             if (hit) {
                                 VecCopyL32(&w, &b->m_bike->m_pos);

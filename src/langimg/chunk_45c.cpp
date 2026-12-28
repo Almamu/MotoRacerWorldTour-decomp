@@ -803,7 +803,7 @@ void SceneSoundListTrigger(SceneSoundList *h) {
     }
 }
 
-void SceneSoundListUpdate(SceneSoundList *h, int a) {
+void SceneSoundListUpdate(SceneSoundList *h, Camera *cam) {
     SceneSoundVoice *p = h->m_first;
     Cobjet *c = h->m_obj;
 
@@ -815,7 +815,7 @@ void SceneSoundListUpdate(SceneSoundList *h, int a) {
             f = c->m_flags & 2;
             d = &c->m_pos;
         }
-        SceneSoundVoiceUpdate(p, f, d, (u8 *)a);
+        SceneSoundVoiceUpdate(p, f, d, cam);
     }
 }
 
@@ -881,12 +881,12 @@ void SceneSoundSetFreeFor(SceneSoundSet *b, Cobjet *c) {
     }
 }
 
-void SceneSoundSetUpdate(SceneSoundSet *b, int a) {
+void SceneSoundSetUpdate(SceneSoundSet *b, Camera *cam) {
     u32 i;
 
     for (i = 0; i < 16; i++) {
         if (SceneSoundListUsed(&b->m_lists[i])) {
-            SceneSoundListUpdate(&b->m_lists[i], a);
+            SceneSoundListUpdate(&b->m_lists[i], cam);
         }
     }
 }
@@ -971,9 +971,9 @@ void SceneSoundsFree(SceneSounds *m, Cobjet *a) {
     }
 }
 
-void SceneSoundsUpdate(SceneSounds *m, int i, int b) {
+void SceneSoundsUpdate(SceneSounds *m, int i, Camera *cam) {
     gSceneSoundPlayer = i;
-    SceneSoundSetUpdate(&m->m_sets[i], b);
+    SceneSoundSetUpdate(&m->m_sets[i], cam);
     gSceneSoundPlayer = -1;
 }
 
@@ -1146,7 +1146,7 @@ static inline void VecCopyL46(Vector3 *d, Vector3 *s) {
 }
 
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by its state. */
-void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
+void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, Camera *cam) {
     SceneSoundVoiceDef *d = v->m_def;
 
     if (d) {
@@ -1166,7 +1166,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos, u8 *who) {
         if (d->m_flags & 6) {
             Vector3 t;
 
-            VecSubTo(&t, pos, (Vector3 *)(who + 0xF8));
+            VecSubTo(&t, pos, &cam->m_pos);
             VecCopyL46(&u, &t);
             dist = VecLength(&u);
             if ((d->m_3E << 12) < dist) {
@@ -1351,8 +1351,8 @@ void SceneSoundStopAll(void) {
     SceneSoundsStop(gSceneSounds->m_sets);
 }
 
-void SceneSoundUpdate(int a, int b) {
-    SceneSoundsUpdate(gSceneSounds, a, b);
+void SceneSoundUpdate(int i, Camera *cam) {
+    SceneSoundsUpdate(gSceneSounds, i, cam);
 }
 
 void SceneSoundStart(Cobjet *a) {

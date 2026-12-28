@@ -1227,11 +1227,6 @@ struct VtEntry39 {
 };
 #define VCALL39(o, i, a) VT39(o)[i].m_func((char *)(o) + VT39(o)[i].m_delta, a)
 #define VT39(o) ((VtEntry39 *)(o)->m_vtable)
-// A lap's counter (the module's m_43C)
-struct Lap39 {
-    u8 m_00[0x15C];
-    int m_15C;
-};
 // What an entry's m_2C points at, as the old chunk_39 reads it (chunk_41's Mode41)
 struct Mode39 {
     u8 m_00[0x3EC];
@@ -2152,7 +2147,7 @@ void func_80060980(RaceEntry *o, u8 *p) {
                                    (int)o->m_curPose);
                         o->m_326 = 1;
                         o->m_3D1 = 0;
-                        ((Lap39 *)gRace->m_43C[o->m_43])->m_15C = 1;
+                        gRace->m_43C[o->m_43]->m_swingState = 1;
                     }
                 }
             }

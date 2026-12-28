@@ -59,30 +59,6 @@ struct Body30 {
     int m_418;
     int m_41C;
 };
-// A camera: its matrix and its position
-struct Cam30 {
-    MATRIX m_00;
-    u8 m_20[0xC0];
-    Vector3 m_E0; // its position last frame
-    Vector3 m_EC; // its speed
-    Vector3 m_F8;
-    Vector3 m_104;
-    Vector3 m_110;
-    Vector3 m_11C; // where it looks at
-    Vector3 m_128;
-    u8 m_134[0xC];
-    int m_140; // its two angles
-    int m_144;
-    Vector3 m_148; // its offset (vz at 0x150)
-    u8 m_154[4];
-    int m_158;
-    int m_15C;  // its mode
-    Ease m_160; // its swing
-    u8 m_17C[0xC];
-    int m_188; // how fast it follows
-    int m_18C;
-    int m_190; // its height
-};
 // An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its base, motobase.h's MotoBase)
 #define BIKE30(e) ((Body30 *)(e)->m_bike)
 // A camera's path
@@ -106,7 +82,6 @@ void func_8004D734(CModuleMr3 *o, int i);
 void func_8004E99C(CModuleMr3 *o, int i);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
-void CameraLookAt(Cam30 *c, Vector3 *at);
 
 void func_8004D560(CModuleMr3 *o, int i);
 void func_8004EE10(CModuleMr3 *o, int i);
@@ -142,22 +117,6 @@ extern int D_800C6508;             // a vtable
 // module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
 void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
 void func_8004C420(Tab29 *t, int i, int v);
-// A player's state
-struct Ply29 {
-    MATRIX m_00; // its view
-    u8 m_20[0xD8];
-    Vector3 m_F8; // where it looks from
-    u8 m_104[0x18];
-    Vector3 m_11C;
-    u8 m_128[0x18];
-    int m_140;
-    int m_144;
-    u8 m_148[8]; // with m_150, a vector (func_8004CEFC)
-    int m_150;
-    int m_154; // a choice, 0 to 5
-    u8 m_158[0x38];
-    int m_190;
-};
 // An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_28)
 #define VIEW29(e) ((int *)(e)->m_31C)
@@ -196,10 +155,9 @@ struct Body29 {
 extern int *D_800CB2F4;
 void *TrackCamAtPoint(int a, CModuleMr3 *g, int b, RaceEntry *k, void *e);
 void *TrackCamNearest(int a, CModuleMr3 *g, Vector3 *v, int n);
-void TrackCamUpdate(void *c, Ply29 *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
+void TrackCamUpdate(void *c, Camera *p, Body29 *m, RaceEntry *b, Vector3 *v, CModuleMr3 *g);
 int func_8004CB5C(CModuleMr3 *g, int i);
 void func_8004F0C4(CModuleMr3 *g, int i);
-void CameraDefaults(Ply29 *p);
 void func_8004C4E4(CModuleMr3 *g, int i, int c);
 void func_8004C764(CModuleMr3 *g, int i);
 void func_8004C38C(CModuleMr3 *g);
@@ -207,9 +165,8 @@ void func_8004C7EC(CModuleMr3 *g);
 void func_8004C430(CModuleMr3 *g, int i);
 void func_8004CD5C(CModuleMr3 *g, int i);
 void func_8004CEFC(CModuleMr3 *g, int i);
-void func_80078458_29(Ply29 *p, Vector3 *at) asm("CameraLookAt");
 extern int D_800CB2F0;
-void func_8004FE38_29(void *a, Ply29 *p, int c) asm("func_8004FE38");
+void func_8004FE38_29(void *a, Camera *p, int c) asm("func_8004FE38");
 // A scale's four weights for each of its kinds, and its sizes
 void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b);
 extern int D_800CB3BC;
@@ -316,18 +273,18 @@ void func_8004C430(CModuleMr3 *g, int i) {
             b = &r->m_entries[k];
         }
         if (!FLAGS188_29(b)) {
-            Ply29 *p = (Ply29 *)g->m_43C[i];
+            Camera *p = g->m_43C[i];
 
-            if (--p->m_154 < 0) {
-                p->m_154 = 5;
+            if (--p->m_viewKind < 0) {
+                p->m_viewKind = 5;
             }
-            func_8004C4E4(g, i, p->m_154);
+            func_8004C4E4(g, i, p->m_viewKind);
         }
     }
 }
 
 void func_8004C4E4(CModuleMr3 *g, int i, int c) {
-    Ply29 *p = (Ply29 *)g->m_43C[i];
+    Camera *p = g->m_43C[i];
     int k = g->m_470[i];
     Race *r = g->m_race;
     RaceEntry *b = 0;
@@ -344,10 +301,10 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
     } else {
         m = 0;
     }
-    p->m_154 = m;
+    p->m_viewKind = m;
     switch (m) {
     case 1:
-        p->m_190 = 0x1AE1;
+        p->m_height = 0x1AE1;
         b->m_320 = m;
         b->m_322 = 0;
         if (VIEW29(b) && *VIEW29(b) && g->m_race->m_10->m_state != 5 &&
@@ -355,24 +312,24 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
             CockpitResetPose((Cockpit *)VIEW29(b), b);
             break;
         }
-        p->m_154 = 0;
+        p->m_viewKind = 0;
     case 0:
-        p->m_190 = 0x1AE1;
+        p->m_height = 0x1AE1;
         b->m_322 = 1;
         b->m_320 = 0;
         if ((u32)(g->m_race->m_10->m_state - 5) >= 2) {
             break;
         }
-        p->m_154 = 5;
+        p->m_viewKind = 5;
     default:
-        func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_154]);
-        p->m_190 = D_800CB2F4[p->m_154];
+        func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_viewKind]);
+        p->m_height = D_800CB2F4[p->m_viewKind];
         b->m_320 = 0;
         b->m_322 = 0;
         break;
     case 2:
         func_8004C420((Tab29 *)g, i, D_800CB2F8[2]);
-        p->m_190 = D_800CB2F4[2];
+        p->m_height = D_800CB2F4[2];
         b->m_320 = 0;
         b->m_322 = 0;
         break;
@@ -384,8 +341,8 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
             m2->m_417 = 0;
         }
     }
-    p->m_144 = ((Tab29 *)g)->m_408[i] * 652;
-    p->m_150 = -((Tab29 *)g)->m_3F8[i];
+    p->m_yaw = ((Tab29 *)g)->m_408[i] * 652;
+    p->m_offset.vz = -((Tab29 *)g)->m_3F8[i];
     g->m_438[i] = 1;
     if (b->m_189) {
         u8 a = b->m_320;
@@ -399,10 +356,10 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
 }
 
 void func_8004C764(CModuleMr3 *g, int i) {
-    Ply29 *p = (Ply29 *)g->m_43C[i];
+    Camera *p = g->m_43C[i];
 
     CameraDefaults(p);
-    func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_154]);
+    func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_viewKind]);
     func_8004C3FC((Tab29 *)g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
 }
 
@@ -502,7 +459,7 @@ int func_8004CB5C(CModuleMr3 *g, int i) {
         Body29 *m = (Body29 *)b->m_bike;
 
         if (m) {
-            Ply29 *p = (Ply29 *)g->m_43C[i];
+            Camera *p = g->m_43C[i];
             void *c;
             Vector3 v;
 
@@ -528,7 +485,7 @@ int func_8004CB5C(CModuleMr3 *g, int i) {
             g->m_45C = c;
             if (!r) {
                 IdentMat29(&p->m_00);
-                ZeroVec29(&p->m_F8);
+                ZeroVec29(&p->m_pos);
                 func_8004C870(g, i, b);
             }
         }
@@ -548,7 +505,7 @@ static inline void VecCopyL29(Vector3 *d, Vector3 *s) {
 
 void func_8004CD5C(CModuleMr3 *g, int i) {
     Cur29 *c = ((Cur29 **)g->m_464)[i];
-    Ply29 *p = (Ply29 *)g->m_43C[i];
+    Camera *p = g->m_43C[i];
     MATRIX *m = c->m_34;
     Cur29 *a = 0;
     Vector3 v;
@@ -573,10 +530,10 @@ void func_8004CD5C(CModuleMr3 *g, int i) {
             v.vy = y;
             v.vz = z;
         }
-        VecCopyL29(&p->m_F8, &v);
+        VecCopyL29(&p->m_pos, &v);
         CobjetGetPosition((Cobjet *)o, &v);
-        VecCopyL29(&p->m_11C, &v);
-        func_80078458_29(p, &v);
+        VecCopyL29(&p->m_at, &v);
+        CameraLookAt(p, &v);
     } else {
         p->m_00 = *m;
         p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
@@ -589,7 +546,7 @@ void func_8004CD5C(CModuleMr3 *g, int i) {
             v.vy = y;
             v.vz = z;
         }
-        VecCopyL29(&p->m_F8, &v);
+        VecCopyL29(&p->m_pos, &v);
         if (c->m_04 & 0x1000000) {
             func_8004FE38_29(&D_800CB2F0, p, c->m_220);
         }
@@ -611,15 +568,15 @@ static inline void SetSv29(SVECTOR *v, int x, int y, int z) {
 }
 
 // The player's view turned about y, then about x: a gets the first turn, out the product
-static inline void View29(Ply29 *p, MATRIX *a, MATRIX *out) {
+static inline void View29(Camera *p, MATRIX *a, MATRIX *out) {
     SVECTOR ra;
     MATRIX b;
     SVECTOR rb;
 
-    SetSv29(&ra, 0, p->m_144, 0);
+    SetSv29(&ra, 0, p->m_yaw, 0);
     MatRotationSV_31_29(a, &ra.vx);
     a->t[0] = a->t[1] = a->t[2] = 0;
-    SetSv29(&rb, p->m_140, 0, 0);
+    SetSv29(&rb, p->m_pitch, 0, 0);
     MatRotationSV_31_29(&b, &rb.vx);
     b.t[0] = b.t[1] = b.t[2] = 0;
     MatMul(a, &b, out);
@@ -643,14 +600,14 @@ static inline void Eye29(MATRIX *m, Vector3 *off, Vector3 *t, Vector3 *v, Vector
 /* The player's view turned by the camera's two angles, its eye placed
  * from the camera's offset and the view aimed. */
 void func_8004CEFC(CModuleMr3 *g, int i) {
-    Ply29 *p = (Ply29 *)g->m_43C[i];
+    Camera *p = g->m_43C[i];
     Tab29 *t = (Tab29 *)g;
     Vector3 v;
     MATRIX out;
 
-    p->m_140 = t->m_400[i];
-    p->m_144 = t->m_408[i];
-    p->m_150 = -t->m_3F8[i];
+    p->m_pitch = t->m_400[i];
+    p->m_yaw = t->m_408[i];
+    p->m_offset.vz = -t->m_3F8[i];
     SetVec29(&v, t->m_418[i] << 2, t->m_420[i] << 2, t->m_428[i] << 2);
     {
         MATRIX a;
@@ -662,10 +619,10 @@ void func_8004CEFC(CModuleMr3 *g, int i) {
         Vector3 e;
         Vector3 *pe = &e;
 
-        Eye29(&out, (Vector3 *)p->m_148, MatTrans29(&out), &v, pe);
-        VecCopyL29(&p->m_F8, &e);
+        Eye29(&out, &p->m_offset, MatTrans29(&out), &v, pe);
+        VecCopyL29(&p->m_pos, &e);
     }
-    func_80078458_29(p, &v);
+    CameraLookAt(p, &v);
 }
 
 // What HudListAddText returns
@@ -687,19 +644,19 @@ static inline Body29 **Bodies29(CModuleMr3 *g) {
 
 // in turned about y by the player's first angle into o1, then about x by
 // the second into out, the translations carried along
-static inline void Turn2_29(Ply29 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
+static inline void Turn2_29(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     MATRIX r1;
     SVECTOR s1;
     MATRIX r2;
     SVECTOR s2;
 
-    SetSv29(&s1, 0, p->m_144, 0);
+    SetSv29(&s1, 0, p->m_yaw, 0);
     MatRotationSV_31_29(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans29(o1), MatTrans29(in));
-    SetSv29(&s2, p->m_140, 0, 0);
+    SetSv29(&s2, p->m_pitch, 0, 0);
     MatRotationSV_31_29(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
@@ -725,7 +682,7 @@ void func_8004D068(CModuleMr3 *g, int i) {
 
     if (*pb) {
         Tab29 *t = (Tab29 *)g;
-        Ply29 *p;
+        Camera *p;
         MATRIX r;
 
         {
@@ -734,10 +691,10 @@ void func_8004D068(CModuleMr3 *g, int i) {
             MatRotationYV(&m, (*pb)->m_34);
             r = m;
         }
-        p = (Ply29 *)g->m_43C[i];
-        p->m_140 = t->m_400[i];
-        p->m_144 = t->m_408[i];
-        p->m_150 = -t->m_3F8[i];
+        p = g->m_43C[i];
+        p->m_pitch = t->m_400[i];
+        p->m_yaw = t->m_408[i];
+        p->m_offset.vz = -t->m_3F8[i];
         {
             MATRIX o2;
 
@@ -760,14 +717,14 @@ void func_8004D068(CModuleMr3 *g, int i) {
                     SetVec29(&x, a, b, c);
                     SetVec29(&y, a, b, c);
                 }
-                Apply29(&o2, (Vector3 *)p->m_148, MatTrans29(&o2), &w);
+                Apply29(&o2, &p->m_offset, MatTrans29(&o2), &w);
                 VecAddTo(px, &w, &y);
-                VecCopyL29(&p->m_F8, &x);
-                SetVec29(&h, 0, p->m_190, 0);
+                VecCopyL29(&p->m_pos, &x);
+                SetVec29(&h, 0, p->m_height, 0);
                 VecAddTo(&w, &y, &h);
                 VecCopyL29(&x, &w);
-                VecCopyL29(&p->m_11C, &w);
-                func_80078458_29(p, px);
+                VecCopyL29(&p->m_at, &w);
+                CameraLookAt(p, px);
             }
         }
     } else {
@@ -825,7 +782,7 @@ void func_8004D300(CModuleMr3 *g, int i) {
 
         sn = mm->m[0][2];
         cs = mm->m[2][2];
-        Ply29 *p = (Ply29 *)g->m_43C[i];
+        Camera *p = g->m_43C[i];
         int l = MathSqrt(sn * sn + cs * cs);
 
         if (l) {
@@ -849,7 +806,7 @@ void func_8004D300(CModuleMr3 *g, int i) {
             Turn29(&p->m_00, p->m_00.t, &out, &r);
             p->m_00 = out;
         }
-        VecCopyL29(&p->m_F8, (Vector3 *)((u8 *)m + 0x64));
+        VecCopyL29(&p->m_pos, (Vector3 *)((u8 *)m + 0x64));
         p->m_00.t[0] = p->m_00.t[1] = p->m_00.t[2] = 0;
         {
             Vector3 w, v;
@@ -857,7 +814,7 @@ void func_8004D300(CModuleMr3 *g, int i) {
             SetVec29(&v, 0, 0x2000, 0);
             VecRotate(&p->m_00, &v, &w);
             VecAdd(&w, (Vector3 *)p->m_00.t);
-            VecAdd(&p->m_F8, &w);
+            VecAdd(&p->m_pos, &w);
         }
         MatInvert(&p->m_00);
     }
@@ -890,7 +847,7 @@ static inline void SetVec30(Vector3 *v, int x, int y, int z) {
 }
 
 // The camera's matrix: the transpose of r, its translation cleared
-static inline void func_8004D560_set(Cam30 *c, MATRIX *r) {
+static inline void func_8004D560_set(Camera *c, MATRIX *r) {
     MATRIX t;
 
     MatInverse(&t, r);
@@ -912,12 +869,12 @@ void func_8004D560(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
-    Cam30 *c;
+    Camera *c;
 
     if (b && (b->m_flags & 0x7E) == 0x42) {
         m = BIKE30(b);
     }
-    c = (Cam30 *)o->m_43C[i];
+    c = o->m_43C[i];
     if (m) {
         SVECTOR a, d;
         MATRIX r;
@@ -926,13 +883,13 @@ void func_8004D560(CModuleMr3 *o, int i) {
         CockpitAngles((short *)&a, (short *)&d, m->m_15A);
         MatRotationV(&r, &a);
         func_8004D560_set(c, &r);
-        VecCopyL30(&c->m_F8, &m->m_64);
+        VecCopyL30(&c->m_pos, &m->m_64);
         {
             MATRIX t;
 
             MatRotationV(&t, &d);
             t.t[0] = t.t[1] = t.t[2] = 0;
-            func_8004D560_offset(&t, (Vector3 *)t.t, &c->m_F8);
+            func_8004D560_offset(&t, (Vector3 *)t.t, &c->m_pos);
         }
     }
 }
@@ -980,7 +937,7 @@ static inline void Fwd30(MATRIX *t, Vector3 *out) {
 extern "C" {
 extern int D_800D49A4;
 extern int D_800CB2F0;
-int func_8004FE38_30(void *a, Cam30 *c, void *p) asm("func_8004FE38");
+int func_8004FE38_30(void *a, Camera *c, void *p) asm("func_8004FE38");
 }
 
 // v kept between lo and hi
@@ -1026,7 +983,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
     mb = m;
     bk = Bike30At(o->m_race, o->m_470[i]);
     if (m) {
-        Cam30 *c = (Cam30 *)o->m_43C[i];
+        Camera *c = o->m_43C[i];
 
         if (!o->m_35C) {
             MATRIX mat;
@@ -1054,77 +1011,77 @@ void func_8004D734(CModuleMr3 *const o, int i) {
             slope = m->m_F4;
             pos = m->m_64;
             dir = m->m_138;
-            c->m_144 = o->m_408[i];
-            if (c->m_15C == 0 && m->m_417) {
-                c->m_15C = 3;
-            } else if (c->m_15C == 3 && !m->m_417) {
-                c->m_15C = 5;
+            c->m_yaw = o->m_408[i];
+            if (c->m_swingState == 0 && m->m_417) {
+                c->m_swingState = 3;
+            } else if (c->m_swingState == 3 && !m->m_417) {
+                c->m_swingState = 5;
             }
-            if ((c->m_15C == 0 || c->m_15C == 5) && m->m_41C) {
-                c->m_15C = 4;
-            } else if (c->m_15C == 4 && !m->m_41C) {
-                c->m_15C = 5;
+            if ((c->m_swingState == 0 || c->m_swingState == 5) && m->m_41C) {
+                c->m_swingState = 4;
+            } else if (c->m_swingState == 4 && !m->m_41C) {
+                c->m_swingState = 5;
             }
             r = 0;
             if (gRace->m_race->m_10->m_state == 5) {
                 r = o->m_304 != 0;
             }
             if (r) {
-                c->m_160.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
-                c->m_160.m_rate = 0x28F;
-                c->m_160.m_lead = 0x88;
-                EaseStep(&c->m_160, gTimerFrameMs);
+                c->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
+                c->m_swing.m_rate = 0x28F;
+                c->m_swing.m_lead = 0x88;
+                EaseStep(&c->m_swing, gTimerFrameMs);
             } else {
-                switch (c->m_15C) {
+                switch (c->m_swingState) {
                 case 4:
-                    c->m_160.m_target = m->m_41C;
-                    c->m_160.m_rate = 0x3D7;
-                    c->m_160.m_lead = 0xCC;
-                    EaseStep(&c->m_160, gTimerFrameMs);
+                    c->m_swing.m_target = m->m_41C;
+                    c->m_swing.m_rate = 0x3D7;
+                    c->m_swing.m_lead = 0xCC;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
                     break;
                 case 3:
-                    c->m_160.m_target = m->m_418;
-                    c->m_160.m_rate = 0x47A;
-                    c->m_160.m_lead = 0x200;
-                    EaseStep(&c->m_160, gTimerFrameMs);
+                    c->m_swing.m_target = m->m_418;
+                    c->m_swing.m_rate = 0x47A;
+                    c->m_swing.m_lead = 0x200;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
                     break;
                 case 5:
-                    c->m_160.m_target = 0;
-                    c->m_160.m_rate = 0x28F;
-                    c->m_160.m_lead = 0xCC;
-                    EaseStep(&c->m_160, gTimerFrameMs);
-                    if (abs(c->m_160.m_value) < 8) {
-                        EaseReset(&c->m_160, 0);
-                        c->m_15C = 0;
+                    c->m_swing.m_target = 0;
+                    c->m_swing.m_rate = 0x28F;
+                    c->m_swing.m_lead = 0xCC;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
+                    if (abs(c->m_swing.m_value) < 8) {
+                        EaseReset(&c->m_swing, 0);
+                        c->m_swingState = 0;
                     }
                     break;
                 case 1:
-                    c->m_160.m_target = 0x400;
-                    c->m_160.m_rate = 0x451;
-                    c->m_160.m_lead = 0x800;
-                    EaseStep(&c->m_160, gTimerFrameMs);
-                    if (turning || c->m_160.m_value >= c->m_160.m_target) {
-                        c->m_15C = 2;
+                    c->m_swing.m_target = 0x400;
+                    c->m_swing.m_rate = 0x451;
+                    c->m_swing.m_lead = 0x800;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
+                    if (turning || c->m_swing.m_value >= c->m_swing.m_target) {
+                        c->m_swingState = 2;
                     }
                     break;
                 case 2:
-                    c->m_160.m_target = 0;
-                    c->m_160.m_rate = 0x28F;
-                    c->m_160.m_lead = 0x100;
-                    EaseStep(&c->m_160, gTimerFrameMs);
-                    if (c->m_160.m_value < 8) {
-                        EaseReset(&c->m_160, 0);
-                        c->m_15C = 0;
+                    c->m_swing.m_target = 0;
+                    c->m_swing.m_rate = 0x28F;
+                    c->m_swing.m_lead = 0x100;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
+                    if (c->m_swing.m_value < 8) {
+                        EaseReset(&c->m_swing, 0);
+                        c->m_swingState = 0;
                     }
                     break;
                 case 6:
-                    c->m_160.m_target = 0x1000;
-                    c->m_160.m_rate = 0x199;
-                    c->m_160.m_lead = 0x100;
-                    EaseStep(&c->m_160, gTimerFrameMs);
-                    if (c->m_160.m_value >= 0x1000) {
-                        EaseReset(&c->m_160, 0);
-                        c->m_15C = 0;
+                    c->m_swing.m_target = 0x1000;
+                    c->m_swing.m_rate = 0x199;
+                    c->m_swing.m_lead = 0x100;
+                    EaseStep(&c->m_swing, gTimerFrameMs);
+                    if (c->m_swing.m_value >= 0x1000) {
+                        EaseReset(&c->m_swing, 0);
+                        c->m_swingState = 0;
                     }
                     break;
                 }
@@ -1180,7 +1137,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
 
                 SetVec30(&a, 0, 0, 0xC00);
                 Apply30b(&mat, &a, &b);
-                SetVec30(&h, 0, c->m_190, 0);
+                SetVec30(&h, 0, c->m_height, 0);
                 VecAddToV(pr, &b, &h);
                 p110 = &c->m_110;
                 p104 = &c->m_104;
@@ -1193,8 +1150,8 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 c->m_158 = 0;
                 m->m_3F4 = 0;
                 SetVec30(p110, 0, 0, 0);
-                c->m_15C = 0;
-                EaseReset(&c->m_160, 0);
+                c->m_swingState = 0;
+                EaseReset(&c->m_swing, 0);
                 o->m_438[i] = 1;
                 if (!bk->m_44 && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) && !D_800D49A4) {
                     c->m_104.vy += 0x1333;
@@ -1289,7 +1246,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 }
                 c->m_158 = h + k;
                 c->m_158 = CLAMP30(c->m_158, 0, 0x1000);
-                d = c->m_158 - c->m_148.vz;
+                d = c->m_158 - c->m_offset.vz;
                 fw = mb->m_11C;
                 VecMulToK(&t, 8, &dir);
                 VecAdd(&fw, &t);
@@ -1334,11 +1291,11 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     }
                 }
                 if (f) {
-                    t.vy += c->m_190 * 2 / 3;
+                    t.vy += c->m_height * 2 / 3;
                 } else if (kind == 3) {
-                    t.vy += c->m_190 * 3 / 4;
+                    t.vy += c->m_height * 3 / 4;
                 } else {
-                    t.vy += c->m_190;
+                    t.vy += c->m_height;
                 }
                 if (m->m_F0) {
                     int w = (m->m_F0 << 12) / 1000;
@@ -1416,16 +1373,16 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     VecCopyL30(&t, &at);
                 }
                 VecSubToV(&at, &pos, &t);
-                pF8 = &c->m_F8;
+                pF8 = &c->m_pos;
                 VecCopyL30(pF8, &at);
-                c->m_F8.vy += 0x333;
+                c->m_pos.vy += 0x333;
                 if (bk->m_189) {
                     VecDivToV(&at, &prev, 2);
                     VecCopyL30(&c->m_110, &at);
                 }
                 VecAddToV(&at, &pos, p110);
-                c->m_F8.vy += c->m_190;
-                if (c->m_144 || c->m_160.m_value) {
+                c->m_pos.vy += c->m_height;
+                if (c->m_yaw || c->m_swing.m_value) {
                     Vector3 dv;
                     MATRIX rm;
                     // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new slot at
@@ -1442,7 +1399,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     Vector3 *po3;
 
                     VecSubToV(&dv, pF8, &pos);
-                    SetSv30(&ang, 0, c->m_144 + c->m_160.m_value, 0);
+                    SetSv30(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
                     Rot30(&rm, &ang);
                     pe = &eye;
                     Apply30b(&rm, &dv, &o1);
@@ -1454,7 +1411,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                     VecCopyL30(&at, &o3);
                     VecCopyL30(pF8, &eye);
                 }
-                VecCopyL30(&c->m_11C, &at);
+                VecCopyL30(&c->m_at, &at);
                 if (bk->m_189) {
                     VecCopyL30(&at, &bk->m_crash.m_riderPos);
                 }
@@ -1467,7 +1424,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                         Vector3 e;
 
                         VecAdd(p104, p128);
-                        e = c->m_F8;
+                        e = c->m_pos;
                         if (func_8004FE38_30(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
                             Vector3 dd, r, q, p;
                             // The three addresses set before the first call (the original's
@@ -1503,7 +1460,7 @@ void func_8004D734(CModuleMr3 *const o, int i) {
                 CameraLookAt(c, &at);
             }
         }
-        c->m_148.vz = -o->m_3F8[i];
+        c->m_offset.vz = -o->m_3F8[i];
     }
 }
 
@@ -1511,19 +1468,19 @@ void func_8004D734(CModuleMr3 *const o, int i) {
 // Apply30), its calls in the original's order.
 // in turned about y by the camera's first angle into o1, then about x by
 // the second into out, the translations carried along
-static inline void Turn2_30(Cam30 *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
+static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
     MATRIX r1;
     SVECTOR s1;
     MATRIX r2;
     SVECTOR s2;
 
-    SetSv30(&s1, 0, p->m_144, 0);
+    SetSv30(&s1, 0, p->m_yaw, 0);
     MatRotationSV_31_30(&r1, &s1.vx);
     r1.t[0] = r1.t[1] = r1.t[2] = 0;
     MatMul(in, &r1, o1);
     VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
     VecAdd(MatTrans30(o1), MatTrans30(in));
-    SetSv30(&s2, p->m_140, 0, 0);
+    SetSv30(&s2, p->m_pitch, 0, 0);
     MatRotationSV_31_30(&r2, &s2.vx);
     r2.t[0] = r2.t[1] = r2.t[2] = 0;
     MatMul(o1, &r2, out);
@@ -1554,7 +1511,7 @@ void func_8004E99C(CModuleMr3 *const o, int i) {
         m = BIKE30(b);
     }
     if (m) {
-        Cam30 *p = (Cam30 *)o->m_43C[i];
+        Camera *p = o->m_43C[i];
         MATRIX r;
         Vector3 *pos;
         Vector3 *old;
@@ -1570,7 +1527,7 @@ void func_8004E99C(CModuleMr3 *const o, int i) {
             MATRIX out;
 
             bp = m->m_64;
-            op = p->m_F8;
+            op = p->m_pos;
             pos = &bp;
             old = &op;
             {
@@ -1585,24 +1542,24 @@ void func_8004E99C(CModuleMr3 *const o, int i) {
                 // A workaround: &x through a pointer set before the turn, so it's computed before
                 // VecRotate's call, in its delay slot (with o const, 2 aligned without it).
                 Vector3 *px = &x;
-                Apply30(&out, &p->m_148, MatTrans30(&out), &w);
+                Apply30(&out, &p->m_offset, MatTrans30(&out), &w);
                 VecAddTo(px, &w, pos);
                 // &d through a pointer set before the copy: the original computes it before
                 // VecSubTo (8 to 6 aligned).
                 Vector3 *pd = &d;
 
-                VecCopyL30(&p->m_F8, &x);
-                VecSubTo(&e, &p->m_F8, old);
+                VecCopyL30(&p->m_pos, &x);
+                VecSubTo(&e, &p->m_pos, old);
                 VecDivTo(pd, &e, p->m_188);
                 VecMulToK(&w, p->m_18C, pd);
                 VecAddTo(&x, old, &w);
-                VecCopyL30(&p->m_F8, &x);
-                VecSubTo(&x, &p->m_F8, pos);
+                VecCopyL30(&p->m_pos, &x);
+                VecSubTo(&x, &p->m_pos, pos);
                 VecNormalize(&x);
-                VecMul(&x, -p->m_148.vz);
+                VecMul(&x, -p->m_offset.vz);
                 VecShr(&x, 12);
-                p->m_F8.vx = pos->vx + x.vx;
-                p->m_F8.vz = bp.vz + x.vz;
+                p->m_pos.vx = pos->vx + x.vx;
+                p->m_pos.vz = bp.vz + x.vz;
             }
             {
                 MATRIX t2;
@@ -1614,23 +1571,23 @@ void func_8004E99C(CModuleMr3 *const o, int i) {
                 VecAdd(&c, MatTrans30(&t2));
                 VecCopyL30(&a, &c);
                 // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned to matching)
-                register int hy asm("$2") = p->m_190;
+                register int hy asm("$2") = p->m_height;
                 SetVec30(&h, 0, hy, 0);
                 VecAddTo(&up, pos, &h);
                 VecAddTo(&c, &up, &a);
                 VecCopyL30(&l, &c);
-                VecSubTo(&f, &l, &p->m_11C);
+                VecSubTo(&f, &l, &p->m_at);
                 VecMulToK(&h, 2, &f);
                 VecDivTo(&up, &h, 3);
-                VecAddTo(&c, &p->m_11C, &up);
+                VecAddTo(&c, &p->m_at, &up);
                 VecCopyL30(&l, &c);
-                VecCopyL30(&p->m_11C, &l);
+                VecCopyL30(&p->m_at, &l);
                 CameraLookAt(p, &l);
             }
         }
-        p->m_140 = o->m_400[i];
-        p->m_144 = o->m_408[i];
-        p->m_148.vz = -o->m_3F8[i];
+        p->m_pitch = o->m_400[i];
+        p->m_yaw = o->m_408[i];
+        p->m_offset.vz = -o->m_3F8[i];
     }
 }
 
@@ -1672,7 +1629,7 @@ static inline void SetAng30(SVECTOR *a, int y) {
     a->vy = y;
 }
 
-static inline void Move30(Cam30 *c, MATRIX *out, MATRIX *r) {
+static inline void Move30(Camera *c, MATRIX *out, MATRIX *r) {
     VecRotateGte((Vector3 *)c->m_00.t, (Vector3 *)out->t);
     VecAdd((Vector3 *)out->t, (Vector3 *)r->t);
 }
@@ -1694,13 +1651,13 @@ void func_8004EE10(CModuleMr3 *o, int i) {
                 SVECTOR a;
             } u;
             MATRIX r, out;
-            Cam30 *c = (Cam30 *)o->m_43C[i];
+            Camera *c = o->m_43C[i];
             int lo = p->m_6C;
             int span = p->m_6A - lo;
             int y, sn, cs, f;
 
             u.v = p->m_0C;
-            VecCopyL30(&c->m_F8, &u.v);
+            VecCopyL30(&c->m_pos, &u.v);
             SetAng30(&u.a, p->m_68);
             RotY30(&c->m_00, u.a.vy);
             if (!span) {
@@ -1730,14 +1687,14 @@ static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
 
 /* Each camera by its mode: the fog set and the mode's own update, then the speed's vectors. */
 void func_8004F0C4(CModuleMr3 *o, int i) {
-    Cam30 *c = (Cam30 *)o->m_43C[i];
+    Camera *c = o->m_43C[i];
     int mode = o->m_430[i];
 
     o->m_488[i].b0 = func_8004C9D0(o, i);
     if (o->m_488[i].b0) {
         int far, fog;
 
-        VecCopyL30(&c->m_E0, &c->m_F8);
+        VecCopyL30(&c->m_lastPos, &c->m_pos);
         fog = (o->m_race->m_10
                    ->m_51C[DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens.m_layout]
                << 12) /
@@ -1814,17 +1771,17 @@ void func_8004F0C4(CModuleMr3 *o, int i) {
             int len;
             Vector3 *pb = &b; // b's address made once, as a's; d's at each use
 
-            VecSubTo(&a, &c->m_F8, &c->m_E0);
+            VecSubTo(&a, &c->m_pos, &c->m_lastPos);
             VecMulTo(pb, &a, t >> 6);
             VecShrTo(&d, pb, 6);
             len = VecLength64(&d);
             if (o->m_438[i] || mode != o->m_430[i] || len > 0xC8000) {
-                VecCopyL30(&c->m_E0, &c->m_F8);
+                VecCopyL30(&c->m_lastPos, &c->m_pos);
                 if (o->m_438[i] > 0) {
                     o->m_438[i]--;
                 }
             } else {
-                VecCopyL30(&c->m_EC, &d);
+                VecCopyL30(&c->m_speed, &d);
             }
         }
     }

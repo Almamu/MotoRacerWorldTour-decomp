@@ -243,7 +243,7 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
             FrustumSetLens(&o->m_49C[i], &t->m_lens);
             t->m_F0 = o->m_450;
             t->m_F4 = o->m_454;
-            t->m_camera = (Camera *)o->m_43C[i];
+            t->m_camera = o->m_43C[i];
             i--;
         } while (i >= 0);
         FrustumSetLens(&gFrustum, &ScreenListGet(&p->m_screens, o->m_BC[0])->m_lens);
@@ -255,7 +255,7 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
                     t = (Screen *)VCALLD1(p, 14, o->m_C4[i]);
                 }
                 FrustumSetLens(&o->m_7A4[i], &t->m_lens);
-                t->m_camera = (Camera *)o->m_444[i];
+                t->m_camera = o->m_444[i];
             }
         }
     }

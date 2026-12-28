@@ -31,7 +31,9 @@ struct CameraLens {
 };
 
 // The camera (0x194 bytes; chunk_51's CameraInit). The view matrices are CameraSetView's, the
-// two at 0xA0 CameraSetLook's; from 0x140 its motion (CameraSetMotion, from a table's entry)
+// two at 0xA0 CameraSetLook's; from 0x140 its motion (CameraSetMotion, from a table's entry and
+// the view's height and distance): what the race's players' cameras (CModuleMr3's m_43C, chunk_30)
+// follow their bike by
 struct Camera {
     MATRIX m_00;   // its matrix
     MATRIX m_20;   // its inverse
@@ -40,24 +42,37 @@ struct Camera {
     MATRIX m_80;   // the inverse, scaled the other way
     MATRIX m_A0;
     MATRIX m_C0;
-    Vector3 m_E0, m_EC;
-    Vector3 m_pos; // 0xF8
+    Vector3 m_lastPos; // 0xE0: its position last frame
+    Vector3 m_speed;   // 0xEC
+    Vector3 m_pos;     // 0xF8
     Vector3 m_104, m_110;
-    u8 m_11C[0xC];
+    Vector3 m_at; // 0x11C: where it looks
     Vector3 m_128;
     int m_134, m_138;
     CameraLens *m_lens; // 0x13C
-    int m_140;
-    int m_144;
-    int m_148, m_14C, m_150; // a vector (0, 0, 0x7000 by default): ints, as the code reads them
-    int m_154;               // 3 when made
-    int m_158, m_15C;
-    Ease m_160;
-    int m_17C, m_180, m_184, m_188, m_18C, m_190;
+    int m_pitch;        // 0x140: its two angles (about x, then y)
+    int m_yaw;
+    Vector3
+        m_offset; // 0x148: from the bike (0, 0, 0x7000 by default; vz the view's distance, negated)
+    int m_viewKind; // 0x154: the player's choice of view, 0 to 5 (3 when made)
+    int m_158;
+    int m_swingState; // 0x15C: how m_swing eases (chunk_30's func_8004D734; 6 once the race is won)
+    Ease m_swing;     // 0x160
+    int m_17C, m_180, m_184;
+    int m_188; // how fast it follows
+    int m_18C;
+    int m_height; // 0x190: the view's height
 };
-
 extern "C" {
 extern Camera *gCamera; // the camera in use
+
+// chunk_51's: made (its swing reset, its defaults, view 3), its defaults, its motion from a
+// table's entry src with view i's height (t1) and distance (t2), and its matrix turned to look at
+// a point
+Camera *CameraInit(Camera *o);
+void CameraDefaults(Camera *o);
+void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i);
+void CameraLookAt(Camera *o, Vector3 *at);
 
 void LensUpdate(CameraLens *p);
 // chunk_51's: the view matrices from m_00, m_pos and the lens: m_20 the inverse, m_40 the view

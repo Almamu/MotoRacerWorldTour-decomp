@@ -104,7 +104,6 @@ Cob27 *
 CobjetInterfaceInit27(void *p) asm("__15CobjetInterface"); // cobjet.h's, on this chunk's type
 int sprintf(char *b, const char *fmt, ...);
 void SfxLoadMenu(void);
-void *CameraInit(void *p);
 void VrmTableFill(void);
 void WorkBufInit(void *b);
 void WorkBufAlloc(void *b, int n);
@@ -451,7 +450,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     DEL27(c5);
     CModuleMenuLoad(o, 1);
     SfxLoadMenu();
-    o->m_A0 = CameraInit(__builtin_new(0x194));
+    o->m_A0 = CameraInit((Camera *)__builtin_new(0x194));
     void *out[15] = {&o->m_A4,    &o->m_78,    &o->m_70,    &o->m_7C,    &o->m_80,
                      &o->m_B0,    &o->m_AC,    &D_800C9C08, &D_800C9C0C, &D_800C9BF8,
                      &D_800C9C18, &D_800C8DCC, &D_800C92C4, &o->m_9C,    &gVrmTableHashes};

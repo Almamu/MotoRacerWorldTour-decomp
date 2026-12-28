@@ -91,14 +91,6 @@ struct Cfg37 {
     u8 m_00[4];
     int m_04, m_08, m_0C;
 };
-// One of chunk_51's objects (0x194 bytes)
-struct C37 {
-    u8 m_00[0x140];
-    int m_140, m_144;
-    u8 m_148[8];
-    int m_150;
-    u8 m_154[0x40];
-};
 struct Pool37 {
     u8 m_00[4];
     int m_04, m_08;
@@ -109,8 +101,6 @@ extern int *D_800CB2F4, *D_800CB2F8;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[], D_800C65A4[],
     D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[], D_800C6668[], D_800C6684[],
     D_800C66A0[], D_800C66BC[];
-C37 *CameraInit(C37 *o);
-void CameraSetMotion(C37 *o, int *src, int *t1, int *t2, int i);
 int SkidMarksAlloc(void *p, void *mem, u32 size);
 int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c);
 }
@@ -190,11 +180,6 @@ struct Vt38 {
     void *m_func;
 };
 // A camera: its matrix, its position at 0xF8
-struct Cam38 {
-    struct MATRIX m_00;
-    u8 m_20[0xD8];
-    Vector3 m_F8;
-};
 struct Ghost38 {
     u8 m_00[8];
     struct Ghm38 *m_08;
@@ -510,10 +495,10 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
     o->m_race->m_08 = c->m_0C;
     o->m_race->m_laps = c->m_08;
     for (i = 0; i < 2; i++) {
-        o->m_43C[i] = CameraInit((C37 *)operator new(0x194));
+        o->m_43C[i] = CameraInit((Camera *)operator new(0x194));
     }
     for (i = 0; i < 3; i++) {
-        o->m_444[i] = CameraInit((C37 *)operator new(0x194));
+        o->m_444[i] = CameraInit((Camera *)operator new(0x194));
     }
     f = 0;
     if (o->m_race->m_00 & 0xA8) {
@@ -553,14 +538,14 @@ int Mr3SetupRace(CModuleMr3 *o, Cfg37 *c) {
         }
     }
     for (i = 0; i < 2; i++) {
-        C37 *p = (C37 *)o->m_43C[i];
+        Camera *p = o->m_43C[i];
 
         CameraSetMotion(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
         o->m_450 = o->m_race->m_10->m_554;
         o->m_454 = o->m_race->m_10->m_558;
-        o->m_400[i] = p->m_140;
-        o->m_408[i] = p->m_144;
-        o->m_3F8[i] = -p->m_150;
+        o->m_400[i] = p->m_pitch;
+        o->m_408[i] = p->m_yaw;
+        o->m_3F8[i] = -p->m_offset.vz;
     }
     func_8005CD9C(o);
     o->m_world->m_visA = (WorldCell **)new u8[0x12C];
@@ -622,16 +607,15 @@ int Mr3Start(CModuleMr3 *o, Arg38 *c) {
             Vector3 v;
             int x, y, z;
 
-            ((Cam38 *)o->m_444[k])->m_00 = *src;
-            ((Cam38 *)o->m_444[k])->m_00.t[0] = ((Cam38 *)o->m_444[k])->m_00.t[1] =
-                ((Cam38 *)o->m_444[k])->m_00.t[2] = 0;
+            o->m_444[k]->m_00 = *src;
+            o->m_444[k]->m_00.t[0] = o->m_444[k]->m_00.t[1] = o->m_444[k]->m_00.t[2] = 0;
             x = src->t[0];
             y = src->t[1];
             z = src->t[2];
             v.vx = x;
             v.vy = y;
             v.vz = z;
-            VecCopyL38(&((Cam38 *)o->m_444[k])->m_F8, &v);
+            VecCopyL38(&o->m_444[k]->m_pos, &v);
         }
     }
     o->m_race->m_1E39 = 0;

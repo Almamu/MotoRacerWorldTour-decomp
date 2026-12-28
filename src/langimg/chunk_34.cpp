@@ -12,12 +12,9 @@
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
 extern "C" {
-struct Vec34 {
-    int x, y, z;
-};
 struct Body34 {
     u8 m_00[8];
-    Vec34 m_08;
+    Vector3 m_08;
     u8 m_14[0xF8];
     int m_10C; // the lap's length
 };
@@ -32,14 +29,6 @@ struct Pos34 {
 struct Times34x5 {
     u32 m_t[5][8];
 };
-// A player's camera (the module's m_43C; chunk_30's Cam30)
-struct Obj34 {
-    u8 m_00[0x11C];
-    Vec34 m_11C;
-    u8 m_128[0x2C];
-    int m_154;
-};
-#define CAM34(o, i) ((Obj34 *)(o)->m_43C[i])
 // module.h's GameMenuKeys, the game menu's at its m_keys
 #define LIST34(n) (&(n)->m_keys)
 // The race's records, the record to beat (race.h's m_1E3C)
@@ -129,14 +118,14 @@ static inline RaceEntry *Bike34At(Race *r, int k) {
     return b;
 }
 
-static inline void VecCopyL34(Vec34 *d, Vec34 *s) {
-    int x = s->x;
-    int y = s->y;
-    int z = s->z;
+static inline void VecCopyL34(Vector3 *d, Vector3 *s) {
+    int x = s->vx;
+    int y = s->vy;
+    int z = s->vz;
 
-    d->x = x;
-    d->y = y;
-    d->z = z;
+    d->vx = x;
+    d->vy = y;
+    d->vz = z;
 }
 
 // How many bikes are in the race
@@ -214,9 +203,9 @@ void func_800554E0(CModuleMr3 *o) {
         RaceEntry *b = Bike34At(o->m_race, o->m_470[i]);
 
         if (b && b->m_bike) {
-            Vec34 v = BIKE34(b)->m_08;
+            Vector3 v = BIKE34(b)->m_08;
 
-            VecCopyL34(&CAM34(o, i)->m_11C, &v);
+            VecCopyL34(&o->m_43C[i]->m_at, &v);
         }
     }
     o->m_498->m_19 = 1;
@@ -463,7 +452,7 @@ void func_800557C4(CModuleMr3 *o) {
                 i = 3;
                 func_80051AB0((void *)o->m_494, 2, 8, 1000, 0, 0);
             } else {
-                o->m_30C = CAM34(o, 0)->m_154;
+                o->m_30C = o->m_43C[0]->m_viewKind;
                 func_8004C4E4(o, 0, 3);
                 if (o->m_race->m_00 == 0x10) {
                     i = 1;
