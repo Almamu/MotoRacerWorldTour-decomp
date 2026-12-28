@@ -1,6 +1,6 @@
+#include "langimg/bike.h"
 #include "common.h"
 #include "langimg/anim.h"
-#include "langimg/bike.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
 #include "langimg/cockpit.h"

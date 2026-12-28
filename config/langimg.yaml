@@ -78,14 +78,14 @@ segments:
       - [0x1C50, cpp, chunk_00d] # 80013440: the listener
       - [0x1F74, cpp, chunk_01] # 80013764
       - [0x34C8, cpp, chunk_01b] # 80014CB8: the CD audio library (docs/libraries.md)
-      - [0x3FA8, cpp, chunk_02] # 80015798: C, GCC 2.91.66, -G0
-      - [0x46BC, cpp, chunk_02a] # 80015EAC: CName, Cobjet, the matrix stack: the Cobjet file (chunk_02a to 02d and chunk_03's head, to MatRotationSV, the file's deferred inline)
-      - [0x70DC, cpp, chunk_03] # 800188CC: the texts, sequences, dashboard, collisions, track and frustum (chunk_03 from CobjetTextAlign to chunk_06), to FrustumStaticInit
-      - [0xD91C, cpp, chunk_07] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
-      - [0xF964, cpp, chunk_08] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
-      - [0x11530, cpp, chunk_09] # 80022D20: the bike file: vectors and the motor (chunk_08's tail), the bike (CobjetMotoHumain): chunk_09 to chunk_17's head (MatRotationSV_17)
+      - [0x3FA8, cpp, uilist] # 80015798: C, GCC 2.91.66, -G0
+      - [0x46BC, cpp, cobjet] # 80015EAC: CName, Cobjet, the matrix stack: the Cobjet file (chunk_02a to 02d and chunk_03's head, to MatRotationSV, the file's deferred inline)
+      - [0x70DC, cpp, frustum] # 800188CC: the texts, sequences, dashboard, collisions, track and frustum (chunk_03 from CobjetTextAlign to chunk_06), to FrustumStaticInit
+      - [0xD91C, cpp, particle] # 8001F10C: particles and skid marks (chunk_06's tail, chunk_07, 07b, 07c), to PosFromVec_07
+      - [0xF964, cpp, rider] # 80021154: the rider's animation, to MatRotationSV_08 and PosFromVec_08 (deferred inlines)
+      - [0x11530, cpp, bike] # 80022D20: the bike file: vectors and the motor (chunk_08's tail), the bike (CobjetMotoHumain): chunk_09 to chunk_17's head (MatRotationSV_17)
       - [0x2255C, cpp, cockpit] # 80033D4C: the cockpit (chunk_17's middle, to MatRotationSV_17b)
-      - [0x23248, cpp, chunk_17b] # 80034A38: the track's visibility, crashed bodies (chunk_17's tail) and chunk_18's head, to MatRotationSV_18
+      - [0x23248, cpp, crashbody] # 80034A38: the track's visibility, crashed bodies (chunk_17's tail) and chunk_18's head, to MatRotationSV_18
       - [0x25B28, cpp, chunk_18] # 80037318: the controls, widgets, pages and the scene (chunk_18 to 22), the scene's file up to its records
       - [0x2DB24, cpp, chunk_22b] # 8003F314: the scene's records, -fmove-all-movables -fno-gcse
       - [0x2DEC8, cpp, chunk_23] # 8003F6B8
@@ -158,8 +158,8 @@ segments:
       - [0xA597C, .rodata, ctors] # 800B716C: __CTOR_LIST__ / __DTOR_LIST__, src/langimg/ctors.s
       # .rodata, each piece with the chunk whose functions use it
       - [0xA59E8, .rodata, chunk_01b] # 800B71D8
-      - [0xA5AA8, .rodata, chunk_03] # 800B7298
-      - [0xA5AE8, .rodata, chunk_09] # 800B72D8
+      - [0xA5AA8, .rodata, frustum] # 800B7298
+      - [0xA5AE8, .rodata, bike] # 800B72D8
       - [0xA5B00, .rodata, chunk_18] # 800B72F0
       - [0xA5C9C, .rodata, chunk_26] # 800B748C
       - [0xA5CE8, .rodata, chunk_29] # 800B74D8
@@ -215,11 +215,11 @@ segments:
       - [0xB2B50, .data, lib_07] # 800C4340: libspu S_RMP0's, S_RMP2's, libapi PAD's, libc2 CTYPE_0's, SPRINTF's, PUTS's, PUTCHAR's (lib/psyq/src)
       - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
       - [0xB30E0, .sdata, chunk_01] # 800C48D0
-      - [0xB3110, .sdata, chunk_02] # 800C4900
-      - [0xB314C, .sdata, chunk_02a] # 800C493C
-      - [0xB3198, .sdata, chunk_03] # 800C4988
-      - [0xB31A4, .sdata, chunk_07] # 800C4994
-      - [0xB3528, .sdata, chunk_09] # 800C4D18
+      - [0xB3110, .sdata, uilist] # 800C4900
+      - [0xB314C, .sdata, cobjet] # 800C493C
+      - [0xB3198, .sdata, frustum] # 800C4988
+      - [0xB31A4, .sdata, particle] # 800C4994
+      - [0xB3528, .sdata, bike] # 800C4D18
       - [0xB3588, .sdata, cockpit] # 800C4D78
       - [0xB358C, .sdata, chunk_18] # 800C4D7C
       - [0xB363C, .sdata, chunk_22b] # 800C4E2C
@@ -269,9 +269,9 @@ segments:
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
       - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: chunk_02a }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: chunk_03 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: chunk_07 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: cobjet }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: frustum }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: particle }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: chunk_24 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CABC0, name: chunk_26 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: chunk_27a }
@@ -301,7 +301,7 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CC4C0, name: lib_00 } # libsn SNMAIN's
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4C8, name: chunk_01b }
-      - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: chunk_07 }
+      - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: particle }
       - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: chunk_44b }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: chunk_46 }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: chunk_65 }

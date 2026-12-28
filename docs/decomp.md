@@ -143,8 +143,9 @@ is decompiled.
   `chunk_74.cpp`, `src/sces/chunk_00.cpp`, `chunk_01.cpp` and `chunk_01b.cpp`
   (all C++).
 - The chunks are being re-cut into the original files (#100): [source_files.md](source_files.md)
-  has the table. A file keeps the name of a chunk whose start it holds (chunk_24, chunk_41,
-  chunk_42), until what it holds is clear enough to name it.
+  has the table, and each file is named after what it holds ("The files'
+  names" there maps the old chunks to them). A file not renamed yet keeps
+  the name of a chunk whose start it holds.
 - `lib_NN` is the library code after it: `src/langimg/lib_00.c` to
   `lib_07.c`, `src/sces/lib_00.c` to `lib_10.c`.
 - The chunk list is the subsegment list in `config/<target>.yaml`. Each

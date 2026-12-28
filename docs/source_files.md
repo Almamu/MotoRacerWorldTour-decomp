@@ -5,6 +5,24 @@ The code was split into chunks of about 8 KB for decompiling (docs/decomp.md,
 file is the table of those files: each one's extent (code, `.rodata`, per-file
 data, `.sbss`) and the evidence, and which source holds it now.
 
+## The files' names
+
+Each source is named after what it holds (its class or subsystem), the
+original's name not being known. The tables below, the issues and the older
+write-ups use the old chunks' names (docs/decomp.md, "Chunks"); this is
+where each went. Where one original file is built as several objects for
+their flags, the parts are `<file>_<part>.cpp`.
+
+| Old chunk | Source |
+| --- | --- |
+| chunk_02 | src/langimg/uilist.cpp |
+| chunk_02a | src/langimg/cobjet.cpp |
+| chunk_03 | src/langimg/frustum.cpp (the texts, sequences, dashboard, collisions, track and frustum: no one family has most of it, and `FrustumStaticInit` ends it) |
+| chunk_07 | src/langimg/particle.cpp |
+| chunk_08 | src/langimg/rider.cpp |
+| chunk_09 | src/langimg/bike.cpp |
+| chunk_17b | src/langimg/crashbody.cpp (the track's visibility, then the crashed bodies) |
+
 ## What marks a file
 
 - **Deferred inlines end a file.** GCC 2 writes an inline function it didn't
