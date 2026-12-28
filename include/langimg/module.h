@@ -478,6 +478,9 @@ void ModuleRunnerTick(ModuleRunner *o, int start);
 ModuleMsg *ModuleMsgInit(ModuleMsg *m);
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
+// A word whose address the menu and race modules post (raceslots.cpp's .sbss;
+// modulemenu.cpp and raceslots.cpp)
+extern int D_800CB2C0;
 int ModuleRunnerRunMessages(ModuleRunner *o);
 int ModuleRunnerFrame(ModuleRunner *o);
 int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int life, int a);

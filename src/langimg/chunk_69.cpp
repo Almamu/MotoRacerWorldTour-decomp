@@ -866,8 +866,7 @@ extern int gMenuDataRefs;
 extern SceneNamed gMenuData[15];
 int gMenuDataRefs;
 SceneNamed gMenuData[15];
-extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18,
-    D_800C8DCC, D_800C92C4;
+extern int D_800C9C08, D_800C9C0C, D_800C9BF8, D_800C9C18;
 
 void MenuStartHandle(Scene *m);
 void MenuStartDraw(void);

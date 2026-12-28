@@ -100,7 +100,12 @@ struct Backdrop {
   int m_player;
 };
 
+struct Screen;
+
 extern "C" {
+// Player i's five view planes and projection distance, from a projection of
+// its own on the screen s (its size) with the field of view fov
+void BackdropSetView(Backdrop *w, int i, Screen *s, int fov);
 void BackdropMatrix(Backdrop *o, MATRIX *m);
 void BackdropDraw(Backdrop *o, int i, int half);
 void BackdropDrawFace(void *o, BackdropFace *f);

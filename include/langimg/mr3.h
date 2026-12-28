@@ -103,6 +103,7 @@ struct Mr3Step {
 // x 0x40 quad), how the track is turned onto it, and its two textures
 // (gVrmTable[33] and [34])
 struct VrmTexture;
+struct Backdrop;
 struct TrackMap {
   short m_x, m_y;
   MATRIX m_mat;        // 0x04: the track to the map
@@ -355,7 +356,7 @@ struct CModuleMr3 : CModuleKeep {
   Frustum m_hudFrustums[3]; // the HUD screens'
   ModelMesh m_mesh;         // chunk_56's ModelMeshInit, ModelMeshDelete
   int m_C5C;                // cleared when made, never read
-  void *m_backdrop;         // the sky (backdrop.h)
+  Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)
   int m_C68;                // passed to GteSetViewMatrix (chunk_33); 1
   void *m_coll;             // the ground's collision surface (CollSurface)
@@ -474,6 +475,11 @@ char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
 // Empty (chunk_33); CModuleMr3Stop's first call
 void Mr3QuitHook(CModuleMr3 *o);
+// The first byte of chunk_70b's 12 (D_800C9D74, a u8[12] there, defined under
+// a second name): CModuleMr3Attach sets it when the settings' m_108 is clear
+// (the views' lenses' ratio 0x30000 / 36, not 0xC000 / 12); chunks 03 and 65
+// read it
+extern s8 D_800C9D74;
 
 // The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup),
 // entry 3 (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes

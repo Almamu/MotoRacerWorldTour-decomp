@@ -319,6 +319,14 @@ struct BootInfo {
 };
 extern BootInfo *gBootInfo; // 0x80010000 (chunk_71b's data)
 
+// The records of all the tracks, as the default ones are copied over
+// GameState::m_records whole (chunk_27)
+struct GameRecords {
+  TrackRecords m_byTrack[18];
+};
+// The default records (the data file's, DbLoad: chunk_70b)
+extern GameRecords *gDefaultRecords;
+
 // A value by a track's class (TrackInfo::m_18 - 1), copied whole where it's
 // read (chunks 36c, 69)
 struct TrackClassTable {

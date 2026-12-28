@@ -45,7 +45,7 @@ int D_800C8DBC = 0;
 int D_800C8DC0 = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
-int D_800C8DCC = 0;
+ConfigPage *D_800C8DCC = 0;
 // clang-format off
 int D_800C8DD0[38] = {
     -1, -1, 1, 1, 0, 0, 6, 2,
@@ -638,7 +638,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
 
 /* After the file's data (0x800C92C4): a word chunk_27 and chunk_70 read, and
  * a format chunk_69 reads too (declared above, so not small data) */
-int D_800C92C4 = 0;
+StandPage *D_800C92C4 = 0;
 char gMenuIntFormat[] = "%d";
 
 /* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the

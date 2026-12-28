@@ -2421,7 +2421,6 @@ void FrustumSetLens(Frustum *r, CameraLens *s) {
 extern "C" {
 extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
-extern s8 D_800C9D74;
 }
 
 static inline void VecSet05(Vector3 *v, int x, int y, int z) {
