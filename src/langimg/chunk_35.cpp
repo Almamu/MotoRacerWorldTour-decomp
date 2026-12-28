@@ -315,7 +315,7 @@ void Mr3SoundsUpdate(CModuleMr3 *o, int all) {
             SetVec35(&t, 0, 0x1000, 0);
             Axis35(&m, tr, &t, &w, &c);
         }
-        SfxSetListener(i, (int)&pos, (int)&a, (int)&b, (int)&c);
+        SfxSetListener(i, &pos, &a, &b, &c);
         SceneSoundUpdate(i, ob);
         if (all) {
             int j;
