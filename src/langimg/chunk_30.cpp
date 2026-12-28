@@ -170,7 +170,6 @@ void func_8004FE38_29(void *a, Camera *p, int c) asm("func_8004FE38");
 // A scale's four weights for each of its kinds, and its sizes
 void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b);
 extern int D_800CB3BC;
-int func_80052120(int a);
 int func_8004C9D0(CModuleMr3 *g, int i);
 }
 
@@ -407,13 +406,13 @@ int func_8004C9D0(CModuleMr3 *g, int i) {
     int k = g->m_470[i];
     Race *rc = g->m_race;
     RaceEntry *b = 0;
-    int x;
+    Mr3ScriptStep *x;
     Cur29 *c;
 
     if (k >= 0) {
         b = &rc->m_entries[k];
     }
-    x = func_80052120(g->m_494);
+    x = Mr3ScriptCurrent(g->m_script);
     if (i == 0 && (c = *(Cur29 **)g->m_464) && (g->m_race->m_1E08 == 1 || (c->m_04 & 0x200))) {
         g->m_430[0] = 3;
     } else if (i == 0 && (g->m_304 || ((D_800CB3BC || x) && !(g->m_race->m_00 & 0xA8) &&

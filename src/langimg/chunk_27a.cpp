@@ -158,7 +158,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
         } while (--i != -1);
         o->m_2F0 = v;
     }
-    o->m_494 = 0;
+    o->m_script = 0;
     o->m_484 = 0;
     o->m_B0 = 0;
     o->m_B4 = 0;

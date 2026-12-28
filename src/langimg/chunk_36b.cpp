@@ -26,19 +26,12 @@ struct Rec36 {
     int m_08;
     u8 m_0C[8];
 };
-struct Step36 {
-    int m_00;
-    int m_04;
-};
-
 extern void *gHud;
 extern Rec36 *D_800C9EE0;
 extern int D_800C8A74[]; // not small: its address split, as the original loads it
 
 void func_8004FFE4(Race *r, int a);
 void GameMenuFillScore(CModuleGameMenu *o, Race *r);
-Step36 *func_80052120(void *s);
-int func_80051EA4(void *s, CModuleMr3 *o);
 void HudListRemoveId(void *c, int id);
 
 int func_80059CD4(CModuleMr3 *o);
@@ -94,17 +87,17 @@ int func_80059CD4(CModuleMr3 *o) {
         }
     }
     if (run->m_1E08 == 7 || run->m_1E08 == 5) {
-        Step36 *st = func_80052120((void *)o->m_494);
+        Mr3ScriptStep *st = Mr3ScriptCurrent(o->m_script);
 
         if (!busy && st) {
-            if ((u32)(st->m_00 - 2) < 3) {
-                st->m_04 = -1;
-            } else if (st->m_00 == 10) {
+            if ((u32)(st->m_kind - 2) < 3) {
+                st->m_left = -1;
+            } else if (st->m_kind == 10) {
                 HudListRemoveId(gHud, 3);
                 HudListRemoveId(gHud, 4);
             }
         }
-        r = func_80051EA4((void *)o->m_494, o);
+        r = Mr3ScriptUpdate(o->m_script, o);
     }
     return r || busy;
 }

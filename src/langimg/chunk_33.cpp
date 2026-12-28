@@ -680,7 +680,6 @@ int func_800514F4(RaceEntry *b, CModuleMr3 *o);
 void func_8005108C(RaceEntry *b, int m);
 void func_8004FFE4(Race *r, int a);
 void func_80055650(CModuleMr3 *o, RaceEntry *b, int i);
-int func_80051EA4(void *s, CModuleMr3 *o);
 void RaceGapSlide(void *p, int k);
 void TrickMsgUpdate(void *p, int k, RaceEntry *b);
 void TrackVisSetPlayer(void *p, int a);
@@ -772,7 +771,7 @@ int func_800549EC(CModuleMr3 *o) {
                     }
                 }
                 if (o->m_race->m_00 == 2) {
-                    func_80051EA4((void *)o->m_494, o);
+                    Mr3ScriptUpdate(o->m_script, o);
                 }
                 AnimListUpdate((AnimList *)o->m_3E0, gTimerGameTime);
                 SPAD_STACK(0x1F8003F8);
