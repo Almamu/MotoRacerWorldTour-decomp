@@ -57,9 +57,9 @@ struct HudItem {
     short m_sx, m_sy;           // 0x34: its place on the screen
     int m_colour;               // 0x38
     int m_align;                // 0x3C
-    short m_40,
-        m_42;   // what the drawers keep at gFontMode, gFontGrey and gSpriteMode and gSpriteLevel
-    int m_mask; // 0x44: shown while the module running has one of these bits (its m_04)
+    short m_drawMode;  // 0x40: the drawing mode (a text's gFontMode, a sprite's gSpriteMode)
+    short m_drawLevel; // and its level (gFontGrey, gSpriteLevel)
+    int m_mask;        // 0x44: shown while the module running has one of these bits (its m_04)
 };
 
 // A text (0x50 bytes, gHudTextVtable)

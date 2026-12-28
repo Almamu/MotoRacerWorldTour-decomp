@@ -23,13 +23,6 @@
  * the end of the file). Its data is the items' vtables, its .sbss gHud to gHudUsers.
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
-extern "C" {
-void __builtin_delete(void *p);
-void __builtin_vec_delete(void *p);
-
-void *__builtin_vec_new(unsigned int n);
-}
-
 HudItem *HudItemInit(HudItem *o) {
     o->m_vt = gHudItemVtable;
     HudItemReset(o);
@@ -40,8 +33,8 @@ void HudItemReset(HudItem *o) {
     o->m_kind = 1;
     o->m_colour = 0xFFFF;
     o->m_align = 0;
-    o->m_40 = 8;
-    o->m_42 = 0;
+    o->m_drawMode = 8;
+    o->m_drawLevel = 0;
     o->m_mask = -1;
     o->m_moveStart = 0;
     o->m_moveEnd = 0;
@@ -187,9 +180,9 @@ int HudTextDrawAt(HudText *o, int a, short *h) {
                 gFontColour = o->m_colour;
                 FontSetColour();
             }
-            if (gFontMode != (u16)o->m_40 || gFontGrey != (u16)o->m_42) {
-                gFontMode = o->m_40;
-                gFontGrey = o->m_42;
+            if (gFontMode != (u16)o->m_drawMode || gFontGrey != (u16)o->m_drawLevel) {
+                gFontMode = o->m_drawMode;
+                gFontGrey = o->m_drawLevel;
                 FontSetColour();
             }
             FontDraw((Font *)font, (char *)o->m_text, o->m_sx, o->m_sy, h);
@@ -322,8 +315,8 @@ int HudSpriteDraw(HudSprite *o, int a) {
     int r = 0;
 
     if (HudItemDraw(o, a)) {
-        gSpriteMode = o->m_40;
-        gSpriteLevel = o->m_42;
+        gSpriteMode = o->m_drawMode;
+        gSpriteLevel = o->m_drawLevel;
         gSpriteColour = o->m_colour;
         r = SpriteDraw((VrmTexture *)gVrmTable[o->m_image], o->m_align, o->m_sx, o->m_sy);
         if (!r) {
