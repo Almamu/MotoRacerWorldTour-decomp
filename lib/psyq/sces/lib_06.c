@@ -16,6 +16,12 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142A90);
 
 #include "libspu/s_ini.c"
 
+#include "libspu/s_m.c"
+
+#include "libspu/zerobuf.c"
+
+#include "libspu/s_rmp0.c"
+
 #include "libspu/s_dcb.c"
 
 #include "libspu/s_m_util.c"
@@ -26,7 +32,7 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80142A90);
 
 #include "libspu/s_i.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SsInit);
+#include "libsnd/ssinit.c"
 
 #include "libsnd/ssquit.c"
 
@@ -38,14 +44,6 @@ INCLUDE_ASM("asm/sces/nonmatchings/lib_06", _SsInit);
 
 #include "libsnd/sssmv.c"
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80144020);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsStart);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", SsStart2);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_80144290);
-
-INCLUDE_ASM("asm/sces/nonmatchings/lib_06", func_801442DC);
+#include "libsnd/ssstart.c"
 
 #include "libsnd/sscall.c"

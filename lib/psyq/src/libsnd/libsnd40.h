@@ -283,6 +283,9 @@ struct SpuVoice {
     s16 unk2e;
     s16 start_pan; /* 0x30 */
     s16 end_pan;   /* 0x32 */
+#if VERSION >= 44
+    s16 unk36; /* 4.4's: 0x38 bytes */
+#endif
 };
 
 struct struct_svm {

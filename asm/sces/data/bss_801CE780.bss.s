@@ -114,9 +114,9 @@ nonmatching _ss_score, 0x80
 dlabel _ss_score
     /* 801CEAE0 */ .space 0x80
 
-nonmatching D_801CEB60, 0x800
+nonmatching _SsMarkCallback, 0x800
 
-dlabel D_801CEB60
+dlabel _SsMarkCallback
     /* 801CEB60 */ .space 0x800
 
 nonmatching _snd_seq_s_max, 0x2
@@ -299,9 +299,9 @@ nonmatching _svm_sreg_dirty, 0x18
 dlabel _svm_sreg_dirty
     /* 801CF8C0 */ .space 0x18
 
-nonmatching D_801CF8D8, 0x8
+nonmatching _autopan, 0x8
 
-dlabel D_801CF8D8
+dlabel _autopan
     /* 801CF8D8 */ .space 0x08
 
 nonmatching _svm_sreg_buf, 0x2
@@ -329,14 +329,14 @@ nonmatching D_801CF8E8, 0x178
 dlabel D_801CF8E8
     /* 801CF8E8 */ .space 0x178
 
-nonmatching D_801CFA60, 0x4
+nonmatching _autovol, 0x4
 
-dlabel D_801CFA60
+dlabel _autovol
     /* 801CFA60 */ .space 0x04
 
-nonmatching D_801CFA64, 0x4
+nonmatching _svm_envx_ptr, 0x4
 
-dlabel D_801CFA64
+dlabel _svm_envx_ptr
     /* 801CFA64 */ .space 0x04
 
 nonmatching _svm_envx_hist, 0x40
@@ -409,9 +409,9 @@ nonmatching _SsVmMaxVoice, 0x4
 dlabel _SsVmMaxVoice
     /* 801CFBA4 */ .space 0x04
 
-nonmatching D_801CFBA8, 0x8
+nonmatching _svm_vab_not_send_size, 0x8
 
-dlabel D_801CFBA8
+dlabel _svm_vab_not_send_size
     /* 801CFBA8 */ .space 0x08
 
 nonmatching _svm_cur, 0x1
@@ -469,9 +469,9 @@ nonmatching _svm_vab_used, 0x10
 dlabel _svm_vab_used
     /* 801CFBD0 */ .space 0x10
 
-nonmatching D_801CFBE0, 0x8
+nonmatching _svm_auto_kof_mode, 0x8
 
-dlabel D_801CFBE0
+dlabel _svm_auto_kof_mode
     /* 801CFBE0 */ .space 0x08
 
 nonmatching _svm_vab_total, 0x40
@@ -484,12 +484,7 @@ nonmatching _svm_vab_count, 0x8
 dlabel _svm_vab_count
     /* 801CFC28 */ .space 0x08
 
-nonmatching _svm_vab_start, 0x48
+nonmatching _svm_vab_start, 0x40
 
 dlabel _svm_vab_start
-    /* 801CFC30 */ .space 0x48
-
-nonmatching D_801CFC78, 0x108
-
-dlabel D_801CFC78
-    /* 801CFC78 */ .space 0x108
+    /* 801CFC30 */ .space 0x40

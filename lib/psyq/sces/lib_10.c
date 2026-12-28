@@ -50,7 +50,7 @@
 
 INCLUDE_ASM("asm/sces/nonmatchings/lib_10", SetRCnt);
 
-INCLUDE_ASM("asm/sces/nonmatchings/lib_10", func_8014ACF8);
+INCLUDE_ASM("asm/sces/nonmatchings/lib_10", ResetRCnt);
 
 #include "../src/libc2/bzero.c"
 

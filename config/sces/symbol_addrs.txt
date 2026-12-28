@@ -105,6 +105,14 @@ gSliceBuf = 0x801C0A60;
 // libspu S_SCA's XBSS common (nothing uses it): where psylink left 4 bytes,
 // after S_INI's _spu_RQ
 SpuCommonError = 0x801CEA3C;
+// libsnd's XBSS commons nothing in the executable names otherwise (SSINIT's,
+// VM_F's, VM_INIT's, VS_VTB's), by the SDK objects' relocations
+_SsMarkCallback = 0x801CEB60;
+_autopan = 0x801CF8D8;
+_autovol = 0x801CFA60;
+_svm_envx_ptr = 0x801CFA64;
+_svm_vab_not_send_size = 0x801CFBA8;
+_svm_auto_kof_mode = 0x801CFBE0;
 Stframe_no = 0x801C6460;
 Stsector_offset = 0x801C6464;
 StRgb24 = 0x801C6468;
@@ -132,6 +140,7 @@ gInputCentre = 0x801CE758;
 
 // Library functions the signatures don't name, from how they're used
 __main = 0x80136BF4; // type:func (libsn, runs the constructor list, called from main)
+ResetRCnt = 0x8014ACF8; // type:func
 __CTOR_LIST__ = 0x8014C224; // src/sces/ctors.s
 __DTOR_LIST__ = 0x8014C228;
 __default_new_handler = 0x80136C88; // type:func

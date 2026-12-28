@@ -631,15 +631,16 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BF058-0x801BFD98 | the libraries' data (lib_02 to lib_04) | disassembled (`data_801BF058`) |
 | 0x801BFD98-0x801BFE54 | the developers' pad layer's data (lib_04) | `lib/psyq/sces/input/padinfo.c` |
 | 0x801BFE54-0x801BFF14 | the libraries' data (libpad's) | disassembled (`data_801BFE54`) |
-| 0x801BFF14-0x801BFFF4 | libspu SPU's and S_INI's (lib_06) | `lib/psyq/src/libspu/spu.c`, `s_ini.c` |
-| 0x801BFFF4-0x801C0734 | the libraries' data (libspu's allocator's on) | disassembled (`data_801BFFF4`) |
-| 0x801C0734-0x801C0854 | libspu S_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c` |
-| 0x801C0854-0x801C0A58 | the libraries' data | disassembled (`data_801C0854`) |
+| 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
+| 0x801C0484-0x801C0734 | the libraries' data (libspu S_RMP2's on) | disassembled (`data_801C0484`) |
+| 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
+| 0x801C0974-0x801C0A58 | the libraries' data | disassembled (`data_801C0974`) |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`, `D_801C0A58`) | disassembled (`sbss`) |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
 | 0x801C6460-0x801CE678 | `.bss`: the libraries' (lib_00 to lib_04's libgte) | disassembled (`bss`) |
 | 0x801CE678-0x801CE780 | `.bss`: the pad layer's | `lib/psyq/sces/input/padinfo.c` |
-| 0x801CE780-0x801CFD80 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
+| 0x801CE780-0x801CFC70 | `.bss`: the libraries' (libpad's on) | disassembled (`bss_801CE780`) |
+| 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
 | 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
 | 0x801CFDB8-0x801CFDD8 | `.bss`: libc2's `_putchar` buffer | disassembled (`bss_801CFDB8`) |
 
