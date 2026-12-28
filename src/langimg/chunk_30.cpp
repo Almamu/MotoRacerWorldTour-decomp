@@ -21,6 +21,7 @@
 #include "langimg/camera.h"
 #include "langimg/cockpit.h"
 #include "langimg/trackcam.h"
+#include "langimg/collision.h"
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
@@ -51,7 +52,7 @@ struct Body30 {
     u8 m_159;
     short m_15A[4];
     u8 m_162[0xBE];
-    void *m_220;
+    CollPos *m_220; // its walker (CameraKeepClear's)
     u8 m_224[0x1D0];
     s8 m_3F4; // the camera to be reset
     s8 m_3F5;
@@ -110,7 +111,7 @@ struct Cur29 {
     u8 m_38[0x24];
     int m_5C; // its target, or -1
     u8 m_60[0x1C0];
-    int m_220;
+    CollPos *m_220; // its walker (CameraKeepClear's)
 };
 // The scene's objects
 struct Objs29 {
@@ -127,8 +128,8 @@ struct Body29 {
     u8 m_417;
 };
 extern int *D_800CB2F4;
+// collision.h's CameraKeepClear's self (never read)
 extern int D_800CB2F0;
-void func_8004FE38_29(void *a, Camera *p, int c) asm("func_8004FE38");
 // A scale's four weights for each of its kinds, and its sizes
 extern int D_800CB3BC;
 }
@@ -506,7 +507,7 @@ void Mr3CameraObject(CModuleMr3 *g, int i) {
         }
         VecCopyL29(&p->m_pos, &v);
         if (c->m_04 & 0x1000000) {
-            func_8004FE38_29(&D_800CB2F0, p, c->m_220);
+            CameraKeepClear(&D_800CB2F0, p, c->m_220);
         }
     }
 }
@@ -894,7 +895,6 @@ static inline void Fwd30(MATRIX *t, Vector3 *out) {
 extern "C" {
 extern int D_800D49A4;
 extern int D_800CB2F0;
-int func_8004FE38_30(void *a, Camera *c, void *p) asm("func_8004FE38");
 }
 
 // v kept between lo and hi
@@ -1375,14 +1375,15 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
                 if (kind != 3) {
                     p128 = &c->m_128;
                     if (bk->m_189) {
-                        func_8004FE38_30(&D_800CB2F0, c, &bk->m_crash.m_ground);
+                        // the crashed rider's ground: a CollPos's layout
+                        CameraKeepClear(&D_800CB2F0, c, (CollPos *)&bk->m_crash.m_ground);
                         p128->vx = p128->vy = p128->vz = 0;
                     } else {
                         Vector3 e;
 
                         VecAdd(p104, p128);
                         e = c->m_pos;
-                        if (func_8004FE38_30(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
+                        if (CameraKeepClear(&D_800CB2F0, c, BIKE30(bk)->m_220)) {
                             Vector3 dd, r, q, p;
                             // The three addresses set before the first call (the original's
                             // $s1, $s2, $s0): block locals that keep p128 off $s0-$s2, so it
@@ -1778,68 +1779,8 @@ char D_800CB2F8_def[0x70] asm("D_800CB2F8");
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md) */
 
 extern "C" {
-// Four shorts, 2-aligned
-struct SVec31 {
-    short x;
-    short y;
-    short z;
-    short pad;
-};
-// A vtable's entry
-struct VtEntry31 {
-    short m_delta;
-    short m_index;
-    void *m_func;
-};
-// A bike's model, an object with a virtual destructor (its vtable at 0x50)
-struct Def31 {
-    u8 m_00[4];
-    int m_04;
-    u8 m_08[0x3C];
-    u8 m_44;
-    u8 m_45[0xB];
-    VtEntry31 *m_50;
-    u8 m_54[0x10];
-    Vector3 m_64;
-    SVec31 m_70;
-    u8 m_78[0x1A8];
-    void *m_220[5];
-};
-// A virtual destructor called with 3 (destroy and free)
-// A matrix: 3x3 shorts and a translation
-// A bike, 0x568 bytes
-// The race's lap data
-// The track: its segments' starts and lengths
-// A segment
-// What moves along it
-Def31 *MotoHumainInit(void *p) __asm__("__16CobjetMotoHumain"); // bike.h's, on this chunk's type
-// CName::Set(const char *)
-// The menu-like object of func_8004F76C
-struct Two31 {
-    u8 m_00[0xBC];
-    int m_BC[2];
-    u8 m_C4[0x3C4];
-    int m_488[2];
-    u8 m_490[0xC];
-    u8 m_49C[2][0x184];
-};
-extern int D_800C8868;
-extern int gGamePoints; // a table of 5
-void func_8004F828(int a, int b);
-void func_8004FE38(void *a, u8 *b, int c);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31(void *a, short *v);
-void func_8004F6C8(Two31 *o, Camera *p, void *m);
-void func_8004F76C(Two31 *o);
-// Eight bytes a bike
-// Both named for their fifth entry (the bikes are walked from the last)
-struct Wk31;
-int func_8004F908(void *o, Vector3 *v, struct Wk31 *c, Vector3 *n);
-// A model's animation: its channels (0x80 bytes each)
-// A bike's model and its box
-extern short
-    D_800C6724; // the channels at the box's corners (eight; a scalar for its address in one register)
-int func_8004F83C(void *o, Vector3 *v, int c);
 }
 
 // A matrix's translation set, all three loads first
@@ -1864,43 +1805,43 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 }
 
 /* A matrix from p's rotation and position, passed to FrustumTransform. */
-void func_8004F6C8(Two31 *o, Camera *p, void *m) {
+void Mr3ViewFrustum(CModuleMr3 *o, Camera *p, Frustum *m) {
     MATRIX t;
 
     CameraSetLook(p);
     CameraSetView(p);
     t = p->m_20;
     SetTrans31(&t, &p->m_pos);
-    FrustumTransform((Frustum *)m, &t);
+    FrustumTransform(m, &t);
 }
 
-void func_8004F76C(Two31 *o) {
+void Mr3UpdateFrustums(CModuleMr3 *o) {
     int i = 0;
-    u8 *m = o->m_49C[0];
+    Frustum *m = o->m_49C;
     int *id = o->m_BC;
-    int *f = o->m_488;
+    Mr3Flags *f = o->m_488;
 
     for (; i < 2; i++) {
-        if (*f & 1) {
+        if (f->b0) {
             DisplayVtEntry *e = &gDisplay->m_vt[14];
             Screen *g = ((Screen * (*)(void *, int)) e->m_func)((char *)gDisplay + e->m_delta, *id);
 
             if (g->m_camera) {
-                func_8004F6C8(o, g->m_camera, m);
+                Mr3ViewFrustum(o, g->m_camera, m);
             }
         }
-        m += 0x184;
+        m++;
         id++;
         f++;
     }
 }
 
-void func_8004F828(int a, int b) {
-    D_800C8868 = b + 0x40;
+void Mr3UseCamera(CModuleMr3 *o, Camera *c) {
+    gViewMatrix = &c->m_40;
 }
 
-/* v moved by func_8004F908; when it hit (bit 1), pushed back out along the normal, flat. */
-int func_8004F83C(void *o, Vector3 *v, int c) {
+/* v moved by CollProbeFloor; when it hit (bit 1), pushed back out along the normal, flat. */
+int CollSlide(void *o, Vector3 *v, CollPos *c) {
     Vector3 d;
     Vector3 n;
     Vector3 a;
@@ -1911,7 +1852,7 @@ int func_8004F83C(void *o, Vector3 *v, int c) {
     int r;
 
     d = *v;
-    r = func_8004F908(o, &d, (Wk31 *)c, pn);
+    r = CollProbeFloor(o, &d, c, pn);
     if (r & 2) {
         VecSub(&d, v);
         pa = &a;
@@ -1972,10 +1913,10 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
-static inline void WkCopy31(Wk31 *d, Wk31 *s) {
-    d->m_00 = s->m_00;
-    d->m_04 = s->m_04;
-    VecCopyL31(&d->m_08, &s->m_08);
+static inline void WkCopy31(Wk31 *d, CollPos *s) {
+    d->m_00 = (char *)s->m_face;
+    d->m_04 = s->m_lastFace;
+    VecCopyL31(&d->m_08, &s->m_pos);
     VecCopyL31(&d->m_14, &s->m_14);
 }
 
@@ -1994,7 +1935,7 @@ static inline void WkCopy31(Wk31 *d, Wk31 *s) {
  * same symbol name, so CSE gives the loop's givs the pointers as their base) and, like the first
  * loop's px and pz, kept live past it by KEEP_LIVE_G: spilled pseudos set to a symbol, which
  * reload rematerialises through $t6 for the givs as the original does. */
-int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
+int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     int hit[5];
     P31 pos[5];
     Wk31 w[5];
@@ -2062,7 +2003,7 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
                 d.vx = w[j].m_08.vx - (ox << 8);
                 d.vy = v->vy;
                 d.vz = w[j].m_08.vz - (oz << 8);
-                VecSubTo31(&t, &d, &c->m_08);
+                VecSubTo31(&t, &d, &c->m_pos);
                 l = VecLength64(&t);
                 if (l < min) {
                     min = l;
@@ -2087,8 +2028,8 @@ int func_8004F908(void *o, Vector3 *v, Wk31 *c, Vector3 *n) {
     return r;
 }
 
-void func_8004FE38(void *a, u8 *b, int c) {
-    func_8004F83C(a, (Vector3 *)(b + 0xF8), c);
+int CameraKeepClear(void *a, Camera *b, CollPos *c) {
+    return CollSlide(a, &b->m_pos, c);
 }
 
 void MatRotationSV_31(void *a, short *v) {

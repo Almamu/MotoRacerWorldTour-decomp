@@ -65,6 +65,8 @@ struct Camera {
 };
 extern "C" {
 extern Camera *gCamera; // the camera in use
+// The view matrix in use (a camera's m_40: CameraSetView's, chunk_30's Mr3UseCamera; chunk_51)
+extern MATRIX *gViewMatrix;
 
 // chunk_51's: made (its swing reset, its defaults, view 3), its defaults, its motion from a
 // table's entry src with view i's height (t1) and distance (t2), and its matrix turned to look at
@@ -83,7 +85,7 @@ void CameraSetView(Camera *c);
 void CameraSetLook(Camera *c);
 // The same, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
-// chunk_52a's: the GTE's matrix, the view's (D_800C8868) or m's through it (m 0: the view's), the
+// chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m 0: the view's), the
 // translation scaled (1.0 is 0x100000)
 void GteSetViewMatrix(MATRIX *m, int scale);
 }

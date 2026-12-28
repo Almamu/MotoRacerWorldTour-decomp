@@ -594,7 +594,6 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
 
 extern "C" {
 extern int D_800CB374;
-void func_8004F76C(CModuleMr3 *o);
 }
 
 /* The race's frame: its state, then (unless paused) the bikes' frame (Mr3BikesFrame), their
@@ -757,7 +756,7 @@ int Mr3Frame(CModuleMr3 *o) {
         }
         Mr3CamerasUpdate(o);
         SPAD_STACK(0x1F8003F8);
-        func_8004F76C(o);
+        Mr3UpdateFrustums(o);
         SPAD_STACK_END();
         if (!o->m_358 && o->m_380 && o->m_382 == 1) {
             Mr3SoundsUpdate(o, ran);

@@ -29,7 +29,7 @@ globals.
 - **Globals read split.** The callback, its argument and the frame's
   times are read with `lui $v1` and `lw $v0, %lo(x)($v1)`, two registers.
   That's GCC's split, so they're declared as arrays of unknown size and
-  used as `x[0]`. The camera pointer (`D_800C8868`) is read with one
+  used as `x[0]`. The camera pointer (`gViewMatrix`) is read with one
   register (the assembler's expansion of a small global's `lw`), so it's
   a scalar. The techniques doc has the rule.
 - **A result variable.** `DisplayClear` returns 1 through a variable set
@@ -417,7 +417,7 @@ the camera into `$s0`.
 
 - **`GteSetViewMatrix` matches.** The three calls (the translation through
   the camera, the camera's added, the product) as an inline taking the
-  camera, the matrix and the result, `Comp52(D_800C8868, m, &t); s =
+  camera, the matrix and the result, `Comp52(gViewMatrix, m, &t); s =
   &t;`: the camera is the inline's parameter, so its copy to `$a0` is the
   last of the first call's arguments and goes in the delay slot, as in
   the original (5 off to 0). The camera's `do { } while (0)` isn't needed

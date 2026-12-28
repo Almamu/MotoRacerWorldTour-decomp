@@ -519,7 +519,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
   | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
-  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `D_800C8868` in one `la`) |
+  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
@@ -660,7 +660,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
   `_stacksize`, then the VLC buffers, then the archive's pointer and two
   more words (0, 1) and the tables: uninitialised buffers come at the end
   of a file's data, so a file ends after them, and the CPair's
-  initialiser and finaliser (the last functions before `func_801354FC`)
+  initialiser and finaliser (the last functions before `CdDaReadToc`)
   end a file too. `chunk_01` is that file now (0x80135024-0x801354FC: the
   language choice's callbacks, `main`, the CPair's init and fini), with
   `D_8014C38C` (the unreferenced `"\\MR3.DAT;1"`, which `chunk_00` had

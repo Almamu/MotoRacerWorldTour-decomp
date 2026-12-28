@@ -56,7 +56,7 @@
  * never loads anything into a register for it: no instruction at all. The
  * value still counts as used, so loop.c builds its givs from it and it stays
  * a spilled pseudo that reload rematerialises where the original does
- * (chunk_31's func_8004F908: the probe tables' pointers, kept live past both
+ * (chunk_31's CollProbeFloor: the probe tables' pointers, kept live past both
  * loops). */
 #define KEEP_LIVE_G(x) __asm__ volatile("" : : "g"(x))
 

@@ -333,10 +333,6 @@ void CameraLookAt(Camera *o, Vector3 *at) {
     }
 }
 
-extern "C" {
-extern MATRIX *D_800C8868; // the view matrix in use
-}
-
 // The matrix's translation set from v (its fields read first)
 static inline void SetTrans51(MATRIX *m, Vector3 *v) {
     int x = v->vx;
@@ -403,7 +399,7 @@ void CameraSetView(Camera *c) {
         o->m_80.m[1][1] = -o->m_80.m[1][1];
         o->m_80.m[2][1] = -o->m_80.m[2][1];
         SetTrans51(m, &o->m_pos);
-        D_800C8868 = &o->m_40;
+        gViewMatrix = &o->m_40;
     }
 }
 
@@ -709,7 +705,7 @@ u8 gSpriteRed = 0;
 u8 gSpriteGreen = 0;
 u8 gSpriteBlue = 0;
 Camera *gCamera = 0;
-MATRIX *D_800C8868 = 0;
+MATRIX *gViewMatrix = 0;
 Display *gDisplay = 0;
 int D_800C8870 = 0;
 

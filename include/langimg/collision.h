@@ -81,6 +81,16 @@ int CollPosMove(CollPos *p, Vector3 *v);
 // Its constructor (made with no face) and destructor (chunk_04)
 CollPos *CollPosInit(CollPos *p);
 void CollPosDelete(CollPos *p, int flags);
+// chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor: five probes
+// around it walked from c to their faces; bit 0 when the centre one is under the floor (v
+// raised onto it), bit 1 when a side one is against a wall (v moved to the nearest, n its
+// plane's normal when not 0)
+int CollProbeFloor(void *self, Vector3 *v, CollPos *c, Vector3 *n);
+// The same, v then pushed back out along the wall's normal, flat (bit 1)
+int CollSlide(void *self, Vector3 *v, CollPos *c);
+// A camera's position kept above the floor and off the walls, walked from c (its bike's
+// walker, or its crashed rider's ground; chunks 29-30)
+int CameraKeepClear(void *self, struct Camera *cam, CollPos *c);
 #ifdef __cplusplus
 }
 #endif

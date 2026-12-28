@@ -42,7 +42,7 @@ globals.
   first.
 - **An argument read before the call.** `RaceEntryRecord` matched once
   `b->m_4C` went into a local before the call that takes it.
-- **Addresses in locals.** `func_8004F83C` keeps the addresses of its
+- **Addresses in locals.** `CollSlide` keeps the addresses of its
   local vectors in pointer variables (`pn = &n`, `pa = &a`, `pb = &b`).
   The permuter found it.
 - **An index rather than a pointer.** `RaceRankByPoints` fills the rank
@@ -74,12 +74,12 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `func_8004F6C8` | matches | a matrix from an object's rotation and position |
-| `func_8004F76C` | matches | the matrices of two entries |
-| `func_8004F828` | matches | a value set, plus 0x40 |
-| `func_8004F83C` | matches | a position moved, and pushed back along the normal when it hit |
-| `func_8004F908` | matched (group D60) | v kept on the floor by five probes |
-| `func_8004FE38`, `MatRotationSV_31` | match | wrappers |
+| `Mr3ViewFrustum` | matches | a matrix from an object's rotation and position |
+| `Mr3UpdateFrustums` | matches | the matrices of two entries |
+| `Mr3UseCamera` | matches | a value set, plus 0x40 |
+| `CollSlide` | matches | a position moved, and pushed back along the normal when it hit |
+| `CollProbeFloor` | matched (group D60) | v kept on the floor by five probes |
+| `CameraKeepClear`, `MatRotationSV_31` | match | wrappers |
 | `RaceResetTimes` | matches (group 3m) | the race's reset |
 | `RaceCompareDown`, `RaceCompareUp` | match | `qsort` comparators, without the low 3 bits |
 | `RaceSortPlaces` | matched (group D23c) | the race's order |
@@ -107,7 +107,7 @@ globals.
 
 ## Group B near-misses
 
-- `func_8004F76C` matched (from 9 off) with #298's rule for saved
+- `Mr3UpdateFrustums` matched (from 9 off) with #298's rule for saved
   registers: the counter and the flags' pointer have the same priority, and
   the tie goes to the value born later. The original's flags pointer is in
   `$s0`, so it is assigned last (`int i = 0;` first, then the other two
@@ -174,7 +174,7 @@ right with it.
 
 ## Wave 4 (group 3d)
 
-`func_8004F908` written and parked: five probes around a point (offsets
+`CollProbeFloor` written and parked: five probes around a point (offsets
 from a 3-byte table, `D_800C66EC`) walked to their floor cells by five
 walkers copied from the caller's; the centre one's floor height raises
 the point (bit 0), and in some race kinds the nearest side probe that
@@ -211,7 +211,7 @@ are further off.
   a pointer to the caller's pointer (`Turn31(&r, &tr, &u, &w, &u)`, with
   `*tr = &r->t;` between `VecRotate` and `VecAdd`): with `tr`
   set before the inline, its `addiu` went into the call's delay slot.
-- `func_8004F908`: `D_800C66ED` (the probes' y column) and `D_800C66FC`
+- `CollProbeFloor`: `D_800C66ED` (the probes' y column) and `D_800C66FC`
   (the race kinds' flags) declared scalars: both addresses are now one
   `la` as in the original (`$fp`, and `$v1` with the index in `$v0`).
   Left: the flag's byte is loaded after the walkers' spilled addresses
@@ -231,7 +231,7 @@ and branches `bne o, t`, which neither order of the plain compare gives.
 With those the two `do`s aren't needed.
 
 The greedy pass also kept (parked, still not matching):
-`func_8004F908` (do-whiles and two adjacent swaps, the probes' y and z
+`CollProbeFloor` (do-whiles and two adjacent swaps, the probes' y and z
 sums, 285 to 263, length still differs), `RaceResetTimes` (78 to 76),
 `RaceSortPlaces` (150 to 109: a `do` around the run's slot store, `lap`
 split, two declarations swapped).
@@ -250,7 +250,7 @@ a byte pointer bumped by 0x40 (which gets the giv right but puts its
 setup first and swaps `$t5`/`$t6`, 9 off), the pair through a pointer per
 iteration, a flat index (3-43).
 
-The aligned sweep kept: `func_8004F908` (a `do` around the found flag
+The aligned sweep kept: `CollProbeFloor` (a `do` around the found flag
 and the result's x; 100 to 84 aligned).
 
 ## Wave 9 (group 3m)
@@ -285,12 +285,12 @@ does step a pointer for it (`$s4`).
 
 ## Group 3y
 
-Greedy sweeps (aligned) on `func_8004F908` (68) and `RaceSortPlaces`
+Greedy sweeps (aligned) on `CollProbeFloor` (68) and `RaceSortPlaces`
 (85): nothing better.
 
 ## Group D9
 
-`func_8004F908` (68 to 11 aligned, 285 off, 333 built). #920's sweep
+`CollProbeFloor` (68 to 11 aligned, 285 off, 333 built). #920's sweep
 found every `do { } while (0)` turned into a plain block at once worth
 68 to 12. None of the blocks matters (each dropped, and all of them
 dropped, gives the same code), so the function now has none. In the
@@ -323,7 +323,7 @@ block-free version: nothing better.
 
 ## Group D9b
 
-`func_8004F908` (11 to 4 aligned, 332 built, the original's length).
+`CollProbeFloor` (11 to 4 aligned, 332 built, the original's length).
 Both of D9's leftovers are fixed:
 
 - The race kind's flag is read from a `const` array
@@ -355,7 +355,7 @@ locals, and `d` and `t` declared in the loop's block don't change it.
 
 ## Group D17
 
-`func_8004F908` stays at 4 aligned. The constraints, read from the
+`CollProbeFloor` stays at 4 aligned. The constraints, read from the
 `-dS -fsched-verbose=5` dumps of the second loop's body:
 
 - **`oz`'s `lb` and `d`'s stores.** In sched2 a byte load conflicts
@@ -455,7 +455,7 @@ the store: no better.
 
 ## Group D56 (tries, nothing kept)
 
-`func_8004F908` (4 aligned, unchanged). Read from the `-dS
+`CollProbeFloor` (4 aligned, unchanged). Read from the `-dS
 -fsched-verbose=5` dumps: in sched2 the three argument moves, `lb ox`
 and `found`'s reload and spill store are all priority 1, so their order
 is the sched1 output's (a later luid is placed first, backwards). The
@@ -496,7 +496,7 @@ the stores.
 
 ## Group D58 (tries, nothing kept)
 
-`func_8004F908` (4 aligned, unchanged). D56's form (`oz` read from the
+`CollProbeFloor` (4 aligned, unchanged). D56's form (`oz` read from the
 `const` alias `D_800C66EE_c[j * 3]` in the second loop, `found = 1;`
 after the `VecSubTo31` call) with `pz` kept live after the second loop:
 
@@ -531,7 +531,7 @@ after the `VecSubTo31` call) with `pz` kept live after the second loop:
 
 ## Group D60
 
-`func_8004F908` matched (4 aligned to 0). From D58's form (`oz` from the
+`CollProbeFloor` matched (4 aligned to 0). From D58's form (`oz` from the
 `const` alias in the second loop, `pz` kept live by the `"g"` asm, now
 `KEEP_LIVE_G` in `match.h`):
 

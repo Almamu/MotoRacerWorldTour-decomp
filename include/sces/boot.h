@@ -132,12 +132,14 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut);
 void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size);
 void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
 void LzssDecompress(u8 *src, u8 *dest);
-/* The CD started: CdInit, then steps that are empty in this build (the
- * game's CdStart has its CD audio's there, and its CdReadVolume) */
+/* The CD started: CdInit, then steps that are empty in this build: the
+ * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc
+ * (lib/cdaudio) there, and its CdReadVolume. The boot's empty ones are named
+ * for the game's, at the same places in CdStart */
 int CdStart(int arg);
-int func_801354FC(void);     /* empty; the game's func_80015650 at its place */
-int CdReadVolume(void);      /* empty */
-void func_8013550C(int arg); /* empty; the game's func_80015684 at its place */
+int CdDaReadToc(void);   /* empty */
+int CdReadVolume(void);  /* empty */
+void CdDaStart(int arg); /* empty */
 
 /* The sound (chunk_01b): libsnd, the reverb and the menu's sound bank. */
 extern short gMenuVab;          /* the menu sound bank's VAB id */
