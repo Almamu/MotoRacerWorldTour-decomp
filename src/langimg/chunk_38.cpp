@@ -1085,7 +1085,6 @@ struct Lnk39 {
     u8 m_34;
 };
 void BikeControlsNewFrame(BikeControls *e);
-void func_8004C430(CModuleMr3 *o, int i);
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each time
 /* The table itself, the first of this file's .data (0x800C6FD8), before the functions' literals */
 short D_800C6FD8[218] = {
@@ -1587,7 +1586,7 @@ void PadView(int *st, CModuleMr3 *o, int *i) {
 
         BikeControlsPress(&ENTS39(o)[k], 0x1000, v);
         if (!o->m_304 && (u32)(o->m_race->m_1E08 - 2) < 2 && v == 0xFF) {
-            func_8004C430(o, k);
+            Mr3CameraPrevView(o, k);
         }
     }
 }

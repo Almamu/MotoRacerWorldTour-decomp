@@ -87,7 +87,6 @@ extern int *gGameFlagPtrs[];
 extern char D_800C6818[], D_800C6828[], D_800C6838[], D_800C6848[], D_800C6850[];
 void func_80050F5C(Race *r);
 int func_8005102C(Race *r, int a);
-void func_8004C4E4(CModuleMr3 *o, int a, int b);
 }
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",
@@ -448,7 +447,7 @@ void func_800557C4(CModuleMr3 *o) {
                 Mr3ScriptSet(o->m_script, 2, 8, 1000, 0, 0);
             } else {
                 o->m_30C = o->m_43C[0]->m_viewKind;
-                func_8004C4E4(o, 0, 3);
+                Mr3SetCameraView(o, 0, 3);
                 if (o->m_race->m_00 == 0x10) {
                     i = 1;
                     Mr3ScriptSet(o->m_script, 0, 0, 3000, 0, 0);

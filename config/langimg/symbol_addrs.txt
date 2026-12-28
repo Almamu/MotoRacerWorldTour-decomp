@@ -78,7 +78,27 @@ CobjetVFontsDelete_27 = 0x80048A04; // type:func chunk_27's copy of _._12CobjetV
 _._12CobjetVFonts = 0x8004C104; // type:func
 _._9CobjetHud = 0x8004C12C; // type:func
 _._14Cobjet2dVFonts = 0x8004C14C; // type:func
+// chunk_30: the players' cameras, their view kinds and modes (mr3.h); the modes whose view
+// isn't clear are named by their number
+Mr3SetPlayerEntry = 0x8004C1BC; // type:func
+Mr3CamerasReset = 0x8004C38C; // type:func
+Mr3SetCameraAngles = 0x8004C3FC; // type:func
+Mr3SetCameraDistance = 0x8004C420; // type:func
+Mr3CameraPrevView = 0x8004C430; // type:func
+Mr3SetCameraView = 0x8004C4E4; // type:func
+Mr3CameraDefaults = 0x8004C764; // type:func
+Mr3CamerasUpdate = 0x8004C7EC; // type:func
+Mr3CameraModeFromBike = 0x8004C870; // type:func
+Mr3CameraChooseMode = 0x8004C9D0; // type:func
+Mr3CameraTrack = 0x8004CB5C; // type:func
+Mr3CameraObject = 0x8004CD5C; // type:func
+Mr3CameraAtPoint = 0x8004CEFC; // type:func
+Mr3CameraBody = 0x8004D068; // type:func
+Mr3CameraMode9 = 0x8004D300; // type:func
+Mr3CameraMode8 = 0x8004D560; // type:func
 Mr3CameraFollow = 0x8004D734; // type:func
+Mr3CameraChase = 0x8004E99C; // type:func
+Mr3CameraPath = 0x8004EE10; // type:func
 Mr3CameraUpdate = 0x8004F0C4; // type:func
 _._10CobjetLink = 0x80074A84; // type:func
 gCobjetAngleLast = 0x800C493C;

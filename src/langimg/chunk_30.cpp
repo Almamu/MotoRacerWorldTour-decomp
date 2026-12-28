@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* A file of the race module's (docs/source_files.md): from func_8004C1BC (the
+/* A file of the race module's (docs/source_files.md): from Mr3SetPlayerEntry (the
  * old chunk_29's tail) to Mr3CameraUpdate. Its data is 0x800C6518-0x800C66EC. */
 #include "match.h"
 #include "psyq.h"
@@ -73,23 +73,11 @@ struct Path30 {
     short m_70, m_72, m_74;
 };
 
-int func_8004C9D0(CModuleMr3 *o, int i);
-int func_8004CB5C(CModuleMr3 *o, int i);
-void func_8004CD5C(CModuleMr3 *o, int i);
-void func_8004CEFC(CModuleMr3 *o, int i);
-void func_8004D068(CModuleMr3 *o, int i);
-void func_8004D300(CModuleMr3 *o, int i);
-void Mr3CameraFollow(CModuleMr3 *o, int i);
-void func_8004E99C(CModuleMr3 *o, int i);
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
-
-void func_8004D560(CModuleMr3 *o, int i);
-void func_8004EE10(CModuleMr3 *o, int i);
-void Mr3CameraUpdate(CModuleMr3 *o, int i);
 }
 
-// What the code from func_8004C1BC to func_8004D300 (the old chunk_29's tail) declares
+// What the code from Mr3SetPlayerEntry to Mr3CameraMode9 (the old chunk_29's tail) declares
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -99,16 +87,6 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 /* Classes on Cobjet and CName, their globals (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-struct Tab29 {
-    u8 m_00[0x3F8];
-    int m_3F8[2];
-    int m_400[2];
-    int m_408[2];
-    int m_410[2];
-    int m_418[2];
-    int m_420[2];
-    int m_428[2];
-};
 // An object on Cobjet: its vtable at 0x50
 // An object on CName: its flags at 4, its vtable at 8
 // A global object's vtable, at 0x10
@@ -116,8 +94,6 @@ extern int D_800CB2D0;                                // how many times construc
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // vtables
 extern int D_800C6508;                                // a vtable
 // module.h's gModuleRunner declared small (an int): its address is one la, as chunk_26's
-void func_8004C3FC(Tab29 *t, int i, int a, int b, int c);
-void func_8004C420(Tab29 *t, int i, int v);
 // An entry's m_28, its m_31C and its two flag bytes at 0x188 as one, as chunk_29 reads them
 #define LP29(e) ((Lp29 *)(e)->m_28)
 #define VIEW29(e) ((int *)(e)->m_31C)
@@ -143,7 +119,6 @@ struct Objs29 {
 extern int *D_800CB2F8;
 extern char *D_800C9E94; // a table of names
 void func_80054744(CModuleMr3 *g, char *s, int t, int i, int a, int c, int d);
-int func_8004C1BC(CModuleMr3 *g, int i, int k);
 // A bike's model: its matrix at 0x34
 struct Body29 {
     u8 m_00[0x34];
@@ -154,21 +129,10 @@ struct Body29 {
     u8 m_417;
 };
 extern int *D_800CB2F4;
-int func_8004CB5C(CModuleMr3 *g, int i);
-void Mr3CameraUpdate(CModuleMr3 *g, int i);
-void func_8004C4E4(CModuleMr3 *g, int i, int c);
-void func_8004C764(CModuleMr3 *g, int i);
-void func_8004C38C(CModuleMr3 *g);
-void func_8004C7EC(CModuleMr3 *g);
-void func_8004C430(CModuleMr3 *g, int i);
-void func_8004CD5C(CModuleMr3 *g, int i);
-void func_8004CEFC(CModuleMr3 *g, int i);
 extern int D_800CB2F0;
 void func_8004FE38_29(void *a, Camera *p, int c) asm("func_8004FE38");
 // A scale's four weights for each of its kinds, and its sizes
-void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b);
 extern int D_800CB3BC;
-int func_8004C9D0(CModuleMr3 *g, int i);
 }
 
 extern "C" {
@@ -186,14 +150,13 @@ extern int D_800D5F3C, D_800D5F44, D_800D5F48;
 extern "C" {
 // chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_31_29(void *a, short *v) asm("MatRotationSV_31");
-void func_8004D300(CModuleMr3 *g, int i);
 }
 
 static inline s8 *Picks29(CModuleMr3 *g) {
     return g->m_470;
 }
 
-int func_8004C1BC(CModuleMr3 *g, int i, int k) {
+int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
     Display *r = DisplayTableGetDisplay(&gDisplayTable, g->m_display);
     s8 *pk = Picks29(g) + i;
     RaceEntry *b;
@@ -237,30 +200,30 @@ int func_8004C1BC(CModuleMr3 *g, int i, int k) {
     return 1;
 }
 
-void func_8004C38C(CModuleMr3 *g) {
+void Mr3CamerasReset(CModuleMr3 *g) {
     int i;
 
     for (i = 1; i >= 0; i--) {
-        func_8004C764(g, i);
+        Mr3CameraDefaults(g, i);
     }
     if (g->m_30C != -1 && !g->m_304) {
-        func_8004C4E4(g, 0, g->m_30C);
+        Mr3SetCameraView(g, 0, g->m_30C);
         g->m_30C = -1;
     }
 }
 
-void func_8004C3FC(Tab29 *t, int i, int a, int b, int c) {
+void Mr3SetCameraAngles(CModuleMr3 *t, int i, int a, int b, int c) {
     t->m_400[i] = a;
     t->m_408[i] = b;
     t->m_410[i] = c;
 }
 
-void func_8004C420(Tab29 *t, int i, int v) {
+void Mr3SetCameraDistance(CModuleMr3 *t, int i, int v) {
     t->m_3F8[i] = v;
 }
 
 /* The player's choice stepped back (from 0 to 5), unless their bike is busy. */
-void func_8004C430(CModuleMr3 *g, int i) {
+void Mr3CameraPrevView(CModuleMr3 *g, int i) {
     if (g->m_kind == 0x10 && !g->m_304) {
         int k = g->m_470[i];
         Race *r = g->m_race;
@@ -275,12 +238,12 @@ void func_8004C430(CModuleMr3 *g, int i) {
             if (--p->m_viewKind < 0) {
                 p->m_viewKind = 5;
             }
-            func_8004C4E4(g, i, p->m_viewKind);
+            Mr3SetCameraView(g, i, p->m_viewKind);
         }
     }
 }
 
-void func_8004C4E4(CModuleMr3 *g, int i, int c) {
+void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     Camera *p = g->m_43C[i];
     int k = g->m_470[i];
     Race *r = g->m_race;
@@ -319,13 +282,13 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
         }
         p->m_viewKind = 5;
     default:
-        func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_viewKind]);
+        Mr3SetCameraDistance(g, i, D_800CB2F8[p->m_viewKind]);
         p->m_height = D_800CB2F4[p->m_viewKind];
         b->m_320 = 0;
         b->m_322 = 0;
         break;
     case 2:
-        func_8004C420((Tab29 *)g, i, D_800CB2F8[2]);
+        Mr3SetCameraDistance(g, i, D_800CB2F8[2]);
         p->m_height = D_800CB2F4[2];
         b->m_320 = 0;
         b->m_322 = 0;
@@ -338,8 +301,8 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
             m2->m_417 = 0;
         }
     }
-    p->m_yaw = ((Tab29 *)g)->m_408[i] * 652;
-    p->m_offset.vz = -((Tab29 *)g)->m_3F8[i];
+    p->m_yaw = g->m_408[i] * 652;
+    p->m_offset.vz = -g->m_3F8[i];
     g->m_438[i] = 1;
     if (b->m_189) {
         u8 a = b->m_320;
@@ -352,15 +315,15 @@ void func_8004C4E4(CModuleMr3 *g, int i, int c) {
     }
 }
 
-void func_8004C764(CModuleMr3 *g, int i) {
+void Mr3CameraDefaults(CModuleMr3 *g, int i) {
     Camera *p = g->m_43C[i];
 
     CameraDefaults(p);
-    func_8004C420((Tab29 *)g, i, D_800CB2F8[p->m_viewKind]);
-    func_8004C3FC((Tab29 *)g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
+    Mr3SetCameraDistance(g, i, D_800CB2F8[p->m_viewKind]);
+    Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
 }
 
-void func_8004C7EC(CModuleMr3 *g) {
+void Mr3CamerasUpdate(CModuleMr3 *g) {
     int i;
 
     if (DisplayTableGetDisplay(&gDisplayTable, g->m_display)) {
@@ -372,7 +335,7 @@ void func_8004C7EC(CModuleMr3 *g) {
 }
 
 /* The player's state from their bike: 9 when it can go on, else 7, 8 or 1; 0 when it isn't racing. */
-void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b) {
+void Mr3CameraModeFromBike(CModuleMr3 *g, int i, RaceEntry *b) {
     if (b->m_320) {
         if (((b->m_flags << 26) >> 27) == 1 && b->m_28 && LP29(b)->m_0C && !FLAGS188_29(b)) {
             g->m_430[i] = 9;
@@ -399,7 +362,7 @@ void func_8004C870(CModuleMr3 *g, int i, RaceEntry *b) {
     }
 }
 
-int func_8004C9D0(CModuleMr3 *g, int i) {
+int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
     int r = 1;
     int k = g->m_470[i];
     Race *rc = g->m_race;
@@ -420,7 +383,7 @@ int func_8004C9D0(CModuleMr3 *g, int i) {
         // A workaround (the permuter): the last test in a do/while (0)
         do {
             if ((g->m_race->m_00 & 0xA8) || i == 0) {
-                func_8004C870(g, i, b);
+                Mr3CameraModeFromBike(g, i, b);
             } else {
                 r = 0;
             }
@@ -443,7 +406,7 @@ static inline void ZeroVec29(Vector3 *v) {
     v->vx = v->vy = v->vz = 0;
 }
 
-int func_8004CB5C(CModuleMr3 *g, int i) {
+int Mr3CameraTrack(CModuleMr3 *g, int i) {
     int r = 0;
     int k = g->m_470[i];
     Race *rc = g->m_race;
@@ -483,7 +446,7 @@ int func_8004CB5C(CModuleMr3 *g, int i) {
             if (!r) {
                 IdentMat29(&p->m_00);
                 ZeroVec29(&p->m_pos);
-                func_8004C870(g, i, b);
+                Mr3CameraModeFromBike(g, i, b);
             }
         }
     }
@@ -500,7 +463,7 @@ static inline void VecCopyL29(Vector3 *d, Vector3 *s) {
     d->vz = z;
 }
 
-void func_8004CD5C(CModuleMr3 *g, int i) {
+void Mr3CameraObject(CModuleMr3 *g, int i) {
     Cur29 *c = ((Cur29 **)g->m_464)[i];
     Camera *p = g->m_43C[i];
     MATRIX *m = c->m_34;
@@ -596,9 +559,9 @@ static inline void Eye29(MATRIX *m, Vector3 *off, Vector3 *t, Vector3 *v, Vector
 
 /* The player's view turned by the camera's two angles, its eye placed
  * from the camera's offset and the view aimed. */
-void func_8004CEFC(CModuleMr3 *g, int i) {
+void Mr3CameraAtPoint(CModuleMr3 *g, int i) {
     Camera *p = g->m_43C[i];
-    Tab29 *t = (Tab29 *)g;
+    CModuleMr3 *t = g;
     Vector3 v;
     MATRIX out;
 
@@ -631,7 +594,6 @@ extern "C" {
 extern void *gHud;
 extern char D_800C66D8[];
 Txt29 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
-void func_8004D068(CModuleMr3 *g, int i);
 }
 
 // The bodies the players follow
@@ -670,7 +632,7 @@ static inline void Apply29(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
 /* The player's view from the body they follow: its matrix turned by the
  * camera's two angles, the eye from the camera's offset, aimed at the
  * body raised by the view's height; with no body, a text box. */
-void func_8004D068(CModuleMr3 *g, int i) {
+void Mr3CameraBody(CModuleMr3 *g, int i) {
     // The index shifted first, then added to the array's address: written g->m_474 + i,
     // GCC adds 0x474 to the shifted index.
     int k = i << 2;
@@ -678,7 +640,7 @@ void func_8004D068(CModuleMr3 *g, int i) {
     Body29 **pb = (Body29 **)(b0 + k);
 
     if (*pb) {
-        Tab29 *t = (Tab29 *)g;
+        CModuleMr3 *t = g;
         Camera *p;
         MATRIX r;
 
@@ -764,7 +726,7 @@ static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
     VecAdd((Vector3 *)out->t, (Vector3 *)t);
 }
 
-void func_8004D300(CModuleMr3 *g, int i) {
+void Mr3CameraMode9(CModuleMr3 *g, int i) {
     int k = g->m_470[i];
     Body29 *m = 0;
     RaceEntry *b = Bike29At(g->m_race, (s8)g->m_race->m_1E24[k]);
@@ -862,7 +824,7 @@ static inline void func_8004D560_offset(MATRIX *m, Vector3 *t, Vector3 *pos) {
     VecAdd(pos, &res);
 }
 
-void func_8004D560(CModuleMr3 *o, int i) {
+void Mr3CameraMode8(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
@@ -1461,7 +1423,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
     }
 }
 
-// Written in the shape of chunk_29's func_8004D068 (both turns in one inline, the eye through
+// Written in the shape of chunk_29's Mr3CameraBody (both turns in one inline, the eye through
 // Apply30), its calls in the original's order.
 // in turned about y by the camera's first angle into o1, then about x by
 // the second into out, the translations carried along
@@ -1499,7 +1461,7 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // Group D26b: matches with o declared CModuleMr3 *const (the tail's copy of o + i * 4 into $s7
 // scheduled into the load's delay slot, and &x set in the first VecRotate's delay slot) and the
 // workaround on &x and the pin on m_190 below.
-void func_8004E99C(CModuleMr3 *const o, int i) {
+void Mr3CameraChase(CModuleMr3 *const o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
@@ -1631,7 +1593,7 @@ static inline void Move30(Camera *c, MATRIX *out, MATRIX *r) {
     VecAdd((Vector3 *)out->t, (Vector3 *)r->t);
 }
 
-void func_8004EE10(CModuleMr3 *o, int i) {
+void Mr3CameraPath(CModuleMr3 *o, int i) {
     int k = o->m_470[i];
     Body30 *m = 0;
     RaceEntry *b = Bike30At(o->m_race, o->m_race->m_1E24[k]);
@@ -1687,7 +1649,7 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
     Camera *c = o->m_43C[i];
     int mode = o->m_430[i];
 
-    o->m_488[i].b0 = func_8004C9D0(o, i);
+    o->m_488[i].b0 = Mr3CameraChooseMode(o, i);
     if (o->m_488[i].b0) {
         int far, fog;
 
@@ -1721,13 +1683,13 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
                 break;
             }
             Fog30(o, i, far, fog);
-            func_8004D560(o, i);
+            Mr3CameraMode8(o, i);
             break;
         case 5:
             if (o->m_35C) {
                 break;
             }
-            if (!func_8004CB5C(o, i)) {
+            if (!Mr3CameraTrack(o, i)) {
                 goto again;
             }
             break;
@@ -1736,30 +1698,30 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
                 break;
             }
             Fog30(o, i, far, fog);
-            func_8004CD5C(o, i);
+            Mr3CameraObject(o, i);
             break;
         case 4:
             Fog30(o, i, far, fog);
-            func_8004CEFC(o, i);
+            Mr3CameraAtPoint(o, i);
             break;
         case 0:
             Fog30(o, i, far, fog);
-            func_8004D068(o, i);
+            Mr3CameraBody(o, i);
             break;
         case 9:
             Fog30(o, i, far, fog);
-            func_8004D300(o, i);
+            Mr3CameraMode9(o, i);
             break;
         case 2:
             if (o->m_35C) {
                 break;
             }
             Fog30(o, i, far, fog);
-            func_8004E99C(o, i);
+            Mr3CameraChase(o, i);
             break;
         case 6:
             Fog30(o, i, far, fog);
-            func_8004EE10(o, i);
+            Mr3CameraPath(o, i);
             break;
         }
         {

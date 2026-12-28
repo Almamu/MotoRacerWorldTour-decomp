@@ -344,8 +344,6 @@ void HudFeedClear(void *a);
 void HudListUpdate(void *a, int b);
 Txt36 *HudListAddText(void *c, int a, char *s, int d, int e, int f, int g);
 void BikeControlsClear(Ctl36 *c);
-void func_8004C1BC(CModuleMr3 *o, int a, int b);
-void func_8004C38C(CModuleMr3 *o);
 void func_8005148C(RaceEntry *b, void *e);
 void RaceGapClear(void *t, int i);
 void TrickMsgClear(void *t, int i);
@@ -619,13 +617,13 @@ void func_8005A59C(CModuleMr3 *o) {
         case 1:
             break;
         case 0:
-            func_8004C1BC(o, 1, -1);
-            func_8004C1BC(o, 0, 0);
+            Mr3SetPlayerEntry(o, 1, -1);
+            Mr3SetPlayerEntry(o, 0, 0);
             break;
         case 2:
         case 3:
-            func_8004C1BC(o, 0, 0);
-            func_8004C1BC(o, 1, 1);
+            Mr3SetPlayerEntry(o, 0, 0);
+            Mr3SetPlayerEntry(o, 1, 1);
             break;
         }
         if (o->m_304) {
@@ -640,7 +638,7 @@ void func_8005A59C(CModuleMr3 *o) {
             }
         }
         o->m_race->m_1DF4 = -6000;
-        func_8004C38C(o);
+        Mr3CamerasReset(o);
         Mr3ShowGhost(o);
         TrackReset(o->m_3EC, o);
         {

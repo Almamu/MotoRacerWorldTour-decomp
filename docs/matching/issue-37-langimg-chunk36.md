@@ -270,7 +270,7 @@ The greedy sweep (aligned) on `func_8005A59C`, 91 to 72 aligned: chunk_36c
 declares `GameMenuKeysAdd` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
 `Mr3ResetEntry` call before the store `a[i] = i` (the array isn't the
-call's), in a `do`. Its last round's `func_8004C38C` as `int` was
+call's), in a `do`. Its last round's `Mr3CamerasReset` as `int` was
 dropped: that function is `void`, and it was 397 worse by position.
 
 ### Wave 10 (group 3n), second batch
@@ -282,7 +282,7 @@ in the test's delay slot, and uses it in one arm only. Tried without
 effect: `ModuleRunnerFind`'s table argument as `&gModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
-`func_8004C38C`-as-`int` change again (dropped: the function is `void`).
+`Mr3CamerasReset`-as-`int` change again (dropped: the function is `void`).
 
 Group 3y: the greedy pass (aligned) on `func_8005A59C` found the same `int` alias again (70 to 68), not kept.
 
