@@ -104,6 +104,11 @@ PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
 PSYQ_CC1_PRE := $(PSYQ_GNU)/gcc-cygnus-2.7.2-pre970318/cc1
 PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
 PSYQ_CFLAGS := -O2 -G0 -fsigned-char
+# A common of 4 bytes or more is aligned to 4, as psylink placed them (the
+# executables have them at any multiple of 4): binutils 2.8's as gives the
+# ones of 16 bytes or more 16, and ld then warns where a data file's label
+# that defines one isn't (`_spu_RQ`, `SsFCALL`, ...).
+PSYQ_COMM4  := sed -E 's/^(\t\.comm\t[^,]+,([4-9]|[1-9][0-9]+))$$/\1,4/'
 # The release a target's modules are, for those that differ between them
 # (VERSION in psy-q-decomp's sources): 4.3 in the game, 4.4 in the boot
 # executable (docs/libraries.md). A module of another release sets its own.
@@ -539,7 +544,7 @@ langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
+FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) psyq-comm4 $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####
@@ -698,7 +703,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@)
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) | $$(PSYQ_COMM4) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@)
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)
