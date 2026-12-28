@@ -29,6 +29,18 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_26 | src/langimg/modulerunner.cpp |
 | chunk_27 | src/langimg/modulemenu.cpp (CModuleMenu; chunk27.h is modulemenu.h) |
 | chunk_27a | src/langimg/modulemr3.cpp (CModuleMr3) |
+| chunk_29 | src/langimg/raceslots.cpp (the race's slots, settings, texts and scales; `RaceSlotsStaticInit`) |
+| chunk_30 | src/langimg/racecamera.cpp (the race's cameras, `Mr3Camera*`) |
+| chunk_31 | src/langimg/raceentry.cpp (the race's entries, bikes and ranking: a file, after `MatRotationSV_31` and before racedraw's colours) |
+| chunk_32 | src/langimg/racedraw.cpp (the race's drawing, its script, the checkpoints) |
+| chunk_33 | src/langimg/raceframe.cpp (the race's frame, shadows, slipstream; where its file ends is open) |
+| chunk_34 | src/langimg/raceclock.cpp (the clock, the intro, the countdown, laps; its file is open) |
+| chunk_35 | src/langimg/racestep.cpp (the bikes' and the AI's frame, collisions, sounds, places; its file is open) |
+| chunk_36 | src/langimg/racing.cpp (`Mr3RacingUpdate`, the wrong way; maybe raceplaces' file) |
+| chunk_36b | src/langimg/raceend.cpp (`Mr3EndUpdate`, `-fno-gcse`; maybe raceplaces' file) |
+| chunk_36c | src/langimg/raceplaces.cpp (the race's places, ghosts, texts, to `Mr3StaticInit`) |
+| chunk_37b | src/langimg/racesetup.cpp (the race module's start-up, to `Mr3SetupStaticInit`) |
+| chunk_38 | src/langimg/racebikes.cpp (the bikes' set-up, controls, replays, tricks, crashes, `BikeDraw`) |
 
 ## What marks a file
 

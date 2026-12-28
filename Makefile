@@ -316,10 +316,10 @@ build/sces/lib/psyq/sces/libcd/bios.o: MODULE_PAD16_SKEW := 0xD4
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
 # - without GCSE: SceneBindPages (scene_bind, part of the scene's file with scene),
-#   Mr3EndUpdate (chunk_36b), the eased value (chunk_45b, a file of its own)
+#   Mr3EndUpdate (raceend), the eased value (chunk_45b, a file of its own)
 #   and the drawing code's tail (chunk_54c, in chunk_52a's file);
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.chunk_36b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_45b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 # - the views' TrackCamUpdate (chunk_61, in chunk_60b's file) without
@@ -345,9 +345,9 @@ langimg.chunk_72b_CFLAGS := $(langimg_G0_CFLAGS) -fno-cse-follow-jumps -fno-cse-
 langimg.chunk_72b_MASPSXFLAGS = $(MASPSXFLAGS)
 langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS)
 langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --jtbl-bias=4
-# - and chunk_33, whose .rodata starts 4 bytes off 8 too, not one object with
-#   chunk_32's (docs/source_files.md).
-langimg.chunk_33_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.chunk_33_SMALL) --jtbl-align=2
+# - and raceframe, whose .rodata starts 4 bytes off 8 too, not one object with
+#   racedraw's (docs/source_files.md).
+langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.raceframe_SMALL) --jtbl-align=2
 
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
@@ -360,16 +360,16 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
-langimg.chunk_29_SMALL := D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
-langimg.chunk_30_SMALL := D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
-langimg.chunk_32_SMALL := D_800C676C,D_800CB374
-langimg.chunk_33_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
-langimg.chunk_35_SMALL := D_800C68BC,D_800CB3C4
-langimg.chunk_36_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.chunk_36b_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.chunk_36c_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4,gMr3StaticUsers
-langimg.chunk_37b_SMALL := gMr3SetupStaticUsers
-langimg.chunk_38_SMALL := D_800C75F6,D_800C75F7,D_800CB410,gAnimListsUsers,D_800CB420
+langimg.raceslots_SMALL := D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
+langimg.racecamera_SMALL := D_800CB2C0,D_800CB2C4,D_800CB2C8,D_800CB2CC,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,D_800CB2F4,D_800CB2F8
+langimg.racedraw_SMALL := D_800C676C,D_800CB374
+langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
+langimg.racestep_SMALL := D_800C68BC,D_800CB3C4
+langimg.racing_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
+langimg.raceend_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
+langimg.raceplaces_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4,gMr3StaticUsers
+langimg.racesetup_SMALL := gMr3SetupStaticUsers
+langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,D_800CB410,gAnimListsUsers,D_800CB420
 langimg.chunk_41_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
 langimg.chunk_42_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
 langimg.chunk_44_SMALL := gHudTextItems
@@ -538,18 +538,18 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/modulerunner.o \
 	$(BUILD)/langimg/src/langimg/modulemenu.o \
 	$(BUILD)/langimg/src/langimg/modulemr3.o \
-	$(BUILD)/langimg/src/langimg/chunk_29.o \
-	$(BUILD)/langimg/src/langimg/chunk_30.o \
-	$(BUILD)/langimg/src/langimg/chunk_31.o \
-	$(BUILD)/langimg/src/langimg/chunk_32.o \
-	$(BUILD)/langimg/src/langimg/chunk_33.o \
-	$(BUILD)/langimg/src/langimg/chunk_34.o \
-	$(BUILD)/langimg/src/langimg/chunk_35.o \
-	$(BUILD)/langimg/src/langimg/chunk_36.o \
-	$(BUILD)/langimg/src/langimg/chunk_36b.o \
-	$(BUILD)/langimg/src/langimg/chunk_36c.o \
-	$(BUILD)/langimg/src/langimg/chunk_37b.o \
-	$(BUILD)/langimg/src/langimg/chunk_38.o \
+	$(BUILD)/langimg/src/langimg/raceslots.o \
+	$(BUILD)/langimg/src/langimg/racecamera.o \
+	$(BUILD)/langimg/src/langimg/raceentry.o \
+	$(BUILD)/langimg/src/langimg/racedraw.o \
+	$(BUILD)/langimg/src/langimg/raceframe.o \
+	$(BUILD)/langimg/src/langimg/raceclock.o \
+	$(BUILD)/langimg/src/langimg/racestep.o \
+	$(BUILD)/langimg/src/langimg/racing.o \
+	$(BUILD)/langimg/src/langimg/raceend.o \
+	$(BUILD)/langimg/src/langimg/raceplaces.o \
+	$(BUILD)/langimg/src/langimg/racesetup.o \
+	$(BUILD)/langimg/src/langimg/racebikes.o \
 	$(BUILD)/langimg/src/langimg/chunk_41.o \
 	$(BUILD)/langimg/src/langimg/chunk_42.o \
 	$(BUILD)/langimg/src/langimg/chunk_44.o \

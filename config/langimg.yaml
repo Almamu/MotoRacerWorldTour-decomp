@@ -93,18 +93,18 @@ segments:
       - [0x337F8, cpp, modulerunner] # 80044FE8: the module runner (chunk_24's tail and chunk_26's head: one file)
       - [0x34FC8, cpp, modulemenu] # 800467B8: CModuleMenu (chunk_26's tail and chunk_27: one file)
       - [0x3723C, cpp, modulemr3] # 80048A2C: CModuleMr3, the first part of its file (27a, 27b, 28)
-      - [0x383AC, cpp, chunk_29] # 80049B9C: chunk_28's tail and chunk_29's head (one file)
-      - [0x3A9CC, cpp, chunk_30] # 8004C1BC: chunk_29's tail, chunk_30 and chunk_31's head (one file)
-      - [0x3E698, cpp, chunk_31] # 8004FE88: from func_8004FE88 (its head is chunk_30's file's end)
-      - [0x3FD04, cpp, chunk_32] # 800514F4
-      - [0x41F04, cpp, chunk_33] # 800536F4
-      - [0x43CF0, cpp, chunk_34] # 800554E0
-      - [0x45CFC, cpp, chunk_35] # 800574EC
-      - [0x47BDC, cpp, chunk_36] # 800593CC
-      - [0x484E4, cpp, chunk_36b] # 80059CD4: -fno-gcse
-      - [0x486DC, cpp, chunk_36c] # 80059ECC: the race's places, ghosts, texts (chunk_36c and chunk_37's head: one file with 36 and 36b)
-      - [0x4AE18, cpp, chunk_37b] # 8005C608: the race module's start-up (chunk_37's tail and chunk_38's head: one file)
-      - [0x4C380, cpp, chunk_38] # 8005DB70
+      - [0x383AC, cpp, raceslots] # 80049B9C: chunk_28's tail and chunk_29's head (one file)
+      - [0x3A9CC, cpp, racecamera] # 8004C1BC: chunk_29's tail, chunk_30 and chunk_31's head (one file)
+      - [0x3E698, cpp, raceentry] # 8004FE88: from func_8004FE88 (its head is chunk_30's file's end)
+      - [0x3FD04, cpp, racedraw] # 800514F4
+      - [0x41F04, cpp, raceframe] # 800536F4
+      - [0x43CF0, cpp, raceclock] # 800554E0
+      - [0x45CFC, cpp, racestep] # 800574EC
+      - [0x47BDC, cpp, racing] # 800593CC
+      - [0x484E4, cpp, raceend] # 80059CD4: -fno-gcse
+      - [0x486DC, cpp, raceplaces] # 80059ECC: the race's places, ghosts, texts (chunk_36c and chunk_37's head: one file with 36 and 36b)
+      - [0x4AE18, cpp, racesetup] # 8005C608: the race module's start-up (chunk_37's tail and chunk_38's head: one file)
+      - [0x4C380, cpp, racebikes] # 8005DB70
       - [0x51650, cpp, chunk_41] # 80062E40: a bike model's base class (chunk_38's tail and chunk_41's head: one file)
       - [0x52B50, cpp, chunk_42] # 80064340: its derived class (chunk_41's tail, chunk_42, chunk_43, chunk_44's head: one file)
       - [0x57F7C, cpp, chunk_44] # 8006976C: MotorApplySetup
@@ -162,14 +162,14 @@ segments:
       - [0xA5AE8, .rodata, bike] # 800B72D8
       - [0xA5B00, .rodata, scene] # 800B72F0
       - [0xA5C9C, .rodata, modulerunner] # 800B748C
-      - [0xA5CE8, .rodata, chunk_29] # 800B74D8
-      - [0xA5D80, .rodata, chunk_30] # 800B7570
-      - [0xA5DC0, .rodata, chunk_31] # 800B75B0
-      - [0xA5DF8, .rodata, chunk_32] # 800B75E8
-      - [0xA5E84, .rodata, chunk_33] # 800B7674
-      - [0xA5EB8, .rodata, chunk_35] # 800B76A8
-      - [0xA5EF8, .rodata, chunk_36c] # 800B76E8
-      - [0xA5F58, .rodata, chunk_38] # 800B7748
+      - [0xA5CE8, .rodata, raceslots] # 800B74D8
+      - [0xA5D80, .rodata, racecamera] # 800B7570
+      - [0xA5DC0, .rodata, raceentry] # 800B75B0
+      - [0xA5DF8, .rodata, racedraw] # 800B75E8
+      - [0xA5E84, .rodata, raceframe] # 800B7674
+      - [0xA5EB8, .rodata, racestep] # 800B76A8
+      - [0xA5EF8, .rodata, raceplaces] # 800B76E8
+      - [0xA5F58, .rodata, racebikes] # 800B7748
       - [0xA5F6C, .rodata, chunk_41] # 800B775C
       - [0xA5F8C, .rodata, chunk_42] # 800B777C
       - [0xA5FC4, .rodata, chunk_48] # 800B77B4
@@ -227,18 +227,18 @@ segments:
       - [0xB3780, .sdata, gamemenu] # 800C4F70
       - [0xB3EC0, .sdata, modulemenu] # 800C56B0
       - [0xB461C, .sdata, modulemr3] # 800C5E0C
-      - [0xB4738, .sdata, chunk_29] # 800C5F28
-      - [0xB4D28, .sdata, chunk_30] # 800C6518
-      - [0xB4EFC, .sdata, chunk_30] # 800C66EC: the old chunk_31 head's data
-      - [0xB4F24, .sdata, chunk_31] # 800C6714
-      - [0xB4F6C, .sdata, chunk_32] # 800C675C
-      - [0xB4F80, .sdata, chunk_33] # 800C6770
-      - [0xB5028, .sdata, chunk_34] # 800C6818
-      - [0xB50BC, .sdata, chunk_35] # 800C68AC
-      - [0xB511C, .sdata, chunk_36c] # 800C690C
-      - [0xB52C8, .sdata, chunk_37b] # 800C6AB8
-      - [0xB52D8, .sdata, chunk_37b] # 800C6AC8
-      - [0xB52F0, .sdata, chunk_38] # 800C6AE0
+      - [0xB4738, .sdata, raceslots] # 800C5F28
+      - [0xB4D28, .sdata, racecamera] # 800C6518
+      - [0xB4EFC, .sdata, racecamera] # 800C66EC: the old chunk_31 head's data
+      - [0xB4F24, .sdata, raceentry] # 800C6714
+      - [0xB4F6C, .sdata, racedraw] # 800C675C
+      - [0xB4F80, .sdata, raceframe] # 800C6770
+      - [0xB5028, .sdata, raceclock] # 800C6818
+      - [0xB50BC, .sdata, racestep] # 800C68AC
+      - [0xB511C, .sdata, raceplaces] # 800C690C
+      - [0xB52C8, .sdata, racesetup] # 800C6AB8
+      - [0xB52D8, .sdata, racesetup] # 800C6AC8
+      - [0xB52F0, .sdata, racebikes] # 800C6AE0
       - [0xB5E54, .sdata, chunk_41] # 800C7644
       - [0xB5E94, .sdata, chunk_42] # 800C7684
       - [0xB5EAC, .sdata, hud] # 800C769C: the HUD items' vtables
@@ -275,12 +275,12 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CAB68, name: gamemenu }
       - { start: 0xB8758, type: .sbss, vram: 0x800CABC0, name: modulerunner }
       - { start: 0xB8758, type: .sbss, vram: 0x800CAE90, name: modulemr3 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB1C0, name: chunk_29 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB2F0, name: chunk_30 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB368, name: chunk_32 }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB3A0, name: chunk_36c }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB3C8, name: chunk_37b }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CB410, name: chunk_38 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB1C0, name: raceslots }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB2F0, name: racecamera }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB368, name: racedraw }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB3A0, name: raceplaces }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB3C8, name: racesetup }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CB410, name: racebikes }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB428, name: chunk_42 }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB478, name: hud }
       - { start: 0xB8758, type: .sbss, vram: 0x800CB5D0, name: chunk_46 }
