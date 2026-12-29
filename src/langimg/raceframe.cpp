@@ -129,18 +129,18 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     gFontColour = 0xFFFFFF;
     FontSetColour();
   }
-  FontDraw((Font *)gRaceFont1, Text(0x32), x, y, h);
+  ((Font *)gRaceFont1)->Draw(Text(0x32), x, y, h);
   if (gFontColour != 0xFFFF) {
     gFontColour = 0xFFFF;
     FontSetColour();
   }
   y += h[3];
   IntToStr(buf, l->m_points);
-  FontDraw((Font *)gRaceFont3, buf, x, y, h);
+  ((Font *)gRaceFont3)->Draw(buf, x, y, h);
   if (l->m_pointsToAdd > 0) {
     y += h[3];
     IntToStr(buf, l->m_pointsToAdd);
-    FontDraw((Font *)gRaceFont1, buf, x, y, h);
+    ((Font *)gRaceFont1)->Draw(buf, x, y, h);
   }
   ((TrickMsg *)gTrickMsg)->Draw(a, l);
 }

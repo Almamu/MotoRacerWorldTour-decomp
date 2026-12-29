@@ -83,7 +83,7 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
     if (k != -1) {
       tex = (u8 *)gVrmTable[k];
     }
-    sw = FontTextWidth((Font *)gRaceFont0, "1  00 : 00");
+    sw = ((Font *)gRaceFont0)->TextWidth("1  00 : 00");
     tw = 0;
     th = 0;
     fh = *gRaceFont1;
@@ -234,7 +234,7 @@ void RaceGap::Draw(int i) {
     {
       int *f = &(&gRaceFont0)[m_font[i]];
 
-      FontDraw((Font *)*f, m_text[i], x + m, y + 3, (short *)r);
+      ((Font *)*f)->Draw(m_text[i], x + m, y + 3, (short *)r);
     }
     /* the width read, then copied (the original's lh $v0, addu $t1,
      * $v0); v kept to the end by its dead store below */
@@ -481,7 +481,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
       gFontColour = 0xFFFFFF;
       FontSetColour();
     }
-    FontDraw((Font *)gRaceFont1, m_text[i], x, y, 0);
+    ((Font *)gRaceFont1)->Draw(m_text[i], x, y, 0);
     if (m_image[i]) {
       u8 *m = (u8 *)m_image[i];
       int w = (m[4] - m[0] + 1) >> 1;
@@ -520,8 +520,8 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
         }
         // The font by its byte offset: as (&gRaceFont0)[f] the table's
         // address is set up before f * 4 (3 off)
-        FontDraw(*(Font **)((char *)&gRaceFont0 + (f << 2)), buf, x + w, y + hh,
-                 0);
+        (*(Font **)((char *)&gRaceFont0 + (f << 2)))
+            ->Draw(buf, x + w, y + hh, 0);
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
@@ -685,8 +685,8 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
       int ox = gScreen->m_left;
       int oy = gScreen->m_top;
 
-      FontDraw((Font *)gRaceFont0_far[o->m_18.font], f, x + ox, y + oy,
-               (short *)o);
+      ((Font *)gRaceFont0_far[o->m_18.font])
+          ->Draw(f, x + ox, y + oy, (short *)o);
       o->m_x -= ox;
       o->m_y -= oy;
     }
@@ -1013,7 +1013,7 @@ void PauseTextDraw(void) {
       int x = gScreen->m_cx;
       int y = gScreen->m_innerH;
 
-      FontDraw((Font *)font, &gTextBuf, x, y / 2, 0);
+      ((Font *)font)->Draw(&gTextBuf, x, y / 2, 0);
     }
   }
 }
@@ -2022,14 +2022,15 @@ extern "C" void Mr3PicDraw(Mr3Pic *o) {
     FontSetColour();
   }
   gFontFlags = 16;
-  FontDraw((Font *)o->m_font1, o->m_line1, x, y, 0);
+  ((Font *)o->m_font1)->Draw(o->m_line1, x, y, 0);
   gFontFlags = 0;
   {
     // left read before the call: sched1 then places gScreen's load between
     // m_font2 and m_line2, as the original (group D47)
     int l = gScreen->m_left;
-    FontDraw((Font *)o->m_font2, o->m_line2, o->m_lines.vz + l + o->m_line2Dx,
-             o->m_lines.pad + gScreen->m_top, 0);
+    ((Font *)o->m_font2)
+        ->Draw(o->m_line2, o->m_lines.vz + l + o->m_line2Dx,
+               o->m_lines.pad + gScreen->m_top, 0);
   }
 }
 

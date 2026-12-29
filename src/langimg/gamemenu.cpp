@@ -307,18 +307,19 @@ int CModuleGameMenu::InitScene(int *a) {
 void CModuleGameMenu::LoadFonts() {
   int v;
 
-  FontSetKerning((Font *)gVrmTable[17],
-                 (u16)NameListFind((NameList *)gKernTables, "CENTURGI"), 0x15E);
+  ((Font *)gVrmTable[17])
+      ->SetKerning((u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
+                   0x15E);
   v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
-  FontSetKerning((Font *)gVrmTable[18], v, 1000);
-  FontSetKerning((Font *)gVrmTable[19], v, 1000);
-  gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
-  KeyTableAlloc(gFontTable, 5);
-  KeyTableAdd(gFontTable, (int)gVrmTable[17], 0);
-  KeyTableAdd(gFontTable, (int)gVrmTable[18], 0);
-  KeyTableAdd(gFontTable, (int)gVrmTable[19], 0);
-  KeyTableAdd(gFontTable, (int)gVrmTable[16], 0);
-  KeyTableAdd(gFontTable, (int)gVrmTable[20], 0);
+  ((Font *)gVrmTable[18])->SetKerning(v, 1000);
+  ((Font *)gVrmTable[19])->SetKerning(v, 1000);
+  gFontTable = new KeyTable;
+  gFontTable->Alloc(5);
+  gFontTable->Add((int)gVrmTable[17], 0);
+  gFontTable->Add((int)gVrmTable[18], 0);
+  gFontTable->Add((int)gVrmTable[19], 0);
+  gFontTable->Add((int)gVrmTable[16], 0);
+  gFontTable->Add((int)gVrmTable[20], 0);
   m_scene->SetupEnd();
   CModuleGameMenu::SetupScene();
 }
@@ -367,7 +368,7 @@ void CModuleGameMenu::Stop() {
   OptionBindingsFree();
   FreeScene();
   if (gFontTable) {
-    KeyTableDelete(gFontTable, 3);
+    delete gFontTable;
     gFontTable = 0;
   }
 }

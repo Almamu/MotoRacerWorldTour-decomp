@@ -55,7 +55,7 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `KeyTableFind`, `KeyTableFirstFree`, `KeyTableKey` | match | the list: a key's index, the first empty place, an entry |
+| `KeyTable::Find`, `KeyTable::FirstFree`, `KeyTable::Key` | match | the list: a key's index, the first empty place, an entry |
 | `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
 | `ModelCellsInit`, `ModelCellsDelete` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
 | `ModelMeshInit` to `ModelMeshDelete` | match | the object's constructor, reset, release and destructor |

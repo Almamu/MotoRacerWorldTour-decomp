@@ -928,7 +928,7 @@ void TrackRecordsDraw(int a) {
       do {
         n = b->m_a.m_best[i].m_name;
       } while (0);
-      FontDrawText(font, n, 0x1E, i * 10 + 0x5B);
+      font->DrawText(n, 0x1E, i * 10 + 0x5B);
       Colour29(0xFFFFFF);
       t = b->m_a.m_best[i].m_value;
       if (t != -1) {
@@ -948,11 +948,11 @@ void TrackRecordsDraw(int a) {
       } else {
         sprintf(buf, gRecordNoShortText);
       }
-      FontDrawText(font, buf, 0x46, i * 10 + 0x5B);
+      font->DrawText(buf, 0x46, i * 10 + 0x5B);
     }
     if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
       Colour29(0xFFFF);
-      FontDrawText(font, b->m_a.m_one.m_name, 0x1E, 0xAA);
+      font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
       if (b->m_a.m_one.m_value != -1) {
         int m, s, c;
 
@@ -962,7 +962,7 @@ void TrackRecordsDraw(int a) {
         sprintf(buf, gRecordNoTimeText);
       }
       Colour29(0xFFFFFF);
-      FontDrawText(font, buf, 0x46, 0xAA);
+      font->DrawText(buf, 0x46, 0xAA);
     }
     d->EndFrame();
     d->Entry7();

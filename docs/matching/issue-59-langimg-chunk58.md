@@ -425,7 +425,7 @@ and `free` declarations went (`psyq.h` has them).
 ## Group D4b
 
 `StartLightsDraw` (88 aligned): ui.h's `ADD_PRIM` redefined in this chunk
-as a plain `{ }` block (what matched chunk_55's `FontDrawEditing`): 107,
+as a plain `{ }` block (what matched chunk_55's `Font::DrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `Particles::Draw`, chunk_65's
 `RndDrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
@@ -919,7 +919,7 @@ The prologue is the original's now:
 Left (6, all in the text): the four loads of the first line's position
 take `vx`/`left` and `vy`/`top` in each other's registers (`$a2`/`$a0`,
 `$a1`/`$v0`; the original's `$a0`/`$a2`, `$v0`/`$a1`), and the second
-`FontDraw` reads `m_34` before `gScreen`. Tried: the sums the other way
+`Font::Draw` reads `m_34` before `gScreen`. Tried: the sums the other way
 round, `y` first, `gScreen` in a local, the fields in locals, `bx`/`by`
 or `mx`/`my` set again (6 to 52); the second line's sums in `x`/`y` or
 through a local `gScreen`: 6.

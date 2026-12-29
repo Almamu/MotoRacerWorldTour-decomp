@@ -182,7 +182,7 @@ int HudText::DrawAt(int a, short *h) {
         gFontGrey = m_drawLevel;
         FontSetColour();
       }
-      FontDraw((Font *)font, (char *)m_text, m_sx, m_sy, h);
+      ((Font *)font)->Draw((char *)m_text, m_sx, m_sy, h);
     }
   }
   return r;
@@ -796,8 +796,8 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
         f = 0;
       }
       s->m_item->MoveTo(x, s->m_item->m_y, 0, (short)f);
-      p->m_10 = FontTextWidth((Font *)gVrmTable[p->m_item->m_font],
-                              (char *)p->m_item->m_text);
+      p->m_10 = ((Font *)gVrmTable[p->m_item->m_font])
+                    ->TextWidth((char *)p->m_item->m_text);
       m_nextX = 0;
       if (p) {
         m_nextX = p->m_x + p->m_10 + 10;

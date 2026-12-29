@@ -916,10 +916,10 @@ void MenuStartHandle(Scene *m) {
 void MenuStartDraw(void) {
   if (gGameCheats & 2) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
-    int h = KeyTableKey(gFontTable, 1);
+    int h = gFontTable->Key(1);
 
     gFontFlags = 0x210;
-    FontDrawText((Font *)h, s, 0x100, 0x100);
+    ((Font *)h)->DrawText(s, 0x100, 0x100);
   }
 }
 
