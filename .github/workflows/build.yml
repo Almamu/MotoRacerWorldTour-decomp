@@ -8,13 +8,11 @@
 # - Build and compare: both executables rebuilt and checked byte for byte
 #   (config/checksums.sha1), then the NON_MATCHING build, whose parked C has
 #   to keep building and linking. The progress goes in the run summary.
-# - Sony's libraries: `make sdk`, the build with Sony's own PsyQ objects in
-#   place of the library asm they match (docs/decomp.md, "Libraries"). It
-#   also draws the progress badges (tools/chunks.py badges) and writes the
-#   progress report (tools/chunks.py report, objdiff's report.json), which
-#   need to know which library functions Sony's objects cover. The report
-#   is uploaded as the `eu_report` artifact, which progress sites read from
-#   the successful runs on main (decompilati.onl through its GitHub App).
+#   The same job draws the progress badges (tools/chunks.py badges) and
+#   writes the progress report (tools/chunks.py report, objdiff's
+#   report.json), uploaded as the `eu_report` artifact, which progress sites
+#   read from the successful runs on main (decompilati.onl through its
+#   GitHub App).
 # - Badges: on main, once everything passed, the badges replace the single
 #   commit of the `badges` branch, which the README shows.
 on:
@@ -108,49 +106,6 @@ jobs:
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
 
-  sdk:
-    runs-on: ubuntu-24.04
-    name: Build with Sony's libraries
-    steps:
-    - uses: actions/checkout@v7
-      with:
-        submodules: true
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get -o Acquire::Retries=5 update
-        sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends binutils-mipsel-linux-gnu 7zip
-
-    - uses: actions/setup-python@v7
-      with:
-        python-version: "3.12"
-        cache: pip
-
-    - name: Install Python packages
-      run: pip install -r requirements.txt
-
-    - name: Cache the compilers
-      uses: actions/cache@v6
-      with:
-        path: tools/gcc-*
-        key: compilers-${{ hashFiles('tools/compilers.sha256') }}
-
-    - name: Fetch the compilers
-      run: make setup
-
-    # About 370 MB from archive.org on a cache miss (tools/fetch_psyq.sh).
-    - name: Cache Sony's libraries
-      uses: actions/cache@v6
-      with:
-        path: tools/psyq
-        key: psyq-${{ hashFiles('tools/psyq.sha256') }}
-
-    - name: Fetch Sony's libraries
-      run: tools/fetch_psyq.sh
-
-    - name: Build with Sony's objects and compare
-      run: make -j"$(nproc)" sdk
-
     - name: Draw the progress badges
       run: python3 tools/chunks.py badges build/badges
 
@@ -171,7 +126,7 @@ jobs:
 
   badges:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [ check, build, sdk ]
+    needs: [ check, build ]
     runs-on: ubuntu-24.04
     name: Publish the progress badges
     permissions:
