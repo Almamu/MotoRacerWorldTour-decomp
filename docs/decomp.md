@@ -417,6 +417,7 @@ destructor doesn't store the vtable pointer as GCC's would (the ones that
 were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
 OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
+<<<<<<< HEAD
 the constructor called by its symbol: `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".) The race's: `SeatInit` and
@@ -431,6 +432,17 @@ only once those members' classes have them. bikesound.cpp's
 `gSndWorld` too, which needs `SfxWorld` written as the sound library's
 world class (its arrays' elements' empty constructors, `SndWorldInit` its
 constructor).
+=======
+the constructor called by its symbol: `gDisplayTable`, the world views, the
+module runner; hud.cpp's `gHudTexts` and `gHudSprites` built by placement new:
+with `-fconserve-space` maspsx_plus's reversed GCC order puts both sentries
+before both objects, where the original's `.sbss` has `gHud`, `gHudTexts`,
+the sprites' sentry, `gHudSprites`, the texts' sentry). `MeshFaceInit` (scenelayer.cpp)
+returns its quad through the hidden pointer, a by-value return or
+`MeshFace`'s constructor; racepanel.cpp's shadows call it so by its symbol
+(`MeshFaceInit56`) until mesh.h's `MeshFace` gets one. (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
+where GCC puts one: "Vtables".)
+>>>>>>> 83e64e25 (Why hud.cpp's counter-built statics stay hand-written)
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
 build/langimg.elf`) after `make`, at the function's address. For
