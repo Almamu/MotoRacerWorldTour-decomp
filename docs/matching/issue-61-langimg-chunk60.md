@@ -254,7 +254,7 @@ and `WorldViewAddSector` are as far off with it as before (41 and 121).
 ## Wave 4g: register priorities from the dumps
 
 - `WorldViewDraw` (4 off): the same kind of copy as chunk_72's
-  `GameStateSeriesStart`. The original copies the first maximum into `$a0` and
+  `GameState::SeriesStart`. The original copies the first maximum into `$a0` and
   compares the quotient against the copy; written that way
   (`k = s; if (t < k) t = k;`) cse drops the copy, whatever variable it's
   in (a fresh block-local one, or one of the function's earlier ones).

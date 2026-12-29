@@ -1337,7 +1337,7 @@ int GameSetup(void) {
   HudListAlloc(gHud, 0x40);
   HudTextPoolAlloc(&gHudTexts, 0x10, 0x400);
   r = DbLoad();
-  GameStateSetFlagPtrs((GameState *)&gGameStateSmall);
+  ((GameState *)&gGameStateSmall)->SetFlagPtrs();
   if (r) {
     if (gTrackList->m_count == 0x12) {
       int i;

@@ -147,7 +147,7 @@ int CModuleMr3::RaceInit() {
     m_replaying = 1;
   } else {
     if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
-      GameStateClearPlaces((GameState *)&gGameStateSmall);
+      ((GameState *)&gGameStateSmall)->ClearPlaces();
     }
     StoreEntryOrder();
     r0 = 1;

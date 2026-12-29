@@ -168,7 +168,7 @@ through `addiu $t0, $zero, -0x1` and builds two formats' `%hi` in `$t0`
 inside its loop. With the flag all three are hoisted and reloaded into
 `$t0`, as the original (6 off to 7: the hoisted constants then lengthen the
 loop counter's life, and it swaps saved registers with a pointer).
-So does chunk_61: `SceneLayerDraw` keeps its packet codes (0x04000000,
+So does chunk_61: `SceneLayer::Draw` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
 So does chunk_46 (was chunk_47): `TrackSectionWalk`'s first walk back keeps its -1 in `$s1`
@@ -917,8 +917,8 @@ assembler's expansion of an `lw x` GCC emitted for a global it thought
 small (a scalar; chunk_71). Worth checking first when a parked function's
 registers are off around a global's load: chunk_72's `gSeriesTable`
 (`lui $v0`, `lw $a0, %lo(gSeriesTable)($v0)`) was still `extern int *`;
-as `extern int *gSeriesTable[]` read as `*gSeriesTable[0]`, `GameStateSeriesNext`
-(32 off) and `GameStateSeriesStart` (14 off) matched. chunk_71's
+as `extern int *gSeriesTable[]` read as `*gSeriesTable[0]`, `GameState::SeriesNext`
+(32 off) and `GameState::SeriesStart` (14 off) matched. chunk_71's
 `GameStateCurrentName` the same (`gTrackList`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
@@ -989,7 +989,7 @@ Where the rest of the chunk needs the global with its real type, a second
 declaration of the same symbol through an `asm` label is the small one:
 `extern int D_800D4898_s asm("gGameState");`, passed as `(Card72
 *)&D_800D4898_s`. chunk_72's `GameInit` passes the cards' state to
-`GameStateReset`: as one `la` its address can't go into the call's delay
+`GameState::Reset`: as one `la` its address can't go into the call's delay
 slot, which takes the constant set after it, as the original's.
 
 ### Arrays small to cc1 only (`-G` for the compiler, not the assembler)
@@ -2917,7 +2917,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   expression (`while (({ ...; !in; })))`) the flag is made a value
   (`sltiu`) before it's tested.
 - **A field stored before the pointer is copied.** chunk_45's
-  `SceneSoundSetStart` links free nodes into a list in a loop: `nd->m_next =
+  `SceneSoundSet::Start` links free nodes into a list in a loop: `nd->m_next =
   prev; nd->m_0C = 0; prev = nd;` matched; with the clear after `prev =
   nd;` the loop pass made a pointer of its own for the field, stepped
   with the node's, which the original doesn't have (44 off).
@@ -3544,7 +3544,7 @@ shows what was rolled.
   hoisted pseudo becomes a copy of the giv, which global alloc leaves
   without a register. Rows stepped by hand (`oy += h2`), `oy = y * h2` per
   row, or a row-local copy (`int cy = oy;`) are all folded and keep no
-  copy. chunk_61b's `SceneLayerDraw`, its fading grid (group D39, 101 to 86
+  copy. chunk_61b's `SceneLayer::Draw`, its fading grid (group D39, 101 to 86
   aligned with a greedy sweep after it).
 
 ### Temporaries and folding
@@ -7708,7 +7708,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   (`$a0`-`$t6`), the source had one variable for both: used in two cases,
   it is a global pseudo, and global alloc places it after local alloc has
   filled the block, so it takes what is left (block-local, it went in
-  first and took `$a3`). chunk_61b's `SceneLayerDraw` (group D93, 82
+  first and took `$a3`). chunk_61b's `SceneLayer::Draw` (group D93, 82
   aligned to matching): `int px, py;` at function scope moved the fixed
   kind's registers and the chain after them (the tile pointer, two
   constants) onto the original's. It only paid off once the fading
@@ -8315,7 +8315,7 @@ two (or two merged into one).
   of the inline used at that call (chunk_34's `CountPlayers34b`, its count
   in `$a1`: `CModuleMr3::RaceOver` 120 to 110). Pins hurt where the value is a
   loop's hoisted constant: written as pinned locals set before the loop
-  (chunk_61b's `SceneLayerDraw`, five constants in the original's saved
+  (chunk_61b's `SceneLayer::Draw`, five constants in the original's saved
   registers) the parameter moved and the count went from 104 to 163
   (group D21).
 - **A pinned copy of a parameter that doesn't take: OPAQUE after it.**
@@ -8733,7 +8733,7 @@ two (or two merged into one).
   from 26 to 153-167 aligned, 7 to 11 instructions longer: the allocation
   around it changes wholesale. Pins work best on temporaries.
 - **A pointer set after the loop's hoisted constants: index, don't step.**
-  In chunk_61b's `SceneLayerDraw` the original sets the tiles' pointer
+  In chunk_61b's `SceneLayer::Draw` the original sets the tiles' pointer
   (`addiu $s2, $s0, 0x60`) after the constants loop.c hoisted out of the
   tile loop; a pointer variable set before the loop and stepped at its end
   is set before them, whatever register it's pinned to. `Tile61 *t =
@@ -8959,7 +8959,7 @@ two (or two merged into one).
   plain, 179 with all three plain).
 - **An OR's operands in locals to keep their grouping.** GCC reassociates
   `(a << 16) | ((b << 8) | C) | d` and ORs the constant into the first
-  operand. chunk_61b's `SceneLayerDraw` ORs its code into the green, then
+  operand. chunk_61b's `SceneLayer::Draw` ORs its code into the green, then
   that into the blue: `u32 b2 = a << 16; u32 c = (b << 8) | C; p[1] = b2 |
   c | d;` keeps it so, and lets two arms that differ only in `C`
   cross-jump from the OR on (group D32; `c` alone in a local is worse).
@@ -9062,7 +9062,7 @@ two (or two merged into one).
   `andi`, then `bnez` past the work, and GCC gives `xori`/`andi`/`beqz`
   for `if (!((f >> 1) & 1)) {...}`, write the test the other way with an
   empty body: `if ((f >> 1) & 1) {} else if (k < 2) {...}`. In chunk_71's
-  `GameStateChampRaceDone` that also gave the original's two saved registers (14
+  `GameState::ChampRaceDone` that also gave the original's two saved registers (14
   off to 0, with the flags word a `u32` for the `srl`).
 - **Case labels inside a fall-through chain.** When a jump table sends
   cases to different points of one run of tests (`if (r == 7) ...; if (r
@@ -9119,7 +9119,7 @@ two (or two merged into one).
   $v0, 2`; through an inline function (`static inline int OtZ61(int z)`)
   the 1 is a pseudo by then and stays in a register for the test
   (`addiu $a0, $zero, 1`, `slt $v1, $a0, $v0`), as chunk_61's
-  `SceneLayerDraw` has it for its ordering table entry.
+  `SceneLayer::Draw` has it for its ordering table entry.
 - **A flag set on every path before its `goto`.** The same function leaves
   its loop when a pool is empty, from any of four cases, and sets a flag.
   With `fail = 1;` once at the label the flag had three references and

@@ -440,19 +440,18 @@ int RaceSettingsFromMenu(void) {
   gGameMode = *(volatile int *)((k << 2) + (char *)gSettingsGameModes);
   gGameAiSkill = 0;
   if (gGameMode == 4) {
-    GameStateSeriesStart((GameState *)&gGameStateSmall);
+    ((GameState *)&gGameStateSmall)->SeriesStart();
   } else if (gGameMode == 8) {
     int n = t->m_curChamp;
 
     do {
-      GameStateChampChoose((GameState *)&gGameStateSmall, n,
-                           gGameChamps[n * 5]);
+      ((GameState *)&gGameStateSmall)->ChampChoose(n, gGameChamps[n * 5]);
     } while (0);
   } else if (k == 1) {
-    GameStateClearPoints((GameState *)&gGameStateSmall);
-    GameStateClearWins((GameState *)&gGameStateSmall);
+    ((GameState *)&gGameStateSmall)->ClearPoints();
+    ((GameState *)&gGameStateSmall)->ClearWins();
   }
-  GameStateClearPlaces((GameState *)&gGameStateSmall);
+  ((GameState *)&gGameStateSmall)->ClearPlaces();
   return 1;
 }
 
@@ -563,7 +562,7 @@ int RaceChooseTrack(void) {
     int n, i;
     int *p, *q;
 
-    GameStateClearPlaces((GameState *)&gGameStateSmall);
+    ((GameState *)&gGameStateSmall)->ClearPlaces();
     if (gGameTwoPlayers == ok) {
       GameModeForTrack(t->m_curTrack[1], 1);
     }
@@ -714,7 +713,7 @@ int RacePostModules(void) {
   int one;
 
   one = 1;
-  GameStateNop((GameState *)&gGameStateSmall);
+  ((GameState *)&gGameStateSmall)->Nop();
   gRaceArgsKind = RaceTrackKind(gGameTrack);
   n1 = 0;
   n3 = 0;

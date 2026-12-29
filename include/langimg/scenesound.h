@@ -8,7 +8,9 @@
 // playing is a list of voices, each going through its definitions in turn
 // with their values spread at random, and stepped each frame through its
 // attack, hold, release and repeats, its volume and pitch from its distance
-// to the listener. Plain names: no class is known.
+// to the listener. SceneSounds, SceneSoundSet and SceneSoundList are
+// placeholder names (their functions methods; SceneSoundsSetup, SceneSoundsStop
+// and SceneSoundsFreeIn, on the array of two sets, stay plain).
 
 #include "common.h"
 #include "langimg/camera.h"
@@ -87,17 +89,38 @@ struct SceneSoundDef {
   u8 *m_banks;   // a SceneSoundBank for each voice
 };
 
+#ifdef __cplusplus
+}
+#endif
+
+struct SfxWorld;
+
 // A sound playing (0xC bytes): what for, and its voices
 struct SceneSoundList {
   Cobjet *m_obj;
   SceneSoundDef *m_def;
   SceneSoundVoice *m_first;
+
+  void Clear();
+  void Free(); // its voices stopped and given back
+  void Set(Cobjet *c, SceneSoundDef *e, SceneSoundVoice *n);
+  int Used();
+  void Setup();
+  void Stop();
+  void Trigger();
+  void Update(Camera *cam);
 };
 
 // A player's set (0x4C0 bytes): 16 voices and 16 sounds
 struct SceneSoundSet {
   SceneSoundVoice m_voices[16];
   SceneSoundList m_lists[16];
+
+  void Setup();
+  void Stop();
+  int Start(Cobjet *c, SceneSoundDef *e); // the list's index, or -1
+  void FreeFor(Cobjet *c);
+  void Update(Camera *cam);
 };
 
 // A group of the engine's sounds by name, and their handles (0x40 bytes)
@@ -123,41 +146,29 @@ struct SceneSounds {
   SceneSoundData *m_data;
   int m_984;     // no use as a field (only its place in the struct)
   short *m_byId; // by the engine's sound id, the sound, or -1
+
+  void Resolve(SfxWorld *a);
+  int StartIn(Cobjet *s, int i);
+  int Start(Cobjet *s); // in both sets
+  void Free(Cobjet *a);
+  void Update(int i, Camera *cam);
+  void Trigger(int k);
 };
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern SceneSounds *gSceneSounds;
 extern int gSceneSoundPlayer; // the set being updated, or -1
 
-struct SfxWorld;
-
 void SceneSoundDataResolve(SceneSoundData *s,
                            SfxWorld *a); // the groups' names to handles
 void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b);
-void SceneSoundListClear(SceneSoundList *h);
-void SceneSoundListFree(SceneSoundList *h); // its voices stopped and given back
-void SceneSoundListSet(SceneSoundList *h, Cobjet *c, SceneSoundDef *e,
-                       SceneSoundVoice *n);
-int SceneSoundListUsed(SceneSoundList *h);
-void SceneSoundListSetup(SceneSoundList *h);
-void SceneSoundListStop(SceneSoundList *h);
-void SceneSoundListTrigger(SceneSoundList *h);
-void SceneSoundListUpdate(SceneSoundList *h, Camera *cam);
-void SceneSoundSetSetup(SceneSoundSet *b);
-void SceneSoundSetStop(SceneSoundSet *b);
-int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c,
-                       SceneSoundDef *e); // the list's index, or -1
-void SceneSoundSetFreeFor(SceneSoundSet *b, Cobjet *c);
-void SceneSoundSetUpdate(SceneSoundSet *b, Camera *cam);
-void SceneSoundsResolve(SceneSounds *o, SfxWorld *a);
 // These three take the sounds as their two sets (m_sets)
 void SceneSoundsSetup(SceneSoundSet *b);
 void SceneSoundsStop(SceneSoundSet *b);
 void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i);
-int SceneSoundsStartIn(SceneSounds *o, Cobjet *s, int i);
-int SceneSoundsStart(SceneSounds *o, Cobjet *s); // in both sets
-void SceneSoundsFree(SceneSounds *m, Cobjet *a);
-void SceneSoundsUpdate(SceneSounds *m, int i, Camera *cam);
-void SceneSoundsTrigger(SceneSounds *m, int k);
 void SceneSoundVoiceSetup(
     SceneSoundVoice *v); // from its bank's next definition
 void SceneSoundVoiceApply(SceneSoundVoice *v);

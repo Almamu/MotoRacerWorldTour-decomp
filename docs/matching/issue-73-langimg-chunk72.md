@@ -38,10 +38,10 @@ macro.
 
 | Function | State | Notes |
 |---|---|---|
-| `GameStateSeriesStart`, `GameStateSeriesNext` | parked | the file to start at; the next one: registers (14 and 32 off) |
-| `GameStateClearPoints` to `GameStateRank` | match | the slots cleared, sorted by their counts (`qsort`) |
-| `GameStateRankOf` | matches | a slot's index |
-| `GameStateSetFlagPtrs` to `RaceFlagsClear` | match | pointers, positions, the cards' first user |
+| `GameState::SeriesStart`, `GameState::SeriesNext` | parked | the file to start at; the next one: registers (14 and 32 off) |
+| `GameState::ClearPoints` to `GameState::Rank` | match | the slots cleared, sorted by their counts (`qsort`) |
+| `GameState::RankOf` | matches | a slot's index |
+| `GameState::SetFlagPtrs` to `RaceFlagsClear` | match | pointers, positions, the cards' first user |
 | `LoadingSpinnerDraw`, `ShowPicture` | match | the loading spinner; a picture shown |
 | `GameInit` | matches | the game started (group 5, wave 2) |
 | `func_800A1B4C` | matches | |
@@ -72,7 +72,7 @@ macro.
 
 ## Second pass
 
-- `GameStateRankOf`: the search walks a pointer down with a post-decrement in
+- `GameState::RankOf`: the search walks a pointer down with a post-decrement in
   the test (`if (*p-- == x)`), which puts the decrement in the compare's
   delay slot.
 - `LoadEntryData`: chunk_74's `CrcTableReset` is `void` (it was declared
@@ -97,7 +97,7 @@ macro.
 - `GameInit` (the game started: the cards, the GTE, the sound, the
   spinner, the display and its 49-argument layout call) is parked one
   instruction off: the original sets the 1 it keeps in `$s0` in the delay
-  slot of `GameStateReset`'s call; GCC puts it in `ResetCallback`'s, which
+  slot of `GameState::Reset`'s call; GCC puts it in `ResetCallback`'s, which
   shifts the rest.
 
 ## Inline helpers and small symbols
@@ -150,7 +150,7 @@ macro.
 ## Group 5, wave 2
 
 - `GameInit` (the game started) matches. The cards' state goes to
-  `GameStateReset` as one `la` through a second, small declaration of the
+  `GameState::Reset` as one `la` through a second, small declaration of the
   symbol (`extern int D_800D4898_s asm("gGameState");`, passed as `(Card72
   *)&D_800D4898_s`): a macro of two instructions can't go into the call's
   delay slot, so reorg takes the `1` kept in `$s0` from after the call, and
@@ -158,7 +158,7 @@ macro.
   and put its `addiu` in the slot. The last difference was `$v1` for
   `g->m_04` after `DisplayBase::MakeScreens`'s call: declared returning `int` (it ends
   with `ScreenList::Make`'s call, whose result it leaves in `$v0`), it matched.
-- `GameStateSeriesStart` (the file to start at) is still parked: the original copies
+- `GameState::SeriesStart` (the file to start at) is still parked: the original copies
   the clamp's upper bound (`*gSeriesTable - 1`, in `$v1`) to the result's
   register before the compare; GCC compares the result itself. A ternary,
   `if`/`else`, a `d` local for `gSeriesStartEntry[0]`, the compare's operands either
@@ -166,14 +166,14 @@ macro.
 
 ## Group 5, wave 4
 
-- Tried and failed: wave 3 went back to `GameStateSeriesStart` (14 off, the clamp's
+- Tried and failed: wave 3 went back to `GameState::SeriesStart` (14 off, the clamp's
   bound copied to the result's register before the compare) and
   `CharToSjis` (a character's glyph, 23 off, the endings' order) and got
   neither closer. Both are left for a fresh idea.
 
 ## Group 5, wave 5
 
-- `GameStateSeriesStart` (14 off): the original keeps the minimum's two values
+- `GameState::SeriesStart` (14 off): the original keeps the minimum's two values
   apart (`v` in `$v0`, set from `m` before the test, which then overwrites
   `m`'s `$v1`); GCC merges them. Ternaries (24), the minimum's branches
   either way round, `v` assigned first or the limit read once (all 14), and
@@ -181,7 +181,7 @@ macro.
 
 ## Wave 4g: register priorities from the dumps
 
-- `GameStateSeriesStart` (14 off): the original keeps the copy `v = m` (`$v0`
+- `GameState::SeriesStart` (14 off): the original keeps the copy `v = m` (`$v0`
   from `$v1`); here cse retargets `m`'s set to `v` and the copy goes
   (the `-da` dumps: it's there in `.jump`, gone in `.cse`). Written as
   `if (!(m < gSeriesStartEntry[0])) v = gSeriesStartEntry[0]; else v = m;` the copy and
@@ -199,11 +199,11 @@ macro.
   (58 off). The same happens with a result variable and an if/else, or
   `goto`. The original keeps that jump, so the test it jumps to isn't
   one cse could fold.
-- `GameStateSeriesStart` and `GameStateSeriesNext` match. Both load the file count
+- `GameState::SeriesStart` and `GameState::SeriesNext` match. Both load the file count
   through `gSeriesTable` split (`lui $v0`, then `lw $a0, %lo(...)($v0)`),
   which GCC does for an array, not for the `int *` it was declared as:
   with `extern int *gSeriesTable[];` read as `*gSeriesTable[0]`,
-  `GameStateSeriesNext` matched as it was written, and `GameStateSeriesStart` with the
+  `GameState::SeriesNext` matched as it was written, and `GameState::SeriesStart` with the
   copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
   was 24 off before). chunk_36b reads the same global (`CModuleMr3::EndMenuRanked`,
   `CModuleMr3::RaceReset`).

@@ -36,7 +36,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group C, continued
 
-- `GameStateChampRaceDone` (a file loaded from the card: its flags, the next
+- `GameState::ChampRaceDone` (a file loaded from the card: its flags, the next
   directory tried, the slot marked) is written and parked, 14 off. The
   current directory read once into a local for its two calls, and
   `gRaceVarBonusTrack` declared unsized (so its address is built as the
@@ -64,8 +64,8 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `ChampProgressInit` to `SoundSettingsApply` | match | constructors, the sound settings applied |
 | `GameStateCurrentName` | parked | the current cell's name: a register (third pass) |
 | `GameSettingsDefaults` | matches | the settings' defaults |
-| `GameSettingsInit` to `GameStateChampChoose` | match | the cards' state set up, reset, updated, a directory chosen |
-| `GameStateChampRaceDone` | matches | a file loaded from the card |
+| `GameSettingsInit` to `GameState::ChampChoose` | match | the cards' state set up, reset, updated, a directory chosen |
+| `GameState::ChampRaceDone` | matches | a file loaded from the card |
 
 - **Locals read first.** The four volume handlers matched with the menu
   and the key's code read into locals before anything else.
@@ -114,7 +114,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Inline helpers and small symbols
 
-- `GameStateChampRaceDone` (a file loaded from the card) matches. The test of the
+- `GameState::ChampRaceDone` (a file loaded from the card) matches. The test of the
   flags' bit 1 is an empty `if` with the work in its `else` (`if ((f >> 1) &
   1) {} else if (k < 2) ...`), which gives the original's `andi`, `bnez`
   and both saved registers; written `if (!(...))`, GCC used `xori` and
@@ -203,7 +203,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   `$a3`-`$t1`.
 - `RecordTable::Insert` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
   for the chunk (no other function in it changes; `-fno-cse-skip-blocks`
-  too would break `GameStateChampRaceDone`, so not chunk_72b's pair). The search
+  too would break `GameState::ChampRaceDone`, so not chunk_72b's pair). The search
   loops are written with gotos: the ascending one as `x = p->m_00; up: if
   (x < a) { p++; if (++i >= 5) goto out; x = p->m_00; if (!~x) goto end;
   goto up; }` (the compare computed before the jump back, as the

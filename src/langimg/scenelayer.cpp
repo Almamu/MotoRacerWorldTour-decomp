@@ -15,32 +15,31 @@
  * old chunk_61b's tail; docs/matching/issue-62-langimg-chunk61.md). Nothing
  * marks where its file ends. */
 
-void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d) {
-  z->m_tiles[0] = a;
-  z->m_tiles[1] = b;
-  z->m_tiles[2] = c;
-  z->m_mode = 1;
-  z->m_tiles[3] = d;
+void SceneLayer::SetTiles(int a, int b, int c, int d) {
+  m_tiles[0] = a;
+  m_tiles[1] = b;
+  m_tiles[2] = c;
+  m_mode = 1;
+  m_tiles[3] = d;
 }
 
-void SceneLayerSetColours(SceneLayer *z, int a, int *b, int *c, int *d,
-                          int *e) {
-  z->m_colours[0].w = *b;
-  z->m_colours[1].w = *c;
-  z->m_colours[2].w = *d;
-  z->m_colours[3].w = *e;
-  z->m_mode = a;
+void SceneLayer::SetColours(int a, int *b, int *c, int *d, int *e) {
+  m_colours[0].w = *b;
+  m_colours[1].w = *c;
+  m_colours[2].w = *d;
+  m_colours[3].w = *e;
+  m_mode = a;
 }
 
-void SceneLayerFadeTo(SceneLayer *z, int *a, int *b, int *c, int *d) {
-  z->m_to[0].w = *a;
-  z->m_to[1].w = *b;
-  z->m_to[2].w = *c;
-  z->m_to[3].w = *d;
-  z->m_from[0].w = z->m_colours[0].w;
-  z->m_from[1].w = z->m_colours[1].w;
-  z->m_from[2].w = z->m_colours[2].w;
-  z->m_from[3].w = z->m_colours[3].w;
+void SceneLayer::FadeTo(int *a, int *b, int *c, int *d) {
+  m_to[0].w = *a;
+  m_to[1].w = *b;
+  m_to[2].w = *c;
+  m_to[3].w = *d;
+  m_from[0].w = m_colours[0].w;
+  m_from[1].w = m_colours[1].w;
+  m_from[2].w = m_colours[2].w;
+  m_from[3].w = m_colours[3].w;
 }
 
 // ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
@@ -99,24 +98,24 @@ static inline int OtZ61(int z) {
 // original's oy in $s7 and its per-row copy on the stack (sw $s7, 0x18($sp) at
 // the inner loop's entry). Group D79 (86 -> 82 aligned): the scene's virtual
 // pinned to $v0, as the original's.
-void SceneLayerDraw(SceneLayer *z) {
+void SceneLayer::Draw() {
   int i;
   int x, y;
   int w;
   int ox, oy;
   int px, py;
 
-  if (z->m_mode == 0) {
+  if (m_mode == 0) {
     return;
   }
-  gDisplay->SelectScreen(z->m_screen);
-  switch (z->m_mode) {
+  gDisplay->SelectScreen(m_screen);
+  switch (m_mode) {
   case 1: {
-    if (!z->m_tiles[0] || !z->m_tiles[1] || !z->m_tiles[2] || !z->m_tiles[3]) {
+    if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       break;
     }
     for (i = 0; i < 4; i++) {
-      VrmTexture *t = ((VrmTexture **)z->m_tiles)[i];
+      VrmTexture *t = ((VrmTexture **)m_tiles)[i];
       u32 wh;
 
       y = 0;
@@ -126,22 +125,22 @@ void SceneLayerDraw(SceneLayer *z) {
       wh = (w & 0xFFFF) | (w << 16);
       do {
         for (x = 0; x < 10; x += 2) {
-          px = z->m_scrollX + (x - 2) * 64 + ox;
-          py = z->m_scrollY + (y - 2) * 64 + oy;
+          px = m_scrollX + (x - 2) * 64 + ox;
+          py = m_scrollY + (y - 2) * 64 + oy;
 
           u32 *p = (u32 *)gPacketNext;
 
           p[0] = 0x04000000;
-          if (z->m_blend & 4) {
-            u32 b2 = z->m_tint[2] << 16;
-            u32 c = (z->m_tint[1] << 8) | 0x66000000;
+          if (m_blend & 4) {
+            u32 b2 = m_tint[2] << 16;
+            u32 c = (m_tint[1] << 8) | 0x66000000;
 
-            p[1] = b2 | c | z->m_tint[0];
+            p[1] = b2 | c | m_tint[0];
           } else {
-            u32 b2 = z->m_tint[2] << 16;
-            u32 c = (z->m_tint[1] << 8) | 0x64000000;
+            u32 b2 = m_tint[2] << 16;
+            u32 c = (m_tint[1] << 8) | 0x64000000;
 
-            p[1] = b2 | c | z->m_tint[0];
+            p[1] = b2 | c | m_tint[0];
           }
           p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
           p[4] = wh;
@@ -151,7 +150,7 @@ void SceneLayerDraw(SceneLayer *z) {
         }
       } while ((y += 2) < 6);
       t->m_tpage &= ~0x60;
-      t->m_tpage |= (*(u16 *)&z->m_blend & 3) << 5;
+      t->m_tpage |= (*(u16 *)&m_blend & 3) << 5;
       {
         u32 *p = (u32 *)gPacketNext;
 
@@ -167,16 +166,16 @@ void SceneLayerDraw(SceneLayer *z) {
     u32 *p;
     int w2, ch, h2, ny, nx;
 
-    w = z->m_cellW;
+    w = m_cellW;
     w2 = w * 2;
     nx = 0x200 / w2 + 1;
-    ch = z->m_cellH * 10 >> 4;
-    h2 = z->m_cellH * 20 / 16;
+    ch = m_cellH * 10 >> 4;
+    h2 = m_cellH * 20 / 16;
     ny = 0x100 / h2 + 2;
     for (y = 0; y < ny; y++) {
       for (x = 0; x < nx; x++) {
-        px = z->m_scrollX - w2 + x * w2;
-        py = z->m_scrollY - h2 + y * h2;
+        px = m_scrollX - w2 + x * w2;
+        py = m_scrollY - h2 + y * h2;
         u32 x0 = px & 0xFFFF;
         u32 y0 = py << 16;
         u32 x1 = (px + w) & 0xFFFF;
@@ -186,7 +185,7 @@ void SceneLayerDraw(SceneLayer *z) {
 
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
-        p[1] = z->m_colours[0].w | 0x28000000;
+        p[1] = m_colours[0].w | 0x28000000;
         p[2] = x0 | y0;
         p[3] = x1 | y0;
         p[4] = x0 | y1;
@@ -196,7 +195,7 @@ void SceneLayerDraw(SceneLayer *z) {
         x2 = (px + w2) & 0xFFFF;
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
-        p[1] = z->m_colours[1].w | 0x28000000;
+        p[1] = m_colours[1].w | 0x28000000;
         p[2] = x1 | y0;
         p[3] = x2 | y0;
         p[4] = x1 | y1;
@@ -206,7 +205,7 @@ void SceneLayerDraw(SceneLayer *z) {
         y2 = (py + h2) << 16;
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
-        p[1] = z->m_colours[2].w | 0x28000000;
+        p[1] = m_colours[2].w | 0x28000000;
         p[2] = x0 | y1;
         p[3] = x1 | y1;
         p[4] = x0 | y2;
@@ -215,7 +214,7 @@ void SceneLayerDraw(SceneLayer *z) {
         gPacketNext += 0x18;
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
-        p[1] = z->m_colours[3].w | 0x28000000;
+        p[1] = m_colours[3].w | 0x28000000;
         p[2] = x1 | y1;
         p[3] = x2 | y1;
         p[4] = x1 | y2;
@@ -230,48 +229,48 @@ void SceneLayerDraw(SceneLayer *z) {
 }
 
 /* A frame: the colours faded, the scroll moved and wrapped. */
-void SceneLayerUpdate(SceneLayer *z) {
+void SceneLayer::Update() {
   int w;
   int h;
   int s;
 
-  if (z->m_mode == 0) {
+  if (m_mode == 0) {
     return;
   }
-  if (z->m_mode == 1) {
-    if (!z->m_tiles[0] || !z->m_tiles[1] || !z->m_tiles[2] || !z->m_tiles[3]) {
+  if (m_mode == 1) {
+    if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       return;
     }
     w = 0x80;
     h = 0x80;
   } else {
-    SceneLayerFade(z);
-    w = z->m_cellW * 2;
-    h = z->m_cellH * 20 / 16;
+    Fade();
+    w = m_cellW * 2;
+    h = m_cellH * 20 / 16;
   }
   s = 16 / (gTimerFps / 60);
-  z->m_scrollX += z->m_speedX << s;
-  z->m_scrollY += z->m_speedY << s;
-  z->m_scrollX &= w - 1;
-  z->m_scrollY %= h;
+  m_scrollX += m_speedX << s;
+  m_scrollY += m_speedY << s;
+  m_scrollX &= w - 1;
+  m_scrollY %= h;
 }
 
 /* The colours faded from one set to the other. */
-void SceneLayerFade(SceneLayer *z) {
+void SceneLayer::Fade() {
   int i;
   int f;
 
-  if ((z->m_fade >> 16) < z->m_fadeTime) {
-    f = z->m_fade / z->m_fadeTime;
+  if ((m_fade >> 16) < m_fadeTime) {
+    f = m_fade / m_fadeTime;
     for (i = 0; i < 4; i++) {
-      z->m_colours[i].c[0] =
-          z->m_from[i].c[0] + ((z->m_to[i].c[0] - z->m_from[i].c[0]) * f >> 16);
-      z->m_colours[i].c[1] =
-          z->m_from[i].c[1] + ((z->m_to[i].c[1] - z->m_from[i].c[1]) * f >> 16);
-      z->m_colours[i].c[2] =
-          z->m_from[i].c[2] + ((z->m_to[i].c[2] - z->m_from[i].c[2]) * f >> 16);
+      m_colours[i].c[0] =
+          m_from[i].c[0] + ((m_to[i].c[0] - m_from[i].c[0]) * f >> 16);
+      m_colours[i].c[1] =
+          m_from[i].c[1] + ((m_to[i].c[1] - m_from[i].c[1]) * f >> 16);
+      m_colours[i].c[2] =
+          m_from[i].c[2] + ((m_to[i].c[2] - m_from[i].c[2]) * f >> 16);
     }
-    z->m_fade += gTimerElapsed << 16;
+    m_fade += gTimerElapsed << 16;
   }
 }
 

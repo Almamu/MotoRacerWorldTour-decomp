@@ -161,9 +161,9 @@ void CModuleMr3::EndRace() {
     }
     if (func_80048CFC_is8() && gGameBonus == -1) {
       m_race->KeepPoints(0);
-      GameStateRank((GameState *)&gGameStateSmall);
+      ((GameState *)&gGameStateSmall)->Rank();
     }
-    if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
+    if (((GameState *)&gGameStateSmall)->RaceDone()) {
       RaceNext(m_gameMenu);
     } else {
       RaceQuitToMenu(m_gameMenu);

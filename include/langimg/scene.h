@@ -168,6 +168,7 @@ union SceneLayerColour {
   int w;
   u8 c[4];
 };
+}
 
 // The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
@@ -192,7 +193,24 @@ struct SceneLayer {
   int m_blend;    // 0x5C: & 3 the tiles' blending, & 4 semi-transparent
   int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, a VrmTexture,
                   // chunk_61c)
+
+  // chunk_21: the scene's frame, its pages and its history
+  // chunk_61c: the layer. Its four tiles' images (mode 1)
+  void SetTiles(int a, int b, int c, int d);
+  // Its mode and four colours
+  void SetColours(int mode, int *a, int *b, int *c, int *d);
+  // A fade from its colours to these started (m_fadeTime and m_fade set by the
+  // caller)
+  void FadeTo(int *a, int *b, int *c, int *d);
+  // Drawn: the tiles 5 by 3 around the scroll, or the grid of colours
+  void Draw();
+  // A frame: the colours faded, the scroll moved and wrapped
+  void Update();
+  // The colours faded a frame's step towards m_to
+  void Fade();
 };
+
+extern "C" {
 
 // A player's context for its keys' handlers (Scene::m_players)
 struct ScenePlayer {
@@ -336,22 +354,6 @@ struct Scene {
 };
 
 extern "C" {
-
-// chunk_21: the scene's frame, its pages and its history
-// chunk_61c: the layer. Its four tiles' images (mode 1)
-void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d);
-// Its mode and four colours
-void SceneLayerSetColours(SceneLayer *z, int mode, int *a, int *b, int *c,
-                          int *d);
-// A fade from its colours to these started (m_fadeTime and m_fade set by the
-// caller)
-void SceneLayerFadeTo(SceneLayer *z, int *a, int *b, int *c, int *d);
-// Drawn: the tiles 5 by 3 around the scroll, or the grid of colours
-void SceneLayerDraw(SceneLayer *z);
-// A frame: the colours faded, the scroll moved and wrapped
-void SceneLayerUpdate(SceneLayer *z);
-// The colours faded a frame's step towards m_to
-void SceneLayerFade(SceneLayer *z);
 
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
 int SceneDisp(Scene *s);

@@ -548,8 +548,7 @@ void MenuStandOpen(Scene *o) {
     *(int *)&s->m_bank = k;
     d += gGameP1Bike + gGameBike * 8 + k * 16;
     s->m_motor = d;
-    d->m_config.m_setups[1] =
-        *GameStateCurrentSetup((GameState *)&gGameStateSmall);
+    d->m_config.m_setups[1] = *((GameState *)&gGameStateSmall)->CurrentSetup();
     q->m_tiresType = (u8)s->m_motor->m_config.m_setups[1].m_tyres;
     q->m_suspensionType = (u8)s->m_motor->m_config.m_setups[1].m_suspension;
     MusicPlay(3, 1);
@@ -582,7 +581,7 @@ void MenuStandClose(Scene *o, int f) {
 
     sc->m_motor->m_config.m_setups[1].m_tyres = q->m_tiresType;
     sc->m_motor->m_config.m_setups[1].m_suspension = q->m_suspensionType;
-    d = GameStateCurrentSetup((GameState *)&gGameStateSmall);
+    d = ((GameState *)&gGameStateSmall)->CurrentSetup();
     *d = sc->m_motor->m_config.m_setups[1];
     sc->m_motor = 0;
     MusicPlay(11, 1);
