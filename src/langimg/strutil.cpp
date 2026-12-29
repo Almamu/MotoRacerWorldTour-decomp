@@ -33,9 +33,11 @@ extern "C" {
 
 void StopCallback(void);
 void FlushCache(void);
-void ThrowStub(void);
-void TerminateStub(void);
+// libgcc's exception handling, empty: display.cpp's constructor (the one
+// function built with -fexceptions) calls these by GCC's names
+void __throw(void);
 }
+void terminate(void);
 
 // The game's printf, empty: the libraries' messages and the game's own go
 // nowhere. The barrier keeps the last argument's store out of the return's
@@ -315,9 +317,9 @@ char *strlwr(char *s) {
   return s;
 }
 
-void ThrowStub(void) {}
+extern "C" void __throw(void) {}
 
-void TerminateStub(void) {}
+void terminate(void) {}
 
 u16 Swap16(u16 x) { return (x >> 8) | (x << 8); }
 
