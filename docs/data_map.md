@@ -403,8 +403,8 @@ chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
 `gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
-(the display table's file, which `DisplayTableStaticInit` ends:
-`gDisplayTableRefs`, `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
+(the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
+`__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
 drawing code's file, which `DrawStaticInit` ends: its count `gDrawRefs`,
 0x800CBC98-0x800CBC9C), chunk_61b
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
@@ -438,7 +438,7 @@ paths and the pair of 0x74-byte objects, with their users counts:
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
 word, then on 8 0x400 bytes nothing reads, defined by the display table's
-file (chunk_51) before `gDisplayTableRefs` and `gDisplayTable`. That owner is a
+file (chunk_51) before `__sngDisplayTable` (its sentry) and `gDisplayTable`. That owner is a
 guess, the animations' file before it being the other candidate; the word
 is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
 code's file (chunk_54c): its count `gDrawRefs`, then on 8 the environment

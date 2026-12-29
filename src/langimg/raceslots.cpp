@@ -936,11 +936,11 @@ void TrackRecordsDraw(int a) {
       font->DrawText(buf, 0x46, 0xAA);
     }
     d->EndFrame();
-    d->Entry7();
+    d->Render();
     d->Flip();
     d->BeginFrame();
     d->EndFrame();
-    d->Entry7();
+    d->Render();
     d->Flip();
   } else {
     ShowPicture(1, 0);

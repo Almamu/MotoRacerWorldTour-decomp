@@ -32,9 +32,10 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
 /* One file (docs/source_files.md): the texts' lookup (TextsGet) and the
  * functions after it (the old chunk_58's tail;
  * docs/matching/issue-59-langimg-chunk58.md), the screens' list (the old
- * chunk_59) and the ordering tables (chunk_60's head, to OtBuffer::~OtBuffer).
- * Its data: the texts in the language played, the languages' names, the
- * packets' buffer, and the ordering tables' two vtables, which end it. */
+ * chunk_59) and the ordering tables' base class (chunk_60's head, to
+ * OtBufferBase::Clear; OtBuffer is otbuffer.cpp). Its data: the texts in the
+ * language played, the languages' names, the packets' buffer, and
+ * OtBufferBase's vtable, which ends it. */
 
 char *TextsGet(Texts *t, int id) { return t->m_byId[id]; }
 
@@ -1149,50 +1150,12 @@ void LensSetup(CameraLens *p) {
                   gTanTable[(p->m_baseFov / 2) & 0xFFF];
 }
 
-/* The file's data: the packets' buffer, the two vtables, the display's
-   settings. */
+/* The file's data: the packets' buffer, then OtBufferBase's vtable (GCC's,
+   at the data's end). */
 u8 *gPacketStart = 0;
 u8 *gPacketNext = 0;
 int D_800C8C74 = 0;
 int gPacketSize = 0;
-
-// The two vtables: their entries, the methods by their symbols (a table can't
-// take a method's address as a function)
-int DtorVt60(OtBufferBase *b, int f) asm("_._12OtBufferBase");
-int SetSizeVt60(OtBufferBase *b, int a, int n) asm("SetSize__12OtBufferBaseii");
-int FreeVt60(OtBufferBase *b) asm("Free__12OtBufferBase");
-int ClearVt60(OtBufferBase *b) asm("Clear__12OtBufferBase");
-int OtVt60(OtBufferBase *b) asm("Ot__12OtBufferBase");
-int FrameVt60(OtBufferBase *b) asm("Frame__12OtBufferBase");
-int LastVt60(OtBufferBase *b) asm("Last__12OtBufferBase");
-int EntryVt60(OtBufferBase *b, int i) asm("Entry__12OtBufferBasei");
-int OtDtorVt60(OtBuffer *b, int f) asm("_._8OtBuffer");
-int OtSetSizeVt60(OtBuffer *b, int a, int n) asm("SetSize__8OtBufferii");
-int OtClearVt60(OtBuffer *b) asm("Clear__8OtBuffer");
-// clang-format off
-VtEntry gOtBufferBaseVtable[9] asm("_vt.12OtBufferBase") = {
-    {0, 0, 0},
-    VT_FUNC(DtorVt60),
-    VT_FUNC(SetSizeVt60),
-    VT_FUNC(FreeVt60),
-    VT_FUNC(ClearVt60),
-    VT_FUNC(OtVt60),
-    VT_FUNC(FrameVt60),
-    VT_FUNC(LastVt60),
-    VT_FUNC(EntryVt60),
-};
-VtEntry gOtBufferVtable[9] asm("_vt.8OtBuffer") = {
-    {0, 0, 0},
-    VT_FUNC(OtDtorVt60),
-    VT_FUNC(OtSetSizeVt60),
-    VT_FUNC(FreeVt60),
-    VT_FUNC(OtClearVt60),
-    VT_FUNC(OtVt60),
-    VT_FUNC(FrameVt60),
-    VT_FUNC(LastVt60),
-    VT_FUNC(EntryVt60),
-};
-// clang-format on
 
 /* The constructor: the vtable, the sizes cleared, the packets reset. */
 OtBufferBase::OtBufferBase() {
@@ -1238,7 +1201,7 @@ int OtBufferBase::SetSize(int a, int n) {
   return 1;
 }
 
-int OtBuffer::SizeOk(int a, int n) { return a + n * 2 > 0; }
+int OtBufferBase::SizeOk(int a, int n) { return a + n * 2 > 0; }
 
 u_long *OtBufferBase::Ot() {
   u_long *v = Frame();
@@ -1277,58 +1240,3 @@ u_long *OtBufferBase::Entry(int i) {
 }
 
 int OtBufferBase::Clear() { return 0; }
-
-/* The constructor: the base's, the vtable, m_ready. */
-OtBuffer::OtBuffer() { m_ready = 1; }
-
-int OtBuffer::SetSize(int a, int n) {
-  int r = 0;
-
-  if (SizeOk(a, n)) {
-    u_long *m = (u_long *)malloc((a + n * 2) * 8);
-
-    if (m) {
-      if (m_tables) {
-        free(m_tables);
-        m_tables = 0;
-      }
-      OtBufferBase::SetSize(a, n);
-      m_tables = m;
-      r = 1;
-    }
-  }
-  Clear();
-  return r;
-}
-
-/* The frame's ordering table cleared. gPacketNext is read here with lui and
- * lw into one register, not through $gp as elsewhere in the file: through its
- * second name, declared as a small object, GCC reads it $gp-relative and
- * maspsx (the name not being one of the chunk's small globals) expands that
- * into the assembler's lw macro, lui and lw on the destination. The register
- * variable gives the original's $v1 for it. */
-int OtBuffer::Clear() {
-  register int r asm("$3");
-
-  if (!m_tables) {
-    return 0;
-  }
-  ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
-  PacketsReset();
-  r = (int)gPacketNext_far;
-  return r != 0;
-}
-
-// OtBuffer's destructor, a plain function under its symbol: the original
-// stores no vtable pointer before the base's destructor, which a C++ destructor
-// would (so the class declares none; GCC's implicit one isn't emitted)
-void OtBufferDtor60(OtBuffer *b, int flags) asm("_._8OtBuffer");
-
-void OtBufferDtor60(OtBuffer *b, int flags) { DtorVt60(b, flags); }
-
-/* frame.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss"): the
- * ordering tables' code sets them */
-extern "C" {
-u_long *gOt;
-OtBuffer *gOtBuffer;
-}

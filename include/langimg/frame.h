@@ -11,9 +11,9 @@
 // swaps gDrawBuffer. The ordering tables are classes (OtBufferBase, OtBuffer:
 // placeholder names); the packets' functions are plain.
 
-// The ordering tables' vtables are VtEntry tables in screenlist.cpp
-// (docs/decomp.md, "Vtables"), so GCC doesn't emit them.
-#pragma interface
+// The ordering tables' vtables are GCC's: OtBufferBase's in screenlist.cpp,
+// OtBuffer's in otbuffer.cpp (where their destructor and SetSize, their key
+// functions, are).
 
 struct Screen;
 
@@ -43,14 +43,14 @@ public:
   virtual u_long *Frame();
   virtual u_long *Last();
   virtual u_long *Entry(int i);
+  int SizeOk(int len, int margin); // a table of len and margin has entries
 };
 
 class OtBuffer : public OtBufferBase {
 public:
   OtBuffer(); // m_ready set
-  // (its destructor is a plain function: see screenlist.cpp)
+  // no destructor of its own: GCC's calls the base's
   virtual int SetSize(int len, int margin);
-  int SizeOk(int len, int margin);
   virtual int Clear();
 };
 

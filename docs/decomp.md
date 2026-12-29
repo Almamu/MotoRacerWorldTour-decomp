@@ -371,8 +371,7 @@ byte. So a class's functions are written as its methods whatever its name
   that). So a plain `XInit(X *o)` and `XDelete(X *o, int f)` of that shape
   are a real constructor and destructor (`MotoBase`, `MotoAi`,
   `CobjetMotoHumain`, `CollPos`, `Ease`); a caller not converted yet calls
-  them by their symbols (`DisplayTable *DisplayTableCtor51(DisplayTable *t)
-  asm("__12DisplayTable")`). A constructor's member initializer gives a store
+  them by their symbols (`MotoHumainInit`). A constructor's member initializer gives a store
   before the members' constructors (`DisplayBase() : m_2C(0x800)`). An inline
   constructor is inlined into `new` (`Screen`'s, its lens set up, then
   `Init`), as a stand-in class's was.
@@ -412,11 +411,11 @@ global rather than one object (`HudTextFirstUnused`, the angle cache,
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a
-destructor doesn't store the vtable pointer as GCC's would (`OtBuffer`; the
-ones that were CanimMoveCamera's, CobjetCameraMotion's and
-CobjetLightMotion's are GCC's synthesized ones: "Vtables"),
+destructor doesn't store the vtable pointer as GCC's would (the ones that
+were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
+OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
-the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
+the constructor called by its symbol: `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".) The race's: `SeatInit` and
 `GameSettingsInit` (gamestate.h) stay plain constructors, as
@@ -744,11 +743,9 @@ header (the older chunks still have many, each with its comment):
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCar::Start`'s load stays above the object's stores |
 | `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
 | raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
-| displaytable.cpp | `DisplayTableCtor51`, `DisplayTableDtor51` | `DisplayTable`'s constructor and destructor by their symbols, for its static initializer and finalizer (`gDisplayTable` is plain storage, so GCC writes no initializer of its own) |
-| display.cpp, displaytable.cpp, screenlist.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ..., `DtorVt60`, ... | the displays' and ordering tables' vtables' entries, their methods by their symbols |
-| screenlist.cpp | `OtBufferDtor60` | `OtBuffer`'s destructor (`_._8OtBuffer`), a plain function: the original stores no vtable pointer before the base's destructor, which GCC's does |
 | hud.cpp | `HudTextPoolCtor45`, `HudTextPoolDtor45`, `HudSpriteCtor45`; `ItemResetVt45`, ... | the HUD's constructors by their symbols, for its static initializer (`gHudTexts`, `gHudSprites` are plain storage) and the race module's signs made in place; the items' vtables' entries by their symbols. The items' vtable pointer is at 0x0C, among their fields, where GCC can't put one, so they keep it as a field (`m_vt`) and their calls through it stay `HUD_VCALL`s |
-| `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, whose pinned registers a C++ call doesn't give) |
+| `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
+| otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |

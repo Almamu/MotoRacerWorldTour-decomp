@@ -304,6 +304,10 @@ langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the display table's file (displaytable) with -fconserve-space too:
+#   gDisplayTable a common built under its sentry (__sngDisplayTable) by GCC's
+#   _GLOBAL_.I.Draw__10VrmTextureiii (the name from the file's first function);
+langimg.displaytable_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
 langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
@@ -364,7 +368,7 @@ langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,
 langimg.bikesound_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
 langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
-langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,gDisplayTableRefs
+langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
 langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,gDrawRefs
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
@@ -740,6 +744,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
 	$(BUILD)/langimg/src/langimg/dashboard.o \
 	$(BUILD)/langimg/src/langimg/screenlist.o \
+	$(BUILD)/langimg/src/langimg/otbuffer.o \
 	$(BUILD)/langimg/src/langimg/worldview.o \
 	$(BUILD)/langimg/src/langimg/worldview_draw.o \
 	$(BUILD)/langimg/src/langimg/worldview_cam.o \
