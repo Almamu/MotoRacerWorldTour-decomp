@@ -112,9 +112,13 @@ struct FaceQuadG {
 // (the same 0x1C bytes as MeshQuad)
 struct MeshFace {
   u16 m_points[4];
-  int m_colour;     // 0x08: the colour (and the code)
+  union {
+    int m_colour;   // 0x08: the colour (and the code)
+    u32 *m_colours; // or (flags 0x20004) its corners' colours (CanimSide)
+    u8 m_rgb[4];    // the colour's bytes
+  };
   VrmTexture m_tex; // 0x0C
-  int m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
+  u32 m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
                // points
 };
 

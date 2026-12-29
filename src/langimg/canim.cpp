@@ -542,21 +542,8 @@ out:
 
 /* Was chunk_50 (docs/matching/issue-51-langimg-chunk50.md) */
 
-// The model's primitives CanimSide sets (cobjet.h's gModels' items, as this
-// part reads them) A face of the model (28 bytes, mesh.h's faces' layout): its
-// points, its colour (or, flags 0x20004 set, its corners' colours through a
-// pointer), its texture (vrm.h's 12 bytes) and flags
-struct Prim50 {
-  u16 m_points[4];
-  union {
-    u32 *m_colours;
-    u8 m_rgb[4]; // its colour's bytes
-  };
-  VrmTexture m_tex; // 0x0C
-  u32 m_flags; // 0x18: 0x18000000 the corners less one; 0x20004 its colours
-};
-// A model's primitives (gModels' item, mesh.h's Model)
-#define PRIMS50(m) ((Prim50 *)((Model *)(m))->m_mesh->m_faces)
+// A model's faces (gModels' item, mesh.h's Model), which CanimSide sets
+#define PRIMS50(m) ((MeshFace *)((Model *)(m))->m_mesh->m_faces)
 
 static inline void Halve50(SVECTOR *v) {
   int x = v->vx;
@@ -952,11 +939,11 @@ void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
       CanimPoly *poly = &o->m_polys[i];
       int *idx = &o->m_prims[i];
       u32 *c0 = poly->m_rgb;
-      Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+      MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
       CanimPoly *src = &((CanimSideKey *)o->m_key)->m_polys[i];
 
       do {
-        Prim50 *p = &prims[*idx];
+        MeshFace *p = &prims[*idx];
         int k;
 
         p->m_tex.m_tpage = src->m_tpage;
@@ -1011,11 +998,11 @@ void CanimSideApplyKey(CanimSide *o) {
     int i = o->m_count - 1;
     CanimPoly *dst = &o->m_polys[i];
     CanimPoly *poly = &((CanimSideKey *)o->m_key)->m_polys[i];
-    Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+    MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
     int *idx = &o->m_prims[i];
 
     do {
-      Prim50 *p;
+      MeshFace *p;
       u32 f;
       int k;
 
@@ -1067,12 +1054,12 @@ void CanimSideApplyKey(CanimSide *o) {
 void CanimSideKeepState(CanimSide *o) {
   int i = o->m_count - 1;
   CanimPoly *poly = &o->m_polys[i];
-  Prim50 *prims = PRIMS50(gModels->m_items[o->m_model]);
+  MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
   int *idx = &o->m_prims[i];
   u32 *c0 = poly->m_rgb;
 
   do {
-    Prim50 *p = &prims[*idx];
+    MeshFace *p = &prims[*idx];
     int k;
 
     if ((p->m_flags & 0x20004) == 0x20000) {
@@ -1122,10 +1109,10 @@ int CanimSideSetPrims(CanimSide *o, CanimSideKey *s, int *m) {
   int i = o->m_count - 1;
   CanimPoly *a = &s->m_polys[i];
   int *idx = &o->m_prims[i];
-  Prim50 *prims = PRIMS50(m);
+  MeshFace *prims = PRIMS50(m);
 
   do {
-    Prim50 *p = &prims[*idx];
+    MeshFace *p = &prims[*idx];
     int k;
 
     if ((p->m_flags & 0x20004) == 0x20000) {
@@ -1180,10 +1167,10 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
   CanimPoly *b = &o->m_polys[i];
   CanimPoly *a = &s->m_polys[i];
   int *idx = &o->m_prims[i];
-  Prim50 *prims = PRIMS50(m);
+  MeshFace *prims = PRIMS50(m);
 
   do {
-    Prim50 *p = &prims[*idx];
+    MeshFace *p = &prims[*idx];
     u32 f;
     int k;
     int c = a->m_tpage; // stored as read (the original's sh of the loaded byte)
