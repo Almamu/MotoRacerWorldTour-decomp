@@ -23,7 +23,7 @@ inline void PosFromVec(SVECTOR *d, Vector3 *s) {
 }
 
 inline void Matrix::Rotation(SVECTOR *r) {
-  MatRotation(this, r->vx, r->vy, r->vz);
+  this->RotationXYZ(r->vx, r->vy, r->vz);
 }
 
 #endif

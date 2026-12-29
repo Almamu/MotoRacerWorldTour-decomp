@@ -1109,7 +1109,7 @@ void Mr3StaticInit(void) {
  * file from there to this one being several), so no call in this object makes
  * GCC write it (vecmath_late.h). */
 extern "C" void MatRotationSV_37(Matrix *m, SVECTOR *r) {
-  MatRotation(m, r->vx, r->vy, r->vz);
+  m->RotationXYZ(r->vx, r->vy, r->vz);
 }
 
 /* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under

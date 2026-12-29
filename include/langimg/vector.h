@@ -82,6 +82,10 @@ struct Vector3 {
   void Min(const Vector3 &b);       // the smaller of each field and b's
   void Max(const Vector3 &b);       // the larger of each field and b's
   int Dot(const Vector3 &b, int sh) const; // with sh bits of fraction
+  int Dot(const Vector3 &b) const;         // 4.12
+  int Length();                            // the square shifted to fit 32 bits
+  void Normalize();                        // to a length of 4096
+  Vector3 *RotateGte(Vector3 *out);        // through the GTE's rotation
   int operator==(const Vector3 &b) const;
   int operator!=(const Vector3 &b) const;
 };

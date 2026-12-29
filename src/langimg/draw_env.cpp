@@ -1036,7 +1036,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   c.SetLength64(12);
   w.Set(0, -0x1000, 0);
   VecCrossFix(&d, &w, &c);
-  VecNormalize(&d);
+  d.Normalize();
   VecCrossFix(&f, &c, &d);
   m.m[0][0] = d.vx;
   m.m[0][1] = d.vy;
@@ -1049,11 +1049,11 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   m.m[2][2] = 0;
   rp = &r;
   tp = (Vector3 *)r.t;
-  VecRotate(&m, (Vector3 *)e->t, tp);
+  m.Rotate((Vector3 *)e->t, tp);
   *tp += *((Vector3 *)m.t);
   // the call in a block of its own, for the matrices' pointers' registers
   do {
-    MatMulGte(e, rp);
+    e->MulGte(rp);
   } while (0);
   du = t->m_u3 - t->m_u0;
   x0 = r.m[0][0] * du;
@@ -1133,7 +1133,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     c.SetLength64(12);
     b.Set(0, -0x1000, 0);
     VecCrossFix(&d, &b, &c);
-    VecNormalize(&d);
+    d.Normalize();
     VecCrossFix(&e, &c, &d);
     m.m[0][0] = d.vx;
     m.m[0][1] = d.vy;
@@ -1147,9 +1147,9 @@ void EnvMapSetMatrix(EnvMap *o) {
     cam = o->m_model;
     tp = (Vector3 *)o->m_uv.t;
     r = &o->m_uv;
-    VecRotate(&m, (Vector3 *)cam->t, tp);
+    m.Rotate((Vector3 *)cam->t, tp);
     *tp += *((Vector3 *)m.t);
-    MatMulGte(cam, r);
+    cam->MulGte(r);
     du = t->m_u3 - t->m_u0;
     x0 = o->m_uv.m[0][0] * du;
     x1 = o->m_uv.m[0][1] * du;

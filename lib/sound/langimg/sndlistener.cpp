@@ -44,9 +44,9 @@ int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
 
   VecSubTo(&v, &e->listener->unk8, pos);
   facing = &e->listener->unk14;
-  VecNormalize(&v);
-  a = VecDotFix(dir, &v);
-  b = VecDotFix(facing, &v);
+  v.Normalize();
+  a = dir->Dot(v);
+  b = facing->Dot(v);
   e->volume = ((a / 360 + 0x1000) * (0x1000 - b / 360)) / 0x1000;
 }
 

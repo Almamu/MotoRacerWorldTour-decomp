@@ -621,9 +621,9 @@ void SndPlaceFrom(SndVector *a, SndVector *b, int angle, int *out) {
   p->vx = dx = b->vx - a->vx;
   p->vy = b->vy - a->vy;
   p->vz = dz = b->vz - a->vz;
-  out[1] = VecLength(p);
+  out[1] = p->Length();
   d.vy = 0;
-  len = VecLength(p);
+  len = p->Length();
   if (len >= 0x334) {
     int x;
 

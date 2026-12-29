@@ -253,7 +253,7 @@ void CModuleMr3::RestartSounds() { SfxRestartRace(); }
 // A unit vector turned by the matrix and moved by its translation
 static inline void Axis35(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
                           Vector3 *out) {
-  VecRotate(m, u, w);
+  m->Rotate(u, w);
   *w += *tr;
   out->Set(*w);
 }
@@ -300,7 +300,7 @@ void CModuleMr3::SoundsUpdate(int all) {
           int d;
 
           VecSubTo(&w, &p->m_bike->m_pos, &pos);
-          d = VecLength(&w);
+          d = w.Length();
           if (n == 1 || (n == 2 && i == j)) {
             SfxBikeUpdate(j, p, d);
           }
@@ -443,7 +443,7 @@ static inline void Rot35r(Matrix *r, SVECTOR *e, Vector3 *d) {
   MatRotationSV_37(r, e);
   r->t[0] = r->t[1] = r->t[2] = 0;
   z.Set(0, 0, -0x1000);
-  VecRotate(r, &z, d);
+  r->Rotate(&z, d);
   *d += *((Vector3 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
@@ -454,7 +454,7 @@ static inline void Rot35(SVECTOR *e, Vector3 *d) {
   MatRotationSV_37(&r, e);
   r.t[0] = r.t[1] = r.t[2] = 0;
   z.Set(0, 0, -0x1000);
-  VecRotate(&r, &z, d);
+  r.Rotate(&z, d);
   *d += *((Vector3 *)r.t);
 }
 // |x| as the original's sra, xor, subu (__builtin_abs branches)
@@ -500,7 +500,7 @@ void CModuleMr3::BikeEffects() {
       }
       f = m->m_onGround;
       c.Set(0, 0, 0x1800);
-      VecRotate(mat, &c, &a);
+      mat->Rotate(&c, &a);
       a += *((Vector3 *)mat->t);
       {
         Matrix r;
@@ -512,7 +512,7 @@ void CModuleMr3::BikeEffects() {
         Rot35r(&r, &e, &d);
       }
       c.Set(d);
-      VecRotate(mat, &c, &c);
+      mat->Rotate(&c, &c);
       rev = m->m_forwardSpeed;
       // The address in a local declared after `pos` and `vel`, set here: its
       // spill slot (0xBC) then comes before `mat->t`'s (0xC0), as the
@@ -625,7 +625,7 @@ void CModuleMr3::BikeEffects() {
           Rot35(&e, &k);
         }
         h.Set(k);
-        VecRotate(mat, &h, &h);
+        mat->Rotate(&h, &h);
         switch (m_race->m_settings->m_discipline) {
         case 1:
         case 2:

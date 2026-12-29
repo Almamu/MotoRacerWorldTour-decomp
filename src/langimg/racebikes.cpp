@@ -354,7 +354,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
 
             rot.vz = -rot.vz;
             m = b->RiderBike();
-            MatRotationV(&mt, &rot);
+            mt.RotationYXZ(&rot);
             ((Vector3 *)mt.t)->Set(pos);
             *(SVECTOR *)&m->m_rx = rot;
             m->m_rx = rot.vx;
@@ -363,7 +363,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             m->m_pos.Set(pos);
             *(Matrix *)m->m_matp = mt;
             VecSubToV(&d, &m->m_pos, &m->m_lastPos);
-            v = VecLength(&d);
+            v = d.Length();
             v *= 1000;
             v /= dt;
             if (m->m_forwardSpeed < v) {
@@ -2390,7 +2390,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
     r1 = *b->BikeObject()->m_matp;
     m6 = *(Matrix *)((u8 *)eye + 0x60);
-    MatMul(&m6, &r1, &out);
+    m6.Mul(&r1, &out);
     {
       Vector3 *mt, *et;
 
@@ -2398,7 +2398,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       et = (Vector3 *)m6.t;
       VecSub40(&d, mt, et);
     }
-    VecRotateGte(&d, (Vector3 *)out.t);
+    d.RotateGte((Vector3 *)out.t);
     ((Vector3 *)out.t)->MulFix(0x100);
     if (Kind40(b) == 1) {
       if (m_race->m_mode & 0xA8) {
@@ -2455,7 +2455,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
             r1 = b->m_crash.m_riderMatrix;
             m6 = *(Matrix *)((u8 *)eye + 0x60);
-            MatMul(&m6, &r1, po);
+            m6.Mul(&r1, po);
             {
               Vector3 *mt, *et;
 
@@ -2463,7 +2463,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
               et = (Vector3 *)m6.t;
               VecSub40(&d, mt, et);
             }
-            VecRotateGte(&d, (Vector3 *)po->t);
+            d.RotateGte((Vector3 *)po->t);
             ((Vector3 *)po->t)->MulFix(0x100);
             if (m_replaying) {
               spr->m_model = &r1;
@@ -2573,7 +2573,7 @@ void RaceEntry::CrashStep(int dt) {
           py = &y;
           x.SetNeg(u);
           VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
-          VecRotate(&m_crash.m_riderMatrix, &y, &w);
+          m_crash.m_riderMatrix.Rotate(&y, &w);
           w += *((Vector3 *)m_crash.m_riderMatrix.t);
           m_crash.m_riderPos.Set(w);
           m_crash.m_riderMatrix.SetTrans(m_crash.m_riderPos);
@@ -2655,7 +2655,7 @@ void RaceEntry::CrashEnd() {
             VecSubToV(&t2, &q, &v);
             d.Set(t2);
           }
-          VecNormalize(&d);
+          d.Normalize();
           if (m_playerIndex) {
             Vector3 *pt = &t;
 
@@ -2755,7 +2755,7 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   // built in place into a (a.SetPerpY(d), an inline, gives &a a register)
   new (&a) Vector3(d.PerpY());
   d.Set(a);
-  VecNormalize(&d);
+  d.Normalize();
   k = u.Dot(d, 12);
   pf = &f;
   VecMulToK(&e, -k, &d);
@@ -2766,7 +2766,7 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   VecDivToV(&f, &g, 0x1000);
   h.Set(f);
   f = c;
-  VecNormalize(&f);
+  f.Normalize();
   s = u.Dot(f, 12);
   t = q->Dot(f, 12);
   hit2 = 0;
@@ -2811,7 +2811,7 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   }
   if (o) {
     VecSubToV(&e, &m->m_pos, &o->m_pos);
-    VecNormalize(&e);
+    e.Normalize();
     a += e;
     h -= e;
   }

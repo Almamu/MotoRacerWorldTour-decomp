@@ -85,7 +85,7 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$6", "$7")
-// The same through $v1 and $a2 (MatMul)
+// The same through $v1 and $a2 (Matrix::Mul)
 #define GTE_SET_ROT_VA2(m)                                                     \
   __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
                    "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
@@ -95,7 +95,7 @@
                    : "r"(m)                                                    \
                    : "$3", "$6")
 // The same through two registers GCC picks, the second listed first ($v0 and
-// $v1 in VecRotate)
+// $v1 in Matrix::Rotate)
 #define GTE_SET_ROT_R(m)                                                       \
   do {                                                                         \
     int r0_, r1_;                                                              \

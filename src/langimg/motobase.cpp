@@ -246,9 +246,7 @@ void MotoBase::GetPlace(int *a, int *b) {
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) {
-  VecRotate(m, w, v);
-}
+static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
 static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each
@@ -441,7 +439,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   dn = *dir;
   sa = a;
   sp = m_moveSpeed;
-  VecNormalize(&dn);
+  dn.Normalize();
   w = m_pos;
   pu = &u;
   VecMulTo(&d2, &dn, 2);
@@ -458,15 +456,15 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   v.vy = 0;
   VecSubTo(&r, &m_pos, pos);
   VecSubTo(&t, &v, &u);
-  dot = VecDotFix(&r, &t);
-  VecDotFix(pu, &w);
-  len = VecLength(&r);
+  dot = r.Dot(t);
+  pu->Dot(w);
+  len = r.Length();
   flag = 0;
   if (dot > 0x400) {
     flag = 1;
   } else if (dot > 0 && len < 0x5000) {
     flag = 1;
-  } else if (VecDotFix(&r, &u) < 0 && len < 0x3000) {
+  } else if (r.Dot(u) < 0 && len < 0x3000) {
     flag = 1;
   }
   w.Set(r);
@@ -475,8 +473,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   }
   e = u;
   e -= v;
-  if (VecDotFix(&e, &w) < 0) {
-    int l = VecLength(&e);
+  if (e.Dot(w) < 0) {
+    int l = e.Length();
 
     if (gRace->m_race->m_settings->m_discipline == 7) {
       lim = l;
@@ -495,11 +493,11 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
     lim = 0x4000;
   }
   n.SetNeg(u);
-  VecNormalize(&n);
+  n.Normalize();
   side.SetPerpY(n);
   {
-    int p = (VecDotFix(&n, &w) << 12) / lim;
-    int q = (VecDotFix(&side, &w) << 12) / 0x3000;
+    int p = (n.Dot(w) << 12) / lim;
+    int q = (side.Dot(w) << 12) / 0x3000;
 
     s1 = MathSqrt(q * q + p * p);
   }
@@ -520,8 +518,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   f = u;
   s1 *= 10000;
   s1 >>= 12;
-  VecNormalize(&f);
-  f *= VecDotFix(&f, &w);
+  f.Normalize();
+  f *= f.Dot(w);
   f >>= 12;
   w -= f;
   if (k < s1) {
@@ -530,14 +528,14 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
     s1 = -k;
   }
   pw = &w;
-  VecNormalize(pw);
+  pw->Normalize();
   *pw *= s1;
   *pw >>= 12;
   w.vy = 0;
   h.vx = u.vz;
   h.vy = 0;
   h.vz = -u.vx;
-  if (VecDotFix(&h, pw) > 0) {
+  if (h.Dot(*pw) > 0) {
     dst = &m_180;
   } else {
     dst = &m_18C;
@@ -562,7 +560,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
     lo = 0x1800;
   }
   if (sp > 0x1000 && len < hi) {
-    int c = VecDotFix(&e, &w);
+    int c = e.Dot(w);
 
     if (sa && c < 0) {
       Vector3 *q;
@@ -570,8 +568,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       Vector3 *px;
 
       h = v;
-      VecNormalize(&h);
-      l = VecLength(&u);
+      h.Normalize();
+      l = u.Length();
       q = &m_avoidVel;
       q->Set(h);
       *q *= l >> 4;

@@ -82,7 +82,7 @@ struct Camera {
   // and negated; made the one in use), m_view with the position,
   // m_inverseScaled the inverse scaled the other way
   void SetView();
-  // m_billboard and m_billboardY from m_matrix (MatLookAlong, and
+  // m_billboard and m_billboardY from m_matrix (Matrix::LookAlong, and
   // MatRotationY transposed)
   void SetLook();
 };

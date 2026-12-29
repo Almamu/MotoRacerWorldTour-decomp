@@ -89,7 +89,7 @@ static inline void Look08(CobjetMotoHumain *in, Vector3 *v, Matrix *m,
   RotY08(m, -in->m_ry);
   rr->Zero();
   ((Vector3 *)m->t)->Zero();
-  VecRotate(m, v, rr);
+  m->Rotate(v, rr);
   *rr += *((Vector3 *)m->t);
   v->Set(*rr);
 }
@@ -113,10 +113,10 @@ static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   pm = m2;
   ((Vector3 *)m2->t)->SetAll(0);
   ((Vector3 *)m2->t)->Set(*t);
-  MatInvert(pm);
-  VecRotate(m1, a, bb);
+  pm->Invert();
+  m1->Rotate(a, bb);
   *bb += *((Vector3 *)m1->t);
-  VecRotate(pm, bb, cc);
+  pm->Rotate(bb, cc);
   *cc += *((Vector3 *)m2->t);
   PosFromVec(sv, cc);
   SVecCopy08((SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18, sv);
@@ -601,7 +601,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
 
 // A point turned by a matrix and moved by its translation (as Look08)
 static inline void Xform08(Matrix *m, Vector3 *v, Vector3 *r) {
-  VecRotate(m, v, r);
+  m->Rotate(v, r);
   *r += *((Vector3 *)m->t);
 }
 
@@ -671,7 +671,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   ((Vector3 *)m.t)->SetAll(0);
   ((Vector3 *)m.t)->Set(in->m_pos);
   m2 = m;
-  MatInvert(&m2);
+  m2.Invert();
   Xform08(&m2, &m_lastBikePos, &a);
   b.SetNeg(a);
   VecSubTo(&c, &b, &m_lastMove);

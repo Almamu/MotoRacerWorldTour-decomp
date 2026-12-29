@@ -323,8 +323,8 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       d1.Set(t);
       VecSubTo(&t, &b2, &b1);
       d2.Set(t);
-      VecNormalize(&d1);
-      VecNormalize(&d2);
+      d1.Normalize();
+      d2.Normalize();
       c.SetCross(d1, *(SetVec48(&u, 0, 0x1000, 0)));
       ((VecOpK *)VecShlTo)(&t, &c, 2);
       n1.Set(t);
@@ -409,8 +409,8 @@ static inline void RotZ48(Matrix *r, int sn, int cs) {
 }
 
 static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
-  MatMul(o, r, m);
-  VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
+  o->Mul(r, m);
+  ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
   *((Vector3 *)m->t) += *((Vector3 *)o->t);
   *o = *m;
 }
@@ -425,8 +425,8 @@ static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
 static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
   register long *t asm("$18");
 
-  MatMul(o, r, m);
-  VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
+  o->Mul(r, m);
+  ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
   t = m->t;
   *((Vector3 *)t) += *((Vector3 *)o->t);
   *o = *m;
@@ -435,8 +435,8 @@ static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
 
 // The same through m's translation given as mt
 static inline void MulRot48m(Matrix *o, Matrix *r, Matrix *m, long *mt) {
-  MatMul(o, r, m);
-  VecRotateGte((Vector3 *)r->t, (Vector3 *)mt);
+  o->Mul(r, m);
+  ((Vector3 *)r->t)->RotateGte((Vector3 *)mt);
   *((Vector3 *)mt) += *((Vector3 *)o->t);
   *o = *m;
 }
@@ -666,12 +666,12 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     q.vx = d.vz;
     q.vy = 0;
     q.vz = -d.vx;
-    VecNormalize((Vector3 *)&q);
+    ((Vector3 *)&q)->Normalize();
     m_mat.m[0][0] = q.vx;
     m_mat.m[1][0] = q.vy;
     m_mat.m[2][0] = q.vz;
     VecCrossFix((Vector3 *)&x, (Vector3 *)&d, (Vector3 *)&q);
-    VecNormalize((Vector3 *)&x);
+    ((Vector3 *)&x)->Normalize();
     m_mat.m[0][1] = x.vx;
     m_mat.m[1][1] = x.vy;
     m_mat.m[2][1] = x.vz;
@@ -1071,7 +1071,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
 
 // Where ref's point is, by m
 static inline void Place49(Matrix *m, u8 *ref, Vector3 *v) {
-  VecRotate(m, (Vector3 *)(ref + 8), v);
+  m->Rotate((Vector3 *)(ref + 8), v);
   *v += *((Vector3 *)m->t);
 }
 
@@ -1099,11 +1099,11 @@ void Traffic::Collide(RaceEntry *w) {
       m = w->m_bike;
       ((VecOp3 *)VecSubTo)(&d1, &m->m_pos, &pos);
       ((VecOp3 *)VecSubTo)(&d2, &m->m_pos, &pos);
-      dist = VecLength(&d2);
+      dist = d2.Length();
       if (dist < lim) {
         mat = e->m_mat;
-        MatInvert(&mat);
-        VecRotate(&mat, &m->m_pos, &d2);
+        mat.Invert();
+        mat.Rotate(&m->m_pos, &d2);
         d2 += *((Vector3 *)mat.t);
         em = &e->m_mat;
         Place49(em, ref, &v);
@@ -1316,7 +1316,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
     Dir49(t, l, &v, &d, e->m_lane);
     pd = &d;
     ((VecOp3 *)VecSubTo)(pd, &v, (Vector3 *)pos);
-    len = VecLength(pd);
+    len = pd->Length();
     for (i = 0; i < m_laneCount; i++) {
       if (i == e->m_lane) {
         continue;
@@ -1329,7 +1329,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
         Vector3 *q = &d;
 
         ((VecOp3 *)VecSubTo)(q, &v, (Vector3 *)pos);
-        if (VecLength(q) < len) {
+        if (q->Length() < len) {
           break;
         }
       }

@@ -185,11 +185,11 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&my, &mx, &tmp);
-  VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
+  my.Mul(&mx, &tmp);
+  ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)my.t);
-  MatMul(&tmp, &mz, &res);
-  VecRotateGte((Vector3 *)mz.t, (Vector3 *)res.t);
+  tmp.Mul(&mz, &res);
+  ((Vector3 *)mz.t)->RotateGte((Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
@@ -229,11 +229,11 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&mz, &mx, &tmp);
-  VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
+  mz.Mul(&mx, &tmp);
+  ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)mz.t);
-  MatMul(&tmp, &my, &res);
-  VecRotateGte((Vector3 *)my.t, (Vector3 *)res.t);
+  tmp.Mul(&my, &res);
+  ((Vector3 *)my.t)->RotateGte((Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
@@ -272,11 +272,11 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, Matrix *mx) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&my, &mz, &tmp);
-  VecRotateGte((Vector3 *)mz.t, (Vector3 *)tmp.t);
+  my.Mul(&mz, &tmp);
+  ((Vector3 *)mz.t)->RotateGte((Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)my.t);
-  MatMul(&tmp, mx, &res);
-  VecRotateGte((Vector3 *)mx->t, (Vector3 *)res.t);
+  tmp.Mul(mx, &res);
+  ((Vector3 *)mx->t)->RotateGte((Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
@@ -332,7 +332,7 @@ void Cobjet::GetAngles(SVECTOR *out) {
     SVECTOR b;
     SVECTOR a;
 
-    MatAngles(m_matp, &a);
+    m_matp->AnglesYXZ(&a);
     b = a;
     *out = b;
   }
@@ -507,7 +507,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
   int opz;
   int sxy;
 
-  MatMul(&c->m_view, m, rp);
+  c->m_view.Mul(m, rp);
   {
     long x = m->t[0];
 
@@ -525,7 +525,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
       d[2] = z;
     }
   }
-  VecRotateGte((Vector3 *)d, (Vector3 *)rot.t);
+  ((Vector3 *)d)->RotateGte((Vector3 *)rot.t);
   l = gCamera->m_lens;
   {
     int num = l->m_otLength << 16;
@@ -575,8 +575,8 @@ void CobjetModel::DrawPrim(Matrix *m) {
 static inline void CompMatrixTo02b(Matrix *m0, Matrix *m1, Matrix *out) {
   Matrix tmp;
 
-  MatMul(m0, m1, &tmp);
-  VecRotateGte((Vector3 *)m1->t, (Vector3 *)tmp.t);
+  m0->Mul(m1, &tmp);
+  ((Vector3 *)m1->t)->RotateGte((Vector3 *)tmp.t);
   *((Vector3 *)tmp.t) += *((Vector3 *)m0->t);
   *out = tmp;
 }
@@ -586,7 +586,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   Camera *c = gCamera;
   Vector3 v;
 
-  VecRotate(&c->m_inverse, (Vector3 *)o->m_matp->t, &v);
+  c->m_inverse.Rotate((Vector3 *)o->m_matp->t, &v);
   v += *((Vector3 *)c->m_inverse.t);
   ((VecOp3 *)VecAddTo)(pos, &gCamera->m_pos, &v);
 }

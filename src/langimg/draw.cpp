@@ -28,9 +28,9 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
 static inline void Comp52(Matrix *c, Matrix *m, Matrix *s) {
-  VecRotate(c, (Vector3 *)m->t, (Vector3 *)s->t);
+  c->Rotate((Vector3 *)m->t, (Vector3 *)s->t);
   *((Vector3 *)s->t) += *((Vector3 *)c->t);
-  MatMulGte(m, s);
+  m->MulGte(s);
 }
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled
@@ -180,7 +180,7 @@ void ModelDrawSprite(int *model, Matrix *m) {
   n.vy = d.vy;
   n.vz = d.vz;
   ci = (Matrix *)&c->m_inverse;
-  VecNormalize(&n);
+  n.Normalize();
   {
     int x = m->m[0][2];
     int y = m->m[1][2];
@@ -387,7 +387,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
   }
   view = &c->m_view;
   rp = &r;
-  MatMul(view, m, rp);
+  view->Mul(m, rp);
   {
     long *a = m->t;
     long *b;
@@ -407,7 +407,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
     t[1] = y;
     t[2] = z;
   }
-  VecRotateGte((Vector3 *)t, (Vector3 *)rp->t);
+  ((Vector3 *)t)->RotateGte((Vector3 *)rp->t);
   SET_LIGHT_V2(view);
   GTE_SET_ROT_V(rp);
   {
@@ -1739,7 +1739,7 @@ void ModelSetMatrix(Matrix *e, int scale) {
   Vector3 d;
   int x, y, z;
 
-  MatMul(&c->m_view, e, sm);
+  c->m_view.Mul(e, sm);
   {
     Vector3 *mt = (Vector3 *)e->t;
     Vector3 *et = (Vector3 *)c->m_view.t;
@@ -1757,7 +1757,7 @@ void ModelSetMatrix(Matrix *e, int scale) {
     d.vy = ay;
     d.vz = az;
   }
-  VecRotateGte(&d, (Vector3 *)((Matrix *)0x1F8003E0)->t);
+  d.RotateGte((Vector3 *)((Matrix *)0x1F8003E0)->t);
   if (scale == 0x80000) {
     x = sm->t[0] >> 5;
     y = sm->t[1] >> 5;

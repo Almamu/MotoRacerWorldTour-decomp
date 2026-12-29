@@ -35,9 +35,7 @@ int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) {
-  VecRotate(m, w, v);
-}
+static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
 
 static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 
@@ -95,12 +93,12 @@ static inline void Angles41(MotoAi *o) {
   o->m_lean = p[2];
   Rot41(&m3, &a, 0, o->m_yaw, 0);
   Rot41(&m4, &b, -o->m_pitch, 0, 0);
-  MatMul(&m3, &m4, &m2);
-  VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
+  m3.Mul(&m4, &m2);
+  ((Vector3 *)m4.t)->RotateGte((Vector3 *)m2.t);
   *(m2.Trans()) += *((Vector3 *)m3.t);
   Rot41(&m5, &c, 0, 0, -o->m_lean);
-  MatMul(&m2, &m5, &m1);
-  VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
+  m2.Mul(&m5, &m1);
+  ((Vector3 *)m5.t)->RotateGte((Vector3 *)m1.t);
   *((Vector3 *)m1.t) += *(m2.Trans());
   o->m_rot = m1;
 }
@@ -116,7 +114,7 @@ void MotoAi::UpdateMatrix() {
     Vector3 *po = &out;
 
     v.Set(0, 0, 0x1000);
-    VecRotate(m, &v, po);
+    m->Rotate(&v, po);
     *po += *(m_rot.Trans());
     m_lastTurnDir.Set(*po);
     m_dir.Set(m_lastTurnDir);
@@ -428,7 +426,7 @@ void MotoAi::Slope(int *out, Track *t) {
              &q, &d);
     k = (h1 - h0) * ((h0 + h1) >> 1);
     VecSubTo(&d, &q, &p);
-    k /= VecLength(&d);
+    k /= d.Length();
     *out = k;
     if (gAiSlowAccel < k) {
       *out = gAiSlowAccel;
@@ -529,7 +527,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           }
           m->m_targetSpeed = m->m_speed;
           a = m->m_velocity;
-          VecNormalize(pa);
+          pa->Normalize();
           VecMulToK(pb, m->m_speed, pa);
           ((VecOpK *)VecDivTo)(pc, pb, 0x1000);
           m->m_velocity.Set(c);
@@ -750,7 +748,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
             &a, pa,
             &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1].m_pos);
         ((VecOp3 *)VecSubTo)(pd, pa, &b);
-        VecLength(pd);
+        pd->Length();
         secs = t->m_lists;
         Next42(secs, &s, &pt);
         if (m->m_raceState == 2) {
@@ -804,7 +802,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
           ((VecOp3 *)VecSubTo)(pf, &m->m_pos, pd);
-          dot = VecDotFix(&e, pf);
+          dot = e.Dot(*pf);
           hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
           h = t->m_lists[s].m_lines[lane][pt].m_offset;
           hn <<= 9;
@@ -839,9 +837,9 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           *pe >>= 12;
           b += *pe;
           p164 = &m->m_avoidEased;
-          l = VecLength(p164);
+          l = p164->Length();
           p174 = &m->m_avoidPush;
-          if (l < VecLength(p174)) {
+          if (l < p174->Length()) {
             *p164 += *p174;
             *p164 >>= 1;
           } else {
@@ -893,7 +891,7 @@ static inline int Pitch42(MotoAi *m) {
   if (d.vy < 0) {
     d.vy >>= 1;
   }
-  VecNormalize(pd);
+  pd->Normalize();
   e.Set(0, 0x1000, 0);
   i = ((d.vx * e.vx + d.vy * e.vy) / 4096 >> 1) + 0x800;
   return gAcosTable[i];
@@ -1020,7 +1018,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             }
             c = m->m_lastTurnDir;
             c.vy = 0;
-            an = VecLength(&c);
+            an = c.Length();
             if (an > 0x1000) {
               an = 0x1000;
             }
@@ -1035,7 +1033,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             m->m_pitch = m->m_airPitch;
             c.Set(a);
             c.vy = 0;
-            VecNormalize(&c);
+            c.Normalize();
             an = gAcosTable[(c.vz + 0x1000) >> 1];
             m->m_airYaw = an;
             if (c.vx < 0) {
@@ -1046,7 +1044,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           c.vx = m->m_rot.m[0][0];
           c.vy = 0;
           c.vz = m->m_rot.m[2][0];
-          VecNormalize(&c);
+          c.Normalize();
           r = Pitch42(m) - 0x400;
           if (m->m_easeAirPitch) {
             // stored from v, then copied to r (the original's addu $s0, $v0)
@@ -1070,12 +1068,12 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             Quaternion q;
             Vector3 h;
 
-            QuatFromAxis(&q, &c, (short)r); // the angle as a short (sll, sra)
+            q.FromAxis(&c, (short)r); // the angle as a short (sll, sra)
             h.vx = rcossin_tbl[m->m_airYaw & 0xFFF][0];
             h.vy = 0;
             h.vz = rcossin_tbl[m->m_airYaw & 0xFFF][1];
             if (!(m->m_driveFlags & 0x40)) {
-              QuatRotate(&q, &m->m_dir, &h);
+              q.Rotate(&m->m_dir, &h);
             }
           }
           m->m_pitch = r;
@@ -1142,7 +1140,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           m->m_hit = 0;
         }
         ((VecOp3 *)VecAddTo)(&e, &d, &c);
-        m->m_speed = VecLength(&e);
+        m->m_speed = e.Length();
         w = e;
         w.SetLength(12);
         VecMulToK(&s, 0x20, &w);
@@ -1164,7 +1162,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           Vector3 *pc = &c;
 
           ((VecOp3 *)VecSubTo)(&b, &m->m_pos, &m->m_lastPos);
-          VecNormalize(&b);
+          b.Normalize();
           VecMulTo(&d, &b, m->m_speed >> 2);
           ((VecOpK *)VecDivTo)(pc, &d, 0x400);
           m->m_288.Set(c);
@@ -1198,7 +1196,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
       b.vx = m->m_dir.vz;
       b.vy = 0;
       b.vz = -m->m_dir.vx;
-      VecNormalize(&b);
+      b.Normalize();
       m->m_rot.m[0][0] = b.vx;
       m->m_rot.m[1][0] = b.vy;
       m->m_rot.m[2][0] = b.vz;
@@ -1216,7 +1214,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           ((VecOpK *)VecDivTo)(pd, &e, 2);
         }
         VecCrossFix(&c, &m->m_dir, &b);
-        VecNormalize(&c);
+        c.Normalize();
         m->m_rot.m[0][1] = c.vx;
         m->m_rot.m[1][1] = c.vy;
         m->m_rot.m[2][1] = c.vz;
@@ -1382,7 +1380,7 @@ void MotoAi::Bounce(Vector3 n, int k) {
 add:
   t = n;
   r += t;
-  l = VecLength(&r);
+  l = r.Length();
   if (m_topSpeed < l) {
     l = m_topSpeed;
     r.SetLength(12);
@@ -1464,8 +1462,8 @@ static inline void RotY43(Matrix *r, int l) {
 }
 
 static inline void MulT43(Matrix *r, Matrix *a, Matrix *out) {
-  MatMul(r, a, out);
-  VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
+  r->Mul(a, out);
+  ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
   *((Vector3 *)&out->t) += *((Vector3 *)&r->t);
 }
 
@@ -1501,7 +1499,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
       t.vx = m->m_avoidVel.vx + m->m_velocity.vx;
       t.vy = 0;
       t.vz = m->m_avoidVel.vz + m->m_velocity.vz;
-      VecNormalize(&t);
+      t.Normalize();
       a = gAcosTable[(t.vz + 0x1000) >> 1];
       if (t.vx < 0) {
         a = -a;
@@ -1987,14 +1985,14 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 // (the original's), not one pseudo per address that CSE merges and loop.c
 // hoists
 static inline void MulR43(Matrix *r, Matrix *a, Matrix *out) {
-  MatMul(r, a, out);
-  VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
+  r->Mul(a, out);
+  ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
 }
 // w turned by f and moved by ft (D80b): x passed bare, so both calls get &x
 // fresh, as the original's, while the caller's px for the next two calls is
 // hoisted (the original's 0xFC)
 static inline void XfT43(Matrix *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
-  VecRotate(f, w, x);
+  f->Rotate(w, x);
   *x += *ft;
 }
 // qt plus r's translation, r's taken inside: the original's fresh r.t (D80b)
@@ -2195,8 +2193,9 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           // f.t through the accessor at both of its VecAdds, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
-          // q.t's 0xF4), and the VecRotateGte's f.t before them stays fresh.
-          // The first wheel's cell = 0 here, in VecAdd's delay slot ($s3)
+          // q.t's 0xF4), and the Vector3::RotateGte's f.t before them stays
+          // fresh. The first wheel's cell = 0 here, in VecAdd's delay slot
+          // ($s3)
           cell = 0;
           *(f.Trans()) += *(q.Trans());
         }
