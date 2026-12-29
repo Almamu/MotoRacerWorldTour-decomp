@@ -55,7 +55,6 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
   }
 }
 
-
 // The race restarted (and the ghost kept, in a ghost race); with the cheat, the
 // last lap's time shown. The -1 test kept in an if of its own (GCC folds tm > 0
 // && tm != -1 to the first test).

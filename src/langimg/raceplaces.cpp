@@ -339,8 +339,7 @@ void CModuleMr3::RaceReset() {
         SetVar(gMr3ChampSeasonName, &gRaceVarChampSeason, p->m_stage);
         SetVar(gMr3SeasonFinishedName, &gRaceVarSeasonFinished,
                ChampAtLastRace(q, p));
-        SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished,
-               p->AtLastStage());
+        SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished, p->AtLastStage());
       }
       SetVar(gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished, 0);
       if (gGameMode == 4 && gGameSeriesEntry >= *gSeriesTable - 1) {

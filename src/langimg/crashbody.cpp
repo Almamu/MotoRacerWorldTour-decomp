@@ -1006,7 +1006,7 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
 // $a0, the original's (the sign then takes $v0, and m_nextTracks's pointer,
 // live across, $a1) (group D78). A macro: as an inline function (with the pins
 // or without) CrashBody::Move's registers change
-#define ABS_LESS(v, k)                                                          \
+#define ABS_LESS(v, k)                                                         \
   ({                                                                           \
     register int x_ asm("$3") = (v);                                           \
     int s_ = x_ >> 31;                                                         \

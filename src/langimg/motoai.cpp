@@ -445,7 +445,6 @@ extern "C" {
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
 }
 
-
 /* Each bike of the run from this one: its target speed from the track's
  * sections (or the leader's), then its speed towards it. */
 void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
@@ -1443,7 +1442,6 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   VecZero(&m_318);
 }
 
-
 extern "C" {
 extern short gAcosTable[]; // angles by cosine
 }
@@ -1785,8 +1783,10 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         if (m->m_behaviour == 0 &&
             m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_group]) {
           m->m_behaviour = 2;
-          m->m_target = (((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
-                  ->m_entry)->AiBike();
+          m->m_target =
+              (((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
+                   ->m_entry)
+                  ->AiBike();
         }
         {
           int k = c->m_rivalGroup;

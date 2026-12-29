@@ -89,9 +89,9 @@ extern u8 gWorkBuf1[];
 void PictureBufStaticInit(void); /* gPictureBuf's construction (_GLOBAL_.I) */
 void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
- * fixed address and main reads it through a literal pointer (a declared
+ * fixed address and main reads it through this constant pointer (an extern
  * symbol puts the address in another register). */
-#define GAME_ENTRY (*(void (**)(void))0x800117F0)
+void (**const gGameEntry)(void) = (void (**)(void))0x800117F0;
 
 /* The language choice (movie.cpp, main.cpp): the picture, the frame moved
  * over its grid by the pad's callbacks, and where the choice is written

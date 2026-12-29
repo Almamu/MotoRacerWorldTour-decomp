@@ -926,7 +926,7 @@ void Traffic::Update(Track *c) {
 // A pattern's i-th car's script (the table by bytes, its row and column added
 // first). A macro: as an inline function (by value or reference) Spawn's
 // registers change
-#define PATTERN_SCRIPT(k, i)                                                           \
+#define PATTERN_SCRIPT(k, i)                                                   \
   (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
 
 int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
@@ -968,7 +968,8 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
           buf[i] = o;
           ofs = (u8 *)&gTrafficScriptLane;
-          o->Spawn(this, k, PATTERN_SCRIPT(k, i), t, delay[PATTERN_SCRIPT(k, i)], i, buf,
+          o->Spawn(this, k, PATTERN_SCRIPT(k, i), t,
+                   delay[PATTERN_SCRIPT(k, i)], i, buf,
                    v + *(int *)(ofs + (PATTERN_SCRIPT(k, i) << 2)), m_wave, c);
         }
         m_wave++;

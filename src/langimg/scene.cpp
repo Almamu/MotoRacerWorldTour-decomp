@@ -1751,7 +1751,8 @@ void Scene::Begin(int *src, unsigned int size, int c) {
       if (ScriptEval(m_starts[i].m_cond)) {
         m_page = m_starts[i].m_page;
         // memcpy called as void, as Scene::Begin was built (its result unused)
-        ((void (*)(void *, const void *, size_t))memcpy)(m_history, m_starts[i].m_history, m_starts[i].m_depth * 4 - 1);
+        ((void (*)(void *, const void *, size_t))memcpy)(
+            m_history, m_starts[i].m_history, m_starts[i].m_depth * 4 - 1);
         m_depth = m_starts[i].m_depth - 1;
         return;
       }
@@ -2328,7 +2329,8 @@ void Scene::Frame() {
       }
       SetLayer(this->m_page->m_layer, this->m_page->m_layerSet);
       (&this->m_page->m_seqs)
-          ->Start((&this->m_page->m_seqs)->Find(this->m_page->m_name), 1, 0, -1);
+          ->Start((&this->m_page->m_seqs)->Find(this->m_page->m_name), 1, 0,
+                  -1);
       if ((m_flags & 1) == 0) {
         PushHistory();
         memcpy(m_varSaved, m_varBuf, (m_sharedWords + m_localWords + 2) * 4);
@@ -2629,7 +2631,6 @@ extern "C" const int D_800B73DC __attribute__((section(".rodata"))) = 0;
 extern int gSceneKeyTaken_22[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data:
                        // SceneKeyClear builds its address with lui
-
 
 int SceneDisp(Scene *g) {
   if (g) {
