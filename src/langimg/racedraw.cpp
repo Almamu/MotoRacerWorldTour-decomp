@@ -560,7 +560,7 @@ int CModuleMr3::Draw() {
       }
     }
   }
-  i = *(int *)((char *)gDisplay + 0x34) - 1;
+  i = gDisplay->m_screens.m_leadCount - 1;
   do {
     gHudVisibleList->Draw(i);
   } while (--i >= 0);
