@@ -406,7 +406,8 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
 // result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
 // delay slot, can take $v0 as the original's (local alloc stretches a life an
 // insn past its end)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+#define VecAddToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   Vector3 q;
 
@@ -438,7 +439,8 @@ static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
 // with one la (lui and addiu into one register) as the original's, where the
 // array's split it in two
 extern int gParticleDefsSmall __asm__("gParticleDefs");
-void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
+// VecMulFix32 called as void
+#define VecMulFix32V(v, k) ((void (*)(Vector3 *, int))VecMulFix32)(v, k)
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
 void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
@@ -635,33 +637,12 @@ void Particles::Step() {
 /* The old chunk_07 */
 
 extern "C" {
-// chunk_68's a - b (it returns dst), declared void where SkidMarks::Place
+// chunk_68's a - b (it returns dst), called as void where SkidMarks::Place
 // calls it
-void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+#define VecSubToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
 void func_800200E4(void);
 }
-
-/* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
- * and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more insns
- * in the RTL, which lengthens the lives of the loop counters set before
- * them (Particles::DrawStreaks's i, Particles::DrawLines's count) and moves
- * them below the camera's position and the &m_prev.vz giv in global alloc's
- * order, as in the original (group 1ak, found by comparing the two twins) */
-#define GTE_SET_ROT_VA_SPLIT(m)                                                \
-  __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3");                          \
-  __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4");                          \
-  __asm__("ctc2 $3, $0");                                                      \
-  __asm__("ctc2 $4, $1");                                                      \
-  __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3");                          \
-  __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4");                         \
-  __asm__("ctc2 $3, $2");                                                      \
-  __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3");                         \
-  __asm__("ctc2 $4, $3");                                                      \
-  __asm__("ctc2 $3, $4")
-#define GTE_SET_TRANS_0_SPLIT()                                                \
-  GTE_CTC2(0, 5);                                                              \
-  GTE_CTC2(0, 6);                                                              \
-  GTE_CTC2(0, 7)
 
 /* Matched in group D103 after many rounds of register work (groups 1p-1am,
  * D19-D98 in docs/matching/issue-8-langimg-chunk07.md): the pins, do-whiles and
@@ -1466,28 +1447,6 @@ void SkidMarks::Cull(u8 *seen) {
 
 /* The old chunk_07b: SkidMarks::DrawSeen */
 
-/* (chunk_07's copy) GTE_SET_ROT_VA with each of its ten instructions an asm of
- * its own, and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more
- * insns in the RTL, which lengthens the lives of the loop counters set before
- * them (Particles::DrawStreaks's i, Particles::DrawLines's count) and moves
- * them below the camera's position and the &m_prev.vz giv in global alloc's
- * order, as in the original (group 1ak, found by comparing the two twins) */
-#define GTE_SET_ROT_VA_SPLIT(m)                                                \
-  __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3");                          \
-  __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4");                          \
-  __asm__("ctc2 $3, $0");                                                      \
-  __asm__("ctc2 $4, $1");                                                      \
-  __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3");                          \
-  __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4");                         \
-  __asm__("ctc2 $3, $2");                                                      \
-  __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3");                         \
-  __asm__("ctc2 $4, $3");                                                      \
-  __asm__("ctc2 $3, $4")
-#define GTE_SET_TRANS_0_SPLIT()                                                \
-  GTE_CTC2(0, 5);                                                              \
-  GTE_CTC2(0, 6);                                                              \
-  GTE_CTC2(0, 7)
-
 /* Compiled, not hand-written (group D22): this draft gives the original's
  * frame, its eleven spill slots in the same places (0 to 0x28: the camera's
  * position, len, the OT, the sprite's three words, the two restart pointers,
@@ -1634,13 +1593,10 @@ again:
       // pseudo, which global alloc puts in $v1 once dy (kept live past it
       // below) has taken $v0
       u32 lo;
-      // pinned (D50): the original's $t1 (z1, also the m_16 loads' register),
-      // $s3 and $s4 (the corners, ahead of the constants and the z field's
-      // pointer for the s registers, so tp takes $fp and the z field's pointer
-      // is spilled, as the original)
+      // pinned (D50): the original's $t1 (z1, also the m_16 loads' register)
       register int z1 asm("$9");
-      register u32 sx0 asm("$19");
-      register u32 sx1 asm("$20");
+      u32 sx0;
+      u32 sx1;
 
       // Shifted in place, then the node's address (D50: the original's order)
       x <<= 7;
@@ -1659,13 +1615,11 @@ again:
       {
         // A workaround (D64): x's low half kept live past the or (an empty asm,
         // no code), so it doesn't take the pinned xy0's $t7 (dying in the or
-        // that sets it); the same for x1 and its andi. And (D69) dy kept live
-        // past the andi, so the two conflict and lo takes $v1 while dy keeps
-        // $v0, as the original (its add comes after the andi there); the reads
-        // also weigh dy above lo in global alloc (once here, twice in the loop:
-        // 4 aligned with one, 12 with none)
+        // that sets it); the same for x1 and its andi. And (D69, the loop) dy
+        // kept live past the andi, so the two conflict and lo takes $v1 while
+        // dy keeps $v0, as the original (its add comes after the andi there);
+        // the two reads in the loop also weigh dy above lo in global alloc
         lo = x & 0xFFFF;
-        KEEP_LIVE(dy);
         xy0 = lo | (y << 16);
         KEEP_LIVE(lo);
       }
@@ -1705,7 +1659,6 @@ again:
             KEEP_LIVE(dy);
             KEEP_LIVE(dy);
             xy0 = lo | (y << 16);
-            KEEP_LIVE(lo);
           }
           {
             int x1 = (s8)nd->m_dirX;
