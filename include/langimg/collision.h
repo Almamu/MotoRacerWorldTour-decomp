@@ -49,8 +49,8 @@ struct CollPos {
   int m_lastFace; // the face before (a CollFace *): set to m_face before it
                   // changes
   Vector3 m_pos;  // 0x08
-  Vector3 m_14; // the face's side plane hit (chunk_30's CollProbeFloor);
-                // otherwise only copied with the rest
+  Vector3 m_14;   // the face's side plane hit (chunk_30's CollProbeFloor);
+                  // otherwise only copied with the rest
 
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
