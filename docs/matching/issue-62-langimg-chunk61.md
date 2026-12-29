@@ -179,7 +179,7 @@ original's `$s4` and `$s5`.
 - The per-function flag sweep: `TrackCam::Update` goes from 368 off to 46
   with `-fno-expensive-optimizations` and no change to its C, and to 38
   with three changes made for the flag (the copy's `a.y` stored before
-  `a.z`, `ang = (...) + o->m_6C`, and `gTrackCamLens > o->m_6E`). Left: in
+  `a.z`, `ang = (...) + o->m_6C`, and `gTrackCamLensNow > o->m_6E`). Left: in
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
   `TrackCamAtPoint` and `SceneLayer::Fade` after it, and none of those before

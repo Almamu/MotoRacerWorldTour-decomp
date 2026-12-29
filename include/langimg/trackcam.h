@@ -78,17 +78,18 @@ struct TrackCamVector : Vector3 {
 extern "C" {
 #endif
 
-// The camera's state, worldview_end.cpp's .sbss, declared in its order (GCC
-// writes a file's uninitialized globals in the order of their first
-// declarations); the D_ words' roles aren't settled
-extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
-extern short gTrackCamLens;     // the lens's angle (Frustum::SetView's)
-extern int gTrackCamFrames;     // frames since the camera changed
-// The camera's vectors: the last frame's eye, its move, the eye's easing in
-// (the cubic Cubic t^3 + Quad t^2 + Linear t + Start, t the frames since it
-// began) and where the camera looks from
-extern TrackCamVector gTrackCamLast, gTrackCamMove, gTrackCamCubic,
-    gTrackCamQuad, gTrackCamLinear, gTrackCamStart, gTrackCamEye;
+// The camera's state, worldview_end.cpp's .sbss (its commons, in psylink's
+// order of their names: maspsx_plus.py, "Commons")
+// The lens when the camera changed (eased from), the lens's angle
+// (Frustum::SetView's) and the frames since the camera changed
+extern short gTrackCamLensEaseFrom, gTrackCamLensNow;
+extern int gTrackCamEaseTime;
+// The camera's vectors: the eye's move in the last frame, the eye (where the
+// camera looks from), the last frame's eye and the eye's easing in (the cubic
+// EaseA t^3 + EaseB t^2 + EaseC t + EaseD, t the frames since it began),
+// declared in the order the file's static initializer counts their sentries
+extern TrackCamVector gTrackCamMove, gTrackCamViewpoint, gTrackCamPrevious,
+    gTrackCamEaseA, gTrackCamEaseB, gTrackCamEaseC, gTrackCamEaseD;
 
 #ifdef __cplusplus
 }
