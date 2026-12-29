@@ -654,8 +654,8 @@ int D_800CB890[0x100];
 }
 
 // With -fconserve-space (this file's flags) a common symbol, which the file's
-// static initializer and finalizer (GCC's _GLOBAL_.I.SpriteDraw and
-// _GLOBAL_.D.SpriteDraw) build and destroy under its sentry,
+// static initializer and finalizer (GCC's _GLOBAL_.I.Draw__10VrmTextureiii and
+// _GLOBAL_.D.Draw__10VrmTextureiii) build and destroy under its sentry,
 // __sngDisplayTable: `if (++__sngDisplayTable == 1)` (docs/data_map.md, "The
 // users counts")
 DisplayTable gDisplayTable;

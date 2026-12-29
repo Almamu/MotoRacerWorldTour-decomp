@@ -306,7 +306,7 @@ langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the display table's file (displaytable) with -fconserve-space too:
 #   gDisplayTable a common built under its sentry (__sngDisplayTable) by GCC's
-#   _GLOBAL_.I.SpriteDraw (the name from the file's first function);
+#   _GLOBAL_.I.Draw__10VrmTextureiii (the name from the file's first function);
 langimg.displaytable_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;

@@ -403,7 +403,7 @@ chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
 `gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
-(the display table's file, which GCC's `_GLOBAL_.I.SpriteDraw` ends:
+(the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
 drawing code's file, which `DrawStaticInit` ends: its count `gDrawRefs`,
 0x800CBC98-0x800CBC9C), chunk_61b
