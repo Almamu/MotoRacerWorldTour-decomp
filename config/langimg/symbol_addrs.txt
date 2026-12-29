@@ -399,77 +399,77 @@ gScreen = 0x800C8D90;
 // buffer (both frames' halves), the list of screens and the one selected
 // (which sets gScreen and gCamera), the frame shown (DisplayFlip) and the
 // VSync and DrawSync callbacks; the holder that makes it (DisplayHolder) and
-// the table of one slot that keeps the holder (gDisplayTable). Plain names:
-// no class is known.
-DisplayBaseInit = 0x800789C4; // type:func
-DisplayBaseDelete = 0x80078A34; // type:func
-DisplayBaseSetup = 0x80078A90; // type:func
-DisplayBaseClose = 0x80078AD0; // type:func
-DisplayBaseBeginFrame = 0x80078B10; // type:func
-DisplayBaseEndFrame = 0x80078B58; // type:func
-DisplayBaseEntry7 = 0x80078B78; // type:func
-DisplayBaseFlip = 0x80078B80; // type:func
-DisplayBaseClear = 0x80078B88; // type:func
-DisplayBaseEntry9 = 0x80078B90; // type:func
-DisplayBaseEntry10 = 0x80078B98; // type:func
-DisplayBaseAllocPackets = 0x80078BA0; // type:func
-DisplayBaseFreePackets = 0x80078C28; // type:func
-DisplayBaseEntry11 = 0x80078C6C; // type:func
-DisplayMakeScreens = 0x80078C78; // type:func
-DisplaySetLayout = 0x80078CCC; // type:func
-DisplayBaseSelectScreen = 0x80078CEC; // type:func
-DisplayHolderInit = 0x80078DA8; // type:func
-DisplayHolderOpen = 0x80078E00; // type:func
-DisplayTableInit = 0x80078F10; // type:func
-DisplayTableDelete = 0x80078F34; // type:func
-DisplayTableAdd = 0x80078F5C; // type:func
-DisplayTableFind = 0x80078F90; // type:func
-DisplayTableGetDisplay = 0x80078FC4; // type:func
-DisplayTableGet = 0x80078FE8; // type:func
+// the table of one slot that keeps the holder (gDisplayTable): the methods of
+// DisplayBase, Display, DisplayHolder, DisplayTable (placeholder names).
+__11DisplayBase = 0x800789C4; // type:func
+_._11DisplayBase = 0x80078A34; // type:func
+Setup__11DisplayBaseiiii = 0x80078A90; // type:func
+Close__11DisplayBase = 0x80078AD0; // type:func
+BeginFrame__11DisplayBase = 0x80078B10; // type:func
+EndFrame__11DisplayBase = 0x80078B58; // type:func
+Entry7__11DisplayBase = 0x80078B78; // type:func
+Flip__11DisplayBase = 0x80078B80; // type:func
+Clear__11DisplayBaseP4RECT = 0x80078B88; // type:func
+Entry9__11DisplayBase = 0x80078B90; // type:func
+Entry10__11DisplayBase = 0x80078B98; // type:func
+AllocPackets__11DisplayBasei = 0x80078BA0; // type:func
+FreePackets__11DisplayBase = 0x80078C28; // type:func
+Entry11__11DisplayBase = 0x80078C6C; // type:func
+MakeScreens__11DisplayBaseiiiiiiiie = 0x80078C78; // type:func
+SetLayout__11DisplayBaseiiPc = 0x80078CCC; // type:func
+SelectScreen__11DisplayBasei = 0x80078CEC; // type:func
+__13DisplayHolderiiiii = 0x80078DA8; // type:func
+Open__13DisplayHolder = 0x80078E00; // type:func
+__12DisplayTable = 0x80078F10; // type:func
+_._12DisplayTable = 0x80078F34; // type:func
+Add__12DisplayTableP13DisplayHolder = 0x80078F5C; // type:func
+Find__12DisplayTableP13DisplayHolder = 0x80078F90; // type:func
+GetDisplay__12DisplayTablei = 0x80078FC4; // type:func
+Get__12DisplayTablei = 0x80078FE8; // type:func
 DisplayTableStaticFini = 0x80078FFC; // type:func
 DisplayTableStaticInit = 0x80079038; // type:func
-DisplayInit = 0x80079078; // type:func
-DisplayDelete = 0x800790DC; // type:func
-DisplayDefaults = 0x80079124; // type:func
-DisplaySetup = 0x80079174; // type:func
-DisplayApplySettings = 0x800792DC; // type:func
-DisplayClose = 0x80079328; // type:func
-DisplayOnVSync = 0x80079350; // type:func
-DisplayOnDrawSync = 0x80079390; // type:func
-DisplaySetCallbacks = 0x800793C0; // type:func
-DisplayClearCallbacks = 0x80079400; // type:func
-DisplayBeginFrame = 0x80079438; // type:func
-DisplaySelectScreen = 0x80079494; // type:func
-DisplayEntry7 = 0x800794B4; // type:func
-DisplayEndFrame = 0x800794BC; // type:func
-DisplayClear = 0x800794E8; // type:func
-DisplayAllocPackets = 0x800795A0; // type:func
-DisplayFreePackets = 0x800795FC; // type:func
-DisplaySetVSyncHook = 0x80079648; // type:func
-DisplayFlip = 0x8007968C; // type:func
-DisplayDrawAreas = 0x80079848; // type:func
-DisplayDrawArea = 0x800798FC; // type:func
-ScreenListSetLayout = 0x80087EB0; // type:func
-ScreenListResize = 0x80088A08; // type:func
-ScreenListFree = 0x80088AA8; // type:func
-ScreenListNewScreen = 0x80088BBC; // type:func
-ScreenListPlace = 0x80088D04; // type:func
-ScreenListClearOts = 0x80088F34; // type:func
-ScreenListLinkOts = 0x80088FD4; // type:func
-ScreenListGetAt = 0x80089190; // type:func
-ScreenListAt = 0x800891C8; // type:func
-ScreenListGet = 0x800891E8; // type:func
-ScreenListFind = 0x80089200; // type:func
-ScreenListSelect = 0x800892DC; // type:func
-ScreenListCurrentRect = 0x80089354; // type:func
-gDisplayVtable = 0x800B77E0;
+__7Display = 0x80079078; // type:func
+_._7Display = 0x800790DC; // type:func
+Defaults__7Display = 0x80079124; // type:func
+Setup__7Displayiiii = 0x80079174; // type:func
+ApplySettings__7Display = 0x800792DC; // type:func
+Close__7Display = 0x80079328; // type:func
+OnVSync__7Display = 0x80079350; // type:func
+OnDrawSync__7Display = 0x80079390; // type:func
+SetCallbacks__7Display = 0x800793C0; // type:func
+ClearCallbacks__7Display = 0x80079400; // type:func
+BeginFrame__7Display = 0x80079438; // type:func
+SelectScreen__7Displayi = 0x80079494; // type:func
+Entry7__7Display = 0x800794B4; // type:func
+EndFrame__7Display = 0x800794BC; // type:func
+Clear__7DisplayP4RECT = 0x800794E8; // type:func
+AllocPackets__7Displayi = 0x800795A0; // type:func
+FreePackets__7Display = 0x800795FC; // type:func
+SetVSyncHook__7DisplayPFi_vi = 0x80079648; // type:func
+Flip__7Display = 0x8007968C; // type:func
+DrawAreas__7Display = 0x80079848; // type:func
+DrawArea__7Displayiiii = 0x800798FC; // type:func
+SetLayout__10ScreenListiiPc = 0x80087EB0; // type:func
+Resize__10ScreenListii = 0x80088A08; // type:func
+Free__10ScreenList = 0x80088AA8; // type:func
+NewScreen__10ScreenListi = 0x80088BBC; // type:func
+Place__10ScreenListiii = 0x80088D04; // type:func
+ClearOts__10ScreenList = 0x80088F34; // type:func
+LinkOts__10ScreenList = 0x80088FD4; // type:func
+GetAt__10ScreenListii = 0x80089190; // type:func
+At__10ScreenListi = 0x800891C8; // type:func
+Get__10ScreenListi = 0x800891E8; // type:func
+Find__10ScreenListi = 0x80089200; // type:func
+Select__10ScreenListi = 0x800892DC; // type:func
+CurrentRect__10ScreenListP4RECT = 0x80089354; // type:func
+_vt.7Display = 0x800B77E0;
 gDrawTime = 0x800B886C;
 gDrawStartTime = 0x800B8870;
 gVSyncHook = 0x800B8874;
 gVSyncHookArg = 0x800B8878;
 gDisplay = 0x800C886C;
 gErrorCodeFormat = 0x800C8874;
-gDisplayBaseVtable = 0x800C8884;
+_vt.11DisplayBase = 0x800C8884;
 gDisplayTableRefs = 0x800CBC90;
 gDisplayTable = 0x800CBC94;
 
@@ -2764,13 +2764,14 @@ PosFromVec_51 = 0x80077BC8; // type:func
 
 // chunk_51's camera (include/langimg/camera.h; 0x194 bytes, the screens'): made,
 // its defaults, its motion, turned to face a point, then the view matrices from
-// the camera's matrix, position and lens, and the two turned with it. Plain names
-CameraInit = 0x80078244; // type:func
-CameraDefaults = 0x80078280; // type:func
-CameraSetMotion = 0x800783A8; // type:func
-CameraLookAt = 0x80078458; // type:func
-CameraSetView = 0x8007857C; // type:func
-CameraSetLook = 0x800788D8; // type:func
+// the camera's matrix, position and lens, and the two turned with it: Camera's
+// methods (a placeholder name)
+__6Camera = 0x80078244; // type:func
+Defaults__6Camera = 0x80078280; // type:func
+SetMotion__6CameraPiN21i = 0x800783A8; // type:func
+LookAt__6CameraP7Vector3 = 0x80078458; // type:func
+SetView__6Camera = 0x8007857C; // type:func
+SetLook__6Camera = 0x800788D8; // type:func
 
 // chunk_51's sprites (include/langimg/sprite.h): a texture drawn at a place,
 // aligned, at its size or scaled, in the mode, brightness and colour the gSprite
@@ -2954,9 +2955,9 @@ WorkBufAlloc = 0x80086F20; // type:func
 PictureRgb24To15 = 0x80086F64; // type:func
 PictureShow = 0x80087468; // type:func
 ModelTableSetZScales = 0x80087900; // type:func
-ScreenListInit = 0x800879D4; // type:func
-ScreenListDelete = 0x80087A14; // type:func
-ScreenListMake = 0x80087A58; // type:func
+__10ScreenList = 0x800879D4; // type:func
+_._10ScreenList = 0x80087A14; // type:func
+Make__10ScreenListiiiiiiiiPc = 0x80087A58; // type:func
 gTexts = 0x800C8C0C;
 gLanguageEnglishName = 0x800C8C10;
 gLanguageFrancaisName = 0x800C8C18;

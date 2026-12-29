@@ -28,10 +28,10 @@ globals.
 
 ## Notes
 
-- **A tile's constructor and destructor, inline.** `ScreenListFree` and
-  `ScreenListNewScreen` call `ScreenDelete` before each `__builtin_delete`,
+- **A tile's constructor and destructor, inline.** `ScreenList::Free` and
+  `ScreenList::NewScreen` call `ScreenDelete` before each `__builtin_delete`,
   and run a loop from the end of an array before `__builtin_vec_delete`
-  (the count read from the cookie). `ScreenListNewScreen` sets ten words of the
+  (the count read from the cookie). `ScreenList::NewScreen` sets ten words of the
   part at 0xA0, then calls `LensSetup` on it and `ScreenInit` on
   the tile. With `Tile59` given an inline constructor and destructor that
   make those calls, and its part an inline constructor of its own, plain
@@ -42,14 +42,14 @@ globals.
   twice: once after setting its 12-bit field, once after clearing the
   next two. With the 12-bit field set first and the other three fields
   stored between, the two stores stayed apart.
-- **Two results.** `ScreenListPlace` returns whether both passes worked
-  (`r2 && r1`), so it's declared `int`; `ScreenListResize` returns that, or
+- **Two results.** `ScreenList::Place` returns whether both passes worked
+  (`r2 && r1`), so it's declared `int`; `ScreenList::Resize` returns that, or
   0 when it doesn't call it (chunk_70's technique).
-- **A virtual call's result.** `ScreenListClearOts` matched with the call at
+- **A virtual call's result.** `ScreenList::ClearOts` matched with the call at
   0x24 declared returning `int`; with `void`, 4 instructions differ.
-- **Parked.** `ModelTableSetZScales` swaps two registers. `ScreenListPlace` tests
+- **Parked.** `ModelTableSetZScales` swaps two registers. `ScreenList::Place` tests
   each search loop's count at the top, where GCC tests it at the bottom.
-  `ScreenListLinkOts` keeps 0xFF000000 in `$fp` through the loop.
+  `ScreenList::LinkOts` keeps 0xFF000000 in `$fp` through the loop.
 
 ## The functions
 
@@ -58,20 +58,20 @@ globals.
 | `PictureShow` | matched | a movie frame decoded and loaded |
 | `func_8008784C`, `func_8008788C` | match | a constructor and destructor (chunk_37b's static object, D_800CB3D0) |
 | `ModelTableSetZScales` | matches | the models' Z averages' scale factors (the second quotient pinned to `$a0`) |
-| `ScreenListInit`, `ScreenListDelete` | match | a grid's constructor and destructor |
-| `ScreenListMake` | matches | the grid made |
-| `ScreenListSetLayout` | matches | the tiles laid out (mode 0's 2 pinned to `$s2`) |
-| `ScreenListResize` | matches | the tiles resized |
-| `ScreenListFree` | matches | the tiles deleted |
-| `ScreenListNewScreen` | matches | a tile made anew |
-| `ScreenListPlace` | matches | the tiles brought up to date |
-| `ScreenListClearOts` | matches | each live tile's object told |
-| `ScreenListLinkOts` | matches | the primitives linked |
-| `ScreenListGetAt`, `ScreenListAt`, `ScreenListGet` | match | a tile at a row and column, or at an index |
+| `ScreenList::ScreenList`, `ScreenList::~ScreenList` | match | a grid's constructor and destructor |
+| `ScreenList::Make` | matches | the grid made |
+| `ScreenList::SetLayout` | matches | the tiles laid out (mode 0's 2 pinned to `$s2`) |
+| `ScreenList::Resize` | matches | the tiles resized |
+| `ScreenList::Free` | matches | the tiles deleted |
+| `ScreenList::NewScreen` | matches | a tile made anew |
+| `ScreenList::Place` | matches | the tiles brought up to date |
+| `ScreenList::ClearOts` | matches | each live tile's object told |
+| `ScreenList::LinkOts` | matches | the primitives linked |
+| `ScreenList::GetAt`, `ScreenList::At`, `ScreenList::Get` | match | a tile at a row and column, or at an index |
 
 ## Group C: more `$fp` functions
 
-- **`ScreenListMake` matches**: the grid made (`new Tile59 *[n]`, then
+- **`ScreenList::Make` matches**: the grid made (`new Tile59 *[n]`, then
   `new Tile59[k]`, whose constructors GCC inlines in the loop, see
   "Arrays of a class with a constructor" in the techniques), the tiles
   made in order or backwards, then values given to the edges' tiles and
@@ -81,7 +81,7 @@ globals.
   st;`, not in the `for`'s step: 141 to 4 off), the stores in the
   original's order, and the last value read into the variable the earlier
   branch used (`x`, one saved register).
-- **`ScreenListSetLayout` parked** (480 off): the tiles laid out by a mode (a
+- **`ScreenList::SetLayout` parked** (480 off): the tiles laid out by a mode (a
   switch from -1 to 3: two rows, one row, the whole grid, or none). In the
   original's shape, with the result kept in one exit and the "same mode"
   case as the `else`. Left: in the two-row modes the original keeps the
@@ -92,7 +92,7 @@ globals.
 
 ## Group 5, wave 4
 
-- `ScreenListLinkOts` (each tile's primitives linked after the next one's)
+- `ScreenList::LinkOts` (each tile's primitives linked after the next one's)
   matches, from 16 off. The tag searched for is read into a local first
   (`u32 k = b[0] & 0xFFFFFF;`), then the new link (`v = a->m_addr`), then
   the list's start, and the loop tests `r->m_addr != k`. A permuter run
@@ -128,7 +128,7 @@ globals.
   its own raises it to 9 but moves the constant (8 off), and with the
   quotient in `k` the shape changes (28). A permuter run (5000
   iterations) found nothing better.
-- `ScreenListPlace` from 25 off aligned to 16 (group 5): the two search
+- `ScreenList::Place` from 25 off aligned to 16 (group 5): the two search
   loops written with gotos (`i = 0; loop1: if (i < g->m_00) { ...; i++;
   p++; if (need1) goto found1; goto loop1; }`, `found1:` inside the `if
   (need1)` that follows), so the count's test stays at the top with the
@@ -144,7 +144,7 @@ globals.
 
 ## Group 5n
 
-- `ScreenListPlace` (16 off aligned): the original's first flag starts as
+- `ScreenList::Place` (16 off aligned): the original's first flag starts as
   a copy of the second (`addu $t0, $zero, $zero` at the entry, `addu
   $a0, $t0, $zero` for `need1 = 0`); `need1 = need2;` there is folded
   to `need1 = 0` (CSE knows `need2` is 0), no change. `t0`'s only other
@@ -156,7 +156,7 @@ globals.
 
 ## Group 5o, wave 4
 
-- `ScreenListPlace` (16 aligned): the chained `need1 = need2 = 0;` (and
+- `ScreenList::Place` (16 aligned): the chained `need1 = need2 = 0;` (and
   `need2 = need1 = 0;`) at the top with `if (all) need1 = 1;`, `int
   need1 = need2;`, `need1 = need2; need2 = 0;` in the `!all` arm: none
   gives the copy (17 to 59 aligned).
@@ -167,7 +167,7 @@ globals.
   (the slice loop's `i = 0;` and the `DecDCTout` call in `do { } while
   (0)`, the words' count read after the next statement, the rectangle's
   `y` after its neighbour).
-- `ScreenListSetLayout`: the greedy pass's best (111 aligned) swaps two
+- `ScreenList::SetLayout`: the greedy pass's best (111 aligned) swaps two
   `va_arg` reads, which reads x and y the wrong way round, so it isn't
   kept (172).
 
@@ -196,20 +196,20 @@ globals.
 
 ## Group 5z
 
-- `ScreenListPlace` (16 aligned): the original's first flag starts as a
+- `ScreenList::Place` (16 aligned): the original's first flag starts as a
   copy of the second's register (`addu $a0, $t0`), cleared at the top.
   `need1 = need2;` with `need2 = 0` at the top, set in a `do { } while (0)`,
   or `all & 0`, or `need1 = need2 = 0`: CSE folds the copy to a constant
   (16). With `need2` left unset the copy stays (9 aligned, only the top's
   clear and the update loops' count register, `$v1` in the original, left)
   but `need1` is then undefined on that path, so it isn't kept.
-- #701's pattern: no change in `ScreenListSetLayout` (`ScreenListPlace`'s or
-  `ScreenListGet`'s result in its own variable) or `ScreenListPlace` (each
+- #701's pattern: no change in `ScreenList::SetLayout` (`ScreenList::Place`'s or
+  `ScreenList::Get`'s result in its own variable) or `ScreenList::Place` (each
   update's result in its own variable before the `&=`).
 
 ## Group 5aa
 
-- `ScreenListPlace` (16): `need2 = skip1;` at the top (zero on the path
+- `ScreenList::Place` (16): `need2 = skip1;` at the top (zero on the path
   where it's read) is folded too: CSE records `skip1 == 0` from the
   branch. `need1 = need2;` with `need2 = 0` just before the `if` instead
   of in the declaration, or with `if (all) ... else` order: no change.
@@ -223,7 +223,7 @@ globals.
 
 - `ModelTableSetZScales` (2 off; base score 10): 35 minutes, 3,200 iterations
   (each compile is slow here), nothing below the base.
-- `ScreenListPlace` (16 aligned; base 175): 35 minutes, 18,000
+- `ScreenList::Place` (16 aligned; base 175): 35 minutes, 18,000
   iterations, nothing below the base.
 
 ## Group 5ad: every valid assignment
@@ -237,7 +237,7 @@ globals.
 
 ## Group 5af: siblings
 
-- `ScreenListSetLayout` (172 aligned): no sibling. Its setters
+- `ScreenList::SetLayout` (172 aligned): no sibling. Its setters
   (`ScreenSetMarginLeft` and the rest) are only called here; chunk_66 defines
   them.
 
@@ -250,7 +250,7 @@ assignments, padding; statement and declaration reordering, commutation,
 conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
 
 - `ModelTableSetZScales` (2 aligned): 58.4k + 96.2k iterations, not even a tie.
-- `ScreenListPlace` (16 aligned): 59.3k + 96.8k iterations. Best permuter
+- `ScreenList::Place` (16 aligned): 59.3k + 96.8k iterations. Best permuter
   score 100 (base 175) from `i = (need1 = 0);` after the `need1 = 0;`
   already there: **9 aligned** (11 by position), with the first flag
   copied from `$t0` (`addu $a0, $t0, $zero`) as in the original; what's
@@ -265,7 +265,7 @@ conditions, splits and variable reuse raised) and `--keep-prob 0.4`.
 
 ## Group D5d
 
-`ScreenListSetLayout`: 172 to 107 aligned. The original subtracts an
+`ScreenList::SetLayout`: 172 to 107 aligned. The original subtracts an
 `x + 8` that loop.c hoisted before each row's loop (`addiu $s7, $t0, 8`
 from the spilled `x`, then `subu $a1, $a1, $s7`). Written `g->m_h - (x +
 8)`, fold turns that into `(g->m_h - 8) - x` before loop.c sees it. All
@@ -281,7 +281,7 @@ that the original doesn't have, so it isn't kept.
 
 ## Group D7: reading the dumps
 
-- `ScreenListPlace` from 16 aligned to 8. The permuter's `i = (need1 =
+- `ScreenList::Place` from 16 aligned to 8. The permuter's `i = (need1 =
   0);` worked because CSE turns a clear of a flag already known to be 0
   into a copy of another zero register (`need2`'s, the original's `addu
   $a0, $t0`); docs/matching_techniques.md, "Temporaries and folding".
@@ -315,7 +315,7 @@ that the original doesn't have, so it isn't kept.
 
 ## Group D5e
 
-`ScreenListSetLayout`: 107 to 50 aligned (734 instructions to the
+`ScreenList::SetLayout`: 107 to 50 aligned (734 instructions to the
 original's 726). `first`, `rowfirst` and `prev` were declared once for
 the whole function, so each was one pseudo shared by modes 3, 1 and 0,
 with uses in all three: global alloc gave them saved registers. Declared
@@ -358,7 +358,7 @@ there (`x + 8` and `x` then at 0x30/0x34, in the other order).
 
 ## Group D5f
 
-`ScreenListSetLayout`: 50 to 39 aligned (734 to 727 instructions, the
+`ScreenList::SetLayout`: 50 to 39 aligned (734 to 727 instructions, the
 original's 726). Mode 1's `rowfirst` cleared only after each row, not
 before the loop as well: `rowfirst` then loses its register and lives at
 0x2C as in the original, `x` keeps one. The original's own shape is
@@ -383,7 +383,7 @@ and reload loads it into `$t0` at each compare.
 
 ## Group X2
 
-`ScreenListSetLayout`: 39 to 26 aligned. Group X2's sweep (per-block
+`ScreenList::SetLayout`: 39 to 26 aligned. Group X2's sweep (per-block
 declarations, #936) found `row` declared once at the top and used by
 modes 3 and 1, which each set it first. Declared in each case's block
 it is two pseudos, and it gives 27. The greedy pass with X1's
@@ -392,7 +392,7 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 
 ## Group D15
 
-- `ScreenListPlace` matches (8 aligned off). The update loops' count was
+- `ScreenList::Place` matches (8 aligned off). The update loops' count was
   one PRE pseudo with the searches' (`$a1`). In the original each
   update loop keeps the count in `$v1`, reloaded only after the call
   (`lw $v1` before the join, the skipped path reusing it). Written so:
@@ -430,7 +430,7 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 
 ## Group D17
 
-`ScreenListSetLayout` matches (26 aligned before), with one register
+`ScreenList::SetLayout` matches (26 aligned before), with one register
 pin. The changes, in the order found:
 
 - The two-row mode's third tile (`i == 2`) calls `ScreenSetY` in each

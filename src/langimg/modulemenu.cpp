@@ -33,17 +33,12 @@
 // it, and its code differs with the header's array
 extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
-// A module's virtual calls (its vtable is m_vtable), and the display's (m_vt)
+// A module's virtual calls (its vtable is m_vtable)
 #define VCALL(o, i)                                                            \
   ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 #define VCALL1(o, i, a)                                                        \
   (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
-#define VCALLD(o, i)                                                           \
-  (((int (*)(void *))DISPLAY_VT((o))[i].m_func)((char *)(o) + DISPLAY_VT((o))[i].m_delta))
-#define VCALLD1(o, i, a)                                                       \
-  (((int (*)(void *, int))DISPLAY_VT((o))[i].m_func)(                                \
-      (char *)(o) + DISPLAY_VT((o))[i].m_delta, a))
 
 extern "C" {
 // This file's data, declared before its definitions below
@@ -603,7 +598,7 @@ int CModuleMenuDisplayOn(CModuleMenu *o) {
   int r = VCALL1(o, 20, 1);
 
   if (r) {
-    ((Screen *)VCALLD1(p, 14, o->m_scene->m_screen))->m_camera =
+    ((Screen *)p->SelectScreen(o->m_scene->m_screen))->m_camera =
         (Camera *)o->m_camera;
   }
   return r;
@@ -676,7 +671,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     TrackRecordsDraw(o->m_fresh == 0);
   }
   MenuBindingsFree();
-  VCALLD(gDisplay, 13);
+  gDisplay->FreePackets();
   VrmFree();
   gCobjetAnims = o->m_anims;
   gFarScaledObjects = o->m_objects;
@@ -765,7 +760,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     if (o->m_fresh) {
       if (o->m_endCineCheat) {
         if (o->m_scene->m_layer.m_fadeH[1] >= o->m_scene->m_layer.m_fadeTime) {
-          VCALLD1(gDisplay, 4, 0);
+          gDisplay->Clear((RECT *)0);
           CModuleMenuQuit(o);
           o->m_endCine = 1;
           o->m_endCineCheat = 0;
@@ -833,7 +828,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
         v = HeapLargestFree();
         a = v - 0x8000;
         printf(gAvailableMemFormat, v);
-        VCALLD1(p, 12, (a / 2) & ~3);
+        p->AllocPackets((a / 2) & ~3);
       }
     }
   }

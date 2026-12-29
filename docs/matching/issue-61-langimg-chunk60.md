@@ -21,8 +21,8 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 | Function | State | Notes |
 |---|---|---|
-| `ScreenListFind` | matches | an entry that can be chosen, searched down or up |
-| `ScreenListSelect` to `ScreenDelete` | match | an entry chosen, its menu sound |
+| `ScreenList::Find` | matches | an entry that can be chosen, searched down or up |
+| `ScreenList::Select` to `ScreenDelete` | match | an entry chosen, its menu sound |
 | `LensSetup` | matches | a projection's derived values (third pass) |
 | `OtBufferBaseInit` to `OtBufferSetSize` | match | the frame buffer: constructors, destructor, its frames, its allocation |
 | `OtBufferClear` | matches | the frame's ordering table cleared (Group 4 pass) |
@@ -73,7 +73,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 ## Group C near-misses
 
-- `ScreenListFind` matches. The downward search is a `while (1)` with its
+- `ScreenList::Find` matches. The downward search is a `while (1)` with its
   bound tested first inside (`if (i < 0) break;`), the found test after
   the work, and `i--` last: GCC doesn't rotate that loop, so it keeps the
   original's test at the top and indexes the entries afresh each time.

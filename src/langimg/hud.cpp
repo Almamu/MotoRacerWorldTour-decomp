@@ -524,10 +524,7 @@ void HudListDraw(HudList *c, int id) {
           set = 1;
         }
         if (cam != id) {
-          VtEntry *e = &DISPLAY_VT(gDisplay)[14];
-
-          v = ((void *(*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta,
-                                                  id);
+          v = gDisplay->SelectScreen(id);
         } else {
           v = gScreen;
         }
@@ -612,9 +609,7 @@ void HudFeedDraw(HudFeed *g) {
   HudFeedSlot *e = g->m_first;
 
   if (e) {
-    VtEntry *v = &DISPLAY_VT(gDisplay)[14];
-    int h = ((int (*)(void *, int))v->m_func)((char *)gDisplay + v->m_delta,
-                                              g->m_screen);
+    int h = (int)gDisplay->SelectScreen(g->m_screen);
     RECT r;
     u32 *p;
     u32 grey;

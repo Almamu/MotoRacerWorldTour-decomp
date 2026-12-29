@@ -1578,9 +1578,8 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
     int far, fog;
 
     VecCopyL30(&c->m_lastPos, &c->m_pos);
-    fog = (o->m_race->m_settings
-               ->m_viewFov[gDisplayTable.GetDisplay(o->m_display)
-                               ->m_screens.m_layout]
+    fog = (o->m_race->m_settings->m_viewFov
+               [gDisplayTable.GetDisplay(o->m_display)->m_screens.m_layout]
            << 12) /
           360;
     far = gFrustumFar;
@@ -1751,9 +1750,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
 
   for (; i < 2; i++) {
     if (f->b0) {
-      VtEntry *e = &DISPLAY_VT(gDisplay)[14];
-      Screen *g = ((Screen * (*)(void *, int))
-                       e->m_func)((char *)gDisplay + e->m_delta, *id);
+      Screen *g = gDisplay->SelectScreen(*id);
 
       if (g->m_camera) {
         Mr3ViewFrustum(o, g->m_camera, m);

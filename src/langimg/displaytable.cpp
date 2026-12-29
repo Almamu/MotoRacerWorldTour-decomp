@@ -468,7 +468,7 @@ int DisplayBase::BeginFrame() {
   return r;
 }
 
-void DisplayBase::EndFrame() { m_screens.LinkOts(); }
+int DisplayBase::EndFrame() { return m_screens.LinkOts(); }
 
 int DisplayBase::Entry7() { return 0; }
 
@@ -514,14 +514,15 @@ int DisplayBase::Entry11() {
   return 1;
 }
 
-int DisplayBase::MakeScreens(int a, int b, int c, int e, int f, int g, int h, int i, ...) {
+int DisplayBase::MakeScreens(int a, int b, int c, int e, int f, int g, int h,
+                             int i, ...) {
   va_list ap;
 
   va_start(ap, i);
   return m_screens.Make(a, b, c, e, f, g, h, i | 0x20, ap);
 }
 
-/* The screens laid out (ScreenListSetLayout). */
+/* The screens laid out (ScreenList::SetLayout). */
 int DisplayBase::SetLayout(int force, int mode, va_list ap) {
   return m_screens.SetLayout(force, mode, ap);
 }
@@ -529,7 +530,7 @@ int DisplayBase::SetLayout(int force, int mode, va_list ap) {
 /* Screen i of the list selected and made the one drawn to: gScreen and gCamera
  * set, and the GTE's offset (the screen's centre) and projection distance; 0 if
  * there's none. i is passed through in $a1 (vtable entry 14,
- * DisplaySelectScreen, gets it). */
+ * Display::SelectScreen, gets it). */
 Screen *DisplayBase::SelectScreen(int i) {
   Screen *s = 0;
   ScreenList *l = &m_screens;

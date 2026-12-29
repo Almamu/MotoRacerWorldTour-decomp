@@ -453,8 +453,8 @@ void DxrRun(char *name) {
   CdInit();
   CdDaStart(0);
   SetDispMask(0);
-  ((int (*)(void *))DISPLAY_VT(g)[8].m_func)((char *)g + DISPLAY_VT(g)[8].m_delta);
-  ((int (*)(void *, int))DISPLAY_VT(g)[4].m_func)((char *)g + DISPLAY_VT(g)[4].m_delta, 0);
+  g->Flip();
+  g->Clear(0);
   SetDispMask(1);
   SfxInit();
 }

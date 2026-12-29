@@ -12,11 +12,11 @@
 #include "mulshift.h"
 #include "psyq.h"
 
-/* The display (gDisplayVtable, Display*): its constructor, set-up,
+/* The display (_vt.7Display, Display*): its constructor, set-up,
  * environments, the vsync and drawsync callbacks, its frame. One original file
- * (docs/source_files.md), -G0: chunk_51's tail (DisplayInit to DisplaySetup)
- * and the old chunk_52. Its data: gDisplayVtable (.rodata) and the frame's
- * globals (.data). (docs/matching/issue-52-langimg-chunk51.md,
+ * (docs/source_files.md), -G0: chunk_51's tail (Display::Display to
+ * Display::Setup) and the old chunk_52. Its data: _vt.7Display (.rodata) and
+ * the frame's globals (.data). (docs/matching/issue-52-langimg-chunk51.md,
  * docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
@@ -32,7 +32,7 @@ extern Display *gDisplayArr[] asm("gDisplay");
 // global is loaded as one lw macro
 extern u8 *gPacketStartArr[] asm("gPacketStart");
 extern u8 *gPacketNextArr[] asm("gPacketNext");
-// The frame's globals as arrays, for DisplayDrawArea's high halves (see
+// The frame's globals as arrays, for Display::DrawArea's high halves (see
 // gPacketNextArr)
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
@@ -183,8 +183,8 @@ void Display::ClearCallbacks() {
 
 int Display::BeginFrame() {
   int r;
-  int ok = PacketsSet(m_packets + m_packetsSize * gDrawBufferArr[0],
-                      m_packetsSize);
+  int ok =
+      PacketsSet(m_packets + m_packetsSize * gDrawBufferArr[0], m_packetsSize);
 
   r = 0;
   if (ok) {
@@ -198,9 +198,9 @@ Screen *Display::SelectScreen(int i) { return DisplayBase::SelectScreen(i); }
 
 int Display::Entry7() { return 1; }
 
-void Display::EndFrame() {
+int Display::EndFrame() {
   DrawAreas();
-  m_screens.LinkOts();
+  return m_screens.LinkOts();
 }
 
 /* The screen cleared, or r; the line at 510 copied to 511. */
@@ -406,7 +406,8 @@ int gVSyncHookArg_def[1] asm("gVSyncHookArg") = {0}; // and its argument
  * vtables of the -G8 files' per-file data. Its entries, the methods by their
  * symbols (a table can't take a method's address as a function): */
 int DtorVt52(Display *o, int f) asm("_._7Display");
-int SetupVt52(Display *o, int a, int w, int h, int e) asm("Setup__7Displayiiii");
+int SetupVt52(Display *o, int a, int w, int h,
+              int e) asm("Setup__7Displayiiii");
 int CloseVt52(Display *o) asm("Close__7Display");
 int ClearVt52(Display *o, RECT *r) asm("Clear__7DisplayP4RECT");
 int BeginFrameVt52(Display *o) asm("BeginFrame__7Display");

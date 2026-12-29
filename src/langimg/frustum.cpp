@@ -36,12 +36,6 @@
  */
 
 extern "C" {
-// Selects the display's screen i (its vtable's entry 14, DisplaySelectScreen)
-#define DISPLAY_SELECT(d, i)                                                   \
-  do {                                                                         \
-    VtEntry *_vt = DISPLAY_VT((d));                                                  \
-    ((int (*)(void *, int))_vt[14].m_func)((char *)(d) + _vt[14].m_delta, i);  \
-  } while (0)
 
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
  * the classes before CobjetStaticInit come before it and end their file, so
@@ -212,7 +206,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
       c[2] >>= 1;
       c[3] >>= 1;
       if ((prim[0] & 0xF8) != 0xF8) {
-        DISPLAY_SELECT(gDisplay, (prim[0] << 24) >> 27);
+        gDisplay->SelectScreen((prim[0] << 24) >> 27);
       }
       if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w &&
           y < gScreen->h) {
@@ -355,7 +349,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
       }
     }
   }
-  DISPLAY_SELECT(gDisplay, saved);
+  gDisplay->SelectScreen(saved);
 }
 
 /* The box's two links through ADD_PRIM_E as CobjetTextDrawLetters's, the
@@ -370,7 +364,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
 
   saved = gDisplay->m_screens.m_cur;
   if ((prim[0] & 0xF8) != 0xF8) {
-    DISPLAY_SELECT(gDisplay, (prim[0] << 24) >> 27);
+    gDisplay->SelectScreen((prim[0] << 24) >> 27);
   }
   if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
     if (!(prim[0] & 0x380000)) {
@@ -465,7 +459,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
       UiListDraw((UiList *)prim[2], x, y, align);
     }
   }
-  DISPLAY_SELECT(gDisplay, saved);
+  gDisplay->SelectScreen(saved);
 }
 
 /* Draws a flat text at its position (its flags' bits 11-21 x, 22-31 y), in

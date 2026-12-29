@@ -25,9 +25,6 @@ struct Zero26 {
 
 #define VCALL(o, i)                                                            \
   ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-// The display's (its vtable is m_vt)
-#define VCALLD(o, i)                                                           \
-  (((int (*)(void *))DISPLAY_VT((o))[i].m_func)((char *)(o) + DISPLAY_VT((o))[i].m_delta))
 #define VCALLV(o, i)                                                           \
   (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) +                   \
                                                (o)->m_vtable[i].m_delta))
@@ -523,7 +520,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
         ModuleNode *k = last;
         int r = 0;
 
-        VCALLD(v, 5);
+        v->BeginFrame();
         for (; k; k = k->m_prev) {
           x = k->m_obj;
           gModuleAdding = x;
@@ -531,12 +528,12 @@ int ModuleRunnerFrame(ModuleRunner *o) {
             r = VCALL(x, 4);
           }
         }
-        VCALLD(v, 6);
+        v->EndFrame();
         if (r) {
-          VCALLD(v, 7);
+          v->Entry7();
         }
         v->m_20 = 0;
-        VCALLD(v, 8);
+        v->Flip();
       }
       FrameEndHook(0);
     }

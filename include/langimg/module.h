@@ -154,7 +154,7 @@ struct GameMenuVars {
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
   u8 m_84[0x18];
-  void *m_camera;      // CameraInit's (0x194 bytes)
+  void *m_camera;      // Camera::Camera's (0x194 bytes)
   Scene *m_scene;      // 0xA0: the in-game menu (the level file's root 41)
   int m_keptPage;      // the page a replay was started from (ScenePage *)
   GameMenuKeys m_keys; // 0xA8
@@ -185,7 +185,7 @@ struct CModuleGameMenu : CModuleKeep {
 struct CModuleMenu : CModuleKeep {
   u8 m_84[0x18];
   u8 m_texts[4];  // a word its script sets: the menus' texts (gTexts)
-  void *m_camera; // CameraInit's (0x194 bytes): the screen's camera
+  void *m_camera; // Camera::Camera's (0x194 bytes): the screen's camera
   Scene *m_scene;
   void *m_script; // its script's data (SdfLoad's)
   int m_motors;   // the bikes' motors (a Motor array, by class and bike: the
@@ -262,7 +262,7 @@ int CModuleKeepDetach(CModuleKeep *k);   // 21: 1
 // CModuleKeepStart declared int (CModuleGameMenuStart: with void, its first
 // loads take other registers)
 int CModuleKeepStartI(struct CModuleGameMenu *o, int a) asm("CModuleKeepStart");
-// The layout of its display set (display.h's DisplaySetLayout)
+// The layout of its display set (display.h's DisplayBase::SetLayout)
 int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap);
 int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...);
 

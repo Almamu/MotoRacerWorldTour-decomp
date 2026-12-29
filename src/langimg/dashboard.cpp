@@ -755,15 +755,11 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
   int y1 = gProgressGaugeY1;
 
   if (x0 != x1 || y0 != y1) {
-    // A workaround (group D79): the vtable pinned to the original's $v1; free,
-    // it took $v0 and the entry's function $v1 (38 to 34 aligned)
-    register VtEntry *t asm("$3") = DISPLAY_VT(v);
-    VtEntry *e = &t[14]; // the screen selected
     Race *f;
     u32 *p;
     int i;
 
-    ((int (*)(void *, int))e->m_func)((u8 *)v + e->m_delta, 12);
+    v->SelectScreen(12);
     if (x0 != x1) {
       p = (u32 *)gPacketNext;
       p[1] = 0x4000FFFF;

@@ -406,7 +406,8 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
     // The method pinned to $v0: q and j set $a0 and $v0 more than once, so
     // neither the this adjustment into $a0 nor the method's load is raised in
     // sched1, and the load (priority 3) goes above the adjustment (4). The
-    // display is then live over the load and takes $t0.
+    // display is then live over the load and takes $t0. (Written by hand:
+    // g->SelectScreen(0) gives other registers.)
     register void (*f)(void *, int) asm("$2") =
         (void (*)(void *, int))DISPLAY_VT(g)[14].m_func;
 
@@ -1360,8 +1361,7 @@ int GameSetup(void) {
         gTrackTypes_[i] = gTrackList->m_tracks[i].m_class;
       }
     }
-    int t =
-        gDisplayTable.Find(gDisplayTable.Get(0));
+    int t = gDisplayTable.Find(gDisplayTable.Get(0));
     gGameDemo = 0;
     gGameBonus = -1;
     gCardPagesDisplay = t;

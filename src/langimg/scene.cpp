@@ -1852,10 +1852,6 @@ SceneList *Scene::FindList(const char *name) {
   return r;
 }
 
-#define VCALL21(o, i, a)                                                       \
-  (((void *(*)(void *, int))DISPLAY_VT((o))[i].m_func)(                              \
-      (char *)(o) + DISPLAY_VT((o))[i].m_delta, a))
-
 static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
   int x = s->vx;
   int y = s->vy;
@@ -1881,7 +1877,7 @@ void Scene::Draw(int state) {
   }
   ot = gDisplayTable.GetDisplay(state);
   if (ot) {
-    Screen *cam = (Screen *)VCALL21(gDisplay, 14, m_screen);
+    Screen *cam = (Screen *)gDisplay->SelectScreen(m_screen);
     Camera *v = cam->m_camera;
     ScenePage *it;
 
@@ -1940,7 +1936,7 @@ void Scene::Draw(int state) {
       if (it->m_onDraw) {
         it->m_onDraw(this);
       }
-      VCALL21(gDisplay, 14, m_screen);
+      gDisplay->SelectScreen(m_screen);
       l = it->m_objects;
       d = it->m_flat;
       if (d) {
@@ -2003,7 +1999,7 @@ void Scene::Draw(int state) {
     }
   }
   SceneLayerDraw(&m_layer);
-  VCALL21(ot, 14, 0);
+  ot->SelectScreen(0);
   DrawButtons();
   gBlinkTime += gTimerElapsed;
 }

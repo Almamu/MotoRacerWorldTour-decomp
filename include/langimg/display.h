@@ -39,11 +39,11 @@ struct ScreenList {
   int m_screenCount; // how many m_24 holds
   int m_20;          // only written, never read
   Screen *m_screens; // the screens themselves
-  int m_layout;    // 0x28: the screens' layout (ScreenListSetLayout's mode), -1
-                   // none
-  int m_otKind;    // passed to ScreenAllocOt; 1: the screens' tables linked
-                   // (ScreenListLinkOts)
-  OtBuffer *m_ots; // the ordering tables DisplayFlip draws
+  int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), -1
+                // none
+  int m_otKind; // passed to ScreenAllocOt; 1: the screens' tables linked
+                // (ScreenList::LinkOts)
+  OtBuffer *m_ots; // the ordering tables Display::Flip draws
   int m_cur;       // 0x34
 
   // chunk_58's: the constructor and destructor; the list made (a screens
@@ -54,8 +54,7 @@ struct ScreenList {
   // frame's start) and linked after each other (its end); one by index
   ScreenList();
   ~ScreenList();
-  int Make(int a, int b, int c, int n, int w, int h, int k, int fl,
-           va_list ap);
+  int Make(int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap);
   int SetLayout(int force, int mode, va_list ap);
   int Resize(int w, int h);
   int Free();
@@ -81,9 +80,9 @@ public:
   int m_00, m_04; // m_00 only cleared; m_04 cleared, and while it's set the
                   // module runner draws none of the display's modules
   int m_kind;     // 6 for the PlayStation's
-  int m_width, m_height; // DisplayBaseSetup's (the screens' size)
+  int m_width, m_height; // DisplayBase::Setup's (the screens' size)
   int m_14, m_18;        // and its other two, never read
-  int m_ready; // set up (DisplaySetup's result): drawn each frame (chunk_26)
+  int m_ready; // set up (Display::Setup's result): drawn each frame (chunk_26)
   int m_20;    // only written, never read
   int m_packetsSize;    // 0x24: a frame's
   u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
@@ -96,7 +95,7 @@ public:
   virtual int Close();
   virtual int Clear(RECT *r); // r unread here
   virtual int BeginFrame();
-  virtual void EndFrame();
+  virtual int EndFrame(); // the ordering tables' link's result
   virtual int Entry7();
   virtual int Flip();
   virtual int Entry9();
@@ -118,22 +117,23 @@ public:
 
 // The PlayStation's (chunk_52, 0x184 bytes)
 class Display : public DisplayBase {
-public:  DRAWENV m_draw[2];    // 0x6C: each buffer's
-  DISPENV m_disp[2];    // 0x124
-  int m_wait;           // 0x14C: the frames each takes
-  int m_frameLen;       // 0x150: the last one's length (lines)
-  int m_vsync;          // 0x154: what VSync returned
-  int m_drawTime;       // 0x158: the last drawing's (gDrawTime)
-  int m_front;  // 0x15C: drawing to the buffer shown (interlaced, over 256
-                // lines)
-  int m_x, m_y; // 0x160: the screen's position
-  int m_168;    // only written, never read
-  u8 m_bg[3];   // 0x16C: the background's colour
-  u8 m_16F;     // no use as a field (only its place in the struct)
-  int m_peak;   // 0x170: the most packets a frame built (bytes)
+public:
+  DRAWENV m_draw[2]; // 0x6C: each buffer's
+  DISPENV m_disp[2]; // 0x124
+  int m_wait;        // 0x14C: the frames each takes
+  int m_frameLen;    // 0x150: the last one's length (lines)
+  int m_vsync;       // 0x154: what VSync returned
+  int m_drawTime;    // 0x158: the last drawing's (gDrawTime)
+  int m_front;       // 0x15C: drawing to the buffer shown (interlaced, over 256
+                     // lines)
+  int m_x, m_y;      // 0x160: the screen's position
+  int m_168;         // only written, never read
+  u8 m_bg[3];        // 0x16C: the background's colour
+  u8 m_16F;          // no use as a field (only its place in the struct)
+  int m_peak;        // 0x170: the most packets a frame built (bytes)
   int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
   void *m_hookArg;        // 0x178
-  int m_vsyncWait;        // DisplayFlip waits for m_wait frames
+  int m_vsyncWait;        // Display::Flip waits for m_wait frames
   int m_clearBg;          // the background cleared (the environments' isbg)
 
   Display(); // its defaults (-fexceptions: see display.cpp)
@@ -150,7 +150,7 @@ public:  DRAWENV m_draw[2];    // 0x6C: each buffer's
   virtual int BeginFrame();
   virtual Screen *SelectScreen(int i);
   virtual int Entry7();
-  virtual void EndFrame();
+  virtual int EndFrame(); // the ordering tables' link's result
   virtual int Clear(RECT *r);
   virtual int AllocPackets(int n);
   virtual int FreePackets();
@@ -165,11 +165,11 @@ class DisplayHolder {
 public:
   int m_kind;         // 0x00: 6 for the PlayStation's
   Display *m_display; // 0x04
-  int m_open;         // 0x08: DisplayHolderOpen's result
+  int m_open;         // 0x08: DisplayHolder::Open's result
   short m_x, m_y;     // 0x0C: the screen's position
   short m_w, m_h;     // 0x10: the display's size
   int m_used; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
-  int m_opening; // 0x18: while DisplayHolderOpen runs
+  int m_opening; // 0x18: while DisplayHolder::Open runs
   int m_1C;      // only written, never read
 
   DisplayHolder(int x, int y, int w, int h, int kind); // and opened

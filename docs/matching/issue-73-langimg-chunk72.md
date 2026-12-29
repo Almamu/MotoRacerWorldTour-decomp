@@ -156,8 +156,8 @@ macro.
   delay slot, so reorg takes the `1` kept in `$s0` from after the call, and
   `ResetCallback`'s slot stays a `nop`. As the struct, GCC split the address
   and put its `addiu` in the slot. The last difference was `$v1` for
-  `g->m_04` after `DisplayMakeScreens`'s call: declared returning `int` (it ends
-  with `ScreenListMake`'s call, whose result it leaves in `$v0`), it matched.
+  `g->m_04` after `DisplayBase::MakeScreens`'s call: declared returning `int` (it ends
+  with `ScreenList::Make`'s call, whose result it leaves in `$v0`), it matched.
 - `GameStateSeriesStart` (the file to start at) is still parked: the original copies
   the clamp's upper bound (`*gSeriesTable - 1`, in `$v1`) to the result's
   register before the compare; GCC compares the result itself. A ternary,

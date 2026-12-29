@@ -33,9 +33,9 @@ struct CameraLens {
   int m_yScaleSq;    // m_yScale squared (>> 16)
 };
 
-// The camera (0x194 bytes; chunk_51's CameraInit). The view matrices are
-// CameraSetView's, the two at 0xA0 CameraSetLook's; from 0x140 its motion
-// (CameraSetMotion, from a table's entry and the view's height and distance):
+// The camera (0x194 bytes; chunk_51's Camera::Camera). The view matrices are
+// Camera::SetView's, the two at 0xA0 Camera::SetLook's; from 0x140 its motion
+// (Camera::SetMotion, from a table's entry and the view's height and distance):
 // what the race's players' cameras (CModuleMr3's m_cameras, chunk_30) follow
 // their bike by
 struct Camera {
@@ -87,7 +87,7 @@ struct Camera {
 };
 extern "C" {
 extern Camera *gCamera; // the camera in use
-// The view matrix in use (a camera's m_viewRot: CameraSetView's, chunk_30's
+// The view matrix in use (a camera's m_viewRot: Camera::SetView's, chunk_30's
 // Mr3UseCamera; chunk_51)
 extern MATRIX *gViewMatrix;
 

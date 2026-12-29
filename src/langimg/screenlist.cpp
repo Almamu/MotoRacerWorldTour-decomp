@@ -478,7 +478,8 @@ ScreenList::~ScreenList() { Free(); }
 /* The list made: its screens' arrays, the screens made in order (or backwards),
  * and values given to the edges' and then the rows' screens from the arguments.
  */
-int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap) {
+int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
+                     va_list ap) {
   int ok = 0;
 
   if (a >= 0 && c > 0 && b > 0) {
@@ -1159,8 +1160,7 @@ int ScreenList::Select(int i) {
 int ScreenList::CurrentRect(RECT *a) {
   int r = 0;
 
-  if (a && m_cur >= 0 && m_cur < m_n &&
-      m_items[m_cur]->m_placed) {
+  if (a && m_cur >= 0 && m_cur < m_n && m_items[m_cur]->m_placed) {
     r = ScreenGetRect(m_items[m_cur], a);
   }
   return r;

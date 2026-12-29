@@ -237,7 +237,8 @@ int Mr3RaceInit(CModuleMr3 *o) {
 // in its delay slot).
 void Mr3PlacesLayout(CModuleMr3 *o) {
   int i, s;
-  Screen *t = (&gDisplayTable.GetDisplay(o->m_display)->m_screens)->Get(o->m_hudScreen[0]);
+  Screen *t = (&gDisplayTable.GetDisplay(o->m_display)->m_screens)
+                  ->Get(o->m_hudScreen[0]);
   u8 *g = (u8 *)gVrmTable[22];
 
   o->m_signX = 0x800000;
@@ -382,7 +383,8 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   for (i = 0; i < 2; i++) {
     Camera *p = o->m_cameras[i];
 
-    p->SetMotion(o->m_race->m_settings->m_camMotion, gCamViewHeights, gCamViewDistances, 4);
+    p->SetMotion(o->m_race->m_settings->m_camMotion, gCamViewHeights,
+                 gCamViewDistances, 4);
     o->m_focal = o->m_race->m_settings->m_focal;
     o->m_454 = o->m_race->m_settings->m_558;
     o->m_camPitch[i] = p->m_pitch;

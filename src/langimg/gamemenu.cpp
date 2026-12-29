@@ -338,9 +338,7 @@ int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
   Display *p = gDisplayTable.GetDisplay(o->m_display);
 
   if (p) {
-    ((Screen *)((int (*)(void *, int))DISPLAY_VT(p)[14].m_func)(
-         (char *)p + DISPLAY_VT(p)[14].m_delta, ((int *)o->m_scene)[2]))
-        ->m_camera = (Camera *)o->m_camera;
+    p->SelectScreen(((int *)o->m_scene)[2])->m_camera = (Camera *)o->m_camera;
   }
   return r;
 }

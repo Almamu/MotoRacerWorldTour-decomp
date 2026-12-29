@@ -179,7 +179,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   the call's delay slot, as the original's. Set once after the `if`, or
   written as `gGameSettings + 0xE0`, GCC folds the offset.
 - `GameSetup` (the game's state set up once) matches, from 12 off. The
-  counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
+  counter's result is held in a local (`int t = DisplayTable::Find(...)`), the two
   flags stored next (`gGameDemo = 0;` first, then `gGameBonus = -1;`) and
   `gCardPagesDisplay = t;` last before the call. Stored straight from the call, the
   last call's stack arguments were computed after the store and took `$v0`

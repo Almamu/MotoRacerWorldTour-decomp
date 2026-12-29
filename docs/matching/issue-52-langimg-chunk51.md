@@ -1,8 +1,8 @@
 # The game's chunk_51: buffered objects and their parts (#52)
 
 C++ classes of the race's objects: one with a buffer at 0x28 and a part
-at 0x30 (its vtable at 0x68, `gDisplayBaseVtable`), a subclass of it
-(`gDisplayVtable`) made for mode 6, another with a vtable at 0x34
+at 0x30 (its vtable at 0x68, `_vt.11DisplayBase`), a subclass of it
+(`_vt.7Display`) made for mode 6, another with a vtable at 0x34
 (`_vt.11CanimVertex`), an object's motion and matrices, a one-slot table with
 its users, and stubs. One file, `src/langimg/chunk_51.cpp`,
 0x800773E8-0x800792DC.
@@ -16,49 +16,49 @@ small globals (`langimg.chunk_51_*`), as the chunks around it.
 
 ## Notes
 
-- **A result set after a call** again (chunk_23): `DisplayBaseBeginFrame`'s
+- **A result set after a call** again (chunk_23): `DisplayBase::BeginFrame`'s
   result is 0 only after the first call, `int ok = f(); int r = 0; if
   (ok) r = ...;`.
-- **A field's object read once for two stores.** `DisplayHolderOpen` stores
+- **A field's object read once for two stores.** `DisplayHolder::Open` stores
   two fields through one load of `g->m_04`, then reloads it for the
   virtual call: a local for the stores, `g->m_04` for the call.
 - **`short` locals for a narrowing copy.** `PosFromVec_51` copies a
   vector's `long`s into an `SVECTOR` with `lh` loads, all three first:
   `short x = s->vx;` and so on.
-- **A matrix transposed in place** (`CameraSetLook`): three swaps through
+- **A matrix transposed in place** (`Camera::SetLook`): three swaps through
   a `short` temporary match the original's six loads and six stores.
-- **The one-slot table.** `DisplayTableInit`, `DisplayTableAdd` and
-  `DisplayTableFind` loop over an array of one: GCC still emits the loops,
+- **The one-slot table.** `DisplayTable::DisplayTable`, `DisplayTable::Add` and
+  `DisplayTable::Find` loop over an array of one: GCC still emits the loops,
   counting down in the first.
-- `DisplayInit`, the subclass's constructor, holds an unreachable
+- `Display::Display`, the subclass's constructor, holds an unreachable
   exception-cleanup block (`ThrowStub`, `TerminateStub`) that
   `-fno-exceptions` doesn't emit; it stayed asm (matched later with
   `-fexceptions`, below).
 
 The functions still asm are 46 to 160 instructions:
 `CanimVertexStart`, `CanimVertexApplyKey`, `CanimVertexKeepState`, `CanimVertexUpdate`,
-`SpriteDraw`, `SpriteDrawScaled`, `CameraDefaults`, `CameraLookAt`,
-`CameraSetView`, `DisplayBaseSelectScreen` (the GTE's offsets), `DisplayInit`,
-`DisplaySetup`. Parked: `DisplayDefaults` (a reset: the constants'
-registers, 6 off) and `CameraSetMotion` (a motion set from a table: the
+`SpriteDraw`, `SpriteDrawScaled`, `Camera::Defaults`, `Camera::LookAt`,
+`Camera::SetView`, `DisplayBase::SelectScreen` (the GTE's offsets), `Display::Display`,
+`Display::Setup`. Parked: `Display::Defaults` (a reset: the constants'
+registers, 6 off) and `Camera::SetMotion` (a motion set from a table: the
 stack argument's load scheduled earlier, 26 off).
 
 ## Second pass
 
-- `CameraLookAt` (an object's matrix turned to face a point) matches.
-- `CameraDefaults` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `CanimVertexKeepState` (a mesh's points placed) at 5 (the field pointers the loop walks).
+- `Camera::LookAt` (an object's matrix turned to face a point) matches.
+- `Camera::Defaults` (an object's defaults, through chunk_48's matrix and vector inline functions) is parked at 6 off (two constant stores swapped by the scheduler), `CanimVertexKeepState` (a mesh's points placed) at 5 (the field pointers the loop walks).
 
 ## Third pass
 
-- `DisplayDefaults` (the settings' defaults) matches: its constants go through
+- `Display::Defaults` (the settings' defaults) matches: its constants go through
   one variable reused for each (`v = 6; o->m_08 = v; v = 14; ...`). With
   separate constants the scheduler loaded the second before the first's
   store; one variable's reassignments keep each load just before its
   store, in the same register, as the original's.
-- `DisplaySetup` (the display set up for w by h: two drawing and two
+- `Display::Setup` (the display set up for w by h: two drawing and two
   display buffers, interlaced above 256 lines) matches as written, the
   object's 0x6C to 0x14C now `DRAWENV m_draw[2]` and `DISPENV m_disp[2]`.
-  It calls chunk_52's `DisplaySetCallbacks` with the object, which that function
+  It calls chunk_52's `Display::SetCallbacks` with the object, which that function
   doesn't use.
 - `CanimVertexStart` (still asm) contains the same loop as the parked
   `CanimVertexKeepState` (the mesh's points), with the same pointers walked.
@@ -87,7 +87,7 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Group 3
 
-- **`DisplayBaseSelectScreen`** (the list's current screen made the one drawn to: the
+- **`DisplayBase::SelectScreen`** (the list's current screen made the one drawn to: the
   UI's screen and camera globals set, the GTE's offset to the screen's
   centre, `(x << 16) + (w << 15) + 0x8000`, and its projection distance;
   the screen or 0) matches. The camera is read from the screen before the
@@ -104,7 +104,7 @@ stack argument's load scheduled earlier, 26 off).
   combines `vy` into `vz`; the `out` pointer itself stays, used by the `vx`
   store. Store orders, an index in place of the pointer, and a 15-minute
   permuter run didn't change it.
-- **`CameraDefaults`** (an object's defaults) matches. Its two swapped
+- **`Camera::Defaults`** (an object's defaults) matches. Its two swapped
   constant stores (0x32 at 0x184, 3 at 0x188) come out in the original's
   order with the stores of 0 at 0x140 and 0x144 between them: `o->m_184 =
   0x32; o->m_140 = 0; o->m_144 = 0; o->m_188 = 3;`. A script trying the
@@ -160,20 +160,20 @@ stack argument's load scheduled earlier, 26 off).
   original's order: the three UV words stored first, then `x1 = x + w -
   1`, the fourth UV word read into a local, the four corners and the
   fourth UV word.
-- **`CameraSetView`** (the object's view matrices: its inverse, its matrix
+- **`Camera::SetView`** (the object's view matrices: its inverse, its matrix
   with the turned and negated position as translation and its second row
   scaled by the lens at 0x13C and negated, then a copy with the position,
   then the inverse with its second column scaled the other way) is new
   and parked, 104 off (108 before `VecNegTo` was declared `void`,
   the return-type sweep's find), registers only: the original's matrix copies go
   through `$t1`-`$t4` and never `$t0` (GCC's block moves here take
-  `$t0`-`$t3`, as `CameraSetLook`'s do in the original), and the object
+  `$t0`-`$t3`, as `Camera::SetLook`'s do in the original), and the object
   and `&o->m_40` have each other's saved registers. `C51`'s 0x20 to 0x9F
   are now its four matrices.
 
 ## Second wave, group 3, third batch
 
-- **`CameraSetView`** (the object's view matrices, parked at 104 off)
+- **`Camera::SetView`** (the object's view matrices, parked at 104 off)
   matches with its last two statements swapped: the inverse's translation
   set, then `gViewMatrix = &o->m_40;`. With the global stored first, every
   register from the first matrix copy on differed (the copies' `$t0`-`$t3`
@@ -182,7 +182,7 @@ stack argument's load scheduled earlier, 26 off).
   pseudo's priority. The permuter found it, from the base made with the
   stand-in headers for `MULSHIFT`. `VecNegTo` stays declared `void`
   (6 off without it).
-- **`CameraSetMotion`** (a motion set from a table; parked at 26 off since
+- **`Camera::SetMotion`** (a motion set from a table; parked at 26 off since
   the first wave) matches with the table's word at 9 read into a local
   before the fifth argument's store: `e = src[9]; o->m_154 = i; o->m_140 =
   e;`. Read after it, GCC loaded the stack argument `i` first. The
@@ -190,11 +190,11 @@ stack argument's load scheduled earlier, 26 off).
 
 ## Fifth wave, group 4: `-fexceptions`
 
-- **`DisplayInit`** matches, as a C++ constructor (`F51c::F51c()`, derived
-  from `A51c`, whose constructor and destructor are `DisplayBaseInit` and
-  `DisplayBaseDelete`) with the chunk built with `-fexceptions`. Its unreachable
+- **`Display::Display`** matches, as a C++ constructor (`F51c::F51c()`, derived
+  from `A51c`, whose constructor and destructor are `DisplayBase::DisplayBase` and
+  `DisplayBase::~DisplayBase`) with the chunk built with `-fexceptions`. Its unreachable
   block is egcs's cleanup for a throw from the settings' call
-  (`DisplayDefaults`): the base destroyed, `__throw` (`ThrowStub`, empty in
+  (`Display::Defaults`): the base destroyed, `__throw` (`ThrowStub`, empty in
   chunk_74) to rethrow, `terminate` (`TerminateStub`) if that throws. The
   exception table is the 8 words at the start of the game's `.text`
   (`text_table`: 0x8007908C to 0x800790A0 cleaned up at 0x800790B0, and
