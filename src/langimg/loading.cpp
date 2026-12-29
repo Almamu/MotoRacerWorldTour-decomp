@@ -19,7 +19,7 @@
 
 extern "C" {
 // A three-point Gouraud line (LINE_G3) as words
-struct Line72 {
+struct LineG3Words {
   u32 m_tag;
   u32 m_c0;
   u32 m_xy0;
@@ -30,9 +30,6 @@ struct Line72 {
 };
 void DrawPrim(void *p);
 void GameInitHook(void);
-// It ends with ScreenList::Make's call, whose result it leaves in $v0
-int DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g,
-                       int h, int i, ...);
 extern s8 D_800C9D3C;
 }
 void RaceFlagsClear(u32 *p) { *p = 0; }
@@ -40,8 +37,8 @@ void RaceFlagsClear(u32 *p) { *p = 0; }
 /* The loading spinner: 32 lines out from (460, 425), their length
  * swinging between 11 and 16. */
 void LoadingSpinnerDraw(void) {
-  Line72 p;
-  Line72 *l = &p;
+  LineG3Words p;
+  LineG3Words *l = &p;
   int a, r;
 
   p.m_tag = 0x06000000;
