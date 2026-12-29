@@ -167,11 +167,12 @@ struct RaceEntry {
   s8 m_crashDone;  // the crash ended: put back on the track next frame
   u8 m_18B;        // only cleared (RaceEntry::ClearState)
   u8 m_18C[4];
-  CrashBody m_crash;     // 0x190: its rider thrown off (crashbody.h)
-  SVECTOR m_crashAngles; // CobjetMotoHumain::Crash's angles, for CrashBodyStart
-  Vector3 m_crashPos;    // its place when it crashed (chunk_30's camera looks
-                         // there)
-  int m_crashPosKept;    // m_crashPos is kept
+  CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
+  SVECTOR
+  m_crashAngles;      // CobjetMotoHumain::Crash's angles, for CrashBody::Start
+  Vector3 m_crashPos; // its place when it crashed (chunk_30's camera looks
+                      // there)
+  int m_crashPosKept; // m_crashPos is kept
   struct Cockpit *m_cockpit; // its cockpit view (cockpit.h)
   // The player's view (CModuleMr3::SetCameraView): the cockpit's (view 1, the
   // bike drawn with it), or view 0, from the rider's eyes (the bike not drawn);
@@ -237,7 +238,7 @@ struct RaceEntry {
   // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
   void Bump(Vector3 *at, Vector3 *push, MotoBase *other);
   // An entry's crash and its events (chunk_38, the old chunk_40): its crash's
-  // frame (dt is passed on to CrashBodyStep), started and ended (the bike put
+  // frame (dt is passed on to CrashBody::Step), started and ended (the bike put
   // back on the track), its waiting bits cleared, set, tested and taken (the
   // first, or -1); whether two entries are within w points of each other on the
   // track's racing line

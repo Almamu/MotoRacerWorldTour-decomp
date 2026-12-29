@@ -244,7 +244,7 @@ int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
     return 0;
   }
   *out = t->m_cur.m_time;
-  BikeControlsClear((BikeControls *)d);
+  ((BikeControls *)d)->Clear();
   d->m_held = t->m_cur.m_held;
   d->m_steer = t->m_cur.m_steer;
   d->m_steerAxis = t->m_cur.m_steerAxis != 0;

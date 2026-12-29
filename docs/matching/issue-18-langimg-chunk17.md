@@ -45,12 +45,12 @@ global (`gCockpitBlink`).
   a[0] = (*c * 2 + a[0]) / 3;`; the registers matched with `*c` read
   into a local before the sum (`t = *c; t = (t * 2 + a[0]) / 3;`). The
   permuter found it.
-- **A constant and a test in locals.** `CockpitResetPose` stores 0x1000 twice
+- **A constant and a test in locals.** `Cockpit::ResetPose` stores 0x1000 twice
   from one register and picks a target from a flag's negation:
   `one = 0x1000;` used for both stores, and `z = !b->m_149;` before the
   choice. With only the first, 3 instructions differed; with only the
   second, 11 (the permuter found both).
-- **Identity matrices by an inline function.** `CockpitReset` sets
+- **Identity matrices by an inline function.** `Cockpit::Reset` sets
   three matrices' diagonals to 0x1000 and the rest to 0, in an order of
   its own (each row's diagonal, translation, then the two others); an
   inline function with the twelve stores in that order matched for all
@@ -62,25 +62,25 @@ global (`gCockpitBlink`).
 |---|---|---|
 | `CobjetMotoHumain::UpdateObject` | matches | the bike's state for the frame |
 | `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
-| `CockpitReset` | matches | the view reset |
-| `CockpitUpdate` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
+| `Cockpit::Reset` | matches | the view reset |
+| `Cockpit::Update` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
 | `CockpitAngles` | matches | a vector halved, clamped and smoothed |
-| `CockpitPlaceCamera` | matches | a camera from the view (inline helpers, see below) |
-| `CockpitDraw` | matches | the rider drawn through its kind's pointer to member (group D76) |
-| `CockpitResetPose` | matches | what the view looks at |
-| `CockpitPoseTo` | matches | what it looks at changed |
+| `Cockpit::PlaceCamera` | matches | a camera from the view (inline helpers, see below) |
+| `Cockpit::Draw` | matches | the rider drawn through its kind's pointer to member (group D76) |
+| `Cockpit::ResetPose` | matches | what the view looks at |
+| `Cockpit::PoseTo` | matches | what it looks at changed |
 | `TrackVisSectionCell` | matches | a map's cell |
 | `TrackVisSetPlayer` | matches | the current list chosen |
 | `TrackVisFollow` | matches | a list moved to a position |
 | `TrackVisCell` | matches | the current map's cell, or 1 |
 | `TrackVisUnpackRow` | matches | a row unpacked |
-| `CrashBodyStep` | matches | four calls |
-| `CrashBodyStart` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
-| `CrashBodyMatrix` | matches | eight words copied out |
+| `CrashBody::Step` | matches | four calls |
+| `CrashBody::Start` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |
+| `CrashBody::Matrix` | matches | eight words copied out |
 
 ## Stack-address pass
 
-- `CockpitPlaceCamera` matches. The original recomputes the addresses of some
+- `Cockpit::PlaceCamera` matches. The original recomputes the addresses of some
   stack matrices at each call and keeps others in saved registers: the
   recomputed ones are an inline function's (code inlined from an
   `inline` function computes each argument straight into its register).
@@ -92,7 +92,7 @@ global (`gCockpitBlink`).
   the original does (the permuter's find). docs/matching_techniques.md,
   "Stack addresses kept or recomputed: inline functions".
 
-`CockpitDraw` calls through a pointer to member: the kind's entry of
+`Cockpit::Draw` calls through a pointer to member: the kind's entry of
 `gAnimDrawByKind` (a `void (Anim17::*)(MATRIX *)` table whose entry 1 is set
 to `&Anim17::Draw`, `AnimDrawKind1Lit` named with `__asm__`) copied to the
 animation at the view's 0x40 and called on it; GCC 2.91.66 gives the
@@ -154,7 +154,7 @@ without), and the last position copy's `x` read through the bike
 
 ## Group 2, wave 4
 
-`CrashBodyStart` (476 instructions, untouched before) matches. It sets up
+`CrashBody::Start` (476 instructions, untouched before) matches. It sets up
 the bike's contact shape (chunk_18's `Shape18`, `Shape17` here): placed
 at the bike's matrix, its points placed with it and given the ground, the
 bike's animation pointed at the shape's identity matrix, an aim vector
@@ -199,7 +199,7 @@ it (its neighbours are parked or match without the flag).
 
 ## Group 2d, wave 4
 
-`CockpitUpdate` matches, from 183 off. Its digits' loop decrements the
+`Cockpit::Update` matches, from 183 off. Its digits' loop decrements the
 digit's index at the top of the body (`for (; i < 3; i++) { k--; ... }`
 from `k = strlen(str)`), not in the `for`'s step from `strlen(str) - 1`:
 the original's `addu $s0, $v0, $zero; addiu $s0, $s0, -1` before the
@@ -229,7 +229,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `CockpitDraw`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
+- `Cockpit::Draw`: 225/140 -> 226/138: `d.vx`/`d.vy` in the other order,
   `out.m[0][0] <<= 2` and `gAnimDrawByKind[1] = &Anim17::Draw` in `do { }
   while (0)`s. The sweep's best swap put `gEnvMapIndex.m_14 = &r1` after
   `EnvMapSetMatrix(&gEnvMapIndex)` (5 fewer aligned), but the original stores
@@ -283,7 +283,7 @@ The short angle's loop, looked at again with `-dj -ds -dL` dumps:
 ## Group 2l, wave 4
 
 `tools/try_func.py --fields` on both parked functions: `CobjetMotoHumain::UpdateObject`
-the same; `CockpitDraw`'s differences are the matrix's scaling read
+the same; `Cockpit::Draw`'s differences are the matrix's scaling read
 through a pointer to `out` (offsets 2 to 0x10 from `$s0`), not wrong
 members.
 
@@ -322,7 +322,7 @@ members.
 
 ## Group 2o, wave 4
 
-`CockpitDraw` (117 aligned, 226 by position):
+`Cockpit::Draw` (117 aligned, 226 by position):
 - The matrix's scaling: each element read into a `short` local, then
   stored shifted (`short x = po->m[i][j]; po->m[i][j] = x << 2;`, a
   macro). The HImode local is loaded with `lhu` and sign-extended at the
@@ -344,7 +344,7 @@ members.
 
 ### Second batch
 
-`CockpitDraw`: the copy of the animation pointer. In an inline taking
+`Cockpit::Draw`: the copy of the animation pointer. In an inline taking
 both the outer `a` and `(Anim17 *)&v->m_40` (as the copy) and reading
 the kind and the pointer to member's index through the copy, GCSE's copy
 propagation removes the copy again (193 aligned, the frame 8 bytes
@@ -356,13 +356,13 @@ the registers here. A `swap` sweep's best (112) moves `gEnvMapIndex.m_14 =
 
 ## Group 3aj
 
-- `CockpitDraw` (117 aligned): the colour written as chunk_40's
+- `Cockpit::Draw` (117 aligned): the colour written as chunk_40's
   `Colour40` (a `switch` on 7 and 6, the grey set first) gives 116 aligned,
   two instructions short. Kept. No opcode twin (best 0.36).
 
 ## Group 1al
 
-`CockpitDraw` from 117 to 42 aligned (84 by position), still parked.
+`Cockpit::Draw` from 117 to 42 aligned (84 by position), still parked.
 A search of parked pairs across all of langimg put it next to chunk_40's
 `CModuleMr3::BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
 copied, `MatMul`, `d` as r1.t - m6.t, `VecRotateGte`), every
@@ -391,7 +391,7 @@ sprite's call (the four statements in any order give the same).
 
 ## Group D3
 
-`CockpitDraw` 43 to 42 aligned: `r->m_08 & 7` stored into the `s8`
+`Cockpit::Draw` 43 to 42 aligned: `r->m_08 & 7` stored into the `s8`
 `m_clutAdd` is narrowed to an `lbu`; read into a `u16` local first it is
 the original's `lhu` (casts in the expression still narrow). Left: the
 scaling's schedule (the original loads two or three elements ahead of
@@ -401,7 +401,7 @@ temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
 
 ## Group D3c
 
-`CockpitDraw` (42 aligned, unchanged). We tried CModuleMr3::BikeDraw's lead (#917)
+`Cockpit::Draw` (42 aligned, unchanged). We tried CModuleMr3::BikeDraw's lead (#917)
 on the same 0x9E / `D_800CC2A8` block. The clut was declared as an array
 and read as `D_800CC2A8[0]` (the original's `lui $v0`, `lw $a2,
 %lo($v0)`), and its read was put with the `m_draw` copy in two nested
@@ -416,7 +416,7 @@ or just before `m_14`: 48.
 
 ## Group D9
 
-`CockpitDraw` (42 to 36 aligned, 81 off, 317 built). #920's sweep had
+`Cockpit::Draw` (42 to 36 aligned, 81 off, 317 built). #920's sweep had
 the `do` around the table's store dropped (39). `tools/sweep.py greedy`
 from there put a `do` around the colour's store, the statement before
 it (38). It also scaled `m[1][2]` after `m[2][0]` (36). With a plain
@@ -426,7 +426,7 @@ where 0x9E is stored.
 
 ## Group D9b
 
-`CockpitDraw` (36 to 27 aligned, 48 off, 316 built: the original's
+`Cockpit::Draw` (36 to 27 aligned, 48 off, 316 built: the original's
 length). The pointer-to-member call's argument is now passed through a
 pointer local in a block of its own (`{ MATRIX *pq = &out;
 (an->*an->m_draw)(pq); }`). With `&out` written in the call, `$a1` was
@@ -452,7 +452,7 @@ Left:
 
 ## Group D20b
 
-`CockpitDraw` (27 aligned, unchanged). The scaling's schedule comes from
+`Cockpit::Draw` (27 aligned, unchanged). The scaling's schedule comes from
 sched1's dependences. `m[0][0]` is read and stored through the frame
 (`(plus $fp 16)`, CSE's fold of `po + 0`) and the other eight through
 `po` (`reg 109`, set from `$fp + 16` with no `REG_EQUAL` note). alias.c
@@ -465,7 +465,7 @@ nine: 114 aligned, with no `po` left in `$s0`. The natural order through
 
 ## Group D24
 
-`CockpitDraw` (27 aligned, unchanged).
+`Cockpit::Draw` (27 aligned, unchanged).
 
 - `OPAQUE(po)` makes `m[0][0]` go through `po` as well, so the nine
   share one base: 74 to 79 aligned, wherever it is placed. Other ways to
@@ -483,7 +483,7 @@ nine: 114 aligned, with no `po` left in `$s0`. The natural order through
 
 ## Group D24c (tries, nothing kept)
 
-`CockpitDraw` (27 aligned, unchanged).
+`Cockpit::Draw` (27 aligned, unchanged).
 
 - `po` given a known value for alias.c (`reg_known_value` needs a
   `REG_EQUAL` or `REG_EQUIV` note on its set): through an identity inline
@@ -499,7 +499,7 @@ nine: 114 aligned, with no `po` left in `$s0`. The natural order through
 
 ## Group D38 (tries, nothing kept)
 
-`CockpitDraw` (27 aligned, unchanged). The first row's three elements read
+`Cockpit::Draw` (27 aligned, unchanged). The first row's three elements read
 into `short` locals before `m[0][0]`'s frame store (`short m00 =
 po->m[0][0], m01 = ..., m02 = ...;` then the three stores, the other six
 through `SHL2_17`): sched1 then has `m[0][1]`'s and `m[0][2]`'s loads
@@ -517,7 +517,7 @@ orders of the six other elements (32-34) and `m00` pinned to `$a2` (72,
 
 ## Group D46 (tries, nothing kept)
 
-`CockpitDraw` (27 aligned, unchanged). The original's scaling uses four
+`Cockpit::Draw` (27 aligned, unchanged). The original's scaling uses four
 registers where ours uses three: by column, `$a2` for `m[0][0]`,
 `m[1][0]`, `m[2][0]`, `$a3` for `m[0][1]`, `m[1][1]`, `m[2][1]` (the
 first behind `lhu $v0; sll $v0; sra $a3, $v0, 14`, so the sign-extended
@@ -545,7 +545,7 @@ store, 31 aligned):
 
 ## Group D52
 
-`CockpitDraw` 27 to 22 aligned (316 built), still parked. The scaling's
+`Cockpit::Draw` 27 to 22 aligned (316 built), still parked. The scaling's
 nine elements are now written as 18 statements, each element read into
 a `short` local and then stored shifted, in the order a search found
 (`x11`, `x01` read, `m[0][1]` stored, `x02`, `x10`, `x00` read, ...).
@@ -562,7 +562,7 @@ as an array (22-24).
 
 ## Group D60 (tries, nothing kept)
 
-`CockpitDraw` (22 aligned, unchanged). The original's scaling, read
+`Cockpit::Draw` (22 aligned, unchanged). The original's scaling, read
 from the listing: one register per column (`$a2` for `m[i][0]`, `$a3`
 for `m[i][1]`, `$v1` for `m[i][2]`, `$v0` for the `lhu`/`sll`
 temporaries of `m[0][1]` and `m[1][0]`). Tried: the nine elements as
@@ -575,7 +575,7 @@ D52's): 62-137, the pins move the whole function.
 
 ## Group D64 (tries, nothing kept)
 
-`CockpitDraw` (22 aligned, unchanged). The tail before `EnvMapSetMatrix`:
+`Cockpit::Draw` (22 aligned, unchanged). The tail before `EnvMapSetMatrix`:
 the original loads `an->m_model` into `$v1` and stores `0x9E` after the
 `m_draw` copy and the `D_800CC2A8` load; ours loads it into `$a2` and
 stores `0x9E` between the `m_kind` load and the copy. Tried, 22 every
@@ -588,7 +588,7 @@ the scaling's registers (group D60).
 
 ## Group D69 (notes, nothing kept)
 
-`CockpitDraw` (22 aligned, unchanged). Local alloc traced on the scaling
+`Cockpit::Draw` (22 aligned, unchanged). Local alloc traced on the scaling
 block, the 18 statements after `VecRotateGte`.
 
 - `VecMulFix`'s argument moves (`$a0`, `$a1`) are set at the top of the
@@ -607,7 +607,7 @@ block, the 18 statements after `VecRotateGte`.
 
 ## Group D72 (tries, nothing kept)
 
-`CockpitDraw` (22 aligned, unchanged). The scaling's nine elements in
+`Cockpit::Draw` (22 aligned, unchanged). The scaling's nine elements in
 natural orders, measured again: each read and stored in row order 29,
 one element read ahead 28, two ahead 31, a row read then stored 31,
 `<<= 2` in place 32 (313 built).
@@ -628,7 +628,7 @@ one element read ahead 28, two ahead 31, a row read then stored 31,
 - Left: something that breaks the `sll`/`sra` tie without a volatile asm
   in the block.
 
-## Group D76: `CockpitDraw` matches (22 aligned to 0)
+## Group D76: `Cockpit::Draw` matches (22 aligned to 0)
 
 The chunk is now complete (18 of 18). In the order taken:
 

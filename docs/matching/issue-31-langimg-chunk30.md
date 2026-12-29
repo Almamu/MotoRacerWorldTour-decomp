@@ -80,7 +80,7 @@ globals.
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
 - `CModuleMr3::CameraMode8` matches with #289's finding, written like chunk_17's
-  `CockpitPlaceCamera`: the transposed matrix is an inline function's own
+  `Cockpit::PlaceCamera`: the transposed matrix is an inline function's own
   local (its address computed straight into `$a0`), the offset vector and
   its result belong to a second inline function, and the second matrix is
   in a block of its own, so only its address is kept in a saved register.

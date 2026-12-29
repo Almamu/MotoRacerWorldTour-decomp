@@ -513,7 +513,7 @@ void CModuleMr3::RaceReset() {
       }
     }
     for (i = 1; i >= 0; i--) {
-      BikeControlsClear(&((BikeControls *)m_controls)[i]);
+      (&((BikeControls *)m_controls)[i])->Clear();
     }
     for (i = 1; i >= 0; i--) {
       VtEntry *v = &m_signs[i].m_0C[5];

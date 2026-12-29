@@ -1350,14 +1350,14 @@ _vt.16CobjetMotoHumain = 0x800C4D60;
 // view, its model (the bodywork, handlebar, needles, levers and hands of
 // docs/formats/sdf.md's root 10), the speed's digits, the heat's gauge and the
 // overheat's light, the levers and hands posed by the controls, and the camera
-// placed at the rider's eye. Plain names: no class is known.
-CockpitReset = 0x80033D4C; // type:func
-CockpitUpdate = 0x80033E4C; // type:func
+// placed at the rider's eye. Cockpit's methods (a placeholder class name)
+Reset__7CockpitP9RaceEntry = 0x80033D4C; // type:func
+Update__7CockpitP9RaceEntry = 0x80033E4C; // type:func
 CockpitAngles = 0x80034190; // type:func
-CockpitPlaceCamera = 0x8003425C; // type:func
-CockpitDraw = 0x8003442C; // type:func
-CockpitResetPose = 0x8003491C; // type:func
-CockpitPoseTo = 0x800349C0; // type:func
+PlaceCamera__7CockpitP9RaceEntryP6Camera = 0x8003425C; // type:func
+Draw__7CockpitP9RaceEntryP6Camera = 0x8003442C; // type:func
+ResetPose__7CockpitP9RaceEntry = 0x8003491C; // type:func
+PoseTo__7CockpitP4Pose = 0x800349C0; // type:func
 gCockpitBlink = 0x800C4D78;
 
 // The track's visibility sections (chunk_17, include/langimg/trackvis.h;
@@ -1375,15 +1375,15 @@ gGameMenuTextBufLast = 0x800CABB7;
 
 // The crash's body (chunk_17, on chunk_18's shapes): a racer's points thrown
 // about after a crash (RaceEntry + 0x190), placed from its bike and stepped
-// while the crash lasts. Plain names: no class is known.
-CrashBodyStep = 0x80034D14; // type:func
-CrashBodyStart = 0x80034D60; // type:func
-CrashBodyMatrix = 0x800354D0; // type:func
-CrashBodyCollide = 0x80035518; // type:func
-CrashBodyContact = 0x80035904; // type:func
-CrashBodyPlace = 0x8003674C; // type:func
-CrashBodyEnd = 0x80036850; // type:func
-CrashBodyMove = 0x80036964; // type:func
+// while the crash lasts. CrashBody's methods (a placeholder class name)
+Step__9CrashBodyi = 0x80034D14; // type:func
+Start__9CrashBodyiP7CollPosiP9RaceEntryP7SVECTOR = 0x80034D60; // type:func
+Matrix__9CrashBodyP6MATRIX = 0x800354D0; // type:func
+Collide__9CrashBodyi = 0x80035518; // type:func
+Contact__9CrashBody = 0x80035904; // type:func
+Place__9CrashBody = 0x8003674C; // type:func
+End__9CrashBody = 0x80036850; // type:func
+Move__9CrashBody = 0x80036964; // type:func
 
 // The game state (chunks 71-72, include/langimg/gamestate.h): gGameState
 // (0x1744 bytes), its settings and championships' progress (the 0x154 bytes
@@ -3218,14 +3218,14 @@ Wheels__6MotoAiP6MotoAi = 0x800692EC; // type:func
 
 // The bikes' controls and the pad's handlers (chunk_38, include/langimg/controls.h)
 RaceApplyOptions = 0x8005F0D4; // type:func
-BikeControlsInit = 0x8005F358; // type:func
-BikeControlsClear = 0x8005F380; // type:func
-BikeControlsNewFrame = 0x8005F464; // type:func
-BikeControlsPress = 0x8005F480; // type:func
-BikeControlsFindKey = 0x8005F4A4; // type:func
-BikeControlsKey = 0x8005F514; // type:func
-BikeControlsCombos = 0x8005F638; // type:func
-BikeControlsButtons = 0x8005FAB8; // type:func
+__12BikeControls = 0x8005F358; // type:func
+Clear__12BikeControls = 0x8005F380; // type:func
+NewFrame__12BikeControls = 0x8005F464; // type:func
+Press__12BikeControlsii = 0x8005F480; // type:func
+FindKey__12BikeControlsi = 0x8005F4A4; // type:func
+Key__12BikeControlsii = 0x8005F514; // type:func
+Combos__12BikeControls = 0x8005F638; // type:func
+Buttons__12BikeControlsP2Ev = 0x8005FAB8; // type:func
 PadSteerLeft = 0x8005FB98; // type:func
 PadSteerRight = 0x8005FC40; // type:func
 PadFrame = 0x8005FCE8; // type:func

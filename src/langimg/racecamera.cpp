@@ -177,7 +177,7 @@ void CModuleMr3::SetCameraView(int i, int c) {
     if (b->m_cockpit && b->m_cockpit->m_on &&
         m_race->m_settings->m_discipline != 5 &&
         m_race->m_settings->m_discipline != 6) {
-      CockpitResetPose(b->m_cockpit, b);
+      b->m_cockpit->ResetPose(b);
       break;
     }
     p->m_viewKind = 0;
@@ -1597,7 +1597,7 @@ void CModuleMr3::CameraUpdate(int i) {
       {
         RaceEntry *b = Bike30At(m_race, m_playerEntry[i]);
 
-        CockpitPlaceCamera((Cockpit *)b->m_cockpit, b, (Camera *)c);
+        ((Cockpit *)b->m_cockpit)->PlaceCamera(b, (Camera *)c);
       }
       break;
     case 8:

@@ -54,13 +54,13 @@ static inline void Identity17b(MATRIX *m) {
   m->m[2][0] = 0;
 }
 
-void CockpitReset(Cockpit *v, RaceEntry *r) {
-  if (v->m_on) {
-    v->m_model.m_draw = gAnimDrawByKind[v->m_model.m_model->m_kind];
-    CockpitResetPose(v, r);
-    Identity17b(&v->m_mats[0]);
-    Identity17b(&v->m_mats[1]);
-    Identity17b(&v->m_mats[2]);
+void Cockpit::Reset(RaceEntry *r) {
+  if (m_on) {
+    m_model.m_draw = gAnimDrawByKind[m_model.m_model->m_kind];
+    ResetPose(r);
+    Identity17b(&m_mats[0]);
+    Identity17b(&m_mats[1]);
+    Identity17b(&m_mats[2]);
   }
 }
 
@@ -74,10 +74,10 @@ static inline RaceEntry *Racer17At(Race *r, int k) {
   return b;
 }
 
-void CockpitUpdate(Cockpit *v, RaceEntry *r) {
+void Cockpit::Update(RaceEntry *r) {
   int i = 0;
 
-  if (v->m_on) {
+  if (m_on) {
     s8 *str = (s8 *)gRacePanel->m_speed;
     CobjetMotoHumain *b = CockpitBike(r);
     int k;
@@ -88,12 +88,12 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
     k = strlen((char *)str);
     for (; i < 3; i++) {
       k--;
-      FaceAnimSetFrame(&v->m_digits[i], k >= 0 ? str[k] - '0' : 0);
+      FaceAnimSetFrame(&m_digits[i], k >= 0 ? str[k] - '0' : 0);
     }
-    FaceAnimSetFrame(v->m_units, gSpeedUnits == 0);
+    FaceAnimSetFrame(m_units, gSpeedUnits == 0);
     me = Racer17At(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
-    FaceAnimSetFrame(v->m_heatGauge, m->m_heat * 10 / 4097);
+    FaceAnimSetFrame(m_heatGauge, m->m_heat * 10 / 4097);
     c = (gCockpitBlink + 1) & 7;
     gCockpitBlink = c;
     k = m->m_overheated && !(c < 3);
@@ -104,53 +104,52 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
     if (beep) {
       SfxPlay(0x44, 0x7F);
     }
-    FaceAnimSetFrame(v->m_overheatLight, k);
+    FaceAnimSetFrame(m_overheatLight, k);
     {
       Quaternion q, q2;
 
-      v->m_barAngle = (v->m_barAngle + b->BarTurn()) >> 1;
-      QuatFromAxis(&q, &v->m_barAxis, v->m_barAngle);
-      QuatMatrix(&q, &v->m_mats[0]);
-      QuatFromAxis(&q2, &v->m_revAxis,
-                   (b->m_revsShown * v->m_revGain) << 4 >> 16);
-      QuatMatrix(&q2, &v->m_mats[1]);
+      m_barAngle = (m_barAngle + b->BarTurn()) >> 1;
+      QuatFromAxis(&q, &m_barAxis, m_barAngle);
+      QuatMatrix(&q, &m_mats[0]);
+      QuatFromAxis(&q2, &m_revAxis, (b->m_revsShown * m_revGain) << 4 >> 16);
+      QuatMatrix(&q2, &m_mats[1]);
     }
     kind = CockpitBike(me)->m_gearShown;
     if (b->m_braking) {
-      CockpitPoseTo(v, &v->m_poses[2]);
-      v->m_shiftSteps = 0;
-    } else if (!v->m_shiftSteps) {
-      if (kind != v->m_gear) {
-        v->m_gear = kind;
+      PoseTo(&m_poses[2]);
+      m_shiftSteps = 0;
+    } else if (!m_shiftSteps) {
+      if (kind != m_gear) {
+        m_gear = kind;
         if (kind) {
-          v->m_shiftSteps = 3;
+          m_shiftSteps = 3;
         }
       } else {
         if (b->m_throttleHeld) {
-          CockpitPoseTo(v, &v->m_poses[1]);
+          PoseTo(&m_poses[1]);
         } else {
-          CockpitPoseTo(v, &v->m_poses[0]);
+          PoseTo(&m_poses[0]);
         }
       }
     }
-    v->m_blendT += 40000 / gTimerFrameMs;
-    if (v->m_blendT > 0x1000) {
-      v->m_blendT = 0x1000;
+    m_blendT += 40000 / gTimerFrameMs;
+    if (m_blendT > 0x1000) {
+      m_blendT = 0x1000;
     }
-    switch (v->m_shiftSteps) {
+    switch (m_shiftSteps) {
     case 1:
     case 3:
-      CockpitPoseTo(v, &v->m_poses[3]);
+      PoseTo(&m_poses[3]);
       break;
     case 2:
-      CockpitPoseTo(v, &v->m_poses[4]);
+      PoseTo(&m_poses[4]);
       break;
     }
-    if (v->m_blendT == 0x1000) {
-      AnimSetPose(&v->m_model, v->m_to);
+    if (m_blendT == 0x1000) {
+      AnimSetPose(&m_model, m_to);
     } else {
-      PoseBlend(&v->m_blend, v->m_blendT, v->m_from, v->m_to);
-      AnimSetPose(&v->m_model, &v->m_blend);
+      PoseBlend(&m_blend, m_blendT, m_from, m_to);
+      AnimSetPose(&m_model, &m_blend);
     }
   }
 }
@@ -206,36 +205,36 @@ static inline void CockpitOffset17(Cockpit *v, MATRIX *out, Vector3 *t,
 // A matrix's translation as a vector
 static inline Vector3 *MatTrans17(MATRIX *m) { return (Vector3 *)m->t; }
 
-void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c) {
-  if (v->m_on) {
+void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
+  if (m_on) {
     CobjetMotoHumain *b = CockpitBike(r);
     SVECTOR a;
     MATRIX r1, out;
 
     a = *(SVECTOR *)&b->m_rx;
-    CockpitAngles(&a.vx, &v->m_angles.vx, &b->m_cockpitPitch);
+    CockpitAngles(&a.vx, &m_angles.vx, &b->m_cockpitPitch);
     MatRotationV(&r1, &a);
     {
       MATRIX m2;
 
-      CockpitTurn17(v->m_pitch, &r1, &m2, &out);
+      CockpitTurn17(m_pitch, &r1, &m2, &out);
       VecAdd(MatTrans17(&out), MatTrans17(&m2));
     }
     c->m_matrix = out;
     c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
     VecCopyL17(&c->m_pos, &b->m_pos);
-    MatRotationV(&out, &v->m_angles);
+    MatRotationV(&out, &m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
-    CockpitOffset17(v, &out, MatTrans17(&out), &c->m_pos);
+    CockpitOffset17(this, &out, MatTrans17(&out), &c->m_pos);
   }
 }
 
 /* The rider drawn: its three matrices set, its matrix from the bike's
  * turned by the view's angles, seen from e, its colour by the race, and
  * drawn by the kind's pointer to member at half size. */
-void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
-  if (v->m_on) {
-    Anim *a = &v->m_model;
+void Cockpit::Draw(RaceEntry *r, Camera *e) {
+  if (m_on) {
+    Anim *a = &m_model;
     MATRIX out, r1;
     Vector3 p;
     MATRIX m6;
@@ -243,16 +242,16 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     MATRIX id;
     int c;
 
-    *v->m_model.m_chans[3].m_mat = v->m_mats[0];
-    *v->m_model.m_chans[5].m_mat = v->m_mats[1];
-    *v->m_model.m_chans[7].m_mat = v->m_mats[2];
+    *m_model.m_chans[3].m_mat = m_mats[0];
+    *m_model.m_chans[5].m_mat = m_mats[1];
+    *m_model.m_chans[7].m_mat = m_mats[2];
     {
       u16 k = r->m_grid;
 
       a->m_clutAdd = k & 7;
     }
     r1 = *CockpitBike(r)->m_matp;
-    MatRotationV(&r1, &v->m_angles);
+    MatRotationV(&r1, &m_angles);
     {
       MATRIX *po = &out;
 
@@ -335,7 +334,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
       c = 0x808080;
     }
     do {
-      v->m_model.m_color = c;
+      m_model.m_color = c;
     } while (0);
     // A workaround: the table's store in a do { } while (0), a barrier that
     // keeps the sprite's address (below) after the model's load, as the
@@ -344,8 +343,8 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
       gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
     } while (0);
     // The animation again, not a: the copy the original makes in $s0
-    Anim *an = &v->m_model;
-    v->m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
+    Anim *an = &m_model;
+    m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
     // A workaround: the sprite's address pinned to the original's $a3 (local
     // alloc gives it $a2, the clut's register)
     register EnvMap *sp asm("$7") = &gEnvMap;
@@ -357,49 +356,49 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     gEnvMapTexture = (VrmTexture *)gVrmTable[158];
     sp->m_model = &r1;
     EnvMapSetMatrix(sp);
-    v->m_model.m_model->m_viewScale >>= 2;
-    v->m_model.m_model->m_shift += 2;
+    m_model.m_model->m_viewScale >>= 2;
+    m_model.m_model->m_shift += 2;
     {
       MATRIX *pq = &out;
 
       (an->*an->m_draw)(pq);
     }
-    v->m_model.m_model->m_viewScale <<= 2;
-    v->m_model.m_model->m_shift -= 2;
+    m_model.m_model->m_viewScale <<= 2;
+    m_model.m_model->m_shift -= 2;
   }
 }
 
 /* What the view looks at, from its bike's state. */
-void CockpitResetPose(Cockpit *v, RaceEntry *r) {
-  if (v->m_on) {
+void Cockpit::ResetPose(RaceEntry *r) {
+  if (m_on) {
     CobjetMotoHumain *b = CockpitBike(r);
     int one;
 
-    v->m_barAngle = b->BarTurn();
+    m_barAngle = b->BarTurn();
     one = 0x1000;
-    v->m_blendT = one;
-    v->m_shiftSteps = 0;
-    v->m_gear = CockpitBike(r)->m_gearShown;
+    m_blendT = one;
+    m_shiftSteps = 0;
+    m_gear = CockpitBike(r)->m_gearShown;
     if (b->m_braking) {
-      v->m_to = &v->m_poses[2];
+      m_to = &m_poses[2];
     } else {
       int z = !b->m_throttleHeld;
 
-      v->m_to = z ? &v->m_poses[0] : &v->m_poses[1];
-      v->m_blendT = one;
+      m_to = z ? &m_poses[0] : &m_poses[1];
+      m_blendT = one;
     }
   }
 }
 
-void CockpitPoseTo(Cockpit *v, Pose *t) {
-  if (v->m_blendT == 0x1000) {
-    if (v->m_to != t) {
-      v->m_from = v->m_to;
-      v->m_to = t;
-      v->m_blendT = 0;
+void Cockpit::PoseTo(Pose *t) {
+  if (m_blendT == 0x1000) {
+    if (m_to != t) {
+      m_from = m_to;
+      m_to = t;
+      m_blendT = 0;
     }
-    if (v->m_shiftSteps) {
-      v->m_shiftSteps--;
+    if (m_shiftSteps) {
+      m_shiftSteps--;
     }
   }
 }
