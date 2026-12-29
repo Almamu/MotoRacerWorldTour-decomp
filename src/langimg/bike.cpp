@@ -254,9 +254,10 @@ u32 Motor::Torque(int x) {
 extern "C" {
 // Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it
 // returns out); declared so, its callers' registers change
-void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
-                        int shift) __asm__("VecCrossShiftCall");
+#define VecPerpYV(o, i) ((void (*)(Vector3 *, Vector3 *))VecPerpY)(o, i)
+#define VecCrossShiftCallV(o, a, b, sh)                                        \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *, int))VecCrossShiftCall)(o, a, b, \
+                                                                      sh)
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -1155,22 +1156,22 @@ void CobjetMotoHumain::Gravity() {
 
 /* The old chunk_10 (docs/source_files.md) */
 
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+#define VecDivToV(d, s, k)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, int))VecDivTo)(d, s, k)
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
+#define VecAddToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-11-langimg-chunk10.md). */
 
-extern "C" {
-int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm(
-    "ForwardSpeed__16CobjetMotoHumainP9MotoState");
-// d = s / k (returns d; declared void as this file saw it)
-// VecSubTo (a - b) as this file's original saw it: returning nothing
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-}
+// VecSubTo (a - b) as this file's original saw it: returning nothing (called
+// through a cast to void; with vecmath.h's pointer return, HitWall's and
+// Move's registers change)
+#define VecSubToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -1282,7 +1283,7 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     d = n;
     VecMulFix(&d, s + dn);
   }
-  if (MotoForwardSpeed_own(this, 0) < 0) {
+  if (ForwardSpeed(0) < 0) {
     VecSubToV(&f, &a, &d);
     VecCopyL(&v, &f);
     VecMulFix(&v, m_speed);
@@ -1465,7 +1466,7 @@ void CobjetMotoHumain::ImpactSpin(Vector3 *dir, int turn) {
     m_spinTime = 1000;
   }
   m_fwdSpeedValid = 0;
-  m_wheelSpeed = MotoForwardSpeed_own(this, 0);
+  m_wheelSpeed = ForwardSpeed(0);
   m_driveShare = 0x1000;
   if (m_clutchIn == 0x1000) {
     MatchEngineSpeed();
@@ -1798,7 +1799,7 @@ void CobjetMotoHumain::EngineSpeedStep() {
     a -= drag;
   }
   in = a * m_dt;
-  e = EngineSpeedAt(MotoForwardSpeed_own(this, 0));
+  e = EngineSpeedAt(ForwardSpeed(0));
   if (m_throttleHeld && e < m_clutchRevs && m_motor->m_idle < m_clutchRevs) {
     int q = MULSHIFT(in, 0x1000000 / m_dt, 12);
 
@@ -1835,7 +1836,7 @@ void CobjetMotoHumain::EngineSpeedStep() {
 
 /* The steering asked for, clamped to the top speed (0x118). */
 static inline void Steer10(CobjetMotoHumain *b) {
-  int v = MotoForwardSpeed_own(b, 0);
+  int v = b->ForwardSpeed(0);
   int max = b->m_topSpeed;
   int r;
 
@@ -1913,7 +1914,7 @@ int CobjetMotoHumain::ShiftDown() {
     if (!m_automatic) {
       int g = cur - 1;
 
-      if (m_motor->SpeedToRpm(MotoForwardSpeed_own(this, 0), g) >= 0x1000) {
+      if (m_motor->SpeedToRpm(ForwardSpeed(0), g) >= 0x1000) {
         return 0;
       }
     }
@@ -2060,7 +2061,7 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
       m_wheelSpeed = WheelSpeedAt(m_engineSpeed);
     }
   } else {
-    int e = MotoForwardSpeed_own(this, 0);
+    int e = ForwardSpeed(0);
 
     m_wheelSpeed = e;
     m_wheelSpeed = Clamp10(e, m_topSpeed);
@@ -2073,8 +2074,6 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-int MotoForwardSpeed_11(CobjetMotoHumain *b, MotoState *m) asm(
-    "ForwardSpeed__16CobjetMotoHumainP9MotoState");
 extern int gTextBuf_la __asm__("gTextBuf"); // the text shown, declared small:
                                             // its address built at each use
 }
@@ -2095,7 +2094,7 @@ void CobjetMotoHumain::Gearbox() {
     return;
   }
   if (m_driveShare == 0x1000) {
-    int v = MotoForwardSpeed_11(this, m);
+    int v = ForwardSpeed(m);
     int top = m_topSpeed;
     int r;
 
@@ -2104,7 +2103,7 @@ void CobjetMotoHumain::Gearbox() {
     m_wheelSpeed = r;
     sp = r;
   } else {
-    sp = MotoForwardSpeed_11(this, m);
+    sp = ForwardSpeed(m);
   }
   if (m_motorKind == 3) {
     int r;
@@ -2202,7 +2201,7 @@ void CobjetMotoHumain::SpeedTimers() {
   if (m_motorKind) {
     return;
   }
-  v = MotoForwardSpeed_11(this, 0) * 36 / 10;
+  v = ForwardSpeed(0) * 36 / 10;
   top = 0x64000;
   km = !gSpeedUnits;
   if (km) {
@@ -2269,7 +2268,7 @@ void CobjetMotoHumain::SpeedTimers() {
     if (m_distance <= 0x18FFFF) {
       m_timer400m += m_frameMs;
     } else if (!m_done400m) {
-      int sp = MotoForwardSpeed_11(this, 0);
+      int sp = ForwardSpeed(0);
       int t = m_timer400m;
 
       m_speed400m = sp;
@@ -2546,7 +2545,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
   }
   ClutchStep();
   if (m_braking || m_holdStill) {
-    int s = MotoForwardSpeed_11(this, 0);
+    int s = ForwardSpeed(0);
 
     m_wheelSpeed = s;
     m_wheelSpeed = m_wheelSpeed < -m_topSpeed  ? -m_topSpeed
@@ -2768,7 +2767,7 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
     f = 1;
   }
   if (m_state->m_onGround) {
-    int v = MotoForwardSpeed_11(this, 0);
+    int v = ForwardSpeed(0);
     int max = m_topSpeed;
     int r;
 
@@ -2917,11 +2916,6 @@ void CobjetMotoHumain::Slipstream(CobjetMotoHumain *o, int again) {
  * matches with the bike file's flags since two of its reads of the motor are
  * written as the original's (below). */
 
-extern "C" {
-int MotoForwardSpeed_12b(CobjetMotoHumain *b, MotoState *m) asm(
-    "ForwardSpeed__16CobjetMotoHumainP9MotoState");
-}
-
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
 /* The bike's drag on the ground: the rolling resistance and the slip's
@@ -2946,19 +2940,16 @@ void CobjetMotoHumain::GroundDrag() {
     f = m_motor->m_rollingResistance * 3;
   }
   if (m_offRoad & 1) {
-    if (abs(MotoForwardSpeed_12b(this, 0)) > 0xF000) {
-      f += MULSHIFT(0x36B0, abs(MotoForwardSpeed_12b(this, 0)), 12) /
-           (m_topSpeed / 4096);
+    if (abs(ForwardSpeed(0)) > 0xF000) {
+      f += MULSHIFT(0x36B0, abs(ForwardSpeed(0)), 12) / (m_topSpeed / 4096);
     }
   } else if (m_offRoad & 2) {
     if (m_motorKind == 2) {
-      if (abs(MotoForwardSpeed_12b(this, 0)) > 0x7000) {
-        f += MULSHIFT(0xFA0, abs(MotoForwardSpeed_12b(this, 0)), 12) /
-             (m_topSpeed / 4096);
+      if (abs(ForwardSpeed(0)) > 0x7000) {
+        f += MULSHIFT(0xFA0, abs(ForwardSpeed(0)), 12) / (m_topSpeed / 4096);
       }
-    } else if (abs(MotoForwardSpeed_12b(this, 0)) > 0xF000) {
-      f += MULSHIFT(0x1F40, abs(MotoForwardSpeed_12b(this, 0)), 12) /
-           (m_topSpeed / 4096);
+    } else if (abs(ForwardSpeed(0)) > 0xF000) {
+      f += MULSHIFT(0x1F40, abs(ForwardSpeed(0)), 12) / (m_topSpeed / 4096);
     }
   }
   m_drag.vz += f;
@@ -2989,7 +2980,7 @@ void CobjetMotoHumain::GroundDrag() {
       Motor *mo;
 
       m_sidewaysTime = 0;
-      x = MotoForwardSpeed_12b(this, 0);
+      x = ForwardSpeed(0);
       if (x > 0xA000) {
         mo = m_motor;
         k = mo->m_looseGrip;
@@ -3645,7 +3636,7 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
 }
 
 // Called for their side effect; declared void so $v0 is free around them
-void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
+#define VecNegToV(d, s) ((void (*)(Vector3 *, Vector3 *))VecNegTo)(d, s)
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -5187,11 +5178,6 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
-extern "C" {
-void MotoImpactSpin_12c(CobjetMotoHumain *b, int a,
-                        int c) asm("ImpactSpin__16CobjetMotoHumainP7Vector3i");
-}
-
 // Radians in 4.12 to the game's angle units
 #define ANG15(x) (((x) << 12) / 0x6488)
 
@@ -5793,7 +5779,7 @@ void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
   VecCopyL(&m_pos, &m_state->m_pos);
   VecShr(&m_pos, 5);
   SetTrans_12c(m_matp, &m_pos);
-  MotoImpactSpin_12c(this, 0, 1);
+  ImpactSpin(0, 1);
   old -= Speed15(this);
   m_landed = 1;
   d = abs(old) / 8 * 255 / 4096;
@@ -6773,13 +6759,6 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
 /* The bike's object updated from its physics (bike.h;
  * docs/matching/issue-18-langimg-chunk17.md). */
 
-extern "C" {
-void MotoShouldShiftUp_17(CobjetMotoHumain *b) asm(
-    "ShouldShiftUp__16CobjetMotoHumain");
-int MotoForwardSpeed_17(CobjetMotoHumain *b, void *m) asm(
-    "ForwardSpeed__16CobjetMotoHumainP9MotoState");
-}
-
 static inline void SetT17(MATRIX *m, Vector3 *s) {
   int x = s->vx;
   int y = s->vy;
@@ -6807,7 +6786,7 @@ void CobjetMotoHumain::UpdateObject() {
   SVECTOR r;
   SVECTOR *rp;
 
-  MotoShouldShiftUp_17(this);
+  ShouldShiftUp();
   pos = &m_pos;
   VecCopyL(&m_lastPos, pos);
   KeepLast();
@@ -6822,7 +6801,7 @@ void CobjetMotoHumain::UpdateObject() {
   VecShr(&m_frontPos, 5);
   if (!m_entry->m_crashAsk) {
     m_moveSpeed = m_speed;
-    m_forwardSpeed = MotoForwardSpeed_17(this, 0);
+    m_forwardSpeed = ForwardSpeed(0);
     if (m_moveScale != 0x1000) {
       m_moveSpeed = MULSHIFT(m_moveSpeed, m_moveScale, 12);
       m_forwardSpeed = MULSHIFT(m_forwardSpeed, m_moveScale, 12);
