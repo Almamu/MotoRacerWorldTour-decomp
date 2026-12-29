@@ -806,7 +806,7 @@ void CModuleMr3::DrawText() {
     gSpriteColour = 0xFFFFFF;
     f = (int)gVrmTable[21];
     gSpriteLevel = 0x80;
-    SpriteDraw((VrmTexture *)f, 0x20, g->m_right, g->m_top);
+    ((VrmTexture *)f)->Draw(0x20, g->m_right, g->m_top);
   }
   t = -(m_00 & 1);
   if (t && (u32)(m_race->m_clock + 5499) < 7000 && D_800CB374) {

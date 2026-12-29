@@ -1806,7 +1806,7 @@ void WorldDraw(void) {
 }
 
 /* The index of the item with this name (any case), or -1. */
-int NameListFind(NameList *l, const char *name) {
+int NameList::Find(const char *name) {
   char buf[257];
   int r = -1;
   int i;
@@ -1814,10 +1814,10 @@ int NameListFind(NameList *l, const char *name) {
   strncpy(buf, name, 256);
   buf[256] = 0;
   strupr(buf);
-  if (l->m_items) {
-    for (i = 0; r == -1 && i < l->m_count; i++) {
-      if (l->m_items[i] && l->m_items[i]->m_name &&
-          !stricmp(buf, l->m_items[i]->m_name)) {
+  if (m_items) {
+    for (i = 0; r == -1 && i < m_count; i++) {
+      if (m_items[i] && m_items[i]->m_name &&
+          !stricmp(buf, m_items[i]->m_name)) {
         r = i;
       }
     }

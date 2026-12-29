@@ -197,7 +197,7 @@ void CModuleMr3::DrawSlipstream(int i) {
         int *e = D_800C677C[n];
         int tx = *e++ - 0x20;
         int ty = *e + 0x20;
-        SpriteDraw((VrmTexture *)*p--, 0, x + tx, y + ty);
+        ((VrmTexture *)*p--)->Draw(0, x + tx, y + ty);
       } while (--n >= 0);
     } else {
       gSlipstreamFrame[i] = 0;
@@ -573,7 +573,7 @@ void CModuleMr3::DrawCrouch(Display *g, int i, int a) {
   if (!i && a) {
     x = s->m_left;
   }
-  SpriteDrawScaled(img, 0x220, x + 0x21, s->m_top + m_crouchY, 0x1000, w, 0);
+  img->DrawScaled(0x220, x + 0x21, s->m_top + m_crouchY, 0x1000, w, 0);
 }
 
 extern "C" {}

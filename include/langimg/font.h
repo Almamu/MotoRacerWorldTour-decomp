@@ -2,6 +2,7 @@
 #define LANGIMG_FONT_H
 
 #include "common.h"
+#include "langimg/strutil.h"
 
 // The fonts and their texts (chunk_55; docs/formats/vrm.md, "FNTS"): a font's
 // glyphs drawn as sprites, measured, kerned (by pairs or a table after the
@@ -70,10 +71,12 @@ struct KernTable {
   u8 m_00[0x30]; // its name at 4
   u8 *m_counts;  // each first character's spans
   KernSpan **m_spans;
+
+  // The kerning of the pair (a, b): a binary search of a's spans for b
+  int Get(short a, short b);
 };
-struct KernTables {
-  KernTable **m_tables;
-  int m_count;
+struct KernTables : NameList {
+  KernTable *Table(int i) { return (KernTable *)m_items[i]; }
 };
 
 // A table of keys (0 for none) and their values (KeyTable a placeholder name)
@@ -131,7 +134,6 @@ int FontToSymbol(s8 c);
 int FontFromSymbol(s8 c);
 void FontBlinkUpdate(void);
 void FontSetColour(void);
-int KernTableGet(KernTable *t, short a, short b);
 }
 
 #endif

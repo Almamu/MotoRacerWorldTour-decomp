@@ -2017,8 +2017,8 @@ void RaceEntry::Reset() {
  * coordinates are read first and added after: with the add in each read, the
  * m_06 or m_08 giv is the one left out of the combined pointer, and the adds go
  * in another order. */
-void FaceAnimSetFrame(FaceAnim *a, int f) {
-  int n = a->m_count;
+void FaceAnim::SetFrame(int f) {
+  int n = m_count;
 
   if (n) {
     int clut = 0;
@@ -2026,21 +2026,21 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
     FaceAnimFace **p;
     FaceAnimUv *u;
 
-    if (a->m_clutMoves) {
+    if (m_clutMoves) {
       clut = ((f >> 2) << 6) | (f & 3);
     }
     {
       int q, r, w, h;
 
-      DIV39(f, a->m_perRow);
-      w = a->m_width;
-      h = a->m_height;
+      DIV39(f, m_perRow);
+      w = m_width;
+      h = m_height;
       MFHI39(r);
       MFLO39(q);
       uv = (r * w) | ((q * h) << 8);
     }
-    u = a->m_uvs;
-    p = a->m_faces;
+    u = m_uvs;
+    p = m_faces;
     for (; n != 0; n--) {
       FaceAnimFace *q = *p++;
       int u0 = u->m_uv0;
@@ -2210,9 +2210,9 @@ static inline void SVecZero40(short *v) {
 }
 
 /* Two animations' frames set. */
-void FaceAnimSetFrames(FaceAnim *a, int f, int g) {
-  FaceAnimSetFrame(a, f);
-  FaceAnimSetFrame(a + 1, g);
+void FaceAnim::SetFrames(int f, int g) {
+  SetFrame(f);
+  this[1].SetFrame(g);
 }
 
 /* Entry i's bike's model parts set from the race's m_0C. Its address is written
@@ -2411,7 +2411,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       int sel = mode == 2;
 
       a->SetModel(m_lods->m_models[lod][sel]);
-      FaceAnimSetFrames(Anims40(m_lods->m_faces, sel), n, f);
+      Anims40(m_lods->m_faces, sel)->SetFrames(n, f);
       a->m_clutAdd = f;
       r1.Identity();
       a->PoseMatrices(&r1);

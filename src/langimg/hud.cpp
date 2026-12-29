@@ -295,7 +295,7 @@ int HudSprite::Draw(int a) {
     gSpriteMode = m_drawMode;
     gSpriteLevel = m_drawLevel;
     gSpriteColour = m_colour;
-    r = SpriteDraw((VrmTexture *)gVrmTable[m_image], m_align, m_sx, m_sy);
+    r = ((VrmTexture *)gVrmTable[m_image])->Draw(m_align, m_sx, m_sy);
     if (!r) {
       VirtualRelease();
     }

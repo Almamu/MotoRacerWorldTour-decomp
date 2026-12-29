@@ -46,16 +46,16 @@ void WorldView::DrawSectors() {
       GTE_CTC2(s->m_view.vz, 7);
       WorldViewProject((int *)s->m_points, p->m_indices, p->m_pointCount);
       if (p->m_ft3[odd]) {
-        WorldViewDrawFT3(this, p->m_ft3[odd]);
+        DrawFT3(p->m_ft3[odd]);
       }
       if (p->m_ft4[odd]) {
-        WorldViewDrawFT4(this, p->m_ft4[odd]);
+        DrawFT4(p->m_ft4[odd]);
       }
       if (p->m_gt3[odd]) {
-        WorldViewDrawGT3(this, p->m_gt3[odd]);
+        DrawGT3(p->m_gt3[odd]);
       }
       if (p->m_gt4[odd]) {
-        WorldViewDrawGT4(this, p->m_gt4[odd]);
+        DrawGT4(p->m_gt4[odd]);
       }
     }
   }

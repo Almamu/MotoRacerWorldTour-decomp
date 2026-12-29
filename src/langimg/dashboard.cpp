@@ -200,7 +200,7 @@ void RaceGap::Draw(int i) {
       gSpriteMode = 4;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
-      SpriteDraw((VrmTexture *)m_image[i], 0x200, x, y);
+      ((VrmTexture *)m_image[i])->Draw(0x200, x, y);
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {
@@ -502,7 +502,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
-      SpriteDraw((VrmTexture *)m_image[i], 0, x, y);
+      ((VrmTexture *)m_image[i])->Draw(0, x, y);
     }
     x = m_starX[i];
     y = m_starY[i];
@@ -517,7 +517,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
         gSpriteMode = 4;
         gSpriteLevel = 0x80;
       }
-      SpriteDraw((VrmTexture *)img, 0, x, y);
+      ((VrmTexture *)img)->Draw(0, x, y);
       x += step;
     }
   }
@@ -1572,40 +1572,40 @@ void StartLightsDraw(StartLights *o) {
       gPacketNext += 12;
     }
     gSpriteLevel = o->m_level[3];
-    SpriteDraw(o->m_img[o->m_kind[3]], 0x10, o->m_x - 0x20, o->m_y - 1);
+    o->m_img[o->m_kind[3]]->Draw(0x10, o->m_x - 0x20, o->m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = o->m_level[4];
-    SpriteDraw(o->m_img[o->m_kind[4]], 0x10, o->m_x, o->m_y - 1);
+    o->m_img[o->m_kind[4]]->Draw(0x10, o->m_x, o->m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = o->m_level[5];
-    SpriteDraw(o->m_img[o->m_kind[5]], 0x10, o->m_x + 0x20, o->m_y - 1);
+    o->m_img[o->m_kind[5]]->Draw(0x10, o->m_x + 0x20, o->m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[3];
-    SpriteDraw(o->m_img[0], 0x10, o->m_x - 0x20, o->m_y - 1);
+    o->m_img[0]->Draw(0x10, o->m_x - 0x20, o->m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[4];
-    SpriteDraw(o->m_img[0], 0x10, o->m_x, o->m_y - 1);
+    o->m_img[0]->Draw(0x10, o->m_x, o->m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[5];
-    SpriteDraw(o->m_img[0], 0x10, o->m_x + 0x20, o->m_y - 1);
+    o->m_img[0]->Draw(0x10, o->m_x + 0x20, o->m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = o->m_level[0];
-    SpriteDraw(o->m_img[o->m_kind[0]], 0x210, o->m_x - 0x20, o->m_y + 1);
+    o->m_img[o->m_kind[0]]->Draw(0x210, o->m_x - 0x20, o->m_y + 1);
     gSpriteMode = 5;
     gSpriteLevel = o->m_level[1];
-    SpriteDraw(o->m_img[o->m_kind[1]], 0x210, o->m_x, o->m_y + 1);
+    o->m_img[o->m_kind[1]]->Draw(0x210, o->m_x, o->m_y + 1);
     gSpriteMode = 5;
     gSpriteLevel = o->m_level[2];
-    SpriteDraw(o->m_img[o->m_kind[2]], 0x210, o->m_x + 0x20, o->m_y + 1);
+    o->m_img[o->m_kind[2]]->Draw(0x210, o->m_x + 0x20, o->m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[0];
-    SpriteDraw(o->m_img[0], 0x210, o->m_x - 0x20, o->m_y + 1);
+    o->m_img[0]->Draw(0x210, o->m_x - 0x20, o->m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[1];
-    SpriteDraw(o->m_img[0], 0x210, o->m_x, o->m_y + 1);
+    o->m_img[0]->Draw(0x210, o->m_x, o->m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - o->m_level[2];
-    SpriteDraw(o->m_img[0], 0x210, o->m_x + 0x20, o->m_y + 1);
+    o->m_img[0]->Draw(0x210, o->m_x + 0x20, o->m_y + 1);
 
     // A grey bar over the lights
     {

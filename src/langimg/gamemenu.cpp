@@ -295,9 +295,8 @@ void CModuleGameMenu::LoadFonts() {
   int v;
 
   ((Font *)gVrmTable[17])
-      ->SetKerning((u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
-                   0x15E);
-  v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
+      ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
+  v = (u16)gKernTables->Find("CENTURYG");
   ((Font *)gVrmTable[18])->SetKerning(v, 1000);
   ((Font *)gVrmTable[19])->SetKerning(v, 1000);
   gFontTable = new KeyTable;

@@ -28,9 +28,9 @@ extern int D_800C8870;
 // A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right,
 // 0x100/0x200 middle/bottom), drawn in the text's mode and colour, then its
 // texture page
-int SpriteDraw(VrmTexture *t, int align, int x, int y) {
-  int w = t->m_u1 - t->m_u0 + 1;
-  int h = t->m_v2 - t->m_v0 + 1;
+int VrmTexture::Draw(int align, int x, int y) {
+  int w = m_u1 - m_u0 + 1;
+  int h = m_v2 - m_v0 + 1;
   u_long *p;
 
   switch (align & 0xF0) {
@@ -83,8 +83,8 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
     }
   }
   {
-    u16 uv = *(u16 *)&t->m_u0;
-    u16 c = t->m_clut;
+    u16 uv = *(u16 *)&m_u0;
+    u16 c = m_clut;
 
     p[4] = XY(w, h);
     p[2] = XY(x, y);
@@ -101,7 +101,7 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
   }
   gPacketNext += 0x14;
   {
-    u16 *tp = &t->m_tpage;
+    u16 *tp = &m_tpage;
 
     *tp &= ~0x60;
     *tp |= (gSpriteMode & 3) << 5;
@@ -110,7 +110,7 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
     u_long *q = (u_long *)gPacketNext;
 
     q[0] = 0x01000000;
-    q[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
+    q[1] = (m_tpage & 0x1FF) | 0xE1000200;
   }
   {
     int z = 1;
@@ -129,8 +129,8 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
 // inverse when scaled), placed by align (0x10/0x20 centred/right, 0x100/0x200
 // middle/bottom), drawn in the text's mode and colour
 // (The texture's fourth UV pair is read at 0xA, not VrmTexture's 0xC.)
-int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
-                     int scaled) {
+int VrmTexture::DrawScaled(int align, int x, int y, int sx, int sy,
+                           int scaled) {
   int w, h, x1;
   u_long *p;
 
@@ -141,11 +141,11 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
     if (!sy) {
       sy = 1;
     }
-    w = ((t->m_u1 - t->m_u0 + 1) << 12) / sx;
-    h = ((t->m_v2 - t->m_v0 + 1) << 12) / sy;
+    w = ((m_u1 - m_u0 + 1) << 12) / sx;
+    h = ((m_v2 - m_v0 + 1) << 12) / sy;
   } else {
-    w = (t->m_u1 - t->m_u0 + 1) * sx / 4096;
-    h = (t->m_v2 - t->m_v0 + 1) * sy / 4096;
+    w = (m_u1 - m_u0 + 1) * sx / 4096;
+    h = (m_v2 - m_v0 + 1) * sy / 4096;
   }
   switch (align & 0xF0) {
   case 0x10:
@@ -163,8 +163,8 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
     y -= h;
     break;
   }
-  t->m_tpage &= ~0x60;
-  t->m_tpage |= (gSpriteMode & 3) << 5;
+  m_tpage &= ~0x60;
+  m_tpage |= (gSpriteMode & 3) << 5;
   p = (u_long *)gPacketNext;
   p[0] = 0x09000000;
   if (gSpriteMode & 8) {
@@ -198,12 +198,12 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
       break;
     }
   }
-  p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
-  p[5] = *(u16 *)&t->m_u1 | (t->m_tpage << 16);
-  p[7] = *(u16 *)&t->m_u2;
+  p[3] = *(u16 *)&m_u0 | (m_clut << 16);
+  p[5] = *(u16 *)&m_u1 | (m_tpage << 16);
+  p[7] = *(u16 *)&m_u2;
   x1 = x + w - 1;
   {
-    u16 uv3 = *(u16 *)((u8 *)t + 0xA);
+    u16 uv3 = *(u16 *)&m_u3;
 
     p[2] = XY(x, y);
     p[4] = XY(x1, y);

@@ -45,12 +45,11 @@ struct FaceAnim {
   u8 m_05[3];
   FaceAnimFace **m_faces; // 0x08
   FaceAnimUv *m_uvs;      // 0x0C: each face's base
-};
 
-// Frame f set on the animation's faces
-void FaceAnimSetFrame(FaceAnim *a, int f);
-// Frames f and g set on a[0] and a[1]
-void FaceAnimSetFrames(FaceAnim *a, int f, int g);
+  void SetFrame(int f); // frame f set on its faces
+  // Frames f and g set on this one and the next (this[1])
+  void SetFrames(int f, int g);
+};
 
 #ifdef __cplusplus
 }
