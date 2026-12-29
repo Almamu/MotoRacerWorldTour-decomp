@@ -982,7 +982,7 @@ void CModuleMr3::ShowPlace(u32 i, int k) {
 
   if (i < 3 && k != -1) {
     t = (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[k]);
-    m_picTo.vz = (m_picTo.pad * *(int *)((u8 *)&gPicAspects + (i << 2))) >> 12;
+    m_picTo.vz = (m_picTo.pad * gPicAspects[i]) >> 12;
     if (m_race->m_mode == 2) {
       m_picTo.vx = t->m_innerW >> 3;
     } else {

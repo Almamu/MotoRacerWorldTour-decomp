@@ -40,7 +40,6 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 extern "C" {
 
 extern int gMr3MotoXItem[]; // "n_motoX"
-extern int gPicAspects;     // a table of ints, declared small
 extern int gRaceFont0;      // the fonts, a table declared small to cc1: one la
 extern int gDbTexts;
 
@@ -58,19 +57,7 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
 }
 
 extern "C" {
-// An 11-byte name ("n_curmotoX", gMr3CurMotoXItem, copied as a block): only
-// this file copies it so
-struct ItemName {
-  s8 m_00[11]; // only written, never read
-};
-extern ItemName gMr3CurMotoXItem; // "n_curmotoX"
 void SfxBikeSetup(int i, struct RaceEntry *b);
-extern int gMr3SetupStaticUsers;
-// mr3.h's Mr3Static, declared as a word: in .sbss, reached through $gp
-extern int D_800CB3D0;
-
-void Mr3SetupStaticFini(void);
-void Mr3SetupStaticInit(void);
 }
 
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
@@ -225,7 +212,7 @@ void CModuleMr3::PlacesLayout() {
     m_signY = 0x20;
   }
   for (i = 2; i >= 0; i--) {
-    (&gPicAspects)[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
+    gPicAspects[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
   }
   if (m_race->m_mode == 2) {
     m_picTo.pad = t->m_innerH >> 1;
@@ -478,13 +465,12 @@ int CModuleMr3::Start(int *args) {
   }
   m_race->MakeBikes();
   for (int i = 0; i < 5; i++) {
-    ItemName name;
+    char name[] = "n_curmotoX";
     void *x;
     CobjetMotoHumain *m;
 
-    name = gMr3CurMotoXItem;
-    name.m_00[9] = '1' + i;
-    x = ((CobjetList *)m_objects)->Find((const char *)&name, 10);
+    name[9] = '1' + i;
+    x = ((CobjetList *)m_objects)->Find(name, 10);
     if (x) {
       RaceEntry *b;
 
@@ -650,31 +636,13 @@ int CModuleMr3::Start(int *args) {
   return r;
 }
 
-void Mr3SetupStaticFini(void) {
-  if (--gMr3SetupStaticUsers == 0) {
-    func_8008788C((Mr3Static *)&D_800CB3D0, 2);
-  }
-}
-
-void Mr3SetupStaticInit(void) {
-  if (++gMr3SetupStaticUsers == 1) {
-    func_8008784C((Mr3Static *)&D_800CB3D0);
-  }
-}
-
-/* chunk_38's name, the last of this file's .data (0x800C6AD4): its 11 bytes
- * copied as a block */
-ItemName gMr3CurMotoXItem = {"n_curmotoX"};
-
-/* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), under
- * names of their own so the order is theirs: Mr3SetupStaticInit's users count,
- * the object it constructs (0x30 bytes, on 8), the two scales
- * CModuleMr3::PlacesLayout writes (CModuleMr3::ShowPlace, the file before's,
- * reads them), then 8 bytes nothing reads. */
+/* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), commons
+ * in the original's order (the Makefile's racesetup_COMMS): gMr3Static's
+ * sentry, the object (0x30 bytes, on 8; built by GCC's static initializer),
+ * the two scales CModuleMr3::PlacesLayout writes (CModuleMr3::ShowPlace, the
+ * file before's, reads them), then 8 bytes nothing reads. */
+Mr3Static gMr3Static; // nothing reads it (#162)
 extern "C" {
-int gMr3SetupStaticUsers_def asm("gMr3SetupStaticUsers");
-int D_800CB3D0_def[0xC] asm(
-    "D_800CB3D0"); // Mr3Static's one instance (#162): nothing reads it
-int D_800CB400_def[2] asm("gPicAspects");
-int D_800CB408_def[2] asm("D_800CB408");
+int gPicAspects[2];
+int D_800CB408[2];
 }

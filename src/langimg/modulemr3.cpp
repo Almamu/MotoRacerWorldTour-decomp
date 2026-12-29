@@ -3,8 +3,8 @@
 /* CModuleMr3's file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: the race module, its constructor,
  * destructor and its displays' handlers (the old chunk_27a), CModuleMr3::Attach
- * (the old chunk_27b) and the old chunk_28's head, to CModuleMr3StaticInit, its
- * static initializer. */
+ * (the old chunk_27b) and the old chunk_28's head, to GCC's static initializer
+ * and finalizer (-fconserve-space: the replay paths and the views). */
 
 #include "langimg/backdrop.h"
 #include "langimg/cobjet.h"
@@ -387,16 +387,11 @@ int D_800C5E0C = 0;
 SkidMarks *gSkidMarks = 0;
 CModuleMr3 *gRace = 0;
 
-/* The old chunk_28's head: from CModuleMr3::Detach to CModuleMr3StaticInit, the
- * file's static initializer. Its data follows the three words above
+/* The old chunk_28's head: from CModuleMr3::Detach to the file's static
+ * initializer and finalizer (GCC's). Its data follows the three words above
  * (0x800C5E18-0x800C5F28: the colours, then CModuleMr3's vtable). */
 
-extern int gReplayPathPlayedUsers; // how many times each was constructed
-extern int gReplayPathRecordedUsers;
-extern int gWorldViewsUsers;
-extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
-                        // address is an la
-extern int gWorldView1; // the second
+extern int gWorldView1;        // the second
 extern char *gTrackShortNames; // names, by number
 extern char *gBikeSuffix;
 extern char gVrmFileFormat[];
@@ -422,8 +417,8 @@ int CModuleMr3::Detach() {
 void CModuleMr3::Stop() {
   QuitHook();
   ((Frustum *)&gFrustumSmall)->Free();
-  ((ReplayPath *)&gReplayPathPlayedSmall)->Free();
-  ((ReplayPath *)&gReplayPathRecordedSmall)->Free();
+  gReplayPathPlayed.Free();
+  gReplayPathRecorded.Free();
   if (m_world->m_visA) {
     delete[] (u8 *)m_world->m_visA;
     m_world->m_visA = 0;
@@ -476,47 +471,6 @@ char *Mr3VrmFileName(int i, int, int) {
   return &gTextBuf;
 }
 
-/* The static objects destroyed, the last time. */
-void CModuleMr3StaticFini(void) {
-  if (--gWorldViewsUsers == 0) {
-    WorldView *b = (WorldView *)&gWorldViews;
-
-    if (b) {
-      WorldView *p = (WorldView *)&gReplayPathRecordedSmall;
-
-      while (p != b) {
-        p--;
-        p->~WorldView();
-      }
-    }
-  }
-  if (--gReplayPathRecordedUsers == 0) {
-    ReplayPathDelete((ReplayPath *)&gReplayPathRecordedSmall, 2);
-  }
-  if (--gReplayPathPlayedUsers == 0) {
-    ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
-  }
-}
-
-/* The static objects constructed, the first time. */
-void CModuleMr3StaticInit(void) {
-  if (++gReplayPathPlayedUsers == 1) {
-    ReplayPathInit((ReplayPath *)&gReplayPathPlayedSmall);
-  }
-  if (++gReplayPathRecordedUsers == 1) {
-    ReplayPathInit((ReplayPath *)&gReplayPathRecordedSmall);
-  }
-  if (++gWorldViewsUsers == 1) {
-    WorldView *p = (WorldView *)&gWorldViews;
-    int i;
-
-    for (i = 1; i != -1; i--) {
-      new (p) WorldView;
-      p++;
-    }
-  }
-}
-
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in
  * .rodata: no -fwritable-strings): a header's colours, the start of the file,
  * a word and the pointer to it read with $gp, the module's name and its
@@ -529,23 +483,17 @@ char gCModuleMr3Name[] = "CModuleMr3";
 char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
- * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two
- * replay paths (0x118 bytes each) and the pair of 0x74-byte objects, with their
- * users counts (gReplayPathPlayedUsers the played path's,
- * gReplayPathRecordedUsers the recorded one's, gWorldViewsUsers the pair's),
- * under names of their own so the order is theirs. Other chunks read words
- * inside them by names of their own (second names). D_800CAFB0 and D_800CB1B8
- * are words nothing reads. */
+ * ".bss"): the two replay paths (0x118 bytes each) and the pair of views,
+ * commons built by GCC's static initializer under their sentries (__sn<name>),
+ * in the original's order (the Makefile's modulemr3_COMMS). Other chunks read
+ * words inside them by names of their own (second names). D_800CAFB0 and
+ * D_800CB1B8 are words nothing reads. */
+ReplayPath gReplayPathPlayed;
+ReplayPath gReplayPathRecorded;
+WorldView gWorldViews[2];
 extern "C" {
-char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
-int gWorldViewsUsers_def asm("gWorldViewsUsers");
-int gReplayPathRecordedUsers_def asm("gReplayPathRecordedUsers");
 int D_800CAFB0[2];
-// storage only (as the paths'): CModuleMr3StaticInit constructs the views
-char gWorldViews_def[2 * sizeof(WorldView)] asm("gWorldViews");
-char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8;
-int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
 __asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
         "gWorldView1Load, "

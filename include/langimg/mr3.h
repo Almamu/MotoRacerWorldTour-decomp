@@ -147,12 +147,13 @@ struct TrackBumps {
   u8 *m_maps[8];
   u8 m_bySurface[8];
 };
+}
 
 // An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it
-// owns. Its only instance is chunk_37b's file-scope static (D_800CB3D0), built
-// and destroyed by that file's static constructor and destructor
-// (Mr3SetupStaticInit, Mr3SetupStaticFini, under gMr3SetupStaticUsers); nothing
-// else reads it, so what it is isn't known (#162)
+// owns. Its only instance is racesetup.cpp's file-scope gMr3Static, built and
+// destroyed by that file's static initializer and finalizer (GCC's, under
+// __sngMr3Static); nothing else reads it, so what it is isn't known (#162).
+// Outside extern "C": inside it GCC drops the finalizer's destructor call.
 struct Mr3Static {
   struct {
     unsigned m_a : 12;
@@ -164,11 +165,12 @@ struct Mr3Static {
   int m_08;        // only written, never read
   u8 m_0C[0x1C];
   void *m_28; // only freed (and cleared): nothing allocates it by name
+
+  Mr3Static();  // chunk_58 (screenlist.cpp)
+  ~Mr3Static(); // its mesh and buffer freed
 };
 
-// chunk_58: its constructor and destructor (f & 1: deletes it too)
-Mr3Static *func_8008784C(Mr3Static *s);
-void func_8008788C(Mr3Static *s, int f);
+extern "C" {
 
 // The level's bike models (CModuleMr3::m_lods, one of its SDF roots): what
 // CModuleMr3::BikeDraw (chunk_38) draws by detail and selection, and the poses
@@ -615,7 +617,7 @@ extern CModuleMr3 *gRace;
 extern int D_800CB374, gMr3IntroDone,
     gMr3IntroSkipped; // gMr3IntroSkipped: a kind-4 replay's intro skipped (the
                       // panels end)
-extern int gPicAspects; // the pictures' aspects (w / -h), declared small
+extern int gPicAspects[2]; // the pictures' aspects (w / -h)
 extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCamViewDistances; // racecamera.cpp's
@@ -626,8 +628,6 @@ extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 // number, in gTextBuf. It takes Mr3LevelFileName's arguments (the mode and the
 // two players' flag) but reads only the number
 char *Mr3VrmFileName(int i, int mode, int twoPlayers);
-void CModuleMr3StaticFini(void);
-void CModuleMr3StaticInit(void);
 void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
 void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 // The race launched (chunk_29): its settings from a save (chunk_37b's), from

@@ -5642,7 +5642,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `li` and `bne`; the original's `xori $v0, $v0, 8; bnez` is the
   comparison computed as a value first, in a local or returned by an
   inline function (chunk_27's `CModuleMr3::EndRace`).
-- **A bitfield word stored twice.** chunk_59's `func_8008784C` stores
+- **A bitfield word stored twice.** chunk_59's `Mr3Static::Mr3Static` stores
   its bitfield word after setting a 12-bit field and again after clearing
   the next two. Written together, GCC merged them into one store; with
   the 12-bit field set first and three other fields stored between, the

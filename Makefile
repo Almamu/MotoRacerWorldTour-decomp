@@ -377,6 +377,8 @@ langimg.cobjet_COMMS := gCobjetAngleObjects,__sngCobjetAngles,gCobjetAngles
 langimg.hud_COMMS := gHud,gHudTexts,__sngHudSprites,gHudSprites,__sngHudTexts
 langimg.modulerunner_COMMS := gModuleRunner,D_800CAE78,gModuleAdding,D_800CAE84,__sngModuleRunner
 langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots
+langimg.modulemr3_COMMS := gReplayPathPlayed,__sngWorldViews,__sngReplayPathRecorded,D_800CAFB0,gWorldViews,gReplayPathRecorded,D_800CB1B8,__sngReplayPathPlayed
+langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
 
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
@@ -388,8 +390,8 @@ langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,__sngModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
-langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
-langimg.raceslots_SMALL := gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
+langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed
+langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racedraw_SMALL := D_800C676C,D_800CB374
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
@@ -397,7 +399,7 @@ langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
 langimg.racing_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceend_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceplaces_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry,gMr3StaticUsers
-langimg.racesetup_SMALL := gMr3SetupStaticUsers
+langimg.racesetup_SMALL := __sngMr3Static
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroSkipped,gAnimListsUsers,D_800CB420
 langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motoai_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
@@ -443,6 +445,16 @@ langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # -G1024 to cc1 (maspsx keeps -G8): its vtables' addresses one la each, the
 # object's words stored through $gp, as the original's
 langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+# The race module's file (modulemr3) with -fconserve-space: the two replay
+# paths and the two WorldViews commons, built by GCC's static initializer under
+# their sentries (__sngReplayPathPlayed, __sngReplayPathRecorded,
+# __sngWorldViews), as the original's were (docs/data_map.md, "The users counts");
+# -G1024 to cc1 (maspsx keeps -G8): each object's address one la, as the original's
+langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+# The race module's start-up (racesetup) with -fconserve-space: gMr3Static a
+# common built by GCC's static initializer under its sentry (__sngMr3Static);
+# -G1024 to cc1 (maspsx keeps -G8): its address one la, as the original's
+langimg.racesetup_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 # The animations (canim.cpp and the three after it): their vtables small data
 # to cc1 (-G1024; maspsx keeps -G8), so a vtable's address is one la: the
