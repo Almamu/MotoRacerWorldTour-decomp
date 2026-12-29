@@ -501,8 +501,8 @@ struct CModuleMr3 : CModuleKeep {
   void DrawTimeLeft();
   void DrawViewText(int i);
   // chunk_36c: the race's entries in order (those of kind 2, then 1, then -1s:
-  // gGameEntryOrder), an entry put on the track's section it's at, and the
-  // file's static initializer (its users count gMr3StaticUsers); chunk_37b's
+  // gGameEntryOrder), an entry put on the track's section it's at (the file
+  // ends with GCC's static initializer, gParticles'); chunk_37b's
   // CModuleMr3::SetupRaceEnd, called at the end of CModuleMr3::SetupRace, is
   // empty
   void StoreEntryOrder();
@@ -669,7 +669,6 @@ extern s8 gWidescreen;
 struct CobjetMotoHumain;
 void RaceLoadSounds(void);
 void Mr3DrawCheatBits(void);
-void Mr3StaticInit(void);
 struct Display;
 // An entry's mode's name: "UNUSED", "NOTSTARTED", "RUNNING", "ARRIVED",
 // "ELIMINATED" (0-4)

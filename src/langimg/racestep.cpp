@@ -425,12 +425,6 @@ void CModuleMr3::Slipstream(RaceEntry *a, RaceEntry *b, int d) {
 int D_800C68BC[8] = {0, -1, -1, -1, -1, -1, -1, -1};
 int D_800C68DC[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 
-extern "C" {
-// raceplaces.cpp's copy of vecmath.h's MatRotationSV, which ends the original's
-// file: this object's code is that file's too
-void MatRotationSVCopy(Matrix *m, SVECTOR *a);
-}
-
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by
  * the race's kind), the smoke behind, and the engine by its revs. */
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two
@@ -440,7 +434,7 @@ void MatRotationSVCopy(Matrix *m, SVECTOR *a);
 static inline void ForwardOfAngles(Matrix *r, SVECTOR *e, Vector3 *d) {
   Vector3 z;
 
-  MatRotationSVCopy(r, e);
+  r->Rotation(e);
   r->t[0] = r->t[1] = r->t[2] = 0;
   z.Set(0, 0, -0x1000);
   r->Rotate(&z, d);
@@ -451,7 +445,7 @@ static inline void ForwardOfAnglesLocal(SVECTOR *e, Vector3 *d) {
   Matrix r;
   Vector3 z;
 
-  MatRotationSVCopy(&r, e);
+  r.Rotation(e);
   r.t[0] = r.t[1] = r.t[2] = 0;
   z.Set(0, 0, -0x1000);
   r.Rotate(&z, d);

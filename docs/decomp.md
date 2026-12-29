@@ -454,12 +454,10 @@ The counter-built statics GCC builds itself (-fconserve-space, the sentry
 table's loop), the menus' settings table (`gMenuData`: an aggregate of
 variables, so built at start-up, each entry a cleared temporary copied in),
 the bikes' sorted lists (an empty `AnimListsSort` whose constructor sorts
-them) and the game state. Those still hand-written, and what was tried:
-- raceplaces.cpp's `Mr3StaticInit`: two empty loops of 100 under its users
-  count, no object of its own in the file's `.sbss` (0x28 bytes: the music,
-  the intro flag, the count, the caption entry). The arrays are another
-  file's (a common merged with its definition?); no 100-element array with
-  an empty element constructor was found (`Particles`' are built nowhere).
+them), the game state and the particles (`gParticles`, defined in
+raceplaces.cpp: `Particle`'s empty constructor gives the two loops of 100 of
+the old `Mr3StaticInit`, and particle.cpp's static initializer, which builds
+none, shows the object isn't defined there). Those still hand-written, and what was tried:
 - anim.cpp's `PoseInitDefaults`: `gPoseDefaultPosition` and
   `gPoseDefaultAngles`, each built from a zero vector under its own count. A
   constructor on `PosePosition`/`PoseAngles` would run on every local of
@@ -778,9 +776,11 @@ calls them includes after its code. A call made before an inline's body stays
 a call, and GCC then writes the function out once per file, local, after
 every other function (in the reverse order of their bodies): the original's
 copies, at their addresses. The copies keep the function's name (local
-symbols, one per file). One is still written by hand: raceplaces.cpp's
-`MatRotationSVCopy`, whose one caller is in racestep.cpp, another object here
-but the same original file.
+symbols, one per file). One file of the original is two objects here
+(racestep.cpp's calls reach the copy at the end of raceplaces.cpp):
+`race_rotation.h` defines `Matrix::Rotation` under `#pragma interface`, and
+raceplaces.cpp's `#pragma implementation` makes GCC write it there as one
+global function, after the static initializer as the original's.
 
 Copies also show where one original file ends and the next begins. A
 function with the same code but another meaning isn't a copy: the class

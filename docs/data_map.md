@@ -117,7 +117,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     18's, a string of 39's and 40's tables again: a run neither 38/39 nor
     39/40 can be cut in. One source now, chunk_38 (0x8005D15C-0x80062E40;
     chunk_39 and chunk_40 are gone, and 38 and 40 match with 39's
-    `-fmove-all-movables`; its head, to `Mr3StaticInit`, is the file
+    `-fmove-all-movables`; its head, to GCC's static initializer (`_GLOBAL_.I.StartIdle__10CModuleMr3`), is the file
     before's), owning 0x800C6AE0-0x800C7644. Its tail
     (0x800C75F4) is the tricks' start poses (chunk_17 reads them too;
     `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
@@ -421,8 +421,8 @@ construction under (-fconserve-space), then `gCobjetAngles` on 8).
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights (`gStartLights`, a StartLights, 0x34 bytes, read by
 chunk_33 too), then on 8 the race places'
-(the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`, the users
-count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
+(the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`,
+`__sngParticles`, the sentry of `gParticles`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
 the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gPicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.
@@ -564,7 +564,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x2A0, `gFrustum` 0x184), so a limit between 0x420 and 0x1D00 bytes
   fits; maspsx_plus.py has one (`SBSS_MAX`, 0x1000). `gSndWorld`'s users
   count is chunk_46's `.sbss` (its constructor's), `gParticles`' is the
-  particles' file's (chunk_07, below), so each is defined there.
+  race places' (raceplaces.cpp, whose static initializer builds it: its
+  elements' constructor is empty), so each is defined there.
 
 **The users counts** (`__sngFrustum`, `gSndWorldUsers`, `gBikeSoundsUsers`,
 `gHudUsers`, `__sngMenuData`, ...) are what GCC 2's `-fconserve-space`
@@ -609,7 +610,7 @@ particles' and skid marks' file (chunk_07: from the old chunk_06's `Particles::R
 through the old chunk_07 and 07b) with the old chunk_07c's, which builds `gRandomFractions`.
 
 Converted (`.bss`): chunk_01b (0x800CC4C8-0x800CC698, a global, then file statics; the
-words nothing reads keep placeholders), chunk_07 (`gParticles`,
+words nothing reads keep placeholders), raceplaces (`gParticles`,
 0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
