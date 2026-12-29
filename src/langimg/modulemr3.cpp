@@ -475,7 +475,7 @@ void CModuleMr3Stop(CModuleMr3 *o) {
   ((void (*)(void *))o->m_vtable[26].m_func)((u8 *)o + o->m_vtable[26].m_delta);
   CModuleKeepStop(o);
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
@@ -497,7 +497,7 @@ void CModuleMr3Destroy(CModuleMr3 *o) {
     }
   }
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;

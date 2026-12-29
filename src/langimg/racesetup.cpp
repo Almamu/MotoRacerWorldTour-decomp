@@ -431,7 +431,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
   gGameRaceFlags = 0;
   D_800D5EC4 = 0;
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   o->m_startCount = 0;

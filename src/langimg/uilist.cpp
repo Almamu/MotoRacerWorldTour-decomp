@@ -144,7 +144,7 @@ void UiListDraw(UiList *l, int x, int y, int align) {
  * it through its first entry (ui.h) */
 int gFaceTexturesTab[14] __asm__("gFaceTextures") = {0, 1, 2, 3,  4,  5,  6,
                                                      7, 8, 9, 10, 11, 12, 13};
-int D_800C4938 = 0; // cobjet.h
+int gFarScaledObjects = 0; // cobjet.h
 // The textures, by id (the start of the game's settings; read with as many
 // types as files read it, so not in a header yet)
 

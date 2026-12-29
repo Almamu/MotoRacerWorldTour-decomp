@@ -2505,9 +2505,9 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
   r->m_halfFov = b;
   if (r->m_far != v) {
     r->m_far = v;
-    if (D_800C4938) {
-      CobjetListScaleModels((CobjetList *)D_800C4938, (CobjetPartList *)gModels,
-                            v >> 12, c, d);
+    if (gFarScaledObjects) {
+      CobjetListScaleModels((CobjetList *)gFarScaledObjects,
+                            (CobjetPartList *)gModels, v >> 12, c, d);
     }
   }
   f = r->m_far;
