@@ -47,6 +47,9 @@ struct Font {
   union {
     FontGlyph m_glyphs[1]; // after the pairs or the table, if any
     FontPair m_pairList[1];
+    // With m_pairs and m_kern: the count * count kernings (by second, then
+    // first character), the glyphs after them on a word
+    s8 m_kerns[1];
   };
 
   void SetKerning(u16 table, u16 scale);
