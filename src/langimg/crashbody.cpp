@@ -58,35 +58,35 @@ int TrackVisSectionCell(TrackVisSection *m, short *pos) {
   return cells[x];
 }
 
-void TrackVisSetPlayer(TrackVis *m, int i) { m->m_player = i; }
+void TrackVis::SetPlayer(int i) { m_player = i; }
 
 /* The current list moved to the map whose range holds a position. */
-void TrackVisFollow(TrackVis *m, int v) {
-  m->m_progress[m->m_player] = v;
-  if (m->m_on && m->m_sections[m->m_player]) {
-    while (m->m_sections[m->m_player]->m_to < v) {
-      TrackVisSection *n = m->m_sections[m->m_player]->m_next;
+void TrackVis::Follow(int v) {
+  m_progress[m_player] = v;
+  if (m_on && m_sections[m_player]) {
+    while (m_sections[m_player]->m_to < v) {
+      TrackVisSection *n = m_sections[m_player]->m_next;
 
       if (!n) {
-        m->m_sections[m->m_player]->m_to = v;
+        m_sections[m_player]->m_to = v;
         break;
       }
-      m->m_sections[m->m_player] = n;
+      m_sections[m_player] = n;
     }
-    while (v < m->m_sections[m->m_player]->m_from) {
-      TrackVisSection *n = m->m_sections[m->m_player]->m_prev;
+    while (v < m_sections[m_player]->m_from) {
+      TrackVisSection *n = m_sections[m_player]->m_prev;
 
       if (!n) {
-        m->m_sections[m->m_player]->m_from = v;
+        m_sections[m_player]->m_from = v;
         return;
       }
-      m->m_sections[m->m_player] = n;
+      m_sections[m_player] = n;
     }
   }
 }
 
-int TrackVisCell(TrackVis *m, short *pos) {
-  TrackVisSection *c = m->m_sections[m->m_player];
+int TrackVis::Cell(short *pos) {
+  TrackVisSection *c = m_sections[m_player];
 
   if (c) {
     return TrackVisSectionCell(c, pos);

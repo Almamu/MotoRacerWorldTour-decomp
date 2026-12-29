@@ -122,11 +122,11 @@ void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 // (ms, -1 for none) counted down in m_left: 0 a wait, 1 the places hidden, 2
 // and 4 the player's bike given to the AI (m_entry and m_bike keep it; 3 and 4
 // give it back), 5 the winning camera, 7 and 9 sequences, 8 a wait for the end,
-// 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3ScriptSet), 33 and
-// 36b step them
-// A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by bike): what
-// MotoAi::Setup (motoai.cpp) scales by the track's skill into the AI's settings
-// (MotoAi's fields of the same names; m_group and the start's not scaled)
+// 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3Script::Set), 33
+// and 36b step them A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by
+// bike): what MotoAi::Setup (motoai.cpp) scales by the track's skill into the
+// AI's settings (MotoAi's fields of the same names; m_group and the start's not
+// scaled)
 struct MotoAiTuning {
   int m_maxSpeed, m_lineBase, m_lineScale, m_accel0, m_decel, m_launchScale,
       m_group, m_breakSecs, m_pressSecs, m_behindBoost, m_aheadBoost,
@@ -184,18 +184,15 @@ struct Mr3Script {
   Mr3ScriptStep *m_steps;
   int m_cur; // the current step, -1 for none
   int m_count;
+
+  void Stop(CModuleMr3 *o); // the current step ended, none current
+  void Set(int i, int kind, int length, RaceEntry *b, CobjetMotoHumain *c);
+  // The first step from i that starts: 0 when there's none
+  int Start(CModuleMr3 *o, int i);
+  int EndStep(CModuleMr3 *o);
+  int Update(CModuleMr3 *o); // the current step's frame: 0 once all are done
+  Mr3ScriptStep *Current();
 };
-void Mr3ScriptStop(Mr3Script *s,
-                   CModuleMr3 *o); // the current step ended, none current
-void Mr3ScriptSet(Mr3Script *s, int i, int kind, int length, RaceEntry *b,
-                  CobjetMotoHumain *c);
-// The first step from i that starts: 0 when there's none
-int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i);
-int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o);
-int Mr3ScriptUpdate(
-    Mr3Script *s,
-    CModuleMr3 *o); // the current step's frame: 0 once all are done
-Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s);
 
 // What the module's entries 3 and 25 are given (CModuleMr3::Start,
 // CModuleMr3::SetupRace): the race's mode, laps and kind
@@ -379,7 +376,7 @@ struct CModuleMr3 : CModuleKeep {
   Mr3Step *m_steps;
   Frustum m_frustums[2];    // the players' views'
   Frustum m_hudFrustums[3]; // the HUD screens'
-  ModelMesh m_mesh;         // chunk_56's ModelMeshInit, ModelMeshDelete
+  ModelMesh m_mesh;         // chunk_56's ModelMesh::Init, ModelMesh::Delete
   int m_C5C;                // cleared when made, never read
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)

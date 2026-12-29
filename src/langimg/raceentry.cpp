@@ -463,8 +463,8 @@ void Race::FreeBikes() {
       delete b->m_bike;
       b->m_bike = 0;
     }
-    ShadowFree(&b->m_shadows);
-    ShadowFree(&b->m_riderShadow);
+    b->m_shadows.Free();
+    b->m_riderShadow.Free();
     i++;
     b++;
   }

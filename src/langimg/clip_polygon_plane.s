@@ -1,5 +1,5 @@
 /* ClipPolygonPlane (hand-written; assembled in chunk_65.cpp's place for it,
- * between BackdropMatrix and BackdropDrawFace, by a top-level asm there).
+ * between Backdrop::Matrix and BackdropDrawFace, by a top-level asm there).
  *
  * int ClipPolygonPlane(Clip64 *a, Clip64 *b, int n): the polygon of n
  * points a clipped against a plane into b; returns b's count. A point is 20

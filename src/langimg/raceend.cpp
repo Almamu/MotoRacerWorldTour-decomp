@@ -63,7 +63,7 @@ int CModuleMr3::EndUpdate() {
     }
   }
   if (run->m_kind == 7 || run->m_kind == 5) {
-    Mr3ScriptStep *st = Mr3ScriptCurrent(m_script);
+    Mr3ScriptStep *st = m_script->Current();
 
     if (!busy && st) {
       if ((u32)(st->m_kind - 2) < 3) {
@@ -73,7 +73,7 @@ int CModuleMr3::EndUpdate() {
         gHud->RemoveId(4);
       }
     }
-    r = Mr3ScriptUpdate(m_script, this);
+    r = m_script->Update(this);
   }
   return r || busy;
 }

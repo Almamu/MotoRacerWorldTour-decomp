@@ -48,7 +48,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | `BitStreamAlloc` | matches | the stream over a buffer (Group 5, wave 4i) |
 | `BitStreamFree` to `BitStreamCopy` | match | the stream freed, its words and bits, its copy |
 | `BitStreamWriteVar` | matches | a value written with the first width it fits (group 5, wave 3) |
-| `BitStreamReadVar` to `PlaneDist` | match | a varargs read, planes |
+| `BitStreamReadVar` to `Plane::Dist` | match | a varargs read, planes |
 
 - **A varargs list read with PsyQ's `va_arg`, the named argument
   copied.** `BitStreamReadVar` keeps the width in a register and the named
@@ -58,12 +58,12 @@ with `lui`/`addiu`), divisions without checks, five small globals
 - **`n = 32 - n` in place.** `BitStreamRead` and `BitStreamWrite` compute
   the shift into the parameter's own register: `n = 32 - n; return (int)(v
   << n) >> n;`.
-- **A product in each local.** `PlaneSetPoint`'s three `MULSHIFT`s matched
-  as three locals summed; `PlaneDistXZ`'s two as `d = ...; d += ...;`;
-  `PlaneDist` with the shift a literal, not a variable.
+- **A product in each local.** `Plane::SetPoint`'s three `MULSHIFT`s matched
+  as three locals summed; `Plane::DistXZ`'s two as `d = ...; d += ...;`;
+  `Plane::Dist` with the shift a literal, not a variable.
 - **Bitfields for a flag in a word's top bit.** `if (p->m_flip)` tests
   the word's sign, `p->m_d` reads it with `sll`/`sra` by 1, and storing
-  both makes one masked store (`PlaneSetPoint`).
+  both makes one masked store (`Plane::SetPoint`).
 - **An `int` stored into a `short` is loaded as a halfword.**
   `Screen::GetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the

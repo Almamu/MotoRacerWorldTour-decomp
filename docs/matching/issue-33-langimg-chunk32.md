@@ -18,7 +18,7 @@ The race of chunk_38 (`Own32`) and its run's bikes (0x568 bytes):
 The race's sequence of steps (`Seq32`, at 0x494): steps of 20 bytes, a
 kind from 0 to 10, a count, a bike and a body. One set, the current one
 returned, ended (kinds 3 and 4 give the bike the step's body, kind 5 sets
-the race's 0x382), the next startable one started (`Mr3ScriptStart`), and
+the race's 0x382), the next startable one started (`Mr3Script::Start`), and
 the current one tested for its end by kind (a time, two calls to
 `HudList::HasId`, a node of the race's list at 0x6C, ...).
 
@@ -53,7 +53,7 @@ globals `D_800C676C` and `D_800CB374`.
 - **The callee's fourth argument.** `CModuleMr3::PlayerHudLayout` keeps its index in
   `$a3` from the start: chunk_56's `HudLayoutFind` takes four arguments,
   the index the fourth.
-- **A loop entered at its test: `goto`.** `Mr3ScriptStart` jumps to its
+- **A loop entered at its test: `goto`.** `Mr3Script::Start` jumps to its
   test first, steps the index before it, and loops back from the bottom
   while nothing's started: `goto test; next: i++; test: if (i < n) {
   ...; if (!r) goto next; }`. `for`, `while`, `for (...; i < n && !r;
@@ -87,7 +87,7 @@ globals `D_800C676C` and `D_800CB374`.
   the run it computed the bike from (`$a0`) to `HudContextSet`: `r =
   o->m_378; n = o->m_470[i]; b = n >= 0 ? &r->m_2E8[n] : 0;`.
 - **Parked.**
-  - `Mr3ScriptUpdate` (the current step tested for its end by kind):
+  - `Mr3Script::Update` (the current step tested for its end by kind):
     registers, the list's node in `$v1` where the original has `$a0` (6
     off). The list's search is a `goto` loop as above; the permuter's
     match was a `do { } while (0)` around the search and the result.
@@ -120,12 +120,12 @@ globals `D_800C676C` and `D_800CB374`.
 | `RaceEntry::PassCheckpoint` | matches | a bike to its next point |
 | `RaceEntry::Respawn` | matches | a bike's call by its body's values |
 | `RaceEntry::Penalty` | matches | a bike's count and the run's entry updated |
-| `Mr3ScriptStop` | matches | the current step ended, none current |
-| `Mr3ScriptSet` | matches | a step set |
-| `Mr3ScriptStart` | matches | the next startable step started |
-| `Mr3ScriptEndStep` | matches | the current step ended |
-| `Mr3ScriptUpdate` | matches | the current step tested |
-| `Mr3ScriptCurrent` | matches | the current step, or 0 |
+| `Mr3Script::Stop` | matches | the current step ended, none current |
+| `Mr3Script::Set` | matches | a step set |
+| `Mr3Script::Start` | matches | the next startable step started |
+| `Mr3Script::EndStep` | matches | the current step ended |
+| `Mr3Script::Update` | matches | the current step tested |
+| `Mr3Script::Current` | matches | the current step, or 0 |
 | `CModuleMr3::Draw` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
 | `Mr3DrawCheatBits` | matched (wave 4) | four binary digits drawn |
 | `CModuleMr3::DrawBikes` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
@@ -142,7 +142,7 @@ global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).
 
-`Mr3ScriptUpdate` matches with the permuter's `do { } while (0)`, taken
+`Mr3Script::Update` matches with the permuter's `do { } while (0)`, taken
 this time: around the node's test and `found = 1;` inside the `goto`
 search loop. It weighs the node's uses as a loop's, which puts the node
 in `$a0` as in the original. Commented as a workaround at the use.
@@ -381,7 +381,7 @@ position.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `Mr3ScriptUpdate`'s `do { } while (0)` in the case-9 search: without it the node and its flags
+- `Mr3Script::Update`'s `do { } while (0)` in the case-9 search: without it the node and its flags
   word swap `$a0`/`$v1` (6 off); the flags in a local, the test as `&&`/`else goto`, split in
   two `if`s: 6 off; the search as a `for`/`while` loop: 105 off. Kept.
 

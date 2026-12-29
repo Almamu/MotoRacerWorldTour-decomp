@@ -102,9 +102,9 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
     VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
     c->m_bike->PlaceColl((CollSurface *)m_coll);
-    Mr3ScriptSet(m_script, 0, 0, 5000, 0, 0);
-    Mr3ScriptSet(m_script, 1, 1, -1, 0, 0);
-    Mr3ScriptStart(m_script, this, 0);
+    m_script->Set(0, 0, 5000, 0, 0);
+    m_script->Set(1, 1, -1, 0, 0);
+    m_script->Start(this, 0);
   }
   if (gGameCheats & 0x10) {
     int lap = b->m_lap;

@@ -90,8 +90,8 @@ ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w,
 #define GTE_MVMVA_RV0TR() __asm__("nop\n\tnop\n\t.word 0x4A480012")
 extern u32 gGameStateBits;
 extern short gProgressGauge[4];
-// What ModelMeshPart allocates its cells' arrays as (mesh.h's ModelCells; only
-// this file makes them, by size and whether they have a constructor, which
+// What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
+// only this file makes them, by size and whether they have a constructor, which
 // gives its calls): twelve bytes, no constructor
 struct Pod12 {
   int m_00[3]; // no use as a field (only its place in the struct)
@@ -261,93 +261,93 @@ void ModelCellsDelete(ModelCells *m, int flags) {
   }
 }
 
-ModelMesh *ModelMeshInit(ModelMesh *o) {
-  ModelMeshReset(o);
-  return o;
+ModelMesh *ModelMesh::Init() {
+  Reset();
+  return this;
 }
 
-void ModelMeshReset(ModelMesh *o) {
+void ModelMesh::Reset() {
   Vector3 z;
 
-  o->m_flags = 1;
-  o->m_faces = 0;
-  o->m_24 = 0;
-  o->m_points = 0;
-  o->m_faceCount = 0;
-  o->m_pointCount = 0;
+  m_flags = 1;
+  m_faces = 0;
+  m_24 = 0;
+  m_points = 0;
+  m_faceCount = 0;
+  m_pointCount = 0;
   VecZero56(&z);
-  VecCopy56(&o->m_08, &z);
-  o->m_radius = 0;
-  o->m_20 = 0;
-  o->m_cells = 0;
+  VecCopy56(&m_08, &z);
+  m_radius = 0;
+  m_20 = 0;
+  m_cells = 0;
 }
 
-void ModelMeshFree(ModelMesh *o) {
-  if (o->m_flags & 1) {
-    if (o->m_faces) {
-      __builtin_vec_delete((void *)o->m_faces);
-      o->m_faces = 0;
+void ModelMesh::Free() {
+  if (m_flags & 1) {
+    if (m_faces) {
+      __builtin_vec_delete((void *)m_faces);
+      m_faces = 0;
     }
-    o->m_flags &= ~1;
+    m_flags &= ~1;
   }
-  ModelMeshPart(o, 0, 0);
-  if (o->m_24) {
-    __builtin_vec_delete(o->m_24);
-    o->m_24 = 0;
+  Part(0, 0);
+  if (m_24) {
+    __builtin_vec_delete(m_24);
+    m_24 = 0;
   }
-  o->m_pointCount = 0;
+  m_pointCount = 0;
 }
 
-void ModelMeshDelete(ModelMesh *o, int flags) {
-  ModelMeshFree(o);
+void ModelMesh::Delete(int flags) {
+  Free();
   if (flags & 1) {
-    __builtin_delete(o);
+    __builtin_delete(this);
   }
 }
 
 /* One of the mesh's cells' arrays allocated, or freed (by kind: mesh.h). */
-void ModelMeshPart(ModelMesh *h, int kind, int alloc) {
+void ModelMesh::Part(int kind, int alloc) {
   if (alloc) {
     ModelCells *m;
 
-    if (!h->m_cells) {
-      h->m_cells = ModelCellsInit((ModelCells *)operator new(0x30));
+    if (!m_cells) {
+      m_cells = ModelCellsInit((ModelCells *)operator new(0x30));
     }
     switch (kind) {
     case 1:
-      m = h->m_cells;
-      if (!m->m_24 && h->m_faceCount) {
-        m->m_24 = new Pod12[h->m_faceCount];
+      m = m_cells;
+      if (!m->m_24 && m_faceCount) {
+        m->m_24 = new Pod12[m_faceCount];
       }
       break;
     case 2:
-      m = h->m_cells;
-      if (!m->m_28 && h->m_faceCount) {
-        m->m_28 = new int[h->m_faceCount];
+      m = m_cells;
+      if (!m->m_28 && m_faceCount) {
+        m->m_28 = new int[m_faceCount];
       }
       break;
     case 3:
-      m = h->m_cells;
-      if (!m->m_2C && h->m_faceCount) {
-        m->m_2C = new Pod12[h->m_faceCount];
+      m = m_cells;
+      if (!m->m_2C && m_faceCount) {
+        m->m_2C = new Pod12[m_faceCount];
       }
       break;
     case 5:
-      m = h->m_cells;
+      m = m_cells;
       if (!m->m_04 && m->m_08) {
         m->m_04 = new Ctor12[m->m_08];
       }
       break;
     case 4:
-      m = h->m_cells;
+      m = m_cells;
       if (!m->m_spheres && m->m_sphereCount) {
         m->m_spheres = (int)new Ctor16[m->m_sphereCount];
       }
       break;
     case 6:
-      m = h->m_cells;
-      if (!m->m_envUVs && h->m_pointCount) {
-        m->m_envUVs = (int)new int[h->m_pointCount];
+      m = m_cells;
+      if (!m->m_envUVs && m_pointCount) {
+        m->m_envUVs = (int)new int[m_pointCount];
       }
       break;
     case 7:
@@ -356,62 +356,62 @@ void ModelMeshPart(ModelMesh *h, int kind, int alloc) {
       break;
     }
   } else {
-    ModelCells *m = h->m_cells;
+    ModelCells *m = m_cells;
 
     if (m) {
       switch (kind) {
       case 0:
-        if (h->m_cells) {
-          ModelCellsDelete(h->m_cells, 3);
-          h->m_cells = 0;
+        if (m_cells) {
+          ModelCellsDelete(m_cells, 3);
+          m_cells = 0;
         }
         break;
       case 1:
         if (m->m_24) {
           delete[] (u8 *)m->m_24;
-          h->m_cells->m_24 = 0;
+          m_cells->m_24 = 0;
         }
         break;
       case 2:
         if (m->m_28) {
           delete[] (u8 *)m->m_28;
-          h->m_cells->m_28 = 0;
+          m_cells->m_28 = 0;
         }
         break;
       case 3:
         if (m->m_2C) {
           delete[] (u8 *)m->m_2C;
-          h->m_cells->m_2C = 0;
+          m_cells->m_2C = 0;
         }
         break;
       case 5:
         if (m->m_04) {
           delete[] (u8 *)m->m_04;
-          h->m_cells->m_04 = 0;
+          m_cells->m_04 = 0;
         }
         break;
       case 4:
         if (m->m_spheres) {
           delete[] (u8 *)m->m_spheres;
-          h->m_cells->m_spheres = 0;
+          m_cells->m_spheres = 0;
         }
         break;
       case 6:
         if (m->m_envUVs) {
           delete[] (u8 *)m->m_envUVs;
-          h->m_cells->m_envUVs = 0;
+          m_cells->m_envUVs = 0;
         }
         break;
       case 7:
         if (m->m_18) {
           delete[] (u8 *)m->m_18;
-          h->m_cells->m_18 = 0;
+          m_cells->m_18 = 0;
         }
         break;
       case 8:
         if (m->m_1C) {
           delete[] (u8 *)m->m_1C;
-          h->m_cells->m_1C = 0;
+          m_cells->m_1C = 0;
         }
         break;
       }
@@ -427,7 +427,7 @@ static inline void SetCol56(u8 *c, u8 g, int a) {
   c[2] = g;
 }
 
-// The camera at p, unturned (ShadowPlace's body)
+// The camera at p, unturned (Shadow::Place's body)
 static inline void CamAt56(Shadow *c, Vector3 *p) {
   c->m_mat.m[0][0] = 0x1000;
   c->m_mat.t[0] = 0;
@@ -469,19 +469,19 @@ static inline void CamAt56(Shadow *c, Vector3 *p) {
 struct Col56 {
   u8 r, g, b, a;
 } __attribute__((aligned(4)));
-int ShadowInit(Shadow *c, Vector3 *p, int n) {
+int Shadow::Init(Vector3 *p, int n) {
   Col56 col;
   VrmTexture *t;
   int w, h, wp, hp;
   int i, j, k, x, y;
 
-  CamAt56(c, p);
-  c->m_mesh.m_pointCount = 9;
-  c->m_mesh.m_faceCount = 4;
-  c->m_mesh.m_faces = (int)new ShadowQuad[4];
-  c->m_mesh.m_points = (int)new ShadowPoint[c->m_mesh.m_pointCount];
-  if (!c->m_mesh.m_faces || !c->m_mesh.m_points) {
-    ShadowFree(c);
+  CamAt56(this, p);
+  m_mesh.m_pointCount = 9;
+  m_mesh.m_faceCount = 4;
+  m_mesh.m_faces = (int)new ShadowQuad[4];
+  m_mesh.m_points = (int)new ShadowPoint[m_mesh.m_pointCount];
+  if (!m_mesh.m_faces || !m_mesh.m_points) {
+    Free();
     return 0;
   }
   SetCol56((u8 *)&col, n, 0x2E);
@@ -491,11 +491,11 @@ int ShadowInit(Shadow *c, Vector3 *p, int n) {
     // after the colour's bytes).
     register int h asm("$3") = 3;
 
-    SHADOW_QUADS(c)[0] = MeshFaceInit56(0x51, (u8 *)&col, 0, 1, 4, h);
+    SHADOW_QUADS(this)[0] = MeshFaceInit56(0x51, (u8 *)&col, 0, 1, 4, h);
   }
-  SHADOW_QUADS(c)[1] = MeshFaceInit56(0x51, (u8 *)&col, 1, 2, 5, 4);
-  SHADOW_QUADS(c)[2] = MeshFaceInit56(0x51, (u8 *)&col, 3, 4, 7, 6);
-  SHADOW_QUADS(c)[3] = MeshFaceInit56(0x51, (u8 *)&col, 4, 5, 8, 7);
+  SHADOW_QUADS(this)[1] = MeshFaceInit56(0x51, (u8 *)&col, 1, 2, 5, 4);
+  SHADOW_QUADS(this)[2] = MeshFaceInit56(0x51, (u8 *)&col, 3, 4, 7, 6);
+  SHADOW_QUADS(this)[3] = MeshFaceInit56(0x51, (u8 *)&col, 4, 5, 8, 7);
   t = (VrmTexture *)gVrmTable[37];
   k = 0;
   w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;
@@ -506,70 +506,70 @@ int ShadowInit(Shadow *c, Vector3 *p, int n) {
     for (i = 0; i < 2; k++, i++) {
       x = t->m_u0 + ((i * w) >> 8);
       y = t->m_v0 + ((j * h) >> 8);
-      SHADOW_QUADS(c)[k].m_tex.m_tpage = t->m_tpage + 0x40;
-      SHADOW_QUADS(c)[k].m_tex.m_clut = t->m_clut;
-      SHADOW_QUADS(c)[k].m_tex.m_u0 = x;
-      SHADOW_QUADS(c)[k].m_tex.m_v0 = y;
-      SHADOW_QUADS(c)[k].m_tex.m_u1 = x + wp - 1;
-      SHADOW_QUADS(c)[k].m_tex.m_v1 = y;
-      SHADOW_QUADS(c)[k].m_tex.m_u2 = x + wp - 1;
+      SHADOW_QUADS(this)[k].m_tex.m_tpage = t->m_tpage + 0x40;
+      SHADOW_QUADS(this)[k].m_tex.m_clut = t->m_clut;
+      SHADOW_QUADS(this)[k].m_tex.m_u0 = x;
+      SHADOW_QUADS(this)[k].m_tex.m_v0 = y;
+      SHADOW_QUADS(this)[k].m_tex.m_u1 = x + wp - 1;
+      SHADOW_QUADS(this)[k].m_tex.m_v1 = y;
+      SHADOW_QUADS(this)[k].m_tex.m_u2 = x + wp - 1;
       {
         // A workaround: the quads' pointer, loaded again for this store, pinned
         // to $v0 as the original's (as a pseudo, $a0 and the next two loads
         // rotate).
-        register ShadowQuad *q asm("$2") = SHADOW_QUADS(c);
+        register ShadowQuad *q asm("$2") = SHADOW_QUADS(this);
 
         q[k].m_tex.m_v2 = y + hp - 1;
       }
-      SHADOW_QUADS(c)[k].m_tex.m_u3 = x;
-      SHADOW_QUADS(c)[k].m_tex.m_v3 = y + hp - 1;
+      SHADOW_QUADS(this)[k].m_tex.m_u3 = x;
+      SHADOW_QUADS(this)[k].m_tex.m_v3 = y + hp - 1;
     }
   }
   return 1;
 }
 
-void ShadowFree(Shadow *o) {
-  if (o->m_mesh.m_faces) {
-    __builtin_vec_delete((void *)o->m_mesh.m_faces);
-    o->m_mesh.m_faces = 0;
+void Shadow::Free() {
+  if (m_mesh.m_faces) {
+    __builtin_vec_delete((void *)m_mesh.m_faces);
+    m_mesh.m_faces = 0;
   }
-  if (o->m_mesh.m_points) {
-    __builtin_vec_delete((void *)o->m_mesh.m_points);
-    o->m_mesh.m_points = 0;
+  if (m_mesh.m_points) {
+    __builtin_vec_delete((void *)m_mesh.m_points);
+    m_mesh.m_points = 0;
   }
-  o->m_mesh.m_pointCount = 0;
-  o->m_mesh.m_faceCount = 0;
+  m_mesh.m_pointCount = 0;
+  m_mesh.m_faceCount = 0;
 }
 
 /* The camera at p, unturned. */
-void ShadowPlace(Shadow *c, Vector3 *p) {
-  c->m_mat.m[0][0] = 0x1000;
-  c->m_mat.t[0] = 0;
-  c->m_mat.m[0][2] = 0;
-  c->m_mat.m[0][1] = 0;
-  c->m_mat.m[1][1] = 0x1000;
-  c->m_mat.t[1] = 0;
-  c->m_mat.m[1][2] = 0;
-  c->m_mat.m[1][0] = 0;
-  c->m_mat.m[2][2] = 0x1000;
-  c->m_mat.t[2] = 0;
-  c->m_mat.m[2][1] = 0;
-  c->m_mat.m[2][0] = 0;
+void Shadow::Place(Vector3 *p) {
+  m_mat.m[0][0] = 0x1000;
+  m_mat.t[0] = 0;
+  m_mat.m[0][2] = 0;
+  m_mat.m[0][1] = 0;
+  m_mat.m[1][1] = 0x1000;
+  m_mat.t[1] = 0;
+  m_mat.m[1][2] = 0;
+  m_mat.m[1][0] = 0;
+  m_mat.m[2][2] = 0x1000;
+  m_mat.t[2] = 0;
+  m_mat.m[2][1] = 0;
+  m_mat.m[2][0] = 0;
   {
     int x = p->vx;
     int y = p->vy;
     int z = p->vz;
 
-    c->m_mat.t[0] = x;
-    c->m_mat.t[1] = y;
-    c->m_mat.t[2] = z;
+    m_mat.t[0] = x;
+    m_mat.t[1] = y;
+    m_mat.t[2] = z;
   }
   {
-    CollPos *u = &c->m_coll;
+    CollPos *u = &m_coll;
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = -1;
-    VecCopyL56(&c->m_coll.m_pos, p);
+    VecCopyL56(&m_coll.m_pos, p);
   }
 }
 
@@ -597,7 +597,7 @@ static inline void Mul56(MATRIX *r, MATRIX *m) {
 
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
-void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
+void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
   int seen = 0;
   int hit = 0;
   int n = 1;
@@ -611,14 +611,14 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
   }
   TransOf56(&pos, m);
   for (i = 0; i < n; i++) {
-    seen |= c->m_visible[i];
+    seen |= m_visible[i];
     {
       int *pd = &depth;
 
-      c->m_visible[i] = FrustumContains(&gRace->m_frustums[i], &pos, 0x3000,
-                                        gRace->m_world->m_viewDistance, pd);
+      m_visible[i] = FrustumContains(&gRace->m_frustums[i], &pos, 0x3000,
+                                     gRace->m_world->m_viewDistance, pd);
     }
-    if (c->m_visible[i]) {
+    if (m_visible[i]) {
       hit = 1;
     }
   }
@@ -634,20 +634,20 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     if (l) {
       l = 0x1000000 / l;
     }
-    c->m_mat.m[1][0] = 0;
-    c->m_mat.m[0][1] = 0;
-    c->m_mat.m[1][1] = 0x1000;
-    c->m_mat.m[2][1] = 0;
-    c->m_mat.m[1][2] = 0;
+    m_mat.m[1][0] = 0;
+    m_mat.m[0][1] = 0;
+    m_mat.m[1][1] = 0x1000;
+    m_mat.m[2][1] = 0;
+    m_mat.m[1][2] = 0;
     sn = (sn * l) >> 12;
-    c->m_mat.m[2][0] = -sn;
-    c->m_mat.m[0][2] = sn;
+    m_mat.m[2][0] = -sn;
+    m_mat.m[0][2] = sn;
     cs = (cs * l) >> 12;
-    c->m_mat.m[0][0] = cs;
-    c->m_mat.m[2][2] = cs;
-    c->m_mat.t[0] = m->t[0];
-    c->m_mat.t[1] = m->t[1] & 0xFFFF0000;
-    c->m_mat.t[2] = m->t[2];
+    m_mat.m[0][0] = cs;
+    m_mat.m[2][2] = cs;
+    m_mat.t[0] = m->t[0];
+    m_mat.t[1] = m->t[1] & 0xFFFF0000;
+    m_mat.t[2] = m->t[2];
     // Workarounds, four register pins (group D19): &r in $s0, the original's
     // (set after the camera's stores; as a pseudo it takes $s2 and the box's
     // vectors rotate with it), the GTE's first input in $v0, the z difference
@@ -655,7 +655,7 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     // dropping any one is 6 to 47 off.
     register MATRIX *pr asm("$16") = &r;
 
-    MatTranspose(pr, &c->m_mat);
+    MatTranspose(pr, &m_mat);
     Mul56(pr, m);
     {
       Vector3 a, b;
@@ -710,51 +710,51 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
     }
     sx = x0 + x1 + x2;
     v = mx - sx;
-    SHADOW_POINTS(c)[0].vx = v;
-    SHADOW_POINTS(c)[3].vx = v;
-    SHADOW_POINTS(c)[6].vx = v;
-    SHADOW_POINTS(c)[1].vx = mx;
-    SHADOW_POINTS(c)[4].vx = mx;
-    SHADOW_POINTS(c)[7].vx = mx;
+    SHADOW_POINTS(this)[0].vx = v;
+    SHADOW_POINTS(this)[3].vx = v;
+    SHADOW_POINTS(this)[6].vx = v;
+    SHADOW_POINTS(this)[1].vx = mx;
+    SHADOW_POINTS(this)[4].vx = mx;
+    SHADOW_POINTS(this)[7].vx = mx;
     sx += mx;
     {
-      register SVECTOR *q asm("$4") = SHADOW_POINTS(c);
+      register SVECTOR *q asm("$4") = SHADOW_POINTS(this);
 
       q[2].vx = sx;
     }
-    SHADOW_POINTS(c)[5].vx = sx;
-    SHADOW_POINTS(c)[8].vx = sx;
+    SHADOW_POINTS(this)[5].vx = sx;
+    SHADOW_POINTS(this)[8].vx = sx;
     sz = z0 + z1 + z2;
     register int vz asm("$7") = mz - sz;
     sz += mz;
-    SHADOW_POINTS(c)[0].vz = sz;
-    SHADOW_POINTS(c)[1].vz = sz;
-    SHADOW_POINTS(c)[2].vz = sz;
-    SHADOW_POINTS(c)[3].vz = mz;
-    SHADOW_POINTS(c)[4].vz = mz;
-    SHADOW_POINTS(c)[5].vz = mz;
-    SHADOW_POINTS(c)[6].vz = vz;
-    SHADOW_POINTS(c)[7].vz = vz;
-    SHADOW_POINTS(c)[8].vz = vz;
+    SHADOW_POINTS(this)[0].vz = sz;
+    SHADOW_POINTS(this)[1].vz = sz;
+    SHADOW_POINTS(this)[2].vz = sz;
+    SHADOW_POINTS(this)[3].vz = mz;
+    SHADOW_POINTS(this)[4].vz = mz;
+    SHADOW_POINTS(this)[5].vz = mz;
+    SHADOW_POINTS(this)[6].vz = vz;
+    SHADOW_POINTS(this)[7].vz = vz;
+    SHADOW_POINTS(this)[8].vz = vz;
     if (!seen) {
-      c->m_coll.m_face = 0;
+      m_coll.m_face = 0;
     }
-    ShadowFitGround(c);
+    FitGround();
   }
 }
 
 /* The vertices moved by the camera, each set on the ground beneath it. */
-void ShadowFitGround(Shadow *c) {
-  CollPos *g = &c->m_coll;
-  int n = c->m_mesh.m_pointCount;
-  SVECTOR *p = SHADOW_POINTS(c);
+void Shadow::FitGround() {
+  CollPos *g = &m_coll;
+  int n = m_mesh.m_pointCount;
+  SVECTOR *p = SHADOW_POINTS(this);
   int x;
   int y;
   int z;
   int v[3];
 
-  GTE_SET_ROT_V(&c->m_mat);
-  GTE_SET_TRANS_V(&c->m_mat);
+  GTE_SET_ROT_V(&m_mat);
+  GTE_SET_TRANS_V(&m_mat);
   for (; n != 0; n--) {
     GTE_LOAD_V0(p);
     GTE_MVMVA_RV0TR();
@@ -767,7 +767,7 @@ void ShadowFitGround(Shadow *c) {
     v[2] = z;
     CollPosMove(g, (Vector3 *)v);
     if (g->m_face) {
-      p->vy = (CollFaceHeight(g->m_face, (Vector3 *)v, 0) - c->m_mat.t[1]) >> 4;
+      p->vy = (CollFaceHeight(g->m_face, (Vector3 *)v, 0) - m_mat.t[1]) >> 4;
     } else {
       p->vy = 0;
     }
@@ -775,12 +775,12 @@ void ShadowFitGround(Shadow *c) {
   }
 }
 
-void ShadowDraw(Shadow *d, int i) {
-  if (d->m_visible[i]) {
+void Shadow::Draw(int i) {
+  if (m_visible[i]) {
     gModelPalette = 0;
     // 0x30 entries (0xC0 bytes) before this frame's table
     gOt = gOtBuffer->Ot() - 0x30;
-    ModelDrawFT4Faces(&d->m_mesh, &d->m_mat, 0x100000);
+    ModelDrawFT4Faces(&m_mesh, &m_mat, 0x100000);
     gOt = gOtBuffer->Ot();
   }
 }

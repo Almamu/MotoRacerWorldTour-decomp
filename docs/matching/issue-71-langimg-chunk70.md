@@ -252,7 +252,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
 ## Group D33
 
 `CardTask::DrawGaugeAt` (103 aligned, unchanged), checked for chunk_65's
-`RndDrawQuad` pattern (an asm's temporaries one register off because the
+`RenderVertex::DrawQuad` pattern (an asm's temporaries one register off because the
 original has a value in the register skipped). The first and third links'
 temporaries are `$a0`/`$v1` for the original's `$a1`/`$a0`, but what
 skips `$v1` in the original is the packet pointer's copy (`addu $v1, $t5,

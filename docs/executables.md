@@ -23,7 +23,7 @@ then loads `data\LANGIMG.DAT` into low RAM.
 | 0x80134E34 | Startup: opens `\MR3.DAT;1` (table to 0x80010008), loads `data\LANGIMG.DAT` to 0x800117F0 |
 | 0x80135B1C | `OpenArchive(cd_path, table_dest)`                                    |
 | 0x80135610 | `LoadFile(name, dest, &size_out)`: looks the name up, reads it and undoes LZSS in place (the packed data is first moved to the end of the buffer) |
-| 0x8013598C | `FindEntry(archive, name)`: strips a leading `\`, upper-cases, hashes, binary search |
+| 0x8013598C | `Archive::FindEntry(archive, name)`: strips a leading `\`, upper-cases, hashes, binary search |
 | 0x80135D98 | `Crc32(buf, len, init)`, table at 0x8019D590                           |
 | 0x80135EC8 | `StrUpper(s)` (in place)                                               |
 | 0x80135514 | `LzssDecompress(src, dest)`                                            |

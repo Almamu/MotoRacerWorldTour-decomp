@@ -1953,9 +1953,9 @@ void RaceEntry::Animate(u8 *p) {
         int k = m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
-          RiderAnimFromInput(RIDER38(this), this, (Pose *)p);
+          (RIDER38(this))->AnimFromInput(this, (Pose *)p);
         } else {
-          RiderAnimRide(RIDER38(this), this, (Pose *)p, k != 1);
+          (RIDER38(this))->AnimRide(this, (Pose *)p, k != 1);
         }
         if (!m_crashAsk) {
           m_chains = 0xF;
@@ -1970,9 +1970,9 @@ void RaceEntry::Animate(u8 *p) {
       int k = m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
-        RiderAnimHold(RIDER38(this), this, (Pose *)p);
+        (RIDER38(this))->AnimHold(this, (Pose *)p);
       } else {
-        RiderAnimRide(RIDER38(this), this, (Pose *)p, k == 2);
+        (RIDER38(this))->AnimRide(this, (Pose *)p, k == 2);
         if (!m_crashAsk) {
           m_chains = 0xF;
         }
@@ -2006,8 +2006,8 @@ static inline AnimChannel *Chan39Of(Anim *l) { return &l->m_chans[2]; }
 static inline void Cams39(RaceEntry *o, MotoBase *d) {
   Vector3 v = ((Cobjet *)d)->m_pos;
 
-  ShadowPlace(&o->m_shadows, &v);
-  ShadowPlace(&o->m_riderShadow, &v);
+  o->m_shadows.Place(&v);
+  o->m_riderShadow.Place(&v);
 }
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras
@@ -2022,7 +2022,7 @@ void RaceEntry::Reset() {
   if (m_cockpit) {
     ((Cockpit *)m_cockpit)->Reset(this);
   }
-  RiderReset(RIDER38(this));
+  (RIDER38(this))->Reset();
   m_poseSet = 0;
   m_crashAsk = 0;
   m_crashStart = 0;

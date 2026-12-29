@@ -124,9 +124,9 @@ struct MeshFace {
 
 // A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at
 // 0xA (a power of two), the spheres the frustum tests at 0x10, and the codes at
-// 0xC. ModelMeshPart allocates and frees the arrays by kind, sized by the
+// 0xC. ModelMesh::Part allocates and frees the arrays by kind, sized by the
 // mesh's faces or points or by the counts here. The arrays without names are
-// only allocated and freed here (ModelMeshPart, ModelCellsDelete): no reader
+// only allocated and freed here (ModelMesh::Part, ModelCellsDelete): no reader
 // tells what they hold.
 struct ModelCells {
   void *m_00; // a mesh of copies (ModelDrawCopies): per group, 16 words, each
@@ -152,16 +152,28 @@ struct ModelMesh {
   short m_faceCount; // 0x00
   u8 m_02[2];
   short m_pointCount; // 0x04
-  u8 m_flags; // 0x06: 1 its faces are its own (ModelMeshFree deletes them), 2
+  u8 m_flags; // 0x06: 1 its faces are its own (ModelMesh::Free deletes them), 2
               // drawn by cells, 4 environment mapped
   u8 m_07;
-  Vector3 m_08; // zeroed by ModelMeshReset (the bounding sphere's centre?)
+  Vector3 m_08; // zeroed by ModelMesh::Reset (the bounding sphere's centre?)
   int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
   int m_points; // 0x18: its points (SVECTORs)
   int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
-  int m_20;     // only cleared (ModelMeshReset)
+  int m_20;     // only cleared (ModelMesh::Reset)
   void *m_24;   // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
+
+  // chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags
+  // & 1: freed too). Init and Delete are its constructor and destructor, kept
+  // as methods: CModuleMr3 holds one and calls them in its constructor's and
+  // destructor's bodies, where real ones would run before and after
+  ModelMesh *Init();
+  void Reset();
+  void Free();
+  void Delete(int flags);
+  // chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
+  // cells themselves) allocated if missing, or freed
+  void Part(int kind, int alloc);
 };
 
 // A model (gModels' items; cobjet.h's ModelDraw and the others take it as an
@@ -184,15 +196,6 @@ void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
 // chunk_56's: a mesh's cells made (zeroed) and deleted (flags & 1: freed too)
 ModelCells *ModelCellsInit(ModelCells *c);
 void ModelCellsDelete(ModelCells *c, int flags);
-// chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags &
-// 1: freed too)
-ModelMesh *ModelMeshInit(ModelMesh *o);
-void ModelMeshReset(ModelMesh *o);
-void ModelMeshFree(ModelMesh *o);
-void ModelMeshDelete(ModelMesh *o, int flags);
-// chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
-// cells themselves) allocated if missing, or freed
-void ModelMeshPart(ModelMesh *o, int kind, int alloc);
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
 // matrix e and the eye v, and the model's colour applied to a packet
 void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);

@@ -22,13 +22,13 @@
 #define SECOND_NAME(name, symbol) __asm__(".set " name ", " symbol)
 
 /* An empty asm statement: no instruction, but neither the scheduler nor the
- * delay slot filler (reorg) moves insns across it (RndSubdivTri's first
- * store after the prologue's, RndSubdivQuad's last before the epilogue's).
- * The delay slot filler doesn't take insns from past it. After a conditional
- * branch, the insn that follows stays where it is (and goes into the next
- * jump's slot) instead of being hoisted into the branch's slot, which then
- * keeps its nop (RndFaceOnScreen: the branch to the last return 0 and the
- * return 1 after it). */
+ * delay slot filler (reorg) moves insns across it (RenderVertex::SubdivTri's
+ * first store after the prologue's, RenderVertex::SubdivQuad's last before the
+ * epilogue's). The delay slot filler doesn't take insns from past it. After a
+ * conditional branch, the insn that follows stays where it is (and goes into
+ * the next jump's slot) instead of being hoisted into the branch's slot, which
+ * then keeps its nop (RenderVertex::FaceOnScreen: the branch to the last return
+ * 0 and the return 1 after it). */
 #define DELAY_SLOT_BARRIER() __asm__("")
 
 /* The return of a function the original leaves without setting its result:
@@ -47,8 +47,9 @@
 
 /* An empty asm statement that clobbers the register r ("$7"): GCC forgets what
  * it held, so it moves the value into it again for the next call, as the
- * original does where GCC sees the argument still there (RndSubdivQuad's
- * fourth argument, RndSubdivTri's third). */
+ * original does where GCC sees the argument still there
+ * (RenderVertex::SubdivQuad's fourth argument, RenderVertex::SubdivTri's
+ * third). */
 #define CLOBBER_REG(r) __asm__ volatile("" : : : r)
 
 /* A workaround: an empty asm statement that reads and writes x, so GCC no

@@ -2593,7 +2593,7 @@ void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
   q = p = new Plane[3];
   i = 2;
   do {
-    PlaneInit(q);
+    q->Init();
     q++;
   } while (--i != -1);
   r->m_planes = p;
@@ -2718,7 +2718,7 @@ int FrustumContains(Frustum *r, Vector3 *v, int lo, int hi, int *depth) {
   int i;
 
   for (i = 0; i < 3; i++) {
-    int d = PlaneDist(&r->m_planes[i], v);
+    int d = r->m_planes[i].Dist(v);
 
     if (lo < d) {
       ok = 0;

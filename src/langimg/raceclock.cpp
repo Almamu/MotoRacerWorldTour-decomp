@@ -401,38 +401,38 @@ void CModuleMr3::RaceOver() {
     }
     i = 0;
     if (m_replaying) {
-      Mr3ScriptSet(m_script, i, 0, 5000, 0, 0);
+      m_script->Set(i, 0, 5000, 0, 0);
     } else {
       if (m_race->m_mode & 0xA8) {
-        Mr3ScriptSet(m_script, 0, 0, 5000, 0, 0);
-        Mr3ScriptSet(m_script, 1, 1, -1, 0, 0);
+        m_script->Set(0, 0, 5000, 0, 0);
+        m_script->Set(1, 1, -1, 0, 0);
         i = 3;
-        Mr3ScriptSet(m_script, 2, 8, 1000, 0, 0);
+        m_script->Set(2, 8, 1000, 0, 0);
       } else {
         m_keptView = m_cameras[0]->m_viewKind;
         SetCameraView(0, 3);
         if (m_race->m_mode == 0x10) {
           i = 1;
-          Mr3ScriptSet(m_script, 0, 0, 3000, 0, 0);
+          m_script->Set(0, 0, 3000, 0, 0);
         } else if (!(m_race->m_mode & 0x3D)) {
           int n = CountIn34(m_race);
 
           i = 1;
           if (n >= 2 && !gRaceVarFinalPosition) {
-            Mr3ScriptSet(m_script, 0, 2, 18000, 0, 0);
+            m_script->Set(0, 2, 18000, 0, 0);
             i = 2;
-            Mr3ScriptSet(m_script, 1, 3, 1000, 0, 0);
+            m_script->Set(1, 3, 1000, 0, 0);
           } else {
-            Mr3ScriptSet(m_script, 0, 4, 18000, 0, 0);
+            m_script->Set(0, 4, 18000, 0, 0);
           }
         }
-        Mr3ScriptSet(m_script, i++, 7, -1, 0, 0);
-        Mr3ScriptSet(m_script, i++, 0, 1000, 0, 0);
+        m_script->Set(i++, 7, -1, 0, 0);
+        m_script->Set(i++, 0, 1000, 0, 0);
       }
-      Mr3ScriptSet(m_script, i++, 9, -1, 0, 0);
-      Mr3ScriptSet(m_script, i, 10, -1, 0, 0);
+      m_script->Set(i++, 9, -1, 0, 0);
+      m_script->Set(i, 10, -1, 0, 0);
     }
-    Mr3ScriptStart(m_script, this, 0);
+    m_script->Start(this, 0);
     if (gGameRaceFinished) {
       m_race->m_kind = 7;
     } else {

@@ -6,7 +6,7 @@
 // track's progress, the current one followed as the bike goes. Each section
 // is a grid of cells read from run-length rows, and a cell of 0 hides the
 // course's zones there (chunk_33). A row is unpacked into the scratchpad.
-// Plain names: no class is known.
+// TrackVis is a placeholder name.
 
 #include "common.h"
 
@@ -38,12 +38,13 @@ struct TrackVis {
   TrackVisSection *m_sections[2]; // each player's current section
   int m_progress[2];              // and its progress
   int m_player;
+
+  void SetPlayer(int i);
+  void Follow(int v);
+  int Cell(short *pos);
 };
 
 int TrackVisSectionCell(TrackVisSection *m, short *pos);
-void TrackVisSetPlayer(TrackVis *m, int i);
-void TrackVisFollow(TrackVis *m, int v);
-int TrackVisCell(TrackVis *m, short *pos);
 void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out);
 
 extern TrackVis *gTrackVis;

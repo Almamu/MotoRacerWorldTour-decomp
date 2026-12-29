@@ -236,7 +236,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
     WorldCell *e = *z;
     int k;
     Cobjet **q;
-    if (test && !TrackVisCell(gTrackVis, &e->m_x)) {
+    if (test && !gTrackVis->Cell(&e->m_x)) {
       *z = 0;
       continue;
     }
@@ -329,6 +329,9 @@ static inline void SetTrans33(MATRIX *m, Vector3 *v) {
   m->t[2] = z;
 }
 
+// Backdrop::Draw by its symbol, the function SpadStackCall runs on its stack
+void BackdropDrawVt(Backdrop *b, int i, int half) asm("Draw__8Backdropii");
+
 /* A player's view drawn: the camera's matrix for the frustum, then, by the
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
@@ -338,7 +341,7 @@ void CModuleMr3::DrawView(int i) {
   MATRIX t;
   MATRIX u;
 
-  TrackVisSetPlayer(gTrackVis, i);
+  gTrackVis->SetPlayer(i);
   {
     MATRIX m;
 
@@ -381,7 +384,7 @@ void CModuleMr3::DrawView(int i) {
 
     ((Cobjet *)RaceEntryAt33(m_race, m_playerEntry[i])->m_bike)
         ->GetPosition(&v);
-    SpadStackCall((void *)BackdropDraw, m_backdrop, i, 0);
+    SpadStackCall((void *)BackdropDrawVt, m_backdrop, i, 0);
   }
 }
 
@@ -399,9 +402,9 @@ void CModuleMr3::InitShadows() {
       do {
         v = b->m_bike->Cobjet::m_pos;
         b->m_riderShadowOn = 0;
-        ShadowInit(&b->m_shadows, &v, 0x20);
+        b->m_shadows.Init(&v, 0x20);
       } while (0);
-      ShadowInit(&b->m_riderShadow, &v, 0x20);
+      b->m_riderShadow.Init(&v, 0x20);
       b->m_modelLo.vz = 0x7FFFFFFF;
       b->m_modelLo.vy = 0x7FFFFFFF;
       b->m_modelLo.vx = 0x7FFFFFFF;
@@ -464,16 +467,14 @@ void CModuleMr3::DrawShadows() {
             v.vy = y;
             v.vz = z;
           }
-          ShadowPlace(&b->m_riderShadow, &v);
+          b->m_riderShadow.Place(&v);
         }
         b->Box(&m, 0x4CC);
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_matp, &b->m_bikeLo,
-                     &b->m_bikeHi);
-        ShadowUpdate(&b->m_riderShadow, &m, &b->m_riderLo, &b->m_riderHi);
+        b->m_shadows.Update(b->m_bike->m_matp, &b->m_bikeLo, &b->m_bikeHi);
+        b->m_riderShadow.Update(&m, &b->m_riderLo, &b->m_riderHi);
       } else {
         b->m_riderShadowOn = 0;
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_matp, &b->m_modelLo,
-                     &b->m_modelHi);
+        b->m_shadows.Update(b->m_bike->m_matp, &b->m_modelLo, &b->m_modelHi);
       }
     }
   }
@@ -487,9 +488,9 @@ void CModuleMr3::DrawShadows() {
 
       for (i = 0; i < 5; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1 && !b->m_hidden) {
-          ShadowDraw(&b->m_shadows, j);
+          b->m_shadows.Draw(j);
           if (b->m_riderShadowOn) {
-            ShadowDraw(&b->m_riderShadow, j);
+            b->m_riderShadow.Draw(j);
           }
         }
       }
@@ -689,7 +690,7 @@ int CModuleMr3::Frame() {
           }
         }
         if (m_race->m_mode == 2) {
-          Mr3ScriptUpdate(m_script, this);
+          m_script->Update(this);
         }
         AnimListUpdate((AnimList *)m_animList, gTimerGameTime);
         SPAD_STACK(0x1F8003F8);
@@ -717,8 +718,8 @@ int CModuleMr3::Frame() {
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);
-            TrackVisSetPlayer(gTrackVis, 1);
-            TrackVisFollow(gTrackVis, v);
+            gTrackVis->SetPlayer(1);
+            gTrackVis->Follow(v);
           }
         }
         {
@@ -729,8 +730,8 @@ int CModuleMr3::Frame() {
             if (a) {
               v = 0;
             }
-            TrackVisSetPlayer(gTrackVis, 0);
-            TrackVisFollow(gTrackVis, v);
+            gTrackVis->SetPlayer(0);
+            gTrackVis->Follow(v);
           }
         }
       }

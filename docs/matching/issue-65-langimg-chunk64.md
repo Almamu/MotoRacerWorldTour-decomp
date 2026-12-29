@@ -71,7 +71,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `PoseInitDefaults` | matches | the defaults set up |
 | `MatRotationSV_64` | matches | a vector's shorts passed on |
 | `PosFromVec` | matches | a vector's words to shorts |
-| `BackdropMatrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
+| `Backdrop::Matrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
 | `ClipPolygonPlane` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
 | `BackdropDrawFace` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
 
@@ -133,7 +133,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 4: the backdrop's matrix, the near-plane clipper
 
-- `BackdropMatrix` matches: the camera's position (`gCamera` at 0xF8,
+- `Backdrop::Matrix` matches: the camera's position (`gCamera` at 0xF8,
   zero without a camera) minus the backdrop's (at 0xC, read x, z, y), each
   through `MULSHIFT` by the backdrop's scales, times its depth over its
   screen size, plus the camera's position again (chunk_68's

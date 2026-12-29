@@ -30,6 +30,21 @@ struct RenderVertex {
     u8 m_10b[4]; // 1 and 3: flags
     s8 m_10c[4]; // the same bytes signed: [3] tested for 0 before a split
   };
+
+  // A triangle and a quad subdivided: static, the recursion steps its first
+  // vertex
+  static void SubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c);
+  static void SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
+                         RenderVertex *d);
+  int FaceOnScreen(RenderVertex *b, RenderVertex *c, RenderVertex *d);
+  RenderVertex *SplitEdge(RenderVertex *b);
+  void MidVertex(RenderVertex *b, RenderVertex *m);
+  void DrawQuad(RenderVertex *b, RenderVertex *c, RenderVertex *d);
+  void DrawEdge(RenderVertex *b);
+  void DrawEdges(int n);
+  // v projected from its own position; p, the next point, kept as v[1]'s
+  // position
+  void ProjectVertex(SVECTOR *p);
 };
 
 // The renderer's state, kept in $t9 by the drawing functions
@@ -55,23 +70,10 @@ struct RenderState {
 };
 
 extern "C" {
-void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c);
-void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                   RenderVertex *d);
-int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                    RenderVertex *d);
-RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b);
-void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m);
-void RndDrawQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                 RenderVertex *d);
-void RndDrawEdge(RenderVertex *a, RenderVertex *b);
-void RndDrawEdges(RenderVertex *v, int n);
 void WorldDrawObjects(void);
 void WorldDraw(void);
 // v shifted so its largest component has 22 significant bits (chunk_65's)
 void VecShiftTo22Bits(Vector3 *v);
-// v projected from its own position; p, the next point, kept as v[1]'s position
-void RndProjectVertex(RenderVertex *v, SVECTOR *p);
 // Whether the face a, b, c (the vertices' positions) faces the camera
 int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
 // Block i's origin moved into the camera's frame (the GTE's translation), and

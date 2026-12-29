@@ -309,29 +309,29 @@ gPoseDefaultPosition = 0x800CBE60;
 gPoseDefaultAngles = 0x800CBE68;
 
 // The backdrop and the world's renderer (chunks 64-66). The backdrop (the
-// race's object at 0xC60) is drawn behind everything, in the ordering
-// table's entries past the depths' (0x8BB-0x8BF), its faces clipped against
-// its own view planes. The world's objects go through a renderer whose state
-// is kept in $t9 (the Rnd functions), their faces subdivided by screen size.
-// Plain names: no class is known for either.
-BackdropMatrix = 0x80092918; // type:func
+// race's object at 0xC60) is drawn behind everything, in the ordering table's
+// entries past the depths' (0x8BB-0x8BF), its faces clipped against its own
+// view planes. The world's objects go through a renderer whose state is kept in
+// $t9 (the Rnd functions), their faces subdivided by screen size.
+// RenderVertex's and Backdrop's methods (placeholder class names)
+Matrix__8BackdropP6MATRIX = 0x80092918; // type:func
 ClipPolygonPlane = 0x80092AD4; // type:func
 BackdropDrawFace = 0x80092C70; // type:func
-BackdropDraw = 0x80093150; // type:func
+Draw__8Backdropii = 0x80093150; // type:func
 BackdropDrawTris = 0x800937F8; // type:func
 BackdropDrawQuads = 0x800938D0; // type:func
-BackdropSetView = 0x800939CC; // type:func
+SetView__8BackdropiP6Screeni = 0x800939CC; // type:func
 LensUpdate = 0x80093C80; // type:func
-RndSubdivTri = 0x80093DA0; // type:func
-RndSubdivQuad = 0x80093FFC; // type:func
-RndFaceOnScreen = 0x80094368; // type:func
-RndSplitEdge = 0x800944B8; // type:func
-RndMidVertex = 0x80094590; // type:func
-RndProjectVertex = 0x80094670; // type:func
-RndDrawQuad = 0x800946D0; // type:func
+SubdivTri__12RenderVertexP12RenderVertexN21 = 0x80093DA0; // type:func
+SubdivQuad__12RenderVertexP12RenderVertexN31 = 0x80093FFC; // type:func
+FaceOnScreen__12RenderVertexP12RenderVertexN21 = 0x80094368; // type:func
+SplitEdge__12RenderVertexP12RenderVertex = 0x800944B8; // type:func
+MidVertex__12RenderVertexP12RenderVertexT1 = 0x80094590; // type:func
+ProjectVertex__12RenderVertexP7SVECTOR = 0x80094670; // type:func
+DrawQuad__12RenderVertexP12RenderVertexN21 = 0x800946D0; // type:func
 WorldDrawObjects = 0x800948EC; // type:func
-RndDrawEdge = 0x80094E80; // type:func
-RndDrawEdges = 0x80094F30; // type:func
+DrawEdge__12RenderVertexP12RenderVertex = 0x80094E80; // type:func
+DrawEdges__12RenderVertexi = 0x80094F30; // type:func
 VecShiftTo22Bits = 0x80094FD4; // type:func
 RndFaceIsFront = 0x800950B0; // type:func
 WorldSetAnchor = 0x800952E0; // type:func
@@ -473,15 +473,15 @@ _vt.11DisplayBase = 0x800C8884;
 gDisplayTableRefs = 0x800CBC90;
 gDisplayTable = 0x800CBC94;
 
-// The models' drawing (chunks 52a and 54c, one original file): a model's
-// faces drawn through the GTE by kind of primitive (gModelDrawByKind: F3 to
-// GT4, "Semi" behind a draw mode, "Env" drawn twice with the environment
-// map's semi-transparent texture over them; gModelDrawByKindCell: the faces
-// seen from the camera's cell), the model's matrix and colour, and the file's
-// static initializer; the three ways an object's model is drawn (ModelDraw,
-// ModelDrawSprite facing the camera, ModelDrawCopies at each of its
-// positions), the GTE's matrix from the camera (GteSetViewMatrix) and the
-// environment map's (EnvMapSetMatrix). Plain names: no class is known.
+// The models' drawing (chunks 52a and 54c, one original file): a model's faces
+// drawn through the GTE by kind of primitive (gModelDrawByKind: F3 to GT4,
+// "Semi" behind a draw mode, "Env" drawn twice with the environment map's
+// semi-transparent texture over them; gModelDrawByKindCell: the faces seen from
+// the camera's cell), the model's matrix and colour, and the file's static
+// initializer; the three ways an object's model is drawn (ModelDraw,
+// ModelDrawSprite facing the camera, ModelDrawCopies at each of its positions),
+// the GTE's matrix from the camera (GteSetViewMatrix) and the environment map's
+// (EnvMapSetMatrix). Plain names, but ModelMesh's methods (a placeholder)
 GteSetViewMatrix = 0x80079AE4; // type:func
 ModelDrawQuad = 0x80079C50; // type:func
 ModelDrawSprite = 0x80079DC0; // type:func
@@ -522,11 +522,11 @@ ModelApplyColour = 0x8007F21C; // type:func
 DrawStaticInit = 0x8007F294; // type:func
 ModelCellsInit = 0x8008142C; // type:func
 ModelCellsDelete = 0x8008145C; // type:func
-ModelMeshInit = 0x800815B0; // type:func
-ModelMeshReset = 0x800815D8; // type:func
-ModelMeshFree = 0x80081628; // type:func
-ModelMeshDelete = 0x800816B4; // type:func
-ModelMeshPart = 0x800816F8; // type:func
+Init__9ModelMesh = 0x800815B0; // type:func
+Reset__9ModelMesh = 0x800815D8; // type:func
+Free__9ModelMesh = 0x80081628; // type:func
+Delete__9ModelMeshi = 0x800816B4; // type:func
+Part__9ModelMeshii = 0x800816F8; // type:func
 MeshFaceInit = 0x8008D05C; // type:func
 MeshFaceSetPoints = 0x8008D0A4; // type:func
 gModelPalette = 0x800C88FC;
@@ -545,14 +545,14 @@ gEnvMapUV11 = 0x800CBCC0;
 gEnvMapUVTx = 0x800CBCCC;
 gEnvMapUVTy = 0x800CBCD0;
 
-// The track's cameras (chunks 61-61b, include/langimg/trackcam.h): the
-// cameras set along the track, the one for a bike's point of the track or the
-// nearest whose zone holds it, its easing in when it changes, and its view
-// moved each frame (where it looks from, the lens, mode 2's swing). Plain
-// names: no class is known.
-TrackCamInZone = 0x8008B998; // type:func
-TrackCamEnter = 0x8008BA50; // type:func
-TrackCamUpdate = 0x8008BCB0; // type:func
+// The track's cameras (chunks 61-61b, include/langimg/trackcam.h): the cameras
+// set along the track, the one for a bike's point of the track or the nearest
+// whose zone holds it, its easing in when it changes, and its view moved each
+// frame (where it looks from, the lens, mode 2's swing). TrackCam's methods (a
+// placeholder class name)
+InZone__8TrackCamP7Vector3 = 0x8008B998; // type:func
+Enter__8TrackCam = 0x8008BA50; // type:func
+Update__8TrackCamP6CameraPvP9RaceEntryP7Vector3P10CModuleMr3 = 0x8008BCB0; // type:func
 TrackCamAtPoint = 0x8008C500; // type:func
 TrackCamNearest = 0x8008C678; // type:func
 gTrackCamLensFrom = 0x800CBDC8;
@@ -1012,13 +1012,13 @@ OpenMainArchive = 0x800A0680; // type:func
 LoadFile = 0x800A06AC; // type:func
 CdReadingBegin = 0x800A1BD0; // type:func
 CdReadingEnd = 0x800A1BE0; // type:func
-ArchiveEntrySize = 0x800A1BEC; // type:func
+EntrySize__7Archive = 0x800A1BEC; // type:func
 CdFindFile = 0x800A1C74; // type:func
 CdReadSectors = 0x800A1CF8; // type:func
-FindEntry = 0x800A1EFC; // type:func
+FindEntry__7ArchivePc = 0x800A1EFC; // type:func
 OpenArchive = 0x800A207C; // type:func
-LoadEntryData = 0x800A2148; // type:func
-LoadEntry = 0x800A2234; // type:func
+LoadEntryData__7ArchiveP12ArchiveEntryPvPi = 0x800A2148; // type:func
+LoadEntry__7ArchivePcPvPi = 0x800A2234; // type:func
 gCdReading = 0x800B887C;
 gArchive = 0x800D4788;
 gGameStateUsers = 0x800D4790;
@@ -1361,13 +1361,13 @@ PoseTo__7CockpitP4Pose = 0x800349C0; // type:func
 gCockpitBlink = 0x800C4D78;
 
 // The track's visibility sections (chunk_17, include/langimg/trackvis.h;
-// docs/formats/sdf.md's root 48): each player's list of sections by the
-// track's progress, each a grid of cells read from run-length rows, which
-// hides the course's zones outside it. Plain names: no class is known.
+// docs/formats/sdf.md's root 48): each player's list of sections by the track's
+// progress, each a grid of cells read from run-length rows, which hides the
+// course's zones outside it. TrackVis's methods (a placeholder class name)
 TrackVisSectionCell = 0x80034A38; // type:func
-TrackVisSetPlayer = 0x80034AC0; // type:func
-TrackVisFollow = 0x80034AC8; // type:func
-TrackVisCell = 0x80034C0C; // type:func
+SetPlayer__8TrackVisi = 0x80034AC0; // type:func
+Follow__8TrackVisi = 0x80034AC8; // type:func
+Cell__8TrackVisPs = 0x80034C0C; // type:func
 TrackVisUnpackRow = 0x80034C4C; // type:func
 gTrackVis = 0x800CAB68;
 gGameMenuTextBuf = 0x800CAB78;
@@ -2339,12 +2339,12 @@ BitStreamWriteVar = 0x80096CA8; // type:func
 BitStreamReadVar = 0x80096D84; // type:func
 
 // The planes (chunk_65, include/langimg/plane.h): a normal and a distance, and
-// a point's distance from them. Plain names: no class is known
-PlaneInit = 0x80096E7C; // type:func
-PlaneSet = 0x80096E8C; // type:func
-PlaneSetPoint = 0x80096EC8; // type:func
-PlaneDistXZ = 0x80096F8C; // type:func
-PlaneDist = 0x8009707C; // type:func
+// a point's distance from them. Plane's methods (a placeholder class name)
+Init__5Plane = 0x80096E7C; // type:func
+Set__5PlaneP7Vector3T1 = 0x80096E8C; // type:func
+SetPoint__5PlaneP7Vector3 = 0x80096EC8; // type:func
+DistXZ__5PlaneP7Vector3 = 0x80096F8C; // type:func
+Dist__5PlaneP7Vector3 = 0x8009707C; // type:func
 
 // The texture bank (chunk_65, include/langimg/vrm.h): a .Vrm loaded, its image
 // sent to VRAM, its chunks found by their names' hashes. Plain names: no class
@@ -2577,11 +2577,12 @@ gMapMarkers = 0x800CBD68;
 // pose at 0x3EC), and the vector functions the bike's physics (chunks 09-16)
 // share: a vector turned a quarter about y, nudged to its side or turned by a
 // limited angle, the y of a cross product, a vector's y on a plane through 0
-// (4.12 or 26 fraction bits), a vector scaled to a length. Plain names
-RiderAnimRide = 0x80021154; // type:func
-RiderAnimFromInput = 0x80022454; // type:func
-RiderAnimHold = 0x80022A68; // type:func
-RiderReset = 0x80022BA8; // type:func
+// (4.12 or 26 fraction bits), a vector scaled to a length. RiderState's methods
+// (a placeholder class name)
+AnimRide__10RiderStateP9RaceEntryP4Posei = 0x80021154; // type:func
+AnimFromInput__10RiderStateP9RaceEntryP4Pose = 0x80022454; // type:func
+AnimHold__10RiderStateP9RaceEntryP4Pose = 0x80022A68; // type:func
+Reset__10RiderState = 0x80022BA8; // type:func
 MatRotationSV_08 = 0x80022CD4; // type:func
 PosFromVec_08 = 0x80022D04; // type:func
 VecPerpY = 0x80022D20; // type:func
@@ -2694,12 +2695,12 @@ ReachCheckpoint__9RaceEntryiP10CModuleMr3 = 0x800515A8; // type:func
 PassCheckpoint__9RaceEntryP10CModuleMr3 = 0x80051618; // type:func
 Respawn__9RaceEntry = 0x80051884; // type:func
 Penalty__9RaceEntryi = 0x80051940; // type:func
-Mr3ScriptStop = 0x80051A84; // type:func
-Mr3ScriptSet = 0x80051AB0; // type:func
-Mr3ScriptStart = 0x80051AE0; // type:func
-Mr3ScriptEndStep = 0x80051DC4; // type:func
-Mr3ScriptUpdate = 0x80051EA4; // type:func
-Mr3ScriptCurrent = 0x80052120; // type:func
+Stop__9Mr3ScriptP10CModuleMr3 = 0x80051A84; // type:func
+Set__9Mr3ScriptiiiP9RaceEntryP16CobjetMotoHumain = 0x80051AB0; // type:func
+Start__9Mr3ScriptP10CModuleMr3i = 0x80051AE0; // type:func
+EndStep__9Mr3ScriptP10CModuleMr3 = 0x80051DC4; // type:func
+Update__9Mr3ScriptP10CModuleMr3 = 0x80051EA4; // type:func
+Current__9Mr3Script = 0x80052120; // type:func
 Draw__10CModuleMr3 = 0x8005215C; // type:func
 Mr3DrawCheatBits = 0x80052720; // type:func
 DrawBikes__10CModuleMr3P7Display = 0x80052868; // type:func
@@ -3157,13 +3158,14 @@ _startTime = 0x800DE6C0;
 _waitTime = 0x800DE6C4;
 
 // The shadows (chunk_56, include/langimg/shadow.h): a textured patch of four
-// quads under each racer, laid on the ground. Plain names: no class is known
-ShadowInit = 0x80081A78; // type:func
-ShadowFree = 0x80081EC8; // type:func
-ShadowPlace = 0x80081F28; // type:func
-ShadowUpdate = 0x80081FE0; // type:func
-ShadowFitGround = 0x80082468; // type:func
-ShadowDraw = 0x8008259C; // type:func
+// quads under each racer, laid on the ground. Shadow's methods (a placeholder
+// class name)
+Init__6ShadowP7Vector3i = 0x80081A78; // type:func
+Free__6Shadow = 0x80081EC8; // type:func
+Place__6ShadowP7Vector3 = 0x80081F28; // type:func
+Update__6ShadowP6MATRIXP7Vector3T2 = 0x80081FE0; // type:func
+FitGround__6Shadow = 0x80082468; // type:func
+Draw__6Shadowi = 0x8008259C; // type:func
 
 // A bike's base class, MotoBase (chunk_41), and the AI's bike on it, MotoAi (chunk_42;
 // include/langimg/motobase.h): their methods. Both class names are placeholders

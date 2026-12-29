@@ -70,9 +70,9 @@ global (`gCockpitBlink`).
 | `Cockpit::ResetPose` | matches | what the view looks at |
 | `Cockpit::PoseTo` | matches | what it looks at changed |
 | `TrackVisSectionCell` | matches | a map's cell |
-| `TrackVisSetPlayer` | matches | the current list chosen |
-| `TrackVisFollow` | matches | a list moved to a position |
-| `TrackVisCell` | matches | the current map's cell, or 1 |
+| `TrackVis::SetPlayer` | matches | the current list chosen |
+| `TrackVis::Follow` | matches | a list moved to a position |
+| `TrackVis::Cell` | matches | the current map's cell, or 1 |
 | `TrackVisUnpackRow` | matches | a row unpacked |
 | `CrashBody::Step` | matches | four calls |
 | `CrashBody::Start` | matches | a shape (chunk_18's `Shape18`) set up on its bike (wave 4) |

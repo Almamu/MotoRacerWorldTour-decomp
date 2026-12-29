@@ -53,7 +53,7 @@ static inline void CopyVec64(Vector3 *d, Vector3 *s) {
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
-void BackdropMatrix(Backdrop *o, MATRIX *m) {
+void Backdrop::Matrix(MATRIX *m) {
   Vector3 c;
   Vector3 v;
   int x, y, z;
@@ -62,15 +62,15 @@ void BackdropMatrix(Backdrop *o, MATRIX *m) {
   if (gCamera) {
     CopyVec64(&c, &gCamera->m_pos);
   }
-  x = c.vx - o->m_posX;
-  y = c.vy - o->m_posY;
-  z = c.vz - o->m_posZ;
-  x = MULSHIFT(x, o->m_scaleXZ, 12);
-  y = MULSHIFT(y, o->m_scaleY, 12);
-  z = MULSHIFT(z, o->m_scaleXZ, 12);
-  v.vx = x * o->m_mul / o->m_divXZ;
-  v.vy = y * o->m_mul / o->m_divY;
-  v.vz = z * o->m_mul / o->m_divXZ;
+  x = c.vx - m_posX;
+  y = c.vy - m_posY;
+  z = c.vz - m_posZ;
+  x = MULSHIFT(x, m_scaleXZ, 12);
+  y = MULSHIFT(y, m_scaleY, 12);
+  z = MULSHIFT(z, m_scaleXZ, 12);
+  v.vx = x * m_mul / m_divXZ;
+  v.vy = y * m_mul / m_divY;
+  v.vz = z * m_mul / m_divXZ;
   VecAdd(&v, &c);
   {
     int tx = v.vx;
@@ -414,18 +414,18 @@ static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
 
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
- * for its view, the draw offset moved, its matrix (BackdropMatrix), the
+ * for its view, the draw offset moved, its matrix (Backdrop::Matrix), the
  * camera's rotation turned and its y row flipped (scaled by the lens) when the
  * bike's 0x320 is set, its model's points projected into the scratchpad with
  * their clip flags, its planes copied there, the light matrix set from the
  * rotation and the faces drawn by kind; then everything put back, and the
  * screen filled with the run's colour first (a tile, half height if half). */
-void BackdropDraw(Backdrop *o, int i, int half) {
+void Backdrop::Draw(int i, int half) {
   DVECTOR b;
   DVECTOR a;
   MATRIX mat;
 
-  if (o->m_lod) {
+  if (m_lod) {
     int h, ofx, ofy;
     RaceEntry *e;
     int n;
@@ -433,9 +433,9 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     ModelMesh *ms;
     SVECTOR *pts;
 
-    o->m_player = i;
+    m_player = i;
     GTE_CFC2(h, 26);
-    GTE_CTC2(o->m_projDist[i], 26);
+    GTE_CTC2(m_projDist[i], 26);
     GTE_CFC2(ofx, 24);
     GTE_CFC2(ofy, 25);
     GTE_CTC2(0x8000, 24);
@@ -446,8 +446,8 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
     ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
     gPacketNext += 0xC;
-    BackdropMatrix(o, &mat);
-    GteSetViewMatrix(&mat, o->m_scale);
+    Matrix(&mat);
+    GteSetViewMatrix(&mat, m_scale);
     {
       CModuleMr3 *g = gRace;
       Race *hd;
@@ -501,7 +501,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
       }
     }
     {
-      BackdropModels *l = o->m_lod;
+      BackdropModels *l = m_lod;
       int v;
 
       n = l->m_lodCount;
@@ -547,9 +547,9 @@ void BackdropDraw(Backdrop *o, int i, int half) {
 
         for (q = 0; q < 5; q++) {
           if (q != 1) {
-            d[0] = ((o->m_planes[0][q].vx >> 14) & 0xFFFF) +
-                   ((o->m_planes[0][q].vy >> 14) << 16);
-            d[1] = o->m_planes[0][q].vz >> 14;
+            d[0] = ((m_planes[0][q].vx >> 14) & 0xFFFF) +
+                   ((m_planes[0][q].vy >> 14) << 16);
+            d[1] = m_planes[0][q].vz >> 14;
             d += 2;
           }
         }
@@ -577,13 +577,13 @@ void BackdropDraw(Backdrop *o, int i, int half) {
           case 2:
           case 8:
           case 9:
-            BackdropDrawTris(o, pts, f, c);
+            BackdropDrawTris(this, pts, f, c);
             break;
           case 4:
           case 6:
           case 10:
           case 11:
-            BackdropDrawQuads(o, pts, f, c);
+            BackdropDrawQuads(this, pts, f, c);
             break;
           }
           f += c;
@@ -707,7 +707,7 @@ static inline void SetPl65(Vector3 *p, int x, int y, int z) {
  * is LensUpdate's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's FrustumTransform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
-void BackdropSetView(Backdrop *w, int i, Screen *v, int d) {
+void Backdrop::SetView(int i, Screen *v, int d) {
   CameraLens q;
   CameraLens *p = &q;
   int a, t, k, c, j;
@@ -738,16 +738,16 @@ void BackdropSetView(Backdrop *w, int i, Screen *v, int d) {
   p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
   k = (p->m_curFov / 2) & 0xFFF;
   c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
-  w->m_projDist[i] = p->m_focal;
-  SetPl65(&w->m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
+  m_projDist[i] = p->m_focal;
+  SetPl65(&m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
           -gSinCosTable[k][0] << 14);
-  SetPl65(&w->m_planes[i][1], 0, 0, 0xFC000000);
-  SetPl65(&w->m_planes[i][2], gSinCosTable[k][1] << 14, 0,
+  SetPl65(&m_planes[i][1], 0, 0, 0xFC000000);
+  SetPl65(&m_planes[i][2], gSinCosTable[k][1] << 14, 0,
           -gSinCosTable[k][0] << 14);
   j = (p->m_vFov / 2) & 0xFFF;
-  SetPl65(&w->m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
+  SetPl65(&m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
           -gSinCosTable[j][0] << 14);
-  SetPl65(&w->m_planes[i][4], 0, gSinCosTable[j][1] << 14,
+  SetPl65(&m_planes[i][4], 0, gSinCosTable[j][1] << 14,
           -gSinCosTable[j][0] << 14);
   p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
   p->m_lodScale = c;
@@ -771,10 +771,11 @@ void LensUpdate(CameraLens *p) {
                   gTanTable[(p->m_baseFov / 2) & 0xFFF];
 }
 
-// The original moves c into $a2 again for RndFaceOnScreen (CLOBBER_REG: GCC
-// sees it's still there and drops the move) and sets k after the prologue's
-// stores (DELAY_SLOT_BARRIER).
-void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c) {
+// The original moves c into $a2 again for RenderVertex::FaceOnScreen
+// (CLOBBER_REG: GCC sees it's still there and drops the move) and sets k after
+// the prologue's stores (DELAY_SLOT_BARRIER).
+void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
+                             RenderVertex *c) {
   register RenderState *g_rnd65 asm("$25");
   int k;
   RenderVertex *save;
@@ -797,21 +798,21 @@ void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c) {
     goto done;
   }
   CLOBBER_REG("$6");
-  if (!any && !RndFaceOnScreen(a, b, c, c)) {
+  if (!any && !a->FaceOnScreen(b, c, c)) {
     goto done;
   }
   if (!g_rnd65->m_subdivLeft) {
     goto draw;
   }
-  ab = RndSplitEdge(a, b);
+  ab = a->SplitEdge(b);
   if (ab) {
     k = 1;
   }
-  bc = RndSplitEdge(b, c);
+  bc = b->SplitEdge(c);
   if (bc) {
     k += 2;
   }
-  ca = RndSplitEdge(c, a);
+  ca = c->SplitEdge(a);
   if (ca) {
     k += 4;
   }
@@ -836,32 +837,32 @@ void RndSubdivTri(RenderVertex *a, RenderVertex *b, RenderVertex *c) {
   }
   switch (k) {
   case 0:
-    RndSubdivTri(a, ab, c);
-    RndSubdivTri(ab, b, c);
+    RenderVertex::SubdivTri(a, ab, c);
+    RenderVertex::SubdivTri(ab, b, c);
     goto done;
   case 1:
-    RndSubdivQuad(a, ab, bc, c);
-    RndSubdivTri(ab, b, bc);
+    RenderVertex::SubdivQuad(a, ab, bc, c);
+    RenderVertex::SubdivTri(ab, b, bc);
     goto done;
   case 2:
-    RndSubdivTri(ab, b, bc);
-    RndSubdivTri(ab, ca, a);
-    RndSubdivTri(ab, bc, ca);
-    RndSubdivTri(bc, c, ca);
+    RenderVertex::SubdivTri(ab, b, bc);
+    RenderVertex::SubdivTri(ab, ca, a);
+    RenderVertex::SubdivTri(ab, bc, ca);
+    RenderVertex::SubdivTri(bc, c, ca);
     goto done;
   }
 draw:
-  RndDrawQuad(a, b, c, a);
+  a->DrawQuad(b, c, a);
 done:
   g_rnd65->m_freeVtx = save;
   g_rnd65->m_subdivLeft++;
 }
 
-// The original moves d into $a3 again for RndFaceOnScreen (CLOBBER_REG: GCC
-// sees it's still there and drops the move) and makes its last stores before
-// the epilogue's loads (DELAY_SLOT_BARRIER).
-void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                   RenderVertex *d) {
+// The original moves d into $a3 again for RenderVertex::FaceOnScreen
+// (CLOBBER_REG: GCC sees it's still there and drops the move) and makes its
+// last stores before the epilogue's loads (DELAY_SLOT_BARRIER).
+void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
+                              RenderVertex *d) {
   register RenderState *g_rnd65 asm("$25");
   int k;
   RenderVertex *save;
@@ -879,25 +880,25 @@ void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
     goto done;
   }
   CLOBBER_REG("$7");
-  if (!any && !RndFaceOnScreen(a, b, c, d)) {
+  if (!any && !a->FaceOnScreen(b, c, d)) {
     goto done;
   }
   if (!g_rnd65->m_subdivLeft) {
     goto draw;
   }
-  ab = RndSplitEdge(a, b);
+  ab = a->SplitEdge(b);
   if (ab) {
     k = 1;
   }
-  bc = RndSplitEdge(b, c);
+  bc = b->SplitEdge(c);
   if (bc) {
     k += 2;
   }
-  cd = RndSplitEdge(c, d);
+  cd = c->SplitEdge(d);
   if (cd) {
     k += 4;
   }
-  da = RndSplitEdge(d, a);
+  da = d->SplitEdge(a);
   if (da) {
     k += 8;
   }
@@ -923,39 +924,39 @@ void RndSubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
   }
   if (k != 2) {
     m = g_rnd65->m_freeVtx++;
-    RndMidVertex(a, c, m);
+    a->MidVertex(c, m);
   }
   switch (k) {
   case 0:
-    RndSubdivTri(m, c, d);
-    RndSubdivQuad(a, ab, m, d);
-    RndSubdivQuad(ab, b, c, m);
+    RenderVertex::SubdivTri(m, c, d);
+    RenderVertex::SubdivQuad(a, ab, m, d);
+    RenderVertex::SubdivQuad(ab, b, c, m);
     goto done;
   case 1:
-    RndSubdivQuad(a, ab, m, d);
-    RndSubdivQuad(ab, b, bc, m);
-    RndSubdivQuad(m, bc, c, d);
+    RenderVertex::SubdivQuad(a, ab, m, d);
+    RenderVertex::SubdivQuad(ab, b, bc, m);
+    RenderVertex::SubdivQuad(m, bc, c, d);
     goto done;
   case 2:
-    RndSubdivQuad(a, ab, cd, d);
-    RndSubdivQuad(ab, b, c, cd);
+    RenderVertex::SubdivQuad(a, ab, cd, d);
+    RenderVertex::SubdivQuad(ab, b, c, cd);
     goto done;
   case 3:
-    RndSubdivTri(m, a, ab);
-    RndSubdivTri(m, d, a);
-    RndSubdivTri(m, cd, d);
-    RndSubdivQuad(ab, b, bc, m);
-    RndSubdivQuad(m, bc, c, cd);
+    RenderVertex::SubdivTri(m, a, ab);
+    RenderVertex::SubdivTri(m, d, a);
+    RenderVertex::SubdivTri(m, cd, d);
+    RenderVertex::SubdivQuad(ab, b, bc, m);
+    RenderVertex::SubdivQuad(m, bc, c, cd);
     goto done;
   case 4:
-    RndSubdivQuad(a, ab, m, da);
-    RndSubdivQuad(ab, b, bc, m);
-    RndSubdivQuad(da, m, cd, d);
-    RndSubdivQuad(m, bc, c, cd);
+    RenderVertex::SubdivQuad(a, ab, m, da);
+    RenderVertex::SubdivQuad(ab, b, bc, m);
+    RenderVertex::SubdivQuad(da, m, cd, d);
+    RenderVertex::SubdivQuad(m, bc, c, cd);
     goto done;
   }
 draw:
-  RndDrawQuad(a, b, c, d);
+  a->DrawQuad(b, c, d);
 done:
   g_rnd65->m_freeVtx = save;
   g_rnd65->m_subdivLeft++;
@@ -966,12 +967,12 @@ done:
  * outside them. The last test's failure is a goto to a return 0 of its own
  * (with a return, GCC folds the test into slt/xori), and the original keeps
  * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
-int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c,
-                    RenderVertex *d) {
+int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
+                               RenderVertex *d) {
   register RenderState *g_rnd65 asm("$25");
   int lo, hi, lo2, hi2;
 
-  lo = hi = a->m_0Cs[0];
+  lo = hi = m_0Cs[0];
   if (b->m_0Cs[0] < lo) {
     lo = b->m_0Cs[0];
   }
@@ -991,7 +992,7 @@ int RndFaceOnScreen(RenderVertex *a, RenderVertex *b, RenderVertex *c,
     hi = d->m_0Cs[0];
   }
   if (hi >= g_rnd65->m_x0 && g_rnd65->m_x1 >= lo) {
-    lo2 = hi2 = a->m_0Cs[1];
+    lo2 = hi2 = m_0Cs[1];
     if (b->m_0Cs[1] < lo2) {
       lo2 = b->m_0Cs[1];
     }
@@ -1029,16 +1030,16 @@ none:
  * end is flagged). The default length is set after a barrier
  * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
  * copies into other registers. */
-RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b) {
+RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
   register RenderState *g_rnd65 asm("$25");
   int d;
 
   DELAY_SLOT_BARRIER();
   d = 0x400;
-  if (!a->m_10c[3] && !b->m_10c[3]) {
-    int dx = a->m_0Cs[0] - b->m_0Cs[0];
-    int dy = a->m_0Cs[1] - b->m_0Cs[1];
-    int z = a->m_04s[1];
+  if (!m_10c[3] && !b->m_10c[3]) {
+    int dx = m_0Cs[0] - b->m_0Cs[0];
+    int dy = m_0Cs[1] - b->m_0Cs[1];
+    int z = m_04s[1];
 
     if (b->m_04s[1] < z) {
       z = b->m_04s[1];
@@ -1054,7 +1055,7 @@ RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b) {
   if (g_rnd65->m_splitLength < d) {
     RenderVertex *m = g_rnd65->m_freeVtx++;
 
-    RndMidVertex(a, b, m);
+    MidVertex(b, m);
     return m;
   }
   return 0;
@@ -1063,20 +1064,20 @@ RenderVertex *RndSplitEdge(RenderVertex *a, RenderVertex *b) {
 /* The vertex halfway between a and b: its position projected (the screen
  * position at 0x0C, the depth at 6), its colours averaged, and its flags at
  * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
- * barrier at the top (DELAY_SLOT_BARRIER, as in RndSplitEdge) keeps the copy
- * of m out of $a2 first: sched1 otherwise moves it down to m's first use and
- * the pitch y can't take $a2. The depth's sum in a variable of its own,
+ * barrier at the top (DELAY_SLOT_BARRIER, as in RenderVertex::SplitEdge) keeps
+ * the copy of m out of $a2 first: sched1 otherwise moves it down to m's first
+ * use and the pitch y can't take $a2. The depth's sum in a variable of its own,
  * halved after the pitch, keeps it one local ($t0) loaded fifth. */
-void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
+void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   int x, y;
   u32 c, c2, w, w2;
   u32 f, g;
   int d;
 
   DELAY_SLOT_BARRIER();
-  x = (a->m_00s[0] + b->m_00s[0]) >> 1;
-  y = (a->m_00s[1] + b->m_00s[1]) >> 1;
-  int z = a->m_04s[0] + b->m_04s[0];
+  x = (m_00s[0] + b->m_00s[0]) >> 1;
+  y = (m_00s[1] + b->m_00s[1]) >> 1;
+  int z = m_04s[0] + b->m_04s[0];
   y <<= 16;
   x &= 0xFFFF;
   y += x;
@@ -1084,9 +1085,9 @@ void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
   GTE_MTC2(y, 0);
   GTE_MTC2(z, 1);
   GTE_RTPS();
-  c = a->m_uv;
+  c = m_uv;
   c2 = b->m_uv;
-  w = a->m_colour;
+  w = m_colour;
   w2 = b->m_colour;
   m->m_00 = y;
   m->m_04s[0] = z;
@@ -1114,30 +1115,30 @@ void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the
  * GTE's (2 when any of their bits is set), and p's position kept at 0x14.
  * The original leaves the return's delay slot empty: DELAY_SLOT_BARRIER. */
-void RndProjectVertex(RenderVertex *v, SVECTOR *p) {
+void RenderVertex::ProjectVertex(SVECTOR *p) {
   int f;
   int d;
   int a, b;
 
-  GTE_LWC2(0, 0, v);
-  GTE_LWC2(1, 4, v);
+  GTE_LWC2(0, 0, this);
+  GTE_LWC2(1, 4, this);
   GTE_RTPS();
   {
     int t = *(int *)&p->vx;
     u16 h = p->vz;
 
-    v[1].m_00 = t;
-    v[1].m_04s[0] = h;
+    this[1].m_00 = t;
+    this[1].m_04s[0] = h;
   }
   GTE_CFC2(f, 31);
-  GTE_SWC2(14, 0xC, v);
+  GTE_SWC2(14, 0xC, this);
   f >>= 13;
   GTE_MFC2(d, 19);
   a = (f & 0x3F) ? 2 : 0;
   b = (f & 0x3C) ? 2 : 0;
-  v->m_04s[1] = d;
-  v->m_10b[1] = a;
-  v->m_10b[3] = b;
+  m_04s[1] = d;
+  m_10b[1] = a;
+  m_10b[3] = b;
   DELAY_SLOT_BARRIER();
 }
 
@@ -1170,11 +1171,11 @@ static inline u8 *AddPrim65(u_long *ot, u8 *p) {
   ADD_PRIM(ot, p);
   return p;
 }
-void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0,
-                 RenderVertex *d0) {
+void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
+                            RenderVertex *d0) {
   register RenderState *g_rnd65 asm("$25");
   // The original's registers for the vertices (pins; OPAQUE keeps each copy)
-  register RenderVertex *a asm("$15") = a0;
+  register RenderVertex *a asm("$15") = this;
   register RenderVertex *b asm("$16") = b0;
   register RenderVertex *c asm("$17") = c0;
   register RenderVertex *d asm("$18") = d0;
@@ -1312,12 +1313,12 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0,
 /* The course drawn through the renderer: each object's part, its points from
  * the track point it follows (WorldSetAnchor, again only when that changes),
  * each face's points projected, culled (all out, or facing away unless
- * two-sided), bounded (RndFaceOnScreen), given its texture and colours and
- * drawn, subdivided. The face's words are read off f itself (loop's strength
- * reduction makes the f + 8 pointer, set after the hoisted &v[1] and &v[2]); j
- * = 0 before the face count's test (its store fills the branch's delay slot);
- * the four-point flag's mask in a variable of its own (computed into the flag,
- * its extra references gave it $s5 over the face pointer's). */
+ * two-sided), bounded (RenderVertex::FaceOnScreen), given its texture and
+ * colours and drawn, subdivided. The face's words are read off f itself (loop's
+ * strength reduction makes the f + 8 pointer, set after the hoisted &v[1] and
+ * &v[2]); j = 0 before the face count's test (its store fills the branch's
+ * delay slot); the four-point flag's mask in a variable of its own (computed
+ * into the flag, its extra references gave it $s5 over the face pointer's). */
 void WorldDrawObjects(void) {
   register RenderState *g_rnd65 asm("$25");
   RenderVertex v[5];
@@ -1405,9 +1406,9 @@ void WorldDrawObjects(void) {
       *(int *)&v[0].m_00 = w0;
       v[0].m_04s[0] = z0;
       p3 = &pts[idx[(k >> 24) & 0xFF]];
-      RndProjectVertex(&v[0], p1);
-      RndProjectVertex(&v[1], p2);
-      RndProjectVertex(&v[2], p3);
+      v[0].ProjectVertex(p1);
+      v[1].ProjectVertex(p2);
+      v[2].ProjectVertex(p3);
       all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
       any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
       fl = ((WorldFace *)f)->m_flags;
@@ -1418,7 +1419,7 @@ void WorldDrawObjects(void) {
       }
       one = ((fl >> 8) ^ 1) & 1;
       if (quad) {
-        RndProjectVertex(&v[3], p3);
+        v[3].ProjectVertex(p3);
         {
           int t3 = v[3].m_10b[1];
 
@@ -1466,11 +1467,11 @@ void WorldDrawObjects(void) {
         }
       }
       if (quad) {
-        if (!RndFaceOnScreen(&v[0], &v[1], &v[2], &v[3])) {
+        if (!v[0].FaceOnScreen(&v[1], &v[2], &v[3])) {
           goto next;
         }
       } else {
-        if (!RndFaceOnScreen(&v[0], &v[1], &v[2], &v[2])) {
+        if (!v[0].FaceOnScreen(&v[1], &v[2], &v[2])) {
           goto next;
         }
       }
@@ -1524,11 +1525,11 @@ void WorldDrawObjects(void) {
         if (quad) {
           v[3].m_10b[0] = c3;
           v[3].m_10b[2] = c >> 24;
-          RndSubdivQuad(&v[0], &v[1], &v[2], &v[3]);
-          RndDrawEdges(&v[0], 4);
+          RenderVertex::SubdivQuad(&v[0], &v[1], &v[2], &v[3]);
+          v[0].DrawEdges(4);
         } else {
-          RndSubdivTri(&v[0], &v[1], &v[2]);
-          RndDrawEdges(&v[0], 3);
+          RenderVertex::SubdivTri(&v[0], &v[1], &v[2]);
+          v[0].DrawEdges(3);
         }
       }
     next:
@@ -1545,20 +1546,20 @@ void WorldDrawObjects(void) {
  * the screen (the screen position's y) and 0xA00 deeper. */
 // Each end's words are read into locals once (the same four reused for b)
 // and stored into both vertices that share them, in the original's order.
-void RndDrawEdge(RenderVertex *a, RenderVertex *b) {
+void RenderVertex::DrawEdge(RenderVertex *b) {
   RenderVertex q[4];
   int c, w, z, p;
 
-  w = a->m_colour;
-  c = a->m_0C;
-  z = a->m_uv;
+  w = m_colour;
+  c = m_0C;
+  z = m_uv;
   q[0].m_colour = w;
   q[3].m_colour = w;
   q[0].m_uv = z;
   q[3].m_uv = z;
   q[0].m_0C = c - 0x10000;
   q[3].m_0C = c + 0x10000;
-  p = a->m_04 + 0xA000000;
+  p = m_04 + 0xA000000;
   q[0].m_04 = p;
   q[3].m_04 = p;
   w = b->m_colour;
@@ -1573,21 +1574,21 @@ void RndDrawEdge(RenderVertex *a, RenderVertex *b) {
   q[2].m_colour = w;
   q[2].m_0C = c + 0x10000;
   q[2].m_uv = z;
-  RndDrawQuad(&q[0], &q[1], &q[2], &q[3]);
+  q[0].DrawQuad(&q[1], &q[2], &q[3]);
 }
 
-void RndDrawEdges(RenderVertex *v, int n) {
-  RenderVertex *p = v;
+void RenderVertex::DrawEdges(int n) {
+  RenderVertex *p = this;
 
   n--;
   do {
     if (!(p[0].m_10b[1] | p[1].m_10b[1])) {
-      RndDrawEdge(p, p + 1);
+      p->DrawEdge(p + 1);
     }
     p++;
   } while (--n);
-  if (!(v->m_10b[1] | p->m_10b[1])) {
-    RndDrawEdge(v, p);
+  if (!(m_10b[1] | p->m_10b[1])) {
+    DrawEdge(p);
   }
 }
 
@@ -2776,16 +2777,16 @@ void VecFromAngle(short *a, Vector3 *v, int s) {
   v->vz = (t << 18) >> (30 - s);
 }
 
-Plane *PlaneInit(Plane *p) {
-  p->m_n = 0;
-  p->m_d = 0;
-  p->m_flip = 0;
-  return p;
+Plane *Plane::Init() {
+  m_n = 0;
+  m_d = 0;
+  m_flip = 0;
+  return this;
 }
 
 /* The plane through v with the normal n. */
-void PlaneSet(Plane *p, Vector3 *n, Vector3 *v) {
-  Vector3 *d = p->m_n;
+void Plane::Set(Vector3 *n, Vector3 *v) {
+  Vector3 *d = m_n;
   int x = n->vx;
   int y = n->vy;
   int z = n->vz;
@@ -2793,49 +2794,48 @@ void PlaneSet(Plane *p, Vector3 *n, Vector3 *v) {
   d->vx = x;
   d->vy = y;
   d->vz = z;
-  PlaneSetPoint(p, v);
+  SetPoint(v);
 }
 
 /* The plane's distance set from a point on it. */
-void PlaneSetPoint(Plane *p, Vector3 *v) {
-  int x = MULSHIFT(p->m_n->vx, v->vx, 26);
-  int y = MULSHIFT(p->m_n->vy, v->vy, 26);
-  int z = MULSHIFT(p->m_n->vz, v->vz, 26);
+void Plane::SetPoint(Vector3 *v) {
+  int x = MULSHIFT(m_n->vx, v->vx, 26);
+  int y = MULSHIFT(m_n->vy, v->vy, 26);
+  int z = MULSHIFT(m_n->vz, v->vz, 26);
 
-  p->m_d = -(x + y + z);
-  p->m_flip = 0;
+  m_d = -(x + y + z);
+  m_flip = 0;
 }
 
 /* A point's distance from a plane, on x and z only. */
-int PlaneDistXZ(Plane *p, Vector3 *v) {
+int Plane::DistXZ(Vector3 *v) {
   int d;
 
-  if (p->m_flip) {
-    d = MULSHIFT(v->vx, -p->m_n->vx, 26);
-    d += MULSHIFT(v->vz, -p->m_n->vz, 26);
+  if (m_flip) {
+    d = MULSHIFT(v->vx, -m_n->vx, 26);
+    d += MULSHIFT(v->vz, -m_n->vz, 26);
   } else {
-    d = MULSHIFT(v->vx, p->m_n->vx, 26);
-    d += MULSHIFT(v->vz, p->m_n->vz, 26);
+    d = MULSHIFT(v->vx, m_n->vx, 26);
+    d += MULSHIFT(v->vz, m_n->vz, 26);
   }
-  return d + p->m_d;
+  return d + m_d;
 }
 
 /* A point's distance from a plane. */
-int PlaneDist(Plane *p, Vector3 *v) {
+int Plane::Dist(Vector3 *v) {
   int vx = v->vx;
   int vy = v->vy;
   int vz = v->vz;
-  int x = p->m_n->vx;
-  int y = p->m_n->vy;
-  int z = p->m_n->vz;
+  int x = m_n->vx;
+  int y = m_n->vy;
+  int z = m_n->vz;
 
-  if (p->m_flip) {
+  if (m_flip) {
     x = -x;
     y = -y;
     z = -z;
   }
-  return MULSHIFT(vx, x, 26) + MULSHIFT(vy, y, 26) + MULSHIFT(vz, z, 26) +
-         p->m_d;
+  return MULSHIFT(vx, x, 26) + MULSHIFT(vy, y, 26) + MULSHIFT(vz, z, 26) + m_d;
 }
 
 /* The kerning tables, the screen drawn to and the texture bank, this file's

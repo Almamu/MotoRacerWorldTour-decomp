@@ -190,14 +190,13 @@ void RaceEntry::Penalty(int x) {
   }
 }
 
-void Mr3ScriptStop(Mr3Script *s, CModuleMr3 *o) {
-  Mr3ScriptEndStep(s, o);
-  s->m_cur = -1;
+void Mr3Script::Stop(CModuleMr3 *o) {
+  EndStep(o);
+  m_cur = -1;
 }
 
-void Mr3ScriptSet(Mr3Script *s, int i, int kind, int a, RaceEntry *b,
-                  CobjetMotoHumain *c) {
-  Mr3ScriptStep *p = &s->m_steps[i];
+void Mr3Script::Set(int i, int kind, int a, RaceEntry *b, CobjetMotoHumain *c) {
+  Mr3ScriptStep *p = &m_steps[i];
 
   p->m_kind = kind;
   p->m_length = a;
@@ -205,9 +204,9 @@ void Mr3ScriptSet(Mr3Script *s, int i, int kind, int a, RaceEntry *b,
   p->m_bike = c;
 }
 
-int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
+int Mr3Script::Start(CModuleMr3 *o, int i) {
   int r = 0;
-  int n = s->m_count;
+  int n = m_count;
 
   if (i >= 0) {
     goto test;
@@ -215,7 +214,7 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
     i++;
   test:
     if (i < n) {
-      Mr3ScriptStep *p = &s->m_steps[i];
+      Mr3ScriptStep *p = &m_steps[i];
       int kind = p->m_kind;
 
       p->m_left = p->m_length;
@@ -261,7 +260,7 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
         }
         break;
       case 3: {
-        Mr3ScriptStep *q = &s->m_steps[s->m_cur];
+        Mr3ScriptStep *q = &m_steps[m_cur];
 
         if (q->m_kind == 2) {
           p->m_entry = q->m_entry;
@@ -300,15 +299,15 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
       }
     }
   }
-  s->m_cur = i;
+  m_cur = i;
   return r;
 }
 
-int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o) {
+int Mr3Script::EndStep(CModuleMr3 *o) {
   int r = 0;
 
-  if (s->m_cur >= 0 && s->m_cur < s->m_count) {
-    Mr3ScriptStep *p = &s->m_steps[s->m_cur];
+  if (m_cur >= 0 && m_cur < m_count) {
+    Mr3ScriptStep *p = &m_steps[m_cur];
 
     r = 1;
     switch (p->m_kind) {
@@ -347,11 +346,11 @@ int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o) {
 
 // The search is a goto loop: written as a for or a while, GCC copies its first
 // test before it.
-int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
+int Mr3Script::Update(CModuleMr3 *o) {
   int r = 0;
 
-  if (s->m_cur >= 0 && s->m_cur < s->m_count) {
-    Mr3ScriptStep *p = &s->m_steps[s->m_cur];
+  if (m_cur >= 0 && m_cur < m_count) {
+    Mr3ScriptStep *p = &m_steps[m_cur];
     int done = 0;
 
     r = 1;
@@ -422,8 +421,8 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
       break;
     }
     if (done) {
-      Mr3ScriptEndStep(s, o);
-      r = Mr3ScriptStart(s, o, s->m_cur + 1);
+      EndStep(o);
+      r = Start(o, m_cur + 1);
     }
     if (!r) {
       o->m_gameMenu->m_keys.m_loopAfter = -1;
@@ -432,11 +431,11 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
   return r;
 }
 
-Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s) {
+Mr3ScriptStep *Mr3Script::Current() {
   Mr3ScriptStep *p = 0;
 
-  if (s->m_cur >= 0 && s->m_cur < s->m_count) {
-    p = &s->m_steps[s->m_cur];
+  if (m_cur >= 0 && m_cur < m_count) {
+    p = &m_steps[m_cur];
   }
   return p;
 }

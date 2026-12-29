@@ -6,7 +6,7 @@
 // 0xC8): a mesh of four quads on nine points (gVrmTable[37]'s texture split in
 // two each way), turned to the racer's heading and sized to its box, its points
 // set on the collision surface's height under them, drawn just in front of the
-// ground for each screen that sees it. Plain names: no class is known.
+// ground for each screen that sees it. Shadow is a placeholder name.
 
 #include "common.h"
 #include "langimg/collision.h"
@@ -22,6 +22,16 @@ struct Shadow {
   CollPos m_coll;   // 0x20: where it is on the collision surface
   ModelMesh m_mesh; // 0x40: its points (SVECTORs) and quads (ShadowQuads)
   int m_visible[2]; // 0x6C: seen by each player's screen
+
+  // Made at p in grey n (its mesh; 0 when out of memory), its mesh freed,
+  // placed at p unturned, turned to m and sized to the box lo..hi when a screen
+  // sees it, its points set on the ground, drawn for screen i
+  int Init(Vector3 *p, int n);
+  void Free();
+  void Place(Vector3 *p);
+  void Update(MATRIX *m, Vector3 *lo, Vector3 *hi);
+  void FitGround();
+  void Draw(int i);
 };
 
 // Its quads and points as new[] makes them (their constructors empty, as the
@@ -32,16 +42,6 @@ struct ShadowQuad : MeshFace {
 struct ShadowPoint : SVECTOR {
   ShadowPoint() {}
 };
-
-// Made at p in grey n (its mesh; 0 when out of memory), its mesh freed, placed
-// at p unturned, turned to m and sized to the box lo..hi when a screen sees it,
-// its points set on the ground, drawn for screen i
-int ShadowInit(Shadow *c, Vector3 *p, int n);
-void ShadowFree(Shadow *o);
-void ShadowPlace(Shadow *c, Vector3 *p);
-void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi);
-void ShadowFitGround(Shadow *c);
-void ShadowDraw(Shadow *d, int i);
 }
 
 #endif

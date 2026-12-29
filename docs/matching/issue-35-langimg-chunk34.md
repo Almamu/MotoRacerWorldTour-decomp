@@ -236,7 +236,7 @@ built for 926), still parked.
 - The first key's `m_04 = 3000` between the cleared bits and `m_d`: the
   original stores the bitfield word twice, which flow keeps only with a
   store between (49).
-- The 0xA8 arm's own `Mr3ScriptSet(..., 2, 8, 1000, 0, 0)` with `i = 3`,
+- The 0xA8 arm's own `Mr3Script::Set(..., 2, 8, 1000, 0, 0)` with `i = 3`,
   and the other arm's `(i++, 0, 1000)`: the original's arm jumps into the
   other's call (cross-jumped) where one shared call after the `if` took a
   `k` (46; the instruction count one closer).

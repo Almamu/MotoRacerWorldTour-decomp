@@ -27,12 +27,12 @@ small globals.
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
 - **A binary search with two returns.** `KernTableGet` returns 3 from
   two `if`s in a row and its result once at the end.
-- **Allocated or freed by kind.** `ModelMeshPart` has a jump table per
+- **Allocated or freed by kind.** `ModelMesh::Part` has a jump table per
   path: the allocations' table runs to 8 (two empty cases at the end),
   the elements with empty constructors leave count-down loops (`new
   Ctor12[n]`), the map itself comes from `operator new` (`__builtin_new`)
   and its constructor. Each path has its own pointer variable.
-- **The GTE through `$v0` and `$v1`.** `ShadowFitGround` loads the camera's
+- **The GTE through `$v0` and `$v1`.** `Shadow::FitGround` loads the camera's
   matrix like `GTE_SET_ROT` through `$v0` and `$v1`, then its translation
   shifted right by 4; both are `asm` macros (`GTE_SET_ROT_V`,
   `GTE_SET_TRANS_V`). The translation's is an assumption: its registers
@@ -58,14 +58,14 @@ small globals.
 | `KeyTable::Find`, `KeyTable::FirstFree`, `KeyTable::Key` | match | the list: a key's index, the first empty place, an entry |
 | `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
 | `ModelCellsInit`, `ModelCellsDelete` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
-| `ModelMeshInit` to `ModelMeshDelete` | match | the object's constructor, reset, release and destructor |
-| `ModelMeshPart` | matches | the map's parts allocated or freed by kind |
-| `ShadowInit` | matches | a camera with four textured quads (a four-aligned colour struct, two register pins) |
-| `ShadowFree` | matches | two arrays freed |
-| `ShadowPlace` | matches | the camera at a position, unturned |
-| `ShadowUpdate` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
-| `ShadowFitGround` | matches | the vertices moved by the camera, each set on the ground |
-| `ShadowDraw` | matches | two virtual calls on `gOtBuffer` around a draw call |
+| `ModelMesh::Init` to `ModelMesh::Delete` | match | the object's constructor, reset, release and destructor |
+| `ModelMesh::Part` | matches | the map's parts allocated or freed by kind |
+| `Shadow::Init` | matches | a camera with four textured quads (a four-aligned colour struct, two register pins) |
+| `Shadow::Free` | matches | two arrays freed |
+| `Shadow::Place` | matches | the camera at a position, unturned |
+| `Shadow::Update` | matches | the camera turned to a heading, its grid sized to a box through it (four register pins) |
+| `Shadow::FitGround` | matches | the vertices moved by the camera, each set on the ground |
+| `Shadow::Draw` | matches | two virtual calls on `gOtBuffer` around a draw call |
 | `RaceFontsInit` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
@@ -96,9 +96,9 @@ small globals.
 
 ## Group C, more functions
 
-- `ShadowInit` (a camera at a point with nine vertices and four quads
+- `Shadow::Init` (a camera at a point with nine vertices and four quads
   of the texture at `D_800CC0C4`, each split in two both ways): written
-  and parked, 108 off. The camera's setup is `ShadowPlace`'s body as an
+  and parked, 108 off. The camera's setup is `Shadow::Place`'s body as an
   inline; `Quad56` (0x1C bytes, returned by value from `MeshFaceInit`)
   needs `int`s in front to be 4-aligned, or the copies are
   `lwl`/`lwr`. Left: the original puts the call's returned temporary at
@@ -134,7 +134,7 @@ small globals.
 
 ## Sixth wave, group 4
 
-- `ShadowUpdate` (when a racer stands on the camera's spot: the camera
+- `Shadow::Update` (when a racer stands on the camera's spot: the camera
   turned to the heading `m` gives, placed at its point, and its nine
   vertices spread over the box `lo`..`hi` seen through the camera's rotation,
   with the GTE's `rtir` and the absolute values of each axis's part) written,
@@ -167,7 +167,7 @@ small globals.
 
 ## Wave 6, group 4j
 
-- `ShadowInit` from 108 to 107 off: the texture `D_800CC0C4` through
+- `Shadow::Init` from 108 to 107 off: the texture `D_800CC0C4` through
   an array (`[0]`): the original loads it with its high half in `$v0`
   and the word into `$t1`. The rest is the frame's order (the quad's
   temporary at 0x20, the colour at 0x40).
@@ -208,7 +208,7 @@ small globals.
 
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
-- `ShadowUpdate` (55 aligned): the matrix's `addiu $s0, $sp, 0x28` comes
+- `Shadow::Update` (55 aligned): the matrix's `addiu $s0, $sp, 0x28` comes
   late in the original, after the cosine's last store, so `&r` gets `$s0`
   after the cosine. The mask's `lui $v1, 0xFFFF` comes early, among the
   rotation's stores. Ours has the two the other way round (sched1), so
@@ -232,7 +232,7 @@ small globals.
 
 ## Group 4, wave 4q
 
-- `ShadowInit` (107 off): the returned quad's temporary at 0x20 with
+- `Shadow::Init` (107 off): the returned quad's temporary at 0x20 with
   the colour at 0x40 suggests the temporary reuses a freed slot of 0x20
   bytes (a MATRIX-sized temporary allocated before the colour, in
   `CamAt56` or before it); nothing in the current source makes one. Not
@@ -281,16 +281,16 @@ small globals.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `ShadowUpdate` from 55 to 42 aligned (99 off): four `do`s (the
+- `Shadow::Update` from 55 to 42 aligned (99 off): four `do`s (the
   matrix's first word, the `VecAddTo` call, the third `LWC2`, the
   `sz` sum).
-- `ShadowInit` from 74 to 53 aligned (112 off): `wp` after `h`, the
+- `Shadow::Init` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
 - `ProgressGaugePlace` (5), `RacePanel::SetLapTimes` (7), `RacePanel::SetLapTime` (4): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
-- `ShadowUpdate` to 55 off, 51 aligned (99 off, 42 aligned, 293 built
+- `Shadow::Update` to 55 off, 51 aligned (99 off, 42 aligned, 293 built
   for the original's 290): the `do`s around `VecAddTo` and `sz`
   dropped. The first kept the next call's argument loads (`&a`, `hi`,
   `lo`) below the struct copy `*r = q` of the inline before it, where the
@@ -298,7 +298,7 @@ small globals.
   their stores (three nops). The aligned count rose by nine, but the
   shape is now the original's; what's left is the three vectors'
   addresses in a rotation of `$s0`/`$s1`/`$s2` and the mask's `lui`.
-- `ShadowInit` to 63 off, 51 aligned (112 off, 53 aligned, 281
+- `Shadow::Init` to 63 off, 51 aligned (112 off, 53 aligned, 281
   built for 276): both `do`s in the grid loop's body dropped, so the
   loop's increments fill the load delays again. Left: the stack layout
   (the colour at 0x20 before the returned quad's temporary, the
@@ -306,7 +306,7 @@ small globals.
 
 ## Group 4ab
 
-- `ShadowUpdate` (51 aligned): nothing committed. The three addresses
+- `Shadow::Update` (51 aligned): nothing committed. The three addresses
   (`&r` at 0x28, `&a` at 0x48, `&b` at 0x58) are local to one block in
   ours, and local alloc takes them by priority: `&b` (3 refs over 7
   insns) `$s0`, `&a` `$s1`, `&r` (4 over 42) `$s2`. The original's `&r`
@@ -344,7 +344,7 @@ small globals.
 
 ## Group D3
 
-`ShadowInit` (51 aligned, unchanged): the colour declared just before
+`Shadow::Init` (51 aligned, unchanged): the colour declared just before
 `SetCol56` (C++ declares it there): the same frame. As a struct of four
 bytes (`SImode`, kept in a register until its address is taken) it moves
 to 0x20 and the calls change (138 aligned).
@@ -370,7 +370,7 @@ to 0x20 and the calls change (138 aligned).
 
 ## Group D3b
 
-`ShadowInit` (51 aligned, unchanged). The frame: the original's
+`Shadow::Init` (51 aligned, unchanged). The frame: the original's
 return temporary is at 0x20 and the colour at 0x40. Variants tried:
 - The colour as a four-byte struct set field by field, so its address
   is first taken in the first call's arguments: it still lands at 0x20,
@@ -422,7 +422,7 @@ passes off and reordering raised (`--keep-prob 0.4`).
 
 ## Group D3c
 
-`ShadowInit` (51 aligned, unchanged). The stack layout: the original's
+`Shadow::Init` (51 aligned, unchanged). The stack layout: the original's
 returned-quad temporary is at 0x20, and `sizeof(Quad56)` is 0x1C, which
 rounds to 0x20. The colour comes right after, at 0x40. So the temporary
 was allocated first, and the colour after it. Ours has the colour at
@@ -431,13 +431,13 @@ a declaration gets its slot where the C++ front end expands it.
 Declaring `u8 col[4];` just before `SetCol56` instead of at the top
 changes nothing (no temporary is allocated before it either). For the
 original's order, the first call's return slot would have to exist before
-the colour does. `CamAt56` has no frame (ShadowPlace, its out-of-line
+the colour does. `CamAt56` has no frame (Shadow::Place, its out-of-line
 copy, uses only saved registers), so no earlier temporary comes from
 there. Not found.
 
 ## Group D9
 
-`ShadowUpdate` (51 aligned, unchanged). #920's lead, `v` as a `u16`
+`Shadow::Update` (51 aligned, unchanged). #920's lead, `v` as a `u16`
 (then two stores joined into `y = x = e`, 31 aligned), isn't the
 original's type. `v` is only stored to `short` fields, but as a `u16`
 it gets two `andi 0xFFFF`s that the original doesn't have. By position
@@ -512,7 +512,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D19
 
-- `ShadowUpdate` matches (51 aligned before). Four register pins, each
+- `Shadow::Update` matches (51 aligned before). Four register pins, each
   added where the first wrong register appeared and measured before the
   next: `&r` in `$s0` (`pr`, through `MatTranspose`, `Mul56` and the
   rotation's load), which also gave the box's two vectors `$s2`/`$s1`
@@ -522,7 +522,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   kept the mask's `lui` from being scheduled up: dropped, 8. The first
   vertex pointer's load (`c->m_58` for `[2].x = sx`) in `$a0` matched
   it. Dropping any one pin is 6 to 47 off.
-- `ShadowInit` matches (51 aligned before). Probes first: locals are
+- `Shadow::Init` matches (51 aligned before). Probes first: locals are
   temp slots in this g++ (`expand_decl`, `assign_stack_temp(..., keep 1)`)
   and an inline's frame is one too (integrate.c), but empty `asm("" : :
   "m"(q))` probes on a `Quad56`-sized local in an inline, before the
