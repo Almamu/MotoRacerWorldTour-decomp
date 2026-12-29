@@ -517,6 +517,25 @@ whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_38's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
 
+The types still defined in a source file are its own, each with a comment
+saying why it stays (#99): the layout of data only that file defines and
+reads (raceslots.cpp's `TrackMemBudget`, main.cpp's `PadLayout`,
+bikesound.cpp's `Smp46`/`Set46`, cardpages.cpp's `GameModeName`,
+racebikes.cpp's `AnimChannelList`, dashboard.cpp's `MapMarker`, raceplaces.cpp's
+`Tab36_5`), a function's own state passed between that file's functions
+(frustum.cpp's `Span06`, `Cursor06`, `Hist04`; traffic.cpp's `Cand48`), or a
+codegen helper: a wrapper copied as one block (`SdfClasses28`, `Str28`,
+`Names26`, `Name37`, `Name38`, `Root66`, `CdSector`, `Str4`), a word stored
+unaligned (`UInt55`, `UInt57`, `Packed56`), a scalar read as a struct's field
+so GCC doesn't keep its value (`Word26`, `Box48`, `Area58`, `PN58`), a header
+type read as words or bitfields the way the original loads it (`SkidSprite`,
+`Line72`, `Pt62`, `Flags45`, rider.cpp's `Joint08`, `JointPos08`, `SVec08`),
+a local whose type gives the original's stack layout (`Col56`, `Vec4_48`),
+the word past skidmark.h's pool that one function counts into
+(`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
+original's calls (`A51c`/`F51c`, `ScreenNew`, `Wk31`, `P31`, `Zero26`,
+`Pod12`, `Ctor12`, `Ctor16`).
+
 A declaration under a second name, with `__asm__("realname")`, is kept only
 where it's needed, with a comment, and listed here as each subsystem gets its
 header (the older chunks still have many, each with its comment):
