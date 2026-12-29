@@ -270,6 +270,11 @@ struct RaceEntry {
   // restart
   void Animate(u8 *p);
   void Restart();
+  // Its kind (m_bits.m_kind) shifted out of the word: the bit-field's read
+  // schedules otherwise
+  int Kind() { return (m_flags << 26) >> 27; }
+  // Its bike as the AI's (m_bike is its base)
+  MotoAi *AiBike() { return (MotoAi *)m_bike; }
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there
 // and its width

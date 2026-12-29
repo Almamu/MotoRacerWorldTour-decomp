@@ -33,10 +33,6 @@ int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
 
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
-extern "C" {
-// An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase)
-#define BIKEAI(e) ((MotoAi *)(e)->m_bike)
-}
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
@@ -449,7 +445,6 @@ extern "C" {
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
 }
 
-#define KIND42(w) ((int)((w) << 26) >> 27)
 
 /* Each bike of the run from this one: its target speed from the track's
  * sections (or the leader's), then its speed towards it. */
@@ -494,7 +489,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           s2 += (v - s2) * m->m_racePos.m_frac >> 12;
         }
         if (m->m_driveFlags & 0x200) {
-          int l = BIKEAI(t->m_ringFirst)->m_moveSpeed;
+          int l = t->m_ringFirst->AiBike()->m_moveSpeed;
           int k = gAiPressureMax >> 2;
 
           if (s1 < l) {
@@ -600,8 +595,8 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
         }
       }
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == two && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == two && own != m->m_entry);
 }
 
 // The point after (*s, *pt) on the track: the section's end goes back to its
@@ -655,17 +650,19 @@ static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-// A drift eased back to 0 by d
-#define DECAY42(v, d)                                                          \
-  if ((v) > 0) {                                                               \
-    if (((v) -= abs(d)) < 0) {                                                 \
-      (v) = 0;                                                                 \
-    }                                                                          \
-  } else if ((v) < 0) {                                                        \
-    if (((v) += abs(d)) > 0) {                                                 \
-      (v) = 0;                                                                 \
-    }                                                                          \
+// A drift eased back to 0 by d (by reference: read again in each branch, as
+// the original; by value its load comes first)
+static inline void Decay(long &v, const long &d) {
+  if (v > 0) {
+    if ((v -= abs(d)) < 0) {
+      v = 0;
+    }
+  } else if (v < 0) {
+    if ((v += abs(d)) > 0) {
+      v = 0;
+    }
   }
+}
 
 // Matched over groups D31-D44b (docs/matching/issue-43-langimg-chunk42.md): the
 // steps through the Next42 inlines; the stop search as an if and a do-while,
@@ -865,15 +862,15 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
       VecMulTo(pc, &m->m_avoidVel, m->m_dt);
       VecDivTo(pb, pc, 0x1000);
       VecAdd(&a, pb);
-      DECAY42(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
-      DECAY42(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
-      DECAY42(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
+      Decay(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
+      Decay(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
+      Decay(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
       VecCopyL(&m->m_prevLastPos, &m->m_lastPos);
       VecCopyL(&m->m_lastPos, &m->m_pos);
       VecAdd(&m->m_pos, &a);
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == 2 && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 extern "C" {
@@ -1123,7 +1120,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
       if (m->m_hit) {
         Vector3 d, e, w, f, s, o;
         Vector3 *pe;
-        int k;
+        long k;
 
         b.vx = m->m_lastTurnDir.vz;
         b.vy = 0;
@@ -1134,9 +1131,9 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
         ((VecOp3 *)VecSubTo)(&d, &m->m_velocity, &c);
         if (m->m_motorKind) {
-          DECAY42(k, 0x5C2);
+          Decay(k, 0x5C2);
         } else {
-          DECAY42(k, 0x199);
+          Decay(k, 0x199);
         }
         // &e in a register set before the call: the original's addiu in its
         // delay slot
@@ -1252,8 +1249,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         }
       }
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == 2 && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 void MotoAi::ClearPoints() {
@@ -1446,7 +1443,6 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   VecZero(&m_318);
 }
 
-#define KIND43(w) ((int)((w) << 26) >> 27)
 
 extern "C" {
 extern short gAcosTable[]; // angles by cosine
@@ -1680,7 +1676,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
     }
     m->m_throttleHeld = m->m_braking == 0;
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 // Its acceleration at its speed (m_accelNow): from its setting (the start's,
@@ -1745,7 +1741,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           } else if (!m->AtStop(c)) {
             m->m_behaviour = 5;
           }
-        } else if (KIND43(nb->m_flags) == 2 &&
+        } else if (nb->Kind() == 2 &&
                    (m->m_raceState == 3 || m->m_raceState == 7 ||
                     m->m_raceState == 8)) {
           MotoAi *n = (MotoAi *)nb->m_bike;
@@ -1789,9 +1785,8 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         if (m->m_behaviour == 0 &&
             m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_group]) {
           m->m_behaviour = 2;
-          m->m_target = BIKEAI(
-              ((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
-                  ->m_entry);
+          m->m_target = (((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
+                  ->m_entry)->AiBike();
         }
         {
           int k = c->m_rivalGroup;
@@ -1802,7 +1797,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
 
             if (i == 0 && j < c->m_groupSize[k]) {
               m->m_behaviour = 5;
-              m->m_target = BIKEAI(((MotoAi *)c->m_groups[k][j])->m_entry);
+              m->m_target = ((MotoAi *)c->m_groups[k][j])->m_entry->AiBike();
             }
           }
         }
@@ -1831,7 +1826,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
 
       if (gAiFollowSlowGap < d) {
         m->m_driveFlags |= 2;
-      } else if (KIND43(m->m_target->m_entry->m_flags) == 1) {
+      } else if (m->m_target->m_entry->Kind() == 1) {
         m->m_driveFlags = 2;
       } else if (gAiFollowCapGap < d) {
         m->m_driveFlags |= 4;
@@ -1914,7 +1909,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 // The first test inverted (its done = 1 placed last, as the original's), done =
@@ -2297,7 +2292,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 int MotoAi::AtStop(Track *t) {

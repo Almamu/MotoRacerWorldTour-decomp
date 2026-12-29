@@ -1004,8 +1004,9 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
 
 // |v| < k, branchless. A workaround: the field and the test pinned to $v1 and
 // $a0, the original's (the sign then takes $v0, and m_nextTracks's pointer,
-// live across, $a1) (group D78)
-#define ABSLT18(v, k)                                                          \
+// live across, $a1) (group D78). A macro: as an inline function (with the pins
+// or without) CrashBody::Move's registers change
+#define ABS_LESS(v, k)                                                          \
   ({                                                                           \
     register int x_ asm("$3") = (v);                                           \
     int s_ = x_ >> 31;                                                         \
@@ -1202,14 +1203,14 @@ void CrashBody::Move() {
           sp->vz = z;
         }
       }
-      if (hit == 1 && m_nextTracks && !ABSLT18(m_moveVelocity.vx, 3001) &&
-          !ABSLT18(m_moveVelocity.vz, 3001) && *m_nextTracks != -1 &&
+      if (hit == 1 && m_nextTracks && !ABS_LESS(m_moveVelocity.vx, 3001) &&
+          !ABS_LESS(m_moveVelocity.vz, 3001) && *m_nextTracks != -1 &&
           m_owner->m_crashing == -2) {
         m_hit = hit;
         m_nextTracks = D_800C7601 + m_fall * 10;
       }
-      if (m_nextTracks && ABSLT18(m_moveVelocity.vx, 1000) &&
-          ABSLT18(m_moveVelocity.vz, 1000) && *m_nextTracks != -1) {
+      if (m_nextTracks && ABS_LESS(m_moveVelocity.vx, 1000) &&
+          ABS_LESS(m_moveVelocity.vz, 1000) && *m_nextTracks != -1) {
         m_hit = 1;
       }
     } else {

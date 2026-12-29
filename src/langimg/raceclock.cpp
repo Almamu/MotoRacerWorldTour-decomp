@@ -19,10 +19,6 @@
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
 extern "C" {
-// module.h's GameMenuKeys, the game menu's at its m_keys
-#define LIST34(n) (&(n)->m_keys)
-// The race's records, the record to beat (race.h's m_record)
-#define REC34(r) ((RecordTable *)(r)->m_record)
 
 extern char gMr3ReplayPresentName[];
 extern char gMr3ReplayStartingName[];
@@ -276,7 +272,7 @@ void CModuleMr3::RaceOver() {
         if (b->m_flagBytes[1] == 3) {
           int t;
 
-          if (REC34(m_race)->m_lowFirst) {
+          if (m_race->m_record->m_lowFirst) {
             t = b->m_time;
           } else {
             t = b->m_points;
@@ -286,7 +282,7 @@ void CModuleMr3::RaceOver() {
             char *nm = (char *)b->m_recordName;
             int a = b->m_grid;
 
-            if ((REC34(m_race))->Insert(t, nm, a, c) && m_race->m_1E39) {
+            if (m_race->m_record->Insert(t, nm, a, c) && m_race->m_1E39) {
               m_race->m_1E39 = 1;
             }
           }
@@ -347,7 +343,7 @@ void CModuleMr3::RaceOver() {
         }
       }
     }
-    rec = REC34(m_race);
+    rec = m_race->m_record;
     if (rec) {
       PosCopy34((Record *)m_race->m_bestLap, &rec->m_one);
     } else {
@@ -423,7 +419,7 @@ void CModuleMr3::RaceOver() {
     if (!m_replaying) {
       if (!gGameRaceFinished) {
         GameMenuKey *e;
-        u32 *w = (u32 *)&LIST34(m_gameMenu)->m_keys[0].m_bits;
+        u32 *w = (u32 *)&m_gameMenu->m_keys.m_keys[0].m_bits;
         int j;
 
         j = 6;
@@ -433,7 +429,7 @@ void CModuleMr3::RaceOver() {
           }
           w += 5;
         } while (--j);
-        e = (LIST34(m_gameMenu))->Find(1);
+        e = m_gameMenu->m_keys.Find(1);
         e->m_sound = -1;
         e->m_bits.m_a = 0;
         e->m_bits.m_b = 0;
@@ -447,9 +443,9 @@ void CModuleMr3::RaceOver() {
 
         SetVar(gMr3UpdateTop5Name, &gRaceVarUpdateTop5, m_race->m_1E39);
         n = m_gameMenu;
-        if (LIST34(n)->m_count > 0) {
+        if (n->m_keys.m_count > 0) {
           if (gGameBonus != -1) {
-            f = (LIST34(n))->Find(4);
+            f = n->m_keys.Find(4);
             if (f) {
               f->m_bits.m_e = 0;
             }
@@ -457,13 +453,13 @@ void CModuleMr3::RaceOver() {
           if (!(m_race->m_mode & 0xA8)) {
             Race *q;
 
-            e = (LIST34(m_gameMenu))->Find(2);
+            e = m_gameMenu->m_keys.Find(2);
             e->m_length = 10000;
             e->m_bits.m_d = 1;
             q = m_race;
             if (!RaceGetEntry(q, q->m_humanEntries[0])->m_place &&
                 q->m_mode != 0x10 && q->m_mode != 4) {
-              f = (LIST34(m_gameMenu))->Find(1);
+              f = m_gameMenu->m_keys.Find(1);
 
               if (f) {
                 f->m_bits.m_e = 0;
@@ -474,11 +470,11 @@ void CModuleMr3::RaceOver() {
             e->m_bits.m_b = 0;
             e->m_bits.m_c = 0;
           }
-          f = (LIST34(m_gameMenu))->Find(3);
+          f = m_gameMenu->m_keys.Find(3);
           if (f) {
             f->m_bits.m_e = CountIn34(m_race) >= 2;
           }
-          f = (LIST34(m_gameMenu))->Find(5);
+          f = m_gameMenu->m_keys.Find(5);
           if (f) {
             f->m_bits.m_e = m_race->m_1E39 == 1;
           }

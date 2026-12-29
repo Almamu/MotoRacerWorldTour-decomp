@@ -55,7 +55,6 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
   }
 }
 
-#define IABS35(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // The race restarted (and the ghost kept, in a ghost race); with the cheat, the
 // last lap's time shown. The -1 test kept in an if of its own (GCC folds tm > 0
@@ -325,19 +324,19 @@ int RaceDistanceSq(Vector3 *a, Vector3 *b) {
   dy -= b->vy;
   dz -= b->vz;
 
-  dx = IABS35(dx);
+  dx = Abs(dx);
   dx >>= 6;
   if (dx > 0x6882) {
     dx = 0x6882;
   }
   r = dx * dx;
-  dy = IABS35(dy);
+  dy = Abs(dy);
   dy >>= 6;
   if (dy > 0x6882) {
     dy = 0x6882;
   }
   t = dy * dy;
-  dz = IABS35(dz);
+  dz = Abs(dz);
   dz >>= 6;
   if (dz > 0x6882) {
     dz = 0x6882;

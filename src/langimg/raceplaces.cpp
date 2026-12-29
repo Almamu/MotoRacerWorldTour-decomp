@@ -224,7 +224,7 @@ extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
 extern int gRaceMusic; // the race's music track, by the track's class
 // The race's music, picked at random: a replay's (gMusicReplay), a race's on a
-// road track (gMusicRoad) or an off-road one (gMusicOffRoad: KIND36's
+// road track (gMusicRoad) or an off-road one (gMusicOffRoad: IS_OFFROAD_KIND's
 // disciplines), and a demo's (five each)
 extern TrackClassTable gMusicReplay;
 extern TrackClassTable gMusicRoad;
@@ -268,8 +268,10 @@ static inline int OfKind36e(Race *r, int kind) {
   return n;
 }
 
-// The kinds of tracks with the second set of tunes
-#define KIND36(k) ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
+// Whether a kind of track takes the second set of tunes (the off-road ones).
+// A macro: as an inline function (int or bool) RaceReset's registers change
+#define IS_OFFROAD_KIND(k)                                                     \
+  ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
 // Group D46 matched it: the race read as o->m_race everywhere from the 1E08
 // test on (no r), so GCSE's PRE register for it covers the 1E08 test, the 1DF4
@@ -388,7 +390,7 @@ void CModuleMr3::RaceReset() {
 
         // The pair stored at the join, as the original interleaves the stores
         // with the index's sll and the address (group D37).
-        if (KIND36(k)) {
+        if (IS_OFFROAD_KIND(k)) {
           x = 2;
           y = 5;
         } else {
@@ -418,7 +420,7 @@ void CModuleMr3::RaceReset() {
         } else {
           int k = rand() * 4 / 32767;
 
-          if (KIND36(kind)) {
+          if (IS_OFFROAD_KIND(kind)) {
             music = d.m_music[k];
           } else {
             music = c.m_music[k];
@@ -427,7 +429,7 @@ void CModuleMr3::RaceReset() {
       } else {
         int k = rand() * 2 / 32767;
 
-        if (KIND36(kind)) {
+        if (IS_OFFROAD_KIND(kind)) {
           music = b.m_byClass[k];
         } else {
           music = a.m_byClass[k];
