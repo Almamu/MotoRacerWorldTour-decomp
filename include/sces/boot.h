@@ -81,7 +81,7 @@ struct PadHandler {
 extern "C" {
 #endif
 
-/* main (chunk_01): the pictures' work area and the two buffers it spans,
+/* main (main.cpp): the pictures' work area and the two buffers it spans,
  * the movies' VLC buffers later; the game's entry point. */
 extern CPair gPictureBuf;
 extern u8 gWorkBuf0[];
@@ -93,7 +93,7 @@ void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
  * symbol puts the address in another register). */
 #define GAME_ENTRY (*(void (**)(void))0x800117F0)
 
-/* The language choice (chunk_00, chunk_01): the picture, the frame moved
+/* The language choice (movie.cpp, main.cpp): the picture, the frame moved
  * over its grid by the pad's callbacks, and where the choice is written
  * for the game (0x80010004). */
 extern PadHandler gLanguagePad;
@@ -118,7 +118,7 @@ extern u8 gPresentsBs[];
 extern u8 gLanguageBs[];
 extern u8 gTitleBs[];
 
-/* MR3.DAT and the CD (chunk_01b): the archive's entries found by their
+/* MR3.DAT and the CD (system.cpp): the archive's entries found by their
  * names' CRC-32, read, and undone of their LZSS. */
 extern u32 Crc32Table[256];
 extern Archive *gArchive;               /* MR3.DAT */
@@ -141,7 +141,7 @@ int CdDaReadToc(void);   /* empty */
 int CdReadVolume(void);  /* empty */
 void CdDaStart(int arg); /* empty */
 
-/* The sound (chunk_01b): libsnd, the reverb and the menu's sound bank. */
+/* The sound (system.cpp): libsnd, the reverb and the menu's sound bank. */
 extern short gMenuVab;   /* the menu sound bank's VAB id */
 extern char gSeqTable[]; /* the libsnd sequence table */
 extern const char gVabTransBodyFailedMessage[]; /* "VAB trans body failed\n" */
@@ -152,7 +152,7 @@ void ReverbOn(void);
 void ReverbOff(void);
 int MenuVabTransfer(void);
 
-/* The graphics (chunk_01b): double-buffered environments, an ordering
+/* The graphics (system.cpp): double-buffered environments, an ordering
  * table and a primitive buffer. */
 extern int D_8019DA50;
 extern int gDrawSyncTime;      /* vblanks the last frame's drawing took */

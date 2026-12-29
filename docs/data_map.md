@@ -29,7 +29,7 @@ Converting:
 
 ```sh
 tools/data_own.py dump 800C8388 800C8454        # a first draft of the C for a range
-tools/data_own.py literals src/langimg/chunk_69.cpp D_800C94D0 ...   # symbols -> literals
+tools/data_own.py literals src/langimg/menupages.cpp D_800C94D0 ...   # symbols -> literals
 tools/data_own.py segment chunk_69 800C94D0 800C9BF8   # the yaml segment and the flags
 ```
 
@@ -623,9 +623,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 
 | Address | What | Source |
 | --- | --- | --- |
-| 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/chunk_00.cpp` |
-| 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/chunk_01.cpp` |
-| 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/chunk_01b.cpp` |
+| 0x8014D0C0-0x8014D3F8 | chunk_00's file: the movie player's globals, the pad handlers of the movie and of the language choice | `src/sces/movie.cpp` |
+| 0x8014D3F8-0x8019D480 | chunk_01's file (main): the global CPair, the movie table, `_ramsize` and `_stacksize`, then the two VLC buffers (0x28000 bytes each) | `src/sces/main.cpp` |
+| 0x8019D480-0x8019DB74 | chunk_01b's file: the archive, a lower-casing table nothing reads, `Crc32Table`, libsnd's sequence table, the display's globals | `src/sces/system.cpp` |
 | 0x8019DB74-0x8019DC88 | the VLC decoder's table (108 run/level pairs), its limit and state | `src/sces/vlc.s` (hand-written) |
 | 0x8019DC88-0x801A050C | the language choice's sound bank, a VAB: header `gMenuVh` (0xC20 bytes), body `gMenuVb` (0x1C60) | `src/sces/resources.c` (`src/sces/data/menu.vh`, `menu.vb`) |
 | 0x801A0510-0x801BD884 | three BSx0 pictures ([formats/bs.md](formats/bs.md)): "Sony Computer Entertainment Europe Presents" (`gPresentsBs`, 640x256), the language choice (`gLanguageBs`, 640x256), the title and copyright (`gTitleBs`, 512x256) | `src/sces/resources.c` (`src/sces/data/presents.bs`, `language.bs`, `title.bs`) |
@@ -648,7 +648,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801C0974-0x801C0A54 | libapi COUNTER's (the counters' and the interrupt controller's addresses, their masks), libc2 CTYPE_0's (`_ctype_`), PUTCHAR's (the column, the count), SPRINTF's (its default format) and PUTS's (its version stamp) (lib_10) | `lib/psyq/src/libapi/counter.c`, `libc2/ctype.c`, `libc2/putchar.c`, `libc2/sprintf.c`, `lib/psyq/sces/libc2/puts.c` |
 | 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
-| 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/chunk_00.cpp` |
+| 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/movie.cpp` |
 | 0x801C6460-0x801C64A8 | `.bss`: libcd CDROM's commons (lib_00: the streaming ring's globals) | `lib/psyq/src/libcd/cdrom.c` |
 | 0x801C64A8-0x801C64E0 | `.bss`: libcd BIOS's (lib_00): the results, the timeout, `StMode` | `lib/psyq/src/libcd/bios.c` |
 | 0x801C64E0-0x801C8908 | `.bss`: libcd ISO9660's, C_004's, C_005's, C_011's (lib_01) | `lib/psyq/src/libcd/` |

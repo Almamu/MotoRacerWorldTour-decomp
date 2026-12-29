@@ -72,8 +72,10 @@ segments:
     bss_size: 0x14868 # 0x800C9F48-0x800DE7B0, cleared by the entry point
     subsegments:
       - [0x10, hasm, text_table] # 8 words of data at the start of .text (src/langimg/text_table.s)
-      # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
-      # the game, lib_* the libraries from the startup code on.
+      # Code: the game's files, named after what they hold
+      # (docs/source_files.md; the sound and CD audio libraries' chunk_* in
+      # lib/, docs/libraries.md), then lib_*, the libraries from the startup
+      # code on, in chunks of about 8 KB (docs/decomp.md, "Chunks").
       - [0x30, cpp, chunk_00] # 80011820: the sound engine (the old chunk_00, 00b and 00c: one file)
       - [0x1C50, cpp, chunk_00d] # 80013440: the listener
       - [0x1F74, cpp, chunk_01] # 80013764
