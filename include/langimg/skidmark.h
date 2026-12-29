@@ -21,14 +21,14 @@ extern "C" {
 // A node (0x38 bytes): linked to others by their distance in the array
 struct SkidNode {
   u8 m_00[6];
-  short m_pos; // its position, in 1/32
+  short m_x; // its position, in 1/32
   u8 m_08[6];
-  short m_0E;
+  short m_y;
   u8 m_10[6];
-  short m_16;
+  short m_z;
   u8 m_18[6];
-  u8 m_1E; // its direction's x and z
-  u8 m_1F;
+  u8 m_dirX; // its direction's x and z (signed)
+  u8 m_dirZ;
   u8 m_20[6];
   short m_next; // 0x26: to the next, or SKID_NONE
   u8 m_28[6];
@@ -45,8 +45,8 @@ struct SkidAngles {
 // A mark (0x18 bytes): its position, its size and its newest node
 struct SkidMark {
   Vector3 m_pos;
-  int m_size; // its size
-  SkidAngles m_10;
+  int m_size;                // its size
+  SkidAngles m_normalAngles; // its ground's normal, as angles
   short m_first;
 };
 

@@ -15,8 +15,8 @@
 // A textured face (0x1C bytes): its three or four points' offsets in the
 // scratchpad (the fourth 0xFFFF, negative, for a triangle), its UVs and flags
 struct AnimFace {
-  u32 m_00;
-  int m_04;
+  u32 m_p01;
+  int m_p23;
   u32 m_08;
   int m_uv0Clut; // the first UV and the CLUT
   int m_uv1Page; // the second UV and the page

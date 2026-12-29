@@ -841,8 +841,8 @@ void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b,
     if (used[i]) {
       int v = (parts->m_items[i]->m_size >> 8) * a;
 
-      parts->m_items[i]->m_0C = (b << 16) / (v * 3);
-      parts->m_items[i]->m_0E = (b << 16) / (v * 4);
+      parts->m_items[i]->m_zsf3 = (b << 16) / (v * 3);
+      parts->m_items[i]->m_zsf4 = (b << 16) / (v * 4);
     }
   }
 }

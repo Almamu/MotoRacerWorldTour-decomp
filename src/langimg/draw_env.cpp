@@ -1273,10 +1273,10 @@ void ModelApplyColour(u8 *prim, u32 c) {
  * kept, with nothing to construct (was chunk_55's first function) */
 extern "C" {
 void DrawStaticInit(void);
-extern int D_800CBC98;
+extern int gDrawRefs;
 }
 
-void DrawStaticInit(void) { D_800CBC98++; }
+void DrawStaticInit(void) { gDrawRefs++; } // the file's users' count
 
 /* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the
  * count, then on 8 the environment map (envmap.h's EnvMap, 0x38 bytes: its
@@ -1284,7 +1284,7 @@ void DrawStaticInit(void) { D_800CBC98++; }
  * gEnvMapModel are read by names of their own, and its m_uv by the words the
  * lit drawing reads, chunk_62's AnimDrawKind1Lit: gEnvMapUV00 to gEnvMapUVTy).
  * Read by this file's code and by others', not the fonts' after it. */
-int D_800CBC98;
+int gDrawRefs;
 extern "C" {
 int D_800CBCA0_def[6] asm("gEnvMapIndex");
 int D_800CBCB8_def asm("gEnvMapUV00");

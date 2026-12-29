@@ -436,11 +436,11 @@ Display *DisplayBaseInit(Display *o) {
   o->m_vt = gDisplayBaseVtable;
   o->m_2C = 0x800;
   ScreenListInit(&o->m_screens);
-  o->m_1C = 0;
+  o->m_ready = 0;
   o->m_18 = 0;
-  o->m_08 = 0;
-  o->m_0C = 0;
-  o->m_10 = 0;
+  o->m_kind = 0;
+  o->m_width = 0;
+  o->m_height = 0;
   o->m_14 = 0;
   o->m_00 = 0;
   o->m_04 = 0;
@@ -461,8 +461,8 @@ void DisplayBaseDelete(Display *o, int flags) {
 }
 
 int DisplayBaseSetup(Display *o, int a, int b, int c, int d) {
-  o->m_0C = b;
-  o->m_10 = c;
+  o->m_width = b;
+  o->m_height = c;
   o->m_18 = a;
   o->m_14 = d;
   ScreenListResize(&o->m_screens, b, c);
@@ -605,7 +605,7 @@ int DisplayHolderOpen(DisplayHolder *g) {
     if (!((int (*)(void *, int, int, int, int))g->m_display->m_vt[2].m_func)(
             (char *)g->m_display + g->m_display->m_vt[2].m_delta, 0, g->m_w,
             g->m_h, 16) ||
-        !g->m_display->m_1C) {
+        !g->m_display->m_ready) {
       if (g->m_display) {
         ((void (*)(void *, int))g->m_display->m_vt[1].m_func)(
             (char *)g->m_display + g->m_display->m_vt[1].m_delta, 3);

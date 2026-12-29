@@ -14,18 +14,18 @@
 struct BackdropModels {
   u8 m_00[0x38];
   short *m_models; // the models (gModels' indices) by level of detail
-  s8 m_3C;
-  s8 m_3D;
+  s8 m_lodCount;   // 0x3C: how many (Cobjet's layout: m_lodCount, m_lod)
+  s8 m_lod;        // the one drawn
 };
 
 // A face of its models (28 bytes): its points' indices first, as
 // BackdropDrawTris/Quads read them, then its colour (or with Gouraud shading
 // the colours' address), texture and flags, as BackdropDrawFace reads them
 struct BackdropFace {
-  int m_00;
+  int m_p01; // its first two points (16 bits each)
   union {
-    u16 m_04;
-    int m_04w;
+    u16 m_p2; // the third
+    int m_p2w;
   };
   int m_color;
   u16 m_uv0; // the texture coordinates of the first point
@@ -40,15 +40,15 @@ struct BackdropFace {
 // A clipped vertex, 20 bytes: the view-space point (the screen position at 0
 // once projected)
 struct BackdropClipVertex {
-  int m_00, m_04, m_08;
-  int m_color; // the colour
+  int m_x, m_y, m_z; // the point (x, y at 0 once projected)
+  int m_color;       // the colour
   union {
     int w;
     struct {
       u16 uv;
       short d; // the distance to the plane clipped against
     } h;
-  } m_10;
+  } m_uvd; // its UV and distance
 };
 // BackdropDrawFace's packets: a 3-byte link and a length, then words
 struct BackdropPolyGT3 {
@@ -84,15 +84,17 @@ struct BackdropPolyF3 {
 
 struct Backdrop {
   BackdropModels *m_lod;
-  int m_04;   // BackdropMatrix: the camera's offset from it, scaled by m_1C
-  int m_08;   // (x, z) and m_20 (y), times m_24 over m_04 (x, z) and m_08 (y)
+  int m_divXZ; // BackdropMatrix: the camera's offset from it, scaled by
+               // m_scaleXZ (x, z) and m_scaleY (y), times m_mul over m_divXZ
+               // (x, z) and m_divY (y)
+  int m_divY;
   int m_posX; // its position
   int m_posZ;
   int m_posY;
   int m_scale;
-  int m_1C;
-  int m_20;
-  int m_24;
+  int m_scaleXZ;
+  int m_scaleY;
+  int m_mul;
   Vector3 m_planes[2][5]; // each player's five view planes
   int m_projDist[2];      // and projection distance
   int m_player;

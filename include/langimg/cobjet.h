@@ -192,9 +192,9 @@ struct CobjetList {
 // A model part
 struct CobjetPart {
   u8 m_00[8];
-  int m_size; // 0x08, << 8
-  short m_0C;
-  short m_0E;
+  int m_size;   // 0x08, << 8
+  short m_zsf3; // the Z averages' scale factors, as Model's (by m_size)
+  short m_zsf4;
 };
 
 struct CobjetPartList {

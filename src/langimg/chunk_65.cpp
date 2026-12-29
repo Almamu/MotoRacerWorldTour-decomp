@@ -65,12 +65,12 @@ void BackdropMatrix(Backdrop *o, MATRIX *m) {
   x = c.vx - o->m_posX;
   y = c.vy - o->m_posY;
   z = c.vz - o->m_posZ;
-  x = MULSHIFT(x, o->m_1C, 12);
-  y = MULSHIFT(y, o->m_20, 12);
-  z = MULSHIFT(z, o->m_1C, 12);
-  v.vx = x * o->m_24 / o->m_04;
-  v.vy = y * o->m_24 / o->m_08;
-  v.vz = z * o->m_24 / o->m_04;
+  x = MULSHIFT(x, o->m_scaleXZ, 12);
+  y = MULSHIFT(y, o->m_scaleY, 12);
+  z = MULSHIFT(z, o->m_scaleXZ, 12);
+  v.vx = x * o->m_mul / o->m_divXZ;
+  v.vy = y * o->m_mul / o->m_divY;
+  v.vz = z * o->m_mul / o->m_divXZ;
   VecAdd(&v, &c);
   {
     int tx = v.vx;
@@ -146,10 +146,10 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
     v++;
   } while (k);
 
-  a[0].m_10.h.uv = f->m_uv0;
-  a[1].m_10.h.uv = f->m_uv1;
-  a[2].m_10.h.uv = f->m_uv2;
-  a[3].m_10.h.uv = f->m_uv3;
+  a[0].m_uvd.h.uv = f->m_uv0;
+  a[1].m_uvd.h.uv = f->m_uv1;
+  a[2].m_uvd.h.uv = f->m_uv2;
+  a[3].m_uvd.h.uv = f->m_uv3;
   gour = fl & 4;
   if (gour) {
     int *c = (int *)f->m_color;
@@ -192,7 +192,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
       t++;
       GTE_MVMVA_CIR_B();
       GTE_MFC2(d, 25);
-      t[-1].m_10.h.d = d;
+      t[-1].m_uvd.h.d = d;
       if (d < 0) {
         cnt++;
       }
@@ -214,13 +214,13 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
 
   w = v;
   i = n;
-  xy = (u16)v->m_00 + (v->m_04 << 16);
+  xy = (u16)v->m_x + (v->m_y << 16);
   do {
     GTE_MTC2(xy, 0);
     GTE_LWC2(1, 8, w);
     GTE_RTPS();
     i--;
-    xy = (u16)w[1].m_00 + (w[1].m_04 << 16);
+    xy = (u16)w[1].m_x + (w[1].m_y << 16);
     GTE_SWC2(14, 0, w);
     w++;
   } while (i);
@@ -250,17 +250,17 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
           ((BackdropPolyGT3 *)pk)->c2 = e2;
         }
         {
-          int e0 = w->m_00;
-          int e1 = v[0].m_00;
-          int e2 = v[1].m_00;
+          int e0 = w->m_x;
+          int e1 = v[0].m_x;
+          int e2 = v[1].m_x;
           ((BackdropPolyGT3 *)pk)->xy0 = e0;
           ((BackdropPolyGT3 *)pk)->xy1 = e1;
           ((BackdropPolyGT3 *)pk)->xy2 = e2;
         }
         {
-          int e0 = w->m_10.w;
-          int e1 = v[0].m_10.w;
-          int e2 = v[1].m_10.w;
+          int e0 = w->m_uvd.w;
+          int e1 = v[0].m_uvd.w;
+          int e2 = v[1].m_uvd.w;
           rr = pk;
           ((BackdropPolyGT3 *)pk)->uv0 = e0;
           ((BackdropPolyGT3 *)pk)->uv1 = e1;
@@ -279,17 +279,17 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
         ((BackdropPolyFT3 *)pk)->len = 7;
         ((BackdropPolyFT3 *)pk)->c0 = w->m_color;
         {
-          int e0 = w->m_00;
-          int e1 = v[0].m_00;
-          int e2 = v[1].m_00;
+          int e0 = w->m_x;
+          int e1 = v[0].m_x;
+          int e2 = v[1].m_x;
           ((BackdropPolyFT3 *)pk)->xy0 = e0;
           ((BackdropPolyFT3 *)pk)->xy1 = e1;
           ((BackdropPolyFT3 *)pk)->xy2 = e2;
         }
         {
-          int e0 = w->m_10.w;
-          int e1 = v[0].m_10.w;
-          int e2 = v[1].m_10.w;
+          int e0 = w->m_uvd.w;
+          int e1 = v[0].m_uvd.w;
+          int e2 = v[1].m_uvd.w;
           rr = pk;
           ((BackdropPolyFT3 *)pk)->uv0 = e0;
           ((BackdropPolyFT3 *)pk)->uv1 = e1;
@@ -318,9 +318,9 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
           ((BackdropPolyG3 *)pk)->c2 = e2;
         }
         {
-          int e0 = w->m_00;
-          int e1 = v[0].m_00;
-          int e2 = v[1].m_00;
+          int e0 = w->m_x;
+          int e1 = v[0].m_x;
+          int e2 = v[1].m_x;
           ((BackdropPolyG3 *)pk)->xy0 = e0;
           ((BackdropPolyG3 *)pk)->xy1 = e1;
           ((BackdropPolyG3 *)pk)->xy2 = e2;
@@ -336,9 +336,9 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
         ((BackdropPolyF3 *)pk)->len = 4;
         ((BackdropPolyF3 *)pk)->c0 = v[0].m_color;
         {
-          int e0 = w->m_00;
-          int e1 = v[0].m_00;
-          int e2 = v[1].m_00;
+          int e0 = w->m_x;
+          int e1 = v[0].m_x;
+          int e2 = v[1].m_x;
           rr = pk;
           ((BackdropPolyF3 *)pk)->xy0 = e0;
           ((BackdropPolyF3 *)pk)->xy1 = e1;
@@ -506,12 +506,12 @@ void BackdropDraw(Backdrop *o, int i, int half) {
       BackdropModels *l = o->m_lod;
       int v;
 
-      n = l->m_3C;
+      n = l->m_lodCount;
       v = 0;
       if (n <= 0) {
         v = n - 1;
       }
-      l->m_3D = v;
+      l->m_lod = v;
       mdl = (Model *)gModels->m_items[l->m_models[v]];
     }
     ms = mdl->m_mesh;
@@ -647,8 +647,8 @@ void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n) {
     int c0, c1, c2;
 
     f++;
-    i1 = f->m_00;
-    i2 = *(u16 *)&f->m_04w;
+    i1 = f->m_p01;
+    i2 = *(u16 *)&f->m_p2w;
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
 
@@ -675,8 +675,8 @@ void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n) {
     int c0, c1, c2, c3;
 
     f++;
-    i1 = f->m_00;
-    i3 = f->m_04w;
+    i1 = f->m_p01;
+    i3 = f->m_p2w;
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
     i2 = i3 & 0xFFFF;
@@ -1827,14 +1827,14 @@ void WorldDraw(void) {
   g->m_ot = gOt + 1;
   g->m_subdivLeft = 4;
   {
-    int a = sc->m_F8;
+    int a = sc->m_centreX;
 
-    g->m_1E = a;
+    g->m_centreX = a;
   }
   {
-    int b = sc->m_FA;
+    int b = sc->m_centreY;
 
-    g->m_20 = b;
+    g->m_centreY = b;
   }
   g->m_splitLength = gRndSplitLength;
   g->m_frontScale = *(u16 *)&sc->m_lens.m_yScaleSq;
@@ -1924,14 +1924,14 @@ void ScreenInit(Screen *o) {
   o->h = 0x7FFFFFFF;
   o->m_areaW = 0;
   o->m_areaH = 0;
-  o->m_F8 = 0;
-  o->m_FA = 0;
-  o->m_FC = 0;
-  o->m_FE = 0;
+  o->m_centreX = 0;
+  o->m_centreY = 0;
+  o->m_centreX2 = 0;
+  o->m_centreY2 = 0;
   o->m_depthPlaced = 0;
   o->m_40 = 0;
   o->m_placed = 0;
-  o->m_48 = 0;
+  o->m_used = 0;
   o->m_ot = 0;
   o->m_94 = 0;
   o->m_prev = 0;
@@ -1951,7 +1951,7 @@ void ScreenInit(Screen *o) {
   o->m_marginRight = 0;
   o->m_marginTop = 0;
   o->m_marginBottom = 0;
-  o->m_4C = 0x110;
+  o->m_align = 0x110;
   o->m_camera = 0;
   o->m_focal = 0x276000;
   o->m_F4 = 0x276000;
@@ -2260,8 +2260,8 @@ int ScreenPlace(Screen *o) {
     o->m_right = rc.x + rc.w - 1 - o->m_marginRight;
     o->m_top = rc.y + o->m_marginTop;
     o->m_bottom = rc.y + rc.h - 1 - o->m_marginBottom;
-    o->m_FC = o->m_F8 = o->x + rc.w / 2;
-    o->m_FE = o->m_FA = o->y + rc.h / 2;
+    o->m_centreX2 = o->m_centreX = o->x + rc.w / 2;
+    o->m_centreY2 = o->m_centreY = o->y + rc.h / 2;
   } else {
     o->x = 0;
     o->y = 0;

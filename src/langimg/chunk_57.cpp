@@ -82,7 +82,7 @@ static inline void Put57(short *d, int v) { *d = v; }
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
 void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
-  if (w->m_44 && w->m_48) {
+  if (w->m_44 && w->m_used) {
     u8 *tex = 0;
     int width, tw, th, fh, a;
     int m;
@@ -102,7 +102,7 @@ void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
     } else {
       t->m_margin[i] = 0;
     }
-    m = w->m_4C;
+    m = w->m_align;
     width = sw;
     if (width < tw) {
       width = tw;
@@ -955,7 +955,7 @@ void DashboardShow(int x, int y) {
     CobjetMotoHumain *b;
     int g;
 
-    k = (gDisplay->m_0C << 12) / 320;
+    k = (gDisplay->m_width << 12) / 320;
     DashboardSetScale((Dashboard *)&gDashboardSmall, k,
                       k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
     r = (RaceEntry *)w[1];

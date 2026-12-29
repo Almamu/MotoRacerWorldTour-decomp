@@ -318,24 +318,24 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     for (i = 0; i < 2; i++) {
       ScreenList *h = &p->m_screens;
 
-      o->m_CC[i] = i * h->m_rowLen + h->m_04;
+      o->m_CC[i] = i * h->m_rowLen + h->m_leadCount;
       {
-        int b = h->m_04 + 2;
+        int b = h->m_leadCount + 2;
 
         o->m_feedScreen[i] = i * h->m_rowLen + b;
       }
       {
-        int b = h->m_04 + 3;
+        int b = h->m_leadCount + 3;
 
         o->m_hudScreen[i] = i * h->m_rowLen + b;
       }
       {
-        int b = h->m_04 + 6;
+        int b = h->m_leadCount + 6;
 
         o->m_DC[i] = i * h->m_rowLen + b;
       }
       {
-        int b = h->m_04 + 7;
+        int b = h->m_leadCount + 7;
 
         bc[i] = i * h->m_rowLen + b;
       }
@@ -381,7 +381,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     }
     ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s],
                          o->m_race->m_10->m_4E8);
-    if (p->m_08 == 6) {
+    if (p->m_kind == 6) {
       DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                           (VSyncHook)RumbleVSync, 0);
       r = 1;

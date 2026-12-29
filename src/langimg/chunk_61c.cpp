@@ -115,7 +115,7 @@ void SceneLayerDraw(SceneLayer *z) {
     register void (*fn)(void *, int) asm("$2") =
         (void (*)(void *, int))gDisplay->m_vt[14].m_func;
 
-    fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, z->m_04);
+    fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, z->m_screen);
   }
   switch (z->m_mode) {
   case 1: {

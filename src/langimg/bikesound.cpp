@@ -771,7 +771,7 @@ short gBikeSoundBSurfaceSounds_tab[16] __asm__("gBikeSoundBSurfaceSounds") = {
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
 extern "C" {
-extern int D_800C838C;
+extern int gSfxTwoPlayerPans;
 extern short D_800D2EC4[];
 extern s8 D_800C8388;
 #define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
@@ -783,8 +783,10 @@ extern s8 D_800C8388;
    functions are chunk_46's above, which is how the two chunks show as one file
    (docs/data_map.md). */
 s8 D_800C8388 = 0;
-// Declared an int (indexed from its address)
-int D_800C838C_def[2] asm("D_800C838C") = {14, 114};
+// Each player's pan in a two-player race (SfxBikeUpdate sets the engine's pan
+// for new sounds, D_800D2EC4, from it). Declared an int (indexed from its
+// address)
+int D_800C838C_def[2] asm("gSfxTwoPlayerPans") = {14, 114};
 // The volume groups' names (SfxSetVolume), declared an int
 char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
@@ -1053,7 +1055,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   int v = 0x40;
 
   if (gSfxTwoPlayers) {
-    v = *(int *)((i << 2) + (u8 *)&D_800C838C);
+    v = *(int *)((i << 2) + (u8 *)&gSfxTwoPlayerPans);
   }
   D_800D2EC4[0] = v;
   if (x->m_putBack) {

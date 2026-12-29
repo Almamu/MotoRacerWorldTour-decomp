@@ -177,9 +177,9 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
 
     b = &g->m_race->m_entries[k];
     e = ScreenListGet(&r->m_screens, g->m_viewScreen[i]);
-    if (e && e->m_48) {
+    if (e && e->m_used) {
       b->m_index = i;
-      b->m_38 = e->m_4C;
+      b->m_38 = e->m_align;
     } else {
       b->m_38 = 0x110;
     }

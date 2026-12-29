@@ -28,11 +28,13 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-char *D_800C8D28 = "C.LOISEL";
+char *gAuthorName = "C.LOISEL";
 
-int D_800C8D2C = 858;
-s8 D_800C8D30 = 3;
-s8 D_800C8D31 = 3;
+// The view's load (WorldViewDraw): the lines a frame may take (the frames it
+// takes, 3, by the race's kind: 0x80's own, times 312 lines, less 78)
+int gWorldViewFrameLines = 858;
+s8 gWorldViewFrames = 3;
+s8 gWorldViewFramesKind80 = 3;
 PiecePool *PiecePoolInit(PiecePool *p) {
   memset(p, 0, 0x10);
   return p;
@@ -338,17 +340,17 @@ void WorldViewDraw(WorldView *o) {
     t = b;
   }
   if (gRace->m_race->m_00 == 0x80) {
-    f = D_800C8D31;
+    f = gWorldViewFramesKind80;
   } else {
-    f = D_800C8D30;
+    f = gWorldViewFrames;
   }
-  D_800C8D2C = f * 312 - 78;
-  s = gDisplay->m_vsync * 281 / D_800C8D2C;
+  gWorldViewFrameLines = f * 312 - 78;
+  s = gDisplay->m_vsync * 281 / gWorldViewFrameLines;
   if (s < t) {
     s = t;
   }
   {
-    int u = gDisplay->m_drawTime * 281 / D_800C8D2C;
+    int u = gDisplay->m_drawTime * 281 / gWorldViewFrameLines;
 
     k = s;
     if (u < k) {
@@ -478,12 +480,12 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
       return;
     }
     e = &tbl[w->m_sector];
-    if (!e->m_08[h->m_index]) {
+    if (!e->m_views[h->m_index]) {
       n = Take60(&h->m_sectors);
       if (!n) {
         return;
       }
-      e->m_08[h->m_index] = n;
+      e->m_views[h->m_index] = n;
       n->m_failed = 0;
       n->m_done[0] = 0;
       n->m_done[1] = 0;
@@ -506,9 +508,9 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
       }
       n->m_block = IdTableRef(&h->m_blocks, e->m_block);
       n->m_id = e->m_block;
-      n->m_owner = &e->m_08[h->m_index];
+      n->m_owner = &e->m_views[h->m_index];
     }
-    e->m_08[h->m_index]->m_frame = t;
+    e->m_views[h->m_index]->m_frame = t;
   }
 }
 

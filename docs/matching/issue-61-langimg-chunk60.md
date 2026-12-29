@@ -127,8 +127,8 @@ and `WorldViewAddSector` are as far off with it as before (41 and 121).
   and depth cueing cleared around chunk_60's three passes and chunk_61's
   `WorldViewDrawSectors`, through a register variable on `$t2` as the
   original's; then the view's half sizes and their maxima, and the size
-  its far plane needs (`D_800C8D2C`, from the setting `D_800C8D30` or
-  `D_800C8D31`). What it took: the first difference computed twice
+  its far plane needs (`gWorldViewFrameLines`, from the setting `gWorldViewFrames` or
+  `gWorldViewFramesKind80`). What it took: the first difference computed twice
   (`o->m_5E = (o->m_40 - o->m_3E) / 2;` then `d = o->m_40 - o->m_3E;`,
   the original's copy), the two sizes read back as `u16` locals after
   their differences and sign-extended into `int`s that are tested and
@@ -277,7 +277,7 @@ and `WorldViewAddSector` are as far off with it as before (41 and 121).
 
 - `WorldViewDraw` matches, from 4 off. The last maximum is the
   quotient's own variable against a copy of the first maximum (`int u =
-  ... / D_800C8D2C; k = s; if (u < k) u = k; o->m_5C = u;`), with a dead
+  ... / gWorldViewFrameLines; k = s; if (u < k) u = k; o->m_5C = u;`), with a dead
   `k = 0;` after the store. Without it the copy is propagated (20 off):
   per the load-then-copy rules in matching_techniques.md, the copy's
   register is kept for the uses only when it lives past the end of the

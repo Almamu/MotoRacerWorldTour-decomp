@@ -1154,8 +1154,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
       Tr62((Vector3 *)&((int *)c->m_mat)[5]);
       f = c->m_part->m_faces;
       nf = c->m_part->m_faceCount;
-      w0 = f->m_00;
-      w1 = f->m_04;
+      w0 = f->m_p01;
+      w1 = f->m_p23;
       for (; nf != 0; f++, nf--) {
         u32 i0 = w0 & 0xFFFF;
         u32 i1 = w0 >> 16;
@@ -1174,9 +1174,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
         // D91: rtpt after one nop, and the flags read after it between the
         // next face's two words, as the original's (with KEEP_LIVE(ff) below)
         GTE_RTPT_1();
-        w0 = f[1].m_00;
+        w0 = f[1].m_p01;
         ff = f->m_flags;
-        w1 = f[1].m_04;
+        w1 = f[1].m_p23;
         if (ff & 0x40000) {
           GTE_SWC2(12, 0, proj + i0);
           GTE_SWC2(17, 4, proj + i0);
@@ -1414,8 +1414,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     nch = mo->m_faceCount;
     f = mo->m_faces;
     for (; nch != 0; f++, nch--) {
-      u32 w0 = f->m_00;
-      u32 w1 = f->m_04;
+      u32 w0 = f->m_p01;
+      u32 w1 = f->m_p23;
       u32 i0 = w0 & 0xFFFF;
       u32 i1 = w0 >> 16;
       u32 i2 = w1 & 0xFFFF;
@@ -1938,8 +1938,8 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
         int ms;
 
         {
-          u32 e0 = f->m_00;
-          int e1 = f->m_04;
+          u32 e0 = f->m_p01;
+          int e1 = f->m_p23;
 
           int a0 = e0 & 0xFFFF;
           int a1 = e0 >> 16;
@@ -2365,8 +2365,8 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         u_long t7 = 0x07000000;
         s8 *tab = (s8 *)0x1F8003D0;
         s8 *tab5 = (s8 *)0x1F8003D5;
-        u32 i0 = f->m_00;
-        int i1 = f->m_04;
+        u32 i0 = f->m_p01;
+        int i1 = f->m_p23;
         int o0 = i0 & 0xFFFF;
         int o1 = i0 >> 16;
         int o2 = i1 & 0xFFFF;

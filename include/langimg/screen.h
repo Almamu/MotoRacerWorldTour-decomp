@@ -24,8 +24,10 @@ struct Screen {
   int m_innerW, m_innerH;               // 0x30, its inner size
   int m_placed;                         // 0x38, its rectangle up to date
   int m_depthPlaced;                    // 0x3C, its depth up to date
-  int m_40, m_44, m_48,
-      m_4C;       // the list's entry can be chosen if 0x44 and 0x48 are set
+  int m_40, m_44; // m_44 set at each layout (ScreenListSetLayout)
+  int m_used;     // 0x48: the layout uses it (chosen, drawn into)
+  int m_align;    // 0x4C: its texts' alignment (as HudText's m_align: 0x10,
+                  // 0x20 across, 0x100, 0x200 down; 0x110 centred)
   Screen *m_prev; // 0x50, the one its depth is placed after
   Screen *m_nbLeft, *m_nbRight, *m_nbAbove, *m_nbBelow; // 0x54, its neighbours
   int m_width, m_height;                                // 0x64
@@ -35,11 +37,12 @@ struct Screen {
   int m_94;
   OtBuffer *m_ot;    // 0x98
   Camera *m_camera;  // 0x9C
-  CameraLens m_lens; // 0xA0 (its m_3C, the focal length, is the GTE's
+  CameraLens m_lens; // 0xA0 (its m_focal, the focal length, is the GTE's
                      // projection distance)
   int m_focal;       // the focal length, << 12
   int m_F4;
-  short m_F8, m_FA, m_FC, m_FE; // its centre, twice
+  short m_centreX, m_centreY;   // its centre (the renderer's)
+  short m_centreX2, m_centreY2; // again, never read
   int m_depth;                  // 0x100, its depth's size
   int m_depthStart, m_depthEnd; // 0x104
   int m_depthScale;             // 0x10C, the ordering table's entries per depth

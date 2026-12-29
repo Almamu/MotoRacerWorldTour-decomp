@@ -1362,34 +1362,34 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
   p->m_marks[slot].m_size = sz >> 1;
   nd = SkidNodeNext(&p->m_nodes[p->m_nextNode]);
   if (nd) {
-    int hx = nd->m_pos;
-    int hy = nd->m_0E;
-    int hz = nd->m_16;
+    int hx = nd->m_x;
+    int hy = nd->m_y;
+    int hz = nd->m_z;
 
     h.vx = hx;
     h.vy = hy;
     h.vz = hz;
-    VecFromAng07(&t, &p->m_marks[slot].m_10);
+    VecFromAng07(&t, &p->m_marks[slot].m_normalAngles);
     VecShlTo(&sv, &t, 7);
     VecCopy07(&q, &sv);
     VecAdd(&q, &h);
     VecShrTo(&x, &l, 5);
     VecSubToV(&sv, &q, &x);
     VecCopy07(&h, &sv);
-    nd->m_pos = h.vx;
-    nd->m_0E = h.vy;
-    nd->m_16 = h.vz;
+    nd->m_x = h.vx;
+    nd->m_y = h.vy;
+    nd->m_z = h.vz;
   }
   PosFromVec_07((SVECTOR *)&h, &n);
-  p->m_marks[slot].m_10 = *(SkidAngles *)&h;
+  p->m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
   VecShr(&l, 5);
   VecShr(&u, 5);
   VecShr(&f, 5);
-  p->m_nodes[p->m_nextNode].m_pos = u.vx;
-  p->m_nodes[p->m_nextNode].m_0E = u.vy;
-  p->m_nodes[p->m_nextNode].m_16 = u.vz;
-  p->m_nodes[p->m_nextNode].m_1E = f.vx;
-  p->m_nodes[p->m_nextNode].m_1F = f.vz;
+  p->m_nodes[p->m_nextNode].m_x = u.vx;
+  p->m_nodes[p->m_nextNode].m_y = u.vy;
+  p->m_nodes[p->m_nextNode].m_z = u.vz;
+  p->m_nodes[p->m_nextNode].m_dirX = f.vx;
+  p->m_nodes[p->m_nextNode].m_dirZ = f.vz;
 }
 
 void SkidMarksAdvance(SkidMarks *p) {
@@ -1665,9 +1665,9 @@ again:
       // original
       u32 c0 = 0xC000000;
       u32 c1 = 0x9000000;
-      int x = s->m_10.x;
-      int y = s->m_10.y;
-      int z = s->m_10.z;
+      int x = s->m_normalAngles.x;
+      int y = s->m_normalAngles.y;
+      int z = s->m_normalAngles.z;
       SkidNode *nd;
       register u32 xy0 asm(
           "$15"); // pinned (D53): the original's $t7 (free, $t8)
@@ -1697,10 +1697,10 @@ again:
       z <<= 7;
       z -= cz;
       nd = &p->m_nodes[next];
-      dx = nd->m_pos;
+      dx = nd->m_x;
       x += dx;
-      z1 = nd->m_16; // loaded into z1, as the original's $t1
-      dy = nd->m_0E;
+      z1 = nd->m_z; // loaded into z1, as the original's $t1
+      dy = nd->m_y;
       y += dy;
       z += z1;
       {
@@ -1717,9 +1717,9 @@ again:
         KEEP_LIVE(lo);
       }
       {
-        int x1 = (s8)nd->m_1E;
+        int x1 = (s8)nd->m_dirX;
         x1 += x;
-        z1 = (s8)nd->m_1F + z;
+        z1 = (s8)nd->m_dirZ + z;
         xy1 = (x1 & 0xFFFF) | (y << 16);
         KEEP_LIVE(x1);
       }
@@ -1741,10 +1741,10 @@ again:
         nd += next;
         if (next != none) {
           // The first node's sums again (D64)
-          dx = nd->m_pos;
+          dx = nd->m_x;
           x += dx;
-          z1 = nd->m_16;
-          dy = nd->m_0E;
+          z1 = nd->m_z;
+          dy = nd->m_y;
           y += dy;
           z += z1;
           {
@@ -1755,9 +1755,9 @@ again:
             KEEP_LIVE(lo);
           }
           {
-            int x1 = (s8)nd->m_1E;
+            int x1 = (s8)nd->m_dirX;
             x1 += x;
-            z1 = (s8)nd->m_1F + z;
+            z1 = (s8)nd->m_dirZ + z;
             xy1 = (x1 & 0xFFFF) | (y << 16);
             KEEP_LIVE(x1);
           }
