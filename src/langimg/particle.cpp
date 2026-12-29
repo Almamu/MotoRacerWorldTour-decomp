@@ -669,8 +669,6 @@ void func_800200E4(void);
  * each comment names its group. The particles have the original's $fp, cz and n
  * are spilled and len and the OT have $t8/$t9 as there. */
 
-#define GTE_DPCS() __asm__("nop\n\tnop\n\t.word 0x4A780010")
-
 /* The particles drawn as sprites (POLY_FT4, 9 words), through the camera:
  * the particle's sprite (gVrmTable, by m_sprite), sized by the depth cue
  * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
@@ -1539,10 +1537,6 @@ struct SkidMarksDrawn {
 /* The marks seen drawn, newest first, each node a quad from the previous
  * node's two ends to its own (a gouraud one fading to black for the last),
  * 200 quads at most. */
-// rtpt with one nop before it, as chunk_54's GTE_RTPS_1: the original has a nop
-// between next's lh and the rtpt that nothing needs, and maspsx puts none
-// before a .word (D64)
-#define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 
 void SkidMarks::DrawSeen(u8 *seen_) {
   register u8 *seen asm("$5") = seen_; // pinned: kept in $a1, as the original

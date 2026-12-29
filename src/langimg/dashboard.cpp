@@ -1229,8 +1229,6 @@ extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
                      "m"(((int *)(m))[2]), "m"(((int *)(m))[3]),               \
                      "m"(((int *)(m))[4])                                      \
                    : "$2", "$3")
-// The light matrix times vector 1, plus the back colour
-#define GTE_MVMVA_LV1BK() __asm__("nop\n\tnop\n\t.word 0x4A4AA012")
 
 // A matrix's second row scaled by the projection's height scale
 static inline void ScaleY58(MATRIX *m, CameraLens *p) {
@@ -1352,7 +1350,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
       lt = d < lim;
       if (lt) {
         GTE_SET_LIGHT_VA(b->m_matp);
-        GTE_MVMVA_LV1BK();
+        GTE_MVMVA(1, 1, 1, 1, 0);
         GTE_SET_ROT_V58(pr);
         {
           int ix, iy, iz;
@@ -1893,8 +1891,6 @@ static inline void Ident58(MATRIX *m) {
   m->m[2][0] = 0;
 }
 
-#define GTE_RTV0TR58() __asm__("nop\n\tnop\n\t.word 0x4A480012")
-
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
  * two lines of text. Matched in group D47 (the text's fields read in the
@@ -1945,7 +1941,7 @@ void Mr3Pic::Draw() {
     do {
       GTE_LWC2(0, 0, v);
       GTE_LWC2(1, 4, v);
-      GTE_RTV0TR58();
+      GTE_MVMVA(1, 0, 0, 0, 0);
       GTE_MFC2(mx, 25);
       GTE_MFC2(my, 26);
       v++;

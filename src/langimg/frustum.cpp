@@ -1164,7 +1164,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
   }
   GTE_LWC2(0, 0, c);
   GTE_LWC2(1, 4, c);
-  GTE_MVMVA_LV0TR();
+  GTE_MVMVA_LV0BK();
   p = m_edge3;
   s = gSinCos04[p & 0xFFF];
   GTE_GET_MAC(x, y, z);
@@ -1175,7 +1175,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
     __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
                      :
                      : "r"(h), "r"(s & 0xFFFF), "r"(p >> 16));
-    GTE_MVMVA_LV0TR();
+    GTE_MVMVA_LV0BK();
   }
   r = x | y | z;
   if (d) {
@@ -1221,7 +1221,7 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     bz = (int)b->vz;
     GTE_SET_LIGHT(*(int *)a, az, zero, bw, bz);
   } while (0);
-  GTE_MVMVA_LV0TR();
+  GTE_MVMVA_LV0BK();
   GTE_GET_MAC13(da, db);
   r = (u32)(da ^ db) >> 31;
   d[0] = da;

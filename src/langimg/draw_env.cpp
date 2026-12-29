@@ -17,7 +17,6 @@
 // The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
 // one instruction per asm, no nops before rtpt, one before rtps
 #define GTE_RTPT_N() __asm__(".word 0x4A280030")
-#define GTE_RTPS_1() __asm__("nop\n\t.word 0x4A180001")
 #define GTE_LDV3(a, b, c)                                                      \
   ({                                                                           \
     GTE_LWC2(0, 0, a);                                                         \
@@ -1058,8 +1057,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$2", "$3")
-// cc, one nop before it
-#define GTE_CC_1() __asm__("nop\n\t.word 0x4B38041C")
 
 /* A model's vertices lit facing the camera: EnvMapSetMatrix's sprite matrix
  * (the overlay's texture corners) as the light colour matrix, each vertex's

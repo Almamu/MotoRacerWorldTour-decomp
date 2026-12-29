@@ -575,6 +575,8 @@ def main():
 
     out.mkdir(parents=True, exist_ok=True)
     (out / "base.c").write_text(base)
+    # the GTE commands' assembler macros (asm_macros.h, left out of base.c)
+    pre = '__asm__(".include \\"include/labels.inc\\"\\n");\n' + pre
     (out / "prelude.h").write_text(pre)
     (out / "settings.toml").write_text(f'func_name = "{args.name}"\ncompiler_type = "gcc"\n')
 

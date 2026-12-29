@@ -86,10 +86,6 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 // its own swap pointer s; the first point's address read in both lwc2s (*pts),
 // so reload loads it once into $s7 as the original's.
 
-// The colour matrix times IR, nothing added (mvmva 1, 2, 3, 3, 0), without the
-// nops
-#define GTE_MVMVA_CIR_B() __asm__(".word 0x4A4DE012")
-
 /* A face drawn: its points transformed, clipped against the four planes in the
    scratchpad at 0x1F800010 (dropped if all are out), projected and drawn as a
    fan of triangles. */
@@ -114,7 +110,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
   GTE_LWC2(0, 0, *pts);
   GTE_LWC2(1, 4, *pts);
   do {
-    GTE_MVMVA_LV0TR();
+    GTE_MVMVA_LV0BK();
     k--;
     pts++;
     if (k) {
@@ -174,7 +170,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
       GTE_LWC2(11, 8, t);
       j--;
       t++;
-      GTE_MVMVA_CIR_B();
+      GTE_MVMVA_B(1, 2, 3, 3, 0);
       GTE_MFC2(d, 25);
       t[-1].m_uvd.h.d = d;
       if (d < 0) {
@@ -387,7 +383,6 @@ extern s8 gSubdivQuadSplit[];
                    :                                                           \
                    :                                                           \
                    : "$2", "$3", "$4", "$5", "$7")
-#define GTE_RTPS_N() __asm__(".word 0x4A180001")
 
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
@@ -514,7 +509,7 @@ void Backdrop::Draw(int i, int half) {
       do {
         int xy, z, fl;
 
-        GTE_RTPS_N();
+        GTE_RTPS_B();
         xy = *(int *)&p->vx;
         z = (u16)p->vz;
         p++;
@@ -1292,8 +1287,6 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   } while (0);
 }
 
-#define GTE_NCLIP_N() __asm__("nop\n\tnop\n\t.word 0x4B400006")
-
 /* The course drawn through the renderer: each object's part, its points from
  * the track point it follows (WorldSetAnchor, again only when that changes),
  * each face's points projected, culled (all out, or facing away unless
@@ -1424,7 +1417,7 @@ void WorldDrawObjects(void) {
             GTE_MFC2(m, 24);
             if (m < 0) {
               GTE_MTC2(sxy, 13);
-              GTE_NCLIP_N();
+              GTE_CMD("nclip");
               GTE_MFC2(m, 24);
               if (m > 0) {
                 goto next;
@@ -1636,14 +1629,6 @@ void VecFromAngle(short *a, Vector3 *v, int s);
 extern "C" {
 extern u16 gRndSplitLength;
 }
-// The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
-#define GTE_RTV0TR66() __asm__("nop\n\tnop\n\t.word 0x4A480012")
-// The outer product of the rotation's diagonal and IR (op 1)
-#define GTE_OP66() __asm__("nop\n\tnop\n\t.word 0x4B78000C")
-// The rotation times IR (mvmva 1, 0, 3, 3, 0)
-#define GTE_RTIR66() __asm__("nop\n\tnop\n\t.word 0x4A49E012")
-// The light matrix times IR (mvmva 1, 1, 3, 3, 0)
-#define GTE_LIR66() __asm__("nop\n\t.word 0x4A4BE012")
 // The flags and MAC1 read in one statement: two registers live together
 // (written as two moves, GCC gave them one register and the result $v0 first)
 #define GTE_GET_FLAG_MAC1(f, m)                                                \
@@ -1668,7 +1653,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
 
   GTE_LWC2(0, 0, a);
   GTE_LWC2(1, 4, a);
-  GTE_RTV0TR66();
+  GTE_MVMVA(1, 0, 0, 0, 0);
   GTE_CFC2(t, 0);
   m[0] = t;
   GTE_CFC2(t, 1);
@@ -1705,7 +1690,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   GTE_MTC2(t, 10);
   t = e2.vz;
   GTE_MTC2(t, 11);
-  GTE_OP66();
+  GTE_OP(1);
   GTE_CFC2(f, 31);
   GTE_MFC2(t, 25);
   n.vx = t;
@@ -1727,7 +1712,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   GTE_CTC2(t, 3);
   t = m[4];
   GTE_CTC2(t, 4);
-  GTE_RTIR66();
+  GTE_MVMVA(1, 0, 3, 3, 0);
   q[0] = (q[0] * g->m_frontScale) >> 8;
   q[2] = (q[2] * g->m_frontScale) >> 8;
   t = *(int *)&q[0];
@@ -1735,7 +1720,7 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c) {
   t = *(int *)&q[2];
   GTE_CTC2(t, 9);
   GTE_CFC2(f, 31);
-  GTE_LIR66();
+  GTE_MVMVA_1(1, 1, 3, 3, 0);
   GTE_GET_FLAG_MAC1(y, x);
   return x < 1;
 }
