@@ -405,7 +405,7 @@ chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
-drawing code's file, which `DrawStaticInit` ends: its count `gDrawRefs`,
+drawing code's file, which GCC's `_GLOBAL_.I.ModelDrawF3Env` ends: `__sngEnvMap`, the sentry of `gEnvMap`,
 0x800CBC98-0x800CBC9C), chunk_61b
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
@@ -441,10 +441,9 @@ word, then on 8 0x400 bytes nothing reads, defined by the display table's
 file (chunk_51) before `__sngDisplayTable` (its sentry) and `gDisplayTable`. That owner is a
 guess, the animations' file before it being the other candidate; the word
 is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
-code's file (chunk_54c): its count `gDrawRefs`, then on 8 the environment
-map (envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8: `gEnvMapIndex`, then
-`gEnvMapTexture` to `gEnvMapModel` as second names, and its matrix as the lit
-drawing reads it, `gEnvMapUV00` to `gEnvMapUVTy`). These are read by
+code's file (chunk_54c): `__sngEnvMap`, then on 8 the environment map
+(`gEnvMap`, envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8; the two -G8
+files read its fields by second names, `gEnvMapIndex` to `gEnvMapUVTy`). These are read by
 chunk_54c and by other files' code, but not by the fonts after them. Then
 the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
 

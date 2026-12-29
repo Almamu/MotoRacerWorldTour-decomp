@@ -292,7 +292,9 @@ $(PSYQ_NO_RETURN): MODULE_CFLAGS += -Wno-return-type
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
+# (draw_env with -fconserve-space too: gEnvMap a common symbol built by GCC's
+# static initializer under its sentry, __sngEnvMap)
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024 -fconserve-space
 # - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
 #   built by the file's static initializer under GCC's sentry (`if
 #   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
@@ -448,7 +450,7 @@ langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
-langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,gDrawRefs
+langimg.draw_env_SMALL := gModelPalette,gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps

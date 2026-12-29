@@ -26,7 +26,7 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__7HudItem
     .word SfxStaticInit
     .word _GLOBAL_.I.Draw__10VrmTextureiii
-    .word DrawStaticInit
+    .word _GLOBAL_.I.ModelDrawF3Env
     .word DashboardStaticInit
     .word WorldViewStaticInit
     .word PoseInitDefaults

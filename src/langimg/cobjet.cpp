@@ -486,8 +486,8 @@ void CobjetModel::DrawModel(Matrix *m) {
     int *model = gModels->m_items[m_lods[lod]];
 
     if (m_flags & 0x2000) {
-      gEnvMapTexture = (VrmTexture *)m_texture;
-      gEnvMapIndex = -1;
+      gEnvMap.m_texture = (VrmTexture *)m_texture;
+      gEnvMap.m_index = -1;
     }
     ModelDraw(model, m);
   }

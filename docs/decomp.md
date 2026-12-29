@@ -454,7 +454,11 @@ The counter-built statics GCC builds itself (-fconserve-space, the sentry
 table's loop), the menus' settings table (`gMenuData`: an aggregate of
 variables, so built at start-up, each entry a cleared temporary copied in),
 the bikes' sorted lists (an empty `AnimListsSort` whose constructor sorts
-them), the game state and the particles (`gParticles`, defined in
+them), the game state, the environment map (`gEnvMap`, draw_env.cpp: `EnvMap`'s
+constructor is empty, so its initializer is the sentry's count alone, the old
+`DrawStaticInit`; racebikes.cpp and anim.cpp, at -G8, read its fields by
+second names: as fields GCC shares their address with racebikes' pointer to
+the whole, and anim's loads change order, also at -G1024) and the particles (`gParticles`, defined in
 raceplaces.cpp: `Particle`'s empty constructor gives the two loops of 100 of
 the old `Mr3StaticInit`, and particle.cpp's static initializer, which builds
 none, shows the object isn't defined there). Those still hand-written, and what was tried:
@@ -467,12 +471,6 @@ none, shows the object isn't defined there). Those still hand-written, and what 
   m_list): `ModuleRunner::Frame` reads it through `$gp`, which ASPSX did only
   for a symbol it knew small: `gModuleRunner.m_list` there is a split
   lui/lw (maspsx: gModuleRunner is 0x2B8 bytes), so the second name stays.
-- draw_env.cpp's `DrawStaticInit` (`gDrawRefs++`): GCC's sentry for an
-  object whose constructor is empty (the comparison goes), most likely the
-  environment map (`EnvMap`, on 8 after the count). It stays until the map is
-  one object: its fields are read by names of their own (gEnvMapIndex to
-  gEnvMapUVTy, storage under those names now), which would become second
-  names of it (no fewer asm lines).
 - dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
   -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
   gDashboard: real constructors there need the two objects defined plainly,

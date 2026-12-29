@@ -27,9 +27,6 @@ public:
   int m_54;
 };
 
-extern "C" {
-#endif
-
 // The map's state (0x38 bytes)
 struct EnvMap {
   int m_index; // 0x00: its texture's gVrmTable index, -1 when not from it
@@ -40,15 +37,24 @@ struct EnvMap {
   // 0x18: EnvMapSetMatrix's: rows 0 and 1 turn a normal into the texture's u
   // and v (the GTE's light matrix), t the texture's centre
   Matrix m_uv;
+
+  // Empty: gEnvMap's static initializer (draw_env.cpp) is its sentry's count
+  EnvMap() {}
 };
 
-// The one the models are drawn with, chunk_54c's .sbss at 0x800CBCA0, read and
-// written field by field by names of their own (m_index, an int, is reached
-// through $gp where the whole wouldn't be); the whole is (EnvMap
-// *)&gEnvMapIndex.
+extern EnvMap gEnvMap; // the one the models are drawn with (draw_env.cpp)
+
+extern "C" {
+#endif
+
+// gEnvMap's fields by names of their own (draw_env.cpp's second names), for
+// the two -G8 files (gEnvMap isn't small data there), where a field of the
+// whole comes out otherwise: racebikes.cpp's stores (each its own lui, as
+// separate symbols give; through gEnvMap GCC shares the address with the
+// pointer to the whole that follows, (EnvMap *)&gEnvMapIndex) and anim.cpp's
+// lit drawing (below)
 extern int gEnvMapIndex;           // m_index
 extern VrmTexture *gEnvMapTexture; // m_texture
-extern Vector3 gEnvMapLight;       // m_light
 extern Matrix *gEnvMapModel;       // m_model
 // m_uv's words chunk_62's lit drawing copies to the scratchpad, by names of
 // their own (through one symbol GCC shares the address's lui and the loads come
