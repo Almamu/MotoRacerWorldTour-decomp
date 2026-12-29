@@ -64,8 +64,8 @@ import try_func
 ROOT = paths.ROOT
 ASM_RE = re.compile(r"\b(?:__asm__|__asm|asm)\b")
 DEFINE_RE = re.compile(r"#\s*define\s+(\w+)(\(?)")
-# Macros that must stay expanded: INCLUDE_ASM is empty under -DPERMUTER.
-KEEP_EXPANDED = {"INCLUDE_ASM", "INCLUDE_RODATA"}
+# Macros that must stay expanded.
+KEEP_EXPANDED = set()
 
 
 # --- Lexing -----------------------------------------------------------------
@@ -493,7 +493,7 @@ def flatten(t, name, macros):
             lines.append(perm("IGNORE", s))
             continue
         if re.match(r"(?:__asm__|__asm|asm)\b", s):
-            continue  # a top-level asm (INCLUDE_ASM's, labels.inc)
+            continue  # a top-level asm (asm_macros.h's labels.inc)
         if kind == "func":
             b = s.index("{", matching(s, s.index("(")) if "(" in s else 0)
             head = s[:b].rstrip()

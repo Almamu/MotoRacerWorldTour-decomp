@@ -4,8 +4,8 @@ extracted
 __pycache__/
 build/
 
-# Decompilation: the disassembly (asm/, assets/) is tracked, so the
-# build needs no copy of the game; the downloaded compilers are not.
+# Decompilation: the downloaded compilers (the build needs no copy of the
+# game: everything it builds from is source).
 # no trailing slashes: also ignores symlinks to the main checkout's copies (worktrees)
 tools/gcc-*
 # Sony's PsyQ libraries and psyq-obj-parser (tools/fetch_psyq.sh)

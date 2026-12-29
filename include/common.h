@@ -1,7 +1,7 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-#include "include_asm.h"
+#include "asm_macros.h"
 
 typedef unsigned char u8;
 typedef signed char s8;
