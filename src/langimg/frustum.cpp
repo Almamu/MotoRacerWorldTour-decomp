@@ -1158,7 +1158,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
   GTE_LWC2(0, 0, c);
   GTE_LWC2(1, 4, c);
   GTE_MVMVA_LV0BK();
-  p = m_edge3;
+  p = m_edges[3];
   s = *(int *)rcossin_tbl[p & 0xFFF];
   GTE_GET_MAC(x, y, z);
   r = p & 0x8000; // r's register for the test: $v0, as the original
@@ -1556,7 +1556,7 @@ int CollPos::Move(Vector3 *v0) {
     int i;
     int m = 0;
 
-    i = *(short *)&cur->m_edge3 < 0 ? 2 : 3;
+    i = *(short *)&cur->m_edges[3] < 0 ? 2 : 3;
     do {
       if (d[i] < m) {
         int nb = cur->m_nb[i];
