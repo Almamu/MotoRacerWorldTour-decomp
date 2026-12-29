@@ -267,7 +267,8 @@ Each file's data has to be exactly the original's bytes there, in order.
   what precedes it is the previous file's (its last globals, then its
   vtables, as GCC writes those at the end). So chunk_01's data starts at
   0x800C48D0 (the colours, then its strings), chunk_38's at 0x800C6AE0
-  (its name, `gMr3CurMotoXItem`, ends chunk_37b's); each defines `static int
+  (the `"n_curmotoX"` a local of `CModuleMr3::Start` is initialized
+  from, a writable string, ends chunk_37b's); each defines `static int
   sColours[4]` first. The others say the same for files not yet split
   so: chunk_46's run starts at 0x800C7F90 with `gSceneSoundPlayer`, which
   by the colours at 0x800C7F94 is the last global of the file before

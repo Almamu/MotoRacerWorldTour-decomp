@@ -96,8 +96,8 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     `gSkidMarks`, `gRace`), before the colours at 0x800C5E18: CModuleMr3's
     file (chunk_27a now) defines them, its first data;
   - two files from the colours (docs/source_files.md): CModuleMr3's
-    (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to `CModuleMr3StaticInit`,
-    its static initializer), whose data is the colours, `gBikeSuffix` and
+    (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to its static
+    initializer and finalizer, GCC's), whose data is the colours, `gBikeSuffix` and
     CModuleMr3's vtable, its end (0x800C5E18-0x800C5F28); then chunk_28's tail and
     chunk_29's head (chunk_29 now): the scene's files, the class table's
     names, the screens' layouts, chunk_29's data (0x800C6444), then the vtables
@@ -422,8 +422,8 @@ chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by
 chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`, the users
-count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (the users count of
-`Mr3SetupStaticInit`, the 0x30-byte object it constructs, `gPicAspects`'s two scales,
+count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
+the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gPicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.
 
@@ -432,8 +432,8 @@ as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
 and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
 bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
 names, `D_800CAE78`, `gModuleAdding`, `D_800CAE84`, its sentry `__sngModuleRunner`), CModuleMr3's (the two replay
-paths and the pair of 0x74-byte objects, with their users counts:
-`CModuleMr3StaticInit`'s), the race texts' (`Mr3LevelFileName`'s buffer, words,
+paths and the pair of 0x74-byte objects, with their sentries:
+`__sngReplayPathPlayed`, `__sngReplayPathRecorded`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
 the race's slots owner, `gRaceSlots`, and its sentry, `__sngRaceSlots`) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a

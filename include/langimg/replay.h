@@ -153,15 +153,8 @@ extern ReplayPath gReplayPathPlayed, gReplayPathRecorded;
 // The same declared small (an int), so each address is one la (chunks 36c, 37b)
 extern int gReplayPathPlayedSmall asm("gReplayPathPlayed");
 extern int gReplayPathRecordedSmall asm("gReplayPathRecorded");
-extern int gReplayPathPlayedUsers; // how many times constructed
 
 int VecBitParity(Vector3 v);
-
-// ReplayPath's constructor and destructor by their symbols, for the two
-// static paths CModuleMr3StaticInit and its fini construct and destroy in
-// place (behind their users' counts)
-ReplayPath *ReplayPathInit(ReplayPath *o) asm("__10ReplayPath");
-void ReplayPathDelete(ReplayPath *o, int flags) asm("_._10ReplayPath");
 
 // Two blocks of a demo's header (mr3.h's DemoHeader), each copied as one
 struct ReplayDemoSeats {
