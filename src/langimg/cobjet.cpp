@@ -728,7 +728,8 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
 
           if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
             pos = child->m_pos;
-            ((VecOp3 *)VecAddTo)(&v, &((CobjetInterface *)this)->m_offset, &pos);
+            ((VecOp3 *)VecAddTo)(&v, &((CobjetInterface *)this)->m_offset,
+                                 &pos);
             MatSetTrans(g->m_matp, &v);
           }
           pos = *(Vector3 *)child->m_matp->t;
