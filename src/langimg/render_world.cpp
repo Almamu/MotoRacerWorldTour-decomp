@@ -1,4 +1,3 @@
-#include "langimg/render.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/anim.h"
@@ -11,6 +10,7 @@
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/plane.h"
+#include "langimg/render.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
@@ -21,12 +21,11 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-/* The renderer's second part, after the hand-written RenderVertex::MidVertex
- * and ProjectVertex (src/langimg/render_vertex.s, their own object between
- * render's and this one): the quads' drawing, the world's objects, the screens,
- * the VRM banks, the CD volume and the bit streams (the rest of chunk_65, then
- * chunk_66). Its data follows render.cpp's, with no colours of its own
- * (docs/source_files.md). */
+/* The renderer's last part, after RenderVertex::ProjectVertex's file
+ * (render_vertex.cpp, built without delayed branches): the quads' drawing, the
+ * world's objects, the screens, the VRM banks, the CD volume and the bit
+ * streams (the rest of chunk_65, then chunk_66). Its data follows render.cpp's,
+ * with no colours of its own (docs/source_files.md). */
 
 /* A quadrangle drawn: a, b, d, c as a textured packet (FT4) or a textured,
  * Gouraud-shaded one (GT4, by the state's flag at 0x1A), semi-transparent by

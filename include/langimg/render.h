@@ -38,14 +38,12 @@ struct RenderVertex {
                          RenderVertex *d);
   int FaceOnScreen(RenderVertex *b, RenderVertex *c, RenderVertex *d);
   RenderVertex *SplitEdge(RenderVertex *b);
-  // b's and this one's midpoint, projected, into m (hand-written:
-  // src/langimg/render_vertex.s)
   void MidVertex(RenderVertex *b, RenderVertex *m);
   void DrawQuad(RenderVertex *b, RenderVertex *c, RenderVertex *d);
   void DrawEdge(RenderVertex *b);
   void DrawEdges(int n);
   // v projected from its own position; p, the next point, kept as v[1]'s
-  // position (hand-written: src/langimg/render_vertex.s)
+  // position (render_vertex.cpp)
   void ProjectVertex(SVECTOR *p);
 };
 

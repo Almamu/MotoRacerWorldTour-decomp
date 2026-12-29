@@ -6283,8 +6283,7 @@ and so does a fresh variable for the sum: `int z = a->z + b->z; ... z >>=
 1;`. Which of those two keeps the loads where the original has them is
 sched1's choice: chunk_65's `RenderVertex::MidVertex` matched with the sum declared
 where the original loads the first operand, halved after the statements
-in between (18 to 0 aligned, with a barrier for a parameter's copy) (it
-was later found hand-written, src/langimg/render_vertex.s: docs/decomp.md).
+in between (18 to 0 aligned, with a barrier for a parameter's copy).
 
 **A quotient in its divisor's register: the dividend and the result one
 variable, set twice.** Local alloc ties a `div`'s quotient to its first

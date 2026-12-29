@@ -470,6 +470,10 @@ langimg.worldview_cam_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamE
 langimg.worldview_end_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint,__sngTrackCamPrevious,__sngTrackCamMove,__sngTrackCamEaseA,__sngTrackCamEaseB,__sngTrackCamEaseC,__sngTrackCamEaseD,__sngTrackCamViewpoint
 langimg.scenelayer_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,D_800CBDCC,gTrackCamEaseTime,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
+# RenderVertex::ProjectVertex, a file of its own without delayed branches: the
+# original leaves its return's slot empty after a plain store, which GCC fills
+# with them on (docs/source_files.md)
+langimg.render_vertex_CFLAGS := $(langimg_CFLAGS) -fno-delayed-branch
 langimg.render_world_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
 langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardStartupDone,__sngMenuData
 # The menus pages' file with -fconserve-space: the settings' table (its pages

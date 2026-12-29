@@ -23,9 +23,9 @@
 
 /* The backdrop (the old chunk_64's tail, after the animations' file's deferred
  * inlines; docs/matching/issue-65-langimg-chunk64.md) and chunk_65's head: the
- * renderer's subdivision, to RenderVertex::SplitEdge. Its data the colours
- * start; the hand-written MidVertex and ProjectVertex (render_vertex.s) and
- * render_world.cpp follow it (docs/source_files.md). */
+ * renderer's subdivision, to RenderVertex::MidVertex. Its data the colours
+ * start; render_vertex.cpp (ProjectVertex, built without delayed branches)
+ * and render_world.cpp follow it (docs/source_files.md). */
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
@@ -994,6 +994,56 @@ RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
     return m;
   }
   return 0;
+}
+
+/* The vertex halfway between a and b: its position projected (the screen
+ * position at 0x0C, the depth at 6), its colours averaged, and its flags at
+ * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
+ * barrier at the top (DELAY_SLOT_BARRIER, as in RenderVertex::SplitEdge) keeps
+ * the copy of m out of $a2 first: sched1 otherwise moves it down to m's first
+ * use and the pitch y can't take $a2. The depth's sum in a variable of its own,
+ * halved after the pitch, keeps it one local ($t0) loaded fifth. */
+void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
+  int x, y;
+  u32 c, c2, w, w2;
+  u32 f, g;
+  int d;
+
+  DELAY_SLOT_BARRIER();
+  x = (m_00s[0] + b->m_00s[0]) >> 1;
+  y = (m_00s[1] + b->m_00s[1]) >> 1;
+  int z = m_04s[0] + b->m_04s[0];
+  y <<= 16;
+  x &= 0xFFFF;
+  y += x;
+  z >>= 1;
+  GTE_MTC2(y, 0);
+  GTE_MTC2(z, 1);
+  GTE_RTPS();
+  c = m_uv;
+  c2 = b->m_uv;
+  w = m_colour;
+  w2 = b->m_colour;
+  m->m_00 = y;
+  m->m_04s[0] = z;
+  m->m_uv = (c + c2) >> 1;
+  m->m_colour = ((w + w2) & 0xFEFEFE) >> 1;
+  GTE_CFC2(g, 31);
+  f = g >> 13;
+  GTE_SWC2(14, 0xC, m);
+  GTE_MFC2(d, 19);
+  m->m_04s[1] = d;
+  if ((int)(f & 0x3F) > 0) {
+    m->m_10b[1] = 2;
+  } else {
+    m->m_10b[1] = 0;
+  }
+  if ((int)(f & 0x3C) > 0) {
+    m->m_10b[3] = 2;
+  } else {
+    m->m_10b[3] = 0;
+  }
+  DELAY_SLOT_BARRIER();
 }
 
 /* The subdivisions' tables, this file's .data (0x800C8D5C) */
