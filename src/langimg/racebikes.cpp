@@ -307,10 +307,11 @@ void CModuleMr3::ReplayCheck() {
   }
 }
 
-// Codegen: called as returning void (vecmath.h's returns d), as its callers
-// match: the real function through a cast to the void type
-#define VecSubToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
+extern "C" {
+// Codegen: declared void (vecmath.h's returns d), as its callers match (this
+// file's and RaceEntry::CrashEnd)
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+}
 
 // The bump under a point, from the surface's map
 static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
@@ -2193,8 +2194,7 @@ int D_800C7518 = 24; // the count
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
-#define VecDivToV(d, s, k)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, int))VecDivTo)(d, s, k)
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
 // The lists to sort: their words and how many, in pairs
 extern int *gAnimSortLists;
@@ -2731,11 +2731,11 @@ int RaceEntry::TakeHit() {
 }
 
 extern "C" {
-// void, as the original was built
-#define VecAddToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
-// Codegen: bike.h's VecPerpY called as void, as the original was built
-#define VecPerpYV(o, i) ((void (*)(Vector3 *, Vector3 *))VecPerpY)(o, i)
+void VecAddToV(
+    Vector3 *d, Vector3 *a,
+    Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
+// Codegen: bike.h's VecPerpY declared void, as the original was built
+void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 }
 
 /* Two bikes' models hitting: their speeds along the line between them traded
