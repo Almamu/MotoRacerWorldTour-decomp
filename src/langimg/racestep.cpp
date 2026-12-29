@@ -396,7 +396,7 @@ void CModuleMr3::Collide() {
           MotoBase *p = a->m_bike;
           MotoBase *q = b->m_bike;
 
-          if (!TrackHasGates(m_track) || a->Near(b, m_track, 5)) {
+          if (!m_track->HasGates() || a->Near(b, m_track, 5)) {
             int d = RaceDistanceSq(&p->m_pos, &q->m_pos);
 
             if (d < 0x1000) {
@@ -614,10 +614,10 @@ void CModuleMr3::BikeEffects() {
               if (Abs35(pos->vy - vel->vy) >= 0x334) {
                 b->m_smoke = -1;
               } else {
-                b->m_smoke = SkidMarksAdd(pl, b->m_smoke, (int)mm, pos, c);
+                b->m_smoke = pl->Add(b->m_smoke, (int)mm, pos, c);
               }
             } else {
-              b->m_smoke = SkidMarksStart(pl, (int)mm, pos, c);
+              b->m_smoke = pl->Start((int)mm, pos, c);
             }
           }
         }
@@ -706,7 +706,7 @@ int CModuleMr3::BikesFrame() {
   int pl = m_race->m_humanEntries[0];
 
   SPAD_STACK(0x1F8003F8);
-  TrackUpdate(m_track, (CModuleMr3 *)this);
+  m_track->Update((CModuleMr3 *)this);
   SPAD_STACK_END();
   {
     int i;

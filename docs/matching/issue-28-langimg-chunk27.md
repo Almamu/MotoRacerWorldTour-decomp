@@ -339,7 +339,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   copy of it (`$t2`), and the tiles' loop steps another copy (`$s0`) with
   its own counter in `$s1`. The four constants of the two divisions
   (0x30000, 36, 0xC000, 12) are in saved registers in both builds, and
-  `s * 4` is kept in `$s4` across the three `FrustumSetup` blocks. None
+  `s * 4` is kept in `$s4` across the three `Frustum::Setup` blocks. None
   of these change it:
   - `int *bc = o->m_BC;` before the ids' loop, read as `bc[i]` in both
     loops (116);
@@ -383,7 +383,7 @@ which finds `g` holding the same value there, turns it into a copy
 (`addu $a1, $s7, $zero`), the original's. `g`, with the loop's
 references gone, is allocated after the division constants (`$s7`) and
 every register through the tiles' loop is the original's. Left: the
-first light's `FrustumSetup` block, where `run` and `c` are in each
+first light's `Frustum::Setup` block, where `run` and `c` are in each
 other's registers (`$a3`/`$t0`). `tools/regprio.py --local` gives them
 the same priority (5 references over 20 against 7 over 28); declaring
 `c` first, reading either through `o` again, the call as an inline
@@ -392,7 +392,7 @@ taking both, or `c`'s fields in locals change nothing (or are worse, 51).
 
 ## Group 2p
 
-`CModuleMr3::Attach` (19 aligned): the first `FrustumSetup` block's `run`
+`CModuleMr3::Attach` (19 aligned): the first `Frustum::Setup` block's `run`
 and `c` are tied (5 references over 20 against 7 over 28, both 5000 in
 `tools/regprio.py --local`), and local alloc takes the lower quantity,
 `run`, first. One more reference to `c` does swap them, as predicted:

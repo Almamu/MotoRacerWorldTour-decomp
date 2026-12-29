@@ -118,11 +118,11 @@ frames then don't share slots: 0xD8), didn't help.
 
 `MotoAi::Ground` (466 instructions, never tried before) is written and
 parked too, far off. For each linked bike: the floor cell under it and
-its height and normal (`CollSurfaceFindFace`, `CollFaceHeight`, the state at
+its height and normal (`CollSurface::FindFace`, `CollFace::Height`, the state at
 0x220 moved on: `St43`), whether it's on the ground (0x158, with the
 landing's and take-off's flags at 0x34C and 0x358), its height from the
 race's height map by the cell's kind (`Own43::m_C64`), a wall's push
-(`CollPosMove`, then the model's third virtual taking the wall's
+(`CollPos::Move`, then the model's third virtual taking the wall's
 normal by value and 0x666), the pitch's rate at 0x444, and the two
 wheels' points (0x234, 0x240) from its matrix turned by its three angles,
 each then put on its floor (0x24C, 0x250). The matrices are an inline

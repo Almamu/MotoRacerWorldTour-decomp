@@ -615,8 +615,8 @@ void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
     {
       int *pd = &depth;
 
-      m_visible[i] = FrustumContains(&gRace->m_frustums[i], &pos, 0x3000,
-                                     gRace->m_world->m_viewDistance, pd);
+      m_visible[i] = gRace->m_frustums[i].Frustum::Contains(
+          &pos, 0x3000, gRace->m_world->m_viewDistance, pd);
     }
     if (m_visible[i]) {
       hit = 1;
@@ -765,9 +765,9 @@ void Shadow::FitGround() {
     v[0] = x;
     v[1] = y;
     v[2] = z;
-    CollPosMove(g, (Vector3 *)v);
+    g->Move((Vector3 *)v);
     if (g->m_face) {
-      p->vy = (CollFaceHeight(g->m_face, (Vector3 *)v, 0) - m_mat.t[1]) >> 4;
+      p->vy = (g->m_face->Height((Vector3 *)v, 0) - m_mat.t[1]) >> 4;
     } else {
       p->vy = 0;
     }

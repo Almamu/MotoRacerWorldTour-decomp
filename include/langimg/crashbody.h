@@ -25,12 +25,12 @@ struct CollFace;
 struct CollPos;
 
 // Where a point is on the ground: a CollPos's face and position (collision.h;
-// CollPosMove keeps those), then the ground's normal under it
+// CollPos::Move keeps those), then the ground's normal under it
 struct CrashGround {
   CollFace *m_face;
   int m_04; // only written, never read
   Vector3 m_pos;
-  Vector3 m_normal; // 0x14: CollFaceHeight's
+  Vector3 m_normal; // 0x14: CollFace::Height's
 };
 
 // A point of the body (0x54 bytes)

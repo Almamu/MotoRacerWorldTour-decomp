@@ -11,7 +11,7 @@ run's 0x1E24, when that bike is of kind 1 in the race:
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
   both built inline from the sine table `gSinCosTable`, then
-  `FrustumSetView` twice with the path's value at 0x6E (at least 100)
+  `Frustum::SetView` twice with the path's value at 0x6E (at least 100)
   (`CModuleMr3::CameraPath`);
 - each camera by its mode at 0x430 (`CModuleMr3::CameraUpdate`): the
   camera at 0x488 bit 0 live or not by `CModuleMr3::CameraChooseMode`, the fog from the

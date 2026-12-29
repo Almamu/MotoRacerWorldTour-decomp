@@ -3775,7 +3775,7 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
   int r = 1;
 
   t = *p;
-  if (CollPosMove(g, p) != -1) {
+  if (g->Move(p) != -1) {
     VecCopyL_13(p, &t);
     p->vy = y;
     if (y < 0) {
@@ -3784,9 +3784,9 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
     SetVec13(&m, 0, 0x4000000, 0);
     r = 0;
   } else if (f) {
-    p->vy = CollFaceHeight(g->m_face, p, &m);
+    p->vy = g->m_face->Height(p, &m);
   } else {
-    CollFacePushOut(g->m_face, p, p, &m);
+    g->m_face->PushOut(p, p, &m);
   }
   VecCopyL_13(n, &m);
   return r;

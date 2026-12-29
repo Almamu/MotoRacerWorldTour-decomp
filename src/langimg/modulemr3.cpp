@@ -181,8 +181,6 @@ void CModuleMr3::EndRace() {
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 CModuleMr3::~CModuleMr3() {
-  Frustum *e;
-
   m_vtable = gCModuleMr3Vtable;
   if (m_controls) {
     __builtin_vec_delete(m_controls);
@@ -193,18 +191,6 @@ CModuleMr3::~CModuleMr3() {
     m_replayInput = 0;
   }
   m_mesh.Delete(2);
-  if (m_hudFrustums) {
-    e = m_hudFrustums + 3;
-    while (m_hudFrustums != e) {
-      FrustumDelete(--e, 2);
-    }
-  }
-  if (m_frustums) {
-    e = m_frustums + 2;
-    while (m_frustums != e) {
-      FrustumDelete(--e, 2);
-    }
-  }
 }
 
 /* Each frustum given its screen's lens: the players', the race's, then the
@@ -224,13 +210,13 @@ int CModuleMr3::DisplayOn() {
     i = n - 1;
     do {
       t = (Screen *)p->SelectScreen(m_viewScreen[i]);
-      FrustumSetLens(&m_frustums[i], &t->m_lens);
+      m_frustums[i].SetLens(&t->m_lens);
       t->m_focal = m_focal;
       t->m_F4 = m_454;
       t->m_camera = m_cameras[i];
       i--;
     } while (i >= 0);
-    FrustumSetLens(&gFrustum, &p->m_screens.Get(m_viewScreen[0])->m_lens);
+    gFrustum.SetLens(&p->m_screens.Get(m_viewScreen[0])->m_lens);
     for (i = 2; i >= 0; i--) {
       if (i < n || i == 2) {
         if (i == 2) {
@@ -238,7 +224,7 @@ int CModuleMr3::DisplayOn() {
         } else {
           t = (Screen *)p->SelectScreen(m_hudScreen[i]);
         }
-        FrustumSetLens(&m_hudFrustums[i], &t->m_lens);
+        m_hudFrustums[i].SetLens(&t->m_lens);
         t->m_camera = m_hudCameras[i];
       }
     }
@@ -348,24 +334,25 @@ int CModuleMr3::Attach(int f) {
       Race *run = m_race;
       World *c = m_world;
 
-      FrustumSetup(
-          (Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
-          c->m_width * c->m_height, run->m_settings->m_viewFar[s],
-          run->m_settings->m_viewNear[s], run->m_settings->m_viewClose[s],
-          run->m_settings->m_viewFov[s], run->m_settings->m_eyeHalfWidth,
-          (int)c->m_rows, c->m_width, c->m_height);
+      ((Frustum *)&gFrustumSmall)
+          ->Setup(c->m_mesh->m_pointCount, c->m_width * c->m_height,
+                  run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
+                  run->m_settings->m_viewClose[s],
+                  run->m_settings->m_viewFov[s],
+                  run->m_settings->m_eyeHalfWidth, (int)c->m_rows, c->m_width,
+                  c->m_height);
     }
     for (i = 1; i >= 0; i--) {
       Race *run = m_race;
 
-      FrustumSetup(
-          &m_frustums[i], 0, 0, run->m_settings->m_viewFar[s],
-          run->m_settings->m_viewNear[s], run->m_settings->m_viewClose[s],
-          run->m_settings->m_viewFov[s], run->m_settings->m_eyeHalfWidth,
-          (int)m_world->m_rows, m_world->m_width, m_world->m_height);
+      m_frustums[i].Setup(
+          0, 0, run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
+          run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
+          run->m_settings->m_eyeHalfWidth, (int)m_world->m_rows,
+          m_world->m_width, m_world->m_height);
     }
     for (i = 2; i >= 0; i--) {
-      FrustumSetup(&m_hudFrustums[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
+      m_hudFrustums[i].Setup(0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
     }
     m_models->SetZScales(m_race->m_settings->m_viewFar[s],
                          m_race->m_settings->m_modelFarFlagged);
@@ -437,7 +424,7 @@ void CModuleMr3::Detach() {
  * virtual function at 0xD0, then the globals it had saved put back. */
 void CModuleMr3::Stop() {
   QuitHook();
-  FrustumFree((Frustum *)&gFrustumSmall);
+  ((Frustum *)&gFrustumSmall)->Free();
   ((ReplayPath *)&gReplayPathPlayedSmall)->Free();
   ((ReplayPath *)&gReplayPathRecordedSmall)->Free();
   if (m_world->m_visA) {

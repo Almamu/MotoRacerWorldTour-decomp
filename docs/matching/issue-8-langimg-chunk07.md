@@ -26,8 +26,8 @@ slot is stale.
 
 ## A node's ends
 
-`SkidMarksPlace` (the matrix and width from `SkidMarksStart` and
-`SkidMarksAdd`) places a node's two ends, `-w/2` and `w/2` on x, by the
+`SkidMarks::Place` (the matrix and width from `SkidMarks::Start` and
+`SkidMarks::Add`) places a node's two ends, `-w/2` and `w/2` on x, by the
 matrix (`VecRotate`, then the GTE's `VecRotateGte` with the matrix
 already set), grows its slot's box to them, turns the previous node's
 position towards the new one and stores the angles (`Ang07`, three
@@ -53,28 +53,28 @@ the first field, and a second pointer to `h` did not change it.
 | `Particles::Draw` | matches | the particles drawn as sprites (group D103: pins, `do`s and reused variables for the registers, one empty asm for `n`'s life) |
 | `Particles::DrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
 | `Particles::DrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `Particles::DrawStreaks`) |
-| `func_800200E4` to `SkidMarksFreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
-| `SkidMarksPlace` | matches | a node's ends and its slot's box (wave 2) |
-| `SkidMarksAdvance` | matches | the node cursor |
-| `SkidMarksStart`, `SkidMarksAdd` | match | a position added in a new slot, or linked to a handle's |
-| `SkidMarksDraw` | matches | the frame: visibility into the scratchpad, then the draw |
-| `SkidMarksCull` | matched | the slots' visibility (as chunk_06's `FrustumSphereVisible`), wave 4 group 1b |
-| `SkidMarksDrawSeen` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
+| `func_800200E4` to `SkidMarks::FreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
+| `SkidMarks::Place` | matches | a node's ends and its slot's box (wave 2) |
+| `SkidMarks::Advance` | matches | the node cursor |
+| `SkidMarks::Start`, `SkidMarks::Add` | match | a position added in a new slot, or linked to a handle's |
+| `SkidMarks::Draw` | matches | the frame: visibility into the scratchpad, then the draw |
+| `SkidMarks::Cull` | matched | the slots' visibility (as chunk_06's `Frustum::SphereVisible`), wave 4 group 1b |
+| `SkidMarks::DrawSeen` | hand-written | the slots drawn as lines (wave 2: `config/langimg/handwritten.txt`) |
 | `RandomFractionsInit` | matches | the random table, made by its first user |
 | `PosFromVec_07` | matches | a vector to an `SVECTOR` |
 
-- **A copy through an inline.** `SkidMarksStart` copies the position into
+- **A copy through an inline.** `SkidMarks::Start` copies the position into
   its slot; field by field, or through locals, GCC computes the slot's
   address as `p + (i * 24 + 4)`; the original's `(p + i * 24) + 4` came
   only from an inline (`VecCopy`) taking the slot's vector, with the
   values read into locals first in x, y, z order.
-- **A return inside the branch.** `SkidMarksAdd` has two copies of the
+- **A return inside the branch.** `SkidMarks::Add` has two copies of the
   return (one jumping to the epilogue): `return handle;` inside the
   successful branch as well as at the end. `handle` itself is the
   result, set to -1 when stale.
 - **A wrapped `short` compared as unsigned.** `(u16)++p->m_12CA == 200`
   gives the original's `andi 0xFFFF`; without the cast GCC sign-extends.
-- **A `short` index from an `int`.** `SkidNodeLink` takes an `int` and
+- **A `short` index from an `int`.** `SkidNode::Link` takes an `int` and
   indexes with `n[(short)d]`: the stored halfword is the `int`, the
   multiplication the extended value.
 - **Loads first.** `PosFromVec_07` copies three halfwords with all three
@@ -113,16 +113,16 @@ the ordering table's entry `z - 50` and counts what it drew in
   limit in each other's registers. The particles' version also sets its
   loop counter at the top of the function in the original.
 
-## Wave 2, group 2: `SkidMarksDrawSeen` is hand-written
+## Wave 2, group 2: `SkidMarks::DrawSeen` is hand-written
 
-`SkidMarksDrawSeen` (the node slots drawn as lines through the GTE) uses
+`SkidMarks::DrawSeen` (the node slots drawn as lines through the GTE) uses
 `$s6` as a scratch register: it spills values to `0($sp)` to `0x28($sp)`
 and reloads them between uses, restores `$s6` after its last use, and
 runs `rtpt` and `avsz3` without the `nop`s GCC's GTE macros put before
 them. No compiler wrote that; it's listed in
 `config/langimg/handwritten.txt`.
 
-## Wave 2, group 3: `SkidMarksPlace`
+## Wave 2, group 3: `SkidMarks::Place`
 
 Matches, from 6 off: chunk_68's `VecSubTo` (`a - b`) is called
 through a `void` declaration (`VecSubToV`, an `__asm__` alias),
@@ -170,7 +170,7 @@ scale's sum written `(m_14 << 11) + (m_14 << 12)`, and the first
 vertex's three `>>= 5` in a `do { } while (0)`. The run was stopped
 early (the session ended), at 255 against a base of 515.
 
-## Wave 4, group 1b: `SkidMarksCull` matches
+## Wave 4, group 1b: `SkidMarks::Cull` matches
 
 The 17 off were registers: the original shifts x and y into new registers
 (`sra $v0, $v1, 8`) and keeps the GTE's results there, and negates y into
@@ -660,12 +660,12 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   top slot, then `$fp` and `$s7` down to `$s0`, stored in that order
   except for the registers the scheduler moves up to before their first
   write.
-- `SkidMarksDrawSeen` stays listed, but the scan found no instruction GCC
+- `SkidMarks::DrawSeen` stays listed, but the scan found no instruction GCC
   can't emit in it either: its entry rests on register use (`$s6` spilled
   and reloaded, `lw $s6, 0x58($sp)` from the caller's slot) and on
   `rtpt`/`avsz3` without `nop`s, which `GTE_RTPT_B` and `GTE_AVSZ3` give
   in C as well. Its epilogue (`sw $s0, 0x12CC($s6)` among the restores,
-  `$s6` restored after it) is sched2's shape, as in `FrustumScanSpan`. It
+  `$s6` restored after it) is sched2's shape, as in `Frustum::ScanSpan`. It
   could be compiled; worth another look before anyone relies on it.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
@@ -675,7 +675,7 @@ close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
 
-## Group D22: `SkidMarksDrawSeen` is compiled
+## Group D22: `SkidMarks::DrawSeen` is compiled
 
 Written in C (parked under `NON_MATCHING`, 198 aligned as built, 190
 with `-msplit-addresses`; 284 instructions to 282), it reproduces, split,
@@ -688,11 +688,11 @@ the original's frame and its first 95 instructions exactly:
   (0x28) are pseudos that got no register, and `p` stays in the caller's
   slot (0x58). Declared in that order, reload gives them those slots (it
   numbers them in declaration order). `$s6` restored after its last use
-  is sched2's epilogue, as `FrustumScanSpan`'s.
+  is sched2's epilogue, as `Frustum::ScanSpan`'s.
 - `rtpt` and `avsz3` without `nop`s are `GTE_RTPT_B` and `GTE_AVSZ3`.
 - The original splits `D_800CC0E8`'s address (`lui $v1, %hi`, `lw $v0,
   %lo($v1)`): read as `D_800CC0E8[0]` with split addresses. chunk_07 can't
-  be built that way: `SkidMarksCull`, just before, then splits
+  be built that way: `SkidMarks::Cull`, just before, then splits
   `&gFrustum` where the original has one `la`. So the function likely
   comes from a file of its own; matching it needs a chunk split off
   chunk_07 (a re-split), with its own flags. (A first try seemed to show
@@ -701,7 +701,7 @@ the original's frame and its first 95 instructions exactly:
   Touch the source, or `make clean`, after changing flags.)
 - `seen` pinned to `$a1` (the original never copies it), `code` to `$t9`.
 - 0x12CC is a count after the pool (`SkidMarksDrawn`, a local wrapper):
-  adding the field to `SkidMarks` changes `SkidMarksCull`'s code.
+  adding the field to `SkidMarks` changes `SkidMarks::Cull`'s code.
 
 Left: global alloc in the loops. The original spills the z field's pointer
 and keeps 0x3E000000 in `$s7` and -32000 in `$s5`, both set per mark (loop
@@ -711,19 +711,19 @@ corners take other registers. The function stays in
 `config/langimg/handwritten.txt` until it matches, with its comment
 corrected.
 
-## Group D22b: `SkidMarksDrawSeen` in a chunk of its own
+## Group D22b: `SkidMarks::DrawSeen` in a chunk of its own
 
 chunk_07 is cut in three (`config/langimg.yaml`, re-split):
 
 | Chunk | From | Functions | Flags |
 |---|---|---|---|
-| chunk_07 | 0x8001F7E4 | `Particles::Draw` to `SkidMarksCull` | unsplit addresses (langimg's) |
-| chunk_07b | 0x80020C48 | `SkidMarksDrawSeen` | `-msplit-addresses` |
+| chunk_07 | 0x8001F7E4 | `Particles::Draw` to `SkidMarks::Cull` | unsplit addresses (langimg's) |
+| chunk_07b | 0x80020C48 | `SkidMarks::DrawSeen` | `-msplit-addresses` |
 | chunk_07c | 0x800210B0 | `RandomFractionsInit`, `PosFromVec_07` | unsplit addresses |
 
 The ranges come from compiling all of chunk_07 with `-msplit-addresses` and
-comparing each function with the build's object: only `SkidMarksCull` and
-`RandomFractionsInit` change. So `SkidMarksDrawSeen` is cut out on both
+comparing each function with the build's object: only `SkidMarks::Cull` and
+`RandomFractionsInit` change. So `SkidMarks::DrawSeen` is cut out on both
 sides, and the two functions after it keep chunk_07's settings (their own
 chunk, with `--small-externs=gRandomFractionsRefs`, which chunk_07 no
 longer needs). `make clean && make` matches with every function where it
@@ -754,7 +754,7 @@ the `m_16` load's temporary, as the original's `$t1` suggests (187 to 191).
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`SkidMarksDrawSeen`: still 110 aligned, 190 to 170 by position, without the `do` around the FT4's `pk[10] = code`. Its other five `do`s and two pins are still needed.
+`SkidMarks::DrawSeen`: still 110 aligned, 190 to 170 by position, without the `do` around the FT4's `pk[10] = code`. Its other five `do`s and two pins are still needed.
 
 ## Group D36: `Particles::Draw` (98 aligned, unchanged)
 
@@ -784,7 +784,7 @@ the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand
   the rest moves: 111 aligned. Moved to `p[9]` instead: 98, the two
   halfwords' registers swapped the other way.
 
-## Group D37: `SkidMarksDrawSeen` (110 aligned, unchanged)
+## Group D37: `SkidMarks::DrawSeen` (110 aligned, unchanged)
 
 `tools/regprio.py` on the parked C: `pk` is allocated second (priority
 46622) and takes `$t0`; `tp` (2222) and the textures' words get no
@@ -794,7 +794,7 @@ pointer (the giv off `s`, `0x28($sp)` through `$s6`); ours gives `$s7`
 and `$fp` to `sx0`/`sx1`. More weight on `tp` (`pk[6] = tp` in a `do`,
 or `pk[5]`'s `do` doubled) is much worse (157-159).
 
-## Group D50: `SkidMarksDrawSeen` (110 to 62 aligned)
+## Group D50: `SkidMarks::DrawSeen` (110 to 62 aligned)
 
 Still parked (281 built for 282). Each step measured on the one before:
 
@@ -826,7 +826,7 @@ the mark's block, where the original sets them first. Tried, none better:
 (62-151), the node sums in each order (no change), each `do { } while (0)`
 removed (all still needed), and a greedy sweep (nothing).
 
-## Group D53: `SkidMarksDrawSeen` (62 to 32 aligned, 282 instructions)
+## Group D53: `SkidMarks::DrawSeen` (62 to 32 aligned, 282 instructions)
 
 Still parked, now at the original's length. Each step measured on the one
 before:
@@ -874,7 +874,7 @@ low half in `$t7` itself; unpinned it takes `$t8`, 36, and in a `do`
 `seen`, `code`, `z1` and the corners are all still needed (44-179 without
 each).
 
-## Group D57: `SkidMarksDrawSeen` (32 to 24 aligned)
+## Group D57: `SkidMarks::DrawSeen` (32 to 24 aligned)
 
 Still parked, 282 instructions. Each step measured on the one before:
 
@@ -907,7 +907,7 @@ in locals, the corner's x in a local or inline); `xy0` unpinned is 29
 (it takes `$t8`, the marks' pointer `$t7`). The `nop` before the `rtpt`
 (the original's `lh $t2, 0x26`, then `nop`) is still unexplained.
 
-## Group D62: `SkidMarksDrawSeen` (24 to 18 aligned)
+## Group D62: `SkidMarks::DrawSeen` (24 to 18 aligned)
 
 Still parked, 282 instructions.
 
@@ -932,7 +932,7 @@ Still parked, 282 instructions.
   doesn't; the original's may have been an asm whose text names `$t2`, or
   one with a `nop` of its own).
 
-## Group D64: `SkidMarksDrawSeen` (18 to 4 aligned)
+## Group D64: `SkidMarks::DrawSeen` (18 to 4 aligned)
 
 Still parked, 282 instructions. Each step measured on the one before:
 
@@ -991,7 +991,7 @@ Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
 - a greedy `tools/sweep.py` pass: 97 only with a `do` around
   `GTE_SET_ROT_VA` and noise swaps, not kept.
 
-## Group D69: `SkidMarksDrawSeen` (4 aligned to a match)
+## Group D69: `SkidMarks::DrawSeen` (4 aligned to a match)
 
 Matched, unparked and its `.s` deleted. It started with local alloc traced on D64's code (`tools/localalloc_trace.py`).
 

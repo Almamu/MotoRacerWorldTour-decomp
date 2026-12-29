@@ -2,11 +2,11 @@
 
 More functions on the bike (`Bike`, `include/langimg/bike.h`), the first
 three called from chunk_14's `CobjetMotoHumain::Landing`:
-- a point checked against the ground (chunk_04's `CollPosMove`): if it's
+- a point checked against the ground (chunk_04's `CollPos::Move`): if it's
   found there, the point is put back with the given height (0 below 0) and
   the normal is straight up (0x4000000), returning 0; else the height and
-  normal from `CollFaceHeight` (or the point and normal from
-  `CollFacePushOut`), returning 1 (`CobjetMotoHumain::GroundAt`);
+  normal from `CollFace::Height` (or the point and normal from
+  `CollFace::PushOut`), returning 1 (`CobjetMotoHumain::GroundAt`);
 - a vector's height brought towards a plane given by a normal passed by
   value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth

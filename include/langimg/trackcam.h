@@ -65,7 +65,7 @@ extern "C" {
 #endif
 
 extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
-extern short gTrackCamLens;     // the lens's angle (FrustumSetView's)
+extern short gTrackCamLens;     // the lens's angle (Frustum::SetView's)
 extern int gTrackCamFrames;     // frames since the camera changed
 
 // The camera for the point of the track b is on, by its lap's parity (entered

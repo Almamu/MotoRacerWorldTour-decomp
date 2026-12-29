@@ -414,11 +414,11 @@ void ModelDrawCopies(int *model, MATRIX *m) {
     } while (--n);
     d = f;
   }
-  FrustumCullBegin((Frustum *)&gFrustumSmall, 0);
-  FrustumSpheresVisible((Frustum *)&gFrustumSmall,
-                        (Sphere *)h->m_cells->m_spheres,
-                        h->m_cells->m_sphereCount, (u8 *)d, 16);
-  FrustumCullEnd((Frustum *)&gFrustumSmall);
+  ((Frustum *)&gFrustumSmall)->CullBegin(0);
+  ((Frustum *)&gFrustumSmall)
+      ->SpheresVisible((Sphere *)h->m_cells->m_spheres,
+                       h->m_cells->m_sphereCount, (u8 *)d, 16);
+  ((Frustum *)&gFrustumSmall)->CullEnd();
   c = gCamera;
   {
     CameraLens *l = c->m_lens;
@@ -2017,7 +2017,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
 // order) puts the pointer first. The inline's moves come out ahead of the
 // pointer's set.
 static inline u16 *Begin53(Frustum *f, int n, u16 *r) {
-  FrustumCullBegin(f, n);
+  f->CullBegin(n);
   return r;
 }
 
@@ -2039,10 +2039,10 @@ void ModelDrawCells(Model *o0) {
   a = d->m_faces;
   b = d->m_points;
   p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_codes);
-  FrustumSpheresVisible((Frustum *)&gFrustumSmall,
-                        (Sphere *)d->m_cells->m_spheres,
-                        d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
-  FrustumCullEnd((Frustum *)&gFrustumSmall);
+  ((Frustum *)&gFrustumSmall)
+      ->SpheresVisible((Sphere *)d->m_cells->m_spheres,
+                       d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
+  ((Frustum *)&gFrustumSmall)->CullEnd();
   n = d->m_cells->m_count;
   sh = 0;
   while (n) {

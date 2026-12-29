@@ -351,7 +351,7 @@ extern int gCobjetMatrixDepth;      // the matrix stack's depth
 extern MATRIX gCobjetMatrixStack[]; // the matrix stack
 extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
-// (chunk_03's FrustumSetView), as a CobjetList *; the modules keep and put it
+// (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it
 // back (module.h's CModuleKeep m_74) but nothing sets it but to 0
 extern int gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument

@@ -270,8 +270,9 @@ void CModuleMr3::MarkObjects() {
       if (x) {
         ModelMesh *y = x->m_mesh;
         v = e->m_pos;
-        if (FrustumContains((Frustum *)&gFrustumSmall, &v, y->m_radius,
-                            m_world->m_viewDistance, d)) {
+        if (((Frustum *)&gFrustumSmall)
+                ->Frustum::Contains(&v, y->m_radius, m_world->m_viewDistance,
+                                    d)) {
           e->m_flags |= 0x10;
         }
       }
@@ -283,9 +284,10 @@ void CModuleMr3::ScanGround() {
   int k;
   WorldCell **p;
 
-  FrustumScanGround((Frustum *)&gFrustumSmall, (int)m_world->m_visA,
-                    (int)m_world->m_visB, (int)m_world->m_visC,
-                    &m_world->m_countA, &m_world->m_countB, &m_world->m_countC);
+  ((Frustum *)&gFrustumSmall)
+      ->ScanGround((int)m_world->m_visA, (int)m_world->m_visB,
+                   (int)m_world->m_visC, &m_world->m_countA, &m_world->m_countB,
+                   &m_world->m_countC);
   k = m_world->m_countA;
   p = m_world->m_visA;
   while (k--) {
@@ -354,7 +356,7 @@ void CModuleMr3::DrawView(int i) {
 
     SetTrans33(&t, &v);
   }
-  FrustumTransform(&gFrustum, &t);
+  gFrustum.Transform(&t);
   if ((f >> 3) & 1) {
     int sp, sp2, j;
 
@@ -855,7 +857,7 @@ int CModuleMr3::FrameBegin() {
     gGameStateBits &= ~0x10;
   }
   if (m_00b >> 7) { // m_f.m_b7, read unsigned
-    FrustumClearCells((Frustum *)&gFrustumSmall);
+    ((Frustum *)&gFrustumSmall)->ClearCells();
     NextIntroSeq();
   }
   CountEntries();

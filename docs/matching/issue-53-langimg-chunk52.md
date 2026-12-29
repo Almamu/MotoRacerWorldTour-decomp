@@ -340,7 +340,7 @@ the camera into `$s0`.
   is in place and moved the store there in the draft as well.
 - What it does: it copies the mesh's parts (four points, 32 bytes each)
   and their quads' colours and UVs (16 bytes each) to the scratchpad, asks
-  `FrustumSpheresVisible` which groups of copies the camera sees (a byte each,
+  `Frustum::SpheresVisible` which groups of copies the camera sees (a byte each,
   after the quads), sets the projection from the camera's lens as
   `ModelDrawSprite` does, the light matrix from the view and the rotation
   from view times the model's matrix, then for each seen group and each
@@ -394,7 +394,7 @@ the camera into `$s0`.
   view->t[0];`) gives the original's registers, but reads `b[0]` through
   `$s1`. Tried, no change: the assignments' and declarations' order,
   both set inside the call's arguments, `&r` for each use of `rp`; `rp
-  = &r` set before `FrustumCullEnd`'s call also gives the original's
+  = &r` set before `Frustum::CullEnd`'s call also gives the original's
   registers, but sched then puts its `addiu` in that call's delay slot
   (the original's nop; 14 aligned, everything after one off).
 

@@ -705,7 +705,7 @@ static inline void SetPl65(Vector3 *p, int x, int y, int z) {
 
 /* A view's five planes from a projection of its own. The projection's body
  * is LensUpdate's written out: as an inline function GCC called it. The
- * angle is read back from the projection, as chunk_06's FrustumTransform does
+ * angle is read back from the projection, as chunk_06's Frustum::Transform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
 void Backdrop::SetView(int i, Screen *v, int d) {
   CameraLens q;
