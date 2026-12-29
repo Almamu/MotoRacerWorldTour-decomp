@@ -155,32 +155,12 @@ int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang);
 void ReplayHistFromDiff(ReplayHist *h, Vector3 *v);
 void ReplayHistFromValue(ReplayHist *h, Vector3 *v);
 
-// A demo's recording (CModuleMr3::m_2FC, the level's variable 46, set while
-// D_800D5F6C is 2): the race's settings as it was recorded, which
-// RaceSettingsRestore (chunk_29) puts back, then the race's own (chunk_37b's
-// Cfg38 and chunk_36c's Pl36 read the same object; their fields aren't here
-// yet)
+// Two blocks of a demo's header (mr3.h's DemoHeader), each copied as one
 struct ReplayDemoSeats {
   Seat m_seat[5]; // copied as one
 };
 struct ReplayDemoWords {
   int m_w[5]; // copied as one
-};
-struct ReplayDemo {
-  u8 m_00[4];
-  ReplayDemoSeats m_seats; // 0x04: gGameSeats'
-  ReplayDemoWords m_2C;    // 0x2C: m_16D8's
-  u8 m_40[0xA0];
-  int m_track; // 0xE0
-  int m_mode;  // 0xE4
-  u8 m_E8[4];
-  int m_twoPlayers; // 0xEC
-  u8 m_F0[0x2C];
-  int m_bike; // 0x11C
-  int m_120;  // m_1698's
-  int m_124;  // m_16B4's
-  u8 m_128[4];
-  int m_12C; // m_16AC's (the laps)
 };
 
 #ifdef __cplusplus

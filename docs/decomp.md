@@ -265,7 +265,7 @@ original's bytes there, in order. The first was chunk_27's
   end of the file, after the functions, which keep reading them through
   their declarations. Where a function reads a table through a smaller
   declaration (`extern int gTrafficPatternCars;`, for an unsplit `la`), the table
-  is defined under a second name, `int D_800C845C_tab[5]
+  is defined under a second name, `int gTrafficPatternCars_tab[5]
   __asm__("gTrafficPatternCars") = {...};` (chunks 48, 53, 58, 67); an unsized
   `extern int x[];` can simply be completed (chunk_65's `gSubdiv*`).
 - **Who defines a global** is told by where it sits, not by who reads it:
@@ -412,7 +412,7 @@ A **symbol** rename (lines of `OLD NEW [ADDRESS]` in a `--map`) changes
 its line in `config/<target>/symbol_addrs.txt`, or adds one in address
 order in the section whose heading has the `--section` text (without it,
 the section of the nearest symbol below, which is often the wrong one).
-It replaces the word (a member access `D_800D6124.m_t`, a cast or an asm
+It replaces the word (a member access `gTimerNow.m_t`, a cast or an asm
 string included, but not a piece of a mangled name like `_vt.6Cobjet`;
 `tools/rename.py selftest` checks these) in the target's sources and headers (the
 hand-written `.s` files among them), in `handwritten.txt`, in `docs/`, in `asm/` (what splat
@@ -564,10 +564,8 @@ header (the older chunks still have many, each with its comment):
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
-| chunk_37b | `Pic37`, `HudLayoutFind37`, `HudLayoutInherit37`, `gHudLayouts37` | racehud.h's `HudLayout` as the chunk writes it: the labels shown read unsigned (`lhu`) at 0x0C and stored at 0x08 as a word (`sw`), which the header's shorts don't give |
-| chunk_37b | `Ent37`, `TrackSectionAt37` | race.h's `TrackSection` with its count at 0x08 read as a halfword (`lhu`), the laps |
 | chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunnerFrame`, which `main` calls with its frame count too: the call sets `$a1` |
-| `gamestate.h` readers | chunk_29's `D_800D48A8_arr`, `D_800D5F54_arr`, `D_800D5F50_u8`, `D_800D5F70_29`, `gGameRecords_29`, `D_800D53E0_29`; chunk_30's `D_800D5F50_u8`; chunk_36c's `D_800D5F70_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `D_800D5F10_arr`, `gGameCurChamp_arr`; modulemenu.h's `D_800D5FCC_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `D_800D5FCC_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
+| `gamestate.h` readers | chunk_29's `gSettingsGameMode_arr`, `gGameP2Bike_arr`, `gGameP1Bike_u8`, `D_800D5F70_29`, `gGameRecords_29`, `D_800D53E0_29`; chunk_30's `gGameP1Bike_u8`; chunk_36c's `D_800D5F70_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `D_800D5F10_arr`, `gGameCurChamp_arr`; modulemenu.h's `D_800D5FCC_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `D_800D5FCC_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
 
 `tools/unused_decls.py FILE...` lists the declarations a file no longer uses once its
 declarations have moved to headers: one-line prototypes and externs whose name the file doesn't

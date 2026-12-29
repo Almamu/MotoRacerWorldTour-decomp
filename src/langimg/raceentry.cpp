@@ -267,7 +267,7 @@ struct Bits31 {
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
-void RaceSetupSeats(Race *r, Arg38 *c) {
+void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
   int slot[16];
   int i, j;
 

@@ -8,6 +8,7 @@
 #include "langimg/mesh.h"
 #include "langimg/module.h"
 #include "langimg/race.h"
+#include "langimg/replay.h"
 #include "langimg/rumble.h"
 #include "langimg/world.h"
 
@@ -174,13 +175,10 @@ struct Mr3RaceArgs {
 struct DemoLapTimes {
   u32 m_times[5][8]; // the race's m_F4
 };
-struct DemoInts5 {
-  int m_00[5];
-};
 struct DemoHeader {
   u8 m_00[4];
-  u8 m_04[0x28];           // the game state's from gGameP1Bike (chunk_29)
-  DemoInts5 m_2C;          // D_800D5F70's
+  ReplayDemoSeats m_seats; // 0x04: gGameSeats'
+  ReplayDemoWords m_2C;    // D_800D5F70's
   DemoLapTimes m_lapTimes; // 0x40
   int m_track;             // 0xE0: gGameTrack's
   int m_mode;              // gGameMode's
@@ -190,13 +188,22 @@ struct DemoHeader {
   int m_size;              // 0xF4: the replay buffer's size (0: no demo)
   Record m_bestLap;        // 0xF8: the race's m_1DF8
   int m_104;               // the race's m_1E04
-  DemoInts5 m_108;         // the race's m_194
+  ReplayDemoWords m_108;   // the race's m_194
   int m_bike;              // 0x11C: gGameBike's
-  int m_120;               // D_800D5F30's
+  int m_120;               // gGameDifficulty's
   int m_124;               // D_800D5F4C's
   u8 m_128[4];
   int m_12C; // D_800D5F44's
   int m_130; // D_800C8DBC's
+};
+
+// The level's export buffer's split (its root 47, D_800C5F28; chunk_29 defines
+// the pointer): the skid marks' part and the controls' recorder's, in 8-byte
+// units
+struct Mr3BufferSizes {
+  int m_00;
+  int m_skidMarks;
+  int m_replay;
 };
 
 // The level's restart points (its root 50, the module's m_restarts; the trial
@@ -416,6 +423,8 @@ void Mr3UseCamera(CModuleMr3 *o, Camera *c);
 void RaceStart(void);
 int RaceStartI(void) asm("RaceStart");
 int RaceSettingsFromMenu(void);
+// The race's settings put back from a demo's header: 0 without one
+int RaceSettingsRestore(DemoHeader *s);
 void RaceStartFromMenu(void); // the settings from the menu, then RaceStart
 int DemoStart(int k);
 void GameModeForTrack(int k, int keep);
