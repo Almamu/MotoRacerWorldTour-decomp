@@ -536,6 +536,16 @@ the word past skidmark.h's pool that one function counts into
 original's calls (`A51c`/`F51c`, `ScreenNew`, `Wk31`, `P31`, `Zero26`,
 `Pod12`, `Ctor12`, `Ctor16`).
 
+A few globals no header declares yet are read by two or more files, each with
+the type its code matches with (an `int` where another reads an array, so
+`-G8` takes it for small data; a `u16` table another reads as `short`, which
+picks `lhu` or `lh`): `gRaceFont0`-`gRaceFont3`, `gProgressGauge`,
+`gAcosTable`, `gGameStateBits`, `D_800C9D40`, `D_800C89F8`, `gRndSplitLength`,
+`gSeriesTable`, `gTrackTypes`, `gTrackShortNames`, `gGameChamps` and the
+menu pages' `gMotosPage`, `gMotos2Page`, `gLoadPage`, `gSavePage`. Each file's
+declaration is its view; one header type for each needs the readers' codegen
+checked, as for the second names above.
+
 A declaration under a second name, with `__asm__("realname")`, is kept only
 where it's needed, with a comment, and listed here as each subsystem gets its
 header (the older chunks still have many, each with its comment):
