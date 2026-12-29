@@ -79,27 +79,48 @@ struct CardSlot {
   int m_46C8;      // 1 from the start and once cleared, 0 once loaded
 };
 
-extern CardSlot *gCardSlots[]; // the slots (one, allocated by chunk_27)
-extern char *gCardNames[];     // the cards' device names
-extern CardIcon *gCardIcon[];  // the saves' icon
-extern char *gCardPrefix[];    // the game's files' prefix
-extern char *gCardTitle[];     // the saves' title's start
-extern int gCardGameOnly[];    // list only the game's files
-extern int gCardInfoTries[];   // _card_info's polls left
-extern int gCardPollFrames[];  // frames since the card's status was asked
-extern int gCardChan[];        // the channel of the last event
-
-// The card's events: the software's (SwCARD) and the hardware's (HwCARD),
-// each I/O done, error, time-out and new card; the last one's kind (0 to 3,
-// -1 when none) and the events counted by kind
-extern int gCardSwEvIoe[], gCardSwEvError[], gCardSwEvTimeout[],
-    gCardSwEvNewCard[];
-extern int gCardHwEvIoe[], gCardHwEvError[], gCardHwEvTimeout[],
-    gCardHwEvNewCard[];
+// memcard_requests.cpp's uninitialized globals, in the order of its .bss (GCC
+// writes them in the order of their first declarations, these):
+// - the file read a sector at a time (CardFileRead), written (CardFileWrite)
+//   and read in one go (CardFileReadAll), and the directory read's
+//   (CardDirRead), each with its file, position, bytes left, tries, events,
+//   buffer and the sum so far (gCardSum, Crc32's)
+extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[],
+    gCardRdEvents[];
+extern u8 *gCardRdBuf[];
+extern int gCardRdStart[];
+extern int gCardWrFd[], gCardWrPos[], gCardWrLeft[], gCardWrTries[],
+    gCardWrCheck[], gCardWrEvents[];
+extern u8 *gCardWrSrc[];
+extern int gCardWrStart[];
+extern int gCardAllFd[], gCardAllSize[], gCardAllTries[], gCardAllEvents[];
+extern u8 *gCardAllBuf[];
+extern int gCardDirIndex[];
+extern char gCardDirPath[];
+extern int gCardDirCount[];
+extern CardIcon *gCardIcon[]; // the saves' icon
+extern int gCardChan[];       // the channel of the last event
+// - the card's events: the software's (SwCARD) and the hardware's (HwCARD),
+//   each I/O done, error, time-out and new card; the last one's kind (0 to 3,
+//   -1 when none) and the events counted by kind
+extern int gCardHwEvTimeout[], gCardSwEvTimeout[], gCardHwEvIoe[],
+    gCardSwEvIoe[], gCardHwEvNewCard[], gCardSwEvNewCard[];
+extern char *gCardTitle[];   // the saves' title's start
+extern int gCardInfoTries[]; // _card_info's polls left
 extern volatile int gCardSwResult[];
-extern volatile int gCardHwResult[];
+extern CardSlot *gCardSlots[]; // the slots (one, allocated by chunk_27)
 extern volatile int gCardSwCounts[];
+extern int gCardHwEvError[];
+extern u32 gCardSum[];
+extern int gCardSwEvError[];
+extern int D_800D60BC[]; // set (to 30) as a card is read, never read
+extern volatile int gCardHwResult[];
 extern volatile int gCardHwCounts[];
+extern char *gCardPrefix[]; // the game's files' prefix
+
+extern int gCardNames[];      // the cards' ports (printed bu%02x)
+extern int gCardGameOnly[];   // list only the game's files
+extern int gCardPollFrames[]; // frames since the card's status was asked
 void CardSwOnIoe(void);
 void CardSwOnError(void);
 void CardSwOnTimeout(void);
@@ -120,30 +141,16 @@ int CardHwResult(void);
 // A file read and written a sector (0x800 bytes) at a time, each with the
 // sum (Crc32) of what came before: flags 0 starts, flags 1 polls (the
 // progress in thousandths to *buf). 0 while busy, 1 when done, else an error
-extern int gCardRdFd[], gCardRdPos[], gCardRdLeft[], gCardRdTries[],
-    gCardRdEvents[];
-extern int gCardRdStart[];
-extern u8 *gCardRdBuf[];
-extern u32 gCardSum[]; // the sum so far
 int CardFileRead(int n, char *name, int *buf, int size, int flags);
-extern int gCardWrFd[], gCardWrPos[], gCardWrLeft[], gCardWrTries[],
-    gCardWrCheck[];
-extern int gCardWrEvents[], gCardWrStart[];
-extern u8 *gCardWrSrc[];
 int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags);
 // A save: the header filled in and the file created, then written
 int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags);
 // A file read in one go, polled the same way
-extern int gCardAllFd[], gCardAllSize[], gCardAllTries[], gCardAllEvents[];
-extern u8 *gCardAllBuf[];
 int CardFileReadAll(char *name, int *buf, int size, int flags);
 // A file erased and taken out of the directory
 int CardFileErase(int n, char *name);
 // The directory read: mode 0 lists the files and reads their headers, mode
 // 1 polls, mode 2 lists only. 0x12 when done, 0xE with no files
-extern int gCardDirIndex[];
-extern char gCardDirPath[];
-extern int gCardDirCount[];
 int CardDirRead(int n, int *out, int mode);
 
 // The slots: set up, and the requests put on an idle one; CardUpdate runs
