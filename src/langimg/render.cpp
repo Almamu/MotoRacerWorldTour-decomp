@@ -208,9 +208,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
       do {
         u8 *rr;
         e = abr + 0x8BE;
-        do {
-          ((BackdropPolyGT3 *)pk)->len = 9;
-        } while (0);
+        ((BackdropPolyGT3 *)pk)->len = 9;
         {
           int e0 = w->m_color;
           int e1 = v[0].m_color;
@@ -1237,6 +1235,9 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
       q += 0x28;
     }
   }
+  // In a do-while (0), a workaround: its loop notes keep the store before
+  // the epilogue's loads, as the original's (docs/decomp.md, "Loop-note
+  // workarounds")
   do {
     rs->m_packet = q;
   } while (0);

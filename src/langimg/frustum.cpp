@@ -1204,11 +1204,9 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
   int r;
   register int az asm("$2");
 
-  do {
-    GTE_SET_V0((u32)sc >> 16, sc);
-  } while (0);
+  GTE_SET_V0((u32)sc >> 16, sc);
   GTE_SET_BK(dist, zero, dist);
-  do {
+  {
     register int bw asm("$3");
     int bz;
 
@@ -1216,7 +1214,7 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
     bw = *(int *)b;
     bz = (int)b->vz;
     GTE_SET_LIGHT(*(int *)a, az, zero, bw, bz);
-  } while (0);
+  }
   GTE_MVMVA_LV0BK();
   GTE_GET_MAC13(da, db);
   r = (u32)(da ^ db) >> 31;
@@ -1343,9 +1341,7 @@ int CollFace::Height(Vector3 *v, Vector3 *n) {
   GTE_MTC2(dy, 10);
   GTE_MTC2(dz, 11);
   GTE_MVMVA_LIRBK();
-  do {
-    GTE_GET_MAC13(d, m);
-  } while (0);
+  GTE_GET_MAC13(d, m);
   if (d > 0) {
     a = b;
     GTE_MFC2(m, 26);
@@ -1420,6 +1416,9 @@ void CollFace::PushOut(Vector3 *v, Vector3 *out, Vector3 *n) {
     GTE_SET_BK(bk0, bk1, c7);
   }
   y = 0;
+  // i's set and n->vy's store below in do-while (0)s, a workaround: the loop
+  // weight on their references gives i and y the original's $t1 and $t2
+  // (docs/decomp.md, "Loop-note workarounds")
   do {
     i = tries;
   } while (0);
@@ -2783,7 +2782,8 @@ void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
 }
 
 /* zmax declared before the vertices, the cut's z0 - zmax in its own local
- * and the do-while (a macro's, likely) came from the permuter and sweeps;
+ * and the do-while (0) around it came from the permuter and sweeps (the
+ * do-while a workaround: docs/decomp.md, "Loop-note workarounds");
  * the far half's cut is its own local (d) too
  * (docs/matching/issue-7-langimg-chunk06.md). */
 /* The frustum's ground triangles walked: each one's vertices turned so the
@@ -3102,9 +3102,7 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
               idx = 0;
               p = c.m_runs;
               nr = c.m_n;
-              do {
-                run = *p++;
-              } while (0);
+              run = *p++;
               if (run >= 0) {
                 goto pos;
               }
