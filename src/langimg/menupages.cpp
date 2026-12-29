@@ -39,25 +39,9 @@ void StandShowStats(Scene *o);
 void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
 }
 
-// Matches with k++ at the body's end rather than in the for, the table read
-// as base + offset (*((u8 *)p + o2 + 0x20)), buf through a pointer set at the
-// body's top (bp: its address then lives long enough for loop to move it out,
-// and buf[k] becomes a giv of its own, the original's $s7), and k again as the
-// last loop's counter (the original's $s4 there). The row is a function-scope
-// variable (used in three blocks it is global alloc's, so local alloc can't
-// tie its load to o2: the original's $t0), the after-loop sections index a and
-// b by a k * 4 of their own (base first in the addu, as the original), and the
-// third column's array is a pointer set in the body (an invariant loop moves
-// after the first test). b is a block local of the loop's body, declared after
-// the first sprintf, and of each section after it: GCSE's PRE then computes
-// s + 0x3C at the end of the first test's block, after the count's load (its
-// expression numbered after the format's), so b's spill store follows the
-// load and takes the test's delay slot. Items 6 and 7 are copied through i
-// (i = 6; ...; i++;) and k is stepped after the last section too: those
-// dead sets (flow deletes them) are still there when GCSE runs, and its
-// expression table has 125 buckets rather than 123, which numbers PRE's
-// registers so s + 0x3C's and s + 0x5C's spill slots come out in the
-// original's order.
+// Matches with k++ at the body's end rather than in the for, and with k
+// stepped after the last section too: that dead set is still there when GCSE
+// runs, and without it 11 instructions' registers change.
 // The page's name, read twice (here and in MenuBdVitesseDraw), stored once
 char gMenuBdVitesseName[] = "BdVitesse";
 
@@ -67,62 +51,38 @@ void StandPage::UpdateGearing(Scene *o) {
   if (m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
     int i, k, best, found, row;
     int buf[6];
-    CobjetText **a;
 
     k = 0;
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
-      m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
+      m_motor->m_config.m_setups[1].m_gearbox[i] = *m_steppers[i]->m_var;
     }
-    i = 6; // m_gearbox[6] and [7] run on to the final drive and the wheel
-    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
-    i++;
-    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
-    i++;
+    m_motor->m_config.m_setups[1].m_finalDrive = *m_steppers[6]->m_var;
+    m_motor->m_config.m_setups[1].m_wheel = *m_steppers[7]->m_var;
     m_motor->m_config.ApplySetup(m_motor->m_setup, m_motor);
     m_motor->GearTopSpeeds(buf);
-    a = (CobjetText **)m_1C;
     for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
-      int *bp = buf;
-      CobjetText **c = (CobjetText **)m_7C;
-      int o2;
-
       row = *m_steppers[k]->m_var;
-      o2 = row * 2 + i * 12;
-
-      sprintf(a[k]->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x20));
-      CobjetText **b = (CobjetText **)(m_1C + 0x20);
-      sprintf(b[k]->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x21));
-      sprintf(c[k]->m_letters, gMenuIntFormat, SpeedInUnits(bp[k]));
+      sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
+              m_motor->m_config.m_parts->m_gearbox[i][row][0]);
+      sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
+              m_motor->m_config.m_parts->m_gearbox[i][row][1]);
+      sprintf(m_topSpeed[k]->m_letters, gMenuIntFormat, SpeedInUnits(buf[k]));
       k++;
     }
     if (m_motor->m_config.m_gearCount == 5) {
       k++;
     }
-    {
-      int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(m_1C + 0x20);
-
-      row = *m_steppers[k]->m_var;
-      o2 = row * 2;
-      sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x68));
-      sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x69));
-    }
+    row = *m_steppers[k]->m_var;
+    sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
+            m_motor->m_config.m_parts->m_finalDrive[row][0]);
+    sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
+            m_motor->m_config.m_parts->m_finalDrive[row][1]);
     k++;
-    {
-      int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(m_1C + 0x20);
-
-      row = *m_steppers[k]->m_var;
-      o2 = row * 2;
-      sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x70));
-      sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)m_motor->m_config.m_parts + o2 + 0x71));
-    }
+    row = *m_steppers[k]->m_var;
+    sprintf(m_ratioNum[k]->m_letters, gMenuIntFormat,
+            m_motor->m_config.m_parts->m_wheel[row][0]);
+    sprintf(m_ratioDen[k]->m_letters, gMenuIntFormat,
+            m_motor->m_config.m_parts->m_wheel[row][1]);
     k++;
     m_motor->SimAccel(m_speeds, 16, 2000);
     best = 0;
@@ -157,8 +117,6 @@ void StandPage::UpdateGearing(Scene *o) {
   }
 }
 
-// The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and
-// chunk_48), which gives the original's base + offset order
 void MenuBdVitesseOpen(Scene *o, int) {
   StandPage *s = (StandPage *)o->m_page->m_data;
   Motor *d = s->m_motor;
@@ -166,9 +124,9 @@ void MenuBdVitesseOpen(Scene *o, int) {
   int i;
 
   if (d->m_config.m_gearCount == 5) {
-    s->m_gear6Ratio1->m_letters[0] = 0;
-    s->m_gear6Ratio2->m_letters[0] = 0;
-    s->m_gear6Speed->m_letters[0] = 0;
+    s->m_ratioNum[5]->m_letters[0] = 0;
+    s->m_ratioDen[5]->m_letters[0] = 0;
+    s->m_topSpeed[5]->m_letters[0] = 0;
     ((WidgetWord *)s->m_gear6Stepper)->m_state = 0;
     s->m_gear6Object->m_flags &= ~2;
   } else {
@@ -176,17 +134,16 @@ void MenuBdVitesseOpen(Scene *o, int) {
     s->m_gear6Object->m_flags |= 2;
   }
   for (i = 0; i < 6; i++) {
-    s->m_steppers[k]->m_max =
-        *(int *)((u8 *)d->m_config.m_parts + (i << 2)) - 1;
+    s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[i] - 1;
     *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_gearbox[i];
     MenuActionPignon(o, 3, s->m_steppers[k]);
     k++;
   }
-  s->m_steppers[k]->m_max = ((int *)d->m_config.m_parts)[6] - 1;
+  s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[6] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_finalDrive;
   MenuActionPignon(o, 3, s->m_steppers[k]);
   k++;
-  s->m_steppers[k]->m_max = ((int *)d->m_config.m_parts)[7] - 1;
+  s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[7] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_wheel;
   MenuActionPignon(o, 3, s->m_steppers[k]);
   s->m_setup = d->m_config.m_setups[1];
@@ -451,7 +408,7 @@ void MenuStandHandle(Scene *o) {
   if (sc->m_pitsShown) {
     if (sc->m_pitsYes) {
       StandPage *s2 = (StandPage *)v->m_data;
-      MenuVars *q = (MenuVars *)(o->m_varBuf + 8);
+      MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
 
       s2->m_motor->m_config.m_setups[1] = s2->m_motor->m_config.m_setups[0];
       q->m_tiresType = (u8)s2->m_motor->m_config.m_setups[1].m_tyres;
@@ -478,7 +435,7 @@ void MenuStandHandle(Scene *o) {
  * player, its name the saved one; then the view's items hidden. */
 void MenuStandOpen(Scene *o, int) {
   ScenePage *v = o->m_page;
-  MenuVars *q = (MenuVars *)(o->m_varBuf + 8);
+  MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   StandPage *s = (StandPage *)v->m_data;
   TrackClassTable t = gSetupBankByClass;
 
@@ -486,7 +443,7 @@ void MenuStandOpen(Scene *o, int) {
     Motor *d = s->m_motors;
     int k = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
 
-    *(int *)&s->m_bank = k;
+    s->m_bankWord = k;
     d += gGameP1Bike + gGameBike * 8 + k * 16;
     s->m_motor = d;
     d->m_config.m_setups[1] = *((GameState *)&gGameStateSmall)->CurrentSetup();
@@ -494,7 +451,7 @@ void MenuStandOpen(Scene *o, int) {
     q->m_suspensionType = (u8)s->m_motor->m_config.m_setups[1].m_suspension;
     MusicPlay(3, 1);
     d->m_setup = 1;
-    *(int *)&s->m_listCount = v->m_groups[1].m_lists->m_count;
+    s->m_listCount = v->m_groups[1].m_lists->m_count;
   }
   s->m_clearAsked = 0;
   s->m_pitsYes = 0;
@@ -514,7 +471,7 @@ void MenuStandClose(Scene *o, int f) {
   } else {
     v = o->m_page;
   }
-  q = (MenuVars *)(o->m_varBuf + 8);
+  q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   sc = (StandPage *)v->m_data;
   StandShowPits(v, 0);
   if (!f) {
@@ -587,7 +544,7 @@ void MenuSrChampPreOpen(Scene *o, int) {
     e = l->m_stages + ps->m_stage;
     sprintf(v->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
             ps->m_race + 1, e->m_races);
-    q->m_nMotosType = (int)((short *)gGameBike + q->m_nMotos);
+    q->m_nMotosType = gGameBike + q->m_nMotos * 2;
   }
 }
 
@@ -612,7 +569,7 @@ void MenuSrSinglePreOpen(Scene *o, int) {
     sc->m_shown = -1;
     q->m_nMotos = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
     q->m_curSelectTrack = sc->m_next = gGameTrack;
-    q->m_nMotosType = (int)((short *)gGameBike + q->m_nMotos);
+    q->m_nMotosType = gGameBike + q->m_nMotos * 2;
   }
 }
 
