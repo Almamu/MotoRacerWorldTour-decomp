@@ -1,27 +1,26 @@
-/* The heap: InitHeap (HEAP_INIT, which SNMAIN's __SN_ENTRY_POINT calls),
+/* The heap: InitHeap (InitHeap, which SNMAIN's __SN_ENTRY_POINT calls),
  * malloc, free, and realloc with the static copy it uses. No SDK release
  * has this allocator, and no signature knows it (docs/libraries.md). Built
  * with GCC 2.8.1's cc1 (Makefile); calloc and the largest free block's size
  * are objects of their own. */
 
-#define HEAP_DEFINE /* its data (heap.h) */
 #include "heap.h"
 
-void HEAP_INIT(void) {
-    HEAP_MODE = 0;
-    HEAP_FAILED = 0;
-    HEAP_FIRST = __heapbase;
+void InitHeap(void) {
+    heap_mode = 0;
+    heap_failed = 0;
+    heap_first = __heapbase;
     __heapbase->size = __heapsize | HEAP_LAST;
     __heapbase->prev = 0;
-    HEAP_STATS.end = _stacksize + __bsslen + (__bss & 0x1FFFFFFF) + 8;
-    HEAP_STATS.total = __heapsize;
-    HEAP_STATS.free = __heapsize;
-    HEAP_STATS.used = 0;
-    HEAP_STATS.allocs = 0;
-    HEAP_STATS.free_blocks = 1;
+    heap_stats.end = _stacksize + __bsslen + (__bss & 0x1FFFFFFF) + 8;
+    heap_stats.total = __heapsize;
+    heap_stats.free = __heapsize;
+    heap_stats.used = 0;
+    heap_stats.allocs = 0;
+    heap_stats.free_blocks = 1;
 }
 
-void *HEAP_MALLOC(unsigned int n) {
+void *malloc(unsigned int n) {
     void *ret = 0;
     HeapBlock *b;
     HeapBlock *next;
@@ -33,9 +32,9 @@ void *HEAP_MALLOC(unsigned int n) {
 
     if (n != 0) {
         n = ((n + 7) & ~7) + 8;
-        b = HEAP_FIRST;
+        b = heap_first;
         from_end = 0;
-        if ((unsigned int)(HEAP_MODE - 1) < 2) {
+        if ((unsigned int)(heap_mode - 1) < 2) {
             while ((flags = b->size) & HEAP_LAST) {
                 size = flags & ~3;
                 b = (HeapBlock *)((char *)b + size);
@@ -47,12 +46,12 @@ void *HEAP_MALLOC(unsigned int n) {
             size = flags & ~3;
             next = (HeapBlock *)((char *)b + size);
             if (!(flags & HEAP_USED) && size >= n) {
-                HEAP_STATS.free -= n;
-                HEAP_STATS.used += n;
-                HEAP_STATS.allocs++;
+                heap_stats.free -= n;
+                heap_stats.used += n;
+                heap_stats.allocs++;
                 if (n == size) {
                     b->size = flags | HEAP_USED;
-                    HEAP_STATS.free_blocks--;
+                    heap_stats.free_blocks--;
                 } else if (from_end) {
                     size -= n;
                     nb = (HeapBlock *)((char *)b + size);
@@ -88,17 +87,17 @@ void *HEAP_MALLOC(unsigned int n) {
             }
         }
     }
-    if (HEAP_MODE == 1) {
-        HEAP_MODE = 0;
+    if (heap_mode == 1) {
+        heap_mode = 0;
     }
-    HEAP_PEAKS();
-    if (ret == 0 && HEAP_FAILED != 0) {
-        HEAP_FAILED();
+    heap_peaks();
+    if (ret == 0 && heap_failed != 0) {
+        heap_failed();
     }
     return ret;
 }
 
-int HEAP_FREE(void *p) {
+int free(void *p) {
     HeapBlock *b;
     HeapBlock *prev;
     unsigned int flags;
@@ -109,10 +108,10 @@ int HEAP_FREE(void *p) {
         b--;
         flags = b->size;
         size = flags & ~HEAP_USED;
-        HEAP_STATS.free += size;
-        HEAP_STATS.used -= size;
-        HEAP_STATS.allocs--;
-        HEAP_STATS.free_blocks++;
+        heap_stats.free += size;
+        heap_stats.used -= size;
+        heap_stats.allocs--;
+        heap_stats.free_blocks++;
         if (!(flags & HEAP_LAST)) {
             flags = ((HeapBlock *)((char *)b + size))->size;
             if (!(flags & HEAP_USED)) {
@@ -120,7 +119,7 @@ int HEAP_FREE(void *p) {
                 if (!(flags & HEAP_LAST)) {
                     ((HeapBlock *)((char *)b + size))->prev = b;
                 }
-                HEAP_STATS.free_blocks--;
+                heap_stats.free_blocks--;
             }
         }
         prev = b->prev;
@@ -132,11 +131,11 @@ int HEAP_FREE(void *p) {
                     ((HeapBlock *)((char *)b + size))->prev = prev;
                 }
                 prev->size = size + flags;
-                HEAP_STATS.free_blocks--;
+                heap_stats.free_blocks--;
             }
         }
     }
-    HEAP_PEAKS();
+    heap_peaks();
     return 1;
 }
 
@@ -145,7 +144,7 @@ int HEAP_FREE(void *p) {
  * only after register allocation, which keeps the two shifts apart (one
  * shift of 4 otherwise) and the pointers in their argument registers. The
  * words go through two locals, two at a time. */
-static void HEAP_COPY(unsigned int *dst, unsigned int *src, unsigned int size) {
+static void HeapCopyBlock(unsigned int *dst, unsigned int *src, unsigned int size) {
     unsigned int rest;
     unsigned int a;
     unsigned int b;
@@ -183,7 +182,7 @@ static void HEAP_COPY(unsigned int *dst, unsigned int *src, unsigned int size) {
 /* The request is copied (len, which the last malloc uses) after the
  * pointer; the grown block's size goes back into the request's argument
  * (n), and the new block is the one returned when it moves. */
-void *HEAP_REALLOC(void *p, unsigned int n) {
+void *realloc(void *p, unsigned int n) {
     HeapBlock *b;
     HeapBlock *next;
     HeapBlock *nb;
@@ -196,10 +195,10 @@ void *HEAP_REALLOC(void *p, unsigned int n) {
     b = p;
     len = n;
     if (b == 0) {
-        return HEAP_MALLOC(len);
+        return malloc(len);
     }
     if (len == 0) {
-        HEAP_FREE(b);
+        free(b);
         return 0;
     }
     b--;
@@ -209,8 +208,8 @@ void *HEAP_REALLOC(void *p, unsigned int n) {
     next = (HeapBlock *)((char *)b + size);
     if (size >= need) {
         if (need != size) {
-            HEAP_STATS.allocs++;
-            HEAP_PEAKS();
+            heap_stats.allocs++;
+            heap_peaks();
             nb = (HeapBlock *)((char *)b + need);
             b->size = need | HEAP_USED;
             nb->size = flags - need;
@@ -218,7 +217,7 @@ void *HEAP_REALLOC(void *p, unsigned int n) {
             if (!(flags & HEAP_LAST)) {
                 next->prev = nb;
             }
-            HEAP_FREE(nb + 1);
+            free(nb + 1);
         }
         return b + 1;
     }
@@ -229,15 +228,15 @@ void *HEAP_REALLOC(void *p, unsigned int n) {
             if ((n = nsize + size) >= need) {
                 next = (HeapBlock *)((char *)next + nsize);
                 flags += size;
-                HEAP_STATS.free -= need - size;
-                HEAP_STATS.used += need - size;
+                heap_stats.free -= need - size;
+                heap_stats.used += need - size;
                 if (n == need) {
                     b->size = flags | HEAP_USED;
                     if (!(flags & HEAP_LAST)) {
                         next->prev = b;
                     }
                 } else {
-                    HEAP_STATS.free_blocks++;
+                    heap_stats.free_blocks++;
                     nb = (HeapBlock *)((char *)b + need);
                     b->size = need | HEAP_USED;
                     nb->size = flags - need;
@@ -246,16 +245,16 @@ void *HEAP_REALLOC(void *p, unsigned int n) {
                         next->prev = nb;
                     }
                 }
-                HEAP_PEAKS();
+                heap_peaks();
                 return b + 1;
             }
         }
     }
-    nb = HEAP_MALLOC(len);
+    nb = malloc(len);
     if (nb != 0) {
         b++;
-        HEAP_COPY((unsigned int *)nb, (unsigned int *)b, size);
-        HEAP_FREE(b);
+        HeapCopyBlock((unsigned int *)nb, (unsigned int *)b, size);
+        free(b);
     }
     return nb;
 }

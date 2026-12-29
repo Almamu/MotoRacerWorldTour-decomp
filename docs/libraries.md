@@ -342,12 +342,16 @@ RAND's and PUTCHAR's `.bss`, the last); in the boot executable lib_06 (SPU's,
 S_INI's, S_M's, ZEROBUF's, S_RMP0's, then libsnd SSINIT's and SSSTART's),
 lib_07 (S_RMP2's) after it and lib_08 (S_N2P's and
 libsnd VM_N2P's), and in `.bss` lib_08's (libsnd VM_F's and VM_G's commons,
-then VM_INIT's own `_ss_spu_vm_rec`) between lib_06's and lib_10's. The heap's globals are in
-`.bss` by a section attribute (`HEAP_DATA`, `lib/psyq/src/heap/heap.h`):
-GCC 2.8.1 writes a global without an initializer as a common symbol, which
-`ld` allocates in `.sbss` (up to 8 bytes) or after every object's `.bss`, and
-the pad layer's (built with maspsx, which writes a common symbol as `.bss`
-where the file ends) don't need one.
+then VM_INIT's own `_ss_spu_vm_rec`) between lib_06's and lib_10's. The heap's globals
+(`heap_mode`, `heap_failed`, `heap_first`, `heap_stats`, declared in
+`lib/psyq/src/heap/heap.h`) are commons psylink allocated right after the
+heap's object, as Sony's ("Commons" below): `lib/psyq/src/heap/heap_comm.s`
+writes them out where the executables have them (GCC 2.8.1 writes a global
+without an initializer as a common symbol, which `ld` allocates in `.sbss`
+up to 8 bytes or after every object's `.bss`). The pad layer's (built with
+maspsx, which writes a common symbol as `.bss` where the file ends) don't
+need that. Both executables' heap is the same source and the same names,
+linked from `lib/psyq/src/heap/` (as libsn SNMAIN and libgpu FONT are).
 
 `tools/psyq_cmp.py TARGET OBJECT ADDRESS` compares a module's object with the
 original executable from where the module starts, but for what its relocations

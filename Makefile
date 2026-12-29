@@ -155,8 +155,8 @@ $(INPUT_GNU): MODULE_CFLAGS :=
 # cc1: split addresses, which 2.7.2 hasn't, and 2.7.2's loop optimizer, which
 # 2.9x's isn't (docs/libraries.md).
 PSYQ_CC1_281 := tools/gcc-2.8.1-psx/cc1
-HEAP_MODULES := build/langimg/lib/psyq/langimg/heap/heap.o build/langimg/lib/psyq/langimg/heap/calloc.o \
-                build/sces/lib/psyq/sces/heap/heap.o
+HEAP_MODULES := build/langimg/lib/psyq/src/heap/heap.o build/langimg/lib/psyq/src/heap/calloc.o \
+                build/sces/lib/psyq/src/heap/heap.o
 $(HEAP_MODULES): MODULE_CC1 := $(PSYQ_CC1_281)
 $(HEAP_MODULES): $(PSYQ_CC1_281)
 # The boot executable's copy of the pad layer (but its padcom) is an older
@@ -169,7 +169,7 @@ $(INPUT_281): MODULE_GCC := 2.8.1-psx
 $(INPUT_281): $(PSYQ_CC1_281)
 # But the largest free block, an object of its own, with GCC 2.95.2's cc1 and
 # -fno-schedule-insns2: 2.8.1 folds _ramsize + 0x80000000 into a subu.
-HEAP_LARGEST := build/langimg/lib/psyq/langimg/heap/largest.o build/sces/lib/psyq/sces/heap/largest.o
+HEAP_LARGEST := build/langimg/lib/psyq/src/heap/largest.o build/sces/lib/psyq/src/heap/largest.o
 $(HEAP_LARGEST): MODULE_CC1 := $(call gcc_dir,2.95.2-psx)/cc1
 $(HEAP_LARGEST): MODULE_CFLAGS := -fno-schedule-insns2
 $(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
@@ -191,7 +191,7 @@ $(filter %/intr.o %/vsync.o,$(PSYQ_ETC_MODULES)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # FntPrint's last loop compares with, where the original loads it again),
 # and SYS, with the pre970318 cc1 too (970404's allocates the registers of
 # SetGraphQueue, DrawOTag and the transfers' statics otherwise).
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o build/$(t)/lib/psyq/$(t)/libgpu/sys.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
+$(foreach t,langimg sces,build/$(t)/lib/psyq/src/libgpu/font.o build/$(t)/lib/psyq/$(t)/libgpu/sys.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libcd's with libcd's -O2; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
 # config/gnu.txt).
 # libsn's _OP_NEW, which Sony assembled with ASPSX (one before 2.50: its li an
@@ -233,7 +233,7 @@ build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
 # VM_N2P without note2pitch (0x4C bytes before it):
 $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): PSYQ_TEXT_PAD := 12
 build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: PSYQ_TEXT_PAD := 4
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o): PSYQ_TEXT_PAD := 12
+$(foreach t,langimg sces,build/$(t)/lib/psyq/src/libgpu/font.o): PSYQ_TEXT_PAD := 12
 $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpress/libpress.o): PSYQ_TEXT_PAD := 8
 build/langimg/lib/psyq/langimg/libpad/padentry.o: PSYQ_TEXT_PAD := 8
 build/sces/lib/psyq/sces/libpad/padentry.o: PSYQ_TEXT_PAD := 12
@@ -434,7 +434,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/system.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
-	$(BUILD)/sces/lib/psyq/sces/libsn/snmain.o \
+	$(BUILD)/sces/lib/psyq/src/libsn/snmain.o \
 	$(BUILD)/sces/lib/psyq/src/libsn/op_dele.o \
 	$(BUILD)/sces/lib/psyq/src/libsn/new_han.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/cdrom.o \
@@ -461,7 +461,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libetc/intr_vb.o \
 	$(BUILD)/sces/lib/psyq/sces/libetc/intr_dma.o \
 	$(BUILD)/sces/lib/psyq/sces/libetc/vmode.o \
-	$(BUILD)/sces/lib/psyq/sces/libgpu/font.o \
+	$(BUILD)/sces/lib/psyq/src/libgpu/font.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/sys.o \
 	$(BUILD)/sces/lib/psyq/src/libgpu/sys_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/e03.o \
@@ -573,8 +573,9 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_stm.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/vs_vtc.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_itc.o \
-	$(BUILD)/sces/lib/psyq/sces/heap/heap.o \
-	$(BUILD)/sces/lib/psyq/sces/heap/largest.o \
+	$(BUILD)/sces/lib/psyq/src/heap/heap.o \
+	$(BUILD)/sces/lib/psyq/src/heap/heap_comm.o \
+	$(BUILD)/sces/lib/psyq/src/heap/largest.o \
 	$(BUILD)/sces/lib/psyq/src/libapi/c58.o \
 	$(BUILD)/sces/lib/psyq/src/libapi/c68.o \
 	$(BUILD)/sces/lib/psyq/src/libapi/c73.o \
@@ -715,7 +716,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/strutil.o \
 	$(BUILD)/langimg/src/langimg/vlc.o \
 	$(BUILD)/langimg/src/langimg/helpers.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libsn/snmain.o \
+	$(BUILD)/langimg/lib/psyq/src/libsn/snmain.o \
 	$(BUILD)/langimg/lib/psyq/src/libsn/op_dele.o \
 	$(BUILD)/langimg/lib/psyq/src/libsn/op_new.o \
 	$(BUILD)/langimg/lib/psyq/src/libsn/new_han.o \
@@ -742,7 +743,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libetc/intr_dma.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libetc/vmode.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libgpu/ext.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libgpu/font.o \
+	$(BUILD)/langimg/lib/psyq/src/libgpu/font.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libgpu/sys.o \
 	$(BUILD)/langimg/lib/psyq/src/libgpu/sys_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/msc00.o \
@@ -805,9 +806,10 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_srmd.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_rmp0.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_rmp2.o \
-	$(BUILD)/langimg/lib/psyq/langimg/heap/heap.o \
-	$(BUILD)/langimg/lib/psyq/langimg/heap/calloc.o \
-	$(BUILD)/langimg/lib/psyq/langimg/heap/largest.o \
+	$(BUILD)/langimg/lib/psyq/src/heap/heap.o \
+	$(BUILD)/langimg/lib/psyq/src/heap/heap_comm.o \
+	$(BUILD)/langimg/lib/psyq/src/heap/calloc.o \
+	$(BUILD)/langimg/lib/psyq/src/heap/largest.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/c58.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/c68.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/c73.o \

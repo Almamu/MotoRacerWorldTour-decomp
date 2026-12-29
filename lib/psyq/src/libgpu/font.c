@@ -4,7 +4,7 @@
  * FntLoad, FntOpen, FntFlush), and the release's data whole, so what only
  * those functions use is global here, which keeps cc1 from dropping it. The
  * module that includes this names the data as its executable has it
- * (FONT_STREAMS, ...).
+ * (font_streams, ...).
  *
  * Adapted from psy-q-decomp's src/gpu/font.c (VERSION 37 on), with its
  * font_kanjiclut.h and font_bitmap.h
@@ -55,10 +55,10 @@ typedef struct {
     int autosize;
 } FntStream;
 
-FntStream FONT_STREAMS[8] = {{{0, 0, 0, 0, 0, 0}}};
-int FONT_COUNT = 0;   /* the streams open */
-int FONT_DUMP_ID = 0; /* SetDumpFnt's */
-u_short FONT_CLUT[] = {
+FntStream font_streams[8] = {{{0, 0, 0, 0, 0, 0}}};
+int font_count = 0;   /* the streams open */
+int font_dump_id = 0; /* SetDumpFnt's */
+u_short font_clut[] = {
     0x0000, 0xFFFF, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -82,7 +82,7 @@ u_short FONT_CLUT[] = {
     0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x0000, 0x0000,
 };
-u_char FONT_BITMAP[] = {
+u_char font_bitmap[] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x10, 0x11, 0x00, 0x00, 0x11, 0x11, 0x01, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0x01, 0x00,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -212,15 +212,15 @@ u_char FONT_BITMAP[] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x01,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
-int FONT_USED = 0; /* the buffers' characters handed out */
-char *FONT_DIGITS = "0123456789ABCDEF";
+int font_used = 0; /* the buffers' characters handed out */
+char *font_digits = "0123456789ABCDEF";
 
 /* The .bss: FntOpen's text and sprites (its function's statics in the
  * original), FntLoad's texture page and CLUT. */
-static char FONT_TEXT[0x400] __attribute__((unused));
-static SPRT_8 FONT_SPRITES[0x400] __attribute__((unused));
-static u_short FONT_TPAGE __attribute__((unused));
-static u_short FONT_CLUT_ID __attribute__((unused));
+static char font_text[0x400] __attribute__((unused));
+static SPRT_8 font_sprites[0x400] __attribute__((unused));
+static u_short font_tpage __attribute__((unused));
+static u_short font_clut_id __attribute__((unused));
 
 #define WriteChar(c) \
     font->buffer[font->written++] = (c); \
@@ -242,17 +242,17 @@ int FntPrint(const char *id, ...) {
     u_int ch;
 
     va_start(args, id);
-    if (LOW(id) < 0 || LOW(id) >= FONT_COUNT) {
+    if (LOW(id) < 0 || LOW(id) >= font_count) {
         f = (char *)id;
-        id = (const char *)FONT_DUMP_ID;
-        if (FONT_STREAMS[LOW(id)].buffer == 0) {
+        id = (const char *)font_dump_id;
+        if (font_streams[LOW(id)].buffer == 0) {
             return -1;
         }
     } else {
         f = va_arg(args, char *);
     }
 
-    font = &FONT_STREAMS[LOW(id)];
+    font = &font_streams[LOW(id)];
     if (font->written > font->capacity) {
         return -1;
     }
@@ -306,7 +306,7 @@ int FntPrint(const char *id, ...) {
             num = va_arg(args, int);
             do {
                 do {
-                    *--bufPtr = FONT_DIGITS[num % 16U];
+                    *--bufPtr = font_digits[num % 16U];
                     num /= 16U;
                     len++;
                 } while (len == 0);

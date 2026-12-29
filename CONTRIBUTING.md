@@ -106,8 +106,7 @@ clang-format sorts the `#include`s of each block, a block being the lines
 between blank lines or comments, and that can change the build: GCC
 writes a file's uninitialised globals in the order they were first
 declared (chunk_46's .sbss), and a wrapper in `lib/psyq/<target>/` that
-renames a module's functions (`names.h`) or includes two modules in the
-object's order needs that order. Where the order matters, give those
+includes two modules in the object's order needs that order. Where the order matters, give those
 includes a block of their own, with a comment saying why, rather than
 turning the sort off. Otherwise formatting only moves whitespace and line
 breaks; `make` still shows whether the bytes changed.
