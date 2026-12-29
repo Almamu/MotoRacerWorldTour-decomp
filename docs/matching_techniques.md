@@ -171,7 +171,7 @@ loop counter's life, and it swaps saved registers with a pointer).
 So does chunk_61: `SceneLayer::Draw` keeps its packet codes (0x04000000,
 0x66000000, 0x64000000, 0x01000000) and a draw mode mask in saved
 registers through its tile loops.
-So does chunk_46 (was chunk_47): `TrackSectionWalk`'s first walk back keeps its -1 in `$s1`
+So does chunk_46 (was chunk_47): `TrackSection::Walk`'s first walk back keeps its -1 in `$s1`
 (288 off to 243, nothing else in the chunk changing).
 The sound engine (`lib/sound`) has it for its whole library:
 `SndVoicesCollect`'s -1 and -2 (`FreeSlot`'s `ClearFlags`) reloaded into
@@ -1784,7 +1784,7 @@ hazard`). Group 3u's readings:
   So a variable set twice and initialised at its declaration, before
   the first call, has the lowest luid of the block and ends up at its
   top, above the parameters' copies; sched2 then breaks its ties with
-  them by that order. chunk_48's `TrackWalkToNext` (group D28c): the
+  them by that order. chunk_48's `TrackSections::WalkToNext` (group D28c): the
   original's `r = 1` (`addiu $t1, 1`, stored to `r`'s slot) comes after
   the prologue's `addu $fp, $a0`, ours before `sw $fp`. Declared after
   the first call it matched: a pseudo that crosses a call gets no
@@ -2030,7 +2030,7 @@ and with it a plain `Vector3 *px = &x;` before the first `Apply30` put
 which it hadn't done with `o` not `const` (7).
 Group D27 tried it again on the 24 parked functions then 60 aligned or
 closer (each pointer parameter alone and every pair): nothing moved
-closer. Only chunk_48's `TrackWalkToNext` (17 to 18-19 with `pt`, `dist`
+closer. Only chunk_48's `TrackSections::WalkToNext` (17 to 18-19 with `pt`, `dist`
 or both) and chunk_31's `CollProbeFloor` (4 to 6 with `c`) moved, both
 the wrong way.
 
@@ -2692,7 +2692,7 @@ struct passed by value is copied to a stack temporary, and that slot is
 freed at the end of the full expression. So two calls in one `||`
 expression copy their arguments to different slots, and the frame grows
 by one struct. In separate `if`s they share a slot. When the original
-copies the same struct to two places (chunk_46's `TrackSectionWalk`: a
+copies the same struct to two places (chunk_46's `TrackSection::Walk`: a
 position at 0x18 and 0x28), the calls are in one expression.
 
 **A conditional expression where an `if` keeps values in registers.**
@@ -3389,7 +3389,7 @@ copy), but local alloc gives `q` `$t0` (`$a0` to `$a3` are taken over
 its longer life), which moves every global after it (55 aligned).
 
 **Dead loads before a loop: `KEEP_LIVE` on the value.** chunk_48's
-`TrackWalkToNext` has `lw $t2, 0x138($sp)` (the stack parameter `x`) and
+`TrackSections::WalkToNext` has `lw $t2, 0x138($sp)` (the stack parameter `x`) and
 `addiu $v1, $zero, -1` after its first call that nothing reads. `KEEP_LIVE(x);`
 just before the init loop gives the first (reload loads the parameter for
 the asm's operand into `$t2`, as the original's); `KEEP_LIVE(-1)` gives
@@ -4291,7 +4291,7 @@ D71d).
   original passes a step of -1 or 1 to a callee taking an `s8` with a
   `sll`/`sra` by 24 at the call (the constants built as `lui $v1, 0xFF00`
   in the branches), the local is an `int`; an `s8` local is known to be
-  extended and goes as it is (chunk_48's `TrackWalkToNext`, 33 to 24
+  extended and goes as it is (chunk_48's `TrackSections::WalkToNext`, 33 to 24
   aligned, with the original's length).
 - **Bytes read through their word's address.** When the original reads a
   colour's first byte through `(k * 4 + 8) + a` and the next two through
@@ -4454,11 +4454,11 @@ D71d).
   original keeps them in saved registers, set before the calls that need
   them; `Vec31 *pn = &n;` (and `pa`, `pb` set together before the dot
   product's call) matched. The permuter found it.
-- **A table read through an inline.** `TrackPointEdges` reads the sine and
+- **A table read through an inline.** `TrackPathPoint::Edges` reads the sine and
   cosine of one angle and computes the entry's address twice (`t + i`, `i
   + t`); the permuter found an inline (`Sin47(a)`, `Cos47(a)`) gives that.
   Read straight into two locals, `int s = T[i].m_02; int c = T[i].m_00;`,
-  matched `TrackPointAhead`, where both use one address.
+  matched `TrackPathPoint::Ahead`, where both use one address.
 - **Block-local structs share a stack slot.** `ReplayPath::ReadFrame` zeroes a
   vector and an `SVECTOR` in the same 8 bytes of stack: two blocks, each
   with its own local.
@@ -7667,7 +7667,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   holds a parameter and then another value that never overlaps it, and
   global alloc gives a higher-priority value that register instead (the
   second value, a separate pseudo, didn't conflict with it), try the
-  parameter itself as the second variable. chunk_46's `TrackSectionWalk`:
+  parameter itself as the second variable. chunk_46's `TrackSection::Walk`:
   `end`, the point before `pt`, is also the walks' previous point (`end
   = cur;` in each walk); as one pseudo it outranks `pt` and conflicts
   with it, so `pt` falls to the original's `$s7` (with its walks as
@@ -7920,7 +7920,7 @@ and live ranges, which can push it ahead of others in the priority order.
 When the original has the second value in the same register, try a
 variable of its own: the two don't conflict, so global alloc can still
 give them one register, and the first one's priority drops (chunk_46's
-`TrackSectionWalk`, `m = -1` in place of `pt = -1`: 56 off to 19).
+`TrackSection::Walk`, `m = -1` in place of `pt = -1`: 56 off to 19).
 
 The same goes for a pointer walked twice: when the original's second
 walk is in the register of a value that dies just before it (a count),
@@ -8109,7 +8109,7 @@ compiled with the chunks' own cc1plus flags:
   the list and the result into other registers (33 of 35 off); with
   `l->m_80` written at each use it matched (the permuter's find).
 - **A parameter's value kept in the result's variable.** chunk_48's
-  `TrackWalkTo` reads `*pt` after a call and passes it to the next, whose
+  `TrackSections::WalkTo` reads `*pt` after a call and passes it to the next, whose
   result it then tests: the original copies the read into the argument
   register and puts the result where the read was (`int k = *pt; if (e) {
   k = f(e, k, ...);`). With `f(e, *pt, ...)` the read went straight into
@@ -10247,7 +10247,7 @@ as it was (19 aligned: an `la` kept whole); the flag changed one matched
 function of the chunk (`CModuleMenu::Destroy`, a `%lo` in a delay slot), so the
 chunk was cut at `CModuleMr3::Attach` (chunk_27b, as chunk_54b; joined again
 with split addresses and `gFrustum` through its small alias, now in chunk_27a). chunk_48 took
-`-fmove-all-movables` (no matched function changes; `TrackWalkToNext` 24 to
+`-fmove-all-movables` (no matched function changes; `TrackSections::WalkToNext` 24 to
 18 aligned). A flag that only helps parked code a little but changes
 matched functions (chunk_50's `-fno-gcse`, chunk_56's
 `-fno-rerun-cse-after-loop`, chunk_31's unsplit addresses) is left out.

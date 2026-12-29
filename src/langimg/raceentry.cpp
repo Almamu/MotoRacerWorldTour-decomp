@@ -136,7 +136,7 @@ void Race::SortPlaces(int unused) {
       if ((u8)(m - 1) < 2) {
         if (!f4 && !f30) {
           int lap = k->m_lap + 1;
-          TrackSection *e = TrackSectionAt(&m_sections, k->m_sec);
+          TrackSection *e = m_sections.SectionAt(k->m_sec);
 
           if (e) {
             register int n asm("$5") = k->m_pt; // the original's $a1
@@ -149,8 +149,7 @@ void Race::SortPlaces(int unused) {
               a[na++] = (lap << 29) | i;
               k->m_lapProgress = -2;
             } else if (k->m_pastLine >= 0) {
-              register int s asm("$6") =
-                  TrackSectionPoint(e, n)->m_step * 4; // its $a2
+              register int s asm("$6") = e->Point(n)->m_step * 4; // its $a2
               int d = k->m_pastLine;
 
               d = (d << 12) / s;

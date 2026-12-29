@@ -2209,20 +2209,20 @@ gAiSlowLineScale = 0x800CB474;
 // The track's sections and their points (chunks 46b, 48, include/langimg/race.h):
 // a point's edges, how far a place is ahead of it and its direction, a
 // section's points, whether a section is behind another, a walk along the
-// points to a place, and whether a place lies between two points. Plain
-// names: no class is known
-TrackPointEdges = 0x80070C10; // type:func
-TrackPointAhead = 0x80070CCC; // type:func
-TrackPointDir = 0x80070D54; // type:func
-TrackSectionPoint = 0x80070D98; // type:func
-TrackSectionFirst = 0x80070DB0; // type:func
-TrackSectionLast = 0x80070DD0; // type:func
-TrackLinkFind = 0x80070DF4; // type:func
-TrackSectionIsBehind = 0x80070E20; // type:func
-TrackSectionWalk = 0x80070E40; // type:func
-TrackSectionAt = 0x8007142C; // type:func
-TrackWalkTo = 0x80071464; // type:func
-TrackWalkToNext = 0x800716A0; // type:func
+// points to a place, and whether a place lies between two points: mostly
+// TrackPathPoint's, TrackSection's and TrackSections' methods (placeholder names)
+Edges__14TrackPathPointP7Vector3T1 = 0x80070C10; // type:func
+Ahead__14TrackPathPointP7Vector3 = 0x80070CCC; // type:func
+Dir__14TrackPathPointP7Vector3 = 0x80070D54; // type:func
+Point__12TrackSectioni = 0x80070D98; // type:func
+First__12TrackSection = 0x80070DB0; // type:func
+Last__12TrackSection = 0x80070DD0; // type:func
+FindLink__12TrackSectionP12TrackSectionPQ212TrackSection16TrackSectionLink = 0x80070DF4; // type:func
+IsBehind__12TrackSectionP12TrackSection = 0x80070E20; // type:func
+Walk__12TrackSectioniP7Vector3PiiiP14TrackPathPointii = 0x80070E40; // type:func
+SectionAt__13TrackSectionsi = 0x8007142C; // type:func
+WalkTo__13TrackSectionsPsT1P7Vector3PiSciiP14TrackPathPoint = 0x80071464; // type:func
+WalkToNext__13TrackSectionsPsT1P7Vector3Piii = 0x800716A0; // type:func
 TrackFindPointBehind = 0x80071994; // type:func
 TrackPointsAround = 0x80071BCC; // type:func
 gTrackAroundGuard1 = 0x800C8454;

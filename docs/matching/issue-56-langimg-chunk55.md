@@ -425,8 +425,8 @@ Two of the functions with nine saved registers, both parked:
 ## Group 4y (tries, nothing kept)
 
 - The sort of three checked on the range's register-only near misses
-  (chunk_46's `BikeSound::Update`, chunk_47's `TrackSectionWalk`, chunk_48's
-  `TrackWalkToNext` and `TrafficCar::Update`, chunk_49b's `CanimMove::Update`,
+  (chunk_46's `BikeSound::Update`, chunk_47's `TrackSection::Walk`, chunk_48's
+  `TrackSections::WalkToNext` and `TrafficCar::Update`, chunk_49b's `CanimMove::Update`,
   chunk_53's `ModelDrawCells`, this chunk's `Font::DrawEditing`, chunk_56's
   `ProgressGaugePlace`, `RacePanel::SetLapTimes` and `RacePanel::SetLapTime`): none of them
   differs in a block with two or three local quantities. The differences

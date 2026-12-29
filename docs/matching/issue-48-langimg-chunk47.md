@@ -12,7 +12,7 @@ helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, six small
-globals, `-fmove-all-movables` (for `TrackSectionWalk`'s loop constant; the other
+globals, `-fmove-all-movables` (for `TrackSection::Walk`'s loop constant; the other
 functions don't change with it).
 
 ## Notes
@@ -24,10 +24,10 @@ functions don't change with it).
   `SfxStopRace`, `SfxBikeUpdate`, `SfxSetVolume` and `SfxStaticInit`
   (whose two vtables are scalars too). `SfxGetVolume` matched with the
   shift written out.
-- **Sines and cosines.** `TrackPointEdges` reads both through inlines
+- **Sines and cosines.** `TrackPathPoint::Edges` reads both through inlines
   (`Sin47`, `Cos47`, found by the permuter): two address computations of
-  one entry. `TrackPointAhead` reads them straight into two locals.
-- **A loop that isn't rotated.** The list search (`TrackLinkFind`)
+  one entry. `TrackPathPoint::Ahead` reads them straight into two locals.
+- **A loop that isn't rotated.** The list search (`TrackSection::FindLink`)
   matched only as a `goto` loop.
 - **Static construction.** `SfxStaticInit` builds `gSndWorld` (two
   arrays of elements with empty constructors leave empty count-down
@@ -59,9 +59,9 @@ functions don't change with it).
 | `ReplayPath::Record` | matched (group D23c) | the recorder each tick: the original saves `$s5`, unused (a block move's fourth scratch) |
 | `ReplayPath::Play` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
 | `ReplayHist::FromDiff`, `ReplayHist::FromValue` | match | a history pushed, by sums or by differences |
-| `TrackPointEdges`, `TrackPointAhead`, `TrackPointDir` | match | points along an angle, a distance along it, its sine and cosine |
-| `TrackSectionPoint` to `TrackSectionIsBehind` | match | a list's elements, a key searched for |
-| `TrackSectionWalk` | matches | a walk along a list's points to the one level with a position (group D4) |
+| `TrackPathPoint::Edges`, `TrackPathPoint::Ahead`, `TrackPathPoint::Dir` | match | points along an angle, a distance along it, its sine and cosine |
+| `TrackSection::Point` to `TrackSection::IsBehind` | match | a list's elements, a key searched for |
+| `TrackSection::Walk` | matches | a walk along a list's points to the one level with a position (group D4) |
 
 ## Group B large functions, third pass
 
@@ -106,7 +106,7 @@ permuter found the re-read.
 
 ## Seventh wave, group 4
 
-- **`TrackSectionWalk`** (a walk along a list's points, forward or back, to
+- **`TrackSection::Walk`** (a walk along a list's points, forward or back, to
   the one a position is level with, with `TrackPointsAround` agreeing when
   asked) written and parked, 243 off. m2c can't structure it, so it's
   written with gotos in the original's block order. Each walk's entry
@@ -129,7 +129,7 @@ permuter found the re-read.
 
 ## Seventh wave, group 4, second pass
 
-`TrackSectionWalk` went from 243 off to 56. Only `pt`, `done` and the list
+`TrackSection::Walk` went from 243 off to 56. Only `pt`, `done` and the list
 are left, rotated among `$s5` to `$s7`. What helped:
 - **Statement order around the tests, for the delay slots.** The index
   steps come before the `done` test (`i++; if (done) goto fail;`), and so
@@ -151,7 +151,7 @@ gotos.
 
 ## Group 4, wave 4
 
-`TrackSectionWalk` went from 56 off to 19. The -1 the last three walks
+`TrackSection::Walk` went from 56 off to 19. The -1 the last three walks
 compare `r` with is a variable of its own (`m = -1;`), not `pt` set to -1:
 `pt` is dead in those walks, so `m` takes `pt`'s register (`$s7`) anyway,
 but `pt`'s own live range and references no longer include the walks', and
@@ -160,7 +160,7 @@ and `lo` swapped between `$s3` and `$s7`. Statement swaps, `do { } while
 (0)` wraps, copies of the parameters, and the goto walks written as loops
 (any of the three: 42 to 51 off) don't fix it.
 
-`TrackSectionWalk` (19 off) in the same wave: `pt` and `lo` are swapped
+`TrackSection::Walk` (19 off) in the same wave: `pt` and `lo` are swapped
 between `$s3` and `$s7`. Global alloc's dump (`--cflags=-dlg`) gives `pt`
 13 references over 174 insns and `lo` 7 over 456, so `pt` is allocated
 long before `lo`; in the original `lo` must come first. The goto walks
@@ -169,7 +169,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Wave 4, group 4 (tries, nothing kept)
 
-- `TrackSectionWalk` (19 off): `pt` must lose `$s3` to `end` (the stack
+- `TrackSection::Walk` (19 off): `pt` must lose `$s3` to `end` (the stack
   argument at 0x78, `regprio.py`'s pseudo 86, not `lo`: the name column is
   off by one there). `end` has 3 references over 68 insns (441) against
   `pt`'s 13 over 174 (2241). A `do { } while (0)` around the `f` test gives
@@ -195,7 +195,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
   and its block moves use `$t5`-`$t7` where ours use `$t4`-`$t6`: one
   more value live there in the original, which none of the pointer
   locals tried gave.
-- `TrackSectionWalk` (19 off, `pt` and `lo` swapped between `$s3` and
+- `TrackSection::Walk` (19 off, `pt` and `lo` swapped between `$s3` and
   `$s7`): the `dowhile` and `swap` sweeps change nothing.
 
 ## Group 4, wave 4o (tries, nothing kept)
@@ -256,7 +256,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4u (notes)
 
-- `TrackSectionWalk` (17 aligned): `tools/regprio.py` gives the allocation
+- `TrackSection::Walk` (17 aligned): `tools/regprio.py` gives the allocation
   order: `pt` (13 refs over 174) takes `$s3` before `l` (1532) and `end`
   (441), sharing it with `prev`. The original's `pt` in `$s7` and `end`
   in `$s3` mean `pt` came after `l` there and overlapped `prev`; neither
@@ -264,7 +264,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4v (tries, nothing kept)
 
-- `TrackSectionWalk` (17 aligned): the original's `pt` in `$s7` shares it
+- `TrackSection::Walk` (17 aligned): the original's `pt` in `$s7` shares it
   with `m`, so `pt` must stay dead in the walks where `m` lives; a later
   use to lengthen `pt`'s life would make the two conflict. `end` has to
   be allocated before `pt` (then `pt` conflicts with it in `$s3` and
@@ -275,7 +275,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4w (tries, nothing kept)
 
-- `TrackSectionWalk` (17 aligned): nested `do { } while (0)`s around the
+- `TrackSection::Walk` (17 aligned): nested `do { } while (0)`s around the
   `f` test, to weight `end`'s references by loop depth: one level gives
   `end` 5 references (1471), two 7 (2059), still under `pt`'s 2241, and
   every pseudo used in the test (`ok`, `step`, `p`, `cur`, `dist`) gains
@@ -292,7 +292,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
   around `e = o->m_E8 - o->m_E4;`, `old`'s store after `m_E4`'s, `t.vy`
   before `t.vx`. The sweep's third round put `t.vz = a.vz;` after the
   `ReplayHist::FromValue(&o->m_70, &t)` that reads it (63 aligned); dropped.
-- `TrackSectionWalk` (17 aligned): nothing.
+- `TrackSection::Walk` (17 aligned): nothing.
 
 ## Group 3aj: the player as the recorder's mirror
 
@@ -306,7 +306,7 @@ are not twins. Kept as it was.
 
 ## Group D4
 
-**`TrackSectionWalk` matches** (17 aligned before). The original's `$s3`
+**`TrackSection::Walk` matches** (17 aligned before). The original's `$s3`
 holds only `end` and the walks' previous point, and its `$s7` only `pt`
 and the walks' -1. With `prev` its own variable, global alloc took `pt`
 (priority 2241) before `end` (441) and gave it `$s3`, which `prev` held
@@ -314,7 +314,7 @@ without conflicting with it; no priority change could fix that, because
 `pt` needed a conflicting value already in `$s3`. Two changes together
 match it:
 - **the parameter `end` is the walks' previous point** (no `prev`): `end
-  = cur; cur = TrackSectionPoint(l, i); ...`. It is then one pseudo with 13
+  = cur; cur = TrackSection::Point(l, i); ...`. It is then one pseudo with 13
   references, allocated before `pt` and conflicting with it, so it keeps
   `$s3` and `pt` falls to `$s7`;
 - **the last three walks as `for (;;)` loops** like the first (the goto
