@@ -282,6 +282,14 @@ struct TrackPathPoint {
   u8 m_0E[2];
   u32 m_cams; // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28
               // odd (0x3F none)
+
+  // Point p's edges, at its half width to either side (f at its angle + 0x400,
+  // b the other way); either may be 0
+  void Edges(Vector3 *f, Vector3 *b);
+  // How far pos is ahead of point p, along its direction
+  int Ahead(Vector3 *pos);
+  // Point p's direction: (sin, 0, cos) of its angle (4.12)
+  void Dir(Vector3 *out);
 };
 // A section of the track (0x68 bytes; chunk_48's): its points, and the sections
 // around it
@@ -303,6 +311,18 @@ struct TrackSection {
     struct TrackSectionLink *m_next; // the next
     struct TrackSection *m_section;
   } m_ahead, m_behind; // the sections ahead, behind
+
+  TrackPathPoint *Point(int i); // its point i
+  TrackPathPoint *First();
+  TrackPathPoint *Last();
+  // Whether sec is one of the links' sections, from link n on
+  int FindLink(TrackSection *sec, TrackSection::TrackSectionLink *n);
+  // Whether sec is one of the sections behind s (its m_60)
+  int IsBehind(TrackSection *sec);
+  // A walk from point pt of section s to the point pos is level with
+  // (chunk_46b's comment)
+  int Walk(int pt, Vector3 *pos, int *dist, int step, int f,
+           TrackPathPoint *end, int hi, int lo);
 };
 // A point of a section: where a gate is (4 bytes)
 struct TrackPoint {
@@ -313,7 +333,7 @@ struct TrackPoint {
 // sections of points the bikes are placed along, and the gates the laps are
 // timed at, each a point of a section
 struct TrackSections {
-  TrackSection *m_sections; // TrackSectionAt's
+  TrackSection *m_sections; // TrackSections::SectionAt's
   u8 m_04[0x40];
   // The lap's segments (a section's m_segment): each one's share of the lap
   // and where it starts (Race::EntryLapProgress; 0x1000000 a lap)
@@ -332,6 +352,17 @@ struct TrackSections {
   s8 m_lineSegment; // the segment of the start section's points before the
                     // line (Race::EntryLapProgress)
   u8 m_10C[0xC];
+
+  // Section i of the track (0 for -1 or no sections)
+  TrackSection *SectionAt(int i);
+  // The point pos is level with, walked to from point *pt of section *sec (step
+  // points at a time, x: the sections' bounds, or -1) into the sections after
+  // or before when it runs off one end (TrackSections::WalkToNext, dir 1:
+  // after); *sec, *pt and *dist updated, 0 when it ends nowhere
+  int WalkTo(short *sec, short *pt, Vector3 *pos, int *dist, s8 step, int x,
+             int f, TrackPathPoint *end);
+  int WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist, int dir,
+                 int x);
 };
 // An entry's time and lap at a gate (8 bytes)
 struct RaceSplit {

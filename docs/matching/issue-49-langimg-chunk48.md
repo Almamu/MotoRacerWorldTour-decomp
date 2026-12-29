@@ -5,10 +5,10 @@ next section at 0x50 and the previous at 0x54, -1 at 2 for the track's
 ends) and groups of objects placed along them (`Group48`: the run's bikes
 in the race, objects of 0xCC bytes with a matrix at 0x14, a random seed
 at 4):
-- a section by index, or 0 (`TrackSectionAt`);
+- a section by index, or 0 (`TrackSections::SectionAt`);
 - a point found along the sections from a position, going back or on
   to the neighbouring section (`TrackFindPointBehind`, recursive), and three
-  more functions on the sections (`TrackWalkTo`, `TrackWalkToNext`,
+  more functions on the sections (`TrackSections::WalkTo`, `TrackSections::WalkToNext`,
   `TrackPointsAround`, still asm);
 - a group set up: its bikes in the race listed, its objects reset
   (`Traffic::Reset`); an object reset to its defaults, 0xCD filled, its
@@ -60,7 +60,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
     0x1000 and `memset` arguments in other registers (25 off).
   - `Traffic::Spawn` (a group's objects spawned): two pointers in
     swapped saved registers (57 off then, 9 after the seventh wave).
-- **Still asm.** `TrackWalkTo` (143 instructions), `TrackWalkToNext`
+- **Still asm.** `TrackSections::WalkTo` (143 instructions), `TrackSections::WalkToNext`
   (189), `TrackPointsAround` (148), `TrafficCar::Update` (654), `TrafficCar::Start`
   (177) and `Traffic::Update` (198), not tried.
 - **`Traffic::Update` (fifth pass)** matched as written, with the bikes'
@@ -75,9 +75,9 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 | Function | State | Notes |
 |---|---|---|
-| `TrackSectionAt` | matches | a section by index |
-| `TrackWalkTo` | asm | 143 instructions |
-| `TrackWalkToNext` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
+| `TrackSections::SectionAt` | matches | a section by index |
+| `TrackSections::WalkTo` | asm | 143 instructions |
+| `TrackSections::WalkToNext` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
 | `TrackFindPointBehind` | matches | a point found along the sections |
 | `TrackPointsAround` | matches | the planes through two sections (wave 5) |
 | `TrafficCar::Reset` | matches | an object reset (group 4, wave 4n: the identity row by row) |
@@ -92,7 +92,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Group B, more $fp functions
 
-- `TrackWalkToNext` (the nearest point searched in the sections linked ahead
+- `TrackSections::WalkToNext` (the nearest point searched in the sections linked ahead
   or behind) is parked at 171 off with the original's stack slots and
   calls. The candidates' table is cleared in an inline helper (as #289's
   rule says for the recomputed address), but our first walker still shares
@@ -101,12 +101,12 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Group 3
 
-- **`TrackWalkTo`** (a walk of `step` points from point `*pt` of section
-  `*sec` through `TrackSectionWalk`, into the sections ahead or behind through
-  `TrackWalkToNext` when it runs off an end; 0 and the largest distance when
+- **`TrackSections::WalkTo`** (a walk of `step` points from point `*pt` of section
+  `*sec` through `TrackSection::Walk`, into the sections ahead or behind through
+  `TrackSections::WalkToNext` when it runs off an end; 0 and the largest distance when
   it ends nowhere) matches. Its step is an `s8` (read with `lb` from the
   stack); the point read after the section lookup is kept in the variable
-  that then takes `TrackSectionWalk`'s result (`int k = *pt; if (e) { k =
+  that then takes `TrackSection::Walk`'s result (`int k = *pt; if (e) { k =
   f(e, k, ...);`); the section behind is read once through a local
   (`short *n = e->m_58.m_04; cs = *n; if (n)`), before its test.
 
@@ -309,8 +309,8 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4p
 
-- `TrackWalkToNext` from 33 aligned (186 instructions for 189) to 24 (189).
-  The step is an `int` local, not an `s8`: `TrackWalkTo` takes an `s8`,
+- `TrackSections::WalkToNext` from 33 aligned (186 instructions for 189) to 24 (189).
+  The step is an `int` local, not an `s8`: `TrackSections::WalkTo` takes an `s8`,
   and the original narrows the step at the call (`lui $v1, 0xFF00` or
   `0x0100` in the switch's arms, `sra $v0, $v1, 24` before the store). An
   `s8` local is known to be extended and is passed as it is. Left: the
@@ -322,7 +322,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4q
 
-- `TrackWalkToNext` (24 aligned): the two loads before the init loop
+- `TrackSections::WalkToNext` (24 aligned): the two loads before the init loop
   (`x` into `$t2`, a -1 into `$v1`) aren't the clear's unused parameters
   (`Clear48(c, x, -1)` with neither read: 24), a volatile read of `x`
   (35), a copy of `x` passed to the call (24), nor `-fmove-all-movables`
@@ -340,7 +340,7 @@ so the scheduler or register allocation moves it, not the source.
 
 - `-fmove-all-movables` on the whole chunk changes no matched function
   (the objects compared function by function), and takes
-  `TrackWalkToNext` from 24 to 18 aligned (172 off by position, the two
+  `TrackSections::WalkToNext` from 24 to 18 aligned (172 off by position, the two
   dead loads still missing); `TrafficCar::Update` and `TrafficCar::Start` don't
   move. With the flag, `Clear48(c, x, -1)` with its unused parameters (or
   read as the -1s), `x` and -1 copied into block locals, and `step = -1;`
@@ -391,7 +391,7 @@ so the scheduler or register allocation moves it, not the source.
     loads; as a field it may alias them, stays above them, and lands
     after the table's address as the original's. No position of the
     plain read in the source changed that (14 off).
-- `TrackWalkToNext` (24 aligned; the lead from `-fmove-all-movables`):
+- `TrackSections::WalkToNext` (24 aligned; the lead from `-fmove-all-movables`):
   not applied. With the flag it's 188 instructions for 189, and so is
   `-fno-rerun-loop-opt` alone (24 aligned); the 172 by position is the
   missing instruction shifting the rest. A `do { } while (0)` around the
@@ -403,14 +403,14 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `TrackWalkToNext` (24 aligned) and `TrafficCar::Update` (26): nothing better.
+- `TrackSections::WalkToNext` (24 aligned) and `TrafficCar::Update` (26): nothing better.
 
 ## Group 3ai: -fmove-all-movables
 
 A flag re-sweep: with `-fmove-all-movables` (most of chunks 15 to 56 have
-it) `TrackWalkToNext` goes from 24 to 18 aligned and `TrafficCar::Update` stays at
+it) `TrackSections::WalkToNext` goes from 24 to 18 aligned and `TrafficCar::Update` stays at
 26; compiled with it, every matched function's words stay the same (and
-`make` still matches), so the chunk now builds with it. `TrackWalkToNext`'s
+`make` still matches), so the chunk now builds with it. `TrackSections::WalkToNext`'s
 init loop written in the function rather than through `Clear48` is worse
 (47 aligned).
 
@@ -423,7 +423,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D2b
 
-- `TrackWalkToNext` from 18 to 17 aligned (172 to 41 by position: the
+- `TrackSections::WalkToNext` from 18 to 17 aligned (172 to 41 by position: the
   original's length now). The walkers' three pointers set right after
   `Clear48(c)`, before the switch on `dir`. Walking by an index instead
   (`c[w].sec = cs; ... w++`) has strength reduction set the three walkers
@@ -454,7 +454,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D11b (tries, nothing kept)
 
-`TrackWalkToNext` (17 aligned). `Clear48` in a `do { } while (0)` (alone
+`TrackSections::WalkToNext` (17 aligned). `Clear48` in a `do { } while (0)` (alone
 or in two), `x` copied into a local at the top, `step = -1` at its
 declaration: 17, 17, 17, 18 (168 by position). The `do` around
 `Clear48` and the three walkers' pointers: 27. `const` on each parameter:
@@ -511,7 +511,7 @@ builds `m.t`. Tried:
 
 ## Group D24b (tries, nothing kept)
 
-`TrackWalkToNext` (17 aligned). The two dead loads written as pinned
+`TrackSections::WalkToNext` (17 aligned). The two dead loads written as pinned
 locals before the init loop (`register int xd asm("$10") = x;` and a -1
 in `$3`, each kept by an empty `asm` reading it; a probe only) give the
 loads in the original's place, but the init loop keeps sharing its base
@@ -568,7 +568,7 @@ allocation.
 
 ## Group D28
 
-`TrackWalkToNext` (17 aligned), read again, not changed: the original's
+`TrackSections::WalkToNext` (17 aligned), read again, not changed: the original's
 `lw $t2, 0x138($sp)` before the init loop is dead, `$t2` being loaded
 again from 0x134 before its first use (0x800717B0's `beq $t2, $t1`), and
 so is the -1 in `$v1`. So they are the sets of two movables hoisted out
@@ -580,7 +580,7 @@ the next try is the register pressure in the walk, not the shape.
 
 ## Group D28b
 
-`TrackWalkToNext` from 17 aligned (41 by position) to 1 (3), still parked:
+`TrackSections::WalkToNext` from 17 aligned (41 by position) to 1 (3), still parked:
 - The walk by an index again (`c[w].sec`, `c[w].pt`, `&c[w].dist`,
   `w++`), with `w = 0;` just before the `for` rather than before the
   switch: loop.c then knows the biv starts at 0 and sets the three givs
@@ -610,8 +610,8 @@ the next try is the register pressure in the walk, not the shape.
 
 ## Group D28c
 
-`TrackWalkToNext` matches (1 aligned before) with `r` and `ends` declared
-after the first call (`TrackSection *e = TrackSectionAt(l, *sec); int r
+`TrackSections::WalkToNext` matches (1 aligned before) with `r` and `ends` declared
+after the first call (`TrackSection *e = TrackSections::SectionAt(l, *sec); int r
 = 1; int ends = 0;`). The prologue tie was sched2's luid rule: `t1 = 1`
 and `$fp = $a0` both ready, priority 1, and the later of the two in the
 stream goes later. That stream is sched1's output, where `r = 1` was at

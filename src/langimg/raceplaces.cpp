@@ -922,15 +922,15 @@ void CModuleMr3::RaceEntryFindSection(RaceEntry *b) {
     i = 0;
     while (!done && i < m_race->m_sections.m_count) {
       b->m_pt = 1;
-      e = TrackSectionPoint(TrackSectionAt(&m_race->m_sections, i),
-                            b->m_pt - 1);
-      if (TrackWalkTo(&m_race->m_sections, &i, &b->m_pt, &b->m_bike->m_pos,
-                      &b->m_pastLine, 1, (b->m_sec << 16) | b->m_pt, 1, e)) {
+      e = (m_race->m_sections.SectionAt(i))->Point(b->m_pt - 1);
+      if (m_race->m_sections.WalkTo(&i, &b->m_pt, &b->m_bike->m_pos,
+                                    &b->m_pastLine, 1,
+                                    (b->m_sec << 16) | b->m_pt, 1, e)) {
         b->m_sec = i;
         b->m_lastSec = i;
         b->m_lastPt = b->m_pt;
         done = 1;
-        b->m_pastEnd = TrackSectionAt(&m_race->m_sections, i)->m_segment == -1;
+        b->m_pastEnd = m_race->m_sections.SectionAt(i)->m_segment == -1;
       }
       i++;
     }

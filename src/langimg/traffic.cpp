@@ -49,8 +49,8 @@ extern int gTrafficScriptLane;
 extern int gTrafficScriptNext;
 }
 
-TrackSection *TrackSectionAt(TrackSections *l, int i) {
-  TrackSection *p = l->m_sections;
+TrackSection *TrackSections::SectionAt(int i) {
+  TrackSection *p = m_sections;
   TrackSection *r = 0;
 
   if (p && i != -1) {
@@ -60,11 +60,11 @@ TrackSection *TrackSectionAt(TrackSections *l, int i) {
 }
 
 /* A walk of step points from point *pt of section *sec, through
- * TrackSectionWalk, into the next or previous sections when it runs off one end
- * (TrackWalkToNext); *sec and *pt updated. 0 (and *dist the largest) when it
- * ends nowhere. */
-int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos,
-                int *dist, s8 step, int x, int f, TrackPathPoint *end) {
+ * TrackSection::Walk, into the next or previous sections when it runs off one
+ * end (TrackSections::WalkToNext); *sec and *pt updated. 0 (and *dist the
+ * largest) when it ends nowhere. */
+int TrackSections::WalkTo(short *sec, short *pt, Vector3 *pos, int *dist,
+                          s8 step, int x, int f, TrackPathPoint *end) {
   int r = 0;
   int lo = -1;
   int hi = -1;
@@ -74,17 +74,17 @@ int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos,
     hi = (u32)x >> 16;
   }
   if (*pt != -1) {
-    TrackSection *e = TrackSectionAt(l, *sec);
+    TrackSection *e = SectionAt(*sec);
     int k = *pt;
 
     if (e) {
-      k = TrackSectionWalk(e, k, pos, dist, step, f, end, hi, lo);
+      k = e->Walk(k, pos, dist, step, f, end, hi, lo);
 
       if (k != -1) {
         if (k == 0) {
           if (step <= 0) {
             *pt = 0;
-            if (TrackWalkToNext(l, sec, pt, pos, dist, 0, x)) {
+            if (WalkToNext(sec, pt, pos, dist, 0, x)) {
               r = 1;
             } else {
               r = *dist > 0;
@@ -95,7 +95,7 @@ int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos,
           }
         } else if (k == e->m_pointCount - 1 && step >= 0) {
           *pt = k;
-          if (TrackWalkToNext(l, sec, pt, pos, dist, 1, x)) {
+          if (WalkToNext(sec, pt, pos, dist, 1, x)) {
             r = 1;
           } else {
             short *n = &e->m_ahead.m_section->m_id;
@@ -104,7 +104,7 @@ int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos,
             cp = 0;
             cs = *n;
             if (n) {
-              if (TrackWalkToNext(l, &cs, &cp, pos, dist, 0, x) && *dist >= 0) {
+              if (WalkToNext(&cs, &cp, pos, dist, 0, x) && *dist >= 0) {
                 *pt = cp;
                 *sec = cs;
                 r = 1;
@@ -151,11 +151,11 @@ static inline void Clear48(Cand48 *c) {
 // reads (x into $t2, -1 into $v1) are kept by the KEEP_LIVEs below, the -1
 // pinned to $v1 (unpinned it takes $t1); no plainer source found gives them
 // (group D28b).
-int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
-                    int *dist, int dir, int x) {
+int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
+                              int dir, int x) {
   Cand48 c[16];
   short cs, cp;
-  TrackSection *e = TrackSectionAt(l, *sec);
+  TrackSection *e = SectionAt(*sec);
   int r = 1;
   int ends = 0;
   TrackSection::TrackSectionLink *k;
@@ -186,23 +186,23 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
       TrackSection *n;
 
       cs = k->m_section->m_id;
-      n = TrackSectionAt(l, cs);
+      n = SectionAt(cs);
       switch (dir) {
       case 0:
-        end = TrackSectionFirst(e);
+        end = e->First();
         step = -1;
         cp = n->m_pointCount - 1;
         break;
       case 1:
-        end = TrackSectionLast(e);
+        end = e->Last();
         cp = 0;
         step = 1;
         break;
       }
-      if (TrackWalkTo(l, &cs, &cp, pos, &c[w].dist, step, x, 1, end)) {
+      if (WalkTo(&cs, &cp, pos, &c[w].dist, step, x, 1, end)) {
         c[w].sec = cs;
         c[w].pt = cp;
-        ends = TrackSectionAt(l, cs)->m_segment != -1;
+        ends = SectionAt(cs)->m_segment != -1;
       }
       w++;
     }
@@ -211,7 +211,7 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
   min = 0x7FFFFFFF;
   for (i = 0; i < 16; i++) {
     if (c[i].dist >= 0 && c[i].sec != -1 && c[i].dist < min) {
-      if (!ends || TrackSectionAt(l, c[i].sec)->m_segment != -1) {
+      if (!ends || SectionAt(c[i].sec)->m_segment != -1) {
         min = c[i].dist;
         best = i;
       }
@@ -235,7 +235,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
   int t;
 
   do {
-    int r = TrackPointAhead(TrackSectionPoint(e, *pi), x);
+    int r = (e->Point(*pi))->Ahead(x);
 
     *pr = r;
     if (r < 0) {
@@ -274,7 +274,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
       e = e->m_next;
       e = e->m_prev;
       *pi = e->m_pointCount - 1;
-      *pr = TrackPointAhead(TrackSectionPoint(e, *pi), x);
+      *pr = (e->Point(*pi))->Ahead(x);
     } else if (deep) {
       TrackSection *p = e->m_next;
       int n = 0;
@@ -326,9 +326,9 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
   Vector3 d1, d2, n1, n2;
   int r = 0;
 
-  if (TrackPointAhead(a, &p) >= 0 && TrackPointAhead(b, &p) < 0) {
-    TrackPointEdges(a, &f1, &b1);
-    TrackPointEdges(b, &f2, &b2);
+  if (a->Ahead(&p) >= 0 && b->Ahead(&p) < 0) {
+    a->Edges(&f1, &b1);
+    b->Edges(&f2, &b2);
     {
       Vector3 t;
       Vector3 c;

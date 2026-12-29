@@ -494,58 +494,52 @@ void ReplayHist::FromValue(Vector3 *v) {
 }
 
 /* Point a's edges, at its half width to either side of it. */
-void TrackPointEdges(TrackPathPoint *a, Vector3 *f, Vector3 *b) {
+void TrackPathPoint::Edges(Vector3 *f, Vector3 *b) {
   Vector3 v;
-  int s = Sin47(a->m_angle + 0x400);
-  int c = Cos47(a->m_angle + 0x400);
+  int s = Sin47(m_angle + 0x400);
+  int c = Cos47(m_angle + 0x400);
 
-  v.vx = (s * a->m_halfWidth) >> 6;
+  v.vx = (s * m_halfWidth) >> 6;
   v.vy = 0;
-  v.vz = (c * a->m_halfWidth) >> 6;
+  v.vz = (c * m_halfWidth) >> 6;
   if (f) {
-    f->vx = a->m_x + v.vx;
+    f->vx = m_x + v.vx;
     f->vy = 0;
-    f->vz = a->m_z + v.vz;
+    f->vz = m_z + v.vz;
   }
   if (b) {
-    b->vx = a->m_x - v.vx;
+    b->vx = m_x - v.vx;
     b->vy = 0;
-    b->vz = a->m_z - v.vz;
+    b->vz = m_z - v.vz;
   }
 }
 
 /* How far p is ahead of a, along a's angle (4.12). */
-int TrackPointAhead(TrackPathPoint *a, Vector3 *p) {
-  int dx = p->vx - a->m_x;
-  int dz = p->vz - a->m_z;
-  int s = gSinCosTable[a->m_angle & 0xFFF][1];
-  int c = gSinCosTable[a->m_angle & 0xFFF][0];
+int TrackPathPoint::Ahead(Vector3 *p) {
+  int dx = p->vx - m_x;
+  int dz = p->vz - m_z;
+  int s = gSinCosTable[m_angle & 0xFFF][1];
+  int c = gSinCosTable[m_angle & 0xFFF][0];
 
   return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
-void TrackPointDir(TrackPathPoint *a, Vector3 *out) {
-  out->vx = gSinCosTable[a->m_angle & 0xFFF][1];
+void TrackPathPoint::Dir(Vector3 *out) {
+  out->vx = gSinCosTable[m_angle & 0xFFF][1];
   out->vy = 0;
-  out->vz = gSinCosTable[a->m_angle & 0xFFF][0];
+  out->vz = gSinCosTable[m_angle & 0xFFF][0];
 }
 
-TrackPathPoint *TrackSectionPoint(TrackSection *l, int i) {
-  return &l->m_points[i];
-}
+TrackPathPoint *TrackSection::Point(int i) { return &m_points[i]; }
 
-TrackPathPoint *TrackSectionFirst(TrackSection *l) {
-  return TrackSectionPoint(l, 0);
-}
+TrackPathPoint *TrackSection::First() { return Point(0); }
 
-TrackPathPoint *TrackSectionLast(TrackSection *l) {
-  return TrackSectionPoint(l, l->m_pointCount - 1);
-}
+TrackPathPoint *TrackSection::Last() { return Point(m_pointCount - 1); }
 
 /* Whether key is one of the links' sections, from n on. */
-int TrackLinkFind(TrackSection *o, TrackSection *key,
-                  TrackSection::TrackSectionLink *n) {
+int TrackSection::FindLink(TrackSection *key,
+                           TrackSection::TrackSectionLink *n) {
   int found = 0;
 
 next:
@@ -559,8 +553,8 @@ next:
   return found;
 }
 
-int TrackSectionIsBehind(TrackSection *o, TrackSection *key) {
-  return TrackLinkFind(o, key, &o->m_behind);
+int TrackSection::IsBehind(TrackSection *key) {
+  return FindLink(key, &m_behind);
 }
 
 /* A walk from point pt of section l to the point p is level with: *dist its
@@ -569,8 +563,8 @@ int TrackSectionIsBehind(TrackSection *o, TrackSection *key) {
  * walks' previous point), lo a point not to pass (then -1). Written in the
  * original's block order with gotos; each walk is a for (;;) whose -1 is
  * hoisted into a saved register by -fmove-all-movables. */
-int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step,
-                     int f, TrackPathPoint *end, int hi, int lo) {
+int TrackSection::Walk(int pt, Vector3 *p, int *dist, int step, int f,
+                       TrackPathPoint *end, int hi, int lo) {
   int r = -1;
   int done = 0;
   int i, j, d;
@@ -579,11 +573,11 @@ int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step,
   if (pt == -1) {
     goto out;
   }
-  cur = TrackSectionPoint(l, pt);
+  cur = Point(pt);
   if (!cur) {
     goto out;
   }
-  *dist = TrackPointAhead(cur, p);
+  *dist = cur->Ahead(p);
   if (f) {
     int ok = (*dist < 0 && step > 0 && TrackPointsAround(*p, end, cur)) ||
              (*dist >= 0 && step < 0 && TrackPointsAround(*p, cur, end));
@@ -619,8 +613,8 @@ int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step,
       int e;
 
       end = cur;
-      cur = TrackSectionPoint(l, j);
-      *dist = e = TrackPointAhead(cur, p);
+      cur = Point(j);
+      *dist = e = cur->Ahead(p);
       if (e >= 0 && (!f || TrackPointsAround(*p, cur, end))) {
         r = j;
       }
@@ -636,7 +630,7 @@ int TrackSectionWalk(TrackSection *l, int pt, Vector3 *p, int *dist, int step,
 
 fwd:
   d = *dist;
-  if (pt == l->m_pointCount - 1) {
+  if (pt == m_pointCount - 1) {
   none:
     r = -1;
     goto out;
@@ -649,15 +643,15 @@ fwd:
     goto b_found;
   }
 b_top:
-  if (i >= l->m_pointCount) {
+  if (i >= m_pointCount) {
     goto b_end;
   }
   if (i == lo) {
     done = 1;
     goto b_next;
   }
-  cur = TrackSectionPoint(l, i);
-  d = TrackPointAhead(cur, p);
+  cur = Point(i);
+  d = cur->Ahead(p);
 b_next:
   i++;
   if (done) {
@@ -671,7 +665,7 @@ b_end:
     goto none;
   }
 b_found:
-  if (i == l->m_pointCount - 1) {
+  if (i == m_pointCount - 1) {
     r = pt;
     *dist = d;
     goto out;
@@ -683,7 +677,7 @@ b_found:
     goto out;
   }
   for (;;) {
-    if (i >= l->m_pointCount) {
+    if (i >= m_pointCount) {
       goto out;
     }
     end = cur;
@@ -691,12 +685,12 @@ b_found:
       done = 1;
       goto c_next;
     }
-    cur = TrackSectionPoint(l, i);
-    d = TrackPointAhead(cur, p);
+    cur = Point(i);
+    d = cur->Ahead(p);
     if (d >= 0) {
-      if (i == l->m_pointCount - 1) {
+      if (i == m_pointCount - 1) {
         *dist = d;
-        r = l->m_pointCount - 1;
+        r = m_pointCount - 1;
         goto c_next;
       }
     } else if (!f || TrackPointsAround(*p, end, cur)) {
@@ -718,7 +712,7 @@ ahead:
   if (step < 0) {
     goto back;
   }
-  if (pt == l->m_pointCount - 1) {
+  if (pt == m_pointCount - 1) {
   found:
     r = pt;
     goto out;
@@ -731,7 +725,7 @@ ahead:
     goto out;
   }
   for (;;) {
-    if (i >= l->m_pointCount) {
+    if (i >= m_pointCount) {
       goto out;
     }
     end = cur;
@@ -739,12 +733,12 @@ ahead:
       done = 1;
       goto d_next;
     }
-    cur = TrackSectionPoint(l, i);
-    d = TrackPointAhead(cur, p);
+    cur = Point(i);
+    d = cur->Ahead(p);
     if (d >= 0) {
-      if (i == l->m_pointCount - 1) {
+      if (i == m_pointCount - 1) {
         *dist = d;
-        r = l->m_pointCount - 1;
+        r = m_pointCount - 1;
         goto d_next;
       }
     } else if (!f || TrackPointsAround(*p, end, cur)) {
@@ -781,8 +775,8 @@ back:
       done = 1;
       goto e_next;
     }
-    cur = TrackSectionPoint(l, i);
-    d = TrackPointAhead(cur, p);
+    cur = Point(i);
+    d = cur->Ahead(p);
     if (d < 0 && (!f || TrackPointsAround(*p, cur, end))) {
       r = i + 1;
       *dist = d;

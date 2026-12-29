@@ -669,9 +669,9 @@ int CModuleMr3::EntryPassGate(int k, RaceEntry *b) {
       s8 *e;
       int w;
 
-      TrackSectionAt(t, b->m_sec);
+      t->SectionAt(b->m_sec);
       g = &t->m_gates[b->m_nextGate];
-      if (!TrackSectionAt(t, g->m_sec)) {
+      if (!t->SectionAt(g->m_sec)) {
         b->m_nextGate--;
       }
       if (b->m_sec == g->m_sec && b->m_sec == b->m_lastSec &&

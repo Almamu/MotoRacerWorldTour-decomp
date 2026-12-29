@@ -37,7 +37,7 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
       pos.vy = py;
       pos.vz = pz;
     }
-    sec = TrackSectionAt(&m_race->m_sections, b->m_sec);
+    sec = m_race->m_sections.SectionAt(b->m_sec);
     k = b->m_pastEnd;
     if (TrackFindPointBehind(&m_race->m_sections, 1, &sec, &pt, &pos, &found,
                              &k)) {
@@ -46,19 +46,18 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
       b->m_pt = pt;
       b->m_pastEnd = k;
     }
-    a = TrackSectionAt(&m_race->m_sections, b->m_sec);
-    c = TrackSectionAt(&m_race->m_sections, b->m_lastSec);
+    a = m_race->m_sections.SectionAt(b->m_sec);
+    c = m_race->m_sections.SectionAt(b->m_lastSec);
     if (!b->m_crashing) {
       if (b->m_sec == b->m_lastSec) {
         if (b->m_pt != b->m_lastPt) {
           b->m_bits.m_back = b->m_pt < b->m_lastPt;
           if (((u32)b->m_flags >> 7) & 1) {
-            if (TrackSectionIsBehind(a, c) &&
-                (b->m_pt << 12) / a->m_pointCount < 0x333 &&
+            if (a->IsBehind(c) && (b->m_pt << 12) / a->m_pointCount < 0x333 &&
                 (b->m_lastPt << 12) / c->m_pointCount >= 0xCCD) {
               b->m_bits.m_back = 0;
             }
-          } else if (TrackSectionIsBehind(a, c) &&
+          } else if (a->IsBehind(c) &&
                      (b->m_lastPt << 12) / c->m_pointCount < 0x333 &&
                      (b->m_pt << 12) / a->m_pointCount >= 0xCCD) {
             b->m_bits.m_back = 1;
@@ -76,9 +75,9 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
 
     b->m_toLine = 0;
     sec0 = m_race->m_sections.m_gates[0].m_sec;
-    start = TrackSectionAt(&m_race->m_sections, sec0);
+    start = m_race->m_sections.SectionAt(sec0);
     pt0 = m_race->m_sections.m_gates[0].m_pt;
-    e = TrackSectionAt(&m_race->m_sections, b->m_sec);
+    e = m_race->m_sections.SectionAt(b->m_sec);
     first = 0;
     if (sec0 == b->m_sec) {
       if (b->m_pt >= pt0 && m_race->m_settings->m_gridLap) {
@@ -118,8 +117,8 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
     int lsec = b->m_lastSec;
 
     if (pt != -1 && sec != -1 && lpt != -1 && lsec != -1) {
-      TrackSection *a = TrackSectionAt(&m_race->m_sections, sec);
-      TrackSection *c = TrackSectionAt(&m_race->m_sections, lsec);
+      TrackSection *a = m_race->m_sections.SectionAt(sec);
+      TrackSection *c = m_race->m_sections.SectionAt(lsec);
 
       if (sec != lsec) {
         if (a->m_segment != -1 && c->m_segment != -1) {
@@ -158,14 +157,14 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
     int ahead = 1;
 
     if (l) {
-      TrackPathPoint *e = TrackSectionPoint(l, b->m_pt);
+      TrackPathPoint *e = l->Point(b->m_pt);
 
       if (e && b->m_bike) {
         Vector3 v, d;
         MATRIX *p = b->m_bike->m_matp;
 
         SetVec36(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
-        TrackPointDir(e, &d);
+        e->Dir(&d);
         ahead = (u32)Dot36(&d, &v) >> 31;
       }
     }

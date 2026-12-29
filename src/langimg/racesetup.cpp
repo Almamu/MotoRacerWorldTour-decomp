@@ -196,8 +196,7 @@ int CModuleMr3::RaceInit() {
   m_race->m_length = 0;
   r = m_race;
   if (r->m_sections.m_count > 0) {
-    TrackSection *h =
-        TrackSectionAt(&r->m_sections, r->m_sections.m_gates[0].m_sec);
+    TrackSection *h = r->m_sections.SectionAt(r->m_sections.m_gates[0].m_sec);
     TrackSection *e = h;
 
     do {
