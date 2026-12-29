@@ -625,21 +625,18 @@ DisplayHolder *DisplayTable::Get(int i) {
   return v;
 }
 
-// The table's constructor and destructor by their symbols, for the static
-// initializer and finalizer (ctors.s lists them; gDisplayTable is plain
-// storage, so GCC writes none of its own)
-DisplayTable *DisplayTableCtor51(DisplayTable *t) asm("__12DisplayTable");
-void DisplayTableDtor51(DisplayTable *t, int f) asm("_._12DisplayTable");
-
+// gDisplayTable's static finalizer and initializer (ctors.s lists them):
+// the table is plain storage, made and destroyed in place, the first time
+// and the last
 void DisplayTableStaticFini(void) {
   if (--gDisplayTableRefs == 0) {
-    DisplayTableDtor51(&gDisplayTable, 2);
+    gDisplayTable.~DisplayTable();
   }
 }
 
 void DisplayTableStaticInit(void) {
   if (++gDisplayTableRefs == 1) {
-    DisplayTableCtor51(&gDisplayTable);
+    new (&gDisplayTable) DisplayTable;
   }
 }
 
