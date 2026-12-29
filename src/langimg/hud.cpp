@@ -626,54 +626,38 @@ void HudFeed::SlotIn(HudFeedSlot *r, int a) {
 
 /* The file's data: the items' vtables (0x800C769C-0x800C7764), written at its
  * end. */
-// Their entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void ItemResetVt45(HudItem *o) asm("Reset__7HudItem");
-void ItemUpdateVt45(HudItem *o, int now) asm("Update__7HudItemi");
-int ItemDrawVt45(HudItem *o, int a) asm("Draw__7HudItemi");
-void ItemAddedVt45(HudItem *o) asm("Added__7HudItem");
-void ItemReleaseVt45(HudItem *o) asm("Release__7HudItem");
-int ItemIsUsedVt45(HudItem *o) asm("IsUsed__7HudItem");
-void ItemPlaceVt45(HudItem *o, Screen *s) asm("Place__7HudItemP6Screen");
-void TextResetVt45(HudText *o) asm("Reset__7HudText");
-void TextDrawVt45(HudText *o, int a) asm("Draw__7HudTexti");
-void TextReleaseVt45(HudText *o) asm("Release__7HudText");
-int TextIsUsedVt45(HudText *o) asm("IsUsed__7HudText");
-int TextDrawAtVt45(HudText *o, int a, short *h) asm("DrawAt__7HudTextiPs");
-void SpriteResetVt45(HudSprite *o) asm("Reset__9HudSprite");
-int SpriteDrawVt45(HudSprite *o, int a) asm("Draw__9HudSpritei");
-int SpriteIsUsedVt45(HudSprite *o) asm("IsUsed__9HudSprite");
+// Their entries are the methods (non-virtual: see hud.h)
 extern "C" {
-VtEntry gHudSpriteVtable_def[8] __asm__("gHudSpriteVtable") = {
+VtEntry gHudSpriteVtable[8] = {
     VT_NONE,
-    VT_FUNC(SpriteResetVt45),
-    VT_FUNC(ItemUpdateVt45),
-    VT_FUNC(SpriteDrawVt45),
-    VT_FUNC(ItemAddedVt45),
-    VT_FUNC(ItemReleaseVt45),
-    VT_FUNC(SpriteIsUsedVt45),
-    VT_FUNC(ItemPlaceVt45),
+    VT_FUNC(&HudSprite::Reset),
+    VT_FUNC(&HudItem::Update),
+    VT_FUNC(&HudSprite::Draw),
+    VT_FUNC(&HudItem::Added),
+    VT_FUNC(&HudItem::Release),
+    VT_FUNC(&HudSprite::IsUsed),
+    VT_FUNC(&HudItem::Place),
 };
-VtEntry gHudTextVtable_def[9] __asm__("gHudTextVtable") = {
+VtEntry gHudTextVtable[9] = {
     VT_NONE,
-    VT_FUNC(TextResetVt45),
-    VT_FUNC(ItemUpdateVt45),
-    VT_FUNC(TextDrawVt45),
-    VT_FUNC(ItemAddedVt45),
-    VT_FUNC(TextReleaseVt45),
-    VT_FUNC(TextIsUsedVt45),
-    VT_FUNC(ItemPlaceVt45),
-    VT_FUNC(TextDrawAtVt45),
+    VT_FUNC(&HudText::Reset),
+    VT_FUNC(&HudItem::Update),
+    VT_FUNC(&HudText::Draw),
+    VT_FUNC(&HudItem::Added),
+    VT_FUNC(&HudText::Release),
+    VT_FUNC(&HudText::IsUsed),
+    VT_FUNC(&HudItem::Place),
+    VT_FUNC(&HudText::DrawAt),
 };
-VtEntry gHudItemVtable_def[8] __asm__("gHudItemVtable") = {
+VtEntry gHudItemVtable[8] = {
     VT_NONE,
-    VT_FUNC(ItemResetVt45),
-    VT_FUNC(ItemUpdateVt45),
-    VT_FUNC(ItemDrawVt45),
-    VT_FUNC(ItemAddedVt45),
-    VT_FUNC(ItemReleaseVt45),
-    VT_FUNC(ItemIsUsedVt45),
-    VT_FUNC(ItemPlaceVt45),
+    VT_FUNC(&HudItem::Reset),
+    VT_FUNC(&HudItem::Update),
+    VT_FUNC(&HudItem::Draw),
+    VT_FUNC(&HudItem::Added),
+    VT_FUNC(&HudItem::Release),
+    VT_FUNC(&HudItem::IsUsed),
+    VT_FUNC(&HudItem::Place),
 };
 }
 
@@ -891,17 +875,13 @@ done:
   return r;
 }
 
-// The constructors and destructor by their symbols, for the static
-// initializer and finalizer (gHudTexts and gHudSprites are plain storage, so
-// GCC writes no initializer of its own)
-HudTextPool *HudTextPoolCtor45(HudTextPool *t) asm("__11HudTextPool");
-void HudTextPoolDtor45(HudTextPool *t, int f) asm("_._11HudTextPool");
-HudSprite *HudSpriteCtor45(HudSprite *o) asm("__9HudSprite");
-
+// The static initializer and finalizer: gHudTexts and gHudSprites are plain
+// storage (GCC writes no initializer of its own), made in place and destroyed
+// by their first and last users
 /* The last user gone, gHudTexts released. */
 void HudStaticFini(void) {
   if (--gHudUsers == 0) {
-    HudTextPoolDtor45((HudTextPool *)&gHudTextsSmall, 2);
+    ((HudTextPool *)&gHudTextsSmall)->~HudTextPool();
   }
 }
 
@@ -910,11 +890,11 @@ void HudStaticInit(void) {
   HudSprite *u;
 
   if (++gHudUsers == 1) {
-    HudTextPoolCtor45((HudTextPool *)&gHudTextsSmall);
+    new ((HudTextPool *)&gHudTextsSmall) HudTextPool;
   }
   if (++gHudSpriteUsers == 1) {
     for (u = (HudSprite *)&gHudSpritesSmall, i = 3; i != -1; i--, u++) {
-      HudSpriteCtor45(u);
+      new (u) HudSprite;
     }
   }
 }
@@ -928,7 +908,11 @@ int HudItem::IsUsed() { return 1; }
 /* The end of the HUD's file (chunk_44c and this chunk up to HudStaticInit,
  * its static initializer): its uninitialized globals, this file's .sbss
  * (0x800CB478; docs/data_map.md, ".bss"), defined under names of their own so
- * the order is theirs: gHudTexts and gHudSprites on 8 after a word. */
+ * the order is theirs: gHudTexts and gHudSprites on 8 after a word. GCC writes
+ * plain ones in the order the header declares them, before the storage
+ * (gHud, gHudUsers, gHudSpriteUsers, then gHudTexts: checked), and the two
+ * objects can't be defined with their classes (GCC would write their static
+ * initializer). */
 extern "C" {
 HudList *gHud_def asm("gHud");         // the items shown
 int gHudTexts_def[4] asm("gHudTexts"); // a HudTextPool
