@@ -718,7 +718,9 @@ chunk_59's `ScreenList::Place` (group D15): the two update loops' counts in
 `$v1`, the searches' in `$a1`, 8 aligned to a match with the cast on
 the first update loop's entry read (on both also matches; on the second
 only, or on neither, 3 aligned). A cast on every read of the loop keeps it, but then
-pins the reread below the counter's increment.
+pins the reread below the counter's increment. The real shape (#1617): each
+update loop read its count before the store that precedes it (`m_ots = 0`),
+not after; read after the store, PRE joined it to the searches'.
 
 The other way round, a field the original reloads after a call may be one
 the source simply reads in each test, PRE making the reload. A flags word

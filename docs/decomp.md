@@ -1337,10 +1337,10 @@ padding-inserting mutations off):
 | Scene::DrawButtons | the mode packet's `p += 2` | 38 | `gPacketNext = p + 2` (three forms), one pointer for both packets, the add through the global, an inline |
 | SceneKeyClear | (empty) before the store | 4 (lui first) | no temporary, `i--`, a pointer to the table or the entry, u32, permuter |
 
-`ScreenList::Place`'s count read through a volatile cast stays too: plain,
-the update loops' count joins the search loops' (96 instructions off); as
-`i < m_n` (a for or a while loop) 4 ($a1 for $v1); the search loops as
-while or for loops with a break, 112.
+`ScreenList::Place`'s count read through a volatile cast is gone (#1617):
+the update loops read the count before clearing `m_ots`, not after (after
+the store, GCSE's PRE made it one pseudo with the search loops' count, 96
+instructions off).
 
 ### Steering that stays
 
