@@ -43,6 +43,10 @@ void __builtin_vec_delete(void *p);
 
 #ifdef __cplusplus
 }
+
+/* Placement new (<new>'s): an object built in storage it was given, its
+ * constructor called with no test of the pointer */
+inline void *operator new(size_t, void *p) { return p; }
 #endif
 
 #endif

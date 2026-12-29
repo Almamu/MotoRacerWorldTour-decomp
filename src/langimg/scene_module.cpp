@@ -14,9 +14,6 @@
  * that followed it is chunk_24's (docs/data_map.md;
  * docs/matching/issue-24-langimg-chunk23.md). */
 
-#define VCALL(o, i)                                                            \
-  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-
 /* Its pages' object lists: their trees' tops found, their textures resolved. */
 void Scene::ResolveObjects() {
   int i;
@@ -141,14 +138,14 @@ int CModule::SetDisplay(int s) {
 
   if (m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
     m_display = s;
-    r = VCALL(this, 18);
+    r = VirtualDisplayOn();
   }
   return r;
 }
 
 /* Stops the state: the virtual call 19. */
 int CModule::ClearDisplay() {
-  VCALL(this, 19);
+  VirtualDisplayOff();
   m_display = -1;
   return 1;
 }
@@ -222,33 +219,31 @@ int CModule::Draw() { return 1; }
 // as C++ can't take a destructor's address
 void CModuleDeleteVt() asm("_._7CModule");
 // clang-format off
-#define VT23(fn) {0, 0, (int (*)(void *))fn}
 VtEntry gCModuleVtable[25] = {
-    {0, 0, 0},
-    VT23(CModuleDeleteVt),
-    VT23(&CModule::Create),
-    VT23(&CModule::Start),
-    VT23(&CModule::Draw),
-    VT23(&CModule::Frame),
-    VT23(&CModule::Stop),
-    VT23(&CModule::Destroy),
-    VT23(&CModule::Entry8),
-    VT23(&CModule::Entry9),
-    VT23(&CModule::Entry10),
-    VT23(&CModule::Entry11),
-    VT23(&CModule::Entry12),
-    VT23(&CModule::Entry13),
-    VT23(&CModule::Entry14),
-    VT23(&CModule::Entry15),
-    VT23(&CModule::Entry16),
-    VT23(&CModule::Entry17),
-    VT23(&CModule::DisplayOn),
-    VT23(&CModule::DisplayOff),
-    VT23(&CModule::Attach),
-    VT23(&CModule::Detach),
-    VT23(&CModule::SetActive),
-    VT23(&CModule::SetVisible),
-    VT23(&CModule::TakeInput),
+    VT_NONE,
+    VT_FUNC(CModuleDeleteVt),
+    VT_FUNC(&CModule::Create),
+    VT_FUNC(&CModule::Start),
+    VT_FUNC(&CModule::Draw),
+    VT_FUNC(&CModule::Frame),
+    VT_FUNC(&CModule::Stop),
+    VT_FUNC(&CModule::Destroy),
+    VT_FUNC(&CModule::Entry8),
+    VT_FUNC(&CModule::Entry9),
+    VT_FUNC(&CModule::Entry10),
+    VT_FUNC(&CModule::Entry11),
+    VT_FUNC(&CModule::Entry12),
+    VT_FUNC(&CModule::Entry13),
+    VT_FUNC(&CModule::Entry14),
+    VT_FUNC(&CModule::Entry15),
+    VT_FUNC(&CModule::Entry16),
+    VT_FUNC(&CModule::Entry17),
+    VT_FUNC(&CModule::DisplayOn),
+    VT_FUNC(&CModule::DisplayOff),
+    VT_FUNC(&CModule::Attach),
+    VT_FUNC(&CModule::Detach),
+    VT_FUNC(&CModule::SetActive),
+    VT_FUNC(&CModule::SetVisible),
+    VT_FUNC(&CModule::TakeInput),
 };
-#undef VT23
 // clang-format on

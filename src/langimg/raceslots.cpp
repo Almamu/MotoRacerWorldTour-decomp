@@ -118,10 +118,6 @@ static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
               (int)g->m_world->m_blocks, f);
 }
 
-extern "C" {
-void func_8004B4B0_28(void) asm("RacePostModules");
-}
-
 char *Mr3LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = (char **)((u8 *)&gTrackShortNames + (i << 2));
@@ -620,10 +616,13 @@ int RaceChooseTrack(void) {
 // The word after its jump table
 extern "C" const int D_800B7544 __attribute__((section(".rodata"))) = 0;
 
-void RaceStart(void) {
-  if (RaceChooseTrack()) {
-    func_8004B4B0_28();
+int RaceStart(void) {
+  int r = RaceChooseTrack();
+
+  if (r) {
+    r = RacePostModules();
   }
+  return r;
 }
 
 int gMr3BufferSizes = 0;
@@ -844,7 +843,7 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
 
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, this);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
-  r = RaceStartI();
+  r = ::RaceStart();
   gGameShowRecords = 1;
   return r;
 }

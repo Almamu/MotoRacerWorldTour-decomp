@@ -37,13 +37,6 @@
 HudSprite *HudSpriteCtor28(HudSprite *o) asm("__9HudSprite");
 #include "psyq.h"
 
-// A module's virtual calls (its vtable is m_vtable)
-#define VCALL(o, i)                                                            \
-  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALL1(o, i, a)                                                        \
-  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
-
 extern "C" {
 extern char gCModuleMr3Name[];
 extern int gMr3PadHandlers;
@@ -197,7 +190,7 @@ CModuleMr3::~CModuleMr3() {
  * others'. */
 int CModuleMr3::DisplayOn() {
   Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = VCALL1(this, 20, 1);
+  int r = VirtualAttach(1);
 
   if (r) {
     int n = 1;
@@ -233,11 +226,11 @@ int CModuleMr3::DisplayOn() {
 }
 
 int CModuleMr3::DisplayOff() {
-  int v = VCALL(this, 21);
+  int v = VirtualDetach();
   int r = 0;
 
   if (v) {
-    r = this->CModule::DisplayOff() != 0;
+    r = CModule::DisplayOff() != 0;
   }
   return r;
 }
@@ -281,7 +274,7 @@ int CModuleMr3::Attach(int f) {
   } else {
     k = p->m_screens.m_layout;
   }
-  if (this->SetLayout(1, k, 0, 1, 0x16, 0x10)) {
+  if (SetLayout(1, k, 0, 1, 0x16, 0x10)) {
     ScreenList *g = &p->m_screens;
     int s = g->m_layout;
     int *bc = m_viewScreen;
@@ -377,7 +370,7 @@ int CModuleMr3::Attach(int f) {
     RaceFontsInit();
   }
   if (!r) {
-    VCALL(this, 21);
+    VirtualDetach();
   }
   return r;
 }
@@ -417,7 +410,7 @@ void CModuleMr3::Detach() {
       m_feeds[i] = 0;
     }
   }
-  this->CModuleKeep::Detach();
+  CModuleKeep::Detach();
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
@@ -442,7 +435,7 @@ void CModuleMr3::Stop() {
   // Entry 26 (CModuleMr3::FreeBikes), called as void: as int, its function and
   // table swap registers
   ((void (*)(void *))m_vtable[26].m_func)((u8 *)this + m_vtable[26].m_delta);
-  this->CModuleKeep::Stop();
+  CModuleKeep::Stop();
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
@@ -470,7 +463,7 @@ void CModuleMr3::Destroy() {
   gModels = m_models;
   D_800CBE90 = m_7C;
   D_800CBE94 = m_80;
-  this->CModuleKeep::Destroy();
+  CModuleKeep::Destroy();
 }
 
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
