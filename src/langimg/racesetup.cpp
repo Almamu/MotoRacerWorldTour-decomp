@@ -39,10 +39,9 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
 extern "C" {
 
-extern int gMr3MotoXItem[];                // "n_motoX"
-extern int gPicAspects;                    // a table of ints, declared small
-extern int gRaceFont0[];                   // the fonts
-extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
+extern int gMr3MotoXItem[]; // "n_motoX"
+extern int gPicAspects;     // a table of ints, declared small
+extern int gRaceFont0;      // the fonts, a table declared small to cc1: one la
 extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)
@@ -61,13 +60,10 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
 extern "C" {
 // An 11-byte name ("n_curmotoX", gMr3CurMotoXItem, copied as a block): only
 // this file copies it so
-struct Name38 {
+struct ItemName {
   s8 m_00[11]; // only written, never read
 };
-// An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
-// base)
-#define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
-extern Name38 gMr3CurMotoXItem_38 asm("gMr3CurMotoXItem"); // "n_curmotoX"
+extern ItemName gMr3CurMotoXItem; // "n_curmotoX"
 void SfxBikeSetup(int i, struct RaceEntry *b);
 extern int gMr3SetupStaticUsers;
 // mr3.h's Mr3Static, declared as a word: in .sbss, reached through $gp
@@ -77,8 +73,15 @@ void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 }
 
-int func_80044D0C__ret(CModuleMr3 *o,
-                       Mr3RaceArgs *c) __asm__("Start__11CModuleKeepi");
+// CModuleKeep::Start by its symbol, declared returning int: as module.h's
+// (void) call, the m_80 store before it takes $a2 for $v0
+int CModuleKeepStartInt(CModuleMr3 *o,
+                        Mr3RaceArgs *c) __asm__("Start__11CModuleKeepi");
+// An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
+// base)
+static inline CobjetMotoHumain *EntryBike(RaceEntry *e) {
+  return (CobjetMotoHumain *)e->m_bike;
+}
 
 // Starts a race: the module's tables, the replay, the bikes and their places,
 // the ghost, the background colour. What matched it: the background colour
@@ -272,17 +275,17 @@ void CModuleMr3::PlacesLayout() {
   m_picFont2 = 2;
   s = (int)Text(0x37);
   {
-    int *f = &(&gRaceFont0_s)[m_picFont1];
+    int *f = &(&gRaceFont0)[m_picFont1];
 
     m_picLinesFrom.vx = -((Font *)*f)->TextWidth((char *)s);
   }
   i = 2;
   m_picLinesFrom.vy = m_picLinesTo.vy = m_picTo.vy + m_picTo.pad + 2;
   m_picLinesTo.pad = m_picTo.vy;
-  m_picLinesFrom.pad = -(*(u8 *)(&gRaceFont0_s)[m_picFont2] * 2);
+  m_picLinesFrom.pad = -(*(u8 *)(&gRaceFont0)[m_picFont2] * 2);
   for (; i >= 0; i--) {
-    m_pics[i].m_font1 = (void *)(&gRaceFont0_s)[m_picFont1];
-    m_pics[i].m_font2 = (void *)(&gRaceFont0_s)[m_picFont2];
+    m_pics[i].m_font1 = (void *)(&gRaceFont0)[m_picFont1];
+    m_pics[i].m_font2 = (void *)(&gRaceFont0)[m_picFont2];
     m_pics[i].m_line1 = (char *)s;
     m_pics[i].m_line2Dx = 0;
     if (i >= 3) {
@@ -413,7 +416,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   D_800CBE90 = m_7C;
   m_startCount = 0;
   D_800CBE94 = m_80;
-  func_80044D0C__ret(this, c);
+  CModuleKeepStartInt(this, c);
   m_race->m_laps = c->m_laps;
   {
     VtEntry *v = (VtEntry *)&m_vtable[25];
@@ -483,11 +486,11 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   }
   m_race->MakeBikes();
   for (int i = 0; i < 5; i++) {
-    Name38 name;
+    ItemName name;
     void *x;
     CobjetMotoHumain *m;
 
-    name = gMr3CurMotoXItem_38;
+    name = gMr3CurMotoXItem;
     name.m_00[9] = '1' + i;
     x = ((CobjetList *)m_objects)->Find((const char *)&name, 10);
     if (x) {
@@ -498,7 +501,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
       b = RaceGetEntry(m_race, i);
 
       if (b && (((u32)b->m_flags >> 6) & 1)) {
-        m = BIKE38(b);
+        m = EntryBike(b);
       }
       if (m) {
         ((Cobjet *)x)->SetMatrix(m->m_matp, 0);
@@ -523,7 +526,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
       RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[i]);
 
       if (b) {
-        CobjetMotoHumain *m = BIKE38(b);
+        CobjetMotoHumain *m = EntryBike(b);
 
         if ((u32)(run->m_settings->m_discipline - 1) < 3 && gGameTrack != 16 &&
             gGameTrack != 17 && gGameMode != 4) {
@@ -551,13 +554,13 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
 
     n = 0;
     i = 0;
-    motor = BIKE38(e)->m_motor;
+    motor = EntryBike(e)->m_motor;
     b = run->m_entries;
     for (; i < 5; b++, i++) {
       if ((b->m_flags & 0x7E) == 0x44) {
         ((MotoAi *)b->m_bike)->Setup(this, b, n);
         n++;
-        BIKE38(b)->m_topSpeed = motor->m_topSpeed;
+        EntryBike(b)->m_topSpeed = motor->m_topSpeed;
       }
     }
   }
@@ -669,7 +672,7 @@ void Mr3SetupStaticInit(void) {
 
 /* chunk_38's name, the last of this file's .data (0x800C6AD4): its 11 bytes
  * copied as a block */
-char gMr3CurMotoXItem[11] = "n_curmotoX";
+ItemName gMr3CurMotoXItem = {"n_curmotoX"};
 
 /* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), under
  * names of their own so the order is theirs: Mr3SetupStaticInit's users count,
