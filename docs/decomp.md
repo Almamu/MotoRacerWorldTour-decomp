@@ -973,6 +973,115 @@ check` makes sure every `.s` in `src/` is linked or included by a source.
 Sony's libraries' hand-written code (SNMAIN, the BIOS call stubs, ...) is
 source too, `lib/psyq/src/<library>/*.s` (docs/libraries.md, "Modules in C").
 
+## Inline asm left
+
+#1517 took the inline asm out of the game's C and C++ wherever plain code
+gives the same bytes. What's left is listed here. Each site has a comment
+saying what changes without it. `tools/asm_count.py` (CI) keeps the count
+from growing; config/asm_count.txt holds main's.
+
+| kind (tools' count) | before (ccec4100) | after |
+|---|---:|---:|
+| `tools/asm_count.py` (every `asm`/`__asm__`) | 1071 | 406 |
+| asm labels on data (`_def`, views) | 351 | 149 |
+| asm labels on functions: plain / mangled / destructors / vtables | 63 / 210 / 29 / 37 | 1 / 2 / 1 / 1 |
+| `SECOND_NAME` (`.set`) | 153 | 124 |
+| register variables pinned | 156 | 139 |
+| asm statements in code | 29 | 21 |
+| asm macros defined (gte.h, match.h, mulshift.h, ui.h, per file) | 179 | 72 |
+| `OPAQUE` / `KEEP_LIVE` (+`_G`) / `DELAY_SLOT_BARRIER` / `CLOBBER_REG` / `RETURN_V0` | 48 / 35 / 21 / 5 / 3 | 46 / 33 / 20 / 5 / 3 |
+| `#define`s in src/ | 225 | 31 |
+| `#define`s in include/ (not counting guards; gte.h gained the per-file GTE copies) | 75 | 113 |
+| `static inline` helpers in src/ | 483 | 264 |
+
+### What stays, by reason
+
+- **The GTE, through `include/gte.h`.** These macros are the game's
+  equivalent of Sony's `inline_c.h`/`gtemac.h`: commands by mnemonic (no
+  `.word` encodings), and register moves. Each is defined once and used by
+  every file. They stay by design.
+- **Asm the original wrote by hand inside C:**
+  - `mulshift.h`'s `MULSHIFT` (an `ori`/`sub` pair: GCC never emits `sub`).
+  - `SQR64`/`SQRU64`: two `nop`s between `mult` and `mflo`, where there is
+    no hazard.
+  - The `mult`/`mflo` pairs MatRotation(V) keeps between its GTE
+    statements.
+  - `SPAD_STACK` (spadstack.h), which sets `$sp`.
+  - render.cpp's `$t9` RenderState (`lui $25`): GCC never gives `$t9` to a
+    local.
+  - render.cpp's `.include "clip_polygon_plane.s"`.
+- **Divides whose moves the original schedules apart:**
+  - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
+    TimeSplit), strutil.cpp's `DIV74`, racebikes.cpp's `DIV39` and
+    mulshift.h's `DIVU`/`MULTU`/`MFHI` (MathDiv64).
+  - A constant divisor in C becomes a reciprocal multiply.
+  - A variable divisor gives a real `divu`, but GCC 2.91's cc1plus emits the
+    `divu` and both `mflo`/`mfhi` as one insn. The original puts loads or a
+    store between them.
+- **lwl/swl on three bytes:** ui.h's `ADD_PRIM`/`ADD_PRIM_X`, an ordering
+  table's 24-bit link. C gives an `lwl`/`lwr` pair, and the SDK's masks give
+  more instructions.
+- **Register pins, `OPAQUE`, `KEEP_LIVE`, `DELAY_SLOT_BARRIER`,
+  `CLOBBER_REG`, `RETURN_V0`:**
+  - Each one, removed alone, changes its function by 4 to 560 lines.
+  - Every helper swept all of them.
+  - The permuter ran 30-45 min on the C functions with the fewest
+    differences (MenuCurveDraw, ProgressGaugeDraw, MapMarkersSort,
+    RndFaceIsFront, WorldDraw, CardDirRead, Mr3CameraChase, the frustum's
+    six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
+    (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
+    frustum.cpp, one in anim.cpp); the rest got no closer than 25-1140.
+  - Many are in C++ methods, which the permuter takes only through a C
+    rewrite (docs/workflow.md).
+- **Second names into objects** (`SECOND_NAME`, `.globl`, `*Small` views):
+  - gGameState's fields (gamestate.cpp), gTimer's (timer.cpp),
+    gModuleRunner's, gFrustum's, the HUD's and the dashboard's. The -G8
+    readers in other files reach these words as small data (one `la` or
+    `lw` through `$gp`). A field of the large object would be a split
+    address in the reader.
+  - The objects' own methods reach the same words as offsets from `this`
+    (`GameState::Reset` stores this+0x173C, the Timer constructor
+    this+0x40). So they are one object, not separate globals.
+  - The original must have had an alias C can't write: a symbol inside an
+    object, declared small to its readers.
+- **Data under a second name for order or storage** (`_def`, `_tab`):
+  - .bss is written in the order of first declaration. Where a header
+    declares the globals out of the file's order, or another file's header
+    comes first, the definition takes a fresh name.
+  - Storage for an object whose class has a constructor (gTimer,
+    gModuleRunner, gFrustum, gDisplayTable, the HUD's pools) is raw bytes
+    under its name. Defined as the class, GCC would write a static
+    initializer the original doesn't have.
+- **Vtables** (`_vt.*`):
+  - Hand-laid tables stay where GCC's own would differ: section, order (GCC
+    writes a file's tables in the reverse of the classes' order), or
+    entries.
+  - Entries for destructors stay by symbol: C++ can't take a destructor's
+    address.
+  - Entries for virtual methods stay by symbol: `&Class::Virtual` in a
+    table isn't a constant.
+  - Non-virtual entries are `&Class::Method` (`-Wno-pmf-conversions`).
+- **Prototypes under a mangled or second name** (the "To" vector
+  functions aren't among them any more: they are Vector3's by-value
+  operators, whose hidden return pointer is the old destination in `$a0`,
+  #1572 and #1586):
+  - A destructor called with the caller's flags (`_._5CName`,
+    `_._7CModule`: `p->~T()` passes 2).
+  - `FrustumInit` (`__7Frustum`): a real constructor makes GCC build
+    CModuleMr3's member frustums before its body, where the original builds
+    them after. CModuleMr3 probably had real member constructors.
+  - `memset` declared void (raceslots.cpp).
+
+### Macros that stay (no asm)
+
+`ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
+macros: an inline function reads its argument once, and the code differs.
+Likewise ui.h's `XY` (like the SDK's `setXY0`), screenlist's and movie.cpp's
+`DITHER_*` loop bodies, `SPLIT_HALVES`/`NORMALIZE_15` (they change their
+arguments in place), `SET_CLASS_ENTRY`, `LANGUAGE_SPRINTF`, `SET_BIKE_NAME`,
+`VEC_COPY` and the vtable-shape macros `CANIM_VTABLE`/`COBJET_VTABLE`. Each
+is commented at its definition.
+
 ## Shifting
 
 The build matches only where everything sits at the original's address, but
