@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-// The scripts' expressions (chunk_67's evaluator, ScriptEval): a list of
+// The scripts' expressions (chunk_67's evaluator, Script::Eval): a list of
 // values and operations run on a stack, with their variables. The scenes
 // (chunks 20-21) run them for their conditions and values. No class is
 // known, so the names are plain.
@@ -44,6 +44,16 @@ struct ScriptVars {
   u8 m_0C[8];
   int m_count;   // 0x14: how many variables
   int m_fnCount; // 0x18: how many functions
+
+  // The slot of the variable whose value is at p, or 0
+  ScriptSlot *SlotOf(int *p) {
+    ScriptSlot *r = 0;
+
+    if (p >= m_values && p < m_values + m_count) {
+      r = &m_slots[p - m_values];
+    }
+    return r;
+  }
 };
 // A script: its operations and variables
 struct Script {
@@ -51,20 +61,10 @@ struct Script {
   int m_error;   // the error
   int m_opCount; // how many operations
   ScriptVars *m_vars;
+
+  // The value its operations leave (m_error set on an error; vecmath.cpp)
+  int Eval();
 };
-
-// The value s's operations leave (s->m_04 set on an error)
-int ScriptEval(Script *s);
-}
-
-// The slot of v's variable whose value is at p, or 0
-inline ScriptSlot *ScriptSlotOf(ScriptVars *v, int *p) {
-  ScriptSlot *r = 0;
-
-  if (p >= v->m_values && p < v->m_values + v->m_count) {
-    r = &v->m_slots[p - v->m_values];
-  }
-  return r;
 }
 
 #endif

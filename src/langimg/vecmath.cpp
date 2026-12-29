@@ -23,7 +23,7 @@ extern u16 gAcosTable[]; // an arc cosine table
 void GameInitHook(void);
 }
 
-int ScriptEval(Script *s) {
+int Script::Eval() {
   int vals[256];
   int n = 0;
   ScriptOp ents[256];
@@ -32,50 +32,50 @@ int ScriptEval(Script *s) {
   u16 t;
   int k;
 
-  for (i = 0; i < s->m_opCount; i++) {
-    if (s->m_ops[i].m_op != 0 && s->m_ops[i].m_op != 18) {
+  for (i = 0; i < m_opCount; i++) {
+    if (m_ops[i].m_op != 0 && m_ops[i].m_op != 18) {
       if (ents[n - 1].m_kind == 2) {
-        ScriptSlot *sl = ScriptSlotOf(s->m_vars, (int *)ents[n - 1].m_value);
+        ScriptSlot *sl = m_vars->SlotOf((int *)ents[n - 1].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
-      if ((u32)(s->m_ops[i].m_op - 2) >= 2 && ents[n - 2].m_kind == 2) {
-        ScriptSlot *sl = ScriptSlotOf(s->m_vars, (int *)ents[n - 2].m_value);
+      if ((u32)(m_ops[i].m_op - 2) >= 2 && ents[n - 2].m_kind == 2) {
+        ScriptSlot *sl = m_vars->SlotOf((int *)ents[n - 2].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
     }
-    switch (s->m_ops[i].m_op) {
+    switch (m_ops[i].m_op) {
     case 0:
-      switch (s->m_ops[i].m_kind) {
+      switch (m_ops[i].m_kind) {
       case 2:
-        v = *(int *)s->m_ops[i].m_value;
+        v = *(int *)m_ops[i].m_value;
         break;
       case 3:
       case 4:
-        v = s->m_ops[i].m_value;
+        v = m_ops[i].m_value;
         break;
       }
       vals[n] = v;
-      ents[n] = s->m_ops[i];
+      ents[n] = m_ops[i];
       n++;
       break;
     case 17:
       vals[n - 1] = *(int *)vals[n - 1];
       break;
     case 1:
-      if (s->m_ops[i].m_kind == 1) {
-        ScriptFn *f = (ScriptFn *)s->m_ops[i].m_value;
+      if (m_ops[i].m_kind == 1) {
+        ScriptFn *f = (ScriptFn *)m_ops[i].m_value;
         int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
         int k;
 
-        vals[n - ((ScriptFn *)s->m_ops[i].m_value)->m_argc] = r;
+        vals[n - ((ScriptFn *)m_ops[i].m_value)->m_argc] = r;
         k = n + 1;
-        n = k - ((ScriptFn *)s->m_ops[i].m_value)->m_argc;
+        n = k - ((ScriptFn *)m_ops[i].m_value)->m_argc;
       }
       break;
     case 18:
@@ -102,13 +102,13 @@ int ScriptEval(Script *s) {
           ents[0].m_value = x;
           break;
         }
-        sl = ScriptSlotOf(s->m_vars, (int *)ents[0].m_value);
+        sl = m_vars->SlotOf((int *)ents[0].m_value);
         if (sl) {
           sl->m_set = 1;
         }
         return *(int *)ents[0].m_value;
       }
-      s->m_error = 3;
+      m_error = 3;
       return 0;
     case 8:
       vals[n - 2] = vals[n - 2] + vals[n - 1];
@@ -180,7 +180,7 @@ int ScriptEval(Script *s) {
   }
   return vals[0];
 unset:
-  s->m_error = 4;
+  m_error = 4;
   return 0;
 }
 
