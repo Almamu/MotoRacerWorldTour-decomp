@@ -39,7 +39,7 @@ extern "C" {
 // Selects the display's screen i (its vtable's entry 14, DisplaySelectScreen)
 #define DISPLAY_SELECT(d, i)                                                   \
   do {                                                                         \
-    VtEntry *_vt = (d)->m_vt;                                                  \
+    VtEntry *_vt = DISPLAY_VT((d));                                                  \
     ((int (*)(void *, int))_vt[14].m_func)((char *)(d) + _vt[14].m_delta, i);  \
   } while (0)
 

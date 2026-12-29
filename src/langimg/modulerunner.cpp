@@ -27,7 +27,7 @@ struct Zero26 {
   ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 // The display's (its vtable is m_vt)
 #define VCALLD(o, i)                                                           \
-  (((int (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
+  (((int (*)(void *))DISPLAY_VT((o))[i].m_func)((char *)(o) + DISPLAY_VT((o))[i].m_delta))
 #define VCALLV(o, i)                                                           \
   (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) +                   \
                                                (o)->m_vtable[i].m_delta))

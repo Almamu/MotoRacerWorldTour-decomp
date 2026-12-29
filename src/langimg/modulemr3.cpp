@@ -40,8 +40,8 @@
   (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
 #define VCALLD1(o, i, a)                                                       \
-  (((int (*)(void *, int))(o)->m_vt[i].m_func)(                                \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
+  (((int (*)(void *, int))DISPLAY_VT((o))[i].m_func)(                                \
+      (char *)(o) + DISPLAY_VT((o))[i].m_delta, a))
 
 extern "C" {
 extern char gCModuleMr3Name[];
@@ -224,7 +224,7 @@ void CModuleMr3Delete(CModuleMr3 *o, int f) {
 /* Each frustum given its screen's lens: the players', the race's, then the
  * others'. */
 int CModuleMr3DisplayOn(CModuleMr3 *o) {
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
   int r = VCALL1(o, 20, 1);
 
   if (r) {
@@ -245,7 +245,7 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
       i--;
     } while (i >= 0);
     FrustumSetLens(&gFrustum,
-                   &ScreenListGet(&p->m_screens, o->m_viewScreen[0])->m_lens);
+                   &p->m_screens.Get(o->m_viewScreen[0])->m_lens);
     for (i = 2; i >= 0; i--) {
       if (i < n || i == 2) {
         if (i == 2) {
@@ -296,7 +296,7 @@ static inline int Ratio27(int a, int b) { return a / b; }
 // priority), and its argument stores scheduled otherwise.
 int CModuleMr3Attach(CModuleMr3 *o, int f) {
   int r = 0;
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
   int k;
 
   if (f) {
@@ -351,7 +351,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     }
     gWidescreen = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
-      CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
+      CameraLens *t = &g->Get(bc[n])->m_lens;
 
       if (gWidescreen) {
         t->m_aspectScale = Ratio27(0x30000, 36);
@@ -385,23 +385,22 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     ModelTableSetZScales(o->m_models, o->m_race->m_settings->m_viewFar[s],
                          o->m_race->m_settings->m_modelFarFlagged);
     if (p->m_kind == 6) {
-      DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
-                          (VSyncHook)RumbleVSync, 0);
+      (gDisplayTable.GetDisplay(o->m_display))->SetVSyncHook((VSyncHook)RumbleVSync, 0);
       r = 1;
       RumbleReset(&o->m_rumble);
     }
     {
-      int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)
+      int k = gDisplayTable.GetDisplay(o->m_display)
                   ->m_screens.m_layout;
       int fog = o->m_race->m_settings->m_viewFov[k];
-      Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[0]);
+      Screen *t = gDisplay->m_screens.Get(o->m_viewScreen[0]);
 
       fog <<= 13;
       fog /= 360;
       BackdropSetView(o->m_backdrop, 0, t, fog);
       if (o->m_race->m_mode & 0xA8) {
         BackdropSetView(o->m_backdrop, 1,
-                        ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[1]),
+                        gDisplay->m_screens.Get(o->m_viewScreen[1]),
                         fog);
       }
     }
@@ -438,8 +437,7 @@ extern char gVrmFileFormat[];
 void CModuleMr3Detach(CModuleMr3 *o) {
   int i;
 
-  DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display), 0,
-                      0);
+  (gDisplayTable.GetDisplay(o->m_display))->SetVSyncHook(0, 0);
   VSync(0);
   RumbleStop(&o->m_rumble);
   VSync(0);

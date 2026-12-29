@@ -322,7 +322,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
   int m = 16;
   VtEntry *v;
 
-  e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_args[0])
+  e->m_38 = gDisplayTable.GetDisplay(*(int *)o->m_args[0])
                 ->m_screens.m_layout;
   n = HeapLargestFree() - m;
   s = g->m_world->m_blockCount << 2;
@@ -343,7 +343,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     gRndSplitLength = 190;
   }
   n = HeapLargestFree() - m;
-  v = gDisplay->m_vt; // entry 12: the packets' buffer allocated
+  v = DISPLAY_VT(gDisplay); // entry 12: the packets' buffer allocated
   ((int (*)(void *, int))v[12].m_func)((char *)gDisplay + v[12].m_delta,
                                        (n / 2) & ~3);
   return 1;
@@ -364,7 +364,7 @@ int RaceSlotsEnd(void) {
   TrackRecordsDraw(0);
   VrmFree();
   d = gDisplay;
-  ((int (*)(void *))d->m_vt[13].m_func)((u8 *)d + d->m_vt[13].m_delta); // freed
+  ((int (*)(void *))DISPLAY_VT(d)[13].m_func)((u8 *)d + DISPLAY_VT(d)[13].m_delta); // freed
   return 1;
 }
 
@@ -874,11 +874,11 @@ char *TrackPictureFileName(int k) {
 
 // A virtual call of the display by the vtable's offset
 #define VCALL29(o, off)                                                        \
-  (((VtEntry *)((u8 *)(o)->m_vt + (off)))                                      \
-       ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta))
+  (((VtEntry *)((u8 *)DISPLAY_VT((o)) + (off)))                                      \
+       ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)DISPLAY_VT((o)) + (off)))->m_delta))
 #define VCALL29A(o, off, v)                                                    \
-  (((int (*)(void *, int))((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_func)(     \
-      (u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
+  (((int (*)(void *, int))((VtEntry *)((u8 *)DISPLAY_VT((o)) + (off)))->m_func)(     \
+      (u8 *)(o) + ((VtEntry *)((u8 *)DISPLAY_VT((o)) + (off)))->m_delta, v))
 extern "C" {
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
     gRecordNoShortText[];

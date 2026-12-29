@@ -822,7 +822,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
   if ((gGameStateBits >> 4) & 1) {
     d = gProgressGauge;
     if (!(r->m_race->m_mode & 0xA8)) {
-      e = ScreenListGet(&o->m_screens, r->m_panelScreen[0]);
+      e = o->m_screens.Get(r->m_panelScreen[0]);
       {
         // A workaround: the bottom, the right and the height pinned to the
         // original's registers (as pseudos the height is tied to the bottom's
@@ -843,8 +843,8 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
         d[3] = h;
       }
     } else {
-      e = ScreenListGet(&o->m_screens, r->m_hudScreen[0]);
-      f = ScreenListGet(&o->m_screens, r->m_viewScreen[0]);
+      e = o->m_screens.Get(r->m_hudScreen[0]);
+      f = o->m_screens.Get(r->m_viewScreen[0]);
       if (gSettingsSplitMode == 1) {
         int w = e->m_top;
 

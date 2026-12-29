@@ -132,7 +132,7 @@ int main(void) {
   GameInit();
   GameSetup();
   func_800A1B4C();
-  gDisplay = DisplayTableGetDisplay(&gDisplayTable, 0);
+  gDisplay = gDisplayTable.GetDisplay(0);
   for (;;) {
     ModuleRunnerFrame68(&gModuleRunnerS, i++);
   }

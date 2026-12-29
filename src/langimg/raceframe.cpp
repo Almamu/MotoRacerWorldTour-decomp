@@ -479,8 +479,8 @@ void Mr3DrawShadows(CModuleMr3 *o) {
        c++, j++, f++) {
     if (*f & 1) {
       Display *g = gDisplay;
-      ((int (*)(void *, int))g->m_vt[14].m_func)(
-          (char *)g + g->m_vt[14].m_delta, *c);
+      ((int (*)(void *, int))DISPLAY_VT(g)[14].m_func)(
+          (char *)g + DISPLAY_VT(g)[14].m_delta, *c);
       RaceEntry *b = o->m_race->m_entries;
       int i;
 
@@ -574,7 +574,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
   if (!st->m_human || !st->m_motorKind) {
     return;
   }
-  vt = g->m_vt;
+  vt = DISPLAY_VT(g);
   s = ((Screen * (*)(void *, int)) vt[14].m_func)(
       (char *)g + vt[14].m_delta,
       o->m_hudScreen[i]); // the screen selected

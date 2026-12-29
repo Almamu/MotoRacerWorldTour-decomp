@@ -277,7 +277,7 @@ void MenuLoadClose(Scene *m) {
     g = gDisplay;
     g->m_x = CardTaskData(o)->m_settings.m_screenX;
     g->m_y = CardTaskData(o)->m_settings.m_screenY;
-    DisplayApplySettings(g);
+    g->ApplySettings();
     SoundSettingsApply(&d->m_sound);
   }
   d->m_pageButton[2] = 3;
@@ -408,9 +408,9 @@ void CardDrawGauge(CardTask *o, int x, int y, int w) {
     // sched1, and the load (priority 3) goes above the adjustment (4). The
     // display is then live over the load and takes $t0.
     register void (*f)(void *, int) asm("$2") =
-        (void (*)(void *, int))g->m_vt[14].m_func;
+        (void (*)(void *, int))DISPLAY_VT(g)[14].m_func;
 
-    f((char *)g + g->m_vt[14].m_delta, 0);
+    f((char *)g + DISPLAY_VT(g)[14].m_delta, 0);
   }
   {
     // The first packet in a block-local pointer: local alloc gives it $a0
@@ -1021,7 +1021,7 @@ void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
       o->m_screenX = -10;
     }
     g->m_x = o->m_screenX;
-    DisplayApplySettings(g);
+    g->ApplySettings();
   }
 }
 
@@ -1036,7 +1036,7 @@ void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
       o->m_screenX = 20;
     }
     g->m_x = o->m_screenX;
-    DisplayApplySettings(g);
+    g->ApplySettings();
   }
 }
 
@@ -1051,7 +1051,7 @@ void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
       o->m_screenY = 0;
     }
     g->m_y = o->m_screenY;
-    DisplayApplySettings(g);
+    g->ApplySettings();
   }
 }
 
@@ -1066,7 +1066,7 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
       o->m_screenY = 40;
     }
     g->m_y = o->m_screenY;
-    DisplayApplySettings(g);
+    g->ApplySettings();
   }
 }
 
@@ -1094,7 +1094,7 @@ void MenuScreenPosClose(Scene *m, int b) {
   }
   g->m_x = o->m_screenX;
   g->m_y = o->m_screenY;
-  DisplayApplySettings(g);
+  g->ApplySettings();
   InputSetPortCount(2);
 }
 
@@ -1361,7 +1361,7 @@ int GameSetup(void) {
       }
     }
     int t =
-        DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
+        gDisplayTable.Find(gDisplayTable.Get(0));
     gGameDemo = 0;
     gGameBonus = -1;
     gCardPagesDisplay = t;

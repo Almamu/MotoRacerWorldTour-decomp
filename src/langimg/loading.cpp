@@ -135,14 +135,9 @@ int GameInit(void) {
   CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
   D_800C9D3C = on;
   ModuleRunnerTick(&gModuleRunner, 1);
-  g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200,
-                        0x100, 6);
-  DisplayTableAdd(&gDisplayTable, g);
-  DisplayMakeScreens(g->m_display, 0xE, 2, 8, 4, g->m_display->m_width,
-                     g->m_display->m_height, on, 0x44, 2, 0, 2, 0, 7, on, 2, on,
-                     2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0,
-                     2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800,
-                     0xC0);
+  g = new DisplayHolder(-1, -1, 0x200, 0x100, 6);
+  gDisplayTable.Add(g);
+  g->m_display->MakeScreens(0xE, 2, 8, 4, g->m_display->m_width, g->m_display->m_height, on, 0x44, 2, 0, 2, 0, 7, on, 2, on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
   gDisplay = g->m_display;
   SetGeomScreen(0x100);
   OpenMainArchive();

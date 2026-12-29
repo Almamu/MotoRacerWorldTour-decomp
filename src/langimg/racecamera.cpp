@@ -66,7 +66,7 @@ void MatRotationSV_31_29(void *a, short *v) asm("MatRotationSV_31");
 static inline s8 *Picks29(CModuleMr3 *g) { return g->m_playerEntry; }
 
 int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
-  Display *r = DisplayTableGetDisplay(&gDisplayTable, g->m_display);
+  Display *r = gDisplayTable.GetDisplay(g->m_display);
   s8 *pk = Picks29(g) + i;
   RaceEntry *b;
 
@@ -81,7 +81,7 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
     Screen *e;
 
     b = &g->m_race->m_entries[k];
-    e = ScreenListGet(&r->m_screens, g->m_viewScreen[i]);
+    e = r->m_screens.Get(g->m_viewScreen[i]);
     if (e && e->m_used) {
       b->m_index = i;
       b->m_align = e->m_align;
@@ -228,7 +228,7 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
 void Mr3CameraDefaults(CModuleMr3 *g, int i) {
   Camera *p = g->m_cameras[i];
 
-  CameraDefaults(p);
+  p->Defaults();
   Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
   Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_settings + 0x55C), 0, 0);
 }
@@ -236,7 +236,7 @@ void Mr3CameraDefaults(CModuleMr3 *g, int i) {
 void Mr3CamerasUpdate(CModuleMr3 *g) {
   int i;
 
-  if (DisplayTableGetDisplay(&gDisplayTable, g->m_display)) {
+  if (gDisplayTable.GetDisplay(g->m_display)) {
     for (i = 0; i < 2; i++) {
       g->m_playerFlags[i].b0 = 0;
       Mr3CameraUpdate(g, i);
@@ -408,7 +408,7 @@ void Mr3CameraObject(CModuleMr3 *g, int i) {
     VecCopyL29(&p->m_pos, &v);
     CobjetGetPosition((Cobjet *)o, &v);
     VecCopyL29(&p->m_at, &v);
-    CameraLookAt(p, &v);
+    p->LookAt(&v);
   } else {
     p->m_matrix = *m;
     p->m_matrix.t[0] = p->m_matrix.t[1] = p->m_matrix.t[2] = 0;
@@ -499,7 +499,7 @@ void Mr3CameraAtPoint(CModuleMr3 *g, int i) {
     Eye29(&out, &p->m_offset, MatTrans29(&out), &v, pe);
     VecCopyL29(&p->m_pos, &e);
   }
-  CameraLookAt(p, &v);
+  p->LookAt(&v);
 }
 
 extern "C" {
@@ -593,7 +593,7 @@ void Mr3CameraBody(CModuleMr3 *g, int i) {
         VecAddTo(&w, &y, &h);
         VecCopyL29(&x, &w);
         VecCopyL29(&p->m_at, &w);
-        CameraLookAt(p, px);
+        p->LookAt(px);
       }
     }
   } else {
@@ -1335,7 +1335,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             VecAdd(p104, p128);
           }
         }
-        CameraLookAt(c, &at);
+        c->LookAt(&at);
       }
     }
     c->m_offset.vz = -o->m_camDistance[i];
@@ -1464,7 +1464,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         VecAddTo(&c, &p->m_at, &up);
         VecCopyL30(&l, &c);
         VecCopyL30(&p->m_at, &l);
-        CameraLookAt(p, &l);
+        p->LookAt(&l);
       }
     }
     p->m_pitch = o->m_camPitch[i];
@@ -1579,7 +1579,7 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
 
     VecCopyL30(&c->m_lastPos, &c->m_pos);
     fog = (o->m_race->m_settings
-               ->m_viewFov[DisplayTableGetDisplay(&gDisplayTable, o->m_display)
+               ->m_viewFov[gDisplayTable.GetDisplay(o->m_display)
                                ->m_screens.m_layout]
            << 12) /
           360;
@@ -1736,8 +1736,8 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 void Mr3ViewFrustum(CModuleMr3 *o, Camera *p, Frustum *m) {
   MATRIX t;
 
-  CameraSetLook(p);
-  CameraSetView(p);
+  p->SetLook();
+  p->SetView();
   t = p->m_inverse;
   SetTrans31(&t, &p->m_pos);
   FrustumTransform(m, &t);
@@ -1751,7 +1751,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
 
   for (; i < 2; i++) {
     if (f->b0) {
-      VtEntry *e = &gDisplay->m_vt[14];
+      VtEntry *e = &DISPLAY_VT(gDisplay)[14];
       Screen *g = ((Screen * (*)(void *, int))
                        e->m_func)((char *)gDisplay + e->m_delta, *id);
 

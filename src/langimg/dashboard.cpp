@@ -757,7 +757,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
   if (x0 != x1 || y0 != y1) {
     // A workaround (group D79): the vtable pinned to the original's $v1; free,
     // it took $v0 and the entry's function $v1 (38 to 34 aligned)
-    register VtEntry *t asm("$3") = v->m_vt;
+    register VtEntry *t asm("$3") = DISPLAY_VT(v);
     VtEntry *e = &t[14]; // the screen selected
     Race *f;
     u32 *p;
@@ -1014,7 +1014,7 @@ void PauseTextDraw(void) {
       FontSetColour();
     }
     sprintf(&gTextBuf, "PAUSE");
-    if (ScreenListCurrentRect(&gDisplay->m_screens, (RECT *)h)) {
+    if (gDisplay->m_screens.CurrentRect((RECT *)h)) {
       int x = gScreen->m_cx;
       int y = gScreen->m_innerH;
 

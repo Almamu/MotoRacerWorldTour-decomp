@@ -457,44 +457,37 @@ void ModelTableSetZScales(ModelTable *s, int a, int b) {
   }
 }
 
-ScreenList *ScreenListInit(ScreenList *g) {
-  g->m_w = 0;
-  g->m_h = 0;
-  g->m_screenCount = 0;
-  g->m_20 = -1;
-  g->m_cur = -1;
-  g->m_leadCount = 0;
-  g->m_rows = 0;
-  g->m_rowLen = 0;
-  g->m_n = 0;
-  g->m_items = 0;
-  g->m_screens = 0;
-  g->m_layout = -1;
-  g->m_ots = 0;
-  return g;
+ScreenList::ScreenList() {
+  m_w = 0;
+  m_h = 0;
+  m_screenCount = 0;
+  m_20 = -1;
+  m_cur = -1;
+  m_leadCount = 0;
+  m_rows = 0;
+  m_rowLen = 0;
+  m_n = 0;
+  m_items = 0;
+  m_screens = 0;
+  m_layout = -1;
+  m_ots = 0;
 }
 
-void ScreenListDelete(ScreenList *g, int f) {
-  ScreenListFree(g);
-  if (f & 1) {
-    operator delete(g);
-  }
-}
+ScreenList::~ScreenList() { Free(); }
 
 /* The list made: its screens' arrays, the screens made in order (or backwards),
  * and values given to the edges' and then the rows' screens from the arguments.
  */
-int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h,
-                   int k, int fl, va_list ap) {
+int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl, va_list ap) {
   int ok = 0;
 
   if (a >= 0 && c > 0 && b > 0) {
     int ok2 = 0;
 
-    if ((g->m_items = new Screen *[a + c * b]) != 0) {
+    if ((m_items = new Screen *[a + c * b]) != 0) {
       Screen *t = new ScreenNew[n];
 
-      g->m_screens = t;
+      m_screens = t;
       if (t) {
         ok2 = 1;
       }
@@ -506,37 +499,37 @@ int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h,
   if (ok) {
     int i, j, y, st, v, x;
 
-    g->m_rows = b;
-    g->m_leadCount = a;
-    g->m_rowLen = c;
-    g->m_screenCount = n;
-    g->m_n = a + c * b;
-    memset(g->m_items, 0, g->m_n * 4);
-    memset(g->m_screens, 0, g->m_screenCount * sizeof(Screen));
-    g->m_w = w;
-    g->m_h = h;
-    g->m_ots = 0;
-    g->m_otKind = k;
+    m_rows = b;
+    m_leadCount = a;
+    m_rowLen = c;
+    m_screenCount = n;
+    m_n = a + c * b;
+    memset(m_items, 0, m_n * 4);
+    memset(m_screens, 0, m_screenCount * sizeof(Screen));
+    m_w = w;
+    m_h = h;
+    m_ots = 0;
+    m_otKind = k;
     if (!(fl & 8)) {
       j = 0;
       st = 1;
       if (fl & 0x10) {
         st = -1;
-        j = g->m_n - 1;
+        j = m_n - 1;
       }
-      for (i = 0; i < g->m_leadCount; i++) {
-        ScreenListNewScreen(g, j);
+      for (i = 0; i < m_leadCount; i++) {
+        NewScreen(j);
         j += st;
       }
-      for (y = 0; y < g->m_rows; y++) {
-        for (i = 0; i < g->m_rowLen; i++) {
-          ScreenListNewScreen(g, j);
+      for (y = 0; y < m_rows; y++) {
+        for (i = 0; i < m_rowLen; i++) {
+          NewScreen(j);
           j += st;
         }
       }
     }
-    for (i = 0; i < g->m_leadCount; i++) {
-      Screen *t = ScreenListAt(g, i);
+    for (i = 0; i < m_leadCount; i++) {
+      Screen *t = At(i);
 
       if (fl & 4) {
         v = va_arg(ap, int);
@@ -544,34 +537,34 @@ int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h,
         if (fl & 0x40) {
           x = va_arg(ap, int);
         }
-        ScreenAllocOt(t, g->m_otKind, v, x);
+        ScreenAllocOt(t, m_otKind, v, x);
       }
       if (fl & 2) {
         ScreenSetDepth(t, va_arg(ap, int));
       }
     }
     if (ap) {
-      for (i = 0; i < g->m_rowLen; i++) {
+      for (i = 0; i < m_rowLen; i++) {
         if (fl & 4) {
           v = va_arg(ap, int);
           x = 0;
           if (fl & 0x40) {
             x = va_arg(ap, int);
           }
-          for (y = 0; y < g->m_rows; y++) {
-            ScreenAllocOt(ScreenListGetAt(g, y, i), g->m_otKind, v, x);
+          for (y = 0; y < m_rows; y++) {
+            ScreenAllocOt(GetAt(y, i), m_otKind, v, x);
           }
         }
         if (fl & 2) {
           x = va_arg(ap, int);
-          for (y = 0; y < g->m_rows; y++) {
-            ScreenSetDepth(ScreenListGetAt(g, y, i), x);
+          for (y = 0; y < m_rows; y++) {
+            ScreenSetDepth(GetAt(y, i), x);
           }
         }
       }
     }
   } else {
-    ScreenListFree(g);
+    Free();
   }
   return ok;
 }
@@ -589,20 +582,20 @@ int ScreenListMake(ScreenList *g, int a, int b, int c, int n, int w, int h,
 // (the parked C had them swapped).
 static inline int Sub59(int a, int b) { return a - b; }
 
-int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
+int ScreenList::SetLayout(int force, int mode, va_list ap) {
   int r = 0;
   int i, w, h;
   Screen *t, *prev;
 
-  if (!g->m_items) {
+  if (!m_items) {
     goto out;
   }
-  if (force || g->m_layout != mode) {
-    g->m_layout = mode;
-    w = (g->m_w << 5) >> 12;
-    h = (g->m_h << 5) >> 12;
-    for (i = 0; i < g->m_n; i++) {
-      t = ScreenListGet(g, i);
+  if (force || m_layout != mode) {
+    m_layout = mode;
+    w = (m_w << 5) >> 12;
+    h = (m_h << 5) >> 12;
+    for (i = 0; i < m_n; i++) {
+      t = ScreenList::Get(i);
       t->m_camera = 0;
       t->m_44 = 1;
       t->m_used = 0;
@@ -616,8 +609,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
       ScreenSetMarginBottom(t, 0);
       t->m_align = 0x110;
     }
-    for (i = 0; i < g->m_leadCount; i++) {
-      t = ScreenListGet(g, i);
+    for (i = 0; i < m_leadCount; i++) {
+      t = ScreenList::Get(i);
       if ((unsigned)(i - 2) < 8) {
         ScreenSetMarginLeft(t, 0);
         ScreenSetMarginRight(t, 0);
@@ -650,8 +643,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
       for (row = 0; row < 2; row++) {
         prev = 0;
         rowfirst = 0;
-        for (i = 0; i < g->m_rowLen; i++) {
-          t = ScreenListGet(g, g->m_leadCount + i + g->m_rowLen * row);
+        for (i = 0; i < m_rowLen; i++) {
+          t = ScreenList::Get(m_leadCount + i + m_rowLen * row);
           if (i == 0) {
             rowfirst = t;
             if (row == 0) {
@@ -675,11 +668,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
           if (i < 2) {
             ScreenSetMarginBottom(t, 8);
             ScreenSetBelow(t, 0, 0);
-            ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
+            ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
           } else if (i == 2) {
             ScreenSetMarginBottom(t, 0);
             ScreenSetBelow(t, rowfirst, 0);
-            ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
+            ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
           } else if ((unsigned)(i - 3) < 3) {
             ScreenSetMarginTop(t, 8);
             ScreenSetAbove(t, 0, 0);
@@ -711,8 +704,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
       first = 0;
       for (row = 0; row < 2; row++) {
         rowfirst = 0;
-        for (i = 0; i < g->m_rowLen; i++) {
-          t = ScreenListGet(g, g->m_leadCount + i + g->m_rowLen * row);
+        for (i = 0; i < m_rowLen; i++) {
+          t = ScreenList::Get(m_leadCount + i + m_rowLen * row);
           if (row == 0 && i == 0) {
             first = t;
           }
@@ -729,19 +722,19 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
           if (i < 2) {
             if (row == 1) {
               ScreenSetMarginBottom(t, 8);
-              ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
+              ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
               ScreenSetHeight(t, (x + 8) << 16);
             } else {
               ScreenSetMarginBottom(t, 0);
-              ScreenSetY(t, (g->m_h / 2 - x) << 16);
+              ScreenSetY(t, (m_h / 2 - x) << 16);
               ScreenSetHeight(t, x << 16);
             }
             ScreenSetBelow(t, 0, 0);
           } else if (i == 2) {
             if (row == 0) {
-              ScreenSetY(t, (g->m_h / 2 - x - y) << 16);
+              ScreenSetY(t, (m_h / 2 - x - y) << 16);
             } else {
-              ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
+              ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
             }
             ScreenSetMarginBottom(t, 0);
             ScreenSetBelow(t, rowfirst, 0);
@@ -790,8 +783,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
       y = va_arg(ap, int);
       prev = 0;
       rowfirst = 0;
-      for (i = 0; i < g->m_rowLen; i++) {
-        t = ScreenListGet(g, g->m_leadCount + m * g->m_rowLen + i);
+      for (i = 0; i < m_rowLen; i++) {
+        t = ScreenList::Get(m_leadCount + m * m_rowLen + i);
         if (i == 0) {
           rowfirst = t;
         }
@@ -810,11 +803,11 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
         if (i < 2) {
           ScreenSetMarginBottom(t, 8);
           ScreenSetBelow(t, 0, 0);
-          ScreenSetY(t, (Sub59(g->m_h, x + 8)) << 16);
+          ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
         } else if (i == two) {
           ScreenSetMarginBottom(t, 0);
           ScreenSetBelow(t, rowfirst, 0);
-          ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) << 16);
+          ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
         } else if ((unsigned)(i - 3) < 3) {
           ScreenSetMarginTop(t, 8);
           ScreenSetAbove(t, 0, 0);
@@ -835,8 +828,8 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
     }
     case 1:
       prev = 0;
-      for (i = 0; i < g->m_n; i++) {
-        t = ScreenListGet(g, i);
+      for (i = 0; i < m_n; i++) {
+        t = ScreenList::Get(i);
         t->m_used = 1;
         ScreenSetLeft(t, 0, 0);
         ScreenSetAbove(t, 0, 0);
@@ -853,82 +846,82 @@ int ScreenListSetLayout(ScreenList *g, int force, int mode, va_list ap) {
       break;
     case -1:
     default:
-      g->m_layout = -1;
+      m_layout = -1;
       break;
     }
   } else {
     r = 1;
   }
-  if (g->m_layout != -1) {
-    r = ScreenListPlace(g, 0, 0, 0);
+  if (m_layout != -1) {
+    r = Place(0, 0, 0);
   }
 out:
   return r;
 }
 
 /* The screens resized. */
-int ScreenListResize(ScreenList *g, int w, int h) {
+int ScreenList::Resize(int w, int h) {
   Screen **t;
   int i;
   int r = 0;
 
   if (w > 0 && h > 0) {
-    t = g->m_items;
-    g->m_w = w;
-    g->m_h = h;
-    for (i = 0; i < g->m_n; i++) {
+    t = m_items;
+    m_w = w;
+    m_h = h;
+    for (i = 0; i < m_n; i++) {
       if (*t) {
-        ScreenSetArea(*t, g->m_w, g->m_h);
+        ScreenSetArea(*t, m_w, m_h);
       }
       t++;
     }
-    r = ScreenListPlace(g, 1, 0, 0);
+    r = Place(1, 0, 0);
   }
-  g->m_ots = 0;
+  m_ots = 0;
   return r;
 }
 
 /* The screens deleted. */
-int ScreenListFree(ScreenList *g) {
+int ScreenList::Free() {
   int i;
 
-  for (i = 0; i < g->m_n; i++) {
-    if (g->m_items[i]) {
-      delete (ScreenNew *)g->m_items[i];
-      g->m_items[i] = 0;
+  for (i = 0; i < m_n; i++) {
+    if (m_items[i]) {
+      delete (ScreenNew *)m_items[i];
+      m_items[i] = 0;
     }
   }
-  if (g->m_items) {
-    delete[] g->m_items;
-    g->m_items = 0;
+  if (m_items) {
+    delete[] m_items;
+    m_items = 0;
   }
-  if (g->m_screens) {
-    delete[] (ScreenNew *)g->m_screens;
-    g->m_screens = 0;
+  if (m_screens) {
+    delete[] (ScreenNew *)m_screens;
+    m_screens = 0;
   }
-  g->m_leadCount = 0;
-  g->m_n = 0;
-  g->m_rows = 0;
-  g->m_ots = 0;
+  m_leadCount = 0;
+  m_n = 0;
+  m_rows = 0;
+  m_ots = 0;
   return 1;
 }
 
 /* A screen made anew. */
-Screen *ScreenListNewScreen(ScreenList *g, int i) {
+Screen *ScreenList::NewScreen(int i) {
   Screen *r = 0;
 
-  if (i >= 0 && i < g->m_n) {
-    if (g->m_items[i]) {
-      delete (ScreenNew *)g->m_items[i];
-      g->m_items[i] = 0;
+  if (i >= 0 && i < m_n) {
+    if (m_items[i]) {
+      delete (ScreenNew *)m_items[i];
+      m_items[i] = 0;
     }
-    g->m_items[i] = new ScreenNew;
-    if (g->m_items[i]) {
-      r = g->m_items[i];
-      ScreenSetArea(r, g->m_w, g->m_h);
+    m_items[i] = new ScreenNew;
+    if (m_items[i]) {
+      r = m_items[i];
+      ScreenSetArea(r, m_w, m_h);
     }
   }
-  g->m_ots = 0;
+  m_ots = 0;
   return r;
 }
 
@@ -943,7 +936,7 @@ Screen *ScreenListNewScreen(ScreenList *g, int i) {
 // it above the test. The declarations' order (r1, the flags, r2) gives the
 // prologue's. The update loops keep the count in a local, read again after each
 // call (which may change it).
-int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
+int ScreenList::Place(int all, int skip1, int skip2) {
   int r1 = 1;
   int need1 = 0;
   int need2 = 0;
@@ -954,10 +947,10 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
   if (!skip1) {
     if (!all) {
       need1 = 0;
-      p = g->m_items;
+      p = m_items;
       i = 0;
     loop1:
-      if (i < g->m_n) {
+      if (i < m_n) {
         if ((*p)->m_used) {
           need1 = *p && (*p)->m_placed == 0;
         }
@@ -974,18 +967,18 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
     if (need1) {
     found1:
       r1 = 1;
-      p = g->m_items;
-      g->m_ots = 0;
+      p = m_items;
+      m_ots = 0;
       {
         // Read through a volatile cast so GCSE's PRE doesn't make it one pseudo
         // with the search loops' counts (the original's update loops have
         // theirs in $v1, the searches' in $a1).
-        int n = *(volatile int *)&g->m_n;
+        int n = *(volatile int *)&m_n;
 
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
             r1 &= ScreenPlace(*p);
-            n = g->m_n;
+            n = m_n;
           }
         }
       }
@@ -994,10 +987,10 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
   if (!skip2) {
     if (!all) {
       need2 = 0;
-      p = g->m_items;
+      p = m_items;
       i = 0;
     loop2:
-      if (i < g->m_n) {
+      if (i < m_n) {
         if ((*p)->m_used) {
           need2 = 0;
           if (*p) {
@@ -1020,15 +1013,15 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
     if (need2) {
     found2:
       r2 = 1;
-      p = g->m_items;
-      g->m_ots = 0;
+      p = m_items;
+      m_ots = 0;
       {
-        int n = g->m_n;
+        int n = m_n;
 
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
             r2 &= ScreenPlaceDepth(*p) && ScreenPlaceNop(*p);
-            n = g->m_n;
+            n = m_n;
           }
         }
       }
@@ -1038,11 +1031,11 @@ int ScreenListPlace(ScreenList *g, int all, int skip1, int skip2) {
 }
 
 /* Each live screen's ordering tables told (their vtable's entry 4). */
-int ScreenListClearOts(ScreenList *g) {
+int ScreenList::ClearOts() {
   int i;
-  Screen **t = g->m_items;
+  Screen **t = m_items;
 
-  for (i = 0; i < g->m_n; i++) {
+  for (i = 0; i < m_n; i++) {
     if (*t && (*t)->m_used) {
       OtBuffer *o = (*t)->m_ot;
 
@@ -1050,21 +1043,21 @@ int ScreenListClearOts(ScreenList *g) {
     }
     t++;
   }
-  g->m_ots = 0;
+  m_ots = 0;
   return 1;
 }
 
 /* Each drawn screen's primitives linked after the next one's. */
 /* The tag searched for is read first (`k`, masked), then the new link, then
  * the list's start: in that order the loads take the original's registers. */
-int ScreenListLinkOts(ScreenList *g) {
-  if (g->m_n > 0 && g->m_otKind == 1) {
-    int n = ScreenListFind(g, 1);
+int ScreenList::LinkOts() {
+  if (m_n > 0 && m_otKind == 1) {
+    int n = ScreenList::Find(1);
 
     if (n > 0) {
       int i = n - 1;
-      Screen *last = g->m_items[n];
-      Screen **p = &g->m_items[i];
+      Screen *last = m_items[n];
+      Screen **p = &m_items[i];
       Screen *prev = last;
 
       for (; i >= 0; i--, p--) {
@@ -1088,21 +1081,21 @@ int ScreenListLinkOts(ScreenList *g) {
         }
         prev = t;
       }
-      g->m_ots = last->m_ot;
+      m_ots = last->m_ot;
     } else {
-      g->m_ots = 0;
+      m_ots = 0;
     }
   }
   return 1;
 }
 
-Screen *ScreenListGetAt(ScreenList *g, int y, int x) {
-  return ScreenListGet(g, g->m_leadCount + y * g->m_rowLen + x);
+Screen *ScreenList::GetAt(int y, int x) {
+  return ScreenList::Get(m_leadCount + y * m_rowLen + x);
 }
 
-Screen *ScreenListAt(ScreenList *g, int i) { return ScreenListGet(g, i); }
+Screen *ScreenList::At(int i) { return ScreenList::Get(i); }
 
-Screen *ScreenListGet(ScreenList *g, int i) { return g->m_items[i]; }
+Screen *ScreenList::Get(int i) { return m_items[i]; }
 
 /* The models' table (cobjet.h), after the file's data (0x800C8C68) */
 ModelTable *gModels = 0;
@@ -1121,19 +1114,19 @@ extern int D_800C8C74;
 /* The first entry that can be chosen, from the end or the start. The
  * downward search is a while (1) with its bound tested first inside, so GCC
  * doesn't rotate it (and indexes the entries afresh each time). */
-int ScreenListFind(ScreenList *m, int last) {
+int ScreenList::Find(int last) {
   int r = -1;
   int i;
 
   if (last) {
-    i = m->m_n - 1;
+    i = m_n - 1;
     while (1) {
       Screen *e;
 
       if (i < 0) {
         break;
       }
-      e = m->m_items[i];
+      e = m_items[i];
       if (e && e->m_used && e->m_44) {
         r = i;
       }
@@ -1143,8 +1136,8 @@ int ScreenListFind(ScreenList *m, int last) {
       i--;
     }
   } else {
-    for (i = 0; r == -1 && i < m->m_n; i++) {
-      Screen *e = m->m_items[i];
+    for (i = 0; r == -1 && i < m_n; i++) {
+      Screen *e = m_items[i];
 
       if (e && e->m_used && e->m_44) {
         r = i;
@@ -1155,20 +1148,20 @@ int ScreenListFind(ScreenList *m, int last) {
 }
 
 /* An entry chosen: its object's virtual call 5. */
-int ScreenListSelect(ScreenList *m, int i) {
-  gOtBuffer = m->m_items[i]->m_ot;
+int ScreenList::Select(int i) {
+  gOtBuffer = m_items[i]->m_ot;
   gOt = VCALL(gOtBuffer, 5);
-  m->m_cur = i;
+  m_cur = i;
   return gOt != 0;
 }
 
 /* The selected screen's rectangle, if it has one placed. */
-int ScreenListCurrentRect(ScreenList *m, RECT *a) {
+int ScreenList::CurrentRect(RECT *a) {
   int r = 0;
 
-  if (a && m->m_cur >= 0 && m->m_cur < m->m_n &&
-      m->m_items[m->m_cur]->m_placed) {
-    r = ScreenGetRect(m->m_items[m->m_cur], a);
+  if (a && m_cur >= 0 && m_cur < m_n &&
+      m_items[m_cur]->m_placed) {
+    r = ScreenGetRect(m_items[m_cur], a);
   }
   return r;
 }

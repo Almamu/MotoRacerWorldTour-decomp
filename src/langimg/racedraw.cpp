@@ -474,7 +474,7 @@ int Mr3Draw(CModuleMr3 *o) {
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
       RaceGapPlace((RaceGap *)gRaceGap, i, f,
-                   ScreenListGet(&gDisplay->m_screens, o->m_hudScreen[i]), c);
+                   gDisplay->m_screens.Get(o->m_hudScreen[i]), c);
     } while (--i >= 0);
   }
   if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
@@ -494,7 +494,7 @@ int Mr3Draw(CModuleMr3 *o) {
     }
     do {
       TrickMsgPlace((TrickMsg *)gTrickMsg, i, 0x1E,
-                    ScreenListGet(&gDisplay->m_screens, o->m_hudScreen[i]), w,
+                    gDisplay->m_screens.Get(o->m_hudScreen[i]), w,
                     c);
     } while (--i >= 0);
   }
@@ -511,7 +511,7 @@ int Mr3Draw(CModuleMr3 *o) {
       Mr3Flags fl = o->m_playerFlags[j];
 
       if (fl.b0) {
-        VtEntry *e = &gDisplay->m_vt[14];
+        VtEntry *e = &DISPLAY_VT(gDisplay)[14];
         Screen *g = ((Screen * (*)(void *, int)) e->m_func)(
             (char *)gDisplay + e->m_delta, o->m_viewScreen[j]);
         Camera *s = g->m_camera;
@@ -638,7 +638,7 @@ void Mr3DrawCheatBits(void) {
         }
       }
     }
-    e = &gDisplay->m_vt[14];
+    e = &DISPLAY_VT(gDisplay)[14];
     ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
     if (gFontColour != 0xFFFF) {
       gFontColour = 0xFFFF;
@@ -780,7 +780,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
               VtEntry *e;
 
               key = o->m_viewScreen[j];
-              e = &s->m_vt[14];
+              e = &DISPLAY_VT(s)[14];
               obj = ((Screen * (*)(void *, int))
                          e->m_func)((char *)s + e->m_delta, key);
             }
@@ -822,7 +822,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 // store, as the original.
 void Mr3DrawText(CModuleMr3 *o) {
   int t;
-  VtEntry *e = &gDisplay->m_vt[14];
+  VtEntry *e = &DISPLAY_VT(gDisplay)[14];
   Screen *g = ((Screen * (*)(void *, int))
                    e->m_func)((char *)gDisplay + e->m_delta, 10);
 
@@ -932,7 +932,7 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     gFontGrey = 0;
     FontSetColour();
   }
-  e = &gDisplay->m_vt[14];
+  e = &DISPLAY_VT(gDisplay)[14];
   ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta,
                                     o->m_hudScreen[i]);
   for (k = 2; k >= 0; k--) {

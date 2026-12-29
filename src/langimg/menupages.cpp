@@ -733,7 +733,7 @@ void MenuLectureClose(Scene *o) {
     g = gDisplay;
     g->m_x = CardTaskData(sc)->m_settings.m_screenX;
     g->m_y = CardTaskData(sc)->m_settings.m_screenY;
-    DisplayApplySettings(g);
+    g->ApplySettings();
     SoundSettingsApply(&p->m_sound);
   }
   CardStartupEnd(sc);

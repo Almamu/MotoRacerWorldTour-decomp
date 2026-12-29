@@ -68,6 +68,22 @@ struct Camera {
   int m_followRate;        // how fast it follows
   int m_followGain;        // what the step toward it is multiplied by
   int m_height;            // 0x190: the view's height
+
+  // chunk_51's: made (its swing's constructor, its defaults, view 3), its
+  // defaults, its motion from a table's entry src with view i's height (t1)
+  // and distance (t2), and its matrix turned to look at a point
+  Camera();
+  void Defaults();
+  void SetMotion(int *src, int *t1, int *t2, int i);
+  void LookAt(Vector3 *at);
+  // The view matrices from m_matrix, m_pos and the lens: m_inverse, m_viewRot
+  // the view (the position turned as its translation, y scaled by the lens
+  // and negated; made the one in use), m_view with the position,
+  // m_inverseScaled the inverse scaled the other way
+  void SetView();
+  // m_billboard and m_billboardY from m_matrix (MatLookAlong, and
+  // MatRotationY transposed)
+  void SetLook();
 };
 extern "C" {
 extern Camera *gCamera; // the camera in use
@@ -75,23 +91,7 @@ extern Camera *gCamera; // the camera in use
 // Mr3UseCamera; chunk_51)
 extern MATRIX *gViewMatrix;
 
-// chunk_51's: made (its swing reset, its defaults, view 3), its defaults, its
-// motion from a table's entry src with view i's height (t1) and distance (t2),
-// and its matrix turned to look at a point
-Camera *CameraInit(Camera *o);
-void CameraDefaults(Camera *o);
-void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i);
-void CameraLookAt(Camera *o, Vector3 *at);
-
 void LensUpdate(CameraLens *p);
-// chunk_51's: the view matrices from m_matrix, m_pos and the lens: m_inverse,
-// m_viewRot the view (the position turned as its translation, y scaled by the
-// lens and negated; made the one in use), m_view with the position,
-// m_inverseScaled the inverse scaled the other way
-void CameraSetView(Camera *c);
-// chunk_51's: m_billboard and m_billboardY from m_matrix (MatLookAlong, and
-// MatRotationY transposed)
-void CameraSetLook(Camera *c);
 // The same, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
 // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m

@@ -439,13 +439,13 @@ void DxrRun(char *name) {
   CdDaEnd();
   SfxQuit();
   InputStop();
-  DisplayClearCallbacks(g);
+  g->ClearCallbacks();
   StopCallback();
   FlushCache();
   ((void (*)(void))ov[2])();
   ResetCallback();
   ResetGraph(3);
-  DisplaySetCallbacks(g);
+  g->SetCallbacks();
   if (ov) {
     free(ov);
   }
@@ -453,8 +453,8 @@ void DxrRun(char *name) {
   CdInit();
   CdDaStart(0);
   SetDispMask(0);
-  ((int (*)(void *))g->m_vt[8].m_func)((char *)g + g->m_vt[8].m_delta);
-  ((int (*)(void *, int))g->m_vt[4].m_func)((char *)g + g->m_vt[4].m_delta, 0);
+  ((int (*)(void *))DISPLAY_VT(g)[8].m_func)((char *)g + DISPLAY_VT(g)[8].m_delta);
+  ((int (*)(void *, int))DISPLAY_VT(g)[4].m_func)((char *)g + DISPLAY_VT(g)[4].m_delta, 0);
   SetDispMask(1);
   SfxInit();
 }

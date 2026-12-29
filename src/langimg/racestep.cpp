@@ -295,7 +295,7 @@ void Mr3SoundsUpdate(CModuleMr3 *o, int all) {
   int n = 1;
   int i;
 
-  if ((u32)(DisplayTableGetDisplay(&gDisplayTable, o->m_display)
+  if ((u32)(gDisplayTable.GetDisplay(o->m_display)
                 ->m_screens.m_layout -
             2) < 2) {
     n = 2;

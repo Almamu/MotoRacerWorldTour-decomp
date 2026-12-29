@@ -113,9 +113,9 @@ void SceneLayerDraw(SceneLayer *z) {
     // A workaround (group D79): the virtual pinned to the original's $v0; free,
     // the vtable took $v0 and the function $v1 (86 to 82 aligned)
     register void (*fn)(void *, int) asm("$2") =
-        (void (*)(void *, int))gDisplay->m_vt[14].m_func;
+        (void (*)(void *, int))DISPLAY_VT(gDisplay)[14].m_func;
 
-    fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, z->m_screen);
+    fn((u8 *)gDisplay + DISPLAY_VT(gDisplay)[14].m_delta, z->m_screen);
   }
   switch (z->m_mode) {
   case 1: {
