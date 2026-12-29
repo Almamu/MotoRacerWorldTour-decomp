@@ -2646,7 +2646,8 @@ int SceneDisp(Scene *g) {
 }
 
 /* An entry of a named list, by number. */
-int ScriptPageDLInt(Scene *g, int *sp) {
+int ScriptPageDLInt(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   int r = 0;
   ScenePage *v;
   int i;
@@ -2667,12 +2668,13 @@ int ScriptPageDLInt(Scene *g, int *sp) {
   return r;
 }
 
-int ScriptIf(Scene *g, int *sp) { return sp[-3] ? sp[-2] : sp[-1]; }
+int ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
 
 // Read twice, stored once: a named string, not two literals.
 char gPageListName[] = "PAGELIST";
 
-int ScriptChangePage(Scene *g, int *sp) {
+int ScriptChangePage(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   ScenePage *v;
   int f;
   int a;
@@ -2701,7 +2703,8 @@ int ScriptChangePage(Scene *g, int *sp) {
   return 0;
 }
 
-int ScriptCondChangePage(Scene *g, int *sp) {
+int ScriptCondChangePage(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   ScenePage *v;
   int f;
   int c;
@@ -2734,7 +2737,8 @@ int ScriptCondChangePage(Scene *g, int *sp) {
   return 0;
 }
 
-int ScriptGoBackPage(Scene *g, int *sp) {
+int ScriptGoBackPage(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   int f = g->m_flags;
   int r = sp[-1];
 
@@ -2745,7 +2749,8 @@ int ScriptGoBackPage(Scene *g, int *sp) {
   return r;
 }
 
-int ScriptEndMenu(Scene *g, int *sp) {
+int ScriptEndMenu(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   int r = sp[-1];
   int f = g->m_flags;
 
@@ -2755,7 +2760,8 @@ int ScriptEndMenu(Scene *g, int *sp) {
   return r;
 }
 
-int ScriptPlaySnd(Scene *g, int *sp) {
+int ScriptPlaySnd(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   int r = sp[-2];
 
   if (r) {
@@ -2764,7 +2770,8 @@ int ScriptPlaySnd(Scene *g, int *sp) {
   return r;
 }
 
-int ScriptCondPlaySnd(Scene *g, int *sp) {
+int ScriptCondPlaySnd(void *ctx, int *sp, int) {
+  Scene *g = (Scene *)ctx;
   int r = sp[-3];
 
   if (r) {

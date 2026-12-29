@@ -357,14 +357,14 @@ extern "C" {
 
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
 int SceneDisp(Scene *s);
-int ScriptPageDLInt(Scene *s, int *sp);
-int ScriptIf(Scene *s, int *sp);
-int ScriptChangePage(Scene *s, int *sp);
-int ScriptCondChangePage(Scene *s, int *sp);
-int ScriptGoBackPage(Scene *s, int *sp);
-int ScriptEndMenu(Scene *s, int *sp);
-int ScriptPlaySnd(Scene *s, int *sp);
-int ScriptCondPlaySnd(Scene *s, int *sp);
+int ScriptPageDLInt(void *ctx, int *sp, int n);
+int ScriptIf(void *ctx, int *sp, int n);
+int ScriptChangePage(void *ctx, int *sp, int n);
+int ScriptCondChangePage(void *ctx, int *sp, int n);
+int ScriptGoBackPage(void *ctx, int *sp, int n);
+int ScriptEndMenu(void *ctx, int *sp, int n);
+int ScriptPlaySnd(void *ctx, int *sp, int n);
+int ScriptCondPlaySnd(void *ctx, int *sp, int n);
 void SceneKeyClear(Scene *s, int *sp, int *p);
 void SceneKeyPress(int *key, int x, ScenePlayer *p);
 void SceneKeyBack(int *key, int x, ScenePlayer *p);
