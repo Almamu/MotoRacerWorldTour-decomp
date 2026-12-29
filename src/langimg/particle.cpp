@@ -1245,7 +1245,7 @@ static inline void RotateInPlace(Vector3 *v) { v->RotateGte(v); }
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it. */
 void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
-  Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
+  Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t;
   SkidNode *nd;
   int sz, sx, sy;
 
@@ -1310,7 +1310,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     sv.SetShl(t, 7);
     q.Set(sv);
     q += h;
-    x.SetShr(l, 5);
+    Vector3 x = l >> 5;
     sv.SetDiff(q, x);
     h.Set(sv);
     nd->m_x = h.vx;

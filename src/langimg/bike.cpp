@@ -1122,7 +1122,6 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
   Vector3 g;
   Vector3 h;
   Vector3 i;
-  Vector3 j;
   int r = 0;
   u32 behind;
   Vector3 *hd;
@@ -1310,7 +1309,7 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
       m_frontWheel += g;
       h.SetDiff(m_frontWheel, f);
       m_rearWheel.Set(h);
-      j.SetSum(m_frontWheel, m_rearWheel);
+      Vector3 j = m_frontWheel + m_rearWheel;
       h.SetDiv(j, 2);
       m_nextState->m_pos.Set(h);
     } else if (back) {
@@ -3417,11 +3416,11 @@ void CobjetMotoHumain::Springs() {
     kind = m_motorKind;
     m = m_state;
     if ((s8)kind == 3 && !m->m_onGround && m_braking && s > 0) {
-      Vector3 h, w;
+      Vector3 h;
 
       h = m_heading;
       h >>= 14;
-      w.SetNeg(h);
+      Vector3 w = -h;
       h.Set(w);
       h.MulFix(s << 1);
       m_force += h;
@@ -5914,7 +5913,7 @@ void CobjetMotoHumain::Turn() {
   int t = m_speed / (m_topSpeed / 4096);
   int r = t < 0 ? 0 : (t > 0x1000 ? 0x1000 : t);
   int drift;
-  Vector3 h, d, w, v, p50, p60, p70, p80, p90;
+  Vector3 h, d, w, v, p50, p60, p70, p80;
   int dot, q, lim, sc, f, force, e, a, c, ok;
   Vector3 *u;
 
@@ -6022,7 +6021,7 @@ void CobjetMotoHumain::Turn() {
       s = &p70;
       p80.SetMul(10 - m_highsideFrame, *u);
       s->SetDiv(p80, 11 - m_highsideFrame);
-      p90.SetDiv(m_highsideDir, 11 - m_highsideFrame);
+      Vector3 p90 = m_highsideDir / (11 - m_highsideFrame);
       q->SetSum(*s, p90);
       u->Set(p50);
       u->SetExactLength(26);

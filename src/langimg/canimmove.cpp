@@ -362,13 +362,12 @@ void CanimMove::Tangents() {
   Vector3 p1;
   Vector3 p2;
   Vector3 p3;
-  Vector3 t;
 
   p0.Set(*(((CanimMoveKey *)a->m_prev)->m_pos));
   p1.Set(*a->m_pos);
   p2.Set(*b->m_pos);
   p3.Set(*c->m_pos);
-  t.SetDiff(p2, p0);
+  Vector3 t = p2 - p0;
   m_tan0.Set(t);
   t.SetDiff(p3, p1);
   m_tan1.Set(t);

@@ -667,7 +667,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
     if (t->HasGates()) {
       m->m_lastDir.Set(m->m_dir);
       if (m->m_speed > 0) {
-        Vector3 a, b, c, d, e, f;
+        Vector3 a, b, c, d, e;
         int p2 = m->m_racePos.m_pt2;
         int frac = m->m_racePos.m_frac;
         int lane = m->m_racePos.m_lane;
@@ -783,7 +783,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           e.vx = m->m_racePos.m_n1.vz;
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
-          f.SetDiff(m->m_pos, d);
+          Vector3 f = m->m_pos - d;
           dot = e.Dot(f);
           hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
           h = t->m_lists[s].m_lines[lane][pt].m_offset;
@@ -1093,7 +1093,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         }
       }
       if (m->m_hit) {
-        Vector3 d, e, w, f, s, o;
+        Vector3 d, e, w, f, s;
         Vector3 *pe;
         long k;
 
@@ -1126,7 +1126,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         s.SetMul(0x20, w);
         f.SetSum(s, m->m_dir);
         f.SetLength(12);
-        o.SetMul(m->m_speed, f);
+        Vector3 o = m->m_speed * f;
         s.SetDiv(o, 0x1000);
         e.Set(s);
         m->m_velocity.Set(e);
@@ -1138,12 +1138,11 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         m->m_velocity.Set(b);
       } else if (m->m_takeoff) {
         if (!(m->m_driveFlags & 0x40)) {
-          Vector3 d;
           Vector3 *pc = &c;
 
           b.SetDiff(m->m_pos, m->m_lastPos);
           b.Normalize();
-          d.SetMul(b, m->m_speed >> 2);
+          Vector3 d = b * (m->m_speed >> 2);
           pc->SetDiv(d, 0x400);
           m->m_288.Set(c);
           m->m_velocity.vx = m->m_288.vx;
@@ -1188,9 +1187,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // takes its slot
         {
           Vector3 *pd = &d;
-          Vector3 e;
 
-          e.SetSum(m->m_lastDir, m->m_dir);
+          Vector3 e = m->m_lastDir + m->m_dir;
           pd->SetDiv(e, 2);
         }
         c.SetCrossFix(m->m_dir, b);
