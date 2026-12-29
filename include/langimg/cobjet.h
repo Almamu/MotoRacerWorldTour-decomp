@@ -207,6 +207,11 @@ struct CobjetPartList {
 // static initializer runs over them
 struct CobjetAngles : SVECTOR {
   CobjetAngles() {}
+  // the cache stores an object's angles (an SVECTOR) in its entry
+  CobjetAngles &operator=(const SVECTOR &v) {
+    SVECTOR::operator=(v);
+    return *this;
+  }
 };
 struct CobjetStackMatrix : Matrix {
   CobjetStackMatrix() {}
@@ -222,13 +227,6 @@ extern CobjetAngles gCobjetAngles[10];
 // key: gCobjetAngleObjects, the objects whose angles are cached, and
 // gCobjetAngles, their angles
 extern int gCobjetAngleLast; // the cache's last entry
-// The tables declared small, by their asm names (the cache's two, the matrix
-// stack): indexed from one of these, an entry's address is one la (lui and
-// addiu together, after the index's load) as the original has them, where the
-// arrays' give split %hi/%lo the scheduler moves apart
-extern Cobjet *gCobjetAngleObjectsSmall asm("gCobjetAngleObjects");
-extern SVECTOR gCobjetAnglesSmall asm("gCobjetAngles");
-extern int gCobjetMatrixStackSmall asm("gCobjetMatrixStack");
 void CobjetAnglesClear(void);
 void CobjetAnglesCache(Cobjet *o, SVECTOR *v);
 int CobjetAnglesCached(Cobjet *o, SVECTOR *out); // 0 if not there

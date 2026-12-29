@@ -392,8 +392,10 @@ langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F
 langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memfill_SMALL := D_800C9F34
 # The Cobjet file with -fconserve-space: its angle cache's angles a common
-# symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles)
-langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+# symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles);
+# and -G1024 to cc1 (maspsx keeps -G8): the cache's tables and the matrix stack
+# (up to 1024 bytes) small data, an entry's address one la as the original's
+langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # The race's slots file with -fconserve-space: gRaceSlots a common symbol,
 # built by GCC's static initializer under its sentry (__sngRaceSlots), and
 # -G1024 to cc1 (maspsx keeps -G8): its vtables' addresses one la each, the
