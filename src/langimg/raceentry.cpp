@@ -599,8 +599,6 @@ static inline void Turn31(MATRIX *r, Vector3 **tr, Vector3 *in, Vector3 *w,
   VecCopyL(out, w);
 }
 
-static inline void SetAll31(Vector3 *v, int k) { v->vx = v->vy = v->vz = k; }
-
 // The model's frame: the basis transposed, times its matrix
 static inline void Frame31(MATRIX *m, MATRIX *t, MATRIX *r, MATRIX *p,
                            Vector3 *tr) {
@@ -666,8 +664,8 @@ void RaceEntry::Box(MATRIX *out, int pad) {
   Frame31(&m, &t, &r, &p, tr);
   lo = &m_riderLo;
   hi = &m_riderHi;
-  SetAll31(lo, 0x7FFFFFFF);
-  SetAll31(hi, 0x80000000);
+  VecSetAll(lo, 0x7FFFFFFF);
+  VecSetAll(hi, 0x80000000);
   for (; i < 8; id++, i++) {
     Corner31(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
   }

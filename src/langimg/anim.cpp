@@ -1528,8 +1528,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
-static inline void SetVec63(Vector3 *v, int x) { v->vx = v->vy = v->vz = x; }
-
 // The GTE's operations as this function issues them
 #define ADD_PRIM63(ot, p)                                                      \
   ({                                                                           \
@@ -2556,8 +2554,8 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
     int i;
     Vector3 *hi = &b->m_max;
 
-    SetVec63(&b->m_min, 0x7FFFFFFF);
-    SetVec63(hi, 0x80000000);
+    VecSetAll(&b->m_min, 0x7FFFFFFF);
+    VecSetAll(hi, 0x80000000);
     for (i = 0; i < k; i++) {
       Vector3 v;
       Vector3 *pv = &v;
@@ -2608,8 +2606,8 @@ void Anim::SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     m_chans->TreePositions();
     RestoreMatrices(s);
   }
-  SetVec63(&pb->m_min, 0x7FFFFFFF);
-  SetVec63(&pb->m_max, 0x80000000);
+  VecSetAll(&pb->m_min, 0x7FFFFFFF);
+  VecSetAll(&pb->m_max, 0x80000000);
   TreeBounds(n, pb);
   VecCopyL(lo, &pb->m_min);
   VecCopyL(hi, &b.m_max);

@@ -484,12 +484,6 @@ static inline void Turn2_29(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   VecAdd(MatTransVec(out), MatTransVec(o1));
 }
 
-// v turned by m and moved by t
-static inline void Apply29(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
-  VecRotate(m, v, out);
-  VecAdd(out, t);
-}
-
 /* The player's view from the body they follow: its matrix turned by the
  * camera's two angles, the eye from the camera's offset, aimed at the
  * body raised by the view's height; with no body, a text box. */
@@ -537,7 +531,7 @@ void CModuleMr3::CameraBody(int i) {
           VecSet(&x, a, b, c);
           VecSet(&y, a, b, c);
         }
-        Apply29(&o2, &p->m_offset, MatTransVec(&o2), &w);
+        VecTransformBy(&o2, &p->m_offset, MatTransVec(&o2), &w);
         VecAddTo(px, &w, &y);
         VecCopyL(&p->m_pos, &x);
         VecSet(&h, 0, p->m_height, 0);
@@ -687,16 +681,11 @@ static inline void Rot30(MATRIX *m, SVECTOR *a) {
   MatRotationSV(m, a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
-// Apply30 with the translation taken from m inside: &m->t is formed after
-// VecRotate, just before VecAdd, as the original's (D80b)
+// VecTransformBy with the translation taken from m inside: &m->t is formed
+// after VecRotate, just before VecAdd, as the original's (D80b)
 static inline void Apply30b(MATRIX *m, Vector3 *v, Vector3 *out) {
   VecRotate(m, v, out);
   VecAdd(out, MatTransVec(m));
-}
-// v turned by m and moved by t
-static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
-  VecRotate(m, v, out);
-  VecAdd(out, t);
 }
 // out = (0x3000, 0, 0) turned by t, plus t's translation. Its w is an inline's
 // frame (16 bytes, not a Vector3's 12), which makes the free stack space after
@@ -1248,8 +1237,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
 }
 
 // Written in the shape of chunk_29's CModuleMr3::CameraBody (both turns in one
-// inline, the eye through Apply30), its calls in the original's order. in
-// turned about y by the camera's first angle into o1, then about x by the
+// inline, the eye through VecTransformBy), its calls in the original's order.
+// in turned about y by the camera's first angle into o1, then about x by the
 // second into out, the translations carried along
 static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   MATRIX r1;
@@ -1281,12 +1270,12 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // after o1's block, which frees its slot) and w, d, e above them; t2's block
 // reuses w's. The vector copies are VecCopyL's three loads (a struct copy
 // goes through $t registers), and the second turn's VecRotate/VecAdd are
-// written out (through Apply30, MatTransVec(&t2) was computed before the call
-// and kept in a saved register). 111 to 6 aligned with the workaround on &d
-// below. Group D26b: matches with o declared CModuleMr3 *const (the tail's copy
-// of o + i * 4 into $s7 scheduled into the load's delay slot, and &x set in the
-// first VecRotate's delay slot) and the workaround on &x and the pin on m_190
-// below.
+// written out (through VecTransformBy, MatTransVec(&t2) was computed before the
+// call and kept in a saved register). 111 to 6 aligned with the workaround on
+// &d below. Group D26b: matches with o declared CModuleMr3 *const (the tail's
+// copy of o + i * 4 into $s7 scheduled into the load's delay slot, and &x set
+// in the first VecRotate's delay slot) and the workaround on &x and the pin on
+// m_190 below.
 void Mr3CameraChase(CModuleMr3 *const o, int i) {
   int k = o->m_playerEntry[i];
   CobjetMotoHumain *m = 0;
@@ -1328,7 +1317,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         // computed before VecRotate's call, in its delay slot (with o const, 2
         // aligned without it).
         Vector3 *px = &x;
-        Apply30(&out, &p->m_offset, MatTransVec(&out), &w);
+        VecTransformBy(&out, &p->m_offset, MatTransVec(&out), &w);
         VecAddTo(px, &w, pos);
         // &d through a pointer set before the copy: the original computes it
         // before VecSubTo (8 to 6 aligned).

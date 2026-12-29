@@ -147,9 +147,6 @@ void Cobjet::SetMatrix(MATRIX *m, int own) {
   m_matp = m;
 }
 
-// A matrix's translation
-static inline long *MatTrans02b(MATRIX *m) { return m->t; }
-
 static inline void RotX02b(MATRIX *m, SVECTOR *a, int ang) {
   a->vx = ang;
   a->vy = 0;
@@ -191,10 +188,10 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
   m = o->m_matp;
   MatMul(&my, &mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)my.t);
+  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)my.t);
   MatMul(&tmp, &mz, &res);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
+  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
   *m = res;
 }
 
@@ -235,10 +232,10 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
   m = o->m_matp;
   MatMul(&mz, &mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)mz.t);
+  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)mz.t);
   MatMul(&tmp, &my, &res);
   VecRotateGte((Vector3 *)my.t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
+  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
   *m = res;
 }
 
@@ -278,10 +275,10 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
   m = o->m_matp;
   MatMul(&my, &mz, &tmp);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTrans02b(&tmp)), (Vector3 *)my.t);
+  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)my.t);
   MatMul(&tmp, mx, &res);
   VecRotateGte((Vector3 *)mx->t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTrans02b(&tmp)));
+  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
   *m = res;
 }
 

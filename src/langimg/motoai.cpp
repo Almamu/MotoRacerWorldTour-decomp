@@ -40,31 +40,6 @@ extern "C" {
 #define BIKEAI(e) ((MotoAi *)(e)->m_bike)
 }
 
-// A turn about y alone, from r's heading made unit length (stored by columns)
-static inline void Yaw41(MATRIX *m, MATRIX *r) {
-  int a = r->m[0][2];
-  int b = r->m[2][2];
-  int l = MathSqrt(a * a + b * b);
-
-  if (l) {
-    l = 0x1000000 / l;
-  }
-  a = a * l >> 12;
-  b = b * l >> 12;
-  m->m[0][0] = b;
-  m->m[1][0] = 0;
-  m->m[2][0] = -a;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[2][1] = 0;
-  m->m[0][2] = a;
-  m->m[1][2] = 0;
-  m->m[2][2] = b;
-  m->t[2] = 0;
-  m->t[1] = 0;
-  m->t[0] = 0;
-}
-
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
@@ -955,13 +930,6 @@ static inline void RotZ42(MATRIX *r, int sn, int cs) {
   r->m[1][0] = sn;
 }
 
-// a turned by r into out, the translations carried along
-static inline void MulT42(MATRIX *a, MATRIX *r, MATRIX *out) {
-  MatMul(a, r, out);
-  VecRotateGte((Vector3 *)r->t, (Vector3 *)out->t);
-  VecAdd((Vector3 *)out->t, (Vector3 *)a->t);
-}
-
 // The destinations used once (pb, pc, pd below) set in pointers before the call
 // ahead of theirs: written in the call, loop.c puts the address (a pseudo used
 // once) back into its use and it is rebuilt with addiu; with a call between, it
@@ -1290,7 +1258,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           cs = D_800BF3A2[i][0];
           sn = gSinCosTable[i][0];
           RotZ42(&r, sn, cs);
-          MulT42(&m->m_rot, &r, &out);
+          MatMulTrans(&m->m_rot, &r, &out);
           m->m_rot = out;
         }
       }
