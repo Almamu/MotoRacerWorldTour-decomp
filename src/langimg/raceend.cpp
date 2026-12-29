@@ -10,7 +10,7 @@
 
 extern "C" {
 extern int
-    D_800C8A74[]; // not small: its address split, as the original loads it
+    gWrongWaySigns[]; // not small: its address split, as the original loads it
 }
 
 /* The run's list searched for each player's entry (the first entry tested, then

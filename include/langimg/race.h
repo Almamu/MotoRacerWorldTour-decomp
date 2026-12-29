@@ -203,12 +203,12 @@ struct RaceEntry {
   u8 m_3F0[4];
   int m_poseSet; // m_anim set to a pose once (eased from then on)
   u8 m_3F8[0x102];
-  short m_4FA;
+  short m_4FA; // only read (BikeDraw's half pose test), nothing sets it by name
   u8 m_4FC[0x34];
-  int m_neighbourTime; // when its neighbour last changed
-  int m_534;           // func_80022CCC's sign by it (only ever set to 0)
-  int m_smoke;         // its smoke
-  int m_53C;
+  int m_neighbourTime;   // when its neighbour last changed
+  int m_534;             // func_80022CCC's sign by it (only ever set to 0)
+  int m_smoke;           // its smoke
+  int m_53C;             // only read (racestep), nothing sets it by name
   int m_checkpoint;      // its path's point it's at (RaceEntryCheckpoints)
   int m_bestCheckpoint;  // the furthest it reached
   Vector3 m_startPos;    // its start (chunk_38 puts it back there)
@@ -312,7 +312,7 @@ struct RaceSettings {
                       // chunk_65 the word, the screen's)
   int m_camMotion[7]; // the cameras' motion (CameraSetMotion's table entry)
   int m_focal;        // the views' focal length (CModuleMr3::m_focal)
-  int m_558;
+  int m_558;          // copied to the module's m_454 (a Screen's unnamed m_F4)
   u8 m_55C[8];
   int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
@@ -445,7 +445,7 @@ struct TrackGate {
   int m_dist;      // along its list
   short m_heading; // 0x10: (low 12 bits)
   u8 m_room;       // the room to either side (chunk_42)
-  u8 m_13;
+  u8 m_roomOther;
 };
 
 // A racing line's record at a gate (0x20 bytes)

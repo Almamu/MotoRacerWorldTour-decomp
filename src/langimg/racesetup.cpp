@@ -704,7 +704,8 @@ char gMr3CurMotoXItem[11] = "n_curmotoX";
  * reads. */
 extern "C" {
 int gMr3SetupStaticUsers_def asm("gMr3SetupStaticUsers");
-int D_800CB3D0_def[0xC] asm("D_800CB3D0");
+int D_800CB3D0_def[0xC] asm(
+    "D_800CB3D0"); // Mr3Static's one instance (#162): nothing reads it
 int D_800CB400_def[2] asm("gPicAspects");
 int D_800CB408_def[2] asm("D_800CB408");
 }

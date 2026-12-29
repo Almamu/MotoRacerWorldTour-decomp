@@ -998,7 +998,7 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
           m->m_laneOffset = h;
           p = &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1];
           lo = p->m_room << 8;
-          hi = -(p->m_13 << 8);
+          hi = -(p->m_roomOther << 8);
           if (dot < lo && hi < dot) {
             int q1 = big / (dot - lo);
             int q2 = big / (dot - hi);
@@ -1051,7 +1051,8 @@ extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)
 
 extern short gAcosTable[]; // angles by cosine
-extern short D_800BF3A2[][2];
+extern short D_800BF3A2[]
+                       [2]; // libgte's cosine alias (cstbl.c: gSinCosTable + 2)
 }
 
 static inline void VecSet42(Vector3 *v, int x, int y, int z) {

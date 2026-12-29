@@ -20,7 +20,7 @@
 
 // A point as two words, the way the GTE's VXY0 and VZ0 take it
 struct Pt62 {
-  int m_00, m_04;
+  int m_x, m_z;
 };
 
 // All three read first
@@ -1350,12 +1350,12 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
           nf >>= 8;
           v = (Pt62 *)pts + c->m_part->m_firstProj;
           q = proj + c->m_part->m_firstProj * 8;
-          x0 = v->m_00;
-          z0_ = v->m_04;
+          x0 = v->m_x;
+          z0_ = v->m_z;
 
           if (n3) {
-            int x1 = v[1].m_00;
-            int z1 = v[1].m_04;
+            int x1 = v[1].m_x;
+            int z1 = v[1].m_z;
 
             do {
               GTE_MTC2(x0, 0);
@@ -1367,9 +1367,9 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
               GTE_RTPT();
               v += 3;
               n3--;
-              x0 = v[0].m_00;
-              z0_ = v[0].m_04;
-              x1 = v[1].m_00;
+              x0 = v[0].m_x;
+              z0_ = v[0].m_z;
+              x1 = v[1].m_x;
               // D97: a workaround. The four words' priorities raised in
               // the original's order (z1 $a0, x1 $a1, z0_ $a2) over the
               // v + 8 giv's, which takes $a3 (each one dropped: 18-21)
@@ -1377,7 +1377,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
               KEEP_LIVE(x1);
               KEEP_LIVE(z0_);
               do {
-                z1 = v[1].m_04;
+                z1 = v[1].m_z;
               } while (0);
               KEEP_LIVE(z1);
               GTE_SWC2(12, 0, q);
@@ -1397,8 +1397,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
             // instructions
             v++;
             nf--;
-            x0 = v->m_00;
-            z0_ = v->m_04;
+            x0 = v->m_x;
+            z0_ = v->m_z;
             GTE_SWC2(14, 0, q);
             GTE_SWC2(19, 4, q);
             q += 8;

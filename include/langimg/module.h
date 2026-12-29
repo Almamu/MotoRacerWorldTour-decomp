@@ -55,7 +55,7 @@ struct CModuleFlags {
 // The base (0x6C bytes)
 struct CModule {
   union {
-    int m_00;
+    int m_00; // the raw word behind the named views (bit 7 set as it starts)
     u8 m_00b; // its low byte (bit 7 is m_b7)
     CModuleFlags m_f;
   };
@@ -292,7 +292,7 @@ struct EntryData {
   };
   union {
     char *m_text; // 0x0C
-    char *m_0C;
+    char *m_0C;   // the same pointer: the entry's text buffer, written through
   };
 };
 
@@ -312,7 +312,7 @@ struct MenuEntry {
 
 // An event: its kind, its scene
 struct SceneEvent {
-  int m_00;
+  int m_00; // only tested for 0 (an event with none is skipped)
   Scene *m_scene;
 };
 

@@ -438,7 +438,7 @@ different (24).
 
 `CModuleMenuStart` (25 aligned), the `Lang27()` arms. In the original each
 inner arm sets the name's address (`addiu $a0, $sp, 0x1C8`) before the
-value (the else arm: `$a0`, then `D_800C9D40` into `$a2`, then the
+value (the else arm: `$a0`, then `gDefaultLanguage` into `$a2`, then the
 format); here the value is loaded first and `$a0` after. With `$a0` set
 first and live across the pointer's last use, the pointer can only take
 `$a1`, as the original's. Tried, no change: the value in a local in each
@@ -680,7 +680,7 @@ register pins (group D18's technique):
 Left: the stack array's address (`addiu $s0, $sp, 0x188`) and the
 memset's arguments set before `$s3`'s spill store (the original spills
 first), and in each `Lang27` fallback the name's address set after
-`D_800C9D40`'s `lui`/`lw`: the original sets it first, reorg copies it
+`gDefaultLanguage`'s `lui`/`lw`: the original sets it first, reorg copies it
 into the `bne`'s slot and branches past it. Tried there: the fallback
 pinned to `$a2` or read through a volatile cast, the name through a
 local (plain or pinned to `$a0`): no change or worse (12). FontDraw's
@@ -696,7 +696,7 @@ committed.
 - **The `Lang27` fallbacks.** In the original each arm of `if (o->m_B4)`
   tests the language's signature and calls `sprintf` in both of its own
   arms: the name's address is set first in each (the fallback's block
-  is `addiu $a0` then `D_800C9D40`'s load), the inner arms' tails merge
+  is `addiu $a0` then `gDefaultLanguage`'s load), the inner arms' tails merge
   from the format's address on, and the first outer arm's merged tail
   jumps to the second's call. Through the inline returning the number,
   the call's arguments are set at the inner `if`'s join, so the

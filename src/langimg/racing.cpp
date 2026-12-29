@@ -13,7 +13,7 @@ extern "C" {
 
 extern int gSignImages[];
 extern int
-    D_800C8A74[]; // not small: its address split, as the original loads it
+    gWrongWaySigns[]; // not small: its address split, as the original loads it
 }
 
 int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
@@ -174,7 +174,7 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
       if (b->m_lapProgress != -2) {
         int k = b->m_index;
 
-        if (o->m_signs[k].m_image == D_800C8A74[0]) {
+        if (o->m_signs[k].m_image == gWrongWaySigns[0]) {
           // through a pointer: the index's offset plus the race, as the
           // original adds them
           VtEntry *v = &(o->m_signs + k)->m_0C[5];

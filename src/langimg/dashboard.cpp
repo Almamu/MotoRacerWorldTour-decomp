@@ -610,7 +610,7 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
       p = o->m_14.px;
       ax = o->m_18.ax;
       if (p != -1 && (q = l->m_labels[p]) != 0) {
-        a = q->m_00;
+        a = q->m_x;
         w = q->m_04;
       } else {
         a = 0;
@@ -626,7 +626,7 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
       p = o->m_14.py;
       ay = o->m_18.ay;
       if (p != -1 && (q = l->m_labels[p]) != 0) {
-        a = q->m_02;
+        a = q->m_y;
         w = q->m_06;
       } else {
         a = 0;
@@ -688,8 +688,8 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
 
       FontDraw((Font *)gRaceFont0_far[o->m_18.font], f, x + ox, y + oy,
                (short *)o);
-      o->m_00 -= ox;
-      o->m_02 -= oy;
+      o->m_x -= ox;
+      o->m_y -= oy;
     }
   }
 }
@@ -1201,6 +1201,8 @@ void MapMarkersReset(void) {
 
 extern "C" {
 extern int gMapDistanceShifts[]; // the distances' shifts
+// By the map's kind: the values MapMarkersDraw loads into the GTE's data
+// register 2 and control register 14
 extern int D_800C8B74[];
 extern int D_800C8B90[];
 extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");

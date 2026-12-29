@@ -107,7 +107,7 @@ changed.
     file (chunk_27a now) defines them, its first data;
   - two files from the colours (docs/source_files.md): CModuleMr3's
     (chunk_27a: the old chunk_27a, 27b and chunk_28's head, to `CModuleMr3StaticInit`,
-    its static initializer), whose data is the colours, `D_800C5E2C` and
+    its static initializer), whose data is the colours, `gBikeSuffix` and
     CModuleMr3's vtable, its end (0x800C5E18-0x800C5F28); then chunk_28's tail and
     chunk_29's head (chunk_29 now): the scene's files, the class table's
     names, the screens' layouts, chunk_29's data (0x800C6444), then the vtables
@@ -177,7 +177,7 @@ changed.
     `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
     that defines them, not in their users';
-  - `gSignImages` and `D_800C8A74` (0x800C8A70-0x800C8A7C), which only
+  - `gSignImages` and `gWrongWaySigns` (0x800C8A70-0x800C8A7C), which only
     chunk_36 reads, with `lui` as a declaration of unknown size, sit between
     chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
     another file's, not chunk_36's (whose code comes before chunk_37's, and
@@ -296,7 +296,7 @@ changed.
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
 | #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `gMr3PadHandlers`, the picks' and tricks' tables, the trick names and their table) |
 | #1240 | chunk_01 (`"Null handle"`), 02 (`gFarScaledObjects`), 02d (the four Cobjet vtables), 03 (`gBlinkTime`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`gMr3MessageLines`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`gStandPage`, `"%d"`) |
-| #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `gSignImages`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
+| #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `gSignImages`/`gWrongWaySigns` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
 | #1245 | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
 
 ## Left in the per-file data
@@ -433,7 +433,7 @@ initializer, then `gCobjetAngles` on 8).
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by
 chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
-(the music picked, an int and 0x18 bytes nothing reads, `D_800CB3BC`, the users
+(the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`, the users
 count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (the users count of
 `Mr3SetupStaticInit`, the 0x30-byte object it constructs, `gPicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing

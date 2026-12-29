@@ -33,7 +33,7 @@
 extern "C" {
 
 extern char gCardLoadFileName[];
-extern int D_800C9C04;
+extern int gCardStartupDone;
 extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
 extern char gMotosPagePrefix[];
 extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
@@ -302,9 +302,9 @@ void MenuLectureHandle(Scene *m) {
 
   if (o && m->m_page != o->m_after) {
     CardStartupUpdate(o);
-    if (!o->m_running && !D_800C9C04) {
+    if (!o->m_running && !gCardStartupDone) {
       SceneSetPage(m, o->m_after, 0);
-      D_800C9C04 = 1;
+      gCardStartupDone = 1;
     }
   }
 }
@@ -888,7 +888,7 @@ void CardSaveUpdate(CardTask *o) {
  * the card task's messages, all declared above. */
 int gLoadPage = 0;
 char gCardLoadFileName[] = "MRWT";
-int D_800C9C04 = 0;
+int gCardStartupDone = 0;
 int gMotosPage = 0;
 int gMotos2Page = 0;
 char gMotosPagePrefix[] = "MOTOS";
@@ -939,7 +939,7 @@ void MenuScreenPosClose(Scene *m, int b);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
-extern u8 D_800C9D40;
+extern u8 gDefaultLanguage;
 
 void MenuDragsterOpen(Scene *m);
 void MenuTrialOpen(Scene *m);
@@ -1383,7 +1383,7 @@ char *DbFileName(void) {
     if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
       v = gBootInfo->m_languageB;
     } else {
-      v = D_800C9D40;
+      v = gDefaultLanguage;
     }
     gDbFileName[10] = v + '0';
   }
@@ -1617,7 +1617,8 @@ int D_800C9D34[2] = {-1, 0};
 u8 D_800C9D3C_def[4] __asm__("D_800C9D3C") = {0, 0, 0, 0};
 __asm__(".globl D_800C9D3D");
 SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
-int D_800C9D40_def[8] __asm__("D_800C9D40") = {0, -1, 0, -1, 0, -1, 0, -1};
+int gDefaultLanguage_def[8] __asm__("gDefaultLanguage") = {0, -1, 0, -1,
+                                                           0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
 // mr3.h's gWidescreen (its first byte, read as an s8)
 u8 gWidescreen_def[12] __asm__("gWidescreen") = {0, 0, 0, 0, 0x30, 0x75,

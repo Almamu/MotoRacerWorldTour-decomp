@@ -654,7 +654,8 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
       Seq *q = r->m_seq;
 
       SeqSetStart(&v->m_seqs, r->m_seq, 1, r->m_back,
-                  q->m_14 * (*e->m_var - e->m_min) / (e->m_max + 1 - e->m_min));
+                  q->m_duration * (*e->m_var - e->m_min) /
+                      (e->m_max + 1 - e->m_min));
       SeqStep(q);
       SeqResetLinks(q, -1);
     }
@@ -1696,11 +1697,12 @@ WidgetList *PageGroupList(ScenePage *s, int g, int a) {
         if (s->m_groups[i].m_lists && s->m_groups[i].m_value >= 0) {
           for (j = 0; j < s->m_groups[g].m_count; j++) {
             if (s->m_groups[g].m_lists[j].m_04 != -1 &&
-                s->m_groups[g].m_lists[j].m_06 == s->m_groups[i].m_value) {
+                s->m_groups[g].m_lists[j].m_forValue ==
+                    s->m_groups[i].m_value) {
               any = 1;
               if (s->m_groups[g].m_lists[j].m_04 ==
                   s->m_groups[i]
-                      .m_lists[s->m_groups[g].m_lists[j].m_06]
+                      .m_lists[s->m_groups[g].m_lists[j].m_forValue]
                       .m_focus) {
                 same = 1;
                 break;
@@ -2247,7 +2249,7 @@ void SceneFrame(Scene *s) {
         if ((u32)(NEXT21(s)->m_layer - 2) < 2 && el) {
           int a, b, c, d;
 
-          k->m_fadeTime = el->m_seq->m_14;
+          k->m_fadeTime = el->m_seq->m_duration;
           k->m_fade = 0;
           a = NEXT21(s)->m_layerSet->m_colour0;
           b = NEXT21(s)->m_layerSet->m_colour1;
@@ -2339,7 +2341,7 @@ void SceneFrame(Scene *s) {
       if (s->m_page && (u32)(CUR21(s)->m_layer - 2) < 2 && el) {
         int a, b, c, d;
 
-        k->m_fadeTime = el->m_seq->m_14;
+        k->m_fadeTime = el->m_seq->m_duration;
         k->m_fade = 0;
         a = CUR21(s)->m_layerSet->m_colour0;
         b = CUR21(s)->m_layerSet->m_colour1;
@@ -2624,10 +2626,11 @@ void ScenePress(Scene *s, WidgetList *e) {
     }
     break;
   case 1:
-    PageGroupShow(cur, ((WidgetSet *)m)->m_4C, 1, 0, 1, -1, 1);
+    PageGroupShow(cur, ((WidgetSet *)m)->m_shownGroup, 1, 0, 1, -1, 1);
     PageRunRules(cur, 8);
-    cur->m_groups[((WidgetSet *)m)->m_48].m_value = ((WidgetSet *)m)->m_48;
-    PageGroupShow(cur, ((WidgetSet *)m)->m_4C, 0, 0, 1, -1, 1);
+    cur->m_groups[((WidgetSet *)m)->m_groupIndex].m_value =
+        ((WidgetSet *)m)->m_groupIndex;
+    PageGroupShow(cur, ((WidgetSet *)m)->m_shownGroup, 0, 0, 1, -1, 1);
     ScenePlaySound(s, 5, m->m_sounds[5]);
     break;
   case 2:

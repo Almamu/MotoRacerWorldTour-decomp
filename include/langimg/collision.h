@@ -49,7 +49,7 @@ struct CollPos {
   int m_lastFace; // the face before (a CollFace *): set to m_face before it
                   // changes
   Vector3 m_pos;  // 0x08
-  Vector3 m_14;
+  Vector3 m_14; // only copied with the rest (CollPos copies), never read alone
 };
 
 #ifdef __cplusplus

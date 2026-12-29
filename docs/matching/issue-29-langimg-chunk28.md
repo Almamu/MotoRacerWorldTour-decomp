@@ -94,11 +94,11 @@ into `$a3` itself.
 
 ## A second linker symbol
 
-`Mr3LevelFileName` reads `D_800C5E2C` with `lui`/`lw` while the chunk's other
+`Mr3LevelFileName` reads `gBikeSuffix` with `lui`/`lw` while the chunk's other
 functions read it through `$gp` (it's one of the chunk's small globals): two
 original files declared it differently. A second name for the address,
-`D_800C5E2C_far = 0x800C5E2C;` in `linker/langimg/undefined_syms_manual.txt`,
-declared `extern int D_800C5E2C_far;`, gave the original's code (6 off to
+`gBikeSuffix_far = 0x800C5E2C;` in `linker/langimg/undefined_syms_manual.txt`,
+declared `extern int gBikeSuffix_far;`, gave the original's code (6 off to
 0); an `__asm__` alias can't, as maspsx goes by the name.
 
 `RaceChooseTrack` (the race's settings by game mode, 316 instructions) matched

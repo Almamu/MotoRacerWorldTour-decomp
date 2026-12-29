@@ -58,7 +58,8 @@ struct SfxBank {
 
 // A race's reverb, by its kind or track (gSfxReverbs, 5 bytes)
 struct SfxReverb {
-  u8 m_00;
+  u8 m_00; // copied to D_800C7F2E (the bike sounds then set gSndWorld's
+           // m_03); what the flag selects isn't shown
   s8 m_kind;
   s8 m_track;
   s8 m_type;  // the reverb's type

@@ -1042,7 +1042,7 @@ ELF, and each one's address form (one register, adjacent `lui` and lo: an
 `NON_MATCHING=1` object. Nine externs of 8 bytes or less were still
 declared `[]`. Sized one at a time, none of them helped:
 chunk_18's `gFallRows[5]` (`CrashBodyMove`, 134 to 136 aligned),
-chunk_31's `D_800C66EC[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
+chunk_31's `gCamProbeOffsets[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
 `D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `gCobjetClassName[8]`
 (`RaceSlotsLoad`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
 `gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`GameMenuFillResultPages`:
@@ -3411,7 +3411,7 @@ strength-reducing the pointer itself from a hoisted copy (8 to 4
 aligned, 53 to 6 off by position, group D58). It is `KEEP_LIVE_G` in
 `match.h`. The function matched (group D60) with the second loop reading
 both offsets from `const` aliases of the tables (`extern const signed
-char D_800C66EC_c[] asm("D_800C66EC");`, unchanging reads that sched2
+char D_800C66EC_c[] asm("gCamProbeOffsets");`, unchanging reads that sched2
 moves over the stores) and with pointers of its own to them set from the
 same aliases before the loop (`qz = (signed char *)D_800C66EE_c;`), all
 four pointers under `KEEP_LIVE_G` after it. The asm alias's symbol is
@@ -5531,7 +5531,7 @@ same register) is a pseudo that got no register and was rematerialised
 by reload: a pointer local set to the table once and used across the
 function's loops. With the array indexed directly, the address went
 through a temporary (`lui $v1; addiu $fp, $v1`). One pointer per column
-of a 3-byte table (`px = D_800C66EC; py = D_800C66ED; pz = D_800C66EE;`)
+of a 3-byte table (`px = gCamProbeOffsets; py = D_800C66ED; pz = D_800C66EE;`)
 came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 `CollProbeFloor`).
 
@@ -8172,7 +8172,7 @@ two (or two merged into one).
 - **A table of pairs addressed through two symbols.** When the original
   reads a pair's second field through its own symbol (four bytes after
   the table's), declare both as scalars and index each by the pair:
-  `(&D_800C75D4)[i * 2]`, `(&D_800C75D8)[i * 2]` (chunk_38).
+  `(&gAnimSortLists)[i * 2]`, `(&D_800C75D8)[i * 2]` (chunk_38).
 - **A gp global's neighbours through its address.** When the original
   stores to a small (gp) global directly but to the words after it
   through its address built with `lui`/`addiu`, take the address into a
@@ -8221,8 +8221,8 @@ two (or two merged into one).
   `lw`/`sw` (or the `lui $at` store form), the chunk holds code from two
   original files that declared it differently. An `__asm__` alias doesn't
   help (maspsx decides by the symbol's name, which stays the same); a
-  second name does: `extern int D_800C5E2C_far;` and
-  `SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");` (`include/match.h`, the
+  second name does: `extern int gBikeSuffix_far;` and
+  `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` (`include/match.h`, the
   assembler's `.set`) in the chunk, used by those functions. chunk_28's `Mr3LevelFileName` (6 off
   to 0) and `RaceChooseTrack` (316 instructions, matched with it, small
   `__asm__` aliases for three tables whose addresses are one `la`, the

@@ -1084,14 +1084,14 @@ void RndMidVertex(RenderVertex *a, RenderVertex *b, RenderVertex *m) {
   GTE_MTC2(y, 0);
   GTE_MTC2(z, 1);
   GTE_RTPS();
-  c = a->m_10;
-  c2 = b->m_10;
-  w = a->m_08;
-  w2 = b->m_08;
+  c = a->m_uv;
+  c2 = b->m_uv;
+  w = a->m_colour;
+  w2 = b->m_colour;
   m->m_00 = y;
   m->m_04s[0] = z;
-  m->m_10 = (c + c2) >> 1;
-  m->m_08 = ((w + w2) & 0xFEFEFE) >> 1;
+  m->m_uv = (c + c2) >> 1;
+  m->m_colour = ((w + w2) & 0xFEFEFE) >> 1;
   GTE_CFC2(g, 31);
   f = g >> 13;
   GTE_SWC2(14, 0xC, m);
@@ -1208,10 +1208,10 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0,
   xy0 = a->m_0C;
   xy1 = b->m_0C;
   GTE_AVSZ4();
-  uv0 = a->m_10;
-  uv1 = b->m_10;
-  uv3 = c->m_10;
-  uv2 = d->m_10;
+  uv0 = a->m_uv;
+  uv1 = b->m_uv;
+  uv3 = c->m_uv;
+  uv2 = d->m_uv;
   xy3 = c->m_0C;
   xy2 = d->m_0C;
   uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_clut << 16);
@@ -1237,10 +1237,10 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0,
     code |= 0x3C;
     ((u8 *)p)[3] = 0xC;
     {
-      int ca = a->m_08;
-      int cb = b->m_08;
-      int cc = c->m_08;
-      int cd = d->m_08;
+      int ca = a->m_colour;
+      int cb = b->m_colour;
+      int cc = c->m_colour;
+      int cd = d->m_colour;
       int c24 = code << 24;
 
       p[2] = xy0;
@@ -1277,7 +1277,7 @@ void RndDrawQuad(RenderVertex *a0, RenderVertex *b0, RenderVertex *c0,
     register int hold asm("$3") =
         nine; // $v1 held over the shift (workaround, see above)
     code |= 0x2C;
-    ca = a->m_08;
+    ca = a->m_colour;
     c24 = code << 24;
     p[2] = xy0;
     KEEP_LIVE(hold);
@@ -1492,10 +1492,10 @@ void WorldDrawObjects(void) {
           int c1 = cs[1];
           int c2 = cs[2];
           int c3 = cs[3];
-          v[0].m_08 = c0;
-          v[1].m_08 = c1;
-          v[2].m_08 = c2;
-          v[3].m_08 = c3;
+          v[0].m_colour = c0;
+          v[1].m_colour = c1;
+          v[2].m_colour = c2;
+          v[3].m_colour = c3;
         } else {
           int col;
           if (wide) {
@@ -1503,10 +1503,10 @@ void WorldDrawObjects(void) {
           } else {
             col = t->m_colors[0];
           }
-          v[0].m_08 = col;
-          v[1].m_08 = col;
-          v[2].m_08 = col;
-          v[3].m_08 = col;
+          v[0].m_colour = col;
+          v[1].m_colour = col;
+          v[2].m_colour = col;
+          v[3].m_colour = col;
         }
         a = t->m_uv0;
         b = t->m_uv1;
@@ -1549,30 +1549,30 @@ void RndDrawEdge(RenderVertex *a, RenderVertex *b) {
   RenderVertex q[4];
   int c, w, z, p;
 
-  w = a->m_08;
+  w = a->m_colour;
   c = a->m_0C;
-  z = a->m_10;
-  q[0].m_08 = w;
-  q[3].m_08 = w;
-  q[0].m_10 = z;
-  q[3].m_10 = z;
+  z = a->m_uv;
+  q[0].m_colour = w;
+  q[3].m_colour = w;
+  q[0].m_uv = z;
+  q[3].m_uv = z;
   q[0].m_0C = c - 0x10000;
   q[3].m_0C = c + 0x10000;
   p = a->m_04 + 0xA000000;
   q[0].m_04 = p;
   q[3].m_04 = p;
-  w = b->m_08;
+  w = b->m_colour;
   c = b->m_0C;
-  z = b->m_10;
+  z = b->m_uv;
   p = b->m_04 + 0xA000000;
   q[1].m_04 = p;
   q[2].m_04 = p;
-  q[1].m_08 = w;
+  q[1].m_colour = w;
   q[1].m_0C = c - 0x10000;
-  q[1].m_10 = z;
-  q[2].m_08 = w;
+  q[1].m_uv = z;
+  q[2].m_colour = w;
   q[2].m_0C = c + 0x10000;
-  q[2].m_10 = z;
+  q[2].m_uv = z;
   RndDrawQuad(&q[0], &q[1], &q[2], &q[3]);
 }
 

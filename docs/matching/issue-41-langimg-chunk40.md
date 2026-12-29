@@ -29,9 +29,9 @@ globals.
 
 - **A table of pairs as two symbols.** The four lists to sort are pairs
   (words, count), and the original addresses the counts through their
-  own symbol, `D_800C75D8`, four bytes after `D_800C75D4`. As a struct
+  own symbol, `D_800C75D8`, four bytes after `gAnimSortLists`. As a struct
   array the counts were addressed from the first symbol; declared as two
-  scalars indexed `(&D_800C75D4)[i * 2]` and `(&D_800C75D8)[i * 2]`,
+  scalars indexed `(&gAnimSortLists)[i * 2]` and `(&D_800C75D8)[i * 2]`,
   `AnimListsStaticInit` matched.
 - **Zeroing through a pointer, last field first.** The constructor and
   the resets clear vectors with the third field's store first and the

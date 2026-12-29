@@ -577,7 +577,7 @@ short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F,
 SceneSounds *gSceneSounds = 0;
 s8 gSfxHorn = 0;
 s8 gSfxTwoPlayers = 0;
-s8 D_800C7F2E = 0;
+s8 D_800C7F2E = 0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
 void SfxInit(void) {
   SndWorldInitSpu(&gSndWorld);

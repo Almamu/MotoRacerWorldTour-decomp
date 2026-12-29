@@ -291,7 +291,7 @@ int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
       (g->m_race->m_kind == 1 || (c->m_flags & 0x200))) {
     g->m_camMode[0] = 3;
   } else if (i == 0 && (g->m_replaying ||
-                        ((D_800CB3BC || x) && !(g->m_race->m_mode & 0xA8) &&
+                        ((gMr3IntroDone || x) && !(g->m_race->m_mode & 0xA8) &&
                          g->m_race->m_mode != 2))) {
     g->m_camMode[i] = 5;
   } else {
@@ -1795,9 +1795,9 @@ int CollSlide(void *o, Vector3 *v, CollPos *c) {
 
 // A walker on the floor's grids (chunk_04's Walk04): its cell, and where it is
 struct Wk31 {
-  char *m_00;
+  char *m_face;
   int m_04; // only written, never read
-  Vector3 m_08;
+  Vector3 m_pos;
   Vector3 m_14; // the cell's side plane hit
 
   Wk31() asm("CollPosInit");
@@ -1814,21 +1814,21 @@ struct P31 {
 };
 extern "C" {
 // The five probes' offsets, in 256ths: x, y and z by 3 bytes
-extern signed char D_800C66EC[], D_800C66ED, D_800C66EE[];
+extern signed char gCamProbeOffsets[], D_800C66ED, D_800C66EE[];
 // The race kinds' flags, by track: const (its reads are unchanging, so sched2
 // may move them over stores), small so its address is one la
 extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
 // The x and z offsets again, const (their reads unchanging), for the second
 // loop
-extern const signed char D_800C66EC_c[] asm("D_800C66EC");
+extern const signed char gCamProbeOffsetsC[] asm("gCamProbeOffsets");
 extern const signed char D_800C66EE_c[] asm("D_800C66EE");
 /* The start of the file's .data (0x800C66EC): the probes' offsets (one array,
  * D_800C66ED and D_800C66EE second names), the race kinds' flags and a level
  * pointer chunk_27, 28, 36c, 69 and 71 read */
-signed char D_800C66EC_def[16] asm("D_800C66EC") = {0, -11, 0, 8,  0, 8, -8, 0,
-                                                    8, -8,  0, -8, 8, 0, -8, 0};
-SECOND_NAME("D_800C66ED", "D_800C66EC + 1");
-SECOND_NAME("D_800C66EE", "D_800C66EC + 2");
+signed char gCamProbeOffsets_def[16] asm("gCamProbeOffsets") = {
+    0, -11, 0, 8, 0, 8, -8, 0, 8, -8, 0, -8, 8, 0, -8, 0};
+SECOND_NAME("D_800C66ED", "gCamProbeOffsets + 1");
+SECOND_NAME("D_800C66EE", "gCamProbeOffsets + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {
     0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
@@ -1842,9 +1842,9 @@ void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
 static inline void WkCopy31(Wk31 *d, CollPos *s) {
-  d->m_00 = (char *)s->m_face;
+  d->m_face = (char *)s->m_face;
   d->m_04 = s->m_lastFace;
-  VecCopyL31(&d->m_08, &s->m_pos);
+  VecCopyL31(&d->m_pos, &s->m_pos);
   VecCopyL31(&d->m_14, &s->m_14);
 }
 
@@ -1884,7 +1884,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   signed char *pz;
   int j;
 
-  px = D_800C66EC;
+  px = gCamProbeOffsets;
   py = &D_800C66ED;
   pz = D_800C66EE;
   r = 0;
@@ -1901,14 +1901,14 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     k = CollPosMove30(&w[i], &pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
-      VecFromAngle(w[i].m_00 + (k * 4 + 0x1C), &w[i].m_14, 12);
+      VecFromAngle(w[i].m_face + (k * 4 + 0x1C), &w[i].m_14, 12);
     }
   }
   if (one) {
     int h;
 
     y = pos[0].v.vy;
-    h = CollFaceHeight30(w[0].m_00, &w[0].m_08, 0);
+    h = CollFaceHeight30(w[0].m_face, &w[0].m_pos, 0);
     if (y < h) {
       r = 1;
       v->vy += h - y;
@@ -1922,19 +1922,19 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     signed char *qx;
 
     qz = (signed char *)D_800C66EE_c;
-    qx = (signed char *)D_800C66EC_c;
+    qx = (signed char *)gCamProbeOffsetsC;
     min = (u32)-1;
     found = 0;
     for (j = 1; j < 5; j++) {
       if (hit[j]) {
         u32 l;
-        signed char ox = D_800C66EC_c[j * 3];
+        signed char ox = gCamProbeOffsetsC[j * 3];
         signed char oz = D_800C66EE_c[j * 3];
 
         found = 1;
-        d.vx = w[j].m_08.vx - (ox << 8);
+        d.vx = w[j].m_pos.vx - (ox << 8);
         d.vy = v->vy;
-        d.vz = w[j].m_08.vz - (oz << 8);
+        d.vz = w[j].m_pos.vz - (oz << 8);
         VecSubTo31(&t, &d, &c->m_pos);
         l = VecLength64(&t);
         if (l < min) {

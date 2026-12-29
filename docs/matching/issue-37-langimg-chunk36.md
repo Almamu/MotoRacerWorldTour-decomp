@@ -26,7 +26,7 @@ One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `gRaceMusic`, `D_800CB3BC` and `gReplayCaptionEntry`.
+globals `gRaceMusic`, `gMr3IntroDone` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -60,7 +60,7 @@ globals `gRaceMusic`, `D_800CB3BC` and `gReplayCaptionEntry`.
     original adds the race to the index's offset and loads the global
     before the slot's field; GCC adds them the other way round (7 off).
     Indexing the slot through the array each time and the comparison
-    written `D_800C8A74 == ...` took it from 15.
+    written `gWrongWaySigns == ...` took it from 15.
 - **Still asm.** `Mr3RaceReset` (1154 instructions), not tried.
 
 ## The functions
@@ -111,10 +111,10 @@ branches (the original's shape at the source level) made it worse
 
 ## Group 2
 
-`Mr3WrongWay` matches (from 7 off). The original loads `D_800C8A74`
+`Mr3WrongWay` matches (from 7 off). The original loads `gWrongWaySigns`
 with `lui $v1` and `lw $v0, %lo(...)($v1)`, two registers: GCC's own split
 of a global it doesn't think small, so it is declared as an array of
-unknown size and read as `D_800C8A74[0]`; that also lets the slot's field
+unknown size and read as `gWrongWaySigns[0]`; that also lets the slot's field
 be loaded between the two halves, with the comparison written field
 first. The slot's vtable is read through `(o->m_C74 + k)->m_0C[5]`, which
 adds the index's offset to the race as the original does; `o->m_C74[k]`

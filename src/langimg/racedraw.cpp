@@ -338,7 +338,7 @@ int Mr3ScriptEndStep(Mr3Script *s, CModuleMr3 *o) {
     }
   }
   if (r) {
-    D_800CB3BC = 1;
+    gMr3IntroDone = 1;
   }
   return r;
 }

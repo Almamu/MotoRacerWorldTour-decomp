@@ -83,8 +83,8 @@ struct WidgetPage : Widget {
 };
 // Action 1: widget group m_48's value set (docs/formats/sdf.md)
 struct WidgetSet : Widget {
-  int m_48;
-  int m_4C;
+  int m_groupIndex;
+  int m_shownGroup;
 };
 // Action 2: back m_count pages
 struct WidgetBack : Widget {
@@ -122,7 +122,7 @@ struct WidgetList {
   int m_wrap; // how the focus moves: 0 wraps round, 1 and 2 stop at the ends,
               // -1 stays
   short m_04; // shown while list m_06 of another group has the focus m_04
-  short m_06;
+  short m_forValue;
   short m_count; // 0x08
   short m_focus; // 0x0A
   Widget **m_widgets;
