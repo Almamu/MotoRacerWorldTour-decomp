@@ -60,22 +60,6 @@ static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
   d->vz = z;
 }
 
-static inline void VecCopyL(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-static inline void VecCopy(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 // A bump's strength (0x80: a hard one) as a volume
 static inline int Bump47(u8 h) {
   int v = h << 1;
@@ -156,10 +140,10 @@ void ReplayPath::Reset(int a) {
   m_step = 0;
   m_playTime = 0;
   VecZero(&z);
-  VecCopy(&m_posHist.m_value, &z);
+  VecCopyF(&m_posHist.m_value, &z);
   VecCopyL(&m_posHist.m_diff, &m_posHist.m_value);
   VecZero(&z);
-  VecCopy(&m_angHist.m_value, &z);
+  VecCopyF(&m_angHist.m_value, &z);
   VecCopyL(&m_angHist.m_diff, &m_angHist.m_value);
   if (a) {
     m_F0 = -1;

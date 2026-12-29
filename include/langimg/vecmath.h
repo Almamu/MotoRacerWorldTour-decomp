@@ -111,4 +111,25 @@ inline void MatRotationSV(MATRIX *m,
 inline void PosFromVec(SVECTOR *d, Vector3 *s); // a position as shorts
 }
 
+// The small vector and matrix helpers the original's files inline (one copy
+// per file in the binary, written by GCC)
+
+// s copied to d, its three fields read first
+inline void VecCopyL(Vector3 *d, Vector3 *s) {
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
+
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
+}
+
+// s copied to d field by field
+inline void VecCopyF(Vector3 *d, Vector3 *s) {
+  d->vx = s->vx;
+  d->vy = s->vy;
+  d->vz = s->vz;
+}
+
 #endif

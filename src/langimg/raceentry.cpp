@@ -34,16 +34,6 @@ static inline void SetTrans31(MATRIX *m, Vector3 *v) {
   m->t[2] = z;
 }
 
-static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* The race's tables reset. */
 void Race::ResetTimes() {
   int i;
@@ -378,7 +368,7 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   }
   if (o) {
     ((Cobjet *)o)->SetLods((int)&v, (int)&r, 0);
-    VecCopyL31(&o->m_pos, &v);
+    VecCopyL(&o->m_pos, &v);
     *(SVECTOR *)&o->m_rx = r;
     ((Cobjet *)o)->SetRotationXYZ((SVECTOR *)&o->m_rx, &o->m_pos);
     CName_Set31(o, name);
@@ -623,7 +613,7 @@ static inline void Turn31(MATRIX *r, Vector3 **tr, Vector3 *in, Vector3 *w,
   VecRotate(r, in, w);
   *tr = (Vector3 *)r->t;
   VecAdd(w, *tr);
-  VecCopyL31(out, w);
+  VecCopyL(out, w);
 }
 
 static inline void SetAll31(Vector3 *v, int k) { v->vx = v->vy = v->vz = k; }
@@ -726,7 +716,7 @@ void RaceEntry::Box(MATRIX *out, int pad) {
 void RaceEntry::SetPath(RacePath *v) {
   m_bestCheckpoint = 0;
   m_checkpoint = 0;
-  VecCopyL31(&m_startPos, &m_bike->m_pos);
+  VecCopyL(&m_startPos, &m_bike->m_pos);
   m_startAngles = *(SVECTOR *)&m_bike->m_rx;
   m_path = v;
   m_penalties = 0;

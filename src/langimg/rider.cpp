@@ -16,12 +16,6 @@ static inline void VecZero(Vector3 *v) {
   v->vz = 0;
 }
 
-static inline void VecCopy(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
@@ -103,25 +97,15 @@ static inline void SVecCopy08(SVec08 *d, SVECTOR *s) {
   d->vz = z;
 }
 
-static inline void VecLoad08(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 static inline void Look08(CobjetMotoHumain *in, Vector3 *v, MATRIX *m,
                           Vector3 *rr) {
-  VecLoad08(v, &in->m_floorNormal);
+  VecCopyL(v, &in->m_floorNormal);
   RotY08(m, -in->m_ry);
   VecZero(rr);
   VecZero((Vector3 *)m->t);
   VecRotate(m, v, rr);
   VecAdd(rr, (Vector3 *)m->t);
-  VecLoad08(v, rr);
+  VecCopyL(v, rr);
 }
 
 // The joint's position turned by the bike's angles (without the lean),
@@ -138,11 +122,11 @@ static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   MatRotationSV(m1, s1);
   t = &in->m_pos;
   VecZero08((Vector3 *)m1->t);
-  VecLoad08((Vector3 *)m1->t, t);
+  VecCopyL((Vector3 *)m1->t, t);
   MatRotationSV(m2, s2);
   pm = m2;
   VecZero08((Vector3 *)m2->t);
-  VecLoad08((Vector3 *)m2->t, t);
+  VecCopyL((Vector3 *)m2->t, t);
   MatInvert(pm);
   VecRotate(m1, a, bb);
   VecAdd(bb, (Vector3 *)m1->t);
@@ -621,7 +605,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
 
 /* What it took (docs/matching/issue-9-langimg-chunk08.md): abs() (MIPS's
  * abssi2 is one insn, so the /24's constant is scheduled above it), the
- * translation read whole before it's stored (VecLoad08), the animations'
+ * translation read whole before it's stored (VecCopyL), the animations'
  * two addresses taken before the steering (r1, r2), st * 12 in a local,
  * the clamp's arms on a copy (t), the joint's position read before the
  * offsets are added, the pointer pd, the calls through two inlines (Mat08,
@@ -699,7 +683,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   SVecSet08(&ang, in->m_rx, in->m_ry, zz);
   Mat08(&m, &ang);
   VecZero08((Vector3 *)m.t);
-  VecLoad08((Vector3 *)m.t, &in->m_pos);
+  VecCopyL((Vector3 *)m.t, &in->m_pos);
   m2 = m;
   MatInvert(&m2);
   Xform08(&m2, &m_lastBikePos, &a);
@@ -711,8 +695,8 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     VecDivTo(pd, &e, m_bounceScale);
     VecZero(&z);
     Xform08(&m, &z, &e);
-    VecCopy(&m_lastBikePos, &e);
-    VecCopy(&m_lastMove, &b);
+    VecCopyF(&m_lastBikePos, &e);
+    VecCopyF(&m_lastMove, &b);
   }
   dt = gTimerFrameMs;
   r1 = &an[1];
@@ -832,9 +816,9 @@ int RiderState::Reset() {
   m_holding = 0;
   m_10 = 0;
   m_holdUntil = 0;
-  VecCopy(&m_lastBikePos, &z);
+  VecCopyF(&m_lastBikePos, &z);
   VecZero(&z);
-  VecCopy(&m_lastMove, &z);
+  VecCopyF(&m_lastMove, &z);
   VecZero(&m_bounce);
   VecZero(&m_bounceSpeed);
   m_leanWeight = 0;

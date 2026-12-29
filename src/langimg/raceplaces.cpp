@@ -786,16 +786,6 @@ void CModuleMr3::StoreEntryOrder() {
   }
 }
 
-static inline void VecCopy37(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A matrix copied as three groups of words, each group loaded before it is
 // stored: the rotation in 3 and 2 words, the translation in 3
 static inline void MatCopy37(MATRIX *d, MATRIX *s) {
@@ -880,7 +870,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     h = s->m_bodyColl;
     h->m_lastFace = (int)h->m_face;
     h->m_face = nd;
-    VecCopy37(&h->m_pos, &v);
+    VecCopyL(&h->m_pos, &v);
   }
   b->Restart();
   SfxBikeReset(n, b);
@@ -902,10 +892,10 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
       MatCopy37(s->m_matp, f->m_matp);
     }
   }
-  VecCopy37(&s->m_pos, (Vector3 *)s->m_matp->t);
+  VecCopyL(&s->m_pos, (Vector3 *)s->m_matp->t);
   *(SVECTOR *)&s->m_rx = ((SVECTOR *)m_startAngles)[k];
   ((Cobjet *)s)->SetRotationZYX((SVECTOR *)&s->m_rx, &s->m_pos);
-  VecCopy37(&s->m_lastPos, &s->m_pos);
+  VecCopyL(&s->m_lastPos, &s->m_pos);
 }
 
 void CModuleMr3::RaceEntryFindSection(RaceEntry *b) {

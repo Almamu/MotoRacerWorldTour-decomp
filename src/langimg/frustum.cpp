@@ -1672,22 +1672,6 @@ int Track::HasGates() { return m_lists != 0; }
 
 static inline void VecZero(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
-static inline void VecCopy(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
-static inline void VecCopyL(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
 void Track::Reset(CModuleMr3 *w) {
@@ -2166,7 +2150,7 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   r1.vx = r2.vz;
   r1.vz = -r2.vx;
   if (dir) {
-    VecCopy(dir, &r1);
+    VecCopyF(dir, &r1);
   }
   VecMul(&r1, w);
   VecShr(&r1, 12);

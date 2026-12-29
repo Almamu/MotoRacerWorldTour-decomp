@@ -46,16 +46,6 @@ static inline void SVecZero40(short *v) {
   v[0] = 0;
 }
 
-static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* The constructor: Cobjet's, the vtable, its fields. */
 MotoBase::MotoBase() {
   m_5A = 1;
@@ -176,8 +166,8 @@ void MotoBase::ResetDrive(MotoBase *o) {
 
 /* The current values kept as the last ones. */
 void MotoBase::KeepLast() {
-  VecCopyL40(&m_lastRearPos, &m_rearPos);
-  VecCopyL40(&m_lastFrontPos, &m_frontPos);
+  VecCopyL(&m_lastRearPos, &m_rearPos);
+  VecCopyL(&m_lastFrontPos, &m_frontPos);
   m_lastForwardSpeed = m_forwardSpeed;
   m_lastGearShown = m_gearShown;
   m_wasBraking = m_braking;
@@ -243,7 +233,7 @@ void MotoBase::UpdateVelocity() {
   VecSubTo(pa, &m_pos, (Vector3 *)&m_lastPos);
   VecMulTo(pb, pa, gTimerFrameRate >> 6);
   VecShrToV(&c, pb, 6);
-  VecCopyL40(&m_moveVel, &c);
+  VecCopyL(&m_moveVel, &c);
 }
 
 int MotoBase::GetSteerAngle() { return m_steerAngle; }
@@ -269,17 +259,6 @@ void MotoBase::GetPlace(int *a, int *b) {
   if (b) {
     *b = m_racePos.m_pt1;
   }
-}
-
-// A vector copied with all three loads first (chunk_46's VecCopyL)
-static inline void VecCopyL41(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 // A turn about y alone, from r's heading made unit length (stored by columns)
@@ -330,7 +309,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
 
   s->m_face = c;
   s->m_lastFace = (int)old;
-  VecCopyL41(&s->m_pos, p);
+  VecCopyL(&s->m_pos, p);
 }
 
 // A vector turned by m, and moved: one call each, so their address arguments
@@ -372,7 +351,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   mt = (Vector3 *)m.t;
   Add41(&v, mt);
   VecAddToV(po, pos, &v);
-  VecCopyL41(&p, &out);
+  VecCopyL(&p, &out);
   c = Cell41At(g, &p);
   Push41(m_aheadColl, c, &p);
   Push41(m_frontColl, c, &p);
@@ -380,7 +359,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);
-  VecCopyL41(&p, &out);
+  VecCopyL(&p, &out);
   c = Cell41At(g, &p);
   Push41(m_behindColl, c, &p);
   Push41(m_rearColl, c, &p);
@@ -389,8 +368,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
 static inline void StCopy41(CollPos *d, CollPos *s) {
   d->m_face = s->m_face;
   d->m_lastFace = s->m_lastFace;
-  VecCopyL41(&d->m_pos, &s->m_pos);
-  VecCopyL41(&d->m_14, &s->m_14);
+  VecCopyL(&d->m_pos, &s->m_pos);
+  VecCopyL(&d->m_14, &s->m_14);
 }
 
 /* The states copied from s. */
@@ -518,13 +497,6 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
   } while (((o->m_entry->m_flags << 26) >> 27) == 2 && self != o->m_entry);
 }
 
-// A vector copied field by field
-static inline void VecCopy41(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 /* Another bike close by (at pos, heading dir, at speed a, d along the track):
  * this one's push away from it and its speed limit behind it. */
 void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
@@ -571,7 +543,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   } else if (VecDotFix(&r, &u) < 0 && len < 0x3000) {
     flag = 1;
   }
-  VecCopyL41(&w, &r);
+  VecCopyL(&w, &r);
   if (!flag) {
     return;
   }
@@ -675,18 +647,18 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       VecNormalize(&h);
       l = VecLength(&u);
       q = &m_avoidVel;
-      VecCopyL41(q, &h);
+      VecCopyL(q, &h);
       VecMul(q, l >> 4);
       VecShr(q, 8);
       px = &x;
       VecNegTo(&g, &u);
       VecAddToV(px, &g, q);
-      VecCopyL41(q, &x);
+      VecCopyL(q, &x);
       if (lo < len) {
         VecMulFix(q, ((hi - len) << 12) / (hi - lo));
       }
       VecShrToV(px, q, 4);
-      VecCopy41(&m_avoidVelDecay, &x);
+      VecCopyF(&m_avoidVelDecay, &x);
     }
   }
 }

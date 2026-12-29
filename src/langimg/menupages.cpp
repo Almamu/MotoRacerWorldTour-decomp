@@ -18,6 +18,7 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
+#include "langimg/vecmath.h"
 #include "match.h"
 #include "psyq.h"
 
@@ -263,23 +264,13 @@ void MenuBdVitesseHandle(Scene *o) {
   }
 }
 
-static inline void VecCopyL69(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
   int f = (*r->m_var << 12) / (r->m_max - r->m_min);
   Cobjet *t = r->m_object;
   StandPage *sc = (StandPage *)o->m_page->m_data;
   Vector3 v;
 
-  VecCopyL69(&v, (Vector3 *)t->m_matp->t);
+  VecCopyL(&v, (Vector3 *)t->m_matp->t);
   v.vx = f * 3234 / 4096 - 1617;
   t->m_matp->t[0] = v.vx;
   t->m_matp->t[1] = v.vy;

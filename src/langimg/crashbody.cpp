@@ -22,16 +22,6 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 /* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)
  * (docs/matching/issue-18-langimg-chunk17.md). */
 
-static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A racer's bike
 static inline CobjetMotoHumain *RacerBike(RaceEntry *e) {
   return (CobjetMotoHumain *)e->m_bike;
@@ -213,12 +203,12 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
   m_nextTracks = 0;
   m_ownerGround = ground;
   m_owner = bike;
-  VecCopyL17(&m_startPos, &bike->m_bike->m_pos);
+  VecCopyL(&m_startPos, &bike->m_bike->m_pos);
   m_startAngles = *(SVECTOR *)&RacerBike(m_owner)->m_rx;
   m_matrix = *RacerBike(m_owner)->m_matp;
   m_C0 = 0;
   m_startY = m_matrix.t[1];
-  VecCopyL17(&m_moveVelocity, &m_velocity);
+  VecCopyL(&m_moveVelocity, &m_velocity);
   m_velocity.vy = 0;
   m_spin = *rot;
   if (m_fall == 3) {
@@ -234,14 +224,14 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
 
     VecRotate(&m_matrix, &m_centre, &t);
     VecAdd(&t, (Vector3 *)m_matrix.t);
-    VecCopyL17(&m_centrePlaced, &t);
+    VecCopyL(&m_centrePlaced, &t);
     m_startTouching = touch;
     for (i = 0; i < m_count; i++) {
       CrashPoint *p = &m_points[i];
 
       VecRotate(&m_matrix, &p->m_body, &t);
       VecAdd(&t, (Vector3 *)m_matrix.t);
-      VecCopyL17(&p->m_placed, &t);
+      VecCopyL(&p->m_placed, &t);
       if (touch && (p->m_flags & 1)) {
         p->m_touches = 1;
       } else {
@@ -249,7 +239,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       }
       p->m_ground.m_face = ground->m_face;
       p->m_ground.m_04 = ground->m_lastFace;
-      VecCopyL17(&p->m_ground.m_pos, &p->m_placed);
+      VecCopyL(&p->m_ground.m_pos, &p->m_placed);
     }
   }
   {
@@ -268,7 +258,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       VecFromS17(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
       VecShlTo(&d, &v, 12 - m_owner->m_anim.m_model->m_shift);
       sign = 0x1000;
-      VecCopyL17(&r, &d);
+      VecCopyL(&r, &d);
       VecRotate(&m_matrix, &r, &m_riderPos);
       VecAdd(&m_riderPos, (Vector3 *)m_matrix.t);
     }
@@ -314,7 +304,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         v.vy = x;
         v.vz = y;
         Apply17(&w, &m, &v);
-        VecCopyL17(&m_moveVelocity, &w);
+        VecCopyL(&m_moveVelocity, &w);
       }
       if (bike->m_3DE) {
         m_fallTrack = gCrashFallTrack[m_fall];
@@ -340,7 +330,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         Vector3 t;
 
         GetT17(&t, &m_matrix);
-        VecCopyL17(&m_ground.m_pos, &t);
+        VecCopyL(&m_ground.m_pos, &t);
       }
       m_ground.m_face = ground->m_face;
       m_ground.m_04 = ground->m_lastFace;
@@ -356,7 +346,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       VecZero17(&m_lastPos);
       m_still = 0;
       m_lastGroundFrames = m_groundFrames;
-      VecCopyL17(&m_lastMoveVelocity, &m_moveVelocity);
+      VecCopyL(&m_lastMoveVelocity, &m_moveVelocity);
       m_lastSpeed = m_speed;
     }
   }
@@ -372,16 +362,6 @@ void CrashBody::Matrix(MATRIX *out) { *out = m_matrix; }
 
 extern "C" {
 void VecFromAngle(void *e, Vector3 *out, int shift); // not in a header yet
-}
-
-static inline void VecCopyL18(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 static inline int Abs18(int x) { return x < 0 ? -x : x; }
@@ -455,7 +435,7 @@ void CrashBody::Collide(int dt) {
         int l;
 
         VecShrTo(&c, &p->m_ground.m_normal, 2);
-        VecCopyL18(&p->m_groundNormal, &c);
+        VecCopyL(&p->m_groundNormal, &c);
         VecSubTo(&c, &b, &a);
         l = VecDotFix(&c, &p->m_groundNormal) - 10;
         d = p->m_groundNormal;
@@ -520,7 +500,7 @@ static inline void Turn0_18(CrashBody *o, MATRIX *r, Vector3 *d, Vector3 *rc,
   t = (Vector3 *)r->t;
   VecAdd(rc, t);
   VecSubTo(dv, c, rc);
-  VecCopyL18(t, d);
+  VecCopyL(t, d);
   MatMul(r, &o->m_matrix, &n);
   VecRotateGte((Vector3 *)o->m_matrix.t, (Vector3 *)n.t);
   VecAdd((Vector3 *)n.t, t);
@@ -589,7 +569,7 @@ static inline Vector3 *PivA18(MATRIX *r, Vector3 *c, Vector3 *d, Vector3 *rc,
   t = (Vector3 *)r->t;
   VecAdd(rc, t);
   VecSubTo(dv, c, rc);
-  VecCopyL18(t, d);
+  VecCopyL(t, d);
   return t;
 }
 
@@ -612,7 +592,7 @@ static inline Vector3 *PivS18(MATRIX *r, CrashPoint **p, Vector3 *d,
   t = (Vector3 *)r->t;
   VecAdd(rc, t);
   VecSubTo(dv, &p[0]->m_placed, rc);
-  VecCopyL18(t, d);
+  VecCopyL(t, d);
   return t;
 }
 
@@ -707,7 +687,7 @@ void CrashBody::Contact() {
     sp = &m_velocity;
     break;
   case 2:
-    VecCopyL18(&nrm, &pts[0]->m_groundNormal);
+    VecCopyL(&nrm, &pts[0]->m_groundNormal);
     VecAdd(&nrm, &pts[1]->m_groundNormal);
     VecNormalize(&nrm);
     sp = &m_velocity;
@@ -783,7 +763,7 @@ void CrashBody::Contact() {
     Quaternion q;
     int k;
 
-    VecCopyL18(&nrm, &pts[0]->m_groundNormal);
+    VecCopyL(&nrm, &pts[0]->m_groundNormal);
     c = m_centrePlaced;
     VecSub(&c, &pts[0]->m_placed);
     VecCrossFix(&ax, &c, &vel);
@@ -927,7 +907,7 @@ void CrashBody::Contact() {
     if ((u32)VecLength(&d) < 1000) {
       m_still = 1;
     }
-    VecCopyL18(&m_lastPos, &pos);
+    VecCopyL(&m_lastPos, &pos);
     if (m_touching || (u32)VecLength(sp) < 1000) {
       m_spin.vx = m_spin.vx * 0x36B >> 10;
       m_spin.vy = m_spin.vy * 0x36B >> 10;
@@ -949,11 +929,11 @@ void CrashBody::Place() {
 
     VecRotate(&m_matrix, &p->m_body, &t);
     VecAdd(&t, (Vector3 *)m_matrix.t);
-    VecCopyL18(&p->m_placed, &t);
+    VecCopyL(&p->m_placed, &t);
   }
   VecRotate(&m_matrix, &m_centre, &t);
   VecAdd(&t, (Vector3 *)m_matrix.t);
-  VecCopyL18(&m_centrePlaced, &t);
+  VecCopyL(&m_centrePlaced, &t);
 }
 
 static inline AnimChannel *Chan18Of(Anim *a) { return &a->m_chans[2]; }
@@ -1054,7 +1034,7 @@ static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
 
 // m's translation set to v. Group D74: through the matrix's address, so the
 // stores are 0x14($s4).. off &o->m_riderMatrix (kept for the aim's Apply18), as
-// the original's; VecCopyL18 into m_riderMatrix.t keeps that address apart (a
+// the original's; VecCopyL into m_riderMatrix.t keeps that address apart (a
 // spilled pointer, reloaded for the copy).
 static inline void SetT18(MATRIX *m, Vector3 *v) {
   int x = v->vx, y = v->vy, z = v->vz;
@@ -1090,11 +1070,11 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
   ZeroT18(m);
   Vector3 *pf = &f;
   VecAddTo(pf, b, d);
-  VecCopyL18(e, pf);
+  VecCopyL(e, pf);
   f = *e;
   Vector3 *pg = &g;
   VecAddTo(pg, a, c);
-  VecCopyL18(e, pg);
+  VecCopyL(e, pg);
   Apply18(pg, m, e);
   VecAdd(pg, pf);
   SetT18(&o->m_riderMatrix, pe);
@@ -1130,7 +1110,7 @@ void CrashBody::Move() {
 
   m_landed = 0;
   m_lastGroundFrames = m_groundFrames;
-  VecCopyL18(&m_lastMoveVelocity, sp);
+  VecCopyL(&m_lastMoveVelocity, sp);
   m_lastSpeed = m_speed;
   if (m_owner->m_crashing < -2) {
     m_moveVelocity.vx = 0;
@@ -1169,14 +1149,14 @@ void CrashBody::Move() {
 
       VecFromS18(&v, (SVECTOR *)&r->m_positions[3]);
       VecShlToV(&t, &v, k);
-      VecCopyL18(&a, &t);
+      VecCopyL(&a, &t);
       VecFromS18(&w, (SVECTOR *)&r->m_positions[2]);
       VecShlToV(&t, &w, k);
-      VecCopyL18(&b, &t);
+      VecCopyL(&b, &t);
       VecShlToV(&t, &m_owner->m_anim.m_chans[3].m_part->m_pos, k);
-      VecCopyL18(&c, &t);
+      VecCopyL(&c, &t);
       VecShlToV(&t, &m_owner->m_anim.m_chans[2].m_part->m_pos, k);
-      VecCopyL18(&d, &t);
+      VecCopyL(&d, &t);
       MATRIX m;
       pm = &m;
     }
@@ -1187,7 +1167,7 @@ void CrashBody::Move() {
     Aim18(this, &pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
   }
   Vector3 last = pos;
-  VecCopyL18(&m_riderPosFree, &pos);
+  VecCopyL(&m_riderPosFree, &pos);
   {
     int r = ((CollPos *)&m_ground)->Move(&pos);
     // One pointer for &o->m_ground.m_normal from here to the hit block, set

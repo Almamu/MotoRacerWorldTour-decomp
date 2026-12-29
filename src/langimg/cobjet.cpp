@@ -621,17 +621,6 @@ static inline void TSet02d(MATRIX *m, Vector3 *s) {
   m->t[2] = z;
 }
 
-// A vector copied through locals
-static inline void VSet02d(Vector3 *d, Vector3 *s) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The object's position seen from the camera, through a vector of its own
 static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   Camera *c = gCamera;
@@ -642,7 +631,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   VecAddToV(pos, &gCamera->m_pos, &v);
 }
 
-/* The translation copies field by field through locals (TSet02d, VSet02d),
+/* The translation copies field by field through locals (TSet02d, VecCopyL),
  * and the vectors of the draw (tpos at 0x10, v at 0x20) declared once
  * after the matrix, so that the child block's saved matrix and position go
  * above them at 0x30 and 0x50 (docs/matching/issue-3-langimg-chunk02.md) */
@@ -770,7 +759,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
       tpos.vy = y;
       tpos.vz = z;
     }
-    VSet02d(&m_pos, &tpos);
+    VecCopyL(&m_pos, &tpos);
     if (m_tree) {
       CobjetModel *child;
 
@@ -795,7 +784,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
           child->m_matp->t[1] = pos.vy;
           child->m_matp->t[2] = pos.vz;
           child->DrawTree(mat, hidden);
-          VSet02d(&pos, (Vector3 *)child->m_matp->t);
+          VecCopyL(&pos, (Vector3 *)child->m_matp->t);
           *child->m_matp = save;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;

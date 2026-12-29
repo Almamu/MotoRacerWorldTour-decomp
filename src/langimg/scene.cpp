@@ -1852,16 +1852,6 @@ SceneList *Scene::FindList(const char *name) {
   return r;
 }
 
-static inline void VecCopyL21(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The file's data, each piece before the first function that reads it. The
 // strings are named: Scene::Frame reads "" and "NULL" twice each, and the data
 // has them once (the file's literals aren't merged). The extern declarations
@@ -1913,7 +1903,7 @@ void Scene::Draw(int state) {
           t.vz = z;
         }
         fp = &v->m_pos;
-        VecCopyL21(fp, &t);
+        VecCopyL(fp, &t);
       } else {
         SVECTOR r;
         Vector3 t;
@@ -1922,14 +1912,14 @@ void Scene::Draw(int state) {
         MatRotationV(&v->m_matrix, &r);
         t = (q)->m_pos;
         fp = &v->m_pos;
-        VecCopyL21(fp, &t);
+        VecCopyL(fp, &t);
       }
       v->SetView();
       v->SetLook();
       {
         MATRIX m = v->m_inverse;
 
-        VecCopyL21((Vector3 *)m.t, &v->m_pos);
+        VecCopyL((Vector3 *)m.t, &v->m_pos);
         m_frustum->Transform(&m);
       }
       if (it->m_onDraw) {
@@ -2183,7 +2173,7 @@ void Scene::Frame() {
       gEnvMapTexture = (VrmTexture *)gVrmTable[i];
     }
     p = e->m_pos;
-    VecCopyL21((Vector3 *)&gEnvMapLightSmall, &p);
+    VecCopyL((Vector3 *)&gEnvMapLightSmall, &p);
   }
   cur = m_page;
   if (cur != m_prev || (m_flags & 0xC)) {
