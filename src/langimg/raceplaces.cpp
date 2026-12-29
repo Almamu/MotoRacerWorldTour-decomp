@@ -79,8 +79,7 @@ int Mr3EndMenu(CModuleMr3 *o) {
 
       if (o->m_race->m_mode & 0xA8) {
         char buf[32];
-        ScenePage *h =
-            SceneFindPage(o->m_gameMenu->m_scene, gMr3EndTwoPlayersName);
+        ScenePage *h = o->m_gameMenu->m_scene->FindPage(gMr3EndTwoPlayersName);
 
         sprintf(buf, gMr3IntFormat, gGameWins);
         GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score1Item, buf);
@@ -168,7 +167,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
         if (o->m_race->m_mode & 0xA8) {
           char buf[32];
           ScenePage *h =
-              SceneFindPage(o->m_gameMenu->m_scene, gMr3EndTwoPlayersName);
+              o->m_gameMenu->m_scene->FindPage(gMr3EndTwoPlayersName);
           Race *run;
           RaceEntry *p, *q;
 
@@ -374,24 +373,23 @@ void Mr3RaceReset(CModuleMr3 *o) {
     l = &o->m_gameMenu->m_keys;
     GameMenuKeysInit(l);
     if (!(o->m_race->m_mode & 0xA8) && !o->m_replaying) {
-      GameMenuKeysAdd(
-          l, 2, SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreResultsName), 0,
-          20000, 14, 0, 1, 1);
+      GameMenuKeysAdd(l, 2,
+                      o->m_gameMenu->m_scene->FindPage(gMr3ScoreResultsName), 0,
+                      20000, 14, 0, 1, 1);
       GameMenuKeysAdd(l, 1,
-                      SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreEmptyName),
-                      0, 5000, -1, 1, 0, 1);
+                      o->m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName), 0,
+                      5000, -1, 1, 0, 1);
       if (InRace36(o->m_race) >= 2 || (o->m_race->m_mode & 0x102)) {
-        GameMenuKeysAdd(
-            l, 3, SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreEndRaceName),
-            0, 20000, 15, 0, 1, 1);
+        GameMenuKeysAdd(l, 3,
+                        o->m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName),
+                        0, 20000, 15, 0, 1, 1);
       }
-      GameMenuKeysAdd(l, 5,
-                      SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreTop5Name),
+      GameMenuKeysAdd(l, 5, o->m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name),
                       0, -1, -1, 0, 0, 1);
       if (gGameMode == 8) {
-        GameMenuKeysAdd(
-            l, 4, SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreChampName), 0,
-            20000, -1, 0, 0, 1);
+        GameMenuKeysAdd(l, 4,
+                        o->m_gameMenu->m_scene->FindPage(gMr3ScoreChampName), 0,
+                        20000, -1, 0, 0, 1);
       }
     }
     if (o->m_replaying) {

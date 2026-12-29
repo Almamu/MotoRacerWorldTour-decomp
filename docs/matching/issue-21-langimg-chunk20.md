@@ -5,7 +5,7 @@ The scene of chunk_21 and chunk_23 (`Scene20`), its racer at 0x38
 groups of 12 bytes, each with its current item, a count and its items
 (0x24 bytes: an index in another group, a count of objects and their
 pointers, flags at 0x20). The functions:
-- the scene set up (its fields, chunk_21's `SceneSetState`, a racer of
+- the scene set up (its fields, chunk_21's `Scene::SetState`, a racer of
   0x184 bytes made and set up);
 - an object found by name in the groups' items, an element of the array
   at 0x40 by name or by kind, a link of the list at 0x48 by name (or
@@ -64,14 +64,14 @@ globals.
   - `WidgetListShow` (an item's objects updated): registers (the item and
     the index's offset swapped) and the saved index, which the original
     loads twice (`lh`, `lhu`).
-  - `SceneBegin` (a saved list copied back): the last store's
+  - `Scene::Begin` (a saved list copied back): the last store's
     registers. It matches with `memcpy` declared returning `void` (GCC
     then doesn't treat it as its builtin), not with `common.h`'s.
 
 ## Second pass
 
 - `WidgetListShow`: chunk_20 built with `-fmove-all-movables`, and the saved index read inside its branch (`short cur = p->m_0A;`).
-- `SceneBegin`: `memcpy` called through a second declaration returning `void`, with the asm label `memcpy` (`memcpy20`).
+- `Scene::Begin`: `memcpy` called through a second declaration returning `void`, with the asm label `memcpy` (`memcpy20`).
 
 ## Saved register order
 
@@ -102,9 +102,9 @@ globals.
 | `PageGroupList` | matches | the item of a group to use |
 | `PageFindEvent` | matches | an element by kind or name |
 | `PageFindEventSeq` | matches | an element by name |
-| `SceneSetupEnd` | matches | empty |
-| `SceneInit` | matches | the scene set up |
-| `SceneBegin` | matches | a saved list copied back |
+| `Scene::SetupEnd` | matches | empty |
+| `Scene::Init` | matches | the scene set up |
+| `Scene::Begin` | matches | a saved list copied back |
 
 ## Group 2d, wave 4
 
@@ -145,7 +145,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
 - `WidgetListFocusPrev`: 222/99 -> 213/75: `f = 0` before the
-  `ScenePlaySound` call and `p->m_0A = cur` after the second `f = 0`. A
+  `Scene::PlaySound` call and `p->m_0A = cur` after the second `f = 0`. A
   swap moving `cur = p->m_0A` above `WidgetSelectInit` (which may change it)
   was dropped.
 

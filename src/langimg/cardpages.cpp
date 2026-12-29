@@ -159,7 +159,7 @@ void CardLoadUpdate(CardTask *o) {
     } else if (*o->m_answer == 2) {
       o->m_state = 0;
       CardTaskHideButtons(o);
-      SceneBack(o->m_scene, 1);
+      o->m_scene->Back(1);
     }
     break;
   case 2:
@@ -174,7 +174,7 @@ void CardLoadUpdate(CardTask *o) {
       CardTaskHideButtons(o);
       CardTaskMessage(o, 6);
     } else {
-      SceneBack(o->m_scene, 1);
+      o->m_scene->Back(1);
       o->m_done = 1;
       o->m_scene->m_flags &= ~0x200;
     }
@@ -229,7 +229,7 @@ void CardLoadUpdate(CardTask *o) {
         CardTaskHideButtons(o);
         CardTaskMessage(o, 8);
       } else {
-        SceneBack(o->m_scene, 1);
+        o->m_scene->Back(1);
       }
     } else {
       CardCancel(0);
@@ -272,7 +272,7 @@ void MenuLoadClose(Scene *m) {
   d = (GameSettings *)m->m_shared;
   if (o->m_done) {
     memcpy(gGameStatePtr, CardTaskData(o), 0x15AC);
-    SceneSetState(m, (int *)&CardTaskData(o)->m_settings, 0x154, (u32)-1, 1, 1);
+    m->SetState((int *)&CardTaskData(o)->m_settings, 0x154, (u32)-1, 1, 1);
     m->m_light = 0x84;
     g = gDisplay;
     g->m_x = CardTaskData(o)->m_settings.m_screenX;
@@ -303,7 +303,7 @@ void MenuLectureHandle(Scene *m) {
   if (o && m->m_page != o->m_after) {
     CardStartupUpdate(o);
     if (!o->m_running && !gCardStartupDone) {
-      SceneSetPage(m, o->m_after, 0);
+      m->SetPage(o->m_after, 0);
       gCardStartupDone = 1;
     }
   }
@@ -350,7 +350,7 @@ void CardTaskReset(CardTask *o) {
 
 void CardTaskClearWidget(CardTask *o) {
   *o->m_widgetState &= 0xFFF0FFFF;
-  SceneSetButtonImage(o->m_scene);
+  o->m_scene->SetButtonImage();
 }
 
 void CardTaskShowButtons(CardTask *o) {
@@ -358,7 +358,7 @@ void CardTaskShowButtons(CardTask *o) {
   o->m_buttons[1]->m_object->m_flags |= 2;
   *(int *)o->m_buttons[0] = (*(int *)o->m_buttons[0] & 0xFFF0FFFF) | 0x10000;
   *(int *)o->m_buttons[1] = (*(int *)o->m_buttons[1] & 0xFFF0FFFF) | 0x10000;
-  SceneSetButtonImage(o->m_scene);
+  o->m_scene->SetButtonImage();
   *o->m_answer = 0;
 }
 
@@ -367,7 +367,7 @@ void CardTaskHideButtons(CardTask *o) {
   o->m_buttons[1]->m_object->m_flags &= ~2;
   *(int *)o->m_buttons[0] &= 0xFFF0FFFF;
   *(int *)o->m_buttons[1] &= 0xFFF0FFFF;
-  SceneSetButtonImage(o->m_scene);
+  o->m_scene->SetButtonImage();
 }
 
 void CardTaskHideBox(CardTask *o) { o->m_box->m_flags &= ~2; }
@@ -703,7 +703,7 @@ void CardSaveUpdate(CardTask *o) {
     } else if (*o->m_answer == 2) {
       o->m_state = 0;
       CardTaskHideButtons(o);
-      SceneBack(o->m_scene, 1);
+      o->m_scene->Back(1);
     }
     break;
   case 6:
@@ -720,7 +720,7 @@ void CardSaveUpdate(CardTask *o) {
     } else if (*o->m_answer == 2) {
       o->m_state = 0;
       CardTaskHideButtons(o);
-      SceneBack(o->m_scene, 1);
+      o->m_scene->Back(1);
     }
     break;
   case 9:
@@ -768,7 +768,7 @@ void CardSaveUpdate(CardTask *o) {
       CardTaskHideButtons(o);
       CardTaskMessage(o, 12);
     } else {
-      SceneBack(o->m_scene, 1);
+      o->m_scene->Back(1);
       o->m_done = 1;
       o->m_scene->m_flags &= ~0x200;
     }
@@ -974,7 +974,7 @@ void MenuSaveOpen(Scene *m) {
 
   CardInit();
   CardSetGameOnly(1);
-  SceneSaveState(m);
+  m->SaveState();
   CardTaskInit(s, gCardSaveFileName, 0, gGameStatePtr, 0x15AC);
   CardTaskReset(s);
 }
@@ -1072,10 +1072,10 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
 
 /* The sound options' keys. */
 void MenuScreenPosStart(Scene *m) {
-  SceneSetKey(m, 1, 0, ScreenPosKeyUp);
-  SceneSetKey(m, 2, 0, ScreenPosKeyDown);
-  SceneSetKey(m, 4, 0, ScreenPosKeyLeft);
-  SceneSetKey(m, 3, 0, ScreenPosKeyRight);
+  m->SetKey(1, 0, ScreenPosKeyUp);
+  m->SetKey(2, 0, ScreenPosKeyDown);
+  m->SetKey(4, 0, ScreenPosKeyLeft);
+  m->SetKey(3, 0, ScreenPosKeyRight);
   m->m_image = 1;
   InputSetPortCount(1);
   m->m_light = 0x85;

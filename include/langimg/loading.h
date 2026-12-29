@@ -44,7 +44,7 @@ void func_800A1B4C(void);
 // The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into
 // gVrmTable, 0 for those not in the bank
 void VrmTableFill(void);
-// D_800C9F34 set (chunk_72e; the scene's ScenePress sets 2)
+// D_800C9F34 set (chunk_72e; the scene's Scene::Press sets 2)
 void func_800A22F8(int a);
 
 #ifdef __cplusplus

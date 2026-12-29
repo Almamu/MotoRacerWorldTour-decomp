@@ -20,7 +20,7 @@ globals (`gMenuBindings`, `gOptionBindings`, `gCardStartupDone`, `gMenuDataRefs`
   where ours used `$v0`, before any call. They matched once the callees
   were declared as returning what their asm returns: `CardInit`
   (1), `CardRequestCheck` (0 or 1), `CardStartupUpdate` (0), and
-  `SceneSetPage` (its second argument). The first was found by the
+  `Scene::SetPage` (its second argument). The first was found by the
   permuter. chunk_71's parked `MenuSaveOpen` matches with the same
   declaration.
 - **A copy's result returned.** `CardTaskInit` returns `memcpy`'s

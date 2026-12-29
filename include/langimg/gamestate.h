@@ -79,7 +79,7 @@ typedef struct SoundSettings {
 
 // The settings and the progress the menus edit (0x154 bytes, at the state's 4;
 // GameSettingsDefaults has their defaults). They are the menu scenes' shared
-// script variables, in this order (SceneSetState copies them after the 2 + 20
+// script variables, in this order (Scene::SetState copies them after the 2 + 20
 // local ones: every Menu_N.Sdf lists the same 107 variables, the last 85
 // these), so the fields take the variables' names: Language, Difficulty,
 // NbPlayers, GameMode and GameMode2, ...
