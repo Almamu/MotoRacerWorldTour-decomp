@@ -464,14 +464,14 @@ void CModuleMr3::RaceReset() {
       m_steps->m_17 = 0;
     } while (0);
     if (m_feeds[0]) {
-      HudFeedClear((HudFeed *)m_feeds[0]);
+      ((HudFeed *)m_feeds[0])->Clear();
     }
     if (m_feeds[1]) {
-      HudFeedClear((HudFeed *)m_feeds[1]);
+      ((HudFeed *)m_feeds[1])->Clear();
     }
-    HudListUpdate(gHud, 1);
+    gHud->Update(1);
     if (gGameDemo) {
-      HudText *t = HudListAddText(gHud, 0, gMr3DemoText, 0, 0, 0xFFFF, 0);
+      HudText *t = gHud->AddText(0, gMr3DemoText, 0, 0, 0xFFFF, 0);
 
       if (t) {
         t->m_font = 0x12;
@@ -613,14 +613,14 @@ void CModuleMr3::RaceReset() {
       FrustumSetView(&m_frustums[i], m_frustums[i].m_farMax,
                      m_frustums[i].m_baseHalfFov, 0x800, 0);
     }
-    RacePanelSetup(gRacePanel, this);
+    gRacePanel->Setup(this);
     for (i = 1; i >= 0; i--) {
       gSlipstreamFrame[i] = -1;
       if (gRaceGap) {
-        RaceGapClear((RaceGap *)gRaceGap, i);
+        ((RaceGap *)gRaceGap)->Clear(i);
       }
       if (gTrickMsg) {
-        TrickMsgClear((TrickMsg *)gTrickMsg, i);
+        ((TrickMsg *)gTrickMsg)->Clear(i);
       }
     }
     gSlipstreamImage3 = 0;
@@ -984,7 +984,7 @@ void CModuleMr3::ShowGhost() {
       }
     }
   }
-  RacePanelSetRacers(gRacePanel, this);
+  gRacePanel->SetRacers(this);
 }
 
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1
@@ -1002,9 +1002,8 @@ int CModuleMr3::ShowFinish(RaceEntry *e) {
       char *a = Text(6);
       HudText *p;
 
-      HudListRemoveId(gHud, k + 3);
-      p = HudListAddText(gHud, m_hudScreen[k], a, 0x800000, 0x50, 0xFFFFFF,
-                         k + 3);
+      gHud->RemoveId(k + 3);
+      p = gHud->AddText(m_hudScreen[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
       if (p) {
         p->m_font = 0x11;
         p->m_drawMode = 8;

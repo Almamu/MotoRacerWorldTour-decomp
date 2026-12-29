@@ -4656,9 +4656,9 @@ void RaceEntry::ShowLandingSpeed(int v) {
     if (n >= 6) {
       HudText *t;
 
-      HudListRemoveId(gHud, k + 1);
-      t = HudListAddText(gHud, gRace->m_hudScreen[k], &gTextBuf, 0x800000, 0x38,
-                         col, k + 1);
+      gHud->RemoveId(k + 1);
+      t = gHud->AddText(gRace->m_hudScreen[k], &gTextBuf, 0x800000, 0x38, col,
+                        k + 1);
       if (t) {
         t->m_font = 18;
         t->m_align = 16;

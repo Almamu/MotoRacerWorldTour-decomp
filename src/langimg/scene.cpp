@@ -3302,7 +3302,7 @@ void Scene::SetButtonImage() {
 // the pointer kept in one register as the original: 17 off, no opcode out of
 // place. Left: the links' registers and the draw mode packet's pointer ($a1
 // where the original has $v0). Group 3ai: matched with the mode packet written
-// as chunk_44's HudFeedDraw (matched) writes it.
+// as chunk_44's HudFeed::Draw (matched) writes it.
 void Scene::DrawButtons() {
   int mode = m_state;
 
@@ -3431,7 +3431,7 @@ void Scene::DrawButtons() {
           q[5] = XY22(0x200, m_buttonY + 7);
         } while (0);
         ADD_PRIM22E(gOt + 1, gPacketNext);
-        // The mode packet as chunk_44's HudFeedDraw writes it: the pointer
+        // The mode packet as chunk_44's HudFeed::Draw writes it: the pointer
         // copied from the reloaded global, the add through it, its step in a do
         // { } while (0)
         p = (u32 *)gPacketNext;

@@ -20,7 +20,7 @@ kind from 0 to 10, a count, a bike and a body. One set, the current one
 returned, ended (kinds 3 and 4 give the bike the step's body, kind 5 sets
 the race's 0x382), the next startable one started (`Mr3ScriptStart`), and
 the current one tested for its end by kind (a time, two calls to
-`HudListHasId`, a node of the race's list at 0x6C, ...).
+`HudList::HasId`, a node of the race's list at 0x6C, ...).
 
 Then the display: a player's sprite (chunk_56's `HudLayoutFind`) and its
 parts (`CModuleMr3::DrawViewText`: the cameras whose value at 0x5A is the player's,
@@ -240,7 +240,7 @@ The flag is still a store-flag where the original branches.
 
 `CModuleMr3::Draw`: 17 to 14 off, `CModuleKeep::Draw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
-`TrickMsgPlace` is still a store-flag where the original branches. Tried
+`TrickMsg::Place` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
 { if (gSettingsSplitMode == 1) c = 1; }` (with `i = m != 0` before or after,
 `&&` in one test, a `goto` around the set, a `switch`), `c` as `s8`,

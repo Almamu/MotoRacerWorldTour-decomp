@@ -37,10 +37,10 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 | `SeqFlagObjects`, `SeqResetLinks`, `SeqTurnLinks` | match | flags, links and direction of a sequence's entries |
 | `SeqSetFind`, `SeqSetStart`, `SeqSetStartNamed`, `SeqSetReset` | match | find by name, start, reset |
 | `SeqSetStep` | matches | the set's frame; the state read into a local |
-| `DashboardInit`, `DashboardSetScale`, `DashboardSetPosition`, `DashboardSetRevs` | match | a range set up from its definition, moved |
-| `DashboardDraw` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
-| `DashboardDrawNeedle` | match | the needle: a quad turned by the value |
-| `DashboardDrawSprite` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
+| `Dashboard::Init`, `Dashboard::SetScale`, `Dashboard::SetPosition`, `Dashboard::SetRevs` | match | a range set up from its definition, moved |
+| `Dashboard::Draw` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
+| `Dashboard::DrawNeedle` | match | the needle: a quad turned by the value |
+| `Dashboard::DrawSprite` | matches | the range's sprite: the links as `ADD_PRIM_E` (group 1n) |
 | `CollPos::CollPos`, `CollPos::~CollPos` | match | a pair's constructor and destructor |
 | `CollFaceContains`, `CollSurfaceFindFace` | match | a position in a grid, in a set of grids |
 | `CollFacesFind` | matched | the first of n grids |
@@ -75,7 +75,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
   return's copy into the branch (`CollSurfaceFindFace`).
 - **4-byte struct copies.** A struct of shorts and bytes is copied with
   `lwl`/`lwr`; the original's `lw`/`sw` copy needs an `int` member to
-  align it (`RangeDef::m_00`, `DashboardInit`).
+  align it (`RangeDef::m_00`, `Dashboard::Init`).
 - **An unused first parameter.** `CollEdgeRatio` and `CollLerp` take
   their values from `$a1` on: a method's `this`, written `void *self`.
 - **A parameter used as two things.** `CollEdgeClamp` passes its second
@@ -142,7 +142,7 @@ the call's exit (1 off, a run out of place). A `while (k) { if (f(p++, w))
 break; ... }` keeps both but copies the exit test to the loop's top (9
 off); a condition with `p++` in the call's argument is 17 off.
 
-## Wave 4, group 1: sweeps on `CollFacePushOut` and `DashboardDrawSprite`
+## Wave 4, group 1: sweeps on `CollFacePushOut` and `Dashboard::DrawSprite`
 
 A greedy run of `tools/sweep.py` (dowhile, swap and split, the best kept
 each round):
@@ -150,7 +150,7 @@ each round):
   `do { } while (0)` (123 to 52, and the length right), the normal's
   words shifted as statements of their own (`x = a[0]; x <<= 12;`), `z`
   read after the first store, the second store in a `do { } while (0)`.
-- `DashboardDrawSprite`, 80 to 30 off: the order-table entry as `ot =
+- `Dashboard::DrawSprite`, 80 to 30 off: the order-table entry as `ot =
   gOt; ot += 1;`, the step `p += 2` and the first word's store in
   `do { } while (0)`, the second packet's two words stored in the other
   order.
@@ -168,7 +168,7 @@ the loop stays on the call's exit, because `k` is decremented at the
 bottom, past the call's exit, rather than tested at the top. Found by a few
 loop shapes compiled side by side. The `while (k && ...)` form with
 `-fno-rerun-cse-after-loop` also matches, but that flag breaks
-`SeqStep`, `DashboardSetRevs` and `CollLerp`.
+`SeqStep`, `Dashboard::SetRevs` and `CollLerp`.
 
 ## Wave 9, group 1m: `CollFacePushOut` (23 aligned to 11)
 
@@ -214,8 +214,8 @@ zero as a literal: 20 to 27 aligned.
 
 - **Which functions the flag changes** (#428's method, the chunk's object
   built both ways and compared function by function): nearly all of the
-  matched ones (`SeqStep` to `DashboardInit` but `SeqFlagObjects`
-  and `SeqSetReset`, `DashboardSetRevs`, `DashboardDraw`, `CollSurfaceFindFace`,
+  matched ones (`SeqStep` to `Dashboard::Init` but `SeqFlagObjects`
+  and `SeqSetReset`, `Dashboard::SetRevs`, `Dashboard::Draw`, `CollSurfaceFindFace`,
   `CollFacesFind`, `CollLerp` to `CollFaceFromLocal`). Unchanged next to
   `CollEdgeDistances`: `CollEdgeRatio` only, so a cut would be chunk_04b
   with `CollEdgeDistances` and `CollEdgeRatio` and the flag, chunk_04c from
@@ -237,7 +237,7 @@ zero as a literal: 20 to 27 aligned.
   as a literal (17 aligned), set after `p`, and `p >>= 16` in place of
   `dist` didn't give it.
 
-## Group 1n: `DashboardDrawSprite` matches
+## Group 1n: `Dashboard::DrawSprite` matches
 
 The texture (`t`) and the ordering table entry (`ot`) had each other's
 registers: `ot` had 15 references (each `ADD_PRIM`'s `do { } while (0)`
@@ -277,7 +277,7 @@ own (`w`, `p1` or `p2` instead of `p`, so that `p` stays in the first
 block) was 35 to 48. Left: `p` in `$t2` (here `$t3`, or `$t0` with the
 swap), and the sines' loads interleaved with their addresses.
 
-## Group 1n: `DashboardDrawNeedle` (141 to 140 off, 69 to 52 aligned)
+## Group 1n: `Dashboard::DrawNeedle` (141 to 140 off, 69 to 52 aligned)
 
 A greedy sweep ranked by the aligned count did this: the angle read as
 its own statement (`i = r->m_3A; i &= 0xFFF;`, which gives the
@@ -287,7 +287,7 @@ pointer stored before the link. The original also saves `$s3`, one
 register more than here, so everything after the prologue is one
 instruction off by position.
 
-## Group 1o: `DashboardDrawNeedle` matches
+## Group 1o: `Dashboard::DrawNeedle` matches
 
 The extra saved register is the ordering table: the original loads
 `gOt` after the tag's store and keeps it in `$s1` to the end, adding

@@ -128,7 +128,7 @@ struct RaceEntry {
   RaceInfo *m_info;                // the race's (Race::m_0C; chunk_31)
   MotoBase *m_bike;
   int m_topSpeed; // the highest speed it reached (chunk_35;
-                  // RacePanelSetTopSpeed)
+                  // RacePanel::SetTopSpeed)
   int m_align;    // its player's screen's texts' alignment (Screen::m_align),
                   // or 0x110 (CModuleMr3::SetPlayerEntry)
   // Its distance from the start line, in points (chunk_36): from the start to

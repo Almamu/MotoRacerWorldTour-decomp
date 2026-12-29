@@ -4,7 +4,7 @@
 // The race's dashboard (chunk_04, filled in by chunks 57-58): the rev
 // counter's needle turned by the bike's revs, the gear as text, a bar, a
 // warning light and the shift light, drawn as sprites of the 2D textures
-// (0x98-0x9D) in a wide or a narrow layout. Plain names: no class is known.
+// (0x98-0x9D) in a wide or a narrow layout. Dashboard is a placeholder name.
 
 #include "common.h"
 
@@ -43,6 +43,17 @@ struct Dashboard {
   short m_gear; // 0x46: the gear shown
   s8 m_warn;    // 0x48: the warning light
   s8 m_shift;   // 0x49: the shift light
+
+  void Init(DashboardDef *def);
+  void SetScale(int x, int y); // the needle's
+  void SetPosition(int x, int y);
+  void SetRevs(int revs); // 4.12: the needle turned to them
+  // Drawn: the wide layout with the needle, or the narrow one
+  void Draw(int wide);
+  void DrawNeedle();
+  // A texture (by id) as a sprite at (x, y) from the dashboard's position, its
+  // width filled to fill (4.12), with abr's semi-transparency (-1: opaque)
+  void DrawSprite(int id, int x, int y, int abr, int fill, int color);
 };
 
 #ifdef __cplusplus
@@ -57,18 +68,6 @@ extern int gDashboardDefSmall __asm__("gDashboardDef");
 extern short gDashboardBar, gDashboardGear;
 extern s8 gDashboardWarn, gDashboardShift;
 
-void DashboardInit(Dashboard *d, DashboardDef *def);
-void DashboardSetScale(Dashboard *d, int x, int y); // the needle's
-void DashboardSetPosition(Dashboard *d, int x, int y);
-void DashboardSetRevs(Dashboard *d,
-                      int revs); // 4.12: the needle turned to them
-// Drawn: the wide layout with the needle, or the narrow one
-void DashboardDraw(Dashboard *d, int wide);
-void DashboardDrawNeedle(Dashboard *d);
-// A texture (by id) as a sprite at (x, y) from the dashboard's position, its
-// width filled to fill (4.12), with abr's semi-transparency (-1: opaque)
-void DashboardDrawSprite(Dashboard *d, int id, int x, int y, int abr, int fill,
-                         int color);
 #ifdef __cplusplus
 }
 #endif

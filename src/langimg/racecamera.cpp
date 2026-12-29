@@ -595,8 +595,8 @@ void CModuleMr3::CameraBody(int i) {
       }
     }
   } else {
-    HudText *b = HudListAddText(gHud, m_hudScreen[i], gNothingToTrackText,
-                                0x800000, 0x800000, 0xFFFF, 0);
+    HudText *b = gHud->AddText(m_hudScreen[i], gNothingToTrackText, 0x800000,
+                               0x800000, 0xFFFF, 0);
 
     if (b) {
       b->m_align = 0x110;

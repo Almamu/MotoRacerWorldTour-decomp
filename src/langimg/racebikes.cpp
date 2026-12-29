@@ -1841,7 +1841,7 @@ void RaceEntry::Animate(u8 *p) {
               m_trick = e->m_seqDone + 26;
               if (!still && !m_trickTime) {
                 if (m_index != k && gTrickMsg) {
-                  TrickMsgShow((TrickMsg *)gTrickMsg, m_index, m_trick - 26);
+                  ((TrickMsg *)gTrickMsg)->Show(m_index, m_trick - 26);
                 }
                 m_trickTime = gTimerGameTime;
               }
@@ -1882,7 +1882,7 @@ void RaceEntry::Animate(u8 *p) {
         int fx = f->m_cx;
         int fy = f->m_bottom - 10;
 
-        x = HudListAddText(gHud, id, buf, fx, fy, -1, 0);
+        x = gHud->AddText(id, buf, fx, fy, -1, 0);
       }
       if (x) {
         x->m_life = 1000;
@@ -1915,8 +1915,7 @@ void RaceEntry::Animate(u8 *p) {
         if (done) {
           m_trickPoints = t->m_score;
           if (m_index != -1 && gTrickMsg) {
-            TrickMsgSetState((TrickMsg *)gTrickMsg, m_index, 3, 2000,
-                             m_trickPoints);
+            ((TrickMsg *)gTrickMsg)->SetState(m_index, 3, 2000, m_trickPoints);
           }
         }
       } else {
@@ -1934,7 +1933,7 @@ void RaceEntry::Animate(u8 *p) {
 
           m_trickPoints = h;
           if (m_index != -1 && gTrickMsg) {
-            TrickMsgSetState((TrickMsg *)gTrickMsg, m_index, 4, 2000, h);
+            ((TrickMsg *)gTrickMsg)->SetState(m_index, 4, 2000, h);
           }
           m_trickState++;
         }
@@ -2111,7 +2110,7 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
 /* The rest of the file's data before the old chunk_40's: chunk_27's
  * gMr3PadHandlers, the picks' second tables (chunk_38's functions read them),
  * the tricks' table (from D_800C72C0) and the tricks' names and scores
- * (chunk_57's TrickMsgShow reads them). */
+ * (chunk_57's TrickMsg::Show reads them). */
 void *gMr3PadHandlers_def[2] __asm__("gMr3PadHandlers") = {
     (void *)gPadPort0, (void *)PadConnection};
 void *gP1DigitalHandlers_def[15] __asm__("gP1DigitalHandlers") = {

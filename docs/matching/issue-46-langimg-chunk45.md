@@ -32,7 +32,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   the entries they share and a table of handles.
 - `Slots45`: slots of 0x24 bytes in a list (`m_first`, `m_last`), each
   with an object (`Virt45`) and a state: 0 free, 1 to 3 the states
-  `HudFeedUpdate` dispatches on.
+  `HudFeed::Update` dispatches on.
 - `Ease45`: a value, its target, a rate, and where the current ease
   started.
 
@@ -40,10 +40,10 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 
 | Function | State | Notes |
 |---|---|---|
-| `HudFeedSlotShown` to `HudFeedClear`, `HudFeedFirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
+| `HudFeed::SlotShown` to `HudFeed::Clear`, `HudFeed::FirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
 | `HudTextFirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `HudStaticInit` | matches | the bank's first user |
-| `HudSpriteIsUsed` to `Ease::Reset` | match | flags; an animation channel's constructor |
+| `HudSprite::IsUsed` to `Ease::Reset` | match | flags; an animation channel's constructor |
 | `Ease::Step` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
 | `ReplayEventSet` to `ReplayInputSetFrameTime` | match | a word packed through bitfields, the table's destructor, reset, cursor and entries |
 | `ReplayInputSetControls` | matches | the settings set from a description |
@@ -67,8 +67,8 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   shifts and masks written out were scheduled differently.
 - **A virtual call through a function returning `void`.** With the
   result ignored, the original's registers came from a cast to a `void`
-  function (`VCALLV`, `VCALLV1`: `HudFeedClear`, `HudFeedSlotOut`).
-- **A switch with an empty `case 0`.** `HudFeedUpdate` tests 1 first,
+  function (`VCALLV`, `VCALLV1`: `HudFeed::Clear`, `HudFeed::SlotOut`).
+- **A switch with an empty `case 0`.** `HudFeed::Update` tests 1 first,
   then below 2: the decision tree of a switch on 0 to 3 with `case 0:
   break;` (a free slot), not of one on 1 to 3.
 - **The callee's result returned.** `ReplayInputRecord` increments a field in
@@ -79,7 +79,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
   (`ReplayInputRead`, `ReplayInputWrite`). The same three bytes are compared
   as a word masked to 24 bits (`ReplayInputWrite`).
 - **`x - (10 + y)`.** `x - 10 - y` folds to `x - (y + 10)`; the original's
-  `addiu -10` then `subu` came from `x - (10 + y)` (`HudFeedSlotShown`).
+  `addiu -10` then `subu` came from `x - (10 + y)` (`HudFeed::SlotShown`).
 - **The entry after the cursor.** `(&t->m_items[c])[1]` folds the `+ 1`
   into the load's offset; `t->m_items[c + 1]` adds it first
   (`ReplayInputPlay`).
@@ -199,6 +199,6 @@ both.
   tg)`), so the first target (`o->m_04`) keeps `$a0` and the second gets
   `$t0`, its copy `$t2`. Compiling chunk_45 with and without the flag
   (the objects compared function by function), it changes
-  `HudFeedRemove` before and `ReplayInputWrite`/`ReplayInputRead` after, so
+  `HudFeed::Remove` before and `ReplayInputWrite`/`ReplayInputRead` after, so
   chunk_45b is this function alone and chunk_45c (chunk_45's flags) goes
   on from `ReplayEventSet`.

@@ -31,7 +31,7 @@ struct Mr3Pair {
   u32 m_aheadTime;
 };
 
-// A HUD sprite (0x4C bytes, chunk_44's HudSpriteInit makes it): hud.h's
+// A HUD sprite (0x4C bytes, chunk_44's HudSprite::HudSprite makes it): hud.h's
 // HudSprite, with its fields as chunk_36 reads them. Its own type here, as
 // mr3.h can't include hud.h (chunks 14, 27, 32, 36c, 37 and 39 declare hud.h's
 // functions their own way)

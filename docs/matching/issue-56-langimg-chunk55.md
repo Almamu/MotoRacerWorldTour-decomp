@@ -428,7 +428,7 @@ Two of the functions with nine saved registers, both parked:
   (chunk_46's `BikeSoundUpdate`, chunk_47's `TrackSectionWalk`, chunk_48's
   `TrackWalkToNext` and `TrafficCarUpdate`, chunk_49b's `CanimMoveUpdate`,
   chunk_53's `ModelDrawCells`, this chunk's `FontDrawEditing`, chunk_56's
-  `ProgressGaugePlace`, `RacePanelSetLapTimes` and `RacePanelSetLapTime`): none of them
+  `ProgressGaugePlace`, `RacePanel::SetLapTimes` and `RacePanel::SetLapTime`): none of them
   differs in a block with two or three local quantities. The differences
   are in global alloc (saved registers, or values spanning a branch), in
   scheduling (`ModelDrawCells`), or in blocks of four or more locals

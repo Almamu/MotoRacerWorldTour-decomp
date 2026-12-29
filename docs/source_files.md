@@ -95,7 +95,7 @@ their flags, the parts are `<file>_<part>.cpp`.
   of the file whose code calls it: `MatRotationSV_37` (0x8005C5D8) is called
   from 0x800584EC and sits right after `Mr3StaticInit`, a static initializer;
   `MatRotationSV_64` and `PosFromVec` follow `PoseInitDefaults`; the HUD's
-  `HudSpriteIsUsed`, `HudTextIsUsed` and `HudItemIsUsed` follow
+  `HudSprite::IsUsed`, `HudText::IsUsed` and `HudItem::IsUsed` follow
   `HudStaticInit`. Two copies of one inline are two files: `MatRotationSV_41`
   (called from 0x80063584) ends one at 0x80064340, `MatRotationSV_44`
   (called from 0x80064428 and 0x80068F98) the next at 0x8006976C.
