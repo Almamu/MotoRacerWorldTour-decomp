@@ -51,7 +51,7 @@ extern int *gSeriesTable;
 int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
 int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
 int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
-int ChampAtLastStage_36(int a) asm("ChampAtLastStage");
+int ChampAtLastStage_36(int a) asm("AtLastStage__13ChampProgress");
 }
 
 int CModuleMr3::StartIdle() {
@@ -1042,8 +1042,8 @@ void CModuleMr3::ShowPlace(u32 i, int k) {
     }
     m_picLinesTo.vx = m_picTo.vx + (m_picTo.vz >> 1);
     m_picLinesFrom.vz = m_picLinesTo.vz = m_picTo.vx + m_picTo.vz + 2;
-    Mr3PicSetPlace(&m_pics[i], &m_picFrom);
-    Mr3PicMoveTo(&m_pics[i], &m_picTo, 1000);
+    m_pics[i].SetPlace(&m_picFrom);
+    m_pics[i].MoveTo(&m_picTo, 1000);
     m_pics[i].m_owner = m_hudScreen[k];
     m_pics[i].m_linesFrom.vx = m_picLinesFrom.vx;
     m_pics[i].m_linesFrom.vy = m_picLinesFrom.vy;
@@ -1058,7 +1058,7 @@ void CModuleMr3::ShowPlace(u32 i, int k) {
 
 void CModuleMr3::HidePlace(u32 i) {
   if (i < 3) {
-    Mr3PicMoveTo(&m_pics[i], &m_picFrom, 500);
+    m_pics[i].MoveTo(&m_picFrom, 500);
     m_pics[i].m_linesFrom.vx = m_pics[i].m_lines.vx;
     m_pics[i].m_linesFrom.vy = m_pics[i].m_lines.vy;
     m_pics[i].m_linesTo.vx = m_picLinesFrom.vx;

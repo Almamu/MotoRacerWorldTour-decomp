@@ -146,17 +146,17 @@ void *LoadFile(char *name, void *buf, int *size) {
   return res;
 }
 
-ChampProgress *ChampProgressInit(ChampProgress *p) {
-  ChampProgressClear(p);
-  return p;
+ChampProgress *ChampProgress::Init() {
+  Clear();
+  return this;
 }
 
-void ChampProgressClear(ChampProgress *p) {
-  p->m_stage = 0;
-  p->m_race = 0;
-  p->m_place[0] = 0;
-  p->m_place[1] = 0;
-  p->m_place[2] = 0;
+void ChampProgress::Clear() {
+  m_stage = 0;
+  m_race = 0;
+  m_place[0] = 0;
+  m_place[1] = 0;
+  m_place[2] = 0;
 }
 
 Seat *SeatInit(Seat *p) {
@@ -232,7 +232,7 @@ void GameSettingsDefaults(GameSettings *t) {
   w[13] = 0;
   w[14] = 0;
   for (i = 0; i < 3; i++) {
-    ChampProgressClear(&t->m_champ[i]);
+    t->m_champ[i].Clear();
   }
   w[31] = 0;
   w[30] = 0;
@@ -288,7 +288,7 @@ GameSettings *GameSettingsInit(GameSettings *t) {
   ChampProgress *p = t->m_champ;
 
   for (i = 2; i != -1; i--) {
-    ChampProgressInit(p);
+    p->Init();
     p++;
   }
   GameSettingsDefaults(t);
@@ -371,7 +371,7 @@ int GameState::ChampRaceDone() {
         if (k < 2 && p->m_place[k + 1] == fd) {
           p->m_place[k + 1] = 0;
         }
-        if (ChampAtLastStage(p)) {
+        if (p->AtLastStage()) {
           ChampProgress *a, *b, *e;
 
           m_raceFlags |= 8;
@@ -589,7 +589,7 @@ int ChampCurrentAtLastRace(void) {
   return ChampAtLastRace(ChampionshipCurrent(), p);
 }
 
-int ChampAtLastStage(ChampProgress *p) { return p->m_stage >= 2; }
+int ChampProgress::AtLastStage() { return m_stage >= 2; }
 
 /* The state set up, by its first user: the settings, the records, the seats. */
 void GameStateInit(void) {

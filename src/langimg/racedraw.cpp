@@ -176,7 +176,7 @@ void RaceEntry::Penalty(int x) {
         gRacePanel->SetLap(m_index, m_penalties, 0);
         p = gRace->PlayerHudLayout(m_index);
         if (p) {
-          HudLabel *q = HudLayoutGet(p, 2, 1);
+          HudLabel *q = p->Get(2, 1);
 
           if (q) {
             q->m_1C.mask = 1;
@@ -945,7 +945,7 @@ void CModuleMr3::DrawViewText(int i) {
     t1 = m_race->m_topSpeedShown[i];
     if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
         gRacePanel->SetTopSpeed((RaceEntry *)(void *)b)) {
-      HudLabel *q = HudLayoutGet(sp, 11, 1);
+      HudLabel *q = sp->Get(11, 1);
 
       if (q) {
         q->m_1C.mask = 2;
@@ -972,7 +972,7 @@ void CModuleMr3::DrawViewText(int i) {
       f |= 0xE00;
     }
     sp->m_shown = f;
-    HudLayoutDraw(sp, 0, 16, !m_hudRedraw);
+    sp->Draw(0, 16, !m_hudRedraw);
     if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
       gFontColour = gFontPrimColour & 0xFFFFFF;
       FontSetColour();
@@ -989,7 +989,7 @@ void CModuleMr3::DrawViewText(int i) {
     MarkNextPoint(i);
   }
   if (m_race->m_mode == 8 && (m = gSettingsSplitMode) == 1) {
-    HudLabel *q = HudLayoutGet(sp, 8, 0);
+    HudLabel *q = sp->Get(8, 0);
 
     if (q) {
       if (i == m) {

@@ -71,6 +71,11 @@ struct Mr3Pic {
   int m_moveTime;          // how long it takes
   short m_progress;        // how far along, in 4096ths
   short m_owner; // whose it is (the module's m_hudScreen, chunks 32 and 37)
+
+  // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
+  void SetPlace(SVECTOR *at);
+  void MoveTo(SVECTOR *to, int ms);
+  void Update();
 };
 // A player's flags (the module's m_playerFlags): chunk_30's camera is live
 // while b0 is set, and chunk_32 reads b0-b9
@@ -247,10 +252,6 @@ struct Mr3Restarts {
   RacePath *m_paths;
 };
 
-// Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
-void Mr3PicSetPlace(Mr3Pic *p, SVECTOR *at);
-void Mr3PicMoveTo(Mr3Pic *p, SVECTOR *to, int ms);
-void Mr3PicUpdate(Mr3Pic *p);
 void Mr3PicDraw(Mr3Pic *p);
 }
 

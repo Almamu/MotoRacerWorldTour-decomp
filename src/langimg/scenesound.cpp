@@ -749,7 +749,7 @@ void SceneSoundList::Free() {
 
   while (p) {
     n = p->m_next;
-    SceneSoundVoiceStop(p);
+    p->Stop();
     p->m_bank = 0;
     p->m_next = 0;
     p = n;
@@ -769,7 +769,7 @@ void SceneSoundList::Setup() {
   SceneSoundVoice *p;
 
   for (p = m_first; p; p = p->m_next) {
-    SceneSoundVoiceSetup(p);
+    p->Setup();
   }
 }
 
@@ -777,7 +777,7 @@ void SceneSoundList::Stop() {
   SceneSoundVoice *p;
 
   for (p = m_first; p; p = p->m_next) {
-    SceneSoundVoiceStop(p);
+    p->Stop();
   }
 }
 
@@ -801,7 +801,7 @@ void SceneSoundList::Update(Camera *cam) {
       f = c->m_flags & 2;
       d = &c->m_pos;
     }
-    SceneSoundVoiceUpdate(p, f, d, cam);
+    p->SceneSoundVoice::Update(f, d, cam);
   }
 }
 
@@ -976,41 +976,41 @@ void SceneSounds::Trigger(int k) {
 
 /* A voice set up from its bank's next definition, its values spread at
  * random. */
-void SceneSoundVoiceSetup(SceneSoundVoice *v) {
-  SceneSoundVoiceDef *d = v->m_def;
+void SceneSoundVoice::Setup() {
+  SceneSoundVoiceDef *d = m_def;
   int t;
 
-  v->m_handle = -1;
-  v->m_stopped = 1;
+  m_handle = -1;
+  m_stopped = 1;
   t = gTimerNow.m_t;
-  v->m_state = 0;
-  v->m_pitch = 0x1000;
-  v->m_start = t;
+  m_state = 0;
+  m_pitch = 0x1000;
+  m_start = t;
   if (d) {
     u16 *p;
 
-    d = v->m_bank->m_defs[v->m_nextDef++];
-    if (v->m_nextDef == v->m_bank->m_count) {
-      v->m_nextDef = 0;
+    d = m_bank->m_defs[m_nextDef++];
+    if (m_nextDef == m_bank->m_count) {
+      m_nextDef = 0;
     }
     if (d->m_flags & 0x2000) {
-      v->m_state = 2;
+      m_state = 2;
     }
     if (d->m_flags & 0x4000) {
-      v->m_state = 1;
+      m_state = 1;
     }
     p = d->m_samples;
     if (d->m_sampleCount) {
       p += rand() % d->m_sampleCount;
     }
-    v->m_sample = *p;
+    m_sample = *p;
     {
       int x = d->m_pitch;
 
       if (d->m_pitchSpread) {
         x += rand() % d->m_pitchSpread;
       }
-      v->m_pitch = x;
+      m_pitch = x;
     }
     {
       int x = d->m_delay;
@@ -1018,7 +1018,7 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
       if (d->m_delaySpread) {
         x += rand() % d->m_delaySpread;
       }
-      v->m_delay = x;
+      m_delay = x;
     }
     {
       int x = d->m_hold;
@@ -1026,7 +1026,7 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
       if (d->m_holdSpread) {
         x += rand() % d->m_holdSpread;
       }
-      v->m_hold = x;
+      m_hold = x;
     }
     {
       int x = d->m_repeats;
@@ -1034,24 +1034,24 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
       if (d->m_repeatSpread) {
         x += rand() % d->m_repeatSpread;
       }
-      v->m_repeats = x;
+      m_repeats = x;
     }
   }
-  v->m_volume = d->m_volume;
-  v->m_curPitch = v->m_pitch;
-  v->m_26 = 0x40;
-  v->m_def = d;
-  v->m_dist = 0;
-  v->m_near = 0;
-  VecZero46(&v->m_lastPos);
+  m_volume = d->m_volume;
+  m_curPitch = m_pitch;
+  m_26 = 0x40;
+  m_def = d;
+  m_dist = 0;
+  m_near = 0;
+  VecZero46(&m_lastPos);
 }
 
 /* The voice's volume, pitch and envelope set from its definition. */
-void SceneSoundVoiceApply(SceneSoundVoice *v) {
+void SceneSoundVoice::Apply() {
   SfxParams a;
 
-  if (v->m_handle != -1) {
-    SceneSoundVoiceDef *b = v->m_def;
+  if (m_handle != -1) {
+    SceneSoundVoiceDef *b = m_def;
     // The original stores the mask three times as it builds it (1, 9, 0x89):
     // through a volatile pointer, or GCC keeps the last store only. With the
     // definition read where it's used, its load came after the mask's
@@ -1060,11 +1060,11 @@ void SceneSoundVoiceApply(SceneSoundVoice *v) {
     *mask = 1;
     *mask = 1 | 8;
     *mask = 1 | 8 | 0x80;
-    a.m_volume = v->m_volume;
-    a.m_pitch = v->m_pitch;
+    a.m_volume = m_volume;
+    a.m_pitch = m_pitch;
     a.m_14 = b->m_3C << 12;
     a.m_18 = b->m_maxDist << 12;
-    SndWorldSetParams(&gSndWorld, v->m_handle, &a);
+    SndWorldSetParams(&gSndWorld, m_handle, &a);
   }
 }
 
@@ -1073,30 +1073,30 @@ void SceneSoundVoiceApply(SceneSoundVoice *v) {
 static inline int Not46(int x) { return x == 0; }
 
 /* The voice started. */
-void SceneSoundVoiceStart(SceneSoundVoice *v) {
+void SceneSoundVoice::Start() {
   u16 f;
 
-  v->m_handle = -1;
-  v->m_stopped = 1;
-  f = v->m_def->m_flags;
+  m_handle = -1;
+  m_stopped = 1;
+  f = m_def->m_flags;
   if (f & 6) {
-    v->m_handle =
-        SndWorldPlay(&gSndWorld, v->m_sample, (Not46(f & 4) << 11) | 0x56);
+    m_handle =
+        SndWorldPlay(&gSndWorld, m_sample, (Not46(f & 4) << 11) | 0x56);
   } else {
-    v->m_handle = SndWorldPlay(&gSndWorld, v->m_sample, 0);
+    m_handle = SndWorldPlay(&gSndWorld, m_sample, 0);
   }
-  SceneSoundVoiceApply(v);
-  SndWorldRestart(&gSndWorld, v->m_handle);
-  v->m_stopped = 0;
+  Apply();
+  SndWorldRestart(&gSndWorld, m_handle);
+  m_stopped = 0;
 }
 
-void SceneSoundVoiceStop(SceneSoundVoice *v) {
-  if (!v->m_stopped) {
-    if (v->m_handle != -1) {
-      SndWorldStop(&gSndWorld, v->m_handle);
-      v->m_handle = -1;
+void SceneSoundVoice::Stop() {
+  if (!m_stopped) {
+    if (m_handle != -1) {
+      SndWorldStop(&gSndWorld, m_handle);
+      m_handle = -1;
     }
-    v->m_stopped = 1;
+    m_stopped = 1;
   }
 }
 
@@ -1118,8 +1118,9 @@ static inline void VecCopyL46(Vector3 *d, Vector3 *s) {
 
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by
  * its state. */
-void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
-                           Camera *cam) {
+void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
+  SceneSoundVoice *v = this;
+
   SceneSoundVoiceDef *d = v->m_def;
 
   if (d) {
@@ -1147,7 +1148,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       }
     }
     if (on && !v->m_wasOn) {
-      SceneSoundVoiceSetup(v);
+      v->Setup();
     }
     if (d->m_flags & 0x800) {
       // the entry as a sum (indexed, the registers differ)
@@ -1157,10 +1158,10 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       near = VecLength(&u);
     }
     if (!on) {
-      SceneSoundVoiceStop(v);
+      v->Stop();
     } else {
       if ((d->m_flags & 1) && v->m_state == 5 && v->m_stopped) {
-        SceneSoundVoiceStart(v);
+        v->Start();
       }
       vol = d->m_volume;
       if (d->m_flags & 0x100) {
@@ -1210,7 +1211,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
           v->m_26 = rand() % 128 - 0x40;
         }
         if (on) {
-          SceneSoundVoiceStart(v);
+          v->Start();
         }
         break;
       case 4: {
@@ -1291,7 +1292,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       case 7:
         v->m_start = now;
         v->m_state = (d->m_flags & 0x2000) ? 8 : 9;
-        SceneSoundVoiceStop(v);
+        v->Stop();
         break;
       case 8:
         if (el < (u32)v->m_delay) {
@@ -1302,12 +1303,12 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         if (--v->m_repeats > 0) {
           v->m_state = 3;
         } else {
-          SceneSoundVoiceSetup(v);
+          v->Setup();
         }
         break;
       }
       v->m_volume = vol;
-      SceneSoundVoiceApply(v);
+      v->Apply();
     }
     v->m_dist = dist;
     v->m_near = near;

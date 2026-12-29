@@ -548,25 +548,25 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
 }
 
 /* Label i, from the layout or its parents. */
-HudLabel *HudLayoutGet(HudLayout *n, int i, int force) {
+HudLabel *HudLayout::Get(int i, int force) {
   HudLabel *r = 0;
 
-  if (force || (n->m_shown >> i) & 1) {
-    r = n->m_labels[i];
-    if (!r && n->m_parent) {
-      r = HudLayoutGet(n->m_parent, i, 0);
+  if (force || (m_shown >> i) & 1) {
+    r = m_labels[i];
+    if (!r && m_parent) {
+      r = m_parent->Get(i, 0);
     }
   }
   return r;
 }
 
 /* The layout's missing labels taken from its parents. */
-void HudLayoutInherit(HudLayout *n) {
+void HudLayout::Inherit() {
   int i;
 
-  for (i = 0; i < n->m_count; i++) {
-    if ((n->m_shown >> i) & 1 && !n->m_labels[i] && n->m_parent) {
-      n->m_labels[i] = HudLayoutGet(n->m_parent, i, 0);
+  for (i = 0; i < m_count; i++) {
+    if ((m_shown >> i) & 1 && !m_labels[i] && m_parent) {
+      m_labels[i] = m_parent->Get(i, 0);
     }
   }
 }
@@ -581,7 +581,7 @@ SECOND_NAME("gRaceFont0_far", "gRaceFont0");
  * alignment (unless stored), their frame and colour (timed, then not) set.
  * The colour table is declared small (one la), both parents' indices are
  * one variable, and the colour indices are masked int fields. */
-void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
+void HudLayout::Draw(int first, int last, int stored) {
   Screen *sc = gHudContextScreen;
   int mask = gModuleAdding->m_frames;
   int i;
@@ -592,11 +592,11 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
     char *f;
     void *fr;
 
-    if ((l->m_shown >> i) & 1) {
+    if ((m_shown >> i) & 1) {
     } else {
       continue;
     }
-    o = l->m_labels[i];
+    o = m_labels[i];
     if (!o || !(fr = o->m_08)) {
       continue;
     }
@@ -608,7 +608,7 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
       y = o->m_10;
       p = o->m_14.px;
       ax = o->m_18.ax;
-      if (p != -1 && (q = l->m_labels[p]) != 0) {
+      if (p != -1 && (q = m_labels[p]) != 0) {
         a = q->m_x;
         w = q->m_04;
       } else {
@@ -624,7 +624,7 @@ void HudLayoutDraw(HudLayout *l, int first, int last, int stored) {
       x += a;
       p = o->m_14.py;
       ay = o->m_18.ay;
-      if (p != -1 && (q = l->m_labels[p]) != 0) {
+      if (p != -1 && (q = m_labels[p]) != 0) {
         a = q->m_y;
         w = q->m_06;
       } else {
@@ -1816,59 +1816,59 @@ void StartLightsDraw(StartLights *o) {
   }
 }
 
-void Mr3PicSetPlace(Mr3Pic *c, SVECTOR *v) {
-  c->m_boxFrom = *v;
-  c->m_box = *v;
-  c->m_boxTo = *v;
-  c->m_progress = 0x1000;
+void Mr3Pic::SetPlace(SVECTOR *v) {
+  m_boxFrom = *v;
+  m_box = *v;
+  m_boxTo = *v;
+  m_progress = 0x1000;
 }
 
-void Mr3PicMoveTo(Mr3Pic *c, SVECTOR *v, int a) {
-  c->m_boxFrom = c->m_box;
-  c->m_boxTo = *v;
-  c->m_moveStart = gTimerRunTime;
-  c->m_moveTime = a;
-  c->m_progress = 0;
+void Mr3Pic::MoveTo(SVECTOR *v, int a) {
+  m_boxFrom = m_box;
+  m_boxTo = *v;
+  m_moveStart = gTimerRunTime;
+  m_moveTime = a;
+  m_progress = 0;
 }
 
 /* The camera moved along: both pairs interpolated by the time elapsed. The
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
-void Mr3PicUpdate(Mr3Pic *c) {
-  int t = gTimerRunTime - c->m_moveStart;
+void Mr3Pic::Update() {
+  int t = gTimerRunTime - m_moveStart;
   int n;
   int r = 0;
   int f;
   int d0, d1, d2, d3, d4;
 
   if (t >= 0) {
-    n = c->m_moveTime;
+    n = m_moveTime;
     if (n < t) {
       r = n;
     } else {
       r = t;
     }
   } else {
-    n = c->m_moveTime;
+    n = m_moveTime;
   }
   f = (r << 12) / n;
-  d0 = (c->m_boxTo.vx - c->m_boxFrom.vx) * (short)f;
-  d1 = (c->m_boxTo.vy - c->m_boxFrom.vy) * (short)f;
-  d2 = (c->m_boxTo.vz - c->m_boxFrom.vz) * (short)f;
-  d3 = (c->m_boxTo.pad - c->m_boxFrom.pad) * (short)f;
-  d4 = (c->m_linesTo.vx - c->m_linesFrom.vx) * (short)f;
-  c->m_progress = f;
-  c->m_box.vx = c->m_boxFrom.vx + (d0 >> 12);
-  c->m_box.vy = c->m_boxFrom.vy + (d1 >> 12);
-  c->m_box.vz = c->m_boxFrom.vz + (d2 >> 12);
-  c->m_box.pad = c->m_boxFrom.pad + (d3 >> 12);
-  c->m_lines.vx = c->m_linesFrom.vx + (d4 >> 12);
-  c->m_lines.vy = c->m_linesFrom.vy +
-                  ((c->m_linesTo.vy - c->m_linesFrom.vy) * (short)f >> 12);
-  c->m_lines.vz = c->m_linesFrom.vz +
-                  ((c->m_linesTo.vz - c->m_linesFrom.vz) * (short)f >> 12);
-  c->m_lines.pad = c->m_linesFrom.pad +
-                   ((c->m_linesTo.pad - c->m_linesFrom.pad) * (short)f >> 12);
+  d0 = (m_boxTo.vx - m_boxFrom.vx) * (short)f;
+  d1 = (m_boxTo.vy - m_boxFrom.vy) * (short)f;
+  d2 = (m_boxTo.vz - m_boxFrom.vz) * (short)f;
+  d3 = (m_boxTo.pad - m_boxFrom.pad) * (short)f;
+  d4 = (m_linesTo.vx - m_linesFrom.vx) * (short)f;
+  m_progress = f;
+  m_box.vx = m_boxFrom.vx + (d0 >> 12);
+  m_box.vy = m_boxFrom.vy + (d1 >> 12);
+  m_box.vz = m_boxFrom.vz + (d2 >> 12);
+  m_box.pad = m_boxFrom.pad + (d3 >> 12);
+  m_lines.vx = m_linesFrom.vx + (d4 >> 12);
+  m_lines.vy = m_linesFrom.vy +
+                  ((m_linesTo.vy - m_linesFrom.vy) * (short)f >> 12);
+  m_lines.vz = m_linesFrom.vz +
+                  ((m_linesTo.vz - m_linesFrom.vz) * (short)f >> 12);
+  m_lines.pad = m_linesFrom.pad +
+                   ((m_linesTo.pad - m_linesFrom.pad) * (short)f >> 12);
 }
 
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,

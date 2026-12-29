@@ -744,7 +744,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
           HudLayout *q = PlayerHudLayout(idx);
 
           if (q) {
-            HudLabel *x = HudLayoutGet(q, 1, 1);
+            HudLabel *x = q->Get(1, 1);
 
             if (x) {
               x->m_1C.mask = 4;

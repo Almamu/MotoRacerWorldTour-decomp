@@ -81,12 +81,18 @@ typedef struct Championship {
 } Championship;
 
 // A championship's progress (20 bytes)
-typedef struct ChampProgress {
+struct ChampProgress {
   int m_stage;    // the stage being run (0 to 2)
   int m_race;     // the race of the stage being run
   int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
                   // closed
-} ChampProgress;
+
+  // Set up (cleared; an Init, not a constructor: GameStateReset calls it on
+  // the existing progress), cleared, at its last stage
+  ChampProgress *Init();
+  void Clear();
+  int AtLastStage();
+};
 
 // The sound's settings: a mode, then six volumes in percent
 typedef struct SoundSettings {
@@ -423,8 +429,6 @@ extern void *gGameStatePtr;
 int RecordNameSet(char *d, char *s);
 
 // The settings and the seats (chunk_71)
-ChampProgress *ChampProgressInit(ChampProgress *p);
-void ChampProgressClear(ChampProgress *p);
 Seat *SeatInit(Seat *s);
 void SeatClear(Seat *s);
 void SoundSettingsApply(SoundSettings *s);
@@ -458,7 +462,6 @@ ChampProgress *ChampProgressGet(int i);
 ChampProgress *ChampProgressCurrent(void);
 int ChampAtLastRace(Championship *c, ChampProgress *p);
 int ChampCurrentAtLastRace(void);
-int ChampAtLastStage(ChampProgress *p);
 // The state set up, by its first user
 void GameStateInit(void);
 // chunk_72's: m_raceFlags cleared (GameState::RaceDone)
