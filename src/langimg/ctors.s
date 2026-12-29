@@ -15,14 +15,14 @@
 
 dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__5CName
-    .word FrustumStaticInit
-    .word RandomFractionsInit
+    .word _GLOBAL_.I.gBlinkTime
+    .word _GLOBAL_.I.Reset__9Particles
     .word _GLOBAL_.I.__12ModuleRunner
     .word _GLOBAL_.I.__10CModuleMr3
     .word _GLOBAL_.I.Mr3LevelFileName__Fiii
     .word Mr3StaticInit
     .word _GLOBAL_.I.RaceLoadSounds
-    .word AnimListsStaticInit
+    .word _GLOBAL_.I.ResetBike__10CModuleMr3i
     .word _GLOBAL_.I.__7HudItem
     .word SfxStaticInit
     .word _GLOBAL_.I.Draw__10VrmTextureiii
@@ -30,13 +30,13 @@ dlabel __CTOR_LIST__
     .word DashboardStaticInit
     .word WorldViewStaticInit
     .word PoseInitDefaults
-    .word MenuDataStaticInit
-    .word GameStateInit
+    .word _GLOBAL_.I.gMenuBdVitesseName
+    .word _GLOBAL_.I.MemCopyBack
     .word _GLOBAL_.I.__5Timer
 enddlabel __CTOR_LIST__
 
 dlabel __DTOR_LIST__
-    .word FrustumStaticFini
+    .word _GLOBAL_.D.gBlinkTime
     .word _GLOBAL_.D.__12ModuleRunner
     .word _GLOBAL_.D.__10CModuleMr3
     .word _GLOBAL_.D.RaceLoadSounds

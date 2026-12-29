@@ -23,9 +23,9 @@ struct Rumble {
 
   // Not a real constructor: CModuleMr3's constructor calls it after storing
   // its vtable field, which a member's constructor would precede
-  Rumble *Init(); // on for both pads, then Reset
-  void Reset();   // no pattern, no jolt
-  void Stop();    // off and disabled for both pads, their motors stopped
+  Rumble();     // on for both pads, then Reset
+  void Reset(); // no pattern, no jolt
+  void Stop();  // off and disabled for both pads, their motors stopped
   // Player i's pattern and strength from its bike: its speed, a jump, a
   // landing and a crash
   void Update(int i, RaceEntry *e);

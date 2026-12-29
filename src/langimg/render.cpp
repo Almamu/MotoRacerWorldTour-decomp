@@ -709,8 +709,7 @@ void LensUpdate(CameraLens *p) {
 
 // The original moves c into $a2 again for RenderVertex::FaceOnScreen
 // (CLOBBER_REG: GCC sees it's still there and drops the move) and sets k after
-// the prologue's stores (an empty do-while (0) before it, whose loop notes
-// the scheduler doesn't move insns across).
+// the prologue's stores (DELAY_SLOT_BARRIER).
 void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
                              RenderVertex *c) {
   register RenderState *rs asm("$25");
@@ -722,8 +721,7 @@ void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
   s8 any;
   int n;
 
-  do {
-  } while (0);
+  DELAY_SLOT_BARRIER();
   k = 0;
   save = rs->m_freeVtx;
   rs->m_subdivLeft--;
@@ -798,7 +796,7 @@ done:
 
 // The original moves d into $a3 again for RenderVertex::FaceOnScreen
 // (CLOBBER_REG: GCC sees it's still there and drops the move) and makes its
-// last stores before the epilogue's loads (an empty do-while (0) after them).
+// last stores before the epilogue's loads (DELAY_SLOT_BARRIER).
 void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
                               RenderVertex *d) {
   register RenderState *rs asm("$25");
@@ -898,8 +896,7 @@ draw:
 done:
   rs->m_freeVtx = save;
   rs->m_subdivLeft++;
-  do {
-  } while (0);
+  DELAY_SLOT_BARRIER();
 }
 
 /* A face's screen bounds tested against the renderer's: 0 when it's wholly
@@ -966,15 +963,14 @@ none:
 
 /* An edge split: a new vertex from the pool when its length on the screen,
  * less the nearer depth's share, is over the state's 0x22 (always, when either
- * end is flagged). The default length is set after an empty do-while (0),
- * which the scheduler doesn't move insns across: before the prologue's
- * stores, it moved the vertices' copies into other registers. */
+ * end is flagged). The default length is set after a barrier
+ * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
+ * copies into other registers. */
 RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
   register RenderState *rs asm("$25");
   int d;
 
-  do {
-  } while (0);
+  DELAY_SLOT_BARRIER();
   d = 0x400;
   if (!m_10c[3] && !b->m_10c[3]) {
     int dx = m_0Cs[0] - b->m_0Cs[0];
@@ -1004,7 +1000,7 @@ RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
 /* The vertex halfway between a and b: its position projected (the screen
  * position at 0x0C, the depth at 6), its colours averaged, and its flags at
  * 0x11 and 0x13 set from the GTE's (2 when any of their bits is set). The
- * empty do-while (0) at the top (as in RenderVertex::SplitEdge) keeps
+ * barrier at the top (DELAY_SLOT_BARRIER, as in RenderVertex::SplitEdge) keeps
  * the copy of m out of $a2 first: sched1 otherwise moves it down to m's first
  * use and the pitch y can't take $a2. The depth's sum in a variable of its own,
  * halved after the pitch, keeps it one local ($t0) loaded fifth. */
@@ -1014,8 +1010,7 @@ void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   u32 f, g;
   int d;
 
-  do {
-  } while (0);
+  DELAY_SLOT_BARRIER();
   x = (m_00s[0] + b->m_00s[0]) >> 1;
   y = (m_00s[1] + b->m_00s[1]) >> 1;
   int z = m_04s[0] + b->m_04s[0];

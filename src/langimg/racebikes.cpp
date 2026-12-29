@@ -2176,13 +2176,11 @@ int D_800C7518 = 24; // the count
 // The lists to sort: their words and how many, in pairs
 extern int *gAnimSortLists;
 extern int D_800C75D8;
-extern int gAnimListsUsers; // the sorts done once
 
 extern "C" {
 extern int D_800CB420;
 void AnimSolveChains(void *x, Anim *o, int f);
 int IntCompare(int *a, int *b);
-void AnimListsStaticInit(void);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 extern int gRiderPartIds;
@@ -2840,17 +2838,18 @@ int RaceEntry::Near(RaceEntry *b, Track *t, int w) {
   return r;
 }
 
-/* The four lists sorted, the first time. */
-void AnimListsStaticInit(void) {
-  u32 i;
+/* The four lists sorted, by its constructor (gAnimListsSorted's, the file's
+ * static initializer's, under its sentry: -fconserve-space). */
+struct AnimListsSort {
+  AnimListsSort() {
+    u32 i;
 
-  if (++gAnimListsUsers == 1) {
     for (i = 0; i < 4; i++) {
       qsort((&gAnimSortLists)[i * 2], (&D_800C75D8)[i * 2], 4,
             (int (*)(const void *, const void *))IntCompare);
     }
   }
-}
+};
 
 /* The lists of indices (Anim::SetAnglesListed's), this file's .data
  * (0x800C751C), and the lists with their lengths, sorted by qsort; D_800C75D8,
@@ -2861,7 +2860,7 @@ int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
     0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
     12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
 int D_800C75D0[1] = {1};
-// A list and its length (this file's own data: AnimListsStaticInit reads it
+// A list and its length (this file's own data: AnimListsSort reads it
 // through the two ints' names above, which is what matches)
 struct AnimChannelList {
   int *m_list;
@@ -2879,7 +2878,7 @@ SECOND_NAME("D_800C75D8", "gAnimSortLists + 4");
  * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
  * names), chunk_18's crash shapes (6 rows of two 5-byte halves; D_800C7601,
  * the second halves, a second name) and a format. The file ends with
- * AnimListsStaticInit, its static initializer: the three tables of speeds and
+ * its static initializer (gAnimListsSorted's): the three tables of speeds and
  * the vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
 s8 gCrashFallTrack_def[8] __asm__("gCrashFallTrack") = {0x00, 0x06, 0x0C, 0x11,
                                                         0x0C, 0x06, 0x00, 0x00};
@@ -2900,14 +2899,16 @@ __asm__(".globl D_800C7601");
 SECOND_NAME("D_800C7601", "gFallRows + 5");
 char gTrickPointsFormat[] = "%s: %d PTS";
 
-/* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under
- * names of their own so the order is theirs: three words (gAnimListsUsers,
- * AnimListsStaticInit's users count), each followed by a word nothing reads. */
+/* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"): the
+ * file is built with -fconserve-space (the Makefile), so each is a common
+ * symbol, the sorted lists' object (empty) built by GCC's static initializer
+ * under its sentry (__sngAnimListsSorted); psylink allocated them in the order
+ * of the original's names (langimg.racebikes_COMMS): gMr3IntroSkipped, a word
+ * nothing reads, the sentry, the object, D_800CB420, a word nothing reads. */
 extern "C" {
-int gMr3IntroSkipped_def asm("gMr3IntroSkipped");
-int D_800CB414_def asm("D_800CB414");
-int gAnimListsUsers_def asm("gAnimListsUsers");
-int D_800CB41C_def asm("D_800CB41C");
-int D_800CB420_def asm("D_800CB420");
-int D_800CB424_def asm("D_800CB424");
+int gMr3IntroSkipped;
+int D_800CB414;
+int D_800CB420;
+int D_800CB424;
 }
+AnimListsSort gAnimListsSorted;

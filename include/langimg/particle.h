@@ -79,12 +79,21 @@ struct Particles {
 
 extern Particles gParticles;
 extern ParticleDef gParticleDefs[]; // the particles' kinds
-// Random 4.12 fractions (made by RandomFractionsInit, its users' first), and
-// the next taken (gRandomFractionsRefs first: chunk_07's .sbss)
-extern int gRandomFractionsRefs;
-extern short gRandomFractions[256];
-extern u16 gRandomFractionNext;
-void RandomFractionsInit(void);
+extern u16 gRandomFractionNext;     // the next random fraction taken
 }
+
+// 256 random 4.12 fractions, made by its constructor (gRandomFractions, built
+// by particle.cpp's static initializer)
+struct RandomFractions {
+  short m_values[256];
+
+  RandomFractions() {
+    for (u32 i = 0; i < 256; i++) {
+      m_values[i] = (rand() << 12) / 32767;
+    }
+  }
+};
+
+extern RandomFractions gRandomFractions;
 
 #endif

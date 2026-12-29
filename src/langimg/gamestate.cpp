@@ -30,7 +30,6 @@ extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int gGameFlagSpare[]; // where m_flagPtrs[0] and [3] point
-extern int gGameStateUsers[];
 }
 /* n bytes copied backwards. */
 void MemCopyBack(u8 *d, u8 *s, int n) {
@@ -141,10 +140,7 @@ void *LoadFile(char *name, void *buf, int *size) {
   return res;
 }
 
-ChampProgress *ChampProgress::Init() {
-  Clear();
-  return this;
-}
+ChampProgress::ChampProgress() { Clear(); }
 
 void ChampProgress::Clear() {
   m_stage = 0;
@@ -154,10 +150,7 @@ void ChampProgress::Clear() {
   m_place[2] = 0;
 }
 
-Seat *SeatInit(Seat *p) {
-  p->Clear();
-  return p;
-}
+Seat::Seat() { Clear(); }
 
 void Seat::Clear() {
   m_bike = 0;
@@ -278,17 +271,7 @@ void GameSettings::Defaults() {
   w[84] = 0;
 }
 
-GameSettings *GameSettingsInit(GameSettings *t) {
-  int i;
-  ChampProgress *p = t->m_champ;
-
-  for (i = 2; i != -1; i--) {
-    p->Init();
-    p++;
-  }
-  t->Defaults();
-  return t;
-}
+GameSettings::GameSettings() { Defaults(); }
 
 int GameState::Nop() { return 1; }
 
@@ -588,38 +571,14 @@ int ChampCurrentAtLastRace(void) {
 
 int ChampProgress::AtLastStage() { return m_stage >= 2; }
 
-/* The state set up, by its first user: the settings, the records, the seats. */
-void GameStateInit(void) {
-  int i;
-  int j;
-  TrackRecords *p;
-  Seat *s;
-
-  if (++gGameStateUsers[0] == 1) {
-    GameState *c = &gGameState;
-
-    GameSettingsInit(&c->m_settings);
-    p = c->m_records;
-    for (i = 17; i != -1; i--) {
-      p->m_a.Init();
-      p->m_b.Init();
-      p++;
-    }
-    s = c->m_seats;
-    for (j = 4; j != -1; j--) {
-      SeatInit(s);
-      s++;
-    }
-    c->m_15D8.Init();
-  }
-}
-
 /* The end of the game state's file, built with -G0 as the original was (no
  * $gp in its code), so its data is .data before the libraries' (0x800B887C)
- * and its uninitialized globals .bss (0x800D4788), in this order
- * (docs/data_map.md, ".bss"; definitions under their own names, so the order
- * is theirs, not the headers'). gGameState, 0x1744 bytes, is the users count
- * gGameStateUsers's (GameStateInit); the words nothing reads keep placeholders.
+ * and its uninitialized globals .bss (0x800D4788; docs/data_map.md, ".bss").
+ * The file is built with -fconserve-space (the Makefile), so each of those is a
+ * common symbol, psylink's order the original names' (langimg.gamestate_COMMS);
+ * gGameState, 0x1744 bytes, is built by GCC's static initializer (its members'
+ * constructors) under its sentry, __sngGameState; the words nothing reads keep
+ * placeholders.
  * The names other chunks read gGameState's fields by are second names (their
  * readers declare them ints, small data for -G8: one la or lw each, where a
  * field of the struct is split, and an indexed one, gGameChamps, keeps its
@@ -1442,14 +1401,12 @@ int gGameFlagSpare[3] = {
     1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive[1]; // MR3.DAT
 int D_800D478C;       // nothing reads it
-// The next three under names of their own: GCC writes .bss in the order of
-// each symbol's first declaration (gamestate.h's gGameState, font.h's
-// gTextBuf, the gGameStateUsers above), which isn't the original's
-int gGameStateUsers_def asm(
-    "gGameStateUsers"); // gGameState's users (GameStateInit)
-char gTextBuf_def[0x100] asm(
-    "gTextBuf"); // a text built to be drawn (chunks 11-57)
-GameState gGameState_def asm("gGameState");
+// A text built to be drawn (chunks 11-57), under a name of its own: font.h
+// declares it a char (small, its readers' address one la)
+char gTextBuf_def[0x100] asm("gTextBuf");
+// The game's state, built by the file's static initializer (GameState's
+// members' constructors) under its sentry, __sngGameState
+GameState gGameState;
 int D_800D5FDC; // nothing reads them
 int D_800D5FE0[8];
 }

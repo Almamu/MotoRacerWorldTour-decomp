@@ -250,6 +250,9 @@ extern "C" {
 
 // The pages the menus' scripts name (gMenuData), their types unknown
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
+// The main menus' named data (gMenuBindings' m_data): CModuleMenu::Start sets
+// their values
+extern SceneNamed gMenuData[15];
 extern SceneBindings
     *gMenuBindings; // the main menus' (made by MenuBindingsInit)
 extern SceneBindings

@@ -428,18 +428,53 @@ were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
 OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
 the constructor called by its symbol: the world views). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
-where GCC puts one: "Vtables".) The race's: `SeatInit` and
-`GameSettingsInit` (gamestate.h) stay plain constructors, as
-`GameStateInit` builds `gGameState` in place and a `GameState` with
-members that have constructors gets a static constructor of its own (until
-gamestate.cpp moves to `-fconserve-space`). `FrustumInit` (`__7Frustum`)
-stays a plain function: its body's three empty loops (5, 3 and 3) are
-member arrays' empty element constructors, which a real `Frustum()` gives
-only once those members' classes have them. bikesound.cpp's
+where GCC puts one: "Vtables".) `gGameState` is built by GCC's static initializer
+(gamestate.cpp, `-fconserve-space`): `Seat()`, `GameSettings()`,
+`ChampProgress()`, `Record()` and `RecordTable()` are real constructors.
+`Frustum()` is a real
+constructor: its body's three empty loops (5, 3 and 3) are its member
+arrays' (`FrustumVector`s') empty element constructors, and CModuleMr3's
+constructor builds its members (the rumble, the gaps, the frustums, the
+mesh) as GCC's, with `Rumble()` and `ModelMesh()`/`~ModelMesh()` real too
+(they were `Rumble::Init`, `ModelMesh::Init` and `ModelMesh::Delete`). bikesound.cpp's
 `SfxStaticInit` stays hand-written: GCC's static initializer would build
 `gSndWorld` too, which needs `SfxWorld` written as the sound library's
 world class (its arrays' elements' empty constructors, `SndWorldInit` its
 constructor).
+
+The counter-built statics GCC builds itself (-fconserve-space, the sentry
+`__sn<name>`, `_GLOBAL_.I/.D.<first global>` in ctors.s): the frustum
+(`gFrustum`), the random fractions (`RandomFractions`, its constructor the
+table's loop), the menus' settings table (`gMenuData`: an aggregate of
+variables, so built at start-up, each entry a cleared temporary copied in),
+the bikes' sorted lists (an empty `AnimListsSort` whose constructor sorts
+them) and the game state. Those still hand-written, and what was tried:
+- raceplaces.cpp's `Mr3StaticInit`: two empty loops of 100 under its users
+  count, no object of its own in the file's `.sbss` (0x28 bytes: the music,
+  the intro flag, the count, the caption entry). The arrays are another
+  file's (a common merged with its definition?); no 100-element array with
+  an empty element constructor was found (`Particles`' are built nowhere).
+- anim.cpp's `PoseInitDefaults`: `gPoseDefaultPosition` and
+  `gPoseDefaultAngles`, each built from a zero vector under its own count. A
+  constructor on `PosePosition`/`PoseAngles` would run on every local of
+  them (anim.cpp, crashbody.cpp); the original's were probably converting
+  constructors from a zeroed vector, which needs Vector3 with constructors.
+- modulerunner.cpp's `gModuleList` (gModuleRunner + 0x2B4, the runner's
+  m_list): `ModuleRunner::Frame` reads it through `$gp`, which ASPSX did only
+  for a symbol it knew small: `gModuleRunner.m_list` there is a split
+  lui/lw (maspsx: gModuleRunner is 0x2B8 bytes), so the second name stays.
+- draw_env.cpp's `DrawStaticInit` (`gDrawRefs++`): GCC's sentry for an
+  object whose constructor is empty (the comparison goes), most likely the
+  environment map (`EnvMap`, on 8 after the count). It stays until the map is
+  one object: its fields are read by names of their own (gEnvMapIndex to
+  gEnvMapUVTy, storage under those names now), which would become second
+  names of it (no fewer asm lines).
+- dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
+  -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
+  gDashboard: real constructors there need the two objects defined plainly,
+  whose fields other files read by second names (not tried here).
+- gamestate.cpp's `gTextBuf` keeps its definition under a name of its own:
+  font.h declares it a char (small, one `la` in its readers).
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
 build/langimg.elf`) after `make`, at the function's address. For
@@ -1045,57 +1080,6 @@ from growing; config/asm_count.txt holds main's.
 | `#define`s in include/ (not counting guards; gte.h gained the per-file GTE copies) | 75 | 113 |
 | `static inline` helpers in src/ | 483 | 264 |
 
-### Checked against the toolchain (#1589)
-
-Each family was then checked for something the original toolchain did:
-GCC 2.91.66's cc1plus, then ASPSX (maspsx here). Precedents are the vtables
-(the assembler's, #1566), the per-file `-G1024` and `-fconserve-space`.
-
-- **`RETURN_V0`: gone.** The original wasn't built with `-Werror`. A function
-  declared to return a value that sets none has no return statement, and
-  its object is built with `-Wno-return-type` (#1590).
-- **`STORE_UNALIGNED`: gone.** GCC writes its own `usw` for a store through a
-  packed struct (common.h's `UnalignedWord`). The store sits in a do-while
-  (0), as a library macro wraps a statement, and its loop notes keep the
-  scheduler from moving the loop counter above it (#1597).
-- **Empty `do { } while (0)` for barriers.** The same loop notes stand in
-  for six `DELAY_SLOT_BARRIER`s: SubdivTri, SubdivQuad, SplitEdge,
-  MidVertex and two in frustum.cpp. No other barrier, `OPAQUE`,
-  `KEEP_LIVE` or `CLOBBER_REG` can be replaced that way.
-- **Stale workarounds removed.** Each pin and barrier was taken out alone
-  and its object compared. Four pins and a duplicated `KEEP_LIVE` changed no
-  byte and are gone (#1596). One of them was a `$t9` pin: GCC does give
-  `$t9` to a local there by itself.
-- **Pins and barriers aren't a per-file flag.** In each of the 26 files that
-  have them, all were stripped and the file built 25 ways:
-  - every `-fno-*` of `-O2`'s passes, `-fforce-mem`/`-addr`, `-O1`, `-O3`,
-    `-fno-inline`;
-  - GCC 2.95.2 and 2.8.1.
-
-  The build's own flags always leave the fewest functions different. No
-  other configuration makes a pinned function match without breaking
-  others in its file. They stand in for source-level differences.
-- **Divisions aren't the toolchain's.** GCC 2.91.66's (and 2.8.1's) divmod is
-  one insn, `divu %0,%1,%2` then `mfhi %3`. The `divu` macro expands to
-  `divu $0`, `mflo`, so `mflo` and `mfhi` always come out adjacent, `mflo`
-  first. Every site has something between them or `mfhi` first:
-  - TimeSplit: a store;
-  - IntToStr: a move;
-  - StrFormatV: `mfhi` first;
-  - FaceAnim::SetFrame: loads, then `mfhi` first;
-  - MathDiv64: an `addu`.
-
-  GCC 2.95.2 splits the two moves, but building strutil with it breaks five
-  other functions. The original's divides are the developers' own macros.
-- **`MULSHIFT`, `SQR64`, `ADD_PRIM`, `SPAD_STACK` aren't the toolchain's.**
-  - No cc1 here has a `sub` template for SImode.
-  - A 64-bit product is always moved out `mfhi` then `mflo`, with no nops
-    before them.
-  - The SDK's `addPrim` (P_TAG bitfields) gives `lw/and/or/sw`.
-  - No object in the 4.3/4.4/4.7 SDK libraries has a lone `lwl`, or an
-    `swl` at offset 2.
-  - Nothing sets `$sp` inline.
-
 ### What stays, by reason
 
 - **The GTE, through `include/gte.h`.** These macros are the game's
@@ -1109,8 +1093,8 @@ GCC 2.91.66's cc1plus, then ASPSX (maspsx here). Precedents are the vtables
   - The `mult`/`mflo` pairs MatRotation(V) keeps between its GTE
     statements.
   - `SPAD_STACK` (spadstack.h), which sets `$sp`.
-  - render.cpp's `$t9` RenderState (`lui $25`): GCC doesn't give it `$t9`
-    there.
+  - render.cpp's `$t9` RenderState (`lui $25`): GCC never gives `$t9` to a
+    local.
   - render.cpp's `.include "clip_polygon_plane.s"`.
 - **Divides whose moves the original schedules apart:**
   - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
@@ -1118,14 +1102,13 @@ GCC 2.91.66's cc1plus, then ASPSX (maspsx here). Precedents are the vtables
     (strutil.cpp's IntToStr, racebikes.cpp, MathDiv64).
   - A constant divisor in C becomes a reciprocal multiply.
   - A variable divisor gives a real `divu`, but GCC 2.91's cc1plus emits the
-    `divu` (the assembler's macro, with its `mflo`) and the `mfhi` as one
-    insn. The original puts loads, a move or a store between them, or
-    `mfhi` first.
+    `divu` and both `mflo`/`mfhi` as one insn. The original puts loads or a
+    store between them.
 - **lwl/swl on three bytes:** ui.h's `ADD_PRIM`/`ADD_PRIM_X`, an ordering
   table's 24-bit link. C gives an `lwl`/`lwr` pair, and the SDK's masks give
   more instructions.
 - **Register pins, `OPAQUE`, `KEEP_LIVE`, `DELAY_SLOT_BARRIER`,
-  `CLOBBER_REG`** (132 pins, 46 / 32 / 14 / 5 uses after #1589):
+  `CLOBBER_REG`, `RETURN_V0`:**
   - Each one, removed alone, changes its function by 4 to 560 lines.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
@@ -1170,9 +1153,6 @@ GCC 2.91.66's cc1plus, then ASPSX (maspsx here). Precedents are the vtables
   #1572 and #1586):
   - A destructor called with the caller's flags (`_._5CName`,
     `_._7CModule`: `p->~T()` passes 2).
-  - `FrustumInit` (`__7Frustum`): a real constructor makes GCC build
-    CModuleMr3's member frustums before its body, where the original builds
-    them after. CModuleMr3 probably had real member constructors.
   - `memset` declared void (raceslots.cpp).
 - **A by-value function called through its pointer form:** `MatRotationY`
   and `Matrix::LookAlong` return their matrix by value (#1561). Their

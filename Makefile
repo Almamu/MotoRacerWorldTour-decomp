@@ -300,6 +300,10 @@ langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
 #   files are moved to it one by one, as their counter-built objects become
 #   plain definitions (with it, the rest still give other code or data);
 langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
+# - the game state (gamestate), -fconserve-space too: gGameState built by GCC's
+#   static initializer (its members' constructors) under its sentry
+#   (__sngGameState);
+langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 # - with a larger -G for cc1 (maspsx keeps -G8), so GCC takes their tables
 #   and objects for small data and each address or field is one unsplit
 #   access, as the original's (where -G8 split it, a "declared small" alias or
@@ -323,7 +327,10 @@ langimg.cardpages_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
 #   bytes) small data, its address one la;
 langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G5956
+# The frustum's file with -fconserve-space too: gFrustum a common symbol, built
+# and destroyed by GCC's static initializer and finalizer under its sentry
+# (__sngFrustum)
+langimg.frustum_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -391,6 +398,8 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 langimg.cobjet_COMMS := gCobjetAngleObjects,__sngCobjetAngles,gCobjetAngles
 langimg.hud_COMMS := gHud,gHudTexts,__sngHudSprites,gHudSprites,__sngHudTexts
 langimg.modulerunner_COMMS := gModuleRunner,D_800CAE78,gModuleAdding,D_800CAE84,__sngModuleRunner
+langimg.gamestate_COMMS := gArchive,D_800D478C,__sngGameState,gTextBuf,gGameState,D_800D5FDC,D_800D5FE0
+langimg.racebikes_COMMS := gMr3IntroSkipped,D_800CB414,__sngAnimListsSorted,gAnimListsSorted,D_800CB420,D_800CB424
 langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots
 langimg.modulemr3_COMMS := gReplayPathPlayed,__sngWorldViews,__sngReplayPathRecorded,D_800CAFB0,gWorldViews,gReplayPathRecorded,D_800CB1B8,__sngReplayPathPlayed
 langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
@@ -399,8 +408,12 @@ langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
-langimg.frustum_SMALL := gBlinkTime,gFrustumRefs
-langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
+langimg.frustum_SMALL := gBlinkTime,__sngFrustum
+langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
+# The particles' file with -fconserve-space: the random table a common symbol,
+# built by GCC's static initializer under its sentry (__sngRandomFractions),
+# and -G1024 to cc1 (maspsx keeps -G8): its address one la (Particles::Emit's)
+langimg.particle_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,__sngModuleRunner
@@ -415,7 +428,11 @@ langimg.racing_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceend_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceplaces_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry,gMr3StaticUsers
 langimg.racesetup_SMALL := __sngMr3Static
-langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroSkipped,gAnimListsUsers,D_800CB420
+langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroSkipped,__sngAnimListsSorted,D_800CB420
+# The bikes' file with -fconserve-space: the sorted lists' object (empty) a
+# common symbol, built by GCC's static initializer under its sentry
+# (__sngAnimListsSorted)
+langimg.racebikes_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motoai_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motorsetup_SMALL := gHudTexts
@@ -437,7 +454,10 @@ langimg.worldview_end_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrack
 langimg.scenelayer_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.render_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
-langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs
+langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardStartupDone,__sngMenuData
+# The menus pages' file with -fconserve-space: the settings' table (its pages
+# variables) built by GCC's static initializer under its sentry (__sngMenuData)
+langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,gCardPagesDisplay
 langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34

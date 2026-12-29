@@ -363,13 +363,8 @@ ParticleDef gParticleDefs[14] = {
 };
 u16 gRandomFractionNext = 0;
 
-// gRandomFractions as a small object (Particles::Emit, group D79, as
-// gParticleDefs in D53): the table's address hoisted out of the particle loop
-// is one la into $s4, as the original's
-extern short gRandomFractionsSmall __asm__("gRandomFractions");
-
 static inline int RandomFraction(void) {
-  return (&gRandomFractionsSmall)[(u8)gRandomFractionNext++];
+  return gRandomFractions.m_values[(u8)gRandomFractionNext++];
 }
 
 static inline void RandomSpread(Vector3 *v, short k) {
@@ -1740,25 +1735,13 @@ done:
 extern "C" {}
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
- * Particles::Reset), which RandomFractionsInit ends, so its uninitialized
- * globals (docs/data_map.md, ".bss"): in .sbss, in this order (gRandomFractions
- * aligned to 8); gParticles, over SBSS_MAX bytes, in .bss. */
-int gRandomFractionsRefs;
-short gRandomFractions[256];
+ * Particles::Reset), its uninitialized globals (docs/data_map.md, ".bss"). The
+ * file is built with -fconserve-space (the Makefile), so each is a common
+ * symbol, the random table built by GCC's static initializer under its sentry
+ * (__sngRandomFractions): in .sbss the sentry and the table (on 8), gParticles,
+ * over SBSS_MAX bytes, in .bss. */
+RandomFractions gRandomFractions;
 Particles gParticles;
-
-/* The random table, made by its first user (through the small alias, as
- * Particles::Emit's RandomFraction: the loop's table address one la into $s0).
- */
-void RandomFractionsInit(void) {
-  u32 i;
-
-  if (++gRandomFractionsRefs == 1) {
-    for (i = 0; i < 256; i++) {
-      (&gRandomFractionsSmall)[i] = (rand() << 12) / 32767;
-    }
-  }
-}
 
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

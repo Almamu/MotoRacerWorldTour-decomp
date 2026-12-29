@@ -9,7 +9,7 @@
  * One original file (docs/source_files.md).
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
-Rumble *Rumble::Init() {
+Rumble::Rumble() {
   int i;
 
   gRumbleStep = 0;
@@ -18,7 +18,6 @@ Rumble *Rumble::Init() {
   }
   gRumbleOn = 0;
   Reset();
-  return this;
 }
 
 void Rumble::Reset() {
