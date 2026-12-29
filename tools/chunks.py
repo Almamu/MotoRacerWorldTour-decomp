@@ -4,9 +4,8 @@
 A chunk is one object of an executable, one source file (tools/paths.py):
 the Makefile's <target>_OBJECTS in link order, each with its .text in ld's
 link map (build/<target>.map) and its functions in the ELF
-(build/<target>.elf), so build first (make). Every function is C (or the
-game's hand-written assembly, src/<target>/*.s) and matches; one that a
-verified make sdk links from Sony's own object counts as Sony's.
+(build/<target>.elf), so build first (make). Every function is C (or
+hand-written assembly, src/<target>/*.s, lib/psyq/src/) and matches.
 
   tools/chunks.py status [--all]   progress per chunk (--all: every chunk)
   tools/chunks.py badges DIR       the README's progress badges, as SVG (CI publishes
@@ -33,9 +32,8 @@ TARGETS = {
     "sces": "`SCES_030.37`, the boot executable",
 }
 
-# Decompiled (or hand-written assembly source, src/<target>/*.s), or linked
-# from Sony's own PsyQ object by make sdk.
-DONE = ("done", "sdk")
+# Decompiled (or hand-written assembly source, src/<target>/*.s).
+DONE = ("done",)
 
 
 def chunks(target):
@@ -51,22 +49,15 @@ def chunks(target):
     return out
 
 
-def sdk_functions(target):
-    """Functions that a verified make sdk links from Sony's own objects."""
-    p = ROOT / "build" / "sdk" / f"{target}.sdk_functions.txt"
-    return set(p.read_text().split()) if p.exists() else set()
-
-
 def survey(target):
     funcs = paths.functions(target)
-    sdk = sdk_functions(target)
     out = []
     for name, ext, lo, hi, src in chunks(target):
         fs = [(a,) + funcs[a] for a in sorted(funcs) if lo <= a < hi]
         out.append({
             "target": target, "name": name, "ext": ext, "lo": lo, "hi": hi,
             "lib": src.is_relative_to(ROOT / "lib" / "psyq"), "src": src.relative_to(ROOT).as_posix(),
-            "funcs": [{"addr": a, "name": n, "size": sz, "state": "sdk" if n in sdk else "done"}
+            "funcs": [{"addr": a, "name": n, "size": sz, "state": "done"}
                       for a, n, sz in fs],
         })
     return out

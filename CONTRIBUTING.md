@@ -71,15 +71,13 @@ tools/chunks.py check        # every source linked once, no INCLUDE_ASM
 tools/chunks.py status
 ```
 
-`tools/verify.sh` runs all of it from clean (with `make sdk` and `make
-shift`), one line per check. For cleanup work, `tools/dropunused.py FILE`
+`tools/verify.sh` runs all of it from clean (with `make shift`), one line
+per check. For cleanup work, `tools/dropunused.py FILE`
 drops the declarations a file makes and never uses, and `tools/tick.py
 ISSUE` ticks a cleanup follow-up's functions that have names on `main`.
 
 `make` must end with `build/langimg.bin: OK` and `build/sces.bin: OK`
-(`sha1sum` translates the "OK" in other locales). If you touched the
-library code or its names, `make sdk` too (after `tools/fetch_psyq.sh`).
-With your copy of the game in `iso/`, `make disc` rebuilds the disc and
+(`sha1sum` translates the "OK" in other locales). With your copy of the game in `iso/`, `make disc` rebuilds the disc and
 compares every track (docs/disc.md).
 
 ### Code style
@@ -153,8 +151,8 @@ no secrets and no copy of the game:
   `tools/chunks.py check`.
 - **Build and compare:** `make compare` rebuilds both executables and
   checks them byte for byte, then `make NON_MATCHING=1 build`; the run
-  summary shows `tools/chunks.py status`.
-- **Build with Sony's libraries:** `make sdk` (it downloads them; cached).
+  summary shows `tools/chunks.py status`, and it draws the progress badges
+  and report.
 
 Don't merge a PR with a red check (GitHub can't enforce it on this
 private repository's plan, so it's on the reviewer).

@@ -62,7 +62,6 @@ pkgs.mkShell {
     objdiff # compare functions against the original
     graphviz # m2c control-flow graphs
     m2c
-    _7zz # tools/fetch_psyq.sh (the PsyQ 4.4 archive)
     clang-tools # clang-format 21, tools/format.py
   ];
 }

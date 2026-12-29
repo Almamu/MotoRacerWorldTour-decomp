@@ -8,7 +8,7 @@ build/
 # game: everything it builds from is source).
 # no trailing slashes: also ignores symlinks to the main checkout's copies (worktrees)
 tools/gcc-*
-# Sony's PsyQ libraries and psyq-obj-parser (tools/fetch_psyq.sh)
+# A local copy of Sony's SDK, if you have one: the build doesn't use it, and it's never committed
 tools/psyq
 
 # direnv: a local .envrc (`use flake`) and nix-direnv's cache

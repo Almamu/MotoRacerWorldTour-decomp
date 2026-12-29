@@ -17,8 +17,8 @@ What git holds and what it doesn't:
   both from the repository alone and checks them against
   `config/checksums.sha1`.
 - **Not tracked:** the disc (`iso/`) and the files extracted from it
-  (`extracted/`), the compilers (`tools/gcc-*/`), Sony's libraries
-  (`tools/psyq/`) and the build.
+  (`extracted/`), the compilers (`tools/gcc-*/`) and the build. Nothing
+  of Sony's SDK is needed or used.
 - **Symbols.** The original executables are stripped; the names are the
   sources'. Since the build is the original byte for byte, its symbols are
   the original's addresses, as a map file gives them for a program built
@@ -102,8 +102,7 @@ the sample's names (`strSync`, `strNextVlc`, `strKickCD`, ...).
 
 Code built apart from the executable it's in (Sony's PsyQ libraries, the
 game's sound engine) lives in `lib/`, with its own build settings: see
-[libraries.md](libraries.md), which also covers PsyQ's names and
-`make sdk`.
+[libraries.md](libraries.md), which also covers PsyQ's names.
 
 ## Setup
 
@@ -116,7 +115,6 @@ and run commands through `direnv exec .`. Then:
 make setup   # tools/gcc-2.95.2-psx, tools/gcc-2.91.66-psx and tools/gcc-psyq-gnu (checksummed downloads), the maspsx submodule
 make         # build, compare with config/checksums.sha1, write build/<target>.sym
 make debug   # the same with line numbers in the ELFs (-g), the same bytes
-tools/fetch_psyq.sh && make sdk   # optional: Sony's own library objects, see "Libraries"
 make disc    # optional: the whole disc image, with your copy of the game in iso/ (disc.md, "Building the disc")
 ```
 
@@ -171,9 +169,7 @@ tools/chunks.py check             # every source linked once, no INCLUDE_ASM (ne
 The README's two badges count bytes of code, over both executables:
 
 - **matching**: functions that rebuild byte for byte from source (C, or
-  the hand-written assembly in `src/<target>/*.s` and `lib/`), plus the
-  library functions linked from Sony's own objects (`make sdk`), none
-  today;
+  the hand-written assembly in `src/<target>/*.s` and `lib/`);
 - **non-matching**: those plus the functions whose C built with
   `NON_MATCHING=1` but didn't match yet. None is left, so both badges show
   the same.
@@ -824,16 +820,6 @@ check` makes sure every `.s` in `src/` is linked or included by a source.
 
 Sony's libraries' hand-written code (SNMAIN, the BIOS call stubs, ...) is
 source too, `lib/psyq/src/<library>/*.s` (docs/libraries.md, "Modules in C").
-
-`make sdk` links both the same way: `tools/psyq_link.py` works on a
-script of the Makefile's objects (each in `.text`, `.rodata` and the data
-sections it has) and puts the result back in command-line order
-(`build/sdk/<target>/<target>.objects`), the SDK objects' `.rdata` renamed
-`.rodata` and the addresses read back from the original given with
-`--defsym`, and SNMAIN's section bounds as the Makefile's link has them
-(`<target>_LDSYMS`). With every library function in C or hand-written
-assembly, it replaces nothing today (`build/sdk/<target>/replaced.txt` is
-empty), and is the same link as `make`'s.
 
 ## Shifting
 

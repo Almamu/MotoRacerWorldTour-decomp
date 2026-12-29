@@ -4,8 +4,6 @@
 #                 GNU toolchain of Sony's libraries) and maspsx
 #   make          build and compare against the originals
 #   make objects  just compile src/ and lib/ (no linking)
-#   make sdk      also link Sony's PsyQ objects where they match, and compare
-#                 that (needs tools/fetch_psyq.sh first)
 #   make shift    link again with padding early in .text, .data and .bss and
 #                 report every address that didn't move (tools/shift_test.py)
 #   make debug    the same build with line numbers in the ELFs (-g; the
@@ -609,7 +607,7 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 #### Rules ####
 
-.PHONY: setup build compare objects sdk shift debug clean
+.PHONY: setup build compare objects shift debug clean
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
@@ -652,7 +650,7 @@ debug:
 # no copy of the game.
 # A library chunk's modules written in C (lib/<name>/<target>/<library>/*.c,
 # docs/libraries.md): each is its own object, which the chunk that includes it
-# is joined from (tools/lib_chunk.py), and make sdk links.
+# is joined from (tools/lib_chunk.py).
 # A module in hand-written assembly (Sony's BIOS call stubs, libsn's startup,
 # ...: lib/<name>/<target>/<library>/*.s) is one too, and a chunk can include
 # a shared module (lib/psyq/src/<library>/) directly when it needs none of the
@@ -666,11 +664,6 @@ LIB_MODULES := $(LIB_MODULES_C) $(LIB_MODULES_S)
 MODULE_CHUNKS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(shell grep -l '^[[:space:]]*[#][[:space:]]*include[[:space:]]*".*[.][cs]"' $(wildcard lib/*/$(t)/*.c) /dev/null))))
 SRC_OBJECTS := $(foreach t,$(TARGETS),$(patsubst %,$(BUILD)/$(t)/%.o,$(basename $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))) $(LIB_MODULES)
 objects: $(SRC_OBJECTS)
-
-# The library code with Sony's own objects linked in where they match
-# (docs/decomp.md, "Libraries"); the normal build stays on the asm.
-sdk: compare
-	tools/sdk_build.sh
 
 # The shift test (docs/decomp.md, "Shifting"): relinks the objects with
 # padding inserted and lists what still sits at a fixed address.
@@ -691,7 +684,7 @@ clean:
 	rm -rf $(BUILD)
 
 # Keep every intermediate file: the ELFs (tools/diff_func.py and
-# tools/chunks.py read them) and the objects make sdk links again.
+# tools/chunks.py read them).
 .SECONDARY:
 
 # Each executable: the objects in link order, with ld's default script (see
