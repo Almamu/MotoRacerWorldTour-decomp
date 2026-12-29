@@ -348,32 +348,6 @@ extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
 }
 
-// The rotation, from a matrix's first 5 words, through $v0 and $v1
-#define GTE_SET_ROT_V(m)                                                       \
-  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
-                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
-                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"          \
-                   "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
-// The rotation and translation made the light matrix and background colour,
-// the rotation set to the identity and the translation cleared
-#define GTE_LIGHT_FROM_RT()                                                    \
-  __asm__ volatile("cfc2 $5, $0\n\tcfc2 $4, $1\n\tcfc2 $7, $2\n\tcfc2 $2, "    \
-                   "$3\n\tcfc2 $3, $4\n\t"                                     \
-                   "ctc2 $5, $8\n\tctc2 $4, $9\n\tctc2 $7, $10\n\tctc2 $2, "   \
-                   "$11\n\tctc2 $3, $12\n\t"                                   \
-                   "cfc2 $5, $5\n\tcfc2 $4, $6\n\tcfc2 $7, $7\n\t"             \
-                   "ctc2 $5, $13\n\tctc2 $4, $14\n\tctc2 $7, $15\n\t"          \
-                   "addiu $5, $0, 0x1000\n\taddu $4, $0, $0\n\t"               \
-                   "ctc2 $5, $0\n\tctc2 $4, $1\n\tctc2 $5, $2\n\tctc2 $4, "    \
-                   "$3\n\tctc2 $5, $4\n\t"                                     \
-                   "ctc2 $4, $5\n\tctc2 $4, $6\n\tctc2 $4, $7"                 \
-                   :                                                           \
-                   :                                                           \
-                   : "$2", "$3", "$4", "$5", "$7")
-
 // a * b with b's translation turned by a added to a's (CompMatrix's steps)
 static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
   MatMul(a, b, o);
@@ -1619,10 +1593,6 @@ void VecFromAngle(short *a, Vector3 *v, int s);
 extern "C" {
 extern u16 gRndSplitLength;
 }
-// The flags and MAC1 read in one statement: two registers live together
-// (written as two moves, GCC gave them one register and the result $v0 first)
-#define GTE_GET_FLAG_MAC1(f, m)                                                \
-  __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
 
 /* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
  * point is off the screen and NCLIP can't tell): its normal (the cross product

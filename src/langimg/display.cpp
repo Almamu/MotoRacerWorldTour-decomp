@@ -37,20 +37,6 @@ extern u8 *gPacketNextArr[] asm("gPacketNext");
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
-// A matrix and its translation
-// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The
-// do { } while (0) (a macro's usual wrapper) moves ModelDrawSprite's registers
-// to the original's.
-#define GTE_SET_ROT_V(m)                                                       \
-  do {                                                                         \
-    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                        \
-                     "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                          \
-                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"        \
-                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"             \
-                     :                                                         \
-                     : "r"(m)                                                  \
-                     : "$2", "$3");                                            \
-  } while (0)
 }
 
 /* The constructor, the one function of the game with an exception cleanup:

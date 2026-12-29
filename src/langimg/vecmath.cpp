@@ -440,10 +440,6 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
 
 // A signed multiply and its low word, each its own statement (as DIVU67)
 #define MULT67(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
-// IR times IR0 (gpf 1) and the outer product of the rotation's diagonal and
-// IR (op 1), with their nops
-#define GTE_GPF67() __asm__("nop\n\tnop\n\t.word 0x4B98003D")
-#define GTE_OP67() __asm__("nop\n\tnop\n\t.word 0x4B78000C")
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
@@ -470,7 +466,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   GTE_MTC2(cz, 9);
   GTE_MTC2(-sz, 10);
   GTE_MTC2(-sx, 11);
-  GTE_GPF67();
+  GTE_GPF(1);
   m->m[0][2] = sy;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
@@ -484,7 +480,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   GTE_CTC2(v, 0);
   GTE_CTC2(cx, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][0] = r4;
   m->m[0][1] = r5;
   m->m[1][2] = w;
@@ -498,7 +494,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   GTE_MTC2(sz, 11);
   GTE_CTC2(-v, 0);
   GTE_CTC2(sx, 2);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[1][0] = r4;
   m->m[1][1] = r5;
   GTE_MFC2(r4, 9);
@@ -538,7 +534,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   GTE_MTC2(sy, 9);
   GTE_MTC2(sz, 10);
   GTE_MTC2(cz, 11);
-  GTE_GPF67();
+  GTE_GPF(1);
   m->m[1][2] = -sx;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
@@ -552,7 +548,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   GTE_CTC2(sz, 0);
   GTE_CTC2(cz, 2);
   GTE_CTC2(v, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][2] = r4;
   m->m[1][0] = r5;
   m->m[1][1] = w;
@@ -567,7 +563,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   GTE_CTC2(-sy, 0);
   GTE_CTC2(v, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][0] = r4;
   m->m[0][1] = r5;
   GTE_MFC2(r4, 9);
@@ -781,26 +777,6 @@ SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
   return r;
 }
 
-// The rotation matrix times IR, unshifted, with the two nops before it (mvmva
-// 0, 0, 3, 3, 0); times IR, V0 and V1, shifted, without them (mvmva 1, 0, 3,
-// 3, 0; 1, 0, 0, 3, 0; 1, 0, 1, 3, 0)
-#define GTE_RTIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A41E012")
-#define GTE_RTIR_N() __asm__(".word 0x4A49E012")
-#define GTE_RTV0_N() __asm__(".word 0x4A486012")
-#define GTE_RTV1_N() __asm__(".word 0x4A48E012")
-// The rotation matrix from m's first 5 words, through two registers GCC picks
-// (the second listed first: $v0 and $v1 in VecRotate)
-#define GTE_SET_ROT_R(m)                                                       \
-  do {                                                                         \
-    int r0_, r1_;                                                              \
-    __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t"                        \
-                     "ctc2 %1, $0\n\tctc2 %0, $1\n\t"                          \
-                     "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t"        \
-                     "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4"             \
-                     : "=&r"(r1_), "=&r"(r0_)                                  \
-                     : "r"(m));                                                \
-  } while (0)
-
 /* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
  * V1 in turn, the products' columns packed back into rows. Returns out. */
 static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
@@ -816,7 +792,7 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
   GTE_MTC2(z, 11);
   x = (u32)x >> 16;
   z = (u32)z >> 16;
-  GTE_RTIR_N();
+  GTE_MVMVA_B(1, 0, 3, 3, 0);
   u = s[2];
   GTE_MTC2(z, 1);
   x |= u << 16;
@@ -824,14 +800,14 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
   GTE_MFC2(x, 9);
   GTE_MFC2(z, 10);
   GTE_MFC2(p, 11);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   u = (y & 0xFFFF) | (u & 0xFFFF0000);
   GTE_MTC2(u, 2);
   GTE_LWC2(3, 16, s);
   GTE_MFC2(y, 9);
   GTE_MFC2(u, 10);
   GTE_MFC2(q, 11);
-  GTE_RTV1_N();
+  GTE_MVMVA_B(1, 0, 1, 3, 0);
   d[0] = (x & 0xFFFF) | (y << 16);
   d[3] = (p & 0xFFFF) | (q << 16);
   GTE_MFC2(x, 9);
@@ -844,16 +820,6 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
 
 /* The GTE's rotation matrix times n. */
 MATRIX *MatMulGte(MATRIX *n, MATRIX *out) { return MulRotM67(n, out); }
-
-// The rotation matrix from m's first 5 words, through $v1 and $a2
-#define GTE_SET_ROT_VA2(m)                                                     \
-  __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
-                   "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
-                   "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t"          \
-                   "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$3", "$6")
 
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
@@ -873,7 +839,7 @@ MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
   GTE_MTC2(z, 11);
   x = (u32)x >> 16;
   z = (u32)z >> 16;
-  GTE_RTIR_N();
+  GTE_MVMVA_B(1, 0, 3, 3, 0);
   u = s[2];
   GTE_MTC2(z, 1);
   x |= u << 16;
@@ -881,14 +847,14 @@ MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
   GTE_MFC2(x, 9);
   GTE_MFC2(z, 10);
   GTE_MFC2(p, 11);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   u = (y & 0xFFFF) | (u & 0xFFFF0000);
   GTE_MTC2(u, 2);
   GTE_LWC2(3, 16, s);
   GTE_MFC2(y, 9);
   GTE_MFC2(u, 10);
   GTE_MFC2(q, 11);
-  GTE_RTV1_N();
+  GTE_MVMVA_B(1, 0, 1, 3, 0);
   d[0] = (x & 0xFFFF) | (y << 16);
   d[3] = (p & 0xFFFF) | (q << 16);
   e = d;
@@ -936,13 +902,13 @@ static inline Vector3 *MulRot67(Vector3 *v, Vector3 *out) {
   GTE_MTC2(hx, 9);
   GTE_MTC2(hy, 10);
   GTE_MTC2(hz, 11);
-  GTE_RTIR_SF0();
+  GTE_MVMVA(0, 0, 3, 3, 0);
   GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
   GTE_MTC2(z, 1);
   GTE_MFC2(hx, 25);
   GTE_MFC2(hy, 26);
   GTE_MFC2(hz, 27);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   hx <<= 3;
   hy <<= 3;
   hz <<= 3;

@@ -26,19 +26,6 @@ extern "C" {
 // %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
 extern u_long *gOtArr[] asm("gOt");
 extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
-// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1 (chunk_56's). The
-// do { } while (0) (a macro's usual wrapper) moves ModelDrawSprite's registers
-// to the original's.
-#define GTE_SET_ROT_V(m)                                                       \
-  do {                                                                         \
-    __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                        \
-                     "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                          \
-                     "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"        \
-                     "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"             \
-                     :                                                         \
-                     : "r"(m)                                                  \
-                     : "$2", "$3");                                            \
-  } while (0)
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
 
@@ -80,7 +67,7 @@ void GteSetViewMatrix(MATRIX *m, int scale) {
     s = &t;
   } else {
     s = gViewMatrix;
-    GTE_SET_ROT_V(s);
+    GTE_SET_ROT_V_DO(s);
   }
   if (scale == 0x100000) {
     x = s->t[0] >> 4;
@@ -252,7 +239,7 @@ void ModelDrawSprite(int *model, MATRIX *m) {
 
     GTE_CTC2(z3, 29);
     GTE_CTC2(z4, 30);
-    GTE_SET_ROT_V(&gCamera->m_viewRot);
+    GTE_SET_ROT_V_DO(&gCamera->m_viewRot);
     GTE_CTC2(0, 5);
     GTE_CTC2(0, 6);
     GTE_CTC2(0, 7);
@@ -320,9 +307,6 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 
 extern "C" {}
 
-// rtps and mvmva (the light matrix times IR) without their nops
-#define RTPS_B() __asm__(".word 0x4A180001")
-#define MVMVA_LIR_B() __asm__(".word 0x4A4BE012")
 // The light matrix, through $v0 and $v1, in two statements (workaround). As one
 // asm (gte.h's GTE_SET_LIGHT_M) the view and r are block-local pseudos of 3
 // uses each, and sched1 puts r's set after the call's first two argument moves,
@@ -521,7 +505,7 @@ void ModelDrawCopies(int *model, MATRIX *m) {
               GTE_MTC2(z, 11);
               pp++;
               ps = p;
-              MVMVA_LIR_B();
+              GTE_MVMVA_B(1, 1, 3, 3, 0);
               x = pp->vx;
               y = pp->vy;
               z = pp->vz;
@@ -570,7 +554,7 @@ void ModelDrawCopies(int *model, MATRIX *m) {
               GTE_SWC2(12, 8, ps);
               GTE_SWC2(13, 16, ps);
               GTE_SWC2(14, 32, ps);
-              RTPS_B();
+              GTE_RTPS_B();
               GTE_CFC2(flag, 31);
               GTE_AVSZ4();
               if (flag) {
@@ -1158,31 +1142,6 @@ extern int gModelDrawByKind;
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
 
-// The GTE's operations as these drawing loops issue them, without the two
-// nops of GTE_RTPT: the original puts its own instructions there
-#define GTE_RTPT_N() __asm__(".word 0x4A280030")
-#define GTE_AVSZ3_N() __asm__(".word 0x4B58002D")
-#define GTE_RTPS_N() __asm__(".word 0x4A180001")
-// The three vertices loaded one word per asm: each pointer is then used twice,
-// which weighs it for the register allocator as the original's (one asm for
-// the six gave the vertex pointers rotated registers)
-#define GTE_LDV3(a, b, c)                                                      \
-  ({                                                                           \
-    GTE_LWC2(0, 0, a);                                                         \
-    GTE_LWC2(1, 4, a);                                                         \
-    GTE_LWC2(2, 0, b);                                                         \
-    GTE_LWC2(3, 4, b);                                                         \
-    GTE_LWC2(4, 0, c);                                                         \
-    GTE_LWC2(5, 4, c);                                                         \
-  })
-// The screen coordinates stored the same way, one swc2 per asm (ModelDrawFT4's
-// store pointer only gets the original's register so)
-#define GTE_STSXY3(p, a, b, c)                                                 \
-  ({                                                                           \
-    GTE_SWC2(12, a, p);                                                        \
-    GTE_SWC2(13, b, p);                                                        \
-    GTE_SWC2(14, c, p);                                                        \
-  })
 // ui.h's ADD_PRIM_E: a statement expression, since GCC counts a
 // do { } while (0) as a loop, which weighs the entry's registers
 #define ADD_PRIM53(ot, p)                                                      \
@@ -1251,7 +1210,7 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = d;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       j = g->m_p23;
       k = f->m_flags;
@@ -1348,7 +1307,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
@@ -1378,7 +1337,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
         }
       }
       GTE_STSXY3(q, 8, 20, 32);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int uv0 = gModelPalette + f->m_uv0;
         int uv1 = f->m_uv1;
@@ -1451,7 +1410,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = d;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       j = g->m_p23;
       k = f->m_flags;
@@ -1554,7 +1513,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
@@ -1584,7 +1543,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
         }
       }
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int oz;
         int bz = (int)((k << 19) & 0xC0000000) >> 25;
@@ -1648,7 +1607,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = d;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       j = g->m_p23;
       k = f->m_flags;
@@ -1945,7 +1904,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = d;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       i = g->m_p01;
       j = g->m_p23;
       k = f->m_flags;
@@ -2128,7 +2087,7 @@ again:
     g = f;
     f = g + 1;
     e = d;
-    GTE_RTPT_N();
+    GTE_RTPT_B();
     i = f->m_p01;
     j = f->m_p23;
     a = v + (i & 0xFFFF);
@@ -2147,7 +2106,7 @@ again:
     p[0] = 0x9000000;
     p[1] = col;
     q = p;
-    GTE_AVSZ3_N();
+    GTE_AVSZ3();
     GTE_LWC2(0, 0, e);
     GTE_LWC2(1, 4, e);
     lvl = 0;
@@ -2155,7 +2114,7 @@ again:
       GTE_MFC2(lvl, 7);
     }
     GTE_STSXY3(q, 8, 16, 24);
-    GTE_RTPS_N();
+    GTE_RTPS_B();
     {
       int uv0 = g->m_uv0;
       int uv1 = *(int *)&g->m_uv1;
@@ -2243,7 +2202,7 @@ again:
     g = f;
     f = g + 1;
     c += 2;
-    GTE_RTPT_N();
+    GTE_RTPT_B();
     i = f->m_p01;
     j = f->m_p2;
     k = g->m_flags;
@@ -2263,7 +2222,7 @@ again:
       int clut, tp, msk, sh;
 
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       lvl = 0;
       col = g->m_colour;
       p[1] = col;
@@ -2340,7 +2299,7 @@ again:
     g = f;
     f = g + 1;
     c += 2;
-    GTE_RTPT_N();
+    GTE_RTPT_B();
     i = f->m_p01;
     k = g->m_flags;
     a = v + (i & 0xFFFF);
@@ -2366,7 +2325,7 @@ again:
       p[4] = c1;
       p[7] = c2;
       GTE_STSXY3(q, 8, 20, 32);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       GTE_MFC2(lvl, 7);
       lvl >>= 9;
       if (lvl >= 4) {
@@ -2405,24 +2364,6 @@ again:
 
 extern "C" {}
 
-// The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
-// one instruction per asm, no nops before rtpt, one before rtps
-#define GTE_RTPT_N() __asm__(".word 0x4A280030")
-#define GTE_LDV3(a, b, c)                                                      \
-  ({                                                                           \
-    GTE_LWC2(0, 0, a);                                                         \
-    GTE_LWC2(1, 4, a);                                                         \
-    GTE_LWC2(2, 0, b);                                                         \
-    GTE_LWC2(3, 4, b);                                                         \
-    GTE_LWC2(4, 0, c);                                                         \
-    GTE_LWC2(5, 4, c);                                                         \
-  })
-#define GTE_STSXY3(p, a, b, c)                                                 \
-  ({                                                                           \
-    GTE_SWC2(12, a, p);                                                        \
-    GTE_SWC2(13, b, p);                                                        \
-    GTE_SWC2(14, c, p);                                                        \
-  })
 #define ADD_PRIM54(ot, p)                                                      \
   ({                                                                           \
     u32 _l, _p;                                                                \
@@ -2431,9 +2372,6 @@ extern "C" {}
         : "=&r"(_l), "=&r"(_p)                                                 \
         : "r"(ot), "r"(p));                                                    \
   })
-
-#define GTE_RTPS_N() __asm__(".word 0x4A180001")
-#define GTE_AVSZ3_N() __asm__(".word 0x4B58002D")
 
 extern "C" {
 void ModelDrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);
@@ -2486,7 +2424,7 @@ again:
     g = f;
     f = g + 1;
     e = d;
-    GTE_RTPT_N();
+    GTE_RTPT_B();
     i = f->m_p01;
     j = f->m_p23;
     a = v + (i & 0xFFFF);
@@ -2514,7 +2452,7 @@ again:
       *(u16 *)&p[12] = uv3;
       *(u16 *)&p[9] = uv2;
     }
-    GTE_AVSZ3_N();
+    GTE_AVSZ3();
     GTE_LWC2(0, 0, e);
     GTE_LWC2(1, 4, e);
     lvl = 0;
@@ -2522,7 +2460,7 @@ again:
       GTE_MFC2(lvl, 7);
     }
     GTE_STSXY3(q, 8, 20, 32);
-    GTE_RTPS_N();
+    GTE_RTPS_B();
     col = g->m_colours;
     {
       u32 c0 = col[0];
@@ -2625,7 +2563,7 @@ again:
     g = f;
     f = g + 1;
     e = d;
-    GTE_RTPT_N();
+    GTE_RTPT_B();
     i = f->m_p01;
     j = f->m_p23;
     k = g->m_flags;
