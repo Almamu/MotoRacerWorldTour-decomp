@@ -380,11 +380,13 @@ byte. So a class's functions are written as its methods whatever its name
   destructor's calls to the members' and base's destructors (and an empty
   one's delete flag test).
   A static object built by its file's users' counter (`if (++users == 1)`:
-  `gTimer`, `gModuleRunner`, `gWorldViews`) keeps a real constructor and
-  destructor: its definition is storage only (`int gTimer_def[sizeof(Timer) /
-  4]`, so GCC writes no static constructor of its own), the counter calls the
-  constructor by its symbol and the destructor explicitly (`gTimer.~Timer()`,
-  which passes 2).
+  `gTimer`, `gModuleRunner`, `gWorldViews`) is a plain definition (`Timer
+  gTimer;`) in a file built with `-fconserve-space`: GCC makes it a common
+  symbol and writes that counter itself, its sentry `__sn<name>` in the
+  file's static initializer and finalizer (`_GLOBAL_.I.__5Timer`), as the
+  original's (docs/data_map.md, "The users counts"). The timer's is; the
+  files not moved to the flag yet keep storage only (`int x_def[...]
+  asm("x")`) and the counter written by hand.
 - **Virtual functions.** A class whose vtable entries are its methods has
   them as `virtual` methods, overrides in its subclasses, and GCC writes its
   vtable ("Vtables", below): no `VtEntry` table, no method named by its
@@ -404,7 +406,7 @@ global rather than one object (`HudTextFirstUnused`, the angle cache,
 before a member's set-up (`Rumble`, `ModelMesh`, the bike sounds), where a
 destructor doesn't store the vtable pointer as GCC's would
 (`CanimMoveCamera`, `CobjetCameraMotion`, `CobjetLightMotion`, `OtBuffer`),
-where a static object is built by its file's users counter (plain storage,
+where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
 the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".)

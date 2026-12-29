@@ -77,6 +77,14 @@ Takes maspsx's arguments, and these:
   file whose .sbss has its users count (docs/data_map.md, ".bss"). One of
   8 bytes or more is aligned to 8 (`.align 3`), as ASPSX aligned them.
 
+- Commons (C++ only, always on). With -fconserve-space (the Makefile's
+  files that have it) GCC writes a global without an initializer as a
+  common symbol (`.comm`), and the sentry it builds an object of a class
+  with a constructor under (`__sn<name>`) too. psylink allocated the
+  original's in the object that defined them; here they're written as the
+  file's own uninitialized globals (then placed as below), at its end, in
+  the reverse of GCC's order, as the original has them (comm_to_space).
+
 - --space-to-bss: the same for a -G0 object of the game whose data is
   .data (not --data-as-sdata): its uninitialized globals in .bss. The
   game's -G0 files (the rumble's, the frame's, the game state's, the
@@ -193,6 +201,31 @@ def space_to_sbss(text, bss=".sbss"):
         out.append(line)
         i += 1
     return "\n".join(out)
+
+
+COMM = re.compile(r"^\s*\.comm\s+([A-Za-z_.$][\w.$]*),(\d+)\s*$")
+
+
+def comm_to_space(text):
+    """-fconserve-space's common symbols (`.comm x,SIZE`: a global without an
+    initializer, and the sentry GCC builds an object of a class with a
+    constructor under, `__sn<name>`) written as the `.space` definitions
+    space_to_sbss places, at the end of the file, in the reverse of GCC's
+    order, as the original has them (the timer's __sngTimer then gTimer;
+    the display table's D_800CB890, __sngDisplayTable, gDisplayTable). Only
+    in C++: a C file's commons (the libraries') stay maspsx's."""
+    lines, comms = [], []
+    for line in text.split("\n"):
+        m = COMM.match(line)
+        if m:
+            comms.append((m.group(1), int(m.group(2))))
+        else:
+            lines.append(line)
+    if comms:
+        lines.append("\t.data")
+        for sym, size in reversed(comms):
+            lines += ["\t.globl\t" + sym, sym + ":", "\t.space\t%d" % size]
+    return "\n".join(lines)
 
 
 def vtables_to_data(text):
@@ -327,6 +360,8 @@ for arg in list(sys.argv):
         JTBL_BIAS = int(arg.split("=", 1)[1])
 
 text = sys.stdin.read()
+if "__gnu_compiled_cplusplus:" in text:  # C's commons stay maspsx's
+    text = comm_to_space(text)
 if "--div-no-checks" in sys.argv:
     sys.argv.remove("--div-no-checks")
     text = "".join(div_no_checks(l) for l in text.splitlines(keepends=True))
