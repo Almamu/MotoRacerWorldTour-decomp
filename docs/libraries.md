@@ -383,7 +383,7 @@ used, with its copyright and licence, `lib/psyq/LICENSES/`):
 | libc2's `SETJMP` (`setjmp`, no `longjmp`) | `setjmp` | `setjmp` | Sony's assembly: `lib/psyq/src/libc2/setjmp.s`, written here |
 | libsn's `_OP_DELE`, `_OP_NEW`, `_OP_VDEL`, `_OP_VNEW` (`__builtin_delete`, `__builtin_new`, `__builtin_vec_delete`, `__builtin_vec_new`), `_NEW_HAN` (`__default_new_handler`; `__new_handler`, `.sdata`) | `_OP_DELE`, `_NEW_HAN` | all | no source has them: written here from the SDK objects (libgcc's); they come out the same with Sony's GNU toolchain, but `_OP_NEW`, which Sony assembled with ASPSX (one before 2.50: its `li` an `ori`, its epilogue's loads not in the `jr`'s delay slot): Sony's cc1, then maspsx (`--aspsx-version=2.34`) and GNU `as` (`MODULE_MASPSX`, Makefile). `_NEW_HAN` is built with `-G8`, its `__new_handler` small data as in Sony's object: lib_00's `.sdata`, which `ld` puts after every other object's, as psylink did (the end of the game's small data; in the boot executable, which has no other, right after `.data`, and its `.bin` takes `.sdata` too); `lib/psyq/src/libsn/` |
 | libgte's `REG13` (`SetGeomScreen`) | all | all | psy-q-decomp `src/gte/mips/reg13.s` as it is; `lib/psyq/src/libgte/reg13.s` |
-| libsn's `SNMAIN` (`__SN_ENTRY_POINT`, `__main`; the heap's bounds and psylink's table of the sections, `.data`; the saved return address, `.sbss`) | all | all | Sony's assembly, no source has it: `lib/psyq/src/libsn/snmain.s`, written here from the SDK object and the executables (`__main`'s `addiu` where the releases' have `ori`; no `__do_global_dtors`). The section bounds and sizes psylink computed (and the constructors' count) are `--defsym`s of each executable's link (`<target>_LDSYMS`, Makefile) from `ld`'s symbols: the game's `.text` from after its exception regions, its `.bss` from `D_800CC4C8` (the CD audio library's first word), the boot executable's small data from libsn `_NEW_HAN`'s `__new_handler` (its only `.sdata`); `tools/shift_test.py` takes them as section bounds |
+| libsn's `SNMAIN` (`__SN_ENTRY_POINT`, `__main`; the heap's bounds and psylink's table of the sections, `.data`; the saved return address, `.sbss`) | all | all | Sony's assembly, no source has it: `lib/psyq/src/libsn/snmain.s`, written here from the SDK object and the executables (`__main`'s `addiu` where the releases' have `ori`; no `__do_global_dtors`). The section bounds and sizes psylink computed (and the constructors' count): `ld`'s own symbols where it has them (`__bss_start`, `_end`, `_fdata`), and the rest `--defsym`s from `ld`'s, the same for both executables (`PSYQ_LDSYMS`, Makefile, and "libsn SNMAIN" below); `tools/shift_test.py` takes them as section bounds |
 | libetc's `VSYNC`, `INTR`, `INTR_VB`, `INTR_DMA`, `VMODE` (VSync, the interrupt callbacks, startIntrVSync, startIntrDMA, Set/GetVideoMode; their data) | all | all | psy-q-decomp `src/etc/*.c` (VERSION 44 in the boot executable, 43 in the game): `VSYNC` with 4.4's stamp in the boot executable, `INTR` without VSyncCallbacks, RestartCallback and GetIntrMask (the executables lack them; its `.text` unpadded, `SDK_PAD` on its `.data` and `.rodata`); `VSYNC` and `INTR` with the pre970318 cc1, as psy-q-decomp builds them; `lib/psyq/src/libetc/`. The game's lib_02 starts at VSync (it started in `INTR`, 0x800AB0A4, before), so the modules are in one chunk |
 | libc2's `PRINTF` (`printf`), `PRNT` (`prnt`, its formatter, with its strings and jump table) | all | | dcb_decomp's `src/main/psyq/libc2_printf.c`, `libc2_prnt.c` (4.7) with the character table by its name (`_ctype_`); `PRNT` with the pre970318 cc1 (970404's sets a zero from another register); `lib/psyq/src/libc2/` |
 | libgte's `MTX_01` (`ApplyRotMatrixLV`) | | all | Sony's assembly, no source has it: `lib/psyq/src/libgte/mtx_01.s`, written here (the GTE's MVMVA as `.word`s) |
@@ -610,6 +610,29 @@ bytes after libc2's `PUTS` (and `SETJMP`) were its `__CTOR_LIST__` and
 `__DTOR_LIST__` (a constructor and a destructor), split as a function:
 they're the `ctors` segment now, as in the game, and the library code ends
 before them.
+
+### libsn SNMAIN: psylink's table of the sections
+
+SNMAIN's `__SN_ENTRY_POINT` clears from the small `.bss` to the end, sets
+`$gp` to the small data and keeps a table of the program's sections
+(`__text`, `__textlen`, `__data`, `__datalen`, `__bss`, `__bsslen`), and
+`__main` calls the constructors by their count: values psylink worked out
+from its sections. With `ld`, SNMAIN's source takes `ld`'s own symbols where
+they're the value (`__bss_start`, `_end`, `_fdata`). The rest has none:
+`ld`'s script defines no symbol for a section's start or size (`ADDR(.sdata)`,
+`SIZEOF(.bss)`), and a length is a difference of two symbols, which an ELF
+relocation can't express (`.word __CTOR_LIST__ - _ftext` doesn't
+assemble). That's what `--defsym` is for, and the link defines them, the
+same for both executables (`PSYQ_LDSYMS`, Makefile): the small data from
+`ADDR(.sdata)` (the game's `_gp - 0x7FF0`; the boot executable's only small
+data is libsn `_NEW_HAN`'s `__new_handler`), the data to there from `_fdata`,
+the `.bss` `ADDR(.bss)` and `SIZEOF(.bss)` (the game's starts with the CD
+audio library's first word, as psylink's did), the constructors'
+`(__DTOR_LIST__ - __CTOR_LIST__) / 4`, and the code from `__psyq_text_start`
+to `__CTOR_LIST__`. psylink's code started after the game's exception
+regions (8 words at the start of `.text`, `src/langimg/text_table.s`), which
+it kept apart: that file defines `__psyq_text_start` after them; the boot
+executable has none, and its link sets it to `_ftext`.
 
 ### input: the developers' pad layer
 

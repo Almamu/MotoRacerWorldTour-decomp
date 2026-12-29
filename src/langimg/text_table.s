@@ -15,3 +15,9 @@ dlabel __text_table
     .word __7Display + 0x38, __7Display + 0x4C, __7Display + 0x4C
     .word -1, -1
 enddlabel __text_table
+
+/* The program's code starts after them, for psylink, which had them apart:
+ * libsn SNMAIN's table of the sections starts .text here (the Makefile's
+ * PSYQ_LDSYMS). */
+.globl __psyq_text_start
+__psyq_text_start:

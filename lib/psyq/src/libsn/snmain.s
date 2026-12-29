@@ -10,9 +10,10 @@
  * its flag with an addiu where the releases' have an ori.
  *
  * The section bounds and sizes it keeps (and the constructors' count) are
- * psylink's, computed from the program's sections: here they're symbols
- * each executable's link defines (<target>_LDSYMS in the Makefile), from
- * ld's own (_ftext, _fdata, __bss_start, _end) and the objects'. The module
+ * psylink's, computed from the program's sections: here ld's own symbols
+ * (__bss_start, _end, _fdata) where ld has them, and for a section's start
+ * or size, or a difference, which ELF relocations can't express, symbols
+ * the link defines from ld's (PSYQ_LDSYMS in the Makefile). The module
  * including this one names InitHeap, _ramsize and _stacksize as the
  * executable has them. */
 
@@ -31,7 +32,7 @@
 
 	.text
 __SN_ENTRY_POINT:
-	la	$2, __psyq_sbss_start	/* clear .sbss and .bss */
+	la	$2, __bss_start	/* clear .sbss and .bss */
 	la	$3, _end
 1:
 	sw	$0, 0($2)
@@ -111,7 +112,7 @@ __text:
 __textlen:
 	.word	__psyq_text_len
 __data:
-	.word	__psyq_data_start
+	.word	_fdata
 __datalen:
 	.word	__psyq_data_len
 __bss:

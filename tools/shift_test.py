@@ -148,7 +148,8 @@ def link_objects(target, objects, kind, pad, out):
     objects.insert(i + 1 if kind == "text" else i, pad_object(kind, pad))
     cmd = [binutil("ld"), "-EL", "-N", "-Ttext=" + paths.make_var(f"{target}_LOAD"),
            "-e", paths.make_var(f"{target}_ENTRY"), "--no-warn-rwx-segments", "-Map", out[:-4] + ".map",
-           *shlex.split(paths.make_var(f"{target}_LDSYMS") or ""), "-o", out] + objects
+           *shlex.split((paths.make_var(f"{target}_LDSYMS") or "").replace("$(PSYQ_LDSYMS)", paths.make_var("PSYQ_LDSYMS"))),
+           "-o", out] + objects
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     return r.returncode == 0, r.stderr
 
@@ -170,7 +171,7 @@ def unique(symbols):
 LD_MARKERS = {"_ftext", "_fdata", "_edata", "edata", "_fbss", "__bss_start"}
 
 # libsn SNMAIN's copy of psylink's section bounds (lib/psyq/src/libsn/snmain.s,
-# from the --defsym'd __psyq_* symbols, <target>_LDSYMS in the Makefile): where
+# from ld's and the --defsym'd __psyq_* symbols, PSYQ_LDSYMS in the Makefile): where
 # a section starts stays before the padding, as ld's markers do, and the
 # sections' sizes grow with it.
 PSYLINK_STARTS = {"__text", "__data", "__bss"}
