@@ -143,17 +143,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_3F0 = 0;
   o->m_buffer = 0;
   o->m_480 = 0;
-  {
-    u8 *v = (u8 *)__builtin_vec_new(0x660);
-    u8 *q = v;
-
-    i = 1;
-    do {
-      BikeControlsInit((BikeControls *)q);
-      q += 0x330;
-    } while (--i != -1);
-    o->m_controls = (BikeControls *)v;
-  }
+  o->m_controls = new BikeControls[2];
   o->m_script = 0;
   o->m_map = 0;
   o->m_B0 = 0;

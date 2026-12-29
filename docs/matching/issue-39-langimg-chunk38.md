@@ -3,8 +3,8 @@
 The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
 - a counter at `gMr3SetupStaticUsers`, a call when it reaches 1 and another when
   it's back to 0;
-- a bike set up: its controls cleared (`BikeControlsClear`: 16 bytes, a
-  table of 32 and one of 24, then `BikeControlsNewFrame`), its body pointed back
+- a bike set up: its controls cleared (`BikeControls::Clear`: 16 bytes, a
+  table of 32 and one of 24, then `BikeControls::NewFrame`), its body pointed back
   at it, then the calls for its kind (`CModuleMr3::SetupBike`, parked);
 - a bike's calls by kind when its state's first byte is set;
 - a bike's controls read into flags (the two shorts at 0 and 2 or'ed),
@@ -90,8 +90,8 @@ global (`gMr3SetupStaticUsers`).
 | `CModuleMr3::RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `CModuleMr3::RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
 | `RaceApplyOptions` | matches | the players' picks copied to the globals |
-| `BikeControlsInit` | matches | a bike's controls cleared, returned |
-| `BikeControlsClear` | matches | a bike's controls cleared |
+| `BikeControls::BikeControls` | matches | a bike's controls cleared, returned |
+| `BikeControls::Clear` | matches | a bike's controls cleared |
 
 ## Second pass
 

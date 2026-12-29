@@ -788,7 +788,7 @@ void CModuleMr3::DrawBikes(Display *s) {
                   goto next;
                 }
                 if (b->m_cockpitView) {
-                  CockpitDraw((Cockpit *)b->m_cockpit, b, (Camera *)mdl);
+                  ((Cockpit *)b->m_cockpit)->Draw(b, (Camera *)mdl);
                   BikeDraw(i, b, (MATRIX *)mdl, (int)prev, 3, 0);
                   goto next;
                 }

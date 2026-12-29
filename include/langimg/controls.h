@@ -10,7 +10,7 @@
 // reads them). The handlers (pad2.h's H tables: the chunk's gPadConfig0 to
 // gPadConfig7, the players' at gMr3PadHandlers) get the pad layer's event
 // (pad2.h's Ev: its value first, 0xFF pressed, 0 let go, or the axis' value),
-// the race module and the player's index. Plain names: no class is known.
+// the race module and the player's index. BikeControls is a placeholder name.
 
 #include "common.h"
 #include "input.h"
@@ -71,6 +71,15 @@ struct BikeControls {
   u16 m_axisOld; // the last frame's
   ControlsCombo m_combos[24];
   u8 m_32C[4];
+
+  BikeControls(); // cleared (Clear)
+  void Clear();
+  void NewFrame();
+  void Press(int bits, int st);
+  ControlsKey *FindKey(int key);
+  void Key(int key, int st);
+  void Combos();
+  void Buttons(Ev *e);
 };
 
 // A table of pad handlers (pad2.h's H, 0x98 bytes) as the game's copies them:
@@ -105,18 +114,10 @@ void RaceApplyOptions(void);
 // set kept as the last frame's), a key's bits set when pressed (st 0xFF), the
 // ring's newest record of a key, a key pressed or let go, the sequences
 // followed, and a pad event's buttons passed on
-BikeControls *BikeControlsInit(BikeControls *c);
-void BikeControlsClear(BikeControls *c);
-void BikeControlsNewFrame(BikeControls *c);
-void BikeControlsPress(BikeControls *c, int bits, int st);
-ControlsKey *BikeControlsFindKey(BikeControls *c, int key);
-void BikeControlsKey(BikeControls *c, int key, int st);
-void BikeControlsCombos(BikeControls *c);
-void BikeControlsButtons(BikeControls *c, Ev *e);
 
 // The pad's handlers (st: the event's value; i: the player). PadFrame, each
-// frame's (the axes past 85 as keys, then the buttons), and BikeControlsButtons
-// take the whole event
+// frame's (the axes past 85 as keys, then the buttons), and
+// BikeControls::Buttons take the whole event
 void PadFrame(Ev *e, CModuleMr3 *o, int *i);
 void PadConnection(int *st, CModuleMr3 *o,
                    int *i); // the pad's type: none pauses

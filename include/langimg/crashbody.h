@@ -2,13 +2,14 @@
 #define LANGIMG_CRASHBODY_H
 
 // chunk_17b's crash body: when a racer falls, its rider flies off as a rigid
-// body of a few points (RaceEntry's m_crash, chunk_38). CrashBodyStart places
+// body of a few points (RaceEntry's m_crash, chunk_38). CrashBody::Start places
 // it at the bike's matrix, hooks its matrix to the rider's model's channel 2
 // and gives it a speed and a spin by the kind of fall (m_fall); each frame
-// CrashBodyStep moves it (CrashBodyMove), pushes its points out of the ground
-// (CrashBodyCollide), turns it about the points that touch (CrashBodyContact)
-// and places the points again (CrashBodyPlace); CrashBodyEnd unhooks it and
-// puts the bike back on the ground. Plain names: no class is known.
+// CrashBody::Step moves it (CrashBody::Move), pushes its points out of the
+// ground (CrashBody::Collide), turns it about the points that touch
+// (CrashBody::Contact) and places the points again (CrashBody::Place);
+// CrashBody::End unhooks it and puts the bike back on the ground. CrashBody is
+// a placeholder name.
 
 #include "common.h"
 #include "langimg/vector.h"
@@ -53,14 +54,14 @@ struct CrashBody {
   s8 m_lastTouching;     // how many touched last frame
   u8 m_still;            // moved under 1000 in the frame
   SVECTOR m_spin;        // its spin
-  SVECTOR m_riderAngles; // the rider's angles in m_riderFrame (CrashBodyMove
+  SVECTOR m_riderAngles; // the rider's angles in m_riderFrame (CrashBody::Move
                          // eases x and z)
   Vector3 m_centre;      // its centre in the body
   Vector3 m_startPos;    // the bike's position and angles at the start
   SVECTOR m_startAngles;
   Vector3 m_lastPos;      // last frame's position
   Vector3 m_centrePlaced; // its centre placed
-  Vector3 m_velocity;     // its speed (CrashBodyContact adds gravity to it)
+  Vector3 m_velocity;     // its speed (CrashBody::Contact adds gravity to it)
   int m_startY;           // its height at the start
   MATRIX m_matrix;        // where it is
   MATRIX m_riderFrame; // the bike's heading at the start (its matrix's y turn)
@@ -71,7 +72,7 @@ struct CrashBody {
   s8 m_touchingMore;          // touching more points than last frame
   int m_fallTrack;            // the rider's fall animation (gCrashFallTrack's)
   Vector3 m_lastMoveVelocity; // m_moveVelocity and m_speed in the last frame
-  Vector3 m_moveVelocity;     // CrashBodyMove's speed, m_velocity at the start
+  Vector3 m_moveVelocity; // CrashBody::Move's speed, m_velocity at the start
   int m_lastSpeed;
   int m_speed;            // m_moveVelocity's length
   Vector3 m_riderPos;     // 0xE8: the rider's (its pose's part 2), flying apart
@@ -97,23 +98,23 @@ struct CrashBody {
   u8 m_landed;      // landed this frame
   u8 m_lastGroundFrames; // m_groundFrames in the last frame
   u8 m_groundFrames;     // frames on the ground (to 0xFF)
+
+  void Start(int unused, CollPos *ground, int touch, RaceEntry *owner,
+             SVECTOR *rot);
+  void Step(int a);
+  // Its matrix (the first 0x20 bytes) copied out, to the bike's model's
+  void Matrix(MATRIX *out);
+  // dt (the step's time) is passed on but not used
+  void Collide(int dt);
+  void Contact();
+  void Place();
+  void End();
+  void Move();
 };
 
 // The rider's fall animation (RaceEntry::m_3E0's track) by the kind of fall
 // (chunk_38's data)
 extern s8 gCrashFallTrack[];
-
-void CrashBodyStart(CrashBody *o, int unused, CollPos *ground, int touch,
-                    RaceEntry *owner, SVECTOR *rot);
-void CrashBodyStep(CrashBody *o, int a);
-// Its matrix (the first 0x20 bytes) copied out, to the bike's model's
-void CrashBodyMatrix(CrashBody *o, MATRIX *out);
-// dt (the step's time) is passed on but not used
-void CrashBodyCollide(CrashBody *o, int dt);
-void CrashBodyContact(CrashBody *o);
-void CrashBodyPlace(CrashBody *o);
-void CrashBodyEnd(CrashBody *o);
-void CrashBodyMove(CrashBody *o);
 
 #ifdef __cplusplus
 }

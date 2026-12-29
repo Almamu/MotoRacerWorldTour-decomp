@@ -49,7 +49,7 @@ globals.
   list with `r->m_18[n++] = ...`; a pointer of its own kept the list's
   address in a saved register.
 - **The callee takes the bike too.** `RaceEntry::UpdateCockpit` copies the bike into
-  `$a1` before its call: `CockpitUpdate(b->m_31C, b)`.
+  `$a1` before its call: `Cockpit::Update(b->m_31C, b)`.
 - **Comparators.** The `qsort` comparators load `*a` before `*b`, which
   locals in that order give.
 - **Vectors copied with all three loads first, through pointers.** Three

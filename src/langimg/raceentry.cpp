@@ -613,7 +613,7 @@ void RaceEntry::SetTeam(int k) {
 
 void RaceEntry::UpdateCockpit() {
   if (m_cockpitView) {
-    CockpitUpdate((Cockpit *)m_cockpit, this);
+    ((Cockpit *)m_cockpit)->Update(this);
   }
 }
 

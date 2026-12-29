@@ -3,12 +3,12 @@
 - a shape's points placed through its matrix at 0x60: each point's
   position at 4 transformed (`VecRotate`) and moved by the matrix's
   translation into 0x10, then the shape's own at 0x18 into 0x44
-  (`CrashBodyPlace`);
+  (`CrashBody::Place`);
 - a race object's bike (at 0x154): bit 12 of a channel's flags cleared,
   the channel's value at 0xC set from its reference, a byte at 0x34
   cleared, then, with a sound at 0x158, chunk_04's `CollPosMove` and
   `CollFaceHeight` with the bike's model's position, the result written
-  to the position's y; five bytes from 0x16F cleared (`CrashBodyEnd`);
+  to the position's y; five bytes from 0x16F cleared (`CrashBody::End`);
 - `MatRotation` called with a short vector's three values
   (`MatRotationSV_18`);
 - a menu cursor moved by a direction: its entry and a second counter
@@ -17,7 +17,7 @@
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 
-7 functions, all matching (since group D78b; `CrashBodyCollide` matched in group 2l, #551).
+7 functions, all matching (since group D78b; `CrashBody::Collide` matched in group 2l, #551).
 
 ## The settings
 
@@ -26,7 +26,7 @@ globals.
 
 ## Notes
 
-- **A callee's result, unused.** `CrashBodyEnd` calls chunk_04's
+- **A callee's result, unused.** `CrashBody::End` calls chunk_04's
   `CollPosMove` without using its result, but the callee returns one
   (`$s2` into `$v0` before its `jr`); declared `void`, the vector's copy
   before the call came out in other temporaries (8 off). Declared `int`,
@@ -44,7 +44,7 @@ globals.
   mode 0's body before modes 1 and 2 (a switch's bodies after its
   compares); here mode 0 was an `else` after them (15 off). As a full
   `switch`, GCC compared 1 first. Matched in wave 2 (below).
-- **Parked.** `CrashBodyCollide`, a shape's points pushed out of the ground
+- **Parked.** `CrashBody::Collide`, a shape's points pushed out of the ground
   (up to three passes, each point up to 50 tries): 43 off, the saved
   registers of the point, its try counter and its hit flag rotated. The
   chunk is now built with `-fmove-all-movables` (the 0x19000 limit and the
@@ -54,18 +54,18 @@ globals.
   move by axis is an inline `Max18` returning `Abs18(v) > Abs18(m) ? v : m`
   (as `if`s, 112 off). The decomp-permuter found reading the translation
   through a `long *` (225 off before these).
-- **Still asm.** `CrashBodyContact` (914) and `CrashBodyMove` (609), not
+- **Still asm.** `CrashBody::Contact` (914) and `CrashBody::Move` (609), not
   tried.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `CrashBodyCollide` | matches | a shape out of the ground: the per-axis maximum written out (group 2l) |
-| `CrashBodyContact` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
-| `CrashBodyPlace` | matches | a shape's points placed |
-| `CrashBodyEnd` | matches | a bike's channel and sound |
-| `CrashBodyMove` | matches | the shape's flight frame (group D78b) |
+| `CrashBody::Collide` | matches | a shape out of the ground: the per-axis maximum written out (group 2l) |
+| `CrashBody::Contact` | matches | the shape against the ground: by the points touching, turned about them (group D74b) |
+| `CrashBody::Place` | matches | a shape's points placed |
+| `CrashBody::End` | matches | a bike's channel and sound |
+| `CrashBody::Move` | matches | the shape's flight frame (group D78b) |
 | `MatRotationSV_18` | matches | a short vector passed on |
 | `ControlListStep` | matches | a menu cursor |
 
@@ -79,7 +79,7 @@ version of the same tree matched too; the empty case is the plainer.
 
 ## Group 2b, wave 4
 
-- **`CrashBodyCollide`, 43 to 18 off.** The matrix through a pointer,
+- **`CrashBody::Collide`, 43 to 18 off.** The matrix through a pointer,
   `MATRIX *m = &o->m_60;` (its translation then at `0x14($t0)`, as the
   original; the copy back written out on `m->t`), and the outer loop as a
   `do { ... } while (moved && iter < 3);`: the decomp-permuter's find was
@@ -90,7 +90,7 @@ version of the same tree matched too; the empty case is the plainer.
   own two registers: the result (the old maximum) in `$a1` and the new
   value in `$a0`, the other way round. `?:`, `if`/`else`, a result local,
   swapped arguments, a pointer and turned comparisons don't change that.
-- **`CrashBodyMove` parked, 588 off** (the shape's flight frame: its
+- **`CrashBody::Move` parked, 588 off** (the shape's flight frame: its
   speed falls and drags, it turns, it is moved to the bike's aim and put on
   the ground, then bounces off it). The same length and the original's
   frame, but its registers rotated (the shape in `$s5`, the original
@@ -108,12 +108,12 @@ version of the same tree matched too; the empty case is the plainer.
   the packed 10-bit triples read as a `Pack18` bit-field word, once each;
   the speed tests are the branchless `abs` macro.
 
-A flag sweep: `CrashBodyMove` is 539 off with `-fno-rerun-cse-after-loop`
-(588 without); `CrashBodyCollide` is far off with it or `-fno-gcse`.
+A flag sweep: `CrashBody::Move` is 539 off with `-fno-rerun-cse-after-loop`
+(588 without); `CrashBody::Collide` is far off with it or `-fno-gcse`.
 
 ## Group 2e, wave 4
 
-`CrashBodyContact` (914 instructions, never written before) is written and
+`CrashBody::Contact` (914 instructions, never written before) is written and
 parked at 563 off (47 opcode runs out of place, from 876). It is one
 frame of the shape's flight against the ground: the points that touch
 (`m_00` set) are gathered, the speed copied (dropped by 200 below 100),
@@ -182,17 +182,17 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `CrashBodyContact`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
+- `CrashBody::Contact`: 563/173 -> 563/167: `k = ... >> 12; k <<= 12;` and
   `VecDiv(&c, n)` in a `do { } while (0)`.
-- `CrashBodyMove`: 588/374 -> 399/259: `MatRotationSV_18(&m, &o->m_10)`, the
+- `CrashBody::Move`: 588/374 -> 399/259: `MatRotationSV_18(&m, &o->m_10)`, the
   `VecFromAngle` call and `o->m_D4.y -= 0x7F8` in `do { } while (0)`s.
   A swap of `VecShlTo(&t, ...)` after the `VecCopyL18(&c, &t)` that
   reads it was offered and dropped.
-- `CrashBodyCollide`: no variant better (18/18).
+- `CrashBody::Collide`: no variant better (18/18).
 
 ### Second batch
 
-- `CrashBodyMove`: 399/259 -> 365/217, the four `VecShlTo` calls
+- `CrashBody::Move`: 399/259 -> 365/217, the four `VecShlTo` calls
   through a `void` alias (`VecShlToV`, `tools/sweep.py ret`):
   chunk_68 defines it returning its output, and this caller doesn't use
   it.
@@ -200,24 +200,24 @@ Swaps that moved a store or a read across a call it feeds were dropped
 ## Group 2l, wave 4
 
 `tools/try_func.py --fields` on the three parked functions: no wrong
-members. `CrashBodyContact` and `CrashBodyMove` differ in which stack
+members. `CrashBody::Contact` and `CrashBody::Move` differ in which stack
 addresses are kept in registers (the offsets 4 to 0x1C through other
 bases) and in one more store of `m_60.t[1]` (0x74).
 
-- `CrashBodyCollide` matches: the push's per-axis maximum written out,
+- `CrashBody::Collide` matches: the push's per-axis maximum written out,
   `acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;`, where the `Max18`
   inline taking `(acc.x, a.x)` put the old and new values in swapped
   registers (18 off, registers only).
 
 ## Group 2m, wave 4
 
-`CrashBodyContact` (128 aligned): its three `for (i = 0; i < n; i++)` loops
+`CrashBody::Contact` (128 aligned): its three `for (i = 0; i < n; i++)` loops
 over the points with counters of their own (each, in pairs, all three)
 are worse (131 to 153 aligned).
 
 ## Group 2n, wave 4
 
-`CrashBodyMove`: 365/172 -> 342/156 (position / aligned). The two packed
+`CrashBody::Move`: 365/172 -> 342/156 (position / aligned). The two packed
 vectors (`Pack18`, three signed 10-bit fields) are read into locals
 first (`int x = p.x, y = p.y, z = p.z;`) and then scaled (`u->vx = x *
 4;` and so on). The original extracts all three fields (`sll`/`sra`
@@ -230,11 +230,11 @@ for `MatRotation`.
 
 ## Group 2o, wave 4
 
-- `CrashBodyMove`: 156 -> 154 aligned, `VecDivTo` declared `void`.
+- `CrashBody::Move`: 156 -> 154 aligned, `VecDivTo` declared `void`.
   Its only C caller in the chunk is this function (the declaration is
   inside its `NON_MATCHING` block; the other callers are still asm), so
   no alias is needed.
-- `CrashBodyContact` (128 aligned): the original keeps `&d`, the shape's
+- `CrashBody::Contact` (128 aligned): the original keeps `&d`, the shape's
   pivot `c` and `r.t` in saved registers in case 0 (and the matching
   addresses in the other cases), rematerializing `&r` and `&rc`. Our
   `ApplyR18` inline makes pseudos of its `out` and `m` parameters
@@ -244,7 +244,7 @@ for `MatRotation`.
 
 ### Second batch
 
-`CrashBodyContact`: the pivot as an inline `Turn18(MATRIX *r, Vec18 *c,
+`CrashBody::Contact`: the pivot as an inline `Turn18(MATRIX *r, Vec18 *c,
 Vec18 *d, Vec18 *t)` (the apply, the add of `t`, the difference into
 `d` and its copy into `t`, `rc` its own local) keeps `c` in a saved
 register as the original, but the inline's `r` stays a pseudo where `d`
@@ -254,7 +254,7 @@ current source find nothing.
 
 ## Group D5d
 
-`CrashBodyMove` (156 aligned), `--fields`:
+`CrashBody::Move` (156 aligned), `--fields`:
 `sw 0x0 1/0, lw 0x4 6/7, sw 0x4 5/3, lw 0x8 5/6, sw 0x8 5/3, sw 0x14
 1/2, sw 0x18 1/2, sw 0x1c 1/2, sw 0xd4 3/4, sw 0x128 4/2, lw 0x14c 2/1,
 lw 0x150 2/1`. In the original, both copies of `&o->m_E8` into the
@@ -275,16 +275,16 @@ then `slti`, so it isn't kept.
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`CrashBodyContact`: 131 to 123 aligned. The kick's matrix (`MATRIX *pr = &r; Kick18(o, &q, pr);`) and the friction vector (`VecMulTo(pf, ...)`) are passed through block-local pointers.
+`CrashBody::Contact`: 131 to 123 aligned. The kick's matrix (`MATRIX *pr = &r; Kick18(o, &q, pr);`) and the friction vector (`VecMulTo(pf, ...)`) are passed through block-local pointers.
 
-`CrashBodyMove`: 156 to 151 aligned. `VecDivTo` is called as `void`, and the damped speed is passed to `VecCopyL18` through a block-local pointer. Doing the same for `&o->m_148` and `&pos` gives 150, with the position count going from 279 to 400, so it isn't kept.
+`CrashBody::Move`: 156 to 151 aligned. `VecDivTo` is called as `void`, and the damped speed is passed to `VecCopyL18` through a block-local pointer. Doing the same for `&o->m_148` and `&pos` gives 150, with the position count going from 279 to 400, so it isn't kept.
 
 ## Group X3: correctness audit
 
 Every parked function's loads and stores, immediates, relocations and
 call arguments were compared with the original's by script.
 
-`CrashBodyContact`: 123 to 121 aligned. Fix: the original narrows both
+`CrashBody::Contact`: 123 to 121 aligned. Fix: the original narrows both
 angles passed to `QuatFromAxis` to `short` (`sll`/`sra` by 16 before the
 `jal`), as chunk_42's caller does. The C passed them as `int`. Now
 `(short)(0x1000 - (k & 0xFFF))` and `(short)k`. The values fit in a
@@ -296,7 +296,7 @@ and 0x4/0x8) are the same addresses reached through another base
 
 ## Group D21: register pins (nothing kept)
 
-- `CrashBodyContact` (121 aligned): case 0's pivot keeps `&o->m_44`, `&d` and
+- `CrashBody::Contact` (121 aligned): case 0's pivot keeps `&o->m_44`, `&d` and
   `r.t` in `$s1`, `$s0`, `$s2` and builds `&r`, `&rc` and `&n.t` again at
   each use; here `&r` and `&rc` are kept in saved registers (they pass
   through `ApplyR18`'s pointer parameters). Pinning `&o->m_44` to `$s1`
@@ -306,13 +306,13 @@ and 0x4/0x8) are the same addresses reached through another base
   parameter moves to `$s5`), through a new inline taking `r` 115 (`&r` is
   still kept). The other differences are structural (`Kick18`'s `SAdd18`
   loads in another order, 0x4DC), so this needs the shape first.
-- `CrashBodyMove` (151): the frame is 8 bytes smaller than the original's
+- `CrashBody::Move` (151): the frame is 8 bytes smaller than the original's
   (0x100 for 0x108), so the stack slots differ throughout; not a pin
   problem.
 
 ## Group D23
 
-`CrashBodyMove` 151 to 143 aligned, the frame now 0x108 as the
+`CrashBody::Move` 151 to 143 aligned, the frame now 0x108 as the
 original's. The original keeps the aim's two sums (`Aim18`'s `f` at
 0x88 and `g` at 0x98) in `$s1` and `$s0` and the caller's `e` (0x20) in
 `$s3`, and spills four values at 0xD0-0xDC where ours spilled two:
@@ -332,11 +332,11 @@ there as the original's, but the block's slots move the matrices to 0x50
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`CrashBodyMove`: still 143 aligned, 566 to 460 by position, without the `do` around `o->m_D4.vy -= 0x7F8`. The other `do` is still needed.
+`CrashBody::Move`: still 143 aligned, 566 to 460 by position, without the `do` around `o->m_D4.vy -= 0x7F8`. The other `do` is still needed.
 
 ## Group D32
 
-`CrashBodyContact` 121 to 115 aligned (604 to 523 off by position), still
+`CrashBody::Contact` 121 to 115 aligned (604 to 523 off by position), still
 parked. Case 0's pivot through an inline taking the rotated point's
 buffer as a parameter, `PivotU18(&o->m_44, &d, (Vector3 *)r.t, &rc,
 &r)` (`VecRotate(r, c, rc); VecAdd(rc, t); VecSubTo(d, c, rc);`): `c`
@@ -352,7 +352,7 @@ VecAdd(&rc, t), &rc)`) is 123.
 
 ## Group D34
 
-`CrashBodyMove` 143 to 134 aligned (460 off by position, 611 built for
+`CrashBody::Move` 143 to 134 aligned (460 off by position, 611 built for
 609), still parked.
 
 - The rotation matrix's translation cleared as one chained assignment
@@ -378,7 +378,7 @@ other way), and the abs tests' registers.
 
 ## Group D34b
 
-`CrashBodyMove` still 134 aligned (460 off by position, 611 built for
+`CrashBody::Move` still 134 aligned (460 off by position, 611 built for
 609), still parked. Tried for the copy of `sp` that the original keeps for
 the `else` branch (no register: stored at 0xDC by `sw $s5` at 0x78, the
 `else` branch's four calls each reload it with `lw $a0, 0xDC($sp)`):
@@ -401,7 +401,7 @@ set again on some path would, but `sp` is set once.
 
 ## Group D39 (notes, nothing kept)
 
-`CrashBodyMove` (134 aligned). The copy of `sp` the original spills at
+`CrashBody::Move` (134 aligned). The copy of `sp` the original spills at
 0xDC can come from GCSE's PRE: with the `else` branch written with
 `&o->m_D4` (no `sp2`), its first `o + 0xD4` survives CSE (the branch is
 off CSE's followed path), PRE finds it redundant and puts a copy of
@@ -419,7 +419,7 @@ The same set at the `hit` block's start, after `turn:`, before either
 `Bounce18`, an inline taking the `else`'s pointer (`&o->m_D4` or `sp`):
 no copy (134-136).
 
-`CrashBodyContact` (115 aligned), case 0's pivot. The original's
+`CrashBody::Contact` (115 aligned), case 0's pivot. The original's
 `&r` (sp+0x80) is built again at each call and `&rc` too, while `c`,
 `&d` and `r.t` sit in `$s1`, `$s0` and `$s2`. Each call's `&local`
 argument is its own pseudo at expand, and CSE merges the equal ones, so
@@ -438,7 +438,7 @@ operands swapped or loaded first, or written out in `Kick18`: 115-146.
 
 ## Group D50 (notes, nothing kept)
 
-`CrashBodyContact` (115 aligned), case 0's pivot. The whole case written as
+`CrashBody::Contact` (115 aligned), case 0's pivot. The whole case written as
 an inline taking `o` (`Case0_18(o)`: `r`, `d`, `rc` and `n` its locals,
 `c = &o->m_44` and `t = (Vector3 *)r.t` pointer locals, the pivot written
 out: `VecRotate(&r, c, &rc); VecAdd(&rc, t); VecSubTo(&d, c, &rc);`) gives
@@ -461,12 +461,12 @@ and stays where it is set. Not tried. Declared `T *const`, `PivotU18`'s paramete
 nothing (115). Pointer locals for `d` and `r.t` with `PivotU18` as it is:
 119-122; the pivot written out in the case with them: 248.
 
-`CrashBodyMove` (134 aligned): the plain-read sweep found nothing. Tried:
+`CrashBody::Move` (134 aligned): the plain-read sweep found nothing. Tried:
 the bike read at each use instead of `bk`, the `else`'s `sp2` as `sp` or
 `&o->m_D4` (all 134), the turn's first `VecSub` on `&o->m_D4` (134), and the
 landing table's `c` read at each use (150).
 
-## Group D53: `CrashBodyContact` (115 to 111 aligned)
+## Group D53: `CrashBody::Contact` (115 to 111 aligned)
 
 Still parked, now at the original's length (914 built for 914). Case 0 is
 `Turn0_18(o, &r, &d, &rc)`: D50's whole-case inline (`c` and `t` pointer
@@ -492,7 +492,7 @@ the case is two instructions off.
 
 ## Group D57 (notes, nothing kept)
 
-`CrashBodyContact` (111 aligned).
+`CrashBody::Contact` (111 aligned).
 
 - Case 0's `&d` through a function-level `Vector3 *dv`, set in
   `Turn0_18` through a `Vector3 **` parameter (`*dv = d;`, then
@@ -529,7 +529,7 @@ the case is two instructions off.
   than the original or worse, but the default case's 4 suggest its pivot
   is this shape, with something else (two instructions) still missing.
 
-## Group D61: `CrashBodyMove` (134 to 104 aligned)
+## Group D61: `CrashBody::Move` (134 to 104 aligned)
 
 Still parked, 610 built for 609.
 
@@ -556,7 +556,7 @@ Still parked, 610 built for 609.
   it.
 
 
-## Group D63: `CrashBodyMove` (104 to 99 aligned)
+## Group D63: `CrashBody::Move` (104 to 99 aligned)
 
 Still parked, 612 built for 609 (the landing's region now has the
 original's length; the other differences are in the fall and the aim).
@@ -585,7 +585,7 @@ original's length; the other differences are in the fall and the aim).
 
 ## Group D65 (notes, nothing kept)
 
-`CrashBodyMove` (99 aligned, 612 built, unchanged). The lead was one
+`CrashBody::Move` (99 aligned, 612 built, unchanged). The lead was one
 pseudo for sp+0x20, serving as the fall's `b` and the aim's `e`.
 
 - **What the original's `$s3` is.** The aim's `f = *e` and `ZeroT18`
@@ -618,7 +618,7 @@ pseudo for sp+0x20, serving as the fall's `b` and the aim's `e`.
 
 ## Group D70 (notes, nothing kept)
 
-`CrashBodyContact` (111 aligned, unchanged). Which priority swaps D57's
+`CrashBody::Contact` (111 aligned, unchanged). Which priority swaps D57's
 `dv` and `c` (`$s1`/`$s0` against the original's `$s0`/`$s1`):
 `tools/regprio.py --local` shows case 0's pointers are local alloc's
 (block 27, they live in one basic block): `c` 2308 (3 references, 13
@@ -634,7 +634,7 @@ place (just before `VecRotate`, 9 long) two references give 2222, under
   second and third loads go through `$s0` (`lw $v1, 0x4($s0)`) where the
   original's are all `sp`-relative (the first one CSE folds).
 
-## Group D74: `CrashBodyContact` (111 to 72 aligned)
+## Group D74: `CrashBody::Contact` (111 to 72 aligned)
 
 Still parked, 914 built for 914.
 
@@ -672,7 +672,7 @@ Still parked, 914 built for 914.
   inline's `c` parameter is kept in a register instead. Case 1 the same
   way: 82.
 
-## Group D74: `CrashBodyMove` (99 to 67 aligned)
+## Group D74: `CrashBody::Move` (99 to 67 aligned)
 
 Still parked, now 609 built for 609.
 
@@ -701,7 +701,7 @@ Still parked, now 609 built for 609.
   slot, where ours has the fall's `addiu $s3, $sp, 0x20`) and a few
   schedule differences in the collision and hit blocks.
 
-## Group D74b: `CrashBodyContact` (72 to 0 aligned, matched)
+## Group D74b: `CrashBody::Contact` (72 to 0 aligned, matched)
 
 - **Cases 1 and 2's pivot as the default case's.** `PivS18(&r, pts, &d,
   rc, dw)` (VecRotate, VecAdd into r.t, VecSubTo, the copy, returning
@@ -731,7 +731,7 @@ Still parked, now 609 built for 609.
   the copy, as the original's (39 to 15). With `a` set before the call
   it's a saved register; `z = a->vz + d.vz` with the adds: 37.
 
-## Group D74b: `CrashBodyMove` (notes, nothing kept)
+## Group D74b: `CrashBody::Move` (notes, nothing kept)
 
 Still 67 aligned, 609 built. All on the `else` branch's spilled copy of
 `sp` (the original stores `$s5` at 0xDC in the first branch's delay slot
@@ -753,7 +753,7 @@ and loads it at each of the else's four calls):
   and GCSE's copy propagation.
 
 
-## Group D77: `CrashBodyMove` (67 to 58 aligned)
+## Group D77: `CrashBody::Move` (67 to 58 aligned)
 
 Still parked, 609 built for 609.
 
@@ -801,7 +801,7 @@ Still parked, 609 built for 609.
   copy of `sp`, `&b` across `VecDivTo`, and a few schedule differences
   (`l - 10`, the `0xF33` load).
 
-## Group D78: `CrashBodyMove` (58 to 12 aligned)
+## Group D78: `CrashBody::Move` (58 to 12 aligned)
 
 Still parked, 608 built for 609 (the one missing instruction is the
 `else` branch's spilled copy of `sp`).
@@ -856,7 +856,7 @@ Still parked, 608 built for 609 (the one missing instruction is the
 - Left: the copy of `sp`, `hit = 1`'s and `l - 10`'s places, and `m_D4.vy`'s
   `$v1` (the original's `$v0`) at the fall.
 
-## Group D78b: `CrashBodyMove` (12 aligned to a match)
+## Group D78b: `CrashBody::Move` (12 aligned to a match)
 
 - **The `else` branch's copy of `sp`.** In egcs 1.1.2's gcse.c the final
   copy propagation replaces a use of PRE's register `R` (from `R = sp`,

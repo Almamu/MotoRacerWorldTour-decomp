@@ -8,7 +8,7 @@
 // three digits, the heat shows on a gauge and the overheat on a blinking light
 // (with the alarm), and the levers and hands blend to the pose the controls ask
 // for (the throttle, the brake, a gear change). The race's camera in this mode
-// is placed at the rider's eye. Plain names: no class is known.
+// is placed at the rider's eye. Cockpit is a placeholder name.
 
 #include "common.h"
 #include "langimg/anim.h"
@@ -54,15 +54,16 @@ struct Cockpit {
   FaceAnim *m_heatGauge;     // 0x1A0: the heat, 10 steps
   FaceAnim *m_overheatLight; // 0x1A4
   FaceAnim *m_units;         // 0x1A8: km/h or mph
+
+  void Reset(RaceEntry *r);
+  void Update(RaceEntry *r);
+  void PlaceCamera(RaceEntry *r, Camera *c);
+  void Draw(RaceEntry *r, Camera *e);
+  void ResetPose(RaceEntry *r);
+  void PoseTo(Pose *t);
 };
 
-void CockpitReset(Cockpit *v, RaceEntry *r);
-void CockpitUpdate(Cockpit *v, RaceEntry *r);
 void CockpitAngles(short *a, short *b, short *c);
-void CockpitPlaceCamera(Cockpit *v, RaceEntry *r, Camera *c);
-void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e);
-void CockpitResetPose(Cockpit *v, RaceEntry *r);
-void CockpitPoseTo(Cockpit *v, Pose *t);
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7
 

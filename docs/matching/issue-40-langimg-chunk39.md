@@ -4,7 +4,7 @@ A player's controls, one entry (`Ent39`, 0x330 bytes) per pad:
 - **The flags.** Two words of flags set from each control's state (0xFF
   pressed, 0 released), with the analogue values scaled to a byte
   (`x * 127 / 98`) and turned into directions past a threshold.
-- **The bits set this frame.** `BikeControlsPress` sets them; the frame's
+- **The bits set this frame.** `BikeControls::Press` sets them; the frame's
   reset copies them to the last frame's.
 - **A ring of 32 key records.** Each has a key, the time pressed, and the
   time released (-1 while held). It is searched from the newest, pushed
@@ -30,7 +30,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 - **One family of setters.** Seventeen functions take `(int *state,
   Own39 *o, int *index)`. A dozen of them find the entry, set or clear a
   flag on 0xFF or 0 (sometimes a byte too), and pass a bit on to
-  `BikeControlsPress`.
+  `BikeControls::Press`.
   Written the same way, they matched at once. The ones that clear a
   direction fall back to the opposite one's value with `else if`.
 - **A division by 98.** `x * 127 / 98` is a multiply by `0x5397829D` and
@@ -41,14 +41,14 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 - **A local read before the test.** `PadHorn` reads the race
   pointer before testing the index (`Run39 *r = o->m_378; if (k >= 0) b =
   &r->m_2E8[k];`).
-- **One counter per loop.** `BikeControlsButtons`'s first loop has no call, so
+- **One counter per loop.** `BikeControls::Buttons`'s first loop has no call, so
   its counter belongs in `$v1`. One `i` for both loops put it in the
   second loop's saved register.
 - **The original's own bug.** `PadFrame` builds a copy of the pad
   with bit 8 masked, storing the masked fields twice. It then passes the
   pad itself on; the copy is never used.
 - **`do { } while (0)`, twice (the permuter).** The ring's search
-  (`BikeControlsFindKey`) has its loop inside one. GCC then keeps the counter
+  (`BikeControls::FindKey`) has its loop inside one. GCC then keeps the counter
   live when the key is found, so it undoes the `i--` it took into the
   comparison's delay slot (`i++`), as the original does. The pause
   button (`PadStart`) has its whole body inside one, for its
@@ -61,11 +61,11 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 
 | Function | State | Notes |
 |---|---|---|
-| `BikeControlsNewFrame`, `BikeControlsPress` | match | the frame's bits reset and set |
-| `BikeControlsFindKey` | matches | the ring searched from the newest (a `do { } while (0)`) |
-| `BikeControlsKey` | matches | a key's record pushed on the ring, or closed |
-| `BikeControlsCombos` | matches (group 3k) | the button sequences followed: the table declared small |
-| `BikeControlsButtons` | matches | the ring's held records closed, or the changed buttons passed on |
+| `BikeControls::NewFrame`, `BikeControls::Press` | match | the frame's bits reset and set |
+| `BikeControls::FindKey` | matches | the ring searched from the newest (a `do { } while (0)`) |
+| `BikeControls::Key` | matches | a key's record pushed on the ring, or closed |
+| `BikeControls::Combos` | matches (group 3k) | the button sequences followed: the table declared small |
+| `BikeControls::Buttons` | matches | the ring's held records closed, or the changed buttons passed on |
 | `PadSteerLeft`, `PadSteerRight` | match | left and right |
 | `PadFrame` | matches | the frame's input |
 | `PadUp` to `PadView` | match | the flags' setters |
@@ -86,13 +86,13 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
   inline function whose own local is the model's position (`Cams39`), so
   its address is computed again for each of the two calls (#289's
   finding), and the channel at 0x100 reached through an inline accessor
-  (`Chan39Of`), as chunk_18's `CrashBodyEnd`.
+  (`Chan39Of`), as chunk_18's `CrashBody::End`.
 
 ## Group 3, wave 4
 
 - The chunk is built with `-fmove-all-movables` (the Makefile): every
   matched function still matches.
-- `BikeControlsCombos` (the button sequences followed) is written and parked,
+- `BikeControls::Combos` (the button sequences followed) is written and parked,
   3 off. `Ent39`'s 0x1AC is now 24 `Combo39` (keys entered, when the
   last was taken, that key's press and release), 0x198 an `int` of a bit
   per sequence, and `D_800C6FD8` the sequences (`u16 [][9]`,
@@ -123,7 +123,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 
 ## Wave 4 (group 3)
 
-- `BikeControlsCombos` (3 off): no `-fno-*` flag helps (a sweep of 24; the
+- `BikeControls::Combos` (3 off): no `-fno-*` flag helps (a sweep of 24; the
   nearest is `-fno-force-mem`, 7). `-mno-split-addresses` gets the
   `lui` into the loop as the original's but 142 off elsewhere. Not it
   either: the table pointer declared at function scope, cast from the
@@ -167,7 +167,7 @@ from 550 off:
 
 ## Wave 7 (group 3k)
 
-`BikeControlsCombos` matches (3 off to 0). The button table `D_800C6FD8`
+`BikeControls::Combos` matches (3 off to 0). The button table `D_800C6FD8`
 (`u16 [24][9]`) is read through a small alias, `extern int D_800C6FD8_s
 asm("D_800C6FD8");` used as `(u16 *)&D_800C6FD8_s`: GCC then emits one
 `la` for it, which `-fmove-all-movables` leaves in the loop as the
@@ -246,5 +246,5 @@ h) << 8)`.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `BikeControlsFindKey`'s `do { } while (0)` around the `goto` search: the same `goto`s without it
+- `BikeControls::FindKey`'s `do { } while (0)` around the `goto` search: the same `goto`s without it
   (14 off), a `while`/`for` loop returning from inside or through `found` (18 to 24 off). Kept.
