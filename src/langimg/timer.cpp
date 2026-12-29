@@ -9,15 +9,6 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-// Divisions with HI and LO driven by hand: the divide in one asm statement,
-// each result moved out in its own, so GCC schedules other work between them
-// and loads a constant divisor into a register for each (TimeSplit,
-// strutil.cpp's copies). A C division by a variable compiles to one insn, its
-// quotient and remainder moved out together; by a constant, to a multiply.
-#define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MFLO74(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
-
 /* The timer: the clock, gTimer and its frames' times, up to TimerAcquire, the
  * file's static initializer (docs/source_files.md). Built with -G0, as the
  * original was (no $gp in its code).
@@ -188,14 +179,14 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
   if (ms != (u32)-1) {
     u32 r;
 
-    DIVU74(ms, 60000);
-    MFLO74(k);
+    DIVU_START(ms, 60000);
+    QUOTIENT_TO(k);
     *m = k;
-    MFHI74(ms);
-    DIVU74(ms, 1000);
-    MFLO74(k);
+    REMAINDER_TO(ms);
+    DIVU_START(ms, 1000);
+    QUOTIENT_TO(k);
     *sec = k;
-    MFHI74(r);
+    REMAINDER_TO(r);
     *cs = r / 10;
     return 1;
   }

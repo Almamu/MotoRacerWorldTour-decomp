@@ -77,4 +77,15 @@
  * loops). */
 #define KEEP_LIVE_G(x) __asm__ volatile("" : : "g"(x))
 
+/* A division with HI and LO driven by hand: the divide in one asm statement,
+ * each result moved out in its own, so GCC schedules other work between them
+ * and keeps a constant divisor in a register (timer.cpp's TimeSplit,
+ * strutil.cpp's). A C division by a variable compiles to one insn, its
+ * quotient and remainder moved out together; by a constant, to a multiply by
+ * its reciprocal. */
+#define DIVU_START(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
+#define DIV_START(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
+#define QUOTIENT_TO(x) __asm__ volatile("mflo %0" : "=r"(x))
+#define REMAINDER_TO(x) __asm__ volatile("mfhi %0" : "=r"(x))
+
 #endif
