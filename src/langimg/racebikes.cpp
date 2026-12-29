@@ -229,7 +229,7 @@ int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
   if (!o->m_replayInput) {
     return 0;
   }
-  if (!(o->m_race->m_00 & 0x54) || o->m_304) {
+  if (!(o->m_race->m_00 & 0x54) || o->m_replaying) {
     return 1;
   }
   i = 0;
@@ -281,7 +281,7 @@ int Mr3ReplayRecord(CModuleMr3 *o) {
   if (!(o->m_race->m_00 & 0x54)) {
     return 0;
   }
-  if (o->m_304) {
+  if (o->m_replaying) {
     return 0;
   }
   i = 0;
@@ -311,7 +311,7 @@ int Mr3ReplayPlay(CModuleMr3 *o) {
   int i;
   RaceEntry *b;
 
-  if (o->m_304) {
+  if (o->m_replaying) {
     int one = 1;
 
     i = 0;
@@ -339,7 +339,7 @@ void Mr3ReplayCheck(CModuleMr3 *o) {
   int i;
   RaceEntry *b;
 
-  if (o->m_304) {
+  if (o->m_replaying) {
     i = 0;
     b = o->m_race->m_entries;
     do {
@@ -486,12 +486,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       VecShr(&back, 5);
       hit = RaceEntryHitWalls(o, b);
       if (m->m_61 && hit) {
-        MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
+        MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
       }
       i = CollPosMove(m->m_frontColl, &front);
       if (i != -1) {
         if (m->m_61 && i >= 0) {
-          MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
+          MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
           VecCopyL38(&front, &m->m_frontWheel);
           VecShr(&front, 5);
           CollPosMove(m->m_frontColl, &front);
@@ -517,7 +517,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       i = CollPosMove(m->m_rearColl, &back);
       if (i != -1) {
         if (m->m_61 && i >= 0) {
-          MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
+          MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
           VecCopyL38(&front, &m->m_frontWheel);
           VecShr(&front, 5);
           VecCopyL38(&back, &m->m_rearWheel);
@@ -546,7 +546,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       at = m->m_pos;
       i = CollPosMove(m->m_bodyColl, &at);
       if (m->m_61 && i >= 0) {
-        MotoBasePlaceColl(m, (CollSurface *)gRace->m_C6C);
+        MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
         VecCopyL38(&front, &m->m_frontWheel);
         VecShr(&front, 5);
         VecCopyL38(&back, &m->m_rearWheel);
@@ -1063,8 +1063,8 @@ extern "C" {
       (char *)(o) + (o)->m_vtable[i].m_delta, a)
 // The module's lists, as the old chunk_39 reads them (mr3.h leaves them
 // untyped)
-#define ENTS39(o) ((BikeControls *)(o)->m_2F0)
-#define CHARS39(o) ((Cobjet **)(o)->m_464)
+#define ENTS39(o) ((BikeControls *)(o)->m_controls)
+#define CHARS39(o) ((Cobjet **)(o)->m_chars)
 // A trick's name and sounds, 12 bytes
 struct Trick39 {
   char *m_00;
@@ -1435,7 +1435,7 @@ void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
     VCALL39(o, 22, 0);
   }
   e = &ENTS39(o)[*i];
-  if (!o->m_304) {
+  if (!o->m_replaying) {
     Ev t;
 
     BikeControlsNewFrame(e);
@@ -1597,7 +1597,7 @@ void PadView(int *st, CModuleMr3 *o, int *i) {
     int v = *st;
 
     BikeControlsPress(&ENTS39(o)[k], 0x1000, v);
-    if (!o->m_304 && (u32)(o->m_race->m_kind - 2) < 2 && v == 0xFF) {
+    if (!o->m_replaying && (u32)(o->m_race->m_kind - 2) < 2 && v == 0xFF) {
       Mr3CameraPrevView(o, k);
     }
   }
@@ -1619,7 +1619,7 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
         b = &r->m_entries[k];
       }
       b->m_horn = 1;
-      TrafficMakeWay((Traffic *)o->m_3F4, b, o->m_track);
+      TrafficMakeWay((Traffic *)o->m_traffic, b, o->m_track);
     }
   }
 }
@@ -1707,10 +1707,10 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
         Mr3Step *l;
         int k;
 
-        if (o->m_304) {
-          m->m_150 = none;
+        if (o->m_replaying) {
+          m->m_captionTime = none;
         }
-        l = o->m_498;
+        l = o->m_steps;
         k = l->m_idx;
         if ((u32)k < 7) {
           Seq *c = l->m_seqs[k];
@@ -1719,12 +1719,12 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
             CobjetStopAnims(*CHARS39(o), -1);
           }
           SeqResetLinks(c, -1);
-          o->m_498->m_idx = 7;
+          o->m_steps->m_idx = 7;
           Mr3NextIntroSeq(o);
-        } else if (o->m_gameMenu && o->m_gameMenu->m_170 <= 0) {
+        } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
           int f = 1;
 
-          if (o->m_304) {
+          if (o->m_replaying) {
             if (o->m_race->m_kind == 4) {
               D_800CB410 = f;
             }
@@ -1759,13 +1759,13 @@ void PadConnection(int *st, CModuleMr3 *o, int *i) {
   int buf[4];
 
   if (o) {
-    if (i && o->m_2F0) {
+    if (i && o->m_controls) {
       BikeControlsClear((BikeControls *)&ENTS39(o)[*i]);
     }
     if (*st == 0) {
       memset(buf, 0, sizeof(buf));
       buf[0] = 0xFF;
-      o->m_gameMenu->m_170 = 0;
+      o->m_gameMenu->m_resumeWait = 0;
       PadStart(buf, o, i);
     }
   }
@@ -1934,7 +1934,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
                        now, (int)o->m_curPose);
             o->m_trickState = 1;
             o->m_trickSfx = 0;
-            gRace->m_43C[o->m_index]->m_swingState = 1;
+            gRace->m_cameras[o->m_index]->m_swingState = 1;
           }
         }
       }
@@ -1952,7 +1952,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
       if (o->m_trickText) {
         ((HudText *)o->m_trickText)->m_life = 1;
       }
-      id = gRace->m_C4[0];
+      id = gRace->m_hudScreen[0];
       f = ScreenListGet(
           &DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
           id);
@@ -2470,7 +2470,7 @@ struct Lod40 {
 // and colour; race.h types RaceEntry::m_bike as its base, MotoBase), and the
 // module's models by detail (mr3.h's CModuleMr3::m_3E4)
 #define BIKE40(e) ((Cobjet *)(e)->m_bike)
-#define LOD40(o) ((Lod40 *)(o)->m_3E4)
+#define LOD40(o) ((Lod40 *)(o)->m_lods)
 extern "C" {
 void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
               int mode, int draw);
@@ -2549,7 +2549,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
   Anim *a = &b->m_anim;
   int f, n, kind, lod;
 
-  gAnimDrawByKind[1] = p->m_304 ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
+  gAnimDrawByKind[1] = p->m_replaying ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
   f = b->m_grid & 7;
   n = b->m_0A;
   kind = Kind40(b);
@@ -2628,7 +2628,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
         gEnvMapIndex = 0x9E;
         gEnvMapTexture = (VrmTexture *)v;
         spr = (EnvMap *)&gEnvMapIndex;
-        if (p->m_304) {
+        if (p->m_replaying) {
           gEnvMapModel = BIKE40(b)->m_matp;
           EnvMapSetMatrix(spr);
         }
@@ -2653,7 +2653,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
             }
             VecRotateGte(&d, (Vector3 *)po->t);
             VecMulFix((Vector3 *)po->t, 0x100);
-            if (p->m_304) {
+            if (p->m_replaying) {
               spr->m_model = &r1;
               EnvMapSetMatrix(spr);
             }

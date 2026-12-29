@@ -397,7 +397,7 @@ void MenuConfigurationHandle(Scene *m) {
  * graph's bounds. */
 void MenuCurveOpen(Scene *m) {
   StandPage *s = (StandPage *)m->m_page->m_data;
-  Motor *p = s->m_04;
+  Motor *p = s->m_motor;
   int i;
   int j;
 
@@ -429,7 +429,7 @@ void MenuCurveClose(Scene *m, int b) {
     h = m->m_page;
   }
   s = (StandPage *)h->m_data;
-  p = s->m_04;
+  p = s->m_motor;
   if (b) {
     p->m_config.m_setups[1].m_engine = *s->m_engine->m_var - 1;
   }
@@ -509,25 +509,26 @@ extern "C" void MenuCurveDraw(Scene *m) {
   if (!w || !h) {
     return;
   }
-  k = gGameP1Bike + gGameBike * 8 + s->m_14w * 16;
+  k = gGameP1Bike + gGameBike * 8 + s->m_bankWord * 16;
   sprintf(s->m_curvePower->m_letters, gMenuIntFormat,
-          s->m_04->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].a *
+          s->m_motor->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].a *
               s->m_motors[k].m_horsepower / 4096);
   sprintf(s->m_curveRpm->m_letters, gMenuIntFormat,
-          s->m_04->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].b *
+          s->m_motor->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].b *
               s->m_motors[k].m_redline / 4096);
   sprintf(s->m_curveRedline->m_letters, gMenuIntFormat,
           s->m_motors[k].m_redline);
   sx = (s->m_curveMaxX - s->m_curveMinX) / w;
   sy = (s->m_curveMaxY - s->m_curveMinY) / h;
   for (i = 0; i < 3; i++) {
-    x = (s->m_04->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].b -
+    x = (s->m_motor->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].b -
          s->m_curveMinX) /
             sx +
         x0;
-    y = y0 - (s->m_04->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].a -
-              s->m_curveMinY) /
-                 sy;
+    y = y0 -
+        (s->m_motor->m_config.m_parts->m_curve[i][*s->m_engine->m_var - 1].a -
+         s->m_curveMinY) /
+            sy;
     if (i != 0) {
       if (i == 1) {
         for (j = lx; j <= x; j++) {

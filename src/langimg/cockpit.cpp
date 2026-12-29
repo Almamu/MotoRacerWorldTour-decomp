@@ -91,7 +91,7 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
       FaceAnimSetFrame(&v->m_digits[i], k >= 0 ? str[k] - '0' : 0);
     }
     FaceAnimSetFrame(v->m_units, gSpeedUnits == 0);
-    me = Racer17At(gRace->m_race, gRace->m_470[0]);
+    me = Racer17At(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
     FaceAnimSetFrame(v->m_heatGauge, m->m_heat * 10 / 4097);
     c = (gCockpitBlink + 1) & 7;

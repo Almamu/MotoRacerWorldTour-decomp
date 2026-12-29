@@ -21,12 +21,12 @@ extern "C" {
 // A player's last gap at a gate (12 bytes, chunk_35's; its first two bytes are
 // set to -1)
 struct Mr3Pair {
-  s8 m_behind; // the racer behind
-  s8 m_ahead;  // the racer ahead
-  s8 m_02;     // their places
-  s8 m_03;
-  u32 m_04; // their times at the gate
-  u32 m_08;
+  s8 m_behind;      // the racer behind
+  s8 m_ahead;       // the racer ahead
+  s8 m_behindPlace; // their places
+  s8 m_aheadPlace;
+  u32 m_behindTime; // their times at the gate
+  u32 m_aheadTime;
 };
 
 // A HUD sprite (0x4C bytes, chunk_44's HudSpriteInit makes it): hud.h's
@@ -38,8 +38,8 @@ struct Mr3Part {
   int m_showTime; // how long it's shown
   u8 m_08[4];
   VtEntry *m_0C; // its vtable (gHudSpriteVtable)
-  int m_place;   // its place
-  int m_14;
+  int m_x;       // its place
+  int m_y;
   u8 m_18[0x20];
   int m_colour; // its colour
   int m_align;  // its alignment
@@ -48,30 +48,30 @@ struct Mr3Part {
 };
 
 // A box on the screen with a model drawn in it and two lines of text under it
-// (0x5C bytes), one per entry at the module's m_3B8: chunk_37 sets them up,
+// (0x5C bytes), one per entry at the module's m_pics: chunk_37 sets them up,
 // chunk_58 moves them (Mr3PicMoveTo, Mr3PicUpdate) and draws them (Mr3PicDraw),
 // chunk_32 draws those shown
 struct Mr3Pic {
   Model *m_model;   // its model
-  short m_04, m_06; // the model's centre
-  short m_08, m_0A; // its size
-  SVECTOR m_0C; // where it goes: x, y, then its size there (drawn while both
-                // are > 0)
-  SVECTOR m_14; // the lines' places: the first's x and y, then the second's
-  SVECTOR m_1C; // m_14 moves from here
-  SVECTOR m_24; // to here
-  int m_2C;     // added to the second line's x
-  char *m_30, *m_34; // the lines
-  void *m_38, *m_3C; // their fonts
-  SVECTOR m_40;      // m_0C moves from here
-  SVECTOR m_48;      // to here
-  int m_moveStart;   // when it started moving (gTimerRunTime)
-  int m_moveTime;    // how long it takes
-  short m_progress;  // how far along, in 4096ths
-  short m_owner;     // whose it is (the module's m_C4, chunks 32 and 37)
+  short m_cx, m_cy; // the model's centre
+  short m_w, m_h;   // its size
+  SVECTOR m_box;   // where it goes: x, y, then its size there (drawn while both
+                   // are > 0)
+  SVECTOR m_lines; // the lines' places: the first's x and y, then the second's
+  SVECTOR m_linesFrom;     // m_lines moves from here
+  SVECTOR m_linesTo;       // to here
+  int m_line2Dx;           // added to the second line's x
+  char *m_line1, *m_line2; // the lines
+  void *m_font1, *m_font2; // their fonts
+  SVECTOR m_boxFrom;       // m_box moves from here
+  SVECTOR m_boxTo;         // to here
+  int m_moveStart;         // when it started moving (gTimerRunTime)
+  int m_moveTime;          // how long it takes
+  short m_progress;        // how far along, in 4096ths
+  short m_owner; // whose it is (the module's m_hudScreen, chunks 32 and 37)
 };
-// A player's flags (the module's m_488): chunk_30's camera is live while b0 is
-// set, and chunk_32 reads b0-b9
+// A player's flags (the module's m_playerFlags): chunk_30's camera is live
+// while b0 is set, and chunk_32 reads b0-b9
 struct Mr3Flags {
   u32 b0 : 1;
   u32 b1 : 1;
@@ -86,14 +86,14 @@ struct Mr3Flags {
   u32 rest : 22;
 };
 
-// The race's steps (at the module's m_498): a word of flags, the step it's at,
-// and the sequences (seq.h) the steps start (chunks 32-39)
+// The race's steps (at the module's m_steps): a word of flags, the step it's
+// at, and the sequences (seq.h) the steps start (chunks 32-39)
 struct Seq;
 struct Mr3Step {
   unsigned m_lo : 21;
   unsigned m_15 : 2; // bits 21-22
   unsigned m_17 : 2;
-  unsigned m_19 : 2;
+  unsigned m_clockOn : 2;
   int m_idx : 5; // the step, -1 for none (bits 27-31)
   Seq *m_seqs[11];
 };
@@ -179,7 +179,7 @@ struct DemoInts5 {
 };
 struct DemoHeader {
   u8 m_00[4];
-  u8 m_04[0x28];           // the game state's from D_800D5F50 (chunk_29)
+  u8 m_04[0x28];           // the game state's from gGameP1Bike (chunk_29)
   DemoInts5 m_2C;          // D_800D5F70's
   DemoLapTimes m_lapTimes; // 0x40
   int m_track;             // 0xE0: gGameTrack's
@@ -213,108 +213,125 @@ void Mr3PicUpdate(Mr3Pic *p);
 void Mr3PicDraw(Mr3Pic *p);
 
 struct CModuleMr3 : CModuleKeep {
-  int *m_84;
+  int *m_84; // how many objects to draw from m_objects (chunk_32)
   u8 m_88[0x14];
-  Rumble m_rumble;         // 0x9C: the pads' vibration (rumble.h)
-  Mr3Restarts *m_restarts; // 0xAC: the level's root 50
-  int m_B0;
-  int m_B4;
+  Rumble m_rumble;             // 0x9C: the pads' vibration (rumble.h)
+  Mr3Restarts *m_restarts;     // 0xAC: the level's root 50
+  int m_B0;                    // cleared when made, never read
+  int m_B4;                    // two sizes: the replay's recorder's (chunk_37b)
   CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
-  int m_BC[2];                 // the players' tiles
-  int m_C4[2];                 // and the others'
+  // The players' screens, by player (each a row of the display's screens,
+  // CModuleMr3Attach): the 3D view (+7), the HUD's texts and sprites (+3), the
+  // feed (+2); m_CC (+0) and m_DC (+6) aren't read for the race
+  int m_viewScreen[2];
+  int m_hudScreen[2];
   int m_CC[2];
-  int m_D4[2];
+  int m_feedScreen[2];
   int m_DC[2];
-  u8 m_E4[0xC];
-  u8 m_F0[0x200];
-  void *m_2F0;
-  int m_2F4;
-  int m_startCount;   // how many times the race was started (chunk_36c)
+  u8 m_kindSeen[0xC]; // a flag per object kind, cleared each frame (chunk_03)
+  u8 m_F0[0x200];     // cleared when made, never read
+  void *m_controls;   // the two players' controls (BikeControls, 0x330 each)
+  int m_restart;    // the race to be reset (the game menu's restart, chunk_24):
+                    // Mr3EndCrashes does it
+  int m_startCount; // how many times the race was started (chunk_36c)
   DemoHeader *m_demo; // 0x2FC: the level's root 46
-  int m_300; // the frame ran unpaused: its controls recorded and checked
-             // (chunk_33)
-  int m_304;
+  int m_recordFrame;  // the frame ran unpaused: its controls recorded and
+                      // checked (chunk_33)
+  int m_replaying;    // a replay is played
   struct ReplayInput *m_replayInput; // its recorder of the controls (replay.h)
-  int m_30C;
-  struct HudFeed *m_310[2]; // the players' HUD feeds (hud.h)
-  int m_318; // chunk_33's copies of the race's flags, kind and laps
+  int m_keptView; // the first player's view kept over a replay, or -1
+  struct HudFeed *m_feeds[2]; // the players' HUD feeds (hud.h)
+  int m_318; // chunk_33's copies of the race's flags, kind and laps (written,
+             // never read)
   int m_31C;
   int m_320;
   int m_racing;        // the entries racing
   int m_playersRacing; // the players' (kind 1) racing
   int m_screens; // the screens: 2 with two players (the race's flags & 0xA8)
   u8 m_330[0x14];
-  int m_344;
-  int m_348;
-  int m_34C;
+  int m_freeSlot; // the objects' list's free slot (chunk_37b, as it adds the
+                  // bikes)
+  int m_ended;    // set once the race is over (CModuleMr3Stop): no more frames
+  int m_34C;      // chunk_03 tests it; only cleared
   u8 m_350[4];
-  int m_354;
-  int m_358;
-  int m_35C;
-  Mr3Pair m_360[2]; // each player's last gap
-  Race *m_race;     // 0x378
-  short *m_37C;
-  short m_380;
-  short m_382;
-  int m_384;
+  int m_354;    // set when made, never read
+  int m_reset;  // the race was just reset (Mr3RaceReset), until the frame's end
+  int m_paused; // gTimerPaused, for the frame
+  Mr3Pair m_360[2];   // each player's last gap
+  Race *m_race;       // 0x378
+  short *m_textIds;   // the module's texts' ids in gTexts (Mr3Text)
+  short m_bikesStep;  // the bikes are stepped this frame (Mr3BikesFrame)
+  short m_bikesState; // 1 the bikes stepped with their sounds, 0 stopped (the
+                      // race's end), < 0 counting up to 0
+  int m_384;          // cleared when made, never read
   struct Motor *m_motors; // the motors (motor.h), by slot
-  int m_38C;
-  MotoAiTuning *m_390; // by bike
-  int m_394, m_398;
-  int m_39C[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
-  int m_3A4[2]; // its last value
-  int m_3AC;
-  int m_3B0, m_3B4;
-  Mr3Pic *m_3B8; // an array, by entry
-  SVECTOR m_3BC, m_3C4, m_3CC, m_3D4;
-  short m_3DC, m_3DE; // the two fonts' indices (chunk_37)
-  int m_3E0;
-  void *m_3E4;               // chunk_38's models by detail (Lod40)
-  struct Cockpit *m_cockpit; // 0x3E8: the player's (cockpit.h; given to its
-                             // entry, chunk_31)
-  Track *m_track;            // the track (TrackReset)
-  int m_3F0, m_3F4;
-  int m_3F8[2];
-  int m_400[2];
-  int m_408[2];
+  int m_38C;              // cleared when made, never read
+  MotoAiTuning *m_390;    // by bike
+  int m_drawnCount;       // the bikes' drawn models counted (chunk_32)
+  int m_startAngles;   // the entries' angles at the start (SVECTORs, chunk_36c)
+  int m_gaugeFlash[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
+  int m_gaugeLast[2];  // its last value
+  int m_crouchY;       // the crouch gauge's height on the screen
+  int m_signX, m_signY; // where the signs (m_signs) are shown
+  Mr3Pic *m_pics;       // the places' boxes, by entry
+  // Where the boxes move from and to, and their lines (chunk_37b sets them by
+  // the layout)
+  SVECTOR m_picFrom, m_picTo, m_picLinesFrom, m_picLinesTo;
+  short m_picFont1, m_picFont2; // the two fonts' indices (chunk_37)
+  int m_animList;               // the race's animations (AnimList)
+  void *m_lods;                 // chunk_38's models by detail (Lod40)
+  struct Cockpit *m_cockpit;    // 0x3E8: the player's (cockpit.h; given to its
+                                // entry, chunk_31)
+  Track *m_track;               // the track (TrackReset)
+  int m_3F0;                    // cleared when made, never read
+  int m_traffic;                // the traffic (traffic.h)
+  // The players' cameras' settings, by player (chunk_30): the distance, the
+  // pitch and yaw, a third angle (Mr3SetCameraAngles; never read), the point
+  // looked at (x, y, z, in 4ths), the mode, and the frames its speed is not
+  // taken (counted down)
+  int m_camDistance[2];
+  int m_camPitch[2];
+  int m_camYaw[2];
   int m_410[2];
-  int m_418[2];
-  int m_420[2];
-  int m_428[2];
-  int m_430[2];
-  s8 m_438[2]; // by player (chunk_30 counts it down)
+  int m_camPointX[2];
+  int m_camPointY[2];
+  int m_camPointZ[2];
+  int m_camMode[2];
+  s8 m_camCut[2];
   u8 m_43A[2];
-  Camera *m_43C[2]; // the players' cameras (chunk_30)
-  Camera *m_444[3]; // placed at a matrix and a position (chunk_37b's Mr3Start)
-  int m_450;
-  int m_454;
-  int m_trackCams;  // the track's cameras (trackcam.h's TrackCamSet)
-  void *m_trackCam; // the track camera in use (trackcam.h's TrackCam,
-                    // chunk_30's Path30)
-  int *m_460;       // chunk_34 reads its first
-  void *m_464;      // an array, by player (chunk_30 reads ints)
-  int m_468[2]; // by player: chunk_35 keeps the first player's place, chunk_29
-                // clears them
-  s8 m_470[2];  // the players' entries (chunk_17)
+  Camera *m_cameras[2]; // the players' cameras (chunk_30)
+  // The HUD screens' cameras (by player, then screen 2's), placed at a matrix
+  // and a position (chunk_37b's Mr3Start)
+  Camera *m_hudCameras[3];
+  int m_focal;         // the views' screens' focal length (the race's settings)
+  int m_454;           // and their m_F4
+  int m_trackCams;     // the track's cameras (trackcam.h's TrackCamSet)
+  void *m_trackCam;    // the track camera in use (trackcam.h's TrackCam,
+                       // chunk_30's Path30)
+  int *m_460;          // chunk_34 reads its first
+  void *m_chars;       // the players' characters (Cobjet *s, chunk_38)
+  int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
+                       // chunk_29 clears them
+  s8 m_playerEntry[2]; // the players' entries (chunk_17)
   u8 m_472[2];
-  int m_474[2];
-  int m_47C;
-  int m_480;
-  TrackMap *m_map;   // the track's map
-  Mr3Flags m_488[2]; // the players' flags
+  int m_bodies[2]; // the bodies the players' cameras follow (chunk_30)
+  int m_buffer;    // the skid marks' and the replay's memory (chunk_37b)
+  int m_480;       // cleared when made, never read
+  TrackMap *m_map; // the track's map
+  Mr3Flags m_playerFlags[2]; // the players' flags
   int m_490;
   Mr3Script *m_script; // 0x494
-  Mr3Step *m_498;
-  Frustum m_49C[2];
-  Frustum m_7A4[3];
-  ModelMesh m_C30; // chunk_56's ModelMeshInit, ModelMeshDelete
-  int m_C5C;
-  void *m_C60;
-  TrackBumps *m_bumps; // the track's bumps (chunk_38)
-  int m_C68;
-  void *m_C6C;    // chunk_04's grids
-  World *m_world; // the level's ground (SDF root 6)
-  Mr3Part m_C74[2];
+  Mr3Step *m_steps;
+  Frustum m_frustums[2];    // the players' views'
+  Frustum m_hudFrustums[3]; // the HUD screens'
+  ModelMesh m_mesh;         // chunk_56's ModelMeshInit, ModelMeshDelete
+  int m_C5C;                // cleared when made, never read
+  void *m_backdrop;         // the sky (backdrop.h)
+  TrackBumps *m_bumps;      // the track's bumps (chunk_38)
+  int m_C68;                // passed to GteSetViewMatrix (chunk_33); 1
+  void *m_coll;             // the ground's collision surface (CollSurface)
+  World *m_world;           // the level's ground (SDF root 6)
+  Mr3Part m_signs[2];       // the signs shown, by player (Mr3ShowSign)
 };
 
 // The race's module while one of its vtable's entries 3, 4 and 5 runs
@@ -349,14 +366,15 @@ void CModuleMr3StaticInit(void);
 // The players' cameras (chunk_30). Player i follows entry k (Mr3SetPlayerEntry,
 // -1 for none); its camera's view kind (0 to 5: 1 the cockpit, 0 on the bike, 2
 // and up the chase views' distances D_800CB2F8 and heights D_800CB2F4) set,
-// stepped back or reset, and its pitch, yaw and point (m_400 to m_410) and
-// distance (m_3F8) kept by player. Each frame (Mr3CamerasUpdate,
-// Mr3CameraUpdate) the camera's mode (m_430) is chosen: from the bike
-// (Mr3CameraModeFromBike: 9 when it can go on, 7 the cockpit, 8 on the bike, 1
-// following, 0 a body), 3 an object's, 5 the track's cameras; then its mode's
-// update runs (Mr3CameraFollow is mode 1's, the rest are named by their mode,
-// or for what they do: 2 a chase camera kept at its distance, 6 along the track
-// camera's path, 4 about a point)
+// stepped back or reset, and its pitch and yaw (m_camPitch, m_camYaw; m_410
+// written, never read), its point (m_camPointX-Z) and distance (m_camDistance)
+// kept by player. Each frame (Mr3CamerasUpdate, Mr3CameraUpdate) the camera's
+// mode (m_camMode) is chosen: from the bike (Mr3CameraModeFromBike: 9 when it
+// can go on, 7 the cockpit, 8 on the bike, 1 following, 0 a body), 3 an
+// object's, 5 the track's cameras; then its mode's update runs (Mr3CameraFollow
+// is mode 1's, the rest are named by their mode, or for what they do: 2 a chase
+// camera kept at its distance, 6 along the track camera's path, 4 about a
+// point)
 int Mr3SetPlayerEntry(CModuleMr3 *o, int i, int k);
 void Mr3CamerasReset(CModuleMr3 *o);
 void Mr3SetCameraAngles(CModuleMr3 *o, int i, int pitch, int yaw, int c);
@@ -381,9 +399,9 @@ void Mr3CameraPath(CModuleMr3 *o, int i);         // 6
 void Mr3CameraUpdate(CModuleMr3 *o, int i);
 // The players' views (chunk_30): a camera's look and view matrices set and a
 // frustum turned to its matrix (o unread); each shown player's (m_488's bit 0)
-// frustum (m_49C) from its screen's camera (chunk_33, each frame); a camera's
-// view made the one in use (gViewMatrix; o unread, chunk_32 before each view's
-// drawing)
+// frustum (m_frustums) from its screen's camera (chunk_33, each frame); a
+// camera's view made the one in use (gViewMatrix; o unread, chunk_32 before
+// each view's drawing)
 void Mr3ViewFrustum(CModuleMr3 *o, Camera *c, Frustum *f);
 void Mr3UpdateFrustums(CModuleMr3 *o);
 void Mr3UseCamera(CModuleMr3 *o, Camera *c);
@@ -430,9 +448,10 @@ void Mr3QuitHook(CModuleMr3 *o);
 // entry 3 (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes
 // made, placed and set up, the ghost's and the replay's recorders, then
 // Mr3RaceInit) and entry 25 (Mr3SetupRace, chunk_37: the mode and laps, the
-// cameras, the buffers). The places' boxes (m_3B8) show the first three riders'
-// places as they finish. m_304 is set while a replay is played (m_308 its
-// recorder of the controls); the ghost is gReplayPathPlayed (replay.h).
+// cameras, the buffers). The places' boxes (m_pics) show the first three
+// riders' places as they finish. m_replaying is set while a replay is played
+// (m_replayInput its recorder of the controls); the ghost is gReplayPathPlayed
+// (replay.h).
 struct CobjetMotoHumain;
 int Mr3Setup(CModuleMr3 *o);
 int Mr3RaceInit(CModuleMr3 *o);
@@ -455,7 +474,7 @@ void Mr3HidePlace(CModuleMr3 *o, u32 i);
 void Mr3HidePlaces(CModuleMr3 *o);
 void Mr3ClearPlace(CModuleMr3 *o, int i);
 char *Mr3Text(CModuleMr3 *o,
-              int i); // its text i (gTexts, by the module's table at m_37C)
+              int i); // its text i (gTexts, by the module's table at m_textIds)
 char *Mr3TrackName(CModuleMr3 *o, int track); // the track's name (its text)
 void RaceLoadSounds(void);
 void Mr3ResetBike(CModuleMr3 *o, int k);
@@ -500,8 +519,8 @@ void Mr3SetupRaceEnd(CModuleMr3 *o);
 // The race's frame (its vtable's entry 5, chunk_33): Mr3FrameBegin (the timer,
 // the replay's controls, the players' flags, the entries counted), the HUD, the
 // race's kind's own step, the bikes, the cameras, Mr3FrameRecord (the controls
-// recorded and checked). Mr3EndCrashes ends the crashes when the module's m_2F4
-// asks
+// recorded and checked). Mr3EndCrashes ends the crashes when the module's
+// m_restart asks
 int Mr3Frame(CModuleMr3 *o);
 int Mr3FrameBegin(CModuleMr3 *o);
 void Mr3CountEntries(

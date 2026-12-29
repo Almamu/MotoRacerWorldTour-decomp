@@ -141,7 +141,7 @@ void HudItemUpdate(HudItem *o, int now) {
 
 // A virtual function: its argument passed on to the vtable's entry 7 untouched
 int HudItemDraw(HudItem *o, int a) {
-  if (o->m_mask & gModuleAdding->m_04) {
+  if (o->m_mask & gModuleAdding->m_frames) {
     o->m_colour &= 0xFFFFFF;
     ((void (*)(void *, int))o->m_vt[7].m_func)((char *)o + o->m_vt[7].m_delta,
                                                a);
@@ -627,7 +627,7 @@ void HudFeedDraw(HudFeed *g) {
       int k = e->m_state;
 
       if (k) {
-        if (k != 2 || (e->m_item->m_mask & gModuleAdding->m_04)) {
+        if (k != 2 || (e->m_item->m_mask & gModuleAdding->m_frames)) {
           HudFeedSlotDraw(e, h);
         }
       }

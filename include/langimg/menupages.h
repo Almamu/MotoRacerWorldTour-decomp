@@ -15,21 +15,26 @@
 
 extern "C" {
 // The main menus' own script variables (the scene's m_varBuf + 8, and
-// m_varSaved + 8 their copy as the page opened)
+// m_varSaved + 8 their copy as the page opened). Named as the menus' files
+// (Menu_N.Sdf) name them, after their first two (_CurALSelect,
+// _CurALUnSelect): CurSelectTrack, OldSelectTrack, ... (tools/menu_script.py);
+// a twenty-first, TempCond, follows, then the shared ones (the GameSettings)
 struct MenuVars {
-  int m_00; // the track (STAND, set from gGameTrack)
-  int m_04;
-  int m_08; // MOTOS compares it with its page's m_08 (its close sets the copy's
-            // to 1)
-  int m_0C; // STAND: the setup bank (by the track's class); MOTOS sets it too
-  int m_10; // STAND: gGameBike plus twice the bank; MOTOS: a count it
-            // multiplies by
-  u8 m_14[4];
-  int m_padLayouts[2]; // 0x18: CONFIGURATION: the players' buttons' layouts
-                       // being chosen
-  u8 m_20[0x24];
-  int m_44; // the second setup's tyres
-  int m_48; // and suspension
+  int m_curSelectTrack; // the track (STAND, set from gGameTrack)
+  int m_oldSelectTrack;
+  int m_goMotos2Mode; // MOTOS compares it with its page's m_08 (its close sets
+                      // the copy's to 1)
+  int m_nMotos; // STAND: the setup bank (by the track's class); MOTOS sets it
+                // too
+  int m_nMotosType; // STAND: gGameBike plus twice the bank; MOTOS: a count it
+                    // multiplies by
+  int m_yesNo;
+  int m_padLayouts[2];    // 0x18 (Joy1, Joy2): CONFIGURATION: the players'
+                          // buttons' layouts being chosen
+  int m_vitesseCouple[8]; // 0x20: the gearing's ("vitesse": gear)
+  int m_powerCurve;
+  int m_tiresType;      // the second setup's tyres
+  int m_suspensionType; // and suspension
 };
 // The scene's variables' buffer (Scene::m_varBuf): two words, then the menu's
 struct MenuVarBuf {
@@ -42,21 +47,21 @@ struct MenuVarBuf {
 // D_800C92C4)
 struct StandPage {
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
-  Motor *m_04;        // the player's (set as STAND opens)
+  Motor *m_motor;     // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
   u8 m_13;
   union {
-    short m_14;
-    int m_14w; // the track's setup bank, read as a word by StandShowStats and
-               // the CURVE page
+    short m_bank;
+    int m_bankWord; // the track's setup bank, read as a word by StandShowStats
+                    // and the CURVE page
   };
-  int m_18;
+  int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
   u8 m_1C[0x14];
   CobjetText *m_30;
   u8 m_34[0x1C];
   CobjetText *m_50;
   u8 m_54[8];
-  WidgetStepper *m_5C[8]; // the setup's steppers
+  WidgetStepper *m_steppers[8]; // the setup's steppers
   u8 m_7C[0x14];
   CobjetText *m_90;
   CobjetText *m_94;
@@ -68,11 +73,11 @@ struct StandPage {
   int m_curveMaxY;
   int m_curveMinX;
   int m_curveMinY;
-  int m_B8[0x21]; // the speeds sampled
+  int m_speeds[0x21]; // the speeds sampled
   int m_13C;
   int m_140;
   u8 m_144[0x1EB4];
-  MotorStats m_1FF8[6];      // per track and units
+  MotorStats m_stats[6];     // by setup bank and units
   WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
   Cobjet *m_curveCorners[2]; // the graph's corners
   CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
@@ -81,7 +86,7 @@ struct StandPage {
   int m_graphTop;         // the graph's top value
   int m_graphBottom;      // its bottom value
   CobjetText *m_2180[11]; // the measures' lines
-  int m_21AC[2];          // the units' names, kph and mph
+  int m_unitTexts[2];     // the units' names, kph and mph
   int m_21B4;
   u8 m_21B8[4];
   int m_21BC;
@@ -89,12 +94,14 @@ struct StandPage {
   Widget *m_21C4;
   Cobjet *m_21C8;
   Cobjet *m_21CC;
-  short m_21D0;
+  short m_listCount; // group 1's list's count, kept while the pits show
   u8 m_21D2[2];
-  int m_21D4;
-  int m_21D8;
-  int m_21DC;
-  int m_21E0;
+  // The pits' questions (StandShowPits): asked (MenuActionClear), answered
+  // (MenuActionPitsYes, MenuActionPitsNo: the setup put back), and shown
+  int m_clearAsked;
+  int m_pitsYes;
+  int m_pitsNo;
+  int m_pitsShown;
 };
 
 // The CONFIGURATION page's data (its ScenePage::m_data, D_800C8DCC): the pad

@@ -2337,7 +2337,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
       t = b->m_timer100 - over * 1000 / rate;
       *(volatile int *)&b->m_timer100 = t;
       b->m_time100 = t;
-      if (gRace && !gRace->m_304) {
+      if (gRace && !gRace->m_replaying) {
         char buf[0x20];
         signed char num[0x10];
 
@@ -2379,7 +2379,7 @@ void MotoSpeedTimers(CobjetMotoHumain *b) {
       b->m_speed400m = sp;
       b->m_done400m = 1;
       b->m_time400m = t;
-      if ((u8)b->m_motorKind < 2 && gRace && !gRace->m_304) {
+      if ((u8)b->m_motorKind < 2 && gRace && !gRace->m_replaying) {
         sprintf((char *)&gTextBuf_la, "400m DA: %ds%02d  %dkm/h", t / 1000,
                 t % 1000 / 10, sp * 36 / 40960);
         if (gRace && b->m_entry->m_index != -1) {
@@ -4668,7 +4668,7 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
   CModuleMr3 *g = gRace;
   int k = b->m_index;
 
-  if (!g->m_304 && gGameMode != 2 && gGameMode && g && k != -1) {
+  if (!g->m_replaying && gGameMode != 2 && gGameMode && g && k != -1) {
     char sign = '+';
     int col = 0xFF00;
     int n;
@@ -4694,8 +4694,8 @@ void MotoShowLandingSpeed(CobjetMotoHumain *b, int v) {
       HudText *t;
 
       HudListRemoveId(gHud, k + 1);
-      t = HudListAddText(gHud, gRace->m_C4[k], &gTextBuf, 0x800000, 0x38, col,
-                         k + 1);
+      t = HudListAddText(gHud, gRace->m_hudScreen[k], &gTextBuf, 0x800000, 0x38,
+                         col, k + 1);
       if (t) {
         t->m_font = 18;
         t->m_align = 16;

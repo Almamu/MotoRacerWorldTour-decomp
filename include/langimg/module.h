@@ -39,7 +39,7 @@ extern "C" {
 struct CModuleFlags {
   int m_active : 1;  // bit 0: called each frame (virtual call 5)
   int m_visible : 1; // bit 1: drawn (virtual call 4)
-  int m_input : 1;   // m_64 read from m_60 (InputPoll) while set
+  int m_input : 1; // m_padEvents read from m_padHandlers (InputPoll) while set
   // The input passed on (chunk_26): CModuleTakeInput asks for it (m_inputAsked,
   // m_inputOn) and numbers the module; the latest asker (the highest m_id) is
   // m_inputLatest, and once no button is held its m_input becomes m_inputOn and
@@ -58,17 +58,18 @@ struct CModule {
     u8 m_00b; // its low byte (bit 7 is m_b7)
     CModuleFlags m_f;
   };
-  int m_04;
-  int m_start;       // 0x08: when it started
-  int m_life;        // 0x0C: how long it lasts, or -1
-  int m_kind;        // 0x10
-  int m_sub;         // 0x14: its sub-kind
-  int m_display;     // 0x18: the display it's on, or -1
+  int m_frames;  // 0x04: frames run (CModuleFrame); the HUD items shown by its
+                 // bits (hud.h, m_mask)
+  int m_start;   // 0x08: when it started
+  int m_life;    // 0x0C: how long it lasts, or -1
+  int m_kind;    // 0x10
+  int m_sub;     // 0x14: its sub-kind
+  int m_display; // 0x18: the display it's on, or -1
   char m_name[0x40]; // 0x1C
   int m_id;          // 0x5C: numbered by CModuleTakeInput (from gModuleNextId)
-  void *m_60;
-  int m_64;
-  VtEntry *m_vtable; // 0x68
+  void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
+  int m_padEvents;     // the events InputPoll returned this frame
+  VtEntry *m_vtable;   // 0x68
 };
 
 // chunk_24's class on CModule (its vtable gCModuleKeepVtable; no name is
@@ -77,7 +78,7 @@ struct CModule {
 struct CModuleKeep : CModule {
   struct SeqSet *m_seqs;       // its sequences (seq.h; chunks 32, 34, 36c)
   struct CanimTable *m_anims;  // gCobjetAnims's (canim.h)
-  int m_74;                    // D_800C4938's
+  int m_objects;               // D_800C4938's: its objects (a CobjetList)
   struct ModelTable *m_models; // gModels' (cobjet.h)
   int m_7C;                    // D_800CBE90's
   int m_80;                    // D_800CBE94's
@@ -105,8 +106,8 @@ struct GameMenuKeyBits {
 
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
-  int m_page; // the page it opens (a ScenePage *), or 0
-  int m_04;
+  int m_page;     // the page it opens (a ScenePage *), or 0
+  int m_length;   // how long it lasts (m_timeLeft starts at it), or -1
   int m_timeLeft; // the time left
   int m_sound;    // a sound, or -1
   union {
@@ -117,8 +118,9 @@ struct GameMenuKey {
 
 // The game menu's keys (0x90 bytes, CModuleGameMenu + 0xA8; chunk_24)
 struct GameMenuKeys {
-  int m_00;
-  int m_04;
+  int m_loopTo;    // once the key m_loopAfter is reached, the next is found
+                   // from this one (GameMenuKeysFindNext), or -1
+  int m_loopAfter; // or -1
   GameMenuKey m_keys[6];
   int m_count;              // 0x80
   int m_current;            // 0x84: the key of the scene's page, or -1
@@ -127,50 +129,68 @@ struct GameMenuKeys {
 };
 
 // The pause menu's script variables (14 words at its scene's m_varBuf + 8):
-// what was chosen, read by CModuleGameMenuFrame
+// what was chosen, read by CModuleGameMenuFrame. Named as the level file's
+// menu (root 41) names them, after its first two (_CurALSelect,
+// _CurALUnSelect): its buttons set them (tools/menu_script.py)
 struct GameMenuVars {
-  int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C,
-      m_30, m_34;
+  int m_restart;       // the race restarted
+  int m_restartReplay; // (no button of the game sets it)
+  int m_retry;         // restarted, the retries counted (D_800D5F60)
+  int m_resume;        // the race resumed
+  int m_exit;          // quit to the menus
+  int m_retire;        // quit, the race given up
+  int m_replay;        // the race's replay played
+  int m_next;          // quit, to the next race
+  int m_playBonus;
+  int m_gestionMoto;  // copied to D_800CABB8 each frame
+  int m_option;       // the options' page opened
+  int m_previousMenu; // back to the page kept (m_keptPage)
+  int m_changeTrack;  // quit, to choose another track
+  int m_test;         // while set, the others aren't acted on
 };
 
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
 // 23-25)
 struct CModuleGameMenu : CModuleKeep {
   u8 m_84[0x18];
-  void *m_camera; // CameraInit's (0x194 bytes)
-  Scene *m_A0;
-  int m_A4;
+  void *m_camera;      // CameraInit's (0x194 bytes)
+  Scene *m_scene;      // 0xA0: the in-game menu (the level file's root 41)
+  int m_keptPage;      // the page a replay was started from (ScenePage *)
   GameMenuKeys m_keys; // 0xA8
   CModuleMr3 *m_mr3;   // the race's module
-  int m_13C;
-  s8 m_140;
-  s8 m_141;
+  // 0x13C: what's shown: 0 nothing, 1 a menu (GameMenuOpenMenu), 2 a caption
+  // (GameMenuShowCaption), 3 the keys' pages
+  int m_shown;
+  s8 m_140;         // tested and cleared, never set
+  s8 m_captionFill; // the caption's page to fill: 1 each frame, -1 once
   u8 m_142[2];
-  int *m_144;
-  int m_148;
-  int m_14C;
-  int m_150;
-  int m_154;
-  int m_158;
-  int m_15C;
-  int m_160;
-  int m_164;
-  int m_168;
-  int m_16C;
-  int m_170;
+  int *m_bikeSprites;  // the bikes' sprites, by bike (the results' pages)
+  int m_captionArg;    // the caption's argument (an entry, the laps, a gap)
+  int m_settings;      // the scene's shared word (gGameSettingsSmall's copy)
+  int m_captionTime;   // the caption's time left (ms), or -1
+  int m_captionShown;  // when the last caption was shown, or -1
+  int m_captionSprite; // the caption's page shows the player's bike's sprite
+  int m_drawScene;     // the scene is drawn (set by the first frame)
+  // The options' keys (key 12 of the scene): cleared (GameMenuClearKeys), then
+  // set again m_keysDelay frames after the scene opens, m_keysToSet of them
+  int m_keysCleared;
+  int m_keysToSet;
+  int m_keysDelay; // or -1
+  int m_keysSet;
+  int m_resumeWait; // frames after a resume (10, counted down by the race)
 };
 
 // The menu's module (CModuleMenu, 0xD4 bytes, kind 0x11: chunks 26-27)
 struct CModuleMenu : CModuleKeep {
   u8 m_84[0x18];
-  u8 m_9C[4];     // a word its script sets
+  u8 m_texts[4];  // a word its script sets: the menus' texts (gTexts)
   void *m_camera; // CameraInit's (0x194 bytes): the screen's camera
-  Scene *m_A4;
+  Scene *m_scene;
   void *m_script; // its script's data (SdfLoad's)
   int m_AC;
   int m_B0;
-  int m_B4;
-  int m_B8;
+  int m_fresh;   // 1 when the menus start afresh, 0 back from a race
+  int m_endCine; // the end cinematic to play as the menus quit
   int m_BC[2];
   int m_C4[2];
   int m_CC[2];
@@ -205,7 +225,7 @@ int CModuleDisplayOff(CModule *o);
 // CModuleEntry8 to 17 are entries the game's modules don't override (but the
 // game menu's 13, which returns 1) and whose use isn't known.
 int CModuleDraw(CModule *o);    // 4: 1
-int CModuleFrame(CModule *o);   // 5: m_04 counted
+int CModuleFrame(CModule *o);   // 5: m_frames counted
 void CModuleStop(CModule *o);   // 6
 int CModuleEntry8(CModule *o);  // 1
 int CModuleEntry9(CModule *o);  // 1
@@ -233,7 +253,7 @@ void CModuleKeepCreate(
 void CModuleKeepStart(CModuleKeep *k,
                       int a);         // 3: they're cleared, then CModuleStart
 int CModuleKeepDraw(CModuleKeep *k);  // 4
-int CModuleKeepFrame(CModuleKeep *k); // 5: m_04 counted
+int CModuleKeepFrame(CModuleKeep *k); // 5: m_frames counted
 void CModuleKeepStop(CModuleKeep *k); // 6
 void CModuleKeepDestroy(CModuleKeep *k); // 7: then CModuleDestroy
 int CModuleKeepDetach(CModuleKeep *k);   // 21: 1
@@ -262,10 +282,10 @@ struct ScenePage;
 struct Race;
 // What an entry plays
 struct EntryData {
-  int m_00;
+  int m_flags;
   int m_04;
   union {
-    short m_08;
+    short m_textId;
     u8 m_len; // 0x08: a text's room
   };
   union {
@@ -284,8 +304,8 @@ struct MenuEntry {
     } m_04f;
   };
   u8 m_08[4];
-  int m_0C; // its colour
-  EntryData *m_10;
+  int m_colour; // its colour
+  EntryData *m_data;
 };
 
 // An event: its kind, its scene
@@ -355,10 +375,10 @@ extern VtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
 CModuleMenu *CModuleMenuInit(CModuleMenu *o) __asm__("__11CModuleMenu");
 void CModuleMenuDelete(CModuleMenu *o, int flags) __asm__("_._11CModuleMenu");
 // CModuleMenu's methods (chunk_27): its script and scene loaded (f: 1 at its
-// start, 2 back from a race) and set up; m_B4 set: 0 when the menus come back
-// from a race (the mode's results to show), 1 when they start afresh (the
-// memory card set up); back from a race (m_B4 clear): the settings given to the
-// scene, its page for what was raced opened. Then its vtable's entries 3
+// start, 2 back from a race) and set up; m_fresh set: 0 when the menus come
+// back from a race (the mode's results to show), 1 when they start afresh (the
+// memory card set up); back from a race (m_fresh clear): the settings given to
+// the scene, its page for what was raced opened. Then its vtable's entries 3
 // (Start), 18-19 (DisplayOn/Off), 7 (Destroy), 4 (Draw), 5 (Frame), 20-21
 // (Attach, Detach) and its quit
 void CModuleMenuLoad(CModuleMenu *o, int f);
@@ -403,10 +423,10 @@ struct ModuleMsg {
   int m_kind;        // the kind to make
   int m_subKind;     // its sub-kind
   int *m_arg;        // its setup's argument
-  int m_24;
+  int m_moduleFlags;
   struct ModuleSlotsOwner *m_slotsOwner; // the slots' owner (8)
-  int m_2C;                              // how many of m_30
-  int m_30[8];                           // the slots' kinds
+  int m_slotCount;                       // how many of m_30
+  int m_slotKinds[8];                    // the slots' kinds
 };
 
 // A node of the modules' list
@@ -427,12 +447,12 @@ struct ModuleSlotsOwner {
 
 // The slots: a kind each, and the module made for it
 struct ModuleSlots {
-  ModuleSlotsOwner *m_00;
+  ModuleSlotsOwner *m_owner;
   int *m_kinds;   // the kinds
   int *m_modules; // the modules made
   int *m_args;    // their arguments
   int *m_passes;  // their passes
-  int *m_14;
+  int *m_flags;
   int m_count; // how many
 };
 
@@ -475,9 +495,9 @@ void ModuleRunnerRelease(void);
 void ModuleRunnerAcquire(void);
 
 // The pad layer's poll as the modules call it (lib/psyq/langimg/input/,
-// pad2.h): the module's pad handlers (m_60) and the module, which the callbacks
-// are passed; its events, nothing held, and every button released when the
-// handlers change
+// pad2.h): the module's pad handlers (m_padHandlers) and the module, which the
+// callbacks are passed; its events, nothing held, and every button released
+// when the handlers change
 int InputPoll(void *handlers, CModule *o);
 int InputNoneHeld(void);
 void InputReleaseAll(void *handlers, CModule *o);

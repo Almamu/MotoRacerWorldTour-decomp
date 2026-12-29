@@ -113,11 +113,11 @@ void ScenePlaySound(Scene *o, int i, int j) {
 /* The constructor (its vtable gCModuleVtable). */
 CModule *CModuleInit(CModule *o) {
   o->m_vtable = gCModuleVtable;
-  o->m_04 = o->m_kind = *(int *)o = 0;
+  o->m_frames = o->m_kind = *(int *)o = 0;
   o->m_life = -1;
   o->m_display = -1;
-  o->m_60 = 0;
-  o->m_64 = 0;
+  o->m_padHandlers = 0;
+  o->m_padEvents = 0;
   o->m_f.m_b7 = 1;
   CModuleSetName(o, "CModule");
   return o;
@@ -211,7 +211,7 @@ int CModuleEntry8(CModule *o) { return 1; }
 void CModuleStop(CModule *o) {}
 
 int CModuleFrame(CModule *o) {
-  o->m_04++;
+  o->m_frames++;
   return 1;
 }
 

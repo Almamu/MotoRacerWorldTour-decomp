@@ -622,10 +622,10 @@ int MotosUpdate(Scene *m, ScenePage *h) {
   k = d->m_curTrack[d->m_twoPlayers];
   j = p->m_0C->m_28[k];
   r = WidgetSelected(p->m_2C);
-  q->m_0C = r;
-  q->m_10 = p->m_10->m_28[k];
+  q->m_nMotos = r;
+  q->m_nMotosType = p->m_10->m_28[k];
   e = p->m_14;
-  e += q->m_10 * (d->m_category[d->m_twoPlayers][j] + 1);
+  e += q->m_nMotosType * (d->m_category[d->m_twoPlayers][j] + 1);
   p->m_78[0]->m_letters[0] = (*e)->m_28[r * 4] + '0';
   p->m_78[0]->m_letters[1] = 0;
   p->m_78[1]->m_letters[0] = (*e)->m_28[r * 4 + 0x20] + '0';
@@ -662,7 +662,7 @@ void MenuMotosOpen(Scene *m) {
   RECT *pr;
 
   if (d->m_twoPlayers == 1) {
-    if (q->m_08 == d->m_twoPlayers) {
+    if (q->m_goMotos2Mode == d->m_twoPlayers) {
       l = p->m_74;
       v = p->m_00;
     } else {
@@ -706,7 +706,7 @@ void MenuMotosClose(Scene *m, int a) {
   MenuVars *p = (MenuVars *)((u8 *)m->m_varSaved + 8);
 
   if (!a) {
-    p->m_08 = 1;
+    p->m_goMotos2Mode = 1;
   }
 }
 

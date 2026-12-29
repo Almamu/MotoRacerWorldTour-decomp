@@ -103,7 +103,7 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
     c->m_startTrack = -1;
     VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
     VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
-    MotoBasePlaceColl(c->m_bike, (CollSurface *)o->m_C6C);
+    MotoBasePlaceColl(c->m_bike, (CollSurface *)o->m_coll);
     Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
     Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
     Mr3ScriptStart(o->m_script, o, 0);
@@ -160,17 +160,17 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
           {
             int p2 = o->m_race->m_placeOf[gp->m_behind];
 
-            gp->m_02 = p2;
+            gp->m_behindPlace = p2;
           }
-          gp->m_04 = q->m_time;
+          gp->m_behindTime = q->m_time;
           gp->m_ahead = k;
           {
             int p3 = o->m_race->m_placeOf[gp->m_ahead];
 
-            gp->m_03 = p3;
+            gp->m_aheadPlace = p3;
           }
           dt = t - now;
-          gp->m_08 = e->m_time;
+          gp->m_aheadTime = e->m_time;
         }
       }
     } else if (o->m_race->m_placeOf[k] > 0) {
@@ -188,31 +188,31 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
           {
             int p2 = o->m_race->m_placeOf[gp->m_behind];
 
-            gp->m_02 = p2;
+            gp->m_behindPlace = p2;
           }
           other = k;
-          gp->m_04 = q->m_time;
+          gp->m_behindTime = q->m_time;
           gp->m_ahead = other;
           {
             int p3 = o->m_race->m_placeOf[gp->m_ahead];
 
-            gp->m_03 = p3;
+            gp->m_aheadPlace = p3;
           }
           dt = now - t;
-          gp->m_08 = e->m_time;
+          gp->m_aheadTime = e->m_time;
         }
       }
     }
     if (other != -1) {
-      u32 t8 = gp->m_08;
+      u32 t8 = gp->m_aheadTime;
 
-      if (t8 < gp->m_04) {
+      if (t8 < gp->m_behindTime) {
         int x = gp->m_behind;
 
         gp->m_behind = t8;
-        gp->m_08 = x;
+        gp->m_aheadTime = x;
       }
-      if (!o->m_304) {
+      if (!o->m_replaying) {
         other = o->m_race->m_placeOf[other] +
                 '1'; // the place, as the call's character
         if (gRaceGap) {
@@ -260,11 +260,11 @@ int Mr3RaceStart(CModuleMr3 *o) {
   SeqSetReset(o->m_seqs, 5);
   SeqSetReset(o->m_seqs, 6);
   SeqSetReset(o->m_seqs, 7);
-  if (o->m_498->m_seqs[9]) {
-    SeqStart(o->m_498->m_seqs[9], 1, 0, -1);
+  if (o->m_steps->m_seqs[9]) {
+    SeqStart(o->m_steps->m_seqs[9], 1, 0, -1);
   }
   o->m_race->m_1E3A = 1;
-  o->m_498->m_17 = 1;
+  o->m_steps->m_17 = 1;
   if (o->m_race->m_00 & 0x102) {
     ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
@@ -302,7 +302,7 @@ void Mr3SoundsUpdate(CModuleMr3 *o, int all) {
     n = 2;
   }
   for (i = 0; i < n; i++) {
-    Camera *ob = o->m_43C[i];
+    Camera *ob = o->m_cameras[i];
     Vector3 pos, a, b, c;
     MATRIX m;
     Vector3 w, u, t;
@@ -419,7 +419,7 @@ void Mr3Collide(CModuleMr3 *o) {
   b = o->m_race->m_entries;
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
-      TrafficCollide((Traffic *)o->m_3F4, b);
+      TrafficCollide((Traffic *)o->m_traffic, b);
     }
   }
   b = o->m_race->m_entries;
@@ -807,9 +807,9 @@ int Mr3BikesFrame(CModuleMr3 *o) {
     for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
         SPAD_STACK(0x1F8003F8);
-        RaceEntryAnimate(b, (u8 *)o->m_3E4 + 4);
+        RaceEntryAnimate(b, (u8 *)o->m_lods + 4);
         SPAD_STACK_END();
-        if (i == pl && !o->m_304) {
+        if (i == pl && !o->m_replaying) {
           if (b->m_trickState) {
             ReplayInputAddEvent(o->m_replayInput, 4, b->m_trick);
           } else if (b->m_trickPoints > 0) {
@@ -849,11 +849,11 @@ int Mr3BikesFrame(CModuleMr3 *o) {
         if (b->m_crashing && b->m_bike->m_59) {
           MotoCrashedStep((CobjetMotoHumain *)b->m_bike);
         }
-        if (b->m_crashStart && i == pl && !o->m_304) {
+        if (b->m_crashStart && i == pl && !o->m_replaying) {
           ReplayInputAddEvent(o->m_replayInput, 2, 0);
         }
         SPAD_STACK(0x1F8003F8);
-        RaceEntryCrashStep(b, (int)o->m_C6C);
+        RaceEntryCrashStep(b, (int)o->m_coll);
         SPAD_STACK_END();
       }
     }
@@ -907,13 +907,13 @@ int Mr3AiFrame(CModuleMr3 *o) {
 
       MotoAiPickLane(m, c);
       MotoBaseAvoidBikes((MotoBase *)c->m_ringFirst->m_bike, o);
-      if (((Traffic *)o->m_3F4)->m_enabled) {
+      if (((Traffic *)o->m_traffic)->m_enabled) {
         int i;
         RaceEntry *p = o->m_race->m_entries;
 
         for (i = 0; i < 5; i++, p++) {
           if ((p->m_flags & 0x7E) == 0x44) {
-            TrafficAvoid((Traffic *)o->m_3F4, p->m_bike, c);
+            TrafficAvoid((Traffic *)o->m_traffic, p->m_bike, c);
           }
         }
       }
@@ -939,7 +939,7 @@ int Mr3AiFrame(CModuleMr3 *o) {
         break;
       }
       MotoAiSteer(m, o);
-      MotoAiGround(m, (CollSurface *)o->m_C6C, o);
+      MotoAiGround(m, (CollSurface *)o->m_coll, o);
       MotoAiTurn(m, o);
       MotoAiWheels(m);
       MotoAiLean(m, c);
@@ -955,27 +955,27 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
   int place = -1;
   int on = 0;
 
-  if (!o->m_304) {
+  if (!o->m_replaying) {
     if (o->m_race->m_00 & 0x54) {
       on = 1;
     }
   } else {
-    o->m_468[0] = o->m_race->m_placeOf[o->m_470[0]];
+    o->m_lastPlace[0] = o->m_race->m_placeOf[o->m_playerEntry[0]];
   }
   if (on) {
     k = o->m_race->m_1E24[0];
     place = o->m_race->m_placeOf[k];
   }
-  RaceSortPlaces(o->m_race, o->m_304);
+  RaceSortPlaces(o->m_race, o->m_replaying);
   if (place != -1 && on && o->m_race->m_placeOf[k] != place) {
     ReplayInputAddEvent(o->m_replayInput, 1, o->m_race->m_placeOf[k]);
   }
-  if (o->m_304) {
+  if (o->m_replaying) {
     Race *r = o->m_race;
 
     if ((u32)r->m_1DF4 < (u32)(r->m_1E04 * 5) / 6) {
-      int i = o->m_470[0];
-      int was = o->m_468[0];
+      int i = o->m_playerEntry[0];
+      int was = o->m_lastPlace[0];
       int now = r->m_placeOf[i];
 
       if (was >= 0 && now >= 0 && now != was) {

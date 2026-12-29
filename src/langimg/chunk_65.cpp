@@ -454,7 +454,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
       CModuleMr3 *g = gRace;
       Race *hd;
 
-      n = g->m_470[i];
+      n = g->m_playerEntry[i];
       hd = g->m_race;
       e = 0;
       if (n >= 0) {
@@ -1843,7 +1843,7 @@ void WorldDraw(void) {
     if (r->m_10->m_state == 5) {
       g->m_subdivLeft = 5;
     } else {
-      int v = gRace->m_430[0];
+      int v = gRace->m_camMode[0];
 
       if (v < 9) {
         if (!(v < 7)) {
