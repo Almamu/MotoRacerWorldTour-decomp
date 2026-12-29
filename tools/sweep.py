@@ -239,10 +239,10 @@ def main():
     if args.mode == "greedy" and not args.keep:
         ap.error("greedy needs --keep")
 
-    asm, target, chunk = try_func.find_asm(args.name)
+    target, chunk, vram, size = try_func.find(args.name)
     src = Path(args.file).resolve() if args.file else paths.chunk_source(target, chunk)
     text = src.read_text()
-    want = try_func.target_words(asm)
+    want = try_func.target_words(target, vram, size)
     defines = ["NON_MATCHING"] + args.defines
 
     def measure(have):

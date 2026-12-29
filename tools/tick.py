@@ -3,10 +3,10 @@
 
   tools/tick.py [--target langimg|sces] [--dry] ISSUE...
 
-Each follow-up issue (tools/chunks.py cleanup-issues) lists its chunk's
-functions as `- [ ] `func_XXXXXXXX``. For each unticked one whose address has
-a name in config/<target>/symbol_addrs.txt that isn't a func_/D_
-placeholder (renamed on this checkout: run it on an up-to-date main), the box
+Each cleanup follow-up issue lists its chunk's functions as
+`- [ ] `func_XXXXXXXX``. For each unticked one whose address has a name in
+the build's symbols (build/<target>.sym: run make on an up-to-date main
+first) that isn't a func_/D_ placeholder, the box
 is ticked and the issue's body edited with `gh issue edit`. --dry only prints
 the counts. The names in the list stay as they were (a snapshot).
 """
@@ -22,13 +22,17 @@ PLACEHOLDER = re.compile(r'(func|D)_([0-9A-F]{8})$')
 
 
 def symbols(target):
+    path = os.path.join(ROOT, 'build', target + '.sym')
+    if not os.path.exists(path):
+        raise SystemExit('%s is missing: run make first' % os.path.relpath(path, ROOT))
     byaddr, byname = {}, {}
-    for line in open(os.path.join(ROOT, 'config', target, 'symbol_addrs.txt')):
-        m = re.match(r'\s*(\S+)\s*=\s*0x([0-9A-Fa-f]+);', line)
-        if m:
-            a = int(m.group(2), 16)
-            byaddr[a] = m.group(1)
-            byname[m.group(1)] = a
+    for line in open(path):
+        a, name = line.split()
+        a = int(a, 16)
+        # a placeholder doesn't hide a real name at the same address
+        if a not in byaddr or PLACEHOLDER.match(byaddr[a]):
+            byaddr[a] = name
+        byname.setdefault(name, a)
     return byaddr, byname
 
 

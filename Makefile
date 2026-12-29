@@ -814,7 +814,7 @@ $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_S)): $(BUILD)/$(1)/%.o: %.s $(PSYQ_CC1) $
 
 $(filter $(BUILD)/$(1)/%,$(MODULE_CHUNKS)): $(BUILD)/$(1)/%.o: %.c $(call gcc_dir,$($(1)_GCC))/cc1 $(FLAGS_STAMP) $(filter $(BUILD)/$(1)/%,$(LIB_MODULES))
 	@mkdir -p $$(dir $$@)
-	$(PYTHON) tools/lib_chunk.py $$< $$@ $(LD) '$$(call gcc_dir,$$(OBJ_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(OBJ_GCC)) -MD {dep} {in} | $$(call gcc_dir,$$(OBJ_GCC))/cc1 $(CC1FLAGS) -G$$(OBJ_G) $$(OBJ_CFLAGS) | $(MASPSX) $$(OBJ_MASPSXFLAGS) $$($(1)_MASPSXFLAGS) -G$$(OBJ_G) | $(AS) $(ASFLAGS) --MD {asdep} -o {out} && $(ALIGN4) {out}'
+	$(PYTHON) tools/lib_chunk.py $$< $$@ $(LD)
 	$(ALIGN4) $$@
 endef
 $(foreach t,$(TARGETS),$(eval $(call module_rules,$(t))))

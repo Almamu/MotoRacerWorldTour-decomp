@@ -91,7 +91,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="also the hard-register quantities")
     args = ap.parse_args()
 
-    _, target, chunk = try_func.find_asm(args.name)
+    target, chunk, _, _ = try_func.find(args.name)
     src = Path(args.source).resolve() if args.source else paths.chunk_source(target, chunk)
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)

@@ -3,30 +3,19 @@
 
 Symbols (functions and globals):
 
-  tools/rename.py TARGET OLD NEW [ADDRESS] [--section TEXT]
-  tools/rename.py TARGET --map FILE [--section TEXT]
+  tools/rename.py TARGET OLD NEW
+  tools/rename.py TARGET --map FILE
 
-TARGET is langimg or sces. FILE has one `OLD NEW [ADDRESS]` per line (#
-starts a comment). For each symbol it:
-
-- renames OLD's line in config/<target>/symbol_addrs.txt, or adds one for
-  ADDRESS (OLD's own address when OLD is a func_XXXXXXXX/D_XXXXXXXX
-  placeholder) in address order, in the hand-written section whose heading
-  comment contains TEXT (a new section if none does), or by default in the
-  section of the symbol nearest below it;
-- replaces the word OLD (and OLD_far, a second linker name: docs/decomp.md)
-  in the target's sources and headers (src/, include/, lib/; INCLUDE_ASM
-  lines and the hand-written assembly, src/<target>/*.s, included), in config/<target>/handwritten.txt, in the Makefile (the `--small-externs` lists: a small
-  global missing from its chunk's list is reached with lui, not $gp, and the
-  build is off by bytes), in asm/<target>/ (what the next split
-  regenerates, so the build links without one), and in docs/;
-- moves a function's .s file under asm/<target>/nonmatchings/.
-
-Then run `make`: with the original in extracted/, it re-splits (the
-symbols changed); commit asm/ and asm/<target>.stamp. A
-re-split that changes more than the textual rename did means something the
-rename missed. Without the game, tools/chunks.py check reports the stamp as
-out of date until someone re-splits.
+TARGET is langimg or sces. FILE has one `OLD NEW` per line (# starts a
+comment). Each symbol's word OLD (and OLD_far, a second linker name:
+docs/decomp.md) becomes NEW in the target's sources and headers (src/,
+include/, lib/; the hand-written assembly, src/<target>/*.s, included), in
+the Makefile (the `--small-externs` lists: a small global missing from its
+chunk's list is reached with lui, not $gp, and the build is off by bytes)
+and in docs/. The names are the sources' own: nothing else lists them (the
+build's symbols, build/<target>.sym, come from the ELF). With a build there,
+OLD has to be one of its symbols and NEW not yet one. Then run `make`: both
+executables still OK.
 
 Fields (through clangd, so only the real uses change, not every m_04):
 
@@ -76,8 +65,6 @@ ROOT = paths.ROOT
 TARGETS = ("langimg", "sces")
 GCC_MINOR = {"langimg": "95", "sces": "91"}
 PLACEHOLDER = re.compile(r"(?:func|D)_([0-9A-F]{8})")
-SYM_LINE = re.compile(r"^(\S+) = 0x([0-9A-Fa-f]+);")
-PSYQ_HEADING = "// PsyQ library functions"
 
 
 # ---- symbols ----------------------------------------------------------------
@@ -102,7 +89,7 @@ def self_test():
         "%hi(D_800D6124)", "D_800D6124+0x4", "--small-externs=D_800C0000,D_800D6124,D_800D6128",
         "glabel D_800D6124", "D_800D6124 = 0x800D6124;", "passed to func_8001DA44.",
         "func_8001DA44_far", "D_800CBCD8..D_800D6124", "`D_800D6124`", "D_800D6124:",
-        "x.~CPair(); D_800D6124.~Foo();", "Foo::Foo()", "INCLUDE_ASM(\"asm/x\", func_8001DA44);",
+        "x.~CPair(); D_800D6124.~Foo();", "Foo::Foo()",
     ]
     misses = [
         "D_800D61240", "xD_800D6124", "D_800D6124_x", "$D_800D6124", "D_800D6124$1",
@@ -166,95 +153,34 @@ def field_test():
 
 
 def target_files(target):
-    """Every file a symbol of target can be spelled in, but symbol_addrs.txt."""
+    """Every file a symbol of target can be spelled in."""
     src = [ROOT / "src" / target, ROOT / "include" / target]
     src += sorted((ROOT / "lib").glob(f"*/{target}")) + sorted((ROOT / "lib").glob("*/include"))
     for d in src:
         yield from (p for p in d.rglob("*") if p.suffix in (".c", ".cpp", ".h", ".s") and p.is_file())
     yield from (p for p in (ROOT / "include").glob("*.h"))
     yield ROOT / "Makefile"
-    yield ROOT / "config" / target / "handwritten.txt"
-    yield from (p for p in (ROOT / "asm" / target).rglob("*.s"))
     yield from (p for p in (ROOT / "docs").rglob("*.md"))
     yield ROOT / "CONTRIBUTING.md"
     yield ROOT / "README.md"
 
 
-def sections(lines):
-    """[(start, end)] of the hand-written sections: runs of lines between
-    blank lines, ending at the generated PsyQ block."""
-    out, start = [], None
-    for i, line in enumerate(lines + [""]):
-        if line.startswith(PSYQ_HEADING):
-            break
-        if line.strip():
-            if start is None:
-                start = i
-        elif start is not None:
-            out.append((start, i))
-            start = None
-    return out
+def build_symbols(target):
+    """The names build/<target>.sym has (make writes it), or None unbuilt."""
+    p = ROOT / "build" / f"{target}.sym"
+    return {l.split()[1] for l in p.read_text().splitlines()} if p.exists() else None
 
 
-def add_line(lines, line, addr, section):
-    """Insert line (a new symbol at addr) in address order."""
-    secs = sections(lines)
-    psyq = next((i for i, l in enumerate(lines) if l.startswith(PSYQ_HEADING)), len(lines))
-    chosen = None
-    if section:
-        for a, b in secs:
-            heading = " ".join(l[2:].strip() for l in lines[a:b] if l.startswith("//"))
-            if section in heading:
-                chosen = (a, b)
-                break
-        if chosen is None:
-            new = [f"// {section}", line, ""]
-            lines[psyq:psyq] = new if psyq == len(lines) or not lines[psyq - 1].strip() else [""] + new
-            return
-    else:
-        best = None
-        for a, b in secs:
-            for i in range(a, b):
-                m = SYM_LINE.match(lines[i])
-                if m and int(m.group(2), 16) <= addr and (best is None or int(m.group(2), 16) > best[0]):
-                    best = (int(m.group(2), 16), (a, b))
-        chosen = best[1] if best else (secs[-1] if secs else None)
-    if chosen is None:
-        lines[psyq:psyq] = [line, ""]
-        return
-    a, b = chosen
-    at = b
-    for i in range(a, b):
-        m = SYM_LINE.match(lines[i])
-        if m and int(m.group(2), 16) > addr:
-            at = i
-            break
-    lines.insert(at, line)
+def rename_symbols(target, renames):
+    known = build_symbols(target)
+    if known is not None:
+        for old, new in renames:
+            if old not in known:
+                sys.exit(f"{old} isn't a symbol of build/{target}.sym (make first, or check the name)")
+            if new in known:
+                sys.exit(f"{new} is already a symbol of build/{target}.sym")
 
-
-def rename_symbols(target, renames, section):
-    syms = ROOT / "config" / target / "symbol_addrs.txt"
-    lines = syms.read_text().split("\n")
-    defined = {m.group(1): i for i, l in enumerate(lines) if (m := SYM_LINE.match(l))}
-    for old, new, addr in renames:
-        if new in defined:
-            sys.exit(f"{new} is already in {syms.relative_to(ROOT)}")
-        if old in defined:
-            i = defined.pop(old)
-            lines[i] = new + lines[i][len(old):]
-            defined[new] = i
-            continue
-        m = PLACEHOLDER.fullmatch(old)
-        if addr is None and m:
-            addr = int(m.group(1), 16)
-        if addr is None:
-            sys.exit(f"{old} isn't in {syms.relative_to(ROOT)}: give its address")
-        line = f"{new} = 0x{addr:08X};" + (" // type:func" if old.startswith("func_") else "")
-        add_line(lines, line, addr, section)
-        defined = {m.group(1): i for i, l in enumerate(lines) if (m := SYM_LINE.match(l))}
-    syms.write_text("\n".join(lines))
-
-    table = {old: new for old, new, _ in renames}
+    table = dict(renames)
     word = word_re(table)
     for p in target_files(target):
         if not p.is_file():
@@ -267,18 +193,7 @@ def rename_symbols(target, renames, section):
         if p.suffix != ".s":
             print(f"updated {p.relative_to(ROOT)}")
 
-    for old, new in table.items():
-        for p in (ROOT / "asm" / target / "nonmatchings").glob(f"*/{old}.s"):
-            dest = p.with_name(f"{new}.s")
-            subprocess.run(["git", "mv", str(p), str(dest)], cwd=ROOT, check=True)
-            print(f"moved {p.relative_to(ROOT)} -> {dest.name}")
-
-    # docs/ is shared: a placeholder can name an address in both targets.
-    for old in table:
-        for t in TARGETS:
-            if t != target and any((ROOT / "asm" / t).rglob(f"{old}.s")):
-                print(f"warning: {t} has a {old} too: check the docs/ changes")
-    print("now run `make` (it re-splits with the game in extracted/) and commit asm/")
+    print("now run `make`: both executables should still be OK")
 
 
 def read_map(path, width):
@@ -296,22 +211,21 @@ def read_map(path, width):
 def main_symbols(argv):
     ap = argparse.ArgumentParser(prog="tools/rename.py", usage=__doc__)
     ap.add_argument("target", choices=TARGETS)
-    ap.add_argument("names", nargs="*", help="OLD NEW [ADDRESS]")
-    ap.add_argument("--map", help="a file of OLD NEW [ADDRESS] lines")
-    ap.add_argument("--section", help="the symbol_addrs.txt section new lines go in")
+    ap.add_argument("names", nargs="*", help="OLD NEW")
+    ap.add_argument("--map", help="a file of OLD NEW lines")
     a = ap.parse_args(argv)
     if a.map:
         if a.names:
             ap.error("--map or OLD NEW, not both")
-        rows = read_map(a.map, (2, 3))
-    elif len(a.names) in (2, 3):
+        rows = read_map(a.map, (2,))
+    elif len(a.names) == 2:
         rows = [a.names]
     else:
-        ap.error("give OLD NEW [ADDRESS] or --map")
-    renames = [(r[0], r[1], int(r[2], 16) if len(r) == 3 else None) for r in rows]
+        ap.error("give OLD NEW or --map")
+    renames = [(r[0], r[1]) for r in rows]
     if len({r[0] for r in renames}) != len(renames) or len({r[1] for r in renames}) != len(renames):
         sys.exit("a name appears twice")
-    rename_symbols(a.target, renames, a.section)
+    rename_symbols(a.target, renames)
 
 
 # ---- fields -----------------------------------------------------------------

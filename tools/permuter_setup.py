@@ -58,7 +58,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import chunks
 import paths
 import try_func
 
@@ -555,7 +554,7 @@ def main():
     given = Path(args.paths[0]) if len(args.paths) == 2 else None
     out = Path(args.paths[-1]).resolve()
 
-    asm, target, chunk = try_func.find_asm(args.name)
+    target, chunk, vram, size = try_func.find(args.name)
     chunk_src = paths.chunk_source(target, chunk)
     src = Path(args.source).resolve() if args.source else chunk_src
     rel = chunk_src.relative_to(ROOT).as_posix()
@@ -567,9 +566,6 @@ def main():
         base = given.read_text()
         pre = asm_macro_prelude()
     else:
-        todo, _ = chunks.remaining(src)
-        if args.name in todo:
-            sys.exit(f"{args.name}: {src.name} still has its INCLUDE_ASM (no C to start from)")
         text, macros = preprocess(cmd, src)
         base, parser = flatten(text, args.name, macros)
         pre = prelude(macros, set(re.findall(r"\b\w+\b", base)))
@@ -608,7 +604,8 @@ rm -f "$OUT.src"
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
 
     t = out / "target.s"
-    t.write_text('.include "macro.inc"\n.set noat\n.set noreorder\n.text\n' + asm.read_text())
+    t.write_text('.include "macro.inc"\n.set noat\n.set noreorder\n.text\n' +
+                 try_func.target_asm(args.name, target, vram, size))
     subprocess.run([try_func.cross("as"), "-EL", "-march=r3000", "-mabi=32", "-G0",
                     "-I", str(ROOT / "include"), str(t), "-o", str(out / "target.o")], check=True)
 
@@ -627,7 +624,7 @@ rm -f "$OUT.src"
     if r.returncode:
         sys.exit(f"base.c doesn't compile:\n{r.stderr}")
     have = try_func.object_words(out / "base.o", args.name)
-    want = try_func.target_words(asm)
+    want = try_func.target_words(target, vram, size)
     diffs, shape = try_func.score(have, want)
     if not given:
         err = parser.check(expand_perm(base))
