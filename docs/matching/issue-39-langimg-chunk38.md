@@ -102,7 +102,7 @@ global (`gMr3SetupStaticUsers`).
 - `RaceEntryHitWalls` matches: the bike's front and back contact points
   (0x234 and 0x240 of its body, each shifted by 5) looked up in the body's
   two collision sets with chunk_04's `CollPosMove`, the hits' normals
-  fetched, and chunk_10's `MotoHitWall` called with the four vectors by
+  fetched, and chunk_10's `CobjetMotoHumain::HitWall` called with the four vectors by
   value; tried again once when that call returns non-zero (and the
   bike's byte at 0x188 is clear). Three things made it
   match:

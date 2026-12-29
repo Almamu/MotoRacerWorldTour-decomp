@@ -34,9 +34,10 @@ public:
   s8 m_landed;        // landed (chunk_44)
   u8 m_wallHitVolume; // an impact's sound volume (0-255; chunk_46 plays and
                       // clears it), from the wall hit's speed
-  u8 m_bumpVolume;    // a bump's volume (MotoSetHitVelocity: the speed lost)
-  u8 m_landVolume;    // a landing's volume (MotoLanding, by the takeoff slope);
-                      // chunk_46 only clears it
+  u8 m_bumpVolume;    // a bump's volume (CobjetMotoHumain::SetHitVelocity: the
+                      // speed lost)
+  u8 m_landVolume;    // a landing's volume (CobjetMotoHumain::Landing, by the
+                      // takeoff slope); chunk_46 only clears it
   u8 m_5F;            // m_5F and m_60: only cleared, and m_5F copied to m_60
   u8 m_60;            // only written, never read
   s8 m_justPlaced;    // just put back or placed (chunk_38): its collision
@@ -61,17 +62,20 @@ public:
   int m_barAngle; // and as the model shows it, eased after it (its channel, the
                   // cockpit's bar)
   int m_frontWheelAngle; // the wheels' turns, the model's wheels spun by them
-                         // (MotoPoseParts)
+                         // (CobjetMotoHumain::PoseParts)
   int m_frontWheelRate;  // the forward speed over the front wheel's radius
   int m_rearWheelAngle;
   int m_rearWheelRate; // m_wheelSpeed over the back wheel's radius
-  int m_wheelSpeed; // the drive wheel's speed (MotoMatchEngineSpeed takes the
-                    // engine's from it)
-  int m_sinceCrash; // ms since it crashed or was put back (no crash in the
-                    // first 2-3 s)
-  int m_sinceHit;   // ms since its last impact (MotoHitWall)
-  short m_spinTime; // an impact's spin (MotoImpactSpin): the ms left, from 1000
-  short m_spin;     // and the turn left, spent into m_yaw (MotoSpinStep)
+  int m_wheelSpeed;    // the drive wheel's speed
+                       // (CobjetMotoHumain::MatchEngineSpeed takes the engine's
+                       // from it)
+  int m_sinceCrash;    // ms since it crashed or was put back (no crash in the
+                       // first 2-3 s)
+  int m_sinceHit;      // ms since its last impact (CobjetMotoHumain::HitWall)
+  short m_spinTime; // an impact's spin (CobjetMotoHumain::ImpactSpin): the ms
+                    // left, from 1000
+  short m_spin;     // and the turn left, spent into m_yaw
+                    // (CobjetMotoHumain::SpinStep)
   int m_accel;
   int m_yawOffset; // added to m_ry (the human's lean kick, the AI's lean),
                    // spent into its yaw by a wall hit
@@ -107,8 +111,8 @@ public:
   s8 m_far; // far from the player's bike, ahead or behind (MotoAi::PickLane):
             // the AI's passes skip it
   s8 m_14E; // only cleared; m_far without it holds the rider's pose (chunk_38)
-  s8 m_offRoad; // the ground under it by its grip (MotoSurfaceGrip): 0 the
-                // road, 1-3 off it
+  s8 m_offRoad; // the ground under it by its grip
+                // (CobjetMotoHumain::SurfaceGrip): 0 the road, 1-3 off it
   u8 m_lastRearSurface; // the surface under the back wheel in the last frame
   u8 m_pad151[0x3];
   int m_groundPitch;    // the ground's slope between the wheels (radians, 4.12)

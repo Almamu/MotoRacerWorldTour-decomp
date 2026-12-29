@@ -871,7 +871,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
   s = b->m_bike;
   Mr3PlaceOnGrid(o, b, n, k);
   if ((int)(b->m_flags << 26) >> 27 == 1) {
-    MotoReset((CobjetMotoHumain *)s);
+    ((CobjetMotoHumain *)s)->Reset();
   } else if ((int)(b->m_flags << 26) >> 27 == 2) {
     ((MotoAi *)s)->Reset(o);
   }

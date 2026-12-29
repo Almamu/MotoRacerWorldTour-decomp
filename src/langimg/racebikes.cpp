@@ -113,9 +113,9 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
       s->m_motor->m_setup = 1;
       s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
     }
-    MotoReset(s);
-    MotoSetMotor(s);
-    MotoPlace(s);
+    s->Reset();
+    s->SetMotor();
+    s->Place();
     r = 1;
   }
   return r;
@@ -139,7 +139,7 @@ int Mr3PlaceBike(CModuleMr3 *o, int k) {
       ((MotoAi *)s)->UpdateMatrix();
     } else if (kind == 1) {
       ok = 1;
-      MotoPlace(s);
+      s->Place();
     }
   }
   return ok;
@@ -187,7 +187,7 @@ void RaceEntryControls(CModuleMr3 *o_p, int *f_p, RaceEntry *b_p) {
   do {
     *(volatile int *)&o->m_race->m_kind;
   } while (0);
-  MotoSetFrameTime(BIKE38(b), gTimerFrameMs);
+  (BIKE38(b))->SetFrameTime(gTimerFrameMs);
 }
 
 int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
@@ -428,23 +428,23 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       Vector3 *n;
 
       RaceEntryControls(o, (int *)m->m_state, b);
-      MotoFrameStart(m);
+      m->FrameStart();
       c = (BikeControls *)b->m_controls;
-      MotoDriveStep(m, -c->m_throttle, c->m_throttleAxis);
-      MotoGravity(m);
-      MotoSteer(m, c->m_steer, c->m_steerAxis);
-      MotoGroundForce(m);
-      MotoAirDrag(m);
-      MotoSprings(m);
-      MotoGroundDrag(m);
-      MotoSteerHeading(m);
-      func_8002A260(m);
-      MotoSpinStep(m);
-      MotoVelocityStep(m);
-      MotoMove(m);
+      m->DriveStep(-c->m_throttle, c->m_throttleAxis);
+      m->Gravity();
+      m->Steer(c->m_steer, c->m_steerAxis);
+      m->GroundForce();
+      m->AirDrag();
+      m->Springs();
+      m->GroundDrag();
+      m->SteerHeading();
+      m->StepAfterHeading();
+      m->SpinStep();
+      m->VelocityStep();
+      m->Move();
       k7 = c->m_pitch;
-      MotoAirPitch(m, k7, c->m_pitchAxis);
-      MotoAccelPitch(m);
+      m->AirPitch(k7, c->m_pitchAxis);
+      m->AccelPitch();
       front = m->m_frontWheel;
       VecShr(&front, 5);
       back = m->m_rearWheel;
@@ -522,16 +522,16 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
         CollPosMove(m->m_bodyColl, &at);
       }
       m->m_justPlaced = 0;
-      MotoGroundContacts(m, &front, &nf, &back, &nb);
-      MotoSuspensionPitch(m);
-      func_8002FF34(m);
-      MotoPitchStep(m);
-      MotoLanding(m, k7, c->m_pitchAxis);
-      MotoLimitStep(m);
-      MotoSurfaceGrip(m);
-      MotoGearbox(m);
-      MotoPoseParts(m, b, 1);
-      MotoFrameEnd(m);
+      m->GroundContacts(&front, &nf, &back, &nb);
+      m->SuspensionPitch();
+      m->StepBeforePitch();
+      m->PitchStep();
+      m->Landing(k7, c->m_pitchAxis);
+      m->LimitStep();
+      m->SurfaceGrip();
+      m->Gearbox();
+      m->PoseParts(b, 1);
+      m->FrameEnd();
       o->m_race->m_replayFlags &= ~1;
       {
         Race *r = o->m_race;
@@ -591,7 +591,7 @@ int RaceEntryHitWalls(CModuleMr3 *o, RaceEntry *b) {
         goto out;
       }
       {
-        int v = MotoHitWall(m, i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
+        int v = m->HitWall(i >= 0, j >= 0, n0, n1, p0, p1, 0x333);
 
         if (b->m_crashStart || !v || again) {
           goto out;
@@ -1769,7 +1769,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     o->m_crashAsk = 0;
     v = d->m_baseVelocity;
     if (d->m_human) {
-      MotoCrash((CobjetMotoHumain *)d, 0);
+      ((CobjetMotoHumain *)d)->Crash(0);
     } else {
       ((MotoAi *)d)->Crash();
     }
@@ -1821,7 +1821,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         d = o->m_bike;
         o->m_crashAsk = 0;
         if (d->m_human) {
-          MotoCrash((CobjetMotoHumain *)d, 0);
+          ((CobjetMotoHumain *)d)->Crash(0);
         } else {
           ((MotoAi *)d)->Crash();
         }
@@ -2795,7 +2795,7 @@ void RaceEntryCrashEnd(RaceEntry *b) {
         }
       }
     }
-    MotoPutBack((CobjetMotoHumain *)m);
+    ((CobjetMotoHumain *)m)->PutBack();
     if (ok && gRace) {
       b->m_bike->m_justPlaced = 1;
     }
@@ -2940,13 +2940,13 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   if (m->m_human == 0) {
     ((MotoAi *)m)->SetHitVelocity(&a, hit);
   } else {
-    MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
+    ((CobjetMotoHumain *)m)->SetHitVelocity(&a, hit);
   }
   if (o) {
     if (*(s8 *)&o->m_human == 0) {
       ((MotoAi *)o)->SetHitVelocity(&h, hit2);
     } else {
-      MotoSetHitVelocity((CobjetMotoHumain *)o, &h, hit2);
+      ((CobjetMotoHumain *)o)->SetHitVelocity(&h, hit2);
     }
   }
 }

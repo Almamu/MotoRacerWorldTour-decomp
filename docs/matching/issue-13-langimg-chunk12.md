@@ -3,7 +3,7 @@
 Bike methods (chunk_09): running into the back of another bike, a push
 sideways, the motion's two limits from the motor, and larger ones.
 0x800297B4-0x8002B800, in three files since wave 6: `chunk_12.cpp`
-(`MotoSlipstream`), `chunk_12b.cpp` (`MotoGroundDrag`, built with
+(`CobjetMotoHumain::Slipstream`), `chunk_12b.cpp` (`CobjetMotoHumain::GroundDrag`, built with
 `-fno-gcse`) and `chunk_12c.cpp` (the rest).
 
 11 functions: 7 match, 4 are parked.
@@ -18,23 +18,23 @@ checks, no small globals (`langimg.chunk_12_*`). chunk_12b adds
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoSlipstream` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
-| `MotoGroundDrag` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
-| `func_8002A260` | matches | empty |
-| `MotoTurnMove` | matches | a push sideways, scaled by `m_3AC` |
-| `MotoSteer` | matches | one of two setups by the motor's flags, then a third call |
-| `MotoMove` | matches | the speed's vector scaled and passed to the motions |
-| `MotoAirPitch` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
-| `MotoSprings` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
-| `MotoSuspensionTravel` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
-| `MotoGroundForce` | matches | the slope's pull (group 1n) |
-| `MotoResetSuspension` | matches | the motions' limits from the motor |
+| `CobjetMotoHumain::Slipstream` | matches | slowing behind another bike (recursive, once, the other way round): the second dot product through `abs()` (wave 4) |
+| `CobjetMotoHumain::GroundDrag` | matches | the bike's drag on the ground (rolling, slip, grip by the motor's kind) (chunk_12b, wave 4 group 1f) |
+| `CobjetMotoHumain::StepAfterHeading` | matches | empty |
+| `CobjetMotoHumain::TurnMove` | matches | a push sideways, scaled by `m_3AC` |
+| `CobjetMotoHumain::Steer` | matches | one of two setups by the motor's flags, then a third call |
+| `CobjetMotoHumain::Move` | matches | the speed's vector scaled and passed to the motions |
+| `CobjetMotoHumain::AirPitch` | matches | the lean from the steering, wrapped within the motor's limit: the step's product and quotient in `g`, added as it is stored (group 1t) |
+| `CobjetMotoHumain::Springs` | matches | the springs: the bike's kind read again before each test, gcse's partial redundancy keeping one load (group 1ag) |
+| `CobjetMotoHumain::SuspensionTravel` | matches | a wheel's suspension travel: its speed limited, then its range (group 1) |
+| `CobjetMotoHumain::GroundForce` | matches | the slope's pull (group 1n) |
+| `CobjetMotoHumain::ResetSuspension` | matches | the motions' limits from the motor |
 
 The bike's header gained its position (0x64), its velocity (0x11C) and
 the fields these read; `m_59` is signed (`lb`).
 
-Fourth pass: `MotoMove` and `MotoAirPitch` written and parked. For
-`MotoAirPitch` the shapes that mattered were the builtin `abs` (a copy,
+Fourth pass: `CobjetMotoHumain::Move` and `CobjetMotoHumain::AirPitch` written and parked. For
+`CobjetMotoHumain::AirPitch` the shapes that mattered were the builtin `abs` (a copy,
 then `negu`), the target picked with `g = 0; if (steer > 0) ... else if
 (steer < 0) ...` (a ternary became `sra`/`andi`), the clamp into a
 temporary laid out with its `else` first, and the two wrap loops written as
@@ -42,18 +42,18 @@ temporary laid out with its `else` first, and the two wrap loops written as
 header gained the bike's 0x3A4, 0x40D, 0x411 and 0x43D and the motor's
 `short` at 0x14C and `int` at 0x15C.
 
-Fifth pass: `MotoMove` matches, found by the permuter: it calls
+Fifth pass: `CobjetMotoHumain::Move` matches, found by the permuter: it calls
 chunk_68's `VecSubTo` (a - b) through a declaration returning nothing.
 The definition returns its first argument, and declared so (as in
 `cobjet.h`) the last copy's registers came out swapped. The call goes
 through `VecSubToV`, a `void` declaration of the same symbol
 (`__asm__("VecSubTo")`), so the header and the definition stay as
 they are. The same for `VecPerpY`, which only this file calls,
-declared `void` here: `MotoTurnMove` went from 31 off to 24.
+declared `void` here: `CobjetMotoHumain::TurnMove` went from 31 off to 24.
 
 ## Sixth pass
 
-`MotoSprings`, the springs, is written as a first draft and parked (197
+`CobjetMotoHumain::Springs`, the springs, is written as a first draft and parked (197
 of 288 off, mostly the same code shifted by register moves): each wheel's
 stiffness and damping (the motor's values at 0xE0/0xE4 and 0xE8/0xEC,
 raised by its tuning entry at 0x185), two thirds of it for a slow bike
@@ -64,12 +64,12 @@ short at 0x4FA.
 
 ## Near-misses pass
 
-- `MotoTurnMove` matches, from 24 off: the length's absolute value through
+- `CobjetMotoHumain::TurnMove` matches, from 24 off: the length's absolute value through
   `abs()` (it branches on the variable itself, as the original), where the
   `IABS` macro copied it first, and the vector copied back with
   `VecCopyL` (all three loads first) instead of a struct assignment.
 
-## Group 1: `MotoSuspensionTravel`
+## Group 1: `CobjetMotoHumain::SuspensionTravel`
 
 Matches: a wheel's suspension travel (the front's in the bike's
 `m_5D0->m_1C`, the rear's in `m_20`) from the wheel's height, for some
@@ -87,21 +87,21 @@ instructions are missing.
 ## Wave 3, group 1
 
 `VecNegTo` (chunk_68's `d = -s`, returning `d`) is declared now:
-`MotoSprings` called it undeclared. Its count is unchanged (197 off).
+`CobjetMotoHumain::Springs` called it undeclared. Its count is unchanged (197 off).
 
-## Wave 4, group 1: `MotoSlipstream`
+## Wave 4, group 1: `CobjetMotoHumain::Slipstream`
 
 Matches with the second dot product taken as `t = abs(VecDotShift(...))`.
 Written `if (t < 0) t = -t;`, GCC copied the call's result out of `$v0`
 before negating it, which moved every instruction after it by one; the
 builtin negates it in place, as the original.
 
-`MotoAirPitch`: the permuter put the product `g * a` in an inline
+`CobjetMotoHumain::AirPitch`: the permuter put the product `g * a` in an inline
 (`a = Mul(g, a)`), which gives the original's `mult` operand order; the
 count stays at 13 (the abs value and the lean in each other's registers),
 so it isn't kept.
 
-## Wave 4, group 1b: `MotoAirPitch`
+## Wave 4, group 1b: `CobjetMotoHumain::AirPitch`
 
 13 to 12 off with two permuter finds: the step's quotient into `g` and the
 new angle into `a` before the store (`g = a / 127; b->m_43D = 0; a = c +
@@ -112,9 +112,9 @@ operand orders, `a *= g`, `g -= c; g /= 32`, and the three temporaries in
 the dead `i`, `f` or `steer` in turn; swap, split and do-while sweeps;
 6,700 more permuter iterations.
 
-## Wave 6, group 1d: `MotoGroundDrag` written, chunk_12 cut
+## Wave 6, group 1d: `CobjetMotoHumain::GroundDrag` written, chunk_12 cut
 
-`MotoGroundDrag` (585 instructions, untouched before) is the bike's drag on
+`CobjetMotoHumain::GroundDrag` (585 instructions, untouched before) is the bike's drag on
 the ground: the rolling resistance (the motor's 0x15A, three times off the
 ground) and the slip's share added to 0x308, then the grip's to 0x300 by
 the motor's kind: interpolated between the motor's ends at 0x104 and 0x10C
@@ -126,9 +126,9 @@ owner fall (`m_187 = -4`). Written from m2c, it came to 216 off, then:
   register from the first test to the second, which the original loads
   again (with `xori`/`andi` for `~m_20 & 1`). 290 to 130 off, and the
   function's size right. Of chunk_12's other functions only
-  `MotoMove` changes with the flag (compiled both ways and compared),
+  `CobjetMotoHumain::Move` changes with the flag (compiled both ways and compared),
   so the chunk is cut on both sides of the function: chunk_12b with the
-  flag, chunk_12c from `func_8002A260` on without it.
+  flag, chunk_12c from `CobjetMotoHumain::StepAfterHeading` on without it.
 - **The ramp's two arms with a `goto` to the shared tail**: `if (flag) +=;
   else if (0x29A > 0) -=; else goto still;` then the clamp, as the
   original's block order; `if (flag || 0x29A > 0)` with the `+=`/`-=`
@@ -144,7 +144,7 @@ pointers' setups (`&b->m_330`, `&b->m_2A0` in `$s3`/`$s2`) where the
 original has it before, and in kind 1's third branch the motor and the
 speed take `$a3`/`$t0` the other way round.
 
-## Wave 7, group 1e: `MotoGroundDrag` (2 runs to none)
+## Wave 7, group 1e: `CobjetMotoHumain::GroundDrag` (2 runs to none)
 
 The load out of place was the other way round from wave 6's note (the
 comparison's left column is the build's): GCC set `&b->m_330` before
@@ -156,7 +156,7 @@ registers swapped (`$s2`/`$s3`) and kind 1's motor pointer in `$a3`
 where the original has `$a1` (and the registers after it). The permuter
 found nothing in 6000 iterations.
 
-## Wave 4, group 1f: `MotoGroundDrag` matches
+## Wave 4, group 1f: `CobjetMotoHumain::GroundDrag` matches
 
 From 32 off (registers only) in two steps:
 - **The two pointers declared bare and set after the declarations**
@@ -167,7 +167,7 @@ From 32 off (registers only) in two steps:
   kind 1's first branch, `$t0` in the second, `$a0` in the other kinds',
   `$v0` in the ramp's blend. Block-local pointers in each (27 to 0).
 
-## Wave 9, group 1m: `MotoAirPitch` (still 12)
+## Wave 9, group 1m: `CobjetMotoHumain::AirPitch` (still 12)
 
 `tools/regprio.py` shows why the input's magnitude (`a`, abs) and the
 angle (`c`) are swapped: `a` (9 refs, live 25) outranks `c` (3 refs, live
@@ -178,7 +178,7 @@ quotient) already holds `$v1` there, which global alloc then avoids for
 at the function's top reused in the other branch or for the tail's `d`,
 `abs` of a copy (12 to 22).
 
-## Group 1n: `MotoGroundForce` matches (from 167 off, 50 aligned)
+## Group 1n: `CobjetMotoHumain::GroundForce` matches (from 167 off, 50 aligned)
 
 From the first draft, five plain changes:
 - **`on = 1` in each arm** of the mode's normal copies (`if (m->m_18) {
@@ -199,7 +199,7 @@ From the first draft, five plain changes:
   not the `f` reused later for the force): it takes the original's
   `$v0`, and the function matches.
 
-## Group 1n: `MotoSprings` (still 197 off, 42 aligned)
+## Group 1n: `CobjetMotoHumain::Springs` (still 197 off, 42 aligned)
 
 What the original shows after the first wheel: `kind` is reloaded
 (`lbu $t0`) and sign-extended once into `$t1` (`sll`/`sra`), and that
@@ -214,7 +214,7 @@ register across the blocks, where the original redoes the shift. `m`'s
 copies (`addu $t1, $a3` at the top) differ as well. Not tried: `kind`
 as an `int`, and `m` not reassigned in the middle.
 
-## Group 1o: `MotoSprings` (197 to 58 off, 42 to 23 aligned)
+## Group 1o: `CobjetMotoHumain::Springs` (197 to 58 off, 42 to 23 aligned)
 
 Without the reload of `kind` in the `m_10` branch (`kind = b->m_58;` after
 the push; `m = b->m_5CC;` stays) it drops to 58 off: the rest of the
@@ -229,7 +229,7 @@ damping `$t0`), and the sign extension of `kind` (`sll`/`sra` into `$t1`,
 read by the outer `if` and the `== 2` test), which GCC folds into a test of
 the byte itself. A signed copy `sk` in those two tests: 29 aligned.
 
-## Group 1p: `MotoSprings` (still 58 off, 23 aligned, rotated off)
+## Group 1p: `CobjetMotoHumain::Springs` (still 58 off, 23 aligned, rotated off)
 
 With the reload of `kind` after the push (`kind = b->m_58;` after the
 `+=`; before it CSE drops it), 42 aligned: GCC then loads the first
@@ -239,7 +239,7 @@ On top of that, a signed copy `sk` in the outer `if` and the `== 2` test
 (57), in all three tests (44), as an `s8` (54), `kind` as an `int` (52)
 and `m` loaded before `kind` (42) were no better.
 
-## Group 1r: `MotoAirPitch` (still 12)
+## Group 1r: `CobjetMotoHumain::AirPitch` (still 12)
 
 The product into a new variable (`p = g * a; g = p / 127;`), the angle
 read first, through an inline accessor, `g -= c; g /= 32;`, and a grid of
@@ -252,7 +252,7 @@ longer life, past the division; the angle then takes `$a1` for `$v1`,
 with the quotient's sign in `$v1`. Not kept (a workaround that doesn't
 match).
 
-## Group 1s: `MotoAirPitch` (still 12)
+## Group 1s: `CobjetMotoHumain::AirPitch` (still 12)
 
 Why the angle can't have `$v1` (dumps from `tools/regprio.py --keep`):
 the quotient's sign (`sra 31` of the product) is a pseudo local to the
@@ -270,7 +270,7 @@ product is local and the `mult` has the original's operand order (`g`,
 dead-zone test and the product on `abs(steer)` twice, the tail's clamp
 `e` sharing `a`'s variable (22), and single flags.
 
-## Group 1t: `MotoAirPitch` matches
+## Group 1t: `CobjetMotoHumain::AirPitch` matches
 
 The product, its quotient and the difference are one variable, the sum
 not stored in a variable at all:
@@ -289,7 +289,7 @@ tries all kept a separate statement for the product (`a = g * a;`) or
 for the sum (`a = c + g;`), which ties the product's or the sum's
 register to `a`.
 
-## Group 1u: `MotoSprings` (still 58 off, 23 aligned)
+## Group 1u: `CobjetMotoHumain::Springs` (still 58 off, 23 aligned)
 
 The first wheel's `m` copy (`addu $t1, $a3` in the `m_14` test's delay
 slot): with the wheel's block reading `b->m_5CC` again (`if
@@ -306,12 +306,12 @@ built); `m` set in the block, before or after `mo`, 41.
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `MotoSprings` (chunk_12c): 23 to 20 aligned (58 to 167 by
+- `CobjetMotoHumain::Springs` (chunk_12c): 23 to 20 aligned (58 to 167 by
   position): `r = s * c` in a `do`.
 
 ## Group 1y: hand edits on the swept source
 
-- `MotoSprings` (20 aligned, 167 by position): the original tests the
+- `CobjetMotoHumain::Springs` (20 aligned, 167 by position): the original tests the
   sign-extended kind (`sll`/`sra` into `$t1`, kept for the `== 2` test
   inside) and reloads `b->m_58` after the first push's store; ours tests
   the byte itself (`do_jump` drops a widening cast's extension).
@@ -321,7 +321,7 @@ stores or loads with no call between them).
   54 aligned: the shifted value is then CSE'd into the `== 3` tests,
   which the original recomputes. Not kept.
 
-## Group 1af: chunk_12c's `MotoSprings` (20 to 9 aligned, the permuter)
+## Group 1af: chunk_12c's `CobjetMotoHumain::Springs` (20 to 9 aligned, the permuter)
 
 The permuter (`-j1`, 850 to 705 in twelve minutes) dropped the
 `m = b->m_5CC;` after the kind 3 push and read `b->m_5CC` in the rear
@@ -339,7 +339,7 @@ again (5 aligned, but 285 built: the original's sign extension goes) and
 the rear wheel's stiffness term in a variable of its own (9 aligned);
 neither kept.
 
-## Group 1ag: chunk_12c's `MotoSprings` matched
+## Group 1ag: chunk_12c's `CobjetMotoHumain::Springs` matched
 
 The missing instruction was the original's second `lbu` of the kind
 (0x58), after the damping's `+= r / 4096` and only on that path: gcse's

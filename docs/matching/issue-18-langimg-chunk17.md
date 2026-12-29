@@ -60,7 +60,7 @@ global (`gCockpitBlink`).
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoUpdateObject` | matches | the bike's state for the frame |
+| `CobjetMotoHumain::UpdateObject` | matches | the bike's state for the frame |
 | `MatRotationSV_17`, `MatRotationSV_17b` | match | a vector's shorts passed on |
 | `CockpitReset` | matches | the view reset |
 | `CockpitUpdate` | matches | the view each frame (Group 2d, wave 4: the digit's index decremented at the loop's start, the blink as `&&`) |
@@ -103,10 +103,10 @@ position's copy and the matrix's scaling read through pointers (225 off).
 
 ## Group 2, wave 3
 
-`MotoUpdateObject` (383 instructions, untouched before) is written and
+`CobjetMotoHumain::UpdateObject` (383 instructions, untouched before) is written and
 parked, 101 off with 5 opcode runs out of place. It's the bike's
 (chunk_09's `Bike`) state for the frame, called last by chunk_09's
-`MotoFrameEnd`: position and speeds copied from the frame's motion and
+`CobjetMotoHumain::FrameEnd`: position and speeds copied from the frame's motion and
 scaled down by `VecShr`, the engine speed scaled by the race's
 factor at 0x470 (three `MULSHIFT`s), two flags from the motion, the gear
 shown, the engine speed between the motor's lowest and its top (or the
@@ -191,7 +191,7 @@ functions start from. What it took:
 ## Group 2b, wave 4: a flag lead
 
 A sweep of the parked functions with `--cflags=-fno-gcse` and
-`-fno-rerun-cse-after-loop`: `MotoUpdateObject` goes from 101 to 50 off with
+`-fno-rerun-cse-after-loop`: `CobjetMotoHumain::UpdateObject` goes from 101 to 50 off with
 `-fno-gcse` (registers in a few places: the angle's factor, a copied
 vector's pointers, the clamp loop's order); the others here are further
 off with either. If it is brought to a match, the chunk can be cut after
@@ -213,7 +213,7 @@ first and overrode it).
 
 ## Group 2i, wave 4
 
-`MotoUpdateObject` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
+`CobjetMotoHumain::UpdateObject` from 101 to 46 off: `sp = 0x3243` in a `do { } while (0)`
 (54 of it) and `cur` read after `lo`, found by a greedy
 `tools/sweep.py` pass. Still parked: the short angle's loop and the
 factor's copy.
@@ -235,11 +235,11 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `EnvMapSetMatrix(&gEnvMapIndex)` (5 fewer aligned), but the original stores
   it before the call: dropped. Moving that store among the three before
   the call changes nothing.
-- `MotoUpdateObject`: no variant better (46/37).
+- `CobjetMotoHumain::UpdateObject`: no variant better (46/37).
 
 ### Second batch
 
-- `MotoUpdateObject`: 46/37 -> 35/26. The engine speed's interpolation in
+- `CobjetMotoHumain::UpdateObject`: 46/37 -> 35/26. The engine speed's interpolation in
   the original's load order, the motor, `m_2BC` and `m_12E` read into
   locals in that order before the motor's `m_26`, and the divisor written
   `cur + (0x1000 - lo)` (as `cur + 0x1000 - lo` GCC folds it to `cur -
@@ -252,7 +252,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 ## Group 2k
 
-`MotoUpdateObject`: 35/22 -> 34/21 aligned, the matrix's translation read
+`CobjetMotoHumain::UpdateObject`: 35/22 -> 34/21 aligned, the matrix's translation read
 from `&b->m_64` (the original loads `0x64($s0)`, not through `pos`).
 The short angle's loop, looked at again with `-dj -ds -dL` dumps:
 
@@ -282,12 +282,12 @@ The short angle's loop, looked at again with `-dj -ds -dL` dumps:
 
 ## Group 2l, wave 4
 
-`tools/try_func.py --fields` on both parked functions: `MotoUpdateObject`
+`tools/try_func.py --fields` on both parked functions: `CobjetMotoHumain::UpdateObject`
 the same; `CockpitDraw`'s differences are the matrix's scaling read
 through a pointer to `out` (offsets 2 to 0x10 from `$s0`), not wrong
 members.
 
-- `MotoUpdateObject`: 34/21 -> 20/20. The short angle's first loop written
+- `CobjetMotoHumain::UpdateObject`: 34/21 -> 20/20. The short angle's first loop written
   like the second (`while (*a > sp && n < 100)`) through `short *a =
   &b->m_72;`, and `sp = 0x3243;` without its `do { } while (0)`: the
   original reloads the angle with `lhu` at the loop's top, where through
@@ -302,7 +302,7 @@ members.
 
 ### Second batch
 
-- `MotoUpdateObject`: 20/20 -> 4/4. `Scale17(b, b->m_470)` written out as
+- `CobjetMotoHumain::UpdateObject`: 20/20 -> 4/4. `Scale17(b, b->m_470)` written out as
   three `MULSHIFT(b->m_1xx, b->m_470, 12)` lines: the original copies
   the factor for the second and third products and keeps the shift in one
   register, as GCC does with the inline gone. Left: the 2 pi loop's
@@ -311,7 +311,7 @@ members.
 
 ## Group 2m, wave 4
 
-- `MotoUpdateObject` matches. The first loop subtracts `sp * 2` in its body
+- `CobjetMotoHumain::UpdateObject` matches. The first loop subtracts `sp * 2` in its body
   (`b->m_72 -= sp * 2;`, through the field, no pointer and no `t`): the
   loop's top is a join, so the body's block doesn't know `sp` is
   0x3243; loop.c hoists the product, and the CSE pass after the loop

@@ -31,7 +31,7 @@ struct MotorSetup {
   u8 m_wheel;
   u8 m_engine;
   u8 m_tyres;      // 0-2 (the menus' TiresType): grip while new or once warm
-                   // (MotoTyreWear)
+                   // (CobjetMotoHumain::TyreWear)
   u8 m_suspension; // 0-2: the springs' stiffness and damping raised (chunk_15)
 };
 // What ApplySetup builds a motor from (the motor's tail, at 0x174)
@@ -82,17 +82,17 @@ struct Motor {
   int m_powerLo, m_powerLoSlope; // 0x10: the power below m_peakRpm: a line, lo
                                  // + rpm * slope
   int m_powerHi, m_powerHiSlope; // 0x18: and above it
-  // 0x20: bit 0 the lean kick (MotoTurn) and the turn slowed while leaning;
-  // bits 1-3 read only as switches of the physics; bit 4: the steering
-  // reverses at once on kind 1 too (MotoSteerDigital)
+  // 0x20: bit 0 the lean kick (CobjetMotoHumain::Turn) and the turn slowed
+  // while leaning; bits 1-3 read only as switches of the physics; bit 4: the
+  // steering reverses at once on kind 1 too (CobjetMotoHumain::SteerDigital)
   int m_flags;
   s8 m_kind;           // 0x24: its kind
   s8 m_gears;          // 0x25
   short m_idle;        // 0x26: the idle engine speed (the torque's lowest)
   int m_topSpeed;      // 0x28: the top road speed
   int m_power0;        // 0x2C: the power curve's points: at 0 rpm,
-  int m_engineInertia; // the engine's (MotoEngineSpeedStep), more through the
-                       // clutch
+  int m_engineInertia; // the engine's (CobjetMotoHumain::EngineSpeedStep), more
+                       // through the clutch
   int m_redline;       // the redline, in rpm
   int m_powerRedline;  // at the redline
   int m_peakRpm;       // and at its peak, in rpm (between them, the two lines)
@@ -100,12 +100,14 @@ struct Motor {
   int m_driveInertia; // the drive's at the wheel: the wheel's speed changes by
                       // the drive over it; through the clutch, the engine's
   int m_boostPitch;   // added to the acceleration pitching the bike while it
-                      // boosts (up to it; MotoAccelPitch)
-  // 0x4C: two uses that don't tell one name: MotoSimpleDrive's forward force,
-  // and kind 1's sideways speed past which a turn makes it slide (MotoTurn)
+                      // boosts (up to it; CobjetMotoHumain::AccelPitch)
+  // 0x4C: two uses that don't tell one name: CobjetMotoHumain::SimpleDrive's
+  // forward force, and kind 1's sideways speed past which a turn makes it slide
+  // (CobjetMotoHumain::Turn)
   int m_4C;
-  int m_boostForce;     // 0x50: MotoSimpleDrive's forward force while boosting
-  int m_horsepower;     // the peak power in hp (x 736 for watts)
+  int m_boostForce; // 0x50: CobjetMotoHumain::SimpleDrive's forward force while
+                    // boosting
+  int m_horsepower; // the peak power in hp (x 736 for watts)
   int m_tractionMargin; // 0x58: the drive let through over the traction limit
   int m_tractionCut;    // and the share of the rest cut
   u8 m_60[2];
@@ -118,8 +120,8 @@ struct Motor {
   int m_gravity;    // and in m/s/s (x 9.8)
   int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
   // The suspension: each wheel's travel range, its half (the travel's zero is
-  // the wheel at half of it: MotoSuspensionTravel), and how far under the
-  // range's top the travel stops
+  // the wheel at half of it: CobjetMotoHumain::SuspensionTravel), and how far
+  // under the range's top the travel stops
   int m_frontTravelRange;
   int m_rearTravelRange;
   int m_frontTravelHalf;
@@ -132,8 +134,9 @@ struct Motor {
   int m_rearTravelTopGap;
   int m_extendRate;   // the travel's speed limits, extending
   int m_compressRate; // and compressing
-  // The rider's pose (MotoPoseParts): the rear travel its swing arm turns
-  // from, the front travel its body moves from, and the arm's turn per travel
+  // The rider's pose (CobjetMotoHumain::PoseParts): the rear travel its swing
+  // arm turns from, the front travel its body moves from, and the arm's turn
+  // per travel
   int m_rearPoseTravel;
   int m_frontPoseTravel;
   int m_rearPoseScale;
@@ -144,40 +147,43 @@ struct Motor {
                       // axis, and m_cogHeight (Motor::Init)
   int m_bodyLength;
   int m_cogOffset;
-  int m_maxSteer;      // the handlebar's angle at full lock
-  int m_grip;          // the grip's factor on the road (MotoSurfaceGrip)
+  int m_maxSteer; // the handlebar's angle at full lock
+  int m_grip; // the grip's factor on the road (CobjetMotoHumain::SurfaceGrip)
   int m_gripFadeSpeed; // the speed it fades to 0 at (0: it doesn't)
   int m_looseGrip;     // and on loose ground (or braking fast, kind 1)
-  short m_maxLean;     // the lean at full turn, and its limit (MotoTurn)
+  short m_maxLean;     // the lean at full turn, and its limit
+                       // (CobjetMotoHumain::Turn)
   short m_hudTopSpeed; // the HUD's speed scaled to it (when set)
-  // MotoSteerDigital: the steering rate's gain per 10 ms, its limit, and the
-  // lowest rate it centres at (all in 1/256ths)
+  // CobjetMotoHumain::SteerDigital: the steering rate's gain per 10 ms, its
+  // limit, and the lowest rate it centres at (all in 1/256ths)
   int m_steerAccel;
   int m_steerRateMax;
   int m_steerReturn;
   int m_steerScale; // the steering's input scaled by it
-  // MotoTurn: the turn rate (per s) at the top speed and at a stop, eased by
-  // the speed
+  // CobjetMotoHumain::Turn: the turn rate (per s) at the top speed and at a
+  // stop, eased by the speed
   short m_turnRateTop;
   short m_turnRateLow;
-  // MotoTurn: the share of the velocity turned into the heading each frame:
-  // between lo and hi by the speed (m_turnGripMid's share of the way at
-  // m_turnGripSpeed, when that is set), and while drifting
+  // CobjetMotoHumain::Turn: the share of the velocity turned into the heading
+  // each frame: between lo and hi by the speed (m_turnGripMid's share of the
+  // way at m_turnGripSpeed, when that is set), and while drifting
   int m_turnGripLo;
   int m_turnGripHi;
   short m_turnGripSpeed;
   short m_turnGripMid;
   int m_driftGrip;
-  short m_yawDamp;   // the yaw step cut by it (MotoTurn)
+  short m_yawDamp;   // the yaw step cut by it (CobjetMotoHumain::Turn)
   short m_pitchLow;  // the engine pitch's low end
   short m_pitchHigh; // and its high end
   u8 m_13E[0x2];
-  int m_brakeYawLoss;  // the brakes' force lost by turning
-  int m_leanSlowScale; // the lean scaled up by it at low speed (MotoTurn)
-  short m_mass;        // the forces divide by it
-  short m_cogHeight;   // the mass's height: the pitch's lever (MotoAccelPitch)
-                       // and its share of m_pitchInertia
-  short m_wheelbase;   // the wheels' distance
+  int m_brakeYawLoss;        // the brakes' force lost by turning
+  int m_leanSlowScale;       // the lean scaled up by it at low speed
+                             // (CobjetMotoHumain::Turn)
+  short m_mass;              // the forces divide by it
+  short m_cogHeight;         // the mass's height: the pitch's lever
+                             // (CobjetMotoHumain::AccelPitch) and its share of
+                             // m_pitchInertia
+  short m_wheelbase;         // the wheels' distance
   short m_halfWheelbase;     // and its half
   int m_traction;            // the traction limit by the weight (m_mass x 10)
   int m_brakeTop;            // the brakes' force at the top speed
@@ -187,7 +193,7 @@ struct Motor {
   int m_drag;   // the air's: times the speed squared
   u8 m_164[4];
   short m_dropLoss; // a big drop to the ground slows the bike by the drop over
-                    // it (MotoFollowGround)
+                    // it (CobjetMotoHumain::FollowGround)
   u8 m_16A[2];
   int m_usesSetup; // the setup's tyres and suspension change the physics
   int m_setup; // which of m_config's two setups: 0 the default, 1 the player's
