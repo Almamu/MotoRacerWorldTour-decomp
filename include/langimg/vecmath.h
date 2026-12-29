@@ -103,6 +103,13 @@ SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
 SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 
+// The "To" operators as void, for the callers that drop the result: a call
+// through ((VecOp3 *)VecSubTo) leaves v0 out of the caller's registers, as
+// the game's code was built (the pointer return moves them)
+typedef void VecOp3(Vector3 *d, Vector3 *a, Vector3 *b);
+typedef void VecOpK(Vector3 *d, Vector3 *s, int k);
+typedef void VecOp1(Vector3 *d, Vector3 *s);
+
 // Two inlines the game calls rather than inlines: their bodies come after
 // their callers, in langimg/vecmath_late.h, which a file using them includes
 // at its end

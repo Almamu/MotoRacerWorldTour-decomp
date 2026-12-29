@@ -85,6 +85,27 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$6", "$7")
+// The same through $v1 and $a2 (MatMul)
+#define GTE_SET_ROT_VA2(m)                                                     \
+  __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
+                   "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
+                   "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t"          \
+                   "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4"               \
+                   :                                                           \
+                   : "r"(m)                                                    \
+                   : "$3", "$6")
+// The same through two registers GCC picks, the second listed first ($v0 and
+// $v1 in VecRotate)
+#define GTE_SET_ROT_R(m)                                                       \
+  do {                                                                         \
+    int r0_, r1_;                                                              \
+    __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t"                        \
+                     "ctc2 %1, $0\n\tctc2 %0, $1\n\t"                          \
+                     "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t"        \
+                     "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4"             \
+                     : "=&r"(r1_), "=&r"(r0_)                                  \
+                     : "r"(m));                                                \
+  } while (0)
 // The rotation and translation, from a matrix's 8 words (through $v0
 // and $v1)
 #define GTE_SET_RT_V(m)                                                        \
