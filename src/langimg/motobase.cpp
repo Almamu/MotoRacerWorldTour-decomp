@@ -494,9 +494,9 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   if (lim < 0x4000) {
     lim = 0x4000;
   }
-  VecNegTo(&n, &u);
+  n.SetNeg(u);
   VecNormalize(&n);
-  VecPerpY(&side, &n);
+  side.SetPerpY(n);
   {
     int p = (VecDotFix(&n, &w) << 12) / lim;
     int q = (VecDotFix(&side, &w) << 12) / 0x3000;
@@ -577,7 +577,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       *q *= l >> 4;
       *q >>= 8;
       px = &x;
-      VecNegTo(&g, &u);
+      g.SetNeg(u);
       ((VecOp3 *)VecAddTo)(px, &g, q);
       q->Set(x);
       if (lo < len) {

@@ -327,10 +327,10 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       d2.Set(t);
       VecNormalize(&d1);
       VecNormalize(&d2);
-      VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
+      c.SetCross(d1, *(SetVec48(&u, 0, 0x1000, 0)));
       ((VecOpK *)VecShlTo)(&t, &c, 2);
       n1.Set(t);
-      VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
+      c.SetCross(d2, *(SetVec48(&u2, 0, 0x1000, 0)));
       ((VecOpK *)VecShlTo)(&t, &c, 2);
       n2.Set(t);
     }

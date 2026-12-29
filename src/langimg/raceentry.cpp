@@ -645,7 +645,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   w.vz = 0;
   pv = &v;
   px = &x;
-  VecCross(pv, &u, pw);
+  pv->SetCross(u, *pw);
   VecShrTo(px, pv, 12);
   m.m[0][0] = x.vx;
   m.m[0][1] = w.vx;

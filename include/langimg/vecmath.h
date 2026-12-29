@@ -69,14 +69,13 @@ int VecLength(Vector3 *v); // the square shifted to fit 32 bits
 Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
 Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecNegTo(Vector3 *d, Vector3 *s);
 Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b);
 Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b); // a - b
+// The cross product (4.12), still a function filling d: CrashBody::Contact's
+// second call is built for a returned pointer (by value its $v0 is free and a
+// load takes it)
 Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
-Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
 int VecDotFix(Vector3 *a, Vector3 *b);
-Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b);
 Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
@@ -88,7 +87,6 @@ SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 // the game's code was built (the pointer return moves them)
 typedef void VecOp3(Vector3 *d, Vector3 *a, Vector3 *b);
 typedef void VecOpK(Vector3 *d, Vector3 *s, int k);
-typedef void VecOp1(Vector3 *d, Vector3 *s);
 typedef void SVecOp3(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 typedef void MatOp2(MATRIX *d, MATRIX *s); // MatRotationY's
 

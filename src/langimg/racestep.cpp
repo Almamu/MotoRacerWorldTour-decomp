@@ -525,7 +525,7 @@ void CModuleMr3::BikeEffects() {
       ang = &m->m_forwardAxis;
       // dr before the call, as the original (its subu in the call's delay slot)
       dr = rev - m->m_lastForwardSpeed;
-      ((VecOp1 *)VecNegTo)(&d, ang);
+      d.SetNeg(*ang);
       c.Set(d);
       pos = &m->m_rearPos;
       vel = &m->m_lastRearPos;
@@ -635,7 +635,7 @@ void CModuleMr3::BikeEffects() {
         case 1:
         case 2:
         case 6:
-          ((VecOp1 *)VecNegTo)(&k, ang);
+          k.SetNeg(*ang);
           h.Set(k);
           if (g > 0x2000) {
             gParticles.Emit(4, pos, vel, &h, s);
