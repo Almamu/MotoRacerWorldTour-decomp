@@ -32,46 +32,6 @@
 
 extern "C" {
 
-// The MOTOS page's data (its ScenePage::m_data)
-struct Num70 {
-  u8 m_00[0x28];
-  int *m_28;
-};
-struct Dig70 {
-  u8 m_00[0x28];
-  u8 *m_28;
-};
-struct Cell70 {
-  u8 m_00[0x38];
-  short *m_38;
-};
-struct Img70 {
-  u8 m_00[0x18];
-  RECT *m_18;
-};
-struct Pic70 {
-  u8 m_00[0x20];
-  Img70 *m_20;
-  u8 m_24[0x58];
-  RECT m_7C;
-};
-struct Page70 {
-  int m_00;
-  int m_04;
-  int m_08;
-  Num70 *m_0C;
-  Num70 *m_10;
-  Dig70 *m_14[6];
-  Widget *m_2C;
-  Pic70 *m_30;
-  Cell70 *m_34[8];
-  Cell70 *m_54[8];
-  CobjetText *m_74;
-  CobjetText *m_78[4];
-  CardText *m_88;
-  CardText *m_8C;
-};
-
 extern char gCardLoadFileName[];
 extern int D_800C9C04;
 extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
@@ -606,33 +566,33 @@ void MenuMotosDraw(void) {}
 int MotosUpdate(Scene *m, ScenePage *h) {
   GameSettings *d;
   MenuVars *q;
-  Page70 *p;
+  MotosPage *p;
   int k;
   int j;
   int r;
-  Dig70 **e;
+  SceneList **e;
 
   if (strnicmp(h->m_name, gMotosPagePrefix, 5)) {
     return -1;
   }
   d = (GameSettings *)m->m_shared;
   q = (MenuVars *)(m->m_varBuf + 8);
-  p = (Page70 *)h->m_data;
+  p = (MotosPage *)h->m_data;
   k = d->m_curTrack[d->m_twoPlayers];
-  j = p->m_0C->m_28[k];
-  r = WidgetSelected(p->m_2C);
+  j = ((int *)p->m_classes->m_data)[k];
+  r = WidgetSelected(p->m_list);
   q->m_nMotos = r;
-  q->m_nMotosType = p->m_10->m_28[k];
-  e = p->m_14;
+  q->m_nMotosType = ((int *)p->m_types->m_data)[k];
+  e = p->m_digits;
   e += q->m_nMotosType * (d->m_category[d->m_twoPlayers][j] + 1);
-  p->m_78[0]->m_letters[0] = (*e)->m_28[r * 4] + '0';
-  p->m_78[0]->m_letters[1] = 0;
-  p->m_78[1]->m_letters[0] = (*e)->m_28[r * 4 + 0x20] + '0';
-  p->m_78[1]->m_letters[1] = 0;
-  p->m_78[2]->m_letters[0] = (*e)->m_28[r * 4 + 0x40] + '0';
-  p->m_78[2]->m_letters[1] = 0;
-  p->m_78[3]->m_letters[0] = (*e)->m_28[r * 4 + 0x60] + '0';
-  p->m_78[3]->m_letters[1] = 0;
+  p->m_digitTexts[0]->m_letters[0] = ((u8 *)(*e)->m_data)[r * 4] + '0';
+  p->m_digitTexts[0]->m_letters[1] = 0;
+  p->m_digitTexts[1]->m_letters[0] = ((u8 *)(*e)->m_data)[r * 4 + 0x20] + '0';
+  p->m_digitTexts[1]->m_letters[1] = 0;
+  p->m_digitTexts[2]->m_letters[0] = ((u8 *)(*e)->m_data)[r * 4 + 0x40] + '0';
+  p->m_digitTexts[2]->m_letters[1] = 0;
+  p->m_digitTexts[3]->m_letters[0] = ((u8 *)(*e)->m_data)[r * 4 + 0x60] + '0';
+  p->m_digitTexts[3]->m_letters[1] = 0;
   return j + d->m_category[d->m_twoPlayers][j] * 2;
 }
 
@@ -649,30 +609,30 @@ void MenuMotosOpen(Scene *m) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
   ScenePage *h = m->m_page;
-  Page70 *p = (Page70 *)h->m_data;
+  MotosPage *p = (MotosPage *)h->m_data;
   int y = d->m_bike[0];
   int r;
   int i;
   CobjetText *l;
   u16 v;
   RECT rc;
-  Pic70 *pic;
-  Img70 *img;
+  MotosPicture *pic;
+  MotosImage *img;
   RECT *pr;
 
   if (d->m_twoPlayers == 1) {
     if (q->m_goMotos2Mode == d->m_twoPlayers) {
-      l = p->m_74;
+      l = p->m_title;
       v = p->m_00;
     } else {
-      l = p->m_74;
+      l = p->m_title;
       v = p->m_04;
       do {
         y = d->m_bike[1];
       } while (0);
     }
   } else {
-    l = p->m_74;
+    l = p->m_title;
     v = p->m_08;
   }
   l->m_model = v;
@@ -680,24 +640,24 @@ void MenuMotosOpen(Scene *m) {
   if (r < 0) {
     return;
   }
-  WidgetSetSelected(p->m_2C, y);
-  pic = p->m_30;
+  WidgetSetSelected(p->m_list, y);
+  pic = p->m_picture;
   do {
-    img = pic->m_20;
+    img = pic->m_image;
   } while (0);
   pr = &rc;
   pr->x = 0;
   pr->y = y << 9;
   pr->w = 0;
-  *img->m_18 = rc;
+  *img->m_rect = rc;
   rc.y--;
-  pic->m_7C = rc;
+  pic->m_rect = rc;
   for (i = 0; i < 8; i++) {
-    Cell70 *a = p->m_34[i];
+    Cobjet *a = p->m_names[i];
 
-    *a->m_38 = p->m_88[r].m_text;
-    a = p->m_54[i];
-    *a->m_38 = p->m_8C[r * 8 + i].m_text;
+    *a->m_lods = p->m_nameTexts[r].m_text;
+    a = p->m_values[i];
+    *a->m_lods = p->m_valueTexts[r * 8 + i].m_text;
   }
 }
 
@@ -1001,10 +961,6 @@ void MenuSrDisp(Scene *m);
 void MenuOptionClose(Scene *m, int b);
 int DbLoad(void);
 extern int gSndPreviewStopTime;
-// A named list's entry (its 32-byte names)
-struct Item32 {
-  u8 m_00[32];
-};
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
@@ -1347,7 +1303,7 @@ void MenuWorldOpen(Scene *m) {
     r = PageFindList(n, gWorldSelWorld2Name);
   }
   if (k) {
-    y = PageFindEventSeq(n, (char *)&((Item32 *)r->m_data)[k - 1]);
+    y = PageFindEventSeq(n, ((char (*)[32])r->m_data)[k - 1]);
     SeqStart(y->m_seq, 1, 0, -1);
   } else {
     y = PageFindEventSeq(n, (char *)r->m_data);
@@ -1676,11 +1632,12 @@ char gGameModeTimeAttackName[] = "TimeAttack";
 char gGameModeSingleRaceName[] = "SingleRace";
 char gGameModeChampionshipName[] = "Championship";
 char gGameModeTrainingWithShadowName[] = "TrainingWithShadow";
-struct GameMode71 {
+// A game mode's number and name (this file's own table; no code names it)
+struct GameModeName {
   int m_id;
   char *m_name;
 };
-GameMode71 gGameModeNames[10] = {
+GameModeName gGameModeNames[10] = {
     {0, gGameModeFreeStyleName},    {1, gGameModeTrafficName},
     {2, gGameModeTrialName},        {3, gGameModeDragsterName},
     {4, gGameModeQuickArcadeName},  {5, gGameModeTrainingName},
