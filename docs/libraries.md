@@ -242,16 +242,19 @@ below); the releases' objects are a close reference for what it does.
 
 Library code is written in C from an existing decompilation of PsyQ,
 adapted to the executables' build of it, in
-`lib/psyq/<target>/<library>/<module>.c` (`libcd/cdread.c`), which the
-chunk includes in the original's order:
+`lib/psyq/<target>/<library>/<module>.c` (`libcd/cdread.c`). Each module
+is an object of its own, and the Makefile's `<target>_OBJECTS` lists them
+in the original's order:
 
-```c
-#include "libcd/iso9660.c"
-
-#include "libcd/cdread.c"
-
-#include "libpress/libpress.c"
+```make
+	$(BUILD)/langimg/lib/psyq/langimg/libcd/iso9660.o \
+	$(BUILD)/langimg/lib/psyq/langimg/libcd/cdread.o \
+	$(BUILD)/langimg/lib/psyq/langimg/libpress/libpress.o \
 ```
+
+The order interleaves the libraries (libgte, the pad layer, libapi and
+libcard in the game; libspu and libsnd in the boot executable) as psylink
+pulled the modules in; `ld` takes them as listed.
 
 The modules no release has came first; then the rest of Sony's code was
 written in C too (issue #97: no disassembled Sony code left),
@@ -260,13 +263,12 @@ below). A module both executables have is written
 once, in `lib/psyq/src/<library>/<file>.c`, with the data and functions it
 uses under names that each executable's module `#define`s before it
 includes it (`lib/psyq/langimg/libcd/cdread.c`). One that needs none of
-the executable's names the chunk includes from there directly (`#include
-"../src/libapi/a07.s"`); its object is
-`build/<target>/lib/psyq/src/<library>/<module>.o`.
+the executable's names is linked from there directly
+(`build/<target>/lib/psyq/src/libapi/a07.o`).
 
 **Hand-written modules.** Sony wrote some modules in assembly (the BIOS call
 stubs, libsn's startup, libgte's register functions): they're `.s` files,
-the same way (`lib/psyq/src/<library>/<module>.s`, included by the chunk),
+the same way (`lib/psyq/src/<library>/<module>.s`),
 from psy-q-decomp's where it has them. Each goes through Sony's `cpp`
 (`-lang-asm`, with `VERSION` the release's: 43 in the game, 44 in the boot
 executable, `PSYQ_VERSION` in the Makefile) and binutils 2.8's `as`, as
@@ -304,16 +306,14 @@ second (`move $a2, $a1`). CDREAD's other functions come out the same with
 either cc1.
 
 That toolchain isn't the game's, so a module is its own object
-(`build/<target>/lib/psyq/<target>/<library>/<module>.o`), and
-`tools/lib_chunk.py` joins a chunk's modules' objects in order with
-`ld -r`: the chunk is still one object, as the Makefile's list has it.
-(While some of a chunk was still disassembly, that asm was compiled between
-the modules, a module that didn't match yet kept its functions'
-`INCLUDE_ASM`s, and its data stayed in the data disassembly.)
+(`build/<target>/lib/psyq/<target>/<library>/<module>.o`), linked where
+the executable has it. (Until #1525 the modules were joined into
+"chunks", `lib/psyq/<target>/lib_NN.c`, with `ld -r`; while some of a chunk
+was still disassembly, that asm was compiled between the modules.)
 
 The modules that aren't Sony's define their data in C too: the developers'
 pad layer (below) and the heap. The chunk's object then has `.data` or
-`.bss`, which `ld` lays out where the chunk is in the Makefile's list (while
+`.bss`, which `ld` lays out where the module is in the Makefile's list (while
 the libraries' data was disassembly, splat's config cut it around each
 such chunk, the piece before it linked before the chunk, the rest after).
 In the original's order: the boot executable's lib_00 first (libsn SNMAIN's `.data` and
@@ -504,7 +504,7 @@ including it, and defines its data:
   bytes) still has the padding the release's offsets gave, which rounding
   its own size doesn't give: `SDK_PAD(".text", 8)` at the end of its C
   (`lib/psyq/include/sdkpad.h`) adds a count of bytes instead.
-- **Data**: the module's `.data` comes from its C, at the chunk's place in
+- **Data**: the module's `.data` comes from its C, at the module's place in
   the link, as for the pad layer above; the objects' data is in the same
   order as their code. (While other modules were still disassembly, it
   referred to fields of the module's data by labels of its own,

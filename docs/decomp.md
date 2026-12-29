@@ -145,9 +145,12 @@ files: once the code was decompiled, they were re-cut into them (#100).
   write-ups (docs/matching/) and older comments use the old names. The sound
   and CD audio libraries' sources (lib/, docs/libraries.md) keep their
   chunks' names.
-- `lib_NN` is the library code after it: `lib/psyq/langimg/lib_00.c` to
-  `lib_07.c`, `lib/psyq/sces/lib_00.c` to `lib_10.c`, each the modules it
-  includes in the original's order (docs/libraries.md).
+- The library code after it is Sony's modules, each its own object and
+  chunk (`libspu/s_ini`: `lib/psyq/<target>/libspu/s_ini.c`, or
+  `lib/psyq/src/...` for one the executable links as it is), listed in the
+  original's order (docs/libraries.md). The old `lib_NN` chunks (lib_00 to
+  lib_07 in the game, lib_00 to lib_10 in the boot executable) were runs of
+  them.
 - A chunk today is one object of the Makefile's `<target>_OBJECTS`, one
   source file, and owns its `.rodata` (strings, jump tables) and its data.
   Its addresses are its object's sections in the link map
