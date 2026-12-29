@@ -57,4 +57,14 @@ struct Script {
 int ScriptEval(Script *s);
 }
 
+// The slot of v's variable whose value is at p, or 0
+inline ScriptSlot *ScriptSlotOf(ScriptVars *v, int *p) {
+  ScriptSlot *r = 0;
+
+  if (p >= v->m_values && p < v->m_values + v->m_count) {
+    r = &v->m_slots[p - v->m_values];
+  }
+  return r;
+}
+
 #endif

@@ -54,16 +54,6 @@ char gMr3ReplayBestLapName[] = "Replay_BestLap";
 char gMr3ReplayClasTourName[] = "Replay_ClasTour";
 char gMr3ReplayReplayName[] = "Replay_Replay";
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike34At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 // How many bikes are in the race
 static inline int CountIn34(Race *r) {
   int n = 0;
@@ -140,7 +130,7 @@ void CModuleMr3::StartCountdown() {
   m_race->m_kind = 2;
   gDisplayTable.GetDisplay(m_display);
   for (i = 0; i < 2; i++) {
-    RaceEntry *b = Bike34At(m_race, m_playerEntry[i]);
+    RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[i]);
 
     if (b && b->m_bike) {
       Vector3 v = b->m_bike->Cobjet::m_pos;
@@ -213,7 +203,8 @@ void CModuleMr3::RaceOver() {
   int ok;
 
   if ((m_race->m_mode & 0x100) && gReplayPathPlayedSmall) {
-    Bike34At(m_race, m_race->m_kind3Entries[0])->m_time = gReplayPathPlayedTime;
+    RaceGetEntry(m_race, m_race->m_kind3Entries[0])->m_time =
+        gReplayPathPlayedTime;
   }
   if (!(m_race->m_mode & 0x3D)) {
     m_race->SortPlaces(m_replaying);
@@ -244,7 +235,7 @@ void CModuleMr3::RaceOver() {
         }
       }
       if (ok) {
-        Mr3ShowFinish34(this, Bike34At(m_race, m_race->m_humanEntries[0]),
+        Mr3ShowFinish34(this, RaceGetEntry(m_race, m_race->m_humanEntries[0]),
                         m_race->m_humanEntries[0]);
       }
       k = -1;
@@ -280,7 +271,7 @@ void CModuleMr3::RaceOver() {
     }
     if (m_race->m_record) {
       for (i = CountPlayers34(m_race) - 1; i >= 0; i--) {
-        RaceEntry *b = Bike34At(m_race, m_race->m_humanEntries[i]);
+        RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[i]);
 
         if (b->m_flagBytes[1] == 3) {
           int t;
@@ -349,7 +340,7 @@ void CModuleMr3::RaceOver() {
       int j;
 
       for (j = CountIn34(m_race) - 1; j >= 0; j--) {
-        RaceEntry *b = Bike34At(m_race, j);
+        RaceEntry *b = RaceGetEntry(m_race, j);
 
         if (b && b->m_lap < 8) {
           m_race->m_endLapTimes[j][b->m_lap] = (u32)-1;
@@ -470,7 +461,7 @@ void CModuleMr3::RaceOver() {
             e->m_length = 10000;
             e->m_bits.m_d = 1;
             q = m_race;
-            if (!Bike34At(q, q->m_humanEntries[0])->m_place &&
+            if (!RaceGetEntry(q, q->m_humanEntries[0])->m_place &&
                 q->m_mode != 0x10 && q->m_mode != 4) {
               f = (LIST34(m_gameMenu))->Find(1);
 
@@ -599,7 +590,7 @@ int CModuleMr3::ClockUpdate() {
         }
         if (m == 3 && (m_race->m_mode & 0x30)) {
           Race *run = m_race;
-          RaceEntry *a = Bike34At(run, run->m_humanEntries[0]);
+          RaceEntry *a = RaceGetEntry(run, run->m_humanEntries[0]);
 
           if (run->m_mode & 0x10) {
             if (!m_replaying) {
@@ -607,7 +598,7 @@ int CModuleMr3::ClockUpdate() {
             }
             EntryFinished(a, 0);
           } else {
-            RaceEntry *c = Bike34At(run, run->m_humanEntries[1]);
+            RaceEntry *c = RaceGetEntry(run, run->m_humanEntries[1]);
 
             if (!m_replaying) {
               a->m_place = a->m_points < c->m_points;
@@ -625,7 +616,7 @@ end:
 }
 
 int CModuleMr3::EntryAddTime(int k) {
-  RaceEntry *b = Bike34At(m_race, k);
+  RaceEntry *b = RaceGetEntry(m_race, k);
 
   if (b && b->m_flagBytes[1] == 2) {
     u32 dt = gTimerRawMs;
@@ -810,7 +801,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
     }
   }
   if (b->m_flagBytes[1] == 3 && (m_race->m_mode & 3) &&
-      b == Bike34At(m_race, m_race->m_humanEntries[0])) {
+      b == RaceGetEntry(m_race, m_race->m_humanEntries[0])) {
     LapRestart(k, b);
   }
 }

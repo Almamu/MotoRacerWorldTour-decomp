@@ -36,16 +36,6 @@ void Cockpit::Reset(RaceEntry *r) {
   }
 }
 
-// The run's racer k, or 0
-static inline RaceEntry *Racer17At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 void Cockpit::Update(RaceEntry *r) {
   int i = 0;
 
@@ -63,7 +53,7 @@ void Cockpit::Update(RaceEntry *r) {
       FaceAnimSetFrame(&m_digits[i], k >= 0 ? str[k] - '0' : 0);
     }
     FaceAnimSetFrame(m_units, gSpeedUnits == 0);
-    me = Racer17At(gRace->m_race, gRace->m_playerEntry[0]);
+    me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
     FaceAnimSetFrame(m_heatGauge, m->m_heat * 10 / 4097);
     c = (gCockpitBlink + 1) & 7;
@@ -373,4 +363,5 @@ void Cockpit::PoseTo(Pose *t) {
 }
 
 // The bodies of the inlines called above: their copies end the file
+#include "langimg/race.h"
 #include "langimg/vecmath_late.h"

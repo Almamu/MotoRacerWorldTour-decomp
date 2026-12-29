@@ -305,16 +305,6 @@ void CModuleMr3::ScanGround() {
   }
 }
 
-// The race's bike k, or 0
-static inline RaceEntry *RaceEntryAt33(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 extern "C" {
 extern int gWorldViews; // the players' WorldViews (world.h), declared small:
                         // its address is an la
@@ -371,8 +361,7 @@ void CModuleMr3::DrawView(int i) {
   if ((f >> 1) & 1) {
     Vector3 v;
 
-    ((Cobjet *)RaceEntryAt33(m_race, m_playerEntry[i])->m_bike)
-        ->GetPosition(&v);
+    ((Cobjet *)RaceGetEntry(m_race, m_playerEntry[i])->m_bike)->GetPosition(&v);
     SpadStackCall((void *)BackdropDrawVt, m_backdrop, i, 0);
   }
 }
@@ -699,11 +688,11 @@ int CModuleMr3::Frame() {
           k = two;
           do {
             ((TrickMsg *)gTrickMsg)
-                ->Update(k, RaceEntryAt33(m_race, m_playerEntry[k]));
+                ->Update(k, RaceGetEntry(m_race, m_playerEntry[k]));
           } while (--k >= 0);
         }
         if (two) {
-          RaceEntry *b = RaceEntryAt33(m_race, m_playerEntry[1]);
+          RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[1]);
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);
@@ -712,7 +701,7 @@ int CModuleMr3::Frame() {
           }
         }
         {
-          RaceEntry *b = RaceEntryAt33(m_race, m_playerEntry[0]);
+          RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[0]);
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);

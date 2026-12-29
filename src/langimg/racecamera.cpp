@@ -557,16 +557,6 @@ void CModuleMr3::CameraBody(int i) {
   }
 }
 
-// The racer's bike, or 0
-static inline RaceEntry *Bike29At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 // A rotation about y (its angle in a local of its own, so the call's
 // argument is computed straight into $a1)
 static inline void Rot29(MATRIX *r, int y) {
@@ -591,7 +581,7 @@ static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
 void CModuleMr3::CameraMode9(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike29At(m_race, (s8)m_race->m_humanEntries[k]);
+  RaceEntry *b = RaceGetEntry(m_race, (s8)m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = (CobjetMotoHumain *)b->m_bike;
@@ -641,16 +631,6 @@ void CModuleMr3::CameraMode9(int i) {
   }
 }
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike30At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 // The camera's matrix: the transpose of r, its translation cleared
 static inline void func_8004D560_set(Camera *c, MATRIX *r) {
   MATRIX t;
@@ -673,7 +653,7 @@ static inline void func_8004D560_offset(MATRIX *m, Vector3 *t, Vector3 *pos) {
 void CModuleMr3::CameraMode8(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(m_race, m_race->m_humanEntries[k]);
+  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
   Camera *c;
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
@@ -771,7 +751,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
   // The bike's index read first: the original loads it before o->m_race (D80b)
   int id = o->m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(o->m_race, o->m_race->m_humanEntries[id]);
+  RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[id]);
   CobjetMotoHumain *mb;
   RaceEntry *bk;
 
@@ -779,7 +759,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
     m = BIKE30(b);
   }
   mb = m;
-  bk = Bike30At(o->m_race, o->m_playerEntry[i]);
+  bk = RaceGetEntry(o->m_race, o->m_playerEntry[i]);
   if (m) {
     Camera *c = o->m_cameras[i];
 
@@ -1310,7 +1290,7 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 void Mr3CameraChase(CModuleMr3 *const o, int i) {
   int k = o->m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(o->m_race, o->m_race->m_humanEntries[k]);
+  RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = BIKE30(b);
@@ -1444,7 +1424,7 @@ static inline void Move30(Camera *c, MATRIX *out, MATRIX *r) {
 void CModuleMr3::CameraPath(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(m_race, m_race->m_humanEntries[k]);
+  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = BIKE30(b);
@@ -1522,7 +1502,7 @@ void CModuleMr3::CameraUpdate(int i) {
         break;
       }
       {
-        RaceEntry *b = Bike30At(m_race, m_playerEntry[i]);
+        RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[i]);
 
         ((Cockpit *)b->m_cockpit)->PlaceCamera(b, (Camera *)c);
       }
@@ -1721,13 +1701,6 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
-static inline void WkCopy31(CollPos *d, CollPos *s) {
-  d->m_face = s->m_face;
-  d->m_lastFace = s->m_lastFace;
-  VecCopyL(&d->m_pos, &s->m_pos);
-  VecCopyL(&d->m_14, &s->m_14);
-}
-
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when
  * the centre one is under the floor (v raised to it), bit 1 when a side one hit
  * a wall (v moved to the nearest, n its plane). What makes it match: the race
@@ -1777,7 +1750,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     pos[i].v.vx += px[i * 3] << 8;
     pos[i].v.vy += py[i * 3] << 8;
     pos[i].v.vz += pz[i * 3] << 8;
-    WkCopy31(&w[i], c);
+    CollPosCopy(&w[i], c);
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
@@ -1845,4 +1818,5 @@ int CameraKeepClear(void *a, Camera *b, CollPos *c) {
 }
 
 // The bodies of the inlines called above: their copies end the file
+#include "langimg/race.h"
 #include "langimg/vecmath_late.h"

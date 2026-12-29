@@ -25,16 +25,6 @@
 
 extern "C" {}
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike35At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 // A bike back at the start, with racer n's times cleared
 static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
                              int n) {
@@ -80,7 +70,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     ShowGhost();
     ((ReplayPath *)&gReplayPathPlayedSmall)->Rewind();
     ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
-    c = Bike35At(m_race, m_race->m_kind3Entries[0]);
+    c = RaceGetEntry(m_race, m_race->m_kind3Entries[0]);
     b->m_toLine = 0;
     b->m_pointsRun = 0;
     c->m_toLine = 0;
@@ -163,7 +153,7 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
       }
     } else if (m_race->m_placeOf[k] > 0) {
       int j = m_race->m_byPlace[m_race->m_placeOf[k] - 1];
-      int w = Bike35At(m_race, j)->m_index;
+      int w = RaceGetEntry(m_race, j)->m_index;
 
       if (w != -1) {
         RaceSplit *q = &m_race->m_splits[j][g];

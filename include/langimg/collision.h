@@ -10,6 +10,7 @@
 // CollSurface and CollPos are placeholder names; the probes stay plain.
 
 #include "common.h"
+#include "langimg/vecmath.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -77,6 +78,34 @@ struct CollPos {
   // most): clamped onto a wall, whose edge it returns
   int Move(Vector3 *v);
 };
+
+// s copied to d: its faces, then its two vectors (each read first)
+inline void CollPosCopy(CollPos *d, CollPos *s) {
+  d->m_face = s->m_face;
+  d->m_lastFace = s->m_lastFace;
+  VecCopyL(&d->m_pos, &s->m_pos);
+  VecCopyL(&d->m_14, &s->m_14);
+}
+
+// s given face c (its old one kept as the last) and position p
+inline void CollPosSet(CollPos *s, CollFace *c, Vector3 *p) {
+  CollFace *old = s->m_face;
+
+  s->m_face = c;
+  s->m_lastFace = (int)old;
+  VecCopyL(&s->m_pos, p);
+}
+
+// g's face at p, or 0
+inline CollFace *CollFaceAt(CollSurface *g, Vector3 *p) {
+  CollFace *c = 0;
+  int k = g->FindFace(p, 0, 0);
+
+  if (k != -1) {
+    c = &g->m_faces[k];
+  }
+  return c;
+}
 
 #ifdef __cplusplus
 extern "C" {

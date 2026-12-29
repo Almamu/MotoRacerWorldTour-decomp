@@ -77,16 +77,6 @@ void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 }
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike38At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 int func_80044D0C__ret(CModuleMr3 *o,
                        Mr3RaceArgs *c) __asm__("Start__11CModuleKeepi");
 
@@ -505,7 +495,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
 
       // m's 0 set here, not before the test: see the comment above
       m = 0;
-      b = Bike38At(m_race, i);
+      b = RaceGetEntry(m_race, i);
 
       if (b && (((u32)b->m_flags >> 6) & 1)) {
         m = BIKE38(b);
@@ -530,7 +520,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
 
     run = m_race;
     for (; i < 2; i++) {
-      RaceEntry *b = Bike38At(run, run->m_humanEntries[i]);
+      RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[i]);
 
       if (b) {
         CobjetMotoHumain *m = BIKE38(b);
@@ -546,7 +536,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
     }
   }
   if (run->m_ghostBike) {
-    RaceEntry *b = Bike38At(run, run->m_humanEntries[0]);
+    RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
     SetupBike((CobjetMotoHumain *)m_race->m_ghostBike, 2, b->m_grid);
@@ -557,7 +547,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
     Motor *motor;
     RaceEntry *b;
 
-    RaceEntry *e = Bike38At(run, run->m_humanEntries[0]);
+    RaceEntry *e = RaceGetEntry(run, run->m_humanEntries[0]);
 
     n = 0;
     i = 0;

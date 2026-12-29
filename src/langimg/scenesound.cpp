@@ -932,14 +932,6 @@ int SceneSounds::Start(Cobjet *s) {
 /* Was chunk_46's head: the scene's sounds
  * (docs/matching/issue-47-langimg-chunk46.md) */
 
-// A voice stopped, if there is one
-static inline void StopVoice46(int *v) {
-  if (*v != -1) {
-    SndWorldStop(&gSndWorld, *v);
-    *v = -1;
-  }
-}
-
 #define VCALL46(p, i)                                                          \
   (((void (*)(void *))(p)->m_0C[i].m_func)((char *)(p) + (p)->m_0C[i].m_delta))
 

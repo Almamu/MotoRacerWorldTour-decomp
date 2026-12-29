@@ -65,26 +65,6 @@ static inline void Yaw41(MATRIX *m, MATRIX *r) {
   m->t[0] = 0;
 }
 
-// The cell at p, or none
-static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
-  CollFace *c = 0;
-  int k = g->FindFace(p, 0, 0);
-
-  if (k != -1) {
-    c = &g->m_faces[k];
-  }
-  return c;
-}
-
-// A state given a new cell (the old one kept) and position
-static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
-  CollFace *old = s->m_face;
-
-  s->m_face = c;
-  s->m_lastFace = (int)old;
-  VecCopyL(&s->m_pos, p);
-}
-
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
@@ -92,13 +72,6 @@ static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
 }
 
 static inline void Add41(Vector3 *v, Vector3 *t) { VecAdd(v, t); }
-
-static inline void StCopy41(CollPos *d, CollPos *s) {
-  d->m_face = s->m_face;
-  d->m_lastFace = s->m_lastFace;
-  VecCopyL(&d->m_pos, &s->m_pos);
-  VecCopyL(&d->m_14, &s->m_14);
-}
 
 /* The constructor: the base's, the vtable, eight elements with empty
  * constructors, its fields. */

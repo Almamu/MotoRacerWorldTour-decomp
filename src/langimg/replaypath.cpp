@@ -37,26 +37,6 @@ static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
 static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
 
-// A bump's strength (0x80: a hard one) as a volume
-static inline int Bump47(u8 h) {
-  int v = h << 1;
-
-  if (v >= 0) {
-    if (v < 0x100) {
-      return v;
-    }
-    return 0xFF;
-  }
-  return 0;
-}
-
-// A one-shot sound started at full volume
-static inline void Play47(SfxWorld *w, int id) {
-  int n = SndWorldPlay(w, id, 0);
-
-  SndWorldSetVolume(w, n, 0x7F);
-  SndWorldRestart(w, n);
-}
 ReplayPath::ReplayPath() {
   m_stream.Clear();
   Reset(1);

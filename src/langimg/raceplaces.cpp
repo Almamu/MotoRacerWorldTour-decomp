@@ -106,19 +106,9 @@ int CModuleMr3::EndMenu() {
   return r;
 }
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike36At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 int CModuleMr3::EndMenuRanked() {
   int r = 0;
-  RaceEntry *b = Bike36At(m_race, m_race->m_humanEntries[0]);
+  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[0]);
 
   if (!EndUpdate()) {
     if (!gGameDemo) {
@@ -174,8 +164,8 @@ int CModuleMr3::EndMenuRanked() {
           sprintf(buf, gMr3IntFormat, gGameWins2);
           m_gameMenu->SetTextNamed(h, gMr3Score2Item, buf);
           run = m_race;
-          p = Bike36At(run, run->m_humanEntries[0]);
-          q = Bike36At(run, run->m_humanEntries[1]);
+          p = RaceGetEntry(run, run->m_humanEntries[0]);
+          q = RaceGetEntry(run, run->m_humanEntries[1]);
           if (run->m_mode == 0x20) {
             IntToStr(buf, p->m_points);
             m_gameMenu->SetTextNamed(h, gMr3Time1Item, buf);
@@ -576,7 +566,7 @@ void CModuleMr3::RaceReset() {
       for (i = 0; i < n; i++) {
         int k = m_race->m_kind3Entries[i];
 
-        ResetEntry(Bike36At(m_race, k), k, a[m_race->m_humanEntries[i]]);
+        ResetEntry(RaceGetEntry(m_race, k), k, a[m_race->m_humanEntries[i]]);
       }
     }
     if (!m_replaying) {
@@ -661,7 +651,7 @@ void CModuleMr3::RaceReset() {
     gParticles.Reset();
     gSkidMarks->SkidMarks::Reset();
     m_startCount++;
-    if (Bike36At(m_race, m_race->m_humanEntries[0])) {
+    if (RaceGetEntry(m_race, m_race->m_humanEntries[0])) {
       ((Traffic *)m_traffic)->Traffic::Reset(m_race);
     }
     RestartSounds();
@@ -945,15 +935,6 @@ void CModuleMr3::KeepGhost() {
   }
 }
 
-static inline RaceEntry *Bike37At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 void CModuleMr3::ShowGhost() {
   int i;
   RaceEntry *b;
@@ -961,12 +942,12 @@ void CModuleMr3::ShowGhost() {
   if (m_race->m_mode & 0x102) {
     if (gReplayPathPlayedSmall) {
       for (i = 0; i < 1; i++) {
-        b = Bike37At(m_race, m_race->m_kind3Entries[i]);
+        b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;
       }
     } else {
       for (i = 0; i < 1; i++) {
-        b = Bike37At(m_race, m_race->m_kind3Entries[i]);
+        b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
         b->m_flags &= ~0x40;
       }
     }
