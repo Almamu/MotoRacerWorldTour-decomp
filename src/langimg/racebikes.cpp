@@ -1047,30 +1047,25 @@ ControlsKey *BikeControls::FindKey(int key) {
   int n = m_count;
   ControlsKey *r = &m_keys[i];
 
-  goto test;
-  // A workaround (the permuter): inside a do/while (0), GCC keeps i live
-  // when found, and undoes the i-- it took into the delay slot
-  do {
-  next:
-    i--;
-    n--;
-    if (i < 0) {
-      i = 31;
-      r = &m_keys[31];
-    } else {
-      r--;
-    }
-  test:
-    if (n > 0) {
-      if (r->m_key != key) {
-        goto next;
+  if (n > 0) {
+    do {
+      if (r->m_key == key) {
+        found = 1;
+        break;
       }
-      found = 1;
-    }
-    if (found) {
-      return r;
-    }
-  } while (0);
+      i--;
+      n--;
+      if (i < 0) {
+        i = 31;
+        r = &m_keys[31];
+      } else {
+        r--;
+      }
+    } while (n > 0);
+  }
+  if (found) {
+    return r;
+  }
   return 0;
 }
 
