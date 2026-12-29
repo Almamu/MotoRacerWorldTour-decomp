@@ -14,7 +14,7 @@
 .section .rodata, "a"
 
 dlabel __CTOR_LIST__
-    .word CobjetStaticInit
+    .word _GLOBAL_.I.__5CName
     .word FrustumStaticInit
     .word RandomFractionsInit
     .word ModuleRunnerAcquire

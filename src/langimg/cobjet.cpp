@@ -15,7 +15,7 @@
 #include "stdarg.h"
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
- * the matrix stack, to CobjetStaticInit (its static initializer) and
+ * the matrix stack, to GCC's static initializer and
  * MatRotationSV, its deferred inline. Once three objects for their flags (the
  * old chunk_02a and 02b, chunk_02c's CobjetAnglesCache, chunk_02d and
  * chunk_03's head); one with the game's flags, the angle cache's and matrix
@@ -827,10 +827,6 @@ void CobjetList::FindTops() {
 /* The subclasses' constructors set the vtable pointer (Cobjet + 0x50)
  * themselves (cobjet.h). */
 
-extern "C" {
-void CobjetStaticInit(void);
-}
-
 static inline Cobjet *Next(Cobjet *o) {
   return o->m_tree ? o->m_tree->m_next : 0;
 }
@@ -966,7 +962,7 @@ int Cobjet::ApplyAnim(CanimMove *e) {
         if (!m_matp) {
           Vector3 *p = &e->m_pos;
 
-          if ((e->m_moveFlags << 16) >> 28) { /* bits 12-15, signed */
+          if ((e->m_path.m_flags << 16) >> 28) { /* bits 12-15, signed */
             m_flags |= 0x200;
             m_matp->t[0] = p->vx;
             m_matp->t[1] = p->vy;
@@ -1399,29 +1395,12 @@ void CobjetList::ResolveTextures() {
   }
 }
 
-/* The file's static initializer (docs/source_files.md): two empty loops, of 10
- * and 32, the first under its users count; probably its tables' trivial
- * constructors (the angle cache's 10 entries, the matrix stack's 32). */
-void CobjetStaticInit(void) {
-  int i;
-
-  if (++gCobjetRefs == 1) {
-    i = 10;
-    while (i--) {
-    }
-  }
-  i = 32;
-  while (i--) {
-  }
-}
-
-/* The .sbss of the matrix stack's file (chunk_02a, 02c and this one, to
- * MatRotationSV, after CobjetStaticInit, its static initializer,
- * whose users count is gCobjetRefs): 0x800CA350, in this order, which is
- * cobjet.h's of their declarations (docs/data_map.md, ".bss"). */
-extern "C" {
-Matrix gCobjetMatrixStack[32];
+/* The file's tables, in .sbss at 0x800CA350 (docs/data_map.md, ".bss"): the
+ * matrix stack (static) and the angle cache's objects and angles. Their
+ * element types' empty constructors are GCC's static initializer, the file's
+ * last function before the synthesized destructors: the cache's angles, a
+ * common symbol under -fconserve-space (Makefile), counted by their sentry
+ * (__sngCobjetAngles), then the stack's 32. */
+CobjetAngles gCobjetAngles[10];
+static CobjetStackMatrix gCobjetMatrixStack[32];
 Cobjet *gCobjetAngleObjects[10];
-int gCobjetRefs;
-SVECTOR gCobjetAngles[10];
-}

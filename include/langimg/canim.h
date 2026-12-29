@@ -6,10 +6,6 @@
 #include "langimg/vector.h"
 #include "psyq.h"
 
-// The vtables are data tables in canim.cpp (vtable.h), not GCC's
-// (docs/decomp.md, "Vtables")
-#pragma interface
-
 // The scene's animations (canim.cpp), what an object's links (Cobjet::m_links)
 // index in gCobjetAnims. CanimVertex, CanimSide, CanimMove and CanimMoveCamera
 // are the game's names (its class table, chunks 27-28); their base, CanimBase,
@@ -133,7 +129,7 @@ public:
   CanimKey *NextKey();
 };
 
-// CanimMove::m_moveFlags and m_turnFlags
+// CanimMovePath::m_flags and CanimMove::m_turnFlags
 struct CanimMoveBits {
   int m_facePath : 8; // set: its angles are its path's, not its keys'
   int m_matSet : 4;   // its matrix was set (m_facePath)
@@ -145,31 +141,38 @@ struct CanimTurnBits {
   unsigned m_hi : 8;
 };
 
+// How a move goes along its path (CanimMove::m_path), cleared when made: the
+// one field of CanimMove built by a constructor (CanimMove has GCC's own,
+// inlined where one is made, and no copy of it written out)
+struct CanimMovePath {
+  union {
+    s8 m_facePath;
+    int m_flags;
+    CanimMoveBits m_bits;
+  };
+
+  CanimMovePath() { m_facePath = 0; }
+};
+
 // An object's position and angles moved along keys (0x9C bytes): what it drives
 // is gCobjetAnimated
 class CanimMove : public CanimBase {
 public:
-  Vector3 m_dir;     // 0x38: the way it last moved (m_facePath)
-  Vector3 m_pos;     // 0x44: its position
-  Vector3 m_lastPos; // 0x50: at the step's start
-  Vector3 m_tan0;    // 0x5C: the curve's tangents at the step's two ends
-  Vector3 m_tan1;    // 0x68
-  SVECTOR m_ang;     // 0x74: its angles
-  SVECTOR m_lastAng; // 0x7C: at the step's start
-  SVECTOR m_angTan0; // 0x84: their tangents at the step's two ends
-  SVECTOR m_angTan1; // 0x8C
-  union {
-    s8 m_facePath; // 0x94
-    int m_moveFlags;
-    CanimMoveBits m_moveBits;
-  };
+  Vector3 m_dir;        // 0x38: the way it last moved (m_facePath)
+  Vector3 m_pos;        // 0x44: its position
+  Vector3 m_lastPos;    // 0x50: at the step's start
+  Vector3 m_tan0;       // 0x5C: the curve's tangents at the step's two ends
+  Vector3 m_tan1;       // 0x68
+  SVECTOR m_ang;        // 0x74: its angles
+  SVECTOR m_lastAng;    // 0x7C: at the step's start
+  SVECTOR m_angTan0;    // 0x84: their tangents at the step's two ends
+  SVECTOR m_angTan1;    // 0x8C
+  CanimMovePath m_path; // 0x94
   union {
     int m_turnFlags; // 0x98
     CanimTurnBits m_turnBits;
   };
 
-  // The constructor, inline: each file making one has it inlined
-  CanimMove() { m_facePath = 0; }
   virtual ~CanimMove();
   virtual CanimKey *NewKey();
   virtual int Update();
@@ -195,8 +198,7 @@ public:
   int m_target; // 0x9C: copied into the camera's
                 // (CobjetCameraMotion::m_target), -1: none
 
-  // Its constructor and destructor are plain functions (CanimMoveCameraInit,
-  // CanimMoveCameraDelete, below)
+  CanimMoveCamera(); // no target
   // Its target given to the camera it drives, then CanimMove's
   virtual int Update();
 };
@@ -261,13 +263,6 @@ extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 void CanimClocksUpdate(void);    // the real time's (the module runner's frame)
 void CanimGameClockUpdate(void); // the game's (the race's frame)
 
-// CanimMoveCamera's constructor and destructor, plain functions: GCC's
-// constructor schedules its second vtable's address differently, and its
-// destructor doesn't store its vtable, as GCC's would
-CanimMoveCamera *
-CanimMoveCameraInit(CanimMoveCamera *o) __asm__("__15CanimMoveCamera");
-void CanimMoveCameraDelete(CanimMoveCamera *o,
-                           int flags) __asm__("_._15CanimMoveCamera");
 // An angle brought within half a turn of b (in 4096ths)
 void CanimAngleNear(short *a, short b);
 }
