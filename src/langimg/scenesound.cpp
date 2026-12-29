@@ -712,12 +712,12 @@ int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
 }
 
 /* Each group's ids to handles. */
-void SceneSoundDataResolve(SceneSoundData *s, SfxWorld *a) {
+void SceneSoundData::Resolve(SfxWorld *a) {
   int i;
   int j;
 
-  for (i = 0; i < s->m_groupCount; i++) {
-    SceneSoundGroup *g = &s->m_groups[i];
+  for (i = 0; i < m_groupCount; i++) {
+    SceneSoundGroup *g = &m_groups[i];
 
     for (j = 0; j < g->m_count; j++) {
       g->m_handles[j] = SndWorldFindNote(a, g->m_names[j]);
@@ -725,12 +725,12 @@ void SceneSoundDataResolve(SceneSoundData *s, SfxWorld *a) {
   }
 }
 
-void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b) {
+void SceneSoundData::StartUnowned(SceneSoundSet *b) {
   int i;
-  int n = s->m_defCount;
+  int n = m_defCount;
 
   for (i = 0; i < n; i++) {
-    SceneSoundDef *e = &s->m_defs[i];
+    SceneSoundDef *e = &m_defs[i];
 
     if (e->m_flags & 1) {
       b->SceneSoundSet::Start(0, e);
@@ -881,25 +881,25 @@ void SceneSoundSet::Update(Camera *cam) {
 void SceneSounds::Resolve(SfxWorld *a) {
   u32 i;
 
-  SceneSoundDataResolve(m_data, a);
+  m_data->Resolve(a);
   for (i = 0; i < 2; i++) {
-    SceneSoundSetStartUnowned(m_data, &m_sets[i]);
+    m_data->StartUnowned(&m_sets[i]);
   }
 }
 
-void SceneSoundsSetup(SceneSoundSet *b) {
+void SceneSounds::Setup() {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    b[i].SceneSoundSet::Setup();
+    m_sets[i].SceneSoundSet::Setup();
   }
 }
 
-void SceneSoundsStop(SceneSoundSet *b) {
+void SceneSounds::Stop() {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    b[i].SceneSoundSet::Stop();
+    m_sets[i].SceneSoundSet::Stop();
   }
 }
 
@@ -914,7 +914,7 @@ int SceneSounds::StartIn(Cobjet *s, int i) {
   return r;
 }
 
-void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i) { b[i].FreeFor(a); }
+void SceneSounds::FreeIn(Cobjet *a, int i) { m_sets[i].FreeFor(a); }
 
 /* A sound in both banks. */
 int SceneSounds::Start(Cobjet *s) {
@@ -937,7 +937,7 @@ void SceneSounds::Free(Cobjet *a) {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    SceneSoundsFreeIn(m_sets, a, i);
+    FreeIn(a, i);
   }
 }
 
@@ -1294,9 +1294,9 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
 
 void SceneSoundResolve(void) { gSceneSounds->Resolve(&gSndWorld); }
 
-void SceneSoundSetupAll(void) { SceneSoundsSetup(gSceneSounds->m_sets); }
+void SceneSoundSetupAll(void) { gSceneSounds->Setup(); }
 
-void SceneSoundStopAll(void) { SceneSoundsStop(gSceneSounds->m_sets); }
+void SceneSoundStopAll(void) { gSceneSounds->Stop(); }
 
 void SceneSoundUpdate(int i, Camera *cam) {
   gSceneSounds->SceneSounds::Update(i, cam);

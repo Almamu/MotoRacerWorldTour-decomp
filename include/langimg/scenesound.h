@@ -144,6 +144,10 @@ struct SceneSoundData {
   SceneSoundDef *m_defs;
   short m_groupCount; // the groups' count
   short m_defCount;   // the sounds' count
+
+  void Resolve(SfxWorld *a); // the groups' names to handles
+  // The sounds started on their own (flag 1) started in set b
+  void StartUnowned(SceneSoundSet *b);
 };
 
 // The scene's sounds: the players' two sets and what they share
@@ -154,6 +158,9 @@ struct SceneSounds {
   short *m_byId; // by the engine's sound id, the sound, or -1
 
   void Resolve(SfxWorld *a);
+  void Setup(); // both sets'
+  void Stop();
+  void FreeIn(Cobjet *a, int i); // set i's sounds of a
   int StartIn(Cobjet *s, int i);
   int Start(Cobjet *s); // in both sets
   void Free(Cobjet *a);
@@ -168,13 +175,6 @@ extern "C" {
 extern SceneSounds *gSceneSounds;
 extern int gSceneSoundPlayer; // the set being updated, or -1
 
-void SceneSoundDataResolve(SceneSoundData *s,
-                           SfxWorld *a); // the groups' names to handles
-void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b);
-// These three take the sounds as their two sets (m_sets)
-void SceneSoundsSetup(SceneSoundSet *b);
-void SceneSoundsStop(SceneSoundSet *b);
-void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i);
 // On gSceneSounds (SceneSoundStart and SceneSoundStop are declared in cobjet.h)
 void SceneSoundResolve(void);
 void SceneSoundSetupAll(void);
