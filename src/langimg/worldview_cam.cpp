@@ -88,38 +88,30 @@ static inline void SetLook61(Vector3 *s) {
 }
 
 /* A plane entered: its easing in set up from the camera's move and where it
- * looks from, or the camera put there at once. */
+ * looks from, or the camera put there at once. The cubic and quadratic terms
+ * are each one nested expression; the second built in place in r. */
 void TrackCam::Enter() {
-  Vector3 r;
-
   gTrackCamFrames = 0;
   gTrackCamLensFrom = gTrackCamLens;
   if (m_flags & 1) {
-    Vector3 b, a, c, d, e, f;
     int n = m_easeTime;
     int n2 = n * n;
     int n3 = n2 * n;
-    Vector3 *pb = &b;
 
     m_flags |= 0x20;
-    VecMulTo(&a, VEC61(gTrackCamMoveX), n);
-    VecShlTo(&c, VEC61(gTrackCamEyeX), 1);
-    VecAddTo(pb, &a, &c);
-    VecShlTo(&d, &m_pos, 1);
-    VecSubTo(&r, pb, &d);
+    Vector3 r = *(VEC61(gTrackCamMoveX)) * n + (*(VEC61(gTrackCamEyeX)) << 1) -
+                (m_pos << 1);
     (VEC61(gTrackCamCubicX))->Set(r);
     *(VEC61(gTrackCamCubicX)) /= n3 >> 8;
-    VecMulTo(&a, &m_pos, 3);
-    VecMulTo(&e, VEC61(gTrackCamMoveX), m_easeTime);
-    VecShlTo(&c, &e, 1);
-    VecSubTo(pb, &a, &c);
-    VecMulTo(&f, VEC61(gTrackCamEyeX), 3);
-    VecSubTo(&r, pb, &f);
+    new (&r) Vector3(m_pos * 3 - (*(VEC61(gTrackCamMoveX)) * m_easeTime << 1) -
+                     *(VEC61(gTrackCamEyeX)) * 3);
     (VEC61(gTrackCamQuadX))->Set(r);
     *(VEC61(gTrackCamQuadX)) /= n2;
     (VEC61(gTrackCamLinearX))->Set(*(VEC61(gTrackCamMoveX)));
     (VEC61(gTrackCamStartX))->Set(*(VEC61(gTrackCamEyeX)));
   } else {
+    Vector3 r;
+
     r.Set(0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
@@ -221,9 +213,9 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       a.vy = gTrackCamCubicY;
       a.vz = gTrackCamCubicZ;
       a *= n2 * gTrackCamFrames >> 8;
-      VecMulTo(&t, VEC61(gTrackCamQuadX), n2);
+      t.SetMul(*(VEC61(gTrackCamQuadX)), n2);
       a += t;
-      VecMulTo(&t, VEC61(gTrackCamLinearX), gTrackCamFrames);
+      t.SetMul(*(VEC61(gTrackCamLinearX)), gTrackCamFrames);
       a += t;
       a += *(VEC61(gTrackCamStartX));
       gTrackCamEyeX = a.vx;
@@ -287,8 +279,8 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     d.vy += 0x1000;
     d -= c->m_pos;
     up.Set(0, 0x1000, 0);
-    VecCrossFix(&x, &up, &d);
-    VecCrossFix(&up, &d, &x);
+    x.SetCrossFix(up, d);
+    up.SetCrossFix(d, x);
     x.SetLength(13);
     up.SetLength(13);
     d.SetLength(13);

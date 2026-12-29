@@ -1031,13 +1031,13 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   Vector3 *tp;
   Matrix *rp;
 
-  VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
+  w.SetDiff(*v, *((Vector3 *)&gEnvMapLightSmall));
   c.Set(w);
   c.SetLength64(12);
   w.Set(0, -0x1000, 0);
-  VecCrossFix(&d, &w, &c);
+  d.SetCrossFix(w, c);
   d.Normalize();
-  VecCrossFix(&f, &c, &d);
+  f.SetCrossFix(c, d);
   m.m[0][0] = d.vx;
   m.m[0][1] = d.vy;
   m.m[0][2] = d.vz;
@@ -1128,13 +1128,13 @@ void EnvMapSetMatrix(EnvMap *o) {
       a.vy = y;
       a.vz = z;
     }
-    VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
+    b.SetDiff(a, *((Vector3 *)&gEnvMapLightSmall));
     c.Set(b);
     c.SetLength64(12);
     b.Set(0, -0x1000, 0);
-    VecCrossFix(&d, &b, &c);
+    d.SetCrossFix(b, c);
     d.Normalize();
-    VecCrossFix(&e, &c, &d);
+    e.SetCrossFix(c, d);
     m.m[0][0] = d.vx;
     m.m[0][1] = d.vy;
     m.m[0][2] = d.vz;

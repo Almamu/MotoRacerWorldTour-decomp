@@ -674,11 +674,11 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   m2.Invert();
   Xform08(&m2, &m_lastBikePos, &a);
   b.SetNeg(a);
-  VecSubTo(&c, &b, &m_lastMove);
+  c.SetDiff(b, m_lastMove);
   {
     Vector3 *pd = &d;
     e.SetNeg(b);
-    VecDivTo(pd, &e, m_bounceScale);
+    pd->SetDiv(e, m_bounceScale);
     z.Zero();
     Xform08(&m, &z, &e);
     m_lastBikePos.Copy(e);

@@ -205,7 +205,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     {
       Vector3 r, d, v;
       VecFromSVec(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
-      VecShlTo(&d, &v, 12 - m_owner->m_anim.m_model->m_shift);
+      d.SetShl(v, 12 - m_owner->m_anim.m_model->m_shift);
       sign = 0x1000;
       r.Set(d);
       m_matrix.Rotate(&r, &m_riderPos);
@@ -377,15 +377,20 @@ void CrashBody::Collide(int dt) {
                        &p->m_ground.m_normal, 14);
           hit = 1;
         }
-        VecSubTo(&c, &b, &a);
+        c.SetDiff(b, a);
         k++;
       } while (0x19000 < c.Length() && k < 50);
       if (hit) {
         int l;
 
-        VecShrTo(&c, &p->m_ground.m_normal, 2);
+        // b's and a's addresses through pointers (b's first): the loop's
+        // invariants, kept in spill slots for a += c and a -= b, as the
+        // original's (by name the difference builds them again)
+        Vector3 *pb = &b, *pa = &a;
+
+        c.SetShr(p->m_ground.m_normal, 2);
         p->m_groundNormal.Set(c);
-        VecSubTo(&c, &b, &a);
+        c.SetDiff(*pb, *pa);
         l = c.Dot(p->m_groundNormal) - 10;
         d = p->m_groundNormal;
         d *= l + (l >> 3);
@@ -446,8 +451,11 @@ static inline void Turn0_18(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
   r->Rotate(c, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
-  VecSubTo(dv, c, rc);
-  t->Set(*d);
+  dv->SetDiff(*c, *rc);
+  // The copy into r.t written afresh, not through t: its stores fold to the
+  // frame, as the original's (through t, t's register takes them; the same in
+  // PivA18 and PivS18)
+  ((Vector3 *)r->t)->Set(*d);
   r->Mul(&o->m_matrix, &n);
   ((Vector3 *)o->m_matrix.t)->RotateGte((Vector3 *)n.t);
   *((Vector3 *)n.t) += *t;
@@ -515,8 +523,8 @@ static inline Vector3 *PivA18(Matrix *r, Vector3 *c, Vector3 *d, Vector3 *rc,
   r->Rotate(c, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
-  VecSubTo(dv, c, rc);
-  t->Set(*d);
+  dv->SetDiff(*c, *rc);
+  ((Vector3 *)r->t)->Set(*d);
   return t;
 }
 
@@ -538,8 +546,8 @@ static inline Vector3 *PivS18(Matrix *r, CrashPoint **p, Vector3 *d,
   r->Rotate(&p[0]->m_placed, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
-  VecSubTo(dv, &p[0]->m_placed, rc);
-  t->Set(*d);
+  dv->SetDiff(p[0]->m_placed, *rc);
+  ((Vector3 *)r->t)->Set(*d);
   return t;
 }
 
@@ -645,7 +653,7 @@ void CrashBody::Contact() {
       break;
     }
     {
-      Vector3 v, a, b, c0, c1, e;
+      Vector3 v, a, b;
 
       v = vel;
       v.Normalize();
@@ -653,9 +661,11 @@ void CrashBody::Contact() {
       a -= m_centrePlaced;
       b = pts[1]->m_placed;
       b -= m_centrePlaced;
-      VecCrossFix(&c0, &vel, &a);
-      VecCrossFix(&c1, &vel, &b);
-      e = pts[0]->m_placed;
+      Vector3 c0;
+      c0.SetCrossFix(vel, a);
+      Vector3 c1;
+      c1.SetCrossFix(vel, b);
+      Vector3 e = pts[0]->m_placed;
       e -= pts[1]->m_placed;
       e.Normalize();
       if (c0.Dot(c1) < 0 || m_startTouching) {
@@ -663,7 +673,7 @@ void CrashBody::Contact() {
         Quaternion q;
         int k;
 
-        VecCrossFix(&f, &e, &a);
+        f.SetCrossFix(e, a);
         f.Normalize();
         k = f.Dot(vel) * 0x66 >> 12 << 12;
         q.FromAxis(
@@ -707,17 +717,19 @@ void CrashBody::Contact() {
       }
     }
   case 1: {
-    Vector3 c, ax, t;
-    Quaternion q;
-    int k;
+    Vector3 c;
 
     nrm.Set(pts[0]->m_groundNormal);
     c = m_centrePlaced;
     c -= pts[0]->m_placed;
-    VecCrossFix(&ax, &c, &vel);
+    Vector3 ax;
+    ax.SetCrossFix(c, vel);
     ax.Normalize();
-    VecCrossFix(&t, &ax, &c);
+    Vector3 t;
+    t.SetCrossFix(ax, c);
     t.Normalize();
+    Quaternion q;
+    int k;
     sp = &m_velocity;
     k = sp->Dot(t) * 0x66 >> 12 << 12;
     k /= pts[0]->m_28;
@@ -775,7 +787,7 @@ void CrashBody::Contact() {
     {
       Vector3 *pf = &f;
 
-      VecMulTo(pf, &nrm, nrm.Dot(*sp));
+      pf->SetMul(nrm, nrm.Dot(*sp));
     }
     f >>= 12;
     *sp -= f;
@@ -833,10 +845,10 @@ void CrashBody::Contact() {
     pos.vx = m->t[0];
     pos.vy = m->t[1];
     pos.vz = m->t[2];
-    VecMulTo(pa, sp, 0x66);
-    VecShrTo(pb, pa, 12);
-    VecMulTo(pc, pb, dt);
-    VecShrTo(pd, pc, 12);
+    pa->SetMul(*sp, 0x66);
+    pb->SetShr(*pa, 12);
+    pc->SetMul(*pb, dt);
+    pd->SetShr(*pc, 12);
     pos += *pd;
     if (n != 0 && m_lastTouching != n) {
       m_touchingMore = 1;
@@ -851,7 +863,7 @@ void CrashBody::Contact() {
     m->t[0] = pos.vx;
     m->t[1] = pos.vy;
     m->t[2] = pos.vz;
-    VecSubTo(&d, &m_lastPos, &pos);
+    d.SetDiff(m_lastPos, pos);
     if ((u32)d.Length() < 1000) {
       m_still = 1;
     }
@@ -954,14 +966,19 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
 // the aim's e (the same slot; the caller sets it again to &e). VecMulTo called
 // as void: with its $v0 result, the call's set of $v0 is in the
 // m_moveVelocity.vy sum's stretched lifetime and local alloc gives the sum $v1
-// (the original's $v0) (group D78b).
-static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
-  Vector3 a, b;
+// (the original's $v0) (group D78b). The step through an inline of its own:
+// the return slot comes before b's (0x10, b 0x20) and is passed directly, where
+// a placement new gives it a pseudo that CSE shares with pos's &0x10.
+static inline Vector3 Step18(Vector3 *sp, Vector3 **pb) {
+  Vector3 b;
 
   *pb = &b;
-  ((VecOpK *)VecMulTo)(*pb, sp, 0xCC);
-  VecShrTo(&a, *pb, 12);
-  o->m_riderPos += a;
+  (*pb)->SetMul(*sp, 0xCC);
+  return *(*pb) >> 12;
+}
+
+static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
+  o->m_riderPos += Step18(sp, pb);
 }
 
 static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
@@ -989,12 +1006,13 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
   Rot18(m, u);
   ZeroT18(m);
   Vector3 *pf = &f;
-  VecAddTo(pf, b, d);
-  e->Set(*pf);
+  pf->SetSum(*b, *d);
+  // f and g read by name: through pf and pg the loads take their registers
+  e->Set(f);
   f = *e;
   Vector3 *pg = &g;
-  VecAddTo(pg, a, c);
-  e->Set(*pg);
+  pg->SetSum(*a, *c);
+  e->Set(g);
   m->Apply(e, pg);
   *pg += *pf;
   o->m_riderMatrix.SetTrans(*pe);
@@ -1067,14 +1085,14 @@ void CrashBody::Move() {
       Vector3 t, v, w;
 
       VecFromSVec(&v, (SVECTOR *)&r->m_positions[3]);
-      ((VecOpK *)VecShlTo)(&t, &v, k);
+      t.SetShl(v, k);
       a.Set(t);
       VecFromSVec(&w, (SVECTOR *)&r->m_positions[2]);
-      ((VecOpK *)VecShlTo)(&t, &w, k);
+      t.SetShl(w, k);
       b.Set(t);
-      ((VecOpK *)VecShlTo)(&t, &m_owner->m_anim.m_chans[3].m_part->m_pos, k);
+      t.SetShl(m_owner->m_anim.m_chans[3].m_part->m_pos, k);
       c.Set(t);
-      ((VecOpK *)VecShlTo)(&t, &m_owner->m_anim.m_chans[2].m_part->m_pos, k);
+      t.SetShl(m_owner->m_anim.m_chans[2].m_part->m_pos, k);
       d.Set(t);
       Matrix m;
       pm = &m;
@@ -1119,7 +1137,7 @@ void CrashBody::Move() {
     }
   }
   if (hit) {
-    Vector3 d, n, e;
+    Vector3 d, n;
     int l;
 
     d = last;
@@ -1137,7 +1155,7 @@ void CrashBody::Move() {
       d -= n;
     }
     pos += d;
-    VecSubTo(&e, &pos, &last);
+    Vector3 e = pos - last;
     m_riderPos += e;
     l = sp->Dot(*pn);
     // Field by field through pn: the first load folds to 0x148($s6), the others
@@ -1181,7 +1199,7 @@ void CrashBody::Move() {
       *sp -= n;
       {
         // b first: the original's b at 0x60 and a at 0x70 (group D61)
-        Vector3 b, a;
+        Vector3 b;
 
         // b's address set before VecMulTo (its 0xF33 then comes before the
         // call, its set in the call's delay slot), kept past VecDivTo in $s0,
@@ -1189,9 +1207,9 @@ void CrashBody::Move() {
         // original's (group D78)
         Vector3 *pb = &b;
 
-        VecMulTo(&a, sp, 0xF33);
+        Vector3 a = *sp * 0xF33;
 
-        ((VecOpK *)VecDivTo)(pb, &a, 0x1000);
+        pb->SetDiv(a, 0x1000);
         // The first store off o (0xD4($s6)), the others through sp ($s5): CSE
         // no longer knows sp's value past the OPAQUE (group D78b)
         {
@@ -1215,7 +1233,7 @@ void CrashBody::Move() {
     } else {
       // &o->m_moveVelocity, not sp: PRE's copy (see the OPAQUE above)
       m_moveVelocity -= n;
-      VecShrTo(&e, &n, 1);
+      e.SetShr(n, 1);
       m_moveVelocity -= e;
       m_moveVelocity *= 0xDAC;
       m_moveVelocity >>= 12;

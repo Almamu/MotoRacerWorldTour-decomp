@@ -407,9 +407,8 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
 // delay slot, can take $v0 as the original's (local alloc stretches a life an
 // insn past its end)
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
-  Vector3 q;
 
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(&q, a, b);
+  Vector3 q = *a + *b;
   d->Set(q);
 }
 
@@ -514,9 +513,8 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       v.MulShift(dt * d->m_speed, 24);
       Spread06(&ow, d->m_posSpread);
       {
-        Vector3 q;
 
-        VecAddTo(&q, &ow, pp);
+        Vector3 q = ow + *pp;
         // A workaround (group D94): q.vx and d->m_sprite read before the
         // stores, as the original's loads. p's base is unknown to alias
         // analysis (the sum of the argument and k * 96 has none), so d's load
@@ -1245,8 +1243,7 @@ static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
 static inline void Rot07(Vector3 *v) { v->RotateGte(v); }
 
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
- * previous node turned towards it (VecSubTo called through a void
- * declaration, as this caller saw it). */
+ * previous node turned towards it. */
 void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
   SkidNode *nd;
@@ -1260,13 +1257,16 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   Rot07(&r);
   l += *pos;
   r += *pos;
-  VecSubTo(&e, &r, &l);
+  e.SetDiff(r, l);
   f.Set(e);
-  VecShrTo(&e, &l, 12);
+  e.SetShr(l, 12);
   n.Set(e);
-  VecShlTo(&e, &n, 12);
+  // Built in e by a placement new of its own: &n is then one pseudo (spilled)
+  // up to PosFromVec, as the original's (through SetShl's reference it's
+  // rebuilt at each use)
+  new (&e) Vector3(n << 12);
   d.Set(e);
-  VecSubTo(&e, &l, &d);
+  e.SetDiff(l, d);
   u.Set(e);
   {
     int s = m_marks[slot].m_size;
@@ -1283,8 +1283,8 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   {
     Vector3 *ph = &h;
 
-    VecAddTo(&k, &e, &g);
-    VecShrTo(ph, &k, 1);
+    k.SetSum(e, g);
+    ph->SetShr(k, 1);
   }
   m_marks[slot].m_pos.Set(h);
   sy = g.vy - e.vy;
@@ -1307,12 +1307,11 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     h.vy = hy;
     h.vz = hz;
     VecFromAng07(&t, &m_marks[slot].m_normalAngles);
-    VecShlTo(&sv, &t, 7);
+    sv.SetShl(t, 7);
     q.Set(sv);
     q += h;
-    VecShrTo(&x, &l, 5);
-    // called as void: its result doesn't take $v0
-    ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(&sv, &q, &x);
+    x.SetShr(l, 5);
+    sv.SetDiff(q, x);
     h.Set(sv);
     nd->m_x = h.vx;
     nd->m_y = h.vy;

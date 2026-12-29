@@ -548,24 +548,26 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
   int hit = 0;
   int n = 1;
   int i;
-  Vector3 pos;
-  Matrix r;
   int depth;
 
   if (gRace->m_race->m_mode & 0xA8) {
     n = 2;
   }
-  m->GetTrans(pos);
-  for (i = 0; i < n; i++) {
-    seen |= m_visible[i];
-    {
-      int *pd = &depth;
+  {
+    Vector3 pos;
 
-      m_visible[i] = gRace->m_frustums[i].Frustum::Contains(
-          &pos, 0x3000, gRace->m_world->m_viewDistance, pd);
-    }
-    if (m_visible[i]) {
-      hit = 1;
+    m->GetTrans(pos);
+    for (i = 0; i < n; i++) {
+      seen |= m_visible[i];
+      {
+        int *pd = &depth;
+
+        m_visible[i] = gRace->m_frustums[i].Frustum::Contains(
+            &pos, 0x3000, gRace->m_world->m_viewDistance, pd);
+      }
+      if (m_visible[i]) {
+        hit = 1;
+      }
     }
   }
   if (hit) {
@@ -594,22 +596,21 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     m_mat.t[0] = m->t[0];
     m_mat.t[1] = m->t[1] & 0xFFFF0000;
     m_mat.t[2] = m->t[2];
+    // The box's centre a vector of its own, built straight into the frustum
+    // test's freed slot (r, declared here, is too big for it).
     // Workarounds, four register pins (group D19): &r in $s0, the original's
     // (set after the camera's stores; as a pseudo it takes $s2 and the box's
     // vectors rotate with it), the GTE's first input in $v0, the z difference
     // in $a3 and the first vertex pointer's load in $a0. Each is needed:
     // dropping any one is 6 to 47 off.
+    Matrix r;
     register Matrix *pr asm("$16") = &r;
 
     pr->Transpose(&m_mat);
     Mul56(pr, m);
     {
-      Vector3 a, b;
-
-      VecAddTo(&a, hi, lo);
-      VecShrTo(&pos, &a, 5);
-      VecSubTo(&b, hi, lo);
-      VecShrTo(&a, &b, 5);
+      Vector3 pos = (*hi + *lo) >> 5;
+      Vector3 a = (*hi - *lo) >> 5;
       GTE_SET_ROT_V(pr);
       {
         register long *pp asm("$2") = &pos.vx;

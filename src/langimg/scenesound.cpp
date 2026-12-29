@@ -1103,7 +1103,6 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     int now;
     u32 el;
     int vol;
-    Vector3 u;
     int start;
 
     v->m_26 = d->m_38;
@@ -1112,9 +1111,9 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     now = gTimerNow.m_t;
     el = now - start;
     if (d->m_flags & 6) {
-      Vector3 t;
+      Vector3 u;
+      Vector3 t = *pos - cam->m_pos;
 
-      VecSubTo(&t, pos, &cam->m_pos);
       u.Set(t);
       dist = u.Length();
       if ((d->m_maxDist << 12) < dist) {
@@ -1126,9 +1125,9 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     }
     if (d->m_flags & 0x800) {
       // the entry as a sum (indexed, the registers differ)
-      VecSubTo(&u,
-               &(gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos,
-               pos);
+      Vector3 u =
+          (gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos - *pos;
+
       near = u.Length();
     }
     if (!on) {
@@ -1219,7 +1218,8 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
         if (d->m_flags & 0x1000) {
           int dd, pm, vv;
 
-          VecSubTo(&u, &v->m_lastPos, pos);
+          Vector3 u = v->m_lastPos - *pos;
+
           dd = u.Length();
           if (dd > 0) {
             if (dd < 0x2800) {

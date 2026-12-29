@@ -56,13 +56,12 @@ TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
   TrackCam *r = 0;
   TrackCam *ra = 0;
   TrackCam *p;
-  Vector3 t;
   u32 d;
 
   for (p = m_list; p; p = p->m_next) {
     int m = 1 << b;
 
-    VecSubTo(&t, v, &p->m_pos);
+    Vector3 t = *v - p->m_pos;
     d = t.Length();
     if (!(p->m_skip & m) && p->InZone(v) == 1 && d < best) {
       best = d;

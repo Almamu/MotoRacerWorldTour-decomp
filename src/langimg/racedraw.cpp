@@ -93,12 +93,11 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
     RacePathPoint *pt = &p->m_points[m_checkpoint];
     Vector3 next = pt[1].m_pos;
     Vector3 cur = pt->m_pos;
-    Vector3 d1, d2;
     int ok;
 
-    VecSubTo(&d1, &next, &cur);
+    Vector3 d1 = next - cur;
     d1.vy = 0;
-    VecSubTo(&d2, &pos, &next);
+    Vector3 d2 = pos - next;
     d2.vy = 0;
     ok = d2.Dot(d1) > 0;
     if (ok) {
@@ -646,7 +645,6 @@ void CModuleMr3::DrawBikes(Display *s) {
   int lv[2][5];
   Vector3 w;
   Vector3 t;
-  Vector3 d;
   int depth;
   int j;
   int n = m_playerFlags[0].b0 + m_playerFlags[1].b0;
@@ -677,7 +675,7 @@ void CModuleMr3::DrawBikes(Display *s) {
                 t.Set(*((Vector3 *)b->m_crash.m_riderMatrix.t));
                 w.Set(t);
               }
-              VecSubTo(&d, &w, f);
+              Vector3 d = w - *f;
               ax = d.vx;
               ay = d.vy;
               az = d.vz;

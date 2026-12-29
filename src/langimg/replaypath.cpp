@@ -170,7 +170,7 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
 // The position's push is an inline (FromValue47, ReplayHist::FromValue's body):
-// its scratch vector's address is then built anew at each call, as the
+// the differences' temporary's address is then built anew at each call, as the
 // original's, and the history's address kept in $s2. The frame's address in a
 // pointer local set at the top of the block (pf) is kept in $s3 for the write,
 // as the original's. The angle's copy reads the history's three words through
@@ -181,15 +181,11 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 // $v1 (or $a2), the histories' words shifted a register and the stores came out
 // in another order. ReplayHist::FromValue, inlined
 static inline void FromValue47(ReplayHist *h, Vector3 *v) {
-  Vector3 t;
-
   h->m_last.Set(h->m_value);
   h->m_lastDiff.Set(h->m_diff);
   h->m_value.Set(*v);
-  ((VecOp3 *)VecSubTo)(&t, &h->m_value, &h->m_last);
-  h->m_diff.Set(t);
-  ((VecOp3 *)VecSubTo)(&t, &h->m_diff, &h->m_lastDiff);
-  h->m_diff2.Set(t);
+  h->m_diff.Set(h->m_value - h->m_last);
+  h->m_diff2.Set(h->m_diff - h->m_lastDiff);
 }
 void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
   ReplayPathFrame f;
@@ -248,15 +244,11 @@ static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
 
 // ReplayHist::FromDiff (a history pushed, the sums from the newest change)
 static inline void Push47(ReplayHist *h, Vector3 *v) {
-  Vector3 t;
-
   h->m_last.Set(h->m_value);
   h->m_lastDiff.Set(h->m_diff);
   h->m_diff2.Set(*v);
-  ((VecOp3 *)VecAddTo)(&t, &h->m_diff2, &h->m_lastDiff);
-  h->m_diff.Set(t);
-  ((VecOp3 *)VecAddTo)(&t, &h->m_diff, &h->m_last);
-  h->m_value.Set(t);
+  h->m_diff.Set(h->m_diff2 + h->m_lastDiff);
+  h->m_value.Set(h->m_diff + h->m_last);
 }
 
 // The angle pushed through its history as a long vector
@@ -399,27 +391,19 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
 }
 
 void ReplayHist::FromDiff(Vector3 *v) {
-  Vector3 t;
-
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
   m_diff2.Set(*v);
-  ((VecOp3 *)VecAddTo)(&t, &m_diff2, &m_lastDiff);
-  m_diff.Set(t);
-  ((VecOp3 *)VecAddTo)(&t, &m_diff, &m_last);
-  m_value.Set(t);
+  m_diff.Set(m_diff2 + m_lastDiff);
+  m_value.Set(m_diff + m_last);
 }
 
 void ReplayHist::FromValue(Vector3 *v) {
-  Vector3 t;
-
   m_last.Set(m_value);
   m_lastDiff.Set(m_diff);
   m_value.Set(*v);
-  ((VecOp3 *)VecSubTo)(&t, &m_value, &m_last);
-  m_diff.Set(t);
-  ((VecOp3 *)VecSubTo)(&t, &m_diff, &m_lastDiff);
-  m_diff2.Set(t);
+  m_diff.Set(m_value - m_last);
+  m_diff2.Set(m_diff - m_lastDiff);
 }
 
 /* Point a's edges, at its half width to either side of it. */

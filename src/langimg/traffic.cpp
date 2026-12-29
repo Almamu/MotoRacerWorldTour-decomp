@@ -314,22 +314,21 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
     a->Edges(&f1, &b1);
     b->Edges(&f2, &b2);
     {
-      Vector3 t;
+      Vector3 t = f2 - f1;
       Vector3 c;
       Vector3 u;
       Vector3 u2;
 
-      VecSubTo(&t, &f2, &f1);
       d1.Set(t);
-      VecSubTo(&t, &b2, &b1);
+      t.SetDiff(b2, b1);
       d2.Set(t);
       d1.Normalize();
       d2.Normalize();
       c.SetCross(d1, *(SetVec48(&u, 0, 0x1000, 0)));
-      ((VecOpK *)VecShlTo)(&t, &c, 2);
+      t.SetShl(c, 2);
       n1.Set(t);
       c.SetCross(d2, *(SetVec48(&u2, 0, 0x1000, 0)));
-      ((VecOpK *)VecShlTo)(&t, &c, 2);
+      t.SetShl(c, 2);
       n2.Set(t);
     }
     {
@@ -670,7 +669,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     m_mat.m[0][0] = q.vx;
     m_mat.m[1][0] = q.vy;
     m_mat.m[2][0] = q.vz;
-    VecCrossFix((Vector3 *)&x, (Vector3 *)&d, (Vector3 *)&q);
+    ((Vector3 *)&x)->SetCrossFix(*((Vector3 *)&d), *((Vector3 *)&q));
     ((Vector3 *)&x)->Normalize();
     m_mat.m[0][1] = x.vx;
     m_mat.m[1][1] = x.vy;
@@ -1086,19 +1085,19 @@ void Traffic::Collide(RaceEntry *w) {
 
     if (e->m_flags & 1) {
       u8 *ref = (u8 *)((Model *)e->m_body->GetModel())->m_mesh;
-      Vector3 pos, d1, d2;
-      Matrix mat;
-      Vector3 v, dir;
-      Matrix *em;
-      MotoBase *m;
-      int dist;
+      Vector3 pos;
 
       pos.vx = e->m_mat.t[0];
       pos.vy = e->m_mat.t[1];
       pos.vz = e->m_mat.t[2];
-      m = w->m_bike;
-      ((VecOp3 *)VecSubTo)(&d1, &m->m_pos, &pos);
-      ((VecOp3 *)VecSubTo)(&d2, &m->m_pos, &pos);
+      MotoBase *m = w->m_bike;
+      Vector3 d1 = m->m_pos - pos;
+      Vector3 d2 = m->m_pos - pos;
+      Matrix mat;
+      Vector3 v, dir;
+      Matrix *em;
+      int dist;
+
       dist = d2.Length();
       if (dist < lim) {
         mat = e->m_mat;
@@ -1315,7 +1314,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
 
     Dir49(t, l, &v, &d, e->m_lane);
     pd = &d;
-    ((VecOp3 *)VecSubTo)(pd, &v, (Vector3 *)pos);
+    pd->SetDiff(v, *((Vector3 *)pos));
     len = pd->Length();
     for (i = 0; i < m_laneCount; i++) {
       if (i == e->m_lane) {
@@ -1328,7 +1327,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
         // stayed in the loop)
         Vector3 *q = &d;
 
-        ((VecOp3 *)VecSubTo)(q, &v, (Vector3 *)pos);
+        q->SetDiff(v, *((Vector3 *)pos));
         if (q->Length() < len) {
           break;
         }

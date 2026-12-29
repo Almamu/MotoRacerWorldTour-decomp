@@ -391,7 +391,7 @@ Matrix *Matrix::LookAt(Vector3 *a, Vector3 *b) {
   Vector3 d;
   Vector3 up;
 
-  ((VecOp3 *)VecSubTo)(&d, b, a);
+  d.SetDiff(*b, *a);
   z.Set(d);
   z.Normalize();
   up.Set(0, 0x1000, 0);
@@ -668,7 +668,7 @@ Matrix *Matrix::LookAlong(Matrix *s) {
   Vector3 u;
   Vector3 *pu = &u;
   Vector3 t = fwd.Cross(side);
-  ((VecOpK *)VecShrTo)(pu, &t, 12);
+  pu->SetShr(t, 12);
   up.Set(u);
   this->t[2] = 0;
   this->t[1] = 0;
@@ -1331,25 +1331,22 @@ Vector3 &Vector3::operator/=(int k) {
   return *this;
 }
 
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s) {
-  d->vx = k * s->vx;
-  d->vy = k * s->vy;
-  d->vz = k * s->vz;
-  return d;
+Vector3 operator*(int k, const Vector3 &s) return d {
+  d.vx = k * s.vx;
+  d.vy = k * s.vy;
+  d.vz = k * s.vz;
 }
 
-Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k) {
-  d->vx = k * s->vx;
-  d->vy = k * s->vy;
-  d->vz = k * s->vz;
-  return d;
+Vector3 Vector3::operator*(int k) const return d {
+  d.vx = k * vx;
+  d.vy = k * vy;
+  d.vz = k * vz;
 }
 
-Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k) {
-  d->vx = s->vx / k;
-  d->vy = s->vy / k;
-  d->vz = s->vz / k;
-  return d;
+Vector3 Vector3::operator/(int k) const return d {
+  d.vx = vx / k;
+  d.vy = vy / k;
+  d.vz = vz / k;
 }
 
 Vector3 Vector3::operator-() const return d {
@@ -1415,40 +1412,38 @@ Vector3 *Vector3::SubScalar(int k) {
   return this;
 }
 
-Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b) {
-  long x = a->vx;
-  long y = a->vy;
-  long z = a->vz;
+Vector3 Vector3::operator+(const Vector3 &b) const return d {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
-  x += b->vx;
-  y += b->vy;
-  z += b->vz;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  x += b.vx;
+  y += b.vy;
+  z += b.vz;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
-Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b) {
-  long x = a->vx;
-  long y = a->vy;
-  long z = a->vz;
+Vector3 Vector3::operator-(const Vector3 &b) const return d {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
-  x -= b->vx;
-  y -= b->vy;
-  z -= b->vz;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  x -= b.vx;
+  y -= b.vy;
+  z -= b.vz;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
 /* The cross product (4.12). */
-Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b) {
-  d->vx = MULSHIFT(a->vy, b->vz, 12) - MULSHIFT(a->vz, b->vy, 12);
-  d->vy = MULSHIFT(a->vz, b->vx, 12) - MULSHIFT(a->vx, b->vz, 12);
-  d->vz = MULSHIFT(a->vx, b->vy, 12) - MULSHIFT(a->vy, b->vx, 12);
-  return d;
+Vector3 &Vector3::SetCrossFix(const Vector3 &a, const Vector3 &b) {
+  vx = MULSHIFT(a.vy, b.vz, 12) - MULSHIFT(a.vz, b.vy, 12);
+  vy = MULSHIFT(a.vz, b.vx, 12) - MULSHIFT(a.vx, b.vz, 12);
+  vz = MULSHIFT(a.vx, b.vy, 12) - MULSHIFT(a.vy, b.vx, 12);
+  return *this;
 }
 
 /* The cross product, with sh bits of fraction. */
@@ -1505,32 +1500,30 @@ Vector3 &Vector3::operator<<=(int k) {
   return *this;
 }
 
-Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
+Vector3 Vector3::operator<<(int k) const return d {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
   x <<= k;
   y <<= k;
   z <<= k;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
-Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
+Vector3 Vector3::operator>>(int k) const return d {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
   x >>= k;
   y >>= k;
   z >>= k;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
 int Vector3::operator==(const Vector3 &b) const {
@@ -1555,30 +1548,28 @@ SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a) {
   return v;
 }
 
-SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
-  int x = a->vx;
-  int y = a->vy;
-  int z = a->vz;
+SVECTOR operator+(const SVECTOR &a, const SVECTOR &b) return d {
+  int x = a.vx;
+  int y = a.vy;
+  int z = a.vz;
 
-  x += b->vx;
-  y += b->vy;
-  z += b->vz;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  x += b.vx;
+  y += b.vy;
+  z += b.vz;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
-SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
-  int x = a->vx;
-  int y = a->vy;
-  int z = a->vz;
+SVECTOR operator-(const SVECTOR &a, const SVECTOR &b) return d {
+  int x = a.vx;
+  int y = a.vy;
+  int z = a.vz;
 
-  x -= b->vx;
-  y -= b->vy;
-  z -= b->vz;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  x -= b.vx;
+  y -= b.vy;
+  z -= b.vz;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }

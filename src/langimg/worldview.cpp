@@ -830,10 +830,9 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
 void WorldView::PlacePoints() {
   WorldViewBlock *s;
   Vector3 u;
-  Vector3 t;
 
   for (s = m_blocks.m_last; s != 0; s = s->m_prev) {
-    VecSubTo(&t, &s->m_pos, &gCamera->m_pos);
+    Vector3 t = s->m_pos - gCamera->m_pos;
     u.Set(t);
     u >>= 5;
     Rot60(&u, &s->m_view);

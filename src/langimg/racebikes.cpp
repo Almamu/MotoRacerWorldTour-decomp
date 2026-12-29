@@ -301,12 +301,6 @@ void CModuleMr3::ReplayCheck() {
   }
 }
 
-extern "C" {
-// Codegen: declared void (vecmath.h's returns d), as its callers match (this
-// file's and RaceEntry::CrashEnd)
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-}
-
 // The bump under a point, from the surface's map
 static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
   int s = ((s8 *)c->m_face)[4];
@@ -345,7 +339,6 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Vector3 pos;
           SVECTOR rot;
           Matrix mt;
-          Vector3 d;
           int dt = gTimerFrameMs;
 
           if (((ReplayPath *)&gReplayPathPlayedSmall)->Play(dt, &pos, &rot)) {
@@ -362,7 +355,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             m->m_rz = -rot.vz;
             m->m_pos.Set(pos);
             *(Matrix *)m->m_matp = mt;
-            VecSubToV(&d, &m->m_pos, &m->m_lastPos);
+            Vector3 d = m->m_pos - m->m_lastPos;
             v = d.Length();
             v *= 1000;
             v /= dt;
@@ -2182,10 +2175,6 @@ int D_800C7518 = 24; // the count
 
 /* Was chunk_40 (docs/matching/issue-41-langimg-chunk40.md) */
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-
 // The lists to sort: their words and how many, in pairs
 extern int *gAnimSortLists;
 extern int D_800C75D8;
@@ -2198,8 +2187,6 @@ int IntCompare(int *a, int *b);
 void AnimListsStaticInit(void);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
-// VecSubTo returns its destination; RaceEntry::CrashEnd was built against a
-// void declaration (VecSubToV, above)
 extern int gRiderPartIds;
 }
 
@@ -2508,15 +2495,21 @@ static inline void SVecToVec40(Vector3 *d, short *s) {
   d->vz = z;
 }
 
+// A pose's root position, widened (built in the caller's temporary, so the
+// shift's result goes straight into a fresh vector in the first slot)
+static inline Vector3 Root40(Pose *sq) return d {
+  SVecToVec40(&d, (short *)sq->m_positions + 8);
+}
+
 /* A bike's crash steps. The crash state is re-read through its byte field (its
  * sign extension), the shape's position copied field by field, the translation
  * set through an inline taking the matrix (offsets from it in $s0), and the
  * timeline's address in a local before the first call. No do { } while (0)
  * around VecAdd: its loop note made the copy's first insn a barrier, so the
- * load of w.vx couldn't take &p->m_328's addiu into its delay slot. */
+ * load of w.vx couldn't take &p->m_328's addiu into its delay slot. The
+ * vectors are block-local: the first block's t and the rider's t share slot 0,
+ * each built in place without its address in a register. */
 void RaceEntry::CrashStep(int dt) {
-  Vector3 t, u, w, y, x;
-  Vector3 *py;
   int done = 0;
 
   if (m_crashStart) {
@@ -2531,6 +2524,7 @@ void RaceEntry::CrashStep(int dt) {
       MotoBase *o = m_bike;
 
       Matrix *s = o->m_matp;
+      Vector3 t;
       int tx = s->t[0];
       int ty = s->t[1];
       int tz = s->t[2];
@@ -2559,20 +2553,17 @@ void RaceEntry::CrashStep(int dt) {
           u8 *g;
 
           m_crashing = -2;
-          SVecToVec40(&u, (short *)sq->m_positions + 8);
           g = (u8 *)&m_player;
-          VecShlTo(&t, &u, 12 - m_anim.m_model->m_shift);
+          Vector3 t = Root40(sq) << 12 - m_anim.m_model->m_shift;
+          Vector3 u, w;
+
           ((AnimTrackPlayer *)g)
               ->Start((AnimTrack *)m_riderTracks[k], gTimerGameTime, 0);
           ((AnimTrackPlayer *)g)->Play(gTimerGameTime);
           m_curPose = sq;
           SVecToVec40(&w, (short *)sq->m_positions + 8);
-          VecShlTo(&u, &w, 12 - m_anim.m_model->m_shift);
-          // The sum's address taken before the negation: the original's slot
-          // holds its addiu.
-          py = &y;
-          x.SetNeg(u);
-          VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
+          new (&u) Vector3(w << 12 - m_anim.m_model->m_shift);
+          Vector3 y = -u + t;
           m_crash.m_riderMatrix.Rotate(&y, &w);
           w += *((Vector3 *)m_crash.m_riderMatrix.t);
           m_crash.m_riderPos.Set(w);
@@ -2641,18 +2632,18 @@ void RaceEntry::CrashEnd() {
         }
         if (k >= 0) {
           TrackGateList *e = &c->m_lists[sg];
-          Vector3 v, d, q, t, t2, r;
+          Vector3 v, d, q, t, t2;
 
           v = e->m_gates[k].m_pos;
           m_bike->m_pos.Set(v);
           ok = 1;
           if (k > 0) {
             q = e->m_gates[k - 1].m_pos;
-            VecSubToV(&t, &v, &q);
+            t.SetDiff(v, q);
             d.Set(t);
           } else if (!k) {
             q = e->m_gates[1].m_pos;
-            VecSubToV(&t2, &q, &v);
+            t2.SetDiff(q, v);
             d.Set(t2);
           }
           d.Normalize();
@@ -2662,8 +2653,8 @@ void RaceEntry::CrashEnd() {
             q.vy = 0;
             q.vx = d.vz;
             q.vz = -d.vx;
-            VecMulToK(&r, m_playerIndex * 3, &q);
-            VecDivToV(pt, &r, 2);
+            Vector3 r = (m_playerIndex * 3) * q;
+            pt->SetDiv(r, 2);
             q.Set(t);
             m_bike->m_pos += q;
           }
@@ -2715,12 +2706,6 @@ int RaceEntry::TakeHit() {
   return r;
 }
 
-extern "C" {
-void VecAddToV(
-    Vector3 *d, Vector3 *a,
-    Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
-}
-
 /* Two bikes' models hitting: their speeds along the line between them traded
  * (o, the other bike's model, may be null: a wall), cut when they're fast, and
  * each pushed. The struct copies are the original's mix: Vector3::Set where its
@@ -2748,7 +2733,7 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
 
   m = m_bike;
   u.Set(m->m_baseVelocity);
-  VecAddToV(&a, &u, q);
+  a.SetSum(u, *q);
   hit = 0;
   c.Set(a);
   d.Set(a);
@@ -2758,12 +2743,12 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   d.Normalize();
   k = u.Dot(d, 12);
   pf = &f;
-  VecMulToK(&e, -k, &d);
-  VecDivToV(pf, &e, 0x1000);
+  e.SetMul(-k, d);
+  pf->SetDiv(e, 0x1000);
   a.Set(f);
   k = q->Dot(d, 12);
-  VecMulToK(&g, -k, &d);
-  VecDivToV(&f, &g, 0x1000);
+  g.SetMul(-k, d);
+  f.SetDiv(g, 0x1000);
   h.Set(f);
   f = c;
   f.Normalize();
@@ -2810,7 +2795,7 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
     t = 0x2000;
   }
   if (o) {
-    VecSubToV(&e, &m->m_pos, &o->m_pos);
+    e.SetDiff(m->m_pos, o->m_pos);
     e.Normalize();
     a += e;
     h -= e;

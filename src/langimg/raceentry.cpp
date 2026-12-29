@@ -633,7 +633,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
 
   r = m_crash.m_riderMatrix;
   r.t[0] = r.t[1] = r.t[2] = 0;
-  VecSubTo(&u, &m_anim.m_chans[10].m_pos, &m_anim.m_chans[3].m_pos);
+  u.SetDiff(m_anim.m_chans[10].m_pos, m_anim.m_chans[3].m_pos);
   i = 0;
   id = &gBoxCornerChannels;
   Turn31(&r, &tr, &u, &w, &u);
@@ -646,7 +646,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   pv = &v;
   px = &x;
   pv->SetCross(u, *pw);
-  VecShrTo(px, pv, 12);
+  px->SetShr(*pv, 12);
   m.m[0][0] = x.vx;
   m.m[0][1] = w.vx;
   m.m[0][2] = u.vx;

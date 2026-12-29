@@ -299,7 +299,7 @@ void CModuleMr3::SoundsUpdate(int all) {
         if (((u32)p->m_flags >> 6) & 1) {
           int d;
 
-          VecSubTo(&w, &p->m_bike->m_pos, &pos);
+          w.SetDiff(p->m_bike->m_pos, pos);
           d = w.Length();
           if (n == 1 || (n == 2 && i == j)) {
             SfxBikeUpdate(j, p, d);

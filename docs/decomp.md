@@ -394,9 +394,10 @@ byte. So a class's functions are written as its methods whatever its name
   written by hand stays only with a reason in "What stays" (#1561).
 
 What stays free functions, each with its reason in its header (#1471):
-the math library's "To" functions not yet operators by value (`VecSubTo(d,
-a, b)` and the like; #1572 has the way) and its operations on the SDK's
-`SVECTOR` (vecmath.h; the operations on one vector, matrix or quaternion are
+the math library's operations on the SDK's `SVECTOR` other than + and -
+(vecmath.h; its "To" functions are Vector3's by-value operators, `a - b`,
+`v * k`, `v >> k`, ..., and `d.SetCrossFix(a, b)`, a function returning its
+destination as CrashBody::Contact needs (#1517); the operations on one vector, matrix or quaternion are
 members: `v.Length()`, `a.Dot(b)`, `m->Mul(n, out)`, `m->Rotate(v, out)`,
 `q->ToMatrix(m)`); functions taken by address into tables (the script's
 and the menu pages' handlers bound by name, the face drawers of
@@ -802,7 +803,6 @@ header (the older chunks still have many, each with its comment):
 | chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
 | chunk_24 | `gGameStateBySeat` | `gGameState` as an array of one 8-byte `Seat` (-G8 small data), so `GameMenuFillResultPages`'s seats are read 8 bytes on per index |
 | chunk_74 | `gSpeedUnitsArr` | `gSpeedUnits` read as an array (its address's high half built apart) by `SpeedInUnits` |
-| chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
 | chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunner::Frame`, which `main` calls with its frame count too: the call sets `$a1` |

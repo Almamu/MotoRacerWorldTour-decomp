@@ -38,12 +38,10 @@ void SndListenerFrame(SndListener *l) {}
  * (RETURN_V0), gives the computation other registers, so this file is
  * built with -Wno-return-type (Makefile). */
 int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
-  SndVector v;
-  SndVector *facing;
+  SndVector v = e->listener->unk8 - *pos;
+  SndVector *facing = &e->listener->unk14;
   int a, b;
 
-  VecSubTo(&v, &e->listener->unk8, pos);
-  facing = &e->listener->unk14;
   v.Normalize();
   a = dir->Dot(v);
   b = facing->Dot(v);
@@ -53,21 +51,12 @@ int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
 /* Where an emitter is and which way its sound goes; a moving one's
  * direction is its velocity over dt. */
 void SndEmitterPlace(SndEmitter *e, SndVector *pos, SndVector *dir, int dt) {
-  SndVector t;
-  SndVector v;
-  SndVector d;
-
   if (e->flags & 0x400) {
     CopyVector(pos, e->unk3C);
     CopyVector(dir, e->unk40);
   } else if (e->flags & 0x200) {
-    SndVector *pv; /* &v, taken before the first call */
-
     CopyVector(pos, e->unk3C);
-    pv = &v;
-    VecSubTo(&d, pos, &e->unk44);
-    VecMulTo(pv, &d, dt >> 6);
-    VecShrTo(&t, pv, 6);
+    SndVector t = (*pos - e->unk44) * (dt >> 6) >> 6;
     CopyVector(dir, &t);
   } else {
     CopyVector(pos, &e->unk50);
