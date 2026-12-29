@@ -780,7 +780,7 @@ char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
-// The vtables' entries and SfxBikeReset's cast: the methods by their
+// The vtables' entries: the methods by their
 // symbols (a table can't take a method's address as a function)
 void BikeSoundSetup(BikeSound *s) asm("Setup__9BikeSound");
 void BikeSoundReset(BikeSound *s) asm("Reset__9BikeSound");
@@ -992,12 +992,7 @@ void SfxStopRace(void) {
 
 void SfxBikeSetup(int i) { ENTS47[i].Setup(); }
 
-void BikeSoundsReset_vt(BikeSounds *e) asm("Reset__10BikeSounds");
-
-void SfxBikeReset(int i, RaceEntry *x) {
-  // x goes on in $a1 untouched
-  ((void (*)(BikeSounds *, void *))BikeSoundsReset_vt)(&ENTS47[i], x);
-}
+void SfxBikeReset(int i, RaceEntry *x) { ENTS47[i].Reset(); }
 
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   int v = 0x40;
