@@ -585,7 +585,19 @@ virtual calls. What it took and what stays:
   constructor, then the vtable, `_vt.9CanimMove` by its symbol, and the
   field): `new CanimMove` swaps the registers of CanimVertex's and
   CanimMoveCamera's objects (s5/s6), with placement new, an inline helper,
-  temporaries and every order of the locals' declarations (tried).
+  temporaries and every order of the locals' declarations (tried). Why
+  (#1561, the dumps): GCC splits the vtable's address (`high`/`lo_sum`, it
+  is 64 bytes, over -G8) where the "declared small" `int` is one insn, so
+  CanimVertex's object lives 196 insns to CanimMoveCamera's 195 with 5
+  references each, and global alloc ranks it lower (510 to 512). Tried
+  too: an explicit inline constructor (empty, or setting the field with
+  CanimMovePath's constructor gone; in the class or after it), `-G16` to
+  `-G1024` for the file (the vtable is small from -G64 and the registers
+  come right, but the 12-byte `gNMotosByClass` copy and the 24-byte formats
+  become small too: 29 to 570 off), `-mno-split-addresses` (557 off),
+  CanimVertex's `new` in a `do { } while (0)` (the registers right, the
+  loop note keeps the `addu` out of the delay slot: 2 off), its `delete`
+  or CanimMoveCamera's or the others in one (20 to 32).
 
 The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
 
@@ -594,10 +606,10 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   vtable pointer is at 0x10 and, with no key function, GCC writes its
   vtable and the four functions where it is constructed. **RaceSlots**
   overrides them (its `Load` the key function). The callers in
-  ModuleRunner::RunMessages make virtual calls but one: `Start` is called
-  through its vtable entry by hand (`VtableOf`), as GCC's virtual call there
-  (with any of the loops and temporaries tried) swaps the object's and the
-  adjustment's registers (a0/a1).
+  ModuleRunner::RunMessages make virtual calls, `m_slots.m_owner->Start()`
+  in two nested `do { } while (0)`s of its own (in one, or through a
+  temporary in two, GCC gives the adjustment `$a0` first: the object, a
+  longer life, needs the loops' weight on its references to outrank it).
 - **The class table's copies** in raceslots.cpp (CobjetVFonts, CobjetHud,
   Cobjet2dVFonts and its base) are GCC's: cobjettext.h defines Cobjet2d
   (Cobjet2dVFonts' base, a name by analogy: a CName with flags, its own
@@ -795,7 +807,7 @@ header (the older chunks still have many, each with its comment):
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
-| modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers |
+| modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers, as GCC's split address of the vtable gives CanimVertex's object one more insn of life (the tries under "The class table's copies") |
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
