@@ -703,9 +703,7 @@ int RacePostModules(void) {
     int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
 
     for (; k1 >= 0; k1--) {
-      do {
-        gGameState.m_seats[i++].m_kind = 1;
-      } while (0);
+      gGameState.m_seats[i++].m_kind = 1;
     }
     for (; k2 >= 0; k2--) {
       gGameState.m_seats[i++].m_kind = 3;

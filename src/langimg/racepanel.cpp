@@ -1102,9 +1102,7 @@ void RacePanel::SetLapTime(Race *run) {
       ((PackedWord *)q)->v = w;
     }
     q = b + 0xBF;
-    do {
-      q[4] = '-';
-    } while (0);
+    q[4] = '-';
     q[5] = '-';
     q[6] = '-';
     q[7] = 0;

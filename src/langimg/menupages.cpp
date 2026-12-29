@@ -328,14 +328,10 @@ void MenuBdVitesseDraw(Scene *o) {
       ADD_PRIM(gOt + 1, gPacketNext);
       // The draw mode's packet: its first word stored before the step and the
       // second after it, through the stepped pointer (the original's $v1, no
-      // copy for the
-      // + 4). A workaround: the step in a do { } while (0) (written plainly 41
-      // aligned, with the do 24, group D73).
+      // copy for the + 4)
       u32 *q2 = (u32 *)gPacketNext;
       q2[4] = 0x01000000;
-      do {
-        q2 += 4;
-      } while (0);
+      q2 += 4;
       q2[1] = 0xE1000220;
       {
         unsigned long *ot = gOt + 1;

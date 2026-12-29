@@ -1582,62 +1582,59 @@ void PadNone2(void) {}
 /* Start pressed: a choice made when a list is up; else the pause menu, by the
  * race's kind. */
 void PadStart(int *st, CModuleMr3 *o, int *i) {
-  // A workaround (the permuter): the body in a do/while (0) for the registers
-  do {
-    if (o && *st == 0xFF) {
-      CModuleGameMenu *m = o->m_gameMenu;
-      int none = m->m_keys.m_found;
+  if (o && *st == 0xFF) {
+    CModuleGameMenu *m = o->m_gameMenu;
+    int none = m->m_keys.m_found;
 
-      if (none == -1) {
-        Mr3Step *l;
-        int k;
+    if (none == -1) {
+      Mr3Step *l;
+      int k;
+
+      if (o->m_replaying) {
+        m->m_captionTime = none;
+      }
+      l = o->m_steps;
+      k = l->m_idx;
+      if ((u32)k < 7) {
+        Seq *c = l->m_seqs[k];
+
+        if (*o->m_chars) {
+          (*o->m_chars)->StopAnims(-1);
+        }
+        c->ResetLinks(-1);
+        o->m_steps->m_idx = 7;
+        o->NextIntroSeq();
+      } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
+        int f = 1;
 
         if (o->m_replaying) {
-          m->m_captionTime = none;
-        }
-        l = o->m_steps;
-        k = l->m_idx;
-        if ((u32)k < 7) {
-          Seq *c = l->m_seqs[k];
-
-          if (*o->m_chars) {
-            (*o->m_chars)->StopAnims(-1);
+          if (o->m_race->m_kind == 4) {
+            gMr3IntroSkipped = f;
           }
-          c->ResetLinks(-1);
-          o->m_steps->m_idx = 7;
-          o->NextIntroSeq();
-        } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
-          int f = 1;
-
-          if (o->m_replaying) {
-            if (o->m_race->m_kind == 4) {
-              gMr3IntroSkipped = f;
-            }
-            f = 0;
-          } else if (o->m_race->m_mode & 0xA8) {
-            o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
-            o->m_gameMenu->ClearKeys(2);
+          f = 0;
+        } else if (o->m_race->m_mode & 0xA8) {
+          o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
+          o->m_gameMenu->ClearKeys(2);
+        } else {
+          o->m_gameMenu->ClearKeys(1);
+          if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
+            o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
           } else {
-            o->m_gameMenu->ClearKeys(1);
-            if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
-              o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
-            } else {
-              o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
-            }
+            o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
           }
-          if (f) {
-            int j;
+        }
+        if (f) {
+          int j;
 
-            o->SetActive(0);
-            o->TakeInput(0);
-            for (j = 0; j < 2; j++) {
-              ((BikeControls *)&o->m_controls[j])->Clear();
-            }
+          o->SetActive(0);
+          o->TakeInput(0);
+          for (j = 0; j < 2; j++) {
+            ((BikeControls *)&o->m_controls[j])->Clear();
           }
         }
       }
     }
-  } while (0);
+  }
 }
 
 void PadConnection(int *st, CModuleMr3 *o, int *i) {
