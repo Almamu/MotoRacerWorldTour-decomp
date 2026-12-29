@@ -1055,7 +1055,7 @@ void SceneSoundVoice::Apply() {
 
 // Whether x is 0, as a value: written in place, GCC branched to pick the mode's
 // two constants where the original computes it with sltiu
-static inline int Not46(int x) { return x == 0; }
+static inline int IsZero(int x) { return x == 0; }
 
 /* The voice started. */
 void SceneSoundVoice::Start() {
@@ -1065,7 +1065,7 @@ void SceneSoundVoice::Start() {
   m_stopped = 1;
   f = m_def->m_flags;
   if (f & 6) {
-    m_handle = SndWorldPlay(&gSndWorld, m_sample, (Not46(f & 4) << 11) | 0x56);
+    m_handle = SndWorldPlay(&gSndWorld, m_sample, (IsZero(f & 4) << 11) | 0x56);
   } else {
     m_handle = SndWorldPlay(&gSndWorld, m_sample, 0);
   }
@@ -1085,7 +1085,7 @@ void SceneSoundVoice::Stop() {
 }
 
 // Sounds heard from p, facing nowhere
-static inline void Listen46(SfxWorld *w, Vector3 *p) {
+static inline void ListenFrom(SfxWorld *w, Vector3 *p) {
   w->m_earPos = p;
   w->m_facing = 0;
 }
@@ -1108,7 +1108,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
 
     v->m_26 = d->m_38;
     start = v->m_start;
-    Listen46(&gSndWorld, pos);
+    ListenFrom(&gSndWorld, pos);
     now = gTimerNow.m_t;
     el = now - start;
     if (d->m_flags & 6) {

@@ -6,6 +6,7 @@
 #include "langimg/mesh.h"
 #include "langimg/scene.h"
 #include "langimg/timer.h"
+#include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "psyq.h"
@@ -42,17 +43,8 @@ void SceneLayer::FadeTo(int *a, int *b, int *c, int *d) {
   m_from[3].w = m_colours[3].w;
 }
 
-// ui.h's ADD_PRIM: packet p linked in at ordering table entry ot
-#define ADD_PRIM61(ot, p)                                                      \
-  {                                                                            \
-    u_long _l, _p;                                                             \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  }
 // The ordering table entry z, or the last one
-static inline int OtZ61(int z) {
+static inline int OtEntry(int z) {
   int n = gOtBuffer->m_len;
 
   if (z >= n) {
@@ -145,7 +137,7 @@ void SceneLayer::Draw() {
           p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
           p[4] = wh;
           p[2] = (px & 0xFFFF) | (py << 16);
-          ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
+          ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
           gPacketNext += 0x14;
         }
       } while ((y += 2) < 6);
@@ -156,7 +148,7 @@ void SceneLayer::Draw() {
 
         p[0] = 0x01000000;
         p[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
-        ADD_PRIM61(gOt + OtZ61(1), gPacketNext);
+        ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
         gPacketNext += 8;
       }
     }
@@ -190,7 +182,7 @@ void SceneLayer::Draw() {
         p[3] = x1 | y0;
         p[4] = x0 | y1;
         p[5] = x1 | y1;
-        ADD_PRIM61(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         x2 = (px + w2) & 0xFFFF;
         p = (u32 *)gPacketNext;
@@ -200,7 +192,7 @@ void SceneLayer::Draw() {
         p[3] = x2 | y0;
         p[4] = x1 | y1;
         p[5] = x2 | y1;
-        ADD_PRIM61(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         y2 = (py + h2) << 16;
         p = (u32 *)gPacketNext;
@@ -210,7 +202,7 @@ void SceneLayer::Draw() {
         p[3] = x1 | y1;
         p[4] = x0 | y2;
         p[5] = x1 | y2;
-        ADD_PRIM61(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
@@ -219,7 +211,7 @@ void SceneLayer::Draw() {
         p[3] = x2 | y1;
         p[4] = x1 | y2;
         p[5] = x2 | y2;
-        ADD_PRIM61(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
       }
     }

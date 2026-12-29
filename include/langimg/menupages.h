@@ -108,6 +108,9 @@ struct StandPage {
   int m_pitsYes;
   int m_pitsNo;
   int m_pitsShown;
+
+  // Measure k's line: a time in hundredths as seconds and hundredths, or none
+  void ShowTime(int k, int v);
 };
 extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 

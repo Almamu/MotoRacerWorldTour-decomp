@@ -365,11 +365,11 @@ char gMenuSpeedRangeFormat[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
 // stored once, though it's inlined four times)
-static inline void Time69(StandPage *s, int k, int v) {
+inline void StandPage::ShowTime(int k, int v) {
   if (v) {
-    sprintf(s->m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
+    sprintf(m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
   } else {
-    sprintf(s->m_2180[k]->m_letters, "-.-");
+    sprintf(m_2180[k]->m_letters, "-.-");
   }
 }
 
@@ -399,15 +399,15 @@ void StandShowStats(Scene *o) {
   r->m_rangeTime /= 10;
   sprintf(s->m_2180[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 0, r->m_speed1Time);
+  s->ShowTime(0, r->m_speed1Time);
   sprintf(s->m_2180[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 1, r->m_speed2Time);
-  Time69(s, 2, r->m_dist1Time);
-  Time69(s, 3, r->m_dist2Time);
+  s->ShowTime(1, r->m_speed2Time);
+  s->ShowTime(2, r->m_dist1Time);
+  s->ShowTime(3, r->m_dist2Time);
   sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 4, r->m_rangeTime);
+  s->ShowTime(4, r->m_rangeTime);
   // The original's format has a 0 flag a string doesn't take: called through
   // its address, which -Wall's format check doesn't follow (the same call)
   (&sprintf)(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
