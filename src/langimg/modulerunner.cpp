@@ -309,19 +309,13 @@ int ModuleRunner::RunMessages() {
               }
               do {
                 if (made == m_slots.m_count) {
-                  // Start, through its vtable entry by hand: as a virtual
-                  // call (q->Start(), with or without the loops) GCC swaps
-                  // the object's and the adjustment's registers (a0/a1)
-                  ModuleSlotsOwner *q;
-                  VtEntry *e;
-
+                  // In two loops of its own: the loops weigh the owner's uses,
+                  // which then gets $a0 before the adjustment does
                   do {
                     do {
-                      q = m_slots.m_owner;
-                      e = &((VtEntry *)VtableOf(q))[2];
+                      m_slots.m_owner->Start();
                     } while (0);
                   } while (0);
-                  e->m_func((char *)q + e->m_delta);
                 }
               } while (0);
               do {

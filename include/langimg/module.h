@@ -446,12 +446,6 @@ struct ModuleSlotsOwner {
   virtual int End() { return 1; }
 };
 
-// Its vtable (GCC's hidden pointer, the word after its data), for the one call
-// ModuleRunner::RunMessages makes through it by hand
-inline void *VtableOf(ModuleSlotsOwner *o) {
-  return *(void **)(&o->m_count + 1);
-}
-
 // The race's slots owner (gRaceSlots, raceslots.cpp): Load the level loaded,
 // Start its memory and views set up, Stop the music and race sounds stopped,
 // End the views and VRM freed. The file's static initializer constructs it

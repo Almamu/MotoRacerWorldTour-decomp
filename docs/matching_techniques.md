@@ -6222,7 +6222,9 @@ Group D7's readings:
   it outranks the delta: 3 aligned to a match. One level was not enough
   (3), nor the object alone in two (4). When the trace says how many
   references a quantity lacks, count what each loop level adds to the
-  insns that set and use it.
+  insns that set and use it. As a virtual call (#1561) the same weight
+  does it: `do { do { m_slots.m_owner->Start(); } while (0); } while (0);`
+  (one level, or a temporary loaded in two, still 4 off).
 - chunk_27's `CModuleMenu::Frame` (group D15): the scaled index, written
   first (`(r << 2) + (char *)T`) so the schedulers keep its `sll` above
   the table's `lui`, had 5 references over 14 halves and lost `$v1` to
