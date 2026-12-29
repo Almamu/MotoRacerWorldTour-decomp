@@ -817,19 +817,12 @@ void TrackRecordsDraw(int a) {
     gDisplay->SelectScreen(0);
     for (i = 0; i < 5; i++) {
       int t;
+      Record *e = &b->m_a.m_best[i];
 
       SetTextColour(0xFFFF);
-      char *n;
-
-      // The do keeps CSE from sharing i * 12 with the time's address, so each
-      // gets a pointer of its own, and puts the name's pointer below i in
-      // allocation order
-      do {
-        n = b->m_a.m_best[i].m_name;
-      } while (0);
-      font->DrawText(n, 0x1E, i * 10 + 0x5B);
+      font->DrawText(e->m_name, 0x1E, i * 10 + 0x5B);
       SetTextColour(0xFFFFFF);
-      t = b->m_a.m_best[i].m_value;
+      t = e->m_value;
       if (t != -1) {
         if (gGameState.m_track != 13) {
           int m, s, c;
