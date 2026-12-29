@@ -79,20 +79,21 @@ TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
 }
 
 /* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: commons
- * (-fconserve-space), their order the Makefile's _COMMS (each vector aligned
- * to 8, as ASPSX aligned an object of 8 bytes or more). GCC's static
- * initializer builds the vectors, in this order: their constructor is empty,
- * so it's their sentries' counts alone. worldview_cam.cpp reads their x, y and
- * z as small words, one by one through $gp. */
+ * (-fconserve-space) in psylink's order of their names and their sentries'
+ * (maspsx_plus.py, "Commons"; each vector aligned to 8, as ASPSX aligned an
+ * object of 8 bytes or more). GCC's static initializer builds the vectors, in
+ * this order: their constructor is empty, so it's their sentries' counts
+ * alone. worldview_cam.cpp reads their x, y and z as small words, one by one
+ * through $gp. */
 extern "C" {
-short gTrackCamLensFrom;
-short gTrackCamLens;
-int gTrackCamFrames;
-TrackCamVector gTrackCamLast;
+short gTrackCamLensEaseFrom;
+short gTrackCamLensNow;
+int gTrackCamEaseTime;
 TrackCamVector gTrackCamMove;
-TrackCamVector gTrackCamCubic;
-TrackCamVector gTrackCamQuad;
-TrackCamVector gTrackCamLinear;
-TrackCamVector gTrackCamStart;
-TrackCamVector gTrackCamEye;
+TrackCamVector gTrackCamViewpoint;
+TrackCamVector gTrackCamPrevious;
+TrackCamVector gTrackCamEaseA;
+TrackCamVector gTrackCamEaseB;
+TrackCamVector gTrackCamEaseC;
+TrackCamVector gTrackCamEaseD;
 }
