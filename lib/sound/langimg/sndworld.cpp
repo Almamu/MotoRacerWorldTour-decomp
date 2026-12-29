@@ -11,62 +11,62 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
  * once it's done. The note's address for clearing its 0xC00 flags is an
  * integer sum, the index first: as a pointer sum the base comes first
  * and the result takes the base's register. */
-int SndEmitterFrame(SndEmitter *e, int dt) {
+int SndEmitter::Frame(int dt) {
   int done = 0;
-  u32 flags = e->flags;
-  int unkA = e->unk28;
+  u32 flags = this->flags;
+  int unkA = unk28;
 
   if ((flags & 0x1040) == 0x40) {
-    e->unk0 = SndStart(e->unkE);
+    unk0 = SndStart(unkE);
   }
   if ((flags & 0x400004) == 0x400004) {
-    u32 h = e->unk0;
+    u32 h = unk0;
 
     if (!(flags & 2)) {
       if (!SndSlotOf(h)) {
         h = (u32)-1;
       }
       if (h == (u32)-1) {
-        h = SndStart(e->unkE);
+        h = SndStart(unkE);
         if (h == (u32)-1) {
           goto store;
         }
       }
       flags |= 0x100;
-      unkA = gSndNotes[e->unkE].loop;
+      unkA = gSndNotes[unkE].loop;
     store:
-      e->unk0 = h;
+      unk0 = h;
     }
   }
   if (!(flags & 0x40) && (flags & 0x104) != 0x104) {
     goto tail;
   }
   if (flags & 0x10000) {
-    gSndNotes[e->unkE].flags |= 0x400;
+    gSndNotes[unkE].flags |= 0x400;
   }
   if (flags & 0x20000) {
-    gSndNotes[e->unkE].flags |= 0x800;
-    SndSetFixedVoice(e->link->unk0);
+    gSndNotes[unkE].flags |= 0x800;
+    SndSetFixedVoice(link->unk0);
   }
   gSndReverbAll = (flags >> 19) & 1;
   gSndReverb = (flags >> 20) & 1;
   if (flags & 8) {
     if (!(flags & 0x1000)) {
-      SndVector pos;
-      SndVector dir;
-      int pitch = e->unk24;
+      Vector3 pos;
+      Vector3 dir;
+      int pitch = unk24;
       int flag;
       int pan;
 
-      SndEmitterPlace(e, &pos, &dir, dt);
+      Place(&pos, &dir, dt);
       flag = 0;
-      pitch = SndEmitterFacingVolume(e, &pos, &dir) * pitch >> 12;
-      pan = e->unk16;
+      pitch = FacingVolume(&pos, &dir) * pitch >> 12;
+      pan = unk16;
       gSndPanFixed = pan != 0x40;
       gSndPan = pan;
       if (flags & 0x8000) {
-        int near = e->unk34;
-        int far = e->unk38;
+        int near = unk34;
+        int far = unk38;
 
         gSndNearDist = near;
         gSndFarDist = far;
@@ -74,135 +74,135 @@ int SndEmitterFrame(SndEmitter *e, int dt) {
       if (flags & 0x200000) {
         flag = 0x200;
       }
-      SndPlay3D(e->unk0, e->unk1A, pitch, &e->listener->unk8, &pos,
-                e->listener->angle, unkA, flag);
+      SndPlay3D(unk0, unk1A, pitch, &listener->pos, &pos, listener->angle, unkA,
+                flag);
       flags &= ~0x40;
       gSndNearDist = gSndBaseNearDist;
       gSndFarDist = gSndBaseFarDist;
-      e->unk28 = -1;
+      unk28 = -1;
       if (!(flags & 0x800)) {
         flags &= ~0x100;
       }
     }
     if (flags & 0x800) {
-      CopyVector(&e->unk44, e->unk3C);
+      unk44.Set(*unk3C);
     }
   } else {
-    SndPlay(e->unk0, e->unk1A, e->unk16, e->unk24, unkA);
+    SndPlay(unk0, unk1A, unk16, unk24, unkA);
     flags &= ~0x140;
-    e->unk28 = -1;
+    unk28 = -1;
   }
   flags |= 4;
   if (flags & 0x30000) {
     // The note's flags by its offset added to the base (index first, as the
     // original adds them)
-    u16 *nf = (u16 *)(e->unkE * sizeof(SndNote) + (int)gSndNotes + 4);
+    u16 *nf = (u16 *)(unkE * sizeof(SndNote) + (int)gSndNotes + 4);
     u16 f = *nf;
 
     gSndFixedVoice = -1;
     *nf = f & ~0xC00;
   }
-  e->unk1A += (e->unk14 - e->unk1A) / 2;
+  unk1A += (unk14 - unk1A) / 2;
 tail:
-  if (SndIsPlaying(e->unk0) || (flags & 0x1000)) {
+  if (SndIsPlaying(unk0) || (flags & 0x1000)) {
     flags |= 2;
   } else {
     flags &= ~2;
   }
   if (flags & 0x80) {
     flags |= 0x2000;
-    SndStop(e->unk0);
+    SndStop(unk0);
     flags &= ~0x400080;
   }
   if (!(flags & 0x400002)) {
     flags &= ~0x2184;
-    e->unk0 = -1;
+    unk0 = -1;
     done = 1;
   }
   flags &= ~0x1000;
-  e->flags = flags;
+  this->flags = flags;
   return done;
 }
 
-void SndEmitterSetVolume(SndEmitter *e, int v) {
-  if (e->flags & 0x4000) {
-    v = v * e->unk1C >> 12;
+void SndEmitter::SetVolume(int v) {
+  if (flags & 0x4000) {
+    v = v * unk1C >> 12;
   }
-  e->unk14 = v;
-  e->unk1A = v;
+  unk14 = v;
+  unk1A = v;
 }
 
-void SndEmitterSetParams(SndEmitter *e, SndParams *p) {
+void SndEmitter::SetParams(SndParams *p) {
   int mask = p->mask;
-  int flags = e->flags;
+  int flags = this->flags;
 
   if (mask & 1) {
-    SndEmitterSetVolume(e, p->unk2);
+    SetVolume(p->volume);
   }
   if (mask & 2) {
-    e->unk16 = p->unk4;
+    unk16 = p->unk4;
   }
   if (mask & 8) {
-    e->unk24 = p->unkC;
+    unk24 = p->pitch;
   }
   if (mask & 4) {
-    e->unk28 = p->unk8;
+    unk28 = p->unk8;
   }
   if (mask & 0x20) {
     flags |= 8;
-    CopyVector(&e->unk50, &p->unk1C);
+    unk50.Set(p->unk1C);
   }
   if (mask & 0x40) {
     flags |= 8;
-    CopyVector(&e->unk5C, &p->unk28);
+    unk5C.Set(p->unk28);
   }
   if (mask & 0x80) {
-    e->unk34 = p->unk14;
-    e->unk38 = p->unk18;
+    unk34 = p->unk14;
+    unk38 = p->unk18;
     flags |= 0x8008;
   }
-  e->flags = flags | 0x100;
+  this->flags = flags | 0x100;
 }
 
-void SndWorldInit(SndWorld *w) {
+void SndWorld::Init() {
   int i;
 
-  SndWorldPreInit(w);
-  w->on = 0;
-  w->unk1C84 = 0;
-  w->unk208 = 0;
-  w->unk2 = 0;
-  w->unk1CC8 = 0;
-  w->unk1CF4 = 64;
-  w->unk1CF8 = 0;
+  PreInit();
+  on = 0;
+  unk1C84 = 0;
+  nListeners = 0;
+  unk2 = 0;
+  unk1CC8 = 0;
+  emitterPan = 64;
+  emitterFlags = 0;
   for (i = 0; i < 2; i++) {
-    SndListenerInit(&w->listeners[i]);
+    listeners[i].Init();
   }
   for (i = 0; i < 64; i++) {
-    w->emitters[i].flags = 0;
+    emitters[i].flags = 0;
   }
-  w->nFree = 64;
+  nFree = 64;
   for (i = 0; i < 64; i++) {
-    w->free[i] = 63 - i;
+    free[i] = 63 - i;
   }
 }
 
 /* Clears the note map. */
-void SndWorldClearNotes(SndWorld *w) {
+void SndWorld::ClearNotes() {
   u32 i;
 
   for (i = 0; i < 256; i++) {
-    w->notes[i] = -1;
+    notes[i] = -1;
   }
 }
 
 /* Puts n notes in the map by name; returns how many were found. */
-int SndWorldAddNotes(SndWorld *w, int n, NoteDef *defs) {
+int SndWorld::AddNotes(int n, NoteDef *defs) {
   int i;
   int found = 0;
 
   for (i = 0; i < n; i++) {
-    if (SndWorldAddNote(w, &defs[i])) {
+    if (AddNote(&defs[i])) {
       found++;
     }
   }
@@ -211,23 +211,23 @@ int SndWorldAddNotes(SndWorld *w, int n, NoteDef *defs) {
 
 /* A note's index in the map by name, adding it in the last free place if
  * it isn't there; -1 if it's in no bank either. */
-int SndWorldFindNote(SndWorld *w, const char *name) {
+int SndWorld::FindNote(const char *name) {
   int r = -1;
   int i;
 
   for (i = 0; (u32)i < 256; i++) {
-    if (!stricmp(name, SndWorldNoteName(w, i))) {
+    if (!stricmp(name, NoteName(i))) {
       r = i;
       break;
     }
   }
   if (r == -1) {
-    int n = SndWorldNoteNumber(w, name);
+    int n = NoteNumber(name);
 
     if (n != r) {
       for (i = 255; i >= 0; i--) {
-        if (w->notes[i] == -1) {
-          w->notes[i] = n;
+        if (notes[i] == -1) {
+          notes[i] = n;
           r = i;
           break;
         }
@@ -242,30 +242,30 @@ int SndWorldFindNote(SndWorld *w, const char *name) {
  * passes and the emitter's address taken once: the loop is then short
  * enough for done's address to be hoisted into a register, as the
  * original has it. */
-void SndWorldFrame(SndWorld *w, int dt) {
+void SndWorld::Frame(int dt) {
   s8 done[64];
   int n;
   int i;
   int pass;
-  int listeners = w->unk208;
+  int inUse = nListeners;
 
-  for (i = 0; i < listeners; i++) {
-    SndListenerFrame(&w->listeners[i]);
+  for (i = 0; i < inUse; i++) {
+    listeners[i].Frame();
   }
   for (i = 0; i < 64; i++) {
-    (&w->emitters[i])->flags &= ~0x40000;
+    (&emitters[i])->flags &= ~0x40000;
   }
   n = 0;
   for (pass = 0; pass < 2; pass++) {
     for (i = 0; i < 64; i++) {
-      SndEmitter *e = &w->emitters[i];
+      SndEmitter *e = &emitters[i];
       int flags = e->flags;
 
       if (flags & 1) {
         int r = 0;
 
         if (!pass ? flags & 0x10000 : !(flags & 0x10000)) {
-          r = SndEmitterFrame(e, dt);
+          r = e->Frame(dt);
         }
         if (r) {
           done[n++] = i;
@@ -274,20 +274,20 @@ void SndWorldFrame(SndWorld *w, int dt) {
     }
   }
   for (i = 0; i < n; i++) {
-    SndWorldGiveEmitter(w, done[i]);
+    GiveEmitter(done[i]);
   }
   SndVoicesUpdate();
   gSndReverb = 0;
 }
 
 /* Takes a free emitter; -1 when none is. */
-int SndWorldTakeEmitter(SndWorld *w) {
+int SndWorld::TakeEmitter() {
   int i = -1;
 
-  if (w->nFree) {
-    i = w->free[--w->nFree];
-    (&w->emitters[i])->flags = 1;
-    w->unk1C84++;
+  if (nFree) {
+    i = free[--nFree];
+    (&emitters[i])->flags = 1;
+    unk1C84++;
   }
   return i;
 }
@@ -299,26 +299,26 @@ static inline void ClearEmitterFlags(SndEmitter *e, int bits) {
 }
 
 /* Gives an emitter back. */
-void SndWorldGiveEmitter(SndWorld *w, int i) {
-  ClearEmitterFlags(&w->emitters[i], 1);
-  w->free[w->nFree] = i;
-  w->nFree++;
-  w->unk1C84--;
+void SndWorld::GiveEmitter(int i) {
+  ClearEmitterFlags(&emitters[i], 1);
+  free[nFree] = i;
+  nFree++;
+  unk1C84--;
 }
 
 /* Takes an emitter for the note at i of the map; returns its handle, or
  * -1. The serial number is stepped and masked in place (one register for
  * both; `serial = (serial + 1) & 0x3FFFF` is 20 off). */
-u32 SndWorldNewEmitter(SndWorld *w, int i) {
+u32 SndWorld::NewEmitter(int i) {
   u32 h = (u32)-1;
 
   if (i != -1) {
-    int k = SndWorldTakeEmitter(w);
+    int k = TakeEmitter();
 
     if (k != -1) {
-      SndEmitter *e = &w->emitters[k];
-      int serial = w->unk1CC8;
-      int note = w->notes[i];
+      SndEmitter *e = &emitters[k];
+      int serial = unk1CC8;
+      int note = notes[i];
       int old;
       int flags;
 
@@ -336,7 +336,7 @@ u32 SndWorldNewEmitter(SndWorld *w, int i) {
       serial++;
       serial &= 0x3FFFF;
       e->flags = flags;
-      w->unk1CC8 = serial;
+      unk1CC8 = serial;
     }
   }
   return h;
@@ -344,13 +344,13 @@ u32 SndWorldNewEmitter(SndWorld *w, int i) {
 
 /* The emitter a handle names (its index in the low 6 bits, then unkC and
  * the serial number); 0 if it's gone. */
-SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle) {
+SndEmitter *SndWorld::Emitter(u32 handle) {
   SndEmitter *r = 0;
 
   if (handle != (u32)-1) {
     int i = handle & 0x3F;
     u8 id = handle >> 6;
-    SndEmitter *e = &w->emitters[i];
+    SndEmitter *e = &emitters[i];
     u32 serial = handle >> 14;
 
     if (id == e->unkC && serial == (u32)e->unk4) {
@@ -374,67 +374,67 @@ static inline void Changed(SndWorld *w, SndEmitter *e, int bits) {
 }
 
 /* Sets an emitter's volume and unk24. */
-void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+void SndWorld::SetVolumePitch(u32 handle, int vol, int x) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
-    SndEmitterSetVolume(e, vol);
+    e->SetVolume(vol);
     e->unk24 = x;
-    Changed(w, e, 0x100);
+    Changed(this, e, 0x100);
   }
 }
 
 /* Sets an emitter's volume. */
-void SndWorldSetVolume(SndWorld *w, u32 handle, int vol) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+void SndWorld::SetVolume(u32 handle, int vol) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
-    SndEmitterSetVolume(e, vol);
-    Changed(w, e, 0x100);
+    e->SetVolume(vol);
+    Changed(this, e, 0x100);
   }
 }
 
-void SndWorldSetPitch(SndWorld *w, u32 handle, int x) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+void SndWorld::SetPitch(u32 handle, int x) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
     e->unk24 = x;
-    Changed(w, e, 0x100);
+    Changed(this, e, 0x100);
   }
 }
 
-/* Sets where an emitter's loop starts (as SndWorldNoteLoop gives). */
-void SndWorldSetLoop(SndWorld *w, u32 handle, int x) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+/* Sets where an emitter's loop starts (as SndWorld::NoteLoop gives). */
+void SndWorld::SetLoop(u32 handle, int x) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
     e->unk28 = x;
-    Changed(w, e, 0x100);
+    Changed(this, e, 0x100);
   }
 }
 
-/* Sets an emitter's parameters (SndEmitterSetParams). */
-void SndWorldSetParams(SndWorld *w, u32 handle, SndParams *p) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+/* Sets an emitter's parameters (SndEmitter::SetParams). */
+void SndWorld::SetParams(u32 handle, SndParams *p) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
-    SndEmitterSetParams(e, p);
-    Changed(w, e, 0x100);
+    e->SetParams(p);
+    Changed(this, e, 0x100);
   }
 }
 
 /* Sets the place (a position and a direction, 0x1CDC and 0x1CE8) that
- * SndWorldSetupEmitter's flag 8 gives an emitter. */
-void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b) {
-  CopyVector(&w->unk1CDC, a);
-  CopyVector(&w->unk1CE8, b);
+ * SndWorld::SetupEmitter's flag 8 gives an emitter. */
+void SndWorld::SetPlace(Vector3 *a, Vector3 *b) {
+  unk1CDC.Set(*a);
+  unk1CE8.Set(*b);
 }
 
 /* Whether an emitter is playing: its flag 4, set once its sound has
  * started and cleared when the sound ends. */
-int SndWorldIsPlaying(SndWorld *w, u32 handle) {
+int SndWorld::IsPlaying(u32 handle) {
   int r = 0;
-  SndEmitter *e = SndWorldEmitter(w, handle);
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
     r = e->flags & 4;
@@ -444,18 +444,18 @@ int SndWorldIsPlaying(SndWorld *w, u32 handle) {
 
 /* Frees the emitters in use, except those marked to stay (2), which are
  * marked 0x80; returns how many were in use. */
-int SndWorldFreeAll(SndWorld *w) {
+int SndWorld::FreeAll() {
   int n = 0;
   int i;
 
   for (i = 0; i < 64; i++) {
-    int flags = w->emitters[i].flags;
+    int flags = emitters[i].flags;
 
     if (flags & 1) {
       if (flags & 2) {
-        w->emitters[i].flags = flags | 0x80;
+        emitters[i].flags = flags | 0x80;
       } else {
-        SndWorldGiveEmitter(w, i);
+        GiveEmitter(i);
       }
       n++;
     }
@@ -464,20 +464,20 @@ int SndWorldFreeAll(SndWorld *w) {
 }
 
 /* Waits for the sounds to finish, updating them every frame. */
-void SndWorldWait(SndWorld *w) {
-  while (SndWorldFreeAll(w)) {
+void SndWorld::Wait() {
+  while (FreeAll()) {
     VSync(0);
-    SndWorldFrame(w, 20);
+    Frame(20);
   }
 }
 
-/* Starts an emitter (SndWorldPlay) and pairs it with another. */
-u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other) {
-  u32 handle = SndWorldPlay(w, a, b);
-  SndEmitter *e = SndWorldEmitter(w, handle);
+/* Starts an emitter (SndWorld::Play) and pairs it with another. */
+u32 SndWorld::PlayPaired(int a, int b, u32 other) {
+  u32 handle = Play(a, b);
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
-    SndEmitter *o = SndWorldEmitter(w, other);
+    SndEmitter *o = Emitter(other);
 
     e->link = o;
     o->link = e;
@@ -486,64 +486,62 @@ u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other) {
 }
 
 /* Sets up the SPU. */
-void SndWorldInitSpu(SndWorld *w) { w->on = SndInit(0x1000, 0x12C000, 24); }
+void SndWorld::InitSpu() { on = SndInit(0x1000, 0x12C000, 24); }
 
 /* Loads a sound bank, with a clear note map. */
-int SndWorldLoadBank(SndWorld *w, const char *name) {
+int SndWorld::LoadBank(const char *name) {
   int r = 0;
 
-  SndWorldClearNotes(w);
-  if (w->on) {
+  ClearNotes();
+  if (on) {
     r = SndLoadBank(name);
   }
   return r;
 }
 
-void SndWorldFreeBank(SndWorld *w) {
-  if (w->on) {
-    SndWorldWait(w);
+void SndWorld::FreeBank() {
+  if (on) {
+    Wait();
     SndFreeBank();
   }
 }
 
 /* A note's number by name. */
-short SndWorldNoteNumber(SndWorld *w, const char *name) {
-  return SndDirFind(name);
-}
+short SndWorld::NoteNumber(const char *name) { return SndDirFind(name); }
 
 /* Puts a note in the map by name. It has no return statement (the file is
- * built with -Wno-return-type): callers use what SndWorldNoteNumber left in
+ * built with -Wno-return-type): callers use what SndWorld::NoteNumber left in
  * $v0 (the note, or 0); returning the note changes the code. */
-int SndWorldAddNote(SndWorld *w, NoteDef *def) {
-  w->notes[def->index] = SndWorldNoteNumber(w, def->name);
+int SndWorld::AddNote(NoteDef *def) {
+  notes[def->index] = NoteNumber(def->name);
 }
 
-void SndWorldQuit(SndWorld *w) {
-  if (w->on) {
+void SndWorld::Quit() {
+  if (on) {
     SndFreeBank();
     SndQuit();
   }
 }
 
-/* SndWorldSetupEmitter on every emitter in use playing note id. */
-void SndWorldSetupNote(SndWorld *w, int id, int flags) {
-  SndEmitter *e = w->emitters;
+/* SndWorld::SetupEmitter on every emitter in use playing note id. */
+void SndWorld::SetupNote(int id, int flags) {
+  SndEmitter *e = emitters;
   int i;
 
   for (i = 64; i != 0; i--) {
     if ((e->flags & 1) && e->unk1E == id) {
-      SndWorldSetupEmitter(w, e, flags);
+      SetupEmitter(e, flags);
     }
     e++;
   }
 }
 
 /* Sets an emitter up from the world's defaults, a part for each flag. */
-void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
+void SndWorld::SetupEmitter(SndEmitter *e, int flags) {
   if (e) {
     int f;
 
-    flags |= w->unk1CF8;
+    flags |= emitterFlags;
     f = e->flags;
     if (flags & 0x1000) {
       e->unk0 = -1;
@@ -557,29 +555,29 @@ void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
       e->link = 0;
     }
     if (flags & 4) {
-      e->listener = w->unk1CD0;
+      e->listener = listener;
       f |= 8;
     }
     if (flags & 8) {
       f |= 8;
-      CopyVector(&e->unk50, &w->unk1CDC);
-      CopyVector(&e->unk5C, &w->unk1CE8);
+      e->unk50.Set(unk1CDC);
+      e->unk5C.Set(unk1CE8);
     }
     if (flags & 0x20) {
-      e->unk3C = w->unk1CD4;
-      e->unk40 = w->unk1CD8;
+      e->unk3C = earPos;
+      e->unk40 = earDir;
       f |= 0x408;
     }
     if (flags & 0x10) {
       f |= 0x1208;
-      e->unk3C = w->unk1CD4;
+      e->unk3C = earPos;
     }
     if (flags & 0x40) {
       f |= 0x800;
     }
     if (flags & 0x80) {
       f |= 0x4000;
-      e->unk1C = w->unk1CF6;
+      e->unk1C = emitterScale;
     }
     if (flags & 0x400) {
       f |= 0x80000;
@@ -589,15 +587,15 @@ void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
     }
     e->flags = f;
     if (flags & 1) {
-      SndEmitterSetVolume(e, 0x7F);
+      e->SetVolume(0x7F);
       e->unk24 = 0x1000;
       e->unk16 = 0x40;
     }
     if (flags & 2) {
-      e->unk16 = w->unk1CF4;
+      e->unk16 = emitterPan;
     }
     if (flags & 0x2000) {
-      e->unk1E = w->unk1CFC;
+      e->unk1E = unk1CFC;
     } else {
       e->unk1E = -1;
     }
@@ -605,28 +603,28 @@ void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags) {
 }
 
 /* Plays the note at i of the map; returns the emitter's handle. */
-u32 SndWorldPlay(SndWorld *w, int i, int flags) {
+u32 SndWorld::Play(int i, int flags) {
   u32 h = (u32)-1;
 
-  if (i != -1 && w->notes[i] != -1) {
+  if (i != -1 && notes[i] != -1) {
     flags |= 0x1001;
-    h = SndWorldNewEmitter(w, i);
-    SndWorldSetupEmitter(w, SndWorldEmitter(w, h), flags);
+    h = NewEmitter(i);
+    SetupEmitter(Emitter(h), flags);
   }
   return h;
 }
 
-void SndWorldRestart(SndWorld *w, u32 handle) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+void SndWorld::Restart(u32 handle) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
-    Changed(w, e, 0x140);
+    Changed(this, e, 0x140);
   }
 }
 
 /* Sets an emitter's flag 0x80. */
-void SndWorldStop(SndWorld *w, u32 handle) {
-  SndEmitter *e = SndWorldEmitter(w, handle);
+void SndWorld::Stop(u32 handle) {
+  SndEmitter *e = Emitter(handle);
 
   if (e) {
     e->flags |= 0x80;
@@ -634,11 +632,11 @@ void SndWorldStop(SndWorld *w, u32 handle) {
 }
 
 /* The name of the note in the map at i. */
-const char *SndWorldNoteName(SndWorld *w, int i) {
+const char *SndWorld::NoteName(int i) {
   const char *r = 0;
 
   if (i != -1) {
-    int n = w->notes[i];
+    int n = notes[i];
 
     if (n != -1) {
       r = gSndNotes[n].name;
@@ -649,11 +647,11 @@ const char *SndWorldNoteName(SndWorld *w, int i) {
 }
 
 /* A note's loop start, through a table of note numbers; 0 for none. */
-u16 SndWorldNoteLoop(SndWorld *w, int i) {
+u16 SndWorld::NoteLoop(int i) {
   u16 r = 0;
 
   if (i != -1) {
-    int n = w->notes[i];
+    int n = notes[i];
 
     if (n != -1) {
       r = gSndNotes[n].loop;
@@ -663,11 +661,11 @@ u16 SndWorldNoteLoop(SndWorld *w, int i) {
 }
 
 /* The length of the note at i of the map (SndNoteChainLength), 0 for none. */
-u32 SndWorldNoteLength(SndWorld *w, int i) {
+u32 SndWorld::NoteLength(int i) {
   u32 r = 0;
 
   if (i != -1) {
-    int n = w->notes[i];
+    int n = notes[i];
 
     if (n != -1) {
       r = SndNoteChainLength(n);

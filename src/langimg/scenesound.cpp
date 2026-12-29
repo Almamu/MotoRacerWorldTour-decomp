@@ -19,13 +19,6 @@
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
-extern "C" {
-
-// Set to 2 as a race's sounds load; not small data to this file (its store is
-// built with lui)
-extern int D_800D13D8[];
-}
-
 int gReplayDesyncs = 0;
 
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
@@ -391,7 +384,7 @@ char gSfxA56Name[] = "a56";
 char gSfxA55Name[] = "a55";
 char gSfxA59Name[] = "a59";
 // clang-format off
-SfxName gSfxRaceNames[94] = {
+NoteDef gSfxRaceNames[94] = {
     {gSfxBackName, 0},
     {gSfxCancelName, 1},
     {gSfxClackName, 2},
@@ -430,7 +423,7 @@ SfxName gSfxRaceNames[94] = {
     {gSfxStart2Name, 67},
     {gSfxAlarmName, 68},
     {gSfxCheckpointName, 69},
-    {gSfxFinishName, 65606},
+    {gSfxFinishName, 70, 1},
     {gSfxIdleName, 72},
     {gSfxIdle2Name, 73},
     {gSfxB18Name, 13},
@@ -492,7 +485,7 @@ char gSfxDecelName[] = "decel";
 char gSfxAccel2Name[] = "accel2";
 char gSfxDecel2Name[] = "decel2";
 char gSfxFreeWheelName[] = "freeWheel";
-SfxName gSfxDirtBikeNames[5] = {
+NoteDef gSfxDirtBikeNames[5] = {
     {gSfxAccelName, 74},
     {gSfxDecelName, 78},
     {gSfxAccel2Name, 75},
@@ -505,7 +498,7 @@ char gSfxAcc4Name[] = "acc4";
 char gSfxDec2Name[] = "dec2";
 char gSfxDec3Name[] = "dec3";
 char gSfxDec4Name[] = "dec4";
-SfxName gSfxRoadBikeNames[8] = {
+NoteDef gSfxRoadBikeNames[8] = {
     {gSfxAccelName, 74},
     {gSfxAcc2Name, 75},
     {gSfxAcc3Name, 76},
@@ -520,7 +513,7 @@ char gSfxSelect2Name[] = "select2";
 char gSfxTitleName[] = "title";
 char gSfxVent1Name[] = "vent1";
 char gSfxMrwtName[] = "mrwt";
-SfxName gSfxMenuNames[13] = {
+NoteDef gSfxMenuNames[13] = {
     {gSfxBackName, 0},
     {gSfxCancelName, 1},
     {gSfxClackName, 2},
@@ -568,27 +561,27 @@ s8 gSfxTwoPlayers = 0;
 s8 D_800C7F2E = 0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
 void SfxInit(void) {
-  SndWorldInitSpu(&gSndWorld);
+  gSndWorld.InitSpu();
   CdDaSetFadeSteps(5);
 }
 
-void SfxQuit(void) { SndWorldQuit(&gSndWorld); }
+void SfxQuit(void) { gSndWorld.Quit(); }
 
-void SfxUpdate(void) { SndWorldFrame(&gSndWorld, gTimer.m_frameRate); }
+void SfxUpdate(void) { gSndWorld.Frame(gTimer.m_frameRate); }
 
 // gSfxMenuNames declared small: its address is one la
 
 void SfxLoadMenu(void) {
-  if (SndWorldLoadBank(&gSndWorld, "data\\sounds\\menu.snd")) {
-    SndWorldAddNotes(&gSndWorld, 13, gSfxMenuNames);
+  if (gSndWorld.LoadBank("data\\sounds\\menu.snd")) {
+    gSndWorld.AddNotes(13, gSfxMenuNames);
     SndSetReverb(4, 40);
-    gSndWorld.m_03 = 1;
+    gSndWorld.unk3 = 1;
   }
 }
 
 void SfxUnloadMenu(void) {
-  SndWorldFreeBank(&gSndWorld);
-  gSndWorld.m_03 = 0;
+  gSndWorld.FreeBank();
+  gSndWorld.unk3 = 0;
 }
 
 // The sound table declared small: each address built from it is one la
@@ -618,13 +611,13 @@ void SfxLoadRace(int a, int b, int c) {
 
   if (d) {
     sprintf(buf, "data\\sounds\\%s.snd", (char *)d->m_name);
-    if (SndWorldLoadBank(&gSndWorld, buf)) {
-      SndWorldAddNotes(&gSndWorld, d->m_count, d->m_names);
-      SndWorldAddNotes(&gSndWorld, 0x5E, gSfxRaceNames);
+    if (gSndWorld.LoadBank(buf)) {
+      gSndWorld.AddNotes(d->m_count, d->m_names);
+      gSndWorld.AddNotes(0x5E, gSfxRaceNames);
     }
   }
   SfxAddVolume(0, 0);
-  D_800D13D8[0] = 2;
+  gSndWorld.nListeners = 2;
   D_800C7F2E = 0;
   for (i = 0; i < 10; i++) {
     if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
@@ -649,7 +642,7 @@ SfxReverb gSfxReverbs[10] = {
 
 void SfxUnloadRace(void) {
   gSceneSounds = 0;
-  SndWorldFreeBank(&gSndWorld);
+  gSndWorld.FreeBank();
 }
 
 void SfxSetTwoPlayers(u8 c) { gSfxTwoPlayers = c; }
@@ -662,9 +655,9 @@ int SfxPlay(int id, int a) {
     if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
       gSceneSounds->SceneSounds::Trigger(id);
     } else {
-      r = SndWorldPlay(&gSndWorld, id, 0);
-      SndWorldSetVolume(&gSndWorld, r, a);
-      SndWorldRestart(&gSndWorld, r);
+      r = gSndWorld.Play(id, 0);
+      gSndWorld.SetVolume(r, a);
+      gSndWorld.Restart(r);
     }
   }
   return r;
@@ -672,7 +665,7 @@ int SfxPlay(int id, int a) {
 
 void SfxStop(int id) {
   if (id != -1) {
-    SndWorldStop(&gSndWorld, id);
+    gSndWorld.Stop(id);
   }
 }
 
@@ -691,14 +684,14 @@ int SfxPlayRandom(int vol, int a, int b, int c, int d, int e) {
     n++;
   }
   vol = (vol * 127) >> 8;
-  h = SndWorldPlay(&gSndWorld, ids[rand() % n], 0);
-  SndWorldSetVolume(&gSndWorld, h, vol);
-  SndWorldRestart(&gSndWorld, h);
+  h = gSndWorld.Play(ids[rand() % n], 0);
+  gSndWorld.SetVolume(h, vol);
+  gSndWorld.Restart(h);
   return h;
 }
 
 /* Each group's ids to handles. */
-void SceneSoundData::Resolve(SfxWorld *a) {
+void SceneSoundData::Resolve(SndWorld *a) {
   int i;
   int j;
 
@@ -706,7 +699,7 @@ void SceneSoundData::Resolve(SfxWorld *a) {
     SceneSoundGroup *g = &m_groups[i];
 
     for (j = 0; j < g->m_count; j++) {
-      g->m_handles[j] = SndWorldFindNote(a, g->m_names[j]);
+      g->m_handles[j] = a->FindNote(g->m_names[j]);
     }
   }
 }
@@ -864,7 +857,7 @@ void SceneSoundSet::Update(Camera *cam) {
   }
 }
 
-void SceneSounds::Resolve(SfxWorld *a) {
+void SceneSounds::Resolve(SndWorld *a) {
   u32 i;
 
   m_data->Resolve(a);
@@ -1018,18 +1011,18 @@ void SceneSoundVoice::Setup() {
 
 /* The voice's volume, pitch and envelope set from its definition. */
 void SceneSoundVoice::Apply() {
-  SfxParams a;
+  SndParams a;
 
   if (m_handle != -1) {
     SceneSoundVoiceDef *b = m_def;
-    a.m_mask = 1;
-    a.m_volume = m_volume;
-    a.m_mask |= 8;
-    a.m_pitch = m_pitch;
-    a.m_mask |= 0x80;
-    a.m_14 = b->m_3C << 12;
-    a.m_18 = b->m_maxDist << 12;
-    SndWorldSetParams(&gSndWorld, m_handle, &a);
+    a.mask = 1;
+    a.volume = m_volume;
+    a.mask |= 8;
+    a.pitch = m_pitch;
+    a.mask |= 0x80;
+    a.unk14 = b->m_3C << 12;
+    a.unk18 = b->m_maxDist << 12;
+    gSndWorld.SetParams(m_handle, &a);
   }
 }
 
@@ -1045,19 +1038,19 @@ void SceneSoundVoice::Start() {
   m_stopped = 1;
   f = m_def->m_flags;
   if (f & 6) {
-    m_handle = SndWorldPlay(&gSndWorld, m_sample, (IsZero(f & 4) << 11) | 0x56);
+    m_handle = gSndWorld.Play(m_sample, (IsZero(f & 4) << 11) | 0x56);
   } else {
-    m_handle = SndWorldPlay(&gSndWorld, m_sample, 0);
+    m_handle = gSndWorld.Play(m_sample, 0);
   }
   Apply();
-  SndWorldRestart(&gSndWorld, m_handle);
+  gSndWorld.Restart(m_handle);
   m_stopped = 0;
 }
 
 void SceneSoundVoice::Stop() {
   if (!m_stopped) {
     if (m_handle != -1) {
-      SndWorldStop(&gSndWorld, m_handle);
+      gSndWorld.Stop(m_handle);
       m_handle = -1;
     }
     m_stopped = 1;
@@ -1065,9 +1058,9 @@ void SceneSoundVoice::Stop() {
 }
 
 // Sounds heard from p, facing nowhere
-static inline void ListenFrom(SfxWorld *w, Vector3 *p) {
-  w->m_earPos = p;
-  w->m_facing = 0;
+static inline void ListenFrom(SndWorld *w, Vector3 *p) {
+  w->earPos = p;
+  w->earDir = 0;
 }
 
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by
@@ -1186,7 +1179,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
       case 5:
         if (!(d->m_flags & 0x80)) {
           if (d->m_flags & 0x400) {
-            if (!SndWorldIsPlaying(&gSndWorld, v->m_handle)) {
+            if (!gSndWorld.IsPlaying(v->m_handle)) {
               v->m_state = 7;
               v->m_start = now;
             }

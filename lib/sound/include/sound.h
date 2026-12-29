@@ -4,14 +4,16 @@
 #include "common.h"
 #include "langimg/vector.h"
 #include "psyq.h"
+#include "sndworld.h"
 
 /* The game's sound code (sndengine.cpp): the SPU's 24 voices, the 30 sound
  * slots that hold them, the bank (its directory, the VAB and its notes,
  * SndNote) and the notes played, panned or placed in 3D; and its world
  * (sndworld.cpp): the note map, the 64 emitters (handles), the sounds played
  * on them and the bank loaded, heard by the listener (sndlistener.cpp).
- * Plain names (Snd..., SndWorld...), declared with C linkage: no class is
- * known, and as C++ they'd get mangled symbols. Some keep placeholders. */
+ * The engine's plain names (Snd...) are declared with C linkage; the world's,
+ * its emitters' and listeners' are their methods (sndworld.h). Some keep
+ * placeholders. */
 
 /* A voice a sound plays on */
 typedef struct {
@@ -74,111 +76,6 @@ static inline void FreeSlot(SoundSlot *s) {
   s->unk0 = -1;
   ClearFlags(&s->unk6, 1);
 }
-
-/* The game's vector (libgte's without the pad), with its math */
-typedef Vector3 SndVector;
-
-/* Copies a vector a word at a time: all three loads, then the stores
- * (a struct assignment uses other registers; SndListenerPlace). */
-static inline void CopyVector(SndVector *dst, SndVector *src) {
-  long x = src->vx, y = src->vy, z = src->vz;
-
-  dst->vx = x;
-  dst->vy = y;
-  dst->vz = z;
-}
-
-/* Where sounds are heard from (SndListenerPlace) */
-typedef struct {
-  u8 unk0[8];
-  SndVector unk8;
-  SndVector unk14;
-  SndVector unk20; /* the facing direction */
-  SndVector unk2C;
-  int angle; /* of unk20, 0x1000 a turn, 0 along z */
-} SndListener;
-
-/* Something that makes sounds in the world (SndEmitterFacingVolume,
- * SndEmitterPlace) */
-typedef struct SndEmitter {
-  int unk0;
-  int unk4; /* serial number (a handle's high bits) */
-  int unk8;
-  short unkC; /* (a handle's bits 6-13) */
-  short unkE;
-  int flags; /* 1: in use; 0x400: follows unk3C/unk40; 0x200: moves (unk44 its
-                last place) */
-  short unk14;
-  short unk16;
-  short unk18;
-  short unk1A;
-  short unk1C; /* scales unk14 when flags & 0x4000 (1.0 = 0x1000) */
-  short unk1E;
-  struct SndEmitter *link; /* its pair (SndWorldPlayPaired) */
-  int unk24;
-  int unk28;  /* where its loop starts (SndWorldSetLoop; a restart takes the
-                 note's) */
-  int volume; /* by where the listener faces */
-  SndListener *listener;
-  int unk34;
-  int unk38;
-  SndVector *unk3C; /* where it is */
-  SndVector *unk40; /* its direction */
-  SndVector unk44;
-  SndVector unk50;
-  SndVector unk5C;
-} SndEmitter;
-
-/* The 3D sounds: emitters and listeners (SndWorldInit) */
-typedef struct {
-  u8 unk0;
-  s8 on; /* the SPU is set up (SndWorldInitSpu) */
-  u8 unk2;
-  s8 unk3; /* emitters changed now get flag 0x100000 */
-  u8 unk4[2];
-  short notes[256]; /* note numbers by index; -1: none (SndWorldClearNotes) */
-  int unk208;       /* listeners in use */
-  SndEmitter emitters[64];
-  SndListener listeners[2];
-  short unk1C84;
-  short nFree;
-  s8 free[64]; /* the free emitters, a stack */
-  int unk1CC8; /* the next emitter's serial number */
-  /* What SndWorldSetupEmitter gives new emitters */
-  int unk1CCC;
-  SndListener *unk1CD0;
-  SndVector *unk1CD4;
-  SndVector *unk1CD8;
-  SndVector unk1CDC;
-  SndVector unk1CE8;
-  short unk1CF4;
-  short unk1CF6;
-  int unk1CF8; /* flags added to every SndWorldSetupEmitter */
-  short unk1CFC;
-  short unk1CFE;
-} SndWorld;
-
-/* A note name to put in the note map (SndWorld.notes) */
-typedef struct {
-  const char *name;
-  short index;
-} NoteDef;
-
-/* What SndEmitterSetParams sets on an emitter, each field when its bit is in
- * mask */
-typedef struct {
-  short mask;
-  short unk2; /* 1 */
-  u16 unk4;   /* 2 */
-  u8 unk6[2];
-  int unk8; /* 4 */
-  int unkC; /* 8 */
-  u8 unk10[4];
-  int unk14; /* 0x80, with unk18 */
-  int unk18;
-  SndVector unk1C; /* 0x20 */
-  SndVector unk28; /* 0x40 */
-} SndParams;
 
 /* The sound bank's directory (gSndDir) */
 typedef struct {
@@ -331,7 +228,7 @@ extern int gSndStereo;       /* 1: stereo */
 extern int gSndStereoVolume; /* SndNotePlayStereo's volume (0x7F) */
 extern int gSndBaseNearDist; /* gSndNearDist and gSndFarDist as SndInit set
                                 them, put back */
-extern int gSndBaseFarDist;  /* after an emitter's own (SndEmitterFrame) */
+extern int gSndBaseFarDist;  /* after an emitter's own (SndEmitter::Frame) */
 extern int gSndPanFixed; /* the playing emitter has a pan of its own (not 0x40):
                             gSndPan */
 extern int gSndPan;      /* replaces SndNotePlay3D's */
@@ -373,16 +270,14 @@ u32 SndNoteChainLength(int first);
 int SndSlotsCollect(int a);
 int SndStart(int id);
 void strlwr(char *s);
-void SndPlaceFrom(SndVector *a, SndVector *b, int angle, int *out);
-void SndListenerPlace(SndListener *l, SndVector *a, SndVector *b, SndVector *c,
-                      SndVector *d);
+void SndPlaceFrom(Vector3 *a, Vector3 *b, int angle, int *out);
 u8 SndVolumeAt(int dist);
 /* Starts a voice for a note; its number goes in sv->voice */
 s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
                      int right);
 int SndNotePlayStereo(SndNote *note, int vol, int pitch, SlotVoice *sv);
 int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place, SlotVoice *sv);
-int SndPlay3D(u32 handle, int vol, int pitch, SndVector *from, SndVector *at,
+int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
               int angle, int unkA, int flag);
 int SndNotePlayPanned(SndNote *note, int vol, int pan, int c, SlotVoice *d);
 int SndPlay(u32 handle, int vol, int pan, int pitch, int unkA);
@@ -393,50 +288,9 @@ int SndStop(u32 handle);
 void SndSetFixedVoice(u32 handle);
 int SndIsPlaying(u32 handle);
 SoundSlot *SndSlotOf(u32 handle);
-void SndWorldPreInit(SndWorld *w);
-void SndListenerInit(SndListener *l);
-void SndListenerFrame(SndListener *l);
 
 /* sndworld.cpp: the 3D sounds' emitters and listeners */
-void SndEmitterSetVolume(SndEmitter *e, int v);
-void SndEmitterSetParams(SndEmitter *e, SndParams *p);
-void SndWorldInit(SndWorld *w);
-void SndWorldClearNotes(SndWorld *w);
-int SndWorldAddNotes(SndWorld *w, int n, NoteDef *defs);
-int SndWorldFindNote(SndWorld *w, const char *name);
-int SndWorldTakeEmitter(SndWorld *w);
-void SndWorldGiveEmitter(SndWorld *w, int i);
-SndEmitter *SndWorldEmitter(SndWorld *w, u32 handle);
-short SndWorldNoteNumber(SndWorld *w, const char *name);
-int SndWorldAddNote(SndWorld *w, NoteDef *def);
-const char *SndWorldNoteName(SndWorld *w, int i);
-u16 SndWorldNoteLoop(SndWorld *w, int i);
-void SndWorldFrame(SndWorld *w, int a);
-void SndWorldSetPlace(SndWorld *w, SndVector *a, SndVector *b);
-int SndWorldIsPlaying(SndWorld *w, u32 handle);
-int SndWorldFreeAll(SndWorld *w);
-void SndWorldWait(SndWorld *w);
-void SndWorldInitSpu(SndWorld *w);
-int SndWorldLoadBank(SndWorld *w, const char *name);
-void SndWorldFreeBank(SndWorld *w);
-void SndWorldQuit(SndWorld *w);
-void SndWorldStop(SndWorld *w, u32 handle);
-void SndWorldSetVolumePitch(SndWorld *w, u32 handle, int vol, int x);
-void SndWorldSetVolume(SndWorld *w, u32 handle, int vol);
-void SndWorldSetPitch(SndWorld *w, u32 handle, int x);
-void SndWorldSetLoop(SndWorld *w, u32 handle, int x);
-void SndWorldSetParams(SndWorld *w, u32 handle, SndParams *p);
-u32 SndWorldPlayPaired(SndWorld *w, int a, int b, u32 other);
-u32 SndWorldPlay(SndWorld *w, int a, int b);
-u32 SndWorldNewEmitter(SndWorld *w, int i);
-void SndWorldSetupNote(SndWorld *w, int id, int flags);
-void SndWorldSetupEmitter(SndWorld *w, SndEmitter *e, int flags);
-void SndWorldRestart(SndWorld *w, u32 handle);
-u32 SndWorldNoteLength(SndWorld *w, int i);
-int SndEmitterFrame(SndEmitter *e, int dt);
 int stricmp(const char *a, const char *b); /* strcmp */
-int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir);
-void SndEmitterPlace(SndEmitter *e, SndVector *pos, SndVector *dir, int dt);
 
 #ifdef __cplusplus
 }

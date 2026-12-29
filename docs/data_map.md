@@ -558,7 +558,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   initializer as `.lcomm`, which maspsx puts in `.bss` over -G: chunk_65's
   CD volume (`gCdVolume`, the sectors read, `gCdPath`), chunk_01b's.
 - **The two largest globals**, `gParticles` (0x4B10 bytes, 0x800CC698) and
-  `gSndWorld` (0x1D00, 0x800D11D0, with `D_800D13D8` and `D_800D2EC4`
+  `gSndWorld` (0x1D00, 0x800D11D0, with `nListeners` and `emitterPan`
   inside it). Every uninitialized global in `.sbss` is 0x420 bytes or
   less (`gCobjetMatrixStack` 0x400, `gBikeSounds` 0x26C, `gModuleRunner`
   0x2A0, `gFrustum` 0x184), so a limit between 0x420 and 0x1D00 bytes

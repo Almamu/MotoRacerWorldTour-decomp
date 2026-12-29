@@ -1074,7 +1074,7 @@ void SndPreviewUpdate(void) {
       if (h == -1) {
         h = gSndPreview = SfxPlay(10, 0x7F);
       }
-      SndWorldSetVolume(&gSndWorld, h, 0x7F);
+      gSndWorld.SetVolume(h, 0x7F);
     }
   } else {
     SfxStop(gSndPreview);

@@ -438,9 +438,15 @@ constructor builds its members (the rumble, the gaps, the frustums, the
 mesh) as GCC's, with `Rumble()` and `ModelMesh()`/`~ModelMesh()` real too
 (they were `Rumble::Init`, `ModelMesh::Init` and `ModelMesh::Delete`). bikesound.cpp's
 `SfxStaticInit` stays hand-written: GCC's static initializer would build
-`gSndWorld` too, which needs `SfxWorld` written as the sound library's
-world class (its arrays' elements' empty constructors, `SndWorldInit` its
-constructor).
+`gSndWorld` too. The sound engine's world is now a class (`SndWorld`,
+sndworld.h, its functions methods), and its constructor is inline,
+`SndWorld() { Init(); }`, with empty inline constructors for `SndEmitter`
+and `SndListener`. Built with `new (&gSndWorld) SndWorld` that gives the
+two empty array loops (63 and 1 down to -1) and the call of
+SfxStaticInit's first half. It waits for bikesound.cpp's
+`-fconserve-space`. `SndWorld::Init` stays a plain method: its stores
+come before the listeners' `Init` calls, so it can't be that
+constructor's body.
 
 The counter-built statics GCC builds itself (-fconserve-space, the sentry
 `__sn<name>`, `_GLOBAL_.I/.D.<first global>` in ctors.s): the frustum
