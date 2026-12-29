@@ -34,7 +34,6 @@ extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
 extern "C" {
-void BdVitesseUpdate(StandPage *s, Scene *o);
 void StandShowPits(ScenePage *v, int a);
 void StandShowStats(Scene *o);
 void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
@@ -62,79 +61,76 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
 // The page's name, read twice (here and in MenuBdVitesseDraw), stored once
 char gMenuBdVitesseName[] = "BdVitesse";
 
-void BdVitesseUpdate(StandPage *s, Scene *o) {
+void StandPage::UpdateGearing(Scene *o) {
   ScenePage *v = o->m_page;
 
-  if (s->m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
+  if (m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
     int i, k, best, found, row;
     int buf[6];
     CobjetText **a;
 
     k = 0;
-    for (i = 0; i < s->m_motor->m_config.m_gearCount; i++) {
-      s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-          *(u8 *)s->m_steppers[i]->m_var;
+    for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
+      m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     }
     i = 6; // m_gearbox[6] and [7] run on to the final drive and the wheel
-    s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-        *(u8 *)s->m_steppers[i]->m_var;
+    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     i++;
-    s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-        *(u8 *)s->m_steppers[i]->m_var;
+    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     i++;
-    s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
-    s->m_motor->GearTopSpeeds(buf);
-    a = (CobjetText **)s->m_1C;
-    for (i = 0; i < s->m_motor->m_config.m_gearCount; i++) {
+    m_motor->m_config.ApplySetup(m_motor->m_setup, m_motor);
+    m_motor->GearTopSpeeds(buf);
+    a = (CobjetText **)m_1C;
+    for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
       int *bp = buf;
-      CobjetText **c = (CobjetText **)s->m_7C;
+      CobjetText **c = (CobjetText **)m_7C;
       int o2;
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2 + i * 12;
 
       sprintf(a[k]->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x20));
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x20));
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
       sprintf(b[k]->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x21));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x21));
       sprintf(c[k]->m_letters, gMenuIntFormat, SpeedInUnits(bp[k]));
       k++;
     }
-    if (s->m_motor->m_config.m_gearCount == 5) {
+    if (m_motor->m_config.m_gearCount == 5) {
       k++;
     }
     {
       int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2;
       sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x68));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x68));
       sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x69));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x69));
     }
     k++;
     {
       int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2;
       sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x70));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x70));
       sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x71));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x71));
     }
     k++;
-    s->m_motor->SimAccel(s->m_speeds, 16, 2000);
+    m_motor->SimAccel(m_speeds, 16, 2000);
     best = 0;
     found = 0;
-    s->m_graphTop = 0;
-    s->m_graphBottom = 0x7FFFFFFF;
+    m_graphTop = 0;
+    m_graphBottom = 0x7FFFFFFF;
     for (k = 1999; k >= 0; k--) {
-      int v = s->m_speeds[k];
+      int v = m_speeds[k];
 
       if (best < v) {
         if (!found) {
@@ -144,20 +140,20 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
         found = 1;
       }
     }
-    switch (s->m_bankWord) {
+    switch (m_bankWord) {
     case 0:
-      s->m_graphTop = 0x6F1C7;
+      m_graphTop = 0x6F1C7;
       break;
     case 1:
-      s->m_graphTop = 0x29AAA;
+      m_graphTop = 0x29AAA;
       break;
     case 2:
-      s->m_graphTop = 0x378E3;
+      m_graphTop = 0x378E3;
       break;
     }
-    s->m_graphBottom = 0;
-    sprintf(s->m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(best));
-    s->m_recompute = 0;
+    m_graphBottom = 0;
+    sprintf(m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(best));
+    m_recompute = 0;
   }
 }
 
@@ -217,7 +213,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
 
 void MenuBdVitesseHandle(Scene *o) {
   if (o->m_page->m_data) {
-    BdVitesseUpdate((StandPage *)o->m_page->m_data, o);
+    ((StandPage *)o->m_page->m_data)->UpdateGearing(o);
   }
 }
 

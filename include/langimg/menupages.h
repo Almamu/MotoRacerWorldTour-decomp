@@ -58,7 +58,7 @@ struct StandPage {
                     // and the CURVE page
   };
   int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
-  // 0x1C: BDVITESSE's texts by stepper (BdVitesseUpdate, which indexes these
+  // 0x1C: BDVITESSE's texts by stepper (UpdateGearing, which indexes these
   // as arrays of 8 from m_1C, m_1C + 0x20 and m_7C): the ratio's two numbers
   // (the parts' table's two bytes) and the gear's top speed; m_gear6* the sixth
   // gear's, emptied with five gears (MenuBdVitesseOpen)
@@ -70,7 +70,7 @@ struct StandPage {
   WidgetStepper *m_steppers[8]; // the setup's steppers
   u8 m_7C[0x14];
   CobjetText *m_gear6Speed;
-  CobjetText *m_bestSpeed; // the speed graph's best (BdVitesseUpdate)
+  CobjetText *m_bestSpeed; // the speed graph's best (UpdateGearing)
   Widget *m_gear6Stepper;  // its state 0 with five gears (WidgetWord)
   void *m_graphCorner0;    // the speed graph's corners' objects (its screen
   void *m_graphCorner1;    // box, MenuBdVitesseDraw)
@@ -111,6 +111,8 @@ struct StandPage {
 
   // Measure k's line: a time in hundredths as seconds and hundredths, or none
   void ShowTime(int k, int v);
+  // BDVITESSE's texts and graph from the setup's gearing (each frame)
+  void UpdateGearing(Scene *o);
 };
 extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 
