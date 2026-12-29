@@ -1,5 +1,5 @@
 /* libcd ISO9660.OBJ (CdSearchFile, its caches of the path table and of a
- * directory). The module that includes this sets VERSION (43, 44), and
+ * directory). The build sets VERSION, the release (43, 44), and
  * names BIOS's CD_debug and CD_nopen where they have no name.
  *
  * Adapted from psy-q-decomp's src/cd/iso9660.c

@@ -1,6 +1,6 @@
 /* libspu S_INI.OBJ: _SpuInit and SpuStart, and the globals of libspu's
  * state (the DMA event, the reverb's attributes, the voices' centre notes).
- * The module that includes this sets VERSION (43, 44) for its version stamp.
+ * The build sets VERSION, the release (43, 44) for its version stamp.
  *
  * Adapted from psy-q-decomp's src/spu/s_ini.c (VERSION 43)
  * (https://github.com/sozud/psy-q-decomp), which is

@@ -1,5 +1,5 @@
 /* libcd EVENT.OBJ (CdInit, its reset and the default callbacks; CD_cbread,
- * CD_read_dma_mode). The module that includes this sets VERSION (43, 44).
+ * CD_read_dma_mode). The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/cd/event.c
  * (https://github.com/sozud/psy-q-decomp), which is

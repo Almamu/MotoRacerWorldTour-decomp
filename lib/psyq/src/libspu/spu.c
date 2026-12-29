@@ -1,5 +1,5 @@
 /* libspu SPU.OBJ (libspu's low level: _spu_init, the transfers, the
- * registers). The module that includes this sets VERSION (43, 44).
+ * registers). The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/spu.c with the spu_i.c and spu_sb.c it
  * includes (https://github.com/sozud/psy-q-decomp), which is

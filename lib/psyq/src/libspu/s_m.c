@@ -1,4 +1,4 @@
-/* libspu S_M.OBJ (the allocator's state, data only). The module that includes this sets VERSION (43, 44).
+/* libspu S_M.OBJ (the allocator's state, data only). The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/s_m.c
  * (https://github.com/sozud/psy-q-decomp), which is

@@ -478,10 +478,15 @@ are 4-byte aligned, so there's no padding to tell either way.
 
 **Whole modules.** A module that's all of a Sony object (libspu's `S_I`,
 `S_INI`, ...) is written once in `lib/psyq/src/<library>/<module>.c`, from
-psy-q-decomp's file with its `VERSION` switches, which each executable's
-`lib/psyq/<target>/<library>/<module>.c` sets (43 in the game, 44 in the
-boot executable: their version stamps differ, `Ps` and the release) before
-including it, and defines its data:
+psy-q-decomp's file with its `VERSION` switches, which the build sets to
+the executable's release (`-DVERSION=`, the Makefile's `PSYQ_VERSION`: 43 in
+the game, 44 in the boot executable, whose version stamps differ, `Ps` and
+the release; 47 for the boot executable's libsnd `VM_SEQ`), as Sony built
+each release from one source; both executables link it from there. A
+module the executables have otherwise than the release (functions left
+out, its data's names) still has a file of its own,
+`lib/psyq/<target>/<library>/<module>.c`, which includes the shared one.
+It defines its data:
 
 - **Flags**: as psy-q-decomp's `config/gnu.txt` builds 4.3's: libspu and
   libsnd with `-O3` (`PSYQ_O3_MODULES`, Makefile), the modules it lists

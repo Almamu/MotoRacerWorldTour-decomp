@@ -1,4 +1,4 @@
-/* libspu S_SCCV.OBJ. The module that includes this sets VERSION (43, 44).
+/* libspu S_SCCV.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/s_sccv.c
  * (https://github.com/sozud/psy-q-decomp), which is

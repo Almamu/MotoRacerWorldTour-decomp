@@ -1,4 +1,4 @@
-/* libspu S_STM.OBJ. The module that includes this sets VERSION (43, 44).
+/* libspu S_STM.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/s_stm.c
  * (https://github.com/sozud/psy-q-decomp), which is

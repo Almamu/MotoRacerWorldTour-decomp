@@ -1,4 +1,4 @@
-/* libsnd UT_RDEP.OBJ. The module that includes this sets VERSION (43, 44).
+/* libsnd UT_RDEP.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/snd/ut_rdep.c
  * (https://github.com/sozud/psy-q-decomp), which is

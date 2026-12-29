@@ -1,6 +1,0 @@
-/* libspu S_DCB.OBJ (lib/psyq/src/libspu/s_dcb.c), as the boot executable has
- * it. */
-
-#define VERSION 44
-
-#include "../../src/libspu/s_dcb.c"

@@ -1,4 +1,4 @@
-/* libsnd PLAY.OBJ. The module that includes this sets VERSION (43, 44).
+/* libsnd PLAY.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/snd/play.c
  * (https://github.com/sozud/psy-q-decomp), which is

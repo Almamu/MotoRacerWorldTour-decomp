@@ -1,4 +1,4 @@
-/* libsnd VM_SEQ.OBJ. The module that includes this sets VERSION (43, 44, 47).
+/* libsnd VM_SEQ.OBJ. The build sets VERSION, the release (43, 44, 47).
  *
  * Adapted from psy-q-decomp's src/snd/vm_seq.c
  * (https://github.com/sozud/psy-q-decomp), which is
