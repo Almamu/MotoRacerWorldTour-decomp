@@ -59,7 +59,7 @@ the libraries' own settings in [libraries.md](libraries.md).
   class (`Cobjet` + 0x50). A destructor takes GCC 2.x's hidden "in charge"
   argument and calls `__builtin_delete` when bit 0 is set.
 - **No exceptions, no RTTI.** Constructors have no exception-region cleanup
-  code and vtables have no type_info entry (but chunk_52's `DisplayInit`).
+  code and vtables have no type_info entry (but chunk_52's `Display::Display`).
 - **2.91.66.** `Cobjet`'s constructor and destructor were first matched with
   2.95.2 (2.7.2 and 2.8.x restore `$ra` after the body's last instructions,
   the game schedules the `lw $ra` first), which led to the game being taken
@@ -394,7 +394,9 @@ byte. So a class's functions are written as its methods whatever its name
   that). So a plain `XInit(X *o)` and `XDelete(X *o, int f)` of that shape
   are a real constructor and destructor (`MotoBase`, `MotoAi`,
   `CobjetMotoHumain`, `CollPos`, `Ease`); a caller not converted yet calls
-  them by their symbols (`Ease *EaseCtor37(Ease *e) asm("__4Ease")`).
+  them by their symbols (`DisplayTable *DisplayTableCtor51(DisplayTable *t)
+  asm("__12DisplayTable")`). A constructor's member initializer gives a store
+  before the members' constructors (`DisplayBase() : m_2C(0x800)`).
   **Declare classes outside `extern "C"`**: inside it GCC 2.91 drops a
   destructor's calls to the members' and base's destructors.
 - **Virtual functions.** Real `virtual` methods where the vtable's entries
@@ -587,7 +589,7 @@ type read as words or bitfields the way the original loads it (`SkidSprite`,
 a local whose type gives the original's stack layout (`Col56`, `Vec4_48`),
 the word past skidmark.h's pool that one function counts into
 (`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
-original's calls (`A51c`/`F51c`, `ScreenNew`, `P31`, `Zero26`,
+original's calls (`ScreenNew`, `P31`, `Zero26`,
 `Pod12`, `Ctor12`, `Ctor16`).
 
 A few globals no header declares yet are read by two or more files, each with
@@ -626,7 +628,9 @@ header (the older chunks still have many, each with its comment):
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCarStart`'s load stays above the object's stores |
 | `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
 | raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
-| displaytable.cpp | `EaseCtor37` | `Ease`'s constructor by its symbol (`__4Ease`), for `CameraInit`, a plain constructor |
+| displaytable.cpp | `DisplayTableCtor51`, `DisplayTableDtor51` | `DisplayTable`'s constructor and destructor by their symbols, for its static initializer and finalizer (`gDisplayTable` is plain storage, so GCC writes no initializer of its own) |
+| display.cpp, displaytable.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ... | the displays' vtables' entries, their methods by their symbols |
+| `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardDrawGauge`, whose pinned registers a C++ call doesn't give) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |

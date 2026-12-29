@@ -24,7 +24,7 @@ struct Screen {
   int m_innerW, m_innerH;               // 0x30, its inner size
   int m_placed;                         // 0x38, its rectangle up to date
   int m_depthPlaced;                    // 0x3C, its depth up to date
-  int m_40, m_44; // m_44 set at each layout (ScreenListSetLayout)
+  int m_40, m_44; // m_44 set at each layout (ScreenList::SetLayout)
   int m_used;     // 0x48: the layout uses it (chosen, drawn into)
   int m_align;    // 0x4C: its texts' alignment (as HudText's m_align: 0x10,
                   // 0x20 across, 0x100, 0x200 down; 0x110 centred)

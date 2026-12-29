@@ -24,16 +24,7 @@
 void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 
 extern "C" {
-
-int DisplayBaseEntry7(void);
-int DisplayBaseEntry9(void);
-int DisplayBaseEntry10(void);
-int DisplayBaseEntry11(Display *o);
 extern int D_800C8870;
-
-void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g,
-                        int h, int i, ...);
-Display *DisplayInit(void *p); // chunk_52's
 }
 
 // A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right,
@@ -235,14 +226,10 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
   return 1;
 }
 
-// Ease's constructor, for this plain one
-Ease *EaseCtor37(Ease *e) asm("__4Ease");
-
-Camera *CameraInit(Camera *o) {
-  EaseCtor37(&o->m_swing);
-  CameraDefaults(o);
-  o->m_viewKind = 3;
-  return o;
+/* The constructor: its ease's, its defaults. */
+Camera::Camera() {
+  Defaults();
+  m_viewKind = 3;
 }
 
 // The identity, rows from the diagonal out (chunk_48's)
@@ -265,63 +252,63 @@ static inline void SetVec51(Vector3 *v, int x, int y, int z) {
 
 /* An object's defaults: its matrix the identity, its vectors cleared, its
  * settings set and its channel at 0x160 reset. */
-void CameraDefaults(Camera *o) {
-  IdentMat51(&o->m_matrix);
-  ZeroVec51(&o->m_pos);
-  ZeroVec51(&o->m_lastPos);
-  ZeroVec51(&o->m_speed);
-  ZeroVec51(&o->m_chase);
-  ZeroVec51(&o->m_lookOffset);
-  ZeroVec51(&o->m_clearPush);
-  SetVec51(&o->m_offset, 0, 0, 0x7000);
-  o->m_134 = 0x1000;
-  o->m_138 = 0x1000;
-  o->m_17C = 0x2000;
-  o->m_184 = 0x32;
-  o->m_pitch = 0;
-  o->m_yaw = 0;
-  o->m_followRate = 3;
-  o->m_180 = 0x28000;
-  o->m_followGain = 2;
-  o->m_height = 0x1800;
-  o->m_slopeDist = 0;
-  o->m_swingState = 0;
-  o->m_swing.Reset(0);
-  o->m_lens = 0;
+void Camera::Defaults() {
+  IdentMat51(&m_matrix);
+  ZeroVec51(&m_pos);
+  ZeroVec51(&m_lastPos);
+  ZeroVec51(&m_speed);
+  ZeroVec51(&m_chase);
+  ZeroVec51(&m_lookOffset);
+  ZeroVec51(&m_clearPush);
+  SetVec51(&m_offset, 0, 0, 0x7000);
+  m_134 = 0x1000;
+  m_138 = 0x1000;
+  m_17C = 0x2000;
+  m_184 = 0x32;
+  m_pitch = 0;
+  m_yaw = 0;
+  m_followRate = 3;
+  m_180 = 0x28000;
+  m_followGain = 2;
+  m_height = 0x1800;
+  m_slopeDist = 0;
+  m_swingState = 0;
+  m_swing.Reset(0);
+  m_lens = 0;
 }
 
 /* A motion set from a table entry (src) and two per-step tables at step i; its
  * channel reset. */
-void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
+void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
   int e;
 
-  o->m_17C = src[0];
-  o->m_180 = src[1];
-  o->m_184 = src[2];
-  o->m_followRate = src[3];
-  o->m_followGain = src[4];
-  o->m_height = src[5];
-  o->m_offset.vz = src[6];
+  m_17C = src[0];
+  m_180 = src[1];
+  m_184 = src[2];
+  m_followRate = src[3];
+  m_followGain = src[4];
+  m_height = src[5];
+  m_offset.vz = src[6];
   // src[9] read before i is stored (the permuter's find): GCC otherwise loads
   // i, the stack argument, first
   e = src[9];
-  o->m_viewKind = i;
-  o->m_pitch = e;
-  o->m_height = t1[i];
-  o->m_offset.vz = -t2[i];
-  o->m_slopeDist = 0;
-  o->m_swingState = 0;
-  o->m_swing.Reset(0);
+  m_viewKind = i;
+  m_pitch = e;
+  m_height = t1[i];
+  m_offset.vz = -t2[i];
+  m_slopeDist = 0;
+  m_swingState = 0;
+  m_swing.Reset(0);
 }
 
 /* The object's matrix turned to face a point: the direction from its position
  * at 0xF8, normalised, gives the turn about y (from x and z) and the tilt (y);
  * the translation cleared. */
-void CameraLookAt(Camera *o, Vector3 *at) {
+void Camera::LookAt(Vector3 *at) {
   Vector3 d;
   int l;
 
-  VecSubTo(&d, at, &o->m_pos);
+  VecSubTo(&d, at, &m_pos);
   VecNormalize(&d);
   l = MathSqrt(d.vx * d.vx + d.vz * d.vz);
   if (l) {
@@ -329,16 +316,16 @@ void CameraLookAt(Camera *o, Vector3 *at) {
     int c = (d.vz << 12) / l;
     int y = d.vy;
 
-    o->m_matrix.m[0][0] = c;
-    o->m_matrix.m[1][0] = y * a / 4096;
-    o->m_matrix.m[2][0] = -(l * a) / 4096;
-    o->m_matrix.m[0][1] = 0;
-    o->m_matrix.m[1][1] = l;
-    o->m_matrix.m[2][1] = y;
-    o->m_matrix.m[0][2] = a;
-    o->m_matrix.m[1][2] = -(y * c) / 4096;
-    o->m_matrix.m[2][2] = l * c / 4096;
-    o->m_matrix.t[0] = o->m_matrix.t[1] = o->m_matrix.t[2] = 0;
+    m_matrix.m[0][0] = c;
+    m_matrix.m[1][0] = y * a / 4096;
+    m_matrix.m[2][0] = -(l * a) / 4096;
+    m_matrix.m[0][1] = 0;
+    m_matrix.m[1][1] = l;
+    m_matrix.m[2][1] = y;
+    m_matrix.m[0][2] = a;
+    m_matrix.m[1][2] = -(y * c) / 4096;
+    m_matrix.m[2][2] = l * c / 4096;
+    m_matrix.t[0] = m_matrix.t[1] = m_matrix.t[2] = 0;
   }
 }
 
@@ -358,8 +345,8 @@ static inline void SetTrans51(MATRIX *m, Vector3 *v) {
  * lens at 0x13C and negated (made the one in use); 0x60 that with the position
  * as translation; 0x80 the inverse with its second column scaled the other way
  * and negated, the position as translation. */
-void CameraSetView(Camera *c) {
-  Camera *o = c;
+void Camera::SetView() {
+  Camera *o = this;
 
   {
     MATRIX inv;
@@ -414,16 +401,16 @@ void CameraSetView(Camera *c) {
 }
 
 /* Two matrices; the second transposed. */
-void CameraSetLook(Camera *o) {
+void Camera::SetLook() {
   MATRIX m;
   MATRIX *p;
   short t;
 
-  MatLookAlong(&m, &o->m_matrix);
-  o->m_billboard = m;
-  MatRotationY(&m, &o->m_matrix);
-  o->m_billboardY = m;
-  p = &o->m_billboardY;
+  MatLookAlong(&m, &m_matrix);
+  m_billboard = m;
+  MatRotationY(&m, &m_matrix);
+  m_billboardY = m;
+  p = &m_billboardY;
   t = p->m[0][1];
   p->m[0][1] = p->m[1][0];
   p->m[1][0] = t;
@@ -435,129 +422,120 @@ void CameraSetLook(Camera *o) {
   p->m[2][1] = t;
 }
 
-Display *DisplayBaseInit(Display *o) {
-  o->m_vt = gDisplayBaseVtable;
-  o->m_2C = 0x800;
-  ScreenListInit(&o->m_screens);
-  o->m_ready = 0;
-  o->m_18 = 0;
-  o->m_kind = 0;
-  o->m_width = 0;
-  o->m_height = 0;
-  o->m_14 = 0;
-  o->m_00 = 0;
-  o->m_04 = 0;
-  o->m_packets = 0;
-  o->m_packetsSize = 0;
-  o->m_20 = 0;
+/* The constructor: the vtable, m_2C, its screens' constructor, the rest. */
+DisplayBase::DisplayBase() : m_2C(0x800) {
+  m_ready = 0;
+  m_18 = 0;
+  m_kind = 0;
+  m_width = 0;
+  m_height = 0;
+  m_14 = 0;
+  m_00 = 0;
+  m_04 = 0;
+  m_packets = 0;
+  m_packetsSize = 0;
+  m_20 = 0;
   D_800C8870 = 0;
-  return o;
 }
 
-void DisplayBaseDelete(Display *o, int flags) {
-  o->m_vt = gDisplayBaseVtable;
-  DisplayBaseClose(o);
-  ScreenListDelete(&o->m_screens, 2);
-  if (flags & 1) {
-    __builtin_delete(o);
-  }
-}
+/* The destructor: the vtable, closed, its screens' destructor. */
+DisplayBase::~DisplayBase() { DisplayBase::Close(); }
 
-int DisplayBaseSetup(Display *o, int a, int b, int c, int d) {
-  o->m_width = b;
-  o->m_height = c;
-  o->m_18 = a;
-  o->m_14 = d;
-  ScreenListResize(&o->m_screens, b, c);
+int DisplayBase::Setup(int a, int b, int c, int d) {
+  m_width = b;
+  m_height = c;
+  m_18 = a;
+  m_14 = d;
+  m_screens.Resize(b, c);
   return 1;
 }
 
-int DisplayBaseClose(Display *o) {
-  if (o->m_packets) {
-    free(o->m_packets);
-    o->m_packets = 0;
+int DisplayBase::Close() {
+  if (m_packets) {
+    free(m_packets);
+    m_packets = 0;
   }
   return 1;
 }
 
-int DisplayBaseBeginFrame(Display *o) {
-  int ok = PacketsSet(o->m_packets, o->m_packetsSize);
+int DisplayBase::BeginFrame() {
+  int ok = PacketsSet(m_packets, m_packetsSize);
   int r = 0;
 
   if (ok) {
-    r = ScreenListClearOts(&o->m_screens) != 0;
+    r = m_screens.ClearOts() != 0;
   }
   return r;
 }
 
-void DisplayBaseEndFrame(Display *o) { ScreenListLinkOts(&o->m_screens); }
+int DisplayBase::EndFrame() { return m_screens.LinkOts(); }
 
-int DisplayBaseEntry7(void) { return 0; }
+int DisplayBase::Entry7() { return 0; }
 
-int DisplayBaseFlip(void) { return 0; }
+int DisplayBase::Flip() { return 0; }
 
-int DisplayBaseClear(void) { return 0; }
+int DisplayBase::Clear(RECT *r) { return 0; }
 
-int DisplayBaseEntry9(void) { return 0; }
+int DisplayBase::Entry9() { return 0; }
 
-int DisplayBaseEntry10(void) { return 0; }
+int DisplayBase::Entry10() { return 0; }
 
 /* A buffer of n bytes, if the capacity is smaller. */
-int DisplayBaseAllocPackets(Display *o, int n) {
+int DisplayBase::AllocPackets(int n) {
   int r = 0;
 
-  if (o->m_2C < n) {
+  if (m_2C < n) {
     void *m = malloc(n);
 
     if (m) {
       r = 1;
-      if (o->m_packets) {
-        free(o->m_packets);
-        o->m_packets = 0;
+      if (m_packets) {
+        free(m_packets);
+        m_packets = 0;
       }
-      o->m_packets = (u8 *)m;
-      o->m_packetsSize = n;
+      m_packets = (u8 *)m;
+      m_packetsSize = n;
     }
   }
   return r;
 }
 
-int DisplayBaseFreePackets(Display *o) {
-  if (o->m_packets) {
-    free(o->m_packets);
-    o->m_packets = 0;
+int DisplayBase::FreePackets() {
+  if (m_packets) {
+    free(m_packets);
+    m_packets = 0;
   }
-  o->m_packetsSize = 0;
+  m_packetsSize = 0;
   return 1;
 }
 
-int DisplayBaseEntry11(Display *o) {
-  o->m_04 = 0;
+int DisplayBase::Entry11() {
+  m_04 = 0;
   return 1;
 }
 
-void DisplayMakeScreens(Display *o, int a, int b, int c, int e, int f, int g,
-                        int h, int i, ...) {
+int DisplayBase::MakeScreens(int a, int b, int c, int e, int f, int g, int h,
+                             int i, ...) {
   va_list ap;
 
   va_start(ap, i);
-  ScreenListMake(&o->m_screens, a, b, c, e, f, g, h, i | 0x20, ap);
+  return m_screens.Make(a, b, c, e, f, g, h, i | 0x20, ap);
 }
 
-/* The screens laid out (ScreenListSetLayout). */
-int DisplaySetLayout(Display *o, int force, int mode, va_list ap) {
-  return ScreenListSetLayout(&o->m_screens, force, mode, ap);
+/* The screens laid out (ScreenList::SetLayout). */
+int DisplayBase::SetLayout(int force, int mode, va_list ap) {
+  return m_screens.SetLayout(force, mode, ap);
 }
 
 /* Screen i of the list selected and made the one drawn to: gScreen and gCamera
  * set, and the GTE's offset (the screen's centre) and projection distance; 0 if
  * there's none. i is passed through in $a1 (vtable entry 14,
- * DisplaySelectScreen, gets it). */
-Screen *DisplayBaseSelectScreen(Display *o, int i) {
+ * Display::SelectScreen, gets it). */
+Screen *DisplayBase::SelectScreen(int i) {
   Screen *s = 0;
-  ScreenList *l = &o->m_screens;
+  ScreenList *l = &m_screens;
 
-  if (ScreenListSelect(l, i)) {
+  if (l->Select(i)) {
     Camera *c;
     int x;
     int y;
@@ -576,75 +554,66 @@ Screen *DisplayBaseSelectScreen(Display *o, int i) {
   return s;
 }
 
-DisplayHolder *DisplayHolderInit(DisplayHolder *g, int x, int y, int w, int h,
-                                 int kind) {
-  g->m_opening = 0;
-  g->m_open = 0;
-  g->m_x = x;
-  g->m_y = y;
-  g->m_w = w;
-  g->m_display = 0;
-  g->m_1C = 0;
-  g->m_h = h;
-  g->m_kind = kind;
-  g->m_open = DisplayHolderOpen(g);
-  return g;
+/* The constructor: the holder's place and kind, then the display opened. */
+DisplayHolder::DisplayHolder(int x, int y, int w, int h, int kind) {
+  m_opening = 0;
+  m_open = 0;
+  m_x = x;
+  m_y = y;
+  m_w = w;
+  m_display = 0;
+  m_1C = 0;
+  m_h = h;
+  m_kind = kind;
+  m_open = Open();
 }
 
 /* The display made, for kind 6, and set up; deleted if that fails or it isn't
  * ready. */
-int DisplayHolderOpen(DisplayHolder *g) {
+int DisplayHolder::Open() {
   int r = 0;
   Display *o;
 
-  g->m_opening = 1;
-  if (g->m_kind == 6) {
-    g->m_display = DisplayInit(__builtin_new(0x184));
+  m_opening = 1;
+  if (m_kind == 6) {
+    m_display = new Display;
   }
-  o = g->m_display;
+  o = m_display;
   if (o) {
-    o->m_x = g->m_x;
-    o->m_y = g->m_y;
-    if (!((int (*)(void *, int, int, int, int))g->m_display->m_vt[2].m_func)(
-            (char *)g->m_display + g->m_display->m_vt[2].m_delta, 0, g->m_w,
-            g->m_h, 16) ||
-        !g->m_display->m_ready) {
-      if (g->m_display) {
-        ((void (*)(void *, int))g->m_display->m_vt[1].m_func)(
-            (char *)g->m_display + g->m_display->m_vt[1].m_delta, 3);
-        g->m_display = 0;
+    o->m_x = m_x;
+    o->m_y = m_y;
+    if (!m_display->Setup(0, m_w, m_h, 16) || !m_display->m_ready) {
+      if (m_display) {
+        delete m_display;
+        m_display = 0;
       }
     } else {
       r = 1;
     }
   }
-  g->m_opening = 0;
+  m_opening = 0;
   return r;
 }
 
-DisplayTable *DisplayTableInit(DisplayTable *t) {
+DisplayTable::DisplayTable() {
   int i;
 
   for (i = 0; i >= 0; i--) {
-    t->m_items[i] = 0;
+    m_items[i] = 0;
   }
-  return t;
 }
 
-void DisplayTableDelete(DisplayTable *t, int flags) {
-  if (flags & 1) {
-    __builtin_delete(t);
-  }
-}
+// Empty: GCC writes the delete flag's test
+DisplayTable::~DisplayTable() {}
 
 /* x put in the first free slot; its index, or -1. */
-int DisplayTableAdd(DisplayTable *t, DisplayHolder *x) {
+int DisplayTable::Add(DisplayHolder *x) {
   int i;
 
   if (x) {
     for (i = 0; i < 1; i++) {
-      if (!t->m_items[i]) {
-        t->m_items[i] = x;
+      if (!m_items[i]) {
+        m_items[i] = x;
         return i;
       }
     }
@@ -653,12 +622,12 @@ int DisplayTableAdd(DisplayTable *t, DisplayHolder *x) {
 }
 
 /* x's index, or -1. */
-int DisplayTableFind(DisplayTable *t, DisplayHolder *x) {
+int DisplayTable::Find(DisplayHolder *x) {
   int i;
 
   if (x) {
     for (i = 0; i < 1; i++) {
-      if (t->m_items[i] == x) {
+      if (m_items[i] == x) {
         return i;
       }
     }
@@ -667,33 +636,39 @@ int DisplayTableFind(DisplayTable *t, DisplayHolder *x) {
 }
 
 /* Holder i's display, or 0. */
-Display *DisplayTableGetDisplay(DisplayTable *t, int i) {
+Display *DisplayTable::GetDisplay(int i) {
   Display *v = 0;
 
-  if (!i && t->m_items[0]) {
-    v = t->m_items[0]->m_display;
+  if (!i && m_items[0]) {
+    v = m_items[0]->m_display;
   }
   return v;
 }
 
-DisplayHolder *DisplayTableGet(DisplayTable *t, int i) {
+DisplayHolder *DisplayTable::Get(int i) {
   DisplayHolder *v = 0;
 
   if (!i) {
-    v = t->m_items[0];
+    v = m_items[0];
   }
   return v;
 }
 
+// The table's constructor and destructor by their symbols, for the static
+// initializer and finalizer (ctors.s lists them; gDisplayTable is plain
+// storage, so GCC writes none of its own)
+DisplayTable *DisplayTableCtor51(DisplayTable *t) asm("__12DisplayTable");
+void DisplayTableDtor51(DisplayTable *t, int f) asm("_._12DisplayTable");
+
 void DisplayTableStaticFini(void) {
   if (--gDisplayTableRefs == 0) {
-    DisplayTableDelete(&gDisplayTable, 2);
+    DisplayTableDtor51(&gDisplayTable, 2);
   }
 }
 
 void DisplayTableStaticInit(void) {
   if (++gDisplayTableRefs == 1) {
-    DisplayTableInit(&gDisplayTable);
+    DisplayTableCtor51(&gDisplayTable);
   }
 }
 
@@ -716,22 +691,39 @@ int D_800C8870 = 0;
  * this file's .data (0x800C8874) */
 char gErrorCodeFormat[] = "ERROR X%x";
 char D_800C8880[] = "";
-VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
+// Its entries, the methods by their symbols (a table can't take a method's
+// address as a function)
+int DtorVt51(DisplayBase *o, int f) asm("_._11DisplayBase");
+int SetupVt51(DisplayBase *o, int a, int w, int h,
+              int e) asm("Setup__11DisplayBaseiiii");
+int CloseVt51(DisplayBase *o) asm("Close__11DisplayBase");
+int ClearVt51(DisplayBase *o, RECT *r) asm("Clear__11DisplayBaseP4RECT");
+int BeginFrameVt51(DisplayBase *o) asm("BeginFrame__11DisplayBase");
+int EndFrameVt51(DisplayBase *o) asm("EndFrame__11DisplayBase");
+int Entry7Vt51(DisplayBase *o) asm("Entry7__11DisplayBase");
+int FlipVt51(DisplayBase *o) asm("Flip__11DisplayBase");
+int Entry9Vt51(DisplayBase *o) asm("Entry9__11DisplayBase");
+int Entry10Vt51(DisplayBase *o) asm("Entry10__11DisplayBase");
+int Entry11Vt51(DisplayBase *o) asm("Entry11__11DisplayBase");
+int AllocPacketsVt51(DisplayBase *o, int n) asm("AllocPackets__11DisplayBasei");
+int FreePacketsVt51(DisplayBase *o) asm("FreePackets__11DisplayBase");
+int SelectScreenVt51(DisplayBase *o, int i) asm("SelectScreen__11DisplayBasei");
+VtEntry gDisplayBaseVtable_def[15] __asm__("_vt.11DisplayBase") = {
     VT_NONE,
-    VT_FUNC(DisplayBaseDelete),
-    VT_FUNC(DisplayBaseSetup),
-    VT_FUNC(DisplayBaseClose),
-    VT_FUNC(DisplayBaseClear),
-    VT_FUNC(DisplayBaseBeginFrame),
-    VT_FUNC(DisplayBaseEndFrame),
-    VT_FUNC(DisplayBaseEntry7),
-    VT_FUNC(DisplayBaseFlip),
-    VT_FUNC(DisplayBaseEntry9),
-    VT_FUNC(DisplayBaseEntry10),
-    VT_FUNC(DisplayBaseEntry11),
-    VT_FUNC(DisplayBaseAllocPackets),
-    VT_FUNC(DisplayBaseFreePackets),
-    VT_FUNC(DisplayBaseSelectScreen),
+    VT_FUNC(DtorVt51),
+    VT_FUNC(SetupVt51),
+    VT_FUNC(CloseVt51),
+    VT_FUNC(ClearVt51),
+    VT_FUNC(BeginFrameVt51),
+    VT_FUNC(EndFrameVt51),
+    VT_FUNC(Entry7Vt51),
+    VT_FUNC(FlipVt51),
+    VT_FUNC(Entry9Vt51),
+    VT_FUNC(Entry10Vt51),
+    VT_FUNC(Entry11Vt51),
+    VT_FUNC(AllocPacketsVt51),
+    VT_FUNC(FreePacketsVt51),
+    VT_FUNC(SelectScreenVt51),
 };
 
 /* The end of the display table's file (DisplayTableStaticInit, its static
@@ -743,5 +735,5 @@ VtEntry gDisplayBaseVtable_def[15] __asm__("gDisplayBaseVtable") = {
 extern "C" {
 int D_800CB890[0x100];
 int gDisplayTableRefs_def asm("gDisplayTableRefs");
-DisplayTable gDisplayTable_def asm("gDisplayTable");
+DisplayHolder *gDisplayTable_def[1] asm("gDisplayTable"); // a DisplayTable
 }

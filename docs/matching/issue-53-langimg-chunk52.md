@@ -32,7 +32,7 @@ globals.
   used as `x[0]`. The camera pointer (`gViewMatrix`) is read with one
   register (the assembler's expansion of a small global's `lw`), so it's
   a scalar. The techniques doc has the rule.
-- **A result variable.** `DisplayClear` returns 1 through a variable set
+- **A result variable.** `Display::Clear` returns 1 through a variable set
   at the top (`int ok = 1; ... return ok;`); a plain `return 1` changed
   its registers. The permuter found it.
 - **The GTE's matrix.** `GteSetViewMatrix` uses chunk_56's `GTE_SET_ROT_V`
@@ -44,18 +44,18 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `DisplayApplySettings` | matches | the environments' origin and colour |
-| `DisplayClose` | matches | the callbacks removed, `ResetGraph(3)` |
-| `DisplayOnVSync`, `DisplayOnDrawSync` | match | the vsync and drawsync callbacks |
-| `DisplaySetCallbacks`, `DisplayClearCallbacks` | match | the callbacks installed and removed |
-| `DisplayBeginFrame` | matches | a check through the buffer |
-| `DisplaySelectScreen`, `DisplayEntry7`, `DisplayEndFrame` | match | a wrapper, a return of 1, a reset |
-| `DisplayClear` | matches | the screen cleared (and the line at 510 moved to 511) |
-| `DisplayAllocPackets`, `DisplayFreePackets` | match | the buffer allocated and freed |
-| `DisplaySetVSyncHook` | matches | the user's callback set |
-| `DisplayFlip` | matches | the frame swapped |
-| `DisplayDrawAreas` | matches | the entries drawn |
-| `DisplayDrawArea` | matches | the drawing area's two packets (group D82) |
+| `Display::ApplySettings` | matches | the environments' origin and colour |
+| `Display::Close` | matches | the callbacks removed, `ResetGraph(3)` |
+| `Display::OnVSync`, `Display::OnDrawSync` | match | the vsync and drawsync callbacks |
+| `Display::SetCallbacks`, `Display::ClearCallbacks` | match | the callbacks installed and removed |
+| `Display::BeginFrame` | matches | a check through the buffer |
+| `Display::SelectScreen`, `Display::Entry7`, `Display::EndFrame` | match | a wrapper, a return of 1, a reset |
+| `Display::Clear` | matches | the screen cleared (and the line at 510 moved to 511) |
+| `Display::AllocPackets`, `Display::FreePackets` | match | the buffer allocated and freed |
+| `Display::SetVSyncHook` | matches | the user's callback set |
+| `Display::Flip` | matches | the frame swapped |
+| `Display::DrawAreas` | matches | the entries drawn |
+| `Display::DrawArea` | matches | the drawing area's two packets (group D82) |
 | `GteSetViewMatrix` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
 | `ModelDrawQuad` | matches | a textured quad (`POLY_FT4`) |
 | `ModelDrawSprite` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
@@ -64,24 +64,24 @@ globals.
 
 ## Second pass
 
-- `DisplaySetVSyncHook` matches: `EnterCriticalSection` returns a value (the syscall's), so `lib/psyq/include/psyq.h` now declares it `int`.
+- `Display::SetVSyncHook` matches: `EnterCriticalSection` returns a value (the syscall's), so `lib/psyq/include/psyq.h` now declares it `int`.
 
 ## Fourth pass
 
-- `DisplayFlip` (the frame: `DrawSync`, `VSync` by the mode at 0x14C,
+- `Display::Flip` (the frame: `DrawSync`, `VSync` by the mode at 0x14C,
   the frame's length in 312ths, the buffer's environments put, a callback,
   the primitives' size kept, `DrawOTag`, the buffer flipped) is parked 32
   off: the first 75 instructions match with `ok = 1` set after `DrawSync`
   and compared with as the `1` of the mode's test; the original then loads
   the primitives' end (`gPacketNext`) before their start, GCC the start.
-- `DisplayDrawArea` (the drawing area's two packets, 0xE3 and 0xE4, linked at
+- `Display::DrawArea` (the drawing area's two packets, 0xE3 and 0xE4, linked at
   the ordering table's last entry, offset by the buffer unless 0x15C is
   set) is parked 127 off: the original builds each global's high half
   once and keeps it (`$a3`, `$t0`, `$t1`), GCC builds it at each use.
 
 ## Group B near-misses
 
-- `DisplayDrawAreas` matched (from 51 off): the entry's four fields are read
+- `Display::DrawAreas` matched (from 51 off): the entry's four fields are read
   into locals in order before the call that takes them
   (`int a0 = e->m_00, a1 = e->m_04, a2 = e->m_08, a3 = e->m_0C;`). With
   that the system pointer's `%hi` is no longer hoisted out of the loop into
@@ -90,7 +90,7 @@ globals.
 
 ## Group B near-misses, continued
 
-`DisplayBeginFrame` went from 29 off to 4 with the result set to 0 after the
+`Display::BeginFrame` went from 29 off to 4 with the result set to 0 after the
 first call (`int ok = f(...); r = 0; if (ok) r = ...;`) and the global
 written first in the product (`gDrawBuffer[0] * g->m_24`). Left: the
 argument's temporaries (the original loads `m_24` into `$a1` and `m_28`
@@ -98,7 +98,7 @@ into `$v0`).
 
 ## Group B large functions, third pass
 
-`DisplayBeginFrame` matches. Its last four instructions were a missing
+`Display::BeginFrame` matches. Its last four instructions were a missing
 argument: `PacketsSet` takes the buffer and its size (`m_24`), and
 the prototype here declared only the buffer. The `m_24` in `$a1` was the
 second argument, not a temporary.
@@ -122,7 +122,7 @@ from bits 11-12, kept below the table's last five entries.
   before OTZ is read.
 - The loops after it keep their packet tags, colour codes and
   `0xC0000000` in saved registers: `-fmove-all-movables`, which breaks
-  chunk_52's matched `DisplayDrawAreas`. The chunk is cut at `ModelDrawCopies`:
+  chunk_52's matched `Display::DrawAreas`. The chunk is cut at `ModelDrawCopies`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
 - `ModelDrawF3` (flat triangles, `POLY_F3`), `ModelDrawF3Semi` (the same
@@ -162,7 +162,7 @@ from bits 11-12, kept below the table's last five entries.
   the first draft). It saves and restores the Z scale factors, sets its
   own from the lens, projects the position with the camera's view
   matrix, then builds a rotation from the sine table scaled the way
-  chunk_51's `CameraSetView` scales the view (an inline, `ScaleRow52`, on
+  chunk_51's `Camera::SetView` scales the view (an inline, `ScaleRow52`, on
   a matrix whose translation is never set: the original multiplies the
   uninitialised word too) and calls `ModelDrawQuad`. What it took:
   - the camera's inverse matrix through a pointer taken before the call
@@ -217,11 +217,11 @@ the camera into `$s0`.
 
 ## Wave 5, group 4
 
-- `DisplayFlip` matches: the two buffer pointers read through array
+- `Display::Flip` matches: the two buffer pointers read through array
   aliases (`extern u8 *gPacketNextArr[] asm("gPacketNext");`, `[0]`), which
   GCC splits (each high half in its own register, the loads through
   `%lo`) where the scalars were one `lw` macro each.
-- `DisplayDrawArea` with the same aliases for `gPacketNext`, `gOt`
+- `Display::DrawArea` with the same aliases for `gPacketNext`, `gOt`
   and `gOtBuffer` gets the original's shared high halves, and the
   ordering table's index as `int i = ... - 1; return ot + i;` (an inline)
   keeps the -1 before the scaling. Still far: the original stores the
@@ -232,7 +232,7 @@ the camera into `$s0`.
 
 ## Wave 6, group 4j
 
-- `DisplayDrawArea` from 127 to 104 off. The aliases for `gPacketNext`,
+- `Display::DrawArea` from 127 to 104 off. The aliases for `gPacketNext`,
   `gOt` and `gOtBuffer` (`gOtArr`, `gOtBufferArr` added beside
   the scalars) give the shared high halves; the ordering table's entry
   through `OtAt52(ot, z)` keeps the `-1` before the `sll`; each colour
@@ -272,7 +272,7 @@ the camera into `$s0`.
   a pointer to the rotation, the inputs in locals, the temporaries
   declared the other way round, an empty asm on any input, swap and
   `do { } while (0)` sweeps, and a permuter run (11000 iterations).
-- `DisplayDrawArea` (104 off): a permuter run found only the ordering
+- `Display::DrawArea` (104 off): a permuter run found only the ordering
   table's base read once for both links of a branch (no better counted).
 
 
@@ -310,7 +310,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4q
 
-- `DisplayDrawArea` (104 off, 94 aligned): the two branches end
+- `Display::DrawArea` (104 off, 94 aligned): the two branches end
   differently in the original. The buffered one stores the second
   packet's end after its colour word and reloads it for the link (`lw
   $t6`); the other stores it after the colour word too but links the
@@ -373,7 +373,7 @@ the camera into `$s0`.
   read but its own register. The view matrix and `r` also swap `$s1`
   and `$s2` (local-alloc ties: `rp` lives two insns shorter); the order
   of their declarations and assignments changes nothing.
-- `DisplayDrawArea` (chunk_52), tried and not kept: the second branch with
+- `Display::DrawArea` (chunk_52), tried and not kept: the second branch with
   its end stored after the colour word (106 aligned, as before, however
   the link's pointer is spelled); the ordering table's entry through an
   inline taking the depth first (`OtAtR52(z, ot)`, so `gOtBuffer`'s high
@@ -426,7 +426,7 @@ the camera into `$s0`.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `DisplayDrawArea` from 94 to 86 aligned (103 off): `buf` read first and
+- `Display::DrawArea` from 94 to 86 aligned (103 off): `buf` read first and
   two `do`s. The original loads the buffer's end before computing the
   colour word (ours computes first); the cast form of #679
   (`*(u_long **)gPacketNextArr`), the plain global, and casts for the
@@ -434,7 +434,7 @@ the camera into `$s0`.
 
 ## Group 4aa (hand edits on the swept source)
 
-- `DisplayDrawArea` to 101 off, 91 aligned, 122 instructions as the
+- `Display::DrawArea` to 101 off, 91 aligned, 122 instructions as the
   original (103 off, 86 aligned, 124 built): the three `do`s dropped.
   Each packet's `p[0]` is stored before its `p[1]`, as the original,
   and the last `+= 8` in a block of its own let cross-jumping merge
@@ -449,7 +449,7 @@ the camera into `$s0`.
 
 ## Group 4ab
 
-- `DisplayDrawArea` (91 aligned): nothing committed. The end read again
+- `Display::DrawArea` (91 aligned): nothing committed. The end read again
   through a `volatile` alias for the link (`u8 *q = ((u8 *volatile
   *)gPacketNextArr)[0];`, with the store after the colour word) reloads it,
   and with `gPacketNextArr[0] = q + 8` the tail is the original's, but the
@@ -470,7 +470,7 @@ the camera into `$s0`.
 
 ## Group D2 (tries, nothing kept)
 
-- `DisplayDrawArea` (91 aligned): each packet's tail written as the
+- `Display::DrawArea` (91 aligned): each packet's tail written as the
   original's idiom (`p = gPacketNext; p[2] = 0x01000000; gPacketNext = (u8
   *)(p += 2); p[1] = ...;`, the last step `p = gPacketNext; p += 2;
   gPacketNext = p;`) with `buf` read at the top and shifted in the branch:
@@ -484,11 +484,11 @@ the camera into `$s0`.
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`DisplayDrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
+`Display::DrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
 
 ## Group D9b
 
-`DisplayDrawArea` stays at 58 aligned. `tools/localalloc_trace.py` shows
+`Display::DrawArea` stays at 58 aligned. `tools/localalloc_trace.py` shows
 where the first branch's registers come from. The tag constant
 `0x01000000` (used twice, refs 3 over 46 halves) is local alloc's last
 quantity in the block and gets `$t1`, after `gOt`'s high half (refs 4,
@@ -501,7 +501,7 @@ link's is 67 by position, 79 aligned).
 
 ## Group D17
 
-`DisplayDrawArea` (58 aligned): the tag constant pinned to `$a2`
+`Display::DrawArea` (58 aligned): the tag constant pinned to `$a2`
 (`register u32 tag asm("$6") = 0x01000000;`, for both of the first
 branch's tags or only the first), `x` and `y` copied into locals at the
 top, plain or pinned to the original's `$t2` and `$t1`: 58 to 66,
@@ -509,7 +509,7 @@ nothing better. The first branch's order differs beyond the registers.
 
 ## Group D29
 
-`DisplayDrawArea` 58 to 48 aligned (96 to 90 off), 6 runs out of place
+`Display::DrawArea` 58 to 48 aligned (96 to 90 off), 6 runs out of place
 (12 before), 122 built. Each branch's second packet goes through a
 pointer of its own (`q`, declared beside `p` at the top). With one `p`
 for both packets, `p` is a global pseudo of 12 references and the
@@ -528,7 +528,7 @@ order changes (52 aligned).
 
 ## Group D29b (tries, nothing kept)
 
-`DisplayDrawArea` (48 aligned, unchanged). `tools/regprio.py --local`
+`Display::DrawArea` (48 aligned, unchanged). `tools/regprio.py --local`
 gives the first branch's block-local order: `gPacketNext`'s high half
 (`$a3`, 3750), `gOt`'s (refs 4 over 46, 1739, `$a2`), `gOtBuffer`'s (4
 over 48, 1667, `$t0`), `buf << 8` (`$a1`), the tag constant last (3
@@ -549,7 +549,7 @@ the index (64 to 77).
 
 ## Group D33
 
-`DisplayDrawArea` (48 aligned), checked for chunk_65's `RndDrawQuad`
+`Display::DrawArea` (48 aligned), checked for chunk_65's `RndDrawQuad`
 pattern (an asm's temporaries one register off): its links' temporaries
 differ, but only as a consequence of the block-local order group D29b
 describes (`gOt`'s high half in `$a2` where the original has the tag
@@ -558,7 +558,7 @@ across the asm. Nothing tried.
 
 ## Group D38 (tries, nothing kept)
 
-`DisplayDrawArea` (48 aligned, unchanged). With the tag pinned to `$a2`
+`Display::DrawArea` (48 aligned, unchanged). With the tag pinned to `$a2`
 for both of the first branch's tags (`register u32 tag asm("$6")`, group
 D17's; 52 aligned, 123 built), the first branch's top is the original's
 instruction for instruction up to the registers: `$a2` now taken, `y` is
@@ -580,7 +580,7 @@ the tag's pin: 52-79.
 
 ## Group D42 (tries, nothing kept)
 
-`DisplayDrawArea` stays at 48 aligned. `tools/localalloc_trace.py` on
+`Display::DrawArea` stays at 48 aligned. `tools/localalloc_trace.py` on
 the first branch: the tag (`0x01000000`, both packets' first word) is
 quantity reg 99, 3 references over [6,52), so priority 1 × 3 / 46, and
 `gOt`'s high half (reg 111) 4 over [40,84), 2 × 4 / 44: the high half is
@@ -598,7 +598,7 @@ each link has a high half of its own, with fewer references), with
 
 ## Group D49 (tries, nothing kept)
 
-`DisplayDrawArea` (48 aligned, unchanged). #1077's check, each cached
+`Display::DrawArea` (48 aligned, unchanged). #1077's check, each cached
 local written as a plain read at every use: `buf` (`gDrawBufferArr[0]`
 at both uses, 85), `x1` and `y1` (`x + w - 1` in place, 91 each),
 together 100-107; `buf` declared in the first branch, where it's used,
@@ -610,7 +610,7 @@ try) 47, one better, not kept for a pin (its x and y then take
 
 ## Group D56
 
-`DisplayDrawArea` 48 to 36 aligned (90 to 51 off by position, 3 runs out
+`Display::DrawArea` 48 to 36 aligned (90 to 51 off by position, 3 runs out
 of place), still parked.
 
 - **Both branches' tag constants pinned**: `register u_long tag
@@ -640,7 +640,7 @@ of place), still parked.
 
 ## Group D60
 
-`DisplayDrawArea` 36 to 32 aligned (51 to 46 off by position), still
+`Display::DrawArea` 36 to 32 aligned (51 to 46 off by position), still
 parked. The first branch's second link reads only `gOt` into a
 block-local; the packet end is read in place (`(u_long
 *)gPacketNextArr[0]` as the link's argument) instead of through a `pk`
@@ -671,7 +671,7 @@ local. The high halves are still swapped.
 
 ## Group D62 (tries, nothing kept)
 
-`DisplayDrawArea` (32 aligned, unchanged). #1111's lead, the second
+`Display::DrawArea` (32 aligned, unchanged). #1111's lead, the second
 branch written like the first (`q[1]` stored, then `gPacketNextArr[0] =
 (u8 *)q;`, then the link reading `gPacketNextArr[0]`): the original's
 link packet is a copy of `q` (`addu $t6, $a1`) and the end a copy of
@@ -702,7 +702,7 @@ first, so every use of the load's pseudo becomes `q`.
 
 ## Group D66 (tries, nothing kept)
 
-`DisplayDrawArea` (32 aligned, unchanged).
+`Display::DrawArea` (32 aligned, unchanged).
 
 - The first link's `gOtBuffer` read into a block-local `ob` inside a `do
   { } while (0)` (after the `DELAY_SLOT_BARRIER()`, `OtAt52(gOtArr[0],
@@ -719,7 +719,7 @@ first, so every use of the load's pseudo becomes `q`.
 
 ## Group D68 (tries, nothing kept)
 
-`DisplayDrawArea` (32 aligned, unchanged). Read from
+`Display::DrawArea` (32 aligned, unchanged). Read from
 `tools/localalloc_trace.py` on group D66's form (`gOtBuffer`'s read in
 a `do` before the barrier, 35): besides the high halves, each branch's
 first link has the asm's two temporaries the wrong way round. In the
@@ -745,7 +745,7 @@ alloc.
 
 ## Group D72
 
-`DisplayDrawArea` 32 to 28 aligned (46 to 32 off by position, 8 to 4
+`Display::DrawArea` 32 to 28 aligned (46 to 32 off by position, 8 to 4
 runs out of place), still parked, 122 instructions.
 
 - **The first link's temporaries.** In the first branch the original's
@@ -776,7 +776,7 @@ runs out of place), still parked, 122 instructions.
   second-link order (the original stores `q[1]`, loads `gOtBuffer` into
   `$a2`, then stores the end).
 
-## Group D75 (`DisplayDrawArea`, 28 aligned, unchanged)
+## Group D75 (`Display::DrawArea`, 28 aligned, unchanged)
 
 - **The copies are reload_cse's.** The original's `addu $a0, $t6,
   $zero` (the first branch's `q`) and, in the second branch, `addu $t6,
@@ -796,7 +796,7 @@ runs out of place), still parked, 122 instructions.
 - The first link's `gOt` read into a local before or after `ob`: no
   change (28).
 
-## Group D76 (`DisplayDrawArea`, 28 aligned, unchanged)
+## Group D76 (`Display::DrawArea`, 28 aligned, unchanged)
 
 The second branch's last step, as chunk_69's (issue-70, group D76):
 - in D60's form (the end stored after `q[1]`, `KEEP_LIVE(tag2)` before
@@ -810,7 +810,7 @@ The second branch's last step, as chunk_69's (issue-70, group D76):
   go through the `gPacketNextArr` asm alias, so another symbol to CSE):
   an `lw` too, 124 built, 31.
 
-## Group D82 (`DisplayDrawArea`, 28 aligned to matching)
+## Group D82 (`Display::DrawArea`, 28 aligned to matching)
 
 chunk_69's lever (issue-70, group D82): in each branch the second packet
 is written as `q[2] = tag; q += 2; q[1] = ...;`, then the end stored

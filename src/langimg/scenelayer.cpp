@@ -109,14 +109,7 @@ void SceneLayerDraw(SceneLayer *z) {
   if (z->m_mode == 0) {
     return;
   }
-  {
-    // A workaround (group D79): the virtual pinned to the original's $v0; free,
-    // the vtable took $v0 and the function $v1 (86 to 82 aligned)
-    register void (*fn)(void *, int) asm("$2") =
-        (void (*)(void *, int))gDisplay->m_vt[14].m_func;
-
-    fn((u8 *)gDisplay + gDisplay->m_vt[14].m_delta, z->m_screen);
-  }
+  gDisplay->SelectScreen(z->m_screen);
   switch (z->m_mode) {
   case 1: {
     if (!z->m_tiles[0] || !z->m_tiles[1] || !z->m_tiles[2] || !z->m_tiles[3]) {

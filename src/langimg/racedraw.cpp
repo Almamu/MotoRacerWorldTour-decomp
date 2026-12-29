@@ -474,7 +474,7 @@ int Mr3Draw(CModuleMr3 *o) {
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
       RaceGapPlace((RaceGap *)gRaceGap, i, f,
-                   ScreenListGet(&gDisplay->m_screens, o->m_hudScreen[i]), c);
+                   gDisplay->m_screens.Get(o->m_hudScreen[i]), c);
     } while (--i >= 0);
   }
   if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
@@ -494,8 +494,7 @@ int Mr3Draw(CModuleMr3 *o) {
     }
     do {
       TrickMsgPlace((TrickMsg *)gTrickMsg, i, 0x1E,
-                    ScreenListGet(&gDisplay->m_screens, o->m_hudScreen[i]), w,
-                    c);
+                    gDisplay->m_screens.Get(o->m_hudScreen[i]), w, c);
     } while (--i >= 0);
   }
   Mr3DrawBikes(o, gDisplay);
@@ -511,9 +510,7 @@ int Mr3Draw(CModuleMr3 *o) {
       Mr3Flags fl = o->m_playerFlags[j];
 
       if (fl.b0) {
-        VtEntry *e = &gDisplay->m_vt[14];
-        Screen *g = ((Screen * (*)(void *, int)) e->m_func)(
-            (char *)gDisplay + e->m_delta, o->m_viewScreen[j]);
+        Screen *g = gDisplay->SelectScreen(o->m_viewScreen[j]);
         Camera *s = g->m_camera;
 
         if (s) {
@@ -609,7 +606,6 @@ void Mr3DrawCheatBits(void) {
     int c = ++D_800C676C;
     int m;
     int i;
-    VtEntry *e;
 
     if (!(c & 0x3F)) {
       D_800D5FD8 &= ~1;
@@ -638,8 +634,7 @@ void Mr3DrawCheatBits(void) {
         }
       }
     }
-    e = &gDisplay->m_vt[14];
-    ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta, 0);
+    gDisplay->SelectScreen(0);
     if (gFontColour != 0xFFFF) {
       gFontColour = 0xFFFF;
       FontSetColour();
@@ -777,12 +772,8 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
             void *mdl;
 
             if (key != o->m_viewScreen[j]) {
-              VtEntry *e;
-
               key = o->m_viewScreen[j];
-              e = &s->m_vt[14];
-              obj = ((Screen * (*)(void *, int))
-                         e->m_func)((char *)s + e->m_delta, key);
+              obj = s->SelectScreen(key);
             }
             mdl = obj->m_camera;
             if (mdl) {
@@ -822,9 +813,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 // store, as the original.
 void Mr3DrawText(CModuleMr3 *o) {
   int t;
-  VtEntry *e = &gDisplay->m_vt[14];
-  Screen *g = ((Screen * (*)(void *, int))
-                   e->m_func)((char *)gDisplay + e->m_delta, 10);
+  Screen *g = gDisplay->SelectScreen(10);
 
   if (gFontMode != 8 || gFontGrey != 0) {
     gFontMode = 8;
@@ -920,7 +909,6 @@ HudLayout *Mr3HudLayout(CModuleMr3 *o, int i) {
 }
 
 void Mr3DrawViewText(CModuleMr3 *o, int i) {
-  VtEntry *e;
   Race *r;
   int n, m;
   RaceEntry *b;
@@ -932,9 +920,7 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     gFontGrey = 0;
     FontSetColour();
   }
-  e = &gDisplay->m_vt[14];
-  ((int (*)(void *, int))e->m_func)((char *)gDisplay + e->m_delta,
-                                    o->m_hudScreen[i]);
+  gDisplay->SelectScreen(o->m_hudScreen[i]);
   for (k = 2; k >= 0; k--) {
     if (o->m_pics[k].m_owner == o->m_hudScreen[i] &&
         o->m_pics[k].m_box.vz > 0 && o->m_pics[k].m_box.pad > 0) {

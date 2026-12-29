@@ -244,7 +244,7 @@ void GameMenuSetupScene(CModuleGameMenu *o) {
 
 int CModuleGameMenuCreate(CModuleGameMenu *o) {
   CModuleKeepCreate(o);
-  o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
+  o->m_camera = new Camera;
   return 1;
 }
 
@@ -298,7 +298,7 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
 }
 
 int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
-  DisplayTableGetDisplay(&gDisplayTable, *a);
+  gDisplayTable.GetDisplay(*a);
   o->m_scene->m_screen = 9;
   OptionBindingsInit();
   o->m_settings = gGameSettingsSmall;
@@ -335,12 +335,10 @@ void GameMenuLoadFonts(CModuleGameMenu *o) {
 
 int CModuleGameMenuDisplayOn(CModuleGameMenu *o) {
   int r = VCALL1(o, 20, 1);
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
 
   if (p) {
-    ((Screen *)((int (*)(void *, int))p->m_vt[14].m_func)(
-         (char *)p + p->m_vt[14].m_delta, ((int *)o->m_scene)[2]))
-        ->m_camera = (Camera *)o->m_camera;
+    p->SelectScreen(((int *)o->m_scene)[2])->m_camera = (Camera *)o->m_camera;
   }
   return r;
 }
@@ -667,7 +665,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
     Mr3HidePlaces(o->m_mr3);
   }
   if (o->m_display != -1) {
-    DisplayTableGet(&gDisplayTable, o->m_display)->m_used |= 1;
+    gDisplayTable.Get(o->m_display)->m_used |= 1;
   }
   return 1;
 }
@@ -2032,8 +2030,7 @@ void CModuleKeepDestroy(CModuleKeep *k) {
 int CModuleKeepDetach(CModuleKeep *k) { return 1; }
 
 int CModuleKeepSetLayoutV(CModuleKeep *k, int force, int mode, va_list ap) {
-  return DisplaySetLayout(DisplayTableGetDisplay(&gDisplayTable, k->m_display),
-                          force, mode, ap);
+  return (gDisplayTable.GetDisplay(k->m_display))->SetLayout(force, mode, ap);
 }
 
 int CModuleKeepSetLayout(CModuleKeep *k, int force, int mode, ...) {

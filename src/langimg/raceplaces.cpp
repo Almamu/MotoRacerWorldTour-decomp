@@ -528,8 +528,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
 
       ((void (*)(void *))v->m_func)((char *)&o->m_signs[i] + v->m_delta);
     }
-    switch (DisplayTableGetDisplay(&gDisplayTable, o->m_display)
-                ->m_screens.m_layout) {
+    switch (gDisplayTable.GetDisplay(o->m_display)->m_screens.m_layout) {
     case -1:
     case 1:
       break;
@@ -1046,9 +1045,8 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
   Screen *t;
 
   if (i < 3 && k != -1) {
-    t = ScreenListGet(
-        &DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens,
-        o->m_hudScreen[k]);
+    t = (&gDisplayTable.GetDisplay(o->m_display)->m_screens)
+            ->Get(o->m_hudScreen[k]);
     o->m_picTo.vz =
         (o->m_picTo.pad * *(int *)((u8 *)&gPicAspects + (i << 2))) >> 12;
     if (o->m_race->m_mode == 2) {

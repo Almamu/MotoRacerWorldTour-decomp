@@ -116,22 +116,22 @@ All at `-O2`, C++ with `-fno-exceptions -fno-rtti` (chunk_52 with
 
 A constructor whose asm ends with a block no branch reaches, `jal` to an
 empty function, the base's destructor with 0, a `j` back, and another
-`jal` (`DisplayInit`, chunk_51's then, chunk_52's now), is egcs's exception cleanup: if a call
+`jal` (`Display::Display`, chunk_51's then, chunk_52's now), is egcs's exception cleanup: if a call
 after the base's constructor throws, the base is destroyed and the
 exception rethrown (`__throw`), `terminate()` if that throws. Only
 `-fexceptions` emits it, and only for C++ callees (GCC assumes an
-`extern "C"` function can't throw, so declare the callee again with an
-asm label: `void Settings51(F51c *o) asm("DisplayDefaults");`), and only
+`extern "C"` function can't throw: `Display::Defaults` is a method), and only
 with a real base class whose destructor has GCC's mangled name (an asm
-label on the destructor loses the cleanup; the name is a second name of
-the function, `SECOND_NAME`, as are `__throw` and `terminate__Fv`). The regions' table (three words each, ended by -1, -1)
+label on the destructor loses the cleanup): `Display` on `DisplayBase`,
+both real classes since #1471; `__throw` and `terminate__Fv` are second
+names (`SECOND_NAME`) of the game's functions. The regions' table (three words each, ended by -1, -1)
 is the 8 words at the start of the game's `.text` (`src/langimg/text_table.s`,
-hand-written relative to `DisplayInit`; the object's `.gcc_except_table` is
+hand-written relative to `Display::Display`; the object's `.gcc_except_table` is
 removed from the object, the Makefile's `OBJ_REMOVE`).
 GCC also writes DWARF frame info for every function at the end of `.data`,
 which the game doesn't have: `maspsx_plus.py --no-frame-info` drops it.
 With `-fexceptions` no other function of chunk_51 changed, so the whole
-chunk took it; now DisplayInit is in the display's file (chunk_52, whose
+chunk took it; now Display::Display is in the display's file (chunk_52, whose
 other functions don't change either), and chunk_51 is built without it.
 
 ### Loop constants in saved registers (`-fmove-all-movables`)
@@ -150,7 +150,7 @@ without the flag (`tools/try_func.py NAME -D NON_MATCHING
 --cflags=-fmove-all-movables`) shows which chunks want it. chunk_02,
 chunk_06 and chunk_24 have it too (their parked functions got closer,
 nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
-(chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `ScreenListLinkOts`
+(chunk_72's `CdReadSectors` from 92 off to 2, chunk_59's `ScreenList::LinkOts`
 from 104 to 16), chunk_37 (its new `Mr3SetupRace` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `FontLineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
@@ -205,7 +205,7 @@ are shared).
 
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
-matched), but the flag breaks chunk_52's matched `DisplayDrawAreas`, whose
+matched), but the flag breaks chunk_52's matched `Display::DrawAreas`, whose
 `%hi` it hoists. The chunk was cut at `ModelDrawCopies`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
@@ -548,7 +548,7 @@ must not end up in the stored value's register (the copy is then a no-op
 and deleted): an unrelated statement before the step moved it in sched1.
 chunk_69's `MenuBdVitesseDraw` (group D82, 24 to 19 aligned and then a
 match with a `do`'s loop notes removed: "Statement order", the loop
-notes as scheduling barriers). chunk_52's `DisplayDrawArea` (group D82,
+notes as scheduling barriers). chunk_52's `Display::DrawArea` (group D82,
 28 aligned to a match): `OPAQUE(q)` after each branch's packet end is
 stored keeps the next link's `(mem)` input as well as the last step's
 load, and both become reload_cse's copies; with the packet pointer a
@@ -714,7 +714,7 @@ A `volatile` read is not an expression GCSE takes, so reading the field
 once through a cast (`int n = *(volatile int *)&g->m_n;`) gives that
 loop its own pseudo; a plain reread kept in the same local after each
 call (`n = g->m_n;`, the call may change it) then shares it. **Case:**
-chunk_59's `ScreenListPlace` (group D15): the two update loops' counts in
+chunk_59's `ScreenList::Place` (group D15): the two update loops' counts in
 `$v1`, the searches' in `$a1`, 8 aligned to a match with the cast on
 the first update loop's entry read (on both also matches; on the second
 only, or on neither, 3 aligned). A cast on every read of the loop keeps it, but then
@@ -795,7 +795,7 @@ neither matched anything. Read every better score against the asm: by
 our count most were no better (the permuter's score isn't the aligned
 count), and the rest read uninitialised variables, store twice or drop a
 store. One such, a redundant `need1 = 0` before `i = need1 = 0`, took
-chunk_59's `ScreenListPlace` from 16 aligned to 9. That isn't natural C,
+chunk_59's `ScreenList::Place` from 16 aligned to 9. That isn't natural C,
 but it shows which register sharing the original has.
 
 A byte field the original loads once with `lbu` and sign-extends in a
@@ -922,7 +922,7 @@ as `extern int *gSeriesTable[]` read as `*gSeriesTable[0]`, `GameStateSeriesNext
 `GameStateCurrentName` the same (`gTrackList`, read as a pointer elsewhere in
 the chunk, got an array alias of its own), with a local table's lookup
 then taken into a variable before it's used in the address (`int j =
-t[...];`, the permuter's find; 35 off to matching). chunk_52's `DisplayFlip`
+t[...];`, the permuter's find; 35 off to matching). chunk_52's `Display::Flip`
 too: the buffer's end and start (`lui $v1`, `lui $a0`, `lw $a2, %lo`,
 `lw $a1, %lo`, the first `lui` in a branch's delay slot) through array
 aliases declared beside the scalars (`extern u8 *gPacketNextArr[]
@@ -1101,7 +1101,7 @@ size's load), the movie loop's CD position copy (`minute`, `second`,
 globals), a script that tries every order is quicker than guessing:
 `SndLoadBank`'s four last stores matched in 4 of their 24 orders.
 Stores of 0 count too: they take no register, but where they sit decides
-which constant store the scheduler puts first. chunk_51's `CameraDefaults`
+which constant store the scheduler puts first. chunk_51's `Camera::Defaults`
 (parked "whatever the statements' order" of its two swapped constants)
 matched with its two zero stores moved between the first and second
 constant store, found by trying the constants' 120 orders with the zeros
@@ -1184,7 +1184,7 @@ the top block took the original's place.
   o->m_150 = x;` gave that; in the stores' order the load came after the
   first store.
 - **A stack argument's load placed by a field read first.** chunk_51's
-  `CameraSetMotion` copies a table's words into an object and stores its
+  `Camera::SetMotion` copies a table's words into an object and stores its
   fifth (stack) argument between two of them; the original loads the
   argument where it's stored, GCC earlier. The word after it read into a
   local before the argument's store (`e = src[9]; o->m_154 = i; o->m_140
@@ -1303,7 +1303,7 @@ the top block took the original's place.
   stays above them. chunk_48's `TrafficCarStart` (14 off to matching; no
   place of the plain read in the source moved it).
 - **A last store's place moves the whole function's registers.**
-  chunk_51's `CameraSetView` ends by storing a pointer to one of its
+  chunk_51's `Camera::SetView` ends by storing a pointer to one of its
   object's matrices in a global and setting another matrix's
   translation; the global stored last, as `gViewMatrix = &o->m_40;` after
   the translation, matched, stored before it every register from the
@@ -1350,7 +1350,7 @@ the top block took the original's place.
 - **A chained assignment.** chunk_23's constructor stores three zeros
   before two -1s; written apart, GCC loaded -1 first. The permuter found
   `o->m_04 = o->m_10 = *(int *)o = 0;` (`__7CModule`).
-  A chained assignment stores right to left: chunk_59's `ScreenListNewScreen`
+  A chained assignment stores right to left: chunk_59's `ScreenList::NewScreen`
   stores 0x2AA at 0x34 and then at 0x10, `m_10 = m_34 = 0x2AA;`.
 
 - **A counter set after the first call.** chunk_68's `main`
@@ -2044,7 +2044,7 @@ first insn at `top` is a store the exit path could see (reorg never takes
 a store from the target thread into a conditional branch's slot). The `j`
 then takes the store from its target. So the source clears a spilled
 variable as the loop body's first statement, and the store before the
-loop's label is the first iteration's. chunk_59's `ScreenListSetLayout`
+loop's label is the first iteration's. chunk_59's `ScreenList::SetLayout`
 (mode 1's `rowfirst = 0;` at the top of each row; still parked, as that
 form gives `rowfirst` a register).
 
@@ -2892,7 +2892,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   break; ...; if (found) break; i--; }`: GCC leaves that loop as written.
   As `for (i = n - 1; i >= 0; i--)` it was rotated (the test moved to the
   bottom, a pointer stepped), and a `goto` loop came out worse (chunk_60's
-  `ScreenListFind`, from 13 off).
+  `ScreenList::Find`, from 13 off).
 - **A loop entered at its body: `do`/`while`.** chunk_38's loops over
   the five bikes jump into the body and test the count at the top of the
   next pass: `i = 0; b = r->m_2E8; do { ...; b++; } while (++i < 5);`
@@ -3107,7 +3107,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   loop's bound before the count's `addiu` and steps a second value in the
   branch's delay slot, the second step is a statement of its own after the
   call, not in the `for`'s step: `for (i = 0; i < g->m_04; i++) { f(g, j);
-  j += st; }` (chunk_59's `ScreenListMake`, 141 to 4 off).
+  j += st; }` (chunk_59's `ScreenList::Make`, 141 to 4 off).
 - **A count and an end per loop.** chunk_33's `Mr3CountEntries` counts
   over the same five bikes twice; with one count and one end pointer for
   both loops, the first loop's two registers swapped; with a second
@@ -3553,7 +3553,7 @@ shows what was rolled.
   is folded to `(h - 8) - x` at the tree level, so the original's `x + 8`
   (a loop invariant hoisted before the loop, then subtracted) never
   exists. An inline `a - b` called as `Sub(h, x + 8)` keeps it: inlining
-  is done on RTL, after fold. chunk_59's `ScreenListSetLayout` (172 to
+  is done on RTL, after fold. chunk_59's `ScreenList::SetLayout` (172 to
   107 aligned, and the original's frame).
 - **A register copied where the source has a constant: the variable was
   already that constant.** CSE keeps `x = 0` as a constant, even when
@@ -3563,7 +3563,7 @@ shows what was rolled.
   class's order, not `x`). So an original `addu $a0, $t0, $zero` that
   clears a flag from another flag's register points at a redundant
   clear: the flag cleared at its declaration and again before its loop.
-  chunk_59's `ScreenListPlace` (16 to 8 aligned): `int need1 = 0; int need2
+  chunk_59's `ScreenList::Place` (16 to 8 aligned): `int need1 = 0; int need2
   = 0;` at the top, and `if (!all) { need1 = 0; ...search... } else {
   need1 = 1; }`, the second section written the same way. Two things
   must hold. The clear must come before any other constant set on the
@@ -3640,7 +3640,7 @@ shows what was rolled.
   `addiu -4`); the original's `addiu -1` before the `sll` is an inline
   taking the base and the index (`OtAt52(u_long *ot, int z) { return ot +
   z; }`): the argument is computed whole before the inline scales it.
-  chunk_52's `DisplayDrawArea`. A `(int)(a + b - 1U)` does the same, but
+  chunk_52's `Display::DrawArea`. A `(int)(a + b - 1U)` does the same, but
   says nothing.
 - **`x - (y + c)` kept whole: a narrowing cast.** fold rewrites `ch -
   (punct + 0x1F)` as `ch - 0x1F - punct` before the RTL is made; the
@@ -4817,7 +4817,7 @@ D71d).
   arguments than the definition leaves out a value the original passes.
   The near-miss then reads as "a value in `$a1` where we have another
   register" or "the original loads a field we never use". This was the
-  case for chunk_52's `DisplayBeginFrame` (`PacketsSet` takes the buffer's
+  case for chunk_52's `Display::BeginFrame` (`PacketsSet` takes the buffer's
   size too) and chunk_34's `Mr3EntryLapDone` (`Mr3HudLayout` takes the
   bike's index). Both matched once the argument was declared and passed.
   A sweep of every chunk's prototypes against the definitions' parameter
@@ -4885,7 +4885,7 @@ D71d).
   sw; li $v0, 14; sw; ...`), and GCC loads the next one early into another,
   store them through one variable reassigned each time (`v = 6; o->a = v;
   v = 14; o->b = v;`): its reassignments keep the scheduler from hoisting
-  the next load (chunk_51's `DisplayDefaults`).
+  the next load (chunk_51's `Display::Defaults`).
 - **`delete[]`, not `__builtin_vec_delete`.** Freeing arrays one after
   another, chunk_28's `CModuleMr3Stop` matched with `delete[] (u8 *)p`;
   calling `__builtin_vec_delete(p)` directly put the reloaded pointer
@@ -5786,7 +5786,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   16)`): cross-jumping merged the identical insns. Written with a local
   set in the arms and one call after, the value is a global pseudo live
   across the join, which takes another register, and the arguments' copies
-  come out after it. chunk_59's `ScreenListSetLayout` (group D17, 26 to 9
+  come out after it. chunk_59's `ScreenList::SetLayout` (group D17, 26 to 9
   aligned; the original loads straight into `$a1` and copies `t` into
   `$a0` in that load's delay slot, in each arm).
 - **An inline's arguments come first; an expression's operands in its
@@ -5942,8 +5942,8 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `~Tile59() { ScreenDelete(this); }` and a constructor calling
   `ScreenInit(this)`, both inline, gives plain `delete`, `delete[]`
   and `new Tile59` exactly; a member with an inline constructor of its
-  own runs first, as the original's field stores do (`ScreenListFree`,
-  `ScreenListNewScreen`).
+  own runs first, as the original's field stores do (`ScreenList::Free`,
+  `ScreenList::NewScreen`).
 - **`operator new` for a `new` without a constructor call.** chunk_56's
   `ModelMeshPart` calls `__builtin_new` and passes the result to the
   constructor (`ModelCellsInit`, a `memset`): `ModelCellsInit(operator
@@ -6101,7 +6101,7 @@ worse with it.
 One local used in several cases is one pseudo across all of them, and its
 references and life add up, so global alloc ranks it high and gives it a
 saved register. The original keeping it on the stack in one case means
-that case had a variable of its own. chunk_59's `ScreenListSetLayout`:
+that case had a variable of its own. chunk_59's `ScreenList::SetLayout`:
 `first`, `rowfirst` and `prev` declared in each case's block instead of
 once at the top, 107 to 50 aligned, mode 1's `first` on the stack at
 0x28 as in the original.
@@ -6566,7 +6566,7 @@ in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
 15) + h);`, as chunk_52b's matched `ModelDrawCopies`). A `* 0x1800` that
 GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 `addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
-12) + h);` (chunk_58's `MapMarkersSort`, from chunk_52's `DisplayDrawArea`;
+12) + h);` (chunk_58's `MapMarkersSort`, from chunk_52's `Display::DrawArea`;
 written as one sum of two shifts or products GCC folds it back). chunk_04's
 `CollFacePushOut` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
 out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `ParticlesDraw`
@@ -6689,7 +6689,7 @@ The last is the common case. chunk_38's `PadSteerAxis` (matched as
 written) tests its pointer parameter on entry and computes a division
 by a constant: the constant's `lui` takes `$a1` in the branch's delay
 slot, so the parameter is copied to `$t1` at the entry. chunk_52's
-`DisplayDrawArea` copies two parameters to `$t2` and `$t1` while
+`Display::DrawArea` copies two parameters to `$t2` and `$t1` while
 `gDrawBuffer`'s load takes `$a1`. So look for the value that sits in the
 parameter's register in the original while the parameter is live, and
 get that value computed there (statement order, a local, the right
@@ -7217,7 +7217,7 @@ position count: group 4aa's `FontDraw` (226 built to the
 original's 225, 141 off to 64), `ShadowUpdate` (293 to 290: the next
 call's argument loads stayed below a struct copy), `ShadowInit`
 (281 to 276: a loop's increments left their load delays) and
-`DisplayDrawArea` (124 to 122: the tails merged). The aligned count can
+`Display::DrawArea` (124 to 122: the tails merged). The aligned count can
 rise a little as the registers the `do`s bought go.
 
 **Preferences and global alloc's first pass: move the pseudo to local
@@ -7538,7 +7538,7 @@ original has it, so a global pseudo gets the register it took.** When a
 parameter's copy (a global pseudo, used in both arms of a branch) takes
 another register than the original's, look at each arm's block-locals
 over its life: one of them took the register first. chunk_52's
-`DisplayDrawArea` (group D56, 48 to 36 aligned): `y`, live in both arms,
+`Display::DrawArea` (group D56, 48 to 36 aligned): `y`, live in both arms,
 was left in `$a2` (no copy) because the second arm's tag constant
 `0x01000000` had `$t1` while `y` was live; pinned in each arm to the
 original's register (`register u_long tag asm("$6")` in the first, `$a3`
@@ -7790,7 +7790,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   last entry indexed as `gOt + z` rather than shifted into a byte
   offset). When an asm macro's temporaries sit one or two registers low,
   try the macro without the `do`. Group X1 swept this over every parked
-  function: as a block it also took chunk_52's `DisplayDrawArea` from 91
+  function: as a block it also took chunk_52's `Display::DrawArea` from 91
   to 58 aligned (with one link, the first branch's second, still in a
   `do`: each use can want either), chunk_58's `SET_AREA58` and chunk_61b's
   `ADD_PRIM61` 15 and 10 off their functions. Once the macro is a block,
@@ -8559,7 +8559,7 @@ two (or two merged into one).
   one that ours take (`$a0`), find the value that held it just before.
   Read it into a block-local and add `KEEP_LIVE` on it after the asm
   (no instruction). It keeps that register over the asm, and the
-  temporaries move one up. chunk_52's `DisplayDrawArea` (group D72):
+  temporaries move one up. chunk_52's `Display::DrawArea` (group D72):
   the first link's `gOtBuffer` as `ob`, with `KEEP_LIVE(ob)` after
   `ADD_PRIM52`, gives `$t3`/`$t2` for `$t2`/`$a0`, 32 to 28 aligned.
   The local alone is no help. Inside a block that sched1 or sched2
@@ -8611,7 +8611,7 @@ two (or two merged into one).
   stored to the global, its load survived both CSE passes; ours folds
   it (`q + 8`). A `KEEP_LIVE` between the store and the load keeps the
   load through cse1, not always through cse2 (chunk_69's
-  `MenuBdVitesseDraw`, chunk_52's `DisplayDrawArea`, group D75, both
+  `MenuBdVitesseDraw`, chunk_52's `Display::DrawArea`, group D75, both
   still open). In chunk_69 the folding pass is cse2: a `do { } while
   (0)` around the link ends cse1's block at its loop note, cse2 ignores
   loop notes, and in GCC 2.91.66 no volatile asm between the link and the
@@ -8695,7 +8695,7 @@ two (or two merged into one).
   One pointer variable stepped through several packets is a global
   pseudo with many references, the highest priority, and takes the
   first free register; when the original's packets each have their own
-  register, give each its own variable. chunk_52's `DisplayDrawArea`:
+  register, give each its own variable. chunk_52's `Display::DrawArea`:
   `q` for each branch's second packet moved `p` to the original's `$t0`
   and the parameters' copies along (58 to 48 aligned, 12 to 6 runs out
   of place). The other way round when one register holds what the C has
@@ -8991,7 +8991,7 @@ two (or two merged into one).
   addu $a2, $v1, $s4`) and GCC adds the field's offset to the index first,
   return the array from an inline accessor: `Picks29(g) + i` (chunk_29's
   `Mr3SetPlayerEntry`).
-- **A call's arguments read into locals in order.** `DisplayDrawAreas`
+- **A call's arguments read into locals in order.** `Display::DrawAreas`
   (chunk_52) matched once the four fields passed to a call were read into
   locals first; read in the call's argument list, GCC loaded the stack
   argument first, and hoisted a global's `%hi` out of the loop into a saved
@@ -9084,7 +9084,7 @@ two (or two merged into one).
   A plain `int` local does it too: chunk_57's `RaceGapSlide` has
   `t->m_58[i] -= gTimerFrameMs;` (short minus a global int) as `lhu`, and
   `int d = gTimerFrameMs; t->m_58[i] -= d;` as the original's `lw`.
-- **A result variable set at the top.** chunk_52's `DisplayClear` ends
+- **A result variable set at the top.** chunk_52's `Display::Clear` ends
   with `return 1`; it matched as `int ok = 1;` at the top and `return
   ok;` (the permuter). The constant is then set before the calls and kept
   in a saved register, as in the original.
@@ -10101,7 +10101,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   building a chunk again with `-G0` (and `--space-to-bss` for
   `--data-as-sdata`) and comparing each function with the normal object
   (relocations and branch targets ignored) shows the `-G0` runs exactly:
-  chunk_52's `DisplayApplySettings` to `DisplayDrawArea` and not
+  chunk_52's `Display::ApplySettings` to `Display::DrawArea` and not
   `GteSetViewMatrix` after them; chunk_71 from `MemCopyBack` and chunk_72 up
   to `GameStateInit`. The data then confirms it (docs/data_map.md,
   ".bss").
@@ -10127,7 +10127,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   relocations. Swapped case labels give the same code, laid out in the
   source's order, and a table pointing each case at the other's code:
   0 aligned, and `make` fails on a few bytes of data. chunk_59's
-  `ScreenListSetLayout` had modes 1 and 2 swapped in its parked C (group
+  `ScreenList::SetLayout` had modes 1 and 2 swapped in its parked C (group
   D17). When a function with a `switch` matches by try_func but not
   linked, `cmp -l` the binaries and look at the jump table first; when
   writing one, check the table's entries (`jtbl_*` in the `.s` file's
@@ -10144,7 +10144,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 - **A greedy sweep's swap of two `va_arg`s.** `tools/sweep.py`'s swap
   checks only that neither statement names what the other assigns, so
   `x = va_arg(ap, int); y = va_arg(ap, int);` swapped passes and reads
-  the arguments the other way round (chunk_59's `ScreenListSetLayout` came out
+  the arguments the other way round (chunk_59's `ScreenList::SetLayout` came out
   61 aligned better that way). Read each kept swap; calls with side
   effects (`va_arg`, `p++` in both) never commute.
 - **A sweep's narrower type that the original doesn't mask.** An

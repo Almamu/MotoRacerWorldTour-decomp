@@ -146,7 +146,7 @@ void Mr3StartCountdown(CModuleMr3 *o) {
   int i;
 
   o->m_race->m_kind = 2;
-  DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  gDisplayTable.GetDisplay(o->m_display);
   for (i = 0; i < 2; i++) {
     RaceEntry *b = Bike34At(o->m_race, o->m_playerEntry[i]);
 

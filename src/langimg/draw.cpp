@@ -21,7 +21,7 @@
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-// The frame's globals read as arrays, for DisplayDrawArea's high halves: GCC
+// The frame's globals read as arrays, for Display::DrawArea's high halves: GCC
 // then builds each one's high half in a register of its own and loads through
 // %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
 extern u_long *gOtArr[] asm("gOt");
@@ -170,7 +170,7 @@ static inline int Sin52(int a) { return gSinCosTable[a][1]; }
 static inline int Cos52(int a) { return gSinCosTable[a][0]; }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's
-// CameraSetView)
+// Camera::SetView)
 static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
   m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
   m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);

@@ -16,7 +16,7 @@ bytes each):
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset
 from the race's position at 0x3BC, or set from the value at 0x30 of what
-`ScreenListGet` returns (and a scale by the camera's index, from a
+`ScreenList::Get` returns (and a scale by the camera's index, from a
 table), and its value at 0x5A cleared.
 
 Also a value by index (an 18-case `switch`, then `Mr3Text`), two
@@ -94,7 +94,7 @@ global (`gMr3StaticUsers`).
 | `Mr3ShowGhost` | matches | a bike flagged or unflagged |
 | `Mr3ShowFinish` | matched (group 3n) | a call by a bike's state |
 | `Mr3HidePlaces` | matches | the three cameras reset |
-| `Mr3ShowPlace` | matches | a camera set from `ScreenListGet`'s value |
+| `Mr3ShowPlace` | matches | a camera set from `ScreenList::Get`'s value |
 | `Mr3HidePlace` | matches | a camera reset |
 | `Mr3ClearPlace` | matches | a camera's value at 0x5A cleared |
 | `Mr3Text` | matches | a value by index, or 0 |
@@ -116,7 +116,7 @@ global (`gMr3StaticUsers`).
   original).
 - `Mr3SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
-  their constructor `CameraInit` called directly, as the original), the
+  their constructor `Camera::Camera` called directly, as the original), the
   two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `SfxSetTwoPlayers`.

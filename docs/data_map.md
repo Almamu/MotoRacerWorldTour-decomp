@@ -194,8 +194,8 @@ changed.
     CanimVertex) ends the animations' file, the old chunk_49b, chunk_50 and
     the start of chunk_51 (CanimVertex's code), one source now, canim.cpp.
     The display table's code after it (chunk_51 now) is another file, whose
-    data (0x800C885C) ends with `gDisplayBaseVtable`; the display's own
-    vtable, `gDisplayVtable`, is `.rodata` (0x800B77E0), defined by the
+    data (0x800C885C) ends with `_vt.11DisplayBase`; the display's own
+    vtable, `_vt.7Display`, is `.rodata` (0x800B77E0), defined by the
     display's file (chunk_52, with chunk_51's old tail);
   - the old chunk_70's `gMenuBindings` and `gOptionBindings` (read with $gp
     there) sit among chunk_69's tables, strings and cheats
@@ -527,7 +527,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
   | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
-  | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
+  | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |

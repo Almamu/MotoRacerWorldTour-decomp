@@ -33,17 +33,12 @@
 // it, and its code differs with the header's array
 extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
-// A module's virtual calls (its vtable is m_vtable), and the display's (m_vt)
+// A module's virtual calls (its vtable is m_vtable)
 #define VCALL(o, i)                                                            \
   ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 #define VCALL1(o, i, a)                                                        \
   (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
-#define VCALLD(o, i)                                                           \
-  (((int (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
-#define VCALLD1(o, i, a)                                                       \
-  (((int (*)(void *, int))(o)->m_vt[i].m_func)(                                \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
 
 extern "C" {
 // This file's data, declared before its definitions below
@@ -371,7 +366,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   CanimBase *an0, *an1, *an2, *an3;
   Cobjet *c0, *c1, *c2, *c3, *c4, *c5;
 
-  gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
+  gDisplay = gDisplayTable.GetDisplay(*a);
   CModuleKeepStart(o, (int)a);
   CModuleMenuCheckRaceReturn(o);
   dbg = gSettingsRestartMenu != 0;
@@ -415,7 +410,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   DEL27(c5, COBJET_VTABLE);
   CModuleMenuLoad(o, 1);
   SfxLoadMenu();
-  o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
+  o->m_camera = new Camera;
   void *out[15] = {&o->m_scene,  &o->m_models, &o->m_anims,     &o->m_7C,
                    &o->m_80,     &o->m_B0,     &o->m_motors,    &gMotosPage,
                    &gMotos2Page, &gLoadPage,   &gSavePage,      &gConfigPage,
@@ -599,11 +594,11 @@ done:
 }
 
 int CModuleMenuDisplayOn(CModuleMenu *o) {
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
   int r = VCALL1(o, 20, 1);
 
   if (r) {
-    ((Screen *)VCALLD1(p, 14, o->m_scene->m_screen))->m_camera =
+    ((Screen *)p->SelectScreen(o->m_scene->m_screen))->m_camera =
         (Camera *)o->m_camera;
   }
   return r;
@@ -676,7 +671,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     TrackRecordsDraw(o->m_fresh == 0);
   }
   MenuBindingsFree();
-  VCALLD(gDisplay, 13);
+  gDisplay->FreePackets();
   VrmFree();
   gCobjetAnims = o->m_anims;
   gFarScaledObjects = o->m_objects;
@@ -765,7 +760,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     if (o->m_fresh) {
       if (o->m_endCineCheat) {
         if (o->m_scene->m_layer.m_fadeH[1] >= o->m_scene->m_layer.m_fadeTime) {
-          VCALLD1(gDisplay, 4, 0);
+          gDisplay->Clear((RECT *)0);
           CModuleMenuQuit(o);
           o->m_endCine = 1;
           o->m_endCineCheat = 0;
@@ -797,7 +792,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     break;
   }
   if (o->m_display != -1) {
-    DisplayTableGet(&gDisplayTable, o->m_display)->m_used |= 1;
+    gDisplayTable.Get(o->m_display)->m_used |= 1;
   }
   return 1;
 }
@@ -811,7 +806,7 @@ void CModuleMenuQuit(CModuleMenu *o) {
 
 int CModuleMenuAttach(CModuleMenu *o) {
   int r = 0;
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
 
   if (p) {
     r = CModuleKeepSetLayout(o, 1, 1);
@@ -825,7 +820,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
         *(int *)p->m_bg = 0; // the colour and m_16F
         p->m_x = ((GameSettings *)o->m_scene->m_shared)->m_screenX;
         p->m_y = ((GameSettings *)o->m_scene->m_shared)->m_screenY;
-        DisplayApplySettings(p);
+        p->ApplySettings();
         p->m_hook = SceneDisp;
         p->m_hookArg = o->m_scene;
         p->m_vsyncWait = 0;
@@ -833,7 +828,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
         v = HeapLargestFree();
         a = v - 0x8000;
         printf(gAvailableMemFormat, v);
-        VCALLD1(p, 12, (a / 2) & ~3);
+        p->AllocPackets((a / 2) & ~3);
       }
     }
   }
@@ -844,13 +839,13 @@ int CModuleMenuAttach(CModuleMenu *o) {
 }
 
 void CModuleMenuDetach(CModuleMenu *o) {
-  Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
+  Display *p = gDisplayTable.GetDisplay(o->m_display);
 
   if (p->m_kind == 6) {
     p->m_hook = 0;
     p->m_vsyncWait = 1;
     p->m_clearBg = 0;
-    DisplayApplySettings(p);
+    p->ApplySettings();
   }
   CModuleKeepDetach(o);
 }

@@ -359,7 +359,7 @@ struct RaceSettings {
   int m_eyeHalfWidth;
   u8 m_bgColour[4];   // the display's background (chunk_37b reads its bytes;
                       // chunk_65 the word, the screen's)
-  int m_camMotion[7]; // the cameras' motion (CameraSetMotion's table entry)
+  int m_camMotion[7]; // the cameras' motion (Camera::SetMotion's table entry)
   int m_focal;        // the views' focal length (CModuleMr3::m_focal)
   int m_558;          // copied to the module's m_454 (a Screen's unnamed m_F4)
   u8 m_55C[8];

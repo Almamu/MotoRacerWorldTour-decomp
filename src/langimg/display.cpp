@@ -12,11 +12,11 @@
 #include "mulshift.h"
 #include "psyq.h"
 
-/* The display (gDisplayVtable, Display*): its constructor, set-up,
+/* The display (_vt.7Display, Display*): its constructor, set-up,
  * environments, the vsync and drawsync callbacks, its frame. One original file
- * (docs/source_files.md), -G0: chunk_51's tail (DisplayInit to DisplaySetup)
- * and the old chunk_52. Its data: gDisplayVtable (.rodata) and the frame's
- * globals (.data). (docs/matching/issue-52-langimg-chunk51.md,
+ * (docs/source_files.md), -G0: chunk_51's tail (Display::Display to
+ * Display::Setup) and the old chunk_52. Its data: _vt.7Display (.rodata) and
+ * the frame's globals (.data). (docs/matching/issue-52-langimg-chunk51.md,
  * docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
@@ -25,10 +25,6 @@ extern int gDrawTime[]; // the last frame's length
 extern int gDrawStartTime[];
 extern VSyncHook gVSyncHook[]; // a callback each vsync
 extern int gVSyncHookArg[];    // and its argument
-int DisplayEntry7(void);
-int DisplayBaseEntry9(void);
-int DisplayBaseEntry10(void);
-int DisplayBaseEntry11(Display *o);
 // The display read as an array (see gPacketNextArr)
 extern Display *gDisplayArr[] asm("gDisplay");
 // The same two read as arrays: GCC then builds each one's high half in a
@@ -36,7 +32,7 @@ extern Display *gDisplayArr[] asm("gDisplay");
 // global is loaded as one lw macro
 extern u8 *gPacketStartArr[] asm("gPacketStart");
 extern u8 *gPacketNextArr[] asm("gPacketNext");
-// The frame's globals as arrays, for DisplayDrawArea's high halves (see
+// The frame's globals as arrays, for Display::DrawArea's high halves (see
 // gPacketNextArr)
 extern s8 gDrawBufferArr[] asm("gDrawBuffer");
 extern u_long *gOtArr[] asm("gOt");
@@ -57,130 +53,111 @@ extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
   } while (0)
 }
 
-/* The subclass's constructor as C++, the one function of the game with an
- * exception cleanup: the file is built with -fexceptions (its other functions
- * come out the same), so a throw from the settings' call destroys the base
- * again (_._4A51c, DisplayBaseDelete) and rethrows (__throw, ThrowStub);
- * terminate (TerminateStub) if that throws. The table of the two regions is the
- * 8 words at the start of .text (text_table); the frame info GCC adds is
- * dropped (maspsx_plus.py --no-frame-info). The names GCC calls them by are
- * second names for the game's. */
-SECOND_NAME("_._4A51c", "DisplayBaseDelete");
+/* The constructor, the one function of the game with an exception cleanup:
+ * the file is built with -fexceptions (its other functions come out the
+ * same), so a throw from Defaults destroys the base again (_._11DisplayBase)
+ * and rethrows (__throw, ThrowStub); terminate (TerminateStub) if that throws.
+ * The table of the two regions is the 8 words at the start of .text
+ * (text_table); the frame info GCC adds is dropped (maspsx_plus.py
+ * --no-frame-info). The names GCC calls the two by are second names for the
+ * game's. */
 SECOND_NAME("__throw", "ThrowStub");
 SECOND_NAME("terminate__Fv", "TerminateStub");
-struct A51c {
-  Display m_a;
 
-  A51c() asm("DisplayBaseInit");
-  ~A51c();
-};
-struct F51c : A51c {
-  F51c() asm("DisplayInit");
-};
-// As C++ (a C function can't throw, so no cleanup would be kept)
-void Settings51(F51c *o) asm("DisplayDefaults");
+Display::Display() { Defaults(); }
 
-F51c::F51c() {
-  m_a.m_vt = gDisplayVtable;
-  Settings51(this);
-}
-
-void DisplayDelete(Display *o, int flags) {
-  o->m_vt = gDisplayVtable;
-  DisplayClose(o);
-  DisplayBaseDelete(o, flags);
-}
+Display::~Display() { Display::Close(); }
 
 /* The settings' defaults. The constants go through one variable: the
  * original loads each just before its store, in the same register. */
-void DisplayDefaults(Display *o) {
+void Display::Defaults() {
   int v;
 
   v = 6;
-  o->m_kind = v;
+  m_kind = v;
   v = 14;
-  o->m_y = v;
+  m_y = v;
   v = 1;
-  o->m_vsyncWait = v;
-  o->m_front = 0;
-  o->m_x = 0;
-  o->m_bg[0] = 0;
-  o->m_bg[1] = 0;
-  o->m_bg[2] = 0;
-  o->m_168 = 0;
-  o->m_hook = 0;
-  o->m_frameLen = 0;
-  o->m_vsync = 0;
-  o->m_drawTime = 0;
+  m_vsyncWait = v;
+  m_front = 0;
+  m_x = 0;
+  m_bg[0] = 0;
+  m_bg[1] = 0;
+  m_bg[2] = 0;
+  m_168 = 0;
+  m_hook = 0;
+  m_frameLen = 0;
+  m_vsync = 0;
+  m_drawTime = 0;
   v = 2;
-  o->m_wait = v;
-  o->m_clearBg = 0;
+  m_wait = v;
+  m_clearBg = 0;
 }
 
 /* The display set up for w by h: two drawing and two display buffers, one
  * above the other up to 256 lines high, in the same place above that
  * (interlaced, 0x15C set). */
-int DisplaySetup(Display *o, int a, int w, int h, int e) {
-  int r = DisplayBaseSetup((Display *)o, a, w, h, e);
+int Display::Setup(int a, int w, int h, int e) {
+  int r = DisplayBase::Setup(a, w, h, e);
 
   ResetGraph(3);
   SetGraphDebug(0);
-  DisplaySetCallbacks(o);
+  SetCallbacks();
   if (h <= 256) {
-    SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
-    SetDefDrawEnv(&o->m_draw[1], 0, 256, w, h);
-    SetDefDispEnv(&o->m_disp[0], 0, 256, w, h);
-    SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
-    o->m_front = 0;
+    SetDefDrawEnv(&m_draw[0], 0, 0, w, h);
+    SetDefDrawEnv(&m_draw[1], 0, 256, w, h);
+    SetDefDispEnv(&m_disp[0], 0, 256, w, h);
+    SetDefDispEnv(&m_disp[1], 0, 0, w, h);
+    m_front = 0;
   } else {
-    SetDefDrawEnv(&o->m_draw[0], 0, 0, w, h);
-    SetDefDrawEnv(&o->m_draw[1], 0, 0, w, h);
-    SetDefDispEnv(&o->m_disp[0], 0, 0, w, h);
-    SetDefDispEnv(&o->m_disp[1], 0, 0, w, h);
-    o->m_front = 1;
+    SetDefDrawEnv(&m_draw[0], 0, 0, w, h);
+    SetDefDrawEnv(&m_draw[1], 0, 0, w, h);
+    SetDefDispEnv(&m_disp[0], 0, 0, w, h);
+    SetDefDispEnv(&m_disp[1], 0, 0, w, h);
+    m_front = 1;
   }
   SetVideoMode(1);
-  o->m_disp[1].screen.w = 256;
-  o->m_disp[0].screen.w = 256;
-  o->m_disp[1].screen.h = 256;
-  o->m_disp[0].screen.h = 256;
-  DisplayApplySettings(o);
-  o->m_ready = r;
+  m_disp[1].screen.w = 256;
+  m_disp[0].screen.w = 256;
+  m_disp[1].screen.h = 256;
+  m_disp[0].screen.h = 256;
+  ApplySettings();
+  m_ready = r;
   return r;
 }
 
 /* The draw area's and the display area's origin and colour from the settings.
  */
-void DisplayApplySettings(Display *g) {
-  u16 x = g->m_x;
-  u16 y = g->m_y;
-  u8 a = g->m_clearBg;
-  u8 r = g->m_bg[0];
-  u8 gr = g->m_bg[1];
-  u8 b = g->m_bg[2];
+void Display::ApplySettings() {
+  u16 x = m_x;
+  u16 y = m_y;
+  u8 a = m_clearBg;
+  u8 r = m_bg[0];
+  u8 gr = m_bg[1];
+  u8 b = m_bg[2];
 
-  g->m_disp[1].screen.x = x;
-  g->m_disp[0].screen.x = x;
-  g->m_disp[1].screen.y = y;
-  g->m_disp[0].screen.y = y;
-  g->m_draw[1].isbg = a;
-  g->m_draw[0].isbg = a;
-  g->m_draw[0].r0 = r;
-  g->m_draw[0].g0 = gr;
-  g->m_draw[0].b0 = b;
-  g->m_draw[1].r0 = r;
-  g->m_draw[1].g0 = gr;
-  g->m_draw[1].b0 = b;
+  m_disp[1].screen.x = x;
+  m_disp[0].screen.x = x;
+  m_disp[1].screen.y = y;
+  m_disp[0].screen.y = y;
+  m_draw[1].isbg = a;
+  m_draw[0].isbg = a;
+  m_draw[0].r0 = r;
+  m_draw[0].g0 = gr;
+  m_draw[0].b0 = b;
+  m_draw[1].r0 = r;
+  m_draw[1].g0 = gr;
+  m_draw[1].b0 = b;
 }
 
-int DisplayClose(Display *o) {
-  DisplayClearCallbacks(o);
+int Display::Close() {
+  ClearCallbacks();
   ResetGraph(3);
   return 1;
 }
 
 /* Each vsync: the frame's work, then the user's callback. */
-void DisplayOnVSync(void) {
+void Display::OnVSync() {
   CdMusicUpdate();
   if (gVSyncHook[0]) {
     gVSyncHook[0](gVSyncHookArg[0]);
@@ -188,45 +165,46 @@ void DisplayOnVSync(void) {
 }
 
 /* When drawing ends: how long the frame took. */
-void DisplayOnDrawSync(void) { gDrawTime[0] = VSync(1) - gDrawStartTime[0]; }
+void Display::OnDrawSync() { gDrawTime[0] = VSync(1) - gDrawStartTime[0]; }
 
-void DisplaySetCallbacks(Display *o) {
+void Display::SetCallbacks() {
   EnterCriticalSection();
-  VSyncCallback(DisplayOnVSync);
-  DrawSyncCallback(DisplayOnDrawSync);
+  VSyncCallback(OnVSync);
+  DrawSyncCallback(OnDrawSync);
   ExitCriticalSection();
 }
 
-void DisplayClearCallbacks(Display *o) {
+void Display::ClearCallbacks() {
   EnterCriticalSection();
   VSyncCallback(0);
   DrawSyncCallback(0);
   ExitCriticalSection();
 }
 
-int DisplayBeginFrame(Display *g) {
+int Display::BeginFrame() {
   int r;
-  int ok = PacketsSet(g->m_packets + g->m_packetsSize * gDrawBufferArr[0],
-                      g->m_packetsSize);
+  int ok =
+      PacketsSet(m_packets + m_packetsSize * gDrawBufferArr[0], m_packetsSize);
 
   r = 0;
   if (ok) {
-    r = ScreenListClearOts(&g->m_screens) != 0;
+    r = m_screens.ClearOts() != 0;
   }
   return r;
 }
 
-void DisplaySelectScreen(Display *o, int i) { DisplayBaseSelectScreen(o, i); }
+// The base's selection, its screen returned
+Screen *Display::SelectScreen(int i) { return DisplayBase::SelectScreen(i); }
 
-int DisplayEntry7(void) { return 1; }
+int Display::Entry7() { return 1; }
 
-void DisplayEndFrame(Display *g) {
-  DisplayDrawAreas(g);
-  ScreenListLinkOts(&g->m_screens);
+int Display::EndFrame() {
+  DrawAreas();
+  return m_screens.LinkOts();
 }
 
 /* The screen cleared, or r; the line at 510 copied to 511. */
-int DisplayClear(Display *g, RECT *r) {
+int Display::Clear(RECT *r) {
   int ok = 1;
 
   DrawSync(0);
@@ -235,12 +213,12 @@ int DisplayClear(Display *g, RECT *r) {
 
     a.x = 0;
     a.y = 0;
-    a.w = g->m_disp[0].disp.w;
+    a.w = m_disp[0].disp.w;
     a.h = 0x200;
     ClearImage(&a, 0, 0, 0);
     a.x = 0;
     a.y = 0x1FE;
-    a.w = g->m_disp[0].disp.w;
+    a.w = m_disp[0].disp.w;
     a.h = 1;
     MoveImage(&a, 0, 0x1FF);
   } else {
@@ -250,30 +228,30 @@ int DisplayClear(Display *g, RECT *r) {
   return ok;
 }
 
-int DisplayAllocPackets(Display *g, int n) {
-  if (g->m_2C < n) {
+int Display::AllocPackets(int n) {
+  if (m_2C < n) {
     u8 *p = (u8 *)malloc(n * 2);
 
     if (p) {
-      g->m_packets = p;
-      g->m_packetsSize = n;
+      m_packets = p;
+      m_packetsSize = n;
     }
   }
-  g->m_peak = 0;
+  m_peak = 0;
   return 1;
 }
 
-int DisplayFreePackets(Display *g) {
+int Display::FreePackets() {
   DrawSync(0);
-  if (g->m_packets) {
-    free(g->m_packets);
-    g->m_packets = 0;
+  if (m_packets) {
+    free(m_packets);
+    m_packets = 0;
   }
-  g->m_packetsSize = 0;
+  m_packetsSize = 0;
   return 1;
 }
 
-void DisplaySetVSyncHook(Display *o, VSyncHook cb, int arg) {
+void Display::SetVSyncHook(VSyncHook cb, int arg) {
   EnterCriticalSection();
   gVSyncHook[0] = cb;
   gVSyncHookArg[0] = arg;
@@ -283,37 +261,37 @@ void DisplaySetVSyncHook(Display *o, VSyncHook cb, int arg) {
 /* The frame shown: waits for the drawing and the vertical blank, puts the
  * environments of the buffer shown, calls the hook, keeps the primitives' peak
  * size and draws the ordering table; the buffers swapped. */
-int DisplayFlip(Display *d) {
+int Display::Flip() {
   int ok;
   int n;
   OtBuffer *o;
 
   DrawSync(0);
   ok = 1;
-  if (d->m_vsyncWait) {
-    n = d->m_wait == ok ? 0 : d->m_wait;
+  if (m_vsyncWait) {
+    n = m_wait == ok ? 0 : m_wait;
   } else {
     n = 0;
   }
   n = VSync(n);
-  d->m_vsync = n;
-  d->m_frameLen = d->m_wait * 312;
-  if (d->m_frameLen < n) {
-    d->m_frameLen = (n + 311) / 312 * 312;
+  m_vsync = n;
+  m_frameLen = m_wait * 312;
+  if (m_frameLen < n) {
+    m_frameLen = (n + 311) / 312 * 312;
   }
-  d->m_drawTime = gDrawTime[0];
-  PutDrawEnv(&d->m_draw[gDrawBufferArr[0]]);
-  PutDispEnv(&d->m_disp[gDrawBufferArr[0]]);
-  o = d->m_screens.m_ots;
-  if (d->m_hook) {
-    ok = d->m_hook(d->m_hookArg);
+  m_drawTime = gDrawTime[0];
+  PutDrawEnv(&m_draw[gDrawBufferArr[0]]);
+  PutDispEnv(&m_disp[gDrawBufferArr[0]]);
+  o = m_screens.m_ots;
+  if (m_hook) {
+    ok = m_hook(m_hookArg);
   }
   if (ok && o) {
     int t = gPacketNextArr[0] - gPacketStartArr[0];
     VtEntry *v;
 
-    if (d->m_peak < t) {
-      d->m_peak = t;
+    if (m_peak < t) {
+      m_peak = t;
     }
     v = &o->m_vt[7];
     DrawOTag(
@@ -323,21 +301,20 @@ int DisplayFlip(Display *d) {
   return 1;
 }
 
-void DisplayDrawAreas(Display *g) {
+void Display::DrawAreas() {
   int i;
 
-  for (i = 0; i < g->m_screens.m_n; i++) {
-    Screen *e = ScreenListGet(&g->m_screens, i);
+  for (i = 0; i < m_screens.m_n; i++) {
+    Screen *e = m_screens.Get(i);
 
     if (e->m_used) {
       Display *y = gDisplayArr[0];
 
-      ((int (*)(void *, int))y->m_vt[14].m_func)(
-          (char *)y + y->m_vt[14].m_delta, i);
+      y->SelectScreen(i);
       {
         int a0 = e->x, a1 = e->y, a2 = e->w, a3 = e->h;
 
-        DisplayDrawArea(g, a0, a1, a2, a3);
+        DrawArea(a0, a1, a2, a3);
       }
     }
   }
@@ -370,13 +347,13 @@ static inline u_long *OtAt52(u_long *ot, int z) { return ot + z; }
 // reload_cse makes copies of the register holding it (the original's addu $t6,
 // $a1, $zero and addu $v1, $t6, $zero). Nothing reads the pointer after the
 // asm, so flow deletes the asm before reload (group D82).
-void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
+void Display::DrawArea(int x, int y, int w, int h) {
   int buf = gDrawBufferArr[0];
   int x1 = x + w - 1;
   int y1 = y + h - 1;
   u_long *p;
 
-  if (!g->m_front) {
+  if (!m_front) {
     register u_long tag asm("$6") = 0x01000000;
     p = (u_long *)gPacketNextArr[0];
     p[0] = tag;
@@ -426,23 +403,37 @@ int gVSyncHookArg_def[1] asm("gVSyncHookArg") = {0}; // and its argument
 }
 
 /* The display's vtable, read-only data (.rodata, 0x800B77E0), unlike the
- * vtables of the -G8 files' per-file data. */
-extern "C" {
-const VtEntry gDisplayVtable_def[15] asm("gDisplayVtable") = {
+ * vtables of the -G8 files' per-file data. Its entries, the methods by their
+ * symbols (a table can't take a method's address as a function): */
+int DtorVt52(Display *o, int f) asm("_._7Display");
+int SetupVt52(Display *o, int a, int w, int h,
+              int e) asm("Setup__7Displayiiii");
+int CloseVt52(Display *o) asm("Close__7Display");
+int ClearVt52(Display *o, RECT *r) asm("Clear__7DisplayP4RECT");
+int BeginFrameVt52(Display *o) asm("BeginFrame__7Display");
+int EndFrameVt52(Display *o) asm("EndFrame__7Display");
+int Entry7Vt52(Display *o) asm("Entry7__7Display");
+int FlipVt52(Display *o) asm("Flip__7Display");
+int Entry9Vt52(Display *o) asm("Entry9__11DisplayBase");
+int Entry10Vt52(Display *o) asm("Entry10__11DisplayBase");
+int Entry11Vt52(Display *o) asm("Entry11__11DisplayBase");
+int AllocPacketsVt52(Display *o, int n) asm("AllocPackets__7Displayi");
+int FreePacketsVt52(Display *o) asm("FreePackets__7Display");
+int SelectScreenVt52(Display *o, int i) asm("SelectScreen__7Displayi");
+const VtEntry gDisplayVtable_def[15] asm("_vt.7Display") = {
     VT_NONE,
-    VT_FUNC(DisplayDelete),
-    VT_FUNC(DisplaySetup),
-    VT_FUNC(DisplayClose),
-    VT_FUNC(DisplayClear),
-    VT_FUNC(DisplayBeginFrame),
-    VT_FUNC(DisplayEndFrame),
-    VT_FUNC(DisplayEntry7),
-    VT_FUNC(DisplayFlip),
-    VT_FUNC(DisplayBaseEntry9),
-    VT_FUNC(DisplayBaseEntry10),
-    VT_FUNC(DisplayBaseEntry11),
-    VT_FUNC(DisplayAllocPackets),
-    VT_FUNC(DisplayFreePackets),
-    VT_FUNC(DisplaySelectScreen),
+    VT_FUNC(DtorVt52),
+    VT_FUNC(SetupVt52),
+    VT_FUNC(CloseVt52),
+    VT_FUNC(ClearVt52),
+    VT_FUNC(BeginFrameVt52),
+    VT_FUNC(EndFrameVt52),
+    VT_FUNC(Entry7Vt52),
+    VT_FUNC(FlipVt52),
+    VT_FUNC(Entry9Vt52),
+    VT_FUNC(Entry10Vt52),
+    VT_FUNC(Entry11Vt52),
+    VT_FUNC(AllocPacketsVt52),
+    VT_FUNC(FreePacketsVt52),
+    VT_FUNC(SelectScreenVt52),
 };
-}

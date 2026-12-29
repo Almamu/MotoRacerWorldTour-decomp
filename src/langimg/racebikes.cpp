@@ -1885,9 +1885,7 @@ void RaceEntry::Animate(u8 *p) {
         ((HudText *)m_trickText)->m_life = 1;
       }
       id = gRace->m_hudScreen[0];
-      f = ScreenListGet(
-          &DisplayTableGetDisplay(&gDisplayTable, gRace->m_display)->m_screens,
-          id);
+      f = (&gDisplayTable.GetDisplay(gRace->m_display)->m_screens)->Get(id);
       sprintf(buf, gTrickPointsFormat, t->m_name, t->m_score);
       {
         int fx = f->m_cx;

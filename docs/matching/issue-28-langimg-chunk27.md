@@ -284,7 +284,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
 - `CModuleMr3Attach`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
-  while (0)`s, and `r = 1` after the `DisplaySetVSyncHook` call.
+  while (0)`s, and `r = 1` after the `Display::SetVSyncHook` call.
 - `CModuleMenuStart`: the one better variant moved the `gTexts` store
   after `VrmTableFill()`; the original stores it before: dropped.
 - `CModuleMenuFrame`: no variant better (8/9).
@@ -360,7 +360,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   original's order (`m_CC` (no constant), `m_D4`, `m_C4`, `m_DC`,
   `m_BC`): fold reassociates `m_04 + 2 + i * m_08` into `(m_04 + i *
   m_08) + 2`, the local keeps the original's `addiu` on `m_04`. 67.
-- The fog: the stage's index read from `DisplayTableGetDisplay` first, then the
+- The fog: the stage's index read from `DisplayTable::GetDisplay` first, then the
   table (`int k = ...->m_30.m_28; int fog = ...->m_51C[k];`), 61; and
   `fog <<= 13; fog /= 360;` shifts in place, 56.
 - Left: in the ids' loop the original reads the grid through a copy of

@@ -320,10 +320,8 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
   CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
   int n, s;
   int m = 16;
-  VtEntry *v;
 
-  e->m_38 = DisplayTableGetDisplay(&gDisplayTable, *(int *)o->m_args[0])
-                ->m_screens.m_layout;
+  e->m_38 = gDisplayTable.GetDisplay(*(int *)o->m_args[0])->m_screens.m_layout;
   n = HeapLargestFree() - m;
   s = g->m_world->m_blockCount << 2;
   if (e->m_38) {
@@ -343,9 +341,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
     gRndSplitLength = 190;
   }
   n = HeapLargestFree() - m;
-  v = gDisplay->m_vt; // entry 12: the packets' buffer allocated
-  ((int (*)(void *, int))v[12].m_func)((char *)gDisplay + v[12].m_delta,
-                                       (n / 2) & ~3);
+  gDisplay->AllocPackets((n / 2) & ~3);
   return 1;
 }
 
@@ -364,7 +360,7 @@ int RaceSlotsEnd(void) {
   TrackRecordsDraw(0);
   VrmFree();
   d = gDisplay;
-  ((int (*)(void *))d->m_vt[13].m_func)((u8 *)d + d->m_vt[13].m_delta); // freed
+  d->FreePackets();
   return 1;
 }
 
@@ -872,13 +868,6 @@ char *TrackPictureFileName(int k) {
   return b;
 }
 
-// A virtual call of the display by the vtable's offset
-#define VCALL29(o, off)                                                        \
-  (((VtEntry *)((u8 *)(o)->m_vt + (off)))                                      \
-       ->m_func((u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta))
-#define VCALL29A(o, off, v)                                                    \
-  (((int (*)(void *, int))((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_func)(     \
-      (u8 *)(o) + ((VtEntry *)((u8 *)(o)->m_vt + (off)))->m_delta, v))
 extern "C" {
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
     gRecordNoShortText[];
@@ -913,9 +902,9 @@ void TrackRecordsDraw(int a) {
     if (!font) {
       font = (Font *)gVrmTable[19];
     }
-    VCALL29(d, 0x40);
+    d->Flip();
     ShowPicture(0, name);
-    VCALL29(d, 0x28);
+    d->BeginFrame();
     if (gGameMode == 4) {
       b = &((TrackRecords *)&gGameRecords)[gGameTrack];
     } else {
@@ -927,7 +916,7 @@ void TrackRecordsDraw(int a) {
       gFontGrey = 0;
       FontSetColour();
     }
-    VCALL29A(gDisplay, 0x70, 0);
+    gDisplay->SelectScreen(0);
     for (i = 0; i < 5; i++) {
       int t;
 
@@ -976,13 +965,13 @@ void TrackRecordsDraw(int a) {
       Colour29(0xFFFFFF);
       FontDrawText(font, buf, 0x46, 0xAA);
     }
-    VCALL29(d, 0x30);
-    VCALL29(d, 0x38);
-    VCALL29(d, 0x40);
-    VCALL29(d, 0x28);
-    VCALL29(d, 0x30);
-    VCALL29(d, 0x38);
-    VCALL29(d, 0x40);
+    d->EndFrame();
+    d->Entry7();
+    d->Flip();
+    d->BeginFrame();
+    d->EndFrame();
+    d->Entry7();
+    d->Flip();
   } else {
     ShowPicture(1, 0);
   }
