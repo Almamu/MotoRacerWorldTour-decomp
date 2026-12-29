@@ -873,7 +873,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
   pn->m_04f.m_flags &= ~2;
   tn->m_04f.m_flags &= ~2;
   bn->m_04f.m_flags &= ~2;
-  k = r->m_1E24[0];
+  k = r->m_humanEntries[0];
   if (k != -1) {
     b = 0;
     if (k >= 0) {
@@ -923,7 +923,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
         int i;
 
         for (i = r->m_laps - 1; i >= 0; i--) {
-          if (i > 0 || !r->m_10->m_4DC) {
+          if (i > 0 || !r->m_10->m_lapZeroNoBest) {
             u32 t = r->m_lapTimes[k][i];
 
             if (t != (u32)-1 && (t < best || best == (u32)-1)) {
@@ -1019,7 +1019,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
       int t;
 
       if (w->m_replaying || b->m_flagBytes[1] == 3) {
-        t = w->m_replaying ? r->m_194[k] : b->m_time;
+        t = w->m_replaying ? r->m_endTimes[k] : b->m_time;
         if (t != -1) {
           int mn, sec, cs;
 
@@ -1092,7 +1092,7 @@ void GameMenuFillChamp(CModuleGameMenu *o, Race *r, ScenePage *d) {
   int i;
 
   for (i = 0; i < 5; i++) {
-    int k = r->m_18[i];
+    int k = r->m_rankByPoints[i];
     Seat *t;
     RaceEntry *b;
     int on;
@@ -1314,7 +1314,7 @@ extern "C" {}
 
 // A bike of the run by its index, if any
 // The race's best lap: its record's time, read unsigned (-1 for none)
-#define RACE_BEST24(r) (*(u32 *)(r)->m_1DF8)
+#define RACE_BEST24(r) (*(u32 *)(r)->m_bestLap)
 
 static inline RaceEntry *RaceEntryAt24(Race *r, int i) {
   RaceEntry *b = 0;
@@ -1517,7 +1517,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
     GameMenuSetTextNamed(o, d, gGameMenuNum1Item, gGameMenuIntFormat, laps);
     GameMenuSetTextNamed(o, d, gGameMenuNum2Item, gGameMenuIntFormat,
                          r->m_laps);
-    GameMenuSetTextNamed(o, d, gGameMenuCircuiItem, r->m_10->m_574);
+    GameMenuSetTextNamed(o, d, gGameMenuCircuiItem, r->m_10->m_trackName);
     strupr(&gTextBuf);
     // n = 0 after the calls: scheduled after the first call's arguments, as the
     // original's
@@ -1530,7 +1530,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         sum = 0;
         done[i] = 1;
         do {
-          u32 t = r->m_F4[i][k];
+          u32 t = r->m_endLapTimes[i][k];
 
           // a lap not run counts 200000 (the -1 added)
           if (t == (u32)-1) {
@@ -1659,7 +1659,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
         u32 best = (u32)-1;
 
         for (; k >= 0; k--) {
-          u32 t = r->m_F4[i][k];
+          u32 t = r->m_endLapTimes[i][k];
 
           if (t && t != (u32)-1 && (best == (u32)-1 || t < best)) {
             best = t;
@@ -1778,7 +1778,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
     strupr(&gTextBuf);
     GameMenuSetTextNamed(o, d, gGameMenuPaysItem, gGameMenuParenFormat,
                          &gTextBuf);
-    strcpy(&gTextBuf, r->m_10->m_574);
+    strcpy(&gTextBuf, r->m_10->m_trackName);
     strupr(&gTextBuf);
     GameMenuSetTextNamed(o, d, gGameMenuTrackItem, &gTextBuf);
   } else if (!strcmp(d->m_name, gGameMenuReplayBestlapName)) {
@@ -1806,7 +1806,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       k = 7;
     }
     for (; k >= 0; k--) {
-      u32 t = r->m_F4[i][k];
+      u32 t = r->m_endLapTimes[i][k];
 
       if (t && t != (u32)-1 && (best == (u32)-1 || t < best)) {
         best = t;
@@ -1828,7 +1828,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
   } else if (!strcmp(d->m_name, gGameMenuReplayStartingName)) {
     int i;
 
-    GameMenuSetTextNamed(o, d, gGameMenuCircuiItem, r->m_10->m_574);
+    GameMenuSetTextNamed(o, d, gGameMenuCircuiItem, r->m_10->m_trackName);
     for (i = 0; i < 5; i++) {
       sprintf(buf, gGameMenuNumberItemFormat, i + 1);
       e1[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);

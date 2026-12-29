@@ -24,11 +24,12 @@
  * vtable (0x800C7684), its .sbss race.h's words (0x800CB428-0x800CB478). */
 
 // race.h's globals (chunk_41, chunk_42 and chunk_43 read them)
-int D_800CB428, D_800CB42C, D_800CB430, D_800CB434, D_800CB438, D_800CB43C,
-    D_800CB440;
-int D_800CB444, D_800CB448, D_800CB44C, D_800CB450, D_800CB454, D_800CB458,
-    D_800CB45C;
-int D_800CB460, D_800CB464, D_800CB468, D_800CB46C, D_800CB470, D_800CB474;
+int D_800CB428, gAiPressureMax, gAiFollowCapGap, gAiNearMin, gAiFollowSlowGap,
+    gAiNearMax, gAiPressMin;
+int gAiPressMax, gAiSlowAccel, gAiDrifts, gAiSlowMaxSpeed, gAiFollowMargin,
+    gAiBreakGap, gAiCloseStopGap;
+int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
+    gAiSlowLineScale;
 
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
@@ -153,7 +154,7 @@ MotoAi *MotoAiInit(MotoAi *o) {
   w[1] = 0;
   w[2] = 0;
   MotoAiUpdateMatrix(o);
-  D_800CB44C = 0;
+  gAiDrifts = 0;
   return o;
 }
 
@@ -328,7 +329,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
   o->m_pitchDrop = 0;
   o->m_driftYaw = 0;
   Ident41(&o->m_driftRot);
-  D_800CB42C = 0;
+  gAiPressureMax = 0;
   o->m_428 = 0;
   o->m_36C = 0;
   o->m_easeAirPitch = 0;
@@ -431,13 +432,13 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   }
   switch (gGameDifficulty) {
   case 0:
-    f = g->m_track->m_174[0] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[0] + D_800D5F4C;
     break;
   case 1:
-    f = g->m_track->m_174[1] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[1] + D_800D5F4C;
     break;
   default:
-    f = g->m_track->m_174[2] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[2] + D_800D5F4C;
     break;
   }
   if (f < 0x199) {
@@ -459,52 +460,52 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   o->m_startAccel = MULSHIFT(g->m_390[k].m_2C, f, 12);
   o->m_startDist = g->m_390[k].m_30;
   o->m_topSpeed = top;
-  D_800CB450 = MULSHIFT(g->m_track->m_138, f, 12);
-  D_800CB474 = MULSHIFT(g->m_track->m_13C, f, 12);
-  D_800CB468 = g->m_track->m_groupCount;
-  D_800CB430 = g->m_track->m_140;
-  D_800CB438 = g->m_track->m_144;
-  D_800CB45C = g->m_track->m_148;
-  D_800CB460 = g->m_track->m_14C;
-  D_800CB458 = MULSHIFT(g->m_track->m_150, h, 12);
-  D_800CB448 = MULSHIFT(g->m_track->m_154, f, 12);
-  D_800CB454 = g->m_track->m_158;
+  gAiSlowMaxSpeed = MULSHIFT(g->m_track->m_aiSlowMaxSpeed, f, 12);
+  gAiSlowLineScale = MULSHIFT(g->m_track->m_aiSlowLineScale, f, 12);
+  gAiGroupCount = g->m_track->m_groupCount;
+  gAiFollowCapGap = g->m_track->m_aiFollowCapGap;
+  gAiFollowSlowGap = g->m_track->m_aiFollowSlowGap;
+  gAiCloseStopGap = g->m_track->m_aiCloseStopGap;
+  gAiCloseFollowGap = g->m_track->m_aiCloseFollowGap;
+  gAiBreakGap = MULSHIFT(g->m_track->m_aiBreakGap, h, 12);
+  gAiSlowAccel = MULSHIFT(g->m_track->m_aiSlowAccel, f, 12);
+  gAiFollowMargin = g->m_track->m_aiFollowMargin;
   D_800CB428 = g->m_track->m_15C;
-  D_800CB43C = g->m_track->m_160;
-  D_800CB434 = g->m_track->m_164;
-  D_800CB444 = MULSHIFT(g->m_track->m_168, f, 12);
-  D_800CB440 = MULSHIFT(g->m_track->m_16C, f, 12);
+  gAiNearMax = g->m_track->m_aiNearMax;
+  gAiNearMin = g->m_track->m_aiNearMin;
+  gAiPressMax = MULSHIFT(g->m_track->m_aiPressMax, f, 12);
+  gAiPressMin = MULSHIFT(g->m_track->m_aiPressMin, f, 12);
   D_800CB464 = MULSHIFT(g->m_track->m_170, f, 12);
   switch (o->m_entry->m_info->m_3EC) {
   case 1:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 1;
+    gAiDrifts = 1;
     break;
   case 2:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 1;
+    gAiDrifts = 1;
     break;
   case 3:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 1;
+    gAiDrifts = 1;
     break;
   case 4:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 1;
+    gAiDrifts = 1;
     break;
   case 5:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 0;
+    gAiDrifts = 0;
     break;
   case 6:
     D_800CB46C = 1500;
     D_800CB470 = 800;
-    D_800CB44C = 0;
+    gAiDrifts = 0;
     break;
   }
   {
@@ -574,8 +575,8 @@ void MotoAiSlope(MotoAi *o, int *out, Track *t) {
     VecSubTo(&d, &q, &p);
     k /= VecLength(&d);
     *out = k;
-    if (D_800CB448 < k) {
-      *out = D_800CB448;
+    if (gAiSlowAccel < k) {
+      *out = gAiSlowAccel;
     }
   }
 }
@@ -591,11 +592,11 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 extern "C" {
 
-extern int D_800CB450, D_800CB454, D_800CB474;
+extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
 // VecDivTo returns its destination, but this file's callers ignore it
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
-extern int D_800CB42C;
+extern int gAiPressureMax;
 }
 
 static inline void VecCopyL42(Vector3 *d, Vector3 *s) {
@@ -657,14 +658,16 @@ void MotoAiSpeeds(MotoAi *m, int mask, Track *t) {
           int v;
 
           s2 = MotoAiLineSpeed(m, m->m_racePos.m_sec1, m->m_racePos.m_pt1,
-                               m->m_racePos.m_lane, D_800CB474, D_800CB450, t);
+                               m->m_racePos.m_lane, gAiSlowLineScale,
+                               gAiSlowMaxSpeed, t);
           v = MotoAiLineSpeed(m, m->m_racePos.m_sec2, m->m_racePos.m_pt2,
-                              m->m_racePos.m_lane, D_800CB474, D_800CB450, t);
+                              m->m_racePos.m_lane, gAiSlowLineScale,
+                              gAiSlowMaxSpeed, t);
           s2 += (v - s2) * m->m_racePos.m_frac >> 12;
         }
         if (m->m_driveFlags & 0x200) {
           int l = BIKEAI(t->m_ringFirst)->m_moveSpeed;
-          int k = D_800CB42C >> 2;
+          int k = gAiPressureMax >> 2;
 
           if (s1 < l) {
             if (m->m_racePos.m_place < t->m_playerPlace ||
@@ -686,7 +689,7 @@ void MotoAiSpeeds(MotoAi *m, int mask, Track *t) {
           }
         }
         if (m->m_driveFlags & 0x20) {
-          int l = m->m_target->m_moveSpeed + D_800CB454;
+          int l = m->m_target->m_moveSpeed + gAiFollowMargin;
 
           if (l < s1) {
             s1 = l;
@@ -1512,7 +1515,7 @@ void MotoAiResetMotion(MotoAi *m) {
   m->m_36C = 0;
   m->m_easeAirPitch = 0;
   m->m_easeAirYaw = 0;
-  D_800CB42C = 0;
+  gAiPressureMax = 0;
   m->m_targetSpeed = 0;
   m->m_behaviour = 0;
   VecZero42(v);
@@ -1525,13 +1528,13 @@ void MotoAiResetMotion(MotoAi *m) {
 
 extern "C" {
 
-extern int D_800CB448;
+extern int gAiSlowAccel;
 void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r,
                              Vector3 *v) __asm__("CobjetSetRotationXYZ");
 
-extern int D_800CB434, D_800CB43C;
-extern int D_800CB42C, D_800CB430, D_800CB438, D_800CB440, D_800CB444,
-    D_800CB458, D_800CB45C, D_800CB460;
+extern int gAiNearMin, gAiNearMax;
+extern int gAiPressureMax, gAiFollowCapGap, gAiFollowSlowGap, gAiPressMin,
+    gAiPressMax, gAiBreakGap, gAiCloseStopGap, gAiCloseFollowGap;
 }
 
 static inline void VecCopyL43(Vector3 *d, Vector3 *s) {
@@ -1682,7 +1685,7 @@ void MotoAiCopy(MotoAi *d, MotoAi *s, CModuleMr3 *g) {
 #define KIND43(w) ((int)((w) << 26) >> 27)
 
 extern "C" {
-extern int D_800CB44C;
+extern int gAiDrifts;
 extern short gAcosTable[]; // angles by cosine
 }
 
@@ -1759,7 +1762,7 @@ void MotoAiLean(MotoAi *m, Track *c) {
     } else {
       m->m_steerDir = 0;
     }
-    if (D_800CB44C) {
+    if (gAiDrifts) {
       Vector3 t;
       int a, d;
 
@@ -1958,7 +1961,7 @@ void MotoAiAccel(MotoAi *m, int max) {
   if (m->m_behaviour == 6) {
     top = m->m_startAccel;
   } else if (m->m_driveFlags & 0x202) {
-    top = D_800CB448;
+    top = gAiSlowAccel;
   } else {
     top = m->m_accel0;
   }
@@ -2011,14 +2014,15 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           if (n->m_group < m->m_group) {
             int d = TrackGap(c, &m->m_racePos, &n->m_racePos);
 
-            if (d < D_800CB460 && d > 0) {
+            if (d < gAiCloseFollowGap && d > 0) {
               m->m_behaviour = 5;
               m->m_target = n;
             }
           }
         }
         if (m->m_behaviour == 5 && MotoAiAtStop(m, c) &&
-            TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) < D_800CB460) {
+            TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) <
+                gAiCloseFollowGap) {
           m->m_behaviour = 3;
         }
         if (m->m_behaviour != 3 && m->m_behaviour != 6 && m->m_behaviour != 5 &&
@@ -2030,8 +2034,9 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
             if ((c->m_78 + 1 == m->m_group ||
                  (c->m_78 == 0 && m->m_group == 0)) &&
                 m->m_racePos.m_groupRank == c->m_groupSize[m->m_group] - 1 &&
-                D_800CB458 < TrackGap(c, &lead->m_racePos,
-                                      &c->m_groups[m->m_group][0]->m_racePos)) {
+                gAiBreakGap <
+                    TrackGap(c, &lead->m_racePos,
+                             &c->m_groups[m->m_group][0]->m_racePos)) {
               if (m->m_breakTime > 0) {
                 m->m_behaviour = 1;
                 m->m_target = lead;
@@ -2086,11 +2091,11 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
     case 2: {
       int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
 
-      if (D_800CB438 < d) {
+      if (gAiFollowSlowGap < d) {
         m->m_driveFlags |= 2;
       } else if (KIND43(m->m_target->m_entry->m_flags) == 1) {
         m->m_driveFlags = 2;
-      } else if (D_800CB430 < d) {
+      } else if (gAiFollowCapGap < d) {
         m->m_driveFlags |= 4;
       } else {
         m->m_driveFlags |= 1;
@@ -2100,8 +2105,8 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
     case 5: {
       int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
 
-      if (d <= D_800CB460) {
-        if (D_800CB45C < d) {
+      if (d <= gAiCloseFollowGap) {
+        if (gAiCloseStopGap < d) {
           m->m_driveFlags |= 0x14;
         } else {
           m->m_driveFlags |= 0x18;
@@ -2113,7 +2118,7 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       m->m_driveFlags |= 0x12;
       break;
     }
-    D_800CB42C = 0;
+    gAiPressureMax = 0;
     m->m_pressure = 0;
     if (c->m_playerPlace != -1) {
       int k = m->m_racePos.m_place - c->m_playerPlace;
@@ -2124,23 +2129,23 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       if (k == 1) {
         int d = TrackGap(c, &lead->m_racePos, &m->m_racePos);
 
-        if (D_800CB440 < d && d < D_800CB444 && m->m_pressTime > 0) {
+        if (gAiPressMin < d && d < gAiPressMax && m->m_pressTime > 0) {
           int lim;
 
           m->m_pressTime -= gTimerFrameMs;
           if (d > 0) {
-            lim = D_800CB444;
+            lim = gAiPressMax;
           } else {
-            lim = D_800CB440;
+            lim = gAiPressMin;
           }
           m->m_pressure = (lim - d) / (lim >> 12);
         }
-        if (m->m_pressure > D_800CB42C) {
-          D_800CB42C = m->m_pressure;
+        if (m->m_pressure > gAiPressureMax) {
+          gAiPressureMax = m->m_pressure;
         }
       }
     }
-    if (D_800CB42C) {
+    if (gAiPressureMax) {
       m->m_behaviour = 7;
       m->m_target = lead;
       m->m_driveFlags |= 0x200;
@@ -2186,7 +2191,7 @@ void MotoAiPickLane(MotoAi *m, Track *c) {
 
     d = m->m_playerGap = TrackGap(
         c, &m->m_racePos, &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
-    m->m_far = (D_800CB43C < d) | (d < D_800CB434);
+    m->m_far = (gAiNearMax < d) | (d < gAiNearMin);
     m->m_dt = (gTimerFrameMs << 12) / 1000;
     m->m_frameMs = gTimerFrameMs;
     if (!m->m_far) {

@@ -1005,7 +1005,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
       TimeToStr(c, run->m_lapTimes[f][0], 0);
     }
   } else {
-    if (run->m_10->m_4D8 && k == -1) {
+    if (run->m_10->m_lapZeroFromStart && k == -1) {
       k = 0;
     }
     if (k >= 0) {

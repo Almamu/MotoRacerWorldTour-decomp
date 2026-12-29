@@ -209,7 +209,7 @@ struct DemoHeader {
   int m_twoPlayers;        // gGameTwoPlayers'
   int m_frames;            // 0xF0: the controls' recorder's frames recorded
   int m_size;              // 0xF4: the replay buffer's size (0: no demo)
-  Record m_bestLap;        // 0xF8: the race's m_1DF8
+  Record m_bestLap;        // 0xF8: the race's m_bestLap
   int m_104;               // the race's m_1E04
   ReplayDemoWords m_108;   // the race's m_194
   int m_bike;              // 0x11C: gGameBike's
@@ -349,7 +349,8 @@ struct CModuleMr3 : CModuleKeep {
   int m_480;       // cleared when made, never read
   TrackMap *m_map; // the track's map
   Mr3Flags m_playerFlags[2]; // the players' flags
-  int m_490;
+  int m_hudRedraw;     // the HUD's labels drawn anew, not their stored packets
+                       // (HudLayoutDraw's stored)
   Mr3Script *m_script; // 0x494
   Mr3Step *m_steps;
   Frustum m_frustums[2];    // the players' views'

@@ -114,14 +114,15 @@ void RaceLoadSounds(void) {
   SfxLoadRace(RaceTrackKind(gGameTrack), gGameBike, gGameTrack);
 }
 
-// The laps to run times the riders (one fewer when a rider is out)
+// The race's length: the lap's points times the laps (one fewer when the run
+// from the grid is lap 0)
 static inline void Laps37(Race *r) {
   int n = r->m_laps;
 
-  if (r->m_00 != 2 && r->m_10->m_4E4) {
+  if (r->m_00 != 2 && r->m_10->m_gridLap) {
     n--;
   }
-  r->m_14 *= n;
+  r->m_length *= n;
 }
 
 // The race started: the sprites' flags by mode, the laps to run, the bikes
@@ -149,7 +150,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     Mr3StoreEntryOrder(o);
     r0 = 1;
   }
-  o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
+  o->m_race->m_10->m_trackName = Mr3TrackName(o, gGameTrack);
   for (i = 1; i >= 0; i--) {
     for (j = 0; j < 9; j++) {
       HudLayout *e = HudLayoutFind(gHudLayouts, o->m_race->m_00, j, i);
@@ -187,9 +188,9 @@ int Mr3RaceInit(CModuleMr3 *o) {
     }
   }
   if (gGameTrack == 2 && o->m_race->m_00 == 2) {
-    o->m_race->m_10->m_4E4 = 0;
+    o->m_race->m_10->m_gridLap = 0;
   }
-  o->m_race->m_14 = 0;
+  o->m_race->m_length = 0;
   r = o->m_race;
   if (r->m_sections.m_count > 0) {
     TrackSection *h =
@@ -197,7 +198,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     TrackSection *e = h;
 
     do {
-      o->m_race->m_14 += e->m_pointCountH;
+      o->m_race->m_length += e->m_pointCountH;
       e = e->m_next;
     } while (e != h);
     r = run = o->m_race;
@@ -377,8 +378,8 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   for (i = 0; i < 2; i++) {
     Camera *p = o->m_cameras[i];
 
-    CameraSetMotion(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
-    o->m_focal = o->m_race->m_10->m_554;
+    CameraSetMotion(p, o->m_race->m_10->m_camMotion, D_800CB2F4, D_800CB2F8, 4);
+    o->m_focal = o->m_race->m_10->m_focal;
     o->m_454 = o->m_race->m_10->m_558;
     o->m_camPitch[i] = p->m_pitch;
     o->m_camYaw[i] = p->m_yaw;
@@ -537,7 +538,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
 
     run = o->m_race;
     for (; i < 2; i++) {
-      RaceEntry *b = Bike38At(run, run->m_1E24[i]);
+      RaceEntry *b = Bike38At(run, run->m_humanEntries[i]);
 
       if (b) {
         CobjetMotoHumain *m = BIKE38(b);
@@ -553,7 +554,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     }
   }
   if (run->m_ghostBike) {
-    RaceEntry *b = Bike38At(run, run->m_1E24[0]);
+    RaceEntry *b = Bike38At(run, run->m_humanEntries[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
     Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_ghostBike, 2, b->m_grid);
@@ -564,7 +565,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     Motor *motor;
     RaceEntry *b;
 
-    RaceEntry *e = Bike38At(run, run->m_1E24[0]);
+    RaceEntry *e = Bike38At(run, run->m_humanEntries[0]);
 
     n = 0;
     i = 0;
@@ -646,9 +647,9 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     Display *h = gDisplay;
     u8 *col = h->m_bg;
 
-    col[0] = o->m_race->m_10->m_534[0];
-    col[1] = o->m_race->m_10->m_534[1];
-    col[2] = o->m_race->m_10->m_534[2];
+    col[0] = o->m_race->m_10->m_bgColour[0];
+    col[1] = o->m_race->m_10->m_bgColour[1];
+    col[2] = o->m_race->m_10->m_bgColour[2];
     h->m_draw[0].r0 = col[0];
     h->m_draw[0].g0 = col[1];
     h->m_draw[0].b0 = col[2];

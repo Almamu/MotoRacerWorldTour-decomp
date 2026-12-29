@@ -77,7 +77,7 @@ small globals.
   bike's point and the next one, each a section's point moved sideways to
   its lane (`LanePt41`: the point copied, a vector from the sine table
   turned by the lane's side and added), the heights' difference times
-  their mean over the distance, limited to `D_800CB448`. What got it from
+  their mean over the distance, limited to `gAiSlowAccel`. What got it from
   162 to 6: one scratch vector passed into the inline function for both
   points (the original's frame), the cell indexed from the index inside
   the inline function, as arrays, `d->x` stored before `d->y = 0`, and

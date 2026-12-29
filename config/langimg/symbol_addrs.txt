@@ -2057,6 +2057,22 @@ gStartLights = 0x800CB368;
 gMr3StaticUsers = 0x800CB3C0;
 gMr3SetupStaticUsers = 0x800CB3C8;
 gAnimListsUsers = 0x800CB418;
+gAiPressureMax = 0x800CB42C;
+gAiFollowCapGap = 0x800CB430;
+gAiNearMin = 0x800CB434;
+gAiFollowSlowGap = 0x800CB438;
+gAiNearMax = 0x800CB43C;
+gAiPressMin = 0x800CB440;
+gAiPressMax = 0x800CB444;
+gAiSlowAccel = 0x800CB448;
+gAiDrifts = 0x800CB44C;
+gAiSlowMaxSpeed = 0x800CB450;
+gAiFollowMargin = 0x800CB454;
+gAiBreakGap = 0x800CB458;
+gAiCloseStopGap = 0x800CB45C;
+gAiCloseFollowGap = 0x800CB460;
+gAiGroupCount = 0x800CB468;
+gAiSlowLineScale = 0x800CB474;
 
 // The track's sections and their points (chunks 46b, 48, include/langimg/race.h):
 // a point's edges, how far a place is ahead of it and its direction, a

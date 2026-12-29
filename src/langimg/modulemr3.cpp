@@ -364,24 +364,25 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       World *c = o->m_world;
 
       FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
-                   c->m_width * c->m_height, run->m_10->m_4EC[s],
-                   run->m_10->m_4FC[s], run->m_10->m_50C[s],
-                   run->m_10->m_51C[s], run->m_10->m_530, (int)c->m_rows,
-                   c->m_width, c->m_height);
+                   c->m_width * c->m_height, run->m_10->m_viewFar[s],
+                   run->m_10->m_viewNear[s], run->m_10->m_viewClose[s],
+                   run->m_10->m_viewFov[s], run->m_10->m_eyeHalfWidth,
+                   (int)c->m_rows, c->m_width, c->m_height);
     }
     for (i = 1; i >= 0; i--) {
       Race *run = o->m_race;
 
-      FrustumSetup(
-          &o->m_frustums[i], 0, 0, run->m_10->m_4EC[s], run->m_10->m_4FC[s],
-          run->m_10->m_50C[s], run->m_10->m_51C[s], run->m_10->m_530,
-          (int)o->m_world->m_rows, o->m_world->m_width, o->m_world->m_height);
+      FrustumSetup(&o->m_frustums[i], 0, 0, run->m_10->m_viewFar[s],
+                   run->m_10->m_viewNear[s], run->m_10->m_viewClose[s],
+                   run->m_10->m_viewFov[s], run->m_10->m_eyeHalfWidth,
+                   (int)o->m_world->m_rows, o->m_world->m_width,
+                   o->m_world->m_height);
     }
     for (i = 2; i >= 0; i--) {
       FrustumSetup(&o->m_hudFrustums[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
     }
-    ModelTableSetZScales(o->m_models, o->m_race->m_10->m_4EC[s],
-                         o->m_race->m_10->m_4E8);
+    ModelTableSetZScales(o->m_models, o->m_race->m_10->m_viewFar[s],
+                         o->m_race->m_10->m_modelFarFlagged);
     if (p->m_kind == 6) {
       DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                           (VSyncHook)RumbleVSync, 0);
@@ -391,7 +392,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     {
       int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)
                   ->m_screens.m_layout;
-      int fog = o->m_race->m_10->m_51C[k];
+      int fog = o->m_race->m_10->m_viewFov[k];
       Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[0]);
 
       fog <<= 13;

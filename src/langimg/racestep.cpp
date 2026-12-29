@@ -92,7 +92,7 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
     Mr3ShowGhost(o);
     ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
-    c = Bike35At(o->m_race, o->m_race->m_1E2B[0]);
+    c = Bike35At(o->m_race, o->m_race->m_kind3Entries[0]);
     b->m_toLine = 0;
     b->m_pointsRun = 0;
     c->m_toLine = 0;
@@ -246,7 +246,7 @@ int Mr3RaceStart(CModuleMr3 *o) {
       RaceEntrySetMode(b, 2);
       b->m_time = 0;
       b->m_lap = -1;
-      if (o->m_race->m_10->m_4E4 || (o->m_race->m_00 & 0x3C)) {
+      if (o->m_race->m_10->m_gridLap || (o->m_race->m_00 & 0x3C)) {
         b->m_lap = 0;
       }
       for (j = 0; j < 8; j++) {
@@ -263,7 +263,7 @@ int Mr3RaceStart(CModuleMr3 *o) {
   if (o->m_steps->m_seqs[9]) {
     SeqStart(o->m_steps->m_seqs[9], 1, 0, -1);
   }
-  o->m_race->m_1E3A = 1;
+  o->m_race->m_hudRedraw = 1;
   o->m_steps->m_17 = 1;
   if (o->m_race->m_00 & 0x102) {
     ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
@@ -710,7 +710,7 @@ void RaceEntryAnimate(RaceEntry *b, u8 *p);
 /* The race's frame: the camera, then the bikes' updates in turn, several on the
  * scratchpad's stack. */
 int Mr3BikesFrame(CModuleMr3 *o) {
-  int pl = o->m_race->m_1E24[0];
+  int pl = o->m_race->m_humanEntries[0];
 
   SPAD_STACK(0x1F8003F8);
   TrackUpdate(o->m_track, (CModuleMr3 *)o);
@@ -776,8 +776,8 @@ int Mr3BikesFrame(CModuleMr3 *o) {
         if (b->m_topSpeed < t) {
           b->m_topSpeed = t;
           if (b->m_index != -1) {
-            o->m_race->m_1E14[b->m_index] = gTimerNow.m_t;
-            o->m_race->m_1E1C[b->m_index] = -1;
+            o->m_race->m_topSpeedTime[b->m_index] = gTimerNow.m_t;
+            o->m_race->m_topSpeedShown[b->m_index] = -1;
           }
         }
         Mr3EntryAddTime(o, i);
@@ -964,7 +964,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
     o->m_lastPlace[0] = o->m_race->m_placeOf[o->m_playerEntry[0]];
   }
   if (on) {
-    k = o->m_race->m_1E24[0];
+    k = o->m_race->m_humanEntries[0];
     place = o->m_race->m_placeOf[k];
   }
   RaceSortPlaces(o->m_race, o->m_replaying);
@@ -974,7 +974,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
   if (o->m_replaying) {
     Race *r = o->m_race;
 
-    if ((u32)r->m_1DF4 < (u32)(r->m_1E04 * 5) / 6) {
+    if ((u32)r->m_clock < (u32)(r->m_endClock * 5) / 6) {
       int i = o->m_playerEntry[0];
       int was = o->m_lastPlace[0];
       int now = r->m_placeOf[i];

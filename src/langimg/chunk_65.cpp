@@ -604,7 +604,8 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     Screen *s;
     int h;
 
-    *(int *)(p + 4) = *(u32 *)gRace->m_race->m_10->m_534; // the screen's colour
+    *(int *)(p + 4) =
+        *(u32 *)gRace->m_race->m_10->m_bgColour; // the screen's colour
     s = gScreen;
     {
       int t = s->w;

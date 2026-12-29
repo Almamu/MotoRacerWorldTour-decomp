@@ -1749,7 +1749,7 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
   }
   TrackGroupBehind(t, t->m_ringFirst);
   TrackRankGroups(t);
-  D_800CB42C = 0;
+  gAiPressureMax = 0;
   e = t->m_ringFirst;
   if (e->m_bike->m_racePos.m_next) {
     do {

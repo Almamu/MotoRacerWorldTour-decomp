@@ -56,14 +56,14 @@ void RaceResetTimes(Race *r) {
   for (i = 0; i < 5; i++) {
     r->m_byPlace[i] = -1;
     r->m_placeOf[i] = -1;
-    r->m_1E26[i] = -1;
+    r->m_aiEntries[i] = -1;
     for (j = 0; j < 8; j++) {
       r->m_lapTimes[i][j] = (u32)-1;
     }
     if (!gRace->m_replaying) {
       for (j = 0; j < 8; j++) {
-        r->m_F4[i][j] = (u32)-1;
-        r->m_194[i] = -1;
+        r->m_endLapTimes[i][j] = (u32)-1;
+        r->m_endTimes[i] = -1;
       }
     }
     {
@@ -78,13 +78,13 @@ void RaceResetTimes(Race *r) {
     }
   }
   for (i = 0; i < 2; i++) {
-    r->m_1E14[i] = -1;
-    r->m_1E1C[i] = -1;
+    r->m_topSpeedTime[i] = -1;
+    r->m_topSpeedShown[i] = -1;
   }
-  r->m_1E3A = 0;
-  r->m_1E10 = 0;
+  r->m_hudRedraw = 0;
+  r->m_endStatus = 0;
   r->m_racing = 0;
-  r->m_1DF4 = -1;
+  r->m_clock = -1;
   r->m_replayFlags = 0;
 }
 
@@ -144,7 +144,7 @@ void RaceSortPlaces(Race *r, int unused) {
 
           if (e) {
             register int n asm("$5") = k->m_pt; // the original's $a1
-            int q = e->m_02;
+            int q = e->m_segment;
 
             if ((short)n == -1) {
               a[na++] = (lap << 29) | i;
@@ -163,7 +163,7 @@ void RaceSortPlaces(Race *r, int unused) {
                 d = 0xFFF;
               }
               RaceEntryLapProgress((Race *)r, (RaceEntry *)k, e, d);
-              a[na++] = (lap << 29) | (k->m_18 << 3) | i;
+              a[na++] = (lap << 29) | (k->m_raceProgress << 3) | i;
             }
           }
         }
@@ -219,7 +219,7 @@ void RaceSortPlaces(Race *r, int unused) {
  * second), the distance into it taken in place, the divisor in a local. */
 void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
   int n = s->m_pointCount;
-  int k = s->m_02;
+  int k = s->m_segment;
   u32 f;
   int p;
   int a;
@@ -235,7 +235,7 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
         pos -= start;
         f = (pos << 11) / (n - start);
       } else {
-        k = t->m_sections.m_10B;
+        k = t->m_sections.m_lineSegment;
         f = (pos << 11) / start;
       }
     } else {
@@ -245,16 +245,16 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
     f = 0x800;
   }
   o->m_lapProgress =
-      t->m_sections.m_84[k] + MULSHIFT(f, t->m_sections.m_44[k], 11);
+      t->m_sections.m_segStart[k] + MULSHIFT(f, t->m_sections.m_segSpan[k], 11);
   p = o->m_lapProgress +
-      MULSHIFT(d, t->m_sections.m_44[k] / s->m_pointCount, 12);
+      MULSHIFT(d, t->m_sections.m_segSpan[k] / s->m_pointCount, 12);
   a = o->m_pointsRun;
   o->m_lapProgress = p;
   o->m_14 = p;
   if (a != -0x7FFF) {
-    int q = t->m_14 + o->m_toLine;
+    int q = t->m_length + o->m_toLine;
 
-    o->m_18 = (a << 18) / q + (d << 6) / q;
+    o->m_raceProgress = (a << 18) / q + (d << 6) / q;
   }
 }
 
@@ -410,23 +410,23 @@ void RaceMakeBikes(Race *r) {
   RaceEntry *b = r->m_entries;
   int i;
 
-  r->m_1E2C = 0;
-  r->m_1E30 = 0;
-  r->m_1E34 = 0;
+  r->m_humanCount = 0;
+  r->m_kind3Count = 0;
+  r->m_aiCount = 0;
   for (i = 0; i < 2; i++) {
-    r->m_1E24[i] = -1;
+    r->m_humanEntries[i] = -1;
   }
   {
     // The byte array walked by a pointer, its -1 set before the loop.
     s8 none = -1;
     s8 *p;
 
-    for (i = 0, p = r->m_1E2B; i >= 0; i--) {
+    for (i = 0, p = r->m_kind3Entries; i >= 0; i--) {
       *p-- = none;
     }
   }
   for (i = 0; i < 5; i++) {
-    r->m_1E26[i] = -1;
+    r->m_aiEntries[i] = -1;
   }
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
@@ -437,24 +437,24 @@ void RaceMakeBikes(Race *r) {
         int mode = (b->m_flags << 26) >> 27;
 
         if (mode == 1) {
-          r->m_1E24[r->m_1E2C] = i;
-          RaceEntrySetTeam(b, r->m_1E2C);
-          r->m_1E2C++;
+          r->m_humanEntries[r->m_humanCount] = i;
+          RaceEntrySetTeam(b, r->m_humanCount);
+          r->m_humanCount++;
         } else if (mode == 3) {
-          r->m_1E2B[r->m_1E30] = i;
-          RaceEntrySetTeam(b, r->m_1E30 + 2);
-          r->m_1E30++;
+          r->m_kind3Entries[r->m_kind3Count] = i;
+          RaceEntrySetTeam(b, r->m_kind3Count + 2);
+          r->m_kind3Count++;
         } else if (mode == 2) {
-          r->m_1E26[r->m_1E34] = i;
-          RaceEntrySetTeam(b, r->m_1E34 + 4);
-          r->m_1E34++;
+          r->m_aiEntries[r->m_aiCount] = i;
+          RaceEntrySetTeam(b, r->m_aiCount + 4);
+          r->m_aiCount++;
         }
       } else {
         b->m_flags &= ~0x40;
       }
     }
   }
-  if (r->m_1E2C && r->m_00 == 0x40) {
+  if (r->m_humanCount && r->m_00 == 0x40) {
     MotoBase *d = RaceMakeBike(r, "Moto X", 2);
 
     r->m_ghostBike = d;
@@ -556,7 +556,7 @@ void RaceClearRanking(Race *b) {
   int i;
 
   for (i = 4; i >= 0; i--) {
-    b->m_18[i] = -1;
+    b->m_rankByPoints[i] = -1;
   }
 }
 
@@ -568,21 +568,21 @@ void RaceRankByPoints(Race *r) {
   RaceClearRanking(r);
   for (i = 4; i >= 0; i--) {
     if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
-      r->m_18[n++] = i | (r->m_entries[i].m_points << 8);
+      r->m_rankByPoints[n++] = i | (r->m_entries[i].m_points << 8);
     }
   }
   if (n >= 2) {
-    qsort(r->m_18, n, 4,
+    qsort(r->m_rankByPoints, n, 4,
           (int (*)(const void *, const void *))RaceComparePoints);
   }
   for (i = n - 1; i >= 0; i--) {
-    r->m_18[i] &= 0xF;
+    r->m_rankByPoints[i] &= 0xF;
   }
 }
 
 int RaceRankOf(Race *b, int k) {
   int i = 4;
-  int *p = &b->m_18[4];
+  int *p = &b->m_rankByPoints[4];
 
   for (; i >= 0; i--) {
     if (*p-- == k) {
