@@ -155,7 +155,7 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
 
         if (t != (u32)-1 && q->m_lap == lap) {
           other = j;
-          gp = &o->m_360[who];
+          gp = &o->m_gaps[who];
           gp->m_behind = other;
           {
             int p2 = o->m_race->m_placeOf[gp->m_behind];
@@ -183,7 +183,7 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
 
         if (t != (u32)-1 && q->m_lap == lap) {
           who = w;
-          gp = &o->m_360[who];
+          gp = &o->m_gaps[who];
           gp->m_behind = j;
           {
             int p2 = o->m_race->m_placeOf[gp->m_behind];

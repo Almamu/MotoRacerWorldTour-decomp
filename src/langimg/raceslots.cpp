@@ -301,7 +301,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((l->m_00 = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
+    if ((l->m_level = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
         0) {
       ok = 1;
     }
@@ -351,7 +351,7 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
 
 int RaceSlotsStop(ModuleSlotsOwner *b) {
   MusicStop(0);
-  free((void *)b->m_00);
+  free((void *)b->m_level);
   SfxUnloadRace();
   return 1;
 }
@@ -373,14 +373,14 @@ int RaceSettingsRestore(DemoHeader *s) {
   int r = 0;
 
   if (s) {
-    gGameLaps = s->m_12C;
+    gGameLaps = s->m_laps;
     gGameTrack = s->m_track;
     gGameBike = s->m_bike;
     gGameMode = s->m_mode;
     gGameTwoPlayers = s->m_twoPlayers;
     r = 1;
-    gGameDifficulty = s->m_120;
-    gGameAiSkill = s->m_124;
+    gGameDifficulty = s->m_difficulty;
+    gGameAiSkill = s->m_aiSkill;
     gGameP1Bike_28 = (s8)s->m_seats.m_seat[0].m_colour;
     gGameSeatBikes = s->m_seats.m_seat[0].m_bike;
     *(ReplayDemoSeats *)&gGameSeats_28 = s->m_seats;

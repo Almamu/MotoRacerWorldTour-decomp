@@ -581,8 +581,8 @@ int Mr3ClockUpdate(CModuleMr3 *o) {
 
   o->m_race->m_clock += dt;
   r = 0;
-  if (!o->m_steps->m_15 && o->m_race->m_clock >= -999) {
-    o->m_steps->m_15 = 1;
+  if (!o->m_steps->m_lastSecondSeq && o->m_race->m_clock >= -999) {
+    o->m_steps->m_lastSecondSeq = 1;
     SeqSetStart(o->m_seqs, o->m_steps->m_seqs[10], 1, 0, -1);
   }
   if (o->m_race->m_clock >= 0) {

@@ -804,7 +804,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
       break;
     case 9:
       o->m_flags |= 4;
-      w->m_BC[0] = 1;
+      w->m_endCineCheat = 1;
       break;
     default:
       gGameCheats ^= 1 << k;

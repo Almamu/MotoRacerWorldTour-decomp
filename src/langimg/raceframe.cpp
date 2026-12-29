@@ -352,7 +352,7 @@ void Mr3DrawView(CModuleMr3 *o, int i) {
     int sp, sp2, j;
 
     SpadStackCall((void *)Mr3ScanGround, o);
-    GteSetViewMatrix(0, o->m_C68);
+    GteSetViewMatrix(0, o->m_viewScale);
     WorldViewBeginFrame(&((WorldView *)&gWorldViews)[i]);
     sp = SetSp(0x1F8003F0);
     Mr3MarkCells(o, o->m_world->m_visA, o->m_world->m_countA);

@@ -115,11 +115,11 @@ CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
   o->m_padHandlers = gMenuPadHandlers;
   o->m_scene = 0;
   o->m_camera = 0;
-  o->m_AC = 0;
+  o->m_motors = 0;
   o->m_B0 = 0;
   o->m_fresh = 1;
   o->m_endCine = 0;
-  o->m_BC[0] = 0;
+  o->m_endCineCheat = 0;
   o->m_00 |= 0x80;
   CModuleSetName(o, "CModuleMenu");
   return o;
@@ -385,13 +385,12 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   CModuleMenuCheckRaceReturn(o);
   dbg = gSettingsRestartMenu != 0;
   if (o->m_fresh) {
-    o->m_BC[1] = 1;
-    o->m_C4[0] = (int)&D_800C56B0;
-    o->m_C4[1] = (int)&D_800C56CC;
-    o->m_CC[0] = (int)&D_800C56CC;
-    o->m_CC[1] = (int)&D_800C56CC;
-    CardSetup((CardIcon *)&o->m_BC[1], "BESCES-03037O",
-              "Moto Racer World Tour");
+    o->m_cardIcon.m_frames = 1;
+    o->m_cardIcon.m_clut = (CardClut *)&D_800C56B0;
+    o->m_cardIcon.m_frame[0] = (CardFrame *)&D_800C56CC;
+    o->m_cardIcon.m_frame[1] = (CardFrame *)&D_800C56CC;
+    o->m_cardIcon.m_frame[2] = (CardFrame *)&D_800C56CC;
+    CardSetup(&o->m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
   an1 = Move27((CanimMove *)__builtin_new(0x9C));
@@ -427,7 +426,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   SfxLoadMenu();
   o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
   void *out[15] = {&o->m_scene,  &o->m_models, &o->m_anims,     &o->m_7C,
-                   &o->m_80,     &o->m_B0,     &o->m_AC,        &gMotosPage,
+                   &o->m_80,     &o->m_B0,     &o->m_motors,    &gMotosPage,
                    &gMotos2Page, &gLoadPage,   &gSavePage,      &gConfigPage,
                    &gStandPage,  &o->m_texts,  &gVrmTableHashes};
   {
@@ -579,7 +578,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
     for (i = 0; i < 48; i++) {
       ((MotorSetup *)&gGameSetups)[i] =
-          ((Motor *)o->m_AC)[i].m_config.m_setups[0];
+          ((Motor *)o->m_motors)[i].m_config.m_setups[0];
     }
     for (j = 0, pu = (int *)&u; j < 16; j++) {
       MotorSetup *dst;
@@ -593,7 +592,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
         off += sizeof(TrackInfo);
 
-        *dst = ((Motor *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j]
+        *dst = ((Motor *)o->m_motors)[*(int *)((char *)pu + (m << 2)) * 16 + j]
                    .m_config.m_setups[0];
         dst += 16;
       }
@@ -773,12 +772,12 @@ int CModuleMenuFrame(CModuleMenu *o) {
   }
   case 6:
     if (o->m_fresh) {
-      if (o->m_BC[0]) {
+      if (o->m_endCineCheat) {
         if (o->m_scene->m_layer.m_fadeH[1] >= o->m_scene->m_layer.m_fadeTime) {
           VCALLD1(gDisplay, 4, 0);
           CModuleMenuQuit(o);
           o->m_endCine = 1;
-          o->m_BC[0] = 0;
+          o->m_endCineCheat = 0;
           ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
                            &gRaceArgs, 7);
           gSettingsRestartMenu = s;

@@ -2,6 +2,7 @@
 #define LANGIMG_MODULE_H
 
 #include "common.h"
+#include "langimg/memcard.h"
 #include "langimg/vtable.h"
 #include "stdarg.h"
 
@@ -187,13 +188,14 @@ struct CModuleMenu : CModuleKeep {
   void *m_camera; // CameraInit's (0x194 bytes): the screen's camera
   Scene *m_scene;
   void *m_script; // its script's data (SdfLoad's)
-  int m_AC;
-  int m_B0;
-  int m_fresh;   // 1 when the menus start afresh, 0 back from a race
-  int m_endCine; // the end cinematic to play as the menus quit
-  int m_BC[2];
-  int m_C4[2];
-  int m_CC[2];
+  int m_motors;   // the bikes' motors (a Motor array, by class and bike: the
+                  // setups are copied from them; the menu file's root 6)
+  int m_B0;       // the menu file's root 5, never read
+  int m_fresh;    // 1 when the menus start afresh, 0 back from a race
+  int m_endCine;  // the end cinematic to play as the menus quit
+  int m_endCineCheat;  // the START page's cheat key 9: the menus quit to the
+                       // end cinematic once faded (m_endCine)
+  CardIcon m_cardIcon; // 0xC0: the save files' icon (CardSetup)
 };
 
 extern VtEntry gCModuleVtable[] __asm__("_vt.7CModule");
@@ -438,7 +440,7 @@ struct ModuleNode {
 
 // What the slots tell: the modules made for them, and their arguments
 struct ModuleSlotsOwner {
-  int m_00;
+  int m_level;       // the level file, as SdfLoad loaded it (freed at the stop)
   int *m_modules;    // the modules made, by slot
   int *m_args;       // their arguments
   int m_count;       // how many

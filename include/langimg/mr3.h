@@ -93,8 +93,10 @@ struct Mr3Flags {
 struct Seq;
 struct Mr3Step {
   unsigned m_lo : 21;
-  unsigned m_15 : 2; // bits 21-22
-  unsigned m_17 : 2;
+  // bits 21-22: sequence 10 started, a second before the start (Mr3ClockUpdate)
+  unsigned m_lastSecondSeq : 2;
+  unsigned m_17 : 2; // set as the race's step starts, cleared with the clock's
+                     // start and the end; never read
   unsigned m_clockOn : 2;
   int m_idx : 5; // the step, -1 for none (bits 27-31)
   Seq *m_seqs[11];
@@ -122,11 +124,12 @@ void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 // 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3ScriptSet), 33 and
 // 36b step them
 // A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by bike): what
-// MotoAiSetup (chunk_42) scales by the track into the AI's speeds and grips
-// (MotoAi's m_45C to m_48C)
+// MotoAiSetup (motoai.cpp) scales by the track's skill into the AI's settings
+// (MotoAi's fields of the same names; m_group and the start's not scaled)
 struct MotoAiTuning {
-  int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C,
-      m_30;
+  int m_maxSpeed, m_lineBase, m_lineScale, m_accel0, m_decel, m_launchScale,
+      m_group, m_breakSecs, m_pressSecs, m_behindBoost, m_aheadBoost,
+      m_startAccel, m_startDist;
 };
 // The track's bump maps (CModuleMr3::m_bumps): a height map of 64 by 64 bytes
 // by slot, and each surface's slot (chunks 38 and 42 read the one under a
@@ -206,28 +209,28 @@ struct Mr3RaceArgs {
 // settings and results of the race its demo replay was recorded in, put back
 // by RaceSettingsRestore (chunk_29) and Mr3ReplayRestore (chunk_38)
 struct DemoLapTimes {
-  u32 m_times[5][8]; // the race's m_F4
+  u32 m_times[5][8]; // the race's m_endLapTimes
 };
 struct DemoHeader {
   u8 m_00[4];
-  ReplayDemoSeats m_seats; // 0x04: gGameSeats'
-  ReplayDemoWords m_2C;    // D_800D5F70's
-  DemoLapTimes m_lapTimes; // 0x40
-  int m_track;             // 0xE0: gGameTrack's
-  int m_mode;              // gGameMode's
-  int m_raceMode;          // 0xE8: Mr3RaceArgs::m_mode's
-  int m_twoPlayers;        // gGameTwoPlayers'
-  int m_frames;            // 0xF0: the controls' recorder's frames recorded
-  int m_size;              // 0xF4: the replay buffer's size (0: no demo)
-  Record m_bestLap;        // 0xF8: the race's m_bestLap
-  int m_104;               // the race's m_1E04
-  ReplayDemoWords m_108;   // the race's m_194
-  int m_bike;              // 0x11C: gGameBike's
-  int m_120;               // gGameDifficulty's
-  int m_124;               // gGameAiSkill's
+  ReplayDemoSeats m_seats;    // 0x04: gGameSeats'
+  ReplayDemoWords m_2C;       // D_800D5F70's
+  DemoLapTimes m_lapTimes;    // 0x40
+  int m_track;                // 0xE0: gGameTrack's
+  int m_mode;                 // gGameMode's
+  int m_raceMode;             // 0xE8: Mr3RaceArgs::m_mode's
+  int m_twoPlayers;           // gGameTwoPlayers'
+  int m_frames;               // 0xF0: the controls' recorder's frames recorded
+  int m_size;                 // 0xF4: the replay buffer's size (0: no demo)
+  Record m_bestLap;           // 0xF8: the race's m_bestLap
+  int m_endClock;             // the race's m_endClock
+  ReplayDemoWords m_endTimes; // the race's m_endTimes
+  int m_bike;                 // 0x11C: gGameBike's
+  int m_difficulty;           // gGameDifficulty's
+  int m_aiSkill;              // gGameAiSkill's
   u8 m_128[4];
-  int m_12C; // gGameLaps's
-  int m_130; // gRaceSeed's
+  int m_laps;     // gGameLaps's
+  int m_randSeed; // the race's random seed (gRaceSeed's)
 };
 
 // The level's export buffer's split (its root 47, gMr3BufferSizes; chunk_29
@@ -253,12 +256,14 @@ void Mr3PicUpdate(Mr3Pic *p);
 void Mr3PicDraw(Mr3Pic *p);
 
 struct CModuleMr3 : CModuleKeep {
-  int *m_84; // how many objects to draw from m_objects (chunk_32)
+  int *m_drawCount; // how many objects to draw from m_objects (racedraw.cpp;
+                    // the level's root 18)
   u8 m_88[0x14];
-  Rumble m_rumble;             // 0x9C: the pads' vibration (rumble.h)
-  Mr3Restarts *m_restarts;     // 0xAC: the level's root 50
-  int m_B0;                    // cleared when made, never read
-  int m_B4;                    // two sizes: the replay's recorder's (chunk_37b)
+  Rumble m_rumble;         // 0x9C: the pads' vibration (rumble.h)
+  Mr3Restarts *m_restarts; // 0xAC: the level's root 50
+  int m_B0;                // the level's root 44, never read
+  int m_replaySizes; // the level's root 45: two sizes, the controls' recorder's
+                     // (ReplayInputAlloc's b and c, Mr3SetupRace)
   CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
   // The players' screens, by player (each a row of the display's screens,
   // CModuleMr3Attach): the 3D view (+7), the HUD's texts and sprites (+3), the
@@ -297,17 +302,19 @@ struct CModuleMr3 : CModuleKeep {
   int m_354;    // set when made, never read
   int m_reset;  // the race was just reset (Mr3RaceReset), until the frame's end
   int m_paused; // gTimerPaused, for the frame
-  Mr3Pair m_360[2];   // each player's last gap
+  Mr3Pair m_gaps[2];  // each player's last gap to the racer ahead or behind, at
+                      // a gate (racestep.cpp)
   Race *m_race;       // 0x378
   short *m_textIds;   // the module's texts' ids in gTexts (Mr3Text)
   short m_bikesStep;  // the bikes are stepped this frame (Mr3BikesFrame)
   short m_bikesState; // 1 the bikes stepped with their sounds, 0 stopped (the
                       // race's end), < 0 counting up to 0
   int m_384;          // cleared when made, never read
-  struct Motor *m_motors; // the motors (motor.h), by slot
-  int m_38C;              // cleared when made, never read
-  MotoAiTuning *m_390;    // by bike
-  int m_drawnCount;       // the bikes' drawn models counted (chunk_32)
+  struct Motor *m_motors;    // the motors (motor.h), by slot
+  int m_38C;                 // the level's root 33, never read
+  MotoAiTuning *m_aiTunings; // the AI's tunings by bike (the level's root 31;
+                             // MotoAiSetup)
+  int m_drawnCount;          // the bikes' drawn models counted (chunk_32)
   int m_startAngles;   // the entries' angles at the start (SVECTORs, chunk_36c)
   int m_gaugeFlash[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
   int m_gaugeLast[2];  // its last value
@@ -347,8 +354,10 @@ struct CModuleMr3 : CModuleKeep {
   int m_454;   // and their m_F4
   struct TrackCamSet *m_trackCams; // the track's cameras (trackcam.h)
   struct TrackCam *m_trackCam;     // the track camera in use (trackcam.h)
-  int *m_460;                      // chunk_34 reads its first
-  struct Cobjet **m_chars;         // the players' characters (chunk_38)
+  // the level's root 35: raceclock.cpp reads its first word (-1: the steps'
+  // sequences not started); what it holds isn't known
+  int *m_460;
+  struct Cobjet **m_chars; // the players' characters (chunk_38)
   int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
                        // chunk_29 clears them
   s8 m_playerEntry[2]; // the players' entries (chunk_17)
@@ -368,10 +377,10 @@ struct CModuleMr3 : CModuleKeep {
   int m_C5C;                // cleared when made, never read
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)
-  int m_C68;                // passed to GteSetViewMatrix (chunk_33); 1
-  void *m_coll;             // the ground's collision surface (CollSurface)
-  World *m_world;           // the level's ground (SDF root 6)
-  Mr3Part m_signs[2];       // the signs shown, by player (Mr3ShowSign)
+  int m_viewScale;    // GteSetViewMatrix's scale (raceframe.cpp); always 1
+  void *m_coll;       // the ground's collision surface (CollSurface)
+  World *m_world;     // the level's ground (SDF root 6)
+  Mr3Part m_signs[2]; // the signs shown, by player (Mr3ShowSign)
 };
 
 // The race's module while one of its vtable's entries 3, 4 and 5 runs
