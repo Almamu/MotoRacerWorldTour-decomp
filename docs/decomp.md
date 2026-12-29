@@ -1169,6 +1169,54 @@ from growing; config/asm_count.txt holds main's.
   there swaps `$s2`/`$s3` through the function: assigning m, building n from
   it (in or out of a block), assigning `*pn`, and passing LookAt's result on.
 
+### Loop-note workarounds (do-while (0))
+
+An empty `do { } while (0)`, or one around real statements outside a macro,
+is not the original's source: its loop notes stop haifa-sched (the
+scheduler doesn't move insns across them) and add a loop level to the
+references inside (global alloc's weights). Each that stays was tried
+without, then as real shapes (statement order, its own block, temporaries,
+declaration order, other loop forms, an `else` for a default), and the
+file's flags. Ones that changed no byte are gone. `-fexceptions` gives
+the same code (exception-region notes would be barriers too, but a local
+with a destructor and no call in its scope gets no region: the frame only
+grows).
+
+#### render.cpp, frustum.cpp (#1561)
+
+Gone (no byte changed): CollEdgeDistances' two, CollFace::Height's,
+Frustum::ScanSpan's, BackdropDrawFace's.
+
+SubdivTri, SubdivQuad, SplitEdge, MidVertex, CollPos::Move and
+InsideLocal's second are `DELAY_SLOT_BARRIER()` again since #1604 (the
+same barrier, not a loop); what was tried without it is in their rows.
+
+| function | what it steers | removed alone | tried |
+|---|---|---:|---|
+| RenderVertex::SubdivTri | `k = 0` after the prologue's saves (else sched2 moves `$s0`'s save and the set up) | 7 | `int k = 0`, the file's `-fno-*` flags (`-fno-schedule-insns`/`2`, `-fno-gcse`, `-fno-regmove`, `-fno-caller-saves`, ...), `-fexceptions` with a scoped object |
+| RenderVertex::SubdivQuad | the last stores before the epilogue's loads | 13 | `return;` at the end, `x = x + 1` for the `++` |
+| RenderVertex::SplitEdge | `d = 0x400` after the prologue (a `nop` in the load's delay slot, as the original) | 13 | the default in an `else` (54 off) |
+| RenderVertex::MidVertex | m's copy out of `$a2` first | 18 | |
+| RenderVertex::DrawQuad | the packet pointer's store before the epilogue's loads | 7 | |
+| Backdrop::Draw | the faces' loop one level deeper: the list's address, the view, the model and the planes' 1 in the original's registers | 16 | the end test in the `for`'s condition, the model without its copy (158) |
+| CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | |
+| CollFace::PushOut (two) | `i = tries` and `n->vy = y` weighed: i and y in `$t1`/`$t2` | 13 / 12 | every declaration order, the normal's words without x/y/z (43-50), the permuter (25 min, C base: best 15, noise) |
+| CollPos::Move | memset's arguments after the saves | 15 | |
+| Frustum::ScanTriangles | the far half's cut `d0` weighed | 28 | `d0` inside the `if` or inlined (47), `xa = x0; xa += ...` (47) |
+
+The RenderVertex functions (with `$t9`'s RenderState, CLOBBER_REG's
+reloaded argument registers, DELAY_SLOT_BARRIER's empty delay slots and
+these prologue/epilogue orders) read like hand-scheduled code: like the
+math library (h-vec2), they may have been assembly in the original, next to
+`clip_polygon_plane.s`. Not converted here (a `.s` would be new asm).
+
+Other steering in the two files, kept: VrmLoad's two volatile stores (the
+count's and the entries' after `h[1]`'s load; plain stores: 21 off, also
+with the bank stored to `gVrm` first and `h` read back from it), and the
+unused frame locals of Frustum::SetView (`int u[2]`: without it the frame is
+8 bytes smaller, 15 off) and Frustum::Transform (`volatile int u`, before the
+spill slot).
+
 ### Macros that stay (no asm)
 
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
