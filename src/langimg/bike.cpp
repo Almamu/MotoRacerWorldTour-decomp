@@ -5095,22 +5095,11 @@ void CobjetMotoHumain::AccelPitch() {
 }
 
 /* After the file's data: a word nothing reads, then CobjetMotoHumain's vtable
- * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
- * chunk_14 look like one file, its vtable at the end. */
-// Its entries, the methods by their symbols (a table can't take a method's
-// address as a function): its destructor and MotoBase's Bounce
-void MotoHumainDtorVt(CobjetMotoHumain *o, int f) asm("_._16CobjetMotoHumain");
-void MotoBaseBounceVt09(MotoBase *o, Vector3 n,
-                        int k) asm("Bounce__8MotoBaseG7Vector3i");
-
+ * (GCC's) (0x800C4D5C), whose constructor and destructor are chunk_09's:
+ * chunk_09 to chunk_14 look like one file, its vtable at the end. */
 extern "C" {
 int D_800C4D5C = 0;
 }
-VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
-    VT_NONE,
-    VT_FUNC(MotoHumainDtorVt),
-    VT_FUNC(MotoBaseBounceVt09),
-};
 
 /* The old chunk_15 (docs/source_files.md) */
 

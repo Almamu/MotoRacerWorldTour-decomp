@@ -11,9 +11,8 @@
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
 
-// CobjetMotoHumain's vtable is a VtEntry table in bike.cpp (docs/decomp.md,
-// "Vtables"), so GCC doesn't emit it from the class.
-#pragma interface
+// CobjetMotoHumain's vtable is GCC's, in bike.cpp's data (docs/decomp.md,
+// "Vtables").
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
