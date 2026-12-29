@@ -10,6 +10,10 @@
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
 
+// CobjetMotoHumain's vtable is a VtEntry table in bike.cpp (docs/decomp.md,
+// "Vtables"), so GCC doesn't emit it from the class.
+#pragma interface
+
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
  * reads, so the padding has no meaning. Each frame RaceEntryStep (chunk_38)
@@ -20,7 +24,6 @@
  * the current one. Positions and velocities are in 1/32 units, speeds m/s in
  * 4.12. */
 
-extern "C" {
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
 // frame's and the next (built by the physics)
 struct MotoState {
@@ -36,7 +39,8 @@ struct MotoState {
 
 // CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase (MotoBaseInit's
 // class)
-struct CobjetMotoHumain : MotoBase {
+class CobjetMotoHumain : public MotoBase {
+public:
   Vector3 m_frontWheel;
   Vector3 m_rearWheel;
   int m_frontGroundY;
@@ -257,17 +261,13 @@ struct CobjetMotoHumain : MotoBase {
   MotoState *m_lastState; // the last frame's state, this one's and the next
   MotoState *m_state;
   MotoState *m_nextState;
+
+  CobjetMotoHumain();
+  virtual ~CobjetMotoHumain();
 };
 
-// CobjetMotoHumain's vtable, constructor and destructor, written as plain
-// functions on a struct under their mangled names (docs/decomp.md, "Headers")
-extern u8 gMotoHumainVtable[] __asm__("_vt.16CobjetMotoHumain");
-
-CobjetMotoHumain *
-MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHumain");
+extern "C" {
 void MotoSetMotor(CobjetMotoHumain *b);
-void MotoHumainDelete(CobjetMotoHumain *b,
-                      int flags) __asm__("_._16CobjetMotoHumain");
 void MotoPlace(CobjetMotoHumain *b);
 void MotoReset(CobjetMotoHumain *b);
 void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
@@ -338,7 +338,7 @@ int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
 // m_crouch stepped by the 0x200 button (not in mode 0), its state and rate
 // (MotoLanding)
 void MotoCrouchStep(CobjetMotoHumain *b, int a, int c);
-void MotoShowLandingSpeed(CobjetMotoHumain *b, int v);
+void MotoShowLandingSpeed(RaceEntry *e, int v);
 void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
 void MotoUpdateSpeed(CobjetMotoHumain *b);
 int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);

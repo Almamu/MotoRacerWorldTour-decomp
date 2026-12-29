@@ -182,7 +182,7 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
           ((void (*)(void *))v->m_func)((char *)&o->m_signs[k] + v->m_delta);
         }
       }
-    } else if (!b->m_crashing && MotoBaseSpeed(b->m_bike) >= 0 &&
+    } else if (!b->m_crashing && b->m_bike->Speed() >= 0 &&
                (b->m_lastPt != 1 || b->m_pt)) {
       Mr3ShowSign(o, 1, b->m_index, 1500);
     }

@@ -937,17 +937,13 @@ void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill,
   gPacketNext = (u8 *)p;
 }
 
-CollPos *CollPosInit(CollPos *p) {
-  p->m_face = 0;
-  p->m_lastFace = 0;
-  return p;
+CollPos::CollPos() {
+  m_face = 0;
+  m_lastFace = 0;
 }
 
-void CollPosDelete(CollPos *p, int flags) {
-  if (flags & 1) {
-    __builtin_delete(p);
-  }
-}
+// Empty: GCC writes the delete flag's test
+CollPos::~CollPos() {}
 
 /* Whether a position is in the grid and its cell is set (CollFaceInsideLocal).
  */

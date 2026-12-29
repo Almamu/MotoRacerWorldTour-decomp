@@ -16,10 +16,6 @@
  */
 
 extern "C" {
-// A virtual destructor called with 3 (destroy and free)
-#define VDELETE31(p)                                                           \
-  ((void (*)(void *, int))((VtEntry *)(p)->m_vtable)[1].m_func)(               \
-      (char *)(p) + ((VtEntry *)(p)->m_vtable)[1].m_delta, 3)
 // CName::Set(const char *)
 void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
 extern int *gTrackTypes;
@@ -374,11 +370,11 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   case 0:
     break;
   case 2:
-    o = (MotoBase *)MotoAiInit((MotoAi *)operator new(0x49C));
+    o = new MotoAi;
     break;
   case 1:
   case 3:
-    o = MotoHumainInit((CobjetMotoHumain *)operator new(0x5D4));
+    o = new CobjetMotoHumain;
     break;
   }
   if (o) {
@@ -387,11 +383,11 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
     *(SVECTOR *)&o->m_rx = r;
     CobjetSetRotationXYZ((Cobjet *)o, (SVECTOR *)&o->m_rx, &o->m_pos);
     CName_Set31(o, name);
-    (&o->m_bodyColl)[0] = CollPosInit((CollPos *)operator new(0x20));
-    (&o->m_bodyColl)[1] = CollPosInit((CollPos *)operator new(0x20));
-    (&o->m_bodyColl)[2] = CollPosInit((CollPos *)operator new(0x20));
-    (&o->m_bodyColl)[3] = CollPosInit((CollPos *)operator new(0x20));
-    (&o->m_bodyColl)[4] = CollPosInit((CollPos *)operator new(0x20));
+    (&o->m_bodyColl)[0] = new CollPos;
+    (&o->m_bodyColl)[1] = new CollPos;
+    (&o->m_bodyColl)[2] = new CollPos;
+    (&o->m_bodyColl)[3] = new CollPos;
+    (&o->m_bodyColl)[4] = new CollPos;
     o->m_flags = (o->m_flags | 0x10002) & ~4;
   }
   return o;
@@ -452,7 +448,7 @@ void RaceMakeBikes(Race *r) {
 
     r->m_ghostBike = d;
     if (d) {
-      d->m_44 = 1;
+      d->m_top = 1;
     }
   }
 }
@@ -464,7 +460,7 @@ void RaceFreeBikes(Race *r) {
   i = 0;
   while (i < 5) {
     if (b->m_bike) {
-      VDELETE31(b->m_bike);
+      delete b->m_bike;
       b->m_bike = 0;
     }
     ShadowFree(&b->m_shadows);
@@ -473,7 +469,7 @@ void RaceFreeBikes(Race *r) {
     b++;
   }
   if (r->m_ghostBike) {
-    VDELETE31(r->m_ghostBike);
+    delete r->m_ghostBike;
     r->m_ghostBike = 0;
   }
 }

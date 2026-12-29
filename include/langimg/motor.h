@@ -3,7 +3,8 @@
 
 #include "common.h"
 
-extern "C" {
+struct Motor;
+
 // Two scales of the motor's values, in 4096ths
 struct MotorScale {
   u16 a, b;
@@ -33,16 +34,21 @@ struct MotorSetup {
                    // (MotoTyreWear)
   u8 m_suspension; // 0-2: the springs' stiffness and damping raised (chunk_15)
 };
-// What MotorApplySetup builds a motor from (the motor's tail, at 0x174)
+// What ApplySetup builds a motor from (the motor's tail, at 0x174)
 struct MotorConfig {
   int m_gearCount;        // how many gears the setups have
   int m_04;               // never read
   MotorSetup m_setups[2]; // 0x08: the default, and the player's
   u8 m_1E[2];
   MotorParts *m_parts; // 0x20
+
+  // The gears' ratios, the gear count and the power curve of m from setup i's
+  // parts, then its Init (this is m's m_config: a method of the config, as
+  // the code passes it first)
+  void ApplySetup(int i, Motor *m);
 };
 
-// A run's measures (0x3C bytes; MotorRunStats): the times to two speeds and two
+// A run's measures (0x3C bytes; Motor::RunStats): the times to two speeds and two
 // distances, the time spent between two speeds, and the top speed. Speeds are
 // in the units chosen (gSpeedUnits) except the ones measured (m/s, 4.12),
 // distances in m, times in ms.
@@ -186,31 +192,29 @@ struct Motor {
   int m_usesSetup; // the setup's tyres and suspension change the physics
   int m_setup; // which of m_config's two setups: 0 the default, 1 the player's
   MotorConfig m_config; // 0x174
-};
 
-// The derived constants (the curve's lines, inertias, ...), then
-// MotorSetUpshifts
-void MotorInit(Motor *m);
-// The force at the wheel of a torque in a gear (90% of it through the drive)
-int MotorWheelForce(Motor *m, int x, int gear);
-// The torque at an engine speed: the power curve's over the angular speed
-u32 MotorTorque(Motor *m, int x);
-// The engine speed of a road speed in a gear (0 when stopped), and back
-int MotorSpeedToRpm(Motor *m, int x, int gear);
-int MotorRpmToSpeed(Motor *m, int x, int gear);
-// Each of the 6 gears' road speed at the redline, 0 for those it doesn't have
-void MotorGearTopSpeeds(Motor *m, int *out);
-// The road speeds to shift up at: the gear's redline, or where the next pulls
-// harder
-void MotorSetUpshifts(Motor *m);
-// The speed after each of n steps of dt ms from a standstill, full throttle
-// and shifting up at m_upshift; returns the last
-int MotorSimAccel(Motor *m, int *out, int dt, int n);
-// The run of n speeds dt ms apart measured into s (the targets in s set first)
-int MotorRunStats(Motor *m, int *spd, int dt, int n, MotorStats *s);
-// The gears' ratios, the gear count and the power curve from setup i's parts,
-// then MotorInit (c is m's m_config)
-void MotorApplySetup(MotorConfig *c, int i, Motor *m);
-}
+  // The derived constants (the curve's lines, inertias, ...), then
+  // SetUpshifts
+  void Init();
+  // The force at the wheel of a torque in a gear (90% of it through the drive)
+  int WheelForce(int x, int gear);
+  // The torque at an engine speed: the power curve's over the angular speed
+  u32 Torque(int x);
+  // The engine speed of a road speed in a gear (0 when stopped), and back
+  int SpeedToRpm(int x, int gear);
+  int RpmToSpeed(int x, int gear);
+  // Each of the 6 gears' road speed at the redline, 0 for those it doesn't
+  // have
+  void GearTopSpeeds(int *out);
+  // The road speeds to shift up at: the gear's redline, or where the next
+  // pulls harder
+  void SetUpshifts();
+  // The speed after each of n steps of dt ms from a standstill, full throttle
+  // and shifting up at m_upshift; returns the last
+  int SimAccel(int *out, int dt, int n);
+  // The run of n speeds dt ms apart measured into s (the targets in s set
+  // first)
+  int RunStats(int *spd, int dt, int n, MotorStats *s);
+};
 
 #endif

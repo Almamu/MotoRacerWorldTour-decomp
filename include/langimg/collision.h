@@ -49,7 +49,12 @@ struct CollPos {
   int m_lastFace; // the face before (a CollFace *): set to m_face before it
                   // changes
   Vector3 m_pos;  // 0x08
-  Vector3 m_14; // only copied with the rest (CollPos copies), never read alone
+  Vector3 m_14; // the face's side plane hit (chunk_30's CollProbeFloor);
+                // otherwise only copied with the rest
+
+  // Its constructor (made with no face) and destructor (chunk_04)
+  CollPos();
+  ~CollPos();
 };
 
 #ifdef __cplusplus
@@ -81,9 +86,6 @@ void CollFacePushOut(CollFace *f, Vector3 *v, Vector3 *out, Vector3 *n);
 // The position walked to v from its face, through the neighbours (10 steps at
 // most): clamped onto a wall, whose edge it returns
 int CollPosMove(CollPos *p, Vector3 *v);
-// Its constructor (made with no face) and destructor (chunk_04)
-CollPos *CollPosInit(CollPos *p);
-void CollPosDelete(CollPos *p, int flags);
 // chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor:
 // five probes around it walked from c to their faces; bit 0 when the centre one
 // is under the floor (v raised onto it), bit 1 when a side one is against a

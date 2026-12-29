@@ -904,28 +904,28 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
         c->m_swing.m_rate = 0x28F;
         c->m_swing.m_lead = 0x88;
-        EaseStep(&c->m_swing, gTimerFrameMs);
+        c->m_swing.Step(gTimerFrameMs);
       } else {
         switch (c->m_swingState) {
         case 4:
           c->m_swing.m_target = m->m_sideLook;
           c->m_swing.m_rate = 0x3D7;
           c->m_swing.m_lead = 0xCC;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           break;
         case 3:
           c->m_swing.m_target = m->m_cheatLean;
           c->m_swing.m_rate = 0x47A;
           c->m_swing.m_lead = 0x200;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           break;
         case 5:
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0xCC;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (abs(c->m_swing.m_value) < 8) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -933,7 +933,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x400;
           c->m_swing.m_rate = 0x451;
           c->m_swing.m_lead = 0x800;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (turning || c->m_swing.m_value >= c->m_swing.m_target) {
             c->m_swingState = 2;
           }
@@ -942,9 +942,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0x100;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (c->m_swing.m_value < 8) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -952,9 +952,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x1000;
           c->m_swing.m_rate = 0x199;
           c->m_swing.m_lead = 0x100;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (c->m_swing.m_value >= 0x1000) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -1025,7 +1025,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         m->m_placed = 0;
         SetVec30(p110, 0, 0, 0);
         c->m_swingState = 0;
-        EaseReset(&c->m_swing, 0);
+        c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameTrack == 3 &&
             (o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
@@ -1800,12 +1800,12 @@ struct Wk31 {
   Vector3 m_pos;
   Vector3 m_14; // the cell's side plane hit
 
-  Wk31() asm("CollPosInit");
-  // _._4Wk31, CollPosDelete (its second name, below): with an asm label
+  Wk31() asm("__7CollPos");
+  // _._4Wk31, CollPos's (its second name, below): with an asm label
   // GCC 2.91 drops the destructor's calls from an array's cleanup loop
   ~Wk31();
 };
-SECOND_NAME("_._4Wk31", "CollPosDelete");
+SECOND_NAME("_._4Wk31", "_._7CollPos");
 // A point, with an empty constructor
 struct P31 {
   Vector3 v;

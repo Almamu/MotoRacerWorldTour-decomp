@@ -215,15 +215,15 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     p->m_leanChan.m_rate = 0x47A;
     p->m_leanChan.m_lead = 0x555;
     p->m_leanChan.m_target = 0;
-    EaseStep(&p->m_leanChan, dt);
+    p->m_leanChan.Step(dt);
   } else if (steer > 0x80) {
     p->m_leanChan.m_rate = 0x47A;
     p->m_leanChan.m_target = 0x1000;
-    EaseStep(&p->m_leanChan, dt);
+    p->m_leanChan.Step(dt);
   } else if (steer < -0x80) {
     p->m_leanChan.m_rate = 0x47A;
     p->m_leanChan.m_target = -0x1000;
-    EaseStep(&p->m_leanChan, dt);
+    p->m_leanChan.Step(dt);
   }
   x = p->m_leanChan.m_value;
   k = abs(x);
@@ -270,7 +270,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
           }
         }
       } else {
-        p->m_crouch = EaseStep(&p->m_crouchChan, dt);
+        p->m_crouch = p->m_crouchChan.Step(dt);
       }
       if (p->m_jumpState == 1) {
         if (p->m_crouchSpeed >= 0) {
@@ -285,7 +285,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
           p->m_jumpState = 2;
         }
         if (p->m_jumpState == 2) {
-          EaseReset(&p->m_crouchChan, p->m_crouch);
+          p->m_crouchChan.Reset(p->m_crouch);
           p->m_crouchChan.m_target = 0;
           x2 = 0x555;
           p->m_crouchChan.m_lead = x2;
@@ -698,7 +698,7 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     p->m_throttleChan.m_rate = 0x666;
     p->m_throttleChan.m_lead = 0x800;
   }
-  EaseStep(&p->m_throttleChan, gTimerFrameMs);
+  p->m_throttleChan.Step(gTimerFrameMs);
   w = p->m_throttleChan.m_value;
   if (w > 0x1000) {
     w = 0x1000;
@@ -798,7 +798,7 @@ void RiderAnimFromInput(RiderState *p, RaceEntry *o, Pose *an) {
     p->m_movingChan.m_rate = 0x266;
     p->m_stillTime = 0;
   }
-  EaseStep(&p->m_movingChan, dt);
+  p->m_movingChan.Step(dt);
   PoseBlend(&o->m_pose, p->m_movingChan.m_value, &an[11], &o->m_pose);
 }
 
@@ -856,11 +856,11 @@ int RiderReset(RiderState *p) {
   p->m_twist = 0;
   p->m_crouchSpeed = 0;
   p->m_jumpState = 2;
-  EaseReset(&p->m_leanChan, 0);
-  EaseReset(&p->m_BC, 0);
-  EaseReset(&p->m_movingChan, 0);
-  EaseReset(&p->m_crouchChan, 0);
-  EaseReset(&p->m_throttleChan, 0);
+  p->m_leanChan.Reset(0);
+  p->m_BC.Reset(0);
+  p->m_movingChan.Reset(0);
+  p->m_crouchChan.Reset(0);
+  p->m_throttleChan.Reset(0);
   p->m_shake = 0;
   p->m_F8 = 0;
   p->m_FC = 0;
