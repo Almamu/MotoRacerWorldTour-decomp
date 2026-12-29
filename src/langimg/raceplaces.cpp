@@ -224,8 +224,8 @@ extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
 extern int gRaceMusic; // the race's music track, by the track's class
 // The race's music, picked at random: a replay's (gMusicReplay), a race's on a
-// road track (gMusicRoad) or an off-road one (gMusicOffRoad: IS_OFFROAD_KIND's
-// disciplines), and a demo's (five each)
+// road track (gMusicRoad) or an off-road one (gMusicOffRoad: the off-road
+// kinds, 1, 2, 4, 5 and 6), and a demo's (five each)
 extern TrackClassTable gMusicReplay;
 extern TrackClassTable gMusicRoad;
 extern TrackClassTable gMusicOffRoad;
@@ -267,11 +267,6 @@ static inline int OfKind36e(Race *r, int kind) {
   } while (b-- != e);
   return n;
 }
-
-// Whether a kind of track takes the second set of tunes (the off-road ones).
-// A macro: as an inline function (int or bool) RaceReset's registers change
-#define IS_OFFROAD_KIND(k)                                                     \
-  ((k) == 1 || (k) == 2 || (k) == 4 || (k) == 5 || (k) == 6)
 
 // Group D46 matched it: the race read as o->m_race everywhere from the 1E08
 // test on (no r), so GCSE's PRE register for it covers the 1E08 test, the 1DF4
@@ -389,7 +384,8 @@ void CModuleMr3::RaceReset() {
 
         // The pair stored at the join, as the original interleaves the stores
         // with the index's sll and the address (group D37).
-        if (IS_OFFROAD_KIND(k)) {
+        // The off-road kinds (gMusicOffRoad)
+        if (k == 1 || k == 2 || k == 4 || k == 5 || k == 6) {
           x = 2;
           y = 5;
         } else {
@@ -419,7 +415,7 @@ void CModuleMr3::RaceReset() {
         } else {
           int k = rand() * 4 / 32767;
 
-          if (IS_OFFROAD_KIND(kind)) {
+          if (kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6) {
             music = d.m_music[k];
           } else {
             music = c.m_music[k];
@@ -428,7 +424,7 @@ void CModuleMr3::RaceReset() {
       } else {
         int k = rand() * 2 / 32767;
 
-        if (IS_OFFROAD_KIND(kind)) {
+        if (kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6) {
           music = b.m_byClass[k];
         } else {
           music = a.m_byClass[k];
