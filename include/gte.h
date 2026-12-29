@@ -253,4 +253,106 @@
                    : "=r"(r)                                                   \
                    : "r"(v))
 
+// The rotation, from a matrix's first 5 words, through $v0 and $v1
+#define GTE_SET_ROT_V(m)                                                       \
+  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
+                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
+                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"          \
+                   "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"               \
+                   :                                                           \
+                   : "r"(m)                                                    \
+                   : "$2", "$3")
+// The same in a do { } while (0) (a macro's usual wrapper), which moves
+// ModelDrawSprite's registers to the original's
+#define GTE_SET_ROT_V_DO(m)                                                    \
+  do {                                                                         \
+    GTE_SET_ROT_V(m);                                                          \
+  } while (0)
+// The flags and MAC1 read in one statement: two registers live together
+// (written as two moves, GCC gave them one register and the result $v0 first)
+#define GTE_GET_FLAG_MAC1(f, m)                                                \
+  __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
+// The rotation and translation made the light matrix and background colour,
+// the rotation set to the identity and the translation cleared
+#define GTE_LIGHT_FROM_RT()                                                    \
+  __asm__ volatile("cfc2 $5, $0\n\tcfc2 $4, $1\n\tcfc2 $7, $2\n\tcfc2 $2, "    \
+                   "$3\n\tcfc2 $3, $4\n\t"                                     \
+                   "ctc2 $5, $8\n\tctc2 $4, $9\n\tctc2 $7, $10\n\tctc2 $2, "   \
+                   "$11\n\tctc2 $3, $12\n\t"                                   \
+                   "cfc2 $5, $5\n\tcfc2 $4, $6\n\tcfc2 $7, $7\n\t"             \
+                   "ctc2 $5, $13\n\tctc2 $4, $14\n\tctc2 $7, $15\n\t"          \
+                   "addiu $5, $0, 0x1000\n\taddu $4, $0, $0\n\t"               \
+                   "ctc2 $5, $0\n\tctc2 $4, $1\n\tctc2 $5, $2\n\tctc2 $4, "    \
+                   "$3\n\tctc2 $5, $4\n\t"                                     \
+                   "ctc2 $4, $5\n\tctc2 $4, $6\n\tctc2 $4, $7"                 \
+                   :                                                           \
+                   :                                                           \
+                   : "$2", "$3", "$4", "$5", "$7")
+// V0-V2 from three SVECTORs, one word per asm: each pointer is then used twice,
+// which weighs it for the register allocator as the original's (one asm for
+// the six gave the vertex pointers rotated registers)
+#define GTE_LDV3(a, b, c)                                                      \
+  ({                                                                           \
+    GTE_LWC2(0, 0, a);                                                         \
+    GTE_LWC2(1, 4, a);                                                         \
+    GTE_LWC2(2, 0, b);                                                         \
+    GTE_LWC2(3, 4, b);                                                         \
+    GTE_LWC2(4, 0, c);                                                         \
+    GTE_LWC2(5, 4, c);                                                         \
+  })
+// SXY0-SXY2 stored the same way, one swc2 per asm (ModelDrawFT4's
+// store pointer only gets the original's register so)
+#define GTE_STSXY3(p, a, b, c)                                                 \
+  ({                                                                           \
+    GTE_SWC2(12, a, p);                                                        \
+    GTE_SWC2(13, b, p);                                                        \
+    GTE_SWC2(14, c, p);                                                        \
+  })
+// A vertex into V0 (lwc2)
+#define GTE_LOAD_V0(p)                                                         \
+  __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
+// The translation, from 20.12 fixed point words to integers
+#define GTE_SET_TRANS_V(m)                                                     \
+  __asm__ volatile("lw $2, 20(%0)\n\tnop\n\tsra $2, $2, 4\n\tctc2 $2, $5\n\t"  \
+                   "lw $3, 24(%0)\n\tnop\n\tsra $3, $3, 4\n\tctc2 $3, $6\n\t"  \
+                   "lw $2, 28(%0)\n\tnop\n\tsra $2, $2, 4\n\tctc2 $2, $7"      \
+                   :                                                           \
+                   : "r"(m)                                                    \
+                   : "$2", "$3")
+// The light colour matrix, from a matrix's first 5 words (through $v0 and $v1)
+#define GTE_SET_LCM_V(m)                                                       \
+  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
+                   "ctc2 $2, $16\n\tctc2 $3, $17\n\t"                          \
+                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $18\n\t"         \
+                   "lw $2, 16(%0)\n\tctc2 $3, $19\n\tctc2 $2, $20"             \
+                   :                                                           \
+                   : "r"(m)                                                    \
+                   : "$2", "$3")
+// The rotation matrix from m's first 5 words, through two registers GCC picks
+// (the second listed first: $v0 and $v1 in VecRotate)
+#define GTE_SET_ROT_R(m)                                                       \
+  do {                                                                         \
+    int r0_, r1_;                                                              \
+    __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t"                        \
+                     "ctc2 %1, $0\n\tctc2 %0, $1\n\t"                          \
+                     "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t"        \
+                     "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4"             \
+                     : "=&r"(r1_), "=&r"(r0_)                                  \
+                     : "r"(m));                                                \
+  } while (0)
+// The rotation matrix from m's first 5 words, through $v1 and $a2
+#define GTE_SET_ROT_VA2(m)                                                     \
+  __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
+                   "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
+                   "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t"          \
+                   "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4"               \
+                   :                                                           \
+                   : "r"(m)                                                    \
+                   : "$3", "$6")
+// Vectors 1 and 2 (as GTE_SET_V0)
+#define GTE_SET_V1(xy, z)                                                      \
+  __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
+#define GTE_SET_V2(xy, z)                                                      \
+  __asm__ volatile("mtc2 %0, $4\n\tmtc2 %1, $5" : : "r"(xy), "r"(z))
+
 #endif

@@ -66,28 +66,6 @@ struct Str4 {
 // after the call, as the original's)
 ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w,
                           int h) asm("MeshFaceInit");
-// The rotation matrix, as GTE_SET_ROT but through $v0 and $v1
-#define GTE_SET_ROT_V(m)                                                       \
-  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
-                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
-                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"          \
-                   "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
-// The translation, from 20.12 fixed point words to integers
-#define GTE_SET_TRANS_V(m)                                                     \
-  __asm__ volatile("lw $2, 20(%0)\n\tnop\n\tsra $2, $2, 4\n\tctc2 $2, $5\n\t"  \
-                   "lw $3, 24(%0)\n\tnop\n\tsra $3, $3, 4\n\tctc2 $3, $6\n\t"  \
-                   "lw $2, 28(%0)\n\tnop\n\tsra $2, $2, 4\n\tctc2 $2, $7"      \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
-// A vertex into V0 (lwc2)
-#define GTE_LOAD_V0(p)                                                         \
-  __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
-// The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
-#define GTE_MVMVA_RV0TR() __asm__("nop\n\tnop\n\t.word 0x4A480012")
 extern u32 gGameStateBits;
 extern short gProgressGauge[4];
 // What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
@@ -560,8 +538,6 @@ static inline void Mul56(MATRIX *r, MATRIX *m) {
   VecAdd((Vector3 *)q.t, (Vector3 *)r->t);
   *r = q;
 }
-// The rotation times IR (mvmva 1, 0, 3, 3, 0)
-#define GTE_RTIR56() __asm__("nop\n\tnop\n\t.word 0x4A49E012")
 
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
@@ -640,22 +616,22 @@ void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
       }
       GTE_LWC2(10, 0, &pos.vy);
       GTE_LWC2(11, 0, &pos.vz);
-      GTE_RTIR56();
+      GTE_MVMVA(1, 0, 3, 3, 0);
       GTE_GET_MAC13(mx, mz);
       GTE_LWC2(9, 0, &a.vx);
       GTE_MTC2(0, 10);
       GTE_MTC2(0, 11);
-      GTE_RTIR56();
+      GTE_MVMVA(1, 0, 3, 3, 0);
       GTE_GET_MAC13(x0, z0);
       GTE_MTC2(0, 9);
       GTE_LWC2(10, 0, &a.vy);
       GTE_MTC2(0, 11);
-      GTE_RTIR56();
+      GTE_MVMVA(1, 0, 3, 3, 0);
       GTE_GET_MAC13(x1, z1);
       GTE_MTC2(0, 9);
       GTE_MTC2(0, 10);
       GTE_LWC2(11, 0, &a.vz);
-      GTE_RTIR56();
+      GTE_MVMVA(1, 0, 3, 3, 0);
       GTE_GET_MAC13(x2, z2);
     }
     if (x0 < 0) {
@@ -725,7 +701,7 @@ void Shadow::FitGround() {
   GTE_SET_TRANS_V(&m_mat);
   for (; n != 0; n--) {
     GTE_LOAD_V0(p);
-    GTE_MVMVA_RV0TR();
+    GTE_MVMVA(1, 0, 0, 0, 0);
     GTE_GET_MAC(x, y, z);
     x <<= 4;
     y <<= 4;

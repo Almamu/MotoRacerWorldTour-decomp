@@ -14,24 +14,6 @@
  * needs (chunk_52a changes with it). Its .sbss is the initializer's count.
  * (docs/matching/issue-55-langimg-chunk54.md) */
 
-// The GTE's operations as chunk_53's drawing loops issue them (chunk_53.cpp):
-// one instruction per asm, no nops before rtpt, one before rtps
-#define GTE_RTPT_N() __asm__(".word 0x4A280030")
-#define GTE_LDV3(a, b, c)                                                      \
-  ({                                                                           \
-    GTE_LWC2(0, 0, a);                                                         \
-    GTE_LWC2(1, 4, a);                                                         \
-    GTE_LWC2(2, 0, b);                                                         \
-    GTE_LWC2(3, 4, b);                                                         \
-    GTE_LWC2(4, 0, c);                                                         \
-    GTE_LWC2(5, 4, c);                                                         \
-  })
-#define GTE_STSXY3(p, a, b, c)                                                 \
-  ({                                                                           \
-    GTE_SWC2(12, a, p);                                                        \
-    GTE_SWC2(13, b, p);                                                        \
-    GTE_SWC2(14, c, p);                                                        \
-  })
 #define ADD_PRIM54(ot, p)                                                      \
   ({                                                                           \
     u32 _l, _p;                                                                \
@@ -40,9 +22,6 @@
         : "=&r"(_l), "=&r"(_p)                                                 \
         : "r"(ot), "r"(p));                                                    \
   })
-
-#define GTE_RTPS_N() __asm__(".word 0x4A180001")
-#define GTE_AVSZ3_N() __asm__(".word 0x4B58002D")
 
 extern "C" {
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
@@ -87,7 +66,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       r = p + 8;
       {
         u16 pa = a->pad;
@@ -125,7 +104,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
       r2[1] = col;
       GTE_STSXY3(r2, 8, 12, 16);
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int oz;
         int bz;
@@ -198,7 +177,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = c;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -326,7 +305,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       q = p;
       {
         u16 pa = a->pad;
@@ -371,7 +350,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
       }
       GTE_STSXY3(r2, 8, 16, 24);
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int oz;
 
@@ -442,7 +421,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = c;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       r = p + 10;
       {
         u16 pa = a->pad;
@@ -574,7 +553,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -616,7 +595,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
       }
       GTE_STSXY3(r, 8, 16, 24);
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int oz;
 
@@ -686,7 +665,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = c;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -815,7 +794,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -855,7 +834,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
       GTE_SWC2(13, 20, r);
       GTE_SWC2(14, 32, r);
       GTE_STSXY3(q, 8, 16, 24);
-      GTE_AVSZ3_N();
+      GTE_AVSZ3();
       {
         int oz;
 
@@ -936,7 +915,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       e = c;
-      GTE_RTPT_N();
+      GTE_RTPT_B();
       q = p;
       r = p + 10;
       {
@@ -1047,16 +1026,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
 /* The lit sprites (docs/matching/issue-55-langimg-chunk54.md): they matched
  * with unsplit addresses first; split, their light's position is declared small
  * (one la). */
-
-// The light colour matrix, from a matrix's first 5 words (through $v0 and $v1)
-#define GTE_SET_LCM_V(m)                                                       \
-  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
-                   "ctc2 $2, $16\n\tctc2 $3, $17\n\t"                          \
-                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $18\n\t"         \
-                   "lw $2, 16(%0)\n\tctc2 $3, $19\n\tctc2 $2, $20"             \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
 
 /* A model's vertices lit facing the camera: EnvMapSetMatrix's sprite matrix
  * (the overlay's texture corners) as the light colour matrix, each vertex's

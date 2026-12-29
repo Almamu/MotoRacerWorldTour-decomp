@@ -348,32 +348,6 @@ extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
 }
 
-// The rotation, from a matrix's first 5 words, through $v0 and $v1
-#define GTE_SET_ROT_V(m)                                                       \
-  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
-                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
-                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"          \
-                   "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
-// The rotation and translation made the light matrix and background colour,
-// the rotation set to the identity and the translation cleared
-#define GTE_LIGHT_FROM_RT()                                                    \
-  __asm__ volatile("cfc2 $5, $0\n\tcfc2 $4, $1\n\tcfc2 $7, $2\n\tcfc2 $2, "    \
-                   "$3\n\tcfc2 $3, $4\n\t"                                     \
-                   "ctc2 $5, $8\n\tctc2 $4, $9\n\tctc2 $7, $10\n\tctc2 $2, "   \
-                   "$11\n\tctc2 $3, $12\n\t"                                   \
-                   "cfc2 $5, $5\n\tcfc2 $4, $6\n\tcfc2 $7, $7\n\t"             \
-                   "ctc2 $5, $13\n\tctc2 $4, $14\n\tctc2 $7, $15\n\t"          \
-                   "addiu $5, $0, 0x1000\n\taddu $4, $0, $0\n\t"               \
-                   "ctc2 $5, $0\n\tctc2 $4, $1\n\tctc2 $5, $2\n\tctc2 $4, "    \
-                   "$3\n\tctc2 $5, $4\n\t"                                     \
-                   "ctc2 $4, $5\n\tctc2 $4, $6\n\tctc2 $4, $7"                 \
-                   :                                                           \
-                   :                                                           \
-                   : "$2", "$3", "$4", "$5", "$7")
-
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
  * for its view, the draw offset moved, its matrix (Backdrop::Matrix), the
@@ -659,7 +633,7 @@ void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n) {
 
 // A plane's normal set (chunk_06's VecSet): each call's address computed
 // from the view and i on its own, as the original does
-static inline void SetPl65(Vector3 *p, int x, int y, int z) {
+static inline void SetPlane(Vector3 *p, int x, int y, int z) {
   p->vx = x;
   p->vy = y;
   p->vz = z;
@@ -701,16 +675,16 @@ void Backdrop::SetView(int i, Screen *v, int d) {
   k = (p->m_curFov / 2) & 0xFFF;
   c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
   m_projDist[i] = p->m_focal;
-  SetPl65(&m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
-          -gSinCosTable[k][0] << 14);
-  SetPl65(&m_planes[i][1], 0, 0, 0xFC000000);
-  SetPl65(&m_planes[i][2], gSinCosTable[k][1] << 14, 0,
-          -gSinCosTable[k][0] << 14);
+  SetPlane(&m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
+           -gSinCosTable[k][0] << 14);
+  SetPlane(&m_planes[i][1], 0, 0, 0xFC000000);
+  SetPlane(&m_planes[i][2], gSinCosTable[k][1] << 14, 0,
+           -gSinCosTable[k][0] << 14);
   j = (p->m_vFov / 2) & 0xFFF;
-  SetPl65(&m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
-          -gSinCosTable[j][0] << 14);
-  SetPl65(&m_planes[i][4], 0, gSinCosTable[j][1] << 14,
-          -gSinCosTable[j][0] << 14);
+  SetPlane(&m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
+           -gSinCosTable[j][0] << 14);
+  SetPlane(&m_planes[i][4], 0, gSinCosTable[j][1] << 14,
+           -gSinCosTable[j][0] << 14);
   p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
   p->m_lodScale = c;
 }
@@ -738,7 +712,7 @@ void LensUpdate(CameraLens *p) {
 // the prologue's stores (DELAY_SLOT_BARRIER).
 void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
                              RenderVertex *c) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   int k;
   RenderVertex *save;
   RenderVertex *ab, *bc, *ca;
@@ -749,8 +723,8 @@ void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
 
   DELAY_SLOT_BARRIER();
   k = 0;
-  save = g_rnd65->m_freeVtx;
-  g_rnd65->m_subdivLeft--;
+  save = rs->m_freeVtx;
+  rs->m_subdivLeft--;
   fa = a->m_10b[3];
   fb = b->m_10b[3];
   fc = c->m_10b[3];
@@ -763,7 +737,7 @@ void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
   if (!any && !a->FaceOnScreen(b, c, c)) {
     goto done;
   }
-  if (!g_rnd65->m_subdivLeft) {
+  if (!rs->m_subdivLeft) {
     goto draw;
   }
   ab = a->SplitEdge(b);
@@ -816,8 +790,8 @@ void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
 draw:
   a->DrawQuad(b, c, a);
 done:
-  g_rnd65->m_freeVtx = save;
-  g_rnd65->m_subdivLeft++;
+  rs->m_freeVtx = save;
+  rs->m_subdivLeft++;
 }
 
 // The original moves d into $a3 again for RenderVertex::FaceOnScreen
@@ -825,7 +799,7 @@ done:
 // last stores before the epilogue's loads (DELAY_SLOT_BARRIER).
 void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
                               RenderVertex *d) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   int k;
   RenderVertex *save;
   RenderVertex *ab, *bc, *cd, *da, *m;
@@ -834,8 +808,8 @@ void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
   int n;
 
   k = 0;
-  save = g_rnd65->m_freeVtx;
-  g_rnd65->m_subdivLeft--;
+  save = rs->m_freeVtx;
+  rs->m_subdivLeft--;
   all = d->m_10b[3] & (c->m_10b[3] & (a->m_10b[3] & b->m_10b[3]));
   any = d->m_10b[3] | (c->m_10b[3] | (a->m_10b[3] | b->m_10b[3]));
   if (all) {
@@ -845,7 +819,7 @@ void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
   if (!any && !a->FaceOnScreen(b, c, d)) {
     goto done;
   }
-  if (!g_rnd65->m_subdivLeft) {
+  if (!rs->m_subdivLeft) {
     goto draw;
   }
   ab = a->SplitEdge(b);
@@ -885,7 +859,7 @@ void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
     } while (--n);
   }
   if (k != 2) {
-    m = g_rnd65->m_freeVtx++;
+    m = rs->m_freeVtx++;
     a->MidVertex(c, m);
   }
   switch (k) {
@@ -920,8 +894,8 @@ void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
 draw:
   a->DrawQuad(b, c, d);
 done:
-  g_rnd65->m_freeVtx = save;
-  g_rnd65->m_subdivLeft++;
+  rs->m_freeVtx = save;
+  rs->m_subdivLeft++;
   DELAY_SLOT_BARRIER();
 }
 
@@ -931,7 +905,7 @@ done:
  * the return 1 out of that branch's delay slot: DELAY_SLOT_BARRIER. */
 int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
                                RenderVertex *d) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   int lo, hi, lo2, hi2;
 
   lo = hi = m_0Cs[0];
@@ -953,7 +927,7 @@ int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
   if (hi < d->m_0Cs[0]) {
     hi = d->m_0Cs[0];
   }
-  if (hi >= g_rnd65->m_x0 && g_rnd65->m_x1 >= lo) {
+  if (hi >= rs->m_x0 && rs->m_x1 >= lo) {
     lo2 = hi2 = m_0Cs[1];
     if (b->m_0Cs[1] < lo2) {
       lo2 = b->m_0Cs[1];
@@ -973,10 +947,10 @@ int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
     if (hi2 < d->m_0Cs[1]) {
       hi2 = d->m_0Cs[1];
     }
-    if (hi2 < g_rnd65->m_y0) {
+    if (hi2 < rs->m_y0) {
       return 0;
     }
-    if (g_rnd65->m_y1 < lo2) {
+    if (rs->m_y1 < lo2) {
       goto none;
     }
     DELAY_SLOT_BARRIER();
@@ -993,7 +967,7 @@ none:
  * (DELAY_SLOT_BARRIER): before the prologue's stores, it moved the vertices'
  * copies into other registers. */
 RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   int d;
 
   DELAY_SLOT_BARRIER();
@@ -1014,8 +988,8 @@ RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
     }
     d = dx + dy + (dy >> 1) - (z >> 7);
   }
-  if (g_rnd65->m_splitLength < d) {
-    RenderVertex *m = g_rnd65->m_freeVtx++;
+  if (rs->m_splitLength < d) {
+    RenderVertex *m = rs->m_freeVtx++;
 
     MidVertex(b, m);
     return m;
@@ -1129,13 +1103,13 @@ void RenderVertex::ProjectVertex(SVECTOR *p) {
 // the offset's sll between the or and the store as the original's
 // (workarounds). The packet linked through an inline: the ordering table's
 // entry is then read before the packet pointer, as the original's.
-static inline u8 *AddPrim65(u_long *ot, u8 *p) {
+static inline u8 *AddPrimEntry(u_long *ot, u8 *p) {
   ADD_PRIM(ot, p);
   return p;
 }
 void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
                             RenderVertex *d0) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   // The original's registers for the vertices (pins; OPAQUE keeps each copy)
   register RenderVertex *a asm("$15") = this;
   register RenderVertex *b asm("$16") = b0;
@@ -1177,13 +1151,13 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   uv2 = d->m_uv;
   xy3 = c->m_0C;
   xy2 = d->m_0C;
-  uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (g_rnd65->m_clut << 16);
-  uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (g_rnd65->m_tpage << 16);
+  uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (rs->m_clut << 16);
+  uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (rs->m_tpage << 16);
   uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
   uv2 = (uv2 & 0xFF) | ((uv2 >> 8) & 0xFF00);
-  code = g_rnd65->m_semiTrans ? 2 : 0;
+  code = rs->m_semiTrans ? 2 : 0;
   {
-    int bias = g_rnd65->m_depthBias;
+    int bias = rs->m_depthBias;
     int o;
 
     GTE_MFC2(o, 7);
@@ -1195,8 +1169,8 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   if (z > 0x7FA) {
     z = 0x7FA;
   }
-  if (g_rnd65->m_gouraud) {
-    p = (u_long *)g_rnd65->m_packet;
+  if (rs->m_gouraud) {
+    p = (u_long *)rs->m_packet;
     code |= 0x3C;
     ((u8 *)p)[3] = 0xC;
     {
@@ -1222,11 +1196,10 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
     }
     {
       register int z4 asm("$4") = z * 4; // the original's $a0 (pin, see above)
-      u_long *ot = (u_long *)((u8 *)g_rnd65->m_ot + z4);
-      register u8 *pk asm("$21") =
-          g_rnd65->m_packet; // the original's $s5 (pin)
+      u_long *ot = (u_long *)((u8 *)rs->m_ot + z4);
+      register u8 *pk asm("$21") = rs->m_packet; // the original's $s5 (pin)
 
-      q = AddPrim65(ot, pk);
+      q = AddPrimEntry(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
       q += 0x34;
     }
@@ -1235,7 +1208,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
     int c24;
     int nine = 9;
 
-    p = (u_long *)g_rnd65->m_packet;
+    p = (u_long *)rs->m_packet;
     ((u8 *)p)[3] = nine;
     register int hold asm("$3") =
         nine; // $v1 held over the shift (workaround, see above)
@@ -1256,17 +1229,16 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
     p[1] = ca;
     {
       register int z4 asm("$4") = z * 4; // the original's $a0 (pin, see above)
-      u_long *ot = (u_long *)((u8 *)g_rnd65->m_ot + z4);
-      register u8 *pk asm("$21") =
-          g_rnd65->m_packet; // the original's $s5 (pin)
+      u_long *ot = (u_long *)((u8 *)rs->m_ot + z4);
+      register u8 *pk asm("$21") = rs->m_packet; // the original's $s5 (pin)
 
-      q = AddPrim65(ot, pk);
+      q = AddPrimEntry(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
       q += 0x28;
     }
   }
   do {
-    g_rnd65->m_packet = q;
+    rs->m_packet = q;
   } while (0);
 }
 
@@ -1280,7 +1252,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
  * delay slot); the four-point flag's mask in a variable of its own (computed
  * into the flag, its extra references gave it $s5 over the face pointer's). */
 void WorldDrawObjects(void) {
-  register RenderState *g_rnd65 asm("$25");
+  register RenderState *rs asm("$25");
   RenderVertex v[5];
   CModuleMr3 *gm = gRace;
   int za, zb;
@@ -1440,9 +1412,9 @@ void WorldDrawObjects(void) {
         int sh = fl & 0x10;
         u32 a, b, c;
 
-        g_rnd65->m_semiTrans = fl & 0x40;
-        g_rnd65->m_gouraud = sh;
-        g_rnd65->m_depthBias = (int)(fl << 30) >> 25;
+        rs->m_semiTrans = fl & 0x40;
+        rs->m_gouraud = sh;
+        rs->m_depthBias = (int)(fl << 30) >> 25;
         t = (WorldFaceTex *)(texs + ((u16 *)f)[1]);
         if (sh) {
           int *cs = (int *)t->m_colors;
@@ -1472,8 +1444,8 @@ void WorldDrawObjects(void) {
         a = t->m_uv0;
         b = t->m_uv1;
         c = t->m_uv23;
-        g_rnd65->m_clut = a >> 16;
-        g_rnd65->m_tpage = b >> 16;
+        rs->m_clut = a >> 16;
+        rs->m_tpage = b >> 16;
         v[0].m_10b[0] = a;
         v[1].m_10b[0] = b;
         v[2].m_10b[0] = c;
@@ -1497,7 +1469,7 @@ void WorldDrawObjects(void) {
       f += step;
     } while (j < nf);
   }
-  gPacketNext = g_rnd65->m_packet;
+  gPacketNext = rs->m_packet;
   GTE_CTC2(za, 29);
   GTE_CTC2(zb, 30);
 }
@@ -1597,12 +1569,10 @@ s8 gSubdivQuadSplit[16] = {0, 0, 1, 0, 2, 1, 3, 0, 1, 2, 3, 1, 3, 3, 4, 0};
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
 extern "C" {
-// sines and cosines by angle: each pair read as one word
-extern int gSinCosTableW[] __asm__("gSinCosTable");
 
 // A two-byte string (gCdRootPath's "\\"), copied as a block; a helper of this
 // file's, not a layout
-struct Root66 {
+struct RootPath {
   char m_00[2]; // no use as a field (only its place in the struct)
 };
 
@@ -1612,10 +1582,6 @@ void VecFromAngle(short *a, Vector3 *v, int s);
 extern "C" {
 extern u16 gRndSplitLength;
 }
-// The flags and MAC1 read in one statement: two registers live together
-// (written as two moves, GCC gave them one register and the result $v0 first)
-#define GTE_GET_FLAG_MAC1(f, m)                                                \
-  __asm__ volatile("cfc2 %0, $31\n\tmfc2 %1, $25" : "=r"(f), "=r"(m))
 
 /* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
  * point is off the screen and NCLIP can't tell): its normal (the cross product
@@ -2047,7 +2013,7 @@ int Screen::PlaceDepth() {
 // *out. Storing in each arm (not returning the value) makes a later read of the
 // field a load: the original's lhu after the join where the two stores were
 // cross-jumped into one.
-static inline void SizeTo66(short *out, int v, int *whole, int d) {
+static inline void SizeStore(short *out, int v, int *whole, int d) {
   if (v > 0x10000) {
     *out = v >> 16;
   } else {
@@ -2055,7 +2021,7 @@ static inline void SizeTo66(short *out, int v, int *whole, int d) {
   }
 }
 // The same, returned
-static inline int Size66(int v, int *whole, int d) {
+static inline int SizeFrom(int v, int *whole, int d) {
   if (v > 0x10000) {
     return v >> 16;
   }
@@ -2088,7 +2054,7 @@ int Screen::Place() {
       }
       rc.x = m_gapLeft + (a->x + a->w);
       if (m_width != 0x7FFFFFFF) {
-        rc.w = Size66(m_width, &m_areaW, 0);
+        rc.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rc.w = m_areaW - m_gapRight - rc.x;
       }
@@ -2102,10 +2068,10 @@ int Screen::Place() {
       if (c->m_placed) {
         e = c->x - m_gapRight;
         if (m_width != 0x7FFFFFFF) {
-          SizeTo66(&rc.w, m_width, &m_areaW, 0);
+          SizeStore(&rc.w, m_width, &m_areaW, 0);
           rc.x = e - rc.w + 1;
         } else if (m_posX != 0x7FFFFFFF) {
-          SizeTo66(&rc.x, m_posX, &m_areaW, 1);
+          SizeStore(&rc.x, m_posX, &m_areaW, 1);
           rc.w = e - rc.x + 1;
         } else {
           rc.x = m_gapLeft;
@@ -2119,13 +2085,13 @@ int Screen::Place() {
       int x;
 
       if (m_posX != 0x7FFFFFFF) {
-        x = Size66(m_posX, &m_areaW, 1);
+        x = SizeFrom(m_posX, &m_areaW, 1);
       } else {
         x = m_gapLeft;
       }
       rc.x = x;
       if (m_width != 0x7FFFFFFF) {
-        rc.w = Size66(m_width, &m_areaW, 0);
+        rc.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rc.w = m_areaW - m_gapRight - x;
       }
@@ -2148,7 +2114,7 @@ int Screen::Place() {
         }
         rc.y = m_gapAbove + (a->y + a->h);
         if (m_height != 0x7FFFFFFF) {
-          rc.h = Size66(m_height, &m_areaH, 0);
+          rc.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rc.h = m_areaH - m_gapBelow - rc.y;
         }
@@ -2163,10 +2129,10 @@ int Screen::Place() {
           int f = c->y - m_gapBelow;
 
           if (m_height != 0x7FFFFFFF) {
-            SizeTo66(&rc.h, m_height, &m_areaH, 0);
+            SizeStore(&rc.h, m_height, &m_areaH, 0);
             rc.y = f - rc.h + 1;
           } else if (m_posY != 0x7FFFFFFF) {
-            SizeTo66(&rc.y, m_posY, &m_areaH, 1);
+            SizeStore(&rc.y, m_posY, &m_areaH, 1);
             rc.h = f - rc.y + 1;
           } else {
             rc.y = m_gapAbove;
@@ -2180,13 +2146,13 @@ int Screen::Place() {
         int y;
 
         if (m_posY != 0x7FFFFFFF) {
-          y = Size66(m_posY, &m_areaH, 1);
+          y = SizeFrom(m_posY, &m_areaH, 1);
         } else {
           y = m_gapAbove;
         }
         rc.y = y;
         if (m_height != 0x7FFFFFFF) {
-          rc.h = Size66(m_height, &m_areaH, 0);
+          rc.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rc.h = m_areaH - m_gapBelow - y;
         }
@@ -2386,7 +2352,9 @@ int VrmFree(void) {
 
 // A sector (alignment unknown, so copied as bytes)
 struct CdSector {
-  u8 m_00[0x800];
+  u8 m_00[0x9C];   // no use as a field (only its place in the struct)
+  s8 m_root[0x22]; // 0x9C: a volume descriptor's root directory record
+  u8 m_BE[0x742];  // no use as a field (only its place in the struct)
 };
 // What CdReadVolume reads: sectors 16 and 17, then the root's directory record
 struct CdVolumeRead {
@@ -2399,8 +2367,6 @@ struct CdVolumeRead {
 static CdSector gCdVolume;            // the volume descriptor kept
 static CdVolumeRead gCdVolumeSectors; // the sectors read
 static char gCdPath[0x83]; // the path, after the directory record read
-// The volume descriptor's root directory record
-#define gCdVolumeRoot ((s8 *)&gCdVolume + 0x9C)
 
 /* The disc's sector 16 read and kept; the path reset to its root, after the
  * volume's name. */
@@ -2409,8 +2375,8 @@ int CdReadVolume(void) {
     return 0;
   }
   gCdVolume = gCdVolumeSectors.m_sectors[0];
-  *(Root66 *)gCdPath = *(Root66 *)gCdRootPath;
-  memcpy(gCdPath - 0x35, gCdVolumeRoot, gCdVolumeRoot[0x20] + 0x21);
+  *(RootPath *)gCdPath = *(RootPath *)gCdRootPath;
+  memcpy(gCdPath - 0x35, gCdVolume.m_root, gCdVolume.m_root[0x20] + 0x21);
   return 1;
 }
 
@@ -2720,7 +2686,7 @@ void VecFromAngle(short *a, Vector3 *v, int s) {
   int t = 0;
 
   if (*a >= 0) {
-    t = gSinCosTableW[*a];
+    t = *(int *)gSinCosTable[*a]; // the pair read as one word
   }
   v->vx = ((t >> 16) << 18) >> (30 - s);
   v->vy = 0;

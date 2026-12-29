@@ -406,12 +406,10 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
 // result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
 // delay slot, can take $v0 as the original's (local alloc stretches a life an
 // insn past its end)
-#define VecAddToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   Vector3 q;
 
-  VecAddToV(&q, a, b);
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(&q, a, b);
   VecCopyL(d, &q);
 }
 
@@ -439,8 +437,6 @@ static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
 // with one la (lui and addiu into one register) as the original's, where the
 // array's split it in two
 extern int gParticleDefsSmall __asm__("gParticleDefs");
-// VecMulFix32 called as void
-#define VecMulFix32V(v, k) ((void (*)(Vector3 *, int))VecMulFix32)(v, k)
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
 void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
@@ -460,7 +456,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   if (len) {
     VecNormalize(&dir);
   }
-  VecMulFix32V(&dir, step);
+  VecMulFix32(&dir, step);
   // one more reference for strength (no instruction): above pd in global alloc,
   // $s2
   KEEP_LIVE(strength);
@@ -637,10 +633,6 @@ void Particles::Step() {
 /* The old chunk_07 */
 
 extern "C" {
-// chunk_68's a - b (it returns dst), called as void where SkidMarks::Place
-// calls it
-#define VecSubToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
 void func_800200E4(void);
 }
 
@@ -1269,13 +1261,13 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
   Rot07(&r);
   VecAdd(&l, pos);
   VecAdd(&r, pos);
-  VecSubToV(&e, &r, &l);
+  VecSubTo(&e, &r, &l);
   VecCopyL(&f, &e);
   VecShrTo(&e, &l, 12);
   VecCopyL(&n, &e);
   VecShlTo(&e, &n, 12);
   VecCopyL(&d, &e);
-  VecSubToV(&e, &l, &d);
+  VecSubTo(&e, &l, &d);
   VecCopyL(&u, &e);
   {
     int s = m_marks[slot].m_size;
@@ -1320,7 +1312,8 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     VecCopyL(&q, &sv);
     VecAdd(&q, &h);
     VecShrTo(&x, &l, 5);
-    VecSubToV(&sv, &q, &x);
+    // called as void: its result doesn't take $v0
+    ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(&sv, &q, &x);
     VecCopyL(&h, &sv);
     nd->m_x = h.vx;
     nd->m_y = h.vy;

@@ -306,7 +306,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
     // A workaround: the sprite's address pinned to the original's $a3 (local
     // alloc gives it $a2, the clut's register)
-    register EnvMap *sp asm("$7") = &gEnvMap;
+    register EnvMap *sp asm("$7") = (EnvMap *)&gEnvMapIndex;
     // Through the plain symbol, as a struct's field: a field (not a scalar)
     // can't be moved above the pointer to member's stores, and a symbol other
     // than the sprite's alias keeps its own lui $at (through the alias it is a
