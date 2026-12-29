@@ -1925,7 +1925,10 @@ MapMarker gMapMarkers[5];
 int D_800CBDB8;
 int D_800CBDBC;
 }
-__asm__(".globl gRaceFont1, gRaceFont2, gRaceFont3");
+// clang-format off
+__asm__(
+    ".globl gRaceFont1, gRaceFont2, gRaceFont3");
+// clang-format on
 SECOND_NAME("gRaceFont1", "gRaceFont0 + 4");
 SECOND_NAME("gRaceFont2", "gRaceFont0 + 8");
 SECOND_NAME("gRaceFont3", "gRaceFont0 + 0xC");
