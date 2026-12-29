@@ -580,7 +580,7 @@ bikesound.cpp's `Smp46`/`Set46`, cardpages.cpp's `GameModeName`,
 racebikes.cpp's `AnimChannelList`, dashboard.cpp's `MapMarker`, raceplaces.cpp's
 `Tab36_5`), a function's own state passed between that file's functions
 (frustum.cpp's `Span06`, `Cursor06`, `Hist04`; traffic.cpp's `Cand48`), or a
-codegen helper: a wrapper copied as one block (`SdfClasses28`, `Str28`,
+codegen helper: a wrapper copied as one block (`SdfClassList`, `Chars`,
 `Names26`, `Name37`, `Name38`, `Root66`, `CdSector`, `Str4`), a word stored
 unaligned (`UInt55`, `UInt57`, `Packed56`), a scalar read as a struct's field
 so GCC doesn't keep its value (`Word26`, `Box48`, `Area58`, `PN58`), a header
@@ -629,7 +629,7 @@ header (the older chunks still have many, each with its comment):
 | displaytable.cpp | `DisplayTableCtor51`, `DisplayTableDtor51` | `DisplayTable`'s constructor and destructor by their symbols, for its static initializer and finalizer (`gDisplayTable` is plain storage, so GCC writes no initializer of its own) |
 | display.cpp, displaytable.cpp, screenlist.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ..., `DtorVt60`, ... | the displays' and ordering tables' vtables' entries, their methods by their symbols |
 | screenlist.cpp | `OtBufferDtor60` | `OtBuffer`'s destructor (`_._8OtBuffer`), a plain function: the original stores no vtable pointer before the base's destructor, which GCC's does |
-| hud.cpp, modulemr3.cpp | `HudTextPoolCtor45`, `HudTextPoolDtor45`, `HudSpriteCtor45`, `HudSpriteCtor28`; `ItemResetVt45`, ... | the HUD's constructors by their symbols, for its static initializer (`gHudTexts`, `gHudSprites` are plain storage) and the race module's signs made in place; the items' vtables' entries by their symbols. The items' vtable pointer is at 0x0C, among their fields, where GCC can't put one, so they keep it as a field (`m_vt`) and their calls through it stay `HUD_VCALL`s |
+| hud.cpp | `HudTextPoolCtor45`, `HudTextPoolDtor45`, `HudSpriteCtor45`; `ItemResetVt45`, ... | the HUD's constructors by their symbols, for its static initializer (`gHudTexts`, `gHudSprites` are plain storage) and the race module's signs made in place; the items' vtables' entries by their symbols. The items' vtable pointer is at 0x0C, among their fields, where GCC can't put one, so they keep it as a field (`m_vt`) and their calls through it stay `HUD_VCALL`s |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, whose pinned registers a C++ call doesn't give) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
@@ -655,7 +655,7 @@ header (the older chunks still have many, each with its comment):
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
 | chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunner::Frame`, which `main` calls with its frame count too: the call sets `$a1` |
-| `gamestate.h` readers | chunk_29's `gSettingsGameMode_arr`, `gGameP2Bike_arr`, `gGameP1Bike_u8`, `gGameEntryOrder_29`, `gGameRecords_29`, `D_800D53E0_29`; chunk_36c's `gGameEntryOrder_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `gRaceVarBonusTrackArr`, `gGameCurChamp_arr`; modulemenu.cpp's `gGameShowRecords_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `gGameShowRecords_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
+| `gamestate.h` readers | chunk_29's `gSettingsGameMode_arr`, `gGameP2Bike_arr`, `gGameP1Bike_u8`, `gGameEntryOrderSmall`, `gGameRecords_29`, `D_800D53E0_29`; chunk_36c's `gGameEntryOrder_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `gRaceVarBonusTrackArr`, `gGameCurChamp_arr`; modulemenu.cpp's `gGameShowRecords_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `gGameShowRecords_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
 
 `tools/unused_decls.py FILE...` lists the declarations a file no longer uses once its
 declarations have moved to headers: one-line prototypes and externs whose name the file doesn't

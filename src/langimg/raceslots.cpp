@@ -85,9 +85,9 @@ extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
 extern char gLevelFileName;
 extern int gRaceSlots;
-extern int gGameP1Bike_28 asm("gGameP1Bike");
-extern int gGameSeats_28 asm("gGameSeats"); // ReplayDemoSeats, declared small
-extern int gGameEntryOrder_29 __asm__(
+extern int gGameP1BikeSmall asm("gGameP1Bike");
+extern int gGameSeatsSmall asm("gGameSeats"); // ReplayDemoSeats, declared small
+extern int gGameEntryOrderSmall __asm__(
     "gGameEntryOrder"); // ReplayDemoWords, declared small
 extern int gSettingsCurTrack_la __asm__(
     "gSettingsCurTrack"); // declared small: its address one la
@@ -130,11 +130,11 @@ char *Mr3LevelFileName(int i, int x, int f) {
 
 // The eleven classes, copied as one (the original's copy of its array: a
 // wrapper for the copy only, so it stays here)
-struct SdfClasses28 {
+struct SdfClassList {
   SdfClass m_e[11];
 };
 // A string of n bytes, copied as a block (byte-aligned: lwl/lwr)
-template <int N> struct Str28 {
+template <int N> struct Chars {
   char m_c[N];
 };
 extern char gCanimVertexClassName[], gCanimSideClassName[],
@@ -144,26 +144,22 @@ extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
     gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
-void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
 // CobjetMotoHumain's constructor (bike.h's other declarations clash with
-// this file's)
-CobjetMotoHumain *
-MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHumain");
-void memset28(void *p, int c, unsigned int n) asm("memset");
+// this file's), on its storage, giving the Cobjet it is
+Cobjet *MotoHumainInit(void *b) __asm__("__16CobjetMotoHumain");
+void memsetVoid(void *p, int c, unsigned int n) asm("memset");
 }
 
-// The object deleted through its vtable vt (entry 1, the destructor, with the
-// in-charge flags)
-#define DEL28(o, vt)                                                           \
-  if (o) {                                                                     \
-    ((void (*)(void *, int))(vt)[1].m_func)((char *)(o) + (vt)[1].m_delta, 3); \
-  }
-#define CLS28(e, s, n, v)                                                      \
+// A class's entry, its name copied as n bytes and the rest cleared: a macro,
+// as an inline function keeps a temporary (the frame grows by 8, checked);
+// memsetVoid, memset declared void, for the tail's clear (the original's
+// $v0/$v1, below)
+#define SET_CLASS_ENTRY(e, s, n, v)                                            \
   memset(&(e), 0, sizeof(SdfClass));                                           \
-  *(Str28<n> *)(e).m_name = *(Str28<n> *)(s);                                  \
-  memset28((e).m_name + (n), 0, 0x20 - (n));                                   \
+  *(Chars<n> *)(e).m_name = *(Chars<n> *)(s);                                  \
+  memsetVoid((e).m_name + (n), 0, 0x20 - (n));                                 \
   (e).m_vtable = (int)(v);
 
 /* The class names are byte copies from the strings in .data plus memsets
@@ -179,13 +175,13 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
 /* The level's loader: each class's vtable taken from a made object (then
  * deleted), the 51 variables it may set, and the level read. */
 int RaceSlots::Load() {
-  SdfClasses28 cls;
+  SdfClassList cls;
   int ok = 0;
   u8 *a =
       (u8 *)m_modules[0]; // the modules made: the race's and the game menu's
   u8 *b = (u8 *)m_modules[1];
 
-  VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, gGameTwoPlayers));
+  VrmLoad(Mr3VrmFileName(gGameTrack, gGameMode, gGameTwoPlayers));
   func_800200E4();
   RaceLoadSounds();
   Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
@@ -198,7 +194,7 @@ int RaceSlots::Load() {
     Cobjet *o5;
     CobjetHud *o6;
     CobjetCameraMotion *o7;
-    CobjetMotoHumain *o8;
+    Cobjet *o8;
     CobjetVFonts *o9;
     Cobjet2dVFonts *o10;
 
@@ -214,7 +210,7 @@ int RaceSlots::Load() {
       o6 = p;
     }
     o7 = new CobjetCameraMotion;
-    o8 = MotoHumainInit((CobjetMotoHumain *)__builtin_new(0x5D4));
+    o8 = MotoHumainInit(__builtin_new(0x5D4));
     {
       CobjetVFonts *p = (CobjetVFonts *)__builtin_new(0x5C);
 
@@ -227,7 +223,7 @@ int RaceSlots::Load() {
     {
       Cobjet2dVFonts *p = (Cobjet2dVFonts *)__builtin_new(0x14);
 
-      CNameCtor28(p);
+      new (p) CName;
       p->m_vtable = gCobjet2dVFontsVtable;
       p->m_colour = 0;
       p->m_text = 0;
@@ -235,32 +231,41 @@ int RaceSlots::Load() {
     }
     o11 = new CobjetLightMotion;
     {
-      SdfClasses28 t;
+      SdfClassList t;
 
-      CLS28(t.m_e[0], gCanimVertexClassName, 12, CANIM_VTABLE(o1));
-      CLS28(t.m_e[1], gCanimSideClassName, 10, CANIM_VTABLE(o3));
-      CLS28(t.m_e[2], gCanimMoveClassName, 10, CANIM_VTABLE(o2));
-      CLS28(t.m_e[3], gCanimMoveCameraClassName, 16, CANIM_VTABLE(o4));
-      CLS28(t.m_e[4], gCobjetClassName, 7, COBJET_VTABLE(o5));
-      CLS28(t.m_e[5], gCobjetHudClassName, 10, COBJET_VTABLE(o6));
-      CLS28(t.m_e[6], gCobjetCameraMotionClassName, 19, COBJET_VTABLE(o7));
-      CLS28(t.m_e[7], gCobjetMotoHumainClassName, 17, COBJET_VTABLE(o8));
-      CLS28(t.m_e[8], gCobjetVFontsClassName, 13, COBJET_VTABLE(o9));
-      CLS28(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vtable);
-      CLS28(t.m_e[10], gCobjetLightMotionClassName, 18, COBJET_VTABLE(o11));
+      SET_CLASS_ENTRY(t.m_e[0], gCanimVertexClassName, 12, CANIM_VTABLE(o1));
+      SET_CLASS_ENTRY(t.m_e[1], gCanimSideClassName, 10, CANIM_VTABLE(o3));
+      SET_CLASS_ENTRY(t.m_e[2], gCanimMoveClassName, 10, CANIM_VTABLE(o2));
+      SET_CLASS_ENTRY(t.m_e[3], gCanimMoveCameraClassName, 16,
+                      CANIM_VTABLE(o4));
+      SET_CLASS_ENTRY(t.m_e[4], gCobjetClassName, 7, COBJET_VTABLE(o5));
+      SET_CLASS_ENTRY(t.m_e[5], gCobjetHudClassName, 10, COBJET_VTABLE(o6));
+      SET_CLASS_ENTRY(t.m_e[6], gCobjetCameraMotionClassName, 19,
+                      COBJET_VTABLE(o7));
+      SET_CLASS_ENTRY(t.m_e[7], gCobjetMotoHumainClassName, 17,
+                      COBJET_VTABLE(o8));
+      SET_CLASS_ENTRY(t.m_e[8], gCobjetVFontsClassName, 13, COBJET_VTABLE(o9));
+      SET_CLASS_ENTRY(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vtable);
+      SET_CLASS_ENTRY(t.m_e[10], gCobjetLightMotionClassName, 18,
+                      COBJET_VTABLE(o11));
       cls = t;
     }
-    DEL28(o1, ((VtEntry *)CANIM_VTABLE(o1)));
-    DEL28(o3, ((VtEntry *)CANIM_VTABLE(o3)));
-    DEL28(o2, ((VtEntry *)CANIM_VTABLE(o2)));
-    DEL28(o4, ((VtEntry *)CANIM_VTABLE(o4)));
-    DEL28(o5, COBJET_VTABLE(o5));
-    DEL28(o6, COBJET_VTABLE(o6));
-    DEL28(o7, COBJET_VTABLE(o7));
-    DEL28(o8, COBJET_VTABLE(o8));
-    DEL28(o9, COBJET_VTABLE(o9));
-    DEL28(o10, ((VtEntry *)o10->m_vtable));
-    DEL28(o11, COBJET_VTABLE(o11));
+    delete o1;
+    delete o3;
+    delete o2;
+    delete o4;
+    delete o5;
+    delete o6;
+    delete o7;
+    delete o8;
+    delete o9;
+    // through its own vtable, at 8 (its base's, not modelled: cobjet.h)
+    if (o10) {
+      VtEntry *vt = (VtEntry *)o10->m_vtable;
+
+      ((void (*)(void *, int))vt[1].m_func)((char *)o10 + vt[1].m_delta, 3);
+    }
+    delete o11;
   }
   {
     void *vars[51] = {
@@ -366,10 +371,10 @@ int RaceSettingsRestore(DemoHeader *s) {
     r = 1;
     gGameDifficulty = s->m_difficulty;
     gGameAiSkill = s->m_aiSkill;
-    gGameP1Bike_28 = (s8)s->m_seats.m_seat[0].m_colour;
+    gGameP1BikeSmall = (s8)s->m_seats.m_seat[0].m_colour;
     gGameSeatBikes = s->m_seats.m_seat[0].m_bike;
-    *(ReplayDemoSeats *)&gGameSeats_28 = s->m_seats;
-    *(ReplayDemoWords *)&gGameEntryOrder_29 = s->m_2C;
+    *(ReplayDemoSeats *)&gGameSeatsSmall = s->m_seats;
+    *(ReplayDemoWords *)&gGameEntryOrderSmall = s->m_2C;
   }
   return r;
 }
@@ -384,7 +389,7 @@ int DemoStart(int k) {
   gGameTwoPlayers = 0;
   gGameDifficulty = 0;
   gGameAiSkill = 0;
-  gGameP1Bike_28 = 0;
+  gGameP1BikeSmall = 0;
   gGameSeatBikes = 0;
   gRaceArgs = 0;
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, &gRaceSlots, 0x10,
@@ -410,7 +415,7 @@ extern int gSettingsGameModes[2] __asm__("gSettingsGameMode");
  * as bases, so they don't conflict. The index is added first, so its shift
  * is expanded before the table's address: sched2 then keeps the two in that
  * order, the shift after gGameDifficulty's store and the address after
- * gGameP1Bike_28's (the stores that free their registers). */
+ * gGameP1BikeSmall's (the stores that free their registers). */
 int RaceSettingsFromMenu(void) {
   GameSettings *t = (GameSettings *)&gGameSettingsSmall;
   int a = t->m_difficulty;
@@ -422,7 +427,7 @@ int RaceSettingsFromMenu(void) {
   *(volatile int *)&gGameDemo = 0;
   *(volatile int *)&gGameRetries = 0;
   *(volatile int *)&gGameDifficulty = a;
-  *(volatile int *)&gGameP1Bike_28 = b;
+  *(volatile int *)&gGameP1BikeSmall = b;
   *(volatile int *)&gGameP2Bike_la = c;
   *(volatile int *)&gGameSeatBikes = d;
   *(volatile int *)&gGameTwoPlayers = k;
@@ -505,7 +510,7 @@ int RaceChooseTrack(void) {
     if (gGameBonus == -1) {
       gGameTrack = e->m_tracks[c->m_race];
       gGameBike = l->m_stages[c->m_stage].m_bike;
-      gGameP1Bike_28 = gGameSeatBikes;
+      gGameP1BikeSmall = gGameSeatBikes;
       gGameAiSkill = e->m_settings[gGameDifficulty][c->m_race];
     } else {
       switch (gGameBonus) {
@@ -532,7 +537,7 @@ int RaceChooseTrack(void) {
         break;
       }
       GameModeForTrack(gGameTrack, 0);
-      gGameP1Bike_28 = 0;
+      gGameP1BikeSmall = 0;
       gGameSeatBikes = 0;
       gGameBike = 0;
       gGameAiSkill = 0;
@@ -543,7 +548,7 @@ int RaceChooseTrack(void) {
 
     gGameTrack = k->m_track;
     gGameBike = k->m_bike;
-    gGameSeatBikes = gGameP1Bike_28 = k->m_p1Bike;
+    gGameSeatBikes = gGameP1BikeSmall = k->m_p1Bike;
     gGameLaps = k->m_laps;
     gGameAiCount = k->m_aiCount;
     gGameAiSkill = k->m_aiSkill[gGameDifficulty];
@@ -557,15 +562,15 @@ int RaceChooseTrack(void) {
     }
     if (!gGameMode) {
       gGameTrack = 13;
-      gGameP1Bike_28 = 0;
+      gGameP1BikeSmall = 0;
     } else if (gGameMode == 2) {
-      gGameP1Bike_28 = 0;
+      gGameP1BikeSmall = 0;
       gGameTrack = t->m_curTrack[3];
     } else if (gGameMode == ok) {
-      gGameP1Bike_28 = 0;
+      gGameP1BikeSmall = 0;
       gGameTrack = t->m_curTrack[4];
     } else if (gGameMode == 3) {
-      gGameP1Bike_28 = 0;
+      gGameP1BikeSmall = 0;
       gGameTrack = t->m_curTrack[2];
     } else {
       gGameTrack =
@@ -628,7 +633,7 @@ int RaceStart(void) {
 int gMr3BufferSizes = 0;
 char gLevelFileFormat[] = "Data\\Final\\%s%s%s_P%c.sdf";
 char gLevelSuffix2[] = "2";
-int gEmptySuffix_def __asm__("gEmptySuffix") = 0;
+char gEmptySuffix[4] = "";
 char gCanimVertexClassName[] = "CanimVertex";
 char gCanimSideClassName[] = "CanimSide";
 char gCanimMoveClassName[] = "CanimMove";
@@ -641,52 +646,25 @@ char gCobjetVFontsClassName[] = "CobjetVFonts";
 char gCobjet2dVFontsClassName[] = "Cobjet2dVFonts";
 char gCobjetLightMotionClassName[] = "CobjetLightMotion";
 // clang-format off
-int gTrackMemBudgets_def[270] __asm__("gTrackMemBudgets") = {
-    0x264C26C0, 0x26C026C0, 0x000101A8, 0x03200320, 0x000100BA, 0x01900190,
-    0x00000000, 0x00000000, 0x00010017, 0x00460046, 0x00019778, 0x00000001,
-    0x00015FB4, 0x00018690, 0x00000001, 0x264C26C0, 0x26C026C0, 0x000105B6,
-    0x01E001CE, 0x0001010C, 0x007A0091, 0x00000000, 0x00000000, 0x000100EE,
-    0x0046003F, 0x00011458, 0x00000001, 0x00014C68, 0x0000FA60, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x00010578, 0x03200320, 0x000104B0, 0x01900190,
-    0x00000000, 0x00000000, 0x000100BA, 0x00500050, 0x00014C08, 0x00000001,
-    0x00017318, 0x00017318, 0x00000001, 0x264C26C0, 0x26C026C0, 0x0001048C,
-    0x03200320, 0x0001016C, 0x01900190, 0x00000000, 0x00000000, 0x0001002E,
-    0x00500050, 0x00014BCC, 0x00000001, 0x00017318, 0x00017318, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x00010608, 0x04D20475, 0x00010112, 0x01B600B7,
-    0x00000000, 0x00000000, 0x00010100, 0x005C003F, 0x000108E0, 0x00000001,
-    0x0001166C, 0x000131F8, 0x00000001, 0x264C26C0, 0x26C026C0, 0x000103E4,
-    0x029D0124, 0x0001036C, 0x01CD011A, 0x00000000, 0x00000000, 0x00010125,
-    0x008F0054, 0x00011878, 0x00000001, 0x00015FB4, 0x00015FB4, 0x00000001,
-    0x000026C0, 0x26C026C0, 0x000006DA, 0x01BF0475, 0x00000112, 0x005400B7,
-    0x00000000, 0x00000000, 0x0000014B, 0x0036003F, 0x000108E0, 0x00000000,
-    0x0001166C, 0x0000B8D8, 0x00000001, 0x264C26C0, 0x26C026C0, 0x000105DC,
-    0x0248028E, 0x00010352, 0x0019001A, 0x00000000, 0x00000000, 0x00010106,
-    0x0021003D, 0x00017318, 0x00000001, 0x00013FD0, 0x000134B4, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x000105C1, 0x0402032C, 0x00010167, 0x00B20096,
-    0x00000000, 0x00000000, 0x00010088, 0x003D0039, 0x0000EFF4, 0x00000001,
-    0x00017014, 0x00017078, 0x00000001, 0x264C26C0, 0x26C026C0, 0x000105B6,
-    0x04D20475, 0x000100F2, 0x00B200B7, 0x00000000, 0x00000000, 0x0001007E,
-    0x0046003F, 0x0000D9F4, 0x00000001, 0x0001166C, 0x00010384, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x000106DC, 0x04D204E5, 0x000101F9, 0x008E00B7,
-    0x00000000, 0x00000000, 0x00010064, 0x0046003F, 0x00012D6C, 0x00000001,
-    0x0001166C, 0x0000E7B8, 0x00000001, 0x000026C0, 0x26C026C0, 0x00000252,
-    0x017A0154, 0x000004EE, 0x0394033B, 0x00000000, 0x00000000, 0x000100C8,
-    0x0064006E, 0x00017250, 0x00000001, 0x0001F958, 0x000186A0, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x000103E8, 0x0334035D, 0x0001035F, 0x028A033B,
-    0x00000000, 0x00000000, 0x000100C8, 0x00780078, 0x00016184, 0x00000001,
-    0x0001F958, 0x000186A0, 0x00000001, 0x264C26C0, 0x26C026C0, 0x00010EA2,
-    0x02EE02EE, 0x00010302, 0x01CE0238, 0x00000000, 0x00000000, 0x00010259,
-    0x006F009C, 0x000121D4, 0x00000001, 0x00014C08, 0x00014C08, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x000103D0, 0x01620162, 0x0001006E, 0x00340034,
-    0x00000000, 0x00000000, 0x00010075, 0x00200020, 0x0000F26C, 0x00000001,
-    0x00011F40, 0x00011F40, 0x00000001, 0x264C26C0, 0x26C026C0, 0x00010708,
-    0x03200320, 0x000100F4, 0x01900190, 0x00000000, 0x00000000, 0x00010106,
-    0x00460046, 0x00011170, 0x00000001, 0x00014C08, 0x00014C08, 0x00000001,
-    0x264C26C0, 0x26C026C0, 0x00010672, 0x03E802E0, 0x00010000, 0x00A80085,
-    0x00000000, 0x00000000, 0x000101B9, 0x00F80082, 0x0000CF08, 0x00000001,
-    0x0000C86C, 0x0000A288, 0x00000001, 0x264C26C0, 0x26C026C0, 0x00010672,
-    0x03D702E0, 0x000100B4, 0x00A60085, 0x00000000, 0x00000000, 0x00010122,
-    0x00A70082, 0x0000EA60, 0x00000001, 0x0000C86C, 0x0000A288, 0x00000001,
+TrackMemBudget gTrackMemBudgets[18] = {
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {424, 1, 800, 800}, {186, 1, 400, 400}, {0, 0, 0, 0}, {23, 1, 70, 70}, {104312, 1, 90036, 99984}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1462, 1, 462, 480}, {268, 1, 145, 122}, {0, 0, 0, 0}, {238, 1, 63, 70}, {70744, 1, 85096, 64096}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1400, 1, 800, 800}, {1200, 1, 400, 400}, {0, 0, 0, 0}, {186, 1, 80, 80}, {85000, 1, 95000, 95000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1164, 1, 800, 800}, {364, 1, 400, 400}, {0, 0, 0, 0}, {46, 1, 80, 80}, {84940, 1, 95000, 95000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1544, 1, 1141, 1234}, {274, 1, 183, 438}, {0, 0, 0, 0}, {256, 1, 63, 92}, {67808, 1, 71276, 78328}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {996, 1, 292, 669}, {876, 1, 282, 461}, {0, 0, 0, 0}, {293, 1, 84, 143}, {71800, 1, 90036, 90036}, 1},
+    {{0xC0, 0x26, 0x00, 0x00, 0xC0, 0x26, 0xC0, 0x26}, {1754, 0, 1141, 447}, {274, 0, 183, 84}, {0, 0, 0, 0}, {331, 0, 63, 54}, {67808, 0, 71276, 47320}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1500, 1, 654, 584}, {850, 1, 26, 25}, {0, 0, 0, 0}, {262, 1, 61, 33}, {95000, 1, 81872, 79028}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1473, 1, 812, 1026}, {359, 1, 150, 178}, {0, 0, 0, 0}, {136, 1, 57, 61}, {61428, 1, 94228, 94328}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1462, 1, 1141, 1234}, {242, 1, 183, 178}, {0, 0, 0, 0}, {126, 1, 63, 70}, {55796, 1, 71276, 66436}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1756, 1, 1253, 1234}, {505, 1, 183, 142}, {0, 0, 0, 0}, {100, 1, 63, 70}, {77164, 1, 71276, 59320}, 1},
+    {{0xC0, 0x26, 0x00, 0x00, 0xC0, 0x26, 0xC0, 0x26}, {594, 0, 340, 378}, {1262, 0, 827, 916}, {0, 0, 0, 0}, {200, 1, 110, 100}, {94800, 1, 129368, 100000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1000, 1, 861, 820}, {863, 1, 827, 650}, {0, 0, 0, 0}, {200, 1, 120, 120}, {90500, 1, 129368, 100000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {3746, 1, 750, 750}, {770, 1, 568, 462}, {0, 0, 0, 0}, {601, 1, 156, 111}, {74196, 1, 85000, 85000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {976, 1, 354, 354}, {110, 1, 52, 52}, {0, 0, 0, 0}, {117, 1, 32, 32}, {62060, 1, 73536, 73536}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1800, 1, 800, 800}, {244, 1, 400, 400}, {0, 0, 0, 0}, {262, 1, 70, 70}, {70000, 1, 85000, 85000}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1650, 1, 736, 1000}, {0, 1, 133, 168}, {0, 0, 0, 0}, {441, 1, 130, 248}, {53000, 1, 51308, 41608}, 1},
+    {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {1650, 1, 736, 983}, {180, 1, 133, 166}, {0, 0, 0, 0}, {290, 1, 130, 167}, {60000, 1, 51308, 41608}, 1},
 };
 // clang-format on
 char gMemUsedFormat[] = "Mem. Used: %d ko\n";
@@ -1040,18 +1018,6 @@ void CNamedDelete(Cobjet2dVFonts *o, int f) {
   CNameDtor29(o, f);
 }
 
-// The two slots owners' vtables' entries, the methods by their symbols (a
-// table can't take a method's address as a function)
-int RaceSlotsLoadVt(RaceSlots *o) asm("Load__9RaceSlots");
-int RaceSlotsStartVt(RaceSlots *o) asm("Start__9RaceSlots");
-int RaceSlotsStopVt(RaceSlots *o) asm("Stop__9RaceSlots");
-int RaceSlotsEndVt(RaceSlots *o) asm("End__9RaceSlots");
-int ModuleSlotsOwnerLoadVt(ModuleSlotsOwner *o) asm("Load__16ModuleSlotsOwner");
-int ModuleSlotsOwnerStartVt(ModuleSlotsOwner *o) asm(
-    "Start__16ModuleSlotsOwner");
-int ModuleSlotsOwnerStopVt(ModuleSlotsOwner *o) asm("Stop__16ModuleSlotsOwner");
-int ModuleSlotsOwnerEndVt(ModuleSlotsOwner *o) asm("End__16ModuleSlotsOwner");
-
 /* The file's vtables, its last data (0x800C6488): the race's slots owner's
  * (gRaceSlots: the modules runner calls entry 1 before it adds the race's
  * modules, the level loaded; 2 once they're added; 3 before they're removed; 4
@@ -1061,10 +1027,10 @@ int ModuleSlotsOwnerEndVt(ModuleSlotsOwner *o) asm("End__16ModuleSlotsOwner");
 extern "C" {
 // clang-format off
 VtEntry gRaceSlotsVtable_def[5] __asm__("_vt.9RaceSlots") = {
-    VT_NONE, VT_FUNC(RaceSlotsLoadVt), VT_FUNC(RaceSlotsStartVt), VT_FUNC(RaceSlotsStopVt), VT_FUNC(RaceSlotsEndVt),
+    VT_NONE, VT_FUNC(&RaceSlots::Load), VT_FUNC(&RaceSlots::Start), VT_FUNC(&RaceSlots::Stop), VT_FUNC(&RaceSlots::End),
 };
 VtEntry gModuleSlotsOwnerVtable_def[5] __asm__("_vt.16ModuleSlotsOwner") = {
-    VT_NONE, VT_FUNC(ModuleSlotsOwnerLoadVt), VT_FUNC(ModuleSlotsOwnerStartVt), VT_FUNC(ModuleSlotsOwnerStopVt), VT_FUNC(ModuleSlotsOwnerEndVt),
+    VT_NONE, VT_FUNC(&ModuleSlotsOwner::Load), VT_FUNC(&ModuleSlotsOwner::Start), VT_FUNC(&ModuleSlotsOwner::Stop), VT_FUNC(&ModuleSlotsOwner::End),
 };
 VtEntry gCobjetVFontsVtable_def[2] __asm__("_vt.12CobjetVFonts") = {VT_NONE, VT_FUNC(CobjetVFontsDelete)};
 VtEntry gCobjetHudVtable_def[2] __asm__("_vt.9CobjetHud") = {VT_NONE, VT_FUNC(CobjetHudDelete)};

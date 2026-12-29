@@ -26,15 +26,13 @@
 #include "langimg/screen.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
+#include "langimg/skidmark.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
 #include "langimg/vtable.h"
 #include "langimg/world.h"
 #include "match.h"
 
-// HudSprite's constructor by its symbol, for the module's signs (Mr3Part, a
-// sprite's layout) made in place
-HudSprite *HudSpriteCtor28(HudSprite *o) asm("__9HudSprite");
 #include "psyq.h"
 
 extern "C" {
@@ -82,7 +80,7 @@ CModuleMr3::CModuleMr3() {
 
     i = 1;
     do {
-      HudSpriteCtor28((HudSprite *)e);
+      new (e) HudSprite;
       e++;
     } while (--i != -1);
   }
@@ -239,7 +237,7 @@ int CModuleMr3::DisplayOff() {
  * (docs/matching/issue-28-langimg-chunk27.md). */
 
 // a / b, for constants the original divides at run time
-static inline int Ratio27(int a, int b) { return a / b; }
+static inline int Ratio(int a, int b) { return a / b; }
 
 /* The race set up on its stage: the tiles' ids, the voices' banks, the
  * racers' lights and the cameras' fog. */
@@ -318,9 +316,9 @@ int CModuleMr3::Attach(int f) {
       CameraLens *t = &g->Get(bc[n])->m_lens;
 
       if (gWidescreen) {
-        t->m_aspectScale = Ratio27(0x30000, 36);
+        t->m_aspectScale = Ratio(0x30000, 36);
       } else {
-        t->m_aspectScale = Ratio27(0xC000, 12);
+        t->m_aspectScale = Ratio(0xC000, 12);
       }
     }
     {
@@ -379,9 +377,9 @@ int CModuleMr3::Attach(int f) {
  * a word the old chunk_28 reads, the skid marks and the race module (gRace,
  * mr3.h), which most of the game reads. This file's: its first data, before the
  * colours. */
-int D_800C5E0C_def __asm__("D_800C5E0C") = 0;
-int gSkidMarks_def __asm__("gSkidMarks") = 0;
-int gRace_def __asm__("gRace") = 0;
+int D_800C5E0C = 0;
+SkidMarks *gSkidMarks = 0;
+CModuleMr3 *gRace = 0;
 
 /* The old chunk_28's head: from CModuleMr3::Detach to CModuleMr3StaticInit, the
  * file's static initializer. Its data follows the three words above
@@ -394,7 +392,7 @@ extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
-extern int gBikeSuffix;
+extern char *gBikeSuffix;
 extern char gVrmFileFormat[];
 
 void CModuleMr3::Detach() {
@@ -468,7 +466,7 @@ void CModuleMr3::Destroy() {
 
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
-char *Mr3VrmFileName(int i) {
+char *Mr3VrmFileName(int i, int, int) {
   sprintf(&gTextBuf, gVrmFileFormat,
           *(char **)((u8 *)&gTrackShortNames + (i << 2)), gBikeSuffix);
   return &gTextBuf;
@@ -496,10 +494,6 @@ void CModuleMr3StaticFini(void) {
   }
 }
 
-// WorldView's constructor by its symbol: the views are built in place by the
-// static objects' counter below
-WorldView *WorldViewCtor26(WorldView *v) asm("__9WorldView");
-
 /* The static objects constructed, the first time. */
 void CModuleMr3StaticInit(void) {
   if (++gReplayPathPlayedUsers == 1) {
@@ -513,7 +507,7 @@ void CModuleMr3StaticInit(void) {
     int i;
 
     for (i = 1; i != -1; i--) {
-      WorldViewCtor26(p);
+      new (p) WorldView;
       p++;
     }
   }
@@ -527,71 +521,44 @@ void CModuleMr3StaticInit(void) {
  * files, the class table's names, the screens' layouts and two strings. */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int gBikeSuffixNone = 0;
-int *gBikeSuffix_def __asm__("gBikeSuffix") = &gBikeSuffixNone;
+char *gBikeSuffix = (char *)&gBikeSuffixNone;
 char gCModuleMr3Name[] = "CModuleMr3";
 char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
-// The entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void Vt28Setup() __asm__("Setup__10CModuleMr3");
-void Vt28Start() __asm__("Start__10CModuleMr3P11Mr3RaceArgs");
-void Vt28Draw() __asm__("Draw__10CModuleMr3");
-void Vt28Frame() __asm__("Frame__10CModuleMr3");
-void Vt28Stop() __asm__("Stop__10CModuleMr3");
-void Vt28Destroy() __asm__("Destroy__10CModuleMr3");
-void Vt28DisplayOn() __asm__("DisplayOn__10CModuleMr3");
-void Vt28DisplayOff() __asm__("DisplayOff__10CModuleMr3");
-void Vt28Attach() __asm__("Attach__10CModuleMr3i");
-void Vt28Detach() __asm__("Detach__10CModuleMr3");
-void Vt28SetupRace() __asm__("SetupRace__10CModuleMr3P11Mr3RaceArgs");
-void Vt28FreeBikes() __asm__("FreeBikes__10CModuleMr3");
+// The entries: the methods' addresses; the destructor by its symbol, as C++
+// can't take a destructor's address
 extern "C" {
-void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
-void Vt28SetActive() __asm__("SetActive__7CModulei");
-void Vt28SetVisible() __asm__("SetVisible__7CModulei");
-void CModuleTakeInput() __asm__("TakeInput__7CModulei");
-
-// The entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void CModuleEntry8Vt() asm("Entry8__7CModule");
-void CModuleEntry9Vt() asm("Entry9__7CModule");
-void CModuleEntry10Vt() asm("Entry10__7CModule");
-void CModuleEntry11Vt() asm("Entry11__7CModule");
-void CModuleEntry12Vt() asm("Entry12__7CModule");
-void CModuleEntry13Vt() asm("Entry13__7CModule");
-void CModuleEntry14Vt() asm("Entry14__7CModule");
-void CModuleEntry16Vt() asm("Entry16__7CModule");
-void CModuleEntry17Vt() asm("Entry17__7CModule");
-void CModuleTakeInputVt() asm("TakeInput__7CModulei");
-VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
-    VT_NONE,
-    VT_FUNC(Vt28Mr3Delete),
-    VT_FUNC(Vt28Setup),
-    VT_FUNC(Vt28Start),
-    VT_FUNC(Vt28Draw),
-    VT_FUNC(Vt28Frame),
-    VT_FUNC(Vt28Stop),
-    VT_FUNC(Vt28Destroy),
-    VT_FUNC(CModuleEntry8Vt),
-    VT_FUNC(CModuleEntry9Vt),
-    VT_FUNC(CModuleEntry10Vt),
-    VT_FUNC(CModuleEntry11Vt),
-    VT_FUNC(CModuleEntry12Vt),
-    VT_FUNC(CModuleEntry13Vt),
-    VT_FUNC(CModuleEntry14Vt),
-    VT_FUNC(Mr3Entry15),
-    VT_FUNC(CModuleEntry16Vt),
-    VT_FUNC(CModuleEntry17Vt),
-    VT_FUNC(Vt28DisplayOn),
-    VT_FUNC(Vt28DisplayOff),
-    VT_FUNC(Vt28Attach),
-    VT_FUNC(Vt28Detach),
-    VT_FUNC(Vt28SetActive),
-    VT_FUNC(Vt28SetVisible),
-    VT_FUNC(CModuleTakeInputVt),
-    VT_FUNC(Vt28SetupRace),
-    VT_FUNC(Vt28FreeBikes),
-};
+void CModuleMr3DeleteVt() __asm__("_._10CModuleMr3");
 }
+
+VtEntry gCModuleMr3Vtable[27] = {
+    VT_NONE,
+    VT_FUNC(CModuleMr3DeleteVt),
+    VT_FUNC(&CModuleMr3::Setup),
+    VT_FUNC(&CModuleMr3::Start),
+    VT_FUNC(&CModuleMr3::Draw),
+    VT_FUNC(&CModuleMr3::Frame),
+    VT_FUNC(&CModuleMr3::Stop),
+    VT_FUNC(&CModuleMr3::Destroy),
+    VT_FUNC(&CModule::Entry8),
+    VT_FUNC(&CModule::Entry9),
+    VT_FUNC(&CModule::Entry10),
+    VT_FUNC(&CModule::Entry11),
+    VT_FUNC(&CModule::Entry12),
+    VT_FUNC(&CModule::Entry13),
+    VT_FUNC(&CModule::Entry14),
+    VT_FUNC(Mr3Entry15),
+    VT_FUNC(&CModule::Entry16),
+    VT_FUNC(&CModule::Entry17),
+    VT_FUNC(&CModuleMr3::DisplayOn),
+    VT_FUNC(&CModuleMr3::DisplayOff),
+    VT_FUNC(&CModuleMr3::Attach),
+    VT_FUNC(&CModuleMr3::Detach),
+    VT_FUNC(&CModule::SetActive),
+    VT_FUNC(&CModule::SetVisible),
+    VT_FUNC(&CModule::TakeInput),
+    VT_FUNC(&CModuleMr3::SetupRace),
+    VT_FUNC(&CModuleMr3::FreeBikes),
+};
 
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
  * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two
@@ -605,11 +572,11 @@ extern "C" {
 char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
 int gWorldViewsUsers_def asm("gWorldViewsUsers");
 int gReplayPathRecordedUsers_def asm("gReplayPathRecordedUsers");
-int D_800CAFB0_def[2] asm("D_800CAFB0");
+int D_800CAFB0[2];
 // storage only (as the paths'): CModuleMr3StaticInit constructs the views
 char gWorldViews_def[2 * sizeof(WorldView)] asm("gWorldViews");
 char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
-int D_800CB1B8_def asm("D_800CB1B8");
+int D_800CB1B8;
 int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
 __asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
