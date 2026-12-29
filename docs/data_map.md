@@ -301,7 +301,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   developers' pad layer's (`lib/psyq/langimg/input/`), libpad's, libcard's,
   the libraries' commons (docs/libraries.md, "Commons") and the heap's
   `.bss` (`lib/psyq/src/heap/heap.h`) among them.
-- The vtables are data tables, not GCC's (docs/decomp.md, "Vtables").
+- The vtables are GCC's, in each file's data after its other data (docs/decomp.md, "Vtables").
 
 ## .data and .sdata
 

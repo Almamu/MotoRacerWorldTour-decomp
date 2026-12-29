@@ -52,6 +52,15 @@ Takes maspsx's arguments, and these:
   it (the Makefile's langimg_MASPSXFLAGS) but those whose data is before
   the small data, the CD audio library (cdaudio.cpp) and the -G0 files (--space-to-bss).
 
+- Vtables in the data (with --data-as-sdata). GCC writes a vtable
+  (`_vt.<class>`) at the end of the file in .rdata, as it does a jump
+  table; the original's -G8 objects have theirs in their data, after the
+  file's other data, aligned to 4 (GCC aligns them to 8, the original's
+  are 4 off 8 from `_vt.8MotoBase`, 0x800C766C), and only the -G0
+  display's in .rodata. So a vtable GCC puts in .rdata is written in .data
+  (then .sdata), aligned to 4; the jump tables stay (docs/decomp.md,
+  "Vtables").
+
 - Uninitialized globals in .sbss (with --data-as-sdata). GCC writes a
   C++ global without an initializer (`int x;`) as data, `.space` and no
   value, at the end of the file in definition order; `int x = 0;` is a
@@ -186,6 +195,37 @@ def space_to_sbss(text, bss=".sbss"):
     return "\n".join(out)
 
 
+def vtables_to_data(text):
+    """--data-as-sdata: GCC's vtables (`_vt.` labels in .rdata) written in
+    .data, the section put back after them for anything else in .rdata."""
+    lines = text.split("\n")
+    out, section, moved = [], None, False
+    for line in lines:
+        s = line.strip()
+        if re.match(r"^\.(text|data|rdata|sdata|bss|sbss|section)\b", s):
+            section = s.split()[0] if not s.startswith(".section") else s.split()[1].rstrip(",")
+            moved = False
+        m = DATA_LABEL.match(s)
+        if m and section == ".rdata":
+            vt = m.group(1).startswith("_vt.")
+            if vt != moved:
+                # the section changes before the label's .globl and .align
+                k = len(out)
+                while k and re.match(r"^\s*\.(align|globl)\b", out[k - 1]):
+                    k -= 1
+                out.insert(k, "\t.data" if vt else "\t.rdata")
+                moved = vt
+            if vt:
+                # aligned to 4, not GCC's 8: the original's are 4 apart from 8
+                # where their file's data is (_vt.8MotoBase at 0x800C766C)
+                k = len(out)
+                while k and re.match(r"^\s*\.(align|globl)\b", out[k - 1]):
+                    k -= 1
+                    out[k] = re.sub(r"^(\s*\.align\s+)3$", r"\g<1>2", out[k])
+        out.append(line)
+    return "\n".join(out)
+
+
 def preprocess_lines(self):
     preprocess(self)
     externs = {s for s in SDATA_DEFINED if ONLY_EXTERNS is None or s in ONLY_EXTERNS}
@@ -297,6 +337,7 @@ if "--no-frame-info" in sys.argv:
 DATA_AS_SDATA = "--data-as-sdata" in sys.argv
 if DATA_AS_SDATA:
     sys.argv.remove("--data-as-sdata")
+    text = vtables_to_data(text)
     sdata_to_data(text)
     text = space_to_sbss(text, ".bss" if "-G0" in sys.argv else ".sbss")
     text = re.sub(r"^(\s*)\.sdata\s*$", r"\1.data", text, flags=re.M)

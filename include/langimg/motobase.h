@@ -9,10 +9,6 @@
 #include "langimg/vector.h"
 #include "psyq.h"
 
-// The bikes' vtables are VtEntry tables in their files (docs/decomp.md,
-// "Vtables"), so GCC doesn't emit them from these classes.
-#pragma interface
-
 /* A bike's base class (chunk_41, from its constructor to MatRotationSV
  * (0x80064310); docs/source_files.md), MotoBase being a placeholder name: the
  * game's class table names only CobjetMotoHumain (bike.h), one of the two
