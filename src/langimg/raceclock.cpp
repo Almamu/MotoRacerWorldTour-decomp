@@ -22,10 +22,6 @@ extern "C" {
 
 extern char gMr3ReplayPresentName[];
 extern char gMr3ReplayStartingName[];
-// mr3.h's CModuleMr3::ShowFinish, called with the entry's index too: the calls
-// set $a2
-int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b,
-                    int k) __asm__("ShowFinish__10CModuleMr3P9RaceEntry");
 extern char gMr3ReplayBestLapName[];
 extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
@@ -178,7 +174,9 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
       }
     } while (p-- != first);
     if (n >= 2 && b->m_place < 3) {
-      Mr3ShowFinish34(this, b, k);
+      // ShowFinish called with the entry's index too: the call sets $a2
+      ((int (*)(CModuleMr3 *, RaceEntry *, int))&CModuleMr3::ShowFinish)(this,
+                                                                         b, k);
     }
   }
 }
@@ -231,8 +229,9 @@ void CModuleMr3::RaceOver() {
         }
       }
       if (ok) {
-        Mr3ShowFinish34(this, RaceGetEntry(m_race, m_race->m_humanEntries[0]),
-                        m_race->m_humanEntries[0]);
+        ((int (*)(CModuleMr3 *, RaceEntry *, int))&CModuleMr3::ShowFinish)(
+            this, RaceGetEntry(m_race, m_race->m_humanEntries[0]),
+            m_race->m_humanEntries[0]);
       }
       k = -1;
       if (m_race->m_humanEntries[0] != -1) {

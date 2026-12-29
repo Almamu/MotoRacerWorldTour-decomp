@@ -16,8 +16,6 @@
  */
 
 extern "C" {
-// CName::Set(const char *)
-void CName_Set31(MotoBase *o, const char *s) asm("Set__5CNamePCc");
 extern int *gTrackTypes;
 extern short gBoxCornerChannels; // the channels at the box's corners (eight; a
                                  // scalar for its address in one register)
@@ -354,7 +352,7 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
     VecCopyL(&o->m_pos, &v);
     *(SVECTOR *)&o->m_rx = r;
     ((Cobjet *)o)->SetRotationXYZ((SVECTOR *)&o->m_rx, &o->m_pos);
-    CName_Set31(o, name);
+    ((CName *)o)->Set(name);
     (&o->m_bodyColl)[0] = new CollPos;
     (&o->m_bodyColl)[1] = new CollPos;
     (&o->m_bodyColl)[2] = new CollPos;

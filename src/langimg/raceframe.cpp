@@ -35,13 +35,6 @@
  * (((u32)b->m_flags >> 6) & 1): the original shifts it down (srl), where the
  * bit-field is tested masked (andi 0x40). */
 
-// Codegen: CModuleMr3::DrawView matches only with MatRotationY declared void
-// (its result unused; vecmath.h's returns m)
-void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
-
-// ScanGround by its symbol, for the scratchpad stack's call (it takes a
-// function)
-void Mr3ScanGroundFn(CModuleMr3 *o) asm("ScanGround__10CModuleMr3");
 extern "C" {
 
 extern int gMr3MessageLines[];
@@ -310,9 +303,6 @@ extern int gWorldViews; // the players' WorldViews (world.h), declared small:
                         // its address is an la
 }
 
-// Backdrop::Draw by its symbol, the function SpadStackCall runs on its stack
-void BackdropDrawVt(Backdrop *b, int i, int half) asm("Draw__8Backdropii");
-
 /* A player's view drawn: the camera's matrix for the frustum, then, by the
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
@@ -326,7 +316,8 @@ void CModuleMr3::DrawView(int i) {
   {
     MATRIX m;
 
-    MatRotationYV(&m, &gCamera->m_inverse);
+    // MatRotationY called as void (with its result the registers differ)
+    ((MatOp2 *)MatRotationY)(&m, &gCamera->m_inverse);
     t = m;
   }
   u = t;
@@ -339,7 +330,7 @@ void CModuleMr3::DrawView(int i) {
   if ((f >> 3) & 1) {
     int sp, sp2, j;
 
-    SpadStackCall((void *)Mr3ScanGroundFn, this);
+    SpadStackCall((void *)&CModuleMr3::ScanGround, this);
     GteSetViewMatrix(0, m_viewScale);
     (&((WorldView *)&gWorldViews)[i])->BeginFrame();
     sp = SetSp(0x1F8003F0);
@@ -362,7 +353,7 @@ void CModuleMr3::DrawView(int i) {
     Vector3 v;
 
     ((Cobjet *)RaceGetEntry(m_race, m_playerEntry[i])->m_bike)->GetPosition(&v);
-    SpadStackCall((void *)BackdropDrawVt, m_backdrop, i, 0);
+    SpadStackCall((void *)&Backdrop::Draw, m_backdrop, i, 0);
   }
 }
 

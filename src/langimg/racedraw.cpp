@@ -41,17 +41,8 @@ extern int D_800CB374;
 extern int gRaceFont3;
 extern u32 gGameStateBits;
 
-// DrawShadows by its symbol, for the scratchpad stack's call (it takes a
-// function)
-void Mr3DrawShadowsFn(CModuleMr3 *o) asm("DrawShadows__10CModuleMr3");
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
-void func_80052720_o(CModuleMr3 *o) __asm__("Mr3DrawCheatBits");
-// bike.h's CobjetMotoHumain::PlaceFrom, called with the race's module in $a2 as
-// well
-void MotoPlaceFrom32(
-    CobjetMotoHumain *b, CobjetMotoHumain *s,
-    CModuleMr3 *o) asm("PlaceFrom__16CobjetMotoHumainP16CobjetMotoHumain");
 }
 
 int RaceEntry::Checkpoints(CModuleMr3 *o) {
@@ -324,7 +315,9 @@ int Mr3Script::EndStep(CModuleMr3 *o) {
       old = (CobjetMotoHumain *)b->m_bike;
       b->m_bike = n;
       n->m_entry = b;
-      MotoPlaceFrom32(n, old, o);
+      // PlaceFrom called with the module in $a2 as well
+      ((void (*)(CobjetMotoHumain *, CobjetMotoHumain *,
+                 CModuleMr3 *))&CobjetMotoHumain::PlaceFrom)(n, old, o);
       break;
     }
     case 5:
@@ -493,7 +486,7 @@ int CModuleMr3::Draw() {
     } while (--i >= 0);
   }
   DrawBikes(gDisplay);
-  SpadStackCall((void *)Mr3DrawShadowsFn, this);
+  SpadStackCall((void *)&CModuleMr3::DrawShadows, this);
   gRacePanel->UpdateRow(-1, this);
   {
     int j;
@@ -585,7 +578,8 @@ int CModuleMr3::Draw() {
     PauseTextDraw();
   }
   m_hudRedraw = 0;
-  func_80052720_o(this);
+  // called with the module, as the original passes it
+  ((void (*)(CModuleMr3 *))Mr3DrawCheatBits)(this);
   gRace = 0;
   return 1;
 }
