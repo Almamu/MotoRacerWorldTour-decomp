@@ -44,7 +44,7 @@ int gBlinkTime =
     1; // ms, the scenes' blinking texts' clock (shown from 1000 to 2000)
 }
 
-/* An item's alignment flags (UiListDraw's), from its bits 11-14. */
+/* An item's alignment flags (UiList::Draw's), from its bits 11-14. */
 int CobjetTextAlign(int *item) {
   int r = 0;
 
@@ -456,7 +456,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
         }
       }
     } else {
-      UiListDraw((UiList *)prim[2], x, y, align);
+      ((UiList *)prim[2])->Draw(x, y, align);
     }
   }
   gDisplay->SelectScreen(saved);

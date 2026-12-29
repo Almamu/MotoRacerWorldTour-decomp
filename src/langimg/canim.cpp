@@ -1,6 +1,7 @@
 #include "langimg/canim.h"
 #include "common.h"
 #include "gte.h"
+#include "langimg/backdrop.h"
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
 #include "langimg/mesh.h"
@@ -911,7 +912,7 @@ void CanimSide::Start(int a, int b, int c, int d) {
 
         p->m_tex.m_tpage = src->m_tpage;
         p->m_tex.m_clut = src->m_clut;
-        FaceSetTexturePage((BackdropFace *)p);
+        ((BackdropFace *)p)->SetTexturePage();
         if ((p->m_flags & 0x20004) == 0x20000) {
           *c0 &= 0xFF000000;
           *c0 |= (u32)p->m_colours & 0xFFFFFF;
@@ -1140,7 +1141,7 @@ int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
 
     if (c == 0x40) {
       p->m_tex.m_tpage = c;
-      FaceSetTexturePage((BackdropFace *)p);
+      ((BackdropFace *)p)->SetTexturePage();
     }
     f = p->m_flags;
     if ((f & 0x20004) == 0x20000) {

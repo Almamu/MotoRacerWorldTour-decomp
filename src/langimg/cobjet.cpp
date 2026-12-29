@@ -1342,7 +1342,7 @@ void CobjetList::SetFlags(int set, int clear, int from, int to) {
 }
 
 /* Resolves the texture blocks of the list's models and prims once ("BLKS"
- * blocks become addresses), and the 2D item lists' (UiListResolve). */
+ * blocks become addresses), and the 2D item lists' (UiList::Resolve). */
 void CobjetList::ResolveTextures() {
   int i;
 
@@ -1386,7 +1386,7 @@ void CobjetList::ResolveTextures() {
           prim[0] |= done;
         }
       } else if ((prim[0] & 7) == two) {
-        UiListResolve((UiList *)prim[2]);
+        ((UiList *)prim[2])->Resolve();
       }
     } while (0);
   }
