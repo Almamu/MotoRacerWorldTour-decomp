@@ -69,7 +69,7 @@ small globals.
 | `RaceFontsInit` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
-| `HudLayoutIndex`, `HudLayoutFind` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
+| `HudLayoutIndex`, `HudLayoutList::Find` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanel::Clear` | matches | the panel's strings emptied |
 | `RacePanel::Setup` | matches | the panel set up |
 | `RacePanel::SetRacers` | matches | how many riders are in, and a marker |

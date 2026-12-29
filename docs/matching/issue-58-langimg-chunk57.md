@@ -490,7 +490,7 @@ each kept swap checked to keep the meaning):
   (163 aligned), `Anim::DrawKind1Lit` (177; its only finds by position swap
   `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
   rejected), `BackdropDrawFace` (122), `SceneLayer::Draw` (145),
-  `StartLightsDraw` (119).
+  `StartLights::Draw` (119).
 
 ## Group 5x
 
@@ -513,7 +513,7 @@ each kept swap checked to keep the meaning):
   shorter than the colour flag `c`'s (both global; `tools/regprio.py`:
   `d` 870 above `c` 652) and they swapped registers. Moving `d`'s read
   earlier changed nothing: as a scalar at a fixed address its load may
-  move past the stores into the HUD (chunk_58's `StartLightsInit`, the
+  move past the stores into the HUD (chunk_58's `StartLights::Init`, the
   techniques doc). Read as an array element (`extern u8 *D_800CBD5Ca[1]
   asm("gRaceFont1");`) it stays before them and the top block is the
   original's (26 aligned); `*d + 3` in a local of its own (`int e = *d +
