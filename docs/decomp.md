@@ -742,8 +742,8 @@ game does, and the two linkers put it in different places:
   give every game object maspsx_plus.py's `--gp-bias=0x7FF0`, which writes
   `%gp_rel(sym+0x7FF0)` where maspsx writes `%gp_rel(sym)`; the startup
   (libsn's SNMAIN, `__SN_ENTRY_POINT`, `lib/psyq/src/libsn/snmain.s`) loads
-  `la $gp, __psyq_sdata_start`, which the link defines as `_gp - 0x7FF0`
-  (`langimg_LDSYMS`). No other `.s` file in `src/` or `lib/` has a
+  `la $gp, __psyq_sdata_start`, which the link defines as the start of
+  `.sdata`, `ADDR(.sdata)`, `_gp - 0x7FF0` in the game (`PSYQ_LDSYMS`). No other `.s` file in `src/` or `lib/` has a
   `$gp`-relative access, so
   those are the only places. The addend is in the instruction (REL
   relocations), so it has to stay under 0x8000: every access is to a global

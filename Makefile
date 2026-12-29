@@ -431,6 +431,21 @@ ALIGN_CC    = $(OBJCOPY) $(foreach s,.text .data .sdata .bss .rodata,--set-secti
 BUILD    := build
 TARGETS  := langimg sces
 
+# libsn SNMAIN's table of the program's sections, which psylink computed
+# (lib/psyq/src/libsn/snmain.s): where the code, the data and the .bss
+# start and their sizes, the small data's start ($gp) and the constructors'
+# count. Its own code reads ld's symbols where they're the same (__bss_start,
+# _fdata, _end); for the rest ld's script has no symbol (a section's start or
+# size), and an ELF relocation can't subtract one symbol from another, so
+# the link defines them, the same way for both executables, from ld's own:
+# .text from __psyq_text_start (each executable's) to the constructors
+# (__CTOR_LIST__, the start of .rodata), the data to the small data, the
+# .bss ld's (docs/libraries.md, "libsn SNMAIN").
+PSYQ_LDSYMS := --defsym=__psyq_text_len=__CTOR_LIST__-__psyq_text_start \
+	'--defsym=__psyq_sdata_start=ADDR(.sdata)' '--defsym=__psyq_data_len=ADDR(.sdata)-_fdata' \
+	'--defsym=__psyq_bss_start=ADDR(.bss)' '--defsym=__psyq_bss_len=SIZEOF(.bss)' \
+	'--defsym=__psyq_ctors_count=(__DTOR_LIST__-__CTOR_LIST__)/4'
+
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
 # executable). Everything the build needs is in the repository, as source
 # (the game's hand-written assembly among it, src/<target>/*.s): no copy of
@@ -453,12 +468,9 @@ $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 # docs/decomp.md, "The constructor lists"), resources.o after the VLC decoder,
 # then Sony's libraries, one object per module (docs/libraries.md), in the
 # original's order, which interleaves libraries as psylink pulled them.
-# SNMAIN's bounds (langimg_LDSYMS): the small data from libsn _NEW_HAN's
-# __new_handler (.sdata, right after .data), the .bss ld's.
-sces_LDSYMS := --defsym=__psyq_text_start=_ftext --defsym=__psyq_text_len=__CTOR_LIST__-_ftext \
-	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=__new_handler --defsym=__psyq_data_len=__new_handler-_fdata \
-	--defsym=__psyq_sbss_start=__bss_start '--defsym=__psyq_bss_start=ADDR(.bss)' '--defsym=__psyq_bss_len=SIZEOF(.bss)' \
-	'--defsym=__psyq_ctors_count=(__DTOR_LIST__-__CTOR_LIST__)/4'
+# libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below), but
+# where its code starts: .text's start, ld's.
+sces_LDSYMS := $(PSYQ_LDSYMS) --defsym=__psyq_text_start=_ftext
 sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
@@ -658,16 +670,10 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
 # data, cdaudio's, the -G0 files' and the PsyQ libraries'
 # (from libsn SNMAIN's), before every .sdata.
-# libsn SNMAIN's section bounds and sizes, which psylink computed
-# (lib/psyq/src/libsn/snmain.s), from ld's symbols and the objects': .text
-# from after the exception regions (src/langimg/text_table.s) to the
-# constructors, .data to the small data ($gp's base, ld's _gp less its bias),
-# .sbss from its start and .bss from its start (D_800CC4C8, the CD audio
-# library's first word, after SNMAIN's .sbss) to the end; the constructors' count.
-langimg_LDSYMS := --defsym=__psyq_text_start=_ftext+0x20 --defsym=__psyq_text_len=__CTOR_LIST__-_ftext-0x20 \
-	--defsym=__psyq_data_start=_fdata --defsym=__psyq_sdata_start=_gp-0x7FF0 --defsym=__psyq_data_len=_gp-0x7FF0-_fdata \
-	--defsym=__psyq_sbss_start=__bss_start --defsym=__psyq_bss_start=D_800CC4C8 --defsym=__psyq_bss_len=_end-D_800CC4C8 \
-	'--defsym=__psyq_ctors_count=(__DTOR_LIST__-__CTOR_LIST__)/4'
+# libsn SNMAIN's table of the program's sections (PSYQ_LDSYMS, below), its
+# code from after the exception regions (src/langimg/text_table.s defines
+# __psyq_text_start there).
+langimg_LDSYMS := $(PSYQ_LDSYMS)
 langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
