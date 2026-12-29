@@ -77,6 +77,11 @@ struct Vector3 {
   // 2.91 always builds a by-value result assigned to an existing object in a
   // temporary and copies it (implicit or user operator=, user constructors,
   // -felide-constructors or not, a local, member or global target alike).
+  // The original passed the destination straight to the operator's function
+  // (its hidden return pointer), which only an initialisation or this form
+  // reproduces. A known open point (#1561): plain destination-pointer calls of
+  // the same functions match every site but 8, whose chained expressions need
+  // a by-value call; inline wrappers either way don't match.
   void SetNeg(const Vector3 &s) { new (this) Vector3(-s); }
   void SetSum(const Vector3 &a, const Vector3 &b) { new (this) Vector3(a + b); }
   void SetDiff(const Vector3 &a, const Vector3 &b) {
