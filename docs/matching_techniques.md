@@ -8854,23 +8854,27 @@ two (or two merged into one).
   `bne`'s slot with the then arm's copy. Unlike a barrier in the else arm,
   it leaves reorg free: `stop_search_p` stops at any asm insn, empty or
   not (chunk_32's `CModuleMr3::Draw`, group D25c).
-- **A goto loop's body weighted as a loop's: a `do` in each arm.**
-  When a goto loop's values take the registers the original's would at
-  loop depth 2 (their uses in the loop counted twice), a `do { } while
-  (0)` in each arm of the body (and one around the test) gives them that
-  weight without the loop pass. Around the whole `if`/`else` chain the
-  jump pass can move the first arm out of it. One more reference where a
-  value is short of one: the index's `(c - first) * 4` in a `do` of its
-  own. chunk_55's `Font::Draw`: six `do`s gave the loop's six values the
-  original's `$t5`-`$t9`/`$s0` (20 aligned to 0 with the two below, group
-  D29b).
+- **A loop that loop.c leaves alone: enter it at its test.** When the
+  original's loop keeps its constants inside (nothing hoisted) but its
+  values have a loop's register weights, write it as a real loop entered
+  in the middle: `goto next; for (;;) { ...; next: c = *s++; if (c == 0)
+  break; }`. The jump into the loop from outside makes loop.c skip it
+  (no hoisting, no strength reduction), while flow still counts the
+  loop notes' depth for global alloc. Entered at the top (`while`, `for`,
+  `do`) loop.c hoists the constants; as a plain goto loop the values get
+  no depth (the `do { } while (0)` in each arm that stood in for it).
+  chunk_55's `Font::Draw` (six `do`s to one) and `Font::TextWidth` (#1617).
 - **A pin that global alloc gives away: weight the value instead.** A
   local register variable (`register int lw asm("$30")`) isn't reserved:
   global alloc gave chunk_55's `Font::DrawKerned` giv for `&p[2]` the same
-  `$fp`. Without the pin, the line width's add and its test against the
-  maximum each in a `do { } while (0)` raised it above the giv, so it took
-  `$fp` and the giv went to the stack, as the original's (111 aligned to
-  7 with the shared glyph variable and plain `gOt` read, group D31).
+  `$fp`. Without the pin, more references to the line width raised it
+  above the giv, so it took `$fp` and the giv went to the stack, as the
+  original's (111 aligned to 7 with the shared glyph variable and plain
+  `gOt` read, group D31). First with a `do { } while (0)` around its add and
+  its test; since #1617 with each case of the switch advancing the pen and
+  the width itself (`cx += adv; lw += adv; break;`) instead of once after
+  the switch: flow counts each copy's references, and the jump pass's
+  cross-jumping merges the copies after allocation (same size).
 - **A copy of a pointer live across an asm: `OPAQUE` on the copy.** When
   the original keeps `p` in a second register past an `ADD_PRIM55` (its
   temporaries then skip that register), `u32 *q = p; OPAQUE(q);` before
