@@ -302,6 +302,10 @@ langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
+# - the HUD (hud: gHudTexts, gHudSprites) and the dashboard (dashboard:
+#   gDashboard, gDashboardDef, the map's tables) at -G1024;
+langimg.hud_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the display table's file (displaytable) with -fconserve-space too:

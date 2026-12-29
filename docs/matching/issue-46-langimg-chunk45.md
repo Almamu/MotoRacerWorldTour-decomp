@@ -41,7 +41,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | Function | State | Notes |
 |---|---|---|
 | `HudFeed::SlotShown` to `HudFeed::Clear`, `HudFeed::FirstFree`, `HudStaticFini` | match | a slot finished, added, unlinked; virtual calls; the first free slot; the bank's last user |
-| `HudTextFirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
+| `HudText::FirstUnused` | parked | the first object whose virtual call fails: the call as the loop's test, registers (8 off) |
 | `HudStaticInit` | matches | the bank's first user |
 | `HudSprite::IsUsed` to `Ease::Reset` | match | flags; an animation channel's constructor |
 | `Ease::Step` | matches | a value eased towards its target (chunk_45b, `-fno-gcse`; group 4u) |
@@ -95,7 +95,7 @@ the permuter wrote its zeros as one chained assignment,
 
 ## Second pass
 
-- `HudTextFirstUnused` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
+- `HudText::FirstUnused` matches: its arguments copied into locals and the call as a plain `while` test (`while (VCALL(p, 6)) {...}`).
 
 ## Group B near-misses
 

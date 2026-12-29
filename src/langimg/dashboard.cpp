@@ -716,7 +716,7 @@ struct MapMarker {
 };
 
 extern short gProgressGauge[4]; // the gauge's ends: x, x, y, y
-extern u32 gRacerColours[];     // the racers' colours
+extern u32 gRacerColours[4];    // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -918,13 +918,12 @@ void DashboardShow(int x, int y) {
     int g;
 
     k = (gDisplay->m_width << 12) / 320;
-    ((Dashboard *)&gDashboardSmall)
-        ->SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
+    gDashboard.SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
     r = (RaceEntry *)w[1];
     a = (int)(r->m_flags << 26) >> 27 == 1;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
-    ((Dashboard *)&gDashboardSmall)->SetPosition(x - 0x56, y - 0x2C);
-    ((Dashboard *)&gDashboardSmall)->SetRevs(b->m_revsShown);
+    gDashboard.SetPosition(x - 0x56, y - 0x2C);
+    gDashboard.SetRevs(b->m_revsShown);
     if (a) {
       int t = w[5];
       int warn = 0;
@@ -966,7 +965,7 @@ void DashboardShow(int x, int y) {
           (!(gRace->m_race->m_mode & 0xA8) || gSettingsSplitMode == 1)) {
         on = 1;
       }
-      ((Dashboard *)&gDashboardSmall)->Draw(on);
+      gDashboard.Draw(on);
     }
   }
 }
@@ -996,11 +995,7 @@ extern u32 gGameStateBits; // which markers are shown
 extern MapMarker gMapMarkers[5];
 extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
                                      int s);
-// Small aliases for MapMarkersDraw: each use its own la, the field bases its
-// own symbols
-extern int gMapMarkers_la __asm__("gMapMarkers");
-extern int gRacerColours_la __asm__("gRacerColours");
-extern int gMapDistanceShifts[]; // the distances' shifts
+extern int gMapDistanceShifts[7]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
 // MapMarkersSort sort them into a list, and draws each one the flags show as a
@@ -1039,7 +1034,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     } while (e-- != b);
     i = 0;
     k = 0;
-    m = (MapMarker *)&gMapMarkers_la;
+    m = gMapMarkers;
     do {
       if (((((u32)b->m_flags) >> 6) & 1) && b != me) {
         *bp++ = b->m_bike;
@@ -1049,8 +1044,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
         m->m_next = 0;
         m->kind = 0;
         if (b->m_index == -1) {
-          m->m_colour =
-              ((u32 *)&gRacerColours_la)[(int)(((u32)b->m_flags) << 26) >> 27];
+          m->m_colour = gRacerColours[(int)(((u32)b->m_flags) << 26) >> 27];
         } else {
           m->m_colour = 0xFF0000;
         }
@@ -1141,14 +1135,12 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 /* Was chunk_58's head: the map, its markers, the start's lights
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
-// The steps' lengths (12), declared with one so they're reached through $gp.
-// An array: StartLightsInit's read may alias its stores into c and stays
-// between them, as the original's (a scalar's moves above them).
-extern short gStartLightSteps[1];
+// The steps' lengths (12), reached through $gp (the file's _SMALL list).
+// An array: StartLights::Init's read may alias its stores into the lights and
+// stays between them, as the original's (a scalar's moves above them).
+extern short gStartLightSteps[12];
 extern int gHudContextEntry;
 extern int gHudContextFrame;
-extern int gMapMarkers_58 asm(
-    "gMapMarkers"); // declared small: its address is one `la`
 
 extern "C" {
 void MapMarkersReset(void);
@@ -1157,7 +1149,7 @@ void DashboardStaticInit(void);
 
 void MapMarkersReset(void) {
   int i = 5;
-  MapMarker *e = (MapMarker *)&gMapMarkers_58;
+  MapMarker *e = gMapMarkers;
 
   for (; i != 0; i--) {
     *(u32 *)e |= 0xF0; // who: none
@@ -1166,12 +1158,10 @@ void MapMarkersReset(void) {
 }
 
 extern "C" {
-extern int gMapDistanceShifts[]; // the distances' shifts
 // By the map's kind: the values MapMarkersDraw loads into the GTE's data
 // register 2 and control register 14
-extern int D_800C8B74[];
-extern int D_800C8B90[];
-extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
+extern int D_800C8B74[7];
+extern int D_800C8B90[7];
 }
 
 // A matrix's second row scaled by the projection's height scale
@@ -1184,15 +1174,13 @@ static inline void ScaleRowY(Matrix *m, CameraLens *p) {
 
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
-// Group X2: gMapDistanceShifts through a small one-element alias (73 -> 72
-// aligned).
 MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   // A workaround: list pinned to the original's $s3, set at the top as there.
   // Unpinned, its life from the top puts it under &r's and &r2's pointers
   // (group D36b, 46 to 16 off).
   register MapMarker *list asm("$19") = 0;
   MotoBase *b = *bodies++;
-  int lim = 1 << gMapDistanceShifts_s[s];
+  int lim = 1 << gMapDistanceShifts[s];
   Matrix r;
   Matrix r2;
   Vector3 v;
@@ -1365,16 +1353,16 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
 }
 
 /* The lamps cleared: their three images, the size, the first step. */
-void StartLightsInit(StartLights *c, int b) {
-  memset(c, 0, sizeof(StartLights));
-  c->m_img[0] = (VrmTexture *)gVrmTable[159];
-  c->m_img[1] = (VrmTexture *)gVrmTable[160];
-  c->m_img[2] = (VrmTexture *)gVrmTable[161];
-  c->m_w = 150;
-  c->m_h = 50;
-  c->m_len = gStartLightSteps[0];
-  c->m_start = b;
-  c->m_step = 0;
+void StartLights::Init(int b) {
+  memset(this, 0, sizeof(StartLights));
+  m_img[0] = (VrmTexture *)gVrmTable[159];
+  m_img[1] = (VrmTexture *)gVrmTable[160];
+  m_img[2] = (VrmTexture *)gVrmTable[161];
+  m_w = 150;
+  m_h = 50;
+  m_len = gStartLightSteps[0];
+  m_start = b;
+  m_step = 0;
 }
 
 /* The start's lights stepped at time now: their lamps lit one by one, then the
@@ -1386,7 +1374,7 @@ void StartLightsInit(StartLights *c, int b) {
 // other way round). Cases 0 and 10 each store the size (cross-jumping merges
 // the two), case 10's 0x1000 put in v first: with one shared tail (a goto)
 // v is global and the 0x1000 gets a register of its own.
-extern "C" void StartLightsUpdate(StartLights *c, int now) {
+void StartLights::Update(int now) {
   CModuleMr3 *o = gRace;
   RaceEntry *b = 0;
   int k = o->m_playerEntry[0];
@@ -1398,28 +1386,28 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
     b = &r->m_entries[k];
   }
   if (gDisplay->m_screens.m_layout == 2) {
-    c->m_x = 0x80;
-    c->m_y = 0x80;
+    m_x = 0x80;
+    m_y = 0x80;
   } else if (!b->m_cockpitView) {
-    c->m_x = 0x100;
-    c->m_y = 50;
+    m_x = 0x100;
+    m_y = 50;
   } else {
-    c->m_x = 0x80;
-    c->m_y = 50;
+    m_x = 0x80;
+    m_y = 50;
   }
-  if (c->m_progress == 0x1000) {
-    c->m_start = now;
-    if (++c->m_step >= 12) {
-      c->m_step = 11;
+  if (m_progress == 0x1000) {
+    m_start = now;
+    if (++m_step >= 12) {
+      m_step = 11;
     }
     {
-      short *q = gStartLightSteps + c->m_step;
+      short *q = gStartLightSteps + m_step;
 
-      c->m_len = *q;
+      m_len = *q;
     }
   }
-  t = ((now - c->m_start) << 12) / c->m_len;
-  c->m_progress = t;
+  t = ((now - m_start) << 12) / m_len;
+  m_progress = t;
   {
     int lim;
 
@@ -1431,82 +1419,80 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
     } else {
       lim = 0;
     }
-    c->m_progress = lim;
+    m_progress = lim;
   }
   a = -1;
   n = -1;
-  switch (c->m_step) {
+  switch (m_step) {
   case 0:
-    c->m_level[0] = 0xFF;
-    c->m_level[1] = 0xFF;
-    c->m_level[2] = 0xFF;
-    c->m_level[3] = 0xFF;
-    c->m_level[4] = 0xFF;
-    c->m_level[5] = 0xFF;
-    c->m_kind[0] = 0;
-    c->m_kind[1] = 0;
-    c->m_kind[2] = 0;
-    c->m_kind[3] = 0;
-    c->m_kind[4] = 0;
-    c->m_kind[5] = 0;
-    v = c->m_progress;
-    c->m_w = (u32)(v * 75) >> 11;
-    c->m_h = (u32)(v * 25) >> 11;
+    m_level[0] = 0xFF;
+    m_level[1] = 0xFF;
+    m_level[2] = 0xFF;
+    m_level[3] = 0xFF;
+    m_level[4] = 0xFF;
+    m_level[5] = 0xFF;
+    m_kind[0] = 0;
+    m_kind[1] = 0;
+    m_kind[2] = 0;
+    m_kind[3] = 0;
+    m_kind[4] = 0;
+    m_kind[5] = 0;
+    v = m_progress;
+    m_w = (u32)(v * 75) >> 11;
+    m_h = (u32)(v * 25) >> 11;
     break;
   case 2:
-    c->m_kind[0] = 1;
-    c->m_level[0] = c->m_progress * 255 >> 12;
-    if (!c->m_progress) {
+    m_kind[0] = 1;
+    m_level[0] = m_progress * 255 >> 12;
+    if (!m_progress) {
       a = 0x42;
       n = 0x25;
     }
     break;
   case 4:
-    c->m_kind[1] = 1;
-    c->m_level[1] = c->m_progress * 255 >> 12;
-    if (!c->m_progress) {
+    m_kind[1] = 1;
+    m_level[1] = m_progress * 255 >> 12;
+    if (!m_progress) {
       a = 0x42;
       n = 0x26;
     }
     break;
   case 6:
-    c->m_kind[2] = 1;
-    c->m_level[2] = c->m_progress * 255 >> 12;
-    if (!c->m_progress) {
+    m_kind[2] = 1;
+    m_level[2] = m_progress * 255 >> 12;
+    if (!m_progress) {
       a = 0x42;
       n = 0x27;
     }
     break;
   case 8:
-    c->m_kind[5] = c->m_kind[4] = c->m_kind[3] = 2;
+    m_kind[5] = m_kind[4] = m_kind[3] = 2;
     {
-      int l = c->m_progress * 255 >> 12;
+      int l = m_progress * 255 >> 12;
 
-      c->m_level[0] = c->m_level[1] = c->m_level[2] = ~l;
-      c->m_level[3] = c->m_level[4] = c->m_level[5] = l;
+      m_level[0] = m_level[1] = m_level[2] = ~l;
+      m_level[3] = m_level[4] = m_level[5] = l;
     }
-    if (!c->m_progress) {
+    if (!m_progress) {
       a = 0x43;
       n = 0x28;
     }
     break;
   case 10:
     v = 0x1000;
-    v -= c->m_progress;
-    c->m_w = (u32)(v * 75) >> 11;
-    c->m_h = (u32)(v * 25) >> 11;
+    v -= m_progress;
+    m_w = (u32)(v * 75) >> 11;
+    m_h = (u32)(v * 25) >> 11;
     break;
   }
   SfxPlay(a, 127);
   SfxPlay(n, 127);
-  c->m_left = c->m_x - c->m_w / 2;
-  c->m_top = c->m_y - c->m_h / 2;
+  m_left = m_x - m_w / 2;
+  m_top = m_y - m_h / 2;
 }
 
-// The players' colours. Two of them: declared with its size, an 8-byte object,
-// the box's index load goes before the table's address (group D52, its last two
-// instructions)
-extern u32 gTrackBoxColours[2];
+// The HUD box's colour by track (defined below)
+extern u32 gTrackBoxColours[18];
 
 // A draw area packet for a rectangle, in the buffer being drawn, through a
 // struct: stores to a structure's fields can't reach a
@@ -1532,8 +1518,8 @@ struct PacketLink {
   u8 *m_next;
 };
 extern PacketLink gPN58 asm("gPacketNext");
-void StartLightsDraw(StartLights *o) {
-  if (o->m_step != 11) {
+void StartLights::Draw() {
+  if (m_step != 11) {
     RECT r;
     u_long *p;
 
@@ -1571,47 +1557,47 @@ void StartLightsDraw(StartLights *o) {
       gSpriteMode = 5;
       gPacketNext += 12;
     }
-    gSpriteLevel = o->m_level[3];
-    o->m_img[o->m_kind[3]]->Draw(0x10, o->m_x - 0x20, o->m_y - 1);
+    gSpriteLevel = m_level[3];
+    m_img[m_kind[3]]->Draw(0x10, m_x - 0x20, m_y - 1);
     gSpriteMode = 5;
-    gSpriteLevel = o->m_level[4];
-    o->m_img[o->m_kind[4]]->Draw(0x10, o->m_x, o->m_y - 1);
+    gSpriteLevel = m_level[4];
+    m_img[m_kind[4]]->Draw(0x10, m_x, m_y - 1);
     gSpriteMode = 5;
-    gSpriteLevel = o->m_level[5];
-    o->m_img[o->m_kind[5]]->Draw(0x10, o->m_x + 0x20, o->m_y - 1);
+    gSpriteLevel = m_level[5];
+    m_img[m_kind[5]]->Draw(0x10, m_x + 0x20, m_y - 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[3];
-    o->m_img[0]->Draw(0x10, o->m_x - 0x20, o->m_y - 1);
+    gSpriteLevel = 0xFF - m_level[3];
+    m_img[0]->Draw(0x10, m_x - 0x20, m_y - 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[4];
-    o->m_img[0]->Draw(0x10, o->m_x, o->m_y - 1);
+    gSpriteLevel = 0xFF - m_level[4];
+    m_img[0]->Draw(0x10, m_x, m_y - 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[5];
-    o->m_img[0]->Draw(0x10, o->m_x + 0x20, o->m_y - 1);
+    gSpriteLevel = 0xFF - m_level[5];
+    m_img[0]->Draw(0x10, m_x + 0x20, m_y - 1);
     gSpriteMode = 5;
-    gSpriteLevel = o->m_level[0];
-    o->m_img[o->m_kind[0]]->Draw(0x210, o->m_x - 0x20, o->m_y + 1);
+    gSpriteLevel = m_level[0];
+    m_img[m_kind[0]]->Draw(0x210, m_x - 0x20, m_y + 1);
     gSpriteMode = 5;
-    gSpriteLevel = o->m_level[1];
-    o->m_img[o->m_kind[1]]->Draw(0x210, o->m_x, o->m_y + 1);
+    gSpriteLevel = m_level[1];
+    m_img[m_kind[1]]->Draw(0x210, m_x, m_y + 1);
     gSpriteMode = 5;
-    gSpriteLevel = o->m_level[2];
-    o->m_img[o->m_kind[2]]->Draw(0x210, o->m_x + 0x20, o->m_y + 1);
+    gSpriteLevel = m_level[2];
+    m_img[m_kind[2]]->Draw(0x210, m_x + 0x20, m_y + 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[0];
-    o->m_img[0]->Draw(0x210, o->m_x - 0x20, o->m_y + 1);
+    gSpriteLevel = 0xFF - m_level[0];
+    m_img[0]->Draw(0x210, m_x - 0x20, m_y + 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[1];
-    o->m_img[0]->Draw(0x210, o->m_x, o->m_y + 1);
+    gSpriteLevel = 0xFF - m_level[1];
+    m_img[0]->Draw(0x210, m_x, m_y + 1);
     gSpriteMode = 0;
-    gSpriteLevel = 0xFF - o->m_level[2];
-    o->m_img[0]->Draw(0x210, o->m_x + 0x20, o->m_y + 1);
+    gSpriteLevel = 0xFF - m_level[2];
+    m_img[0]->Draw(0x210, m_x + 0x20, m_y + 1);
 
     // A grey bar over the lights
     {
-      int x = o->m_left;
-      int w = o->m_w;
-      int y = o->m_y;
+      int x = m_left;
+      int w = m_w;
+      int y = m_y;
       // The first point's x + 1 and y - 20 in locals (group D52): computed
       // first, then the mask and the shift, as the original's (written in the
       // expressions, sched2's tie put the mask before y - 20)
@@ -1650,10 +1636,10 @@ void StartLightsDraw(StartLights *o) {
       p[6] = 0x06000000;
       q[6] = 0x55555555;
       q[1] = 0x4CFFFFFF;
-      q[2] = (u16)o->m_left | (o->m_top << 16);
-      q[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
-      q[4] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
-      q[5] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
+      q[2] = (u16)m_left | (m_top << 16);
+      q[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
+      q[4] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
+      q[5] = (u16)m_left | ((m_top + m_h) << 16);
     }
     // A statement expression, and the last area's link too, without the step's
     // `do` (group D49: the last area's copy in the gOt load's delay slot); with
@@ -1667,8 +1653,8 @@ void StartLightsDraw(StartLights *o) {
       gPN58.m_next = (u8 *)q;
       p[7] = 0x03000000;
       q[1] = 0x40FFFFFF;
-      q[2] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
-      q[3] = (u16)o->m_left | (o->m_top << 16);
+      q[2] = (u16)m_left | ((m_top + m_h) << 16);
+      q[3] = (u16)m_left | (m_top << 16);
     }
     ADD_PRIM(gOt + 1, gPN58.m_next);
 
@@ -1682,10 +1668,10 @@ void StartLightsDraw(StartLights *o) {
       gPN58.m_next = (u8 *)pb;
       pb[1] =
           gTrackBoxColours[((GameState *)gGameStatePtr)->m_track] | 0x28000000;
-      pb[2] = (u16)o->m_left | (o->m_top << 16);
-      pb[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
-      pb[4] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
-      pb[5] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
+      pb[2] = (u16)m_left | (m_top << 16);
+      pb[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
+      pb[4] = (u16)m_left | ((m_top + m_h) << 16);
+      pb[5] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
       do {
         ADD_PRIM_X(gOt + 1, gPN58.m_next); // with the scratch output (D52)
       } while (0);
@@ -1702,10 +1688,9 @@ void StartLightsDraw(StartLights *o) {
       {
         int bank = gDrawBuffer << 8;
 
-        q[1] = 0xE3000000 | (((o->m_top + bank) & 0x3FF) << 10) |
-               (o->m_left & 0x3FF);
-        q[2] = 0xE4000000 | (((o->m_top + o->m_h + bank) & 0x3FF) << 10) |
-               ((o->m_left + o->m_w) & 0x3FF);
+        q[1] = 0xE3000000 | (((m_top + bank) & 0x3FF) << 10) | (m_left & 0x3FF);
+        q[2] = 0xE4000000 | (((m_top + m_h + bank) & 0x3FF) << 10) |
+               ((m_left + m_w) & 0x3FF);
       }
       ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 12;
@@ -1920,25 +1905,21 @@ void DashboardStaticInit(void) {
   gHudContextScreen = 0;
   w[4] = -1;
   gHudContextFrame = 0;
-  ((Dashboard *)&gDashboardSmall)->Init((DashboardDef *)&gDashboardDefSmall);
+  gDashboard.Init(&gDashboardDef);
 }
 
-/* The distances' shifts and the other tables, this file's .data (0x800C8B58),
- * under second names (the functions read them through the declarations above)
+/* The distances' shifts and the other tables, this file's .data (0x800C8B58).
  */
-int gMapDistanceShifts_tab[7] __asm__("gMapDistanceShifts") = {0,  15, 14, 14,
-                                                               15, 0,  0};
-int D_800C8B74_tab[7] __asm__("D_800C8B74") = {
-    0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
-int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0,  0xC0, 0xC0, 0xC0,
-                                               0x8C, 0x0,  0x0};
-short gStartLightSteps_tab[12] __asm__("gStartLightSteps") = {
-    250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
+int gMapDistanceShifts[7] = {0, 15, 14, 14, 15, 0, 0};
+int D_800C8B74[7] = {0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
+int D_800C8B90[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
+short gStartLightSteps[12] = {250, 1000, 150, 1000, 150, 1000,
+                              150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)
-u32 gTrackBoxColours_tab[18] __asm__("gTrackBoxColours") = {
-    0x0,      0xD19D69, 0x0,      0x0,      0xFF8000, 0xFCAF7A,
-    0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D, 0xBE844D, 0x0,
-    0x0,      0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};
+u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
+                            0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D,
+                            0xBE844D, 0x0,      0x0,      0xC8975D, 0xF3C5A2,
+                            0xB1A1A1, 0xB88048, 0xBE844D};
 
 /* This file's .sbss (0x800CBCE0-0x800CBDC0), under names of their own so the
  * order is theirs (docs/data_map.md, ".bss"): the dashboard (its fields from

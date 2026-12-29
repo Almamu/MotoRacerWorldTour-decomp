@@ -7,26 +7,37 @@
 // gHudTexts) and sprites on it. The list of the items shown (gHud, made by
 // chunk_71), and the feeds: a row of texts per player that slide in, stay a
 // while and slide out, the ones behind moving up, over a dark box. The class
-// names are placeholders. The items have vtables (gHudItemVtable,
-// gHudTextVtable, gHudSpriteVtable) but no C++ virtual functions: the vtable
-// pointer is at 0x0C, among the fields, where GCC can't put it (after a
-// class's fields), so it's a field the constructors set and the Virtual
-// calls read.
+// names are placeholders.
 
 #include "common.h"
 #include "langimg/screen.h"
-#include "langimg/vtable.h"
 
-// An item (0x48 bytes, gHudItemVtable)
-struct HudItem {
+// What the list keeps of an item (12 bytes): its kind, screen, id and times,
+// and the items' virtual functions. It declares them, so the items' vtable
+// pointer follows its 12 bytes (0x0C) and HudItem's fields follow that. All
+// pure: GCC writes no vtable of its own and no store of one.
+class HudObject {
+public:
   u8 m_kind;   // 1 a text, 2 a sprite
   u8 m_01;     // no use as a field (only its place in the struct)
   u8 m_screen; // 0x02: the screen it's drawn on
   s8 m_id;     // 0x03: the caller's, to find it again
   int m_life; // 0x04: how long it's shown (0: until removed; -1: removed at the
               // next update)
-  int m_added;   // 0x08: when it was added
-  VtEntry *m_vt; // 0x0C
+  int m_added; // 0x08: when it was added
+
+  virtual void Reset() = 0;
+  virtual void Update(int now) = 0;  // the move, at frame now
+  virtual int Draw(Screen *s) = 0;   // placed and drawn, if shown
+  virtual void Added() = 0;          // when it's put in the list
+  virtual void Release() = 0;        // when it's taken out
+  virtual int IsUsed() = 0;          // in use (drawn by the list)
+  virtual void Place(Screen *s) = 0; // its place on the screen
+};
+
+// An item (0x48 bytes)
+class HudItem : public HudObject {
+public:
   // 0x10: its place (within 0x1FF: pixels; else a fraction of the screen's
   // size, << 12)
   int m_x, m_y;
@@ -44,70 +55,45 @@ struct HudItem {
   int m_mask; // 0x44: shown while the module running has one of these bits (its
               // m_04)
 
-  // Its methods, by vtable entry where they're one (no virtuals: see above)
-  HudItem();             // the vtable, Reset
-  void Reset();          // 1
-  void Place(Screen *s); // 7: its place on the screen
+  HudItem(); // Reset
   void MoveTo(int x, int y, int t,
               short d); // to (x, y) from t frames on, over d
-  void Added();         // 4
-  void Update(int now); // 2: the move
-  int Draw(int a);      // 3: placed, if shown
-  void Release();       // 5
-  int IsUsed();         // 6
-
-  // The calls through m_vt: entry 1 resets it, 2 updates it (the time), 3
-  // draws it (the screen), 4 is called when it's added, 5 releases it, 6 says
-  // whether it's in use, 7 places it on a screen; a text's 8 draws it (the
-  // screen, and where its rectangle goes). The result's type changes the
-  // registers even when it's ignored: each caller uses the one that matched.
-  int Virtual(int i) { return m_vt[i].m_func((char *)this + m_vt[i].m_delta); }
-  int Virtual(int i, int a) {
-    return ((int (*)(void *, int))m_vt[i].m_func)(
-        (char *)this + m_vt[i].m_delta, a);
-  }
-  int Virtual(int i, int a, int b) {
-    return ((int (*)(void *, int, int))m_vt[i].m_func)(
-        (char *)this + m_vt[i].m_delta, a, b);
-  }
-  void VirtualVoid(int i) {
-    ((void (*)(void *))m_vt[i].m_func)((char *)this + m_vt[i].m_delta);
-  }
-  void VirtualVoid(int i, int a) {
-    ((void (*)(void *, int))m_vt[i].m_func)((char *)this + m_vt[i].m_delta, a);
-  }
-  // By entry (after the calls above: GCC 2 inlines a call to an inline only
-  // after that one's body)
-  void VirtualReset() { VirtualVoid(1); }
-  void VirtualUpdate(int now) { VirtualVoid(2, now); }
-  void VirtualAdded() { VirtualVoid(4); }
-  void VirtualRelease() { VirtualVoid(5); }
-  int VirtualIsUsed() { return Virtual(6); }
-  int VirtualDrawAt(int a, short *h) { return Virtual(8, a, (int)h); }
+  virtual void Reset();
+  virtual void Place(Screen *s);
+  virtual void Added();
+  virtual void Update(int now);
+  virtual int Draw(Screen *s);
+  virtual void Release(); // Reset, virtually
+  virtual int IsUsed() { return 1; }
 };
 
-// A text (0x50 bytes, gHudTextVtable)
-struct HudText : HudItem {
+// A text (0x50 bytes)
+class HudText : public HudItem {
+public:
   short m_slot; // 0x48: its string's index in gHudTexts, or -1
   short m_font; // 0x4A: its font (gVrmTable's index)
   int m_text;   // 0x4C: its string, in gHudTexts' buffer
 
-  HudText(); // HudItem's, the vtable, Reset
-  void Reset();
-  int DrawAt(int a, short *h); // 8
-  void Draw(int a);
-  void Release();
-  int IsUsed();
+  HudText(); // HudItem's, Reset
+  virtual void Reset();
+  // Drawn with its font, h given its rectangle; 0 without a font
+  virtual int DrawAt(Screen *s, short *h);
+  virtual int Draw(Screen *s); // DrawAt, virtually, without a rectangle
+  virtual void Release();      // its string out of gHudTexts
+  virtual int IsUsed() { return m_text != 0; }
+
+  static int FirstUnused(HudText *o, int n); // of n texts, or -1
 };
 
-// A sprite (0x4C bytes, gHudSpriteVtable)
-struct HudSprite : HudItem {
+// A sprite (0x4C bytes)
+class HudSprite : public HudItem {
+public:
   int m_image; // 0x48: gVrmTable's index, or -1
 
-  HudSprite(); // HudItem's, the vtable, Reset
-  void Reset();
-  int Draw(int a);
-  int IsUsed();
+  HudSprite(); // HudItem's, Reset
+  virtual void Reset();
+  virtual int Draw(Screen *s); // released when it can't be
+  virtual int IsUsed() { return m_image != -1; }
 };
 
 // The texts' strings (gHudTexts): its texts, and a buffer the strings are
@@ -159,7 +145,7 @@ struct HudFeedSlot {
   HudFeedSlot *m_next;
 
   HudFeedSlot();
-  void Draw(int a);
+  void Draw(Screen *s); // its text, its rectangle kept
 };
 
 // A feed: a player's row of texts (0x20 bytes)
@@ -192,20 +178,12 @@ struct HudFeed {
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern VtEntry gHudItemVtable[], gHudTextVtable[], gHudSpriteVtable[];
 extern HudList *gHud;
 extern HudTextPool gHudTexts;
-// gHudTexts declared small (an int), so its address is one la (chunks 44, 45)
-extern int gHudTextsSmall asm("gHudTexts");
 extern HudText *gHudTextItems; // gHudTexts' m_items, as chunks 44-45 read it
 extern int gHudUsers;          // HudStaticInit's count of gHudTexts' users
 extern int gHudSpriteUsers;    // and of gHudSprites'
 extern HudSprite gHudSprites[4];
-// gHudSprites declared small (an int), so its address is one la (chunk_45)
-extern int gHudSpritesSmall asm("gHudSprites");
-
-// The first of n texts not in use (their vtable entry 6), or -1
-int HudTextFirstUnused(HudText *o, int n);
 
 void HudStaticInit(void);
 void HudStaticFini(void);

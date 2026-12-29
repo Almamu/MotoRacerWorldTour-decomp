@@ -61,10 +61,7 @@ extern "C" {
 #endif
 extern Dashboard gDashboard;
 extern DashboardDef gDashboardDef;
-// Both declared small (an int), so each address is one `la` (chunks 57, 58),
-// and the dashboard's fields from 0x44 as chunk_57 reaches them (through $gp)
-extern int gDashboardSmall __asm__("gDashboard");
-extern int gDashboardDefSmall __asm__("gDashboardDef");
+// The dashboard's fields from 0x44 as chunk_57 reaches them (through $gp)
 extern short gDashboardBar, gDashboardGear;
 extern s8 gDashboardWarn, gDashboardShift;
 

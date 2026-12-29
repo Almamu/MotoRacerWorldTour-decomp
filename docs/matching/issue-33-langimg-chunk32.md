@@ -22,7 +22,7 @@ the race's 0x382), the next startable one started (`Mr3Script::Start`), and
 the current one tested for its end by kind (a time, two calls to
 `HudList::HasId`, a node of the race's list at 0x6C, ...).
 
-Then the display: a player's sprite (chunk_56's `HudLayoutFind`) and its
+Then the display: a player's sprite (chunk_56's `HudLayoutList::Find`) and its
 parts (`CModuleMr3::DrawViewText`: the cameras whose value at 0x5A is the player's,
 the sprite's flags at 0x0C, chunk_33's calls), the text
 drawn for the run's mode 3, four binary digits of `D_800D5FD8`, the
@@ -51,7 +51,7 @@ globals `D_800C676C` and `D_800CB374`.
   function storing `d->x`, `d->y`, `d->z` gave it; the struct's
   assignment copied three words through `$t1`-`$t3`.
 - **The callee's fourth argument.** `CModuleMr3::PlayerHudLayout` keeps its index in
-  `$a3` from the start: chunk_56's `HudLayoutFind` takes four arguments,
+  `$a3` from the start: chunk_56's `HudLayoutList::Find` takes four arguments,
   the index the fourth.
 - **A loop entered at its test: `goto`.** `Mr3Script::Start` jumps to its
   test first, steps the index before it, and loops back from the bottom

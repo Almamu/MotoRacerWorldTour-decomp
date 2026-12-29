@@ -60,7 +60,7 @@ struct UiList {
 // original's links of the outline and the box have their two temporaries one
 // register up from the lowest free ones (its $a2/$a0 and $a1/$a0 for our
 // $a0/$v1), as if one more value were live across the asm; the unused output
-// takes that register (StartLightsDraw, group D52, 22 to 10 aligned with the
+// takes that register (StartLights::Draw, group D52, 22 to 10 aligned with the
 // side's link too, which no longer needs it once the colour table has its size)
 #define ADD_PRIM_X(ot, p)                                                      \
   ({                                                                           \

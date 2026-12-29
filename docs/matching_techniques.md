@@ -573,7 +573,7 @@ with a copy (the loaded register was still live, so local alloc couldn't
 tie them). Nothing between may store to the global: a store through the
 pointer with no offset (`p[0] = ...`) may alias a scalar global and the
 read is a real reload; stores to a struct's fields, or off the pointer
-with offsets, can't. chunk_58's `StartLightsDraw` (group D20e): each draw
+with offsets, can't. chunk_58's `StartLights::Draw` (group D20e): each draw
 area's words stored through `struct Area58 { u_long m_00, m_04, m_08; }`
 (or as `q[1]`, `q[2]`), then `ADD_PRIM(gOt + 1, gPacketNext);
 gPacketNext += 12;` gave both copies (73 to 70 aligned).
@@ -1022,7 +1022,7 @@ matched function of its chunk unchanged; most chunks don't move at all, and
 built with the target's `-G8` throughout.
 
 That makes an array's declared size matter: one of 8 bytes or less is
-small to cc1, one declared `[]` is not. chunk_58's `StartLightsDraw`
+small to cc1, one declared `[]` is not. chunk_58's `StartLights::Draw`
 (group D52) had its last two instructions swapped, the player's index
 `lw` after the colour table's `lui` where the original has it before;
 `extern u32 gTrackBoxColours[2];` (two players' colours) matched it, where 4
@@ -1459,7 +1459,7 @@ add of `y - 20` tie in sched2, and the tie goes to the insn later in the
 block, so the mask stays first. The original computes both adds first:
 `int x1 = x + 1; int y1 = y - 20;` then `a = (x1 & 0xFFFF) | (y1 <<
 16);` expands them in that order. Masked locals, `(u16)` casts and the
-operands swapped don't do it. chunk_58's `StartLightsDraw` (group D52, 3 to
+operands swapped don't do it. chunk_58's `StartLights::Draw` (group D52, 3 to
 2 aligned; the stores' order D49 needed then went back to the struct's).
 
 **A constant's store hoisted to its pointer's load: store it one later.**
@@ -1473,7 +1473,7 @@ in a higher one (`$t0`) to a store at the end. Written after the next
 store (`pg[0] = ...; pg[2] = a; pg[1] = 0x28404040;`) its store waits
 for `a`, the constant lives over the block, and it takes the original's
 register; the pointer and the other locals follow. chunk_58's
-`StartLightsDraw` (group D49, 42 to 25 aligned): all 720 store orders
+`StartLights::Draw` (group D49, 42 to 25 aligned): all 720 store orders
 compiled (a script, a few minutes); only that one, written without the
 `do` that had kept the old pointer's last store in place.
 
@@ -1747,7 +1747,7 @@ hazard`). Group 3u's readings:
   table's `addiu` both hang off it at the same priority, and the copy
   (later luid) goes after the add, leaving a `nop` in the load's slot.
   `ADD_PRIM_E` (a statement expression, no notes) lets the add outrank
-  the copy, which then fills the slot (chunk_58's `StartLightsDraw`, group
+  the copy, which then fills the slot (chunk_58's `StartLights::Draw`, group
   D37). If the `do`'s register weights are needed, keep the `do` with
   an empty `DELAY_SLOT_BARRIER()` as its first statement: the barrier is
   then the empty asm.
@@ -2591,7 +2591,7 @@ at the cost of a second test.
   result for kinds 1 and 8 to 10 and falls into kind 0's test; with a
   `break` the cases were laid out differently.
 - **Sometimes two returns.** Unlike `Archive::FindEntry`, chunk_56's
-  `KernTableGet` returns 3 from two `if`s in a row (`if (x > 224) return
+  `KernTable::Get` returns 3 from two `if`s in a row (`if (x > 224) return
   3; if (y > 224) return 3;`); `||` put the return's block elsewhere.
 
 - **Two copies of one statement, merged halfway.** When the original
@@ -4855,7 +4855,7 @@ D71d).
   (chunk_21's `Scene::Frame`).
 - **Copy a parameter into a local.** Two saved registers swapped between an
   argument and a local can come back with `T *o = o_p;` at the top
-  (chunk_35's `CModuleMr3::UpdatePlaces`, chunk_45's `HudTextFirstUnused`).
+  (chunk_35's `CModuleMr3::UpdatePlaces`, chunk_45's `HudText::FirstUnused`).
 - **A constant argument through an inline function.** When the original
   loads a comparison's constant before the loop's other values, the loop
   may be an inline function taking it as an argument (chunk_31's
@@ -5833,7 +5833,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   third argument, which explained registers the original kept free
   (`CModuleMr3::RecordControls` passes its own `$a1` and `$a2` on). chunk_32's
   `CModuleMr3::PlayerHudLayout` keeps its second argument in `$a3` from the start: it
-  is the fourth argument of chunk_56's `HudLayoutFind`. chunk_35's
+  is the fourth argument of chunk_56's `HudLayoutList::Find`. chunk_35's
   `CModuleMr3::Collide` had the other bike's model in `$a3` where GCC put it in
   `$a2` (3 off): chunk_38's `RaceEntry::Bump` saves `$a3` on entry and reads
   a model through it, so the call passes the model itself as a fourth
@@ -6093,7 +6093,7 @@ Local alloc hands an asm's early-clobber outputs the lowest registers
 free at the asm. When the original's are one up (the `lwl`/`sll` link's
 `$a2`/`$a0` for our `$a0`/`$v1`), add a third `"=&r"` output that the
 template never names: it takes the skipped register and emits nothing.
-chunk_58's `StartLightsDraw` (group D52): `ADD_PRIM58` at two of its
+chunk_58's `StartLights::Draw` (group D52): `ADD_PRIM58` at two of its
 links, 22 to 10 aligned, then matched. Try it per link: the others were
 worse with it.
 
@@ -6886,7 +6886,7 @@ aligned and D35c matched it (issue-71-langimg-chunk70.md): there `r` works as a 
 copy (CSE no longer folds it into `p`), where pinning it to `$a1` had
 moved sched1's parameter copies at the entry and, born right after the
 next link, kept that link's temporaries off `$a1`. In chunk_58's
-`StartLightsDraw` the first area's two copies of the packet (one for the
+`StartLights::Draw` the first area's two copies of the packet (one for the
 link, one stepped in place) come from the same tools: the link's pointer
 `register u8 *pn asm("$11") = gPacketNext;`, and the step's
 `register u8 *s asm("$3") = (u8 *)p; OPAQUE(s); s += 12; OPAQUE(s);`
@@ -7468,7 +7468,7 @@ check (`fixed_scalar_and_varying_struct_p`) takes a scalar at a fixed
 address for one no store into a struct or array can reach, so the first
 scheduling pass moves its load freely around such stores; a struct
 field or array element of a global stays ordered with them. chunk_58's
-`StartLightsInit` read `extern short gStartLightSteps;` among stores into its
+`StartLights::Init` read `extern short gStartLightSteps;` among stores into its
 `Set58 *c`; the original's `lh` stays between the same stores, as an
 array element's does: an alias `extern short D_800C8BACa[1]
 asm("gStartLightSteps");` read as `[0]` (declared small, so still `%gp_rel`)
@@ -7478,7 +7478,7 @@ pin it, while ours drifts (or a store drifts above it). chunk_57's `TrickMsg::Pl
 (`gRaceFont1`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned). The same rule keeps a scalar global's value in
 a register across those stores, where the original reloads it: chunk_58's
-`StartLightsDraw` reads `gPacketNext` again for each link after the packet's
+`StartLights::Draw` reads `gPacketNext` again for each link after the packet's
 stores; through a one-field struct alias (`struct PN58 { u8 *m_next; };
 extern PN58 gPN58 asm("gPacketNext");`) in that function it does too, and
 the build is the original's length (group D4, 101 to 88 aligned with another change).

@@ -810,7 +810,7 @@ void CModuleMr3::DrawText() {
   }
   t = -(m_00 & 1);
   if (t && (u32)(m_race->m_clock + 5499) < 7000 && D_800CB374) {
-    StartLightsDraw((StartLights *)&gStartLights);
+    ((StartLights *)&gStartLights)->Draw();
   }
   if ((gGameStateBits >> 4) & 1) {
     ProgressGaugeDraw(this, gDisplay);
@@ -879,9 +879,9 @@ HudLayout *CModuleMr3::PlayerHudLayout(int i) {
     } else {
       v = r->m_kind;
     }
-    return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_mode, v, i);
+    return gHudLayouts->Find(r->m_mode, v, i);
   }
-  return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_mode, r->m_kind, i);
+  return gHudLayouts->Find(r->m_mode, r->m_kind, i);
 }
 
 void CModuleMr3::DrawViewText(int i) {

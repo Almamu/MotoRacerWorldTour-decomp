@@ -717,9 +717,9 @@ int CModuleMr3::Frame() {
 
       if ((u32)(r->m_kind - 2) < 2) {
         if (t < -5499 || !D_800CB374) {
-          StartLightsInit((StartLights *)&gStartLights, t);
+          ((StartLights *)&gStartLights)->Init(t);
         } else if ((u32)(t + 5499) < 7000) {
-          StartLightsUpdate((StartLights *)&gStartLights, t);
+          ((StartLights *)&gStartLights)->Update(t);
         }
       }
     }

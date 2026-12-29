@@ -4,8 +4,8 @@
 // chunk_57's parts of the race HUD, two players' each: the time gap to the
 // racer ahead or behind (gRaceGap), the tricks' messages (gTrickMsg), both
 // objects of the level's SDF; the layouts of labels picked by the race's mode
-// and kind (gHudLayouts, chunk_56's HudLayoutFind) and what they're drawn for
-// (gHudContext). RaceGap and TrickMsg are placeholder names.
+// and kind (gHudLayouts, chunk_56's HudLayoutList::Find) and what they're drawn
+// for (gHudContext). RaceGap and TrickMsg are placeholder names.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -135,6 +135,10 @@ struct HudLayoutList {
   HudLayout **m_layouts;
   int m_04; // no use as a field (only its place in the struct)
   int m_08; // no use as a field (only its place in the struct)
+
+  // A layout's index and the layout for the race mode x, kind b and player c
+  int Index(int x, int b, int c);
+  HudLayout *Find(int x, int b, int c);
 };
 
 // What the HUD is drawn for (gHudContext; HudContextSet)
@@ -165,6 +169,10 @@ struct StartLights {
   int m_progress; // 0x28
   int m_start;    // 0x2C
   int m_len;      // 0x30
+
+  void Init(int now);   // cleared, the first step from now
+  void Update(int now); // stepped at time now
+  void Draw();
 };
 
 // gHudContext isn't declared here: chunk_57, which defines it, reaches it as
@@ -174,16 +182,11 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 extern void *gRaceGap;             // a RaceGap (an SDF object)
 extern void *gTrickMsg;            // a TrickMsg (an SDF object)
 
-int HudLayoutIndex(void *o, int x, int b, int c);
-HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c);
 int HudContextSet(int race, int entry, int index, int screen, int player,
                   int frame);
 void HudContextClear(void);
 void DashboardShow(int x, int y);
 void PauseTextDraw(void);
-void StartLightsInit(StartLights *c, int now);
-void StartLightsUpdate(StartLights *c, int now);
-void StartLightsDraw(StartLights *o);
 // The start lights, declared small (an int): chunks 32 and 33 reach them so (as
 // the StartLights, chunk_33's frame takes other registers)
 extern int gStartLights;

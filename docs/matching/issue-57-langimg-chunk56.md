@@ -25,7 +25,7 @@ small globals.
 - **A table as a scalar.** `RacePanel::SetTopSpeed` reads `D_800C8AC4` with the
   index's shift before the address; it's declared `extern int` and read
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
-- **A binary search with two returns.** `KernTableGet` returns 3 from
+- **A binary search with two returns.** `KernTable::Get` returns 3 from
   two `if`s in a row and its result once at the end.
 - **Allocated or freed by kind.** `ModelMesh::Part` has a jump table per
   path: the allocations' table runs to 8 (two empty cases at the end),
@@ -56,7 +56,7 @@ small globals.
 | Function | State | Notes |
 |---|---|---|
 | `KeyTable::Find`, `KeyTable::FirstFree`, `KeyTable::Key` | match | the list: a key's index, the first empty place, an entry |
-| `KernTableGet` | matches | the map's height at (x, y): a binary search of the column's spans |
+| `KernTable::Get` | matches | the map's height at (x, y): a binary search of the column's spans |
 | `ModelCellsInit`, `ModelCellsDelete` | match | the map's constructor (a `memset`) and destructor (ten arrays freed) |
 | `ModelMesh::Init` to `ModelMesh::Delete` | match | the object's constructor, reset, release and destructor |
 | `ModelMesh::Part` | matches | the map's parts allocated or freed by kind |
@@ -69,7 +69,7 @@ small globals.
 | `RaceFontsInit` | matches | four values from a table |
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
-| `HudLayoutIndex`, `HudLayoutFind` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
+| `HudLayoutIndex`, `HudLayoutList::Find` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
 | `RacePanel::Clear` | matches | the panel's strings emptied |
 | `RacePanel::Setup` | matches | the panel set up |
 | `RacePanel::SetRacers` | matches | how many riders are in, and a marker |
@@ -385,7 +385,7 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
 - The flags: `-fno-cse-follow-jumps` (with or without `-fno-cse-skip-blocks`)
   stores `RacePanel::SetLapTime`'s dashes through `$s0` as the original, but
   changes three matched functions of the chunk, two of them its neighbours
-  (`KernTableGet`, `RacePanel::SetIcon`, `RacePanel::UpdateRow`), so the file
+  (`KernTable::Get`, `RacePanel::SetIcon`, `RacePanel::UpdateRow`), so the file
   can't be cut there for it. No other flag (`-fno-caller-saves`,
   `-fno-gcse`, `-fno-rerun-cse-after-loop`, ...) changes either function's
   colour register.

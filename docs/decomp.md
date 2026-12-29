@@ -406,8 +406,10 @@ pointers called with their context first (a `ScriptFn`'s `m_ctx`, the
 pointers to members, and nothing ties them to a class, so they stay plain
 functions with the tables' own types (`ScriptFn::m_fn`, `SceneHook`,
 `SceneAction`, `SceneCallback`, `SceneKeyFn`); functions over an array or a
-global rather than one object (`HudTextFirstUnused`, the angle cache,
-`SceneSoundsSetup`); functions whose object isn't the first argument
+global rather than one object (the angle cache,
+`SceneSoundsSetup`, the HUD's context and progress gauge: `HudContextSet`,
+`ProgressGaugePlace`, `ProgressGaugeDraw`, each on a global of words read
+through `$gp`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a
@@ -415,8 +417,11 @@ destructor doesn't store the vtable pointer as GCC's would (the ones that
 were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
 OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
-the constructor called by its symbol: `gHudTexts`, the world
-views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
+the constructor called by its symbol: the world views, the module runner;
+hud.cpp's `gHudTexts` and `gHudSprites` built by placement new: with
+`-fconserve-space` maspsx_plus's reversed GCC order puts both sentries before
+both objects, where the original's `.sbss` has `gHud`, `gHudTexts`, the
+sprites' sentry, `gHudSprites`, the texts' sentry). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".) The race's: `SeatInit` and
 `GameSettingsInit` (gamestate.h) stay plain constructors, as
 `GameStateInit` builds `gGameState` in place and a `GameState` with
@@ -453,7 +458,8 @@ the game's own classes (MotoBase, MotoAi):
   the class that first declares a virtual function, wherever in the class
   the virtuals are declared (`struct H { int a, b, c; virtual void f(); int
   d; }`: d at 0x0C, the pointer at 0x10); a subclass's fields follow it.
-  So a vtable pointer at 0x0C (the HUD items) is a root class with 12 bytes
+  So a vtable pointer at 0x0C (the HUD items: hud.h's HudObject, its virtuals
+  pure, so GCC writes no vtable and no store of its own) is a root class with 12 bytes
   of data whose subclasses add the rest, and 0x50 (Cobjet) or 0x68 (the
   modules) the root class's size.
 - **Which file.** Without `#pragma interface`, GCC writes a class's vtable
@@ -743,7 +749,6 @@ header (the older chunks still have many, each with its comment):
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCar::Start`'s load stays above the object's stores |
 | `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
 | raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
-| hud.cpp | `HudTextPoolCtor45`, `HudTextPoolDtor45`, `HudSpriteCtor45`; `ItemResetVt45`, ... | the HUD's constructors by their symbols, for its static initializer (`gHudTexts`, `gHudSprites` are plain storage) and the race module's signs made in place; the items' vtables' entries by their symbols. The items' vtable pointer is at 0x0C, among their fields, where GCC can't put one, so they keep it as a field (`m_vt`) and their calls through it stay `HUD_VCALL`s |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
@@ -751,9 +756,7 @@ header (the older chunks still have many, each with its comment):
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers |
-| `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
-| `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
-| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register). Left to modulemr3, racesetup, raceplaces and racebikes: racestep and raceclock use the objects at -G1024/-G8192 (Makefile); raceplaces and racebikes come out other at -G1024 (their 12- to 64-byte tables become `la`s too) |
+| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la`; the file defines them, so they can't be declared small under their own names |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |

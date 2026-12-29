@@ -135,7 +135,7 @@ int CModuleMr3::RaceInit() {
   m_race->m_settings->m_trackName = TrackName(gGameTrack);
   for (i = 1; i >= 0; i--) {
     for (j = 0; j < 9; j++) {
-      HudLayout *e = HudLayoutFind(gHudLayouts, m_race->m_mode, j, i);
+      HudLayout *e = gHudLayouts->Find(m_race->m_mode, j, i);
 
       if (e) {
         if (gSettingsSplitMode == 1 && m_race->m_mode == 8) {

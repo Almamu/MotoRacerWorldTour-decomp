@@ -805,15 +805,15 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
 
 /* The layouts' index: by the race mode x's bit (its size in bits, by the GTE's
  * leading zeros), the race's kind b (of 9) and the player c (of 2). */
-int HudLayoutIndex(void *o, int x, int b, int c) {
+int HudLayoutList::Index(int x, int b, int c) {
   int z;
 
   GTE_LZC(z, x);
   return (b + (32 - z) * 9) * 2 + c;
 }
 
-HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c) {
-  return l->m_layouts[HudLayoutIndex(l, x, b, c)];
+HudLayout *HudLayoutList::Find(int x, int b, int c) {
+  return m_layouts[Index(x, b, c)];
 }
 
 /* The panel's strings emptied. */
