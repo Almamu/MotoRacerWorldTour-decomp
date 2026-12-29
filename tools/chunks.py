@@ -45,7 +45,7 @@ def chunks(target):
         src = paths.object_source(target, obj)
         lo, size = text.get(obj, (0, 0))
         if src and size:
-            out.append((src.stem, src.suffix[1:], lo, lo + size, src))
+            out.append((paths.chunk_name(target, src), src.suffix[1:], lo, lo + size, src))
     return out
 
 
@@ -77,7 +77,7 @@ def cmd_status(args):
             if args.all or done:
                 b = sum(f["size"] for f in c["funcs"])
                 bd = sum(f["size"] for f in done)
-                print(f"  {c['name']:<9} {c['lo']:08X}-{c['hi']:08X} "
+                print(f"  {c['name']:<16} {c['lo']:08X}-{c['hi']:08X} "
                       f"{len(done):>3}/{len(c['funcs']):<3} functions "
                       f"{100 * bd / b if b else 100:6.2f}%")
         total["f"] += tf; total["fd"] += td; total["b"] += tb; total["bd"] += tbd

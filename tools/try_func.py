@@ -95,9 +95,9 @@ def make_line(obj):
 def compile_cmd(target, src, out, defines, gcc=None, cflags=""):
     """The Makefile's command for this chunk, pointed at src and out."""
     rel = src.relative_to(ROOT) if src.is_relative_to(ROOT) else src
-    if src.is_relative_to(ROOT / "lib") and src.parent.parent.name == target:
-        # A library module written in C (lib/<name>/<target>/<library>/<module>.c),
-        # with its own object and command
+    if src.is_relative_to(ROOT / "lib" / "psyq") and src.parent.parent.name in (target, "src"):
+        # A PsyQ module (lib/psyq/<target>/<library>/<module>.c, or
+        # lib/psyq/src/...), with its own object and command
         chunk_src = rel
         line = make_line(f"build/{target}/{rel.with_suffix('.o').as_posix()}")
     else:
@@ -271,12 +271,8 @@ def main():
     if args.source:
         src = Path(args.source).resolve()
     else:
+        # A PsyQ module, its own object, is a chunk too (<library>/<module>)
         src = paths.chunk_source(target, chunk)
-        # A function of a module the chunk includes (defined there, or named
-        # by a #define of a shared module's): that module's source
-        for _, mod in paths.module_includes(src):
-            if re.search(rf"\b{re.escape(args.name)}\b", paths.source_text(mod)):
-                src = mod
     want = target_words(target, vram, size)
     have, errors = build(args.name, target, src, args.defines, args.gcc, args.cflags)
     if have is None:

@@ -2,7 +2,9 @@
 
 A chunk is one object of an executable, one source file: the game's code in
 src/<target>/<chunk>.c(pp) (or .s, hand-written assembly), a library's in
-lib/<library>/<target>/<chunk>.c(pp) (docs/libraries.md). The Makefile's
+lib/<library>/<target>/<chunk>.c(pp) (docs/libraries.md), and each PsyQ
+module, lib/psyq/<target>/<library>/<module>.c (or .s, or lib/psyq/src/'s
+own), the chunk <library>/<module>. The Makefile's
 <target>_OBJECTS lists the objects in link order. The build is the original
 byte for byte, so its ELF and link map (build/<target>.elf, .map) give the
 original's addresses.
@@ -26,6 +28,13 @@ def chunk_source(target, chunk, ext=None):
     for e in exts:
         for p in sorted((ROOT / "lib").glob(f"*/{target}/{chunk}.{e}")):
             return p
+    if "/" in chunk:
+        # A PsyQ module (<library>/<module>): the executable's, or the shared one
+        for e in (ext,) if ext else ("c", "s"):
+            for p in [*sorted((ROOT / "lib").glob(f"*/{target}/{chunk}.{e}")),
+                      ROOT / "lib" / "psyq" / "src" / f"{chunk}.{e}"]:
+                if p.exists():
+                    return p
     for e in exts:
         p = ROOT / "src" / target / f"{chunk}.{e}"
         if p.exists() or ext:
@@ -46,19 +55,30 @@ def chunk_object(target, chunk):
 
 
 def chunk_sources(target):
-    """Every chunk source of target, src/ and lib/."""
+    """Every chunk source of target, src/ and lib/ (the PsyQ modules of its
+    own among them)."""
     out = sorted((ROOT / "src" / target).glob("*.c*"))
-    return out + list(library_sources(target).values())
+    modules = sorted(p for p in (ROOT / "lib").glob(f"*/{target}/*/*") if p.suffix in (".c", ".s"))
+    return out + list(library_sources(target).values()) + modules
 
 
-# A source file a chunk includes: a PsyQ module written in C
-# (lib/psyq/<target>/<library>/<module>.c, docs/libraries.md), or in
-# hand-written assembly (<module>.s), in place of its functions' INCLUDE_ASMs.
+def chunk_name(target, src):
+    """A chunk's name: its source's stem, or <library>/<module> for a PsyQ
+    module (lib/psyq/<target>/<library>/<module>.c, lib/psyq/src/...)."""
+    for base in [ROOT / "lib" / p.name / target for p in (ROOT / "lib").iterdir()] + [ROOT / "lib" / "psyq" / "src"]:
+        if src.is_relative_to(base):
+            return src.relative_to(base).with_suffix("").as_posix()
+    return src.stem
+
+
+# A source file a source includes: a PsyQ module's shared C
+# (lib/psyq/src/<library>/<module>.c, docs/libraries.md), or hand-written
+# assembly (<module>.s).
 MODULE_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+\.[cs])"', re.M)
 
 
 def module_includes(src):
-    """[(match, path)] of the modules (C or assembly) a chunk source includes."""
+    """[(match, path)] of the modules (C or assembly) a source includes."""
     return [(m, (src.parent / m.group(1)).resolve()) for m in
             MODULE_INCLUDE_RE.finditer(src.read_text())]
 
@@ -174,7 +194,7 @@ def find_function(name, target=None):
                 for obj, (lo, osize) in map_sections(t).items():
                     if lo <= a < lo + osize:
                         src = object_source(t, obj)
-                        return t, src.stem if src else Path(obj).stem, a, size
+                        return t, chunk_name(t, src) if src else Path(obj).stem, a, size
     sys.exit(f"{name}: no such function in build/*.elf (run make first)")
 
 

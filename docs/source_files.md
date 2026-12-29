@@ -403,9 +403,8 @@ the start of `.text`, chunk_52's exception regions), `ctors.s` (the
 constructor and destructor lists; both executables), `worldview_draw.s` (the
 four strip drawers), `clip_polygon_plane.s`, `vlc.s` (the VLC decoder, with
 its data; both executables) and `helpers.s` (`MulDiv64`, `SpadStackCall`).
-Sony's libraries are source too (docs/libraries.md): each library chunk
-(`lib/psyq/<target>/lib_NN.c`, lib_00 to lib_07 in the game, lib_00 to
-lib_10 in the boot executable) includes its modules in the original's
+Sony's libraries are source too (docs/libraries.md): each module is an
+object of its own, the executables' lists have them in the original's
 order, in C (adapted from psy-q-decomp and dcb_decomp, or written here:
 libpress, libcard, pieces of libcd, libsn's `_NEW_HAN` with its
 `__new_handler`, `.sdata`) or in Sony's hand-written assembly (the BIOS
