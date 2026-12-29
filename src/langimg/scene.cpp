@@ -2608,8 +2608,8 @@ int ScriptPageDLInt(void *ctx, int *sp, int) {
 int ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
 
 // Read twice, stored once: a named string, not two literals, defined after
-// its readers (with -G1024, defined before them, its 9 bytes would make it small
-// data to them and its address one la; the original's lui is apart)
+// its readers (with -G1024, defined before them, its 9 bytes would make it
+// small data to them and its address one la; the original's lui is apart)
 extern char gPageListName[];
 
 int ScriptChangePage(void *ctx, int *sp, int) {

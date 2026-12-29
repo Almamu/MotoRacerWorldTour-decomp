@@ -49,7 +49,7 @@ struct EnvMap {
 extern int gEnvMapIndex;           // m_index
 extern VrmTexture *gEnvMapTexture; // m_texture
 extern Vector3 gEnvMapLight;       // m_light
-extern Matrix *gEnvMapModel; // m_model
+extern Matrix *gEnvMapModel;       // m_model
 // m_uv's words chunk_62's lit drawing copies to the scratchpad, by names of
 // their own (through one symbol GCC shares the address's lui and the loads come
 // out in another order)

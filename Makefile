@@ -300,6 +300,9 @@ langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
+#   sounds' names, the reverbs, the volumes) small data, each address one la;
+langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024

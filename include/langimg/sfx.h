@@ -99,9 +99,8 @@ extern SfxName gSfxRaceNames[94]; // the names every race's bank adds
 extern SfxBank gSfxBanks[11];
 extern SfxReverb gSfxReverbs[10];
 // The volumes (0-63) by channel: MOTO, AMBIANCE, EFFECT, VOICE, SPECIAL, the
-// master's and the CD's. Declared a scalar, as the groups' names: chunk_46
-// reads them with the index's shift before the address's lui.
-extern short gSfxVolumes;
+// master's and the CD's.
+extern short gSfxVolumes[8];
 extern char *gSfxVolumeGroups[6]; // the five groups' names
 
 // The sound engine's functions (lib/sound), as the game calls them (its own
