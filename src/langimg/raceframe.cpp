@@ -362,7 +362,7 @@ void CModuleMr3::DrawView(int i) {
 
     SpadStackCall((void *)Mr3ScanGroundFn, this);
     GteSetViewMatrix(0, m_viewScale);
-    WorldViewBeginFrame(&((WorldView *)&gWorldViews)[i]);
+    (&((WorldView *)&gWorldViews)[i])->BeginFrame();
     sp = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visA, m_world->m_countA);
     SetSp(sp);
@@ -370,16 +370,14 @@ void CModuleMr3::DrawView(int i) {
     sp2 = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visB, m_world->m_countB);
     for (j = 0; j < m_world->m_countB; j++) {
-      WorldViewAddSector(&((WorldView *)&gWorldViews)[i], m_world->m_visB[j],
-                         0);
+      (&((WorldView *)&gWorldViews)[i])->AddSector(m_world->m_visB[j], 0);
     }
     MarkCells(m_world->m_visC, m_world->m_countC);
     for (j = 0; j < m_world->m_countC; j++) {
-      WorldViewAddSector(&((WorldView *)&gWorldViews)[i], m_world->m_visC[j],
-                         1);
+      (&((WorldView *)&gWorldViews)[i])->AddSector(m_world->m_visC[j], 1);
     }
     SetSp(sp2);
-    WorldViewDraw(&((WorldView *)&gWorldViews)[i]);
+    (&((WorldView *)&gWorldViews)[i])->Draw();
   }
   if ((f >> 1) & 1) {
     Vector3 v;
@@ -696,7 +694,7 @@ int CModuleMr3::Frame() {
         }
         ((AnimList *)m_animList)->Update(gTimerGameTime);
         SPAD_STACK(0x1F8003F8);
-        TrafficUpdate((Traffic *)m_traffic, m_track);
+        ((Traffic *)m_traffic)->Update(m_track);
         SPAD_STACK_END();
         if (gRaceGap) {
           int k;

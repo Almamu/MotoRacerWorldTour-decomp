@@ -26,7 +26,7 @@ extern int gFrustumFarMax;
 extern "C" {}
 
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
-void WorldViewDrawSectors(WorldView *v) {
+void WorldView::DrawSectors() {
   int zsf3, zsf4;
   int far, a, b;
   int odd;
@@ -38,25 +38,25 @@ void WorldViewDrawSectors(WorldView *v) {
   b = 0x8000000 / (far << 13);
   GTE_CTC2(a, 29);
   GTE_CTC2(b, 30);
-  odd = v->m_frame & 1;
-  for (p = (WorldViewSector *)v->m_sectors.m_used; p != 0; p = p->m_next) {
-    if (p->m_frame == v->m_frame && p->m_done[odd]) {
+  odd = m_frame & 1;
+  for (p = (WorldViewSector *)m_sectors.m_used; p != 0; p = p->m_next) {
+    if (p->m_frame == m_frame && p->m_done[odd]) {
       WorldViewBlock *s = p->m_block;
       GTE_CTC2(s->m_view.vx, 5);
       GTE_CTC2(s->m_view.vy, 6);
       GTE_CTC2(s->m_view.vz, 7);
       WorldViewProject((int *)s->m_points, p->m_indices, p->m_pointCount);
       if (p->m_ft3[odd]) {
-        WorldViewDrawFT3(v, p->m_ft3[odd]);
+        WorldViewDrawFT3(this, p->m_ft3[odd]);
       }
       if (p->m_ft4[odd]) {
-        WorldViewDrawFT4(v, p->m_ft4[odd]);
+        WorldViewDrawFT4(this, p->m_ft4[odd]);
       }
       if (p->m_gt3[odd]) {
-        WorldViewDrawGT3(v, p->m_gt3[odd]);
+        WorldViewDrawGT3(this, p->m_gt3[odd]);
       }
       if (p->m_gt4[odd]) {
-        WorldViewDrawGT4(v, p->m_gt4[odd]);
+        WorldViewDrawGT4(this, p->m_gt4[odd]);
       }
     }
   }

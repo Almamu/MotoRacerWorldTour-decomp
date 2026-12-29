@@ -38,7 +38,7 @@ struct WorldSector {
 // A block (12 bytes): the origin its points are relative to
 struct WorldBlock {
   short m_x, m_z;
-  short m_04;  // never read (the block is placed at y 0: IdTableRef)
+  short m_04;  // never read (the block is placed at y 0: IdTable::Ref)
   short m_idx; // 0x06
   int m_08;    // never read
 };
@@ -136,10 +136,14 @@ struct NodePool {
   u8 **m_free; // 0x08
   short m_freeCount; // how many free
   short m_count;     // how many
+
+  void Alloc(int n);
+  void Free();
+  void Reset();
 };
 
 // A pool of items of any size (0x10 bytes): the faces' nodes, given back by
-// NodeListAddChain
+// PiecePool::NodeListAddChain
 struct PiecePool {
   short m_size;
   short m_nfree;
@@ -147,6 +151,12 @@ struct PiecePool {
   u8 m_06[2];
   u8 **m_free;
   u8 *m_items; // 0x0C
+
+  void Alloc(int n, int size);
+  void Free();
+  void Reset();
+  // A chain of pieces added (worldview.cpp's own)
+  void NodeListAddChain(struct WorldPiece *n);
 };
 
 // A block placed (36 bytes): its points, its origin, and where it is from the
@@ -154,8 +164,8 @@ struct PiecePool {
 struct WorldViewBlock {
   WorldViewBlock *m_next;
   WorldViewBlock
-      *m_prev;    // the older (WorldViewPlacePoints walks them from the newest)
-  u8 *m_points;   // 0x08: the mesh's points from the block's (8 bytes each)
+      *m_prev;  // the older (WorldView::PlacePoints walks them from the newest)
+  u8 *m_points; // 0x08: the mesh's points from the block's (8 bytes each)
   Vector3 m_pos;  // 0x0C: its origin (x, 0, z, 20.12)
   Vector3 m_view; // 0x18: from the camera, turned (the strips' translation)
   WorldViewBlock() {}
@@ -178,11 +188,17 @@ struct IdTable {
   short m_n;               // 0x18: how many items
   short m_nfree;
   short m_blockCount; // 0x1C
+
+  void Alloc(int n, int m, int a, int x);
+  void Free();
+  void Reset();
+  WorldViewBlock *Ref(int i);
+  void Release(int i);
 };
 
-// A face's node of a PiecePool (chunk_60b's WorldViewMakePackets makes them,
-// chained by m_next; NodeListAddChain gives a chain back): its texture, flags
-// and depth, and its packet
+// A face's node of a PiecePool (chunk_60b's WorldView::MakePackets makes them,
+// chained by m_next; PiecePool::NodeListAddChain gives a chain back): its
+// texture, flags and depth, and its packet
 struct WorldPiece {
   struct WorldFaceTex *m_tex;
   WorldPiece *m_next;
@@ -227,8 +243,8 @@ struct WorldView {
   NodePool m_sectors; // 0x2C
   PiecePool m_flat;   // 0x3C: the flat faces' nodes (0x38 bytes)
   PiecePool m_shaded; // 0x4C: the shaded faces' (0x44 bytes)
-  // From 0x5C, cleared each frame: the load (WorldViewDraw), then half the flat
-  // and the shaded nodes in use
+  // From 0x5C, cleared each frame: the load (WorldView::Draw), then half the
+  // flat and the shaded nodes in use
   short
       m_load; // the most of the pools' shares in use (281: all) and the frame's
               // times' (chunk_03's Frustum::SetView shortens the view by it)
@@ -239,6 +255,20 @@ struct WorldView {
   u16 m_shadedMost;
   u16 m_sectorsMost; // 0x70
   u8 m_72[2];
+
+  void Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k, int l);
+  void Free();
+  void BeginFrame();
+  void Draw();
+  void ReleaseOld();
+  void BuildPending();
+  void PlacePoints();
+  void DrawSectors();
+  // A sector's faces made into packets (worldview.cpp's own)
+  void MakePackets(struct WorldViewSector *e, struct WorldFace *f, int b);
+  // A cell's sector added, its entry made the first time (f, 0 or 1, unread);
+  // its frame set
+  void AddSector(WorldCell *w, int f);
 };
 
 // The pools made (zeroed), deleted (flags & 1: freed too), given n items (of
@@ -246,24 +276,13 @@ struct WorldView {
 // free again
 PiecePool *PiecePoolInit(PiecePool *p);
 void PiecePoolDelete(PiecePool *p, int flags);
-void PiecePoolAlloc(PiecePool *o, int n, int size);
-void PiecePoolFree(PiecePool *p);
-void PiecePoolReset(PiecePool *o);
 NodePool *NodePoolInit(NodePool *p);
 void NodePoolDelete(NodePool *p, int flags);
-void NodePoolAlloc(NodePool *p, int n);
-void NodePoolFree(NodePool *q);
-void NodePoolReset(NodePool *p);
 // The blocks' table the same way: n items for m blocks (WorldBlock *a, the
 // points at x); a block's item referenced (made with its first reference; 0 if
 // none is free) and released
 IdTable *IdTableInit(IdTable *p);
 void IdTableDelete(IdTable *p, int flags);
-void IdTableAlloc(IdTable *o, int n, int m, int a, int x);
-void IdTableFree(IdTable *p);
-void IdTableReset(IdTable *o);
-WorldViewBlock *IdTableRef(IdTable *o, int i);
-void IdTableRelease(IdTable *o, int i);
 
 // A view made and deleted, set up (for player l, the ground's mesh g and its k
 // blocks; the pools' sizes a to f) and freed; each frame begun, then drawn: the
@@ -271,20 +290,8 @@ void IdTableRelease(IdTable *o, int i);
 // blocks placed and the sectors drawn (chunk_61)
 WorldView *WorldViewInit(WorldView *h);
 void WorldViewDelete(WorldView *h, int flags);
-void WorldViewSetup(WorldView *h, int a, int b, int c, int e, int f,
-                    WorldMesh *g, int k, int l);
-void WorldViewFree(WorldView *h);
-void WorldViewBeginFrame(WorldView *c);
-void WorldViewDraw(WorldView *o);
-void WorldViewReleaseOld(WorldView *o);
-void WorldViewBuildPending(WorldView *o);
-void WorldViewPlacePoints(WorldView *o);
-void WorldViewDrawSectors(WorldView *v);
 // A strip's n points (indices idx into pts) projected into the scratchpad
 void WorldViewProject(int *pts, short *idx, int n);
-// A cell's sector added, its entry made the first time (f, 0 or 1, unread); its
-// frame set
-void WorldViewAddSector(WorldView *h, WorldCell *w, int f);
 // The hand-written drawers of a strip's list of faces' nodes
 // (src/langimg/worldview_draw.s)
 void WorldViewDrawGT3(WorldView *v, WorldPiece *p);

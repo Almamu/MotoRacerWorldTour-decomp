@@ -51,12 +51,12 @@ still matches with it).
 | `CModuleKeep::Create` to `CModuleKeep::Destroy` | match | the five globals cleared or set back, around the base's calls |
 | `CModuleKeep::SetLayoutV`, `CModuleKeep::SetLayout`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
 | `ModuleRunnerInit`, `ModuleRunnerDelete`, `ModuleMsgInit` | match | the items' constructor and destructor, an item's |
-| `ModuleRunnerTick` | matches | the timer's tick and the frame's time |
+| `ModuleRunner::Tick` | matches | the timer's tick and the frame's time |
 | `ModuleRunnerPost` | matches | an item claimed and set up from varargs |
 
 ## Near-misses pass
 
-- `CModuleKeep::CModuleKeep` and `ModuleRunnerTick` match: both matched with
+- `CModuleKeep::CModuleKeep` and `ModuleRunner::Tick` match: both matched with
   `-mno-split-addresses`, which the chunk can't take (it shortens the
   matched `ModuleRunnerPost`), so the one symbol each needs as an `la` is
   declared small instead (`extern int gCModuleKeepVtable;` and `extern int

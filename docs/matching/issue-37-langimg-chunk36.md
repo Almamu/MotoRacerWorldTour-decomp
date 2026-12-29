@@ -279,7 +279,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 tune index `t & 1` in a local next to `t % 3`, before the
 `gRaceVarFinalPosition` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
-effect: `ModuleRunnerFind`'s table argument as `&gModuleRunner[0]`, cast, or
+effect: `ModuleRunner::Find`'s table argument as `&gModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `CModuleMr3::CamerasReset`-as-`int` change again (dropped: the function is `void`).
@@ -319,14 +319,14 @@ registers of the bike count loop.
 
 ## Group D20c
 
-`CModuleMr3::RaceReset` (41 aligned, unchanged). The `ModuleRunnerFind` call's
+`CModuleMr3::RaceReset` (41 aligned, unchanged). The `ModuleRunner::Find` call's
 argument order (the original sets `$a1` before `gModuleRunner`'s `la`):
 through an inline taking the two constants or all three, the runner's
 address in a local, the kind in a local: all 41, the same code.
 
 ## Group D20d
 
-`CModuleMr3::RaceReset` from 41 to 40 aligned. The `ModuleRunnerFind` call's
+`CModuleMr3::RaceReset` from 41 to 40 aligned. The `ModuleRunner::Find` call's
 argument order: GCC loads constant arguments into their registers in
 argument order at the call, so the runner's `la` comes before the
 kind. The kind pinned to `$a1` and set before the call behind an `OPAQUE`

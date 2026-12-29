@@ -41,10 +41,10 @@ globals.
   direction (bits 0-3), a signed 4-bit index (bits 4-7) and two more
   4-bit fields; `CanimBase::Start` matched with bitfields for them and the
   direction's sign read from the whole word (`((u32)o->m_0C >> 3) & 1`).
-- **A constant in a local.** `TrafficAvoid`'s original keeps 0x14000 in
+- **A constant in a local.** `Traffic::Avoid`'s original keeps 0x14000 in
   a saved register set before its loop; a local set inside the loop
   (moved out by GCC) gave that.
-- **A callee returns its vector.** `TrafficAvoid` then matched once
+- **A callee returns its vector.** `Traffic::Avoid` then matched once
   `VecMul` (`v * k`) was declared returning its `Vec49 *`, as
   chunk_05 declares it (the permuter found it).
 - **A bitfield's store placed early.** The constructor (`CanimBase::CanimBase`)
@@ -56,7 +56,7 @@ globals.
   (139 off to 105), and every matched function still matches.
 - **Parked (fifth pass).** `CanimBase::Update` (an object stepped along its
   links by the time, two virtual calls): the next link and the direction
-  in other registers (105 off). `TrafficIsClear` (whether a stretch of track
+  in other registers (105 off). `Traffic::IsClear` (whether a stretch of track
   is free of the pool's objects and the racers): GCC hoists `lo - m` out of
   the first loop where the original recomputes it (73 off).
 
@@ -64,15 +64,15 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `TrafficFreeCar` | parked | a free entry at random: the original walks two pointers and resets both |
-| `TrafficFreeCount` | matches | how many entries are free |
-| `TrafficAvoid` | matches | the entries ahead passed on, with their heading |
-| `TrafficCollide` | matches | the entries near a racer: its box and reach tested, pushed away |
-| `TrafficPatternSpan` | matches | a kind's range along the track |
-| `TrafficMakeWay` | matched | the entry nearest ahead flagged if no other row is nearer |
-| `TrafficIsClear` | matches | whether a stretch of track is free (group 4u) |
-| `TrafficNearestAhead` | parked | the entry nearest ahead: registers |
-| `TrafficBrakeBehind` | matches | the group's entries close ahead of a racer, sorted by distance |
+| `Traffic::FreeCar` | parked | a free entry at random: the original walks two pointers and resets both |
+| `Traffic::FreeCount` | matches | how many entries are free |
+| `Traffic::Avoid` | matches | the entries ahead passed on, with their heading |
+| `Traffic::Collide` | matches | the entries near a racer: its box and reach tested, pushed away |
+| `Traffic::PatternSpan` | matches | a kind's range along the track |
+| `Traffic::MakeWay` | matched | the entry nearest ahead flagged if no other row is nearer |
+| `Traffic::IsClear` | matches | whether a stretch of track is free (group 4u) |
+| `Traffic::NearestAhead` | parked | the entry nearest ahead: registers |
+| `Traffic::BrakeBehind` | matches | the group's entries close ahead of a racer, sorted by distance |
 | `CanimKey::CanimKey` | matches | a base's fields set |
 | `CanimBase::CanimBase` | matches | the owner's constructor |
 | `CanimBase::~CanimBase` | matches | the owner's destructor |
@@ -99,7 +99,7 @@ globals.
 
 ## Fourth pass
 
-- `TrafficPatternSpan` (the lowest and highest distance along the sections of
+- `Traffic::PatternSpan` (the lowest and highest distance along the sections of
   a kind, from chunk_48's tables) is parked 49 off: its loop over a
   section's points matches in shape with the rows indexed as 2-D arrays
   (`(*(int (*)[][11])&gTrafficScriptDist)[s][j]`, the row's byte offset added
@@ -121,14 +121,14 @@ globals.
 
 ## $fp pass
 
-- **`TrafficBrakeBehind`** (the group's entries within reach ahead of a racer,
+- **`Traffic::BrakeBehind`** (the group's entries within reach ahead of a racer,
   sorted nearest first, the near ones told to give way) matches. The
   entries are walked with a pointer and the in-use test is a `continue`;
   the sort's inner index reuses the first loop's counter `i`, which puts it
   in the same saved register as the original's; the comparison is written
   `d[a] > d[i]`, and the last loop steps its threshold before its counter
   (`k += 0xA000, i++`).
-- `TrafficMakeWay` written and parked (207 off, a first draft): the entry
+- `Traffic::MakeWay` written and parked (207 off, a first draft): the entry
   nearest ahead, when free and clear of the others, flagged if no other
   row's point ahead is nearer (`Ahead49`). Left: the original keeps nine
   values in saved registers and the track in its argument slot.
@@ -156,7 +156,7 @@ globals.
   original's. Left: the vtable call's delta and function are loaded into
   `$v1` and `$v0` where the original has `$a0` and `$v1`. The call written
   in each branch gives the `$a0` but hoists the vtable's load.
-- **`TrafficFreeCar`** (a free entry picked at random; parked since the
+- **`Traffic::FreeCar`** (a free entry picked at random; parked since the
   first wave) matches. The search indexes the array afresh (`(&b[i])->m_80
   & 1`, `return &b[i];`), so the loop pass makes the original's two
   pointers, one for the entry and one for its flags, both reset on the
@@ -166,7 +166,7 @@ globals.
   which gives the original's copy of it into `$t0`; read once, GCC used
   the one register (the permuter split the modulo, the second read was
   found by hand).
-- **`TrafficNearestAhead`** (the entry nearest ahead of a racer; parked since
+- **`Traffic::NearestAhead`** (the entry nearest ahead of a racer; parked since
   the first wave) matches with the distance computed in two statements,
   `int d = e->m_38; d -= w->m_30->m_208;`: the pool then stays in `$a0`
   and the distance takes `$a3`, as in the original. In one expression
@@ -196,8 +196,8 @@ it that matches both ways; not tried yet.
 The flag lead above, checked per function with every matched function's `.s`
 restored from git (`tools/try_func.py NAME -D NON_MATCHING
 --cflags=-fno-rerun-cse-after-loop`): the functions it changes are all before
-`CanimKey::CanimKey` (`TrafficFreeCar`, `TrafficAvoid`, `TrafficNearestAhead` and
-`TrafficBrakeBehind` stop matching, `TrafficPatternSpan` and `TrafficIsClear` get worse),
+`CanimKey::CanimKey` (`Traffic::FreeCar`, `Traffic::Avoid`, `Traffic::NearestAhead` and
+`Traffic::BrakeBehind` stop matching, `Traffic::PatternSpan` and `Traffic::IsClear` get worse),
 and from `CanimKey::CanimKey` on nothing that matches changes, `CanimMove::Start`
 included (it changed with its earlier C). So one cut is enough: chunk_49 is cut
 at `CanimKey::CanimKey` into chunk_49b (`config/langimg.yaml`, the Makefile, splat run
@@ -219,7 +219,7 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 
 ## Sixth wave, group 4
 
-- `TrafficCollide` (each entry in use near the racer: the racer's point taken
+- `Traffic::Collide` (each entry in use near the racer: the racer's point taken
   into the entry's frame by the inverse of its matrix; inside the entry's box
   the racer is pushed away along the entry's heading, and within reach ahead
   its 0x490 set to 8) written from m2c's draft, 218 off to 4. What mattered:
@@ -238,7 +238,7 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 
 ## Seventh wave, group 4
 
-- **`TrafficCollide`** (4 off) matches: `VecSubTo` (a vector's
+- **`Traffic::Collide`** (4 off) matches: `VecSubTo` (a vector's
   difference, `a - b` into `out`) is declared returning `void` in this
   chunk; none of its callers here use the result. Declared returning the
   vector, the call sets `$v0`, and the entry's position's y and z took
@@ -248,7 +248,7 @@ again), with `-fmove-all-movables -fno-rerun-cse-after-loop`.
 
 ## Group 4, wave 4
 
-`TrafficPatternSpan` went from 49 off to 33:
+`Traffic::PatternSpan` went from 49 off to 33:
 - **The sections' count table declared `const`** (`extern const int
   gTrafficPatternCars[];`, read as `gTrafficPatternCars[k]`). The original reads the count
   once, before the outer loop, though the loop stores through `lo` and
@@ -279,7 +279,7 @@ the index first, which the `const` array's indexing doesn't give).
   walk's pointer again (the old C) or an inline's parameter kept it in
   `$a0`.
 
-`TrafficIsClear` (73 off) in the same wave: loop.c moves `lo - m` out of
+`Traffic::IsClear` (73 off) in the same wave: loop.c moves `lo - m` out of
 the first loop (`-dL`: `moved to`); the original recomputes it in the
 loop, in a branch's delay slot. `t->m_2C` read in the loops, the wrap
 written out with its own subtraction (`d -= pos` inside the inline, so
@@ -289,7 +289,7 @@ it.
 
 ## Group 4, wave 4g
 
-- `TrafficPatternSpan` from 33 to 12 off, read from the register dumps: the
+- `Traffic::PatternSpan` from 33 to 12 off, read from the register dumps: the
   original's first table read (`TAB49(gTrafficScriptFirst, s)`) is in `$t0`, the
   walk's point `j`, not the loop counter's `$t2`. With `j` declared at the
   function's level and used for that first read, `j`, the next point and
@@ -318,7 +318,7 @@ it.
 
 ## Wave 5, group 4
 
-- `TrafficPatternSpan` matches. The count table is declared `const int
+- `Traffic::PatternSpan` matches. The count table is declared `const int
   gTrafficPatternCars[2]`: const so the loop reads it once, and small enough for
   GCC to take it for `-G8` small data, which makes the `ARRAY_REF` add the
   index before loading the table's address (12 off to 4). The last four: the
@@ -363,7 +363,7 @@ it.
   that slot. A second pointer local assigned from `q` (before or after
   the `was` copy, or chained `w = q = &o->m_44`) is merged with `q`.
   `-fno-gcse` doesn't change it, so the copy isn't GCSE's.
-- `TrafficMakeWay` from 207 off (128 aligned, 227 instructions for 225) to
+- `Traffic::MakeWay` from 207 off (128 aligned, 227 instructions for 225) to
   41 (225), registers only. The racer's track position is a struct at its
   0x1B4 (`Lnk49p`, the section and point at +0x40 and +0x44, as the
   original reads them through `m + 0x1B4`), passed by pointer. The
@@ -383,7 +383,7 @@ it.
 
 ## Group 4, wave 4p
 
-- `TrafficMakeWay` from 41 off to 3, registers only. The section's
+- `Traffic::MakeWay` from 41 off to 3, registers only. The section's
   temporaries: the original adds the table's base to the scaled index's
   register (`sll $a2, $v0, 2; addu $a2, $a2, $v0; sll $a2, $a2, 2; addu
   $a2, $a2, $v1`), where `&t->m_28[l->m_40]` adds the index to the base's
@@ -403,7 +403,7 @@ it.
 
 ## Group 4, wave 4q
 
-- `TrafficMakeWay` matches. The loop's difference goes through its own
+- `Traffic::MakeWay` matches. The loop's difference goes through its own
   pointer, declared in a block after the direction: `Vec49 *q = &d;`, set
   once in the loop, is hoisted (`-fmove-all-movables`) and shares `$s0`
   with the `pd` of the first difference, while the direction's three `&d`
@@ -451,7 +451,7 @@ it.
 
 ## Group 4t, wave 4
 
-- `TrafficIsClear` (73 off, 33 aligned), not moved. `lo - m` set into
+- `Traffic::IsClear` (73 off, 33 aligned), not moved. `lo - m` set into
   `a` and the entry's position subtracted from it after (`int a = lo -
   m; a -= e->m_38;`, a user variable set twice, which loop.c doesn't
   move) keeps it in the loop, in the original's delay slot and
@@ -470,7 +470,7 @@ it.
 
 ## Group 4u
 
-- **`TrafficIsClear` matches** (33 aligned to 0), from wave 4g's lead.
+- **`Traffic::IsClear` matches** (33 aligned to 0), from wave 4g's lead.
   With both wraps written out on variables set twice (`int a = lo - m; a
   -= e->m_38;`, `b = hi + m; b -= e->m_38;`, and `a = lo - pos -
   0x32000;` in the second loop) and the lap's length read as `t->m_2C`

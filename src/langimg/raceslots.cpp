@@ -113,8 +113,9 @@ static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
   int c = TrackMemScale(e, n, e->m_10[e->m_38], 0x48);
   int d = TrackMemScale(e, n, e->m_18[e->m_38], 0x7C);
 
-  WorldViewSetup((WorldView *)snd, g->m_world->m_blockCount, a, b, c, d,
-                 g->m_world->m_mesh, (int)g->m_world->m_blocks, f);
+  ((WorldView *)snd)
+      ->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
+              (int)g->m_world->m_blocks, f);
 }
 
 extern "C" {
@@ -347,8 +348,8 @@ int RaceSlots::Stop() {
 int RaceSlots::End() {
   Display *d;
 
-  WorldViewFree((WorldView *)&gWorldViews);
-  WorldViewFree((WorldView *)&gWorldView1);
+  ((WorldView *)&gWorldViews)->WorldView::Free();
+  ((WorldView *)&gWorldView1)->WorldView::Free();
   TrackRecordsDraw(0);
   VrmFree();
   d = gDisplay;

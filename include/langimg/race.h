@@ -181,7 +181,7 @@ struct RaceEntry {
   u8 m_cockpitViewSaved;
   s8 m_eyeView;
   u8 m_eyeViewSaved;
-  s8 m_horn;   // sound the horn (set with TrafficMakeWay; chunk_46 plays it)
+  s8 m_horn;   // sound the horn (set with Traffic::MakeWay; chunk_46 plays it)
   s8 m_hidden; // not drawn, nor its shadows (a track camera's flag 4)
   s8 m_trickState; // 0 none, 1 its trick's track playing, 2 half its points
                    // given (landed early)

@@ -111,9 +111,9 @@ int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
 void MenuActionVib(Scene *m, int a, Widget *k);
 void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
-// module.h's ModuleRunnerFrame, which main calls with a frame count too (in
+// module.h's ModuleRunner::Frame, which main calls with a frame count too (in
 // $a1, unused): the call sets it (docs/decomp.md, "Headers")
-void ModuleRunnerFrame68(int *o, int frame) __asm__("ModuleRunnerFrame");
+void ModuleRunnerFrame68(int *o, int frame) __asm__("Frame__12ModuleRunner");
 void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);

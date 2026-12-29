@@ -134,7 +134,7 @@ void PadRearView(int *st, CModuleMr3 *o, int *i);
 void PadView(int *st, CModuleMr3 *o,
              int *i); // the next camera view (races of kinds 2-3)
 void PadHorn(int *st, CModuleMr3 *o,
-             int *i); // the traffic makes way (TrafficMakeWay)
+             int *i); // the traffic makes way (Traffic::MakeWay)
 void PadSteerAxis(int *st, CModuleMr3 *o, int *i);
 void PadThrottleAxis(int *st, CModuleMr3 *o, int *i);
 void PadPitchAxis(int *st, CModuleMr3 *o, int *i);

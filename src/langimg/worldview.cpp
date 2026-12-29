@@ -20,17 +20,12 @@ void *calloc(int n, int size);
 extern int gPacketNext_far; // gPacketNext by its second name, not one of the
                             // small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");
-
-// This file's own, on its entries and faces
-void NodeListAddChain(PiecePool *l, WorldPiece *n);
-void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
-                          int b);
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 char *gAuthorName = "C.LOISEL";
 
-// The view's load (WorldViewDraw): the lines a frame may take (the frames it
+// The view's load (WorldView::Draw): the lines a frame may take (the frames it
 // takes, 3, by the race's kind: 0x80's own, times 312 lines, less 78)
 int gWorldViewFrameLines = 858;
 s8 gWorldViewFrames = 3;
@@ -41,29 +36,29 @@ PiecePool *PiecePoolInit(PiecePool *p) {
 }
 
 void PiecePoolDelete(PiecePool *p, int flags) {
-  PiecePoolFree(p);
+  p->PiecePool::Free();
   if (flags & 1) {
     __builtin_delete(p);
   }
 }
 
 /* n items of size bytes (n up to 0x7FFF). */
-void PiecePoolAlloc(PiecePool *o, int n, int size) {
+void PiecePool::Alloc(int n, int size) {
   if (n > 0x7FFF) {
     n = 0x7FFF;
   }
   if (n < 0) {
     n = 0;
   }
-  o->m_size = size;
-  o->m_n = n;
-  o->m_items = (u8 *)calloc(n, size);
-  o->m_free = (u8 **)calloc(n, 4);
-  PiecePoolReset(o);
+  m_size = size;
+  m_n = n;
+  m_items = (u8 *)calloc(n, size);
+  m_free = (u8 **)calloc(n, 4);
+  PiecePool::Reset();
 }
 
-void PiecePoolFree(PiecePool *p) {
-  PiecePool *o = p;
+void PiecePool::Free() {
+  PiecePool *o = this;
 
   if (o->m_items) {
     free(o->m_items);
@@ -77,14 +72,14 @@ void PiecePoolFree(PiecePool *p) {
 }
 
 /* Every item free. */
-void PiecePoolReset(PiecePool *o) {
-  u8 *e = o->m_items;
+void PiecePool::Reset() {
+  u8 *e = m_items;
   int i;
 
-  o->m_nfree = o->m_n;
-  for (i = 0; i < o->m_n; i++) {
-    o->m_free[i] = e;
-    e += o->m_size;
+  m_nfree = m_n;
+  for (i = 0; i < m_n; i++) {
+    m_free[i] = e;
+    e += m_size;
   }
 }
 
@@ -94,25 +89,25 @@ IdTable *IdTableInit(IdTable *p) {
 }
 
 void IdTableDelete(IdTable *p, int flags) {
-  IdTableFree(p);
+  p->IdTable::Free();
   if (flags & 1) {
     __builtin_delete(p);
   }
 }
 
-void IdTableAlloc(IdTable *o, int n, int m, int a, int x) {
-  o->m_blocks = (WorldBlock *)a;
-  o->m_n = n;
-  o->m_blockCount = m;
-  o->m_points = (u8 *)x;
-  o->m_refs = (IdRef *)__builtin_vec_new(m * sizeof(IdRef));
-  o->m_free = (short *)__builtin_vec_new(n * sizeof(short));
-  o->m_items = new WorldViewBlock[n];
-  IdTableReset(o);
+void IdTable::Alloc(int n, int m, int a, int x) {
+  m_blocks = (WorldBlock *)a;
+  m_n = n;
+  m_blockCount = m;
+  m_points = (u8 *)x;
+  m_refs = (IdRef *)__builtin_vec_new(m * sizeof(IdRef));
+  m_free = (short *)__builtin_vec_new(n * sizeof(short));
+  m_items = new WorldViewBlock[n];
+  IdTable::Reset();
 }
 
-void IdTableFree(IdTable *p) {
-  IdTable *o = p;
+void IdTable::Free() {
+  IdTable *o = this;
 
   if (o->m_refs) {
     __builtin_vec_delete(o->m_refs);
@@ -129,24 +124,26 @@ void IdTableFree(IdTable *p) {
   memset(o, 0, 0x20);
 }
 
-void IdTableReset(IdTable *o) {
+void IdTable::Reset() {
   int i;
 
-  o->m_last = 0;
-  for (i = 0; i < o->m_n; i++) {
-    o->m_free[i] = i;
+  m_last = 0;
+  for (i = 0; i < m_n; i++) {
+    m_free[i] = i;
   }
-  for (i = 0; i < o->m_blockCount; i++) {
-    *(int *)&o->m_refs[i] = 0;
+  for (i = 0; i < m_blockCount; i++) {
+    *(int *)&m_refs[i] = 0;
   }
-  o->m_nfree = o->m_n;
+  m_nfree = m_n;
 }
 
 /* A reference to an id: its item, made the first time. The reference's
  * address is summed as an int, the index first (as a pointer sum the
  * array's address came first), and the item's address is summed again
  * for the return, after the stores. */
-WorldViewBlock *IdTableRef(IdTable *o, int i) {
+WorldViewBlock *IdTable::Ref(int i) {
+  IdTable *o = this;
+
   IdRef *r = (IdRef *)(i * 4 + (int)o->m_refs);
   WorldViewBlock *t;
   int k;
@@ -174,10 +171,10 @@ WorldViewBlock *IdTableRef(IdTable *o, int i) {
 }
 
 /* An id released: its item unlinked and its index free again. */
-void IdTableRelease(IdTable *o, int i) {
-  o->m_refs[i].m_n--;
-  if (!o->m_refs[i].m_n) {
-    WorldViewBlock *t = &o->m_items[o->m_refs[i].m_item];
+void IdTable::Release(int i) {
+  m_refs[i].m_n--;
+  if (!m_refs[i].m_n) {
+    WorldViewBlock *t = &m_items[m_refs[i].m_item];
 
     if (t->m_prev) {
       t->m_prev->m_next = t->m_next;
@@ -185,9 +182,9 @@ void IdTableRelease(IdTable *o, int i) {
     if (t->m_next) {
       t->m_next->m_prev = t->m_prev;
     } else {
-      o->m_last = t->m_prev;
+      m_last = t->m_prev;
     }
-    o->m_free[o->m_nfree++] = o->m_refs[i].m_item;
+    m_free[m_nfree++] = m_refs[i].m_item;
   }
 }
 
@@ -197,21 +194,21 @@ NodePool *NodePoolInit(NodePool *p) {
 }
 
 void NodePoolDelete(NodePool *p, int flags) {
-  NodePoolFree(p);
+  p->NodePool::Free();
   if (flags & 1) {
     __builtin_delete(p);
   }
 }
 
-void NodePoolAlloc(NodePool *p, int n) {
-  p->m_count = n;
-  p->m_items = (u8 *)calloc(n, 0x68);
-  p->m_free = (u8 **)calloc(n, 4);
-  NodePoolReset(p);
+void NodePool::Alloc(int n) {
+  m_count = n;
+  m_items = (u8 *)calloc(n, 0x68);
+  m_free = (u8 **)calloc(n, 4);
+  NodePool::Reset();
 }
 
-void NodePoolFree(NodePool *q) {
-  NodePool *p = q;
+void NodePool::Free() {
+  NodePool *p = this;
 
   if (p->m_items) {
     free(p->m_items);
@@ -225,14 +222,14 @@ void NodePoolFree(NodePool *q) {
 }
 
 /* Every item free. */
-void NodePoolReset(NodePool *p) {
-  u8 *e = p->m_items;
+void NodePool::Reset() {
+  u8 *e = m_items;
   int i;
 
-  p->m_used = 0;
-  p->m_freeCount = p->m_count;
-  for (i = 0; i < p->m_count; i++) {
-    p->m_free[i] = e;
+  m_used = 0;
+  m_freeCount = m_count;
+  for (i = 0; i < m_count; i++) {
+    m_free[i] = e;
     e += 0x68;
   }
 }
@@ -247,7 +244,7 @@ WorldView *WorldViewInit(WorldView *h) {
 }
 
 void WorldViewDelete(WorldView *h, int flags) {
-  WorldViewFree(h);
+  h->WorldView::Free();
   PiecePoolDelete(&h->m_shaded, 2);
   PiecePoolDelete(&h->m_flat, 2);
   NodePoolDelete(&h->m_sectors, 2);
@@ -257,39 +254,39 @@ void WorldViewDelete(WorldView *h, int flags) {
   }
 }
 
-void WorldViewSetup(WorldView *h, int a, int b, int c, int e, int f,
-                    WorldMesh *g, int k, int l) {
-  h->m_index = l;
-  h->m_mesh = g;
-  IdTableAlloc(&h->m_blocks, b < a ? b : a, a, k, (int)g->m_points);
-  NodePoolAlloc(&h->m_sectors, b);
-  PiecePoolAlloc(&h->m_flat, c, 0x38);
-  PiecePoolAlloc(&h->m_shaded, e, 0x44);
+void WorldView::Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k,
+                      int l) {
+  m_index = l;
+  m_mesh = g;
+  m_blocks.IdTable::Alloc(b < a ? b : a, a, k, (int)g->m_points);
+  m_sectors.NodePool::Alloc(b);
+  m_flat.PiecePool::Alloc(c, 0x38);
+  m_shaded.PiecePool::Alloc(e, 0x44);
 }
 
-void WorldViewFree(WorldView *h) {
-  IdTableFree(&h->m_blocks);
-  NodePoolFree(&h->m_sectors);
-  PiecePoolFree(&h->m_flat);
-  PiecePoolFree(&h->m_shaded);
-  memset(h, 0, 0x74);
+void WorldView::Free() {
+  m_blocks.IdTable::Free();
+  m_sectors.NodePool::Free();
+  m_flat.PiecePool::Free();
+  m_shaded.PiecePool::Free();
+  memset(this, 0, 0x74);
 }
 
-void WorldViewBeginFrame(WorldView *c) {
-  c->m_load = 0;
-  c->m_flatHalf = 0;
-  c->m_shadedHalf = 0;
-  c->m_62[0] = 0;
-  c->m_62[1] = 0;
-  c->m_62[2] = 0;
-  c->m_62[3] = 0;
-  c->m_62[4] = 0;
-  c->m_frame++;
+void WorldView::BeginFrame() {
+  m_load = 0;
+  m_flatHalf = 0;
+  m_shadedHalf = 0;
+  m_62[0] = 0;
+  m_62[1] = 0;
+  m_62[2] = 0;
+  m_62[3] = 0;
+  m_62[4] = 0;
+  m_frame++;
 }
 
 /* A view drawn: the GTE's far colour and depth cueing cleared around its
- * parts (chunk_61's WorldViewDrawSectors last), then its pools' use brought up
- * to date (half of each in use, the most) and its load, the most of their
+ * parts (chunk_61's WorldView::DrawSectors last), then its pools' use brought
+ * up to date (half of each in use, the most) and its load, the most of their
  * shares and the frame's two times' (281: all). The last maximum is taken in
  * the quotient's variable (u) against a copy of the first (k = s), and the copy
  * kept with a dead k = 0 at the end: k then lives past the end of the CSE
@@ -298,7 +295,7 @@ void WorldViewBeginFrame(WorldView *c) {
  * quotient in $a1). The zeros for the GTE are constant operands: the
  * reload register, set after the argument's copy as the original's (with
  * a register variable set to 0 it came first). */
-void WorldViewDraw(WorldView *o) {
+void WorldView::Draw() {
   int d;
   int a, b, c;
   int k, s, t;
@@ -306,30 +303,30 @@ void WorldViewDraw(WorldView *o) {
   int e, f;
 
   __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0));
-  WorldViewReleaseOld(o);
-  WorldViewBuildPending(o);
-  WorldViewPlacePoints(o);
-  WorldViewDrawSectors(o);
+  ReleaseOld();
+  BuildPending();
+  PlacePoints();
+  DrawSectors();
   __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0));
-  o->m_flatHalf = (o->m_flat.m_n - o->m_flat.m_nfree) / 2;
-  d = o->m_flat.m_n - o->m_flat.m_nfree;
-  o->m_shadedHalf = (o->m_shaded.m_n - o->m_shaded.m_nfree) / 2;
-  if (o->m_flatMost < d) {
-    o->m_flatMost = d;
+  m_flatHalf = (m_flat.m_n - m_flat.m_nfree) / 2;
+  d = m_flat.m_n - m_flat.m_nfree;
+  m_shadedHalf = (m_shaded.m_n - m_shaded.m_nfree) / 2;
+  if (m_flatMost < d) {
+    m_flatMost = d;
   }
-  d = o->m_shaded.m_n - o->m_shaded.m_nfree;
-  if (o->m_shadedMost < d) {
-    o->m_shadedMost = d;
+  d = m_shaded.m_n - m_shaded.m_nfree;
+  if (m_shadedMost < d) {
+    m_shadedMost = d;
   }
-  d = o->m_sectors.m_count - o->m_sectors.m_freeCount;
-  w = o->m_sectors.m_count;
-  if (o->m_sectorsMost < d) {
-    o->m_sectorsMost = d;
+  d = m_sectors.m_count - m_sectors.m_freeCount;
+  w = m_sectors.m_count;
+  if (m_sectorsMost < d) {
+    m_sectorsMost = d;
   }
-  h = o->m_shaded.m_n;
-  a = o->m_flat.m_n ? o->m_flatHalf * 562 / o->m_flat.m_n : 0;
+  h = m_shaded.m_n;
+  a = m_flat.m_n ? m_flatHalf * 562 / m_flat.m_n : 0;
   e = (short)h;
-  b = e ? o->m_shadedHalf * 562 / e : 0;
+  b = e ? m_shadedHalf * 562 / e : 0;
   f = (short)w;
   c = f ? d * 281 / f : 0;
   if (b < a) {
@@ -356,32 +353,32 @@ void WorldViewDraw(WorldView *o) {
     if (u < k) {
       u = k;
     }
-    o->m_load = u;
+    m_load = u;
     k = 0;
   }
 }
 
 /* A chain of nodes added, unlinked. */
-void NodeListAddChain(PiecePool *l, WorldPiece *n) {
-  int i = l->m_nfree;
+void PiecePool::NodeListAddChain(WorldPiece *n) {
+  int i = m_nfree;
 
   do {
     WorldPiece *next;
 
-    l->m_free[i] = (u8 *)n;
+    m_free[i] = (u8 *)n;
     next = n->m_next;
     n->m_next = 0;
     n = next;
     i++;
   } while (n);
-  l->m_nfree = i;
+  m_nfree = i;
 }
 
 /* The entries past their frame released: their nodes given back for this
  * parity, and those two frames old freed. */
-void WorldViewReleaseOld(WorldView *o) {
-  int frame = o->m_frame;
-  WorldViewSector *e = (WorldViewSector *)o->m_sectors.m_used;
+void WorldView::ReleaseOld() {
+  int frame = m_frame;
+  WorldViewSector *e = (WorldViewSector *)m_sectors.m_used;
   int par = frame & 1;
 
   if (e) {
@@ -399,19 +396,19 @@ void WorldViewReleaseOld(WorldView *o) {
       f &= 1;
       if (e->m_frame != frame || f) {
         if (e->m_ft3[par]) {
-          NodeListAddChain(&o->m_flat, e->m_ft3[par]);
+          m_flat.NodeListAddChain(e->m_ft3[par]);
           e->m_ft3[par] = 0;
         }
         if (e->m_ft4[par]) {
-          NodeListAddChain(&o->m_flat, e->m_ft4[par]);
+          m_flat.NodeListAddChain(e->m_ft4[par]);
           e->m_ft4[par] = 0;
         }
         if (e->m_gt3[par]) {
-          NodeListAddChain(&o->m_shaded, e->m_gt3[par]);
+          m_shaded.NodeListAddChain(e->m_gt3[par]);
           e->m_gt3[par] = 0;
         }
         if (e->m_gt4[par]) {
-          NodeListAddChain(&o->m_shaded, e->m_gt4[par]);
+          m_shaded.NodeListAddChain(e->m_gt4[par]);
           e->m_gt4[par] = 0;
         }
         e->m_done[par] = 0;
@@ -424,15 +421,15 @@ void WorldViewReleaseOld(WorldView *o) {
         NodePool *p;
 
         *e->m_owner = 0;
-        IdTableRelease(&o->m_blocks, e->m_id);
-        p = &o->m_sectors;
+        m_blocks.Release(e->m_id);
+        p = &m_sectors;
         if (e->m_next) {
           e->m_next->m_prev = e->m_prev;
         }
         if (e->m_prev) {
           e->m_prev->m_next = e->m_next;
         } else {
-          o->m_sectors.m_used = (int)e->m_next;
+          m_sectors.m_used = (int)e->m_next;
         }
         p->m_free[p->m_freeCount++] = (u8 *)e;
       }
@@ -441,7 +438,8 @@ void WorldViewReleaseOld(WorldView *o) {
   }
 }
 
-/* chunk_60's WorldViewAddSector (docs/matching/issue-61-langimg-chunk60.md). */
+/* chunk_60's WorldView::AddSector (docs/matching/issue-61-langimg-chunk60.md).
+ */
 
 // An item taken from the pool and put at the head of its list, or 0
 static inline WorldViewSector *Take60(NodePool *p) {
@@ -464,14 +462,14 @@ static inline WorldViewSector *Take60(NodePool *p) {
 // game's table, then its frame set. Global CSE's PRE copies the test's load
 // of h->m_00 for the last read; the second CSE pass (after loop) takes that
 // copy out again.
-void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
+void WorldView::AddSector(WorldCell *w, int f) {
   if (gRace && w) {
-    WorldFaceSet *m = h->m_mesh->m_faceSet;
+    WorldFaceSet *m = m_mesh->m_faceSet;
     World *b = gRace->m_world;
     WorldSector *tbl = (WorldSector *)b->m_sectors;
     short *ids = b->m_indices;
     int wide = m->m_wide == 1;
-    u16 t = h->m_frame;
+    u16 t = m_frame;
     u8 *frames = m->m_faces;
     WorldSector *e;
     WorldViewSector *n;
@@ -480,12 +478,12 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
       return;
     }
     e = &tbl[w->m_sector];
-    if (!e->m_views[h->m_index]) {
-      n = Take60(&h->m_sectors);
+    if (!e->m_views[m_index]) {
+      n = Take60(&m_sectors);
       if (!n) {
         return;
       }
-      e->m_views[h->m_index] = n;
+      e->m_views[m_index] = n;
       n->m_failed = 0;
       n->m_done[0] = 0;
       n->m_done[1] = 0;
@@ -506,15 +504,15 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
       } else {
         n->m_faces = frames + e->m_firstFace * 8;
       }
-      n->m_block = IdTableRef(&h->m_blocks, e->m_block);
+      n->m_block = m_blocks.Ref(e->m_block);
       n->m_id = e->m_block;
-      n->m_owner = &e->m_views[h->m_index];
+      n->m_owner = &e->m_views[m_index];
     }
-    e->m_views[h->m_index]->m_frame = t;
+    e->m_views[m_index]->m_frame = t;
   }
 }
 
-/* chunk_60 from WorldViewMakePackets on, cut after WorldViewAddSector
+/* chunk_60 from WorldView::MakePackets on, cut after WorldView::AddSector
  * (chunk_60b) (docs/matching/issue-61-langimg-chunk60.md). */
 
 static inline WorldPiece *Take60(PiecePool *l) {
@@ -535,8 +533,7 @@ static inline WorldPiece *Take60(PiecePool *l) {
  * (or the colours' pointer), as the original orders it. In every case the
  * code is or-ed into the first colour as a statement of its own (c0 |=
  * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
-void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
-                          int n) {
+void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
   WorldPiece *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
   WorldPiece *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
   int full;
@@ -544,7 +541,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
   int fail = 0;
   int par;
 
-  full = o->m_mesh->m_faceSet->m_wide == 1;
+  full = m_mesh->m_faceSet->m_wide == 1;
   step = 8;
   if (full) {
     step = 12;
@@ -558,7 +555,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
     if (fl & 0x10) {
       k |= 2;
     }
-    uv = (WorldFaceTex *)(o->m_mesh->m_faceSet->m_textures + f->m_texture);
+    uv = (WorldFaceTex *)(m_mesh->m_faceSet->m_textures + f->m_texture);
     switch (k) {
     case 0: {
       WorldPiece *p;
@@ -570,7 +567,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u32 u0, u1;
       u16 u2;
 
-      p = Take60(&o->m_flat);
+      p = Take60(&m_flat);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -620,7 +617,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u32 u0, u1;
       u16 u2, u3;
 
-      p = Take60(&o->m_flat);
+      p = Take60(&m_flat);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -673,7 +670,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u32 u0, u1;
       u16 u2;
 
-      p = Take60(&o->m_shaded);
+      p = Take60(&m_shaded);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -728,7 +725,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u32 u0, u1;
       u16 u2, u3;
 
-      p = Take60(&o->m_shaded);
+      p = Take60(&m_shaded);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -780,7 +777,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
     f = (WorldFace *)((u8 *)f + step);
   } while (--n);
 done:
-  par = o->m_frame & 1;
+  par = m_frame & 1;
   e->m_failed = (e->m_failed & ~(1 << par)) | (fail << par);
   e->m_ft3[par] = h0;
   e->m_ft4[par] = h1;
@@ -801,13 +798,13 @@ done:
 }
 
 /* The entries of this frame not done yet for its parity, done. */
-void WorldViewBuildPending(WorldView *o) {
-  int par = o->m_frame & 1;
-  WorldViewSector *p = (WorldViewSector *)o->m_sectors.m_used;
+void WorldView::BuildPending() {
+  int par = m_frame & 1;
+  WorldViewSector *p = (WorldViewSector *)m_sectors.m_used;
 
   while (p) {
-    if (p->m_frame == o->m_frame && !p->m_done[par]) {
-      WorldViewMakePackets(o, p, (WorldFace *)p->m_faces, p->m_faceCount);
+    if (p->m_frame == m_frame && !p->m_done[par]) {
+      MakePackets(p, (WorldFace *)p->m_faces, p->m_faceCount);
       p->m_done[par] = 1;
     }
     p = p->m_next;
@@ -878,12 +875,12 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
 
 /* Each point of the group placed in the camera's view: its offset from the
  * camera, in 1/32, rotated by the GTE's rotation. */
-void WorldViewPlacePoints(WorldView *o) {
+void WorldView::PlacePoints() {
   WorldViewBlock *s;
   Vector3 u;
   Vector3 t;
 
-  for (s = o->m_blocks.m_last; s != 0; s = s->m_prev) {
+  for (s = m_blocks.m_last; s != 0; s = s->m_prev) {
     VecSubTo(&t, &s->m_pos, &gCamera->m_pos);
     CopyVec60(&u, &t);
     VecShr(&u, 5);

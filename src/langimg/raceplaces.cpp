@@ -313,7 +313,7 @@ void CModuleMr3::RaceReset() {
     register int kind asm("$5") = 0x12;
 
     OPAQUE(kind);
-    m_gameMenu = (CModuleGameMenu *)ModuleRunnerFind(&gModuleRunner, kind, 5);
+    m_gameMenu = (CModuleGameMenu *)gModuleRunner.Find(kind, 5);
     m_gameMenu->m_mr3 = this;
   }
   if (gGameDemo) {
@@ -662,7 +662,7 @@ void CModuleMr3::RaceReset() {
     gSkidMarks->SkidMarks::Reset();
     m_startCount++;
     if (Bike36At(m_race, m_race->m_humanEntries[0])) {
-      TrafficReset((Traffic *)m_traffic, m_race);
+      ((Traffic *)m_traffic)->Traffic::Reset(m_race);
     }
     RestartSounds();
     if (m_race->m_mode & 0x30) {
