@@ -2726,7 +2726,9 @@ int ScriptCondPlaySnd(void *ctx, int *sp, int) {
 void SceneKeyClear(int *key, int x, ScenePlayer *p) {
   int i = p->m_bit;
 
-  // A permuter workaround: the load before the table's address
+  // A workaround (docs/decomp.md, "Loop-note workarounds"): the load before the
+  // table's address, as the original's, behind an empty do-while (0)'s loop
+  // notes
   do {
   } while (0);
   gSceneKeyTakenUnsized[i - 1] = 0;
@@ -3321,13 +3323,12 @@ void Scene::DrawButtons() {
         q[2] = XY(0, m_buttonY - 7);
         q[3] = XY(0x200, m_buttonY - 7);
         q[4] = XY(0, m_buttonY + 7);
-        do {
-          q[5] = XY(0x200, m_buttonY + 7);
-        } while (0);
+        q[5] = XY(0x200, m_buttonY + 7);
         ADD_PRIM(gOt + 1, gPacketNext);
-        // The mode packet as chunk_44's HudFeed::Draw writes it: the pointer
-        // copied from the reloaded global, the add through it, its step in a do
-        // { } while (0)
+        // The mode packet as HudFeed::Draw writes it: the pointer copied from
+        // the reloaded global, the add through it. A workaround
+        // (docs/decomp.md, "Loop-note workarounds"): its step in a do-while
+        // (0), for the registers of the two links' temporaries
         p = (u32 *)gPacketNext;
         p[6] = 0x01000000;
         p += 6;

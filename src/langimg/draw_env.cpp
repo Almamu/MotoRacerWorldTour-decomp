@@ -1051,7 +1051,8 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   tp = (Vector3 *)r.t;
   m.Rotate((Vector3 *)e->t, tp);
   *tp += *((Vector3 *)m.t);
-  // the call in a block of its own, for the matrices' pointers' registers
+  // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
+  // do-while (0), without which the two matrices' pointers swap $s0 and $s1
   do {
     e->MulGte(rp);
   } while (0);
@@ -1190,9 +1191,10 @@ void ModelApplyColour(u8 *prim, u32 c) {
     u32 r = (c >> 2) & 0x1F;
     u32 g = (c >> 5) & 0x3E0;
 
-    // the last steps in a do { } while (0), as a macro's: it weighs
-    // their registers for the allocator (the result in $a0, the blue
-    // in the colour's own register)
+    // A workaround (docs/decomp.md, "Loop-note workarounds"): the last steps in
+    // a do-while (0); its loop notes keep the scheduler from interleaving them
+    // with the red and green, and its depth gives the result $a0 and the blue
+    // the colour's own register
     do {
       c >>= 8;
       c &= 0x7C00;

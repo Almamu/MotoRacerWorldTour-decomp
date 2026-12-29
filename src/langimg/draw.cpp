@@ -47,7 +47,7 @@ void GteSetViewMatrix(Matrix *m, int scale) {
     s = &t;
   } else {
     s = gViewMatrix;
-    GTE_SET_ROT_V_DO(s);
+    GTE_SET_ROT_V(s);
   }
   if (scale == 0x100000) {
     x = s->t[0] >> 4;
@@ -982,8 +982,8 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        // The entry in a local, the link in a do { } while (0): without its
-        // loop note, p and the flags swap registers
+        // A workaround (docs/decomp.md, "Loop-note workarounds"): the link in a
+        // do-while (0); without its loop notes p and the flags swap registers
         e = ot + z;
         do {
           ADD_PRIM(e, p);

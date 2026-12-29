@@ -381,11 +381,9 @@ Mr3Static::~Mr3Static() {
 /* Each model's Z averages' scale factors, for its triangles (0x8000000 / 3k)
  * and quads (0x8000000 / 4k), k its m_08 (in 256ths) times the distance: a, or
  * b for a mesh drawn by cells. */
-// The two do { } while (0) around the divisions weigh the constant 0x8000000
-// above the index and its x4 ($t0, $t2, $t1); p apart from the product
-// k gives p $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass
-// from turning the if/else into k = p * a; if (...) k = p * b; (it does when
-// both arms are k = p * x;).
+// Each arm divides on its own: GCC's cross-jumping makes one tail of the two,
+// whose references (counted in both arms) give the constant, the index and the
+// quotient the original's registers.
 void ModelTable::SetZScales(int a, int b) {
   int i;
 
@@ -399,24 +397,14 @@ void ModelTable::SetZScales(int a, int b) {
         int k;
 
         if (v->m_mesh->m_flags & 2) {
-          k = p;
-          k *= b;
+          k = p * b;
+          v->m_zsf3 = 0x8000000 / (k * 3);
+          ((Model *)m_items[i])->m_zsf4 = 0x8000000 / (k * 4);
         } else {
           k = p * a;
+          v->m_zsf3 = 0x8000000 / (k * 3);
+          ((Model *)m_items[i])->m_zsf4 = 0x8000000 / (k * 4);
         }
-        do {
-          do {
-            v->m_zsf3 = 0x8000000 / (k * 3);
-            k *= 4;
-            // A workaround: the quotient pinned to $a0. At this loop
-            // weight local alloc gives the division's unused remainder
-            // (4 weighted references over 1 insn) $a0 first, and the
-            // quotient $a1; the weight is what the constant needs.
-            register int q asm("$4") = 0x8000000 / k;
-
-            ((Model *)m_items[i])->m_zsf4 = q;
-          } while (0);
-        } while (0);
       }
     } while (++i < m_count);
   }
@@ -936,7 +924,8 @@ int ScreenList::Place(int all, int skip1, int skip2) {
       p = m_items;
       m_ots = 0;
       {
-        // Read through a volatile cast so GCSE's PRE doesn't make it one pseudo
+        // A workaround (docs/decomp.md, "Loop-note workarounds"): read
+        // through a volatile cast so GCSE's PRE doesn't make it one pseudo
         // with the search loops' counts (the original's update loops have
         // theirs in $v1, the searches' in $a1).
         int n = *(volatile int *)&m_n;

@@ -262,8 +262,9 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$2", "$3")
-// The same in a do { } while (0) (a macro's usual wrapper), which moves
-// ModelDrawSprite's registers to the original's
+// A workaround (docs/decomp.md, "Loop-note workarounds"), for ModelDrawSprite
+// only: the same in a do-while (0), whose loop notes give its registers the
+// original's
 #define GTE_SET_ROT_V_DO(m)                                                    \
   do {                                                                         \
     GTE_SET_ROT_V(m);                                                          \
