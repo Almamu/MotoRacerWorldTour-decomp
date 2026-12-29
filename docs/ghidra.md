@@ -22,6 +22,14 @@ ghidra-analyzeHeadless extracted/ghidra mrwt -process LANGIMG.DAT \
   -scriptPath tools/ghidra -preScript SeedFunctions.java 0x800a7084
 ```
 
+With the matching build there's no need to seed the functions: the build is
+the original byte for byte, so `build/langimg.elf` (from `make`) imports
+with every function and variable named and sized (Ghidra's ELF loader),
+and `build/langimg.sym` (`<address> <name>` per line) can name a raw
+import's addresses with Ghidra's `ImportSymbolsScript.py`, which takes
+`name address` lines (`awk '{print $2, "0x" $1}' build/langimg.sym`). The
+names are GCC 2.9x's mangled ones.
+
 ## Decompiling functions
 
 ```sh

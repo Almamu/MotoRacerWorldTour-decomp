@@ -112,8 +112,9 @@ their flags, the parts are `<file>_<part>.cpp`.
   file reads proves nothing). docs/data_map.md has the details.
 - **Jump tables** are on 8 within their file (GCC's `.align 3`), so two of
   one file are a multiple of 8 bytes apart in `.rodata`; one 4 bytes off
-  from the table before it starts another object (splat prints these as
-  "jumptables that are not aligned properly file-wise": chunk_56/57).
+  from the table before it starts another object (chunk_56/57; splat,
+  which first split the executables, warned of these as "jumptables that
+  are not aligned properly file-wise").
 - **`-G0`** files (docs/data_map.md, ".bss"): code that doesn't change when
   built with `-G0` while its neighbours do.
 - **Flags**: the parts of one file must build with one set of flags. Where
@@ -363,7 +364,7 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 | 0x80079078-0x80079AE4 | the display (`_vt.7Display`, `Display*`): its constructor, destructor, set-up, environments, callbacks and frame (`-G0`) | `_vt.7Display`, `.rodata` 0x800B77E0-0x800B7858 (every other vtable is per-file data); `.data` 0x800B8868 | starts after `DisplayTableStaticInit`; the vtable names `Display::~Display` and `Display::Setup` with the old chunk_52's functions, and chunk_51's `.rodata` was only that vtable; `Display::Display` to `Display::Setup` come out the same at `-G0`, and chunk_52 the same with `-fexceptions` (`Display::Display`'s cleanup needs it) | display (was chunk_51's tail and chunk_52) |
 | 0x80079AE4-0x8007F2AC | the drawing code: meshes and faces through the GTE, by kind of primitive | 0x800C88FC-0x800C89D0 (the drawing loops by kind, the UVs' and colour's words); .sbss 0x800CBC98-0x800CBCD8 (the static initializer's count, then on 8 a sprite's state, `gEnvMapIndex`, and the lit drawing's words: read by this file's code, not the fonts') | `-G8` after the `-G0` file; ends with `DrawStaticInit`, a static initializer (was chunk_55's first function). No one set of flags builds it: the old chunk_53 and 54 change with `-fno-gcse`, which chunk_54c needs, and chunk_52a, 53 and 54 with unsplit addresses, which chunk_54b needs. Two objects: `-fmove-all-movables` for the first, `-fmove-all-movables -fno-gcse -mno-split-addresses` for the rest (neither of 54c and 54b changes with the other's flag) | draw (was chunk_52a, 52b, 53, 54) and draw_env (was chunk_54c, 54b and chunk_55's head) |
 | 0x8007F2AC-0x80081270 | the fonts | 0x800C89D0-0x800C89F4; .sbss 0x800CBCD8-0x800CBCE0 (`gFontBoxX` to `gFontBoxH`) | after the static initializer; the race panel's data follows its own | font (without its first function now) |
-| 0x80081270-0x800831BC | the race panel | 0x800C89F4-0x800C8B44 (`gRacePanel`, ..., `gDashboardDef`, `D_800C8AC4`, its strings: globals the next file reads too); `.rodata` 0x800B7858-0x800B789C | its `.rodata` ends where the next file's jump table starts, 4 bytes off 8: GCC puts each jump table on 8 within its file (splat's "not aligned properly file-wise" hint), so the two aren't one object, though the data interleaves | racepanel |
+| 0x80081270-0x800831BC | the race panel | 0x800C89F4-0x800C8B44 (`gRacePanel`, ..., `gDashboardDef`, `D_800C8AC4`, its strings: globals the next file reads too); `.rodata` 0x800B7858-0x800B789C | its `.rodata` ends where the next file's jump table starts, 4 bytes off 8: GCC puts each jump table on 8 within its file (what splat warned of as "not aligned properly file-wise"), so the two aren't one object, though the data interleaves | racepanel |
 | 0x800831BC-0x80086A38 | the dashboard and the map | 0x800C8B44-0x800C8C0C (its strings, then the distances' shifts and the map's tables, which only its code reads); `.rodata` 0x800B789C-0x800B78E8; .sbss 0x800CBCE0-0x800CBDC0 (`gDashboard`, the settings its static initializer sets, the gauge's ends, the race panel's list, the fonts, the map's markers, `D_800CBDB8`) | its jump tables are 0x20 apart; ends with `DashboardStaticInit`, a static initializer; both parts build with the same flags | dashboard (was chunk_57 and chunk_58's head) |
 | 0x80086A38-0x80089950 | the texts' lookup (`TextsGet`) and a picture's decoding, the screens' list (`ScreenList*`), the lens, the packets and the ordering tables (`OtBuffer*`) | 0x800C8C0C-0x800C8D0C (the texts, the languages' names, `D_800C8C60`, `gModels`, the packets' words, then the vtables of OtBufferBase and OtBuffer, which end it); `.rodata` 0x800B78E8-0x800B78FC (`ScreenList::SetLayout`'s jump table); .sbss 0x800CBDC0-0x800CBDC8 (`gOt`, `gOtBuffer`) | starts after the dashboard's static initializer; the vtables end its data and the colours at 0x800C8D0C start the next file's. The parts call each other (the list's screens are made with chunk_60's `LensSetup` and deleted with its `Screen::Delete`; chunk_58's `PictureRgb24To15` decodes for chunk_59's `PictureShow`), and all three build with `-fmove-all-movables -fwritable-strings`. Nothing in it marks a file's end or start (no static initializer, inline copy or colours). chunk_58's part reads `gPacketNext` with `lui` and the ordering tables' code with `$gp`, as chunk_60 already mixed them (`OtBuffer::Clear`): a second name | screenlist (was chunk_58's tail, chunk_59, chunk_60's head) |
 | 0x80089950-0x8008C7E8 | the views: three pools of items, the holders CModuleMr3's static initializer constructs (`WorldView::WorldView`), `WorldView::Draw` and what it calls (the old chunk_60c, chunk_61), the trackers chunk_30 calls | 0x800C8D0C-0x800C8D34 (the colours, `"C.LOISEL"`, the views' settings, which only `WorldView::Draw` reads); .sbss 0x800CBDC8-0x800CBE58 (61's and 61b's interleaved) | the colours; ends with `WorldViewStaticInit`, a static initializer; `WorldView::Draw` calls chunk_60c's and chunk_61's functions. Two of the pools' functions are the same code (`PiecePool::PiecePool`, `NodePool::NodePool`), but both are called by `WorldView::WorldView`, so they aren't one inline's copies in two files. Three objects for their flags: chunk_61's `TrackCam::Update` needs `-fno-expensive-optimizations`, which changes eleven functions of chunk_60's tail, chunk_60c's `WorldView::MakePackets` and chunk_61b's `TrackCamAtPoint`; the rest build with `-fmove-all-movables -fwritable-strings` | worldview (was chunk_60's tail, chunk_60b, chunk_60c), src/langimg/worldview_draw.s (the four strip drawers, hand-written: their own object between worldview's and worldview_cam's), worldview_cam, worldview_end (to `WorldViewStaticInit`) |
@@ -378,7 +379,7 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 | 0x800A164C-0x800A1BD0 | the loading screen (`LoadingSpinnerDraw`, `ShowPicture`), `GameInit`, the VRAM bank's table (`VrmTableFill`) | 0x800C9F14-0x800C9F38 (`gSpinnerSize`, `gDefaultPicture`, ...); .sbss 0x800CBF28-0x800CC4C0 (on 8: 0x108 bytes nothing reads, then `gVrmTable`) | `-G8` between two `-G0` files (docs/data_map.md, ".bss") | loading |
 | 0x800A1BD0-0x800A22F8 | the CD reader and the archive (`-G0`) | `.rodata` 0x800B7B20-0x800B7B48; `.data`, `.bss` `gCdReadHook` | `-G0`; `func_800A22F8` after it reads `D_800C9F34` with `$gp` | archive |
 | 0x800A22F8-0x800A2380 | `func_800A22F8` (called by the scene's `Scene::Press`), `MemFill` | none | `func_800A22F8` is `-G8` between two `-G0` files, so a file of its own; `MemFill` (called by the memory card's `CardFileSave`) is the same either way, so it may be the card file's first function | memfill |
-| 0x800A2380-0x800A54F0 | the memory card (`-G0`): Shift-JIS titles, the card's events, reading, writing, saving, the directory, requests, `CardUpdate` | `.rodata` 0x800B7B48-0x800B7CC4; `.data` 0x800BC898; `.bss` 0x800D6008 | `-G0`; `gCardSlotFileFormat`, `.rodata` at chunk_72c's start, is read by chunk_72c's `CardFileRead` and chunk_73's `CardFileSave` and `CardFileErase`; every jump table of chunk_72c and chunk_73 is on 8 (0x800B7B70, 7B88, 7BC0, 7C48, 7C98), one object's. splat's hint at 0x800B7BC0 only says chunk_73's `.rodata` (from 0x800B7B9C, 4 off 8) doesn't start a file: it continues chunk_72c's. Three objects for their flags: chunk_72b `-fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks`, chunk_72c `-fmove-all-movables`, chunk_73 none | memcard_sjis, memcard, memcard_requests |
+| 0x800A2380-0x800A54F0 | the memory card (`-G0`): Shift-JIS titles, the card's events, reading, writing, saving, the directory, requests, `CardUpdate` | `.rodata` 0x800B7B48-0x800B7CC4; `.data` 0x800BC898; `.bss` 0x800D6008 | `-G0`; `gCardSlotFileFormat`, `.rodata` at chunk_72c's start, is read by chunk_72c's `CardFileRead` and chunk_73's `CardFileSave` and `CardFileErase`; every jump table of chunk_72c and chunk_73 is on 8 (0x800B7B70, 7B88, 7BC0, 7C48, 7C98), one object's. splat's warning at 0x800B7BC0 only said chunk_73's `.rodata` (from 0x800B7B9C, 4 off 8) doesn't start a file: it continues chunk_72c's. Three objects for their flags: chunk_72b `-fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks`, chunk_72c `-fmove-all-movables`, chunk_73 none | memcard_sjis, memcard, memcard_requests |
 | 0x800A54F0-0x800A57E4 | the SDF files' reader | 0x800C9F38 (`"SDF0"`) | `"SDF0"` in `.sdata` makes it `-G8`, between two `-G0` files | sdf |
 | 0x800A57E4-0x800A5DA4 | the timer (`-G0`): the clock, `gTimer` and its frames' times | `.data` `gClockMs` (0x800BC938); `.bss` `gTimerRefs`, `gTimer` (0x800D60E0-0x800D6148) | starts after chunk_74's SDF reader (`-G8`: its `"SDF0"` is `.sdata`); ends with `TimerRelease` and `TimerAcquire`, its static destructor and initializer | timer (was chunk_74b's head) |
 | 0x800A5DA4-0x800A7084 | the game's printf, strings (`stricmp`, `StrFormatV`, ...), CRC-32, overlays (`DxrRun`), key sequences (`-G0`), then the hand-written VLC decoder and helpers | `.data` 0x800BC93C-0x800BCF5C (`gCaseFold`, the CRC table, ..., `gSpadStackSave`); `.bss` `gMusicTracks` | after the timer's static initializer; all `-G0`; nothing marks where its files start (no static initializer, no inline copy), so one source for now; the hand-written functions at the end were assembled files of their own, their data after the file's (`gVlcTable` to `gVlcState`, `gSpadStackSave`, whose second word is an address in `MulDiv64`) | strutil (was chunk_74b's tail), src/langimg/vlc.s, src/langimg/helpers.s |
@@ -391,7 +392,7 @@ The boot executable is GCC 2.91.66 throughout, with one set of flags (`-O2 -G0 -
 | --- | --- | --- | --- | --- |
 | 0x80133334-0x801354FC | the movie player (`str*`), the language choice, CPair's methods, `Startup`, the pad handlers, `main` | `.rodata` 0x8014C22C-0x8014C398; `.data` 0x8014D0C0-0x8019D480 (chunk_00's globals and pad handlers' tables, then the global CPair, the movie table, `_ramsize`, `_stacksize`, the VLC buffers); `.bss` 0x801C0A60 (the slice buffer) | It ends with CPair's static initializer and destructor (`PictureBufStaticInit` and `PictureBufStaticFini`, the two words at 0x8014C224 that start `.rodata`). Nothing inside it marks a boundary: no static initializer, inline copy or colours. chunk_00's data holds the pad handlers' tables, which name chunk_01's first five functions. chunk_01's `main` reads chunk_00's data. CPair's methods (`Set__5CPairii`, its constructor and destructor) are out-of-line in chunk_00, not deferred copies, which would come after the static initializer. `"\\MR3.DAT;1"` is in `.rodata` twice (`Startup`'s literal at 0x8014C36C, and `gMr3DatFileName`), but `gMr3DatFileName` is a named array nothing reads, which one file can have next to a literal with the same text. So one file, or more cut where nothing shows | movie, main |
 | 0x801354FC-0x801365F8 | the CD, the archive (`LzssDecompress`, `LoadFile`, `Archive::FindEntry`, `OpenArchive`, `Archive::LoadEntry`), CRC-32, the sound bank, the display | `.rodata` 0x8014C398-0x8014C3F0; `.data` 0x8019D480-0x8019DB74 | starts after the static initializer; nothing inside it marks a boundary | system |
-| 0x801365F8-0x80136B4C | the VLC decoder (GTE leading-zero counts) | `.data` 0x8019DB74-0x8019DC88 (the run/level table and its state) | hand-written and assembled: an object of its own (a `hasm` segment in config/sces.yaml) | src/sces/vlc.s |
+| 0x801365F8-0x80136B4C | the VLC decoder (GTE leading-zero counts) | `.data` 0x8019DB74-0x8019DC88 (the run/level table and its state) | hand-written and assembled: an object of its own | src/sces/vlc.s |
 | none | the language choice's sound bank and three pictures | `.data` 0x8019DC88-0x801BD884 | data only, after the decoder's | src/sces/resources.c |
 
 ## What's left disassembled
@@ -402,23 +403,19 @@ the start of `.text`, chunk_52's exception regions), `ctors.s` (the
 constructor and destructor lists; both executables), `worldview_draw.s` (the
 four strip drawers), `clip_polygon_plane.s`, `vlc.s` (the VLC decoder, with
 its data; both executables) and `helpers.s` (`MulDiv64`, `SpadStackCall`).
-What's still disassembly is Sony's:
+Sony's libraries are source too (docs/libraries.md): each library chunk
+(`lib/psyq/<target>/lib_NN.c`, lib_00 to lib_07 in the game, lib_00 to
+lib_10 in the boot executable) includes its modules in the original's
+order, in C (adapted from psy-q-decomp and dcb_decomp, or written here:
+libpress, libcard, pieces of libcd, libsn's `_NEW_HAN` with its
+`__new_handler`, `.sdata`) or in Sony's hand-written assembly (the BIOS
+call stubs, libgte's, SNMAIN: `lib/psyq/src/libsn/snmain.s`); the two
+parts that aren't Sony's, the developers' pad layer and the heap
+(docs/libraries.md, "Modules in C"), are C in both executables. Nothing is
+disassembly any more.
 
-**LANGIMG.DAT**
-
-- Sony's PsyQ libraries (lib_00 to lib_07): their functions
-  (`asm/langimg/nonmatchings/lib_*`); their data is all C now. `make sdk` links Sony's objects in their place. The modules
-  in C (libpress, libcard, pieces of libcd, libsn's `_NEW_HAN` with its `__new_handler`, `.sdata`) and the two parts that aren't Sony's, the
-  developers' pad layer and the heap (docs/libraries.md, "Modules in C"), are
-  C, and SNMAIN is Sony's assembly, written here (`lib/psyq/src/libsn/snmain.s`).
-
-**SCES_030.37**
-
-- Sony's libraries (lib_00 to lib_10): their functions
-  (`asm/sces/nonmatchings/lib_*`); their data is all C now. `make sdk` links Sony's objects in their place. The pad layer and the
-  heap are C here too.
-
-The game's last strings that were `INCLUDE_RODATA` are C now: chunk_72c's
+The game's last strings that were included from the disassembly
+(`INCLUDE_RODATA`) are C now: chunk_72c's
 `gCardSlotFileFormat` (with the empty string after it), chunk_73's `gCardRootFormat` and the
 boot executable's `gVabTransBodyFailedMessage`. Each is defined as a `char` array in `.rodata`
 under a name of its own (`_def`, labelled with the original's name). A `const`
