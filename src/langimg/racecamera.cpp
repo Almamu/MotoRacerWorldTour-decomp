@@ -6,6 +6,7 @@
 #include "langimg/bike.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
+#include "langimg/cobjetmotion.h"
 #include "langimg/cockpit.h"
 #include "langimg/collision.h"
 #include "langimg/controls.h"

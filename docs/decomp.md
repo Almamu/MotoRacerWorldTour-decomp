@@ -483,13 +483,25 @@ the game's own classes (MotoBase, MotoAi):
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
   after the file's other functions, with the deferred inlines.
+- **The order at the end of a file.** finish_file writes the deferred
+  inlines from a list kept newest first: a class's implicit destructor joins
+  it when the class is defined, an inline function when its body is
+  compiled. So the synthesized destructors come before an inline's copy
+  only when their classes are defined after the inline's body: cobjet.cpp
+  includes vecmath_late.h (Matrix::Rotation's body) after its callers and
+  then cobjetmotion.h (CobjetLightMotion, CobjetCameraMotion,
+  CobjetInterface), and gets the original's `_._18CobjetCameraMotion`,
+  `_._17CobjetLightMotion`, `Rotation__6MatrixP7SVECTOR`. Among
+  themselves the destructors (and the vtables) come newest class first.
 
 A class whose vtable is still a `VtEntry` table (a table of its own in its
 file, or kept by a `#pragma interface` in its header) is one not converted
 yet, or one listed under "What stays" with its reason: the order GCC writes
-a file's vtables in and its synthesized destructors' place among the
-deferred inlines don't always give the original's (canim.cpp's five,
-cobjet.cpp's four).
+a file's vtables in doesn't always give the original's (canim.cpp's
+five), or the file's copies share the vtables' names with hand-written ones
+in the same file (raceslots.cpp's texts and HUD objects: GCC then writes its
+own copy beside them, so cobjettext.h keeps `#pragma interface` until those
+are GCC's).
 
 ### Renaming
 

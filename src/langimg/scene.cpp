@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
+#include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
 #include "langimg/envmap.h"
 #include "langimg/font.h"
