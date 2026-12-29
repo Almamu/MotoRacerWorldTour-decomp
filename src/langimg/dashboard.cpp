@@ -1142,8 +1142,8 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
 // The steps' lengths (12), declared with one so they're reached through $gp.
-// An array: StartLights::Init's read may alias its stores into the lights and stays
-// between them, as the original's (a scalar's moves above them).
+// An array: StartLights::Init's read may alias its stores into the lights and
+// stays between them, as the original's (a scalar's moves above them).
 extern short gStartLightSteps[1];
 extern int gHudContextEntry;
 extern int gHudContextFrame;
@@ -1702,8 +1702,7 @@ void StartLights::Draw() {
       {
         int bank = gDrawBuffer << 8;
 
-        q[1] = 0xE3000000 | (((m_top + bank) & 0x3FF) << 10) |
-               (m_left & 0x3FF);
+        q[1] = 0xE3000000 | (((m_top + bank) & 0x3FF) << 10) | (m_left & 0x3FF);
         q[2] = 0xE4000000 | (((m_top + m_h + bank) & 0x3FF) << 10) |
                ((m_left + m_w) & 0x3FF);
       }

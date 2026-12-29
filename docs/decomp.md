@@ -407,7 +407,9 @@ pointers to members, and nothing ties them to a class, so they stay plain
 functions with the tables' own types (`ScriptFn::m_fn`, `SceneHook`,
 `SceneAction`, `SceneCallback`, `SceneKeyFn`); functions over an array or a
 global rather than one object (the angle cache,
-`SceneSoundsSetup`); functions whose object isn't the first argument
+`SceneSoundsSetup`, the HUD's context and progress gauge: `HudContextSet`,
+`ProgressGaugePlace`, `ProgressGaugeDraw`, each on a global of words read
+through `$gp`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a

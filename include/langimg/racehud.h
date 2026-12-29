@@ -4,8 +4,8 @@
 // chunk_57's parts of the race HUD, two players' each: the time gap to the
 // racer ahead or behind (gRaceGap), the tricks' messages (gTrickMsg), both
 // objects of the level's SDF; the layouts of labels picked by the race's mode
-// and kind (gHudLayouts, chunk_56's HudLayoutList::Find) and what they're drawn for
-// (gHudContext). RaceGap and TrickMsg are placeholder names.
+// and kind (gHudLayouts, chunk_56's HudLayoutList::Find) and what they're drawn
+// for (gHudContext). RaceGap and TrickMsg are placeholder names.
 
 #include "common.h"
 #include "langimg/race.h"

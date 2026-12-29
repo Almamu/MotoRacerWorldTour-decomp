@@ -2591,7 +2591,7 @@ at the cost of a second test.
   result for kinds 1 and 8 to 10 and falls into kind 0's test; with a
   `break` the cases were laid out differently.
 - **Sometimes two returns.** Unlike `Archive::FindEntry`, chunk_56's
-  `KernTableGet` returns 3 from two `if`s in a row (`if (x > 224) return
+  `KernTable::Get` returns 3 from two `if`s in a row (`if (x > 224) return
   3; if (y > 224) return 3;`); `||` put the return's block elsewhere.
 
 - **Two copies of one statement, merged halfway.** When the original
