@@ -1998,7 +1998,7 @@ void Scene::Draw(int state) {
       }
     }
   }
-  SceneLayerDraw(&m_layer);
+  m_layer.Draw();
   ot->SelectScreen(0);
   DrawButtons();
   gBlinkTime += gTimerElapsed;
@@ -2032,7 +2032,7 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
         d = m_colours[p->m_colour3];
       }
       k = &m_layer;
-      SceneLayerSetTiles(k, a, b, c, d);
+      k->SetTiles(a, b, c, d);
       {
         int x = p->m_speedX;
         int y = p->m_speedY;
@@ -2051,7 +2051,7 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
     v[2] = p->m_colour2;
     v[3] = p->m_colour3;
     k = &m_layer;
-    SceneLayerSetColours(k, mode, &v[0], &v[1], &v[2], &v[3]);
+    k->SetColours(mode, &v[0], &v[1], &v[2], &v[3]);
     {
       int a = p->m_speedX;
       int b = p->m_speedY;
@@ -2150,7 +2150,7 @@ void Scene::Frame() {
     *m_sharedSrc = *m_shared;
   }
   k = &m_layer;
-  SceneLayerUpdate(k);
+  k->SceneLayer::Update();
   FontBlinkUpdate();
   switch (m_state) {
   case 0:
@@ -2237,7 +2237,7 @@ void Scene::Frame() {
           b = NEXT21(this)->m_layerSet->m_colour1;
           c = NEXT21(this)->m_layerSet->m_colour2;
           d = NEXT21(this)->m_layerSet->m_colour3;
-          SceneLayerFadeTo(k, &a, &b, &c, &d);
+          k->FadeTo(&a, &b, &c, &d);
         }
         if (m_prev && !ZoneOf21(NEXT21(this))) {
           SetLayer(0, NEXT21(this)->m_layerSet);
@@ -2330,7 +2330,7 @@ void Scene::Frame() {
         b = CUR21(this)->m_layerSet->m_colour1;
         c = CUR21(this)->m_layerSet->m_colour2;
         d = CUR21(this)->m_layerSet->m_colour3;
-        SceneLayerFadeTo(k, &a, &b, &c, &d);
+        k->FadeTo(&a, &b, &c, &d);
       }
       if (!ZoneOf21(CUR21(this))) {
         SetLayer(0, CUR21(this)->m_layerSet);

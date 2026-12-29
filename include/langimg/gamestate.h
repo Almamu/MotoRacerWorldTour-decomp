@@ -18,8 +18,8 @@
 // gSpeedUnits (strutil.h); and, declared by their users (as arrays or their own
 // views, for their code), gGameChamps, gGameCurChamp, gGameRecords, gGameSeats,
 // gGameFlagPtrs and some D_ ones. The fields whose meaning isn't clear keep
-// their D_ symbols. Record and RecordTable are placeholder names (their
-// functions methods); the rest plain names.
+// their D_ symbols. GameState, Record and RecordTable are placeholder names
+// (their functions methods); the rest plain names.
 
 #include "common.h"
 #include "langimg/motor.h"
@@ -134,12 +134,12 @@ typedef struct GameSettings {
                  // to 20)
   int m_screenY; // 0x100: PosScreenY (m_y, 0 to 40)
   int m_is4_3;   // 0x104: Is4_3
-  int m_splitMode;     // 0x108: Split_Mode (CModuleMr3::SetupRace's cameras for
-                       // two)
-  int m_speedUnits;    // 0x10C: SpeedUnit: 0 mph, 1 km/h (gSpeedUnits;
-                       // SpeedInUnits, chunk_09)
-  int m_byTrack;       // 0x110: CustomExpert: GameStateCurrentSetup picks from
-                       // m_trackSetups, not by the laps
+  int m_splitMode;  // 0x108: Split_Mode (CModuleMr3::SetupRace's cameras for
+                    // two)
+  int m_speedUnits; // 0x10C: SpeedUnit: 0 mph, 1 km/h (gSpeedUnits;
+                    // SpeedInUnits, chunk_09)
+  int m_byTrack;    // 0x110: CustomExpert: GameState::CurrentSetup picks from
+                    // m_trackSetups, not by the laps
   int m_padLayouts[4]; // 0x114: Pad1, Pad2, DualShock1, DualShock2: each
                        // player's buttons' layout (chunk_68b's 8), [2 + i] for
                        // an analog pad
@@ -157,14 +157,18 @@ typedef struct GameSettings {
 typedef struct Seat {
   u8 m_colour;
   s8 m_bike;  // the bike
-  s8 m_rank;  // ranked by GameStateRank
+  s8 m_rank;  // ranked by GameState::Rank
   u8 m_03;    // no use as a field (only its place in the struct)
   int m_kind; // 1 a player, 2 the AI's (gGameAiCount of them), 3 the second
               // bike of modes 5, 6 and 9, 0 none (RacePostModules)
 } Seat;
 
+#ifdef __cplusplus
+}
+#endif
+
 // The game's state (0x1744 bytes)
-typedef struct GameState {
+struct GameState {
   int m_00; // 0x18 once reset
   GameSettings m_settings;
   // 0x158 (gGameStateBits as a word): bit 4 the two players' progress gauge
@@ -181,7 +185,7 @@ typedef struct GameState {
   MotorSetup m_trackSetups[11]
                           [16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
   TrackRecords m_records[18];   // 0xAFC: by track
-  int m_15AC;                   // cleared by GameStateReset, never read
+  int m_15AC;                   // cleared by GameState::Reset, never read
   Seat m_seats[5];              // 0x15B0
   // 0x15D8: the record table races of flags 0x103 use (D_800D5E70; cleared as
   // each race module starts: what those races are isn't settled)
@@ -191,11 +195,11 @@ typedef struct GameState {
                    // done, 8 the championship's last stage
   int m_raceFinished;  // 0x162C: a player's entry arrived (not all out:
                        // CModuleMr3::RaceOver); the championship goes on by it
-  int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the
+  int *m_flagPtrs[11]; // 0x1630: GameState::SetFlagPtrs' pointers to the
                        // settings' flags
   u8 m_165C[0x38];     // the race module's variables (gRaceVar*)
   int m_seriesEntry;   // 0x1694: mode 4's race, an entry of gSeriesTable
-                       // (GameStateSeriesNext)
+                       // (GameState::SeriesNext)
   int m_difficulty;    // 0x1698: the settings' (gGameDifficulty), for the race
   int m_bike;          // 0x169C: the player's bike (gGameBike)
   int m_track;         // 0x16A0: the current track
@@ -225,7 +229,37 @@ typedef struct GameState {
   int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START
                 // page's keys
   int m_1740;   // D_800D5FD8
-} GameState;
+
+  // The state (chunks 71-72)
+  // The player's setup saved for the current track and bike (m_16B8 + m_bike *
+  // 8 of its block), or 0 (when racing, or past the 11th track)
+  MotorSetup *CurrentSetup();
+  int Nop();
+  void Reset();
+  // A race done: its result applied by the mode
+  int RaceDone();
+  // A championship's stage chosen, if it's open
+  int ChampChoose(int champ, int stage);
+  int ChampRaceDone();
+  int SeriesStart();
+  int SeriesNext();
+  void ClearPoints();
+  // The two-player wins cleared (m_wins), and the places' first set to -1 (its
+  // loop of five stores the same word: m_places[0] only)
+  void ClearWins();
+  void ClearPlaces();
+  void ClearRanks();
+  void Rank();
+  int RankOf(int seat);
+  void SetFlagPtrs();
+  // The stage's number (the championship's times 3 and the stage) at its last
+  // race, or -1
+  int FinalStage();
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern GameState gGameState;
 // m_seats[4], the last seat: chunks 31 and 36c walk the seats from it,
@@ -397,17 +431,6 @@ void SoundSettingsApply(SoundSettings *s);
 void GameSettingsDefaults(GameSettings *s);
 GameSettings *GameSettingsInit(GameSettings *s);
 
-// The state (chunks 71-72)
-// The player's setup saved for the current track and bike (m_16B8 + m_bike * 8
-// of its block), or 0 (when racing, or past the 11th track)
-MotorSetup *GameStateCurrentSetup(GameState *s);
-int GameStateNop(GameState *s);
-void GameStateReset(GameState *s);
-// A race done: its result applied by the mode
-int GameStateRaceDone(GameState *s);
-// A championship's stage chosen, if it's open
-int GameStateChampChoose(GameState *s, int champ, int stage);
-int GameStateChampRaceDone(GameState *s);
 // Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,
 // then each race's bike, track and settings; chunk_29 sets the race up from its
 // entry). Started at its first entry (or the one gSeriesStartEntry asks for),
@@ -428,21 +451,7 @@ typedef struct SeriesTable {
   int m_count;
   SeriesRace *m_races;
 } SeriesTable;
-int GameStateSeriesStart(GameState *s);
-int GameStateSeriesNext(GameState *s);
-void GameStateClearPoints(GameState *s);
-// The two-player wins cleared (m_wins), and the places' first set to -1 (its
-// loop of five stores the same word: m_places[0] only)
-void GameStateClearWins(GameState *s);
-void GameStateClearPlaces(GameState *s);
 int RankCompare(int *a, int *b);
-void GameStateClearRanks(GameState *s);
-void GameStateRank(GameState *s);
-int GameStateRankOf(GameState *s, int seat);
-void GameStateSetFlagPtrs(GameState *s);
-// The stage's number (the championship's times 3 and the stage) at its last
-// race, or -1
-int GameStateFinalStage(GameState *s);
 Championship *ChampionshipGet(int i);
 Championship *ChampionshipCurrent(void);
 ChampProgress *ChampProgressGet(int i);
@@ -452,7 +461,7 @@ int ChampCurrentAtLastRace(void);
 int ChampAtLastStage(ChampProgress *p);
 // The state set up, by its first user
 void GameStateInit(void);
-// chunk_72's: m_raceFlags cleared (GameStateRaceDone)
+// chunk_72's: m_raceFlags cleared (GameState::RaceDone)
 void RaceFlagsClear(u32 *p);
 
 #ifdef __cplusplus

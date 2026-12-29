@@ -32,7 +32,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `SceneSoundsFree`, `SceneSoundsUpdate`, `SceneSoundsTrigger` | match | the manager's loops over its two channels |
+| `SceneSounds::Free`, `SceneSounds::Update`, `SceneSounds::Trigger` | match | the manager's loops over its two channels |
 | `SceneSoundVoiceSetup` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
 | `SceneSoundVoiceApply` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
 | `SceneSoundVoiceStart` | parked | a voice started: the mode without a branch |

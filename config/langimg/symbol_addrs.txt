@@ -1389,8 +1389,8 @@ Move__9CrashBody = 0x80036964; // type:func
 // (0x1744 bytes), its settings and championships' progress (the 0x154 bytes
 // the menus edit), the tracks' records (the best five and one more), the
 // race's seats ranked by their points. Its fields' own D_ symbols are kept.
-// Record's and RecordTable's methods (placeholder class names); the rest
-// plain names.
+// GameState's, Record's and RecordTable's methods (placeholder class names);
+// the rest plain names.
 RecordNameInit = 0x800A006C; // type:func
 RecordNameSet = 0x800A0078; // type:func
 Init__6Record = 0x800A00F0; // type:func
@@ -1408,25 +1408,25 @@ ChampProgressClear = 0x800A0834; // type:func
 SeatInit = 0x800A084C; // type:func
 SeatClear = 0x800A0874; // type:func
 SoundSettingsApply = 0x800A0884; // type:func
-GameStateCurrentName = 0x800A09C0; // type:func
+CurrentSetup__9GameState = 0x800A09C0; // type:func
 GameSettingsDefaults = 0x800A0AE8; // type:func
 GameSettingsInit = 0x800A0C58; // type:func
-GameStateNop = 0x800A0CBC; // type:func
-GameStateReset = 0x800A0CC4; // type:func
-GameStateRaceDone = 0x800A0D48; // type:func
-GameStateChampChoose = 0x800A0DC4; // type:func
-GameStateChampRaceDone = 0x800A0E58; // type:func
-GameStateSeriesStart = 0x800A1110; // type:func
-GameStateSeriesNext = 0x800A1170; // type:func
-GameStateClearPoints = 0x800A1228; // type:func
-GameStateClearWins = 0x800A1248; // type:func
-GameStateClearPlaces = 0x800A1268; // type:func
+Nop__9GameState = 0x800A0CBC; // type:func
+Reset__9GameState = 0x800A0CC4; // type:func
+RaceDone__9GameState = 0x800A0D48; // type:func
+ChampChoose__9GameStateii = 0x800A0DC4; // type:func
+ChampRaceDone__9GameState = 0x800A0E58; // type:func
+SeriesStart__9GameState = 0x800A1110; // type:func
+SeriesNext__9GameState = 0x800A1170; // type:func
+ClearPoints__9GameState = 0x800A1228; // type:func
+ClearWins__9GameState = 0x800A1248; // type:func
+ClearPlaces__9GameState = 0x800A1268; // type:func
 RankCompare = 0x800A1284; // type:func
-GameStateClearRanks = 0x800A12A0; // type:func
-GameStateRank = 0x800A12C4; // type:func
-GameStateRankOf = 0x800A138C; // type:func
-GameStateSetFlagPtrs = 0x800A13C0; // type:func
-GameStateFinalStage = 0x800A1420; // type:func
+ClearRanks__9GameState = 0x800A12A0; // type:func
+Rank__9GameState = 0x800A12C4; // type:func
+RankOf__9GameStatei = 0x800A138C; // type:func
+SetFlagPtrs__9GameState = 0x800A13C0; // type:func
+FinalStage__9GameState = 0x800A1420; // type:func
 ChampionshipGet = 0x800A14B8; // type:func
 ChampionshipCurrent = 0x800A14CC; // type:func
 ChampProgressGet = 0x800A14E8; // type:func
@@ -1522,8 +1522,8 @@ gGameCheats = 0x800D5FD4;
 // widgets' controls, focus and values; a page's rules, lists and groups; the
 // scene's frame, pages and history; the script's functions (Script*, by the names
 // they're bound to), the keys' handlers and the buttons. Scene's, ScenePage's,
-// Widget's and WidgetList's methods (placeholder class names); the rest plain
-// names: the callbacks bound by address (the script's functions, the keys'
+// Widget's, WidgetList's and SceneLayer's methods (placeholder class names); the
+// rest plain names: the callbacks bound by address (the script's functions, the keys'
 // handlers, SceneDisp) and the widget kinds' own functions.
 ControlListStep = 0x80037318; // type:func
 ControlsPress__6WidgetP9ScenePageP10WidgetListi = 0x8003762C; // type:func
@@ -1610,12 +1610,12 @@ BindPages__5Scene = 0x8003F314; // type:func
 ResolveObjects__5Scene = 0x8003F6B8; // type:func
 BindScript__5Scene = 0x8003F740; // type:func
 PlaySound__5Sceneii = 0x8003FC28; // type:func
-SceneLayerSetTiles = 0x8008C7E8; // type:func
-SceneLayerSetColours = 0x8008C808; // type:func
-SceneLayerFadeTo = 0x8008C83C; // type:func
-SceneLayerDraw = 0x8008C884; // type:func
-SceneLayerUpdate = 0x8008CE34; // type:func
-SceneLayerFade = 0x8008CF58; // type:func
+SetTiles__10SceneLayeriiii = 0x8008C7E8; // type:func
+SetColours__10SceneLayeriPiN32 = 0x8008C808; // type:func
+FadeTo__10SceneLayerPiN31 = 0x8008C83C; // type:func
+Draw__10SceneLayer = 0x8008C884; // type:func
+Update__10SceneLayer = 0x8008CE34; // type:func
+Fade__10SceneLayer = 0x8008CF58; // type:func
 gSceneOverlayOn = 0x800C4D88;
 gCamMotionName = 0x800C4D8C;
 gSceneKeyTaken = 0x800C4D98;
@@ -2234,32 +2234,33 @@ gTrackAroundNormal2 = 0x800CB860;
 // The scene's sounds (chunks 45c-46, include/langimg/scenesound.h): sounds the
 // scene's data defines (gSceneSounds), started for an object (its m_3F) or on
 // their own in each player's set, a list of voices each stepped through its
-// definitions' attack, hold, release and repeats. Plain names: no class is
-// known
+// definitions' attack, hold, release and repeats. SceneSounds',
+// SceneSoundSet's and SceneSoundList's methods (placeholder class names); the
+// rest plain names
 SceneSoundDataResolve = 0x8006CC40; // type:func
 SceneSoundSetStartUnowned = 0x8006CD00; // type:func
-SceneSoundListClear = 0x8006CD90; // type:func
-SceneSoundListFree = 0x8006CDA0; // type:func
-SceneSoundListSet = 0x8006CE08; // type:func
-SceneSoundListUsed = 0x8006CE18; // type:func
-SceneSoundListSetup = 0x8006CE24; // type:func
-SceneSoundListStop = 0x8006CE68; // type:func
-SceneSoundListTrigger = 0x8006CEAC; // type:func
-SceneSoundListUpdate = 0x8006CED8; // type:func
-SceneSoundSetSetup = 0x8006CF48; // type:func
-SceneSoundSetStop = 0x8006CF8C; // type:func
-SceneSoundSetStart = 0x8006CFD0; // type:func
-SceneSoundSetFreeFor = 0x8006D0BC; // type:func
-SceneSoundSetUpdate = 0x8006D12C; // type:func
-SceneSoundsResolve = 0x8006D18C; // type:func
+Clear__14SceneSoundList = 0x8006CD90; // type:func
+Free__14SceneSoundList = 0x8006CDA0; // type:func
+Set__14SceneSoundListP6CobjetP13SceneSoundDefP15SceneSoundVoice = 0x8006CE08; // type:func
+Used__14SceneSoundList = 0x8006CE18; // type:func
+Setup__14SceneSoundList = 0x8006CE24; // type:func
+Stop__14SceneSoundList = 0x8006CE68; // type:func
+Trigger__14SceneSoundList = 0x8006CEAC; // type:func
+Update__14SceneSoundListP6Camera = 0x8006CED8; // type:func
+Setup__13SceneSoundSet = 0x8006CF48; // type:func
+Stop__13SceneSoundSet = 0x8006CF8C; // type:func
+Start__13SceneSoundSetP6CobjetP13SceneSoundDef = 0x8006CFD0; // type:func
+FreeFor__13SceneSoundSetP6Cobjet = 0x8006D0BC; // type:func
+Update__13SceneSoundSetP6Camera = 0x8006D12C; // type:func
+Resolve__11SceneSoundsP8SfxWorld = 0x8006D18C; // type:func
 SceneSoundsSetup = 0x8006D1EC; // type:func
 SceneSoundsStop = 0x8006D230; // type:func
-SceneSoundsStartIn = 0x8006D274; // type:func
+StartIn__11SceneSoundsP6Cobjeti = 0x8006D274; // type:func
 SceneSoundsFreeIn = 0x8006D2E0; // type:func
-SceneSoundsStart = 0x8006D314; // type:func
-SceneSoundsFree = 0x8006D388; // type:func
-SceneSoundsUpdate = 0x8006D3E0; // type:func
-SceneSoundsTrigger = 0x8006D420; // type:func
+Start__11SceneSoundsP6Cobjet = 0x8006D314; // type:func
+Free__11SceneSoundsP6Cobjet = 0x8006D388; // type:func
+Update__11SceneSoundsiP6Camera = 0x8006D3E0; // type:func
+Trigger__11SceneSoundsi = 0x8006D420; // type:func
 SceneSoundVoiceSetup = 0x8006D4B0; // type:func
 SceneSoundVoiceApply = 0x8006D6C8; // type:func
 SceneSoundVoiceStart = 0x8006D748; // type:func

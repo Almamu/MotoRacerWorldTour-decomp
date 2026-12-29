@@ -679,7 +679,7 @@ int SfxPlay(int id, int a) {
 
   if (id != -1) {
     if (gSceneSounds && gSceneSounds->m_byId[id] != -1) {
-      SceneSoundsTrigger(gSceneSounds, id);
+      gSceneSounds->SceneSounds::Trigger(id);
     } else {
       r = SndWorldPlay(&gSndWorld, id, 0);
       SndWorldSetVolume(&gSndWorld, r, a);
@@ -738,19 +738,19 @@ void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b) {
     SceneSoundDef *e = &s->m_defs[i];
 
     if (e->m_flags & 1) {
-      SceneSoundSetStart(b, 0, e);
+      b->SceneSoundSet::Start(0, e);
     }
   }
 }
 
-void SceneSoundListClear(SceneSoundList *h) {
-  h->m_obj = 0;
-  h->m_def = 0;
-  h->m_first = 0;
+void SceneSoundList::Clear() {
+  m_obj = 0;
+  m_def = 0;
+  m_first = 0;
 }
 
-void SceneSoundListFree(SceneSoundList *h) {
-  SceneSoundVoice *p = h->m_first;
+void SceneSoundList::Free() {
+  SceneSoundVoice *p = m_first;
   SceneSoundVoice *n;
 
   while (p) {
@@ -760,45 +760,44 @@ void SceneSoundListFree(SceneSoundList *h) {
     p->m_next = 0;
     p = n;
   }
-  SceneSoundListClear(h);
+  Clear();
 }
 
-void SceneSoundListSet(SceneSoundList *h, Cobjet *c, SceneSoundDef *e,
-                       SceneSoundVoice *n) {
-  h->m_obj = c;
-  h->m_def = e;
-  h->m_first = n;
+void SceneSoundList::Set(Cobjet *c, SceneSoundDef *e, SceneSoundVoice *n) {
+  m_obj = c;
+  m_def = e;
+  m_first = n;
 }
 
-int SceneSoundListUsed(SceneSoundList *h) { return h->m_first != 0; }
+int SceneSoundList::Used() { return m_first != 0; }
 
-void SceneSoundListSetup(SceneSoundList *h) {
+void SceneSoundList::Setup() {
   SceneSoundVoice *p;
 
-  for (p = h->m_first; p; p = p->m_next) {
+  for (p = m_first; p; p = p->m_next) {
     SceneSoundVoiceSetup(p);
   }
 }
 
-void SceneSoundListStop(SceneSoundList *h) {
+void SceneSoundList::Stop() {
   SceneSoundVoice *p;
 
-  for (p = h->m_first; p; p = p->m_next) {
+  for (p = m_first; p; p = p->m_next) {
     SceneSoundVoiceStop(p);
   }
 }
 
-void SceneSoundListTrigger(SceneSoundList *h) {
+void SceneSoundList::Trigger() {
   SceneSoundVoice *p;
 
-  for (p = h->m_first; p; p = p->m_next) {
+  for (p = m_first; p; p = p->m_next) {
     p->m_state = 2;
   }
 }
 
-void SceneSoundListUpdate(SceneSoundList *h, Camera *cam) {
-  SceneSoundVoice *p = h->m_first;
-  Cobjet *c = h->m_obj;
+void SceneSoundList::Update(Camera *cam) {
+  SceneSoundVoice *p = m_first;
+  Cobjet *c = m_obj;
 
   for (; p; p = p->m_next) {
     Vector3 *d = 0;
@@ -812,32 +811,32 @@ void SceneSoundListUpdate(SceneSoundList *h, Camera *cam) {
   }
 }
 
-void SceneSoundSetSetup(SceneSoundSet *b) {
+void SceneSoundSet::Setup() {
   u32 i;
 
   for (i = 0; i < 16; i++) {
-    SceneSoundListSetup(&b->m_lists[i]);
+    m_lists[i].SceneSoundList::Setup();
   }
 }
 
-void SceneSoundSetStop(SceneSoundSet *b) {
+void SceneSoundSet::Stop() {
   u32 i;
 
   for (i = 0; i < 16; i++) {
-    SceneSoundListStop(&b->m_lists[i]);
+    m_lists[i].SceneSoundList::Stop();
   }
 }
 
 /* An entry's nodes taken from the free ones into the first empty list; the
  * list's index, or -1. */
-int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c, SceneSoundDef *e) {
+int SceneSoundSet::Start(Cobjet *c, SceneSoundDef *e) {
   int r = -1;
   u32 i;
   u32 j;
 
   for (i = 0; i < 16; i++) {
-    if (!SceneSoundListUsed(&b->m_lists[i])) {
-      SceneSoundVoice *nd = b->m_voices;
+    if (!m_lists[i].Used()) {
+      SceneSoundVoice *nd = m_voices;
       SceneSoundVoice *prev = 0;
       u8 *d = e->m_banks;
       int k = e->m_count;
@@ -854,8 +853,8 @@ int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c, SceneSoundDef *e) {
           }
         }
       }
-      SceneSoundListSet(&b->m_lists[i], c, e, prev);
-      SceneSoundListSetup(&b->m_lists[i]);
+      m_lists[i].Set(c, e, prev);
+      m_lists[i].SceneSoundList::Setup();
       r = i;
       break;
     }
@@ -864,32 +863,32 @@ int SceneSoundSetStart(SceneSoundSet *b, Cobjet *c, SceneSoundDef *e) {
 }
 
 /* The lists of a context emptied. */
-void SceneSoundSetFreeFor(SceneSoundSet *b, Cobjet *c) {
+void SceneSoundSet::FreeFor(Cobjet *c) {
   u32 i;
 
   for (i = 0; i < 16; i++) {
-    if (b->m_lists[i].m_obj == c) {
-      SceneSoundListFree(&b->m_lists[i]);
+    if (m_lists[i].m_obj == c) {
+      m_lists[i].SceneSoundList::Free();
     }
   }
 }
 
-void SceneSoundSetUpdate(SceneSoundSet *b, Camera *cam) {
+void SceneSoundSet::Update(Camera *cam) {
   u32 i;
 
   for (i = 0; i < 16; i++) {
-    if (SceneSoundListUsed(&b->m_lists[i])) {
-      SceneSoundListUpdate(&b->m_lists[i], cam);
+    if (m_lists[i].Used()) {
+      m_lists[i].SceneSoundList::Update(cam);
     }
   }
 }
 
-void SceneSoundsResolve(SceneSounds *o, SfxWorld *a) {
+void SceneSounds::Resolve(SfxWorld *a) {
   u32 i;
 
-  SceneSoundDataResolve(o->m_data, a);
+  SceneSoundDataResolve(m_data, a);
   for (i = 0; i < 2; i++) {
-    SceneSoundSetStartUnowned(o->m_data, &o->m_sets[i]);
+    SceneSoundSetStartUnowned(m_data, &m_sets[i]);
   }
 }
 
@@ -897,7 +896,7 @@ void SceneSoundsSetup(SceneSoundSet *b) {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    SceneSoundSetSetup(&b[i]);
+    b[i].SceneSoundSet::Setup();
   }
 }
 
@@ -905,32 +904,30 @@ void SceneSoundsStop(SceneSoundSet *b) {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    SceneSoundSetStop(&b[i]);
+    b[i].SceneSoundSet::Stop();
   }
 }
 
-int SceneSoundsStartIn(SceneSounds *o, Cobjet *s, int i) {
+int SceneSounds::StartIn(Cobjet *s, int i) {
   int r = 0;
   int k = s->m_sound;
 
   if (k != -1) {
-    SceneSoundDef *e = &o->m_data->m_defs[k];
-    r = SceneSoundSetStart(&o->m_sets[i], s, e) != -1;
+    SceneSoundDef *e = &m_data->m_defs[k];
+    r = m_sets[i].SceneSoundSet::Start(s, e) != -1;
   }
   return r;
 }
 
-void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i) {
-  SceneSoundSetFreeFor(&b[i], a);
-}
+void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i) { b[i].FreeFor(a); }
 
 /* A sound in both banks. */
-int SceneSoundsStart(SceneSounds *o, Cobjet *s) {
+int SceneSounds::Start(Cobjet *s) {
   int r = 1;
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    if (!SceneSoundsStartIn(o, s, i)) {
+    if (!StartIn(s, i)) {
       r = 0;
       break;
     }
@@ -958,27 +955,27 @@ static inline void StopVoice46(int *v) {
 #define VCALL46(p, i)                                                          \
   (((void (*)(void *))(p)->m_0C[i].m_func)((char *)(p) + (p)->m_0C[i].m_delta))
 
-void SceneSoundsFree(SceneSounds *m, Cobjet *a) {
+void SceneSounds::Free(Cobjet *a) {
   u32 i;
 
   for (i = 0; i < 2; i++) {
-    SceneSoundsFreeIn(m->m_sets, a, i);
+    SceneSoundsFreeIn(m_sets, a, i);
   }
 }
 
-void SceneSoundsUpdate(SceneSounds *m, int i, Camera *cam) {
+void SceneSounds::Update(int i, Camera *cam) {
   gSceneSoundPlayer = i;
-  SceneSoundSetUpdate(&m->m_sets[i], cam);
+  m_sets[i].SceneSoundSet::Update(cam);
   gSceneSoundPlayer = -1;
 }
 
-void SceneSoundsTrigger(SceneSounds *m, int k) {
+void SceneSounds::Trigger(int k) {
   SceneSoundSet *c;
   u32 i;
 
-  if (m->m_byId[k] != -1) {
-    for (i = 0, c = m->m_sets; i < 2; i++, c++) {
-      SceneSoundListTrigger(&c->m_lists[m->m_byId[k]]);
+  if (m_byId[k] != -1) {
+    for (i = 0, c = m_sets; i < 2; i++, c++) {
+      (&c->m_lists[m_byId[k]])->SceneSoundList::Trigger();
     }
   }
 }
@@ -1327,19 +1324,19 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
   }
 }
 
-void SceneSoundResolve(void) { SceneSoundsResolve(gSceneSounds, &gSndWorld); }
+void SceneSoundResolve(void) { gSceneSounds->Resolve(&gSndWorld); }
 
 void SceneSoundSetupAll(void) { SceneSoundsSetup(gSceneSounds->m_sets); }
 
 void SceneSoundStopAll(void) { SceneSoundsStop(gSceneSounds->m_sets); }
 
 void SceneSoundUpdate(int i, Camera *cam) {
-  SceneSoundsUpdate(gSceneSounds, i, cam);
+  gSceneSounds->SceneSounds::Update(i, cam);
 }
 
-void SceneSoundStart(Cobjet *a) { SceneSoundsStart(gSceneSounds, a); }
+void SceneSoundStart(Cobjet *a) { gSceneSounds->SceneSounds::Start(a); }
 
-void SceneSoundStop(Cobjet *a) { SceneSoundsFree(gSceneSounds, a); }
+void SceneSoundStop(Cobjet *a) { gSceneSounds->SceneSounds::Free(a); }
 
 /* The file's last data (0x800C7F90): the scene's sounds' player. The next
  * file's colours follow. */

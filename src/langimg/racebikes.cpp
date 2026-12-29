@@ -90,7 +90,7 @@ void CModuleMr3::ResetBike(int k) {
 
 int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
   int r = 0;
-  MotorSetup *n; // the player's setup (GameStateCurrentSetup's)
+  MotorSetup *n; // the player's setup (GameState::CurrentSetup's)
 
   if (kind == 2) {
     r = 1;
@@ -104,7 +104,7 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
       slot = 0;
     }
     s->m_motor = &m_motors[slot];
-    n = GameStateCurrentSetup((GameState *)&gGameStateSmall);
+    n = ((GameState *)&gGameStateSmall)->CurrentSetup();
     if (n) {
       s->m_motor->m_config.m_setups[1] = *n;
       s->m_motor->m_setup = 1;

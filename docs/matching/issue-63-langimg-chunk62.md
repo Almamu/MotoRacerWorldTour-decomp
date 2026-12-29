@@ -708,7 +708,7 @@ difference is now at 0x598, the face pointer in `$v1` for the original's
 The sweep of D89 over the parked functions not owned elsewhere
 (`AnimDrawKind0`, chunk_63's `AnimDrawKind1`, chunk_27's
 `CModuleMenu::Start`, chunk_28's `RaceSlotsLoad`, chunk_57's
-`TrickMsgPlace`, chunk_61b's `SceneLayerDraw`, chunk_07's
+`TrickMsgPlace`, chunk_61b's `SceneLayer::Draw`, chunk_07's
 `ParticlesDraw`) for calls whose non-void result is dropped, each called
 through a `void` asm-label alias: none of them helped.
 
@@ -717,7 +717,7 @@ through a `void` asm-label alias: none of them helped.
 | `AnimDrawKind0`, `AnimDrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
 | `CModuleMenu::Start` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
 | `RaceSlotsLoad` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
-| `TrickMsgPlace`, `SceneLayerDraw`, `ParticlesDraw` | none (their callees and the virtual are `void`) | - |
+| `TrickMsgPlace`, `SceneLayer::Draw`, `ParticlesDraw` | none (their callees and the virtual are `void`) | - |
 
 ## Group D91: `AnimDrawKind0` (100 to 76 aligned, still parked)
 
