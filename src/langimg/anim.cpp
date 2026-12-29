@@ -244,7 +244,7 @@ extern u16 gAcosTable[]; // the arc cosines, by cosine
 
 // A vector scaled to 1 << 15 by its length (a block: as a do { } while (0)
 // the loop notes move the arguments' moves, 116 to 101)
-#define NORM62(x, y, z)                                                        \
+#define NORMALIZE_15(x, y, z)                                                  \
   {                                                                            \
     d_ = SqrtRound(SquaredLength3(x, y, z));                                   \
     x <<= 15;                                                                  \
@@ -300,11 +300,11 @@ void AnimChannel::IkTurnTwoBones(int k) {
       ax = bx - vx;
       ay = by - vy;
       az = bz - vz;
-      NORM62(ax, ay, az);
+      NORMALIZE_15(ax, ay, az);
       vx = m_ikDir.vx;
       vy = m_ikDir.vy;
       vz = m_ikDir.vz;
-      NORM62(vx, vy, vz);
+      NORMALIZE_15(vx, vy, vz);
     } else {
       vx = g->m_ikPos.vx;
       vy = g->m_ikPos.vy;
@@ -315,7 +315,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       vx -= px;
       vy -= py;
       vz -= pz;
-      NORM62(vx, vy, vz);
+      NORMALIZE_15(vx, vy, vz);
       ax = g->m_pos.vx;
       ay = g->m_pos.vy;
       az = g->m_pos.vz;
@@ -325,7 +325,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       ax -= bx;
       ay -= by;
       az -= bz;
-      NORM62(ax, ay, az);
+      NORMALIZE_15(ax, ay, az);
     }
     dot = ax * vx + ay * vy + az * vz;
     dot >>= 12;
@@ -812,17 +812,9 @@ void Anim::SetModel(AnimModel *m) {
   m_draw = gAnimDrawByKind[m_model->m_kind];
 }
 
-#define ADD_PRIM62(ot, p)                                                      \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-
-// A value split in 15-bit halves, its sign on both
-#define SPLIT62(x, hi)                                                         \
+// A value split in 15-bit halves, its sign on both (a macro: x and hi changed
+// in place; an inline taking them by reference changes the code)
+#define SPLIT_HALVES(x, hi)                                                    \
   ({                                                                           \
     if (x < 0) {                                                               \
       x = -x;                                                                  \
@@ -881,9 +873,9 @@ static inline void Tr62(Vector3 *v) {
   int z = v->vz;
   int xh, yh, zh;
 
-  SPLIT62(x, xh);
-  SPLIT62(y, yh);
-  SPLIT62(z, zh);
+  SPLIT_HALVES(x, xh);
+  SPLIT_HALVES(y, yh);
+  SPLIT_HALVES(z, zh);
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
@@ -1206,7 +1198,7 @@ void Anim::DrawKind0(Matrix *m) {
               if (zc >= len - 5) {
                 zc = len - 6;
               }
-              ADD_PRIM62(ot + zc, p);
+              ADD_PRIM_E(ot + zc, p);
               p += 8;
             }
           }
@@ -1274,7 +1266,7 @@ void Anim::DrawKind0(Matrix *m) {
               if (zc >= len - 5) {
                 zc = len - 6;
               }
-              ADD_PRIM62(ot + zc, p);
+              ADD_PRIM_E(ot + zc, p);
               p += 10;
             }
           }
@@ -1430,7 +1422,7 @@ void Anim::DrawKind0(Matrix *m) {
           if (zc >= len - 5) {
             zc = len - 6;
           }
-          ADD_PRIM62(ot + zc, p);
+          ADD_PRIM_E(ot + zc, p);
           p += 8;
         }
       } else {
@@ -1485,7 +1477,7 @@ void Anim::DrawKind0(Matrix *m) {
           if (zc >= len - 5) {
             zc = len - 6;
           }
-          ADD_PRIM62(ot + zc, p);
+          ADD_PRIM_E(ot + zc, p);
           p += 10;
         }
       }
@@ -1505,29 +1497,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
 
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
-
-// The GTE's operations as this function issues them
-#define ADD_PRIM63(ot, p)                                                      \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-
-// A value split in 15-bit halves, its sign on both
-#define SPLIT63(x, hi)                                                         \
-  ({                                                                           \
-    if (x < 0) {                                                               \
-      x = -x;                                                                  \
-      hi = -(x >> 15);                                                         \
-      x = -(x & 0x7FFF);                                                       \
-    } else {                                                                   \
-      hi = x >> 15;                                                            \
-      x &= 0x7FFF;                                                             \
-    }                                                                          \
-  })
 
 // Five depths in the scratchpad's table, from a matrix's last row
 static inline void Tab63(s8 *t, int x) {
@@ -1585,9 +1554,9 @@ static inline void Tr63(Vector3 *v) {
   int z = v->vz;
   int xh, yh, zh;
 
-  SPLIT63(x, xh);
-  SPLIT63(y, yh);
-  SPLIT63(z, zh);
+  SPLIT_HALVES(x, xh);
+  SPLIT_HALVES(y, yh);
+  SPLIT_HALVES(z, zh);
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
@@ -1651,9 +1620,8 @@ void Anim::DrawKind1(Matrix *m) {
   int cnt;
   // The division's constant, then the packet table: set twice, so sched1
   // keeps gPacketNext's load above the table's stores (a value set once is
-  // sunk to its first use), and dead across the call. Pinned: unpinned
-  // (with the count in cc) it takes $a1 and the build is 644
-  register int c asm("$4");
+  // sunk to its first use), and dead across the call
+  int c;
   int nf;
   // The negated bias set once, the bias computed from it after s's address
   // (Anim::DrawKind1Lit's form): s's addiu then comes before the bias's
@@ -1969,7 +1937,7 @@ void Anim::DrawKind1(Matrix *m) {
           z += tab5[(fl >> 22) & 7];
           y = z + ((int)((fl << 19) & 0xC0000000) >> 27);
           y = (y - sub.m_nearest) & 0x1FF;
-          ADD_PRIM63(ot + y, p);
+          ADD_PRIM_E(ot + y, p);
         }
         p = (u_long *)((u8 *)p + size);
         cnt++;
@@ -2459,10 +2427,10 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           y = (y - sub.m_nearest) & 0x1FF;
           u_long *o = ot + y;
 
-          ADD_PRIM63(o, p);
+          ADD_PRIM_E(o, p);
           p = (u_long *)((u8 *)p + size);
           if (semi) {
-            ADD_PRIM63(o, p);
+            ADD_PRIM_E(o, p);
             p = (u_long *)((u8 *)p + size);
           }
         }
