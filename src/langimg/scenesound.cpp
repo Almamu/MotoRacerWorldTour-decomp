@@ -1105,16 +1105,6 @@ static inline void Listen46(SfxWorld *w, Vector3 *p) {
   w->m_facing = 0;
 }
 
-static inline void VecCopyL46(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* A voice's update: stopped when too far, its tremolo and envelope stepped by
  * its state. */
 void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
@@ -1140,7 +1130,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
       Vector3 t;
 
       VecSubTo(&t, pos, &cam->m_pos);
-      VecCopyL46(&u, &t);
+      VecCopyL(&u, &t);
       dist = VecLength(&u);
       if ((d->m_maxDist << 12) < dist) {
         on = 0;
@@ -1313,7 +1303,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     v->m_near = near;
     v->m_wasOn = on;
     if (pos) {
-      VecCopyL46(&v->m_lastPos, pos);
+      VecCopyL(&v->m_lastPos, pos);
     }
   }
 }

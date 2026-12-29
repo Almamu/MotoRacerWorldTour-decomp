@@ -21,16 +21,6 @@ extern "C" {
 int gCockpitBlink = 0;
 }
 
-static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A racer's bike, the cockpit's
 static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
   return (CobjetMotoHumain *)e->m_bike;
@@ -219,7 +209,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     }
     c->m_matrix = out;
     c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
-    VecCopyL17(&c->m_pos, &b->m_pos);
+    VecCopyL(&c->m_pos, &b->m_pos);
     MatRotationV(&out, &m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
     CockpitOffset17(this, &out, MatTrans17(&out), &c->m_pos);

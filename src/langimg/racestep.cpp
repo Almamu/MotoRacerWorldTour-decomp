@@ -35,16 +35,6 @@ static inline RaceEntry *Bike35At(Race *r, int k) {
   return b;
 }
 
-static inline void VecCopyL35(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A bike back at the start, with racer n's times cleared
 static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
                              int n) {
@@ -99,8 +89,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     c->m_pt = m_race->m_sections.m_gates[0].m_pt;
     c->m_sec = m_race->m_sections.m_gates[0].m_sec;
     c->m_startTrack = -1;
-    VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
-    VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
+    VecCopyL(&c->m_bike->m_pos, &b->m_bike->m_pos);
+    VecCopyL(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
     c->m_bike->PlaceColl((CollSurface *)m_coll);
     m_script->Set(0, 0, 5000, 0, 0);
     m_script->Set(1, 1, -1, 0, 0);
@@ -283,7 +273,7 @@ static inline void Axis35(MATRIX *m, Vector3 *tr, Vector3 *u, Vector3 *w,
                           Vector3 *out) {
   VecRotate(m, u, w);
   VecAdd(w, tr);
-  VecCopyL35(out, w);
+  VecCopyL(out, w);
 }
 
 // The matrix's translation through a pointer local declared in a block around
@@ -307,8 +297,8 @@ void CModuleMr3::SoundsUpdate(int all) {
       continue;
     }
     m = ob->m_inverse;
-    VecCopyL35(&pos, &ob->m_pos);
-    VecCopyL35(&a, &ob->m_speed);
+    VecCopyL(&pos, &ob->m_pos);
+    VecCopyL(&a, &ob->m_speed);
     SetVec35(&u, 0, 0, 0x1000);
     {
       Vector3 *tr = (Vector3 *)m.t;
@@ -552,7 +542,7 @@ void CModuleMr3::BikeEffects() {
         e.vz = 0;
         Rot35r(&r, &e, &d);
       }
-      VecCopyL35(&c, &d);
+      VecCopyL(&c, &d);
       VecRotate(mat, &c, &c);
       rev = m->m_forwardSpeed;
       // The address in a local declared after `pos` and `vel`, set here: its
@@ -562,7 +552,7 @@ void CModuleMr3::BikeEffects() {
       // dr before the call, as the original (its subu in the call's delay slot)
       dr = rev - m->m_lastForwardSpeed;
       VecNegToV(&d, ang);
-      VecCopyL35(&c, &d);
+      VecCopyL(&c, &d);
       pos = &m->m_rearPos;
       vel = &m->m_lastRearPos;
       if (m->m_braking && (f & 2)) {
@@ -665,14 +655,14 @@ void CModuleMr3::BikeEffects() {
           e.vz = 0;
           Rot35(&e, &k);
         }
-        VecCopyL35(&h, &k);
+        VecCopyL(&h, &k);
         VecRotate(mat, &h, &h);
         switch (m_race->m_settings->m_discipline) {
         case 1:
         case 2:
         case 6:
           VecNegToV(&k, ang);
-          VecCopyL35(&h, &k);
+          VecCopyL(&h, &k);
           if (g > 0x2000) {
             gParticles.Emit(4, pos, vel, &h, s);
           }

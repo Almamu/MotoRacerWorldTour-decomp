@@ -23,17 +23,6 @@ struct Pt62 {
   int m_x, m_z;
 };
 
-// All three read first
-static inline void VecCopyL62(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 void AnimChannel::TreePositions() {
   short f = m_flags;
 
@@ -61,7 +50,7 @@ void AnimChannel::TreePositions() {
       VecRotate(m, v, &m_pos);
       VecAdd(&m_pos, (Vector3 *)m->t);
     } else {
-      VecCopyL62(&m_pos, (Vector3 *)m_mat->t);
+      VecCopyL(&m_pos, (Vector3 *)m_mat->t);
     }
   }
   if (m_child) {
@@ -1548,16 +1537,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
 /* The game's code built with GCC 2.91.66: an animation's bounds
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
-static inline void VecCopyL63(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 static inline void SetVec63(Vector3 *v, int x) { v->vx = v->vy = v->vz = x; }
 
 static inline void ZeroVec63(Vector3 *v) {
@@ -2657,8 +2636,8 @@ void Anim::SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
   SetVec63(&pb->m_min, 0x7FFFFFFF);
   SetVec63(&pb->m_max, 0x80000000);
   TreeBounds(n, pb);
-  VecCopyL63(lo, &pb->m_min);
-  VecCopyL63(hi, &b.m_max);
+  VecCopyL(lo, &pb->m_min);
+  VecCopyL(hi, &b.m_max);
 }
 
 void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
@@ -2684,8 +2663,8 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     VecAdd(&pb->m_min, pt);
     VecAdd(&pb->m_max, pt);
   }
-  VecCopyL63(lo, &pb->m_min);
-  VecCopyL63(hi, &b.m_max);
+  VecCopyL(lo, &pb->m_min);
+  VecCopyL(hi, &b.m_max);
 }
 
 /* Animation tables and their channels
@@ -2773,16 +2752,6 @@ void Anim::PoseMatrices(MATRIX *root) {
   }
 }
 
-static inline void VecCopyL64(Vector3 *d, Vector3 *s) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* Each channel's position: its source turned by its owner's matrix (with the
  * offset at 0x28 when flag 0x40 is set) for flag 0x20, else its own
  * matrix's translation; none for flag 0x10. */
@@ -2818,7 +2787,7 @@ void Anim::Positions() {
       VecRotate(m, v, &c->m_pos);
       VecAdd(&c->m_pos, (Vector3 *)m->t);
     } else {
-      VecCopyL64(&c->m_pos, (Vector3 *)c->m_mat->t);
+      VecCopyL(&c->m_pos, (Vector3 *)c->m_mat->t);
     }
   }
 }
@@ -3403,16 +3372,6 @@ int AnimTrackPlayer::Play(unsigned int now) {
   return m_on;
 }
 
-static inline void func_800925A8_cpy(Vector3 *d, Vector3 *s) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 void AnimList::Update(int a) {
   AnimObject *o;
 
@@ -3424,7 +3383,7 @@ void AnimList::Update(int a) {
         o->m_player.Start(&o->m_track, a, 0);
       }
       o->SetPose(&o->m_player.m_pose);
-      func_800925A8_cpy(&o->m_pos, &o->m_basePos);
+      VecCopyL(&o->m_pos, &o->m_basePos);
       o->m_angles = o->m_baseAngles;
     }
   }

@@ -863,22 +863,6 @@ static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
   d->vz = z;
 }
 
-static inline void VecCopyL(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-static inline void VecCopy(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 // A bump's strength (0x80: a hard one) as a volume
 static inline int Bump47(u8 h) {
   int v = h << 1;

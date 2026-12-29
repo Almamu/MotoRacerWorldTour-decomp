@@ -88,12 +88,6 @@ void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   }
 }
 
-static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
   int r;
   RacePath *p = m_path;
@@ -126,7 +120,7 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
           ok = 0;
         }
         if (ok) {
-          func_80051618_set(&m_startPos, &next);
+          VecCopyF(&m_startPos, &next);
           r = 1;
           if (m_checkpoint < m_path->m_count - 1) {
             m_startAngles = pt[1].m_angles;
@@ -648,16 +642,6 @@ void Mr3DrawCheatBits(void) {
   }
 }
 
-static inline void VecCopyL32(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* Each bike's detail level for each player's view (by its distance, 4 when
  * unseen), then the bikes drawn for each view at the level the two views agree
  * on. Compiled, not hand-written (docs/matching/issue-33-langimg-chunk32.md,
@@ -694,10 +678,10 @@ void CModuleMr3::DrawBikes(Display *s) {
               Vector3 *f = &p->m_pos;
 
               if (hit) {
-                VecCopyL32(&w, &b->m_bike->m_pos);
+                VecCopyL(&w, &b->m_bike->m_pos);
               } else {
-                VecCopyL32(&t, (Vector3 *)b->m_crash.m_riderMatrix.t);
-                VecCopyL32(&w, &t);
+                VecCopyL(&t, (Vector3 *)b->m_crash.m_riderMatrix.t);
+                VecCopyL(&w, &t);
               }
               VecSubTo(&d, &w, f);
               ax = d.vx;

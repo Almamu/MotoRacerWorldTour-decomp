@@ -51,16 +51,6 @@ static inline void SetVec67(Vector3 *v, int x, int y, int z) {
   v->vz = z;
 }
 
-static inline void VecCopyL67(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The variable slot of an address, or 0
 static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
   ScriptSlot *r = 0;
@@ -440,14 +430,14 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   Vector3 up;
 
   VecSubToV(&d, b, a);
-  VecCopyL67(&z, &d);
+  VecCopyL(&z, &d);
   VecNormalize(&z);
   SetVec67(&up, 0, 0x1000, 0);
   VecCrossV(&d, &up, &z);
-  VecCopyL67(&x, &d);
+  VecCopyL(&x, &d);
   VecNormalize(&x);
   VecCrossV(&d, &z, &x);
-  VecCopyL67(&y, &d);
+  VecCopyL(&y, &d);
   VecNormalize(&y);
   m->t[2] = 0;
   m->t[1] = 0;
@@ -727,7 +717,7 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
   pu = &u;
   VecCrossV(&t, &fwd, &side);
   VecShrToV(pu, &t, 12);
-  VecCopyL67(&up, &u);
+  VecCopyL(&up, &u);
   m->t[2] = 0;
   m->t[1] = 0;
   m->t[0] = 0;

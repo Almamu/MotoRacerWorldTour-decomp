@@ -113,22 +113,6 @@ static inline void VecZero56(Vector3 *v) {
   v->vz = 0;
 }
 
-static inline void VecCopyL56(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-static inline void VecCopy56(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
 /* key's index in the list, or -1. */
 int KeyTable::Find(int key) {
   int r = -1;
@@ -276,7 +260,7 @@ void ModelMesh::Reset() {
   m_faceCount = 0;
   m_pointCount = 0;
   VecZero56(&z);
-  VecCopy56(&m_08, &z);
+  VecCopyF(&m_08, &z);
   m_radius = 0;
   m_20 = 0;
   m_cells = 0;
@@ -455,7 +439,7 @@ static inline void CamAt56(Shadow *c, Vector3 *p) {
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = -1;
-    VecCopyL56(&c->m_coll.m_pos, p);
+    VecCopyL(&c->m_coll.m_pos, p);
   }
 }
 
@@ -569,7 +553,7 @@ void Shadow::Place(Vector3 *p) {
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = -1;
-    VecCopyL56(&m_coll.m_pos, p);
+    VecCopyL(&m_coll.m_pos, p);
   }
 }
 

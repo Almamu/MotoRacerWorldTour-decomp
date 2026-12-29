@@ -12,6 +12,7 @@
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "langimg/track.h"
+#include "langimg/vecmath.h"
 #include "match.h"
 
 /* The game's code built with GCC 2.91.66: more of the race
@@ -61,16 +62,6 @@ static inline RaceEntry *Bike34At(Race *r, int k) {
     b = &r->m_entries[k];
   }
   return b;
-}
-
-static inline void VecCopyL34(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 // How many bikes are in the race
@@ -154,7 +145,7 @@ void CModuleMr3::StartCountdown() {
     if (b && b->m_bike) {
       Vector3 v = b->m_bike->Cobjet::m_pos;
 
-      VecCopyL34(&m_cameras[i]->m_at, &v);
+      VecCopyL(&m_cameras[i]->m_at, &v);
     }
   }
   m_steps->m_clockOn = 1;

@@ -35,16 +35,6 @@ void Particles::Reset() {
   m_nlines = 0;
 }
 
-static inline void VecCopy06(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The particles' kinds and the next random fraction: the particles' .data
 // (0x800C4994)
 ParticleDef gParticleDefs[14] = {
@@ -421,19 +411,13 @@ static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   Vector3 q;
 
   VecAddToV(&q, a, b);
-  VecCopy06(d, &q);
+  VecCopyL(d, &q);
 }
 
-// VecCopyP06 with the first word read by the caller (Particles::Emit's
+// VecCopyF with the first word read by the caller (Particles::Emit's
 // position, group D94)
 static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
   d->vx = x;
-  d->vy = s->vy;
-  d->vz = s->vz;
-}
-
-static inline void VecCopyP06(Vector3 *d, Vector3 *s) {
-  d->vx = s->vx;
   d->vy = s->vy;
   d->vz = s->vz;
 }
@@ -546,10 +530,10 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
         p->m_def = d;
         p->m_sprite = m02;
         VecCopyPX06(&p->m_pos, qx, &q);
-        VecCopyP06(&p->m_vel, &v);
+        VecCopyF(&p->m_vel, &v);
         p->m_life =
             d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
-        VecCopy06(&w, &q);
+        VecCopyL(&w, &q);
       }
       p->m_scale =
           d->m_scaleMin + (Rand06() * (d->m_scaleMax - d->m_scaleMin) >> 12);
@@ -1282,16 +1266,6 @@ static inline void VecSet07(Vector3 *v, int x, int y, int z) {
   v->vz = z;
 }
 
-static inline void VecCopy07(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
   int x = a->x;
   int y = a->y;
@@ -1323,18 +1297,18 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
   VecAdd(&l, pos);
   VecAdd(&r, pos);
   VecSubToV(&e, &r, &l);
-  VecCopy07(&f, &e);
+  VecCopyL(&f, &e);
   VecShrTo(&e, &l, 12);
-  VecCopy07(&n, &e);
+  VecCopyL(&n, &e);
   VecShlTo(&e, &n, 12);
-  VecCopy07(&d, &e);
+  VecCopyL(&d, &e);
   VecSubToV(&e, &l, &d);
-  VecCopy07(&u, &e);
+  VecCopyL(&u, &e);
   {
     int s = m_marks[slot].m_size;
 
-    VecCopy07(&e, &m_marks[slot].m_pos);
-    VecCopy07(&g, &m_marks[slot].m_pos);
+    VecCopyL(&e, &m_marks[slot].m_pos);
+    VecCopyL(&g, &m_marks[slot].m_pos);
     VecSubScalar(&e, s);
     VecAddScalar(&g, s);
   }
@@ -1348,7 +1322,7 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     VecAddTo(&k, &e, &g);
     VecShrTo(ph, &k, 1);
   }
-  VecCopy07(&m_marks[slot].m_pos, &h);
+  VecCopyL(&m_marks[slot].m_pos, &h);
   sy = g.vy - e.vy;
   sx = g.vx - e.vx;
   if (sy < sx) {
@@ -1370,11 +1344,11 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     h.vz = hz;
     VecFromAng07(&t, &m_marks[slot].m_normalAngles);
     VecShlTo(&sv, &t, 7);
-    VecCopy07(&q, &sv);
+    VecCopyL(&q, &sv);
     VecAdd(&q, &h);
     VecShrTo(&x, &l, 5);
     VecSubToV(&sv, &q, &x);
-    VecCopy07(&h, &sv);
+    VecCopyL(&h, &sv);
     nd->m_x = h.vx;
     nd->m_y = h.vy;
     nd->m_z = h.vz;
@@ -1398,15 +1372,6 @@ void SkidMarks::Advance() {
 }
 
 /* Copies a vector, read first (SkidMarks::Start needs it as an inline) */
-static inline void VecCopy(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
 
 /* Adds a position at the cursors: a node and a slot. Returns the handle,
  * the node's index and the slot's. */
@@ -1415,7 +1380,7 @@ int SkidMarks::Start(int a, Vector3 *pos, int c) {
 
   FreeNode(m_nextNode);
   FreeMark(m_nextMark);
-  VecCopy(&m_marks[m_nextMark].m_pos, pos);
+  VecCopyL(&m_marks[m_nextMark].m_pos, pos);
   m_marks[m_nextMark].m_size = 0;
   Place((MATRIX *)a, pos, c, m_nextMark);
   m_nodes[m_nextNode].m_mark = m_nextMark;

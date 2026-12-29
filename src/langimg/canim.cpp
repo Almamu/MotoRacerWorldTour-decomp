@@ -319,16 +319,6 @@ CanimMoveKey::CanimMoveKey() {
 
 CanimMove::~CanimMove() {}
 
-static inline void VecCopyL49(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // Whether two angles differ
 static inline int AngNe49(SVECTOR *a, SVECTOR *b) {
   int r = 0;
@@ -368,8 +358,8 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
     CanimAngleNear(&m_ang.vy, t.vy);
     CanimAngleNear(&m_ang.vz, t.vz);
     m_lastAng = m_ang;
-    VecCopyL49(&a, p->m_pos);
-    VecCopyL49(&b, k->m_pos);
+    VecCopyL(&a, p->m_pos);
+    VecCopyL(&b, k->m_pos);
     f = 0;
     if (e || VecNotEqual(&m_lastPos, &b)) {
       f = 1;
@@ -459,8 +449,8 @@ int CanimMove::Update() {
         alone = 1;
         k = b;
       }
-      VecCopyL49(&p0, n->m_pos);
-      VecCopyL49(&p1, k->m_pos);
+      VecCopyL(&p0, n->m_pos);
+      VecCopyL(&p1, k->m_pos);
       if (!m_facePath) {
         a0 = *n->m_ang;
         a1 = *k->m_ang;
@@ -468,7 +458,7 @@ int CanimMove::Update() {
       if (m_duration <= 0 || alone) {
         m_moveBits.m_moved = 1;
         q = &m_pos;
-        VecCopyL49(q, &p1);
+        VecCopyL(q, &p1);
         m_turnBits.m_turned = 1;
         m_ang = a1;
         r = 1;
@@ -477,7 +467,7 @@ int CanimMove::Update() {
           m_progress = 0x10000;
         }
         q = &m_pos;
-        VecCopyL49(&was, q);
+        VecCopyL(&was, q);
         r = 1;
         // The copy the original reads the new position through ($s1, set in the
         // curve test's delay slot)
@@ -545,16 +535,6 @@ static inline void Halve50(SVECTOR *v) {
   v->vz = z >> 1;
 }
 
-static inline void VecCopyL50(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 CanimKey *CanimMove::NewKey() { return new CanimMoveKey; }
 
 /* A matrix looking from a to b (or along the way it last moved). */
@@ -569,7 +549,7 @@ void CanimMove::FacePath(MATRIX *out, Vector3 *a, Vector3 *b) {
   pz->vz = 0;
   VecSubTo(pd, b, a);
   if (VecEqual(pd, pz)) {
-    VecCopyL50(&d, &m_dir);
+    VecCopyL(&d, &m_dir);
   }
   if (!VecEqual(pd, pz)) {
     MATRIX m;
@@ -578,7 +558,7 @@ void CanimMove::FacePath(MATRIX *out, Vector3 *a, Vector3 *b) {
     *out = m;
     m_moveFlags = (m_moveFlags & ~0xF00) | 0x100;
   }
-  VecCopyL50(&m_dir, &d);
+  VecCopyL(&m_dir, &d);
 }
 
 // The angles' helpers, written as chunk_68's SVecAdd (each component read into
@@ -643,7 +623,7 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
       p.vz = MULSHIFT(k, v->vz, 16);
     }
     VecAddTo(&q, &m_lastPos, &p);
-    VecCopyL50(&m_pos, &q);
+    VecCopyL(&m_pos, &q);
     VecAdd(v, &d);
     m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
   }
@@ -686,14 +666,14 @@ void CanimMove::Tangents() {
   Vector3 p3;
   Vector3 t;
 
-  VecCopyL50(&p0, ((CanimMoveKey *)a->m_prev)->m_pos);
-  VecCopyL50(&p1, a->m_pos);
-  VecCopyL50(&p2, b->m_pos);
-  VecCopyL50(&p3, c->m_pos);
+  VecCopyL(&p0, ((CanimMoveKey *)a->m_prev)->m_pos);
+  VecCopyL(&p1, a->m_pos);
+  VecCopyL(&p2, b->m_pos);
+  VecCopyL(&p3, c->m_pos);
   VecSubTo(&t, &p2, &p0);
-  VecCopyL50(&m_tan0, &t);
+  VecCopyL(&m_tan0, &t);
   VecSubTo(&t, &p3, &p1);
-  VecCopyL50(&m_tan1, &t);
+  VecCopyL(&m_tan1, &t);
   VecShr(&m_tan0, 1);
   VecShr(&m_tan1, 1);
 }
@@ -751,7 +731,7 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
   SVECTOR sb;
   int h00, h01, h10, h11;
 
-  VecCopyL50(&pa, na->m_pos);
+  VecCopyL(&pa, na->m_pos);
   nb = (CanimMoveKey *)k->m_next;
   {
     // Read into ints, not a struct copy: the copy's temporaries took saved
@@ -803,8 +783,8 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
     VecAddTo(p1, &a, &b);
     VecAddTo(p2, p1, &c);
     VecAddTo(p3, p2, &d);
-    VecCopyL50(&r, &s3);
-    VecCopyL50(&m_pos, &s3);
+    VecCopyL(&r, &s3);
+    VecCopyL(&m_pos, &s3);
   }
   m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
   if (!m_facePath) {
@@ -839,7 +819,7 @@ void CanimMove::ApplyKey() {
   CanimMoveKey *src = (CanimMoveKey *)m_key;
 
   if (src) {
-    VecCopyL50(&m_pos, src->m_pos);
+    VecCopyL(&m_pos, src->m_pos);
     m_ang = *src->m_ang;
     KeepState();
   }
@@ -847,7 +827,7 @@ void CanimMove::ApplyKey() {
 
 /* The current position and angles kept as the step's start. */
 void CanimMove::KeepState() {
-  VecCopyL50(&m_lastPos, &m_pos);
+  VecCopyL(&m_lastPos, &m_pos);
   m_lastAng = m_ang;
 }
 

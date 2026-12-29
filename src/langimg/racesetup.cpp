@@ -77,16 +77,6 @@ void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 }
 
-static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The run's bike k, or 0
 static inline RaceEntry *Bike38At(Race *r, int k) {
   RaceEntry *b = 0;
@@ -459,7 +449,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
       v.vx = x;
       v.vy = y;
       v.vz = z;
-      VecCopyL38(&m_hudCameras[k]->m_pos, &v);
+      VecCopyL(&m_hudCameras[k]->m_pos, &v);
     }
   }
   m_race->m_1E39 = 0;

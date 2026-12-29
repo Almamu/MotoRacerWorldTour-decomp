@@ -52,16 +52,6 @@ extern int gRaceSeed;
 void VecFromAngle(void *e, Vector3 *out, int shift);
 }
 
-static inline void VecCopyL38(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The run's bike k, or 0
 static inline RaceEntry *Bike38At(Race *r, int k) {
   RaceEntry *b = 0;
@@ -379,12 +369,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             rot.vz = -rot.vz;
             m = BIKE38(b);
             MatRotationV(&mt, &rot);
-            VecCopyL38((Vector3 *)mt.t, &pos);
+            VecCopyL((Vector3 *)mt.t, &pos);
             *(SVECTOR *)&m->m_rx = rot;
             m->m_rx = rot.vx;
             m->m_ry = rot.vy;
             m->m_rz = -rot.vz;
-            VecCopyL38(&m->m_pos, &pos);
+            VecCopyL(&m->m_pos, &pos);
             *(MATRIX *)m->m_matp = mt;
             VecSubToV(&d, &m->m_pos, &m->m_lastPos);
             v = VecLength(&d);
@@ -399,7 +389,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             }
             m->m_forwardSpeed = v;
             m->m_moveSpeed = v;
-            VecCopyL38(&m->m_lastPos, &m->m_pos);
+            VecCopyL(&m->m_lastPos, &m->m_pos);
             m_race->m_replayFlags |= 4;
           }
         }
@@ -451,11 +441,11 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
           m->PlaceColl((CollSurface *)gRace->m_coll);
-          VecCopyL38(&front, &m->m_frontWheel);
+          VecCopyL(&front, &m->m_frontWheel);
           VecShr(&front, 5);
           m->m_frontColl->Move(&front);
         } else {
-          VecCopyL38(&front, &m->m_frontWheel);
+          VecCopyL(&front, &m->m_frontWheel);
           front.vy = m->m_frontGroundY;
           VecShr(&front, 5);
           if (front.vy < 0) {
@@ -477,14 +467,14 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
           m->PlaceColl((CollSurface *)gRace->m_coll);
-          VecCopyL38(&front, &m->m_frontWheel);
+          VecCopyL(&front, &m->m_frontWheel);
           VecShr(&front, 5);
-          VecCopyL38(&back, &m->m_rearWheel);
+          VecCopyL(&back, &m->m_rearWheel);
           VecShr(&back, 5);
           m->m_frontColl->Move(&front);
           m->m_rearColl->Move(&back);
         } else {
-          VecCopyL38(&back, &m->m_rearWheel);
+          VecCopyL(&back, &m->m_rearWheel);
           back.vy = m->m_rearGroundY;
           VecShr(&back, 5);
           if (back.vy < 0) {
@@ -506,13 +496,13 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       i = m->m_bodyColl->Move(&at);
       if (m->m_justPlaced && i >= 0) {
         m->PlaceColl((CollSurface *)gRace->m_coll);
-        VecCopyL38(&front, &m->m_frontWheel);
+        VecCopyL(&front, &m->m_frontWheel);
         VecShr(&front, 5);
-        VecCopyL38(&back, &m->m_rearWheel);
+        VecCopyL(&back, &m->m_rearWheel);
         VecShr(&back, 5);
         m->m_frontColl->Move(&front);
         m->m_rearColl->Move(&back);
-        VecCopyL38(&at, &m->m_pos);
+        VecCopyL(&at, &m->m_pos);
         m->m_bodyColl->Move(&at);
       }
       m->m_justPlaced = 0;
@@ -567,12 +557,12 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
 
     top:
       pa = &a;
-      VecCopyL38(&p0, pa);
+      VecCopyL(&p0, pa);
       i = m->m_aheadColl->Move(&p0);
       if (i >= 0) {
         VecFromAngle((u8 *)m->m_aheadColl->m_face + (i * 4 + 0x1C), &n0, 26);
       }
-      VecCopyL38(&p1, &c);
+      VecCopyL(&p1, &c);
       j = m->m_behindColl->Move(&p1);
       if (j >= 0) {
         VecFromAngle((u8 *)m->m_behindColl->m_face + (j * 4 + 0x1C), &n1, 26);
@@ -592,9 +582,9 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
         }
       }
       again = 1;
-      VecCopyL38(pa, &m->m_frontWheel);
+      VecCopyL(pa, &m->m_frontWheel);
       VecShr(pa, 5);
-      VecCopyL38(&c, &m->m_rearWheel);
+      VecCopyL(&c, &m->m_rearWheel);
       VecShr(&c, 5);
       goto top;
     }
@@ -1702,17 +1692,6 @@ int IntCompare(int *a, int *b) {
   return r;
 }
 
-// A vector copied, all three loads first
-static inline void VecCopy39(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // The model held (0x14D) and not let go (0x14E)
 static inline int Held39(MotoBase *d) { return d->m_far && !d->m_14E; }
 
@@ -1767,7 +1746,7 @@ void RaceEntry::Animate(u8 *p) {
       if (!m_crashing) {
         MotoBase *d;
 
-        VecCopy39(&m_crash.m_velocity, &m_bike->m_baseVelocity);
+        VecCopyL(&m_crash.m_velocity, &m_bike->m_baseVelocity);
         if ((u8)(m_crashAsk + 2) < 2) {
           m_crashAsk = 2;
           if (still & 1) {
@@ -2268,16 +2247,6 @@ static inline void SVecZero40(short *v) {
   v[0] = 0;
 }
 
-static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* Two animations' frames set. */
 void FaceAnimSetFrames(FaceAnim *a, int f, int g) {
   FaceAnimSetFrame(a, f);
@@ -2317,27 +2286,27 @@ void AnimSolveChains(void *x, Anim *o, int f) {
   int f2, f4, f8;
 
   if (f1) {
-    VecCopyL40(&o->m_chans[11].m_ikPos, &o->m_chans[11].m_pos);
-    VecCopyL40(&o->m_chans[12].m_ikPos, &o->m_chans[12].m_pos);
-    VecCopyL40(&o->m_chans[27].m_ikPos, &o->m_chans[17].m_pos);
+    VecCopyL(&o->m_chans[11].m_ikPos, &o->m_chans[11].m_pos);
+    VecCopyL(&o->m_chans[12].m_ikPos, &o->m_chans[12].m_pos);
+    VecCopyL(&o->m_chans[27].m_ikPos, &o->m_chans[17].m_pos);
   }
   f2 = f & 2;
   if (f2) {
-    VecCopyL40(&o->m_chans[13].m_ikPos, &o->m_chans[13].m_pos);
-    VecCopyL40(&o->m_chans[14].m_ikPos, &o->m_chans[14].m_pos);
-    VecCopyL40(&o->m_chans[28].m_ikPos, &o->m_chans[18].m_pos);
+    VecCopyL(&o->m_chans[13].m_ikPos, &o->m_chans[13].m_pos);
+    VecCopyL(&o->m_chans[14].m_ikPos, &o->m_chans[14].m_pos);
+    VecCopyL(&o->m_chans[28].m_ikPos, &o->m_chans[18].m_pos);
   }
   f4 = f & 4;
   if (f4) {
-    VecCopyL40(&o->m_chans[4].m_ikPos, &o->m_chans[4].m_pos);
-    VecCopyL40(&o->m_chans[5].m_ikPos, &o->m_chans[5].m_pos);
-    VecCopyL40(&o->m_chans[29].m_ikPos, &o->m_chans[19].m_pos);
+    VecCopyL(&o->m_chans[4].m_ikPos, &o->m_chans[4].m_pos);
+    VecCopyL(&o->m_chans[5].m_ikPos, &o->m_chans[5].m_pos);
+    VecCopyL(&o->m_chans[29].m_ikPos, &o->m_chans[19].m_pos);
   }
   f8 = f & 8;
   if (f8) {
-    VecCopyL40(&o->m_chans[6].m_ikPos, &o->m_chans[6].m_pos);
-    VecCopyL40(&o->m_chans[7].m_ikPos, &o->m_chans[7].m_pos);
-    VecCopyL40(&o->m_chans[30].m_ikPos, &o->m_chans[20].m_pos);
+    VecCopyL(&o->m_chans[6].m_ikPos, &o->m_chans[6].m_pos);
+    VecCopyL(&o->m_chans[7].m_ikPos, &o->m_chans[7].m_pos);
+    VecCopyL(&o->m_chans[30].m_ikPos, &o->m_chans[20].m_pos);
   }
   D_800CB420 = 1;
   if (f1) {
@@ -2620,7 +2589,7 @@ void RaceEntry::CrashStep(int dt) {
   if (m_crashing) {
     m_crash.Step(dt);
     m_crash.Matrix(m_bike->m_matp);
-    VecCopyL40(&m_bike->m_lastPos, &m_bike->m_pos);
+    VecCopyL(&m_bike->m_lastPos, &m_bike->m_pos);
     {
       MotoBase *o = m_bike;
 
@@ -2632,7 +2601,7 @@ void RaceEntry::CrashStep(int dt) {
       t.vx = tx;
       t.vy = ty;
       t.vz = tz;
-      VecCopyL40(&o->m_pos, &t);
+      VecCopyL(&o->m_pos, &t);
     }
     if (!m_player.m_on || m_crashing == -1 || m_crash.m_hit) {
       s8 *q = m_crash.m_nextTracks;
@@ -2669,7 +2638,7 @@ void RaceEntry::CrashStep(int dt) {
           VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
           VecRotate(&m_crash.m_riderMatrix, &y, &w);
           VecAdd(&w, (Vector3 *)m_crash.m_riderMatrix.t);
-          VecCopyL40(&m_crash.m_riderPos, &w);
+          VecCopyL(&m_crash.m_riderPos, &w);
           SetTrans40(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
           m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
           VecSet40(&m_anim.m_chans[2].m_offset, 0, 0, 0);
@@ -2718,7 +2687,7 @@ void RaceEntry::CrashEnd() {
 
     ok = 0;
     if (g->m_race->m_settings->m_discipline == 5) {
-      VecCopyL40(&m->m_pos, &m_startPos);
+      VecCopyL(&m->m_pos, &m_startPos);
       *(SVECTOR *)&m_bike->m_rx = m_startAngles;
       if (!m_checkpoint) {
         ((CobjetMotoHumain *)m)->m_surface6Armed = 0;
@@ -2738,16 +2707,16 @@ void RaceEntry::CrashEnd() {
           Vector3 v, d, q, t, t2, r;
 
           v = e->m_gates[k].m_pos;
-          VecCopyL40(&m_bike->m_pos, &v);
+          VecCopyL(&m_bike->m_pos, &v);
           ok = 1;
           if (k > 0) {
             q = e->m_gates[k - 1].m_pos;
             VecSubToV(&t, &v, &q);
-            VecCopyL40(&d, &t);
+            VecCopyL(&d, &t);
           } else if (!k) {
             q = e->m_gates[1].m_pos;
             VecSubToV(&t2, &q, &v);
-            VecCopyL40(&d, &t2);
+            VecCopyL(&d, &t2);
           }
           VecNormalize(&d);
           if (m_playerIndex) {
@@ -2758,7 +2727,7 @@ void RaceEntry::CrashEnd() {
             q.vz = -d.vx;
             VecMulToK(&r, m_playerIndex * 3, &q);
             VecDivToV(pt, &r, 2);
-            VecCopyL40(&q, &t);
+            VecCopyL(&q, &t);
             VecAdd(&m_bike->m_pos, &q);
           }
           {
@@ -2819,7 +2788,7 @@ void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 
 /* Two bikes' models hitting: their speeds along the line between them traded
  * (o, the other bike's model, may be null: a wall), cut when they're fast, and
- * each pushed. The struct copies are the original's mix: VecCopyL40 where its
+ * each pushed. The struct copies are the original's mix: VecCopyL where its
  * loads go to $v0-$a3, plain assignments (block moves through $t2-$t5) for the
  * others. hit's 0 is set after the first cross product, and f's address is
  * taken into pf after the first dot product, so it's in $s1 before the call. */
@@ -2843,23 +2812,23 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   Vector3 *pf;
 
   m = m_bike;
-  VecCopyL40(&u, &m->m_baseVelocity);
+  VecCopyL(&u, &m->m_baseVelocity);
   VecAddToV(&a, &u, q);
   hit = 0;
-  VecCopyL40(&c, &a);
-  VecCopyL40(&d, &a);
+  VecCopyL(&c, &a);
+  VecCopyL(&d, &a);
   VecPerpYV(&a, &d);
-  VecCopyL40(&d, &a);
+  VecCopyL(&d, &a);
   VecNormalize(&d);
   k = VecDotShift(&u, &d, 12);
   pf = &f;
   VecMulToK(&e, -k, &d);
   VecDivToV(pf, &e, 0x1000);
-  VecCopyL40(&a, &f);
+  VecCopyL(&a, &f);
   k = VecDotShift(q, &d, 12);
   VecMulToK(&g, -k, &d);
   VecDivToV(&f, &g, 0x1000);
-  VecCopyL40(&h, &f);
+  VecCopyL(&h, &f);
   f = c;
   VecNormalize(&f);
   s = VecDotShift(&u, &f, 12);

@@ -41,16 +41,6 @@ static inline void ZeroVec64(Vector3 *v) {
   v->vz = 0;
 }
 
-static inline void CopyVec64(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
 void Backdrop::Matrix(MATRIX *m) {
@@ -60,7 +50,7 @@ void Backdrop::Matrix(MATRIX *m) {
 
   ZeroVec64(&c);
   if (gCamera) {
-    CopyVec64(&c, &gCamera->m_pos);
+    VecCopyL(&c, &gCamera->m_pos);
   }
   x = c.vx - m_posX;
   y = c.vy - m_posY;

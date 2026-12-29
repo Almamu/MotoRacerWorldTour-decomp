@@ -1049,16 +1049,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * with unsplit addresses first; split, their light's position is declared small
  * (one la). */
 
-static inline void VecCopyL54(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 static inline void SetVec54(Vector3 *v, int x, int y, int z) {
   v->vx = x;
   v->vy = y;
@@ -1090,7 +1080,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   MATRIX *rp;
 
   VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
-  VecCopyL54(&c, &w);
+  VecCopyL(&c, &w);
   VecSetLength64(&c, 12);
   SetVec54(&w, 0, -0x1000, 0);
   VecCrossFix(&d, &w, &c);
@@ -1187,7 +1177,7 @@ void EnvMapSetMatrix(EnvMap *o) {
       a.vz = z;
     }
     VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
-    VecCopyL54(&c, &b);
+    VecCopyL(&c, &b);
     VecSetLength64(&c, 12);
     SetVec54(&b, 0, -0x1000, 0);
     VecCrossFix(&d, &b, &c);

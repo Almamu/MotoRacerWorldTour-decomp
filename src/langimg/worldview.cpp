@@ -794,16 +794,6 @@ void WorldView::BuildPending() {
     }                                                                          \
   } while (0)
 
-static inline void CopyVec60(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
 // one unscaled and shifted back by 3) for the precision
 static inline void Rot60(Vector3 *v, Vector3 *d) {
@@ -848,7 +838,7 @@ void WorldView::PlacePoints() {
 
   for (s = m_blocks.m_last; s != 0; s = s->m_prev) {
     VecSubTo(&t, &s->m_pos, &gCamera->m_pos);
-    CopyVec60(&u, &t);
+    VecCopyL(&u, &t);
     VecShr(&u, 5);
     Rot60(&u, &s->m_view);
   }

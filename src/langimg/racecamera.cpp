@@ -357,16 +357,6 @@ int CModuleMr3::CameraTrack(int i) {
   return r;
 }
 
-static inline void VecCopyL29(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 void CModuleMr3::CameraObject(int i) {
   Cobjet *c = m_chars[i];
   Camera *p = m_cameras[i];
@@ -395,9 +385,9 @@ void CModuleMr3::CameraObject(int i) {
       v.vy = y;
       v.vz = z;
     }
-    VecCopyL29(&p->m_pos, &v);
+    VecCopyL(&p->m_pos, &v);
     ((Cobjet *)o)->GetPosition(&v);
-    VecCopyL29(&p->m_at, &v);
+    VecCopyL(&p->m_at, &v);
     p->LookAt(&v);
   } else {
     p->m_matrix = *m;
@@ -411,7 +401,7 @@ void CModuleMr3::CameraObject(int i) {
       v.vy = y;
       v.vz = z;
     }
-    VecCopyL29(&p->m_pos, &v);
+    VecCopyL(&p->m_pos, &v);
     // flag 0x1000000: read as a bike (its walker)
     if (c->m_flags & 0x1000000) {
       CameraKeepClear(&D_800CB2F0, p, ((CobjetMotoHumain *)c)->m_bodyColl);
@@ -487,7 +477,7 @@ void CModuleMr3::CameraAtPoint(int i) {
     Vector3 *pe = &e;
 
     Eye29(&out, &p->m_offset, MatTrans29(&out), &v, pe);
-    VecCopyL29(&p->m_pos, &e);
+    VecCopyL(&p->m_pos, &e);
   }
   p->LookAt(&v);
 }
@@ -578,11 +568,11 @@ void CModuleMr3::CameraBody(int i) {
         }
         Apply29(&o2, &p->m_offset, MatTrans29(&o2), &w);
         VecAddTo(px, &w, &y);
-        VecCopyL29(&p->m_pos, &x);
+        VecCopyL(&p->m_pos, &x);
         SetVec29(&h, 0, p->m_height, 0);
         VecAddTo(&w, &y, &h);
-        VecCopyL29(&x, &w);
-        VecCopyL29(&p->m_at, &w);
+        VecCopyL(&x, &w);
+        VecCopyL(&p->m_at, &w);
         p->LookAt(px);
       }
     }
@@ -666,7 +656,7 @@ void CModuleMr3::CameraMode9(int i) {
       Turn29(&p->m_matrix, p->m_matrix.t, &out, &r);
       p->m_matrix = out;
     }
-    VecCopyL29(&p->m_pos, (Vector3 *)((u8 *)m + 0x64));
+    VecCopyL(&p->m_pos, (Vector3 *)((u8 *)m + 0x64));
     p->m_matrix.t[0] = p->m_matrix.t[1] = p->m_matrix.t[2] = 0;
     {
       Vector3 w, v;
@@ -688,16 +678,6 @@ static inline RaceEntry *Bike30At(Race *r, int k) {
     b = &r->m_entries[k];
   }
   return b;
-}
-
-static inline void VecCopyL30(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 static inline void SetVec30(Vector3 *v, int x, int y, int z) {
@@ -743,7 +723,7 @@ void CModuleMr3::CameraMode8(int i) {
     CockpitAngles((short *)&a, (short *)&d, &m->m_cockpitPitch);
     MatRotationV(&r, &a);
     func_8004D560_set(c, &r);
-    VecCopyL30(&c->m_pos, &m->m_pos);
+    VecCopyL(&c->m_pos, &m->m_pos);
     {
       MATRIX t;
 
@@ -818,7 +798,7 @@ extern int D_800CB2F0;
 // -> 93): the frame's last spill (f) and the constant 3's $s3. Group D71b,
 // second pass (93 -> 85): f's store in the original's place. Group D41 (257 ->
 // 238 aligned): the matrix's translation read into three locals at its offsets
-// (the original's lw $t0, 0x1C($v0)), not through VecCopyL30's pointer; that
+// (the original's lw $t0, 0x1C($v0)), not through VecCopyL's pointer; that
 // pseudo in $t0 moves every reload register of the function up by one, as the
 // original's.
 
@@ -966,9 +946,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             Fwd30(&t, &res);
             VecAddToV(ps, &res, &m->m_pos);
           }
-          VecCopyL30(&pos, &s);
-          VecCopyL30(&pos, &m->m_pos);
-          VecCopyL30(&bk->m_crashPos, &pos);
+          VecCopyL(&pos, &s);
+          VecCopyL(&pos, &m->m_pos);
+          VecCopyL(&bk->m_crashPos, &pos);
           bk->m_crashPosKept = 1;
         } else {
           Vector3 e, d, t;
@@ -987,7 +967,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           pe = &e;
           VecAddToV(&d, &bk->m_crashPos, &t);
           VecShrToV(pe, &d, 1);
-          VecCopyL30(&pos, &e);
+          VecCopyL(&pos, &e);
         }
       } else {
         bk->m_crashPosKept = 0;
@@ -1006,10 +986,10 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         p110 = &c->m_lookOffset;
         p104 = &c->m_chase;
         p128 = &c->m_clearPush;
-        VecCopyL30(p110, &r);
+        VecCopyL(p110, &r);
         VecMulToK(&b, 10, &dir);
         VecSubToV(pr, &pos, &b);
-        VecCopyL30(p104, &r);
+        VecCopyL(p104, &r);
         p128->vx = p128->vy = p128->vz = 0;
         c->m_slopeDist = 0;
         m->m_placed = 0;
@@ -1183,9 +1163,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           // The copies into m_110 and m_104 through c, not the pointer: the
           // original's first word is stored off c (sw $v0, 0x110($s5)), and
           // p110 has the fewer references that put it after pF8 ($s7, pF8 $s6)
-          VecCopyL30(&c->m_lookOffset, &at);
+          VecCopyL(&c->m_lookOffset, &at);
         } else {
-          VecCopyL30(&c->m_lookOffset, &t);
+          VecCopyL(&c->m_lookOffset, &t);
         }
         VecSubToV(&t, &pos, p104);
         if (kind == 0) {
@@ -1220,7 +1200,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecMulToK(&a, 0x4650, &t);
           VecDivToV(pb, &a, 0x1000);
           VecSubToV(pat, &pos, pb);
-          VecCopyL30(&c->m_chase, &at);
+          VecCopyL(&c->m_chase, &at);
         } else {
           Vector3 b, a;
           Vector3 *pat = &at;
@@ -1229,7 +1209,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           VecMulToK(&a, 0x88B8, &t);
           VecDivToV(pb, &a, 0x1000);
           VecSubToV(pat, &pos, pb);
-          VecCopyL30(&c->m_chase, &at);
+          VecCopyL(&c->m_chase, &at);
         }
         {
           Vector3 a;
@@ -1237,15 +1217,15 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
 
           VecMulToK(&a, d, &t);
           VecDivToV(pat, &a, 0x1000);
-          VecCopyL30(&t, &at);
+          VecCopyL(&t, &at);
         }
         VecSubToV(&at, &pos, &t);
         pF8 = &c->m_pos;
-        VecCopyL30(pF8, &at);
+        VecCopyL(pF8, &at);
         c->m_pos.vy += 0x333;
         if (bk->m_crashing) {
           VecDivToV(&at, &prev, 2);
-          VecCopyL30(&c->m_lookOffset, &at);
+          VecCopyL(&c->m_lookOffset, &at);
         }
         VecAddToV(&at, &pos, p110);
         c->m_pos.vy += c->m_height;
@@ -1275,12 +1255,12 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           po3 = &o3;
           Apply30b(&rm, &o1, &o2);
           VecSubToV(po3, &pos, &o2);
-          VecCopyL30(&at, &o3);
-          VecCopyL30(pF8, &eye);
+          VecCopyL(&at, &o3);
+          VecCopyL(pF8, &eye);
         }
-        VecCopyL30(&c->m_at, &at);
+        VecCopyL(&c->m_at, &at);
         if (bk->m_crashing) {
-          VecCopyL30(&at, &bk->m_crash.m_riderPos);
+          VecCopyL(&at, &bk->m_crash.m_riderPos);
         }
         if (kind != 3) {
           p128 = &c->m_clearPush;
@@ -1312,7 +1292,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
               VecMulToK(pp, 15, p128);
               VecAddToV(pq, pp, &dd);
               VecDivToV(pr, pq, 16);
-              VecCopyL30(&c->m_clearPush, &r);
+              VecCopyL(&c->m_clearPush, &r);
             } else {
               Vector3 r, p;
               Vector3 *pp = &p;
@@ -1320,7 +1300,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
 
               VecMulToK(pp, 15, p128);
               VecDivToV(pr, pp, 16);
-              VecCopyL30(p128, &r);
+              VecCopyL(p128, &r);
             }
             VecAdd(p104, p128);
           }
@@ -1364,7 +1344,7 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // Group D26: the frame. The original's slots (0x130 bytes) put bp, op and l at
 // 0x30-0x50 below out, then o1 at 0x80, then a and x at 0x80/0x90 (declared
 // after o1's block, which frees its slot) and w, d, e above them; t2's block
-// reuses w's. The vector copies are VecCopyL30's three loads (a struct copy
+// reuses w's. The vector copies are VecCopyL's three loads (a struct copy
 // goes through $t registers), and the second turn's VecRotate/VecAdd are
 // written out (through Apply30, MatTrans30(&t2) was computed before the call
 // and kept in a saved register). 111 to 6 aligned with the workaround on &d
@@ -1419,12 +1399,12 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         // before VecSubTo (8 to 6 aligned).
         Vector3 *pd = &d;
 
-        VecCopyL30(&p->m_pos, &x);
+        VecCopyL(&p->m_pos, &x);
         VecSubTo(&e, &p->m_pos, old);
         VecDivTo(pd, &e, p->m_followRate);
         VecMulToK(&w, p->m_followGain, pd);
         VecAddTo(&x, old, &w);
-        VecCopyL30(&p->m_pos, &x);
+        VecCopyL(&p->m_pos, &x);
         VecSubTo(&x, &p->m_pos, pos);
         VecNormalize(&x);
         VecMul(&x, -p->m_offset.vz);
@@ -1440,20 +1420,20 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         SetVec30(&up, 0, 0, 0x2000);
         VecRotate(&t2, &up, &c);
         VecAdd(&c, MatTrans30(&t2));
-        VecCopyL30(&a, &c);
+        VecCopyL(&a, &c);
         // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned
         // to matching)
         register int hy asm("$2") = p->m_height;
         SetVec30(&h, 0, hy, 0);
         VecAddTo(&up, pos, &h);
         VecAddTo(&c, &up, &a);
-        VecCopyL30(&l, &c);
+        VecCopyL(&l, &c);
         VecSubTo(&f, &l, &p->m_at);
         VecMulToK(&h, 2, &f);
         VecDivTo(&up, &h, 3);
         VecAddTo(&c, &p->m_at, &up);
-        VecCopyL30(&l, &c);
-        VecCopyL30(&p->m_at, &l);
+        VecCopyL(&l, &c);
+        VecCopyL(&p->m_at, &l);
         p->LookAt(&l);
       }
     }
@@ -1529,7 +1509,7 @@ void CModuleMr3::CameraPath(int i) {
       int y, f;
 
       u.v = p->m_pos;
-      VecCopyL30(&c->m_pos, &u.v);
+      VecCopyL(&c->m_pos, &u.v);
       SetAng30(&u.a, p->m_yaw);
       RotY30(&c->m_matrix, u.a.vy);
       if (!span) {
@@ -1567,7 +1547,7 @@ void CModuleMr3::CameraUpdate(int i) {
   if (m_playerFlags[i].b0) {
     int far, fog;
 
-    VecCopyL30(&c->m_lastPos, &c->m_pos);
+    VecCopyL(&c->m_lastPos, &c->m_pos);
     fog = (m_race->m_settings->m_viewFov[gDisplayTable.GetDisplay(m_display)
                                              ->m_screens.m_layout]
            << 12) /
@@ -1649,12 +1629,12 @@ void CModuleMr3::CameraUpdate(int i) {
       VecShrTo(&d, pb, 6);
       len = VecLength64(&d);
       if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
-        VecCopyL30(&c->m_lastPos, &c->m_pos);
+        VecCopyL(&c->m_lastPos, &c->m_pos);
         if (m_camCut[i] > 0) {
           m_camCut[i]--;
         }
       } else {
-        VecCopyL30(&c->m_speed, &d);
+        VecCopyL(&c->m_speed, &d);
       }
     }
   }
@@ -1704,16 +1684,6 @@ static inline void SetTrans31(MATRIX *m, Vector3 *v) {
   m->t[0] = x;
   m->t[1] = y;
   m->t[2] = z;
-}
-
-static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 /* A matrix from p's rotation and position, passed to Frustum::Transform. */
@@ -1810,8 +1780,8 @@ void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 static inline void WkCopy31(CollPos *d, CollPos *s) {
   d->m_face = s->m_face;
   d->m_lastFace = s->m_lastFace;
-  VecCopyL31(&d->m_pos, &s->m_pos);
-  VecCopyL31(&d->m_14, &s->m_14);
+  VecCopyL(&d->m_pos, &s->m_pos);
+  VecCopyL(&d->m_14, &s->m_14);
 }
 
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when
@@ -1859,7 +1829,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   for (i = 0; i < 5; i++) {
     int k;
 
-    VecCopyL31(&pos[i].v, v);
+    VecCopyL(&pos[i].v, v);
     pos[i].v.vx += px[i * 3] << 8;
     pos[i].v.vy += py[i * 3] << 8;
     pos[i].v.vz += pz[i * 3] << 8;
@@ -1905,9 +1875,9 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
         l = VecLength64(&t);
         if (l < min) {
           min = l;
-          VecCopyL31(&best, &d);
+          VecCopyL(&best, &d);
           if (n) {
-            VecCopyL31(n, &w[j].m_14);
+            VecCopyL(n, &w[j].m_14);
           }
         }
       }

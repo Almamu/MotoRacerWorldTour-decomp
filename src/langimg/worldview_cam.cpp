@@ -94,16 +94,6 @@ static inline void SetLook61(Vector3 *s) {
   gTrackCamEyeZ = z;
 }
 
-static inline void VecCopyL61(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. */
 void TrackCam::Enter() {
@@ -124,7 +114,7 @@ void TrackCam::Enter() {
     VecAddTo(pb, &a, &c);
     VecShlTo(&d, &m_pos, 1);
     VecSubTo(&r, pb, &d);
-    VecCopyL61(VEC61(gTrackCamCubicX), &r);
+    VecCopyL(VEC61(gTrackCamCubicX), &r);
     VecDiv(VEC61(gTrackCamCubicX), n3 >> 8);
     VecMulTo(&a, &m_pos, 3);
     VecMulTo(&e, VEC61(gTrackCamMoveX), m_easeTime);
@@ -132,16 +122,16 @@ void TrackCam::Enter() {
     VecSubTo(pb, &a, &c);
     VecMulTo(&f, VEC61(gTrackCamEyeX), 3);
     VecSubTo(&r, pb, &f);
-    VecCopyL61(VEC61(gTrackCamQuadX), &r);
+    VecCopyL(VEC61(gTrackCamQuadX), &r);
     VecDiv(VEC61(gTrackCamQuadX), n2);
-    VecCopyL61(VEC61(gTrackCamLinearX), VEC61(gTrackCamMoveX));
-    VecCopyL61(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
+    VecCopyL(VEC61(gTrackCamLinearX), VEC61(gTrackCamMoveX));
+    VecCopyL(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
   } else {
     SetVec61(&r, 0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
-    VecCopyL61(VEC61(gTrackCamMoveX), &r);
-    VecCopyL61(VEC61(gTrackCamEyeX), &m_pos);
+    VecCopyL(VEC61(gTrackCamMoveX), &r);
+    VecCopyL(VEC61(gTrackCamEyeX), &m_pos);
   }
 }
 

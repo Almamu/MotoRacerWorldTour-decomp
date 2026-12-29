@@ -308,16 +308,6 @@ static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
   return v;
 }
 
-static inline void CopyVec48(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* Whether p lies between two sections a and b: in front of a's start and behind
  * b's, and inside the planes through their front and back points, upright along
  * the sections. */
@@ -336,17 +326,17 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       Vector3 u2;
 
       VecSubTo(&t, &f2, &f1);
-      CopyVec48(&d1, &t);
+      VecCopyL(&d1, &t);
       VecSubTo(&t, &b2, &b1);
-      CopyVec48(&d2, &t);
+      VecCopyL(&d2, &t);
       VecNormalize(&d1);
       VecNormalize(&d2);
       VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
       VecShlToV(&t, &c, 2);
-      CopyVec48(&n1, &t);
+      VecCopyL(&n1, &t);
       VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
       VecShlToV(&t, &c, 2);
-      CopyVec48(&n2, &t);
+      VecCopyL(&n2, &t);
     }
     {
       Plane p1;
@@ -403,16 +393,6 @@ void TrafficCar::Reset() {
   m_flags = 0;
   m_wave = 0;
   Hide();
-}
-
-static inline void VecCopyL48(Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
 }
 
 static inline int Enter48(TrafficCar *o) {
@@ -725,7 +705,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     m_mat.m[1][1] = x.vy;
     m_mat.m[2][1] = x.vz;
     SetT48(&m_mat, (Vector3 *)&p);
-    VecCopyL48(&m_pos, (Vector3 *)&p);
+    VecCopyL(&m_pos, (Vector3 *)&p);
     {
       Cobjet *f = m_body;
       Vector3 *v = &m_pos;
@@ -848,7 +828,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
     m_coll.m_lastFace = (int)m_coll.m_face;
     m_coll.m_face = 0;
-    VecCopyL48(&m_coll.m_pos, &v);
+    VecCopyL(&m_coll.m_pos, &v);
     g->m_seed = g->m_seed * 214013 + 2531011;
     col = ((g->m_seed >> 16) & 0x7FFF) % 3;
     m_body->m_palette = col;
