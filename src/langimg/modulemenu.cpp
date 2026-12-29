@@ -48,11 +48,6 @@ extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
-// The main menus' named data (gMenuBindings' m_data): CModuleMenu::Start sets
-// their values. chunk_69 defines it; not in menupages.h, as a declaration there
-// comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
-// .sbss
-extern SceneNamed gMenuData[15];
 // gamestate.h's gGameShowRecords and gGameMenuFresh as the two-word array
 // chunk_27 stores through (one symbol for both stores)
 extern int gGameShowRecords_arr[2] __asm__("gGameShowRecords");

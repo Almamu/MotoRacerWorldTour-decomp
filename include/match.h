@@ -21,9 +21,6 @@
  * the next jump's slot) instead of being hoisted into the branch's slot, which
  * then keeps its nop (RenderVertex::FaceOnScreen: the branch to the last return
  * 0 and the return 1 after it). */
-/* Where an empty do { } while (0) does the same (its loop notes stop the
- * scheduler too: RenderVertex::SubdivTri, SubdivQuad, SplitEdge and MidVertex,
- * two in frustum.cpp), that is written instead: it is plain C. */
 #define DELAY_SLOT_BARRIER() __asm__("")
 
 /* An empty asm statement that clobbers the register r ("$7"): GCC forgets what

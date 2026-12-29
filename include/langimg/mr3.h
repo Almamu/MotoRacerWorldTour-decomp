@@ -30,6 +30,8 @@ struct Mr3Pair {
   s8 m_aheadPlace;
   u32 m_behindTime; // their times at the gate
   u32 m_aheadTime;
+
+  Mr3Pair() { m_behind = m_ahead = -1; }
 };
 
 // A HUD sprite (0x4C bytes, chunk_44's HudSprite::HudSprite makes it): hud.h's
@@ -386,7 +388,7 @@ struct CModuleMr3 : CModuleKeep {
   Mr3Step *m_steps;
   Frustum m_frustums[2];    // the players' views'
   Frustum m_hudFrustums[3]; // the HUD screens'
-  ModelMesh m_mesh;         // chunk_56's ModelMesh::Init, ModelMesh::Delete
+  ModelMesh m_mesh;         // chunk_56's
   int m_C5C;                // cleared when made, never read
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)

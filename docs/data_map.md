@@ -123,7 +123,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
     names in one 8-byte array), chunk_18's crash shapes (6 rows of two 5-byte
     halves, `D_800C7601` the second halves' name) and `"%s: %d PTS"`. The
-    file ends there (its code with `AnimListsStaticInit`, its static initializer):
+    file ends there (its code with its static initializer, GCC's):
     the three tables of speeds and a vtable after it (0x800C7644-0x800C7684)
     are the next file's, chunk_41 (a bike model's base class, from
     `MotoBase::MotoBase`: only its `MotoBase::RevsFromSpeed` reads the tables), the next
@@ -374,9 +374,9 @@ object of 8 bytes or more on an 8-byte boundary: alignment (below).
 **Alignment: 8 bytes or more on 8.** ASPSX aligned an uninitialized global
 (a common or `.lcomm`) of 8 bytes or more to 8 (maspsx writes `.align 3`
 before such an `.lcomm`), and the original shows it wherever a 4-byte word
-nothing reads sits before one: after the users counts (`gFrustumRefs`, then
-`gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `__sngTimer`, the
-game state's `gGameStateUsers`), after `gRumbleOn` and `gRumbleStep` in the
+nothing reads sits before one: after the users counts (`__sngFrustum`, then
+`gFrustum` on 8; `__sngRandomFractions`, `__sngMenuData`, `__sngTimer`, the
+game state's `__sngGameState`), after `gRumbleOn` and `gRumbleStep` in the
 rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07's starts on 8);
 and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
 gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
@@ -514,7 +514,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | --- | --- |
   | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
-  | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
+  | chunk_71's `MemCopyBack` to the end, chunk_72's start to its static initializer | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
@@ -522,8 +522,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   file's in its order: the rumble's (`gRumblePatterns`; `gRumble*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
-  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the users
-  count `gGameStateUsers`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
+  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
+  sentry `__sngGameState`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
   timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
@@ -548,8 +548,8 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x1744 bytes (gamestate.h), over `SBSS_MAX`: the "4-byte words many chunks
   read" (`gGameTrack`, `gGameMode`, `gGameDifficulty`, ...) are its fields, read
   by names of their own (second names now), and its file is `-G0` anyway.
-  `gGameStateUsers` is its users count (`GameStateInit`'s `++gGameStateUsers[0] ==
-  1`, the file's static initializer and its last function), `gGameStatePtr`
+  `__sngGameState` is its sentry (`++__sngGameState == 1` in the file's
+  static initializer, its last function), `gGameStatePtr`
   in the same file's `.data` points at it. So nothing in `.bss` needed
   another rule; `0x800CC030-0x800CC4C0` isn't this file's (it has no `.sbss`
   at `-G0`): `gVrmTable` is the loading screen's table of 163 pointers
@@ -566,12 +566,12 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   count is chunk_46's `.sbss` (its constructor's), `gParticles`' is the
   particles' file's (chunk_07, below), so each is defined there.
 
-**The users counts** (`gFrustumRefs`, `gSndWorldUsers`, `gBikeSoundsUsers`,
-`gHudUsers`, `gMenuDataRefs`, ...) are what GCC 2's `-fconserve-space`
+**The users counts** (`__sngFrustum`, `gSndWorldUsers`, `gBikeSoundsUsers`,
+`gHudUsers`, `__sngMenuData`, ...) are what GCC 2's `-fconserve-space`
 writes: with it a global without an initializer is a common symbol
 (`.comm`), and one of a class with a constructor is built under a sentry
 (`__sn<name>`, a common int), `if (++sentry == 1)` in the file's static
-initializer, which is exactly the code of `FrustumStaticInit`,
+initializer, which is exactly the code of the old `FrustumStaticInit`,
 `SfxStaticInit` and the other `...StaticInit`s (cc1plus 2.91.66
 `-fconserve-space` writes it so; without it there's no sentry). So the
 original's uninitialized globals were commons, which psylink allocated
@@ -604,9 +604,9 @@ the module runner's, the race's slots', the HUD's.
 
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file
-defines them: the frustum's file (chunk_03, from the texts to the frustum) ends with `FrustumStaticInit`, the
+defines them: the frustum's file (chunk_03, from the texts to the frustum) ends with its static initializer, the
 particles' and skid marks' file (chunk_07: from the old chunk_06's `Particles::Reset`
-through the old chunk_07 and 07b) with the old chunk_07c's `RandomFractionsInit`.
+through the old chunk_07 and 07b) with the old chunk_07c's, which builds `gRandomFractions`.
 
 Converted (`.bss`): chunk_01b (0x800CC4C8-0x800CC698, a global, then file statics; the
 words nothing reads keep placeholders), chunk_07 (`gParticles`,
@@ -614,9 +614,9 @@ words nothing reads keep placeholders), chunk_07 (`gParticles`,
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
-`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax` and
+`__sngFrustum`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax` and
 `gFrustumBaseHalfFov`, which three -G8 files read, are three of its words,
-`SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
+`SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `__sngRandomFractions`,
 `gRandomFractions` on 8).
 
 The game's `.bss` is all from C now (0x800CC4C8-0x800D6150); the

@@ -179,14 +179,12 @@ struct ModelMesh {
   void *m_24;   // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
 
-  // chunk_56's: a mesh made empty, reset, its arrays freed, and deleted (flags
-  // & 1: freed too). Init and Delete are its constructor and destructor, kept
-  // as methods: CModuleMr3 holds one and calls them in its constructor's and
-  // destructor's bodies, where real ones would run before and after
-  ModelMesh *Init();
+  // chunk_56's: a mesh made empty, reset, its arrays freed, and destroyed
+  // (its arrays freed)
+  ModelMesh();
   void Reset();
   void Free();
-  void Delete(int flags);
+  ~ModelMesh();
   // chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
   // cells themselves) allocated if missing, or freed
   void Part(int kind, int alloc);

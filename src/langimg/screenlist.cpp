@@ -373,7 +373,7 @@ Mr3Static::~Mr3Static() {
     m_28 = 0;
   }
   if (m_04) {
-    m_04->Delete(3);
+    delete m_04;
     m_04 = 0;
   }
 }

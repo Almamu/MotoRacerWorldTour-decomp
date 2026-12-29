@@ -9,10 +9,16 @@
 /* The view frustum (chunks 05-06): three planes from the far distance and
  * the field of view, set on a camera's lens, which culls spheres and points
  * and lists the ground cells its outline covers. Each player's view has one
- * (mr3.h's m_49C, m_7A4) and gFrustum is the world's, built by the first
- * FrustumStaticInit. Frustum is a placeholder name. */
+ * (mr3.h's m_49C, m_7A4) and gFrustum is the world's, built by frustum.cpp's
+ * static initializer. Frustum is a placeholder name. */
 
 struct Sphere;
+
+// The frustum's planes' vectors: Vector3 with the empty constructor its
+// constructor runs over their arrays (the original's loops)
+struct FrustumVector : Vector3 {
+  FrustumVector() {}
+};
 
 // 0x184 bytes
 struct Frustum {
@@ -35,22 +41,16 @@ struct Frustum {
   int m_listC;
   // 0x34: the three planes' normals in its own frame (the two sides at the
   // field of view, and between them the eye's plane, facing back), which
-  // Frustum::Transform turns into m_normals
-  Vector3 m_planeNormal0;
-  Vector3 m_planeNormal1;
-  Vector3 m_planeNormal2;
-  // 0x58: the top and bottom planes' normals (y down), at half the lens'
-  // vertical field of view (LensUpdate's m_vFov), as chunk_65's view planes 3
-  // and 4; Frustum::Transform sets them, but they're never made planes
-  Vector3 m_topNormal;
-  Vector3 m_bottomNormal;
+  // Frustum::Transform turns into m_normals; then (0x58) the top and bottom
+  // planes' normals (y down), at half the lens' vertical field of view
+  // (LensUpdate's m_vFov), as chunk_65's view planes 3 and 4:
+  // Frustum::Transform sets them, but they're never made planes
+  FrustumVector m_frameNormals[5];
   // 0x70: a point of each plane in its own frame (0, at the eye), placed by
   // Frustum::Transform
-  Vector3 m_planePoint0;
-  Vector3 m_planePoint1;
-  Vector3 m_planePoint2;
-  Vector3 m_normals[3]; // 0x94: the planes' normals
-  Plane *m_planes;      // 0xB8: 3 planes
+  FrustumVector m_framePoints[3];
+  FrustumVector m_normals[3]; // 0x94: the planes' normals
+  Plane *m_planes;            // 0xB8: 3 planes
   u8 m_BC[4];
   Vector3
       m_apex; // 0xC0: where its sides meet, m_apexDist behind the eye, placed
@@ -113,7 +113,7 @@ struct Frustum {
   // slopes sa and sb
   void ScanSpan(int *xa, int sa, int *xb, int sb, struct TriSpan *s);
 
-  // Its constructor is a plain function (FrustumInit, below)
+  Frustum();  // no arrays, its far distance 0x64000
   ~Frustum(); // its arrays freed
 };
 
@@ -125,23 +125,12 @@ struct Sphere {
 
 extern "C" {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
-extern int gFrustumRefs; // FrustumStaticInit's users
 extern Frustum gFrustum; // the world's
 // gFrustum's m_far, m_farMax and m_baseHalfFov, as the -G8 files (raceplaces,
 // render, worldview_cam) read them
 extern int gFrustumFar, gFrustumFarMax, gFrustumBaseHalfFov;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
-
-// Its constructor, a plain function under the constructor's symbol. As a
-// constructor, GCC would build CModuleMr3's frustums (members) before its
-// constructor's body, which builds them after m_rumble and m_gaps (the
-// original's members' constructors in order after a real vtable pointer,
-// which CModuleMr3 isn't written with)
-Frustum *FrustumInit(Frustum *r) asm("__7Frustum");
-// gFrustum built by the first user, destroyed by the last
-void FrustumStaticInit(void);
-void FrustumStaticFini(void);
 }
 
 #endif

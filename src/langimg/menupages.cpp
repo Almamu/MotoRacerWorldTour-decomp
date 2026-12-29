@@ -798,19 +798,14 @@ int gCheatSeqCount = 11;
 char gCardTaskName[5] = "MRWT";
 
 /* The old chunk_70's head: the start page, the menus' bindings and the
- * settings' table, made by MenuDataStaticInit, the static initializer that ends
- * the file (docs/matching/issue-71-langimg-chunk70.md) */
+ * settings' table, built by the static initializer that ends the file
+ * (docs/matching/issue-71-langimg-chunk70.md) */
 
 extern "C" {
 
 void MenuStartCheatKey();
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss";
 // gMenuData aligned to 8)
-extern int gMenuDataRefs;
-extern SceneNamed gMenuData[15];
-int gMenuDataRefs;
-SceneNamed gMenuData[15];
-void MenuDataStaticInit(void);
 }
 
 void MenuStartHandle(Scene *m) {
@@ -1087,75 +1082,16 @@ void OptionBindingsFree(void) {
   }
 }
 
-/* The settings' names and values, made by their first user: each entry
- * cleared, set and copied in. */
-// The table through a pointer taken inside the if: with gMenuData[i] the
-// address's low half came before the second memset and took its delay slot
-void MenuDataStaticInit(void) {
-  SceneNamed e;
-
-  if (++gMenuDataRefs == 1) {
-    SceneNamed *d = gMenuData;
-
-    memset(&e, 0, sizeof(e));
-    e.m_name = "MOTOS";
-    e.m_value = gMotosPage;
-    d[0] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "MOTOS2";
-    e.m_value = gMotos2Page;
-    d[1] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "WORLD";
-    e.m_value = gWorldPage;
-    d[2] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "LOAD";
-    e.m_value = gLoadPage;
-    d[3] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "SAVE";
-    e.m_value = gSavePage;
-    d[4] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "CONFIGURATION";
-    e.m_value = gConfigPage;
-    d[5] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "BDVITESSE";
-    e.m_value = gStandPage;
-    d[6] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "CURVE";
-    e.m_value = gStandPage;
-    d[7] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "STAND";
-    e.m_value = gStandPage;
-    d[8] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "LECTURE";
-    e.m_value = gLoadPage;
-    d[9] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "SRCHAMP";
-    e.m_value = gWorldPage;
-    d[10] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "SRSINGLE";
-    e.m_value = gWorldPage;
-    d[11] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "DRAGSTER";
-    e.m_value = gWorldPage;
-    d[12] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "TRIAL";
-    e.m_value = gWorldPage;
-    d[13] = e;
-    memset(&e, 0, sizeof(e));
-    e.m_name = "TRAFFIC";
-    e.m_value = gWorldPage;
-    d[14] = e;
-  }
-}
+/* The settings' names and values (this file's .sbss): the pages are
+ * variables, so GCC's static initializer builds the table, each entry cleared,
+ * set and copied in, under its sentry (__sngMenuData, -fconserve-space). */
+SceneNamed gMenuData[15] = {
+    {"MOTOS", gMotosPage},     {"MOTOS2", gMotos2Page},
+    {"WORLD", gWorldPage},     {"LOAD", gLoadPage},
+    {"SAVE", gSavePage},       {"CONFIGURATION", gConfigPage},
+    {"BDVITESSE", gStandPage}, {"CURVE", gStandPage},
+    {"STAND", gStandPage},     {"LECTURE", gLoadPage},
+    {"SRCHAMP", gWorldPage},   {"SRSINGLE", gWorldPage},
+    {"DRAGSTER", gWorldPage},  {"TRIAL", gWorldPage},
+    {"TRAFFIC", gWorldPage},
+};

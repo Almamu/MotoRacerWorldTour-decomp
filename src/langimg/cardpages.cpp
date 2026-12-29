@@ -1355,10 +1355,9 @@ int RecordNameSet(char *d, char *s) {
   return r;
 }
 
-Record *Record::Init() {
+Record::Record() {
   RecordNameInit(m_name);
   Clear();
-  return this;
 }
 
 void Record::Clear() {
@@ -1370,18 +1369,9 @@ void Record::Clear() {
 
 void Record::ClearRacer() { m_racer = -1; }
 
-RecordTable *RecordTable::Init() {
-  int i;
-  Record *e = m_best;
-
-  for (i = 4; i != -1; i--) {
-    e->Init();
-    e++;
-  }
-  m_one.Init();
+RecordTable::RecordTable() {
   m_lowFirst = 1;
   Clear();
-  return this;
 }
 
 void RecordTable::ClearBest() {

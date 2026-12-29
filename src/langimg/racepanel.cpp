@@ -217,10 +217,7 @@ ModelCells::~ModelCells() {
   }
 }
 
-ModelMesh *ModelMesh::Init() {
-  Reset();
-  return this;
-}
+ModelMesh::ModelMesh() { Reset(); }
 
 void ModelMesh::Reset() {
   Vector3 z;
@@ -254,12 +251,7 @@ void ModelMesh::Free() {
   m_pointCount = 0;
 }
 
-void ModelMesh::Delete(int flags) {
-  Free();
-  if (flags & 1) {
-    __builtin_delete(this);
-  }
-}
+ModelMesh::~ModelMesh() { Free(); }
 
 /* One of the mesh's cells' arrays allocated, or freed (by kind: mesh.h). */
 void ModelMesh::Part(int kind, int alloc) {

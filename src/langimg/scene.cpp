@@ -1710,7 +1710,7 @@ void Scene::Init(SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
   m_bindings = b;
   m_sharedSrc = src;
   SetState(src, size, 0, reuse, 0);
-  m_frustum = FrustumInit((Frustum *)__builtin_new(0x184));
+  m_frustum = new Frustum;
   m_frustum->Setup(0, 0, m_fog, m_fog, 0, 0x50, 0, 0, 0, 0);
 }
 

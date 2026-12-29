@@ -27,7 +27,7 @@
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
- * CobjetTextAlign to FrustumStaticInit, its static initializer (the old
+ * CobjetTextAlign to its static initializer and finalizer (the old
  * chunk_03's tail, chunk_04, chunk_05 and chunk_06's head; each family runs
  * across the old 8 KB cuts: Seq::Start/Seq::Step, Track::HasGates/Track::Reset,
  * Frustum::SetView/Frustum::Setup). GCC 2.91.66, -G8, split addresses,
@@ -1149,11 +1149,8 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
     const int *q2 = (int *)rcossin_tbl[p2 & 0xFFF];
 
     // The third word's load after the second word's and/or (which frees $v0),
-    // not up among the other loads; its address computed before (group D25b):
-    // an empty do-while (0) between, which the scheduler doesn't move insns
-    // across.
-    do {
-    } while (0);
+    // not up among the other loads; its address computed before (group D25b).
+    DELAY_SLOT_BARRIER();
     s2 = *q2;
     l2 = s1 << 16;
     GTE_SET_LIGHT(l0, l1, l2, (u32)s2 >> 16, s2);
@@ -1529,15 +1526,13 @@ int CollPos::Move(Vector3 *v0) {
   int k;
 
   /* The original saves every register before copying the parameters.
-   * Workarounds: an empty do-while (0) keeps memset's arguments after the
-   * saves (the scheduler doesn't move insns across its loop notes);
+   * Workarounds: the empty asm keeps memset's arguments after the saves;
    * the parameters are copied after it, t behind OPAQUE (else CSE folds
    * the copy back into the parameter, copied among the saves), v pinned
    * to the original's $s5 (as a pseudo it takes $s2 and rotates the
    * others). A pinned copy is a hard register to sched1, so t's copy, a
    * pseudo set once, goes first and memset's first argument between. */
-  do {
-  } while (0);
+  DELAY_SLOT_BARRIER();
   CollPos *t = this;
   OPAQUE(t);
   register Vector3 *v asm("$21") = v0;
@@ -2345,29 +2340,16 @@ void RacePos::Unset() {
   c->m_place = 0;
 }
 
-/* The constructor, a plain function (frustum.h says why). */
-Frustum *FrustumInit(Frustum *r) {
-  int i;
-
-  i = 5;
-  while (i--) {
-  }
-  i = 3;
-  while (i--) {
-  }
-  i = 3;
-  while (i--) {
-  }
-  r->m_gridDepth = r->m_gridWidth = -1;
-  r->m_pointMarks = 0;
-  r->m_cellMarks = 0;
-  r->m_pointCount = 0;
-  r->m_cellCount = 0;
-  r->m_planes = 0;
-  r->m_far = 0x64000;
-  r->m_rows = 0;
-  r->m_lens = 0;
-  return r;
+Frustum::Frustum() {
+  m_gridDepth = m_gridWidth = -1;
+  m_pointMarks = 0;
+  m_cellMarks = 0;
+  m_pointCount = 0;
+  m_cellCount = 0;
+  m_planes = 0;
+  m_far = 0x64000;
+  m_rows = 0;
+  m_lens = 0;
 }
 
 Frustum::~Frustum() { Free(); }
@@ -2481,11 +2463,11 @@ void Frustum::SetView(int a, int b, int c, int d) {
   m_closeHalfWidth = MULSHIFT(m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
   m_distScale = (gTanTable[b & 0xFFF] << 8) / gTanTable[m_baseHalfFov & 0xFFF] *
                 m_farMax / v;
-  m_planeNormal0.Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  m_planeNormal1.Set(0, 0, -0x4000000);
-  m_planeNormal2.Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_frameNormals[0].Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                        -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_frameNormals[1].Set(0, 0, -0x4000000);
+  m_frameNormals[2].Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                        -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   if (m_lens) {
     if (!gRace || !gWidescreen) {
       m_lens->m_aspectScale = 0x1000;
@@ -2496,8 +2478,8 @@ void Frustum::SetView(int a, int b, int c, int d) {
   }
 }
 
-/* The old chunk_06's head, from Frustum::Setup to FrustumStaticInit, the file's
- * static initializer (its tail is the particles' file, chunk_07).
+/* The old chunk_06's head, from Frustum::Setup to the file's static
+ * initializer and finalizer (its tail is the particles' file, chunk_07).
  * (docs/matching/issue-7-langimg- chunk06.md) */
 
 extern "C" {
@@ -2561,14 +2543,14 @@ void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e, int f,
   for (j = 0; j < 3; j++) {
     m_planes[j].m_n = &m_normals[j];
   }
-  m_planeNormal0.Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  m_planeNormal1.Set(0, 0, -0x4000000);
-  m_planeNormal2.Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  m_planePoint0.Set(0, 0, 0);
-  m_planePoint1.Set(0, 0, 0);
-  m_planePoint2.Set(0, 0, 0);
+  m_frameNormals[0].Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                        -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_frameNormals[1].Set(0, 0, -0x4000000);
+  m_frameNormals[2].Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                        -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_framePoints[0].Set(0, 0, 0);
+  m_framePoints[1].Set(0, 0, 0);
+  m_framePoints[2].Set(0, 0, 0);
 }
 
 /* The frustum's arrays freed. */
@@ -2608,16 +2590,17 @@ void Frustum::Transform(Matrix *m) {
   if (m_lens) {
     int j = (m_lens->m_vFov / 2) & 0xFFF;
 
-    m_topNormal.Set(0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
-    m_bottomNormal.Set(0, rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
+    m_frameNormals[3].Set(0, -rcossin_tbl[j][1] << 14,
+                          -rcossin_tbl[j][0] << 14);
+    m_frameNormals[4].Set(0, rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
   }
   GTE_SET_RT_V(m);
   pl = m_planes;
   for (i = 0; i < 3; i++, pl++) {
     Vector3 *pp = &p;
 
-    ((Vector3 *)(&m_planeNormal0 + i))->RotateGte(pl->m_n);
-    ((Vector3 *)(&m_planePoint0 + i))->RotateGte(pp);
+    m_frameNormals[i].RotateGte(pl->m_n);
+    m_framePoints[i].RotateGte(pp);
     *pp += *((Vector3 *)m->t);
     pl->m_d =
         -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
@@ -3313,30 +3296,13 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
   c.m_runs = 0;
 }
 
-/* The static frustum's last user gone: destroyed. */
-void FrustumStaticFini(void) {
-  if (--gFrustumRefs == 0) {
-    gFrustum.~Frustum();
-  }
-}
-
-/* The static frustum's first user: set up. */
-void FrustumStaticInit(void) {
-  if (++gFrustumRefs == 1) {
-    FrustumInit(&gFrustum);
-  }
-}
-
-/* The end of the frustum's file: its uninitialized globals (docs/data_map.md,
- * ".bss"; gFrustum aligned to 8 after the users count, as ASPSX did), and the
- * names other files read four of gFrustum's words by, through $gp. Those stay
- * second names: gFrustum is one Frustum (FrustumInit builds it, and
- * Frustum::SetView and Setup write those fields through this), so they can't
- * be globals of their own. */
-int gFrustumRefs;
-// Raw storage under its name: FrustumStaticInit constructs it in place (as a
-// Frustum, GCC would construct and destroy it at start-up and exit itself)
-char gFrustum_def[0x184] asm("gFrustum") __attribute__((aligned(8)));
+/* The end of the frustum's file: its uninitialized global (docs/data_map.md,
+ * ".bss"). The file is built with -fconserve-space (the Makefile), so it is a
+ * common symbol, built by GCC's static initializer and destroyed by its
+ * finalizer under its sentry (__sngFrustum, before it; gFrustum on 8). Other
+ * files read four of its words by names of their own, through $gp: those stay
+ * second names (they're Frustum::SetView's and Setup's fields). */
+Frustum gFrustum;
 __asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, "
         "gFrustumBaseHalfFov");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");

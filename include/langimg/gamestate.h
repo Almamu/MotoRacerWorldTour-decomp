@@ -34,7 +34,7 @@ struct Record {
   short m_grid;  // its entry's m_grid (RecordTable::Insert's d), -1 none
 
   // The records (chunk_71)
-  Record *Init();
+  Record();
   void Clear();
   void ClearRacer();
 };
@@ -46,7 +46,7 @@ struct RecordTable {
   Record m_best[5];
   Record m_one;
 
-  RecordTable *Init();
+  RecordTable();
   void ClearBest();
   void ClearOne();
   void Clear();
@@ -87,9 +87,8 @@ struct ChampProgress {
   int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
                   // closed
 
-  // Set up (cleared; GameSettingsInit, a plain function, calls it on each of
-  // the three), cleared, and whether it's at its last stage
-  ChampProgress *Init();
+  // Set up (cleared), cleared, and whether it's at its last stage
+  ChampProgress();
   void Clear();
   int AtLastStage();
 };
@@ -158,6 +157,7 @@ typedef struct GameSettings {
   int m_restartMenu; // 0x150: ReStartMenu: 2 or 5 once a championship's race
                      // is done
 
+  GameSettings();  // its championships set up, then Defaults
   void Defaults(); // the settings' defaults
 } GameSettings;
 
@@ -170,6 +170,7 @@ typedef struct Seat {
   int m_kind; // 1 a player, 2 the AI's (gGameAiCount of them), 3 the second
               // bike of modes 5, 6 and 9, 0 none (RacePostModules)
 
+  Seat();       // cleared
   void Clear(); // no bike, kind or rank
 } Seat;
 
@@ -451,12 +452,7 @@ extern void *gGameStatePtr;
 int RecordNameSet(char *d, char *s);
 
 // The settings and the seats (chunk_71)
-// The seats' and the settings' constructors, plain functions: GameStateInit,
-// the state's users counter, builds them in place (gGameState is one object
-// whose constructor GCC would otherwise run itself)
-Seat *SeatInit(Seat *s);
 void SoundSettingsApply(SoundSettings *s);
-GameSettings *GameSettingsInit(GameSettings *s);
 
 // Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,
 // then each race's bike, track and settings; chunk_29 sets the race up from its
@@ -485,8 +481,6 @@ ChampProgress *ChampProgressGet(int i);
 ChampProgress *ChampProgressCurrent(void);
 int ChampAtLastRace(Championship *c, ChampProgress *p);
 int ChampCurrentAtLastRace(void);
-// The state set up, by its first user
-void GameStateInit(void);
 // chunk_72's: m_raceFlags cleared (GameState::RaceDone)
 void RaceFlagsClear(u32 *p);
 

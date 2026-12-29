@@ -39,41 +39,13 @@ extern char gCModuleMr3Name[];
 extern int gMr3PadHandlers;
 }
 
-/* The constructor: chunk_23's, the vtable pointer, its members', then its
- * fields. */
+/* The constructor: chunk_23's, the vtable pointer, its members' (the rumble,
+ * the gaps, the frustums, the mesh; the signs, HudSprites, in its body), then
+ * its fields. */
 CModuleMr3::CModuleMr3() {
   int i;
   int k;
 
-  m_rumble.Init();
-  {
-    Mr3Pair *p = m_gaps;
-    int n = 1;
-
-    do {
-      p->m_behind = p->m_ahead = -1;
-      p++;
-    } while (--n != -1);
-  }
-  {
-    Frustum *e = m_frustums;
-
-    i = 1;
-    do {
-      FrustumInit(e);
-      e++;
-    } while (--i != -1);
-  }
-  {
-    Frustum *e = m_hudFrustums;
-
-    i = 2;
-    do {
-      FrustumInit(e);
-      e++;
-    } while (--i != -1);
-  }
-  m_mesh.Init();
   {
     Mr3Part *e = m_signs;
 
@@ -178,7 +150,6 @@ CModuleMr3::~CModuleMr3() {
     delete m_replayInput;
     m_replayInput = 0;
   }
-  m_mesh.Delete(2);
 }
 
 /* Each frustum given its screen's lens: the players', the race's, then the
