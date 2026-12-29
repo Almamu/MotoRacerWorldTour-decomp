@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Decompilation progress by chunk, and the GitHub issues that track it.
 
-The code of each executable is split into chunks of about 8 KB
+The code of each executable is split into chunks, splat's c/cpp segments
 (config/<target>.yaml; docs/decomp.md, "Chunks"), one source file each:
-src/<target>/chunk_NN.cpp (or .c) for the game's own code, and
+src/<target>/<name>.cpp (or .c) for the game's own code, each named after
+the original file it holds (docs/source_files.md), and
 lib/<library>/<target>/<chunk>.c(pp) for the libraries (docs/libraries.md).
 A function is still to do while its source file has an INCLUDE_ASM for it;
 one under `#else` of `#ifdef NON_MATCHING` has C that doesn't match yet.

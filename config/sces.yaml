@@ -71,11 +71,12 @@ segments:
     vram: 0x80133334
     bss_size: 0xF380 # 0x801C0A58-0x801CFDD8, cleared by the startup code
     subsegments:
-      # Code in chunks of about 8 KB (docs/decomp.md, "Chunks"): chunk_* is
-      # the boot code, lib_* the libraries from the startup code on.
-      - [0x800, cpp, chunk_00] # 80133334
-      - [0x24F0, cpp, chunk_01] # 80135024: main's file (it ends with CPair's init and fini)
-      - [0x29C8, cpp, chunk_01b] # 801354FC: the CD, the archive, sound and display
+      # Code: the boot code's files, named after what they hold
+      # (docs/source_files.md), then lib_*, the libraries from the startup
+      # code on, in chunks of about 8 KB (docs/decomp.md, "Chunks").
+      - [0x800, cpp, movie] # 80133334
+      - [0x24F0, cpp, main] # 80135024: main's file (it ends with CPair's init and fini)
+      - [0x29C8, cpp, system] # 801354FC: the CD, the archive, sound and display
       # hand-written: a VLC decoder using the GTE's leading-zero count
       # (src/sces/vlc.s, with its .data)
       - [0x3AC4, hasm, vlc] # 801365F8
@@ -92,9 +93,9 @@ segments:
       - [0x177B4, c, lib_10] # 8014A2E8
       - [0x196F0, .rodata, ctors] # 8014C224: __CTOR_LIST__ / __DTOR_LIST__, src/sces/ctors.s
       # .rodata, each piece with the chunk whose functions use it
-      - [0x196F8, .rodata, chunk_00] # 8014C22C
-      - [0x19858, .rodata, chunk_01] # 8014C38C
-      - [0x19864, .rodata, chunk_01b] # 8014C398
+      - [0x196F8, .rodata, movie] # 8014C22C
+      - [0x19858, .rodata, main] # 8014C38C
+      - [0x19864, .rodata, system] # 8014C398
       - [0x198BC, .rodata, lib_00] # 8014C3F0
       - [0x19B4C, .rodata, lib_01] # 8014C680
       - [0x19DAC, .rodata, lib_02] # 8014C8E0
@@ -105,9 +106,9 @@ segments:
       - [0x1A23C, .rodata, lib_08] # 8014CD70
       - [0x1A27C, .rodata, lib_10] # 8014CDB0
       # .data: the boot code's own (src/sces), each file's in its object
-      - [0x1A58C, .data, chunk_00] # 8014D0C0
-      - [0x1A8C4, .data, chunk_01] # 8014D3F8
-      - [0x6A94C, .data, chunk_01b] # 8019D480
+      - [0x1A58C, .data, movie] # 8014D0C0
+      - [0x1A8C4, .data, main] # 8014D3F8
+      - [0x6A94C, .data, system] # 8019D480
       - [0x6B040, .data, vlc] # 8019DB74: the VLC decoder's tables (src/sces/vlc.s)
       - [0x6B154, .data, resources] # 8019DC88: the sound bank and the pictures (src/sces/resources.c)
       # the libraries', but libpress's (lib_02) and the developers' pad layer's
@@ -123,10 +124,10 @@ segments:
       - [0x8DC00, .data, lib_08] # 801C0734: libspu S_N2P's, libsnd VM_N2P's (lib/psyq/src)
       - [0x8DE40, .data, lib_10] # 801C0974: libapi COUNTER's, libc2 CTYPE_0's, PUTCHAR's, SPRINTF's, PUTS's (lib/psyq/src)
       - [0x8DF20, .sdata, lib_00] # 801C0A54: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
-      # .sbss (SNMAIN's), then .bss: chunk_00's, the libraries' (docs/data_map.md),
+      # .sbss (SNMAIN's), then .bss: movie's, the libraries' (docs/data_map.md),
       # but the pad layer's (lib_04) and the heap's (lib_10)
       - { start: 0x8DF24, type: .sbss, vram: 0x801C0A58, name: lib_00 } # libsn SNMAIN's
-      - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: chunk_00 }
+      - { start: 0x8DF24, type: .bss, vram: 0x801C0A60, name: movie }
       - { start: 0x8DF24, type: .bss, vram: 0x801C6460, name: lib_00 } # libcd CDROM's commons (lib/psyq/src/libcd/cdrom.c), BIOS's (bios.c)
       - { start: 0x8DF24, type: .bss, vram: 0x801C64E0, name: lib_01 } # libcd ISO9660's, C_004's, C_005's, C_011's
       - { start: 0x8DF24, type: .bss, vram: 0x801C8908, name: lib_02 } # libgpu FONT's

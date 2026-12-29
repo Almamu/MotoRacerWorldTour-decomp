@@ -1,7 +1,7 @@
+#include "sces/movie.h"
 #include "common.h"
 #include "gte.h"
 #include "sces/boot.h"
-#include "sces/movie.h"
 
 /* The file's data (0x8014D0C0-0x8014D3F8), in the original's order. Every
  * global here has an initialiser: GCC writes one without it at the end of

@@ -1,8 +1,8 @@
 /* The VLC decoder (hand-written; the game has the same code, src/langimg/
  * vlc.s, where VlcInit is VlcTableLoad): the movie frames' MDEC bitstreams
  * decoded into the MDEC's run-level codes, in place of libpress's DecDCTvlc
- * (docs/source_files.md: an object of its own, after chunk_01b, its data
- * after chunk_01b's).
+ * (docs/source_files.md: an object of its own, after system.cpp, its data
+ * after system.cpp's).
  *
  * VlcInit(void) unpacks gVlcTable (108 run, level byte pairs) into the
  * scratchpad, two halfwords a pair: the code for +level, then for -level

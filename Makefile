@@ -469,9 +469,9 @@ sces_LOAD    := 0x80133334
 sces_ENTRY   := __SN_ENTRY_POINT
 sces_OBJECTS := \
 	$(BUILD)/sces/src/sces/ctors.o \
-	$(BUILD)/sces/src/sces/chunk_00.o \
-	$(BUILD)/sces/src/sces/chunk_01.o \
-	$(BUILD)/sces/src/sces/chunk_01b.o \
+	$(BUILD)/sces/src/sces/movie.o \
+	$(BUILD)/sces/src/sces/main.o \
+	$(BUILD)/sces/src/sces/system.o \
 	$(BUILD)/sces/src/sces/vlc.o \
 	$(BUILD)/sces/src/sces/resources.o \
 	$(BUILD)/sces/lib/psyq/sces/lib_00.o \

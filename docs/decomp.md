@@ -72,7 +72,7 @@ the libraries' own settings in [libraries.md](libraries.md).
 
 ### The boot executable: GCC 2.91.66
 
-`Crc32` (`src/sces/chunk_01b.cpp`) compiles to the original instructions,
+`Crc32` (`src/sces/system.cpp`) compiles to the original instructions,
 registers included, only with 2.91.66. With the same source, 2.95.2 adds
 two instructions and picks other registers, and 2.7.2 and 2.8.x differ
 throughout. (`StrUpper`, tried first, compiles the same way
@@ -133,19 +133,20 @@ flags change.
 
 ## Chunks
 
-Each executable's code is split into chunks of about 8 KB, cut at
-function boundaries, so several people (or agents) can work at once
-without touching the same file. The chunks are not the original source
-files: those boundaries only matter for the cleanup phase, once the code
-is decompiled.
+Each executable's code was split into chunks of about 8 KB, cut at
+function boundaries, so several people (or agents) could work at once
+without touching the same file. The chunks were not the original source
+files: once the code was decompiled, they were re-cut into them (#100).
 
-- `chunk_NN` is the executable's own code: `src/langimg/chunk_00.cpp` to
+- The executable's own code was `chunk_NN`: `src/langimg/chunk_00.cpp` to
   `chunk_74.cpp`, `src/sces/chunk_00.cpp`, `chunk_01.cpp` and `chunk_01b.cpp`
-  (all C++).
-- The chunks are being re-cut into the original files (#100): [source_files.md](source_files.md)
-  has the table, and each file is named after what it holds ("The files'
-  names" there maps the old chunks to them). A file not renamed yet keeps
-  the name of a chunk whose start it holds.
+  (all C++). Each source is now one original file (or one object of one, where
+  its parts need other flags), named after what it holds:
+  [source_files.md](source_files.md) has the table, the evidence, and ("The
+  files' names") where each old chunk went. The issues, the matching
+  write-ups (docs/matching/) and older comments use the old names. The sound
+  and CD audio libraries' sources (lib/, docs/libraries.md) keep their
+  chunks' names.
 - `lib_NN` is the library code after it: `src/langimg/lib_00.c` to
   `lib_07.c`, `src/sces/lib_00.c` to `lib_10.c`.
 - The chunk list is the subsegment list in `config/<target>.yaml`. Each
@@ -404,7 +405,7 @@ match, so don't rename by hand:
 ```sh
 tools/rename.py langimg func_8008D168 AnimTreePositions
 tools/rename.py langimg --map names.txt --section "The animated models"
-tools/rename.py field src/langimg/chunk_62.cpp Anim62 m_04 m_model
+tools/rename.py field src/langimg/anim.cpp Anim62 m_04 m_model
 tools/rename.py field --map fields.txt
 ```
 
