@@ -7,7 +7,6 @@
 
 #include "../types.h"
 #include "c_002.h"
-#include "match.h"
 
 static s32 HADR0 __attribute__((unused)) = 0x1F801800;
 static s32 HADR1 __attribute__((unused)) = 0x1F801801;
@@ -24,5 +23,4 @@ int init_ring_status(s32 arg0, u32 arg1) {
         *(s32 *)(StRingAddr + ((i + arg0) * 32)) = 0;
 #endif
     }
-    RETURN_V0(); /* the original sets no result */
 }

@@ -6,7 +6,6 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only 4.3's code. */
 
-#include "match.h"
 
 void ChangeClearPAD(long);
 int EnterCriticalSection(void);
@@ -40,11 +39,9 @@ long StartCARD(void) {
     StartCARD2();
     ChangeClearPAD(0);
     ExitCriticalSection();
-    RETURN_V0(); /* the original sets no result */
 }
 
 long StopCARD(void) {
     StopCARD2();
     _ExitCard();
-    RETURN_V0(); /* the original sets no result */
 }

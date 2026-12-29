@@ -1,5 +1,4 @@
 #include "common.h"
-#include "match.h"
 #include "psyq.h"
 #include "sound.h"
 
@@ -512,12 +511,11 @@ short SndWorldNoteNumber(SndWorld *w, const char *name) {
   return SndDirFind(name);
 }
 
-/* Puts a note in the map by name. It has no return statement: callers use
- * what SndWorldNoteNumber left in $v0 (the note, or 0); returning the
- * note changes the code. An int, not the note's short (RETURN_V0). */
+/* Puts a note in the map by name. It has no return statement (the file is
+ * built with -Wno-return-type): callers use what SndWorldNoteNumber left in
+ * $v0 (the note, or 0); returning the note changes the code. */
 int SndWorldAddNote(SndWorld *w, NoteDef *def) {
   w->notes[def->index] = SndWorldNoteNumber(w, def->name);
-  RETURN_V0();
 }
 
 void SndWorldQuit(SndWorld *w) {
