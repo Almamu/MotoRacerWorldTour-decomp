@@ -118,6 +118,9 @@ struct CModule {
   }
   // The same, for an entry whose result isn't used (declared void: its function
   // pointer and the vtable take other registers, CModuleGameMenu::Frame)
+  void VirtualVoid(int i) {
+    ((void (*)(void *))m_vtable[i].m_func)((char *)this + m_vtable[i].m_delta);
+  }
   void VirtualVoid(int i, int a) {
     ((void (*)(void *, int))m_vtable[i].m_func)(
         (char *)this + m_vtable[i].m_delta, a);
@@ -471,6 +474,11 @@ struct ModuleSlotsOwner {
   int Start();
   int Stop();
   int End();
+
+  // A call through m_vtable
+  int Virtual(int i) {
+    return m_vtable[i].m_func((char *)this + m_vtable[i].m_delta);
+  }
 };
 
 // The race's slots owner (gRaceSlots, raceslots.cpp): its vtable's entries,

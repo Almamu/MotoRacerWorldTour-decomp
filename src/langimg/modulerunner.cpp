@@ -23,18 +23,6 @@ struct Zero26 {
   Zero26() { m_00 = 0; }
 };
 
-#define VCALL(o, i)                                                            \
-  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALLV(o, i)                                                           \
-  (((void (*)(void *))(o)->m_vtable[i].m_func)((char *)(o) +                   \
-                                               (o)->m_vtable[i].m_delta))
-#define VCALLV1(o, i, a)                                                       \
-  (((void (*)(void *, int))(o)->m_vtable[i].m_func)(                           \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
-#define VCALL1(o, i, a)                                                        \
-  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
-
 /* The constructor: the eight messages' and the slots' (GCC's), then its
  * fields. */
 ModuleRunner::ModuleRunner() {
@@ -189,14 +177,14 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k != -1) {
-              VCALLV(x, 6);
+              x->VirtualVoid(6);
               m->m_what = 7;
               m->m_module = 0;
             }
           }
           if (m->m_module) {
             m->m_module->ClearDisplay();
-            VCALLV(m->m_module, 6);
+            m->m_module->VirtualVoid(6);
             Remove(m->m_module);
           }
           break;
@@ -229,7 +217,7 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k >= 0) {
-              if (VCALL1(x, 2, (int)m->m_arg)) {
+              if (x->Virtual(2, (int)m->m_arg)) {
                 m_slots.m_modules[k] = (int)x;
                 x = 0;
                 m_slots.m_args[k] = (int)m->m_arg;
@@ -241,13 +229,13 @@ int ModuleRunner::RunMessages() {
                 if (!x) {
                   break;
                 }
-                VCALLV1(x, 1, 3);
+                x->VirtualVoid(1, 3);
                 x = 0;
               }
             }
           }
           if (x) {
-            if (VCALL1(x, 2, (int)m->m_arg)) {
+            if (x->Virtual(2, (int)m->m_arg)) {
               if (((ModuleRunner *)&gModuleRunnerS)
                       ->Add(x, m->m_subKind, -1, (int)m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
@@ -257,11 +245,11 @@ int ModuleRunner::RunMessages() {
                   x = 0;
                 }
               } else {
-                VCALLV1(x, 1, 3);
+                x->VirtualVoid(1, 3);
                 x = 0;
               }
             } else {
-              VCALLV(x, 7);
+              x->VirtualVoid(7);
             }
           }
           break;
@@ -296,7 +284,7 @@ int ModuleRunner::RunMessages() {
 
         if (l) {
           if (made == m_slots.m_count) {
-            if (VCALL(l, 1)) {
+            if (l->Virtual(1)) {
               made = 0;
               pass = 0;
               for (; pass < 5; pass++) {
@@ -314,7 +302,7 @@ int ModuleRunner::RunMessages() {
                         Remove(x);
                       }
                     } else if (x) {
-                      VCALLV1(x, 1, 3);
+                      x->VirtualVoid(1, 3);
                     }
                   }
                 }
@@ -338,14 +326,14 @@ int ModuleRunner::RunMessages() {
               } while (0);
             }
           } else if (gone == m_slots.m_count) {
-            if (VCALL(l, 3)) {
+            if (l->Virtual(3)) {
               for (i = 0; i < m_slots.m_count; i++) {
                 ((CModule *)m_slots.m_modules[i])->ClearDisplay();
-                VCALLV((CModule *)m_slots.m_modules[i], 6);
+                ((CModule *)m_slots.m_modules[i])->VirtualVoid(6);
                 Remove((CModule *)m_slots.m_modules[i]);
               }
               gone = 0;
-              VCALL(m_slots.m_owner, 4);
+              m_slots.m_owner->Virtual(4);
               SetSlots(0);
             }
           }
@@ -485,7 +473,7 @@ int ModuleRunner::Frame() {
         gModuleAdding = x;
         b = x->m_f.m_active; // read into a local: andi, negu, beqz
         if (b) {
-          VCALL(x, 5);
+          x->Virtual(5);
           x->m_f.m_b7 = 0;
         }
         gModuleAdding = 0;
@@ -511,7 +499,7 @@ int ModuleRunner::Frame() {
           x = k->m_obj;
           gModuleAdding = x;
           if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
-            r = VCALL(x, 4);
+            r = x->Virtual(4);
           }
         }
         v->EndFrame();
@@ -670,12 +658,12 @@ int ModuleRunner::Remove(CModule *x) {
       }
     }
     n->m_obj = 0;
-    VCALLV(x, 7);
+    x->VirtualVoid(7);
     if (n) {
       __builtin_delete(n);
     }
     if (x) {
-      VCALLV1(x, 1, 3);
+      x->VirtualVoid(1, 3);
     }
   }
   return 1;
@@ -690,7 +678,7 @@ int ModuleRunner::RemoveKind(int kind) {
 
     if (kind == 0x13 || n->m_obj->m_kind == kind) {
       n->m_obj->ClearDisplay();
-      VCALLV(n->m_obj, 6);
+      n->m_obj->VirtualVoid(6);
       Remove(n->m_obj);
     }
     n = next;
@@ -703,9 +691,9 @@ int ModuleRunner::Start(CModule *x, int s, int a) {
   int r = 0;
 
   if (x) {
-    r = VCALL1(x, 3, a);
+    r = x->Virtual(3, a);
     if (!r) {
-      VCALLV(x, 6);
+      x->VirtualVoid(6);
       x = 0;
     }
     if (s != -1) {
