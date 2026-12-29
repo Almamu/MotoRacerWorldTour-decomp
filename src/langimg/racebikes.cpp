@@ -1017,7 +1017,7 @@ void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
 
 extern "C" {
 // A module's virtual function i called with an argument (module.h's entries: 22
-// SetActive, 23 SetVisible, 24 CModuleTakeInput)
+// SetActive, 23 SetVisible, 24 CModule::TakeInput)
 #define VCALL39(o, i, a)                                                       \
   ((void (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a)
@@ -1652,14 +1652,14 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
             }
             f = 0;
           } else if (o->m_race->m_mode & 0xA8) {
-            GameMenuOpenMenu(o->m_gameMenu, "PauseTwoPlayers", 3, 0);
-            GameMenuClearKeys(o->m_gameMenu, 2);
+            o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
+            o->m_gameMenu->ClearKeys(2);
           } else {
-            GameMenuClearKeys(o->m_gameMenu, 1);
+            o->m_gameMenu->ClearKeys(1);
             if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
-              GameMenuOpenMenu(o->m_gameMenu, "PauseWithRestart", 3, 0);
+              o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
             } else {
-              GameMenuOpenMenu(o->m_gameMenu, "PauseRetire", 3, 0);
+              o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
             }
           }
           if (f) {

@@ -111,144 +111,166 @@ void Scene::PlaySound(int i, int j) {
 }
 
 /* The constructor (its vtable gCModuleVtable). */
-CModule *CModuleInit(CModule *o) {
-  o->m_vtable = gCModuleVtable;
-  o->m_frames = o->m_kind = *(int *)o = 0;
-  o->m_life = -1;
-  o->m_display = -1;
-  o->m_padHandlers = 0;
-  o->m_padEvents = 0;
-  o->m_f.m_b7 = 1;
-  CModuleSetName(o, "CModule");
-  return o;
+CModule::CModule() {
+  m_vtable = gCModuleVtable;
+  m_frames = m_kind = *(int *)this = 0;
+  m_life = -1;
+  m_display = -1;
+  m_padHandlers = 0;
+  m_padEvents = 0;
+  m_f.m_b7 = 1;
+  SetName("CModule");
 }
 
-void CModuleDelete(CModule *o, int flags) {
-  o->m_vtable = gCModuleVtable;
-  if (flags & 1) {
-    __builtin_delete(o);
-  }
-}
+// GCC writes the delete flag's test
+CModule::~CModule() { m_vtable = gCModuleVtable; }
 
-int CModuleCreate(CModule *o) {
-  o->m_start = gModuleTime;
-  o->m_f.m_b7 = 1;
+int CModule::Create() {
+  m_start = gModuleTime;
+  m_f.m_b7 = 1;
   return 1;
 }
 
-int CModuleStart(CModule *o, int a) { return 1; }
+int CModule::Start(int a) { return 1; }
 
-void CModuleDestroy(CModule *o) {}
+void CModule::Destroy() {}
 
 /* Starts state s, if idle and it exists: the virtual call 18. */
-int CModuleSetDisplay(CModule *o, int s) {
+int CModule::SetDisplay(int s) {
   int r = 0;
 
-  if (o->m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
-    o->m_display = s;
-    r = VCALL(o, 18);
+  if (m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
+    m_display = s;
+    r = VCALL(this, 18);
   }
   return r;
 }
 
 /* Stops the state: the virtual call 19. */
-int CModuleClearDisplay(CModule *o) {
-  VCALL(o, 19);
-  o->m_display = -1;
+int CModule::ClearDisplay() {
+  VCALL(this, 19);
+  m_display = -1;
   return 1;
 }
 
-int CModuleDisplayOff(CModule *o) {
-  o->m_display = -1;
+int CModule::DisplayOff() {
+  m_display = -1;
   return 1;
 }
 
-void CModuleSetName(CModule *o, const char *name) {
-  strncpy(o->m_name, name, 0x3F);
-  o->m_name[0x3F] = 0;
+void CModule::SetName(const char *name) {
+  strncpy(m_name, name, 0x3F);
+  m_name[0x3F] = 0;
 }
 
-void CModuleSetActive(CModule *o, int on) { o->m_f.m_active = on; }
+void CModule::SetActive(int on) { m_f.m_active = on; }
 
 /* Asks for the input (when on): chunk_26 hands it to the latest asker once
  * no button is held (module.h, CModuleFlags). */
-void CModuleTakeInput(CModule *o, int on) {
+void CModule::TakeInput(int on) {
   if (on) {
-    o->m_f.m_inputAsked = 1;
-    o->m_f.m_inputOn = on;
-    o->m_id = gModuleNextId++;
+    m_f.m_inputAsked = 1;
+    m_f.m_inputOn = on;
+    m_id = gModuleNextId++;
   }
 }
 
-void CModuleSetVisible(CModule *o, int on) { o->m_f.m_visible = on; }
+void CModule::SetVisible(int on) { m_f.m_visible = on; }
 
-int CModuleDetach(CModule *o) { return 1; }
+int CModule::Detach() { return 1; }
 
-int CModuleAttach(CModule *o) { return 1; }
+int CModule::Attach() { return 1; }
 
-int CModuleDisplayOn(CModule *o) { return 1; }
+int CModule::DisplayOn() { return 1; }
 
-void CModuleEntry17(CModule *o) {}
+void CModule::Entry17() {}
 
-void CModuleEntry16(CModule *o) {}
+void CModule::Entry16() {}
 
-void CModuleEntry15(CModule *o) {}
+void CModule::Entry15() {}
 
-int CModuleEntry14(CModule *o) { return 0; }
+int CModule::Entry14() { return 0; }
 
-int CModuleEntry13(CModule *o) { return 0; }
+int CModule::Entry13() { return 0; }
 
-int CModuleEntry12(CModule *o) { return 1; }
+int CModule::Entry12() { return 1; }
 
-int CModuleEntry11(CModule *o) { return 1; }
+int CModule::Entry11() { return 1; }
 
-int CModuleEntry10(CModule *o) { return 1; }
+int CModule::Entry10() { return 1; }
 
-int CModuleEntry9(CModule *o) { return 1; }
+int CModule::Entry9() { return 1; }
 
-int CModuleEntry8(CModule *o) { return 1; }
+int CModule::Entry8() { return 1; }
 
-void CModuleStop(CModule *o) {}
+void CModule::Stop() {}
 
-int CModuleFrame(CModule *o) {
-  o->m_frames++;
+int CModule::Frame() {
+  m_frames++;
   return 1;
 }
 
-int CModuleDraw(CModule *o) { return 1; }
+int CModule::Draw() { return 1; }
 
 /* CModule's vtable, at the end of its file's data: the original file ends
    here (GCC 2 writes a file's vtables after its other data). From
    GameMenuOptionKey on, the game menu's functions are another file's: chunk_24.
  */
+
+// The entries, the methods by their symbols (a table can't take a method's
+// address as a function)
+void CModuleCreateVt() asm("Create__7CModule");
+void CModuleStartVt() asm("Start__7CModulei");
+void CModuleDrawVt() asm("Draw__7CModule");
+void CModuleFrameVt() asm("Frame__7CModule");
+void CModuleStopVt() asm("Stop__7CModule");
+void CModuleDestroyVt() asm("Destroy__7CModule");
+void CModuleEntry8Vt() asm("Entry8__7CModule");
+void CModuleEntry9Vt() asm("Entry9__7CModule");
+void CModuleEntry10Vt() asm("Entry10__7CModule");
+void CModuleEntry11Vt() asm("Entry11__7CModule");
+void CModuleEntry12Vt() asm("Entry12__7CModule");
+void CModuleEntry13Vt() asm("Entry13__7CModule");
+void CModuleEntry14Vt() asm("Entry14__7CModule");
+void CModuleEntry15Vt() asm("Entry15__7CModule");
+void CModuleEntry16Vt() asm("Entry16__7CModule");
+void CModuleEntry17Vt() asm("Entry17__7CModule");
+void CModuleDisplayOnVt() asm("DisplayOn__7CModule");
+void CModuleDisplayOffVt() asm("DisplayOff__7CModule");
+void CModuleAttachVt() asm("Attach__7CModule");
+void CModuleDetachVt() asm("Detach__7CModule");
+void CModuleSetActiveVt() asm("SetActive__7CModulei");
+void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
+void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+void CModuleDeleteVt() asm("_._7CModule");
 // clang-format off
 #define VT23(fn) {0, 0, (int (*)(void *))fn}
 VtEntry gCModuleVtable[25] = {
     {0, 0, 0},
-    VT23(CModuleDelete),
-    VT23(CModuleCreate),
-    VT23(CModuleStart),
-    VT23(CModuleDraw),
-    VT23(CModuleFrame),
-    VT23(CModuleStop),
-    VT23(CModuleDestroy),
-    VT23(CModuleEntry8),
-    VT23(CModuleEntry9),
-    VT23(CModuleEntry10),
-    VT23(CModuleEntry11),
-    VT23(CModuleEntry12),
-    VT23(CModuleEntry13),
-    VT23(CModuleEntry14),
-    VT23(CModuleEntry15),
-    VT23(CModuleEntry16),
-    VT23(CModuleEntry17),
-    VT23(CModuleDisplayOn),
-    VT23(CModuleDisplayOff),
-    VT23(CModuleAttach),
-    VT23(CModuleDetach),
-    VT23(CModuleSetActive),
-    VT23(CModuleSetVisible),
-    VT23(CModuleTakeInput),
+    VT23(CModuleDeleteVt),
+    VT23(CModuleCreateVt),
+    VT23(CModuleStartVt),
+    VT23(CModuleDrawVt),
+    VT23(CModuleFrameVt),
+    VT23(CModuleStopVt),
+    VT23(CModuleDestroyVt),
+    VT23(CModuleEntry8Vt),
+    VT23(CModuleEntry9Vt),
+    VT23(CModuleEntry10Vt),
+    VT23(CModuleEntry11Vt),
+    VT23(CModuleEntry12Vt),
+    VT23(CModuleEntry13Vt),
+    VT23(CModuleEntry14Vt),
+    VT23(CModuleEntry15Vt),
+    VT23(CModuleEntry16Vt),
+    VT23(CModuleEntry17Vt),
+    VT23(CModuleDisplayOnVt),
+    VT23(CModuleDisplayOffVt),
+    VT23(CModuleAttachVt),
+    VT23(CModuleDetachVt),
+    VT23(CModuleSetActiveVt),
+    VT23(CModuleSetVisibleVt),
+    VT23(CModuleTakeInputVt),
 };
 #undef VT23
 // clang-format on

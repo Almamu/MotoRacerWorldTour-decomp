@@ -451,7 +451,7 @@ void CModuleMr3::RaceOver() {
           }
           w += 5;
         } while (--j);
-        e = GameMenuKeysFind(LIST34(m_gameMenu), 1);
+        e = (LIST34(m_gameMenu))->Find(1);
         e->m_sound = -1;
         e->m_bits.m_a = 0;
         e->m_bits.m_b = 0;
@@ -467,7 +467,7 @@ void CModuleMr3::RaceOver() {
         n = m_gameMenu;
         if (LIST34(n)->m_count > 0) {
           if (gGameBonus != -1) {
-            f = GameMenuKeysFind(LIST34(n), 4);
+            f = (LIST34(n))->Find(4);
             if (f) {
               f->m_bits.m_e = 0;
             }
@@ -475,13 +475,13 @@ void CModuleMr3::RaceOver() {
           if (!(m_race->m_mode & 0xA8)) {
             Race *q;
 
-            e = GameMenuKeysFind(LIST34(m_gameMenu), 2);
+            e = (LIST34(m_gameMenu))->Find(2);
             e->m_length = 10000;
             e->m_bits.m_d = 1;
             q = m_race;
             if (!Bike34At(q, q->m_humanEntries[0])->m_place &&
                 q->m_mode != 0x10 && q->m_mode != 4) {
-              f = GameMenuKeysFind(LIST34(m_gameMenu), 1);
+              f = (LIST34(m_gameMenu))->Find(1);
 
               if (f) {
                 f->m_bits.m_e = 0;
@@ -492,17 +492,17 @@ void CModuleMr3::RaceOver() {
             e->m_bits.m_b = 0;
             e->m_bits.m_c = 0;
           }
-          f = GameMenuKeysFind(LIST34(m_gameMenu), 3);
+          f = (LIST34(m_gameMenu))->Find(3);
           if (f) {
             f->m_bits.m_e = CountIn34(m_race) >= 2;
           }
-          f = GameMenuKeysFind(LIST34(m_gameMenu), 5);
+          f = (LIST34(m_gameMenu))->Find(5);
           if (f) {
             f->m_bits.m_e = m_race->m_1E39 == 1;
           }
         }
       }
-      GameMenuShowResults(m_gameMenu, m_race);
+      m_gameMenu->ShowResults(m_race);
       ((void (*)(void *, int))m_vtable[24].m_func)(
           (u8 *)this + m_vtable[24].m_delta, 0);
     }
@@ -528,10 +528,9 @@ int CModuleMr3::NextIntroSeq() {
         int x = m_steps->m_seqs[k]->m_duration;
 
         if (k == 2) {
-          GameMenuShowCaption(m_gameMenu, gMr3ReplayPresentName, x, 1, 0, 0, 1);
+          m_gameMenu->ShowCaption(gMr3ReplayPresentName, x, 1, 0, 0, 1);
         } else if (k == 7) {
-          GameMenuShowCaption(m_gameMenu, gMr3ReplayStartingName, x, 1, 0, 1,
-                              1);
+          m_gameMenu->ShowCaption(gMr3ReplayStartingName, x, 1, 0, 1, 1);
         }
       }
       m_camCut[0] = 2;
@@ -768,8 +767,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
         i--;
       } while (i >= 0);
       if (m_race->m_lapTimes[k][b->m_lap] < best) {
-        GameMenuShowCaption(m_gameMenu, gMr3ReplayBestLapName, 5000, 1, k, 0,
-                            1);
+        m_gameMenu->ShowCaption(gMr3ReplayBestLapName, 5000, 1, k, 0, 1);
       }
     }
     {
@@ -812,11 +810,10 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
       if (b->m_index != -1) {
         if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-          GameMenuShowCaption(m_gameMenu, gMr3ReplayClasTourName, 7000, 0,
-                              b->m_lap, 0, 1);
+          m_gameMenu->ShowCaption(gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0,
+                                  1);
         } else {
-          GameMenuShowCaption(m_gameMenu, gMr3ReplayReplayName, 3000, 1, k, 0,
-                              1);
+          m_gameMenu->ShowCaption(gMr3ReplayReplayName, 3000, 1, k, 0, 1);
         }
       }
     }

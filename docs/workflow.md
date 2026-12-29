@@ -116,7 +116,7 @@ It works on the parked C (or a scratch copy given after the name), and
 callee's declared return type is the one to try first: one declared
 `void` that returns something changes the registers around the call
 (`CobjetMotoHumain::PlaceWheels`, `__16CobjetMotoHumain`; `ret` matched chunk_23's
-`CModuleGameMenuStart` from 5 off). A swap or split only moves code, so check
+`CModuleGameMenu::Start` from 5 off). A swap or split only moves code, so check
 that the result means the same.
 
 When only registers differ and reshaping doesn't help, run

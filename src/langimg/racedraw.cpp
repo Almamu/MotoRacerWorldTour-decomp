@@ -462,7 +462,7 @@ int CModuleMr3::Draw() {
   int c;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  CModuleKeepDraw(this);
+  this->CModuleKeep::Draw();
   if (gRaceGap && !((s8 *)gRaceGap)[2]) {
     int f;
 

@@ -57,7 +57,7 @@ extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
-// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenuStart makes one
+// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenu::Start makes one
 // of each): their vtables, a destructor each. CobjetVFonts' are this file's
 // copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
 // "A chunk's copy of a function")
@@ -67,7 +67,7 @@ void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
-// The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets
+// The main menus' named data (gMenuBindings' m_data): CModuleMenu::Start sets
 // their values. chunk_69 defines it; not in menupages.h, as a declaration there
 // comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
 // .sbss
@@ -108,33 +108,28 @@ extern u8 gMenuPadHandlers[];
 extern s8 D_800C9D3D;
 }
 
-CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
-  CModuleKeepInit(o);
-  o->m_vtable = gCModuleMenuVtable;
-  o->m_life = -1;
-  o->m_display = -1;
-  o->m_kind = 0x11;
-  o->m_padHandlers = gMenuPadHandlers;
-  o->m_scene = 0;
-  o->m_camera = 0;
-  o->m_motors = 0;
-  o->m_B0 = 0;
-  o->m_fresh = 1;
-  o->m_endCine = 0;
-  o->m_endCineCheat = 0;
-  o->m_00 |= 0x80;
-  CModuleSetName(o, "CModuleMenu");
-  return o;
+CModuleMenu::CModuleMenu() {
+  m_vtable = gCModuleMenuVtable;
+  m_life = -1;
+  m_display = -1;
+  m_kind = 0x11;
+  m_padHandlers = gMenuPadHandlers;
+  m_scene = 0;
+  m_camera = 0;
+  m_motors = 0;
+  m_B0 = 0;
+  m_fresh = 1;
+  m_endCine = 0;
+  m_endCineCheat = 0;
+  m_00 |= 0x80;
+  SetName("CModuleMenu");
 }
 
-void CModuleMenuDelete(CModuleMenu *o, int f) {
-  o->m_vtable = gCModuleMenuVtable;
-  CModuleDelete(o, f);
-}
+CModuleMenu::~CModuleMenu() { m_vtable = gCModuleMenuVtable; }
 
-void CModuleMenuLoad(CModuleMenu *o, int f) {
+void CModuleMenu::Load(int f) {
   if (f & 1) {
-    if (o->m_fresh) {
+    if (m_fresh) {
       VrmLoad("data\\menu\\banks\\MMenuVrm.vrm");
     } else {
       VrmLoad("data\\menu\\sc_banks\\MENDVRM.vrm");
@@ -144,7 +139,7 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
     int v;
     Scene *st;
 
-    CModuleMenuSetupScene(o);
+    CModuleMenu::SetupScene();
     FontSetKerning((Font *)gVrmTable[48],
                    (u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
                    0x15E);
@@ -157,50 +152,50 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
     KeyTableAdd(gFontTable, (int)gVrmTable[47], 0);
     KeyTableAdd(gFontTable, (int)gVrmTable[49], 0);
     KeyTableAdd(gFontTable, (int)gVrmTable[50], 0);
-    o->m_scene->m_colourCount = 6;
-    st = o->m_scene;
+    m_scene->m_colourCount = 6;
+    st = m_scene;
     st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
-    o->m_scene->m_colours[0] = (int)gVrmTable[51];
-    o->m_scene->m_colours[1] = (int)gVrmTable[52];
-    o->m_scene->m_colours[2] = (int)gVrmTable[53];
-    o->m_scene->m_colours[3] = (int)gVrmTable[54];
-    o->m_scene->m_colours[4] = (int)gVrmTable[55];
-    o->m_scene->m_colours[5] = (int)gVrmTable[56];
-    o->m_scene->m_light = 0x84;
-    o->m_scene->SetupEnd();
+    m_scene->m_colours[0] = (int)gVrmTable[51];
+    m_scene->m_colours[1] = (int)gVrmTable[52];
+    m_scene->m_colours[2] = (int)gVrmTable[53];
+    m_scene->m_colours[3] = (int)gVrmTable[54];
+    m_scene->m_colours[4] = (int)gVrmTable[55];
+    m_scene->m_colours[5] = (int)gVrmTable[56];
+    m_scene->m_light = 0x84;
+    m_scene->SetupEnd();
   }
 }
 
 /* The stage given the race's settings. */
-void CModuleMenuSetupScene(CModuleMenu *o) {
-  o->m_scene->m_images[0] = 0;
-  o->m_scene->m_images[1] = gVrmTable[58];
-  o->m_scene->m_images[2] = gVrmTable[59];
-  o->m_scene->m_images[3] = gVrmTable[60];
-  o->m_scene->m_images[4] = gVrmTable[61];
-  o->m_scene->m_images[5] = gVrmTable[62];
-  o->m_scene->m_images[6] = gVrmTable[63];
-  o->m_scene->m_images[7] = gVrmTable[64];
-  o->m_scene->m_images[8] = gVrmTable[65];
-  o->m_scene->m_images[9] = gVrmTable[66];
-  o->m_scene->m_font = gVrmTable[49];
-  o->m_scene->m_BC = (int)gVrmTable[50];
-  o->m_scene->m_C0 = &gGameSettingsSmall;
-  o->m_scene->m_okX = 50;
-  o->m_scene->m_backX = 240;
-  o->m_scene->m_nextX = 400;
-  o->m_scene->m_buttonY = 230;
+void CModuleMenu::SetupScene() {
+  m_scene->m_images[0] = 0;
+  m_scene->m_images[1] = gVrmTable[58];
+  m_scene->m_images[2] = gVrmTable[59];
+  m_scene->m_images[3] = gVrmTable[60];
+  m_scene->m_images[4] = gVrmTable[61];
+  m_scene->m_images[5] = gVrmTable[62];
+  m_scene->m_images[6] = gVrmTable[63];
+  m_scene->m_images[7] = gVrmTable[64];
+  m_scene->m_images[8] = gVrmTable[65];
+  m_scene->m_images[9] = gVrmTable[66];
+  m_scene->m_font = gVrmTable[49];
+  m_scene->m_BC = (int)gVrmTable[50];
+  m_scene->m_C0 = &gGameSettingsSmall;
+  m_scene->m_okX = 50;
+  m_scene->m_backX = 240;
+  m_scene->m_nextX = 400;
+  m_scene->m_buttonY = 230;
 }
 
-void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
+void CModuleMenu::CheckRaceReturn() {
   if (D_800C9D3D ||
       (gGameMenuFresh && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
        !gGameTwoPlayers && gRaceVarEndOfRaceStatus == 1 &&
        (!(gRaceVarBonus == -1 || gRaceVarBonus == 0 || gRaceVarBonus == 3) ||
         (gGameRaceFlags & 0xD)))) {
-    o->m_fresh = 0;
+    m_fresh = 0;
   } else {
-    o->m_fresh = 1;
+    m_fresh = 1;
   }
   gGameMenuFresh = 0;
 }
@@ -265,15 +260,15 @@ int SceneOpenPageI(Scene *s, char *name, int a) asm("OpenPage__5ScenePCci");
 /* Back from a race: the race's display set from the settings, then the page for
  * the mode played opened (the podium's, a championship stage's, the quick
  * race's). */
-void CModuleMenuShowRaceResult(CModuleMenu *o) {
+void CModuleMenu::ShowRaceResult() {
   if (!D_800C9D3D) {
-    MenuVars *e = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
+    MenuVars *e = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
     Names26 a = gResultPagesByMode;
     Names3 b = gResultPagesByPlace;
     Names3 c = gResultQuickPages; // copied, never read
     Names3 d = gResultChampPages;
 
-    if (!o->m_fresh) {
+    if (!m_fresh) {
       int k;
 
       e->m_vitesseCouple[1] = 0;
@@ -292,21 +287,21 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
         e->m_yesNo = 0;
       }
       if (k == 2 && gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
-        o->m_endCine = 1;
+        m_endCine = 1;
       }
       if (((u32)gGameRaceFlags >> 2) & 1) {
         MusicPlay(16, 0);
-        SceneOpenPageI(o->m_scene, gResultScQuickPage, 0);
-        o->m_endCine = 1;
+        SceneOpenPageI(m_scene, gResultScQuickPage, 0);
+        m_endCine = 1;
       } else if (gRaceVarSeasonFinished && gRaceVarPointsRanking < 3 &&
                  gRaceVarPointsRanking >= 0) {
         MusicPlay(16, 0);
-        SceneOpenPageI(o->m_scene, b.m[gRaceVarPointsRanking], 0);
+        SceneOpenPageI(m_scene, b.m[gRaceVarPointsRanking], 0);
       } else if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         MusicPlay(16, 0);
-        SceneOpenPageI(o->m_scene, d.m[k], 0);
+        SceneOpenPageI(m_scene, d.m[k], 0);
       } else if (gRaceVarBonus != -1) {
-        SceneOpenPageI(o->m_scene, a.m[gRaceVarBonus], 0);
+        SceneOpenPageI(m_scene, a.m[gRaceVarBonus], 0);
       }
     }
   }
@@ -366,22 +361,22 @@ static inline Cobjet *EnvMap27(Cobjet *p) {
 // The chunk is built with -fwritable-strings (langimg's literals are .data,
 // none merged), so its literals are its own .data, at 0x800C5994 in
 // config/langimg.yaml.
-int CModuleMenuStart(CModuleMenu *o, int *a) {
+int CModuleMenu::Start(int *a) {
   int dbg;
   CanimBase *an0, *an1, *an2, *an3;
   Cobjet *c0, *c1, *c2, *c3, *c4, *c5;
 
   gDisplay = gDisplayTable.GetDisplay(*a);
-  CModuleKeepStart(o, (int)a);
-  CModuleMenuCheckRaceReturn(o);
+  CModuleKeep::Start((int)a);
+  CheckRaceReturn();
   dbg = gSettingsRestartMenu != 0;
-  if (o->m_fresh) {
-    o->m_cardIcon.m_frames = 1;
-    o->m_cardIcon.m_clut = (CardClut *)&gCardIconClut;
-    o->m_cardIcon.m_frame[0] = (CardFrame *)&gCardIconFrame;
-    o->m_cardIcon.m_frame[1] = (CardFrame *)&gCardIconFrame;
-    o->m_cardIcon.m_frame[2] = (CardFrame *)&gCardIconFrame;
-    CardSetup(&o->m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
+  if (m_fresh) {
+    m_cardIcon.m_frames = 1;
+    m_cardIcon.m_clut = (CardClut *)&gCardIconClut;
+    m_cardIcon.m_frame[0] = (CardFrame *)&gCardIconFrame;
+    m_cardIcon.m_frame[1] = (CardFrame *)&gCardIconFrame;
+    m_cardIcon.m_frame[2] = (CardFrame *)&gCardIconFrame;
+    CardSetup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
   an1 = Move27((CanimMove *)__builtin_new(0x9C));
@@ -413,13 +408,13 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   DEL27(c4, COBJET_VTABLE);
   DEL27(c2, COBJET_VTABLE);
   DEL27(c5, COBJET_VTABLE);
-  CModuleMenuLoad(o, 1);
+  Load(1);
   SfxLoadMenu();
-  o->m_camera = new Camera;
-  void *out[15] = {&o->m_scene,  &o->m_models, &o->m_anims,     &o->m_7C,
-                   &o->m_80,     &o->m_B0,     &o->m_motors,    &gMotosPage,
-                   &gMotos2Page, &gLoadPage,   &gSavePage,      &gConfigPage,
-                   &gStandPage,  &o->m_texts,  &gVrmTableHashes};
+  m_camera = new Camera;
+  void *out[15] = {&m_scene,     &m_models,  &m_anims,        &m_7C,
+                   &m_80,        &m_B0,      &m_motors,       &gMotosPage,
+                   &gMotos2Page, &gLoadPage, &gSavePage,      &gConfigPage,
+                   &gStandPage,  &m_texts,   &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -427,21 +422,21 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     // the first arm's jumps past it, and cross-jumping merges only the last
     // call Each format a static array: one copy for both sprintfs (writable
     // literals aren't merged)
-    if (o->m_fresh) {
+    if (m_fresh) {
       static char fmt[] = "data\\final\\Menu_%d.Sdf";
 
       LangPrint27(name, fmt);
-      o->m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+      m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     } else {
       static char fmt[] = "data\\final\\EndM_%d.Sdf";
 
       LangPrint27(name, fmt);
-      o->m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
+      m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     }
   }
-  gTexts = *(Texts **)o->m_texts;
+  gTexts = *(Texts **)m_texts;
   VrmTableFill();
-  int b4 = o->m_fresh;
+  int b4 = m_fresh;
   if (b4) {
     u32 i;
     WorldPage *b = (WorldPage *)__builtin_new(0x144);
@@ -492,9 +487,9 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     gMenuData[14].m_value = gWorldPage;
   }
   MenuBindingsInit();
-  o->m_scene->Init((SceneKeys *)o->m_padHandlers, gMenuBindings,
-                   &gGameSettingsSmall, 0x154, 1);
-  MenuVars *q = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
+  m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings, &gGameSettingsSmall,
+                0x154, 1);
+  MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
   TrackClassTable t = gNMotosByClass;
   {
     int *pt = (int *)&t;
@@ -506,46 +501,46 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
       q->m_nMotos = *(int *)((char *)pt + (k << 2));
     }
   }
-  o->m_scene->BindScript();
-  gCobjetAnims = o->m_anims;
-  gFarScaledObjects = o->m_objects;
-  gModels = o->m_models;
-  D_800CBE90 = o->m_7C;
-  D_800CBE94 = o->m_80;
-  CModuleMenuLoad(o, 2);
-  gTexts = *(Texts **)o->m_texts;
-  CModuleMenuShowRaceResult(o);
-  o->m_scene->m_sounds = new int[21];
-  o->m_scene->m_sounds[1] = 1;
-  o->m_scene->m_sounds[2] = 0;
-  o->m_scene->m_sounds[3] = 2;
-  o->m_scene->m_sounds[4] = 3;
-  o->m_scene->m_sounds[5] = 4;
-  o->m_scene->m_sounds[6] = 5;
-  o->m_scene->m_sounds[7] = 6;
-  o->m_scene->m_sounds[8] = 7;
-  o->m_scene->m_sounds[9] = 8;
-  o->m_scene->m_sounds[10] = 9;
-  o->m_scene->m_sounds[11] = 11;
-  o->m_scene->m_sounds[12] = -1;
-  o->m_scene->m_sounds[13] = -1;
-  o->m_scene->m_sounds[14] = -1;
-  o->m_scene->m_sounds[15] = -1;
-  o->m_scene->m_sounds[16] = -1;
-  o->m_scene->m_sounds[17] = -1;
-  o->m_scene->m_sounds[18] = -1;
-  o->m_scene->m_sounds[19] = -1;
-  o->m_scene->m_sounds[20] = -1;
-  o->m_scene->m_eventSounds = new int[9];
-  o->m_scene->m_eventSounds[0] = 7;
-  o->m_scene->m_eventSounds[1] = 4;
-  o->m_scene->m_eventSounds[2] = 3;
-  o->m_scene->m_eventSounds[3] = 1;
-  o->m_scene->m_eventSounds[4] = -1;
-  o->m_scene->m_eventSounds[5] = -1;
-  o->m_scene->m_eventSounds[6] = -1;
-  o->m_scene->m_eventSounds[7] = -1;
-  o->m_scene->m_eventSounds[8] = -1;
+  m_scene->BindScript();
+  gCobjetAnims = m_anims;
+  gFarScaledObjects = m_objects;
+  gModels = m_models;
+  D_800CBE90 = m_7C;
+  D_800CBE94 = m_80;
+  Load(2);
+  gTexts = *(Texts **)m_texts;
+  ShowRaceResult();
+  m_scene->m_sounds = new int[21];
+  m_scene->m_sounds[1] = 1;
+  m_scene->m_sounds[2] = 0;
+  m_scene->m_sounds[3] = 2;
+  m_scene->m_sounds[4] = 3;
+  m_scene->m_sounds[5] = 4;
+  m_scene->m_sounds[6] = 5;
+  m_scene->m_sounds[7] = 6;
+  m_scene->m_sounds[8] = 7;
+  m_scene->m_sounds[9] = 8;
+  m_scene->m_sounds[10] = 9;
+  m_scene->m_sounds[11] = 11;
+  m_scene->m_sounds[12] = -1;
+  m_scene->m_sounds[13] = -1;
+  m_scene->m_sounds[14] = -1;
+  m_scene->m_sounds[15] = -1;
+  m_scene->m_sounds[16] = -1;
+  m_scene->m_sounds[17] = -1;
+  m_scene->m_sounds[18] = -1;
+  m_scene->m_sounds[19] = -1;
+  m_scene->m_sounds[20] = -1;
+  m_scene->m_eventSounds = new int[9];
+  m_scene->m_eventSounds[0] = 7;
+  m_scene->m_eventSounds[1] = 4;
+  m_scene->m_eventSounds[2] = 3;
+  m_scene->m_eventSounds[3] = 1;
+  m_scene->m_eventSounds[4] = -1;
+  m_scene->m_eventSounds[5] = -1;
+  m_scene->m_eventSounds[6] = -1;
+  m_scene->m_eventSounds[7] = -1;
+  m_scene->m_eventSounds[8] = -1;
   SoundSettingsApply((SoundSettings *)&gGameSoundSmall);
   gCardSlotsPtr = __builtin_new(0x46CC);
   InputSetPortCount(2);
@@ -553,8 +548,8 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     if (gSettingsRestartMenu == 10) {
       goto end;
     }
-    o->m_scene->Begin(&gGameSettingsSmall, 0x154, o->m_fresh);
-    if (o->m_fresh) {
+    m_scene->Begin(&gGameSettingsSmall, 0x154, m_fresh);
+    if (m_fresh) {
       MusicPlay(11, 1);
     }
     goto done;
@@ -569,7 +564,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
     for (i = 0; i < 48; i++) {
       ((MotorSetup *)&gGameSetups)[i] =
-          ((Motor *)o->m_motors)[i].m_config.m_setups[0];
+          ((Motor *)m_motors)[i].m_config.m_setups[0];
     }
     for (j = 0, pu = (int *)&u; j < 16; j++) {
       MotorSetup *dst;
@@ -583,7 +578,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
         off += sizeof(TrackInfo);
 
-        *dst = ((Motor *)o->m_motors)[*(int *)((char *)pu + (m << 2)) * 16 + j]
+        *dst = ((Motor *)m_motors)[*(int *)((char *)pu + (m << 2)) * 16 + j]
                    .m_config.m_setups[0];
         dst += 16;
       }
@@ -591,36 +586,36 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     *(GameRecords *)&gGameRecords = *gDefaultRecords;
   }
 end:
-  if (o->m_fresh) {
+  if (m_fresh) {
     MusicPlay(0x13, 0);
   }
 done:
   return 1;
 }
 
-int CModuleMenuDisplayOn(CModuleMenu *o) {
-  Display *p = gDisplayTable.GetDisplay(o->m_display);
-  int r = VCALL1(o, 20, 1);
+int CModuleMenu::DisplayOn() {
+  Display *p = gDisplayTable.GetDisplay(m_display);
+  int r = VCALL1(this, 20, 1);
 
   if (r) {
-    ((Screen *)p->SelectScreen(o->m_scene->m_screen))->m_camera =
-        (Camera *)o->m_camera;
+    ((Screen *)p->SelectScreen(m_scene->m_screen))->m_camera =
+        (Camera *)m_camera;
   }
   return r;
 }
 
-int CModuleMenuDisplayOff(CModuleMenu *o) {
-  int v = VCALL(o, 21);
+int CModuleMenu::DisplayOff() {
+  int v = VCALL(this, 21);
   int r = 0;
 
   if (v) {
-    r = CModuleDisplayOff(o) != 0;
+    r = CModule::DisplayOff() != 0;
   }
   return r;
 }
 
 /* The race over: what it made freed, the settings kept. */
-void CModuleMenuDestroy(CModuleMenu *o) {
+void CModuleMenu::Destroy() {
   WorldPage *b;
   Scene *a;
 
@@ -632,7 +627,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     __builtin_delete(b);
     gWorldPage = 0;
   }
-  InputReleaseAll(o->m_padHandlers, o);
+  InputReleaseAll(m_padHandlers, this);
   if (D_800C5868) {
     __builtin_vec_delete(D_800C5868);
     D_800C5868 = 0;
@@ -641,59 +636,59 @@ void CModuleMenuDestroy(CModuleMenu *o) {
     __builtin_delete(gCardSlotsPtr);
     gCardSlotsPtr = 0;
   }
-  if (o->m_camera) {
-    __builtin_delete(o->m_camera);
-    o->m_camera = 0;
+  if (m_camera) {
+    __builtin_delete(m_camera);
+    m_camera = 0;
   }
   if (gFontTable) {
     KeyTableDelete(gFontTable, 3);
     gFontTable = 0;
   }
-  if ((a = o->m_scene)) {
+  if ((a = m_scene)) {
     if (a->m_sounds) {
       __builtin_vec_delete(a->m_sounds);
-      o->m_scene->m_sounds = 0;
+      m_scene->m_sounds = 0;
     }
-    if (o->m_scene->m_eventSounds) {
-      __builtin_vec_delete(o->m_scene->m_eventSounds);
-      o->m_scene->m_eventSounds = 0;
+    if (m_scene->m_eventSounds) {
+      __builtin_vec_delete(m_scene->m_eventSounds);
+      m_scene->m_eventSounds = 0;
     }
   }
-  if (o->m_script) {
-    free(o->m_script);
-    o->m_script = 0;
+  if (m_script) {
+    free(m_script);
+    m_script = 0;
   }
-  o->m_models = 0;
-  o->m_anims = 0;
-  o->m_7C = 0;
-  o->m_80 = 0;
-  o->m_scene = 0;
+  m_models = 0;
+  m_anims = 0;
+  m_7C = 0;
+  m_80 = 0;
+  m_scene = 0;
   gGameShowRecords_arr[0] = 1;
-  if (o->m_fresh) {
+  if (m_fresh) {
     gGameShowRecords_arr[1] = 1;
   }
-  if (!o->m_endCine) {
-    TrackRecordsDraw(o->m_fresh == 0);
+  if (!m_endCine) {
+    TrackRecordsDraw(m_fresh == 0);
   }
   MenuBindingsFree();
   gDisplay->FreePackets();
   VrmFree();
-  gCobjetAnims = o->m_anims;
-  gFarScaledObjects = o->m_objects;
-  gModels = o->m_models;
-  D_800CBE90 = o->m_7C;
-  D_800CBE94 = o->m_80;
-  if (o->m_endCine) {
+  gCobjetAnims = m_anims;
+  gFarScaledObjects = m_objects;
+  gModels = m_models;
+  D_800CBE90 = m_7C;
+  D_800CBE94 = m_80;
+  if (m_endCine) {
     printf(gEndCineMessage);
     DxrRun(gEndCinePath);
     TrackRecordsDraw(1);
-    o->m_endCine = 0;
+    m_endCine = 0;
   }
 }
 
-int CModuleMenuDraw(CModuleMenu *o) {
-  CModuleKeepDraw(o);
-  o->m_scene->Draw(o->m_display);
+int CModuleMenu::Draw() {
+  CModuleKeep::Draw();
+  m_scene->Draw(m_display);
   return 1;
 }
 
@@ -704,25 +699,25 @@ int CModuleMenuDraw(CModuleMenu *o) {
 // $v1). gDemoTimes is declared 8 bytes long (-G8 small data to cc1: its address
 // one la) and gDemoTracks is the header's array (split).
 extern int gDemoTimesS[2] __asm__("gDemoTimes");
-int CModuleMenuFrame(CModuleMenu *o) {
+int CModuleMenu::Frame() {
   int s;
 
-  CModuleKeepFrame(o);
-  o->m_scene->Frame();
+  CModuleKeep::Frame();
+  m_scene->Frame();
   {
-    Scene *a = o->m_scene;
+    Scene *a = m_scene;
 
-    a->m_04 = o->m_padEvents;
+    a->m_04 = m_padEvents;
     s = a->m_state;
   }
   switch (s) {
   case 4:
-    InputReleaseAll(o->m_padHandlers, o);
-    o->m_scene->KeysInit();
-    o->m_scene->m_state = 3;
+    InputReleaseAll(m_padHandlers, this);
+    m_scene->KeysInit();
+    m_scene->m_state = 3;
     break;
   case 7: {
-    CModuleMenuQuit(o);
+    Quit();
     gSettingsRestartMenu = 10;
     {
       int v = gGameDemoIndex;
@@ -762,19 +757,19 @@ int CModuleMenuFrame(CModuleMenu *o) {
     break;
   }
   case 6:
-    if (o->m_fresh) {
-      if (o->m_endCineCheat) {
-        if (o->m_scene->m_layer.m_fadeH[1] >= o->m_scene->m_layer.m_fadeTime) {
+    if (m_fresh) {
+      if (m_endCineCheat) {
+        if (m_scene->m_layer.m_fadeH[1] >= m_scene->m_layer.m_fadeTime) {
           gDisplay->Clear((RECT *)0);
-          CModuleMenuQuit(o);
-          o->m_endCine = 1;
-          o->m_endCineCheat = 0;
+          Quit();
+          m_endCine = 1;
+          m_endCineCheat = 0;
           ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
                            &gRaceArgs, 7);
           gSettingsRestartMenu = s;
         }
       } else {
-        CModuleMenuQuit(o);
+        Quit();
         if ((u32)(gSettingsRestartMenu - 4) < 2) {
           if (gSettingsRestartMenu == 4) {
             gGameP1Bike = gSettingsP1Bike;
@@ -785,49 +780,49 @@ int CModuleMenuFrame(CModuleMenu *o) {
           RaceStartFromMenu();
         }
       }
-    } else if (((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu.m_yesNo) {
-      CModuleMenuQuit(o);
+    } else if (((MenuVarBuf *)m_scene->m_varBuf)->m_menu.m_yesNo) {
+      Quit();
       gGameBonus = gGameFlagIndex;
       RaceStartI();
     } else {
-      CModuleMenuQuit(o);
+      Quit();
       ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
                        &gRaceArgs, 7);
     }
     break;
   }
-  if (o->m_display != -1) {
-    gDisplayTable.Get(o->m_display)->m_used |= 1;
+  if (m_display != -1) {
+    gDisplayTable.Get(m_display)->m_used |= 1;
   }
   return 1;
 }
 
-void CModuleMenuQuit(CModuleMenu *o) {
-  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, o);
-  if (o->m_scene) {
-    o->m_scene->Free(1, 1);
+void CModuleMenu::Quit() {
+  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, this);
+  if (m_scene) {
+    m_scene->Free(1, 1);
   }
 }
 
-int CModuleMenuAttach(CModuleMenu *o) {
+int CModuleMenu::Attach() {
   int r = 0;
-  Display *p = gDisplayTable.GetDisplay(o->m_display);
+  Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p) {
-    r = CModuleKeepSetLayout(o, 1, 1);
+    r = CModuleKeep::SetLayout(1, 1);
     if (r) {
-      ModelTableSetZScales(o->m_models, 0x3C, 0x3C);
+      ModelTableSetZScales(m_models, 0x3C, 0x3C);
       if (p->m_kind == 6) {
         int v;
         int a;
 
         p->m_clearBg = 1;
         *(int *)p->m_bg = 0; // the colour and m_16F
-        p->m_x = ((GameSettings *)o->m_scene->m_shared)->m_screenX;
-        p->m_y = ((GameSettings *)o->m_scene->m_shared)->m_screenY;
+        p->m_x = ((GameSettings *)m_scene->m_shared)->m_screenX;
+        p->m_y = ((GameSettings *)m_scene->m_shared)->m_screenY;
         p->ApplySettings();
         p->m_hook = SceneDisp;
-        p->m_hookArg = o->m_scene;
+        p->m_hookArg = m_scene;
         p->m_vsyncWait = 0;
         r = 1;
         v = HeapLargestFree();
@@ -838,13 +833,13 @@ int CModuleMenuAttach(CModuleMenu *o) {
     }
   }
   if (!r) {
-    VCALL(o, 21);
+    VCALL(this, 21);
   }
   return r;
 }
 
-void CModuleMenuDetach(CModuleMenu *o) {
-  Display *p = gDisplayTable.GetDisplay(o->m_display);
+void CModuleMenu::Detach() {
+  Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p->m_kind == 6) {
     p->m_hook = 0;
@@ -852,7 +847,7 @@ void CModuleMenuDetach(CModuleMenu *o) {
     p->m_clearBg = 0;
     p->ApplySettings();
   }
-  CModuleKeepDetach(o);
+  CModuleKeep::Detach();
 }
 
 void CobjetEnvMapDelete(Cobjet *o, int f) { CobjetDelete(o, f); }
@@ -865,9 +860,9 @@ void CobjetVFontsDelete_27(CobjetVFonts *o, int f) {
 /* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
  * (declared at the top), then what GCC writes at the end of the file:
  * CModuleMenu's vtable, two small ones, and chunk_26's zero table
- * (CModuleMenuInit's m_60), with chunk_35's D_800C5E09 a second name in its
- * last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0) and in
- * this run. */
+ * (CModuleMenu::CModuleMenu's m_60), with chunk_35's D_800C5E09 a second name
+ * in its last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0)
+ * and in this run. */
 // clang-format off
 int gWorldPicIds_def[18] __asm__("gWorldPicIds") = {
     104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
@@ -887,33 +882,60 @@ TrackClassTable gTrackSetupBankByClass = {{2, 1, 0}};
 char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";
+
+// The entries, the methods by their symbols (a table can't take a method's
+// address as a function)
+void CModuleKeepCreateVt() asm("Create__11CModuleKeep");
+void CModuleMenuStartVt() asm("Start__11CModuleMenuPi");
+void CModuleMenuDrawVt() asm("Draw__11CModuleMenu");
+void CModuleMenuFrameVt() asm("Frame__11CModuleMenu");
+void CModuleKeepStopVt() asm("Stop__11CModuleKeep");
+void CModuleMenuDestroyVt() asm("Destroy__11CModuleMenu");
+void CModuleEntry8Vt() asm("Entry8__7CModule");
+void CModuleEntry9Vt() asm("Entry9__7CModule");
+void CModuleEntry10Vt() asm("Entry10__7CModule");
+void CModuleEntry11Vt() asm("Entry11__7CModule");
+void CModuleEntry12Vt() asm("Entry12__7CModule");
+void CModuleEntry13Vt() asm("Entry13__7CModule");
+void CModuleEntry14Vt() asm("Entry14__7CModule");
+void CModuleEntry15Vt() asm("Entry15__7CModule");
+void CModuleEntry16Vt() asm("Entry16__7CModule");
+void CModuleEntry17Vt() asm("Entry17__7CModule");
+void CModuleMenuDisplayOnVt() asm("DisplayOn__11CModuleMenu");
+void CModuleMenuDisplayOffVt() asm("DisplayOff__11CModuleMenu");
+void CModuleMenuAttachVt() asm("Attach__11CModuleMenu");
+void CModuleMenuDetachVt() asm("Detach__11CModuleMenu");
+void CModuleSetActiveVt() asm("SetActive__7CModulei");
+void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
+void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+void CModuleMenuDeleteVt() asm("_._11CModuleMenu");
 extern "C" {
 VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_NONE,
-    VT_FUNC(CModuleMenuDelete),
-    VT_FUNC(CModuleKeepCreate),
-    VT_FUNC(CModuleMenuStart),
-    VT_FUNC(CModuleMenuDraw),
-    VT_FUNC(CModuleMenuFrame),
-    VT_FUNC(CModuleKeepStop),
-    VT_FUNC(CModuleMenuDestroy),
-    VT_FUNC(CModuleEntry8),
-    VT_FUNC(CModuleEntry9),
-    VT_FUNC(CModuleEntry10),
-    VT_FUNC(CModuleEntry11),
-    VT_FUNC(CModuleEntry12),
-    VT_FUNC(CModuleEntry13),
-    VT_FUNC(CModuleEntry14),
-    VT_FUNC(CModuleEntry15),
-    VT_FUNC(CModuleEntry16),
-    VT_FUNC(CModuleEntry17),
-    VT_FUNC(CModuleMenuDisplayOn),
-    VT_FUNC(CModuleMenuDisplayOff),
-    VT_FUNC(CModuleMenuAttach),
-    VT_FUNC(CModuleMenuDetach),
-    VT_FUNC(CModuleSetActive),
-    VT_FUNC(CModuleSetVisible),
-    VT_FUNC(CModuleTakeInput),
+    VT_FUNC(CModuleMenuDeleteVt),
+    VT_FUNC(CModuleKeepCreateVt),
+    VT_FUNC(CModuleMenuStartVt),
+    VT_FUNC(CModuleMenuDrawVt),
+    VT_FUNC(CModuleMenuFrameVt),
+    VT_FUNC(CModuleKeepStopVt),
+    VT_FUNC(CModuleMenuDestroyVt),
+    VT_FUNC(CModuleEntry8Vt),
+    VT_FUNC(CModuleEntry9Vt),
+    VT_FUNC(CModuleEntry10Vt),
+    VT_FUNC(CModuleEntry11Vt),
+    VT_FUNC(CModuleEntry12Vt),
+    VT_FUNC(CModuleEntry13Vt),
+    VT_FUNC(CModuleEntry14Vt),
+    VT_FUNC(CModuleEntry15Vt),
+    VT_FUNC(CModuleEntry16Vt),
+    VT_FUNC(CModuleEntry17Vt),
+    VT_FUNC(CModuleMenuDisplayOnVt),
+    VT_FUNC(CModuleMenuDisplayOffVt),
+    VT_FUNC(CModuleMenuAttachVt),
+    VT_FUNC(CModuleMenuDetachVt),
+    VT_FUNC(CModuleSetActiveVt),
+    VT_FUNC(CModuleSetVisibleVt),
+    VT_FUNC(CModuleTakeInputVt),
 };
 VtEntry gCobjetEnvMapVtable_def[2] __asm__("_vt.12CobjetEnvMap") = {
     VT_NONE, VT_FUNC(CobjetEnvMapDelete)};

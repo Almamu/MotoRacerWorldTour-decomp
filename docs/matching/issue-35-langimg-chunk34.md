@@ -13,7 +13,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   `gGameWins` for the winners in some modes, then chunk_37's
   `CModuleMr3::ShowFinish` when two or more bikes are in the race (`CModuleMr3::EntryFinished`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
-  one started through `SeqSetStart`, with chunk_24's `GameMenuShowCaption` for
+  one started through `SeqSetStart`, with chunk_24's `CModuleGameMenu::ShowCaption` for
   the steps 2 and 7, recursively until one starts or the index runs out
   (`CModuleMr3::NextIntroSeq`); the step checked each frame (`CModuleMr3::IntroUpdate`);
 - the race's clock (`gTimerFrameMs` added to the run's 0x1DF4, the start's

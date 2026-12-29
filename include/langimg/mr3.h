@@ -258,6 +258,8 @@ void Mr3PicDraw(Mr3Pic *p);
 }
 
 struct CModuleMr3 : CModuleKeep {
+  CModuleMr3();
+  ~CModuleMr3();
   int *m_drawCount; // how many objects to draw from m_objects (racedraw.cpp;
                     // the level's root 18)
   u8 m_88[0x14];

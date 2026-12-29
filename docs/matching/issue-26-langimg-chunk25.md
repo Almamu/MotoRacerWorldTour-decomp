@@ -17,7 +17,7 @@ still matches with it).
 
 ## Notes
 
-- **Bitfields cleared in three stores.** `GameMenuKeysInit` resets each
+- **Bitfields cleared in three stores.** `GameMenuKeys::Init` resets each
   entry's flags with three stores: two fields at a time, one, then two;
   the statements in that grouping (with the entry's other fields set
   between them) matched.
@@ -31,32 +31,32 @@ still matches with it).
 ## Second pass
 
 - `ModuleRunnerPost`: the list's index as a byte offset (`(char *)q + (n << 2)`); the word after its jump table, which its `.s` carried, spelled out in `.rodata` (`D_800B74B0`).
-- `GameMenuKeysFind`: the found entry returned out of line (`goto found`), the counter set before the pointer.
-- `GameMenuKeysFindCurrent`: the search with its test at the top (a `goto`), the pointer set right after the count.
-- `CModuleKeepStart`: `CobjetAnglesClear` declared as defined, without arguments (passing `k` kept it in another register).
+- `GameMenuKeys::Find`: the found entry returned out of line (`goto found`), the counter set before the pointer.
+- `GameMenuKeys::FindCurrent`: the search with its test at the top (a `goto`), the pointer set right after the count.
+- `CModuleKeep::Start`: `CobjetAnglesClear` declared as defined, without arguments (passing `k` kept it in another register).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `GameMenuFillResultPages` | matches | the results' screens filled in by their definition's name (group D65) |
-| `GameMenuKeysInit` | matches | the list reset |
-| `GameMenuKeysAdd` | matches | an entry added |
-| `GameMenuKeysFindFrom` | matches | entries searched |
-| `GameMenuKeysFindCurrent`, `GameMenuKeysFind` | match | entries searched |
-| `GameMenuKeysFindNext`, `GameMenuKeysCurrent` | match | the next entry, the current one |
-| `CModuleGameMenuEntry13`, `CModuleKeepDetach` | match | return 1 |
-| `CModuleKeepInit` | matches | the class's constructor |
-| `CModuleKeepStart` | matches | the globals cleared, then the base's calls |
-| `CModuleKeepCreate` to `CModuleKeepDestroy` | match | the five globals cleared or set back, around the base's calls |
-| `CModuleKeepSetLayoutV`, `CModuleKeepSetLayout`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
+| `CModuleGameMenu::FillResultPages` | matches | the results' screens filled in by their definition's name (group D65) |
+| `GameMenuKeys::Init` | matches | the list reset |
+| `GameMenuKeys::Add` | matches | an entry added |
+| `GameMenuKeys::FindFrom` | matches | entries searched |
+| `GameMenuKeys::FindCurrent`, `GameMenuKeys::Find` | match | entries searched |
+| `GameMenuKeys::FindNext`, `GameMenuKeys::Current` | match | the next entry, the current one |
+| `CModuleGameMenuEntry13`, `CModuleKeep::Detach` | match | return 1 |
+| `CModuleKeep::CModuleKeep` | matches | the class's constructor |
+| `CModuleKeep::Start` | matches | the globals cleared, then the base's calls |
+| `CModuleKeep::Create` to `CModuleKeep::Destroy` | match | the five globals cleared or set back, around the base's calls |
+| `CModuleKeep::SetLayoutV`, `CModuleKeep::SetLayout`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
 | `ModuleRunnerInit`, `ModuleRunnerDelete`, `ModuleMsgInit` | match | the items' constructor and destructor, an item's |
 | `ModuleRunnerTick` | matches | the timer's tick and the frame's time |
 | `ModuleRunnerPost` | matches | an item claimed and set up from varargs |
 
 ## Near-misses pass
 
-- `CModuleKeepInit` and `ModuleRunnerTick` match: both matched with
+- `CModuleKeep::CModuleKeep` and `ModuleRunnerTick` match: both matched with
   `-mno-split-addresses`, which the chunk can't take (it shortens the
   matched `ModuleRunnerPost`), so the one symbol each needs as an `la` is
   declared small instead (`extern int gCModuleKeepVtable;` and `extern int
@@ -64,13 +64,13 @@ still matches with it).
 
 ## Group 2, wave 2
 
-`GameMenuKeysFindFrom` (the first entry from `i` on that is on and set) matches
+`GameMenuKeys::FindFrom` (the first entry from `i` on that is on and set) matches
 with the count read from the list each time, `l->m_80`, in the range test
 and the loop's: with the count in a local GCC copied the list and the
 result into other registers first (33 of 35 off). The permuter found it;
 every one of its 28 zero-score results read the field in the loop.
 
-`GameMenuKeysAdd` (an entry added) matches too. The original stores the
+`GameMenuKeys::Add` (an entry added) matches too. The original stores the
 entry's packed word three times: after its first three fields, after the
 fourth, and at the end. GCC drops a store to the word when the next
 bitfield's store follows with nothing between; the plain fields' stores
@@ -80,7 +80,7 @@ two plain stores at every place (90 orders) found the one.
 
 ## Group 2f, wave 4
 
-`GameMenuFillResultPages` (1551 instructions) written and parked: 934 instructions
+`CModuleGameMenu::FillResultPages` (1551 instructions) written and parked: 934 instructions
 differ, 25 short runs out of place. It fills one of seven results'
 screens, chosen by `strcmp` of the shown definition's name: the player's
 best lap and place, a race's places and total times (sorted with `qsort`
@@ -120,7 +120,7 @@ chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
 
 ## Group 2h, wave 4
 
-`GameMenuFillResultPages` from 934 to 540 off: the cards' state declared 8 bytes
+`CModuleGameMenu::FillResultPages` from 934 to 540 off: the cards' state declared 8 bytes
 long as well (`extern Slot25 D_800D4898s[1] __asm__("gGameState");`, the
 slots read through `((Slot25 *)((u8 *)D_800D4898s + 0x15B0))[i]`), so GCC
 adds the slot's index before the table's address as the original. Left
@@ -131,14 +131,14 @@ the alias, a cast through `Card25`, an inline returning the slot).
 
 ## Group 2j
 
-`GameMenuFillResultPages`: 540/183 -> 499/141 (position / aligned), three
+`CModuleGameMenu::FillResultPages`: 540/183 -> 499/141 (position / aligned), three
 statements in `do { } while (0)`s (the name's `strcpy(p + 1, ...)`, the
-flag `|= 2` on `e4[i]` and the `GameMenuSetListText` call), a greedy
+flag `|= 2` on `e4[i]` and the `CModuleGameMenu::SetListText` call), a greedy
 `tools/sweep.py` pass ranked by aligned count.
 
 ## Group 2l, wave 4
 
-`GameMenuFillResultPages` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
+`CModuleGameMenu::FillResultPages` (`--fields`: `lb 0x1` 8 here, 1 in the original; `lb
 0x15B1` 0 here, 7 in the original). The original keeps `&gGameState` in
 a saved register and folds 0x15B1 into each load. Results:
 
@@ -156,7 +156,7 @@ part.
 
 ## Group 2n, wave 4
 
-`GameMenuFillResultPages`: 499/115 -> 497/113. Each slot is read as the first slot
+`CModuleGameMenu::FillResultPages`: 499/115 -> 497/113. Each slot is read as the first slot
 of the state taken 8 bytes on per index (`CARDS25(i)->m_15B0[0].m_01`,
 with `CARDS25(i)` `(Card25 *)&D_800D4898s[i]`), and the `sa` and `sl`
 pointers are `Card25 *` taken the same way. GCC then folds 0x15B1 into
@@ -168,7 +168,7 @@ another order.
 
 ## Group D48
 
-`GameMenuFillResultPages` 113 to 108 aligned, 1551 built (the
+`CModuleGameMenu::FillResultPages` 113 to 108 aligned, 1551 built (the
 original's count, from 1554), still parked. Read by opcodes first (the
 aligned diff with registers ignored: 21 hunks), the one structural
 difference left in the lap count's arm was `IntToStr(&gTextBuf, ...)`
@@ -190,7 +190,7 @@ the `do` around the `TimeSplit` block, 232); the stack arguments'
 
 ## Group D52
 
-`GameMenuFillResultPages` 108 to 101 aligned (1551 built), still
+`CModuleGameMenu::FillResultPages` 108 to 101 aligned (1551 built), still
 parked: `gGameMenuIntStrFormat` (`"%d %s"`) declared with its size,
 `extern char gGameMenuIntStrFormat[6];`. At 6 bytes it is small to cc1 (the
 target's `-G8`), so its address costs one instruction, and the call
@@ -202,7 +202,7 @@ doesn't need the size.
 
 ## Group D58 (read only)
 
-`GameMenuFillResultPages` (101 aligned, unchanged): read against the
+`CModuleGameMenu::FillResultPages` (101 aligned, unchanged): read against the
 original only, within the time. The aligned diff has 70 hunks: the
 cards' four spill slots (`0xF0`-`0xFC`) rotated by one, `$fp`'s `0` set
 after the slots' stores, the `TimeSplit` arm's `-0x800` rebuilt, the
@@ -210,7 +210,7 @@ four `gGameMenuNameParenFormat` calls' `lui` before the stack argument's `sw`, a
 from 0xA24 on the duel's arm with `gGameState` in `$s1` and the slot in
 `$s0` (the original's `$s0`/`$s2`), its `addu $s1, $v0` copy in `$a3`.
 
-## Group D61: `GameMenuFillResultPages` (101 to 56 aligned)
+## Group D61: `CModuleGameMenu::FillResultPages` (101 to 56 aligned)
 
 Still parked, still 1551 instructions (the original's); by opcodes (the
 aligned diff with registers ignored) 5 left.
@@ -227,7 +227,7 @@ aligned diff with registers ignored) 5 left.
   bike arm's one with their own `Entry25 *e`: those don't cross a call
   and stay in `$a3` as the original's, while `e` (the names and the
   time, which crosses `TimeSplit`) keeps its saved register; the `do`
-  around the first `GameMenuSetListText` call dropped, so the arm's argument
+  around the first `CModuleGameMenu::SetListText` call dropped, so the arm's argument
   moves come before the slot's address (57). The bike arm's last
   entries in their own `en` (56).
 - Left: the duel and bike arms have `$s0`/`$s1` swapped throughout (the
@@ -238,7 +238,7 @@ aligned diff with registers ignored) 5 left.
   `gGameMenuIntStrFormat`'s `lui`, and `-0x800` in `$s2`/`$s4` in the bike arm.
 
 
-## Group D63: `GameMenuFillResultPages` (56 to 1 aligned)
+## Group D63: `CModuleGameMenu::FillResultPages` (56 to 1 aligned)
 
 Still parked, 1551 instructions; 2 differ (one pair in the other order).
 
@@ -272,7 +272,7 @@ Still parked, 1551 instructions; 2 differ (one pair in the other order).
   registers change, so the order comes from sched2's tie between the
   two (both ready after the address's `addu`).
 
-## Group D65: `GameMenuFillResultPages` (1 aligned to a match)
+## Group D65: `CModuleGameMenu::FillResultPages` (1 aligned to a match)
 
 The last pair, the team line's `lui $a3, %hi(gGameMenuIntStrFormat)` before the
 count's `lw $t1, 0x10($v1)` in the original, came from sched1, not
