@@ -6,10 +6,6 @@
 #include "langimg/vrm.h"
 #include "psyq.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A 2D item: a flat or gouraud quad, or a sprite
 struct UiItem {
   int kind; // 0 flat quad, 1 gouraud quad, 2 sprite
@@ -31,11 +27,18 @@ struct UiItem {
   int color2;
 };
 
+// A list of 2D items (a Cobjet's primitive of kind 2)
 struct UiList {
   UiItem **items;
   int w;
   int h;
   int count;
+
+  // Drawn at (x, y), aligned by align (0x10 centred, 0x20 right; 0x100
+  // middle, 0x200 bottom), at the ordering table's entry 1
+  void Draw(int x, int y, int align);
+  // Its sprites' textures resolved once (their blocks become addresses)
+  void Resolve();
 };
 
 // Links packet p in at ordering table entry ot: p takes the entry's link
@@ -89,18 +92,11 @@ struct UiList {
 // The ordering table entry z, or the last one
 #define OT_Z(z) ((z) < gOtBuffer->m_len ? (z) : gOtBuffer->m_len - 1)
 
-void UiListDraw(struct UiList *l, int x, int y, int align);
-void UiListResolve(struct UiList *l);
-
-// A model's face (backdrop.h): its texture page set from its slot
-struct BackdropFace;
-void FaceSetTexturePage(struct BackdropFace *f);
+extern "C" {
 // The texture slots' textures (gVrmTable's ids), declared as the first
-// entry: FaceSetTexturePage reads it by bytes from there
+// entry: BackdropFace::SetTexturePage reads it by bytes from there
+// (uilist.cpp)
 extern int gFaceTextures;
-
-#ifdef __cplusplus
 }
-#endif
 
 #endif

@@ -9,9 +9,8 @@
 // page's widget groups. A widget has an action (what pressing it does), the
 // object it shows, and controls run as it's focused, left and pressed.
 // Chunks 18-20 run them. Widget and WidgetList are placeholder names; their
-// functions are methods, the widget kinds' and the controls' plain.
+// functions are methods, as are the widget kinds' and the controls'.
 
-extern "C" {
 // A widget's control (WidgetControl::m_next's list): what it does on its
 // trigger
 struct WidgetControl {
@@ -48,8 +47,10 @@ struct WidgetControl {
   s8 m_backwards;     // the last step was backwards
   u8 m_33;            // no use as a field (only its place in the struct)
   Script *m_init;     // 0x34: its index, at the start
+
+  // chunk_18: the list selector stepped by dir
+  void ListStep(ScenePage *s, int dir, Widget *it);
 };
-}
 
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
 // WidgetStepper, WidgetText)
@@ -114,6 +115,12 @@ struct WidgetStepper : Widget {
                   // it)
   char m_fn[0x20]; // 0x78: the binding called when it steps
                    // (SceneBindings::m_actions)
+
+  // chunk_18: its value shown; stepped up or down (mode: 0 wraps round, 1
+  // stops, 2 holds at the ends)
+  void Show(Scene *g);
+  void Up(Scene *g, int mode);
+  void Down(Scene *g, int mode);
 };
 // Action 5: a text typed in, letter by letter (its object's CobjetText)
 struct WidgetText : Widget {
@@ -122,6 +129,11 @@ struct WidgetText : Widget {
   int m_which;      // 0x50: the one typed, or -1
   int m_saved;      // 0x54
   u8 m_firstLetter; // the first letter
+
+  // chunk_18: the letter chosen moved on or back, or choice i shown (-1 none)
+  void Next(Scene *a);
+  void Prev(Scene *a);
+  void Select(int i, Scene *g, ScenePage *it);
 };
 
 // A list of widgets (0x24 bytes), the focus moving through them
@@ -158,8 +170,6 @@ struct WidgetList {
   void Show(ScenePage *p, int a, int b, int c, int d, int e);
 };
 
-extern "C" {
-
 // A page's group of widget lists (12 bytes, ScenePage::m_groups): one shown at
 // a time
 struct WidgetGroup {
@@ -167,16 +177,5 @@ struct WidgetGroup {
   int m_count;
   WidgetList *m_lists;
 };
-
-// chunk_18: the list selector stepped by dir
-void ControlListStep(WidgetControl *c, ScenePage *p, int dir, Widget *w);
-
-void WidgetTextNext(WidgetText *w, Scene *s);
-void WidgetTextPrev(WidgetText *w, Scene *s);
-void WidgetTextSelect(WidgetText *w, int i, Scene *s, ScenePage *p);
-void WidgetStepperShow(WidgetStepper *w, Scene *s);
-void WidgetStepperUp(WidgetStepper *w, Scene *s, int mode);
-void WidgetStepperDown(WidgetStepper *w, Scene *s, int mode);
-}
 
 #endif

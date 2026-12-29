@@ -58,7 +58,7 @@ struct StandPage {
                     // and the CURVE page
   };
   int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
-  // 0x1C: BDVITESSE's texts by stepper (BdVitesseUpdate, which indexes these
+  // 0x1C: BDVITESSE's texts by stepper (UpdateGearing, which indexes these
   // as arrays of 8 from m_1C, m_1C + 0x20 and m_7C): the ratio's two numbers
   // (the parts' table's two bytes) and the gear's top speed; m_gear6* the sixth
   // gear's, emptied with five gears (MenuBdVitesseOpen)
@@ -70,7 +70,7 @@ struct StandPage {
   WidgetStepper *m_steppers[8]; // the setup's steppers
   u8 m_7C[0x14];
   CobjetText *m_gear6Speed;
-  CobjetText *m_bestSpeed; // the speed graph's best (BdVitesseUpdate)
+  CobjetText *m_bestSpeed; // the speed graph's best (UpdateGearing)
   Widget *m_gear6Stepper;  // its state 0 with five gears (WidgetWord)
   void *m_graphCorner0;    // the speed graph's corners' objects (its screen
   void *m_graphCorner1;    // box, MenuBdVitesseDraw)
@@ -108,6 +108,11 @@ struct StandPage {
   int m_pitsYes;
   int m_pitsNo;
   int m_pitsShown;
+
+  // Measure k's line: a time in hundredths as seconds and hundredths, or none
+  void ShowTime(int k, int v);
+  // BDVITESSE's texts and graph from the setup's gearing (each frame)
+  void UpdateGearing(Scene *o);
 };
 extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 
@@ -259,7 +264,7 @@ void MenuBindingsFree(void);
 void OptionBindingsFree(void);
 
 // The menus' hooks (SceneHook), actions (SceneAction) and callbacks
-// (SceneNamed), taken by address in menupages.cpp's tables: a hook's int
+// (SceneCallback), taken by address in menupages.cpp's tables: a hook's int
 // and an action's Widget unused where unnamed
 void MenuDragsterOpen(Scene *m, int);
 void MenuTrialOpen(Scene *m, int);
@@ -312,13 +317,13 @@ void MenuFirstPageDisp(Scene *o);
 void MenuWorldEndDraw(Scene *m);
 void MenuWorldDisp(Scene *m);
 void MenuMotosHandle(Scene *m);
-void MenuMotosDraw(void);
+void MenuMotosDraw(Scene *m);
 void MenuSaveDraw(Scene *m);
 void MenuSaveHandle(Scene *m);
 void MenuLoadDraw(Scene *m);
 void MenuLoadHandle(Scene *m);
 void MenuSoundHandle(Scene *m);
-void MenuStartDraw(void);
+void MenuStartDraw(Scene *m);
 void MenuStartHandle(Scene *m);
 void MenuOptionHandle(Scene *m);
 }

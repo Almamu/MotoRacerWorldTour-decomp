@@ -36,6 +36,9 @@ struct BackdropFace {
   u16 m_uv2, m_uv3;
   u32 m_flags; // flags: textured (1), Gouraud shaded (4), the points less one
                // at 27
+
+  // Its texture page set from its slot (m_tpage; uilist.cpp)
+  void SetTexturePage();
 };
 
 // A clipped vertex, 20 bytes: the view-space point (the screen position at 0

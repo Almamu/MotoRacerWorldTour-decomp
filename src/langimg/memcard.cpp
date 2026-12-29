@@ -157,12 +157,10 @@ int CardHwResult(void) { return gCardHwResult[0]; }
 
 // The card's paths' format (chunk_73 reads it), then an empty string nothing
 // reads: this file's last .rodata
-char gCardSlotFileFormat_def[] asm("gCardSlotFileFormat")
-    __attribute__((section(".rodata"))) = "bu%02x:%s%s";
+char gCardSlotFileFormat[] __attribute__((section(".rodata"))) = "bu%02x:%s%s";
 char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
 
 extern "C" {
-extern char gCardSlotFileFormat[];
 int open(char *name, int mode);
 int close(int fd);
 int lseek(int fd, int off, int whence);

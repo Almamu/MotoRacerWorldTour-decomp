@@ -77,6 +77,10 @@ struct SceneAction {
   void (*m_fn)(Scene *s, int why,
                Widget *w); // why: 0 focused, 1 left, 2 pressed, 3 stepped
 };
+struct SceneCallback {
+  char *m_name;
+  void (*m_fn)(Scene *s);
+};
 struct SceneNamed {
   char *m_name;
   void *m_value;
@@ -86,10 +90,17 @@ struct SceneBindings {
   int m_hookCount;
   SceneAction *m_actions;
   int m_actionCount;
-  SceneNamed *m_callbacks;
+  SceneCallback *m_callbacks;
   int m_callbackCount;
   SceneNamed *m_data;
   int m_dataCount;
+
+  // The binding named name into *out, if there is one (scene.cpp,
+  // scene_bind.cpp)
+  void FindHook(const char *name, SceneHook **out);
+  void FindAction(const char *name, SceneAction **out);
+  void FindCallback(const char *name, SceneCallback **out);
+  void FindData(const char *name, SceneNamed **out);
 };
 
 // What a page's layer mode sets the scene's layer from (ScenePage::m_layerSet):
@@ -155,13 +166,14 @@ struct ScenePage {
   PageEvent *FindEventSeq(const char *name);
   WidgetList *GroupShow(int g, int a, int b, int c, int d, int e);
   WidgetList *GroupList(int g, int a);
+  // Its counts' and flags' word at 0x2C, as chunk_20 reads it, shifting it
+  // itself: there a test of m_flat compiles to a mask, and the original shifts
+  u32 Bits() { return ((u32 *)&m_fog)[1]; }
+  // Its layer's mode, as an int (Scene::Frame tests it so)
+  int Layer() { return m_layer; }
 };
 
 extern "C" {
-
-// ScenePage's word at 0x2C as chunk_20 reads it, shifting it itself: there a
-// test of m_flat compiles to a mask, and the original shifts
-#define PAGE_WORD_2C(p) (((u32 *)&(p)->m_fog)[1])
 
 // A colour of the layer: its word (a GPU packet's) or its bytes
 union SceneLayerColour {
@@ -351,21 +363,33 @@ struct Scene {
   void ResolveObjects();
   void BindScript();
   void PlaySound(int i, int j);
+
+  // The page shown: the one being left while the change runs (states 1 and 4)
+  ScenePage *View() {
+    ScenePage *v;
+
+    if (m_state == 1 || m_state == 4) {
+      v = m_prev;
+    } else {
+      v = m_page;
+    }
+    return v;
+  }
 };
 
 extern "C" {
 
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
 int SceneDisp(Scene *s);
-int ScriptPageDLInt(Scene *s, int *sp);
-int ScriptIf(Scene *s, int *sp);
-int ScriptChangePage(Scene *s, int *sp);
-int ScriptCondChangePage(Scene *s, int *sp);
-int ScriptGoBackPage(Scene *s, int *sp);
-int ScriptEndMenu(Scene *s, int *sp);
-int ScriptPlaySnd(Scene *s, int *sp);
-int ScriptCondPlaySnd(Scene *s, int *sp);
-void SceneKeyClear(Scene *s, int *sp, int *p);
+int ScriptPageDLInt(void *ctx, int *sp, int n);
+int ScriptIf(void *ctx, int *sp, int n);
+int ScriptChangePage(void *ctx, int *sp, int n);
+int ScriptCondChangePage(void *ctx, int *sp, int n);
+int ScriptGoBackPage(void *ctx, int *sp, int n);
+int ScriptEndMenu(void *ctx, int *sp, int n);
+int ScriptPlaySnd(void *ctx, int *sp, int n);
+int ScriptCondPlaySnd(void *ctx, int *sp, int n);
+void SceneKeyClear(int *key, int x, ScenePlayer *p);
 void SceneKeyPress(int *key, int x, ScenePlayer *p);
 void SceneKeyBack(int *key, int x, ScenePlayer *p);
 void SceneKeyLeft(int *key, int x, ScenePlayer *p);

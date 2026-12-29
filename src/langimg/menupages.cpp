@@ -34,7 +34,6 @@ extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
 extern "C" {
-void BdVitesseUpdate(StandPage *s, Scene *o);
 void StandShowPits(ScenePage *v, int a);
 void StandShowStats(Scene *o);
 void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
@@ -62,79 +61,76 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
 // The page's name, read twice (here and in MenuBdVitesseDraw), stored once
 char gMenuBdVitesseName[] = "BdVitesse";
 
-void BdVitesseUpdate(StandPage *s, Scene *o) {
+void StandPage::UpdateGearing(Scene *o) {
   ScenePage *v = o->m_page;
 
-  if (s->m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
+  if (m_recompute && !stricmp(v->m_name, gMenuBdVitesseName)) {
     int i, k, best, found, row;
     int buf[6];
     CobjetText **a;
 
     k = 0;
-    for (i = 0; i < s->m_motor->m_config.m_gearCount; i++) {
-      s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-          *(u8 *)s->m_steppers[i]->m_var;
+    for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
+      m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     }
     i = 6; // m_gearbox[6] and [7] run on to the final drive and the wheel
-    s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-        *(u8 *)s->m_steppers[i]->m_var;
+    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     i++;
-    s->m_motor->m_config.m_setups[1].m_gearbox[i] =
-        *(u8 *)s->m_steppers[i]->m_var;
+    m_motor->m_config.m_setups[1].m_gearbox[i] = *(u8 *)m_steppers[i]->m_var;
     i++;
-    s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
-    s->m_motor->GearTopSpeeds(buf);
-    a = (CobjetText **)s->m_1C;
-    for (i = 0; i < s->m_motor->m_config.m_gearCount; i++) {
+    m_motor->m_config.ApplySetup(m_motor->m_setup, m_motor);
+    m_motor->GearTopSpeeds(buf);
+    a = (CobjetText **)m_1C;
+    for (i = 0; i < m_motor->m_config.m_gearCount; i++) {
       int *bp = buf;
-      CobjetText **c = (CobjetText **)s->m_7C;
+      CobjetText **c = (CobjetText **)m_7C;
       int o2;
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2 + i * 12;
 
       sprintf(a[k]->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x20));
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x20));
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
       sprintf(b[k]->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x21));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x21));
       sprintf(c[k]->m_letters, gMenuIntFormat, SpeedInUnits(bp[k]));
       k++;
     }
-    if (s->m_motor->m_config.m_gearCount == 5) {
+    if (m_motor->m_config.m_gearCount == 5) {
       k++;
     }
     {
       int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2;
       sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x68));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x68));
       sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x69));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x69));
     }
     k++;
     {
       int o2, k4 = k * 4;
-      CobjetText **b = (CobjetText **)(s->m_1C + 0x20);
+      CobjetText **b = (CobjetText **)(m_1C + 0x20);
 
-      row = *s->m_steppers[k]->m_var;
+      row = *m_steppers[k]->m_var;
       o2 = row * 2;
       sprintf((*(CobjetText **)((u8 *)a + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x70));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x70));
       sprintf((*(CobjetText **)((u8 *)b + k4))->m_letters, gMenuIntFormat,
-              *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x71));
+              *((u8 *)m_motor->m_config.m_parts + o2 + 0x71));
     }
     k++;
-    s->m_motor->SimAccel(s->m_speeds, 16, 2000);
+    m_motor->SimAccel(m_speeds, 16, 2000);
     best = 0;
     found = 0;
-    s->m_graphTop = 0;
-    s->m_graphBottom = 0x7FFFFFFF;
+    m_graphTop = 0;
+    m_graphBottom = 0x7FFFFFFF;
     for (k = 1999; k >= 0; k--) {
-      int v = s->m_speeds[k];
+      int v = m_speeds[k];
 
       if (best < v) {
         if (!found) {
@@ -144,20 +140,20 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
         found = 1;
       }
     }
-    switch (s->m_bankWord) {
+    switch (m_bankWord) {
     case 0:
-      s->m_graphTop = 0x6F1C7;
+      m_graphTop = 0x6F1C7;
       break;
     case 1:
-      s->m_graphTop = 0x29AAA;
+      m_graphTop = 0x29AAA;
       break;
     case 2:
-      s->m_graphTop = 0x378E3;
+      m_graphTop = 0x378E3;
       break;
     }
-    s->m_graphBottom = 0;
-    sprintf(s->m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(best));
-    s->m_recompute = 0;
+    m_graphBottom = 0;
+    sprintf(m_bestSpeed->m_letters, gMenuIntFormat, SpeedInUnits(best));
+    m_recompute = 0;
   }
 }
 
@@ -217,7 +213,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
 
 void MenuBdVitesseHandle(Scene *o) {
   if (o->m_page->m_data) {
-    BdVitesseUpdate((StandPage *)o->m_page->m_data, o);
+    ((StandPage *)o->m_page->m_data)->UpdateGearing(o);
   }
 }
 
@@ -365,11 +361,11 @@ char gMenuSpeedRangeFormat[] = "0 - %d %s";
 
 // A time in hundredths as seconds and hundredths, or none (its two formats
 // stored once, though it's inlined four times)
-static inline void Time69(StandPage *s, int k, int v) {
+inline void StandPage::ShowTime(int k, int v) {
   if (v) {
-    sprintf(s->m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
+    sprintf(m_2180[k]->m_letters, "%d.%02ds", v / 100, v % 100);
   } else {
-    sprintf(s->m_2180[k]->m_letters, "-.-");
+    sprintf(m_2180[k]->m_letters, "-.-");
   }
 }
 
@@ -399,15 +395,15 @@ void StandShowStats(Scene *o) {
   r->m_rangeTime /= 10;
   sprintf(s->m_2180[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 0, r->m_speed1Time);
+  s->ShowTime(0, r->m_speed1Time);
   sprintf(s->m_2180[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 1, r->m_speed2Time);
-  Time69(s, 2, r->m_dist1Time);
-  Time69(s, 3, r->m_dist2Time);
+  s->ShowTime(1, r->m_speed2Time);
+  s->ShowTime(2, r->m_dist1Time);
+  s->ShowTime(3, r->m_dist2Time);
   sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
           TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
-  Time69(s, 4, r->m_rangeTime);
+  s->ShowTime(4, r->m_rangeTime);
   // The original's format has a 0 flag a string doesn't take: called through
   // its address, which -Wall's format check doesn't follow (the same call)
   (&sprintf)(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
@@ -845,7 +841,7 @@ void MenuStartHandle(Scene *m) {
   }
 }
 
-void MenuStartDraw(void) {
+void MenuStartDraw(Scene *) {
   if (gGameCheats & 2) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
@@ -993,43 +989,44 @@ SceneAction gMenuActions[] = {
     {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
 };
 
-SceneNamed gMenuCallbacks[] = {
-    {"SRCHAMPDISP", (void *)MenuSrDisp},
-    {"SRSINGLEDISP", (void *)MenuSrDisp},
-    {"LECTUREHANDLE", (void *)MenuLectureHandle},
-    {"STANDHANDLE", (void *)MenuStandHandle},
-    {"CURVEDRAW", (void *)MenuCurveDraw},
-    {"BDVITESSEDRAW", (void *)MenuBdVitesseDraw},
-    {"BDVITESSEHANDLE", (void *)MenuBdVitesseHandle},
-    {"CONFIGURATIONHANDLE", (void *)MenuConfigurationHandle},
-    {"1ERPAGEDISP", (void *)MenuFirstPageDisp},
-    {"WORLDENDDRAW", (void *)MenuWorldEndDraw},
-    {"WORLD2ENDDRAW", (void *)MenuWorldEndDraw},
-    {"WORLDDISP", (void *)MenuWorldDisp},
-    {"MOTOSHANDLE", (void *)MenuMotosHandle},
-    {"MOTOSDRAW", (void *)MenuMotosDraw},
-    {"MOTOS2HANDLE", (void *)MenuMotosHandle},
-    {"MOTOS2DRAW", (void *)MenuMotosDraw},
-    {"SAVEDRAW", (void *)MenuSaveDraw},
-    {"SAVEHANDLE", (void *)MenuSaveHandle},
-    {"LOADDRAW", (void *)MenuLoadDraw},
-    {"LOADHANDLE", (void *)MenuLoadHandle},
-    {"SOUNDHANDLE", (void *)MenuSoundHandle},
-    {"STARTDRAW", (void *)MenuStartDraw},
-    {"STARTHANDLE", (void *)MenuStartHandle},
+SceneCallback gMenuCallbacks[] = {
+    {"SRCHAMPDISP", MenuSrDisp},
+    {"SRSINGLEDISP", MenuSrDisp},
+    {"LECTUREHANDLE", MenuLectureHandle},
+    {"STANDHANDLE", MenuStandHandle},
+    {"CURVEDRAW", MenuCurveDraw},
+    {"BDVITESSEDRAW", MenuBdVitesseDraw},
+    {"BDVITESSEHANDLE", MenuBdVitesseHandle},
+    {"CONFIGURATIONHANDLE", MenuConfigurationHandle},
+    {"1ERPAGEDISP", MenuFirstPageDisp},
+    {"WORLDENDDRAW", MenuWorldEndDraw},
+    {"WORLD2ENDDRAW", MenuWorldEndDraw},
+    {"WORLDDISP", MenuWorldDisp},
+    {"MOTOSHANDLE", MenuMotosHandle},
+    {"MOTOSDRAW", MenuMotosDraw},
+    {"MOTOS2HANDLE", MenuMotosHandle},
+    {"MOTOS2DRAW", MenuMotosDraw},
+    {"SAVEDRAW", MenuSaveDraw},
+    {"SAVEHANDLE", MenuSaveHandle},
+    {"LOADDRAW", MenuLoadDraw},
+    {"LOADHANDLE", MenuLoadHandle},
+    {"SOUNDHANDLE", MenuSoundHandle},
+    {"STARTDRAW", MenuStartDraw},
+    {"STARTHANDLE", MenuStartHandle},
 };
 
 // The option page's one-entry tables are 8 bytes, small data to GCC once
 // defined, which moves OptionBindingsInit's address loads: it reads them
 // through these unsized declarations, the tables defined after it.
 extern SceneHook gOptionHooks[];
-extern SceneNamed gOptionCallbacks[], gOptionData[];
+extern SceneCallback gOptionCallbacks[];
+extern SceneNamed gOptionData[];
 extern SceneAction gOptionActions[];
 
 // clang-format on
 
 void MenuBindingsInit(void) {
-  SceneBindings *t = (SceneBindings *)__builtin_new(0x20);
+  SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gMenuHooks;
   t->m_hookCount = 0x2C;
@@ -1043,7 +1040,7 @@ void MenuBindingsInit(void) {
 }
 
 void OptionBindingsInit(void) {
-  SceneBindings *t = (SceneBindings *)__builtin_new(0x20);
+  SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gOptionHooks;
   t->m_hookCount = 1;
@@ -1067,8 +1064,8 @@ SceneAction gOptionActions[] = {
     {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
 };
 
-SceneNamed gOptionCallbacks[] = {
-    {"OPTIONHANDLE", (void *)MenuOptionHandle},
+SceneCallback gOptionCallbacks[] = {
+    {"OPTIONHANDLE", MenuOptionHandle},
 };
 
 SceneNamed gOptionData[] = {
@@ -1078,14 +1075,14 @@ SceneNamed gOptionData[] = {
 
 void MenuBindingsFree(void) {
   if (gMenuBindings) {
-    __builtin_delete(gMenuBindings);
+    delete gMenuBindings;
     gMenuBindings = 0;
   }
 }
 
 void OptionBindingsFree(void) {
   if (gOptionBindings) {
-    __builtin_delete(gOptionBindings);
+    delete gOptionBindings;
     gOptionBindings = 0;
   }
 }
