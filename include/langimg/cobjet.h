@@ -27,7 +27,7 @@ public:
   void Set(const char *str);
   char *Get();
   // The first n characters, case folded; x is passed along unused (the
-  // name finder, CobjetListFindIndex, passes 1)
+  // name finder, CobjetList::FindIndex, passes 1)
   int Equals(const char *str, int n, int x);
 };
 
@@ -36,7 +36,7 @@ public:
   // 1: a flat 2D object (Cobjet2dVFonts); 0x10 visible this frame (drawn with
   // 2: 0x12 both); 0x40 a prim (CobjetModel::m_prim); 0x200 moved; 0x1000 its
   // child placed by CobjetInterface::m_offset; 0x20000 on the camera; 0x40000
-  // another's matrix; bits 30-31 a kind (CobjetListScaleModels)
+  // another's matrix; bits 30-31 a kind (CobjetList::ScaleModels)
   int m_flags;
 
   CNamed();
@@ -69,10 +69,10 @@ public:
   short *m_lods;      // 0x38: its levels of detail, as indices into gModels
   s8 m_lodCount;      // 0x3C
   s8 m_lod;           // the one drawn (-1: none)
-  s8 m_startSound;    // the scene's sound it starts with (CobjetStartSound)
+  s8 m_startSound;    // the scene's sound it starts with (Cobjet::StartSound)
   s8 m_sound;         // 0x3F: the one it makes (-1: none)
   CobjetTree *m_tree; // 0x40: its children (LightWave parenting)
-  s8 m_top; // 0x44: not anyone's child, drawn from CobjetListDraw (-1: not
+  s8 m_top; // 0x44: not anyone's child, drawn from CobjetList::Draw (-1: not
             // known)
   u8 m_45;
   s8 m_drawn;          // drawn this frame
@@ -84,6 +84,45 @@ public:
   Cobjet();
   virtual ~Cobjet();
   void Init();
+  // Its levels of detail (m_lods: their models' indices in gModels, m_lodCount
+  // of them, m_lod the one drawn): made room for, set from the arguments (the
+  // first not -1 chosen; a and b unused), the model of the one chosen
+  int AllocLods(int n);
+  int SetLods(int a, int b, int n, ...);
+  int *GetModel();
+  // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
+  // matrix's translation) and angles
+  void SetMatrix(MATRIX *m, int own);
+  void UseOwnMatrix();
+  void GetPosition(Vector3 *out);
+  void GetAngles(SVECTOR *out);
+  // The rotation, about x, y and z in that order (or x, z, y; or z, y, x), and
+  // the position: with none, it keeps its own (but ZYX's)
+  void SetRotationXYZ(SVECTOR *rot, Vector3 *pos);
+  void SetRotationXZY(SVECTOR *rot, Vector3 *pos);
+  void SetRotationZYX(SVECTOR *rot, Vector3 *pos);
+  // What a rule (chunk_20) rotates an object by, in 4096ths of a turn, about
+  // x, y or z: empty
+  void RotateX(int angle);
+  void RotateY(int angle);
+  void RotateZ(int angle);
+  // Its angles set (what ApplyAnim gives an animation's vector at 0x74 to):
+  // empty
+  void SetAngles(SVECTOR *v);
+  // Its tree (m_tree): the objects after it along m_next; m_top set on it and
+  // its tree (0 there), unless already set or forced
+  int CountNext();
+  void SetTop(int v, int force);
+  // Its sound in the scene's sounds (m_sound; -1 none), and the one it starts
+  // with (m_startSound)
+  void SetSound(int v);
+  void StartSound();
+  // Its animations (m_links): stopped (their m_nextKey cleared) or restarted,
+  // of a type (-1: all); one applied (the object being animated in
+  // gCobjetAnimated)
+  void StopAnims(int id);
+  void RestartAnims(int id);
+  int ApplyAnim(CanimMove *e);
 };
 
 // An object with a model to draw: Cobjet's subclasses' first fields
@@ -91,6 +130,13 @@ class CobjetModel : public Cobjet {
 public:
   int m_texture; // the texture page, or 0 for the prim's own?
   int *m_prim;   // 0x58: flags (& 7: its kind), then the page
+
+  // Drawn: its model (its level of detail from its distance to the camera) or
+  // its prim, and it with its tree (its matrix on the matrix stack): whether
+  // it was drawn
+  void DrawModel(MATRIX *m);
+  void DrawPrim(MATRIX *m);
+  int DrawTree(MATRIX *parent, int hidden);
 };
 
 // The class table's (chunks 27-28) subclasses whose vtable has one entry,
@@ -105,12 +151,16 @@ public:
   int m_lensAngle; // the lens's angle (chunk_21 scales it by 326 / 4096)
   int m_58;        // no use as a field (only its place in the struct)
   int m_target;    // 0x5C: the object it looks at (-1: none)
+
+  CobjetCameraMotion();
 };
 
 // A scene's light (0x58 bytes)
 class CobjetLightMotion : public Cobjet {
 public:
   int m_54; // -1 when made
+
+  CobjetLightMotion();
 };
 
 // A menu's object put in front of another in the tree (0x74 bytes, chunk_19):
@@ -123,6 +173,9 @@ public:
   CobjetTree m_ownTree; // 0x60: the tree it starts with
   Vector3
       m_offset; // 0x68: with flag 0x1000, added to its child's child's position
+
+  CobjetInterface();
+  virtual ~CobjetInterface(); // its tree freed
 };
 
 // What a text object draws (CobjetVFonts::m_text, Cobjet2dVFonts::m_text): a
@@ -172,12 +225,19 @@ public:
   void *m_vtable;     // 0x08
   int m_colour;       // 0x0C
   CobjetText *m_text; // 0x10
+
+  void Draw();
 };
 
 // The models (mesh.h's Model, as ints: ModelDraw takes them so) and how many
 struct ModelTable {
   int **m_items;
   int m_count;
+
+  // chunk_58's: each model's Z averages' scale factors (m_zsf3, m_zsf4) from
+  // its m_08 and a distance: far, or farCells for a mesh drawn by cells (the
+  // frustum's far distances)
+  void SetZScales(int far, int farCells);
 };
 
 // A list of objects (a scene's?)
@@ -187,6 +247,29 @@ struct CobjetList {
   int m_count;
   int m_0C;    // no use as a field (only its place in the struct)
   int m_drawn; // 0x10: how many were drawn this frame
+
+  // Its objects from start, n of them, drawn
+  void Draw(int start, int n);
+  // A list of objects: an object put in slot i or deleted from it, found by
+  // its name (at most len characters, case folded; -1: all of it), the first
+  // free slot, the object whose tree has child as its first child (*first 1)
+  // or next, the flags of from..to set and cleared, the m_44 of its tops set
+  // again, its models' textures resolved, and its models' scales (of the kind)
+  int Set(int i, Cobjet *o);
+  void DeleteAt(int i);
+  Cobjet *Find(const char *name, int len);
+  int FindIndex(const char *name, int len);
+  int FreeSlot();
+  Cobjet *FindParent(Cobjet *child, int *first);
+  int FindParentIndex(Cobjet *child, int *first);
+  void SetFlags(int set, int clear, int from, int to);
+  void FindTops();
+  void ResolveTextures();
+  void ScaleModels(struct CobjetPartList *parts, int a, int b, int kind);
+  // g put in the tree in front of c (c becomes its first child), and taken
+  // out again
+  void InsertInterface(CobjetInterface *g, Cobjet *c);
+  void RemoveInterface(CobjetInterface *g);
 };
 
 // A model part
@@ -202,9 +285,11 @@ struct CobjetPartList {
   int m_count;
 };
 
-// Cobjet's constructor and destructor, and its subclasses', as plain functions
-// on the object (the subclasses' set the vtable pointer, Cobjet + 0x50,
-// themselves), under their mangled names
+// Cobjet's constructor and destructor by their symbols, for the subclasses'
+// plain ones (which set the vtable pointer, Cobjet + 0x50, themselves): the
+// class table's texts' and HUD objects' constructors were inlined in each file
+// that makes them, which also has its own copy of their vtables and
+// destructors (modulemenu.cpp's _27s), so they stay plain
 Cobjet *CobjetInit(Cobjet *o) __asm__("__6Cobjet");
 // The vtable pointer of a Cobjet or a subclass's (GCC's, which the class
 // declares by being virtual), read or set as a field
@@ -212,23 +297,12 @@ Cobjet *CobjetInit(Cobjet *o) __asm__("__6Cobjet");
 void CobjetDelete(Cobjet *o, int flags) __asm__("_._6Cobjet");
 
 extern "C" {
-// Their vtables: one entry each, the destructor
-extern int gCobjetInterfaceVtable[] __asm__("_vt.15CobjetInterface");
-extern int gCobjetCameraMotionVtable[] __asm__("_vt.18CobjetCameraMotion");
-extern int gCobjetLightMotionVtable[] __asm__("_vt.17CobjetLightMotion");
-CobjetCameraMotion *
-CobjetCameraMotionInit(CobjetCameraMotion *o) __asm__("__18CobjetCameraMotion");
+// CobjetCameraMotion's and CobjetLightMotion's destructors, plain functions:
+// they don't store their vtables, as GCC's would (their constructors are real)
 void CobjetCameraMotionDelete(CobjetCameraMotion *o,
                               int flags) __asm__("_._18CobjetCameraMotion");
-CobjetLightMotion *
-CobjetLightMotionInit(CobjetLightMotion *o) __asm__("__17CobjetLightMotion");
 void CobjetLightMotionDelete(CobjetLightMotion *o,
                              int flags) __asm__("_._17CobjetLightMotion");
-// Its tree a CobjetTree of its own
-CobjetInterface *
-CobjetInterfaceInit(CobjetInterface *o) __asm__("__15CobjetInterface");
-void CobjetInterfaceDelete(CobjetInterface *o,
-                           int flags) __asm__("_._15CobjetInterface");
 // The class table's texts and HUD objects: their vtables (one entry, the
 // destructor; chunk_28 takes them from a made object) and destructors
 extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
@@ -240,42 +314,12 @@ void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
 // Its base's vtable (at 0x08) set, as that base's destructor does
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
                           int flags) __asm__("_._14Cobjet2dVFonts");
-// Put in the list's tree in front of c (c becomes its first child), and taken
-// out again
-void CobjetInterfaceInsert(CobjetList *l, CobjetInterface *g, Cobjet *c);
-void CobjetInterfaceRemove(CobjetList *l, CobjetInterface *g);
 
-// An object's levels of detail (m_38: their models' indices in gModels, m_3C
-// of them, m_3D the one drawn): made room for, set from the arguments (the
-// first not -1 chosen; a and b unused), the model of the one chosen
-int CobjetAllocLods(Cobjet *o, int n);
-int CobjetSetLods(Cobjet *o, int a, int b, int n, ...);
-int *CobjetGetModel(Cobjet *o);
-
-// Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
-// matrix's translation) and angles
-void CobjetSetMatrix(Cobjet *o, MATRIX *m, int own);
-void CobjetUseOwnMatrix(Cobjet *o);
-void CobjetGetPosition(Cobjet *o, Vector3 *out);
-void CobjetGetAngles(Cobjet *o, SVECTOR *out);
-// The rotation, about x, y and z in that order (or x, z, y; or z, y, x), and
-// the position: with none, it keeps its own (but ZYX's)
-void CobjetSetRotationXYZ(Cobjet *o, SVECTOR *rot, Vector3 *pos);
-void CobjetSetRotationXZY(Cobjet *o, SVECTOR *rot, Vector3 *pos);
-void CobjetSetRotationZYX(Cobjet *o, SVECTOR *rot, Vector3 *pos);
 void MatRotationSV(MATRIX *m,
                    SVECTOR *rot); // MatRotation from an SVECTOR's angles
-// What a rule (chunk_20) rotates an object by, in 4096ths of a turn, about x, y
-// or z: empty
-void CobjetRotateX(Cobjet *o, int angle);
-void CobjetRotateY(Cobjet *o, int angle);
-void CobjetRotateZ(Cobjet *o, int angle);
-// The object's angles set (what CobjetApplyAnim gives an animation's vector at
-// 0x74 to): empty
-void CobjetSetAngles(Cobjet *o, SVECTOR *v);
 
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
-// oldest overwritten
+// oldest overwritten; its functions are the cache's (plain), the object its key
 extern Cobjet *gCobjetAngleObjects[10]; // objects whose angles are cached
 extern SVECTOR gCobjetAngles[10];       // and their angles
 extern int gCobjetAngleLast;            // the cache's last entry
@@ -290,26 +334,14 @@ void CobjetAnglesClear(void);
 void CobjetAnglesCache(Cobjet *o, SVECTOR *v);
 int CobjetAnglesCached(Cobjet *o, SVECTOR *out); // 0 if not there
 
-// Its tree (m_40): the objects after it along m_next; m_44 set on it and its
-// tree (0 there), unless already set or forced
-int CobjetCountNext(Cobjet *o);
-void CobjetSetTop(Cobjet *o, int v, int force);
-
-// Its sound in the scene's sounds (m_3F; -1 none), and the one it starts with
-// (m_3E)
-void CobjetSetSound(Cobjet *o, int v);
-void CobjetStartSound(Cobjet *o);
+// The scene's sounds of an object (scenesound.cpp's)
 void SceneSoundStart(Cobjet *o);
 void SceneSoundStop(Cobjet *o);
 
-// Its animations (m_links: indices into gCobjetAnims): stopped (their m_nextKey
-// cleared) or restarted, of a type (-1: all); one applied (the object being
-// animated in gCobjetAnimated)
+// The animations (Cobjet::m_links: indices into it) and the object being
+// animated (Cobjet::ApplyAnim)
 extern CanimTable *gCobjetAnims;
 extern Cobjet *gCobjetAnimated;
-void CobjetStopAnims(Cobjet *o, int id);
-void CobjetRestartAnims(Cobjet *o, int id);
-int CobjetApplyAnim(Cobjet *o, CanimMove *e);
 
 // Drawing: the object's model (its level of detail from its distance to the
 // camera) or its prim, the object and its tree (its matrix on the matrix
@@ -322,19 +354,11 @@ extern ModelTable *gModels;
 // (chunk_03's FrustumSetView), as a CobjetList *; the modules keep and put it
 // back (module.h's CModuleKeep m_74) but nothing sets it but to 0
 extern int gFarScaledObjects;
-void CobjetDrawModel(CobjetModel *o, MATRIX *m);
-void CobjetDrawPrim(CobjetModel *o, MATRIX *m);
-int CobjetDrawTree(CobjetModel *o, MATRIX *parent,
-                   int hidden); // whether it was drawn
-void CobjetListDraw(CobjetList *l, int start, int n);
+// Where an object is on screen: plain, the object being its second argument
 void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy);
 void ModelDraw(int *model, MATRIX *m);
 void ModelDrawSprite(int *model, MATRIX *m);
 void ModelDrawCopies(int *model, MATRIX *m);
-// chunk_58's: each model's Z averages' scale factors (m_zsf3, m_zsf4) from its
-// m_08 and a distance: far, or farCells for a mesh drawn by cells (the
-// frustum's far distances)
-void ModelTableSetZScales(ModelTable *t, int far, int farCells);
 // A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of
@@ -342,25 +366,6 @@ void ModelTableSetZScales(ModelTable *t, int far, int farCells);
 void CobjetTextDrawLetters(int *prim, int page, int x, int y);
 void CobjetTextDrawItem(int *prim, int page, int x, int y);
 int CobjetTextAlign(int *item);
-void Cobjet2dVFontsDraw(Cobjet2dVFonts *o);
-
-// A list of objects: an object put in slot i or deleted from it, found by
-// its name (at most len characters, case folded; -1: all of it), the first
-// free slot, the object whose tree has child as its first child (*first 1)
-// or next, the flags of from..to set and cleared, the m_44 of its tops set
-// again, its models' textures resolved, and its models' scales (of the kind)
-int CobjetListSet(CobjetList *l, int i, Cobjet *o);
-void CobjetListDelete(CobjetList *l, int i);
-Cobjet *CobjetListFind(CobjetList *l, const char *name, int len);
-int CobjetListFindIndex(CobjetList *l, const char *name, int len);
-int CobjetListFreeSlot(CobjetList *l);
-Cobjet *CobjetListFindParent(CobjetList *l, Cobjet *child, int *first);
-int CobjetListFindParentIndex(CobjetList *l, Cobjet *child, int *first);
-void CobjetListSetFlags(CobjetList *l, int set, int clear, int from, int to);
-void CobjetListFindTops(CobjetList *l);
-void CobjetListResolveTextures(CobjetList *l);
-void CobjetListScaleModels(CobjetList *l, CobjetPartList *parts, int a, int b,
-                           int kind);
 }
 
 #endif

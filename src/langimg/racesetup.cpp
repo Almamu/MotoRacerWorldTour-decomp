@@ -107,10 +107,11 @@ int func_80044D0C__ret(CModuleMr3 *o,
 // each, the tables declared small so each address is one `la`, the bikes'
 // loop's first bike read before `n = 0; i = 0;`, the off loop's offset written
 // `n * 0x330`, two do-whiles that weigh registers in global alloc (around the
-// m_1E39 block and the ghost's CobjetListSet), and the name loop's `m = 0` set
-// inside `if (x)`. Set before the test, the beqz's delay slot is filled from
-// before it (fill_simple_delay_slots), which leaves a (use) marker for `m`'s
-// $a1; reorg's liveness then counts $a1 live after the TrackHasGates loop,
+// m_1E39 block and the ghost's CobjetList::Set), and the name loop's `m = 0`
+// set inside `if (x)`. Set before the test, the beqz's delay slot is filled
+// from before it (fill_simple_delay_slots), which leaves a (use) marker for
+// `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates
+// loop,
 
 void RaceLoadSounds(void) {
   SfxLoadRace(RaceTrackKind(gGameTrack), gGameBike, gGameTrack);
@@ -510,7 +511,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
 
     name = gMr3CurMotoXItem_38;
     name.m_00[9] = '1' + i;
-    x = CobjetListFind((CobjetList *)m_objects, (const char *)&name, 10);
+    x = ((CobjetList *)m_objects)->Find((const char *)&name, 10);
     if (x) {
       RaceEntry *b;
 
@@ -522,7 +523,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
         m = BIKE38(b);
       }
       if (m) {
-        CobjetSetMatrix((Cobjet *)x, m->m_matp, 0);
+        ((Cobjet *)x)->SetMatrix(m->m_matp, 0);
       }
     }
   }
@@ -589,22 +590,21 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
                 0);
   }
   TrackGroupAi(m_track, this);
-  m_freeSlot = CobjetListFreeSlot((CobjetList *)m_objects);
+  m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
   {
     RaceEntry *b = m_race->m_entries;
 
     for (int i = 0; i < 5; i++, b++) {
       if (b->m_bike) {
-        CobjetListSet((CobjetList *)m_objects, m_freeSlot, (Cobjet *)b->m_bike);
-        m_freeSlot = CobjetListFreeSlot((CobjetList *)m_objects);
+        ((CobjetList *)m_objects)->Set(m_freeSlot, (Cobjet *)b->m_bike);
+        m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
       }
     }
   }
   if (m_race->m_ghostBike) {
     do {
-      CobjetListSet((CobjetList *)m_objects, m_freeSlot,
-                    (Cobjet *)m_race->m_ghostBike);
-      m_freeSlot = CobjetListFreeSlot((CobjetList *)m_objects);
+      ((CobjetList *)m_objects)->Set(m_freeSlot, (Cobjet *)m_race->m_ghostBike);
+      m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
     } while (0);
   }
   {

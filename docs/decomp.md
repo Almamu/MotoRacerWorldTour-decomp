@@ -611,7 +611,7 @@ header (the older chunks still have many, each with its comment):
 | Where | Name | For |
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
-| `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionInit`, `CobjetCameraMotionDelete`, `gCobjetCameraMotionVtable`, and the same for `CobjetLightMotion` and `CobjetInterface` | `Cobjet`'s constructor and destructor as plain functions (`__6Cobjet`, `_._6Cobjet`), for the subclasses' constructors and destructors, which are plain functions on their classes under their mangled names (`__18CobjetCameraMotion`, `_._18CobjetCameraMotion`, `_vt.18CobjetCameraMotion`; `__17CobjetLightMotion`...; `__15CobjetInterface`...) |
+| `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionDelete`, `CobjetLightMotionDelete` | `Cobjet`'s constructor and destructor by their symbols (`__6Cobjet`, `_._6Cobjet`), for the plain constructors the class table's texts and HUD objects had inlined (each file making one has its own copy of their vtable and destructor); CobjetCameraMotion's and CobjetLightMotion's destructors, plain functions under their mangled names (`_._18CobjetCameraMotion`, `_._17CobjetLightMotion`) as they don't store their vtables, which GCC's would |
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFaceHeight` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | gamemenu.cpp | `CModuleDtor24` | `CModule`'s destructor by its symbol, for `CModuleKeepDelete`, the out-of-line copy of `CModuleKeep`'s inline destructor its vtable names |

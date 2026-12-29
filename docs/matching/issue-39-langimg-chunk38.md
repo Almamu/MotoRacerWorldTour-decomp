@@ -289,7 +289,7 @@ found and moving the priorities instead:
 - The bikes' loop written `e = Bike38At(...); n = 0; i = 0; motor =
   BIKE38(e)->m_motor;` and no do-while around the ghost's CModuleMr3::SetupBike
   (both shapes from D5c), then a `do { } while (0)` around the ghost's
-  CobjetListSet and CobjetListFreeSlot: `o`'s five references there
+  CobjetList::Set and CobjetList::FreeSlot: `o`'s five references there
   count twice, 89 to 94 over 918 insns, so `o` (0.614) ranks above the
   bikes' loop's counter (0.609) and keeps `$s2`. 111 to 32. Do-whiles
   around other uses of `o` (TrackGroupAi, CModuleMr3::RaceInit, CModuleMr3::CountEntries)

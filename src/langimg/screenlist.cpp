@@ -391,13 +391,13 @@ void func_8008788C(Mr3Static *s, int f) {
 // k gives p $v1, and k = p; k *= b; in the then-arm keeps GCC's jump pass
 // from turning the if/else into k = p * a; if (...) k = p * b; (it does when
 // both arms are k = p * x;).
-void ModelTableSetZScales(ModelTable *s, int a, int b) {
+void ModelTable::SetZScales(int a, int b) {
   int i;
 
-  if (s->m_items && s->m_count > 0) {
+  if (m_items && m_count > 0) {
     i = 0;
     do {
-      Model *v = (Model *)s->m_items[i];
+      Model *v = (Model *)m_items[i];
 
       if (v && v->m_mesh) {
         int p = v->m_scale >> 8;
@@ -419,11 +419,11 @@ void ModelTableSetZScales(ModelTable *s, int a, int b) {
             // quotient $a1; the weight is what the constant needs.
             register int q asm("$4") = 0x8000000 / k;
 
-            ((Model *)s->m_items[i])->m_zsf4 = q;
+            ((Model *)m_items[i])->m_zsf4 = q;
           } while (0);
         } while (0);
       }
-    } while (++i < s->m_count);
+    } while (++i < m_count);
   }
 }
 

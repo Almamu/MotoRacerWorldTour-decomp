@@ -266,7 +266,7 @@ void CModuleMr3::MarkObjects() {
   for (; n; n--) {
     Cobjet *e = *p++;
     if (e && (e->m_flags & 0xE) == 2) {
-      Model *x = (Model *)CobjetGetModel(e);
+      Model *x = (Model *)e->GetModel();
       if (x) {
         ModelMesh *y = x->m_mesh;
         v = e->m_pos;
@@ -379,8 +379,8 @@ void CModuleMr3::DrawView(int i) {
   if ((f >> 1) & 1) {
     Vector3 v;
 
-    CobjetGetPosition((Cobjet *)RaceEntryAt33(m_race, m_playerEntry[i])->m_bike,
-                      &v);
+    ((Cobjet *)RaceEntryAt33(m_race, m_playerEntry[i])->m_bike)
+        ->GetPosition(&v);
     SpadStackCall((void *)BackdropDraw, m_backdrop, i, 0);
   }
 }

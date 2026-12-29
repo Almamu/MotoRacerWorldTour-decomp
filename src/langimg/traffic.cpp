@@ -1144,7 +1144,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
     TrafficCar *e = &p->m_cars[i];
 
     if (e->m_flags & 1) {
-      u8 *ref = (u8 *)((Model *)CobjetGetModel(e->m_body))->m_mesh;
+      u8 *ref = (u8 *)((Model *)e->m_body->GetModel())->m_mesh;
       Vector3 pos, d1, d2;
       MATRIX mat;
       Vector3 v, dir;

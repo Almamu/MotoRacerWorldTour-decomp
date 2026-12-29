@@ -352,7 +352,7 @@ struct RaceSettings {
   // the line ahead; else at lap -1, behind it, and the race is a lap longer:
   // Laps37); cleared for track 2 in race kind 2
   int m_gridLap;
-  int m_modelFarFlagged; // ModelTableSetZScales' far for meshes of flag 2
+  int m_modelFarFlagged; // ModelTable::SetZScales' far for meshes of flag 2
   // The views' frustums (FrustumSetup's a to e), by the screens' layout: the
   // far and near distances, the close distance, the field of view in
   // degrees (also the backdrop's), and the eye's half-width

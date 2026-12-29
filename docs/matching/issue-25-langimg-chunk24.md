@@ -16,7 +16,7 @@ vtable at 0x68):
   compared by name with four and passed to the screen it fills
   (`CModuleGameMenu::FillScore`);
 - screens filled per racer (`sprintf`'s names `gGameMenuNameItemFormat`, `gGameMenuNumberItemFormat`,
-  `gGameMenuScoreItemFormat`, `gGameMenuOvItemFormat`, and `CobjetListFind` for the entries):
+  `gGameMenuScoreItemFormat`, `gGameMenuOvItemFormat`, and `CobjetList::Find` for the entries):
   three-letter names from the run's slots at 0x1E3C (`CModuleGameMenu::FillTop5`),
   the lines for the run's bikes by place (`CModuleGameMenu::FillChamp`,
   `CModuleGameMenu::FillEndRace`: their names, place, time from `TimeSplit` or a

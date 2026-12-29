@@ -1069,7 +1069,7 @@ expands it. ASPSX 2.79 adds divide-by-zero and overflow checks (`bnez`,
 game's own code has them. The sound engine's division has none: a bare
 `div $0,...` and `mflo`. `tools/maspsx_plus.py --div-no-checks` produces
 that, for `lib/sound` (`SndVolumeAt`) and the game's C helpers in
-chunk_02b (`CobjetListScaleModels`). That assembler also treated
+chunk_02b (`CobjetList::ScaleModels`). That assembler also treated
 `mflo` like a load: the next instruction that reads its register gets a
 `nop` in front of it, even past a label (in `SndVolumeAt` a branch lands
 on that `nop`); `--div-no-checks` adds it too (`SndNoteChainLength`).
@@ -1213,7 +1213,7 @@ the top block took the original's place.
   load from a pointer above a store to a global (they may alias), so a
   field the original reads before a store was read first in the source:
   `gEnvMapTexture = o->m_54;` before `gEnvMapIndex = -1;`, the two stores then
-  scheduled in either order (`CobjetDrawModel`).
+  scheduled in either order (`CobjetModel::DrawModel`).
 - **A load sched1 sinks below stores it doesn't depend on: one set.**
   sched1 (egcs 1.1.2's sched.c, backward) gives an insn that sets a
   register live after it and set only once in the function
@@ -2267,7 +2267,7 @@ at the cost of a second test.
   test of its own: chunk_57's `DashboardShow` has `if (b->m_2E8) { warn
   = 1; if ((t & 7) < 3) warn = 0; }` (`slti`, `sltiu $s3, $v0, 1`), and
   every expression form (`!(a < b)`, `== 0`, `^ 1`, `?:`) gave `xori`.
-  The same for a single flag bit: chunk_02d's `CobjetDrawTree` has `and
+  The same for a single flag bit: chunk_02d's `CobjetModel::DrawTree` has `and
   $v0, $s3, 0x2000000; sltiu $a1, $v0, 1` after `vis = 0;` and three
   tests. `vis = !(flags & 0x2000000);` gave `srl`, `xori`, `andi`, and
   `if (!(flags & 0x2000000)) vis = 1;` gave the `sltiu` (the store-flag
@@ -3008,10 +3008,10 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   count on entry and its exit condition at the end, `top: if (j < n) {
   ...; j++; if (o->m_3D == -1) goto top; }`, is a `goto`: a `while` with a
   `break`, a `for` with both tests and a `do` were 27 to 48 instructions
-  off (`CobjetSetLods`).
+  off (`Cobjet::SetLods`).
 - **A `goto` loop isn't a loop to the loop pass.** It hoists nothing out
   of one. Constants the original keeps in registers across such a loop are
-  locals set before the label (`CobjetListFreeSlot`, `CobjetListFindParentIndex`).
+  locals set before the label (`CobjetList::FreeSlot`, `CobjetList::FindParentIndex`).
 - **A multiply or divide by a constant done in a register.** When the
   original multiplies by a constant with `mult` (`addiu $a2, $zero, 0xB33;
   mult $a1, $a2`) or divides with `div` by a register holding 500, where
@@ -3045,7 +3045,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   used again kept the load where a plain unused read was deleted.
 - **A constant compared with a variable.** A `switch`'s case values are
   literals and stay in the loop; compared with a loop-local constant
-  (`kind == two`) the `2` is hoisted with the others (`CobjetListResolveTextures`).
+  (`kind == two`) the `2` is hoisted with the others (`CobjetList::ResolveTextures`).
 - **Hoisted in order of first use.** The loop pass hoists a loop's
   constants in the order its statements first use them; a loop-local
   constant declared in the innermost block, where it's used, lands in
@@ -3721,7 +3721,7 @@ shows what was rolled.
   `(x << 13) + (x << 12)` in the original is `x * 0x3000`, but GCC
   expands `x * 0x3000` as `(x * 3) << 12` and the two written shifts pick
   other registers. `(x << 12) * 3` gives the original's code (chunk_02b's
-  `CobjetDrawModel`, 20 off to 0): the `* 3` expanded as a shift and an add
+  `CobjetModel::DrawModel`, 20 off to 0): the `* 3` expanded as a shift and an add
   of the shifted value.
 - **A constant loaded twice: the store last.** When the original loads the
   same constant twice, once for a field and once for the result
@@ -3871,7 +3871,7 @@ shows what was rolled.
 - **An inline function and egcs's global CSE.** 2.91.66 runs a global
   CSE with partial redundancy elimination (`-fgcse`): a field read before
   a branch and again after it can be loaded once before the branch and
-  reloaded only in the branch that makes a call. `CobjetDrawModel` reads
+  reloaded only in the branch that makes a call. `CobjetModel::DrawModel` reads
   `m_3C` that way when the distance is an inline function (`CameraLod`)
   and the caller tests `o->m_3C` before and after; written in place, the
   load wasn't shared. The inline's result went through one more register
@@ -3900,7 +3900,7 @@ shows what was rolled.
   `CobjetMotoHumain::PitchStep`).
 - **A multiplication written as shifts.** `x * 0x3000` is `(x * 3) << 12`
   to GCC; the original's `(x << 12) + (x << 13)` (and `<< 14`, `<< 15`
-  for `0xC000`) is written so (`CobjetDrawModel`, `CobjetDrawPrim`).
+  for `0xC000`) is written so (`CobjetModel::DrawModel`, `CobjetModel::DrawPrim`).
 - **A `mult` by a constant: the constant in a local.** chunk_33's
   `CModuleMr3::DrawCrouch` multiplies by 0xB33 with `li` and `mult`; `x * 0xB33`
   became shifts and adds, `sc = 0xB33; ... x * sc` a `mult` (the function
@@ -3937,8 +3937,8 @@ shows what was rolled.
   own statement (`a = MULSHIFT(...); a <<= 4;`, the permuter's find) then
   matched.
 - **`do { } while (0)` around statements.** Twice the permuter's whole
-  fix: around `i = 0` before a loop (`CobjetListFreeSlot`, its order against
-  the loads) and around a loop's body (`CobjetListResolveTextures`, its registers: the
+  fix: around `i = 0` before a loop (`CobjetList::FreeSlot`, its order against
+  the loads) and around a loop's body (`CobjetList::ResolveTextures`, its registers: the
   statements inside count as one loop deeper). chunk_38 (was chunk_39) has two more:
   around a search loop written with `goto`s (`BikeControls::FindKey`), where it
   keeps the counter live on the found path (GCC then undoes the `i--` it
@@ -3977,7 +3977,7 @@ shows what was rolled.
 - **A second pointer against cross-jumping.** Two identical statement
   runs that end at the same label are merged into one; the original's
   separate copies came from a second pointer for the loop
-  (`CobjetListFindIndex`).
+  (`CobjetList::FindIndex`).
 - **A clamp cross-jumped into another: the same types.** chunk_10's
   `CobjetMotoHumain::ClutchStep` clamps a `short` field in two branches, and the
   original merges the first clamp into the last. With the first written
@@ -3993,11 +3993,11 @@ shows what was rolled.
   inlines a lookup eight times; passed a local `t = &s->m_74`, GCC kept
   one copy of the address where the original keeps two (in `$s1` and
   `$s3`); written `&s->m_74` at each call, it matches.
-- **A value tested twice, a field read again.** `Cobjet2dVFontsDraw` keeps the
+- **A value tested twice, a field read again.** `Cobjet2dVFonts::Draw` keeps the
   prim in `$a0` and a copy in `$a2` for its second call: `page = prim[1];
   if (o->m_page) page = o->m_page ? o->m_page : prim[1];` and the calls
   taking `o->m_prim` again, not `prim` (found by the permuter; each half
-  alone doesn't). The same brought `CobjetDrawPrim` from 94 to 42.
+  alone doesn't). The same brought `CobjetModel::DrawPrim` from 94 to 42.
 - **A test repeated after its own branch: a ternary, then an `||`.**
   When the original tests a flag (`beqz` with one value in its slot) and
   right after tests it again (`bnez` with the other value), the value was
@@ -4435,7 +4435,7 @@ D71d).
   off). It went the other way too: chunk_02c was cut out of the unsplit
   Cobjet file for this, and the file joined again when its three functions
   that only matched unsplit (`CobjetAnglesClear`, `CobjetAnglesCached`,
-  `CobjetDrawTree`, an entry of the cache's tables and of the matrix stack
+  `CobjetModel::DrawTree`, an entry of the cache's tables and of the matrix stack
   each) were written through such declarations (cobjet.h's
   `gCobjetAngleObjectsSmall`, `gCobjetAnglesSmall`, `gCobjetMatrixStackSmall`):
   split, the whole file matches as one object.
@@ -4482,7 +4482,7 @@ D71d).
   after it doesn't (`SndWorldLoadBank`).
 - **Declaration order sets stack slots.** GCC 2.91.66 gives locals stack
   slots in their declaration order, so two locals swapped in the frame are
-  declared the other way round: `CobjetGetAngles`'s `b`, then `a`.
+  declared the other way round: `Cobjet::GetAngles`'s `b`, then `a`.
   The same for spilled registers: chunk_62's `IkSolveTwoBones` spills
   eight locals through `$t2`, at 0x10 to 0x2C in the order they're
   declared (the base's three coordinates, the child, the offset's three,
@@ -4512,12 +4512,12 @@ D71d).
   is why group D3b's try didn't move). Then two register pins matched it.
 - **Locals in separate blocks share slots.** Variables declared in two
   sibling blocks can get the same stack slot; the original's frame shows
-  where: `CobjetDrawTree`'s matrix and its two vectors, both at `0x10`.
+  where: `CobjetModel::DrawTree`'s matrix and its two vectors, both at `0x10`.
   Declared at function level they need a bigger frame.
 - **A slot held below a later block: declare it mid-block.** In C++ a
   declaration in the middle of a block gets its slot there, after the
   statements above it have used and freed theirs, and keeps it to the
-  block's end. chunk_02d's `CobjetDrawTree` reuses 0x10-0x2F for its matrix
+  block's end. chunk_02d's `CobjetModel::DrawTree` reuses 0x10-0x2F for its matrix
   products and the camera's vectors, then has the draw's copy vector at
   0x10 and the child's offset vector at 0x20 still taken when the child
   block's saved matrix and position go to 0x30 and 0x50 (here the matrix
@@ -4546,7 +4546,7 @@ D71d).
   copy taking pointers that reads all three into locals before its stores
   (`VSet02d(&o->m_pos, &v)`). A plain struct copy is a `lw`/`sw` block
   through `$t1`-`$t3`; the inline's copy with the reads interleaved with
-  the stores was worse (chunk_02d's `CobjetDrawTree`).
+  the stores was worse (chunk_02d's `CobjetModel::DrawTree`).
 - **Which blocks free their slots (C++, GCC 2.91.66).** A block's locals
   are freed at the end of an `if` statement (its body's locals are free
   for the statements after it) or of a block at the function's top level,
@@ -5733,7 +5733,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   (`if (s->m_state)`) GCC makes it an `andi`; read into a local first
   (`int st = s->m_state; if (st)`) it extracts with shifts and tests that,
   as the original does (`SeqSetStep`, `SeqStep`;
-  `CobjetApplyAnim` still has the shifts written by hand).
+  `Cobjet::ApplyAnim` still has the shifts written by hand).
 - **Signed compares need signed types.** `slti` vs `sltiu`: the movie
   loop's frame counter is compared as `(int)gMovieFrame > 60`.
 - **A struct for data read from a file.** The movie loop reads the DPS
@@ -5909,7 +5909,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **Variadic functions, PsyQ's way.** `include/stdarg.h` is PsyQ's:
   `va_start` takes the address of the last named argument, which keeps
   the named arguments in their stack slots as the original does. GCC's own
-  (`__builtin_next_arg`) didn't (`CobjetSetLods`).
+  (`__builtin_next_arg`) didn't (`Cobjet::SetLods`).
 - **A function may take more than its body uses.** `CName::Equals`
   matched with one parameter, but it passes `$a2` and `$a3` on to its
   callee untouched, and a caller sets both: its real signature has them
@@ -6190,7 +6190,7 @@ tried=[9,16) -> $a0`. The tried range is the widened life above: egcs
 1.1.2 (2.91.66) stretches it by 3 halves at each end, 2.95.2 by 2, and
 only when nothing is free for that range does it retry the real life.
 Group D7's readings:
-- chunk_59's `ModelTableSetZScales`: a division's unused remainder (refs 4
+- chunk_59's `ModelTable::SetZScales`: a division's unused remainder (refs 4
   over 1 half: 80000) outranks its quotient (8 over 10), and the
   quotient's register is the one the remainder leaves. The first
   division's remainder takes `$v0` for halves [5,12), the address of
@@ -6556,7 +6556,7 @@ alloc ranked `w` (the original's `$fp`) over `ed` (group D71d).
 **A `do { } while (0)` that adds an instruction: look at what it holds
 back.** The greedy sweeps rank by aligned count, so a `do` that costs an
 instruction can win there and wreck the positional count. chunk_02d's
-`CobjetDrawPrim` went 40 to 22 aligned and 42 to 94 by position with a `do`
+`CobjetModel::DrawPrim` went 40 to 22 aligned and 42 to 94 by position with a `do`
 around `GTE_SET_ZSF`: the translation's three reads after it were loaded
 and shifted one by one (`lw; nop; sra`) where the original loads all
 three first. Moving the three reads into the same `do` (after the ctc2s)
@@ -6576,7 +6576,7 @@ reads (`cx`, the OT, the prim pointer) inside the same `do` gave the
 original's length and registers (153 by position, 104 aligned; group 1z).
 
 **A pointer into a struct that takes the struct's register: read the
-first word through the struct.** chunk_02d's `CobjetDrawPrim` takes `a =
+first word through the struct.** chunk_02d's `CobjetModel::DrawPrim` takes `a =
 m->t` and `b = c->m_view.t` for a difference; the original loads `a[0]`
 as `0x14($s0)` and only then `addiu $s0, $s0, 0x14`, so `a` reuses `m`'s
 saved register (and `b` `c`'s). `long x = m->t[0]; a = m->t; x -=
@@ -6620,7 +6620,7 @@ lists up where the registers agree. A temporary has no name, and the
 tool says so when `-g` changed the allocation (it didn't in the chunks
 tried).
 
-The workflow that took chunk_59's `ModelTableSetZScales` from 10
+The workflow that took chunk_59's `ModelTable::SetZScales` from 10
 to 2 off, one register at a time:
 
 1. Find the two pseudos that are swapped: match the differing instructions
@@ -6639,7 +6639,7 @@ to 2 off, one register at a time:
 Where a `do { } while (0)` goes matters as much as having one: it weighs
 only the statements inside it. A script that wraps every run of
 consecutive statements in one, two and three nested `do`s and compiles
-each is quick (`ModelTableSetZScales`: 4 statements, 30 variants, from 26 off
+each is quick (`ModelTable::SetZScales`: 4 statements, 30 variants, from 26 off
 to 2 with both `do`s around the last three, 20 to 37 with the second
 division left out).
 
@@ -6796,7 +6796,7 @@ Local alloc counts things the source doesn't show: a division's unused
 remainder (`divmodsi4` sets both) is a pseudo with one reference and a
 one-insn life, so its priority beats a quotient used once or twice
 further down, and it takes the register the quotient wants
-(`ModelTableSetZScales`'s last 2 off).
+(`ModelTable::SetZScales`'s last 2 off).
 
 The same count works the other way for a constant stored several times:
 grouped, its stores make a short life and a high priority; spread among
@@ -6987,7 +6987,7 @@ allocated before marks its register over its widened life, and the value
 allocated now tries its own widened life first and keeps whatever
 register that finds. It only falls back to its exact life when nothing at
 all is free. So two values one insn apart can't share a register even when
-their real lives don't touch. chunk_02d's `CobjetDrawPrim` had `div` (its
+their real lives don't touch. chunk_02d's `CobjetModel::DrawPrim` had `div` (its
 divisor `$a0` dying there), then `GTE_SET_ZSF` (both quotients), then
 `tx`'s load. Both widened lives reach the asm, and `tx` took `$a3` for the
 original's `$a0`. Clobbering `$7` there gave `$t0`, not `$a0`, which showed
@@ -7023,7 +7023,7 @@ variable set to 0 right where the original loads its 0 (`dy = 0;`
 between `dx` and `dz`) is a pseudo of its own that local alloc gives the
 original's `$a1`; given to the three-operand `GTE_SET_IR` the same `dy`
 is folded back into the constant (23 to 10 aligned). The other way round
-in chunk_02d's `CobjetDrawPrim`: constants for all the vertices' words
+in chunk_02d's `CobjetModel::DrawPrim`: constants for all the vertices' words
 (`GTE_MTC2(0, 1)` ...) are one CSE'd 0 still live in a later block, as
 the original's `$t1`, where a variable set to 0 isn't.
 
@@ -7097,7 +7097,7 @@ in each of the inner arms all three were alike and merged into the
 third's tail, as the original (167 to 84 off).
 
 **A product apart from its operand needs both arms to mention it.** In
-`ModelTableSetZScales` the original shifts the pitch into `$v1` and multiplies
+`ModelTable::SetZScales` the original shifts the pitch into `$v1` and multiplies
 into `$a0` in both arms of an if/else, so they're two variables (`p`
 and `k`). With `k = p * b;` and `k = p * a;` as the arms, GCC's jump pass
 turns it into `k = p * a; if (...) k = p * b;` (the multiply moves before
@@ -8249,7 +8249,7 @@ two (or two merged into one).
   value (`t = 33 - z; n = t & ~1;`, the original's `addiu $v1, $zero,
   0x21`) ends its copy of `b` there, and the function matches.
 - **A quotient pinned when the remainder outranks it.** chunk_59's
-  `ModelTableSetZScales` needs its divisions two `do { } while (0)`s deep for
+  `ModelTable::SetZScales` needs its divisions two `do { } while (0)`s deep for
   global alloc's order of the hoisted constant and the index, but at
   that weight local alloc gives the division's unused remainder (life 1)
   `$a0` before the quotient (group D7's trace). `register int q
@@ -9256,7 +9256,7 @@ two (or two merged into one).
   has no branch, the parameter was a global pseudo: there was a branch
   that the jump pass took out after flow had split the blocks. Two
   identical arms (`if (o->m_matp) { A } else { A }`) do that: the arms
-  merge and the test goes with them. chunk_02b's `CobjetGetPosition` matched
+  merge and the test goes with them. chunk_02b's `Cobjet::GetPosition` matched
   this way (16 off before; from the permuter). The test should be a
   value the arms use anyway, or its load stays.
 - **A frame-time sum loaded in the original's order.** `p->m_30 +=
@@ -9297,7 +9297,7 @@ two (or two merged into one).
 ### The GTE and other inline assembly
 
 `include/gte.h` has the GTE (coprocessor 2) as the game's code drives it
-(`CobjetDrawPrim`):
+(`CobjetModel::DrawPrim`):
 
 - **Single moves** (`GTE_CTC2`, `GTE_MTC2`, `GTE_MFC2`, `GTE_CFC2`): one
   instruction per `asm` statement, with registers GCC chooses, as the
@@ -9868,7 +9868,7 @@ or `$k1`. Not for branch-likely, `$at`, `break` or `jr` through another
 register. Every GTE register move and every `MULSHIFT` (its `sub`) sets it,
 and both come from C here: 131 of the game's matched functions, as built,
 would get the marker (`Motor::SpeedToRpm`, `FrustumScanTriangles`,
-`CobjetDrawPrim`, ...). It's no evidence by itself. Group H1 checked the 18
+`CobjetModel::DrawPrim`, ...). It's no evidence by itself. Group H1 checked the 18
 marked parked functions and the other 49 parked ones for what GCC 2.91 and
 maspsx don't emit: `add`/`addi`/`neg`, or a `sub` outside `MULSHIFT`'s
 `ori $x, $zero, 0x20; sub`; branch-likely; `$at` outside the assembler's
@@ -10325,7 +10325,7 @@ longest shared runs (chunk_27's `CModuleMenu::Start` and chunk_24's
 
 Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
 14. The only pair above 0.5 between a parked and a matched function is
-chunk_03's `CobjetScreenPosition` against chunk_02d's `CobjetDrawPrim` (0.68),
+chunk_03's `CobjetScreenPosition` against chunk_02d's `CobjetModel::DrawPrim` (0.68),
 whose shape it already took (group 1ac). chunk_08's `Motor::Torque`
 scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
 blocks they share. chunk_07's `ParticlesDrawStreaks` and `ParticlesDrawLines` are

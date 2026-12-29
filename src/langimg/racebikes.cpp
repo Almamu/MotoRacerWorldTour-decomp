@@ -1638,7 +1638,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
           Seq *c = l->m_seqs[k];
 
           if (*o->m_chars) {
-            CobjetStopAnims(*o->m_chars, -1);
+            (*o->m_chars)->StopAnims(-1);
           }
           SeqResetLinks(c, -1);
           o->m_steps->m_idx = 7;
@@ -2304,7 +2304,7 @@ void CModuleMr3::SetObjectLods(Cobjet *c) {
 void CobjetSetLodList(Cobjet *o, int n, int *parts) {
   int i;
 
-  if (CobjetAllocLods(o, n)) {
+  if (o->AllocLods(n)) {
     for (i = 0; i < n; i++) {
       o->m_lods[i] = parts[i];
     }

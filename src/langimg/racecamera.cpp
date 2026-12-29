@@ -404,7 +404,7 @@ void CModuleMr3::CameraObject(int i) {
       v.vz = z;
     }
     VecCopyL29(&p->m_pos, &v);
-    CobjetGetPosition((Cobjet *)o, &v);
+    ((Cobjet *)o)->GetPosition(&v);
     VecCopyL29(&p->m_at, &v);
     p->LookAt(&v);
   } else {
