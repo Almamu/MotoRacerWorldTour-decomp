@@ -688,13 +688,11 @@ void MenuFirstPageDisp(Scene *o) {
     char *p = new char[0x7000];
     WorkBuf b;
 
-    WorkBufInit(&b);
-    WorkBufSet(&b, p, 0x7000);
+    b.Set(p, 0x7000);
     PictureShow(&b, (BsPicture *)a, 1, 0, gDrawBuffer << 8, 0);
     if (p) {
       delete[] p;
     }
-    WorkBufDelete(&b, 2);
   }
   o->ClearHistory();
 }

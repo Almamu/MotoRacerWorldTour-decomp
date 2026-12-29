@@ -396,7 +396,9 @@ byte. So a class's functions are written as its methods whatever its name
   `CobjetMotoHumain`, `CollPos`, `Ease`); a caller not converted yet calls
   them by their symbols (`DisplayTable *DisplayTableCtor51(DisplayTable *t)
   asm("__12DisplayTable")`). A constructor's member initializer gives a store
-  before the members' constructors (`DisplayBase() : m_2C(0x800)`).
+  before the members' constructors (`DisplayBase() : m_2C(0x800)`). An inline
+  constructor is inlined into `new` (`Screen`'s, its lens set up, then
+  `Init`), as a stand-in class's was.
   **Declare classes outside `extern "C"`**: inside it GCC 2.91 drops a
   destructor's calls to the members' and base's destructors.
 - **Virtual functions.** Real `virtual` methods where the vtable's entries
@@ -589,7 +591,7 @@ type read as words or bitfields the way the original loads it (`SkidSprite`,
 a local whose type gives the original's stack layout (`Col56`, `Vec4_48`),
 the word past skidmark.h's pool that one function counts into
 (`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
-original's calls (`ScreenNew`, `P31`, `Zero26`,
+original's calls (`P31`, `Zero26`,
 `Pod12`, `Ctor12`, `Ctor16`).
 
 A few globals no header declares yet are read by two or more files, each with
@@ -629,7 +631,9 @@ header (the older chunks still have many, each with its comment):
 | `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
 | raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
 | displaytable.cpp | `DisplayTableCtor51`, `DisplayTableDtor51` | `DisplayTable`'s constructor and destructor by their symbols, for its static initializer and finalizer (`gDisplayTable` is plain storage, so GCC writes no initializer of its own) |
-| display.cpp, displaytable.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ... | the displays' vtables' entries, their methods by their symbols |
+| display.cpp, displaytable.cpp, screenlist.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ..., `DtorVt60`, ... | the displays' and ordering tables' vtables' entries, their methods by their symbols |
+| screenlist.cpp | `OtBufferDtor60` | `OtBuffer`'s destructor (`_._8OtBuffer`), a plain function: the original stores no vtable pointer before the base's destructor, which GCC's does |
+| modulemenu.cpp | `WorkBufCtor27`, `WorkBufDtor27` | `WorkBuf`'s constructor and destructor by their symbols, for the world page made and freed by hand |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardDrawGauge`, whose pinned registers a C++ call doesn't give) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |

@@ -33,9 +33,9 @@ SECOND_NAME("gPacketNext_far", "gPacketNext");
 /* One file (docs/source_files.md): the texts' lookup (TextsGet) and the
  * functions after it (the old chunk_58's tail;
  * docs/matching/issue-59-langimg-chunk58.md), the screens' list (the old
- * chunk_59) and the ordering tables (chunk_60's head, to OtBufferDelete). Its
- * data: the texts in the language played, the languages' names, the packets'
- * buffer, and the ordering tables' two vtables, which end it. */
+ * chunk_59) and the ordering tables (chunk_60's head, to OtBuffer::~OtBuffer).
+ * Its data: the texts in the language played, the languages' names, the
+ * packets' buffer, and the ordering tables' two vtables, which end it. */
 
 char *TextsGet(Texts *t, int id) { return t->m_byId[id]; }
 
@@ -129,39 +129,33 @@ void TrackMapDraw(TrackMap *m) {
   }
 }
 
-WorkBuf *WorkBufInit(WorkBuf *b) {
-  b->m_base = 0;
-  b->m_size = 0;
-  b->m_owned = 0;
-  return b;
+WorkBuf::WorkBuf() {
+  m_base = 0;
+  m_size = 0;
+  m_owned = 0;
 }
 
-void WorkBufDelete(WorkBuf *b, int flags) {
-  WorkBufFree(b);
-  if (flags & 1) {
-    operator delete(b);
-  }
-}
+WorkBuf::~WorkBuf() { Free(); }
 
 /* The memory freed if it's the buffer's own. */
-void WorkBufFree(WorkBuf *b) {
-  if (b->m_owned && b->m_base) {
-    free(b->m_base);
-    b->m_base = 0;
+void WorkBuf::Free() {
+  if (m_owned && m_base) {
+    free(m_base);
+    m_base = 0;
   }
-  b->m_size = 0;
-  b->m_owned = 0;
+  m_size = 0;
+  m_owned = 0;
 }
 
-void WorkBufSet(WorkBuf *b, void *p, int n) {
-  b->m_base = p;
-  b->m_size = n;
+void WorkBuf::Set(void *p, int n) {
+  m_base = p;
+  m_size = n;
 }
 
-void WorkBufAlloc(WorkBuf *b, int n) {
-  b->m_base = malloc(n);
-  b->m_size = n;
-  b->m_owned = 1;
+void WorkBuf::Alloc(int n) {
+  m_base = malloc(n);
+  m_size = n;
+  m_owned = 1;
 }
 
 // The GTE's ORGB: the colour of IR1-IR3, 5 bits each
@@ -253,30 +247,6 @@ char gLanguageSvenskaName[] = "Svenska";
 char *gLanguageNames[6] = {gLanguageEnglishName, gLanguageFrancaisName,
                            gLanguageDeutschName, gLanguageItalianoName,
                            gLanguageEspanolName, gLanguageSvenskaName};
-
-// A screen as the list makes them (new, new[]): its lens set up first
-// (chunk_60's LensSetup), then the screen (chunk_65's ScreenInit);
-// ScreenDelete when it's deleted. screen.h's Screen is plain C, so the
-// constructor and destructor are here, and the list's screens are deleted as
-// these.
-struct ScreenNew : Screen {
-  ScreenNew() {
-    CameraLens *l = &m_lens;
-
-    l->m_far = 0xC8;
-    l->m_near = 0x96;
-    l->m_otLength = 0x800;
-    l->m_aspectNum = 0x37;
-    l->m_width = 0x200;
-    l->m_aspectDen = 0x4C;
-    l->m_height = 0x100;
-    l->m_fov = l->m_baseFov = 0x2AA;
-    l->m_aspectScale = 0x1000;
-    LensSetup(l);
-    ScreenInit(this);
-  }
-  ~ScreenNew() { ScreenDelete(this); }
-};
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
@@ -486,7 +456,7 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
     int ok2 = 0;
 
     if ((m_items = new Screen *[a + c * b]) != 0) {
-      Screen *t = new ScreenNew[n];
+      Screen *t = new Screen[n];
 
       m_screens = t;
       if (t) {
@@ -538,10 +508,10 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
         if (fl & 0x40) {
           x = va_arg(ap, int);
         }
-        ScreenAllocOt(t, m_otKind, v, x);
+        t->AllocOt(m_otKind, v, x);
       }
       if (fl & 2) {
-        ScreenSetDepth(t, va_arg(ap, int));
+        t->SetDepth(va_arg(ap, int));
       }
     }
     if (ap) {
@@ -553,13 +523,13 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
             x = va_arg(ap, int);
           }
           for (y = 0; y < m_rows; y++) {
-            ScreenAllocOt(GetAt(y, i), m_otKind, v, x);
+            (GetAt(y, i))->AllocOt(m_otKind, v, x);
           }
         }
         if (fl & 2) {
           x = va_arg(ap, int);
           for (y = 0; y < m_rows; y++) {
-            ScreenSetDepth(GetAt(y, i), x);
+            (GetAt(y, i))->SetDepth(x);
           }
         }
       }
@@ -576,7 +546,7 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
 // x`, where the original subtracts an `x + 8` that loop.c hoists before each
 // row's loop. Each case declares its own `first`, `rowfirst` and `prev`
 // (shared, they were one pseudo each across cases, in saved registers). Mode
-// 2's third tile calls ScreenSetY in each arm of the row test: the original's
+// 2's third tile calls Screen::SetY in each arm of the row test: the original's
 // arms share the call's tail by cross-jumping, the value in $a1 (through one
 // local it was a global pseudo in $v0). The rows clear `prev` and `rowfirst` at
 // their top. The case labels of modes 1 and 2 are the original's jump table's
@@ -600,33 +570,33 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       t->m_camera = 0;
       t->m_44 = 1;
       t->m_used = 0;
-      ScreenSetWidth(t, 0x7FFFFFFF);
-      ScreenSetHeight(t, 0x7FFFFFFF);
-      ScreenSetX(t, 0x7FFFFFFF);
-      ScreenSetY(t, 0x7FFFFFFF);
-      ScreenSetMarginLeft(t, 0);
-      ScreenSetMarginTop(t, 0);
-      ScreenSetMarginRight(t, 0);
-      ScreenSetMarginBottom(t, 0);
+      t->SetWidth(0x7FFFFFFF);
+      t->SetHeight(0x7FFFFFFF);
+      t->SetX(0x7FFFFFFF);
+      t->SetY(0x7FFFFFFF);
+      t->SetMarginLeft(0);
+      t->SetMarginTop(0);
+      t->SetMarginRight(0);
+      t->SetMarginBottom(0);
       t->m_align = 0x110;
     }
     for (i = 0; i < m_leadCount; i++) {
       t = ScreenList::Get(i);
       if ((unsigned)(i - 2) < 8) {
-        ScreenSetMarginLeft(t, 0);
-        ScreenSetMarginRight(t, 0);
-        ScreenSetMarginTop(t, 0);
-        ScreenSetMarginBottom(t, 0);
+        t->SetMarginLeft(0);
+        t->SetMarginRight(0);
+        t->SetMarginTop(0);
+        t->SetMarginBottom(0);
       } else {
-        ScreenSetMarginLeft(t, w + 12);
-        ScreenSetMarginRight(t, w + 12);
-        ScreenSetMarginTop(t, h + 8);
-        ScreenSetMarginBottom(t, h + 8);
+        t->SetMarginLeft(w + 12);
+        t->SetMarginRight(w + 12);
+        t->SetMarginTop(h + 8);
+        t->SetMarginBottom(h + 8);
       }
-      ScreenSetLeft(t, 0, 0);
-      ScreenSetAbove(t, 0, 0);
-      ScreenSetRight(t, 0, 0);
-      ScreenSetBelow(t, 0, 0);
+      t->SetLeft(0, 0);
+      t->SetAbove(0, 0);
+      t->SetRight(0, 0);
+      t->SetBelow(0, 0);
       t->m_align = 0x110;
       t->m_used = 1;
     }
@@ -652,41 +622,41 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
               first = t;
             }
           }
-          ScreenSetPrev(t, prev);
+          t->SetPrev(prev);
           t->m_used = 1;
           if (row == 0) {
-            ScreenSetMarginLeft(t, w + 12);
-            ScreenSetLeft(t, 0, 0);
-            ScreenSetWidth(t, 0x8000);
+            t->SetMarginLeft(w + 12);
+            t->SetLeft(0, 0);
+            t->SetWidth(0x8000);
             t->m_align = 0x100;
           } else {
-            ScreenSetMarginLeft(t, w);
-            ScreenSetLeft(t, first, 0);
-            ScreenSetMarginRight(t, w + 12);
-            ScreenSetRight(t, 0, 0);
+            t->SetMarginLeft(w);
+            t->SetLeft(first, 0);
+            t->SetMarginRight(w + 12);
+            t->SetRight(0, 0);
             t->m_align = 0x120;
           }
           if (i < 2) {
-            ScreenSetMarginBottom(t, 8);
-            ScreenSetBelow(t, 0, 0);
-            ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
+            t->SetMarginBottom(8);
+            t->SetBelow(0, 0);
+            t->SetY((Sub59(m_h, x + 8)) << 16);
           } else if (i == 2) {
-            ScreenSetMarginBottom(t, 0);
-            ScreenSetBelow(t, rowfirst, 0);
-            ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
+            t->SetMarginBottom(0);
+            t->SetBelow(rowfirst, 0);
+            t->SetY((Sub59(m_h, x + 8) - y) << 16);
           } else if ((unsigned)(i - 3) < 3) {
-            ScreenSetMarginTop(t, 8);
-            ScreenSetAbove(t, 0, 0);
-            ScreenSetBelow(t, rowfirst, 0);
+            t->SetMarginTop(8);
+            t->SetAbove(0, 0);
+            t->SetBelow(rowfirst, 0);
           } else if (i == 6) {
-            ScreenSetMarginTop(t, 8);
-            ScreenSetAbove(t, 0, 0);
-            ScreenSetHeight(t, (y + 8) << 16);
+            t->SetMarginTop(8);
+            t->SetAbove(0, 0);
+            t->SetHeight((y + 8) << 16);
           } else if (i == 7) {
-            ScreenSetMarginTop(t, 8);
-            ScreenSetAbove(t, 0, 0);
-            ScreenSetMarginBottom(t, 8);
-            ScreenSetBelow(t, 0, 0);
+            t->SetMarginTop(8);
+            t->SetAbove(0, 0);
+            t->SetMarginBottom(8);
+            t->SetBelow(0, 0);
           }
           prev = t;
         }
@@ -713,61 +683,61 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           if (i == 0) {
             rowfirst = t;
           }
-          ScreenSetLeft(t, 0, 0);
-          ScreenSetRight(t, 0, 0);
-          ScreenSetMarginLeft(t, w + 12);
-          ScreenSetMarginRight(t, w + 12);
-          ScreenSetPrev(t, 0);
+          t->SetLeft(0, 0);
+          t->SetRight(0, 0);
+          t->SetMarginLeft(w + 12);
+          t->SetMarginRight(w + 12);
+          t->SetPrev(0);
           t->m_used = 1;
           t->m_align = !row ? 0x10 : 0x210;
           if (i < 2) {
             if (row == 1) {
-              ScreenSetMarginBottom(t, 8);
-              ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
-              ScreenSetHeight(t, (x + 8) << 16);
+              t->SetMarginBottom(8);
+              t->SetY((Sub59(m_h, x + 8)) << 16);
+              t->SetHeight((x + 8) << 16);
             } else {
-              ScreenSetMarginBottom(t, 0);
-              ScreenSetY(t, (m_h / 2 - x) << 16);
-              ScreenSetHeight(t, x << 16);
+              t->SetMarginBottom(0);
+              t->SetY((m_h / 2 - x) << 16);
+              t->SetHeight(x << 16);
             }
-            ScreenSetBelow(t, 0, 0);
+            t->SetBelow(0, 0);
           } else if (i == 2) {
             if (row == 0) {
-              ScreenSetY(t, (m_h / 2 - x - y) << 16);
+              t->SetY((m_h / 2 - x - y) << 16);
             } else {
-              ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
+              t->SetY((Sub59(m_h, x + 8) - y) << 16);
             }
-            ScreenSetMarginBottom(t, 0);
-            ScreenSetBelow(t, rowfirst, 0);
-            ScreenSetHeight(t, y << 16);
+            t->SetMarginBottom(0);
+            t->SetBelow(rowfirst, 0);
+            t->SetHeight(y << 16);
           } else if ((unsigned)(i - 3) < 3) {
             if (row == 0) {
-              ScreenSetMarginTop(t, 8);
-              ScreenSetAbove(t, 0, 0);
+              t->SetMarginTop(8);
+              t->SetAbove(0, 0);
             } else {
-              ScreenSetMarginTop(t, 0);
-              ScreenSetAbove(t, first, 0);
+              t->SetMarginTop(0);
+              t->SetAbove(first, 0);
             }
-            ScreenSetBelow(t, rowfirst, 0);
+            t->SetBelow(rowfirst, 0);
           } else if (i == 6) {
             if (row == 0) {
-              ScreenSetMarginTop(t, 8);
-              ScreenSetAbove(t, 0, 0);
-              ScreenSetHeight(t, (y + 8) << 16);
+              t->SetMarginTop(8);
+              t->SetAbove(0, 0);
+              t->SetHeight((y + 8) << 16);
             } else {
-              ScreenSetMarginTop(t, 0);
-              ScreenSetAbove(t, first, 0);
-              ScreenSetHeight(t, y << 16);
+              t->SetMarginTop(0);
+              t->SetAbove(first, 0);
+              t->SetHeight(y << 16);
             }
           } else if (i == 7) {
-            ScreenSetHeight(t, 0x8000);
+            t->SetHeight(0x8000);
             if (row == 0) {
-              ScreenSetMarginTop(t, 8);
-              ScreenSetAbove(t, 0, 0);
+              t->SetMarginTop(8);
+              t->SetAbove(0, 0);
             } else {
-              ScreenSetY(t, 0x8100);
-              ScreenSetMarginBottom(t, 8);
-              ScreenSetBelow(t, 0, 0);
+              t->SetY(0x8100);
+              t->SetMarginBottom(8);
+              t->SetBelow(0, 0);
             }
           }
         }
@@ -790,11 +760,11 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           rowfirst = t;
         }
         t->m_used = 1;
-        ScreenSetPrev(t, prev);
-        ScreenSetMarginLeft(t, w + 12);
-        ScreenSetLeft(t, 0, 0);
-        ScreenSetMarginRight(t, w + 12);
-        ScreenSetRight(t, 0, 0);
+        t->SetPrev(prev);
+        t->SetMarginLeft(w + 12);
+        t->SetLeft(0, 0);
+        t->SetMarginRight(w + 12);
+        t->SetRight(0, 0);
         // Mode 0's 2 in $s2 as the original's, set in the body: otherwise
         // loop.c hoists one pseudo for the 2 of every mode's `i == 2`, which
         // gets no register
@@ -802,26 +772,26 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
 
         t->m_align = 0x110;
         if (i < 2) {
-          ScreenSetMarginBottom(t, 8);
-          ScreenSetBelow(t, 0, 0);
-          ScreenSetY(t, (Sub59(m_h, x + 8)) << 16);
+          t->SetMarginBottom(8);
+          t->SetBelow(0, 0);
+          t->SetY((Sub59(m_h, x + 8)) << 16);
         } else if (i == two) {
-          ScreenSetMarginBottom(t, 0);
-          ScreenSetBelow(t, rowfirst, 0);
-          ScreenSetY(t, (Sub59(m_h, x + 8) - y) << 16);
+          t->SetMarginBottom(0);
+          t->SetBelow(rowfirst, 0);
+          t->SetY((Sub59(m_h, x + 8) - y) << 16);
         } else if ((unsigned)(i - 3) < 3) {
-          ScreenSetMarginTop(t, 8);
-          ScreenSetAbove(t, 0, 0);
-          ScreenSetBelow(t, rowfirst, 0);
+          t->SetMarginTop(8);
+          t->SetAbove(0, 0);
+          t->SetBelow(rowfirst, 0);
         } else if (i == 6) {
-          ScreenSetMarginTop(t, 8);
-          ScreenSetAbove(t, 0, 0);
-          ScreenSetHeight(t, (y + 8) << 16);
+          t->SetMarginTop(8);
+          t->SetAbove(0, 0);
+          t->SetHeight((y + 8) << 16);
         } else if (i == 7) {
-          ScreenSetMarginTop(t, 8);
-          ScreenSetAbove(t, 0, 0);
-          ScreenSetMarginBottom(t, 8);
-          ScreenSetBelow(t, 0, 0);
+          t->SetMarginTop(8);
+          t->SetAbove(0, 0);
+          t->SetMarginBottom(8);
+          t->SetBelow(0, 0);
         }
         prev = t;
       }
@@ -832,15 +802,15 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       for (i = 0; i < m_n; i++) {
         t = ScreenList::Get(i);
         t->m_used = 1;
-        ScreenSetLeft(t, 0, 0);
-        ScreenSetAbove(t, 0, 0);
-        ScreenSetRight(t, 0, 0);
-        ScreenSetBelow(t, 0, 0);
-        ScreenSetMarginLeft(t, w + 12);
-        ScreenSetMarginRight(t, w + 12);
-        ScreenSetMarginTop(t, h + 8);
-        ScreenSetMarginBottom(t, h + 8);
-        ScreenSetPrev(t, prev);
+        t->SetLeft(0, 0);
+        t->SetAbove(0, 0);
+        t->SetRight(0, 0);
+        t->SetBelow(0, 0);
+        t->SetMarginLeft(w + 12);
+        t->SetMarginRight(w + 12);
+        t->SetMarginTop(h + 8);
+        t->SetMarginBottom(h + 8);
+        t->SetPrev(prev);
         t->m_align = 0x110;
         prev = t;
       }
@@ -872,7 +842,7 @@ int ScreenList::Resize(int w, int h) {
     m_h = h;
     for (i = 0; i < m_n; i++) {
       if (*t) {
-        ScreenSetArea(*t, m_w, m_h);
+        (*t)->SetArea(m_w, m_h);
       }
       t++;
     }
@@ -888,7 +858,7 @@ int ScreenList::Free() {
 
   for (i = 0; i < m_n; i++) {
     if (m_items[i]) {
-      delete (ScreenNew *)m_items[i];
+      delete m_items[i];
       m_items[i] = 0;
     }
   }
@@ -897,7 +867,7 @@ int ScreenList::Free() {
     m_items = 0;
   }
   if (m_screens) {
-    delete[] (ScreenNew *)m_screens;
+    delete[] m_screens;
     m_screens = 0;
   }
   m_leadCount = 0;
@@ -913,13 +883,13 @@ Screen *ScreenList::NewScreen(int i) {
 
   if (i >= 0 && i < m_n) {
     if (m_items[i]) {
-      delete (ScreenNew *)m_items[i];
+      delete m_items[i];
       m_items[i] = 0;
     }
-    m_items[i] = new ScreenNew;
+    m_items[i] = new Screen;
     if (m_items[i]) {
       r = m_items[i];
-      ScreenSetArea(r, m_w, m_h);
+      r->SetArea(m_w, m_h);
     }
   }
   m_ots = 0;
@@ -978,7 +948,7 @@ int ScreenList::Place(int all, int skip1, int skip2) {
 
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
-            r1 &= ScreenPlace(*p);
+            r1 &= (*p)->Place();
             n = m_n;
           }
         }
@@ -1021,7 +991,7 @@ int ScreenList::Place(int all, int skip1, int skip2) {
 
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
-            r2 &= ScreenPlaceDepth(*p) && ScreenPlaceNop(*p);
+            r2 &= (*p)->PlaceDepth() && (*p)->PlaceNop();
             n = m_n;
           }
         }
@@ -1040,7 +1010,7 @@ int ScreenList::ClearOts() {
     if (*t && (*t)->m_used) {
       OtBuffer *o = (*t)->m_ot;
 
-      ((u_long * (*)(void *)) o->m_vt[4].m_func)((u8 *)o + o->m_vt[4].m_delta);
+      o->Clear();
     }
     t++;
   }
@@ -1067,10 +1037,8 @@ int ScreenList::LinkOts() {
         if (t && t->m_used && t->m_44) {
           OtBuffer *o = t->m_ot;
           OtBuffer *q = prev->m_ot;
-          P_TAG *a = (P_TAG *)((u_long * (*)(void *)) o->m_vt[7].m_func)(
-              (u8 *)o + o->m_vt[7].m_delta); // the first primitive
-          u32 *b = (u32 *)((u_long * (*)(void *)) q->m_vt[6].m_func)(
-              (u8 *)q + q->m_vt[6].m_delta); // the first and last
+          P_TAG *a = (P_TAG *)o->Last(); // the first primitive
+          u32 *b = (u32 *)q->Frame();    // the first and last
           u32 k = b[0] & 0xFFFFFF;
           u32 v = a->addr;
           P_TAG *r = (P_TAG *)(b[1] | 0x80000000);
@@ -1102,12 +1070,7 @@ Screen *ScreenList::Get(int i) { return m_items[i]; }
 ModelTable *gModels = 0;
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
-
 extern "C" {
-// A GCC 2 vtable entry
-#define VCALL(o, i)                                                            \
-  (((u_long * (*)(void *))(o)->m_vt[i].m_func)((char *)(o) +                   \
-                                               (o)->m_vt[i].m_delta))
 
 extern int D_800C8C74;
 }
@@ -1151,7 +1114,7 @@ int ScreenList::Find(int last) {
 /* An entry chosen: its object's virtual call 5. */
 int ScreenList::Select(int i) {
   gOtBuffer = m_items[i]->m_ot;
-  gOt = VCALL(gOtBuffer, 5);
+  gOt = gOtBuffer->Ot();
   m_cur = i;
   return gOt != 0;
 }
@@ -1161,12 +1124,12 @@ int ScreenList::CurrentRect(RECT *a) {
   int r = 0;
 
   if (a && m_cur >= 0 && m_cur < m_n && m_items[m_cur]->m_placed) {
-    r = ScreenGetRect(m_items[m_cur], a);
+    r = m_items[m_cur]->GetRect(a);
   }
   return r;
 }
 
-void ScreenDelete(Screen *a) { ScreenFreeOt(a); }
+void Screen::Delete() { FreeOt(); }
 
 // The projection's derived values: its focal length, the half-height and the
 // field of view's angle (as chunk_65's LensUpdate)
@@ -1195,49 +1158,56 @@ u8 *gPacketNext = 0;
 int D_800C8C74 = 0;
 int gPacketSize = 0;
 
+// The two vtables: their entries, the methods by their symbols (a table can't
+// take a method's address as a function)
+int DtorVt60(OtBufferBase *b, int f) asm("_._12OtBufferBase");
+int SetSizeVt60(OtBufferBase *b, int a, int n) asm("SetSize__12OtBufferBaseii");
+int FreeVt60(OtBufferBase *b) asm("Free__12OtBufferBase");
+int ClearVt60(OtBufferBase *b) asm("Clear__12OtBufferBase");
+int OtVt60(OtBufferBase *b) asm("Ot__12OtBufferBase");
+int FrameVt60(OtBufferBase *b) asm("Frame__12OtBufferBase");
+int LastVt60(OtBufferBase *b) asm("Last__12OtBufferBase");
+int EntryVt60(OtBufferBase *b, int i) asm("Entry__12OtBufferBasei");
+int OtDtorVt60(OtBuffer *b, int f) asm("_._8OtBuffer");
+int OtSetSizeVt60(OtBuffer *b, int a, int n) asm("SetSize__8OtBufferii");
+int OtClearVt60(OtBuffer *b) asm("Clear__8OtBuffer");
 // clang-format off
-VtEntry gOtBufferBaseVtable[9] = {
+VtEntry gOtBufferBaseVtable[9] asm("_vt.12OtBufferBase") = {
     {0, 0, 0},
-    VT_FUNC(OtBufferBaseDelete),
-    VT_FUNC(OtBufferBaseSetSize),
-    VT_FUNC(OtBufferFree),
-    VT_FUNC(OtBufferBaseClear),
-    VT_FUNC(OtBufferOt),
-    VT_FUNC(OtBufferFrame),
-    VT_FUNC(OtBufferLast),
-    VT_FUNC(OtBufferEntry),
+    VT_FUNC(DtorVt60),
+    VT_FUNC(SetSizeVt60),
+    VT_FUNC(FreeVt60),
+    VT_FUNC(ClearVt60),
+    VT_FUNC(OtVt60),
+    VT_FUNC(FrameVt60),
+    VT_FUNC(LastVt60),
+    VT_FUNC(EntryVt60),
 };
-VtEntry gOtBufferVtable[9] = {
+VtEntry gOtBufferVtable[9] asm("_vt.8OtBuffer") = {
     {0, 0, 0},
-    VT_FUNC(OtBufferDelete),
-    VT_FUNC(OtBufferSetSize),
-    VT_FUNC(OtBufferFree),
-    VT_FUNC(OtBufferClear),
-    VT_FUNC(OtBufferOt),
-    VT_FUNC(OtBufferFrame),
-    VT_FUNC(OtBufferLast),
-    VT_FUNC(OtBufferEntry),
+    VT_FUNC(OtDtorVt60),
+    VT_FUNC(OtSetSizeVt60),
+    VT_FUNC(FreeVt60),
+    VT_FUNC(OtClearVt60),
+    VT_FUNC(OtVt60),
+    VT_FUNC(FrameVt60),
+    VT_FUNC(LastVt60),
+    VT_FUNC(EntryVt60),
 };
 // clang-format on
 
-OtBuffer *OtBufferBaseInit(OtBuffer *b) {
-  b->m_vt = gOtBufferBaseVtable;
+/* The constructor: the vtable, the sizes cleared, the packets reset. */
+OtBufferBase::OtBufferBase() {
   gPacketStart = 0;
-  b->m_tables = 0;
-  b->m_len = 0;
-  b->m_margin = 0;
-  b->m_stride = 0;
+  m_tables = 0;
+  m_len = 0;
+  m_margin = 0;
+  m_stride = 0;
   PacketsReset();
-  return b;
 }
 
-void OtBufferBaseDelete(OtBuffer *b, int flags) {
-  b->m_vt = gOtBufferBaseVtable;
-  OtBufferFree(b);
-  if (flags & 1) {
-    __builtin_delete(b);
-  }
-}
+/* The destructor: the vtable, the tables freed. */
+OtBufferBase::~OtBufferBase() { OtBufferBase::Free(); }
 
 int PacketsSet(u8 *start, int size) {
   if (!start) {
@@ -1254,86 +1224,82 @@ int PacketsReset(void) {
   return gPacketStart != 0;
 }
 
-int OtBufferFree(OtBuffer *b) {
-  if (b->m_tables) {
-    free(b->m_tables);
-    b->m_tables = 0;
+int OtBufferBase::Free() {
+  if (m_tables) {
+    free(m_tables);
+    m_tables = 0;
   }
   gPacketStart = 0;
   return 1;
 }
 
-int OtBufferBaseSetSize(OtBuffer *b, int a, int n) {
-  b->m_margin = n;
-  b->m_len = a;
-  b->m_stride = n * 2 + a;
+int OtBufferBase::SetSize(int a, int n) {
+  m_margin = n;
+  m_len = a;
+  m_stride = n * 2 + a;
   return 1;
 }
 
-int OtBufferSizeOk(OtBuffer *b, int a, int n) { return a + n * 2 > 0; }
+int OtBuffer::SizeOk(int a, int n) { return a + n * 2 > 0; }
 
-u_long *OtBufferOt(OtBuffer *b) {
-  u_long *v = VCALL(b, 6);
+u_long *OtBufferBase::Ot() {
+  u_long *v = Frame();
 
-  if (v && b->m_ready && b->m_ready == 1) {
-    v += b->m_margin;
+  if (v && m_ready && m_ready == 1) {
+    v += m_margin;
   }
   return v;
 }
 
-u_long *OtBufferFrame(OtBuffer *b) {
+u_long *OtBufferBase::Frame() {
   u_long *r = 0;
 
-  if (b->m_tables && b->m_ready && b->m_ready == 1) {
-    r = b->m_tables + b->m_stride * gDrawBuffer;
+  if (m_tables && m_ready && m_ready == 1) {
+    r = m_tables + m_stride * gDrawBuffer;
   }
   return r;
 }
 
-u_long *OtBufferLast(OtBuffer *b) {
+u_long *OtBufferBase::Last() {
   u_long *r = 0;
 
-  if (b->m_tables) {
-    r = b->m_tables + b->m_stride * gDrawBuffer + b->m_stride - 1;
+  if (m_tables) {
+    r = m_tables + m_stride * gDrawBuffer + m_stride - 1;
   }
   return r;
 }
 
-u_long *OtBufferEntry(OtBuffer *b, int i) {
+u_long *OtBufferBase::Entry(int i) {
   u_long *r = 0;
 
-  if (b->m_tables) {
-    r = b->m_tables + b->m_margin + b->m_stride * gDrawBuffer + i;
+  if (m_tables) {
+    r = m_tables + m_margin + m_stride * gDrawBuffer + i;
   }
   return r;
 }
 
-int OtBufferBaseClear(void) { return 0; }
+int OtBufferBase::Clear() { return 0; }
 
-OtBuffer *OtBufferInit(OtBuffer *b) {
-  OtBufferBaseInit(b);
-  b->m_vt = gOtBufferVtable;
-  b->m_ready = 1;
-  return b;
-}
+/* The constructor: the base's, the vtable, m_ready. */
+OtBuffer::OtBuffer() { m_ready = 1; }
 
-int OtBufferSetSize(OtBuffer *b, int a, int n) {
+int OtBuffer::SetSize(int a, int n) {
   int r = 0;
 
-  if (OtBufferSizeOk(b, a, n)) {
+  if (SizeOk(a, n)) {
     u_long *m = (u_long *)malloc((a + n * 2) * 8);
 
     if (m) {
-      if (b->m_tables) {
-        free(b->m_tables);
-        b->m_tables = 0;
+      if (m_tables) {
+        free(m_tables);
+        m_tables = 0;
       }
-      OtBufferBaseSetSize(b, a, n);
-      b->m_tables = m;
+      OtBufferBase::SetSize(a, n);
+      m_tables = m;
       r = 1;
     }
   }
-  VCALL(b, 4);
+  Clear();
   return r;
 }
 
@@ -1343,19 +1309,24 @@ int OtBufferSetSize(OtBuffer *b, int a, int n) {
  * maspsx (the name not being one of the chunk's small globals) expands that
  * into the assembler's lw macro, lui and lw on the destination. The register
  * variable gives the original's $v1 for it. */
-int OtBufferClear(OtBuffer *b) {
+int OtBuffer::Clear() {
   register int r asm("$3");
 
-  if (!b->m_tables) {
+  if (!m_tables) {
     return 0;
   }
-  ClearOTagR(b->m_tables + b->m_stride * gDrawBuffer, b->m_stride);
+  ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
   PacketsReset();
   r = gPacketNext_far;
   return r != 0;
 }
 
-void OtBufferDelete(OtBuffer *b, int flags) { OtBufferBaseDelete(b, flags); }
+// OtBuffer's destructor, a plain function under its symbol: the original
+// stores no vtable pointer before the base's destructor, which a C++ destructor
+// would (so the class declares none; GCC's implicit one isn't emitted)
+void OtBufferDtor60(OtBuffer *b, int flags) asm("_._8OtBuffer");
+
+void OtBufferDtor60(OtBuffer *b, int flags) { DtorVt60(b, flags); }
 
 /* frame.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss"): the
  * ordering tables' code sets them */

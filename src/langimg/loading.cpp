@@ -77,7 +77,6 @@ void ShowPicture(int x, char *name) {
   RECT r;
   void *work;
 
-  WorkBufInit(&b);
   DrawSync(0);
   VSync(0);
   work = malloc(0x7000);
@@ -99,7 +98,7 @@ void ShowPicture(int x, char *name) {
     ClearImage(&r, 0, 0, 0);
     DrawSync(0);
     SetDispMask(0);
-    WorkBufSet(&b, work, 0x7000);
+    b.Set(work, 0x7000);
     PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0, 0);
     DrawSync(0);
     PictureShow(&b, (BsPicture *)(img + 4), 1, 0, 0x100, 0);
@@ -113,7 +112,6 @@ void ShowPicture(int x, char *name) {
       free(work);
     }
   }
-  WorkBufDelete(&b, 2);
 }
 
 /* The game started: its state, the GTE, the sound, the loading spinner, the

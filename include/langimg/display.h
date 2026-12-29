@@ -41,7 +41,7 @@ struct ScreenList {
   Screen *m_screens; // the screens themselves
   int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), -1
                 // none
-  int m_otKind; // passed to ScreenAllocOt; 1: the screens' tables linked
+  int m_otKind; // passed to Screen::AllocOt; 1: the screens' tables linked
                 // (ScreenList::LinkOts)
   OtBuffer *m_ots; // the ordering tables Display::Flip draws
   int m_cur;       // 0x34

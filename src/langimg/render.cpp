@@ -1636,10 +1636,6 @@ s8 gSubdivQuadSplit[16] = {0, 0, 1, 0, 2, 1, 3, 0, 1, 2, 3, 1, 3, 3, 4, 0};
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
 extern "C" {
-#define VCALLV1(o, i, a)                                                       \
-  (((void (*)(void *, int))(o)->m_vt[i].m_func)(                               \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
-
 // sines and cosines by angle: each pair read as one word
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
@@ -1648,10 +1644,6 @@ extern int gSinCosTableW[] __asm__("gSinCosTable");
 struct Root66 {
   char m_00[2]; // no use as a field (only its place in the struct)
 };
-
-#define VCALL2(o, i, a, b)                                                     \
-  (((int (*)(void *, int, int))(o)->m_vt[i].m_func)(                           \
-      (char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 void VecFromAngle(short *a, Vector3 *v, int s);
 }
@@ -1915,155 +1907,155 @@ int NameListFind(NameList *l, const char *name) {
 }
 
 /* The constructor. */
-void ScreenInit(Screen *o) {
-  o->m_44 = 1;
-  o->x = 0x7FFFFFFF;
-  o->y = 0x7FFFFFFF;
-  o->w = 0x7FFFFFFF;
-  o->h = 0x7FFFFFFF;
-  o->m_areaW = 0;
-  o->m_areaH = 0;
-  o->m_centreX = 0;
-  o->m_centreY = 0;
-  o->m_centreX2 = 0;
-  o->m_centreY2 = 0;
-  o->m_depthPlaced = 0;
-  o->m_40 = 0;
-  o->m_placed = 0;
-  o->m_used = 0;
-  o->m_ot = 0;
-  o->m_94 = 0;
-  o->m_prev = 0;
-  o->m_nbLeft = 0;
-  o->m_nbRight = 0;
-  o->m_nbAbove = 0;
-  o->m_nbBelow = 0;
-  o->m_posX = 0x7FFFFFFF;
-  o->m_posY = 0x7FFFFFFF;
-  o->m_width = 0x7FFFFFFF;
-  o->m_height = 0x7FFFFFFF;
-  o->m_gapLeft = 0;
-  o->m_gapRight = 0;
-  o->m_gapAbove = 0;
-  o->m_gapBelow = 0;
-  o->m_marginLeft = 0;
-  o->m_marginRight = 0;
-  o->m_marginTop = 0;
-  o->m_marginBottom = 0;
-  o->m_align = 0x110;
-  o->m_camera = 0;
-  o->m_focal = 0x276000;
-  o->m_F4 = 0x276000;
-  o->m_depth = 0;
-  o->m_depthScale = 0;
-  o->m_depthStart = 0x1000;
-  o->m_depthEnd = 0x1000;
+void Screen::Init() {
+  m_44 = 1;
+  x = 0x7FFFFFFF;
+  y = 0x7FFFFFFF;
+  w = 0x7FFFFFFF;
+  h = 0x7FFFFFFF;
+  m_areaW = 0;
+  m_areaH = 0;
+  m_centreX = 0;
+  m_centreY = 0;
+  m_centreX2 = 0;
+  m_centreY2 = 0;
+  m_depthPlaced = 0;
+  m_40 = 0;
+  m_placed = 0;
+  m_used = 0;
+  m_ot = 0;
+  m_94 = 0;
+  m_prev = 0;
+  m_nbLeft = 0;
+  m_nbRight = 0;
+  m_nbAbove = 0;
+  m_nbBelow = 0;
+  m_posX = 0x7FFFFFFF;
+  m_posY = 0x7FFFFFFF;
+  m_width = 0x7FFFFFFF;
+  m_height = 0x7FFFFFFF;
+  m_gapLeft = 0;
+  m_gapRight = 0;
+  m_gapAbove = 0;
+  m_gapBelow = 0;
+  m_marginLeft = 0;
+  m_marginRight = 0;
+  m_marginTop = 0;
+  m_marginBottom = 0;
+  m_align = 0x110;
+  m_camera = 0;
+  m_focal = 0x276000;
+  m_F4 = 0x276000;
+  m_depth = 0;
+  m_depthScale = 0;
+  m_depthStart = 0x1000;
+  m_depthEnd = 0x1000;
 }
 
-int ScreenGetRect(Screen *o, RECT *r) {
+int Screen::GetRect(RECT *r) {
   int ok = 0;
 
-  if (o->m_placed) {
-    r->x = o->x;
-    r->y = o->y;
-    r->w = o->w;
-    r->h = o->h;
+  if (m_placed) {
+    r->x = x;
+    r->y = y;
+    r->w = w;
+    r->h = h;
     ok = 1;
   }
   return ok;
 }
 
 /* The size set, if both are at least 2. */
-int ScreenSetArea(Screen *o, int a, int b) {
+int Screen::SetArea(int a, int b) {
   int r = 0;
 
   if (a >= 2 && b >= 2) {
     r = 1;
-    o->m_areaW = a;
-    o->m_areaH = b;
+    m_areaW = a;
+    m_areaH = b;
   }
   return r;
 }
 
-int ScreenSetLeft(Screen *o, Screen *a, int b) {
-  o->m_nbLeft = a;
-  o->m_gapLeft = b;
-  o->m_placed = 0;
+int Screen::SetLeft(Screen *a, int b) {
+  m_nbLeft = a;
+  m_gapLeft = b;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetRight(Screen *o, Screen *a, int b) {
-  o->m_nbRight = a;
-  o->m_gapRight = b;
-  o->m_placed = 0;
+int Screen::SetRight(Screen *a, int b) {
+  m_nbRight = a;
+  m_gapRight = b;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetAbove(Screen *o, Screen *a, int b) {
-  o->m_nbAbove = a;
-  o->m_gapAbove = b;
-  o->m_placed = 0;
+int Screen::SetAbove(Screen *a, int b) {
+  m_nbAbove = a;
+  m_gapAbove = b;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetBelow(Screen *o, Screen *a, int b) {
-  o->m_nbBelow = a;
-  o->m_gapBelow = b;
-  o->m_placed = 0;
+int Screen::SetBelow(Screen *a, int b) {
+  m_nbBelow = a;
+  m_gapBelow = b;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetPrev(Screen *o, Screen *a) {
-  o->m_prev = a;
-  o->m_placed = 0;
+int Screen::SetPrev(Screen *a) {
+  m_prev = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetWidth(Screen *o, int a) {
-  o->m_width = a;
-  o->m_placed = 0;
+int Screen::SetWidth(int a) {
+  m_width = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetHeight(Screen *o, int a) {
-  o->m_height = a;
-  o->m_placed = 0;
+int Screen::SetHeight(int a) {
+  m_height = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetX(Screen *o, int a) {
-  o->m_posX = a;
-  o->m_placed = 0;
+int Screen::SetX(int a) {
+  m_posX = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetY(Screen *o, int a) {
-  o->m_posY = a;
-  o->m_placed = 0;
+int Screen::SetY(int a) {
+  m_posY = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetMarginLeft(Screen *o, int a) {
-  o->m_marginLeft = a;
-  o->m_placed = 0;
+int Screen::SetMarginLeft(int a) {
+  m_marginLeft = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetMarginRight(Screen *o, int a) {
-  o->m_marginRight = a;
-  o->m_placed = 0;
+int Screen::SetMarginRight(int a) {
+  m_marginRight = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetMarginTop(Screen *o, int a) {
-  o->m_marginTop = a;
-  o->m_placed = 0;
+int Screen::SetMarginTop(int a) {
+  m_marginTop = a;
+  m_placed = 0;
   return 1;
 }
 
-int ScreenSetMarginBottom(Screen *o, int a) {
-  o->m_marginBottom = a;
-  o->m_placed = 0;
+int Screen::SetMarginBottom(int a) {
+  m_marginBottom = a;
+  m_placed = 0;
   return 1;
 }
 
@@ -2077,21 +2069,21 @@ void ScreenRectMin(RECT *r) {
   }
 }
 
-int ScreenPlaceNop(Screen *o) { return 1; }
+int Screen::PlaceNop() { return 1; }
 
 /* Placed after the one before it (m_50), if that one is placed. */
-int ScreenPlaceDepth(Screen *o) {
-  o->m_depthPlaced = 1;
-  if (o->m_prev) {
-    if (o->m_prev->m_depthPlaced) {
-      o->m_depthStart = o->m_prev->m_depthEnd + 0x1000;
+int Screen::PlaceDepth() {
+  m_depthPlaced = 1;
+  if (m_prev) {
+    if (m_prev->m_depthPlaced) {
+      m_depthStart = m_prev->m_depthEnd + 0x1000;
     } else {
-      o->m_depthPlaced = 0;
+      m_depthPlaced = 0;
     }
   } else {
-    o->m_depthStart = 0;
+    m_depthStart = 0;
   }
-  o->m_depthEnd = o->m_depthStart + o->m_depth;
+  m_depthEnd = m_depthStart + m_depth;
   return 1;
 }
 
@@ -2121,160 +2113,160 @@ static inline int Size66(int v, int *whole, int d) {
 // shared one the original's leaves jump to. A failed neighbour's block is the
 // right (below) one's else, a leaf without neighbours keeps its x (y) in an
 // int.
-int ScreenPlace(Screen *o) {
+int Screen::Place() {
   int r = 0;
   RECT rc;
   Screen *a, *b;
   short e;
 
-  o->m_placed = 1;
-  a = o->m_nbLeft;
+  m_placed = 1;
+  a = m_nbLeft;
   if (a) {
-    b = o->m_nbRight;
+    b = m_nbRight;
     if (b) {
       if (!a->m_placed || !b->m_placed) {
         goto fail_x;
       }
-      rc.x = o->m_gapLeft + (a->x + a->w);
-      rc.w = b->x - o->m_gapRight - rc.x + 1;
+      rc.x = m_gapLeft + (a->x + a->w);
+      rc.w = b->x - m_gapRight - rc.x + 1;
     } else {
       if (!a->m_placed) {
         goto fail_x;
       }
-      rc.x = o->m_gapLeft + (a->x + a->w);
-      if (o->m_width != 0x7FFFFFFF) {
-        rc.w = Size66(o->m_width, &o->m_areaW, 0);
+      rc.x = m_gapLeft + (a->x + a->w);
+      if (m_width != 0x7FFFFFFF) {
+        rc.w = Size66(m_width, &m_areaW, 0);
       } else {
-        rc.w = o->m_areaW - o->m_gapRight - rc.x;
+        rc.w = m_areaW - m_gapRight - rc.x;
       }
     }
   } else {
     Screen *c;
 
-    c = o->m_nbRight;
+    c = m_nbRight;
 
     if (c) {
       if (c->m_placed) {
-        e = c->x - o->m_gapRight;
-        if (o->m_width != 0x7FFFFFFF) {
-          SizeTo66(&rc.w, o->m_width, &o->m_areaW, 0);
+        e = c->x - m_gapRight;
+        if (m_width != 0x7FFFFFFF) {
+          SizeTo66(&rc.w, m_width, &m_areaW, 0);
           rc.x = e - rc.w + 1;
-        } else if (o->m_posX != 0x7FFFFFFF) {
-          SizeTo66(&rc.x, o->m_posX, &o->m_areaW, 1);
+        } else if (m_posX != 0x7FFFFFFF) {
+          SizeTo66(&rc.x, m_posX, &m_areaW, 1);
           rc.w = e - rc.x + 1;
         } else {
-          rc.x = o->m_gapLeft;
+          rc.x = m_gapLeft;
           rc.w = e - rc.x + 1;
         }
       } else {
       fail_x:
-        o->m_placed = 0;
+        m_placed = 0;
       }
     } else {
       int x;
 
-      if (o->m_posX != 0x7FFFFFFF) {
-        x = Size66(o->m_posX, &o->m_areaW, 1);
+      if (m_posX != 0x7FFFFFFF) {
+        x = Size66(m_posX, &m_areaW, 1);
       } else {
-        x = o->m_gapLeft;
+        x = m_gapLeft;
       }
       rc.x = x;
-      if (o->m_width != 0x7FFFFFFF) {
-        rc.w = Size66(o->m_width, &o->m_areaW, 0);
+      if (m_width != 0x7FFFFFFF) {
+        rc.w = Size66(m_width, &m_areaW, 0);
       } else {
-        rc.w = o->m_areaW - o->m_gapRight - x;
+        rc.w = m_areaW - m_gapRight - x;
       }
     }
   }
 
-  if (o->m_placed) {
-    a = o->m_nbAbove;
+  if (m_placed) {
+    a = m_nbAbove;
     if (a) {
-      b = o->m_nbBelow;
+      b = m_nbBelow;
       if (b) {
         if (!a->m_placed || !b->m_placed) {
           goto fail_y;
         }
-        rc.y = o->m_gapAbove + (a->y + a->h);
-        rc.h = b->y - o->m_gapBelow - rc.y + 1;
+        rc.y = m_gapAbove + (a->y + a->h);
+        rc.h = b->y - m_gapBelow - rc.y + 1;
       } else {
         if (!a->m_placed) {
           goto fail_y;
         }
-        rc.y = o->m_gapAbove + (a->y + a->h);
-        if (o->m_height != 0x7FFFFFFF) {
-          rc.h = Size66(o->m_height, &o->m_areaH, 0);
+        rc.y = m_gapAbove + (a->y + a->h);
+        if (m_height != 0x7FFFFFFF) {
+          rc.h = Size66(m_height, &m_areaH, 0);
         } else {
-          rc.h = o->m_areaH - o->m_gapBelow - rc.y;
+          rc.h = m_areaH - m_gapBelow - rc.y;
         }
       }
     } else {
       Screen *c;
 
-      c = o->m_nbBelow;
+      c = m_nbBelow;
 
       if (c) {
         if (c->m_placed) {
-          int f = c->y - o->m_gapBelow;
+          int f = c->y - m_gapBelow;
 
-          if (o->m_height != 0x7FFFFFFF) {
-            SizeTo66(&rc.h, o->m_height, &o->m_areaH, 0);
+          if (m_height != 0x7FFFFFFF) {
+            SizeTo66(&rc.h, m_height, &m_areaH, 0);
             rc.y = f - rc.h + 1;
-          } else if (o->m_posY != 0x7FFFFFFF) {
-            SizeTo66(&rc.y, o->m_posY, &o->m_areaH, 1);
+          } else if (m_posY != 0x7FFFFFFF) {
+            SizeTo66(&rc.y, m_posY, &m_areaH, 1);
             rc.h = f - rc.y + 1;
           } else {
-            rc.y = o->m_gapAbove;
+            rc.y = m_gapAbove;
             rc.h = f - rc.y;
           }
         } else {
         fail_y:
-          o->m_placed = 0;
+          m_placed = 0;
         }
       } else {
         int y;
 
-        if (o->m_posY != 0x7FFFFFFF) {
-          y = Size66(o->m_posY, &o->m_areaH, 1);
+        if (m_posY != 0x7FFFFFFF) {
+          y = Size66(m_posY, &m_areaH, 1);
         } else {
-          y = o->m_gapAbove;
+          y = m_gapAbove;
         }
         rc.y = y;
-        if (o->m_height != 0x7FFFFFFF) {
-          rc.h = Size66(o->m_height, &o->m_areaH, 0);
+        if (m_height != 0x7FFFFFFF) {
+          rc.h = Size66(m_height, &m_areaH, 0);
         } else {
-          rc.h = o->m_areaH - o->m_gapBelow - y;
+          rc.h = m_areaH - m_gapBelow - y;
         }
       }
     }
   }
-  if (o->m_placed) {
+  if (m_placed) {
     r = 1;
     ScreenRectMin(&rc);
-    o->x = rc.x;
-    o->w = rc.w;
-    o->y = rc.y;
-    o->h = rc.h;
-    o->m_left = rc.x + o->m_marginLeft;
-    o->m_right = rc.x + rc.w - 1 - o->m_marginRight;
-    o->m_top = rc.y + o->m_marginTop;
-    o->m_bottom = rc.y + rc.h - 1 - o->m_marginBottom;
-    o->m_centreX2 = o->m_centreX = o->x + rc.w / 2;
-    o->m_centreY2 = o->m_centreY = o->y + rc.h / 2;
+    x = rc.x;
+    w = rc.w;
+    y = rc.y;
+    h = rc.h;
+    m_left = rc.x + m_marginLeft;
+    m_right = rc.x + rc.w - 1 - m_marginRight;
+    m_top = rc.y + m_marginTop;
+    m_bottom = rc.y + rc.h - 1 - m_marginBottom;
+    m_centreX2 = m_centreX = x + rc.w / 2;
+    m_centreY2 = m_centreY = y + rc.h / 2;
   } else {
-    o->x = 0;
-    o->y = 0;
-    o->w = 2;
-    o->h = 2;
-    o->m_left = 0;
-    o->m_right = 1;
-    o->m_top = 0;
-    o->m_bottom = 1;
+    x = 0;
+    y = 0;
+    w = 2;
+    h = 2;
+    m_left = 0;
+    m_right = 1;
+    m_top = 0;
+    m_bottom = 1;
   }
-  o->m_cx = (o->m_left + o->m_right) / 2;
-  o->m_cy = (o->m_top + o->m_bottom) / 2;
-  o->m_innerW = o->m_right - o->m_left + 1;
-  o->m_innerH = o->m_bottom - o->m_top + 1;
+  m_cx = (m_left + m_right) / 2;
+  m_cy = (m_top + m_bottom) / 2;
+  m_innerW = m_right - m_left + 1;
+  m_innerH = m_bottom - m_top + 1;
   return r;
 }
 
@@ -2298,18 +2290,18 @@ static inline void Proj66Set(CameraLens *p) {
 }
 
 /* The view's projection given its size, then passed to its owner. */
-void ScreenUpdateLens(Screen *o) {
-  CameraLens *p = &o->m_lens;
+void Screen::UpdateLens() {
+  CameraLens *p = &m_lens;
 
-  int x = o->w;
-  int y = o->h;
+  int x = w;
+  int y = h;
 
   p->m_width = x;
   p->m_height = y;
   Proj66Set(p);
-  o->m_focal = p->m_focal << 12;
-  if (o->m_camera) {
-    o->m_camera->m_lens = p;
+  m_focal = p->m_focal << 12;
+  if (m_camera) {
+    m_camera->m_lens = p;
   }
 }
 
@@ -2319,9 +2311,9 @@ void ScreenUpdateLens(Screen *o) {
 // The scale stored in both branches (the stores cross-jumped into one, the
 // value left in $v0 as the original's), and the object made inside the test
 // of the one if, so r stays a variable to the shared return.
-int ScreenAllocOt(Screen *o, int a, int n, int x) {
+int Screen::AllocOt(int a, int n, int x) {
   int r = 0;
-  CameraLens *s = &o->m_lens;
+  CameraLens *s = &m_lens;
 
   if (gWidescreen) {
     s->m_aspectScale = 0x1555;
@@ -2329,29 +2321,29 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
     s->m_aspectScale = 0x1000;
   }
   if (n > 0) {
-    if (o->m_ot || (o->m_ot = OtBufferInit((OtBuffer *)__builtin_new(0x18)))) {
-      r = VCALL2(o->m_ot, 2, n, x);
+    if (m_ot || (m_ot = new OtBuffer)) {
+      r = m_ot->SetSize(n, x);
       s->m_otLength = n;
     }
   }
   return r;
 }
 
-void ScreenFreeOt(Screen *o) {
-  if (o->m_ot) {
-    VCALLV1(o->m_ot, 1, 3);
+void Screen::FreeOt() {
+  if (m_ot) {
+    delete m_ot;
   }
 }
 
-int ScreenSetDepth(Screen *o, int a) {
-  o->m_depth = a;
-  o->m_depthEnd = o->m_depthStart + a;
-  if (a && o->m_ot) {
-    o->m_depthScale = (o->m_ot->m_len << 18) / (a >> 6);
+int Screen::SetDepth(int a) {
+  m_depth = a;
+  m_depthEnd = m_depthStart + a;
+  if (a && m_ot) {
+    m_depthScale = (m_ot->m_len << 18) / (a >> 6);
   } else {
-    o->m_depthScale = 0;
+    m_depthScale = 0;
   }
-  o->m_depthPlaced = 0;
+  m_depthPlaced = 0;
   return 1;
 }
 

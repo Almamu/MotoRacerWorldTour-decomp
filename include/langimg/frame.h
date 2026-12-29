@@ -8,26 +8,50 @@
 // The frame's drawing state: the GPU packets' buffer, the ordering tables,
 // and the screen being drawn to (screen.h). Each frame builds its packets from
 // gPacketNext on and links them into gOt; the display draws the table and
-// swaps gDrawBuffer. No class is known for any of it, so the names are plain.
+// swaps gDrawBuffer. The ordering tables are classes (OtBufferBase, OtBuffer:
+// placeholder names); the packets' functions are plain.
+
+// The ordering tables' vtables are VtEntry tables in screenlist.cpp
+// (docs/decomp.md, "Vtables"), so GCC doesn't emit them.
+#pragma interface
 
 struct Screen;
 
-// The ordering tables' vtable entries (vtable.h's VtEntry) are called as u_long
-// *(*)(void *): entries 5-8 return a table's entry.
-
 // The ordering tables of both frames (chunk_60). Each frame's is m_stride =
 // m_len + 2 * m_margin entries: m_margin before the table, its m_len
-// entries (gOt, OtBufferOt), m_margin after. Its vtable: 1 the deleting
-// destructor, 2 the sizes set (OtBufferSetSize allocates), 3 the tables
-// freed, 4 this frame's cleared (OtBufferClear), 5 this frame's table, 6 its
-// start, 7 its last entry (where DrawOTag starts), 8 its entry i.
-struct OtBuffer {
-  int m_ready;      // 1: the class that allocates the tables (OtBufferInit)
+// entries (gOt, Ot), m_margin after. The base class keeps only their sizes
+// (it resets the packets too); OtBuffer allocates them. Their virtual
+// functions, by vtable entry: 1 the deleting destructor, 2 the sizes set
+// (OtBuffer's allocates), 3 the tables freed, 4 this frame's cleared, 5 this
+// frame's table, 6 its start, 7 its last entry (where DrawOTag starts), 8 its
+// entry i.
+class OtBufferBase {
+public:
+  int m_ready;      // 1: the class that allocates the tables (OtBuffer)
   int m_len;        // the entries of a table
   int m_margin;     // the entries on each side of it
   int m_stride;     // a frame's entries
   u_long *m_tables; // both frames'
-  VtEntry *m_vt;    // 0x14
+  // the vtable pointer at 0x14
+
+  OtBufferBase();
+  virtual ~OtBufferBase();
+  virtual int SetSize(int len, int margin);
+  virtual int Free();
+  virtual int Clear(); // 0 here
+  virtual u_long *Ot();
+  virtual u_long *Frame();
+  virtual u_long *Last();
+  virtual u_long *Entry(int i);
+};
+
+class OtBuffer : public OtBufferBase {
+public:
+  OtBuffer(); // m_ready set
+  // (its destructor is a plain function: see screenlist.cpp)
+  virtual int SetSize(int len, int margin);
+  int SizeOk(int len, int margin);
+  virtual int Clear();
 };
 
 extern "C" {
@@ -39,28 +63,9 @@ extern OtBuffer *gOtBuffer;
 extern s8 gDrawBuffer; // the buffer drawn into, 0 or 1
 extern Screen *gScreen;
 
-extern VtEntry gOtBufferBaseVtable[], gOtBufferVtable[];
-
 // The packets' buffer set to size bytes at start (none if 0), and emptied
 int PacketsSet(u8 *start, int size);
 int PacketsReset(void);
-
-// The base class's: no tables, only their sizes (it resets the packets too)
-OtBuffer *OtBufferBaseInit(OtBuffer *b);
-void OtBufferBaseDelete(OtBuffer *b, int flags);
-int OtBufferBaseSetSize(OtBuffer *b, int len, int margin);
-int OtBufferBaseClear(void);
-// The tables allocated (m_ready set), cleared each frame
-OtBuffer *OtBufferInit(OtBuffer *b);
-void OtBufferDelete(OtBuffer *b, int flags);
-int OtBufferSetSize(OtBuffer *b, int len, int margin);
-int OtBufferSizeOk(OtBuffer *b, int len, int margin);
-int OtBufferFree(OtBuffer *b);
-int OtBufferClear(OtBuffer *b);
-u_long *OtBufferOt(OtBuffer *b);
-u_long *OtBufferFrame(OtBuffer *b);
-u_long *OtBufferLast(OtBuffer *b);
-u_long *OtBufferEntry(OtBuffer *b, int i);
 }
 
 #endif

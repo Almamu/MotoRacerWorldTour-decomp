@@ -2174,7 +2174,7 @@ at the cost of a second test.
   through. Where a leaf rereads a field right after such a join (`sh`,
   then `lhu` of it), the value was stored in each arm of an inline (an
   inline taking the field's address: `SizeTo66(&rc.w, ...)`), so CSE
-  can't know it after the join. chunk_65's `ScreenPlace` (80 aligned to
+  can't know it after the join. chunk_65's `Screen::Place` (80 aligned to
   matching, with the fail block as the right neighbour's `else`, and the
   done block's stores in the original's order).
 - **Two identical clamps the original keeps whole: an empty asm before
@@ -5439,7 +5439,7 @@ whole; the literals themselves would be the chunk's own data, which the
 build doesn't place yet. Two functions stay parked on it.
 
 An `int` field stored into a `short` can be loaded with `lhu`: GCC
-narrows the load (chunk_65's `ScreenGetRect`). An `lhu` doesn't by itself
+narrows the load (chunk_65's `Screen::GetRect`). An `lhu` doesn't by itself
 mean a `short` field. The other way round, a `short` field masked into a
 byte (`a->m_clutAdd = r->m_08 & 7;`) is narrowed to an `lbu`; where the
 original reads the halfword, read it into a `u16` local first (`u16 k =
@@ -5936,11 +5936,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   something, the loop calls it on each element: `i = n - 1; if (i >= 0)
   do { ctor(p++); } while (--i != -1);` (chunk_44's `HudTextPoolAlloc`).
 - **Inline constructors and destructors for calls by placeholder
-  name.** chunk_59 calls `ScreenDelete` before each `__builtin_delete`
+  name.** chunk_59 calls `Screen::Delete` before each `__builtin_delete`
   of a tile, and runs a loop from the end of an array of tiles (the count
   from the cookie at -8) before `__builtin_vec_delete`. A `Tile59` with
-  `~Tile59() { ScreenDelete(this); }` and a constructor calling
-  `ScreenInit(this)`, both inline, gives plain `delete`, `delete[]`
+  `~Tile59() { Screen::Delete(this); }` and a constructor calling
+  `Screen::Init(this)`, both inline, gives plain `delete`, `delete[]`
   and `new Tile59` exactly; a member with an inline constructor of its
   own runs first, as the original's field stores do (`ScreenList::Free`,
   `ScreenList::NewScreen`).
@@ -8230,7 +8230,7 @@ two (or two merged into one).
   first branch's stores in the original's order and a zero word after its
   jump table) are the cases.
 - **A load unsplit into its own register: small, and a register
-  variable.** chunk_60's `OtBufferClear` reads `gPacketNext` (one of the
+  variable.** chunk_60's `OtBuffer::Clear` reads `gPacketNext` (one of the
   chunk's small globals) with `lui $v1` and `lw $v1, %lo(...)($v1)`: the
   assembler's `lw` macro, the destination its own base. Through a second
   linker symbol declared as an array GCC splits the address itself and
@@ -9052,7 +9052,7 @@ two (or two merged into one).
   = 0x1000;` gives the original's `j` over the second constant, both in one
   register, and one store after the join (cross-jumped); `s->k = f ? 0x1555
   : 0x1000;` or a local gave a preset constant overwritten in the branch's
-  delay slot (chunk_65's `ScreenAllocOt`).
+  delay slot (chunk_65's `Screen::AllocOt`).
 - **A call's result stored after other stores.** When the original loads a
   later call's stack argument into a register other than `$v0` while `$v0`
   still holds an earlier call's result, the result's store comes after the
@@ -9998,7 +9998,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
 - **Vtables as tables.** GCC 2 writes a file's vtables at its end, after all
   its other data, as `{delta, index, function}` entries after an empty one.
   Until the classes are real, a vtable is a table of those structs in C,
-  defined after the chunk's other data (chunk_60's `gOtBufferVtable`,
+  defined after the chunk's other data (chunk_60's `_vt.8OtBuffer`,
   chunk_46's bike sounds'). `include/langimg/vtable.h`'s `VtEntry` with
   `VT_NONE` and `VT_FUNC(fn)` (the function as a `void *`) serves any class;
   a mangled name goes in an asm label (`VtEntry gCobjetVtable[2]

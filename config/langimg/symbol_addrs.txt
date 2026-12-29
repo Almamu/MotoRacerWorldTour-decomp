@@ -371,26 +371,26 @@ gOtBuffer = 0x800CBDC4;
 // The frame's packets and ordering tables (chunk_60, include/langimg/frame.h):
 // the packets' buffer set and emptied, and the object holding both frames'
 // ordering tables (gOtBuffer), a base class and the one that allocates them,
-// with their vtables; the screen being drawn (screen.h). Plain names: no
-// class is known for either.
-OtBufferBaseInit = 0x80089508; // type:func
-OtBufferBaseDelete = 0x80089550; // type:func
+// with their vtables (OtBufferBase, OtBuffer: placeholder class names); the
+// screen being drawn (screen.h).
+__12OtBufferBase = 0x80089508; // type:func
+_._12OtBufferBase = 0x80089550; // type:func
 PacketsSet = 0x800895A0; // type:func
 PacketsReset = 0x800895D8; // type:func
-OtBufferFree = 0x800895EC; // type:func
-OtBufferBaseSetSize = 0x80089630; // type:func
-OtBufferSizeOk = 0x8008964C; // type:func
-OtBufferOt = 0x8008965C; // type:func
-OtBufferFrame = 0x800896D0; // type:func
-OtBufferLast = 0x80089720; // type:func
-OtBufferEntry = 0x80089764; // type:func
-OtBufferBaseClear = 0x800897B8; // type:func
-OtBufferInit = 0x800897C0; // type:func
-OtBufferSetSize = 0x800897FC; // type:func
-OtBufferClear = 0x800898C4; // type:func
-OtBufferDelete = 0x80089930; // type:func
-gOtBufferBaseVtable = 0x800C8C7C;
-gOtBufferVtable = 0x800C8CC4;
+Free__12OtBufferBase = 0x800895EC; // type:func
+SetSize__12OtBufferBaseii = 0x80089630; // type:func
+SizeOk__8OtBufferii = 0x8008964C; // type:func
+Ot__12OtBufferBase = 0x8008965C; // type:func
+Frame__12OtBufferBase = 0x800896D0; // type:func
+Last__12OtBufferBase = 0x80089720; // type:func
+Entry__12OtBufferBasei = 0x80089764; // type:func
+Clear__12OtBufferBase = 0x800897B8; // type:func
+__8OtBuffer = 0x800897C0; // type:func
+SetSize__8OtBufferii = 0x800897FC; // type:func
+Clear__8OtBuffer = 0x800898C4; // type:func
+_._8OtBuffer = 0x80089930; // type:func
+_vt.12OtBufferBase = 0x800C8C7C;
+_vt.8OtBuffer = 0x800C8CC4;
 gScreen = 0x800C8D90;
 
 // The display (chunks 51-52, include/langimg/display.h): gDisplay, a base
@@ -1645,34 +1645,35 @@ gScriptCondPlaySndName = 0x800C4E94;
 
 // A screen's set-up and deletion (chunks 59, 60 and 66, include/langimg/screen.h and camera.h):
 // its rectangle laid out against its neighbours or by its position and size,
-// its margins, its depth, its lens and its ordering tables
-ScreenDelete = 0x800893C8; // type:func
+// its margins, its depth, its lens and its ordering tables: Screen's methods (a
+// placeholder class name; its constructor and destructor are inline)
+Delete__6Screen = 0x800893C8; // type:func
 LensSetup = 0x800893E8; // type:func
 NameListFind = 0x800955C4; // type:func
-ScreenInit = 0x80095684; // type:func
-ScreenGetRect = 0x8009574C; // type:func
-ScreenSetArea = 0x80095794; // type:func
-ScreenSetLeft = 0x800957C0; // type:func
-ScreenSetRight = 0x800957D4; // type:func
-ScreenSetAbove = 0x800957E8; // type:func
-ScreenSetBelow = 0x800957FC; // type:func
-ScreenSetPrev = 0x80095810; // type:func
-ScreenSetWidth = 0x80095820; // type:func
-ScreenSetHeight = 0x80095830; // type:func
-ScreenSetX = 0x80095840; // type:func
-ScreenSetY = 0x80095850; // type:func
-ScreenSetMarginLeft = 0x80095860; // type:func
-ScreenSetMarginRight = 0x80095870; // type:func
-ScreenSetMarginTop = 0x80095880; // type:func
-ScreenSetMarginBottom = 0x80095890; // type:func
+Init__6Screen = 0x80095684; // type:func
+GetRect__6ScreenP4RECT = 0x8009574C; // type:func
+SetArea__6Screenii = 0x80095794; // type:func
+SetLeft__6ScreenP6Screeni = 0x800957C0; // type:func
+SetRight__6ScreenP6Screeni = 0x800957D4; // type:func
+SetAbove__6ScreenP6Screeni = 0x800957E8; // type:func
+SetBelow__6ScreenP6Screeni = 0x800957FC; // type:func
+SetPrev__6ScreenP6Screen = 0x80095810; // type:func
+SetWidth__6Screeni = 0x80095820; // type:func
+SetHeight__6Screeni = 0x80095830; // type:func
+SetX__6Screeni = 0x80095840; // type:func
+SetY__6Screeni = 0x80095850; // type:func
+SetMarginLeft__6Screeni = 0x80095860; // type:func
+SetMarginRight__6Screeni = 0x80095870; // type:func
+SetMarginTop__6Screeni = 0x80095880; // type:func
+SetMarginBottom__6Screeni = 0x80095890; // type:func
 ScreenRectMin = 0x800958A0; // type:func
-ScreenPlaceNop = 0x800958D8; // type:func
-ScreenPlaceDepth = 0x800958E0; // type:func
-ScreenPlace = 0x8009593C; // type:func
-ScreenUpdateLens = 0x80095F84; // type:func
-ScreenAllocOt = 0x800960D0; // type:func
-ScreenFreeOt = 0x800961A0; // type:func
-ScreenSetDepth = 0x800961EC; // type:func
+PlaceNop__6Screen = 0x800958D8; // type:func
+PlaceDepth__6Screen = 0x800958E0; // type:func
+Place__6Screen = 0x8009593C; // type:func
+UpdateLens__6Screen = 0x80095F84; // type:func
+AllocOt__6Screeniii = 0x800960D0; // type:func
+FreeOt__6Screen = 0x800961A0; // type:func
+SetDepth__6Screeni = 0x800961EC; // type:func
 
 // The game's main (chunk_68b), which LIBSN's startup calls, and SNMAIN's __main, which
 // g++ calls first in main (Sony's hand-written assembly, handwritten.txt): it calls the
@@ -2943,15 +2944,16 @@ GameMenuKeysCurrent = 0x80044C54; // type:func
 GameMenuKeysFind = 0x80044C80; // type:func
 CModuleGameMenuEntry13 = 0x80044CBC; // type:func
 
-// The texts' lookup, the pictures' work buffer and decoder (chunk_58)
+// The texts' lookup, the pictures' work buffer (WorkBuf's methods, a placeholder
+// class name) and decoder (chunk_58)
 TextsGet = 0x80086A38; // type:func
 TrackMapInit = 0x80086A50; // type:func
 TrackMapDraw = 0x80086A78; // type:func
-WorkBufInit = 0x80086E68; // type:func
-WorkBufDelete = 0x80086E7C; // type:func
-WorkBufFree = 0x80086EC0; // type:func
-WorkBufSet = 0x80086F14; // type:func
-WorkBufAlloc = 0x80086F20; // type:func
+__7WorkBuf = 0x80086E68; // type:func
+_._7WorkBuf = 0x80086E7C; // type:func
+Free__7WorkBuf = 0x80086EC0; // type:func
+Set__7WorkBufPvi = 0x80086F14; // type:func
+Alloc__7WorkBufi = 0x80086F20; // type:func
 PictureRgb24To15 = 0x80086F64; // type:func
 PictureShow = 0x80087468; // type:func
 ModelTableSetZScales = 0x80087900; // type:func

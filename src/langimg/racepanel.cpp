@@ -779,12 +779,9 @@ void ShadowDraw(Shadow *d, int i) {
   if (d->m_visible[i]) {
     gModelPalette = 0;
     // 0x30 entries (0xC0 bytes) before this frame's table
-    gOt = ((u_long * (*)(void *)) gOtBuffer->m_vt[5].m_func)(
-              (char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta) -
-          0x30;
+    gOt = gOtBuffer->Ot() - 0x30;
     ModelDrawFT4Faces(&d->m_mesh, &d->m_mat, 0x100000);
-    gOt = ((u_long * (*)(void *)) gOtBuffer->m_vt[5].m_func)(
-        (char *)gOtBuffer + gOtBuffer->m_vt[5].m_delta);
+    gOt = gOtBuffer->Ot();
   }
 }
 

@@ -10,11 +10,11 @@
 // and the camera's lens (the camera's m_lens points at it). gScreen is the
 // one being drawn. Its methods are chunk_65's (0x80095xxx).
 //
-// Its rectangle is laid out in an area (ScreenPlace): against its neighbours,
+// Its rectangle is laid out in an area (Screen::Place): against its neighbours,
 // each with a gap, or else by its position and size, each 0x7FFFFFFF when
 // unset and, at most 1.0 (16.16), a fraction of the area; then its margins
 // give its inner edges. Its depth is placed after the one before it
-// (ScreenPlaceDepth). A setter clears m_placed.
+// (Screen::PlaceDepth). A setter clears m_placed.
 struct Screen {
   int x, y;                             // its position
   int w, h;                             // its size
@@ -46,38 +46,54 @@ struct Screen {
   int m_depth;                  // 0x100, its depth's size
   int m_depthStart, m_depthEnd; // 0x104
   int m_depthScale;             // 0x10C, the ordering table's entries per depth
+
+  // The constructor and destructor are inline (the list's new and delete
+  // inline them): its lens set up first (chunk_60's LensSetup), then Init;
+  // Delete when it's deleted
+  Screen() {
+    CameraLens *l = &m_lens;
+
+    l->m_far = 0xC8;
+    l->m_near = 0x96;
+    l->m_otLength = 0x800;
+    l->m_aspectNum = 0x37;
+    l->m_width = 0x200;
+    l->m_aspectDen = 0x4C;
+    l->m_height = 0x100;
+    l->m_fov = l->m_baseFov = 0x2AA;
+    l->m_aspectScale = 0x1000;
+    LensSetup(l);
+    Init();
+  }
+  ~Screen() { Delete(); }
+  void Init();               // chunk_65's: its fields (its lens set up before)
+  void Delete();             // chunk_60's: its ordering tables freed (FreeOt)
+  int GetRect(RECT *r);      // its rectangle, if it's placed
+  int SetArea(int w, int h); // if both are at least 2
+  int SetLeft(Screen *nb, int gap);
+  int SetRight(Screen *nb, int gap);
+  int SetAbove(Screen *nb, int gap);
+  int SetBelow(Screen *nb, int gap);
+  int SetPrev(Screen *prev);
+  int SetWidth(int v);
+  int SetHeight(int v);
+  int SetX(int v);
+  int SetY(int v);
+  int SetMarginLeft(int v);
+  int SetMarginRight(int v);
+  int SetMarginTop(int v);
+  int SetMarginBottom(int v);
+  int PlaceNop(); // returns 1
+  int PlaceDepth();
+  int Place();
+  void UpdateLens(); // the lens's projection for its size, given to its camera
+  // The lens's scale set; for n > 0, its ordering tables (made if it has
+  // none) given n and x
+  int AllocOt(int a, int n, int x);
+  void FreeOt(); // its ordering tables deleted
+  int SetDepth(int depth);
 };
 
-extern "C" {
-void ScreenInit(
-    Screen *o); // the constructor (its lens set up before, LensSetup)
-int ScreenGetRect(Screen *o, RECT *r);      // its rectangle, if it's placed
-int ScreenSetArea(Screen *o, int w, int h); // if both are at least 2
-int ScreenSetLeft(Screen *o, Screen *nb, int gap);
-int ScreenSetRight(Screen *o, Screen *nb, int gap);
-int ScreenSetAbove(Screen *o, Screen *nb, int gap);
-int ScreenSetBelow(Screen *o, Screen *nb, int gap);
-int ScreenSetPrev(Screen *o, Screen *prev);
-int ScreenSetWidth(Screen *o, int v);
-int ScreenSetHeight(Screen *o, int v);
-int ScreenSetX(Screen *o, int v);
-int ScreenSetY(Screen *o, int v);
-int ScreenSetMarginLeft(Screen *o, int v);
-int ScreenSetMarginRight(Screen *o, int v);
-int ScreenSetMarginTop(Screen *o, int v);
-int ScreenSetMarginBottom(Screen *o, int v);
-void ScreenRectMin(RECT *r);   // at least 2 by 2
-int ScreenPlaceNop(Screen *o); // returns 1
-int ScreenPlaceDepth(Screen *o);
-int ScreenPlace(Screen *o);
-void ScreenUpdateLens(
-    Screen *o); // the lens's projection for its size, given to its camera
-// The lens's scale set; for n > 0, its ordering tables (made if it has none)
-// given n and x
-int ScreenAllocOt(Screen *o, int a, int n, int x);
-void ScreenFreeOt(Screen *o); // its ordering tables deleted
-int ScreenSetDepth(Screen *o, int depth);
-void ScreenDelete(Screen *o); // chunk_60: the destructor (ScreenFreeOt)
-}
+void ScreenRectMin(RECT *r); // at least 2 by 2
 
 #endif
