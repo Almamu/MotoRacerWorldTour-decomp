@@ -166,6 +166,8 @@ struct ScenePage {
   PageEvent *FindEventSeq(const char *name);
   WidgetList *GroupShow(int g, int a, int b, int c, int d, int e);
   WidgetList *GroupList(int g, int a);
+  // Its layer's mode, as an int (Scene::Frame tests it so)
+  int Layer() { return m_layer; }
 };
 
 extern "C" {

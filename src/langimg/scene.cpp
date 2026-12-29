@@ -2046,7 +2046,6 @@ static inline char *HookName(const char *fmt, const char *item) {
   return p;
 }
 
-static inline int ZoneOf21(ScenePage *t) { return t->m_layer; }
 
 // The scene's frame: the light's motion, then the items' change (close the
 // next, open the current, start it) and the current item's hooks and sequences
@@ -2171,7 +2170,7 @@ void Scene::Frame() {
           d = this->m_prev->m_layerSet->m_colour3;
           k->FadeTo(&a, &b, &c, &d);
         }
-        if (m_prev && !ZoneOf21(this->m_prev)) {
+        if (m_prev && !m_prev->Layer()) {
           SetLayer(0, this->m_prev->m_layerSet);
         }
         m_page->RunRules(6);
@@ -2263,7 +2262,7 @@ void Scene::Frame() {
         d = this->m_page->m_layerSet->m_colour3;
         k->FadeTo(&a, &b, &c, &d);
       }
-      if (!ZoneOf21(this->m_page)) {
+      if (!m_page->Layer()) {
         SetLayer(0, this->m_page->m_layerSet);
       }
       if ((m_flags & 1) == 0) {
