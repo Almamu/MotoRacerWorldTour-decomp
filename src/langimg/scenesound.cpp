@@ -1,3 +1,4 @@
+#include "langimg/scenesound.h"
 #include "cdaudio.h"
 #include "common.h"
 #include "gte.h"
@@ -7,7 +8,6 @@
 #include "langimg/controls.h"
 #include "langimg/font.h"
 #include "langimg/replay.h"
-#include "langimg/scenesound.h"
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"

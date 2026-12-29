@@ -59,7 +59,7 @@ build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
 # .bss (docs/data_map.md, ".bss").
-langimg_G0_FILES := chunk_44b chunk_52 chunk_71b chunk_72d chunk_72b chunk_72c chunk_73 chunk_74b chunk_74c
+langimg_G0_FILES := rumble display chunk_71b chunk_72d chunk_72b chunk_72c chunk_73 chunk_74b chunk_74c
 $(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
@@ -316,26 +316,26 @@ build/sces/lib/psyq/sces/libcd/bios.o: MODULE_PAD16_SKEW := 0xD4
 # The game's files all take langimg_CFLAGS (the -G0 ones langimg_G0_CFLAGS) but
 # these (docs/source_files.md, "One command line", has the survey):
 # - without GCSE: SceneBindPages (scene_bind, part of the scene's file with scene),
-#   Mr3EndUpdate (raceend), the eased value (chunk_45b, a file of its own)
-#   and the drawing code's tail (chunk_54c, in chunk_52a's file);
+#   Mr3EndUpdate (raceend), the eased value (ease, a file of its own)
+#   and the drawing code's tail (draw_env, in draw's file);
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.chunk_45b_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.chunk_54c_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 # - the views' TrackCamUpdate (chunk_61, in chunk_60b's file) without
 #   -fexpensive-optimizations;
 langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
-# - the display and its frame (chunk_52, -G0): -fexceptions for DisplayInit's
+# - the display and its frame (display, -G0): -fexceptions for DisplayInit's
 #   cleanup (its other functions come out the same), and no
 #   -fmove-all-movables (DisplayDrawAreas changes with it); the frame info
 #   the exceptions add to .data dropped;
-langimg.chunk_52_CFLAGS := -fexceptions
-langimg.chunk_52_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
+langimg.display_CFLAGS := -fexceptions
+langimg.display_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
 # Its exception table (.gcc_except_table) isn't linked: the original's copy is
 # the 8 words at the start of .text (src/langimg/text_table.s). It goes from
 # the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
 # between .rodata and .data.
-build/langimg/src/langimg/chunk_52.o: OBJ_REMOVE := --remove-section=.gcc_except_table
+build/langimg/src/langimg/display.o: OBJ_REMOVE := --remove-section=.gcc_except_table
 # - the memory card's file (chunk_72b, 72c, 73; -G0): its divisions with
 #   ASPSX's checks; its first part (chunk_72b, a character's glyph) without
 #   -fcse-follow-jumps and -fcse-skip-blocks, which the rest changes with;
@@ -370,18 +370,18 @@ langimg.raceend_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
 langimg.raceplaces_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4,gMr3StaticUsers
 langimg.racesetup_SMALL := gMr3SetupStaticUsers
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,D_800CB410,gAnimListsUsers,D_800CB420
-langimg.chunk_41_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
-langimg.chunk_42_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
-langimg.chunk_44_SMALL := gHudTextItems
-langimg.chunk_45b_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
-langimg.chunk_45c_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_46_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_46b_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.chunk_48_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
-langimg.chunk_51_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,gDisplayTableRefs
-langimg.chunk_52a_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
-langimg.chunk_54c_SMALL := gModelPalette,gEnvMapTexture,D_800CBC98
-langimg.chunk_55_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
+langimg.motobase_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
+langimg.motoai_SMALL := D_800CB428,D_800CB42C,D_800CB430,D_800CB434,D_800CB438,D_800CB43C,D_800CB440,D_800CB444,D_800CB448,D_800CB44C,D_800CB450,D_800CB454,D_800CB458,D_800CB45C,D_800CB460,D_800CB464,D_800CB468,D_800CB46C,D_800CB470,D_800CB474
+langimg.motorsetup_SMALL := gHudTextItems
+langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
+langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.bikesound_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,gDisplayTableRefs
+langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
+langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,D_800CBC98
+langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.chunk_56_SMALL := gRacePanel,D_800C89F8,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
 langimg.chunk_57_SMALL := gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,gHudContext,gHudContextScreen,gHudContextPlayer,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,D_800C8BAC,gHudContextEntry,gHudContextFrame
 langimg.chunk_58_SMALL := D_800C8BAC,gHudContext,gHudContextEntry,gHudContextScreen,gHudContextFrame,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
@@ -402,7 +402,7 @@ langimg.cockpit_SMALL := gCockpitBlink
 langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
-# -O2; the C++ has no exceptions (but chunk_52, whose CFLAGS come after) and no RTTI.
+# -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.
 CC1FLAGS    := -O2 -quiet $(WARNFLAGS)
 CXXFLAGS    := -fno-exceptions -fno-rtti
 CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(patsubst %,-I %,$(wildcard lib/*/include))
@@ -550,22 +550,22 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/raceplaces.o \
 	$(BUILD)/langimg/src/langimg/racesetup.o \
 	$(BUILD)/langimg/src/langimg/racebikes.o \
-	$(BUILD)/langimg/src/langimg/chunk_41.o \
-	$(BUILD)/langimg/src/langimg/chunk_42.o \
-	$(BUILD)/langimg/src/langimg/chunk_44.o \
-	$(BUILD)/langimg/src/langimg/chunk_44b.o \
+	$(BUILD)/langimg/src/langimg/motobase.o \
+	$(BUILD)/langimg/src/langimg/motoai.o \
+	$(BUILD)/langimg/src/langimg/motorsetup.o \
+	$(BUILD)/langimg/src/langimg/rumble.o \
 	$(BUILD)/langimg/src/langimg/hud.o \
-	$(BUILD)/langimg/src/langimg/chunk_45b.o \
-	$(BUILD)/langimg/src/langimg/chunk_45c.o \
-	$(BUILD)/langimg/src/langimg/chunk_46.o \
-	$(BUILD)/langimg/src/langimg/chunk_46b.o \
-	$(BUILD)/langimg/src/langimg/chunk_48.o \
+	$(BUILD)/langimg/src/langimg/ease.o \
+	$(BUILD)/langimg/src/langimg/scenesound.o \
+	$(BUILD)/langimg/src/langimg/bikesound.o \
+	$(BUILD)/langimg/src/langimg/replaypath.o \
+	$(BUILD)/langimg/src/langimg/traffic.o \
 	$(BUILD)/langimg/src/langimg/canim.o \
-	$(BUILD)/langimg/src/langimg/chunk_51.o \
-	$(BUILD)/langimg/src/langimg/chunk_52.o \
-	$(BUILD)/langimg/src/langimg/chunk_52a.o \
-	$(BUILD)/langimg/src/langimg/chunk_54c.o \
-	$(BUILD)/langimg/src/langimg/chunk_55.o \
+	$(BUILD)/langimg/src/langimg/displaytable.o \
+	$(BUILD)/langimg/src/langimg/display.o \
+	$(BUILD)/langimg/src/langimg/draw.o \
+	$(BUILD)/langimg/src/langimg/draw_env.o \
+	$(BUILD)/langimg/src/langimg/font.o \
 	$(BUILD)/langimg/src/langimg/chunk_56.o \
 	$(BUILD)/langimg/src/langimg/chunk_57.o \
 	$(BUILD)/langimg/src/langimg/chunk_58.o \

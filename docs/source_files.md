@@ -41,6 +41,20 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_36c | src/langimg/raceplaces.cpp (the race's places, ghosts, texts, to `Mr3StaticInit`) |
 | chunk_37b | src/langimg/racesetup.cpp (the race module's start-up, to `Mr3SetupStaticInit`) |
 | chunk_38 | src/langimg/racebikes.cpp (the bikes' set-up, controls, replays, tricks, crashes, `BikeDraw`) |
+| chunk_41 | src/langimg/motobase.cpp (a bike model's base class) |
+| chunk_42 | src/langimg/motoai.cpp (the derived class, `MotoAi*`) |
+| chunk_44 | src/langimg/motorsetup.cpp (`MotorApplySetup` alone: maybe the rumble file's first function) |
+| chunk_44b | src/langimg/rumble.cpp (`-G0`) |
+| chunk_45b | src/langimg/ease.cpp (the eased value, `-fno-gcse`) |
+| chunk_45c | src/langimg/scenesound.cpp (replay input, the sound effects, the scene's sounds) |
+| chunk_46 | src/langimg/bikesound.cpp |
+| chunk_46b | src/langimg/replaypath.cpp |
+| chunk_48 | src/langimg/traffic.cpp (the track's groups and the traffic along it) |
+| chunk_51 | src/langimg/displaytable.cpp (sprites, the camera, the display's base class and table) |
+| chunk_52 | src/langimg/display.cpp (`-G0`, `-fexceptions`) |
+| chunk_52a | src/langimg/draw.cpp (the drawing code) |
+| chunk_54c | src/langimg/draw_env.cpp (the drawing code's end: the environment-mapped kinds, to `DrawStaticInit`; `-fno-gcse`) |
+| chunk_55 | src/langimg/font.cpp |
 
 ## What marks a file
 
