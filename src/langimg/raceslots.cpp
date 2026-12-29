@@ -56,8 +56,6 @@ struct TrackMemBudget {
 };
 }
 
-extern "C" {}
-
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
@@ -85,7 +83,6 @@ extern int _ramsize;
 extern int _stacksize;
 extern int gRndSplitLength;
 extern char gMemUsedFormat[];
-extern "C" {}
 
 // The four values of a screen, then a sound set from them
 static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
