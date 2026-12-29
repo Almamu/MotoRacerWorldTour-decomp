@@ -428,6 +428,8 @@ int CModuleMr3::Start(int *args) {
   m_race->m_record = 0;
   run = m_race;
   if (!(run->m_mode & 0xA8)) {
+    // A workaround (docs/decomp.md, "Loop-note workarounds"): the record's
+    // choice in a do-while (0) for the registers (28 off without)
     do {
       if (run->m_mode & 0x103) {
         run->m_record = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
@@ -561,6 +563,8 @@ int CModuleMr3::Start(int *args) {
     }
   }
   if (m_race->m_ghostBike) {
+    // A workaround (docs/decomp.md, "Loop-note workarounds"): the ghost bike's
+    // add in a do-while (0) for the registers (84 off without)
     do {
       ((CobjetList *)m_objects)->Set(m_freeSlot, (Cobjet *)m_race->m_ghostBike);
       m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();

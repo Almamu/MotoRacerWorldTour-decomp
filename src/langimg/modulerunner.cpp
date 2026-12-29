@@ -127,13 +127,14 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
 
 // The word after its jump table, the end of this file's .rodata
 
-// The pass counter and the made count are in each other's saved registers
-// unless three of the made count's uses are in do { } while (0)s: each is a
-// loop level for global alloc's priorities (tools/regprio.py), which then puts
-// the made count first, with the counters declared and reset made first. The
-// owner's vtable call after the pass loop: its object and entry read two
-// do { } while (0)s deeper, so their references weigh more than the delta's and
-// local alloc gives the object $a0 (tools/localalloc_trace.py; group D11b).
+// A workaround (docs/decomp.md, "Loop-note workarounds"): the pass counter and
+// the made count are in each other's saved registers unless three of the made
+// count's uses are in do { } while (0)s: each is a loop level for global
+// alloc's priorities (tools/regprio.py), which then puts the made count first,
+// with the counters declared and reset made first. The owner's vtable call
+// after the pass loop: its object and entry read two do { } while (0)s deeper,
+// so their references weigh more than the delta's and local alloc gives the
+// object $a0 (tools/localalloc_trace.py; group D11b).
 
 /* The messages run, pass by pass, until none is left in a pass; then the
  * values' lists told. */

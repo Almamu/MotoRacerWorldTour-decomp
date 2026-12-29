@@ -2346,6 +2346,9 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
   if (kind == 3) {
     Race *r;
 
+    // A workaround (docs/decomp.md, "Loop-note workarounds"): the loop notes
+    // keep on's 0 above the entry's load, where the original has it (2 off
+    // without)
     do {
       r = m_race;
     } while (0);
