@@ -6,7 +6,6 @@
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "psyq.h"
 
 /* The views: chunk_60's tail (from PiecePool::PiecePool), the old chunk_60b and
@@ -17,9 +16,6 @@
 
 extern "C" {
 void *calloc(int n, int size);
-extern int gPacketNext_far; // gPacketNext by its second name, not one of the
-                            // small globals
-SECOND_NAME("gPacketNext_far", "gPacketNext");
 }
 // Four colours nothing reads, and the author's name
 int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
@@ -268,12 +264,12 @@ void WorldView::Draw() {
   u16 w, h;
   int e, f;
 
-  __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0));
+  GTE_SET_FC_0();
   ReleaseOld();
   BuildPending();
   PlacePoints();
   DrawSectors();
-  __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0));
+  GTE_SET_DQ_0();
   m_flatHalf = (m_flat.m_n - m_flat.m_nfree) / 2;
   d = m_flat.m_n - m_flat.m_nfree;
   m_shadedHalf = (m_shaded.m_n - m_shaded.m_nfree) / 2;
@@ -777,8 +773,9 @@ void WorldView::BuildPending() {
   }
 }
 
-// A value split in 15-bit halves, its sign on both
-#define SPLIT60(x, hi)                                                         \
+// A value split in 15-bit halves, its sign on both. A macro: as an inline
+// function taking x and hi by reference, Rot60's code changes.
+#define SPLIT_HALVES(x, hi)                                                    \
   do {                                                                         \
     if (x < 0) {                                                               \
       x = -x;                                                                  \
@@ -798,9 +795,9 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
   int z = v->vz;
   int xh, yh, zh;
 
-  SPLIT60(x, xh);
-  SPLIT60(y, yh);
-  SPLIT60(z, zh);
+  SPLIT_HALVES(x, xh);
+  SPLIT_HALVES(y, yh);
+  SPLIT_HALVES(z, zh);
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
