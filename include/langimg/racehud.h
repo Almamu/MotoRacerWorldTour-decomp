@@ -55,7 +55,7 @@ struct TrickMsg {
   int m_state[2];       // 0x7C: 0 none, 1 in, 2 held, 3-5 shown, 6 out
   int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
 
-  void Place(int i, int k, volatile Screen *w, int flags, int c);
+  void Place(int i, int k, Screen *w, int flags, int c);
   void Clear(int i);
   void TrickProgress(int i, RaceEntry *b);
   void Update(int i, RaceEntry *b);

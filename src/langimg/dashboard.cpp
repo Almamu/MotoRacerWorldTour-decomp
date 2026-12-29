@@ -42,7 +42,6 @@ static inline void SetDrawModePacket(u32 *p, u32 mode) {
   p[1] = mode;
 }
 
-// A short set from an int (its loads stay words)
 static inline void PutShort(short *d, int v) { *d = v; }
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
@@ -74,20 +73,20 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
       width = tw;
     }
     if ((m & 0x30) != 0x20) {
-      PutShort((short *)((u8 *)this + (i << 1) + 0x04), w->x - width - 1);
-      PutShort((short *)((u8 *)this + (i << 1) + 0x08), w->m_left);
+      m_from[i] = w->X() - width - 1;
+      m_to[i] = w->Left();
     } else {
-      PutShort((short *)((u8 *)this + (i << 1) + 0x04), w->x + w->w + 1);
-      PutShort((short *)((u8 *)this + (i << 1) + 0x08), w->m_right - width);
+      m_from[i] = w->X() + w->Width() + 1;
+      m_to[i] = w->Right() - width;
     }
     m_02[i] = 1;
     a = flags & 0x300;
     if (!a) {
-      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_top);
+      m_y[i] = w->Top();
     } else if (a == 0x200) {
-      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_bottom - fh - th);
+      m_y[i] = w->Bottom() - fh - th;
     } else if (a == 0x100) {
-      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_cy);
+      m_y[i] = w->CentreY();
     }
     m_image[i] = tex;
   }
@@ -270,12 +269,10 @@ void RaceGap::Clear(int i) {
 }
 
 /* Message i set to texture k and placed in box w by the flags' alignment,
- * or under it for the second kind. A workaround (docs/decomp.md, "Steering
- * that stays"): the box is read through a volatile
- * pointer: its words then load with lw (a plain int read stored into a
- * short narrows to lhu), and the plain stores keep the original's copies of
- * the row (group D100). */
-void TrickMsg::Place(int i, int k, volatile Screen *w, int flags, int c) {
+ * or under it for the second kind. The box is read with its getters: their
+ * ints load with lw (a field read stored straight into a short narrows to
+ * lhu). */
+void TrickMsg::Place(int i, int k, Screen *w, int flags, int c) {
   u8 *f = (u8 *)gVrmTable[29];
   Font *d = gRaceFont0[1];
   u8 *t;
@@ -297,25 +294,25 @@ void TrickMsg::Place(int i, int k, volatile Screen *w, int flags, int c) {
     y = th + e;
   }
   if (c) {
-    m_to[i] = w->m_bottom - y - 10;
-    m_from[i] = w->h + 1;
-    m_x[i] = w->m_cx - (tw >> 1);
-    m_starX[i] = w->m_cx - (fh * 5 >> 1);
-    m_starY[i] = w->m_top + 32;
+    m_to[i] = w->Bottom() - y - 10;
+    m_from[i] = w->Height() + 1;
+    m_x[i] = w->CentreX() - (tw >> 1);
+    m_starX[i] = w->CentreX() - (fh * 5 >> 1);
+    m_starY[i] = w->Top() + 32;
   } else {
     int a = flags & 0x300;
 
     if (!a) {
-      m_y[i] = w->m_top;
+      m_y[i] = w->Top();
     } else if (a == 0x200) {
-      m_y[i] = w->m_bottom - y;
+      m_y[i] = w->Bottom() - y;
     } else if (a == 0x100) {
-      m_y[i] = w->m_cy - (y >> 1);
+      m_y[i] = w->CentreY() - (y >> 1);
     }
-    m_to[i] = w->m_left;
-    m_from[i] = w->x - tw;
-    m_starX[i] = w->m_right - fh * 5;
-    m_starY[i] = w->m_top;
+    m_to[i] = w->Left();
+    m_from[i] = w->X() - tw;
+    m_starX[i] = w->Right() - fh * 5;
+    m_starY[i] = w->Top();
   }
 }
 

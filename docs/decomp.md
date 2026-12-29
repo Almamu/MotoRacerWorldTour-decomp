@@ -1366,6 +1366,17 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
     j; as a `for` or with `i++` the loop pass hoists and strength-reduces
     what the original doesn't.
   - CobjetList::ResolveTextures: the constant 2 isn't in a local.
+  - Cobjet::Init and CobjetMotoHumain::SpeedTimers (#1617): the first of
+    two stores to a field, kept without a volatile. GCC 2.91's flow pass
+    drops a store as dead only when the next store in the block is to the
+    same place (it remembers the last one, not a list): Init's two pairs
+    have other fields' stores between them; SpeedTimers' frame time is
+    added, `m_done100` set, then the excess taken off.
+  - TrickMsg::Place and RaceGap::Place (#1617): the box read with Screen's
+    inline getters (Left, Top, CentreX, ...), not a volatile pointer or a
+    PutShort helper. A field read stored straight into a short narrows to
+    lhu when it's expanded; a getter's int comes back in a register, and
+    its lw stays.
 - **Staying:**
 
 | function | what it steers | tried |
@@ -1382,9 +1393,7 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | MotoBase::AvoidBikes | four levels weigh t's set: t `$s1`, o `$s2` | one track pointer for all three (t, ta, track), without the levels |
 | RiderState::AnimRide | st5's 0 after dy's sum; the x clamp's weight | `st5` as if/else either way, as `?:`, set before the sum |
 | SndStart (sndengine.cpp) | two empty ones, with the pinned serial and flags | go with the pins and `OPAQUE` |
-| Cobjet::Init, CobjetMotoHumain::SpeedTimers | a first store through a volatile: flow's dead-store elimination drops it, the original keeps both | — |
 | CobjetMotoHumain::DriveStep, Cobjet (cobjet.cpp:955), RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without |
-| TrickMsg::Place | the box read through a volatile pointer: lw, not lhu | — |
 
 **font.cpp** (15 before, 2 stay). Converted: FontSetColour's two (the
 colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on

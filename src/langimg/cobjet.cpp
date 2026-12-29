@@ -78,11 +78,10 @@ void Cobjet::Init() {
   m_pos.Zero();
   m_matp = 0;
   m_mat.Identity();
-  // A workaround (docs/decomp.md, "Steering that stays"): the original
-  // stores m_38 and m_3C twice; as plain stores flow's dead
-  // store elimination drops this first pair (nothing reads them between)
-  *(short *volatile *)&m_lods = 0;
-  *(volatile s8 *)&m_lodCount = 0;
+  // the parts cleared here and again by ClearParts (the original stores
+  // both twice)
+  m_lods = 0;
+  m_lodCount = 0;
   m_lod = -1;
   m_sound = -1;
   m_startSound = -1;
