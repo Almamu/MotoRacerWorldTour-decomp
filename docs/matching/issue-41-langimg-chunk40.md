@@ -44,14 +44,14 @@ globals.
   1) t = B; }` put the first table's address in a delay slot the
   original leaves empty; an `if`/`else if`/`else` chain, with the counter
   set before it, matched.
-- **A result variable, again.** `RaceEntryNear` keeps its result in the
+- **A result variable, again.** `RaceEntry::Near` keeps its result in the
   register that held a pointer before the calls; `int r = 0;` at the
   top did it (chunk_52's `DisplayClear`). The bike's object is also read
   into a local before the first call, as the original does.
 - **Stack vectors through pointers.** `MotoBase::UpdateVelocity` keeps two stack
   vectors' addresses in saved registers; with pointer locals (`Vector3
   *pa = &a;`) it's right but for the last copy's two registers. Parked.
-- **A bug kept.** `RaceEntryTakeHit` looks for the first waiting bit but
+- **A bug kept.** `RaceEntry::TakeHit` looks for the first waiting bit but
   tests bit 0 each time round, so it returns 0 or -1 (and GCC moves the
   test out of the loop). The game's own code.
 - **`AnimSolveChains` (fifth pass)** matched as written: each flag's three
@@ -60,7 +60,7 @@ globals.
 
 ## Group B, more functions
 
-- **`RaceEntryCrashEnd`** (the bike put back on the track: at its start in the
+- **`RaceEntry::CrashEnd`** (the bike put back on the track: at its start in the
   race's state 5, else on the camera's track, turned along it) is written
   and parked, 16 off. Its frame and saved registers are the original's:
   the six vectors declared together in the original's slot order, the
@@ -77,12 +77,12 @@ globals.
 | `Mr3SetBikeLods`, `Mr3SetObjectLods`, `CobjetSetLodList` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
 | `BikeDraw` | matches (group D6) | a bike drawn |
-| `RaceEntryCrashStep` | matches (group D25) | a bike's crash steps |
-| `RaceEntryCrashStart` | matches | a bike reset |
-| `RaceEntryCrashEnd` | parked | the bike back on the track: temporaries |
-| `RaceEntryClearHits`, `RaceEntryAddHit`, `RaceEntryHasHits`, `RaceEntryTakeHit` | match | the waiting bits |
-| `RaceEntryBump` | matches (wave 4) | two bikes hitting: their speeds along the line between them traded |
-| `RaceEntryNear` | matches | another bike within reach |
+| `RaceEntry::CrashStep` | matches (group D25) | a bike's crash steps |
+| `RaceEntry::CrashStart` | matches | a bike reset |
+| `RaceEntry::CrashEnd` | parked | the bike back on the track: temporaries |
+| `RaceEntry::ClearHits`, `RaceEntry::AddHit`, `RaceEntry::HasHits`, `RaceEntry::TakeHit` | match | the waiting bits |
+| `RaceEntry::Bump` | matches (wave 4) | two bikes hitting: their speeds along the line between them traded |
+| `RaceEntry::Near` | matches | another bike within reach |
 | `AnimListsStaticInit` | matches | the lists sorted, once |
 | `MotoBase::MotoBase` | matches | the constructor |
 | `MotoBase::~MotoBase` | matches | the destructor |
@@ -94,7 +94,7 @@ globals.
 
 ## Group B follow-up
 
-- `RaceEntryCrashStep` written and parked (109 off): a bike's crash steps
+- `RaceEntry::CrashStep` written and parked (109 off): a bike's crash steps
   (`Bike40`): its animation stepped (chunk_17's `CrashBodyStep`,
   `CrashBodyMatrix`), the model's position kept, then the next step from the
   list at 0x2F8 started (`TrackStart`), and at the first one the bike's
@@ -122,7 +122,7 @@ changes nothing.
 - `MotoBase::Reset`: the 24 orders of its first four statements (the
   chained 10000, both zero stores, the first vector) and the constant
   through a local gave nothing better than the 5 off.
-- **`RaceEntryCrashEnd`** (the bike back on the track) matches with
+- **`RaceEntry::CrashEnd`** (the bike back on the track) matches with
   `func_800998D0_40`, its alias of the vector difference, declared `void`
   (the permuter's find, 16 off to 0). It was the alias's only user.
 - **`MotoBase::ResetDrive`** (a reset, parked at 13 off) matches with a
@@ -149,7 +149,7 @@ closer.
 
 ## Wave 4 (group 3d)
 
-`RaceEntryBump` (two bikes' models hitting, the other one possibly
+`RaceEntry::Bump` (two bikes' models hitting, the other one possibly
 null) matches, written for the first time: the speed along the line
 between them computed by dot products, traded, halved when either is
 fast, cut by a factor from the race's kind (`MULSHIFT`, 0xAAA or 0xE00),
@@ -216,7 +216,7 @@ into a local first, an inline setting both and returning the sprite,
 the colour stored after them, the permuter (1000 iterations, with the pointer-to-member
 calls written as plain calls).
 
-`RaceEntryCrashStep` (parked, 109 off) to 28, all scheduling now:
+`RaceEntry::CrashStep` (parked, 109 off) to 28, all scheduling now:
 - `VecAdd`'s call in `do { } while (0)` (sweep.py dowhile, 109 to
   79): the bike went to `$s4` and the step's index to `$s5`, as the
   original;
@@ -242,7 +242,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
   first. Not it: the clut in a local before the stores or before the
   colour, 0x9E in a local, the stores through `D_800CBCA0_40`'s fields
   or an `int *`, either store in `do { } while (0)`.
-- `RaceEntryCrashStep` (12 off): `&y` in a pointer set before
+- `RaceEntry::CrashStep` (12 off): `&y` in a pointer set before
   `VecNegTo`'s `do` (for its `addiu` in the call's delay slot),
   `p->m_278` copied as a struct or x first: 57 to 96 off.
 - `MotoBase::Reset` (5 off): the original's 10000 is in `$v1` because the
@@ -260,7 +260,7 @@ Tried, none kept:
   locals, or the 0x9E stored twice: the same 4, or worse. In the local
   allocation dump the two are pseudos of equal priority; the scheduler
   puts the clut's load first either way.
-- `RaceEntryCrashStep` (12 off): the position copied with `x` stored first and
+- `RaceEntry::CrashStep` (12 off): the position copied with `x` stored first and
   `y`, `z` through a pointer to it (the original's stores), `&y` or `&x`
   in a pointer local before `VecNegTo`, the `do` around that call
   dropped: 12-57, never better. A permuter run found nothing natural.
@@ -285,7 +285,7 @@ form), through a temporary above the 0x9E store, or the two stores
 swapped: still 4. Through a scalar alias of the clut, or the sprite's
 stores through `D_800CBCA0_40`'s fields (#664's form): 5-9 aligned.
 
-Greedy sweeps on `RaceEntryCrashStep` (9) and `MotoBase::Reset` (4): nothing better.
+Greedy sweeps on `RaceEntry::CrashStep` (9) and `MotoBase::Reset` (4): nothing better.
 
 ## Group 3x
 
@@ -323,7 +323,7 @@ nothing beat the base (score 40).
   there (`kind`, `on`, `mode`, `sel`, `x`, `f`, `draw`), both orders of
   the two sets: 1179 variants (`-j1`), none better. The only other
   writer of the same sprite (chunk_17's `CockpitDraw`) is parked too.
-- `RaceEntryCrashStep` (9 aligned): permuter 35 min (`-j1`), 19.5k iterations,
+- `RaceEntry::CrashStep` (9 aligned): permuter 35 min (`-j1`), 19.5k iterations,
   base score 500, best 170. The 170 adds a second `p->m_2FD = 0;` before
   the position's copy into `m_278` (an extra `sb`, 210 instructions:
   invalid). It does give the copy's registers (4 aligned), so the
@@ -344,7 +344,7 @@ statement and declaration reorders, temps, inlining and blocks raised),
   o->m_EC = 10000;` (the copy `o->m_EC = o->m_E8;` there matches too).
 - `func_800618BC` (4 aligned, unchanged): the macro-hidden base of group
   3ag, 91k iterations, nothing beat the base (score 40).
-- `RaceEntryCrashStep` (9 aligned, unchanged): 133k iterations, base score
+- `RaceEntry::CrashStep` (9 aligned, unchanged): 133k iterations, base score
   500, best 175. The 175 and the 320s read `m_278`, `m_328` and the done
   block's `m_189` through a copy of `p` set only in the -1 branch
   (uninitialised on the other paths): invalid. Written validly, `Bike40
@@ -378,7 +378,7 @@ inline taking the 0x9E and the clut, the clut only, or the 0x9E only
   the two `%lo`s swapped. The ternary is now `p->m_304 ?
   &Anim::DrawKind1Lit : &Anim::DrawKind1`.
 
-`RaceEntryCrashStep` (9 aligned, unchanged). Looked at, not worked: the
+`RaceEntry::CrashStep` (9 aligned, unchanged). Looked at, not worked: the
 original's position copy stores `x` at `0x278($s4)` and `y`, `z` through
 `&m_278` in `$v0`, with `AnimSetAnglesListed`'s `&p->m_328` computed
 between. `VecNegTo`'s `$a1` is set before the `jal` (the slot holds the
@@ -387,7 +387,7 @@ the slot to its own block.
 
 ## Group D6b
 
-`RaceEntryCrashStep` (9 aligned, unchanged). `VecNegTo`'s `$a1` move is
+`RaceEntry::CrashStep` (9 aligned, unchanged). `VecNegTo`'s `$a1` move is
 before the `jal` in the original, and the slot takes the next block's
 `addiu`. reorg.c's backward scan (`fill_simple_delay_slots`) would move
 that move into the slot: it ignores the call's argument `USE`s
@@ -400,7 +400,7 @@ after it: 26 or 9.
 
 ## Group D15
 
-`RaceEntryCrashStep`: 9 to 8 aligned. The original's `VecNegTo` slot holds
+`RaceEntry::CrashStep`: 9 to 8 aligned. The original's `VecNegTo` slot holds
 `addiu $s2, $sp, 0x40`, the sum's `&y`: it was before the `jal` in
 sched2's output and reorg took the nearest insn, so the address was
 taken before the call. `py = &y;` before `VecNegTo(&x, &u);` (no `do`
@@ -413,7 +413,7 @@ built between. Tried for it, none better: the copy as a struct
 assignment (11), field by field (14), through a pointer local (8, same),
 the first store volatile (13).
 
-## Group D25: `RaceEntryCrashStep` matches (8 aligned before)
+## Group D25: `RaceEntry::CrashStep` matches (8 aligned before)
 
 The `do { } while (0)` around `VecAdd` (an early sweep's find) was what
 held the position copy. Its `NOTE_INSN_LOOP_END` makes the first insn

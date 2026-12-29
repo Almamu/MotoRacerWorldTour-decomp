@@ -1201,7 +1201,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
           MulDiv64(d1.vz, 0x1000, dist);
           VecAdd(&dir, &d1);
           if (!w->m_crashing) {
-            RaceEntryBump(w, &pos, &dir, 0);
+            w->Bump(&pos, &dir, 0);
           }
         }
       }

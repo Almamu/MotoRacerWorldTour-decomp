@@ -327,7 +327,7 @@ and `b->m_flags = b->m_flags & ~0x40`.
 from the fall-through, which takes the first insn that sets nothing live
 at the target. Under gdb, reorg's `mark_target_live_regs` for the
 target (`lw $a0, 0x378($s2)`) had `$a1` live: the forward scan drops it
-at RaceMakeBikes's call, then adds it back at a `(use)` marker in the
+at Race::MakeBikes's call, then adds it back at a `(use)` marker in the
 name loop, left where `m = 0;` (`$a1`) was when the `beqz $a0` took it
 into its delay slot from before the branch (`fill_simple_delay_slots`,
 which runs first). With `m = 0;` as the first statement of `if (x)`, the

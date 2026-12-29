@@ -39,7 +39,7 @@ globals `D_800C676C` and `D_800CB374`.
 
 ## Notes
 
-- **The result set after the early return.** `RaceEntryPassCheckpoint` returns 0
+- **The result set after the early return.** `RaceEntry::PassCheckpoint` returns 0
   at once without a path (`j` to the end, 0 in the delay slot) and
   otherwise keeps its result in `$s5`, set to 0 in the delay slot of the
   branch into the body: `int r; if (!p) return 0; r = 0;`. With `int r =
@@ -114,12 +114,12 @@ globals `D_800C676C` and `D_800CB374`.
 
 | Function | State | Notes |
 |---|---|---|
-| `RaceEntryCheckpoints` | matches | a bike moved along its path, the furthest point kept |
-| `RaceEntryPathDone` | matches | whether a bike is at its path's last point |
-| `RaceEntryReachCheckpoint` | matches | the run's 0x1DF0 set from a point |
-| `RaceEntryPassCheckpoint` | matches | a bike to its next point |
-| `RaceEntryRespawn` | matches | a bike's call by its body's values |
-| `RaceEntryPenalty` | matches | a bike's count and the run's entry updated |
+| `RaceEntry::Checkpoints` | matches | a bike moved along its path, the furthest point kept |
+| `RaceEntry::PathDone` | matches | whether a bike is at its path's last point |
+| `RaceEntry::ReachCheckpoint` | matches | the run's 0x1DF0 set from a point |
+| `RaceEntry::PassCheckpoint` | matches | a bike to its next point |
+| `RaceEntry::Respawn` | matches | a bike's call by its body's values |
+| `RaceEntry::Penalty` | matches | a bike's count and the run's entry updated |
 | `Mr3ScriptStop` | matches | the current step ended, none current |
 | `Mr3ScriptSet` | matches | a step set |
 | `Mr3ScriptStart` | matches | the next startable step started |

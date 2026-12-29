@@ -53,36 +53,36 @@ void MotoPlaceFrom32(
     CModuleMr3 *o) asm("PlaceFrom__16CobjetMotoHumainP16CobjetMotoHumain");
 }
 
-int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o) {
-  int n = RaceEntryPassCheckpoint(b, o);
+int RaceEntry::Checkpoints(CModuleMr3 *o) {
+  int n = PassCheckpoint(o);
   int r = 0;
 
   if (n) {
-    b->m_checkpoint += n;
-    n = b->m_checkpoint;
-    if (b->m_bestCheckpoint < n) {
-      b->m_bestCheckpoint = n;
-      RaceEntryReachCheckpoint(b, n, o);
+    m_checkpoint += n;
+    n = m_checkpoint;
+    if (m_bestCheckpoint < n) {
+      m_bestCheckpoint = n;
+      ReachCheckpoint(n, o);
     }
-    if (RaceEntryPathDone(b)) {
+    if (PathDone()) {
       r = 1;
     }
   }
   return r;
 }
 
-int RaceEntryPathDone(RaceEntry *b) {
-  if (!b->m_path) {
+int RaceEntry::PathDone() {
+  if (!m_path) {
     return 0;
   }
-  return b->m_checkpoint >= b->m_path->m_count - 1;
+  return m_checkpoint >= m_path->m_count - 1;
 }
 
-void RaceEntryReachCheckpoint(RaceEntry *b, int n, CModuleMr3 *o) {
+void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   Race *r = o->m_race;
 
-  if (!(r->m_mode & 0xA8) && b->m_path) {
-    r->m_timeLimit = b->m_path->m_points[n].m_14[gGameDifficulty];
+  if (!(r->m_mode & 0xA8) && m_path) {
+    r->m_timeLimit = m_path->m_points[n].m_14[gGameDifficulty];
     SfxPlay(0x45, 0x7F);
   }
 }
@@ -93,18 +93,18 @@ static inline void func_80051618_set(Vector3 *d, Vector3 *s) {
   d->vz = s->vz;
 }
 
-int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
+int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
   int r;
-  RacePath *p = b->m_path;
+  RacePath *p = m_path;
   Vector3 pos;
 
   if (!p) {
     return 0;
   }
   r = 0;
-  pos = b->m_bike->m_pos;
-  if (b->m_checkpoint + 1 < p->m_count) {
-    RacePathPoint *pt = &p->m_points[b->m_checkpoint];
+  pos = m_bike->m_pos;
+  if (m_checkpoint + 1 < p->m_count) {
+    RacePathPoint *pt = &p->m_points[m_checkpoint];
     Vector3 next = pt[1].m_pos;
     Vector3 cur = pt->m_pos;
     Vector3 d1, d2;
@@ -120,20 +120,19 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
         ok = 0;
       }
       if (ok) {
-        if (b->m_bike->m_frontColl->m_face->m_surface == 6 &&
-            b->m_checkpoint < b->m_path->m_count - 2) {
+        if (m_bike->m_frontColl->m_face->m_surface == 6 &&
+            m_checkpoint < m_path->m_count - 2) {
           ok = 0;
         }
         if (ok) {
-          func_80051618_set(&b->m_startPos, &next);
+          func_80051618_set(&m_startPos, &next);
           r = 1;
-          if (b->m_checkpoint < b->m_path->m_count - 1) {
-            b->m_startAngles = pt[1].m_angles;
+          if (m_checkpoint < m_path->m_count - 1) {
+            m_startAngles = pt[1].m_angles;
           }
-          if (gGameTrack == 11 && b->m_checkpoint == 3 &&
-              b->m_playerIndex == 1 && gRace &&
-              (gRace->m_race->m_mode & 0xA8)) {
-            b->m_startAngles.vy = 0;
+          if (gGameTrack == 11 && m_checkpoint == 3 && m_playerIndex == 1 &&
+              gRace && (gRace->m_race->m_mode & 0xA8)) {
+            m_startAngles.vy = 0;
           }
         }
       }
@@ -142,24 +141,24 @@ int RaceEntryPassCheckpoint(RaceEntry *b, CModuleMr3 *o) {
   return r;
 }
 
-void RaceEntryRespawn(RaceEntry *b) {
-  CobjetMotoHumain *s = (CobjetMotoHumain *)b->m_bike;
+void RaceEntry::Respawn() {
+  CobjetMotoHumain *s = (CobjetMotoHumain *)m_bike;
 
-  if (s && s->m_onSurface6 && s->m_surface6Armed && !RaceEntryPathDone(b)) {
+  if (s && s->m_onSurface6 && s->m_surface6Armed && !PathDone()) {
     if (s->m_surface6Time >= 0x899 ||
         (s->m_surface6Time >= 0x1F5 && !s->m_moveSpeed)) {
-      s->PlaceAt(&b->m_startPos, &b->m_startAngles);
-      if (!b->m_checkpoint) {
+      s->PlaceAt(&m_startPos, &m_startAngles);
+      if (!m_checkpoint) {
         s->m_surface6Armed = 0;
       }
-      b->m_penaltyOn = 1;
+      m_penaltyOn = 1;
     }
   }
 }
 
-void RaceEntryPenalty(RaceEntry *b, int x) {
+void RaceEntry::Penalty(int x) {
   if (gRace->m_race->m_settings->m_discipline == 5) {
-    int on = b->m_penaltyOn;
+    int on = m_penaltyOn;
     int was = on;
 
     if (x >= 0xF01) {
@@ -168,13 +167,13 @@ void RaceEntryPenalty(RaceEntry *b, int x) {
       on = 1;
     }
     if (on && !was) {
-      b->m_penalties++;
-      gRace->m_race->m_lapTimes[b->m_playerIndex][0] += 5000;
-      if (b->m_index != -1) {
+      m_penalties++;
+      gRace->m_race->m_lapTimes[m_playerIndex][0] += 5000;
+      if (m_index != -1) {
         HudLayout *p;
 
-        RacePanelSetLap(gRacePanel, b->m_index, b->m_penalties, 0);
-        p = Mr3HudLayout(gRace, b->m_index);
+        RacePanelSetLap(gRacePanel, m_index, m_penalties, 0);
+        p = Mr3HudLayout(gRace, m_index);
         if (p) {
           HudLabel *q = HudLayoutGet(p, 2, 1);
 
@@ -186,7 +185,7 @@ void RaceEntryPenalty(RaceEntry *b, int x) {
         }
       }
     }
-    b->m_penaltyOn = on;
+    m_penaltyOn = on;
   }
 }
 

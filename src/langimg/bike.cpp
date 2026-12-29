@@ -4627,9 +4627,9 @@ static inline int DeadZone14(int x) { return x < -1310 ? x : x < 1311 ? 0 : x; }
  * on the bike's screen as "+n" in green or "-n" in red, in the units
  * chosen, when it's big enough (not in some modes), for the bike's race entry
  * (its index in the race, its screen's). */
-void MotoShowLandingSpeed(RaceEntry *e, int v) {
+void RaceEntry::ShowLandingSpeed(int v) {
   CModuleMr3 *g = gRace;
-  int k = e->m_index;
+  int k = m_index;
 
   if (!g->m_replaying && gGameMode != 2 && gGameMode && g && k != -1) {
     char sign = '+';
@@ -4865,7 +4865,7 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
         on = 1;
         k = VecDotShift(&m_velocity, &m_heading, 26) > 0 ? -1 : -2;
         if (!m_surface6Armed || (FrontSurface() != 6 && RearSurface() != 6) ||
-            RaceEntryPathDone(m_entry)) {
+            m_entry->PathDone()) {
           on = 0;
         }
       }
@@ -4967,12 +4967,12 @@ done:
         if (a <= 0) {
           t = m_speed * -a / 4096;
           if (t >= 2) {
-            MotoShowLandingSpeed(m_entry, t);
+            m_entry->ShowLandingSpeed(t);
           }
         } else {
           t = m_speed * a / 4096;
           if (t >= 3) {
-            MotoShowLandingSpeed(m_entry, -t);
+            m_entry->ShowLandingSpeed(-t);
           }
         }
         if (m_landingLoss) {

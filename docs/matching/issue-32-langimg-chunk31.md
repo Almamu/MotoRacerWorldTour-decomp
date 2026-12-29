@@ -32,23 +32,23 @@ globals.
   Each is declared as a scalar and indexed from there,
   `(&D_800D5E69)[i - 4]`. The scalar declaration also put the address in
   the loop's register rather than a temporary.
-- **A search's return out of line.** `RaceRankOf` keeps the found
+- **A search's return out of line.** `Race::RankOf` keeps the found
   case's return at the end of the function: `if (*p-- == k) goto found;
   ... return -1; found: return i;`. The pointer's decrement there fills
   the branch's delay slot.
-- **The order of a loop's increments.** In `RaceFreeBikes` the counter
+- **The order of a loop's increments.** In `Race::FreeBikes` the counter
   is incremented before the bike pointer (`i++; b++;` at the end of a
   `while`); with the `for`'s `i++` last, the pointers' increments came
   first.
-- **An argument read before the call.** `RaceEntryRecord` matched once
+- **An argument read before the call.** `Race::EntryRecord` matched once
   `b->m_4C` went into a local before the call that takes it.
 - **Addresses in locals.** `CollSlide` keeps the addresses of its
   local vectors in pointer variables (`pn = &n`, `pa = &a`, `pb = &b`).
   The permuter found it.
-- **An index rather than a pointer.** `RaceRankByPoints` fills the rank
+- **An index rather than a pointer.** `Race::RankByPoints` fills the rank
   list with `r->m_18[n++] = ...`; a pointer of its own kept the list's
   address in a saved register.
-- **The callee takes the bike too.** `RaceEntryUpdateCockpit` copies the bike into
+- **The callee takes the bike too.** `RaceEntry::UpdateCockpit` copies the bike into
   `$a1` before its call: `CockpitUpdate(b->m_31C, b)`.
 - **Comparators.** The `qsort` comparators load `*a` before `*b`, which
   locals in that order give.
@@ -66,7 +66,7 @@ globals.
     field's offset.
 
   The matrices and the 8-byte short vectors are struct assignments.
-- **Constants through `$t2`.** `RaceSetupSeats` loads every constant into
+- **Constants through `$t2`.** `Race::SetupSeats` loads every constant into
   `$t2` just before its use, even loop invariants, and sets a bit from a
   test without a branch. It is plain code after all (Group 2, below).
 
@@ -80,30 +80,30 @@ globals.
 | `CollSlide` | matches | a position moved, and pushed back along the normal when it hit |
 | `CollProbeFloor` | matched (group D60) | v kept on the floor by five probes |
 | `CameraKeepClear`, `MatRotationSV_31` | match | wrappers |
-| `RaceResetTimes` | matches (group 3m) | the race's reset |
+| `Race::ResetTimes` | matches (group 3m) | the race's reset |
 | `RaceCompareDown`, `RaceCompareUp` | match | `qsort` comparators, without the low 3 bits |
-| `RaceSortPlaces` | matched (group D23c) | the race's order |
-| `RaceEntryLapProgress` | matches | a position along a segment (`MULSHIFT`) |
-| `RaceSetupSeats` | matches | the bikes' modes and slots |
-| `RaceSetupSeatBikes` | parked | the bikes' slots: where the constant 1 is set (4 off) |
-| `RaceKeepPoints` | matches | the bikes' values saved to or loaded from a table |
+| `Race::SortPlaces` | matched (group D23c) | the race's order |
+| `Race::EntryLapProgress` | matches | a position along a segment (`MULSHIFT`) |
+| `Race::SetupSeats` | matches | the bikes' modes and slots |
+| `Race::SetupSeatBikes` | parked | the bikes' slots: where the constant 1 is set (4 off) |
+| `Race::KeepPoints` | matches | the bikes' values saved to or loaded from a table |
 | `RaceMakeBike` | matches | an object made by kind, placed and named |
-| `RaceMakeBikes` | matches | the bikes' objects made and listed by mode |
-| `RaceFreeBikes` | matches | the bikes' objects freed |
-| `RaceEntryRecord` | matches | a bike's lap passed on, in a race of kind 3 |
+| `Race::MakeBikes` | matches | the bikes' objects made and listed by mode |
+| `Race::FreeBikes` | matches | the bikes' objects freed |
+| `Race::EntryRecord` | matches | a bike's lap passed on, in a race of kind 3 |
 | `RaceTrackKind`, `RaceKindOfType` | match | a kind's number, through a jump table |
 | `RaceComparePoints` | matches | a `qsort` comparator, without the low 4 bits |
-| `RaceClearRanking`, `RaceRankByPoints` | match | the rank list cleared, and the bikes ranked |
-| `RaceRankOf` | matches | a bike's place in the rank list |
-| `RaceEntrySetCockpit`, `RaceEntrySetMode`, `RaceEntryClearState` | match | a bike's values set or reset |
-| `RaceEntrySetTeam`, `RaceEntryUpdateCockpit` | match | a bike's entry from a table, a call when a flag is set |
-| `RaceEntryBox` | matched (wave 5) | a bike's box from its model's corners |
-| `RaceEntrySetPath` | matches | a bike's position from its model |
+| `Race::ClearRanking`, `Race::RankByPoints` | match | the rank list cleared, and the bikes ranked |
+| `Race::RankOf` | matches | a bike's place in the rank list |
+| `RaceEntry::SetCockpit`, `RaceEntry::SetMode`, `RaceEntry::ClearState` | match | a bike's values set or reset |
+| `RaceEntry::SetTeam`, `RaceEntry::UpdateCockpit` | match | a bike's entry from a table, a call when a flag is set |
+| `RaceEntry::Box` | matched (wave 5) | a bike's box from its model's corners |
+| `RaceEntry::SetPath` | matches | a bike's position from its model |
 
 ## Second pass
 
-- `RaceSetupSeatBikes` matches: the bikes of kind 1 counted through an inline function taking the kind (`Count31(r, 1)`), which sets the constant first as the original.
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `RaceMakeBikes` went from 141 to 6 off.
+- `Race::SetupSeatBikes` matches: the bikes of kind 1 counted through an inline function taking the kind (`Count31(r, 1)`), which sets the constant first as the original.
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `Race::MakeBikes` went from 141 to 6 off.
 
 ## Group B near-misses
 
@@ -112,7 +112,7 @@ globals.
   the tie goes to the value born later. The original's flags pointer is in
   `$s0`, so it is assigned last (`int i = 0;` first, then the other two
   pointers, then `f = o->m_488`).
-- `RaceEntryBox` (a bike's box from its model's eight corners) is 14 off,
+- `RaceEntry::Box` (a bike's box from its model's eight corners) is 14 off,
   with every register and stack slot the original's. What it took: sixteen
   unused words ahead of the locals (the original's frame is 0x40 bigger);
   pointer locals for the up, the cross product and the side vectors
@@ -126,7 +126,7 @@ globals.
 
 ## Group 2
 
-`RaceSetupSeats` matches, `$t2` and all: GCC puts the constants there by
+`Race::SetupSeats` matches, `$t2` and all: GCC puts the constants there by
 itself once the rest is right. Each bike's mode comes from the slots'
 table (walked from the fifth entry, `(&D_800D5E6C)[i - 4]`), its live bit
 from the mode, and the bikes in mode 1 get their slot by the race's kind;
@@ -144,7 +144,7 @@ then the other live bikes take the first free slots. It needed:
 
 ### Group 2, second pass
 
-`RaceSortPlaces` (the race's order: the bikes racing by lap and by where
+`Race::SortPlaces` (the race's order: the bikes racing by lap and by where
 they are on their segment, the bikes of mode 4, then the rest by
 distance, each group sorted with `qsort`, into `m_2C`, and each bike's
 place into `m_40`) is written and parked, 150 off. The loop's shape and
@@ -163,7 +163,7 @@ which the original masks (`andi 0xFF`) before testing 3, then 4 and 1. A
 
 ## Group 2, wave 2
 
-`RaceMakeBikes` matches. Its one-element loop over the mode-3 bytes,
+`Race::MakeBikes` matches. Its one-element loop over the mode-3 bytes,
 `for (i = 0; i >= 0; i--) r->m_1E2B[i] = -1;`, is a pointer stepped down
 from the array with the -1 in a local set before it: `s8 none = -1; s8
 *p; for (i = 0, p = r->m_1E2B; i >= 0; i--) *p-- = none;`. Indexed, GCC
@@ -202,7 +202,7 @@ are further off.
 
 ## Wave 5 (group 3e)
 
-- **`RaceEntryBox` matches** (14 off before). Two changes: the corner
+- **`RaceEntry::Box` matches** (14 off before). Two changes: the corner
   table declared a scalar (`extern short gBoxCornerChannels;`, `id =
   &gBoxCornerChannels;`), so its address is one `la` into `$s5` as the
   original's, with `i = 0; id = ...;` moved after the first call (the
@@ -220,7 +220,7 @@ are further off.
 
 ## Wave 8 (group 3l)
 
-`RaceEntryLapProgress` matches (58 off). A greedy `tools/sweep.py` pass
+`Race::EntryLapProgress` matches (58 off). A greedy `tools/sweep.py` pass
 (`do { } while (0)` around the fraction and around `a = o->m_3E`) took
 it to 25; then by hand: the divisor of the last two divisions in a local
 (`int q = t->m_14 + o->m_3C;`, 10 off), the distance into the segment
@@ -232,13 +232,13 @@ With those the two `do`s aren't needed.
 
 The greedy pass also kept (parked, still not matching):
 `CollProbeFloor` (do-whiles and two adjacent swaps, the probes' y and z
-sums, 285 to 263, length still differs), `RaceResetTimes` (78 to 76),
-`RaceSortPlaces` (150 to 109: a `do` around the run's slot store, `lap`
+sums, 285 to 263, length still differs), `Race::ResetTimes` (78 to 76),
+`Race::SortPlaces` (150 to 109: a `do` around the run's slot store, `lap`
 split, two declarations swapped).
 
 ### Wave 8 (group 3l), second batch
 
-`RaceResetTimes`: 78 to 3 off. The pairs at 0x1A8 cleared through a row
+`Race::ResetTimes`: 78 to 3 off. The pairs at 0x1A8 cleared through a row
 pointer (`Pair31 *p = r->m_1A8[i]; p[j].m_00 = -1; p[j].m_04 = 0;`):
 written `r->m_1A8[i][j]`, `-fmove-all-movables` put `r + 0x1A8` and `r +
 0x1AC` in saved registers (7 more instructions). The counters' `do`s
@@ -255,7 +255,7 @@ and the result's x; 100 to 84 aligned).
 
 ## Wave 9 (group 3m)
 
-`RaceResetTimes` matches (3 off to 0): the row computed in the body,
+`Race::ResetTimes` matches (3 off to 0): the row computed in the body,
 `char *row = (char *)r + i * 0x40;`, and the pairs indexed from it,
 `((Pair31 *)(row + 0x1A8))[j].m_00 = -1;`. The loop pass then makes `r
 + i * 0x40` the giv (set up as `addu $t2, $a0, $zero`, among the other
@@ -268,7 +268,7 @@ The `row` with `*(int *)(row + 0x1A8 + j * 8)` matches too.
 
 ## Wave 12 (group 3p)
 
-`RaceSortPlaces` (85 aligned): the original's spill slots say how the
+`Race::SortPlaces` (85 aligned): the original's spill slots say how the
 second list is written. The slots go up in pseudo order: `nb` at 0x58,
 the flags at 0x5C/0x60, then the loop's givs (`r + 0x2E8` at 0x64, `r +
 0x40` at 0x68 and 0x6C), and the list's pointer last at 0x70. That
@@ -285,7 +285,7 @@ does step a pointer for it (`$s4`).
 
 ## Group 3y
 
-Greedy sweeps (aligned) on `CollProbeFloor` (68) and `RaceSortPlaces`
+Greedy sweeps (aligned) on `CollProbeFloor` (68) and `Race::SortPlaces`
 (85): nothing better.
 
 ## Group D9
@@ -389,7 +389,7 @@ locals, and `d` and `t` declared in the loop's block don't change it.
 
 ## Group D19
 
-`RaceSortPlaces` (85 aligned): register pins for the original's saved
+`Race::SortPlaces` (85 aligned): register pins for the original's saved
 registers (`i` in `$s1`, `lap` in `$s3`, `pa` in `$s4`), one at a time
 and together: `pa` alone 80 aligned (131 off by position, from 109),
 the others 103 to 145; not kept. The spill slots' order (the givs' at
@@ -400,7 +400,7 @@ differ before the registers do. X2's sweeps again: only `u8 m` as
 
 ## Group D23
 
-`RaceSortPlaces` 84 to 80 aligned: the mode read into an `int` and
+`Race::SortPlaces` 84 to 80 aligned: the mode read into an `int` and
 compared as a `u8` (`(u8)m == 3`, `(u8)m == 4 || (u8)m == 1`) gives the
 original's `andi 0xFF` before the second test, with its 3 in `$t2`. With
 `b[nb++]` for the second list (wave 12's finding) the spill slots are all
@@ -411,7 +411,7 @@ the lap (`$s3`) and `pa` (`$s4`) on that base, alone or together,
 
 ## Group D23b
 
-`RaceSortPlaces` 80 to 14 aligned. The key was the last three loops: the
+`Race::SortPlaces` 80 to 14 aligned. The key was the last three loops: the
 original's index there is in `$s1`, `i`'s register, so it reuses `i`
 (`i = *p++ & 7;`) rather than a block local; `i` then outranks the lap
 and the first list's pointer and every saved register is the
@@ -437,7 +437,7 @@ the store: no better.
 
 ## Group D23c
 
-`RaceSortPlaces` matches (14 aligned to 0):
+`Race::SortPlaces` matches (14 aligned to 0):
 
 - The first list filled as `a[na++] = ...` (no `pa`): loop.c then makes
   the pointer itself, set after the givs' inits as the original's `$s4`

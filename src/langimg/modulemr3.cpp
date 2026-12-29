@@ -177,7 +177,7 @@ void Mr3EndRace(CModuleMr3 *o) {
       RecordTableClearRacers((RecordTable *)o->m_race->m_record);
     }
     if (func_80048CFC_is8() && gGameBonus == -1) {
-      RaceKeepPoints(o->m_race, 0);
+      o->m_race->KeepPoints(0);
       GameStateRank((GameState *)&gGameStateSmall);
     }
     if (GameStateRaceDone((GameState *)&gGameStateSmall)) {
@@ -505,7 +505,7 @@ void CModuleMr3Destroy(CModuleMr3 *o) {
   CModuleKeepDestroy(o);
 }
 
-void CModuleMr3FreeBikes(CModuleMr3 *o) { RaceFreeBikes(o->m_race); }
+void CModuleMr3FreeBikes(CModuleMr3 *o) { o->m_race->FreeBikes(); }
 
 char *Mr3VrmFileName(int i) {
   sprintf(&gTextBuf, gVrmFileFormat,

@@ -184,7 +184,7 @@ Left: the HUD's count copies the run's pointer (`$a3` to `$a1`) before its
 loop; the tables a, c and e are indexed through addresses kept in `$s0`,
 `$s3` and `$s2` (b and d straight off `$sp`); the struct copies take
 `$t2`-`$t5` where GCC takes `$t1`-`$t4`; and the marks' loop
-(`RaceEntrySetPath`).
+(`RaceEntry::SetPath`).
 
 ## Wave 6 (group 3j)
 
