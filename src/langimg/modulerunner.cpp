@@ -127,15 +127,6 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
 
 // The word after its jump table, the end of this file's .rodata
 
-// A workaround (docs/decomp.md, "Loop-note workarounds"): the pass counter and
-// the made count are in each other's saved registers unless three of the made
-// count's uses are in do { } while (0)s: each is a loop level for global
-// alloc's priorities (tools/regprio.py), which then puts the made count first,
-// with the counters declared and reset made first. The owner's vtable call
-// after the pass loop: its object and entry read two do { } while (0)s deeper,
-// so their references weigh more than the delta's and local alloc gives the
-// object $a0 (tools/localalloc_trace.py; group D11b).
-
 /* The messages run, pass by pass, until none is left in a pass; then the
  * values' lists told. */
 int ModuleRunner::RunMessages() {
@@ -255,9 +246,7 @@ int ModuleRunner::RunMessages() {
           break;
         }
         case 6:
-          do {
-            made++;
-          } while (0);
+          made++;
           m->m_what = 0;
           break;
         case 7:
@@ -285,7 +274,8 @@ int ModuleRunner::RunMessages() {
         if (l) {
           if (made == m_slots.m_count) {
             if (l->Load()) {
-              made = 0;
+              int n = 0; // the slots' modules added
+
               pass = 0;
               for (; pass < 5; pass++) {
                 for (i = 0; i < m_slots.m_count; i++) {
@@ -294,7 +284,7 @@ int ModuleRunner::RunMessages() {
 
                     if (ok && gModuleRunner.Add(x, m_slots.m_passes[i], -1,
                                                 (int *)m_slots.m_args[i])) {
-                      made++;
+                      n++;
                       if (x->SetDisplay(*(int *)m_slots.m_args[i])) {
                         x->m_00 = m_slots.m_flags[i] | 0x80;
                       } else {
@@ -306,20 +296,10 @@ int ModuleRunner::RunMessages() {
                   }
                 }
               }
-              do {
-                if (made == m_slots.m_count) {
-                  // In two loops of its own: the loops weigh the owner's uses,
-                  // which then gets $a0 before the adjustment does
-                  do {
-                    do {
-                      m_slots.m_owner->Start();
-                    } while (0);
-                  } while (0);
-                }
-              } while (0);
-              do {
-                made = 0;
-              } while (0);
+              if (n == m_slots.m_count) {
+                m_slots.m_owner->Start();
+              }
+              made = 0;
             }
           } else if (gone == m_slots.m_count) {
             if (l->Stop()) {
