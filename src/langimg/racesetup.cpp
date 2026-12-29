@@ -465,7 +465,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   m_replaying = 0;
   if (m_race->m_mode & 0x102) {
     ((ReplayPath *)&gReplayPathPlayedSmall)->Alloc();
-    ReplayPathClearWritten(&gReplayPathPlayedSmall);
+    ((ReplayPath *)&gReplayPathPlayedSmall)->ClearWritten();
     ((ReplayPath *)&gReplayPathRecordedSmall)->Alloc();
     ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
   }

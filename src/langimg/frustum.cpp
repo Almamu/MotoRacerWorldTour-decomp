@@ -3308,14 +3308,14 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, Span06 *s) {
 /* The static frustum's last user gone: destroyed. */
 void FrustumStaticFini(void) {
   if (--gFrustumRefs == 0) {
-    ((Frustum *)&gFrustumSmall)->~Frustum();
+    gFrustum.~Frustum();
   }
 }
 
 /* The static frustum's first user: set up. */
 void FrustumStaticInit(void) {
   if (++gFrustumRefs == 1) {
-    FrustumInit((Frustum *)&gFrustumSmall);
+    FrustumInit(&gFrustum);
   }
 }
 

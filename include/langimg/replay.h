@@ -137,6 +137,8 @@ struct ReplayPath {
   void ReadFrame(ReplayPathFrame *f);
   void Record(int dt, Vector3 pos, SVECTOR ang);
   int Play(int dt, Vector3 *pos, SVECTOR *ang);
+  int HasFrames();     // a frame left to read
+  void ClearWritten(); // no frames written
 
   ReplayPath();  // its stream cleared, reset
   ~ReplayPath(); // freed
@@ -160,10 +162,6 @@ int VecBitParity(Vector3 v);
 // place (behind their users' counts)
 ReplayPath *ReplayPathInit(ReplayPath *o) asm("__10ReplayPath");
 void ReplayPathDelete(ReplayPath *o, int flags) asm("_._10ReplayPath");
-int ReplayPathHasFrames(int *q);
-// A path's m_written cleared (its first word: the callers pass
-// gReplayPathPlayedSmall)
-void ReplayPathClearWritten(int *q);
 
 // Two blocks of a demo's header (mr3.h's DemoHeader), each copied as one
 struct ReplayDemoSeats {
