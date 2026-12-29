@@ -1223,11 +1223,49 @@ same barrier, not a loop); what was tried without it is in their rows.
 | CollPos::Move | memset's arguments after the saves | 15 | |
 | Frustum::ScanTriangles | the far half's cut `d0` weighed | 28 | `d0` inside the `if` or inlined (47), `xa = x0; xa += ...` (47) |
 
-The RenderVertex functions (with `$t9`'s RenderState, CLOBBER_REG's
-reloaded argument registers, DELAY_SLOT_BARRIER's empty delay slots and
-these prologue/epilogue orders) read like hand-scheduled code: like the
-math library (h-vec2), they may have been assembly in the original, next to
-`clip_polygon_plane.s`. Not converted here (a `.s` would be new asm).
+Whether the RenderVertex functions were hand-written assembly (#1561,
+h-last). They use `$t9` as the RenderState across calls, have
+CLOBBER_REG's reloaded argument registers, DELAY_SLOT_BARRIER's empty
+delay slots and these prologue/epilogue orders. The checks:
+- SubdivTri, SubdivQuad, SplitEdge and FaceOnScreen are GCC's: the
+  switch's `slti` tree and `j` to `.text`, the `s8`'s `sll`/`sra` pair,
+  and FaceOnScreen's three `jr ra` return insns with filled slots. They
+  stay C.
+- MidVertex and ProjectVertex differ from GCC's leaf functions in the same
+  file. Without the trailing barrier, GCC turns MidVertex's jump to the
+  end into a `jr ra` and fills the slot with the last store (6 lines off);
+  it fills ProjectVertex's with its `sb` (3 lines off). The original keeps
+  the `j` and a `jr ra; nop`, as from a text epilogue. GCC prints one only
+  when the function can't use the return insn: with a clobber of `$31`, ra
+  gets saved and the function gets a frame, which the original lacks.
+  Their GTE scheduling (the `0xFEFEFE` mask set up during RTPS) could be a
+  person's. Yet the copy of m into `$t3` and the mixed `sra`/`srl` read
+  like a compiler's. Nothing settles it. A `.s` in their place would need
+  render.cpp split around them (a new top-level `.include` is new asm), so
+  they stay C.
+- The `$t9` state as a file-scope global register variable
+  (`register RenderState *rs asm("$25")`): g++ 2.91.66 refuses one in any
+  C++ file ("global register variable follows a function definition", even
+  as a file's first declaration). `-ffixed-25` for render.cpp changes no
+  byte, with or without the barriers. So the per-function register
+  variables stay.
+- SubdivTri's `k = 0` in each of the eight places among the first block's
+  statements: the same 4 lines off without the barrier.
+
+Every DELAY_SLOT_BARRIER() left in the game, removed alone (lines of the
+object's disassembly that differ, against main at #1615): render.cpp
+SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, MidVertex 36
+(top) / 6 (end), ProjectVertex 3, DrawQuad 84 / 6; frustum.cpp
+CobjetScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
+76; dashboard.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
+Each sits in a cluster of pins, OPAQUEs and KEEP_LIVEs tuned together
+(the comments at each site), so no single statement order replaces one.
+In the two 2-line cases, one instruction moves by one place. In
+dashboard.cpp's arrow it's the colour word's `or`, against the pinned
+`$a1` set. In racepanel.cpp's gauge rectangle it's the left's load,
+against the pinned bottom and right. With those three unpinned, every
+order of the loads, with the stores as now or `d[2] = d[3] = b - 1`, is
+10 off. With the stores straight from the fields, 355-357.
 
 Other steering in the two files, kept: VrmLoad's two volatile stores (the
 count's and the entries' after `h[1]`'s load; plain stores: 21 off, also
