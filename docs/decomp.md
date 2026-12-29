@@ -1017,6 +1017,57 @@ from growing; config/asm_count.txt holds main's.
 | `#define`s in include/ (not counting guards; gte.h gained the per-file GTE copies) | 75 | 113 |
 | `static inline` helpers in src/ | 483 | 264 |
 
+### Checked against the toolchain (#1589)
+
+Each family was then checked for something the original toolchain did:
+GCC 2.91.66's cc1plus, then ASPSX (maspsx here). Precedents are the vtables
+(the assembler's, #1566), the per-file `-G1024` and `-fconserve-space`.
+
+- **`RETURN_V0`: gone.** The original wasn't built with `-Werror`. A function
+  declared to return a value that sets none has no return statement, and
+  its object is built with `-Wno-return-type` (#1590).
+- **`STORE_UNALIGNED`: gone.** GCC writes its own `usw` for a store through a
+  packed struct (common.h's `UnalignedWord`). The store sits in a do-while
+  (0), as a library macro wraps a statement, and its loop notes keep the
+  scheduler from moving the loop counter above it (#1597).
+- **Empty `do { } while (0)` for barriers.** The same loop notes stand in
+  for six `DELAY_SLOT_BARRIER`s: SubdivTri, SubdivQuad, SplitEdge,
+  MidVertex and two in frustum.cpp. No other barrier, `OPAQUE`,
+  `KEEP_LIVE` or `CLOBBER_REG` can be replaced that way.
+- **Stale workarounds removed.** Each pin and barrier was taken out alone
+  and its object compared. Four pins and a duplicated `KEEP_LIVE` changed no
+  byte and are gone (#1596). One of them was a `$t9` pin: GCC does give
+  `$t9` to a local there by itself.
+- **Pins and barriers aren't a per-file flag.** In each of the 26 files that
+  have them, all were stripped and the file built 25 ways:
+  - every `-fno-*` of `-O2`'s passes, `-fforce-mem`/`-addr`, `-O1`, `-O3`,
+    `-fno-inline`;
+  - GCC 2.95.2 and 2.8.1.
+
+  The build's own flags always leave the fewest functions different. No
+  other configuration makes a pinned function match without breaking
+  others in its file. They stand in for source-level differences.
+- **Divisions aren't the toolchain's.** GCC 2.91.66's (and 2.8.1's) divmod is
+  one insn, `divu %0,%1,%2` then `mfhi %3`. The `divu` macro expands to
+  `divu $0`, `mflo`, so `mflo` and `mfhi` always come out adjacent, `mflo`
+  first. Every site has something between them or `mfhi` first:
+  - TimeSplit: a store;
+  - IntToStr: a move;
+  - StrFormatV: `mfhi` first;
+  - FaceAnim::SetFrame: loads, then `mfhi` first;
+  - MathDiv64: an `addu`.
+
+  GCC 2.95.2 splits the two moves, but building strutil with it breaks five
+  other functions. The original's divides are the developers' own macros.
+- **`MULSHIFT`, `SQR64`, `ADD_PRIM`, `SPAD_STACK` aren't the toolchain's.**
+  - No cc1 here has a `sub` template for SImode.
+  - A 64-bit product is always moved out `mfhi` then `mflo`, with no nops
+    before them.
+  - The SDK's `addPrim` (P_TAG bitfields) gives `lw/and/or/sw`.
+  - No object in the 4.3/4.4/4.7 SDK libraries has a lone `lwl`, or an
+    `swl` at offset 2.
+  - Nothing sets `$sp` inline.
+
 ### What stays, by reason
 
 - **The GTE, through `include/gte.h`.** These macros are the game's
@@ -1030,8 +1081,8 @@ from growing; config/asm_count.txt holds main's.
   - The `mult`/`mflo` pairs MatRotation(V) keeps between its GTE
     statements.
   - `SPAD_STACK` (spadstack.h), which sets `$sp`.
-  - render.cpp's `$t9` RenderState (`lui $25`): GCC never gives `$t9` to a
-    local.
+  - render.cpp's `$t9` RenderState (`lui $25`): GCC doesn't give it `$t9`
+    there.
   - render.cpp's `.include "clip_polygon_plane.s"`.
 - **Divides whose moves the original schedules apart:**
   - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
@@ -1039,13 +1090,14 @@ from growing; config/asm_count.txt holds main's.
     (strutil.cpp's IntToStr, racebikes.cpp, MathDiv64).
   - A constant divisor in C becomes a reciprocal multiply.
   - A variable divisor gives a real `divu`, but GCC 2.91's cc1plus emits the
-    `divu` and both `mflo`/`mfhi` as one insn. The original puts loads or a
-    store between them.
+    `divu` (the assembler's macro, with its `mflo`) and the `mfhi` as one
+    insn. The original puts loads, a move or a store between them, or
+    `mfhi` first.
 - **lwl/swl on three bytes:** ui.h's `ADD_PRIM`/`ADD_PRIM_X`, an ordering
   table's 24-bit link. C gives an `lwl`/`lwr` pair, and the SDK's masks give
   more instructions.
 - **Register pins, `OPAQUE`, `KEEP_LIVE`, `DELAY_SLOT_BARRIER`,
-  `CLOBBER_REG`, `RETURN_V0`:**
+  `CLOBBER_REG`** (132 pins, 46 / 32 / 14 / 5 uses after #1589):
   - Each one, removed alone, changes its function by 4 to 560 lines.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
