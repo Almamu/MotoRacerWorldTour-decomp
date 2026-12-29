@@ -348,7 +348,6 @@ extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
 }
 
-
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
  * for its view, the draw offset moved, its matrix (Backdrop::Matrix), the
