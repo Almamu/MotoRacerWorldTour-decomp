@@ -49,7 +49,7 @@ TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
   }
 found:
   if (o->m_current != o->m_byId[k]) {
-    TrackCamEnter(o->m_byId[k]);
+    o->m_byId[k]->Enter();
   }
   o->m_current = o->m_byId[k];
   return o->m_byId[k];
@@ -72,7 +72,7 @@ TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
 
     VecSubTo(&t, v, &p->m_pos);
     d = VecLength(&t);
-    if (!(p->m_skip & m) && TrackCamInZone(p, v) == 1 && d < best) {
+    if (!(p->m_skip & m) && p->InZone(v) == 1 && d < best) {
       best = d;
       r = p;
     }

@@ -284,7 +284,7 @@ int CModuleMr3::CameraChooseMode(int i) {
   if (k >= 0) {
     b = &rc->m_entries[k];
   }
-  x = Mr3ScriptCurrent(m_script);
+  x = m_script->Current();
   if (i == 0 && (c = *m_chars) &&
       (m_race->m_kind == 1 || (c->m_flags & 0x200))) {
     m_camMode[0] = 3;
@@ -348,7 +348,7 @@ int CModuleMr3::CameraTrack(int i) {
       }
       if (c) {
         v = *(Vector3 *)m->m_matp->t;
-        TrackCamUpdate(c, p, m, b, &v, this);
+        c->Update(p, m, b, &v, this);
         r = 1;
       }
       if (m_trackCam != c) {

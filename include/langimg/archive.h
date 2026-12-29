@@ -20,13 +20,23 @@ struct ArchiveEntry {
   u32 m_hash;   // its upper-cased name's CRC-32
 };
 
-// An archive's header; its entries from 0x10, each ArchiveEntrySize bytes
+// An archive's header; its entries from 0x10, each Archive::EntrySize bytes
 struct Archive {
   u32 m_count;
   u16 m_flags;     // 8: the entries sorted by hash
   u16 m_entrySize; // 0: 0x30
   int m_08;        // only written, never read
   int m_0C;        // no use as a field (only its place in the struct)
+
+  // The entries' size (0x30 when the header gives none)
+  int EntrySize();
+  // The entry with this name (any case), by its hash
+  ArchiveEntry *FindEntry(char *name);
+  // An entry read into buf (allocated if none is given), read again once if
+  // its CRC is wrong; its size to *out
+  void *LoadEntryData(ArchiveEntry *e, void *buf, int *out);
+  // The same, by name
+  void *LoadEntry(char *name, void *buf, int *out);
 };
 
 typedef void (*CdReadHook)(void *buf);
@@ -45,17 +55,8 @@ CdlFILE *CdFindFile(CdlFILE *fp, char *name);
 // sector
 void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf);
 
-// The entries' size (0x30 when the header gives none)
-int ArchiveEntrySize(Archive *a);
-// The entry with this name (any case), by its hash
-ArchiveEntry *FindEntry(Archive *a, char *name);
 // An archive's header read, its entries' offsets made places on the CD
 Archive *OpenArchive(char *name, void *buf);
-// An entry read into buf (allocated if none is given), read again once if
-// its CRC is wrong; its size to *out
-void *LoadEntryData(Archive *a, ArchiveEntry *e, void *buf, int *out);
-// The same, by name
-void *LoadEntry(Archive *a, char *name, void *buf, int *out);
 
 // chunk_65's direct reads of the CD's sectors (CdControlB), and its volume
 // descriptor (ISO 9660: sector 16), read once at start-up (chunk_72), kept in

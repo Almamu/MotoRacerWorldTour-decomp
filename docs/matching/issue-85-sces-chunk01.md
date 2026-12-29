@@ -11,7 +11,7 @@ the movie loop (chunk_00, #84). Compiler: GCC 2.91.66, `-G0`,
 | `OpenArchive` | 01 | parked, ~70 off | matches | a `CdlFILE *` local; the entry pointer before the null check |
 | `main` | 01 | parked, 2 off | matches | the entry point through a literal pointer |
 | `LoadFile` | 01 | parked, 21 off | matches | statement order; a block-local margin; `allocated` cleared late |
-| `FindEntry` | 01 | parked, ~65 off | parked, registers only | one range condition; reading `p->hash` |
+| `Archive::FindEntry` | 01 | parked, ~65 off | parked, registers only | one range condition; reading `p->hash` |
 | `MoviePlay` | 00 | asm | parked, 77 off | (new) |
 
 ## LzssDecompress
@@ -55,9 +55,9 @@ the same as with the symbol (`lui $v1, 0x8001; lw $v1, 0x17F0($v1)`).
   `u32 margin = size - 0x1400;` keeps it; a function-wide variable adds a
   saved register.
 - decomp-permuter found the last one: `allocated = 0;` after the
-  `FindEntry` call rather than as the declaration's initialiser.
+  `Archive::FindEntry` call rather than as the declaration's initialiser.
 
-## FindEntry (parked)
+## Archive::FindEntry (parked)
 
 Two shape changes brought it to registers only:
 
@@ -89,12 +89,12 @@ are computed in another order. A local `DECENV *dec` made it much worse;
 
 | Function | Chunk | Was | Now | What did it |
 |---|---|---|---|---|
-| `FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
+| `Archive::FindEntry` | 01 | parked, 30 off | matches | `found` set inside both search loops; `hash != p->hash` |
 | `Rgb24To15` | 00 | asm ("hand-written") | matches | C with one `mtc2` per channel |
 | `MoviePlay` | 00 | parked, 57 aligned | parked, instructions match | `hdr` reused for the END sector; two callees return `int`; `.rodata` order left |
 | `PictureShow` | 00 | parked, 128 aligned | matches (Group 2q: 2 aligned, Group 2r) | a `goto` column loop, one `return`, byte sizes |
 
-### FindEntry
+### Archive::FindEntry
 
 The two swaps were priorities: `e` below `count`, `found` below `arc`.
 Each search written as `for (;;) { if (hash == x->hash) { found = x;

@@ -8,24 +8,24 @@ subdivides the ones that need it:
   addresses written to the scratchpad first;
 - a camera's projection (`Proj65`): copies of its fields, an angle from
   `ratan2` and values from the table at `gTanTable`; and a view's five
-  planes from it (`BackdropSetView`, called by chunk_27);
+  planes from it (`Backdrop::SetView`, called by chunk_27);
 - vertices of 20 bytes (a depth at 6, a screen position at 0x0C, flags
-  at 0x11 and 0x13): a triangle or quadrangle subdivided (`RndSubdivTri`,
-  `RndSubdivQuad`) while the counter at 0x1D of the renderer's state
-  lasts, by the edges `RndSplitEdge` splits (a new vertex from the pool
+  at 0x11 and 0x13): a triangle or quadrangle subdivided (`RenderVertex::SubdivTri`,
+  `RenderVertex::SubdivQuad`) while the counter at 0x1D of the renderer's state
+  lasts, by the edges `RenderVertex::SplitEdge` splits (a new vertex from the pool
   at 0x10 when a length from its ends' screen positions and depths is
   over the value at 0x22), the tables at
   `gSubdivTriTurns` and `gSubdivQuadTurns` giving the pattern; a face's screen
-  bounds tested against the state's (`RndFaceOnScreen`);
-- a polygon's edges each drawn as a thin quadrangle (`RndDrawEdges`,
-  `RndDrawEdge`: the two ends moved a pixel up and down, their depth
+  bounds tested against the state's (`RenderVertex::FaceOnScreen`);
+- a polygon's edges each drawn as a thin quadrangle (`RenderVertex::DrawEdges`,
+  `RenderVertex::DrawEdge`: the two ends moved a pixel up and down, their depth
   increased).
 
 The drawing functions keep the renderer's state in `$t9` and never set
 it: the caller does, and every function reads it from there.
 
 Names (#98, Group 4ao): what was taken for a rear-view mirror is the
-backdrop (`Backdrop*`): `BackdropDraw` links its packets into the ordering
+backdrop (`Backdrop*`): `Backdrop::Draw` links its packets into the ordering
 table's entries 0x8BB-0x8BF, past the depths' 0-0x7FA, which
 `ClearOTagR`'s reversed table draws first, and fills the player's screen
 with the run's colour before them. The `$t9` renderer's functions are
@@ -44,8 +44,8 @@ other functions are the same with it or without).
 
 ## Notes
 
-- **`$t9` as a register variable.** `RndSubdivTri`, `RndSubdivQuad`,
-  `RndFaceOnScreen` and `RndSplitEdge` read the renderer's state through
+- **`$t9` as a register variable.** `RenderVertex::SubdivTri`, `RenderVertex::SubdivQuad`,
+  `RenderVertex::FaceOnScreen` and `RenderVertex::SplitEdge` read the renderer's state through
   `$t9`, set by their caller, also after their own calls. A local
   `register Rnd65 *g_rnd65 asm("$25");` in each, never assigned, reads
   it: GCC uses `$t9` for it and doesn't save it around calls. A global
@@ -57,10 +57,10 @@ other functions are the same with it or without).
 - **The factor's shift.** `LensUpdate` multiplies by `a * 2` with the
   shift on `a` (`sll $a1, $a1, 1; mult $a2, $a1`): `t * (a << 1)`
   matched; `t * (a * 2)` doubled `t` instead.
-- **An edge loop counted down from `n - 1`.** `RndDrawEdges` draws the
+- **An edge loop counted down from `n - 1`.** `RenderVertex::DrawEdges` draws the
   edges between consecutive vertices, then the closing one: `n--; do {
   ...; p++; } while (--n);` matched.
-- **The projection's body twice.** `BackdropSetView` calls `LensUpdate`
+- **The projection's body twice.** `Backdrop::SetView` calls `LensUpdate`
   on a projection of its own, changes three fields, and then repeats
   `LensUpdate`'s body in place, its last stores after the planes it
   computes. As an inline function GCC called it (`jal`) instead of
@@ -71,35 +71,35 @@ other functions are the same with it or without).
   fb); any = fc | (fa | fb);` with `any` an `s8`, both before the tests,
   gave the original's `and`s, `or`s and `sll`/`sra`.
 - **Parked.**
-  - `RndSubdivTri` and `RndSubdivQuad` (a triangle and a quadrangle
+  - `RenderVertex::SubdivTri` and `RenderVertex::SubdivQuad` (a triangle and a quadrangle
     subdivided): the original moves the last vertex into `$a2` (`$a3`)
     again before the bounds test; GCC sees it's still there and drops
     the move, which shifts everything after by one instruction.
-    `RndSubdivTri` also sets its count to 0 earlier in the prologue.
+    `RenderVertex::SubdivTri` also sets its count to 0 earlier in the prologue.
     The permuter's best was a `do { } while (0)` after the flags' loads.
-  - `RndFaceOnScreen` (the bounds test): GCC turns the last test into
+  - `RenderVertex::FaceOnScreen` (the bounds test): GCC turns the last test into
     `slt`/`xori`; the original branches to a `return 1` and a `return 0`
     (7 off).
-  - `RndSplitEdge` (an edge split): the two vertices in swapped
+  - `RenderVertex::SplitEdge` (an edge split): the two vertices in swapped
     registers and the default length set earlier (13 off).
   - `BackdropDrawTris` and `BackdropDrawQuads` (faces of three and four
     points): the original steps the face pointer in the loop's delay
     slot from one face before the first; written as `for (i = n; i; i--,
     f++)` the rest is registers and the order of the index loads (28 and
     44 off).
-  - `BackdropSetView` (a view's planes): the planes' addresses (the
+  - `Backdrop::SetView` (a view's planes): the planes' addresses (the
     original computes each from the view and `i`) and registers (114
     off).
-  - `RndDrawEdge` (an edge drawn as a quadrangle): the original copies
+  - `RenderVertex::DrawEdge` (an edge drawn as a quadrangle): the original copies
     each end's last three words as a block (`$t2`-`$t4`) into two of the
     four vertices; field by field, or as a struct copy, didn't give it
     (37 off).
-- **Still asm.** `RndMidVertex`, `RndProjectVertex`, `RndDrawQuad` and
+- **Still asm.** `RenderVertex::MidVertex`, `RenderVertex::ProjectVertex`, `RenderVertex::DrawQuad` and
   `VecShiftTo22Bits` are GTE code spimdisasm marks hand-written, and look
-  it: `RndDrawQuad` saves its registers in an order GCC doesn't use
+  it: `RenderVertex::DrawQuad` saves its registers in an order GCC doesn't use
   (it does: group H1),
-  `RndProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
-  GCC would put its last store. `BackdropDraw` (440
+  `RenderVertex::ProjectVertex` ends with a `nop` in the `jr $ra`'s delay slot where
+  GCC would put its last store. `Backdrop::Draw` (440
   instructions) and `WorldDrawObjects` (358) mix GTE instructions into
   larger functions.
 
@@ -107,26 +107,26 @@ other functions are the same with it or without).
 
 | Function | State | Notes |
 |---|---|---|
-| `BackdropDraw` | matches | the backdrop drawn (group 5, wave 5) |
+| `Backdrop::Draw` | matches | the backdrop drawn (group 5, wave 5) |
 | `BackdropDrawTris` | matches | faces of three points |
 | `BackdropDrawQuads` | matches | faces of four points |
-| `BackdropSetView` | matches | a view's planes (Group 5ae) |
+| `Backdrop::SetView` | matches | a view's planes (Group 5ae) |
 | `LensUpdate` | matches | a camera's projection |
-| `RndSubdivTri` | matches | a triangle subdivided (wave 2) |
-| `RndSubdivQuad` | matches | a quadrangle subdivided (wave 2) |
-| `RndFaceOnScreen` | matches | a face's bounds tested (group 5, wave 2) |
-| `RndSplitEdge` | matches | an edge split (wave 2) |
-| `RndMidVertex` | matches | an edge's middle vertex projected (group 5v) |
-| `RndProjectVertex` | matches | a vertex projected (wave 2) |
-| `RndDrawQuad` | matches (group D33) | a quadrangle's packet: the entry's offset pinned to `$a0`, the FT4's 9 held in `$v1` |
+| `RenderVertex::SubdivTri` | matches | a triangle subdivided (wave 2) |
+| `RenderVertex::SubdivQuad` | matches | a quadrangle subdivided (wave 2) |
+| `RenderVertex::FaceOnScreen` | matches | a face's bounds tested (group 5, wave 2) |
+| `RenderVertex::SplitEdge` | matches | an edge split (wave 2) |
+| `RenderVertex::MidVertex` | matches | an edge's middle vertex projected (group 5v) |
+| `RenderVertex::ProjectVertex` | matches | a vertex projected (wave 2) |
+| `RenderVertex::DrawQuad` | matches (group D33) | a quadrangle's packet: the entry's offset pinned to `$a0`, the FT4's 9 held in `$v1` |
 | `WorldDrawObjects` | matched | the course drawn through the renderer (group 5u) |
-| `RndDrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
-| `RndDrawEdges` | matches | a polygon's edges drawn |
+| `RenderVertex::DrawEdge` | matches | an edge drawn as a quadrangle (wave 3) |
+| `RenderVertex::DrawEdges` | matches | a polygon's edges drawn |
 | `VecShiftTo22Bits` | matches | a vector normalised to 22 bits (wave 3) |
 
 ## Group 5
 
-- `RndFaceOnScreen` (a face's bounds tested) is 4 off, from 7: with the last
+- `RenderVertex::FaceOnScreen` (a face's bounds tested) is 4 off, from 7: with the last
   test's failure a `goto` to a `return 0` of its own after the function's
   other one (`if (lo2 > m_06) goto none; return 1; } return 0; none: return
   0;`), GCC keeps the branch and two returns instead of folding the test
@@ -134,14 +134,14 @@ other functions are the same with it or without).
   original falls through to the `return 1`). A `return` per test, `||`,
   nested `if`s, a result variable and other label placements didn't change
   that.
-- `RndSplitEdge` (an edge split): the parameters' copies (`$t0`, `$t1`)
+- `RenderVertex::SplitEdge` (an edge split): the parameters' copies (`$t0`, `$t1`)
   come out swapped and the default length is set first; setting it just
   before the test, nesting the two tests or setting it in an `else` didn't
   move it.
 
 ## Group 5, wave 2
 
-- `RndFaceOnScreen` (a face's bounds tested) matches. The 4 instructions left
+- `RenderVertex::FaceOnScreen` (a face's bounds tested) matches. The 4 instructions left
   were reorg's: with `if (m_06 < lo2) goto none; return 1;`, the RTL until
   the delay slot pass is the original's (`bnez` to the last `return 0`, the
   `return 1` falling through), but reorg moves `li $v0, 1` into the branch's
@@ -156,7 +156,7 @@ other functions are the same with it or without).
 The four functions marked hand-written are C around single GTE instructions
 (`include/gte.h`, which the chunk now includes):
 
-- `RndProjectVertex` (a vertex projected from its own position: `lwc2` V0,
+- `RenderVertex::ProjectVertex` (a vertex projected from its own position: `lwc2` V0,
   `rtps`, the screen position and depth stored, the flags at 0x11 and 0x13
   from the GTE's flag word) matches. Its flags are `a = (f & 0x3F) ? 2 : 0;
   b = (f & 0x3C) ? 2 : 0;` stored after the depth (the `sltu`, `sll` pairs;
@@ -164,7 +164,7 @@ The four functions marked hand-written are C around single GTE instructions
   as a word and a halfword read into locals first (`VtxP65`), and its last
   store stays out of the `jr`'s delay slot through `DELAY_SLOT_BARRIER`: the
   `nop` the first wave took for a sign of hand-written code.
-- `RndMidVertex` (the vertex halfway between two: the position averaged and
+- `RenderVertex::MidVertex` (the vertex halfway between two: the position averaged and
   projected, the colours averaged, the flags as above but tested `> 0`) is
   parked, 19 off: its shape is the original's, with the colour words read
   before the position's stores (GCC can't move them over stores through
@@ -174,12 +174,12 @@ The four functions marked hand-written are C around single GTE instructions
   largest has 10 leading zero bits, through `GTE_LZC`) is parked, 12 off:
   the count goes through `$t0` where the original has `$a3`, and x and z
   are shifted into other registers.
-- `RndDrawQuad` (a quadrangle drawn as an FT4 or GT4 packet by the
+- `RenderVertex::DrawQuad` (a quadrangle drawn as an FT4 or GT4 packet by the
   state's flags, at the vertices' average depth from `avsz4`, clamped to
   0x7FA, linked with `ADD_PRIM`) is parked far off (134): the packets are
   right, the registers not (the original keeps the four vertices in `$t7`
   and `$s0`-`$s2`). `Rnd65` now names its fields at 0x08 to 0x1B.
-- `RndSplitEdge` (an edge split) stays parked, 13 off. A 15-minute permuter
+- `RenderVertex::SplitEdge` (an edge split) stays parked, 13 off. A 15-minute permuter
   run (its base with `g_rnd65` put back in `$t9` by the compile script) came
   closest with a copy of `a` for some of the field reads and of `g_rnd65`
   for the compare: that gives the original's `$t0`/`$t1` for the vertices,
@@ -191,21 +191,21 @@ The four functions marked hand-written are C around single GTE instructions
 Three of the parked functions match with empty `asm` statements, which GCC
 neither schedules across nor fills delay slots across (`include/match.h`):
 
-- `RndSubdivQuad` (a quadrangle subdivided): the move of `d` into `$a3` for
+- `RenderVertex::SubdivQuad` (a quadrangle subdivided): the move of `d` into `$a3` for
   the bounds test that GCC dropped (it sees the argument still there) comes
   back with `CLOBBER_REG("$7")` (new: an empty `asm` clobbering the
   register) before the test, and the last two stores stay before the
   epilogue's loads with `DELAY_SLOT_BARRIER()` at the end.
-- `RndSubdivTri` (a triangle subdivided): `CLOBBER_REG("$6")` for `c`, and
+- `RenderVertex::SubdivTri` (a triangle subdivided): `CLOBBER_REG("$6")` for `c`, and
   the count set to 0 after the prologue's stores with a
   `DELAY_SLOT_BARRIER()` before it.
-- `RndSplitEdge` (an edge split): the default length set after a
+- `RenderVertex::SplitEdge` (an edge split): the default length set after a
   `DELAY_SLOT_BARRIER()` at the top, which also gave the vertices' copies
   the original's `$t0`/`$t1` (13 off before).
 
 The same barrier at the top or the end of the other parked functions
-(`BackdropDrawTris`, `BackdropDrawQuads`, `BackdropSetView`, `RndMidVertex`,
-`RndDrawEdge`, `VecShiftTo22Bits`, `RndDrawQuad`) changed nothing or made
+(`BackdropDrawTris`, `BackdropDrawQuads`, `Backdrop::SetView`, `RenderVertex::MidVertex`,
+`RenderVertex::DrawEdge`, `VecShiftTo22Bits`, `RenderVertex::DrawQuad`) changed nothing or made
 them worse. These functions all read the state through `$t9`; the barrier
 may stand for however the original got at it.
 
@@ -219,7 +219,7 @@ may stand for however the original got at it.
   after the `if`, the shifted values took other registers (x and z in `$a3`
   and `$v0`) and `v`'s copy wasn't needed for `$a0`.
 
-- `RndDrawEdge` (an edge drawn as a quadrangle) matches, from 37 off. Each
+- `RenderVertex::DrawEdge` (an edge drawn as a quadrangle) matches, from 37 off. Each
   end's words are read into four locals once (`w = a->m_08; c = a->m_0C; z =
   a->m_10;`, the depth word moved into `p`) and each stored into the two
   vertices that share it, in the original's order (`q[0]` then `q[3]` for a,
@@ -235,7 +235,7 @@ may stand for however the original got at it.
   after the first store to the scratchpad, where the original loads it right
   after the face's first word; neither its type nor computing the pointers
   before the stores moves it. The parked code keeps the `for` loop.
-- `RndDrawQuad` (a quadrangle's packet) stays far off: the original keeps
+- `RenderVertex::DrawQuad` (a quadrangle's packet) stays far off: the original keeps
   all four vertex pointers out of the argument registers (`$t7`, `$s0`-`$s2`)
   and the packet's colours loaded together after the length byte; neither
   `ADD_PRIM` with fixed `$a1`/`$a2` nor the colours read into locals first
@@ -263,7 +263,7 @@ may stand for however the original got at it.
 
 ## Group 5, wave 5
 
-- `BackdropDraw` (the backdrop drawn) written and parked, 5 off of
+- `Backdrop::Draw` (the backdrop drawn) written and parked, 5 off of
   426. It's one of the functions spimdisasm marks hand-written because of
   its GTE moves. The C is plain GCC output around the `cfc2`/`ctc2`s. It
   saves the GTE's H and offsets and sets them for the backdrop's view, moves
@@ -300,7 +300,7 @@ may stand for however the original got at it.
 
 ## Group 5, wave 6
 
-- `BackdropDraw` matches, from 5 off. The model's pointer has a copy for
+- `Backdrop::Draw` matches, from 5 off. The model's pointer has a copy for
   the face loop, set before the `do { } while (0)` (`j = 0; m2 = mdl; do {
   for (; j < 25; j++) { c = m2->m_10[j]; ...`). The `-dl` dump showed the
   model's pointer at 4 weighted references (the list's address computed
@@ -312,7 +312,7 @@ may stand for however the original got at it.
 
 ## Wave 4h
 
-- `RndMidVertex` (19 off): reading `a`'s depth before the rest (`z =
+- `RenderVertex::MidVertex` (19 off): reading `a`'s depth before the rest (`z =
   a->m_04s[0];` first, then `z = (z + b->m_04s[0]) >> 1;` after `y`) gives
   the original's instruction order exactly (0 runs out of place) and the
   x half's registers, but 29 registers differ, so it isn't committed. In
@@ -325,7 +325,7 @@ may stand for however the original got at it.
 
 ## Group 5, wave 8
 
-- `BackdropSetView` from 114 off (90 aligned) to 102 (80), a greedy
+- `Backdrop::SetView` from 114 off (90 aligned) to 102 (80), a greedy
   `tools/sweep.py` pass: `w->m_28[i][1].x = 0;` in `do { } while (0)` and
   two stores to different fields swapped.
 
@@ -341,11 +341,11 @@ may stand for however the original got at it.
   the track point its points follow, how many faces, its first point
   index), its points from `WorldSetAnchor` (called again only when the
   track point changes), and per face (8 or 12 bytes) its three or four
-  points copied and projected through `RndProjectVertex`, dropped when all
+  points copied and projected through `RenderVertex::ProjectVertex`, dropped when all
   are clipped, culled by `nclip` or `RndFaceIsFront` unless two-sided
-  (flag 0x100), bounded by `RndFaceOnScreen`, then its texture words and
-  colours set and drawn subdivided (`RndSubdivTri`/`RndSubdivQuad`,
-  `RndDrawEdges`).
+  (flag 0x100), bounded by `RenderVertex::FaceOnScreen`, then its texture words and
+  colours set and drawn subdivided (`RenderVertex::SubdivTri`/`RenderVertex::SubdivQuad`,
+  `RenderVertex::DrawEdges`).
 - **Spill slots follow declaration order.** The sixteen values the
   original spills sit at 0x78-0xB4 in the order they're declared: with
   the face loop's count declared after its pointers they came out
@@ -394,7 +394,7 @@ move it.
   branch's delay slot (one branch target left). The last: the second
   `nclip`'s test is `if (m > 0) goto next;` (the draft had `m <= 0`, the
   wrong way round; the branch to the face's bounds is the original's).
-- `RndMidVertex` (18 aligned): the copy of `m` out of `$a2` is moved
+- `RenderVertex::MidVertex` (18 aligned): the copy of `m` out of `$a2` is moved
   down to its first use by sched1 (`.sched` dump: insn 9 after the
   loads), so `$a2` isn't free for `y` and the halves take the next
   registers. `__asm__ volatile("" : : "r"(m));` at the top keeps the copy
@@ -407,7 +407,7 @@ move it.
 
 ## Group 5v
 
-- `RndMidVertex` matches, from 18 off aligned. The depth's sum in a
+- `RenderVertex::MidVertex` matches, from 18 off aligned. The depth's sum in a
   variable of its own, declared after `y`'s and halved after the pitch
   (`int z = a->m_04s[0] + b->m_04s[0]; y <<= 16; x &= 0xFFFF; y += x; z
   >>= 1;`): one lifetime, so local alloc gives it `$t0`, and sched1 loads
@@ -415,33 +415,33 @@ move it.
   = (z + ...) >> 1` later is two lifetimes and goes global; `z += ...; z
   >>= 1;` is local but its load moves up). With that, a plain
   `DELAY_SLOT_BARRIER()` at the top keeps the copy of `m` out of `$a2`
-  first, as in `RndSplitEdge` just above (the wave 8 barrier took `m` as
+  first, as in `RenderVertex::SplitEdge` just above (the wave 8 barrier took `m` as
   an input; it isn't needed). It's a workaround: without it the copy sinks
   to `m`'s first use and the pitch can't take `$a2` (18 off).
 
 ## Group 5v, second batch
 
-- `RndDrawQuad` from 106 aligned to 96 (greedy `tools/sweep.py`: the
+- `RenderVertex::DrawQuad` from 106 aligned to 96 (greedy `tools/sweep.py`: the
   GT4's colour code stored after the second colour, the FT4's last UV in
-  a `do { } while (0)`). `BackdropSetView`: nothing better (80).
+  a `do { } while (0)`). `Backdrop::SetView`: nothing better (80).
 
 ## Group 5ab: workarounds in matched functions (none removed)
 
-- `RndSubdivTri`'s `DELAY_SLOT_BARRIER` before `k = 0;`: `k = 0;` after
+- `RenderVertex::SubdivTri`'s `DELAY_SLOT_BARRIER` before `k = 0;`: `k = 0;` after
   the `save` read, after the decrement, or first without the barrier all
   let the scheduler move it into the prologue's stores (7 off). The other
-  barriers (`RndSubdivQuad`, `RndFaceOnScreen`, `RndSplitEdge`,
-  `RndMidVertex`, `RndProjectVertex`), the two `CLOBBER_REG`s and the `$t9`
+  barriers (`RenderVertex::SubdivQuad`, `RenderVertex::FaceOnScreen`, `RenderVertex::SplitEdge`,
+  `RenderVertex::MidVertex`, `RenderVertex::ProjectVertex`), the two `CLOBBER_REG`s and the `$t9`
   register variables stand for code GCC's passes don't produce: an empty
   `jr` delay slot, an argument moved again into the register it's already
   in, and a register shared across calls. The wave 1 notes take these
-  functions for hand-written. Not tried further. `BackdropDraw`'s `do { }
+  functions for hand-written. Not tried further. `Backdrop::Draw`'s `do { }
   while (0)` around the face loop: not tried (16 off without, by the wave 8
   notes).
 
 ## Group 5ae
 
-- `BackdropSetView` matched, from 102 off (80 aligned), by hand. Two
+- `Backdrop::SetView` matched, from 102 off (80 aligned), by hand. Two
   changes: the five planes set through an inline taking the plane's
   address and its three components (chunk_06's `VecSet`, which sets the
   same two angle planes in `FrustumTransform`), and the angle read back from
@@ -460,7 +460,7 @@ move it.
 
 ## Group D19
 
-`RndDrawQuad` (96 aligned, 127 built for 135): the four vertices
+`RenderVertex::DrawQuad` (96 aligned, 127 built for 135): the four vertices
 pinned to `$t7`, `$s0`-`$s2` as the original copies them at the start
 (`register RenderVertex *a asm("$15") = a0;` ...): 96 aligned still;
 only `a` lands in `$t7`, `b` is copied to `$t6` and `c`, `d` stay in
@@ -477,7 +477,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `RndDrawQuad`: four `mtc2`s (0x8009470C-0x80094718) and an `mfc2`
+- `RenderVertex::DrawQuad`: four `mtc2`s (0x8009470C-0x80094718) and an `mfc2`
   (0x800947A8). The "order GCC doesn't use" of its saves (above, "Still
   asm") is GCC's: the slots go `$s0` at 0 to `$s5` at 0x14, `$s0`-`$s2`
   are stored first because the copies of `a1`-`a3` into them follow at
@@ -495,7 +495,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D23
 
-`RndDrawQuad` 96 to 56 aligned (135 instructions, 132 built):
+`RenderVertex::DrawQuad` 96 to 56 aligned (135 instructions, 132 built):
 - the vertex pins of group D19 didn't take because GCC folds a pinned
   copy of a parameter back into the argument register in a function with
   no calls; with `OPAQUE` after each copy the four land in `$t7` and
@@ -519,7 +519,7 @@ pointer in `$t7`, not `$s5`.
 
 ## Group D23b
 
-`RndDrawQuad` 56 to 26 aligned:
+`RenderVertex::DrawQuad` 56 to 26 aligned:
 
 - The reloaded packet pointer pinned to the original's `$s5`
   (`register u8 *pk asm("$21") = g_rnd65->m_packet;`, no `OPAQUE`), with
@@ -542,7 +542,7 @@ same registers.
 
 ## Group D23c
 
-`RndDrawQuad` 26 to 17 aligned:
+`RenderVertex::DrawQuad` 26 to 17 aligned:
 
 - The texture words' registers: `c`'s and `d`'s are global pseudos (both
   branches store them), and `gccdump.lreg` showed `c`'s with 7 refs to
@@ -570,7 +570,7 @@ moves elsewhere (26). A pinned entry address alone changed nothing.
 
 ## Group D23d
 
-`RndDrawQuad` stays at 17 aligned. What was found, for the next try:
+`RenderVertex::DrawQuad` stays at 17 aligned. What was found, for the next try:
 
 - **A function-scope `int zz;`.** It is set to `z * 4` after each
   branch's `p[1]` store, and the entry is
@@ -607,11 +607,11 @@ the GT4's `z * 4`. No C shape tried so far gives both.
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`RndDrawQuad`: still 17 aligned without three `do`s (the gouraud packet's `((u8 *)p)[3] = 0xC`, `p[2] = xy0` and `p[1] = ca | c24`) and without the third screen position's `$t6` pin (it takes `$t6` by itself). Its other twelve pins, six `OPAQUE`s and four `do`s are still needed (18 to 65 aligned without one).
+`RenderVertex::DrawQuad`: still 17 aligned without three `do`s (the gouraud packet's `((u8 *)p)[3] = 0xC`, `p[2] = xy0` and `p[1] = ca | c24`) and without the third screen position's `$t6` pin (it takes `$t6` by itself). Its other twelve pins, six `OPAQUE`s and four `do`s are still needed (18 to 65 aligned without one).
 
 ## Group D28
 
-`RndDrawQuad` (17 aligned). Group X3's lead (`$a0` busy at the link
+`RenderVertex::DrawQuad` (17 aligned). Group X3's lead (`$a0` busy at the link
 but free for the GT4's `z * 4`; a block-local `zz` had `z`'s register
 follow it by global alloc's copy preference because `z` dies at the
 shift) with the new `KEEP_LIVE` (an empty volatile asm reading `z`, which
@@ -621,7 +621,7 @@ with `z` pinned to `$t1` as well, 21 (the GT4's `sll` lands in `$a2`,
 the asm being a barrier that keeps it above `ca`'s store), the
 `KEEP_LIVE` after the link 22, after the entry 25. Not kept.
 
-## Group D33: `RndDrawQuad` matches
+## Group D33: `RenderVertex::DrawQuad` matches
 
 From 17 aligned (23 off). Group D31b's insight (an asm's temporaries one
 register off because the original has a value still in the register

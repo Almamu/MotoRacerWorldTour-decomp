@@ -48,9 +48,9 @@ macro.
 | `VrmTableFill` | matches | the sounds' data by id (the data pointer declared small) |
 | `CdReadingBegin` to `CdFindFile` | match | the CD's start, a file searched for twice |
 | `CdReadSectors` | matches | the CD reader |
-| `FindEntry` | matches | a block by its name's hash |
+| `Archive::FindEntry` | matches | a block by its name's hash |
 | `OpenArchive` | matches | a file's header, its entries' positions |
-| `LoadEntryData`, `LoadEntry` | match | a block read with a CRC check; a block by name |
+| `Archive::LoadEntryData`, `Archive::LoadEntry` | match | a block read with a CRC check; a block by name |
 | `CdMusicPlay` to `MemFill` | match | wrappers, a fast fill |
 | `CharToSjis` | matches | a character's glyph (chunk_72b, with its own flags; wave 7) |
 | `CardSwOnIoe` to `CardEventsClear` | match | the card events' handlers and counters |
@@ -75,9 +75,9 @@ macro.
 - `GameState::RankOf`: the search walks a pointer down with a post-decrement in
   the test (`if (*p-- == x)`), which puts the decrement in the compare's
   delay slot.
-- `LoadEntryData`: chunk_74's `CrcTableReset` is `void` (it was declared
+- `Archive::LoadEntryData`: chunk_74's `CrcTableReset` is `void` (it was declared
   `u32` here), and the CRC test is `b->m_crc != crc`.
-- `LoadEntry` matched as it was, once `LoadEntryData` did.
+- `Archive::LoadEntry` matched as it was, once `Archive::LoadEntryData` did.
 
 ## Group C follow-up
 
@@ -221,7 +221,7 @@ macro.
   `CardFileRead`, `CardFileWrite`), and the committed shape gets no closer
   with them (23), so nothing was committed. `range` left uninitialized:
   64 to 66.
-- `FindEntry` (a block by its name's hash) from 74 off to 40: the
+- `Archive::FindEntry` (a block by its name's hash) from 74 off to 40: the
   probed entry through a pointer `p` (`p = (Blk72 *)(e + mid * step); x =
   p->m_hash;`, then `r = p;` when found, the original's `addu $s3, $v1`:
   57), the five early `return r;`s as `goto out;` to one `return r;` at
@@ -253,7 +253,7 @@ macro.
 
 ## Group 5n
 
-- `FindEntry` from 34 off aligned (40 by position) to 12, registers
+- `Archive::FindEntry` from 34 off aligned (40 by position) to 12, registers
   only. The probe's copy (`lw $v0`, then `addu $a0, $v0` in the loop's
   delay slot, with the exit test on `$v0`) comes from reading each probe
   into a variable of its own, copying it into `x` and testing the read
@@ -274,7 +274,7 @@ macro.
 
 ## Group 2t, wave 4
 
-- `FindEntry` matches, from 12 off aligned (the step and the result
+- `Archive::FindEntry` matches, from 12 off aligned (the step and the result
   swapped in `$s3`/`$s5`). The result is set where each search finds its
   block: in the binary search's loop (`if (hash == y) { r = p; break;
   }`), in an `else` for its first probe, and in the linear search,

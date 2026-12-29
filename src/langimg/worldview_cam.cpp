@@ -64,15 +64,13 @@ void WorldViewDrawSectors(WorldView *v) {
 }
 
 /* Whether v is in front of both planes, or of either. */
-int TrackCamInZone(TrackCam *o, Vector3 *v) {
-  if (o->m_either == 0) {
-    if (VecDotFix(&o->m_n0, v) + o->m_d0 < 0 ||
-        VecDotFix(&o->m_n1, v) + o->m_d1 < 0) {
+int TrackCam::InZone(Vector3 *v) {
+  if (m_either == 0) {
+    if (VecDotFix(&m_n0, v) + m_d0 < 0 || VecDotFix(&m_n1, v) + m_d1 < 0) {
       return 0;
     }
   } else {
-    if (VecDotFix(&o->m_n0, v) + o->m_d0 < 0 &&
-        VecDotFix(&o->m_n1, v) + o->m_d1 < 0) {
+    if (VecDotFix(&m_n0, v) + m_d0 < 0 && VecDotFix(&m_n1, v) + m_d1 < 0) {
       return 0;
     }
   }
@@ -108,28 +106,28 @@ static inline void VecCopyL61(Vector3 *d, Vector3 *s) {
 
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. */
-void TrackCamEnter(TrackCam *o) {
+void TrackCam::Enter() {
   Vector3 r;
 
   gTrackCamFrames = 0;
   gTrackCamLensFrom = gTrackCamLens;
-  if (o->m_flags & 1) {
+  if (m_flags & 1) {
     Vector3 b, a, c, d, e, f;
-    int n = o->m_easeTime;
+    int n = m_easeTime;
     int n2 = n * n;
     int n3 = n2 * n;
     Vector3 *pb = &b;
 
-    o->m_flags |= 0x20;
+    m_flags |= 0x20;
     VecMulTo(&a, VEC61(gTrackCamMoveX), n);
     VecShlTo(&c, VEC61(gTrackCamEyeX), 1);
     VecAddTo(pb, &a, &c);
-    VecShlTo(&d, &o->m_pos, 1);
+    VecShlTo(&d, &m_pos, 1);
     VecSubTo(&r, pb, &d);
     VecCopyL61(VEC61(gTrackCamCubicX), &r);
     VecDiv(VEC61(gTrackCamCubicX), n3 >> 8);
-    VecMulTo(&a, &o->m_pos, 3);
-    VecMulTo(&e, VEC61(gTrackCamMoveX), o->m_easeTime);
+    VecMulTo(&a, &m_pos, 3);
+    VecMulTo(&e, VEC61(gTrackCamMoveX), m_easeTime);
     VecShlTo(&c, &e, 1);
     VecSubTo(pb, &a, &c);
     VecMulTo(&f, VEC61(gTrackCamEyeX), 3);
@@ -140,10 +138,10 @@ void TrackCamEnter(TrackCam *o) {
     VecCopyL61(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
   } else {
     SetVec61(&r, 0, 0, 0);
-    gTrackCamLens = o->m_lensMax;
-    o->m_flags &= ~0x20;
+    gTrackCamLens = m_lensMax;
+    m_flags &= ~0x20;
     VecCopyL61(VEC61(gTrackCamMoveX), &r);
-    VecCopyL61(VEC61(gTrackCamEyeX), &o->m_pos);
+    VecCopyL61(VEC61(gTrackCamEyeX), &m_pos);
   }
 }
 
@@ -210,9 +208,9 @@ static inline void Apply61(Camera *c, MATRIX *r) {
   c->m_matrix = t;
 }
 
-// For TrackCamUpdate: the lean d of the way through the zone's turn, the turn's
-// span, and the turn at a sine along it. As inlines GCC gives the original's
-// registers; written in place, 19 off.
+// For TrackCam::Update: the lean d of the way through the zone's turn, the
+// turn's span, and the turn at a sine along it. As inlines GCC gives the
+// original's registers; written in place, 19 off.
 static inline int Lean61(TrackCam *o, int d, int span) {
   return (o->m_rollMax - o->m_rollMin) * d / span;
 }
@@ -225,14 +223,14 @@ static inline int Step61(TrackCam *o, int span, int s) {
 
 // The camera along its path (Group 5, wave 6;
 // docs/matching/issue-62-langimg-chunk61.md)
-void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
-                    CModuleMr3 *g) {
+void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
+                      CModuleMr3 *g) {
   Vector3 old = *VEC61(gTrackCamEyeX);
   int f;
 
-  SetLook61(&o->m_pos);
-  if (o->m_flags & 1) {
-    if (gTrackCamFrames < o->m_easeTime) {
+  SetLook61(&m_pos);
+  if (m_flags & 1) {
+    if (gTrackCamFrames < m_easeTime) {
       Vector3 a, t;
       int n2 = gTrackCamFrames * gTrackCamFrames;
 
@@ -249,7 +247,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
       gTrackCamEyeY = a.vy;
       gTrackCamEyeZ = a.vz;
     } else {
-      o->m_flags &= ~0x20;
+      m_flags &= ~0x20;
     }
   }
   GetLook61((int *)&c->m_pos);
@@ -260,43 +258,43 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
   gTrackCamLastX = gTrackCamEyeX;
   gTrackCamLastY = gTrackCamEyeY;
   gTrackCamLastZ = gTrackCamEyeZ;
-  if (o->m_mode == 0 || o->m_mode == 4) {
+  if (m_mode == 0 || m_mode == 4) {
     Vector3 d = *v;
     int ang;
 
     VecSub(&d, VEC61(gTrackCamEyeX));
     ang = ratan2(0x5000, VecLength(&d));
-    if (o->m_flags & 1) {
-      if (gTrackCamFrames < o->m_easeTime) {
+    if (m_flags & 1) {
+      if (gTrackCamFrames < m_easeTime) {
         ang = (ang * gTrackCamFrames +
-               gTrackCamLens * (o->m_easeTime - gTrackCamFrames)) /
-              o->m_easeTime;
+               gTrackCamLens * (m_easeTime - gTrackCamFrames)) /
+              m_easeTime;
       } else {
         ang = gTrackCamLens;
       }
-    } else if (o->m_mode == 4) {
-      ang = gTrackCamLens + (ang - gTrackCamLens) / o->m_lensLag;
+    } else if (m_mode == 4) {
+      ang = gTrackCamLens + (ang - gTrackCamLens) / m_lensLag;
     }
-    if (o->m_lensMax < ang) {
-      gTrackCamLens = o->m_lensMax;
+    if (m_lensMax < ang) {
+      gTrackCamLens = m_lensMax;
     } else {
       gTrackCamLens = ang;
     }
-  } else if (o->m_flags & 1) {
-    if (gTrackCamLens > o->m_lensMax || o->m_easeTime < gTrackCamFrames) {
-      gTrackCamLens = o->m_lensMax;
+  } else if (m_flags & 1) {
+    if (gTrackCamLens > m_lensMax || m_easeTime < gTrackCamFrames) {
+      gTrackCamLens = m_lensMax;
     } else {
-      gTrackCamLens = (o->m_lensMax * gTrackCamFrames +
-                       gTrackCamLensFrom * (o->m_easeTime - gTrackCamFrames)) /
-                      o->m_easeTime;
+      gTrackCamLens = (m_lensMax * gTrackCamFrames +
+                       gTrackCamLensFrom * (m_easeTime - gTrackCamFrames)) /
+                      m_easeTime;
     }
   } else {
-    gTrackCamLens = o->m_lensMax;
+    gTrackCamLens = m_lensMax;
   }
   if (gTrackCamLens < 100) {
     gTrackCamLens = 100;
   }
-  switch (o->m_mode) {
+  switch (m_mode) {
   case 0:
   case 1:
   case 4: {
@@ -340,21 +338,21 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
     d.vy += 0x1000;
     VecSub(&d, &c->m_pos);
     VecNormalize(&d);
-    span = Span61(o);
+    span = Span61(this);
     len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (len) {
       int ang, y;
 
-      ang = Step61(o, span,
-                   gSinCosTable[(gTrackCamFrames * o->m_swing) & 0xFFF][0]);
-      o->m_yaw = ang & 0xFFF;
+      ang = Step61(this, span,
+                   gSinCosTable[(gTrackCamFrames * m_swing) & 0xFFF][0]);
+      m_yaw = ang & 0xFFF;
       RotY61(&c->m_matrix, ang & 0xFFF);
       RotX61(&r, len, d.vy);
       Apply61(c, &r);
       if (!span) {
-        y = o->m_rollMax;
+        y = m_rollMax;
       } else {
-        y = Lean61(o, ang - o->m_yawMin, span) + o->m_rollMin;
+        y = Lean61(this, ang - m_yawMin, span) + m_rollMin;
       }
       RotZ61(&r, y);
       Apply61(c, &r);
@@ -367,7 +365,7 @@ void TrackCamUpdate(TrackCam *o, Camera *c, void *m, RaceEntry *b, Vector3 *v,
   FrustumSetView((Frustum *)&gFrustumSmall, f, gTrackCamLens, 0x800, 0);
   FrustumSetView(gRace->m_frustums, f, gTrackCamLens, 0x800, 0);
   gTrackCamFrames++;
-  if (o->m_flags & 4) {
+  if (m_flags & 4) {
     b->m_hidden = 1;
   } else {
     b->m_hidden = 0;

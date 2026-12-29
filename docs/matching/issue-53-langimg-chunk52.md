@@ -549,7 +549,7 @@ the index (64 to 77).
 
 ## Group D33
 
-`Display::DrawArea` (48 aligned), checked for chunk_65's `RndDrawQuad`
+`Display::DrawArea` (48 aligned), checked for chunk_65's `RenderVertex::DrawQuad`
 pattern (an asm's temporaries one register off): its links' temporaries
 differ, but only as a consequence of the block-local order group D29b
 describes (`gOt`'s high half in `$a2` where the original has the tag

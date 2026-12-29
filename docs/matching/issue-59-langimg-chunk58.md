@@ -428,7 +428,7 @@ and `free` declarations went (`psyq.h` has them).
 as a plain `{ }` block (what matched chunk_55's `Font::DrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `Particles::Draw`, chunk_65's
-`RndDrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
+`RenderVertex::DrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
 `CardTask::DrawGaugeAt`: the same or worse), so its `do` stays.
 
 ## Group X1: today's techniques, swept over the parked functions
@@ -630,7 +630,7 @@ and the grey bar's registers.
 
 ## Group D33
 
-Checked for chunk_65's `RndDrawQuad` pattern (an asm's temporaries one
+Checked for chunk_65's `RenderVertex::DrawQuad` pattern (an asm's temporaries one
 register off): `Mr3PicDraw` (56 aligned) has its links' temporaries
 right already (the third link only scheduled differently);
 `StartLightsDraw` (61 aligned) differs at its links by the packet pointer's

@@ -596,7 +596,7 @@ int CModuleGameMenu::Frame() {
       m_mr3->EndRace();
     } else {
       if (m_mr3->m_restart) {
-        Mr3ScriptStop(m_mr3->m_script, m_mr3);
+        m_mr3->m_script->Stop(m_mr3);
       }
       if (done) {
         if (on) {

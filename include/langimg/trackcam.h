@@ -6,7 +6,7 @@
  * planes, where it applies. chunk_30 picks one for each player by the point
  * of the track the bike is on (TrackCamAtPoint) or, on a track without
  * sections, the nearest (TrackCamNearest), and moves its view
- * (TrackCamUpdate). Plain names: no class is known. */
+ * (TrackCam::Update). TrackCam is a placeholder name. */
 
 #include "common.h"
 #include "langimg/vector.h"
@@ -41,6 +41,14 @@ struct TrackCam {
   short m_70;      // no use as a field (only its place in the struct)
   short m_rollMin, m_rollMax; // 0x72: mode 2's roll at each end
   short m_either; // 0x76: in front of either plane will do (else both)
+
+  // Whether v is in c's zone: in front of both its planes, or of either
+  int InZone(Vector3 *v);
+  // c entered: its easing in set up from the view's move, or the view put there
+  void Enter();
+  // The view of the camera c moved for a frame, looking at v (b's bike)
+  void Update(Camera *view, void *body, RaceEntry *b, Vector3 *v,
+              CModuleMr3 *g);
 };
 
 // The track's cameras (CModuleMr3's m_458): their list, the one in use, and
@@ -60,13 +68,6 @@ extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
 extern short gTrackCamLens;     // the lens's angle (FrustumSetView's)
 extern int gTrackCamFrames;     // frames since the camera changed
 
-// Whether v is in c's zone: in front of both its planes, or of either
-int TrackCamInZone(TrackCam *c, Vector3 *v);
-// c entered: its easing in set up from the view's move, or the view put there
-void TrackCamEnter(TrackCam *c);
-// The view of the camera c moved for a frame, looking at v (b's bike)
-void TrackCamUpdate(TrackCam *c, Camera *view, void *body, RaceEntry *b,
-                    Vector3 *v, CModuleMr3 *g);
 // The camera for the point of the track b is on, by its lap's parity (entered
 // when it changes), or 0
 TrackCam *TrackCamAtPoint(TrackCamSet *s, CModuleMr3 *g, int time, RaceEntry *e,

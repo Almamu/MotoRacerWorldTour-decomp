@@ -20,11 +20,11 @@ void CdReadingBegin(void) { gCdReading[0] = 1; }
 void CdReadingEnd(void) { gCdReading[0] = 0; }
 
 /* The archive's entries' size, 0x30 when it gives none. */
-int ArchiveEntrySize(Archive *p) {
+int Archive::EntrySize() {
   int r = 0;
 
-  if (p) {
-    r = p->m_entrySize;
+  if (this) {
+    r = m_entrySize;
     if (!r) {
       r = 0x30;
     }
@@ -107,7 +107,7 @@ retry:
         goto fail;
       }
       if (mode == 2 && p == buf) {
-        int len = ((Archive *)buf)->m_count * ArchiveEntrySize((Archive *)buf);
+        int len = ((Archive *)buf)->m_count * ((Archive *)buf)->EntrySize();
 
         size = len + 0x10;
         sectors = (u32)(len + 0x80F) >> 11;
@@ -144,14 +144,14 @@ out:
  * load into it. The first probe goes straight into x and the loop is an if
  * around a for (;;). */
 /* The entry with this name (any case), by its hash. */
-ArchiveEntry *FindEntry(Archive *h, char *name) {
+ArchiveEntry *Archive::FindEntry(char *name) {
   char buf[0x200];
   ArchiveEntry *r = 0;
 
-  if (h) {
-    u8 *e = (u8 *)h + 0x10;
-    int step = ArchiveEntrySize(h);
-    u32 n = h->m_count;
+  if (this) {
+    u8 *e = (u8 *)this + 0x10;
+    int step = EntrySize();
+    u32 n = m_count;
     u32 hash;
 
     if (*(s8 *)name == '\\') {
@@ -161,7 +161,7 @@ ArchiveEntry *FindEntry(Archive *h, char *name) {
       strcpy(buf, name);
       strupr(buf);
       hash = Crc32(buf, strlen(name), 0);
-      if (h->m_flags & 8) {
+      if (m_flags & 8) {
         u32 hi = n - 1;
         u32 lo = 0;
         u32 mid;
@@ -234,7 +234,7 @@ Archive *OpenArchive(char *name, void *buf) {
     u8 *e;
 
     h = (Archive *)CdReadSectors(2, &fp.pos, 0x800, buf);
-    step = ArchiveEntrySize(h);
+    step = h->EntrySize();
     i = 0;
     if (h->m_count) {
       e = (u8 *)h + 0x18;
@@ -254,7 +254,7 @@ Archive *OpenArchive(char *name, void *buf) {
 
 /* An entry read into buf (allocated if none is given), read again once if its
  * CRC is wrong; its size to *out. */
-void *LoadEntryData(Archive *h, ArchiveEntry *b, void *buf, int *out) {
+void *Archive::LoadEntryData(ArchiveEntry *b, void *buf, int *out) {
   int tries = 1;
   int ours = buf == 0;
   u32 crc;
@@ -281,11 +281,11 @@ again:
   return buf;
 }
 
-void *LoadEntry(Archive *h, char *name, void *buf, int *out) {
-  ArchiveEntry *b = FindEntry(h, name);
+void *Archive::LoadEntry(char *name, void *buf, int *out) {
+  ArchiveEntry *b = FindEntry(name);
 
   if (b) {
-    buf = LoadEntryData(h, b, buf, out);
+    buf = LoadEntryData(b, buf, out);
   }
   return buf;
 }

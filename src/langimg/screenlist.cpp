@@ -375,7 +375,7 @@ void func_8008788C(Mr3Static *s, int f) {
     s->m_28 = 0;
   }
   if (s->m_04) {
-    ModelMeshDelete(s->m_04, 3);
+    s->m_04->Delete(3);
     s->m_04 = 0;
   }
   if (f & 1) {

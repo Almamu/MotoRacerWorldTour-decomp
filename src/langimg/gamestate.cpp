@@ -109,7 +109,7 @@ void OpenMainArchive(void) { gArchive[0] = OpenArchive("\\MR3.DAT;1", 0); }
 
 void *LoadFile(char *name, void *buf, int *size) {
   u8 *res;
-  int len = FindEntry(gArchive[0], name)->m_size;
+  int len = gArchive[0]->FindEntry(name)->m_size;
   int own = 0;
 
   if (!buf) {
@@ -120,7 +120,7 @@ void *LoadFile(char *name, void *buf, int *size) {
     res = (u8 *)malloc(avail);
     buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
   }
-  LoadEntry(gArchive[0], name, buf, 0);
+  gArchive[0]->LoadEntry(name, buf, 0);
   if (*(int *)buf == 0x53535A4C) {
     if (own) {
       len = ((int *)buf)[1];

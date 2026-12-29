@@ -83,7 +83,7 @@ CModuleMr3::CModuleMr3() {
       e++;
     } while (--i != -1);
   }
-  ModelMeshInit(&m_mesh);
+  m_mesh.Init();
   {
     Mr3Part *e = m_signs;
 
@@ -192,7 +192,7 @@ CModuleMr3::~CModuleMr3() {
     ReplayInputDelete(m_replayInput, 3);
     m_replayInput = 0;
   }
-  ModelMeshDelete(&m_mesh, 2);
+  m_mesh.Delete(2);
   if (m_hudFrustums) {
     e = m_hudFrustums + 3;
     while (m_hudFrustums != e) {
@@ -382,10 +382,9 @@ int CModuleMr3::Attach(int f) {
 
       fog <<= 13;
       fog /= 360;
-      BackdropSetView(m_backdrop, 0, t, fog);
+      m_backdrop->SetView(0, t, fog);
       if (m_race->m_mode & 0xA8) {
-        BackdropSetView(m_backdrop, 1, gDisplay->m_screens.Get(m_viewScreen[1]),
-                        fog);
+        m_backdrop->SetView(1, gDisplay->m_screens.Get(m_viewScreen[1]), fog);
       }
     }
     RaceFontsInit();

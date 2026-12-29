@@ -82,9 +82,10 @@ struct BackdropPolyF3 {
   int c0, xy0, xy1, xy2;
 };
 
+struct Screen;
 struct Backdrop {
   BackdropModels *m_lod;
-  int m_divXZ; // BackdropMatrix: the camera's offset from it, scaled by
+  int m_divXZ; // Backdrop::Matrix: the camera's offset from it, scaled by
                // m_scaleXZ (x, z) and m_scaleY (y), times m_mul over m_divXZ
                // (x, z) and m_divY (y)
   int m_divY;
@@ -98,16 +99,15 @@ struct Backdrop {
   Vector3 m_planes[2][5]; // each player's five view planes
   int m_projDist[2];      // and projection distance
   int m_player;
+
+  // Player i's five view planes and projection distance, from a projection of
+  // its own on the screen s (its size) with the field of view fov
+  void SetView(int i, Screen *s, int fov);
+  void Matrix(MATRIX *m);
+  void Draw(int i, int half);
 };
 
-struct Screen;
-
 extern "C" {
-// Player i's five view planes and projection distance, from a projection of
-// its own on the screen s (its size) with the field of view fov
-void BackdropSetView(Backdrop *w, int i, Screen *s, int fov);
-void BackdropMatrix(Backdrop *o, MATRIX *m);
-void BackdropDraw(Backdrop *o, int i, int half);
 void BackdropDrawFace(void *o, BackdropFace *f);
 // A model's n triangles (quads) from face f on, their points v
 void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n);

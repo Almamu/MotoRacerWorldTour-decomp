@@ -352,8 +352,8 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       Plane p1;
       Plane p2;
 
-      PlaneInit(&p1);
-      PlaneInit(&p2);
+      p1.Init();
+      p2.Init();
       if (!gTrackAroundGuard1) {
         gTrackAroundGuard1 = 1;
       }
@@ -361,11 +361,11 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
         gTrackAroundGuard2 = 1;
       }
       p1.m_n = (Vector3 *)&gTrackAroundNormal1;
-      PlaneSet(&p1, &n1, &f1);
-      if (PlaneDistXZ(&p1, &p) <= 0) {
+      p1.Set(&n1, &f1);
+      if (p1.DistXZ(&p) <= 0) {
         p2.m_n = (Vector3 *)&gTrackAroundNormal2;
-        PlaneSet(&p2, &n2, &b1);
-        r = PlaneDistXZ(&p2, &p) >= 0;
+        p2.Set(&n2, &b1);
+        r = p2.DistXZ(&p) >= 0;
       }
     }
   }

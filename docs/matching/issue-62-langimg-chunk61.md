@@ -55,9 +55,9 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 |---|---|---|
 | `WorldViewDrawGT3`, `WorldViewDrawGT4`, `WorldViewDrawFT3`, `WorldViewDrawFT4` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
 | `WorldViewDrawSectors` | matches | a view's strips drawn |
-| `TrackCamInZone` | matches | a point against a zone's planes |
-| `TrackCamEnter` | matches | a camera entered: its easing in set up, or the view put there |
-| `TrackCamUpdate` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
+| `TrackCam::InZone` | matches | a point against a zone's planes |
+| `TrackCam::Enter` | matches | a camera entered: its easing in set up, or the view put there |
+| `TrackCam::Update` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
 | `TrackCamAtPoint` | matches | the camera of a bike's track point by the lap (the "texture" of earlier notes) |
 | `TrackCamNearest` | matches | the nearest zone |
 | `WorldViewStaticInit` | matches | seven counters stepped |
@@ -71,7 +71,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 
 ## Group C large functions, continued
 
-`TrackCamUpdate` (532 instructions), a camera following its path: where it
+`TrackCam::Update` (532 instructions), a camera following its path: where it
 looks from (eased in from a curve over the first frames), the lens eased
 towards its limit, then the matrix by the camera's mode (a look-at built
 from cross products, or turns about y and z read from the sine table), and
@@ -111,11 +111,11 @@ What got it there:
     with a `goto` past the shared test;
   - both "return 0" exits through one `none:` label after the normal
     return, as the original lays them out;
-  - `TrackCamEnter` takes the texture (`$a0`).
+  - `TrackCam::Enter` takes the texture (`$a0`).
 
 ## The `$fp` pass
 
-`TrackCamEnter` matches: a plane entered sets up the camera's easing in
+`TrackCam::Enter` matches: a plane entered sets up the camera's easing in
 (its move and where it looks from blended over the plane's frames into
 the vectors at 0x800CBE08-0x800CBE40) or puts the camera there at once.
 The struct copies go through `VecCopyL61` (the first word through the
@@ -146,7 +146,7 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 4
 
-- `TrackCamInZone` (a point against a zone's planes) matches, from 8 off.
+- `TrackCam::InZone` (a point against a zone's planes) matches, from 8 off.
   The tests return 0 and the end returns 1 (`if (A < 0 || B < 0) return 0;`
   for both planes, `if (A < 0 && B < 0) return 0;` for either), so the
   shared return is 1, at the end, as the original's. Written as tests that
@@ -176,15 +176,15 @@ original's `$s4` and `$s5`.
 
 ## Group 5, wave 5
 
-- The per-function flag sweep: `TrackCamUpdate` goes from 368 off to 46
+- The per-function flag sweep: `TrackCam::Update` goes from 368 off to 46
   with `-fno-expensive-optimizations` and no change to its C, and to 38
   with three changes made for the flag (the copy's `a.y` stored before
   `a.z`, `ang = (...) + o->m_6C`, and `gTrackCamLens > o->m_6E`). Left: in
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
   `TrackCamAtPoint` and `SceneLayer::Fade` after it, and none of those before
-  (`WorldViewDrawSectors` to `TrackCamEnter`): a match would make
-  `TrackCamUpdate` a chunk of its own (cut before it and at
+  (`WorldViewDrawSectors` to `TrackCam::Enter`): a match would make
+  `TrackCam::Update` a chunk of its own (cut before it and at
   `TrackCamAtPoint`). The source stays the flagless version.
 
 ## Group 5, wave 6
@@ -193,9 +193,9 @@ original's `$s4` and `$s5`.
   `-fno-expensive-optimizations`. The chunk compiled with and without the
   flag, each function's words compared (relocations masked), changes only
   `TrackCamAtPoint` and `SceneLayer::Fade` among the matched ones, both after
-  `TrackCamUpdate`; the matched ones before it are the same either way and
+  `TrackCam::Update`; the matched ones before it are the same either way and
   the others there are still asm, so one cut is enough.
-- `TrackCamUpdate` from 38 off (wave 5's three changes) to 19:
+- `TrackCam::Update` from 38 off (wave 5's three changes) to 19:
   - `gFrustum` declared `extern int` and passed as `&gFrustum` (as
     chunk_06 and chunk_30 do): small to GCC, its address is one `la`, which
     reorg can't put in a delay slot, so the `j` to the end of the switch
