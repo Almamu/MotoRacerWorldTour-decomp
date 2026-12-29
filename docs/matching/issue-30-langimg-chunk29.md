@@ -76,7 +76,7 @@ small globals.
 | `RaceSlotsStaticInit` | matches | a global object constructed once |
 | `TrackMemScale` | matches | a value placed on the scale (wave 4) |
 | `TrackMemSize` | matches | the scale's length, `Len29` (wave 4) |
-| `ModuleSlotsOwnerEntry4` to `ModuleSlotsOwnerEntry1` | match | return 1 |
+| `ModuleSlotsOwner::End` to `ModuleSlotsOwner::Load` | match | return 1 |
 | `_._12CobjetVFonts` to `CNamedDelete` | match | destructors |
 | `CModuleMr3::SetPlayerEntry` | matches | a player given a bike |
 | `CModuleMr3::CamerasReset` | matches | both players set up |

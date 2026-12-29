@@ -310,7 +310,7 @@ built, the marks' loop as X2's through the alias):
   taken before the call (`int m = n++;`): the original copies `n` before
   its increment (`addu $a1, $s2; addiu $s2, 1; sll $a1, 3`). 46.
 
-Left: the `SeqResetLinks` loop's entry `beqz` takes `gTimer`'s `lui` in
+Left: the `Seq::ResetLinks` loop's entry `beqz` takes `gTimer`'s `lui` in
 its slot where the original's takes the body's `addu $a0, $s0` (a
 `while`, an `if` around a `do`, and a `goto` into the test don't change
 it), the two pointer constants of the tune tables (0xCC0, 0xCCC) in the
@@ -334,7 +334,7 @@ kind. The kind pinned to `$a1` and set before the call behind an `OPAQUE`
 `li` first, and reorg then takes it into the `bnez`'s delay slot, as in
 the original. A plain local, a pin without the `OPAQUE`, or the runner's
 address behind an `OPAQUE`: no change (41). Left: the block from 0x9D0
-on (the `SeqResetLinks` loop's delay slots: ours fills the `beqz`'s
+on (the `Seq::ResetLinks` loop's delay slots: ours fills the `beqz`'s
 with the next block's `lui`, one instruction more), and registers in
 a few blocks (0x44C, 0x668, 0x8DC).
 
@@ -344,11 +344,11 @@ a few blocks (0x44C, 0x668, 0x8DC).
 `CModuleMr3::RaceReset` from 40 to 30 aligned, 1147 instructions as the original
 (49 off by position, from 531):
 
-- The `SeqResetLinks` loop: the original's guard `beqz` has the call's
+- The `Seq::ResetLinks` loop: the original's guard `beqz` has the call's
   `addu $a0, $s0` in its slot and the loop's label on the `jal`. reorg's
   backward fill takes an insn from before a branch, so the argument was
   set before the guard: with a pin, `register Seq *a asm("$4")`, `a = s;`
-  before `if (s) do { SeqResetLinks(a, -1); s = s->m_next; a = s; } while
+  before `if (s) do { Seq::ResetLinks(a, -1); s = s->m_next; a = s; } while
   (s);` both branches take the copy from before them. With the plain copy
   in the body (a `for`, `while`, `if`/`do` or `goto`, group D14), the
   label sits on the copy, the guard can't take it and takes the next
@@ -398,7 +398,7 @@ OfKind36 counts as two statements, in the other order, one off a reload of
 `CModuleMr3::RaceReset` from 25 to 22 aligned (39 off by position, from 44):
 
 - The `nop` after `CModuleMr3::ClearPlace`'s loop: the argument pinned as the
-  `SeqResetLinks` loop's (`register CModuleMr3 *a asm("$4"); a = o;`
+  `Seq::ResetLinks` loop's (`register CModuleMr3 *a asm("$4"); a = o;`
   before the loop, `a = o;` after each call, `MapMarkersReset(a)` after),
   so the call after the loop finds `o` in `$a0` from the `bgez`'s slot
   and has nothing left for its own (28 alone: the scheduler then hoists

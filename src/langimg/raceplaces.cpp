@@ -494,7 +494,7 @@ void CModuleMr3::RaceReset() {
       a = s;
       if (s) {
         do {
-          SeqResetLinks(a, -1);
+          a->ResetLinks(-1);
           s = s->m_next;
           a = s;
         } while (s);
@@ -629,7 +629,7 @@ void CModuleMr3::RaceReset() {
     gSlipstreamImage0 = 0;
     memset(gProgressGauge, 0, 8);
     {
-      // A pin, as the SeqResetLinks loop's: the argument set before the loop
+      // A pin, as the Seq::ResetLinks loop's: the argument set before the loop
       // and again after each call, so the bgez's slot takes the copy and the
       // call after the loop finds o already in $a0 (its slot a nop, as the
       // original's; with o passed, ours copies it there again). m_498's pointer

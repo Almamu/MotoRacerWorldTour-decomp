@@ -29,7 +29,7 @@
  * the dashboard, the collisions, the track and the frustum, from
  * CobjetTextAlign to FrustumStaticInit, its static initializer (the old
  * chunk_03's tail, chunk_04, chunk_05 and chunk_06's head; each family runs
- * across the old 8 KB cuts: SeqStart/SeqStep, TrackHasGates/TrackReset,
+ * across the old 8 KB cuts: Seq::Start/Seq::Step, TrackHasGates/TrackReset,
  * FrustumSetView/FrustumSetup). GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings. chunk_03's head, to MatRotationSV,
  * is the Cobjet file's (chunk_02d). (docs/matching/issue-4-langimg-chunk03.md)
@@ -487,11 +487,11 @@ void Cobjet2dVFonts::Draw() {
 /* Starts a sequence: its objects' flags and m_3F set, and their linked
  * entries restarted, forwards or (back) backwards. Returns whether it has
  * entries. */
-int SeqStart(Seq *s, int a, int back, int c) {
+int Seq::Start(int a, int back, int c) {
   SeqEntry *e;
 
-  s->m_state = 1;
-  for (e = s->m_entries; e; e = e->m_next) {
+  m_state = 1;
+  for (e = m_entries; e; e = e->m_next) {
     int seen = 0x10000002;
     int both = 0x180000;
     int keep = ~0x100000;
@@ -502,14 +502,14 @@ int SeqStart(Seq *s, int a, int back, int c) {
     CobjetLink *l;
     int dir;
 
-    objs = s->m_objs;
+    objs = m_objs;
     if (e->m_obj >= 0) {
       o = objs->m_items[e->m_obj];
     }
     if (!o || (o->m_flags & 1)) {
       continue;
     }
-    if (s->m_mode >= 5 && s->m_mode <= 7) {
+    if (m_mode >= 5 && m_mode <= 7) {
       o->m_flags |= seen;
     }
     if ((o->m_flags & both) == both) {
@@ -519,11 +519,11 @@ int SeqStart(Seq *s, int a, int back, int c) {
     if ((*(int *)e & none) == none) {
       continue;
     }
-    k = (CanimMove *)s->m_links->m_items[e->m_link];
+    k = (CanimMove *)m_links->m_items[e->m_link];
     k->m_flags &= ~0xF00;
     l = o->m_links;
     if (l) {
-      CanimBase *x = s->m_links->m_items[l->m_index];
+      CanimBase *x = m_links->m_items[l->m_index];
 
       if (x && x != k && x->m_id == k->m_id) {
         x->m_nextKey = 0;
@@ -546,11 +546,12 @@ int SeqStart(Seq *s, int a, int back, int c) {
     k->Seek(back ? -1 : 1, &c, 0);
     k->Start(1000, dir, a, c);
   }
-  return s->m_entries != 0;
+  return m_entries != 0;
 }
 
-/* The old chunk_04, from SeqStep: the sequences, the dashboard, the collisions
- * and the track's first functions. (docs/matching/issue-5-langimg-chunk04.md)
+/* The old chunk_04, from Seq::Step: the sequences, the dashboard, the
+ * collisions and the track's first functions.
+ * (docs/matching/issue-5-langimg-chunk04.md)
  */
 
 extern "C" {
@@ -568,15 +569,15 @@ struct Hist04 {
  * (Cobjet::ApplyAnim), the state set while any is running, the object
  * types seen flagged in gRace; and when it has stopped, its objects
  * reset. Returns its state. */
-int SeqStep(Seq *s) {
+int Seq::Step() {
   SeqEntry *e;
   SeqEntry *f;
   int *seen;
   int prev;
   int st;
 
-  s->m_state = 0;
-  if ((e = s->m_entries)) {
+  m_state = 0;
+  if ((e = m_entries)) {
     seen = 0;
     if (gRace) {
       seen = (int *)gRace->m_kindSeen; // 4 flags, one per object type
@@ -584,7 +585,7 @@ int SeqStep(Seq *s) {
     for (; e; e = e->m_next) {
       Cobjet *o = 0;
       int i = e->m_obj;
-      CobjetList *objs = s->m_objs;
+      CobjetList *objs = m_objs;
       CanimMove *k;
       int st;
       int run;
@@ -595,13 +596,13 @@ int SeqStep(Seq *s) {
       if (!o || (o->m_flags & 0x100000) || (*(int *)e & 0xFFF000) == 0xFFF000) {
         continue;
       }
-      k = (CanimMove *)s->m_links->m_items[e->m_link];
-      st = s->m_state;
+      k = (CanimMove *)m_links->m_items[e->m_link];
+      st = m_state;
       run = 0;
       if ((k->m_flags & 0xF00) || o->ApplyAnim(k)) {
         run = 1;
       }
-      s->m_state = st | run;
+      m_state = st | run;
       if (seen) {
         int t = ((u32)(o->m_flags & 0xC0000000) >> 30) - 1;
 
@@ -615,14 +616,14 @@ int SeqStep(Seq *s) {
       }
     }
   }
-  if ((prev = s->m_prev) && !(st = s->m_state)) {
-    if ((st = s->m_reset)) {
-      SeqFlagObjects(s, 0x180000, 0);
+  if ((prev = m_prev) && !(st = m_state)) {
+    if ((st = m_reset)) {
+      FlagObjects(0x180000, 0);
     }
-    for (f = s->m_entries; f; f = f->m_next) {
+    for (f = m_entries; f; f = f->m_next) {
       Cobjet *o = 0;
       int i = f->m_obj;
-      CobjetList *objs = s->m_objs;
+      CobjetList *objs = m_objs;
 
       if (i >= 0) {
         o = objs->m_items[i];
@@ -632,20 +633,20 @@ int SeqStep(Seq *s) {
       }
     }
   }
-  return s->m_state;
+  return m_state;
 }
 
 /* Sets and clears flags on the sequence's objects. Returns whether it has
  * entries. */
-int SeqFlagObjects(Seq *s, int set, int clear) {
+int Seq::FlagObjects(int set, int clear) {
   SeqEntry *e;
 
-  if (s->m_objs && (e = s->m_entries)) {
+  if (m_objs && (e = m_entries)) {
     do {
       if (e->m_obj != -1) {
         Cobjet *o = 0;
         int i = e->m_obj;
-        CobjetList *objs = s->m_objs;
+        CobjetList *objs = m_objs;
 
         if (i >= 0) {
           o = objs->m_items[i];
@@ -656,17 +657,17 @@ int SeqFlagObjects(Seq *s, int set, int clear) {
       }
     } while ((e = e->m_next));
   }
-  return s->m_entries != 0;
+  return m_entries != 0;
 }
 
 /* Clears m_2C on the sequence's linked entries with that id (-1: all). */
-void SeqResetLinks(Seq *s, int id) {
+void Seq::ResetLinks(int id) {
   SeqEntry *e;
 
-  if (s->m_links && (e = s->m_entries)) {
+  if (m_links && (e = m_entries)) {
     do {
       if (e->m_link != -1) {
-        CanimBase *x = s->m_links->m_items[e->m_link];
+        CanimBase *x = m_links->m_items[e->m_link];
 
         if (x && (id == -1 || x->m_id == id)) {
           x->m_nextKey = 0;
@@ -677,13 +678,13 @@ void SeqResetLinks(Seq *s, int id) {
 }
 
 /* Sets the direction of the sequence's linked entries with that id. */
-void SeqTurnLinks(Seq *s, int dir, int id) {
+void Seq::TurnLinks(int dir, int id) {
   SeqEntry *e;
 
-  if (s->m_links && (e = s->m_entries)) {
+  if (m_links && (e = m_entries)) {
     do {
       if (e->m_link != -1) {
-        CanimBase *x = s->m_links->m_items[e->m_link];
+        CanimBase *x = m_links->m_items[e->m_link];
 
         if (x && (id == -1 || x->m_id == id)) {
           int v = (dir & 0xF) << 8;
@@ -696,8 +697,8 @@ void SeqTurnLinks(Seq *s, int dir, int id) {
 }
 
 /* The set's sequence of that name, or 0. */
-Seq *SeqSetFind(SeqSet *set, const char *name) {
-  Seq *s = set->m_first;
+Seq *SeqSet::Find(const char *name) {
+  Seq *s = m_first;
   Seq *r = 0;
 
   if (name && *(s8 *)name && s) {
@@ -712,58 +713,58 @@ Seq *SeqSetFind(SeqSet *set, const char *name) {
   return r;
 }
 
-/* Starts a sequence (SeqStart) if it has entries; returns its count. */
-int SeqSetStart(SeqSet *set, Seq *s, int a, int back, int c) {
+/* Starts a sequence (Seq::Start) if it has entries; returns its count. */
+int SeqSet::Start(Seq *s, int a, int back, int c) {
   int r = 0;
 
   if (s) {
     r = s->m_count;
     if (r > 0) {
-      SeqStart(s, a, back, c);
+      s->Start(a, back, c);
     }
   }
   return r;
 }
 
 /* Starts the set's sequence of that name. */
-int SeqSetStartNamed(SeqSet *set, const char *name, int a, int back, int c) {
-  return SeqSetStart(set, SeqSetFind(set, name), a, back, c);
+int SeqSet::StartNamed(const char *name, int a, int back, int c) {
+  return Start(Find(name), a, back, c);
 }
 
 /* Resets the flags of the set's sequences of a mode (0: all). */
-void SeqSetReset(SeqSet *set, int mode) {
+void SeqSet::Reset(int mode) {
   Seq *s;
 
-  for (s = set->m_first; s; s = s->m_next) {
+  for (s = m_first; s; s = s->m_next) {
     if (!mode || (int)s->m_mode == mode) {
-      SeqFlagObjects(s, 0x180000, 0);
+      s->FlagObjects(0x180000, 0);
     }
   }
 }
 
 /* A frame of the set's sequences: the stopped ones' flags cleared, the
- * running ones stepped (SeqStep). Returns their results, or'ed. */
-int SeqSetStep(SeqSet *set) {
+ * running ones stepped (Seq::Step). Returns their results, or'ed. */
+int SeqSet::Step() {
   Seq *s;
 
-  for (s = set->m_first; s; s = s->m_next) {
+  for (s = m_first; s; s = s->m_next) {
     int st = s->m_state;
 
     if (st) {
-      SeqFlagObjects(s, 0, 0x200);
+      s->FlagObjects(0, 0x200);
     }
   }
-  set->m_lastResults = set->m_results;
-  set->m_results = 0;
-  for (s = set->m_first; s; s = s->m_next) {
+  m_lastResults = m_results;
+  m_results = 0;
+  for (s = m_first; s; s = s->m_next) {
     int st;
 
     s->m_prev = s->m_state;
     if ((st = s->m_state)) {
-      set->m_results |= SeqStep(s);
+      m_results |= s->Step();
     }
   }
-  return set->m_results;
+  return m_results;
 }
 
 /* Sets the dashboard up from its definition. */

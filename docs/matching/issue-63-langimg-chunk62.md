@@ -640,7 +640,7 @@ With `cc1plus -g` (each local's `.def`/`.val`, the frame added) and every
 `$sp` offset counted on both sides of `tools/try_func.py -v` (loads,
 stores and `addiu $x, $sp, off`), the frames of chunk_63's
 `Anim::DrawKind1`, chunk_27's `CModuleMenu::Start`, chunk_28's
-`RaceSlotsLoad`, chunk_57's `TrickMsg::Place` (no frame) and `ProgressGaugeDraw`,
+`RaceSlots::Load`, chunk_57's `TrickMsg::Place` (no frame) and `ProgressGaugeDraw`,
 and of `Anim::DrawKind0` and chunk_43's `MotoAi::Ground`, are the original's:
 the same frame size and every offset accessed the same number of times.
 None of them is off by a slot, so the frame isn't a lever for any of
@@ -707,7 +707,7 @@ difference is now at 0x598, the face pointer in `$v1` for the original's
 
 The sweep of D89 over the parked functions not owned elsewhere
 (`Anim::DrawKind0`, chunk_63's `Anim::DrawKind1`, chunk_27's
-`CModuleMenu::Start`, chunk_28's `RaceSlotsLoad`, chunk_57's
+`CModuleMenu::Start`, chunk_28's `RaceSlots::Load`, chunk_57's
 `TrickMsg::Place`, chunk_61b's `SceneLayer::Draw`, chunk_07's
 `Particles::Draw`) for calls whose non-void result is dropped, each called
 through a `void` asm-label alias: none of them helped.
@@ -716,7 +716,7 @@ through a `void` asm-label alias: none of them helped.
 |---|---|---|
 | `Anim::DrawKind0`, `Anim::DrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
 | `CModuleMenu::Start` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
-| `RaceSlotsLoad` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
+| `RaceSlots::Load` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
 | `TrickMsg::Place`, `SceneLayer::Draw`, `Particles::Draw` | none (their callees and the virtual are `void`) | - |
 
 ## Group D91: `Anim::DrawKind0` (100 to 76 aligned, still parked)

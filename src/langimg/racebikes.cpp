@@ -1640,7 +1640,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
           if (*o->m_chars) {
             (*o->m_chars)->StopAnims(-1);
           }
-          SeqResetLinks(c, -1);
+          c->ResetLinks(-1);
           o->m_steps->m_idx = 7;
           o->NextIntroSeq();
         } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {

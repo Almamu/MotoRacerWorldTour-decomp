@@ -440,6 +440,25 @@ struct ModuleSlotsOwner {
   int *m_args;       // their arguments
   int m_count;       // how many
   VtEntry *m_vtable; // 0x10
+
+  // Its vtable's entries (each returns 1): 1 before the modules are added, 2
+  // once they're added, 3 before they're removed, 4 after (ModuleRunner's)
+  int Load();
+  int Start();
+  int Stop();
+  int End();
+};
+
+// The race's slots owner (gRaceSlots, raceslots.cpp): its vtable's entries,
+// 1 the level loaded, 2 its memory and views set up, 3 the music and race
+// sounds stopped, 4 the views and VRM freed. The file's static initializer
+// constructs it (RaceSlotsStaticInit); the entries are called through the
+// VtEntry tables, which name them by their symbols
+struct RaceSlots : ModuleSlotsOwner {
+  int Load();
+  int Start();
+  int Stop();
+  int End();
 };
 
 // The slots: a kind each, and the module made for it

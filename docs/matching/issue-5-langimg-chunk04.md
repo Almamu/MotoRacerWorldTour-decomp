@@ -19,7 +19,7 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 
 ## Second pass
 
-- `SeqStep`: chunk_04 built with `-fmove-all-movables`, the constants written as literals again, and the seen table indexed by bytes (`(char *)seen + (t << 2)`).
+- `Seq::Step`: chunk_04 built with `-fmove-all-movables`, the constants written as literals again, and the seen table indexed by bytes (`(char *)seen + (t << 2)`).
 - `CollPosMove` (new, parked): a position walked through the grids,
   ten steps at most: the cell tested, else the nearest side crossed into
   its neighbour (never back to the last two), or the position put on a
@@ -33,10 +33,10 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 
 | Function | State | Notes |
 |---|---|---|
-| `SeqStep` | matches | a sequence's frame; registers only (6 off) |
-| `SeqFlagObjects`, `SeqResetLinks`, `SeqTurnLinks` | match | flags, links and direction of a sequence's entries |
-| `SeqSetFind`, `SeqSetStart`, `SeqSetStartNamed`, `SeqSetReset` | match | find by name, start, reset |
-| `SeqSetStep` | matches | the set's frame; the state read into a local |
+| `Seq::Step` | matches | a sequence's frame; registers only (6 off) |
+| `Seq::FlagObjects`, `Seq::ResetLinks`, `Seq::TurnLinks` | match | flags, links and direction of a sequence's entries |
+| `SeqSet::Find`, `SeqSet::Start`, `SeqSet::StartNamed`, `SeqSet::Reset` | match | find by name, start, reset |
+| `SeqSet::Step` | matches | the set's frame; the state read into a local |
 | `Dashboard::Init`, `Dashboard::SetScale`, `Dashboard::SetPosition`, `Dashboard::SetRevs` | match | a range set up from its definition, moved |
 | `Dashboard::Draw` | matches | the range's draw (`sprintf`); the font read through a pointer (the permuter's finding) |
 | `Dashboard::DrawNeedle` | match | the needle: a quad turned by the value |
@@ -57,10 +57,10 @@ found through `CName::Get`; `SeqSet` holds them along `Seq::m_next`).
 - **Bitfields read into a local.** `if (s->m_state)` on a signed 2-bit
   field compiles to `andi 3`; the original extracts the field (`sll 30`,
   and `sll 28; sra 30` for the next one) and tests that, which
-  `int st = s->m_state; if (st)` gives (`SeqSetStep`,
-  `SeqStep`). chunk_03's `Cobjet::ApplyAnim` wrote the shifts by hand
+  `int st = s->m_state; if (st)` gives (`SeqSet::Step`,
+  `Seq::Step`). chunk_03's `Cobjet::ApplyAnim` wrote the shifts by hand
   for the same thing.
-- **Where the loop pass puts constants.** In `SeqTurnLinks` the shifted
+- **Where the loop pass puts constants.** In `Seq::TurnLinks` the shifted
   direction is hoisted after `0xFFF000` and `-1` and before `-0xF01`: in
   the order the loop's statements first use them. Declared as a local in
   the innermost block, after the id test, it lands where the original has
@@ -168,7 +168,7 @@ the loop stays on the call's exit, because `k` is decremented at the
 bottom, past the call's exit, rather than tested at the top. Found by a few
 loop shapes compiled side by side. The `while (k && ...)` form with
 `-fno-rerun-cse-after-loop` also matches, but that flag breaks
-`SeqStep`, `Dashboard::SetRevs` and `CollLerp`.
+`Seq::Step`, `Dashboard::SetRevs` and `CollLerp`.
 
 ## Wave 9, group 1m: `CollFacePushOut` (23 aligned to 11)
 
@@ -214,8 +214,8 @@ zero as a literal: 20 to 27 aligned.
 
 - **Which functions the flag changes** (#428's method, the chunk's object
   built both ways and compared function by function): nearly all of the
-  matched ones (`SeqStep` to `Dashboard::Init` but `SeqFlagObjects`
-  and `SeqSetReset`, `Dashboard::SetRevs`, `Dashboard::Draw`, `CollSurfaceFindFace`,
+  matched ones (`Seq::Step` to `Dashboard::Init` but `Seq::FlagObjects`
+  and `SeqSet::Reset`, `Dashboard::SetRevs`, `Dashboard::Draw`, `CollSurfaceFindFace`,
   `CollFacesFind`, `CollLerp` to `CollFaceFromLocal`). Unchanged next to
   `CollEdgeDistances`: `CollEdgeRatio` only, so a cut would be chunk_04b
   with `CollEdgeDistances` and `CollEdgeRatio` and the flag, chunk_04c from
@@ -634,7 +634,7 @@ as is the copy alone in one. Not kept.
 
 `-fmove-all-movables` checked against today's C: without it the parked
 `CollFaceInsideLocal` (35 aligned), `CollEdgeDistances` (11) and `CollPosMove` (7)
-are the same, and `SeqStep` and `CollFindNearFace` (matched) change.
+are the same, and `Seq::Step` and `CollFindNearFace` (matched) change.
 `-fno-gcse` and `-fno-strength-reduce` make `CollPosMove` worse (84,
 43); `-msplit-addresses` changes nothing. The flag stays.
 

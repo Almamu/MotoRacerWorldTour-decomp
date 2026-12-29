@@ -13,7 +13,7 @@
   (`MatRotationSV_18`);
 - a menu cursor moved by a direction: its entry and a second counter
   stepped, wrapped or stopped by the mode at 0x2F, then the new entry's
-  sequence started through `SeqStart` (`ControlListStep`).
+  sequence started through `Seq::Start` (`ControlListStep`).
 
 One file, `src/langimg/chunk_18.cpp`, 0x80035518-0x8003762C.
 

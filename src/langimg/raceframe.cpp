@@ -760,7 +760,7 @@ int CModuleMr3::Frame() {
       IntroUpdate();
     }
     SPAD_STACK(0x1F8003F8);
-    SeqSetStep(m_seqs);
+    m_seqs->Step();
     SPAD_STACK_END();
   }
   SPAD_STACK(0x1F8003F8);
@@ -873,11 +873,11 @@ int CModuleMr3::StartSeqs() {
   PlacesLayout();
   for (s = m_seqs->m_first; s; s = s->m_next) {
     if (((SeqWord33(s) >> 6) & 0x3F) == 2) { // m_mode
-      SeqStart(s, 1, 0, -1);
+      s->Start(1, 0, -1);
     }
   }
   if (m_steps->m_seqs[10]) {
-    SeqStart(m_steps->m_seqs[10], 1, 1, -1);
+    m_steps->m_seqs[10]->Start(1, 1, -1);
   }
   return 1;
 }

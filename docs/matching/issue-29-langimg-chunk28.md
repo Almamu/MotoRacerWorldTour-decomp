@@ -33,7 +33,7 @@ small globals.
   `CModuleMr3StaticFini`, `CModuleMr3StaticInit` and `RaceSettingsRestore` matched. This is
   why the scalar declaration (chunk_47's) works. A `jal` followed by a
   `nop`, with the `lui`/`addiu` pair just before it, is the sign
-  (`RaceSlotsEnd`).
+  (`RaceSlots::End`).
 - **The byte-offset form, again.** `Mr3VrmFileName` shifts its index
   before loading the table's address:
   `*(char **)((u8 *)&gTrackShortNames + (i << 2))` with the table declared as
@@ -54,10 +54,10 @@ small globals.
 | `Mr3VrmFileName` | matches | a name formatted |
 | `CModuleMr3StaticFini`, `CModuleMr3StaticInit` | match | the static objects destroyed and constructed |
 | `Mr3LevelFileName` | matches | a name formatted with a suffix |
-| `RaceSlotsLoad` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
-| `RaceSlotsStart` | matches | the free memory shown |
-| `RaceSlotsStop` | matches | a buffer freed |
-| `RaceSlotsEnd` | matches | the static pair stopped, a virtual call |
+| `RaceSlots::Load` | matches | the level's loader: classes' vtables, 51 variables, one export (group D105) |
+| `RaceSlots::Start` | matches | the free memory shown |
+| `RaceSlots::Stop` | matches | a buffer freed |
+| `RaceSlots::End` | matches | the static pair stopped, a virtual call |
 | `RaceSettingsRestore` | matches | a save's settings copied out |
 | `DemoStart` | matches | a demo set up: the settings, three items |
 | `RaceSettingsFromMenu` | matches | the race's settings from the cards' block, the card set up by the state |
@@ -67,7 +67,7 @@ small globals.
 
 ## Second pass
 
-- `RaceSlotsEnd` matches: the virtual function it calls returns a value (`int (*m_6C)(void *)`), which put the function and its delta in the original's registers.
+- `RaceSlots::End` matches: the virtual function it calls returns a value (`int (*m_6C)(void *)`), which put the function and its delta in the original's registers.
 
 ## Third pass
 
@@ -114,7 +114,7 @@ with the same symbol for its last store, plus:
   `gGameAiSkill` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
   (`D_800B7544`).
-- `RaceSlotsStart` written and parked (71 off): the free memory shown,
+- `RaceSlots::Start` written and parked (71 off): the free memory shown,
   then two runs of four lookups on the screen's tables, each into a sound
   set (`Show28`), and the display's vtable call. The middle is the
   original's. Left: the start, where GCC folds `(_ramsize - 16) - n`
@@ -148,7 +148,7 @@ original builds among the stores and GCC after them.
 
 ## Group 2c, wave 4
 
-`RaceSlotsStart` from 71 to 65 off: the printed value's `_ramsize - 16
+`RaceSlots::Start` from 71 to 65 off: the printed value's `_ramsize - 16
 - n` had been folded to `_ramsize - r` (`n` is the call's result `r`
 less 16), keeping `r` in a saved register. With the margin in a local
 (`int m = 16;`, used for both `n`s and the printed value) GCC subtracts
@@ -180,7 +180,7 @@ it.
 
 ## Group 2i, wave 4
 
-`RaceSlotsStart` from 65 to 16 off. The screen's table `gTrackMemBudgets`
+`RaceSlots::Start` from 65 to 16 off. The screen's table `gTrackMemBudgets`
 through an 8-byte alias (`extern u8 D_800C5FF4s[8]`, indexed through a
 cast to `Scr28 *`): as -G8 small data the index is scaled before the
 table's address, and the start matched (the "first loads' order" was
@@ -195,10 +195,10 @@ short), 21 when aligned.
 
 ## Group 2j
 
-`RaceSlotsStart` matches. Two changes took the last 16:
+`RaceSlots::Start` matches. Two changes took the last 16:
 
 - The vtable function declared returning an `int` (`int (*m_64)(void *o,
-  int n)`, its result unused), as `RaceSlotsEnd`'s: the call then takes
+  int n)`, its result unused), as `RaceSlots::End`'s: the call then takes
   `$v0` for the function and the object stays in `$a2` (16 to 10).
 - The scaled width in a statement of its own: `int t =
   TrackMemSize(e); t = t * 281 / 256;`. Written as one expression the
@@ -241,7 +241,7 @@ original's scheduling would suggest, is 13 to 18 aligned.
     and 20, two instructions short);
   - the index read back from `gGameTwoPlayers` (4, the same code).
 
-## Group 2q: RaceSlotsLoad
+## Group 2q: RaceSlots::Load
 
 Written for the first time (728 instructions, 7 off aligned, the frame
 and spills the original's). Eleven objects are made only for their
@@ -273,7 +273,7 @@ slot is then reused by the 51 variables' pointers, the pair and the
   `$s0` and `$s2`.
 
 
-Group 2r (`RaceSlotsLoad`, still 7 aligned): `tools/regprio.py` shows why
+Group 2r (`RaceSlots::Load`, still 7 aligned): `tools/regprio.py` shows why
 the saved registers swap. `&p` (3 references) lives 133 insns, from the
 top of the variables' block where sched1 puts the `memset`'s arguments,
 so its priority (226) is below `pv`'s (909, 22 insns) and `pv` takes
@@ -288,7 +288,7 @@ them (11).
 
 ## Group 2s, wave 4
 
-`RaceSlotsLoad` (7 aligned). The pair's initializer is a `memset(&p, 0,
+`RaceSlots::Load` (7 aligned). The pair's initializer is a `memset(&p, 0,
 8)` and two stores; in the combine dump its three argument moves (and
 `&p`, `sp + 0x280`) come right before the call, after the variables'
 stores and `&vars`, as in the original. sched1 then moves the four to
@@ -318,7 +318,7 @@ none better.
 
 ## Group 1al
 
-`RaceSlotsLoad` (7 aligned) and chunk_27's `CModuleMenu::Start` (25) share the
+`RaceSlots::Load` (7 aligned) and chunk_27's `CModuleMenu::Start` (25) share the
 class table's code (runs of 60, 57, 49, 47 opcodes; issue-28's Group 1al):
 both builds already right there, nothing to lend either way.
 
@@ -336,7 +336,7 @@ under the base's 4.
 
 ## Group D5
 
-`RaceSlotsLoad` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
+`RaceSlots::Load` (7 aligned, unchanged), the scheduler read (`-dS -dR`,
 docs/matching_techniques.md, "Reading the scheduler's decisions"). In
 sched1's block from the vars' stores to the `memset` call, the three
 argument moves (`$a0`, `$a1`, `$a2`) are ready from `T-10` with
@@ -348,7 +348,7 @@ stores, before `b`'s reload: so in the original's RTL something stops
 the first 39 stores' being ready (or raises the moves) at that point,
 which none of the earlier forms gives.
 
-## Group D5b: `RaceSlotsLoad` (still 7 aligned)
+## Group D5b: `RaceSlots::Load` (still 7 aligned)
 
 The compiler's scheduler is sched.c, not haifa-sched.c (the dump's "insn N
 has a greater potential hazard" is sched.c's `schedule_select`), and it
@@ -465,7 +465,7 @@ address's split.
   original may have read these globals as volatile, or through
   something alias.c couldn't see; the casts reproduce that.
 
-## Group D25: `RaceSlotsLoad` 7 to 5 aligned
+## Group D25: `RaceSlots::Load` 7 to 5 aligned
 
 A `DELAY_SLOT_BARRIER()` between the variables' initializer and the
 pair's (`Pair28 p = {...}`, whose clear is the `memset`) keeps the
@@ -485,7 +485,7 @@ barrier for sched1 only, or a load in sched1's block there; none found:
   sched1 would need) gives the variable a slot of its own and changes
   the frame.
 
-## Group D25b: `RaceSlotsLoad` 5 to 4 aligned
+## Group D25b: `RaceSlots::Load` 5 to 4 aligned
 
 The barrier before the pair's initializer replaced by a pin: `&vars` in
 `$s2` (`register void **pv asm("$18") = vars;`). With the `memset`
@@ -500,7 +500,7 @@ just before `b`'s reload. `match.h` is no longer included.
 - With the pin and the barrier together: 5. A barrier after the pair's
   initializer instead: 7. `*const` on `l`, `a` or `b`: no change.
 
-## Group D25c: `RaceSlotsLoad` (still 4 aligned)
+## Group D25c: `RaceSlots::Load` (still 4 aligned)
 
 Read in sched1's dump (`-fsched-verbose=5`). The pair's four `memset`
 argument moves have no predecessors, so they are ready from the first
@@ -522,7 +522,7 @@ reload, which sched1 doesn't see.
 
 ## Group D30 (not changed)
 
-`RaceSlotsLoad` (4 aligned). Group D28c's luid reading doesn't reach
+`RaceSlots::Load` (4 aligned). Group D28c's luid reading doesn't reach
 it: the `memset` arguments are hard-register moves with no
 predecessors, so their place in sched1 is set by the stores' potential
 hazard and the raised `addiu`s, not by a tie, and no call precedes them
@@ -533,7 +533,7 @@ group D25c describes.
 
 ## Group D51 (tries, nothing kept)
 
-`RaceSlotsLoad` (4 aligned, unchanged).
+`RaceSlots::Load` (4 aligned, unchanged).
 - `b` made addressable (`(void)&b;` or `u8 **pb = &b;`), so that sched1
   sees its read as a load (the latency group D25c asks for between
   elements 38 and 39): g++ then builds the variables' initializer in a
@@ -545,7 +545,7 @@ group D25c describes.
 
 ## Group D54 (tries, nothing kept)
 
-`RaceSlotsLoad` (4 aligned, unchanged). The permuter for 45 minutes at
+`RaceSlots::Load` (4 aligned, unchanged). The permuter for 45 minutes at
 `-j8` (109,000 iterations, its own randomization) from the parked C,
 written for its parser in a scratch copy (`Str28<n>` as one plain
 struct per length, `struct Str28_12 { char m_c[12]; }` and so on,
@@ -560,14 +560,14 @@ aligned, and before `o11`'s constructor 4 (as it is).
 
 ## Group D83 (read only)
 
-`RaceSlotsLoad` (4 aligned, unchanged). #1163's `OPAQUE` lever has
+`RaceSlots::Load` (4 aligned, unchanged). #1163's `OPAQUE` lever has
 nothing to work on: no global load is folded (every load and store
 count matches the original's). What is left is the `memset`
 arguments' place among the table's stores (D25c).
 
 ## Group D98 (tries, nothing kept)
 
-`RaceSlotsLoad` (4 aligned, unchanged). Plain forms (#1199's lead):
+`RaceSlots::Load` (4 aligned, unchanged). Plain forms (#1199's lead):
 
 - `pv` unpinned: 7 aligned. With no `pv` at all: 9.
 - `b` declared `u8 *volatile`, so sched1 sees its reads as loads: every
@@ -582,7 +582,7 @@ has no place for one.
 
 ## Group D104 (tries, nothing kept)
 
-`RaceSlotsLoad` (4 aligned, unchanged). The premise of D25c (a load
+`RaceSlots::Load` (4 aligned, unchanged). The premise of D25c (a load
 between elements 38 and 39) tested, and other source shapes for the
 table and the pair:
 
@@ -622,7 +622,7 @@ table and the pair:
   0x78` or `l->m_04->m_04 + 0x78`): 395,000 iterations, base score 395,
   nothing lower (116,000 ties, the rest worse or not compiling).
 
-## Group D105: `RaceSlotsLoad` matches
+## Group D105: `RaceSlots::Load` matches
 
 The source rebuilt from the call it feeds: `SdfLoad` takes three lists
 with their counts (51 variables, 11 classes, 1 export), so the export is

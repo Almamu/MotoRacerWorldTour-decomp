@@ -25,31 +25,30 @@ public:
   int m_reset : 2; // reset its objects' flags when it stops
   unsigned m_mode : 6;
   int m_count : 20;
+
+  // Started: its objects' flags and m_3F set, its linked entries restarted,
+  // forwards or (back) backwards; whether it has entries
+  int Start(int a, int back, int c);
+  // A frame: each entry's linked object applied; its objects reset once it
+  // stops. Its state
+  int Step();
+  int FlagObjects(int set, int clear); // on its objects' m_04
+  void ResetLinks(int id);             // m_2C cleared, for id (-1: all)
+  void TurnLinks(int dir, int id);     // their direction set
 };
 
 // The sequences (a list along Seq::m_0C)
 struct SeqSet {
   int m_00; // no use as a field (only its place in the struct)
   Seq *m_first;
-  int m_results;     // this frame's SeqStep results, or'ed
+  int m_results;     // this frame's Seq::Step results, or'ed
   int m_lastResults; // last frame's
-};
 
-extern "C" {
-// Started: its objects' flags and m_3F set, its linked entries restarted,
-// forwards or (back) backwards; whether it has entries
-int SeqStart(Seq *s, int a, int back, int c);
-// A frame: each entry's linked object applied; its objects reset once it
-// stops. Its state
-int SeqStep(Seq *s);
-int SeqFlagObjects(Seq *s, int set, int clear); // on its objects' m_04
-void SeqResetLinks(Seq *s, int id);         // m_2C cleared, for id (-1: all)
-void SeqTurnLinks(Seq *s, int dir, int id); // their direction set
-Seq *SeqSetFind(SeqSet *set, const char *name);
-int SeqSetStart(SeqSet *set, Seq *s, int a, int back, int c); // s's count
-int SeqSetStartNamed(SeqSet *set, const char *name, int a, int back, int c);
-void SeqSetReset(SeqSet *set, int mode); // the flags of those of mode (0: all)
-int SeqSetStep(SeqSet *set);             // a frame of the running ones
-}
+  Seq *Find(const char *name);
+  int Start(Seq *s, int a, int back, int c); // s's count
+  int StartNamed(const char *name, int a, int back, int c);
+  void Reset(int mode); // the flags of those of mode (0: all)
+  int Step();           // a frame of the running ones
+};
 
 #endif

@@ -809,14 +809,14 @@ Mr3VrmFileName = 0x800499DC; // type:func
 CModuleMr3StaticFini = 0x80049A24; // type:func
 CModuleMr3StaticInit = 0x80049AE8; // type:func
 // chunk_29: the race launched (its settings from the menu, a save or a demo; its track chosen
-// by the mode; its modules posted), its slots owner (gRaceSlots: entries 1-4 load the level,
+// by the mode; its modules posted), its slots owner (gRaceSlots, RaceSlots's methods: entries 1-4 load the level,
 // set up its memory and views, stop its sounds and free them), the track's picture and records,
 // its memory estimate
 Mr3LevelFileName = 0x80049B9C; // type:func
-RaceSlotsLoad = 0x80049C14; // type:func
-RaceSlotsStart = 0x8004A774; // type:func
-RaceSlotsStop = 0x8004AACC; // type:func
-RaceSlotsEnd = 0x8004AB0C; // type:func
+Load__9RaceSlots = 0x80049C14; // type:func
+Start__9RaceSlots = 0x8004A774; // type:func
+Stop__9RaceSlots = 0x8004AACC; // type:func
+End__9RaceSlots = 0x8004AB0C; // type:func
 RaceSettingsRestore = 0x8004AB7C; // type:func
 DemoStart = 0x8004AC78; // type:func
 RaceSettingsFromMenu = 0x8004ADB0; // type:func
@@ -831,10 +831,10 @@ TrackRecordsDraw = 0x8004BA04; // type:func
 RaceSlotsStaticInit = 0x8004BEE0; // type:func
 TrackMemScale = 0x8004BF30; // type:func
 TrackMemSize = 0x8004C02C; // type:func
-ModuleSlotsOwnerEntry4 = 0x8004C0E4; // type:func
-ModuleSlotsOwnerEntry3 = 0x8004C0EC; // type:func
-ModuleSlotsOwnerEntry2 = 0x8004C0F4; // type:func
-ModuleSlotsOwnerEntry1 = 0x8004C0FC; // type:func
+End__16ModuleSlotsOwner = 0x8004C0E4; // type:func
+Stop__16ModuleSlotsOwner = 0x8004C0EC; // type:func
+Start__16ModuleSlotsOwner = 0x8004C0F4; // type:func
+Load__16ModuleSlotsOwner = 0x8004C0FC; // type:func
 _vt.7CModule = 0x800C4EA8;
 gGameMenuEndMenuName = 0x800C4FE0;
 gGameMenuScoreResultsName = 0x800C4FE8;
@@ -965,8 +965,8 @@ gRecordTimeFormat = 0x800C6454;
 gRecordShortFormat = 0x800C6464;
 gRecordNoTimeText = 0x800C6470;
 gRecordNoShortText = 0x800C647C;
-gRaceSlotsVtable = 0x800C6488;
-gModuleSlotsOwnerVtable = 0x800C64B0;
+_vt.9RaceSlots = 0x800C6488;
+_vt.16ModuleSlotsOwner = 0x800C64B0;
 gRaceSlots = 0x800CB2D8;
 gCamViewHeights = 0x800CB2F4;
 gCamViewDistances = 0x800CB2F8;
@@ -1128,18 +1128,18 @@ gCardPrefix = 0x800D60D8;
 
 // The sequences (chunks 03-04, include/langimg/seq.h): a named list of a
 // scene's objects and their linked entries, started forwards or backwards and
-// stepped each frame, and the set of them a scene keeps. Plain names: no class
-// is known (Seq builds on CName).
-SeqStart = 0x80019578; // type:func
-SeqStep = 0x8001983C; // type:func
-SeqFlagObjects = 0x80019A98; // type:func
-SeqResetLinks = 0x80019B2C; // type:func
-SeqTurnLinks = 0x80019BC4; // type:func
-SeqSetFind = 0x80019C78; // type:func
-SeqSetStart = 0x80019D0C; // type:func
-SeqSetStartNamed = 0x80019D60; // type:func
-SeqSetReset = 0x80019DC0; // type:func
-SeqSetStep = 0x80019E30; // type:func
+// stepped each frame, and the set of them a scene keeps: Seq's and SeqSet's
+// methods (placeholder class names; Seq builds on CName).
+Start__3Seqiii = 0x80019578; // type:func
+Step__3Seq = 0x8001983C; // type:func
+FlagObjects__3Seqii = 0x80019A98; // type:func
+ResetLinks__3Seqi = 0x80019B2C; // type:func
+TurnLinks__3Seqii = 0x80019BC4; // type:func
+Find__6SeqSetPCc = 0x80019C78; // type:func
+Start__6SeqSetP3Seqiii = 0x80019D0C; // type:func
+StartNamed__6SeqSetPCciii = 0x80019D60; // type:func
+Reset__6SeqSeti = 0x80019DC0; // type:func
+Step__6SeqSet = 0x80019E30; // type:func
 
 // The frame timer (chunk_74, include/langimg/timer.h): a clock in
 // milliseconds advanced by the display's frame length, and gTimer (0x60

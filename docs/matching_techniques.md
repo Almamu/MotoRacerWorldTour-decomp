@@ -1044,11 +1044,11 @@ declared `[]`. Sized one at a time, none of them helped:
 chunk_18's `gFallRows[5]` (`CrashBody::Move`, 134 to 136 aligned),
 chunk_31's `gCamProbeOffsets[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
 `D_800C59F0[8]` (`CModuleMenu::Start`, 2 to 4), chunk_28's `gCobjetClassName[8]`
-(`RaceSlotsLoad`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
+(`RaceSlots::Load`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
 `gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`CModuleGameMenu::FillResultPages`:
 102, 107, 167, 101 and 101 from 101; the two unchanged ones together, 101).
 Sizing the other way did not help either: chunk_28's `gTrackVis` as
-`int[4]` left `RaceSlotsLoad` at 4, chunk_27's `gCardIconClut`/`gCardIconFrame`
+`int[4]` left `RaceSlots::Load` at 4, chunk_27's `gCardIconClut`/`gCardIconFrame`
 with their sizes took `CModuleMenu::Start` from 2 to 7, chunk_24's
 `gGameEntryOrder[5]` took `CModuleGameMenu::FillResultPages` from 101 to 103, and
 chunk_17's `D_800CC2A8[]` (split in the original) took `Cockpit::Draw` from
@@ -1564,7 +1564,7 @@ hazard`). Group 3u's readings:
   `Mr3PicDraw` (60 to 58) and a `do` in `Mr3CameraFollow` (258 to 257). None of the functions matched. Rerun the sweep
   after a function's code changes, since hand edits made after a sweep can
   leave its workarounds unneeded.
-- chunk_28's `RaceSlotsLoad` (group D5b): within a priority, stores (the
+- chunk_28's `RaceSlots::Load` (group D5b): within a priority, stores (the
   memory unit) go before register moves (no unit) every time, so a call's
   argument moves among equal-priority stores end up at the block's top. A
   move wins only in the cycles where every store is blocked, which is
@@ -3050,7 +3050,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   constants in the order its statements first use them; a loop-local
   constant declared in the innermost block, where it's used, lands in
   the original's place (`int v = (dir & 0xF) << 8;` after the id test,
-  `SeqTurnLinks`).
+  `Seq::TurnLinks`).
 - **A call in the loop's condition.** GCC copies a `while` loop's exit
   test before the loop, unless it contains a call: `while (n && (r =
   f(g, v), g++, !r))` keeps the original's test-at-the-top layout, the
@@ -3464,7 +3464,7 @@ skips it (one insn more than an original with the copy in both slots and
 the label on the `jal`). The copy has to come before each branch, which
 only a register variable gives: `register Seq *a asm("$4"); s = first; a
 = s; if (s) { do { f(a, -1); s = s->m_next; a = s; } while (s); }`.
-chunk_36c's `CModuleMr3::RaceReset` (`SeqResetLinks`, group D20e): 1148 built to
+chunk_36c's `CModuleMr3::RaceReset` (`Seq::ResetLinks`, group D20e): 1148 built to
 1147, every instruction after it back in place.
 The same pin removes a copy after a counted loop when the next call
 takes the same argument: the original's `bgez` has the loop's copy of
@@ -3630,7 +3630,7 @@ shows what was rolled.
   `$v1`, and `t` kept it; the original's is in `$v0` (the call's result
   register). Written `int t = TrackMemSize(e); t = t * 281 / 256;` it
   is in `$v0`, and the global loaded after `t` is added could no longer
-  take `$v0` and be scheduled early (chunk_28's `RaceSlotsStart`, the last
+  take `$v0` and be scheduled early (chunk_28's `RaceSlots::Start`, the last
   10 off; `-dS` showed the first scheduling pass already in the
   original's order, the difference being registers only). `tools/sweep.py
   split` splits at the last operator (`t = f(e) * 281; t /= 256`, which
@@ -3857,7 +3857,7 @@ shows what was rolled.
   the margin in a local gives (`int m = 16;`, `n = f() - m;`,
   `g - m - n`): the tree folder doesn't know `m`'s value, and the RTL
   passes don't reassociate the two subtractions (chunk_28's
-  `RaceSlotsStart`, 71 off to 65; an inline returning `g - 16` worked the
+  `RaceSlots::Start`, 71 off to 65; an inline returning `g - 16` worked the
   same).
 - **An inline that takes the struct.** `w->emitters[i].flags &= ~1` folds
   the field's offset into the emitter's (`0x21C`); the original computes
@@ -4769,11 +4769,11 @@ D71d).
   When the shared header or the definition can't change, declare a `void`
   alias of the same symbol for that file, `void VecSubToV(...)
   __asm__("VecSubTo");`, and call that.
-  A function pointer counts the same: chunk_28's `RaceSlotsStart` calls a
+  A function pointer counts the same: chunk_28's `RaceSlots::Start` calls a
   vtable entry (`v->m_64(obj + v->m_60, n)`) whose result it ignores;
   declared `void (*m_64)(void *, int)` the function's pointer took `$a2`
   and the object `$a3`, declared `int (*m_64)(...)` they took the
-  original's `$v0` and `$a2` (as chunk_28's `RaceSlotsEnd`).
+  original's `$v0` and `$a2` (as chunk_28's `RaceSlots::End`).
   An `int` return also moves the registers right after the call even
   when unused: chunk_70's `CardTask::SaveUpdate` takes `$v1` (not `$v0`) for the
   values loaded after its `printf` (`printf`) and chunk_73's
@@ -4828,7 +4828,7 @@ D71d).
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
   `*(int *)((char *)q + (n << 2))` (chunk_24's `ModuleRunnerPost`, chunk_04's
-  `SeqStep`). It can also order two addresses: chunk_33's `CModuleMr3::Message`
+  `Seq::Step`). It can also order two addresses: chunk_33's `CModuleMr3::Message`
   passes an object from an array and a table's entry, and builds the
   table's first; indexed, GCC built the object's first and every register
   after it moved.
@@ -5729,10 +5729,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   copies it (chunk_49b's `CanimBase::NextKey`, 9 off to 4).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
-  value is `sll`/`sra` (`SeqEntry`, `SeqStart`). Tested in place
+  value is `sll`/`sra` (`SeqEntry`, `Seq::Start`). Tested in place
   (`if (s->m_state)`) GCC makes it an `andi`; read into a local first
   (`int st = s->m_state; if (st)`) it extracts with shifts and tests that,
-  as the original does (`SeqSetStep`, `SeqStep`;
+  as the original does (`SeqSet::Step`, `Seq::Step`;
   `Cobjet::ApplyAnim` still has the shifts written by hand).
 - **Signed compares need signed types.** `slti` vs `sltiu`: the movie
   loop's frame counter is compared as `(int)gMovieFrame > 60`.
@@ -9954,12 +9954,12 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   an explicit `memset` of the tail. GCC's own clears are library calls with
   no value: an explicit `memset` declared returning `void *` sets `$v0`,
   which moved a neighbour's register; one declared `void` (an asm alias of
-  `memset`) doesn't. chunk_28's `RaceSlotsLoad`.
+  `memset`) doesn't. chunk_28's `RaceSlots::Load`.
 - **A C++ struct's aggregate initializer clears it first.** `Pair p = {a,
   b};` in C++ is a `memset` of the whole struct, then the stores, even
   with every field given: C++ puts the class's own name in its field list,
   so `store_constructor` counts fewer initializers than fields. An array of
-  such structs clears each element (chunk_28's `RaceSlotsLoad`: eleven
+  such structs clears each element (chunk_28's `RaceSlots::Load`: eleven
   0x24-byte `memset`s).
 - **An array's initializer starts with a clobber; a struct's doesn't.**
   With every element given, an array isn't cleared, and `store_constructor`
@@ -9969,7 +9969,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   plus stores where an array of one is a clobber, a `memset` and the same
   stores, and the instructions around it are scheduled differently. When
   a callee takes a pointer and a count (`SdfLoad`'s lists), a count of 1
-  is a hint the argument is an array of one: chunk_28's `RaceSlotsLoad`
+  is a hint the argument is an array of one: chunk_28's `RaceSlots::Load`
   matched from 4 aligned with `Pair28 p[1] = {{x, y}};` for `Pair28 p =
   {x, y};`. chunk_27's `CModuleMenu::Start` matched from 2 aligned with the
   same clobber from its class table's initializer, `SdfClass syms[10] =
@@ -10379,7 +10379,7 @@ vectors through pointers, all six reads first) fixed the run, and reading
 the rest of that stretch of the original with the run as a key (the values
 stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 1al). Most long runs aren't worth it: when both builds already get the
-run right (chunk_27's `CModuleMenu::Start` and chunk_28's `RaceSlotsLoad`, the
+run right (chunk_27's `CModuleMenu::Start` and chunk_28's `RaceSlots::Load`, the
 same class-table idiom), or the far side is off only by registers chosen
 globally (chunk_55's `Font::DrawKerned`, chunk_50's `CanimMove::Curve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally
