@@ -3361,7 +3361,7 @@ void AnimList::Draw(Camera *e) {
       Vector3 *mt;
 
       m.Identity();
-      VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_viewScale);
+      ((Vector3 *)e->m_view.t)->MulFix(o->m_model->m_viewScale);
       po = &out;
       MatMul(&e->m_view, &m, po);
       mt = (Vector3 *)m.t;

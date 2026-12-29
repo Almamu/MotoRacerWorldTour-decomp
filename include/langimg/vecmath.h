@@ -64,24 +64,15 @@ void RandSeed(int i, int v);
 int Rand(int i); // slot i's next number, 0 to 0x7FFF
 void VecMin(Vector3 *a, Vector3 *b);
 void VecMax(Vector3 *a, Vector3 *b);
-void VecNormalize(Vector3 *v);        // to a length of 4096
-void VecSetLength(Vector3 *v, int s); // to 1 << s
+void VecNormalize(Vector3 *v); // to a length of 4096
 
 // chunk_68
-void VecSetLength64(Vector3 *v, int sh); // VecSetLength through VecLength64
 int VecLength(Vector3 *v);               // the square shifted to fit 32 bits
-int VecLength64(Vector3 *v);
-u32 VecLengthSq(Vector3 *v); // or 0xFFFFFFFF past 32 bits
-u32 VecLengthSqShr(Vector3 *v, int n);
-Vector3 *VecMulShift(Vector3 *v, int k, int sh);
 Vector3 *VecMulFix32(Vector3 *v, int k); // the products in 32 bits
-Vector3 *VecMulFix(Vector3 *v, int k);
 Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
 Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecNegTo(Vector3 *d, Vector3 *s);
-Vector3 *VecAddScalar(Vector3 *v, int k);
-Vector3 *VecSubScalar(Vector3 *v, int k);
 Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b);
 Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b); // a - b
 Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);

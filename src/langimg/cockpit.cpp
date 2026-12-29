@@ -272,7 +272,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
       po->m[2][1] = c1;
       po->m[2][2] = c2;
     }
-    VecMulFix((Vector3 *)out.t, 0x4000);
+    ((Vector3 *)out.t)->MulFix(0x4000);
     id.Identity();
     a->PoseMatrices(&id);
     if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {

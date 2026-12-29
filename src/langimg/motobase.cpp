@@ -580,7 +580,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       ((VecOp3 *)VecAddTo)(px, &g, q);
       q->Set(x);
       if (lo < len) {
-        VecMulFix(q, ((hi - len) << 12) / (hi - lo));
+        q->MulFix(((hi - len) << 12) / (hi - lo));
       }
       ((VecOpK *)VecShrTo)(px, q, 4);
       m_avoidVelDecay.Copy(x);
