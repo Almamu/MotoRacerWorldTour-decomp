@@ -121,9 +121,6 @@ static inline void SetTransO49(Matrix *m, CanimMove *o, Vector3 *v) {
  * angles and position. 1 if it moved. */
 int CanimMove::Update() {
   int r = 0;
-  // &o->m_pos, pinned to the original's $s2: as a pseudo it outranks the object
-  // for $s0
-  register Vector3 *q asm("$18");
   Matrix m;
   Vector3 was, now;
   Vector3 p0, p1;
@@ -164,8 +161,7 @@ int CanimMove::Update() {
       }
       if (m_duration <= 0 || alone) {
         m_path.m_bits.m_moved = 1;
-        q = &m_pos;
-        q->Set(p1);
+        m_pos.Set(p1);
         m_turnBits.m_turned = 1;
         m_ang = a1;
         r = 1;
@@ -173,12 +169,11 @@ int CanimMove::Update() {
         if ((u32)m_progress > 0x10000) {
           m_progress = 0x10000;
         }
-        q = &m_pos;
-        was.Set(*q);
+        was.Set(m_pos);
         r = 1;
         // The copy the original reads the new position through ($s1, set in the
         // curve test's delay slot)
-        Vector3 *w = q;
+        Vector3 *w = &m_pos;
         {
           int curve = k->m_bits.m_kind == 1;
 
@@ -199,10 +194,10 @@ int CanimMove::Update() {
 
       if (mat) {
         gCobjetAnimated->m_flags |= 0x200;
-        SetTransO49(&m, this, q);
+        SetTransO49(&m, this, &m_pos);
         *gCobjetAnimated->m_matp = m;
       } else if (gCobjetAnimated->m_matp) {
-        VecCopyO49(&pos, this, q);
+        VecCopyO49(&pos, this, &m_pos);
         ang = m_ang;
         CobjetAnglesCache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {
