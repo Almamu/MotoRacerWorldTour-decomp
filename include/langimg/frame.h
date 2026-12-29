@@ -54,6 +54,98 @@ public:
   virtual int Clear();
 };
 
+// The GPU packets as the models' drawing writes them (draw_env.cpp): libgpu's
+// POLY_* by words, each colour with the code in its top byte and each point
+// as one word. A texture word is a UV pair (u low, v high) with the CLUT, the
+// texture page or padding above it, copied whole from a face's packed words
+// or set by halves.
+union PacketUv {
+  u_long both; // the pair and the attribute, as the faces keep them
+  struct {
+    u16 uv;
+    u16 attr; // the CLUT (uv0), the texture page (uv1) or padding
+  } h;
+};
+struct PacketF3 {
+  u_long tag;
+  u_long rgbc;
+  u_long xy0, xy1, xy2;
+};
+struct PacketF4 {
+  u_long tag;
+  u_long rgbc;
+  u_long xy0, xy1, xy2, xy3;
+};
+struct PacketFT3 {
+  u_long tag;
+  u_long rgbc;
+  u_long xy0;
+  PacketUv uv0;
+  u_long xy1;
+  PacketUv uv1;
+  u_long xy2;
+  PacketUv uv2;
+};
+struct PacketFT4 {
+  u_long tag;
+  u_long rgbc;
+  u_long xy0;
+  PacketUv uv0;
+  u_long xy1;
+  PacketUv uv1;
+  u_long xy2;
+  PacketUv uv2;
+  u_long xy3;
+  PacketUv uv3;
+};
+struct PacketG3 {
+  u_long tag;
+  u_long rgbc0;
+  u_long xy0;
+  u_long rgb1;
+  u_long xy1;
+  u_long rgb2;
+  u_long xy2;
+};
+struct PacketG4 {
+  u_long tag;
+  u_long rgbc0;
+  u_long xy0;
+  u_long rgb1;
+  u_long xy1;
+  u_long rgb2;
+  u_long xy2;
+  u_long rgb3;
+  u_long xy3;
+};
+struct PacketGT3 {
+  u_long tag;
+  u_long rgbc0;
+  u_long xy0;
+  PacketUv uv0;
+  u_long rgb1;
+  u_long xy1;
+  PacketUv uv1;
+  u_long rgb2;
+  u_long xy2;
+  PacketUv uv2;
+};
+struct PacketGT4 {
+  u_long tag;
+  u_long rgbc0;
+  u_long xy0;
+  PacketUv uv0;
+  u_long rgb1;
+  u_long xy1;
+  PacketUv uv1;
+  u_long rgb2;
+  u_long xy2;
+  PacketUv uv2;
+  u_long rgb3;
+  u_long xy3;
+  PacketUv uv3;
+};
+
 extern "C" {
 extern u8 *gPacketStart; // the GPU packets' buffer
 extern u8 *gPacketNext;  // the next free packet

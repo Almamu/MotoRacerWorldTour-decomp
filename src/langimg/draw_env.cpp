@@ -14,7 +14,11 @@
  * function). Built with the game's flags and -fno-gcse, which the old chunk_54c
  * needs (chunk_52a changes with it), and -fconserve-space: its .sbss is the
  * environment map and its sentry.
- * (docs/matching/issue-55-langimg-chunk54.md) */
+ * (docs/matching/issue-55-langimg-chunk54.md)
+ *
+ * Each face writes two packets (frame.h's Packet*): the map's textured one at
+ * p and the face's own after it at r. p is the cursor through the packets'
+ * buffer: it links the map's, then the face's, then steps past both. */
 
 extern "C" {
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
@@ -31,11 +35,11 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n);
  * face seen from behind kept when two-sided and its colour halved (plus 0x10
  * in the code byte: semi-transparent) with flag 0x80. */
 void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 15;
+  PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 15;
 
   if (used + n * 4 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT3 *p = p0;
     int mask = 0x7FC7E000;
     FaceTri *g = f;
     u32 i;
@@ -52,24 +56,24 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
       int fl, z, s;
       int k;
       u32 col;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
+      PacketFT3 *q;
+      PacketF3 *r;
+      PacketF3 *r2;
 
       GTE_LDV3(a, b, c);
       f = g;
       g = f + 1;
       GTE_RTPT_B();
-      r = p + 8;
+      r = (PacketF3 *)(p + 1);
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
         u16 pc = c->pad;
 
         r2 = r;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[7] = pc;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv2.h.uv = pc;
       }
       i = g->m_p01;
       k = f->m_flags;
@@ -83,7 +87,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
       }
       GTE_NCLIP();
       col = f->m_colour;
-      r[0] = 0x4000000;
+      r->tag = 0x4000000;
       GTE_MFC2(s, 24);
       if (s < 0) {
         if ((k >> 30) & 1) {
@@ -94,7 +98,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
           continue;
         }
       }
-      r2[1] = col;
+      r2->rgbc = col;
       GTE_STSXY3(r2, 8, 12, 16);
       GTE_STSXY3(q, 8, 16, 24);
       GTE_AVSZ3();
@@ -102,11 +106,11 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         int oz;
         int bz;
 
-        p[0] = 0x7000000;
-        p[1] = 0x26808080;
+        p->tag = 0x7000000;
+        p->rgbc = 0x26808080;
         bz = (int)((k << 19) & 0xC0000000) >> 25;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z = bz + oz;
       }
@@ -118,7 +122,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r2;
+      p = (PacketFT3 *)r2;
       {
         int y = z;
 
@@ -127,7 +131,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 5;
+      p = (PacketFT3 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
@@ -137,11 +141,11 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
  * triangles: culled when both halves face away unless two-sided, the colour
  * then halved (semi-transparent) with flag 0x80. */
 void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 17;
+  PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 17;
 
   if (used + n * 5 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT4 *p = p0;
     int mask = 0x7FC7E000;
     FaceQuad *g = f;
     u32 i;
@@ -160,10 +164,10 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
       int fl, z, m, s;
       int k;
       u32 col;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
-      u32 *r3;
+      PacketFT4 *q;
+      PacketF4 *r;
+      PacketF4 *r2;
+      PacketF4 *r3;
       SVECTOR *e;
 
       GTE_LDV3(a, b, d);
@@ -178,12 +182,12 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         u16 pd = d->pad;
 
         q = p;
-        r = p + 10;
+        r = (PacketF4 *)(p + 1);
         r2 = r;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[9] = pc;
-        *(u16 *)&p[7] = pd;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv3.h.uv = pc;
+        p->uv2.h.uv = pd;
       }
       i = g->m_p01;
       j = g->m_p23;
@@ -198,7 +202,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_NCLIP();
-      p[10] = 0x5000000;
+      r->tag = 0x5000000;
       GTE_MFC2(s, 24);
       GTE_SWC2(12, 8, r3);
       GTE_SWC2(13, 12, r3);
@@ -208,7 +212,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
       col = f->m_colour;
-      r[1] = col;
+      r->rgbc = col;
       GTE_CFC2(m, 31);
       if (m & mask) {
         continue;
@@ -221,7 +225,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         if (m >= -12) {
           if ((k >> 30) & 1) {
             if (k & 0x80) {
-              r[1] = (col >> 1) + 0x14000000;
+              r->rgbc = (col >> 1) + 0x14000000;
             }
           } else {
             continue;
@@ -234,11 +238,11 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
 
         int bz;
 
-        p[0] = 0x9000000;
+        p->tag = 0x9000000;
         bz = (int)((k << 19) & 0xC0000000) >> 25;
-        p[1] = 0x2E808080;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->rgbc = 0x2E808080;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z = bz + oz;
       }
@@ -250,7 +254,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r2;
+      p = (PacketFT4 *)r2;
       {
         int y = z;
 
@@ -259,7 +263,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 6;
+      p = (PacketFT4 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
@@ -269,11 +273,11 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
  * flat ones, the three colours through the face's pointer (all three halved
  * for a two-sided face seen from behind with flag 0x80). */
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 15;
+  PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 15;
 
   if (used + n * 6 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT3 *p = p0;
     int mask = 0x7FC7E000;
     FaceTriG *g = f;
     u32 i;
@@ -291,9 +295,9 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
       int k;
       u32 *col;
       u32 c0, c1, c2;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
+      PacketFT3 *q;
+      PacketG3 *r;
+      PacketG3 *r2;
 
       GTE_LDV3(a, b, c);
       f = g;
@@ -305,10 +309,10 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         u16 pb = b->pad;
         u16 pc = c->pad;
 
-        r = p + 8;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[7] = pc;
+        r = (PacketG3 *)(p + 1);
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv2.h.uv = pc;
       }
       i = g->m_p01;
       r2 = r;
@@ -325,17 +329,17 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];
-      r[0] = 0x6000000;
-      r[1] = c0;
-      r[3] = c1;
-      r[5] = c2;
+      r->tag = 0x6000000;
+      r->rgbc0 = c0;
+      r->rgb1 = c1;
+      r->rgb2 = c2;
       GTE_MFC2(s, 24);
       if (s < 0) {
         if ((k >> 30) & 1) {
           if (k & 0x80) {
-            r[1] = (c0 >> 1) + 0x18000000;
-            r[3] = c1 >> 1;
-            r[5] = c2 >> 1;
+            r->rgbc0 = (c0 >> 1) + 0x18000000;
+            r->rgb1 = c1 >> 1;
+            r->rgb2 = c2 >> 1;
           }
         } else {
           continue;
@@ -348,10 +352,10 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         int oz;
 
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        p[0] = 0x7000000;
-        p[1] = 0x26808080;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->tag = 0x7000000;
+        p->rgbc = 0x26808080;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z += oz;
       }
@@ -363,7 +367,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r2;
+      p = (PacketFT3 *)r2;
       {
         int y = z;
 
@@ -372,7 +376,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 7;
+      p = (PacketFT3 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
@@ -381,11 +385,11 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
 /* A model's shaded quads (POLY_G4), each drawn twice as ModelDrawF4Env's flat
  * ones, the four colours through the face's pointer. */
 void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 17;
+  PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 17;
 
   if (used + n * 8 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT4 *p = p0;
     int mask = 0x7FC7E000;
     FaceQuadG *g = f;
     u32 i;
@@ -405,9 +409,9 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       int k;
       u32 *col;
       u32 c0, c1, c2, c3;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
+      PacketFT4 *q;
+      PacketG4 *r;
+      PacketG4 *r2;
       SVECTOR *e;
 
       GTE_LDV3(a, b, d);
@@ -415,7 +419,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       g = f + 1;
       e = c;
       GTE_RTPT_B();
-      r = p + 10;
+      r = (PacketG4 *)(p + 1);
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -423,10 +427,10 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         u16 pd = d->pad;
 
         r2 = r;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[9] = pc;
-        *(u16 *)&p[7] = pd;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv3.h.uv = pc;
+        p->uv2.h.uv = pd;
       }
       i = g->m_p01;
       j = g->m_p23;
@@ -441,7 +445,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
       }
       GTE_NCLIP();
       k = f->m_flags;
-      p[10] = 0x8000000;
+      r->tag = 0x8000000;
       GTE_MFC2(s, 24);
       GTE_STSXY3(r2, 8, 16, 24);
       GTE_STSXY3(q, 8, 16, 24);
@@ -480,14 +484,14 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         int oz;
 
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        r2[1] = c0;
-        r2[3] = c1;
-        r2[5] = c3;
-        r2[7] = c2;
-        p[0] = 0x9000000;
-        p[1] = 0x2E808080;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        r2->rgbc0 = c0;
+        r2->rgb1 = c1;
+        r2->rgb2 = c3;
+        r2->rgb3 = c2;
+        p->tag = 0x9000000;
+        p->rgbc = 0x2E808080;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z += oz;
       }
@@ -499,7 +503,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r2;
+      p = (PacketFT4 *)r2;
       {
         int y = z;
 
@@ -508,7 +512,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 9;
+      p = (PacketFT4 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
@@ -519,11 +523,11 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * semi-transparent POLY_FT3 with gEnvMap.m_texture's CLUT and page, its UVs
  * from the vertices' pad words, both at the same clamped depth. */
 void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 15;
+  PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 15;
 
   if (used + n * 7 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT3 *p = p0;
     int mask = 0x7FC7E000;
     FaceTri *g = f;
     u32 i;
@@ -540,8 +544,8 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
       int fl, z, s;
       u32 k;
       u32 col;
-      u32 *q;
-      u32 *r;
+      PacketFT3 *q;
+      PacketFT3 *r;
 
       GTE_LDV3(a, b, c);
       f = g;
@@ -553,12 +557,12 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         u16 pc = c->pad;
 
         q = p;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[7] = pc;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv2.h.uv = pc;
       }
       i = g->m_p01;
-      r = p + 8;
+      r = p + 1;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       c = v + g->m_p2;
@@ -569,16 +573,16 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
       GTE_NCLIP();
       k = f->m_flags;
       col = f->m_colour;
-      r[0] = 0x7000000;
-      r[1] = col;
+      r->tag = 0x7000000;
+      r->rgbc = col;
       {
         int uv0 = gModelPalette + f->m_uv0;
         int uv1 = f->m_uv1;
         u16 uv2 = f->m_uv2;
 
-        r[3] = uv0;
-        r[5] = uv1;
-        *(u16 *)&r[7] = uv2;
+        r->uv0.both = uv0;
+        r->uv1.both = uv1;
+        r->uv2.h.uv = uv2;
       }
       if (!((k >> 30) & 1)) {
         GTE_MFC2(s, 24);
@@ -592,11 +596,11 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
       {
         int oz;
 
-        p[0] = 0x7000000;
-        p[1] = 0x26808080;
+        p->tag = 0x7000000;
+        p->rgbc = 0x26808080;
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z += oz;
       }
@@ -617,7 +621,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p += 8;
+      p++;
     }
     gPacketNext = (u8 *)p;
   }
@@ -626,11 +630,11 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
 /* A model's flat textured quads (POLY_FT4), each drawn twice as ModelDrawFT3Env
  * draws its triangles: culled when both halves face away (unless two-sided). */
 void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 17;
+  PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 17;
 
   if (used + n * 9 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT4 *p = p0;
     int mask = 0x7FC7E000;
     FaceQuad *g = f;
     u32 i;
@@ -648,10 +652,10 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
     for (; n != 0; n--) {
       int fl, z, m, s;
       u32 k;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
-      u32 *r3;
+      PacketFT4 *q;
+      PacketFT4 *r;
+      PacketFT4 *r2;
+      PacketFT4 *r3;
       SVECTOR *e;
 
       GTE_LDV3(a, b, d);
@@ -666,13 +670,13 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         u16 pd = d->pad;
 
         q = p;
-        r = p + 10;
+        r = p + 1;
         r2 = r;
         r3 = r;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[9] = pc;
-        *(u16 *)&p[7] = pd;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv3.h.uv = pc;
+        p->uv2.h.uv = pd;
       }
       i = g->m_p01;
       j = g->m_p23;
@@ -686,8 +690,8 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       }
       GTE_NCLIP();
       k = f->m_flags;
-      p[10] = 0x9000000;
-      r[1] = f->m_colour;
+      r->tag = 0x9000000;
+      r->rgbc = f->m_colour;
       GTE_MFC2(s, 24);
       GTE_STSXY3(r3, 8, 16, 24);
       GTE_STSXY3(q, 8, 16, 24);
@@ -700,10 +704,10 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         u16 uv2 = f->m_uv3;
         u16 uv3 = f->m_uv2;
 
-        r[3] = uv0;
-        r[5] = uv1;
-        *(u16 *)&r[9] = uv2;
-        *(u16 *)&r[7] = uv3;
+        r->uv0.both = uv0;
+        r->uv1.both = uv1;
+        r->uv3.h.uv = uv2;
+        r->uv2.h.uv = uv3;
       }
       GTE_CFC2(m, 31);
       if (m & mask) {
@@ -724,11 +728,11 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       {
         int oz;
 
-        p[0] = 0x9000000;
-        p[1] = 0x2E808080;
+        p->tag = 0x9000000;
+        p->rgbc = 0x2E808080;
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z += oz;
       }
@@ -749,7 +753,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 10;
+      p = r + 1;
     }
     gPacketNext = (u8 *)p;
   }
@@ -759,11 +763,11 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
  * ModelDrawFT3Env draws its flat ones: under it the overlay's semi-transparent
  * POLY_FT3. */
 void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 17;
+  PacketFT3 *p0 = (PacketFT3 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 17;
 
   if (used + n * 7 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT3 *p = p0;
     int mask = 0x7FC7E000;
     FaceTriG *g = f;
     u32 i;
@@ -781,8 +785,8 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
       u32 k;
       u32 *col;
       u32 c0, c1, c2;
-      u32 *q;
-      u32 *r;
+      PacketFT3 *q;
+      PacketGT3 *r;
 
       GTE_LDV3(a, b, c);
       f = g;
@@ -794,12 +798,12 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         u16 pc = c->pad;
 
         q = p;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[7] = pc;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv2.h.uv = pc;
       }
       i = g->m_p01;
-      r = p + 8;
+      r = (PacketGT3 *)(p + 1);
       k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
@@ -813,10 +817,10 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_NCLIP();
-      r[0] = 0x9000000;
-      r[1] = c0;
-      r[4] = c1;
-      r[7] = c2;
+      r->tag = 0x9000000;
+      r->rgbc0 = c0;
+      r->rgb1 = c1;
+      r->rgb2 = c2;
       if (!((k >> 30) & 1)) {
         GTE_MFC2(s, 24);
         if (s < 0) {
@@ -831,19 +835,19 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
       {
         int oz;
 
-        p[0] = 0x7000000;
-        p[1] = 0x26808080;
+        p->tag = 0x7000000;
+        p->rgbc = 0x26808080;
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         {
           int uv0 = gModelPalette + f->m_uv0;
           int uv1 = f->m_uv1;
           u16 uv2 = f->m_uv2;
 
-          r[3] = uv0;
-          r[6] = uv1;
-          *(u16 *)&r[9] = uv2;
+          r->uv0.both = uv0;
+          r->uv1.both = uv1;
+          r->uv2.h.uv = uv2;
         }
         GTE_MFC2(oz, 7);
         z += oz;
@@ -856,7 +860,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r;
+      p = (PacketFT3 *)r;
       {
         int y = z;
 
@@ -865,7 +869,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p += 10;
+      p = (PacketFT3 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
@@ -875,11 +879,11 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
  * ModelDrawFT4Env draws its flat ones, the four colours through the face's
  * pointer. */
 void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
-  u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 20;
+  PacketFT4 *p0 = (PacketFT4 *)gPacketNext;
+  int used = gPacketNext - gPacketStart + 20;
 
   if (used + n * 9 < gPacketSize) {
-    u32 *p = p0;
+    PacketFT4 *p = p0;
     int mask = 0x7FC7E000;
     FaceQuadG *g = f;
     u32 i;
@@ -899,9 +903,9 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       u32 k;
       u32 *col;
       u32 c0, c1, c2, c3;
-      u32 *q;
-      u32 *r;
-      u32 *r2;
+      PacketFT4 *q;
+      PacketGT4 *r;
+      PacketGT4 *r2;
       SVECTOR *e;
 
       GTE_LDV3(a, b, d);
@@ -910,7 +914,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       e = c;
       GTE_RTPT_B();
       q = p;
-      r = p + 10;
+      r = (PacketGT4 *)(p + 1);
       {
         u16 pa = a->pad;
         u16 pb = b->pad;
@@ -918,10 +922,10 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         u16 pd = d->pad;
 
         r2 = r;
-        *(u16 *)&p[3] = pa;
-        *(u16 *)&p[5] = pb;
-        *(u16 *)&p[9] = pc;
-        *(u16 *)&p[7] = pd;
+        p->uv0.h.uv = pa;
+        p->uv1.h.uv = pb;
+        p->uv3.h.uv = pc;
+        p->uv2.h.uv = pd;
       }
       i = g->m_p01;
       j = g->m_p23;
@@ -935,17 +939,17 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       }
       GTE_NCLIP();
       k = f->m_flags;
-      p[10] = 0xC000000;
+      r->tag = 0xC000000;
       {
         int uv0 = gModelPalette + f->m_uv0;
         int uv1 = f->m_uv1;
         u16 uv2 = f->m_uv3;
         u16 uv3 = f->m_uv2;
 
-        r[3] = uv0;
-        r[6] = uv1;
-        *(u16 *)&r[12] = uv2;
-        *(u16 *)&r[9] = uv3;
+        r->uv0.both = uv0;
+        r->uv1.both = uv1;
+        r->uv3.h.uv = uv2;
+        r->uv2.h.uv = uv3;
       }
       GTE_MFC2(s, 24);
       GTE_SWC2(12, 8, r2);
@@ -980,14 +984,14 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         int oz;
 
         z = (int)((k << 19) & 0xC0000000) >> 25;
-        r2[1] = c0;
-        r2[4] = c1;
-        r2[7] = c3;
-        r2[10] = c2;
-        p[0] = 0x9000000;
-        p[1] = 0x2E808080;
-        *(u16 *)((u8 *)p + 0xE) = clut;
-        *(u16 *)((u8 *)p + 0x16) = tp;
+        r2->rgbc0 = c0;
+        r2->rgb1 = c1;
+        r2->rgb2 = c3;
+        r2->rgb3 = c2;
+        p->tag = 0x9000000;
+        p->rgbc = 0x2E808080;
+        p->uv0.h.attr = clut;
+        p->uv1.h.attr = tp;
         GTE_MFC2(oz, 7);
         z += oz;
       }
@@ -999,7 +1003,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r2;
+      p = (PacketFT4 *)r2;
       {
         int y = z;
 
@@ -1008,7 +1012,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         }
         ADD_PRIM(ot + y, p);
       }
-      p = r + 13;
+      p = (PacketFT4 *)(r + 1);
     }
     gPacketNext = (u8 *)p;
   }
