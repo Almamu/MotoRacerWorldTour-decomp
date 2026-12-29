@@ -4,7 +4,7 @@
 
 #include "heap.h"
 
-unsigned int HEAP_LARGEST(void) {
+unsigned int HeapLargestFree(void) {
     unsigned int best;
     HeapBlock *b;
     HeapBlock *end;
@@ -12,7 +12,7 @@ unsigned int HEAP_LARGEST(void) {
     unsigned int size;
 
     best = 0;
-    b = HEAP_FIRST;
+    b = heap_first;
     end = (HeapBlock *)(_ramsize + 0x80000000);
     do {
         flags = b->size;

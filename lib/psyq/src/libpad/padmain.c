@@ -13,7 +13,6 @@
  * PadEnableCom and _padChkVsync (PADMAIN_LINKED_ONLY). */
 
 #include "libpad.h"
-#include "sdkpad.h"
 
 int EnterCriticalSection(void);
 void ExitCriticalSection(void);
@@ -437,8 +436,3 @@ void _padWaitRXready(void) {
     while (!(padSio->stat & 2)) {
     }
 }
-
-#ifdef PADMAIN_TEXT_PAD
-SDK_PAD(".text", PADMAIN_TEXT_PAD);
-#endif
-SDK_PAD(".data", 12);

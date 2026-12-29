@@ -3,6 +3,5 @@
 
 #define VERSION 44
 #define PADCMD_NO_SETCMD
-#define PADCMD_TEXT_PAD 4
 
 #include "../../src/libpad/padcmd.c"

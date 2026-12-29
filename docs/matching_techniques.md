@@ -10419,9 +10419,9 @@ cygnus-2.7.2's cc1:
   moves them. The original's `_padInfoDir = padPorts` is after six other
   stores in its code and first in its C (its address then loaded right
   after the call before them).
-- A module's `.bss` padding as `SDK_PAD(".bss", n)` lands before cc1's
-  statics, which come out at the end of the file: `MODULE_PAD_BSS`
-  appends it after them.
+- A module's `.bss` padding as a `.space` in `.bss` lands before cc1's
+  statics, which come out at the end of the file (in `.bss`'s subsection 1):
+  `lib/psyq/pad16.s` aligns that subsection at the end instead.
 - `section` attributes aren't supported for this target, and
   `-fno-common` puts a global without an initializer in `.data`: a
   function still in asm reaches a static by a label set in a top-level asm

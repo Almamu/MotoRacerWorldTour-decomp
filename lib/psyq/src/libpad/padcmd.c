@@ -11,7 +11,6 @@
 
 #define LIBPAD_RX volatile
 #include "libpad.h"
-#include "sdkpad.h"
 
 extern int (*_padFuncChkEng)(PadPort *p);
 extern void (*_padFuncClrInfo)(PadPort *p);
@@ -547,7 +546,3 @@ static void padCmdQueryBlock(PadPort *p) {
     p->data = NULL;
     p->len = 0;
 }
-
-#ifdef PADCMD_TEXT_PAD
-SDK_PAD(".text", PADCMD_TEXT_PAD);
-#endif

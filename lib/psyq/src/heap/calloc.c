@@ -3,13 +3,13 @@
 
 #include "heap.h"
 
-void *HEAP_CALLOC(unsigned int count, unsigned int n) {
+void *calloc(unsigned int count, unsigned int n) {
     unsigned int *p;
     unsigned int *q;
     unsigned int rest;
 
     count *= n;
-    p = HEAP_MALLOC(count);
+    p = malloc(count);
     if (p != 0) {
         count = (count + 3) >> 2;
         rest = count & 3;

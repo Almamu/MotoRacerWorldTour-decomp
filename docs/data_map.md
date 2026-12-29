@@ -649,7 +649,7 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801CEA20-0x801CF370 | `.bss`: the libraries' commons (lib_06): libpad WAITRC2's, libspu's (`_spu_RQ`, `SpuCommonError`), libsnd SSINIT's | `lib/psyq/src/libpad/waitrc2.c`, `libspu/spu.c`, `libsnd/ssinit.c` |
 | 0x801CF370-0x801CFC70 | `.bss`: libsnd VM_F's and VM_G's commons (lib_08) | `lib/psyq/src/libsnd/vm_f.c`, `vm_g.c` |
 | 0x801CFC70-0x801CFD80 | `.bss`: libsnd VM_INIT's (lib_08) | `lib/psyq/src/libsnd/vm_init.c` |
-| 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap.h`, `heap.c` |
+| 0x801CFD80-0x801CFDB8 | `.bss`: the heap's (lib_10) | `lib/psyq/src/heap/heap_comm.s` |
 | 0x801CFDB8-0x801CFDD8 | `.bss`: libc2 PUTCHAR's buffer (lib_10) | `lib/psyq/src/libc2/putchar.c` |
 
 The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector

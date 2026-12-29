@@ -11,7 +11,6 @@
  * lib/psyq/LICENSES/dcb_decomp.txt). */
 
 #include "psyq.h"
-#include "sdkpad.h"
 
 typedef struct PadPort {
     u_short *modes; /* 0x00: the modes' IDs */
@@ -119,9 +118,3 @@ int PadSetMainMode(int port, int offs, int lock) {
 int PadSetAct(int port, u_char *data, int len) {
     return PADENTRY_SETACT(PADENTRY_PORT(port), data, len);
 }
-
-/* The release's padding: its .rodata (PadInfoAct's jump table) to 16 bytes,
- * its .text to where the release's offsets put it (PADENTRY_TEXT_PAD: the
- * executables lack its first functions, and the boot executable PadGetState). */
-SDK_PAD(".text", PADENTRY_TEXT_PAD);
-SDK_PAD(".rodata", 12);

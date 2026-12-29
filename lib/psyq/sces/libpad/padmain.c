@@ -7,6 +7,5 @@
 #define PADMAIN_LINKED_ONLY
 #define PADMAIN_START_COM PadStartCom
 #define PADMAIN_STOP_COM PadStopCom
-#define PADMAIN_TEXT_PAD 12
 
 #include "../../src/libpad/padmain.c"

@@ -28,7 +28,6 @@
  * NO_<function> for each, which makes it static inline, so cc1 leaves it out
  * (its strings stay, as the executables have them). */
 
-#include "sdkpad.h"
 
 #define NULL 0
 
@@ -850,7 +849,7 @@ static int _drs(RECT *rect, u_long *p) {
     return 0;
 }
 
-extern u_char ctlbuf[0x100];
+static u_char ctlbuf[0x100];
 
 static void _ctl(u_long cmd) {
     *gp1 = cmd;
@@ -883,6 +882,8 @@ static int _param(int n) {
 
 volatile int _qin = 0;
 volatile int _qout = 0;
+/* A common (PsyQ's XBSS), which psylink allocated right after the .bss:
+ * sys_comm.s. */
 extern volatile QueueItem _que[0x40];
 
 static void _addque(void (*func)(), u_long *param, int arg) {
@@ -1129,18 +1130,3 @@ static void memset(void *ptr, int value, int num) {
         *p++ = value;
     }
 }
-
-/* Each section's padding to the release's size: .text the release's (8
- * bytes in 4.3's, 4 in 4.4's: SYS_TEXT_PAD), .data and .rodata to 16 bytes.
- * ctlbuf, the padding of the module's .bss to 16 bytes and _que (PsyQ's
- * XBSS, which psylink put right after it) are defined here, the way cc1
- * writes a static without an initializer (.lcomm): cc1 would write ctlbuf
- * after this, at the end, and _que as a common symbol, which ld puts after
- * every object's .bss. */
-SDK_PAD(".text", SYS_TEXT_PAD);
-SDK_PAD(".data", 12);
-SDK_PAD(".rodata", 1);
-__asm__("\t.lcomm ctlbuf, 0x100\n"
-        "\t.lcomm $Lbss_pad, 8\n"
-        "\t.globl _que\n"
-        "\t.lcomm _que, 0x1800");

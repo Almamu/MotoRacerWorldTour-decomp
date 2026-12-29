@@ -6,6 +6,3 @@
 #define PAD_LINKED_ONLY
 
 #include "../../src/libapi/pad.c"
-#include "sdkpad.h"
-
-SDK_PAD(".data", 4);
