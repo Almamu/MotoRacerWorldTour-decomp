@@ -50,12 +50,12 @@ void Cockpit::Update(RaceEntry *r) {
     k = strlen((char *)str);
     for (; i < 3; i++) {
       k--;
-      FaceAnimSetFrame(&m_digits[i], k >= 0 ? str[k] - '0' : 0);
+      m_digits[i].SetFrame(k >= 0 ? str[k] - '0' : 0);
     }
-    FaceAnimSetFrame(m_units, gSpeedUnits == 0);
+    m_units->SetFrame(gSpeedUnits == 0);
     me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
-    FaceAnimSetFrame(m_heatGauge, m->m_heat * 10 / 4097);
+    m_heatGauge->SetFrame(m->m_heat * 10 / 4097);
     c = (gCockpitBlink + 1) & 7;
     gCockpitBlink = c;
     k = m->m_overheated && !(c < 3);
@@ -66,7 +66,7 @@ void Cockpit::Update(RaceEntry *r) {
     if (beep) {
       SfxPlay(0x44, 0x7F);
     }
-    FaceAnimSetFrame(m_overheatLight, k);
+    m_overheatLight->SetFrame(k);
     {
       Quaternion q, q2;
 

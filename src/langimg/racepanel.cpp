@@ -74,10 +74,6 @@ struct Packed56 {
 struct Str4 {
   char c[4];
 };
-// MeshFaceInit as this file calls it: its quad returned by value (the copy
-// after the call, as the original's)
-ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w,
-                          int h) asm("MeshFaceInit");
 extern u32 gGameStateBits;
 extern short gProgressGauge[4];
 // What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
@@ -140,7 +136,7 @@ int KeyTable::FirstFree() {
 int KeyTable::Key(int i) { return m_keys[i]; }
 
 /* The value at (x, y): a binary search of x's spans for y. */
-int KernTableGet(KernTable *m, short x, short y) {
+int KernTable::Get(short x, short y) {
   KernSpan *s;
   int r = 0;
   int lo;
@@ -149,7 +145,7 @@ int KernTableGet(KernTable *m, short x, short y) {
   int v;
 
   if (x >= 32 && y >= 32) {
-    s = m->m_spans[x - 32];
+    s = m_spans[x - 32];
     if (s) {
       if (x > 224) {
         return 3;
@@ -158,7 +154,7 @@ int KernTableGet(KernTable *m, short x, short y) {
         return 3;
       }
       lo = 0;
-      hi = m->m_counts[x - 32] - 1;
+      hi = m_counts[x - 32] - 1;
       if (y >= s[0].m_char && s[hi].m_char >= y) {
         do {
           mid = (lo + hi) >> 1;
@@ -178,54 +174,48 @@ int KernTableGet(KernTable *m, short x, short y) {
   return r;
 }
 
-ModelCells *ModelCellsInit(ModelCells *p) {
-  memset(p, 0, 0x30);
-  return p;
-}
+ModelCells::ModelCells() { memset(this, 0, sizeof(ModelCells)); }
 
-void ModelCellsDelete(ModelCells *m, int flags) {
-  if (m->m_codes) {
-    delete[] (u8 *)m->m_codes;
-    m->m_codes = 0;
+ModelCells::~ModelCells() {
+  if (m_codes) {
+    delete[] (u8 *)m_codes;
+    m_codes = 0;
   }
-  if (m->m_28) {
-    delete[] (u8 *)m->m_28;
-    m->m_28 = 0;
+  if (m_28) {
+    delete[] (u8 *)m_28;
+    m_28 = 0;
   }
-  if (m->m_24) {
-    delete[] (u8 *)m->m_24;
-    m->m_24 = 0;
+  if (m_24) {
+    delete[] (u8 *)m_24;
+    m_24 = 0;
   }
-  if (m->m_2C) {
-    delete[] (u8 *)m->m_2C;
-    m->m_2C = 0;
+  if (m_2C) {
+    delete[] (u8 *)m_2C;
+    m_2C = 0;
   }
-  if (m->m_spheres) {
-    delete[] (u8 *)m->m_spheres;
-    m->m_spheres = 0;
+  if (m_spheres) {
+    delete[] (u8 *)m_spheres;
+    m_spheres = 0;
   }
-  if (m->m_00) {
-    delete[] (u8 *)m->m_00;
-    m->m_00 = 0;
+  if (m_00) {
+    delete[] (u8 *)m_00;
+    m_00 = 0;
   }
-  if (m->m_04) {
-    delete[] (u8 *)m->m_04;
-    m->m_04 = 0;
+  if (m_04) {
+    delete[] (u8 *)m_04;
+    m_04 = 0;
   }
-  if (m->m_envUVs) {
-    delete[] (u8 *)m->m_envUVs;
-    m->m_envUVs = 0;
+  if (m_envUVs) {
+    delete[] (u8 *)m_envUVs;
+    m_envUVs = 0;
   }
-  if (m->m_18) {
-    delete[] (u8 *)m->m_18;
-    m->m_18 = 0;
+  if (m_18) {
+    delete[] (u8 *)m_18;
+    m_18 = 0;
   }
-  if (m->m_1C) {
-    delete[] (u8 *)m->m_1C;
-    m->m_1C = 0;
-  }
-  if (flags & 1) {
-    delete m;
+  if (m_1C) {
+    delete[] (u8 *)m_1C;
+    m_1C = 0;
   }
 }
 
@@ -279,7 +269,7 @@ void ModelMesh::Part(int kind, int alloc) {
     ModelCells *m;
 
     if (!m_cells) {
-      m_cells = ModelCellsInit((ModelCells *)operator new(0x30));
+      m_cells = new ModelCells;
     }
     switch (kind) {
     case 1:
@@ -330,7 +320,7 @@ void ModelMesh::Part(int kind, int alloc) {
       switch (kind) {
       case 0:
         if (m_cells) {
-          ModelCellsDelete(m_cells, 3);
+          delete m_cells;
           m_cells = 0;
         }
         break;
@@ -459,11 +449,11 @@ int Shadow::Init(Vector3 *p, int n) {
     // after the colour's bytes).
     register int h asm("$3") = 3;
 
-    SHADOW_QUADS(this)[0] = MeshFaceInit56(0x51, (u8 *)&col, 0, 1, 4, h);
+    Quads()[0] = MeshFace::Quad(0x51, (int *)&col, 0, 1, 4, h);
   }
-  SHADOW_QUADS(this)[1] = MeshFaceInit56(0x51, (u8 *)&col, 1, 2, 5, 4);
-  SHADOW_QUADS(this)[2] = MeshFaceInit56(0x51, (u8 *)&col, 3, 4, 7, 6);
-  SHADOW_QUADS(this)[3] = MeshFaceInit56(0x51, (u8 *)&col, 4, 5, 8, 7);
+  Quads()[1] = MeshFace::Quad(0x51, (int *)&col, 1, 2, 5, 4);
+  Quads()[2] = MeshFace::Quad(0x51, (int *)&col, 3, 4, 7, 6);
+  Quads()[3] = MeshFace::Quad(0x51, (int *)&col, 4, 5, 8, 7);
   t = (VrmTexture *)gVrmTable[37];
   k = 0;
   w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;

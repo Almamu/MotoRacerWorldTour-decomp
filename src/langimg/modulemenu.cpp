@@ -131,9 +131,8 @@ void CModuleMenu::Load(int f) {
 
     CModuleMenu::SetupScene();
     ((Font *)gVrmTable[48])
-        ->SetKerning((u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
-                     0x15E);
-    v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
+        ->SetKerning((u16)gKernTables->Find("CENTURGI"), 0x15E);
+    v = (u16)gKernTables->Find("CENTURYG");
     ((Font *)gVrmTable[47])->SetKerning(v, 1000);
     ((Font *)gVrmTable[49])->SetKerning(v, 1000);
     gFontTable = new KeyTable;

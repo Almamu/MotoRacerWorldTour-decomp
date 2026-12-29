@@ -266,19 +266,16 @@ void SceneLayer::Fade() {
   }
 }
 
-MeshFace *MeshFaceInit(MeshFace *r, int a, int *b, u16 x, u16 y, u16 w, u16 h) {
-  r->m_colour = *b;
-  r->m_flags = a;
-  MeshFaceSetPoints(r, x, y, w, h);
-  return r;
+MeshFace MeshFace::Quad(int a, int *b, u16 x, u16 y, u16 w, u16 h) {
+  return MeshFace(a, b, x, y, w, h);
 }
 
-void MeshFaceSetPoints(MeshFace *r, u16 x, u16 y, u16 w, u16 h) {
-  r->m_points[0] = x;
-  r->m_points[1] = y;
-  r->m_points[2] = w;
-  r->m_points[3] = h;
-  r->m_flags |= 0x18000000;
+void MeshFace::SetPoints(u16 x, u16 y, u16 w, u16 h) {
+  m_points[0] = x;
+  m_points[1] = y;
+  m_points[2] = w;
+  m_points[3] = h;
+  m_flags |= 0x18000000;
 }
 
 // x and y copied as one word

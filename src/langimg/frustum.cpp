@@ -383,7 +383,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
       VrmTexture *t = (VrmTexture *)prim[2];
 
       if (t) {
-        SpriteDraw(t, align, x, y);
+        t->Draw(align, x, y);
         if ((prim[0] & 0x1E000000) == 0x6000000) {
           int x0 = x;
           int y0 = y;

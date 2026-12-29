@@ -3246,7 +3246,7 @@ void Scene::DrawButtons() {
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
       if (img) {
-        SpriteDraw((VrmTexture *)img, 0x120, m_okX, m_buttonY);
+        ((VrmTexture *)img)->Draw(0x120, m_okX, m_buttonY);
         t = TextsGet(gTexts, m_okText);
         if (t) {
           font->DrawText(t, m_okX + 5, m_buttonY);
@@ -3262,7 +3262,7 @@ void Scene::DrawButtons() {
       }
       if (found) {
         if (m_images[8]) {
-          SpriteDraw((VrmTexture *)m_images[8], 0x120, m_nextX, m_buttonY);
+          ((VrmTexture *)m_images[8])->Draw(0x120, m_nextX, m_buttonY);
         }
         t = TextsGet(gTexts, m_nextText);
         if (t) {
@@ -3297,7 +3297,7 @@ void Scene::DrawButtons() {
       }
       if ((m_depth != 1 || found2) && !(m_flags & 0x200)) {
         if (m_images[9]) {
-          SpriteDraw((VrmTexture *)m_images[9], 0x120, m_backX, m_buttonY);
+          ((VrmTexture *)m_images[9])->Draw(0x120, m_backX, m_buttonY);
         }
         if (!v->m_30_9) {
           t = TextsGet(gTexts, v->m_title);

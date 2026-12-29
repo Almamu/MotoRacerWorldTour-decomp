@@ -31,6 +31,13 @@ struct VrmTexture {
   u16 m_tpage;
   u8 m_u2, m_v2;
   u8 m_u3, m_v3;
+
+  // Drawn at (x, y) as a sprite (sprite.h; chunk_51's), at its size, or
+  // scaled by sx and sy (4.12; by their inverse when scaled). align's 0x10
+  // centres it on x, 0x20 puts it left of x, 0x100 centres it on y, 0x200
+  // puts it above y. Each returns 1
+  int Draw(int align, int x, int y);
+  int DrawScaled(int align, int x, int y, int sx, int sy, int scaled);
 };
 
 #define VRM_TAG_BLKS 0x534B4C42 // a texture

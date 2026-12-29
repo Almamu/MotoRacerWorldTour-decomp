@@ -12,10 +12,6 @@
 // and the flags (bit 30: drawn from behind, bit 7: darker from behind, bits
 // 5-6: the blending, bits 11-12: the depth's bias).
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A textured quad: its four points' indices (in pairs), its UVs, CLUT and
 // texture page
 struct MeshQuad {
@@ -125,13 +121,24 @@ struct MeshFace {
   VrmTexture m_tex; // 0x0C
   u32 m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
                // points
+
+  MeshFace() {}
+  MeshFace(int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3) {
+    m_colour = *col;
+    m_flags = code;
+    SetPoints(p0, p1, p2, p3);
+  }
+  // chunk_61c's: a quad, its code, colour (*col) and points, returned by value
+  // (the race panel's shadow copies it after the call)
+  static MeshFace Quad(int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3);
+  void SetPoints(u16 p0, u16 p1, u16 p2, u16 p3); // and its points alone
 };
 
-// A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at
+// A model's cells (ModelDrawCells; 0x30 bytes): their count at
 // 0xA (a power of two), the spheres the frustum tests at 0x10, and the codes at
 // 0xC. ModelMesh::Part allocates and frees the arrays by kind, sized by the
 // mesh's faces or points or by the counts here. The arrays without names are
-// only allocated and freed here (ModelMesh::Part, ModelCellsDelete): no reader
+// only allocated and freed here (ModelMesh::Part, ~ModelCells): no reader
 // tells what they hold.
 struct ModelCells {
   void *m_00; // a mesh of copies (ModelDrawCopies): per group, 16 words, each
@@ -149,6 +156,10 @@ struct ModelCells {
   void *m_24;   // 12 bytes per face (kind 1)
   void *m_28;   // a word per face (kind 2)
   void *m_2C;   // 12 bytes per face (kind 3)
+
+  // chunk_56's: made zeroed, and deleted with its arrays
+  ModelCells();
+  ~ModelCells();
 };
 
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
@@ -197,14 +208,10 @@ struct Model {
   SVECTOR *Points() { return (SVECTOR *)m_mesh->m_points; }
 };
 
-// chunk_61c's: a quad's colour (*col), code and points set, and its points
-// alone
-MeshFace *MeshFaceInit(MeshFace *f, int code, int *col, u16 p0, u16 p1, u16 p2,
-                       u16 p3);
-void MeshFaceSetPoints(MeshFace *f, u16 p0, u16 p1, u16 p2, u16 p3);
-// chunk_56's: a mesh's cells made (zeroed) and deleted (flags & 1: freed too)
-ModelCells *ModelCellsInit(ModelCells *c);
-void ModelCellsDelete(ModelCells *c, int flags);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
 // matrix e and the eye v, and the model's colour applied to a packet
 void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
