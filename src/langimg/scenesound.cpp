@@ -7,6 +7,8 @@
 #include "langimg/cobjet.h"
 #include "langimg/controls.h"
 #include "langimg/font.h"
+#include "langimg/motobase.h"
+#include "langimg/mr3.h"
 #include "langimg/replay.h"
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
@@ -1107,19 +1109,6 @@ void SceneSoundVoiceStop(SceneSoundVoice *v) {
   }
 }
 
-extern "C" {
-struct Racer46 {
-  u8 m_00[0x318];
-  u8 *m_318; // its model (its position at 0x64)
-  u8 m_31C[0x24C];
-};
-struct Game46 {
-  u8 m_00[0x378];
-  Racer46 *m_378;
-};
-extern Game46 *gRace46 asm("gRace"); // mr3.h's, as this part reads it
-}
-
 // Sounds heard from p, facing nowhere
 static inline void Listen46(SfxWorld *w, Vector3 *p) {
   w->m_earPos = p;
@@ -1170,7 +1159,9 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       SceneSoundVoiceSetup(v);
     }
     if (d->m_flags & 0x800) {
-      VecSubTo(&u, (Vector3 *)(gRace46->m_378[gSceneSoundPlayer].m_318 + 0x64),
+      // the entry as a sum (indexed, the registers differ)
+      VecSubTo(&u,
+               &(gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos,
                pos);
       near = VecLength(&u);
     }
