@@ -438,7 +438,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
   RaceEntry *self = o->m_entry;
   int k;
 
-  switch (g->m_race->m_10->m_state) {
+  switch (g->m_race->m_settings->m_discipline) {
   case 1:
   case 4:
     k = 0x3000;
@@ -590,7 +590,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   if (VecDotFix(&e, &w) < 0) {
     int l = VecLength(&e);
 
-    if (gRace->m_race->m_10->m_state == 7) {
+    if (gRace->m_race->m_settings->m_discipline == 7) {
       lim = l;
       lim <<= 3;
     } else {
@@ -666,7 +666,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   hi = 0x2000;
   lo = 0x1000;
   if (other && other->m_human) {
-    if (gRace->m_race->m_10->m_state == 2) {
+    if (gRace->m_race->m_settings->m_discipline == 2) {
       hi = 0x2800;
     } else {
       hi = 0x4000;

@@ -194,13 +194,13 @@ void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
     }
   }
   if ((int)(b->m_flags << 26) >> 27 == 1) {
-    int lim = !(o->m_race->m_00 & 0xA8) << 1;
+    int lim = !(o->m_race->m_mode & 0xA8) << 1;
 
     if (lim >= b->m_place) {
       SfxPlay(70, 127);
     }
   }
-  if ((o->m_race->m_00 & 0xA8) && !b->m_place) {
+  if ((o->m_race->m_mode & 0xA8) && !b->m_place) {
     (*(int *)((u8 *)&D_800D5FC0 + (k << 2)))++;
   }
   if (b->m_index != -1) {
@@ -235,10 +235,10 @@ extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
 void Mr3RaceOver(CModuleMr3 *o) {
   int ok;
 
-  if ((o->m_race->m_00 & 0x100) && gReplayPathPlayedSmall) {
+  if ((o->m_race->m_mode & 0x100) && gReplayPathPlayedSmall) {
     Bike34At(o->m_race, o->m_race->m_kind3Entries[0])->m_time = D_800CAF80;
   }
-  if (!(o->m_race->m_00 & 0x3D)) {
+  if (!(o->m_race->m_mode & 0x3D)) {
     RaceSortPlaces(o->m_race, o->m_replaying);
   }
   if (o->m_replaying) {
@@ -356,7 +356,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
     o->m_race->m_endStatus = ok ? 2 : 1;
     Mr3SetVar(o, gMr3EndOfRaceStatusName, &gRaceVarEndOfRaceStatus,
               o->m_race->m_endStatus);
-    if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
+    if ((o->m_race->m_mode & 0x100) && gReplayPathRecordedSmall) {
       int k = o->m_race->m_humanEntries[0];
 
       if (o->m_race->m_entries[k].m_flagBytes[1] == 3) {
@@ -419,7 +419,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
     if (o->m_replaying) {
       Mr3ScriptSet(o->m_script, i, 0, 5000, 0, 0);
     } else {
-      if (o->m_race->m_00 & 0xA8) {
+      if (o->m_race->m_mode & 0xA8) {
         Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
         Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
         i = 3;
@@ -427,10 +427,10 @@ void Mr3RaceOver(CModuleMr3 *o) {
       } else {
         o->m_keptView = o->m_cameras[0]->m_viewKind;
         Mr3SetCameraView(o, 0, 3);
-        if (o->m_race->m_00 == 0x10) {
+        if (o->m_race->m_mode == 0x10) {
           i = 1;
           Mr3ScriptSet(o->m_script, 0, 0, 3000, 0, 0);
-        } else if (!(o->m_race->m_00 & 0x3D)) {
+        } else if (!(o->m_race->m_mode & 0x3D)) {
           int n = CountIn34(o->m_race);
 
           i = 1;
@@ -489,7 +489,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
               f->m_bits.m_e = 0;
             }
           }
-          if (!(o->m_race->m_00 & 0xA8)) {
+          if (!(o->m_race->m_mode & 0xA8)) {
             Race *q;
 
             e = GameMenuKeysFind(LIST34(o->m_gameMenu), 2);
@@ -497,7 +497,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
             e->m_bits.m_d = 1;
             q = o->m_race;
             if (!Bike34At(q, q->m_humanEntries[0])->m_place &&
-                q->m_00 != 0x10 && q->m_00 != 4) {
+                q->m_mode != 0x10 && q->m_mode != 4) {
               f = GameMenuKeysFind(LIST34(o->m_gameMenu), 1);
 
               if (f) {
@@ -611,9 +611,9 @@ int Mr3ClockUpdate(CModuleMr3 *o) {
     if (o->m_race->m_timeLimit < 0) {
       int m = 0;
 
-      if (o->m_race->m_00 == 16 || o->m_race->m_00 == 32) {
+      if (o->m_race->m_mode == 16 || o->m_race->m_mode == 32) {
         m = 3;
-      } else if (o->m_race->m_00 == 4 || gGameMode == 4) {
+      } else if (o->m_race->m_mode == 4 || gGameMode == 4) {
         m = 4;
       }
       if (m) {
@@ -625,11 +625,11 @@ int Mr3ClockUpdate(CModuleMr3 *o) {
             RaceEntrySetMode(b, m);
           }
         }
-        if (m == 3 && (o->m_race->m_00 & 0x30)) {
+        if (m == 3 && (o->m_race->m_mode & 0x30)) {
           Race *run = o->m_race;
           RaceEntry *a = Bike34At(run, run->m_humanEntries[0]);
 
-          if (run->m_00 & 0x10) {
+          if (run->m_mode & 0x10) {
             if (!o->m_replaying) {
               a->m_place = 0;
             }
@@ -661,7 +661,7 @@ int Mr3EntryAddTime(CModuleMr3 *o, int k) {
 
     AddTime34(&b->m_time, dt);
     p = 0;
-    if (b->m_lap == -1 && o->m_race->m_10->m_lapZeroFromStart) {
+    if (b->m_lap == -1 && o->m_race->m_settings->m_lapZeroFromStart) {
       p = &o->m_race->m_lapTimes[k][0];
     } else if (b->m_lap >= 0) {
       p = &o->m_race->m_lapTimes[k][b->m_lap];
@@ -702,7 +702,7 @@ int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
             ReplayInputAddEvent(o->m_replayInput, 7, b->m_nextGate);
           }
         }
-        e = t->m_C4[b->m_nextGate];
+        e = t->m_gateInfo[b->m_nextGate];
         {
           int v = e[gGameDifficulty];
 
@@ -744,13 +744,13 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
       adj = over * 1000 / len;
       o->m_race->m_lapTimes[k][b->m_lap] -= adj;
     }
-    if (o->m_race->m_10->m_lapZeroNoBest && (o->m_race->m_00 & 3) &&
+    if (o->m_race->m_settings->m_lapZeroNoBest && (o->m_race->m_mode & 3) &&
         !b->m_lap) {
-      o->m_race->m_10->m_lapZeroNoBest = 0;
+      o->m_race->m_settings->m_lapZeroNoBest = 0;
     }
     if (o->m_race->m_record &&
         (b->m_lap > 0 ||
-         (b->m_lap == 0 && !o->m_race->m_10->m_lapZeroNoBest))) {
+         (b->m_lap == 0 && !o->m_race->m_settings->m_lapZeroNoBest))) {
       int kind = (int)(b->m_flags << 26) >> 27;
 
       if (kind == 1 && RaceEntryRecord(o->m_race, k)) {
@@ -792,7 +792,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
     }
     {
       if ((u8)b->m_lap++ < 7 ||
-          (!b->m_lap && !o->m_race->m_10->m_lapZeroFromStart)) {
+          (!b->m_lap && !o->m_race->m_settings->m_lapZeroFromStart)) {
         o->m_race->m_lapTimes[k][b->m_lap] = 0;
         if (adj) {
           o->m_race->m_lapTimes[k][b->m_lap] += adj;
@@ -814,7 +814,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
         if (len && adj) {
           b->m_time -= adj;
         }
-        if (!(o->m_race->m_00 & 0x3D)) {
+        if (!(o->m_race->m_mode & 0x3D)) {
           RaceSortPlaces(o->m_race, o->m_replaying);
           int p = o->m_race->m_placeOf[k];
 
@@ -839,7 +839,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
       }
     }
   }
-  if (b->m_flagBytes[1] == 3 && (o->m_race->m_00 & 3) &&
+  if (b->m_flagBytes[1] == 3 && (o->m_race->m_mode & 3) &&
       b == Bike34At(o->m_race, o->m_race->m_humanEntries[0])) {
     Mr3LapRestart(o, k, b);
   }

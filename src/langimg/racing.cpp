@@ -81,7 +81,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     e = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
     first = 0;
     if (sec0 == b->m_sec) {
-      if (b->m_pt >= pt0 && o->m_race->m_10->m_gridLap) {
+      if (b->m_pt >= pt0 && o->m_race->m_settings->m_gridLap) {
         b->m_toLine += start->m_pointCount - (b->m_pt - pt0);
       } else {
         b->m_toLine = pt0 - b->m_pt;
@@ -104,7 +104,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
         }
       }
     }
-    if (!o->m_race->m_10->m_gridLap) {
+    if (!o->m_race->m_settings->m_gridLap) {
       b->m_pointsRun = -b->m_toLine;
       b->m_toLine = 0;
     } else {
@@ -204,7 +204,7 @@ void Mr3ShowSign(CModuleMr3 *o, int i, int s, int a) {
 int Mr3RacingUpdate(CModuleMr3 *o) {
   Race *r = o->m_race;
 
-  if (!(r->m_00 & 3)) {
+  if (!(r->m_mode & 3)) {
     int found, i;
     RaceEntry *b;
 

@@ -53,7 +53,7 @@ void TrackMapInit(TrackMap *c, int a, int b) {
 void TrackMapDraw(TrackMap *m) {
   Race *r = gRace->m_race;
 
-  if ((u32)(r->m_10->m_state - 5) >= 2) {
+  if ((u32)(r->m_settings->m_discipline - 5) >= 2) {
     if (m->m_dot) {
       int *pl = r->m_placeOf;
       int i = 0;

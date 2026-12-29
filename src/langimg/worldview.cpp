@@ -339,7 +339,7 @@ void WorldViewDraw(WorldView *o) {
   if (t < b) {
     t = b;
   }
-  if (gRace->m_race->m_00 == 0x80) {
+  if (gRace->m_race->m_mode == 0x80) {
     f = gWorldViewFramesKind80;
   } else {
     f = gWorldViewFrames;

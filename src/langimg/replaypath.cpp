@@ -567,7 +567,7 @@ next:
 }
 
 int TrackSectionIsBehind(TrackSection *o, TrackSection *key) {
-  return TrackLinkFind(o, key, &o->m_60);
+  return TrackLinkFind(o, key, &o->m_behind);
 }
 
 /* A walk from point pt of section l to the point p is level with: *dist its

@@ -98,7 +98,7 @@ int TrackWalkTo(TrackSections *l, short *sec, short *pt, Vector3 *pos,
           if (TrackWalkToNext(l, sec, pt, pos, dist, 1, x)) {
             r = 1;
           } else {
-            short *n = &e->m_58.m_section->m_id;
+            short *n = &e->m_ahead.m_section->m_id;
             short cs, cp;
 
             cp = 0;
@@ -174,10 +174,10 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
   Clear48(c);
   switch (dir) {
   case 0:
-    k = &e->m_60;
+    k = &e->m_behind;
     break;
   case 1:
-    k = &e->m_58;
+    k = &e->m_ahead;
     break;
   }
   w = 0;
