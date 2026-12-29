@@ -1403,8 +1403,9 @@ packet's two (its mode word set before its tag, no temporaries).
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
 macros: an inline function reads its argument once, and the code differs.
 Likewise ui.h's `XY` (like the SDK's `setXY0`), screenlist's and movie.cpp's
-`DITHER_*` loop bodies, `SPLIT_HALVES`/`NORMALIZE_15` (they change their
-arguments in place), `SET_CLASS_ENTRY`, `LANGUAGE_SPRINTF`, `SET_BIKE_NAME`,
+`DITHER_*` loop bodies, gte.h's `SPLIT_HALVES` (anim's LightTranslation and
+worldview's RotateSplit, one shared copy since #1617) and `NORMALIZE_15`
+(they change their arguments in place), `SET_CLASS_ENTRY`, `LANGUAGE_SPRINTF`, `SET_BIKE_NAME`,
 `VEC_COPY` and the vtable-shape macros `CANIM_VTABLE`/`COBJET_VTABLE`. Each
 is commented at its definition.
 
