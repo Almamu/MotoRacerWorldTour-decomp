@@ -2124,7 +2124,7 @@ at the cost of a second test.
   saved register, zeroed in the delay slot of the branch into the body:
   `int r; if (!p) return 0; r = 0;` gave it. With `int r = 0;` GCC knew
   `r` was 0 on the later early exits and returned the constant.
-- **Nested `if`s, not an early return.** chunk_20's `PageGroupList`
+- **Nested `if`s, not an early return.** chunk_20's `ScenePage::GroupList`
   returns its result's register on both early exits (`addu $v0, $s3`):
   `if (a) { if (b) { ... } } return r;` gave it; `if (!a) return r;`
   returned a constant 0. Early exits as `goto out;` to the one `return r;` work as
@@ -2452,9 +2452,9 @@ at the cost of a second test.
   call as is (group D24c, 2 aligned to a match). The pinned register is
   clobbered by every call, so set it again after each one before the
   test.
-- **The `else` placed last.** chunk_20's `PageFindEvent` lays the call
+- **The `else` placed last.** chunk_20's `ScenePage::FindEvent` lays the call
   for kind 5 out after both searches: `if (kind != 5) { ... } else { r =
-  PageFindEventSeq(s, name); }` gave it; `if (kind == 5)` first put the call
+  ScenePage::FindEventSeq(s, name); }` gave it; `if (kind == 5)` first put the call
   first.
 - **`andi`/`bnez` or `xori`/`andi`.** `if (!(f & 1)) { ... }` can come
   out as `xori f, 1; andi 1; beqz`; chunk_21's `Scene::BackOne` tests
@@ -2545,7 +2545,7 @@ at the cost of a second test.
   (`m = f(); if (!m)` reloads the field where `if ((m = f()) == 0)` tests
   `$v0`, and then the states cross-jump from the call on) and 13 (a
   global read twice: volatile, as another chunk declared it).
-- **A fall-through written out.** chunk_19's `WidgetListFocusNext`: `case 1:
+- **A fall-through written out.** chunk_19's `WidgetList::FocusNext`: `case 1:
   stop = 1;` falling into `case 2:`'s clamp gives the right code but the
   wrong registers in the loop around it (20 off). Case 1 with its own copy
   of the statement and a `break` cross-jumps into the same block, and the
@@ -3090,7 +3090,7 @@ $v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
   (`SndVoicesStop`, `SndVoicesUpdate`, `SndPlay`, `SndSlotKeyOff`).
   Its type matters: the chain's terminator compared with a `u8` note
   field only matched as `u8 end` (`SndSlotKeyOff`). chunk_20's
-  `PageGroupsInit` passes 1 and -1 to a call in a loop from saved
+  `ScenePage::GroupsInit` passes 1 and -1 to a call in a loop from saved
   registers: `int one = 1; int none = -1;` at the top of the body.
   chunk_38's `RaceEntryStep` compares its kind with 3 and then 1, the 1
   set in the first `bne`'s delay slot in `$a0`: `int one = 1;` declared
@@ -4370,7 +4370,7 @@ D71d).
   d->m_114` gave the same address with the operands of one `addu`
   swapped, and writing `d->m_114[i]` everywhere matched (found by the
   permuter).
-  chunk_20's `PageFindEvent` too: a local `e = &s->m_40[i]` swapped the
+  chunk_20's `ScenePage::FindEvent` too: a local `e = &s->m_40[i]` swapped the
   operands of the element's `addu`; `s->m_40[i].m_04[0]` and the others
   written out matched.
 - **Take a pointer before the null check.** `OpenArchive`'s
@@ -5812,7 +5812,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **Check each argument at a call against the original.** A register
   that differs at a call can be a wrong argument, not an allocation
   problem: it changes how often a variable is used, so its priority, so
-  which variables get the saved registers. chunk_19's `WidgetControlsPress`
+  which variables get the saved registers. chunk_19's `Widget::ControlsPress`
   (34 off) looked like a constant 1 that wouldn't stay in a saved
   register; the original's recursive call passes the group it steps into
   as the third argument (`$a2` built from the group's address, where GCC
@@ -5827,7 +5827,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   on the callee first.
   chunk_38's `Mr3ReplayCheck` matched once `ReplayInputCheckParity` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
-  `GameMenuShowResults` once `PageWidgetTextSelect` was declared with chunk_20's `int`
+  `GameMenuShowResults` once `ScenePage::WidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
   also gives its parameters: `ReplayInputSetControls` and `MotorConfig::ApplySetup` take a
   third argument, which explained registers the original kept free
@@ -7909,7 +7909,7 @@ to the call after it; declared at the case's level it was `$s7`,
 declared in the `if` block that sets and uses it `$a1`.
 The other way round, when the original keeps a pointer that's set on one
 path only in a saved register or a stack slot though it's used right
-away, that's the uninitialised local: chunk_20's `PageRunRules` picks an
+away, that's the uninitialised local: chunk_20's `ScenePage::RunRules` picks an
 entry's picture through an inline whose local is set only when a flag
 is, and its four uses (four cases) are in `$s7`, `$fp` and two stack
 slots, each live from the function's start through the loop's calls.
@@ -8043,7 +8043,7 @@ compiled with the chunks' own cc1plus flags:
   around the declaration, or a copy into a local that GCC coalesces away
   (`int c = a;` with `a` dead after it).
 - **One variable doing two jobs is one long, low-priority value.** chunk_20's
-  `PageWidgetTextSelect` used `v` both for the value passed to a call (0 or -1)
+  `ScenePage::WidgetTextSelect` used `v` both for the value passed to a call (0 or -1)
   and for the result (0, then 1): one value live through the whole
   function, which lost `$s0` to the object pointer. With the passed value
   in its own block-local variable and the result in another, the two are
@@ -9077,7 +9077,7 @@ two (or two merged into one).
   `TrickMsgUpdate`). The same for a table whose first two entries go to
   the end and whose range test is `sltiu 9` with no subtraction, though
   its lowest case is 2: an empty `case 0: break;` (chunk_20's
-  `PageRunRules`).
+  `ScenePage::RunRules`).
 - **A narrowed load and an inline.** A short set from an int field
   (`b.x = -o->m_298`) loads it with `lhu`; passed through an inline
   taking `int`s, it's the original's `lw` (chunk_41's `MotoAi::UpdateMatrix`).
@@ -9608,7 +9608,7 @@ two (or two merged into one).
 - **Operands load in the order they're written.** `a > b` and `b < a`
   are the same test, but GCC loads `a` first in the one and `b` in the
   other (`CobjetMotoHumain::CrashedStep`).
-  The same holds for a branch's registers: chunk_20's `PageGroupShow`
+  The same holds for a branch's registers: chunk_20's `ScenePage::GroupShow`
   compares with `bne $s4, $v0` (the found item first), which `p ==
   &s->m_4C[g].m_08[j]` gave; the other order swapped them.
 - **Add into the locals, then store.** chunk_62's `AnimTreePositions` adds
@@ -10289,9 +10289,9 @@ constants (`0xE1000240`, `0x2A101010`) to find the siblings.
 ### Mirror functions: the other direction's matched twin
 
 Menus, cursors and histories often come in pairs (next and previous,
-record and play) written by the same hand. chunk_20's `WidgetListFocusPrev`
+record and play) written by the same hand. chunk_20's `WidgetList::FocusPrev`
 (the cursor stepped back, 62 aligned) matched at once with the shape of
-chunk_19's `WidgetListFocusNext` (stepped on), which was matched: locals, their
+chunk_19's `WidgetList::FocusNext` (stepped on), which was matched: locals, their
 types, statement order and the inline for the view all carried over. A
 quick way to find candidates: compare the called functions, globals,
 field offsets and constants of a parked function's C with every matched
@@ -10310,8 +10310,8 @@ the target's from the `.s`, each matched function's from its built object
 ratio. `find_longest_match` gives the longest shared run, for a shared
 tail or block rather than a whole twin.
 
-How high a real twin scores: chunk_20's `WidgetListFocusPrev` against chunk_19's
-`WidgetListFocusNext` (the mirror that matched it) is 0.95. The siblings that
+How high a real twin scores: chunk_20's `WidgetList::FocusPrev` against chunk_19's
+`WidgetList::FocusNext` (the mirror that matched it) is 0.95. The siblings that
 lent a part score low as wholes: chunk_22's `Scene::DrawButtons` against
 chunk_44's packet tail is 0.32, chunk_53's `ModelSetMatrix` against chunk_38's
 `VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56

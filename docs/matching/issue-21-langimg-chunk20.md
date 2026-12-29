@@ -13,9 +13,9 @@ pointers, flags at 0x20). The functions:
 - an entry found by name (`CobjetListFind`) and its pointer at 0x10 or
   0x58, the value at 8 of that set from a block (`0x534B4C42`);
 - the item of a group to use, by the other groups' current items;
-- every item's objects passed to `WidgetControlsLeave` (the item's index set to
+- every item's objects passed to `Widget::ControlsLeave` (the item's index set to
   each in turn), the flagged items' indices set, each group's item
-  updated through `PageGroupShow`, the flags 0x800 cleared;
+  updated through `ScenePage::GroupShow`, the flags 0x800 cleared;
 - a value read from a link (a number or text, `atoi`) or a definition,
   turned into 4096ths of a turn (`(v << 12) / 360`) and passed to one of
   three calls by kind;
@@ -36,32 +36,32 @@ globals.
 - **The groups' count as shifts.** The count is `(((int)(s->m_2C << 2)
   >> 30) + 1) * 3`, written out in each loop's condition; the byte at
   0x2D, loaded with `lb`, is a union member beside the word.
-- **Nested `if`s, not an early return.** `PageGroupList` returns its
+- **Nested `if`s, not an early return.** `ScenePage::GroupList` returns its
   result's register on both early exits: `if (s->m_4C[g].m_08) { if
   (s->m_4C[g].m_00 >= 0) { ... } } return r;`. Its loop's bound is the
   expression, not a local.
-- **The `else` placed last.** `PageFindEvent` lays the call for kind 5 out
+- **The `else` placed last.** `ScenePage::FindEvent` lays the call for kind 5 out
   after the searches: `if (kind != 5) { ... } else { ... }`. Its elements
   are read through the array each time (`s->m_40[i].m_04[0]`); a local
   pointer to the element swapped an `addu`'s operands.
-- **Which side of `==`.** `PageGroupShow` compares the found item first:
+- **Which side of `==`.** `ScenePage::GroupShow` compares the found item first:
   `p == &s->m_4C[g].m_08[j]`.
-- **Constants hoisted as locals.** `PageGroupsInit`'s second loop passes 1
+- **Constants hoisted as locals.** `ScenePage::GroupsInit`'s second loop passes 1
   and -1 from saved registers: `int one = 1; int none = -1;` in the
   loop's body.
-- **A found pointer through an inline function.** `WidgetListFocusPrev` and
-  `WidgetListShow` look a function up by name with its result on the stack
+- **A found pointer through an inline function.** `WidgetList::FocusPrev` and
+  `WidgetList::Show` look a function up by name with its result on the stack
   (`sw $v0, 0($s7)`, `$s7` the local's address): an inline function
   storing through a pointer, `func_800394D8_find(t, name, &f)`, gave
   that part.
 - **Parked.**
-  - `WidgetListFocusPrev` (an item stepped back to its previous usable object,
+  - `WidgetList::FocusPrev` (an item stepped back to its previous usable object,
     by its mode, then the calls for the old and new ones): the original
     keeps the item's index in a register as it stores it (`p->m_0A`
     read each time), hoists its constants (-1, 1, 2) and loads the
     object again after the flag's test; ours computes the constants in
     the loop and tests the flag with an `xori`.
-  - `WidgetListShow` (an item's objects updated): registers (the item and
+  - `WidgetList::Show` (an item's objects updated): registers (the item and
     the index's offset swapped) and the saved index, which the original
     loads twice (`lh`, `lhu`).
   - `Scene::Begin` (a saved list copied back): the last store's
@@ -70,12 +70,12 @@ globals.
 
 ## Second pass
 
-- `WidgetListShow`: chunk_20 built with `-fmove-all-movables`, and the saved index read inside its branch (`short cur = p->m_0A;`).
+- `WidgetList::Show`: chunk_20 built with `-fmove-all-movables`, and the saved index read inside its branch (`short cur = p->m_0A;`).
 - `Scene::Begin`: `memcpy` called through a second declaration returning `void`, with the asm label `memcpy` (`memcpy20`).
 
 ## Saved register order
 
-- `PageWidgetTextSelect`: the value passed to `WidgetTextSelect` (0 or -1) in a
+- `ScenePage::WidgetTextSelect`: the value passed to `WidgetTextSelect` (0 or -1) in a
   block-local variable of its own, the result (0, then 1) in another.
   With one variable for both it lived through the whole function and lost
   `$s0` to the object; split, the two are short-lived, don't overlap and
@@ -86,29 +86,29 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `WidgetListFocusPrev` | matches | an item stepped back |
-| `WidgetListShow` | matches | an item's objects updated |
-| `PageShowSteppers` | matches | every group's items passed to `WidgetListShowSteppers` |
-| `PageObjectText` | matches | an entry's pointer by name |
-| `PageRuleRotate` | matches | a value turned into 4096ths of a turn |
-| `PageRunRules` | matches | the scene's rules for an event (Group 2d, wave 4) |
-| `PageSetSprite` | matches | an entry's value set from a block |
-| `PageSetSpriteNamed` | matches | the same, the entry by name |
-| `PageFindWidget` | matches | an object by name |
-| `PageWidgetTextSelect` | matches | an object of kind 5 updated |
-| `PageFindList` | matches | a link by name |
-| `PageGroupShow` | matches | a group's item updated |
-| `PageGroupsInit` | matches | every item's objects, then the groups, updated |
-| `PageGroupList` | matches | the item of a group to use |
-| `PageFindEvent` | matches | an element by kind or name |
-| `PageFindEventSeq` | matches | an element by name |
+| `WidgetList::FocusPrev` | matches | an item stepped back |
+| `WidgetList::Show` | matches | an item's objects updated |
+| `ScenePage::ShowSteppers` | matches | every group's items passed to `WidgetList::ShowSteppers` |
+| `ScenePage::ObjectText` | matches | an entry's pointer by name |
+| `ScenePage::RuleRotate` | matches | a value turned into 4096ths of a turn |
+| `ScenePage::RunRules` | matches | the scene's rules for an event (Group 2d, wave 4) |
+| `ScenePage::SetSprite` | matches | an entry's value set from a block |
+| `ScenePage::SetSpriteNamed` | matches | the same, the entry by name |
+| `ScenePage::FindWidget` | matches | an object by name |
+| `ScenePage::WidgetTextSelect` | matches | an object of kind 5 updated |
+| `ScenePage::FindList` | matches | a link by name |
+| `ScenePage::GroupShow` | matches | a group's item updated |
+| `ScenePage::GroupsInit` | matches | every item's objects, then the groups, updated |
+| `ScenePage::GroupList` | matches | the item of a group to use |
+| `ScenePage::FindEvent` | matches | an element by kind or name |
+| `ScenePage::FindEventSeq` | matches | an element by name |
 | `Scene::SetupEnd` | matches | empty |
 | `Scene::Init` | matches | the scene set up |
 | `Scene::Begin` | matches | a saved list copied back |
 
 ## Group 2d, wave 4
 
-`PageRunRules` (571 instructions, four jump tables) matches: the scene's
+`ScenePage::RunRules` (571 instructions, four jump tables) matches: the scene's
 rules for an event. Each of the 0x54-byte records at the scene's 0x3C
 (`Def20`, now laid out whole: a name, a condition, a kind, the event, a
 target from 0 to 13, a name or number, an expression) whose event is
@@ -144,14 +144,14 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `WidgetListFocusPrev`: 222/99 -> 213/75: `f = 0` before the
+- `WidgetList::FocusPrev`: 222/99 -> 213/75: `f = 0` before the
   `Scene::PlaySound` call and `p->m_0A = cur` after the second `f = 0`. A
-  swap moving `cur = p->m_0A` above `WidgetSelectInit` (which may change it)
+  swap moving `cur = p->m_0A` above `Widget::SelectInit` (which may change it)
   was dropped.
 
 ## Group 2l, wave 4
 
-`WidgetListFocusPrev` (`--fields`: `m_0A` read with `lh` 9 times here, 4 `lh`
+`WidgetList::FocusPrev` (`--fields`: `m_0A` read with `lh` 9 times here, 4 `lh`
 and 3 `lhu` in the original). The original keeps the current index in
 `$s0` through the search loop and never reads `m_0A` inside it. It stores
 the decremented value without extending it (`addiu $v0, $s0, -1; sh;
@@ -167,7 +167,7 @@ not found yet.
 
 ## Group 2m, wave 4
 
-`WidgetListFocusPrev` (62 aligned): the index as a local carried through the
+`WidgetList::FocusPrev` (62 aligned): the index as a local carried through the
 whole loop (`p->m_0A = --i;`, `p->m_0A = i = p->m_08 - 1;` in the switch,
 `p->m_0C[i]` in the body and after it) is 72 aligned as a `short` or an
 `int` and 117 as a `u16` or `unsigned`: the short is extended at each
@@ -179,7 +179,7 @@ while the switch loads it again.
 
 ## Group 2s, wave 4
 
-`WidgetListFocusPrev` (62 aligned). An `int i` carried through the loop
+`WidgetList::FocusPrev` (62 aligned). An `int i` carried through the loop
 (`i = start;` before it, `p->m_0A = --i;`, `(short)i < 0`, `p->m_0C[(short)i]`,
 and in case 0 `p->m_0A = i = (u16)p->m_08 - 1;`) gives the original's
 index shapes: the store without an extension (`addiu; sh; move`), `sll
@@ -191,9 +191,9 @@ used by the body and by the first call after the loop; with it in a local
 set there (`l = p->m_0C;`) it was 94 aligned, 89 with that call's
 argument through `l` as well.
 
-## Group 3ai: WidgetListFocusPrev matched (62 aligned to 0)
+## Group 3ai: WidgetList::FocusPrev matched (62 aligned to 0)
 
-Ported from its mirror, chunk_19's matched `WidgetListFocusNext` (the cursor
+Ported from its mirror, chunk_19's matched `WidgetList::FocusNext` (the cursor
 stepped on instead of back): the view through an inline (`View20Of`, as
 `View19Of`), the slot's flags read into an `int` local and its state into
 a `short` (`if (fl & 1) v = 0; else v = *e->m_38;`), the test as

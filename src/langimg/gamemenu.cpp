@@ -759,7 +759,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
           e->m_04f.m_flags &= ~2;
         }
         sprintf(buf, gGameMenuNameFormat, i + 1);
-        PageWidgetTextSelect(d, buf, on, 1);
+        d->WidgetTextSelect(buf, on, 1);
         sprintf(buf, gGameMenuScoreItemFormat, i + 1);
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (res->m_lowFirst) {
@@ -791,7 +791,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
         e->m_04f.m_flags |= 2;
       }
       t->m_0C = (char *)l->m_name;
-      PageWidgetTextSelect(d, gGameMenuBtnameName, on, 1);
+      d->WidgetTextSelect(gGameMenuBtnameName, on, 1);
       memcpy(buf, gGameMenuBtimeItem, 8);
       e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
       if (res->m_lowFirst && gGameMode != 2) {
@@ -1182,8 +1182,8 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
     a->m_04 |= 2;
   }
   if (!stricmp(d->m_name, "QA_ELIMINATED")) {
-    Widget *p = PageFindWidget(d, "RETRY");
-    Widget *q = PageFindWidget(d, "Retire");
+    Widget *p = d->FindWidget("RETRY");
+    Widget *q = d->FindWidget("Retire");
 
     if (p && q) {
       if (gGameRetries >= 3) {
@@ -1612,7 +1612,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
       if (o->m_captionSprite) {
         e->m_04 |= 2;
-        PageSetSprite(d, (Cobjet *)e, o->m_bikeSprites[sa->m_seats[0].m_bike]);
+        d->SetSprite((Cobjet *)e, o->m_bikeSprites[sa->m_seats[0].m_bike]);
       } else {
         e->m_04 &= ~2;
       }
@@ -1623,8 +1623,8 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
       if (o->m_captionSprite) {
         e->m_04 |= 2;
-        PageSetSprite(d, (Cobjet *)e,
-                      o->m_bikeSprites[CARDS25(c)->m_seats[0].m_bike]);
+        d->SetSprite((Cobjet *)e,
+                     o->m_bikeSprites[CARDS25(c)->m_seats[0].m_bike]);
       } else {
         e->m_04 &= ~2;
       }
@@ -1683,8 +1683,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
 
         if (o->m_captionSprite) {
           e->m_04 |= 2;
-          PageSetSprite(d, (Cobjet *)e,
-                        o->m_bikeSprites[sl->m_seats[0].m_bike]);
+          d->SetSprite((Cobjet *)e, o->m_bikeSprites[sl->m_seats[0].m_bike]);
         } else {
           e->m_04 &= ~2;
         }
@@ -1798,7 +1797,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       GameState *g = CARDS25(i);
 
       e->m_04 |= 2;
-      PageSetSprite(d, (Cobjet *)e, o->m_bikeSprites[g->m_seats[0].m_bike]);
+      d->SetSprite((Cobjet *)e, o->m_bikeSprites[g->m_seats[0].m_bike]);
     } else {
       e->m_04 &= ~2;
     }

@@ -87,7 +87,7 @@ global.
 
 - `StandShowPits`: the view's four items (two through objects at 0x21C0
   and 0x21C4, two directly) get flag 2 set or cleared, and the layout's
-  two values are set to match; with flag set, chunk_20's `PageGroupShow`.
+  two values are set to match; with flag set, chunk_20's `ScenePage::GroupShow`.
   Matched as written once `View69` and `Scr69` had the fields.
 - `MenuStandOpen`: the record (0x198 bytes, `Draw69`) for the mode, the
   track's laps (`gSetupBankByClass`'s table copied to the stack) and the player,

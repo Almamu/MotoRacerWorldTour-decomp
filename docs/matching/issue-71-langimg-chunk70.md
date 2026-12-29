@@ -95,7 +95,7 @@ own register; that part isn't solved.
 
 ## Group C, prototypes
 
-`MotosUpdate` was 112 off because `WidgetSelected` (chunk_19) was
+`MotosUpdate` was 112 off because `Widget::Selected` (chunk_19) was
 declared with two arguments; it takes one. Declared as defined, it was 7
 off, and the digits' table address matched once its base is assigned
 first and the index added after (`e = p->m_14; e += ...;`).

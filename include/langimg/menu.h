@@ -8,7 +8,8 @@
 // buttons of a scene's pages, in lists that take the focus in turn, held by a
 // page's widget groups. A widget has an action (what pressing it does), the
 // object it shows, and controls run as it's focused, left and pressed.
-// Chunks 18-20 run them; no class is known, so the names are plain.
+// Chunks 18-20 run them. Widget and WidgetList are placeholder names; their
+// functions are methods, the widget kinds' and the controls' plain.
 
 extern "C" {
 // A widget's control (WidgetControl::m_next's list): what it does on its
@@ -48,6 +49,7 @@ struct WidgetControl {
   u8 m_33;            // no use as a field (only its place in the struct)
   Script *m_init;     // 0x34: its index, at the start
 };
+}
 
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
 // WidgetStepper, WidgetText)
@@ -66,6 +68,18 @@ struct Widget {
   s8 m_sounds[8]; // 0x3C: by the event (Scene::PlaySound's i), or -1 for the
                   // scene's
   u8 m_44[4];
+
+  // chunk_19: the widgets' controls, values and focus
+  void ControlsPress(ScenePage *p, WidgetList *l, int a);
+  int ControlsFocus(ScenePage *p, WidgetList *l, int a, int b);
+  int Selected();
+  int Unselected();
+  int SetSelected(int v);
+  char *SelectedName(ScenePage *p);
+  void ControlsLeave(ScenePage *p, WidgetList *l, int a);
+  void SelectInit(int k);
+  void LetterUp();
+  void LetterDown();
 };
 // A widget's first word: its state, greyed out
 struct WidgetWord {
@@ -131,7 +145,20 @@ struct WidgetList {
     u32 m_flags; // 0x400 its focus set from m_init, 0x800 set up
     WidgetListKey m_key;
   };
+
+  int Active(int flag);
+  void ShowSteppers(Scene *s);
+  void TextNext(Scene *s);
+  void TextPrev(Scene *s);
+  void LetterUp(Scene *s);
+  void LetterDown(Scene *s);
+  void FocusNext(Scene *s);
+  // chunk_20
+  void FocusPrev(Scene *s);
+  void Show(ScenePage *p, int a, int b, int c, int d, int e);
 };
+
+extern "C" {
 
 // A page's group of widget lists (12 bytes, ScenePage::m_groups): one shown at
 // a time
@@ -144,38 +171,12 @@ struct WidgetGroup {
 // chunk_18: the list selector stepped by dir
 void ControlListStep(WidgetControl *c, ScenePage *p, int dir, Widget *w);
 
-// chunk_19: the widgets' controls, values and focus
-void WidgetControlsPress(Widget *w, ScenePage *p, WidgetList *l, int a);
-int WidgetControlsFocus(Widget *w, ScenePage *p, WidgetList *l, int a, int b);
-int WidgetSelected(Widget *w);
-int WidgetUnselected(Widget *w);
-int WidgetSetSelected(Widget *w, int v);
-char *WidgetSelectedName(Widget *w, ScenePage *p);
-void WidgetControlsLeave(Widget *w, ScenePage *p, WidgetList *l, int a);
-void WidgetSelectInit(Widget *w, int k);
-void WidgetLetterUp(Widget *w);
-void WidgetLetterDown(Widget *w);
 void WidgetTextNext(WidgetText *w, Scene *s);
 void WidgetTextPrev(WidgetText *w, Scene *s);
 void WidgetTextSelect(WidgetText *w, int i, Scene *s, ScenePage *p);
 void WidgetStepperShow(WidgetStepper *w, Scene *s);
 void WidgetStepperUp(WidgetStepper *w, Scene *s, int mode);
 void WidgetStepperDown(WidgetStepper *w, Scene *s, int mode);
-int WidgetListActive(WidgetList *l, int flag);
-void WidgetListShowSteppers(WidgetList *l, Scene *s);
-void WidgetListTextNext(WidgetList *l, Scene *s);
-void WidgetListTextPrev(WidgetList *l, Scene *s);
-void WidgetListLetterUp(WidgetList *l, Scene *s);
-void WidgetListLetterDown(WidgetList *l, Scene *s);
-void WidgetListFocusNext(WidgetList *l, Scene *s);
-
-// chunk_20
-void WidgetListFocusPrev(WidgetList *l, Scene *s);
-void WidgetListShow(WidgetList *l, ScenePage *p, int a, int b, int c, int d,
-                    int e);
-WidgetList *PageGroupShow(ScenePage *p, int g, int a, int b, int c, int d,
-                          int e);
-WidgetList *PageGroupList(ScenePage *p, int g, int a);
 }
 
 #endif

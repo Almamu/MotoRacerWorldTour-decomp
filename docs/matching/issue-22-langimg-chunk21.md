@@ -140,7 +140,7 @@ What its shape needed, found so far:
   the scalars, like `h`, go where the original's are.
 - The tests of flag 1 with an `else` written as `(s->m_A94 & 1) == 0`.
   `!(s->m_A94 & 1)` gives `xori`/`beqz` where the original has
-  `andi`/`bnez`. The two `PageRunRules` calls of case 0 and case 1 are
+  `andi`/`bnez`. The two `ScenePage::RunRules` calls of case 0 and case 1 are
   one call per branch.
 - In case 0, the element's name is set in both branches of the kind test,
   so the item is loaded again after the join.

@@ -1520,49 +1520,50 @@ gGameCheats = 0x800D5FD4;
 // The menus' scene (chunks 18-23, include/langimg/scene.h and menu.h): the
 // widgets' controls, focus and values; a page's rules, lists and groups; the
 // scene's frame, pages and history; the script's functions (Script*, by the names
-// they're bound to), the keys' handlers and the buttons. Scene's methods (a
-// placeholder class name); the rest plain names: the callbacks bound by address
-// (the script's functions, the keys' handlers, SceneDisp), the widgets and pages.
+// they're bound to), the keys' handlers and the buttons. Scene's, ScenePage's,
+// Widget's and WidgetList's methods (placeholder class names); the rest plain
+// names: the callbacks bound by address (the script's functions, the keys'
+// handlers, SceneDisp) and the widget kinds' own functions.
 ControlListStep = 0x80037318; // type:func
-WidgetControlsPress = 0x8003762C; // type:func
-WidgetControlsFocus = 0x8003781C; // type:func
-WidgetSelected = 0x80037C80; // type:func
-WidgetUnselected = 0x80037CF8; // type:func
-WidgetSetSelected = 0x80037D58; // type:func
-WidgetSelectedName = 0x80037DC8; // type:func
-WidgetControlsLeave = 0x80037E70; // type:func
-WidgetSelectInit = 0x80038168; // type:func
-WidgetLetterUp = 0x80038218; // type:func
-WidgetLetterDown = 0x8003828C; // type:func
+ControlsPress__6WidgetP9ScenePageP10WidgetListi = 0x8003762C; // type:func
+ControlsFocus__6WidgetP9ScenePageP10WidgetListii = 0x8003781C; // type:func
+Selected__6Widget = 0x80037C80; // type:func
+Unselected__6Widget = 0x80037CF8; // type:func
+SetSelected__6Widgeti = 0x80037D58; // type:func
+SelectedName__6WidgetP9ScenePage = 0x80037DC8; // type:func
+ControlsLeave__6WidgetP9ScenePageP10WidgetListi = 0x80037E70; // type:func
+SelectInit__6Widgeti = 0x80038168; // type:func
+LetterUp__6Widget = 0x80038218; // type:func
+LetterDown__6Widget = 0x8003828C; // type:func
 WidgetTextNext = 0x80038300; // type:func
 WidgetTextPrev = 0x80038370; // type:func
 WidgetTextSelect = 0x800383D8; // type:func
 WidgetStepperShow = 0x80038504; // type:func
 WidgetStepperUp = 0x800386B4; // type:func
 WidgetStepperDown = 0x80038828; // type:func
-WidgetListActive = 0x8003899C; // type:func
-WidgetListShowSteppers = 0x80038B24; // type:func
-WidgetListTextNext = 0x80038BBC; // type:func
-WidgetListTextPrev = 0x80038CE4; // type:func
-WidgetListLetterUp = 0x80038E0C; // type:func
-WidgetListLetterDown = 0x80038F44; // type:func
-WidgetListFocusNext = 0x8003907C; // type:func
-WidgetListFocusPrev = 0x800394D8; // type:func
-WidgetListShow = 0x8003991C; // type:func
-PageShowSteppers = 0x80039BD8; // type:func
-PageObjectText = 0x80039CE4; // type:func
-PageRuleRotate = 0x80039D4C; // type:func
-PageRunRules = 0x80039E74; // type:func
-PageSetSprite = 0x8003A760; // type:func
-PageSetSpriteNamed = 0x8003A80C; // type:func
-PageFindWidget = 0x8003A86C; // type:func
-PageWidgetTextSelect = 0x8003A9F4; // type:func
-PageFindList = 0x8003AA90; // type:func
-PageGroupShow = 0x8003AB24; // type:func
-PageGroupsInit = 0x8003AC94; // type:func
-PageGroupList = 0x8003B038; // type:func
-PageFindEvent = 0x8003B248; // type:func
-PageFindEventSeq = 0x8003B3C4; // type:func
+Active__10WidgetListi = 0x8003899C; // type:func
+ShowSteppers__10WidgetListP5Scene = 0x80038B24; // type:func
+TextNext__10WidgetListP5Scene = 0x80038BBC; // type:func
+TextPrev__10WidgetListP5Scene = 0x80038CE4; // type:func
+LetterUp__10WidgetListP5Scene = 0x80038E0C; // type:func
+LetterDown__10WidgetListP5Scene = 0x80038F44; // type:func
+FocusNext__10WidgetListP5Scene = 0x8003907C; // type:func
+FocusPrev__10WidgetListP5Scene = 0x800394D8; // type:func
+Show__10WidgetListP9ScenePageiiiii = 0x8003991C; // type:func
+ShowSteppers__9ScenePageP5Scene = 0x80039BD8; // type:func
+ObjectText__9ScenePagePCc = 0x80039CE4; // type:func
+RuleRotate__9ScenePageP8PageRuleP6Cobjet = 0x80039D4C; // type:func
+RunRules__9ScenePagei = 0x80039E74; // type:func
+SetSprite__9ScenePageP6Cobjeti = 0x8003A760; // type:func
+SetSpriteNamed__9ScenePagePCci = 0x8003A80C; // type:func
+FindWidget__9ScenePagePCc = 0x8003A86C; // type:func
+WidgetTextSelect__9ScenePagePCcii = 0x8003A9F4; // type:func
+FindList__9ScenePagePCc = 0x8003AA90; // type:func
+GroupShow__9ScenePageiiiiii = 0x8003AB24; // type:func
+GroupsInit__9ScenePage = 0x8003AC94; // type:func
+GroupList__9ScenePageii = 0x8003B038; // type:func
+FindEvent__9ScenePageiPCSc = 0x8003B248; // type:func
+FindEventSeq__9ScenePagePCc = 0x8003B3C4; // type:func
 SetupEnd__5Scene = 0x8003B47C; // type:func
 Init__5SceneP9SceneKeysP13SceneBindingsPiUii = 0x8003B484; // type:func
 Begin__5ScenePiUii = 0x8003B51C; // type:func

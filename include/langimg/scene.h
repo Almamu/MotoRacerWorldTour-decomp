@@ -99,6 +99,7 @@ struct SceneLayerSet {
   int m_speedX, m_speedY, m_cellW, m_cellH;
   int m_colour0, m_colour1, m_colour2, m_colour3;
 };
+}
 
 // A page (0x74 bytes, Scene::m_pages)
 struct ScenePage {
@@ -138,7 +139,25 @@ struct ScenePage {
   void (*m_onDraw)(Scene *s);    // before its objects are drawn
   void (*m_onEndDraw)(Scene *s); // after
   void (*m_onDisp)(Scene *s);    // 0x70
+
+  // chunk_20: a page's rules, widgets and lists
+  void ShowSteppers(Scene *s);
+  CobjetText *ObjectText(const char *name);
+  void RuleRotate(PageRule *r, Cobjet *o);
+  void RunRules(int phase);
+  void SetSprite(Cobjet *o, int id);
+  void SetSpriteNamed(const char *name, int id);
+  Widget *FindWidget(const char *name);
+  int WidgetTextSelect(const char *name, int a, int b);
+  SceneList *FindList(const char *name);
+  void GroupsInit();
+  PageEvent *FindEvent(int kind, const s8 *name);
+  PageEvent *FindEventSeq(const char *name);
+  WidgetList *GroupShow(int g, int a, int b, int c, int d, int e);
+  WidgetList *GroupList(int g, int a);
 };
+
+extern "C" {
 
 // ScenePage's word at 0x2C as chunk_20 reads it, shifting it itself: there a
 // test of m_flat compiles to a mask, and the original shifts
@@ -317,20 +336,6 @@ struct Scene {
 };
 
 extern "C" {
-
-// chunk_20: a page's rules, widgets and lists
-void PageShowSteppers(ScenePage *p, Scene *s);
-CobjetText *PageObjectText(ScenePage *p, const char *name);
-void PageRuleRotate(ScenePage *p, PageRule *r, Cobjet *o);
-void PageRunRules(ScenePage *p, int phase);
-void PageSetSprite(ScenePage *p, Cobjet *o, int id);
-void PageSetSpriteNamed(ScenePage *p, const char *name, int id);
-Widget *PageFindWidget(ScenePage *p, const char *name);
-int PageWidgetTextSelect(ScenePage *p, const char *name, int a, int b);
-SceneList *PageFindList(ScenePage *p, const char *name);
-void PageGroupsInit(ScenePage *p);
-PageEvent *PageFindEvent(ScenePage *p, int kind, const s8 *name);
-PageEvent *PageFindEventSeq(ScenePage *p, const char *name);
 
 // chunk_21: the scene's frame, its pages and its history
 // chunk_61c: the layer. Its four tiles' images (mode 1)
