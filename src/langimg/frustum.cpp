@@ -87,10 +87,8 @@ int CobjetTextAlign(int *item) {
  * their stack addresses are recomputed, the ZSF as single ctc2s and the
  * vertex's 0s as constants give the original's instructions. The rest is
  * sched1's and sched2's and is held with workarounds (groups D25b, D25c):
- * - &m in $a1, the stores through it: o is read through a copy pinned to $a1
- * (so pos's copy reads the hard register, and &m's set into it can't move above
- * the copy), &m in a local pinned to $a1 behind OPAQUE (so CSE doesn't put it
- * back in a pseudo copied into $a1);
+ * - &m in $a1, the stores through it: &m in a local pinned to $a1 behind
+ * OPAQUE (so CSE doesn't put it back in a pseudo copied into $a1);
  * - the view's copy into $s0 first: a DELAY_SLOT_BARRIER() before the body
  * keeps the parameters' copies above it (else the copy sinks below pos's,
  * raised to the call's $a0 move);
@@ -122,9 +120,8 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
   long *s;
   register Matrix *q asm("$5");
 
-  DELAY_SLOT_BARRIER();              // the parameters' copies above the body
-  register Cobjet *oo asm("$5") = o; // pos's copy reads $a1 itself
-  pos = oo->m_pos;
+  DELAY_SLOT_BARRIER(); // the parameters' copies above the body
+  pos = o->m_pos;
   register long *t asm("$6") = sxy; // read after the barrier
   OPAQUE(t);                        // the copy into $s1 a move of its own
   s = t;
@@ -187,7 +184,7 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
   *s = r;
 }
 
-/* The box's two links through ADD_PRIM_E, the second packet's pointer in a
+/* The box's two links through ADD_PRIM, the second packet's pointer in a
  * variable of its own and its tag stored through q, the virtual call
  * returning int (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's text at (x, y) if on screen, by its kind (plain, shadowed,
@@ -285,7 +282,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
                 p[1] = code;
                 p[2] = xy0;
                 p[3] = xy1;
-                ADD_PRIM_E(gOt + 1, gPacketNext);
+                ADD_PRIM(gOt + 1, gPacketNext);
                 p2 = (u_long *)gPacketNext;
                 q = p2 + 4;
                 gPacketNext = (u8 *)q;
@@ -296,7 +293,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
                 q[3] = (x0 & 0xFFFF) | (y1 << 16);
                 q[4] = x1 | (y1 << 16);
                 q[5] = xy1;
-                ADD_PRIM_E(gOt + 1, gPacketNext);
+                ADD_PRIM(gOt + 1, gPacketNext);
               }
               gPacketNext += 0x1C;
               break;
@@ -352,7 +349,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
   gDisplay->SelectScreen(saved);
 }
 
-/* The box's two links through ADD_PRIM_E as CobjetTextDrawLetters's, the
+/* The box's two links through ADD_PRIM as CobjetTextDrawLetters's, the
  * flipped corners' x - 1 in a temporary of each case, and gSpriteLevel stored
  * in both branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
@@ -439,7 +436,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
             p[1] = code;
             p[2] = xy0;
             p[3] = xy1;
-            ADD_PRIM_E(gOt + 1, gPacketNext);
+            ADD_PRIM(gOt + 1, gPacketNext);
             p2 = (u_long *)gPacketNext;
             q = p2 + 4;
             gPacketNext = (u8 *)q;
@@ -450,7 +447,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
             q[3] = (x0 & 0xFFFF) | (y1 << 16);
             q[4] = x1 | (y1 << 16);
             q[5] = xy1;
-            ADD_PRIM_E(gOt + 1, gPacketNext);
+            ADD_PRIM(gOt + 1, gPacketNext);
           }
           gPacketNext += 0x1C;
         }
@@ -884,11 +881,11 @@ void Dashboard::DrawNeedle() {
   p[3] = XY(cx + ((x1 + x2 + 0x8000) >> 16), cy + ((y1 - y2 + 0x8000) >> 16));
   p[4] = XY(cx - ((x3 + x4 + 0x8000) >> 16), cy - ((y3 - y4 + 0x8000) >> 16));
   p[5] = XY(cx - ((x3 - x4 + 0x8000) >> 16), cy - ((y3 + y4 + 0x8000) >> 16));
-  ADD_PRIM_E(ot, p);
+  ADD_PRIM(ot, p);
   gPacketNext = (u8 *)(p + 6);
 }
 
-/* The links through ADD_PRIM_E (a do-while's loop weight gave the ordering
+/* The links not in a do-while (its loop weight gave the ordering
  * table the texture's register), the draw mode's two halves in locals
  * (docs/matching/issue-5-langimg-chunk04.md). */
 /* Draws a texture as a sprite, its width filled to fill (4.12), then the
@@ -913,7 +910,7 @@ void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
   p[2] = XY(m_x + x, m_y + y);
   p[3] = *(u_long *)t;
   p[4] = (h << 16) + w;
-  ADD_PRIM_E(ot, p);
+  ADD_PRIM(ot, p);
   p += 5;
   p[0] = 0x01000000;
   {
@@ -921,11 +918,11 @@ void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
     u_long m = ((abr & 3) << 9) | 0xE1000000;
     p[1] = tp | m;
   }
-  ADD_PRIM_E(ot, p);
+  ADD_PRIM(ot, p);
   p += 2;
   p[0] = 0x01000000;
   p[1] = 0xE1000200;
-  ADD_PRIM_E(ot, p);
+  ADD_PRIM(ot, p);
   p += 2;
   gPacketNext = (u8 *)p;
 }
@@ -1105,11 +1102,6 @@ done:
  * sides' planes (each an angle in the low 12 bits, a distance in the high
  * 16; the fourth only when its bit 15 is clear, else the third again),
  * through the GTE, stored in d when given; whether none is negative. */
-// The sin/cos table read as a const array (unchanging reads, which the
-// schedulers move more freely), here only: CollFace::InsideLocal's table reads
-// interleave with the address arithmetic as the original's (group D16).
-extern const int gSinCos04[] asm("rcossin_tbl");
-
 // Workarounds (group D40), on top of the pins below (s in $t0, the light's
 // first word in $t3, the third table word in $v0 behind a barrier, the fourth
 // plane's bit test in r):
@@ -1146,14 +1138,14 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
   {
     register int k asm("$2") = p & 0xFFF;
 
-    s = gSinCos04[k];
+    s = *(int *)rcossin_tbl[k];
   }
-  s1 = gSinCos04[p1 & 0xFFF];
+  s1 = *(int *)rcossin_tbl[p1 & 0xFFF];
   {
     int l1 = (s & 0xFFFF) | (s1 & 0xFFFF0000);
     register u32 l0 asm("$11") = (u32)s >> 16;
     int l2;
-    const int *q2 = &gSinCos04[p2 & 0xFFF];
+    const int *q2 = (int *)rcossin_tbl[p2 & 0xFFF];
 
     // The third word's load after the second word's and/or (which frees $v0),
     // not up among the other loads; its address computed before (group D25b).
@@ -1166,15 +1158,18 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
   GTE_LWC2(1, 4, c);
   GTE_MVMVA_LV0BK();
   p = m_edge3;
-  s = gSinCos04[p & 0xFFF];
+  s = *(int *)rcossin_tbl[p & 0xFFF];
   GTE_GET_MAC(x, y, z);
   r = p & 0x8000; // r's register for the test: $v0, as the original
   if (!r) {
     register u32 h asm("$11") = (u32)s >> 16;
 
-    __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $13"
-                     :
-                     : "r"(h), "r"(s & 0xFFFF), "r"(p >> 16));
+    int l = s & 0xFFFF;
+    int b = p >> 16;
+
+    GTE_CTC2(h, 8);
+    GTE_CTC2(l, 9);
+    GTE_CTC2(b, 13);
     GTE_MVMVA_LV0BK();
   }
   r = x | y | z;
@@ -1203,7 +1198,7 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
   register int sc asm("$4") = *(int *)rcossin_tbl[p & 0xFFF];
   int dist = p >> 16;
   int zero = 0;
-  register int da asm("$3");
+  int da;
   register int db asm("$4");
   int r;
   register int az asm("$2");
@@ -1477,10 +1472,10 @@ done:
 /* A vector copied, all three loads first. Macros, not an inline, because
  * CollPos::Move's v is pinned (a workaround): passed to an inline, the pinned
  * pointer is copied into a pseudo (an `addu` to $v0) and the loop's m = 0
- * moves to its entry. The copy out of v (VECCOPYP04) takes its source
+ * moves to its entry. The copy out of v (VEC_COPY_P) takes its source
  * through a pointer of its own, as an inline's parameter, so &t->m_pos's vy
  * and vz are read off the loop's hoisted address as in the original. */
-#define VECCOPY04(d, s)                                                        \
+#define VEC_COPY(d, s)                                                         \
   ({                                                                           \
     int x_ = (s)->vx;                                                          \
     int y_ = (s)->vy;                                                          \
@@ -1489,7 +1484,7 @@ done:
     (d)->vy = y_;                                                              \
     (d)->vz = z_;                                                              \
   })
-#define VECCOPYP04(d, s)                                                       \
+#define VEC_COPY_P(d, s)                                                       \
   ({                                                                           \
     Vector3 *s_ = (s);                                                         \
     int x_ = s_->vx;                                                           \
@@ -1557,7 +1552,7 @@ int CollPos::Move(Vector3 *v0) {
     goto out;
   }
   while (k = -1, cur->ToLocal(v, &c),
-         !cur->InsideLocal(&c, d) || (VECCOPY04(&t->m_pos, v), 0)) {
+         !cur->InsideLocal(&c, d) || (VEC_COPY(&t->m_pos, v), 0)) {
     int i;
     int m = 0;
 
@@ -1581,7 +1576,7 @@ int CollPos::Move(Vector3 *v0) {
           cur = next;
         }
         k = -1;
-        VECCOPY04(&t->m_pos, v);
+        VEC_COPY(&t->m_pos, v);
         goto out;
       }
       if (next == last.m_prev) {
@@ -1593,7 +1588,7 @@ int CollPos::Move(Vector3 *v0) {
           cur = d[k] < u.dist[0] ? last.m_last : next;
         }
         k = -1;
-        VECCOPY04(&t->m_pos, v);
+        VEC_COPY(&t->m_pos, v);
         goto out;
       }
       last.m_prev = last.m_last;
@@ -1606,7 +1601,7 @@ int CollPos::Move(Vector3 *v0) {
       cur->ToLocal(&t->m_pos, &p);
       CollEdgeClamp(cur, &cur->m_edges[k], &p, &c, &q);
       cur->FromLocal(&q, &t->m_pos);
-      VECCOPYP04(v, &t->m_pos);
+      VEC_COPY_P(v, &t->m_pos);
       goto out;
     }
     if (!--n) {
@@ -1630,7 +1625,7 @@ out:
     if (cur) {
       k = -1;
       t->m_face = cur;
-      VECCOPY04(&t->m_pos, v);
+      VEC_COPY(&t->m_pos, v);
     } else {
       k = -1;
       cur = t->m_face;
@@ -2062,8 +2057,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   ns = s;
   {
     TrackGateList *e = (TrackGateList *)(ns * 20 + (int)m_lists);
-    register int c asm("$3") =
-        e->m_count; // the original's $v1, the address keeping $v0
+    int c = e->m_count;
 
     // ns given a new value once its count is read: GCSE's PRE no longer keeps
     // ns * 4 from the test for the read after the wrap (the original computes
@@ -2343,8 +2337,7 @@ void RacePosInit(RacePos *c) {
   c->m_place = 0;
 }
 
-/* The constructor, a plain function: as GCC's, CModuleMr3's constructor would
- * construct its frustums before its other members (written out there). */
+/* The constructor, a plain function (frustum.h says why). */
 Frustum *FrustumInit(Frustum *r) {
   int i;
 
@@ -2385,9 +2378,6 @@ void Frustum::SetLens(CameraLens *s) {
   }
 }
 
-// x kept within lo and hi, each bound computed only when it's needed
-#define CLAMP05(x, lo, hi) ((x) < (lo) ? (lo) : (x) > (hi) ? (hi) : (x))
-
 extern "C" {
 extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
@@ -2426,14 +2416,14 @@ void Frustum::SetView(int a, int b, int c, int d) {
       k = 0x100;
     }
     v = (a + MulDiv64(a, k, 0x100)) / 2;
-    v = CLAMP05(v, ((m_closeDist + m_eyeHalfWidth * 3) << 12) + 0x14000,
-                m_farMax + m_farMax / 2);
+    v = CLAMP(v, ((m_closeDist + m_eyeHalfWidth * 3) << 12) + 0x14000,
+              m_farMax + m_farMax / 2);
     m = m_farMax;
     if (gRace->m_replaying) {
-      v = CLAMP05(v, m / 2, m + m / 2);
+      v = CLAMP(v, m / 2, m + m / 2);
     } else if (gRace->m_race->m_mode == 0x80) {
       if (!gSettingsSplitMode) {
-        v = CLAMP05(v, m / 3, m * 3 / 4);
+        v = CLAMP(v, m / 3, m * 3 / 4);
       } else {
         // The same clamp as below, written another way: the
         // original has two copies of its first half
@@ -3318,7 +3308,7 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, Span06 *s) {
 /* The static frustum's last user gone: destroyed. */
 void FrustumStaticFini(void) {
   if (--gFrustumRefs == 0) {
-    FrustumDelete((Frustum *)&gFrustumSmall, 2);
+    ((Frustum *)&gFrustumSmall)->~Frustum();
   }
 }
 
@@ -3331,7 +3321,10 @@ void FrustumStaticInit(void) {
 
 /* The end of the frustum's file: its uninitialized globals (docs/data_map.md,
  * ".bss"; gFrustum aligned to 8 after the users count, as ASPSX did), and the
- * names other chunks read four of gFrustum's words by. */
+ * names other files read four of gFrustum's words by, through $gp. Those stay
+ * second names: gFrustum is one Frustum (FrustumInit builds it, and
+ * Frustum::SetView and Setup write those fields through this), so they can't
+ * be globals of their own. */
 int gFrustumRefs;
 // Raw storage under its name: FrustumStaticInit constructs it in place (as a
 // Frustum, GCC would construct and destroy it at start-up and exit itself)

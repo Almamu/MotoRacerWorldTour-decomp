@@ -133,11 +133,12 @@ extern int gFrustumFar, gFrustumFarMax, gFrustumDistScale, gFrustumBaseHalfFov;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
 
-// Its constructor, a plain function under its mangled name (as GCC's,
-// CModuleMr3's constructor would construct its frustums first), and its
-// destructor by its symbol, for gFrustum, destroyed in place
+// Its constructor, a plain function under the constructor's symbol. As a
+// constructor, GCC would build CModuleMr3's frustums (members) before its
+// constructor's body, which builds them after m_rumble and m_gaps (the
+// original's members' constructors in order after a real vtable pointer,
+// which CModuleMr3 isn't written with)
 Frustum *FrustumInit(Frustum *r) asm("__7Frustum");
-void FrustumDelete(Frustum *r, int flags) asm("_._7Frustum");
 // gFrustum built by the first user, destroyed by the last
 void FrustumStaticInit(void);
 void FrustumStaticFini(void);

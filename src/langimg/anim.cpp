@@ -1198,7 +1198,7 @@ void Anim::DrawKind0(Matrix *m) {
               if (zc >= len - 5) {
                 zc = len - 6;
               }
-              ADD_PRIM_E(ot + zc, p);
+              ADD_PRIM(ot + zc, p);
               p += 8;
             }
           }
@@ -1266,7 +1266,7 @@ void Anim::DrawKind0(Matrix *m) {
               if (zc >= len - 5) {
                 zc = len - 6;
               }
-              ADD_PRIM_E(ot + zc, p);
+              ADD_PRIM(ot + zc, p);
               p += 10;
             }
           }
@@ -1422,7 +1422,7 @@ void Anim::DrawKind0(Matrix *m) {
           if (zc >= len - 5) {
             zc = len - 6;
           }
-          ADD_PRIM_E(ot + zc, p);
+          ADD_PRIM(ot + zc, p);
           p += 8;
         }
       } else {
@@ -1477,7 +1477,7 @@ void Anim::DrawKind0(Matrix *m) {
           if (zc >= len - 5) {
             zc = len - 6;
           }
-          ADD_PRIM_E(ot + zc, p);
+          ADD_PRIM(ot + zc, p);
           p += 10;
         }
       }
@@ -1937,7 +1937,7 @@ void Anim::DrawKind1(Matrix *m) {
           z += tab5[(fl >> 22) & 7];
           y = z + ((int)((fl << 19) & 0xC0000000) >> 27);
           y = (y - sub.m_nearest) & 0x1FF;
-          ADD_PRIM_E(ot + y, p);
+          ADD_PRIM(ot + y, p);
         }
         p = (u_long *)((u8 *)p + size);
         cnt++;
@@ -2427,10 +2427,10 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           y = (y - sub.m_nearest) & 0x1FF;
           u_long *o = ot + y;
 
-          ADD_PRIM_E(o, p);
+          ADD_PRIM(o, p);
           p = (u_long *)((u8 *)p + size);
           if (semi) {
-            ADD_PRIM_E(o, p);
+            ADD_PRIM(o, p);
             p = (u_long *)((u8 *)p + size);
           }
         }

@@ -274,7 +274,7 @@ void MenuBdVitesseDraw(Scene *o) {
   one = 1;
   pf[3] = XY(x0, y0);
   pf[4] = XY(x1, y0);
-  ADD_PRIM_E(gOt + 1, gPacketNext);
+  ADD_PRIM(gOt + 1, gPacketNext);
   KEEP_LIVE(one);
   gPacketNext += 0x18;
   switch (g->m_bankWord) {
@@ -299,7 +299,7 @@ void MenuBdVitesseDraw(Scene *o) {
     // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide
     // after it a scheduling barrier, so the step's copy went before it (group
     // D82)
-    ADD_PRIM_E(gOt + 1, gPacketNext);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   for (x = x0; x < x1; x += w / 5) {

@@ -69,7 +69,7 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 // gives them $v0, $v1, $a0 and the packet's copy rr $a1, ahead of the loop's
 // givs), rr = pk where the original copies it, the fields stored through
 // ((BackdropPolyGT3 *)pk)-> and the texture's as uv0, uv1, uv2, tpage, clut
-// (which gives loop.c's address givs the original's three pointers), ADD_PRIM_E
+// (which gives loop.c's address givs the original's three pointers), ADD_PRIM
 // (no do { } while (0) to weigh rr's uses) and the entry's index set at the top
 // of each body (so its addiu is hoisted before the length's constant); the
 // face's last two colours in block locals; the plane loop's own counter j and
@@ -239,7 +239,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
         ((BackdropPolyGT3 *)pk)->tpage = tp;
         ((BackdropPolyGT3 *)pk)->clut = cl;
         pk += sizeof(BackdropPolyGT3);
-        ADD_PRIM_E(&ot0[e], rr);
+        ADD_PRIM(&ot0[e], rr);
         v++;
       } while (--n);
     } else {
@@ -268,7 +268,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
         ((BackdropPolyFT3 *)pk)->tpage = tp;
         ((BackdropPolyFT3 *)pk)->clut = cl;
         pk += sizeof(BackdropPolyFT3);
-        ADD_PRIM_E(&ot0[e], rr);
+        ADD_PRIM(&ot0[e], rr);
         v++;
       } while (--n);
     }
@@ -296,7 +296,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
           ((BackdropPolyG3 *)pk)->xy2 = e2;
         }
         pk += sizeof(BackdropPolyG3);
-        ADD_PRIM_E(&ot0[e], rr);
+        ADD_PRIM(&ot0[e], rr);
         v++;
       } while (--n);
     } else {
@@ -315,7 +315,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
           ((BackdropPolyF3 *)pk)->xy2 = e2;
         }
         pk += sizeof(BackdropPolyF3);
-        ADD_PRIM_E(&ot0[e], rr);
+        ADD_PRIM(&ot0[e], rr);
         v++;
       } while (--n);
     }
@@ -380,7 +380,7 @@ void Backdrop::Draw(int i, int half) {
     a.vy = (u8)gDrawBuffer << 8;
     b = a;
     SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
-    ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
+    ADD_PRIM(gOt + 0x8BB, gPacketNext);
     gPacketNext += 0xC;
     GetMatrix(&mat);
     GteSetViewMatrix(&mat, m_scale);
@@ -529,7 +529,7 @@ void Backdrop::Draw(int i, int half) {
     b.vx += ofx >> 16;
     b.vy += ofy >> 16;
     SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
-    ADD_PRIM_E(gOt + 0x8BF, gPacketNext);
+    ADD_PRIM(gOt + 0x8BF, gPacketNext);
     gPacketNext += 0xC;
     GTE_CTC2(ofx, 24);
     GTE_CTC2(ofy, 25);
@@ -562,7 +562,7 @@ void Backdrop::Draw(int i, int half) {
     }
     *(int *)p = 0x3000000;
     p[7] = 0x60;
-    ADD_PRIM_E(gOt + 0x8BF, gPacketNext);
+    ADD_PRIM(gOt + 0x8BF, gPacketNext);
     gPacketNext += 0x10;
   }
 }

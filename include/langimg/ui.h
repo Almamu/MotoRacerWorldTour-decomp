@@ -42,21 +42,12 @@ struct UiList {
 };
 
 // Links packet p in at ordering table entry ot: p takes the entry's link
-// (24 bits), the entry then points at p. Hand-written: its loads and stores
-// are lwl/swl on the links' 3 bytes.
+// (24 bits), the entry then points at p (the SDK's addPrim). Hand-written with
+// lwl/swl on the links' 3 bytes, which C can't express (an unaligned access is
+// an lwl/lwr pair, and the SDK's masks are more instructions). A macro, like
+// the SDK's: as an inline function its parameters' copies change the callers'
+// registers (ModelDrawF3, Font::DrawEditing, ...)
 #define ADD_PRIM(ot, p)                                                        \
-  do {                                                                         \
-    u_long _l, _p;                                                             \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-// The same as a statement expression. GCC counts a do { } while (0) as a loop,
-// which makes the entry's operands weigh more for the register allocator: in
-// chunk_52b's mesh loops the ordering table took the depth limit's register
-// through ADD_PRIM (ModelDrawF3).
-#define ADD_PRIM_E(ot, p)                                                      \
   ({                                                                           \
     u_long _l, _p;                                                             \
     __asm__ volatile(                                                          \
@@ -72,14 +63,6 @@ struct UiList {
 // takes that register (StartLightsDraw, group D52, 22 to 10 aligned with the
 // side's link too, which no longer needs it once the colour table has its size)
 #define ADD_PRIM_X(ot, p)                                                      \
-  do {                                                                         \
-    u_long _l, _p, _x;                                                         \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)"     \
-        : "=&r"(_l), "=&r"(_p), "=&r"(_x)                                      \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-#define ADD_PRIM_X_E(ot, p)                                                    \
   ({                                                                           \
     u_long _l, _p, _x;                                                         \
     __asm__ volatile(                                                          \
@@ -88,9 +71,10 @@ struct UiList {
         : "r"(ot), "r"(p));                                                    \
   })
 
+// A point's x and y as a primitive's word. A macro, as the SDK's setXY0 and
+// friends: as an inline function its arguments are computed in another order
+// (SpriteDrawScaled, Dashboard::DrawSprite, TrackMapDraw)
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
-// The ordering table entry z, or the last one
-#define OT_Z(z) ((z) < gOtBuffer->m_len ? (z) : gOtBuffer->m_len - 1)
 
 extern "C" {
 // The texture slots' textures (gVrmTable's ids), declared as the first

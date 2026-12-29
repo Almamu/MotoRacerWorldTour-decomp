@@ -3319,7 +3319,7 @@ void Scene::DrawButtons() {
         do {
           q[5] = XY(0x200, m_buttonY + 7);
         } while (0);
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         // The mode packet as chunk_44's HudFeed::Draw writes it: the pointer
         // copied from the reloaded global, the add through it, its step in a do
         // { } while (0)
@@ -3328,7 +3328,7 @@ void Scene::DrawButtons() {
         p += 6;
         p[1] = 0xE1000240;
         gPacketNext = (u8 *)p;
-        ADD_PRIM_E(gOt + 1, p);
+        ADD_PRIM(gOt + 1, p);
         do {
           p += 2;
         } while (0);

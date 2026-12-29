@@ -277,9 +277,9 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (`gFontColourG`, `gFontColour`'s second byte,
-  read alone through `$gp`) can't be defined in C beside the word: it's a
-  second name, `SECOND_NAME("gFontColourG", "gFontColour + 1")` (match.h).
+- **A name inside a global** (`gTimerFrameMs`, `gTimer`'s word at 0x18,
+  read alone through `$gp`) can't be defined in C beside the object: it's a
+  second name, `SECOND_NAME("gTimerFrameMs", "gTimer + 0x18")` (match.h).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
@@ -324,7 +324,7 @@ script for it): `extern int gBikeSuffix_far;` and
 `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
-byte inside a word (chunk_55's `gFontColourG`, `"gFontColour + 1"`).
+word inside an object (timer.cpp's `gTimerFrameMs`, `"gTimer + 0x18"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 

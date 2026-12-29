@@ -369,7 +369,7 @@ void CardTask::DrawGauge() { DrawGaugeAt(0x29, 0xBE, m_progress * 430 / 1000); }
 // (*t) so the line's link reads gPacketNext again; the last draw mode reads it
 // through a volatile lvalue (the original loads it again right after the
 // store), and the DELAY_SLOT_BARRIER keeps its constant after that store; its
-// link as ADD_PRIM_E and the last step without a do-while put the epilogue's
+// link and the last step without a do-while put the epilogue's
 // restores before the step, as the original's. Nothing may be pinned to $a1:
 // the call's 0 argument into $a1 must stay raised in sched1.
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
@@ -421,7 +421,7 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
       u_long *ot = gOt + 1;
 
       gPacketNext = (u8 *)d;
-      ADD_PRIM_E(ot, gPacketNext);
+      ADD_PRIM(ot, gPacketNext);
     }
     // The original has lui m, r's copy, ori m. m's halves split by an OPAQUE
     // give the ori a luid of its own between r's copy and the step; r set twice
@@ -531,7 +531,7 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     if (z >= n) {
       z = n - 1;
     }
-    ADD_PRIM_E(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + z, gPacketNext);
   }
   gPacketNext += 8;
 }
@@ -1137,7 +1137,7 @@ void MenuOptionClose(Scene *m, int b) {
 
 /* The pointer on the card screen: the line from the selected slot's object
  * to the cursor's, and the cursor's colour by whether the slot is used. */
-// The link is ADD_PRIM_E: as ADD_PRIM (a do { } while (0)), the link word and
+// The link not in a do { } while (0): in one, the link word and
 // the shifted pointer took $a0 and $v1 where the original has $a1 and $a0.
 void MenuWorldEndDraw(Scene *m) {
   ScenePage *n;
@@ -1185,7 +1185,7 @@ void MenuWorldEndDraw(Scene *m) {
       p[4] = (pa->vy << 16) | 0x118;
       p[5] = ((pt[0].vx + 12) & 0xFFFF) | (pa->vy << 16);
     }
-    ADD_PRIM_E(gOt + 1, gPacketNext);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x1C;
   }
 }

@@ -598,7 +598,7 @@ void HudFeed::Draw() {
     p[4] = (u16)r.w | (r.y << 16);
     p[6] = (u16)r.x | (r.h << 16);
     p[8] = (u16)r.w | (r.h << 16);
-    ADD_PRIM_E(gOt + 1, gPacketNext);
+    ADD_PRIM(gOt + 1, gPacketNext);
     // The mode packet through a pointer of its own, copied from the reloaded
     // global
     q = (u32 *)gPacketNext;
@@ -606,7 +606,7 @@ void HudFeed::Draw() {
     q += 9;
     q[1] = 0xE1000240;
     gPacketNext = (u8 *)q;
-    ADD_PRIM_E(gOt + 1, q);
+    ADD_PRIM(gOt + 1, q);
     // In a do { } while (0): the pointer then takes $v0 (19 off without)
     do {
       q += 2;

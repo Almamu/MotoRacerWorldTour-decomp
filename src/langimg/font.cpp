@@ -204,7 +204,7 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 // and takes $a2), the space's words in the glyph's order; case 2's position as
 // one expression (its tail shared with case 1's); the last packet's mode and
 // tpage in locals. The last packet's next pointer: a copy of p made opaque
-// after the last ADD_PRIM_E (OPAQUE keeps CSE from folding it into p), as the
+// after the last ADD_PRIM (OPAQUE keeps CSE from folding it into p), as the
 // original copies it after the asm's last swl, and a DELAY_SLOT_BARRIER() after
 // it. The asm's temporaries then take $a1/$a2 only with $v0 held across it (in
 // the original $v0 still holds the packet's mode word there): a workaround, the
@@ -329,7 +329,7 @@ int Font::DrawKerned(char *t, int x, int y) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | f->m_height << 16;
         p[2] = (cx & 0xFFFF) | cy << 16;
-        ADD_PRIM_E(ot + 1, p);
+        ADD_PRIM(ot + 1, p);
         p += 5;
         adv = g->m_width;
       } else {
@@ -376,7 +376,7 @@ int Font::DrawKerned(char *t, int x, int y) {
       p[3] = *(u16 *)g | pal;
       p[4] = g->m_width | f->m_height << 16;
       p[2] = (cx & 0xFFFF) | cy << 16;
-      ADD_PRIM_E(ot + 1, p);
+      ADD_PRIM(ot + 1, p);
       adv = g->m_width + spc;
       p += 5;
       break;
@@ -396,7 +396,7 @@ int Font::DrawKerned(char *t, int x, int y) {
     p[1] = (tp | md) | 0xE1000200;
   }
   p[0] = 0x01000000;
-  ADD_PRIM_E(ot + 1, p);
+  ADD_PRIM(ot + 1, p);
   p += 2;
   if (!flags) {
     if (maxw < lw) {
@@ -412,12 +412,12 @@ int Font::DrawKerned(char *t, int x, int y) {
   u32 v = (mode & 3) << 5 | 0xE1000200;
   p[1] = v;
   {
-    // a copy of p, made opaque after ADD_PRIM_E; $v0 held across it (see above)
+    // a copy of p, made opaque after ADD_PRIM; $v0 held across it (see above)
     u32 *q = p;
     register u32 hold asm("$2") = v;
 
     gPacketNext = (u8 *)p;
-    ADD_PRIM_E(gOt + 1, p);
+    ADD_PRIM(gOt + 1, p);
     KEEP_LIVE(hold);
     OPAQUE(q);
     DELAY_SLOT_BARRIER();
@@ -521,7 +521,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
         p[3] = (g & 0xFFFF) | pal;
         w = (g >> 16) & 0xFF;
         p[4] = w | hy;
-        ADD_PRIM_E(ot, p);
+        ADD_PRIM(ot, p);
         p += 5;
         x += w + sp;
       } while (0);
@@ -555,7 +555,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
           mh = b0 - t0 + 1;
           p[4] = (w & 0xFFFF) | mh << 16;
           p[2] = (x & 0xFFFF) | (ys + ((m_height - mh) >> 1 << 16));
-          ADD_PRIM_E(ot, p);
+          ADD_PRIM(ot, p);
           p += 5;
           x += w + 1;
           t_ = 0xE1000200;
@@ -566,7 +566,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
             p[0] = 0x01000000;
           } while (0);
           p[1] = (u_ & 0x19F) | t_;
-          ADD_PRIM_E(ot, p);
+          ADD_PRIM(ot, p);
           p += 2;
         }
       } while (0);
@@ -585,7 +585,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
       p[1] = (tp | md) | 0xE1000200;
     }
     p[0] = 0x01000000;
-    ADD_PRIM_E(ot, p);
+    ADD_PRIM(ot, p);
     p += 2;
     gPacketNext = (u8 *)p;
   } else {
@@ -867,7 +867,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM_E(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -907,7 +907,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM_E(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -931,7 +931,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     if (!(len > z)) {
       z = len - 1;
     }
-    ADD_PRIM_E(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + z, gPacketNext);
     gPacketNext += 2 * 4;
   }
   *b = n;

@@ -264,12 +264,15 @@ void WorldView::Draw() {
   u16 w, h;
   int e, f;
 
-  GTE_SET_FC_0();
+  GTE_CTC2(0, 21);
+  GTE_CTC2(0, 22);
+  GTE_CTC2(0, 23);
   ReleaseOld();
   BuildPending();
   PlacePoints();
   DrawSectors();
-  GTE_SET_DQ_0();
+  GTE_CTC2(0, 27);
+  GTE_CTC2(0, 28);
   m_flatHalf = (m_flat.m_n - m_flat.m_nfree) / 2;
   d = m_flat.m_n - m_flat.m_nfree;
   m_shadedHalf = (m_shaded.m_n - m_shaded.m_nfree) / 2;

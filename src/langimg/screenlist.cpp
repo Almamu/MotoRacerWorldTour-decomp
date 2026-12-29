@@ -45,8 +45,8 @@ void TrackMapInit(TrackMap *c, int a, int b) {
   c->m_image = (VrmTexture *)gVrmTable[34];
 }
 
-/* The draw mode packet and the map's quad are linked with ADD_PRIM_E (a
- * statement expression, not a do { } while (0)), the first followed by
+/* The draw mode packet and the map's quad are linked with ADD_PRIM (not in
+ * a do { } while (0)), the first followed by
  * gPacketNext_far += 8: the original keeps a copy of the packet pointer for the
  * link and bumps another. */
 void TrackMapDraw(TrackMap *m) {
@@ -95,7 +95,7 @@ void TrackMapDraw(TrackMap *m) {
 
         p->tag = 0x1000000;
         p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
-        ADD_PRIM_E(gOt + 1, gPacketNext_far);
+        ADD_PRIM(gOt + 1, gPacketNext_far);
         gPacketNext_far += 8;
       }
     }
@@ -122,7 +122,7 @@ void TrackMapDraw(TrackMap *m) {
       p[0x25] = m->m_image->m_v0 + 0x40;
       *(u16 *)(p + 0x16) = m->m_image->m_tpage;
       *(u16 *)(p + 0x0E) = m->m_image->m_clut;
-      ADD_PRIM_E(gOt + 1, gPacketNext_far);
+      ADD_PRIM(gOt + 1, gPacketNext_far);
       gPacketNext_far += 0x28;
     }
   }
