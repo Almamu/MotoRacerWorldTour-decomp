@@ -33,7 +33,6 @@ int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
 
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
-
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
