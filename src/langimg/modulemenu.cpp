@@ -102,7 +102,7 @@ int gDemoTimes_def[3] __asm__("gDemoTimes") = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern "C" {
-extern u8 D_800C5CD8[];
+extern u8 gMenuPadHandlers[];
 extern s8 D_800C9D3D;
 }
 
@@ -112,7 +112,7 @@ CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
   o->m_life = -1;
   o->m_display = -1;
   o->m_kind = 0x11;
-  o->m_padHandlers = D_800C5CD8;
+  o->m_padHandlers = gMenuPadHandlers;
   o->m_scene = 0;
   o->m_camera = 0;
   o->m_AC = 0;
@@ -930,5 +930,5 @@ VtEntry gCobjetEnvMapVtable_def[2] __asm__("_vt.12CobjetEnvMap") = {
 VtEntry gCobjetVFontsVtable_27_def[2] __asm__("gCobjetVFontsVtable_27") = {
     VT_NONE, VT_FUNC(CobjetVFontsDelete_27)};
 }
-int D_800C5CD8_def[77] __asm__("D_800C5CD8") = {0};
-__asm__(".globl D_800C5E09\n.set D_800C5E09, D_800C5CD8 + 0x131");
+int gMenuPadHandlers_def[77] __asm__("gMenuPadHandlers") = {0};
+__asm__(".globl D_800C5E09\n.set D_800C5E09, gMenuPadHandlers + 0x131");

@@ -743,7 +743,7 @@ committed form):
   colour read as `((int *)((u8 *)col + (i << 2)))[0]` (the `addu`'s col
   first), and the first layout also read as a const array (4 to 2: its
   `lui` goes after the loads, as the original's). With every layout read
-  const, the asm-named alias went: `D_800C9290` is declared `Layout68
+  const, the asm-named alias went: `gPadLayouts` is declared `Layout68
   *const [1]` itself.
 
 Left: `$s7`'s `s + 0xC0` (the `m_C0` giv's init). Loop.c emits the givs'

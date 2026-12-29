@@ -52,9 +52,10 @@ extern char gGameMenuTextBuf[]; // a text buffer of 64
 extern char gGameMenuTextBuf_la __asm__("gGameMenuTextBuf");
 extern char gGameMenuTextBufLast; // its last byte
 extern int D_800CABB8;
-extern int D_800C54B8[]; // unsized, so its address is split as the original
-extern int D_800C5064[]; // two strings read as words (memcpy'd)
-extern int D_800C5078[];
+extern int
+    gGameMenuPadHandlers[]; // unsized, so its address is split as the original
+extern int gGameMenuBtnameItem[]; // two strings read as words (memcpy'd)
+extern int gGameMenuBtimeItem[];
 }
 
 void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
@@ -199,7 +200,7 @@ CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) {
   o->m_captionTime = -1;
   o->m_scene = 0;
   o->m_kind = 0x12;
-  o->m_padHandlers = (void *)D_800C54B8;
+  o->m_padHandlers = (void *)gGameMenuPadHandlers;
   o->m_140 = 0;
   o->m_drawScene = 0;
   o->m_captionArg = 0;
@@ -692,9 +693,9 @@ char gGameMenuScoreItemFormat[] = "f_score%d (1)";
 char gGameMenuTimeFormat[] = "%2d:%02d:%02d";
 char gGameMenuNoTimeText[] = "--:--:--";
 char gGameMenuValueFormat[] = "%5d";
-char D_800C5064_def[] asm("D_800C5064") = "f_btname";
+char gGameMenuBtnameItem_def[] asm("gGameMenuBtnameItem") = "f_btname";
 char gGameMenuBtnameName[] = "btname";
-char D_800C5078_def[] asm("D_800C5078") = "f_btime";
+char gGameMenuBtimeItem_def[] asm("gGameMenuBtimeItem") = "f_btime";
 char gGameMenuPheukItem[] = "f_pheuk (1)";
 
 // The results screen: each line's place, name, flag and time, then the best
@@ -781,7 +782,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
       }
       l = &res->m_one;
       on = l->m_racer != -1;
-      memcpy(buf, D_800C5064, 9);
+      memcpy(buf, gGameMenuBtnameItem, 9);
       e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
       t = e->m_data;
       if (!res->m_lowFirst || gGameMode == 2) {
@@ -791,7 +792,7 @@ void GameMenuShowResults(CModuleGameMenu *o, Race *r) {
       }
       t->m_0C = (char *)l->m_name;
       PageWidgetTextSelect(d, gGameMenuBtnameName, on, 1);
-      memcpy(buf, D_800C5078, 8);
+      memcpy(buf, gGameMenuBtimeItem, 8);
       e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
       if (res->m_lowFirst && gGameMode != 2) {
         e->m_04f.m_flags |= 2;
@@ -2081,7 +2082,7 @@ VtEntry gCModuleGameMenuVtable[26] = {
     VT24(CModuleTakeInput),
     VT24(CModuleGameMenuInitScene),
 };
-int D_800C54B8_def[76] asm("D_800C54B8") = {0};
+int gGameMenuPadHandlers_def[76] asm("gGameMenuPadHandlers") = {0};
 VtEntry gCModuleKeepVtable[25] = {
     {0, 0, 0},
     VT24(CModuleKeepDelete),

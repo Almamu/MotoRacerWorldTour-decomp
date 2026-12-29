@@ -1050,13 +1050,13 @@ Every step below was found by compiling all the variants of one block
 - **The grey bar's stores in the struct's order** again (all 720 orders
   rerun): 2 to 1. D49's `pg[2]` before `pg[1]` was only needed for the
   old schedule.
-- **`extern u32 D_800C8BC4[2];`**, the colour table with its size: a
+- **`extern u32 gTrackBoxColours[2];`**, the colour table with its size: a
   match. The box's `lw` of the player index then goes before the
   table's `lui` as the original's (sched1 had the two tied, and the
   load won the tie: "a greater potential hazard"). With the table's
   size, the `gs` local, the box's `do` and the side's scratch output
   are no longer needed. It is two players' colours (`m_16A0` is the
-  player). Sizes 4, 6, 8, 16, `int` and `&D_800C8BC4[0]` don't change
+  player). Sizes 4, 6, 8, 16, `int` and `&gTrackBoxColours[0]` don't change
   the order; only 2 does: 8 bytes, within the target's `-G8`, so cc1 flags the symbol small and costs its address one instruction (matching_techniques.md, "Arrays small to cc1 only").
 
 Tried: the link asm without `volatile` (deleted, its outputs unused),

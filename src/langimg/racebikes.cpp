@@ -622,7 +622,7 @@ extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
 // The configuration of index i
 static inline PadHandlers *PadConfigAt(int i) {
-  return *(PadHandlers **)((u8 *)&D_800C6FB8 + (i << 2));
+  return *(PadHandlers **)((u8 *)&gPadConfigs + (i << 2));
 }
 
 void RaceApplyOptions(void) {
@@ -1012,7 +1012,7 @@ void *D_800C6F20[38] = {(void *)D_800C6AF0,
                         0,
                         (void *)PadThrottleAxis,
                         (void *)PadFrame};
-void *D_800C6FB8_tab[8] __asm__("D_800C6FB8") = {
+void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
     (void *)D_800C6AF8, (void *)D_800C6B90, (void *)D_800C6C28,
     (void *)D_800C6CC0, (void *)D_800C6D58, (void *)D_800C6DF0,
     (void *)D_800C6E88, (void *)D_800C6F20};
@@ -1876,7 +1876,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
   pl = &o->m_player;
   if (show && o->m_3DE > 26 && o->m_trick >= 26) {
     // the tricks from 26 on have messages
-    TrickName *t = &D_800C73F8[o->m_trick - 26];
+    TrickName *t = &gTrickMessages[o->m_trick - 26];
 
     if (t->m_name) {
       int id;
@@ -1915,7 +1915,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     o->m_chains = pl->m_track->m_sound;
     done = !o->m_player.m_on;
     if (o->m_trickState) {
-      TrickName *t = &D_800C73F8[o->m_trick - 26];
+      TrickName *t = &gTrickMessages[o->m_trick - 26];
       u32 start = pl->m_start;
       u32 len = pl->m_track->m_length;
       u32 el = now - start; // before the still test: the branch's delay slot
@@ -2121,12 +2121,12 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
   }
 }
 
-/* The rest of the file's data before the old chunk_40's: chunk_27's D_800C71BC,
- * the picks' second tables (chunk_38's functions read them), the tricks' table
- * (from D_800C72C0) and the tricks' names and scores (chunk_57's TrickMsgShow
- * reads them). */
-void *D_800C71BC_def[2] __asm__("D_800C71BC") = {(void *)D_800C6AF0,
-                                                 (void *)PadConnection};
+/* The rest of the file's data before the old chunk_40's: chunk_27's
+ * gMr3PadHandlers, the picks' second tables (chunk_38's functions read them),
+ * the tricks' table (from D_800C72C0) and the tricks' names and scores
+ * (chunk_57's TrickMsgShow reads them). */
+void *gMr3PadHandlers_def[2] __asm__("gMr3PadHandlers") = {
+    (void *)D_800C6AF0, (void *)PadConnection};
 void *D_800C71C4_def[15] __asm__("D_800C71C4") = {
     (void *)PadUp,        (void *)PadDown,
     (void *)PadSteerLeft, (void *)PadSteerRight,
@@ -2213,7 +2213,7 @@ char gTrickStayingAliveName[] = "STAYING ALIVE";
 char gTrickHartAttackName[] = "HART ATTACK";
 char gTrickSupermanSeatGrabName[] = "SUPERMAN SEAT GRAB";
 // clang-format off
-TrickName D_800C73F8_def[24] __asm__("D_800C73F8") = {
+TrickName D_800C73F8_def[24] __asm__("gTrickMessages") = {
     {gTrickSplitName, 100, -1, 0x100},
     {gTrickSplitXName, 150, -1, 0x100},
     {gTrickTailstandName, 100, -1, 0x100},
@@ -3017,7 +3017,7 @@ __asm__(".globl D_800C75F6\n.globl D_800C75F7");
 SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
 SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
-s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
+s8 gFallRows_def[60] __asm__("gFallRows") = {
     0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,
     0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0x0B, 0xFF, 0x00,
     0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0x10, 0xFF, 0x00, 0x00,
@@ -3027,7 +3027,7 @@ s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
 };
 // clang-format on
 __asm__(".globl D_800C7601");
-SECOND_NAME("D_800C7601", "D_800C75FC + 5");
+SECOND_NAME("D_800C7601", "gFallRows + 5");
 char gTrickPointsFormat[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under

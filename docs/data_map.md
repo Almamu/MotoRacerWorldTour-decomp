@@ -74,7 +74,7 @@ changed.
     of chunk_03's CobjetInterface, CobjetCameraMotion and CobjetLightMotion
     (destructors up to `CobjetStaticInit`) and chunk_02a's Cobjet, so that file
     ends inside chunk_03, with `MatRotationSV` (its deferred inline, called
-    from the old chunk_02b): chunk_03's head is chunk_02d's now. `D_800C4988`,
+    from the old chunk_02b): chunk_03's head is chunk_02d's now. `gBlinkTime`,
     after the vtables, is the next file's: chunk_03's text code from
     `CobjetTextAlign` on reads it (with $gp), and defines it;
   - chunk_09's vtable (CobjetMotoHumain's, its constructor and destructor
@@ -86,7 +86,7 @@ changed.
     with the old chunk_24 and chunk_25: their strings in one run
     (0x800C4F70-0x800C53E8; the three read each other's: `gGameMenuEndMenuName`,
     `gGameMenuNumberItemFormat`, `gGameMenuNameItemFormat`, ...), then the vtables of CModuleGameMenu, a
-    zero table `D_800C54B8` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
+    zero table `gGameMenuPadHandlers` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
     entry functions (`GameMenuSetText`, `GameMenuSetTextNamed`, `Mr3Text`, ...) with
@@ -121,7 +121,7 @@ changed.
     tables are on two 8-byte grids (docs/source_files.md). chunk_32 defines
     the colours and its word;
   - 38/39/40 were one file: the colours at 0x800C6AE0 start it, then
-    chunk_38's tables, chunk_39's, chunk_27's `D_800C71BC`, chunk_38's second
+    chunk_38's tables, chunk_39's, chunk_27's `gMr3PadHandlers`, chunk_38's second
     tables (of chunk_39's functions), chunk_39's tricks, the trick names,
     chunk_40's tables, then from 0x800C75F4 bytes of chunk_17's, 39's and
     18's, a string of 39's and 40's tables again: a run neither 38/39 nor
@@ -177,7 +177,7 @@ changed.
     `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
     that defines them, not in their users';
-  - `D_800C8A70` and `D_800C8A74` (0x800C8A70-0x800C8A7C), which only
+  - `gSignImages` and `D_800C8A74` (0x800C8A70-0x800C8A7C), which only
     chunk_36 reads, with `lui` as a declaration of unknown size, sit between
     chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
     another file's, not chunk_36's (whose code comes before chunk_37's, and
@@ -292,11 +292,11 @@ changed.
 | #1224 | chunk_00, 02, 02d, 06, 46, 48, 53, 55, 58 (0x800C8B58 tables), 65, 67 (tables and initialized globals) |
 | #1223 | chunk_70 (the menu bindings: 0x800C94D0-0x800C9BF8), chunk_45c (sound names, banks, reverbs and its globals: 0x800C7764-0x800C7F90), chunk_60 (packet globals, vtables, settings: 0x800C8C6C-0x800C8D34), chunk_47 (0x800C8388-0x800C8454) |
 | #1227 | chunk_21 (0x800C4D88-0x800C4E14), chunk_23 (0x800C4E54-0x800C4F70, with CModule's vtable), chunk_29 (its record formats, to 0x800C6488), chunk_34 (0x800C6818-0x800C68AC) |
-| #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `D_800C54B8`) |
+| #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `gGameMenuPadHandlers`) |
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
-| #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `D_800C71BC`, the picks' and tricks' tables, the trick names and their table) |
-| #1240 | chunk_01 (`"Null handle"`), 02 (`gFarScaledObjects`), 02d (the four Cobjet vtables), 03 (`D_800C4988`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`gStandPage`, `"%d"`) |
-| #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `D_800C8A70`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
+| #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `gMr3PadHandlers`, the picks' and tricks' tables, the trick names and their table) |
+| #1240 | chunk_01 (`"Null handle"`), 02 (`gFarScaledObjects`), 02d (the four Cobjet vtables), 03 (`gBlinkTime`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`gStandPage`, `"%d"`) |
+| #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `gSignImages`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
 | #1245 | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
 
 ## Left in the per-file data

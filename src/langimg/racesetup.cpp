@@ -46,14 +46,17 @@ extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)
-extern Mr3BufferSizes *D_800C5F28;
+extern Mr3BufferSizes *gMr3BufferSizes;
 // The players' cameras' heights and distances by view kind
 // (Camera::m_viewKind), tables picked by the track's kind and the split screen
 // (Mr3SetupRace)
 extern int *gCamViewHeights, *gCamViewDistances;
-extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
-    D_800C65A4[], D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[],
-    D_800C6668[], D_800C6684[], D_800C66A0[], D_800C66BC[];
+// Their tables by discipline (cross: motocross and supercross; speed: speed
+// and dragster; free: freestyle), 2P: two players with split mode 0
+extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
+    gCamSpeedHeights[], gCamFreeDist[], gCamFreeHeights[], gCamTrialDist[],
+    gCamTrialHeights[], gCamCross2PDist[], gCamSpeed2PDist[], gCamFree2PDist[],
+    gCamFree2PHeights[], gCamTrial2PDist[], gCamTrial2PHeights[];
 int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c);
 }
 
@@ -346,35 +349,35 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   }
   if (o->m_race->m_settings->m_discipline == 5) {
     if (f) {
-      gCamViewDistances = D_800C66A0;
-      gCamViewHeights = D_800C66BC;
+      gCamViewDistances = gCamTrial2PDist;
+      gCamViewHeights = gCamTrial2PHeights;
     } else {
-      gCamViewDistances = D_800C65C0;
-      gCamViewHeights = D_800C65DC;
+      gCamViewDistances = gCamTrialDist;
+      gCamViewHeights = gCamTrialHeights;
     }
   } else if (o->m_race->m_settings->m_discipline == 6) {
     if (f) {
-      gCamViewDistances = D_800C6668;
-      gCamViewHeights = D_800C6684;
+      gCamViewDistances = gCamFree2PDist;
+      gCamViewHeights = gCamFree2PHeights;
     } else {
-      gCamViewDistances = D_800C6588;
-      gCamViewHeights = D_800C65A4;
+      gCamViewDistances = gCamFreeDist;
+      gCamViewHeights = gCamFreeHeights;
     }
   } else if ((u32)(o->m_race->m_trackKind - 5) < 2) {
     if (f) {
-      gCamViewDistances = D_800C6630;
-      gCamViewHeights = D_800C656C;
+      gCamViewDistances = gCamSpeed2PDist;
+      gCamViewHeights = gCamSpeedHeights;
     } else {
-      gCamViewDistances = D_800C6550;
-      gCamViewHeights = D_800C656C;
+      gCamViewDistances = gCamSpeedDist;
+      gCamViewHeights = gCamSpeedHeights;
     }
   } else {
     if (f) {
-      gCamViewDistances = D_800C65F8;
-      gCamViewHeights = D_800C6534;
+      gCamViewDistances = gCamCross2PDist;
+      gCamViewHeights = gCamCrossHeights;
     } else {
-      gCamViewDistances = D_800C6518;
-      gCamViewHeights = D_800C6534;
+      gCamViewDistances = gCamCrossDist;
+      gCamViewHeights = gCamCrossHeights;
     }
   }
   for (i = 0; i < 2; i++) {
@@ -394,13 +397,13 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   o->m_world->m_visC = (WorldCell **)new u8[0x14];
   if (!(o->m_race->m_mode & 0xA8)) {
     SkidMarksAlloc(gSkidMarks, (SkidNode *)o->m_buffer,
-                   D_800C5F28->m_skidMarks << 3);
+                   gMr3BufferSizes->m_skidMarks << 3);
   }
   if (o->m_race->m_mode & 0x54) {
-    ReplayInputAlloc(o->m_replayInput, 0x3000, Width37(o),
-                     ((int *)o->m_B4)[1] << 1,
-                     (int)((u8 *)o->m_buffer + (D_800C5F28->m_skidMarks << 3)),
-                     D_800C5F28->m_replay << 3);
+    ReplayInputAlloc(
+        o->m_replayInput, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
+        (int)((u8 *)o->m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
+        gMr3BufferSizes->m_replay << 3);
   }
   SfxSetTwoPlayers((o->m_race->m_mode & 0xA8) != 0);
   return 1;

@@ -46,7 +46,8 @@ extern "C" {
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
  * the classes before CobjetStaticInit come before it and end their file, so
  * the text code from CobjetTextAlign on is another file's, and this its. */
-int D_800C4988 = 1;
+int gBlinkTime =
+    1; // ms, the scenes' blinking texts' clock (shown from 1000 to 2000)
 }
 
 /* An item's alignment flags (UiListDraw's), from its bits 11-14. */
@@ -307,10 +308,10 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
               break;
             }
             case 5:
-              if (D_800C4988 > 1000) {
+              if (gBlinkTime > 1000) {
                 FontDrawText((Font *)font, (char *)text, x, y);
-                if (D_800C4988 > 2000) {
-                  D_800C4988 = 0;
+                if (gBlinkTime > 2000) {
+                  gBlinkTime = 0;
                 }
               }
               break;

@@ -230,9 +230,9 @@ struct DemoHeader {
   int m_130; // gRaceSeed's
 };
 
-// The level's export buffer's split (its root 47, D_800C5F28; chunk_29 defines
-// the pointer): the skid marks' part and the controls' recorder's, in 8-byte
-// units
+// The level's export buffer's split (its root 47, gMr3BufferSizes; chunk_29
+// defines the pointer): the skid marks' part and the controls' recorder's, in
+// 8-byte units
 struct Mr3BufferSizes {
   int m_00;
   int m_skidMarks;
@@ -649,7 +649,7 @@ void Mr3RaceReset(CModuleMr3 *o);
 int Mr3StartIdle(
     CModuleMr3 *o); // the players still at the start given their idle pose
 // An entry along the track's sections (its section, point and lap; chunk_36),
-// the wrong way's sign, and sign i (D_800C8A70) shown on player s's screen for
+// the wrong way's sign, and sign i (gSignImages) shown on player s's screen for
 // ms
 int Mr3EntryFollowTrack(CModuleMr3 *o, int k, RaceEntry *b);
 void Mr3WrongWay(CModuleMr3 *o, int k, RaceEntry *b, TrackSection *s);

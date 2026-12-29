@@ -45,7 +45,7 @@
 
 extern "C" {
 extern char gCModuleMr3Name[];
-extern int D_800C71BC;
+extern int gMr3PadHandlers;
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
@@ -113,7 +113,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   }
   o->m_354 = 1;
   o->m_34C = 0;
-  o->m_padHandlers = (void *)&D_800C71BC;
+  o->m_padHandlers = (void *)&gMr3PadHandlers;
   o->m_C5C = 0;
   o->m_backdrop = 0;
   memset(o->m_F0, 0, 0x200);

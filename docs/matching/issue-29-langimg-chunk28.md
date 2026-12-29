@@ -154,7 +154,7 @@ less 16), keeping `r` in a saved register. With the margin in a local
 (`int m = 16;`, used for both `n`s and the printed value) GCC subtracts
 16 and `n` as the original; the scaled width read into a local before
 the call makes the global load after it, as the original. Left: the
-index of `D_800C5FF4` loaded first (the original loads the object's
+index of `gTrackMemBudgets` loaded first (the original loads the object's
 fields first; the statements' orders, the index or the call's argument
 in locals don't move it), which puts the rest one instruction late, and
 the scaled width's register (`$v1`, the original `$v0`, in every form
@@ -180,7 +180,7 @@ it.
 
 ## Group 2i, wave 4
 
-`RaceSlotsStart` from 65 to 16 off. The screen's table `D_800C5FF4`
+`RaceSlotsStart` from 65 to 16 off. The screen's table `gTrackMemBudgets`
 through an 8-byte alias (`extern u8 D_800C5FF4s[8]`, indexed through a
 cast to `Scr28 *`): as -G8 small data the index is scaled before the
 table's address, and the start matched (the "first loads' order" was

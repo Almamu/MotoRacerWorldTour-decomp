@@ -353,7 +353,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
-langimg.frustum_SMALL := D_800C4988,gFrustumRefs
+langimg.frustum_SMALL := gBlinkTime,gFrustumRefs
 langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8

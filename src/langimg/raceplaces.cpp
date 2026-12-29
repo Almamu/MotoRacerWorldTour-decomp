@@ -214,8 +214,8 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
 int Mr3CountdownUpdate(CModuleMr3 *o) { return 1; }
 
 extern "C" {
-// Five words, this file's two music tables (D_800C6A80, D_800C6A94: by the
-// track's class, then two more), copied as a block; only this file has them
+// Five words, the demos' music tables (gMusicRoadDemo, gMusicOffRoadDemo:
+// the race's three, then two more), copied as a block; only this file has them
 struct Tab36_5 {
   int m_00[5];
 };
@@ -243,11 +243,14 @@ extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
 extern int gRaceMusic; // the race's music track, by the track's class
-extern TrackClassTable D_800C6A5C;
-extern TrackClassTable D_800C6A68;
-extern TrackClassTable D_800C6A74;
-extern Tab36_5 D_800C6A80;
-extern Tab36_5 D_800C6A94;
+// The race's music, picked at random: a replay's (gMusicReplay), a race's on a
+// road track (gMusicRoad) or an off-road one (gMusicOffRoad: KIND36's
+// disciplines), and a demo's (five each)
+extern TrackClassTable gMusicReplay;
+extern TrackClassTable gMusicRoad;
+extern TrackClassTable gMusicOffRoad;
+extern Tab36_5 gMusicRoadDemo;
+extern Tab36_5 gMusicOffRoadDemo;
 extern int D_800D5F70_arr[] __asm__("D_800D5F70");
 extern int D_800C6770[2];
 extern int gSlipstreamImage0;
@@ -404,7 +407,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       int k1 = t & 1;
 
       if (!gRaceVarFinalPosition) {
-        TrackClassTable a = D_800C6A5C;
+        TrackClassTable a = gMusicReplay;
 
         gRaceMusic = a.m_byClass[k3];
       } else {
@@ -437,11 +440,11 @@ void Mr3RaceReset(CModuleMr3 *o) {
       music = gRaceMusic;
     } else {
       int kind = gTrackList->m_tracks[gGameTrack].m_class;
-      TrackClassTable a = D_800C6A68;
-      TrackClassTable b = D_800C6A74;
-      Tab36_5 c = D_800C6A80;
-      Tab36_5 d = D_800C6A94;
-      TrackClassTable e = D_800C6A5C;
+      TrackClassTable a = gMusicRoad;
+      TrackClassTable b = gMusicOffRoad;
+      Tab36_5 c = gMusicRoadDemo;
+      Tab36_5 d = gMusicOffRoadDemo;
+      TrackClassTable e = gMusicReplay;
 
       if (gGameDemo) {
         if (rand() * 2 / 32767 == 1) {
@@ -738,11 +741,11 @@ char gMr3ScoreEmptyName[] = "Score_empty";
 char gMr3ScoreEndRaceName[] = "Score_EndRace";
 char gMr3ScoreTop5Name[] = "Score_Top5";
 char gMr3ScoreChampName[] = "Score_Champ";
-TrackClassTable D_800C6A5C = {{1, 6, 7}};
-TrackClassTable D_800C6A68 = {{4, 10, 12}};
-TrackClassTable D_800C6A74 = {{13, 20, 21}};
-Tab36_5 D_800C6A80 = {{4, 10, 12, 8, 9}};
-Tab36_5 D_800C6A94 = {{13, 20, 21, 2, 5}};
+TrackClassTable gMusicReplay = {{1, 6, 7}};
+TrackClassTable gMusicRoad = {{4, 10, 12}};
+TrackClassTable gMusicOffRoad = {{13, 20, 21}};
+Tab36_5 gMusicRoadDemo = {{4, 10, 12, 8, 9}};
+Tab36_5 gMusicOffRoadDemo = {{13, 20, 21, 2, 5}};
 char gMr3DemoText[] = "DEMO";
 // chunk_37's Mr3PlaceOnGrid copies it
 char gMr3MotoXItem[] = "n_motoX";

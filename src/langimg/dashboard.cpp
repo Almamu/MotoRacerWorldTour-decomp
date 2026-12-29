@@ -443,7 +443,7 @@ void TrickMsgShow(TrickMsg *h, int i, int k) {
 
   TrickMsgSetTimer(h, i, 300);
   h->m_state[i] = 1;
-  m = &D_800C73F8[k];
+  m = &gTrickMessages[k];
   strncpy(h->m_text[i], m->m_name, 0x20);
   h->m_text[i][0x1F] = 0;
   h->m_value[i] = m->m_score;
@@ -1581,7 +1581,7 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
 // The players' colours. Two of them: declared with its size, an 8-byte object,
 // the box's index load goes before the table's address (group D52, its last two
 // instructions)
-extern u32 D_800C8BC4[2];
+extern u32 gTrackBoxColours[2];
 
 // A draw area packet for a rectangle, in the buffer being drawn
 #define SET_AREA58(p, x, y, w, h)                                              \
@@ -1788,7 +1788,8 @@ void StartLightsDraw(StartLights *o) {
       pb[4] = 0x05000000;
       pb += 4;
       gPN58.m_next = (u8 *)pb;
-      pb[1] = D_800C8BC4[((GameState *)gGameStatePtr)->m_track] | 0x28000000;
+      pb[1] =
+          gTrackBoxColours[((GameState *)gGameStatePtr)->m_track] | 0x28000000;
       pb[2] = (u16)o->m_left | (o->m_top << 16);
       pb[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
       pb[4] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
@@ -2059,7 +2060,8 @@ int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0,  0xC0, 0xC0, 0xC0,
                                                0x8C, 0x0,  0x0};
 short D_800C8BAC_tab[12] __asm__("D_800C8BAC") = {
     250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
-u32 D_800C8BC4_tab[18] __asm__("D_800C8BC4") = {
+// The HUD box's colour by track (a POLY_F4's code word)
+u32 gTrackBoxColours_tab[18] __asm__("gTrackBoxColours") = {
     0x0,      0xD19D69, 0x0,      0x0,      0xFF8000, 0xFCAF7A,
     0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D, 0xBE844D, 0x0,
     0x0,      0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};

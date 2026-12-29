@@ -991,7 +991,7 @@ void CrashBodyEnd(CrashBody *o) {
 
 extern "C" {
 extern s8
-    D_800C75FC[]; // the bodies' rows (chunk_38's data, two 5-byte halves each)
+    gFallRows[]; // the bodies' rows (chunk_38's data, two 5-byte halves each)
 extern s8 D_800C7601[];
 }
 
@@ -1336,7 +1336,7 @@ void CrashBodyMove(CrashBody *o) {
       } else if ((u8)(o->m_fall - 4) < 2 && hit == 1) {
       } else {
         if (hit == 2) {
-          o->m_nextTracks = D_800C75FC + c * 10;
+          o->m_nextTracks = gFallRows + c * 10;
         } else {
           o->m_nextTracks = D_800C7601 + c * 10;
         }

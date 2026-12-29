@@ -121,7 +121,7 @@ global (`gMr3StaticUsers`).
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `SfxSetTwoPlayers`.
   `Mr3SetupRaceEnd` (empty) now takes the race, as its caller passes it.
-  Left: in the third mode's two arms the original loads `D_800C656C` in
+  Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).
 - `Mr3PlacesLayout` written and parked (165 off): the display's layout from
   the font's text sizes and the mode, the cameras' `D_800CB400` factors,
@@ -176,13 +176,13 @@ source gives that is still open.
   of its two branches, `if (f) { F8 = X; F4 = Z; } else { F8 = Y; F4 =
   Z; }`, as the other arms do. Written `if (f) F8 = X; else F8 = Y; F4 =
   Z;`, its stores weren't one sequence, so cross-jumping merged the third
-  arm's two branches into each other (its shared `D_800C656C` load)
+  arm's two branches into each other (its shared `gCamSpeedHeights` load)
   instead of every arm's stores into the last arm's (134 to 15).
 - The last 15, `ReplayInputAlloc`'s arguments loaded in the original's
-  order (`m_308`, `m_B4`, then `D_800C5F28`'s fields for the stack
+  order (`m_308`, `m_B4`, then `gMr3BufferSizes`'s fields for the stack
   arguments): `o->m_B4[0]` read through an inline returning it
   (`Width37(o)`, the permuter's). Locals for the arguments, an inline
-  taking all of them, or an array alias for `D_800C5F28` didn't change it.
+  taking all of them, or an array alias for `gMr3BufferSizes` didn't change it.
 
 ## Wave 8 (group 3l)
 

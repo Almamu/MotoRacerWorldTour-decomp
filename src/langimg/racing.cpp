@@ -11,7 +11,7 @@
 
 extern "C" {
 
-extern int D_800C8A70[];
+extern int gSignImages[];
 extern int
     D_800C8A74[]; // not small: its address split, as the original loads it
 }
@@ -194,7 +194,7 @@ void Mr3ShowSign(CModuleMr3 *o, int i, int s, int a) {
 
   p->m_x = o->m_signX;
   p->m_y = o->m_signY;
-  p->m_image = D_800C8A70[i];
+  p->m_image = gSignImages[i];
   p->m_colour = 0xFFFFFF;
   p->m_showTime = a;
   p->m_align = 0x10;

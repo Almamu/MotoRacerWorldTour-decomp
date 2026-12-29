@@ -1805,7 +1805,7 @@ extern char gPageCallerFormat[];
 
 extern char gCamMotionName[];
 extern int gSceneOverlayOn;
-extern int D_800C4988;
+extern int gBlinkTime;
 }
 
 void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2,
@@ -2018,7 +2018,7 @@ void SceneDraw(Scene *s, int state) {
   SceneLayerDraw(&s->m_layer);
   VCALL21(ot, 14, 0);
   SceneDrawButtons(s);
-  D_800C4988 += gTimerElapsed;
+  gBlinkTime += gTimerElapsed;
 }
 
 /* The colour zone off (0), set from the table (1) or fading (2, 3). */

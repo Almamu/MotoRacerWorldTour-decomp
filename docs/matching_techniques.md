@@ -889,7 +889,7 @@ Not every file was assembled that way. The 2.91.66 helpers in chunk_02b
 reach most of the game's small globals with `lui` + `lw`, although they
 are in `.sdata` and the file is `-G8`, and only two (`gCobjetAngleLast`,
 `gCobjetMatrixDepth`) with `%gp_rel`: their assembler knew only the sizes of what
-the file defined. chunk_03 is the same with `D_800C4988` and `gCobjetRefs`.
+the file defined. chunk_03 is the same with `gBlinkTime` and `gCobjetRefs`.
 `-G8` matters even where nothing is small: GCC then emits a global it
 might reach through `$gp` as one `lw` macro, so the loads look unsplit
 whatever the address mode, and only `-G8` with split addresses matched
@@ -1025,7 +1025,7 @@ That makes an array's declared size matter: one of 8 bytes or less is
 small to cc1, one declared `[]` is not. chunk_58's `StartLightsDraw`
 (group D52) had its last two instructions swapped, the player's index
 `lw` after the colour table's `lui` where the original has it before;
-`extern u32 D_800C8BC4[2];` (two players' colours) matched it, where 4
+`extern u32 gTrackBoxColours[2];` (two players' colours) matched it, where 4
 or more, or `[]`, don't. Declare a table with its real size when it is
 small. Short strings count too: chunk_24's `GameMenuFillResultPages`
 (group D52, 108 to 101 aligned) with `extern char gGameMenuIntStrFormat[6];` (`"%d
@@ -1041,7 +1041,7 @@ ELF, and each one's address form (one register, adjacent `lui` and lo: an
 `la` or `lw` macro; or split) was compared between the `.s` and the
 `NON_MATCHING=1` object. Nine externs of 8 bytes or less were still
 declared `[]`. Sized one at a time, none of them helped:
-chunk_18's `D_800C75FC[5]` (`CrashBodyMove`, 134 to 136 aligned),
+chunk_18's `gFallRows[5]` (`CrashBodyMove`, 134 to 136 aligned),
 chunk_31's `D_800C66EC[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
 `D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `gCobjetClassName[8]`
 (`RaceSlotsLoad`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
@@ -9925,7 +9925,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   (`char D_8014C3C0_def[] asm("gVabTransBodyFailedMessage") __attribute__((section(".rodata")))
   = "...";`): the functions read the `extern` declaration, whose contents
   GCC doesn't know (sces chunk_01b's `gVabTransBodyFailedMessage`, chunk_73's
-  `D_800B7BE8`; with `const` the boot executable's `.rodata` grew by a
+  `gCardRootFormat`; with `const` the boot executable's `.rodata` grew by a
   second copy of the text).
 - **A local array's initializer is `.rodata`.** `int t[3] = {2, 1, 0};`
   is copied from an anonymous word triple in `.rodata` (three loads, three
