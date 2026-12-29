@@ -57,7 +57,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_vtable = gCModuleMr3Vtable;
   RumbleInit(&o->m_rumble);
   {
-    Mr3Pair *p = o->m_360;
+    Mr3Pair *p = o->m_gaps;
     int n = 1;
 
     do {
@@ -135,10 +135,10 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_drawnCount = 0;
   o->m_restart = 0;
   o->m_replaying = 0;
-  o->m_C68 = 1;
+  o->m_viewScale = 1;
   o->m_focal = 0x1000;
   o->m_454 = 0x1000;
-  o->m_390 = 0;
+  o->m_aiTunings = 0;
   o->m_384 = 0;
   o->m_motors = 0;
   o->m_38C = 0;
@@ -160,7 +160,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_script = 0;
   o->m_map = 0;
   o->m_B0 = 0;
-  o->m_B4 = 0;
+  o->m_replaySizes = 0;
   o->m_demo = 0;
   return o;
 }

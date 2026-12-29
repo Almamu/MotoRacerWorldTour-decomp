@@ -527,8 +527,8 @@ int Mr3Draw(CModuleMr3 *o) {
           }
           Mr3DrawView(o, j);
           Mr3MarkObjects(o);
-          if (fl.b4 && *o->m_84 > 0) {
-            CobjetListDraw((CobjetList *)o->m_objects, 0, *o->m_84);
+          if (fl.b4 && *o->m_drawCount > 0) {
+            CobjetListDraw((CobjetList *)o->m_objects, 0, *o->m_drawCount);
           }
           if (fl.b9 && o->m_race->m_kind == 3) {
             int a;

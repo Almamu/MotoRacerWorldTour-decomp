@@ -326,7 +326,9 @@ void Mr3SetupRaceEnd(CModuleMr3 *o) {}
 
 // The first of the race's two sizes, read through an inline so that the call's
 // stack arguments are loaded after it
-static inline int Width37(CModuleMr3 *o) { return ((int *)o->m_B4)[0]; }
+static inline int Width37(CModuleMr3 *o) {
+  return ((int *)o->m_replaySizes)[0];
+}
 
 // The race set up. The chunk's -fmove-all-movables keeps the loop's 4 in $s7 as
 // the original; the tables stored in every arm, the last too, so that
@@ -401,7 +403,7 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   }
   if (o->m_race->m_mode & 0x54) {
     ReplayInputAlloc(
-        o->m_replayInput, 0x3000, Width37(o), ((int *)o->m_B4)[1] << 1,
+        o->m_replayInput, 0x3000, Width37(o), ((int *)o->m_replaySizes)[1] << 1,
         (int)((u8 *)o->m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }

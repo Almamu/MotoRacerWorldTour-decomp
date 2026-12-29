@@ -474,7 +474,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       // (ours $a2)
       register Mr3Step *mb asm("$4") = o->m_steps;
 
-      mb->m_15 = 0;
+      mb->m_lastSecondSeq = 0;
     }
     o->m_steps->m_clockOn = 0;
     // In a do (the sweep's; 91 to 86 aligned with the next one)

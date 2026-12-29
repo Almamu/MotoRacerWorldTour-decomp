@@ -223,7 +223,7 @@ int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c) {
 
   if (c) {
     *(DemoLapTimes *)o->m_race->m_endLapTimes = c->m_lapTimes;
-    *(ReplayDemoWords *)o->m_race->m_endTimes = c->m_108;
+    *(ReplayDemoWords *)o->m_race->m_endTimes = c->m_endTimes;
     {
       Race *run = o->m_race;
 
@@ -231,8 +231,8 @@ int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c) {
       *(int *)((Record *)run->m_bestLap)->m_name = *(int *)c->m_bestLap.m_name;
       RecHalves38((Record *)run->m_bestLap, &c->m_bestLap);
     }
-    o->m_race->m_endClock = c->m_104;
-    gRaceSeed = c->m_130;
+    o->m_race->m_endClock = c->m_endClock;
+    gRaceSeed = c->m_randSeed;
     r = 1;
   }
   return r;
