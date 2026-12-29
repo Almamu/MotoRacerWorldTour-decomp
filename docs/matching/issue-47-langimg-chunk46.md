@@ -39,13 +39,13 @@ globals.
 | `SceneSoundVoiceStop` | matches | a voice stopped |
 | `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
-| `BikeSoundInit` to `BikeSoundStop` | match | the sound's constructor, resets and voice stop |
-| `BikeSoundUpdate` | matches | the engine's sound from the bike's gear and speed (group D11) |
-| `BikeSoundBSetup` to `BikeSoundBStop` | match | the second kind's constructor, reset and destructor |
-| `BikeSoundBUpdate` | matches | the second kind's update: engine pitch and volume, rumble, skid (group D13) |
-| `BikeSoundASetup` to `BikeSoundAStop` | match | the first kind's constructor, reset and destructor |
-| `BikeSoundAUpdate` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
-| `BikeSoundsSetup`, `BikeSoundsStop`, `BikeSoundsReset` | match | the entry's constructor, destructor and reset |
+| `BikeSound::Init` to `BikeSound::Stop` | match | the sound's constructor, resets and voice stop |
+| `BikeSound::Update` | matches | the engine's sound from the bike's gear and speed (group D11) |
+| `BikeSoundB::Setup` to `BikeSoundB::Stop` | match | the second kind's constructor, reset and destructor |
+| `BikeSoundB::Update` | matches | the second kind's update: engine pitch and volume, rumble, skid (group D13) |
+| `BikeSoundA::Setup` to `BikeSoundA::Stop` | match | the first kind's constructor, reset and destructor |
+| `BikeSoundA::Update` | matches | the first kind's update: landing, engine samples by gear, skid, idle |
+| `BikeSounds::Setup`, `BikeSounds::Stop`, `BikeSounds::Reset` | match | the entry's constructor, destructor and reset |
 
 ## Second wave, group 3
 
@@ -92,7 +92,7 @@ globals.
     gives every `sltu` and `divu`; the one signed division casts it.
   - The two distances' declarations swapped (`dist` before `near`) put
     their zeroing before the first load (the swap sweep's find).
-- `BikeSoundBUpdate` (the second kind's update: the engine's pitch and volume
+- `BikeSoundB::Update` (the second kind's update: the engine's pitch and volume
   from the engine speed against the gear's, a rumble toggled at random
   times, the skid's sound by the wheel's slip) written, 367 off to 237.
   Constants the original multiplies or divides by from a register: the
@@ -103,7 +103,7 @@ globals.
   curve on (the original reads the game's mode before it and copies the
   engine speed for the comparisons; a mode local and a copy make it worse
   by count); a permuter run found little.
-- `BikeSoundAUpdate` (the first kind's update: a landing's thump by the fall's
+- `BikeSoundA::Update` (the first kind's update: a landing's thump by the fall's
   speed, the engine's samples picked in turn from lists by mode, bike, gear
   change and speed, the skid's and the idle's) written, 420 off to 16. What
   mattered: the bike's two gear bytes read before the rest (the original
@@ -120,7 +120,7 @@ globals.
 
 ## Seventh wave, group 4
 
-- `BikeSoundAUpdate` (16 off): every order of the six statements before the
+- `BikeSoundA::Update` (16 off): every order of the six statements before the
   table's address (360, through `tools/sweep.py edits`), the table indexed
   as `gBikeSoundSets[k] + bk`, from `[0][0]`, through a cast, or with the
   global read in the index, and the sample read with `i++` in or out of
@@ -128,7 +128,7 @@ globals.
 
 ## Wave 5, group 4
 
-- `BikeSoundAUpdate` matches. The sets' table is declared `extern u8
+- `BikeSoundA::Update` matches. The sets' table is declared `extern u8
   gBikeSoundSets[8];` and indexed through a cast (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`):
   at 8 bytes GCC takes it for `-G8` small data, its address is a valid
   memory address and isn't loaded ahead of the bike's index (16 off to 3).
@@ -139,7 +139,7 @@ globals.
 
 ## Wave 6, group 4j
 
-- `BikeSoundUpdate` (100 off) stays. The original is the parked C's shape
+- `BikeSound::Update` (100 off) stays. The original is the parked C's shape
   (`t = gBikeSurfaceSounds; if (== 1) t = gBikeSurfaceSoundsKind1;`, the third table in the
   else, `k = t[g]` after, the `sll` and `addu` duplicated into the arms by
   reorg); `k = X[g]` in each arm counts 79 but cross-jumps the address
@@ -162,7 +162,7 @@ globals.
   definition right after the prologue (GCC just before its test) and
   reads `d->m_36` into `$v1`, `v->m_20` into `$a0` (ours the reverse;
   the two statements the other way round cost 10 more).
-- `BikeSoundUpdate` from 100 to 29 off. The bank's address for the calls
+- `BikeSound::Update` from 100 to 29 off. The bank's address for the calls
   after the stop through a second name (`extern u8 D_800D11D0b[]
   asm("gSndWorld");`): written plainly, CSE kept the first call's high
   half in `$s1` for the later ones, and every saved register moved one
@@ -184,7 +184,7 @@ globals.
   original (4 off). The tail's two loads then took each other's registers
   until `v->m_26 = 0x40;` was written before `v->m_04 = d;` (found by
   trying every order of the last seven statements).
-- `BikeSoundUpdate` (29 off): the table's entry read in each arm with the
+- `BikeSound::Update` (29 off): the table's entry read in each arm with the
   gear set once before the test (`g = n; if (gSfxRaceKind != 5) { t =
   gBikeSurfaceSounds; if (gSfxRaceKind == 1) t = gBikeSurfaceSoundsKind1; k = t[g]; } else k =
   gBikeSurfaceSoundsKind5[g];`) gives the original's per-arm shifts and the table in
@@ -197,7 +197,7 @@ globals.
 
 ## Group 4, wave 4m
 
-- `BikeSoundUpdate` from 22 to 14 off (13 aligned), two permuter finds:
+- `BikeSound::Update` from 22 to 14 off (13 aligned), two permuter finds:
   the mode read into `vol` (`vol = gSfxRaceKind; if (vol != 5) ... if (vol
   == 1)`; `vol`, set again for the volume, is one variable for both)
   puts the gear's sign extension in the first test's delay slot, as the
@@ -210,14 +210,14 @@ globals.
 
 ## Group 4, wave 4o (notes)
 
-- `BikeSoundBUpdate` (81 aligned): the first difference is at the reads
-  after `BikeSoundUpdate`. The original has the engine speed in `$a1` and
+- `BikeSoundB::Update` (81 aligned): the first difference is at the reads
+  after `BikeSound::Update`. The original has the engine speed in `$a1` and
   `c148` in `$a0`, the other way round from ours, and the registers
   differ from there on.
 
 ## Group 4, wave 4p
 
-- `BikeSoundBUpdate` from 81 aligned to 66 (by position 237 to 231). The
+- `BikeSoundB::Update` from 81 aligned to 66 (by position 237 to 231). The
   original copies the curved engine speed (`$a1`) into `$a2` once the
   second curve is done and compares through the copy (`base < e`, `e <
   base + 0x51`, `e - base`, `e > 0` and the pitch's product), the
@@ -231,7 +231,7 @@ globals.
 
 ## Group 4, wave 4q
 
-- `BikeSoundBUpdate` (66 aligned): `Curve46` written out at either use (as
+- `BikeSoundB::Update` (66 aligned): `Curve46` written out at either use (as
   a `?:` or with the sum in a block local), its limit as a literal, and
   `Rand46` written out all leave it at 66 to 68 aligned (116 for the
   random); the `if`/`else` form of the curve, 65. The differences start
@@ -241,7 +241,7 @@ globals.
 
 ## Group 4v (tries, nothing kept)
 
-- `BikeSoundUpdate` (13 aligned): the original's mode is a short-lived
+- `BikeSound::Update` (13 aligned): the original's mode is a short-lived
   register (`$a0`), but a `mode` local of its own (declared at the top,
   in the block, or in a block of its own around the tests; the speed read
   before or after it) is 19 aligned: the gear's sign extension is then
@@ -252,17 +252,17 @@ globals.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `BikeSoundBUpdate` (66 aligned) and `BikeSoundUpdate` (13): nothing better.
+- `BikeSoundB::Update` (66 aligned) and `BikeSound::Update` (13): nothing better.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
 - `SceneSoundVoiceApply`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
   through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
-- `BikeSoundAUpdate`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
+- `BikeSoundA::Update`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
 
 ## Group 3ah (permuter, sweep)
 
-`BikeSoundUpdate` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
+`BikeSound::Update` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
 score 350, best 260. The 260 copies the mode into `sp` for the second
 test, overwriting the speed (invalid); the 345 is `k = vol =
 gBikeSurfaceSoundsKind5[g];` with the abs's operands swapped (13, unchanged). From
@@ -272,7 +272,7 @@ top or in the arm: 36 variants, all 13.
 
 ## Group D10
 
-- `BikeSoundUpdate` from 13 to 7 aligned. The two gear tables are read
+- `BikeSound::Update` from 13 to 7 aligned. The two gear tables are read
   through small aliases (`extern short D_800C8350s asm("gBikeSurfaceSounds"),
   D_800C8340s asm("gBikeSurfaceSoundsKind1");`, `t = &D_800C8350s;`). cc1 doesn't
   split their addresses, so each is one `la` in one register (`lui
@@ -291,7 +291,7 @@ top or in the arm: 36 variants, all 13.
 
 ## Group D11
 
-`BikeSoundUpdate` matches, from D10's 7 aligned: the mode read from the
+`BikeSound::Update` matches, from D10's 7 aligned: the mode read from the
 global in both tests (no local), the third table through a small alias
 too (`t = &D_800C8330s;`), and the entry read once after the three arms
 (`k = t[g];`) rather than in each, with the speed's absolute value in a
@@ -303,7 +303,7 @@ and the abs's temporaries take the original's `$a0`/`$v1`. Dropping
 
 ## Group D13
 
-`BikeSoundBUpdate` matches, from 66 aligned, in five steps:
+`BikeSoundB::Update` matches, from 66 aligned, in five steps:
 
 - The two curves as `if`/`else`, each arm assigning the variable (`rpm =
   rpm * lin >> 12;`): as a `?:` (the inline or written out), fold puts

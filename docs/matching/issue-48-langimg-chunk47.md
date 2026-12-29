@@ -49,7 +49,7 @@ functions don't change with it).
 
 | Function | State | Notes |
 |---|---|---|
-| `BikeSoundsUpdate` | matches | a bike's sounds each frame |
+| `BikeSounds::Update` | matches | a bike's sounds each frame |
 | `SfxRestartRace` to `SfxSetListener` | match | the entries' init and calls, an entry started near or far, a camera set |
 | `SfxSetOutput` | matches | a mode's two setups |
 | `SfxSetVolume`, `SfxGetVolume`, `SfxAddVolume` | match | the volumes (0 to 63) |
@@ -65,10 +65,10 @@ functions don't change with it).
 
 ## Group B large functions, third pass
 
-`BikeSoundsUpdate` matches. Each frame it sets a bike's sounds:
+`BikeSounds::Update` matches. Each frame it sets a bike's sounds:
 
 - the listener (the camera or the bike's model);
-- the engine (`BikeSoundBUpdate` or `BikeSoundAUpdate` by the game mode);
+- the engine (`BikeSoundB::Update` or `BikeSoundA::Update` by the game mode);
 - a landing scaled by the fall's speed;
 - the one-shot sounds (`Play47`);
 - the bumps, skids and wind (the wind is a looping voice kept at the

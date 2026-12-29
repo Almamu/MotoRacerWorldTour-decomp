@@ -967,7 +967,7 @@ the racer `gFrustum`; as `char gFrustum[]` the slot took its `lui`, as
 
 A split address's high half is a value to CSE like any other: across a
 call in one extended block it can end in a saved register. chunk_46's
-`BikeSoundUpdate` passes the voices' bank `gSndWorld` to four calls; GCC
+`BikeSound::Update` passes the voices' bank `gSndWorld` to four calls; GCC
 kept the first one's `lui` in `$s1` for the later ones, which pushed every
 saved register one along (the original builds the address again for each
 call, or once in the block where two calls share it). A second name for
@@ -1522,7 +1522,7 @@ hazard`). Group 3u's readings:
   one `la` (`extern int D_800CBD58_s asm("gRaceFont0");`, used for every
   read of the table in the function, since the loops reuse the first
   read's address) the load went first. A split `lui` that ties with a
-  load and loses is the sign. chunk_46's `BikeSoundUpdate` (13 to 7 aligned,
+  load and loses is the sign. chunk_46's `BikeSound::Update` (13 to 7 aligned,
   then a match in group D11 with its entry read once after the arms)
   has the same fix for the tables picked in an `if`. As one `la` each,
   their `lui`/`addiu` stay in one register and keep their place around
@@ -3019,7 +3019,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   operation as a variable at expansion: a local set before
   (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
   `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
-  `div` already expanded stays (chunk_46's `BikeSoundBUpdate`).
+  `div` already expanded stays (chunk_46's `BikeSoundB::Update`).
 - **A constant fold can't reassociate: an inline call returning it.**
   `(b << 16) | ((g << 8) | 0x64000000) | r` is folded at the tree level
   into one that ors the constant into `b << 16` first; the original ors
@@ -3039,7 +3039,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   `FontDrawEditing`: 319 off to 66). As a macro (fold sees the constant)
   or with `z < len`, it didn't.
 - **A load the original never uses.** A `lw` whose register is
-  overwritten before any use (chunk_46's `BikeSoundAUpdate` reads the bike's
+  overwritten before any use (chunk_46's `BikeSoundA::Update` reads the bike's
   speed and drops it) survives when its value fed something removed only
   after life analysis: `sp = r->m_110; if (sp < 0) sp = 0;` with `sp` never
   used again kept the load where a plain unused read was deleted.
@@ -3205,7 +3205,7 @@ symbols it is told about. A cast pointer gives the same order but loses
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
 real type (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`): chunk_46's
-`BikeSoundAUpdate`, 16 off to 3. The same declaration also keeps a table's
+`BikeSoundA::Update`, 16 off to 3. The same declaration also keeps a table's
 whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
 gave a `lui` in each branch's delay slot and an `addiu` at each use:
@@ -6248,7 +6248,7 @@ after) is an inline's parameter (`Rand46(500)`, `return rand()
 Plain, that pseudo is set once and used once, and its set moves to the
 division, after the call. With the body in a `do { } while (0)` (`do { r
 = rand() % n; } while (0); return r;`) the use weighs 2 and the
-set stays, in a saved register: chunk_46's `BikeSoundBUpdate` (17 aligned
+set stays, in a saved register: chunk_46's `BikeSoundB::Update` (17 aligned
 to 6, then a match, group D13).
 
 **A `?:` whose result is shifted: the shift goes into each arm.** fold
@@ -6257,7 +6257,7 @@ shifts into the `?:`'s temporary, which is copied into the variable after
 the join (`sra $v0, $v0, 12; addu $a1, $v0`), even once jump2 has merged
 the two shifts. Where the original shifts straight into the variable
 (`mflo $v0; sra $a1, $v0, 12` at the join), write an `if`/`else` that
-assigns the variable in each arm: chunk_46's `BikeSoundBUpdate`, its
+assigns the variable in each arm: chunk_46's `BikeSoundB::Update`, its
 engine-speed curves (66 aligned to 57; with the game's mode then read
 into a local before the second curve, 49).
 

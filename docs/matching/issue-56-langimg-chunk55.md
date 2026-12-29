@@ -425,7 +425,7 @@ Two of the functions with nine saved registers, both parked:
 ## Group 4y (tries, nothing kept)
 
 - The sort of three checked on the range's register-only near misses
-  (chunk_46's `BikeSoundUpdate`, chunk_47's `TrackSectionWalk`, chunk_48's
+  (chunk_46's `BikeSound::Update`, chunk_47's `TrackSectionWalk`, chunk_48's
   `TrackWalkToNext` and `TrafficCar::Update`, chunk_49b's `CanimMoveUpdate`,
   chunk_53's `ModelDrawCells`, this chunk's `FontDrawEditing`, chunk_56's
   `ProgressGaugePlace`, `RacePanel::SetLapTimes` and `RacePanel::SetLapTime`): none of them

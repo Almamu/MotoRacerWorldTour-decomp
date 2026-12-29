@@ -5,10 +5,14 @@
 // (gBikeSounds), a sound of each of two kinds (the second for the races of
 // kind 5 and 6), each on a base that plays a rolling sound by the surface
 // under the rear wheel, its volume from the speed; and each frame's bumps,
-// skids, landings and wind played through the engine (BikeSoundsUpdate). Their
-// vtables' entries: 1 sets the sound up, 2 resets it, 3 stops its voices, 4
-// updates it for a bike. Plain names: no class is known, and the kinds' meaning
-// isn't.
+// skids, landings and wind played through the engine (BikeSounds::Update).
+// Their vtables' entries: 1 sets the sound up, 2 resets it, 3 stops its voices,
+// 4 updates it for a bike. The class names are placeholders (the kinds' meaning
+// isn't known either). The vtables stay VtEntry tables and m_vt a field, the
+// calls through them by hand, and the constructor the method Init: the five
+// sets are built by SfxStaticInit's counter, which calls Init on each kind and
+// then stores the kind's vtable (the subclasses' constructors inlined), not by
+// constructors GCC would write.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -27,6 +31,14 @@ struct BikeSound {
   u8 m_lastSurface; // last time's (the voice restarts when it changes)
   u8 m_0A[2];
   VtEntry *m_vt;
+
+  void Setup(); // 1
+  void Reset(); // 2
+  void Stop();  // 3
+  // Their frames, by the entry's bike (vtable entry 4, and the set's)
+  void Update(RaceEntry *b);
+
+  BikeSound *Init(); // the constructor (see the top): the vtable, Setup
 };
 
 // The first kind (0x40 bytes, gBikeSoundAVtable)
@@ -42,6 +54,11 @@ struct BikeSoundA : BikeSound {
   int m_34;           // read as a time, never written (0)
   s8 m_sampleNext[6]; // the sample lists' next (gBikeSoundSets')
   u8 m_3E[2];
+
+  void Setup();
+  void Reset();
+  void Stop();
+  void Update(RaceEntry *b);
 };
 
 // The second kind (0x30 bytes, gBikeSoundBVtable)
@@ -51,6 +68,11 @@ struct BikeSoundB : BikeSound {
   int m_24;         // added to the pitch, only ever 0
   int m_rumbleTime; // when the rumble toggles next
   int m_rumbleOn;   // the rumble (sound 0x68 paired with the engine's) on
+
+  void Setup();
+  void Reset();
+  void Stop();
+  void Update(RaceEntry *b);
 };
 
 // A bike's sounds (124 bytes): one of each kind
@@ -60,6 +82,11 @@ struct BikeSounds {
   u8 m_lastOnGround; // last frame's m_onGround (a landing's sound)
   u8 m_71[7];
   int m_slideVoice; // the crashed rider sliding on the ground (0x6E), or -1
+
+  void Setup();
+  void Stop();
+  void Reset();
+  void Update(RaceEntry *b);
 };
 
 extern VtEntry gBikeSoundVtable[], gBikeSoundAVtable[], gBikeSoundBVtable[];
@@ -73,30 +100,11 @@ extern int gBikeSoundsSmall asm("gBikeSounds");
 extern int gBikeSoundAVtableSmall asm("gBikeSoundAVtable");
 extern int gBikeSoundBVtableSmall asm("gBikeSoundBVtable");
 
-BikeSound *BikeSoundInit(BikeSound *s);
-void BikeSoundSetup(BikeSound *s); // 1
-void BikeSoundReset(BikeSound *s); // 2
-void BikeSoundStop(BikeSound *s);  // 3
-void BikeSoundASetup(BikeSoundA *s);
-void BikeSoundAReset(BikeSound *s);
-void BikeSoundAStop(BikeSoundA *s);
-void BikeSoundBSetup(BikeSoundB *s);
-void BikeSoundBReset(BikeSoundB *s);
-void BikeSoundBStop(BikeSoundB *s);
-void BikeSoundsSetup(BikeSounds *e);
-void BikeSoundsStop(BikeSounds *e);
-void BikeSoundsReset(BikeSounds *e);
-// Their frames, by the entry's bike (vtable entry 4, and the set's)
-void BikeSoundUpdate(BikeSound *s, RaceEntry *b);
-void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b);
-void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b);
-void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b);
-
 void SfxRestartRace(void);
 void SfxStopRace(void);
 void SfxBikeSetup(int i);
-// Bike i's sounds reset (BikeSoundsReset), and its frame: d, its distance from
-// the listener, stops them past 0x96000
+// Bike i's sounds reset (BikeSounds::Reset), and its frame: d, its distance
+// from the listener, stops them past 0x96000
 void SfxBikeReset(int i, RaceEntry *b);
 void SfxBikeUpdate(int i, RaceEntry *b, int d);
 
