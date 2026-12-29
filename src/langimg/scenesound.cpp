@@ -1080,8 +1080,7 @@ void SceneSoundVoice::Start() {
   m_stopped = 1;
   f = m_def->m_flags;
   if (f & 6) {
-    m_handle =
-        SndWorldPlay(&gSndWorld, m_sample, (Not46(f & 4) << 11) | 0x56);
+    m_handle = SndWorldPlay(&gSndWorld, m_sample, (Not46(f & 4) << 11) | 0x56);
   } else {
     m_handle = SndWorldPlay(&gSndWorld, m_sample, 0);
   }

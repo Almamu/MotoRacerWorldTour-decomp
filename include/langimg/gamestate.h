@@ -87,8 +87,8 @@ struct ChampProgress {
   int m_place[3]; // each stage's best place: 1 to 3 on the podium, 0 open, -1
                   // closed
 
-  // Set up (cleared; an Init, not a constructor: GameStateReset calls it on
-  // the existing progress), cleared, at its last stage
+  // Set up (cleared; GameSettingsInit, a plain function, calls it on each of
+  // the three), cleared, and whether it's at its last stage
   ChampProgress *Init();
   void Clear();
   int AtLastStage();

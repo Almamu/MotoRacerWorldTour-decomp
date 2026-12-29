@@ -922,7 +922,7 @@ void CModuleMr3::DrawViewText(int i) {
   for (k = 2; k >= 0; k--) {
     if (m_pics[k].m_owner == m_hudScreen[i] && m_pics[k].m_box.vz > 0 &&
         m_pics[k].m_box.pad > 0) {
-      Mr3PicDraw(&m_pics[k]);
+      m_pics[k].Draw();
     }
   }
   r = m_race;
