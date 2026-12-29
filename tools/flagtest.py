@@ -37,7 +37,7 @@ if a.gcc:
 if a.G:
     line = re.sub(r"-G\d+", f"-G{a.G}", line)
 if a.msp is not None:
-    line = re.sub(r"(maspsx_plus\.py)(.*?)(--gp-bias)", lambda m: f"{m.group(1)} --aspsx-version=2.79 --expand-div {a.msp} {m.group(3)}", line)
+    line = re.sub(r"(maspsx_plus\.py)(.*?)(--data-as-sdata|--space-to-bss)", lambda m: f"{m.group(1)} --aspsx-version=2.79 --expand-div {a.msp} {m.group(3)}", line)
 r = subprocess.run(line, shell=True, executable="bash", capture_output=True, text=True)
 if r.returncode:
     print(line); print(r.stderr[-3000:]); sys.exit(1)

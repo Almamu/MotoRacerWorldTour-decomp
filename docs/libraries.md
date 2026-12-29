@@ -663,7 +663,7 @@ they're the value (`__bss_start`, `_end`, `_fdata`). The rest has none:
 relocation can't express (`.word __CTOR_LIST__ - _ftext` doesn't
 assemble). That's what `--defsym` is for, and the link defines them, the
 same for both executables (`PSYQ_LDSYMS`, Makefile): the small data from
-`ADDR(.sdata)` (the game's `_gp - 0x7FF0`; the boot executable's only small
+`ADDR(.sdata)` (the game's `_gp`; the boot executable's only small
 data is libsn `_NEW_HAN`'s `__new_handler`), the data to there from `_fdata`,
 the `.bss` `ADDR(.bss)` and `SIZEOF(.bss)` (the game's starts with the CD
 audio library's first word, as psylink's did), the constructors'

@@ -273,18 +273,15 @@ def compare(target, old, new, kind, pad, limit):
         if not moves(v) or n not in newsyms or (v == P and marker_name(n)):
             continue
         if n == "_gp":
-            continue  # the small data's start + 0x7FF0, past .bss's start (what counts is the gp check)
+            continue  # $gp (what counts is the gp check)
         nv, nx = newsyms[n]
         if nv == v:
             found.append(("symbol", "%-28s = 0x%08X%s" % (n, v, " (absolute)" if nx == 0xFFF1 else "")))
         elif nv != v + pad:
             found.append(("symbol", "%-28s 0x%08X -> 0x%08X (expected 0x%08X)" % (n, v, nv, v + pad)))
 
-    # 2. The contents, word by word. $gp is _gp less maspsx's --gp-bias, if
-    # the target's objects take one (the Makefile's <target>_MASPSXFLAGS).
-    bias = re.search(r"--gp-bias=(\S+)", paths.make_var(f"{target}_MASPSXFLAGS") or "")
-    bias = int(bias.group(1), 0) if bias else 0
-    gp_old, gp_new = syms["_gp"][0] - bias, newsyms["_gp"][0] - bias
+    # 2. The contents, word by word ($gp is _gp: the game's src/langimg/gp.ld).
+    gp_old, gp_new = syms["_gp"][0], newsyms["_gp"][0]
     newbits = new.progbits()
     for name, (base, blob) in old.progbits().items():
         if name not in newbits:

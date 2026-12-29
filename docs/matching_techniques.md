@@ -10007,7 +10007,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`,
   which GCC aligns to 4 as an array, so they can't be arrays of their own),
   the array is defined whole and the inner labels are second names,
-  `.globl` so a `$gp` access (`%gp_rel(D_800C75F6+0x7FF0)`) relocates
+  `.globl` so a `$gp` access (`%gp_rel(D_800C75F6)`) relocates
   against the symbol: `__asm__(".globl D_800C75F6");
   SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");`.
 - **Short literals and small variables in the chunk's `.data`.** With

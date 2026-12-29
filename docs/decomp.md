@@ -824,7 +824,8 @@ undeclared returns `int`, which can change its caller's registers (chunk_38's
 
 Both executables link as the originals were linked: the objects in link
 order on `ld`'s command line, with `ld`'s own default script (only options
-such as `-Ttext`, `-e`), no linker script of ours and no symbol given an
+such as `-Ttext`, `-e`, and for the game the one-line `src/langimg/gp.ld`
+inserted into it, `$gp` below), no layout of ours and no symbol given an
 address by hand. The Makefile lists each one's objects in link order
 (`langimg_OBJECTS`, `sces_OBJECTS`: the order is the original's, the
 comparison checks it; `tools/chunks.py check` that every source is in its
@@ -833,7 +834,7 @@ list once) and links them with
 ```sh
 # LANGIMG.DAT
 mipsel-unknown-linux-gnu-ld -EL -N -Ttext=0x80011800 -e __SN_ENTRY_POINT --no-warn-rwx-segments \
-    -Map build/langimg.map -o build/langimg.elf <langimg_OBJECTS>
+    -Map build/langimg.map -o build/langimg.elf <langimg_OBJECTS> src/langimg/gp.ld
 mipsel-unknown-linux-gnu-objcopy -O binary -j .text -j .rodata -j .data -j .sdata build/langimg.elf build/langimg.img
 tools/exe_header.py dat build/langimg.elf build/langimg.img build/langimg.bin --word 0x0009F720
 
@@ -888,27 +889,28 @@ game does, and the two linkers put it in different places:
 - **`ld`**: every MIPS emulation of binutils 2.46 (`ld -V`: `elf32ltsmip`,
   `elf32btsmip`, the n32 and 64-bit ones) sets `HIDDEN(_gp = ALIGN(16) +
   0x7FF0)` after `.data` and `.data1`, before `.got` and `.sdata`. GPREL
-  relocations are worked out against that `_gp`. Neither a `--defsym
-  _gp=`, nor a `_gp` defined in an object, nor an implicit script given as
-  an input file overrides it: the default script's assignment comes last.
-  `-G`/`--gpsize` change only `.scommon`. With the psylink layout, `ld`'s
-  `_gp` is 0x800CC6E0, the original's `$gp` plus 0x7FF0.
-- So the build translates psylink's convention to `ld`'s: the small data
-  is addressed from `_gp - 0x7FF0`. The Makefile's `langimg_MASPSXFLAGS`
-  give every game object maspsx_plus.py's `--gp-bias=0x7FF0`, which writes
-  `%gp_rel(sym+0x7FF0)` where maspsx writes `%gp_rel(sym)`; the startup
+  relocations are worked out against that `_gp`, 0x7FF0 above the start of
+  `.sdata` (0x800CC6E0 with the psylink layout). Neither a `--defsym _gp=`,
+  nor a `_gp` defined in an object overrides it: the default script's
+  assignment comes after both. `-G`/`--gpsize` change only `.scommon`.
+- So the game's link moves `_gp` to the start of `.sdata`: `src/langimg/gp.ld`,
+  `SECTIONS { _gp = ADDR(.sdata); } INSERT AFTER .sdata;`, given to `ld`
+  after the objects, is inserted into `ld`'s own script after `.sdata`, so
+  its assignment comes after the default one and is `_gp`'s value; the
+  default script is still the one that lays everything out. The startup
   (libsn's SNMAIN, `__SN_ENTRY_POINT`, `lib/psyq/src/libsn/snmain.s`) loads
-  `la $gp, __psyq_sdata_start`, which the link defines as the start of
-  `.sdata`, `ADDR(.sdata)`, `_gp - 0x7FF0` in the game (`PSYQ_LDSYMS`). No other `.s` file in `src/` or `lib/` has a
-  `$gp`-relative access, so
-  those are the only places. The addend is in the instruction (REL
-  relocations), so it has to stay under 0x8000: every access is to a global
-  symbol plus at most 8, and a static small variable (relocated against its
-  section) would be a relocation overflow from `as`. The base follows the
-  data in a shifted link too. (The other way, making `ld`'s rule land on
-  0x800C46F0, needs `.data` to end at 0x800BC700, inside `gTanTable`
-  (0x800BA884 to 0x800BC884, chunk_71b): the table cut in
-  two, a sign the original wasn't laid out that way.)
+  `la $gp, __psyq_sdata_start`, which the link defines as the same
+  `ADDR(.sdata)` (`PSYQ_LDSYMS`), and every `%gp_rel(sym)` maspsx writes is
+  the original's offset, the base following the data in a shifted link
+  too. (Until #1561 the objects were assembled 0x7FF0 above `ld`'s `_gp`
+  instead, maspsx_plus.py writing `%gp_rel(sym+0x7FF0)`: the addend is in
+  the instruction, REL relocations, so it had to stay under 0x8000, and a
+  `$gp` access more than 0xF bytes into an object (`gHudContext.m_frame`)
+  or to a static didn't assemble. That's what kept many second names into
+  big objects.) Making `ld`'s own rule land on 0x800C46F0 instead would
+  need `.data` to end at 0x800BC700, inside `gTanTable` (0x800BA884 to
+  0x800BC884, chunk_71b): the table cut in two, a sign the original wasn't
+  laid out that way.
 - The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata` (in
   `langimg_MASPSXFLAGS` too, but for chunk_01b and the `-G0` files, whose data
   comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
@@ -1122,8 +1124,8 @@ and 0x100 by default: the first two change every moved address's `%hi`,
 the last two stay within `$gp`'s reach of the small `.bss`). It exits 1 while anything is reported;
 CI doesn't run it.
 
-For it to pass, the game's `$gp` follows its small data (`_gp - 0x7FF0`,
-"Linking"; the tool takes the bias from `langimg_MASPSXFLAGS`), every name
+For it to pass, the game's `$gp` follows its small data (`_gp`,
+`ADDR(.sdata)`: "Linking"), every name
 is an object's or `ld`'s (above), and a pointer in
 data has to be a symbol (in C, a pointer initializer; in a hand-written
 `.s`, a label). The game's exception regions at the start of `.text`

@@ -69,8 +69,7 @@ Takes maspsx's arguments, and these:
   is 0x400 bytes), each object's after the one before in link order, then
   the libraries' (docs/data_map.md, ".bss"). So a definition that is only
   `.space` is written in .sbss: still small data for the $gp test where
-  it's 8 bytes or less (within --small-externs if given), and global (a
-  static small variable would overflow the --gp-bias addend). With -G0,
+  it's 8 bytes or less (within --small-externs if given). With -G0,
   in .bss; and in .bss too over SBSS_MAX bytes: the original's .sbss holds
   every uninitialized global up to 0x420 bytes, its .bss the two larger
   ones, gParticles (0x4B10) and gSndWorld (0x1D00), each defined by the
@@ -90,15 +89,6 @@ Takes maspsx's arguments, and these:
   game's -G0 files (the rumble's, the frame's, the game state's, the
   memory card's, the timer's) have their initialized data in .data, before
   the libraries', and the rest in .bss (docs/data_map.md, ".bss").
-
-- --gp-bias=N: every %gp_rel(sym) maspsx writes becomes %gp_rel(sym+N).
-  psylink set $gp to the start of the small data; ld's default script
-  puts _gp 0x7FF0 above that start and nothing overrides it, so the game's
-  startup loads _gp - 0x7FF0 and its accesses are written 0x7FF0 above
-  what ld works out from _gp (docs/decomp.md, "Linking"). The addend is in
-  the instruction (REL relocations), so it has to stay under 0x8000: an
-  offset under 0x10 from a global symbol. A static small variable, which
-  as relocates against its section, would be a relocation overflow error.
 
 - --no-frame-info: the frame info a -fexceptions build adds to .data is
   dropped; the game was linked without it (chunk_52's DisplayInit, its
@@ -397,11 +387,6 @@ elif "--space-to-bss" in sys.argv:
     text = space_to_sbss(text, ".bss")
 if "--space-to-bss" in sys.argv:
     sys.argv.remove("--space-to-bss")
-GP_BIAS = 0
-for arg in list(sys.argv):
-    if arg.startswith("--gp-bias="):
-        sys.argv.remove(arg)
-        GP_BIAS = int(arg.split("=", 1)[1], 0)
 if JTBL_ALIGN is not None:
     text = re.sub(r"^(\s*\.rdata\n\s*\.align\s+)3$", rf"\g<1>{JTBL_ALIGN}", text, flags=re.M)
 if JTBL_BIAS is not None:
@@ -423,6 +408,4 @@ finally:
     out, sys.stdout = sys.stdout.getvalue(), stdout
 if DATA_AS_SDATA:
     out = re.sub(r"^(\s*(?:\.section\s+)?)\.data(?=[\s,]|$)", r"\1.sdata", out, flags=re.M)
-if GP_BIAS:
-    out = re.sub(r"%gp_rel\(([^()]*)\)", rf"%gp_rel(\1+{GP_BIAS:#x})", out)
 sys.stdout.write(out)
