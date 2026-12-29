@@ -29,7 +29,9 @@ struct DebugBits {
 };
 extern DebugBits gDebugBitsView __asm__("D_800D5FD8");
 
-extern int D_800D13D8;
+// Set to 2 as a race's sounds load; not small data to this file (its store is
+// built with lui)
+extern int D_800D13D8[];
 }
 
 int gReplayDesyncs = 0;
@@ -617,7 +619,6 @@ SfxBank *SfxFindBank(int a, int b, int c) {
   return r;
 }
 
-extern int D_800D13D8_a[] __asm__("D_800D13D8");
 // gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
 extern int gSfxRaceNamesSmall __asm__("gSfxRaceNames");
 extern int gSfxReverbsSmall __asm__("gSfxReverbs");
@@ -638,7 +639,7 @@ void SfxLoadRace(int a, int b, int c) {
     }
   }
   SfxAddVolume(0, 0);
-  D_800D13D8_a[0] = 2;
+  D_800D13D8[0] = 2;
   D_800C7F2E = 0;
   for (i = 0; i < 10; i++) {
     if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
