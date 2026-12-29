@@ -88,7 +88,6 @@ public:
 extern "C" {
 extern Display *gDisplay;
 extern DisplayTable gDisplayTable;
-extern int gDisplayTableRefs; // DisplayTableStaticInit's count
 
 void DisplayTableStaticInit(void);
 void DisplayTableStaticFini(void);

@@ -625,21 +625,31 @@ DisplayHolder *DisplayTable::Get(int i) {
   return v;
 }
 
-// The table's constructor and destructor by their symbols, for the static
-// initializer and finalizer (ctors.s lists them; gDisplayTable is plain
-// storage, so GCC writes none of its own)
-DisplayTable *DisplayTableCtor51(DisplayTable *t) asm("__12DisplayTable");
-void DisplayTableDtor51(DisplayTable *t, int f) asm("_._12DisplayTable");
+/* The display table's file's uninitialized globals, in this order, its
+ * .sbss (0x800CB890; docs/data_map.md, ".bss"). First 0x400 bytes nothing
+ * reads, on 8 (the word before them, after the animations' clocks, is that
+ * alignment); which file's they are is a guess: this one's, as the gap is the
+ * start's alignment, as elsewhere. */
+extern "C" {
+int D_800CB890[0x100];
+int gDisplayTableRefs;
+// The table as plain storage, under its name: defined as a DisplayTable, GCC
+// writes a static initializer and finalizer of its own
+DisplayHolder *gDisplayTable_def[1] asm("gDisplayTable");
+}
 
+// gDisplayTable's static finalizer and initializer (ctors.s lists them):
+// the table is plain storage, made and destroyed in place, the first time
+// and the last
 void DisplayTableStaticFini(void) {
   if (--gDisplayTableRefs == 0) {
-    DisplayTableDtor51(&gDisplayTable, 2);
+    gDisplayTable.~DisplayTable();
   }
 }
 
 void DisplayTableStaticInit(void) {
   if (++gDisplayTableRefs == 1) {
-    DisplayTableCtor51(&gDisplayTable);
+    new (&gDisplayTable) DisplayTable;
   }
 }
 
@@ -662,49 +672,42 @@ int D_800C8870 = 0;
  * this file's .data (0x800C8874) */
 char gErrorCodeFormat[] = "ERROR X%x";
 char D_800C8880[] = "";
-// Its entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-int DtorVt51(DisplayBase *o, int f) asm("_._11DisplayBase");
-int SetupVt51(DisplayBase *o, int a, int w, int h,
-              int e) asm("Setup__11DisplayBaseiiii");
-int CloseVt51(DisplayBase *o) asm("Close__11DisplayBase");
-int ClearVt51(DisplayBase *o, RECT *r) asm("Clear__11DisplayBaseP4RECT");
-int BeginFrameVt51(DisplayBase *o) asm("BeginFrame__11DisplayBase");
-int EndFrameVt51(DisplayBase *o) asm("EndFrame__11DisplayBase");
-int Entry7Vt51(DisplayBase *o) asm("Entry7__11DisplayBase");
-int FlipVt51(DisplayBase *o) asm("Flip__11DisplayBase");
-int Entry9Vt51(DisplayBase *o) asm("Entry9__11DisplayBase");
-int Entry10Vt51(DisplayBase *o) asm("Entry10__11DisplayBase");
-int Entry11Vt51(DisplayBase *o) asm("Entry11__11DisplayBase");
-int AllocPacketsVt51(DisplayBase *o, int n) asm("AllocPackets__11DisplayBasei");
-int FreePacketsVt51(DisplayBase *o) asm("FreePackets__11DisplayBase");
-int SelectScreenVt51(DisplayBase *o, int i) asm("SelectScreen__11DisplayBasei");
+// Its entries, the methods by their symbols: GCC 2.91 takes a virtual
+// method's address (&DisplayBase::Setup cast to a function) only at run time,
+// as a static initializer, and a destructor's not at all; and GCC's own table
+// would be .rodata (docs/decomp.md, "Vtables")
+int DisplayBaseDtorVt(DisplayBase *o, int f) asm("_._11DisplayBase");
+int DisplayBaseSetupVt(DisplayBase *o, int a, int w, int h,
+                       int e) asm("Setup__11DisplayBaseiiii");
+int DisplayBaseCloseVt(DisplayBase *o) asm("Close__11DisplayBase");
+int DisplayBaseClearVt(DisplayBase *o,
+                       RECT *r) asm("Clear__11DisplayBaseP4RECT");
+int DisplayBaseBeginFrameVt(DisplayBase *o) asm("BeginFrame__11DisplayBase");
+int DisplayBaseEndFrameVt(DisplayBase *o) asm("EndFrame__11DisplayBase");
+int DisplayBaseEntry7Vt(DisplayBase *o) asm("Entry7__11DisplayBase");
+int DisplayBaseFlipVt(DisplayBase *o) asm("Flip__11DisplayBase");
+int DisplayBaseEntry9Vt(DisplayBase *o) asm("Entry9__11DisplayBase");
+int DisplayBaseEntry10Vt(DisplayBase *o) asm("Entry10__11DisplayBase");
+int DisplayBaseEntry11Vt(DisplayBase *o) asm("Entry11__11DisplayBase");
+int DisplayBaseAllocPacketsVt(DisplayBase *o,
+                              int n) asm("AllocPackets__11DisplayBasei");
+int DisplayBaseFreePacketsVt(DisplayBase *o) asm("FreePackets__11DisplayBase");
+int DisplayBaseSelectScreenVt(DisplayBase *o,
+                              int i) asm("SelectScreen__11DisplayBasei");
 VtEntry gDisplayBaseVtable_def[15] __asm__("_vt.11DisplayBase") = {
     VT_NONE,
-    VT_FUNC(DtorVt51),
-    VT_FUNC(SetupVt51),
-    VT_FUNC(CloseVt51),
-    VT_FUNC(ClearVt51),
-    VT_FUNC(BeginFrameVt51),
-    VT_FUNC(EndFrameVt51),
-    VT_FUNC(Entry7Vt51),
-    VT_FUNC(FlipVt51),
-    VT_FUNC(Entry9Vt51),
-    VT_FUNC(Entry10Vt51),
-    VT_FUNC(Entry11Vt51),
-    VT_FUNC(AllocPacketsVt51),
-    VT_FUNC(FreePacketsVt51),
-    VT_FUNC(SelectScreenVt51),
+    VT_FUNC(DisplayBaseDtorVt),
+    VT_FUNC(DisplayBaseSetupVt),
+    VT_FUNC(DisplayBaseCloseVt),
+    VT_FUNC(DisplayBaseClearVt),
+    VT_FUNC(DisplayBaseBeginFrameVt),
+    VT_FUNC(DisplayBaseEndFrameVt),
+    VT_FUNC(DisplayBaseEntry7Vt),
+    VT_FUNC(DisplayBaseFlipVt),
+    VT_FUNC(DisplayBaseEntry9Vt),
+    VT_FUNC(DisplayBaseEntry10Vt),
+    VT_FUNC(DisplayBaseEntry11Vt),
+    VT_FUNC(DisplayBaseAllocPacketsVt),
+    VT_FUNC(DisplayBaseFreePacketsVt),
+    VT_FUNC(DisplayBaseSelectScreenVt),
 };
-
-/* The end of the display table's file (DisplayTableStaticInit, its static
- * initializer, ends it): its uninitialized globals, in this order, this file's
- * .sbss (0x800CB890; docs/data_map.md, ".bss"). First 0x400 bytes nothing
- * reads, on 8 (the word before them, after the animations' clocks, is that
- * alignment); which file's they are is a guess: this one's, as the gap is the
- * start's alignment, as elsewhere. */
-extern "C" {
-int D_800CB890[0x100];
-int gDisplayTableRefs_def asm("gDisplayTableRefs");
-DisplayHolder *gDisplayTable_def[1] asm("gDisplayTable"); // a DisplayTable
-}
