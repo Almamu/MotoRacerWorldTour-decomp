@@ -19,7 +19,7 @@
  * issue-65-langimg-chunk64.md). */
 
 // A point as two words, the way the GTE's VXY0 and VZ0 take it
-struct Pt62 {
+struct GtePoint {
   int m_x, m_z;
 };
 
@@ -522,11 +522,11 @@ void AnimChannel::EaseOffset(int x, int y, int z) {
 
 // Identity inlines: a channel's field through one keeps its address in a
 // register for the stores (Anim::SetPose)
-static inline SVECTOR *Ang62(SVECTOR *p) { return p; }
-static inline Vector3 *Pos62(Vector3 *p) { return p; }
+static inline SVECTOR *AnglesOf(SVECTOR *p) { return p; }
+static inline Vector3 *PositionOf(Vector3 *p) { return p; }
 
-// (the angles' and the position's addresses through Ang62 and Pos62, and
-// the position read whole before its stores in the order y, z, x)
+// (the angles' and the position's addresses through AnglesOf and PositionOf,
+// and the position read whole before its stores in the order y, z, x)
 void Anim::SetPose(Pose *t) {
   int a = (u8)m_count << 24; // read unsigned (lbu), as the pose's
   int b = t->m_count << 24;
@@ -535,7 +535,7 @@ void Anim::SetPose(Pose *t) {
 
   for (i = 0; i < n; i++) {
     PoseAngles *p = t->GetAngles(i);
-    SVECTOR *d = Ang62(&m_chans[i].m_angles);
+    SVECTOR *d = AnglesOf(&m_chans[i].m_angles);
     PoseAngles q;
     int x, y, z;
 
@@ -554,7 +554,7 @@ void Anim::SetPose(Pose *t) {
       long vx, vy, vz;
 
       v.Set(e->m_x, e->m_y, e->m_z);
-      dv = Pos62(&m_chans[i].m_offset);
+      dv = PositionOf(&m_chans[i].m_offset);
       sv = &v;
       vx = sv->vx;
       vy = sv->vy;
@@ -702,7 +702,7 @@ void Anim::SetAnglesListed(Pose *t, int on, int *ids) {
 
 // An entry zeroed: its first value at its offset, the others through its
 // address
-static inline void ZeroEnt62(PosePosition *e) {
+static inline void ZeroPosition(PosePosition *e) {
   e->m_x = 0;
   e->m_y = 0;
   e->m_z = 0;
@@ -725,7 +725,7 @@ void Anim::EasePoseListed(Pose *t, int on, int *ids) {
     s8 direct;
 
     c = m_chans;
-    ZeroEnt62(&dent);
+    ZeroPosition(&dent);
     def.m_x = 0;
     def.m_y = 0;
     def.m_z = 0;
@@ -828,7 +828,7 @@ void Anim::SetModel(AnimModel *m) {
 
 // The rotation: the light matrix times m, column by column (each variable
 // reused as the original's registers are)
-static inline void Mul62(int *m) {
+static inline void LightRotation(int *m) {
   int a, b, c, d, e, f;
 
   a = m[0];
@@ -867,7 +867,7 @@ static inline void Mul62(int *m) {
 
 // The translation: v by the light matrix plus the background colour, in two
 // halves of 15 bits (the high one unscaled and shifted back by 3)
-static inline void Tr62(Vector3 *v) {
+static inline void LightTranslation(Vector3 *v) {
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -1100,8 +1100,8 @@ void Anim::DrawKind0(Matrix *m) {
       if ((fl & m_mask) != m_mask) {
         continue;
       }
-      Mul62((int *)c->m_mat);
-      Tr62((Vector3 *)&((int *)c->m_mat)[5]);
+      LightRotation((int *)c->m_mat);
+      LightTranslation((Vector3 *)&((int *)c->m_mat)[5]);
       f = c->m_part->m_faces;
       nf = c->m_part->m_faceCount;
       w0 = f->m_p01;
@@ -1293,12 +1293,12 @@ void Anim::DrawKind0(Matrix *m) {
 
         if (nf) {
           int n3 = nf & 0xFF;
-          Pt62 *v;
+          GtePoint *v;
           u8 *q;
           int x0, z0_;
 
           nf >>= 8;
-          v = (Pt62 *)pts + c->m_part->m_firstProj;
+          v = (GtePoint *)pts + c->m_part->m_firstProj;
           q = proj + c->m_part->m_firstProj * 8;
           x0 = v->m_x;
           z0_ = v->m_z;
@@ -1499,86 +1499,12 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
 // Five depths in the scratchpad's table, from a matrix's last row
-static inline void Tab63(s8 *t, int x) {
+static inline void DepthSteps(s8 *t, int x) {
   t[0] = x * 2;
   t[1] = x;
   t[2] = 0;
   t[3] = -x;
   t[4] = -x * 2;
-}
-
-// The rotation: the light matrix times m, column by column (each variable
-// reused as the original's registers are)
-static inline void Mul63(int *m) {
-  int a, b, c, d, e, f;
-
-  a = m[0];
-  b = m[1];
-  c = m[3];
-  GTE_MTC2(a, 9);
-  GTE_MTC2(b >> 16, 10);
-  GTE_MTC2(c, 11);
-  a = (u32)a >> 16;
-  c = (u32)c >> 16;
-  GTE_MVMVA_B(1, 1, 3, 3, 0);
-  d = m[2];
-  GTE_MTC2(c, 1);
-  a |= d << 16;
-  GTE_MTC2(a, 0);
-  GTE_MFC2(a, 9);
-  GTE_MFC2(c, 10);
-  GTE_MFC2(e, 11);
-  GTE_MVMVA_B(1, 1, 0, 3, 0);
-  d = (b & 0xFFFF) | (d & 0xFFFF0000);
-  GTE_MTC2(d, 2);
-  GTE_LWC2(3, 16, m);
-  GTE_MFC2(b, 9);
-  GTE_MFC2(d, 10);
-  GTE_MFC2(f, 11);
-  GTE_MVMVA_B(1, 1, 1, 3, 0);
-  GTE_CTC2((a & 0xFFFF) | (b << 16), 0);
-  GTE_CTC2((e & 0xFFFF) | (f << 16), 3);
-  GTE_MFC2(a, 9);
-  GTE_MFC2(b, 10);
-  GTE_CTC2((a & 0xFFFF) | (c << 16), 1);
-  GTE_MFC2(a, 11);
-  GTE_CTC2((d & 0xFFFF) | (b << 16), 2);
-  GTE_CTC2(a, 4);
-}
-
-// The translation: v by the light matrix plus the background colour, in two
-// halves of 15 bits (the high one unscaled and shifted back by 3)
-static inline void Tr63(Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-  int xh, yh, zh;
-
-  SPLIT_HALVES(x, xh);
-  SPLIT_HALVES(y, yh);
-  SPLIT_HALVES(z, zh);
-  GTE_MTC2(xh, 9);
-  GTE_MTC2(yh, 10);
-  GTE_MTC2(zh, 11);
-  GTE_MVMVA(0, 1, 3, 3, 0);
-  GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
-  GTE_MTC2(z, 1);
-  GTE_MFC2(xh, 25);
-  GTE_MFC2(yh, 26);
-  GTE_MFC2(zh, 27);
-  GTE_MVMVA_B(1, 1, 0, 1, 0);
-  xh <<= 3;
-  yh <<= 3;
-  zh <<= 3;
-  GTE_MFC2(x, 25);
-  GTE_MFC2(y, 26);
-  GTE_MFC2(z, 27);
-  x += xh;
-  y += yh;
-  z += zh;
-  GTE_CTC2(x, 5);
-  GTE_CTC2(y, 6);
-  GTE_CTC2(z, 7);
 }
 
 /* gAnimDrawByKind[1]: a kind 1 model in its flat colour (chunk_38's
@@ -1747,14 +1673,14 @@ void Anim::DrawKind1(Matrix *m) {
           goto faces;
         }
         cm = (int *)c->m_mat;
-        Mul63(cm);
-        Tr63((Vector3 *)&cm[5]);
+        LightRotation(cm);
+        LightTranslation((Vector3 *)&cm[5]);
         GTE_CFC2(fl, 3);
         fl = (fl << 16) >> 23;
-        Tab63((s8 *)0x1F8003D0, fl);
+        DepthSteps((s8 *)0x1F8003D0, fl);
         GTE_CFC2(fl, 4);
         fl >>= 7;
-        Tab63((s8 *)0x1F8003D5, fl);
+        DepthSteps((s8 *)0x1F8003D5, fl);
         {
           AnimPart *pt = c->m_part;
 
@@ -1817,9 +1743,9 @@ void Anim::DrawKind1(Matrix *m) {
           int x;
 
           x = (short)cm[6] >> 7;
-          Tab63((s8 *)0x1F8003D0, x);
+          DepthSteps((s8 *)0x1F8003D0, x);
           x = (short)cm[8] >> 7;
-          Tab63((s8 *)0x1F8003D5, x);
+          DepthSteps((s8 *)0x1F8003D5, x);
         }
         g++;
       }
@@ -1966,10 +1892,10 @@ void Anim::DrawKind1(Matrix *m) {
  * (spad + 0x3DC) the variable takes a saved register. Inlined, the argument
  * is replaced by the constant itself and the address stays a constant (lui
  * and lw, or sw through $at), as the original's. */
-static inline int Lw63(int *p) { return *p; }
-static inline int Lh63(short *p) { return *p; }
-static inline u16 Lhu63(u16 *p) { return *p; }
-static inline void Sh63(short *p, int v) { *p = v; }
+static inline int LoadWord(int *p) { return *p; }
+static inline int LoadHalf(short *p) { return *p; }
+static inline u16 LoadHalfU(u16 *p) { return *p; }
+static inline void StoreHalf(short *p, int v) { *p = v; }
 
 void Anim::DrawKind1Lit(Matrix *m0) {
   register Matrix *m asm("$20") = m0; // the original's $s4 (pin)
@@ -2130,11 +2056,11 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         GTE_CTC2(m->t[0], 13);
         GTE_CTC2(m->t[1], 14);
         GTE_CTC2(m->t[2], 15);
-        Mul63(cm);
-        Tr63((Vector3 *)&cm[5]);
-        GTE_CTC2(Lw63((int *)0x1F8003DC), 16);
-        GTE_CTC2(Lw63((int *)0x1F8003E0), 17);
-        GTE_CTC2(Lw63((int *)0x1F8003E4), 18);
+        LightRotation(cm);
+        LightTranslation((Vector3 *)&cm[5]);
+        GTE_CTC2(LoadWord((int *)0x1F8003DC), 16);
+        GTE_CTC2(LoadWord((int *)0x1F8003E0), 17);
+        GTE_CTC2(LoadWord((int *)0x1F8003E4), 18);
         GTE_CTC2(0, 19);
         GTE_CTC2(0, 20);
         {
@@ -2153,8 +2079,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           GTE_MTC2(x, 9);
           GTE_MTC2(y, 10);
           GTE_MTC2(z, 11);
-          Sh63((short *)0x1F8003D0, u);
-          Sh63((short *)0x1F8003D6, v);
+          StoreHalf((short *)0x1F8003D0, u);
+          StoreHalf((short *)0x1F8003D6, v);
           GTE_MVMVA_B(1, 2, 3, 3, 0);
           x = (short)((u16 *)cm)[2];
           y = (short)((u16 *)cm)[5];
@@ -2164,26 +2090,26 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           GTE_MTC2(x, 9);
           GTE_MTC2(y, 10);
           GTE_MTC2(z, 11);
-          Sh63((short *)0x1F8003D2, u);
-          Sh63((short *)0x1F8003D8, v);
+          StoreHalf((short *)0x1F8003D2, u);
+          StoreHalf((short *)0x1F8003D8, v);
           GTE_MVMVA_B(1, 2, 3, 3, 0);
           GTE_MFC2(u, 9);
           GTE_MFC2(v, 10);
-          Sh63((short *)0x1F8003D4, u);
-          Sh63((short *)0x1F8003DA, v);
+          StoreHalf((short *)0x1F8003D4, u);
+          StoreHalf((short *)0x1F8003DA, v);
         }
-        GTE_CTC2(Lw63((int *)0x1F8003D0), 16);
-        GTE_CTC2(Lw63((int *)0x1F8003D4), 17);
-        GTE_CTC2(Lw63((int *)0x1F8003D8), 18);
-        GTE_CTC2(Lhu63((u16 *)0x1F8003E8), 13);
-        GTE_CTC2(Lhu63((u16 *)0x1F8003EA), 14);
+        GTE_CTC2(LoadWord((int *)0x1F8003D0), 16);
+        GTE_CTC2(LoadWord((int *)0x1F8003D4), 17);
+        GTE_CTC2(LoadWord((int *)0x1F8003D8), 18);
+        GTE_CTC2(LoadHalfU((u16 *)0x1F8003E8), 13);
+        GTE_CTC2(LoadHalfU((u16 *)0x1F8003EA), 14);
         GTE_CTC2(0, 15);
         GTE_CFC2(fl, 3);
         fl = (fl << 16) >> 23;
-        Tab63((s8 *)0x1F8003D0, fl);
+        DepthSteps((s8 *)0x1F8003D0, fl);
         GTE_CFC2(fl, 4);
         fl >>= 7;
-        Tab63((s8 *)0x1F8003D5, fl);
+        DepthSteps((s8 *)0x1F8003D5, fl);
         n = c->m_part->m_pointCount;
         if (n) {
           u32 *nv = nrms + c->m_part->m_firstPoint;
@@ -2241,9 +2167,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           int x;
 
           x = (short)cm[6] >> 7;
-          Tab63((s8 *)0x1F8003D0, x);
+          DepthSteps((s8 *)0x1F8003D0, x);
           x = (short)cm[8] >> 7;
-          Tab63((s8 *)0x1F8003D5, x);
+          DepthSteps((s8 *)0x1F8003D5, x);
         }
         g++;
       }
@@ -2291,8 +2217,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           if (semi) {
             q2 = p + 8;
           }
-          p[1] = Lw63((int *)0x1F8003F8);
-          q2[1] = Lw63((int *)0x1F8003F0);
+          p[1] = LoadWord((int *)0x1F8003F8);
+          q2[1] = LoadWord((int *)0x1F8003F0);
           GTE_MFC2(ms, 24);
           if (ms <= 0) {
             continue;
@@ -2319,8 +2245,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
             ((short *)p)[14] = c2;
           }
           {
-            int u0 = Lh63((short *)0x1F8003EC);
-            int u1 = Lh63((short *)0x1F8003EE);
+            int u0 = LoadHalf((short *)0x1F8003EC);
+            int u1 = LoadHalf((short *)0x1F8003EE);
 
             ((short *)p)[7] = u0;
             ((short *)p)[11] = u1;
@@ -2356,8 +2282,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           vd = sp + i3;
           GTE_LWC2(13, 0, vd);
           GTE_CMD("nclip");
-          p[1] = Lw63((int *)0x1F8003FC);
-          q2[1] = Lw63((int *)0x1F8003F4);
+          p[1] = LoadWord((int *)0x1F8003FC);
+          q2[1] = LoadWord((int *)0x1F8003F4);
           if (ms <= 0) {
             int ms2;
 
@@ -2389,8 +2315,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           GTE_SWC2(13, 24, q);
           GTE_SWC2(13, 24, q2);
           {
-            int u0 = Lh63((short *)0x1F8003EC);
-            int u1 = Lh63((short *)0x1F8003EE);
+            int u0 = LoadHalf((short *)0x1F8003EC);
+            int u1 = LoadHalf((short *)0x1F8003EE);
 
             ((short *)p)[7] = u0;
             ((short *)p)[11] = u1;
@@ -2584,7 +2510,7 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
  * matrix from its part (or its own at 0x10), placed by its parent's. */
 // A part's rotation: the four loads first, then the three sums (the scratch
 // matrix's address computed at each use, as the inline's)
-static inline void Rot64(Matrix *t, AnimChannel *c) {
+static inline void PartRotation(Matrix *t, AnimChannel *c) {
   int ax = c->m_angles.vx;
   AnimPart *p = (AnimPart *)c->m_part;
   int ay = c->m_angles.vy;
@@ -2638,7 +2564,7 @@ void Anim::PoseMatrices(Matrix *root) {
         if (f & 0x400) {
           out = (Matrix *)c->m_mat;
         } else {
-          Rot64(&t, c);
+          PartRotation(&t, c);
           out = &t;
         }
         p = (AnimPart *)c->m_part;
@@ -3299,7 +3225,7 @@ void AnimList::Update(int a) {
 /* Each object on: posed under the eye's matrix, then drawn through its
  * pointer to member. */
 // a - b, all six loads first
-static inline void VecSub64(Vector3 *d, Vector3 *a, Vector3 *b) {
+static inline void VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   long ax = a->vx;
   long ay = a->vy;
   long az = a->vz;
@@ -3330,7 +3256,7 @@ void AnimList::Draw(Camera *e) {
       po = &out;
       e->m_view.Mul(&m, po);
       mt = (Vector3 *)m.t;
-      VecSub64(&d, mt, (Vector3 *)e->m_view.t);
+      VecDiff(&d, mt, (Vector3 *)e->m_view.t);
       d.RotateGte((Vector3 *)out.t);
       ((Anim *)o)->PoseMatrices(po);
       (o->*o->m_draw)(0);

@@ -700,7 +700,7 @@ a call, and GCC then writes the function out once per file, local, after
 every other function (in the reverse order of their bodies): the original's
 copies, at their addresses. The copies keep the function's name (local
 symbols, one per file). One is still written by hand: raceplaces.cpp's
-`MatRotationSV_37`, whose one caller is in racestep.cpp, another object here
+`MatRotationSVCopy`, whose one caller is in racestep.cpp, another object here
 but the same original file.
 
 Copies also show where one original file ends and the next begins. A
@@ -759,20 +759,20 @@ a pointer casts it at the call.
 The types still defined in a source file are its own, each with a comment
 saying why it stays (#99): the layout of data only that file defines and
 reads (raceslots.cpp's `TrackMemBudget`, main.cpp's `PadLayout`,
-bikesound.cpp's `Smp46`/`Set46`, cardpages.cpp's `GameModeName`,
+bikesound.cpp's `SampleList`/`BikeSoundSet`, cardpages.cpp's `GameModeName`,
 racebikes.cpp's `AnimChannelList`, dashboard.cpp's `MapMarker`, raceplaces.cpp's
-`Tab36_5`), a function's own state passed between that file's functions
-(frustum.cpp's `Span06`, `Cursor06`, `Hist04`; traffic.cpp's `Cand48`), or a
+`MusicTable`), a function's own state passed between that file's functions
+(frustum.cpp's `TriSpan`, `RunCursor`, `FacePair`; traffic.cpp's `LaneCandidate`), or a
 codegen helper: a wrapper copied as one block (`SdfClassList`, `Chars`,
-`Names26`, `Name37`, `Name38`, `Root66`, `CdSector`, `Str4`), a word stored
-unaligned (`UInt55`, `UInt57`, `Packed56`), a scalar read as a struct's field
-so GCC doesn't keep its value (`Word26`, `Box48`, `Area58`, `PN58`), a header
+`PageNames`, `ItemNameCopy`, `Name38`, `Root66`, `CdSector`, `Str4`), a word stored
+unaligned (`PackedUInt`, `PackedInt`, `PackedWord`), a scalar read as a struct's field
+so GCC doesn't keep its value (`IntWord`, `GameTimeBox`, `Area58`, `PN58`), a header
 type read as words or bitfields the way the original loads it (`SkidSprite`,
-`Line72`, `Pt62`, `Flags45`, rider.cpp's `Joint08`, `JointPos08`, `SVec08`),
-a local whose type gives the original's stack layout (`Col56`, `Vec4_48`),
+`Line72`, `GtePoint`, `Flags45`, rider.cpp's `PoseAngleBits`, `PosePositions`, `ShortVec`),
+a local whose type gives the original's stack layout (`ShadowColour`, `Vec4Padded`),
 the word past skidmark.h's pool that one function counts into
 (`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
-original's calls (`P31`, `Zero26`,
+original's calls (`P31`, `ZeroInt`,
 `Pod12`, `Ctor12`, `Ctor16`).
 
 A few globals no header declares yet are read by two or more files, each with
@@ -795,7 +795,7 @@ header (the older chunks still have many, each with its comment):
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | menupages.cpp, cardpages.cpp | `gCheatSeqs_def`, `gDefaultLanguage_def` | tables defined under a second name, read by the file through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files); menupages has no -G for it ("Small data") |
-| scene.cpp | `gSceneKeyTaken_22` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
+| scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
 | memcard_requests.cpp | `D_800B7BFC_r` | `"%d %d\n"` read through an unsized second name: read as its own 8-byte array, GCC addresses it from `.rodata` and `CardUpdate`'s literals after it move 8 bytes on |
 | chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunner::RunMessages`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
@@ -1031,7 +1031,7 @@ from growing; config/asm_count.txt holds main's.
   - render.cpp's `.include "clip_polygon_plane.s"`.
 - **Divides whose moves the original schedules apart:**
   - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
-    TimeSplit), strutil.cpp's `DIV74`, racebikes.cpp's `DIV39` and
+    TimeSplit), strutil.cpp's `DIV`, racebikes.cpp's `DIV` and
     mulshift.h's `DIVU`/`MULTU`/`MFHI` (MathDiv64).
   - A constant divisor in C becomes a reciprocal multiply.
   - A variable divisor gives a real `divu`, but GCC 2.91's cc1plus emits the

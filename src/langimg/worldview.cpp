@@ -407,7 +407,7 @@ void WorldView::ReleaseOld() {
  */
 
 // An item taken from the pool and put at the head of its list, or 0
-static inline WorldViewSector *Take60(NodePool *p) {
+static inline WorldViewSector *TakeSector(NodePool *p) {
   WorldViewSector *n;
 
   if (!p->m_freeCount) {
@@ -423,7 +423,7 @@ static inline WorldViewSector *Take60(NodePool *p) {
   return n;
 }
 
-// A sprite's node taken from the holder's pool (Take60) and filled from the
+// A sprite's node taken from the holder's pool (TakeSector) and filled from the
 // game's table, then its frame set. Global CSE's PRE copies the test's load
 // of h->m_00 for the last read; the second CSE pass (after loop) takes that
 // copy out again.
@@ -444,7 +444,7 @@ void WorldView::AddSector(WorldCell *w, int f) {
     }
     e = &tbl[w->m_sector];
     if (!e->m_views[m_index]) {
-      n = Take60(&m_sectors);
+      n = TakeSector(&m_sectors);
       if (!n) {
         return;
       }
@@ -480,7 +480,7 @@ void WorldView::AddSector(WorldCell *w, int f) {
 /* chunk_60 from WorldView::MakePackets on, cut after WorldView::AddSector
  * (chunk_60b) (docs/matching/issue-61-langimg-chunk60.md). */
 
-static inline WorldPiece *Take60(PiecePool *l) {
+static inline WorldPiece *TakeSector(PiecePool *l) {
   if (l->m_nfree == 0) {
     return 0;
   }
@@ -532,7 +532,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2;
 
-      p = Take60(&m_flat);
+      p = TakeSector(&m_flat);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -582,7 +582,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2, u3;
 
-      p = Take60(&m_flat);
+      p = TakeSector(&m_flat);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -635,7 +635,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2;
 
-      p = Take60(&m_shaded);
+      p = TakeSector(&m_shaded);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -690,7 +690,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       u32 u0, u1;
       u16 u2, u3;
 
-      p = Take60(&m_shaded);
+      p = TakeSector(&m_shaded);
       pk = p->m_packet;
       if (!p) {
         fail = 1;
@@ -777,7 +777,7 @@ void WorldView::BuildPending() {
 }
 
 // A value split in 15-bit halves, its sign on both. A macro: as an inline
-// function taking x and hi by reference, Rot60's code changes.
+// function taking x and hi by reference, RotateSplit's code changes.
 #define SPLIT_HALVES(x, hi)                                                    \
   do {                                                                         \
     if (x < 0) {                                                               \
@@ -792,7 +792,7 @@ void WorldView::BuildPending() {
 
 // v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
 // one unscaled and shifted back by 3) for the precision
-static inline void Rot60(Vector3 *v, Vector3 *d) {
+static inline void RotateSplit(Vector3 *v, Vector3 *d) {
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -835,7 +835,7 @@ void WorldView::PlacePoints() {
     Vector3 t = s->m_pos - gCamera->m_pos;
     u.Set(t);
     u >>= 5;
-    Rot60(&u, &s->m_view);
+    RotateSplit(&u, &s->m_view);
   }
 }
 

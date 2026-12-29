@@ -541,7 +541,7 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
 
 /* The screens laid out: all reset, the edges' set, then the rows by the mode
  * (from the arguments: a row, two sizes). */
-// `h - (x + 8)` goes through Sub59: written in place, fold makes it `(h - 8) -
+// `h - (x + 8)` goes through Minus: written in place, fold makes it `(h - 8) -
 // x`, where the original subtracts an `x + 8` that loop.c hoists before each
 // row's loop. Each case declares its own `first`, `rowfirst` and `prev`
 // (shared, they were one pseudo each across cases, in saved registers). Mode
@@ -550,7 +550,7 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
 // local it was a global pseudo in $v0). The rows clear `prev` and `rowfirst` at
 // their top. The case labels of modes 1 and 2 are the original's jump table's
 // (the parked C had them swapped).
-static inline int Sub59(int a, int b) { return a - b; }
+static inline int Minus(int a, int b) { return a - b; }
 
 int ScreenList::SetLayout(int force, int mode, va_list ap) {
   int r = 0;
@@ -638,11 +638,11 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           if (i < 2) {
             t->SetMarginBottom(8);
             t->SetBelow(0, 0);
-            t->SetY((Sub59(m_h, x + 8)) << 16);
+            t->SetY((Minus(m_h, x + 8)) << 16);
           } else if (i == 2) {
             t->SetMarginBottom(0);
             t->SetBelow(rowfirst, 0);
-            t->SetY((Sub59(m_h, x + 8) - y) << 16);
+            t->SetY((Minus(m_h, x + 8) - y) << 16);
           } else if ((unsigned)(i - 3) < 3) {
             t->SetMarginTop(8);
             t->SetAbove(0, 0);
@@ -692,7 +692,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           if (i < 2) {
             if (row == 1) {
               t->SetMarginBottom(8);
-              t->SetY((Sub59(m_h, x + 8)) << 16);
+              t->SetY((Minus(m_h, x + 8)) << 16);
               t->SetHeight((x + 8) << 16);
             } else {
               t->SetMarginBottom(0);
@@ -704,7 +704,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
             if (row == 0) {
               t->SetY((m_h / 2 - x - y) << 16);
             } else {
-              t->SetY((Sub59(m_h, x + 8) - y) << 16);
+              t->SetY((Minus(m_h, x + 8) - y) << 16);
             }
             t->SetMarginBottom(0);
             t->SetBelow(rowfirst, 0);
@@ -773,11 +773,11 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
         if (i < 2) {
           t->SetMarginBottom(8);
           t->SetBelow(0, 0);
-          t->SetY((Sub59(m_h, x + 8)) << 16);
+          t->SetY((Minus(m_h, x + 8)) << 16);
         } else if (i == two) {
           t->SetMarginBottom(0);
           t->SetBelow(rowfirst, 0);
-          t->SetY((Sub59(m_h, x + 8) - y) << 16);
+          t->SetY((Minus(m_h, x + 8) - y) << 16);
         } else if ((unsigned)(i - 3) < 3) {
           t->SetMarginTop(8);
           t->SetAbove(0, 0);

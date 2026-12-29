@@ -47,7 +47,7 @@ char gMr3ReplayClasTourName[] = "Replay_ClasTour";
 char gMr3ReplayReplayName[] = "Replay_Replay";
 
 // How many bikes are in the race
-static inline int CountIn34(Race *r) {
+static inline int CountBikes(Race *r) {
   int n = 0;
   RaceEntry *first = r->m_entries;
   RaceEntry *p = &r->m_entries[4];
@@ -63,7 +63,7 @@ static inline int CountIn34(Race *r) {
 // How many players are in the race. The 1 set first, in a local of its own: the
 // loop's hoisted copy of it then goes ahead of n = 0, as the original's (both
 // of CModuleMr3::RaceOver's counts; group D34b)
-static inline int CountPlayers34(Race *r) {
+static inline int CountPlayers(Race *r) {
   int one = 1;
   int n = 0;
   RaceEntry *first = r->m_entries;
@@ -87,7 +87,7 @@ static inline int CountPlayers34(Race *r) {
 // the m_F4 loop's -1 also goes into its entry test's delay slot, as the
 // original's ($a2 is no longer live at the branch's target).
 // A record's fields, copied one by one
-static inline void PosCopy34(Record *d, Record *w) {
+static inline void RecordCopy(Record *d, Record *w) {
   register Record *s asm("$6") = w;
 
   OPAQUE(s);
@@ -106,7 +106,7 @@ static inline void PosCopy34(Record *d, Record *w) {
 }
 
 // A time added to, kept under 0x36EE7F
-static inline void AddTime34(u32 *p, u32 dt) {
+static inline void AddTime(u32 *p, u32 dt) {
   u32 t = *p + dt;
 
   if (t <= 0x36EE7E) {
@@ -182,7 +182,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
 // The race's end: lap times and records saved, the champion's bonus times and
 // flags, then the results menu set up. Matched by groups X1 to D34b
 // (docs/matching/issue-35-langimg-chunk34.md); the workarounds are the asm
-// aliases above and in PosCopy34, its two pins and OPAQUE, and one CLOBBER_REG
+// aliases above and in RecordCopy, its two pins and OPAQUE, and one CLOBBER_REG
 // in the champion block.
 void CModuleMr3::RaceOver() {
   int ok;
@@ -205,7 +205,7 @@ void CModuleMr3::RaceOver() {
     RecordTable *rec;
 
     ok = 0;
-    if (CountPlayers34(m_race) > 0) {
+    if (CountPlayers(m_race) > 0) {
       int k;
 
       ok = 1;
@@ -255,7 +255,7 @@ void CModuleMr3::RaceOver() {
       } while (--j >= 0);
     }
     if (m_race->m_record) {
-      for (i = CountPlayers34(m_race) - 1; i >= 0; i--) {
+      for (i = CountPlayers(m_race) - 1; i >= 0; i--) {
         RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[i]);
 
         if (b->m_flagBytes[1] == 3) {
@@ -324,7 +324,7 @@ void CModuleMr3::RaceOver() {
     {
       int j;
 
-      for (j = CountIn34(m_race) - 1; j >= 0; j--) {
+      for (j = CountBikes(m_race) - 1; j >= 0; j--) {
         RaceEntry *b = RaceGetEntry(m_race, j);
 
         if (b && b->m_lap < 8) {
@@ -334,7 +334,7 @@ void CModuleMr3::RaceOver() {
     }
     rec = m_race->m_record;
     if (rec) {
-      PosCopy34((Record *)m_race->m_bestLap, &rec->m_one);
+      RecordCopy((Record *)m_race->m_bestLap, &rec->m_one);
     } else {
       ((Record *)m_race->m_bestLap)->Clear();
     }
@@ -382,7 +382,7 @@ void CModuleMr3::RaceOver() {
           i = 1;
           m_script->Set(0, 0, 3000, 0, 0);
         } else if (!(m_race->m_mode & 0x3D)) {
-          int n = CountIn34(m_race);
+          int n = CountBikes(m_race);
 
           i = 1;
           if (n >= 2 && !gRaceVarFinalPosition) {
@@ -461,7 +461,7 @@ void CModuleMr3::RaceOver() {
           }
           f = m_gameMenu->m_keys.Find(3);
           if (f) {
-            f->m_bits.m_e = CountIn34(m_race) >= 2;
+            f->m_bits.m_e = CountBikes(m_race) >= 2;
           }
           f = m_gameMenu->m_keys.Find(5);
           if (f) {
@@ -606,7 +606,7 @@ int CModuleMr3::EntryAddTime(int k) {
     u32 dt = gTimerRawMs;
     u32 *p;
 
-    AddTime34(&b->m_time, dt);
+    AddTime(&b->m_time, dt);
     p = 0;
     if (b->m_lap == -1 && m_race->m_settings->m_lapZeroFromStart) {
       p = &m_race->m_lapTimes[k][0];
@@ -614,7 +614,7 @@ int CModuleMr3::EntryAddTime(int k) {
       p = &m_race->m_lapTimes[k][b->m_lap];
     }
     if (p) {
-      AddTime34(p, dt);
+      AddTime(p, dt);
     }
     if (gGameDemo && gGameDemoTime < m_race->m_clock) {
       b->SetMode(3);

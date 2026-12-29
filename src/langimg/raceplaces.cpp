@@ -193,7 +193,7 @@ int CModuleMr3::CountdownUpdate() { return 1; }
 extern "C" {
 // Five words, the demos' music tables (gMusicRoadDemo, gMusicOffRoadDemo:
 // the race's three, then two more), copied as a block; only this file has them
-struct Tab36_5 {
+struct MusicTable {
   int m_music[5];
 };
 
@@ -223,15 +223,15 @@ extern int gRaceMusic; // the race's music track, by the track's class
 extern TrackClassTable gMusicReplay;
 extern TrackClassTable gMusicRoad;
 extern TrackClassTable gMusicOffRoad;
-extern Tab36_5 gMusicRoadDemo;
-extern Tab36_5 gMusicOffRoadDemo;
+extern MusicTable gMusicRoadDemo;
+extern MusicTable gMusicOffRoadDemo;
 extern int gSlipstreamImage3;
 extern short gProgressGauge[4];
 void MapMarkersReset(CModuleMr3 *o);
 }
 
 // How many bikes are in the race
-static inline int InRace36(Race *r) {
+static inline int CountInRace(Race *r) {
   int n = 0;
   RaceEntry *b;
 
@@ -248,7 +248,7 @@ static inline int InRace36(Race *r) {
 }
 // How many bikes of a kind are in the race, the end pointer set before the
 // walk's start as the original's
-static inline int OfKind36e(Race *r, int kind) {
+static inline int CountOfKind(Race *r, int kind) {
   int n = 0;
   RaceEntry *b;
   RaceEntry *e = r->m_entries;
@@ -346,7 +346,7 @@ void CModuleMr3::RaceReset() {
              14, 0, 1, 1);
       l->Add(1, m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName), 0, 5000, -1,
              1, 0, 1);
-      if (InRace36(m_race) >= 2 || (m_race->m_mode & 0x102)) {
+      if (CountInRace(m_race) >= 2 || (m_race->m_mode & 0x102)) {
         l->Add(3, m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName), 0, 20000,
                15, 0, 1, 1);
       }
@@ -399,8 +399,8 @@ void CModuleMr3::RaceReset() {
       int kind = gTrackList->m_tracks[gGameTrack].m_class;
       TrackClassTable a = gMusicRoad;
       TrackClassTable b = gMusicOffRoad;
-      Tab36_5 c = gMusicRoadDemo;
-      Tab36_5 d = gMusicOffRoadDemo;
+      MusicTable c = gMusicRoadDemo;
+      MusicTable d = gMusicOffRoadDemo;
       TrackClassTable e = gMusicReplay;
 
       if (gGameDemo) {
@@ -527,7 +527,7 @@ void CModuleMr3::RaceReset() {
       int n;
       int a[5];
 
-      n = OfKind36e(m_race, 1) + OfKind36e(m_race, 2);
+      n = CountOfKind(m_race, 1) + CountOfKind(m_race, 2);
       for (i = 4; i != 0; i--) {
         a[i] = -1;
       }
@@ -547,7 +547,7 @@ void CModuleMr3::RaceReset() {
           ResetEntry(b, k, i);
         }
       }
-      n = OfKind36e(m_race, 3);
+      n = CountOfKind(m_race, 3);
       for (i = 0; i < n; i++) {
         int k = m_race->m_kind3Entries[i];
 
@@ -695,8 +695,8 @@ char gMr3ScoreChampName[] = "Score_Champ";
 TrackClassTable gMusicReplay = {{1, 6, 7}};
 TrackClassTable gMusicRoad = {{4, 10, 12}};
 TrackClassTable gMusicOffRoad = {{13, 20, 21}};
-Tab36_5 gMusicRoadDemo = {{4, 10, 12, 8, 9}};
-Tab36_5 gMusicOffRoadDemo = {{13, 20, 21, 2, 5}};
+MusicTable gMusicRoadDemo = {{4, 10, 12, 8, 9}};
+MusicTable gMusicOffRoadDemo = {{13, 20, 21, 2, 5}};
 char gMr3DemoText[] = "DEMO";
 // chunk_37's CModuleMr3::PlaceOnGrid copies it
 char gMr3MotoXItem[] = "n_motoX";
@@ -706,7 +706,7 @@ char gMr3MotoXItem[] = "n_motoX";
 extern "C" {
 // gMr3MotoXItem's eight bytes, copied as a block (CModuleMr3::PlaceOnGrid);
 // only this file copies them so
-struct Name37 {
+struct ItemNameCopy {
   int m_00; // no use as a field (only its place in the struct)
   int m_04; // no use as a field (only its place in the struct)
 };
@@ -758,7 +758,7 @@ void CModuleMr3::StoreEntryOrder() {
 
 // A matrix copied as three groups of words, each group loaded before it is
 // stored: the rotation in 3 and 2 words, the translation in 3
-static inline void MatCopy37(Matrix *d, Matrix *s) {
+static inline void MatCopyGrouped(Matrix *d, Matrix *s) {
   int *dw = (int *)d;
   int *sw = (int *)s;
 
@@ -854,12 +854,12 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
 
   if (b->m_flags & 1) {
     name[0] = 0;
-    *(Name37 *)name = *(Name37 *)D_800C6AB0_37;
+    *(ItemNameCopy *)name = *(ItemNameCopy *)D_800C6AB0_37;
     name[6] = k + '0';
     name[7] = 0;
     f = (MotoBase *)((CobjetList *)m_objects)->Find(name, 7);
     if (f) {
-      MatCopy37(s->m_matp, f->m_matp);
+      MatCopyGrouped(s->m_matp, f->m_matp);
     }
   }
   s->m_pos.Set(*((Vector3 *)s->m_matp->t));
@@ -1108,7 +1108,7 @@ void Mr3StaticInit(void) {
  * out: its one caller is racestep.cpp's (its own object here, the original's
  * file from there to this one being several), so no call in this object makes
  * GCC write it (vecmath_late.h). */
-extern "C" void MatRotationSV_37(Matrix *m, SVECTOR *r) {
+extern "C" void MatRotationSVCopy(Matrix *m, SVECTOR *r) {
   m->RotationXYZ(r->vx, r->vy, r->vz);
 }
 

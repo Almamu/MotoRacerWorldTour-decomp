@@ -368,14 +368,14 @@ u16 gRandomFractionNext = 0;
 // is one la into $s4, as the original's
 extern short gRandomFractionsSmall __asm__("gRandomFractions");
 
-static inline int Rand06(void) {
+static inline int RandomFraction(void) {
   return (&gRandomFractionsSmall)[(u8)gRandomFractionNext++];
 }
 
-static inline void Spread06(Vector3 *v, short k) {
-  int x = (Rand06() * k >> 12) - k / 2;
-  int y = (Rand06() * k >> 12) - k / 2;
-  int z = (Rand06() * k >> 12) - k / 2;
+static inline void RandomSpread(Vector3 *v, short k) {
+  int x = (RandomFraction() * k >> 12) - k / 2;
+  int y = (RandomFraction() * k >> 12) - k / 2;
+  int z = (RandomFraction() * k >> 12) - k / 2;
 
   v->vx = x;
   v->vy = y;
@@ -386,7 +386,7 @@ static inline void Spread06(Vector3 *v, short k) {
 // D57): set once, the six loads and three subtractions were births sched1
 // raised to just above their uses, between the stores; set twice they stay
 // above them, all six loads first, as the original
-static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
+static inline void VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   int x = a->vx;
   int y = a->vy;
   int z = a->vz;
@@ -406,7 +406,7 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
 // result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
 // delay slot, can take $v0 as the original's (local alloc stretches a life an
 // insn past its end)
-static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
+static inline void VecSumInto(Vector3 *d, Vector3 *a, Vector3 *b) {
 
   Vector3 q = *a + *b;
   d->Set(q);
@@ -414,7 +414,7 @@ static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
 
 // Vector3::Copy with the first word read by the caller (Particles::Emit's
 // position, group D94)
-static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
+static inline void VecCopyWithX(Vector3 *d, int x, Vector3 *s) {
   d->vx = x;
   d->vy = s->vy;
   d->vz = s->vz;
@@ -423,7 +423,7 @@ static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
 // The copy's x pinned to $v1 (group D79): free, it took $v0 (local alloc's
 // first pick, ahead of y); pinned, y takes $v0, z $a1 and &pos $v1 after x
 // dies, as the original
-static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
+static inline void VecCopyPinned(Vector3 *d, Vector3 *s) {
   register int x asm("$3") = s->vx;
 
   d->vx = x;
@@ -448,7 +448,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   u32 t;
   int s;
 
-  VecSub06(&dir, to, from);
+  VecDiff(&dir, to, from);
   int step = pd->m_step;
   int len = dir.Length();
   if (len) {
@@ -458,7 +458,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   // one more reference for strength (no instruction): above pd in global alloc,
   // $s2
   KEEP_LIVE(strength);
-  VecCopyX06(&pos, from);
+  VecCopyPinned(&pos, from);
   {
     // three pseudos set once: sched1 puts each just above its use, below the
     // copy
@@ -507,11 +507,11 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       // (read after one, true_dependence ties it to it)
       dt = (gTimerFrameMs << 12) / 1000;
       k = m_next;
-      Spread06(&o, d->m_spread);
+      RandomSpread(&o, d->m_spread);
       p = (Particle *)(k * 96 + (int)this);
-      VecAddCopy06(&v, vel, &o);
+      VecSumInto(&v, vel, &o);
       v.MulShift(dt * d->m_speed, 24);
-      Spread06(&ow, d->m_posSpread);
+      RandomSpread(&ow, d->m_posSpread);
       {
 
         Vector3 q = ow + *pp;
@@ -524,14 +524,14 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
         p = (Particle *)((u8 *)p + 0x2584);
         p->m_def = d;
         p->m_sprite = m02;
-        VecCopyPX06(&p->m_pos, qx, &q);
+        VecCopyWithX(&p->m_pos, qx, &q);
         p->m_vel.Copy(v);
-        p->m_life =
-            d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
+        p->m_life = d->m_life[0] +
+                    (RandomFraction() * (d->m_life[1] - d->m_life[0]) >> 12);
         w.Set(q);
       }
-      p->m_scale =
-          d->m_scaleMin + (Rand06() * (d->m_scaleMax - d->m_scaleMin) >> 12);
+      p->m_scale = d->m_scaleMin +
+                   (RandomFraction() * (d->m_scaleMax - d->m_scaleMin) >> 12);
       p->m_colour = d->m_colour;
       p->m_fade = 0x40000 / p->m_life;
       {
@@ -647,7 +647,7 @@ void func_800200E4(void);
  * Lines (Particles::DrawStreaks) if m_streaks is set; the count drawn in
  * m_drawn.
  */
-static inline int OtZ07(int z, int lim, int len) {
+static inline int ClampOtZ(int z, int lim, int len) {
   if (z >= lim) {
     z = len - 6;
   }
@@ -897,10 +897,10 @@ void Particles::Draw() {
       }
     }
     GTE_MFC2(z, 7);
-    ADD_PRIM(ot + OtZ07(z, lim, len), p);
+    ADD_PRIM(ot + ClampOtZ(z, lim, len), p);
     p = q0;
     if (dbl) {
-      ADD_PRIM(ot + OtZ07(z, lim, len), p);
+      ADD_PRIM(ot + ClampOtZ(z, lim, len), p);
       p = q + 10;
     }
     n++;
@@ -1228,7 +1228,7 @@ void SkidMarks::FreeNode(int i) {
   }
 }
 
-static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
+static inline void VecFromAngles(Vector3 *d, SkidAngles *a) {
   int x = a->x;
   int y = a->y;
   int z = a->z;
@@ -1240,7 +1240,7 @@ static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
 
 /* A node's ends from a matrix and a width at a position; its slot's box
  * grown to them and its angles. */
-static inline void Rot07(Vector3 *v) { v->RotateGte(v); }
+static inline void RotateInPlace(Vector3 *v) { v->RotateGte(v); }
 
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it. */
@@ -1254,7 +1254,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   r.vy = 0;
   r.vz = 0;
   m->Rotate(&l, &l);
-  Rot07(&r);
+  RotateInPlace(&r);
   l += *pos;
   r += *pos;
   e.SetDiff(r, l);
@@ -1306,7 +1306,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     h.vx = hx;
     h.vy = hy;
     h.vz = hz;
-    VecFromAng07(&t, &m_marks[slot].m_normalAngles);
+    VecFromAngles(&t, &m_marks[slot].m_normalAngles);
     sv.SetShl(t, 7);
     q.Set(sv);
     q += h;
@@ -1749,7 +1749,8 @@ short gRandomFractions[256];
 Particles gParticles;
 
 /* The random table, made by its first user (through the small alias, as
- * Particles::Emit's Rand06: the loop's table address one la into $s0). */
+ * Particles::Emit's RandomFraction: the loop's table address one la into $s0).
+ */
 void RandomFractionsInit(void) {
   u32 i;
 

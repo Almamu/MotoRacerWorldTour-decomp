@@ -251,7 +251,7 @@ u32 Motor::Torque(int x) {
  * the bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
 
 // chunk_15's CobjetMotoHumain::SetFrameTime: the speed and its fractions
-static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
+static inline void SetFrameMs(CobjetMotoHumain *b, short v) {
   b->m_frameMs = v;
   b->m_dt = (b->m_frameMs << 12) / 1000;
   b->m_dt2 = (b->m_frameMs << 13) / 1000;
@@ -546,7 +546,7 @@ CobjetMotoHumain::~CobjetMotoHumain() {
  * position: its heading the matrix's z (4.26), its side and up from it. */
 
 // A turn about y by ang into m (its translation cleared)
-static inline void RotY09(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnY(Matrix *m, SVECTOR *r, int ang) {
   r->vx = 0;
   r->vy = ang;
   r->vz = 0;
@@ -555,7 +555,7 @@ static inline void RotY09(Matrix *m, SVECTOR *r, int ang) {
 }
 
 // A turn about x by ang into m (its translation cleared)
-static inline void RotX09(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnX(Matrix *m, SVECTOR *r, int ang) {
   r->vy = 0;
   r->vz = 0;
   r->vx = ang;
@@ -564,7 +564,7 @@ static inline void RotX09(Matrix *m, SVECTOR *r, int ang) {
 }
 
 // A turn about z by ang into m (its translation cleared)
-static inline void RotZ09(Matrix *m, SVECTOR *r, int ang) {
+static inline void TurnZ(Matrix *m, SVECTOR *r, int ang) {
   r->vx = 0;
   r->vy = 0;
   r->vz = ang;
@@ -574,7 +574,7 @@ static inline void RotZ09(Matrix *m, SVECTOR *r, int ang) {
 
 // The bike's matrix from its three angles: an inline function's locals, so
 // their addresses are computed anew for each call as in the original
-static inline void BikeMatrix09(CobjetMotoHumain *b) {
+static inline void MatrixOfAngles(CobjetMotoHumain *b) {
   Matrix a, m, my;
   SVECTOR ry;
   Matrix mx;
@@ -582,12 +582,12 @@ static inline void BikeMatrix09(CobjetMotoHumain *b) {
   Matrix mz;
   SVECTOR rz;
 
-  RotY09(&my, &ry, b->m_ry);
-  RotX09(&mx, &rx, b->m_rx);
+  TurnY(&my, &ry, b->m_ry);
+  TurnX(&mx, &rx, b->m_rx);
   my.Mul(&mx, &m);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)m.t);
   *m.Trans() += *((Vector3 *)my.t);
-  RotZ09(&mz, &rz, -b->m_rz);
+  TurnZ(&mz, &rz, -b->m_rz);
   m.Mul(&mz, &a);
   ((Vector3 *)mz.t)->RotateGte((Vector3 *)a.t);
   *((Vector3 *)a.t) += *m.Trans();
@@ -595,7 +595,7 @@ static inline void BikeMatrix09(CobjetMotoHumain *b) {
 }
 
 void CobjetMotoHumain::MatrixFromAngles() {
-  BikeMatrix09(this);
+  MatrixOfAngles(this);
   {
     Vector3 w, u;
 
@@ -724,7 +724,7 @@ void CobjetMotoHumain::Reset() {
   m_placedRearWheel.Zero();
   m_rearGroundY = 0;
   m_frontGroundY = 0;
-  SetSpeed09(this, 50);
+  SetFrameMs(this, 50);
   m_heat = 0x333;
   m_overheated = 0;
   m_sinceHit = 10000;
@@ -826,7 +826,7 @@ void CobjetMotoHumain::SaveWheelColl() {
 }
 
 // A matrix's z column, read into locals first
-static inline void MatColZ09(Vector3 *v, Matrix *m) {
+static inline void MatColumnZ(Vector3 *v, Matrix *m) {
   int x = m->m[0][2];
   int y = m->m[1][2];
   int z = m->m[2][2];
@@ -867,7 +867,7 @@ void CobjetMotoHumain::UpdateAngles() {
   same:
     if (m_spinTime > 500 || m_offRoad || m_speed < 0x1000 || ad >= 0x3334 ||
         m_wheelie) {
-      MatColZ09(&m_heading, &m_mat);
+      MatColumnZ(&m_heading, &m_mat);
       m_heading <<= 14;
     } else {
       int dx = m_pitch - m_lastPitch;
@@ -897,9 +897,9 @@ void CobjetMotoHumain::UpdateAngles() {
     m.RotationYXZ(&p.r);
     p.t.Zero();
     m.SetTrans(p.t);
-    MatColZ09(&m_heading, &m_mat);
+    MatColumnZ(&m_heading, &m_mat);
     m_heading <<= 14;
-    MatColZ09(&m_forward, &m);
+    MatColumnZ(&m_forward, &m);
     m_forward <<= 14;
   }
   if ((u8)(m_motorKind - 1) >= 2) {
@@ -1763,7 +1763,7 @@ void CobjetMotoHumain::EngineSpeedStep() {
 }
 
 /* The steering asked for, clamped to the top speed (0x118). */
-static inline void Steer10(CobjetMotoHumain *b) {
+static inline void ClampWheelSpeed(CobjetMotoHumain *b) {
   int v = b->ForwardSpeed(0);
   int max = b->m_topSpeed;
   int r;
@@ -1798,7 +1798,7 @@ void CobjetMotoHumain::GearboxStep() {
       goto done;
     }
     m_driveShare = e;
-    Steer10(this);
+    ClampWheelSpeed(this);
   } else if ((u32)(st - 3) < 2) {
     m_gear += m_shift;
     m_shift = 0;
@@ -1806,7 +1806,7 @@ void CobjetMotoHumain::GearboxStep() {
     m_sinceShift = 0;
     m_clutchIn = 0x1000;
     m_driveShare = 0x1000;
-    Steer10(this);
+    ClampWheelSpeed(this);
   } else {
     goto other;
   }
@@ -1884,7 +1884,7 @@ void CobjetMotoHumain::MatchEngineSpeed() {
 }
 
 /* x clamped to -l to l */
-static inline int Clamp10(int x, int l) {
+static inline int ClampAbs(int x, int l) {
   int r;
 
   if (x < -l) {
@@ -1984,7 +1984,7 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
         m_wheelSpeed = e;
         x = e;
       }
-      m_wheelSpeed = Clamp10(x, m_topSpeed);
+      m_wheelSpeed = ClampAbs(x, m_topSpeed);
     } else {
       m_wheelSpeed = WheelSpeedAt(m_engineSpeed);
     }
@@ -1992,7 +1992,7 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
     int e = ForwardSpeed(0);
 
     m_wheelSpeed = e;
-    m_wheelSpeed = Clamp10(e, m_topSpeed);
+    m_wheelSpeed = ClampAbs(e, m_topSpeed);
   }
 }
 
@@ -4364,7 +4364,7 @@ void CobjetMotoHumain::CrouchStep(int a, int c) {
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
 // Small values (within 1310) cut to 0
-static inline int DeadZone14(int x) { return x < -1310 ? x : x < 1311 ? 0 : x; }
+static inline int DeadZone(int x) { return x < -1310 ? x : x < 1311 ? 0 : x; }
 
 /* A landing's speed gained or lost, v (m/s in 4.12, below 0 lost), shown
  * on the bike's screen as "+n" in green or "-n" in red, in the units
@@ -4741,9 +4741,9 @@ done:
 void CobjetMotoHumain::UpdateSpeed() {
   Vector3 *v;
 
-  m_velocity.vx = DeadZone14(m_velocity.vx);
-  m_velocity.vy = DeadZone14(m_velocity.vy);
-  m_velocity.vz = DeadZone14(m_velocity.vz);
+  m_velocity.vx = DeadZone(m_velocity.vx);
+  m_velocity.vy = DeadZone(m_velocity.vy);
+  m_velocity.vz = DeadZone(m_velocity.vz);
   v = &m_velocity;
   m_speed = v->Length() >> 5;
   if ((m_lastState->m_onGround || m_state->m_onGround) &&
@@ -5083,10 +5083,10 @@ int D_800C4D5C = 0;
  * (docs/matching/issue-16-langimg-chunk15.md). */
 
 // MULSHIFT with its result written into d (the same instructions, the
-// same constraints): MULSHIFT_TO15(p, p, ...) gives the early-clobber output
+// same constraints): MULSHIFT_TO(p, p, ...) gives the early-clobber output
 // its input's pseudo, so reload moves it through a spill register and copies
 // it back, the original's `or $s0` / `addu $v0, $s0, $zero` (group D86)
-#define MULSHIFT_TO15(d, a, b, s)                                              \
+#define MULSHIFT_TO(d, a, b, s)                                                \
   ({                                                                           \
     int t_;                                                                    \
     __asm__ volatile("mult\t%2, %3\n\t"                                        \
@@ -5191,7 +5191,7 @@ void CobjetMotoHumain::SuspensionPitch() {
       int v = m_nextState->m_backTravel - m_state->m_backTravel;
       f += ka;
       int p = -kd * v;
-      MULSHIFT_TO15(p, p, w, 13);
+      MULSHIFT_TO(p, p, w, 13);
       m_pitchDamping.vx += MULSHIFT(p, (int)m_motor->m_halfWheelbase, 29);
     } else {
       f = 0;
@@ -5221,7 +5221,7 @@ void CobjetMotoHumain::SuspensionPitch() {
     if (m_nextState->m_backDown || f + ka < 0) {
       f += ka;
       int p = kd * (m_nextState->m_frontTravel - m_state->m_frontTravel);
-      MULSHIFT_TO15(p, p, w, 13);
+      MULSHIFT_TO(p, p, w, 13);
       m_pitchDamping.vx += MULSHIFT(p, (int)m_motor->m_halfWheelbase, 29);
     } else {
       f = 0;
@@ -5642,14 +5642,14 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
 }
 
 // The bike's speed (0x29C)
-static inline int Speed15(CobjetMotoHumain *b) { return b->m_speed; }
+static inline int SpeedOf(CobjetMotoHumain *b) { return b->m_speed; }
 
 /* A bike hitting another (chunk_38's two bikes' models): its velocity
  * set to p, its position this frame redone from it, an impact's spin
  * started; m_5B and m_5D the impact and the speed it lost (0-255, the
  * pad's vibration); with f, its entry's m_crashAsk set (it crashes). */
 void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
-  int old = Speed15(this);
+  int old = SpeedOf(this);
   int d;
 
   m_velocity.Set(*p);
@@ -5662,7 +5662,7 @@ void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
   m_pos >>= 5;
   m_matp->SetTrans(m_pos);
   ImpactSpin(0, 1);
-  old -= Speed15(this);
+  old -= SpeedOf(this);
   m_landed = 1;
   d = abs(old) / 8 * 255 / 4096;
   if (d > 255) {

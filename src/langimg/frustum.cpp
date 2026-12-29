@@ -99,9 +99,9 @@ int CobjetTextAlign(int *item) {
  * copy into it, so the copy into $s1 is an ordinary move that sched2 places in
  * the cycle the load is blocked (an OPAQUE on the local itself took that cycle,
  * and the move then came above the load). */
-static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { a->Mul(b, c); }
+static inline void MatMul(Matrix *a, Matrix *b, Matrix *c) { a->Mul(b, c); }
 
-static inline void Tr03(long *a, long *b) {
+static inline void RotateTrans(long *a, long *b) {
   ((Vector3 *)a)->RotateGte((Vector3 *)b);
 }
 
@@ -142,7 +142,7 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
     m.t[1] = y;
     m.t[2] = w;
   }
-  Mul03(view, q, &rot);
+  MatMul(view, q, &rot);
   {
     long x = m.t[0];
 
@@ -160,7 +160,7 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
       d[2] = z;
     }
   }
-  Tr03(d, rot.t);
+  RotateTrans(d, rot.t);
   l = gCamera->m_lens;
   {
     int num = l->m_otLength << 16;
@@ -557,7 +557,7 @@ extern "C" {
 extern int gRaceFont0; // the font
 
 // CollPos::Move's last two faces (a local pair, copied whole; not a layout)
-struct Hist04 {
+struct FacePair {
   CollFace *m_last;
   CollFace *m_prev;
 };
@@ -1510,9 +1510,9 @@ done:
  * branch copies for itself (cross-jumping merges the stores) and the
  * lookup sets k in each branch. */
 int CollPos::Move(Vector3 *v0) {
-  Hist04 last;
+  FacePair last;
   union {
-    Hist04 init;
+    FacePair init;
     int dist[2];
   } u;
   SVECTOR c;
@@ -1973,7 +1973,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
 
 /* The point after p of section s, wrapping to the section's rejoin point
  * of section 0 (Track::Seek finds it the same way). */
-static inline void TrackNext05(Track *t, int *s, int *p) {
+static inline void TrackNextPoint(Track *t, int *s, int *p) {
   (*p)++;
   if (*p >= t->m_lists[*s].m_count) {
     *p = 0;
@@ -1984,7 +1984,8 @@ static inline void TrackNext05(Track *t, int *s, int *p) {
   }
 }
 
-static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
+static inline int InGateSpan(Track *t, TrackGateList *tab, int s, int p,
+                             int to) {
   // The entry as an integer sum with the index first: the original's addu has
   // the scaled index as its first operand
   TrackGateList *e = (TrackGateList *)(s * 20 + (int)tab);
@@ -2025,13 +2026,13 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   int np;
   Vector3 tmp;
 
-  // Each search tests the point through In05 given the lists as read there; the
-  // table is the last search's read (tab set after each loop: CSE then reuses
-  // the loop's load, where a table set in the loop's condition is copied for
-  // In05 in the first search)
+  // Each search tests the point through InGateSpan given the lists as read
+  // there; the table is the last search's read (tab set after each loop: CSE
+  // then reuses the loop's load, where a table set in the loop's condition is
+  // copied for InGateSpan in the first search)
   if (to - from > 0) {
     s = *sec;
-    while (p = *pt, !In05(this, m_lists, s, p, to)) {
+    while (p = *pt, !InGateSpan(this, m_lists, s, p, to)) {
       *pt = p + 1;
       s = *sec;
       if (p + 1 >= m_lists[s].m_count) {
@@ -2047,7 +2048,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
     }
     tab = m_lists;
   } else {
-    while (s = *sec, p = *pt, !In05(this, m_lists, s, p, to)) {
+    while (s = *sec, p = *pt, !InGateSpan(this, m_lists, s, p, to)) {
       *pt = p - 1;
       if (p - 1 < 0 && !*sec) {
         *pt = m_lists[0].m_count - 1;
@@ -2098,7 +2099,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   }
   s = ns;
   p = np;
-  TrackNext05(this, &s, &p);
+  TrackNextPoint(this, &s, &p);
   LinePos(dir, s, p, lane, f, 0);
   *dir -= tmp;
   dir->Normalize();
@@ -2119,7 +2120,7 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   int w0, w1, w;
   Vector3 r1, r2, q;
 
-  TrackNext05(this, &ns, &np);
+  TrackNextPoint(this, &ns, &np);
   a = (TrackGateList *)(sec * 20 + (int)m_lists);
   w0 = a->m_lines[lane][pt].m_offset;
   b = (TrackGateList *)(ns * 20 + (int)m_lists);
@@ -2497,7 +2498,7 @@ void Frustum::SetView(int a, int b, int c, int d) {
 extern "C" {
 // A span of a triangle for Frustum::ScanSpan: its height and first row, which
 // half, and the frustum's values it needs
-struct Span06 {
+struct TriSpan {
   int m_h;
   int m_04[4]; // no use as a field (only its place in the struct)
   int m_z;
@@ -2804,7 +2805,7 @@ void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
  * to *pa, *pb and *pc, and their sum returned. */
 int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
                            Vector3 *tris, int n) {
-  Span06 s;
+  TriSpan s;
   int xa, xb;
   int zmax;
   int x0, z0, x1, z1, x2, z2;
@@ -3001,7 +3002,7 @@ int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
  * the half ends mid-row (s->m_up). */
 
 // Where a walk of a row's runs is
-struct Cursor06 {
+struct RunCursor {
   u8 m_00; // no use as a field (only its place in the struct)
   u8 m_n;
   u8 m_i;
@@ -3013,9 +3014,9 @@ struct Cursor06 {
   s8 *m_p;
 };
 
-void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, Span06 *s) {
+void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
   u8 buf[0x20];
-  Cursor06 c;
+  RunCursor c;
   int idx;
   int xa, xb;
   int ha, hb;

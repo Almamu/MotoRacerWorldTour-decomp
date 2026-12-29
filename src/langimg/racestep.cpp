@@ -26,8 +26,8 @@
 extern "C" {}
 
 // A bike back at the start, with racer n's times cleared
-static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
-                             int n) {
+static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
+                                int n) {
   int j;
 
   b->SetMode(2);
@@ -73,7 +73,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     b->m_pointsRun = 0;
     c->m_toLine = 0;
     c->m_pointsRun = 0;
-    Restart35(this, c, t, 1);
+    RestartRacer(this, c, t, 1);
     c->m_pt = m_race->m_sections.m_gates[0].m_pt;
     c->m_sec = m_race->m_sections.m_gates[0].m_sec;
     c->m_startTrack = -1;
@@ -100,7 +100,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
       }
     }
   }
-  Restart35(this, b, t, 0);
+  RestartRacer(this, b, t, 0);
 }
 
 /* A gate passed: its time and lap stored, then, with f, the gap to the racer
@@ -208,7 +208,7 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
 }
 
 // A gate's time cleared, through its address
-static inline void PairClear35(RaceSplit *p) {
+static inline void ClearSplit(RaceSplit *p) {
   p->m_time = -1;
   p->m_lap = 0;
 }
@@ -229,7 +229,7 @@ int CModuleMr3::RaceStart() {
         m_race->m_lapTimes[i][j] = (u32)-1;
       }
       for (j = 0; j < 8; j++) {
-        PairClear35(&m_race->m_splits[i][j]);
+        ClearSplit(&m_race->m_splits[i][j]);
       }
     }
   }
@@ -251,8 +251,8 @@ int CModuleMr3::RaceStart() {
 void CModuleMr3::RestartSounds() { SfxRestartRace(); }
 
 // A unit vector turned by the matrix and moved by its translation
-static inline void Axis35(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
-                          Vector3 *out) {
+static inline void TransformAxis(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
+                                 Vector3 *out) {
   m->Rotate(u, w);
   *w += *tr;
   out->Set(*w);
@@ -285,9 +285,9 @@ void CModuleMr3::SoundsUpdate(int all) {
     {
       Vector3 *tr = (Vector3 *)m.t;
 
-      Axis35(&m, tr, &u, &w, &b);
+      TransformAxis(&m, tr, &u, &w, &b);
       t.Set(0, 0x1000, 0);
-      Axis35(&m, tr, &t, &w, &c);
+      TransformAxis(&m, tr, &t, &w, &c);
     }
     SfxSetListener(i, &pos, &a, &b, &c);
     SceneSoundUpdate(i, ob);
@@ -428,7 +428,7 @@ int D_800C68DC[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 extern "C" {
 // raceplaces.cpp's copy of vecmath.h's MatRotationSV, which ends the original's
 // file: this object's code is that file's too
-void MatRotationSV_37(Matrix *m, SVECTOR *a);
+void MatRotationSVCopy(Matrix *m, SVECTOR *a);
 }
 
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by
@@ -437,28 +437,28 @@ void MatRotationSV_37(Matrix *m, SVECTOR *a);
 // turns take their slots from two forms: the first block's r and e at 0x48 and
 // 0x68 with z (0x70) the inline's, which stays allocated, so the second block's
 // r and z go to 0x80 and 0xA0.
-static inline void Rot35r(Matrix *r, SVECTOR *e, Vector3 *d) {
+static inline void ForwardOfAngles(Matrix *r, SVECTOR *e, Vector3 *d) {
   Vector3 z;
 
-  MatRotationSV_37(r, e);
+  MatRotationSVCopy(r, e);
   r->t[0] = r->t[1] = r->t[2] = 0;
   z.Set(0, 0, -0x1000);
   r->Rotate(&z, d);
   *d += *((Vector3 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
-static inline void Rot35(SVECTOR *e, Vector3 *d) {
+static inline void ForwardOfAnglesLocal(SVECTOR *e, Vector3 *d) {
   Matrix r;
   Vector3 z;
 
-  MatRotationSV_37(&r, e);
+  MatRotationSVCopy(&r, e);
   r.t[0] = r.t[1] = r.t[2] = 0;
   z.Set(0, 0, -0x1000);
   r.Rotate(&z, d);
   *d += *((Vector3 *)r.t);
 }
 // |x| as the original's sra, xor, subu (__builtin_abs branches)
-static inline int Abs35(int x) {
+static inline int AbsXor(int x) {
   int s = x >> 31;
 
   return (x ^ s) - s;
@@ -509,7 +509,7 @@ void CModuleMr3::BikeEffects() {
         e.vx = 0x155;
         e.vy = 0;
         e.vz = 0;
-        Rot35r(&r, &e, &d);
+        ForwardOfAngles(&r, &e, &d);
       }
       c.Set(d);
       mat->Rotate(&c, &c);
@@ -571,7 +571,7 @@ void CModuleMr3::BikeEffects() {
             Matrix *mm = m->m_matp;
 
             if (m->m_wasBraking && b->m_smoke != -1) {
-              if (Abs35(pos->vy - vel->vy) >= 0x334) {
+              if (AbsXor(pos->vy - vel->vy) >= 0x334) {
                 b->m_smoke = -1;
               } else {
                 b->m_smoke = pl->Add(b->m_smoke, (int)mm, pos, c);
@@ -622,7 +622,7 @@ void CModuleMr3::BikeEffects() {
           e.vx = 0x155;
           e.vy = 0;
           e.vz = 0;
-          Rot35(&e, &k);
+          ForwardOfAnglesLocal(&e, &k);
         }
         h.Set(k);
         mat->Rotate(&h, &h);

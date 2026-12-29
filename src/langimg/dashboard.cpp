@@ -27,7 +27,7 @@
  * docs/matching/issue-59-langimg-chunk58.md) */
 
 // A word stored anywhere
-struct UInt57 {
+struct PackedInt {
   int v;
 } __attribute__((packed));
 
@@ -40,13 +40,13 @@ extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
 
 // A draw mode packet: its tag and the mode word
-static inline void SetDM57(u32 *p, u32 mode) {
+static inline void SetDrawModePacket(u32 *p, u32 mode) {
   p[0] = 0x01000000;
   p[1] = mode;
 }
 
 // A short set from an int (its loads stay words)
-static inline void Put57(short *d, int v) { *d = v; }
+static inline void PutShort(short *d, int v) { *d = v; }
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
@@ -77,20 +77,20 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
       width = tw;
     }
     if ((m & 0x30) != 0x20) {
-      Put57((short *)((u8 *)this + (i << 1) + 0x04), w->x - width - 1);
-      Put57((short *)((u8 *)this + (i << 1) + 0x08), w->m_left);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x04), w->x - width - 1);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x08), w->m_left);
     } else {
-      Put57((short *)((u8 *)this + (i << 1) + 0x04), w->x + w->w + 1);
-      Put57((short *)((u8 *)this + (i << 1) + 0x08), w->m_right - width);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x04), w->x + w->w + 1);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x08), w->m_right - width);
     }
     m_02[i] = 1;
     a = flags & 0x300;
     if (!a) {
-      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_top);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_top);
     } else if (a == 0x200) {
-      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_bottom - fh - th);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_bottom - fh - th);
     } else if (a == 0x100) {
-      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_cy);
+      PutShort((short *)((u8 *)this + (i << 1) + 0x0C), w->m_cy);
     }
     m_image[i] = tex;
   }
@@ -126,7 +126,7 @@ void RaceGap::SetTime(int i, int v, int c) {
       // pseudo there, by its register; here a local quantity, which takes $v0).
       register int w asm("$8") = -0xFF;
 
-      ((UInt57 *)p)->v = w;
+      ((PackedInt *)p)->v = w;
       p += 4;
       *p++ = c;
       *p++ = ' ';
@@ -135,7 +135,7 @@ void RaceGap::SetTime(int i, int v, int c) {
     // The minutes read before the colour's store (the original's lw
     // ahead of the swl), into $a1 for the call.
     mins = m;
-    ((UInt57 *)p)->v = (col << 8) | 1;
+    ((PackedInt *)p)->v = (col << 8) | 1;
     p += 4;
     if (mins > 0) {
       p = IntToStrPad(p, mins, 1, '0');
@@ -949,7 +949,7 @@ void DashboardShow(int x, int y) {
       }
       gDashboardGear = g;
       gDashboardShift = up;
-      Put57(&gDashboardBar, b->m_heat);
+      PutShort(&gDashboardBar, b->m_heat);
       gDashboardWarn = warn;
     } else {
       /* read into an int first: stored straight to the short, the
@@ -1517,7 +1517,7 @@ struct AreaPacket {
 struct PacketLink {
   u8 *m_next;
 };
-extern PacketLink gPN58 asm("gPacketNext");
+extern PacketLink gPacketNextLink asm("gPacketNext");
 void StartLights::Draw() {
   if (m_step != 11) {
     RECT r;
@@ -1612,7 +1612,7 @@ void StartLights::Draw() {
       // A block local (group D49): the original's $a3, loaded after the fields;
       // with the function's p the pointer was $t2 here and in every later
       // section
-      u_long *pg = (u_long *)gPN58.m_next;
+      u_long *pg = (u_long *)gPacketNextLink.m_next;
 
       pg[0] = 0x05000000;
       pg[1] = 0x28404040;
@@ -1624,15 +1624,15 @@ void StartLights::Draw() {
     // ADD_PRIM, and the outline's step without a `do` (group D52, 10 to 4
     // aligned: the outline's constants before its pointer copy and step, as the
     // original's)
-    ADD_PRIM(gOt + 1, gPN58.m_next);
+    ADD_PRIM(gOt + 1, gPacketNextLink.m_next);
 
     // The box's outline: three sides as a polyline, then the fourth
     {
       u_long *q;
 
-      p = (u_long *)gPN58.m_next;
+      p = (u_long *)gPacketNextLink.m_next;
       q = p + 6;
-      gPN58.m_next = (u8 *)q;
+      gPacketNextLink.m_next = (u8 *)q;
       p[6] = 0x06000000;
       q[6] = 0x55555555;
       q[1] = 0x4CFFFFFF;
@@ -1644,28 +1644,28 @@ void StartLights::Draw() {
     // A statement expression, and the last area's link too, without the step's
     // `do` (group D49: the last area's copy in the gOt load's delay slot); with
     // the scratch output (D52)
-    ADD_PRIM_X(gOt + 1, gPN58.m_next);
+    ADD_PRIM_X(gOt + 1, gPacketNextLink.m_next);
     {
       u_long *q;
 
-      p = (u_long *)gPN58.m_next;
+      p = (u_long *)gPacketNextLink.m_next;
       q = p + 7;
-      gPN58.m_next = (u8 *)q;
+      gPacketNextLink.m_next = (u8 *)q;
       p[7] = 0x03000000;
       q[1] = 0x40FFFFFF;
       q[2] = (u16)m_left | ((m_top + m_h) << 16);
       q[3] = (u16)m_left | (m_top << 16);
     }
-    ADD_PRIM(gOt + 1, gPN58.m_next);
+    ADD_PRIM(gOt + 1, gPacketNextLink.m_next);
 
     // The box, in the player's colour
     {
       // Its pointer a local of its own as well (group D46, 50 to 42 aligned)
-      u_long *pb = (u_long *)gPN58.m_next;
+      u_long *pb = (u_long *)gPacketNextLink.m_next;
 
       pb[4] = 0x05000000;
       pb += 4;
-      gPN58.m_next = (u8 *)pb;
+      gPacketNextLink.m_next = (u8 *)pb;
       pb[1] =
           gTrackBoxColours[((GameState *)gGameStatePtr)->m_track] | 0x28000000;
       pb[2] = (u16)m_left | (m_top << 16);
@@ -1673,7 +1673,8 @@ void StartLights::Draw() {
       pb[4] = (u16)m_left | ((m_top + m_h) << 16);
       pb[5] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
       do {
-        ADD_PRIM_X(gOt + 1, gPN58.m_next); // with the scratch output (D52)
+        ADD_PRIM_X(gOt + 1,
+                   gPacketNextLink.m_next); // with the scratch output (D52)
       } while (0);
     }
 
@@ -1681,7 +1682,7 @@ void StartLights::Draw() {
     {
       u_long *q;
 
-      p = (u_long *)gPN58.m_next;
+      p = (u_long *)gPacketNextLink.m_next;
       q = p + 6;
       p[6] = 0x02000000;
       gPacketNext = (u8 *)q;

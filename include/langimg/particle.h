@@ -44,7 +44,7 @@ struct Particle {
   Vector3 m_vel;  // 0x1C
   short m_sprite; // 0x28: its def's
   short m_life;   // 0x2A
-  struct Ramp06 {
+  struct Ramp {
     int m_step[2]; // by part, 16.16 a life's 4.12
     int m_shift[2];
   } m_a, m_b;    // 0x2C, 0x3C

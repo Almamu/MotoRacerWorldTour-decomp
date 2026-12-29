@@ -184,7 +184,7 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
 }
 
 // The record's two halves (its words are copied at their offsets by the caller)
-static inline void RecHalves38(Record *d, Record *s) {
+static inline void CopyRacerGrid(Record *d, Record *s) {
   d->m_racer = s->m_racer;
   d->m_grid = s->m_grid;
 }
@@ -200,7 +200,7 @@ int CModuleMr3::ReplayRestore(DemoHeader *c) {
 
       ((Record *)run->m_bestLap)->m_value = c->m_bestLap.m_value;
       *(int *)((Record *)run->m_bestLap)->m_name = *(int *)c->m_bestLap.m_name;
-      RecHalves38((Record *)run->m_bestLap, &c->m_bestLap);
+      CopyRacerGrid((Record *)run->m_bestLap, &c->m_bestLap);
     }
     m_race->m_endClock = c->m_endClock;
     gRaceSeed = c->m_randSeed;
@@ -1668,7 +1668,7 @@ int IntCompare(int *a, int *b) {
 }
 
 // The model held (0x14D) and not let go (0x14E)
-static inline int Held39(MotoBase *d) { return d->m_far && !d->m_14E; }
+static inline int IsFar(MotoBase *d) { return d->m_far && !d->m_14E; }
 
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the
  * trick's name shown (never: show stays 0, but the original keeps the block),
@@ -1927,7 +1927,7 @@ void RaceEntry::Animate(u8 *p) {
           m_chains = 0xF;
         }
       }
-    } else if (Held39(d)) {
+    } else if (IsFar(d)) {
       m_curPose = (Pose *)(p + 0x1C);
     }
   }
@@ -1953,7 +1953,7 @@ void RaceEntry::Restart() {
 static inline AnimChannel *Chan39Of(Anim *l) { return &l->m_chans[2]; }
 
 // Both cameras placed at a model's position
-static inline void Cams39(RaceEntry *o, MotoBase *d) {
+static inline void PlaceShadows(RaceEntry *o, MotoBase *d) {
   Vector3 v = ((Cobjet *)d)->m_pos;
 
   o->m_shadows.Place(&v);
@@ -1992,7 +1992,7 @@ void RaceEntry::Reset() {
   m_trickSfx = 0;
   m_trickPoints = 0;
   if (m_bike) {
-    Cams39(this, m_bike);
+    PlaceShadows(this, m_bike);
   }
   m_riderShadowOn = 0;
   m_smoke = -1;
@@ -2001,10 +2001,8 @@ void RaceEntry::Reset() {
 // The division by hand: the original has the two scales' loads between its div
 // and the mfhi, and mfhi before mflo, which a C division (one insn to GCC, its
 // moves together) can't give: each step is a volatile asm
-// (docs/matching_techniques.md, "Divides and multiplies by hand").
-#define DIV39(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MFLO39(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI39(x) __asm__ volatile("mfhi %0" : "=r"(x))
+// (docs/matching_techniques.md, "Divides and multiplies by hand"; mulshift.h's
+// DIV, MFLO, MFHI).
 
 /* Frame f's texture coordinates (and clut row) set on the prims. The
  * coordinates are read first and added after: with the add in each read, the
@@ -2025,11 +2023,11 @@ void FaceAnim::SetFrame(int f) {
     {
       int q, r, w, h;
 
-      DIV39(f, m_perRow);
+      DIV(f, m_perRow);
       w = m_width;
       h = m_height;
-      MFHI39(r);
-      MFLO39(q);
+      MFHI(r);
+      MFLO(q);
       uv = (r * w) | ((q * h) << 8);
     }
     u = m_uvs;
@@ -2190,7 +2188,7 @@ extern short gAcosTable[]; // angles by cosine
 extern int gRiderPartIds;
 }
 
-static inline void SVecZero40(short *v) {
+static inline void SVecZeroBack(short *v) {
   v[2] = 0;
   v[1] = 0;
   v[0] = 0;
@@ -2285,13 +2283,13 @@ void AnimSolveChains(void *x, Anim *o, int f) {
   D_800CB420 = 2;
 }
 
-static inline int Kind40(RaceEntry *b) {
+static inline int EntryKind(RaceEntry *b) {
   int k = b->m_bits.m_kind;
 
   return k;
 }
 
-static inline RaceEntry *Player40(Race *r, int i) {
+static inline RaceEntry *EntryOrNull(Race *r, int i) {
   RaceEntry *e;
 
   if (i < 0) {
@@ -2302,7 +2300,7 @@ static inline RaceEntry *Player40(Race *r, int i) {
   return e;
 }
 
-static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
+static inline int SurfaceColour(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
   if ((unsigned int)(p->m_race->m_trackKind - 5) < 2) {
@@ -2321,7 +2319,7 @@ static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
 }
 
 // a - b, all six loads first
-static inline Vector3 *VecSub40(Vector3 *d, Vector3 *a, Vector3 *b) {
+static inline Vector3 *VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   long ax = a->vx;
   long ay = a->vy;
   long az = a->vz;
@@ -2338,7 +2336,7 @@ static inline Vector3 *VecSub40(Vector3 *d, Vector3 *a, Vector3 *b) {
   return d;
 }
 
-static inline FaceAnim *Anims40(FaceAnim (*a)[2], int s) { return a[s]; }
+static inline FaceAnim *LodFaces(FaceAnim (*a)[2], int s) { return a[s]; }
 
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
@@ -2351,7 +2349,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
   gAnimDrawByKind[1] = m_replaying ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
   f = b->m_grid & 7;
   n = b->m_0A;
-  kind = Kind40(b);
+  kind = EntryKind(b);
   lod = 0;
   if (kind == 3) {
     Race *r;
@@ -2360,12 +2358,13 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       r = m_race;
     } while (0);
     on = 0;
-    if (b == Player40(r, r->m_kind3Entries[0])) {
+    if (b == EntryOrNull(r, r->m_kind3Entries[0])) {
       if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & 0x100) ||
-            (r->m_mode == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
+            (r->m_mode == 2 &&
+             EntryOrNull(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }
@@ -2383,11 +2382,11 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
       mt = (Vector3 *)r1.t;
       et = (Vector3 *)m6.t;
-      VecSub40(&d, mt, et);
+      VecDiff(&d, mt, et);
     }
     d.RotateGte((Vector3 *)out.t);
     ((Vector3 *)out.t)->MulFix(0x100);
-    if (Kind40(b) == 1) {
+    if (EntryKind(b) == 1) {
       if (m_race->m_mode & 0xA8) {
         mode = 2;
       } else {
@@ -2398,7 +2397,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       int sel = mode == 2;
 
       a->SetModel(m_lods->m_models[lod][sel]);
-      Anims40(m_lods->m_faces, sel)->SetFrames(n, f);
+      LodFaces(m_lods->m_faces, sel)->SetFrames(n, f);
       a->m_clutAdd = f;
       r1.Identity();
       a->PoseMatrices(&r1);
@@ -2420,7 +2419,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
         // alone inside, the clut's lui can't move above the colour's store.
         do {
           do {
-            a->m_color = Colour40(this, b);
+            a->m_color = SurfaceColour(this, b);
             v = (int)gVrmTable[158];
           } while (0);
         } while (0);
@@ -2448,7 +2447,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
               mt = (Vector3 *)r1.t;
               et = (Vector3 *)m6.t;
-              VecSub40(&d, mt, et);
+              VecDiff(&d, mt, et);
             }
             d.RotateGte((Vector3 *)po->t);
             ((Vector3 *)po->t)->MulFix(0x100);
@@ -2474,7 +2473,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
       gModelInScratch = 0;
       i = lod * 2 + mode;
-      c = Colour40(this, b);
+      c = SurfaceColour(this, b);
       b->BikeObject()->m_color = c;
       b->BikeObject()->m_palette = f;
       o = b->BikeObject();
@@ -2485,7 +2484,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 }
 
 // A short vector widened, all three loads first
-static inline void SVecToVec40(Vector3 *d, short *s) {
+static inline void SVecWiden(Vector3 *d, short *s) {
   int x = s[0];
   int y = s[1];
   int z = s[2];
@@ -2497,8 +2496,8 @@ static inline void SVecToVec40(Vector3 *d, short *s) {
 
 // A pose's root position, widened (built in the caller's temporary, so the
 // shift's result goes straight into a fresh vector in the first slot)
-static inline Vector3 Root40(Pose *sq) return d {
-  SVecToVec40(&d, (short *)sq->m_positions + 8);
+static inline Vector3 PoseRoot(Pose *sq) return d {
+  SVecWiden(&d, (short *)sq->m_positions + 8);
 }
 
 /* A bike's crash steps. The crash state is re-read through its byte field (its
@@ -2554,14 +2553,14 @@ void RaceEntry::CrashStep(int dt) {
 
           m_crashing = -2;
           g = (u8 *)&m_player;
-          Vector3 t = Root40(sq) << 12 - m_anim.m_model->m_shift;
+          Vector3 t = PoseRoot(sq) << 12 - m_anim.m_model->m_shift;
           Vector3 u, w;
 
           ((AnimTrackPlayer *)g)
               ->Start((AnimTrack *)m_riderTracks[k], gTimerGameTime, 0);
           ((AnimTrackPlayer *)g)->Play(gTimerGameTime);
           m_curPose = sq;
-          SVecToVec40(&w, (short *)sq->m_positions + 8);
+          SVecWiden(&w, (short *)sq->m_positions + 8);
           new (&u) Vector3(w << 12 - m_anim.m_model->m_shift);
           Vector3 y = -u + t;
           m_crash.m_riderMatrix.Rotate(&y, &w);

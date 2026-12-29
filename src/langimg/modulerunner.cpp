@@ -17,10 +17,10 @@
 
 // An int that starts at 0: ModuleRunner::SetSlots' new[] of them (a vector new
 // with a constructor, so the count is kept before them)
-struct Zero26 {
+struct ZeroInt {
   int m_00; // only written, never read
 
-  Zero26() { m_00 = 0; }
+  ZeroInt() { m_00 = 0; }
 };
 
 /* The constructor: the eight messages' and the slots' (GCC's), then its
@@ -794,7 +794,7 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
     memset(m_slots.m_args, 0, sz);
     m_slots.m_passes = (int *)__builtin_vec_new(sz);
     memset(m_slots.m_passes, 0, sz);
-    q = (int *)new Zero26[n];
+    q = (int *)new ZeroInt[n];
     m_slots.m_flags = q;
     memset(q, 0, sz);
     m_slots.m_owner->m_count = n;

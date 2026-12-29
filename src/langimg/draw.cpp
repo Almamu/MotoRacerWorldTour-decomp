@@ -27,7 +27,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
-static inline void Comp52(Matrix *c, Matrix *m, Matrix *s) {
+static inline void CompView(Matrix *c, Matrix *m, Matrix *s) {
   c->Rotate((Vector3 *)m->t, (Vector3 *)s->t);
   *((Vector3 *)s->t) += *((Vector3 *)c->t);
   m->MulGte(s);
@@ -43,7 +43,7 @@ void GteSetViewMatrix(Matrix *m, int scale) {
   int z;
 
   if (m) {
-    Comp52(gViewMatrix, m, &t);
+    CompView(gViewMatrix, m, &t);
     s = &t;
   } else {
     s = gViewMatrix;
@@ -132,13 +132,13 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
   gPacketNext = (u8 *)p;
 }
 
-static inline int Sin52(int a) { return rcossin_tbl[a][1]; }
+static inline int TableSin(int a) { return rcossin_tbl[a][1]; }
 
-static inline int Cos52(int a) { return rcossin_tbl[a][0]; }
+static inline int TableCos(int a) { return rcossin_tbl[a][0]; }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's
 // Camera::SetView)
-static inline void ScaleRow52(Matrix *m, CameraLens *l) {
+static inline void ScaleRowByLens(Matrix *m, CameraLens *l) {
   m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
   m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
   m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
@@ -242,16 +242,16 @@ void ModelDrawSprite(int *model, Matrix *m) {
     GTE_CTC2(x, 5);
     GTE_CTC2(y, 6);
     GTE_CTC2(z, 7);
-    r.m[0][0] = Sin52(sxy);
-    r.m[0][1] = Cos52(sxy);
+    r.m[0][0] = TableSin(sxy);
+    r.m[0][1] = TableCos(sxy);
     r.m[0][2] = 0;
-    r.m[1][0] = Cos52(sxy);
-    r.m[1][1] = -Sin52(sxy);
+    r.m[1][0] = TableCos(sxy);
+    r.m[1][1] = -TableSin(sxy);
     r.m[1][2] = 0;
     r.m[2][0] = 0;
     r.m[2][1] = 0;
     r.m[2][2] = 0x1000;
-    ScaleRow52(&r, l);
+    ScaleRowByLens(&r, l);
     OPAQUE(k);
     GTE_SET_ROT_VA(&r);
     {
@@ -1104,10 +1104,10 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
 void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n);
-typedef void (*Draw53)(int a, int b, int n, int c);
+typedef void (*CellDrawFn)(int a, int b, int n, int c);
 extern int gModelDrawByKindCell; // the drawing functions (ModelDrawCells's),
                                  // declared small as gModelDrawByKind
-typedef void (*DrawF53)(FaceQuad *f, SVECTOR *v, int n);
+typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
 // The drawing loops by kind (ModelDrawFaces's). Declared small, so its address
 // is one la: as a table GCC splits it, the high half in another register
 extern int gModelDrawByKind;
@@ -1698,7 +1698,7 @@ void ModelDrawFaces(Model *o) {
   p = c;
   k = 25;
   while ((n = *p++)) {
-    DrawF53 g = ((DrawF53 *)&gModelDrawByKind)[n & 0x3F];
+    FaceDrawFn g = ((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F];
 
     n >>= 6;
     if (g) {
@@ -1716,7 +1716,7 @@ void ModelDrawFaces(Model *o) {
 }
 
 // Matched in group 3ai by porting chunk_38's/chunk_64's eye-relative
-// translation (VecSub40, VecSub64): pointer locals to the two translations and
+// translation (VecDiff, VecDiff): pointer locals to the two translations and
 // the six loads first, written out in the block (through an inline taking &d,
 // &d stays in a register). The rotation from the scratchpad: each `lw` an asm
 // of its own with the address as a constant operand (reload builds the address
@@ -1724,14 +1724,14 @@ void ModelDrawFaces(Model *o) {
 // register for both). The asm stands in for a macro of the original; the C
 // forms (one asm for all five, or the words read in C) keep $s2 or fold the
 // address into the loads.
-#define LW53(r, o, p)                                                          \
+#define LW_REG(r, o, p)                                                        \
   __asm__ volatile("lw $" #r ", " #o "(%0)" : : "r"(p) : "$2", "$3")
-#define LW53_2(r, o, q, k, p)                                                  \
+#define LW_REG2(r, o, q, k, p)                                                 \
   __asm__ volatile("lw $" #r ", " #o "(%0)\n\tlw $" #q ", " #k "(%0)"          \
                    :                                                           \
                    : "r"(p)                                                    \
                    : "$2", "$3")
-#define CTC53(r, c) __asm__("ctc2 $" #r ", $" #c)
+#define CTC2_REG(r, c) __asm__("ctc2 $" #r ", $" #c)
 void ModelSetMatrix(Matrix *e, int scale) {
   Camera *c = gCamera;
   // the scratchpad's matrix: the camera's view times the model's
@@ -1767,15 +1767,15 @@ void ModelSetMatrix(Matrix *e, int scale) {
     y = MULSHIFT(sm->t[1], scale, 24);
     z = MULSHIFT(sm->t[2], scale, 24);
   }
-  LW53(2, 0, (Matrix *)0x1F8003E0);
-  LW53(3, 4, (Matrix *)0x1F8003E0);
-  CTC53(2, 0);
-  CTC53(3, 1);
-  LW53_2(2, 8, 3, 12, (Matrix *)0x1F8003E0);
-  CTC53(2, 2);
-  LW53(2, 16, (Matrix *)0x1F8003E0);
-  CTC53(3, 3);
-  CTC53(2, 4);
+  LW_REG(2, 0, (Matrix *)0x1F8003E0);
+  LW_REG(3, 4, (Matrix *)0x1F8003E0);
+  CTC2_REG(2, 0);
+  CTC2_REG(3, 1);
+  LW_REG2(2, 8, 3, 12, (Matrix *)0x1F8003E0);
+  CTC2_REG(2, 2);
+  LW_REG(2, 16, (Matrix *)0x1F8003E0);
+  CTC2_REG(3, 3);
+  CTC2_REG(2, 4);
   GTE_SET_TRANS(x, y, z);
 }
 
@@ -1935,7 +1935,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
 // statement before the call, and the scheduler (all of priority 1, in luid
 // order) puts the pointer first. The inline's moves come out ahead of the
 // pointer's set.
-static inline u16 *Begin53(Frustum *f, int n, u16 *r) {
+static inline u16 *CullBeginFor(Frustum *f, int n, u16 *r) {
   f->CullBegin(n);
   return r;
 }
@@ -1957,7 +1957,7 @@ void ModelDrawCells(Model *o0) {
   d = o->m_mesh;
   a = d->m_faces;
   b = d->m_points;
-  p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_codes);
+  p = CullBeginFor((Frustum *)&gFrustumSmall, -1, o->m_codes);
   ((Frustum *)&gFrustumSmall)
       ->SpheresVisible((Sphere *)d->m_cells->m_spheres,
                        d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
@@ -1983,7 +1983,7 @@ void ModelDrawCells(Model *o0) {
   k = 25;
   c = d->m_cells->m_codes;
   while ((n = *p++)) {
-    Draw53 f = ((Draw53 *)&gModelDrawByKindCell)[n & 0x3F];
+    CellDrawFn f = ((CellDrawFn *)&gModelDrawByKindCell)[n & 0x3F];
 
     n >>= 6;
     if (f) {

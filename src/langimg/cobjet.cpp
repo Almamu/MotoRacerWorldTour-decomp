@@ -146,7 +146,7 @@ void Cobjet::SetMatrix(Matrix *m, int own) {
   m_matp = m;
 }
 
-static inline void RotX02b(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotX(Matrix *m, SVECTOR *a, int ang) {
   a->vx = ang;
   a->vy = 0;
   a->vz = 0;
@@ -154,7 +154,7 @@ static inline void RotX02b(Matrix *m, SVECTOR *a, int ang) {
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void RotY02b(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotY(Matrix *m, SVECTOR *a, int ang) {
   a->vy = ang;
   a->vx = 0;
   a->vz = 0;
@@ -162,7 +162,7 @@ static inline void RotY02b(Matrix *m, SVECTOR *a, int ang) {
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void RotZ02b(Matrix *m, SVECTOR *a, int ang) {
+static inline void AxisRotZ(Matrix *m, SVECTOR *a, int ang) {
   a->vz = ang;
   a->vx = 0;
   a->vy = 0;
@@ -172,7 +172,7 @@ static inline void RotZ02b(Matrix *m, SVECTOR *a, int ang) {
 
 // The rotation, x, then y, then z: its matrices are the inline's locals, so
 // their addresses are computed anew for each call, as the original's
-static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
+static inline void RotateXYZ(Cobjet *o, SVECTOR *rot) {
   Matrix mx;
   SVECTOR a;
   Matrix my;
@@ -181,9 +181,9 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
   Matrix tmp;
   Matrix *m;
 
-  RotX02b(&mx, &a, rot->vx);
-  RotY02b(&my, &a, rot->vy);
-  RotZ02b(&mz, &a, rot->vz);
+  AxisRotX(&mx, &a, rot->vx);
+  AxisRotY(&my, &a, rot->vy);
+  AxisRotZ(&mz, &a, rot->vz);
   m = o->m_matp;
   my.Mul(&mx, &tmp);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
@@ -206,7 +206,7 @@ void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
     GetPosition(&cur);
   }
   if (rot) {
-    RotXYZ02b(this, rot);
+    RotateXYZ(this, rot);
   }
   if (pos) {
     m_matp->SetTrans(*pos);
@@ -216,7 +216,7 @@ void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
 }
 
 // The rotation, x, then z, then y
-static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
+static inline void RotateXZY(Cobjet *o, SVECTOR *rot) {
   Matrix mx;
   SVECTOR a;
   Matrix my;
@@ -225,9 +225,9 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
   Matrix tmp;
   Matrix *m;
 
-  RotX02b(&mx, &a, rot->vx);
-  RotY02b(&my, &a, rot->vy);
-  RotZ02b(&mz, &a, rot->vz);
+  AxisRotX(&mx, &a, rot->vx);
+  AxisRotY(&my, &a, rot->vy);
+  AxisRotZ(&mz, &a, rot->vz);
   m = o->m_matp;
   mz.Mul(&mx, &tmp);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)tmp.t);
@@ -249,7 +249,7 @@ void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
     GetPosition(&cur);
   }
   if (rot) {
-    RotXZY02b(this, rot);
+    RotateXZY(this, rot);
   }
   if (pos) {
     m_matp->SetTrans(*pos);
@@ -260,7 +260,7 @@ void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
 
 // The rotation, z then y then x, into the caller's mx: a parameter, so its
 // address stays in a saved register as the original's
-static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, Matrix *mx) {
+static inline void RotateZYX(Cobjet *o, SVECTOR *rot, Matrix *mx) {
   SVECTOR a;
   Matrix my;
   Matrix mz;
@@ -268,9 +268,9 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, Matrix *mx) {
   Matrix tmp;
   Matrix *m;
 
-  RotX02b(mx, &a, rot->vx);
-  RotY02b(&my, &a, rot->vy);
-  RotZ02b(&mz, &a, rot->vz);
+  AxisRotX(mx, &a, rot->vx);
+  AxisRotY(&my, &a, rot->vy);
+  AxisRotZ(&mz, &a, rot->vz);
   m = o->m_matp;
   my.Mul(&mz, &tmp);
   ((Vector3 *)mz.t)->RotateGte((Vector3 *)tmp.t);
@@ -290,7 +290,7 @@ void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
     UseOwnMatrix();
   }
   if (rot) {
-    RotZYX02b(this, rot, &mx);
+    RotateZYX(this, rot, &mx);
   }
   if (pos) {
     m_matp->SetTrans(*pos);
@@ -582,7 +582,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
 }
 
 // out = m0 * m1, translation included, through a local
-static inline void CompMatrixTo02b(Matrix *m0, Matrix *m1, Matrix *out) {
+static inline void CompMatrixInto(Matrix *m0, Matrix *m1, Matrix *out) {
   Matrix tmp;
 
   m0->Mul(m1, &tmp);
@@ -592,7 +592,7 @@ static inline void CompMatrixTo02b(Matrix *m0, Matrix *m1, Matrix *out) {
 }
 
 // The object's position seen from the camera, through a vector of its own
-static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
+static inline void CameraSpacePos(Vector3 *pos, CobjetModel *o) {
   Camera *c = gCamera;
   Vector3 v;
 
@@ -632,12 +632,12 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       Matrix *m = m_matp;
 
       mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-      CompMatrixTo02b(&c->m_inverse, m, mat);
+      CompMatrixInto(&c->m_inverse, m, mat);
       {
         Vector3 pos;
         Vector3 *pp = &pos;
 
-        CamPos02b(pp, this);
+        CameraSpacePos(pp, this);
         {
           long x = pp->vx;
           long y = pp->vy;
@@ -654,7 +654,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
 
       if (parent) {
         mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
-        CompMatrixTo02b(parent, m, mat);
+        CompMatrixInto(parent, m, mat);
       } else {
         mat = m;
       }
