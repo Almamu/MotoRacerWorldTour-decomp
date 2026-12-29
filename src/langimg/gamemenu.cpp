@@ -52,19 +52,19 @@ void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
   int i;
 
   if (!ev->m_00) {
-    int *q = (int *)(s->m_varBuf + 8);
-    char **names;
+    GameMenuVars *q = &((GameMenuVarBuf *)s->m_varBuf)->m_menu;
+    ScenePage *page;
 
     if (s->m_state == 1 || s->m_state == 4) {
-      names = (char **)s->m_prev;
+      page = s->m_prev;
     } else {
-      names = (char **)s->m_page;
+      page = s->m_page;
     }
-    if (stricmp(*names, "Option")) {
+    if (stricmp(page->m_name, "Option")) {
       for (i = 0; i < 2; i++) {
         s->SetKey(12, i, 0);
       }
-      q[3] = 1;
+      q->m_resume = 1;
       s->m_flags |= 4;
     }
   }
@@ -117,9 +117,11 @@ MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e,
 
 MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name,
                                          const char *fmt, ...) {
-  char *ap = (char *)&fmt + sizeof(fmt);
-  MenuEntry *e = (MenuEntry *)h->m_objects->Find(name, strlen(name));
+  va_list ap;
+  MenuEntry *e;
 
+  va_start(ap, fmt);
+  e = (MenuEntry *)h->m_objects->Find(name, strlen(name));
   EntryFormatV(h, e, fmt, ap);
   return e;
 }
@@ -128,8 +130,9 @@ MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name,
  * returns the entry. */
 MenuEntry *CModuleGameMenu::SetText(ScenePage *d, MenuEntry *e, const char *fmt,
                                     ...) {
-  char *ap = (char *)&fmt + sizeof(fmt);
+  va_list ap;
 
+  va_start(ap, fmt);
   EntryFormatV(d, e, fmt, ap);
   return e;
 }
@@ -229,7 +232,7 @@ int CModuleGameMenu::Create(int *args) {
 /* The stage set up: InitScene, its numbers and sounds, its two
  * tables (21 and 9 entries). */
 int CModuleGameMenu::Start(int *args) {
-  u8 *p = m_scene->m_varBuf;
+  GameMenuVarBuf *p = (GameMenuVarBuf *)m_scene->m_varBuf;
   int r;
 
   CModuleKeep::Start(args);
@@ -239,7 +242,7 @@ int CModuleGameMenu::Start(int *args) {
   m_mr3 = 0;
   m_keptPage = 0;
   m_keys.m_owner = this;
-  *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
+  p->m_sound = *(SoundSettings *)&gGameSoundSmall;
   m_scene->m_layer.m_screen = 9;
   m_scene->m_sounds = new int[21];
   m_scene->m_sounds[1] = 0;
@@ -315,7 +318,7 @@ int CModuleGameMenu::DisplayOn() {
   Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p) {
-    p->SelectScreen(((int *)m_scene)[2])->m_camera = (Camera *)m_camera;
+    p->SelectScreen(m_scene->m_screen)->m_camera = (Camera *)m_camera;
   }
   return r;
 }
@@ -392,8 +395,8 @@ char gGameMenuScoreResultsName[] = "SCORE_RESULTS";
  * 0x40 from the state. */
 int CModuleGameMenu::Frame() {
   GameMenuVars *k;
-  char **v;
-  char **names;
+  ScenePage *v;
+  ScenePage *names;
   int mode;
   int reset;
   int done;
@@ -402,7 +405,7 @@ int CModuleGameMenu::Frame() {
   int one;
 
   CModuleKeep::Frame();
-  k = (GameMenuVars *)(m_scene->m_varBuf + 8);
+  k = &((GameMenuVarBuf *)m_scene->m_varBuf)->m_menu;
   m_scene->Frame();
   {
     Scene *a = (Scene *)m_scene;
@@ -419,9 +422,9 @@ int CModuleGameMenu::Frame() {
     m_drawScene = 1;
     reset = 0;
     if (b->m_state == 1 || b->m_state == 4) {
-      v = (char **)b->m_prev;
+      v = b->m_prev;
     } else {
-      v = (char **)b->m_page;
+      v = b->m_page;
     }
   }
   names = v;
@@ -638,7 +641,7 @@ int CModuleGameMenu::Frame() {
       m_scene->m_flags &= ~0x40;
     }
   }
-  if (reset && names && !strncmp(*v, gGameMenuScoreResultsName, 13)) {
+  if (reset && names && !strncmp(v->m_name, gGameMenuScoreResultsName, 13)) {
     m_mr3->HidePlaces();
   }
   if (m_display != -1) {

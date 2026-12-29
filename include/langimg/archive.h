@@ -14,19 +14,25 @@ extern "C" {
 
 // An archive's entry
 struct ArchiveEntry {
-  u32 m_crc;    // CRC-32 of the stored data
-  int m_size;   // the stored size
-  CdlLOC m_loc; // its offset in the archive; once opened, its place on the CD
-  u32 m_hash;   // its upper-cased name's CRC-32
+  u32 m_crc;  // CRC-32 of the stored data
+  int m_size; // the stored size
+  union {
+    u32 m_offset; // its offset in the archive
+    CdlLOC m_loc; // once opened (OpenArchive), its place on the CD
+  };
+  u32 m_hash; // its upper-cased name's CRC-32
 };
 
-// An archive's header; its entries from 0x10, each Archive::EntrySize bytes
+// An archive's header, then its entries
 struct Archive {
   u32 m_count;
   u16 m_flags;     // 8: the entries sorted by hash
   u16 m_entrySize; // 0: 0x30
   int m_08;        // only written, never read
   int m_0C;        // no use as a field (only its place in the struct)
+  // 0x10: the entries, EntrySize bytes apart (0x30 by default, of which
+  // ArchiveEntry is the start)
+  ArchiveEntry m_entries[1];
 
   // The entries' size (0x30 when the header gives none)
   int EntrySize();

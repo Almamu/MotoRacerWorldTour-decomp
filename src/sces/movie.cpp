@@ -594,7 +594,6 @@ void Rgb24To15(CPair *buf, u_long *out, int w, int h) {
  * separately coded strips. In 16-bit mode near-black pixels become 0
  * (transparent). Returns 1 if anything was shown. */
 int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
-  u8 *image = (u8 *)pic;
   RECT rect;
   int ok = 0;
   u8 *data = (u8 *)pic->data;
@@ -619,7 +618,7 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
     int b;
 
     cols = pic->width >> 4;
-    col = (u8 *)(cols * 4 + (u32)image + 0xC);
+    col = (u8 *)(&pic->data[cols] + 1); // past MCOL and the strips' sizes
     DecDCTReset(0);
     i = 0;
     VlcInit();
@@ -658,7 +657,7 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
         printf("MDEC Tmp Buffer size is more lower ");
       }
       j = i + 1;
-      col += (*(u32 *)(data + (j << 2)) >> 2) << 2;
+      col += (pic->data[j] >> 2) << 2;
       i = j;
     }
   } else {

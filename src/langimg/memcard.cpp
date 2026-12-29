@@ -215,7 +215,7 @@ int CardFileRead(int n, char *name, int *buf, int size, int flags) {
     case 0: {
       sum = Crc32(gCardRdBuf[0], 0x7FC, gCardSum[0]);
 
-      if (sum != *(u32 *)(gCardRdBuf[0] + 0x7FC)) {
+      if (sum != ((CardSector *)gCardRdBuf[0])->m_sum) {
         r = 0x11;
       retry:
         if (gCardRdTries[0]) {

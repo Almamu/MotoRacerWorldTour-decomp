@@ -957,8 +957,12 @@ void Quaternion::ToMatrix(Matrix *m) {
 
 int RandTimeSeed(void) { return gTimer.m_now.m_t + 0x12345678; }
 
-// The byte offset: gRandSeeds[i] = v shifts after the address load
-void RandSeed(int i, int v) { *(int *)((u8 *)gRandSeeds + (i << 2)) = v; }
+// The slot's address in a variable, as Rand's: gRandSeeds[i] = v shifts
+// after the address load
+void RandSeed(int i, int v) {
+  int *p = &gRandSeeds[i];
+  *p = v;
+}
 
 /* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to
  * 0x7FFF. */
