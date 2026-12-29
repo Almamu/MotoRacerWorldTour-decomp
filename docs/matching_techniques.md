@@ -237,7 +237,7 @@ while (0)` a sweep had put around `++n` to rank it into `$s0` came out.
 
 **A goto loop lets CSE follow the jump into the other branch.** The reverse
 case: written as a real loop, a branch stops CSE where the goto form lets it
-through. chunk_71's `RecordTableInsert` (now in chunk_70b) searches up or
+through. chunk_71's `RecordTable::Insert` (now in chunk_70b) searches up or
 down a table after a `-1` test of its first entry. The descending search
 reads the entry again for its first compare, and the ascending search
 compares the value the test read. With the ascending search written as
@@ -680,7 +680,7 @@ CSE carries the load's register into the arm (the jump's label has one
 use), without it the arm loads again, and GCSE won't merge the two when
 their addresses are written differently (`4($a0)` and `0($t0)`, the same
 entry through the group and through a pointer). **Case:** chunk_71's
-`RecordTableInsert` (a name added to a group, from 72 off to 2): its
+`RecordTable::Insert` (a name added to a group, from 72 off to 2): its
 descending search loop, in the `else` of the mode test, starts with `lw
 $v0, 0($t0)` where GCC reused the `-1` test's `$v1`. Only that function
 in the chunk changed with the flag (with `-fno-cse-skip-blocks` too a
@@ -1614,7 +1614,7 @@ hazard`). Group 3u's readings:
   `this` adjustment into `$a0` from being raised. To keep the reverse
   (an insn not raised), pin its pseudo to a register already pinned
   elsewhere, or set it twice (`OPAQUE` twice on a copy). chunk_70's
-  `CardDrawGauge` (group D35c): the method pinned to `$v0` put its load
+  `CardTask::DrawGaugeAt` (group D35c): the method pinned to `$v0` put its load
   above the adjustment, and the display, live over both, took `$t0`.
   A set that combine leaves single counts as one: chunk_18's
   `CrashBodyMove` set `l` twice, but the second (`l = VecDotFix(..);
@@ -1739,7 +1739,7 @@ hazard`). Group 3u's readings:
   depends on it. When an insn right after such a macro holds back
   instructions the original puts above it, put an empty asm there
   (`CLOBBER_REG` of the register that insn sets, so local alloc still sees
-  that register taken next to the macro's asm). `CardDrawGauge`'s
+  that register taken next to the macro's asm). `CardTask::DrawGaugeAt`'s
   `0xE1000220` above `d`'s copy (group D35c).
   The same note holds a reload's copy under the address it should
   precede: in `ADD_PRIM(gOt + 1, gPacketNext)` the `gOt` load is the
@@ -1777,7 +1777,7 @@ hazard`). Group 3u's readings:
   `OPAQUE` between (`m = 0x42000000; OPAQUE(m); ... m |= 0x8000;`): the
   `ori` gets a luid of its own wherever the `|=` is written, and the
   `lui` becomes reload's load of the asm's constant input
-  (`CardDrawGauge`, group D35c). So in sched1 the stores lose every tie
+  (`CardTask::DrawGaugeAt`, group D35c). So in sched1 the stores lose every tie
   with a computation and go up; among computations the hazard rule (a
   load wins) and then the luid decide. A variable set twice
   (`o = k << 2; o += T;`) loses the raise and floats up.
@@ -1918,7 +1918,7 @@ arm, it costs nothing there. 5 off to 0.
 filler takes the nearest insn before the branch it can move. A `for`'s
 guard is computed in the block that sets the counter, so `j = 4;` sits
 just before the guard's branch and wins the slot over an earlier
-`r = 1;`. chunk_71's `RecordTableInsert` had `r = 1` in the slot in the
+`r = 1;`. chunk_71's `RecordTable::Insert` had `r = 1` in the slot in the
 original and `j = 4` after the branch: an `if (i < 4)` of its own
 around the `for (j = 4; i < j; j--)` puts `j = 4` in the preheader
 (the `for`'s own guard folds into the `if`). 2 off to 0.
@@ -2508,7 +2508,7 @@ at the cost of a second test.
   `HudFeedUpdate`'s original tests 1 first, then below 2, which a switch
   on 1 to 3 doesn't give; adding an empty `case 0: break;` does.
 
-- **An empty `case 0` in a switch.** chunk_70's `CardStartupUpdate` tests its
+- **An empty `case 0` in a switch.** chunk_70's `CardTask::StartupUpdate` tests its
   state with `== 1`, `< 2`, `== 2`: a switch with `case 0: break;`
   besides `case 1` and `case 2`. Without it, GCC tests `== 1`, `== 2`.
 - **One return at the end.** The same function sets its result 0 after
@@ -2737,7 +2737,7 @@ slt $v0, $a0, $v1`, the constant then shifted in the branch's delay slot
 as the result), the constant is a variable clamped in place: `int z = 1;
 int n = gOtBuffer->len; if (z >= n) z = n - 1;`. Written as the clamp
 macro `OT_Z(1)` (`1 < len ? 1 : len - 1`) GCC folds it to `slti $v0,
-$v1, 2` (chunk_70's `CardDrawGauge`, 121 aligned to 117).
+$v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
 - **`xori` then `bnez` for an equality test: the comparison kept in a
   variable.** `if (x == 8)` and `if (!(x ^ 8))` are both `li 8; bne`. The
   original's `xori $v0, $v0, 8; bnez $v0` is a `seq` (`xori`, `sltiu`)
@@ -4775,7 +4775,7 @@ D71d).
   and the object `$a3`, declared `int (*m_64)(...)` they took the
   original's `$v0` and `$a2` (as chunk_28's `RaceSlotsEnd`).
   An `int` return also moves the registers right after the call even
-  when unused: chunk_70's `CardSaveUpdate` takes `$v1` (not `$v0`) for the
+  when unused: chunk_70's `CardTask::SaveUpdate` takes `$v1` (not `$v0`) for the
   values loaded after its `printf` (`printf`) and chunk_73's
   `CardRequestSave`, `CardErase` and `CardRequestFormat`, all `int`; declared
   `void` it was 16 off. The C-defined vector helpers count too:
@@ -5759,7 +5759,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   strength-reduced pointers stepped together), write the loop through a
   pointer, `E71 *q = &g->m_e[j]; ...; q->f = q[-1].f; q--`; indexed
   directly (`g->m_e[j].f = g->m_e[j - 1].f`), GCC expands the multiply by
-  12 into shifts each time (chunk_71's `RecordTableInsert`).
+  12 into shifts each time (chunk_71's `RecordTable::Insert`).
 - **Two stack points as one array.** Two 4-byte locals whose addresses go
   to calls sit 8 bytes apart (each is 8-aligned); at 0x10 and 0x14 they
   are one `Pt71 pt[2]`. Declare the pointers to them in late blocks, the
@@ -5773,7 +5773,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A reset test written first.** When the original falls through to a
   one-store branch and jumps to the work, write the test inverted with
   the store in the `if` (`if ((u32)r >= 2 && r != 0x12) s = 0; else
-  {...}`): chunk_70's `CardLoadUpdate`, 7 off to 3, then 0 once a callee
+  {...}`): chunk_70's `CardTask::LoadUpdate`, 7 off to 3, then 0 once a callee
   returned `int`.
 
 ## Calls and declarations
@@ -5964,14 +5964,14 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   60 aligned: when a vtable call has the table in `$v0` and the function
   in `$v1`, try the entry returning `int` first.
 - **`$v1` where you have `$v0`, before any call: the callee returns
-  something.** chunk_70's `MenuLoadOpen`, `CardTaskReset` and
+  something.** chunk_70's `MenuLoadOpen`, `CardTask::Reset` and
   `MenuLectureHandle` (and chunk_71's `MenuSaveOpen`) loaded a pointer into
   `$v1` and matched once a callee declared `void` was declared `int`:
   `CardInit` and `CardRequestCheck` end with a value in `$v0`,
-  `CardStartupUpdate` returns 0, and `Scene::SetPage` returns its second
+  `CardTask::StartupUpdate` returns 0, and `Scene::SetPage` returns its second
   argument. Read the callee's last instructions; the permuter finds it too
   (it varies declarations' return types).
-- **A library call's result returned.** `CardTaskInit` keeps `$v0` free
+- **A library call's result returned.** `CardTask::Init` keeps `$v0` free
   after its `memcpy` and matches returning the copy's result: `r =
   memcpy(...); ...; return r;`.
 - **And the other way: `void` where the callee returns something.**
@@ -6055,7 +6055,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   them in another order (the third before the fourth, both before the
   first), read them into locals first in its order, the last argument
   first if it is too: chunk_34's `CModuleMr3::RaceOver` loads `b->m_43`,
-  `b->m_4C`, `b->m_08`, then the table for `RecordTableInsert(table,
+  `b->m_4C`, `b->m_08`, then the table for `RecordTable::Insert(table,
   t, name, a, c)`. With `int c = b->m_43; char *nm = b->m_4C; int a =
   b->m_08;` before the call, `b` dies at the third load and takes the
   first argument's `$a0`, as the original's (26 to 18 aligned, group
@@ -6879,7 +6879,7 @@ hard register variable is expanded through a temporary (`t = r + 8; $3
 (no pins 2 off, `p` pinned alone 12 aligned, `r` pinned alone 50, no
 `OPAQUE` 60 by position). **Case:** chunk_68's `MenuCurveDraw` (group D35), which
 D18 had matched with the copy and the step as two asm statements.
-The same in chunk_70's `CardDrawGauge` (parked, 103 to 78 aligned): both
+The same in chunk_70's `CardTask::DrawGaugeAt` (parked, 103 to 78 aligned): both
 draw modes' steps come out as the original's, the second into a pointer
 of its own (`q`, pinned to `$a0`, behind `OPAQUE`). D35b took it to 23
 aligned and D35c matched it (issue-71-langimg-chunk70.md): there `r` works as a plain local with an `OPAQUE(r)` after the
@@ -9070,7 +9070,7 @@ two (or two merged into one).
   through: `case 7: if (r == 7) ...; case 8: if (r == 8) ...`. With the
   cases on one label the code is the same, but the table in `.rodata`
   sends them all to the first test; `tools/try_func.py` compares only the
-  text, so only the full build shows it (chunk_70's `CardSaveUpdate`).
+  text, so only the full build shows it (chunk_70's `CardTask::SaveUpdate`).
 - **A jump table from 0.** A switch whose table's first entry is the
   default's target and whose range test is `sltiu 7` (not `addiu -1`,
   `sltiu 6`) has a `case 0:`: spell it out on the default's body (chunk_57's
@@ -9729,7 +9729,7 @@ sees nothing read it); `p = (u_long *)(gPacketNext + 4 * N)`, or
 register and computes the last store as the old pointer plus `4 * N + 8`. Checked in a test file, and in
 chunk_57's `RaceGapDraw`, whose packets come out as the original's
 (the function is parked for its text measuring). When another primitive
-follows the draw mode (chunk_70's `CardDrawGauge`), GCC still gives the
+follows the draw mode (chunk_70's `CardTask::DrawGaugeAt`), GCC still gives the
 stepped pointer its own register; that part isn't solved.
 
 chunk_68's `MenuCurveDraw` has a line after its draw mode whose tag goes

@@ -376,7 +376,7 @@ Workarounds in matched functions:
   chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `MenuBdVitesseDraw` 0.43 against parked
-  `ProgressGaugeDraw`, `CardDrawGauge` 0.40, `MenuConfigurationShow` 0.40,
+  `ProgressGaugeDraw`, `CardTask::DrawGaugeAt` 0.40, `MenuConfigurationShow` 0.40,
   `CardDirRead` 0.37. No mirror (a real one is ~0.95); nothing ported.
 
 ## Group 2ai, wave 4

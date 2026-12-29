@@ -11,7 +11,7 @@ one). Through its two views (`m_A80`, `m_A84`, chosen by the mode at
 - timers and a flag set or cleared;
 - a part of the screen moved by a fraction of the time;
 - three slots reset;
-- a 0x15AC-byte block passed to `CardTaskInit`, and one copied back
+- a 0x15AC-byte block passed to `CardTask::Init`, and one copied back
   into `gGameStatePtr`, with two of the display's values set from it.
 
 One file, `src/langimg/chunk_69.cpp`, 0x8009B17C-0x8009D0E4.

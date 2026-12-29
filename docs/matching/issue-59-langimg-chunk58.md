@@ -429,7 +429,7 @@ as a plain `{ }` block (what matched chunk_55's `FontDrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
 `RndDrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
-`CardDrawGauge`: the same or worse), so its `do` stays.
+`CardTask::DrawGaugeAt`: the same or worse), so its `do` stays.
 
 ## Group X1: today's techniques, swept over the parked functions
 

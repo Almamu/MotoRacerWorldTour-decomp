@@ -634,7 +634,7 @@ header (the older chunks still have many, each with its comment):
 | display.cpp, displaytable.cpp, screenlist.cpp | `DtorVt52`, `SetupVt52`, ..., `DtorVt51`, ..., `DtorVt60`, ... | the displays' and ordering tables' vtables' entries, their methods by their symbols |
 | screenlist.cpp | `OtBufferDtor60` | `OtBuffer`'s destructor (`_._8OtBuffer`), a plain function: the original stores no vtable pointer before the base's destructor, which GCC's does |
 | modulemenu.cpp | `WorkBufCtor27`, `WorkBufDtor27` | `WorkBuf`'s constructor and destructor by their symbols, for the world page made and freed by hand |
-| `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardDrawGauge`, whose pinned registers a C++ call doesn't give) |
+| `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, whose pinned registers a C++ call doesn't give) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |

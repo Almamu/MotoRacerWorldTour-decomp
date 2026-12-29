@@ -305,7 +305,7 @@ void GameStateReset(GameState *c) {
   c->m_b5 = 0;
   c->m_b4 = 0;
   GameSettingsDefaults(&c->m_settings);
-  RecordTableClear(&c->m_15D8);
+  c->m_15D8.Clear();
   c->m_00 = 0x18;
   c->m_demoIndex = 0;
   c->m_demo = 0;
@@ -604,8 +604,8 @@ void GameStateInit(void) {
     GameSettingsInit(&c->m_settings);
     p = c->m_records;
     for (i = 17; i != -1; i--) {
-      RecordTableInit(&p->m_a);
-      RecordTableInit(&p->m_b);
+      p->m_a.Init();
+      p->m_b.Init();
       p++;
     }
     s = c->m_seats;
@@ -613,7 +613,7 @@ void GameStateInit(void) {
       SeatInit(s);
       s++;
     }
-    RecordTableInit(&c->m_15D8);
+    c->m_15D8.Init();
   }
 }
 

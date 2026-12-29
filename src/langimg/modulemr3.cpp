@@ -169,7 +169,7 @@ static inline int func_80048CFC_is8(void) { return gGameMode == 8; }
 void CModuleMr3::EndRace() {
   if (gGameDemo == 0) {
     if (m_race->m_record) {
-      RecordTableClearRacers((RecordTable *)m_race->m_record);
+      ((RecordTable *)m_race->m_record)->ClearRacers();
     }
     if (func_80048CFC_is8() && gGameBonus == -1) {
       m_race->KeepPoints(0);

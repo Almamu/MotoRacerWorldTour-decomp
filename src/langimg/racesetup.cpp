@@ -141,7 +141,7 @@ int CModuleMr3::RaceInit() {
   if (m_race->m_mode & 0xA8) {
     m_steps->m_idx = 7;
   }
-  RecordTableClear((RecordTable *)&D_800D5E70);
+  ((RecordTable *)&D_800D5E70)->Clear();
   SetVar("BonusTrack", &gRaceVarBonusTrack, -1);
   if (gGameDemo == 2) {
     m_replaying = 1;

@@ -1389,19 +1389,20 @@ CrashBodyMove = 0x80036964; // type:func
 // (0x1744 bytes), its settings and championships' progress (the 0x154 bytes
 // the menus edit), the tracks' records (the best five and one more), the
 // race's seats ranked by their points. Its fields' own D_ symbols are kept.
-// Plain names: no class is known.
+// Record's and RecordTable's methods (placeholder class names); the rest
+// plain names.
 RecordNameInit = 0x800A006C; // type:func
 RecordNameSet = 0x800A0078; // type:func
-RecordInit = 0x800A00F0; // type:func
-RecordClear = 0x800A0124; // type:func
-RecordClearRacer = 0x800A013C; // type:func
-RecordTableInit = 0x800A0148; // type:func
-RecordTableClearBest = 0x800A01BC; // type:func
-RecordTableClearOne = 0x800A01FC; // type:func
-RecordTableClear = 0x800A021C; // type:func
-RecordTableClearRacers = 0x800A0248; // type:func
-RecordTableInsert = 0x800A029C; // type:func
-RecordTableSetOne = 0x800A0420; // type:func
+Init__6Record = 0x800A00F0; // type:func
+Clear__6Record = 0x800A0124; // type:func
+ClearRacer__6Record = 0x800A013C; // type:func
+Init__11RecordTable = 0x800A0148; // type:func
+ClearBest__11RecordTable = 0x800A01BC; // type:func
+ClearOne__11RecordTable = 0x800A01FC; // type:func
+Clear__11RecordTable = 0x800A021C; // type:func
+ClearRacers__11RecordTable = 0x800A0248; // type:func
+Insert__11RecordTableUiPcii = 0x800A029C; // type:func
+SetOne__11RecordTableUiPcii = 0x800A0420; // type:func
 ChampProgressInit = 0x800A080C; // type:func
 ChampProgressClear = 0x800A0834; // type:func
 SeatInit = 0x800A084C; // type:func
@@ -1706,8 +1707,8 @@ gCdDaPauseErrorMessage = 0x800B7288;
 // The menus' pages (chunks 68b-71, include/langimg/menupages.h): the code the
 // menus' scene binds by name, named Menu<page><event> after its binding (e.g.
 // SAVEOPEN, LOADHANDLE, STANDCLOSE; MenuAction<name> for a widget's action), the
-// tables they're bound from, and the memory card pages' task (CardTask). Plain
-// names: no class is known.
+// tables they're bound from, and the memory card pages' task: CardTask's methods
+// (a placeholder class name); the handlers plain names (bound by address).
 MenuConfigurationSetImages = 0x80099F88; // type:func
 MenuConfigurationShow = 0x8009A0B0; // type:func
 MenuConfigurationPadType = 0x8009A524; // type:func
@@ -1753,34 +1754,34 @@ OptionBindingsInit = 0x8009D350; // type:func
 MenuBindingsFree = 0x8009D3B8; // type:func
 OptionBindingsFree = 0x8009D3E4; // type:func
 MenuDataStaticInit = 0x8009D410; // type:func
-CardStartupText = 0x8009D7A0; // type:func
-CardStartupBegin = 0x8009D7BC; // type:func
-CardStartupEnd = 0x8009D804; // type:func
-CardStartupUpdate = 0x8009D830; // type:func
-CardLoadUpdate = 0x8009D9CC; // type:func
+StartupText__8CardTaski = 0x8009D7A0; // type:func
+StartupBegin__8CardTask = 0x8009D7BC; // type:func
+StartupEnd__8CardTask = 0x8009D804; // type:func
+StartupUpdate__8CardTask = 0x8009D830; // type:func
+LoadUpdate__8CardTask = 0x8009D9CC; // type:func
 MenuLoadOpen = 0x8009DDA8; // type:func
 MenuLoadClose = 0x8009DE0C; // type:func
 MenuLoadHandle = 0x8009DF20; // type:func
 MenuLoadDraw = 0x8009DF58; // type:func
 MenuLectureHandle = 0x8009DF90; // type:func
-CardTaskInit = 0x8009E01C; // type:func
-CardTaskData = 0x8009E0A0; // type:func
-CardTaskFree = 0x8009E0AC; // type:func
-CardTaskReset = 0x8009E0E8; // type:func
-CardTaskClearWidget = 0x8009E164; // type:func
-CardTaskShowButtons = 0x8009E1A0; // type:func
-CardTaskHideButtons = 0x8009E24C; // type:func
-CardTaskHideBox = 0x8009E2E0; // type:func
-CardTaskShowBox = 0x8009E2FC; // type:func
-CardTaskMessage = 0x8009E318; // type:func
-CardTaskDrawGauge = 0x8009E360; // type:func
-CardDrawGauge = 0x8009E3C0; // type:func
+Init__8CardTaskPciPvi = 0x8009E01C; // type:func
+Data__8CardTask = 0x8009E0A0; // type:func
+Free__8CardTask = 0x8009E0AC; // type:func
+Reset__8CardTask = 0x8009E0E8; // type:func
+ClearWidget__8CardTask = 0x8009E164; // type:func
+ShowButtons__8CardTask = 0x8009E1A0; // type:func
+HideButtons__8CardTask = 0x8009E24C; // type:func
+HideBox__8CardTask = 0x8009E2E0; // type:func
+ShowBox__8CardTask = 0x8009E2FC; // type:func
+Message__8CardTaski = 0x8009E318; // type:func
+DrawGauge__8CardTask = 0x8009E360; // type:func
+DrawGaugeAt__8CardTaskiii = 0x8009E3C0; // type:func
 MenuMotosDraw = 0x8009E724; // type:func
 MotosUpdate = 0x8009E72C; // type:func
 MenuMotosHandle = 0x8009E930; // type:func
 MenuMotosOpen = 0x8009E954; // type:func
 MenuMotosClose = 0x8009EAD0; // type:func
-CardSaveUpdate = 0x8009EAEC; // type:func
+SaveUpdate__8CardTask = 0x8009EAEC; // type:func
 MenuSaveOpen = 0x8009F180; // type:func
 MenuSaveClose = 0x8009F1F8; // type:func
 MenuSaveHandle = 0x8009F258; // type:func

@@ -24,11 +24,11 @@
 /* The memory card's pages and their task, after the static initializer that
  * ends the menus' file (chunk_69): the old chunk_70's tail
  * (docs/matching/issue-71-langimg-chunk70.md), then the old chunk_71's head, to
- * RecordTableClearRacers. One file with chunk_71 (docs/source_files.md): each
+ * RecordTable::ClearRacers. One file with chunk_71 (docs/source_files.md): each
  * card page's step is followed by its handlers, and the save page's run across
- * the old 8 KB cut (CardSaveUpdate, then MenuSaveOpen). The old chunk_71's
- * functions are the file's end, to DbLoad: one object, built with the game's
- * flags. */
+ * the old 8 KB cut (CardTask::SaveUpdate, then MenuSaveOpen). The old
+ * chunk_71's functions are the file's end, to DbLoad: one object, built with
+ * the game's flags. */
 
 extern "C" {
 
@@ -41,21 +41,11 @@ extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
 extern char gCardWFormatFFormat[], gCardSaveMessage[], gMceNotFormatedMessage[],
     gMceNoCardFormat[], gCardWFormatFormat[], gMceCardWsFormat[];
 
-void CardStartupText(CardTask *o, int i);
-int CardStartupUpdate(CardTask *o);
-void CardLoadUpdate(CardTask *o);
 void MenuLoadOpen(Scene *m);
 void MenuLoadClose(Scene *m);
 void MenuLoadHandle(Scene *m);
 void MenuLoadDraw(Scene *m);
 void MenuLectureHandle(Scene *m);
-void CardTaskClearWidget(CardTask *o);
-void CardTaskShowButtons(CardTask *o);
-void CardTaskHideButtons(CardTask *o);
-void CardTaskHideBox(CardTask *o);
-void CardTaskShowBox(CardTask *o);
-void CardTaskMessage(CardTask *o, int i);
-void CardDrawGauge(CardTask *o, int x, int y, int w);
 void MenuMotosDraw(void);
 int MotosUpdate(Scene *m, ScenePage *h);
 void MenuMotosHandle(Scene *m);
@@ -63,58 +53,58 @@ void MenuMotosOpen(Scene *m);
 void MenuMotosClose(Scene *m, int a);
 }
 
-void CardStartupText(CardTask *o, int i) {
-  o->m_startupMessage->m_model = o->m_texts[i].m_text;
+void CardTask::StartupText(int i) {
+  m_startupMessage->m_model = m_texts[i].m_text;
 }
 
-void CardStartupBegin(CardTask *o) {
+void CardTask::StartupBegin() {
   CardInit();
   CardSetGameOnly(1);
-  CardTaskReset(o);
-  CardStartupText(o, 0);
-  o->m_running = 1;
+  Reset();
+  StartupText(0);
+  m_running = 1;
 }
 
-void CardStartupEnd(CardTask *o) {
+void CardTask::StartupEnd() {
   CardQuit();
-  CardTaskFree(o);
+  Free();
 }
 
 /* The demo's playback, each frame. */
-int CardStartupUpdate(CardTask *o) {
-  if (o->m_running) {
-    o->m_result = CardUpdate(0, &o->m_progress);
-    switch (o->m_state) {
+int CardTask::StartupUpdate() {
+  if (m_running) {
+    m_result = CardUpdate(0, &m_progress);
+    switch (m_state) {
     case 0:
       break;
     case 1:
-      if (++o->m_timer > 800) {
-        o->m_done = 0;
-        o->m_running = 0;
-        CardTaskReset(o);
+      if (++m_timer > 800) {
+        m_done = 0;
+        m_running = 0;
+        Reset();
       }
-      if (CardState(0) == 0x12 && !o->m_failed) {
-        CardRequestLoad(0, o->m_name, o->m_buffer, o->m_size);
-        CardTaskReset(o);
-        o->m_state = 2;
-        CardStartupText(o, 5);
-        CardTaskHideBox(o);
+      if (CardState(0) == 0x12 && !m_failed) {
+        CardRequestLoad(0, m_name, m_buffer, m_size);
+        Reset();
+        m_state = 2;
+        StartupText(5);
+        HideBox();
       }
       break;
     case 2:
-      o->m_timer++;
-      CardTaskShowBox(o);
-      if (o->m_timer > 800) {
-        o->m_done = 0;
-        o->m_running = 0;
+      m_timer++;
+      ShowBox();
+      if (m_timer > 800) {
+        m_done = 0;
+        m_running = 0;
       }
-      if (CardState(0) == 0x12 && o->m_result == 1) {
-        o->m_done = 1;
-        o->m_running = 0;
+      if (CardState(0) == 0x12 && m_result == 1) {
+        m_done = 1;
+        m_running = 0;
       }
       break;
     }
-    switch (o->m_result) {
+    switch (m_result) {
     case 2:
     case 4:
     case 7:
@@ -122,9 +112,9 @@ int CardStartupUpdate(CardTask *o) {
     case 14:
     case 15:
     case 17:
-      o->m_done = 0;
-      o->m_running = 0;
-      o->m_failed = 1;
+      m_done = 0;
+      m_running = 0;
+      m_failed = 1;
       break;
     }
   }
@@ -133,115 +123,115 @@ int CardStartupUpdate(CardTask *o) {
 
 /* The memory card load task, each frame: its state (m_00) stepped by the
  * card's last result (m_08). */
-void CardLoadUpdate(CardTask *o) {
-  o->m_result = CardUpdate(0, &o->m_progress);
-  switch (o->m_state) {
+void CardTask::LoadUpdate() {
+  m_result = CardUpdate(0, &m_progress);
+  switch (m_state) {
   case 0:
     break;
   case 1:
     if (CardState(0) == 0x12) {
-      if ((u32)o->m_result >= 2 && o->m_result != 0x12) {
-        o->m_state = 0;
+      if ((u32)m_result >= 2 && m_result != 0x12) {
+        m_state = 0;
       } else {
-        CardTaskMessage(o, 9);
-        CardTaskShowButtons(o);
-        o->m_state = 4;
+        Message(9);
+        ShowButtons();
+        m_state = 4;
       }
     }
     break;
   case 4:
-    if (*o->m_answer == 1) {
-      CardTaskMessage(o, 5);
-      CardRequestLoad(0, o->m_name, o->m_buffer, o->m_size);
-      o->m_state = 2;
-      CardTaskHideButtons(o);
-      o->m_scene->m_flags |= 0x200;
-    } else if (*o->m_answer == 2) {
-      o->m_state = 0;
-      CardTaskHideButtons(o);
-      o->m_scene->Back(1);
+    if (*m_answer == 1) {
+      Message(5);
+      CardRequestLoad(0, m_name, m_buffer, m_size);
+      m_state = 2;
+      HideButtons();
+      m_scene->m_flags |= 0x200;
+    } else if (*m_answer == 2) {
+      m_state = 0;
+      HideButtons();
+      m_scene->Back(1);
     }
     break;
   case 2:
-    if (CardState(0) == 0x12 && o->m_result == 1) {
-      o->m_state = 19;
-      o->m_timer = 0;
+    if (CardState(0) == 0x12 && m_result == 1) {
+      m_state = 19;
+      m_timer = 0;
     }
     break;
   case 19:
-    if (o->m_timer < 100) {
-      o->m_timer++;
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 6);
+    if (m_timer < 100) {
+      m_timer++;
+      HideButtons();
+      Message(6);
     } else {
-      o->m_scene->Back(1);
-      o->m_done = 1;
-      o->m_scene->m_flags &= ~0x200;
+      m_scene->Back(1);
+      m_done = 1;
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 17:
-    CardTaskHideButtons(o);
-    CardTaskMessage(o, 7);
-    o->m_state = 0;
-    o->m_scene->m_flags &= ~0x200;
+    HideButtons();
+    Message(7);
+    m_state = 0;
+    m_scene->m_flags &= ~0x200;
     break;
   }
-  switch (o->m_result) {
+  switch (m_result) {
   case 4:
   case 7:
   case 11:
   case 17:
-    if (o->m_state == 2) {
-      if (o->m_retries >= 6) {
-        o->m_state = 17;
+    if (m_state == 2) {
+      if (m_retries >= 6) {
+        m_state = 17;
         CardCancel(0);
-        o->m_timer++;
-        CardTaskHideButtons(o);
-        CardTaskMessage(o, 7);
-        o->m_scene->m_flags &= ~0x200;
+        m_timer++;
+        HideButtons();
+        Message(7);
+        m_scene->m_flags &= ~0x200;
       } else {
-        CardRequestLoad(0, o->m_name, o->m_buffer, o->m_size);
-        o->m_retries++;
+        CardRequestLoad(0, m_name, m_buffer, m_size);
+        m_retries++;
       }
     } else {
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 2);
-      o->m_state = 0;
-      o->m_scene->m_flags &= ~0x200;
+      HideButtons();
+      Message(2);
+      m_state = 0;
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 14:
-    CardTaskHideButtons(o);
-    CardTaskMessage(o, 3);
-    o->m_state = 0;
-    o->m_scene->m_flags &= ~0x200;
+    HideButtons();
+    Message(3);
+    m_state = 0;
+    m_scene->m_flags &= ~0x200;
     break;
   case 15:
-    CardTaskHideButtons(o);
-    CardTaskMessage(o, 4);
-    o->m_state = 12;
-    o->m_scene->m_flags &= ~0x200;
+    HideButtons();
+    Message(4);
+    m_state = 12;
+    m_scene->m_flags &= ~0x200;
     break;
   case 2:
-    if (o->m_state == 2) {
-      if (o->m_timer < 100) {
-        o->m_timer++;
-        CardTaskHideButtons(o);
-        CardTaskMessage(o, 8);
+    if (m_state == 2) {
+      if (m_timer < 100) {
+        m_timer++;
+        HideButtons();
+        Message(8);
       } else {
-        o->m_scene->Back(1);
+        m_scene->Back(1);
       }
     } else {
       CardCancel(0);
-      o->m_state = 15;
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 1);
-      o->m_scene->m_flags &= ~0x200;
+      m_state = 15;
+      HideButtons();
+      Message(1);
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 3:
-    if (o->m_state != 12) {
-      CardTaskReset(o);
+    if (m_state != 12) {
+      Reset();
     }
     break;
   }
@@ -252,8 +242,8 @@ void MenuLoadOpen(Scene *m) {
 
   CardInit();
   CardSetGameOnly(1);
-  CardTaskInit(o, gCardLoadFileName, 0, gGameStatePtr, 0x15AC);
-  CardTaskReset(o);
+  o->Init(gCardLoadFileName, 0, gGameStatePtr, 0x15AC);
+  o->Reset();
 }
 
 void MenuLoadClose(Scene *m) {
@@ -271,29 +261,29 @@ void MenuLoadClose(Scene *m) {
   m->m_flags &= ~0x200;
   d = (GameSettings *)m->m_shared;
   if (o->m_done) {
-    memcpy(gGameStatePtr, CardTaskData(o), 0x15AC);
-    m->SetState((int *)&CardTaskData(o)->m_settings, 0x154, (u32)-1, 1, 1);
+    memcpy(gGameStatePtr, o->Data(), 0x15AC);
+    m->SetState((int *)&o->Data()->m_settings, 0x154, (u32)-1, 1, 1);
     m->m_light = 0x84;
     g = gDisplay;
-    g->m_x = CardTaskData(o)->m_settings.m_screenX;
-    g->m_y = CardTaskData(o)->m_settings.m_screenY;
+    g->m_x = o->Data()->m_settings.m_screenX;
+    g->m_y = o->Data()->m_settings.m_screenY;
     g->ApplySettings();
     SoundSettingsApply(&d->m_sound);
   }
   d->m_pageButton[2] = 3;
-  CardTaskFree(o);
+  o->Free();
   CardQuit();
 }
 
 void MenuLoadHandle(Scene *m) {
   if (m->m_page->m_data) {
-    CardLoadUpdate((CardTask *)m->m_page->m_data);
+    ((CardTask *)m->m_page->m_data)->LoadUpdate();
   }
 }
 
 void MenuLoadDraw(Scene *m) {
   if (m->m_page->m_data) {
-    CardTaskDrawGauge((CardTask *)m->m_page->m_data);
+    ((CardTask *)m->m_page->m_data)->DrawGauge();
   }
 }
 
@@ -301,7 +291,7 @@ void MenuLectureHandle(Scene *m) {
   CardTask *o = (CardTask *)m->m_page->m_data;
 
   if (o && m->m_page != o->m_after) {
-    CardStartupUpdate(o);
+    o->StartupUpdate();
     if (!o->m_running && !gCardStartupDone) {
       m->SetPage(o->m_after, 0);
       gCardStartupDone = 1;
@@ -309,79 +299,75 @@ void MenuLectureHandle(Scene *m) {
   }
 }
 
-void *CardTaskInit(CardTask *o, char *a, int b, void *c, int n) {
+void *CardTask::Init(char *a, int b, void *c, int n) {
   void *r;
 
-  o->m_name = a;
-  o->m_buffer = (u8 *)__builtin_vec_new(0x1FF0);
-  memset(o->m_buffer, 0, 0x1FF0);
-  r = memcpy(o->m_buffer + 0x400, c, n + 0x400);
-  o->m_title = b;
-  o->m_size = 0x1FF0;
+  m_name = a;
+  m_buffer = (u8 *)__builtin_vec_new(0x1FF0);
+  memset(m_buffer, 0, 0x1FF0);
+  r = memcpy(m_buffer + 0x400, c, n + 0x400);
+  m_title = b;
+  m_size = 0x1FF0;
   return r;
 }
 
-GameState *CardTaskData(CardTask *o) {
-  return (GameState *)(o->m_buffer + 0x400);
-}
+GameState *CardTask::Data() { return (GameState *)(m_buffer + 0x400); }
 
-void CardTaskFree(CardTask *o) {
-  if (o->m_buffer) {
-    __builtin_vec_delete(o->m_buffer);
-    o->m_buffer = 0;
+void CardTask::Free() {
+  if (m_buffer) {
+    __builtin_vec_delete(m_buffer);
+    m_buffer = 0;
   }
 }
 
-void CardTaskReset(CardTask *o) {
-  o->m_retries = 0;
-  o->m_result = 0;
-  o->m_progress = 0;
-  o->m_timer = 0;
-  o->m_done = 0;
-  o->m_failed = 0;
-  *o->m_answer = 0;
-  o->m_state = 1;
+void CardTask::Reset() {
+  m_retries = 0;
+  m_result = 0;
+  m_progress = 0;
+  m_timer = 0;
+  m_done = 0;
+  m_failed = 0;
+  *m_answer = 0;
+  m_state = 1;
   CardRequestCheck(0);
-  CardTaskHideButtons(o);
-  CardTaskClearWidget(o);
-  CardTaskShowBox(o);
-  o->m_message->m_model = o->m_texts[0].m_text;
+  HideButtons();
+  ClearWidget();
+  ShowBox();
+  m_message->m_model = m_texts[0].m_text;
 }
 
-void CardTaskClearWidget(CardTask *o) {
-  *o->m_widgetState &= 0xFFF0FFFF;
-  o->m_scene->SetButtonImage();
+void CardTask::ClearWidget() {
+  *m_widgetState &= 0xFFF0FFFF;
+  m_scene->SetButtonImage();
 }
 
-void CardTaskShowButtons(CardTask *o) {
-  o->m_buttons[0]->m_object->m_flags |= 2;
-  o->m_buttons[1]->m_object->m_flags |= 2;
-  *(int *)o->m_buttons[0] = (*(int *)o->m_buttons[0] & 0xFFF0FFFF) | 0x10000;
-  *(int *)o->m_buttons[1] = (*(int *)o->m_buttons[1] & 0xFFF0FFFF) | 0x10000;
-  o->m_scene->SetButtonImage();
-  *o->m_answer = 0;
+void CardTask::ShowButtons() {
+  m_buttons[0]->m_object->m_flags |= 2;
+  m_buttons[1]->m_object->m_flags |= 2;
+  *(int *)m_buttons[0] = (*(int *)m_buttons[0] & 0xFFF0FFFF) | 0x10000;
+  *(int *)m_buttons[1] = (*(int *)m_buttons[1] & 0xFFF0FFFF) | 0x10000;
+  m_scene->SetButtonImage();
+  *m_answer = 0;
 }
 
-void CardTaskHideButtons(CardTask *o) {
-  o->m_buttons[0]->m_object->m_flags &= ~2;
-  o->m_buttons[1]->m_object->m_flags &= ~2;
-  *(int *)o->m_buttons[0] &= 0xFFF0FFFF;
-  *(int *)o->m_buttons[1] &= 0xFFF0FFFF;
-  o->m_scene->SetButtonImage();
+void CardTask::HideButtons() {
+  m_buttons[0]->m_object->m_flags &= ~2;
+  m_buttons[1]->m_object->m_flags &= ~2;
+  *(int *)m_buttons[0] &= 0xFFF0FFFF;
+  *(int *)m_buttons[1] &= 0xFFF0FFFF;
+  m_scene->SetButtonImage();
 }
 
-void CardTaskHideBox(CardTask *o) { o->m_box->m_flags &= ~2; }
+void CardTask::HideBox() { m_box->m_flags &= ~2; }
 
-void CardTaskShowBox(CardTask *o) { o->m_box->m_flags |= 2; }
+void CardTask::ShowBox() { m_box->m_flags |= 2; }
 
-void CardTaskMessage(CardTask *o, int i) {
-  CardTaskShowBox(o);
-  o->m_message->m_model = o->m_texts[i].m_text;
+void CardTask::Message(int i) {
+  ShowBox();
+  m_message->m_model = m_texts[i].m_text;
 }
 
-void CardTaskDrawGauge(CardTask *o) {
-  CardDrawGauge(o, 0x29, 0xBE, o->m_progress * 430 / 1000);
-}
+void CardTask::DrawGauge() { DrawGaugeAt(0x29, 0xBE, m_progress * 430 / 1000); }
 
 // Each draw mode is set just past its primitive through d, a copy of the
 // reloaded packet pointer stepped in place, and the next packet's pointer is
@@ -398,7 +384,7 @@ void CardTaskDrawGauge(CardTask *o) {
 // restores before the step, as the original's. Nothing may be pinned to $a1:
 // the call's 0 argument into $a1 must stay raised in sched1.
 /* A gauge: its frame, a tick, and the fill up to w (of 0x1AE). */
-void CardDrawGauge(CardTask *o, int x, int y, int w) {
+void CardTask::DrawGaugeAt(int x, int y, int w) {
   Display *g = gDisplay;
   u_long *p;
 
@@ -672,213 +658,212 @@ void MenuMotosClose(Scene *m, int a) {
 
 /* The memory card task, each frame: its state (m_00) stepped by the card's
  * last result (m_08). */
-void CardSaveUpdate(CardTask *o) {
-  o->m_result = CardUpdate(0, &o->m_progress);
-  switch (o->m_state) {
+void CardTask::SaveUpdate() {
+  m_result = CardUpdate(0, &m_progress);
+  switch (m_state) {
   case 0:
     break;
   case 1:
     if (CardState(0) == 0x12) {
-      if (o->m_result == 14) {
+      if (m_result == 14) {
         if (CardFreeSpace(0) >= 0x2000) {
-          CardTaskMessage(o, 17);
-          CardTaskShowButtons(o);
-          o->m_state = 5;
+          Message(17);
+          ShowButtons();
+          m_state = 5;
         } else {
-          CardTaskMessage(o, 15);
-          o->m_state = 0;
+          Message(15);
+          m_state = 0;
         }
       } else {
-        CardTaskMessage(o, 6);
-        CardTaskShowButtons(o);
-        o->m_state = 6;
+        Message(6);
+        ShowButtons();
+        m_state = 6;
       }
     }
     break;
   case 7:
-    if (*o->m_answer == 1) {
-      CardTaskMessage(o, 7);
-      o->m_state = 9;
-      CardTaskHideButtons(o);
-      o->m_scene->m_flags |= 0x200;
-    } else if (*o->m_answer == 2) {
-      o->m_state = 0;
-      CardTaskHideButtons(o);
-      o->m_scene->Back(1);
+    if (*m_answer == 1) {
+      Message(7);
+      m_state = 9;
+      HideButtons();
+      m_scene->m_flags |= 0x200;
+    } else if (*m_answer == 2) {
+      m_state = 0;
+      HideButtons();
+      m_scene->Back(1);
     }
     break;
   case 6:
-    if (*o->m_answer == 1) {
-      CardErase(0, o->m_name);
+    if (*m_answer == 1) {
+      CardErase(0, m_name);
     }
   case 5:
-    if (*o->m_answer == 1) {
-      CardTaskMessage(o, 11);
-      CardRequestSave(0, o->m_name, (char *)o->m_title, o->m_buffer, o->m_size);
-      o->m_state = 3;
-      CardTaskHideButtons(o);
-      o->m_scene->m_flags |= 0x200;
-    } else if (*o->m_answer == 2) {
-      o->m_state = 0;
-      CardTaskHideButtons(o);
-      o->m_scene->Back(1);
+    if (*m_answer == 1) {
+      Message(11);
+      CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+      m_state = 3;
+      HideButtons();
+      m_scene->m_flags |= 0x200;
+    } else if (*m_answer == 2) {
+      m_state = 0;
+      HideButtons();
+      m_scene->Back(1);
     }
     break;
   case 9:
-    o->m_state = 10;
+    m_state = 10;
     break;
   case 10:
-    o->m_state = 8;
+    m_state = 8;
     break;
   case 8:
     CardRequestFormat(0);
-    o->m_state = 13;
-    o->m_timer = 0;
+    m_state = 13;
+    m_timer = 0;
     break;
   case 13:
-    switch (o->m_result) {
+    switch (m_result) {
     case 0:
       break;
     case 1:
-      o->m_state = 21;
+      m_state = 21;
       break;
     }
     break;
   case 21:
-    if (o->m_timer < 100) {
-      o->m_timer++;
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 8);
+    if (m_timer < 100) {
+      m_timer++;
+      HideButtons();
+      Message(8);
     } else {
-      CardTaskMessage(o, 11);
-      CardRequestSave(0, o->m_name, (char *)o->m_title, o->m_buffer, o->m_size);
-      o->m_state = 3;
-      CardTaskHideButtons(o);
-      o->m_timer = 0;
+      Message(11);
+      CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+      m_state = 3;
+      HideButtons();
+      m_timer = 0;
     }
     break;
   case 3:
-    if (CardState(0) == 0x12 && o->m_result == 1) {
-      o->m_state = 20;
-      o->m_timer = 0;
+    if (CardState(0) == 0x12 && m_result == 1) {
+      m_state = 20;
+      m_timer = 0;
     }
     break;
   case 20:
-    if (o->m_timer < 100) {
-      o->m_timer++;
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 12);
+    if (m_timer < 100) {
+      m_timer++;
+      HideButtons();
+      Message(12);
     } else {
-      o->m_scene->Back(1);
-      o->m_done = 1;
-      o->m_scene->m_flags &= ~0x200;
+      m_scene->Back(1);
+      m_done = 1;
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 18:
-    CardTaskMessage(o, 13);
-    CardTaskHideButtons(o);
-    o->m_state = 0;
-    o->m_scene->m_flags &= ~0x200;
+    Message(13);
+    HideButtons();
+    m_state = 0;
+    m_scene->m_flags &= ~0x200;
     break;
   }
-  switch (o->m_result) {
+  switch (m_result) {
   case 9:
     printf(gMceSaveErrorMessage);
-    CardTaskHideButtons(o);
-    CardTaskMessage(o, 13);
-    o->m_state = 0;
-    o->m_scene->m_flags &= ~0x200;
+    HideButtons();
+    Message(13);
+    m_state = 0;
+    m_scene->m_flags &= ~0x200;
     break;
   case 16:
     printf(gMceFormatErrMessage);
-    CardTaskHideButtons(o);
-    CardTaskMessage(o, 9);
-    o->m_state = 0;
-    o->m_scene->m_flags &= ~0x200;
+    HideButtons();
+    Message(9);
+    m_state = 0;
+    m_scene->m_flags &= ~0x200;
     break;
   case 7:
-    if (o->m_result == 7) {
+    if (m_result == 7) {
       printf(gMceOpenMessage);
     }
   case 8:
-    if (o->m_result == 8) {
+    if (m_result == 8) {
       printf(gMceCreateMessage);
     }
   case 11:
-    if (o->m_result == 11) {
+    if (m_result == 11) {
       printf(gMceCloseMessage);
     }
   case 4:
-    if (o->m_result == 4) {
+    if (m_result == 4) {
       printf(gMceFailureMessage);
     }
-    if (o->m_state == 13) {
-      printf(gCardWFormatFFormat, o->m_timer);
-      if (o->m_timer < 100) {
-        o->m_timer++;
-        CardTaskHideButtons(o);
-        CardTaskMessage(o, 9);
+    if (m_state == 13) {
+      printf(gCardWFormatFFormat, m_timer);
+      if (m_timer < 100) {
+        m_timer++;
+        HideButtons();
+        Message(9);
       } else {
-        CardTaskReset(o);
-        o->m_timer = 0;
+        Reset();
+        m_timer = 0;
       }
-    } else if (o->m_state == 3) {
+    } else if (m_state == 3) {
       printf(gCardSaveMessage);
-      if (o->m_retries >= 6) {
-        o->m_state = 18;
+      if (m_retries >= 6) {
+        m_state = 18;
         CardCancel(0);
-        o->m_timer++;
-        CardTaskHideButtons(o);
-        CardTaskMessage(o, 13);
-        o->m_scene->m_flags &= ~0x200;
+        m_timer++;
+        HideButtons();
+        Message(13);
+        m_scene->m_flags &= ~0x200;
       } else {
-        CardRequestSave(0, o->m_name, (char *)o->m_title, o->m_buffer,
-                        o->m_size);
-        o->m_retries++;
+        CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+        m_retries++;
       }
     } else {
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 13);
-      o->m_state = 0;
-      o->m_scene->m_flags &= ~0x200;
+      HideButtons();
+      Message(13);
+      m_state = 0;
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 15:
     printf(gMceNotFormatedMessage);
-    CardTaskShowButtons(o);
-    CardTaskMessage(o, 5);
-    o->m_state = 7;
-    o->m_scene->m_flags &= ~0x200;
+    ShowButtons();
+    Message(5);
+    m_state = 7;
+    m_scene->m_flags &= ~0x200;
     break;
   case 2:
-    printf(gMceNoCardFormat, o->m_state);
-    if ((u32)(o->m_state - 13) < 2) {
-      printf(gCardWFormatFormat, o->m_timer);
-      o->m_state = 14;
-      if (o->m_timer < 100) {
-        o->m_timer++;
-        CardTaskHideButtons(o);
-        CardTaskMessage(o, 10);
+    printf(gMceNoCardFormat, m_state);
+    if ((u32)(m_state - 13) < 2) {
+      printf(gCardWFormatFormat, m_timer);
+      m_state = 14;
+      if (m_timer < 100) {
+        m_timer++;
+        HideButtons();
+        Message(10);
       } else {
-        CardTaskReset(o);
-        o->m_timer = 0;
+        Reset();
+        m_timer = 0;
       }
-    } else if (o->m_state == 3) {
+    } else if (m_state == 3) {
       printf(gMceCardWsFormat, 3);
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 14);
-      o->m_scene->m_flags &= ~0x200;
+      HideButtons();
+      Message(14);
+      m_scene->m_flags &= ~0x200;
     } else {
       CardCancel(0);
-      o->m_state = 15;
-      CardTaskHideButtons(o);
-      CardTaskMessage(o, 1);
-      o->m_scene->m_flags &= ~0x200;
+      m_state = 15;
+      HideButtons();
+      Message(1);
+      m_scene->m_flags &= ~0x200;
     }
     break;
   case 3:
-    if (o->m_state != 7) {
-      CardTaskReset(o);
+    if (m_state != 7) {
+      Reset();
     }
     break;
   }
@@ -908,9 +893,9 @@ char gCardWFormatFormat[] = "CARDWFORMAT (%d)\n";
 char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
 
 /* The old chunk_71's head, from MenuSaveOpen (the save page, whose step
- * CardSaveUpdate is above) to RecordTableClearRacers: the screen position, the
- * sound options and preview, the world pages and the records; the file goes on
- * in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
+ * CardTask::SaveUpdate is above) to RecordTable::ClearRacers: the screen
+ * position, the sound options and preview, the world pages and the records; the
+ * file goes on in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
 extern "C" {
 
 extern int gSndPreview;
@@ -976,8 +961,8 @@ void MenuSaveOpen(Scene *m) {
   CardInit();
   CardSetGameOnly(1);
   m->SaveState();
-  CardTaskInit(s, gCardSaveFileName, 0, gGameStatePtr, 0x15AC);
-  CardTaskReset(s);
+  s->Init(gCardSaveFileName, 0, gGameStatePtr, 0x15AC);
+  s->Reset();
 }
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
@@ -994,20 +979,20 @@ void MenuSaveClose(Scene *m) {
     CardTask *p = (CardTask *)s->m_data;
 
     m->m_flags &= ~0x200;
-    CardTaskFree(p);
+    p->Free();
   }
   CardQuit();
 }
 
 void MenuSaveHandle(Scene *m) {
   if (m->m_page->m_data) {
-    CardSaveUpdate((CardTask *)m->m_page->m_data);
+    ((CardTask *)m->m_page->m_data)->SaveUpdate();
   }
 }
 
 void MenuSaveDraw(Scene *m) {
   if (m->m_page->m_data) {
-    CardTaskDrawGauge((CardTask *)m->m_page->m_data);
+    ((CardTask *)m->m_page->m_data)->DrawGauge();
   }
 }
 
@@ -1409,64 +1394,64 @@ int RecordNameSet(char *d, char *s) {
   return r;
 }
 
-Record *RecordInit(Record *e) {
-  RecordNameInit(e->m_name);
-  RecordClear(e);
-  return e;
+Record *Record::Init() {
+  RecordNameInit(m_name);
+  Clear();
+  return this;
 }
 
-void RecordClear(Record *e) {
-  e->m_value = -1;
-  e->m_grid = -1;
-  e->m_racer = -1;
-  e->m_name[0] = 0;
+void Record::Clear() {
+  m_value = -1;
+  m_grid = -1;
+  m_racer = -1;
+  m_name[0] = 0;
 }
 
-void RecordClearRacer(Record *e) { e->m_racer = -1; }
+void Record::ClearRacer() { m_racer = -1; }
 
-RecordTable *RecordTableInit(RecordTable *g) {
+RecordTable *RecordTable::Init() {
   int i;
-  Record *e = g->m_best;
+  Record *e = m_best;
 
   for (i = 4; i != -1; i--) {
-    RecordInit(e);
+    e->Init();
     e++;
   }
-  RecordInit(&g->m_one);
-  g->m_lowFirst = 1;
-  RecordTableClear(g);
-  return g;
+  m_one.Init();
+  m_lowFirst = 1;
+  Clear();
+  return this;
 }
 
-void RecordTableClearBest(RecordTable *g) {
+void RecordTable::ClearBest() {
   int i;
 
   for (i = 4; i >= 0; i--) {
-    RecordClear(&g->m_best[i]);
+    m_best[i].Clear();
   }
 }
 
-void RecordTableClearOne(RecordTable *g) { RecordClear(&g->m_one); }
+void RecordTable::ClearOne() { m_one.Clear(); }
 
-void RecordTableClear(RecordTable *g) {
-  RecordTableClearBest(g);
-  RecordTableClearOne(g);
+void RecordTable::Clear() {
+  ClearBest();
+  ClearOne();
 }
 
-void RecordTableClearRacers(RecordTable *g) {
+void RecordTable::ClearRacers() {
   int i = 5;
-  Record *e = g->m_best;
+  Record *e = m_best;
 
   for (; i != 0; i--) {
-    RecordClearRacer(e);
+    e->ClearRacer();
     e++;
   }
-  RecordClearRacer(&g->m_one);
+  m_one.ClearRacer();
 }
 
 /* The file's end (the old chunk_71): the records' insertions
- * (RecordTableInsert, RecordTableSetOne) and the data file (DbLoad), then the
- * file's data and .sbss (docs/matching/issue-72-langimg-chunk71.md) */
+ * (RecordTable::Insert, RecordTable::SetOne) and the data file (DbLoad), then
+ * the file's data and .sbss (docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
 
@@ -1499,17 +1484,17 @@ extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
 // -fno-cse-follow-jumps undid. The copy loop has its own `if (i < 4)`: with
 // only the for's guard, j = 4 is set before the guard's branch and takes its
 // delay slot, where the original has r = 1.
-int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
+int RecordTable::Insert(u32 a, char *name, int d, int e) {
   int r = 0;
 
   if (a != (u32)-1) {
     int i = 0;
-    Record *p = g->m_best;
+    Record *p = m_best;
     int j;
     u32 x;
 
     if (~p->m_value) {
-      if (g->m_lowFirst) {
+      if (m_lowFirst) {
         x = p->m_value;
         if (x < a) {
           do {
@@ -1536,7 +1521,7 @@ int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
       r = 1;
       if (i < 4) {
         for (j = 4; i < j; j--) {
-          Record *q = &g->m_best[j];
+          Record *q = &m_best[j];
 
           q->m_value = q[-1].m_value;
           *(int *)q->m_name = *(int *)q[-1].m_name;
@@ -1544,10 +1529,10 @@ int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
           q->m_grid = q[-1].m_grid;
         }
       }
-      g->m_best[i].m_grid = d;
-      g->m_best[i].m_value = a;
-      g->m_best[i].m_racer = e;
-      *(int *)g->m_best[i].m_name = *(int *)name;
+      m_best[i].m_grid = d;
+      m_best[i].m_value = a;
+      m_best[i].m_racer = e;
+      *(int *)m_best[i].m_name = *(int *)name;
     }
   }
 out:
@@ -1555,15 +1540,15 @@ out:
 }
 
 /* The last entry set, if it's empty or the value goes the group's way. */
-int RecordTableSetOne(RecordTable *g, u32 a, char *name, int d, int e) {
+int RecordTable::SetOne(u32 a, char *name, int d, int e) {
   int r = 0;
-  u32 t = g->m_one.m_value;
+  u32 t = m_one.m_value;
 
-  if (t == (u32)-1 || (a < t && g->m_lowFirst) || (t < a && !g->m_lowFirst)) {
-    g->m_one.m_value = a;
-    g->m_one.m_grid = d;
-    g->m_one.m_racer = e;
-    *(int *)g->m_one.m_name = *(int *)name;
+  if (t == (u32)-1 || (a < t && m_lowFirst) || (t < a && !m_lowFirst)) {
+    m_one.m_value = a;
+    m_one.m_grid = d;
+    m_one.m_racer = e;
+    *(int *)m_one.m_name = *(int *)name;
     r = 1;
   }
   return r;

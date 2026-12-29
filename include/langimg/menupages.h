@@ -189,6 +189,7 @@ struct MotosPicture {
   u8 m_24[0x58];
   RECT m_rect; // 0x7C
 };
+}
 
 // The memory card pages' task (a page's data): a save or a load stepped each
 // frame by the card's results, with its messages, its gauge and two buttons
@@ -205,19 +206,41 @@ struct CardTask {
   Cobjet *m_box;        // 0x24: the message's box, shown with its flag 2
   Widget *m_buttons[2]; // 0x28: the two answers (m_answer 1 and 2)
   int *m_widgetState;   // a widget's first word: its state (bits 16-19) cleared
-                        // (CardTaskClearWidget)
+                        // (CardTask::ClearWidget)
   u8 *m_buffer;         // 0x34: the save's data at 0x400 (a GameState)
   int m_size;           // 0x38
   char *m_name;         // 0x3C: the file's
   int m_title;          // 0x40: the save's title (CardRequestSave's)
   Scene *m_scene;       // 0x44
   u8 m_48[4];
-  int *m_answer;                // 0x4C: 1 or 2 when a button's pressed
-  CardText *m_texts;            // 0x50: by message
-  int m_running;                // 0x54: the start-up load runs
-  ScenePage *m_after;           // 0x58: the page shown after the start-up load
-  CobjetText *m_startupMessage; // the start-up load's message (CardStartupText)
+  int *m_answer;      // 0x4C: 1 or 2 when a button's pressed
+  CardText *m_texts;  // 0x50: by message
+  int m_running;      // 0x54: the start-up load runs
+  ScenePage *m_after; // 0x58: the page shown after the start-up load
+  CobjetText
+      *m_startupMessage; // the start-up load's message (CardTask::StartupText)
+
+  void StartupBegin();
+  void StartupEnd();
+  void *Init(char *name, int title, void *data, int size);
+  GameState *Data();
+  void Free();
+  void Reset();
+  void DrawGauge();
+  void SaveUpdate();
+  void StartupText(int i);
+  int StartupUpdate();
+  void LoadUpdate();
+  void ClearWidget();
+  void ShowButtons();
+  void HideButtons();
+  void HideBox();
+  void ShowBox();
+  void Message(int i);
+  void DrawGaugeAt(int x, int y, int w);
 };
+
+extern "C" {
 
 extern SceneBindings
     *gMenuBindings; // the main menus' (made by MenuBindingsInit)
@@ -231,14 +254,6 @@ void MenuBindingsInit(void);
 void OptionBindingsInit(void);
 void MenuBindingsFree(void);
 void OptionBindingsFree(void);
-void CardStartupBegin(CardTask *t);
-void CardStartupEnd(CardTask *t);
-void *CardTaskInit(CardTask *t, char *name, int title, void *data, int size);
-GameState *CardTaskData(CardTask *t);
-void CardTaskFree(CardTask *t);
-void CardTaskReset(CardTask *t);
-void CardTaskDrawGauge(CardTask *t);
-void CardSaveUpdate(CardTask *t);
 }
 
 #endif

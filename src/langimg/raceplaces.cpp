@@ -333,7 +333,7 @@ void CModuleMr3::RaceReset() {
     m_race->ResetTimes();
     m_bikesState = 1;
     if (m_race->m_record) {
-      RecordTableClearRacers(m_race->m_record);
+      m_race->m_record->ClearRacers();
     }
     if (!m_startCount) {
       SetVar(gMr3GameModeName, &gRaceVarGameMode, gGameMode);
