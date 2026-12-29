@@ -28,7 +28,12 @@
 
 extern "C" {
 extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
-extern int *gHudUnits;
+// The SDF's units table: each units' text from 0x08
+struct HudUnits {
+  int m_00[2];
+  int m_units[2]; // 0x08: by gSpeedUnits
+};
+extern HudUnits *gHudUnits;
 
 /* The start of the file's .data (0x800C89F4), before its strings: the race
  * panel's words (this file reads the first two with $gp), chunk_57's
@@ -36,7 +41,7 @@ extern int *gHudUnits;
  * interleave (chunk_57's data is at 0x800C8B44 too, chunk_58's at
  * 0x800C8B58), one file? */
 RacePanel *gRacePanel = 0;
-int *gHudUnits = 0;
+HudUnits *gHudUnits = 0;
 void *gRaceGap = 0;
 void *gTrickMsg = 0;
 // clang-format off
@@ -731,8 +736,8 @@ void RaceFontsInit(void) {
 
 void RacePanelSetUnits(int i) {
   gSpeedUnits = i;
-  gRacePanel->m_units[0] = *(int *)((u8 *)gHudUnits + (i << 2) + 8);
-  gRacePanel->m_units[1] = *(int *)((u8 *)gHudUnits + (i << 2) + 8);
+  gRacePanel->m_units[0] = gHudUnits->m_units[i];
+  gRacePanel->m_units[1] = gHudUnits->m_units[i];
 }
 
 // A rectangle's four values set, as setRECT does
@@ -809,25 +814,26 @@ HudLayout *HudLayoutList::Find(int x, int b, int c) {
 
 /* The panel's strings emptied. */
 void RacePanel::Clear() {
-  u8 *b = (u8 *)this;
   int i;
 
+  // the times indexed [i][0..2] as if a row's three: [i][2] is [i + 1][0],
+  // so the last time of row 1 is never emptied (the original's stores)
   for (i = 0; i < 2; i++) {
-    b[i * 32] = 0;
-    b[0x10 + i * 32] = 0;
-    b[0x20 + i * 32] = 0;
+    m_times[i][0][0] = 0;
+    m_times[i][1][0] = 0;
+    m_times[i][2][0] = 0;
     m_place[i][0] = 0;
     m_lap[i][0] = 0;
     m_topSpeed[i].m_s[0] = 0;
     m_speed[i][0] = 0;
   }
-  b[0xC8] = 0;
-  b[0xB8] = 0;
-  b[0xD8] = 0;
-  b[0xE8] = 0;
-  memset(b + 0xF8, 0, 8);
-  memset(b + 0x100, 0, 8);
-  memset(b + 0x108, 0, 8);
+  m_best[0] = 0;
+  m_lapTime[0] = 0;
+  m_racers[0] = 0;
+  m_laps[0] = 0;
+  memset(m_units, 0, 8);
+  memset(m_icons, 0, 8);
+  memset(m_108, 0, 8);
 }
 
 /* The panel set up: its cells, the riders' count and the laps. */
@@ -849,12 +855,12 @@ void RacePanel::Setup(CModuleMr3 *r) {
       m_lap[j][0] = 0;
     }
   }
-  ((char *)this)[0xE8] = '/';
-  ((char *)this)[0xE9] = r->m_race->m_laps + '0';
+  m_laps[0] = '/';
+  m_laps[1] = r->m_race->m_laps + '0';
   if ((u32)r->m_race->m_laps >= 2) {
-    memcpy((char *)this + 0xEA, " Laps", 6);
+    memcpy(&m_laps[2], " Laps", 6);
   } else {
-    memcpy((char *)this + 0xEA, " Lap", 5);
+    memcpy(&m_laps[2], " Lap", 5);
   }
   SetRacers(r);
   if (r->m_race->m_record) {
@@ -865,12 +871,11 @@ void RacePanel::Setup(CModuleMr3 *r) {
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */
 void RacePanel::SetRacers(CModuleMr3 *r) {
-  char *b = (char *)this;
   RaceEntry *p;
   RaceEntry *end;
   int n;
 
-  b[0xD8] = '/';
+  m_racers[0] = '/';
   n = 0;
   end = &r->m_race->m_entries[0];
   p = &r->m_race->m_entries[4];
@@ -879,11 +884,11 @@ void RacePanel::SetRacers(CModuleMr3 *r) {
       n++;
     }
   } while (p-- != end);
-  b[0xD9] = n + '0';
+  m_racers[1] = n + '0';
   if (r->m_race->m_mode & 0xA8) {
-    b[0xDA] = 0;
+    m_mark[0] = 0;
   } else {
-    memcpy(&m_mark, " \x82", 3);
+    memcpy(m_mark, " \x82", 3);
   }
 }
 
@@ -933,7 +938,7 @@ void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
 
   sel = 2;
   if (gGameMode == sel) {
-    char *c = (char *)this + row * 16;
+    char *c = m_times[0][row];
 
     if (run->m_lapTimes[f][0] != (u32)-1) {
       TimeToStr(c, run->m_lapTimes[f][0], 0);
@@ -956,7 +961,7 @@ void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
       t[0] = t[1] = t[2] = -1;
     }
     for (i = 2; i >= 0; i--) {
-      char *c = (char *)this + row * 16 + i * 32;
+      char *c = m_times[i][row];
 
       v = -1;
       if (t[i] >= 0) {
@@ -1068,17 +1073,16 @@ void RacePanel::SetLap(int row, int v, int max) {
 // The do { } while (0) gives the time and the pointer the original's registers.
 /* The lap's time, coloured by how fast; dashes past 9999998. */
 void RacePanel::SetLapTime(Race *run) {
-  char *b = (char *)this;
   int t = run->m_timeLimit;
-  char *q = b + 0xBB;
+  char *q = &m_lapTime[3];
   int c;
 
-  b[0xB8] = 2;
-  b[0xB9] = 0x1F;
-  b[0xBA] = 0x20;
+  m_lapTime[0] = 2;
+  m_lapTime[1] = 0x1F;
+  m_lapTime[2] = 0x20;
   if (t <= 9999998) {
     if (t >= 0) {
-      TimeToStrMinSec(b + 0xBF, t, 2);
+      TimeToStrMinSec(&m_lapTime[7], t, 2);
       if (t < 5000) {
         c = 0xFF;
       } else if (t < 15000) {
@@ -1088,20 +1092,20 @@ void RacePanel::SetLapTime(Race *run) {
       }
       ((PackedWord *)q)->v = (c << 8) | 1;
     } else {
-      b[0xBB] = 0;
+      m_lapTime[3] = 0;
     }
   } else {
     {
       // A workaround: the dashes' colour word pinned to $a3, the original's (a
       // pseudo takes $v1), and stored through q, the pointer's register before
-      // it moves on: OPAQUE keeps GCC from folding q into b + 0xBB at the
+      // it moves on: OPAQUE keeps GCC from folding q into &m_lapTime[3] at the
       // store.
       register int w asm("$7") = 0xC0C0C001;
 
       OPAQUE(q);
       ((PackedWord *)q)->v = w;
     }
-    q = b + 0xBF;
+    q = &m_lapTime[7];
     q[4] = '-';
     q[5] = '-';
     q[6] = '-';
