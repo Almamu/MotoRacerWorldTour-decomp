@@ -24,11 +24,11 @@ extern "C" {
 // which of the ten slots each button's image goes in, digital then analog.
 // Only this file reads them, so the type stays here.
 struct PadLayout {
-  int m_00[2];
+  int m_00[2];       // no use as a field (only its place in the struct)
   int m_digital[14]; // 0x08: by ConfigPage::m_images' index
-  int m_40;
-  int m_analog[20]; // 0x44: [17] and [19] also flags (2: the stick's two
-                    // images)
+  int m_40;          // no use as a field (only its place in the struct)
+  int m_analog[20];  // 0x44: [17] and [19] also flags (2: the stick's two
+                     // images)
 };
 
 void MenuConfigurationShow(ConfigPage *s, Scene *m);

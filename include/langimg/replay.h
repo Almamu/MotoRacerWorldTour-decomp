@@ -37,12 +37,12 @@ struct ReplayInputFrame {
   s8 m_steer, m_throttle, m_pitch; // three bytes compared as one
   s8 m_parity;                     // the parity of the bike's position's bits
   s8 m_steerAxis, m_throttleAxis, m_pitchAxis;
-  u8 m_0B;
+  u8 m_0B; // no use as a field (only its place in the struct)
 };
 
 // The same 12 bytes as words
 struct ReplayInputWords {
-  int m_00, m_04, m_08;
+  int m_00, m_04, m_08; // no use as a field (only its place in the struct)
 };
 
 // A bike's controls, as the recorder reads them: controls.h's BikeControls'
@@ -50,9 +50,11 @@ struct ReplayInputWords {
 struct ReplayControls {
   short m_held;
   u8 m_02[2];
-  u8 m_steer, m_throttle, m_06, m_pitch;
-  u8 m_steerAxis, m_throttleAxis, m_pitchAxis, m_0B;
-  u8 m_0C, m_seqDone;
+  u8 m_steer, m_throttle, m_06,
+      m_pitch; // no use as a field (only its place in the struct)
+  u8 m_steerAxis, m_throttleAxis, m_pitchAxis,
+      m_0B;           // no use as a field (only its place in the struct)
+  u8 m_0C, m_seqDone; // no use as a field (only its place in the struct)
 };
 
 // The controls' recorder (0x458 bytes)
@@ -103,8 +105,8 @@ struct ReplayPath {
   int m_time;              // the last frame's (recording: the ticks so far)
   int m_playTime; // the ticks played: m_lastTime to m_time interpolates
   int m_F0;       // m_F0, m_F4, m_114: set to -1 or copied, never read
-  int m_F4[8];
-  int m_114;
+  int m_F4[8];    // only written, never read
+  int m_114;      // only written, never read
 };
 
 extern int

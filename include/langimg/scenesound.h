@@ -26,7 +26,7 @@ struct SceneSoundVoiceDef {
   s8 m_sampleCount;  // how many
   s8 m_repeats;      // how many times it plays (the voice's m_repeats)
   s8 m_repeatSpread; // its spread
-  u8 m_0F;
+  u8 m_0F;           // no use as a field (only its place in the struct)
   int m_delay;       // 0x10: before it starts (and between repeats)
   int m_delaySpread; // its spread
   int m_hold;        // how long it holds (and flag 0x200's pitch period)
@@ -81,7 +81,7 @@ struct SceneSoundVoice {
 
 // A sound (12 bytes): its voices' banks
 struct SceneSoundDef {
-  int m_00;
+  int m_00;      // no use as a field (only its place in the struct)
   short m_count; // its voices
   u16 m_flags;   // flags (1: started on its own)
   u8 *m_banks;   // a SceneSoundBank for each voice
@@ -102,7 +102,7 @@ struct SceneSoundSet {
 
 // A group of the engine's sounds by name, and their handles (0x40 bytes)
 struct SceneSoundGroup {
-  int m_00;
+  int m_00;         // no use as a field (only its place in the struct)
   int *m_names;     // the names
   short *m_handles; // their handles
   s8 m_count;       // the count
@@ -121,7 +121,7 @@ struct SceneSoundData {
 struct SceneSounds {
   SceneSoundSet m_sets[2];
   SceneSoundData *m_data;
-  int m_984;
+  int m_984;     // no use as a field (only its place in the struct)
   short *m_byId; // by the engine's sound id, the sound, or -1
 };
 

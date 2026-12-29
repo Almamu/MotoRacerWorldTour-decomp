@@ -1599,7 +1599,7 @@ extern u32 gTrackBoxColours[2];
 // scalar global, so GCSE takes gPacketNext's later reads for the loaded value
 // (as copies)
 struct Area58 {
-  u_long m_00, m_04, m_08;
+  u_long m_00, m_04, m_08; // no use as a field (only its place in the struct)
 };
 #define SET_AREA58S(p, x, y, w, h)                                             \
   {                                                                            \

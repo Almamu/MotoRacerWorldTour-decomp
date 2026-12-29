@@ -27,7 +27,7 @@ struct SfxListener {
 // reads it
 struct SfxWorld {
   u8 m_00[3];
-  s8 m_03;
+  s8 m_03; // only written, never read
   u8 m_04[0x1C08];
   SfxListener m_listeners[2]; // the players'
   u8 m_1C84[0x4C];
@@ -35,9 +35,9 @@ struct SfxWorld {
   Vector3 *m_earPos;       // where sounds are heard from
   Vector3 *m_facing;       // and the point faced
   u8 m_1CDC[0x1A];
-  short m_1CF6;
-  int m_1CF8;
-  int m_1CFC;
+  short m_1CF6; // only written, never read
+  int m_1CF8;   // only written, never read
+  int m_1CFC;   // only written, never read
 };
 
 // A sound's name and its id in a bank
@@ -73,8 +73,8 @@ struct SfxParams {
   u8 m_04[8];
   int m_pitch; // mask 8
   u8 m_10[4];
-  int m_14;
-  int m_18;
+  int m_14; // only written, never read
+  int m_18; // only written, never read
   u8 m_1C[0x1C];
 };
 

@@ -37,11 +37,11 @@ struct RacePos {
   int m_sec2, m_pt2;     // 0x48: the point ahead's
   int m_lastDist;        // the last frame's m_dist
   int m_dist;            // 0x54: along the track
-  int m_58;
-  int m_lane;      // 0x5C: the racing line it follows (chunk_43)
-  int m_place;     // 0x60: its place in the race (0 first)
-  int m_groupRank; // its place among its AI group
-  int m_placed;    // set once its gates are found
+  int m_58;              // only written, never read
+  int m_lane;            // 0x5C: the racing line it follows (chunk_43)
+  int m_place;           // 0x60: its place in the race (0 first)
+  int m_groupRank;       // its place among its AI group
+  int m_placed;          // set once its gates are found
 };
 
 // A point of an entry's path (32 bytes; chunks 31-33): where it goes and its
@@ -65,7 +65,7 @@ struct RacePath {
 // (chunk_24)
 struct Team {
   char *m_name;
-  int m_04;
+  int m_04; // no use as a field (only its place in the struct)
   int m_record;
   int m_text;
   int m_riders;
@@ -185,8 +185,8 @@ struct RaceEntry {
   Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
   Pose *m_curPose; // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
   int m_lod[2];    // by player: the detail it was last drawn at (chunk_32)
-  u8 m_3D0;
-  s8 m_trickSfx;       // the trick's sound played (half-way through it)
+  u8 m_3D0;        // no use as a field (only its place in the struct)
+  s8 m_trickSfx;   // the trick's sound played (half-way through it)
   short m_trickPoints; // the trick's points, added to m_pointsToAdd
   u32 m_landTime;      // the last time it was on the ground
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
@@ -194,7 +194,7 @@ struct RaceEntry {
                        // track's sound byte, 0xF riding
   s8 m_trick;          // its trick's rider track (26 + the trick)
   s8 m_3DE; // 26 + a bound on the trick asked for (nothing writes it)
-  u8 m_3DF;
+  u8 m_3DF; // no use as a field (only its place in the struct)
   void **m_riderTracks; // the rider's tracks (AnimTrack *s)
   void *m_trickText;    // the trick's points shown (a HudText)
   int m_hits;           // bits waiting (RaceEntryAddHit, RaceEntryTakeHit)
@@ -271,8 +271,8 @@ struct TrackSections {
   TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
   u8 m_startGate;        // the gate an entry starts at (chunk_37)
   u8 m_105[3];
-  s8 m_lastGate; // 0x108: the last gate
-  u8 m_109;
+  s8 m_lastGate;    // 0x108: the last gate
+  u8 m_109;         // no use as a field (only its place in the struct)
   s8 m_count;       // 0x10A: how many sections
   s8 m_lineSegment; // the segment of the start section's points before the
                     // line (RaceEntryLapProgress)
@@ -388,7 +388,7 @@ struct CModuleMr3;
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group
 // (motobase.h), 5 a group. Plain names: no class is known.
 struct Track {
-  int m_00;
+  int m_00; // only written, never read
   u8 m_04[0xC];
   int m_linesPerGate; // racing lines per gate list
   int m_startLines;   // lines the bikes are spread over at the start
@@ -465,8 +465,8 @@ struct TrackGateList {
   int m_count;         // its gates
   TrackGate *m_gates;  // 0x04
   TrackLine **m_lines; // 0x08: its racing lines (null-terminated)
-  int m_0C;
-  int m_rejoin; // 0x10: the gate of list 0 it rejoins (-1 for list 0)
+  int m_0C;            // no use as a field (only its place in the struct)
+  int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
 // Its AI entries grouped by their m_group (at the level's start)

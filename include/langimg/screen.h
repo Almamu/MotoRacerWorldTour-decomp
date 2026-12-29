@@ -34,13 +34,13 @@ struct Screen {
   int m_posX, m_posY;                                   // 0x6C
   int m_gapLeft, m_gapRight, m_gapAbove, m_gapBelow; // 0x74, to the neighbours
   int m_marginLeft, m_marginRight, m_marginTop, m_marginBottom; // 0x84
-  int m_94;
+  int m_94;          // only written, never read
   OtBuffer *m_ot;    // 0x98
   Camera *m_camera;  // 0x9C
   CameraLens m_lens; // 0xA0 (its m_focal, the focal length, is the GTE's
                      // projection distance)
   int m_focal;       // the focal length, << 12
-  int m_F4;
+  int m_F4;          // only written, never read
   short m_centreX, m_centreY;   // its centre (the renderer's)
   short m_centreX2, m_centreY2; // again, never read
   int m_depth;                  // 0x100, its depth's size

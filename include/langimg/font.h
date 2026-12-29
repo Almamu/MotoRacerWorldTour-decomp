@@ -28,9 +28,9 @@ struct FontPair {
 // A font (a .Vrm's FNTS chunk)
 struct Font {
   u8 m_height;
-  u8 m_count; // its glyphs
-  u8 m_first; // the first glyph's character
-  u8 m_03;
+  u8 m_count;   // its glyphs
+  u8 m_first;   // the first glyph's character
+  u8 m_03;      // no use as a field (only its place in the struct)
   s8 m_spacing; // added after every glyph
   u8 m_lineGap; // added to the height between lines (signed)
   u8 m_space;   // a space's width

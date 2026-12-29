@@ -22,10 +22,10 @@ union CardTitle {
 
 // The save icon: how many frames, its palette and its frames
 struct CardClut {
-  char m_00[0x20];
+  char m_00[0x20]; // no use as a field (only its place in the struct)
 };
 struct CardFrame {
-  char m_00[0x80];
+  char m_00[0x80]; // no use as a field (only its place in the struct)
 };
 struct CardIcon {
   int m_frames;

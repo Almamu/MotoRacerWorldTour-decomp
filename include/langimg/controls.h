@@ -45,7 +45,7 @@ struct BikeControls {
   u16 m_axisHeld; // the same set by the axes
   s8 m_steer;     // the steering, -0x7F to 0x7F
   s8 m_throttle;  // the throttle (-0x7F) or the brakes (0x7F)
-  u8 m_06;
+  u8 m_06;        // only written, never read
   s8 m_pitch;     // up (-0x7F) or down (0x7F): the pitch
   s8 m_steerAxis; // the steering is the axis' (PadSteerAxis), not the buttons'
   s8 m_throttleAxis; // the throttle is the axis'
@@ -66,8 +66,8 @@ struct BikeControls {
   int m_19C;
   u8 m_1A0[4];
   u16 m_axisCur; // bits set this frame
-  u16 m_1A6;
-  u16 m_1A8;
+  u16 m_1A6;     // only written, never read
+  u16 m_1A8;     // only written, never read
   u16 m_axisOld; // the last frame's
   ControlsCombo m_combos[24];
   u8 m_32C[4];

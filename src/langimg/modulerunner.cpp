@@ -18,7 +18,7 @@
 // An int that starts at 0: ModuleRunnerSetSlots' new[] of them (a vector new
 // with a constructor, so the count is kept before them)
 struct Zero26 {
-  int m_00;
+  int m_00; // only written, never read
 
   Zero26() { m_00 = 0; }
 };

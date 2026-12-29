@@ -749,8 +749,8 @@ extern "C" {
 // gMr3MotoXItem's eight bytes, copied as a block (Mr3PlaceOnGrid); only this
 // file copies them so
 struct Name37 {
-  int m_00;
-  int m_04;
+  int m_00; // no use as a field (only its place in the struct)
+  int m_04; // no use as a field (only its place in the struct)
 };
 extern int gMr3StaticUsers;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"

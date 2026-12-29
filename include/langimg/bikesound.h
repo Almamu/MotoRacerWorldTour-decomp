@@ -36,8 +36,8 @@ struct BikeSoundA : BikeSound {
   u8 m_28;         // m_28, m_2A, m_2C: cleared by the setup; m_2C last kept the
                    // bike's vy, but nothing reads the three
   s8 m_wasInAir;   // in the air last time
-  short m_2A;
-  int m_2C;
+  short m_2A;      // only written, never read
+  int m_2C;        // only written, never read
   int m_idleLength;   // the idle sound's length
   int m_34;           // read as a time, never written (0)
   s8 m_sampleNext[6]; // the sample lists' next (gBikeSoundSets')

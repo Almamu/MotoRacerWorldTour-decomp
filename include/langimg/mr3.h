@@ -152,7 +152,7 @@ struct Mr3Static {
     unsigned m_d : 16;
   } m_00;
   ModelMesh *m_04; // deleted with it
-  int m_08;
+  int m_08;        // only written, never read
   u8 m_0C[0x1C];
   void *m_28;
 };
@@ -199,7 +199,7 @@ Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s);
 // What the module's entries 3 and 25 are given (Mr3Start, Mr3SetupRace): the
 // race's mode, laps and kind
 struct Mr3RaceArgs {
-  int m_00;
+  int m_00;   // no use as a field (only its place in the struct)
   int m_mode; // the race's m_00
   int m_laps;
   int m_kind; // the race's m_08 (RaceTrackKind's)
@@ -237,7 +237,7 @@ struct DemoHeader {
 // defines the pointer): the skid marks' part and the controls' recorder's, in
 // 8-byte units
 struct Mr3BufferSizes {
-  int m_00;
+  int m_00; // no use as a field (only its place in the struct)
   int m_skidMarks;
   int m_replay;
 };
@@ -272,7 +272,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_hudScreen[2];
   int m_CC[2];
   int m_feedScreen[2];
-  int m_DC[2];
+  int m_DC[2];        // only written, never read
   u8 m_kindSeen[0xC]; // a flag per object kind, cleared each frame (chunk_03)
   u8 m_F0[0x200];     // cleared when made, never read
   struct BikeControls *m_controls; // the two players' controls
@@ -289,7 +289,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_318; // chunk_33's copies of the race's flags, kind and laps (written,
              // never read)
   int m_31C;
-  int m_320;
+  int m_320;           // only written, never read
   int m_racing;        // the entries racing
   int m_playersRacing; // the players' (kind 1) racing
   int m_screens; // the screens: 2 with two players (the race's flags & 0xA8)
@@ -339,7 +339,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_camDistance[2];
   int m_camPitch[2];
   int m_camYaw[2];
-  int m_410[2];
+  int m_410[2]; // only written, never read
   int m_camPointX[2];
   int m_camPointY[2];
   int m_camPointZ[2];

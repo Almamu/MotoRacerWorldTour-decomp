@@ -63,7 +63,7 @@ extern "C" {
 // An 11-byte name ("n_curmotoX", gMr3CurMotoXItem, copied as a block): only
 // this file copies it so
 struct Name38 {
-  s8 m_00[11];
+  s8 m_00[11]; // only written, never read
 };
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
 // base)

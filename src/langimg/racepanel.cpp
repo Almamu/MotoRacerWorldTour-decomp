@@ -94,15 +94,15 @@ extern short gProgressGauge[4];
 // this file makes them, by size and whether they have a constructor, which
 // gives its calls): twelve bytes, no constructor
 struct Pod12 {
-  int m_00[3];
+  int m_00[3]; // no use as a field (only its place in the struct)
 };
 // Twelve and sixteen bytes, each with an empty constructor
 struct Ctor12 {
-  int m_00[3];
+  int m_00[3]; // no use as a field (only its place in the struct)
   Ctor12() {}
 };
 struct Ctor16 {
-  int m_00[4];
+  int m_00[4]; // no use as a field (only its place in the struct)
   Ctor16() {}
 };
 }

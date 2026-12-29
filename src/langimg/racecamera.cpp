@@ -1796,7 +1796,7 @@ int CollSlide(void *o, Vector3 *v, CollPos *c) {
 // A walker on the floor's grids (chunk_04's Walk04): its cell, and where it is
 struct Wk31 {
   char *m_00;
-  int m_04;
+  int m_04; // only written, never read
   Vector3 m_08;
   Vector3 m_14; // the cell's side plane hit
 

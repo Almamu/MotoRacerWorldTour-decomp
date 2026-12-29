@@ -41,7 +41,7 @@ struct TrickMsg {
   short m_value[2];
   short m_starX[2]; // 0x18: the stars'
   short m_starY[2];
-  short m_20[2];
+  short m_20[2];        // only written, never read
   int m_progress[2];    // 0x24: how far through the trick's track (4096ths)
   int m_start[2];       // 0x2C: when its state was set
   int m_length[2];      // 0x34: how long it lasts
@@ -56,7 +56,7 @@ struct TrickName {
   char *m_name;
   u16 m_score; // read unsigned (chunks 38, 57)
   short m_sfx; // the sound played with it (SfxPlay)
-  int m_08;
+  int m_08;    // no use as a field (only its place in the struct)
 };
 extern TrickName gTrickMessages[];
 
@@ -113,8 +113,8 @@ struct HudLayout {
 // The layouts, by the race mode's bit, the race's kind (9) and the player (2)
 struct HudLayoutList {
   HudLayout **m_00;
-  int m_04;
-  int m_08;
+  int m_04; // no use as a field (only its place in the struct)
+  int m_08; // no use as a field (only its place in the struct)
 };
 
 // What the HUD is drawn for (gHudContext; HudContextSet)

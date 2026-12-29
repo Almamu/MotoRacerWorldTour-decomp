@@ -1646,7 +1646,7 @@ extern int gSinCosTableW[] __asm__("gSinCosTable");
 // A two-byte string (gCdRootPath's "\\"), copied as a block; a helper of this
 // file's, not a layout
 struct Root66 {
-  char m_00[2];
+  char m_00[2]; // no use as a field (only its place in the struct)
 };
 
 #define VCALL2(o, i, a, b)                                                     \

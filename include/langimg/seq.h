@@ -29,7 +29,7 @@ public:
 
 // The sequences (a list along Seq::m_0C)
 struct SeqSet {
-  int m_00;
+  int m_00; // no use as a field (only its place in the struct)
   Seq *m_first;
   int m_results;     // this frame's SeqStep results, or'ed
   int m_lastResults; // last frame's

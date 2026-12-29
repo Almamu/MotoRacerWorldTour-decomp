@@ -40,7 +40,7 @@ struct MenuVars {
 };
 // The scene's variables' buffer (Scene::m_varBuf): two words, then the menu's
 struct MenuVarBuf {
-  int m_00[2];
+  int m_00[2]; // no use as a field (only its place in the struct)
   MenuVars m_menu;
 };
 
@@ -51,7 +51,7 @@ struct StandPage {
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_motor;     // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
-  u8 m_13;
+  u8 m_13;            // no use as a field (only its place in the struct)
   union {
     short m_bank;
     int m_bankWord; // the track's setup bank, read as a word by StandShowStats

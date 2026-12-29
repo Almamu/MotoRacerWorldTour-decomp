@@ -2547,7 +2547,7 @@ extern "C" {
 // half, and the frustum's values it needs
 struct Span06 {
   int m_h;
-  int m_04[4];
+  int m_04[4]; // no use as a field (only its place in the struct)
   int m_z;
   int m_up;
   int m_nx;
@@ -3063,11 +3063,11 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
 
 // Where a walk of a row's runs is
 struct Cursor06 {
-  u8 m_00;
+  u8 m_00; // no use as a field (only its place in the struct)
   u8 m_n;
   u8 m_i;
   u8 m_left;
-  u8 m_04;
+  u8 m_04; // no use as a field (only its place in the struct)
   s8 m_run;
   u16 m_base;
   s8 *m_runs;

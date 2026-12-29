@@ -1191,15 +1191,15 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
 
         ((WidgetWord *)p)->m_state = 0;
         q->m_action = 3;
-        r = d->m_groups[1].m_lists->m_init.m_00;
-        r->m_04 = 0;
-        switch (r->m_06) {
+        r = d->m_groups[1].m_lists->m_init.m_ops;
+        r->m_op = 0;
+        switch (r->m_kind) {
         case 2:
         case 3:
-          *(int *)r->m_00 = 0;
+          *(int *)r->m_value = 0;
           break;
         case 4:
-          r->m_00 = 0;
+          r->m_value = 0;
           break;
         }
       } else {

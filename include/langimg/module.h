@@ -285,7 +285,7 @@ struct Race;
 // What an entry plays
 struct EntryData {
   int m_flags;
-  int m_04;
+  int m_04; // no use as a field (only its place in the struct)
   union {
     short m_textId;
     u8 m_len; // 0x08: a text's room
@@ -298,7 +298,7 @@ struct EntryData {
 
 // An entry found by name in an object list
 struct MenuEntry {
-  int m_00;
+  int m_00; // no use as a field (only its place in the struct)
   union {
     int m_04; // flags
     struct {

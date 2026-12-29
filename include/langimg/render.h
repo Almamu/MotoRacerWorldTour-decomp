@@ -13,7 +13,7 @@
 // A vertex, 20 bytes
 struct RenderVertex {
   union {
-    int m_00;
+    int m_00;       // only written, never read
     short m_00s[2]; // its position: x, y
   };
   union {
@@ -46,7 +46,7 @@ struct RenderState {
   short m_depthBias; // added to the depth
   s8 m_gouraud;
   s8 m_semiTrans;
-  u8 m_1C;
+  u8 m_1C;         // no use as a field (only its place in the struct)
   s8 m_subdivLeft; // the subdivisions left
   short m_centreX; // the screen's centre (its m_centreX)
   short m_centreY;

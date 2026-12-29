@@ -138,9 +138,9 @@ typedef struct GameSettings {
 // A seat of the race (8 bytes)
 typedef struct Seat {
   u8 m_colour;
-  s8 m_bike; // the bike
-  s8 m_rank; // ranked by GameStateRank
-  u8 m_03;
+  s8 m_bike;  // the bike
+  s8 m_rank;  // ranked by GameStateRank
+  u8 m_03;    // no use as a field (only its place in the struct)
   int m_kind; // 1 a player, 2 the AI's (gGameAiCount of them), 3 the second
               // bike of modes 5, 6 and 9, 0 none (RacePostModules)
 } Seat;
