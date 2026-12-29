@@ -257,7 +257,7 @@ the second is a local set before that test: `one = 1; if (f && o->m_08 ==
 one)`. loop.c won't move a user variable's set that is conditionally
 executed and used outside its own block (scan_loop's three cases), so it
 stays in the loop and the delay slot filler takes it. chunk_49b's
-`CanimBaseUpdate` (31 off to matching, with its divisor in a local read again
+`CanimBase::Update` (31 off to matching, with its divisor in a local read again
 after the calls and the direction read in the test at each use rather than
 kept in a local; found with the permuter).
 
@@ -810,12 +810,12 @@ or `int` set from the field gets a load of its own (`lb` for the `int`).
 short, to matching).
 
 `-fno-rerun-cse-after-loop` (the second CSE pass off) is the same kind of
-flag. **Case:** chunk_49's `CanimBaseUpdate` from 105 off to 31 with no change
-to its C, `CanimNextKey` and `CanimMoveUpdate` closer. To find where to cut,
+flag. **Case:** chunk_49's `CanimBase::Update` from 105 off to 31 with no change
+to its C, `CanimBase::NextKey` and `CanimMove::Update` closer. To find where to cut,
 compile every function of the chunk with and without the flag, the matched
 ones' `.s` files restored from git for the test (`git log --diff-filter=D`
 on the chunk's `asm/` directory gives the commits that deleted them):
-every function it broke came before `CanimKeyInit`, and from there on no
+every function it broke came before `CanimKey::CanimKey`, and from there on no
 matched function changed, so one cut made chunk_49b
 (`-fmove-all-movables -fno-rerun-cse-after-loop`).
 
@@ -2635,7 +2635,7 @@ at the cost of a second test.
   two calls into one `jalr` and the branches keep the loads, with the
   offset loaded straight into `$a0`. One call through an offset and a
   function chosen in the branches put them in `$v1` and `$v0`. chunk_49's
-  `CanimMoveStart` (6 off to matching, wave 3; its `do { } while (0)`
+  `CanimMove::Start` (6 off to matching, wave 3; its `do { } while (0)`
   workaround went with it). A ternary in the argument (`VCALL1(p, 14, i ==
   2 ? 2 : a[i])`) loads the vtable once, before the branch; as two calls
   in an `if`/`else` chunk_27's `CModuleMr3::DisplayOn` matched, and the object and
@@ -2944,8 +2944,8 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   element, steps down first and stores through `out[1]` (`out--; f(...);
   out[1].vx = x; out[1].vy = y; out[1].vz = z;`). No store is then at the
   pointer itself, and the loop pass reduces the fields as the original's.
-  chunk_51's `CanimVertexStart`, `CanimVertexKeepState` (5 off to 0) and
-  `CanimVertexApplyKey`, whose source side reads `from[1]` after `from--` in
+  chunk_51's `CanimVertex::Start`, `CanimVertex::KeepState` (5 off to 0) and
+  `CanimVertex::ApplyKey`, whose source side reads `from[1]` after `from--` in
   the call's arguments.
 
 - **A found case's return out of line.** chunk_31's `Race::RankOf`
@@ -3229,7 +3229,7 @@ subtract them and store the result back into a short, the difference was
 an int: `t.x = c.x - a.x` is done in 16 bits from `lhu` loads. Read
 into an int variable first and the other value subtracted after (`int x1
 = c.x; ... x1 -= a.x;`), the loads are signed and come in the variables'
-order (chunk_50's `CanimMoveAngleTangents`, 104 off to matching).
+order (chunk_50's `CanimMove::AngleTangents`, 104 off to matching).
 
 **One table read written three times, no local.** chunk_48's
 `TrafficSpawn` passes a kind's section (`kk`, read from a table by the
@@ -3656,7 +3656,7 @@ shows what was rolled.
   sign-extends each operand (`sll`/`sra` 16 before every `addu`), the
   sum went through an int: `int x = a.x + b.x; s.x = x;`. A product
   stored to a short and read back for the next sum is then CSE'd from
-  its register, extended. chunk_50's `CanimMoveCurve` (33 pairs).
+  its register, extended. chunk_50's `CanimMove::Curve` (33 pairs).
 - **A constant minus a ternary is folded into both arms.** `x = 0x800 - (c
   ? a : b);` compiles as `c ? 0x800 - a : 0x800 - b`, the constant loaded
   in each arm; the original's `addiu $a0, $zero, 0x800` before the branch
@@ -3715,8 +3715,8 @@ shows what was rolled.
   and computed `table + 0xD8` then added the index when the same read was
   a `MULSHIFT` operand (chunk_44's `MotorConfig::ApplySetup`). For an array of words
   the index can also come first: `((u32 *)a)[k + 2]` gives `(k * 4 + 8) +
-  a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `CanimSideSetPrims`,
-  as its sibling `CanimSideStart`).
+  a`, `&a->m_08[k]` gives `(a + 8) + k * 4` (chunk_50's `CanimSide::SetPrims`,
+  as its sibling `CanimSide::Start`).
 - **A constant multiply spelled so GCC expands it the original's way.**
   `(x << 13) + (x << 12)` in the original is `x * 0x3000`, but GCC
   expands `x * 0x3000` as `(x * 3) << 12` and the two written shifts pick
@@ -4299,12 +4299,12 @@ D71d).
   the source reads `((u8 *)&a->m_08[k])[j]`: the `+ 1` and `+ 2` fold
   into the field's offset and the `[0]` keeps the word's address.
   `a->m_08c[k][j]` on a byte array gives one pointer (chunk_50's
-  `CanimSideBlendPrims`, 170 to 58 aligned).
+  `CanimSide::BlendPrims`, 170 to 58 aligned).
 - **A tested value stored as read.** `if (a->m_18 == 0x40) p->m_12 =
   a->m_18;` stores a constant 0x40 (CSE knows the value on that path);
   when the original stores the loaded register (`lb $v1; bne $v1, $t8;
   sh $v1`), read it into a local first: `int c = a->m_18; if (c == 0x40)
-  p->m_12 = c;` (chunk_50's `CanimSideBlendPrims`).
+  p->m_12 = c;` (chunk_50's `CanimSide::BlendPrims`).
 - **The first word through the base, the others through a pointer: an
   inline's parameter.** When the original keeps `&o->m_C4` in a saved
   register but reads its first word as `0xC8($s3)` (the object) and the
@@ -4794,7 +4794,7 @@ D71d).
   before the call in `$v0`) and chunk_06's `FrustumTransform` went from 48
   to 35 (wave 2). Read the callee's last instructions for an `addu $v0`.
   The other way round counts as much: chunk_38's `MotoBase::UpdateVelocity` and
-  chunk_51's `CanimVertexUpdate` matched only with chunk_68's vector helpers
+  chunk_51's `CanimVertex::Update` matched only with chunk_68's vector helpers
   (`VecShrTo`, `SVecAddTo`, which return their destination)
   called through `void` aliases. A script that flips each callee's return
   type in turn (an `__asm__`-labelled alias, non-`void` to `void` and
@@ -5391,7 +5391,7 @@ assignments were further off.
 A struct copy is a block move to CSE: it forgets every memory value, so
 a copy of the same vector just after reads it again. When the original's
 second copy stores the registers the first loaded (`r = s3` and the
-position's copy, chunk_50's `CanimMoveCurve`), copy through three ints
+position's copy, chunk_50's `CanimMove::Curve`), copy through three ints
 (`VecCopyL50(&r, &s3)`). The block move's temporaries are also pseudos
 global alloc can give saved registers: the same function's
 `pb = *nb->m_pos;` took `$s1`, `$s2` and `$t8` and pushed `a0` out of
@@ -5667,7 +5667,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   first one (a new pseudo, local to the store's block, which local alloc
   gives another register); through `w` the store uses the first pseudo.
   The field read stays a bitfield read (with `w << 28 >> 28` CSE reuses
-  the top's shift). chunk_49b's `CanimNextKey`, 4 off to matching.
+  the top's shift). chunk_49b's `CanimBase::NextKey`, 4 off to matching.
 - **Two masks applied one after the other: bitfields.** chunk_70's
   `MenuStartHandle` sets a word with `and 0xFFF0FFFF; and 0xFFCFFFFF; or
   0x100000`. Written with masks, GCC folds the two `and`s; as bitfields
@@ -5726,7 +5726,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original's `sra $a0`, `bgez $a0`, `addu $s0, $a0` (delay), `negu $s0,
   $s0`, with the field's value left in `$a0` for later reads of the field;
   `n = o->f.m_a; if (n < 0) n = -n;` puts the field in `n`'s register and
-  copies it (chunk_49b's `CanimNextKey`, 9 off to 4).
+  copies it (chunk_49b's `CanimBase::NextKey`, 9 off to 4).
 - **Bitfields as the original reads them.** A signed bitfield compared
   with -1 is a mask test (`(x & 0xFFF000) == 0xFFF000`), and one read as a
   value is `sll`/`sra` (`SeqEntry`, `SeqStart`). Tested in place
@@ -5797,7 +5797,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the store's base before the division ends, the expression was written
   out at the use (`p[j] = b[j] + (a[j] - b[j]) * t / 0x10000;`). In a loop
   the order of first use also sets the order of the loop's stepped
-  pointers, and with it their registers (chunk_50's `CanimSideBlendPrims`, 58
+  pointers, and with it their registers (chunk_50's `CanimSide::BlendPrims`, 58
   to 8 aligned, then matched with `b` declared and stepped first).
 - **Arguments set in the other order: the first one a variable.** GCC
   computes call arguments into their registers in order, so the first
@@ -7928,7 +7928,7 @@ its pointer is a new variable set after that value's last use (`r = h;`
 after `k = c - m;`), not the first walk's pointer set again or an
 inline's parameter. Set after the count dies, it can take the count's
 register; the copy then can't go into the branch's delay slot before it,
-and the original's `nop`s come back (chunk_49b's `CanimSeek`, 46 off
+and the original's `nop`s come back (chunk_49b's `CanimBase::Seek`, 46 off
 to matching with the count's `n + 1` in a variable, so fold doesn't turn
 `c - (n + 1)` into `c - 1 - n`).
 
@@ -8657,7 +8657,7 @@ two (or two merged into one).
   works on pseudos only: a pointer that GCSE knew to be `&o->m` at later
   copies (after joins), so that CSE folded each copy's word at offset 0
   into `m($s0)` and read the others through the pointer, reads all three
-  through it once pinned. chunk_49b's `CanimMoveUpdate` needed the pin
+  through it once pinned. chunk_49b's `CanimMove::Update` needed the pin
   (unpinned, the pointer outranked the object for `$s0`), so its three
   later copies go through inlines that read the first word as
   `o->m.vx` and the rest through the pointer, as the folded original
@@ -10257,7 +10257,7 @@ matched functions (chunk_50's `-fno-gcse`, chunk_56's
 When a parked function does inline what a matched function does as a call
 (the same loads, op and stores, three times), make the matched function's
 body a `static inline` in the chunk and call it. chunk_50's
-`CanimMoveLine` turns its angles with code that reads like chunk_68's
+`CanimMove::Line` turns its angles with code that reads like chunk_68's
 `SVecAdd`/`SVecSubTo`/`SVecAddTo`; written as those bodies inlined (and a
 `SVecNe` compare returning int, which gives the original's flag in a
 register) it went from 47 aligned, after several sweeps, to 35 at once,
@@ -10381,7 +10381,7 @@ stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 1al). Most long runs aren't worth it: when both builds already get the
 run right (chunk_27's `CModuleMenu::Start` and chunk_28's `RaceSlotsLoad`, the
 same class-table idiom), or the far side is off only by registers chosen
-globally (chunk_55's `Font::DrawKerned`, chunk_50's `CanimMoveCurve`), the twin
+globally (chunk_55's `Font::DrawKerned`, chunk_50's `CanimMove::Curve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally
 allocated registers when the third function's are wrong for another
 reason: chunk_07's `Particles::Draw` shares the two twins' prologue, but

@@ -27,41 +27,39 @@
 int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 
-CanimKey *CanimKeyInit(CanimKey *k) {
-  k->m_next = 0;
-  k->m_prev = 0;
-  k->m_last = 1;
-  k->m_time[0] = -1;
-  k->m_time[1] = -1;
-  return k;
+CanimKey::CanimKey() {
+  m_next = 0;
+  m_prev = 0;
+  m_last = 1;
+  m_time[0] = -1;
+  m_time[1] = -1;
 }
 
-CanimBase *CanimBaseInit(CanimBase *o) {
-  CANIM_VTABLE(o) = &gCanimBaseVtable;
-  o->m_play = 1;
-  o->m_order = 1;
-  o->m_keys = 0;
-  o->m_bits.m_dir = 1;
-  o->m_duration = 0;
-  o->m_startTime = 0;
-  o->m_key = 0;
-  o->m_nextKey = 0;
-  o->m_lastTime = 0;
-  o->m_progress = 0;
-  o->m_endKey = 0;
-  o->m_1C = 0;
-  o->m_bits.m_hold = 0;
-  o->m_bits.m_16 = 0;
-  o->m_bits.m_clock = 0;
-  return o;
+CanimBase::CanimBase() {
+  m_play = 1;
+  m_order = 1;
+  m_keys = 0;
+  m_bits.m_dir = 1;
+  m_duration = 0;
+  m_startTime = 0;
+  m_key = 0;
+  m_nextKey = 0;
+  m_lastTime = 0;
+  m_progress = 0;
+  m_endKey = 0;
+  m_1C = 0;
+  m_bits.m_hold = 0;
+  m_bits.m_16 = 0;
+  m_bits.m_clock = 0;
 }
 
-void CanimBaseDelete(CanimBase *o, int f) {
+/* The destructor: the ring of keys and m_1C deleted (GCC writes the delete
+ * flag's test). */
+CanimBase::~CanimBase() {
   CanimKey *n;
   CanimKey *first;
 
-  CANIM_VTABLE(o) = &gCanimBaseVtable;
-  n = o->m_keys;
+  n = m_keys;
   first = n;
   if (n) {
     do {
@@ -73,14 +71,11 @@ void CanimBaseDelete(CanimBase *o, int f) {
       n = next;
     } while (n != first);
   }
-  if (o->m_1C) {
-    delete[] o->m_1C;
-    o->m_1C = 0;
+  if (m_1C) {
+    delete[] m_1C;
+    m_1C = 0;
   }
-  o->m_keys = 0;
-  if (f & 1) {
-    operator delete(o); // not delete: through the virtual destructor
-  }
+  m_keys = 0;
 }
 
 void CanimClocksUpdate(void) {
@@ -94,42 +89,42 @@ void CanimGameClockUpdate(void) {
   gCanimStepGame = gTimerFrameMs;
 }
 
-CanimKey *CanimBaseNewKey(void) { return 0; }
+CanimKey *CanimBase::NewKey() { return 0; }
 
-void CanimBaseStart(CanimBase *o, int dflt, int dir, int e, int sub) {
+void CanimBase::Start(int dflt, int dir, int e, int sub) {
   CanimKey *l;
   int v;
 
-  o->m_startTime = (&gCanimTimeNow)[o->m_bits.m_clock];
+  m_startTime = (&gCanimTimeNow)[m_bits.m_clock];
   if (sub != -1) {
-    o->m_startTime -= sub;
+    m_startTime -= sub;
   }
   if (dir) {
-    o->m_bits.m_dir = dir;
+    m_bits.m_dir = dir;
   }
-  l = CanimNextKey(o);
-  o->m_nextKey = l;
+  l = NextKey();
+  m_nextKey = l;
   v = -1;
   if (l) {
-    v = l->m_time[((u32)o->m_flags >> 3) & 1];
+    v = l->m_time[((u32)m_flags >> 3) & 1];
   }
   if (v >= 0) {
-    o->m_duration = v;
+    m_duration = v;
   } else {
-    o->m_duration = dflt;
+    m_duration = dflt;
   }
-  o->m_bits.m_snap = e;
+  m_bits.m_snap = e;
 }
 
 /* The current key set n keys in from the start (or, going backwards, from
  * the end of the first run of keys), then stepped while the time *t covers
  * each key's time. */
-void CanimSeek(CanimBase *o, int dir, int *t, int n) {
+void CanimBase::Seek(int dir, int *t, int n) {
   if (dir) {
-    o->m_bits.m_dir = dir;
+    m_bits.m_dir = dir;
   }
-  if (o->m_bits.m_dir >= 0) {
-    CanimKey *p = o->m_keys;
+  if (m_bits.m_dir >= 0) {
+    CanimKey *p = m_keys;
 
     int k = n;
 
@@ -138,9 +133,9 @@ void CanimSeek(CanimBase *o, int dir, int *t, int n) {
         p = p->m_next;
       } while (--k);
     }
-    o->m_key = p;
+    m_key = p;
   } else {
-    CanimKey *h = o->m_keys;
+    CanimKey *h = m_keys;
     CanimKey *p = h;
     int c = 0;
 
@@ -162,7 +157,7 @@ void CanimSeek(CanimBase *o, int dir, int *t, int n) {
           r = r->m_next;
         } while (--k);
       }
-      o->m_key = r;
+      m_key = r;
     }
   }
   if (t) {
@@ -175,11 +170,11 @@ void CanimSeek(CanimBase *o, int dir, int *t, int n) {
       if (*t <= 0) {
         break;
       }
-      x = CanimNextKey(o);
-      d = x->m_time[((u32)o->m_flags >> 3) & 1];
+      x = NextKey();
+      d = x->m_time[((u32)m_flags >> 3) & 1];
       if (d >= 0 && d < *t) {
         *t -= d;
-        o->m_key = x;
+        m_key = x;
       } else {
         go = 0;
       }
@@ -188,10 +183,10 @@ void CanimSeek(CanimBase *o, int dir, int *t, int n) {
 }
 
 /* The key |direction| steps along, the direction chosen first by the order. */
-CanimKey *CanimNextKey(CanimBase *o) {
-  int w = o->m_flags; // the flags word, kept for the flip
-  int n = abs(o->m_bits.m_dir);
-  int mode = o->m_order;
+CanimKey *CanimBase::NextKey() {
+  int w = m_flags; // the flags word, kept for the flip
+  int n = abs(m_bits.m_dir);
+  int mode = m_order;
   CanimKey *r;
   r = 0;
 
@@ -199,29 +194,29 @@ CanimKey *CanimNextKey(CanimBase *o) {
   case 1:
     break;
   case 2: {
-    CanimKey *c = o->m_key;
+    CanimKey *c = m_key;
 
-    if ((c->m_last && o->m_bits.m_dir > 0) ||
-        (c->m_prev->m_last && o->m_bits.m_dir < 0)) {
+    if ((c->m_last && m_bits.m_dir > 0) ||
+        (c->m_prev->m_last && m_bits.m_dir < 0)) {
       // the direction flipped in the word read first: as a bit-field store, GCC
       // copies the word into another register in both branches to it
-      o->m_flags = (w & ~0xF) | (-o->m_bits.m_dir & 0xF);
+      m_flags = (w & ~0xF) | (-m_bits.m_dir & 0xF);
     }
     break;
   }
   case 3:
     n = Rand(5) & 0xF;
-    o->m_bits.m_dir = (Rand(5) & 2) - 1;
+    m_bits.m_dir = (Rand(5) & 2) - 1;
     break;
   }
   if (n) {
-    r = o->m_key;
-    if (o->m_bits.m_dir > 0) {
+    r = m_key;
+    if (m_bits.m_dir > 0) {
       CanimKey *l = r;
       do {
         r = l->m_next;
       } while (--n);
-    } else if (o->m_bits.m_dir < 0) {
+    } else if (m_bits.m_dir < 0) {
       CanimKey *l = r;
       do {
         r = l->m_prev;
@@ -252,8 +247,8 @@ CobjetLink::~CobjetLink() {
  * duration is in t (read again after the calls, its one register the
  * division's), and the direction is read in the test at each use (as a local it
  * took a copy and other registers). */
-int CanimBaseUpdate(CanimBase *o) {
-  int now = (&gCanimTimeNow)[o->m_bits.m_clock];
+int CanimBase::Update() {
+  int now = (&gCanimTimeNow)[m_bits.m_clock];
   int called = 0;
   int again;
   int r;
@@ -261,50 +256,50 @@ int CanimBaseUpdate(CanimBase *o) {
   do {
     r = 0;
     again = 0;
-    o->m_endKey = 0;
-    if (o->m_key && o->m_nextKey) {
-      CanimKey *n = o->m_nextKey;
+    m_endKey = 0;
+    if (m_key && m_nextKey) {
+      CanimKey *n = m_nextKey;
       int f = 0;
       int el;
       int t;
 
-      if ((o->m_bits.m_dir > 0 && n->m_last) ||
-          (o->m_bits.m_dir < 0 && n->m_prev->m_last)) {
+      if ((m_bits.m_dir > 0 && n->m_last) ||
+          (m_bits.m_dir < 0 && n->m_prev->m_last)) {
         f = 1;
       }
-      el = now - o->m_startTime;
-      t = o->m_duration;
+      el = now - m_startTime;
+      t = m_duration;
       if (el >= t || t <= 0) {
         int rest = el - t;
         int one;
 
-        o->m_key = o->m_nextKey;
+        m_key = m_nextKey;
         one = 1;
-        if (f && o->m_order == one) {
-          CanimSeek(o, 0, &rest, 0);
-          o->ApplyKey();
+        if (f && m_order == one) {
+          Seek(0, &rest, 0);
+          ApplyKey();
         }
-        if (o->m_play == 2 || (o->m_play == 1 && !f)) {
-          o->Start(o->m_duration, 0, called, rest);
+        if (m_play == 2 || (m_play == 1 && !f)) {
+          Start(m_duration, 0, called, rest);
         } else {
-          o->m_endKey = o->m_nextKey;
-          o->m_nextKey = 0;
+          m_endKey = m_nextKey;
+          m_nextKey = 0;
         }
-        t = o->m_duration;
+        t = m_duration;
         if (t <= 0) {
           goto done;
         }
       }
-      o->m_progress = ((now - o->m_startTime) << 16) / t;
+      m_progress = ((now - m_startTime) << 16) / t;
     done:
-      o->m_lastTime = now;
-      r = o->m_nextKey || o->m_endKey;
-      if (o->m_progress > 0x10000) {
-        if (o->m_nextKey) {
+      m_lastTime = now;
+      r = m_nextKey || m_endKey;
+      if (m_progress > 0x10000) {
+        if (m_nextKey) {
           again = 1;
-        } else if (o->m_endKey) {
+        } else if (m_endKey) {
           again = 0;
-          o->m_progress = 0x10000;
+          m_progress = 0x10000;
         }
       }
     }
@@ -313,21 +308,16 @@ int CanimBaseUpdate(CanimBase *o) {
   return r;
 }
 
-void CanimBaseKeepState(void) {}
+void CanimBase::KeepState() {}
 
-void CanimBaseApplyKey(void) {}
+void CanimBase::ApplyKey() {}
 
-CanimMoveKey *CanimMoveKeyInit(CanimMoveKey *k) {
-  CanimKeyInit(k);
-  k->m_bits.m_moves = 1;
-  k->m_bits.m_turns = 1;
-  return k;
+CanimMoveKey::CanimMoveKey() {
+  m_bits.m_moves = 1;
+  m_bits.m_turns = 1;
 }
 
-void CanimMoveDelete(CanimMove *o, int f) {
-  CANIM_VTABLE(o) = &gCanimMoveVtable;
-  CanimBaseDelete(o, f);
-}
+CanimMove::~CanimMove() {}
 
 static inline void VecCopyL49(Vector3 *d, Vector3 *s) {
   int x = s->vx;
@@ -352,20 +342,20 @@ static inline int AngNe49(SVECTOR *a, SVECTOR *b) {
 /* The step started: snapped to its key or its state kept, the base's start,
  * then whether the next key moves and turns it, and the curve's tangents for a
  * key of kind 1. */
-void CanimMoveStart(CanimMove *o, int dflt, int dir, int e, int sub) {
+void CanimMove::Start(int dflt, int dir, int e, int sub) {
   CanimMoveKey *k;
 
-  if (o->m_key) {
+  if (m_key) {
     // A call in each branch (GCC merges their tails): one call through a chosen
     // offset and function put them in $v1 and $v0, not $a0 and $v1
     if (e) {
-      o->ApplyKey();
+      ApplyKey();
     } else {
-      o->KeepState();
+      KeepState();
     }
   }
-  CanimBaseStart(o, dflt, dir, e, sub);
-  k = (CanimMoveKey *)o->m_nextKey;
+  CanimBase::Start(dflt, dir, e, sub);
+  k = (CanimMoveKey *)m_nextKey;
   if (k) {
     CanimMoveKey *p;
     Vector3 a, b;
@@ -373,31 +363,31 @@ void CanimMoveStart(CanimMove *o, int dflt, int dir, int e, int sub) {
     int f, g;
 
     t = *k->m_ang;
-    p = (CanimMoveKey *)o->m_key;
-    CanimAngleNear(&o->m_ang.vx, t.vx);
-    CanimAngleNear(&o->m_ang.vy, t.vy);
-    CanimAngleNear(&o->m_ang.vz, t.vz);
-    o->m_lastAng = o->m_ang;
+    p = (CanimMoveKey *)m_key;
+    CanimAngleNear(&m_ang.vx, t.vx);
+    CanimAngleNear(&m_ang.vy, t.vy);
+    CanimAngleNear(&m_ang.vz, t.vz);
+    m_lastAng = m_ang;
     VecCopyL49(&a, p->m_pos);
     VecCopyL49(&b, k->m_pos);
     f = 0;
-    if (e || VecNotEqual(&o->m_lastPos, &b)) {
+    if (e || VecNotEqual(&m_lastPos, &b)) {
       f = 1;
     }
     k->m_bits.m_moves = f;
-    if (!o->m_facePath) {
+    if (!m_facePath) {
       u = *p->m_ang;
       t = *k->m_ang;
     }
     g = 0;
-    if (e || o->m_facePath || AngNe49(&o->m_lastAng, &t)) {
+    if (e || m_facePath || AngNe49(&m_lastAng, &t)) {
       g = 1;
     }
     k->m_bits.m_turns = g;
     if (k->m_bits.m_kind == 1) {
-      CanimMoveTangents(o);
-      if (!o->m_facePath) {
-        CanimMoveAngleTangents(o);
+      Tangents();
+      if (!m_facePath) {
+        AngleTangents();
       }
     }
   }
@@ -432,7 +422,7 @@ static inline void SetTransO49(MATRIX *m, CanimMove *o, Vector3 *v) {
  * once (or with no time), or eased towards them (along a curve for a key of
  * kind 1); then what it drives at gCobjetAnimated given its matrix, or its
  * angles and position. 1 if it moved. */
-int CanimMoveUpdate(CanimMove *o) {
+int CanimMove::Update() {
   int r = 0;
   // &o->m_pos, pinned to the original's $s2: as a pseudo it outranks the object
   // for $s0
@@ -445,15 +435,15 @@ int CanimMoveUpdate(CanimMove *o) {
   SVECTOR ang;
   int unused[10] UNUSED; // the frame's 0x28 bytes above the locals
 
-  if (CanimBaseUpdate(o)) {
+  if (CanimBase::Update()) {
     CanimMoveKey *a;
     CanimMoveKey *b;
 
-    o->m_moveBits.m_matSet = 0;
-    o->m_moveBits.m_moved = 0;
-    o->m_turnBits.m_turned = 0;
-    a = (CanimMoveKey *)o->m_nextKey;
-    b = (CanimMoveKey *)o->m_endKey;
+    m_moveBits.m_matSet = 0;
+    m_moveBits.m_moved = 0;
+    m_turnBits.m_turned = 0;
+    a = (CanimMoveKey *)m_nextKey;
+    b = (CanimMoveKey *)m_endKey;
     // With no keys, straight out: the original's branch goes to the exit (r in
     // its delay slot), past the r && gCobjetAnimated test (CSE threaded it with
     // r known to be 0)
@@ -461,7 +451,7 @@ int CanimMoveUpdate(CanimMove *o) {
       goto out;
     }
     {
-      CanimMoveKey *n = (CanimMoveKey *)o->m_key;
+      CanimMoveKey *n = (CanimMoveKey *)m_key;
       CanimMoveKey *k = a;
       int alone = 0;
 
@@ -471,22 +461,22 @@ int CanimMoveUpdate(CanimMove *o) {
       }
       VecCopyL49(&p0, n->m_pos);
       VecCopyL49(&p1, k->m_pos);
-      if (!o->m_facePath) {
+      if (!m_facePath) {
         a0 = *n->m_ang;
         a1 = *k->m_ang;
       }
-      if (o->m_duration <= 0 || alone) {
-        o->m_moveBits.m_moved = 1;
-        q = &o->m_pos;
+      if (m_duration <= 0 || alone) {
+        m_moveBits.m_moved = 1;
+        q = &m_pos;
         VecCopyL49(q, &p1);
-        o->m_turnBits.m_turned = 1;
-        o->m_ang = a1;
+        m_turnBits.m_turned = 1;
+        m_ang = a1;
         r = 1;
       } else {
-        if ((u32)o->m_progress > 0x10000) {
-          o->m_progress = 0x10000;
+        if ((u32)m_progress > 0x10000) {
+          m_progress = 0x10000;
         }
-        q = &o->m_pos;
+        q = &m_pos;
         VecCopyL49(&was, q);
         r = 1;
         // The copy the original reads the new position through ($s1, set in the
@@ -496,27 +486,27 @@ int CanimMoveUpdate(CanimMove *o) {
           int curve = k->m_bits.m_kind == 1;
 
           if (curve) {
-            CanimMoveCurve(o, &p0, &p1, &a0, &a1, k);
+            Curve(&p0, &p1, &a0, &a1, k);
           } else {
-            CanimMoveLine(o, &p1, &a1);
+            Line(&p1, &a1);
           }
         }
-        VecCopyO49(&now, o, w);
-        if (o->m_facePath) {
-          CanimMoveFacePath(o, &m, &was, &now);
+        VecCopyO49(&now, this, w);
+        if (m_facePath) {
+          FacePath(&m, &was, &now);
         }
       }
     }
     if (r && gCobjetAnimated) {
-      int mat = o->m_moveBits.m_matSet;
+      int mat = m_moveBits.m_matSet;
 
       if (mat) {
         gCobjetAnimated->m_flags |= 0x200;
-        SetTransO49(&m, o, q);
+        SetTransO49(&m, this, q);
         *gCobjetAnimated->m_matp = m;
       } else if (gCobjetAnimated->m_matp) {
-        VecCopyO49(&pos, o, q);
-        ang = o->m_ang;
+        VecCopyO49(&pos, this, q);
+        ang = m_ang;
         CobjetAnglesCache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {
           gCobjetAnimated->SetRotationXZY(&ang, &pos);
@@ -525,12 +515,12 @@ int CanimMoveUpdate(CanimMove *o) {
         }
         // The moved flag in a local: the original extracts it (sll, sra) where
         // the test alone folds into an andi
-        int ps = o->m_moveBits.m_moved;
+        int ps = m_moveBits.m_moved;
 
         // The angles' 24 bits tested shifted to the top (sll 8, as the
         // original): the bit-field's test (signed or not, or read into a local)
         // is an and with 0xFFFFFF
-        if (ps || o->m_turnFlags << 8) {
+        if (ps || m_turnFlags << 8) {
           gCobjetAnimated->m_flags |= 0x200;
         }
       }
@@ -565,12 +555,10 @@ static inline void VecCopyL50(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-CanimMoveKey *CanimMoveNewKey(void) {
-  return CanimMoveKeyInit((CanimMoveKey *)operator new(0x20));
-}
+CanimKey *CanimMove::NewKey() { return new CanimMoveKey; }
 
 /* A matrix looking from a to b (or along the way it last moved). */
-void CanimMoveFacePath(CanimMove *o, MATRIX *out, Vector3 *a, Vector3 *b) {
+void CanimMove::FacePath(MATRIX *out, Vector3 *a, Vector3 *b) {
   Vector3 z;
   Vector3 d;
   Vector3 *pz = &z;
@@ -581,16 +569,16 @@ void CanimMoveFacePath(CanimMove *o, MATRIX *out, Vector3 *a, Vector3 *b) {
   pz->vz = 0;
   VecSubTo(pd, b, a);
   if (VecEqual(pd, pz)) {
-    VecCopyL50(&d, &o->m_dir);
+    VecCopyL50(&d, &m_dir);
   }
   if (!VecEqual(pd, pz)) {
     MATRIX m;
 
     MatLookAt(&m, pz, pd);
     *out = m;
-    o->m_moveFlags = (o->m_moveFlags & ~0xF00) | 0x100;
+    m_moveFlags = (m_moveFlags & ~0xF00) | 0x100;
   }
-  VecCopyL50(&o->m_dir, &d);
+  VecCopyL50(&m_dir, &d);
 }
 
 // The angles' helpers, written as chunk_68's SVecAdd (each component read into
@@ -639,36 +627,36 @@ static inline SVECTOR *SVecAddTo50(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
 }
 /* Its position m_progress of the way from the step's start to v, and the same
  * for its angles to a (m_moveFlags and m_turnFlags marked). */
-void CanimMoveLine(CanimMove *o, Vector3 *v, SVECTOR *a) {
-  if (VecNotEqual(v, &o->m_lastPos)) {
+void CanimMove::Line(Vector3 *v, SVECTOR *a) {
+  if (VecNotEqual(v, &m_lastPos)) {
     Vector3 d;
     Vector3 p;
     Vector3 q;
 
-    d = o->m_lastPos;
+    d = m_lastPos;
     VecSub(v, &d);
     {
-      int k = o->m_progress;
+      int k = m_progress;
 
       p.vx = MULSHIFT(k, v->vx, 16);
       p.vy = MULSHIFT(k, v->vy, 16);
       p.vz = MULSHIFT(k, v->vz, 16);
     }
-    VecAddTo(&q, &o->m_lastPos, &p);
-    VecCopyL50(&o->m_pos, &q);
+    VecAddTo(&q, &m_lastPos, &p);
+    VecCopyL50(&m_pos, &q);
     VecAdd(v, &d);
-    o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
+    m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
   }
-  if (!o->m_facePath) {
-    if (SVecNe50(a, &o->m_lastAng)) {
+  if (!m_facePath) {
+    if (SVecNe50(a, &m_lastAng)) {
       SVECTOR t;
       SVECTOR r;
       SVECTOR u;
 
-      t = o->m_lastAng;
+      t = m_lastAng;
       SVecSub50(a, &t);
       {
-        int k = o->m_progress;
+        int k = m_progress;
         short x, y, z;
 
         x = MULSHIFT(k, (int)a->vx, 16);
@@ -678,19 +666,19 @@ void CanimMoveLine(CanimMove *o, Vector3 *v, SVECTOR *a) {
         z = MULSHIFT(k, (int)a->vz, 16);
         r.vz = z;
       }
-      SVecAddTo50(&u, &o->m_lastAng, &r);
-      o->m_ang = u;
+      SVecAddTo50(&u, &m_lastAng, &r);
+      m_ang = u;
       SVecAdd50(a, &t);
-      o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
+      m_turnFlags = (m_turnFlags & 0xFF000000) | 1;
     }
   }
 }
 
 /* The curve's tangents at the step's two ends: half the differences of the keys
  * around them. */
-void CanimMoveTangents(CanimMove *o) {
-  CanimMoveKey *a = (CanimMoveKey *)o->m_key;
-  CanimMoveKey *b = (CanimMoveKey *)o->m_nextKey;
+void CanimMove::Tangents() {
+  CanimMoveKey *a = (CanimMoveKey *)m_key;
+  CanimMoveKey *b = (CanimMoveKey *)m_nextKey;
   CanimMoveKey *c = (CanimMoveKey *)b->m_next;
   Vector3 p0;
   Vector3 p1;
@@ -703,18 +691,18 @@ void CanimMoveTangents(CanimMove *o) {
   VecCopyL50(&p2, b->m_pos);
   VecCopyL50(&p3, c->m_pos);
   VecSubTo(&t, &p2, &p0);
-  VecCopyL50(&o->m_tan0, &t);
+  VecCopyL50(&m_tan0, &t);
   VecSubTo(&t, &p3, &p1);
-  VecCopyL50(&o->m_tan1, &t);
-  VecShr(&o->m_tan0, 1);
-  VecShr(&o->m_tan1, 1);
+  VecCopyL50(&m_tan1, &t);
+  VecShr(&m_tan0, 1);
+  VecShr(&m_tan1, 1);
 }
 
 /* The same for its angles (the differences in ints, read into them first, so
  * the halves are read as signed). */
-void CanimMoveAngleTangents(CanimMove *o) {
-  CanimMoveKey *p = (CanimMoveKey *)o->m_key;
-  CanimMoveKey *q = (CanimMoveKey *)o->m_nextKey;
+void CanimMove::AngleTangents() {
+  CanimMoveKey *p = (CanimMoveKey *)m_key;
+  CanimMoveKey *q = (CanimMoveKey *)m_nextKey;
   CanimMoveKey *pp = (CanimMoveKey *)p->m_prev;
   CanimMoveKey *qn = (CanimMoveKey *)q->m_next;
   SVECTOR a, b, c, d, t;
@@ -740,22 +728,22 @@ void CanimMoveAngleTangents(CanimMove *o) {
     t.vx = x1;
     t.vy = y1;
     t.vz = z1;
-    o->m_angTan0 = t;
+    m_angTan0 = t;
     t.vx = x2;
     t.vy = y2;
     t.vz = z2;
-    o->m_angTan1 = t;
+    m_angTan1 = t;
   }
-  Halve50(&o->m_angTan0);
-  Halve50(&o->m_angTan1);
+  Halve50(&m_angTan0);
+  Halve50(&m_angTan1);
 }
 
 /* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress
  * of the way along: the cubic Hermite blend of the ends and the directions at
  * them (27-bit fractions). */
-void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
-                    SVECTOR *a1, CanimMoveKey *k) {
-  CanimMoveKey *na = (CanimMoveKey *)o->m_key->m_prev;
+void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
+                      CanimMoveKey *k) {
+  CanimMoveKey *na = (CanimMoveKey *)m_key->m_prev;
   CanimMoveKey *nb;
   Vector3 pa;
   Vector3 pb;
@@ -779,9 +767,9 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
   sa = *na->m_ang;
   sb = *nb->m_ang;
   {
-    int u = o->m_progress << 11;
-    int tt = MULSHIFT(o->m_progress, o->m_progress, 2);
-    int ttt = MULSHIFT(o->m_progress, tt, 19);
+    int u = m_progress << 11;
+    int tt = MULSHIFT(m_progress, m_progress, 2);
+    int ttt = MULSHIFT(m_progress, tt, 19);
 
     tt >>= 3;
     h00 = ttt * 2 - tt * 3 + 0x8000000;
@@ -800,12 +788,12 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
     b.vx = MULSHIFT(p1->vx, h01, 27);
     b.vy = MULSHIFT(p1->vy, h01, 27);
     b.vz = MULSHIFT(p1->vz, h01, 27);
-    c.vx = MULSHIFT(o->m_tan0.vx, h10, 27);
-    c.vy = MULSHIFT(o->m_tan0.vy, h10, 27);
-    c.vz = MULSHIFT(o->m_tan0.vz, h10, 27);
-    d.vx = MULSHIFT(o->m_tan1.vx, h11, 27);
-    d.vy = MULSHIFT(o->m_tan1.vy, h11, 27);
-    d.vz = MULSHIFT(o->m_tan1.vz, h11, 27);
+    c.vx = MULSHIFT(m_tan0.vx, h10, 27);
+    c.vy = MULSHIFT(m_tan0.vy, h10, 27);
+    c.vz = MULSHIFT(m_tan0.vz, h10, 27);
+    d.vx = MULSHIFT(m_tan1.vx, h11, 27);
+    d.vy = MULSHIFT(m_tan1.vy, h11, 27);
+    d.vz = MULSHIFT(m_tan1.vz, h11, 27);
     // The sums' addresses in locals (p2 before the first call, in $s0; p1 and
     // p3 spilled), and r copied as ints after them, so the position's copy
     // reuses its loads.
@@ -816,10 +804,10 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
     VecAddTo(p2, p1, &c);
     VecAddTo(p3, p2, &d);
     VecCopyL50(&r, &s3);
-    VecCopyL50(&o->m_pos, &s3);
+    VecCopyL50(&m_pos, &s3);
   }
-  o->m_moveFlags = (o->m_moveFlags & 0xFFFF0FFF) | 0x1000;
-  if (!o->m_facePath) {
+  m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
+  if (!m_facePath) {
     SVECTOR r;
     SVECTOR a, b, c, d;
     SVECTOR s3, s2, s1;
@@ -830,41 +818,49 @@ void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
     b.vx = MULSHIFT((int)a1->vx, h01, 27);
     b.vy = MULSHIFT((int)a1->vy, h01, 27);
     b.vz = MULSHIFT((int)a1->vz, h01, 27);
-    c.vx = MULSHIFT((int)o->m_angTan0.vx, h10, 27);
-    c.vy = MULSHIFT((int)o->m_angTan0.vy, h10, 27);
-    c.vz = MULSHIFT((int)o->m_angTan0.vz, h10, 27);
-    d.vx = MULSHIFT((int)o->m_angTan1.vx, h11, 27);
-    d.vy = MULSHIFT((int)o->m_angTan1.vy, h11, 27);
-    d.vz = MULSHIFT((int)o->m_angTan1.vz, h11, 27);
+    c.vx = MULSHIFT((int)m_angTan0.vx, h10, 27);
+    c.vy = MULSHIFT((int)m_angTan0.vy, h10, 27);
+    c.vz = MULSHIFT((int)m_angTan0.vz, h10, 27);
+    d.vx = MULSHIFT((int)m_angTan1.vx, h11, 27);
+    d.vy = MULSHIFT((int)m_angTan1.vy, h11, 27);
+    d.vz = MULSHIFT((int)m_angTan1.vz, h11, 27);
     SVecAddTo50(&s1, &a, &b);
     SVecAddTo50(&s2, &s1, &c);
     SVecAddTo50(&s3, &s2, &d);
     r = s3;
-    o->m_ang = r;
-    o->m_turnFlags = (o->m_turnFlags & 0xFF000000) | 1;
+    m_ang = r;
+    m_turnFlags = (m_turnFlags & 0xFF000000) | 1;
   }
 }
 
 /* At its key at once: its position and angles, then kept as the step's start.
  */
-void CanimMoveApplyKey(CanimMove *o) {
-  CanimMoveKey *src = (CanimMoveKey *)o->m_key;
+void CanimMove::ApplyKey() {
+  CanimMoveKey *src = (CanimMoveKey *)m_key;
 
   if (src) {
-    VecCopyL50(&o->m_pos, src->m_pos);
-    o->m_ang = *src->m_ang;
-    o->KeepState();
+    VecCopyL50(&m_pos, src->m_pos);
+    m_ang = *src->m_ang;
+    KeepState();
   }
 }
 
 /* The current position and angles kept as the step's start. */
-void CanimMoveKeepState(CanimMove *o) {
-  VecCopyL50(&o->m_lastPos, &o->m_pos);
-  o->m_lastAng = o->m_ang;
+void CanimMove::KeepState() {
+  VecCopyL50(&m_lastPos, &m_pos);
+  m_lastAng = m_ang;
 }
 
+/* The constructor, a plain function: CanimBase's, CanimMove's inlined, then
+ * its own. GCC's (CanimMoveCamera::CanimMoveCamera() { ... }) schedules the
+ * second vtable's address before the return address's load; the vtables
+ * declared as ints, whose addresses are taken, don't. */
+extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
+extern int gCanimMoveCameraVtable __asm__("_vt.15CanimMoveCamera");
+CanimBase *CanimBaseCtor49(CanimBase *o) asm("__9CanimBase");
+
 CanimMoveCamera *CanimMoveCameraInit(CanimMoveCamera *o) {
-  CanimBaseInit(o);
+  CanimBaseCtor49(o);
   CANIM_VTABLE(o) = &gCanimMoveVtable;
   o->m_facePath = 0;
   CANIM_VTABLE(o) = &gCanimMoveCameraVtable;
@@ -875,13 +871,13 @@ CanimMoveCamera *CanimMoveCameraInit(CanimMoveCamera *o) {
 
 /* Its target given to the camera it drives (an object with flag 0x8000), then
  * moved. */
-int CanimMoveCameraUpdate(CanimMoveCamera *o) {
+int CanimMoveCamera::Update() {
   CobjetCameraMotion *p = (CobjetCameraMotion *)gCobjetAnimated;
 
   if (p->m_flags & 0x8000) {
-    p->m_target = o->m_target;
+    p->m_target = m_target;
   }
-  return CanimMoveUpdate(o);
+  return CanimMove::Update();
 }
 
 /* An angle brought within half a turn of b (in 4096ths). */
@@ -901,46 +897,40 @@ void CanimAngleNear(short *a, short b) {
   }
 }
 
-void CanimMoveCameraDelete(CanimMoveCamera *o, int f) { CanimMoveDelete(o, f); }
+// CanimMove's destructor by its symbol, given the flags (a plain destructor)
+void CanimMoveDtor49(CanimMove *o, int f) asm("_._9CanimMove");
 
-CanimSideKey *CanimSideKeyInit(CanimSideKey *k) {
-  CanimKeyInit(k);
-  k->m_polys = 0;
-  return k;
+void CanimMoveCameraDelete(CanimMoveCamera *o, int f) { CanimMoveDtor49(o, f); }
+
+CanimSideKey::CanimSideKey() { m_polys = 0; }
+
+CanimSide::CanimSide() {
+  m_id = 1;
+  m_model = -1;
+  m_keys = 0;
+  m_prims = 0;
 }
 
-CanimSide *CanimSideInit(CanimSide *o) {
-  CanimBaseInit(o);
-  CANIM_VTABLE(o) = &gCanimSideVtable;
-  o->m_id = 1;
-  o->m_model = -1;
-  o->m_keys = 0;
-  o->m_prims = 0;
-  return o;
-}
-
-void CanimSideDelete(CanimSide *o, int f) {
-  CANIM_VTABLE(o) = &gCanimSideVtable;
-  if (o->m_prims) {
-    delete[] o->m_prims;
-    o->m_prims = 0;
+CanimSide::~CanimSide() {
+  if (m_prims) {
+    delete[] m_prims;
+    m_prims = 0;
   }
-  CanimBaseDelete(o, f);
 }
 
 /* The step started: with a key, snapped to it, or its polygons' texture pages
  * and CLUTs set from the key's and their state kept; then the base's start. */
-void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
-  if (o->m_key) {
+void CanimSide::Start(int a, int b, int c, int d) {
+  if (m_key) {
     if (c) {
-      o->ApplyKey();
+      ApplyKey();
     } else {
-      int i = o->m_count - 1;
-      CanimPoly *poly = &o->m_polys[i];
-      int *idx = &o->m_prims[i];
+      int i = m_count - 1;
+      CanimPoly *poly = &m_polys[i];
+      int *idx = &m_prims[i];
       u32 *c0 = poly->m_rgb;
-      MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
-      CanimPoly *src = &((CanimSideKey *)o->m_key)->m_polys[i];
+      MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+      CanimPoly *src = &((CanimSideKey *)m_key)->m_polys[i];
 
       do {
         MeshFace *p = &prims[*idx];
@@ -990,16 +980,16 @@ void CanimSideStart(CanimSide *o, int a, int b, int c, int d) {
       } while (--i >= 0);
     }
   }
-  CanimBaseStart(o, a, b, c, d);
+  CanimBase::Start(a, b, c, d);
 }
 
-void CanimSideApplyKey(CanimSide *o) {
-  if (o->m_key) {
-    int i = o->m_count - 1;
-    CanimPoly *dst = &o->m_polys[i];
-    CanimPoly *poly = &((CanimSideKey *)o->m_key)->m_polys[i];
-    MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
-    int *idx = &o->m_prims[i];
+void CanimSide::ApplyKey() {
+  if (m_key) {
+    int i = m_count - 1;
+    CanimPoly *dst = &m_polys[i];
+    CanimPoly *poly = &((CanimSideKey *)m_key)->m_polys[i];
+    MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+    int *idx = &m_prims[i];
 
     do {
       MeshFace *p;
@@ -1049,13 +1039,13 @@ void CanimSideApplyKey(CanimSide *o) {
   }
 }
 
-/* Its polygons given its model's primitives' colours and UVs (CanimSideSetPrims
- * the other way round): the step's start kept. */
-void CanimSideKeepState(CanimSide *o) {
-  int i = o->m_count - 1;
-  CanimPoly *poly = &o->m_polys[i];
-  MeshFace *prims = PRIMS50(gModels->m_items[o->m_model]);
-  int *idx = &o->m_prims[i];
+/* Its polygons given its model's primitives' colours and UVs
+ * (CanimSide::SetPrims the other way round): the step's start kept. */
+void CanimSide::KeepState() {
+  int i = m_count - 1;
+  CanimPoly *poly = &m_polys[i];
+  MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+  int *idx = &m_prims[i];
   u32 *c0 = poly->m_rgb;
 
   do {
@@ -1105,10 +1095,10 @@ void CanimSideKeepState(CanimSide *o) {
 }
 
 /* The model's primitives given the key's polygons' colours and UVs. */
-int CanimSideSetPrims(CanimSide *o, CanimSideKey *s, int *m) {
-  int i = o->m_count - 1;
+int CanimSide::SetPrims(CanimSideKey *s, int *m) {
+  int i = m_count - 1;
   CanimPoly *a = &s->m_polys[i];
-  int *idx = &o->m_prims[i];
+  int *idx = &m_prims[i];
   MeshFace *prims = PRIMS50(m);
 
   do {
@@ -1162,11 +1152,11 @@ int CanimSideSetPrims(CanimSide *o, CanimSideKey *s, int *m) {
 // addresses (((u8 *)&a->m_rgb[k])[j]), which keeps a + k * 4 + 8 for the first
 // byte and a + k * 4 for the others, as the original. b is declared and stepped
 // before a, which gives its pointers the original's registers.
-int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
-  int i = o->m_count - 1;
-  CanimPoly *b = &o->m_polys[i];
+int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
+  int i = m_count - 1;
+  CanimPoly *b = &m_polys[i];
   CanimPoly *a = &s->m_polys[i];
-  int *idx = &o->m_prims[i];
+  int *idx = &m_prims[i];
   MeshFace *prims = PRIMS50(m);
 
   do {
@@ -1181,12 +1171,12 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
     }
     f = p->m_flags;
     if ((f & 0x20004) == 0x20000) {
-      p->m_rgb[0] = b->m_rgbc[0][0] + (a->m_rgbc[0][0] - b->m_rgbc[0][0]) *
-                                          o->m_progress / 0x10000;
-      p->m_rgb[1] = b->m_rgbc[0][1] + (a->m_rgbc[0][1] - b->m_rgbc[0][1]) *
-                                          o->m_progress / 0x10000;
-      p->m_rgb[2] = b->m_rgbc[0][2] + (a->m_rgbc[0][2] - b->m_rgbc[0][2]) *
-                                          o->m_progress / 0x10000;
+      p->m_rgb[0] = b->m_rgbc[0][0] +
+                    (a->m_rgbc[0][0] - b->m_rgbc[0][0]) * m_progress / 0x10000;
+      p->m_rgb[1] = b->m_rgbc[0][1] +
+                    (a->m_rgbc[0][1] - b->m_rgbc[0][1]) * m_progress / 0x10000;
+      p->m_rgb[2] = b->m_rgbc[0][2] +
+                    (a->m_rgbc[0][2] - b->m_rgbc[0][2]) * m_progress / 0x10000;
     }
     k = (f & 0x18000000) >> 27;
     do {
@@ -1195,19 +1185,19 @@ int CanimSideBlendPrims(CanimSide *o, CanimSideKey *s, int *m) {
       if ((p->m_flags & 0x20004) == 0x20004) {
         ((u8 *)&p->m_colours[k])[0] =
             ((u8 *)&b->m_rgb[k])[0] +
-            (((u8 *)&a->m_rgb[k])[0] - ((u8 *)&b->m_rgb[k])[0]) *
-                o->m_progress / 0x10000;
+            (((u8 *)&a->m_rgb[k])[0] - ((u8 *)&b->m_rgb[k])[0]) * m_progress /
+                0x10000;
         ((u8 *)&p->m_colours[k])[1] =
             ((u8 *)&b->m_rgb[k])[1] +
-            (((u8 *)&a->m_rgb[k])[1] - ((u8 *)&b->m_rgb[k])[1]) *
-                o->m_progress / 0x10000;
+            (((u8 *)&a->m_rgb[k])[1] - ((u8 *)&b->m_rgb[k])[1]) * m_progress /
+                0x10000;
         ((u8 *)&p->m_colours[k])[2] =
             ((u8 *)&b->m_rgb[k])[2] +
-            (((u8 *)&a->m_rgb[k])[2] - ((u8 *)&b->m_rgb[k])[2]) *
-                o->m_progress / 0x10000;
+            (((u8 *)&a->m_rgb[k])[2] - ((u8 *)&b->m_rgb[k])[2]) * m_progress /
+                0x10000;
       }
-      ca = b->m_u[k] + (a->m_u[k] - b->m_u[k]) * o->m_progress / 0x10000;
-      cb = b->m_v[k] + (a->m_v[k] - b->m_v[k]) * o->m_progress / 0x10000;
+      ca = b->m_u[k] + (a->m_u[k] - b->m_u[k]) * m_progress / 0x10000;
+      cb = b->m_v[k] + (a->m_v[k] - b->m_v[k]) * m_progress / 0x10000;
       switch (k) {
       case 0:
         p->m_tex.m_u0 = ca;
@@ -1250,90 +1240,77 @@ void PosFromVec_51(SVECTOR *d, Vector3 *s);
 
 // A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
 #define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
-// SVecAddTo returns its destination, but CanimVertexApplyKey and
-// CanimVertexUpdate were built against a void declaration (with the pointer
-// return, CanimVertexUpdate's first copy loads x and y into $v0 and $v1 the
+// SVecAddTo returns its destination, but CanimVertex::ApplyKey and
+// CanimVertex::Update were built against a void declaration (with the pointer
+// return, CanimVertex::Update's first copy loads x and y into $v0 and $v1 the
 // other way round)
 void SVecAddToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecAddTo");
 }
 
-int CanimSideUpdate(CanimSide *o) {
+int CanimSide::Update() {
   int r = 0;
 
-  if (CanimBaseUpdate(o)) {
-    CanimSideKey *a = (CanimSideKey *)o->m_nextKey;
-    CanimSideKey *b = (CanimSideKey *)o->m_endKey;
+  if (CanimBase::Update()) {
+    CanimSideKey *a = (CanimSideKey *)m_nextKey;
+    CanimSideKey *b = (CanimSideKey *)m_endKey;
 
     if (a || b) {
-      int *t = gModels->m_items[o->m_model];
+      int *t = gModels->m_items[m_model];
 
       if (!a) {
         a = b;
       }
-      if (o->m_duration <= 0) {
-        r = CanimSideSetPrims(o, a, t);
+      if (m_duration <= 0) {
+        r = SetPrims(a, t);
       } else {
-        r = CanimSideBlendPrims(o, a, t);
+        r = BlendPrims(a, t);
       }
     }
   }
   return r;
 }
 
-CanimSideKey *CanimSideNewKey(void) {
-  return CanimSideKeyInit((CanimSideKey *)__builtin_new(0x18));
+CanimKey *CanimSide::NewKey() { return new CanimSideKey; }
+
+CanimVertexKey::CanimVertexKey() { m_points = 0; }
+
+CanimVertex::CanimVertex() { Clear(); }
+
+void CanimVertex::Clear() {
+  m_id = 2;
+  m_model = -1;
+  m_keys = 0;
+  m_points = 0;
+  m_count = 0;
+  m_offset = 0;
 }
 
-CanimVertexKey *CanimVertexKeyInit(CanimVertexKey *k) {
-  CanimKeyInit(k);
-  k->m_points = 0;
-  return k;
-}
-
-CanimVertex *CanimVertexInit(CanimVertex *o) {
-  CanimBaseInit(o);
-  CANIM_VTABLE(o) = &gCanimVertexVtable;
-  CanimVertexClear(o);
-  return o;
-}
-
-void CanimVertexClear(CanimVertex *o) {
-  o->m_id = 2;
-  o->m_model = -1;
-  o->m_keys = 0;
-  o->m_points = 0;
-  o->m_count = 0;
-  o->m_offset = 0;
-}
-
-void CanimVertexDelete(CanimVertex *o, int flags) {
-  CANIM_VTABLE(o) = &gCanimVertexVtable;
-  if (o->m_points) {
-    __builtin_vec_delete(o->m_points);
-    o->m_points = 0;
+CanimVertex::~CanimVertex() {
+  if (m_points) {
+    __builtin_vec_delete(m_points);
+    m_points = 0;
   }
-  CanimBaseDelete(o, flags);
 }
 
 /* The step started: with a key, snapped to it, or its points kept (as
- * CanimVertexKeepState); then the base's start. */
-void CanimVertexStart(CanimVertex *o, int a, int b, int c, int d) {
-  if (o->m_key) {
+ * CanimVertex::KeepState); then the base's start. */
+void CanimVertex::Start(int a, int b, int c, int d) {
+  if (m_key) {
     if (c) {
-      o->ApplyKey();
+      ApplyKey();
     } else {
       SVECTOR r;
       SVECTOR *pr = &r;
-      int i = o->m_count - 1;
-      int *idx = &o->m_points[i];
-      SVECTOR *out = &o->m_start[i];
-      SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
+      int i = m_count - 1;
+      int *idx = &m_points[i];
+      SVECTOR *out = &m_start[i];
+      SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
 
       do {
         int k = *idx--;
 
         out--;
-        SVecSubToV(&r, &pts[k], &o->m_offset[k]);
+        SVecSubToV(&r, &pts[k], &m_offset[k]);
         {
           short x = r.vx;
           short y = pr->vy;
@@ -1346,26 +1323,26 @@ void CanimVertexStart(CanimVertex *o, int a, int b, int c, int d) {
       } while (--i >= 0);
     }
   }
-  CanimBaseStart(o, a, b, c, d);
+  CanimBase::Start(a, b, c, d);
 }
 
 /* At its key at once: each point, from the last, the key's point moved by its
  * offset (SVecAddTo) into the model's points, and the key's point kept as the
  * step's start. */
-void CanimVertexApplyKey(CanimVertex *o) {
-  if (o->m_key) {
+void CanimVertex::ApplyKey() {
+  if (m_key) {
     SVECTOR a;
     SVECTOR *pa = &a;
-    int i = o->m_count - 1;
-    SVECTOR *from = &((CanimVertexKey *)o->m_key)->m_points[i];
-    SVECTOR *out = &o->m_start[i];
-    int *idx = &o->m_points[i];
-    SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
+    int i = m_count - 1;
+    SVECTOR *from = &((CanimVertexKey *)m_key)->m_points[i];
+    SVECTOR *out = &m_start[i];
+    int *idx = &m_points[i];
+    SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
 
     do {
       int k = *idx--;
 
-      SVecAddToV(&a, &o->m_offset[k], from--);
+      SVecAddToV(&a, &m_offset[k], from--);
       out--;
       {
         short x = a.vx;
@@ -1391,19 +1368,19 @@ void CanimVertexApplyKey(CanimVertex *o) {
 
 /* Its points kept as the step's start: each, from the last, its model point (by
  * its index) less its offset (SVecSubTo). */
-void CanimVertexKeepState(CanimVertex *o) {
+void CanimVertex::KeepState() {
   SVECTOR r;
   SVECTOR *pr = &r;
-  int i = o->m_count - 1;
-  int *idx = &o->m_points[i];
-  SVECTOR *out = &o->m_start[i];
-  SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
+  int i = m_count - 1;
+  int *idx = &m_points[i];
+  SVECTOR *out = &m_start[i];
+  SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
 
   do {
     int k = *idx--;
 
     out--;
-    SVecSubToV(&r, &pts[k], &o->m_offset[k]);
+    SVecSubToV(&r, &pts[k], &m_offset[k]);
     {
       short x = r.vx;
       short y = pr->vy;
@@ -1418,28 +1395,28 @@ void CanimVertexKeepState(CanimVertex *o) {
 
 /* The model's points set from the key's (with a duration, m_progress of the way
  * from the step's start); 1 if they were set. */
-int CanimVertexUpdate(CanimVertex *o) {
+int CanimVertex::Update() {
   int r = 0;
 
-  if (CanimBaseUpdate(o)) {
-    CanimVertexKey *sa = (CanimVertexKey *)o->m_nextKey;
-    CanimVertexKey *sb = (CanimVertexKey *)o->m_endKey;
+  if (CanimBase::Update()) {
+    CanimVertexKey *sa = (CanimVertexKey *)m_nextKey;
+    CanimVertexKey *sb = (CanimVertexKey *)m_endKey;
 
     if (sa || sb) {
       CanimVertexKey *src = sa ? sa : sb;
 
-      if (o->m_duration <= 0) {
+      if (m_duration <= 0) {
         SVECTOR a;
         SVECTOR *pa = &a;
-        int i = o->m_count - 1;
+        int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
-        SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
-        int *idx = &o->m_points[i];
+        SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+        int *idx = &m_points[i];
 
         do {
           int k = *idx--;
 
-          SVecAddToV(&a, &o->m_offset[k], from--);
+          SVecAddToV(&a, &m_offset[k], from--);
           {
             short x = a.vx;
             short y = pa->vy;
@@ -1456,11 +1433,11 @@ int CanimVertexUpdate(CanimVertex *o) {
         Vector3 w, v;
         SVECTOR *pa = &a;
         Vector3 *pw = &w;
-        int i = o->m_count - 1;
+        int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
-        SVECTOR *off = &o->m_start[i];
-        SVECTOR *pts = POINTS51(gModels->m_items[o->m_model]);
-        int *idx = &o->m_points[i];
+        SVECTOR *off = &m_start[i];
+        SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+        int *idx = &m_points[i];
 
         do {
           int k = *idx--;
@@ -1480,7 +1457,7 @@ int CanimVertexUpdate(CanimVertex *o) {
             v.vz = z;
             w.vz = z;
           }
-          VecMulToV(&v, pw, o->m_progress);
+          VecMulToV(&v, pw, m_progress);
           from--;
           {
             int x = v.vx;
@@ -1493,7 +1470,7 @@ int CanimVertexUpdate(CanimVertex *o) {
           }
           VecShr(pw, 16);
           d = &pts[k];
-          SVecAddToV(pa, &o->m_offset[k], off);
+          SVecAddToV(pa, &m_offset[k], off);
           off--;
           {
             short x = a.vx;
@@ -1514,9 +1491,7 @@ int CanimVertexUpdate(CanimVertex *o) {
   return r;
 }
 
-CanimVertexKey *CanimVertexNewKey(void) {
-  return CanimVertexKeyInit((CanimVertexKey *)__builtin_new(0x18));
-}
+CanimKey *CanimVertex::NewKey() { return new CanimVertexKey; }
 
 void PosFromVec_51(SVECTOR *d, Vector3 *s) {
   short x = s->vx;
@@ -1533,48 +1508,56 @@ void PosFromVec_51(SVECTOR *d, Vector3 *s) {
  * CanimSide and CanimVertex. */
 CanimTable *gCobjetAnims = 0;
 Cobjet *gCobjetAnimated = 0;
-VtEntry gCanimBaseVtable_def[7] __asm__("gCanimBaseVtable") = {
-    VT_NONE,
-    VT_FUNC(CanimBaseDelete),
-    VT_FUNC(CanimBaseNewKey),
-    VT_FUNC(CanimBaseUpdate),
-    VT_FUNC(CanimBaseApplyKey),
-    VT_FUNC(CanimBaseKeepState),
-    VT_FUNC(CanimBaseStart),
+// The entries, the methods by their symbols (a table can't take a method's
+// address as a function)
+#define VT(name, sym) void name(void) asm(sym);
+VT(CanimBaseDtorVt, "_._9CanimBase")
+VT(CanimBaseNewKeyVt, "NewKey__9CanimBase")
+VT(CanimBaseUpdateVt, "Update__9CanimBase")
+VT(CanimBaseApplyKeyVt, "ApplyKey__9CanimBase")
+VT(CanimBaseKeepStateVt, "KeepState__9CanimBase")
+VT(CanimBaseStartVt, "Start__9CanimBaseiiii")
+VT(CanimMoveCameraDtorVt, "_._15CanimMoveCamera")
+VT(CanimMoveCameraUpdateVt, "Update__15CanimMoveCamera")
+VT(CanimMoveDtorVt, "_._9CanimMove")
+VT(CanimMoveNewKeyVt, "NewKey__9CanimMove")
+VT(CanimMoveUpdateVt, "Update__9CanimMove")
+VT(CanimMoveApplyKeyVt, "ApplyKey__9CanimMove")
+VT(CanimMoveKeepStateVt, "KeepState__9CanimMove")
+VT(CanimMoveStartVt, "Start__9CanimMoveiiii")
+VT(CanimSideDtorVt, "_._9CanimSide")
+VT(CanimSideNewKeyVt, "NewKey__9CanimSide")
+VT(CanimSideUpdateVt, "Update__9CanimSide")
+VT(CanimSideApplyKeyVt, "ApplyKey__9CanimSide")
+VT(CanimSideKeepStateVt, "KeepState__9CanimSide")
+VT(CanimSideStartVt, "Start__9CanimSideiiii")
+VT(CanimVertexDtorVt, "_._11CanimVertex")
+VT(CanimVertexNewKeyVt, "NewKey__11CanimVertex")
+VT(CanimVertexUpdateVt, "Update__11CanimVertex")
+VT(CanimVertexApplyKeyVt, "ApplyKey__11CanimVertex")
+VT(CanimVertexKeepStateVt, "KeepState__11CanimVertex")
+VT(CanimVertexStartVt, "Start__11CanimVertexiiii")
+#undef VT
+
+// clang-format off
+VtEntry gCanimBaseVtable_def[7] __asm__("_vt.9CanimBase") = {
+    VT_NONE, VT_FUNC(CanimBaseDtorVt), VT_FUNC(CanimBaseNewKeyVt), VT_FUNC(CanimBaseUpdateVt),
+    VT_FUNC(CanimBaseApplyKeyVt), VT_FUNC(CanimBaseKeepStateVt), VT_FUNC(CanimBaseStartVt),
 };
 VtEntry gCanimMoveCameraVtable_def[7] __asm__("_vt.15CanimMoveCamera") = {
-    VT_NONE,
-    VT_FUNC(CanimMoveCameraDelete),
-    VT_FUNC(CanimMoveNewKey),
-    VT_FUNC(CanimMoveCameraUpdate),
-    VT_FUNC(CanimMoveApplyKey),
-    VT_FUNC(CanimMoveKeepState),
-    VT_FUNC(CanimMoveStart),
+    VT_NONE, VT_FUNC(CanimMoveCameraDtorVt), VT_FUNC(CanimMoveNewKeyVt), VT_FUNC(CanimMoveCameraUpdateVt),
+    VT_FUNC(CanimMoveApplyKeyVt), VT_FUNC(CanimMoveKeepStateVt), VT_FUNC(CanimMoveStartVt),
 };
 VtEntry gCanimMoveVtable_def[7] __asm__("_vt.9CanimMove") = {
-    VT_NONE,
-    VT_FUNC(CanimMoveDelete),
-    VT_FUNC(CanimMoveNewKey),
-    VT_FUNC(CanimMoveUpdate),
-    VT_FUNC(CanimMoveApplyKey),
-    VT_FUNC(CanimMoveKeepState),
-    VT_FUNC(CanimMoveStart),
+    VT_NONE, VT_FUNC(CanimMoveDtorVt), VT_FUNC(CanimMoveNewKeyVt), VT_FUNC(CanimMoveUpdateVt),
+    VT_FUNC(CanimMoveApplyKeyVt), VT_FUNC(CanimMoveKeepStateVt), VT_FUNC(CanimMoveStartVt),
 };
 VtEntry gCanimSideVtable_def[7] __asm__("_vt.9CanimSide") = {
-    VT_NONE,
-    VT_FUNC(CanimSideDelete),
-    VT_FUNC(CanimSideNewKey),
-    VT_FUNC(CanimSideUpdate),
-    VT_FUNC(CanimSideApplyKey),
-    VT_FUNC(CanimSideKeepState),
-    VT_FUNC(CanimSideStart),
+    VT_NONE, VT_FUNC(CanimSideDtorVt), VT_FUNC(CanimSideNewKeyVt), VT_FUNC(CanimSideUpdateVt),
+    VT_FUNC(CanimSideApplyKeyVt), VT_FUNC(CanimSideKeepStateVt), VT_FUNC(CanimSideStartVt),
 };
 VtEntry gCanimVertexVtable_def[7] __asm__("_vt.11CanimVertex") = {
-    VT_NONE,
-    VT_FUNC(CanimVertexDelete),
-    VT_FUNC(CanimVertexNewKey),
-    VT_FUNC(CanimVertexUpdate),
-    VT_FUNC(CanimVertexApplyKey),
-    VT_FUNC(CanimVertexKeepState),
-    VT_FUNC(CanimVertexStart),
+    VT_NONE, VT_FUNC(CanimVertexDtorVt), VT_FUNC(CanimVertexNewKeyVt), VT_FUNC(CanimVertexUpdateVt),
+    VT_FUNC(CanimVertexApplyKeyVt), VT_FUNC(CanimVertexKeepStateVt), VT_FUNC(CanimVertexStartVt),
 };
+// clang-format on

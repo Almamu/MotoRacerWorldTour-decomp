@@ -437,11 +437,10 @@ from the classes. GCC can't write them with the game's bytes:
   of the classes' definitions (checked with five classes shaped like
   canim.h's: `V, S, MC, M, B`); canim.cpp's are CanimBase, CanimMoveCamera,
   CanimMove, CanimSide, CanimVertex, which no definition order gives.
-- **The entries.** Most of the classes' constructors and destructors are
-  plain functions under their mangled names (the subclasses' set the
-  vtable pointer themselves), so no file defines the key method GCC would
-  emit their vtable for; CanimMoveCamera's destructor doesn't store its
-  vtable pointer, which GCC's destructors do.
+- **The entries.** Some destructors are plain functions under their mangled
+  names (CanimMoveCamera's, CobjetCameraMotion's and CobjetLightMotion's
+  don't store their vtable pointer, which GCC's destructors do), so GCC's
+  tables would name other entries.
 
 The code reads every vtable through the same type: `VtEntry`'s function is
 typed for the commonest call, on the object alone, and every other call casts
@@ -639,8 +638,8 @@ header (the older chunks still have many, each with its comment):
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
-| `canim.h` | `CanimVertexInit`, `CanimVertexDelete`, `gCanimVertexVtable`, and the same for `CanimSide` and `CanimMoveCamera`; `CanimMoveDelete`, `gCanimMoveVtable` | the scene's animations' constructors, destructors and vtables, plain functions under their mangled names (`__11CanimVertex`, `_._11CanimVertex`, `_vt.11CanimVertex`; `__9CanimSide`...; `__15CanimMoveCamera`...; `_._9CanimMove`, `_vt.9CanimMove`; CanimMove's constructor is inlined). The vtables are declared as `int`s, their addresses taken: as arrays, `CanimMoveCameraInit`'s loads are scheduled otherwise |
-| chunk_28 | `CanimVertexInit`, `CanimSideInit`, `CanimMoveCameraInit`, `gCanimMoveVtable` | canim.h's, declared again untyped: the chunk doesn't include cobjet.h, which brings canim.h |
+| `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
+| modulemenu.cpp | `CanimBaseCtor27`, `gCanimMoveVtable27` | CanimMove's inline constructor written out (`Move27`): as `new CanimMove` two of `CModuleMenuStart`'s objects swap registers |
 | `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |

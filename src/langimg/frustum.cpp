@@ -543,7 +543,7 @@ int SeqStart(Seq *s, int a, int back, int c) {
         dir == ((k->m_flags << 28) >> 28)) {
       continue;
     }
-    CanimSeek(k, back ? -1 : 1, &c, 0);
+    k->Seek(back ? -1 : 1, &c, 0);
     k->Start(1000, dir, a, c);
   }
   return s->m_entries != 0;
