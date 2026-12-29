@@ -2,6 +2,7 @@
 #include "common.h"
 #include "langimg/frame.h"
 #include "langimg/loading.h"
+#include "langimg/ui.h"
 #include "langimg/vrm.h"
 #include "match.h"
 
@@ -9,19 +10,6 @@
 struct UInt55 {
   u32 v;
 } __attribute__((packed));
-
-// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the
-// links' 3 bytes). A plain block, not a do { } while (0): GCC weighs a do's
-// references as a loop's, which put Font::DrawEditing's last link's temporaries
-// in the registers before the original's
-#define ADD_PRIM55(ot, p)                                                      \
-  {                                                                            \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  }
 
 void Font::SetKerning(u16 a, u16 b) {
   if (this) {
@@ -216,7 +204,7 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 // and takes $a2), the space's words in the glyph's order; case 2's position as
 // one expression (its tail shared with case 1's); the last packet's mode and
 // tpage in locals. The last packet's next pointer: a copy of p made opaque
-// after the last ADD_PRIM55 (OPAQUE keeps CSE from folding it into p), as the
+// after the last ADD_PRIM_E (OPAQUE keeps CSE from folding it into p), as the
 // original copies it after the asm's last swl, and a DELAY_SLOT_BARRIER() after
 // it. The asm's temporaries then take $a1/$a2 only with $v0 held across it (in
 // the original $v0 still holds the packet's mode word there): a workaround, the
@@ -341,7 +329,7 @@ int Font::DrawKerned(char *t, int x, int y) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | f->m_height << 16;
         p[2] = (cx & 0xFFFF) | cy << 16;
-        ADD_PRIM55(ot + 1, p);
+        ADD_PRIM_E(ot + 1, p);
         p += 5;
         adv = g->m_width;
       } else {
@@ -388,7 +376,7 @@ int Font::DrawKerned(char *t, int x, int y) {
       p[3] = *(u16 *)g | pal;
       p[4] = g->m_width | f->m_height << 16;
       p[2] = (cx & 0xFFFF) | cy << 16;
-      ADD_PRIM55(ot + 1, p);
+      ADD_PRIM_E(ot + 1, p);
       adv = g->m_width + spc;
       p += 5;
       break;
@@ -408,7 +396,7 @@ int Font::DrawKerned(char *t, int x, int y) {
     p[1] = (tp | md) | 0xE1000200;
   }
   p[0] = 0x01000000;
-  ADD_PRIM55(ot + 1, p);
+  ADD_PRIM_E(ot + 1, p);
   p += 2;
   if (!flags) {
     if (maxw < lw) {
@@ -424,12 +412,12 @@ int Font::DrawKerned(char *t, int x, int y) {
   u32 v = (mode & 3) << 5 | 0xE1000200;
   p[1] = v;
   {
-    // a copy of p, made opaque after ADD_PRIM55; $v0 held across it (see above)
+    // a copy of p, made opaque after ADD_PRIM_E; $v0 held across it (see above)
     u32 *q = p;
     register u32 hold asm("$2") = v;
 
     gPacketNext = (u8 *)p;
-    ADD_PRIM55(gOt + 1, p);
+    ADD_PRIM_E(gOt + 1, p);
     KEEP_LIVE(hold);
     OPAQUE(q);
     DELAY_SLOT_BARRIER();
@@ -533,7 +521,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
         p[3] = (g & 0xFFFF) | pal;
         w = (g >> 16) & 0xFF;
         p[4] = w | hy;
-        ADD_PRIM55(ot, p);
+        ADD_PRIM_E(ot, p);
         p += 5;
         x += w + sp;
       } while (0);
@@ -567,7 +555,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
           mh = b0 - t0 + 1;
           p[4] = (w & 0xFFFF) | mh << 16;
           p[2] = (x & 0xFFFF) | (ys + ((m_height - mh) >> 1 << 16));
-          ADD_PRIM55(ot, p);
+          ADD_PRIM_E(ot, p);
           p += 5;
           x += w + 1;
           t_ = 0xE1000200;
@@ -578,7 +566,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
             p[0] = 0x01000000;
           } while (0);
           p[1] = (u_ & 0x19F) | t_;
-          ADD_PRIM55(ot, p);
+          ADD_PRIM_E(ot, p);
           p += 2;
         }
       } while (0);
@@ -597,7 +585,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
       p[1] = (tp | md) | 0xE1000200;
     }
     p[0] = 0x01000000;
-    ADD_PRIM55(ot, p);
+    ADD_PRIM_E(ot, p);
     p += 2;
     gPacketNext = (u8 *)p;
   } else {
@@ -771,10 +759,12 @@ static inline void SetCol55(u32 *p) {
 
   if (m & 8) {
     if (m & 4) {
-      p[1] = (gFontColourB << 16) | ((gFontColourG << 8) | K55(0x66000000)) |
+      p[1] = (((u8 *)&gFontColour)[2] << 16) |
+             ((((u8 *)&gFontColour)[1] << 8) | K55(0x66000000)) |
              *(u8 *)&gFontColour;
     } else {
-      p[1] = (gFontColourB << 16) | ((gFontColourG << 8) | K55(0x64000000)) |
+      p[1] = (((u8 *)&gFontColour)[2] << 16) |
+             ((((u8 *)&gFontColour)[1] << 8) | K55(0x64000000)) |
              *(u8 *)&gFontColour;
     }
   } else if (m & 4) {
@@ -877,7 +867,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM_E(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -917,7 +907,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM_E(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -941,7 +931,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     if (!(len > z)) {
       z = len - 1;
     }
-    ADD_PRIM55(gOt + z, gPacketNext);
+    ADD_PRIM_E(gOt + z, gPacketNext);
     gPacketNext += 2 * 4;
   }
   *b = n;
@@ -1068,14 +1058,11 @@ void KeyTable::RemoveAt(int i) {
 }
 
 /* The fonts' settings, this file's .data (0x800C89D0), and the fonts' table.
- * gFontColourG and gFontColourB, gFontColour's second and third bytes, are
- * second names. */
+ */
 int gFontFlags = 0;
 u8 gFontMode = 0;
 u8 gFontGrey = 0;
 int gFontColour = 0;
-SECOND_NAME("gFontColourG", "gFontColour + 1");
-SECOND_NAME("gFontColourB", "gFontColour + 2");
 int gFontPrimColour = 0;
 int gFontSpacing = -1;
 short gFontPalette = -1;

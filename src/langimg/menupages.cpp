@@ -33,54 +33,11 @@ extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
-// The camera, its view matrix at 0x60 (cobjet.h's Camera)
-
-// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
-#define ADD_PRIM69(ot, p)                                                      \
-  do {                                                                         \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-#define XY69(x, y) (((x) & 0xFFFF) | ((y) << 16))
-// ADD_PRIM69 as a plain block: the do's loop weighs the asm's temporaries
-// double (2 references), so in MenuBdVitesseDraw's frame they were picked
-// before the 1 (group D68)
-#define ADD_PRIM69_BLOCK(ot, p)                                                \
-  {                                                                            \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  }
-
 extern "C" {
 void BdVitesseUpdate(StandPage *s, Scene *o);
 void StandShowPits(ScenePage *v, int a);
-void MenuStandClose(Scene *o, int f);
-void MenuBdVitesseDraw(Scene *o);
 void StandShowStats(Scene *o);
-void MenuStandOpen(Scene *o);
-void MenuStandHandle(Scene *o);
-void MenuSrChampPreOpen(Scene *o);
-void MenuSrSinglePreOpen(Scene *o);
-void MenuLectureClose(Scene *o);
-void MenuBdVitesseClose(Scene *o, int f);
-void MenuBdVitesseHandle(Scene *o);
-void MenuActionPignon(Scene *o, int a, WidgetStepper *r);
-void MenuBdVitesseOpen(Scene *o);
-void MenuActionPitsYes(Scene *o, int s);
-void MenuActionPitsNo(Scene *o, int s);
 void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
-void MenuActionClear(Scene *o, int s);
-void MenuFirstPageOpen(Scene *o);
-void MenuFirstPageDisp(Scene *o);
-void MenuFirstPageClose(Scene *o);
-void MenuLectureOpen(Scene *o);
-void MenuActionClearChamp(Scene *o, int s);
 }
 
 // Matches with k++ at the body's end rather than in the for, the table read
@@ -206,7 +163,7 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
 
 // The table at 0x194 indexed through a hand-scaled byte offset (as chunk_37 and
 // chunk_48), which gives the original's base + offset order
-void MenuBdVitesseOpen(Scene *o) {
+void MenuBdVitesseOpen(Scene *o, int) {
   StandPage *s = (StandPage *)o->m_page->m_data;
   Motor *d = s->m_motor;
   int k = 0;
@@ -264,7 +221,8 @@ void MenuBdVitesseHandle(Scene *o) {
   }
 }
 
-void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
+void MenuActionPignon(Scene *o, int a, Widget *w) {
+  WidgetStepper *r = (WidgetStepper *)w;
   int f = (*r->m_var << 12) / (r->m_max - r->m_min);
   Cobjet *t = r->m_object;
   StandPage *sc = (StandPage *)o->m_page->m_data;
@@ -316,11 +274,11 @@ void MenuBdVitesseDraw(Scene *o) {
   // and the packet takes $a2, as the original (group D82)
   pf[5] = 0x55555555;
   pf[1] = 0x4800FF00;
-  pf[2] = XY69(x0, y1);
+  pf[2] = XY(x0, y1);
   one = 1;
-  pf[3] = XY69(x0, y0);
-  pf[4] = XY69(x1, y0);
-  ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
+  pf[3] = XY(x0, y0);
+  pf[4] = XY(x1, y0);
+  ADD_PRIM_E(gOt + 1, gPacketNext);
   KEEP_LIVE(one);
   gPacketNext += 0x18;
   switch (g->m_bankWord) {
@@ -340,12 +298,12 @@ void MenuBdVitesseDraw(Scene *o) {
 
     q[0] = 0x03000000;
     q[1] = 0x4000FF00;
-    q[2] = XY69(x0 - 2, x);
-    q[3] = XY69(x0 + 2, x);
+    q[2] = XY(x0 - 2, x);
+    q[3] = XY(x0 + 2, x);
     // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide
     // after it a scheduling barrier, so the step's copy went before it (group
     // D82)
-    ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
+    ADD_PRIM_E(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   for (x = x0; x < x1; x += w / 5) {
@@ -354,9 +312,9 @@ void MenuBdVitesseDraw(Scene *o) {
 
     q[0] = 0x03000000;
     q[1] = 0x4000FF00;
-    q[2] = XY69(x, y0 - 2);
-    q[3] = XY69(x, y0 + 2);
-    ADD_PRIM69(gOt + 1, gPacketNext);
+    q[2] = XY(x, y0 - 2);
+    q[3] = XY(x, y0 + 2);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   {
@@ -369,9 +327,9 @@ void MenuBdVitesseDraw(Scene *o) {
       u32 *q1 = (u32 *)gPacketNext; // the line's packet: the original's $a1
       q1[0] = 0x03000000;
       q1[1] = 0x4200FFFF;
-      q1[2] = XY69(lx, ly);
-      q1[3] = XY69(x, y);
-      ADD_PRIM69(gOt + 1, gPacketNext);
+      q1[2] = XY(lx, ly);
+      q1[3] = XY(x, y);
+      ADD_PRIM(gOt + 1, gPacketNext);
       // The draw mode's packet: its first word stored before the step and the
       // second after it, through the stepped pointer (the original's $v1, no
       // copy for the
@@ -387,7 +345,7 @@ void MenuBdVitesseDraw(Scene *o) {
         unsigned long *ot = gOt + 1;
 
         gPacketNext = (u8 *)q2;
-        ADD_PRIM69(ot, gPacketNext);
+        ADD_PRIM(ot, gPacketNext);
       }
       // A workaround: the last step is a load of gPacketNext that reload_cse
       // makes a copy of $v1 (addu $v0, $v1, $zero). OPAQUE(q2) makes cse2
@@ -526,7 +484,7 @@ void MenuStandHandle(Scene *o) {
 
 /* The view's record picked by the mode, the track's laps and the
  * player, its name the saved one; then the view's items hidden. */
-void MenuStandOpen(Scene *o) {
+void MenuStandOpen(Scene *o, int) {
   ScenePage *v = o->m_page;
   MenuVars *q = (MenuVars *)(o->m_varBuf + 8);
   StandPage *s = (StandPage *)v->m_data;
@@ -579,7 +537,7 @@ void MenuStandClose(Scene *o, int f) {
   }
 }
 
-void MenuActionPitsYes(Scene *o, int s) {
+void MenuActionPitsYes(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == 2) {
@@ -587,7 +545,7 @@ void MenuActionPitsYes(Scene *o, int s) {
   }
 }
 
-void MenuActionPitsNo(Scene *o, int s) {
+void MenuActionPitsNo(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == 2) {
@@ -595,7 +553,7 @@ void MenuActionPitsNo(Scene *o, int s) {
   }
 }
 
-void MenuActionClear(Scene *o, int s) {
+void MenuActionClear(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
   if (s == 2) {
@@ -610,7 +568,7 @@ void MenuActionClear(Scene *o, int s) {
 // is cleared after the first call (a dead store, deleted later), so CSE
 // forgets that q is h + 8. Otherwise it rewrites q->m_00's address as
 // h->m_08, and h is kept in a saved register of its own.
-void MenuSrChampPreOpen(Scene *o) {
+void MenuSrChampPreOpen(Scene *o, int) {
   u8 *h = o->m_varBuf;
   MenuVars *q = (MenuVars *)(h + 8);
   ScenePage *v = o->m_page;
@@ -643,7 +601,7 @@ void MenuSrChampPreOpen(Scene *o) {
 
 // The record's address in one saved register through h cleared after the
 // first call, as MenuSrChampPreOpen; the pad read before the screen.
-void MenuSrSinglePreOpen(Scene *o) {
+void MenuSrSinglePreOpen(Scene *o, int) {
   u8 *h = o->m_varBuf;
   MenuVars *q = (MenuVars *)(h + 8);
   GameSettings *p = (GameSettings *)o->m_shared;
@@ -666,7 +624,7 @@ void MenuSrSinglePreOpen(Scene *o) {
   }
 }
 
-void MenuFirstPageOpen(Scene *o) {
+void MenuFirstPageOpen(Scene *o, int) {
   o->m_timeLimit = 20000;
   o->m_time = 0;
   o->m_flags &= ~0x40;
@@ -687,21 +645,21 @@ void MenuFirstPageDisp(Scene *o) {
   o->ClearHistory();
 }
 
-void MenuFirstPageClose(Scene *o) {
+void MenuFirstPageClose(Scene *o, int) {
   o->SaveState();
   o->m_timeLimit = -1;
   o->m_time = 0;
   MusicStop(1);
 }
 
-void MenuLectureOpen(Scene *o) {
+void MenuLectureOpen(Scene *o, int) {
   CardTask *sc = (CardTask *)o->m_page->m_data;
 
   sc->StartupBegin();
   sc->Init((char *)&gCardTaskName, 0, gGameStatePtr, 0x15AC);
 }
 
-void MenuLectureClose(Scene *o) {
+void MenuLectureClose(Scene *o, int) {
   ScenePage *v;
   CardTask *sc;
   GameSettings *p;
@@ -733,7 +691,7 @@ void MenuLectureClose(Scene *o) {
   SfxPlay(12, 0x7F);
 }
 
-void MenuActionClearChamp(Scene *o, int s) {
+void MenuActionClearChamp(Scene *o, int s, Widget *) {
   GameSettings *p = (GameSettings *)o->m_shared;
   u32 i;
 
@@ -856,24 +814,7 @@ extern int gMenuDataRefs;
 extern SceneNamed gMenuData[15];
 int gMenuDataRefs;
 SceneNamed gMenuData[15];
-extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
-
-void MenuStartHandle(Scene *m);
-void MenuStartDraw(void);
-void MenuStartStart(Scene *m);
-void MenuScOpen(void);
-void MenuTimeAttackOpen(Scene *m);
-void MenuTimeAttackClose(Scene *m);
 void MenuDataStaticInit(void);
-void MenuLoadOpen(Scene *m);
-void MenuLoadClose(Scene *m);
-void MenuLoadHandle(Scene *m);
-void MenuLoadDraw(Scene *m);
-void MenuLectureHandle(Scene *m);
-void MenuMotosDraw(void);
-void MenuMotosHandle(Scene *m);
-void MenuMotosOpen(Scene *m);
-void MenuMotosClose(Scene *m, int a);
 }
 
 void MenuStartHandle(Scene *m) {
@@ -914,11 +855,11 @@ void MenuStartDraw(void) {
   }
 }
 
-void MenuStartStart(Scene *m) {
+void MenuStartStart(Scene *m, int) {
   m->SetKey(0x15, 0, (SceneKeyFn)MenuStartCheatKey);
 }
 
-void MenuScOpen(void) {
+void MenuScOpen(Scene *, int) {
   int k;
 
   if (gRaceVarBonus == 1 || gRaceVarBonus == 4) {
@@ -929,65 +870,14 @@ void MenuScOpen(void) {
   MusicPlay(k, 0);
 }
 
-void MenuTimeAttackOpen(Scene *m) { m->m_light = 0x85; }
+void MenuTimeAttackOpen(Scene *m, int) { m->m_light = 0x85; }
 
-void MenuTimeAttackClose(Scene *m) { m->m_light = 0x84; }
+void MenuTimeAttackClose(Scene *m, int) { m->m_light = 0x84; }
 
-/* The menus' bindings: each page's hooks, actions and callbacks by name.
-   The handlers live in chunks 68, 69 and 71; declared here as they're only
-   taken by address. */
-extern "C" {
-void MenuDragsterOpen();
-void MenuTrialOpen();
-void MenuTrafficOpen();
-void MenuSrChampPreOpen();
-void MenuSrSinglePreOpen();
-void MenuLectureOpen();
-void MenuLectureClose();
-void MenuStandOpen();
-void MenuStandClose();
-void MenuCurveOpen();
-void MenuCurveClose();
-void MenuBdVitesseOpen();
-void MenuBdVitesseClose();
-void MenuConfigurationStart();
-void MenuConfigurationClose();
-void MenuFirstPageOpen();
-void MenuFirstPageClose();
-void MenuWorldOpen();
-void MenuSaveOpen();
-void MenuSaveClose();
-void MenuScreenPosStart();
-void MenuScreenPosClose();
-void MenuSoundClose();
-void MenuActionPignon();
-void MenuActionClear();
-void MenuActionPitsYes();
-void MenuActionPitsNo();
-void MenuActionVib();
-void MenuActionClearChamp();
-void MenuActionSndCb();
-void MenuActionSndMasterCb();
-void MenuSrDisp();
-void MenuStandHandle();
-void MenuCurveDraw();
-void MenuBdVitesseDraw();
-void MenuBdVitesseHandle();
-void MenuConfigurationHandle();
-void MenuFirstPageDisp();
-void MenuWorldEndDraw();
-void MenuWorldDisp();
-void MenuSaveDraw();
-void MenuSaveHandle();
-void MenuSoundHandle();
-void MenuOptionClose();
-void MenuOptionHandle();
-}
+/* The menus' bindings: each page's hooks, actions and callbacks by name
+   (the handlers declared in menupages.h). */
 
 // clang-format off
-#define HOOK70(name, fn) {name, (void (*)(Scene *, int))fn}
-#define ACTION70(name, fn) {name, (void (*)(Scene *, int, Widget *))fn}
-#define NAMED70(name, fn) {name, (void *)fn}
 
 // The hooks' and actions' names are named strings, each defined before its
 // table: some are in two entries ("STANDOPEN", "STANDCLOSE") or in two tables
@@ -1038,50 +928,50 @@ char gMenuScDrag2OpenName[] = "SC.DRAG2OPEN";
 char gMenuScTraffic2OpenName[] = "SC.TRAFFIC2OPEN";
 char gMenuScTrial2OpenName[] = "SC.TRIAL2OPEN";
 SceneHook gMenuHooks[] = {
-    HOOK70(gMenuDragsterOpenName, MenuDragsterOpen),
-    HOOK70(gMenuTrialOpenName, MenuTrialOpen),
-    HOOK70(gMenuTrafficOpenName, MenuTrafficOpen),
-    HOOK70(gMenuSrChampPreOpenName, MenuSrChampPreOpen),
-    HOOK70(gMenuSrSinglePreOpenName, MenuSrSinglePreOpen),
-    HOOK70(gMenuLectureOpenName, MenuLectureOpen),
-    HOOK70(gMenuLectureCloseName, MenuLectureClose),
-    HOOK70(gMenuStandOpenName, MenuStandOpen),
-    HOOK70(gMenuStandCloseName, MenuStandClose),
-    HOOK70(gMenuStandOpenName, MenuStandOpen),
-    HOOK70(gMenuStandCloseName, MenuStandClose),
-    HOOK70(gMenuCurveOpenName, MenuCurveOpen),
-    HOOK70(gMenuCurveCloseName, MenuCurveClose),
-    HOOK70(gMenuBdVitesseOpenName, MenuBdVitesseOpen),
-    HOOK70(gMenuBdVitesseCloseName, MenuBdVitesseClose),
-    HOOK70(gMenuConfigurationStartName, MenuConfigurationStart),
-    HOOK70(gMenuConfigurationCloseName, MenuConfigurationClose),
-    HOOK70(gMenu1erPageOpenName, MenuFirstPageOpen),
-    HOOK70(gMenu1erPageCloseName, MenuFirstPageClose),
-    HOOK70(gMenuStartStartName, MenuStartStart),
-    HOOK70(gMenuMotosOpenName, MenuMotosOpen),
-    HOOK70(gMenuMotosCloseName, MenuMotosClose),
-    HOOK70(gMenuMotos2OpenName, MenuMotosOpen),
-    HOOK70(gMenuMotos2CloseName, MenuMotosClose),
-    HOOK70(gMenuWorldOpenName, MenuWorldOpen),
-    HOOK70(gMenuWorld2OpenName, MenuWorldOpen),
-    HOOK70(gMenuSaveOpenName, MenuSaveOpen),
-    HOOK70(gMenuSaveCloseName, MenuSaveClose),
-    HOOK70(gMenuLoadOpenName, MenuLoadOpen),
-    HOOK70(gMenuLoadCloseName, MenuLoadClose),
-    HOOK70(gMenuScreenPosStartName, MenuScreenPosStart),
-    HOOK70(gMenuScreenPosCloseName, MenuScreenPosClose),
-    HOOK70(gMenuSoundCloseName, MenuSoundClose),
-    HOOK70(gMenuTimeAttackOpenName, MenuTimeAttackOpen),
-    HOOK70(gMenuTimeAttackCloseName, MenuTimeAttackClose),
-    HOOK70(gMenuSc500OpenName, MenuScOpen),
-    HOOK70(gMenuScDragOpenName, MenuScOpen),
-    HOOK70(gMenuSc250OpenName, MenuScOpen),
-    HOOK70(gMenuScFreestyleOpenName, MenuScOpen),
-    HOOK70(gMenuScTrafficOpenName, MenuScOpen),
-    HOOK70(gMenuScTrialOpenName, MenuScOpen),
-    HOOK70(gMenuScDrag2OpenName, MenuScOpen),
-    HOOK70(gMenuScTraffic2OpenName, MenuScOpen),
-    HOOK70(gMenuScTrial2OpenName, MenuScOpen),
+    {gMenuDragsterOpenName, MenuDragsterOpen},
+    {gMenuTrialOpenName, MenuTrialOpen},
+    {gMenuTrafficOpenName, MenuTrafficOpen},
+    {gMenuSrChampPreOpenName, MenuSrChampPreOpen},
+    {gMenuSrSinglePreOpenName, MenuSrSinglePreOpen},
+    {gMenuLectureOpenName, MenuLectureOpen},
+    {gMenuLectureCloseName, MenuLectureClose},
+    {gMenuStandOpenName, MenuStandOpen},
+    {gMenuStandCloseName, MenuStandClose},
+    {gMenuStandOpenName, MenuStandOpen},
+    {gMenuStandCloseName, MenuStandClose},
+    {gMenuCurveOpenName, MenuCurveOpen},
+    {gMenuCurveCloseName, MenuCurveClose},
+    {gMenuBdVitesseOpenName, MenuBdVitesseOpen},
+    {gMenuBdVitesseCloseName, MenuBdVitesseClose},
+    {gMenuConfigurationStartName, MenuConfigurationStart},
+    {gMenuConfigurationCloseName, MenuConfigurationClose},
+    {gMenu1erPageOpenName, MenuFirstPageOpen},
+    {gMenu1erPageCloseName, MenuFirstPageClose},
+    {gMenuStartStartName, MenuStartStart},
+    {gMenuMotosOpenName, MenuMotosOpen},
+    {gMenuMotosCloseName, MenuMotosClose},
+    {gMenuMotos2OpenName, MenuMotosOpen},
+    {gMenuMotos2CloseName, MenuMotosClose},
+    {gMenuWorldOpenName, MenuWorldOpen},
+    {gMenuWorld2OpenName, MenuWorldOpen},
+    {gMenuSaveOpenName, MenuSaveOpen},
+    {gMenuSaveCloseName, MenuSaveClose},
+    {gMenuLoadOpenName, MenuLoadOpen},
+    {gMenuLoadCloseName, MenuLoadClose},
+    {gMenuScreenPosStartName, MenuScreenPosStart},
+    {gMenuScreenPosCloseName, MenuScreenPosClose},
+    {gMenuSoundCloseName, MenuSoundClose},
+    {gMenuTimeAttackOpenName, MenuTimeAttackOpen},
+    {gMenuTimeAttackCloseName, MenuTimeAttackClose},
+    {gMenuSc500OpenName, MenuScOpen},
+    {gMenuScDragOpenName, MenuScOpen},
+    {gMenuSc250OpenName, MenuScOpen},
+    {gMenuScFreestyleOpenName, MenuScOpen},
+    {gMenuScTrafficOpenName, MenuScOpen},
+    {gMenuScTrialOpenName, MenuScOpen},
+    {gMenuScDrag2OpenName, MenuScOpen},
+    {gMenuScTraffic2OpenName, MenuScOpen},
+    {gMenuScTrial2OpenName, MenuScOpen},
 };
 
 char gMenuActionPignonName[] = "PIGNON";
@@ -1093,64 +983,49 @@ char gMenuActionClearChampName[] = "CLEARCHAMP";
 char gMenuActionSndCbName[] = "SNDCB";
 char gMenuActionSndMasterCbName[] = "SNDMASTERCB";
 SceneAction gMenuActions[] = {
-    ACTION70(gMenuActionPignonName, MenuActionPignon),
-    ACTION70(gMenuActionClearName, MenuActionClear),
-    ACTION70(gMenuActionPitsYesName, MenuActionPitsYes),
-    ACTION70(gMenuActionPitsNoName, MenuActionPitsNo),
-    ACTION70(gMenuActionVibName, MenuActionVib),
-    ACTION70(gMenuActionClearChampName, MenuActionClearChamp),
-    ACTION70(gMenuActionSndCbName, MenuActionSndCb),
-    ACTION70(gMenuActionSndMasterCbName, MenuActionSndMasterCb),
+    {gMenuActionPignonName, MenuActionPignon},
+    {gMenuActionClearName, MenuActionClear},
+    {gMenuActionPitsYesName, MenuActionPitsYes},
+    {gMenuActionPitsNoName, MenuActionPitsNo},
+    {gMenuActionVibName, MenuActionVib},
+    {gMenuActionClearChampName, MenuActionClearChamp},
+    {gMenuActionSndCbName, MenuActionSndCb},
+    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
 };
 
 SceneNamed gMenuCallbacks[] = {
-    NAMED70("SRCHAMPDISP", MenuSrDisp),
-    NAMED70("SRSINGLEDISP", MenuSrDisp),
-    NAMED70("LECTUREHANDLE", MenuLectureHandle),
-    NAMED70("STANDHANDLE", MenuStandHandle),
-    NAMED70("CURVEDRAW", MenuCurveDraw),
-    NAMED70("BDVITESSEDRAW", MenuBdVitesseDraw),
-    NAMED70("BDVITESSEHANDLE", MenuBdVitesseHandle),
-    NAMED70("CONFIGURATIONHANDLE", MenuConfigurationHandle),
-    NAMED70("1ERPAGEDISP", MenuFirstPageDisp),
-    NAMED70("WORLDENDDRAW", MenuWorldEndDraw),
-    NAMED70("WORLD2ENDDRAW", MenuWorldEndDraw),
-    NAMED70("WORLDDISP", MenuWorldDisp),
-    NAMED70("MOTOSHANDLE", MenuMotosHandle),
-    NAMED70("MOTOSDRAW", MenuMotosDraw),
-    NAMED70("MOTOS2HANDLE", MenuMotosHandle),
-    NAMED70("MOTOS2DRAW", MenuMotosDraw),
-    NAMED70("SAVEDRAW", MenuSaveDraw),
-    NAMED70("SAVEHANDLE", MenuSaveHandle),
-    NAMED70("LOADDRAW", MenuLoadDraw),
-    NAMED70("LOADHANDLE", MenuLoadHandle),
-    NAMED70("SOUNDHANDLE", MenuSoundHandle),
-    NAMED70("STARTDRAW", MenuStartDraw),
-    NAMED70("STARTHANDLE", MenuStartHandle),
+    {"SRCHAMPDISP", (void *)MenuSrDisp},
+    {"SRSINGLEDISP", (void *)MenuSrDisp},
+    {"LECTUREHANDLE", (void *)MenuLectureHandle},
+    {"STANDHANDLE", (void *)MenuStandHandle},
+    {"CURVEDRAW", (void *)MenuCurveDraw},
+    {"BDVITESSEDRAW", (void *)MenuBdVitesseDraw},
+    {"BDVITESSEHANDLE", (void *)MenuBdVitesseHandle},
+    {"CONFIGURATIONHANDLE", (void *)MenuConfigurationHandle},
+    {"1ERPAGEDISP", (void *)MenuFirstPageDisp},
+    {"WORLDENDDRAW", (void *)MenuWorldEndDraw},
+    {"WORLD2ENDDRAW", (void *)MenuWorldEndDraw},
+    {"WORLDDISP", (void *)MenuWorldDisp},
+    {"MOTOSHANDLE", (void *)MenuMotosHandle},
+    {"MOTOSDRAW", (void *)MenuMotosDraw},
+    {"MOTOS2HANDLE", (void *)MenuMotosHandle},
+    {"MOTOS2DRAW", (void *)MenuMotosDraw},
+    {"SAVEDRAW", (void *)MenuSaveDraw},
+    {"SAVEHANDLE", (void *)MenuSaveHandle},
+    {"LOADDRAW", (void *)MenuLoadDraw},
+    {"LOADHANDLE", (void *)MenuLoadHandle},
+    {"SOUNDHANDLE", (void *)MenuSoundHandle},
+    {"STARTDRAW", (void *)MenuStartDraw},
+    {"STARTHANDLE", (void *)MenuStartHandle},
 };
 
 // The option page's one-entry tables are 8 bytes, small data to GCC once
-// defined, which moved OptionBindingsInit's address loads: it reads them
-// through the unsized declarations below, as the original.
+// defined, which moves OptionBindingsInit's address loads: it reads them
+// through these unsized declarations, the tables defined after it.
 extern SceneHook gOptionHooks[];
 extern SceneNamed gOptionCallbacks[], gOptionData[];
+extern SceneAction gOptionActions[];
 
-SceneHook gOptionHooks_def[] asm("gOptionHooks") = {
-    HOOK70("OPTIONCLOSE", MenuOptionClose),
-};
-
-SceneAction gOptionActions[] = {
-    ACTION70(gMenuActionSndCbName, MenuActionSndCb),
-    ACTION70(gMenuActionSndMasterCbName, MenuActionSndMasterCb),
-};
-
-SceneNamed gOptionCallbacks_def[] asm("gOptionCallbacks") = {
-    NAMED70("OPTIONHANDLE", MenuOptionHandle),
-};
-
-SceneNamed gOptionData_def[] asm("gOptionData") = {
-    {"", 0},
-};
 // clang-format on
 
 void MenuBindingsInit(void) {
@@ -1181,6 +1056,26 @@ void OptionBindingsInit(void) {
   gOptionBindings = t;
 }
 
+// The option page's tables, defined after their user (above)
+// clang-format off
+SceneHook gOptionHooks[] = {
+    {"OPTIONCLOSE", MenuOptionClose},
+};
+
+SceneAction gOptionActions[] = {
+    {gMenuActionSndCbName, MenuActionSndCb},
+    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
+};
+
+SceneNamed gOptionCallbacks[] = {
+    {"OPTIONHANDLE", (void *)MenuOptionHandle},
+};
+
+SceneNamed gOptionData[] = {
+    {"", 0},
+};
+// clang-format on
+
 void MenuBindingsFree(void) {
   if (gMenuBindings) {
     __builtin_delete(gMenuBindings);
@@ -1195,14 +1090,8 @@ void OptionBindingsFree(void) {
   }
 }
 
-/* The settings' names and values, made by their first user. */
-// One entry: cleared, set, copied in
-#define ENTRY70(i, name, v)                                                    \
-  memset(&e, 0, sizeof(e));                                                    \
-  e.m_name = name;                                                             \
-  e.m_value = (void *)v;                                                       \
-  d[i] = e
-
+/* The settings' names and values, made by their first user: each entry
+ * cleared, set and copied in. */
 // The table through a pointer taken inside the if: with gMenuData[i] the
 // address's low half came before the second memset and took its delay slot
 void MenuDataStaticInit(void) {
@@ -1211,20 +1100,65 @@ void MenuDataStaticInit(void) {
   if (++gMenuDataRefs == 1) {
     SceneNamed *d = gMenuData;
 
-    ENTRY70(0, "MOTOS", gMotosPage);
-    ENTRY70(1, "MOTOS2", gMotos2Page);
-    ENTRY70(2, "WORLD", gWorldPage);
-    ENTRY70(3, "LOAD", gLoadPage);
-    ENTRY70(4, "SAVE", gSavePage);
-    ENTRY70(5, "CONFIGURATION", gConfigPage);
-    ENTRY70(6, "BDVITESSE", gStandPage);
-    ENTRY70(7, "CURVE", gStandPage);
-    ENTRY70(8, "STAND", gStandPage);
-    ENTRY70(9, "LECTURE", gLoadPage);
-    ENTRY70(10, "SRCHAMP", gWorldPage);
-    ENTRY70(11, "SRSINGLE", gWorldPage);
-    ENTRY70(12, "DRAGSTER", gWorldPage);
-    ENTRY70(13, "TRIAL", gWorldPage);
-    ENTRY70(14, "TRAFFIC", gWorldPage);
+    memset(&e, 0, sizeof(e));
+    e.m_name = "MOTOS";
+    e.m_value = gMotosPage;
+    d[0] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "MOTOS2";
+    e.m_value = gMotos2Page;
+    d[1] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "WORLD";
+    e.m_value = gWorldPage;
+    d[2] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "LOAD";
+    e.m_value = gLoadPage;
+    d[3] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SAVE";
+    e.m_value = gSavePage;
+    d[4] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "CONFIGURATION";
+    e.m_value = gConfigPage;
+    d[5] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "BDVITESSE";
+    e.m_value = gStandPage;
+    d[6] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "CURVE";
+    e.m_value = gStandPage;
+    d[7] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "STAND";
+    e.m_value = gStandPage;
+    d[8] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "LECTURE";
+    e.m_value = gLoadPage;
+    d[9] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SRCHAMP";
+    e.m_value = gWorldPage;
+    d[10] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SRSINGLE";
+    e.m_value = gWorldPage;
+    d[11] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "DRAGSTER";
+    e.m_value = gWorldPage;
+    d[12] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "TRIAL";
+    e.m_value = gWorldPage;
+    d[13] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "TRAFFIC";
+    e.m_value = gWorldPage;
+    d[14] = e;
   }
 }

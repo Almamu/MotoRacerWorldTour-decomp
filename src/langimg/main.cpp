@@ -10,6 +10,7 @@
 #include "langimg/module.h"
 #include "langimg/scene.h"
 #include "langimg/strutil.h"
+#include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
@@ -104,22 +105,14 @@ int D_800C91F8[38] = {
     6, 0, 1, -1, 2, -1,
 };
 // clang-format on
+// Defined under another name: the reads need the const [1] view above (a const
+// definition goes to .rodata; one of [8] moves MenuConfigurationShow's slots)
 int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
     D_800C8DD0, D_800C8E68, D_800C8F00, D_800C8F98,
     D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
-
-void MenuActionVib(Scene *m, int a, Widget *k);
-void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
-// module.h's ModuleRunner::Frame, which main calls with a frame count too (in
-// $a1, unused): the call sets it (docs/decomp.md, "Headers")
-void ModuleRunnerFrame68(int *o, int frame) __asm__("Frame__12ModuleRunner");
-void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
-void MenuConfigurationStart(Scene *m);
-void MenuConfigurationClose(Scene *m, int b);
-void MenuCurveOpen(Scene *m);
 }
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
@@ -134,7 +127,10 @@ int main(void) {
   func_800A1B4C();
   gDisplay = gDisplayTable.GetDisplay(0);
   for (;;) {
-    ModuleRunnerFrame68(&gModuleRunnerS, i++);
+    // ModuleRunner::Frame, called with a frame count too (in $a1, unused):
+    // through the method's address as a function of two arguments
+    ((int (*)(ModuleRunner *, int))&ModuleRunner::Frame)(
+        (ModuleRunner *)&gModuleRunnerS, i++);
   }
 }
 
@@ -323,7 +319,7 @@ void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
 
 /* CONFIGURATIONSTART: each player's layout being chosen from the settings, by
  * its pad's type; the pad-type keys set. */
-void MenuConfigurationStart(Scene *m) {
+void MenuConfigurationStart(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
   ConfigPage *s = (ConfigPage *)m->m_page->m_data;
@@ -394,7 +390,7 @@ void MenuConfigurationHandle(Scene *m) {
 
 /* CURVEOPEN: the lap counter's range and value (p's m_18F, the lap kept), the
  * graph's bounds. */
-void MenuCurveOpen(Scene *m) {
+void MenuCurveOpen(Scene *m, int) {
   StandPage *s = (StandPage *)m->m_page->m_data;
   Motor *p = s->m_motor;
   int i;
@@ -448,26 +444,6 @@ int MenuCurveEase(int a, int b, int c, int d, int e) {
 extern "C" {
 extern char gMenuIntFormat[];
 }
-
-// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
-#define ADD_PRIM68(ot, p)                                                      \
-  do {                                                                         \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-// The same as a statement expression (ui.h's ADD_PRIM_E)
-#define ADD_PRIM68_E(ot, p)                                                    \
-  ({                                                                           \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-#define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 // Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
@@ -539,15 +515,15 @@ extern "C" void MenuCurveDraw(Scene *m) {
         }
       }
       for (j = lx; j < x; j++) {
-        u32 a = XY68(j, buf[j - lx]);
-        u32 b = XY68(j + 1, buf[j - lx + 1]);
+        u32 a = XY(j, buf[j - lx]);
+        u32 b = XY(j + 1, buf[j - lx + 1]);
         u32 *e = (u32 *)gPacketNext;
 
         e[0] = 0x03000000;
         e[1] = 0x4000FFFF;
         e[2] = a;
         e[3] = b;
-        ADD_PRIM68_E(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
       }
     }
@@ -558,10 +534,10 @@ extern "C" void MenuCurveDraw(Scene *m) {
   r[0] = 0x05000000;
   r[5] = 0x55555555;
   r[1] = 0x4800FF00;
-  r[2] = XY68(x0, y1);
-  r[3] = XY68(x0, y0);
-  r[4] = XY68(x1, y0);
-  ADD_PRIM68_E(gOt + 1, gPacketNext);
+  r[2] = XY(x0, y1);
+  r[3] = XY(x0, y0);
+  r[4] = XY(x1, y0);
+  ADD_PRIM_E(gOt + 1, gPacketNext);
   gPacketNext += 0x18;
   for (i = y0; y1 < i; i -= h / 5) {
     u32 *q;
@@ -570,9 +546,9 @@ extern "C" void MenuCurveDraw(Scene *m) {
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
     q[1] = 0x4200FF00;
-    q[2] = XY68(x0 - 2, i);
-    q[3] = XY68(x1, i);
-    ADD_PRIM68(gOt + 1, gPacketNext);
+    q[2] = XY(x0 - 2, i);
+    q[3] = XY(x1, i);
+    ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
     p += 4;
@@ -581,7 +557,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
       unsigned long *ot = gOt + 1;
 
       gPacketNext = (u8 *)p;
-      ADD_PRIM68(ot, gPacketNext);
+      ADD_PRIM(ot, gPacketNext);
     }
     r = p;
     p = r + 2;
@@ -593,9 +569,9 @@ extern "C" void MenuCurveDraw(Scene *m) {
       *t = 0x03000000;
     }
     p[1] = 0x4000FF00;
-    p[2] = XY68(x0 - 2, i);
-    p[3] = XY68(x0 + 2, i);
-    ADD_PRIM68(gOt + 1, gPacketNext);
+    p[2] = XY(x0 - 2, i);
+    p[3] = XY(x0 + 2, i);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   for (i = x0; i < x1; i += w / 5) {
@@ -605,9 +581,9 @@ extern "C" void MenuCurveDraw(Scene *m) {
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
     q[1] = 0x4200FF00;
-    q[2] = XY68(i, y0 - 2);
-    q[3] = XY68(i, y1);
-    ADD_PRIM68(gOt + 1, gPacketNext);
+    q[2] = XY(i, y0 - 2);
+    q[3] = XY(i, y1);
+    ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
     p += 4;
@@ -616,7 +592,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
       unsigned long *ot = gOt + 1;
 
       gPacketNext = (u8 *)p;
-      ADD_PRIM68(ot, gPacketNext);
+      ADD_PRIM(ot, gPacketNext);
     }
     r = p;
     p = r + 2;
@@ -628,9 +604,9 @@ extern "C" void MenuCurveDraw(Scene *m) {
       *t = 0x03000000;
     }
     p[1] = 0x4000FF00;
-    p[2] = XY68(i, y0 - 2);
-    p[3] = XY68(i, y0 + 2);
-    ADD_PRIM68(gOt + 1, gPacketNext);
+    p[2] = XY(i, y0 - 2);
+    p[3] = XY(i, y0 + 2);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
 }

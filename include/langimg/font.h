@@ -107,7 +107,6 @@ extern int gFontFlags;
 extern u8 gFontMode;
 extern u8 gFontGrey;
 extern int gFontColour;
-extern u8 gFontColourG, gFontColourB; // gFontColour's second and third bytes
 extern int gFontPrimColour;
 extern int gFontSpacing;
 extern short gFontPalette;
