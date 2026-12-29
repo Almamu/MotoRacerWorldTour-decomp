@@ -9,19 +9,6 @@
  * Mr3StartIdle. */
 
 extern "C" {
-// An entry of the run's list at 0x1E3C (12 bytes)
-struct Ent36 {
-  int m_00;
-  int m_04;
-  short m_08;
-};
-// The race's list at its 0x1E3C (race.h leaves it untyped)
-#define LIST36(r) ((List36 *)(r)->m_record)
-struct List36 {
-  int m_00;
-  Ent36 m_04[5];
-  Ent36 m_40;
-};
 extern int
     D_800C8A74[]; // not small: its address split, as the original loads it
 }
@@ -49,11 +36,11 @@ int Mr3EndUpdate(CModuleMr3 *o) {
       int k;
 
       for (k = 1; k >= 0; k--) {
-        Ent36 *found = 0;
-        Ent36 *e = LIST36(run)->m_04;
+        Record *found = 0;
+        Record *e = run->m_record->m_best;
         int n = 5;
 
-        while (e->m_08 != k) {
+        while (e->m_racer != k) {
           if (!--n) {
             goto none;
           }
@@ -62,14 +49,14 @@ int Mr3EndUpdate(CModuleMr3 *o) {
         found = e;
       none:
         if (!found) {
-          e = &LIST36(run)->m_40;
-          if (e->m_08 == k) {
+          e = &run->m_record->m_one;
+          if (e->m_racer == k) {
             found = e;
           }
         }
 
         if (found) {
-          gTeams[k].m_record = found->m_04;
+          gTeams[k].m_record = *(int *)found->m_name;
           run = o->m_race;
         }
       }
