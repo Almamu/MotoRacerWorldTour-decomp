@@ -2436,15 +2436,5 @@ void MotoAi::Wheels(MotoAi *b) {
 }
 
 /* The file's data (0x800C7684): the class's vtable. */
-// Its entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void MotoAiDtorVt(MotoAi *o, int f) asm("_._6MotoAi");
-void MotoAiBounceVt(MotoAi *o, Vector3 n,
-                    int k) asm("Bounce__6MotoAiG7Vector3i");
-
-// clang-format off
-VtEntry gMotoAiVtable_def[3] __asm__("_vt.6MotoAi") = {VT_NONE, VT_FUNC(MotoAiDtorVt), VT_FUNC(MotoAiBounceVt)};
-// clang-format on
-
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

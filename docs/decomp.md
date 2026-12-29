@@ -385,16 +385,12 @@ byte. So a class's functions are written as its methods whatever its name
   4]`, so GCC writes no static constructor of its own), the counter calls the
   constructor by its symbol and the destructor explicitly (`gTimer.~Timer()`,
   which passes 2).
-- **Virtual functions.** Real `virtual` methods where the vtable's entries
-  are the class's (`MotoBase`'s destructor and `Bounce`), so the calls
-  through it are C++ (`delete b->m_bike`, `m->Bounce(n, 0x666)`). The
-  vtables stay `VtEntry` tables (below): the class's header has `#pragma
-  interface`, and the table names its entries by the methods' addresses,
-  `(int (*)(void *))&CModule::Create`: GCC converts a constant
-  pointer-to-member to the function's address (the build passes
-  `-Wno-pmf-conversions`, its warning for that). A destructor's address
-  can't be taken, so a destructor entry names it by its symbol (`void
-  CModuleDeleteVt() asm("_._7CModule")`).
+- **Virtual functions.** A class whose vtable entries are its methods has
+  them as `virtual` methods, overrides in its subclasses, and GCC writes its
+  vtable ("Vtables", below): no `VtEntry` table, no method named by its
+  symbol, no cast at a call. Callers make ordinary virtual calls
+  (`delete b->m_bike`, `m->Bounce(n, 0x666)`). A table, method or call
+  written by hand stays only with a reason in "What stays" (#1561).
 
 What stays free functions, each with its reason in its header (#1471):
 the math library on `Vector3`, `Quaternion` and the SDK's `MATRIX` and
@@ -410,10 +406,8 @@ destructor doesn't store the vtable pointer as GCC's would
 (`CanimMoveCamera`, `CobjetCameraMotion`, `CobjetLightMotion`, `OtBuffer`),
 where a static object is built by its file's users counter (plain storage,
 the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
-views, the module runner), and the modules' and the HUD items' virtual
-functions, whose vtable pointer is an ordinary field (the HUD items' at 0x0C,
-where GCC can't put one; the modules' read as data and stored as a small
-address).
+views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
+where GCC puts one: "Vtables".)
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
 build/langimg.elf`) after `make`, at the function's address. For
@@ -425,37 +419,54 @@ the destructor.
 
 ### Vtables
 
-The vtables are data: each is a `VtEntry` table (`include/langimg/vtable.h`,
-`{0, 0, 0}` then `{0, 0, fn}` per entry) at the end of the file that owns it,
-under its mangled name (`_vt.6Cobjet` in chunk_02a, canim.cpp's five), and
-`cobjet.h` and `canim.h` keep `#pragma interface`, so GCC doesn't emit them
-from the classes. GCC can't write them with the game's bytes:
+GCC writes the vtables (#1561). Checked with g++ 2.91.66 on test files and on
+the game's own classes (MotoBase, MotoAi):
 
-- **The section.** GCC 2.91.66 writes a vtable to `.rdata` (checked: without
-  the pragma chunk_02a, which defines `Cobjet::~Cobjet`, emits `_vt.6Cobjet`
-  in its `.rodata`, and langimg no longer matches). The game's `-G8` files have
-  theirs in their per-file data, among their strings and globals
-  (`_vt.6Cobjet` at 0x800C4978, after chunk_03's three). Only the display's
-  (chunk_52, a `-G0` file) is `.rodata`, and it is a table too.
-- **The order.** GCC writes a file's vtables at its end in the reverse order
-  of the classes' definitions (checked with five classes shaped like
-  canim.h's: `V, S, MC, M, B`); canim.cpp's are CanimBase, CanimMoveCamera,
-  CanimMove, CanimSide, CanimVertex, which no definition order gives.
-- **The entries.** Some destructors are plain functions under their mangled
-  names (CanimMoveCamera's, CobjetCameraMotion's and CobjetLightMotion's
-  don't store their vtable pointer, which GCC's destructors do), so GCC's
-  tables would name other entries.
+- **The layout.** A vtable is GCC 2's without thunks (`-fvtable-thunks` is
+  off by default): a null entry, then per virtual function `{short delta,
+  short index, void *pfn}`, delta and index 0 outside multiple inheritance.
+  That is `VtEntry` (vtable.h) exactly, and a virtual call is GCC's: the
+  vtable pointer loaded, the entry's delta (`lh`) added to `this` in the
+  call's delay slot and its function (`lw`) called.
+- **The vtable pointer** (`_vptr$Class`) is placed after all of the data of
+  the class that first declares a virtual function, wherever in the class
+  the virtuals are declared (`struct H { int a, b, c; virtual void f(); int
+  d; }`: d at 0x0C, the pointer at 0x10); a subclass's fields follow it.
+  So a vtable pointer at 0x0C (the HUD items) is a root class with 12 bytes
+  of data whose subclasses add the rest, and 0x50 (Cobjet) or 0x68 (the
+  modules) the root class's size.
+- **Which file.** Without `#pragma interface`, GCC writes a class's vtable
+  in the file that defines its first non-inline virtual function (its key
+  function), and for a class with none (its virtuals all inherited or
+  inline: the class table's texts and HUD objects) in every file that
+  needs it, with its synthesized destructor: the game's copies in
+  modulemenu.cpp and raceslots.cpp. `#pragma interface` in a header plus
+  `#pragma implementation "header.h"` in one file puts every vtable of the
+  header's classes in that file. The flags (`+e0/1/2`, `-fweak`,
+  `-fno-default-inline`, `-fall-virtual`) don't change where or in what
+  order.
+- **The section.** GCC writes vtables to `.rdata`, after the file's other
+  data, in the reverse order the classes were defined. The game's `-G8`
+  objects have them in their data (`.sdata`), after the other data, 4-byte
+  aligned (`_vt.8MotoBase` at 0x800C766C), and the `-G0` display's in
+  `.rodata`. No compiler flag gives that without changing code: `-fpic`
+  puts them in `.data` but changes jump tables and addressing everywhere;
+  a larger `-G` (16 and up) puts them in `.sdata` but changes the address
+  costs of 6 to 9 files. So maspsx_plus.py's `--data-as-sdata` (the game's
+  `-G8` files) writes GCC's vtables in the file's data, aligned to 4, the
+  jump tables staying in `.rodata` (as it writes the file's `.data` as
+  `.sdata`).
+- **The entries.** A class that declares no destructor gets GCC's
+  synthesized one, which doesn't store the vtable pointer, only calls the
+  base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
+  after the file's other functions, with the deferred inlines.
 
-The code reads every vtable through the same type: `VtEntry`'s function is
-typed for the commonest call, on the object alone, and every other call casts
-it to the type it was matched with (the result's type changes the registers
-even when it's ignored): the display's entries `int (*)(void *, int)`, the
-ordering tables' `u_long *(*)(void *)`, the bike sounds' `void (*)(void *)`.
-
-Without the pragma GCC also writes, in every file including the header, the
-vtables and synthesized destructors of the subclasses that declare no
-destructor (`_vt.9CanimMove`, `_._9CanimMove`, ...), which the tables
-already define.
+A class whose vtable is still a `VtEntry` table (a table of its own in its
+file, or kept by a `#pragma interface` in its header) is one not converted
+yet, or one listed under "What stays" with its reason: the order GCC writes
+a file's vtables in and its synthesized destructors' place among the
+deferred inlines don't always give the original's (canim.cpp's five,
+cobjet.cpp's four).
 
 ### Renaming
 

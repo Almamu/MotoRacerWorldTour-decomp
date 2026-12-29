@@ -607,15 +607,5 @@ short gRevsSpeedTable1_def[6] __asm__("gRevsSpeedTable1") = {
 short gRevsSpeedTable2_def[8] __asm__("gRevsSpeedTable2") = {
     0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
 
-// The vtable's entries, the methods by their symbols (a table can't take a
-// method's address as a function)
-void MotoBaseDtorVt(MotoBase *o, int f) asm("_._8MotoBase");
-void MotoBaseBounceVt(MotoBase *o, Vector3 n,
-                      int k) asm("Bounce__8MotoBaseG7Vector3i");
-
-// clang-format off
-VtEntry gMotoBaseVtable_def[3] __asm__("_vt.8MotoBase") = {VT_NONE, VT_FUNC(MotoBaseDtorVt), VT_FUNC(MotoBaseBounceVt)};
-// clang-format on
-
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"
