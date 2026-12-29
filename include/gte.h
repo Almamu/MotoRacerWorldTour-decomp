@@ -93,16 +93,67 @@
 #define GTE_GET_ZSF(a, b)                                                      \
   __asm__ volatile("cfc2 %1, $29\n\tcfc2 %0, $30" : "=r"(b), "=r"(a))
 
-#define GTE_RTPS() __asm__("nop\n\tnop\n\t.word 0x4A180001")
-#define GTE_RTPT() __asm__("nop\n\tnop\n\t.word 0x4A280030")
-// rtpt without the two nops before it (libgte's gte_rtpt_b): chunk_52b's loops
-// fill the load delay with their own instructions
-#define GTE_RTPT_B() __asm__(".word 0x4A280030")
+// GTE commands, by gte_macros.inc's names (the assembler macros every C
+// object includes, asm_macros.h). A plain macro puts two nops before the
+// command, as libgte's inline_c.h does; _B leaves them out, for code that
+// fills the load delay with its own instructions (libgte's _b forms).
+#define GTE_CMD(c) __asm__("nop\n\tnop\n\t" c)
+#define GTE_CMD_B(c) __asm__(c)
+// One nop only: where the original has a nop before the command that
+// nothing needs (maspsx puts none before an asm statement), D64
+#define GTE_CMD_1(c) __asm__("nop\n\t" c)
+// MVMVA: the matrix mx (0 rotation, 1 light, 2 colour) times the vector v
+// (0-2 V0-V2, 3 IR), plus the vector cv (0 translation, 1 background colour,
+// 2 far colour, 3 none); sf 1 shifts the result right by 12, lm 1 clamps IR
+// at 0
+#define GTE_MVMVA_STR(sf, mx, v, cv, lm)                                       \
+  "mvmva " #sf ", " #mx ", " #v ", " #cv ", " #lm
+#define GTE_MVMVA(sf, mx, v, cv, lm) GTE_CMD(GTE_MVMVA_STR(sf, mx, v, cv, lm))
+#define GTE_MVMVA_B(sf, mx, v, cv, lm)                                         \
+  GTE_CMD_B(GTE_MVMVA_STR(sf, mx, v, cv, lm))
+#define GTE_MVMVA_1(sf, mx, v, cv, lm)                                         \
+  GTE_CMD_1(GTE_MVMVA_STR(sf, mx, v, cv, lm))
+// The commands with an sf field: SQR (IR squared), OP (outer product), GPF
+// and GPL (IR0 times IR, GPL plus MAC)
+#define GTE_SQR(sf) GTE_CMD("sqr " #sf)
+#define GTE_SQR_B(sf) GTE_CMD_B("sqr " #sf)
+#define GTE_OP(sf) GTE_CMD("op " #sf)
+#define GTE_OP_B(sf) GTE_CMD_B("op " #sf)
+#define GTE_GPF(sf) GTE_CMD("gpf " #sf)
+#define GTE_GPF_B(sf) GTE_CMD_B("gpf " #sf)
+#define GTE_GPL(sf) GTE_CMD("gpl " #sf)
+#define GTE_GPL_B(sf) GTE_CMD_B("gpl " #sf)
+
+#define GTE_RTPS() GTE_CMD("rtps")
+#define GTE_RTPS_B() GTE_CMD_B("rtps")
+#define GTE_RTPS_1() GTE_CMD_1("rtps")
+#define GTE_RTPT() GTE_CMD("rtpt")
+#define GTE_RTPT_B() GTE_CMD_B("rtpt")
+#define GTE_RTPT_1() GTE_CMD_1("rtpt")
+// Depth cueing of the colour in RGB with the one in RFC/GFC/BFC (here
+// register 28's), by IR0 (DPCL); of RGB itself (DPCS)
+#define GTE_DPCL() GTE_CMD("dpcl")
+#define GTE_DPCL_B() GTE_CMD_B("dpcl")
+#define GTE_DPCS() GTE_CMD("dpcs")
+#define GTE_DPCS_B() GTE_CMD_B("dpcs")
+// The colour matrix times IR plus the background colour, times RGB (CC)
+#define GTE_CC() GTE_CMD("cc")
+#define GTE_CC_B() GTE_CMD_B("cc")
+#define GTE_CC_1() GTE_CMD_1("cc")
 // The average of three or four Z values (SZ1-SZ3, SZ0-SZ3) into OTZ (register
-// 7)
-#define GTE_AVSZ3() __asm__(".word 0x4B58002D")
-#define GTE_AVSZ4() __asm__(".word 0x4B68002E")
-#define GTE_NCLIP() __asm__(".word 0x4B400006")
+// 7), and the normal clipping of SXY0-SXY2 into MAC0; the game issues these
+// without the nops
+#define GTE_AVSZ3() GTE_CMD_B("avsz3")
+#define GTE_AVSZ4() GTE_CMD_B("avsz4")
+#define GTE_NCLIP() GTE_CMD_B("nclip")
+// IR1-IR3 squared into MAC1-MAC3 (sqr 0)
+#define GTE_SQR0() GTE_SQR(0)
+// The light matrix times IR, nothing added (mvmva 1, 1, 3, 3, 0)
+#define GTE_MVMVA_LIR() GTE_MVMVA(1, 1, 3, 3, 0)
+// The light matrix times IR, plus the background colour (mvmva 1, 1, 3, 1, 0)
+#define GTE_MVMVA_LIRBK() GTE_MVMVA(1, 1, 3, 1, 0)
+// The light matrix times V0, plus the background colour (mvmva 1, 1, 0, 1, 0)
+#define GTE_MVMVA_LV0BK() GTE_MVMVA(1, 1, 0, 1, 0)
 // The light matrix, from a matrix's first 5 words (through $v0 and $v1;
 // the original declares only $v1 clobbered: FrustumCullBegin)
 #define GTE_SET_LIGHT_M(m)                                                     \
@@ -113,10 +164,6 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$3")
-// The light matrix times IR, nothing added (mvmva 1, 1, 3, 3, 0)
-#define GTE_MVMVA_LIR() __asm__("nop\n\tnop\n\t.word 0x4A4BE012")
-// The light matrix times IR, plus the background colour (mvmva 1, 1, 3, 1, 0)
-#define GTE_MVMVA_LIRBK() __asm__("nop\n\tnop\n\t.word 0x4A4BA012")
 // IR1-IR3
 #define GTE_SET_IR(x, y, z)                                                    \
   __asm__ volatile("mtc2 %0, $9\n\tmtc2 %1, $10\n\tmtc2 %2, $11"               \
@@ -126,18 +173,11 @@
 #define GTE_GET_MAC(x, y, z)                                                   \
   __asm__ volatile("mfc2 %0, $25\n\tmfc2 %1, $26\n\tmfc2 %2, $27"              \
                    : "=r"(x), "=r"(y), "=r"(z))
-// The light matrix times V0, plus the translation (mvmva 1, 1, 0, 1, 0)
-#define GTE_MVMVA_LV0TR() __asm__("nop\n\tnop\n\t.word 0x4A4A2012")
-// IR1-IR3 squared into MAC1-MAC3 (sqr 0)
 // A GTE data register loaded from or stored to memory (off(p))
 #define GTE_LWC2(r, off, p)                                                    \
   __asm__ volatile("lwc2 $" #r ", " #off "(%0)" : : "r"(p))
 #define GTE_SWC2(r, off, p)                                                    \
   __asm__ volatile("swc2 $" #r ", " #off "(%0)" : : "r"(p) : "memory")
-// Depth cueing of the colour in RGB with the one in RFC/GFC/BFC (here
-// register 28's), by IR0
-#define GTE_DPCL() __asm__("nop\n\tnop\n\t.word 0x4A680029")
-#define GTE_SQR0() __asm__("nop\n\tnop\n\t.word 0x4AA00428")
 // The leading zeros (or ones) of a value: LZCS in, two instructions, LZCR out
 #define GTE_LZC(r, v)                                                          \
   __asm__ volatile("mtc2 %1, $30\n\tnop\n\tnop\n\tmfc2 %0, $31"                \

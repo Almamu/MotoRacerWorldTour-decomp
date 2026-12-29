@@ -834,9 +834,6 @@ void Anim::SetModel(AnimModel *m) {
 #define GTE_AVSZ3_W() __asm__("nop\n\tnop\n\t.word 0x4B58002D")
 #define GTE_NCLIP_W() __asm__("nop\n\tnop\n\t.word 0x4B400006")
 #define GTE_RTPT_N() __asm__(".word 0x4A280030")
-// rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarks::DrawSeen):
-// Anim::DrawKind0's channel faces
-#define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p)                                                      \
   ({                                                                           \
     u32 _l, _p;                                                                \
@@ -2872,9 +2869,6 @@ void PoseCopy(void *dp, void *sp) {
   }
 }
 
-// The GTE's interpolation: MAC + IR0 * IR, into IR
-#define GTE_GPL() __asm__("nop\n\tnop\n\t.word 0x4BA8003E")
-
 /* Four poses blended into d by t and w (12 bits): p and q by t, r and s by t,
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
@@ -2985,7 +2979,7 @@ void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
         GTE_MTC2(cx - x, 9);
         GTE_MTC2(cy - y, 10);
         GTE_MTC2(cz - v, 11);
-        GTE_GPL();
+        GTE_GPL(1);
       }
       {
         // A pin (group D96): local alloc puts the third word in $a0, the
@@ -3010,7 +3004,7 @@ void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
         GTE_MTC2(ex - cx, 9);
         GTE_MTC2(ey - cy, 10);
         GTE_MTC2(ez - cz, 11);
-        GTE_GPL();
+        GTE_GPL(1);
       }
       GTE_MFC2(cx, 9);
       GTE_MFC2(cy, 10);
@@ -3022,7 +3016,7 @@ void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
       GTE_MTC2(x - cx, 9);
       GTE_MTC2(y - cy, 10);
       GTE_MTC2(v - cz, 11);
-      GTE_GPL();
+      GTE_GPL(1);
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(v, 11);
@@ -3221,7 +3215,7 @@ void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
       GTE_MTC2(x, 9);
       GTE_MTC2(y, 10);
       GTE_MTC2(w, 11);
-      GTE_GPL();
+      GTE_GPL(1);
       GTE_MFC2(x, 9);
       GTE_MFC2(y, 10);
       GTE_MFC2(w, 11);
@@ -3289,7 +3283,7 @@ void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
           GTE_MTC2(dx, 9);
           GTE_MTC2(dy, 10);
           GTE_MTC2(dw, 11);
-          GTE_GPL();
+          GTE_GPL(1);
           GTE_MFC2(x, 9);
           GTE_MFC2(y, 10);
           GTE_MFC2(w, 11);
