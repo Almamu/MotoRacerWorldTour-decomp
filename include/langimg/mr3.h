@@ -606,8 +606,10 @@ extern int D_800CB374, gMr3IntroDone,
 extern int gPicAspects; // the pictures' aspects (w / -h), declared small
 extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
-extern int *gCamViewHeights, *gCamViewDistances;      // racecamera.cpp's
-extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // raceslots.cpp's
+extern int *gCamViewHeights, *gCamViewDistances; // racecamera.cpp's
+// raceslots.cpp's: the race's slots owner's vtables
+extern int gRaceSlotsVtable asm("_vt.9RaceSlots");
+extern int gModuleSlotsOwnerVtable asm("_vt.16ModuleSlotsOwner");
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
@@ -639,19 +641,7 @@ int DemoStart(int k);
 void GameModeForTrack(int k, int keep);
 int RaceChooseTrack(void);
 int RacePostModules(void);
-// The race's modules' slots owner's vtable entries (gRaceSlotsVtable,
-// module.h's ModuleSlotsOwner): 1 the level loaded, 2 its memory and views set
-// up, 3 the music and race sounds stopped, 4 the views and VRM freed. Its
-// base's entries each return 1. The file's static initializer constructs
-// gRaceSlots
-int RaceSlotsLoad(ModuleSlotsOwner *o);
-int RaceSlotsStart(ModuleSlotsOwner *o);
-int RaceSlotsStop(ModuleSlotsOwner *o);
-int RaceSlotsEnd(void);
-int ModuleSlotsOwnerEntry1(void);
-int ModuleSlotsOwnerEntry2(void);
-int ModuleSlotsOwnerEntry3(void);
-int ModuleSlotsOwnerEntry4(void);
+// The race's slots owner (module.h's RaceSlots) constructed once
 void RaceSlotsStaticInit(void);
 // The track's picture's file name (Data\Final\<name>.bs, in gTextBuf) and its
 // records drawn (or, with a set, its picture shown)

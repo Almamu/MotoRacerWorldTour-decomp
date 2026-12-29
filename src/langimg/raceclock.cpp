@@ -523,7 +523,7 @@ int CModuleMr3::NextIntroSeq() {
     r = 1;
   }
   if (k < 8 && *m_460 != -1 && k != -1) {
-    if (r && SeqSetStart(m_seqs, c->m_seqs[k], 1, 0, -1)) {
+    if (r && m_seqs->Start(c->m_seqs[k], 1, 0, -1)) {
       if (m_replaying) {
         int x = m_steps->m_seqs[k]->m_duration;
 
@@ -578,7 +578,7 @@ int CModuleMr3::ClockUpdate() {
   r = 0;
   if (!m_steps->m_lastSecondSeq && m_race->m_clock >= -999) {
     m_steps->m_lastSecondSeq = 1;
-    SeqSetStart(m_seqs, m_steps->m_seqs[10], 1, 0, -1);
+    m_seqs->Start(m_steps->m_seqs[10], 1, 0, -1);
   }
   if (m_race->m_clock >= 0) {
     r = 1;

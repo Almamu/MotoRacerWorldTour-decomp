@@ -33,7 +33,6 @@ extern "C" {
 // words: small, each address one la), its users count and its vtables
 extern int gRaceSlotsUsers; // how many times constructed
 extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
-extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable;
 extern int gCNamedVtable; // a vtable
 // CName's destructor, a plain function on the object
 void CNameDtor29(void *o, int f) asm("_._5CName");
@@ -182,12 +181,12 @@ void memset28(void *p, int c, unsigned int n) asm("memset");
  * the element's memset arguments where the original has them (group D105). */
 /* The level's loader: each class's vtable taken from a made object (then
  * deleted), the 51 variables it may set, and the level read. */
-int RaceSlotsLoad(ModuleSlotsOwner *l) {
+int RaceSlots::Load() {
   SdfClasses28 cls;
   int ok = 0;
   u8 *a =
-      (u8 *)l->m_modules[0]; // the modules made: the race's and the game menu's
-  u8 *b = (u8 *)l->m_modules[1];
+      (u8 *)m_modules[0]; // the modules made: the race's and the game menu's
+  u8 *b = (u8 *)m_modules[1];
 
   VrmLoad(Mr3VrmFileName3(gGameTrack, gGameMode, gGameTwoPlayers));
   func_800200E4();
@@ -294,7 +293,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((l->m_level = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
+    if ((m_level = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
         0) {
       ok = 1;
     }
@@ -308,13 +307,13 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
  * statement of its own (it then takes $v0, and _stacksize loads after it is
  * added) and the vtable's function returning an int. */
 extern u8 D_800C5FF4s[8] __asm__("gTrackMemBudgets");
-int RaceSlotsStart(ModuleSlotsOwner *o) {
+int RaceSlots::Start() {
   TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameTrack];
-  CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
+  CModuleMr3 *g = (CModuleMr3 *)m_modules[0];
   int n, s;
   int m = 16;
 
-  e->m_38 = gDisplayTable.GetDisplay(*(int *)o->m_args[0])->m_screens.m_layout;
+  e->m_38 = gDisplayTable.GetDisplay(*(int *)m_args[0])->m_screens.m_layout;
   n = HeapLargestFree() - m;
   s = g->m_world->m_blockCount << 2;
   if (e->m_38) {
@@ -338,14 +337,14 @@ int RaceSlotsStart(ModuleSlotsOwner *o) {
   return 1;
 }
 
-int RaceSlotsStop(ModuleSlotsOwner *b) {
+int RaceSlots::Stop() {
   MusicStop(0);
-  free((void *)b->m_level);
+  free((void *)m_level);
   SfxUnloadRace();
   return 1;
 }
 
-int RaceSlotsEnd(void) {
+int RaceSlots::End() {
   Display *d;
 
   WorldViewFree((WorldView *)&gWorldViews);
@@ -1014,13 +1013,13 @@ int TrackMemScale(TrackMemBudget *o, int x, int y, int z) {
 
 int TrackMemSize(TrackMemBudget *o) { return Len29(o); }
 
-int ModuleSlotsOwnerEntry4(void) { return 1; }
+int ModuleSlotsOwner::End() { return 1; }
 
-int ModuleSlotsOwnerEntry3(void) { return 1; }
+int ModuleSlotsOwner::Stop() { return 1; }
 
-int ModuleSlotsOwnerEntry2(void) { return 1; }
+int ModuleSlotsOwner::Start() { return 1; }
 
-int ModuleSlotsOwnerEntry1(void) { return 1; }
+int ModuleSlotsOwner::Load() { return 1; }
 
 void CobjetVFontsDelete(CobjetVFonts *o, int f) {
   COBJET_VTABLE(o) = (VtEntry *)gCobjetVFontsVtable;
@@ -1041,6 +1040,18 @@ void CNamedDelete(Cobjet2dVFonts *o, int f) {
   CNameDtor29(o, f);
 }
 
+// The two slots owners' vtables' entries, the methods by their symbols (a
+// table can't take a method's address as a function)
+int RaceSlotsLoadVt(RaceSlots *o) asm("Load__9RaceSlots");
+int RaceSlotsStartVt(RaceSlots *o) asm("Start__9RaceSlots");
+int RaceSlotsStopVt(RaceSlots *o) asm("Stop__9RaceSlots");
+int RaceSlotsEndVt(RaceSlots *o) asm("End__9RaceSlots");
+int ModuleSlotsOwnerLoadVt(ModuleSlotsOwner *o) asm("Load__16ModuleSlotsOwner");
+int ModuleSlotsOwnerStartVt(ModuleSlotsOwner *o) asm(
+    "Start__16ModuleSlotsOwner");
+int ModuleSlotsOwnerStopVt(ModuleSlotsOwner *o) asm("Stop__16ModuleSlotsOwner");
+int ModuleSlotsOwnerEndVt(ModuleSlotsOwner *o) asm("End__16ModuleSlotsOwner");
+
 /* The file's vtables, its last data (0x800C6488): the race's slots owner's
  * (gRaceSlots: the modules runner calls entry 1 before it adds the race's
  * modules, the level loaded; 2 once they're added; 3 before they're removed; 4
@@ -1049,11 +1060,11 @@ void CNamedDelete(Cobjet2dVFonts *o, int f) {
  * classes' vtables end this file: 28 and 29 are one file. */
 extern "C" {
 // clang-format off
-VtEntry gRaceSlotsVtable_def[5] __asm__("gRaceSlotsVtable") = {
-    VT_NONE, VT_FUNC(RaceSlotsLoad), VT_FUNC(RaceSlotsStart), VT_FUNC(RaceSlotsStop), VT_FUNC(RaceSlotsEnd),
+VtEntry gRaceSlotsVtable_def[5] __asm__("_vt.9RaceSlots") = {
+    VT_NONE, VT_FUNC(RaceSlotsLoadVt), VT_FUNC(RaceSlotsStartVt), VT_FUNC(RaceSlotsStopVt), VT_FUNC(RaceSlotsEndVt),
 };
-VtEntry gModuleSlotsOwnerVtable_def[5] __asm__("gModuleSlotsOwnerVtable") = {
-    VT_NONE, VT_FUNC(ModuleSlotsOwnerEntry1), VT_FUNC(ModuleSlotsOwnerEntry2), VT_FUNC(ModuleSlotsOwnerEntry3), VT_FUNC(ModuleSlotsOwnerEntry4),
+VtEntry gModuleSlotsOwnerVtable_def[5] __asm__("_vt.16ModuleSlotsOwner") = {
+    VT_NONE, VT_FUNC(ModuleSlotsOwnerLoadVt), VT_FUNC(ModuleSlotsOwnerStartVt), VT_FUNC(ModuleSlotsOwnerStopVt), VT_FUNC(ModuleSlotsOwnerEndVt),
 };
 VtEntry gCobjetVFontsVtable_def[2] __asm__("_vt.12CobjetVFonts") = {VT_NONE, VT_FUNC(CobjetVFontsDelete)};
 VtEntry gCobjetHudVtable_def[2] __asm__("_vt.9CobjetHud") = {VT_NONE, VT_FUNC(CobjetHudDelete)};

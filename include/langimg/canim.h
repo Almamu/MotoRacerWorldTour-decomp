@@ -79,7 +79,8 @@ struct CanimVertexKey : CanimKey {
 struct CanimBits {
   int m_dir : 4;   // the keys stepped at a time, and which way (its sign)
   int m_clock : 4; // the clock: gCanimTimeNow, gCanimTimeRun or gCanimTimeGame
-  unsigned m_hold : 4; // set (SeqTurnLinks): Cobjet::ApplyAnim leaves it alone
+  unsigned m_hold
+      : 4; // set (Seq::TurnLinks): Cobjet::ApplyAnim leaves it alone
   unsigned m_snap : 4; // started snapped: Cobjet::ApplyAnim takes it as moved,
                        // without its update, and clears it
   unsigned m_16 : 16;

@@ -506,7 +506,7 @@ sits at the function that needs it. The chunk's types moved to
 
 ## Group 1al
 
-`CModuleMenu::Start` (25 aligned) and chunk_28's `RaceSlotsLoad` (7) are
+`CModuleMenu::Start` (25 aligned) and chunk_28's `RaceSlots::Load` (7) are
 partial twins by opcodes (0.48, runs of 60, 57, 49 and 47): the class
 table, each entry a `memset`, the name's byte copy and the vtable. Both
 builds get every shared run right; the remaining differences of each are

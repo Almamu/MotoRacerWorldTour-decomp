@@ -49,7 +49,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 ## Second pass
 
-- `SeqStart`: chunk_03 built with `-fmove-all-movables` (the constants -0xF01 and 2 hoisted, as the original's), and the linked entries' loop as the original has it: only the list's first entry tested, then the rest walked (its branch goes back to the `m_next` load).
+- `Seq::Start`: chunk_03 built with `-fmove-all-movables` (the constants -0xF01 and 2 hoisted, as the original's), and the linked entries' loop as the original has it: only the list's first entry tested, then the rest walked (its branch goes back to the `m_next` load).
 
 ## Large functions pass
 
@@ -84,7 +84,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 | `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
 | `Cobjet2dVFonts::Draw` | matches | a 2D object's draw: the page tested twice, the prim read again |
-| `SeqStart` | matches | a sequence started |
+| `Seq::Start` | matches | a sequence started |
 
 - **Subclasses without names.** The three classes after `Cobjet` add only a
   destructor (their vtables, `_vt.15CobjetInterface`, `_vt.18CobjetCameraMotion`, `_vt.17CobjetLightMotion`,
@@ -105,7 +105,7 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
   others with the same statements; GCC merged the two copies until the
   loop used a second pointer (`q`), as the original's `$t0`.
 - **Range tests.** `id >= 3 && id <= 5` became one unsigned compare in
-  `SeqStart`, as the original has (written `(u32)(id - 3) < 3`); in
+  `Seq::Start`, as the original has (written `(u32)(id - 3) < 3`); in
   `Cobjet::ApplyAnim` the original has two compares, which a `switch` with
   cases 3, 4, 5 gave.
 - **A constant compared with a variable stays hoisted.** `CobjetList::ResolveTextures`
@@ -300,7 +300,7 @@ identity's stores.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`CobjetScreenPosition` is the same (4 aligned) and `SeqStart` (matched)
+`CobjetScreenPosition` is the same (4 aligned) and `Seq::Start` (matched)
 changes; `-fno-gcse`, `-fno-strength-reduce` and `-msplit-addresses`
 don't change `CobjetScreenPosition` either. The flag stays.
 

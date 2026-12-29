@@ -289,7 +289,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
         break;
       }
       case 7:
-        r = SeqSetStart(o->m_seqs, o->m_steps->m_seqs[8], 1, 0, -1) != 0;
+        r = o->m_seqs->Start(o->m_steps->m_seqs[8], 1, 0, -1) != 0;
         break;
       case 6:
         break;

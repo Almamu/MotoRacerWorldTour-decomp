@@ -136,7 +136,7 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
           f = !e->m_back;
         }
         if (e) {
-          SeqStart(e->m_seq, e->m_cont, f, -1);
+          e->m_seq->Start(e->m_cont, f, -1);
         }
       }
     }
@@ -462,7 +462,7 @@ void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
                 (const char *)((char *)pg->m_data + first->m_index * 32));
 
             if (e) {
-              SeqSetStart(&x->m_seqs, e->m_seq, e->m_cont, e->m_back, -1);
+              x->m_seqs.Start(e->m_seq, e->m_cont, e->m_back, -1);
             }
           }
         }
@@ -651,11 +651,11 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
     if (r) {
       Seq *q = r->m_seq;
 
-      SeqSetStart(&v->m_seqs, r->m_seq, 1, r->m_back,
-                  q->m_duration * (*e->m_var - e->m_min) /
-                      (e->m_max + 1 - e->m_min));
-      SeqStep(q);
-      SeqResetLinks(q, -1);
+      v->m_seqs.Start(r->m_seq, 1, r->m_back,
+                      q->m_duration * (*e->m_var - e->m_min) /
+                          (e->m_max + 1 - e->m_min));
+      q->Step();
+      q->ResetLinks(-1);
     }
   }
 }
@@ -1315,7 +1315,7 @@ void ScenePage::RunRules(int a) {
           PageEvent *el = FindEventSeq((char *)d->m_arg);
 
           if (el) {
-            SeqStart(el->m_seq, el->m_cont, el->m_back, -1);
+            el->m_seq->Start(el->m_cont, el->m_back, -1);
           }
         }
         break;
@@ -1326,7 +1326,7 @@ void ScenePage::RunRules(int a) {
               FindEventSeq((char *)l->m_data + ScriptEval(d->m_value) * 32);
 
           if (el) {
-            SeqStart(el->m_seq, el->m_cont, el->m_back, -1);
+            el->m_seq->Start(el->m_cont, el->m_back, -1);
           }
         }
         break;
@@ -2197,8 +2197,7 @@ void Scene::Frame() {
         const s8 *name;
         PageEvent *el;
 
-        SeqResetLinks(SeqSetFind(&NEXT21(this)->m_seqs, NEXT21(this)->m_name),
-                      -1);
+        ((&NEXT21(this)->m_seqs)->Find(NEXT21(this)->m_name))->ResetLinks(-1);
         char n[0x40];
         SceneHook *h;
 
@@ -2221,10 +2220,9 @@ void Scene::Frame() {
         }
         m_flags &= ~0x20;
         if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          SeqSetStart(&NEXT21(this)->m_seqs, el->m_seq, el->m_cont, el->m_back,
-                      -1);
+          (&NEXT21(this)->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
           started = 1;
-          SeqStep(el->m_seq);
+          el->m_seq->Step();
           m_flags |= 0x20;
         }
         if ((u32)(NEXT21(this)->m_layer - 2) < 2 && el) {
@@ -2272,10 +2270,10 @@ void Scene::Frame() {
         m_page->GroupsInit();
       }
       if (m_prev && NEXT21(this)->m_seqName) {
-        Seq *q = SeqSetFind(&m_seqs, NEXT21(this)->m_seqName);
+        Seq *q = m_seqs.Find(NEXT21(this)->m_seqName);
 
-        SeqTurnLinks(q, 1, -1);
-        SeqFlagObjects(q, 0x180000, 0);
+        q->TurnLinks(1, -1);
+        q->FlagObjects(0x180000, 0);
       }
       CobjetAnglesClear();
       {
@@ -2288,7 +2286,7 @@ void Scene::Frame() {
         }
       }
       if (CUR21(this)->m_seqName) {
-        SeqSetStartNamed(&m_seqs, CUR21(this)->m_seqName, 0, 0, -1);
+        m_seqs.StartNamed(CUR21(this)->m_seqName, 0, 0, -1);
       }
       el = 0;
       if (!(m_flags & 4)) {
@@ -2312,10 +2310,9 @@ void Scene::Frame() {
         }
         m_flags &= ~0x20;
         if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          SeqSetStart(&CUR21(this)->m_seqs, el->m_seq, el->m_cont, el->m_back,
-                      -1);
+          (&CUR21(this)->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
           opened = 1;
-          SeqStep(el->m_seq);
+          el->m_seq->Step();
           m_flags |= 0x20;
         }
       }
@@ -2367,9 +2364,8 @@ void Scene::Frame() {
         m_state = 0;
       }
       SetLayer(CUR21(this)->m_layer, CUR21(this)->m_layerSet);
-      SeqSetStart(&CUR21(this)->m_seqs,
-                  SeqSetFind(&CUR21(this)->m_seqs, CUR21(this)->m_name), 1, 0,
-                  -1);
+      (&CUR21(this)->m_seqs)
+          ->Start((&CUR21(this)->m_seqs)->Find(CUR21(this)->m_name), 1, 0, -1);
       if ((m_flags & 1) == 0) {
         PushHistory();
         memcpy(m_varSaved, m_varBuf, (m_sharedWords + m_localWords + 2) * 4);
@@ -2409,9 +2405,9 @@ void Scene::Frame() {
     it = CUR21(this);
   }
   if (it) {
-    SeqSetStep(&it->m_seqs);
+    it->m_seqs.Step();
   }
-  SeqSetStep(&m_seqs);
+  m_seqs.Step();
 }
 
 ScenePage *Scene::FindPage(const char *name) {

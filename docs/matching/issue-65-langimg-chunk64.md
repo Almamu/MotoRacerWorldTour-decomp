@@ -735,7 +735,7 @@ alone and in every combination; aligned before / best):
 | function | parameters tried | before | best |
 |---|---|---|---|
 | chunk_27 `CModuleMenu::Start` | `o`, `a`, both | 2 | 2 |
-| chunk_28 `RaceSlotsLoad` | `l` (at the top: 54; after `ok`: 4) | 4 | 4 |
+| chunk_28 `RaceSlots::Load` | `l` (at the top: 54; after `ok`: 4) | 4 | 4 |
 | chunk_57 `TrickMsg::Place` | all 63 subsets of `h, i, k, w, flags, c` | 11 | 11 (`c` alone 56) |
 | chunk_63 `Anim::DrawKind1` | `a`, `m`, both | 10 | 10 |
 | chunk_64 `Pose::Blend4` | `d, p, q, r, s`, alone and pairs | 65 | 65 (`s` alone 222) |

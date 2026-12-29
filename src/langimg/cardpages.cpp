@@ -1290,10 +1290,10 @@ void MenuWorldOpen(Scene *m) {
   }
   if (k) {
     y = n->FindEventSeq(((char (*)[32])r->m_data)[k - 1]);
-    SeqStart(y->m_seq, 1, 0, -1);
+    y->m_seq->Start(1, 0, -1);
   } else {
     y = n->FindEventSeq((char *)r->m_data);
-    SeqStart(y->m_seq, 1, 1, -1);
+    y->m_seq->Start(1, 1, -1);
   }
 }
 

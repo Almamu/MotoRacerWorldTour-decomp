@@ -255,11 +255,11 @@ int CModuleMr3::RaceStart() {
       }
     }
   }
-  SeqSetReset(m_seqs, 5);
-  SeqSetReset(m_seqs, 6);
-  SeqSetReset(m_seqs, 7);
+  m_seqs->Reset(5);
+  m_seqs->Reset(6);
+  m_seqs->Reset(7);
   if (m_steps->m_seqs[9]) {
-    SeqStart(m_steps->m_seqs[9], 1, 0, -1);
+    m_steps->m_seqs[9]->Start(1, 0, -1);
   }
   m_race->m_hudRedraw = 1;
   m_steps->m_17 = 1;

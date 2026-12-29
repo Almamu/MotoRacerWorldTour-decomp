@@ -58,8 +58,12 @@ struct MeshQuadG {
 // The same four faces (0x1C bytes) as the old chunks 53-54's drawers
 // (ModelDrawG4Semi on, and the Env and Cell sets) read them: their UV words as
 // ints, their flags unsigned. One layout each with MeshTri, MeshTriG, MeshQuad
-// and MeshQuadG, not merged with them yet (their fields' types differ). A
-// triangle: its three points' indices, its packet's words, its flags
+// and MeshQuadG, not merged with them yet (their fields' types differ). Their
+// drawers (ModelDrawF3 to ModelDrawGT4, the Semi, Env and Cell sets) stay
+// plain functions taking the first face: they're the entries of the
+// gModelDrawByKind and gModelDrawByKindCell tables, called through them by
+// the face kind, not methods of one face. A triangle: its three points'
+// indices, its packet's words, its flags
 struct FaceTri {
   u32 m_p01;    // the first two points
   u16 m_p2;     // the third
