@@ -434,11 +434,10 @@ int Cobjet::CountNext() {
  * (0 to 3). */
 static inline int CameraLod(Vector3 *pos) {
   Camera *c = gCamera;
-  Vector3 d;
   CameraLens *l;
   int x, y, z, m, lod;
 
-  d.SetDiff(*pos, c->m_pos);
+  Vector3 d = *pos - c->m_pos;
   l = c->m_lens;
   x = d.vx;
   y = d.vy;

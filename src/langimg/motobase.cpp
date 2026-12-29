@@ -417,7 +417,7 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
  * this one's push away from it and its speed limit behind it. */
 void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
                      int d) {
-  Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
+  Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x;
   Vector3 *pos = (Vector3 *)pos_p;
   Vector3 *dir = (Vector3 *)dir_p;
   int dot, sa, sp, len, s1, flag, lim, hi, lo;
@@ -567,7 +567,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       *q *= l >> 4;
       *q >>= 8;
       px = &x;
-      g.SetNeg(u);
+      Vector3 g = -u;
       px->SetSum(g, *q);
       q->Set(x);
       if (lo < len) {

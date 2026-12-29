@@ -324,11 +324,11 @@ void Camera::SetView() {
   }
   o->m_viewRot = o->m_matrix;
   {
-    Vector3 v, w;
+    Vector3 v;
 
     o->m_viewRot.SetTrans(o->m_pos);
     o->m_viewRot.Rotate((Vector3 *)o->m_viewRot.t, &v);
-    w.SetNeg(v);
+    Vector3 w = -v;
     o->m_viewRot.SetTrans(w);
     v.vx = w.vx;
     v.vy = w.vy;

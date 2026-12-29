@@ -15,6 +15,9 @@ struct Vector3 {
     vy = y;
     vz = z;
   }
+  // (x, y, z) as a new vector: a temporary built in place (a constructor
+  // would give the classes holding vectors constructors of their own)
+  static inline Vector3 Make(int x, int y, int z);
   // A copy of s, its three fields read first
   void Set(const Vector3 &s) {
     int x = s.vx;
@@ -66,7 +69,14 @@ struct Vector3 {
   Vector3 PerpY() const; // turned a quarter about y, flat (bike.cpp's)
 
   // The same, built into this, an existing vector (the result constructed in
-  // place, without the copy an assignment makes)
+  // place, without the copy an assignment makes). Where the original's code
+  // builds a result in the slot of a vector declared before, it was written
+  // as a new vector declared at its use (`Vector3 d = a - b;`, a freed slot
+  // reused by size) or as an operand (`v.Set(a - b)`, `v += s * k`): these
+  // are for the sites where neither gives the bytes. `v = a - b` can't: g++
+  // 2.91 always builds a by-value result assigned to an existing object in a
+  // temporary and copies it (implicit or user operator=, user constructors,
+  // -felide-constructors or not, a local, member or global target alike).
   void SetNeg(const Vector3 &s) { new (this) Vector3(-s); }
   void SetSum(const Vector3 &a, const Vector3 &b) { new (this) Vector3(a + b); }
   void SetDiff(const Vector3 &a, const Vector3 &b) {
@@ -107,6 +117,8 @@ struct Vector3 {
   int operator==(const Vector3 &b) const;
   int operator!=(const Vector3 &b) const;
 };
+
+inline Vector3 Vector3::Make(int x, int y, int z) return v { v.Set(x, y, z); }
 
 // k times s (chunk_68's second copy of operator*, k first)
 Vector3 operator*(int k, const Vector3 &s);

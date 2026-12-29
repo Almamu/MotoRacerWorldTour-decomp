@@ -1026,12 +1026,12 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   VrmTexture *t = gEnvMapTexture;
   Matrix r;
   Matrix m;
-  Vector3 d, f, c, w;
+  Vector3 d, f, c;
   int du, dv, x0, x1, x2, y0, y1, y2;
   Vector3 *tp;
   Matrix *rp;
 
-  w.SetDiff(*v, gEnvMapLight);
+  Vector3 w = *v - gEnvMapLight;
   c.Set(w);
   c.SetExactLength(12);
   w.Set(0, -0x1000, 0);
@@ -1113,7 +1113,7 @@ void EnvMapSetMatrix(EnvMap *o) {
 
   if (t) {
     Matrix m;
-    Vector3 d, e, c, a, b;
+    Vector3 d, e, c, a;
     Matrix *cam;
     int du, dv, x0, x1, x2, y0, y1, y2;
     Vector3 *tp;
@@ -1128,7 +1128,7 @@ void EnvMapSetMatrix(EnvMap *o) {
       a.vy = y;
       a.vz = z;
     }
-    b.SetDiff(a, gEnvMapLight);
+    Vector3 b = a - gEnvMapLight;
     c.Set(b);
     c.SetExactLength(12);
     b.Set(0, -0x1000, 0);

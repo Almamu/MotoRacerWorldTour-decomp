@@ -397,7 +397,15 @@ What stays free functions, each with its reason in its header (#1471):
 the math library's operations on the SDK's `SVECTOR` other than + and -
 (vecmath.h; its "To" functions are Vector3's by-value operators, `a - b`,
 `v * k`, `v >> k`, ..., and `d.SetCrossFix(a, b)`, a function returning its
-destination as CrashBody::Contact needs (#1517); the operations on one vector, matrix or quaternion are
+destination as CrashBody::Contact needs (#1517). A result built into a vector
+declared earlier was a new vector declared at its use (`Vector3 d = a - b;`,
+its slot a freed one of the same size) or an operand (`v.Set(a - b)`, `v +=
+s * k`, the temporary's slot reused statement after statement); `v = a - b`
+is never it: g++ 2.91 builds a by-value result assigned to an existing object
+in a temporary and copies it, whatever the class declares (tested: implicit
+or user operator=, user constructors, -felide-constructors). Vector3's
+`SetDiff`, `SetNeg`, ... (placement new of the result) stay only where
+neither form gives the bytes (#1561); the operations on one vector, matrix or quaternion are
 members: `v.Length()`, `a.Dot(b)`, `m->Mul(n, out)`, `m->Rotate(v, out)`,
 `q->ToMatrix(m)`); functions taken by address into tables (the script's
 and the menu pages' handlers bound by name, the face drawers of

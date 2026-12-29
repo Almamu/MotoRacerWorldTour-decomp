@@ -207,17 +207,15 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   SetEye(&m_pos);
   if (m_flags & 1) {
     if (gTrackCamFrames < m_easeTime) {
-      Vector3 a, t;
+      Vector3 a;
       int n2 = gTrackCamFrames * gTrackCamFrames;
 
       a.vx = gTrackCamCubicX;
       a.vy = gTrackCamCubicY;
       a.vz = gTrackCamCubicZ;
       a *= n2 * gTrackCamFrames >> 8;
-      t.SetMul(*(TRACKCAM_VEC(gTrackCamQuadX)), n2);
-      a += t;
-      t.SetMul(*(TRACKCAM_VEC(gTrackCamLinearX)), gTrackCamFrames);
-      a += t;
+      a += *(TRACKCAM_VEC(gTrackCamQuadX)) * n2;
+      a += *(TRACKCAM_VEC(gTrackCamLinearX)) * gTrackCamFrames;
       a += *(TRACKCAM_VEC(gTrackCamStartX));
       gTrackCamEyeX = a.vx;
       gTrackCamEyeY = a.vy;

@@ -388,18 +388,12 @@ Matrix *Matrix::LookAt(Vector3 *a, Vector3 *b) {
   Vector3 z;
   Vector3 x;
   Vector3 y;
-  Vector3 d;
-  Vector3 up;
 
-  d.SetDiff(*b, *a);
-  z.Set(d);
+  z.Set(*b - *a);
   z.Normalize();
-  up.Set(0, 0x1000, 0);
-  d.SetCross(up, z);
-  x.Set(d);
+  x.Set(Vector3::Make(0, 0x1000, 0).Cross(z));
   x.Normalize();
-  d.SetCross(z, x);
-  y.Set(d);
+  y.Set(z.Cross(x));
   y.Normalize();
   this->t[2] = 0;
   this->t[1] = 0;
@@ -666,11 +660,7 @@ Matrix Matrix::LookAlong(Matrix *s) return m {
   fwd.vz = s->m[2][2];
   Vector3 side = up.Cross(fwd);
   side.Normalize();
-  Vector3 u;
-  Vector3 *pu = &u;
-  Vector3 t = fwd.Cross(side);
-  pu->SetShr(t, 12);
-  up.Set(u);
+  up.Set(fwd.Cross(side) >> 12);
   m.t[2] = 0;
   m.t[1] = 0;
   m.t[0] = 0;
