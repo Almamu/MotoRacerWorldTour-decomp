@@ -438,15 +438,18 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libsn/op_dele.o \
 	$(BUILD)/sces/lib/psyq/src/libsn/new_han.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/cdrom.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/cdrom_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/event.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/sys.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/bios.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/bios_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/iso9660.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/cdread.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/cdread2.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_002.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_004.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_005.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/c_005_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_007.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_008.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_009.o \
@@ -460,6 +463,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libetc/vmode.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/font.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/sys.o \
+	$(BUILD)/sces/lib/psyq/src/libgpu/sys_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/e03.o \
 	$(BUILD)/sces/lib/psyq/sces/libgpu/e04.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/msc00.o \
@@ -490,8 +494,10 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libpad/padportd.o \
 	$(BUILD)/sces/lib/psyq/sces/libpad/padseqd.o \
 	$(BUILD)/sces/lib/psyq/sces/libpad/waitrc2.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/waitrc2_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_crwa.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/spu.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/spu_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_ini.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_m.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/zerobuf.o \
@@ -502,6 +508,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/ssinit_c.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_i.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/ssinit.o \
+	$(BUILD)/sces/lib/psyq/sces/libsnd/ssinit_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/ssquit.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_q.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/sssattr.o \
@@ -534,7 +541,9 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_aloc2.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_doff.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_f.o \
+	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_f_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_g.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/vm_g_comm.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_snv.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_sav.o \
 	$(BUILD)/sces/lib/psyq/sces/libspu/s_srv.o \
@@ -716,6 +725,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/event.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/sys.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/bios.o \
+	$(BUILD)/langimg/lib/psyq/src/libcd/bios_comm.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/iso9660.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/cdread.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpress/libpress.o \
@@ -734,6 +744,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libgpu/ext.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libgpu/font.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libgpu/sys.o \
+	$(BUILD)/langimg/lib/psyq/src/libgpu/sys_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/msc00.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/mtx_01.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/reg13.o \
@@ -763,9 +774,11 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libpad/padportd.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpad/padseqd.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpad/waitrc2.o \
+	$(BUILD)/langimg/lib/psyq/src/libpad/waitrc2_comm.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_i.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_ini.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/spu.o \
+	$(BUILD)/langimg/lib/psyq/langimg/libspu/spu_comm.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_m.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/zerobuf.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_dcb.o \

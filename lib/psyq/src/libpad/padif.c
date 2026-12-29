@@ -8,7 +8,6 @@
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. */
 
 #include "libpad.h"
-#include "sdkpad.h"
 
 void setRC2wait(u_long n);
 int _padSioRW(PadPort *p, int data);

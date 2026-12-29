@@ -47,11 +47,8 @@ extern s32 StFunc1;
 extern s32 StFunc2;
 #elif !(VERSION >= 40 && defined(CDROM_DEFINE_ALL))
 /* Commons (PsyQ's XBSS), which psylink allocated after C_005's .bss. */
-#include "sdkpad.h"
 extern s32 StFunc1;
 extern s32 StFunc2;
-SDK_XBSS(StFunc1, 4);
-SDK_XBSS(StFunc2, 4);
 #endif
 ST_EXTERN s32 Stframe_no;      /* 26 */
 ST_EXTERN s16 Stsector_offset; /* 27 */

@@ -13,7 +13,6 @@
  * DecDCTinCallback), the types written with psyq.h's. */
 
 #include "psyq.h"
-#include "sdkpad.h"
 
 int DMACallback(int dma, void (*func)());
 

@@ -9,7 +9,6 @@
  * (nothing calls them) left out with SPU_LINKED_ONLY. */
 
 #include "libspu_i.h"
-#include "sdkpad.h"
 extern int printf(char *fmt, ...);
 extern void DeliverEvent(unsigned long, unsigned long);
 
@@ -50,8 +49,6 @@ volatile SpuTransferCallbackProc _spu_IRQCallback = NULL;
  * uses it, so no code says where it is), after libpad WAITRC2's and before
  * libsnd's: both are defined here, where the executables have them. */
 extern volatile u16 _spu_RQ[10];
-SDK_XBSS(_spu_RQ, 20);
-SDK_XBSS(SpuCommonError, 4);
 
 s32 _spu_init(s32 arg0) {
     u32 wait_count;

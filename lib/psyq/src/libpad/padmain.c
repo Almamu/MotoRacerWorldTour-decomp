@@ -13,7 +13,6 @@
  * PadEnableCom and _padChkVsync (PADMAIN_LINKED_ONLY). */
 
 #include "libpad.h"
-#include "sdkpad.h"
 
 int EnterCriticalSection(void);
 void ExitCriticalSection(void);

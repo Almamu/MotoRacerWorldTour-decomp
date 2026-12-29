@@ -17,7 +17,6 @@
  * (Makefile). */
 
 #include "psyq.h"
-#include "sdkpad.h"
 
 #define LOW(x) (*(int *)&(x))
 
@@ -217,13 +216,11 @@ int FONT_USED = 0; /* the buffers' characters handed out */
 char *FONT_DIGITS = "0123456789ABCDEF";
 
 /* The .bss: FntOpen's text and sprites (its function's statics in the
- * original), FntLoad's texture page and CLUT, then the release's padding
- * (cc1 writes the statics after everything, so SDK_PAD can't). */
+ * original), FntLoad's texture page and CLUT. */
 static char FONT_TEXT[0x400] __attribute__((unused));
 static SPRT_8 FONT_SPRITES[0x400] __attribute__((unused));
 static u_short FONT_TPAGE __attribute__((unused));
 static u_short FONT_CLUT_ID __attribute__((unused));
-static char FONT_BSS_PAD[8] __attribute__((unused)); /* as aligns it to 8: 12 bytes */
 
 #define WriteChar(c) \
     font->buffer[font->written++] = (c); \

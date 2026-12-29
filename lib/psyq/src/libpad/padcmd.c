@@ -11,7 +11,6 @@
 
 #define LIBPAD_RX volatile
 #include "libpad.h"
-#include "sdkpad.h"
 
 extern int (*_padFuncChkEng)(PadPort *p);
 extern void (*_padFuncClrInfo)(PadPort *p);

@@ -11,7 +11,6 @@
  * lib/psyq/LICENSES/dcb_decomp.txt). */
 
 #include "psyq.h"
-#include "sdkpad.h"
 
 typedef struct PadPort {
     u_short *modes; /* 0x00: the modes' IDs */

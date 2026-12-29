@@ -50,6 +50,5 @@ void _putchar_flash(void) {
     }
 }
 
-#include "sdkpad.h"
 
 /* The release's object's .data is padded to 16 bytes. */

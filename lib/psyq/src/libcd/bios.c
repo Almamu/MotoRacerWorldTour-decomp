@@ -9,11 +9,8 @@
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: BIOS_LIBINFO, 4.4's
- * stamp, BIOS_NO_INITINTR and BIOS_NO_CDVOL; from 4.3 on, its .bss written
- * out (Result and Alarm as cc1 writes them, .lcomm, Sony's padding to 16
- * bytes) so that StMode, a common (PsyQ's XBSS) that psylink allocated
- * right after it, can follow (SDK_XBSS: cc1 would write the statics after
- * it). Built with cygnus-2.7.2-pre970318's cc1 (Makefile), as psy-q-decomp
+ * stamp, BIOS_NO_INITINTR and BIOS_NO_CDVOL. StMode, a common (PsyQ's
+ * XBSS), which psylink allocated right after its .bss, is bios_comm.s. Built with cygnus-2.7.2-pre970318's cc1 (Makefile), as psy-q-decomp
  * builds 4.3's. */
 
 #if VERSION <= 30
@@ -876,19 +873,8 @@ typedef struct Alarm_t {
 } Alarm_t;
 
 #if !defined(PIECE) || PIECE == 1
-#if VERSION >= 43
-#include "sdkpad.h"
-/* The .bss: Result (24 bytes), Alarm (12), padded to 16 bytes, then StMode,
- * a common, and a word (ISO9660's .bss, next, is 8-byte aligned in Sony's
- * object). */
 static Result_t Result[3];
 static volatile Alarm_t Alarm;
-SDK_XBSS(StMode, 4);
-SDK_XBSS_GAP(4);
-#else
-static Result_t Result[3];
-static volatile Alarm_t Alarm;
-#endif
 
 #if defined(BIOS_LIBINFO)
 static u8 __ps_libinfo__[] __attribute__((unused)) = {BIOS_LIBINFO};

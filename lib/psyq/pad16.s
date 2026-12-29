@@ -6,9 +6,8 @@
 # is 0x160, at 0x800B2EBC). Its as for ELF, which assembles them here,
 # doesn't pad: this does what the ECOFF one did. cc1's statics without an
 # initializer (.lcomm) are in .bss's subsection 1, after its other contents,
-# and padded with them; the commons psylink allocated after the object
-# (SDK_XBSS, lib/psyq/include/sdkpad.h) are in subsection 2, after the
-# padding.
+# and padded with them (the commons psylink allocated after the object are
+# an object of their own, <module>_comm.s).
 #
 # A module the executables have without some of the release's functions
 # keeps the padding the release object's .text had, which rounding its own

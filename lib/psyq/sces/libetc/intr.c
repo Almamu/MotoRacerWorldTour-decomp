@@ -12,4 +12,3 @@
 #define memclr func_8013B8BC
 
 #include "../../src/libetc/intr.c"
-#include "sdkpad.h"

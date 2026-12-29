@@ -7,7 +7,3 @@
 #define SPU_LINKED_ONLY
 
 #include "../../src/libspu/spu.c"
-
-/* 8 bytes after libspu's commons that nothing names (sdkpad.h). */
-#include "sdkpad.h"
-SDK_XBSS_GAP(8);
