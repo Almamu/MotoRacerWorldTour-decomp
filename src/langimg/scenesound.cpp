@@ -21,13 +21,6 @@
 
 extern "C" {
 
-// gamestate.h's D_800D5FD8, the debug bits, as its bit-fields (gamestate.h
-// declares it an int for its other readers)
-struct DebugBits {
-  u32 m_b0 : 1;
-  u32 m_b1 : 1;
-};
-extern DebugBits gDebugBitsView __asm__("D_800D5FD8");
 
 // Set to 2 as a race's sounds load; not small data to this file (its store is
 // built with lui)
@@ -77,7 +70,7 @@ int ReplayInput::Alloc(int a, int b, int c, int d, int e) {
 /* The table emptied. */
 void ReplayInput::Clear() {
   gReplayDesyncs = 0;
-  gDebugBitsView.m_b1 = 0;
+  gGameState.m_debugBit.m_b1 = 0;
   m_recorded = 0;
   m_count = 0;
   m_played = 0;
@@ -92,7 +85,7 @@ void ReplayInput::Clear() {
 /* The table reset. */
 void ReplayInput::Rewind() {
   gReplayDesyncs = 0;
-  gDebugBitsView.m_b1 = 0;
+  gGameState.m_debugBit.m_b1 = 0;
   m_played = 0;
   m_cursor = 0;
   m_hasControls = 0;
@@ -582,7 +575,7 @@ void SfxInit(void) {
 
 void SfxQuit(void) { SndWorldQuit(&gSndWorld); }
 
-void SfxUpdate(void) { SndWorldFrame(&gSndWorld, gTimerFrameRate); }
+void SfxUpdate(void) { SndWorldFrame(&gSndWorld, gTimer.m_frameRate); }
 
 // gSfxMenuNames declared small: its address is one la
 
@@ -960,7 +953,7 @@ void SceneSoundVoice::Setup() {
 
   m_handle = -1;
   m_stopped = 1;
-  t = gTimerNow.m_t;
+  t = gTimer.m_now.m_t;
   m_state = 0;
   m_pitch = 0x1000;
   m_start = t;
@@ -1101,7 +1094,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     v->m_26 = d->m_38;
     start = v->m_start;
     ListenFrom(&gSndWorld, pos);
-    now = gTimerNow.m_t;
+    now = gTimer.m_now.m_t;
     el = now - start;
     if (d->m_flags & 6) {
       Vector3 u;

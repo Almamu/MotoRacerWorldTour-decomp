@@ -61,9 +61,6 @@ extern "C" {
 #endif
 extern Dashboard gDashboard;
 extern DashboardDef gDashboardDef;
-// The dashboard's fields from 0x44 as chunk_57 reaches them (through $gp)
-extern short gDashboardBar, gDashboardGear;
-extern s8 gDashboardWarn, gDashboardShift;
 
 #ifdef __cplusplus
 }

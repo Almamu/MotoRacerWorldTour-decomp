@@ -169,7 +169,7 @@ void MotoBase::RevsFromSpeed() {
   short *t;
   int s;
 
-  m_accel = (m_forwardSpeed - m_lastForwardSpeed) / gTimerFrameMs;
+  m_accel = (m_forwardSpeed - m_lastForwardSpeed) / gTimer.m_frameMs;
   if (m_forwardSpeed <= m_lastForwardSpeed) {
     m_braking = 1;
     m_throttleHeld = 0;
@@ -202,9 +202,9 @@ void MotoBase::RevsFromSpeed() {
       m_idleRevs + (0x1000 - m_idleRevs) * m_revsShown / 4096;
 }
 
-/* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
+/* 0x84 = ((0x64 - 0x78) * (gTimer.m_frameRate >> 6)) >> 6, per component. */
 void MotoBase::UpdateVelocity() {
-  m_moveVel.Set((m_pos - m_lastPos) * (gTimerFrameRate >> 6) >> 6);
+  m_moveVel.Set((m_pos - m_lastPos) * (gTimer.m_frameRate >> 6) >> 6);
 }
 
 int MotoBase::GetSteerAngle() { return m_steerAngle; }

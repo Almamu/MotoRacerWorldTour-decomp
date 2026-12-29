@@ -52,7 +52,7 @@ void Cockpit::Update(RaceEntry *r) {
       k--;
       m_digits[i].SetFrame(k >= 0 ? str[k] - '0' : 0);
     }
-    m_units->SetFrame(gSpeedUnits == 0);
+    m_units->SetFrame(gGameState.m_settings.m_speedUnits == 0);
     me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
     m_heatGauge->SetFrame(m->m_heat * 10 / 4097);
@@ -94,7 +94,7 @@ void Cockpit::Update(RaceEntry *r) {
         }
       }
     }
-    m_blendT += 40000 / gTimerFrameMs;
+    m_blendT += 40000 / gTimer.m_frameMs;
     if (m_blendT > 0x1000) {
       m_blendT = 0x1000;
     }

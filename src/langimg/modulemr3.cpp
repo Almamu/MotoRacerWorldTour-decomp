@@ -146,18 +146,18 @@ CModuleMr3::CModuleMr3() {
 
 void CModuleMr3::SetVar(const char *name, int *var, int value) { *var = value; }
 
-static inline int func_80048CFC_is8(void) { return gGameMode == 8; }
+static inline int func_80048CFC_is8(void) { return gGameState.m_mode == 8; }
 
 void CModuleMr3::EndRace() {
-  if (gGameDemo == 0) {
+  if (gGameState.m_demo == 0) {
     if (m_race->m_record) {
       ((RecordTable *)m_race->m_record)->ClearRacers();
     }
-    if (func_80048CFC_is8() && gGameBonus == -1) {
+    if (func_80048CFC_is8() && gGameState.m_bonus == -1) {
       m_race->KeepPoints(0);
-      ((GameState *)&gGameStateSmall)->Rank();
+      gGameState.Rank();
     }
-    if (((GameState *)&gGameStateSmall)->RaceDone()) {
+    if (gGameState.RaceDone()) {
       RaceNext(m_gameMenu);
     } else {
       RaceQuitToMenu(m_gameMenu);
@@ -262,7 +262,7 @@ int CModuleMr3::Attach(int f) {
     k = 0;
     if (m_race->m_mode & 0xA8) {
       k = 3;
-      if (!gSettingsSplitMode) {
+      if (!gGameState.m_settings.m_splitMode) {
         k = 2;
       }
     }
@@ -308,7 +308,7 @@ int CModuleMr3::Attach(int f) {
       m_feeds[1]->Alloc(0x20);
       m_feeds[1]->SetScreen(m_feedScreen[1]);
     }
-    gWidescreen = !gSettingsIs4_3;
+    gWidescreen = !gGameState.m_settings.m_is4_3;
     for (n = 0; n < g->m_rows; n++) {
       CameraLens *t = &g->Get(bc[n])->m_lens;
 
@@ -322,8 +322,7 @@ int CModuleMr3::Attach(int f) {
       Race *run = m_race;
       World *c = m_world;
 
-      ((Frustum *)&gFrustumSmall)
-          ->Setup(c->m_mesh->m_pointCount, c->m_width * c->m_height,
+      gFrustum.Setup(c->m_mesh->m_pointCount, c->m_width * c->m_height,
                   run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
                   run->m_settings->m_viewClose[s],
                   run->m_settings->m_viewFov[s],
@@ -416,7 +415,7 @@ int CModuleMr3::Detach() {
  * virtual function at 0xD0, then the globals it had saved put back. */
 void CModuleMr3::Stop() {
   QuitHook();
-  ((Frustum *)&gFrustumSmall)->Free();
+  gFrustum.Free();
   gReplayPathPlayed.Free();
   gReplayPathRecorded.Free();
   if (m_world->m_visA) {

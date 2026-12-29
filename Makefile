@@ -301,39 +301,54 @@ langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
 #   plain definitions (with it, the rest still give other code or data);
 langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 # - with a larger -G for cc1 (maspsx keeps -G8), so GCC takes their tables
-#   and objects for small data and each address is one unsplit la, as the
-#   original's (where -G8 split it, a "declared small" int alias stood in):
-#   the bike sounds (bikesound, as the sound library: its tables and its
-#   vtables' addresses in SfxStaticInit), the frustum's file (frustum),
-#   the race's frames and cameras (raceframe, racecamera: gFrustum, 0x184
-#   bytes, and their tables), the race's step (racestep: the replay paths,
-#   0x118 bytes, and the sounds' tables) at -G1024; the race's clock
-#   (raceclock: gGameState's fields, 0x1744 bytes) at -G8192. Files whose
-#   12- to 64-byte tables the original splits stay at -G8 (raceplaces,
-#   racebikes: their aliases stay);
-langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G1024
+#   and objects for small data and each address or field is one unsplit
+#   access, as the original's (where -G8 split it, a "declared small" alias or
+#   a second name stood in). At -G5956 (sizeof(GameState)): gGameState, gTimer,
+#   gFrustum and the HUD's objects are small data and their fields are written
+#   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
+#   size). At -G1024 the files that read gTimer, gFrustum and their own
+#   tables so but would split gGameState's or a larger table. Files whose 12-
+#   to 64-byte tables the original splits stay at -G8 (raceplaces, racebikes,
+#   racesetup, racepanel, gamemenu, modulemenu, menupages, render,
+#   worldview_cam): their second names and aliases stay (docs/decomp.md,
+#   "Small data");
+langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
-langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.cardpages_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
 #   bytes) small data, its address one la;
 langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
-langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
+langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.motoai_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.main_CFLAGS := $(langimg_CFLAGS) -G5956
+langimg.cockpit_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the HUD (hud: gHudTexts, gHudSprites) and the dashboard (dashboard:
 #   gDashboard, gDashboardDef, the map's tables) at -G1024, the HUD with
 #   -fconserve-space too: its texts and sprites commons built by GCC's static
 #   initializer under their sentries (__sngHudTexts, __sngHudSprites);
 langimg.hud_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
-langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.rider_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.particle_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.draw_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.scenelayer_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.vecmath_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.crashbody_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.motobase_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the display table's file (displaytable) with -fconserve-space too:
 #   gDisplayTable a common built under its sentry (__sngDisplayTable) by GCC's
 #   _GLOBAL_.I.Draw__10VrmTextureiii (the name from the file's first function);
@@ -393,7 +408,7 @@ langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed
 langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
-langimg.racedraw_SMALL := D_800C676C,D_800CB374
+langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
 langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
 langimg.racing_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
@@ -414,8 +429,8 @@ langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
 langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,gDrawRefs
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
-langimg.dashboard_SMALL := gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,gHudContext,gHudContextScreen,gHudContextPlayer,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps,gHudContextEntry,gHudContextFrame
-langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gHudContextEntry,gHudContextScreen,gHudContextFrame,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
+langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps
+langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
 langimg.worldview_cam_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.worldview_end_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
@@ -430,11 +445,10 @@ langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memfill_SMALL := D_800C9F34
 # The module runner's file with -fconserve-space: gModuleRunner a common
 # symbol, built by GCC's static initializer under its sentry (__sngModuleRunner),
-# and -G1024 to cc1 (maspsx keeps -G8), as main's: its address one la, which
+# and -G1024 to cc1 (maspsx keeps -G8; main has -G5956, above): its address one la, which
 # maspsx expands after the scheduler (in the initializer and finalizer, and
 # main's frame call)
 langimg.modulerunner_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
-langimg.main_CFLAGS := $(langimg_CFLAGS) -G1024
 # The Cobjet file with -fconserve-space: its angle cache's angles a common
 # symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles);
 # and -G1024 to cc1 (maspsx keeps -G8): the cache's tables and the matrix stack
@@ -444,13 +458,13 @@ langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # built by GCC's static initializer under its sentry (__sngRaceSlots), and
 # -G1024 to cc1 (maspsx keeps -G8): its vtables' addresses one la each, the
 # object's words stored through $gp, as the original's
-langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # The race module's file (modulemr3) with -fconserve-space: the two replay
 # paths and the two WorldViews commons, built by GCC's static initializer under
 # their sentries (__sngReplayPathPlayed, __sngReplayPathRecorded,
 # __sngWorldViews), as the original's were (docs/data_map.md, "The users counts");
-# -G1024 to cc1 (maspsx keeps -G8): each object's address one la, as the original's
-langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+# -G5956 to cc1 (maspsx keeps -G8, above): each object's address one la, as the original's
+langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # The race module's start-up (racesetup) with -fconserve-space: gMr3Static a
 # common built by GCC's static initializer under its sentry (__sngMr3Static);
 # -G1024 to cc1 (maspsx keeps -G8): its address one la, as the original's

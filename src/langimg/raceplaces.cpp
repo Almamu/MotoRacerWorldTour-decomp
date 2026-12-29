@@ -226,7 +226,6 @@ extern TrackClassTable gMusicOffRoad;
 extern MusicTable gMusicRoadDemo;
 extern MusicTable gMusicOffRoadDemo;
 extern int gSlipstreamImage3;
-extern short gProgressGauge[4];
 void MapMarkersReset(CModuleMr3 *o);
 }
 

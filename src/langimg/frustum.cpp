@@ -1827,17 +1827,17 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
         if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
           int lim = -1;
 
-          if (gGameTrack == 2 || gGameTrack == 0) {
+          if (gGameState.m_track == 2 || gGameState.m_track == 0) {
             lim = 29;
-          } else if (gGameTrack == 4) {
+          } else if (gGameState.m_track == 4) {
             lim = 19;
           }
           if (lim != -1 && p->m_pt2 >= lim) {
-            if (gGameTrack == 2) {
+            if (gGameState.m_track == 2) {
               k = 0xE8;
-            } else if (gGameTrack == 0) {
+            } else if (gGameState.m_track == 0) {
               k = 0x46;
-            } else if (gGameTrack == 4) {
+            } else if (gGameState.m_track == 4) {
               k = 0x1CD;
             }
           }
@@ -2430,7 +2430,7 @@ void Frustum::SetView(int a, int b, int c, int d) {
     if (gRace->m_replaying) {
       v = CLAMP(v, m / 2, m + m / 2);
     } else if (gRace->m_race->m_mode == 0x80) {
-      if (!gSettingsSplitMode) {
+      if (!gGameState.m_settings.m_splitMode) {
         v = CLAMP(v, m / 3, m * 3 / 4);
       } else {
         // The same clamp as below, written another way: the
@@ -2626,8 +2626,8 @@ void Frustum::Transform(Matrix *m) {
   m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
   t.Set(0, 0, -m_apexDist << 12);
   w = s = m_eyeHalfWidth * 4096;
-  if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameTrack != 0x10 &&
-      gGameTrack != 8) {
+  if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameState.m_track != 0x10 &&
+      gGameState.m_track != 8) {
     w = s + (s >> 1);
   }
   c.vy = d.vy = b.vy = a.vy = 0;
@@ -3337,9 +3337,7 @@ int gFrustumRefs;
 // Raw storage under its name: FrustumStaticInit constructs it in place (as a
 // Frustum, GCC would construct and destroy it at start-up and exit itself)
 char gFrustum_def[0x184] asm("gFrustum") __attribute__((aligned(8)));
-__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, "
-        "gFrustumBaseHalfFov");
+__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumBaseHalfFov");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");
 SECOND_NAME("gFrustumFarMax", "gFrustum + 0x168");
-SECOND_NAME("gFrustumDistScale", "gFrustum + 0x170");
 SECOND_NAME("gFrustumBaseHalfFov", "gFrustum + 0x174");

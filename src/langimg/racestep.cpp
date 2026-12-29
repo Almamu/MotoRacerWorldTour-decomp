@@ -84,7 +84,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     m_script->Set(1, 1, -1, 0, 0);
     m_script->Start(this, 0);
   }
-  if (gGameCheats & 0x10) {
+  if (gGameState.m_cheats & 0x10) {
     int lap = b->m_lap;
 
     if (lap == 1) {
@@ -198,8 +198,8 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
         int x = 0;
 
         if ((u32)(m_race->m_settings->m_discipline - 1) < 3 &&
-            gGameTrack != 14) {
-          x = gGameTrack != 15;
+            gGameState.m_track != 14) {
+          x = gGameState.m_track != 15;
         }
         m_gameMenu->ShowCaption("Replay_DifPilot", 5000, 1, (int)gp, 0, x);
       }
@@ -729,7 +729,7 @@ int CModuleMr3::BikesFrame() {
         if (b->m_topSpeed < t) {
           b->m_topSpeed = t;
           if (b->m_index != -1) {
-            m_race->m_topSpeedTime[b->m_index] = gTimerNow.m_t;
+            m_race->m_topSpeedTime[b->m_index] = gTimer.m_now.m_t;
             m_race->m_topSpeedShown[b->m_index] = -1;
           }
         }
@@ -941,8 +941,8 @@ void CModuleMr3::UpdatePlaces() {
         if (gReplayCaptionEntry != on) {
           int f = 0;
 
-          if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameTrack != 14) {
-            f = gGameTrack != 15;
+          if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameState.m_track != 14) {
+            f = gGameState.m_track != 15;
           }
           o->m_gameMenu->ShowCaption("Replay_Pilote", 3000, 0, on, 0, f);
           gReplayCaptionEntry = on;

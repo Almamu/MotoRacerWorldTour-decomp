@@ -183,13 +183,18 @@ struct GameState {
   GameSettings m_settings;
   // 0x158 (gGameStateBits as a word): bit 4 the two players' progress gauge
   // drawn (set each frame by the race), bits 0-2 tested by the race's HUD
-  u32 m_b0 : 1;
-  u32 m_b1 : 1;
-  u32 m_b2 : 1;
-  u32 m_b3 : 1;
-  u32 m_b4 : 1;
-  u32 m_b5 : 26;
-  u32 m_b31 : 1;
+  union {
+    u32 m_bits;
+    struct {
+      u32 m_b0 : 1;
+      u32 m_b1 : 1;
+      u32 m_b2 : 1;
+      u32 m_b3 : 1;
+      u32 m_b4 : 1;
+      u32 m_b5 : 26;
+      u32 m_b31 : 1;
+    } m_bit;
+  };
   MotorSetup m_setups[48]; // 0x15C: the player's bike setups: three blocks of
                            // 16, picked by the track's laps
   MotorSetup m_trackSetups[11]
@@ -229,7 +234,10 @@ struct GameState {
   int m_track;       // 0x16A0: the current track
   int m_twoPlayers;  // 0x16A4
   int m_mode;        // 0x16A8: 8 a championship
-  u8 m_16AC[0xC];    // gGameLaps, gGameAiCount, gGameAiSkill
+  int m_laps;        // 0x16AC: the race's laps (the track's, a series race's)
+  int m_aiCount;     // 0x16B0: the AI's seats (a series race's)
+  int m_aiSkill;     // 0x16B4: added to the AI's skill (Track::m_aiSkill,
+                     // MotoAi::Setup), by the series race or bonus
   // 0x16B8: the players' bikes in their class (the settings' P1_NoMoto and
   // P2_NoMoto; gGameP1Bike, gGameP2Bike)
   int m_p1Bike;
@@ -252,7 +260,16 @@ struct GameState {
   int m_menuFresh;     // gGameMenuFresh
   int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START
                 // page's keys
-  int m_1740;   // D_800D5FD8
+  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
+  // 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
+  // what they stand for isn't shown
+  union {
+    int m_debugBits;
+    struct {
+      u32 m_b0 : 1;
+      u32 m_b1 : 1;
+    } m_debugBit;
+  };
 
   // The state (chunks 71-72)
   // The player's setup saved for the current track and bike (m_16B8 + m_bike *
@@ -306,19 +323,10 @@ extern int gGameSoundSmall asm("gGameSound");
 // Readers that read one as something else declare that view under another name,
 // the symbol as its asm name
 extern int gSettingsGameMode;       // m_10
-extern int gSettingsCurTrack[];     // m_18
-extern int gSettingsDragsterTrack;  // m_20
-extern int gSettingsTrialTrack;     // m_24
-extern int gSettingsTrafficTrack;   // m_28
 extern int gGameCurChamp;           // m_7C
-extern int gSettingsValidTrial;     // m_B0
-extern int gSettingsValidFreeStyle; // m_B8
-extern int gSettingsValidTraffic;   // m_BC
-extern int gSettingsValidDragster1; // m_C4
 extern int gSettingsP1Bike;         // m_D4
 extern int gSettingsP2Bike;         // m_D8
 extern int gSettingsP1Gear;         // m_DC
-extern int gSettingsIs4_3;          // m_108
 extern int gSettingsSplitMode;      // m_10C
 extern int gGameFlagIndex;          // m_150 (m_settings.m_14C)
 extern int gSettingsRestartMenu;    // m_154 (m_settings.m_150)
@@ -334,11 +342,9 @@ extern int D_800D5E70;        // m_15D8 (its role in the menus isn't settled)
 extern int gGameRaceFlags;    // m_1628
 extern int gGameRaceFinished; // m_162C: m_raceFinished (a replayed demo sets
                               // it too)
-extern int *gGameFlagPtrs[];  // m_1630
 // 0x165C-0x1693: the race module's script variables, each named after the
 // variable CModuleMr3::SetVar sets it as ("UpdateTop5", "EndOfRaceStatus",
 // ...); the menus read them back after the race
-extern int gRaceVarUpdateTop5;          // m_165C
 extern int gRaceVarEndOfRaceStatus;     // m_1660
 extern int gRaceVarIsReplay;            // m_1664
 extern int gRaceVarGameMode;            // m_1668
@@ -356,13 +362,10 @@ extern int gGameSeriesEntry;            // m_seriesEntry
 extern int gGameDifficulty;             // m_1698
 extern int gGameTwoPlayers;             // m_twoPlayers
 extern int gGameLaps; // m_16AC: the race's laps (the track's, a series race's)
-extern int gGameAiCount;   // m_16B0: the AI's seats (a series race's)
 extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
                            // MotoAi::Setup), by the series race or bonus
 extern int gGameP1Bike;    // m_16B8
 extern int gGameP2Bike;    // m_16BC
-extern int gGameSeatBikes; // m_16C0: m_seatBikes
-extern int gGameSeatBike2[]; // m_16C4: m_seatBikes[1]
 extern int gGameRetries;     // m_16C8: the race's retries (QA_ELIMINATED's
                              // RETRY off from 3)
 extern int gGameDemoIndex;   // m_16CC: the next demo (0-2)
@@ -373,8 +376,6 @@ extern int gGameDemo;        // m_16D4: 2 while a demo runs (DemoStart), else 0
 // (CModuleMr3::StoreEntryOrder; the results and the next race read it),
 // declared small
 extern int gGameEntryOrder;
-extern int
-    gGamePlaces[5];     // m_16EC: the entries by place (CModuleMr3::RaceOver)
 extern int gGamePoints; // m_1714: m_points, a table of 5
 // m_1728: a two-player race's wins, by entry (CModuleMr3::EntryFinished; the
 // EndTwoPlayers page's Score1 and Score2)

@@ -286,15 +286,15 @@ void MotoAi::Setup(CModuleMr3 *g, RaceEntry *b, int k) {
   } else {
     m_334 = 350;
   }
-  switch (gGameDifficulty) {
+  switch (gGameState.m_difficulty) {
   case 0:
-    f = g->m_track->m_aiSkill[0] + gGameAiSkill;
+    f = g->m_track->m_aiSkill[0] + gGameState.m_aiSkill;
     break;
   case 1:
-    f = g->m_track->m_aiSkill[1] + gGameAiSkill;
+    f = g->m_track->m_aiSkill[1] + gGameState.m_aiSkill;
     break;
   default:
-    f = g->m_track->m_aiSkill[2] + gGameAiSkill;
+    f = g->m_track->m_aiSkill[2] + gGameState.m_aiSkill;
     break;
   }
   if (f < 0x199) {
@@ -1676,7 +1676,7 @@ void MotoAi::Accel(int max) {
   } else {
     m_accelNow = ((-(top * 2) / 3 << 12) / max * m_speed >> 12) + top;
   }
-  if (gGameCheats & 1) {
+  if (gGameState.m_cheats & 1) {
     m_accelNow /= 3;
   }
 }
@@ -1743,7 +1743,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
               if (m->m_breakTime > 0) {
                 m->m_behaviour = 1;
                 m->m_target = lead;
-                m->m_breakTime -= gTimerFrameMs;
+                m->m_breakTime -= gTimer.m_frameMs;
               }
             }
           } else if (m->m_racePos.m_place == c->m_playerPlace + 1) {
@@ -1836,7 +1836,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         if (gAiPressMin < d && d < gAiPressMax && m->m_pressTime > 0) {
           int lim;
 
-          m->m_pressTime -= gTimerFrameMs;
+          m->m_pressTime -= gTimer.m_frameMs;
           if (d > 0) {
             lim = gAiPressMax;
           } else {
@@ -1896,8 +1896,8 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
     d = m->m_playerGap =
         c->Gap(&m->m_racePos, &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
     m->m_far = (gAiNearMax < d) | (d < gAiNearMin);
-    m->m_dt = (gTimerFrameMs << 12) / 1000;
-    m->m_frameMs = gTimerFrameMs;
+    m->m_dt = (gTimer.m_frameMs << 12) / 1000;
+    m->m_frameMs = gTimer.m_frameMs;
     if (!m->m_far) {
       int k = m->m_racePos.m_lane;
       MotoAi *n = (MotoAi *)m->m_racePos.m_next->m_bike;

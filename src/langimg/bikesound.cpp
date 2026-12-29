@@ -87,7 +87,7 @@ void BikeSound::Update(RaceEntry *b) {
   s8 g;
 
   if (r->m_onGround) {
-    m_groundTime = gTimerNow.m_t;
+    m_groundTime = gTimer.m_now.m_t;
   }
   m_lastSurface = m_surface;
   {
@@ -298,7 +298,7 @@ void BikeSoundB::Update(RaceEntry *b) {
         SndWorldRestart(&gSndWorld, h);
       }
     }
-    now = gTimerNow.m_t;
+    now = gTimer.m_now.m_t;
     if ((u32)m_rumbleTime < (u32)now) {
       int d;
 
@@ -495,14 +495,14 @@ void BikeSoundA::Update(RaceEntry *b) {
     k = 0;
   }
   eng = 0;
-  bk = gGameBike;
+  bk = gGameState.m_bike;
   idle = 0;
   run = 0;
   skid = 0;
   set = &gBikeSoundSets[k][bk];
   if ((rpm < r->m_idleRevs + 0x98 && !c149) || b->m_crashing) {
     idle = 1;
-  } else if ((u32)(gTimerNow.m_t - m_34) >= 0x33 && !air) {
+  } else if ((u32)(gTimer.m_now.m_t - m_34) >= 0x33 && !air) {
     skid = 1;
   } else if (c149) {
     eng = 1;
@@ -602,10 +602,10 @@ void BikeSoundA::Update(RaceEntry *b) {
         SndWorldSetLoop(&gSndWorld, h, smp);
       }
       SndWorldRestart(&gSndWorld, m_voices[2]);
-      m_idleStart = gTimerNow.m_t;
+      m_idleStart = gTimer.m_now.m_t;
     }
     if (m_voices[2] != -1 &&
-        (u32)m_idleLength < (u32)(gTimerNow.m_t - m_idleStart)) {
+        (u32)m_idleLength < (u32)(gTimer.m_now.m_t - m_idleStart)) {
       idle = 1;
     }
   }

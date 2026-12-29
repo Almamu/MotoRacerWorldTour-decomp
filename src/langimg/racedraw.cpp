@@ -37,9 +37,7 @@ extern "C" {
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
-extern int D_800CB374;
-extern int gRaceFont3;
-extern u32 gGameStateBits;
+extern Font *gRaceFont0[4]; // the race HUD's fonts (dashboard.cpp)
 
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
@@ -74,7 +72,7 @@ void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   Race *r = o->m_race;
 
   if (!(r->m_mode & 0xA8) && m_path) {
-    r->m_timeLimit = m_path->m_points[n].m_14[gGameDifficulty];
+    r->m_timeLimit = m_path->m_points[n].m_14[gGameState.m_difficulty];
     SfxPlay(0x45, 0x7F);
   }
 }
@@ -115,7 +113,7 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
           if (m_checkpoint < m_path->m_count - 1) {
             m_startAngles = pt[1].m_angles;
           }
-          if (gGameTrack == 11 && m_checkpoint == 3 && m_playerIndex == 1 &&
+          if (gGameState.m_track == 11 && m_checkpoint == 3 && m_playerIndex == 1 &&
               gRace && (gRace->m_race->m_mode & 0xA8)) {
             m_startAngles.vy = 0;
           }
@@ -342,7 +340,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
     r = 1;
     switch (p->m_kind) {
     case 8:
-      p->m_left -= gTimerElapsed;
+      p->m_left -= gTimer.m_elapsed;
       done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
       break;
     case 10:
@@ -377,7 +375,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
       break;
     case 3:
     case 4:
-      p->m_left -= gTimerElapsed;
+      p->m_left -= gTimer.m_elapsed;
       if (p->m_left < 0) {
         done = 1;
         o->m_bikesState = -1;
@@ -386,7 +384,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
       break;
     case 0:
     case 2:
-      p->m_left -= gTimerElapsed;
+      p->m_left -= gTimer.m_elapsed;
       if (gMr3IntroSkipped || p->m_left < 0) {
         done = 1;
       }
@@ -472,7 +470,7 @@ int CModuleMr3::Draw() {
       int m = m_race->m_mode & 0xA8;
 
       i = m != 0;
-      if (m && gSettingsSplitMode == 1) {
+      if (m && gGameState.m_settings.m_splitMode == 1) {
         w = 0x200;
         c = 1;
       } else {
@@ -517,7 +515,7 @@ int CModuleMr3::Draw() {
             int a;
             Display *sys;
 
-            if (gGameStateBits & 7) {
+            if (gGameState.m_bits & 7) {
               Race *r;
               RaceEntry *b;
               int n;
@@ -533,7 +531,7 @@ int CModuleMr3::Draw() {
             }
             sys = gDisplay;
             a = 0;
-            if (gSettingsSplitMode == 1 &&
+            if (gGameState.m_settings.m_splitMode == 1 &&
                 (m_race->m_mode == 0x20 || m_race->m_mode == 8)) {
               a = 1;
             }
@@ -583,21 +581,21 @@ int CModuleMr3::Draw() {
   return 1;
 }
 
-/* Bit 0 of D_800D5FD8 blinks (cleared every 64 frames, set 32 frames later),
+/* Bit 0 of the debug bits blinks (cleared every 64 frames, set 32 frames later),
  * and its bits 3 to 0 are written into gTextBuf as a string of '0's and '1's
  * and drawn. The digit's address is taken before its test, from the text's own
  * name (d, a copy of it, clears the first byte), and the next byte's index is a
  * variable of its own; the call's coordinates are read into locals first. */
 void Mr3DrawCheatBits(void) {
-  if (gGameCheats & 0x400) {
+  if (gGameState.m_cheats & 0x400) {
     int c = ++D_800C676C;
     int m;
     int i;
 
     if (!(c & 0x3F)) {
-      D_800D5FD8 &= ~1;
+      gGameState.m_debugBits &= ~1;
     } else if (!(c & 0x1F)) {
-      D_800D5FD8 |= 1;
+      gGameState.m_debugBits |= 1;
     }
     m = 8;
     i = 0;
@@ -609,7 +607,7 @@ void Mr3DrawCheatBits(void) {
         char *p = &(&gTextBuf)[i];
         char c = '0';
 
-        if (D_800D5FD8 & m) {
+        if (gGameState.m_debugBits & m) {
           c = '1';
         }
         m >>= 1;
@@ -696,7 +694,7 @@ void CModuleMr3::DrawBikes(Display *s) {
                 mx = az;
               }
               dist = MULSHIFT((mx * 2 + ax + ay + az) / 3,
-                              gFrustumDistScale * 16, 12);
+                              gFrustum.m_distScale * 16, 12);
               if (dist < 0xC000) {
                 l = 2;
                 if (n == 1) {
@@ -712,7 +710,7 @@ void CModuleMr3::DrawBikes(Display *s) {
               // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
               // == 1 into andi 0x3E and a compare with 2
               if ((m_race->m_kind == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
-                  b->m_crashing || (n == 1 && !gGameMode)) {
+                  b->m_crashing || (n == 1 && !gGameState.m_mode)) {
                 l = 3;
               }
             }
@@ -794,7 +792,7 @@ void CModuleMr3::DrawText() {
     gFontGrey = 0;
     FontSetColour();
   }
-  if (gGameMode == 4 || gGameMode == 0 || m_race->m_mode == 4) {
+  if (gGameState.m_mode == 4 || gGameState.m_mode == 0 || m_race->m_mode == 4) {
     DrawTimeLeft();
   }
   if (m_replaying) {
@@ -807,10 +805,10 @@ void CModuleMr3::DrawText() {
     ((VrmTexture *)f)->Draw(0x20, g->m_right, g->m_top);
   }
   t = -(m_00 & 1);
-  if (t && (u32)(m_race->m_clock + 5499) < 7000 && D_800CB374) {
-    ((StartLights *)&gStartLights)->Draw();
+  if (t && (u32)(m_race->m_clock + 5499) < 7000 && gStartLights.m_img[0]) {
+    gStartLights.Draw();
   }
-  if ((gGameStateBits >> 4) & 1) {
+  if ((gGameState.m_bits >> 4) & 1) {
     ProgressGaugeDraw(this, gDisplay);
   }
 }
@@ -839,10 +837,10 @@ void CModuleMr3::DrawTimeLeft() {
       }
       y = 0x10;
       x = gScreen->m_top;
-      if (gGameMode == 4) {
+      if (gGameState.m_mode == 4) {
         x += 0x1C;
       }
-      if ((r->m_mode & 0xA8) && !gSettingsSplitMode) {
+      if ((r->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
         x = gScreen->m_cy;
         y = 0x110;
       }
@@ -851,9 +849,7 @@ void CModuleMr3::DrawTimeLeft() {
       {
         // The font read through a pointer: as the plain global GCC loads it
         // before gRacePanel, the original after (the permuter's find).
-        int *font = &gRaceFont3;
-
-        ((Font *)*font)->Draw(gRacePanel->m_lapTime, w, x, 0);
+        gRaceFont0[3]->Draw(gRacePanel->m_lapTime, w, x, 0);
       }
     }
   }
@@ -916,7 +912,7 @@ void CModuleMr3::DrawViewText(int i) {
     int f;
 
     sp->m_shown = sp->m_shown0;
-    t = gTimerNow.m_t;
+    t = gTimer.m_now.m_t;
     t0 = m_race->m_topSpeedTime[i];
     t1 = m_race->m_topSpeedShown[i];
     if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
@@ -958,13 +954,13 @@ void CModuleMr3::DrawViewText(int i) {
   if (gRaceGap) {
     ((RaceGap *)gRaceGap)->Draw(i);
   }
-  if (gGameMode == 0 && (m_race->m_kind == 3 || m_race->m_kind == 4)) {
+  if (gGameState.m_mode == 0 && (m_race->m_kind == 3 || m_race->m_kind == 4)) {
     gRacePanel->SetLapTime(m_race);
     DrawPoints(i, b);
-  } else if (gGameMode == 2 && m_race->m_kind == 3) {
+  } else if (gGameState.m_mode == 2 && m_race->m_kind == 3) {
     MarkNextPoint(i);
   }
-  if (m_race->m_mode == 8 && (m = gSettingsSplitMode) == 1) {
+  if (m_race->m_mode == 8 && (m = gGameState.m_settings.m_splitMode) == 1) {
     HudLabel *q = sp->Get(8, 0);
 
     if (q) {
@@ -982,10 +978,5 @@ void CModuleMr3::DrawViewText(int i) {
 }
 
 /* The file's .sbss (0x800CB368-0x800CB3A0; docs/data_map.md, ".bss"): the start
- * lights' state (chunk_58's Set58, 0x34 bytes), which chunk_33 reads too;
- * D_800CB374, its m_0C, is a second name. */
-extern "C" {
-int D_800CB368_def[0xD] asm("gStartLights");
-}
-__asm__(".globl D_800CB374");
-SECOND_NAME("D_800CB374", "gStartLights + 0xC");
+ * lights, which raceframe steps too. */
+StartLights gStartLights;

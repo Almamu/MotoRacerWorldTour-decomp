@@ -419,8 +419,8 @@ stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 construction under (-fconserve-space), then `gCobjetAngles` on 8).
 
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
-`RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by
-chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
+`RaceLoadSounds`): chunk_32's start lights (`gStartLights`, a StartLights, 0x34 bytes, read by
+chunk_33 too), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`, the users
 count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
 the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gPicAspects`'s two scales,
@@ -460,15 +460,13 @@ The rest (the last disassembled runs, once every file was cut):
   slots' alignment, and the labels inside the arrays splat made
   (`D_800C9F7A`, `D_800CA0FE`, ...) are fields. sound.h declares the eight
   in this order.
-- **The dashboard's file's** (chunk_57, 0x800CBCE0-0x800CBDC0), defined under
-  names of their own (the functions declare them with other types): the
-  dashboard (0x4A bytes; `gDashboardBar` to `gDashboardShift` are its
-  fields from `m_bar`, second names), then on 8 the HUD's context, which its static
-  initializer clears (`gHudContext`, its fields `gHudContextEntry` to `gHudContextFrame`
-  second names), the gauge's ends (four shorts on 8), the HUD's layouts
-  `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, which chunk_36c and 37b
-  index; `gRaceFont1` to `gRaceFont3` second names: the word before is
-  their alignment), the five map markers (`gMapMarkers`, 16 bytes each),
+- **The dashboard's file's** (chunk_57, 0x800CBCE0-0x800CBDC0), in the order
+  the file first declares them: the dashboard (`gDashboard`, 0x4A bytes), then
+  on 8 the HUD's context, which its static initializer clears (`gHudContext`),
+  the gauge's ends (four shorts on 8), the HUD's layouts
+  `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, a table of four;
+  `gRaceFont1` to `gRaceFont3`, which the -G8 race panel reads, second names:
+  the word before is their alignment), the five map markers (`gMapMarkers`, 16 bytes each),
   `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
   only by chunk_29, whose race script binds it next to `gHudLayouts` and the
   race panel's globals, so it is put with them in this file rather than in
@@ -616,8 +614,8 @@ words nothing reads keep placeholders), chunk_07 (`gParticles`,
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
-`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax`, `gFrustumDistScale`
-and `gFrustumBaseHalfFov`, which other chunks read, are four of its words,
+`gFrustumRefs`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax` and
+`gFrustumBaseHalfFov`, which three -G8 files read, are three of its words,
 `SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `gRandomFractionsRefs`,
 `gRandomFractions` on 8).
 

@@ -127,9 +127,9 @@ extern "C" {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern int gFrustumRefs; // FrustumStaticInit's users
 extern Frustum gFrustum; // the world's
-// gFrustum's m_far, m_farMax, m_distScale and m_baseHalfFov, as other chunks
-// read them
-extern int gFrustumFar, gFrustumFarMax, gFrustumDistScale, gFrustumBaseHalfFov;
+// gFrustum's m_far, m_farMax and m_baseHalfFov, as the -G8 files (raceplaces,
+// render, worldview_cam) read them
+extern int gFrustumFar, gFrustumFarMax, gFrustumBaseHalfFov;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
 

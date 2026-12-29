@@ -208,20 +208,16 @@ int gClockMs[1] = {0};
 // constructor lists' last) build and destroy under its sentry, __sngTimer:
 // `if (++__sngTimer == 1)` (docs/data_map.md, "The users counts")
 Timer gTimer;
-// The names other chunks read gTimer's fields by stay second names, not
-// separate globals: Timer's constructor and methods reach every field through
-// this (the constructor stores this + 0x40, gTimerElapsed's), so the original's
-// gTimer was one object too
+// The names a few files read gTimer's fields by (gamemenu, racebikes,
+// raceplaces: -G8, where gTimer isn't small data and a field's own symbol is
+// the original's code; racecamera and hud, see there) are second names into
+// the one object, which Timer's methods reach through this
 __asm__(".globl gTimerRunTime, gTimerGameTime, gTimerFrameMs, gTimerFrames, "
-        "gTimerFps, gTimerNow, "
-        "gTimerElapsed, gTimerRawMs, gTimerFrameRate, gTimerPaused");
+        "gTimerNow, gTimerElapsed, gTimerPaused");
 SECOND_NAME("gTimerRunTime", "gTimer + 0x4");
 SECOND_NAME("gTimerGameTime", "gTimer + 0x14");
 SECOND_NAME("gTimerFrameMs", "gTimer + 0x18");
 SECOND_NAME("gTimerFrames", "gTimer + 0x1C");
-SECOND_NAME("gTimerFps", "gTimer + 0x20");
 SECOND_NAME("gTimerNow", "gTimer + 0x3C");
 SECOND_NAME("gTimerElapsed", "gTimer + 0x40");
-SECOND_NAME("gTimerRawMs", "gTimer + 0x44");
-SECOND_NAME("gTimerFrameRate", "gTimer + 0x48");
 SECOND_NAME("gTimerPaused", "gTimer + 0x54");

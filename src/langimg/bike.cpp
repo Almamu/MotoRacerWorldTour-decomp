@@ -307,7 +307,7 @@ void Motor::SetUpshifts() {
     return;
   }
   top = m_topSpeed;
-  if (gGameCheats & 4) {
+  if (gGameState.m_cheats & 4) {
     top += 0xE000;
   }
   for (i = 0; i < 6; i++) {
@@ -374,7 +374,7 @@ int Motor::RunStats(int *spd, int dt, int n, MotorStats *s) {
 
     dist += v * dt / 1000;
     k = SpeedInUnits(v);
-    mph = gSpeedUnits;
+    mph = gGameState.m_settings.m_speedUnits;
     if (!s->m_speed1Time && k >= s->m_speed1) {
       int a = (v - prev) * 1000 / dt;
       int to;
@@ -435,7 +435,7 @@ int Motor::SimAccel(int *out, int dt, int n) {
   int top = m_topSpeed;
   int i, g, rpm, v;
 
-  if (gGameCheats & 4) {
+  if (gGameState.m_cheats & 4) {
     top += 0xE000;
   }
   i = 0;
@@ -501,7 +501,7 @@ void CobjetMotoHumain::SetMotor() {
   Motor *m = m_motor;
 
   m_topSpeed = m->m_topSpeed;
-  if (gGameCheats & 4) {
+  if (gGameState.m_cheats & 4) {
     m_topSpeed = m->m_topSpeed + 0xE000;
     if (gRace && gRace->m_race->m_settings->m_discipline == 7) {
       m_topSpeed = m->m_topSpeed + 0x1E000;
@@ -948,11 +948,11 @@ void CobjetMotoHumain::YawFromHeading() {
 void CobjetMotoHumain::FrameStart() {
   int f;
 
-  if (!(gGameCheats & 8)) {
+  if (!(gGameState.m_cheats & 8)) {
     m_cheatLean = 0;
   }
   if (m_speed < 0x1000 && ((f = m_state->m_00) & 0xA3) == 0xA2) {
-    if (gGameCheats & 8) {
+    if (gGameState.m_cheats & 8) {
       if (f & 4) {
         if (!m_leanStepHeld) {
           m_leanStepped = 1;
@@ -1562,7 +1562,7 @@ int CobjetMotoHumain::DriveForce() {
  * (m_torqueBoost, 4.12; above 1 it eases off towards 1 with the speed), by
  * 1.2 for some motors when m_crouchRate is negative, by 1.05 unless
  * m_automatic, by the throttle (squared for the first motor kind), by 1/8 when
- * m_overheated, and when gGameCheats's bit
+ * m_overheated, and when gGameState.m_cheats's bit
  * 2 is set by the engine speed (0.75 of the range and up: 3). */
 int CobjetMotoHumain::EngineTorque(int x) {
   int t = m_motor->Torque(x);
@@ -1603,7 +1603,7 @@ int CobjetMotoHumain::EngineTorque(int x) {
   if (m_overheated) {
     t /= 8;
   }
-  if (gGameCheats & 4) {
+  if (gGameState.m_cheats & 4) {
     t = MULSHIFT(t, x < 0xC00 ? x * 4 : 0x3000, 12);
   }
   return t;
@@ -1940,7 +1940,7 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
       }
     }
   }
-  if (!(gGameCheats & 4)) {
+  if (!(gGameState.m_cheats & 4)) {
     int cur = m_drive;
     int lim = m_tractionLimit;
 
@@ -2128,7 +2128,7 @@ void CobjetMotoHumain::SpeedTimers() {
   }
   v = ForwardSpeed(0) * 36 / 10;
   top = 0x64000;
-  km = !gSpeedUnits;
+  km = !gGameState.m_settings.m_speedUnits;
   if (km) {
     top = 0x608F5;
   }
@@ -2276,11 +2276,11 @@ void CobjetMotoHumain::ControlsStep() {
       } else if (m_engineSpeed >= 0xFE8) {
         d = m_frameMs;
       }
-      if (gGameCheats & 4) {
+      if (gGameState.m_cheats & 4) {
         d = d * 7 / 10;
-      } else if (gGameMode == 1) {
+      } else if (gGameState.m_mode == 1) {
         d = d * 9 / 10;
-      } else if (!gGameDifficulty || gGameMode == 4) {
+      } else if (!gGameState.m_difficulty || gGameState.m_mode == 4) {
         d = d * 8 / 10;
       }
       m_heat += d;
@@ -2354,7 +2354,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
   int up;
   int f;
 
-  if (gGameCheats & 0x10) {
+  if (gGameState.m_cheats & 0x10) {
     SpeedTimers();
   }
   if (m_motorKind == 3) {
@@ -2770,7 +2770,7 @@ void CobjetMotoHumain::AirDrag() {
     int k = m_motor->m_drag;
     int d;
 
-    if (gGameCheats & 4) {
+    if (gGameState.m_cheats & 4) {
       k = k * 5 / 3;
     }
     d = MULSHIFT(MULSHIFT(m_speed, m_speed, 12), k, 12) / 4096;
@@ -3144,7 +3144,7 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
     m_airBraked = 0;
     m_pitchRate = 0;
     m_airPitch = 0;
-    if (!gGameDifficulty) {
+    if (!gGameState.m_difficulty) {
       m_airPitch = 1;
     } else if (gRace->m_race->m_settings->m_discipline == 6) {
       m_airPitch = 1;
@@ -3395,7 +3395,7 @@ void CobjetMotoHumain::Springs() {
           int c = 0x1000;
 
           if (mo->m_usesSetup) {
-            if ((s8)kind == 2 && gGameMode == 4) {
+            if ((s8)kind == 2 && gGameState.m_mode == 4) {
               c = 0xCCC;
             } else if (!mo->m_config.m_setups[mo->m_setup].m_suspension) {
               c = 0x1333;
@@ -4373,7 +4373,7 @@ void RaceEntry::ShowLandingSpeed(int v) {
   CModuleMr3 *g = gRace;
   int k = m_index;
 
-  if (!g->m_replaying && gGameMode != 2 && gGameMode && g && k != -1) {
+  if (!g->m_replaying && gGameState.m_mode != 2 && gGameState.m_mode && g && k != -1) {
     char sign = '+';
     int col = 0xFF00;
     int n;
@@ -4522,7 +4522,7 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
 
         int lim = 15000;
 
-        if (!gGameDifficulty) {
+        if (!gGameState.m_difficulty) {
           lim = 27000;
         }
         Motor *mo1 = m_motor;
@@ -4655,7 +4655,7 @@ done:
       if (m_motorKind == two) {
         g = 0x1000;
         if (mo->m_usesSetup) {
-          if (gGameMode == 4) {
+          if (gGameState.m_mode == 4) {
             g = 0x4CC;
           } else {
             int e = mo->m_config.m_setups[mo->m_setup].m_suspension;
@@ -5454,7 +5454,7 @@ void CobjetMotoHumain::SurfaceGrip() {
       g = 0x4CC;
       break;
     case 3:
-      if (gGameTrack != 8) {
+      if (gGameState.m_track != 8) {
         m_offRoad = 3;
         g = 0x333;
         break;

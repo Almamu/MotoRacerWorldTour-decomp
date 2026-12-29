@@ -80,14 +80,14 @@ CanimBase::~CanimBase() {
 }
 
 void CanimClocksUpdate(void) {
-  gCanimTimeNow = gTimerNow.m_t;
-  gCanimTimeRun = gTimerRunTime;
-  gCanimStepRun = gCanimStepNow = gTimerElapsed;
+  gCanimTimeNow = gTimer.m_now.m_t;
+  gCanimTimeRun = gTimer.m_runTime;
+  gCanimStepRun = gCanimStepNow = gTimer.m_elapsed;
 }
 
 void CanimGameClockUpdate(void) {
-  gCanimTimeGame = gTimerGameTime;
-  gCanimStepGame = gTimerFrameMs;
+  gCanimTimeGame = gTimer.m_gameTime;
+  gCanimStepGame = gTimer.m_frameMs;
 }
 
 CanimKey *CanimBase::NewKey() { return 0; }

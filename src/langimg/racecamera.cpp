@@ -778,26 +778,26 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
         c->m_swing.m_rate = 0x28F;
         c->m_swing.m_lead = 0x88;
-        c->m_swing.Step(gTimerFrameMs);
+        c->m_swing.Step(gTimer.m_frameMs);
       } else {
         switch (c->m_swingState) {
         case 4:
           c->m_swing.m_target = m->m_sideLook;
           c->m_swing.m_rate = 0x3D7;
           c->m_swing.m_lead = 0xCC;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           break;
         case 3:
           c->m_swing.m_target = m->m_cheatLean;
           c->m_swing.m_rate = 0x47A;
           c->m_swing.m_lead = 0x200;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           break;
         case 5:
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0xCC;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           if (abs(c->m_swing.m_value) < 8) {
             c->m_swing.Reset(0);
             c->m_swingState = 0;
@@ -807,7 +807,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x400;
           c->m_swing.m_rate = 0x451;
           c->m_swing.m_lead = 0x800;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           if (turning || c->m_swing.m_value >= c->m_swing.m_target) {
             c->m_swingState = 2;
           }
@@ -816,7 +816,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0x100;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           if (c->m_swing.m_value < 8) {
             c->m_swing.Reset(0);
             c->m_swingState = 0;
@@ -826,7 +826,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x1000;
           c->m_swing.m_rate = 0x199;
           c->m_swing.m_lead = 0x100;
-          c->m_swing.Step(gTimerFrameMs);
+          c->m_swing.Step(gTimer.m_frameMs);
           if (c->m_swing.m_value >= 0x1000) {
             c->m_swing.Reset(0);
             c->m_swingState = 0;
@@ -900,18 +900,18 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swingState = 0;
         c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
-        if (!bk->m_playerIndex && gGameTrack == 3 &&
-            (o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
+        if (!bk->m_playerIndex && gGameState.m_track == 3 &&
+            (o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
           c->m_chase.vy += 0x1333;
         }
-        if (gGameMode == 8) {
-          if (gGameTrack == 10) {
+        if (gGameState.m_mode == 8) {
+          if (gGameState.m_track == 10) {
             c->m_chase.vy += 0x1666;
           } else {
             c->m_chase.vy += 0x999;
           }
         }
-        if (gGameMode == 2) {
+        if (gGameState.m_mode == 2) {
           c->m_chase.vy += 0x1999;
         }
       }
@@ -934,7 +934,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         p104 = &c->m_chase;
 
         if (o->m_race->m_mode & 0xA8) {
-          f = !gSettingsSplitMode;
+          f = !gGameState.m_settings.m_splitMode;
         }
         // k = 50 in its own arm, not set ahead: each arm a block of its own
         // that PRE can put c->m_158's load in (the original's lw $a2 before the
@@ -1064,14 +1064,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
+          if ((o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
             }
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
+        } else if ((o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
           }
@@ -1371,15 +1371,15 @@ void CModuleMr3::CameraPath(int i) {
       if (f < 100) {
         f = 100;
       }
-      (&gFrustum)->SetView(gFrustumFar, f, 0x800, 0);
-      m_frustums[0].SetView(gFrustumFar, f, 0x800, 0);
+      gFrustum.SetView(gFrustum.m_far, f, 0x800, 0);
+      m_frustums[0].SetView(gFrustum.m_far, f, 0x800, 0);
     }
   }
 }
 
 // The fog set on the world's and the player's view frustums
 static inline void SetFogViews(CModuleMr3 *o, int i, int far, int fog) {
-  (&gFrustum)->SetView(far, fog, 0x800, 0);
+  gFrustum.SetView(far, fog, 0x800, 0);
   o->m_frustums[i].SetView(far, fog, 0x800, 0);
 }
 
@@ -1398,7 +1398,7 @@ void CModuleMr3::CameraUpdate(int i) {
                                              ->m_screens.m_layout]
            << 12) /
           360;
-    far = gFrustumFar;
+    far = gFrustum.m_far;
   again:
     switch (m_camMode[i]) {
     case 1:
@@ -1465,7 +1465,7 @@ void CModuleMr3::CameraUpdate(int i) {
       break;
     }
     {
-      int t = gTimerFrameRate;
+      int t = gTimer.m_frameRate;
       Vector3 d = (c->m_pos - c->m_lastPos) * (t >> 6) >> 6;
       int len = d.ExactLength();
       if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
@@ -1644,7 +1644,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   pz = D_800C66EE;
   r = 0;
   one = 1;
-  on = D_800C66FC_s[gGameTrack];
+  on = D_800C66FC_s[gGameState.m_track];
   for (i = 0; i < 5; i++) {
     int k;
 

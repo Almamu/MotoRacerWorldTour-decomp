@@ -31,13 +31,11 @@ struct PackedInt {
   int v;
 } __attribute__((packed));
 
-// The context as six words (declared with one, so reached through $gp)
-extern int gHudContext[1];
-extern u8 *gRaceFont1;
-// As an array element (TrickMsg::Place): its load then stays before the
-// stores into the HUD, as the original's (a scalar's moves past them).
-extern u8 *gRaceFont1a[1] asm("gRaceFont1");
-extern int gRaceFont0; // the font
+// The race HUD's fonts (RaceFontsInit). Not in racehud.h: racepanel and
+// racesetup (-G8) declare the table as one word, so cc1 takes it for small
+// data and their addresses of it stay one la each.
+extern Font *gRaceFont0[4];
+
 
 // A draw mode packet: its tag and the mode word
 static inline void SetDrawModePacket(u32 *p, u32 mode) {
@@ -60,10 +58,10 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
     if (k != -1) {
       tex = (u8 *)gVrmTable[k];
     }
-    sw = ((Font *)gRaceFont0)->TextWidth("1  00 : 00");
+    sw = gRaceFont0[0]->TextWidth("1  00 : 00");
     tw = 0;
     th = 0;
-    fh = *gRaceFont1;
+    fh = gRaceFont0[1]->m_height;
     if (tex) {
       tw = tex[4] - tex[0] + 1;
       th = tex[5] - tex[1] + 1;
@@ -164,7 +162,7 @@ void RaceGap::Slide(int i) {
   /* the frame's time read whole: subtracted straight from the short,
    * GCC narrows its load to an lhu */
   {
-    int d = gTimerFrameMs;
+    int d = gTimer.m_frameMs;
     m_timer[i] -= d;
   }
   if (n >= 2800) {
@@ -209,9 +207,9 @@ void RaceGap::Draw(int i) {
       FontSetColour();
     }
     {
-      int *f = &(&gRaceFont0)[m_font[i]];
+      Font **f = &gRaceFont0[m_font[i]];
 
-      ((Font *)*f)->Draw(m_text[i], x + m, y + 3, (short *)r);
+      (*f)->Draw(m_text[i], x + m, y + 3, (short *)r);
     }
     /* the width read, then copied (the original's lh $v0, addu $t1,
      * $v0); v kept to the end by its dead store below */
@@ -272,7 +270,7 @@ void RaceGap::Clear(int i) {
  * the row (group D100). */
 void TrickMsg::Place(int i, int k, volatile Screen *w, int flags, int c) {
   u8 *f = (u8 *)gVrmTable[29];
-  u8 *d = gRaceFont1a[0];
+  Font *d = gRaceFont0[1];
   u8 *t;
   int fh, tw, th, y;
 
@@ -288,7 +286,7 @@ void TrickMsg::Place(int i, int k, volatile Screen *w, int flags, int c) {
     th = t[9] - t[1] + 1;
   }
   {
-    int e = *d + 3;
+    int e = d->m_height + 3;
     y = th + e;
   }
   if (c) {
@@ -340,7 +338,7 @@ void TrickMsg::TrickProgress(int i, RaceEntry *b) {
     AnimTrackPlayer *l = &b->m_player;
 
     m_progress[i] =
-        ((gTimerGameTime - l->m_start) << 12) / l->m_track->m_length;
+        ((gTimer.m_gameTime - l->m_start) << 12) / l->m_track->m_length;
   }
 }
 
@@ -354,7 +352,7 @@ void TrickMsg::Update(int i, RaceEntry *b) {
   int v;
 
   if (m_length[i] > 0) {
-    f = ((gTimerNow.m_t - m_start[i]) << 12) / m_length[i];
+    f = ((gTimer.m_now.m_t - m_start[i]) << 12) / m_length[i];
   }
   switch (m_state[i]) {
   case 1:
@@ -410,7 +408,7 @@ extern "C" const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
 
 void TrickMsg::SetTimer(int i, int t) {
   m_length[i] = t;
-  m_start[i] = gTimerNow.m_t;
+  m_start[i] = gTimer.m_now.m_t;
 }
 
 /* Message k shown to player i for 300 frames. */
@@ -458,7 +456,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
       gFontColour = 0xFFFFFF;
       FontSetColour();
     }
-    ((Font *)gRaceFont1)->Draw(m_text[i], x, y, 0);
+    gRaceFont0[1]->Draw(m_text[i], x, y, 0);
     if (m_image[i]) {
       u8 *m = (u8 *)m_image[i];
       int w = (m[4] - m[0] + 1) >> 1;
@@ -466,7 +464,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
       int f;
       int v;
 
-      y += 3 + *gRaceFont1;
+      y += 3 + gRaceFont0[1]->m_height;
       v = m_value[i];
       if ((u32)(m_state[i] - 3) >= 2 || (gRace->m_frames & 2)) {
         char buf[16];
@@ -495,9 +493,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
           gFontColour = 0xFF;
           FontSetColour();
         }
-        // The font by its byte offset: as (&gRaceFont0)[f] the table's
-        // address is set up before f * 4 (3 off)
-        (*(Font **)((char *)&gRaceFont0 + (f << 2)))
+        gRaceFont0[f]
             ->Draw(buf, x + w, y + hh, 0);
       }
       gSpriteMode = 0;
@@ -548,18 +544,14 @@ void HudLayout::Inherit() {
   }
 }
 
-extern Screen *gHudContextScreen;
-extern int gHudContextPlayer;
 extern int D_800C8A04;
-extern int gRaceFont0_far[] __asm__("gRaceFont0_far");
-SECOND_NAME("gRaceFont0_far", "gRaceFont0");
 
 /* Labels first to last of the list drawn: placed by their parents and
  * alignment (unless stored), their frame and colour (timed, then not) set.
  * The colour table is declared small (one la), both parents' indices are
  * one variable, and the colour indices are masked int fields. */
 void HudLayout::Draw(int first, int last, int stored) {
-  Screen *sc = gHudContextScreen;
+  Screen *sc = gHudContext.m_screen;
   int mask = gModuleAdding->m_frames;
   int i;
 
@@ -622,7 +614,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       y = o->m_0C.y;
     }
     {
-      int k = o->m_18.frame * gHudContextPlayer;
+      int k = o->m_18.frame * gHudContext.m_player;
 
       if (o->m_18.ind) {
         f = *(char **)((char *)fr + (k << 2));
@@ -638,7 +630,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       u32 c, rgb;
 
       if (o->m_1C.timer > 0) {
-        o->m_1C.timer -= gTimerElapsed;
+        o->m_1C.timer -= gTimer.m_elapsed;
         if (o->m_1C.timer > 0) {
           goto c1;
         }
@@ -662,7 +654,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       int ox = gScreen->m_left;
       int oy = gScreen->m_top;
 
-      ((Font *)gRaceFont0_far[o->m_18.font])
+      gRaceFont0[o->m_18.font]
           ->Draw(f, x + ox, y + oy, (short *)o);
       o->m_x -= ox;
       o->m_y -= oy;
@@ -676,14 +668,14 @@ void HudLayout::Draw(int first, int last, int stored) {
  * after the others, where the original stores it first. */
 int HudContextSet(int a, int b, int c, int d, int e, int f) {
   int r;
-  int *w = gHudContext;
+  HudContext *w = &gHudContext;
 
-  gHudContext[0] = a;
-  w[1] = b;
-  w[2] = c;
-  w[3] = d;
-  w[4] = e;
-  w[5] = f;
+  gHudContext.m_race = (Race *)a;
+  w->m_entry = (RaceEntry *)b;
+  w->m_index = c;
+  w->m_screen = (Screen *)d;
+  w->m_player = e;
+  w->m_frame = f;
   r = 0;
   if (a && b && c != -1) {
     r = d != 0;
@@ -692,13 +684,13 @@ int HudContextSet(int a, int b, int c, int d, int e, int f) {
 }
 
 void HudContextClear(void) {
-  int *w = gHudContext;
+  HudContext *w = &gHudContext;
 
-  gHudContext[0] = 0;
-  w[1] = 0;
-  w[2] = -1;
-  w[3] = 0;
-  w[4] = -1;
+  gHudContext.m_race = 0;
+  w->m_entry = 0;
+  w->m_index = -1;
+  w->m_screen = 0;
+  w->m_player = -1;
 }
 
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
@@ -798,7 +790,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             goto skip;
           }
         }
-        if (!(gTimerNow.m_t & bit)) {
+        if (!(gTimer.m_now.m_t & bit)) {
           goto skip;
         }
         if (x0 != x1) {
@@ -906,8 +898,8 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
 /* The dashboard at x, y for the racer shown (w[1]): its scale, the engine
  * speed, the gear and its warnings, then whether it's lit. */
 void DashboardShow(int x, int y) {
-  int *w = gHudContext;
-  RaceEntry *s = (RaceEntry *)w[1];
+  HudContext *w = &gHudContext;
+  RaceEntry *s = w->m_entry;
 
   if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
       (!s->m_cockpitView || gRace->m_race->m_settings->m_discipline == 1 ||
@@ -918,14 +910,14 @@ void DashboardShow(int x, int y) {
     int g;
 
     k = (gDisplay->m_width << 12) / 320;
-    gDashboard.SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
-    r = (RaceEntry *)w[1];
+    gDashboard.SetScale(k, k * w->m_screen->m_lens.m_yScale >> 12);
+    r = w->m_entry;
     a = (int)(r->m_flags << 26) >> 27 == 1;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
     gDashboard.SetPosition(x - 0x56, y - 0x2C);
     gDashboard.SetRevs(b->m_revsShown);
     if (a) {
-      int t = w[5];
+      int t = w->m_frame;
       int warn = 0;
       int up;
 
@@ -947,22 +939,22 @@ void DashboardShow(int x, int y) {
       if (!(((t + 4) & 7) < 3)) {
         up = b->ShouldShiftUp() != 0;
       }
-      gDashboardGear = g;
-      gDashboardShift = up;
-      PutShort(&gDashboardBar, b->m_heat);
-      gDashboardWarn = warn;
+      gDashboard.m_gear = g;
+      gDashboard.m_shift = up;
+      PutShort(&gDashboard.m_bar, b->m_heat);
+      gDashboard.m_warn = warn;
     } else {
       /* read into an int first: stored straight to the short, the
        * s8 is loaded unsigned and sign-extended by shifts */
       int gear = b->m_gearShown;
 
-      gDashboardGear = gear;
-      gDashboardShift = 0;
+      gDashboard.m_gear = gear;
+      gDashboard.m_shift = 0;
     }
     if (gRace->m_race->m_settings->m_discipline != 5) {
       on = 0;
       if (gRace->m_race->m_settings->m_discipline != 6 &&
-          (!(gRace->m_race->m_mode & 0xA8) || gSettingsSplitMode == 1)) {
+          (!(gRace->m_race->m_mode & 0xA8) || gGameState.m_settings.m_splitMode == 1)) {
         on = 1;
       }
       gDashboard.Draw(on);
@@ -971,7 +963,7 @@ void DashboardShow(int x, int y) {
 }
 
 void PauseTextDraw(void) {
-  if (gTimerNow.m_t & 0x100) {
+  if (gTimer.m_now.m_t & 0x100) {
     int font;
     int h[2];
 
@@ -991,7 +983,6 @@ void PauseTextDraw(void) {
   }
 }
 
-extern u32 gGameStateBits; // which markers are shown
 extern MapMarker gMapMarkers[5];
 extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
                                      int s);
@@ -1002,7 +993,7 @@ extern int gMapDistanceShifts[7]; // the distances' shifts
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
 extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
-  u32 fl = gGameStateBits;
+  u32 fl = gGameState.m_bits;
   int edge = fl >> 1;
   edge &= 1;
   int show = (fl >> 2) & 1;
@@ -1139,8 +1130,6 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 // An array: StartLights::Init's read may alias its stores into the lights and
 // stays between them, as the original's (a scalar's moves above them).
 extern short gStartLightSteps[12];
-extern int gHudContextEntry;
-extern int gHudContextFrame;
 
 extern "C" {
 void MapMarkersReset(void);
@@ -1709,7 +1698,7 @@ void Mr3Pic::SetPlace(SVECTOR *v) {
 void Mr3Pic::MoveTo(SVECTOR *v, int a) {
   m_boxFrom = m_box;
   m_boxTo = *v;
-  m_moveStart = gTimerRunTime;
+  m_moveStart = gTimer.m_runTime;
   m_moveTime = a;
   m_progress = 0;
 }
@@ -1718,7 +1707,7 @@ void Mr3Pic::MoveTo(SVECTOR *v, int a) {
  * second pair's last three products are in their stores (the original's
  * multiplies there come after the first stores; a permuter hint). */
 void Mr3Pic::Update() {
-  int t = gTimerRunTime - m_moveStart;
+  int t = gTimer.m_runTime - m_moveStart;
   int n;
   int r = 0;
   int f;
@@ -1898,14 +1887,14 @@ void Mr3Pic::Draw() {
 }
 
 void DashboardStaticInit(void) {
-  int *w = gHudContext;
+  HudContext *w = &gHudContext;
 
-  gHudContext[0] = 0;
-  gHudContextEntry = 0;
-  w[2] = -1;
-  gHudContextScreen = 0;
-  w[4] = -1;
-  gHudContextFrame = 0;
+  gHudContext.m_race = 0;
+  gHudContext.m_entry = 0;
+  w->m_index = -1;
+  gHudContext.m_screen = 0;
+  w->m_player = -1;
+  gHudContext.m_frame = 0;
   gDashboard.Init(&gDashboardDef);
 }
 
@@ -1923,36 +1912,22 @@ u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
                             0xB1A1A1, 0xB88048, 0xBE844D};
 
 /* This file's .sbss (0x800CBCE0-0x800CBDC0), under names of their own so the
- * order is theirs (docs/data_map.md, ".bss"): the dashboard (its fields from
- * m_bar on are what the functions read as gDashboardBar to gDashboardShift),
+ * order is theirs (docs/data_map.md, ".bss"): the dashboard,
  * then on 8 the HUD's context (gHudContext, which the static initializer
  * clears), the gauge's ends, the HUD's layouts, on 8 the four fonts, the five
  * map markers, and the word chunk_29's script binds next to the list (with a
  * word nothing reads after it). */
 extern "C" {
-Dashboard gDashboard_def asm("gDashboard");
-HudContext gHudContext_def asm("gHudContext");
-short gProgressGauge_def[4] asm("gProgressGauge"); // x, x, y, y
-HudLayoutList *gHudLayouts_def asm("gHudLayouts"); // an SDF variable
-int gRaceFont0_def[4] asm("gRaceFont0");           // the fonts
-MapMarker gMapMarkers_def[5] asm("gMapMarkers");
-int D_800CBDB8_def asm("D_800CBDB8");
+Dashboard gDashboard;
+HudContext gHudContext;
+short gProgressGauge[4]; // x, x, y, y
+HudLayoutList *gHudLayouts; // an SDF variable
+Font *gRaceFont0[4]; // the fonts
+MapMarker gMapMarkers[5];
+int D_800CBDB8;
 int D_800CBDBC;
 }
-__asm__(
-    ".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, "
-    "gHudContextEntry, "
-    "gHudContextScreen, gHudContextPlayer, gHudContextFrame, "
-    "gRaceFont1, "
-    "gRaceFont2, gRaceFont3");
-SECOND_NAME("gDashboardBar", "gDashboard + 0x44");
-SECOND_NAME("gDashboardGear", "gDashboard + 0x46");
-SECOND_NAME("gDashboardWarn", "gDashboard + 0x48");
-SECOND_NAME("gDashboardShift", "gDashboard + 0x49");
-SECOND_NAME("gHudContextEntry", "gHudContext + 4");
-SECOND_NAME("gHudContextScreen", "gHudContext + 0xC");
-SECOND_NAME("gHudContextPlayer", "gHudContext + 0x10");
-SECOND_NAME("gHudContextFrame", "gHudContext + 0x14");
+__asm__(".globl gRaceFont1, gRaceFont2, gRaceFont3");
 SECOND_NAME("gRaceFont1", "gRaceFont0 + 4");
 SECOND_NAME("gRaceFont2", "gRaceFont0 + 8");
 SECOND_NAME("gRaceFont3", "gRaceFont0 + 0xC");

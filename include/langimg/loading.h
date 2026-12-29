@@ -26,7 +26,7 @@ extern int D_800CBF28[66];
 // list, gVrmTableHashes (SDF root 14), or 0 where the bank has none.
 // VrmTableFill fills the first 163 of 292; the fonts are 16-20. Its users read
 // an entry as the type it is, so it's declared untyped.
-extern void *gVrmTable[292];
+extern void *gVrmTable[];
 extern int *gVrmTableHashes; // the hashes of gVrmTable's chunks (163)
 
 // The game started: its state reset (gGameState), the GTE, the CD and its audio
