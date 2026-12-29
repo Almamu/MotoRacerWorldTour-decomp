@@ -7,11 +7,8 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-// The base class's vtable is a VtEntry table in displaytable.cpp
-// (docs/decomp.md, "Vtables"), so GCC doesn't emit it. Display's (display.h)
-// is GCC's own, in display.cpp: the reason the two classes have headers of
-// their own.
-#pragma interface
+// The base class's vtable is GCC's, in displaytable.cpp's data (docs/decomp.md,
+// "Vtables"); Display's (display.h) in display.cpp's .rodata.
 
 // The display (chunks 51-52) and its list of screens (chunk_60). gDisplay
 // is the PlayStation's: a base class, DisplayBase, and the one that drives

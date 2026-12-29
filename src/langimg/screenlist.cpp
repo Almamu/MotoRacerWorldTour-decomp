@@ -25,10 +25,9 @@
 
 // gPacketNext as this part reads it (with lui: by a second name, not one of the
 // small globals; the ordering tables' code further on reads it with $gp)
-extern int gPacketNext_far; // gPacketNext by its second name, not one of the
+extern u8 *gPacketNext_far; // gPacketNext by its second name, not one of the
                             // small globals
 SECOND_NAME("gPacketNext_far", "gPacketNext");
-#define gPacketNext58 (*(u8 **)&gPacketNext_far)
 
 /* One file (docs/source_files.md): the texts' lookup (TextsGet) and the
  * functions after it (the old chunk_58's tail;
@@ -48,7 +47,7 @@ void TrackMapInit(TrackMap *c, int a, int b) {
 
 /* The draw mode packet and the map's quad are linked with ADD_PRIM_E (a
  * statement expression, not a do { } while (0)), the first followed by
- * gPacketNext58 += 8: the original keeps a copy of the packet pointer for the
+ * gPacketNext_far += 8: the original keeps a copy of the packet pointer for the
  * link and bumps another. */
 void TrackMapDraw(TrackMap *m) {
   Race *r = gRace->m_race;
@@ -74,7 +73,7 @@ void TrackMapDraw(TrackMap *m) {
           } else if (!*pl) {
             col = 0xFF;
           }
-          p = (u_long *)gPacketNext58;
+          p = (u_long *)gPacketNext_far;
           p[0] = 0x4000000;
           p[1] = col | 0x64000000;
           p[2] = XY(m->m_x + w.vx - 3, m->m_y + w.vy - 3);
@@ -87,21 +86,21 @@ void TrackMapDraw(TrackMap *m) {
             p[4] = 0x80008;
             p[3] = u | (t << 8) | (c << 16);
           }
-          ADD_PRIM(gOt + 1, gPacketNext58);
-          gPacketNext58 += 0x14;
+          ADD_PRIM(gOt + 1, gPacketNext_far);
+          gPacketNext_far += 0x14;
         }
       }
       {
-        DR_TPAGE *p = (DR_TPAGE *)gPacketNext58;
+        DR_TPAGE *p = (DR_TPAGE *)gPacketNext_far;
 
         p->tag = 0x1000000;
         p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
-        ADD_PRIM_E(gOt + 1, gPacketNext58);
-        gPacketNext58 += 8;
+        ADD_PRIM_E(gOt + 1, gPacketNext_far);
+        gPacketNext_far += 8;
       }
     }
     if (m->m_image) {
-      u8 *p = gPacketNext58;
+      u8 *p = gPacketNext_far;
 
       *(u_long *)(p + 0) = 0x9000000;
       *(u_long *)(p + 4) = 0x2EFFFFFF;
@@ -123,8 +122,8 @@ void TrackMapDraw(TrackMap *m) {
       p[0x25] = m->m_image->m_v0 + 0x40;
       *(u16 *)(p + 0x16) = m->m_image->m_tpage;
       *(u16 *)(p + 0x0E) = m->m_image->m_clut;
-      ADD_PRIM_E(gOt + 1, gPacketNext58);
-      gPacketNext58 += 0x28;
+      ADD_PRIM_E(gOt + 1, gPacketNext_far);
+      gPacketNext_far += 0x28;
     }
   }
 }
@@ -158,18 +157,13 @@ void WorkBuf::Alloc(int n) {
   m_owned = 1;
 }
 
-// The GTE's ORGB: the colour of IR1-IR3, 5 bits each
-#define ORGB58()                                                               \
-  ({                                                                           \
-    int _v;                                                                    \
-    __asm__ volatile("mfc2 %0, $29" : "=r"(_v));                               \
-    _v;                                                                        \
-  })
-
+// The movie strips' dither, unrolled by hand as macros: four rows of 4-pixel
+// groups, each pixel with its own dither. As an inline function on the row
+// (pointers by reference) the whole loop's registers change (482 lines).
 // One pixel of a row, its dither added: the bytes of the next one are read
 // before the colour is taken (each IR its own mtc2, so r dies first and
 // takes the first register)
-#define PIX58(o, dd, next)                                                     \
+#define DITHER_PIXEL(o, dd, next)                                              \
   r += dd;                                                                     \
   g += dd;                                                                     \
   b += dd;                                                                     \
@@ -180,19 +174,23 @@ void WorkBuf::Alloc(int n) {
   GTE_MTC2(g, 10);                                                             \
   GTE_MTC2(b, 11);                                                             \
   next;                                                                        \
-  q[o] = ORGB58();
+  {                                                                            \
+    int c;                                                                     \
+    GTE_MFC2(c, 29); /* ORGB: the colour of IR1-IR3, 5 bits each */            \
+    q[o] = c;                                                                  \
+  }
 
-#define ROW58(d0, d1, d2, d3)                                                  \
+#define DITHER_ROW(d0, d1, d2, d3)                                             \
   k = n;                                                                       \
   do {                                                                         \
     int r, g, b;                                                               \
     r = s[0];                                                                  \
     g = s[1];                                                                  \
     b = s[2];                                                                  \
-    PIX58(0, d0, (r = s[3], g = s[4], b = s[5]))                               \
-    PIX58(1, d1, (r = s[6], g = s[7], b = s[8]))                               \
-    PIX58(2, d2, (r = s[9], g = s[10], b = s[11]))                             \
-    PIX58(3, d3, (k--, s += 12))                                               \
+    DITHER_PIXEL(0, d0, (r = s[3], g = s[4], b = s[5]))                        \
+    DITHER_PIXEL(1, d1, (r = s[6], g = s[7], b = s[8]))                        \
+    DITHER_PIXEL(2, d2, (r = s[9], g = s[10], b = s[11]))                      \
+    DITHER_PIXEL(3, d3, (k--, s += 12))                                        \
     q += 4;                                                                    \
   } while (k);
 
@@ -226,10 +224,10 @@ void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
       t += 4;
       c += 4;
     } while (--j);
-    ROW58(-4, 0, -3, 1)
-    ROW58(2, -2, 3, -1)
-    ROW58(-3, 1, -4, 0)
-    ROW58(3, -1, 2, -2)
+    DITHER_ROW(-4, 0, -3, 1)
+    DITHER_ROW(2, -2, 3, -1)
+    DITHER_ROW(-3, 1, -4, 0)
+    DITHER_ROW(3, -1, 2, -2)
   } while (--h);
 }
 
@@ -1317,7 +1315,7 @@ int OtBuffer::Clear() {
   }
   ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
   PacketsReset();
-  r = gPacketNext_far;
+  r = (int)gPacketNext_far;
   return r != 0;
 }
 

@@ -18,6 +18,9 @@ struct TrackGateList;
 // A bike (motobase.h): MotoBase, what every entry has, and the AI's, MotoAi
 struct MotoBase;
 struct MotoAi;
+struct CobjetMotoHumain;
+struct Cobjet;
+struct RiderState;
 
 struct CModuleMr3; // the race's module (mr3.h)
 struct Track;
@@ -276,6 +279,14 @@ struct RaceEntry {
   int Kind() { return (m_flags << 26) >> 27; }
   // Its bike as the AI's (m_bike is its base)
   MotoAi *AiBike() { return (MotoAi *)m_bike; }
+  // And as a rider's (the cameras read it so)
+  CobjetMotoHumain *RiderBike() { return (CobjetMotoHumain *)m_bike; }
+  // And as the object drawn (its matrix, models, palette and colour)
+  Cobjet *BikeObject() { return (Cobjet *)m_bike; }
+  // The rider's state (m_3EC on: rider.h)
+  RiderState *Rider() { return (RiderState *)&m_3EC; }
+  // m_crashStart and m_crashing read as one halfword: either set
+  int Crashed() { return *(u16 *)&m_crashStart; }
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there
 // and its width

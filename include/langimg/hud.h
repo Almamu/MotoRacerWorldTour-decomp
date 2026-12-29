@@ -10,31 +10,12 @@
 // names are placeholders. The items have vtables (gHudItemVtable,
 // gHudTextVtable, gHudSpriteVtable) but no C++ virtual functions: the vtable
 // pointer is at 0x0C, among the fields, where GCC can't put it (after a
-// class's fields), so it's a field the constructors set and the HUD_VCALL
+// class's fields), so it's a field the constructors set and the Virtual
 // calls read.
 
 #include "common.h"
 #include "langimg/screen.h"
 #include "langimg/vtable.h"
-
-// Calls through an item's vtable: entry 1 resets it, 2 updates it (the time),
-// 3 draws it (the screen), 4 is called when it's added, 5 releases it, 6 says
-// whether it's in use, 7 places it on a screen; a text's 8 draws it (the
-// screen, and where its rectangle goes). The result's type changes the
-// registers even when it's ignored: each caller uses the one that matched.
-#define HUD_VCALL(o, i)                                                        \
-  ((o)->m_vt[i].m_func((char *)(o) + (o)->m_vt[i].m_delta))
-#define HUD_VCALLV(o, i)                                                       \
-  (((void (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
-#define HUD_VCALLV1(o, i, a)                                                   \
-  (((void (*)(void *, int))(o)->m_vt[i].m_func)(                               \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
-#define HUD_VCALL1(o, i, a)                                                    \
-  (((int (*)(void *, int))(o)->m_vt[i].m_func)(                                \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
-#define HUD_VCALL2(o, i, a, b)                                                 \
-  (((int (*)(void *, int, int))(o)->m_vt[i].m_func)(                           \
-      (char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 // An item (0x48 bytes, gHudItemVtable)
 struct HudItem {
@@ -74,6 +55,35 @@ struct HudItem {
   int Draw(int a);      // 3: placed, if shown
   void Release();       // 5
   int IsUsed();         // 6
+
+  // The calls through m_vt: entry 1 resets it, 2 updates it (the time), 3
+  // draws it (the screen), 4 is called when it's added, 5 releases it, 6 says
+  // whether it's in use, 7 places it on a screen; a text's 8 draws it (the
+  // screen, and where its rectangle goes). The result's type changes the
+  // registers even when it's ignored: each caller uses the one that matched.
+  int Virtual(int i) { return m_vt[i].m_func((char *)this + m_vt[i].m_delta); }
+  int Virtual(int i, int a) {
+    return ((int (*)(void *, int))m_vt[i].m_func)(
+        (char *)this + m_vt[i].m_delta, a);
+  }
+  int Virtual(int i, int a, int b) {
+    return ((int (*)(void *, int, int))m_vt[i].m_func)(
+        (char *)this + m_vt[i].m_delta, a, b);
+  }
+  void VirtualVoid(int i) {
+    ((void (*)(void *))m_vt[i].m_func)((char *)this + m_vt[i].m_delta);
+  }
+  void VirtualVoid(int i, int a) {
+    ((void (*)(void *, int))m_vt[i].m_func)((char *)this + m_vt[i].m_delta, a);
+  }
+  // By entry (after the calls above: GCC 2 inlines a call to an inline only
+  // after that one's body)
+  void VirtualReset() { VirtualVoid(1); }
+  void VirtualUpdate(int now) { VirtualVoid(2, now); }
+  void VirtualAdded() { VirtualVoid(4); }
+  void VirtualRelease() { VirtualVoid(5); }
+  int VirtualIsUsed() { return Virtual(6); }
+  int VirtualDrawAt(int a, short *h) { return Virtual(8, a, (int)h); }
 };
 
 // A text (0x50 bytes, gHudTextVtable)

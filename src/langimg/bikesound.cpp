@@ -43,9 +43,6 @@ extern short gBikeSurfaceSoundsKind5[], gBikeSurfaceSoundsKind1[],
     gBikeSurfaceSounds[];
 }
 
-#define VCALL46(p, i)                                                          \
-  (((void (*)(void *))(p)->m_vt[i].m_func)((char *)(p) + (p)->m_vt[i].m_delta))
-
 BikeSound *BikeSound::Init() {
   m_vt = (VtEntry *)gBikeSoundVtable;
   Setup();
@@ -54,14 +51,14 @@ BikeSound *BikeSound::Init() {
 
 void BikeSound::Setup() {
   m_voice = -1;
-  VCALL46(this, 2);
+  VirtualReset();
 }
 
 void BikeSound::Reset() {
   m_groundTime = 0;
   m_lastSurface = 0;
   m_surface = 0;
-  VCALL46(this, 3);
+  VirtualStop();
 }
 
 void BikeSound::Stop() {
@@ -150,7 +147,7 @@ void BikeSoundB::Setup() {
   m_voices[1] = -1;
   m_voices[2] = -1;
   m_voices[3] = -1;
-  VCALL46(this, 2);
+  VirtualReset();
 }
 
 void BikeSoundB::Reset() {
@@ -159,7 +156,7 @@ void BikeSoundB::Reset() {
   m_24 = 0;
   m_rumbleTime = 0;
   m_rumbleOn = 0;
-  VCALL46(this, 3);
+  VirtualStop();
 }
 
 void BikeSoundB::Stop() {
@@ -395,7 +392,7 @@ void BikeSoundA::Setup() {
 
 void BikeSoundA::Reset() {
   BikeSound::Reset();
-  VCALL46(this, 3);
+  VirtualStop();
 }
 
 void BikeSoundA::Stop() {
@@ -762,7 +759,6 @@ extern "C" {
 extern int gSfxTwoPlayerPans;
 extern short D_800D2EC4[];
 extern s8 D_800C8388;
-#define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
 }
 
 // The sine and cosine tables' lookups (a 12-bit angle)
@@ -780,45 +776,28 @@ char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
-// The vtables' entries: the methods by their
-// symbols (a table can't take a method's address as a function)
-void BikeSoundSetup(BikeSound *s) asm("Setup__9BikeSound");
-void BikeSoundReset(BikeSound *s) asm("Reset__9BikeSound");
-void BikeSoundStop(BikeSound *s) asm("Stop__9BikeSound");
-void BikeSoundUpdate(BikeSound *s,
-                     RaceEntry *b) asm("Update__9BikeSoundP9RaceEntry");
-void BikeSoundASetup(BikeSoundA *s) asm("Setup__10BikeSoundA");
-void BikeSoundAReset(BikeSoundA *s) asm("Reset__10BikeSoundA");
-void BikeSoundAStop(BikeSoundA *s) asm("Stop__10BikeSoundA");
-void BikeSoundAUpdate(BikeSoundA *s,
-                      RaceEntry *b) asm("Update__10BikeSoundAP9RaceEntry");
-void BikeSoundBSetup(BikeSoundB *s) asm("Setup__10BikeSoundB");
-void BikeSoundBReset(BikeSoundB *s) asm("Reset__10BikeSoundB");
-void BikeSoundBStop(BikeSoundB *s) asm("Stop__10BikeSoundB");
-void BikeSoundBUpdate(BikeSoundB *s,
-                      RaceEntry *b) asm("Update__10BikeSoundBP9RaceEntry");
-
+// The vtables' entries: the methods (non-virtual: see bikesound.h)
 // clang-format off
 VtEntry gBikeSoundAVtable[5] = {
     {0, 0, 0},
-    VT_FUNC(BikeSoundASetup),
-    VT_FUNC(BikeSoundAReset),
-    VT_FUNC(BikeSoundAStop),
-    VT_FUNC(BikeSoundAUpdate),
+    VT_FUNC(&BikeSoundA::Setup),
+    VT_FUNC(&BikeSoundA::Reset),
+    VT_FUNC(&BikeSoundA::Stop),
+    VT_FUNC(&BikeSoundA::Update),
 };
 VtEntry gBikeSoundBVtable[5] = {
     {0, 0, 0},
-    VT_FUNC(BikeSoundBSetup),
-    VT_FUNC(BikeSoundBReset),
-    VT_FUNC(BikeSoundBStop),
-    VT_FUNC(BikeSoundBUpdate),
+    VT_FUNC(&BikeSoundB::Setup),
+    VT_FUNC(&BikeSoundB::Reset),
+    VT_FUNC(&BikeSoundB::Stop),
+    VT_FUNC(&BikeSoundB::Update),
 };
 VtEntry gBikeSoundVtable[5] = {
     {0, 0, 0},
-    VT_FUNC(BikeSoundSetup),
-    VT_FUNC(BikeSoundReset),
-    VT_FUNC(BikeSoundStop),
-    VT_FUNC(BikeSoundUpdate),
+    VT_FUNC(&BikeSound::Setup),
+    VT_FUNC(&BikeSound::Reset),
+    VT_FUNC(&BikeSound::Stop),
+    VT_FUNC(&BikeSound::Update),
 };
 // clang-format on
 
@@ -985,14 +964,16 @@ void SfxStopRace(void) {
   u32 i;
 
   for (i = 0; i < 5; i++) {
-    (ENTS47 + i)->Reset();
+    (((BikeSounds *)&gBikeSoundsSmall) + i)->Reset();
   }
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i) { ENTS47[i].Setup(); }
+void SfxBikeSetup(int i) { ((BikeSounds *)&gBikeSoundsSmall)[i].Setup(); }
 
-void SfxBikeReset(int i, RaceEntry *x) { ENTS47[i].Reset(); }
+void SfxBikeReset(int i, RaceEntry *x) {
+  ((BikeSounds *)&gBikeSoundsSmall)[i].Reset();
+}
 
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   int v = 0x40;
@@ -1005,9 +986,9 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     SfxBikeReset(i, x);
   }
   if (d <= 0x95FFF && !D_800C8388) {
-    ENTS47[i].Update(x);
+    ((BikeSounds *)&gBikeSoundsSmall)[i].Update(x);
   } else {
-    ENTS47[i].Stop();
+    ((BikeSounds *)&gBikeSoundsSmall)[i].Stop();
   }
 }
 
@@ -1102,7 +1083,7 @@ void SfxStaticInit(void) {
     SndWorldInit(w);
   }
   if (++gBikeSoundsUsers == 1) {
-    e = ENTS47;
+    e = ((BikeSounds *)&gBikeSoundsSmall);
     i = 4;
     do {
       e->m_a.Init();

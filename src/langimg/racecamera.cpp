@@ -30,12 +30,6 @@
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
 
-extern "C" {
-// An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its
-// base, motobase.h's MotoBase)
-#define BIKE30(e) ((CobjetMotoHumain *)(e)->m_bike)
-}
-
 // What the code from CModuleMr3::SetPlayerEntry to CModuleMr3::CameraMode9 (the
 // old chunk_29's tail) declares
 
@@ -45,9 +39,6 @@ void MatRotationYV(Matrix *m, Matrix *s) __asm__("MatRotationY");
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-// An entry's two flag bytes at 0x188 (m_crashStart, m_crashing) as one, as
-// the old chunk_29 reads them
-#define FLAGS188_29(e) (*(u16 *)&(e)->m_crashStart)
 extern int *gCamViewDistances;
 extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
@@ -131,7 +122,7 @@ void CModuleMr3::CameraPrevView(int i) {
     if (k >= 0) {
       b = &r->m_entries[k];
     }
-    if (!FLAGS188_29(b)) {
+    if (!b->Crashed()) {
       Camera *p = m_cameras[i];
 
       if (--p->m_viewKind < 0) {
@@ -239,21 +230,21 @@ void CModuleMr3::CamerasUpdate() {
 void CModuleMr3::CameraModeFromBike(int i, RaceEntry *b) {
   if (b->m_cockpitView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
-        b->m_controls->m_rearView && !FLAGS188_29(b)) {
+        b->m_controls->m_rearView && !b->Crashed()) {
       m_camMode[i] = 9;
     } else {
       m_camMode[i] = 7;
     }
   } else if (b->m_eyeView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
-        b->m_controls->m_rearView && !FLAGS188_29(b)) {
+        b->m_controls->m_rearView && !b->Crashed()) {
       m_camMode[i] = 9;
     } else {
       m_camMode[i] = 8;
     }
   } else if (((b->m_flags << 26) >> 27) == 1) {
     if (b->m_controls) {
-      if (b->m_controls->m_rearView && !FLAGS188_29(b)) {
+      if (b->m_controls->m_rearView && !b->Crashed()) {
         m_camMode[i] = 9;
       } else {
         m_camMode[i] = 1;
@@ -650,7 +641,7 @@ void CModuleMr3::CameraMode8(int i) {
   Camera *c;
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
-    m = BIKE30(b);
+    m = b->RiderBike();
   }
   c = m_cameras[i];
   if (m) {
@@ -702,7 +693,6 @@ extern int D_800CB2F0;
 }
 
 // v kept between lo and hi
-#define CLAMP30(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 
 // Matched in group D80b (76 aligned to 0): the eye block's matrix through
 // one-call inlines (Rot30, Apply30b) so its address is built fresh at each
@@ -744,7 +734,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
   RaceEntry *bk;
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
-    m = BIKE30(b);
+    m = b->RiderBike();
   }
   mb = m;
   bk = RaceGetEntry(o->m_race, o->m_playerEntry[i]);
@@ -972,7 +962,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           // the original keeps both. The empty asms (on different lines)
           // differ, so the tails no longer match
           {
-            int t = CLAMP30(k, -150, 200);
+            int t = CLAMP(k, -150, 200);
 
             KEEP_LIVE(t);
             k = t;
@@ -980,7 +970,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         } else if (kind != 0) {
           k = slope * 160 / 4096;
           {
-            int t = CLAMP30(k, -100, 200);
+            int t = CLAMP(k, -100, 200);
 
             KEEP_LIVE(t);
             k = t;
@@ -1015,7 +1005,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           k /= 4;
         }
         c->m_slopeDist = h + k;
-        c->m_slopeDist = CLAMP30(c->m_slopeDist, 0, 0x1000);
+        c->m_slopeDist = CLAMP(c->m_slopeDist, 0, 0x1000);
         d = c->m_slopeDist - c->m_offset.vz;
         fw = mb->m_baseVelocity;
         VecMulToK(&t, 8, &dir);
@@ -1196,7 +1186,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
 
             *p104 += *p128;
             e = c->m_pos;
-            if (CameraKeepClear(&D_800CB2F0, c, BIKE30(bk)->m_bodyColl)) {
+            if (CameraKeepClear(&D_800CB2F0, c, bk->RiderBike()->m_bodyColl)) {
               Vector3 dd, r, q, p;
               // The three addresses set before the first call (the original's
               // $s1, $s2, $s0): block locals that keep p128 off $s0-$s2, so it
@@ -1206,9 +1196,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
               Vector3 *pq;
 
               VecSubToV(&dd, pF8, &e);
-              dd.vx = CLAMP30(dd.vx, -0x800, 0x800);
-              dd.vy = CLAMP30(dd.vy, -0x800, 0x800);
-              dd.vz = CLAMP30(dd.vz, -0x800, 0x800);
+              dd.vx = CLAMP(dd.vx, -0x800, 0x800);
+              dd.vy = CLAMP(dd.vy, -0x800, 0x800);
+              dd.vz = CLAMP(dd.vz, -0x800, 0x800);
               pp = &p;
               pr = &r;
               pq = &q;
@@ -1281,7 +1271,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
   RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
-    m = BIKE30(b);
+    m = b->RiderBike();
   }
   if (m) {
     Camera *p = o->m_cameras[i];
@@ -1415,7 +1405,7 @@ void CModuleMr3::CameraPath(int i) {
   RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
-    m = BIKE30(b);
+    m = b->RiderBike();
   }
   if (m) {
     TrackCam *p = m_trackCam;

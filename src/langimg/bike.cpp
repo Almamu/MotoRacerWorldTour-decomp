@@ -259,8 +259,6 @@ void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
                         int shift) __asm__("VecCrossShiftCall");
 }
 
-#define IABS(x) ((x) < 0 ? -(x) : (x))
-
 // chunk_15's CobjetMotoHumain::SetFrameTime: the speed and its fractions
 static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
   b->m_frameMs = v;
@@ -942,14 +940,14 @@ void CobjetMotoHumain::YawFromHeading() {
   d = (a - m_yaw) >> 4;
   lim = 0x3243; // in a local: the original compares with it in a register (slt,
                 // not slti)
-  if (IABS(d) > lim) {
+  if (ABS(d) > lim) {
     if (d > 0) {
       d -= 0x6486;
     } else if (d < 0) {
       d += 0x6486;
     }
   }
-  if (IABS(d) >= 0x41) {
+  if (ABS(d) >= 0x41) {
     m_yaw = a;
     m_lastYaw = a;
   }
@@ -1123,8 +1121,6 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 // VecSubTo (a - b) as this file's original saw it: returning nothing (with
 // vecmath.h's pointer return, HitWall's and Move's registers change)
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-
-#define IABS(x) ((x) < 0 ? -(x) : (x))
 
 /* Copies a vector, read first */
 
@@ -1401,7 +1397,7 @@ void CobjetMotoHumain::ImpactSpin(Vector3 *dir, int turn) {
       v.SetLength64(12);
     }
     s = VecDotShift(&m_heading, &v, 26);
-    if (IABS(s) < 400) {
+    if (ABS(s) < 400) {
       if (s > 0) {
         s = 400;
       } else {
@@ -1411,7 +1407,7 @@ void CobjetMotoHumain::ImpactSpin(Vector3 *dir, int turn) {
     if (dir && VecCrossYShift(&m_heading, &m_velocity, 26) > 0) {
       s = -s;
     }
-    if (IABS(m_spin) < IABS(s)) {
+    if (ABS(m_spin) < ABS(s)) {
       m_spin = s;
     }
     m_spinTime = 1000;
@@ -2029,8 +2025,6 @@ extern int gTextBuf_la __asm__("gTextBuf"); // the text shown, declared small:
                                             // its address built at each use
 }
 
-#define IABS(x) ((x) < 0 ? -(x) : (x))
-
 /* Copies a vector, read first */
 
 /* The automatic gearbox: the engine speed asked for from the motion (clamped
@@ -2625,7 +2619,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
           m_drive -= m_drive / 2 * ((u32)m_sinceHit - 2000) / 2000;
         }
       } else if (m_motorKind == 1 && m_brakeSlide) {
-        m_drive = (IABS(m_slide) + 0x1000) * m_drive / 4096;
+        m_drive = (ABS(m_slide) + 0x1000) * m_drive / 4096;
       }
       if (m_state->m_onGround) {
         Vector3 n;
@@ -2681,7 +2675,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
     int lo = 0;
     int hi = 0x1000;
 
-    if (IABS(d) < 0xCC) {
+    if (ABS(d) < 0xCC) {
       if (c < r) {
         d = 0xCC;
         hi = r;
@@ -2824,8 +2818,6 @@ void CobjetMotoHumain::AirDrag() {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-13-langimg-chunk12.md). */
 
-#define IABS(x) ((x) < 0 ? -(x) : (x))
-
 /* The slipstream: b behind o (ahead along o's heading, within its width)
  * builds up m_slipstream, which lowers the air's drag
  * (CobjetMotoHumain::AirDrag); checked the other way round too, once. */
@@ -2866,8 +2858,6 @@ void CobjetMotoHumain::Slipstream(CobjetMotoHumain *o, int again) {
  * (docs/matching/issue-13-langimg-chunk12.md). It was built with -fno-gcse; it
  * matches with the bike file's flags since two of its reads of the motor are
  * written as the original's (below). */
-
-#define IABS(x) ((x) < 0 ? -(x) : (x))
 
 /* The bike's drag on the ground: the rolling resistance and the slip's
  * (0x308), and the grip's (0x300) by the motor's kind, from the ends at
@@ -3055,8 +3045,6 @@ done:
 /* chunk_12 from CobjetMotoHumain::StepAfterHeading (0x8002A260) on
  * (docs/matching/issue-13-langimg-chunk12.md).
  */
-
-#define IABS(x) ((x) < 0 ? -(x) : (x))
 
 void CobjetMotoHumain::StepAfterHeading() {}
 
@@ -5107,30 +5095,16 @@ void CobjetMotoHumain::AccelPitch() {
 }
 
 /* After the file's data: a word nothing reads, then CobjetMotoHumain's vtable
- * (0x800C4D5C), whose constructor and destructor are chunk_09's: chunk_09 to
- * chunk_14 look like one file, its vtable at the end. */
-// Its entries, the methods by their symbols (a table can't take a method's
-// address as a function): its destructor and MotoBase's Bounce
-void MotoHumainDtorVt(CobjetMotoHumain *o, int f) asm("_._16CobjetMotoHumain");
-void MotoBaseBounceVt09(MotoBase *o, Vector3 n,
-                        int k) asm("Bounce__8MotoBaseG7Vector3i");
-
+ * (GCC's) (0x800C4D5C), whose constructor and destructor are chunk_09's:
+ * chunk_09 to chunk_14 look like one file, its vtable at the end. */
 extern "C" {
 int D_800C4D5C = 0;
 }
-VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
-    VT_NONE,
-    VT_FUNC(MotoHumainDtorVt),
-    VT_FUNC(MotoBaseBounceVt09),
-};
 
 /* The old chunk_15 (docs/source_files.md) */
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-16-langimg-chunk15.md). */
-
-// Radians in 4.12 to the game's angle units
-#define ANG15(x) (((x) << 12) / 0x6488)
 
 // MULSHIFT with its result written into d (the same instructions, the
 // same constraints): MULSHIFT_TO15(p, p, ...) gives the early-clobber output
@@ -5633,7 +5607,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
     int p =
         (m_motor->m_rearPoseTravel - g) * m_motor->m_rearPoseScale / 4096 >> 5;
 
-    p = ANG15(p);
+    p = (p << 12) / 0x6488;
     if (draw) {
       SVECTOR s;
 
@@ -5654,7 +5628,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
         ro = m_motor->m_maxSteer;
       }
     }
-    ro = ANG15(ro);
+    ro = (ro << 12) / 0x6488;
     if (draw) {
       SVECTOR s;
 
@@ -5671,7 +5645,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   if (draw) {
     SVECTOR s;
 
-    SVecSet(&s, ANG15(m_rearWheelAngle), 0, 0);
+    SVecSet(&s, (m_rearWheelAngle << 12) / 0x6488, 0, 0);
     r->m_anim.m_chans[23].m_angles = s;
   }
   if (m_nextState->m_frontDown) {
@@ -5691,7 +5665,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   if (draw) {
     SVECTOR s;
 
-    SVecSet(&s, ANG15(m_frontWheelAngle), 0, 0);
+    SVecSet(&s, (m_frontWheelAngle << 12) / 0x6488, 0, 0);
     r->m_anim.m_chans[24].m_angles = s;
   }
 }
@@ -5953,10 +5927,6 @@ static inline void LinkCopy(RacePos *d, RacePos *s) {
   d->m_placed = s->m_placed;
 }
 
-// A byte field read signed (lb), as the original's
-#define S8(f) (*(s8 *)&(f))
-#define CLAMP16(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
-
 /* Matched over groups 2o to D41c (docs/matching/issue-17-langimg-chunk16.md):
  * the motor read through b->m_motor at every use, its m_130 read again for
  * the blend's divisor (z2), u set in each arm's body (so PRE keeps the
@@ -5992,13 +5962,13 @@ void CobjetMotoHumain::Turn() {
     int g;
 
     dot >>= 5;
-    g = CLAMP16(dot, 0, 0x1000);
+    g = CLAMP(dot, 0, 0x1000);
     w.MulFix(g);
   }
   if (m_motorKind == 1) {
     m_dragScale = 0x1000;
   } else if (m_throttleHeld) {
-    if (m_motorKind != 0 && S8(m_boostSlide)) {
+    if (m_motorKind != 0 && m_boostSlide) {
       m_dragScale = dot / 2;
     } else {
       m_dragScale = 0;
@@ -6006,7 +5976,7 @@ void CobjetMotoHumain::Turn() {
   } else {
     m_dragScale = 0x1000 - dot * 2;
   }
-  m_dragScale = CLAMP16(m_dragScale, 0, 0x1000);
+  m_dragScale = CLAMP(m_dragScale, 0, 0x1000);
   VecShrTo(&v, &h, 8);
   w += v;
   w.vy = 0;
@@ -6046,7 +6016,7 @@ void CobjetMotoHumain::Turn() {
   f = q * m_frameMs / 1000;
   e = Wobble();
   a = 0;
-  if (S8(m_wheelspin)) {
+  if (m_wheelspin) {
     a = 0x1000 - (m_throttleTime << 12) / 4000;
     if (m_state->m_00 & 4) {
       a = -a;
@@ -6054,7 +6024,7 @@ void CobjetMotoHumain::Turn() {
     a = MULSHIFT(a, m_motor->m_steerScale, 12);
   }
   c = 0;
-  if (S8(m_sideSlopeOn) && m_motorKind == 2) {
+  if (m_sideSlopeOn && m_motorKind == 2) {
     c = MULSHIFT(m_sideSlope * 0xB33 / 4096, m_motor->m_steerScale, 12);
   }
   force = (m_steer + e + a + c) * f;
@@ -6062,7 +6032,7 @@ void CobjetMotoHumain::Turn() {
     force = MULSHIFT(force, sc, 12);
   }
 
-  if (S8(m_highside)) {
+  if (m_highside) {
     if (m_speed >= 0x1000) {
       Vector3 *q,
           *s; // &p50 and &p70 in registers before the calls, as the original's
@@ -6147,7 +6117,7 @@ void CobjetMotoHumain::Turn() {
     int k = VecDotShift(&w, u, 26) >> 14;
     int g;
 
-    k = CLAMP16(k, -0x1000, 0x1000);
+    k = CLAMP(k, -0x1000, 0x1000);
     g = (0x1000 - k) / 2;
     if (m_motor->m_usesSetup && m_motorKind == 2) {
       int n = m_motor->m_config.m_setups[m_motor->m_setup].m_tyres;
@@ -6157,11 +6127,11 @@ void CobjetMotoHumain::Turn() {
       } else if (n == 0) {
         g = g * 0x1666 / 4096;
       }
-      g = CLAMP16(g, 0, 0x1000);
+      g = CLAMP(g, 0, 0x1000);
     }
     if (m_motorKind == 1 && !m_brakeSlide) {
       g *= 3;
-      g = CLAMP16(g, 0, 0x266);
+      g = CLAMP(g, 0, 0x266);
     }
     if (m_motorKind == 0 && m_speed < 0xA000) {
       g = g * m_speed / 40960;
@@ -6184,7 +6154,7 @@ void CobjetMotoHumain::Turn() {
           dd = 32;
         }
         m_moveScale = o + dd;
-        m_moveScale = CLAMP16(m_moveScale, 0, 0x1000);
+        m_moveScale = CLAMP(m_moveScale, 0, 0x1000);
         if (m_moveScale < lim) {
           m_moveScale = lim;
         }
@@ -6198,7 +6168,7 @@ void CobjetMotoHumain::Turn() {
             dd = 8;
           }
           m_moveScale = o + dd;
-          m_moveScale = CLAMP16(m_moveScale, 0, lim);
+          m_moveScale = CLAMP(m_moveScale, 0, lim);
         } else {
           m_moveScale = lim;
         }
@@ -6236,10 +6206,10 @@ void CobjetMotoHumain::Turn() {
 
     if (z <= 0) {
       sc = r * 2;
-      sc = CLAMP16(sc, m_motor->m_turnGripLo, m_motor->m_turnGripHi);
+      sc = CLAMP(sc, m_motor->m_turnGripLo, m_motor->m_turnGripHi);
       if (m_tyreGrip) {
         sc += -m_tyreGrip * 61 / 4096;
-        sc = CLAMP16(sc, 0, 0xFD7);
+        sc = CLAMP(sc, 0, 0xFD7);
       }
     } else {
       int hi = m_motor->m_turnGripHi;
@@ -6249,7 +6219,7 @@ void CobjetMotoHumain::Turn() {
 
       if (m_tyreGrip) {
         hi += -m_tyreGrip * 61 / 4096;
-        hi = CLAMP16(hi, 0, 0xFD7);
+        hi = CLAMP(hi, 0, 0xFD7);
       }
       if (r < z) {
         sc = lo + (hi - lo) * k / 4096 * t / z2;
@@ -6275,7 +6245,7 @@ void CobjetMotoHumain::Turn() {
     p60.vy = 0;
     p60.vz = -v.vx;
     k = VecDotShift(&p60, &w, 26) >> 10;
-    k = CLAMP16(k, -0x3333, 0x3333);
+    k = CLAMP(k, -0x3333, 0x3333);
     if (m_motor->m_yawDamp) {
       k = MULSHIFT(k, 0x1000 - m_motor->m_yawDamp, 12);
     }
@@ -6296,10 +6266,10 @@ void CobjetMotoHumain::Turn() {
     p60.vz = -m_turnDir.vx;
     k = VecDotShift(&w, &p60, 26) >> 14;
     rr = r;
-    rr = CLAMP16(rr, 0x333, 0xF33);
+    rr = CLAMP(rr, 0x333, 0xF33);
     z = m_motor->m_leanSlowScale * (0x1000 - rr) / 4096 + 0x1000;
     k = MULSHIFT(k, z, 12);
-    k = CLAMP16(k, -0x1000, 0x1000);
+    k = CLAMP(k, -0x1000, 0x1000);
     if (m_motorKind == 0 && drift) {
       k = MULSHIFT(k, 0x1000 - drift / 2, 12);
     }
@@ -6313,13 +6283,13 @@ void CobjetMotoHumain::Turn() {
     if (m_motorKind == 1 && m_speed < 0x10000) {
       y = (m_lean + y) / 2;
     }
-    if (S8(m_highside)) {
+    if (m_highside) {
       y = m_lean - m_lean / (11 - m_highsideFrame);
     }
     if (m_motorKind == 0 && m_speed < 0xA000) {
       y = y * m_speed / 40960;
     }
-    y = CLAMP16(y, -m_motor->m_maxLean, m_motor->m_maxLean);
+    y = CLAMP(y, -m_motor->m_maxLean, m_motor->m_maxLean);
     if (m_motor->m_flags & 1) {
       m_leanKickEase.Step(m_frameMs);
       m_lean = y;
@@ -6339,7 +6309,7 @@ void CobjetMotoHumain::Turn() {
     p70 >>= 14;
     dl = VecDotShift(&w, &p70, 26);
     m_slide = dl;
-    if (m_motorKind == 0 && !S8(m_highside) && m_speed > 0xA000 &&
+    if (m_motorKind == 0 && !m_highside && m_speed > 0xA000 &&
         abs(dl) >= 0x99A) {
       m_entry->m_crashAsk = -4;
     }
@@ -6354,12 +6324,12 @@ void CobjetMotoHumain::Turn() {
       dl = dl * (0x1000 - (m_spinTime << 12) / 1000) / 4096;
     }
     if ((m_motor->m_flags & 1) && m_leanState != 0 && m_leanState != 3) {
-      dl = CLAMP16(dl, -0x80, 0x80);
+      dl = CLAMP(dl, -0x80, 0x80);
     }
     dl <<= 4;
     m_yaw += dl;
     o = (m_steer << 12) / m_motor->m_steerScale;
-    o = CLAMP16(o, -0x1000, 0x1000);
+    o = CLAMP(o, -0x1000, 0x1000);
     {
       int z = 0x1000 - m_speed / 30;
 
@@ -6380,7 +6350,7 @@ void CobjetMotoHumain::Turn() {
         n *= 2;
       }
       o += n;
-      o = CLAMP16(o, -0x1000, 0x1000);
+      o = CLAMP(o, -0x1000, 0x1000);
     }
     m_steerAngle = (m_steerAngle + m_motor->m_maxSteer * o / 4096) / 2;
   }
@@ -6388,7 +6358,7 @@ void CobjetMotoHumain::Turn() {
 
 /* The clamps are nested ?:s (the power into its own variable, the low end
  * of hi through hi, the motor's bound compared as hi > bound), the three
- * flag bytes read through S8() and the targets stored in each arm (one
+ * flag bytes read signed (s8 fields) and the targets stored in each arm (one
  * store after cross-jumping). Every arm reads the motor through b->m_motor
  * each time, with no local: GCSE's PRE then keeps the copies the original
  * makes in the m_16C tests' delay slots, and in arm 1 the copy reads 0x13C
@@ -6532,12 +6502,12 @@ int CobjetMotoHumain::Drift() {
         m_boostSlideTime = 0;
       }
     } else if (!m_boost) {
-      if (S8(m_boostSlide)) {
+      if (m_boostSlide) {
         m_highside = 1;
       }
       m_boostSlide = 0;
     }
-    if (S8(m_boostSlide)) {
+    if (m_boostSlide) {
       m_boostSlideTime += m_frameMs;
       if (m_boostSlideTime >= 0x1C3) {
         m_boostSlide = 0;
@@ -6550,7 +6520,7 @@ int CobjetMotoHumain::Drift() {
       if (m_speed > 0x400 && m_boost && abs(m_lean) >= 0x334) {
         m_boostSlide = 1;
       } else if (!(m_state->m_00 & 0x80) || !m_throttleHeld) {
-        if (S8(m_boostSlide)) {
+        if (m_boostSlide) {
           m_boostSlide = 0;
         }
       }
@@ -6571,7 +6541,7 @@ int CobjetMotoHumain::Drift() {
       m_spin) {
     f = 1;
   }
-  if (m_randomDrift || (*(u32 *)&m_boostSlide & 0xFFFFFF) || S8(m_wheelspin)) {
+  if (m_randomDrift || (*(u32 *)&m_boostSlide & 0xFFFFFF) || m_wheelspin) {
     f = 1;
   }
   m_drifting = 0;
