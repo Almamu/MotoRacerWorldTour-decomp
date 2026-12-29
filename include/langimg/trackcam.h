@@ -38,7 +38,7 @@ struct TrackCam {
   short m_yawMax;   // 0x6A: and the two it swings between
   short m_yawMin;
   short m_lensMax; // 0x6E: the lens's angle at most
-  short m_70;
+  short m_70;      // no use as a field (only its place in the struct)
   short m_rollMin, m_rollMax; // 0x72: mode 2's roll at each end
   short m_either; // 0x76: in front of either plane will do (else both)
 };

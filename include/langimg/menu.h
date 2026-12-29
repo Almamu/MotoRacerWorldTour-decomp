@@ -23,15 +23,15 @@ struct WidgetControl {
     int m_forward[2];  // type 5: the widget list ([0]) and its group ([1])
                        // pressed too
     struct {
-      int m_value; // the colour
-      short m_10h;
+      int m_value;  // the colour
+      short m_10h;  // no use as a field (only its place in the struct)
       short m_page; // 0x12: its colour page
     } m_col;        // type 1
     struct {
       s8 m_lo;
       s8 m_hi;
-      s8 m_0E;
-      s8 m_0F;
+      s8 m_0E;          // no use as a field (only its place in the struct)
+      s8 m_0F;          // no use as a field (only its place in the struct)
       int m_row;        // the widget group
       int m_wrap;       // 0x14: 0 wraps round, 1 and 2 stop at the ends
       Script *m_script; // 0x18: its value at the start
@@ -45,8 +45,8 @@ struct WidgetControl {
   s8 m_own;           // 0x30: the index is the widget's own (its m_04[0])
   s8 m_scrollIsIndex; // m_scroll is the index
   s8 m_backwards;     // the last step was backwards
-  u8 m_33;
-  Script *m_init; // 0x34: its index, at the start
+  u8 m_33;            // no use as a field (only its place in the struct)
+  Script *m_init;     // 0x34: its index, at the start
 };
 
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
@@ -78,8 +78,8 @@ struct WidgetWord {
 struct WidgetPage : Widget {
   char m_page[0x20]; // 0x48
   s8 m_suffix;       // 0x68: the current page's caller's "_suffix" appended
-  u8 m_69;
-  s8 m_replace; // 0x6A: the current page replaced in the history
+  u8 m_69;           // no use as a field (only its place in the struct)
+  s8 m_replace;      // 0x6A: the current page replaced in the history
 };
 // Action 1: widget group m_48's value set (docs/formats/sdf.md)
 struct WidgetSet : Widget {

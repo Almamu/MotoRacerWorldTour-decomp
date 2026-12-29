@@ -40,7 +40,7 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 extern "C" {
 
 extern int gMr3MotoXItem[];                // "n_motoX"
-extern int D_800CB400;                     // a table of ints, declared small
+extern int gPicAspects;                    // a table of ints, declared small
 extern int gRaceFont0[];                   // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int gDbTexts;
@@ -63,7 +63,7 @@ extern "C" {
 // An 11-byte name ("n_curmotoX", gMr3CurMotoXItem, copied as a block): only
 // this file copies it so
 struct Name38 {
-  s8 m_00[11];
+  s8 m_00[11]; // only written, never read
 };
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
 // base)
@@ -249,7 +249,7 @@ void Mr3PlacesLayout(CModuleMr3 *o) {
     o->m_signY = 0x20;
   }
   for (i = 2; i >= 0; i--) {
-    (&D_800CB400)[i] = (o->m_pics[i].m_w << 12) / -o->m_pics[i].m_h;
+    (&gPicAspects)[i] = (o->m_pics[i].m_w << 12) / -o->m_pics[i].m_h;
   }
   if (o->m_race->m_mode == 2) {
     o->m_picTo.pad = t->m_innerH >> 1;
@@ -705,6 +705,6 @@ char gMr3CurMotoXItem[11] = "n_curmotoX";
 extern "C" {
 int gMr3SetupStaticUsers_def asm("gMr3SetupStaticUsers");
 int D_800CB3D0_def[0xC] asm("D_800CB3D0");
-int D_800CB400_def[2] asm("D_800CB400");
+int D_800CB400_def[2] asm("gPicAspects");
 int D_800CB408_def[2] asm("D_800CB408");
 }

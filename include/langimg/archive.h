@@ -25,8 +25,8 @@ struct Archive {
   u32 m_count;
   u16 m_flags;     // 8: the entries sorted by hash
   u16 m_entrySize; // 0: 0x30
-  int m_08;
-  int m_0C;
+  int m_08;        // only written, never read
+  int m_0C;        // no use as a field (only its place in the struct)
 };
 
 typedef void (*CdReadHook)(void *buf);

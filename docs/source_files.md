@@ -309,7 +309,7 @@ two chunks' functions joins them.
 
 Where two files' .sbss interleave (the sound engine's chunks), the object of
 the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once
-the files are cut: `D_800CB400`, which the file above reads (`Mr3ShowPlace`), is
+the files are cut: `gPicAspects`, which the file above reads (`Mr3ShowPlace`), is
 written by the next one's `Mr3PlacesLayout` and sits in its run.
 
 ### Parts built with other flags
@@ -346,7 +346,7 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `Mr3RaceInit`, ..., `Mr3Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `Mr3Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `D_800CB400`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
+| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `Mr3RaceInit`, ..., `Mr3Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `Mr3Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `gPicAspects`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
 | 0x8005DB70-0x80062E40 | the race: the bikes' set-up, replays, steps, tricks, crashes, `BikeDraw` | 0x800C6AE0-0x800C7644 (the colours to `"%s: %d PTS"`); .sbss 0x800CB410-0x800CB428 | ends with `AnimListsStaticInit` (static initializer, sentry `gAnimListsUsers`); the data was the old chunk_38, 39 and 40's (#1233) | racebikes |
 | 0x80062E40-0x80064340 | a bike model's base class (`MotoBaseInit`, its constructor; CobjetMotoHumain derives from it) | 0x800C7644-0x800C7684: the three speed tables (only `MotoBaseRevsFromSpeed` reads them) and the class's vtable | starts after the static initializer before; ends with `MatRotationSV_41`, a deferred inline called from 0x80063584 | motobase (was chunk_38's tail and chunk_41's head) |
 | 0x80064340-0x8006976C | the derived class (`MotoAiInit`): the model and its motion | 0x800C7684-0x800C769C: its vtable; .sbss 0x800CB428-0x800CB478 (race.h's words, read here) | ends with `MatRotationSV_44`, a deferred inline called from 0x80064428 and 0x80068F98; its vtable follows the base class's | motoai (was chunk_41's tail, chunk_42, chunk_43, chunk_44's head) |

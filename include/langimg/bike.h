@@ -137,7 +137,7 @@ struct CobjetMotoHumain : MotoBase {
   int m_steerEased; // m_steerAngle eased (m_barAngle from it)
   int m_pitchRate;  // with 0x404 and 0x408, zeroed as a vector
   int m_404;        // only cleared
-  int m_408;
+  int m_408;        // no use as a field (only its place in the struct)
   s8 m_holdStill; // braked to a stop (or placed): the brakes held on until the
                   // throttle
   s8 m_frontOnSurface1;     // the front on surface 1 (MotoBaseFrontSurface): no
@@ -177,10 +177,10 @@ struct CobjetMotoHumain : MotoBase {
   int m_leanExtra; // added to the lean in m_rz (chunk_08 crouches by it); only
                    // cleared here
   int m_448;       // m_448-m_450 and m_458: only cleared (MotoReset)
-  int m_44C;
-  int m_450;
-  int m_drifting; // m_drift's target is up (off road, a spin, a slide, ...)
-  int m_458;
+  int m_44C;       // only written, never read
+  int m_450;       // only written, never read
+  int m_drifting;  // m_drift's target is up (off road, a spin, a slide, ...)
+  int m_458;       // only written, never read
   Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
   int m_steerRate;
   int m_steer;

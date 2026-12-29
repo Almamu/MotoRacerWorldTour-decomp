@@ -400,7 +400,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
     case 0:
     case 2:
       p->m_left -= gTimerElapsed;
-      if (D_800CB410 || p->m_left < 0) {
+      if (gMr3IntroSkipped || p->m_left < 0) {
         done = 1;
       }
       break;

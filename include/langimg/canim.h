@@ -51,10 +51,10 @@ struct CanimPoly {
     u32 m_rgb[4];
     u8 m_rgbc[4][4];
   };
-  s8 m_tpage; // 0x18: the primitive's 0x12 (0x40: its texture page set again)
-  u8 m_19;
+  s8 m_tpage;   // 0x18: the primitive's 0x12 (0x40: its texture page set again)
+  u8 m_19;      // no use as a field (only its place in the struct)
   short m_clut; // 0x1A: the primitive's 0x0E
-  u32 m_1C[2];
+  u32 m_1C[2];  // no use as a field (only its place in the struct)
 };
 
 // CanimSide's key (0x18 bytes, CanimSideKeyInit): its polygons

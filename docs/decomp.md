@@ -540,7 +540,7 @@ A few globals no header declares yet are read by two or more files, each with
 the type its code matches with (an `int` where another reads an array, so
 `-G8` takes it for small data; a `u16` table another reads as `short`, which
 picks `lhu` or `lh`): `gRaceFont0`-`gRaceFont3`, `gProgressGauge`,
-`gAcosTable`, `gGameStateBits`, `D_800C9D40`, `D_800C89F8`, `gRndSplitLength`,
+`gAcosTable`, `gGameStateBits`, `D_800C9D40`, `gHudUnits`, `gRndSplitLength`,
 `gSeriesTable`, `gTrackTypes`, `gTrackShortNames`, `gGameChamps` and the
 menu pages' `gMotosPage`, `gMotos2Page`, `gLoadPage`, `gSavePage`. Each file's
 declaration is its view; one header type for each needs the readers' codegen

@@ -68,7 +68,7 @@ global (`gMr3SetupStaticUsers`).
 - **`RaceApplyOptions` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
   through a pointer to its destination taken first (`Set38 *d =
-  &D_800C71C4; *d = ...;`); assigned directly, the source's address came
+  &gP1DigitalHandlers; *d = ...;`); assigned directly, the source's address came
   first and the copy loop's registers were swapped.
 
 ## The functions

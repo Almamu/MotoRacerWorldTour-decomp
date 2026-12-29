@@ -181,7 +181,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - `GameSetup` (the game's state set up once) matches, from 12 off. The
   counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
   flags stored next (`gGameDemo = 0;` first, then `gGameBonus = -1;`) and
-  `D_800CBF20 = t;` last before the call. Stored straight from the call, the
+  `gCardPagesDisplay = t;` last before the call. Stored straight from the call, the
   last call's stack arguments were computed after the store and took `$v0`
   and `$v1` in another order; with the store last, `0x11` is loaded while
   `$v0` still holds the result, into `$a3`, as in the original.

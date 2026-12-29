@@ -226,8 +226,8 @@ struct Scene {
   ScriptVars m_vars;         // 0x74: its script's variables and functions
   void *m_images[10]; // 0x90: the buttons' images (m_image picks the OK one)
   void *m_font;       // 0xB8
-  int m_BC;
-  int *m_C0;
+  int m_BC;           // only written, never read
+  int *m_C0;          // only written, never read
   int m_buttonBand;   // 0xC4: a band drawn under the buttons
   int m_okX;          // 0xC8: the buttons' x's
   int m_backX;        // 0xCC

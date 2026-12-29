@@ -81,55 +81,55 @@ int ScriptEval(Script *s) {
   int k;
 
   for (i = 0; i < s->m_opCount; i++) {
-    if (s->m_00[i].m_04 != 0 && s->m_00[i].m_04 != 18) {
-      if (ents[n - 1].m_06 == 2) {
-        ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 1].m_00);
+    if (s->m_ops[i].m_op != 0 && s->m_ops[i].m_op != 18) {
+      if (ents[n - 1].m_kind == 2) {
+        ScriptSlot *sl = Slot67Of(s->m_vars, (int *)ents[n - 1].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
-      if ((u32)(s->m_00[i].m_04 - 2) >= 2 && ents[n - 2].m_06 == 2) {
-        ScriptSlot *sl = Slot67Of(s->m_0C, (int *)ents[n - 2].m_00);
+      if ((u32)(s->m_ops[i].m_op - 2) >= 2 && ents[n - 2].m_kind == 2) {
+        ScriptSlot *sl = Slot67Of(s->m_vars, (int *)ents[n - 2].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
     }
-    switch (s->m_00[i].m_04) {
+    switch (s->m_ops[i].m_op) {
     case 0:
-      switch (s->m_00[i].m_06) {
+      switch (s->m_ops[i].m_kind) {
       case 2:
-        v = *(int *)s->m_00[i].m_00;
+        v = *(int *)s->m_ops[i].m_value;
         break;
       case 3:
       case 4:
-        v = s->m_00[i].m_00;
+        v = s->m_ops[i].m_value;
         break;
       }
       vals[n] = v;
-      ents[n] = s->m_00[i];
+      ents[n] = s->m_ops[i];
       n++;
       break;
     case 17:
       vals[n - 1] = *(int *)vals[n - 1];
       break;
     case 1:
-      if (s->m_00[i].m_06 == 1) {
-        ScriptFn *f = (ScriptFn *)s->m_00[i].m_00;
+      if (s->m_ops[i].m_kind == 1) {
+        ScriptFn *f = (ScriptFn *)s->m_ops[i].m_value;
         int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
         int k;
 
-        vals[n - ((ScriptFn *)s->m_00[i].m_00)->m_argc] = r;
+        vals[n - ((ScriptFn *)s->m_ops[i].m_value)->m_argc] = r;
         k = n + 1;
-        n = k - ((ScriptFn *)s->m_00[i].m_00)->m_argc;
+        n = k - ((ScriptFn *)s->m_ops[i].m_value)->m_argc;
       }
       break;
     case 18:
-      k = ents[0].m_06;
+      k = ents[0].m_kind;
       if (k == 3) {
-        ents[0].m_00 = vals[n - 2];
+        ents[0].m_value = vals[n - 2];
       }
       t = k;
       if (t == 2) {
@@ -140,21 +140,21 @@ int ScriptEval(Script *s) {
         int x = vals[n - 1];
         ScriptSlot *sl;
 
-        ents[0].m_04 = 0;
-        switch (ents[0].m_06) {
+        ents[0].m_op = 0;
+        switch (ents[0].m_kind) {
         case 2:
         case 3:
-          *(int *)ents[0].m_00 = x;
+          *(int *)ents[0].m_value = x;
           break;
         case 4:
-          ents[0].m_00 = x;
+          ents[0].m_value = x;
           break;
         }
-        sl = Slot67Of(s->m_0C, (int *)ents[0].m_00);
+        sl = Slot67Of(s->m_vars, (int *)ents[0].m_value);
         if (sl) {
           sl->m_set = 1;
         }
-        return *(int *)ents[0].m_00;
+        return *(int *)ents[0].m_value;
       }
       s->m_error = 3;
       return 0;

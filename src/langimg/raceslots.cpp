@@ -144,7 +144,7 @@ extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCobjetHudClassName[], gCobjetCameraMotionClassName[],
     gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
-extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8,
+extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
     gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
@@ -277,7 +277,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
         a + 0x3E0,   a + 0x3E4,     a + 0x3E8,        &D_800C5E0C,
         &gSkidMarks, &gSceneSounds, &gVrmTableHashes, a + 0x378,
         a + 0x458,   a + 0x45C,     a + 0x84,         &gRacePanel,
-        &D_800C89F8, &D_800CBDB8,   &gHudLayouts,     &gRaceGap,
+        &gHudUnits,  &D_800CBDB8,   &gHudLayouts,     &gRaceGap,
         &gTrickMsg,  a + 0xC64,     a + 0x498,        a + 0xC60,
         a + 0x3EC,   a + 0x37C,     a + 0x3F4,        a + 0x390,
         a + 0x388,   a + 0x38C,     a + 0x398,        a + 0x460,

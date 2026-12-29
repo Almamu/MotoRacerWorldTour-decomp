@@ -13,13 +13,13 @@ extern "C" {
 // operation, the value's kind (1 a function, 2 a variable's address, 3 and
 // 4 a constant)
 struct ScriptOp {
-  int m_00;
-  u16 m_04;
-  u16 m_06;
+  int m_value;
+  u16 m_op;
+  u16 m_kind;
   ScriptOp() {
-    m_00 = 0;
-    m_04 = 0;
-    m_06 = 0;
+    m_value = 0;
+    m_op = 0;
+    m_kind = 0;
   }
   ~ScriptOp() {}
 };
@@ -47,10 +47,10 @@ struct ScriptVars {
 };
 // A script: its operations and variables
 struct Script {
-  ScriptOp *m_00;
+  ScriptOp *m_ops;
   int m_error;   // the error
   int m_opCount; // how many operations
-  ScriptVars *m_0C;
+  ScriptVars *m_vars;
 };
 
 // The value s's operations leave (s->m_04 set on an error)

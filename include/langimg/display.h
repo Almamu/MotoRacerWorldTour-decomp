@@ -38,7 +38,7 @@ struct ScreenList {
   int m_w, m_h;      // 0x10: the screens' size
   Screen **m_items;  // 0x18
   int m_screenCount; // how many m_24 holds
-  int m_20;
+  int m_20;          // only written, never read
   Screen *m_screens; // the screens themselves
   int m_layout;    // 0x28: the screens' layout (ScreenListSetLayout's mode), -1
                    // none
@@ -54,7 +54,7 @@ struct Display {
   int m_width, m_height; // DisplayBaseSetup's (the screens' size)
   int m_14, m_18;        // and its other two, never read
   int m_ready; // set up (DisplaySetup's result): drawn each frame (chunk_26)
-  int m_20;
+  int m_20;    // only written, never read
   int m_packetsSize;    // 0x24: a frame's
   u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
   int m_2C;             // allocated above this size (0x800)
@@ -69,10 +69,10 @@ struct Display {
   int m_front;  // 0x15C: drawing to the buffer shown (interlaced, over 256
                 // lines)
   int m_x, m_y; // 0x160: the screen's position
-  int m_168;
-  u8 m_bg[3]; // 0x16C: the background's colour
-  u8 m_16F;
-  int m_peak;             // 0x170: the most packets a frame built (bytes)
+  int m_168;    // only written, never read
+  u8 m_bg[3];   // 0x16C: the background's colour
+  u8 m_16F;     // no use as a field (only its place in the struct)
+  int m_peak;   // 0x170: the most packets a frame built (bytes)
   int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
   void *m_hookArg;        // 0x178
   int m_vsyncWait;        // DisplayFlip waits for m_wait frames
@@ -88,7 +88,7 @@ struct DisplayHolder {
   short m_w, m_h;     // 0x10: the display's size
   int m_used; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
   int m_opening; // 0x18: while DisplayHolderOpen runs
-  int m_1C;
+  int m_1C;      // only written, never read
 };
 
 // The holders, one slot (gDisplayTable)

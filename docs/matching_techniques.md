@@ -1048,7 +1048,7 @@ chunk_31's `D_800C66EC[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
 `gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`GameMenuFillResultPages`:
 102, 107, 167, 101 and 101 from 101; the two unchanged ones together, 101).
 Sizing the other way did not help either: chunk_28's `gTrackVis` as
-`int[4]` left `RaceSlotsLoad` at 4, chunk_27's `D_800C56B0`/`D_800C56CC`
+`int[4]` left `RaceSlotsLoad` at 4, chunk_27's `gCardIconClut`/`gCardIconFrame`
 with their sizes took `CModuleMenuStart` from 2 to 7, chunk_24's
 `gGameEntryOrder[5]` took `GameMenuFillResultPages` from 101 to 103, and
 chunk_17's `D_800CC2A8[]` (split in the original) took `CockpitDraw` from
@@ -4418,7 +4418,7 @@ D71d).
   (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
   `(&gGameEntryOrder)[n++]` (`Mr3StoreEntryOrder`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
-  *)&D_800CB400 + (i << 2))` (`Mr3ShowPlace`).
+  *)&gPicAspects + (i << 2))` (`Mr3ShowPlace`).
 - **Why the scalar declaration works: the object's size.** With split
   addresses, GCC splits the address of a global bigger than 8 bytes
   (`lui` into a temporary, `addiu` into the target, each free to move).
@@ -5376,7 +5376,7 @@ stores came out in the source's order once `o->m_DC = old;` came first.
 A block copy into a global whose destination address the original takes
 first (its `lui` in the test's delay slot, the destination in the lower
 register of the copy loop) goes through a pointer to the destination taken
-before the copy: `Set38 *d = &D_800C71C4; *d = pick->m_08;` (chunk_38's
+before the copy: `Set38 *d = &gP1DigitalHandlers; *d = pick->m_08;` (chunk_38's
 `RaceApplyOptions`). Assigned directly, GCC took the source's address first and
 the loop's two pointers came out swapped.
 
@@ -7467,12 +7467,12 @@ check (`fixed_scalar_and_varying_struct_p`) takes a scalar at a fixed
 address for one no store into a struct or array can reach, so the first
 scheduling pass moves its load freely around such stores; a struct
 field or array element of a global stays ordered with them. chunk_58's
-`StartLightsInit` read `extern short D_800C8BAC;` among stores into its
+`StartLightsInit` read `extern short gStartLightSteps;` among stores into its
 `Set58 *c`; the original's `lh` stays between the same stores, as an
 array element's does: an alias `extern short D_800C8BACa[1]
-asm("D_800C8BAC");` read as `[0]` (declared small, so still `%gp_rel`)
+asm("gStartLightSteps");` read as `[0]` (declared small, so still `%gp_rel`)
 matched it. Since group 5ab the only declaration is `extern short
-D_800C8BAC[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
+gStartLightSteps[1];` (the other reader indexes it from there), with no alias. The sign: a global's load where the stores around it would
 pin it, while ours drifts (or a store drifts above it). chunk_57's `TrickMsgPlace` the same
 (`gRaceFont1`, a pointer, loaded before the HUD's first store in the
 original: 32 to 26 aligned). The same rule keeps a scalar global's value in

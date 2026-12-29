@@ -29,7 +29,7 @@ char *strlwr(char *s);
 // A list of named items: an SDF's objects with their name at 4 (font.h's
 // KernTables)
 struct NameItem {
-  int m_00;
+  int m_00; // no use as a field (only its place in the struct)
   char m_name[1];
 };
 struct NameList {

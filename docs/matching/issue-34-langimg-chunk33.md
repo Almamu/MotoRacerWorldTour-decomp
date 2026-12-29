@@ -147,7 +147,7 @@ one at 0x1F800300). Notes:
 - `o->m_380 = o->m_380 && o->m_382;` gave the original's copy and test.
 
 `Mr3Message` matches with the image table indexed by hand, `*(int
-*)((u8 *)D_800C6804 + (r << 2))`: indexed, GCC built the object's
+*)((u8 *)gMr3MessageLines + (r << 2))`: indexed, GCC built the object's
 address (`o->m_310[i]`) before the table entry's and every register
 from there was one up (23 of 44 off).
 
@@ -226,7 +226,7 @@ a `goto` loop. The original indexes the table from `n` in each pass
   original sign-extends the 1-bit field (`negu`) before testing it;
   `!o->m_00a`, `== 0` and `(int)` casts fold it to the `andi`.
 - The speed's step stored and then added in two statements
-  (`D_800C6778[i] = (v & 0x1E00) >> 10; D_800C6770[i] += D_800C6778[i];`)
+  (`gSlipstreamStep[i] = (v & 0x1E00) >> 10; gSlipstreamFrame[i] += gSlipstreamStep[i];`)
   in place of the chained assignment in a `do { } while (0)` (30 to 13
   aligned): GCC adds the stored value without reloading it, as the
   original.

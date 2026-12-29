@@ -25,9 +25,9 @@ extern "C" {
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_41(void *o, short *v);
 
-extern short D_800C7644; // three tables of speeds, by kind
-extern short D_800C7650;
-extern short D_800C765C;
+extern short gRevsSpeedTables; // three tables of speeds, by kind
+extern short gRevsSpeedTable1;
+extern short gRevsSpeedTable2;
 extern int gMotoBaseVtable; // the vtable
 }
 
@@ -221,11 +221,11 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
   }
   i = 1;
   if (o->m_motorKind == 0) {
-    t = &D_800C7644;
+    t = &gRevsSpeedTables;
   } else if (o->m_motorKind == 1) {
-    t = &D_800C7650;
+    t = &gRevsSpeedTable1;
   } else {
-    t = &D_800C765C;
+    t = &gRevsSpeedTable2;
   }
   while (*t < v) {
     t++;
@@ -714,12 +714,12 @@ void MatRotationSV_41(void *o, short *v) {
 }
 
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
-short D_800C7644_def[6] __asm__("D_800C7644") = {0x07D7, 0x0999, 0x0B85,
-                                                 0x0D47, 0x0F33, 0x1000};
-short D_800C7650_def[6] __asm__("D_800C7650") = {0x0666, 0x0999, 0x0B85,
-                                                 0x0DEB, 0x1000, 0x0000};
-short D_800C765C_def[8] __asm__("D_800C765C") = {0x0666, 0x08CC, 0x0C00, 0x0EB8,
-                                                 0x1000, 0,      0,      0};
+short gRevsSpeedTables_def[6] __asm__("gRevsSpeedTables") = {
+    0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
+short gRevsSpeedTable1_def[6] __asm__("gRevsSpeedTable1") = {
+    0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
+short gRevsSpeedTable2_def[8] __asm__("gRevsSpeedTable2") = {
+    0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
 
 extern "C" {
 // clang-format off

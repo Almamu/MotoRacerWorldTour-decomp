@@ -80,8 +80,8 @@ struct WorldFaceTex {
 // The mesh's faces and their textures
 struct WorldFaceSet {
   u8 m_00[0x16];
-  u8 m_wide; // 1: each face has a colour word at 8 (12 bytes, not 8)
-  u8 m_17;
+  u8 m_wide;      // 1: each face has a colour word at 8 (12 bytes, not 8)
+  u8 m_17;        // no use as a field (only its place in the struct)
   u8 *m_faces;    // 0x18: the faces (WorldFace, 8 or 12 bytes each)
   u8 *m_textures; // 0x1C: the textures (WorldFaceTex), by the faces' offsets
 };
@@ -89,7 +89,7 @@ struct WorldFaceSet {
 // A row of the grid (World::m_rows'): its runs of cells (filled when
 // positive, empty when negative), how many, and its first cell's index
 struct WorldRow {
-  u8 m_00;
+  u8 m_00; // no use as a field (only its place in the struct)
   u8 m_n;
   u8 m_02[4];
   u16 m_base;

@@ -103,8 +103,8 @@ public:
 class CobjetCameraMotion : public Cobjet {
 public:
   int m_lensAngle; // the lens's angle (chunk_21 scales it by 326 / 4096)
-  int m_58;
-  int m_target; // 0x5C: the object it looks at (-1: none)
+  int m_58;        // no use as a field (only its place in the struct)
+  int m_target;    // 0x5C: the object it looks at (-1: none)
 };
 
 // A scene's light (0x58 bytes)
@@ -145,9 +145,9 @@ struct CobjetText {
   };
   char *m_letters; // 0x0C
   u8 m_which;      // 0x10: the letter typed
-  u8 m_11;
-  u8 m_letter; // 0x12
-  u8 m_13;
+  u8 m_11;         // only written, never read
+  u8 m_letter;     // 0x12
+  u8 m_13;         // only written, never read
 };
 
 // A text in a menu scene (0x5C bytes, its flags' 0x40): its colour and what it
@@ -183,9 +183,9 @@ struct ModelTable {
 // A list of objects (a scene's?)
 struct CobjetList {
   Cobjet **m_items;
-  int m_04;
+  int m_04; // no use as a field (only its place in the struct)
   int m_count;
-  int m_0C;
+  int m_0C;    // no use as a field (only its place in the struct)
   int m_drawn; // 0x10: how many were drawn this frame
 };
 

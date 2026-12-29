@@ -92,7 +92,7 @@ small globals.
   register first (`lui`/`addiu` into `$t3`), as the original. All three
   match that way, no `strcpy` needed.
 - **A table indexed by bytes** (chunk_37's case): `RacePanelSetUnits` reads
-  `*(int *)((u8 *)D_800C89F8 + (i << 2) + 8)`.
+  `*(int *)((u8 *)gHudUnits + (i << 2) + 8)`.
 
 ## Group C, more functions
 

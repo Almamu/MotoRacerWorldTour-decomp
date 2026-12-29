@@ -30,13 +30,13 @@ struct AnimPart {
   Vector3 m_pos;     // its position
   short m_angles[3]; // its angles
   u8 m_12[2];
-  u16 m_faceCount; // how many faces
-  u8 m_pointCount; // how many points
-  u8 m_17;
-  u16 m_pointCounts; // how many points: in threes (low byte), then one at a
-                     // time
-  u8 m_pointTriples; // how many points, in threes
-  u8 m_1B;
+  u16 m_faceCount;    // how many faces
+  u8 m_pointCount;    // how many points
+  u8 m_17;            // no use as a field (only its place in the struct)
+  u16 m_pointCounts;  // how many points: in threes (low byte), then one at a
+                      // time
+  u8 m_pointTriples;  // how many points, in threes
+  u8 m_1B;            // no use as a field (only its place in the struct)
   short m_firstPoint; // the first point
   short
       m_firstProj; // the first point projected (8 bytes each, from 0x1F800000)
@@ -109,7 +109,7 @@ typedef void (Anim::*AnimDraw)(MATRIX *m);
 // An animation: its channels, posing a model
 struct Anim {
   s8 m_count; // how many channels
-  u8 m_01;
+  u8 m_01;    // no use as a field (only its place in the struct)
   u16 m_mask; // the channels' mask (chunk_38 sets the pass being drawn)
   AnimModel *m_model;
   AnimChannel *m_chans;
@@ -117,12 +117,12 @@ struct Anim {
   Vector3 m_pos;     // its position
   SVECTOR m_angles;  // its angles
   short m_depthBias; // the depth's bias
-  u8 m_26;
-  s8 m_clutAdd; // added to the CLUTs' high bytes
-  u32 m_color;  // the colour
+  u8 m_26;           // no use as a field (only its place in the struct)
+  s8 m_clutAdd;      // added to the CLUTs' high bytes
+  u32 m_color;       // the colour
   AnimDraw m_draw;
-  s8 m_twoPass; // drawn twice (chunk_38's BikeDraw), the first pass mask 1
-  u8 m_35;
+  s8 m_twoPass;  // drawn twice (chunk_38's BikeDraw), the first pass mask 1
+  u8 m_35;       // no use as a field (only its place in the struct)
   short m_drawn; // how many faces were drawn
 
   // The draw functions as the methods they are, for pointers to them
@@ -149,7 +149,7 @@ struct AnimBox {
 // 32 bytes per channel, from AnimUseScratchMatrices's new[] (its empty
 // constructor is the original's: new[] then counts the elements)
 struct AnimScratchMatrix {
-  int m_00[8];
+  int m_00[8]; // no use as a field (only its place in the struct)
   AnimScratchMatrix() {}
 };
 // The channels' matrices, kept while they point to the scratch ones

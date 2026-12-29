@@ -42,8 +42,8 @@ struct MotoBase {
   u8 m_landVolume;    // a landing's volume (MotoLanding, by the takeoff slope);
                       // chunk_46 only clears it
   u8 m_5F;            // m_5F and m_60: only cleared, and m_5F copied to m_60
-  u8 m_60;
-  s8 m_justPlaced; // just put back or placed (chunk_38): its collision
+  u8 m_60;            // only written, never read
+  s8 m_justPlaced;    // just put back or placed (chunk_38): its collision
                    // positions placed again before the walls' test; cleared by
                    // MotoBasePlaceColl
   u8 m_pad62[0x2];
@@ -212,16 +212,16 @@ struct MotoAi : MotoBase {
   Vector3 m_318;
   int m_floorY;      // the floor's height
   Vector3 m_floorUp; // and its normal
-  int m_334; // 700 or 350 by the race's category (MotoAiSetup); never read
-  int m_338;
-  int m_accelNow;   // the acceleration at its speed (MotoAiAccel)
+  int m_334;      // 700 or 350 by the race's category (MotoAiSetup); never read
+  int m_338;      // only written, never read
+  int m_accelNow; // the acceleration at its speed (MotoAiAccel)
   int m_slopeAccel; // the slope's, eased (MotoAiSlope)
-  int m_344;
+  int m_344;        // only written, never read
   int m_laneOffset; // its racing line's offset across, eased
   int m_takeoff;    // it just left the floor: its flight is set from the
                     // velocity history (MotoAiTurn)
   int m_350;
-  int m_354;
+  int m_354;          // only written, never read
   int m_justLanded;   // it landed this frame
   short m_landFrames; // frames left blending m_landDir into its aim
   short m_hitFrames;  // frames left of a hit's slow pitch (25)

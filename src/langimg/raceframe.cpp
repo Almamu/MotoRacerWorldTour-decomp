@@ -41,18 +41,20 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
 extern "C" {
 
-extern int D_800C6804[];
+extern int gMr3MessageLines[];
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
     gSlipstreamImage3; // four images
-extern int D_800C6770[2];
-extern short D_800C6778[2];
+extern int gSlipstreamFrame[2];
+extern short gSlipstreamStep[2];
 extern int D_800C677C[1][2]; // where the images go (declared small: its address
                              // built in one register)
 /* The start of this chunk's .data (0x800C6770), after chunk_32's word: the two
  * flashes' timers and steps, where the images go, the four images and a table
  * nothing reads by name */
-int D_800C6770[2] = {0, 0};
-short D_800C6778[2] = {0, 0};
+// By player: the slipstream sprites' frame (in 4ths, to 16) and its step by the
+// strength
+int gSlipstreamFrame[2] = {0, 0};
+short gSlipstreamStep[2] = {0, 0};
 int D_800C677C_def[8] asm("D_800C677C") = {15, 0, 11, 6, 6, 9, 0, 13};
 int gSlipstreamImage0 = 0;
 int gSlipstreamImage1 = 0;
@@ -182,16 +184,16 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
       int *p;
       int x;
       int y;
-      D_800C6778[i] = (v & 0x1E00) >> 10;
-      D_800C6770[i] += D_800C6778[i];
-      if (D_800C6770[i] >= 0x10) {
-        D_800C6770[i] = 0;
+      gSlipstreamStep[i] = (v & 0x1E00) >> 10;
+      gSlipstreamFrame[i] += gSlipstreamStep[i];
+      if (gSlipstreamFrame[i] >= 0x10) {
+        gSlipstreamFrame[i] = 0;
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
       scr = gScreen;
-      n = D_800C6770[i] >> 2;
+      n = gSlipstreamFrame[i] >> 2;
       imgs = &gSlipstreamImage0;
       p = imgs + n;
       x = scr->m_right;
@@ -203,8 +205,8 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i) {
         SpriteDraw((VrmTexture *)*p--, 0, x + tx, y + ty);
       } while (--n >= 0);
     } else {
-      D_800C6770[i] = 0;
-      D_800C6778[i] = 0;
+      gSlipstreamFrame[i] = 0;
+      gSlipstreamStep[i] = 0;
     }
   }
 }
@@ -530,7 +532,8 @@ int Mr3Message(CModuleMr3 *o, char *a, int b, u32 i, int k, int c, int d) {
     c &= 0xFFFFFF;
     // The image's index scaled by hand: indexed, GCC built m_310's address
     // first.
-    r = Mr3MessageAdd(o, i, a, b, *(int *)((u8 *)D_800C6804 + (r << 2)), c, d);
+    r = Mr3MessageAdd(o, i, a, b, *(int *)((u8 *)gMr3MessageLines + (r << 2)),
+                      c, d);
   }
   return r;
 }
@@ -912,4 +915,4 @@ int Mr3EndCrashes(CModuleMr3 *o) {
 
 /* After the file's strings: the panel images Mr3MessageAdd is given, by
  * kind (0x800C6804) */
-int D_800C6804[5] = {0x10, 0x13, 0x12, 0x11, 0x14};
+int gMr3MessageLines[5] = {0x10, 0x13, 0x12, 0x11, 0x14};

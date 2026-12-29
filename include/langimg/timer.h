@@ -24,8 +24,8 @@ struct TimerTime {
 struct Timer {
   int m_last;    // the clock at the last frame (35 ms back after a restart)
   int m_runTime; // real time, not paused
-  int m_08;
-  int m_0C;
+  int m_08;      // only written, never read
+  int m_0C;      // only written, never read
   int m_prevGameTime;
   int m_gameTime; // the game's time: its frames' lengths added up
   int m_frameMs;  // this frame's length for the game (20 to 66, 0 paused)

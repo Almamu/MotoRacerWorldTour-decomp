@@ -27,7 +27,7 @@ struct CollPos;
 // CollPosMove keeps those), then the ground's normal under it
 struct CrashGround {
   CollFace *m_face;
-  int m_04;
+  int m_04; // only written, never read
   Vector3 m_pos;
   Vector3 m_normal; // 0x14: CollFaceHeight's
 };
@@ -48,7 +48,7 @@ struct CrashPoint {
 struct CrashBody {
   CrashPoint *m_points;  // its points
   s8 m_count;            // how many
-  u8 m_05;               // never used
+  u8 m_05;               // no use as a field (only its place in the struct)
   s8 m_lastTouching;     // how many touched last frame
   u8 m_still;            // moved under 1000 in the frame
   SVECTOR m_spin;        // its spin
@@ -89,7 +89,7 @@ struct CrashBody {
   s8 *m_nextTracks;
   s8 m_fall;        // the kind of fall
   s8 m_hit;         // set on a hit (chunk_17b): chunk_38 moves to the next step
-  u8 m_16E;         // never used
+  u8 m_16E;         // no use as a field (only its place in the struct)
   u8 m_touchSpeedY; // m_velocity.vy's low byte when more points touched (never
                     // read)
   u8 m_bounces;     // its landings on the ground

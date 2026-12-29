@@ -52,9 +52,9 @@ struct TrafficCar {
 
 // The pool and its racers (0x54 bytes)
 struct Traffic {
-  int m_dt;   // the frame's time (4.12 seconds)
-  int m_seed; // 0x04: the random seed
-  int m_08;
+  int m_dt;               // the frame's time (4.12 seconds)
+  int m_seed;             // 0x04: the random seed
+  int m_08;               // only written, never read
   int m_racerCount;       // 0x0C
   int m_pattern;          // 0x10: the pattern to spawn next (6: none chosen)
   RaceEntry *m_racers[5]; // 0x14
