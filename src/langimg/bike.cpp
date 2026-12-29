@@ -301,7 +301,6 @@ void Motor::GearTopSpeeds(int *out) {
  * redline (0xFF0 of it at most). The top speed is higher in a mode. */
 void Motor::SetUpshifts() {
   int top, i, x, prev, g;
-  int *p;
 
   if (m_gears < 2 || !m_ratio[0]) {
     return;
@@ -315,35 +314,24 @@ void Motor::SetUpshifts() {
   }
   prev = 0;
   g = 0;
-  x = 0;
-  if (x >= top) {
-    return;
-  }
-  /* Set after the first test: that's where the original spills it. */
-  p = m_upshift;
-  for (; x < top; x += 0x4CC) {
+  for (x = 0; x < top; prev = x, x += 0x4CC) {
     int w = SpeedToRpm(x, g);
     int found = 0;
     int at = 0;
 
     if (w >= 0x1000) {
       found = 1;
-      // A workaround: a do { } while (0) whose loop weight gives prev $s7 and
-      // top $fp, as the original (docs/decomp.md, "Steering that stays")
-      do {
-        at = prev;
-        if (SpeedToRpm(at, g) > 0xFF0) {
-          at = RpmToSpeed(0xFF0, g);
-        }
-      } while (0);
+      at = prev;
+      if (SpeedToRpm(at, g) > 0xFF0) {
+        at = RpmToSpeed(0xFF0, g);
+      }
     } else if (WheelForce(Torque(w), g) <
                WheelForce(Torque(SpeedToRpm(x, g + 1)), g + 1)) {
       found = 1;
       at = prev;
     }
-    prev = x;
     if (found) {
-      *p++ = at;
+      m_upshift[g] = at;
       if (++g >= m_gears - 1) {
         return;
       }

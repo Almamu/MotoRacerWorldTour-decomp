@@ -199,7 +199,6 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     Matrix m6;
     Vector3 d;
     Matrix id;
-    int c;
 
     *m_model.m_chans[3].m_mat = m_mats[0];
     *m_model.m_chans[5].m_mat = m_mats[1];
@@ -275,30 +274,26 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     ((Vector3 *)out.t)->MulFix(0x4000);
     id.Identity();
     a->PoseMatrices(&id);
+    // The model's colour by the ground, stored in each arm (jump2 merges the
+    // stores at the join, ahead of the table's address)
     if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
       int k = (CockpitBike(r))->RearSurface() & 7;
 
       switch (k) {
       case 7:
-        c = 0x6A797E;
+        m_model.m_color = 0x6A797E;
         break;
       case 6:
-        c = 0x346A7C;
+        m_model.m_color = 0x346A7C;
         break;
       default:
         goto grey;
       }
     } else {
     grey:
-      c = 0x808080;
+      m_model.m_color = 0x808080;
     }
-    m_model.m_color = c;
-    // A workaround: the table's store in a do { } while (0), a barrier that
-    // keeps the sprite's address (below) after the model's load, as the
-    // original (group D76)
-    do {
-      gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
-    } while (0);
+    gAnimDrawByKind[1] = &Anim::DrawKind1Lit;
     // The animation again, not a: the copy the original makes in $s0
     Anim *an = &m_model;
     m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
