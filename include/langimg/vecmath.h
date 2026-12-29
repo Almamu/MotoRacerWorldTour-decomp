@@ -149,6 +149,96 @@ inline void VecZero(Vector3 *v) {
 // v zeroed in one chained assignment (z stored first: not VecZero's code)
 inline void VecZeroR(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
+// m's translation set to v, its three fields read first
+inline void MatSetTrans(MATRIX *m, Vector3 *v) {
+  int x = v->vx;
+  int y = v->vy;
+  int z = v->vz;
+
+  m->t[0] = x;
+  m->t[1] = y;
+  m->t[2] = z;
+}
+
+// m's translation copied to d, its three words read first
+inline void VecFromTrans(Vector3 *d, MATRIX *m) {
+  int x = m->t[0];
+  int y = m->t[1];
+  int z = m->t[2];
+
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
+}
+
+// m set to the identity, each row from its diagonal out (the row's other two
+// and its translation in one chained assignment)
+inline void MatIdentity(MATRIX *m) {
+  m->m[0][0] = 0x1000;
+  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
+  m->m[1][1] = 0x1000;
+  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
+  m->m[2][2] = 0x1000;
+  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
+}
+
+// s copied to d, its eight words: three words, two,
+// then three at a time, each word its own variable (one reused for two words
+// gets other registers)
+inline void MatCopy(MATRIX *d, MATRIX *s) {
+  int *q = (int *)s;
+  int *p = (int *)d;
+  int x0 = q[0];
+  int x1 = q[1];
+  int x2 = q[2];
+  int x3, x4, x5, x6, x7;
+
+  p[0] = x0;
+  p[1] = x1;
+  p[2] = x2;
+  x3 = q[3];
+  x4 = q[4];
+  p[3] = x3;
+  p[4] = x4;
+  x5 = q[5];
+  x6 = q[6];
+  x7 = q[7];
+  p[5] = x5;
+  p[6] = x6;
+  p[7] = x7;
+}
+
+// m's translation as a vector
+inline Vector3 *MatTransVec(MATRIX *m) { return (Vector3 *)m->t; }
+
+// v turned by m into out, plus m's translation
+inline void VecTransform(MATRIX *m, Vector3 *v, Vector3 *out) {
+  VecRotate(m, v, out);
+  VecAdd(out, (Vector3 *)m->t);
+}
+
+// s's words as shorts in d, all three read first (PosFromVec's code, inlined)
+inline void SVecFromVec(SVECTOR *d, Vector3 *s) {
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
+
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
+}
+
+// s's shorts as words in d, all three read first
+inline void VecFromSVec(Vector3 *d, SVECTOR *s) {
+  int x = s->vx;
+  int y = s->vy;
+  int z = s->vz;
+
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
+}
+
 // v set to (x, y, z)
 inline void SVecSet(SVECTOR *v, int x, int y, int z) {
   v->vx = x;

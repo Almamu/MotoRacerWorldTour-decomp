@@ -269,41 +269,6 @@ static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
   b->m_dt2 = (b->m_frameMs << 13) / 1000;
 }
 
-static inline void SetTrans(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
-// A matrix copied three words, two, then three at a time, each word its own
-// variable (as chunk_43's MatCopy43: one reused gets other registers)
-static inline void MatCopy(MATRIX *d, MATRIX *s) {
-  int *q = (int *)s;
-  int *p = (int *)d;
-  int x0 = q[0];
-  int x1 = q[1];
-  int x2 = q[2];
-  int x3, x4, x5, x6, x7;
-
-  p[0] = x0;
-  p[1] = x1;
-  p[2] = x2;
-  x3 = q[3];
-  x4 = q[4];
-  p[3] = x3;
-  p[4] = x4;
-  x5 = q[5];
-  x6 = q[6];
-  x7 = q[7];
-  p[5] = x5;
-  p[6] = x6;
-  p[7] = x7;
-}
-
 static inline void FrameCopy(CollPos *d, CollPos *s) {
   d->m_face = s->m_face;
   d->m_lastFace = s->m_lastFace;
@@ -594,12 +559,6 @@ CobjetMotoHumain::~CobjetMotoHumain() {
 // A matrix's translation
 static inline long *MatTrans09(MATRIX *m) { return m->t; }
 
-// out = m * v, translation included
-static inline void Transform09(MATRIX *m, Vector3 *v, Vector3 *out) {
-  VecRotate(m, v, out);
-  VecAdd(out, (Vector3 *)m->t);
-}
-
 // A turn about y by ang into m (its translation cleared)
 static inline void RotY09(MATRIX *m, SVECTOR *r, int ang) {
   r->vx = 0;
@@ -655,7 +614,7 @@ void CobjetMotoHumain::MatrixFromAngles() {
     Vector3 w, u;
 
     VecSet(&u, 0, 0, 0x4000000);
-    Transform09(&m_mat, &u, &w);
+    VecTransform(&m_mat, &u, &w);
     VecCopyL(&m_heading, &w);
     VecCopyL(&m_forward, &m_heading);
     VecCopyL(&m_moveDir, &m_forward);
@@ -707,7 +666,7 @@ void CobjetMotoHumain::Place() {
   m_lastFrontColl.m_face = 0;
   m_lastRearColl.m_face = 0;
   MatCopy(m_matp, &m_mat);
-  SetTrans(m_matp, &m_pos);
+  MatSetTrans(m_matp, &m_pos);
 }
 
 // m_250 and m_24C cleared before the speed is set (tools/sweep.py swap): with
@@ -951,7 +910,7 @@ void CobjetMotoHumain::UpdateAngles() {
     SVecSet(&p.r, m_rx, m_ry, -m_rz);
     MatRotationV(&m, &p.r);
     VecZero(&p.t);
-    SetTrans(&m, &p.t);
+    MatSetTrans(&m, &p.t);
     MatColZ09(&m_heading, &m_mat);
     VecShl(&m_heading, 14);
     MatColZ09(&m_forward, &m);
@@ -5181,17 +5140,6 @@ VtEntry gMotoHumainVtable_def[3] __asm__("_vt.16CobjetMotoHumain") = {
 // Radians in 4.12 to the game's angle units
 #define ANG15(x) (((x) << 12) / 0x6488)
 
-// A matrix's translation set, all three loads first
-static inline void SetTrans_12c(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 // MULSHIFT with its result written into d (the same instructions, the
 // same constraints): MULSHIFT_TO15(p, p, ...) gives the early-clobber output
 // its input's pseudo, so reload moves it through a spill register and copies
@@ -5778,7 +5726,7 @@ void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
   VecCopyL(&m_state->m_pos, &v);
   VecCopyL(&m_pos, &m_state->m_pos);
   VecShr(&m_pos, 5);
-  SetTrans_12c(m_matp, &m_pos);
+  MatSetTrans(m_matp, &m_pos);
   ImpactSpin(0, 1);
   old -= Speed15(this);
   m_landed = 1;
@@ -6759,16 +6707,6 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
 /* The bike's object updated from its physics (bike.h;
  * docs/matching/issue-18-langimg-chunk17.md). */
 
-static inline void SetT17(MATRIX *m, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 // 2 pi is subtracted as sp * 2 in the first loop's body: the loop's own block
 // doesn't know sp, so the product is hoisted, then folded to 0x6486 in a
 // register (subu), and the angle is reloaded at the loop's top. The factor's
@@ -6897,7 +6835,7 @@ void CobjetMotoHumain::UpdateObject() {
   SVecSet(rp, m_rx, m_ry, -m_rz);
   MatRotationV(&m_mat, rp);
   *m_matp = m_mat;
-  SetT17(m_matp, &m_pos);
+  MatSetTrans(m_matp, &m_pos);
   UpdateVelocity();
 }
 

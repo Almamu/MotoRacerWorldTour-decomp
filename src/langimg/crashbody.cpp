@@ -130,36 +130,10 @@ void CrashBody::Step(int a) {
   Place();
 }
 
-static inline void VecFromS17(Vector3 *d, SVECTOR *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 static inline void ZeroT17(MATRIX *m) {
   m->t[0] = 0;
   m->t[1] = 0;
   m->t[2] = 0;
-}
-
-static inline void GetT17(Vector3 *d, MATRIX *m) {
-  int x = m->t[0];
-  int y = m->t[1];
-  int z = m->t[2];
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-// m applied to v, plus its translation
-static inline void Apply17(Vector3 *out, MATRIX *m, Vector3 *v) {
-  VecRotate(m, v, out);
-  VecAdd(out, (Vector3 *)m->t);
 }
 
 // The angles of m relative to n
@@ -173,21 +147,6 @@ static inline void Rel17(SVECTOR *out, MATRIX *a, MATRIX *b, MATRIX *m,
 }
 
 static inline void Flag17(AnimChannel *c) { c->m_flags |= 0x1000; }
-
-static inline void Identity17(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->t[0] = 0;
-  m->m[0][2] = 0;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->t[1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][0] = 0;
-  m->m[2][2] = 0x1000;
-  m->t[2] = 0;
-  m->m[2][1] = 0;
-  m->m[2][0] = 0;
-}
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
 void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
@@ -243,13 +202,13 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     Flag17(&s->m_chans[2]);
     s->m_twoPass = 1;
   }
-  Identity17(&m_channelMatrix);
+  MatIdentity(&m_channelMatrix);
   {
     int sign;
     int x, y;
     {
       Vector3 r, d, v;
-      VecFromS17(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
+      VecFromSVec(&v, (SVECTOR *)&bike->m_player.m_pose.m_positions[2]);
       VecShlTo(&d, &v, 12 - m_owner->m_anim.m_model->m_shift);
       sign = 0x1000;
       VecCopyL(&r, &d);
@@ -297,7 +256,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         v.vx = sign;
         v.vy = x;
         v.vz = y;
-        Apply17(&w, &m, &v);
+        VecTransform(&m, &v, &w);
         VecCopyL(&m_moveVelocity, &w);
       }
       if (bike->m_3DE) {
@@ -323,7 +282,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       {
         Vector3 t;
 
-        GetT17(&t, &m_matrix);
+        VecFromTrans(&t, &m_matrix);
         VecCopyL(&m_ground.m_pos, &t);
       }
       m_ground.m_face = ground->m_face;
@@ -963,21 +922,6 @@ extern s8
 extern s8 D_800C7601[];
 }
 
-static inline void VecFromS18(Vector3 *d, SVECTOR *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
-static inline void Apply18(Vector3 *out, MATRIX *m, Vector3 *v) {
-  VecRotate(m, v, out);
-  VecAdd(out, (Vector3 *)m->t);
-}
-
 static inline void Rot18(MATRIX *m, SVECTOR *v) {
   MatRotation(m, v->vx, v->vy, v->vz);
 }
@@ -1026,18 +970,6 @@ static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
   VecAdd(&o->m_riderPos, &a);
 }
 
-// m's translation set to v. Group D74: through the matrix's address, so the
-// stores are 0x14($s4).. off &o->m_riderMatrix (kept for the aim's Apply18), as
-// the original's; VecCopyL into m_riderMatrix.t keeps that address apart (a
-// spilled pointer, reloaded for the copy).
-static inline void SetT18(MATRIX *m, Vector3 *v) {
-  int x = v->vx, y = v->vy, z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
                          SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
                          Pose *r, MATRIX *m, Vector3 *pe) {
@@ -1069,10 +1001,10 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
   Vector3 *pg = &g;
   VecAddTo(pg, a, c);
   VecCopyL(e, pg);
-  Apply18(pg, m, e);
+  VecTransform(m, e, pg);
   VecAdd(pg, pf);
-  SetT18(&o->m_riderMatrix, pe);
-  Apply18(pos, &o->m_riderMatrix, &g);
+  MatSetTrans(&o->m_riderMatrix, pe);
+  VecTransform(&o->m_riderMatrix, &g, pos);
 }
 
 // |v| < k, branchless. A workaround: the field and the test pinned to $v1 and
@@ -1141,10 +1073,10 @@ void CrashBody::Move() {
     if (1) {
       Vector3 t, v, w;
 
-      VecFromS18(&v, (SVECTOR *)&r->m_positions[3]);
+      VecFromSVec(&v, (SVECTOR *)&r->m_positions[3]);
       VecShlToV(&t, &v, k);
       VecCopyL(&a, &t);
-      VecFromS18(&w, (SVECTOR *)&r->m_positions[2]);
+      VecFromSVec(&w, (SVECTOR *)&r->m_positions[2]);
       VecShlToV(&t, &w, k);
       VecCopyL(&b, &t);
       VecShlToV(&t, &m_owner->m_anim.m_chans[3].m_part->m_pos, k);
@@ -1326,7 +1258,7 @@ void CrashBody::Move() {
     m_moveVelocity.vz >>= 12;
   }
   m_speed = VecLength(sp);
-  SetT18(&m_riderMatrix, &m_riderPos);
+  MatSetTrans(&m_riderMatrix, &m_riderPos);
 }
 
 // The bodies of the inlines called above: their copies end the file

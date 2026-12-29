@@ -25,16 +25,6 @@
  * inlines; docs/matching/issue-65-langimg-chunk64.md) and what chunk_65 held:
  * one file, whose data the colours start (docs/source_files.md). */
 
-// The identity, rows from the diagonal out
-static inline void IdentMat64(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
 void Backdrop::Matrix(MATRIX *m) {
@@ -61,7 +51,7 @@ void Backdrop::Matrix(MATRIX *m) {
     int ty = v.vy;
     int tz = v.vz;
 
-    IdentMat64(m);
+    MatIdentity(m);
     m->t[0] = tx;
     m->t[1] = ty;
     m->t[2] = tz;

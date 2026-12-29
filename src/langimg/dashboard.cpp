@@ -1238,17 +1238,6 @@ static inline void ScaleY58(MATRIX *m, CameraLens *p) {
   m->t[1] = MULSHIFT(m->t[1], p->m_yScale, 12);
 }
 
-// A matrix's translation copied, all three read first
-static inline void VecCopyT58(Vector3 *d, MATRIX *m) {
-  int x = m->t[0];
-  int y = m->t[1];
-  int z = m->t[2];
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
 // Group X2: gMapDistanceShifts through a small one-element alias (73 -> 72
@@ -1313,7 +1302,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     MATRIX *pr2 = &r2;
 
     if (b->m_matp) {
-      VecCopyT58(&v, b->m_matp);
+      VecFromTrans(&v, b->m_matp);
       VecSub(pv, &c->m_pos);
       VecShr(pv, 5);
       dx = v.vx;
@@ -1873,24 +1862,6 @@ void Mr3Pic::Update() {
 // chunk_32's Cam32)
 extern "C" {}
 
-// The identity, in the order the original stores it (each row's diagonal and
-// translation first, then the other two from the right; group D43, 56 to 48
-// aligned)
-static inline void Ident58(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->t[0] = 0;
-  m->m[0][2] = 0;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->t[1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][0] = 0;
-  m->m[2][2] = 0x1000;
-  m->t[2] = 0;
-  m->m[2][1] = 0;
-  m->m[2][0] = 0;
-}
-
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
  * two lines of text. Matched in group D47 (the text's fields read in the
@@ -1918,7 +1889,7 @@ void Mr3Pic::Draw() {
   int x, y, tx, ty;
   u32 *d;
 
-  Ident58(&m);
+  MatIdentity(&m);
   m.m[2][2] = 0;
   x = m_box.vx + bx;
   y = m_box.vy + by;

@@ -37,17 +37,6 @@ static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
 static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
 
-// A vector's words as a short vector, all read before the stores
-static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A bump's strength (0x80: a hard one) as a volume
 static inline int Bump47(u8 h) {
   int v = h << 1;
@@ -264,7 +253,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
     {
       SVECTOR sv;
 
-      SVecFromL47(&sv, &m_angHist.m_diff2);
+      SVecFromVec(&sv, &m_angHist.m_diff2);
       f.m_angles = sv;
     }
     e = m_time - m_lastTime;

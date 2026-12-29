@@ -551,16 +551,6 @@ void Shadow::Place(Vector3 *p) {
   }
 }
 
-// A matrix's translation copied out
-static inline void TransOf56(Vector3 *d, MATRIX *m) {
-  int x = m->t[0];
-  int y = m->t[1];
-  int z = m->t[2];
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
 // r times m, with m's translation through it added to r's
 static inline void Mul56(MATRIX *r, MATRIX *m) {
   MATRIX q;
@@ -587,7 +577,7 @@ void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
   if (gRace->m_race->m_mode & 0xA8) {
     n = 2;
   }
-  TransOf56(&pos, m);
+  VecFromTrans(&pos, m);
   for (i = 0; i < n; i++) {
     seen |= m_visible[i];
     {

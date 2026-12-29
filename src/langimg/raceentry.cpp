@@ -23,17 +23,6 @@ extern short gBoxCornerChannels; // the channels at the box's corners (eight; a
                                  // scalar for its address in one register)
 }
 
-// A matrix's translation set, all three loads first
-static inline void SetTrans31(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 /* The race's tables reset. */
 void Race::ResetTimes() {
   int i;
