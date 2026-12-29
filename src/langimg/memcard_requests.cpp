@@ -210,13 +210,12 @@ extern "C" const char gCardDirPathFormat[]; // "%s%s"
 // workaround): as pseudos, CSE and combine compare the count's own register,
 // and sched1 moves the copy above the index's load (its boost for a pseudo set
 // once); without either pin or the OPAQUE, 12 to 16 instructions differ.
-#define DIR_MORE73()                                                           \
-  ({                                                                           \
-    register int i asm("$3") = gCardDirIndex[0];                               \
-    register int v asm("$2") = gCardDirCount[0];                               \
-    OPAQUE(v);                                                                 \
-    i != v;                                                                    \
-  })
+static inline int CardDirMore(void) {
+  register int i asm("$3") = gCardDirIndex[0];
+  register int v asm("$2") = gCardDirCount[0];
+  OPAQUE(v);
+  return i != v;
+}
 
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
  * files (only the game's when gCardGameOnly is set), counts the free space and
@@ -302,7 +301,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && DIR_MORE73()) {
+      if (r == 1 && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
@@ -323,7 +322,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && DIR_MORE73()) {
+      if (r == 1 && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
