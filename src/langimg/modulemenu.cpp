@@ -447,13 +447,12 @@ int CModuleMenu::Start(int *a) {
   MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
   TrackClassTable t = gNMotosByClass;
   {
-    int *pt = (int *)&t;
     int k;
 
     k = gTrackList->m_tracks[gGameTrack].m_class - 1;
     q->m_nMotos = -1;
     if ((u32)k < 3) {
-      q->m_nMotos = *(int *)((char *)pt + (k << 2));
+      q->m_nMotos = t.m_byClass[k];
     }
   }
   m_scene->BindScript();
