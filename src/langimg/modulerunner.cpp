@@ -228,7 +228,7 @@ int ModuleRunner::RunMessages() {
           }
           if (x) {
             if (x->Create(m->m_arg)) {
-              if (gModuleRunner.Add(x, m->m_subKind, -1, m->m_arg)) {
+              if (gMr3ModuleRunner.Add(x, m->m_subKind, -1, m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
                   x->m_00 = m->m_moduleFlags | 0x80;
                 } else {
@@ -282,8 +282,8 @@ int ModuleRunner::RunMessages() {
                   if (m_slots.m_passes[i] == pass) {
                     CModule *x = (CModule *)m_slots.m_modules[i];
 
-                    if (ok && gModuleRunner.Add(x, m_slots.m_passes[i], -1,
-                                                (int *)m_slots.m_args[i])) {
+                    if (ok && gMr3ModuleRunner.Add(x, m_slots.m_passes[i], -1,
+                                                   (int *)m_slots.m_args[i])) {
                       n++;
                       if (x->SetDisplay(*(int *)m_slots.m_args[i])) {
                         x->m_00 = m_slots.m_flags[i] | 0x80;
@@ -332,7 +332,7 @@ int ModuleRunner::RunMessages() {
 }
 
 extern "C" {
-extern u8 D_800CAE84; // cleared every frame, read nowhere
+extern u8 gModuleUnread; // cleared every frame, read nowhere
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out;
@@ -353,7 +353,7 @@ int ModuleRunner::Frame() {
   int more;
 
   gModuleAdding = 0;
-  D_800CAE84 = 0;
+  gModuleUnread = 0;
   for (i = 0; i < 1; i++) {
     if (gDisplayTable.m_items[i]) {
       gDisplayTable.m_items[i]->m_used = 0;
@@ -789,19 +789,20 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
 /* The module runner's .sbss (0x800CABC0-0x800CAE90; docs/data_map.md, ".bss"):
  * the file is built with -fconserve-space (the Makefile), so each is a common
  * symbol, the runner built by GCC's static initializer under its sentry
- * (__sngModuleRunner) and destroyed by its finalizer; psylink allocated them
- * in the order of the original's names (langimg.modulerunner_COMMS). 8 bytes
- * nothing reads follow the runner. The names other chunks read three of its
+ * (__sngMr3ModuleRunner) and destroyed by its finalizer; psylink allocated them
+ * in the order of their names (maspsx_plus.py, "Commons"). 8 bytes nothing
+ * reads follow the runner; gModuleUnread, cleared every frame, is read
+ * nowhere. The names other chunks read three of its
  * fields by (m_nextId, m_time, m_list) are second names, not separate globals:
  * the constructor and methods reach them through this (the constructor clears
  * this + 0x2A0, m_nextId). */
-ModuleRunner gModuleRunner;
+ModuleRunner gMr3ModuleRunner;
 extern "C" {
-int D_800CAE78[2];
+int gModuleUnusedPair[2];
 CModule *gModuleAdding;
-u8 D_800CAE84;
+u8 gModuleUnread;
 }
 __asm__(".globl gModuleNextId, gModuleTime, gModuleList");
-SECOND_NAME("gModuleNextId", "gModuleRunner + 0x2A0");
-SECOND_NAME("gModuleTime", "gModuleRunner + 0x2AC");
-SECOND_NAME("gModuleList", "gModuleRunner + 0x2B4");
+SECOND_NAME("gModuleNextId", "gMr3ModuleRunner + 0x2A0");
+SECOND_NAME("gModuleTime", "gMr3ModuleRunner + 0x2AC");
+SECOND_NAME("gModuleList", "gMr3ModuleRunner + 0x2B4");

@@ -595,7 +595,7 @@ int CModuleMr3::Frame() {
   if (!m_ended && !m_paused) {
     m_bikesStep = m_bikesState != 0;
     SPAD_STACK(0x1F800300);
-    gHud->Update(0);
+    gHudVisibleList->Update(0);
     SPAD_STACK_END();
     ((HudFeed *)m_feeds[0])->Update();
     if (m_feeds[1]) {

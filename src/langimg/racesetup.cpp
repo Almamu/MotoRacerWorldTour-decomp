@@ -212,7 +212,7 @@ void CModuleMr3::PlacesLayout() {
     m_signY = 0x20;
   }
   for (i = 2; i >= 0; i--) {
-    gPicAspects[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
+    gRacePicAspects[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
   }
   if (m_race->m_mode == 2) {
     m_picTo.pad = t->m_innerH >> 1;
@@ -312,34 +312,34 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   }
   if (m_race->m_settings->m_discipline == 5) {
     if (f) {
-      gCamViewDistances = gCamTrial2PDist;
+      gCameraViewDistances = gCamTrial2PDist;
       gCamViewHeights = gCamTrial2PHeights;
     } else {
-      gCamViewDistances = gCamTrialDist;
+      gCameraViewDistances = gCamTrialDist;
       gCamViewHeights = gCamTrialHeights;
     }
   } else if (m_race->m_settings->m_discipline == 6) {
     if (f) {
-      gCamViewDistances = gCamFree2PDist;
+      gCameraViewDistances = gCamFree2PDist;
       gCamViewHeights = gCamFree2PHeights;
     } else {
-      gCamViewDistances = gCamFreeDist;
+      gCameraViewDistances = gCamFreeDist;
       gCamViewHeights = gCamFreeHeights;
     }
   } else if ((u32)(m_race->m_trackKind - 5) < 2) {
     if (f) {
-      gCamViewDistances = gCamSpeed2PDist;
+      gCameraViewDistances = gCamSpeed2PDist;
       gCamViewHeights = gCamSpeedHeights;
     } else {
-      gCamViewDistances = gCamSpeedDist;
+      gCameraViewDistances = gCamSpeedDist;
       gCamViewHeights = gCamSpeedHeights;
     }
   } else {
     if (f) {
-      gCamViewDistances = gCamCross2PDist;
+      gCameraViewDistances = gCamCross2PDist;
       gCamViewHeights = gCamCrossHeights;
     } else {
-      gCamViewDistances = gCamCrossDist;
+      gCameraViewDistances = gCamCrossDist;
       gCamViewHeights = gCamCrossHeights;
     }
   }
@@ -347,7 +347,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
     Camera *p = m_cameras[i];
 
     p->SetMotion(m_race->m_settings->m_camMotion, gCamViewHeights,
-                 gCamViewDistances, 4);
+                 gCameraViewDistances, 4);
     m_focal = m_race->m_settings->m_focal;
     m_454 = m_race->m_settings->m_558;
     m_camPitch[i] = p->m_pitch;
@@ -449,10 +449,10 @@ int CModuleMr3::Start(int *args) {
   }
   m_replaying = 0;
   if (m_race->m_mode & 0x102) {
-    ((ReplayPath *)&gReplayPathPlayedSmall)->Alloc();
-    ((ReplayPath *)&gReplayPathPlayedSmall)->ClearWritten();
-    ((ReplayPath *)&gReplayPathRecordedSmall)->Alloc();
-    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
+    ((ReplayPath *)&gReplayPathPlaySmall)->Alloc();
+    ((ReplayPath *)&gReplayPathPlaySmall)->ClearWritten();
+    ((ReplayPath *)&gReplayPathRecordSmall)->Alloc();
+    ((ReplayPath *)&gReplayPathRecordSmall)->Clear();
   }
   m_race->SetupSeats(c);
   if (!m_track->HasGates()) {
@@ -641,12 +641,12 @@ int CModuleMr3::Start(int *args) {
 }
 
 /* The file's .sbss (0x800CB3C8-0x800CB410; docs/data_map.md, ".bss"), commons
- * in the original's order (the Makefile's racesetup_COMMS): gMr3Static's
+ * in psylink's order of their names (maspsx_plus.py, "Commons"): gMr3Static's
  * sentry, the object (0x30 bytes, on 8; built by GCC's static initializer),
  * the two scales CModuleMr3::PlacesLayout writes (CModuleMr3::ShowPlace, the
  * file before's, reads them), then 8 bytes nothing reads. */
 Mr3Static gMr3Static; // nothing reads it (#162)
 extern "C" {
-int gPicAspects[2];
-int D_800CB408[2];
+int gRacePicAspects[2];
+int gRaceSetupSpare[2];
 }

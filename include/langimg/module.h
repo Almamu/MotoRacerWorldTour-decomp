@@ -340,10 +340,10 @@ extern "C" {
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
 // known (chunk_68b defines them)
 extern int D_800CBE90, D_800CBE94;
-// gModuleRunner's m_nextId, m_time and m_list under names of their own
+// gMr3ModuleRunner's m_nextId, m_time and m_list under names of their own
 // (chunk_26 defines them)
 extern int gModuleNextId; // the next m_id
-// gModuleRunner's m_time, declared
+// gMr3ModuleRunner's m_time, declared
 // small (an int): CModule::Create reads it $gp-relative
 extern int gModuleTime;
 extern struct ModuleNode *gModuleList; // every named object
@@ -393,7 +393,7 @@ int GameMenuCompareTotals(const void *a, const void *b);
 // Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end
 void FrameEndHook(int a);
 
-// The modules' runner (chunks 25-26), gModuleRunner: the list of the modules
+// The modules' runner (chunks 25-26), gMr3ModuleRunner: the list of the modules
 // that run, sorted by their sub-kind, and the messages that make, start and
 // delete them. Each frame (ModuleRunner::Frame) it ticks, runs the messages,
 // stops the modules whose time is up, and calls the rest.
@@ -450,9 +450,10 @@ struct ModuleSlotsOwner {
   virtual int End() { return 1; }
 };
 
-// The race's slots owner (gRaceSlots, raceslots.cpp): Load the level loaded,
-// Start its memory and views set up, Stop the music and race sounds stopped,
-// End the views and VRM freed. The file's static initializer constructs it
+// The race's slots owner (gMr3ModuleSlots, raceslots.cpp): Load the level
+// loaded, Start its memory and views set up, Stop the music and race sounds
+// stopped, End the views and VRM freed. The file's static initializer
+// constructs it
 struct RaceSlots : ModuleSlotsOwner {
   int Load();
   int Start();
@@ -502,7 +503,7 @@ struct ModuleRunner {
 };
 
 extern "C" {
-extern ModuleRunner gModuleRunner;
+extern ModuleRunner gMr3ModuleRunner;
 extern CModule *gModuleAdding; // the module being added or run
 
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,

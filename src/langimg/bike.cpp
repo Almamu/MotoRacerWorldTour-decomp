@@ -1991,8 +1991,8 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
 extern "C" {
-extern int gTextBuf_la __asm__("gTextBuf"); // the text shown, declared small:
-                                            // its address built at each use
+extern int gTextBuf_la __asm__("gTextBuff"); // the text shown, declared small:
+                                             // its address built at each use
 }
 
 /* Copies a vector, read first */
@@ -4370,7 +4370,7 @@ void RaceEntry::ShowLandingSpeed(int v) {
       col = 0xFF;
       sign = '-';
     }
-    gTextBuf = sign;
+    gTextBuff = sign;
     n = SpeedInUnits(v);
     // km/h or mph, read through gGameStatePtr (as the original: a load, not a
     // la)
@@ -4378,16 +4378,16 @@ void RaceEntry::ShowLandingSpeed(int v) {
       if (n < 6) {
         return;
       }
-      sprintf(&gTextBuf + 1, "%d KMH", n);
+      sprintf(&gTextBuff + 1, "%d KMH", n);
     } else if (n >= 4) {
-      sprintf(&gTextBuf + 1, "%d MPH", n);
+      sprintf(&gTextBuff + 1, "%d MPH", n);
     }
     if (n >= 6) {
       HudText *t;
 
-      gHud->RemoveId(k + 1);
-      t = gHud->AddText(gRace->m_hudScreen[k], &gTextBuf, 0x800000, 0x38, col,
-                        k + 1);
+      gHudVisibleList->RemoveId(k + 1);
+      t = gHudVisibleList->AddText(gRace->m_hudScreen[k], &gTextBuff, 0x800000,
+                                   0x38, col, k + 1);
       if (t) {
         t->m_font = 18;
         t->m_align = 16;

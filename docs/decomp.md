@@ -380,7 +380,7 @@ byte. So a class's functions are written as its methods whatever its name
   destructor's calls to the members' and base's destructors (and an empty
   one's delete flag test).
   A static object built by its file's users' counter (`if (++users == 1)`:
-  `gTimer`, `gModuleRunner`, `gWorldViews`) is a plain definition (`Timer
+  `gTimer`, `gMr3ModuleRunner`, `gWorldViews`) is a plain definition (`Timer
   gTimer;`) in a file built with `-fconserve-space`: GCC makes it a common
   symbol and writes that counter itself, its sentry `__sn<name>` in the
   file's static initializer and finalizer (`_GLOBAL_.I.__5Timer`), as the
@@ -441,8 +441,8 @@ static initializer and finalizer are GCC's (`-fconserve-space`, the old
 `SfxStaticInit`/`SfxStaticFini`): `gSndWorld` (`SndWorld() { Init(); }`,
 `~SndWorld() { Quit(); }`, inline, with empty inline constructors for
 `SndEmitter` and `SndListener`: the two empty array loops, 63 and 1 down
-to -1), then `gBikeSounds`, five `BikeSounds`, each built under its sentry
-(`__sngSndWorld`, `__sngBikeSounds`), in the order the file defines them.
+to -1), then `gSfxMotoSounds`, five `BikeSounds`, each built under its sentry
+(`__sngSndWorld`, `__sngSfxMotoSounds`), in the order the file defines them.
 `SndWorld::Init` stays a plain method the constructor calls: its stores
 come before the listeners' `Init` calls, so it can't be that
 constructor's body.
@@ -461,7 +461,7 @@ the whole, and anim's loads change order, also at -G1024) and the particles (`gP
 raceplaces.cpp: `Particle`'s empty constructor gives the two loops of 100 of
 the old `Mr3StaticInit`, and particle.cpp's static initializer, which builds
 none, shows the object isn't defined there), the bike sounds' world and
-entries (`gSndWorld`, `gBikeSounds`, above) and the track camera's vectors
+entries (`gSndWorld`, `gSfxMotoSounds`, above) and the track camera's vectors
 (worldview_end.cpp: seven `TrackCamVector`s, Vector3 with an empty
 constructor, so its initializer is the seven sentries' counts, the old
 `WorldViewStaticInit`; their commons are 12 bytes aligned to 8, which is
@@ -480,10 +480,10 @@ Those still hand-written, and what was tried:
   by-value or NRV-function form, which adds a copy); the angles from a
   function returning by value fold the zero x the original reads back. The
   original likely had Vector3 and SVECTOR-like constructors.
-- modulerunner.cpp's `gModuleList` (gModuleRunner + 0x2B4, the runner's
+- modulerunner.cpp's `gModuleList` (gMr3ModuleRunner + 0x2B4, the runner's
   m_list): `ModuleRunner::Frame` reads it through `$gp`, which ASPSX did only
-  for a symbol it knew small: `gModuleRunner.m_list` there is a split
-  lui/lw (maspsx: gModuleRunner is 0x2B8 bytes), so the second name stays.
+  for a symbol it knew small: `gMr3ModuleRunner.m_list` there is a split
+  lui/lw (maspsx: gMr3ModuleRunner is 0x2B8 bytes), so the second name stays.
 - dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
   -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
   gDashboard. Tried: `HudContext()` and `Dashboard()` (Init from
@@ -492,7 +492,7 @@ Those still hand-written, and what was tried:
   without -fconserve-space: the original builds gHudContext first with
   gDashboard first in .sbss (as commons, -fconserve-space, each would get a
   sentry the original's initializer hasn't).
-- gamestate.cpp's `gTextBuf` keeps its definition under a name of its own:
+- gamestate.cpp's `gTextBuff` keeps its definition under a name of its own:
   font.h declares it a char (small, one `la` in its readers).
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
@@ -711,16 +711,16 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   the deferred inlines newest first: TrackMemBudget::Scale and Size (inline
   methods defined after their callers, so not inlined into them),
   ModuleSlotsOwner's four (End to Load), the class table's destructors.
-- **gRaceSlots** is a plain definition under `-fconserve-space` (#1568's
-  pattern; its sentry `__sngRaceSlots`), built with cc1 `-G1024` (each
+- **gMr3ModuleSlots** is a plain definition under `-fconserve-space` (#1568's
+  pattern; its sentry `__sngMr3ModuleSlots`), built with cc1 `-G1024` (each
   vtable address one `la`, the object's words stored through `$gp`).
   maspsx_plus writes a common named in `--small-externs` as small data
-  whatever its size (ASPSX's: the original stores gRaceSlots' words through
+  whatever its size (ASPSX's: the original stores gMr3ModuleSlots' words through
   `$gp`). The file's other uninitialized globals become commons too, which
   GCC writes in the order they're first declared and maspsx_plus in the
   reverse: the race's four argument words are plain definitions, declared
-  in mr3.h last word first (`gRaceArgsKind, gRaceArgsLaps, gRaceArgsMode,
-  gRaceArgs`) and Mr3LevelFileName's buffer after them, for the original's
+  in mr3.h last word first (`gRaceArgsCourseKind, gRaceArgsLaps, gRaceArgsMode,
+  gMr3RaceArgs`) and Mr3LevelFileName's buffer after them, for the original's
   order. As one Mr3RaceArgs (what the module is posted) the order comes out
   right too, but modulemenu.cpp, which posts its address, then takes it for
   a 16-byte object and splits the `la` (and `-G16` there changes
@@ -816,7 +816,7 @@ and the globals every drawing chunk shares) and `screen.h` (`Screen`, a view
 drawn to, with its lens, its set-up and deletion, and chunk_65's layout of its rectangle and depth) and `display.h` (chunks 51-52's display: its
 environments, packets, list of screens, flip and callbacks, and the holder
 that makes it, kept in `gDisplayTable`), `script.h` (chunk_67's script evaluator and the expressions it runs), `module.h` (the modules of chunks
-23-27: `CModule`, their base, chunk_24's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` (with its keys, `GameMenuKeys`) and `CModuleMenu`, their virtual functions as methods named by entry (`CModuleMenu::Frame`), and chunks 25-26's runner, `gModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes, and `gRace`, the one running), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `menupages.h` (chunks 69-71's menus' pages: the tables of code bound to the scene by name, and the card pages' task, `CardTask`) and `vecmath.h`
+23-27: `CModule`, their base, chunk_24's `CModuleKeep` on it and its methods, the game menu's and the menu's modules, `CModuleGameMenu` (with its keys, `GameMenuKeys`) and `CModuleMenu`, their virtual functions as methods named by entry (`CModuleMenu::Frame`), and chunks 25-26's runner, `gMr3ModuleRunner`), `mr3.h` (`CModuleMr3`, the race's module, which `race.h`'s sorting takes, and `gRace`, the one running), `scene.h` (the scene the modules show, the menus' "UI manager" of docs/formats/sdf.md: `Scene`, its pages, their rules, events and named lists, the code bound to it by name, and chunks 20-23's functions on them) and `menu.h` (chunks 18-21's widgets: `Widget` and its actions' subclasses, their controls, lists and groups) and `menupages.h` (chunks 69-71's menus' pages: the tables of code bound to the scene by name, and the card pages' task, `CardTask`) and `vecmath.h`
 (chunks 67-68's math library: division and square roots, matrices,
 quaternions, random numbers and the vectors' operators on `Vector3`,
 `MATRIX` and `SVECTOR`; a matrix's translation is passed as
@@ -834,7 +834,7 @@ player of its tracks are anim.h's, its two shadows shadow.h's) and `gamestate.h`
 tracks' records, the race's seats, mode, points and ranks) and `vrm.h` (chunk_65's texture bank, the .Vrm loaded: `VrmLoad`, its chunks, `VrmFindChunk`) and `plane.h` (chunk_65's planes, `Plane`, and a point's distance from them) and `world.h` (the level's ground, SDF root 6: `World`, the race module's `m_world`, its grid's cells, sectors, blocks and mesh; chunks 60b-61's `WorldView`, each player's view of its sectors, `gWorldViews`, and the pools it keeps them in, `NodePool`, `PiecePool`, `IdTable`) and `frustum.h` (chunks 05-06's view frustum: its
 planes on a camera's lens, culling and ground cells, and `gFrustum`) and `hud.h` (chunks
 44-45's HUD: its items, texts and sprites, placed on a screen and moved, the
-list of those shown, `gHud`, and the players' feeds of texts) and `sfx.h` (chunks
+list of those shown, `gHudVisibleList`, and the players' feeds of texts) and `sfx.h` (chunks
 45c-47's sounds on lib/sound: its world, `gSndWorld`, the banks loaded, sounds
 played and stopped, the volumes; and the engine's functions as the game calls
 them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (chunks
@@ -842,7 +842,7 @@ them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (ch
 `ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_65's bit stream: values of a
 few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
-46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSection::Walk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `Ease::Step`) and `rumble.h`
+46-47's bikes' sounds: `BikeSound` and its two kinds, `gSfxMotoSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSection::Walk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `Ease::Step`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `Rumble::Update`) and
 `racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `gTrackVis`) and `crashbody.h` (chunk_17b's crash body: `CrashBody`, the rider flying off as a rigid body of a few points, `CrashPoint`s, on its `RaceEntry`) and `canim.h` (canim.cpp's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`) and `picture.h` (chunk_58's pictures: `WorkBuf`, the work buffer they are decoded in, `PictureShow`, a BS picture through the MDEC into VRAM, and the texts in the language played, `gTexts`, `TextsGet`) and `music.h` (chunks 72d and 74c's music: lib/cdaudio's player wrapped, `CdMusicPlay`, `CdMusicStop`, `CdMusicUpdate`, and one track played, stopped and ended, `MusicPlay`, `MusicStop`, `MusicEnded`) and `motobase.h` (chunk_41's bikes' base class, `MotoBase`, a placeholder name, a `Cobjet`: the fields bike.h's `CobjetMotoHumain` and chunk_42's AI bike share, and that bike, `MotoAi`; their methods) and `envmap.h` (chunk_54c's environment map: `EnvMap`, a texture laid over a model, its UVs from the normals as seen from a light; the one drawn with, `gEnvMapIndex` to `gEnvMapModel`, its fields by names of their own, and `EnvMapSetMatrix`) and `rider.h` (chunk_08's rider: `RiderState`, the pose on the bike, `RiderState::AnimRide`, `RiderState::Reset`; the state is the race entry's from `m_3EC`) and `sprite.h` (chunk_51's sprites: a texture drawn aligned at a place, `SpriteDraw`, `SpriteDrawScaled`, in the mode, level and colour the `gSprite` globals set) and `faceanim.h` (chunk_38's texture animation of a model's faces: `FaceAnim`, frames in rows on the texture, `FaceAnimSetFrame`; the cockpit's digits and gauges) and `trackcam.h` (chunks 61-61b's track cameras: `TrackCam`, a camera set along the track with the zone it applies in, and `TrackCamSet`, CModuleMr3's list of them) and `mesh.h` (the models: `Model`, what gModels holds, its `ModelMesh` of points and faces and their `ModelCells`, made, freed and given their arrays by chunk_56's `ModelMesh::Init` to `ModelMesh::Part`, and the faces the drawers of chunks 52, 52a and 54c take) and `traffic.h` (chunk_48's Traffic mode: `Traffic`, the race module's pool of `TrafficCar`s, each on a script of steps along the lanes, spawned in patterns near the racers) and `shadow.h` (chunk_56's shadows: `Shadow`, a patch of four textured quads, a `ModelMesh` of `ShadowQuad`s, mesh.h's `MeshFace`, laid on the ground under a racer) and `controls.h` (chunk_38's players' controls: `BikeControls`, the buttons and axes the pad's handlers set and the ring of keys the button sequences follow, the handlers themselves, and the tables of them, `PadHandlers`, the options copy into the players' with `RaceApplyOptions`) and `racehud.h` (chunk_57's parts of the race HUD: `RaceGap`, the time gap to the next racer, `TrickMsg`, the tricks' messages, `HudLayout`, the layouts of `HudLabel`s picked by chunk_56's `HudLayoutFind` from `gHudLayouts`, and `HudContext`, what the HUD is drawn for). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
@@ -900,7 +900,7 @@ header (the older chunks still have many, each with its comment):
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers, as GCC's split address of the vtable gives CanimVertex's object one more insn of life (the tries under "The class table's copies") |
-| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
+| `replay.h` | `gReplayPathPlaySmall`, `gReplayPathRecordSmall` | `gReplayPathPlay` and `gReplayPathRecord` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
@@ -1146,7 +1146,7 @@ from growing; config/asm_count.txt holds main's.
     rewrite (docs/workflow.md).
 - **Second names into objects** (`SECOND_NAME`, `.globl`, `*Small` views):
   - gGameState's fields (gamestate.cpp), gTimer's (timer.cpp),
-    gModuleRunner's, gFrustum's, the HUD's and the dashboard's. The -G8
+    gMr3ModuleRunner's, gFrustum's, the HUD's and the dashboard's. The -G8
     readers in other files reach these words as small data (one `la` or
     `lw` through `$gp`). A field of the large object would be a split
     address in the reader.
@@ -1160,7 +1160,7 @@ from growing; config/asm_count.txt holds main's.
     declares the globals out of the file's order, or another file's header
     comes first, the definition takes a fresh name.
   - Storage for an object whose class has a constructor (gTimer,
-    gModuleRunner, gFrustum, gDisplayTable, the HUD's pools) is raw bytes
+    gMr3ModuleRunner, gFrustum, gDisplayTable, the HUD's pools) is raw bytes
     under its name. Defined as the class, GCC would write a static
     initializer the original doesn't have.
 - **Vtables** (`_vt.*`):

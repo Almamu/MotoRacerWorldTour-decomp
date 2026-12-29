@@ -215,11 +215,9 @@ struct Mr3RaceArgs {
   int m_kind; // the race's m_08 (RaceTrackKind's)
 };
 // The race's arguments the menu and race modules post (raceslots.cpp's .sbss,
-// a Mr3RaceArgs's words: gRaceArgs, its display, then the mode, laps and
-// kind), declared last word first: the file's commons come out in the reverse
-// of their first declarations (-fconserve-space; Mr3LevelFileName's buffer,
-// declared after them, comes first)
-extern "C" int gRaceArgsKind, gRaceArgsLaps, gRaceArgsMode, gRaceArgs;
+// a Mr3RaceArgs's words, posted by gMr3RaceArgs's address: gMr3RaceArgs the
+// display, then the race's mode, its laps and its course's kind)
+extern "C" int gMr3RaceArgs, gRaceArgsMode, gRaceArgsLaps, gRaceArgsCourseKind;
 
 // The level's demo header (its root 46, the module's m_demo; 0x134 bytes): the
 // settings and results of the race its demo replay was recorded in, put back
@@ -419,16 +417,16 @@ struct CModuleMr3 : CModuleKeep {
   // The players' cameras (chunk_30). Player i follows entry k
   // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind (0 to 5:
   // 1 the cockpit, 0 on the bike, 2 and up the chase views' distances
-  // gCamViewDistances and heights gCamViewHeights) set, stepped back or reset,
-  // and its pitch and yaw (m_camPitch, m_camYaw; m_410 written, never read),
-  // its point (m_camPointX-Z) and distance (m_camDistance) kept by player. Each
-  // frame (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate) the camera's
-  // mode (m_camMode) is chosen: from the bike (CModuleMr3::CameraModeFromBike:
-  // 9 when it can go on, 7 the cockpit, 8 on the bike, 1 following, 0 a body),
-  // 3 an object's, 5 the track's cameras; then its mode's update runs
-  // (Mr3CameraFollow is mode 1's, the rest are named by their mode, or for what
-  // they do: 2 a chase camera kept at its distance, 6 along the track camera's
-  // path, 4 about a point)
+  // gCameraViewDistances and heights gCamViewHeights) set, stepped back or
+  // reset, and its pitch and yaw (m_camPitch, m_camYaw; m_410 written, never
+  // read), its point (m_camPointX-Z) and distance (m_camDistance) kept by
+  // player. Each frame (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate)
+  // the camera's mode (m_camMode) is chosen: from the bike
+  // (CModuleMr3::CameraModeFromBike: 9 when it can go on, 7 the cockpit, 8 on
+  // the bike, 1 following, 0 a body), 3 an object's, 5 the track's cameras;
+  // then its mode's update runs (Mr3CameraFollow is mode 1's, the rest are
+  // named by their mode, or for what they do: 2 a chase camera kept at its
+  // distance, 6 along the track camera's path, 4 about a point)
   int SetPlayerEntry(int i, int k);
   void CamerasReset();
   void SetCameraAngles(int i, int pitch, int yaw, int c);
@@ -617,17 +615,17 @@ extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
 extern int gMr3IntroDone,
-    gMr3IntroSkipped; // gMr3IntroSkipped: a kind-4 replay's intro skipped (the
-                      // panels end)
-extern int gPicAspects[2]; // the pictures' aspects (w / -h)
+    gMr3IntroInterrupted;      // gMr3IntroInterrupted: a kind-4 replay's intro
+                               // skipped (the panels end)
+extern int gRacePicAspects[2]; // the pictures' aspects (w / -h)
 extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
-extern int *gCamViewHeights, *gCamViewDistances; // racecamera.cpp's
+extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
 // The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by
-// number, in gTextBuf. It takes Mr3LevelFileName's arguments (the mode and the
+// number, in gTextBuff. It takes Mr3LevelFileName's arguments (the mode and the
 // two players' flag) but reads only the number
 char *Mr3VrmFileName(int i, int mode, int twoPlayers);
 void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
@@ -635,10 +633,10 @@ void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 // The race launched (chunk_29): its settings from a save (chunk_37b's), from
 // the menu or for a demo; its game mode by the track (keep: the track kept as
 // the mode's own); its track, bike and laps chosen by the mode; its modules
-// posted (the race's and the game menu's, gRaceSlots their owner). RaceStart
-// chooses the track and posts them, returning what the last of those returned
-// (read by chunks 27 and 29). Back from a race, the two modules are deleted,
-// then the menu made or the next race started
+// posted (the race's and the game menu's, gMr3ModuleSlots their owner).
+// RaceStart chooses the track and posts them, returning what the last of those
+// returned (read by chunks 27 and 29). Back from a race, the two modules are
+// deleted, then the menu made or the next race started
 int RaceStart(void);
 int RaceSettingsFromMenu(void);
 // The race's settings put back from a demo's header: 0 without one
@@ -648,7 +646,7 @@ int DemoStart(int k);
 void GameModeForTrack(int k, int keep);
 int RaceChooseTrack(void);
 int RacePostModules(void);
-// The track's picture's file name (Data\Final\<name>.bs, in gTextBuf) and its
+// The track's picture's file name (Data\Final\<name>.bs, in gTextBuff) and its
 // records drawn (or, with a set, its picture shown)
 char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
@@ -665,7 +663,7 @@ extern s8 gWidescreen;
 // (CModuleMr3::SetupRace, chunk_37: the mode and laps, the cameras, the
 // buffers). The places' boxes (m_pics) show the first three riders' places as
 // they finish. m_replaying is set while a replay is played (m_replayInput its
-// recorder of the controls); the ghost is gReplayPathPlayed (replay.h).
+// recorder of the controls); the ghost is gReplayPathPlay (replay.h).
 struct CobjetMotoHumain;
 void RaceLoadSounds(void);
 void Mr3DrawCheatBits(void);

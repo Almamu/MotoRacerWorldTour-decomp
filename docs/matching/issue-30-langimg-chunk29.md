@@ -29,13 +29,13 @@ small globals.
   - two vtables (`extern int gCNamedVtable;`, used as `&gCNamedVtable`): the
     destructors loaded them into the right register;
   - the global object's two vtables;
-  - the menus' item table (`&gModuleRunner`), whose address the original
+  - the menus' item table (`&gMr3ModuleRunner`), whose address the original
     computes anew for each call instead of keeping it;
   - the path's buffer and its table of names.
 - **A string copied from the data.** `TrackPictureFileName` copies `"Data\Final\"`
   with a 12-byte `memcpy` from the string's symbol (a block move through
   address registers). It matched with the buffer declared a scalar and
-  its address taken into a local first (`char *b = &gTextBuf;`), the
+  its address taken into a local first (`char *b = &gTextBuff;`), the
   `memcpy` naming the symbol itself.
 - **A callee's result returned.** `CModuleMr3::RaceNext` stores 1 through `$v1`
   because `$v0` holds `RaceStart`'s result, which it returns.

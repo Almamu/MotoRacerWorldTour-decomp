@@ -218,7 +218,7 @@ extern char gMr3ScoreEndRaceName[];
 extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
-extern int gRaceMusic; // the race's music track, by the track's class
+extern int gRaceMusicPicked; // the race's music track, by the track's class
 // The race's music, picked at random: a replay's (gMusicReplay), a race's on a
 // road track (gMusicRoad) or an off-road one (gMusicOffRoad: the off-road
 // kinds, 1, 2, 4, 5 and 6), and a demo's (five each)
@@ -289,7 +289,7 @@ void CModuleMr3::RaceReset() {
     register int kind asm("$5") = 0x12;
 
     OPAQUE(kind);
-    m_gameMenu = (CModuleGameMenu *)gModuleRunner.Find(kind, 5);
+    m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(kind, 5);
     m_gameMenu->m_mr3 = this;
   }
   if (gGameDemo) {
@@ -301,9 +301,9 @@ void CModuleMr3::RaceReset() {
 
     gMr3IntroDone = 0;
     gReplayCaptionEntry = -1;
-    gMr3IntroSkipped = 0;
+    gMr3IntroInterrupted = 0;
     if (m_race->m_mode == 2) {
-      ((ReplayPath *)&gReplayPathPlayedSmall)->ClearWritten();
+      ((ReplayPath *)&gReplayPathPlaySmall)->ClearWritten();
     }
     KeepGhost();
     m_race->ResetTimes();
@@ -366,7 +366,7 @@ void CModuleMr3::RaceReset() {
       if (!gRaceVarFinalPosition) {
         TrackClassTable a = gMusicReplay;
 
-        gRaceMusic = a.m_byClass[k3];
+        gRaceMusicPicked = a.m_byClass[k3];
       } else {
         int a[2];
         int k = m_race->m_settings->m_discipline;
@@ -393,9 +393,9 @@ void CModuleMr3::RaceReset() {
         a[0] = x;
         a[1] = y;
 
-        gRaceMusic = *(int *)((char *)a + off);
+        gRaceMusicPicked = *(int *)((char *)a + off);
       }
-      music = gRaceMusic;
+      music = gRaceMusicPicked;
     } else {
       int kind = gTrackList->m_tracks[gGameTrack].m_class;
       TrackClassTable a = gMusicRoad;
@@ -442,9 +442,9 @@ void CModuleMr3::RaceReset() {
     if (m_feeds[1]) {
       ((HudFeed *)m_feeds[1])->Clear();
     }
-    gHud->Update(1);
+    gHudVisibleList->Update(1);
     if (gGameDemo) {
-      HudText *t = gHud->AddText(0, gMr3DemoText, 0, 0, 0xFFFF, 0);
+      HudText *t = gHudVisibleList->AddText(0, gMr3DemoText, 0, 0, 0xFFFF, 0);
 
       if (t) {
         t->m_font = 0x12;
@@ -903,10 +903,10 @@ void CModuleMr3::KeepGhost() {
     }
     k = r->m_placeOf[r->m_kind3Entries[0]];
     if (b->m_flagBytes[1] == 3) {
-      if (!gReplayPathPlayedSmall ||
-          ((ReplayPath *)&gReplayPathPlayedSmall)->HasRoom() || k > 0) {
-        ((ReplayPath *)&gReplayPathPlayedSmall)
-            ->Copy((ReplayPath *)&gReplayPathRecordedSmall);
+      if (!gReplayPathPlaySmall ||
+          ((ReplayPath *)&gReplayPathPlaySmall)->HasRoom() || k > 0) {
+        ((ReplayPath *)&gReplayPathPlaySmall)
+            ->Copy((ReplayPath *)&gReplayPathRecordSmall);
       }
     }
   }
@@ -917,7 +917,7 @@ void CModuleMr3::ShowGhost() {
   RaceEntry *b;
 
   if (m_race->m_mode & 0x102) {
-    if (gReplayPathPlayedSmall) {
+    if (gReplayPathPlaySmall) {
       for (i = 0; i < 1; i++) {
         b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;
@@ -947,8 +947,9 @@ int CModuleMr3::ShowFinish(RaceEntry *e, int index) {
       char *a = Text(6);
       HudText *p;
 
-      gHud->RemoveId(k + 3);
-      p = gHud->AddText(m_hudScreen[k], a, 0x800000, 0x50, 0xFFFFFF, k + 3);
+      gHudVisibleList->RemoveId(k + 3);
+      p = gHudVisibleList->AddText(m_hudScreen[k], a, 0x800000, 0x50, 0xFFFFFF,
+                                   k + 3);
       if (p) {
         p->m_font = 0x11;
         p->m_drawMode = 8;
@@ -979,7 +980,7 @@ void CModuleMr3::ShowPlace(u32 i, int k) {
 
   if (i < 3 && k != -1) {
     t = (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[k]);
-    m_picTo.vz = (m_picTo.pad * gPicAspects[i]) >> 12;
+    m_picTo.vz = (m_picTo.pad * gRacePicAspects[i]) >> 12;
     if (m_race->m_mode == 2) {
       m_picTo.vx = t->m_innerW >> 3;
     } else {
@@ -1089,9 +1090,10 @@ char *CModuleMr3::TrackName(int i) {
 }
 
 /* The file's uninitialized globals (docs/data_map.md, ".bss"). The file is
- * built with -fconserve-space (the Makefile), so each is a common symbol (their
- * order in .sbss the Makefile's _COMMS) and gParticles, whose elements have a
- * constructor (empty), is built by GCC's static initializer under its sentry
+ * built with -fconserve-space (the Makefile), so each is a common symbol (in
+ * psylink's order of their names: maspsx_plus.py, "Commons") and gParticles,
+ * whose elements have a constructor (empty), is built by GCC's static
+ * initializer under its sentry
  * (__sngParticles): its two arrays' loops of 100, with nothing in them. In
  * .sbss (0x800CB3A0-0x800CB3C8) the music picked, 0x18 bytes nothing reads (a
  * word, then 0x14 bytes on 8: something of 8 bytes or more, which ASPSX put on
@@ -1099,9 +1101,9 @@ char *CModuleMr3::TrackName(int i) {
  * read it too), the sentry, gReplayCaptionEntry (and chunk_35); gParticles,
  * over SBSS_MAX bytes, in .bss. chunk_36 and chunk_36b, the same file's, are
  * objects of their own (their flags). */
-int gRaceMusic;
-int D_800CB3A4;
-int D_800CB3A8[5];
+int gRaceMusicPicked;
+int gRaceUnused;
+int gMr3UnusedBuf[5];
 int gMr3IntroDone;
 int gReplayCaptionEntry;
 Particles gParticles;

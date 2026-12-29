@@ -186,9 +186,9 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
 void CModuleMr3::RaceOver() {
   int ok;
 
-  if ((m_race->m_mode & 0x100) && gReplayPathPlayed.m_written) {
+  if ((m_race->m_mode & 0x100) && gReplayPathPlay.m_written) {
     RaceGetEntry(m_race, m_race->m_kind3Entries[0])->m_time =
-        gReplayPathPlayed.m_raceTime;
+        gReplayPathPlay.m_raceTime;
   }
   if (!(m_race->m_mode & 0x3D)) {
     m_race->SortPlaces(m_replaying);
@@ -307,15 +307,15 @@ void CModuleMr3::RaceOver() {
     m_race->m_endStatus = ok ? 2 : 1;
     SetVar(gMr3EndOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
            m_race->m_endStatus);
-    if ((m_race->m_mode & 0x100) && gReplayPathRecorded.m_written) {
+    if ((m_race->m_mode & 0x100) && gReplayPathRecord.m_written) {
       int k = m_race->m_humanEntries[0];
 
       if (m_race->m_entries[k].m_flagBytes[1] == 3) {
         int j;
 
-        gReplayPathRecorded.m_raceTime = m_race->m_entries[k].m_time;
+        gReplayPathRecord.m_raceTime = m_race->m_entries[k].m_time;
         for (j = 0; j < 8; j++) {
-          gReplayPathRecorded.m_lapTimes[j] = m_race->m_lapTimes[k][j];
+          gReplayPathRecord.m_lapTimes[j] = m_race->m_lapTimes[k][j];
         }
       }
     }

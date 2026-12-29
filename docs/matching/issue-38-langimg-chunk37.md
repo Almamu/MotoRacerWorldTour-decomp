@@ -11,7 +11,7 @@ bytes each):
   run's list at 0x1E40 looked up, the grid node at its position
   recorded;
 - the bike at the run's 0x1E2B flagged (0x40) or unflagged by
-  `gReplayPathPlayed`, and a call when the bike at 0x1E24 is in state 3;
+  `gReplayPathPlay`, and a call when the bike at 0x1E24 is in state 3;
 - a call by a bike's state (4 or 3).
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset
@@ -35,11 +35,11 @@ global (`gMr3StaticUsers`).
 ## Notes
 
 - **The tables declared small.** `CModuleMr3::StoreEntryOrder` stores through
-  `gGameEntryOrder` and `CModuleMr3::ShowPlace` reads `gPicAspects` by index, the
+  `gGameEntryOrder` and `CModuleMr3::ShowPlace` reads `gRacePicAspects` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
-  `(&gGameEntryOrder)[n++]` matched, and `gPicAspects` only by bytes, after the
-  other factor: `o->m_3C4.pad * *(int *)((u8 *)&gPicAspects + (i << 2))`.
+  `(&gGameEntryOrder)[n++]` matched, and `gRacePicAspects` only by bytes, after the
+  other factor: `o->m_3C4.pad * *(int *)((u8 *)&gRacePicAspects + (i << 2))`.
 - **The counts through an inline function.** `CModuleMr3::StoreEntryOrder` counts the
   bikes of kind 1, then of kind 2, with chunk_33's loop; each count is
   copied out of the same register. As an inline function taking the run
@@ -117,14 +117,14 @@ global (`gMr3StaticUsers`).
 - `CModuleMr3::SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
   their constructor `Camera::Camera` called directly, as the original), the
-  two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
+  two text tables `gCameraViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarks::Alloc`, `ReplayInput::Alloc` and `SfxSetTwoPlayers`.
   `CModuleMr3::SetupRaceEnd` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).
 - `CModuleMr3::PlacesLayout` written and parked (165 off): the display's layout from
-  the font's text sizes and the mode, the cameras' `gPicAspects` factors,
+  the font's text sizes and the mode, the cameras' `gRacePicAspects` factors,
   and the cameras' fonts and texts. Left: the original keeps the first
   loop's counter in a saved register shared with the second loop, and
   reloads the text's height in another order.

@@ -3,7 +3,7 @@
 A replay's recorder: an object with a bit stream at 0x08 and two
 histories of five vectors (positions at 0x34, angles at 0x70), frames
 written to the stream and read back. Around it: five sound entries
-(`gBikeSounds`, 124 bytes each) and their volumes, the static objects'
+(`gSfxMotoSounds`, 124 bytes each) and their volumes, the static objects'
 construction, sines and cosines from the 4096-entry table, and small list
 helpers. One file, `src/langimg/chunk_47.cpp`, 0x8006F29C-0x8007142C.
 

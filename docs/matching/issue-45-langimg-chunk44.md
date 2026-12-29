@@ -15,7 +15,7 @@ list `HudList` and the feeds' places. The text below keeps its first reading.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, one
-small global (`gHudTextItems`). `gHudTexts` is built with one `la` here, as
+small global (`gHudTextItems`). `gHudTextObjects` is built with one `la` here, as
 in chunk_45: declared an `int`, not an array.
 
 ## Notes

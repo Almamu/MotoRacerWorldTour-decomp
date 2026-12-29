@@ -22,7 +22,7 @@ One file, `src/langimg/chunk_26.cpp`, 0x800452BC-0x80046F2C.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `D_800CAE84` and
+globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `gModuleUnread` and
 `gModuleRunnerUsers`.
 
 ## Notes
@@ -100,7 +100,7 @@ shown. Two things it needed:
 ## Group 2, wave 2
 
 `ModuleRunner::Frame` (319 instructions, called each frame from chunk_68 with
-`&gModuleRunner`) matches. It takes the owner's timed-out objects out of its
+`&gMr3ModuleRunner`) matches. It takes the owner's timed-out objects out of its
 list, then walks every named object (`gModuleList`, a list of nodes like
 the owner's) four times: a value from `InputPoll` while bit 2 is
 set; bit 3 moved to the highest-numbered object with bit 4; each object

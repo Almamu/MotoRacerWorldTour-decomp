@@ -23,13 +23,13 @@ extern "C" {
 
 // sfx.h's and bikesound.h's: commons (-fconserve-space), the static
 // initializer building the objects in this order (the sound world, then the
-// bikes' sounds); the .sbss order is the Makefile's _COMMS, gSndWorld (over
-// SBSS_MAX bytes) in .bss (0x800D11D0-0x800D2ED0)
+// bikes' sounds); in .sbss in psylink's order of their names (maspsx_plus.py,
+// "Commons"), gSndWorld (over SBSS_MAX bytes) in .bss (0x800D11D0-0x800D2ED0)
 int gSfxRaceKind;
-int gSfxTrack;
+int gSfxRaceTrack;
 SndWorld gSndWorld;
-BikeSounds gBikeSounds[5];
-int gSfxBike;
+BikeSounds gSfxMotoSounds[5];
+int gSfxBikeNo;
 }
 extern "C" {
 
@@ -239,7 +239,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     hi = 0x2999;
   } else {
     lo = 0x599;
-    if (!gSfxBike) {
+    if (!gSfxBikeNo) {
       lo = 0x666;
       hi = 0x1E66;
     } else {
@@ -912,14 +912,14 @@ void SfxStopRace(void) {
   u32 i;
 
   for (i = 0; i < 5; i++) {
-    gBikeSounds[i].Reset();
+    gSfxMotoSounds[i].Reset();
   }
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i) { gBikeSounds[i].Setup(); }
+void SfxBikeSetup(int i) { gSfxMotoSounds[i].Setup(); }
 
-void SfxBikeReset(int i, RaceEntry *x) { gBikeSounds[i].Reset(); }
+void SfxBikeReset(int i, RaceEntry *x) { gSfxMotoSounds[i].Reset(); }
 
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   int v = 0x40;
@@ -932,9 +932,9 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     SfxBikeReset(i, x);
   }
   if (d <= 0x95FFF && !D_800C8388) {
-    gBikeSounds[i].Update(x);
+    gSfxMotoSounds[i].Update(x);
   } else {
-    gBikeSounds[i].Stop();
+    gSfxMotoSounds[i].Stop();
   }
 }
 

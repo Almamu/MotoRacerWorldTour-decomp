@@ -220,11 +220,11 @@ struct CobjetStackMatrix : Matrix {
 extern "C" {
 // The angle cache's tables (cobjet.cpp's .sbss): the objects whose angles
 // are cached and their angles
-extern Cobjet *gCobjetAngleObjects[10];
+extern Cobjet *gCobjetAngleObjs[10];
 extern CobjetAngles gCobjetAngles[10];
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
 // oldest overwritten; its functions are the cache's (plain), the object its
-// key: gCobjetAngleObjects, the objects whose angles are cached, and
+// key: gCobjetAngleObjs, the objects whose angles are cached, and
 // gCobjetAngles, their angles
 extern int gCobjetAngleLast; // the cache's last entry
 void CobjetAnglesClear(void);

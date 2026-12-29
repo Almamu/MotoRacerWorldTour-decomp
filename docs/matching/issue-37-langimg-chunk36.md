@@ -26,7 +26,7 @@ One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `gRaceMusic`, `gMr3IntroDone` and `gReplayCaptionEntry`.
+globals `gRaceMusicPicked`, `gMr3IntroDone` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `CModuleMr3::SetVar` on the first start, the HUD's messages set up through
-`GameMenuKeys::Add`, the tune chosen (from `gRaceMusic`'s tables in a replay,
+`GameMenuKeys::Add`, the tune chosen (from `gRaceMusicPicked`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,
@@ -279,7 +279,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 tune index `t & 1` in a local next to `t % 3`, before the
 `gRaceVarFinalPosition` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
-effect: `ModuleRunner::Find`'s table argument as `&gModuleRunner[0]`, cast, or
+effect: `ModuleRunner::Find`'s table argument as `&gMr3ModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second
 argument before the first). A new greedy pass found only the
 `CModuleMr3::CamerasReset`-as-`int` change again (dropped: the function is `void`).
@@ -314,13 +314,13 @@ Left: the `Seq::ResetLinks` loop's entry `beqz` takes `gTimer`'s `lui` in
 its slot where the original's takes the body's `addu $a0, $s0` (a
 `while`, an `if` around a `do`, and a `goto` into the test don't change
 it), the two pointer constants of the tune tables (0xCC0, 0xCCC) in the
-other saved registers, the gModuleRunner call's argument order, and the
+other saved registers, the gMr3ModuleRunner call's argument order, and the
 registers of the bike count loop.
 
 ## Group D20c
 
 `CModuleMr3::RaceReset` (41 aligned, unchanged). The `ModuleRunner::Find` call's
-argument order (the original sets `$a1` before `gModuleRunner`'s `la`):
+argument order (the original sets `$a1` before `gMr3ModuleRunner`'s `la`):
 through an inline taking the two constants or all three, the runner's
 address in a local, the kind in a local: all 41, the same code.
 

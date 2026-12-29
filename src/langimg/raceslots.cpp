@@ -2,7 +2,7 @@
 
 /* A file of the race module's (docs/source_files.md): from Mr3LevelFileName
  * (the old chunk_28's tail) to Cobjet2d's destructor, after the file's static
- * initializer (GCC's: gRaceSlots). Its data is 0x800C5F28-0x800C6518, its
+ * initializer (GCC's: gMr3ModuleSlots). Its data is 0x800C5F28-0x800C6518, its
  * vtables last: RaceSlots', ModuleSlotsOwner's, then the class table's
  * copies (cobjettext.h). */
 #include "langimg/bike.h"
@@ -32,7 +32,7 @@
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
 // The race's modules' slots owner (module.h's RaceSlots), this file's
-extern RaceSlots gRaceSlots;
+extern RaceSlots gMr3ModuleSlots;
 extern "C" {
 extern char *gTrackShortNames; // a table of names
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
@@ -72,7 +72,7 @@ extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
 extern "C" {
-extern char gLevelFileName[0x100]; // its buffer
+extern char gMr3LevelFileName[0x100]; // its buffer
 }
 extern SeriesTable *gSeriesTable; // the data file's root 3 (other chunks
                                   // read it as ints)
@@ -103,8 +103,8 @@ char *Mr3LevelFileName(int i, int x, int f) {
   int w = gBikeSuffix_far;
   char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
-  sprintf(gLevelFileName, fmt, *name, w, s, 0x73);
-  return gLevelFileName;
+  sprintf(gMr3LevelFileName, fmt, *name, w, s, 0x73);
+  return gMr3LevelFileName;
 }
 
 // The eleven classes, copied as one (the original's copy of its array: a
@@ -243,7 +243,7 @@ int RaceSlots::Load() {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((m_level = SdfLoad(gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
+    if ((m_level = SdfLoad(gMr3LevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
         0) {
       ok = 1;
     }
@@ -339,10 +339,13 @@ int DemoStart(int k) {
   gGameState.m_aiSkill = 0;
   gGameState.m_p1Bike = 0;
   gGameState.m_seatBikes[0] = 0;
-  gRaceArgs = 0;
-  ModuleRunnerPost(gModuleRunner.m_msgs, 1, -1, 8, &gRaceSlots, 0x10, 0x12, 0);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x10, 2, &gRaceArgs, 7);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x12, 1, &gRaceArgs, 0);
+  gMr3RaceArgs = 0;
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, 8, &gMr3ModuleSlots, 0x10,
+                   0x12, 0);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x10, 2, &gMr3RaceArgs,
+                   7);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x12, 1, &gMr3RaceArgs,
+                   0);
   return 1;
 }
 
@@ -617,7 +620,7 @@ int RacePostModules(void) {
 
   one = 1;
   gGameState.Nop();
-  gRaceArgsKind = RaceTrackKind(gGameState.m_track);
+  gRaceArgsCourseKind = RaceTrackKind(gGameState.m_track);
   n1 = 0;
   n3 = 0;
   gRaceArgsLaps = gGameState.m_laps;
@@ -714,7 +717,7 @@ int RacePostModules(void) {
     gGameState.m_seats[i].m_kind = 0;
   }
   m = 8;
-  if ((u32)(gRaceArgsKind - 3) < 2 || gRaceArgsKind == 6) {
+  if ((u32)(gRaceArgsCourseKind - 3) < 2 || gRaceArgsCourseKind == 6) {
     m = 1;
   }
 
@@ -727,18 +730,20 @@ int RacePostModules(void) {
       j++;
     } while (j < n1);
   }
-  gRaceArgs = 0;
-  ModuleRunnerPost(gModuleRunner.m_msgs, 1, -1, 8, &gRaceSlots, 16, 18, 0);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 16, 2, &gRaceArgs, 7);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 18, 1, &gRaceArgs, 0);
+  gMr3RaceArgs = 0;
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, 8, &gMr3ModuleSlots, 16, 18,
+                   0);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 16, 2, &gMr3RaceArgs, 7);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 18, 1, &gMr3RaceArgs, 0);
   return 1;
 }
 
 int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
-  ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, this);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, b);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 1, -1, 8, 0);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &gRaceArgs, 7);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, 1, this);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, 1, b);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, 8, 0);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &gMr3RaceArgs,
+                   7);
   gGameState.m_showRecords = 0;
   return 1;
 }
@@ -746,8 +751,8 @@ int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
 int CModuleMr3::RaceNext(CModuleGameMenu *b) {
   int r;
 
-  ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, this);
-  ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, b);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, 1, this);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, 1, b);
   r = ::RaceStart();
   gGameState.m_showRecords = 1;
   return r;
@@ -755,10 +760,10 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
-  char *b = &gTextBuf;
+  char *b = &gTextBuff;
   char *n = (&gTrackShortNames)[k];
 
-  memcpy(&gTextBuf, "Data\\Final\\", 12);
+  memcpy(&gTextBuff, "Data\\Final\\", 12);
   strcat(b, n);
   strcat(b, ".bs");
   return b;
@@ -906,13 +911,13 @@ inline int TrackMemBudget::Scale(int x, int y, int z) {
  * Mr3LevelFileName's buffer, the race's four argument words, then the race's
  * slots owner, which the file's static initializer builds under its sentry
  * (on 8). The file is built with -fconserve-space (the Makefile), so each is
- * a common symbol, which psylink allocated in the order of the original's
- * names (langimg.raceslots_COMMS). */
+ * a common symbol, which psylink allocated in the order of their names
+ * (maspsx_plus.py, "Commons"). */
 extern "C" {
-char gLevelFileName[0x100];
-int gRaceArgs;
+char gMr3LevelFileName[0x100];
+int gMr3RaceArgs;
 int gRaceArgsMode;
 int gRaceArgsLaps;
-int gRaceArgsKind;
+int gRaceArgsCourseKind;
 }
-RaceSlots gRaceSlots;
+RaceSlots gMr3ModuleSlots;
