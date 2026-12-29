@@ -1040,7 +1040,7 @@ int ScreenList::ClearOts() {
     if (*t && (*t)->m_used) {
       OtBuffer *o = (*t)->m_ot;
 
-      ((u_long * (*)(void *)) o->m_vt[4].m_func)((u8 *)o + o->m_vt[4].m_delta);
+      o->Clear();
     }
     t++;
   }
@@ -1067,10 +1067,8 @@ int ScreenList::LinkOts() {
         if (t && t->m_used && t->m_44) {
           OtBuffer *o = t->m_ot;
           OtBuffer *q = prev->m_ot;
-          P_TAG *a = (P_TAG *)((u_long * (*)(void *)) o->m_vt[7].m_func)(
-              (u8 *)o + o->m_vt[7].m_delta); // the first primitive
-          u32 *b = (u32 *)((u_long * (*)(void *)) q->m_vt[6].m_func)(
-              (u8 *)q + q->m_vt[6].m_delta); // the first and last
+          P_TAG *a = (P_TAG *)o->Last(); // the first primitive
+          u32 *b = (u32 *)q->Frame();     // the first and last
           u32 k = b[0] & 0xFFFFFF;
           u32 v = a->addr;
           P_TAG *r = (P_TAG *)(b[1] | 0x80000000);
@@ -1102,12 +1100,7 @@ Screen *ScreenList::Get(int i) { return m_items[i]; }
 ModelTable *gModels = 0;
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
-
 extern "C" {
-// A GCC 2 vtable entry
-#define VCALL(o, i)                                                            \
-  (((u_long * (*)(void *))(o)->m_vt[i].m_func)((char *)(o) +                   \
-                                               (o)->m_vt[i].m_delta))
 
 extern int D_800C8C74;
 }
@@ -1151,7 +1144,7 @@ int ScreenList::Find(int last) {
 /* An entry chosen: its object's virtual call 5. */
 int ScreenList::Select(int i) {
   gOtBuffer = m_items[i]->m_ot;
-  gOt = VCALL(gOtBuffer, 5);
+  gOt = gOtBuffer->Ot();
   m_cur = i;
   return gOt != 0;
 }
@@ -1195,49 +1188,56 @@ u8 *gPacketNext = 0;
 int D_800C8C74 = 0;
 int gPacketSize = 0;
 
+// The two vtables: their entries, the methods by their symbols (a table can't
+// take a method's address as a function)
+int DtorVt60(OtBufferBase *b, int f) asm("_._12OtBufferBase");
+int SetSizeVt60(OtBufferBase *b, int a, int n) asm("SetSize__12OtBufferBaseii");
+int FreeVt60(OtBufferBase *b) asm("Free__12OtBufferBase");
+int ClearVt60(OtBufferBase *b) asm("Clear__12OtBufferBase");
+int OtVt60(OtBufferBase *b) asm("Ot__12OtBufferBase");
+int FrameVt60(OtBufferBase *b) asm("Frame__12OtBufferBase");
+int LastVt60(OtBufferBase *b) asm("Last__12OtBufferBase");
+int EntryVt60(OtBufferBase *b, int i) asm("Entry__12OtBufferBasei");
+int OtDtorVt60(OtBuffer *b, int f) asm("_._8OtBuffer");
+int OtSetSizeVt60(OtBuffer *b, int a, int n) asm("SetSize__8OtBufferii");
+int OtClearVt60(OtBuffer *b) asm("Clear__8OtBuffer");
 // clang-format off
-VtEntry gOtBufferBaseVtable[9] = {
+VtEntry gOtBufferBaseVtable[9] asm("_vt.12OtBufferBase") = {
     {0, 0, 0},
-    VT_FUNC(OtBufferBaseDelete),
-    VT_FUNC(OtBufferBaseSetSize),
-    VT_FUNC(OtBufferFree),
-    VT_FUNC(OtBufferBaseClear),
-    VT_FUNC(OtBufferOt),
-    VT_FUNC(OtBufferFrame),
-    VT_FUNC(OtBufferLast),
-    VT_FUNC(OtBufferEntry),
+    VT_FUNC(DtorVt60),
+    VT_FUNC(SetSizeVt60),
+    VT_FUNC(FreeVt60),
+    VT_FUNC(ClearVt60),
+    VT_FUNC(OtVt60),
+    VT_FUNC(FrameVt60),
+    VT_FUNC(LastVt60),
+    VT_FUNC(EntryVt60),
 };
-VtEntry gOtBufferVtable[9] = {
+VtEntry gOtBufferVtable[9] asm("_vt.8OtBuffer") = {
     {0, 0, 0},
-    VT_FUNC(OtBufferDelete),
-    VT_FUNC(OtBufferSetSize),
-    VT_FUNC(OtBufferFree),
-    VT_FUNC(OtBufferClear),
-    VT_FUNC(OtBufferOt),
-    VT_FUNC(OtBufferFrame),
-    VT_FUNC(OtBufferLast),
-    VT_FUNC(OtBufferEntry),
+    VT_FUNC(OtDtorVt60),
+    VT_FUNC(OtSetSizeVt60),
+    VT_FUNC(FreeVt60),
+    VT_FUNC(OtClearVt60),
+    VT_FUNC(OtVt60),
+    VT_FUNC(FrameVt60),
+    VT_FUNC(LastVt60),
+    VT_FUNC(EntryVt60),
 };
 // clang-format on
 
-OtBuffer *OtBufferBaseInit(OtBuffer *b) {
-  b->m_vt = gOtBufferBaseVtable;
+/* The constructor: the vtable, the sizes cleared, the packets reset. */
+OtBufferBase::OtBufferBase() {
   gPacketStart = 0;
-  b->m_tables = 0;
-  b->m_len = 0;
-  b->m_margin = 0;
-  b->m_stride = 0;
+  m_tables = 0;
+  m_len = 0;
+  m_margin = 0;
+  m_stride = 0;
   PacketsReset();
-  return b;
 }
 
-void OtBufferBaseDelete(OtBuffer *b, int flags) {
-  b->m_vt = gOtBufferBaseVtable;
-  OtBufferFree(b);
-  if (flags & 1) {
-    __builtin_delete(b);
-  }
-}
+/* The destructor: the vtable, the tables freed. */
+OtBufferBase::~OtBufferBase() { OtBufferBase::Free(); }
 
 int PacketsSet(u8 *start, int size) {
   if (!start) {
@@ -1254,86 +1254,82 @@ int PacketsReset(void) {
   return gPacketStart != 0;
 }
 
-int OtBufferFree(OtBuffer *b) {
-  if (b->m_tables) {
-    free(b->m_tables);
-    b->m_tables = 0;
+int OtBufferBase::Free() {
+  if (m_tables) {
+    free(m_tables);
+    m_tables = 0;
   }
   gPacketStart = 0;
   return 1;
 }
 
-int OtBufferBaseSetSize(OtBuffer *b, int a, int n) {
-  b->m_margin = n;
-  b->m_len = a;
-  b->m_stride = n * 2 + a;
+int OtBufferBase::SetSize(int a, int n) {
+  m_margin = n;
+  m_len = a;
+  m_stride = n * 2 + a;
   return 1;
 }
 
-int OtBufferSizeOk(OtBuffer *b, int a, int n) { return a + n * 2 > 0; }
+int OtBuffer::SizeOk(int a, int n) { return a + n * 2 > 0; }
 
-u_long *OtBufferOt(OtBuffer *b) {
-  u_long *v = VCALL(b, 6);
+u_long *OtBufferBase::Ot() {
+  u_long *v = Frame();
 
-  if (v && b->m_ready && b->m_ready == 1) {
-    v += b->m_margin;
+  if (v && m_ready && m_ready == 1) {
+    v += m_margin;
   }
   return v;
 }
 
-u_long *OtBufferFrame(OtBuffer *b) {
+u_long *OtBufferBase::Frame() {
   u_long *r = 0;
 
-  if (b->m_tables && b->m_ready && b->m_ready == 1) {
-    r = b->m_tables + b->m_stride * gDrawBuffer;
+  if (m_tables && m_ready && m_ready == 1) {
+    r = m_tables + m_stride * gDrawBuffer;
   }
   return r;
 }
 
-u_long *OtBufferLast(OtBuffer *b) {
+u_long *OtBufferBase::Last() {
   u_long *r = 0;
 
-  if (b->m_tables) {
-    r = b->m_tables + b->m_stride * gDrawBuffer + b->m_stride - 1;
+  if (m_tables) {
+    r = m_tables + m_stride * gDrawBuffer + m_stride - 1;
   }
   return r;
 }
 
-u_long *OtBufferEntry(OtBuffer *b, int i) {
+u_long *OtBufferBase::Entry(int i) {
   u_long *r = 0;
 
-  if (b->m_tables) {
-    r = b->m_tables + b->m_margin + b->m_stride * gDrawBuffer + i;
+  if (m_tables) {
+    r = m_tables + m_margin + m_stride * gDrawBuffer + i;
   }
   return r;
 }
 
-int OtBufferBaseClear(void) { return 0; }
+int OtBufferBase::Clear() { return 0; }
 
-OtBuffer *OtBufferInit(OtBuffer *b) {
-  OtBufferBaseInit(b);
-  b->m_vt = gOtBufferVtable;
-  b->m_ready = 1;
-  return b;
-}
+/* The constructor: the base's, the vtable, m_ready. */
+OtBuffer::OtBuffer() { m_ready = 1; }
 
-int OtBufferSetSize(OtBuffer *b, int a, int n) {
+int OtBuffer::SetSize(int a, int n) {
   int r = 0;
 
-  if (OtBufferSizeOk(b, a, n)) {
+  if (SizeOk(a, n)) {
     u_long *m = (u_long *)malloc((a + n * 2) * 8);
 
     if (m) {
-      if (b->m_tables) {
-        free(b->m_tables);
-        b->m_tables = 0;
+      if (m_tables) {
+        free(m_tables);
+        m_tables = 0;
       }
-      OtBufferBaseSetSize(b, a, n);
-      b->m_tables = m;
+      OtBufferBase::SetSize(a, n);
+      m_tables = m;
       r = 1;
     }
   }
-  VCALL(b, 4);
+  Clear();
   return r;
 }
 
@@ -1343,19 +1339,24 @@ int OtBufferSetSize(OtBuffer *b, int a, int n) {
  * maspsx (the name not being one of the chunk's small globals) expands that
  * into the assembler's lw macro, lui and lw on the destination. The register
  * variable gives the original's $v1 for it. */
-int OtBufferClear(OtBuffer *b) {
+int OtBuffer::Clear() {
   register int r asm("$3");
 
-  if (!b->m_tables) {
+  if (!m_tables) {
     return 0;
   }
-  ClearOTagR(b->m_tables + b->m_stride * gDrawBuffer, b->m_stride);
+  ClearOTagR(m_tables + m_stride * gDrawBuffer, m_stride);
   PacketsReset();
   r = gPacketNext_far;
   return r != 0;
 }
 
-void OtBufferDelete(OtBuffer *b, int flags) { OtBufferBaseDelete(b, flags); }
+// OtBuffer's destructor, a plain function under its symbol: the original
+// stores no vtable pointer before the base's destructor, which a C++ destructor
+// would (so the class declares none; GCC's implicit one isn't emitted)
+void OtBufferDtor60(OtBuffer *b, int flags) asm("_._8OtBuffer");
+
+void OtBufferDtor60(OtBuffer *b, int flags) { DtorVt60(b, flags); }
 
 /* frame.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss"): the
  * ordering tables' code sets them */

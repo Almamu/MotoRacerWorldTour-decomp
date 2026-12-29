@@ -1636,10 +1636,6 @@ s8 gSubdivQuadSplit[16] = {0, 0, 1, 0, 2, 1, 3, 0, 1, 2, 3, 1, 3, 3, 4, 0};
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
 extern "C" {
-#define VCALLV1(o, i, a)                                                       \
-  (((void (*)(void *, int))(o)->m_vt[i].m_func)(                               \
-      (char *)(o) + (o)->m_vt[i].m_delta, a))
-
 // sines and cosines by angle: each pair read as one word
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
@@ -1648,10 +1644,6 @@ extern int gSinCosTableW[] __asm__("gSinCosTable");
 struct Root66 {
   char m_00[2]; // no use as a field (only its place in the struct)
 };
-
-#define VCALL2(o, i, a, b)                                                     \
-  (((int (*)(void *, int, int))(o)->m_vt[i].m_func)(                           \
-      (char *)(o) + (o)->m_vt[i].m_delta, a, b))
 
 void VecFromAngle(short *a, Vector3 *v, int s);
 }
@@ -2329,8 +2321,8 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
     s->m_aspectScale = 0x1000;
   }
   if (n > 0) {
-    if (o->m_ot || (o->m_ot = OtBufferInit((OtBuffer *)__builtin_new(0x18)))) {
-      r = VCALL2(o->m_ot, 2, n, x);
+    if (o->m_ot || (o->m_ot = new OtBuffer)) {
+      r = o->m_ot->SetSize(n, x);
       s->m_otLength = n;
     }
   }
@@ -2339,7 +2331,7 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
 
 void ScreenFreeOt(Screen *o) {
   if (o->m_ot) {
-    VCALLV1(o->m_ot, 1, 3);
+    delete o->m_ot;
   }
 }
 

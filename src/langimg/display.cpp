@@ -288,14 +288,11 @@ int Display::Flip() {
   }
   if (ok && o) {
     int t = gPacketNextArr[0] - gPacketStartArr[0];
-    VtEntry *v;
 
     if (m_peak < t) {
       m_peak = t;
     }
-    v = &o->m_vt[7];
-    DrawOTag(
-        (u_long *)((u_long * (*)(void *)) v->m_func)((u8 *)o + v->m_delta));
+    DrawOTag(o->Last());
   }
   gDrawBufferArr[0] ^= 1;
   return 1;
