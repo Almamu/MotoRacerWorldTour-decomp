@@ -71,6 +71,12 @@ langimg_CFLAGS    := -fmove-all-movables -fwritable-strings
 langimg_G0_CFLAGS := -fmove-all-movables
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_CFLAGS := $(langimg_G0_CFLAGS)))
 sces_CFLAGS       := -fsigned-char
+# The original wasn't built with -Wall -Werror: its empty functions declared
+# int (the game's printf, the boot executable's CdDaReadToc and CdReadVolume)
+# have no return statement, and their callers read whatever $v0 holds. Their
+# files without -Wreturn-type (as the sound library's sndlistener, below).
+langimg.strutil_CFLAGS := $(langimg_G0_CFLAGS) -Wno-return-type
+sces.system_CFLAGS := $(sces_CFLAGS) -Wno-return-type
 # maspsx for the game's code: divisions without ASPSX's checks, and the
 # externs each file reaches through $gp (langimg.<chunk>_SMALL, below).
 build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.$(notdir $*)_SMALL)
@@ -90,6 +96,9 @@ LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 # it leaves in $v0), and returning anything gives the computation other
 # registers: its file is built without -Wreturn-type.
 build/langimg/lib/sound/langimg/sndlistener.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
+# SndWorldAddNote has none either (its callers read the note SndWorldNoteNumber
+# left in $v0).
+build/langimg/lib/sound/langimg/sndworld.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
 langimg.sndworld_G := 0
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
@@ -265,6 +274,12 @@ PSYQ_NO_BUILTIN := build/langimg/%/libapi/first.o \
   $(foreach t,langimg sces,build/$(t)/%/libgpu/sys.o \
     $(foreach m,memcpy memset prnt strcat strcmp strcpy strlen,build/$(t)/%/libc2/$(m).o))
 $(PSYQ_NO_BUILTIN): MODULE_CFLAGS += -fno-builtin
+# The modules with a function declared to return a value that sets none (its
+# callers don't read it, or read what $v0 holds): no return statement, as
+# Sony's, and so no -Wreturn-type.
+PSYQ_NO_RETURN := $(foreach t,langimg sces,build/$(t)/%/libcd/c_008.o build/$(t)/%/libcd/bios.o \
+  build/$(t)/%/libcard/init.o)
+$(PSYQ_NO_RETURN): MODULE_CFLAGS += -Wno-return-type
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.

@@ -144,8 +144,10 @@ it. `-Wuninitialized` is left out: these GCCs flag a variable set and read
 under the same test, and only an initialiser the original doesn't have
 would silence it. Fix a warning without changing a byte: the implicit
 conversion written as a cast, the real type of a local, a prototype,
-`UNUSED` (common.h) on padding or data the match needs, `RETURN_V0()`
-(match.h) where the original returns whatever `$v0` holds. Where every
+`UNUSED` (common.h) on padding or data the match needs. Where the original
+returns whatever `$v0` holds (a function declared to return a value with no
+return statement: the original wasn't built with `-Werror`), its object gets
+`-Wno-return-type` in the Makefile. Where every
 honest fix changes the code, silence that one site and say why in a
 comment (a per-object `-Wno-...` in the Makefile is the last resort).
 

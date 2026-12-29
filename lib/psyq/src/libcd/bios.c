@@ -814,7 +814,6 @@ void CD_set_test_parmnum(int n) {
 #else
 // SPDX-License-Identifier: MIT
 #include "libcd.h"
-#include "match.h"
 int printf(const char *fmt, ...);
 int CheckCallback(void);
 void *ResetCallback(void);
@@ -1385,7 +1384,6 @@ inline
     *reg0 = 0;
     *reg3 = 0;
     *com_delay = 0x1325;
-    RETURN_V0(); /* the original sets no result */
 }
 
 int CD_initvol(void) {

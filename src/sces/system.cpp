@@ -106,11 +106,13 @@ int gOtSize = 0;
 int gCdReading = 0;
 
 /* The game's CD audio's CdDaReadToc (lib/cdaudio), empty in this build; the
- * caller (CdStart) tests what it returns. */
-int CdDaReadToc(void) { RETURN_V0(); }
+ * caller (CdStart) tests what it returns: whatever $v0 holds, as the original
+ * has no return statement (the file is built with -Wno-return-type). */
+int CdDaReadToc(void) {}
 
-/* Empty in this build; the caller (CdStart) tests what it returns. */
-int CdReadVolume(void) { RETURN_V0(); }
+/* Empty in this build; the caller (CdStart) tests what it returns (no return
+ * statement either). */
+int CdReadVolume(void) {}
 
 /* The game's CD audio's CdDaStart (lib/cdaudio, its argument the error
  * callback), empty in this build. */

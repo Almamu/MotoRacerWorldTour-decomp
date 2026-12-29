@@ -9,7 +9,6 @@
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
-#include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
 #include "stdarg.h"
@@ -38,12 +37,10 @@ void __throw(void);
 void terminate(void);
 
 // The game's printf, empty: the libraries' messages and the game's own go
-// nowhere. The barrier keeps the last argument's store out of the return's
-// delay slot.
-int printf(const char *fmt, ...) {
-  DELAY_SLOT_BARRIER();
-  RETURN_V0();
-}
+// nowhere. No return statement, as the original's (its file is built with
+// -Wno-return-type): with one, GCC sets $v0 and fills the return's delay slot
+// with the last argument's store.
+int printf(const char *fmt, ...) {}
 
 /* A time as "mm : ss : cc", leaving out the minutes (flag 4), the seconds
  * (flag 2) or the hundredths (flag 1) when they're 0. */

@@ -31,20 +31,6 @@
  * 0 and the return 1 after it). */
 #define DELAY_SLOT_BARRIER() __asm__("")
 
-/* The return of a function the original leaves without setting its result:
- * its caller uses whatever $v0 holds (an empty function's caller tests it;
- * SndWorldAddNote's, the note its last call returned). It returns $v0,
- * which an empty asm statement says it set: no instruction, and the code is
- * the same (the function returns int: a short would be extended). Without
- * a return statement, -Wall warns. A block, not a do-while: the loop's
- * notes change the epilogue's schedule. */
-#define RETURN_V0()                                                            \
-  {                                                                            \
-    register int v0_ asm("$2");                                                \
-    __asm__("" : "=r"(v0_));                                                   \
-    return v0_;                                                                \
-  }
-
 /* An empty asm statement that clobbers the register r ("$7"): GCC forgets what
  * it held, so it moves the value into it again for the next call, as the
  * original does where GCC sees the argument still there
