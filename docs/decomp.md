@@ -498,8 +498,15 @@ the game's own classes (MotoBase, MotoAi):
   whole game changes 9 of the 71 objects (scene, gamemenu, modulemenu,
   raceplaces, racebikes, racesetup, racepanel, menupages, render), whose
   medium tables (12 bytes up) the original splits; those keep -G8 and
-  their aliases. The other "declared small" aliases below may be the same
-  (not tried yet).
+  their aliases. Swept per file (-G8 to -G8192, each object compared
+  section by section with the aliases gone): cobjet, draw_env, scene,
+  scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
+  bytes; draw_env, scene from 12: `gEnvMapLight`; scenesound from 1024:
+  `gSfxRaceNames`; uilist from 56: `gFaceTextures`) and take it. scene's
+  `gPageListName` (9 bytes) is defined after its two readers, so they don't
+  see it small. menupages can't: `MenuStartCheatKey` reads the 352-byte
+  `gCheatSeqs` as one `la`, but from -G12 its 10-byte strings and
+  `gMenuData` lose their split addresses.
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
@@ -530,10 +537,9 @@ the game's own classes (MotoBase, MotoAi):
 - **A vtable's address.** GCC splits it into `%hi`/`%lo`, which the scheduler
   can move apart; the original's are one `la` each (a small-data symbol to
   cc1): canim's files build with `-G1024` for cc1 (as lib/sound does).
-  It isn't every file's setting: cobjet.cpp with `-G1024` changes code
-  (other loads' offsets), so its angle cache's and matrix stack's tables
-  keep their small declarations (`gCobjetAnglesSmall`, ...: tried as
-  plain arrays, with and without the flag).
+  cobjet.cpp is built so too: its angle cache's tables and matrix stack
+  are plain arrays (defined before their readers, the stack static), each
+  address one `la`.
 
 The modules (module.h, mr3.h: CModule, CModuleKeep, CModuleGameMenu,
 CModuleMenu, CModuleMr3) are GCC's in full (#1561): CModule's 24 virtual
@@ -609,12 +615,13 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   whatever its size (ASPSX's: the original stores gRaceSlots' words through
   `$gp`). The file's other uninitialized globals become commons too, which
   GCC writes in the order they're first declared and maspsx_plus in the
-  reverse: gRaceArgs is first declared in module.h, so the race's four
-  argument words and Mr3LevelFileName's buffer keep their storage-only
-  `_def` names, defined last word first, for the original's order. As one
-  Mr3RaceArgs (what the module is posted) the order comes out right, but
-  modulemenu.cpp, which posts its address, then takes it for a 16-byte
-  object and splits the `la` (and `-G16` there changes ShowRaceResult).
+  reverse: the race's four argument words are plain definitions, declared
+  in mr3.h last word first (`gRaceArgsKind, gRaceArgsLaps, gRaceArgsMode,
+  gRaceArgs`) and Mr3LevelFileName's buffer after them, for the original's
+  order. As one Mr3RaceArgs (what the module is posted) the order comes out
+  right too, but modulemenu.cpp, which posts its address, then takes it for
+  a 16-byte object and splits the `la` (and `-G16` there changes
+  ShowRaceResult).
 
 A class whose vtable is still a `VtEntry` table (a table of its own in its
 file, or kept by a `#pragma interface` in its header) is one not converted
@@ -775,8 +782,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFace::Height` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
-| uilist.cpp | `gFaceTexturesTab` | the faces' texture table, defined under a second name: `BackdropFace::SetTexturePage` reads it through `extern int gFaceTextures;` (small, one `la`). As the array's own name (read as `gFaceTextures[v]`, by bytes, through a pointer; defined before or after the method; declared `[]` or `[14]`) `v` takes `$a0` and the table's `lui` comes first |
-| menupages.cpp, cardpages.cpp, scenesound.cpp | `gCheatSeqs_def`, `gCardTaskName_def`, `gDefaultLanguage_def`, `gSfxVolumes_def` | tables defined under a second name, read by the file (or bikesound.cpp) through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files) |
+| menupages.cpp, cardpages.cpp | `gCheatSeqs_def`, `gDefaultLanguage_def` | tables defined under a second name, read by the file through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files); menupages has no -G for it ("Small data") |
 | scene.cpp | `gSceneKeyTaken_22` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
 | memcard_requests.cpp | `D_800B7BFC_r` | `"%d %d\n"` read through an unsized second name: read as its own 8-byte array, GCC addresses it from `.rodata` and `CardUpdate`'s literals after it move 8 bytes on |
 | chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunner::RunMessages`) |
@@ -792,7 +798,6 @@ header (the older chunks still have many, each with its comment):
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers |
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
-| chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la`; the file defines them, so they can't be declared small under their own names |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
