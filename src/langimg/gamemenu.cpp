@@ -1390,9 +1390,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
           char *p = IntToStr(&gTextBuf, n);
 
           *p = ' ';
-          do {
-            strcpy(p + 1, (char *)t);
-          } while (0);
+          strcpy(p + 1, (char *)t);
           SetText(d, e, &gTextBuf);
         } else {
           e->m_04f.m_flags &= ~2;

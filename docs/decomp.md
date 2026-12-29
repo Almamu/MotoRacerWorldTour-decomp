@@ -685,7 +685,8 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   vtable and the four functions where it is constructed. **RaceSlots**
   overrides them (its `Load` the key function). The callers in
   ModuleRunner::RunMessages make virtual calls, `m_slots.m_owner->Start()`
-  in two nested `do { } while (0)`s of its own (in one, or through a
+  in two nested `do { } while (0)`s of its own (a workaround: "Loop-note
+  workarounds" below; in one, or through a
   temporary in two, GCC gives the adjustment `$a0` first: the object, a
   longer life, needs the loops' weight on its references to outrank it).
 - **The class table's copies** in raceslots.cpp (CobjetVFonts, CobjetHud,
@@ -1220,6 +1221,37 @@ with the bank stored to `gVrm` first and `h` read back from it), and the
 unused frame locals of Frustum::SetView (`int u[2]`: without it the frame is
 8 bytes smaller, 15 off) and Frustum::Transform (`volatile int u`, before the
 spill slot).
+
+#### The race, the modules and the menus (#1561)
+
+These became plain C:
+
+- No longer needed (taken out, same bytes): FillResultPages, MenuBdVitesseDraw,
+  PadStart, RacePanel::SetLapTime, CModuleMr3::RaceReset, RacePostModules'
+  first loop, and RaceSettingsFromMenu's ChampChoose call once its stores
+  went through gGameState.
+- `BikeControls::FindKey`, `Mr3Script::Update` (case 9): a `goto` into a
+  do-while (0) was a search loop, `if (n) do { ... } while (n)` with a
+  `break` when found. A `for` or `while` gives GCC's other loop layout.
+- `TrackRecordsDraw`: the record through a pointer, `Record *e =
+  &b->m_a.m_best[i]`, instead of the name read in a do-while (0).
+- `CModuleMr3::RaceEntryControls`: the original loads the race's kind and
+  never uses it. That was a volatile read. It is two arms on the kind that
+  compile alike: cross-jumping merges them after flow and leaves the load.
+
+These stay (instructions off without the workaround; what was tried):
+
+| function | the workaround | tried |
+|---|---|---|
+| MenuMotosOpen | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min |
+| MenuConfigurationShow | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min |
+| CModuleMenu::Frame | the demo index's shift in two nested do-whiles (14 off) | `gDemoTracks[r]`, by `gGameDemoIndex`, the other order (5-8 off) |
+| ModuleRunner::RunMessages | `made++`, `made = 0` and the owner's Start in do-whiles (4-23 off) | `l->Start()`, a temporary for the owner, `made = 0` in the arm |
+| CModuleMr3::BikeDraw | `r = m_race` (2 off) and the clut's value in two nested do-whiles (4 off) | the declaration's initializer, `on = 0` first; the texture set directly, through `EnvMap *spr`'s fields, an inline setter, temporaries for the colour and the texture; a local with a destructor under `-fexceptions` (its EH notes): 111 off |
+| CModuleMr3::CameraChooseMode | the last test in a do-while (10 off) | as an `else if`, reversed, `return 0`, `rc` for `m_race`, r set late |
+| CModuleMr3::InitShadows | the position copied and the shadows set up in a do-while: GCC otherwise hoists `&v` out of the loop (128 off) | v declared in the body or a block, a pointer to it, the flag first |
+| CModuleMr3::Start | the record's choice (28 off) and the ghost bike's add (84 off) | `m_race` for `run`, `run` reloaded in the arm or after it; an inline add for both bikes or the ghost alone, a temporary |
+| CModuleMr3::BikeEffects | the skid's test in a do-while (16 off) | as written, reversed with a `break`, `dr + 0x800 < 0`, `-dr`; dr after the negation (9 off) |
 
 ### Macros that stay (no asm)
 

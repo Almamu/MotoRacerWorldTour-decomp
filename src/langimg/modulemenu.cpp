@@ -689,10 +689,11 @@ int CModuleMenu::Frame() {
       {
         int k;
 
-        // Two nested do { } while (0)s weigh the scaled index's set by two loop
-        // levels: with 7 references it outranks gDemoTimes's la in local alloc
-        // and keeps $v1, while the shift written first stays above
-        // gDemoTracks's lui/addiu in both schedulers.
+        // A workaround (docs/decomp.md, "Loop-note workarounds"): two nested do
+        // { } while (0)s weigh the scaled index's set by two loop levels: with
+        // 7 references it outranks gDemoTimes's la in local alloc and keeps
+        // $v1, while the shift written first stays above gDemoTracks's
+        // lui/addiu in both schedulers.
         do {
           do {
             k = r << 2;

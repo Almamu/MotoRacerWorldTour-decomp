@@ -370,11 +370,9 @@ int RaceSettingsFromMenu(void) {
   } else if (gGameState.m_mode == 8) {
     int n = t->m_curChamp;
 
-    do {
-      // pointer arithmetic: the table's address is set up apart (an index
-      // of the small gGameState folds it into the load)
-      gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
-    } while (0);
+    // pointer arithmetic: the table's address is set up apart (an index
+    // of the small gGameState folds it into the load)
+    gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
   } else if (k == 1) {
     gGameState.ClearPoints();
     gGameState.ClearWins();
@@ -703,9 +701,7 @@ int RacePostModules(void) {
     int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
 
     for (; k1 >= 0; k1--) {
-      do {
-        gGameState.m_seats[i++].m_kind = 1;
-      } while (0);
+      gGameState.m_seats[i++].m_kind = 1;
     }
     for (; k2 >= 0; k2--) {
       gGameState.m_seats[i++].m_kind = 3;
@@ -819,19 +815,12 @@ void TrackRecordsDraw(int a) {
     gDisplay->SelectScreen(0);
     for (i = 0; i < 5; i++) {
       int t;
+      Record *e = &b->m_a.m_best[i];
 
       SetTextColour(0xFFFF);
-      char *n;
-
-      // The do keeps CSE from sharing i * 12 with the time's address, so each
-      // gets a pointer of its own, and puts the name's pointer below i in
-      // allocation order
-      do {
-        n = b->m_a.m_best[i].m_name;
-      } while (0);
-      font->DrawText(n, 0x1E, i * 10 + 0x5B);
+      font->DrawText(e->m_name, 0x1E, i * 10 + 0x5B);
       SetTextColour(0xFFFFFF);
-      t = b->m_a.m_best[i].m_value;
+      t = e->m_value;
       if (t != -1) {
         if (gGameState.m_track != 13) {
           int m, s, c;

@@ -193,6 +193,9 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
   for (i = 0; i < 2; i++) {
     sprintf(s->m_padNumber[i]->m_letters, "%d", *s->m_layout[i]->m_var + 1);
     if (t->m_vibrationTime[i] > 0) {
+      // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
+      // do-while (0), its loop notes and weight for the original's registers (9
+      // off without)
       do {
         InputRumble(i, ((int *)((u8 *)col + (i << 2)))[0] * 0xFF01);
       } while (0);

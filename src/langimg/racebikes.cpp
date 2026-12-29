@@ -118,8 +118,9 @@ int CModuleMr3::PlaceBike(int k) {
 
 /* A bike's controls for the frame: the pressed and held buttons merged, the
  * steering ones (4, 8) dropped when the stick already points that way, and the
- * bike's mode applied. The original reads the run's word at 0x1E08 after the
- * first call and drops it (a volatile read, in a do-while(0) for its place);
+ * bike's mode applied. The frame time is set in two arms by the race's kind
+ * (m_kind, at 0x1E08) that compile alike: cross-jumping merges them after
+ * flow, so the kind's load stays, unused, as in the original;
  * the flags are written through the parameter itself but for the 2 of modes 3
  * and 4, and the parameters are copied into locals in the order b, o, f (all
  * the permuter's). */
@@ -155,10 +156,11 @@ void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
     break;
   }
   o->RecordControls(*f_p, c);
-  do {
-    *(volatile int *)&o->m_race->m_kind;
-  } while (0);
-  (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  if (o->m_race->m_kind) {
+    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  } else {
+    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  }
 }
 
 int CModuleMr3::RecordControls(int f, BikeControls *c) {
@@ -1045,30 +1047,25 @@ ControlsKey *BikeControls::FindKey(int key) {
   int n = m_count;
   ControlsKey *r = &m_keys[i];
 
-  goto test;
-  // A workaround (the permuter): inside a do/while (0), GCC keeps i live
-  // when found, and undoes the i-- it took into the delay slot
-  do {
-  next:
-    i--;
-    n--;
-    if (i < 0) {
-      i = 31;
-      r = &m_keys[31];
-    } else {
-      r--;
-    }
-  test:
-    if (n > 0) {
-      if (r->m_key != key) {
-        goto next;
+  if (n > 0) {
+    do {
+      if (r->m_key == key) {
+        found = 1;
+        break;
       }
-      found = 1;
-    }
-    if (found) {
-      return r;
-    }
-  } while (0);
+      i--;
+      n--;
+      if (i < 0) {
+        i = 31;
+        r = &m_keys[31];
+      } else {
+        r--;
+      }
+    } while (n > 0);
+  }
+  if (found) {
+    return r;
+  }
   return 0;
 }
 
@@ -1582,62 +1579,59 @@ void PadNone2(void) {}
 /* Start pressed: a choice made when a list is up; else the pause menu, by the
  * race's kind. */
 void PadStart(int *st, CModuleMr3 *o, int *i) {
-  // A workaround (the permuter): the body in a do/while (0) for the registers
-  do {
-    if (o && *st == 0xFF) {
-      CModuleGameMenu *m = o->m_gameMenu;
-      int none = m->m_keys.m_found;
+  if (o && *st == 0xFF) {
+    CModuleGameMenu *m = o->m_gameMenu;
+    int none = m->m_keys.m_found;
 
-      if (none == -1) {
-        Mr3Step *l;
-        int k;
+    if (none == -1) {
+      Mr3Step *l;
+      int k;
+
+      if (o->m_replaying) {
+        m->m_captionTime = none;
+      }
+      l = o->m_steps;
+      k = l->m_idx;
+      if ((u32)k < 7) {
+        Seq *c = l->m_seqs[k];
+
+        if (*o->m_chars) {
+          (*o->m_chars)->StopAnims(-1);
+        }
+        c->ResetLinks(-1);
+        o->m_steps->m_idx = 7;
+        o->NextIntroSeq();
+      } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
+        int f = 1;
 
         if (o->m_replaying) {
-          m->m_captionTime = none;
-        }
-        l = o->m_steps;
-        k = l->m_idx;
-        if ((u32)k < 7) {
-          Seq *c = l->m_seqs[k];
-
-          if (*o->m_chars) {
-            (*o->m_chars)->StopAnims(-1);
+          if (o->m_race->m_kind == 4) {
+            gMr3IntroSkipped = f;
           }
-          c->ResetLinks(-1);
-          o->m_steps->m_idx = 7;
-          o->NextIntroSeq();
-        } else if (o->m_gameMenu && o->m_gameMenu->m_resumeWait <= 0) {
-          int f = 1;
-
-          if (o->m_replaying) {
-            if (o->m_race->m_kind == 4) {
-              gMr3IntroSkipped = f;
-            }
-            f = 0;
-          } else if (o->m_race->m_mode & 0xA8) {
-            o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
-            o->m_gameMenu->ClearKeys(2);
+          f = 0;
+        } else if (o->m_race->m_mode & 0xA8) {
+          o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
+          o->m_gameMenu->ClearKeys(2);
+        } else {
+          o->m_gameMenu->ClearKeys(1);
+          if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
+            o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
           } else {
-            o->m_gameMenu->ClearKeys(1);
-            if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
-              o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
-            } else {
-              o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
-            }
+            o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
           }
-          if (f) {
-            int j;
+        }
+        if (f) {
+          int j;
 
-            o->SetActive(0);
-            o->TakeInput(0);
-            for (j = 0; j < 2; j++) {
-              ((BikeControls *)&o->m_controls[j])->Clear();
-            }
+          o->SetActive(0);
+          o->TakeInput(0);
+          for (j = 0; j < 2; j++) {
+            ((BikeControls *)&o->m_controls[j])->Clear();
           }
         }
       }
     }
-  } while (0);
+  }
 }
 
 void PadConnection(int *st, CModuleMr3 *o, int *i) {
@@ -2352,6 +2346,9 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
   if (kind == 3) {
     Race *r;
 
+    // A workaround (docs/decomp.md, "Loop-note workarounds"): the loop notes
+    // keep on's 0 above the entry's load, where the original has it (2 off
+    // without)
     do {
       r = m_race;
     } while (0);

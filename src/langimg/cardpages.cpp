@@ -574,13 +574,13 @@ int MotosUpdate(Scene *m, ScenePage *h) {
 
 void MenuMotosHandle(Scene *m) { MotosUpdate(m, m->m_page); }
 
-// The two do { } while (0) weigh their values as in a loop (GCC 2's reference
-// counts; tools/sweep.py finds): the image's read puts the page in $s0 and the
-// result in $s1, the second y's read gives d and its field $a2 and $a3 (as
-// plain statements, in any order, 2 off or more). In the loop, one cell
-// pointer for both rows (a, set again for the second) gives the original's
-// $v1 for both and the index $a0; through p->m_34[i]->m_38 directly they took
-// $a2/$a1/$a0.
+// A workaround (docs/decomp.md, "Loop-note workarounds"): the two do { } while
+// (0) weigh their values as in a loop (GCC 2's reference counts; tools/sweep.py
+// finds): the image's read puts the page in $s0 and the result in $s1, the
+// second y's read gives d and its field $a2 and $a3 (as plain statements, in
+// any order, 2 off or more). In the loop, one cell pointer for both rows (a,
+// set again for the second) gives the original's $v1 for both and the index
+// $a0; through p->m_34[i]->m_38 directly they took $a2/$a1/$a0.
 void MenuMotosOpen(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
