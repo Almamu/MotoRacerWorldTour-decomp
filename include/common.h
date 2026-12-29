@@ -55,6 +55,7 @@ inline int Min(int a, int b) { return a < b ? a : b; }
 inline int Max(int a, int b) { return a > b ? a : b; }
 // v within lo and hi. A macro, the libraries' kind: v is read again for each
 // use (as an inline function, reading it once, the cameras' code differs)
+#define ABS(x) ((x) < 0 ? -(x) : (x)) // the branch form (the bike's code)
 #define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 #endif
 

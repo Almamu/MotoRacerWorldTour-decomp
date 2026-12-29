@@ -86,7 +86,7 @@ public:
   s8 m_lastBoost;
   s8 m_brakeThrottle; // the throttle pressed with the brake held: full throttle
                       // at once
-  u8 m_wheelspin; // the clutch slipping at high revs in the throttle's first 3
+  s8 m_wheelspin; // the clutch slipping at high revs in the throttle's first 3
                   // s: a drift
   int m_heat; // the engine's heat, 0x333-0x1000, up with the boost and the revs
               // (the dashboard's bar, chunk_57)
@@ -159,7 +159,7 @@ public:
   u8 m_pad413[0x1];
   s8 m_shiftHeld;      // a shift button held since m_sideLook's last toggle
   s8 m_crouchForced;   // braking on a slope (modes 1 and 2): m_crouch held on
-  u8 m_sideSlopeOn;    // m_sideSlope pushed the front this frame
+  s8 m_sideSlopeOn;    // m_sideSlope pushed the front this frame
   s8 m_leanStepped;    // cheat 8's lean stepped (chunk_30's camera swings while
                        // it's set)
   int m_cheatLean;     // the lean stepped by the steering (cheat 8, slow)
@@ -214,10 +214,10 @@ public:
   Ease m_drift; // the drift: CobjetMotoHumain::Turn slides along m_turnDir by
                 // it (CobjetMotoHumain::Drift)
   int m_boostSlideTime; // ms in m_boostSlide
-  u8 m_boostSlide;      // the boost held leaned at speed
+  s8 m_boostSlide;      // the boost held leaned at speed
   s8 m_brakeSlide;      // a braking slide, until the velocity lines up with the
                         // heading
-  u8 m_highside; // a slide ended at speed: thrown to the side over 11 frames,
+  s8 m_highside; // a slide ended at speed: thrown to the side over 11 frames,
                  // then a fall
   u8 m_4DB;      // only set (1, CobjetMotoHumain::Reset)
   int m_sidewaysTime; // ms at speed with the velocity well off the heading (a
