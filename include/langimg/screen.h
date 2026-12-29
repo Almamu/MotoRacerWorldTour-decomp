@@ -66,9 +66,19 @@ struct Screen {
     Init();
   }
   ~Screen() { Delete(); }
-  void Init();               // chunk_65's: its fields (its lens set up before)
-  void Delete();             // chunk_60's: its ordering tables freed (FreeOt)
-  int GetRect(RECT *r);      // its rectangle, if it's placed
+  void Init();          // chunk_65's: its fields (its lens set up before)
+  void Delete();        // chunk_60's: its ordering tables freed (FreeOt)
+  int GetRect(RECT *r); // its rectangle, if it's placed
+  // Where it was placed: its position and size, its inner edges and centre
+  int X() { return x; }
+  int Width() { return w; }
+  int Height() { return h; }
+  int Left() { return m_left; }
+  int Right() { return m_right; }
+  int Top() { return m_top; }
+  int Bottom() { return m_bottom; }
+  int CentreX() { return m_cx; }
+  int CentreY() { return m_cy; }
   int SetArea(int w, int h); // if both are at least 2
   int SetLeft(Screen *nb, int gap);
   int SetRight(Screen *nb, int gap);

@@ -2119,10 +2119,6 @@ void CobjetMotoHumain::Gearbox() {
 
 /* The speed and distance timers: the time to 100 km/h (or 60 mph) and the
  * time over the distance at 0x18FFFF, each shown once. */
-// A workaround (docs/decomp.md, "Steering that stays"): the second store to
-// 0x5AC through a volatile: the original keeps both (the
-// frame's time added, then the excess taken off), where GCC's flow pass drops
-// the first as dead.
 void CobjetMotoHumain::SpeedTimers() {
   int v, top, km;
 
@@ -2155,10 +2151,10 @@ void CobjetMotoHumain::SpeedTimers() {
       int rate = (v - m_lastKmh) * 1000 / m_frameMs;
       int t;
 
-      m_done100 = 1;
       m_timer100 += m_frameMs;
-      t = m_timer100 - over * 1000 / rate;
-      *(volatile int *)&m_timer100 = t;
+      m_done100 = 1;
+      m_timer100 -= over * 1000 / rate;
+      t = m_timer100;
       m_time100 = t;
       if (gRace && !gRace->m_replaying) {
         char buf[0x20];
