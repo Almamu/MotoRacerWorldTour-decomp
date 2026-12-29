@@ -81,7 +81,7 @@ changed.
     chunk_09's) sits after chunk_14's data, a word nothing reads before it:
     09 to 14 look like one file; chunk_14 defines both;
   - chunk_23 was two files: the scene's script bindings and CModule up to
-    `CModuleDraw` (its strings, then `_vt.7CModule`, the end of the file:
+    `CModule::Draw` (its strings, then `_vt.7CModule`, the end of the file:
     chunk_23 now), and from `GameMenuOptionKey` the game menu's module, one file
     with the old chunk_24 and chunk_25: their strings in one run
     (0x800C4F70-0x800C53E8; the three read each other's: `gGameMenuEndMenuName`,
@@ -89,17 +89,17 @@ changed.
     zero table `gGameMenuPadHandlers` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
-    entry functions (`GameMenuSetText`, `GameMenuSetTextNamed`, `CModuleMr3::Text`, ...) with
+    entry functions (`CModuleGameMenu::SetText`, `CModuleGameMenu::SetTextNamed`, `CModuleMr3::Text`, ...) with
     their own structs; one `MenuEntry` (NamedEntry/Entry24/Entry25 were the
     same layout), `ScenePage` for `Holder`, and the definitions' `int`
-    arguments typed (`GameMenuSetText(o, d, e, fmt, ...)`) changed no
+    arguments typed (`CModuleGameMenu::SetText(o, d, e, fmt, ...)`) changed no
     instruction. The flags: chunk_23's tail took chunk_24/25's
     `-fmove-all-movables` with no change;
   - CModuleMenu's file (chunk_26's tail and chunk_27's head, one source now:
     chunk_27; docs/source_files.md): chunk_27's tables (0x800C56B0) come before
     chunk_26's strings, then chunk_27's `D_800C5868`, chunk_26's scene names and
     tables, chunk_27's strings and tables, then what GCC writes at the end of a
-    file: CModuleMenu's vtable, two small vtables and CModuleMenuInit's zero
+    file: CModuleMenu's vtable, two small vtables and CModuleMenu::CModuleMenu's zero
     table (0x800C5CD8-0x800C5E0C, chunk_35's `D_800C5E09` a second name in its
     last bytes). The module runner before it (chunk_26 now) has no data;
   - three words after that (0x800C5E0C: a word the old chunk_28 reads,

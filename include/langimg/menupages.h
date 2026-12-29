@@ -30,7 +30,7 @@ struct MenuVars {
   int m_nMotosType; // STAND: gGameBike plus twice the bank; MOTOS: a count it
                     // multiplies by
   int m_yesNo;      // the in-game menu's: set, the race is run again
-                    // (CModuleMenuFrame)
+                    // (CModuleMenu::Frame)
   int m_padLayouts[2];    // 0x18 (Joy1, Joy2): CONFIGURATION: the players'
                           // buttons' layouts being chosen
   int m_vitesseCouple[8]; // 0x20: the gearing's ("vitesse": gear)
@@ -127,13 +127,13 @@ struct ConfigPage {
   int m_vibrationTime[2];     // 0xF4: frames left
 };
 extern ConfigPage *gConfigPage; // chunk_68b's, made by the SDF file's load
-// Its images from gVrmTable (CModuleMenuStart)
+// Its images from gVrmTable (CModuleMenu::Start)
 void MenuConfigurationSetImages(int *images);
 
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'; gWorldPage, 0x144 bytes, made by CModuleMenuStart): pictures drawn in
-// pairs of frames, from four tables of 18 VRM textures, a work buffer and two
-// VRAM places
+// pages'; gWorldPage, 0x144 bytes, made by CModuleMenu::Start): pictures drawn
+// in pairs of frames, from four tables of 18 VRM textures, a work buffer and
+// two VRAM places
 struct WorldPage {
   BsPicture *m_pics[18];     // 0x00
   BsPicture *m_pics2[18];    // 0x48
@@ -145,8 +145,8 @@ struct WorldPage {
   int m_shown;               // 0x13C: the frame drawn (-1: none)
   int m_next;                // 0x140: the frame to draw
 };
-// The track pages' data (chunk_70b's): made and freed by CModuleMenuStart and
-// CModuleMenuDestroy
+// The track pages' data (chunk_70b's): made and freed by CModuleMenu::Start and
+// CModuleMenu::Destroy
 extern WorldPage *gWorldPage;
 extern char gMenuIntFormat[]; // "%d"
 

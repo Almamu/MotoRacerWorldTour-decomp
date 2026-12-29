@@ -238,7 +238,7 @@ The flag is still a store-flag where the original branches.
 
 ## Wave 8 (group 3l)
 
-`CModuleMr3::Draw`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
+`CModuleMr3::Draw`: 17 to 14 off, `CModuleKeep::Draw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
 `TrickMsgPlace` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)

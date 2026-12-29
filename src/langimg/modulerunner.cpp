@@ -221,13 +221,13 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
 
           switch (m->m_kind) {
           case 0x10:
-            x = CModuleMr3Init((CModuleMr3 *)__builtin_new(0xD0C));
+            x = new CModuleMr3;
             break;
           case 0x11:
-            x = CModuleMenuInit((CModuleMenu *)__builtin_new(0xD4));
+            x = new CModuleMenu;
             break;
           case 0x12:
-            x = CModuleGameMenuInit((CModuleGameMenu *)__builtin_new(0x174));
+            x = new CModuleGameMenu;
             break;
           }
           k = -1;

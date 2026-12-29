@@ -810,7 +810,8 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
       if (b->m_index != -1) {
         if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-          m_gameMenu->ShowCaption(gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0, 1);
+          m_gameMenu->ShowCaption(gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0,
+                                  1);
         } else {
           m_gameMenu->ShowCaption(gMr3ReplayReplayName, 3000, 1, k, 0, 1);
         }

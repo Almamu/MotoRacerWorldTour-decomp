@@ -329,8 +329,8 @@ extern int gGameBonus; // m_1730: the bonus race played (gGameFlagIndex), -1
 // (CModuleMr3::RaceNext sets it, a race from the menu clears it:
 // TrackRecordsDraw)
 extern int gGameShowRecords;
-// m_1738: the menu module started fresh (CModuleMenuStart), read and cleared
-// as it comes back from a race (CModuleMenuCheckRaceReturn)
+// m_1738: the menu module started fresh (CModuleMenu::Start), read and cleared
+// as it comes back from a race (CModuleMenu::CheckRaceReturn)
 extern int gGameMenuFresh;
 // m_1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit 0
 // blinks, bit 1 set by the bikes' code, cleared by the scene's sounds); what

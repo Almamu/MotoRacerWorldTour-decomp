@@ -368,14 +368,19 @@ void CModuleMr3::RaceReset() {
     l = &m_gameMenu->m_keys;
     l->Init();
     if (!(m_race->m_mode & 0xA8) && !m_replaying) {
-      l->Add(2, m_gameMenu->m_scene->FindPage(gMr3ScoreResultsName), 0, 20000, 14, 0, 1, 1);
-      l->Add(1, m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName), 0, 5000, -1, 1, 0, 1);
+      l->Add(2, m_gameMenu->m_scene->FindPage(gMr3ScoreResultsName), 0, 20000,
+             14, 0, 1, 1);
+      l->Add(1, m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName), 0, 5000, -1,
+             1, 0, 1);
       if (InRace36(m_race) >= 2 || (m_race->m_mode & 0x102)) {
-        l->Add(3, m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName), 0, 20000, 15, 0, 1, 1);
+        l->Add(3, m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName), 0, 20000,
+               15, 0, 1, 1);
       }
-      l->Add(5, m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name), 0, -1, -1, 0, 0, 1);
+      l->Add(5, m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name), 0, -1, -1, 0,
+             0, 1);
       if (gGameMode == 8) {
-        l->Add(4, m_gameMenu->m_scene->FindPage(gMr3ScoreChampName), 0, 20000, -1, 0, 0, 1);
+        l->Add(4, m_gameMenu->m_scene->FindPage(gMr3ScoreChampName), 0, 20000,
+               -1, 0, 0, 1);
       }
     }
     if (m_replaying) {

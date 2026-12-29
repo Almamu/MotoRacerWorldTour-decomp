@@ -3,23 +3,23 @@
 More of chunk_23's named objects (`Named24`, chunk_23's `Named`, its
 vtable at 0x68):
 - a definition looked up by name in the object's scene and set up
-  (`GameMenuOpenPage`): two entries' flag 2 set or cleared by the game mode
+  (`CModuleGameMenu::OpenPage`): two entries' flag 2 set or cleared by the game mode
   `gGameMode`, two objects' fields by the value `gGameRetries`, the
-  object's call with an index (`GameMenuSetMr3TextNamed`), the scene's state at
+  object's call with an index (`CModuleGameMenu::SetMr3TextNamed`), the scene's state at
   0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
-  `GameMenuOpenMenu` does that, then sets 0x13C to 1;
-- the same lookup from outside (`GameMenuShowCaption`): unless the object's
+  `CModuleGameMenu::OpenMenu` does that, then sets 0x13C to 1;
+- the same lookup from outside (`CModuleGameMenu::ShowCaption`): unless the object's
   bit 1 is set, it's busy (0x13C), or (unless forced) it was used less
   than 2000 ticks ago, with its own arguments stored at 0x148-0x158;
 - the scene's current definition (0xA80, or 0xA84 in the modes 1 and 4)
   compared by name with four and passed to the screen it fills
-  (`GameMenuFillScore`);
+  (`CModuleGameMenu::FillScore`);
 - screens filled per racer (`sprintf`'s names `gGameMenuNameItemFormat`, `gGameMenuNumberItemFormat`,
   `gGameMenuScoreItemFormat`, `gGameMenuOvItemFormat`, and `CobjetListFind` for the entries):
-  three-letter names from the run's slots at 0x1E3C (`GameMenuFillTop5`),
-  the lines for the run's bikes by place (`GameMenuFillChamp`,
-  `GameMenuFillEndRace`: their names, place, time from `TimeSplit` or a
+  three-letter names from the run's slots at 0x1E3C (`CModuleGameMenu::FillTop5`),
+  the lines for the run's bikes by place (`CModuleGameMenu::FillChamp`,
+  `CModuleGameMenu::FillEndRace`: their names, place, time from `TimeSplit` or a
   state's text, and colour by kind);
 - `GameMenuCompareTotals`, a comparison of two words without their low three bits
   (passed as a function by chunk_25), and two functions returning 1.
@@ -35,14 +35,14 @@ globals.
 
 ## Notes
 
-- **Arguments passed through.** `GameMenuOpenMenu` calls `GameMenuOpenPage`
+- **Arguments passed through.** `CModuleGameMenu::OpenMenu` calls `CModuleGameMenu::OpenPage`
   with its own second and third arguments untouched: declared with them
-  (`GameMenuOpenMenu(o, name, idx)` passing them on), it matched as before.
-- **A pointer to the field, tested.** `GameMenuFillTop5` tests a slot's id
+  (`CModuleGameMenu::OpenMenu(o, name, idx)` passing them on), it matched as before.
+- **A pointer to the field, tested.** `CModuleGameMenu::FillTop5` tests a slot's id
   through a pointer to it (`int *id = &base->m_04; if (id && *id != -1)`),
   stepped by 12 bytes like the name's pointer; the two pointers declared
   name first.
-- **A 1-bit field read into a local.** `GameMenuShowCaption` tests bit 1 of the
+- **A 1-bit field read into a local.** `CModuleGameMenu::ShowCaption` tests bit 1 of the
   object's flags with `sll 30; bltz`: read into an `int` first (`b =
   o->m_b1; if (b)`), with the field signed; tested in place, GCC used
   `andi` ("Bitfields as the original reads them" in the techniques).
@@ -53,22 +53,22 @@ globals.
   (chunk_23's `NamedEntry`): `|= 2` and `&= ~2` on it gave the
   original's `and` with `0xFFFFF800`, `andi 0x7FF`, `ori` and `or`.
 - **Parked.**
-  - `GameMenuShowCaption`: the original loads its fifth argument before
+  - `CModuleGameMenu::ShowCaption`: the original loads its fifth argument before
     storing the third, and branches on the fourth with a jump to its
     `else`; GCC loads it after and lays the `else` first (4 off).
     Matched in wave 2 (below).
-  - `GameMenuFillChamp`: the original keeps -1 and the table's address as
+  - `CModuleGameMenu::FillChamp`: the original keeps -1 and the table's address as
     loop constants rematerialised through `$t1`, and computes a bike's
     kind before a call without passing it; GCC does neither (142 off).
-  - `GameMenuFillEndRace`: the original hoists 0xFFFFFF and the run's address
+  - `CModuleGameMenu::FillEndRace`: the original hoists 0xFFFFFF and the run's address
     plus 0x194 out of the loop and spills them (a frame of 0x70); GCC
     computes them in place (0x68), which shifts everything after.
-- **Set flags cross-jumped.** `GameMenuFillResults` and `GameMenuShowResults` set
-  the flag on whatever `GameMenuSetText` and `GameMenuSetMr3Text` return
-  (`GameMenuSetText(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
+- **Set flags cross-jumped.** `CModuleGameMenu::FillResults` and `CModuleGameMenu::ShowResults` set
+  the flag on whatever `CModuleGameMenu::SetText` and `CModuleGameMenu::SetMr3Text` return
+  (`CModuleGameMenu::SetText(...)->m_04f.m_flags |= 2;` in each branch): GCC merges
   the copies into one block on `$v0`, as the original. Through a local it
   is copied to a saved register first.
-- **A loop from the last bike back.** `GameMenuFillResults` counts the bikes
+- **A loop from the last bike back.** `CModuleGameMenu::FillResults` counts the bikes
   with bit 6 set from the fifth back to the first, comparing the pointer
   before stepping it: `do { ... } while (p-- != e0);` with the first
   bike's address in a local declared before `p` (`Bike24 *e0 =
@@ -79,11 +79,11 @@ globals.
   the `0xFFFFF800` constant, `&= ~2` on the field is `addiu -3; and` with
   the constant first, as the original; on the whole word it is the other
   way round.
-- **Names copied whole.** `GameMenuShowResults` copies 9 and 8 bytes of a name
+- **Names copied whole.** `CModuleGameMenu::ShowResults` copies 9 and 8 bytes of a name
   to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, gGameMenuBtnameItem, 9)` with
   the data declared `int[]` (word-aligned). As a struct of `char[8]` GCC
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
-- **The callee's return type.** `GameMenuShowResults` (the results screen) was
+- **The callee's return type.** `CModuleGameMenu::ShowResults` (the results screen) was
   parked 2 off, the best lap's name address (`s1 + 4`) built in `$v0`
   where the original uses `$v1`. chunk_20 defines `ScenePage::WidgetTextSelect`, the
   call just after, returning `int`; declared so here, it matched (wave 2).
@@ -94,24 +94,24 @@ globals.
 |---|---|---|
 | `CModuleGameMenuAttach` | matches | returns 1 |
 | `CModuleGameMenuDetach` | matches | returns 1 |
-| `GameMenuShowResults` | matches | the results screen |
-| `GameMenuFillScore` | matches | the screen for the scene's definition |
-| `GameMenuFillResults` | matches | the race's summary: place, time, best lap |
-| `GameMenuFillEndRace` | matches | the bikes' lines |
-| `GameMenuFillTop5` | matches | the slots' names |
-| `GameMenuFillChamp` | matches | the bikes' lines by place (Group 2e, wave 4) |
-| `GameMenuOpenPage` | matches | a definition set up |
-| `GameMenuOpenMenu` | matches | the same, then busy |
-| `GameMenuShowCaption` | matches | the same from outside |
+| `CModuleGameMenu::ShowResults` | matches | the results screen |
+| `CModuleGameMenu::FillScore` | matches | the screen for the scene's definition |
+| `CModuleGameMenu::FillResults` | matches | the race's summary: place, time, best lap |
+| `CModuleGameMenu::FillEndRace` | matches | the bikes' lines |
+| `CModuleGameMenu::FillTop5` | matches | the slots' names |
+| `CModuleGameMenu::FillChamp` | matches | the bikes' lines by place (Group 2e, wave 4) |
+| `CModuleGameMenu::OpenPage` | matches | a definition set up |
+| `CModuleGameMenu::OpenMenu` | matches | the same, then busy |
+| `CModuleGameMenu::ShowCaption` | matches | the same from outside |
 | `GameMenuCompareTotals` | matches | two words compared |
 
 ## Group 2, wave 2
 
-`GameMenuShowResults` matches: the permuter changed `ScenePage::WidgetTextSelect`'s declared
+`CModuleGameMenu::ShowResults` matches: the permuter changed `ScenePage::WidgetTextSelect`'s declared
 return type, and chunk_20's definition returns `int`. Nothing else in the
 chunk calls it.
 
-`GameMenuShowCaption` matches, with two changes:
+`CModuleGameMenu::ShowCaption` matches, with two changes:
 
 - The fifth argument stored before the third, `o->m_148 = e; o->m_150 =
   x;`. GCC can't move the argument's load (from the caller's frame) above
@@ -125,12 +125,12 @@ chunk calls it.
 
 ## Group 2e, wave 4
 
-`GameMenuFillChamp` matches (from 143 off, 11 runs). Three changes:
+`CModuleGameMenu::FillChamp` matches (from 143 off, 11 runs). Three changes:
 
 - **The kind's leftover `sll`/`sra` is a deleted test.** The original
-  computes the bike's kind before the first `GameMenuSetText` call and never
+  computes the bike's kind before the first `CModuleGameMenu::SetText` call and never
   uses it. That is the test of two identical calls, `if (kind == 1)
-  GameMenuSetText(o, d, e, b->m_48); else GameMenuSetText(o, d, e, b->m_48);`,
+  CModuleGameMenu::SetText(o, d, e, b->m_48); else CModuleGameMenu::SetText(o, d, e, b->m_48);`,
   merged by cross-jumping after reload, which leaves the test's inputs
   behind. On the bitfield, `b->m_00f.m_kind == 1` became a mask
   (`andi 0x3E`). Written on the word, `((int)b->m_00 << 26 >> 27) == 1`,
@@ -147,7 +147,7 @@ chunk calls it.
 
 ## Group 2j
 
-`GameMenuFillEndRace` matches (166 off by position, 60 aligned, before). Three
+`CModuleGameMenu::FillEndRace` matches (166 off by position, 60 aligned, before). Three
 changes, none of them about the loop's constants the old note blamed:
 
 - The kind's two tests through a cast, `(short)b->m_00f.m_kind == 1`.

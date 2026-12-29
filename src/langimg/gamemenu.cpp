@@ -41,7 +41,7 @@ extern char gGameMenuNameParenFormat[], gGameMenuTwoStrFormat[],
   (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
 // The same, for a method whose result isn't used (declared void: its function
-// pointer and vtable take the other registers, CModuleGameMenuFrame)
+// pointer and vtable take the other registers, CModuleGameMenu::Frame)
 #define VCALL1V(o, i, a)                                                       \
   (((void (*)(void *, int))(o)->m_vtable[i].m_func)(                           \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
@@ -95,7 +95,8 @@ void CModuleGameMenu::ClearKeys(int a) {
  * through a small alias, for its one la; the empty room's test as an if/else
  * around the first strncpy (its length then tested in $v0 and copied to $a2 for
  * the call the branches share). */
-MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e, const char *fmt, char *ap) {
+MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e,
+                                         const char *fmt, char *ap) {
 
   if (e) {
     EntryData *d = e->m_data;
@@ -125,7 +126,8 @@ MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e, const char 
   return e;
 }
 
-MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name, const char *fmt, ...) {
+MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name,
+                                         const char *fmt, ...) {
   char *ap = (char *)&fmt + sizeof(fmt);
   MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
@@ -133,9 +135,10 @@ MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name, const c
   return e;
 }
 
-/* GameMenuEntryFormatV with the rest of the arguments as a list; returns the
- * entry. */
-MenuEntry *CModuleGameMenu::SetText(ScenePage *d, MenuEntry *e, const char *fmt, ...) {
+/* CModuleGameMenu::EntryFormatV with the rest of the arguments as a list;
+ * returns the entry. */
+MenuEntry *CModuleGameMenu::SetText(ScenePage *d, MenuEntry *e, const char *fmt,
+                                    ...) {
   char *ap = (char *)&fmt + sizeof(fmt);
 
   EntryFormatV(d, e, fmt, ap);
@@ -161,7 +164,8 @@ void CModuleGameMenu::SetMr3TextNamed(ScenePage *h, const char *name, int x) {
   }
 }
 
-MenuEntry *CModuleGameMenu::SetListText(ScenePage *h, const char *name, unsigned int k) {
+MenuEntry *CModuleGameMenu::SetListText(ScenePage *h, const char *name,
+                                        unsigned int k) {
   MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
 
   e->m_04f.m_flags &= ~2;
@@ -185,36 +189,31 @@ void CModuleGameMenu::HideEntry(ScenePage *h, const char *name) {
 // The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store
 // is written after the others: the scheduler puts it back with the -1s, and the
 // -1 then takes $a1 as the original's.
-CModuleGameMenu *CModuleGameMenuInit(CModuleGameMenu *o) {
-  CModuleKeepInit(o);
-  o->m_vtable = gCModuleGameMenuVtable;
-  o->m_keys.Init();
-  o->m_life = -1;
-  o->m_display = -1;
-  o->m_captionTime = -1;
-  o->m_scene = 0;
-  o->m_kind = 0x12;
-  o->m_padHandlers = (void *)gGameMenuPadHandlers;
-  o->m_140 = 0;
-  o->m_drawScene = 0;
-  o->m_captionArg = 0;
-  o->m_captionFill = 0;
-  o->m_shown = 0;
-  o->m_resumeWait = 0;
-  o->m_keysCleared = 0;
-  o->m_keysToSet = 0;
-  o->m_keysDelay = -1;
-  o->m_keysSet = 0;
-  o->m_f.m_b7 = 1;
-  o->SetName("CModuleGameMenu");
-  return o;
+CModuleGameMenu::CModuleGameMenu() {
+  m_vtable = gCModuleGameMenuVtable;
+  m_keys.Init();
+  m_life = -1;
+  m_display = -1;
+  m_captionTime = -1;
+  m_scene = 0;
+  m_kind = 0x12;
+  m_padHandlers = (void *)gGameMenuPadHandlers;
+  m_140 = 0;
+  m_drawScene = 0;
+  m_captionArg = 0;
+  m_captionFill = 0;
+  m_shown = 0;
+  m_resumeWait = 0;
+  m_keysCleared = 0;
+  m_keysToSet = 0;
+  m_keysDelay = -1;
+  m_keysSet = 0;
+  m_f.m_b7 = 1;
+  SetName("CModuleGameMenu");
 }
 
 /* A subclass's destructor (its vtable gCModuleGameMenuVtable). */
-void CModuleGameMenuDelete(CModuleGameMenu *o, int flags) {
-  o->m_vtable = gCModuleGameMenuVtable;
-  CModuleDelete(o, flags);
-}
+CModuleGameMenu::~CModuleGameMenu() { m_vtable = gCModuleGameMenuVtable; }
 
 void CModuleGameMenu::SetupScene() {
   m_scene->m_images[0] = 0;
@@ -296,8 +295,7 @@ int CModuleGameMenu::InitScene(int *a) {
   m_scene->m_screen = 9;
   OptionBindingsInit();
   m_settings = gGameSettingsSmall;
-  m_scene->Init((SceneKeys *)m_padHandlers, gOptionBindings,
-                   &m_settings, 4, 1);
+  m_scene->Init((SceneKeys *)m_padHandlers, gOptionBindings, &m_settings, 4, 1);
   m_scene->Begin(&m_settings, 4, 1);
   m_scene->BindScript();
   gCobjetAnims = m_anims;
@@ -756,16 +754,15 @@ void CModuleGameMenu::ShowResults(Race *r) {
         e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
         if (res->m_lowFirst) {
           if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
-            SetText(d, e, gGameMenuTimeFormat, mn, sec, cs)
-                ->m_04f.m_flags |= 2;
+            SetText(d, e, gGameMenuTimeFormat, mn, sec, cs)->m_04f.m_flags |= 2;
           } else {
             SetText(d, e, gGameMenuNoTimeText)->m_04f.m_flags |= 2;
           }
         } else {
           if (l->m_value != 0) {
             if (l->m_value != -1) {
-              SetText(d, e, gGameMenuValueFormat, l->m_value)
-                  ->m_04f.m_flags |= 2;
+              SetText(d, e, gGameMenuValueFormat, l->m_value)->m_04f.m_flags |=
+                  2;
               continue;
             }
           }
@@ -887,8 +884,7 @@ void CModuleGameMenu::FillResults(Race *r, ScenePage *d) {
 
         if (place >= 3) {
           SetMr3Text(d, pl, 0x23)->m_04f.m_flags |= 2;
-          SetText(d, pn, gGameMenuIntFormat, place + 1)
-              ->m_04f.m_flags |= 2;
+          SetText(d, pn, gGameMenuIntFormat, place + 1)->m_04f.m_flags |= 2;
           f[0] = 1;
         }
       }
@@ -1226,9 +1222,10 @@ void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
   SfxStopRace();
 }
 
-/* As GameMenuOpenPage, from outside: skipped within 2000 of the last one
- * (unless forced) or while busy. */
-void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force, int g) {
+/* As CModuleGameMenu::OpenPage, from outside: skipped within 2000 of the last
+ * one (unless forced) or while busy. */
+void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
+                                  int g) {
   Scene *s;
   VtEntry *v;
   int f, b;
@@ -1275,7 +1272,7 @@ void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force, in
 }
 
 // qsort's comparison of two riders' words, (total time << 8) | index
-// (GameMenuFillResultPages)
+// (CModuleGameMenu::FillResultPages)
 int GameMenuCompareTotals(const void *a, const void *b) {
   return (*(int *)a & ~7) - (*(int *)b & ~7);
 }
@@ -1325,9 +1322,9 @@ static inline RaceEntry *RaceEntryAt24(Race *r, int i) {
     if (kind == 1) {                                                           \
       char *nm = (b)->m_name;                                                  \
       int no = (b)->m_recordName;                                              \
-      o->SetText(d, e, gGameMenuNameParenFormat, nm, no);              \
+      o->SetText(d, e, gGameMenuNameParenFormat, nm, no);                      \
     } else {                                                                   \
-      o->SetText(d, e, (b)->m_name);                                   \
+      o->SetText(d, e, (b)->m_name);                                           \
     }                                                                          \
   }
 
@@ -1576,7 +1573,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   } else if (!strcmp(d->m_name, gGameMenuReplayDifpilotName)) {
     int mn, sec, cs;
     Mr3Pair *p = (Mr3Pair *)m_captionArg; // the caption's argument
-                                             // (chunk_35: the racers' gap)
+                                          // (chunk_35: the racers' gap)
     int a = p->m_behind;
     int c = p->m_ahead;
     RaceEntry *b0 = RaceEntryAt24(r, a);
@@ -1611,8 +1608,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
 
       if (m_captionSprite) {
         e->m_04 |= 2;
-        d->SetSprite((Cobjet *)e,
-                     m_bikeSprites[CARDS25(c)->m_seats[0].m_bike]);
+        d->SetSprite((Cobjet *)e, m_bikeSprites[CARDS25(c)->m_seats[0].m_bike]);
       } else {
         e->m_04 &= ~2;
       }
@@ -1679,7 +1675,8 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuName2Item, -1);
       BIKENAME25(this, d, e, b);
       if (r->m_placeOf[i] != -1) {
-        SetTextNamed(d, gGameMenuRankItem, gGameMenuIntFormat, r->m_placeOf[i] + 1);
+        SetTextNamed(d, gGameMenuRankItem, gGameMenuIntFormat,
+                     r->m_placeOf[i] + 1);
         e->m_04f.m_flags |= 2;
       } else {
         e->m_04f.m_flags &= ~2;
@@ -1868,7 +1865,8 @@ void GameMenuKeys::Init() {
 }
 
 /* An entry added; returns its index. */
-int GameMenuKeys::Add(int key, void *a, int f, int b, int c, int x, int y, int z) {
+int GameMenuKeys::Add(int key, void *a, int f, int b, int c, int x, int y,
+                      int z) {
   if (m_count < 5) {
     GameMenuKey *e = &m_keys[m_count];
 
@@ -1910,8 +1908,7 @@ done:
 int GameMenuKeys::FindNext() {
   int r = 0;
 
-  if (m_loopTo != -1 && m_loopAfter != -1 &&
-      m_current >= m_loopAfter) {
+  if (m_loopTo != -1 && m_loopAfter != -1 && m_current >= m_loopAfter) {
     r = FindFrom(m_loopTo);
   } else if (m_current < m_count - 1) {
     r = FindFrom(m_current + 1);
@@ -1966,18 +1963,16 @@ found:
   return e - 1;
 }
 
-// CModule's entry 13 (CModuleEntry13, 0), 1 for the game menu
+// CModule's entry 13 (CModule::Entry13, 0), 1 for the game menu
 int CModuleGameMenuEntry13(void) { return 1; }
 
-CModuleKeep *CModuleKeepInit(CModuleKeep *k) {
-  CModuleInit(k);
-  k->m_vtable = (VtEntry *)&gCModuleKeepVtableS;
-  k->m_anims = 0;
-  k->m_objects = 0;
-  k->m_models = 0;
-  k->m_7C = 0;
-  k->m_80 = 0;
-  return k;
+CModuleKeep::CModuleKeep() {
+  m_vtable = (VtEntry *)&gCModuleKeepVtableS;
+  m_anims = 0;
+  m_objects = 0;
+  m_models = 0;
+  m_7C = 0;
+  m_80 = 0;
 }
 
 void CModuleKeep::Start(int a) {
@@ -2025,14 +2020,19 @@ int CModuleKeep::SetLayout(int force, int mode, ...) {
   return SetLayoutV(force, mode, ap);
 }
 
-void CModuleKeepDelete(CModuleKeep *k, int flags) { CModuleDelete(k, flags); }
+// CModuleKeep's destructor out of line, for its vtable: the inline empty
+// ~CModuleKeep() isn't emitted (module.h), so it's written plain, CModule's
+// called by its symbol
+void CModuleDtor24(CModule *o, int flags) asm("_._7CModule");
+void CModuleKeepDelete(CModuleKeep *k, int flags) { CModuleDtor24(k, flags); }
 
 // An empty string after the others, which nothing reads (splat joins it to
 // gGameMenuOvalItemFormat)
 char gGameMenuEmptyText[] = "";
 
 /* The end of the file's data: the vtables (GCC 2 writes them after the file's
-   other data), with a zero table between them (CModuleGameMenuInit's m_60). */
+   other data), with a zero table between them
+   (CModuleGameMenu::CModuleGameMenu's m_60). */
 
 // The entries, the methods by their symbols (a table can't take a method's
 // address as a function)
@@ -2068,11 +2068,12 @@ void CModuleDisplayOnVt() asm("DisplayOn__7CModule");
 void CModuleDisplayOffVt() asm("DisplayOff__7CModule");
 void CModuleAttachVt() asm("Attach__7CModule");
 void CModuleKeepDetachVt() asm("Detach__11CModuleKeep");
+void CModuleGameMenuDeleteVt() asm("_._15CModuleGameMenu");
 // clang-format off
 #define VT24(fn) {0, 0, (int (*)(void *))fn}
 VtEntry gCModuleGameMenuVtable[26] = {
     {0, 0, 0},
-    VT24(CModuleGameMenuDelete),
+    VT24(CModuleGameMenuDeleteVt),
     VT24(CModuleGameMenuCreateVt),
     VT24(CModuleGameMenuStartVt),
     VT24(CModuleGameMenuDrawVt),
@@ -2132,7 +2133,8 @@ VtEntry gCModuleKeepVtable[25] = {
 /* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
  * ".bss"), in this order, under names of their own so the order is theirs:
  * gTrackVis (which chunk_29 and chunk_33 read), a 63-byte buffer and the byte
- * after it (GameMenuEntryFormatV), and two words (CModuleGameMenuFrame). */
+ * after it (CModuleGameMenu::EntryFormatV), and two words
+ * (CModuleGameMenu::Frame). */
 extern "C" {
 int gTrackVis_def[4] asm("gTrackVis");
 char gGameMenuTextBuf_def[0x3F] asm("gGameMenuTextBuf");

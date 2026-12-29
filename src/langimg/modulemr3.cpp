@@ -46,15 +46,14 @@ extern int gMr3PadHandlers;
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
-CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
+CModuleMr3::CModuleMr3() {
   int i;
   int k;
 
-  CModuleKeepInit((CModuleKeep *)o);
-  o->m_vtable = gCModuleMr3Vtable;
-  RumbleInit(&o->m_rumble);
+  m_vtable = gCModuleMr3Vtable;
+  RumbleInit(&m_rumble);
   {
-    Mr3Pair *p = o->m_gaps;
+    Mr3Pair *p = m_gaps;
     int n = 1;
 
     do {
@@ -63,7 +62,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     } while (--n != -1);
   }
   {
-    Frustum *e = o->m_frustums;
+    Frustum *e = m_frustums;
 
     i = 1;
     do {
@@ -72,7 +71,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
     } while (--i != -1);
   }
   {
-    Frustum *e = o->m_hudFrustums;
+    Frustum *e = m_hudFrustums;
 
     i = 2;
     do {
@@ -80,9 +79,9 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
       e++;
     } while (--i != -1);
   }
-  ModelMeshInit(&o->m_mesh);
+  ModelMeshInit(&m_mesh);
   {
-    Mr3Part *e = o->m_signs;
+    Mr3Part *e = m_signs;
 
     i = 1;
     do {
@@ -90,66 +89,65 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
       e++;
     } while (--i != -1);
   }
-  o->m_kind = 0x10;
-  o->m_gameMenu = 0;
-  o->m_paused = 0;
+  m_kind = 0x10;
+  m_gameMenu = 0;
+  m_paused = 0;
   for (k = 0; k < 2; k++) {
-    o->m_camPitch[k] = 0;
-    o->m_camYaw[k] = 0;
-    o->m_410[k] = 0;
-    o->m_camDistance[k] = 0x7000;
-    o->m_camPointX[k] = 0x15;
-    o->m_camPointY[k] = -0x5B;
-    o->m_camPointZ[k] = -0xFB;
-    o->m_camMode[k] = 4;
-    o->m_camCut[k] = 1;
-    o->m_bodies[k] = 0;
-    o->m_cameras[k] = 0;
-    o->m_hudCameras[k] = 0;
-    o->m_feeds[k] = 0;
+    m_camPitch[k] = 0;
+    m_camYaw[k] = 0;
+    m_410[k] = 0;
+    m_camDistance[k] = 0x7000;
+    m_camPointX[k] = 0x15;
+    m_camPointY[k] = -0x5B;
+    m_camPointZ[k] = -0xFB;
+    m_camMode[k] = 4;
+    m_camCut[k] = 1;
+    m_bodies[k] = 0;
+    m_cameras[k] = 0;
+    m_hudCameras[k] = 0;
+    m_feeds[k] = 0;
   }
-  o->m_354 = 1;
-  o->m_34C = 0;
-  o->m_padHandlers = (void *)&gMr3PadHandlers;
-  o->m_C5C = 0;
-  o->m_backdrop = 0;
-  memset(o->m_F0, 0, 0x200);
-  o->m_trackCam = 0;
-  o->m_trackCams = 0;
-  o->m_460 = 0;
-  o->m_chars = 0;
-  o->SetName(gCModuleMr3Name);
-  o->m_reset = 0;
-  o->m_replayInput = 0;
-  o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
-  o->m_lods = 0;
-  o->m_animList = 0;
-  o->m_cockpit = 0;
-  o->m_traffic = 0;
-  o->m_track = 0;
-  o->m_textIds = 0;
-  o->m_restarts = 0;
-  o->m_drawnCount = 0;
-  o->m_restart = 0;
-  o->m_replaying = 0;
-  o->m_viewScale = 1;
-  o->m_focal = 0x1000;
-  o->m_454 = 0x1000;
-  o->m_aiTunings = 0;
-  o->m_384 = 0;
-  o->m_motors = 0;
-  o->m_38C = 0;
-  o->m_startAngles = 0;
-  o->m_3F0 = 0;
-  o->m_buffer = 0;
-  o->m_480 = 0;
-  o->m_controls = new BikeControls[2];
-  o->m_script = 0;
-  o->m_map = 0;
-  o->m_B0 = 0;
-  o->m_replaySizes = 0;
-  o->m_demo = 0;
-  return o;
+  m_354 = 1;
+  m_34C = 0;
+  m_padHandlers = (void *)&gMr3PadHandlers;
+  m_C5C = 0;
+  m_backdrop = 0;
+  memset(m_F0, 0, 0x200);
+  m_trackCam = 0;
+  m_trackCams = 0;
+  m_460 = 0;
+  m_chars = 0;
+  SetName(gCModuleMr3Name);
+  m_reset = 0;
+  m_replayInput = 0;
+  m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
+  m_lods = 0;
+  m_animList = 0;
+  m_cockpit = 0;
+  m_traffic = 0;
+  m_track = 0;
+  m_textIds = 0;
+  m_restarts = 0;
+  m_drawnCount = 0;
+  m_restart = 0;
+  m_replaying = 0;
+  m_viewScale = 1;
+  m_focal = 0x1000;
+  m_454 = 0x1000;
+  m_aiTunings = 0;
+  m_384 = 0;
+  m_motors = 0;
+  m_38C = 0;
+  m_startAngles = 0;
+  m_3F0 = 0;
+  m_buffer = 0;
+  m_480 = 0;
+  m_controls = new BikeControls[2];
+  m_script = 0;
+  m_map = 0;
+  m_B0 = 0;
+  m_replaySizes = 0;
+  m_demo = 0;
 }
 
 void CModuleMr3::SetVar(const char *name, int *var, int value) { *var = value; }
@@ -178,32 +176,31 @@ void CModuleMr3::EndRace() {
 
 /* The destructor: its members' destructors, last first, then chunk_23's. */
 /* The destructor: its members' destructors, last first, then chunk_23's. */
-void CModuleMr3Delete(CModuleMr3 *o, int f) {
+CModuleMr3::~CModuleMr3() {
   Frustum *e;
 
-  o->m_vtable = gCModuleMr3Vtable;
-  if (o->m_controls) {
-    __builtin_vec_delete(o->m_controls);
-    o->m_controls = 0;
+  m_vtable = gCModuleMr3Vtable;
+  if (m_controls) {
+    __builtin_vec_delete(m_controls);
+    m_controls = 0;
   }
-  if (o->m_replayInput) {
-    ReplayInputDelete(o->m_replayInput, 3);
-    o->m_replayInput = 0;
+  if (m_replayInput) {
+    ReplayInputDelete(m_replayInput, 3);
+    m_replayInput = 0;
   }
-  ModelMeshDelete(&o->m_mesh, 2);
-  if (o->m_hudFrustums) {
-    e = o->m_hudFrustums + 3;
-    while (o->m_hudFrustums != e) {
+  ModelMeshDelete(&m_mesh, 2);
+  if (m_hudFrustums) {
+    e = m_hudFrustums + 3;
+    while (m_hudFrustums != e) {
       FrustumDelete(--e, 2);
     }
   }
-  if (o->m_frustums) {
-    e = o->m_frustums + 2;
-    while (o->m_frustums != e) {
+  if (m_frustums) {
+    e = m_frustums + 2;
+    while (m_frustums != e) {
       FrustumDelete(--e, 2);
     }
   }
-  CModuleDelete(o, f);
 }
 
 /* Each frustum given its screen's lens: the players', the race's, then the

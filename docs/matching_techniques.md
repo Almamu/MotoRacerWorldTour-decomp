@@ -692,7 +692,7 @@ store to the end, is copied to a register there and reused at the end
 instead of reloaded, and every register after it moves. Read it into a
 local before that store and its value dies at the store (2.91.66's GCSE
 kills every memory load at any store). **Case:** chunk_24's
-`CModuleGameMenuFrame`, the scene's pointer read for the mode's tests before
+`CModuleGameMenu::Frame`, the scene's pointer read for the mode's tests before
 `o->m_15C = 1` (576 off to 234 with that alone; the original reloads the
 pointer at the end, `lw $a1, 0xA0($s1)`). When the first difference is
 an instruction out of place near the start of a long function and
@@ -937,9 +937,9 @@ int gEnvMapIndex`, where a struct declaration split it).
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
-in place of the flag. chunk_24's `CModuleKeepInit` and `ModuleRunnerTick`
+in place of the flag. chunk_24's `CModuleKeep::CModuleKeep` and `ModuleRunnerTick`
 matched that way (`gCModuleKeepVtable`, chunk_74's `gTimer`), and chunk_24's
-`CModuleGameMenuStart` went from 20 to 13 off (`gGameSound`, a `Seven` copied
+`CModuleGameMenu::Start` went from 20 to 13 off (`gGameSound`, a `Seven` copied
 through `*(Seven *)&gGameSound`).
 chunk_29's `TrackRecordsDraw` picks a records table in an `if`/`else`, each
 arm `&gGameRecords[gGameTrack]` (`Best29 gGameRecords[]`). Split, the first
@@ -1027,7 +1027,7 @@ small to cc1, one declared `[]` is not. chunk_58's `StartLightsDraw`
 `lw` after the colour table's `lui` where the original has it before;
 `extern u32 gTrackBoxColours[2];` (two players' colours) matched it, where 4
 or more, or `[]`, don't. Declare a table with its real size when it is
-small. Short strings count too: chunk_24's `GameMenuFillResultPages`
+small. Short strings count too: chunk_24's `CModuleGameMenu::FillResultPages`
 (group D52, 108 to 101 aligned) with `extern char gGameMenuIntStrFormat[6];` (`"%d
 %s"`); its other strings of 8 bytes or less made it worse when sized, so
 try each one alone. (The size was a step, not the fix: the function
@@ -1043,14 +1043,14 @@ ELF, and each one's address form (one register, adjacent `lui` and lo: an
 declared `[]`. Sized one at a time, none of them helped:
 chunk_18's `gFallRows[5]` (`CrashBody::Move`, 134 to 136 aligned),
 chunk_31's `gCamProbeOffsets[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
-`D_800C59F0[8]` (`CModuleMenuStart`, 2 to 4), chunk_28's `gCobjetClassName[8]`
+`D_800C59F0[8]` (`CModuleMenu::Start`, 2 to 4), chunk_28's `gCobjetClassName[8]`
 (`RaceSlotsLoad`, 4 to 6), and chunk_24's `gGameMenuEndMenuName`, `gGameMenuIntFormat`,
-`gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`GameMenuFillResultPages`:
+`gGameMenuNameParenFormat`, `gGameMenuTwoStrFormat` and `gGameMenuParenFormat` (`CModuleGameMenu::FillResultPages`:
 102, 107, 167, 101 and 101 from 101; the two unchanged ones together, 101).
 Sizing the other way did not help either: chunk_28's `gTrackVis` as
 `int[4]` left `RaceSlotsLoad` at 4, chunk_27's `gCardIconClut`/`gCardIconFrame`
-with their sizes took `CModuleMenuStart` from 2 to 7, chunk_24's
-`gGameEntryOrder[5]` took `GameMenuFillResultPages` from 101 to 103, and
+with their sizes took `CModuleMenu::Start` from 2 to 7, chunk_24's
+`gGameEntryOrder[5]` took `CModuleGameMenu::FillResultPages` from 101 to 103, and
 chunk_17's `D_800CC2A8[]` (split in the original) took `Cockpit::Draw` from
 22 to 25. Only one address form differs where a declaration can fix it:
 chunk_06's `ParticlesEmit` builds `gParticleDefs` (896 bytes) as one `la`
@@ -1179,7 +1179,7 @@ the top block took the original's place.
 - **A stack argument loaded before a store: the stores swapped.** GCC
   won't move the load of an argument passed on the stack above a store
   through a pointer, but it reorders two stores to different fields of
-  one object. chunk_24's `GameMenuShowCaption` loads its fifth argument, stores
+  one object. chunk_24's `CModuleGameMenu::ShowCaption` loads its fifth argument, stores
   the third (`x`) at 0x150, then the fifth at 0x148: `o->m_148 = e;
   o->m_150 = x;` gave that; in the stores' order the load came after the
   first store.
@@ -1207,7 +1207,7 @@ the top block took the original's place.
   b->m_4C; f(o, d, e, fmt, nm, no);`). In place the stack store can go
   above the second field's load (a fixed-address scalar store and a
   struct field don't alias); as locals' sets both loads come before the
-  argument stores. chunk_24's `GameMenuFillResultPages`, four calls
+  argument stores. chunk_24's `CModuleGameMenu::FillResultPages`, four calls
   (group D61).
 - **A load before a store tells the source's order.** GCC never moves a
   load from a pointer above a store to a global (they may alias), so a
@@ -1314,7 +1314,7 @@ the top block took the original's place.
 - **A global's store that stays after the fields'.** GCC 2 assumes a
   scalar global and a field reached through a pointer don't overlap, and
   schedules their stores in either order; an array element may overlap.
-  chunk_27's `CModuleMenuDestroy` stores to `gGameShowRecords` after five stores
+  chunk_27's `CModuleMenu::Destroy` stores to `gGameShowRecords` after five stores
   through the object: declared `int`, GCC moved it above them; declared
   `int gGameShowRecords[2]` (with its neighbour `gGameMenuFresh`), it stayed.
   This replaces `volatile` stores used to hold the order: chunk_57's
@@ -1527,7 +1527,7 @@ hazard`). Group 3u's readings:
   has the same fix for the tables picked in an `if`. As one `la` each,
   their `lui`/`addiu` stay in one register and keep their place around
   the tests' branches.
-- chunk_27's `CModuleMenuFrame` (group D6b): a `do { } while (0)`'s
+- chunk_27's `CModuleMenu::Frame` (group D6b): a `do { } while (0)`'s
   `NOTE_INSN_LOOP_END` makes the insn after it a barrier in both
   schedulers (in `-dR`, later insns have a true dependence on it).
   The first insn expanded after the `do` stays first, here a table's
@@ -1576,7 +1576,7 @@ hazard`). Group 3u's readings:
   `unit_n_insns`, which `prepare_unit` counts once per block and nothing
   decrements. A ready store therefore beats every equal-priority ALU
   insn, even when it is the block's last memory insn left. chunk_27's
-  `CModuleMenuStart` shows the result: a spill store that sched1 put
+  `CModuleMenu::Start` shows the result: a spill store that sched1 put
   first after a call ends up right above the next store in sched2. To
   place it first, the store would need a dependent among those insns,
   or a block boundary right before them.
@@ -1644,7 +1644,7 @@ hazard`). Group 3u's readings:
   dx;` at the first node and again in the loop, `dy` the same), none of
   the three is raised and they keep the source's order, the original's
   (`m_06`, `m_16`, `m_0E`, into `$v1`, `$t1`, `$v0`): 15 to 12 aligned.
-- chunk_24's `GameMenuFillResultPages` (group D65): a split address's
+- chunk_24's `CModuleGameMenu::FillResultPages` (group D65): a split address's
   `lui` (the call's format, `$a3`) between the address of the stack
   argument's load and the load itself in the original, where ours had
   the whole `la` after the load (string sized, D52) or the `lui` at the
@@ -1817,7 +1817,7 @@ hazard`). Group 3u's readings:
   become ready together in sched2 is their expansion order: the index
   written first (`*(volatile int *)((k << 2) + (char *)T)`) put its
   `sll` above the table's `la`, as the original.
-- chunk_27's `CModuleMenuFrame` (group D12): in sched2 the index's
+- chunk_27's `CModuleMenu::Frame` (group D12): in sched2 the index's
   `sll` and the table's `%lo` (then `%hi`) become ready in the same
   cycle, when the table's sum is placed. The other table's sum is
   anti-dependent on it, so it is always placed first. All three have
@@ -2113,7 +2113,7 @@ at the cost of a second test.
   gave it, `if (!a || !b) return 0;` didn't.
 - **Arguments passed through.** A function that calls another with its
   own `$a1` and `$a2` untouched takes them as parameters and passes them
-  on (chunk_24's `GameMenuOpenMenu`): declared with fewer, the call doesn't
+  on (chunk_24's `CModuleGameMenu::OpenMenu`): declared with fewer, the call doesn't
   compile against the callee's real prototype.
 - **A stored field read back.** chunk_15's `CobjetMotoHumain::SetFrameTime` stores a
   `short` parameter and computes from the field: `b->m_298 = v; b->m_290
@@ -2227,7 +2227,7 @@ at the cost of a second test.
   with them what reorg can fill: when a branch's slot is empty and its
   arms are a load and an add, try the test negated with the arms swapped.
 - **A condition tested again inside its own `||`.** chunk_24's
-  `GameMenuFillEndRace` tests a flag, then a state, and jumps to one of two
+  `CModuleGameMenu::FillEndRace` tests a flag, then a state, and jumps to one of two
   loads that both feed the same code. `if (w->m_304) { t = ...; goto
   time; } if (state == 3) { t = ...; time: ... }` lays the blocks out
   differently; `if (w->m_304 || state == 3) { t = w->m_304 ? a : b; ...
@@ -2236,8 +2236,8 @@ at the cost of a second test.
 - **A switch the original tests in a line.** A `switch` of four cases
   compiles to a binary tree of tests (2 first, then `< 3`, ...). When the
   original tests the values one by one (3, 2, 1, 4), write an `if`/`else`
-  chain in that order (chunk_24's `GameMenuFillEndRace`, 53 to 16 aligned).
-- **An early return written as an `else`.** chunk_24's `GameMenuEntryFormatV`
+  chain in that order (chunk_24's `CModuleGameMenu::FillEndRace`, 53 to 16 aligned).
+- **An early return written as an `else`.** chunk_24's `CModuleGameMenu::EntryFormatV`
   tests a length, returns if it is 0 and passes it plus 1 to `strncpy`,
   in a branch whose call the other branch shares (cross-jumped). The
   original tests the length in `$v0` and copies it to `$a2` before
@@ -2476,13 +2476,13 @@ at the cost of a second test.
 - **Two identical returns kept apart.** GCC merges two `return &X;`;
   chunk_64's `PoseGetPosition` has the default's address built twice, which
   `return found ? &t[i] : &X;` at the end gave.
-- **The block laid out first is the `if`'s.** chunk_26's `CModuleMenuCheckRaceReturn`
+- **The block laid out first is the `if`'s.** chunk_26's `CModuleMenu::CheckRaceReturn`
   sets a flag to 0 or 1 after a chain of tests; the original has the 0
   block first, so its source is one condition for 0: `if (a || (b &&
   ...)) x = 0; else x = 1;`. Written as nested `if`/`else`s, each
   assignment came out right after its own test.
 - **Two addresses, two calls.** `f(c ? a : b)` with two big objects
-  loads the first before the test; chunk_26's `CModuleMenuLoad` builds each
+  loads the first before the test; chunk_26's `CModuleMenu::Load` builds each
   in its branch (the `lui` in a delay slot): `if (c) f(a); else f(b);`.
 - **Tests GCC would merge.** `(f & 0x400004) == 0x400004 && !(f & 2)`
   becomes one test of `f & 0x400006`; the original tests them apart, with
@@ -2500,7 +2500,7 @@ at the cost of a second test.
 
 - **Two arms kept: a constant already in a register.** `o->m_141 = y ?
   -1 : 1;` came out as `1`, then `-1` over it when `y` is set (one branch,
-  no `j`). chunk_24's `GameMenuShowCaption` has the two arms (`beqz` to the
+  no `j`). chunk_24's `CModuleGameMenu::ShowCaption` has the two arms (`beqz` to the
   1, a `j` over it after the -1): the call just before passes 1 through
   a variable (`on = 1; f(..., on);`), and with that register holding 1
   GCC keeps the `if`/`else` (the permuter's find).
@@ -2726,7 +2726,7 @@ original's arms end in one call (a join label just before it), the
 other branch's call written in each arm puts the next call in a block of
 its own; jump2's cross-jumping later merges the two copies back, so the
 code has it once. chunk_36c's `CModuleMr3::EndMenuRanked`: the 0xA8 branch's
-`GameMenuSetTextNamed(..., gMr3Time2Item, buf)` after the `if (run->m_00 == 0x20)`
+`CModuleGameMenu::SetTextNamed(..., gMr3Time2Item, buf)` after the `if (run->m_00 == 0x20)`
 written in both arms, with `r = 1` after the first vtable call and
 `o->m_380 = 0` between the second's entry and its call (52 off to 0,
 with GCSE on: chunk_36 cut again for it).
@@ -3211,7 +3211,7 @@ after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
 gave a `lui` in each branch's delay slot and an `addiu` at each use:
 chunk_22's `SceneKeyPress` and `SceneKeyBack` matched with `extern int
 gSceneKeyTakenArr[2] __asm__("gSceneKeyTaken");` (37 and 97 off before). In a
-struct table read at a large offset (chunk_24's `GameMenuFillResultPages`, the slots
+struct table read at a large offset (chunk_24's `CModuleGameMenu::FillResultPages`, the slots
 at 0x15B0 of an 8-byte-declared alias) it gives the index-first order but
 GCC still folds 0x15B0 into the base (934 off to 540).
 
@@ -4174,7 +4174,7 @@ D71d).
 
 - **A global's address in a saved register for some uses and built again
   for others: a pointer variable for the first.** chunk_24's
-  `GameMenuFillResultPages` (group D48, 113 to 108 aligned): the
+  `CModuleGameMenu::FillResultPages` (group D48, 113 to 108 aligned): the
   original passes `$s2` (`&gTextBuf`, there for a later call's stack
   argument) to `IntToStr` and clears the buffer through it, but builds
   the address again (`lui $a3`) for the next call's register argument.
@@ -4276,7 +4276,7 @@ D71d).
   through the spilled addresses, the source declared references:
   `int &k34 = k->m_34;` and so on, in the stores' order. GCC keeps each
   reference as a pointer, folds the reads into the struct's offsets and
-  needs the pointers again after the calls (chunk_24's `CModuleGameMenuFrame`,
+  needs the pointers again after the calls (chunk_24's `CModuleGameMenu::Frame`,
   the menu's keys cleared after a frame: thirteen addresses in the
   original's order and stack slots).
 - **The base added to the index's register: an int sum.** When the
@@ -4813,7 +4813,7 @@ D71d).
   with the wrong number of arguments changes the caller: chunk_24 passed
   `k` to `CobjetAnglesClear`, which takes nothing (chunk_02b's definition),
   and kept `k` in another register for it; declared as defined,
-  `CModuleKeepStart` matched. The other way round, a prototype with fewer
+  `CModuleKeep::Start` matched. The other way round, a prototype with fewer
   arguments than the definition leaves out a value the original passes.
   The near-miss then reads as "a value in `$a1` where we have another
   register" or "the original loads a field we never use". This was the
@@ -4846,7 +4846,7 @@ D71d).
   with the scratch register zeroed in the other branch's delay slot, write
   it through a temporary: `x = 0; if (k >= 0) x = &r->m_2E8[k]; b = x;`.
   Set the temporary to 0 where the original zeroes it, after the statement
-  before it (chunk_24's `GameMenuFillChamp`).
+  before it (chunk_24's `CModuleGameMenu::FillChamp`).
 - **An object through a macro, not a local.** Two values loaded together
   (an object's flags and its current item) that land in each other's
   registers can come back by reading the item through the macro each time
@@ -5101,7 +5101,7 @@ start. When the original spills a loop's hoisted addresses at 0xF0-0xF8
 and a variable set after the loop at 0xFC, and ours puts the variable at
 0xF0 and the addresses after it, the variable was declared at the arm's
 top: declared where it is first set, after the loop (`u32 first = -1;`),
-it comes after them (chunk_24's `GameMenuFillResultPages`, 101 to 92
+it comes after them (chunk_24's `CModuleGameMenu::FillResultPages`, 101 to 92
 aligned, group D61). A hoisted address needs no variable at all: the same
 accessor at each use (`VecAdd(MatT43(&f), ...)` twice) is hoisted by
 loop.c and matched into one pseudo, numbered where the first use is
@@ -5116,7 +5116,7 @@ variables.** One variable assigned several times takes a saved register
 if any of its values lives across a call. When the original keeps some
 of its values in `$a3` (set from `$v0`, used up before the next call)
 and others in `$s1`, the short ones are block locals of their own
-(`{ Entry25 *e = Find(...); ... }`). chunk_24's `GameMenuFillResultPages`
+(`{ Entry25 *e = Find(...); ... }`). chunk_24's `CModuleGameMenu::FillResultPages`
 (three blocks, 85 to 57 aligned with a `do { } while (0)` it no longer
 needed dropped).
 
@@ -5211,7 +5211,7 @@ identical calls (`if (kind == 1) f(o, s); else f(o, s);`). Cross-jumping
 merges the calls after reload, so the branch goes and the test's inputs
 stay, with no pass left to delete them. A constant the test compared
 with can also stay behind in its reload register (chunk_24's
-`GameMenuFillChamp`, where the 1 is rematerialised through `$t1` and does
+`CModuleGameMenu::FillChamp`, where the 1 is rematerialised through `$t1` and does
 nothing).
 
 **A bitfield compared with a constant is a mask test.** `e->m_kind5 == 1`
@@ -5556,7 +5556,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `int m_kind : 5` (at bit 1) is folded into a masked compare (`andi
   0x3E` with 2); the original extracts the field (`sll 26`, `sra 27`)
   and compares with 1. `(short)b->m_kind == 1` keeps the extraction
-  (chunk_24's `GameMenuFillEndRace`; `(int)` is stripped and doesn't).
+  (chunk_24's `CModuleGameMenu::FillEndRace`; `(int)` is stripped and doesn't).
 - **A bitfield read back with a cast.** chunk_31's `Race::SetupSeats` sets
   a 5-bit mode and then a flag from it, in one word stored once: a local
   bitfield struct, read, set and stored (`f = *(Bits31 *)&b->m_00;
@@ -5568,7 +5568,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A global re-read after stores through a pointer: a struct's field.**
   GCC 2's alias analysis assumes a store through a struct pointer (a
   varying address in a struct) can't change a plain scalar global, so it
-  keeps a global's value across such stores. chunk_26's `CModuleMenuShowRaceResult`
+  keeps a global's value across such stores. chunk_26's `CModuleMenu::ShowRaceResult`
   stores `gRaceVarBonus` into a struct through a pointer, then two more
   fields, and the original reads `gRaceVarBonus` again for its next test:
   in its source the global was a field of a struct. A one-field struct
@@ -5586,7 +5586,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   of the global passes it as a `mem` operand, so even a local copy taken
   just before (`p = gPacketNext; ADD_PRIM(ot, p);`) doesn't change this:
   it's the store that decides.
-- **A global pointer read at each statement isn't reloaded.** chunk_27's `CModuleMenuStart` stores four fields through
+- **A global pointer read at each statement isn't reloaded.** chunk_27's `CModuleMenu::Start` stores four fields through
   `gWorldPage` with the global named in each statement: GCC loads it once
   and copies the register where it needs it free (`addu $a0, $a1, $zero`
   before a store and before the call's `$a1` argument), as the original
@@ -5601,7 +5601,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   (`m_flags : 11`, `m_flags &= ~2`) gives the mask first: `ori $v1, $s2,
   0x7FD; and $v1, $v1, $v0` when `-0x800` is in a register from an
   earlier field operation, `addiu $v1, $zero, -3; and $v1, $v1, $v0`
-  when it isn't (GCC folds the mask whole). chunk_24's `GameMenuFillResultPages`
+  when it isn't (GCC folds the mask whole). chunk_24's `CModuleGameMenu::FillResultPages`
   has both: the order of the `and`'s operands tells which was written.
   Its two forms also cross-jump differently: the field's clear and a
   field's set (`|= 2`) in an `if`/`else` share their store, as the
@@ -5612,7 +5612,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   bne 1` is the field's value read into a local first (`int kind =
   b->m_kind; if (kind == 1)`; a `switch` gives the same). A bit tested as
   `srl 6; andi 1` instead of `andi 0x40` is `(w >> 6) & 1` on the word
-  (chunk_24's `GameMenuFillResultPages`). The same for a signed 1-bit field tested
+  (chunk_24's `CModuleGameMenu::FillResultPages`). The same for a signed 1-bit field tested
   for zero: `int on = o->m_00a; if (!on)` keeps the original's `andi 1;
   negu; beqz`, where `!o->m_00a` is only the `andi` (chunk_33's
   `CModuleMr3::DrawSlipstream`).
@@ -5648,7 +5648,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the 12-bit field set first and three other fields stored between, the
   two stores stayed apart.
 - **A bitfield word stored three times: other fields' stores between.**
-  chunk_24's `GameMenuKeysAdd` fills an entry and stores its packed word
+  chunk_24's `GameMenuKeys::Add` fills an entry and stores its packed word
   after the first three bitfields, after the fourth and at the end. GCC
   drops a word's store when the next bitfield's store follows it; a
   store to another field between keeps it. The entry's plain fields
@@ -5693,7 +5693,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   with `-2`, `-3`, `-5`, `-9`, one `sw`), the masks come from an inline:
   `f & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3)` with `static inline int
   Bit(int n) { return 1 << n; }` keeps the four `and`s, where `f & ~1 &
-  ~2 & ~4 & ~8` folds to one mask (chunk_24's `CModuleGameMenuFrame`, its
+  ~2 & ~4 & ~8` folds to one mask (chunk_24's `CModuleGameMenu::Frame`, its
   scene's reset written three times).
 - **Narrow parameters are extended by the callee.** A `char` or `short`
   parameter gets an `sll`/`sra` (or `andi`) at the start of the function;
@@ -5827,7 +5827,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   on the callee first.
   chunk_38's `CModuleMr3::ReplayCheck` matched once `ReplayInputCheckParity` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
-  `GameMenuShowResults` once `ScenePage::WidgetTextSelect` was declared with chunk_20's `int`
+  `CModuleGameMenu::ShowResults` once `ScenePage::WidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
   also gives its parameters: `ReplayInputSetControls` and `MotorConfig::ApplySetup` take a
   third argument, which explained registers the original kept free
@@ -5867,7 +5867,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
   a second permuter run found it after a first and every source change
   missed it).
-  And the other way: chunk_26's `CModuleMenuShowRaceResult` needs `Scene::OpenPage`
+  And the other way: chunk_26's `CModuleMenu::ShowRaceResult` needs `Scene::OpenPage`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.
@@ -5895,7 +5895,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   through aliases (each alone 43 to 52), chunk_30's `Mr3CameraFollow` from
   291 to 273 with `VecAddTo` alone. On a function full of vector calls,
   try them all, then each.
-  Virtual calls too: chunk_24's `CModuleGameMenuFrame` calls four methods whose
+  Virtual calls too: chunk_24's `CModuleGameMenu::Frame` calls four methods whose
   result it drops through a `void` function pointer (`VCALL1V`); through
   an `int` one the function pointer took `$v0` and the vtable `$v1`, the
   original the other way round (16 off to 0).
@@ -6028,7 +6028,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 
 - **A library call declared `void` at some of its uses.** Whether a
   callee "returns" `$v0` changes what the next statements' pseudos get.
-  chunk_27's `CModuleMenuStart` calls `memset` twice per table entry: with
+  chunk_27's `CModuleMenu::Start` calls `memset` twice per table entry: with
   both declared `void *`, a string's `%hi` after them took `$v1` (the
   original's `$v0`); with both `void`, the value stored after the first
   took `$v0` (the original's `$v1`). The whole entry through `memset` and
@@ -6223,7 +6223,7 @@ Group D7's readings:
   (3), nor the object alone in two (4). When the trace says how many
   references a quantity lacks, count what each loop level adds to the
   insns that set and use it.
-- chunk_27's `CModuleMenuFrame` (group D15): the scaled index, written
+- chunk_27's `CModuleMenu::Frame` (group D15): the scaled index, written
   first (`(r << 2) + (char *)T`) so the schedulers keep its `sll` above
   the table's `lui`, had 5 references over 14 halves and lost `$v1` to
   the other table's `la` (2 over 2). The shift alone in two nested `do {
@@ -7578,7 +7578,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   same register in every arm. If it is, declare it once at the top of the
   function: it is then one pseudo with the references and lives of all
   the arms, and its priority falls under the bikes' in each arm. chunk_24's
-  `GameMenuFillResultPages` (group D63, 56 to 15 aligned): four arms'
+  `CModuleGameMenu::FillResultPages` (group D63, 56 to 15 aligned): four arms'
   `e` made one. Entries used only between two calls (the sprites',
   in `$a3`) keep their block locals.
 - **A pointer set in two blocks, in one register (or one spill slot) in
@@ -7796,7 +7796,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   `ADD_PRIM61` 15 and 10 off their functions. Once the macro is a block,
   check the sweep `do`s kept around it: several had been tuned to the old
   macro and now cost (chunk_55's `FontDraw` 46 to 34 with one dropped,
-  chunk_27's `CModuleMenuStart`, chunk_63's `AnimDrawKind1Lit`).
+  chunk_27's `CModuleMenu::Start`, chunk_63's `AnimDrawKind1Lit`).
 - **A block local that dies twice is global alloc's.** Local alloc only
   takes a pseudo that is used in one block and dies once (local-alloc.c
   gives a quantity only to `REG_N_DEATHS == 1`; the `.lreg` dump says
@@ -8104,7 +8104,7 @@ compiled with the chunks' own cc1plus flags:
   `b->m_55C = b->m_554;` came before the rate computed from the field,
   rather than after it.
 - **A count read from its field each time, not kept in a local.**
-  chunk_24's `GameMenuKeysFindFrom` searches entries up to a list's count. With
+  chunk_24's `GameMenuKeys::FindFrom` searches entries up to a list's count. With
   `int n = l->m_80;` tested in the range check and the loop, GCC copied
   the list and the result into other registers (33 of 35 off); with
   `l->m_80` written at each use it matched (the permuter's find).
@@ -9016,7 +9016,7 @@ two (or two merged into one).
   runs first, so a jump to the end of an arm that is itself followed by a
   jump past the outer `if` is sent to the outer end, and is then merged with
   whatever precedes that: the last arm's call. chunk_27's
-  `CModuleMenuStart` prints the SDF file's name in two arms of `if
+  `CModuleMenu::Start` prints the SDF file's name in two arms of `if
   (o->m_B4)`, the language number's test and the `sprintf` in each (an
   inline returning the number sets the name's address after the
   fallback's load, since the call's arguments are set at the join): with
@@ -9584,7 +9584,7 @@ two (or two merged into one).
   (`Motor::RpmToSpeed`).
 - **Old-style varargs.** A list started from the last named argument's
   address, `(char *)&c + sizeof(c)`, stores that argument to its home
-  slot a second time; `__builtin_next_arg(c)` doesn't (`GameMenuSetText`).
+  slot a second time; `__builtin_next_arg(c)` doesn't (`CModuleGameMenu::SetText`).
 - **Two styles of vector copy.** A copy written field by field (`d->vx =
   s->vx; ...`) interleaves loads and stores and lets GCC reuse values it
   knows; one read into locals first loads all three, then stores. Both
@@ -9971,7 +9971,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   a callee takes a pointer and a count (`SdfLoad`'s lists), a count of 1
   is a hint the argument is an array of one: chunk_28's `RaceSlotsLoad`
   matched from 4 aligned with `Pair28 p[1] = {{x, y}};` for `Pair28 p =
-  {x, y};`. chunk_27's `CModuleMenuStart` matched from 2 aligned with the
+  {x, y};`. chunk_27's `CModuleMenu::Start` matched from 2 aligned with the
   same clobber from its class table's initializer, `SdfClass syms[10] =
   {{"CanimVertex", ...}, ...}`, once its literals were its own data (next
   bullet).
@@ -9982,7 +9982,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   into its `.data` in source order, and a `.data` subsegment for it in the
   splat config places them (chunk_27, docs/decomp.md "Data"). A string
   used twice but stored once was then one object, not a literal written
-  twice: `CModuleMenuStart`'s SDF formats, each read by two `sprintf`s,
+  twice: `CModuleMenu::Start`'s SDF formats, each read by two `sprintf`s,
   are block-scope `static char fmt[] = "...";` (emitted where declared,
   so in order with the literals). A `const char *` local for it is
   hoisted instead, and an inline taking it changes the branches.
@@ -10244,7 +10244,7 @@ Group 3ai swept chunks 15 to 56 the same way, adding `-mno-split-addresses`
 (each chunk's own CFLAGS replace langimg's, so most chunks build with split
 addresses) to the flags tried. chunk_27's `CModuleMr3::Attach` matched with it
 as it was (19 aligned: an `la` kept whole); the flag changed one matched
-function of the chunk (`CModuleMenuDestroy`, a `%lo` in a delay slot), so the
+function of the chunk (`CModuleMenu::Destroy`, a `%lo` in a delay slot), so the
 chunk was cut at `CModuleMr3::Attach` (chunk_27b, as chunk_54b; joined again
 with split addresses and `gFrustum` through its small alias, now in chunk_27a). chunk_48 took
 `-fmove-all-movables` (no matched function changes; `TrackWalkToNext` 24 to
@@ -10320,8 +10320,8 @@ and against each other. The best whole-function score is 0.58 (chunk_38's
 `MotoBase::Reset` and chunk_08's `RiderReset`, 73 instructions each, already
 4 aligned) and most are under 0.45. No two parked functions score above 0.5
 against each other. So no mirror is left to port whole in that range. The
-longest shared runs (chunk_27's `CModuleMenuStart` and chunk_24's
-`CModuleGameMenuStart`, 66 opcodes) are table stores that already match.
+longest shared runs (chunk_27's `CModuleMenu::Start` and chunk_24's
+`CModuleGameMenu::Start`, 66 opcodes) are table stores that already match.
 
 Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
 14. The only pair above 0.5 between a parked and a matched function is
@@ -10346,7 +10346,7 @@ and with GCC 2.91.66: `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
 `-fno-caller-saves`, `-fno-strict-aliasing`, `-fno-expensive-optimizations`,
 `-fno-defer-pop`, `-fno-inline-functions` and `-fno-function-cse`. Over the
 55 parked functions only two moved, each by little: chunk_24's
-`GameMenuFillResultPages` went from 113 to 110 aligned with
+`CModuleGameMenu::FillResultPages` went from 113 to 110 aligned with
 `-fno-expensive-optimizations`, and chunk_31's `Race::SortPlaces` from 85 to 84
 with `-fno-cse-follow-jumps`. GCC 2.91.66 by itself changes none of them.
 
@@ -10379,7 +10379,7 @@ vectors through pointers, all six reads first) fixed the run, and reading
 the rest of that stretch of the original with the run as a key (the values
 stored twice from one register, `&out` held in `$s0`) took it to 42 (group
 1al). Most long runs aren't worth it: when both builds already get the
-run right (chunk_27's `CModuleMenuStart` and chunk_28's `RaceSlotsLoad`, the
+run right (chunk_27's `CModuleMenu::Start` and chunk_28's `RaceSlotsLoad`, the
 same class-table idiom), or the far side is off only by registers chosen
 globally (chunk_55's `FontDrawKerned`, chunk_50's `CanimMoveCurve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally

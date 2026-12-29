@@ -13,7 +13,7 @@ chunk_45, #46).
 Not GCC 2.95.2, the default for the code past chunk_12: the first
 functions matched only with GCC 2.91.66, `-G8` and split addresses, as
 chunk_03 to chunk_05 (an array's address is built with `lui`/`addiu`
-before the index is added, in `CModuleSetDisplay`). One small global,
+before the index is added, in `CModule::SetDisplay`). One small global,
 `gGameMenuTextBufLast`, the last byte of a text buffer (`langimg.chunk_23_*`).
 So 2.91.66 code goes on past chunk_12, with its settings changing from
 file to file.
@@ -32,19 +32,19 @@ return 0 or 1, or nothing.
 |---|---|---|
 | `Scene::ResolveObjects` | matches | a scene's items' object lists |
 | `Scene::BindScript` | matches | eight script handlers set by name |
-| `CModuleGameMenuFrame` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
+| `CModuleGameMenu::Frame` | matches | the menu's frame by mode: the scene's pointer read before a store, the void method calls (Group 2d, wave 4) |
 | `Scene::PlaySound` | matches | a sound from one of two tables |
 | `__7CModule` | matches | the constructor: its zeros as one chained assignment (found with the permuter, during #46) |
-| `_._7CModule` to `CModuleDraw` | match | the destructor, the states, the name, flags, the default virtuals |
+| `_._7CModule` to `CModule::Draw` | match | the destructor, the states, the name, flags, the default virtuals |
 | `GameMenuOptionKey` | matches | a scene event: a name compared, two lists started |
-| `GameMenuClearKeys`, `GameMenuSetTextNamed` to `GameMenuHideEntry`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
-| `GameMenuEntryFormatV` | matches | an entry's text from a format, cut to its room |
+| `CModuleGameMenu::ClearKeys`, `CModuleGameMenu::SetTextNamed` to `CModuleGameMenu::HideEntry`, `_._15CModuleGameMenu` | match | entries by name, their text and flags, varargs wrappers, a subclass's destructor |
+| `CModuleGameMenu::EntryFormatV` | matches | an entry's text from a format, cut to its room |
 | `__15CModuleGameMenu` | matches | the subclass's constructor (wave 3) |
-| `GameMenuSetupScene`, `CModuleGameMenuCreate` | match | the stage's numbers from the settings; a sound bank |
-| `CModuleGameMenuStart` | matches | the stage's setup, its two tables (wave 3) |
-| `CModuleGameMenuInitScene` to `CModuleGameMenuDraw` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
+| `CModuleGameMenu::SetupScene`, `CModuleGameMenu::Create` | match | the stage's numbers from the settings; a sound bank |
+| `CModuleGameMenu::Start` | matches | the stage's setup, its two tables (wave 3) |
+| `CModuleGameMenu::InitScene` to `CModuleGameMenu::Draw` | match | the stage's start, its sounds, virtual calls, the destructor's cleanup |
 
-- **Old-style varargs.** `GameMenuSetText` and `GameMenuSetTextNamed` store their
+- **Old-style varargs.** `CModuleGameMenu::SetText` and `CModuleGameMenu::SetTextNamed` store their
   last named argument to its home slot twice (as varargs, and because its
   address is taken) and pass `&c + 1` on: the list started from the last
   named argument's address, `(char *)&c + sizeof(c)`; `__builtin_next_arg`
@@ -53,11 +53,11 @@ return 0 or 1, or nothing.
   int[21]` reads `o->m_A0` before calling `__builtin_vec_new`, as the
   original does; written as a call to `__builtin_vec_new`, the call came
   first.
-- **A `u16` result is the caller's cast.** `GameMenuLoadFonts` masks
+- **A `u16` result is the caller's cast.** `CModuleGameMenu::LoadFonts` masks
   `NameListFind`'s result with `andi 0xFFFF`: declared to return a `u16`
   GCC trusts it's already masked, so the function returns an `int` and the
   caller casts.
-- **A result set after a call.** `CModuleGameMenuDisplayOff` keeps its result in a
+- **A result set after a call.** `CModuleGameMenu::DisplayOff` keeps its result in a
   temporary, so it can't be live across the first call: `int v =
   VCALL(...); int r = 0; if (v) r = ...;`.
 
@@ -70,9 +70,9 @@ return 0 or 1, or nothing.
   `break` when found, and it is called with `&s->m_74` at each call: with
   the table's address in a local passed to the eight calls, GCC kept one
   copy where the original has two (311 instructions built, against 314).
-- `CModuleGameMenuStart` goes from 20 to 13 off with `gGameSound` declared small
+- `CModuleGameMenu::Start` goes from 20 to 13 off with `gGameSound` declared small
   (`extern int`, copied through a cast) so its address is one `la`, as the
-  original's, and to 5 with `CModuleKeepStart` declared with its second
+  original's, and to 5 with `CModuleKeep::Start` declared with its second
   argument (chunk_25 defines it with two; the original passes `a` on in
   `$a1` and saves it after the call); left: the vtable's and the stage's
   loads in other temporaries.
@@ -84,7 +84,7 @@ return 0 or 1, or nothing.
   the last test and its call, which gives the two values (-1 and the
   first table) the original's `$v1` and `$a3`. A workaround, from the
   permuter; with either change alone it stays 6 or 7 off.
-- `GameMenuEntryFormatV` from 6 to 4 off: the text buffer through a small alias
+- `CModuleGameMenu::EntryFormatV` from 6 to 4 off: the text buffer through a small alias
   (`extern char D_800CAB78_la __asm__("gGameMenuTextBuf");`, `buf =
   &D_800CAB78_la;`), so its address is one `la` into the saved register
   as the original's. Left: the two `strncpy`s cross-jump one instruction
@@ -92,7 +92,7 @@ return 0 or 1, or nothing.
   and copies it to `$a2` in the `j`'s delay slot. One `strncpy` with the
   source and length in locals was worse (27 off); the length as `u8`,
   `u32` or `short`, the same; a 10-minute permuter run found nothing.
-- `__15CModuleGameMenu`'s -1: `GameMenuKeysInit` and `CModuleKeepInit` declared
+- `__15CModuleGameMenu`'s -1: `GameMenuKeys::Init` and `CModuleKeep::CModuleKeep` declared
   returning a value didn't help.
 
 ## Group 2, wave 3
@@ -109,13 +109,13 @@ return 0 or 1, or nothing.
 - `gGameMenuPadHandlers` declared unsized, `extern int gGameMenuPadHandlers[];`: that swapped
   them back.
 
-`GameMenuEntryFormatV` (4 off): an inline `strncpy` helper (for the parameter
+`CModuleGameMenu::EntryFormatV` (4 off): an inline `strncpy` helper (for the parameter
 copy) didn't change anything, and one shared call with the source and
 length in locals (`src`, `len`, with `src = buf` before the test or
 not) was 27 to 40 off. A 10-minute permuter run on the shared-call form
 went from 535 to 320 and found nothing exact.
 
-`CModuleGameMenuStart` matches with `CModuleKeepStart` declared returning `int`
+`CModuleGameMenu::Start` matches with `CModuleKeep::Start` declared returning `int`
 (chunk_25 defines it `void`): with `void`, the stage's and the vtable's
 first loads took `$v0` and `$v1` where the original has `$v1` and `$a2`
 (5 off). Found by the tooling group's `tools/sweep.py ret`; a stage
@@ -124,7 +124,7 @@ local hadn't moved them. No other function in this chunk calls it.
 
 ## Group 2c, wave 4
 
-`GameMenuEntryFormatV` (4 off) again: the original's first branch loads the
+`CModuleGameMenu::EntryFormatV` (4 off) again: the original's first branch loads the
 room's length into `$v0` and copies it to `$a2` in the `j`'s delay slot,
 so the `addiu $a2, $a2, 1` and the call cross-jump with the second
 branch's. Tried, all 4 off or worse: the length as `unsigned char`,
@@ -136,7 +136,7 @@ the source and length in locals (27); a 15-minute permuter run (the
 length read as `d->m_len` in the test and the call, 23 off but a lower
 score).
 
-`CModuleGameMenuFrame` (621 instructions, untouched before) is written and
+`CModuleGameMenu::Frame` (621 instructions, untouched before) is written and
 parked: the menu's frame by the scene's mode (mode 0: a key's record
 started, the cue's time run down, the handlers of kind 12 set; mode 4:
 the menu entered; mode 6: the keys read, back or a choice, then all
@@ -160,7 +160,7 @@ signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its
 
 ### Group 2d, wave 4
 
-`CModuleGameMenuFrame` matches, from 576 off. The instruction out of place at
+`CModuleGameMenu::Frame` matches, from 576 off. The instruction out of place at
 the start wasn't the scheduler's: global CSE's PRE kept the scene's
 pointer, loaded for the mode's tests after the store to `m_15C`, in a
 register from the start to the flag 0x40 at the end (the switch's
@@ -180,7 +180,7 @@ the original's other way round. The record's flag at the end is a word
 
 ## Group 2j
 
-`GameMenuEntryFormatV` matches. The empty room's test is an `if`/`else` around
+`CModuleGameMenu::EntryFormatV` matches. The empty room's test is an `if`/`else` around
 the first `strncpy`, with the length read from the entry each time:
 
 ```c

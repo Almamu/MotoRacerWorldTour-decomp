@@ -37,7 +37,7 @@ globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `D_800CAE84` and
   `memset`s it). Written by hand, the loop's registers differed; as `new
   Zero26[n]`, a struct whose inline constructor sets its one word to 0,
   it matched (chunk_44's and chunk_60's form).
-- **Two addresses, two calls.** `CModuleMenuLoad` passes one of two names
+- **Two addresses, two calls.** `CModuleMenu::Load` passes one of two names
   to `VrmLoad`, each built in `$a0` in its own branch with the
   `lui` in a delay slot. `c ? a : b` loaded the first before the test;
   `if (c) f(a); else f(b);` matched, with the names declared as arrays
@@ -45,7 +45,7 @@ globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `D_800CAE84` and
 - **An object read once for an allocation.** The same function stores
   `__builtin_vec_new`'s result in the stage, reading `o->m_A4` once
   before the call: `st = o->m_A4; st->m_148 = ...(st->m_14C * 4);`.
-- **The zero case first.** `CModuleMenuCheckRaceReturn` sets a flag to 0 or 1; the
+- **The zero case first.** `CModuleMenu::CheckRaceReturn` sets a flag to 0 or 1; the
   original lays out the 0 first, so its source is one condition for 0,
   `if (a || (b && ...)) o->m_B4 = 0; else o->m_B4 = 1;`.
 - **`void` virtual calls.** The calls at 0x30 and 0x38 and the deleting
@@ -71,14 +71,14 @@ globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `D_800CAE84` and
 | `ModuleRunnerSetSlotsV` | matches | the values' arrays freed or made |
 | `ModuleRunnerRelease`, `ModuleRunnerAcquire` | match | a counter decremented and incremented |
 | `__11CModuleMenu`, `_._11CModuleMenu` | match | the constructor and destructor |
-| `CModuleMenuLoad` | matches | a name passed on, the stage set up from the race's settings |
-| `CModuleMenuSetupScene` | matches | the stage given the race's settings |
-| `CModuleMenuCheckRaceReturn` | matches | a flag set from several globals |
-| `CModuleMenuShowRaceResult` | matches | the race's display set from the settings, a name shown |
+| `CModuleMenu::Load` | matches | a name passed on, the stage set up from the race's settings |
+| `CModuleMenu::SetupScene` | matches | the stage given the race's settings |
+| `CModuleMenu::CheckRaceReturn` | matches | a flag set from several globals |
+| `CModuleMenu::ShowRaceResult` | matches | the race's display set from the settings, a name shown |
 
 ## Group 2
 
-`CModuleMenuShowRaceResult` matches: three tables of names copied to the stack as
+`CModuleMenu::ShowRaceResult` matches: three tables of names copied to the stack as
 struct assignments (one of them never read), the display's settings
 stored through `&o->m_A4->m_A9C->m_08` (the pointer taken before the
 copies, as the original computes it first), then one of four names

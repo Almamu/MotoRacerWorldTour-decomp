@@ -111,24 +111,19 @@ void Scene::PlaySound(int i, int j) {
 }
 
 /* The constructor (its vtable gCModuleVtable). */
-CModule *CModuleInit(CModule *o) {
-  o->m_vtable = gCModuleVtable;
-  o->m_frames = o->m_kind = *(int *)o = 0;
-  o->m_life = -1;
-  o->m_display = -1;
-  o->m_padHandlers = 0;
-  o->m_padEvents = 0;
-  o->m_f.m_b7 = 1;
-  o->SetName("CModule");
-  return o;
+CModule::CModule() {
+  m_vtable = gCModuleVtable;
+  m_frames = m_kind = *(int *)this = 0;
+  m_life = -1;
+  m_display = -1;
+  m_padHandlers = 0;
+  m_padEvents = 0;
+  m_f.m_b7 = 1;
+  SetName("CModule");
 }
 
-void CModuleDelete(CModule *o, int flags) {
-  o->m_vtable = gCModuleVtable;
-  if (flags & 1) {
-    __builtin_delete(o);
-  }
-}
+// GCC writes the delete flag's test
+CModule::~CModule() { m_vtable = gCModuleVtable; }
 
 int CModule::Create() {
   m_start = gModuleTime;
@@ -247,11 +242,12 @@ void CModuleDetachVt() asm("Detach__7CModule");
 void CModuleSetActiveVt() asm("SetActive__7CModulei");
 void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
 void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+void CModuleDeleteVt() asm("_._7CModule");
 // clang-format off
 #define VT23(fn) {0, 0, (int (*)(void *))fn}
 VtEntry gCModuleVtable[25] = {
     {0, 0, 0},
-    VT23(CModuleDelete),
+    VT23(CModuleDeleteVt),
     VT23(CModuleCreateVt),
     VT23(CModuleStartVt),
     VT23(CModuleDrawVt),

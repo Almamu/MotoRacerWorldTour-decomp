@@ -1017,7 +1017,7 @@ void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
 
 extern "C" {
 // A module's virtual function i called with an argument (module.h's entries: 22
-// SetActive, 23 SetVisible, 24 CModuleTakeInput)
+// SetActive, 23 SetVisible, 24 CModule::TakeInput)
 #define VCALL39(o, i, a)                                                       \
   ((void (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a)

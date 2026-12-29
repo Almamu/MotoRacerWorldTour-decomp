@@ -31,13 +31,13 @@ global (`D_800C5868`).
 - **`void`, not `return 1`.** The same function ends by storing 1 at
   0x348 with `$v0`; returning 1 as well gave a second register. It's
   `void`.
-- **A global that keeps its place.** `CModuleMenuDestroy` stores 1 to
+- **A global that keeps its place.** `CModuleMenu::Destroy` stores 1 to
   `gGameShowRecords` after five stores through the object. Declared `int`, GCC
   moved that store above them; declared as an array of two with its
   neighbour (`gGameShowRecords[2]`, the second being `gGameMenuFresh`), it stayed
   after them. GCC 2 assumes a scalar global and a field reached through a
   pointer don't overlap; an array element may.
-- **A value computed before a call.** `CModuleMenuAttach` subtracts 0x8000
+- **A value computed before a call.** `CModuleMenu::Attach` subtracts 0x8000
   in the delay slot of the call printing the value; with the difference
   in a local set before the call, it matched (the permuter).
 - **Member arrays destroyed.** `_._10CModuleMr3` destroys two arrays of
@@ -51,15 +51,15 @@ global (`D_800C5868`).
 
 | Function | State | Notes |
 |---|---|---|
-| `CModuleMenuStart` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
-| `CModuleMenuDisplayOn` | matches | another object's tile given data |
-| `CModuleMenuDisplayOff`, `CModuleMr3::DisplayOff` | match | a check through the vtable |
-| `CModuleMenuDestroy` | matches | the race's cleanup |
-| `CModuleMenuDraw` | matches | the stage told the state |
-| `CModuleMenuFrame` | matches | the game's step by the stage's state |
-| `CModuleMenuQuit` | matches | an event sent, the stage told |
-| `CModuleMenuAttach` | matches | another object set up, a value from `HeapLargestFree` passed to it |
-| `CModuleMenuDetach` | matches | another object's fields set |
+| `CModuleMenu::Start` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
+| `CModuleMenu::DisplayOn` | matches | another object's tile given data |
+| `CModuleMenu::DisplayOff`, `CModuleMr3::DisplayOff` | match | a check through the vtable |
+| `CModuleMenu::Destroy` | matches | the race's cleanup |
+| `CModuleMenu::Draw` | matches | the stage told the state |
+| `CModuleMenu::Frame` | matches | the game's step by the stage's state |
+| `CModuleMenu::Quit` | matches | an event sent, the stage told |
+| `CModuleMenu::Attach` | matches | another object set up, a value from `HeapLargestFree` passed to it |
+| `CModuleMenu::Detach` | matches | another object's fields set |
 | `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |
 | `CModuleMr3::SetVar` | matches | a word stored |
@@ -74,7 +74,7 @@ global (`D_800C5868`).
 
 ## Group B follow-up
 
-- `CModuleMenuFrame` written and parked (27 off): the game's step by the
+- `CModuleMenu::Frame` written and parked (27 off): the game's step by the
   stage's state at 0xA90 (4: `InputReleaseAll` and chunk_22's `Scene::KeysInit`,
   then 3; 7: the next entry of two tables by `gGameDemoIndex`, clamped to 0-2;
   6: by the flags at 0xB4 and 0xBC). The stage is read through a local (no reload after the
@@ -84,7 +84,7 @@ global (`D_800C5868`).
 
 ## Group B follow-up, continued
 
-- `CModuleMenuFrame` from 27 to 20 off: the clamped index stored to
+- `CModuleMenu::Frame` from 27 to 20 off: the clamped index stored to
   `gGameDemoIndex` first and the two tables then read into locals
   (`int b = gDemoTimes[r]; int c = gDemoTracks[r];`) before the store and
   the call, as the original. Left: the two tables' addresses built in the
@@ -93,7 +93,7 @@ global (`D_800C5868`).
 
 ## Return types and a large function
 
-- `CModuleMenuFrame` from 20 to 14 off: chunk_28's `DemoStart` returns an
+- `CModuleMenu::Frame` from 20 to 14 off: chunk_28's `DemoStart` returns an
   `int` (its definition does); declared `void` here, the global load after
   the call used another register. Left: the two tables' addresses built in
   the other order (pointer locals or the reads swapped made it worse) and
@@ -103,7 +103,7 @@ global (`D_800C5868`).
   the stage's index, the cameras' fog) is written in full and parked, 354
   off. The calls and their arguments are the original's; the grid is
   `Grid27` (`Peer27`'s 0x30, its index at 0x28 = the peer's 0x58), the
-  race's settings `Hold27`. `CModuleKeepSetLayout` (chunk_25's, variadic,
+  race's settings `Hold27`. `CModuleKeep::SetLayout` (chunk_25's, variadic,
   returning what its callee returns) is declared `int (Obj27 *, int, int,
   ...)`. Left: the original spills the peer and the stage's index to the
   stack (a frame of 0x68 against 0x60), and adds the ids' constant to the
@@ -131,7 +131,7 @@ fields it stores (the two words at 0x310 became an array).
 
 ## Group 2, wave 4
 
-`CModuleMenuFrame` from 14 to 9 off: the clamped index's store to
+`CModuleMenu::Frame` from 14 to 9 off: the clamped index's store to
 `gGameDemoIndex` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
 `RaceStart` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
@@ -146,7 +146,7 @@ worse.
 
 ## Group 2c, wave 4
 
-`CModuleMenuFrame`: the first table's address in a pointer local
+`CModuleMenu::Frame`: the first table's address in a pointer local
 (`int *pc = &gDemoTracks[r];`, read in the call) gives the two addresses
 in the original's order with only registers off (15, 0 runs; 9 with
 runs as committed). The clamp's value is in `$a0`, the index in `$v1`
@@ -170,7 +170,7 @@ the object in `$s7` and the peer in `$s4` as in the original.
 
 ## Group 2f, wave 4
 
-`CModuleMenuStart` written and parked (46 of 1136 off, every instruction in
+`CModuleMenu::Start` written and parked (46 of 1136 off, every instruction in
 place but 6 short runs). It builds ten objects (four with their vtable at
 0x34, six on `Cobjet`, two of whose constructors are inlined) only to put
 their vtables in a table of `{ char name[0x20]; int value; }` for the
@@ -241,7 +241,7 @@ the language's number, and fills the sounds' and the stage's tables.
 
 ## Group 2g, wave 4
 
-`CModuleMenuStart` from 46 off to 38:
+`CModuleMenu::Start` from 46 off to 38:
 
 - **The first object's priority raised.** `tools/regprio.py` put the
   third object (5 references, live 194) just ahead of the first (5, live
@@ -262,7 +262,7 @@ the language's number, and fills the sounds' and the stage's tables.
 
 ## Group 2h, wave 4
 
-`CModuleMenuFrame` from 9 to 8 off, every instruction in place: both
+`CModuleMenu::Frame` from 9 to 8 off, every instruction in place: both
 tables declared 8 bytes long (`extern int D_800C57ECs[2]
 __asm__("gDemoTracks");` and the same for `gDemoTimes`, -G8 small data)
 build their addresses in the original's order. Left: the scaled index is
@@ -285,13 +285,13 @@ Swaps that moved a store or a read across a call it feeds were dropped
 - `CModuleMr3::Attach`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
   while (0)`s, and `r = 1` after the `Display::SetVSyncHook` call.
-- `CModuleMenuStart`: the one better variant moved the `gTexts` store
+- `CModuleMenu::Start`: the one better variant moved the `gTexts` store
   after `VrmTableFill()`; the original stores it before: dropped.
-- `CModuleMenuFrame`: no variant better (8/9).
+- `CModuleMenu::Frame`: no variant better (8/9).
 
 ## Group 2l, wave 4
 
-- `CModuleMenuStart` (25 aligned): `Lang27`'s pointer is in `$a2` with the
+- `CModuleMenu::Start` (25 aligned): `Lang27`'s pointer is in `$a2` with the
   result, where the original has it in `$a1` (the format's register,
   free until the `sprintf`). Two `sprintf`s per arm give the original's
   registers but not its shared tail (14 aligned, one instruction longer).
@@ -304,14 +304,14 @@ Swaps that moved a store or a read across a call it feeds were dropped
 
   `tools/sweep.py greedy`'s only find moves `gTexts`'s store across
   `VrmTableFill()`, so it is not kept.
-- `CModuleMenuFrame` (6 aligned): the tables read through pointers, through a
+- `CModuleMenu::Frame` (6 aligned): the tables read through pointers, through a
   byte offset or through the global again change nothing. A permuter run's
   best (`v = D_800C57ECs[r];` reused for the argument) is worse by
   `try_func.py` (10 aligned).
 
 ## Group 2m, wave 4
 
-`CModuleMenuStart` (25 aligned): `Lang27()` written out at both `sprintf`s
+`CModuleMenu::Start` (25 aligned): `Lang27()` written out at both `sprintf`s
 (the signature's pointer in a local, an `if`/`else` into a local) gives
 the same code; as a `?:` the blocks are laid out differently (37 to 41).
 `Move27` written out after the first constructor, with or without the
@@ -319,7 +319,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ## Group 2n, wave 4
 
-`CModuleMenuFrame` (6 aligned). Two ideas, neither kept:
+`CModuleMenu::Frame` (6 aligned). Two ideas, neither kept:
 - The scaled index shifted in place (`r <<= 2;`, then the tables read at
   a byte offset) does shift in `r`'s own register, as the original. But
   `r` then has more references than `v` and global alloc gives it `$a0`
@@ -369,7 +369,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   = g;` is propagated; the loop as an inline taking `&p->m_30` makes the
   copy but gives the loop its own counter (112); `p->m_30.m_04` in the
   loop folds to `p + 0x34` (113).
-- `CModuleMenuFrame` (6): the tables' reads in other orders (`c` first,
+- `CModuleMenu::Frame` (6): the tables' reads in other orders (`c` first,
   `gGameDemoTime = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
   `r <<= 2` gives `r` `$a0` and `v` `$v1` (15).
 
@@ -409,7 +409,7 @@ nothing either.
 
 ## Group 2q, wave 4
 
-- `CModuleMenuFrame`: the original shifts the clamped index in place
+- `CModuleMenu::Frame`: the original shifts the clamped index in place
   (`sll $v1, $v1, 2`) and adds the second table to it in place too. `r *=
   4;` (or `r <<= 2;`) before reading both tables at byte offsets gives
   exactly that shape, but global alloc then puts `r` in `$a0` and the
@@ -436,7 +436,7 @@ different (24).
 
 ## Group 2s, wave 4
 
-`CModuleMenuStart` (25 aligned), the `Lang27()` arms. In the original each
+`CModuleMenu::Start` (25 aligned), the `Lang27()` arms. In the original each
 inner arm sets the name's address (`addiu $a0, $sp, 0x1C8`) before the
 value (the else arm: `$a0`, then `gDefaultLanguage` into `$a2`, then the
 format); here the value is loaded first and `$a0` after. With `$a0` set
@@ -449,7 +449,7 @@ the two-`sprintf`s-per-arm form (14 aligned) leaves the first arm's two
 paths jumping to the call each with its own `la $a1`, where the original
 merges their tails (cross-jumping) as the second arm does.
 
-`CModuleMenuFrame` (8 off, 6 aligned): the original builds the first table's
+`CModuleMenu::Frame` (8 off, 6 aligned): the original builds the first table's
 address (`gDemoTracks`, the call's argument) first and the second's
 (`gDemoTimes`, stored to `gGameDemoTime`) last, so the second's `addu`
 takes the scaled index's register (`$v1`, shifted in place); here the
@@ -459,7 +459,7 @@ through a pointer and the second read directly 18.
 
 ## Group 2u, wave 4
 
-- `CModuleMenuFrame` (6 aligned). The scaled index in a block-local `int k
+- `CModuleMenu::Frame` (6 aligned). The scaled index in a block-local `int k
   = r * 4;`, the first table's address made from it first and the second
   added to it (`pc = (int *)((u8 *)D_800C57ECs + k); b = *(int *)((u8
   *)D_800C57F8s + k);`) gives the original's instructions and order (0
@@ -473,7 +473,7 @@ through a pointer and the second read directly 18.
 
 ## Group 2v, wave 4
 
-- `CModuleMenuFrame` (6 aligned). The clamp's `v` reused for the scaled
+- `CModuleMenu::Frame` (6 aligned). The clamp's `v` reused for the scaled
   index (`v = r << 2;`, the tables read at that byte offset) is 7: the
   shift then goes from `$v1` into `$a0` (`v`'s register) and the addresses
   move up one register. `r <<= 2` with `r`'s clamp else-arm as `v & 0`, or
@@ -482,7 +482,7 @@ through a pointer and the second read directly 18.
 
 ## Group 3ag (permuter)
 
-`CModuleMenuFrame` (6 aligned): 30 min (`-j1`), 16.6k iterations, base score
+`CModuleMenu::Frame` (6 aligned): 30 min (`-j1`), 16.6k iterations, base score
 90, best 70: in case 7, `D_800C57ECs[r]` loaded into the outer `v`
 before the block, then passed as `c`. By our count that is worse (10
 aligned), and so is the same thing written without the block (10). `c`
@@ -495,18 +495,18 @@ the gcse and CSE flags and `-fmove-all-movables` toggled) found
 `CModuleMr3::Attach` (19 aligned) matching as it was with unsplit addresses: the
 original loads `&gFrustum` as one `la`, where split addresses schedule
 the `lui` apart from its `addiu`. On the whole chunk the flag changes one
-matched function, `CModuleMenuDestroy`, whose `%lo(gEndCineMessage)` sits in a
+matched function, `CModuleMenu::Destroy`, whose `%lo(gEndCineMessage)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built
 differently, and chunk_27 is cut at `CModuleMr3::Attach` into chunk_27b
 (`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for
-`EnvMapSetMatrix`. The functions between `CModuleMenuDestroy` and `CModuleMr3::Attach`
+`EnvMapSetMatrix`. The functions between `CModuleMenu::Destroy` and `CModuleMr3::Attach`
 build the same either way, so the cut could lie anywhere in that range; it
 sits at the function that needs it. The chunk's types moved to
 `include/langimg/chunk27.h`, shared by both files.
 
 ## Group 1al
 
-`CModuleMenuStart` (25 aligned) and chunk_28's `RaceSlotsLoad` (7) are
+`CModuleMenu::Start` (25 aligned) and chunk_28's `RaceSlotsLoad` (7) are
 partial twins by opcodes (0.48, runs of 60, 57, 49 and 47): the class
 table, each entry a `memset`, the name's byte copy and the vtable. Both
 builds get every shared run right; the remaining differences of each are
@@ -524,7 +524,7 @@ written plainly or as found; the two loads swapped in the block are 14.
 
 ## Group D6
 
-`func_80048494` (`CModuleMenuFrame`, 6 aligned, unchanged). The
+`func_80048494` (`CModuleMenu::Frame`, 6 aligned, unchanged). The
 original computes `gDemoTracks[r]`'s address first, keeping the shift
 live (`sll $v1, $v1, 2`, `la $v0` and the sum in `$v0`), then
 `gDemoTimes[r]`'s, the shift dying in that sum (`$v1`). It then loads
@@ -542,11 +542,11 @@ offsets (16), the offset in `v` (8), the call or `b`'s read in a `do {
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`CModuleMenuStart`: 25 to 23 aligned with the `do` around the first animation's constructor dropped (it had helped, 46 to 38 off, when the function was further off). Left: the stack array's address set after the `$s3` spill, `Lang27`'s two globals in `$a2` for `$a1`, two loop counters swapped.
+`CModuleMenu::Start`: 25 to 23 aligned with the `do` around the first animation's constructor dropped (it had helped, 46 to 38 off, when the function was further off). Left: the stack array's address set after the `$s3` spill, `Lang27`'s two globals in `$a2` for `$a1`, two loop counters swapped.
 
 ## Group D6b
 
-- `CModuleMenuFrame` (`func_80048494`): 6 to 1 aligned. `c` is read
+- `CModuleMenu::Frame` (`func_80048494`): 6 to 1 aligned. `c` is read
   first, as group D6 found, and `gDemoTracks` is read through the
   header's array (split: `lui`/`addiu` as two insns) rather than the
   small alias. `gDemoTimes` keeps its alias (one `la`). Every register
@@ -567,7 +567,7 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 
 ## Group D10
 
-`CModuleMenuFrame` stays at 1 aligned. I tried #923's small alias for
+`CModuleMenu::Frame` stays at 1 aligned. I tried #923's small alias for
 `gDemoTracks`, with and without the `do`, and both tables small or split
 in every combination: 2 to 14 aligned, never better. What I found:
 - **The index can be expanded first.** `*(int *)((r << 2) + (char
@@ -595,7 +595,7 @@ in every combination: 2 to 14 aligned, never better. What I found:
 
 ## Group D9b
 
-`CModuleMenuStart` stays at 23 aligned (36 off). Tried without a change:
+`CModuleMenu::Start` stays at 23 aligned (36 off). Tried without a change:
 
 - `Lang27` written as a ternary, through a result variable, with nested
   `if`s, through `int *`, with the global read at each use, and taking the
@@ -609,7 +609,7 @@ in every combination: 2 to 14 aligned, never better. What I found:
 
 ## Group D12
 
-`CModuleMenuFrame` stays at 1 aligned. Its constraints, read from
+`CModuleMenu::Frame` stays at 1 aligned. Its constraints, read from
 sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
 - **sched2 needs the `sll` first in its input.** With the `sll` in its
   register (`sll $v1, $v1, 2`), `gDemoTracks`'s `%lo`, and then its
@@ -643,7 +643,7 @@ sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
 
 ## Group D15
 
-`CModuleMenuFrame` matches (1 aligned off). Group D12's reading said the
+`CModuleMenu::Frame` matches (1 aligned off). Group D12's reading said the
 scaled index needed 7 references to outrank `gDemoTimes`'s `la` for
 `$v1` with the shift written first. The shift in its own variable inside
 two nested `do { } while (0)`s (`do { do { k = r << 2; } while (0); }
@@ -657,7 +657,7 @@ nor the plain `gDemoTimes` (15 aligned) or plain braces (14).
 
 ## Group D17
 
-`CModuleMenuStart`: 23 to 4 aligned (36 to 15 off by position), with
+`CModuleMenu::Start`: 23 to 4 aligned (36 to 15 off by position), with
 register pins (group D18's technique):
 
 - `Lang27`'s pointer pinned to `$a1`, `register Sig27 *s asm("$5") =
@@ -691,7 +691,7 @@ committed.
 
 ## Group D20
 
-`CModuleMenuStart`: 4 to 2 aligned (15 to 7 off by position).
+`CModuleMenu::Start`: 4 to 2 aligned (15 to 7 off by position).
 
 - **The `Lang27` fallbacks.** In the original each arm of `if (o->m_B4)`
   tests the language's signature and calls `sprintf` in both of its own
@@ -731,7 +731,7 @@ committed.
 
 ## Group D20b
 
-`CModuleMenuStart`: still 2 aligned. The note above blamed `c5`'s output
+`CModuleMenu::Start`: still 2 aligned. The note above blamed `c5`'s output
 dependence on the vtable's store; sched2's dump (`-dR`, which with this
 cc1plus also prints the ready lists) shows otherwise. sched1 already puts
 `c5 = p` first after `__6Cobjet`, where the original's store is. sched2
@@ -757,7 +757,7 @@ than the memset's arguments. Tried:
 
 ## Group D24
 
-`CModuleMenuStart` (2 aligned, unchanged).
+`CModuleMenu::Start` (2 aligned, unchanged).
 
 - chunk_27 doesn't include `match.h`. Without the include this g++
   takes `DELAY_SLOT_BARRIER()` as an implicit declaration and emits
@@ -774,7 +774,7 @@ than the memset's arguments. Tried:
 
 ## Group D24b (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned). With `match.h` included and `c5 = p;
+`CModuleMenu::Start` (2 aligned). With `match.h` included and `c5 = p;
 DELAY_SLOT_BARRIER();` before `c5`'s vtable store (3 aligned here), the
 copies of `an1` and `c4` sink across every call down to the first
 barrier after them, so their spill stores leave their own blocks:
@@ -792,11 +792,11 @@ barrier after them, so their spill stores leave their own blocks:
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`CModuleMenuStart`: still 2 aligned without the pins on the two loads around `VrmTableFill` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.
+`CModuleMenu::Start`: still 2 aligned without the pins on the two loads around `VrmTableFill` (`$v0`, `$v1`). Since group D20, local alloc gives them those registers by itself. The `Lang27` pin is still needed.
 
 ## Group D27 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). sched2's `-dR` trace (with
+`CModuleMenu::Start` (2 aligned, unchanged). sched2's `-dR` trace (with
 sched.c's source): at the step after the vtable store, the ready list
 holds the vtable's `lui`/`addiu`, the `memset`'s three arguments and
 `c5`'s spill store, all priority 1. `rank_for_schedule` sorts the spill
@@ -817,12 +817,12 @@ move, never the store).
 
 ## Group D30 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). Group D28c's reading (a
+`CModuleMenu::Start` (2 aligned, unchanged). Group D28c's reading (a
 variable's set gets a later luid when it is declared after the first
 call, and a pseudo crossing calls has no anti-dependence on the call
 before it) tried on `c5`, `c4` and `an1`: `c5` declared at its
 assignment, or (with no initializer) at the function's top, after
-`CModuleMenuCheckRaceReturn`, after `c0`'s or after `c3`'s statement: all 2;
+`CModuleMenu::CheckRaceReturn`, after `c0`'s or after `c3`'s statement: all 2;
 `an1` declared at its assignment 16; `an1`, `c4` and `c5` there 13.
 The luid can't decide this one: in sched2's trace (block 2, `T-124`)
 the spill store (insn 296) is the only memory-unit insn of its priority
@@ -840,7 +840,7 @@ ours.
 
 ## Group D40 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). `EnvMap27` written out with
+`CModuleMenu::Start` (2 aligned, unchanged). `EnvMap27` written out with
 `c5 = p;` and a `do { } while (0)` before the vtable's store (the loop
 note's barrier, as group D20b's): 4 aligned, `an1`'s spill store again
 leaving its block (its copy, raised in sched1, sinks past the calls to
@@ -852,13 +852,13 @@ asm).
 
 ## Group D42 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged): the permuter on the parked C
+`CModuleMenu::Start` (2 aligned, unchanged): the permuter on the parked C
 (base score 65), 30 minutes at `-j4`, 32,000 iterations, found nothing better
 (only ties with the base).
 
 ## Group D51 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). `c5 = p;` with a barrier
+`CModuleMenu::Start` (2 aligned, unchanged). `c5 = p;` with a barrier
 before the vtable's store (`DELAY_SLOT_BARRIER()`, 3 aligned, or a `do
 { } while (0)`, 4), and `an1`'s and `c4`'s constructors written out with
 their copies (`an1 = p;`, `c4 = p;`) in every place among their stores,
@@ -872,7 +872,7 @@ built; `DEL27` in one: unchanged.
 
 ## Group D54 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged): the permuter for 45 minutes
+`CModuleMenu::Start` (2 aligned, unchanged): the permuter for 45 minutes
 at `-j8` (63,000 iterations) from the parked C, its own randomization
 over the whole function plus a `PERM_GENERAL` over `c5`'s statement
 (`EnvMap27` as it is, written out with `c5 = p;` in each of the three
@@ -883,7 +883,7 @@ of the source's.
 
 ## Group D67 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). I read the `-dS`/`-dR` dumps
+`CModuleMenu::Start` (2 aligned, unchanged). I read the `-dS`/`-dR` dumps
 with `-fsched-verbose=5` and egcs 1.1.2's `sched.c`, since chunk_27 is
 built with 2.91.66.
 - **sched1 already has the original's order.** `c5 = p` (insn 296), like
@@ -911,7 +911,7 @@ built with 2.91.66.
 
 ## Group D83 (read only)
 
-`CModuleMenuStart` (2 aligned, unchanged). #1163's `OPAQUE` lever
+`CModuleMenu::Start` (2 aligned, unchanged). #1163's `OPAQUE` lever
 doesn't reach it: the non-volatile asm is deleted by flow before reload,
 so it is gone by sched2, where `c5`'s spill store is placed (D27). An
 asm that survives to sched2 is a volatile one, which sinks `an1`'s and
@@ -919,7 +919,7 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 
 ## Group D98 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged).
+`CModuleMenu::Start` (2 aligned, unchanged).
 
 - **A real block boundary gives the original's order.** I wrote `c5 =
   p;` before the vtable's store with a label between them, kept alive by
@@ -943,7 +943,7 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 
 ## Group D104 (tries, nothing kept)
 
-`CModuleMenuStart` (2 aligned, unchanged). The original's asm around
+`CModuleMenu::Start` (2 aligned, unchanged). The original's asm around
 `c5`'s store read again, against the sched2 dump:
 
 - In sched2, every insn between `__6Cobjet`'s call (292) and the
@@ -972,7 +972,7 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
 
 ## Group D105: what the original wrote (still 2 aligned)
 
-`CModuleMenuStart` (2 aligned, unchanged), with the reason found.
+`CModuleMenu::Start` (2 aligned, unchanged), with the reason found.
 - **The class table is an initializer.** Written as the original most
   likely had it, `SdfClass syms[10] = {{"CanimVertex",
   (int)an0->m_vtable}, ..., {"CobjetEnvMap", (int)c5->m_vtable}};` (no
@@ -1003,9 +1003,9 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
   (its strings `D_800C5994` to `D_800C5A68` are consecutive, in source
   order).
 
-## Group D106: CModuleMenuStart matches
+## Group D106: CModuleMenu::Start matches
 
-`CModuleMenuStart` matches (the chunk's last function, and the game's).
+`CModuleMenu::Start` matches (the chunk's last function, and the game's).
 - **The chunk owns its literals.** langimg's game code was built with
   `-fwritable-strings`: its strings are `.data` (even "Cobjet" through
   `lui`/`addiu`), and identical literals in one file aren't merged (`"%d"`

@@ -57,7 +57,7 @@ extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
-// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenuStart makes one
+// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenu::Start makes one
 // of each): their vtables, a destructor each. CobjetVFonts' are this file's
 // copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
 // "A chunk's copy of a function")
@@ -67,7 +67,7 @@ void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
-// The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets
+// The main menus' named data (gMenuBindings' m_data): CModuleMenu::Start sets
 // their values. chunk_69 defines it; not in menupages.h, as a declaration there
 // comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
 // .sbss
@@ -108,29 +108,24 @@ extern u8 gMenuPadHandlers[];
 extern s8 D_800C9D3D;
 }
 
-CModuleMenu *CModuleMenuInit(CModuleMenu *o) {
-  CModuleKeepInit(o);
-  o->m_vtable = gCModuleMenuVtable;
-  o->m_life = -1;
-  o->m_display = -1;
-  o->m_kind = 0x11;
-  o->m_padHandlers = gMenuPadHandlers;
-  o->m_scene = 0;
-  o->m_camera = 0;
-  o->m_motors = 0;
-  o->m_B0 = 0;
-  o->m_fresh = 1;
-  o->m_endCine = 0;
-  o->m_endCineCheat = 0;
-  o->m_00 |= 0x80;
-  o->SetName("CModuleMenu");
-  return o;
+CModuleMenu::CModuleMenu() {
+  m_vtable = gCModuleMenuVtable;
+  m_life = -1;
+  m_display = -1;
+  m_kind = 0x11;
+  m_padHandlers = gMenuPadHandlers;
+  m_scene = 0;
+  m_camera = 0;
+  m_motors = 0;
+  m_B0 = 0;
+  m_fresh = 1;
+  m_endCine = 0;
+  m_endCineCheat = 0;
+  m_00 |= 0x80;
+  SetName("CModuleMenu");
 }
 
-void CModuleMenuDelete(CModuleMenu *o, int f) {
-  o->m_vtable = gCModuleMenuVtable;
-  CModuleDelete(o, f);
-}
+CModuleMenu::~CModuleMenu() { m_vtable = gCModuleMenuVtable; }
 
 void CModuleMenu::Load(int f) {
   if (f & 1) {
@@ -416,10 +411,10 @@ int CModuleMenu::Start(int *a) {
   Load(1);
   SfxLoadMenu();
   m_camera = new Camera;
-  void *out[15] = {&m_scene,  &m_models, &m_anims,     &m_7C,
-                   &m_80,     &m_B0,     &m_motors,    &gMotosPage,
-                   &gMotos2Page, &gLoadPage,   &gSavePage,      &gConfigPage,
-                   &gStandPage,  &m_texts,  &gVrmTableHashes};
+  void *out[15] = {&m_scene,     &m_models,  &m_anims,        &m_7C,
+                   &m_80,        &m_B0,      &m_motors,       &gMotosPage,
+                   &gMotos2Page, &gLoadPage, &gSavePage,      &gConfigPage,
+                   &gStandPage,  &m_texts,   &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -492,8 +487,8 @@ int CModuleMenu::Start(int *a) {
     gMenuData[14].m_value = gWorldPage;
   }
   MenuBindingsInit();
-  m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
-                   &gGameSettingsSmall, 0x154, 1);
+  m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings, &gGameSettingsSmall,
+                0x154, 1);
   MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
   TrackClassTable t = gNMotosByClass;
   {
@@ -865,9 +860,9 @@ void CobjetVFontsDelete_27(CobjetVFonts *o, int f) {
 /* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
  * (declared at the top), then what GCC writes at the end of the file:
  * CModuleMenu's vtable, two small ones, and chunk_26's zero table
- * (CModuleMenuInit's m_60), with chunk_35's D_800C5E09 a second name in its
- * last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0) and in
- * this run. */
+ * (CModuleMenu::CModuleMenu's m_60), with chunk_35's D_800C5E09 a second name
+ * in its last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0)
+ * and in this run. */
 // clang-format off
 int gWorldPicIds_def[18] __asm__("gWorldPicIds") = {
     104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
@@ -913,10 +908,11 @@ void CModuleMenuDetachVt() asm("Detach__11CModuleMenu");
 void CModuleSetActiveVt() asm("SetActive__7CModulei");
 void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
 void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+void CModuleMenuDeleteVt() asm("_._11CModuleMenu");
 extern "C" {
 VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
     VT_NONE,
-    VT_FUNC(CModuleMenuDelete),
+    VT_FUNC(CModuleMenuDeleteVt),
     VT_FUNC(CModuleKeepCreateVt),
     VT_FUNC(CModuleMenuStartVt),
     VT_FUNC(CModuleMenuDrawVt),

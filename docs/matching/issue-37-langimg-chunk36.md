@@ -16,7 +16,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
   value at 0x1DF4 is under -4000 (`CModuleMr3::StartIdle`); the state of the
   object at 0xB8, the run's list entries copied into `gTeams`'s
   table and the current step's checks (`CModuleMr3::EndUpdate`); a definition
-  started by name by the game mode (chunk_24's `GameMenuOpenMenu`), then two
+  started by name by the game mode (chunk_24's `CModuleGameMenu::OpenMenu`), then two
   of its virtual functions (`CModuleMr3::EndMenu`).
 
 One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `CModuleMr3::SetVar` on the first start, the HUD's messages set up through
-`GameMenuKeysAdd`, the tune chosen (from `gRaceMusic`'s tables in a replay,
+`GameMenuKeys::Add`, the tune chosen (from `gRaceMusic`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,
@@ -226,10 +226,10 @@ apart, or `r` assigned in the call's argument didn't give the copy
 flags chunk_36 has) it was 9 off aligned, against 12 with chunk_36b's
 `-fno-gcse`. Three changes then matched it:
 
-- The 0xA8 branch's `GameMenuSetTextNamed(o->m_B8, h, gMr3Time2Item, buf)`, after
+- The 0xA8 branch's `CModuleGameMenu::SetTextNamed(o->m_B8, h, gMr3Time2Item, buf)`, after
   `if (run->m_00 == 0x20) ... else ...`, written at the end of each arm.
   Once after the join, it is in one block with the next call,
-  `GameMenuOpenMenu(o->m_B8, gMr3EndTwoPlayersName, 2, 0)`, and the first scheduling
+  `CModuleGameMenu::OpenMenu(o->m_B8, gMr3EndTwoPlayersName, 2, 0)`, and the first scheduling
   pass puts that call's `o->m_B8` load (which depends on the call before
   it) after the name and the 2. So the branch didn't end like the other
   two and wasn't cross-jumped onto their shared `li $a2, 2`. With the
@@ -267,7 +267,7 @@ so none were kept.
 ## Wave 10 (group 3n)
 
 The greedy sweep (aligned) on `CModuleMr3::RaceReset`, 91 to 72 aligned: chunk_36c
-declares `GameMenuKeysAdd` as returning `int` (chunk_25's definition does;
+declares `GameMenuKeys::Add` as returning `int` (chunk_25's definition does;
 it was `void` here), a `do` around `o->m_498->m_c = 0`, and the
 `CModuleMr3::ResetEntry` call before the store `a[i] = i` (the array isn't the
 call's), in a `do`. Its last round's `CModuleMr3::CamerasReset` as `int` was
