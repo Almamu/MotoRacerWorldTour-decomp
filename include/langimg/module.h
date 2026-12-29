@@ -406,7 +406,10 @@ void FrameEndHook(int a);
 // that run, sorted by their sub-kind, and the messages that make, start and
 // delete them. Each frame (ModuleRunner::Frame) it ticks, runs the messages,
 // stops the modules whose time is up, and calls the rest.
+}
 
+// The runner's classes are outside extern "C" (their destructors' member
+// calls need it: docs/decomp.md, "C++ names")
 // A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
 // m_10 once its delay has passed
 struct ModuleMsg {
@@ -424,6 +427,7 @@ struct ModuleMsg {
   struct ModuleSlotsOwner *m_slotsOwner; // the slots' owner (8)
   int m_slotCount;                       // how many of m_30
   int m_slotKinds[8];                    // the slots' kinds
+  ModuleMsg();                           // free, no module flags
 };
 
 // A node of the modules' list
@@ -469,7 +473,9 @@ struct ModuleSlots {
   int *m_args;    // their arguments
   int *m_passes;  // their passes
   int *m_flags;
-  int m_count; // how many
+  int m_count;    // how many
+  ModuleSlots();  // empty
+  ~ModuleSlots(); // its arrays freed
 };
 
 struct ModuleRunner {
@@ -494,22 +500,22 @@ struct ModuleRunner {
   int Start(CModule *x, int life, int a);
   void SetSlots(ModuleSlotsOwner *owner, ...);
   void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
+  // Its messages' and slots' constructors, then no time or list; the kind
+  // 0x13 modules removed, then the slots' destructor
+  ModuleRunner();
+  ~ModuleRunner();
 };
 
+extern "C" {
 extern ModuleRunner gModuleRunner;
 extern int gModuleRunnerUsers; // how many hold it (it's made by the first)
 extern CModule *gModuleAdding; // the module being added or run
 
-ModuleRunner *ModuleRunnerInit(ModuleRunner *o);
-void ModuleRunnerDelete(ModuleRunner *o, int flags);
-ModuleMsg *ModuleMsgInit(ModuleMsg *m);
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
 // A word whose address the menu and race modules post (raceslots.cpp's .sbss;
 // modulemenu.cpp and raceslots.cpp)
 extern int gRaceArgs;
-ModuleSlots *ModuleSlotsInit(ModuleSlots *s);
-void ModuleSlotsDelete(ModuleSlots *s, int flags);
 void ModuleRunnerRelease(void);
 void ModuleRunnerAcquire(void);
 

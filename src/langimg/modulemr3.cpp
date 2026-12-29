@@ -491,7 +491,7 @@ void CModuleMr3StaticFini(void) {
 
       while (p != b) {
         p--;
-        WorldViewDelete(p, 2);
+        p->~WorldView();
       }
     }
   }
@@ -502,6 +502,10 @@ void CModuleMr3StaticFini(void) {
     ReplayPathDelete((ReplayPath *)&gReplayPathPlayedSmall, 2);
   }
 }
+
+// WorldView's constructor by its symbol: the views are built in place by the
+// static objects' counter below
+WorldView *WorldViewCtor26(WorldView *v) asm("__9WorldView");
 
 /* The static objects constructed, the first time. */
 void CModuleMr3StaticInit(void) {
@@ -516,7 +520,7 @@ void CModuleMr3StaticInit(void) {
     int i;
 
     for (i = 1; i != -1; i--) {
-      WorldViewInit(p);
+      WorldViewCtor26(p);
       p++;
     }
   }
@@ -609,7 +613,8 @@ char gReplayPathPlayed_def[0x118] asm("gReplayPathPlayed");
 int gWorldViewsUsers_def asm("gWorldViewsUsers");
 int gReplayPathRecordedUsers_def asm("gReplayPathRecordedUsers");
 int D_800CAFB0_def[2] asm("D_800CAFB0");
-WorldView gWorldViews_def[2] asm("gWorldViews");
+// storage only (as the paths'): CModuleMr3StaticInit constructs the views
+char gWorldViews_def[2 * sizeof(WorldView)] asm("gWorldViews");
 char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
 int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");

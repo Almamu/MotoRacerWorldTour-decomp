@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // The clock's time: 30 bits, and a flag's 2
 struct TimerTime {
   int m_t : 30;
@@ -47,11 +43,8 @@ struct Timer {
   int m_first;       // the first frame since the start
   int m_restart;     // the next frame restarts the times
 
-  // Its constructor as Init and its destructor as TimerDelete (below), not
-  // real ones: gTimer is built and destroyed by TimerAcquire and
-  // TimerRelease's counter, which a real constructor would duplicate as a
-  // static one on gTimer's definition
-  Timer *Init();
+  Timer();  // zeroed, its first frame to come
+  ~Timer(); // empty (GCC's delete flag test)
   void Reset();
   void Start();
   // Each frame: the clock read, the real length and the rates
@@ -60,6 +53,12 @@ struct Timer {
   void EndFrame(int n);
   void TogglePause();
 };
+
+// (the classes above stay outside extern "C": a destructor declared inside it
+// loses its delete flag's test, docs/decomp.md "C++ names")
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])
 extern int gTimerRefs[];
@@ -84,7 +83,6 @@ extern int gTimerPaused;
 
 // The clock advanced by the display's last frame (its lines, 64 us each)
 int ClockUpdate(void);
-void TimerDelete(void *p, int flags);
 // gTimer constructed by the first acquire, destroyed by the last release
 void TimerAcquire(void);
 void TimerRelease(void);
