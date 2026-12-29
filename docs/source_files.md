@@ -55,6 +55,18 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_52a | src/langimg/draw.cpp (the drawing code) |
 | chunk_54c | src/langimg/draw_env.cpp (the drawing code's end: the environment-mapped kinds, to `DrawStaticInit`; `-fno-gcse`) |
 | chunk_55 | src/langimg/font.cpp |
+| chunk_56 | src/langimg/racepanel.cpp (the race panel: shadows, the models' meshes, the race's fonts, the progress gauge, the HUD's layouts) |
+| chunk_57 | src/langimg/dashboard.cpp (the dashboard and the map, to `DashboardStaticInit`) |
+| chunk_58 | src/langimg/screenlist.cpp (the texts' lookup, a picture's decoding, the screens' list, the ordering tables: no one family has most of it) |
+| chunk_60b | src/langimg/worldview.cpp (the views' file: the pools, `WorldViewInit`, `WorldViewDraw`) |
+| chunk_61 | src/langimg/worldview_cam.cpp (`TrackCamUpdate`, `-fno-expensive-optimizations`: the views' file) |
+| chunk_61b | src/langimg/worldview_end.cpp (the views' file's end: `TrackCamAtPoint`, `TrackCamNearest`, `WorldViewStaticInit`) |
+| chunk_61c | src/langimg/scenelayer.cpp (the layers, a rectangle and the poses' copies; where its file ends is open: maybe anim's head) |
+| chunk_62 | src/langimg/anim.cpp (the animations' bones, poses and drawing by kind, to `PoseInitDefaults`) |
+| chunk_65 | src/langimg/render.cpp (the backdrop, the renderer, the world, the screens, VRAM, bit streams; its end is open) |
+| chunk_67 | src/langimg/vecmath.cpp (`ScriptEval`, then the math, the random numbers and the vectors' operators; its start is open) |
+| chunk_68b | src/langimg/main.cpp (`main` and the menus' code after it; its end is open) |
+| chunk_69 | src/langimg/menupages.cpp (the menus' pages and bindings, to `MenuDataStaticInit`) |
 
 ## What marks a file
 

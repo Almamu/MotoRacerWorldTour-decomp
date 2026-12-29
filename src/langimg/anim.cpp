@@ -1,6 +1,6 @@
+#include "langimg/anim.h"
 #include "common.h"
 #include "gte.h"
-#include "langimg/anim.h"
 #include "langimg/backdrop.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"

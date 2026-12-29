@@ -1,7 +1,7 @@
+#include "langimg/dashboard.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/bike.h"
-#include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/gamestate.h"
