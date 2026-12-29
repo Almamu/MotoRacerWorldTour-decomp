@@ -1386,17 +1386,31 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | CobjetMotoHumain::DriveStep, Cobjet (cobjet.cpp:955), RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without |
 | TrickMsg::Place | the box read through a volatile pointer: lw, not lhu | — |
 
-**font.cpp** (15 before, 10 stay). Converted: FontSetColour's two (the
+**font.cpp** (15 before, 2 stay). Converted: FontSetColour's two (the
 colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on
 gFontGrey), DrawKerned's packet pointer (read after the line's height:
 `x0 = cx; y0 = cy; lh = ...; p = gPacketNext;`), Font::Draw's icon end
-packet's two (its mode word set before its tag, no temporaries).
+packet's two (its mode word set before its tag, no temporaries). In #1617:
+Font::Draw's other five and Font::TextWidth's one, the goto loops as real
+loops entered at their test (`goto next; for (;;) { ... next: c = *s++; if
+(c == 0) break; }`: the jump into the loop makes loop.c leave it alone, so
+nothing is hoisted, and flow still gives its references the loop's depth);
+DrawKerned's line width's two, each case advancing the pen and the line
+width itself (`cx += adv; lw += adv;`, as TextSizeKerned's cases add to the
+width: the three copies' references count, and the jump pass merges them
+after allocation).
 
 | function | what it steers | tried |
 |---|---|---|
-| Font::Draw (6: the glyph's body and its offset, the space's add, code 1's colour, the icon's body, the next character's read) | Draw's loop is a goto one: as `while`/`for`/`do` (each form, with and without `-fmove-all-movables`, `-fno-rerun-loop-opt`, `-fno-strength-reduce`) loop.c hoists the packets' constants and the function grows 225 to 233-249 insns. The `do`s give the loop's values the depth weights of the original's register order ($t5-$t9, $s0); each out alone: 6 to 191 off (the icon's: cross-jumping merges its tail) | statement order, the spacing's selection written plainly (21-181 off), sweep.py |
-| Font::TextWidth (the glyph's add) | the same goto loop: first's one more weighted reference, so it takes $a3 over the spacing (out: 9 off, the two swapped) | real loops (45-47 off), `gl[k]`, a glyph pointer, byte offsets, every declaration order, the spacing's selection as `?:`, sweep.py swap/split/ret, permuter 25 min on a C rewrite (nothing but noise) |
-| Font::DrawKerned (3: the line width's add, its test against maxw, the kerning's add) | global alloc's order: lw over &p[2]'s giv, so it takes $fp and the giv is spilled (out: 275 / 313 off); the kerning's add raises the glyph index (out: 46 off, $s1/$s2/$s5/$s7 rotated) | the kerning as an inline method (int, u8 or s8, 328 off), without the table temporary, the index in a temporary, the table pointer at the `if`'s or the block's head, the glyph pointer first (46-338 off) |
+| Font::Draw (code 1's colour) | sched: without the `do`'s notes haifa moves the skip's `s += 3` into the colour load's delay slot and the `lui` before the load (4 off; the original has the add last, in the `j`'s slot) | every order of the load, the skip and the two halves of the colour (one expression, a `u32`/`int`/`u_long` temporary, the shift in the load or the `or`, `s - 4` after the skip), an inline function for the colour (with and without the skip), `continue`, a byte-wise read (4-127 off); permuter with the fake-structure passes off (blocks, empty statements, padding, masks, dummy expressions), 20 min at the time of writing: nothing under the base (190) |
+| Font::DrawKerned (the kerning's add) | global alloc's order: the add's loop weight raises the glyph index (out: 46 off, $s1/$s2/$s5/$s7 rotated) | the kerning as an inline method (int, u8 or s8, 328 off), without the table temporary (329), the index in a temporary, `c - first` for the index (239), the row pointer first (331), the kerning in a temporary, `cx = cx + ...`, the glyph pointer first (187) or from the table's base (212), the code duplicated per arm (195), the table pointer at the `if`'s or the block's head (46-338 off); permuter with the fake-structure passes off, 25 min on the three `do`s and 10 on this one at the time of writing: nothing under the base but barrier moves (590 to 170 by moving DELAY_SLOT_BARRIER) |
+
+DrawKerned's `DELAY_SLOT_BARRIER()` (and the `OPAQUE`/`KEEP_LIVE` with it) at
+the last packet stays: without it the asm's temporaries take `$a1`/`$a0` (7
+off); written plainly (`p[0] = ...; p[1] = ...; gPacketNext = p; ADD_PRIM;
+gPacketNext = p + 2`) 12 off (p + 2 folded, the temporaries one register
+lower); the last packet as an inline function that reads gPacketNext 34-40
+off.
 
 ### Macros that stay (no asm)
 

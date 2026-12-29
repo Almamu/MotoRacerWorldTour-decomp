@@ -194,10 +194,12 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 /* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's
  * flags (measured first), a sprite each glyph; its place and size to
  * gFontBoxX..gFontBoxH, its size returned (width in the low half). */
-// The original's registers come from global alloc's order: the line width's add
-// and its test against maxw each in a `do` (loop weight) put it above &p[2]'s
-// giv, so it takes $fp and the giv is spilled to 0x5C as in the original (no
-// pin: a local register variable left $fp to the giv as well); gOt read plainly
+// The original's registers come from global alloc's order: each case advances
+// the pen and the line width itself (as TextSizeKerned's cases add to the
+// width; the jump pass merges the three copies after allocation, but their
+// references count), which puts the line width above &p[2]'s giv, so it takes
+// $fp and the giv is spilled to 0x5C as in the original (one shared add after
+// the switch: 309 off); gOt read plainly
 // (the one-element table's split address took a reload register and put every
 // later reload in $t0/$t1 the other way round); the space's and the glyph's
 // sprites one glyph variable (it then conflicts with the space's width in $a1
@@ -211,9 +213,9 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 // word copied into a $v0 register variable read after the asm (KEEP_LIVE). The
 // word's pseudo dies in the copy, so local alloc gives it $v0 and the copy is
 // deleted; pinning the word itself to $v0 changes sched1's order and the
-// constants' registers. The `do`s (and the kerning's add in one) are a
-// workaround, not the original's shape: docs/decomp.md, "Loop-note
-// workarounds".
+// constants' registers. The kerning's add in a `do` is a workaround, not the
+// original's shape (its loop weight raises the glyph index; without: 46 off):
+// docs/decomp.md, "Loop-note workarounds".
 int Font::DrawKerned(char *t, int x, int y) {
   Font *f = this;
   u8 *s;
@@ -310,15 +312,15 @@ int Font::DrawKerned(char *t, int x, int y) {
         cx -= w;
         break;
       }
-      do {
-        if (maxw < lw) {
-          maxw = lw;
-        }
-      } while (0);
+      if (maxw < lw) {
+        maxw = lw;
+      }
       lw = 0;
-      goto next;
+      break;
     case '\t':
       adv = f->m_space * 2;
+      cx += adv;
+      lw += adv;
       break;
     case ' ':
       if (f->m_first <= ' ') {
@@ -336,12 +338,14 @@ int Font::DrawKerned(char *t, int x, int y) {
         adv = f->m_space;
       }
       adv += spc;
+      cx += adv;
+      lw += adv;
       break;
     default: {
       u8 i = c - f->m_first;
 
       if (i >= f->m_count) {
-        goto next;
+        break;
       }
       if (f->m_pairs) {
         if (f->m_kern) {
@@ -379,14 +383,11 @@ int Font::DrawKerned(char *t, int x, int y) {
       ADD_PRIM(ot + 1, p);
       adv = g->m_width + spc;
       p += 5;
+      cx += adv;
+      lw += adv;
       break;
     }
     }
-    cx += adv;
-    do { // the line width's loop weight (see above)
-      lw += adv;
-    } while (0);
-  next:
     prev = c;
   }
   {
@@ -433,18 +434,17 @@ int Font::DrawKerned(char *t, int x, int y) {
 /* A text drawn at x, y (aligned by gFontFlags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
-// The loop is a goto one (as a C loop, loop.c hoists the packets' constants),
-// so the do { } while (0)s stand in for its loop depth (a workaround, not the
-// original's shape: docs/decomp.md, "Loop-note workarounds"): global alloc
-// weighs each reference by the depth of the block it is in, and the original's
-// registers for the loop's values ($t5-$t9 and $s0 by priority: first, sp, ys,
-// space, pal, x0) are that order with the glyph's body, the space's add, code
-// 1's colour, code 2's body and the test each one level down. The glyph's table
-// offset scaled in a `do` of its own gives first the one more reference it
-// needs to pass sp (without raising gl, which then took $t9 from x0), and
-// through a byte pointer the table's base goes first in the addu. The icon's
-// closing packet sets its mode word before its tag; the last packet's two
-// halves in locals put the mode in $a0. The
+// The loop is entered at its test (`goto next`, the test at the bottom): a
+// jump into a loop from outside makes loop.c leave it alone, so the packets'
+// constants stay inside it as in the original, while global alloc still weighs
+// its references by the loop's depth (its registers $t5-$t9 and $s0 by
+// priority: first, sp, ys, space, pal, x0). As a `while`/`for`/`do` entered
+// at its top, loop.c hoists the constants. Code 1's colour stays in a
+// do { } while (0) (a workaround, docs/decomp.md, "Loop-note workarounds"):
+// without its notes sched moves the skip's add into the load's delay slot and
+// the lui after it (4 off). Through a byte pointer the glyph table's base goes
+// first in the addu. The icon's closing packet sets its mode word before its
+// tag; the last packet's two halves in locals put the mode in $a0. The
 // string copied to a local past the font's test (the parameter stays in $a1);
 // the icon's corner bytes read into locals first; the spacing as two loads,
 // then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
@@ -504,16 +504,12 @@ void Font::Draw(char *text, int x, int y, short *r) {
     ot += 1;
     p = (u32 *)gPacketNext;
     goto next;
-  loop:
-    if (c >= first && c <= last) {
-      do {
+    for (;;) {
+      if (c >= first && c <= last) {
         int g;
         int w;
-        int i;
+        int i = (c - first) * 4;
 
-        do {
-          i = (c - first) * 4;
-        } while (0);
         g = *(int *)((u8 *)gl + i);
         p[0] = 0x04000000;
         p[1] = col;
@@ -524,19 +520,16 @@ void Font::Draw(char *text, int x, int y, short *r) {
         ADD_PRIM(ot, p);
         p += 5;
         x += w + sp;
-      } while (0);
-    } else if (c == ' ') {
-      do {
+      } else if (c == ' ') {
         x += space;
-      } while (0);
-    } else if (c == 1) {
-      do {
-        col = 0x64000000;
-        col |= ((PackedUInt *)(s - 1))->v >> 8;
-      } while (0);
-      s += 3;
-    } else if (c == 2) {
-      do {
+      } else if (c == 1) {
+        // the do's loop notes: a workaround (see above)
+        do {
+          col = 0x64000000;
+          col |= ((PackedUInt *)(s - 1))->v >> 8;
+        } while (0);
+        s += 3;
+      } else if (c == 2) {
         VrmTexture *m = (VrmTexture *)gVrmTable[*s++]; // an icon
 
         p[0] = 0x04000000;
@@ -561,14 +554,12 @@ void Font::Draw(char *text, int x, int y, short *r) {
           ADD_PRIM(ot, p);
           p += 2;
         }
-      } while (0);
-    }
-  next:
-    do {
+      }
+    next:
       c = *s++;
-    } while (0);
-    if (c != 0) {
-      goto loop;
+      if (c == 0) {
+        break;
+      }
     }
     {
       u32 md = (gFontMode & 3) << 5;
@@ -595,9 +586,9 @@ void Font::Draw(char *text, int x, int y, short *r) {
  * through OPAQUE first: the original copies it out of $a1 at the entry and
  * tests and walks the copy, the width in $a1. A plain copy is coalesced with
  * the parameter (or CSE has the tests read the parameter), and the width then
- * skips $a1, which the parameter prefers. The loop isn't one to GCC in the
- * original (no constant hoisted, the test at the bottom): a goto gives that
- * shape. */
+ * skips $a1, which the parameter prefers. The loop is entered at its test, at
+ * the bottom, as Font::Draw's (see there); the glyph's offset scaled apart
+ * (gl[k] adds the index first: 1 off). */
 int Font::TextWidth(char *str) {
   u8 *s = (u8 *)str;
   int w;
@@ -626,31 +617,26 @@ int Font::TextWidth(char *str) {
   }
   space += sp;
   goto next;
-loop:
-  if (c >= first && c <= last) {
-    w += sp;
-    /* the glyph's offset scaled apart (gl[k] adds the index first), and the add
-     * in a do { } while (0), a workaround for the goto loop's missing depth
-     * (docs/decomp.md, "Loop-note workarounds"): first and the spacing then
-     * take $a3 and $t0 */
-    do {
+  for (;;) {
+    if (c >= first && c <= last) {
       int o = (c - first) * 4;
 
+      w += sp;
       w += ((FontGlyph *)((u8 *)gl + o))->m_width;
-    } while (0);
-  } else if (c == ' ') {
-    w += space;
-  } else if (c == 1) {
-    s += 3;
-  } else if (c == 2) {
-    VrmTexture *i = (VrmTexture *)gVrmTable[*s++]; // an icon
+    } else if (c == ' ') {
+      w += space;
+    } else if (c == 1) {
+      s += 3;
+    } else if (c == 2) {
+      VrmTexture *i = (VrmTexture *)gVrmTable[*s++]; // an icon
 
-    w++;
-    w += i->m_u1 - i->m_u0;
-  }
-next:
-  if ((c = *s++) != 0) {
-    goto loop;
+      w++;
+      w += i->m_u1 - i->m_u0;
+    }
+  next:
+    if ((c = *s++) == 0) {
+      break;
+    }
   }
   return w;
 }
