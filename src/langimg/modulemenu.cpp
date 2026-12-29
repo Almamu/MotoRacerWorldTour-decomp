@@ -382,10 +382,10 @@ int CModuleMenu::Start(int *a) {
   an1 = Move27((CanimMove *)__builtin_new(0x9C));
   an2 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
   an3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
-  c0 = CobjetInit((Cobjet *)__builtin_new(0x54));
-  c1 = CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
-  c2 = CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
-  c3 = CobjetInterfaceInit((CobjetInterface *)__builtin_new(0x74));
+  c0 = new Cobjet;
+  c1 = new CobjetCameraMotion;
+  c2 = new CobjetLightMotion;
+  c3 = new CobjetInterface;
   c4 = Fonts27((CobjetVFonts *)__builtin_new(0x5C));
   c5 = EnvMap27((Cobjet *)__builtin_new(0x58));
   SdfClass syms[10] = {{"CanimVertex", (int)CANIM_VTABLE(an0)},
@@ -811,7 +811,7 @@ int CModuleMenu::Attach() {
   if (p) {
     r = CModuleKeep::SetLayout(1, 1);
     if (r) {
-      ModelTableSetZScales(m_models, 0x3C, 0x3C);
+      m_models->SetZScales(0x3C, 0x3C);
       if (p->m_kind == 6) {
         int v;
         int a;

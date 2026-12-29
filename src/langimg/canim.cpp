@@ -519,9 +519,9 @@ int CanimMoveUpdate(CanimMove *o) {
         ang = o->m_ang;
         CobjetAnglesCache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {
-          CobjetSetRotationXZY(gCobjetAnimated, &ang, &pos);
+          gCobjetAnimated->SetRotationXZY(&ang, &pos);
         } else {
-          CobjetSetRotationXYZ(gCobjetAnimated, &ang, &pos);
+          gCobjetAnimated->SetRotationXYZ(&ang, &pos);
         }
         // The moved flag in a local: the original extracts it (sll, sra) where
         // the test alone folds into an andi

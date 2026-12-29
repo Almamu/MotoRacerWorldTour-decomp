@@ -363,7 +363,7 @@ int CModuleMr3::Attach(int f) {
     for (i = 2; i >= 0; i--) {
       FrustumSetup(&m_hudFrustums[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
     }
-    ModelTableSetZScales(m_models, m_race->m_settings->m_viewFar[s],
+    m_models->SetZScales(m_race->m_settings->m_viewFar[s],
                          m_race->m_settings->m_modelFarFlagged);
     if (p->m_kind == 6) {
       (gDisplayTable.GetDisplay(m_display))

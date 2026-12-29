@@ -163,11 +163,11 @@ void Widget::ControlsPress(ScenePage *x, WidgetList *r, int a) {
       }
       break;
     case 2: {
-      Cobjet *h = CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
+      Cobjet *h = x->m_objects->Find(it->m_name, strlen(it->m_name));
 
-      CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
-      CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, m_object);
-      CobjetRestartAnims(h, -1);
+      x->m_objects->RemoveInterface((CobjetInterface *)h);
+      x->m_objects->InsertInterface((CobjetInterface *)h, m_object);
+      h->RestartAnims(-1);
       break;
     }
     case 3:
@@ -243,10 +243,10 @@ int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
         found = 1;
         break;
       }
-      h = CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
-      CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
-      CobjetInterfaceInsert(x->m_objects, (CobjetInterface *)h, m_object);
-      CobjetRestartAnims(h, -1);
+      h = x->m_objects->Find(it->m_name, strlen(it->m_name));
+      x->m_objects->RemoveInterface((CobjetInterface *)h);
+      x->m_objects->InsertInterface((CobjetInterface *)h, m_object);
+      h->RestartAnims(-1);
       break;
     }
     case 3:
@@ -443,10 +443,9 @@ void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
       }
       case 2:
         if (a) {
-          Cobjet *h =
-              CobjetListFind(x->m_objects, it->m_name, strlen(it->m_name));
+          Cobjet *h = x->m_objects->Find(it->m_name, strlen(it->m_name));
 
-          CobjetInterfaceRemove(x->m_objects, (CobjetInterface *)h);
+          x->m_objects->RemoveInterface((CobjetInterface *)h);
         }
         break;
       case 3:
@@ -1160,7 +1159,7 @@ CobjetText *ScenePage::ObjectText(const char *name) {
   CobjetText *r = 0;
 
   if (name) {
-    Cobjet *e = CobjetListFind(m_objects, name, -1);
+    Cobjet *e = m_objects->Find(name, -1);
 
     if (e->m_flags & 0x40) {
       if (e->m_flags & 1) {
@@ -1192,11 +1191,11 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
   }
   v = (v << 12) / 360;
   if (d->m_sub == 9) {
-    CobjetRotateX(x, v);
+    x->RotateX(v);
   } else if (d->m_sub == 10) {
-    CobjetRotateY(x, v);
+    x->RotateY(v);
   } else {
-    CobjetRotateZ(x, v);
+    x->RotateZ(v);
   }
 }
 
@@ -1255,7 +1254,7 @@ void ScenePage::RunRules(int a) {
       }
       switch (d->m_kind) {
       case 0: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         switch (d->m_sub) {
         case 0:
@@ -1288,7 +1287,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 1: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         switch (d->m_sub) {
         case 0:
@@ -1385,7 +1384,7 @@ void ScenePage::RunRules(int a) {
         ScriptEval(d->m_value);
         break;
       case 6: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
 
@@ -1403,7 +1402,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 7: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
 
@@ -1425,7 +1424,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 8: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
 
@@ -1443,7 +1442,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 9: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
 
@@ -1465,7 +1464,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 10: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         if (d->m_sub == 0) {
           ((CobjetVFonts *)e)->m_colour = ScriptEval(d->m_value);
@@ -1473,7 +1472,7 @@ void ScenePage::RunRules(int a) {
         break;
       }
       case 11: {
-        Cobjet *e = CobjetListFind(m_objects, d->m_object, strlen(d->m_object));
+        Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         if (d->m_sub == 0) {
           SceneList *l = FindList((char *)d->m_arg);
@@ -1525,7 +1524,7 @@ void ScenePage::SetSprite(Cobjet *e, int id) {
 }
 
 void ScenePage::SetSpriteNamed(const char *name, int id) {
-  SetSprite(CobjetListFind(m_objects, name, strlen(name)), id);
+  SetSprite(m_objects->Find(name, strlen(name)), id);
 }
 
 Widget *ScenePage::FindWidget(const char *name) {
@@ -1887,8 +1886,8 @@ void Scene::Draw(int state) {
       it = m_page;
     }
     if (it && v) {
-      CobjetCameraMotion *p = (CobjetCameraMotion *)CobjetListFind(
-          it->m_objects, gCamMotionName, 9);
+      CobjetCameraMotion *p =
+          (CobjetCameraMotion *)it->m_objects->Find(gCamMotionName, 9);
       Cobjet *q;
       CobjetList *l;
       Vector3 *fp;
@@ -1919,7 +1918,7 @@ void Scene::Draw(int state) {
         SVECTOR r;
         Vector3 t;
 
-        CobjetGetAngles(q, &r);
+        q->GetAngles(&r);
         MatRotationV(&v->m_matrix, &r);
         t = (q)->m_pos;
         fp = &v->m_pos;
@@ -1946,7 +1945,7 @@ void Scene::Draw(int state) {
         if (n > 0) {
           do {
             if (*o && ((*o)->m_flags & 0x41)) {
-              Cobjet2dVFontsDraw((Cobjet2dVFonts *)*o);
+              ((Cobjet2dVFonts *)*o)->Draw();
             }
             n--;
             o++;
@@ -1962,7 +1961,7 @@ void Scene::Draw(int state) {
             Cobjet *o = *oo;
 
             if (o && !(o->m_flags & 1)) {
-              Model *e = (Model *)CobjetGetModel(o);
+              Model *e = (Model *)o->GetModel();
 
               if (e) {
                 ModelMesh *m = e->m_mesh;
@@ -1986,15 +1985,15 @@ void Scene::Draw(int state) {
           } while (n);
         }
       } else {
-        CobjetListSetFlags(l, 0x10, 0, 0, 0x10000);
+        l->SetFlags(0x10, 0, 0, 0x10000);
       }
-      CobjetListDraw(l, 0, (l)->m_count);
+      l->Draw(0, (l)->m_count);
       if (it->m_onEndDraw) {
         it->m_onEndDraw(this);
       }
       if (m_overlay && gSceneOverlayOn && m_overlay->m_count) {
-        CobjetListSetFlags(m_overlay, 0x10, 0, 0, 0x10000);
-        CobjetListDraw(m_overlay, 0, m_overlay->m_count);
+        m_overlay->SetFlags(0x10, 0, 0, 0x10000);
+        m_overlay->Draw(0, m_overlay->m_count);
       }
     }
   }
@@ -2174,7 +2173,7 @@ void Scene::Frame() {
     }
   }
   if (m_light != -1) {
-    Cobjet *e = CobjetListFind(it->m_objects, gLightMotionName, 11);
+    Cobjet *e = it->m_objects->Find(gLightMotionName, 11);
     Vector3 p;
 
     {

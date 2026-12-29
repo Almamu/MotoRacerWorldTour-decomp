@@ -22,8 +22,8 @@ void Scene::ResolveObjects() {
   int i;
 
   for (i = 0; i < m_pageCount; i++) {
-    CobjetListFindTops(m_pages[i].m_objects);
-    CobjetListResolveTextures((CobjetList *)m_pages[i].m_objects);
+    m_pages[i].m_objects->FindTops();
+    ((CobjetList *)m_pages[i].m_objects)->ResolveTextures();
   }
 }
 

@@ -1188,10 +1188,10 @@ void MenuWorldEndDraw(Scene *m) {
   }
   if (!strnicmp(n->m_name, gWorldPagePrefix, 5)) {
     WorldPage *s = (WorldPage *)n->m_data;
-    Cobjet *from = CobjetListFind(n->m_objects, gWorldBlk2Item, 6);
-    Cobjet *to = CobjetListFind(n->m_objects, gWorldT0Item, 4);
+    Cobjet *from = n->m_objects->Find(gWorldBlk2Item, 6);
+    Cobjet *to = n->m_objects->Find(gWorldT0Item, 4);
     SceneList *r = n->FindList(gWorldTabInt03Name);
-    Cobjet *cur = CobjetListFind(n->m_objects, gWorldMotoItem, 6);
+    Cobjet *cur = n->m_objects->Find(gWorldMotoItem, 6);
     WidgetList *k = n->GroupList(1, 0);
     Cobjet *at;
     DVECTOR pt[2];

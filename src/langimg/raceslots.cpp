@@ -216,7 +216,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
     }
     o3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
     o4 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
-    o5 = CobjetInit((Cobjet *)__builtin_new(0x54));
+    o5 = new Cobjet;
     {
       CobjetHud *p = (CobjetHud *)__builtin_new(0x64);
 
@@ -224,7 +224,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
       COBJET_VTABLE(p) = (VtEntry *)gCobjetHudVtable;
       o6 = p;
     }
-    o7 = CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
+    o7 = new CobjetCameraMotion;
     o8 = MotoHumainInit((CobjetMotoHumain *)__builtin_new(0x5D4));
     {
       CobjetVFonts *p = (CobjetVFonts *)__builtin_new(0x5C);
@@ -244,7 +244,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
       p->m_text = 0;
       o10 = p;
     }
-    o11 = CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
+    o11 = new CobjetLightMotion;
     {
       SdfClasses28 t;
 

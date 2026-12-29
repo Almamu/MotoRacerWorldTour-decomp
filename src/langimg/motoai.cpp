@@ -1518,9 +1518,6 @@ void MotoAi::ResetMotion() {
 
 extern "C" {
 
-void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r,
-                             Vector3 *v) __asm__("CobjetSetRotationXYZ");
-
 extern int gAiNearMin, gAiNearMax;
 extern int gAiPressureMax, gAiFollowCapGap, gAiFollowSlowGap, gAiPressMin,
     gAiPressMax, gAiBreakGap, gAiCloseStopGap, gAiCloseFollowGap;
@@ -1658,7 +1655,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   cd->m_place = cs->m_place;
   cd->m_groupRank = cs->m_groupRank;
   cd->m_placed = cs->m_placed;
-  CobjetSetRotationXYZ_43(this, (SVECTOR *)&m_rx, &m_pos);
+  SetRotationXYZ((SVECTOR *)&m_rx, &m_pos);
   MotoBase::CopyColl(s);
   Reset(g);
   UpdateMatrix();

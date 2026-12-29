@@ -378,10 +378,10 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
     break;
   }
   if (o) {
-    CobjetSetLods((Cobjet *)o, (int)&v, (int)&r, 0);
+    ((Cobjet *)o)->SetLods((int)&v, (int)&r, 0);
     VecCopyL31(&o->m_pos, &v);
     *(SVECTOR *)&o->m_rx = r;
-    CobjetSetRotationXYZ((Cobjet *)o, (SVECTOR *)&o->m_rx, &o->m_pos);
+    ((Cobjet *)o)->SetRotationXYZ((SVECTOR *)&o->m_rx, &o->m_pos);
     CName_Set31(o, name);
     (&o->m_bodyColl)[0] = new CollPos;
     (&o->m_bodyColl)[1] = new CollPos;

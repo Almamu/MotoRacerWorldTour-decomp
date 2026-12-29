@@ -900,14 +900,14 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
     *(Name37 *)name = *(Name37 *)D_800C6AB0_37;
     name[6] = k + '0';
     name[7] = 0;
-    f = (MotoBase *)CobjetListFind((CobjetList *)m_objects, name, 7);
+    f = (MotoBase *)((CobjetList *)m_objects)->Find(name, 7);
     if (f) {
       MatCopy37(s->m_matp, f->m_matp);
     }
   }
   VecCopy37(&s->m_pos, (Vector3 *)s->m_matp->t);
   *(SVECTOR *)&s->m_rx = ((SVECTOR *)m_startAngles)[k];
-  CobjetSetRotationZYX((Cobjet *)s, (SVECTOR *)&s->m_rx, &s->m_pos);
+  ((Cobjet *)s)->SetRotationZYX((SVECTOR *)&s->m_rx, &s->m_pos);
   VecCopy37(&s->m_lastPos, &s->m_pos);
 }
 

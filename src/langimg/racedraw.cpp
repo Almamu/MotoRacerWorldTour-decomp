@@ -526,7 +526,7 @@ int CModuleMr3::Draw() {
           DrawView(j);
           MarkObjects();
           if (fl.b4 && *m_drawCount > 0) {
-            CobjetListDraw((CobjetList *)m_objects, 0, *m_drawCount);
+            ((CobjetList *)m_objects)->Draw(0, *m_drawCount);
           }
           if (fl.b9 && m_race->m_kind == 3) {
             int a;

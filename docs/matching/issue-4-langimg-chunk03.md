@@ -3,7 +3,7 @@
 More of the code GCC 2.91.66 built between the game's classes: the
 `Cobjet` lists, the object tree's editing, three small `Cobjet` subclasses,
 a sequence of objects and their linked entries, and the 2D drawing that
-`CobjetDrawTree` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
+`CobjetModel::DrawTree` and the item lists use. One file, `src/langimg/chunk_03.cpp`,
 0x800177E8-0x8001983C.
 
 33 functions, all matching (the last, `CobjetScreenPosition`, in group D25c).
@@ -13,8 +13,8 @@ a sequence of objects and their linked entries, and the 2D drawing that
 GCC 2.91.66, `-G8`, split addresses (no `-mno-split-addresses`),
 `--small-externs=gBlinkTime,gCobjetRefs` (`langimg.chunk_03_*`).
 
-1. **The compiler.** `CobjetListDraw`, `CobjetGetModel`, `CobjetStartSound` and
-   `CobjetStopAnims` match with 2.91.66 only (2.95.2 is 3 to 53 off).
+1. **The compiler.** `CobjetList::Draw`, `Cobjet::GetModel`, `Cobjet::StartSound` and
+   `Cobjet::StopAnims` match with 2.91.66 only (2.95.2 is 3 to 53 off).
 2. **First `-G0`, unsplit.** The first functions read globals with `lui`
    and matched with `-G0` and unsplit addresses, as chunk_02's had.
 3. **Split addresses.** `CobjetTextAlign`'s jump table address is built in a
@@ -39,9 +39,9 @@ set it apart.
 
 ## Not C after all
 
-chunk_02's write-up called this code C. It isn't: `CobjetAllocLods`
+chunk_02's write-up called this code C. It isn't: `Cobjet::AllocLods`
 allocates with `new[]` and `delete[]`, the subclasses call `Cobjet`'s
-constructor and destructor, and `CobjetListFindIndex` calls `CName::Equals`
+constructor and destructor, and `CobjetList::FindIndex` calls `CName::Equals`
 with three arguments. `Equals` matched with one in chunk_02a because it
 passes `$a2` and `$a3` on untouched; its callee, `strnicmp`, is a
 case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
@@ -66,24 +66,24 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 
 | Function | State | Notes |
 |---|---|---|
-| `CobjetListDraw` | matches | draws a list's object trees (`CobjetDrawTree`) |
-| `CobjetAllocLods`, `CobjetGetModel`, `CobjetSetSound`, `CobjetStartSound` | match | parts (`new short[n]`), the current model, `m_3F` |
-| `CobjetStopAnims`, `CobjetRestartAnims` | match | the object's linked entries; virtual calls |
-| `CobjetApplyAnim` | matches | a linked entry applied: a `switch` for types 3-5, bitfields as shifts, an unused 0x20-byte local for the frame |
-| `CobjetListSet`, `CobjetListDelete`, `CobjetListFind` | match | a list's slots; `delete` through the virtual destructor |
-| `CobjetListFindIndex` | matches | find by name: the copy loop entered in the middle, a second pointer, `p = buf` before `q = name` (the permuter) |
-| `CobjetListFreeSlot` | matches | the first free slot: a `goto` loop, `do { i = 0; } while (0)` (the permuter) |
-| `CobjetListFindParent`, `CobjetListFindParentIndex` | match | find by child; the constants set before a `goto` loop |
+| `CobjetList::Draw` | matches | draws a list's object trees (`CobjetModel::DrawTree`) |
+| `Cobjet::AllocLods`, `Cobjet::GetModel`, `Cobjet::SetSound`, `Cobjet::StartSound` | match | parts (`new short[n]`), the current model, `m_3F` |
+| `Cobjet::StopAnims`, `Cobjet::RestartAnims` | match | the object's linked entries; virtual calls |
+| `Cobjet::ApplyAnim` | matches | a linked entry applied: a `switch` for types 3-5, bitfields as shifts, an unused 0x20-byte local for the frame |
+| `CobjetList::Set`, `CobjetList::DeleteAt`, `CobjetList::Find` | match | a list's slots; `delete` through the virtual destructor |
+| `CobjetList::FindIndex` | matches | find by name: the copy loop entered in the middle, a second pointer, `p = buf` before `q = name` (the permuter) |
+| `CobjetList::FreeSlot` | matches | the first free slot: a `goto` loop, `do { i = 0; } while (0)` (the permuter) |
+| `CobjetList::FindParent`, `CobjetList::FindParentIndex` | match | find by child; the constants set before a `goto` loop |
 | `__18CobjetCameraMotion`, `__17CobjetLightMotion`, `__15CobjetInterface`, `_._15CobjetInterface`, `_._18CobjetCameraMotion`, `_._17CobjetLightMotion` | match | three subclasses' constructors and destructors |
-| `CobjetInterfaceInsert`, `CobjetInterfaceRemove` | match | an object put into the tree and taken out (`Next`, `NextOf`) |
-| `CobjetListSetFlags` | matches | flags on a range of the list |
-| `CobjetListResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
+| `CobjetList::InsertInterface`, `CobjetList::RemoveInterface` | match | an object put into the tree and taken out (`Next`, `NextOf`) |
+| `CobjetList::SetFlags` | matches | flags on a range of the list |
+| `CobjetList::ResolveTextures` | matches | textures resolved; its body inside `do { } while (0)` (the permuter) |
 | `CobjetStaticInit` | matches | a wait: `i = 10; while (i--);` |
 | `MatRotationSV`, `CobjetTextAlign` | match | a rotation; the alignment table (split addresses) |
 | `CobjetScreenPosition` | matches | a position on screen; pins and `OPAQUE`s hold sched1's and sched2's order (groups D25b, D25c) |
 | `CobjetTextDrawLetters` | matches | the text drawer: plain, shadowed, boxed, blinking or typed out |
 | `CobjetTextDrawItem` | matches | a prim's 2D item: a texture with a white frame, or a list |
-| `Cobjet2dVFontsDraw` | matches | a 2D object's draw: the page tested twice, the prim read again |
+| `Cobjet2dVFonts::Draw` | matches | a 2D object's draw: the page tested twice, the prim read again |
 | `SeqStart` | matches | a sequence started |
 
 - **Subclasses without names.** The three classes after `Cobjet` add only a
@@ -96,19 +96,19 @@ case-folded `strncmp` that uses `$a2` as its length. So `Equals` is
 - **Virtual calls by hand.** `gDisplay`'s object has its vtable pointer
   at 0x68; `DRAW_SET` calls entry 14 through a `VtEntry` table, as GCC 2
   does (`lh` the delta, `lw` the function, `jalr`).
-- **`goto` loops aren't loops to GCC's loop pass.** `CobjetListFreeSlot` and
-  `CobjetListFindParentIndex` test the count at the top and the result at the bottom
-  (the `goto` shape, as `CobjetSetLods`). Constants the original holds
+- **`goto` loops aren't loops to GCC's loop pass.** `CobjetList::FreeSlot` and
+  `CobjetList::FindParentIndex` test the count at the top and the result at the bottom
+  (the `goto` shape, as `Cobjet::SetLods`). Constants the original holds
   across such a loop are set in locals before the label: the loop pass
   doesn't see a `goto` loop, so it hoists nothing out of it.
-- **Cross-jumping.** `CobjetListFindIndex` reads the first character and the
+- **Cross-jumping.** `CobjetList::FindIndex` reads the first character and the
   others with the same statements; GCC merged the two copies until the
   loop used a second pointer (`q`), as the original's `$t0`.
 - **Range tests.** `id >= 3 && id <= 5` became one unsigned compare in
   `SeqStart`, as the original has (written `(u32)(id - 3) < 3`); in
-  `CobjetApplyAnim` the original has two compares, which a `switch` with
+  `Cobjet::ApplyAnim` the original has two compares, which a `switch` with
   cases 3, 4, 5 gave.
-- **A constant compared with a variable stays hoisted.** `CobjetListResolveTextures`
+- **A constant compared with a variable stays hoisted.** `CobjetList::ResolveTextures`
   holds `2` in a saved register only when the prim's kind is compared with
   a loop-local `two`; through a `switch` the case's `2` is a literal.
 
@@ -230,14 +230,14 @@ change nothing, because CSE folds them. The subtraction through
 
 ## Group 1ab: `CobjetScreenPosition` (45 to 40 aligned)
 
-The translation as three `GTE_CTC2`s (as `CobjetDrawPrim`'s, #704) in
+The translation as three `GTE_CTC2`s (as `CobjetModel::DrawPrim`'s, #704) in
 place of `GTE_SET_TRANS`: 40 aligned. The ZSF as two single moves, alone
 or with it, is no better (45, 40). Still 94 off: the identity's stores
 and `&m` (the first item above).
 
 ## Group 1ac: `CobjetScreenPosition` (94 off, 40 aligned, to 27 off, 9 aligned)
 
-The shape first, then the registers, by `CobjetDrawPrim`'s recipe:
+The shape first, then the registers, by `CobjetModel::DrawPrim`'s recipe:
 
 - The body in the function itself (not an inline called from it), the
   calls to `MatMul` and `VecRotateGte` through inline wrappers:
@@ -248,7 +248,7 @@ The shape first, then the registers, by `CobjetDrawPrim`'s recipe:
   and the others through a pointer (`long x = pos.vx; Vector3 *p =
   &pos;`, and `long x = m.t[0]; a = m.t; x -= view->t[0]; b = view->t;`
   ...): the original's `addiu $v0, $sp, 0x10` / `0x54` bases.
-- The ZSF as `CobjetDrawPrim`'s two `GTE_CTC2`s with the `<< 14` in a
+- The ZSF as `CobjetModel::DrawPrim`'s two `GTE_CTC2`s with the `<< 14` in a
   variable: the lens's registers.
 - No register pins: `GTE_MTC2(0, 0)`, `GTE_MTC2(0, 1)` and a plain `r`
   give the original's `$t1`, `$t2`, `$t3`, and `pos`'s struct copy then

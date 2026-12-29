@@ -170,7 +170,8 @@ struct Model {
   short m_00; // never read
   u8 m_02[2];
   ModelMesh *m_mesh; // 0x04
-  int m_scale; // ModelSetMatrix's scale (ModelTableSetZScales: m_zsf3/4 by it)
+  int m_scale; // ModelSetMatrix's scale (ModelTable::SetZScales: m_zsf3/4 by
+               // it)
   u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
   u16 m_codes[1]; // 0x10: a kind in the low 6 bits, a count above (0: the end)
 };

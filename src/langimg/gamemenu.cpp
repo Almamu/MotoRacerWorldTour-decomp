@@ -129,7 +129,7 @@ MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e,
 MenuEntry *CModuleGameMenu::SetTextNamed(ScenePage *h, const char *name,
                                          const char *fmt, ...) {
   char *ap = (char *)&fmt + sizeof(fmt);
-  MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
+  MenuEntry *e = (MenuEntry *)h->m_objects->Find(name, strlen(name));
 
   EntryFormatV(h, e, fmt, ap);
   return e;
@@ -157,7 +157,7 @@ MenuEntry *CModuleGameMenu::SetMr3Text(ScenePage *h, MenuEntry *e, int x) {
 }
 
 void CModuleGameMenu::SetMr3TextNamed(ScenePage *h, const char *name, int x) {
-  MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
+  MenuEntry *e = (MenuEntry *)h->m_objects->Find(name, strlen(name));
 
   if (e) {
     SetMr3Text(h, e, x);
@@ -166,7 +166,7 @@ void CModuleGameMenu::SetMr3TextNamed(ScenePage *h, const char *name, int x) {
 
 MenuEntry *CModuleGameMenu::SetListText(ScenePage *h, const char *name,
                                         unsigned int k) {
-  MenuEntry *e = (MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name));
+  MenuEntry *e = (MenuEntry *)h->m_objects->Find(name, strlen(name));
 
   e->m_04f.m_flags &= ~2;
   if (k < 8 && gTeamNames[k].m_name) {
@@ -177,13 +177,11 @@ MenuEntry *CModuleGameMenu::SetListText(ScenePage *h, const char *name,
 }
 
 void CModuleGameMenu::ShowEntry(ScenePage *h, const char *name) {
-  ((MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name)))
-      ->m_04f.m_flags |= 2;
+  ((MenuEntry *)h->m_objects->Find(name, strlen(name)))->m_04f.m_flags |= 2;
 }
 
 void CModuleGameMenu::HideEntry(ScenePage *h, const char *name) {
-  ((MenuEntry *)CobjetListFind(h->m_objects, name, strlen(name)))
-      ->m_04f.m_flags &= ~2;
+  ((MenuEntry *)h->m_objects->Find(name, strlen(name)))->m_04f.m_flags &= ~2;
 }
 
 // The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store
@@ -720,8 +718,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
     if (res) {
       ScenePage *d = m_scene->FindPage(gGameMenuScoreTop5Name);
       MenuEntry *e;
-      MenuEntry *c =
-          (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuNbItem, -1);
+      MenuEntry *c = (MenuEntry *)d->m_objects->Find(gGameMenuNbItem, -1);
       Record *l;
       EntryData *t;
       int i, on;
@@ -737,11 +734,11 @@ void CModuleGameMenu::ShowResults(Race *r) {
         l = &res->m_best[i];
         on = l->m_racer != -1;
         sprintf(buf, gGameMenuNumberItemFormat, i + 1);
-        t = ((MenuEntry *)CobjetListFind(d->m_objects, buf, -1))->m_data;
+        t = ((MenuEntry *)d->m_objects->Find(buf, -1))->m_data;
         t->m_0C[1] = 0;
         t->m_0C[0] = i + '1';
         sprintf(buf, gGameMenuNameItemFormat, i + 1);
-        e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+        e = (MenuEntry *)d->m_objects->Find(buf, -1);
         e->m_data->m_0C = (char *)l->m_name;
         if (((s8 *)l->m_name)[0]) { // read signed, as the original
           e->m_04f.m_flags |= 2;
@@ -751,7 +748,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
         sprintf(buf, gGameMenuNameFormat, i + 1);
         d->WidgetTextSelect(buf, on, 1);
         sprintf(buf, gGameMenuScoreItemFormat, i + 1);
-        e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+        e = (MenuEntry *)d->m_objects->Find(buf, -1);
         if (res->m_lowFirst) {
           if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
             SetText(d, e, gGameMenuTimeFormat, mn, sec, cs)->m_04f.m_flags |= 2;
@@ -772,7 +769,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       l = &res->m_one;
       on = l->m_racer != -1;
       memcpy(buf, gGameMenuBtnameItem, 9);
-      e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
+      e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
       t = e->m_data;
       if (!res->m_lowFirst || gGameMode == 2) {
         e->m_04f.m_flags &= ~2;
@@ -782,7 +779,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       t->m_0C = (char *)l->m_name;
       d->WidgetTextSelect(gGameMenuBtnameName, on, 1);
       memcpy(buf, gGameMenuBtimeItem, 8);
-      e = (MenuEntry *)CobjetListFind(d->m_objects, buf, strlen(buf));
+      e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
       if (res->m_lowFirst && gGameMode != 2) {
         e->m_04f.m_flags |= 2;
         if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
@@ -793,7 +790,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       } else {
         e->m_04f.m_flags &= ~2;
       }
-      e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuPheukItem, -1);
+      e = (MenuEntry *)d->m_objects->Find(gGameMenuPheukItem, -1);
       if (!res->m_lowFirst || gGameMode == 2) {
         e->m_04f.m_flags &= ~2;
       } else {
@@ -851,12 +848,12 @@ void CModuleGameMenu::FillResults(Race *r, ScenePage *d) {
   int k;
 
   memset(f, 0, sizeof(f));
-  pl = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuLabel1Item, -1);
-  tm = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuLabel2Item, -1);
-  bl = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuLabel3Item, -1);
-  pn = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuValue1Item, -1);
-  tn = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuValue2Item, -1);
-  bn = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuValue3Item, -1);
+  pl = (MenuEntry *)d->m_objects->Find(gGameMenuLabel1Item, -1);
+  tm = (MenuEntry *)d->m_objects->Find(gGameMenuLabel2Item, -1);
+  bl = (MenuEntry *)d->m_objects->Find(gGameMenuLabel3Item, -1);
+  pn = (MenuEntry *)d->m_objects->Find(gGameMenuValue1Item, -1);
+  tn = (MenuEntry *)d->m_objects->Find(gGameMenuValue2Item, -1);
+  bn = (MenuEntry *)d->m_objects->Find(gGameMenuValue3Item, -1);
   pl->m_04f.m_flags &= ~2;
   tm->m_04f.m_flags &= ~2;
   bl->m_04f.m_flags &= ~2;
@@ -931,10 +928,8 @@ void CModuleGameMenu::FillResults(Race *r, ScenePage *d) {
     }
   }
   {
-    MenuEntry *a =
-        (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuFond2Item, -1);
-    MenuEntry *c =
-        (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuFond3Item, -1);
+    MenuEntry *a = (MenuEntry *)d->m_objects->Find(gGameMenuFond2Item, -1);
+    MenuEntry *c = (MenuEntry *)d->m_objects->Find(gGameMenuFond3Item, -1);
 
     if (f[0]) {
       a->m_04 |= 2;
@@ -968,7 +963,7 @@ void CModuleGameMenu::FillEndRace(Race *r, ScenePage *d) {
       b = &r->m_entries[k];
     }
     sprintf(buf, gGameMenuOvItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     on = b;
     if (on) {
       e->m_04f.m_flags |= 2;
@@ -976,7 +971,7 @@ void CModuleGameMenu::FillEndRace(Race *r, ScenePage *d) {
       e->m_04f.m_flags &= ~2;
     }
     sprintf(buf, gGameMenuNumberItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     ed = e->m_data;
     if (on) {
       ed->m_0C[1] = 0;
@@ -987,7 +982,7 @@ void CModuleGameMenu::FillEndRace(Race *r, ScenePage *d) {
       e->m_04f.m_flags &= ~2;
     }
     sprintf(buf, gGameMenuNameItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     if (on) {
       SetText(d, e, b->m_name);
       e->m_colour = 0xFFFFFF;
@@ -1001,7 +996,7 @@ void CModuleGameMenu::FillEndRace(Race *r, ScenePage *d) {
       e->m_04f.m_flags &= ~2;
     }
     sprintf(buf, gGameMenuScoreItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     if (on) {
       CModuleMr3 *w = m_mr3;
       int t;
@@ -1062,13 +1057,13 @@ void CModuleGameMenu::FillTop5(Race *r, ScenePage *d) {
   for (i = 0; i < 5; i++) {
     if (id && *id != -1) {
       sprintf(buf, gGameMenuNameItemFormat, i + 1);
-      e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e = (MenuEntry *)d->m_objects->Find(buf, -1);
       RecordNameSet(name, e->m_data->m_0C);
     }
     name += 12;
     id += 3;
   }
-  e = (MenuEntry *)CobjetListFind(d->m_objects, "f_btname (1)", -1);
+  e = (MenuEntry *)d->m_objects->Find("f_btname (1)", -1);
   RecordNameSet(base->m_one.m_name, e->m_data->m_0C);
 }
 
@@ -1105,7 +1100,7 @@ void CModuleGameMenu::FillChamp(Race *r, ScenePage *d) {
       on = t->m_rank != 0;
     }
     sprintf(buf, gGameMenuNameItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     ed = e->m_data;
     if (on) {
       e->m_04f.m_flags |= 2;
@@ -1119,7 +1114,7 @@ void CModuleGameMenu::FillChamp(Race *r, ScenePage *d) {
     }
     on = on && ((s8 *)ed->m_0C)[0];
     sprintf(buf, gGameMenuNumberItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     ed = e->m_data;
     ed->m_0C[1] = 0;
     if (on && k != -1) {
@@ -1129,7 +1124,7 @@ void CModuleGameMenu::FillChamp(Race *r, ScenePage *d) {
       e->m_04f.m_flags &= ~2;
     }
     sprintf(buf, gGameMenuScoreItemFormat, i + 1);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+    e = (MenuEntry *)d->m_objects->Find(buf, -1);
     if (on && b) {
       e->m_04f.m_flags |= 2;
       SetText(d, e, "%4d", b->m_points);
@@ -1151,8 +1146,8 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   if (!d) {
     return;
   }
-  a = (MenuEntry *)CobjetListFind(d->m_objects, "fond (1)", -1);
-  b = (MenuEntry *)CobjetListFind(d->m_objects, "fonda (1)", -1);
+  a = (MenuEntry *)d->m_objects->Find("fond (1)", -1);
+  b = (MenuEntry *)d->m_objects->Find("fonda (1)", -1);
   if (b) {
     if (a) {
       if (gGameMode == 8) {
@@ -1416,7 +1411,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   }
   if (!strcmp(d->m_name, gGameMenuReplayReplayName)) {
     int mn, sec, cs;
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBeslapItem, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuBeslapItem, -1);
     int f;
     RaceEntry *b;
 
@@ -1431,14 +1426,14 @@ void CModuleGameMenu::FillResultPages(Race *r) {
         e->m_04f.m_flags |= 2;
       }
     }
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBandbas2Item, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuBandbas2Item, -1);
     if (f) {
       e->m_04f.m_flags |= 2;
     } else {
       e->m_04f.m_flags &= ~2;
     }
     b = RaceEntryAt24(r, m_captionArg);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuReslapItem, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuReslapItem, -1);
     if (b) {
       int n;
 
@@ -1478,19 +1473,19 @@ void CModuleGameMenu::FillResultPages(Race *r) {
 
     for (i = 0; i < 5; i++) {
       sprintf(buf, gGameMenuOvItemFormat, i + 1);
-      e3[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e3[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e3[i]->m_04f.m_flags &= ~2;
       sprintf(buf, gGameMenuPosItemFormat, i + 1);
-      e2[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e2[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e2[i]->m_04f.m_flags &= ~2;
       sprintf(buf, gGameMenuNameItemFormat, i + 1);
-      e1[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e1[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e1[i]->m_04f.m_flags &= ~2;
       if (i == 0) {
         e1[0]->m_colour = 0xFFFF;
       }
       sprintf(buf, gGameMenuTempsItemFormat, i + 1);
-      e4[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e4[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e4[i]->m_04f.m_flags &= ~2;
       if (i == 0) {
         e4[0]->m_colour = 0xFFFF;
@@ -1581,9 +1576,9 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     GameState *sa;
     EntryData *t;
 
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuName1Item, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuName1Item, -1);
     BIKENAME25(this, d, e, b0);
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuName2Item, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuName2Item, -1);
     BIKENAME25(this, d, e, b1);
     sa = CARDS25(a);
     SetListText(d, gGameMenuTeam1Item, sa->m_seats[0].m_bike);
@@ -1592,8 +1587,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     // they stay in $a3, as the original's; e (the names' and the time's) takes
     // $s1 (group D61)
     {
-      MenuEntry *e =
-          (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuEcurie1Item, -1);
+      MenuEntry *e = (MenuEntry *)d->m_objects->Find(gGameMenuEcurie1Item, -1);
 
       if (m_captionSprite) {
         e->m_04 |= 2;
@@ -1603,8 +1597,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       }
     }
     {
-      MenuEntry *e =
-          (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuEcurie2Item, -1);
+      MenuEntry *e = (MenuEntry *)d->m_objects->Find(gGameMenuEcurie2Item, -1);
 
       if (m_captionSprite) {
         e->m_04 |= 2;
@@ -1613,15 +1606,13 @@ void CModuleGameMenu::FillResultPages(Race *r) {
         e->m_04 &= ~2;
       }
     }
-    t = ((MenuEntry *)CobjetListFind(d->m_objects, gGameMenu9c419136Item, -1))
-            ->m_data;
+    t = ((MenuEntry *)d->m_objects->Find(gGameMenu9c419136Item, -1))->m_data;
     t->m_0C[0] = p->m_behindPlace + '1';
     t->m_0C[1] = 0;
-    t = ((MenuEntry *)CobjetListFind(d->m_objects, gGameMenuDbe1ebe6Item, -1))
-            ->m_data;
+    t = ((MenuEntry *)d->m_objects->Find(gGameMenuDbe1ebe6Item, -1))->m_data;
     t->m_0C[0] = p->m_aheadPlace + '1';
     t->m_0C[1] = 0;
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenu02b4d698Item, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenu02b4d698Item, -1);
     TimeSplit(p->m_aheadTime - p->m_behindTime, &mn, &sec, &cs);
     if (mn > 0) {
       SetText(d, e, gGameMenuTimeFormat, mn, sec, cs);
@@ -1634,7 +1625,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
 
     if (b) {
       int mn, sec, cs;
-      e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBeslapItem, -1);
+      e = (MenuEntry *)d->m_objects->Find(gGameMenuBeslapItem, -1);
       MenuEntry *e5;
       GameState *sl;
 
@@ -1663,7 +1654,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       SetListText(d, gGameMenuTeamItem, sl->m_seats[0].m_bike);
       {
         MenuEntry *e =
-            (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuEcurie1Item, -1);
+            (MenuEntry *)d->m_objects->Find(gGameMenuEcurie1Item, -1);
 
         if (m_captionSprite) {
           e->m_04 |= 2;
@@ -1672,7 +1663,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
           e->m_04 &= ~2;
         }
       }
-      e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuName2Item, -1);
+      e = (MenuEntry *)d->m_objects->Find(gGameMenuName2Item, -1);
       BIKENAME25(this, d, e, b);
       if (r->m_placeOf[i] != -1) {
         SetTextNamed(d, gGameMenuRankItem, gGameMenuIntFormat,
@@ -1682,10 +1673,9 @@ void CModuleGameMenu::FillResultPages(Race *r) {
         e->m_04f.m_flags &= ~2;
       }
       // The last entries' own variable (group D61)
-      MenuEntry *en =
-          (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuAgeItem, -1);
+      MenuEntry *en = (MenuEntry *)d->m_objects->Find(gGameMenuAgeItem, -1);
       en->m_04f.m_flags &= ~2;
-      e5 = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuPaysItem, -1);
+      e5 = (MenuEntry *)d->m_objects->Find(gGameMenuPaysItem, -1);
       e5->m_04f.m_flags &= ~2;
       if (b->m_team != -1) {
         if (gTeams[b->m_team].m_riders >= 2) {
@@ -1710,7 +1700,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       m_captionTime = 0;
     }
   } else if (!strcmp(d->m_name, gGameMenuReplayPresentName)) {
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBeslapItem, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuBeslapItem, -1);
 
     if (~RACE_BEST24(r) && gGameTrack != 13) {
       s8 *t = (s8 *)m_mr3->Text(0x2E);
@@ -1725,7 +1715,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     } else {
       e->m_04f.m_flags &= ~2;
     }
-    e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuLapItem, -1);
+    e = (MenuEntry *)d->m_objects->Find(gGameMenuLapItem, -1);
     if (gGameMode == 2 || gGameMode == 0) {
       e->m_04f.m_flags &= ~2;
     } else {
@@ -1767,8 +1757,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   } else if (!strcmp(d->m_name, gGameMenuReplayBestlapName)) {
     int i = m_captionArg;
     RaceEntry *b = RaceEntryAt24(r, i);
-    MenuEntry *e =
-        (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuEcurie1Item, -1);
+    MenuEntry *e = (MenuEntry *)d->m_objects->Find(gGameMenuEcurie1Item, -1);
     int k;
     u32 best;
     char *buf6;
@@ -1813,13 +1802,13 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     SetTextNamed(d, gGameMenuCircuiItem, r->m_settings->m_trackName);
     for (i = 0; i < 5; i++) {
       sprintf(buf, gGameMenuNumberItemFormat, i + 1);
-      e1[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e1[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e1[i]->m_04f.m_flags &= ~2;
       sprintf(buf, gGameMenuOvalItemFormat, i + 1);
-      e2[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e2[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e2[i]->m_04f.m_flags &= ~2;
       sprintf(buf, gGameMenuNameItemFormat, i + 1);
-      e3[i] = (MenuEntry *)CobjetListFind(d->m_objects, buf, -1);
+      e3[i] = (MenuEntry *)d->m_objects->Find(buf, -1);
       e3[i]->m_04f.m_flags &= ~2;
     }
     for (i = 0; i < 5; i++) {
@@ -1994,7 +1983,7 @@ int CModuleKeep::Draw() {
 int CModuleKeep::Frame() {
   Restore25(this);
   if ((m_00b >> 7) && m_objects) {
-    CobjetListFindTops((CobjetList *)m_objects);
+    ((CobjetList *)m_objects)->FindTops();
   }
   m_frames++;
   return 1;

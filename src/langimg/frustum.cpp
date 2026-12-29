@@ -81,12 +81,12 @@ int CobjetTextAlign(int *item) {
 }
 
 /* The body in the function itself, the pos and difference reads with the first
- * word through the struct and the others through a pointer (as CobjetDrawPrim;
- * pos's pointer a function-level local set after the identity, the permuter's
- * find in group 1af), the calls through inlines so their stack addresses are
- * recomputed, the ZSF as single ctc2s and the vertex's 0s as constants give the
- * original's instructions. The rest is sched1's and sched2's and is held with
- * workarounds (groups D25b, D25c):
+ * word through the struct and the others through a pointer (as
+ * CobjetModel::DrawPrim; pos's pointer a function-level local set after the
+ * identity, the permuter's find in group 1af), the calls through inlines so
+ * their stack addresses are recomputed, the ZSF as single ctc2s and the
+ * vertex's 0s as constants give the original's instructions. The rest is
+ * sched1's and sched2's and is held with workarounds (groups D25b, D25c):
  * - &m in $a1, the stores through it: o is read through a copy pinned to $a1
  * (so pos's copy reads the hard register, and &m's set into it can't move above
  * the copy), &m in a local pinned to $a1 behind OPAQUE (so CSE doesn't put it
@@ -464,22 +464,22 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
 
 /* Draws a flat text at its position (its flags' bits 11-21 x, 22-31 y), in
  * its colour or its text's. */
-void Cobjet2dVFontsDraw(Cobjet2dVFonts *o) {
-  int *prim = (int *)o->m_text;
+void Cobjet2dVFonts::Draw() {
+  int *prim = (int *)m_text;
   u32 f;
   int page;
 
-  if (prim && ((f = o->m_flags) & 2)) {
+  if (prim && ((f = m_flags) & 2)) {
     /* the page tested twice and the prim read again: the original's
      * shape (found by the permuter) */
     page = prim[1];
-    if (o->m_colour) {
-      page = o->m_colour ? o->m_colour : prim[1];
+    if (m_colour) {
+      page = m_colour ? m_colour : prim[1];
     }
-    if ((((int *)o->m_text)[0] & 7) == 1) {
-      CobjetTextDrawLetters((int *)o->m_text, page, (f >> 11) & 0x7FF, f >> 22);
+    if ((((int *)m_text)[0] & 7) == 1) {
+      CobjetTextDrawLetters((int *)m_text, page, (f >> 11) & 0x7FF, f >> 22);
     } else {
-      CobjetTextDrawItem((int *)o->m_text, page, (f >> 11) & 0x7FF, f >> 22);
+      CobjetTextDrawItem((int *)m_text, page, (f >> 11) & 0x7FF, f >> 22);
     }
   }
 }
@@ -515,7 +515,7 @@ int SeqStart(Seq *s, int a, int back, int c) {
     if ((o->m_flags & both) == both) {
       o->m_flags &= keep;
     }
-    CobjetSetSound(o, e->m_sound);
+    o->SetSound(e->m_sound);
     if ((*(int *)e & none) == none) {
       continue;
     }
@@ -535,8 +535,8 @@ int SeqStart(Seq *s, int a, int back, int c) {
       l = l->m_next;
     } while (l);
     if (!a && (u32)(k->m_id - 3) < 3) {
-      CobjetGetPosition(o, &k->m_pos);
-      CobjetGetAngles(o, &k->m_ang);
+      o->GetPosition(&k->m_pos);
+      o->GetAngles(&k->m_ang);
     }
     dir = back ? -1 : 1;
     if (k->m_play == 2 && k->m_nextKey && !a &&
@@ -565,7 +565,7 @@ struct Hist04 {
 }
 
 /* A sequence's frame: each entry's linked object applied
- * (CobjetApplyAnim), the state set while any is running, the object
+ * (Cobjet::ApplyAnim), the state set while any is running, the object
  * types seen flagged in gRace; and when it has stopped, its objects
  * reset. Returns its state. */
 int SeqStep(Seq *s) {
@@ -598,7 +598,7 @@ int SeqStep(Seq *s) {
       k = (CanimMove *)s->m_links->m_items[e->m_link];
       st = s->m_state;
       run = 0;
-      if ((k->m_flags & 0xF00) || CobjetApplyAnim(o, k)) {
+      if ((k->m_flags & 0xF00) || o->ApplyAnim(k)) {
         run = 1;
       }
       s->m_state = st | run;
@@ -628,7 +628,7 @@ int SeqStep(Seq *s) {
         o = objs->m_items[i];
       }
       if (o && !(o->m_flags & 1)) {
-        CobjetStartSound(o);
+        o->StartSound();
       }
     }
   }
@@ -2498,8 +2498,8 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
   if (r->m_far != v) {
     r->m_far = v;
     if (gFarScaledObjects) {
-      CobjetListScaleModels((CobjetList *)gFarScaledObjects,
-                            (CobjetPartList *)gModels, v >> 12, c, d);
+      ((CobjetList *)gFarScaledObjects)
+          ->ScaleModels((CobjetPartList *)gModels, v >> 12, c, d);
     }
   }
   f = r->m_far;
