@@ -905,6 +905,7 @@ compare: build
 .PHONY: check
 check:
 	$(PYTHON) tools/format.py --check
+	$(PYTHON) tools/asm_count.py --check
 	$(MAKE) clean
 	$(MAKE) compare
 
