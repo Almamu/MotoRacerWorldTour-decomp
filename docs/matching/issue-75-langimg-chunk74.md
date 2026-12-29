@@ -57,7 +57,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `FrameEndHook` | matches | empty |
 | `SdfRelocate` | matches | words relocated by a base |
 | `SdfLoad` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
-| `Timer::Init`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
+| `Timer::Timer`, `Timer::~Timer` | match | the timer object's constructor and deleting destructor |
 | `ClockUpdate` | matches | a counter advanced by `m_150 * 64 / 1000` of the game object, and returned |
 | `Timer::Reset`, `Timer::Start` | match | the timer's reset and start |
 | `Timer::Update` | matches | the timer each frame |

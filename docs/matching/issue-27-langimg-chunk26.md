@@ -12,7 +12,7 @@ list of others (`Node26`, at 0x2B4):
 
 Also a named object's constructor and destructor, the stage given the
 race's settings, a flag set from several globals, a counter whose first
-holder calls `ModuleRunnerInit` and whose last calls `ModuleRunnerDelete`, and a
+holder calls `ModuleRunner::ModuleRunner` and whose last calls `ModuleRunner::~ModuleRunner`, and a
 7-word struct's constructor and destructor.
 
 One file, `src/langimg/chunk_26.cpp`, 0x800452BC-0x80046F2C.
@@ -66,7 +66,7 @@ globals `gModuleNextId`, `gModuleList`, `gModuleAdding`, `D_800CAE84` and
 | `ModuleRunner::Remove` | matches | an object taken out and deleted |
 | `ModuleRunner::RemoveKind` | matches | the objects of a kind taken out and deleted |
 | `ModuleRunner::Start` | matches | an object's calls at 0x18 and 0x30 |
-| `ModuleSlotsInit`, `ModuleSlotsDelete` | match | a 7-word struct's constructor and destructor |
+| `ModuleSlots::ModuleSlots`, `ModuleSlots::~ModuleSlots` | match | a 7-word struct's constructor and destructor |
 | `ModuleRunner::SetSlots` | matches | arguments up to a 0 passed on as an array |
 | `ModuleRunner::SetSlotsV` | matches | the values' arrays freed or made |
 | `ModuleRunnerRelease`, `ModuleRunnerAcquire` | match | a counter decremented and incremented |

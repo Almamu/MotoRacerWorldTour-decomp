@@ -11,9 +11,12 @@
 // Each frame the view's frustum collects the cells it covers into three lists.
 // No class name is known (docs/decomp.md, "C++ names").
 
+// The classes are declared outside extern "C" (their destructors' member
+// calls need it: docs/decomp.md, "C++ names")
 extern "C" {
 // The second player's view (modulemr3.cpp's second name in gWorldViews)
 extern int gWorldView1;
+}
 
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {
@@ -138,6 +141,8 @@ struct NodePool {
   short m_count;     // how many
 
   void Alloc(int n);
+  NodePool();  // zeroed
+  ~NodePool(); // Free
   void Free();
   void Reset();
 };
@@ -153,6 +158,8 @@ struct PiecePool {
   u8 *m_items; // 0x0C
 
   void Alloc(int n, int size);
+  PiecePool();  // zeroed
+  ~PiecePool(); // Free
   void Free();
   void Reset();
   // A chain of pieces added (worldview.cpp's own)
@@ -190,6 +197,8 @@ struct IdTable {
   short m_blockCount; // 0x1C
 
   void Alloc(int n, int m, int a, int x);
+  IdTable();  // zeroed
+  ~IdTable(); // Free
   void Free();
   void Reset();
   WorldViewBlock *Ref(int i);
@@ -257,6 +266,8 @@ struct WorldView {
   u8 m_72[2];
 
   void Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k, int l);
+  WorldView();  // its pools' and table's constructors, then zeroed
+  ~WorldView(); // Free, then its members' destructors
   void Free();
   void BeginFrame();
   void Draw();
@@ -271,25 +282,7 @@ struct WorldView {
   void AddSector(WorldCell *w, int f);
 };
 
-// The pools made (zeroed), deleted (flags & 1: freed too), given n items (of
-// size bytes, at most 0x7FFF; the node pool's of 0x68), freed, and every item
-// free again
-PiecePool *PiecePoolInit(PiecePool *p);
-void PiecePoolDelete(PiecePool *p, int flags);
-NodePool *NodePoolInit(NodePool *p);
-void NodePoolDelete(NodePool *p, int flags);
-// The blocks' table the same way: n items for m blocks (WorldBlock *a, the
-// points at x); a block's item referenced (made with its first reference; 0 if
-// none is free) and released
-IdTable *IdTableInit(IdTable *p);
-void IdTableDelete(IdTable *p, int flags);
-
-// A view made and deleted, set up (for player l, the ground's mesh g and its k
-// blocks; the pools' sizes a to f) and freed; each frame begun, then drawn: the
-// entries past their frame released, the pending ones made into packets, the
-// blocks placed and the sectors drawn (chunk_61)
-WorldView *WorldViewInit(WorldView *h);
-void WorldViewDelete(WorldView *h, int flags);
+extern "C" {
 // A strip's n points (indices idx into pts) projected into the scratchpad
 void WorldViewProject(int *pts, short *idx, int n);
 // The hand-written drawers of a strip's list of faces' nodes

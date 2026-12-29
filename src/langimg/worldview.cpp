@@ -9,7 +9,7 @@
 #include "match.h"
 #include "psyq.h"
 
-/* The views: chunk_60's tail (from PiecePoolInit), the old chunk_60b and
+/* The views: chunk_60's tail (from PiecePool::PiecePool), the old chunk_60b and
  * chunk_60c. The first object of a file that chunk_61 and chunk_61b (to its
  * static initializer, WorldViewStaticInit) end, which need flags of their own
  * (docs/source_files.md); its data, the colours first, starts the file's
@@ -30,17 +30,10 @@ char *gAuthorName = "C.LOISEL";
 int gWorldViewFrameLines = 858;
 s8 gWorldViewFrames = 3;
 s8 gWorldViewFramesKind80 = 3;
-PiecePool *PiecePoolInit(PiecePool *p) {
-  memset(p, 0, 0x10);
-  return p;
-}
+PiecePool::PiecePool() { memset(this, 0, 0x10); }
 
-void PiecePoolDelete(PiecePool *p, int flags) {
-  p->PiecePool::Free();
-  if (flags & 1) {
-    __builtin_delete(p);
-  }
-}
+// Free, then GCC's test of the delete flag
+PiecePool::~PiecePool() { PiecePool::Free(); }
 
 /* n items of size bytes (n up to 0x7FFF). */
 void PiecePool::Alloc(int n, int size) {
@@ -83,17 +76,10 @@ void PiecePool::Reset() {
   }
 }
 
-IdTable *IdTableInit(IdTable *p) {
-  memset(p, 0, 0x20);
-  return p;
-}
+IdTable::IdTable() { memset(this, 0, 0x20); }
 
-void IdTableDelete(IdTable *p, int flags) {
-  p->IdTable::Free();
-  if (flags & 1) {
-    __builtin_delete(p);
-  }
-}
+// Free, then GCC's test of the delete flag
+IdTable::~IdTable() { IdTable::Free(); }
 
 void IdTable::Alloc(int n, int m, int a, int x) {
   m_blocks = (WorldBlock *)a;
@@ -188,17 +174,10 @@ void IdTable::Release(int i) {
   }
 }
 
-NodePool *NodePoolInit(NodePool *p) {
-  memset(p, 0, 0x10);
-  return p;
-}
+NodePool::NodePool() { memset(this, 0, 0x10); }
 
-void NodePoolDelete(NodePool *p, int flags) {
-  p->NodePool::Free();
-  if (flags & 1) {
-    __builtin_delete(p);
-  }
-}
+// Free, then GCC's test of the delete flag
+NodePool::~NodePool() { NodePool::Free(); }
 
 void NodePool::Alloc(int n) {
   m_count = n;
@@ -234,25 +213,12 @@ void NodePool::Reset() {
   }
 }
 
-WorldView *WorldViewInit(WorldView *h) {
-  IdTableInit(&h->m_blocks);
-  NodePoolInit(&h->m_sectors);
-  PiecePoolInit(&h->m_flat);
-  PiecePoolInit(&h->m_shaded);
-  memset(h, 0, 0x74);
-  return h;
-}
+/* The constructor: the members' (the blocks' table, the sectors' pool, the
+ * flat and shaded pieces' pools), then the view zeroed. */
+WorldView::WorldView() { memset(this, 0, 0x74); }
 
-void WorldViewDelete(WorldView *h, int flags) {
-  h->WorldView::Free();
-  PiecePoolDelete(&h->m_shaded, 2);
-  PiecePoolDelete(&h->m_flat, 2);
-  NodePoolDelete(&h->m_sectors, 2);
-  IdTableDelete(&h->m_blocks, 2);
-  if (flags & 1) {
-    __builtin_delete(h);
-  }
-}
+/* The destructor: freed, then the members' destructors (GCC's, in reverse). */
+WorldView::~WorldView() { WorldView::Free(); }
 
 void WorldView::Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k,
                       int l) {

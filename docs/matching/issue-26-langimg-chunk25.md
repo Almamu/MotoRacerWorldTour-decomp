@@ -50,7 +50,7 @@ still matches with it).
 | `CModuleKeep::Start` | matches | the globals cleared, then the base's calls |
 | `CModuleKeep::Create` to `CModuleKeep::Destroy` | match | the five globals cleared or set back, around the base's calls |
 | `CModuleKeep::SetLayoutV`, `CModuleKeep::SetLayout`, `CModuleKeepDelete` | match | a message formatted through a `va_list` |
-| `ModuleRunnerInit`, `ModuleRunnerDelete`, `ModuleMsgInit` | match | the items' constructor and destructor, an item's |
+| `ModuleRunner::ModuleRunner`, `ModuleRunner::~ModuleRunner`, `ModuleMsg::ModuleMsg` | match | the items' constructor and destructor, an item's |
 | `ModuleRunner::Tick` | matches | the timer's tick and the frame's time |
 | `ModuleRunnerPost` | matches | an item claimed and set up from varargs |
 

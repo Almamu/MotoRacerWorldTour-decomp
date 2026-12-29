@@ -5629,7 +5629,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `lbu` (the sign doesn't reach the low bits); the original's `lb` then
   `andi 7` is the byte read into an `int` local first (`int s = g[4]; ...
   t[s & 7]`; chunk_38's `CModuleMr3::RaceEntryStep`).
-- **Masks that store twice.** chunk_74's `Timer::Init` clears a word's
+- **Masks that store twice.** chunk_74's `Timer::Timer` clears a word's
   low 30 bits and then sets bit 30, storing after each: `w &= 0xC0000000;
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.

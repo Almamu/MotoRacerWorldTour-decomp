@@ -31,7 +31,7 @@ extern "C" {
 extern Display *gDisplayArr[] asm("gDisplay");
 }
 
-Timer *Timer::Init() {
+Timer::Timer() {
   m_last = 0;
   m_elapsed = 1;
   m_08 = 1;
@@ -53,14 +53,9 @@ Timer *Timer::Init() {
   m_pause = 0;
   m_paused = 0;
   m_frames = 0;
-  return this;
 }
 
-void TimerDelete(void *p, int flags) {
-  if (flags & 1) {
-    __builtin_delete(p);
-  }
-}
+Timer::~Timer() {}
 
 int ClockUpdate(void) {
   int t = gDisplayArr[0]->m_frameLen;
@@ -215,15 +210,19 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
   return 0;
 }
 
+// The constructor by its symbol: gTimer is built in place by the users' counter
+// (TimerAcquire)
+Timer *TimerCtor74(Timer *t) asm("__5Timer");
+
 void TimerRelease(void) {
   if (--gTimerRefs[0] == 0) {
-    TimerDelete(&gTimer, 2);
+    gTimer.~Timer();
   }
 }
 
 void TimerAcquire(void) {
   if (++gTimerRefs[0] == 1) {
-    gTimer.Init();
+    TimerCtor74(&gTimer);
   }
 }
 
@@ -235,7 +234,8 @@ extern "C" {
 int gClockMs_def[1] asm("gClockMs") = {0};
 
 int gTimerRefs_def asm("gTimerRefs"); // gTimer's users (TimerAcquire)
-Timer gTimer_def asm("gTimer");
+// storage only: TimerAcquire constructs it
+int gTimer_def[sizeof(Timer) / 4] asm("gTimer");
 }
 __asm__(".globl gTimerRunTime, gTimerGameTime, gTimerFrameMs, gTimerFrames, "
         "gTimerFps, gTimerNow, "

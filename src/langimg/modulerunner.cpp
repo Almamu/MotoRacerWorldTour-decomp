@@ -10,7 +10,7 @@
 #include "stdarg.h"
 
 /* The module runner's file (docs/source_files.md): what runs the modules
- * (module.h), from ModuleRunnerInit (the old chunk_24's tail) to
+ * (module.h), from ModuleRunner::ModuleRunner (the old chunk_24's tail) to
  * ModuleRunnerAcquire, the file's static initializer: the list of modules,
  * their messages and each frame (ModuleRunner::Frame); written as plain
  * functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
@@ -35,32 +35,20 @@ struct Zero26 {
   (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
       (char *)(o) + (o)->m_vtable[i].m_delta, a))
 
-ModuleRunner *ModuleRunnerInit(ModuleRunner *o) {
-  ModuleMsg *t = o->m_msgs;
-  int i = 7;
-
-  do {
-    ModuleMsgInit(t);
-    t++;
-  } while (--i != -1);
-  ModuleSlotsInit(&o->m_slots);
-  o->m_frameTime = -1;
-  o->m_lastTime = -1;
-  o->m_time = -1;
-  o->m_startTime = -1;
-  o->m_nextId = 0;
-  o->m_list = 0;
-  o->m_frames = 0;
-  return o;
+/* The constructor: the eight messages' and the slots' (GCC's), then its
+ * fields. */
+ModuleRunner::ModuleRunner() {
+  m_frameTime = -1;
+  m_lastTime = -1;
+  m_time = -1;
+  m_startTime = -1;
+  m_nextId = 0;
+  m_list = 0;
+  m_frames = 0;
 }
 
-void ModuleRunnerDelete(ModuleRunner *o, int flags) {
-  o->RemoveKind(0x13);
-  ModuleSlotsDelete(&o->m_slots, 2);
-  if (flags & 1) {
-    __builtin_delete(o);
-  }
-}
+/* The destructor: the kind 0x13 modules removed, then the slots'. */
+ModuleRunner::~ModuleRunner() { RemoveKind(0x13); }
 
 /* The timer ticked, and the frame's time and the first kept. */
 void ModuleRunner::Tick(int a) {
@@ -83,10 +71,9 @@ void ModuleRunner::Tick(int a) {
   }
 }
 
-ModuleMsg *ModuleMsgInit(ModuleMsg *t) {
-  t->m_moduleFlags = 0;
-  t->m_free = 1;
-  return t;
+ModuleMsg::ModuleMsg() {
+  m_moduleFlags = 0;
+  m_free = 1;
 }
 
 /* The first free item of eight, set up: its values by its kind follow. */
@@ -728,42 +715,38 @@ int ModuleRunner::Start(CModule *x, int s, int a) {
   return r;
 }
 
-ModuleSlots *ModuleSlotsInit(ModuleSlots *a) {
-  a->m_owner = 0;
-  a->m_kinds = 0;
-  a->m_modules = 0;
-  a->m_args = 0;
-  a->m_passes = 0;
-  a->m_flags = 0;
-  a->m_count = 0;
-  return a;
+ModuleSlots::ModuleSlots() {
+  m_owner = 0;
+  m_kinds = 0;
+  m_modules = 0;
+  m_args = 0;
+  m_passes = 0;
+  m_flags = 0;
+  m_count = 0;
 }
 
-void ModuleSlotsDelete(ModuleSlots *a, int f) {
-  if (a->m_kinds) {
-    __builtin_vec_delete(a->m_kinds);
-    a->m_kinds = 0;
+ModuleSlots::~ModuleSlots() {
+  if (m_kinds) {
+    __builtin_vec_delete(m_kinds);
+    m_kinds = 0;
   }
-  if (a->m_modules) {
-    __builtin_vec_delete(a->m_modules);
-    a->m_modules = 0;
+  if (m_modules) {
+    __builtin_vec_delete(m_modules);
+    m_modules = 0;
   }
-  if (a->m_args) {
-    __builtin_vec_delete(a->m_args);
-    a->m_args = 0;
+  if (m_args) {
+    __builtin_vec_delete(m_args);
+    m_args = 0;
   }
-  if (a->m_passes) {
-    __builtin_vec_delete(a->m_passes);
-    a->m_passes = 0;
+  if (m_passes) {
+    __builtin_vec_delete(m_passes);
+    m_passes = 0;
   }
-  if (a->m_flags) {
-    __builtin_vec_delete(a->m_flags);
-    a->m_flags = 0;
+  if (m_flags) {
+    __builtin_vec_delete(m_flags);
+    m_flags = 0;
   }
-  a->m_count = 0;
-  if (f & 1) {
-    __builtin_delete(a);
-  }
+  m_count = 0;
 }
 
 /* The arguments up to a 0 (and it) passed on as an array. */
@@ -839,15 +822,19 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
   }
 }
 
+// The constructor by its symbol: gModuleRunner is built in place by the users'
+// counter (ModuleRunnerAcquire)
+ModuleRunner *ModuleRunnerCtor25(ModuleRunner *o) asm("__12ModuleRunner");
+
 void ModuleRunnerRelease(void) {
   if (--gModuleRunnerUsers == 0) {
-    ModuleRunnerDelete((ModuleRunner *)&gModuleRunnerS, 2);
+    ((ModuleRunner *)&gModuleRunnerS)->~ModuleRunner();
   }
 }
 
 void ModuleRunnerAcquire(void) {
   if (++gModuleRunnerUsers == 1) {
-    ModuleRunnerInit((ModuleRunner *)&gModuleRunnerS);
+    ModuleRunnerCtor25((ModuleRunner *)&gModuleRunnerS);
   }
 }
 
@@ -858,7 +845,8 @@ void ModuleRunnerAcquire(void) {
  * fields by (m_nextId, m_time, m_list) are second
  * names. 8 bytes nothing reads follow it. */
 extern "C" {
-ModuleRunner gModuleRunner_def asm("gModuleRunner");
+// storage only: ModuleRunnerAcquire constructs it
+int gModuleRunner_def[sizeof(ModuleRunner) / 4] asm("gModuleRunner");
 int D_800CAE78_def[2] asm("D_800CAE78");
 CModule *gModuleAdding_def asm("gModuleAdding");
 u8 D_800CAE84_def asm("D_800CAE84");

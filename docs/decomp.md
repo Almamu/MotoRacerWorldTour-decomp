@@ -400,7 +400,14 @@ byte. So a class's functions are written as its methods whatever its name
   constructor is inlined into `new` (`Screen`'s, its lens set up, then
   `Init`), as a stand-in class's was.
   **Declare classes outside `extern "C"`**: inside it GCC 2.91 drops a
-  destructor's calls to the members' and base's destructors.
+  destructor's calls to the members' and base's destructors (and an empty
+  one's delete flag test).
+  A static object built by its file's users' counter (`if (++users == 1)`:
+  `gTimer`, `gModuleRunner`, `gWorldViews`) keeps a real constructor and
+  destructor: its definition is storage only (`int gTimer_def[sizeof(Timer) /
+  4]`, so GCC writes no static constructor of its own), the counter calls the
+  constructor by its symbol and the destructor explicitly (`gTimer.~Timer()`,
+  which passes 2).
 - **Virtual functions.** Real `virtual` methods where the vtable's entries
   are the class's (`MotoBase`'s destructor and `Bounce`), so the calls
   through it are C++ (`delete b->m_bike`, `m->Bounce(n, 0x666)`). The
