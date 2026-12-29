@@ -361,7 +361,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
     a.Set(*p->m_pos);
     b.Set(*k->m_pos);
     f = 0;
-    if (e || VecNotEqual(&m_lastPos, &b)) {
+    if (e || m_lastPos != b) {
       f = 1;
     }
     k->m_bits.m_moves = f;
@@ -545,10 +545,10 @@ void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
   pz->vy = 0;
   pz->vz = 0;
   VecSubTo(pd, b, a);
-  if (VecEqual(pd, pz)) {
+  if (*pd == *pz) {
     d.Set(m_dir);
   }
-  if (!VecEqual(pd, pz)) {
+  if (!(*pd == *pz)) {
     Matrix m;
 
     MatLookAt(&m, pz, pd);
@@ -605,7 +605,7 @@ static inline SVECTOR *SVecAddTo50(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
 /* Its position m_progress of the way from the step's start to v, and the same
  * for its angles to a (m_moveFlags and m_turnFlags marked). */
 void CanimMove::Line(Vector3 *v, SVECTOR *a) {
-  if (VecNotEqual(v, &m_lastPos)) {
+  if (*v != m_lastPos) {
     Vector3 d;
     Vector3 p;
     Vector3 q;

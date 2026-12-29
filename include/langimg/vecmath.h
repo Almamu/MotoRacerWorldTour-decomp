@@ -61,14 +61,11 @@ void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v);
 void QuatMatrix(Quaternion *q, Matrix *m);
 int RandTimeSeed(void); // a seed: the time plus 0x12345678
 void RandSeed(int i, int v);
-int Rand(int i); // slot i's next number, 0 to 0x7FFF
-void VecMin(Vector3 *a, Vector3 *b);
-void VecMax(Vector3 *a, Vector3 *b);
+int Rand(int i);               // slot i's next number, 0 to 0x7FFF
 void VecNormalize(Vector3 *v); // to a length of 4096
 
 // chunk_68
-int VecLength(Vector3 *v);               // the square shifted to fit 32 bits
-Vector3 *VecMulFix32(Vector3 *v, int k); // the products in 32 bits
+int VecLength(Vector3 *v); // the square shifted to fit 32 bits
 Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
 Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
@@ -79,12 +76,9 @@ Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
 Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
 Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh);
 int VecDotFix(Vector3 *a, Vector3 *b);
-int VecDotShift(Vector3 *a, Vector3 *b, int sh);
 Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b);
 Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
-int VecEqual(Vector3 *a, Vector3 *b);
-int VecNotEqual(Vector3 *a, Vector3 *b);
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
 SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);

@@ -2503,8 +2503,8 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
       v.vx = e[i].vx << sh;
       v.vy = e[i].vy << sh;
       v.vz = e[i].vz << sh;
-      VecMin(&b->m_min, pv);
-      VecMax(hi, pv);
+      b->m_min.Min(*pv);
+      hi->Max(*pv);
     }
   } else {
     b->m_min.Zero();
@@ -2522,8 +2522,8 @@ void Anim::TreeBounds(AnimChannel *n, AnimBox *out) {
   VecShlTo(&t, &n->m_pos, sh);
   pb->m_min += t;
   pb->m_max += t;
-  VecMin(&out->m_min, &pb->m_min);
-  VecMax(&out->m_max, &pb->m_max);
+  out->m_min.Min(pb->m_min);
+  out->m_max.Max(pb->m_max);
   if (n->m_child) {
     TreeBounds(n->m_child, out);
   }
