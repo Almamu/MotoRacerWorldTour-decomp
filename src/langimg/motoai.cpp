@@ -2397,20 +2397,16 @@ void MotoAi::Wheels(MotoAi *b) {
           b->SetBarAngle((v + w) / 2);
           b->SetSteerAngle(v);
           {
-            // A workaround: the clamp and the quotient pinned to $v1, the shift
-            // left a pseudo. Local alloc gives the quotient a register free one
-            // insn either side of its life, which the pinned clamp's last use
-            // and the next load's $v1 aren't.
-            register int c asm("$3") = w < -0xB33  ? -0xB33
-                                       : w > 0xB33 ? 0xB33
-                                                   : w;
+            // The clamped bar angle, then its z angle in the same variable (the
+            // original's $v1 for both)
+            int c = w < -0xB33 ? -0xB33 : w > 0xB33 ? 0xB33 : w;
             pt = &t;
             t.vx = 0;
             pt->vy = 0;
             {
               int q = c << 12;
-              register int z asm("$3") = q / 25736;
-              pt->vz = z;
+              c = q / 25736;
+              pt->vz = c;
             }
           }
           do {
