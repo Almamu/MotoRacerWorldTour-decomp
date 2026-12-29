@@ -888,8 +888,10 @@ Screen *ScreenList::NewScreen(int i) {
 // need1 already 0 at the second clear and makes it a copy of need2 (the
 // original's addu $a0, $t0), and with need1 = 1 in the else, jump doesn't hoist
 // it above the test. The declarations' order (r1, the flags, r2) gives the
-// prologue's. The update loops keep the count in a local, read again after each
-// call (which may change it).
+// prologue's. The update loops keep the count in a local, read before the
+// ordering tables are cleared (read after the store, GCSE's PRE makes it one
+// pseudo with the search loops' count) and again after each call (which may
+// change it).
 int ScreenList::Place(int all, int skip1, int skip2) {
   int r1 = 1;
   int need1 = 0;
@@ -922,14 +924,10 @@ int ScreenList::Place(int all, int skip1, int skip2) {
     found1:
       r1 = 1;
       p = m_items;
-      m_ots = 0;
       {
-        // A workaround (docs/decomp.md, "Loop-note workarounds"): read
-        // through a volatile cast so GCSE's PRE doesn't make it one pseudo
-        // with the search loops' counts (the original's update loops have
-        // theirs in $v1, the searches' in $a1).
-        int n = *(volatile int *)&m_n;
+        int n = m_n;
 
+        m_ots = 0;
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
             r1 &= (*p)->Place();
@@ -969,10 +967,10 @@ int ScreenList::Place(int all, int skip1, int skip2) {
     found2:
       r2 = 1;
       p = m_items;
-      m_ots = 0;
       {
         int n = m_n;
 
+        m_ots = 0;
         for (i = 0; i < n; i++, p++) {
           if ((*p)->m_used) {
             r2 &= (*p)->PlaceDepth() && (*p)->PlaceNop();
