@@ -1026,7 +1026,7 @@ extern SceneAction gOptionActions[];
 // clang-format on
 
 void MenuBindingsInit(void) {
-  SceneBindings *t = (SceneBindings *)__builtin_new(0x20);
+  SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gMenuHooks;
   t->m_hookCount = 0x2C;
@@ -1040,7 +1040,7 @@ void MenuBindingsInit(void) {
 }
 
 void OptionBindingsInit(void) {
-  SceneBindings *t = (SceneBindings *)__builtin_new(0x20);
+  SceneBindings *t = new SceneBindings;
 
   t->m_hooks = gOptionHooks;
   t->m_hookCount = 1;
@@ -1075,14 +1075,14 @@ SceneNamed gOptionData[] = {
 
 void MenuBindingsFree(void) {
   if (gMenuBindings) {
-    __builtin_delete(gMenuBindings);
+    delete gMenuBindings;
     gMenuBindings = 0;
   }
 }
 
 void OptionBindingsFree(void) {
   if (gOptionBindings) {
-    __builtin_delete(gOptionBindings);
+    delete gOptionBindings;
     gOptionBindings = 0;
   }
 }

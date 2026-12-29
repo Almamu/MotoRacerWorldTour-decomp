@@ -1757,9 +1757,9 @@ void Scene::SetState(int *src, unsigned int size, unsigned int size2, int reuse,
   m_sharedWords = size >> 2;
   n = m_sharedWords + m_localWords + 2;
   if (!reuse) {
-    m_varBuf = (u8 *)__builtin_vec_new(n * 4);
+    m_varBuf = new u8[n * 4];
     memset(m_varBuf, 0, (m_sharedWords + m_localWords + 2) * 4);
-    m_varSaved = (int *)__builtin_vec_new(n * 4);
+    m_varSaved = new int[n];
     memset(m_varSaved, 0, (m_sharedWords + m_localWords + 2) * 4);
   }
   m_shared = (int *)((u8 *)m_varBuf + (m_localWords + 2) * 4);
@@ -1777,7 +1777,7 @@ void Scene::Free(int a, int copy) {
       SaveState();
     }
     if (m_colours) {
-      __builtin_vec_delete(m_colours);
+      delete[] m_colours;
       m_colours = 0;
     }
     if (m_frustum) {

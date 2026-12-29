@@ -292,7 +292,7 @@ void *CardTask::Init(char *a, int b, void *c, int n) {
   void *r;
 
   m_name = a;
-  m_buffer = (u8 *)__builtin_vec_new(0x1FF0);
+  m_buffer = new u8[0x1FF0];
   memset(m_buffer, 0, 0x1FF0);
   r = memcpy(m_buffer + 0x400, c, n + 0x400);
   m_title = b;
@@ -304,7 +304,7 @@ GameState *CardTask::Data() { return (GameState *)(m_buffer + 0x400); }
 
 void CardTask::Free() {
   if (m_buffer) {
-    __builtin_vec_delete(m_buffer);
+    delete[] m_buffer;
     m_buffer = 0;
   }
 }
@@ -1322,7 +1322,7 @@ char *DbFileName(void) {
   if (!gDbFileName) {
     int v;
 
-    gDbFileName = (char *)__builtin_vec_new(16);
+    gDbFileName = new char[16];
     strncpy(gDbFileName, gDbFileNameFormat, 16);
     gDbFileName[15] = 0;
     gDbFileName[8] = 'D';
