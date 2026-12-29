@@ -3,6 +3,7 @@
 #include "gte.h"
 #include "langimg/backdrop.h"
 #include "langimg/cobjet.h"
+#include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
 #include "langimg/mesh.h"
 #include "langimg/screen.h"

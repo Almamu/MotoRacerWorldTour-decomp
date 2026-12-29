@@ -11,7 +11,6 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
-#include "langimg/vtable.h"
 #include "match.h"
 #include "stdarg.h"
 
@@ -297,6 +296,14 @@ void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
     m_matp->SetTrans(*pos);
   }
 }
+
+// The old chunk_02b ends here. MatRotationSV's body after its callers: they
+// call it (its copy ends the file, as a deferred inline), and the classes
+// defined after it (cobjetmotion.h) have their synthesized destructors
+// written before that copy, as the original's
+#include "langimg/vecmath_late.h"
+
+#include "langimg/cobjetmotion.h"
 
 /* Points the object at its own matrix. */
 void Cobjet::UseOwnMatrix() {
@@ -1408,32 +1415,6 @@ void CobjetStaticInit(void) {
   }
 }
 
-/* CobjetCameraMotion's and CobjetLightMotion's destructors: plain functions,
- * as they don't store their vtables (GCC's destructor would, 8 bytes more). */
-void CobjetCameraMotionDelete(CobjetCameraMotion *o, int flags) {
-  CobjetDelete(o, flags);
-}
-
-void CobjetLightMotionDelete(CobjetLightMotion *o, int flags) {
-  CobjetDelete(o, flags);
-}
-
-/* The file's vtables, its last data (0x800C4948): chunk_03's three classes
- * (their destructors end the file, at CobjetStaticInit) and chunk_02a's Cobjet.
- * Their entries are the destructors by their symbols (a table can't take a
- * method's address as a function). */
-void CobjetInterfaceDtorVt(CobjetInterface *o,
-                           int f) asm("_._15CobjetInterface");
-
-extern "C" {
-// clang-format off
-VtEntry gCobjetInterfaceVtable_def[2] __asm__("_vt.15CobjetInterface") = {VT_NONE, VT_FUNC(CobjetInterfaceDtorVt)};
-VtEntry gCobjetCameraMotionVtable_def[2] __asm__("_vt.18CobjetCameraMotion") = {VT_NONE, VT_FUNC(CobjetCameraMotionDelete)};
-VtEntry gCobjetLightMotionVtable_def[2] __asm__("_vt.17CobjetLightMotion") = {VT_NONE, VT_FUNC(CobjetLightMotionDelete)};
-VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete)};
-// clang-format on
-}
-
 /* The .sbss of the matrix stack's file (chunk_02a, 02c and this one, to
  * MatRotationSV, after CobjetStaticInit, its static initializer,
  * whose users count is gCobjetRefs): 0x800CA350, in this order, which is
@@ -1444,6 +1425,3 @@ Cobjet *gCobjetAngleObjects[10];
 int gCobjetRefs;
 SVECTOR gCobjetAngles[10];
 }
-
-// MatRotationSV's body, after its callers: its copy ends the file
-#include "langimg/vecmath_late.h"

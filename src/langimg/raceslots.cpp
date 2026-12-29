@@ -4,6 +4,7 @@
  * (the old chunk_28's tail) to CNamedDelete, after RaceSlotsStaticInit, its
  * static initializer. Its data is 0x800C5F28-0x800C6518, its vtables last. */
 #include "langimg/cobjet.h"
+#include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/frustum.h"

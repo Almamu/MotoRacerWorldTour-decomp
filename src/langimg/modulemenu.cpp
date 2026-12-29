@@ -10,6 +10,7 @@
 #include "input.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
+#include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/frustum.h"
