@@ -148,7 +148,7 @@ int HudItem::Draw(int a) {
   return 0;
 }
 
-void HudItem::Release() { HUD_VCALLV(this, 1); }
+void HudItem::Release() { VirtualReset(); }
 
 HudText::HudText() {
   m_vt = gHudTextVtable;
@@ -188,7 +188,7 @@ int HudText::DrawAt(int a, short *h) {
   return r;
 }
 
-void HudText::Draw(int a) { HUD_VCALL2(this, 8, a, 0); }
+void HudText::Draw(int a) { VirtualDrawAt(a, 0); }
 
 void HudText::Release() {
   ((HudTextPool *)&gHudTextsSmall)->Remove(m_slot);
@@ -297,7 +297,7 @@ int HudSprite::Draw(int a) {
     gSpriteColour = m_colour;
     r = SpriteDraw((VrmTexture *)gVrmTable[m_image], m_align, m_sx, m_sy);
     if (!r) {
-      HUD_VCALLV(this, 5);
+      VirtualRelease();
     }
   }
   return r;
@@ -332,7 +332,7 @@ int HudList::Add(int a, HudItem *s, short b) {
     s->m_added = gTimerRunTime;
     s->m_screen = a;
     s->m_id = b;
-    HUD_VCALLV(s, 4);
+    s->VirtualAdded();
     m_free = HudList::FirstFree();
   }
   return r;
@@ -373,7 +373,7 @@ void HudList::Remove(int i) {
     HudItem *s = m_items[i];
 
     if (s) {
-      HUD_VCALLV(s, 5);
+      s->VirtualRelease();
     }
     m_items[i] = 0;
     m_free = i;
@@ -520,7 +520,7 @@ HudFeedSlot::HudFeedSlot() {
   m_life = 0;
 }
 
-void HudFeedSlot::Draw(int a) { HUD_VCALL2(m_item, 8, a, (int)&m_0C); }
+void HudFeedSlot::Draw(int a) { m_item->VirtualDrawAt(a, &m_0C); }
 
 HudFeed::HudFeed() {
   m_screen = -1;
@@ -616,7 +616,7 @@ void HudFeed::Draw() {
 }
 
 void HudFeed::SlotIn(HudFeedSlot *r, int a) {
-  HUD_VCALL1(r->m_item, 2, a);
+  r->m_item->Virtual(2, a);
   if (r->m_item->m_moveEnd == r->m_item->m_moveStart) {
     r->m_item->m_added = a;
     r->m_item->m_life = r->m_life;
@@ -670,7 +670,7 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
   HudText *v;
   HudFeedSlot *p;
 
-  HUD_VCALLV1(s->m_item, 2, x);
+  s->m_item->VirtualUpdate(x);
   v = s->m_item;
   if (v->m_added + v->m_life < x) {
     s->m_state = 3;
@@ -692,7 +692,7 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
 }
 
 void HudFeed::SlotOut(HudFeedSlot *s, int a) {
-  HUD_VCALLV1(s->m_item, 2, a);
+  s->m_item->VirtualUpdate(a);
   if (s->m_item->m_moveEnd == s->m_item->m_moveStart) {
     HudFeed::Remove(s);
   }
@@ -795,7 +795,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
 void HudFeed::Remove(HudFeedSlot *s) {
   if (s->m_state) {
     s->m_state = 0;
-    HUD_VCALLV(s->m_item, 5);
+    s->m_item->VirtualRelease();
     if (s->m_prev) {
       s->m_prev->m_next = s->m_next;
     }
@@ -822,7 +822,7 @@ void HudFeed::Clear() {
     i = 0;
     do {
       if (p->m_item) {
-        HUD_VCALLV(p->m_item, 5);
+        p->m_item->VirtualRelease();
       }
       p->m_state = 0;
       i++;
@@ -862,7 +862,7 @@ int HudTextFirstUnused(HudText *o, int n) {
   HudText *p = o;
 
   if (k > 0) {
-    while (HUD_VCALL(p, 6)) {
+    while (p->VirtualIsUsed()) {
       i++;
       p++;
       if (--k == 0) {
