@@ -80,9 +80,16 @@ Takes maspsx's arguments, and these:
   files that have it) GCC writes a global without an initializer as a
   common symbol (`.comm`), and the sentry it builds an object of a class
   with a constructor under (`__sn<name>`) too. psylink allocated the
-  original's in the object that defined them; here they're written as the
-  file's own uninitialized globals (then placed as below), at its end, in
-  the reverse of GCC's order, as the original has them (comm_to_space).
+  original's after the object's own, in its symbol table's order: by the
+  low 9 bits of the sum of the name's bytes and its length, newest first in
+  a bucket (the libraries' commons are in that order: psylink_comm_order).
+  Here they're
+  written as the file's own uninitialized globals (then placed as below),
+  at its end, in that order. The order comes from the original's names,
+  which the game's aren't (only a sentry's `__sn` is known: its bucket is
+  its object's less 93), so a file whose names don't give the original's
+  order lists it: --comm-order=a,b,... (the Makefile's
+  langimg.<file>_COMMS, the original's .sbss order).
 
 - --space-to-bss: the same for a -G0 object of the game whose data is
   .data (not --data-as-sdata): its uninitialized globals in .bss. The
@@ -126,6 +133,11 @@ for arg in list(sys.argv):
     if arg.startswith("--small-externs="):
         sys.argv.remove(arg)
         ONLY_EXTERNS = set(filter(None, arg.split("=", 1)[1].split(",")))
+COMM_ORDER = None
+for arg in list(sys.argv):
+    if arg.startswith("--comm-order="):
+        sys.argv.remove(arg)
+        COMM_ORDER = list(filter(None, arg.split("=", 1)[1].split(",")))
 
 
 SDATA_DEFINED = set()
@@ -197,13 +209,29 @@ COMM = re.compile(r"^\s*\.comm\s+([A-Za-z_.$][\w.$]*),(\d+)\s*$")
 LCOMM = re.compile(r"^\s*\.lcomm\s+([A-Za-z_.$][\w.$]*),(\d+)\s*$")
 
 
+def psylink_comm_order(comms):
+    """psylink's allocation order of an object's commons (XBSS): by its
+    symbol table's bucket, the low 9 bits of the sum of the name's bytes as
+    the object file has it (its length byte, then its characters), lowest
+    first, and in one bucket the newest first (the reverse of the records').
+    Every library module's commons in both executables are in that order
+    (CDROM's 18, VM_F's 15, VM_G's 19, SSINIT's 8, WAITRC2's 2, C_005's 2:
+    lib/psyq/src/*/<module>_comm.s against the SDK objects' records; the
+    characters' sum alone modulo 507 to 509 fits them too). Each at a
+    multiple of 4 (a byte's next to a word: modulerunner.cpp's D_800CAE84)."""
+    out = list(reversed(comms))
+    out.sort(key=lambda c: (len(c[0]) + sum(c[0].encode())) & 0x1FF)  # stable
+    return out
+
+
 def comm_to_space(text):
     """-fconserve-space's common symbols (`.comm x,SIZE`: a global without an
     initializer, and the sentry GCC builds an object of a class with a
     constructor under, `__sn<name>`) written as the `.space` definitions
-    space_to_sbss places, at the end of the file, in the reverse of GCC's
-    order, as the original has them (the timer's __sngTimer then gTimer;
-    the display table's D_800CB890, __sngDisplayTable, gDisplayTable). Only
+    space_to_sbss places, at the end of the file, in psylink's order, or
+    --comm-order's (the timer's __sngTimer then gTimer, and the display
+    table's D_800CB890, __sngDisplayTable, gDisplayTable, are psylink's
+    with this game's names). Only
     in C++: a C file's commons (the libraries') stay maspsx's. One of 8
     bytes or less goes in .sdata with -G8 (GCC's small data: a sentry is
     then reached through $gp, cobjet.cpp's __sngCobjetAngles). A static
@@ -226,10 +254,17 @@ def comm_to_space(text):
         else:
             lines.append(line)
     if comms:
-        for sym, size in reversed(comms):
+        if COMM_ORDER is not None:
+            names = [sym for sym, _ in comms]
+            if sorted(names) != sorted(COMM_ORDER):
+                sys.exit("--comm-order=%s: the file's commons are %s" % (",".join(COMM_ORDER), ",".join(names)))
+            comms.sort(key=lambda c: COMM_ORDER.index(c[0]))
+        else:
+            comms = psylink_comm_order(comms)
+        for sym, size in comms:
             listed = ONLY_EXTERNS is not None and sym in ONLY_EXTERNS
             lines += ["\t.sdata" if small and (size <= 8 or listed) else "\t.data"]
-            lines += ["\t.globl\t" + sym, sym + ":", "\t.space\t%d" % size]
+            lines += ["\t.globl\t" + sym, "\t.align\t2", sym + ":", "\t.space\t%d" % size]
     return "\n".join(lines)
 
 

@@ -418,11 +418,7 @@ destructor doesn't store the vtable pointer as GCC's would (the ones that
 were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
 OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
-the constructor called by its symbol: the world views, the module runner;
-hud.cpp's `gHudTexts` and `gHudSprites` built by placement new: with
-`-fconserve-space` maspsx_plus's reversed GCC order puts both sentries before
-both objects, where the original's `.sbss` has `gHud`, `gHudTexts`, the
-sprites' sentry, `gHudSprites`, the texts' sentry). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
+the constructor called by its symbol: the world views). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".) The race's: `SeatInit` and
 `GameSettingsInit` (gamestate.h) stay plain constructors, as
 `GameStateInit` builds `gGameState` in place and a `GameState` with
@@ -797,7 +793,6 @@ header (the older chunks still have many, each with its comment):
 | menupages.cpp, cardpages.cpp | `gCheatSeqs_def`, `gDefaultLanguage_def` | tables defined under a second name, read by the file through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files); menupages has no -G for it ("Small data") |
 | scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
 | memcard_requests.cpp | `D_800B7BFC_r` | `"%d %d\n"` read through an unsized second name: read as its own 8-byte array, GCC addresses it from `.rodata` and `CardUpdate`'s literals after it move 8 bytes on |
-| chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunner::RunMessages`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |

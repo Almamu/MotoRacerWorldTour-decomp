@@ -382,10 +382,6 @@ struct SceneEvent {
 void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b);
 int GameMenuCompareTotals(const void *a, const void *b);
 
-// gModuleRunner (below) declared small (an int): its address is one la, which
-// maspsx expands to lui/addiu after the scheduler (the struct's fills a delay
-// slot; chunks 26-29)
-extern int gModuleRunnerS __asm__("gModuleRunner");
 // Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end
 void FrameEndHook(int a);
 
@@ -499,13 +495,10 @@ struct ModuleRunner {
 
 extern "C" {
 extern ModuleRunner gModuleRunner;
-extern int gModuleRunnerUsers; // how many hold it (it's made by the first)
 extern CModule *gModuleAdding; // the module being added or run
 
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
-void ModuleRunnerRelease(void);
-void ModuleRunnerAcquire(void);
 
 // The pad layer's poll as the modules call it (lib/psyq/langimg/input/,
 // pad2.h): the module's pad handlers (m_padHandlers) and the module, which the

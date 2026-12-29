@@ -11,7 +11,7 @@
 
 /* The module runner's file (docs/source_files.md): what runs the modules
  * (module.h), from ModuleRunner::ModuleRunner (the old chunk_24's tail) to
- * ModuleRunnerAcquire, the file's static initializer: the list of modules,
+ * the file's static initializer and finalizer (GCC's): the list of modules,
  * their messages and each frame (ModuleRunner::Frame); written as plain
  * functions on structs (docs/matching/issue-27-langimg-chunk26.md). */
 
@@ -236,8 +236,7 @@ int ModuleRunner::RunMessages() {
           }
           if (x) {
             if (x->Create(m->m_arg)) {
-              if (((ModuleRunner *)&gModuleRunnerS)
-                      ->Add(x, m->m_subKind, -1, m->m_arg)) {
+              if (gModuleRunner.Add(x, m->m_subKind, -1, m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
                   x->m_00 = m->m_moduleFlags | 0x80;
                 } else {
@@ -292,9 +291,8 @@ int ModuleRunner::RunMessages() {
                   if (m_slots.m_passes[i] == pass) {
                     CModule *x = (CModule *)m_slots.m_modules[i];
 
-                    if (ok && ((ModuleRunner *)&gModuleRunnerS)
-                                  ->Add(x, m_slots.m_passes[i], -1,
-                                        (int *)m_slots.m_args[i])) {
+                    if (ok && gModuleRunner.Add(x, m_slots.m_passes[i], -1,
+                                                (int *)m_slots.m_args[i])) {
                       made++;
                       if (x->SetDisplay(*(int *)m_slots.m_args[i])) {
                         x->m_00 = m_slots.m_flags[i] | 0x80;
@@ -807,38 +805,20 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
   }
 }
 
-// gModuleRunner built in place by the users' counter (ModuleRunnerAcquire)
-
-void ModuleRunnerRelease(void) {
-  if (--gModuleRunnerUsers == 0) {
-    ((ModuleRunner *)&gModuleRunnerS)->~ModuleRunner();
-  }
-}
-
-void ModuleRunnerAcquire(void) {
-  if (++gModuleRunnerUsers == 1) {
-    new (&gModuleRunnerS) ModuleRunner;
-  }
-}
-
-/* The module runner's .sbss (0x800CABC0-0x800CAE90; docs/data_map.md, ".bss"),
- * after ModuleRunnerAcquire, the file's static initializer, whose users count
- * is gModuleRunnerUsers; under names of their own so the order is theirs.
- * gModuleRunner is 0x2B8 bytes: the names other chunks read three of its
- * fields by (m_nextId, m_time, m_list) are second
- * names, not separate globals: the constructor and methods reach them through
- * this (the constructor clears this + 0x2A0, m_nextId). 8 bytes nothing reads
- * follow it. */
+/* The module runner's .sbss (0x800CABC0-0x800CAE90; docs/data_map.md, ".bss"):
+ * the file is built with -fconserve-space (the Makefile), so each is a common
+ * symbol, the runner built by GCC's static initializer under its sentry
+ * (__sngModuleRunner) and destroyed by its finalizer; psylink allocated them
+ * in the order of the original's names (langimg.modulerunner_COMMS). 8 bytes
+ * nothing reads follow the runner. The names other chunks read three of its
+ * fields by (m_nextId, m_time, m_list) are second names, not separate globals:
+ * the constructor and methods reach them through this (the constructor clears
+ * this + 0x2A0, m_nextId). */
+ModuleRunner gModuleRunner;
 extern "C" {
-// storage only: ModuleRunnerAcquire constructs it (a ModuleRunner would get a
-// static constructor). GCC writes .bss in the order of each symbol's first
-// declaration, so this one comes after module.h's unless it is a new one, and
-// the ones after it the same
-int gModuleRunner_def[sizeof(ModuleRunner) / 4] asm("gModuleRunner");
-int D_800CAE78_def[2] asm("D_800CAE78");
-CModule *gModuleAdding_def asm("gModuleAdding");
-u8 D_800CAE84_def asm("D_800CAE84");
-int gModuleRunnerUsers_def asm("gModuleRunnerUsers");
+int D_800CAE78[2];
+CModule *gModuleAdding;
+u8 D_800CAE84;
 }
 __asm__(".globl gModuleNextId, gModuleTime, gModuleList");
 SECOND_NAME("gModuleNextId", "gModuleRunner + 0x2A0");

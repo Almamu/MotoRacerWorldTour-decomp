@@ -399,9 +399,9 @@ declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
 nothing reads, `D_800CBF1C`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
-chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
-0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
-`gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
+chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
+0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, the sprites' sentry
+`__sngHudSprites`, `gHudSprites` on 8, the texts' sentry `__sngHudTexts`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
@@ -431,7 +431,7 @@ chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
 as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
 and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
 bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
-names, `gModuleAdding`, `gModuleRunnerUsers`), CModuleMr3's (the two replay
+names, `D_800CAE78`, `gModuleAdding`, `D_800CAE84`, its sentry `__sngModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their users counts:
 `CModuleMr3StaticInit`'s), the race texts' (`Mr3LevelFileName`'s buffer, words,
 the race's slots owner, `gRaceSlots`, and its sentry, `__sngRaceSlots`) and the race players' words.
@@ -576,16 +576,33 @@ writes: with it a global without an initializer is a common symbol
 initializer, which is exactly the code of `FrustumStaticInit`,
 `SfxStaticInit` and the other `...StaticInit`s (cc1plus 2.91.66
 `-fconserve-space` writes it so; without it there's no sentry). So the
-original's uninitialized globals were commons, which psylink allocated in
-first-definition order, in `.sbss` (or `.bss`) as ASPSX had sized them;
+original's uninitialized globals were commons, which psylink allocated
+after each object's own, in `.sbss` (or `.bss`) as ASPSX had sized them;
 the build defines them in the file instead, which gives the same layout
 when the definitions are in the file that had them first. A file built with
 `-fconserve-space` (the Makefile's list; the timer's first) has its objects
 as plain definitions (`Timer gTimer;`) and GCC writes the sentry and the
 counted static initializer and finalizer (`_GLOBAL_.I.__5Timer`); maspsx_plus.py
 writes its commons as the file's own uninitialized globals, at its end, in
-the reverse of GCC's order (the sentry before its object, as the original
-has them).
+psylink's order.
+
+**psylink's order** is its symbol table's: by bucket, the low 9 bits of the
+sum of the name's bytes and its length (the object file's length-prefixed
+name), lowest first, the newest first in one bucket. The libraries' commons
+show it (docs/libraries.md, "Commons"): every module's in both executables
+is in that order against the SDK objects' XBSS records (CDROM's 18
+streaming globals, VM_F's 15, VM_G's 19, SSINIT's 8, WAITRC2's, C_005's;
+the characters' sum modulo 507 to 509 fits them too), and no order of GCC's
+does (GCC writes a file's objects with constructors first, then the
+sentries, then the rest in first-declaration order: cc1plus 2.8.1, 2.91.66
+and 2.95.2 alike). The game's commons are in that order of the original's
+names, which aren't known: only a sentry's prefix is (`__sn`, so its bucket
+is its object's less 93: before it, unless the object's is under 93, as the
+HUD's texts' and the module runner's sentries, after everything else).
+With this game's names the timer's and the display table's come out in the
+original's order; the others' order is the Makefile's
+`langimg.<file>_COMMS` (maspsx_plus's `--comm-order`): the Cobjet file's,
+the module runner's, the race's slots', the HUD's.
 
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file

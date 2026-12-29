@@ -17,13 +17,13 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__5CName
     .word FrustumStaticInit
     .word RandomFractionsInit
-    .word ModuleRunnerAcquire
+    .word _GLOBAL_.I.__12ModuleRunner
     .word CModuleMr3StaticInit
     .word _GLOBAL_.I.Mr3LevelFileName__Fiii
     .word Mr3StaticInit
     .word Mr3SetupStaticInit
     .word AnimListsStaticInit
-    .word HudStaticInit
+    .word _GLOBAL_.I.__7HudItem
     .word SfxStaticInit
     .word _GLOBAL_.I.Draw__10VrmTextureiii
     .word DrawStaticInit
@@ -37,10 +37,10 @@ enddlabel __CTOR_LIST__
 
 dlabel __DTOR_LIST__
     .word FrustumStaticFini
-    .word ModuleRunnerRelease
+    .word _GLOBAL_.D.__12ModuleRunner
     .word CModuleMr3StaticFini
     .word Mr3SetupStaticFini
-    .word HudStaticFini
+    .word _GLOBAL_.D.__7HudItem
     .word SfxStaticFini
     .word _GLOBAL_.D.Draw__10VrmTextureiii
     .word _GLOBAL_.D.__5Timer
