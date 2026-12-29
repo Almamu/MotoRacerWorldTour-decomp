@@ -901,12 +901,12 @@ maspsx flag) makes only those small. Both GCC versions emit `.extern`
 with sizes, so this isn't the compiler's doing.
 
 Under split addresses a global declared with a size of 8 bytes or less
-(`extern int gHudTexts;`) is still one `la`, which stays out of delay
+(`extern int gHudTextObjects;`) is still one `la`, which stays out of delay
 slots; declared as an array of unknown size it's split and scheduled.
 chunk_45 has both (`HudStaticFini`, `SfxQuit`). A call whose
 delay slot is a `nop` after an address argument built with `lui`/`addiu`
-is the sign (chunk_35's `CModuleMr3::RaceStart`: `extern int gReplayPathPlayed;` passed
-as `&gReplayPathPlayed`). chunk_33 passes
+is the sign (chunk_35's `CModuleMr3::RaceStart`: `extern int gReplayPathPlay;` passed
+as `&gReplayPathPlay`). chunk_33 passes
 chunk_06's racer (`gFrustum`) as one `la`: declared `extern int` and
 passed as `(Racer *)&gFrustum`, as a `Racer` it was split
 (`CModuleMr3::ScanGround`, `CModuleMr3::MarkObjects`). chunk_72 reads most
@@ -4177,12 +4177,12 @@ D71d).
 - **A global's address in a saved register for some uses and built again
   for others: a pointer variable for the first.** chunk_24's
   `CModuleGameMenu::FillResultPages` (group D48, 113 to 108 aligned): the
-  original passes `$s2` (`&gTextBuf`, there for a later call's stack
+  original passes `$s2` (`&gTextBuff`, there for a later call's stack
   argument) to `IntToStr` and clears the buffer through it, but builds
   the address again (`lui $a3`) for the next call's register argument.
-  Written `&gTextBuf` everywhere, a constant loaded straight into an
+  Written `&gTextBuff` everywhere, a constant loaded straight into an
   argument register or folded into a store's address is never looked up
-  in `$s2`. `char *buf = &gTextBuf;` for the two that use `$s2` puts the
+  in `$s2`. `char *buf = &gTextBuff;` for the two that use `$s2` puts the
   address in a pseudo, which then shares the register. Read the asm for
   which uses come from the register and which are built in place.
 
@@ -4420,7 +4420,7 @@ D71d).
   (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
   `(&gGameEntryOrder)[n++]` (`CModuleMr3::StoreEntryOrder`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
-  *)&gPicAspects + (i << 2))` (`CModuleMr3::ShowPlace`).
+  *)&gRacePicAspects + (i << 2))` (`CModuleMr3::ShowPlace`).
 - **Why the scalar declaration works: the object's size.** With split
   addresses, GCC splits the address of a global bigger than 8 bytes
   (`lui` into a temporary, `addiu` into the target, each free to move).
@@ -5410,7 +5410,7 @@ says it held one (`Words3`, chunk_45's `ReplayInput::Read`).
 A 12-byte string copied from the data matched as a `memcpy` from the
 string's symbol (chunk_29's `TrackPictureFileName`, `"Data\Final\"`): GCC's
 block move keeps both addresses in registers when they're symbols. The
-buffer had to be a scalar (`extern char gTextBuf;`) with its address
+buffer had to be a scalar (`extern char gTextBuff;`) with its address
 taken into a local before the copy, the `memcpy` naming the symbol.
 
 A vector copied with its first load folded and the next two through an
@@ -10056,8 +10056,8 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   is parked, inside its `NON_MATCHING` block, because its `.s` carries
   them (splat migrates unreferenced `.rodata` to the function before it).
 - **A symbol inside another.** splat names an address it sees loaded, even
-  inside another object: chunk_14's `D_800D4799` is `gTextBuf`'s buffer
-  plus 1 (a sign, then the text). Written as `&gTextBuf + 1`, the
+  inside another object: chunk_14's `D_800D4799` is `gTextBuff`'s buffer
+  plus 1 (a sign, then the text). Written as `&gTextBuff + 1`, the
   original's scheduling came out; through the separate symbol it didn't.
 - **Static object init/fini** (GCC's `_GLOBAL_.I`/`.D` functions) come at
   the end of the file that defines the object; inside a chunk they're

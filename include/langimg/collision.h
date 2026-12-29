@@ -117,7 +117,7 @@ int CollEdgeDistances(void *self, int *edge, SVECTOR *a, SVECTOR *b, long *d);
 int CollEdgeRatio(void *self, int a, int b);
 void CollLerp(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
 int CollEdgeClamp(void *self, int *edge, SVECTOR *a, SVECTOR *b, SVECTOR *out);
-// chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor:
+// chunk_30's (self unread: its callers pass gCamCollObj). v kept on the floor:
 // five probes around it walked from c to their faces; bit 0 when the centre one
 // is under the floor (v raised onto it), bit 1 when a side one is against a
 // wall (v moved to the nearest, n its plane's normal when not 0)

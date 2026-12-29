@@ -130,7 +130,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
     chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
-    had one snag: chunk_38 read `gMr3IntroSkipped` with lui, chunk_39 with $gp
+    had one snag: chunk_38 read `gMr3IntroInterrupted` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
     with lui until it knew its size, so it must have learned this one's
     between the two parts (a definition there, `.comm` or `.lcomm`?).
@@ -394,14 +394,14 @@ declared in race.h), canim (the animations' file: the clocks, 0x800CB870-0x800CB
 chunk_62 (the animations' file: the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' file:
 `gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
-(0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxTrack`, which sfx.h now
-declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
+(0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxRaceTrack`, which sfx.h now
+declares first, the users counts, `gSfxMotoSounds`, then `gSfxBikeNo`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
 nothing reads, `D_800CBF1C`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
 chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
-0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, the sprites' sentry
-`__sngHudSprites`, `gHudSprites` on 8, the texts' sentry `__sngHudTexts`),
+0x800CB478-0x800CB5D0, `gHudVisibleList`, `gHudTextObjects` on 8, the sprites' sentry
+`__sngHudSprites`, `gHudSprites` on 8, the texts' sentry `__sngHudTextObjects`),
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
@@ -414,7 +414,7 @@ the "unread" labels there were their padding and fourth words) and chunk_72
 `VrmTableFill` fills 163; one array fits the space with no padding, and
 every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
-`gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
+`gCobjetAngleObjs`, ten pointers, the tenth what splat called `D_800CA774`,
 `__sngCobjetAngles`, the sentry GCC's static initializer counts the angles'
 construction under (-fconserve-space), then `gCobjetAngles` on 8).
 
@@ -423,18 +423,18 @@ chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 chunk_33 too), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`,
 `__sngParticles`, the sentry of `gParticles`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
-the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gPicAspects`'s two scales,
+the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gRacePicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.
 
 chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
 as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
-and its last byte, two words), the module runner's (`gModuleRunner`, 0x2B8
+and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
 bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
-names, `D_800CAE78`, `gModuleAdding`, `D_800CAE84`, its sentry `__sngModuleRunner`), CModuleMr3's (the two replay
+names, `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their sentries:
-`__sngReplayPathPlayed`, `__sngReplayPathRecorded`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
-the race's slots owner, `gRaceSlots`, and its sentry, `__sngRaceSlots`) and the race players' words.
+`__sngReplayPathPlay`, `__sngReplayPathRecord`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
+the race's slots owner, `gMr3ModuleSlots`, and its sentry, `__sngMr3ModuleSlots`) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
 word, then on 8 0x400 bytes nothing reads, defined by the display table's
@@ -522,7 +522,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
   tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
-  sentry `__sngGameState`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
+  sentry `__sngGameState`, `gTextBuff`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
   timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
@@ -559,14 +559,14 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 - **The two largest globals**, `gParticles` (0x4B10 bytes, 0x800CC698) and
   `gSndWorld` (0x1D00, 0x800D11D0, with `nListeners` and `emitterPan`
   inside it). Every uninitialized global in `.sbss` is 0x420 bytes or
-  less (`gCobjetMatrixStack` 0x400, `gBikeSounds` 0x26C, `gModuleRunner`
+  less (`gCobjetMatrixStack` 0x400, `gSfxMotoSounds` 0x26C, `gMr3ModuleRunner`
   0x2A0, `gFrustum` 0x184), so a limit between 0x420 and 0x1D00 bytes
   fits; maspsx_plus.py has one (`SBSS_MAX`, 0x1000). `gSndWorld`'s users
   count is chunk_46's `.sbss` (its constructor's), `gParticles`' is the
   race places' (raceplaces.cpp, whose static initializer builds it: its
   elements' constructor is empty), so each is defined there.
 
-**The users counts** (`__sngFrustum`, `__sngSndWorld`, `__sngBikeSounds`,
+**The users counts** (`__sngFrustum`, `__sngSndWorld`, `__sngSfxMotoSounds`,
 `gHudUsers`, `__sngMenuData`, ...) are what GCC 2's `-fconserve-space`
 writes: with it a global without an initializer is a common symbol
 (`.comm`), and one of a class with a constructor is built under a sentry
@@ -593,14 +593,16 @@ streaming globals, VM_F's 15, VM_G's 19, SSINIT's 8, WAITRC2's, C_005's;
 the characters' sum modulo 507 to 509 fits them too), and no order of GCC's
 does (GCC writes a file's objects with constructors first, then the
 sentries, then the rest in first-declaration order: cc1plus 2.8.1, 2.91.66
-and 2.95.2 alike). The game's commons are in that order of the original's
-names, which aren't known: only a sentry's prefix is (`__sn`, so its bucket
-is its object's less 93: before it, unless the object's is under 93, as the
-HUD's texts' and the module runner's sentries, after everything else).
-With this game's names the timer's and the display table's come out in the
-original's order; the others' order is the Makefile's
-`langimg.<file>_COMMS` (maspsx_plus's `--comm-order`): the Cobjet file's,
-the module runner's, the race's slots', the HUD's.
+and 2.95.2 alike). The game's commons are in that order of their names:
+the original's aren't known, so the names are descriptive ones whose
+buckets give the original's order (the 18 C++ files' 94 commons, sentries
+included; a sentry's bucket is its object's less 93, `__sn`'s: before it,
+unless the object's is under 93, as the HUD's texts', the module runner's
+and the played replay path's sentries, after everything else). Where an
+object's constructor is empty, its sentry shows only through the static
+initializer's counts, in declaration order, so the declaration order pairs
+sentries with objects: of the track camera's 7 vectors only one order
+(worldview_end.cpp's) fits the rule. No file lists its order.
 
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file

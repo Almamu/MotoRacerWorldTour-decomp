@@ -129,7 +129,8 @@ int main(void) {
   for (;;) {
     // ModuleRunner::Frame, called with a frame count too (in $a1, unused):
     // through the method's address as a function of two arguments
-    ((int (*)(ModuleRunner *, int))&ModuleRunner::Frame)(&gModuleRunner, i++);
+    ((int (*)(ModuleRunner *, int))&ModuleRunner::Frame)(&gMr3ModuleRunner,
+                                                         i++);
   }
 }
 

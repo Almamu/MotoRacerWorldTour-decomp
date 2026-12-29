@@ -55,7 +55,7 @@ mode (its `lui` before the call, `addiu` in the delay slot).
 | `SceneSoundSet::Start` | parked | an entry's nodes given to an empty list: a second pointer for a halfword (44 off) |
 | `SceneSoundSet::FreeFor` to `SceneSounds::Start` | match | the banks' lists |
 
-- **An address as one `la`.** `gHudTexts` declared as an `int` (8 bytes
+- **An address as one `la`.** `gHudTextObjects` declared as an `int` (8 bytes
   or less, so possibly small) comes out as one `la`, with a `nop` in the
   branch's delay slot (`HudStaticFini`); `gSndWorld` declared as an
   array of unknown size is split, its `addiu` in a call's delay slot

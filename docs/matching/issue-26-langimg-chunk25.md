@@ -113,7 +113,7 @@ chunk_24's (`Named24`, `Run24`, `Bike24`, `Entry24`), again with a 25.
   in each call (a macro, not an inline taking it).
 - **Still off:** registers in most branches (the duel's second slot's
   `c * 8` and the table's base kept in saved registers by the original,
-  re-read here; the second sub-screen's `&gTextBuf` kept in `$s2` on
+  re-read here; the second sub-screen's `&gTextBuff` kept in `$s2` on
   every path by the original); the race's `n = 0`; the `-0x800` constant
   re-made in the sorted loop where it's reused here; the arguments of the
   bike's name call scheduled in another order.
@@ -171,15 +171,15 @@ another order.
 `CModuleGameMenu::FillResultPages` 113 to 108 aligned, 1551 built (the
 original's count, from 1554), still parked. Read by opcodes first (the
 aligned diff with registers ignored: 21 hunks), the one structural
-difference left in the lap count's arm was `IntToStr(&gTextBuf, ...)`
-and `gTextBuf = 0`: the original passes `$s2` (already holding the
+difference left in the lap count's arm was `IntToStr(&gTextBuff, ...)`
+and `gTextBuff = 0`: the original passes `$s2` (already holding the
 buffer's address for a later call's stack argument) and stores through
 it, where GCC built the address again for each (`lui`/`addiu` into
 `$a0`, `lui $at` for the store). The address is a constant loaded
 straight into the argument register, so nothing finds it in `$s2`.
-`char *buf = &gTextBuf;` at the arm's top, used by those two, puts
+`char *buf = &gTextBuff;` at the arm's top, used by those two, puts
 it in a pseudo, which is then the one in `$s2`; the call after them
-keeps `&gTextBuf` as written (the original's `lui $a3` there).
+keeps `&gTextBuff` as written (the original's `lui $a3` there).
 
 Left, by opcodes: the lap card's `e4` in the `TimeSplit` arm builds
 `-0x800` again (`addiu $t6`) where GCC reuses the `e1` store's `$s5`

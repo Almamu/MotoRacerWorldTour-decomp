@@ -65,7 +65,7 @@ change-down test.
 
 `CobjetMotoHumain::SpeedTimers`: the 10-byte texts copied with `memcpy` (the original's
 `lw`/`lw`/`lh`, a struct copy gave `lwl`/`lwr`), the speed in km/h as one
-division (`sp * 36 / 40960`) and the shown text `gTextBuf` declared
+division (`sp * 36 / 40960`) and the shown text `gTextBuff` declared
 small so its address is built at each use. Left: the original stores the
 time to 0x5AC twice (the frame's time added, then the excess taken off),
 where GCC drops the first, and takes the number buffer's address after

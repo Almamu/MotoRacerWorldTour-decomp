@@ -4,10 +4,10 @@
 // The HUD's texts and sprites (chunks 44-45): an item drawn on a screen, at a
 // place given in pixels or as a fraction of the screen's size, moved there
 // over a number of frames; texts (their strings kept in a shared buffer,
-// gHudTexts) and sprites on it. The list of the items shown (gHud, made by
-// chunk_71), and the feeds: a row of texts per player that slide in, stay a
-// while and slide out, the ones behind moving up, over a dark box. The class
-// names are placeholders.
+// gHudTextObjects) and sprites on it. The list of the items shown
+// (gHudVisibleList, made by chunk_71), and the feeds: a row of texts per player
+// that slide in, stay a while and slide out, the ones behind moving up, over a
+// dark box. The class names are placeholders.
 
 #include "common.h"
 #include "langimg/screen.h"
@@ -70,16 +70,16 @@ public:
 // A text (0x50 bytes)
 class HudText : public HudItem {
 public:
-  short m_slot; // 0x48: its string's index in gHudTexts, or -1
+  short m_slot; // 0x48: its string's index in gHudTextObjects, or -1
   short m_font; // 0x4A: its font (gVrmTable's index)
-  int m_text;   // 0x4C: its string, in gHudTexts' buffer
+  int m_text;   // 0x4C: its string, in gHudTextObjects' buffer
 
   HudText(); // HudItem's, Reset
   virtual void Reset();
   // Drawn with its font, h given its rectangle; 0 without a font
   virtual int DrawAt(Screen *s, short *h);
   virtual int Draw(Screen *s); // DrawAt, virtually, without a rectangle
-  virtual void Release();      // its string out of gHudTexts
+  virtual void Release();      // its string out of gHudTextObjects
   virtual int IsUsed() { return m_text != 0; }
 
   static int FirstUnused(HudText *o, int n); // of n texts, or -1
@@ -96,7 +96,7 @@ public:
   virtual int IsUsed() { return m_image != -1; }
 };
 
-// The texts' strings (gHudTexts): its texts, and a buffer the strings are
+// The texts' strings (gHudTextObjects): its texts, and a buffer the strings are
 // copied into
 struct HudTextPool {
   short m_count; // texts
@@ -113,7 +113,7 @@ struct HudTextPool {
   void Remove(int k);
 };
 
-// The list of the items shown (gHud, up to 16)
+// The list of the items shown (gHudVisibleList, up to 16)
 struct HudList {
   HudItem **m_items;
   int m_count;
@@ -178,8 +178,8 @@ struct HudFeed {
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern HudList *gHud;
-extern HudTextPool gHudTexts;
+extern HudList *gHudVisibleList;
+extern HudTextPool gHudTextObjects;
 extern HudSprite gHudSprites[4];
 
 #ifdef __cplusplus

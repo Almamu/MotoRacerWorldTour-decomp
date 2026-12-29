@@ -191,7 +191,7 @@ void CModuleMr3::ShowSign(int i, int s, int a) {
   p->m_colour = 0xFFFFFF;
   p->m_showTime = a;
   p->m_align = 0x10;
-  gHud->Add(m_hudScreen[s], (HudItem *)p, 5);
+  gHudVisibleList->Add(m_hudScreen[s], (HudItem *)p, 5);
 }
 
 int CModuleMr3::RacingUpdate() {

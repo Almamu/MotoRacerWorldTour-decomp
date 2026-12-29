@@ -344,7 +344,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
       done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
       break;
     case 10:
-      done = !gHud->HasId(3) && !gHud->HasId(4);
+      done = !gHudVisibleList->HasId(3) && !gHudVisibleList->HasId(4);
       break;
     case 9: {
       Seq *n = o->m_seqs->m_first;
@@ -379,7 +379,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
     case 0:
     case 2:
       p->m_left -= gTimer.m_elapsed;
-      if (gMr3IntroSkipped || p->m_left < 0) {
+      if (gMr3IntroInterrupted || p->m_left < 0) {
         done = 1;
       }
       break;
@@ -543,7 +543,7 @@ int CModuleMr3::Draw() {
             ((AnimList *)m_animList)->Draw((Camera *)s);
           }
           if (fl.b8) {
-            gHud->Draw(m_viewScreen[j]);
+            gHudVisibleList->Draw(m_viewScreen[j]);
           }
           if (!m_replaying && fl.b9) {
             DrawViewText(j);
@@ -552,8 +552,8 @@ int CModuleMr3::Draw() {
             }
           }
           if (fl.b8) {
-            gHud->Draw(m_hudScreen[j]);
-            gHud->Draw(*d4);
+            gHudVisibleList->Draw(m_hudScreen[j]);
+            gHudVisibleList->Draw(*d4);
             ((HudFeed *)*grp)->Draw();
           }
         }
@@ -562,7 +562,7 @@ int CModuleMr3::Draw() {
   }
   i = *(int *)((char *)gDisplay + 0x34) - 1;
   do {
-    gHud->Draw(i);
+    gHudVisibleList->Draw(i);
   } while (--i >= 0);
   DrawText();
   if (m_paused) {
@@ -576,10 +576,11 @@ int CModuleMr3::Draw() {
 }
 
 /* Bit 0 of the debug bits blinks (cleared every 64 frames, set 32 frames
- * later), and its bits 3 to 0 are written into gTextBuf as a string of '0's and
- * '1's and drawn. The digit's address is taken before its test, from the text's
- * own name (d, a copy of it, clears the first byte), and the next byte's index
- * is a variable of its own; the call's coordinates are read into locals first.
+ * later), and its bits 3 to 0 are written into gTextBuff as a string of '0's
+ * and '1's and drawn. The digit's address is taken before its test, from the
+ * text's own name (d, a copy of it, clears the first byte), and the next byte's
+ * index is a variable of its own; the call's coordinates are read into locals
+ * first.
  */
 void Mr3DrawCheatBits(void) {
   if (gGameState.m_cheats & 0x400) {
@@ -595,11 +596,11 @@ void Mr3DrawCheatBits(void) {
     m = 8;
     i = 0;
     {
-      char *d = &gTextBuf;
+      char *d = &gTextBuff;
 
       *d = 0;
       while (i < 4) {
-        char *p = &(&gTextBuf)[i];
+        char *p = &(&gTextBuff)[i];
         char c = '0';
 
         if (gGameState.m_debugBits & m) {
@@ -609,7 +610,7 @@ void Mr3DrawCheatBits(void) {
         *p = c;
         {
           int j = i + 1;
-          (&gTextBuf)[j] = 0;
+          (&gTextBuff)[j] = 0;
           i = j;
         }
       }
@@ -623,7 +624,7 @@ void Mr3DrawCheatBits(void) {
       int x = gScreen->m_left + 0x1E;
       int y = gScreen->m_bottom;
 
-      ((Font *)gVrmTable[19])->Draw(&gTextBuf, x, y, 0);
+      ((Font *)gVrmTable[19])->Draw(&gTextBuff, x, y, 0);
     }
   }
 }

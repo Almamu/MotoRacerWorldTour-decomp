@@ -38,10 +38,10 @@
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-extern int *gCamViewDistances;
+extern int *gCameraViewDistances;
 extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
-extern int D_800CB2F0;
+extern int gCamCollObj;
 // A scale's four weights for each of its kinds, and its sizes
 }
 
@@ -172,13 +172,13 @@ void CModuleMr3::SetCameraView(int i, int c) {
     }
     p->m_viewKind = 5;
   default:
-    SetCameraDistance(i, gCamViewDistances[p->m_viewKind]);
+    SetCameraDistance(i, gCameraViewDistances[p->m_viewKind]);
     p->m_height = gCamViewHeights[p->m_viewKind];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
   case 2:
-    SetCameraDistance(i, gCamViewDistances[2]);
+    SetCameraDistance(i, gCameraViewDistances[2]);
     p->m_height = gCamViewHeights[2];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
@@ -209,7 +209,7 @@ void CModuleMr3::CameraDefaults(int i) {
   Camera *p = m_cameras[i];
 
   p->Defaults();
-  SetCameraDistance(i, gCamViewDistances[p->m_viewKind]);
+  SetCameraDistance(i, gCameraViewDistances[p->m_viewKind]);
   SetCameraAngles(i, *(int *)((u8 *)m_race->m_settings + 0x55C), 0, 0);
 }
 
@@ -381,7 +381,7 @@ void CModuleMr3::CameraObject(int i) {
     p->m_pos.Set(v);
     // flag 0x1000000: read as a bike (its walker)
     if (c->m_flags & 0x1000000) {
-      CameraKeepClear(&D_800CB2F0, p, ((CobjetMotoHumain *)c)->m_bodyColl);
+      CameraKeepClear(&gCamCollObj, p, ((CobjetMotoHumain *)c)->m_bodyColl);
     }
   }
 }
@@ -526,8 +526,8 @@ void CModuleMr3::CameraBody(int i) {
       }
     }
   } else {
-    HudText *b = gHud->AddText(m_hudScreen[i], gNothingToTrackText, 0x800000,
-                               0x800000, 0xFFFF, 0);
+    HudText *b = gHudVisibleList->AddText(m_hudScreen[i], gNothingToTrackText,
+                                          0x800000, 0x800000, 0xFFFF, 0);
 
     if (b) {
       b->m_align = 0x110;
@@ -683,7 +683,7 @@ static inline void ForwardPoint(Matrix *t, Vector3 *out) {
 }
 
 extern "C" {
-extern int D_800CB2F0;
+extern int gCamCollObj;
 }
 
 // v kept between lo and hi
@@ -1139,14 +1139,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           p128 = &c->m_clearPush;
           if (bk->m_crashing) {
             // the crashed rider's ground: a CollPos's layout
-            CameraKeepClear(&D_800CB2F0, c, (CollPos *)&bk->m_crash.m_ground);
+            CameraKeepClear(&gCamCollObj, c, (CollPos *)&bk->m_crash.m_ground);
             p128->vx = p128->vy = p128->vz = 0;
           } else {
             Vector3 e;
 
             *p104 += *p128;
             e = c->m_pos;
-            if (CameraKeepClear(&D_800CB2F0, c, bk->RiderBike()->m_bodyColl)) {
+            if (CameraKeepClear(&gCamCollObj, c, bk->RiderBike()->m_bodyColl)) {
               Vector3 dd = *pF8 - e;
               Vector3 r;
 
@@ -1505,14 +1505,15 @@ char gNothingToTrackText[] = "NOTHING TO TRACK";
 
 /* The file's uninitialized globals, its .sbss (0x800CB2F0-0x800CB368;
  * docs/data_map.md, ".bss"). The file is built with -fconserve-space (the
- * Makefile): each is a common symbol, in the order the Makefile's _COMMS gives.
- * The 0x6C bytes after the view's tables nothing reads (a word, then 0x68 bytes
- * on 8). */
-int D_800CB2F0;
+ * Makefile): each is a common symbol, in psylink's order of their names
+ * (maspsx_plus.py, "Commons"). gCamCollObj is the object the collision helpers
+ * get as their self (unread). The 0x6C bytes after the view's tables nothing
+ * reads (a word, then 0x68 bytes on 8). */
+int gCamCollObj;
 int *gCamViewHeights;
-int *gCamViewDistances;
-int D_800CB2FC;
-int D_800CB300[26];
+int *gCameraViewDistances;
+int gCameraViewUnusedInt;
+int gCameraReserved[26];
 
 /* chunk_31's head, to MatRotationSV (0x8004FE58), this file's deferred inline
  * (docs/source_files.md) */

@@ -2,7 +2,7 @@
 #define LANGIMG_BIKESOUND_H
 
 // The bikes' sounds (chunks 46-47): for each of the race's five bikes
-// (gBikeSounds), a sound of each of two kinds (the second for the races of
+// (gSfxMotoSounds), a sound of each of two kinds (the second for the races of
 // kind 5 and 6), each on a base that plays a rolling sound by the surface
 // under the rear wheel, its volume from the speed; and each frame's bumps,
 // skids, landings and wind played through the engine (BikeSounds::Update).
@@ -89,8 +89,8 @@ extern "C" {
 
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 // The race's bikes' (five)
-extern BikeSounds gBikeSounds[5];
-extern int gSfxBike; // the race's bike, as SfxLoadRace was given it
+extern BikeSounds gSfxMotoSounds[5];
+extern int gSfxBikeNo; // the race's bike, as SfxLoadRace was given it
 
 void SfxRestartRace(void);
 void SfxStopRace(void);

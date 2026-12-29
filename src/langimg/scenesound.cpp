@@ -626,9 +626,9 @@ void SfxLoadRace(int a, int b, int c) {
       break;
     }
   }
-  gSfxBike = b;
+  gSfxBikeNo = b;
   gSfxRaceKind = a;
-  gSfxTrack = c;
+  gSfxRaceTrack = c;
   gSfxHorn = (u32)(c - 14) < 2;
 }
 

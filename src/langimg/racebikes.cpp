@@ -40,7 +40,7 @@ extern "C" {
 // lui until it knew its size, and evidently learned this one's between the two
 // parts (a definition there? docs/data_map.md). A workaround.
 extern int gMr3IntroSkipped_lui;
-__asm__(".set gMr3IntroSkipped_lui, gMr3IntroSkipped");
+__asm__(".set gMr3IntroSkipped_lui, gMr3IntroInterrupted");
 extern int gRaceSeed;
 
 void VecFromAngle(void *e, Vector3 *out, int shift);
@@ -334,7 +334,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
     r = m_race;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
-      if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames()) {
+      if (((ReplayPath *)&gReplayPathPlaySmall)->HasFrames()) {
         r = m_race;
         if (r->m_mode != 2 ||
             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
@@ -343,7 +343,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Matrix mt;
           int dt = gTimerFrameMs;
 
-          if (((ReplayPath *)&gReplayPathPlayedSmall)->Play(dt, &pos, &rot)) {
+          if (((ReplayPath *)&gReplayPathPlaySmall)->Play(dt, &pos, &rot)) {
             CobjetMotoHumain *m;
             int v;
 
@@ -504,8 +504,8 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
           if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
-            if (!((ReplayPath *)&gReplayPathRecordedSmall)->HasRoom()) {
-              ((ReplayPath *)&gReplayPathRecordedSmall)
+            if (!((ReplayPath *)&gReplayPathRecordSmall)->HasRoom()) {
+              ((ReplayPath *)&gReplayPathRecordSmall)
                   ->Record(gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
               m_race->m_replayFlags |= 1;
             } else {
@@ -1012,7 +1012,7 @@ short D_800C6FD8[218] = {
     0x18, 0x0,
 };
 extern int D_800C6FD8_s asm("D_800C6FD8");
-extern int gMr3IntroSkipped;
+extern int gMr3IntroInterrupted;
 int IntCompare(int *a, int *b);
 extern int
     gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
@@ -1606,7 +1606,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
 
         if (o->m_replaying) {
           if (o->m_race->m_kind == 4) {
-            gMr3IntroSkipped = f;
+            gMr3IntroInterrupted = f;
           }
           f = 0;
         } else if (o->m_race->m_mode & 0xA8) {
@@ -1826,7 +1826,7 @@ void RaceEntry::Animate(u8 *p) {
         int fx = f->m_cx;
         int fy = f->m_bottom - 10;
 
-        x = gHud->AddText(id, buf, fx, fy, -1, 0);
+        x = gHudVisibleList->AddText(id, buf, fx, fy, -1, 0);
       }
       if (x) {
         x->m_life = 1000;
@@ -2172,7 +2172,7 @@ extern int *gAnimSortLists;
 extern int D_800C75D8;
 
 extern "C" {
-extern int D_800CB420;
+extern int gAnimIkStage;
 void AnimSolveChains(void *x, Anim *o, int f);
 int IntCompare(int *a, int *b);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
@@ -2247,7 +2247,7 @@ void AnimSolveChains(void *x, Anim *o, int f) {
     o->m_chans[7].m_ikPos.Set(o->m_chans[7].m_pos);
     o->m_chans[30].m_ikPos.Set(o->m_chans[20].m_pos);
   }
-  D_800CB420 = 1;
+  gAnimIkStage = 1;
   if (f1) {
     o->m_chans[11].IkSolveTwoBones(8);
   }
@@ -2272,7 +2272,7 @@ void AnimSolveChains(void *x, Anim *o, int f) {
   if (f8) {
     o->m_chans[6].IkTurnTwoBones(8);
   }
-  D_800CB420 = 2;
+  gAnimIkStage = 2;
 }
 
 static inline int EntryKind(RaceEntry *b) {
@@ -2338,7 +2338,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     r = m_race;
     on = 0;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0])) {
-      if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames() ||
+      if (((ReplayPath *)&gReplayPathPlaySmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & 0x100) ||
@@ -2883,12 +2883,13 @@ char gTrickPointsFormat[] = "%s: %d PTS";
  * file is built with -fconserve-space (the Makefile), so each is a common
  * symbol, the sorted lists' object (empty) built by GCC's static initializer
  * under its sentry (__sngAnimListsSorted); psylink allocated them in the order
- * of the original's names (langimg.racebikes_COMMS): gMr3IntroSkipped, a word
- * nothing reads, the sentry, the object, D_800CB420, a word nothing reads. */
+ * of their names (maspsx_plus.py, "Commons"): gMr3IntroInterrupted, a word
+ * nothing reads, the sentry, the object, the chains' solve step
+ * (AnimSolveChains: 1 while it solves them, 2 after), a word nothing reads. */
 extern "C" {
-int gMr3IntroSkipped;
-int D_800CB414;
-int D_800CB420;
-int D_800CB424;
+int gMr3IntroInterrupted;
+int gMotoUnusedLong;
+int gAnimIkStage;
+int gBikesUnused;
 }
 AnimListsSort gAnimListsSorted;

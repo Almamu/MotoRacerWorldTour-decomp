@@ -48,7 +48,7 @@ extern s8 gSfxHorn;
 // in a one-player race)
 extern s8 gSfxTwoPlayers;
 void SfxSetTwoPlayers(u8 c);
-extern int gSfxTrack;
+extern int gSfxRaceTrack;
 extern SndWorld gSndWorld;
 extern NoteDef gSfxMenuNames[13];
 extern NoteDef gSfxRaceNames[94]; // the names every race's bank adds

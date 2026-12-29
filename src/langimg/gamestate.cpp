@@ -575,10 +575,10 @@ int ChampProgress::AtLastStage() { return m_stage >= 2; }
  * $gp in its code), so its data is .data before the libraries' (0x800B887C)
  * and its uninitialized globals .bss (0x800D4788; docs/data_map.md, ".bss").
  * The file is built with -fconserve-space (the Makefile), so each of those is a
- * common symbol, psylink's order the original names' (langimg.gamestate_COMMS);
+ * common symbol, in psylink's order of their names (maspsx_plus.py, "Commons");
  * gGameState, 0x1744 bytes, is built by GCC's static initializer (its members'
- * constructors) under its sentry, __sngGameState; the words nothing reads keep
- * placeholders.
+ * constructors) under its sentry, __sngGameState; gArchiveUnusedLong,
+ * gGameStateSpareValue and gGameStateSpareArray are words nothing reads.
  * The names other chunks read gGameState's fields by are second names (their
  * readers declare them ints, small data for -G8: one la or lw each, where a
  * field of the struct is split, and an indexed one, gGameChamps, keeps its
@@ -1400,15 +1400,15 @@ BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
 int gGameFlagSpare[3] = {
     1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive[1]; // MR3.DAT
-int D_800D478C;       // nothing reads it
+int gArchiveUnusedLong; // nothing reads it
 // A text built to be drawn (chunks 11-57), under a name of its own: font.h
 // declares it a char (small, its readers' address one la)
-char gTextBuf_def[0x100] asm("gTextBuf");
+char gTextBuf_def[0x100] asm("gTextBuff");
 // The game's state, built by the file's static initializer (GameState's
 // members' constructors) under its sentry, __sngGameState
 GameState gGameState;
-int D_800D5FDC; // nothing reads them
-int D_800D5FE0[8];
+int gGameStateSpareValue; // nothing reads them
+int gGameStateSpareArray[8];
 }
 __asm__(
     ".globl gGameSettings, gSettingsGameMode, gGameCurChamp, "

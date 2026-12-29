@@ -18,10 +18,10 @@
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites
  * and feed. One original file (docs/source_files.md): the old chunk_44c and
- * chunk_45 up to its static initializer and finalizer (GCC's, for gHudTexts
- * and gHudSprites), and the items' IsUsed after them (inlines only the vtables
- * name, written at the end of the file). Its data is the items' vtables, its
- * .sbss gHud to the texts' sentry.
+ * chunk_45 up to its static initializer and finalizer (GCC's, for
+ * gHudTextObjects and gHudSprites), and the items' IsUsed after them (inlines
+ * only the vtables name, written at the end of the file). Its data is the
+ * items' vtables, its .sbss gHudVisibleList to the texts' sentry.
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
 HudItem::HudItem() { Reset(); }
@@ -184,7 +184,7 @@ int HudText::DrawAt(Screen *a, short *h) {
 int HudText::Draw(Screen *s) { return DrawAt(s, 0); }
 
 void HudText::Release() {
-  gHudTexts.Remove(m_slot);
+  gHudTextObjects.Remove(m_slot);
   m_text = 0;
   m_slot = -1;
 }
@@ -328,17 +328,17 @@ int HudList::Add(int a, HudItem *s, short b) {
   return r;
 }
 
-/* A text shown: its string kept in gHudTexts' buffer, the text added to the
- * list, given its position and colour; 0 when either is full. */
+/* A text shown: its string kept in gHudTextObjects' buffer, the text added to
+ * the list, given its position and colour; 0 when either is full. */
 HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
   HudText *s = 0;
   int r = -1;
 
   if (t) {
-    int k = gHudTexts.Add(t, -1);
+    int k = gHudTextObjects.Add(t, -1);
 
     if (k != -1) {
-      s = (HudText *)((k * 5 << 4) + (u8 *)gHudTexts.m_items);
+      s = (HudText *)((k * 5 << 4) + (u8 *)gHudTextObjects.m_items);
       r = HudList::Add(a, s, h);
       if (r != -1) {
         s->m_x = x;
@@ -347,7 +347,7 @@ HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
         s->m_life = -1;
         s->m_slot = k;
       } else {
-        gHudTexts.Remove(k);
+        gHudTextObjects.Remove(k);
       }
     }
   }
@@ -678,8 +678,8 @@ void HudFeed::Update() {
   }
 }
 
-/* A text added at the end of the feed (its string kept in gHudTexts), sliding
- * in from the screen's right edge over d frames; its number, or -1. */
+/* A text added at the end of the feed (its string kept in gHudTextObjects),
+ * sliding in from the screen's right edge over d frames; its number, or -1. */
 int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
   int r = -1;
   int i = HudFeed::FirstFree();
@@ -697,9 +697,9 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
     if (m_view) {
       len = m_view->w;
     }
-    k = gHudTexts.Add(a, -1);
+    k = gHudTextObjects.Add(a, -1);
     if (k != -1) {
-      v = &gHudTexts.m_items[k];
+      v = &gHudTextObjects.m_items[k];
       v->m_x = len;
       v->m_y = 0;
       v->m_colour = d;
@@ -830,10 +830,10 @@ done:
 /* The HUD's file's .sbss (0x800CB478; docs/data_map.md, ".bss"): the file is
  * built with -fconserve-space (the Makefile), so each is a common symbol, the
  * texts and the sprites built by GCC's static initializer under their sentries
- * (__sngHudTexts, __sngHudSprites) and the texts destroyed by its finalizer;
- * psylink allocated them in the order of the original's names
- * (langimg.hud_COMMS): gHud, gHudTexts, the sprites' sentry, gHudSprites, the
- * texts' sentry, the objects on 8. */
-HudList *gHud; // the items shown
-HudTextPool gHudTexts;
+ * (__sngHudTextObjects, __sngHudSprites) and the texts destroyed by its
+ * finalizer; psylink allocated them in the order of their names
+ * (maspsx_plus.py, "Commons"): gHudVisibleList, gHudTextObjects, the sprites'
+ * sentry, gHudSprites, the texts' sentry, the objects on 8. */
+HudList *gHudVisibleList; // the items shown
+HudTextPool gHudTextObjects;
 HudSprite gHudSprites[4];

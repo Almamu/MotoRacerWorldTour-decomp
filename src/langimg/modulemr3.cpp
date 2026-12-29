@@ -387,8 +387,8 @@ int CModuleMr3::Detach() {
 void CModuleMr3::Stop() {
   QuitHook();
   gFrustum.Free();
-  gReplayPathPlayed.Free();
-  gReplayPathRecorded.Free();
+  gReplayPathPlay.Free();
+  gReplayPathRecord.Free();
   if (m_world->m_visA) {
     delete[] (u8 *)m_world->m_visA;
     m_world->m_visA = 0;
@@ -436,9 +436,9 @@ void CModuleMr3::Destroy() {
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
 char *Mr3VrmFileName(int i, int, int) {
-  sprintf(&gTextBuf, gVrmFileFormat,
+  sprintf(&gTextBuff, gVrmFileFormat,
           *(char **)((u8 *)&gTrackShortNames + (i << 2)), gBikeSuffix);
-  return &gTextBuf;
+  return &gTextBuff;
 }
 
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in
@@ -455,19 +455,19 @@ char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
  * ".bss"): the two replay paths (0x118 bytes each) and the pair of views,
  * commons built by GCC's static initializer under their sentries (__sn<name>),
- * in the original's order (the Makefile's modulemr3_COMMS). Other chunks read
- * words inside them by names of their own (second names). D_800CAFB0 and
- * D_800CB1B8 are words nothing reads. */
-ReplayPath gReplayPathPlayed;
-ReplayPath gReplayPathRecorded;
+ * in psylink's order of their names (maspsx_plus.py, "Commons"). Other chunks
+ * read words inside them by names of their own (second names).
+ * gReplayPathUnusedPair and gReplayPathUnused are words nothing reads. */
+ReplayPath gReplayPathPlay;
+ReplayPath gReplayPathRecord;
 WorldView gWorldViews[2];
 extern "C" {
-int D_800CAFB0[2];
-int D_800CB1B8;
+int gReplayPathUnusedPair[2];
+int gReplayPathUnused;
 }
-__asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
+__asm__(".globl gReplayPathPlayTime, gWorldView0Load, gWorldView1, "
         "gWorldView1Load");
-SECOND_NAME("gReplayPathPlayedTime", "gReplayPathPlayed + 0xF0");
+SECOND_NAME("gReplayPathPlayTime", "gReplayPathPlay + 0xF0");
 SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
 SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
 SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");

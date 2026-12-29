@@ -1294,9 +1294,9 @@ int GameSetup(void) {
   SfxInit();
   CobjetAnglesClear();
   D_800C8DC0 = 0;
-  gHud = new HudList;
-  gHud->Alloc(0x40);
-  gHudTexts.Alloc(0x10, 0x400);
+  gHudVisibleList = new HudList;
+  gHudVisibleList->Alloc(0x40);
+  gHudTextObjects.Alloc(0x10, 0x400);
   r = DbLoad();
   gGameState.SetFlagPtrs();
   if (r) {
@@ -1311,7 +1311,7 @@ int GameSetup(void) {
     gGameState.m_demo = 0;
     gGameState.m_bonus = -1;
     gCardPagesDisplay = t;
-    r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
+    r = ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
                          &gCardPagesDisplay, 7) != 0;
   }
   return r;
