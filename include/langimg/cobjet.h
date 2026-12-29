@@ -120,6 +120,12 @@ public:
   int ApplyAnim(CanimMove *e);
 };
 
+// An object's vtable, as the class tables take it from a made one (the level's
+// objects are made with it): GCC's hidden pointer, the word after Cobjet's
+// data. Not a member: Cobjet's inline members are written out in its key
+// function's file (cobjet.cpp)
+inline void *VtableOf(Cobjet *o) { return *(void **)(&o->m_links + 1); }
+
 // An object with a model to draw: Cobjet's subclasses' first fields
 class CobjetModel : public Cobjet {
 public:
@@ -196,17 +202,6 @@ struct CobjetPartList {
   int m_count;
 };
 
-// Cobjet's constructor and destructor by their symbols, for the subclasses'
-// plain ones (which set the vtable pointer, Cobjet + 0x50, themselves): the
-// class table's texts' and HUD objects' constructors were inlined in each file
-// that makes them, which also has its own copy of their vtables and
-// destructors (modulemenu.cpp's _27s), so they stay plain
-Cobjet *CobjetInit(Cobjet *o) __asm__("__6Cobjet");
-// The vtable pointer of a Cobjet or a subclass's (GCC's, which the class
-// declares by being virtual), read or set as a field
-#define COBJET_VTABLE(o) (*(struct VtEntry **)((u8 *)(o) + 0x50))
-void CobjetDelete(Cobjet *o, int flags) __asm__("_._6Cobjet");
-
 // cobjet.cpp's tables' elements: an angle cache entry's angles and a matrix
 // stack entry, SVECTOR and Matrix with the empty constructors the file's
 // static initializer runs over them
@@ -218,18 +213,6 @@ struct CobjetStackMatrix : Matrix {
 };
 
 extern "C" {
-// The class table's texts and HUD objects: their vtables (one entry, the
-// destructor; chunk_28 takes them from a made object) and destructors
-extern int gCobjetVFontsVtable[] __asm__("_vt.12CobjetVFonts");
-extern int gCobjetHudVtable[] __asm__("_vt.9CobjetHud");
-extern int gCobjet2dVFontsVtable[] __asm__("_vt.14Cobjet2dVFonts");
-void CobjetVFontsDelete(CobjetVFonts *o,
-                        int flags) __asm__("_._12CobjetVFonts");
-void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
-// Its base's vtable (at 0x08) set, as that base's destructor does
-void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
-                          int flags) __asm__("_._14Cobjet2dVFonts");
-
 // The angle cache's tables (cobjet.cpp's .sbss): the objects whose angles
 // are cached and their angles
 extern Cobjet *gCobjetAngleObjects[10];

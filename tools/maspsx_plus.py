@@ -219,7 +219,10 @@ def comm_to_space(text):
     then reached through $gp, cobjet.cpp's __sngCobjetAngles). A static
     one (`.lcomm`) is written where GCC writes it, before the commons
     (cobjet.cpp's matrix stack, first in its .sbss), only in a file that
-    has commons (built with -fconserve-space): the others' stay in .bss."""
+    has commons (built with -fconserve-space): the others' stay in .bss.
+    A larger one named in --small-externs is small data too: ASPSX reached
+    a common's words through $gp whatever its size (raceslots.cpp's
+    gRaceSlots, 0x14 bytes, its fields stored through $gp)."""
     small = "-G0" not in sys.argv
     has_comms = any(COMM.match(l) for l in text.split("\n"))
     lines, comms = [], []
@@ -234,7 +237,8 @@ def comm_to_space(text):
             lines.append(line)
     if comms:
         for sym, size in reversed(comms):
-            lines += ["\t.sdata" if small and size <= 8 else "\t.data"]
+            listed = ONLY_EXTERNS is not None and sym in ONLY_EXTERNS
+            lines += ["\t.sdata" if small and (size <= 8 or listed) else "\t.data"]
             lines += ["\t.globl\t" + sym, sym + ":", "\t.space\t%d" % size]
     return "\n".join(lines)
 

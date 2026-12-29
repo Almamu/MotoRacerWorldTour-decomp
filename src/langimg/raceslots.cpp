@@ -1,8 +1,11 @@
 #include "common.h"
 
 /* A file of the race module's (docs/source_files.md): from Mr3LevelFileName
- * (the old chunk_28's tail) to CNamedDelete, after RaceSlotsStaticInit, its
- * static initializer. Its data is 0x800C5F28-0x800C6518, its vtables last. */
+ * (the old chunk_28's tail) to Cobjet2d's destructor, after the file's static
+ * initializer (GCC's: gRaceSlots). Its data is 0x800C5F28-0x800C6518, its
+ * vtables last: RaceSlots', ModuleSlotsOwner's, then the class table's
+ * copies (cobjettext.h). */
+#include "langimg/bike.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
@@ -22,43 +25,35 @@
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
-#include "langimg/vtable.h"
 #include "match.h"
 #include "psyq.h"
 
 /* Classes on Cobjet and CName, their globals
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
+// The race's modules' slots owner (module.h's RaceSlots), this file's
+extern RaceSlots gRaceSlots;
 extern "C" {
-// The race's modules' slots owner (module.h's ModuleSlotsOwner, declared as its
-// words: small, each address one la), its users count and its vtables
-extern int gRaceSlotsUsers; // how many times constructed
-extern int gRaceSlots, D_800CB2DC, D_800CB2E0, D_800CB2E4;
-extern int gCNamedVtable; // a vtable
-// CName's destructor, a plain function on the object
-void CNameDtor29(void *o, int f) asm("_._5CName");
-// Cobjet2dVFonts' base's destructor (its base has the vtable at 8, not
-// modelled: cobjet.h)
-void CNamedDelete(Cobjet2dVFonts *o, int f);
 extern char *gTrackShortNames; // a table of names
-// The race's Mr3RaceArgs, posted to the race module: its first word, then
-// the mode, laps and track kind
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
 // a scale's four weights for each of its kinds (the screen's layout, m_38), and
 // its sizes. Only this file reads it, so the type stays here.
 struct TrackMemBudget {
   u8 m_00[8];
   // By the layout (m_38): how many of each item, costing 0x3C, 0x48, 0x7C and
-  // 0x92 bytes (TrackMemScale's sizes), and the fixed part (x 281/256 x 2)
+  // 0x92 bytes (TrackMemBudget::Scale's z), and the fixed part (x 281/256 x 2)
   short m_08[4];
   short m_10[4]; // (m_08's)
   short m_18[4]; // (m_08's)
   short m_20[4]; // (m_08's)
   int m_28[4];   // the fixed part
   int m_38;      // the kind
+
+  // Its size (the kind's weighted sum and its fixed part), and x placed on its
+  // scale in steps of y (z: an item's cost)
+  int Size();
+  int Scale(int x, int y, int z);
 };
-int TrackMemSize(TrackMemBudget *o);
-int TrackMemScale(TrackMemBudget *o, int x, int y, int z);
 }
 
 extern "C" {
@@ -66,7 +61,6 @@ extern Seat gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8:
                            // the index added first)
 extern u8 gGameP1Bike_u8[8] __asm__(
     "gGameP1Bike"); // a colour by seat, 4 bytes each, declared 8 bytes long
-extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
 }
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
@@ -84,8 +78,10 @@ SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
-extern char gLevelFileName;
-extern int gRaceSlots;
+extern "C" {
+extern char gLevelFileName; // its buffer, declared small: its address one la
+extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
+}
 extern int gGameP1BikeSmall asm("gGameP1Bike");
 extern int gGameSeatsSmall asm("gGameSeats"); // ReplayDemoSeats, declared small
 extern int gGameEntryOrderSmall __asm__(
@@ -109,10 +105,10 @@ extern "C" {}
 // The four values of a screen, then a sound set from them
 static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
                           int f) {
-  int a = TrackMemScale(e, n, e->m_20[e->m_38], 0x92);
-  int b = TrackMemScale(e, n, e->m_08[e->m_38], 0x3C);
-  int c = TrackMemScale(e, n, e->m_10[e->m_38], 0x48);
-  int d = TrackMemScale(e, n, e->m_18[e->m_38], 0x7C);
+  int a = e->Scale(n, e->m_20[e->m_38], 0x92);
+  int b = e->Scale(n, e->m_08[e->m_38], 0x3C);
+  int c = e->Scale(n, e->m_10[e->m_38], 0x48);
+  int d = e->Scale(n, e->m_18[e->m_38], 0x7C);
 
   ((WorldView *)snd)
       ->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
@@ -147,9 +143,6 @@ extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
     gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
 extern "C" {
 void func_800200E4(void);
-// CobjetMotoHumain's constructor (bike.h's other declarations clash with
-// this file's), on its storage, giving the Cobjet it is
-Cobjet *MotoHumainInit(void *b) __asm__("__16CobjetMotoHumain");
 void memsetVoid(void *p, int c, unsigned int n) asm("memset");
 }
 
@@ -203,52 +196,27 @@ int RaceSlots::Load() {
     o3 = new CanimSide;
     o4 = new CanimMoveCamera;
     o5 = new Cobjet;
-    {
-      CobjetHud *p = (CobjetHud *)__builtin_new(0x64);
-
-      CobjetInit(p);
-      COBJET_VTABLE(p) = (VtEntry *)gCobjetHudVtable;
-      o6 = p;
-    }
+    o6 = new CobjetHud;
     o7 = new CobjetCameraMotion;
-    o8 = MotoHumainInit(__builtin_new(0x5D4));
-    {
-      CobjetVFonts *p = (CobjetVFonts *)__builtin_new(0x5C);
-
-      CobjetInit(p);
-      COBJET_VTABLE(p) = (VtEntry *)gCobjetVFontsVtable;
-      p->m_colour = 0;
-      p->m_text = 0;
-      o9 = p;
-    }
-    {
-      Cobjet2dVFonts *p = (Cobjet2dVFonts *)__builtin_new(0x14);
-
-      new (p) CName;
-      p->m_vtable = gCobjet2dVFontsVtable;
-      p->m_colour = 0;
-      p->m_text = 0;
-      o10 = p;
-    }
+    o8 = new CobjetMotoHumain;
+    o9 = new CobjetVFonts;
+    o10 = new Cobjet2dVFonts;
     o11 = new CobjetLightMotion;
     {
       SdfClassList t;
 
-      SET_CLASS_ENTRY(t.m_e[0], gCanimVertexClassName, 12, CANIM_VTABLE(o1));
-      SET_CLASS_ENTRY(t.m_e[1], gCanimSideClassName, 10, CANIM_VTABLE(o3));
-      SET_CLASS_ENTRY(t.m_e[2], gCanimMoveClassName, 10, CANIM_VTABLE(o2));
-      SET_CLASS_ENTRY(t.m_e[3], gCanimMoveCameraClassName, 16,
-                      CANIM_VTABLE(o4));
-      SET_CLASS_ENTRY(t.m_e[4], gCobjetClassName, 7, COBJET_VTABLE(o5));
-      SET_CLASS_ENTRY(t.m_e[5], gCobjetHudClassName, 10, COBJET_VTABLE(o6));
-      SET_CLASS_ENTRY(t.m_e[6], gCobjetCameraMotionClassName, 19,
-                      COBJET_VTABLE(o7));
-      SET_CLASS_ENTRY(t.m_e[7], gCobjetMotoHumainClassName, 17,
-                      COBJET_VTABLE(o8));
-      SET_CLASS_ENTRY(t.m_e[8], gCobjetVFontsClassName, 13, COBJET_VTABLE(o9));
-      SET_CLASS_ENTRY(t.m_e[9], gCobjet2dVFontsClassName, 15, o10->m_vtable);
+      SET_CLASS_ENTRY(t.m_e[0], gCanimVertexClassName, 12, VtableOf(o1));
+      SET_CLASS_ENTRY(t.m_e[1], gCanimSideClassName, 10, VtableOf(o3));
+      SET_CLASS_ENTRY(t.m_e[2], gCanimMoveClassName, 10, VtableOf(o2));
+      SET_CLASS_ENTRY(t.m_e[3], gCanimMoveCameraClassName, 16, VtableOf(o4));
+      SET_CLASS_ENTRY(t.m_e[4], gCobjetClassName, 7, VtableOf(o5));
+      SET_CLASS_ENTRY(t.m_e[5], gCobjetHudClassName, 10, VtableOf(o6));
+      SET_CLASS_ENTRY(t.m_e[6], gCobjetCameraMotionClassName, 19, VtableOf(o7));
+      SET_CLASS_ENTRY(t.m_e[7], gCobjetMotoHumainClassName, 17, VtableOf(o8));
+      SET_CLASS_ENTRY(t.m_e[8], gCobjetVFontsClassName, 13, VtableOf(o9));
+      SET_CLASS_ENTRY(t.m_e[9], gCobjet2dVFontsClassName, 15, VtableOf(o10));
       SET_CLASS_ENTRY(t.m_e[10], gCobjetLightMotionClassName, 18,
-                      COBJET_VTABLE(o11));
+                      VtableOf(o11));
       cls = t;
     }
     delete o1;
@@ -260,12 +228,7 @@ int RaceSlots::Load() {
     delete o7;
     delete o8;
     delete o9;
-    // through its own vtable, at 8 (its base's, not modelled: cobjet.h)
-    if (o10) {
-      VtEntry *vt = (VtEntry *)o10->m_vtable;
-
-      ((void (*)(void *, int))vt[1].m_func)((char *)o10 + vt[1].m_delta, 3);
-    }
+    delete o10;
     delete o11;
   }
   {
@@ -323,7 +286,7 @@ int RaceSlots::Start() {
     s = g->m_world->m_blockCount << 3;
   }
   {
-    int t = TrackMemSize(e);
+    int t = e->Size();
     t = t * 281 / 256;
     printf(gMemUsedFormat,
            (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
@@ -947,21 +910,6 @@ void TrackRecordsDraw(int a) {
   }
 }
 
-/* The race's slots owner constructed once (the file's static initializer): its
- * base's vtable, its fields, its own vtable. */
-void RaceSlotsStaticInit(void) {
-  if (++gRaceSlotsUsers == 1) {
-    ModuleSlotsOwner *g = (ModuleSlotsOwner *)&gRaceSlots;
-
-    g->m_vtable = (VtEntry *)&gModuleSlotsOwnerVtable;
-    gRaceSlots = 0;
-    D_800CB2DC = 0;
-    D_800CB2E0 = 0;
-    D_800CB2E4 = 0;
-    g->m_vtable = (VtEntry *)&gRaceSlotsVtable;
-  }
-}
-
 // The scale's start: its size times 281/256, doubled
 static inline int Base29(TrackMemBudget *o) {
   return o->m_28[o->m_38] * 281 / 256 * 2;
@@ -982,79 +930,33 @@ static inline int Len29(TrackMemBudget *o) {
   return (k ? t * 2 : t) + b;
 }
 
+/* Inline, after their callers: GCC writes them at the file's end, newest
+ * first, before the slots owner's methods and the class table's destructors
+ * (docs/decomp.md, "The order at the end of a file"). */
+inline int TrackMemBudget::Size() { return Len29(this); }
+
 /* x placed on the scale, in steps of y. */
-int TrackMemScale(TrackMemBudget *o, int x, int y, int z) {
-  int b = Base29(o);
+inline int TrackMemBudget::Scale(int x, int y, int z) {
+  int b = Base29(this);
 
   x -= b;
-  return x / z * y / ((Len29(o) - b) / z + 1);
+  return x / z * y / ((Len29(this) - b) / z + 1);
 }
 
-int TrackMemSize(TrackMemBudget *o) { return Len29(o); }
-
-int ModuleSlotsOwner::End() { return 1; }
-
-int ModuleSlotsOwner::Stop() { return 1; }
-
-int ModuleSlotsOwner::Start() { return 1; }
-
-int ModuleSlotsOwner::Load() { return 1; }
-
-void CobjetVFontsDelete(CobjetVFonts *o, int f) {
-  COBJET_VTABLE(o) = (VtEntry *)gCobjetVFontsVtable;
-  CobjetDelete(o, f);
-}
-
-void CobjetHudDelete(CobjetHud *o, int f) { CobjetDelete(o, f); }
-
-void Cobjet2dVFontsDelete(Cobjet2dVFonts *o, int f) {
-  o->m_vtable = &gCNamedVtable;
-  o->m_flags &= ~0x7FF;
-  CNameDtor29(o, f);
-}
-
-void CNamedDelete(Cobjet2dVFonts *o, int f) {
-  o->m_vtable = &gCNamedVtable;
-  o->m_flags &= ~0x7FF;
-  CNameDtor29(o, f);
-}
-
-/* The file's vtables, its last data (0x800C6488): the race's slots owner's
- * (gRaceSlots: the modules runner calls entry 1 before it adds the race's
- * modules, the level loaded; 2 once they're added; 3 before they're removed; 4
- * after) and its base's (each returns 1), the class table's texts' and HUD
- * objects' (chunk_28 makes them) and the base of Cobjet2dVFonts'. chunk_28's
- * classes' vtables end this file: 28 and 29 are one file. */
+/* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):
+ * Mr3LevelFileName's buffer, four words, then the race's slots owner, which
+ * the file's static initializer builds under its sentry (on 8). The file is
+ * built with -fconserve-space (the Makefile), so each is a common symbol, and
+ * GCC writes the commons in the order they're first declared; maspsx_plus
+ * writes them in the reverse of that (as the sentry before its object). The
+ * first four are declared in headers before this file's code (module.h's
+ * gRaceArgs), so they're defined under names of their own (their first
+ * declarations), last word first. */
 extern "C" {
-// clang-format off
-VtEntry gRaceSlotsVtable_def[5] __asm__("_vt.9RaceSlots") = {
-    VT_NONE, VT_FUNC(&RaceSlots::Load), VT_FUNC(&RaceSlots::Start), VT_FUNC(&RaceSlots::Stop), VT_FUNC(&RaceSlots::End),
-};
-VtEntry gModuleSlotsOwnerVtable_def[5] __asm__("_vt.16ModuleSlotsOwner") = {
-    VT_NONE, VT_FUNC(&ModuleSlotsOwner::Load), VT_FUNC(&ModuleSlotsOwner::Start), VT_FUNC(&ModuleSlotsOwner::Stop), VT_FUNC(&ModuleSlotsOwner::End),
-};
-VtEntry gCobjetVFontsVtable_def[2] __asm__("_vt.12CobjetVFonts") = {VT_NONE, VT_FUNC(CobjetVFontsDelete)};
-VtEntry gCobjetHudVtable_def[2] __asm__("_vt.9CobjetHud") = {VT_NONE, VT_FUNC(CobjetHudDelete)};
-VtEntry gCobjet2dVFontsVtable_def[2] __asm__("_vt.14Cobjet2dVFonts") = {VT_NONE, VT_FUNC(Cobjet2dVFontsDelete)};
-VtEntry gCNamedVtable_def[2] __asm__("gCNamedVtable") = {VT_NONE, VT_FUNC(CNamedDelete)};
-// clang-format on
-}
-
-/* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"), under
- * names of their own so the order is theirs: Mr3LevelFileName's buffer, four
- * words, then RaceSlotsStaticInit's (the file's static initializer) users count
- * and the 0x18-byte object it builds, on 8 (the names of its other words are
- * second names). */
-extern "C" {
-char gLevelFileName_def[0x100] asm("gLevelFileName");
-int gRaceArgs_def asm("gRaceArgs");
-int gRaceArgsMode_def asm("gRaceArgsMode");
-int gRaceArgsLaps_def asm("gRaceArgsLaps");
 int gRaceArgsKind_def asm("gRaceArgsKind");
-int gRaceSlotsUsers_def asm("gRaceSlotsUsers");
-int gRaceSlots_def[6] asm("gRaceSlots");
+int gRaceArgsLaps_def asm("gRaceArgsLaps");
+int gRaceArgsMode_def asm("gRaceArgsMode");
+int gRaceArgs_def asm("gRaceArgs");
+char gLevelFileName_def[0x100] asm("gLevelFileName");
 }
-__asm__(".globl D_800CB2DC, D_800CB2E0, D_800CB2E4");
-SECOND_NAME("D_800CB2DC", "gRaceSlots + 4");
-SECOND_NAME("D_800CB2E0", "gRaceSlots + 8");
-SECOND_NAME("D_800CB2E4", "gRaceSlots + 0xC");
+RaceSlots gRaceSlots;

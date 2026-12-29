@@ -284,7 +284,7 @@ int ModuleRunner::RunMessages() {
 
         if (l) {
           if (made == m_slots.m_count) {
-            if (l->VirtualLoad()) {
+            if (l->Load()) {
               made = 0;
               pass = 0;
               for (; pass < 5; pass++) {
@@ -309,13 +309,16 @@ int ModuleRunner::RunMessages() {
               }
               do {
                 if (made == m_slots.m_count) {
+                  // Start, through its vtable entry by hand: as a virtual
+                  // call (q->Start(), with or without the loops) GCC swaps
+                  // the object's and the adjustment's registers (a0/a1)
                   ModuleSlotsOwner *q;
                   VtEntry *e;
 
                   do {
                     do {
                       q = m_slots.m_owner;
-                      e = &q->m_vtable[2];
+                      e = &((VtEntry *)VtableOf(q))[2];
                     } while (0);
                   } while (0);
                   e->m_func((char *)q + e->m_delta);
@@ -326,14 +329,14 @@ int ModuleRunner::RunMessages() {
               } while (0);
             }
           } else if (gone == m_slots.m_count) {
-            if (l->VirtualStop()) {
+            if (l->Stop()) {
               for (i = 0; i < m_slots.m_count; i++) {
                 ((CModule *)m_slots.m_modules[i])->ClearDisplay();
                 ((CModule *)m_slots.m_modules[i])->Stop();
                 Remove((CModule *)m_slots.m_modules[i]);
               }
               gone = 0;
-              m_slots.m_owner->VirtualEnd();
+              m_slots.m_owner->End();
               SetSlots(0);
             }
           }

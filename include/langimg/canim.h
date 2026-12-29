@@ -245,14 +245,16 @@ public:
   virtual void Start(int duration, int dir, int snap, int late);
 };
 
+// An animation's vtable, as the class tables take it from a made one (the
+// level's animations are made with it; modulemenu.cpp sets CanimMove's): GCC's
+// hidden pointer, the word after CanimBase's data. Not a member: CanimBase's
+// inline members are written out in its key function's file (canim.cpp)
+inline void *&VtableOf(CanimBase *o) { return *(void **)(&o->m_endKey + 1); }
+
 // What gCobjetAnims points to
 struct CanimTable {
   CanimBase **m_items;
 };
-
-// The vtable pointer (at 0x34), read as data (the class table's): GCC's
-// hidden field, which C++ has no name for
-#define CANIM_VTABLE(o) (*(int **)((char *)(o) + 0x34))
 
 extern "C" {
 // The clocks an animation runs on (CanimBits::m_clock), set each frame, and

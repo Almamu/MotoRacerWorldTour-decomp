@@ -29,7 +29,6 @@
 #include "langimg/skidmark.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
-#include "langimg/vtable.h"
 #include "langimg/world.h"
 #include "match.h"
 
@@ -380,14 +379,6 @@ int CModuleMr3::Attach(int f) {
  * Then a word the old chunk_28 reads, the skid marks and the race module
  * (gRace, mr3.h), which most of the game reads. */
 extern "C" {
-// CobjetEnvMap's vtable and CobjetVFonts' copy, which end CModuleMenu's file
-// after its vtable: hand tables until both classes are GCC's (modulemenu.cpp,
-// whose functions they name); here, as GCC writes CModuleMenu's vtable at the
-// end of that file's data
-void CobjetEnvMapDelete(Cobjet *o, int f);
-void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f);
-VtEntry gCobjetEnvMapVtable[2] = {VT_NONE, VT_FUNC(CobjetEnvMapDelete)};
-VtEntry gCobjetVFontsVtableCopy[2] = {VT_NONE, VT_FUNC(CobjetVFontsDeleteCopy)};
 int gMenuPadHandlers[76] = {0};
 s8 D_800C5E08 = 0;
 s8 D_800C5E09 = 0;

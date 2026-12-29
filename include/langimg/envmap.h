@@ -6,7 +6,8 @@
 // as seen from a light. The scenes set its texture and light (chunk_18: the
 // page's light, the "LightMotion" object's position), the race the bikes' and
 // the cockpit's; an object's model can bring its own texture (chunk_02a's
-// CobjetModel). Plain names: no class is known.
+// CobjetModel). Plain names: no class is known for the map itself; the
+// scenes' object that carries it is CobjetEnvMap (the class table's name).
 
 #include "common.h"
 #include "langimg/matrix.h"
@@ -15,6 +16,17 @@
 #include "psyq.h"
 
 #ifdef __cplusplus
+#include "langimg/cobjet.h"
+
+// A menu scene's environment-mapped object (0x58 bytes, the class table's
+// "CobjetEnvMap", which CModuleMenu::Start makes): a Cobjet and a word of its
+// own. No virtual function of its own: GCC writes its vtable and destructor
+// in the file that makes it (modulemenu.cpp)
+class CobjetEnvMap : public Cobjet {
+public:
+  int m_54;
+};
+
 extern "C" {
 #endif
 
