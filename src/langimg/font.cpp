@@ -69,7 +69,7 @@ int Font::LineWidthKerned(char *s) {
             int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              s8 *kt = (s8 *)m_glyphs;
+              s8 *kt = m_kerns;
 
               w += kt[prev - m_first + m_count * i];
             }
@@ -153,7 +153,7 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
             int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              s8 *kt = (s8 *)m_glyphs;
+              s8 *kt = m_kerns;
 
               w += kt[prev - m_first + m_count * i];
             }
@@ -352,7 +352,7 @@ int Font::DrawKerned(char *t, int x, int y) {
           int base = ((f->m_count * f->m_count) & ~3) + 4;
 
           if (prev) {
-            s8 *kt = (s8 *)f->m_glyphs;
+            s8 *kt = f->m_kerns;
 
             do {
               cx += kt[prev - f->m_first + f->m_count * i];
@@ -868,9 +868,9 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
             int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              u8 *kt = (u8 *)m_glyphs;
+              s8 *kt = m_kerns;
 
-              cx += (s8)kt[prev - m_first + m_count * k];
+              cx += kt[prev - m_first + m_count * k];
             }
             g = (FontGlyph *)((u8 *)&m_glyphs[k] + base);
           } else {
