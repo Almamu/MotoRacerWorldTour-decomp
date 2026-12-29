@@ -10,9 +10,8 @@ loads them.
 
 This repository doesn't contain the disc or its files: you need your own
 copy for the tools below, and everything extracted from it stays out of git
-(`iso/` and `extracted/` are ignored). The matching decompilation does track
-the two executables' disassembly (code and data), from which it rebuilds
-them.
+(`iso/` and `extracted/` are ignored). The matching decompilation is
+source only, from which it rebuilds the two executables.
 
 ## Documentation
 
@@ -25,8 +24,9 @@ The game code (`LANGIMG.DAT`, C++, GCC 2.91.66) and the boot executable
 (`SCES_030.37`, C++, GCC 2.91.66) rebuild byte for byte from this repository
 alone: `make setup`, then `make`. With your copy of the game in `iso/`,
 `make disc` builds the whole disc image around them, identical to the
-original ([docs/disc.md](docs/disc.md#building-the-disc)). Almost all of
-the code is still assembly (`tools/chunks.py status` has the numbers).
+original ([docs/disc.md](docs/disc.md#building-the-disc)). Every
+function is C or C++, or assembly where the original was written in
+assembly (`tools/chunks.py status` has the numbers).
 
 ### Symbols
 
@@ -34,8 +34,9 @@ The build is the original byte for byte, so its symbols are the original's
 addresses, as a map or PDB file would give them for a game built today:
 
 - `build/<target>.sym` (`langimg`, `sces`): `<address> <name>` per line, in
-  address order, every function and variable (`make` writes it). Emulator
-  debuggers, Ghidra's `ImportSymbolsScript.py` and the like load such a list.
+  address order, every function and variable (`make` writes it), for an
+  emulator's debugger or any tool that reads a symbol list (Ghidra's
+  `ImportSymbolsScript.py` takes `name address`: `awk '{print $2, $1}'`).
 - `build/<target>.elf`: the linked executable with its full symbol table,
   for objdiff, `nm`, `objdump` or Ghidra's ELF loader.
 - `build/<target>.map`: ld's link map, each object's sections and symbols
@@ -48,11 +49,10 @@ addresses, as a map or PDB file would give them for a game built today:
 C++ names are GCC 2.9x's mangled ones (`Init__6Cobjet`; docs/decomp.md,
 "C++ names").
 
-> **Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.** The code
-> is split into chunks of about 8 KB, each a
-> [GitHub issue](https://github.com/Almamu/MotoRacerWorldTour-decomp/issues?q=is%3Aopen%20is%3Aissue%20label%3Adecomp-chunk)
-> listing its functions, which you claim by commenting. Every change has to
-> keep both executables byte-identical.
+> **Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.** What's
+> left is making the source read well (names, classes, headers): the
+> [`cleanup` issues](https://github.com/Almamu/MotoRacerWorldTour-decomp/issues?q=is%3Aopen%20is%3Aissue%20label%3Acleanup).
+> Every change has to keep both executables byte-identical.
 
 [`docs/decomp.md`](docs/decomp.md) has the compilers and the evidence for
 them, the chunks and the memory maps;

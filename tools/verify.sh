@@ -7,7 +7,7 @@
 # lines reporting something: 0), `make NON_MATCHING=1 build` (its errors: 0),
 # `tools/chunks.py check` and `tools/format.py --check`, then `make` again so
 # build/ ends with the matching build. `make sdk` needs Sony's libraries
-# (tools/fetch_psyq.sh); `make split` needs the game in extracted/.
+# (tools/fetch_psyq.sh).
 J=${J:-16}
 make clean >/dev/null 2>&1
 make -j"$J" 2>&1 | grep -E "rror|OK" | grep -v -e "-Werror"
