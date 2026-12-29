@@ -1022,16 +1022,11 @@ void SceneSoundVoice::Apply() {
 
   if (m_handle != -1) {
     SceneSoundVoiceDef *b = m_def;
-    // The original stores the mask three times as it builds it (1, 9, 0x89):
-    // through a volatile pointer, or GCC keeps the last store only. With the
-    // definition read where it's used, its load came after the mask's
-    volatile u16 *mask = &a.m_mask;
-
-    *mask = 1;
-    *mask = 1 | 8;
-    *mask = 1 | 8 | 0x80;
+    a.m_mask = 1;
     a.m_volume = m_volume;
+    a.m_mask |= 8;
     a.m_pitch = m_pitch;
+    a.m_mask |= 0x80;
     a.m_14 = b->m_3C << 12;
     a.m_18 = b->m_maxDist << 12;
     SndWorldSetParams(&gSndWorld, m_handle, &a);
