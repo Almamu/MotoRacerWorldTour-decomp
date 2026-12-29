@@ -841,15 +841,6 @@ void TrafficCar::Brake(int unused) {
   m_stepEnd = gTimerGameTime;
 }
 
-static inline RaceEntry *TrafficResetEntry(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 void Traffic::Reset(Race *r) {
   if (m_enabled) {
     int n, i, k;
@@ -877,7 +868,7 @@ void Traffic::Reset(Race *r) {
       RaceEntry **p = m_racers;
 
       do {
-        b = TrafficResetEntry(r, k++);
+        b = RaceGetEntry(r, k++);
         if (((u32)b->m_flags >> 6) & 1) {
           *p++ = b;
           i++;

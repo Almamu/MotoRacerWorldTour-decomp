@@ -274,26 +274,6 @@ static inline void Yaw41(MATRIX *m, MATRIX *r) {
   m->t[0] = 0;
 }
 
-// The cell at p, or none
-static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
-  CollFace *c = 0;
-  int k = g->FindFace(p, 0, 0);
-
-  if (k != -1) {
-    c = &g->m_faces[k];
-  }
-  return c;
-}
-
-// A state given a new cell (the old one kept) and position
-static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
-  CollFace *old = s->m_face;
-
-  s->m_face = c;
-  s->m_lastFace = (int)old;
-  VecCopyL(&s->m_pos, p);
-}
-
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
@@ -320,8 +300,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m_justPlaced = 0;
   p = m_pos;
   pos = &m_pos;
-  c = Cell41At(g, &p);
-  Push41(m_bodyColl, c, &p);
+  c = CollFaceAt(g, &p);
+  CollPosSet(m_bodyColl, c, &p);
   MatRotationSV(&r, (SVECTOR *)&m_rx);
   r.t[2] = 0;
   r.t[1] = 0;
@@ -334,33 +314,26 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Add41(&v, mt);
   VecAddToV(po, pos, &v);
   VecCopyL(&p, &out);
-  c = Cell41At(g, &p);
-  Push41(m_aheadColl, c, &p);
-  Push41(m_frontColl, c, &p);
+  c = CollFaceAt(g, &p);
+  CollPosSet(m_aheadColl, c, &p);
+  CollPosSet(m_frontColl, c, &p);
   VecSet(&w2, 0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);
   VecCopyL(&p, &out);
-  c = Cell41At(g, &p);
-  Push41(m_behindColl, c, &p);
-  Push41(m_rearColl, c, &p);
-}
-
-static inline void StCopy41(CollPos *d, CollPos *s) {
-  d->m_face = s->m_face;
-  d->m_lastFace = s->m_lastFace;
-  VecCopyL(&d->m_pos, &s->m_pos);
-  VecCopyL(&d->m_14, &s->m_14);
+  c = CollFaceAt(g, &p);
+  CollPosSet(m_behindColl, c, &p);
+  CollPosSet(m_rearColl, c, &p);
 }
 
 /* The states copied from s. */
 void MotoBase::CopyColl(MotoBase *s) {
-  StCopy41(m_bodyColl, s->m_bodyColl);
-  StCopy41(m_aheadColl, s->m_aheadColl);
-  StCopy41(m_behindColl, s->m_behindColl);
-  StCopy41(m_rearColl, s->m_rearColl);
-  StCopy41(m_frontColl, s->m_frontColl);
+  CollPosCopy(m_bodyColl, s->m_bodyColl);
+  CollPosCopy(m_aheadColl, s->m_aheadColl);
+  CollPosCopy(m_behindColl, s->m_behindColl);
+  CollPosCopy(m_rearColl, s->m_rearColl);
+  CollPosCopy(m_frontColl, s->m_frontColl);
 }
 
 int MotoBase::FrontSurface() {

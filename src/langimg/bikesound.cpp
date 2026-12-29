@@ -43,14 +43,6 @@ extern short gBikeSurfaceSoundsKind5[], gBikeSurfaceSoundsKind1[],
     gBikeSurfaceSounds[];
 }
 
-// A voice stopped, if there is one
-static inline void StopVoice46(int *v) {
-  if (*v != -1) {
-    SndWorldStop(&gSndWorld, *v);
-    *v = -1;
-  }
-}
-
 #define VCALL46(p, i)                                                          \
   (((void (*)(void *))(p)->m_vt[i].m_func)((char *)(p) + (p)->m_vt[i].m_delta))
 
@@ -138,7 +130,7 @@ void BikeSound::Update(RaceEntry *b) {
   none = -1;
   if (vol && k != none && !b->m_crashing) {
     if ((s8)m_lastSurface != g) {
-      StopVoice46(&m_voice);
+      SndWorldStopVoice(&m_voice);
     }
     if (m_voice == none) {
       int n = SndWorldPlay(&gSndWorldB, k, 0);
@@ -148,7 +140,7 @@ void BikeSound::Update(RaceEntry *b) {
     }
     SndWorldSetVolume(&gSndWorldB, m_voice, vol);
   } else {
-    StopVoice46(&m_voice);
+    SndWorldStopVoice(&m_voice);
   }
 }
 
@@ -172,10 +164,10 @@ void BikeSoundB::Reset() {
 
 void BikeSoundB::Stop() {
   BikeSound::Stop();
-  StopVoice46(&m_voices[0]);
-  StopVoice46(&m_voices[1]);
-  StopVoice46(&m_voices[2]);
-  StopVoice46(&m_voices[3]);
+  SndWorldStopVoice(&m_voices[0]);
+  SndWorldStopVoice(&m_voices[1]);
+  SndWorldStopVoice(&m_voices[2]);
+  SndWorldStopVoice(&m_voices[3]);
 }
 
 extern "C" {
@@ -295,8 +287,8 @@ void BikeSoundB::Update(RaceEntry *b) {
     pitch = lo;
   }
   if (!vol) {
-    StopVoice46(&m_voices[1]);
-    StopVoice46(&m_voices[2]);
+    SndWorldStopVoice(&m_voices[1]);
+    SndWorldStopVoice(&m_voices[2]);
   } else {
     int now;
 
@@ -361,7 +353,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     int id = *(short *)((surf << 1) + (int)&gBikeSoundBSurfaceSounds);
 
     if ((s8)m_lastSurface != surf) {
-      StopVoice46(&m_voices[3]);
+      SndWorldStopVoice(&m_voices[3]);
       if (id == 0x55) {
         int h = SndWorldPlay(&gSndWorld, 0x63, 0);
 
@@ -377,7 +369,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     }
     SndWorldSetVolumePitch(&gSndWorld, m_voices[3], vol, pitch);
   } else {
-    StopVoice46(&m_voices[3]);
+    SndWorldStopVoice(&m_voices[3]);
   }
 }
 
@@ -408,11 +400,11 @@ void BikeSoundA::Reset() {
 
 void BikeSoundA::Stop() {
   BikeSound::Stop();
-  StopVoice46(&m_voices[0]);
-  StopVoice46(&m_voices[1]);
-  StopVoice46(&m_voices[2]);
-  StopVoice46(&m_voices[3]);
-  StopVoice46(&m_voices[4]);
+  SndWorldStopVoice(&m_voices[0]);
+  SndWorldStopVoice(&m_voices[1]);
+  SndWorldStopVoice(&m_voices[2]);
+  SndWorldStopVoice(&m_voices[3]);
+  SndWorldStopVoice(&m_voices[4]);
 }
 
 // A list of samples (with Set46, the layout of this file's gBikeSoundSets,
@@ -533,12 +525,12 @@ void BikeSoundA::Update(RaceEntry *b) {
     run = 1;
   }
   if (!eng) {
-    StopVoice46(&m_voices[1]);
+    SndWorldStopVoice(&m_voices[1]);
   } else {
     int pt;
 
     if (shift || !m_wasInAir) {
-      StopVoice46(&m_voices[1]);
+      SndWorldStopVoice(&m_voices[1]);
     }
     if (m_voices[1] == -1) {
       int smp;
@@ -600,7 +592,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     SndWorldSetPitch(&gSndWorld, m_voices[1], pt);
   }
   if (!skid) {
-    StopVoice46(&m_voices[3]);
+    SndWorldStopVoice(&m_voices[3]);
   } else if (m_voices[3] == -1) {
     int smp = Next46(&set->m_28, &m_sampleNext[5]);
     int h = SndWorldPlay(&gSndWorld, 0x53, 0);
@@ -612,7 +604,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     SndWorldRestart(&gSndWorld, m_voices[3]);
   }
   if (!run) {
-    StopVoice46(&m_voices[2]);
+    SndWorldStopVoice(&m_voices[2]);
   } else {
     if (m_voices[2] == -1) {
       int smp = Next46(&set->m_20, &m_sampleNext[4]);
@@ -633,7 +625,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     }
   }
   if (!idle) {
-    StopVoice46(&m_voices[0]);
+    SndWorldStopVoice(&m_voices[0]);
   } else if (m_voices[0] == -1) {
     int h = SndWorldPlay(&gSndWorld, 0x48, 0);
 
@@ -834,27 +826,6 @@ static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
 static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
 
-// A bump's strength (0x80: a hard one) as a volume
-static inline int Bump47(u8 h) {
-  int v = h << 1;
-
-  if (v >= 0) {
-    if (v < 0x100) {
-      return v;
-    }
-    return 0xFF;
-  }
-  return 0;
-}
-
-// A one-shot sound started at full volume
-static inline void Play47(SfxWorld *w, int id) {
-  int n = SndWorldPlay(w, id, 0);
-
-  SndWorldSetVolume(w, n, 0x7F);
-  SndWorldRestart(w, n);
-}
-
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
 void BikeSounds::Update(RaceEntry *b) {
@@ -918,16 +889,16 @@ void BikeSounds::Update(RaceEntry *b) {
   }
   if (b->m_horn) {
     if (gSfxHorn) {
-      Play47(&gSndWorld, 0x67);
+      SndWorldPlayOnce(&gSndWorld, 0x67);
     }
     b->m_horn = 0;
   }
   if (b->m_crashStart) {
-    Play47(&gSndWorld, 0x57);
+    SndWorldPlayOnce(&gSndWorld, 0x57);
   }
   if (m->m_wallHitVolume) {
     int h = m->m_wallHitVolume;
-    int g = Bump47(h);
+    int g = SndBumpVolume(h);
 
     if ((s8)m->m_wallHitVolume < 0) {
       SfxPlayRandom(g, 0x5E, -1, -1, -1, -1);

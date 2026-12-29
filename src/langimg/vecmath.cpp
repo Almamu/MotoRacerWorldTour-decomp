@@ -45,16 +45,6 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) asm("VecShrTo");
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecSubTo");
 }
 
-// The variable slot of an address, or 0
-static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
-  ScriptSlot *r = 0;
-
-  if (p >= v->m_values && p < v->m_values + v->m_count) {
-    r = &v->m_slots[p - v->m_values];
-  }
-  return r;
-}
-
 int ScriptEval(Script *s) {
   int vals[256];
   int n = 0;
@@ -67,14 +57,14 @@ int ScriptEval(Script *s) {
   for (i = 0; i < s->m_opCount; i++) {
     if (s->m_ops[i].m_op != 0 && s->m_ops[i].m_op != 18) {
       if (ents[n - 1].m_kind == 2) {
-        ScriptSlot *sl = Slot67Of(s->m_vars, (int *)ents[n - 1].m_value);
+        ScriptSlot *sl = ScriptSlotOf(s->m_vars, (int *)ents[n - 1].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
       if ((u32)(s->m_ops[i].m_op - 2) >= 2 && ents[n - 2].m_kind == 2) {
-        ScriptSlot *sl = Slot67Of(s->m_vars, (int *)ents[n - 2].m_value);
+        ScriptSlot *sl = ScriptSlotOf(s->m_vars, (int *)ents[n - 2].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
@@ -134,7 +124,7 @@ int ScriptEval(Script *s) {
           ents[0].m_value = x;
           break;
         }
-        sl = Slot67Of(s->m_vars, (int *)ents[0].m_value);
+        sl = ScriptSlotOf(s->m_vars, (int *)ents[0].m_value);
         if (sl) {
           sl->m_set = 1;
         }

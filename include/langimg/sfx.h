@@ -160,6 +160,35 @@ void SfxStaticFini(void);
 
 #ifdef __cplusplus
 }
+
+// The voice *v stopped, if there is one (then -1)
+inline void SndWorldStopVoice(int *v) {
+  if (*v != -1) {
+    SndWorldStop(&gSndWorld, *v);
+    *v = -1;
+  }
+}
+
+// Sound id started in w once, at full volume
+inline void SndWorldPlayOnce(SfxWorld *w, int id) {
+  int n = SndWorldPlay(w, id, 0);
+
+  SndWorldSetVolume(w, n, 0x7F);
+  SndWorldRestart(w, n);
+}
+
+// A bump's strength (0x80: a hard one) as a volume: twice it, at most 0xFF
+inline int SndBumpVolume(u8 h) {
+  int v = h << 1;
+
+  if (v >= 0) {
+    if (v < 0x100) {
+      return v;
+    }
+    return 0xFF;
+  }
+  return 0;
+}
 #endif
 
 #endif

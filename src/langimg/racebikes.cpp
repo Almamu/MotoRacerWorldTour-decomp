@@ -52,16 +52,6 @@ extern int gRaceSeed;
 void VecFromAngle(void *e, Vector3 *out, int shift);
 }
 
-// The run's bike k, or 0
-static inline RaceEntry *Bike38At(Race *r, int k) {
-  RaceEntry *b = 0;
-
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
-  return b;
-}
-
 void CModuleMr3::ResetBike(int k) {
   Race *r = m_race;
   RaceEntry *b = 0;
@@ -351,11 +341,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
 
     m_race->m_replayFlags &= ~4;
     r = m_race;
-    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
+    if (b == RaceGetEntry(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
         r = m_race;
-        if (r->m_mode != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
+        if (r->m_mode != 2 ||
+            RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
           MATRIX mt;

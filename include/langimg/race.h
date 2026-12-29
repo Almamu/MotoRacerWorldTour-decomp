@@ -640,7 +640,12 @@ int RaceKindOfType(int type);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {
-  return i < 0 ? 0 : &r->m_entries[i];
+  RaceEntry *e = 0;
+
+  if (i >= 0) {
+    e = &r->m_entries[i];
+  }
+  return e;
 }
 
 #endif

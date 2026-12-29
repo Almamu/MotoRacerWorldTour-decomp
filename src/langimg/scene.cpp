@@ -989,18 +989,6 @@ void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
 }
 
-static inline void ActionFind20(SceneBindings *t, const char *name,
-                                SceneAction **f) {
-  int j;
-
-  for (j = 0; j < t->m_actionCount; j++) {
-    if (!stricmp(t->m_actions[j].m_name, name)) {
-      *f = &t->m_actions[j];
-      break;
-    }
-  }
-}
-
 /* The group's cursor moved back to the previous menu that can be chosen (as its
  * mode says at the start); the old menu's handler called with 1, the new one's
  * with 0. Matched in group 3ai by porting chunk_19's WidgetList::FocusNext (the
@@ -1072,7 +1060,7 @@ void WidgetList::FocusPrev(Scene *s) {
 
     s->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
     f = 0;
-    ActionFind20(s->m_bindings, m_widgets[start]->m_name, &f);
+    Find19(s->m_bindings, m_widgets[start]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(s, 1, m_widgets[start]);
     }
@@ -1085,7 +1073,7 @@ void WidgetList::FocusPrev(Scene *s) {
     m_focus = cur;
     items = m_widgets;
     f = 0;
-    ActionFind20(s->m_bindings, items[cur]->m_name, &f);
+    Find19(s->m_bindings, items[cur]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(s, 0, m_widgets[m_focus]);
     }
@@ -1119,7 +1107,7 @@ void WidgetList::Show(ScenePage *s, int a, int b, int c, int d, int e) {
     if (o->m_action == 4) {
       SceneAction *f = 0;
 
-      ActionFind20(s->m_scene->m_bindings, ((WidgetStepper *)o)->m_fn, &f);
+      Find19(s->m_scene->m_bindings, ((WidgetStepper *)o)->m_fn, &f);
       if (f && f->m_fn) {
         f->m_fn(s->m_scene, 3, o);
       }
@@ -1231,16 +1219,6 @@ static inline int *VarFind20(ScriptVars *v, const char *name) {
   return p;
 }
 
-// The variable a value of the scene's variables is at
-static inline ScriptSlot *VarOf20(ScriptVars *v, int *p) {
-  ScriptSlot *r = 0;
-
-  if (p >= v->m_values && p < v->m_values + v->m_count) {
-    r = &v->m_slots[p - v->m_values];
-  }
-  return r;
-}
-
 // The scene's rules for event a: each whose condition holds sets an entry's
 // flags, picture or value, an object's fields, a variable, or starts a sequence
 void ScenePage::RunRules(int a) {
@@ -1340,7 +1318,7 @@ void ScenePage::RunRules(int a) {
         case 2: {
           int *p = VarFind20(&m_scene->m_vars, (char *)d->m_arg);
 
-          VarOf20(&m_scene->m_vars, p)->m_set = 1;
+          ScriptSlotOf(&m_scene->m_vars, p)->m_set = 1;
           *p = o->Selected();
           break;
         }
