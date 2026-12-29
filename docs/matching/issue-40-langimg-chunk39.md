@@ -23,7 +23,7 @@ One file, `src/langimg/chunk_39.cpp`, 0x8005F464-0x80061484.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, three
-small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
+small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 
 ## Notes
 

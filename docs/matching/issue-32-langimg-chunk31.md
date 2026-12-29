@@ -119,7 +119,7 @@ globals.
   (`pw`, `pv`, `px`), which the original keeps in saved registers; the
   first turn in an inline helper taking the translation's address from a
   pointer local; and the corner loop's counter and table pointer set at the
-  top (`i = 0; id = D_800C6724;`, `for (; i < 8; id++, i++)`), so the
+  top (`i = 0; id = gBoxCornerChannels;`, `for (; i < 8; id++, i++)`), so the
   pointer lives through the whole function as the original's `$s5`. What
   is left is two orders of independent instructions at the top and around
   the first call.
@@ -203,8 +203,8 @@ are further off.
 ## Wave 5 (group 3e)
 
 - **`RaceEntryBox` matches** (14 off before). Two changes: the corner
-  table declared a scalar (`extern short D_800C6724;`, `id =
-  &D_800C6724;`), so its address is one `la` into `$s5` as the
+  table declared a scalar (`extern short gBoxCornerChannels;`, `id =
+  &gBoxCornerChannels;`), so its address is one `la` into `$s5` as the
   original's, with `i = 0; id = ...;` moved after the first call (the
   prologue's order then came out right: 14 to 4); and the translation's
   address taken inside the first turn's inline, after its call, through

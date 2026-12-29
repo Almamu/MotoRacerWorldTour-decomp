@@ -390,9 +390,11 @@ struct CModuleMr3 : CModuleKeep {
 extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
-extern int D_800CB374, D_800CB3BC, D_800CB410;
-extern int D_800CB400; // a table of ints, declared small (racesetup.cpp)
-extern int D_800C6770[2];
+extern int D_800CB374, D_800CB3BC,
+    gMr3IntroSkipped; // gMr3IntroSkipped: a kind-4 replay's intro skipped (the
+                      // panels end)
+extern int gPicAspects; // the pictures' aspects (w / -h), declared small
+extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCamViewDistances;      // racecamera.cpp's
 extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // raceslots.cpp's
@@ -616,7 +618,7 @@ void Mr3DrawSlipstream(CModuleMr3 *o, int i);
 struct Display;
 void Mr3DrawCrouch(CModuleMr3 *o, struct Display *g, int i, int a);
 // A message on player i's feed for ms, with the image of its kind (0-4,
-// D_800C6804): the feed's line, or -1
+// gMr3MessageLines): the feed's line, or -1
 int Mr3Message(CModuleMr3 *o, char *s, int ms, u32 i, int kind, int colour,
                int d);
 // An entry's mode's name: "UNUSED", "NOTSTARTED", "RUNNING", "ARRIVED",

@@ -33,7 +33,7 @@ extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
 extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
-extern int D_800BC88C[]; // where m_flagPtrs[0] and [3] point
+extern int gGameFlagSpare[]; // where m_flagPtrs[0] and [3] point
 extern int gGameStateUsers[];
 }
 /* n bytes copied backwards. */
@@ -538,10 +538,10 @@ int GameStateRankOf(GameState *c, int x) {
 }
 
 void GameStateSetFlagPtrs(GameState *c) {
-  c->m_flagPtrs[0] = D_800BC88C;
+  c->m_flagPtrs[0] = gGameFlagSpare;
   c->m_flagPtrs[1] = &c->m_settings.m_flags[7];
   c->m_flagPtrs[2] = &c->m_settings.m_flags[5];
-  c->m_flagPtrs[3] = D_800BC88C;
+  c->m_flagPtrs[3] = gGameFlagSpare;
   c->m_flagPtrs[4] = &c->m_settings.m_flags[8];
   c->m_flagPtrs[5] = &c->m_settings.m_flags[2];
   c->m_flagPtrs[6] = &c->m_settings.m_flags[3];
@@ -1435,7 +1435,7 @@ short gTanTable_def[4096] asm("gTanTable") = {
  * 38, 58, 69-71) */
 void *gGameStatePtr_def asm("gGameStatePtr") = &gGameState;
 BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
-int D_800BC88C_def[3] asm("D_800BC88C") = {
+int gGameFlagSpare_def[3] asm("gGameFlagSpare") = {
     1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive_def[1] asm("gArchive"); // MR3.DAT
 int D_800D478C;                           // nothing reads it

@@ -130,9 +130,9 @@ struct HudContext {
 // The start's lights (gStartLights, 0x34 bytes; chunk_33 steps them, chunk_32
 // draws them): six lamps in two rows of three, lit one by one, then the go.
 // Their box's centre, corner and size; the images (off, then the lamps' by
-// their kinds), the lamps' kinds and levels; the step (0-11, each D_800C8BAC's
-// length), how far along it is (in 4096ths), when it started and how long it
-// is.
+// their kinds), the lamps' kinds and levels; the step (0-11, each
+// gStartLightSteps's length), how far along it is (in 4096ths), when it started
+// and how long it is.
 struct StartLights {
   short m_x, m_y;       // the centre
   short m_left, m_top;  // 0x04

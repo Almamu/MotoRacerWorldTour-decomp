@@ -7,7 +7,7 @@
 // the button sequences (the tricks' combinations, D_800C6FD8) follow.
 // RaceEntryControls hands them to the bike each frame; the replay records them
 // (replay.h's ReplayControls is the same bytes as the recorder reads them). The
-// handlers (pad2.h's H tables: the chunk's D_800C6AF8 to D_800C6F20, the
+// handlers (pad2.h's H tables: the chunk's gPadConfig0 to gPadConfig7, the
 // players' at gMr3PadHandlers) get the pad layer's event (pad2.h's Ev: its
 // value first, 0xFF pressed, 0 let go, or the axis' value), the race module and
 // the player's index. Plain names: no class is known.
@@ -77,7 +77,7 @@ struct BikeControls {
 // its id (a pointer to the player's index), its handler for the pad's type,
 // then the digital buttons' 15, and the analog pad's 16 buttons, 4 axes and its
 // any-change handler. gPadConfigs points to the eight configurations
-// (D_800C6AF8 to D_800C6F20); RaceApplyOptions copies the chosen ones' halves
+// (gPadConfig0 to gPadConfig7); RaceApplyOptions copies the chosen ones' halves
 // into the players' tables (gMr3PadHandlers, which the race module polls, and
 // D_800C7254)
 struct PadDigitalHandlers {
@@ -95,8 +95,8 @@ struct PadHandlers {
 extern PadHandlers
     *gPadConfigs; // the configurations (an array, read by byte offsets)
 // The players' tables' halves (each table's defined in parts, chunk_38's data)
-extern PadDigitalHandlers D_800C71C4, D_800C725C;
-extern PadAnalogHandlers D_800C7200, D_800C7298;
+extern PadDigitalHandlers gP1DigitalHandlers, gP2DigitalHandlers;
+extern PadAnalogHandlers gP1AnalogHandlers, gP2AnalogHandlers;
 // The game's options into the players' pad handlers (their configurations) and
 // vibration, and the ports polled (one or two players)
 void RaceApplyOptions(void);

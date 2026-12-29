@@ -329,7 +329,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
 
     D_800CB3BC = 0;
     gReplayCaptionEntry = -1;
-    D_800CB410 = 0;
+    gMr3IntroSkipped = 0;
     if (o->m_race->m_mode == 2) {
       ReplayPathClearWritten(&gReplayPathPlayedSmall);
     }
@@ -628,7 +628,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     }
     RacePanelSetup(gRacePanel, o);
     for (i = 1; i >= 0; i--) {
-      D_800C6770[i] = -1;
+      gSlipstreamFrame[i] = -1;
       if (gRaceGap) {
         RaceGapClear((RaceGap *)gRaceGap, i);
       }
@@ -1053,7 +1053,7 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
         &DisplayTableGetDisplay(&gDisplayTable, o->m_display)->m_screens,
         o->m_hudScreen[k]);
     o->m_picTo.vz =
-        (o->m_picTo.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))) >> 12;
+        (o->m_picTo.pad * *(int *)((u8 *)&gPicAspects + (i << 2))) >> 12;
     if (o->m_race->m_mode == 2) {
       o->m_picTo.vx = t->m_innerW >> 3;
     } else {

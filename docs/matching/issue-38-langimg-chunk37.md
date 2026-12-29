@@ -35,11 +35,11 @@ global (`gMr3StaticUsers`).
 ## Notes
 
 - **The tables declared small.** `Mr3StoreEntryOrder` stores through
-  `gGameEntryOrder` and `Mr3ShowPlace` reads `D_800CB400` by index, the
+  `gGameEntryOrder` and `Mr3ShowPlace` reads `gPicAspects` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
-  `(&gGameEntryOrder)[n++]` matched, and `D_800CB400` only by bytes, after the
-  other factor: `o->m_3C4.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))`.
+  `(&gGameEntryOrder)[n++]` matched, and `gPicAspects` only by bytes, after the
+  other factor: `o->m_3C4.pad * *(int *)((u8 *)&gPicAspects + (i << 2))`.
 - **The counts through an inline function.** `Mr3StoreEntryOrder` counts the
   bikes of kind 1, then of kind 2, with chunk_33's loop; each count is
   copied out of the same register. As an inline function taking the run
@@ -124,7 +124,7 @@ global (`gMr3StaticUsers`).
   Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).
 - `Mr3PlacesLayout` written and parked (165 off): the display's layout from
-  the font's text sizes and the mode, the cameras' `D_800CB400` factors,
+  the font's text sizes and the mode, the cameras' `gPicAspects` factors,
   and the cameras' fonts and texts. Left: the original keeps the first
   loop's counter in a saved register shared with the second loop, and
   reloads the text's height in another order.

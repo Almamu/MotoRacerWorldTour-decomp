@@ -140,7 +140,7 @@ changed.
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
     chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
-    had one snag: chunk_38 read `D_800CB410` with lui, chunk_39 with $gp
+    had one snag: chunk_38 read `gMr3IntroSkipped` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
     with lui until it knew its size, so it must have learned this one's
     between the two parts (a definition there, `.comm` or `.lcomm`?).
@@ -182,7 +182,7 @@ changed.
     chunk_55's and chunk_56's data, among words chunk_57 and chunk_58 read:
     another file's, not chunk_36's (whose code comes before chunk_37's, and
     its data would too). From 0x800C89F4 the race panel's words (chunk_56
-    reads `gRacePanel` and `D_800C89F8` with $gp), chunk_57's colours, these
+    reads `gRacePanel` and `gHudUnits` with $gp), chunk_57's colours, these
     two and chunk_58's `gDashboardDef` come before chunk_56's strings, and
     chunk_57's and chunk_58's data follow chunk_56's. They aren't one file:
     the jump tables in `.rodata` show chunk_56 and chunk_57 apart
@@ -295,7 +295,7 @@ changed.
 | #1229 | chunk_24, the game menu's file (0x800C4F70-0x800C56B0: 22 strings read once as literals, the rest named, both vtables and `gGameMenuPadHandlers`) |
 | #1231 | chunk_65 with the old chunk_66 (0x800C8D44-0x800C8D98: the colours and `gRndSplitLength` too) |
 | #1233 | chunk_38 with the old chunk_39 and chunk_40 (0x800C6AE0-0x800C75F4: chunk_27's `gMr3PadHandlers`, the picks' and tricks' tables, the trick names and their table) |
-| #1240 | chunk_01 (`"Null handle"`), 02 (`gFarScaledObjects`), 02d (the four Cobjet vtables), 03 (`gBlinkTime`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`D_800C6804`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`gStandPage`, `"%d"`) |
+| #1240 | chunk_01 (`"Null handle"`), 02 (`gFarScaledObjects`), 02d (the four Cobjet vtables), 03 (`gBlinkTime`), 14 (`D_800C4D5C`, CobjetMotoHumain's vtable), 17 (`gCockpitBlink`), 33 (`gMr3MessageLines`), 36c (its strings and tables, 0x800C690C-0x800C6AB8), 37 (its colours), 38 (its tail, 0x800C75F4-0x800C7764, with the vtables of 41-44), 58 (the texts' pointer and the language names), 59 (`gModels`), 68 (`gStandPage`, `"%d"`) |
 | #1242 | chunk_51 (the animations' data and vtables, 0x800C873C, and the display's tail: 0x800C873C-0x800C88FC), 56 (0x800C89F4-0x800C8AB0, with `gSignImages`/`D_800C8A74` and `gDashboardDef`), 68 (0x800C8DBC-0x800C92B0: the loose words, `_ramsize`, the layouts), 69 (0x800C9330-0x800C94D0: the cheats, the bindings' pointers), 70 (0x800C9BF8-0x800C9CD8: the card pages' words and messages), 71 (0x800C9CD8-0x800C9F14), 72 (0x800C9F14-0x800C9F38) |
 | #1245 | chunk_26 (0x800C56B0-0x800C5804, 0x800C5868-0x800C5994: chunk_27's tables, the scene names), 27 (0x800C5A80-0x800C5E0C: CModuleMenu's vtable, the zero table), 27b (`gRace`), 28 (0x800C5E18-0x800C6444: CModuleMr3's vtable, the class names, the screens' layouts), 29 (its vtables), 30 (0x800C6518-0x800C66EC), 31 (0x800C66EC-0x800C675C), 32 (its colours and word), 33 (0x800C6770-0x800C67CC) |
 
@@ -410,7 +410,7 @@ chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' 
 declares first, the users counts, `gBikeSounds`, then `gSfxBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
-nothing reads, `D_800CBF1C`, then `D_800CBF20`), the HUD's file (`hud.cpp`, the old
+nothing reads, `D_800CBF1C`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
 chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 0x800CB478-0x800CB5D0, `gHud`, `gHudTexts` on 8, its `m_items` read as
 `gHudTextItems`, `gHudSpriteUsers`, `gHudSprites` on 8, `gHudUsers`),
@@ -435,7 +435,7 @@ chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `D_800CB3BC`, the users
 count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (the users count of
-`Mr3SetupStaticInit`, the 0x30-byte object it constructs, `D_800CB400`'s two scales,
+`Mr3SetupStaticInit`, the 0x30-byte object it constructs, `gPicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.
 
@@ -536,7 +536,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   file's in its order: the rumble's (`gRumblePatterns`; `gRumble*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
-  tables, `gGameStatePtr`, `gBootInfo`, `D_800BC88C`; `gArchive`, the users
+  tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the users
   count `gGameStateUsers`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the

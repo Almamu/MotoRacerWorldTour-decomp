@@ -1176,7 +1176,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 // The steps' lengths (12), declared with one so they're reached through $gp.
 // An array: StartLightsInit's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
-extern short D_800C8BAC[1];
+extern short gStartLightSteps[1];
 extern int gHudContext_58 asm("gHudContext");
 extern int gHudContextEntry;
 extern int gHudContextScreen_58 asm("gHudContextScreen");
@@ -1447,7 +1447,7 @@ void StartLightsInit(StartLights *c, int b) {
   c->m_img[2] = (VrmTexture *)gVrmTable[161];
   c->m_w = 150;
   c->m_h = 50;
-  c->m_len = D_800C8BAC[0];
+  c->m_len = gStartLightSteps[0];
   c->m_start = b;
   c->m_step = 0;
 }
@@ -1488,7 +1488,7 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
       c->m_step = 11;
     }
     {
-      short *q = D_800C8BAC + c->m_step;
+      short *q = gStartLightSteps + c->m_step;
 
       c->m_len = *q;
     }
@@ -2058,7 +2058,7 @@ int D_800C8B74_tab[7] __asm__("D_800C8B74") = {
     0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
 int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0,  0xC0, 0xC0, 0xC0,
                                                0x8C, 0x0,  0x0};
-short D_800C8BAC_tab[12] __asm__("D_800C8BAC") = {
+short gStartLightSteps_tab[12] __asm__("gStartLightSteps") = {
     250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)
 u32 gTrackBoxColours_tab[18] __asm__("gTrackBoxColours") = {

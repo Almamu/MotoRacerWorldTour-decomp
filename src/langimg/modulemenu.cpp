@@ -48,9 +48,11 @@ extern "C" void *gCardSlotsPtr asm("gCardSlots");
 extern "C" {
 // This file's data, declared before its definitions below
 extern int gWorldPicIds, gWorldPic2Ids, gWorldMaskIds,
-    gWorldMask2Ids;                            // declared small: one la each
-extern TrackClassTable D_800C5BA0, D_800C5BAC; // the setup banks by class
-extern int D_800C56B0, D_800C56CC;
+    gWorldMask2Ids; // declared small: one la each
+// By the track's class: the menus' n_motos variable, and the bikes' setup bank
+// the setups by track are copied from (as menupages' gSetupBankByClass)
+extern TrackClassTable gNMotosByClass, gTrackSetupBankByClass;
+extern int gCardIconClut, gCardIconFrame;
 extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868;
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
@@ -77,11 +79,11 @@ extern int gGameShowRecords_arr[2] __asm__("gGameShowRecords");
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
  * chunk's strings (26/27 interleave: one file) */
-int D_800C56B0_def[7] __asm__("D_800C56B0") = {
+int gCardIconClut_def[7] __asm__("gCardIconClut") = {
     0x36957BBC, 0x49265E2F, 0x0FBC2483, 0x73384D47,
     0x55CB6271, 0x2D070A9C, 0x7FFF25D5};
 // clang-format off
-int D_800C56CC_def[72] __asm__("D_800C56CC") = {
+int gCardIconFrame_def[72] __asm__("gCardIconFrame") = {
     0x6987DDDD, 0xDDDD7896, 0x333380DD, 0xDD086333, 0x3333320D, 0xD0233323,
     0x3551518D, 0xD81555D8, 0x45454537, 0x73533453, 0x45454538, 0x84151453,
     0x45454539, 0x99533453, 0x44444436, 0x644B3443, 0x33333336, 0x63333333,
@@ -375,10 +377,10 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   dbg = gSettingsRestartMenu != 0;
   if (o->m_fresh) {
     o->m_cardIcon.m_frames = 1;
-    o->m_cardIcon.m_clut = (CardClut *)&D_800C56B0;
-    o->m_cardIcon.m_frame[0] = (CardFrame *)&D_800C56CC;
-    o->m_cardIcon.m_frame[1] = (CardFrame *)&D_800C56CC;
-    o->m_cardIcon.m_frame[2] = (CardFrame *)&D_800C56CC;
+    o->m_cardIcon.m_clut = (CardClut *)&gCardIconClut;
+    o->m_cardIcon.m_frame[0] = (CardFrame *)&gCardIconFrame;
+    o->m_cardIcon.m_frame[1] = (CardFrame *)&gCardIconFrame;
+    o->m_cardIcon.m_frame[2] = (CardFrame *)&gCardIconFrame;
     CardSetup(&o->m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
@@ -493,7 +495,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   SceneInit(o->m_scene, (SceneKeys *)o->m_padHandlers, gMenuBindings,
             &gGameSettingsSmall, 0x154, 1);
   MenuVars *q = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
-  TrackClassTable t = D_800C5BA0;
+  TrackClassTable t = gNMotosByClass;
   {
     int *pt = (int *)&t;
     int k;
@@ -557,7 +559,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     }
     goto done;
   } else {
-    TrackClassTable u = D_800C5BAC;
+    TrackClassTable u = gTrackSetupBankByClass;
     int *pu;
     int i, j;
     // The track loop's counter in $a1 and the entries' offset in $a2, as the
@@ -880,8 +882,8 @@ int gWorldMask2Ids_def[18] __asm__("gWorldMask2Ids") = {
     123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
 };
 // clang-format on
-TrackClassTable D_800C5BA0 = {{1, 1, 0}};
-TrackClassTable D_800C5BAC = {{2, 1, 0}};
+TrackClassTable gNMotosByClass = {{1, 1, 0}};
+TrackClassTable gTrackSetupBankByClass = {{2, 1, 0}};
 char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";

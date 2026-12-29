@@ -28,7 +28,7 @@ extern "C" HudContext gHudContext;
 
 extern "C" {
 extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
-extern int *D_800C89F8;
+extern int *gHudUnits;
 
 /* The start of the file's .data (0x800C89F4), before its strings: the race
  * panel's words (this file reads the first two with $gp), chunk_57's
@@ -36,7 +36,7 @@ extern int *D_800C89F8;
  * interleave (chunk_57's data is at 0x800C8B44 too, chunk_58's at
  * 0x800C8B58), one file? */
 RacePanel *gRacePanel = 0;
-int *D_800C89F8 = 0;
+int *gHudUnits = 0;
 void *gRaceGap = 0;
 void *gTrickMsg = 0;
 // clang-format off
@@ -797,8 +797,8 @@ void RaceFontsInit(void) {
 
 void RacePanelSetUnits(int i) {
   gSpeedUnits = i;
-  gRacePanel->m_units[0] = *(int *)((u8 *)D_800C89F8 + (i << 2) + 8);
-  gRacePanel->m_units[1] = *(int *)((u8 *)D_800C89F8 + (i << 2) + 8);
+  gRacePanel->m_units[0] = *(int *)((u8 *)gHudUnits + (i << 2) + 8);
+  gRacePanel->m_units[1] = *(int *)((u8 *)gHudUnits + (i << 2) + 8);
 }
 
 // A rectangle's four values set, as setRECT does

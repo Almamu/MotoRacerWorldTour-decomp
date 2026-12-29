@@ -954,7 +954,7 @@ extern int gGameSettingsSmall asm(
 extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
     gDemoReplays, gDbTexts;
 extern int *gTrackTypes_ asm("gTrackTypes"); // also read here as a pointer
-extern int D_800C8DC0, D_800CBF20;
+extern int D_800C8DC0, gCardPagesDisplay;
 int GameSetup(void);
 
 void MenuSrDisp(Scene *m);
@@ -1364,9 +1364,9 @@ int GameSetup(void) {
         DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
     gGameDemo = 0;
     gGameBonus = -1;
-    D_800CBF20 = t;
-    r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &D_800CBF20,
-                         7) != 0;
+    gCardPagesDisplay = t;
+    r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
+                         &gCardPagesDisplay, 7) != 0;
   }
   return r;
 }
@@ -1472,7 +1472,7 @@ extern "C" {
 
 extern short gSndPreviewVolume;
 extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
-extern int D_800CBF20;
+extern int gCardPagesDisplay;
 extern char *gDbFileName;
 char *DbFileName(void);
 extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
@@ -1480,7 +1480,7 @@ extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
-int D_800CBF20;
+int gCardPagesDisplay;
 
 int DbLoad(void);
 extern int gSndPreviewStopTime;

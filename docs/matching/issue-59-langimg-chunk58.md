@@ -225,13 +225,13 @@ and `free` declarations went (`psyq.h` has them).
   stored first, ended in the same `sh $v0, 2($s0)` as the first arm, which
   jump cross-jumped (201 instructions). Left: the table's address and the
   length loaded through it in each other's registers (`$a0`/`$v1`;
-  `*(&D_800C8BAC + i)`, an index local, a pointer local and casts don't
+  `*(&gStartLightSteps + i)`, an index local, a pointer local and casts don't
   move them) and case 10's 0x1000.
 
 ## Group 5n
 
 - `StartLightsUpdate` matches, from 7 off. The step's length read through a
-  pointer to it (`short *q = &D_800C8BAC + c->m_24; c->m_30 = *q;`):
+  pointer to it (`short *q = &gStartLightSteps + c->m_24; c->m_30 = *q;`):
   indexing the table puts its address in `$a0` and the length in `$v1`,
   the original's the other way round. Case 10's `0x1000` shares the
   result's register in the original (`addiu $a0, $zero, 0x1000`, `subu
@@ -323,20 +323,20 @@ and `free` declarations went (`psyq.h` has them).
 - `StartLightsInit` matched (9 off). The original's order is the source's
   with the three image words first (`m_0C`, `m_10`, `m_14`, then the two
   shorts, the step, `b`, `m_24`: 4 aligned, a `nop` short) once
-  `D_800C8BAC` is read as an array element: as a scalar, GCC's alias
+  `gStartLightSteps` is read as an array element: as a scalar, GCC's alias
   check takes a scalar at a fixed address for one no store into the
   struct `c` can reach (`fixed_scalar_and_varying_struct_p`), so its
   `lh` and the stores around it were scheduled freely (`b`'s store moved
   above it). Read through `extern short D_800C8BACa[1]
-  asm("D_800C8BAC");` (two bytes, so still through `$gp`) it stays
+  asm("gStartLightSteps");` (two bytes, so still through `$gp`) it stays
   between the stores as in the original: 0.
 
 ## Group 5ab: workarounds in matched functions
 
 - `StartLightsInit`: the `asm` alias `D_800C8BACa` is gone. The table is
-  declared once as `extern short D_800C8BAC[1];` (12 steps, declared with
-  one so it's still small and `$gp`-relative), read as `D_800C8BAC[0]`
-  here and `D_800C8BAC + c->m_24` in `StartLightsUpdate`. Declared with its
+  declared once as `extern short gStartLightSteps[1];` (12 steps, declared with
+  one so it's still small and `$gp`-relative), read as `gStartLightSteps[0]`
+  here and `gStartLightSteps + c->m_24` in `StartLightsUpdate`. Declared with its
   12 entries it isn't small (24 bytes over `-G8`) and GCC builds the
   address with `lui` (13 off).
 
