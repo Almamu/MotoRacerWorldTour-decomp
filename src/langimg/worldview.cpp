@@ -517,20 +517,11 @@ void WorldViewAddSector(WorldView *h, WorldCell *w, int f) {
 /* chunk_60 from WorldViewMakePackets on, cut after WorldViewAddSector
  * (chunk_60b) (docs/matching/issue-61-langimg-chunk60.md). */
 
-// A face's node: its texture, the next, its flags, depth and the packet
-struct Prim60 {
-  WorldFaceTex *m_00;
-  Prim60 *m_04;
-  int m_08;
-  u32 m_0C;
-  u32 m_10[13];
-};
-
-static inline Prim60 *Take60(PiecePool *l) {
+static inline WorldPiece *Take60(PiecePool *l) {
   if (l->m_nfree == 0) {
     return 0;
   }
-  return (Prim60 *)l->m_free[--l->m_nfree];
+  return (WorldPiece *)l->m_free[--l->m_nfree];
 }
 
 /* An entry's n faces made into packets, one list of each kind (flat or
@@ -546,8 +537,8 @@ static inline Prim60 *Take60(PiecePool *l) {
  * code << 24), in the shaded ones right after c[0]'s read (Group 5ad). */
 void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
                           int n) {
-  Prim60 *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
-  Prim60 *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
+  WorldPiece *h0 = 0, *h1 = 0, *h2 = 0, *h3 = 0;
+  WorldPiece *t0 = 0, *t1 = 0, *t2 = 0, *t3 = 0;
   int full;
   int step;
   int fail = 0;
@@ -570,7 +561,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
     uv = (WorldFaceTex *)(o->m_mesh->m_faceSet->m_textures + f->m_texture);
     switch (k) {
     case 0: {
-      Prim60 *p;
+      WorldPiece *p;
       u32 *pk;
       int code;
       int m;
@@ -580,7 +571,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u16 u2;
 
       p = Take60(&o->m_flat);
-      pk = p->m_10;
+      pk = p->m_packet;
       if (!p) {
         fail = 1;
         goto done;
@@ -608,19 +599,19 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       if (fl & 0x80) {
         m |= 0x20;
       }
-      p->m_08 = m;
-      p->m_0C = w;
-      p->m_00 = uv;
+      p->m_flags = m;
+      p->m_depth = w;
+      p->m_tex = uv;
       if (!h0) {
         h0 = p;
       } else {
-        t0->m_04 = p;
+        t0->m_next = p;
       }
       t0 = p;
       break;
     }
     case 1: {
-      Prim60 *p;
+      WorldPiece *p;
       u32 *pk;
       int code;
       int m;
@@ -630,7 +621,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u16 u2, u3;
 
       p = Take60(&o->m_flat);
-      pk = p->m_10;
+      pk = p->m_packet;
       if (!p) {
         fail = 1;
         goto done;
@@ -660,19 +651,19 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       if (fl & 0x80) {
         m |= 0x20;
       }
-      p->m_08 = m;
-      p->m_0C = w;
-      p->m_00 = uv;
+      p->m_flags = m;
+      p->m_depth = w;
+      p->m_tex = uv;
       if (!h1) {
         h1 = p;
       } else {
-        t1->m_04 = p;
+        t1->m_next = p;
       }
       t1 = p;
       break;
     }
     case 2: {
-      Prim60 *p;
+      WorldPiece *p;
       u32 *pk;
       int code;
       int m;
@@ -683,7 +674,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u16 u2;
 
       p = Take60(&o->m_shaded);
-      pk = p->m_10;
+      pk = p->m_packet;
       if (!p) {
         fail = 1;
         goto done;
@@ -715,19 +706,19 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       if (fl & 0x80) {
         m |= 0x20;
       }
-      p->m_08 = m;
-      p->m_0C = w;
-      p->m_00 = uv;
+      p->m_flags = m;
+      p->m_depth = w;
+      p->m_tex = uv;
       if (!h2) {
         h2 = p;
       } else {
-        t2->m_04 = p;
+        t2->m_next = p;
       }
       t2 = p;
       break;
     }
     case 3: {
-      Prim60 *p;
+      WorldPiece *p;
       u32 *pk;
       int code;
       int m;
@@ -738,7 +729,7 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       u16 u2, u3;
 
       p = Take60(&o->m_shaded);
-      pk = p->m_10;
+      pk = p->m_packet;
       if (!p) {
         fail = 1;
         goto done;
@@ -774,13 +765,13 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
       if (fl & 0x80) {
         m |= 0x20;
       }
-      p->m_08 = m;
-      p->m_0C = w;
-      p->m_00 = uv;
+      p->m_flags = m;
+      p->m_depth = w;
+      p->m_tex = uv;
       if (!h3) {
         h3 = p;
       } else {
-        t3->m_04 = p;
+        t3->m_next = p;
       }
       t3 = p;
       break;
@@ -791,21 +782,21 @@ void WorldViewMakePackets(WorldView *o, WorldViewSector *e, WorldFace *f,
 done:
   par = o->m_frame & 1;
   e->m_failed = (e->m_failed & ~(1 << par)) | (fail << par);
-  e->m_ft3[par] = (WorldPiece *)h0;
-  e->m_ft4[par] = (WorldPiece *)h1;
-  e->m_gt3[par] = (WorldPiece *)h2;
-  e->m_gt4[par] = (WorldPiece *)h3;
+  e->m_ft3[par] = h0;
+  e->m_ft4[par] = h1;
+  e->m_gt3[par] = h2;
+  e->m_gt4[par] = h3;
   if (h0) {
-    t0->m_04 = 0;
+    t0->m_next = 0;
   }
   if (h1) {
-    t1->m_04 = 0;
+    t1->m_next = 0;
   }
   if (h2) {
-    t2->m_04 = 0;
+    t2->m_next = 0;
   }
   if (h3) {
-    t3->m_04 = 0;
+    t3->m_next = 0;
   }
 }
 

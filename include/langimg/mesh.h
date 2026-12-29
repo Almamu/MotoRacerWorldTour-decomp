@@ -112,9 +112,13 @@ struct FaceQuadG {
 // (the same 0x1C bytes as MeshQuad)
 struct MeshFace {
   u16 m_points[4];
-  int m_colour;     // 0x08: the colour (and the code)
+  union {
+    int m_colour;   // 0x08: the colour (and the code)
+    u32 *m_colours; // or (flags 0x20004) its corners' colours (CanimSide)
+    u8 m_rgb[4];    // the colour's bytes
+  };
   VrmTexture m_tex; // 0x0C
-  int m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
+  u32 m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
                // points
 };
 
@@ -125,10 +129,11 @@ struct MeshFace {
 // only allocated and freed here (ModelMeshPart, ModelCellsDelete): no reader
 // tells what they hold.
 struct ModelCells {
-  void *m_00;
-  void *m_04;       // m_08 items of 12 bytes (kind 5)
-  u16 m_08;         // how many m_04
-  u8 m_count;       // 0x0A
+  void *m_00; // a mesh of copies (ModelDrawCopies): per group, 16 words, each
+              // part's run of positions (the first, and << 16 the length)
+  void *m_04; // m_08 items of 12 bytes (kind 5); the copies' positions
+  u16 m_08;   // how many m_04
+  u8 m_count; // 0x0A
   u8 m_sphereCount; // how many spheres
   int m_codes;      // the faces' codes (a u16 each)
   int m_spheres;    // the spheres (16 bytes each, kind 4)

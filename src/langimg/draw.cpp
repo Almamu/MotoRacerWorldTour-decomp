@@ -318,28 +318,6 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n);
 void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 }
 
-// A mesh's copies: groups of parts, each part's quad drawn at a run of
-// positions
-struct MeshInst {
-  u_long *m_00;  // per group, 16 words: per part, its run's first position and
-                 // (<< 16) length
-  Vector3 *m_04; // the positions
-  u8 m_08[2];
-  u8 m_0A; // parts per group
-  u8 m_0B; // groups
-  u8 m_0C[4];
-  u8 *m_10; // the groups' bounding spheres (16 bytes each)
-};
-// The mesh ModelDrawCopies draws
-struct MeshCopies {
-  short m_00; // its parts
-  u8 m_02[0x16];
-  u_long *m_18;   // each part's four points (SVECTORs)
-  MeshQuad *m_1C; // each part's quad
-  u8 m_20[8];
-  MeshInst *m_28;
-};
-
 extern "C" {}
 
 // rtps and mvmva (the light matrix times IR) without their nops
@@ -381,11 +359,11 @@ extern "C" {}
  * the groups the camera sees found, and each seen part's quad (POLY_FT4) drawn
  * at each of its positions, moved there with the GTE's translation. */
 void ModelDrawCopies(int *model, MATRIX *m) {
-  MeshCopies *h = (MeshCopies *)model[1];
+  ModelMesh *h = (ModelMesh *)model[1];
   u_long *d;
   u_long *e = (u_long *)0x1F800000;
-  u_long *s = h->m_18;
-  int n = h->m_00;
+  u_long *s = (u_long *)h->m_points;
+  int n = h->m_faceCount;
   u_long *quads;
   Camera *c;
   MATRIX r;
@@ -418,9 +396,9 @@ void ModelDrawCopies(int *model, MATRIX *m) {
   quads = e;
   {
     u_long *f = d;
-    MeshQuad *q = h->m_1C;
+    MeshQuad *q = (MeshQuad *)h->m_faces;
 
-    n = h->m_00;
+    n = h->m_faceCount;
     do {
       u_long a0 = q->m_colour;
       u_long a1 = q->m_uv0;
@@ -437,8 +415,9 @@ void ModelDrawCopies(int *model, MATRIX *m) {
     d = f;
   }
   FrustumCullBegin((Frustum *)&gFrustumSmall, 0);
-  FrustumSpheresVisible((Frustum *)&gFrustumSmall, (Sphere *)h->m_28->m_10,
-                        h->m_28->m_0B, (u8 *)d, 16);
+  FrustumSpheresVisible((Frustum *)&gFrustumSmall,
+                        (Sphere *)h->m_cells->m_spheres,
+                        h->m_cells->m_sphereCount, (u8 *)d, 16);
   FrustumCullEnd((Frustum *)&gFrustumSmall);
   c = gCamera;
   {
@@ -483,7 +462,7 @@ void ModelDrawCopies(int *model, MATRIX *m) {
     int parts;
     Vector3 *pos;
     u_long *p;
-    MeshInst *in;
+    ModelCells *in;
     int cx;
     int cy;
     int cz;
@@ -491,11 +470,11 @@ void ModelDrawCopies(int *model, MATRIX *m) {
     ot = gOt;
     p = (u_long *)gPacketNext;
     last = gOtBuffer->m_len;
-    in = h->m_28;
-    grp = in->m_00;
-    parts = in->m_0A;
-    pos = in->m_04;
-    n = in->m_0B;
+    in = h->m_cells;
+    grp = (u_long *)in->m_00;
+    parts = in->m_count;
+    pos = (Vector3 *)in->m_04;
+    n = in->m_sphereCount;
     cx = gCamera->m_pos.vx;
     cy = gCamera->m_pos.vy;
     cz = gCamera->m_pos.vz;
@@ -1175,10 +1154,6 @@ typedef void (*DrawF53)(FaceQuad *f, SVECTOR *v, int n);
 // The drawing loops by kind (ModelDrawFaces's). Declared small, so its address
 // is one la: as a table GCC splits it, the high half in another register
 extern int gModelDrawByKind;
-// A face, as copied to the scratchpad
-struct Face28 {
-  int m[7];
-};
 
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
@@ -1785,11 +1760,11 @@ void ModelDrawFaces(Model *o) {
     }
     nf = d->m_faceCount;
     if ((u32)(nf * 28 + sz) < 0x378) {
-      Face28 *fs = (Face28 *)f;
-      Face28 *ft;
+      FaceQuad *fs = f;
+      FaceQuad *ft;
 
       f = (FaceQuad *)(sz + 0x1F800000);
-      ft = (Face28 *)f;
+      ft = f;
       if (!same) {
         int i = nf;
 

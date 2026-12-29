@@ -253,8 +253,6 @@ u32 MotorTorque(Motor *m, int x) {
  * bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
-void MotoPlaceWheels_own(CobjetMotoHumain *b,
-                         MotoState *m) asm("MotoPlaceWheels");
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
 // Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it
@@ -736,7 +734,7 @@ void MotoPlace(CobjetMotoHumain *b) {
   VecCopy(&b->m_lastState->m_pos, &b->m_state->m_pos);
   MotoMatrixFromAngles(b);
   MotoTurnReset(b);
-  MotoPlaceWheels_own(b, b->m_state);
+  MotoPlaceWheels(b, b->m_state);
   VecCopy(&b->m_lastFrontWheel, &b->m_frontWheel);
   VecCopy(&b->m_lastRearWheel, &b->m_rearWheel);
   b->m_rearGroundY = b->m_rearWheel.vy;
@@ -1224,15 +1222,8 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
  * (docs/matching/issue-11-langimg-chunk10.md). */
 
 extern "C" {
-// Something placed: its position at 4
-struct Placed {
-  int m_00;
-  Vector3 m_pos;
-};
-
 int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
                 Vector3 n1, Vector3 p0, Vector3 p1, int k);
-void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p);
 int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm("MotoForwardSpeed");
 // d = s / k (returns d; declared void as this file saw it)
 // VecSubTo (a - b) as this file's original saw it: returning nothing
@@ -1488,7 +1479,7 @@ int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
   }
   MotoImpactSpin(b, &n, (front && !behind) || (back && behind));
   b->m_sinceHit = 0;
-  MotoPlaceWheels(b, (Placed *)b->m_nextState);
+  MotoPlaceWheels(b, b->m_nextState);
   VecCopyL(&b->m_placedFrontWheel, &b->m_frontWheel);
   VecCopyL(&b->m_placedRearWheel, &b->m_rearWheel);
   b->m_landed = 1;
@@ -1694,7 +1685,7 @@ void MotoPutBack(CobjetMotoHumain *b) {
 
 /* The bike's two ends: its position less and plus its heading, scaled to
  * the motor's length. */
-void MotoPlaceWheels(CobjetMotoHumain *b, Placed *p) {
+void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *p) {
   Vector3 v, w;
 
   v = b->m_heading;
@@ -3264,11 +3255,6 @@ done:
 /* chunk_12 from func_8002A260 on (docs/matching/issue-13-langimg-chunk12.md).
  */
 
-extern "C" {
-void MotoPlaceWheels_12c(CobjetMotoHumain *b,
-                         MotoState *m) asm("MotoPlaceWheels");
-}
-
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
 static inline void VecCopyF_12c(Vector3 *d, Vector3 *s) {
@@ -3372,7 +3358,7 @@ void MotoMove(CobjetMotoHumain *b) {
     VecSubToV(&u, &b->m_frontWheel, &w);
     VecCopyL_12c(&b->m_rearWheel, &u);
   } else {
-    MotoPlaceWheels_12c(b, b->m_nextState);
+    MotoPlaceWheels(b, b->m_nextState);
   }
   VecCopyL_12c(&b->m_placedFrontWheel, &b->m_frontWheel);
   VecCopyL_12c(&b->m_placedRearWheel, &b->m_rearWheel);
@@ -5409,28 +5395,6 @@ void MotoImpactSpin_12c(CobjetMotoHumain *b, int a,
                         int c) asm("MotoImpactSpin");
 }
 
-// The rider's model: its parts' angles and the body's offset
-struct Model15 {
-  u8 m_00[0x94];
-  SVECTOR m_94;
-  u8 m_9C[0x9F8];
-  SVECTOR m_A94;
-  u8 m_A9C[0x8C];
-  Vector3 m_B28;
-  u8 m_B34[0x60];
-  SVECTOR m_B94;
-  u8 m_B9C[0x78];
-  SVECTOR m_C14;
-};
-struct Rider15 {
-  u8 m_00[0x330];
-  Model15 *m_330;
-};
-
-extern "C" {
-void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw);
-}
-
 // Radians in 4.12 to the game's angle units
 #define ANG15(x) (((x) << 12) / 0x6488)
 
@@ -5916,7 +5880,7 @@ void MotoSurfaceGrip(CobjetMotoHumain *b) {
  * b->m_motor at each use, never kept in a local: GCSE then makes the reads
  * after the draw block's stores the original's reloads, and the 0xD8 read the
  * original's copy of the first one. */
-void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
+void MotoPoseParts(CobjetMotoHumain *b, RaceEntry *r, int draw) {
   MotoState *m = b->m_nextState;
   int f = m->m_frontTravel;
   int a, e, g;
@@ -5947,7 +5911,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
 
     SetVec15(&v, 0, 0, e);
     {
-      Vector3 *d = &r->m_330->m_B28;
+      Vector3 *d = &r->m_anim.m_chans[22].m_offset;
 
       d->vx = v.vx;
       d->vy = 0;
@@ -5983,7 +5947,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
       SVECTOR s;
 
       SetSV15(&s, p, 0, 0);
-      r->m_330->m_A94 = s;
+      r->m_anim.m_chans[21].m_angles = s;
     }
   }
   {
@@ -6004,7 +5968,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
       SVECTOR s;
 
       SetSV15(&s, 0, 0, ro);
-      r->m_330->m_94 = s;
+      r->m_anim.m_chans[1].m_angles = s;
     }
   }
   if (b->m_nextState->m_backDown) {
@@ -6018,7 +5982,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     SVECTOR s;
 
     SetSV15(&s, ANG15(b->m_rearWheelAngle), 0, 0);
-    r->m_330->m_B94 = s;
+    r->m_anim.m_chans[23].m_angles = s;
   }
   if (b->m_nextState->m_frontDown) {
     b->m_frontWheelRate =
@@ -6039,7 +6003,7 @@ void MotoPoseParts(CobjetMotoHumain *b, Rider15 *r, int draw) {
     SVECTOR s;
 
     SetSV15(&s, ANG15(b->m_frontWheelAngle), 0, 0);
-    r->m_330->m_C14 = s;
+    r->m_anim.m_chans[24].m_angles = s;
   }
 }
 

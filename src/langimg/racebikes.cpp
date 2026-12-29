@@ -334,8 +334,6 @@ void Mr3ReplayCheck(CModuleMr3 *o) {
 extern "C" {
 // Codegen: declared void (vecmath.h's returns d), as its caller matches
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-// bike.h doesn't declare it: chunk_09 passes its view of the entry (Rider15)
-void MotoPoseParts(CobjetMotoHumain *m, RaceEntry *b, int draw);
 int RaceEntryStep(CModuleMr3 *o, RaceEntry *b);
 }
 
