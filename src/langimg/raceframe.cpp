@@ -832,14 +832,14 @@ int CModuleMr3::FrameBegin() {
 // Seq's flags word (m_state to m_count) read whole: the original shifts m_mode
 // out of it and compares that, where the bit-field is compared masked (and
 // 0xFC0, 0x80)
-static inline u32 SeqWord33(Seq *s) { return *(u32 *)((char *)s + 0x18); }
+static inline u32 SeqFlagsWord(Seq *s) { return *(u32 *)((char *)s + 0x18); }
 
 int CModuleMr3::StartSeqs() {
   Seq *s;
 
   PlacesLayout();
   for (s = m_seqs->m_first; s; s = s->m_next) {
-    if (((SeqWord33(s) >> 6) & 0x3F) == 2) { // m_mode
+    if (((SeqFlagsWord(s) >> 6) & 0x3F) == 2) { // m_mode
       s->Start(1, 0, -1);
     }
   }

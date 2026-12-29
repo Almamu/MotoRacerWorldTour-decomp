@@ -27,7 +27,7 @@ CanimMoveKey::CanimMoveKey() {
 CanimMove::~CanimMove() {}
 
 // Whether two angles differ
-static inline int AngNe49(SVECTOR *a, SVECTOR *b) {
+static inline int AngleChanged(SVECTOR *a, SVECTOR *b) {
   int r = 0;
 
   if (a->vx != b->vx || a->vy != b->vy || a->vz != b->vz) {
@@ -77,7 +77,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
       t = *k->m_ang;
     }
     g = 0;
-    if (e || m_path.m_facePath || AngNe49(&m_lastAng, &t)) {
+    if (e || m_path.m_facePath || AngleChanged(&m_lastAng, &t)) {
       g = 1;
     }
     k->m_bits.m_turns = g;
@@ -94,7 +94,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
 // other two through the pointer to it. The original's GCSE knew the pointer
 // (pinned to $s2 here, so GCSE no longer tracks it) was &o->m_pos at every
 // later copy, and folded only the word at offset 0 into 0x44($s0).
-static inline void VecCopyO49(Vector3 *d, CanimMove *o, Vector3 *s) {
+static inline void CopyWithOwnX(Vector3 *d, CanimMove *o, Vector3 *s) {
   int x = o->m_pos.vx;
   int y = s->vy;
   int z = s->vz;
@@ -105,7 +105,7 @@ static inline void VecCopyO49(Vector3 *d, CanimMove *o, Vector3 *s) {
 }
 
 // The same into a matrix's translation.
-static inline void SetTransO49(Matrix *m, CanimMove *o, Vector3 *v) {
+static inline void SetTransWithOwnX(Matrix *m, CanimMove *o, Vector3 *v) {
   int x = o->m_pos.vx;
   int y = v->vy;
   int z = v->vz;
@@ -183,7 +183,7 @@ int CanimMove::Update() {
             Line(&p1, &a1);
           }
         }
-        VecCopyO49(&now, this, w);
+        CopyWithOwnX(&now, this, w);
         if (m_path.m_facePath) {
           FacePath(&m, &was, &now);
         }
@@ -194,10 +194,10 @@ int CanimMove::Update() {
 
       if (mat) {
         gCobjetAnimated->m_flags |= 0x200;
-        SetTransO49(&m, this, &m_pos);
+        SetTransWithOwnX(&m, this, &m_pos);
         *gCobjetAnimated->m_matp = m;
       } else if (gCobjetAnimated->m_matp) {
-        VecCopyO49(&pos, this, &m_pos);
+        CopyWithOwnX(&pos, this, &m_pos);
         ang = m_ang;
         CobjetAnglesCache(gCobjetAnimated, &ang);
         if (gCobjetAnimated->m_flags & 0x8000) {
@@ -224,7 +224,7 @@ out:
 
 /* Was chunk_50 (docs/matching/issue-51-langimg-chunk50.md) */
 
-static inline void Halve50(SVECTOR *v) {
+static inline void SVecHalve(SVECTOR *v) {
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -262,10 +262,10 @@ void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
 
 // The angles' helpers, written as chunk_68's SVecAdd (each component read into
 // an int first)
-static inline int SVecNe50(SVECTOR *a, SVECTOR *b) {
+static inline int SVecNotEqual(SVECTOR *a, SVECTOR *b) {
   return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
 }
-static inline SVECTOR *SVecSub50(SVECTOR *v, SVECTOR *a) {
+static inline SVECTOR *SVecSubInPlace(SVECTOR *v, SVECTOR *a) {
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -278,7 +278,7 @@ static inline SVECTOR *SVecSub50(SVECTOR *v, SVECTOR *a) {
   v->vz = z;
   return v;
 }
-static inline SVECTOR *SVecAdd50(SVECTOR *v, SVECTOR *a) {
+static inline SVECTOR *SVecAddInPlace(SVECTOR *v, SVECTOR *a) {
   int x = v->vx;
   int y = v->vy;
   int z = v->vz;
@@ -291,7 +291,7 @@ static inline SVECTOR *SVecAdd50(SVECTOR *v, SVECTOR *a) {
   v->vz = z;
   return v;
 }
-static inline SVECTOR *SVecAddTo50(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
+static inline SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b) {
   int x = a->vx;
   int y = a->vy;
   int z = a->vz;
@@ -326,13 +326,13 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
     m_path.m_flags = (m_path.m_flags & 0xFFFF0FFF) | 0x1000;
   }
   if (!m_path.m_facePath) {
-    if (SVecNe50(a, &m_lastAng)) {
+    if (SVecNotEqual(a, &m_lastAng)) {
       SVECTOR t;
       SVECTOR r;
       SVECTOR u;
 
       t = m_lastAng;
-      SVecSub50(a, &t);
+      SVecSubInPlace(a, &t);
       {
         int k = m_progress;
         short x, y, z;
@@ -344,9 +344,9 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
         z = MULSHIFT(k, (int)a->vz, 16);
         r.vz = z;
       }
-      SVecAddTo50(&u, &m_lastAng, &r);
+      SVecAddTo(&u, &m_lastAng, &r);
       m_ang = u;
-      SVecAdd50(a, &t);
+      SVecAddInPlace(a, &t);
       m_turnFlags = (m_turnFlags & 0xFF000000) | 1;
     }
   }
@@ -412,8 +412,8 @@ void CanimMove::AngleTangents() {
     t.vz = z2;
     m_angTan1 = t;
   }
-  Halve50(&m_angTan0);
-  Halve50(&m_angTan1);
+  SVecHalve(&m_angTan0);
+  SVecHalve(&m_angTan1);
 }
 
 /* Its position and angles on the curve from p0 to p1 (and a0 to a1), m_progress
@@ -502,9 +502,9 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
     d.vx = MULSHIFT((int)m_angTan1.vx, h11, 27);
     d.vy = MULSHIFT((int)m_angTan1.vy, h11, 27);
     d.vz = MULSHIFT((int)m_angTan1.vz, h11, 27);
-    SVecAddTo50(&s1, &a, &b);
-    SVecAddTo50(&s2, &s1, &c);
-    SVecAddTo50(&s3, &s2, &d);
+    SVecAddTo(&s1, &a, &b);
+    SVecAddTo(&s2, &s1, &c);
+    SVecAddTo(&s3, &s2, &d);
     r = s3;
     m_ang = r;
     m_turnFlags = (m_turnFlags & 0xFF000000) | 1;

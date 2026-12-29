@@ -19,7 +19,7 @@ extern int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ;
 extern int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ;
 extern int gTrackCamEyeX, gTrackCamEyeY,
     gTrackCamEyeZ; // where the camera looks from
-#define VEC61(a) ((Vector3 *)&a)
+#define TRACKCAM_VEC(a) ((Vector3 *)&a)
 extern int gFrustumFarMax;
 
 extern "C" {}
@@ -77,7 +77,7 @@ int TrackCam::InZone(Vector3 *v) {
 }
 
 // Where the camera looks from, set
-static inline void SetLook61(Vector3 *s) {
+static inline void SetEye(Vector3 *s) {
   int x = s->vx;
   int y = s->vy;
   int z = s->vz;
@@ -99,29 +99,30 @@ void TrackCam::Enter() {
     int n3 = n2 * n;
 
     m_flags |= 0x20;
-    Vector3 r = *(VEC61(gTrackCamMoveX)) * n + (*(VEC61(gTrackCamEyeX)) << 1) -
-                (m_pos << 1);
-    (VEC61(gTrackCamCubicX))->Set(r);
-    *(VEC61(gTrackCamCubicX)) /= n3 >> 8;
-    new (&r) Vector3(m_pos * 3 - (*(VEC61(gTrackCamMoveX)) * m_easeTime << 1) -
-                     *(VEC61(gTrackCamEyeX)) * 3);
-    (VEC61(gTrackCamQuadX))->Set(r);
-    *(VEC61(gTrackCamQuadX)) /= n2;
-    (VEC61(gTrackCamLinearX))->Set(*(VEC61(gTrackCamMoveX)));
-    (VEC61(gTrackCamStartX))->Set(*(VEC61(gTrackCamEyeX)));
+    Vector3 r = *(TRACKCAM_VEC(gTrackCamMoveX)) * n +
+                (*(TRACKCAM_VEC(gTrackCamEyeX)) << 1) - (m_pos << 1);
+    (TRACKCAM_VEC(gTrackCamCubicX))->Set(r);
+    *(TRACKCAM_VEC(gTrackCamCubicX)) /= n3 >> 8;
+    new (&r) Vector3(m_pos * 3 -
+                     (*(TRACKCAM_VEC(gTrackCamMoveX)) * m_easeTime << 1) -
+                     *(TRACKCAM_VEC(gTrackCamEyeX)) * 3);
+    (TRACKCAM_VEC(gTrackCamQuadX))->Set(r);
+    *(TRACKCAM_VEC(gTrackCamQuadX)) /= n2;
+    (TRACKCAM_VEC(gTrackCamLinearX))->Set(*(TRACKCAM_VEC(gTrackCamMoveX)));
+    (TRACKCAM_VEC(gTrackCamStartX))->Set(*(TRACKCAM_VEC(gTrackCamEyeX)));
   } else {
     Vector3 r;
 
     r.Set(0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
-    (VEC61(gTrackCamMoveX))->Set(r);
-    (VEC61(gTrackCamEyeX))->Set(m_pos);
+    (TRACKCAM_VEC(gTrackCamMoveX))->Set(r);
+    (TRACKCAM_VEC(gTrackCamEyeX))->Set(m_pos);
   }
 }
 
 // And read
-static inline void GetLook61(int *d) {
+static inline void GetEye(int *d) {
   int x = gTrackCamEyeX;
   int y = gTrackCamEyeY;
   int z = gTrackCamEyeZ;
@@ -131,7 +132,7 @@ static inline void GetLook61(int *d) {
   d[2] = z;
 }
 
-static inline void RotX61(Matrix *m, int c, int s) {
+static inline void MatSetRotX(Matrix *m, int c, int s) {
   m->m[0][0] = 0x1000;
   m->m[1][0] = 0;
   m->m[0][1] = 0;
@@ -143,7 +144,7 @@ static inline void RotX61(Matrix *m, int c, int s) {
   m->m[2][1] = s;
 }
 
-static inline void RotY61(Matrix *m, int a) {
+static inline void MatSetRotY(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
@@ -158,7 +159,7 @@ static inline void RotY61(Matrix *m, int a) {
   m->m[2][0] = -sn;
 }
 
-static inline void RotZ61(Matrix *m, int a) {
+static inline void MatSetRotZ(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
@@ -174,7 +175,7 @@ static inline void RotZ61(Matrix *m, int a) {
 }
 
 // The camera turned by r: its matrix and translation
-static inline void Apply61(Camera *c, Matrix *r) {
+static inline void TurnCamera(Camera *c, Matrix *r) {
   Matrix t;
 
   r->Mul(&c->m_matrix, &t);
@@ -186,13 +187,13 @@ static inline void Apply61(Camera *c, Matrix *r) {
 // For TrackCam::Update: the lean d of the way through the zone's turn, the
 // turn's span, and the turn at a sine along it. As inlines GCC gives the
 // original's registers; written in place, 19 off.
-static inline int Lean61(TrackCam *o, int d, int span) {
+static inline int LeanAt(TrackCam *o, int d, int span) {
   return (o->m_rollMax - o->m_rollMin) * d / span;
 }
 
-static inline int Span61(TrackCam *o) { return o->m_yawMax - o->m_yawMin; }
+static inline int YawSpan(TrackCam *o) { return o->m_yawMax - o->m_yawMin; }
 
-static inline int Step61(TrackCam *o, int span, int s) {
+static inline int YawAt(TrackCam *o, int span, int s) {
   return o->m_yawMin + (span * (s + 0x1000) >> 13);
 }
 
@@ -200,10 +201,10 @@ static inline int Step61(TrackCam *o, int span, int s) {
 // docs/matching/issue-62-langimg-chunk61.md)
 void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
                       CModuleMr3 *g) {
-  Vector3 old = *VEC61(gTrackCamEyeX);
+  Vector3 old = *TRACKCAM_VEC(gTrackCamEyeX);
   int f;
 
-  SetLook61(&m_pos);
+  SetEye(&m_pos);
   if (m_flags & 1) {
     if (gTrackCamFrames < m_easeTime) {
       Vector3 a, t;
@@ -213,11 +214,11 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       a.vy = gTrackCamCubicY;
       a.vz = gTrackCamCubicZ;
       a *= n2 * gTrackCamFrames >> 8;
-      t.SetMul(*(VEC61(gTrackCamQuadX)), n2);
+      t.SetMul(*(TRACKCAM_VEC(gTrackCamQuadX)), n2);
       a += t;
-      t.SetMul(*(VEC61(gTrackCamLinearX)), gTrackCamFrames);
+      t.SetMul(*(TRACKCAM_VEC(gTrackCamLinearX)), gTrackCamFrames);
       a += t;
-      a += *(VEC61(gTrackCamStartX));
+      a += *(TRACKCAM_VEC(gTrackCamStartX));
       gTrackCamEyeX = a.vx;
       gTrackCamEyeY = a.vy;
       gTrackCamEyeZ = a.vz;
@@ -225,11 +226,11 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       m_flags &= ~0x20;
     }
   }
-  GetLook61((int *)&c->m_pos);
+  GetEye((int *)&c->m_pos);
   gTrackCamMoveX = gTrackCamEyeX;
   gTrackCamMoveY = gTrackCamEyeY;
   gTrackCamMoveZ = gTrackCamEyeZ;
-  *(VEC61(gTrackCamMoveX)) -= *(VEC61(gTrackCamLastX));
+  *(TRACKCAM_VEC(gTrackCamMoveX)) -= *(TRACKCAM_VEC(gTrackCamLastX));
   gTrackCamLastX = gTrackCamEyeX;
   gTrackCamLastY = gTrackCamEyeY;
   gTrackCamLastZ = gTrackCamEyeZ;
@@ -237,7 +238,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     Vector3 d = *v;
     int ang;
 
-    d -= *(VEC61(gTrackCamEyeX));
+    d -= *(TRACKCAM_VEC(gTrackCamEyeX));
     ang = ratan2(0x5000, d.Length());
     if (m_flags & 1) {
       if (gTrackCamFrames < m_easeTime) {
@@ -313,24 +314,24 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     d.vy += 0x1000;
     d -= c->m_pos;
     d.Normalize();
-    span = Span61(this);
+    span = YawSpan(this);
     len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (len) {
       int ang, y;
 
-      ang = Step61(this, span,
-                   rcossin_tbl[(gTrackCamFrames * m_swing) & 0xFFF][0]);
+      ang = YawAt(this, span,
+                  rcossin_tbl[(gTrackCamFrames * m_swing) & 0xFFF][0]);
       m_yaw = ang & 0xFFF;
-      RotY61(&c->m_matrix, ang & 0xFFF);
-      RotX61(&r, len, d.vy);
-      Apply61(c, &r);
+      MatSetRotY(&c->m_matrix, ang & 0xFFF);
+      MatSetRotX(&r, len, d.vy);
+      TurnCamera(c, &r);
       if (!span) {
         y = m_rollMax;
       } else {
-        y = Lean61(this, ang - m_yawMin, span) + m_rollMin;
+        y = LeanAt(this, ang - m_yawMin, span) + m_rollMin;
       }
-      RotZ61(&r, y);
-      Apply61(c, &r);
+      MatSetRotZ(&r, y);
+      TurnCamera(c, &r);
     }
     break;
   }

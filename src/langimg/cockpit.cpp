@@ -137,7 +137,7 @@ void CockpitAngles(short *a, short *b, short *c) {
 }
 
 // A matrix turned about x by ang, times the transpose of r1, into out
-static inline void CockpitTurn17(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
+static inline void CockpitTurn(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
   SVECTOR s;
   Matrix m3;
 
@@ -152,8 +152,8 @@ static inline void CockpitTurn17(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
 }
 
 // The camera's offset turned by a matrix, moved by t and added to its position
-static inline void CockpitOffset17(Cockpit *v, Matrix *out, Vector3 *t,
-                                   Vector3 *pos) {
+static inline void CockpitOffset(Cockpit *v, Matrix *out, Vector3 *t,
+                                 Vector3 *pos) {
   Vector3 res, w;
 
   w.vx = 0;
@@ -176,7 +176,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     {
       Matrix m2;
 
-      CockpitTurn17(m_pitch, &r1, &m2, &out);
+      CockpitTurn(m_pitch, &r1, &m2, &out);
       *(out.Trans()) += *(m2.Trans());
     }
     c->m_matrix = out;
@@ -184,7 +184,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     c->m_pos.Set(b->m_pos);
     out.RotationYXZ(&m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
-    CockpitOffset17(this, &out, out.Trans(), &c->m_pos);
+    CockpitOffset(this, &out, out.Trans(), &c->m_pos);
   }
 }
 
@@ -227,7 +227,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
       }
       m6 = e->m_view;
       m6.Mul(&r1, po);
-      // chunk_38's VecSub40, the same code in CModuleMr3::BikeDraw
+      // chunk_38's VecDiff, the same code in CModuleMr3::BikeDraw
       {
         Vector3 *mt = (Vector3 *)r1.t, *et = (Vector3 *)m6.t;
         long ax = mt->vx, ay = mt->vy, az = mt->vz;

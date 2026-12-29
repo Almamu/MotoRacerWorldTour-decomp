@@ -98,7 +98,7 @@ void RaceLoadSounds(void) {
 
 // The race's length: the lap's points times the laps (one fewer when the run
 // from the grid is lap 0)
-static inline void Laps37(Race *r) {
+static inline void SetRaceLength(Race *r) {
   int n = r->m_laps;
 
   if (r->m_mode != 2 && r->m_settings->m_gridLap) {
@@ -183,7 +183,7 @@ int CModuleMr3::RaceInit() {
       e = e->m_next;
     } while (e != h);
     r = run = m_race;
-    Laps37(r);
+    SetRaceLength(r);
     r = m_race;
   }
   {
@@ -300,7 +300,7 @@ void CModuleMr3::SetupRaceEnd() {}
 
 // The first of the race's two sizes, read through an inline so that the call's
 // stack arguments are loaded after it
-static inline int Width37(CModuleMr3 *o) {
+static inline int FirstReplaySize(CModuleMr3 *o) {
   return ((int *)o->m_replaySizes)[0];
 }
 
@@ -376,7 +376,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   }
   if (m_race->m_mode & 0x54) {
     m_replayInput->Alloc(
-        0x3000, Width37(this), ((int *)m_replaySizes)[1] << 1,
+        0x3000, FirstReplaySize(this), ((int *)m_replaySizes)[1] << 1,
         (int)((u8 *)m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }

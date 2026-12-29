@@ -2562,7 +2562,7 @@ extern "C" const int D_800B73DC __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_22, from SceneDisp, to the scene's records (chunk_22b,
  * -fno-gcse) (docs/matching/issue-23-langimg-chunk22.md). */
-extern int gSceneKeyTaken_22[] asm(
+extern int gSceneKeyTakenUnsized[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data:
                        // SceneKeyClear builds its address with lui
 
@@ -2729,7 +2729,7 @@ void SceneKeyClear(int *key, int x, ScenePlayer *p) {
   // A permuter workaround: the load before the table's address
   do {
   } while (0);
-  gSceneKeyTaken_22[i - 1] = 0;
+  gSceneKeyTakenUnsized[i - 1] = 0;
 }
 
 /* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's

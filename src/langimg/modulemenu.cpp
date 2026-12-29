@@ -181,13 +181,13 @@ void CModuleMenu::CheckRaceReturn() {
 
 extern "C" {
 // Tables of names, copied to the stack (this file's own data)
-struct Names26 {
+struct PageNames {
   char *m[11];
 };
 struct Names3 {
   char *m[3];
 };
-extern Names26 gResultPagesByMode;
+extern PageNames gResultPagesByMode;
 extern Names3 gResultPagesByPlace, gResultQuickPages, gResultChampPages;
 extern char gResultScQuickPage[];
 /* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
@@ -204,7 +204,7 @@ char gResultScTrialPage[] = "sc.trial";
 char gResultScDrag2Page[] = "sc.drag2";
 char gResultScTraffic2Page[] = "sc.traffic2";
 char gResultScTrial2Page[] = "sc.trial2";
-Names26 gResultPagesByMode = {
+PageNames gResultPagesByMode = {
     {gResultErreurPage, gResultSc500Page, gResultScDragPage, gResultErreurPage,
      gResultSc250Page, gResultScFreestylePage, gResultScTrafficPage,
      gResultScTrialPage, gResultScDrag2Page, gResultScTraffic2Page,
@@ -228,10 +228,10 @@ Names3 gResultChampPages = {
 // struct pointer can't change a plain scalar global, so it kept gRaceVarBonus's
 // value across the stores through e; the original reads it again, as it does a
 // field of a global struct
-struct Word26 {
+struct IntWord {
   int m_value;
 };
-extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
+extern IntWord gRaceVarBonusS asm("gRaceVarBonus");
 }
 
 /* Back from a race: the race's display set from the settings, then the page for
@@ -240,7 +240,7 @@ extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
 void CModuleMenu::ShowRaceResult() {
   if (!D_800C9D3D) {
     MenuVars *e = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
-    Names26 a = gResultPagesByMode;
+    PageNames a = gResultPagesByMode;
     Names3 b = gResultPagesByPlace;
     Names3 c = gResultQuickPages; // copied, never read
     Names3 d = gResultChampPages;

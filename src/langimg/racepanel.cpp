@@ -68,7 +68,7 @@ DashboardDef gDashboardDef = {
 
 // The file's own helpers, not layouts (only this file uses them): a colour
 // stored where it isn't aligned, and four characters copied as a word
-struct Packed56 {
+struct PackedWord {
   int v;
 } __attribute__((packed));
 struct Str4 {
@@ -378,7 +378,7 @@ void ModelMesh::Part(int kind, int alloc) {
 }
 
 // A colour: grey g and code a
-static inline void SetCol56(u8 *c, u8 g, int a) {
+static inline void SetGrey(u8 *c, u8 g, int a) {
   c[3] = a;
   c[0] = g;
   c[1] = g;
@@ -386,7 +386,7 @@ static inline void SetCol56(u8 *c, u8 g, int a) {
 }
 
 // The camera at p, unturned (Shadow::Place's body)
-static inline void CamAt56(Shadow *c, Vector3 *p) {
+static inline void UnturnedAt(Shadow *c, Vector3 *p) {
   c->m_mat.m[0][0] = 0x1000;
   c->m_mat.t[0] = 0;
   c->m_mat.m[0][2] = 0;
@@ -424,16 +424,16 @@ static inline void CamAt56(Shadow *c, Vector3 *p) {
 // frame: 0x40, above the calls' returned temporary at 0x20, as in the original.
 // As a u8[4] (BLKmode) it gets its slot at its declaration, 0x20, and every
 // copy's offsets move (51 aligned; group D19).
-struct Col56 {
+struct ShadowColour {
   u8 r, g, b, a;
 } __attribute__((aligned(4)));
 int Shadow::Init(Vector3 *p, int n) {
-  Col56 col;
+  ShadowColour col;
   VrmTexture *t;
   int w, h, wp, hp;
   int i, j, k, x, y;
 
-  CamAt56(this, p);
+  UnturnedAt(this, p);
   m_mesh.m_pointCount = 9;
   m_mesh.m_faceCount = 4;
   m_mesh.m_faces = (int)new ShadowQuad[4];
@@ -442,7 +442,7 @@ int Shadow::Init(Vector3 *p, int n) {
     Free();
     return 0;
   }
-  SetCol56((u8 *)&col, n, 0x2E);
+  SetGrey((u8 *)&col, n, 0x2E);
   {
     // A workaround: the last argument pinned to $v1, the original's (it reuses
     // the register of the 1 stored before it; as a pseudo the 3 takes $v0, free
@@ -532,7 +532,7 @@ void Shadow::Place(Vector3 *p) {
 }
 
 // r times m, with m's translation through it added to r's
-static inline void Mul56(Matrix *r, Matrix *m) {
+static inline void ComposeMatrix(Matrix *r, Matrix *m) {
   Matrix q;
 
   r->Mul(m, &q);
@@ -607,7 +607,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     register Matrix *pr asm("$16") = &r;
 
     pr->Transpose(&m_mat);
-    Mul56(pr, m);
+    ComposeMatrix(pr, m);
     {
       Vector3 pos = (*hi + *lo) >> 5;
       Vector3 a = (*hi - *lo) >> 5;
@@ -746,7 +746,7 @@ void RacePanelSetUnits(int i) {
 }
 
 // A rectangle's four values set, as setRECT does
-static inline void SetRect56(short *r, int x, int y, int w, int h) {
+static inline void SetRect(short *r, int x, int y, int w, int h) {
   r[0] = x;
   r[1] = y;
   r[2] = w;
@@ -772,7 +772,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
         // original's registers (as pseudos the height is tied to the bottom's
         // load and the right takes $a0), and the left's load kept first by a
         // barrier (a pinned value gets no boost from sched1, so the left, a
-        // pseudo, sank under the other two). The stores written out: SetRect56
+        // pseudo, sank under the other two). The stores written out: SetRect
         // copies its parameters into pseudos.
         int l = e->m_left;
 
@@ -793,12 +793,12 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
         int w = e->m_top;
 
         v = f->x + f->w;
-        SetRect56(d, v, v, w, f->m_bottom);
+        SetRect(d, v, v, w, f->m_bottom);
       } else {
         int x = f->m_left;
 
         v = f->y + f->h;
-        SetRect56(d, x, f->m_right, v, v);
+        SetRect(d, x, f->m_right, v, v);
       }
     }
   }
@@ -983,10 +983,10 @@ void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
 
             if (sel == i) {
               w = 0xFFFF01;
-              ((Packed56 *)c)->v = w;
+              ((PackedWord *)c)->v = w;
             } else {
               w = 0xFFFFFF01;
-              ((Packed56 *)c)->v = w;
+              ((PackedWord *)c)->v = w;
             }
           }
         } else {
@@ -1096,7 +1096,7 @@ void RacePanel::SetLapTime(Race *run) {
       } else {
         c = 0xFFFF;
       }
-      ((Packed56 *)q)->v = (c << 8) | 1;
+      ((PackedWord *)q)->v = (c << 8) | 1;
     } else {
       b[0xBB] = 0;
     }
@@ -1109,7 +1109,7 @@ void RacePanel::SetLapTime(Race *run) {
       register int w asm("$7") = 0xC0C0C001;
 
       OPAQUE(q);
-      ((Packed56 *)q)->v = w;
+      ((PackedWord *)q)->v = w;
     }
     q = b + 0xBF;
     do {

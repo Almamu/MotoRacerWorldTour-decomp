@@ -7,7 +7,7 @@
 #include "match.h"
 
 // A word stored anywhere
-struct UInt55 {
+struct PackedUInt {
   u32 v;
 } __attribute__((packed));
 
@@ -532,7 +532,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
     } else if (c == 1) {
       do {
         col = 0x64000000;
-        col |= ((UInt55 *)(s - 1))->v >> 8;
+        col |= ((PackedUInt *)(s - 1))->v >> 8;
       } while (0);
       s += 3;
     } else if (c == 2) {
@@ -742,47 +742,48 @@ void FontBlinkUpdate(void) {
 
 // The ordering table entry z, or the last one (compared as len > z, z in a
 // register)
-static inline int OT_Z55(int z) {
+static inline int OtClampZ(int z) {
   return gOtBuffer->m_len > z ? z : gOtBuffer->m_len - 1;
 }
 
 // A constant fold can't move to the outside of an expression: an inline call.
 // Written plainly, (b << 16) | ((g << 8) | 0x64000000) | r has the code ored
 // into b << 16 first.
-static inline u32 K55(u32 k) { return k; }
+static inline u32 NoFold(u32 k) { return k; }
 
 // A sprite's colour and code from the mode's flags: gFontColour's three bytes,
 // or gFontGrey's grey (by the flags' low bits, one or two of its channels);
 // 0x66 the semi-transparent code
-static inline void SetCol55(u32 *p) {
+static inline void SetSpriteColour(u32 *p) {
   u8 m = gFontMode;
 
   if (m & 8) {
     if (m & 4) {
       p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) | K55(0x66000000)) |
+             ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x66000000)) |
              *(u8 *)&gFontColour;
     } else {
       p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) | K55(0x64000000)) |
+             ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x64000000)) |
              *(u8 *)&gFontColour;
     }
   } else if (m & 4) {
-    p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | K55(0x66000000)) | gFontGrey;
+    p[1] =
+        (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x66000000)) | gFontGrey;
   } else {
     switch (m & 3) {
     case 0:
-      p[1] =
-          (gFontGrey << 16) | ((gFontGrey << 8) | K55(0x64000000)) | gFontGrey;
+      p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x64000000)) |
+             gFontGrey;
       break;
     case 1:
-      p[1] = (gFontGrey << 8) | (gFontGrey | K55(0x64000000));
+      p[1] = (gFontGrey << 8) | (gFontGrey | NoFold(0x64000000));
       break;
     case 2:
-      p[1] = (gFontGrey << 8) | K55(0x64000000);
+      p[1] = (gFontGrey << 8) | NoFold(0x64000000);
       break;
     case 3:
-      p[1] = (gFontGrey << 16) | K55(0x64000000);
+      p[1] = (gFontGrey << 16) | NoFold(0x64000000);
       break;
     }
   }
@@ -863,11 +864,11 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         g = &m_glyphs[c - m_first];
 
         p[0] = 0x04000000;
-        SetCol55(p);
+        SetSpriteColour(p);
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;
@@ -903,11 +904,11 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         }
         p = (u32 *)gPacketNext;
         p[0] = 0x04000000;
-        SetCol55(p);
+        SetSpriteColour(p);
         p[3] = *(u16 *)g | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
-        ADD_PRIM(gOt + OT_Z55(1), gPacketNext);
+        ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
         cx += m_spacing + wd;

@@ -20,17 +20,17 @@
 
 extern "C" {
 // A vector with its padding, 16 bytes
-struct Vec4_48 {
+struct Vec4Padded {
   long vx, vy, vz, pad;
 };
 
 // The time read as a struct's field: TrafficCar::Start's load then may alias
 // the car's stores and stays above them, as the original's (read as a plain
 // int, GCC schedules it after them).
-struct Box48 {
+struct GameTimeBox {
   int m_time;
 };
-extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
+extern GameTimeBox gTimerGameTimeBox __asm__("gTimerGameTime");
 // The scripts' and patterns' tables (traffic.h; defined below)
 extern int gTrafficLaneSpeed[4];
 extern int gTrafficScriptFirst[6];
@@ -121,13 +121,13 @@ int TrackSections::WalkTo(short *sec, short *pt, Vector3 *pos, int *dist,
 }
 
 // A candidate point: its section, its distance and the point
-struct Cand48 {
+struct LaneCandidate {
   int sec;
   int dist;
   int pt;
 };
 
-static inline void Clear48(Cand48 *c) {
+static inline void ClearCandidates(LaneCandidate *c) {
   int j;
 
   for (j = 0; j < 16; j++) {
@@ -147,7 +147,7 @@ static inline void Clear48(Cand48 *c) {
 // (group D28b).
 int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
                               int dir, int x) {
-  Cand48 c[16];
+  LaneCandidate c[16];
   short cs, cp;
   TrackSection *e = SectionAt(*sec);
   int r = 1;
@@ -165,7 +165,7 @@ int TrackSections::WalkToNext(short *sec, short *pt, Vector3 *pos, int *dist,
     register int m asm("$3") = -1;
     KEEP_LIVE(m);
   }
-  Clear48(c);
+  ClearCandidates(c);
   switch (dir) {
   case 0:
     k = &e->m_behind;
@@ -295,7 +295,7 @@ extern int gTrackAroundGuard1, gTrackAroundGuard2;
 extern int gTrackAroundNormal1[4], gTrackAroundNormal2[4];
 }
 
-static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
+static inline Vector3 *SetVec(Vector3 *v, int x, int y, int z) {
   v->vx = x;
   v->vy = y;
   v->vz = z;
@@ -324,10 +324,10 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       d2.Set(t);
       d1.Normalize();
       d2.Normalize();
-      c.SetCross(d1, *(SetVec48(&u, 0, 0x1000, 0)));
+      c.SetCross(d1, *(SetVec(&u, 0, 0x1000, 0)));
       t.SetShl(c, 2);
       n1.Set(t);
-      c.SetCross(d2, *(SetVec48(&u2, 0, 0x1000, 0)));
+      c.SetCross(d2, *(SetVec(&u2, 0, 0x1000, 0)));
       t.SetShl(c, 2);
       n2.Set(t);
     }
@@ -375,7 +375,7 @@ void TrafficCar::Reset() {
   Hide();
 }
 
-static inline int Enter48(TrafficCar *o) {
+static inline int EnterLane(TrafficCar *o) {
   if (o->m_step == 3) {
     o->m_lane++;
     return 1;
@@ -383,7 +383,7 @@ static inline int Enter48(TrafficCar *o) {
   return 1;
 }
 
-static inline void RotY48(Matrix *r, int sn, int cs) {
+static inline void SetRotYSinCos(Matrix *r, int sn, int cs) {
   r->m[1][1] = 0x1000;
   r->m[0][1] = r->m[1][0] = 0;
   r->m[1][2] = r->m[2][1] = 0;
@@ -397,7 +397,7 @@ static inline void RotY48(Matrix *r, int sn, int cs) {
   r->m[2][0] = sn;
 }
 
-static inline void RotZ48(Matrix *r, int sn, int cs) {
+static inline void SetRotZSinCos(Matrix *r, int sn, int cs) {
   r->m[2][2] = 0x1000;
   r->m[0][2] = r->m[2][0] = 0;
   r->m[1][2] = r->m[2][1] = 0;
@@ -407,7 +407,7 @@ static inline void RotZ48(Matrix *r, int sn, int cs) {
   r->m[1][0] = sn;
 }
 
-static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
+static inline void MulInto(Matrix *o, Matrix *r, Matrix *m) {
   o->Mul(r, m);
   ((Vector3 *)r->t)->RotateGte((Vector3 *)m->t);
   *((Vector3 *)m->t) += *((Vector3 *)o->t);
@@ -421,7 +421,7 @@ static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
 // and its + 2 to $s1 and $s2 (the original's $s0 and $s1); the pin also keeps
 // the copy that CSE otherwise folds back into the frame address (an OPAQUE did
 // that before).
-static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
+static inline long *MulIntoTrans(Matrix *o, Matrix *r, Matrix *m) {
   register long *t asm("$18");
 
   o->Mul(r, m);
@@ -433,7 +433,7 @@ static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
 }
 
 // The same through m's translation given as mt
-static inline void MulRot48m(Matrix *o, Matrix *r, Matrix *m, long *mt) {
+static inline void MulIntoAt(Matrix *o, Matrix *r, Matrix *m, long *mt) {
   o->Mul(r, m);
   ((Vector3 *)r->t)->RotateGte((Vector3 *)mt);
   *((Vector3 *)mt) += *((Vector3 *)o->t);
@@ -447,12 +447,12 @@ static inline void MulRot48m(Matrix *o, Matrix *r, Matrix *m, long *mt) {
  * point on the next lane too, the position eased between them), shaded by the
  * ground under it, and its matrix built from the direction, tilted by the turn.
  */
-// Matched in group D49 (24 aligned to 0): m.t pinned in MulRot48a, RotY48's
-// sine negated in place, and the second rotation's sine and cosine block locals
-// of their own. Before, group D46: m.t in a saved register and r.t computed at
-// each use, as the original; &r through a local passed to both products (&m
-// computed at each call, as the original) took it from 77; the next point read
-// in a variable of its own, from 90.
+// Matched in group D49 (24 aligned to 0): m.t pinned in MulIntoTrans,
+// SetRotYSinCos's sine negated in place, and the second rotation's sine and
+// cosine block locals of their own. Before, group D46: m.t in a saved register
+// and r.t computed at each use, as the original; &r through a local passed to
+// both products (&m computed at each call, as the original) took it from 77;
+// the next point read in a variable of its own, from 90.
 void TrafficCar::Update(Traffic *g, Track *tr) {
 
   if (!(m_flags & 1)) {
@@ -461,7 +461,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
   {
     int now = gTimerGameTime;
     int i, pos, a, b, col;
-    Vec4_48 p, d, e UNUSED, q, s, x;
+    Vec4Padded p, d, e UNUSED, q, s, x;
     Matrix r, m;
     int z;
     int *tab;
@@ -512,7 +512,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       if (m_stepEnd == -1) {
         break;
       }
-      if (!Enter48(this)) {
+      if (!EnterLane(this)) {
         break;
       }
       m_stepStart = now;
@@ -694,8 +694,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       // kept r.t in a saved register, one too many for m.t's); m.t in a
       // register from the first VecAdd on, as the original's $s2 (group D46, 26
       // to 24 aligned with cs read first below)
-      RotY48(&r, sn, cs);
-      mt = MulRot48a(&m_mat, &r, &m);
+      SetRotYSinCos(&r, sn, cs);
+      mt = MulIntoTrans(&m_mat, &r, &m);
       {
         // Locals of their own, not the first rotation's cs and sn again (group
         // D49, 13 to 0 aligned): with one pseudo for both rotations' cosines
@@ -703,9 +703,9 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         int c2 = rcossin_tbl[a & 0xFFF][1];
         int s2 = rcossin_tbl[a & 0xFFF][0];
 
-        RotZ48(&r, s2, c2);
+        SetRotZSinCos(&r, s2, c2);
       }
-      MulRot48m(&m_mat, &r, &m, mt);
+      MulIntoAt(&m_mat, &r, &m, mt);
     }
   }
 }
@@ -1069,7 +1069,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
 }
 
 // Where ref's point is, by m
-static inline void Place49(Matrix *m, u8 *ref, Vector3 *v) {
+static inline void PlaceRef(Matrix *m, u8 *ref, Vector3 *v) {
   m->Rotate((Vector3 *)(ref + 8), v);
   *v += *((Vector3 *)m->t);
 }
@@ -1105,7 +1105,7 @@ void Traffic::Collide(RaceEntry *w) {
         mat.Rotate(&m->m_pos, &d2);
         d2 += *((Vector3 *)mat.t);
         em = &e->m_mat;
-        Place49(em, ref, &v);
+        PlaceRef(em, ref, &v);
         if (!m->m_human) {
           int hi = 0x400;
           int lo = 0x400;
@@ -1271,7 +1271,8 @@ int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
 
 // The point l is at on its section into v, and its direction (scaled by row k's
 // byte) into d, added to v
-static inline void Dir49(Track *t, RacePos *l, Vector3 *v, Vector3 *d, int k) {
+static inline void PointAndDir(Track *t, RacePos *l, Vector3 *v, Vector3 *d,
+                               int k) {
   // The section as an int sum, the scaled index first: the original adds the
   // table's base to the index's register (&t->m_28[...] adds it the other way
   // and moves five registers)
@@ -1312,7 +1313,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
     int len;
     int i;
 
-    Dir49(t, l, &v, &d, e->m_lane);
+    PointAndDir(t, l, &v, &d, e->m_lane);
     pd = &d;
     pd->SetDiff(v, *((Vector3 *)pos));
     len = pd->Length();
@@ -1320,7 +1321,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
       if (i == e->m_lane) {
         continue;
       }
-      Dir49(t, l, &v, &d, m_firstLane + i);
+      PointAndDir(t, l, &v, &d, m_firstLane + i);
       {
         // Its own pointer, set once in the loop: hoisted into pd's $s0 while
         // the direction's &d stay sp + 0x38 (pd itself set here, set twice,

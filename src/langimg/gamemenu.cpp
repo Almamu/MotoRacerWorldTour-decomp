@@ -373,15 +373,15 @@ int CModuleGameMenu::Draw() {
   return 1;
 }
 
-static inline int Bit23(int n) { return 1 << n; }
+static inline int Bit(int n) { return 1 << n; }
 
 // The scene back to mode 0 and its flags 0 to 3 off
-static inline void Reset23(void *p) {
+static inline void SceneReset(void *p) {
   Scene *t = (Scene *)p;
 
   t->m_state = 0;
   t->m_prev = 0;
-  t->m_flags = t->m_flags & ~Bit23(0) & ~Bit23(1) & ~Bit23(2) & ~Bit23(3);
+  t->m_flags = t->m_flags & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3);
 }
 
 char gGameMenuEndMenuName[] = "EndMenu";
@@ -453,7 +453,7 @@ int CModuleGameMenu::Frame() {
       m_scene->ClearHistory();
       m_scene->SetPage((ScenePage *)r->m_page, 0);
       reset = 1;
-      Reset23(m_scene);
+      SceneReset(m_scene);
       r->m_timeLeft = r->m_length;
       if (r->m_10 & 0xC00) {
         SfxStopRace();
@@ -530,7 +530,7 @@ int CModuleGameMenu::Frame() {
       reset = 1;
       m_keys.m_loopAfter = -1;
       if (m_keys.FindNext()) {
-        Reset23(m_scene);
+        SceneReset(m_scene);
       } else {
         done = 1;
       }
@@ -589,7 +589,7 @@ int CModuleGameMenu::Frame() {
           SfxRestartRace();
         }
         m_mr3->SetActive(1);
-        Reset23(m_scene);
+        SceneReset(m_scene);
         SetActive(0);
         SetVisible(0);
         if (one) {

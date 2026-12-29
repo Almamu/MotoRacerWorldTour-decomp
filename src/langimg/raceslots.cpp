@@ -102,8 +102,8 @@ extern char gMemUsedFormat[];
 extern "C" {}
 
 // The four values of a screen, then a sound set from them
-static inline void Show28(TrackMemBudget *e, int n, CModuleMr3 *g, void *snd,
-                          int f) {
+static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
+                              void *snd, int f) {
   int a = e->Scale(n, e->m_20[e->m_38], 0x92);
   int b = e->Scale(n, e->m_08[e->m_38], 0x3C);
   int c = e->Scale(n, e->m_10[e->m_38], 0x48);
@@ -291,10 +291,10 @@ int RaceSlots::Start() {
            (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
   }
   n -= s;
-  Show28(e, n, g, &gWorldViews, 0);
+  ShowBudget(e, n, g, &gWorldViews, 0);
   gRndSplitLength = 80;
   if (e->m_38) {
-    Show28(e, n, g, &gWorldView1, 1);
+    ShowBudget(e, n, g, &gWorldView1, 1);
     gRndSplitLength = 190;
   }
   n = HeapLargestFree() - m;
@@ -813,7 +813,7 @@ char gRecordNoTimeText[] = "--:--:--";
 char gRecordNoShortText[] = "       --";
 
 // The text's colour, set if it changed
-static inline void Colour29(int c) {
+static inline void SetTextColour(int c) {
   if (gFontColour != c) {
     gFontColour = c;
     FontSetColour();
@@ -852,7 +852,7 @@ void TrackRecordsDraw(int a) {
     for (i = 0; i < 5; i++) {
       int t;
 
-      Colour29(0xFFFF);
+      SetTextColour(0xFFFF);
       char *n;
 
       // The do keeps CSE from sharing i * 12 with the time's address, so each
@@ -862,7 +862,7 @@ void TrackRecordsDraw(int a) {
         n = b->m_a.m_best[i].m_name;
       } while (0);
       font->DrawText(n, 0x1E, i * 10 + 0x5B);
-      Colour29(0xFFFFFF);
+      SetTextColour(0xFFFFFF);
       t = b->m_a.m_best[i].m_value;
       if (t != -1) {
         if (gGameTrack != 13) {
@@ -874,7 +874,7 @@ void TrackRecordsDraw(int a) {
           sprintf(buf, gRecordShortFormat, t);
         }
         if (!i) {
-          Colour29(0xFF);
+          SetTextColour(0xFF);
         }
       } else if (gGameTrack != 13) {
         sprintf(buf, gRecordNoTimeText);
@@ -884,7 +884,7 @@ void TrackRecordsDraw(int a) {
       font->DrawText(buf, 0x46, i * 10 + 0x5B);
     }
     if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
-      Colour29(0xFFFF);
+      SetTextColour(0xFFFF);
       font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
       if (b->m_a.m_one.m_value != -1) {
         int m, s, c;
@@ -894,7 +894,7 @@ void TrackRecordsDraw(int a) {
       } else {
         sprintf(buf, gRecordNoTimeText);
       }
-      Colour29(0xFFFFFF);
+      SetTextColour(0xFFFFFF);
       font->DrawText(buf, 0x46, 0xAA);
     }
     d->EndFrame();
@@ -910,21 +910,23 @@ void TrackRecordsDraw(int a) {
 }
 
 // The scale's start: its size times 281/256, doubled
-static inline int Base29(TrackMemBudget *o) {
+static inline int BudgetBase(TrackMemBudget *o) {
   return o->m_28[o->m_38] * 281 / 256 * 2;
 }
 
 // A kind's third weight times 31 (an inline of its own: the original reads it
 // through a copy of the column's address)
-static inline int W18_29(TrackMemBudget *o, int k) { return o->m_18[k] * 31; }
+static inline int ThirdWeightScaled(TrackMemBudget *o, int k) {
+  return o->m_18[k] * 31;
+}
 
 // Its length: the kind's weighted sum (doubled past the first kind), plus the
 // start
-static inline int Len29(TrackMemBudget *o) {
+static inline int BudgetLength(TrackMemBudget *o) {
   int k = o->m_38;
-  int t =
-      (o->m_08[k] * 15 + W18_29(o, k)) * 4 + o->m_10[k] * 72 + o->m_20[k] * 146;
-  int b = Base29(o);
+  int t = (o->m_08[k] * 15 + ThirdWeightScaled(o, k)) * 4 + o->m_10[k] * 72 +
+          o->m_20[k] * 146;
+  int b = BudgetBase(o);
 
   return (k ? t * 2 : t) + b;
 }
@@ -932,14 +934,14 @@ static inline int Len29(TrackMemBudget *o) {
 /* Inline, after their callers: GCC writes them at the file's end, newest
  * first, before the slots owner's methods and the class table's destructors
  * (docs/decomp.md, "The order at the end of a file"). */
-inline int TrackMemBudget::Size() { return Len29(this); }
+inline int TrackMemBudget::Size() { return BudgetLength(this); }
 
 /* x placed on the scale, in steps of y. */
 inline int TrackMemBudget::Scale(int x, int y, int z) {
-  int b = Base29(this);
+  int b = BudgetBase(this);
 
   x -= b;
-  return x / z * y / ((Len29(this) - b) / z + 1);
+  return x / z * y / ((BudgetLength(this) - b) / z + 1);
 }
 
 /* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):

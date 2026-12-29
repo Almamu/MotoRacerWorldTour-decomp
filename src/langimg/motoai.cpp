@@ -35,9 +35,11 @@ int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
+static inline void RotateVec(Matrix *m, Vector3 *w, Vector3 *v) {
+  m->Rotate(w, v);
+}
 
-static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
+static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
 
 /* The constructor: the base's, the vtable, eight elements with empty
  * constructors, its fields. */
@@ -69,7 +71,7 @@ MotoAi::MotoAi() {
 MotoAi::~MotoAi() {}
 
 // A rotation matrix from three angles, its translation cleared
-static inline void Rot41(Matrix *m, SVECTOR *a, int x, int y, int z) {
+static inline void RotationNoTrans(Matrix *m, SVECTOR *a, int x, int y, int z) {
   SVecSet(a, x, y, z);
   m->Rotation(a);
   m->t[2] = 0;
@@ -77,7 +79,7 @@ static inline void Rot41(Matrix *m, SVECTOR *a, int x, int y, int z) {
   m->t[0] = 0;
 }
 
-static inline void Angles41(MotoAi *o) {
+static inline void RotFromAngles(MotoAi *o) {
   Matrix m1;
   Matrix m2;
   Matrix m3;
@@ -91,12 +93,12 @@ static inline void Angles41(MotoAi *o) {
   o->m_pitch = p[0];
   o->m_yaw = p[1];
   o->m_lean = p[2];
-  Rot41(&m3, &a, 0, o->m_yaw, 0);
-  Rot41(&m4, &b, -o->m_pitch, 0, 0);
+  RotationNoTrans(&m3, &a, 0, o->m_yaw, 0);
+  RotationNoTrans(&m4, &b, -o->m_pitch, 0, 0);
   m3.Mul(&m4, &m2);
   ((Vector3 *)m4.t)->RotateGte((Vector3 *)m2.t);
   *(m2.Trans()) += *((Vector3 *)m3.t);
-  Rot41(&m5, &c, 0, 0, -o->m_lean);
+  RotationNoTrans(&m5, &c, 0, 0, -o->m_lean);
   m2.Mul(&m5, &m1);
   ((Vector3 *)m5.t)->RotateGte((Vector3 *)m1.t);
   *((Vector3 *)m1.t) += *(m2.Trans());
@@ -106,7 +108,7 @@ static inline void Angles41(MotoAi *o) {
 /* The matrix from the angles (y, then x, then z), the forward vector through
  * it, the positions kept. */
 void MotoAi::UpdateMatrix() {
-  Angles41(this);
+  RotFromAngles(this);
   {
     Vector3 out;
     Vector3 v;
@@ -393,8 +395,8 @@ int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
 }
 
 // A point of a section moved sideways to its lane
-static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out,
-                            Vector3 *d) {
+static inline void LanePoint(TrackGateList *r, int i, int k, Vector3 *out,
+                             Vector3 *d) {
   out->Set(r->m_gates[i].m_pos);
   d->vx = rcossin_tbl[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
@@ -421,9 +423,9 @@ void MotoAi::Slope(int *out, Track *t) {
       *out = 0;
       return;
     }
-    LanePt41(&t->m_lists[m_racePos.m_sec1], i, m_racePos.m_lane, &p, &d);
-    LanePt41(&t->m_lists[m_racePos.m_sec2], m_racePos.m_pt2, m_racePos.m_lane,
-             &q, &d);
+    LanePoint(&t->m_lists[m_racePos.m_sec1], i, m_racePos.m_lane, &p, &d);
+    LanePoint(&t->m_lists[m_racePos.m_sec2], m_racePos.m_pt2, m_racePos.m_lane,
+              &q, &d);
     k = (h1 - h0) * ((h0 + h1) >> 1);
     d.SetDiff(q, p);
     k /= d.Length();
@@ -602,7 +604,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
 // in a register of its own, set to 0 with s. secs[*s] read with no pointer to
 // it: the address is then s * 20 + secs, as the original's (&secs[*s] gives
 // secs first)
-static inline void Next42(TrackGateList *secs, int *s, int *pt) {
+static inline void NextGate(TrackGateList *secs, int *s, int *pt) {
   if (++*pt >= secs[*s].m_count) {
     *pt = 0;
     if (*s) {
@@ -612,12 +614,12 @@ static inline void Next42(TrackGateList *secs, int *s, int *pt) {
   }
 }
 
-// Next42 for the stop search, stepping from q, the copy of the point the loop
+// NextGate for the stop search, stepping from q, the copy of the point the loop
 // carries (pinned to $a0, see the search). The section's address written as
 // integers with the offset first: &secs[*s] through a pointer gives secs + s *
 // 20 (addu $v0, $a2, $v0), the original's is s * 20 + secs (addu $v0, $v0,
 // $a2), shared by the count's and the rejoin's loads
-static inline void Next42q(TrackGateList *secs, int *s, int *pt, int q) {
+static inline void NextGateFrom(TrackGateList *secs, int *s, int *pt, int q) {
   TrackGateList *e =
       (TrackGateList *)(*s * (int)sizeof(TrackGateList) + (int)secs);
 
@@ -646,7 +648,7 @@ static inline void Decay(long &v, const long &d) {
 }
 
 // Matched over groups D31-D44b (docs/matching/issue-43-langimg-chunk42.md): the
-// steps through the Next42 inlines; the stop search as an if and a do-while,
+// steps through the NextGate inlines; the stop search as an if and a do-while,
 // its point copy pinned (above); r1's and r2's flags read once before mode 2's
 // tests and its bound worked on in place; big declared after pf (its spill
 // slot, 0x84, goes by pseudo number); the copy of the first gate into d on &d;
@@ -730,10 +732,10 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         d.SetDiff(a, b);
         d.Length();
         secs = t->m_lists;
-        Next42(secs, &s, &pt);
+        NextGate(secs, &s, &pt);
         if (m->m_raceState == 2) {
-          Next42(secs, &s, &pt);
-          Next42(secs, &s, &pt);
+          NextGate(secs, &s, &pt);
+          NextGate(secs, &s, &pt);
         }
         if (m->m_jump) {
           // The point's copy carried round the loop, set before the first test
@@ -746,14 +748,14 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
 
           if (!(secs[s].m_lines[lane][pt].m_flags & 0x80)) {
             do {
-              Next42q(t->m_lists, &s, &pt, q);
+              NextGateFrom(t->m_lists, &s, &pt, q);
               q = pt;
             } while (!(t->m_lists[s].m_lines[lane][pt].m_flags & 0x80));
           }
         }
         sn = s;
         pn = pt;
-        Next42(secs, &sn, &pn);
+        NextGate(secs, &sn, &pn);
         b.Set(secs[s].m_gates[pt].m_pos);
         c.Set(t->m_lists[sn].m_gates[pn].m_pos);
         c -= b;
@@ -860,7 +862,7 @@ extern short gAcosTable[]; // angles by cosine
 // table's %hi with the m_takeoff block's lookups (set before that test);
 // through i, the read builds the table in $t1 after the 0x800 is added, as the
 // original.
-static inline int Pitch42(MotoAi *m) {
+static inline int SlopeAngle(MotoAi *m) {
   Vector3 d, e;
   Vector3 *pd = &d;
   int i;
@@ -877,7 +879,7 @@ static inline int Pitch42(MotoAi *m) {
 
 // r turned about z by the angle whose sine and cosine are sn and cs (the 0x1000
 // stored through r, as the original)
-static inline void RotZ42(Matrix *r, int sn, int cs) {
+static inline void SetRotZ(Matrix *r, int sn, int cs) {
   r->m[2][2] = 0x1000;
   r->m[2][0] = 0;
   r->m[0][2] = 0;
@@ -1023,7 +1025,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           c.vy = 0;
           c.vz = m->m_rot.m[2][0];
           c.Normalize();
-          r = Pitch42(m) - 0x400;
+          r = SlopeAngle(m) - 0x400;
           if (m->m_easeAirPitch) {
             // stored from v, then copied to r (the original's addu $s0, $v0)
             int v = (m->m_pitch * 3 + r) >> 2;
@@ -1216,7 +1218,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           i = (-m->m_lean * 3 / 4) & 0xFFF;
           cs = rcossin_tbl[i][1];
           sn = rcossin_tbl[i][0];
-          RotZ42(&r, sn, cs);
+          SetRotZ(&r, sn, cs);
           out.Compose(&m->m_rot, &r);
           m->m_rot = out;
         }
@@ -1418,7 +1420,7 @@ extern short gAcosTable[]; // angles by cosine
 }
 
 // r turned about y (the 0x1000 stored through r)
-static inline void RotY43(Matrix *r, int l) {
+static inline void SetRotY(Matrix *r, int l) {
   int c = rcossin_tbl[l & 0xFFF][1];
   int s = rcossin_tbl[l & 0xFFF][0];
 
@@ -1436,7 +1438,7 @@ static inline void RotY43(Matrix *r, int l) {
   r->m[2][0] = -s;
 }
 
-static inline void MulT43(Matrix *r, Matrix *a, Matrix *out) {
+static inline void MulTransform(Matrix *r, Matrix *a, Matrix *out) {
   r->Mul(a, out);
   ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
   *((Vector3 *)&out->t) += *((Vector3 *)&r->t);
@@ -1498,8 +1500,8 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         if (m->m_raceState != 2 && l) {
           Matrix r, out;
 
-          RotY43(&r, l);
-          MulT43(&r, &m->m_rot, &out);
+          SetRotY(&r, l);
+          MulTransform(&r, &m->m_rot, &out);
           m->m_driftRot = out;
         } else {
           m->m_driftRot = m->m_rot;
@@ -1959,23 +1961,25 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 // addresses passed in are substituted at each use, so each call gets them fresh
 // (the original's), not one pseudo per address that CSE merges and loop.c
 // hoists
-static inline void MulR43(Matrix *r, Matrix *a, Matrix *out) {
+static inline void MulRotateTrans(Matrix *r, Matrix *a, Matrix *out) {
   r->Mul(a, out);
   ((Vector3 *)&a->t)->RotateGte((Vector3 *)&out->t);
 }
 // w turned by f and moved by ft (D80b): x passed bare, so both calls get &x
 // fresh, as the original's, while the caller's px for the next two calls is
 // hoisted (the original's 0xFC)
-static inline void XfT43(Matrix *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
+static inline void TransformBy(Matrix *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
   f->Rotate(w, x);
   *x += *ft;
 }
 // qt plus r's translation, r's taken inside: the original's fresh r.t (D80b)
-static inline void AddT43(Vector3 *qt, Matrix *r) { *qt += *((Vector3 *)r->t); }
+static inline void AddTrans(Vector3 *qt, Matrix *r) {
+  *qt += *((Vector3 *)r->t);
+}
 // A rotation through a one-call inline (D80b, D80c): its matrix's address is
 // substituted, so each call gets it fresh, as the original's, and loop.c hoists
 // only the original's six addresses
-static inline void TRot43(Matrix *r, SVECTOR *e) { r->Rotation(e); }
+static inline void RotationFrom(Matrix *r, SVECTOR *e) { r->Rotation(e); }
 
 /* Each bike of the run from this one: the floor under it and its wheels, its
  * state on the ground, its height from the race's height map, a hit wall's
@@ -2141,7 +2145,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             e1.vy = y;
             e1.vz = 0;
           }
-          TRot43(&r, &e1);
+          RotationFrom(&r, &e1);
           // t[2] stored first, as the original's (D88)
           r.t[0] = r.t[1] = r.t[2] = 0;
           {
@@ -2151,10 +2155,10 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           }
           e2.vy = 0;
           e2.vz = 0;
-          TRot43(&t, &e2);
+          RotationFrom(&t, &e2);
           t.t[0] = t.t[1] = t.t[2] = 0;
-          MulR43(&r, &t, &q);
-          AddT43(q.Trans(), &r);
+          MulRotateTrans(&r, &t, &q);
+          AddTrans(q.Trans(), &r);
           {
             int z = m->m_lean;
 
@@ -2162,9 +2166,9 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             e3.vy = 0;
             e3.vz = -z;
           }
-          TRot43(&s, &e3);
+          RotationFrom(&s, &e3);
           s.t[0] = s.t[1] = s.t[2] = 0;
-          MulR43(&q, &s, &f);
+          MulRotateTrans(&q, &s, &f);
           // f.t through the accessor at both of its VecAdds, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
@@ -2183,7 +2187,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           w.vx = 0;
           w.vy = 0;
           pw->vz = 0xCF5;
-          XfT43(&f, &w, &x, f.Trans());
+          TransformBy(&f, &w, &x, f.Trans());
           px = &x;
           w.SetDiff(m->m_pos, *px);
           // Both copies load x, y, z before their stores (D88), the original's
@@ -2275,10 +2279,10 @@ int MotoAi::AtStop(Track *t) {
 
 extern "C" {}
 
-// The getter's call through Get44 sets its argument before the sum and the
-// halving, as the original; called directly, the move comes out last before the
-// jal.
-static inline int Get44(MotoAi *b, int v, int *w) {
+// The getter's call through WithBarAngle sets its argument before the sum and
+// the halving, as the original; called directly, the move comes out last before
+// the jal.
+static inline int WithBarAngle(MotoAi *b, int v, int *w) {
   *w = b->GetBarAngle();
   return v;
 }
@@ -2367,7 +2371,7 @@ void MotoAi::Wheels(MotoAi *b) {
             }
             v = v * f / 4096;
           }
-          v = Get44(b, (b->GetSteerAngle() + v * 0xB33 / 4096) / 2, &w);
+          v = WithBarAngle(b, (b->GetSteerAngle() + v * 0xB33 / 4096) / 2, &w);
           b->SetBarAngle((v + w) / 2);
           b->SetSteerAngle(v);
           {

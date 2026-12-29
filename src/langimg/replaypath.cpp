@@ -24,9 +24,9 @@
  * sounds' vtables, which end their file. */
 int D_800C8450 = 0;
 
-static inline short Sin47(int a) { return rcossin_tbl[a & 0xFFF][1]; }
+static inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
 
-static inline short Cos47(int a) { return rcossin_tbl[a & 0xFFF][0]; }
+static inline short TableSin(int a) { return rcossin_tbl[a & 0xFFF][0]; }
 
 ReplayPath::ReplayPath() {
   m_stream.Clear();
@@ -169,7 +169,7 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 
 /* The replay's recorder, each tick: every third, the position (scaled) and
  * angle go through their histories and a frame of their changes is written. */
-// The position's push is an inline (FromValue47, ReplayHist::FromValue's body):
+// The position's push is an inline (PushValue, ReplayHist::FromValue's body):
 // the differences' temporary's address is then built anew at each call, as the
 // original's, and the history's address kept in $s2. The frame's address in a
 // pointer local set at the top of the block (pf) is kept in $s3 for the write,
@@ -180,7 +180,7 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 // $s5, which the prologue saves, as the original's frame. As a pseudo it took
 // $v1 (or $a2), the histories' words shifted a register and the stores came out
 // in another order. ReplayHist::FromValue, inlined
-static inline void FromValue47(ReplayHist *h, Vector3 *v) {
+static inline void PushValue(ReplayHist *h, Vector3 *v) {
   h->m_last.Set(h->m_value);
   h->m_lastDiff.Set(h->m_diff);
   h->m_value.Set(*v);
@@ -207,7 +207,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
     a.vx >>= 4;
     a.vy >>= 4;
     a.vz >>= 4;
-    FromValue47(&m_posHist, &p);
+    PushValue(&m_posHist, &p);
     {
       Vector3 t;
 
@@ -236,14 +236,14 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
 }
 
 // The last frame read made the one before
-static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
+static inline void KeepLastFrame(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
   o->m_last.m_stepChange = o->m_frame.m_stepChange;
   pv->Set(*cv);
   o->m_last.m_angles = o->m_frame.m_angles;
 }
 
 // ReplayHist::FromDiff (a history pushed, the sums from the newest change)
-static inline void Push47(ReplayHist *h, Vector3 *v) {
+static inline void PushDiff(ReplayHist *h, Vector3 *v) {
   h->m_last.Set(h->m_value);
   h->m_lastDiff.Set(h->m_diff);
   h->m_diff2.Set(*v);
@@ -252,7 +252,7 @@ static inline void Push47(ReplayHist *h, Vector3 *v) {
 }
 
 // The angle pushed through its history as a long vector
-static inline void PushA47(ReplayHist *h, SVECTOR *a) {
+static inline void PushAngleDiff(ReplayHist *h, SVECTOR *a) {
   Vector3 t;
 
   t.vx = a->vx;
@@ -262,7 +262,7 @@ static inline void PushA47(ReplayHist *h, SVECTOR *a) {
 }
 
 // The angle history's newest as the angle
-static inline void GetA47(SVECTOR *a, ReplayHist *h) {
+static inline void AngleOfHist(SVECTOR *a, ReplayHist *h) {
   int x = h->m_value.vx;
   int y = h->m_value.vy;
   int z = h->m_value.vz;
@@ -275,7 +275,7 @@ static inline void GetA47(SVECTOR *a, ReplayHist *h) {
 }
 
 // The angle back to its scale
-static inline void Shl47(SVECTOR *a) {
+static inline void AngleToScale(SVECTOR *a) {
   int x = a->vx;
   int y = a->vy;
   int z = a->vz;
@@ -303,16 +303,16 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
     while (m_time < m_playTime && !HasRoom()) {
       int d, e;
 
-      Prev47(this, &m_last.m_pos, &m_frame.m_pos);
+      KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
       ReadFrame(&m_frame);
-      Push47(&m_posHist, &m_frame.m_pos);
-      PushA47(&m_angHist, &m_frame.m_angles);
+      PushDiff(&m_posHist, &m_frame.m_pos);
+      PushAngleDiff(&m_angHist, &m_frame.m_angles);
       m_frame.m_pos.Set(m_posHist.m_value);
-      GetA47(&m_frame.m_angles, &m_angHist);
+      AngleOfHist(&m_frame.m_angles, &m_angHist);
       m_frame.m_pos.MulFix(0x51EB8);
-      Shl47(&m_frame.m_angles);
+      AngleToScale(&m_frame.m_angles);
       if (m_read == 1) {
-        Prev47(this, &m_last.m_pos, &m_frame.m_pos);
+        KeepLastFrame(this, &m_last.m_pos, &m_frame.m_pos);
       }
       d = m_step;
       e = m_frame.m_stepChange + d;
@@ -409,8 +409,8 @@ void ReplayHist::FromValue(Vector3 *v) {
 /* Point a's edges, at its half width to either side of it. */
 void TrackPathPoint::Edges(Vector3 *f, Vector3 *b) {
   Vector3 v;
-  int s = Sin47(m_angle + 0x400);
-  int c = Cos47(m_angle + 0x400);
+  int s = TableCos(m_angle + 0x400);
+  int c = TableSin(m_angle + 0x400);
 
   v.vx = (s * m_halfWidth) >> 6;
   v.vy = 0;

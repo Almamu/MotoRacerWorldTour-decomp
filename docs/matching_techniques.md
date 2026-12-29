@@ -416,7 +416,7 @@ inserts its value where `s = 0` (an `addu $s4, $zero, $zero` beside the
 `s = 0`, the `-dG` dump's "PRE: end of bb N, copying expression"), where
 the original computes `s * 20` afresh at each step (`sll`, `addu`, `sll`,
 `addu`). The same step as an inline taking the index and the point by
-pointer (`Next42(secs, &s, &pt)`: the addresses are purged back to
+pointer (`NextGate(secs, &s, &pt)`: the addresses are purged back to
 registers) is a new expression at each call, and each step's address is
 computed again. chunk_42's `MotoAi::Steer` (group D41, 150 to 111
 aligned with the loop below); `OPAQUE(s)` before each step instead was
@@ -435,7 +435,7 @@ with the gate's `t->m_lists[sn]` (an `addu $a3, $zero, $zero` where `sn =
 built, the original's instruction count less one; a sweep `do` was then
 in the way, see "A macro's `do { } while (0)` is a loop"), and from
 there the last step through the same inline as the others (`sn = s; pn =
-pt; Next42(secs, &sn, &pn);`) matched it (group D44, 8 aligned in all).
+pt; NextGate(secs, &sn, &pn);`) matched it (group D44, 8 aligned in all).
 
 **A quotient in its variable's register: a variable that lives on.**
 A division's quotient is always a new pseudo (expand_divmod's
@@ -463,13 +463,13 @@ aligned).
 element (`T *e = &secs[*s]; e->m_count`) adds the index's product to the
 base as `addu $v0, $t0, $v0` (base first); the member read with no pointer
 (`secs[*s].m_count`, CSE still sharing the address between two such
-reads) as `addu $v0, $v0, $t0`. chunk_42's `Next42` (group D44): the
+reads) as `addu $v0, $v0, $t0`. chunk_42's `NextGate` (group D44): the
 original's three steps all have the product first (14 to 9 aligned).
 When the address has to be a pointer (both of its reads shared with no
 recompute, where `secs[*s].m_count` and `secs[*s].m_rejoin` in two blocks
 computed it twice), write it as integers with the product first: `T *e =
 (T *)(*s * (int)sizeof(T) + (int)secs);` gives `addu $v0, $v0, $a2`
-(chunk_42's `Next42q`, group D44b, 5 to 4 aligned).
+(chunk_42's `NextGateFrom`, group D44b, 5 to 4 aligned).
 
 **One field stored off `$sp`, the others through the pointer: pass both.**
 When the original copies a vector into a local whose pointer is spilled
@@ -559,7 +559,7 @@ read inside an `if` block and again after the join, PRE can hoist one
 `lui` above the test and keep it in a saved register for both. If the
 original has its own `lui`/`addiu` at the later read, compute that
 read's index into a local first (`i = (x >> 1) + 0x800; return T[i];`):
-chunk_42's `Pitch42` (in `MotoAi::Turn`) then builds the table after
+chunk_42's `SlopeAngle` (in `MotoAi::Turn`) then builds the table after
 the index, as the original, and the block keeps its own `%hi` (34 to 32
 aligned; `(&T[0x800])[x >> 1]` also gave a separate `%hi` but folded the
 0x800 into the `%lo`).
@@ -745,8 +745,8 @@ it: the local's pseudo and PRE's (for the reads the local doesn't
 cover) each get a register of their own, PRE's copy of the local
 conflicts with it, and the inline's copy of a plain local is folded
 into the load by combine (a copy survives only from a hard register or
-PRE's register). Written `o->m_race` at every read (`OfKind36e(o->m_race,
-1) + OfKind36e(o->m_race, 2)`, `&o->m_race->m_entries[k]` in the loop,
+PRE's register). Written `o->m_race` at every read (`CountOfKind(o->m_race,
+1) + CountOfKind(o->m_race, 2)`, `&o->m_race->m_entries[k]` in the loop,
 no reload after the call: PRE inserts it), everything joined the one
 pseudo and took `$a3`. **Case:** chunk_36c's `CModuleMr3::RaceReset` (group
 D46), 18 aligned to 2 (then matched with one pin); the same reads had
@@ -951,7 +951,7 @@ table alone gave 256. The same for a table of function
 pointers whose address the loop pass hoists: chunk_53's code loops keep
 it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
-gModelDrawByKind;` and `((DrawF53 *)&gModelDrawByKind)[n & 0x3F]` matched
+gModelDrawByKind;` and `((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F]` matched
 `ModelDrawFaces` (and fixed the table in the parked `ModelDrawCells`).
 The sign of it can be a delay slot: with split addresses the filler puts a
 `lui` from the branch target in a `bnez` slot, which one `la` can't fill.
@@ -1058,7 +1058,7 @@ in the original, where ours splits it. Declared small through an asm label
 (`extern int gParticleDefsSmall __asm__("gParticleDefs");`, read as
 `((ParticleDef *)&gParticleDefsSmall)[kind]` at all three uses) it goes
 from 75 to 70 aligned and comes out the original's length (336). The same
-for `gRandomFractions` (`Rand06`) makes it worse (76 alone, 71 with both).
+for `gRandomFractions` (`RandomFraction`) makes it worse (76 alone, 71 with both).
 It is not committed: the function was being worked on by hand at the time.
 
 ### Divisions
@@ -1297,8 +1297,8 @@ the top block took the original's place.
   (`MEM_IN_STRUCT_P` with a varying address), so sched1 may move the
   global's load past the stores, and with nothing using it in the block
   it sinks to the block's end. When the original loads the global early,
-  among the first stores, read it through a struct alias: `struct Box48
-  { int m_00; }; extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");`, then
+  among the first stores, read it through a struct alias: `struct GameTimeBox
+  { int m_00; }; extern GameTimeBox gTimerGameTimeBox __asm__("gTimerGameTime");`, then
   `now = gTimerGameTimeBox.m_00;`. In a struct, it may alias the stores and
   stays above them. chunk_48's `TrafficCar::Start` (14 off to matching; no
   place of the plain read in the source moved it).
@@ -2065,7 +2065,7 @@ sets `i` (a wrap to 0), PRE keeps the test's `i << 2` in a pseudo for
 the next `x[i]` after the join and inserts `i << 2` (folded to 0) on the
 path that set it (`-dG`: "copying expression N to reg"), where the
 original computes `i * 20` again. With the increment, test and wrap in
-an inline taking the index and point by address (`TrackNext05(t, &ns,
+an inline taking the index and point by address (`TrackNextPoint(t, &ns,
 &np)`), the shift isn't carried. chunk_05's `Track::LinePos` (20 to 16
 aligned, then 2) and `Track::Seek` (84 to 46, then 32), group D16.
 
@@ -2615,7 +2615,7 @@ at the cost of a second test.
   written `if (f) { a = X; b = Z; } else { a = Y; b = Z; }`, 134 to 15
   off; the last 15 were a call's arguments loaded in another order, fixed
   by reading one register argument through an inline returning it
-  (`Width37(o)` for `o->m_B4[0]`, the permuter's).
+  (`FirstReplaySize(o)` for `o->m_B4[0]`, the permuter's).
   The other way round when the arms jump to *different* points of one
   tail: some arms jump to the last two stores, others to the last three.
   Stores every arm makes last go after the `if`/`else` once (a common
@@ -2912,7 +2912,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   The work can be an inline too: chunk_05's `Track::Seek` searches the
   track's points forward or back, each loop jumping into its point test
   with the step laid out first; `while (tab = t->m_sections, p = *pt,
-  !In05(t, tab, s, p, to)) { ...step... }`, the test an inline returning
+  !InGateSpan(t, tab, s, p, to)) { ...step... }`, the test an inline returning
   0 or `to < b`, gave that layout (18 opcode runs to 11). As a statement
   expression (`while (({ ...; !in; })))`) the flag is made a value
   (`sltiu`) before it's tested.
@@ -3017,7 +3017,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   mult $a1, $a2`) or divides with `div` by a register holding 500, where
   GCC would use shifts or the inverse's multiply, the constant reached the
   operation as a variable at expansion: a local set before
-  (`lin = 0xB33;`) or an inline's parameter (`Rand46(500)` returning
+  (`lin = 0xB33;`) or an inline's parameter (`RandomBelow(500)` returning
   `rand() % n`). CSE propagates the constant afterwards, but a `mult` or
   `div` already expanded stays (chunk_46's `BikeSoundB::Update`).
 - **A constant fold can't reassociate: an inline call returning it.**
@@ -3026,7 +3026,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   it into `g << 8` (`or $v1, $v1, $s6` after `sll $v1, $v1, 8`). A local
   set to the constant fixes the order but, set in several places of a
   loop, it's no longer hoisted (the original keeps 0x64000000 in `$s6`);
-  `static inline u32 K55(u32 k) { return k; }` called in its place fixes
+  `static inline u32 NoFold(u32 k) { return k; }` called in its place fixes
   both: fold sees a call, and after inlining it's a constant's pseudo,
   set once, which the loop pass hoists. chunk_55's `Font::DrawEditing` (a
   sprite's colour written in eight places), from 388 off to 66 with the
@@ -3204,7 +3204,7 @@ symbols it is told about. A cast pointer gives the same order but loses
 `const` (above). chunk_49's `Traffic::PatternSpan`: its count table, 8 off to 4
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
-real type (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`): chunk_46's
+real type (`&((BikeSoundSet(*)[2])gBikeSoundSets)[k][bk]`): chunk_46's
 `BikeSoundA::Update`, 16 off to 3. The same declaration also keeps a table's
 whole address in one saved register for two uses (`lui $s5; addiu $s5`
 after a join, then `addu $v0, $v0, $s5` twice), where the full-size array
@@ -3289,7 +3289,7 @@ bigger frame), read the row through one pointer bumped in between:
 `e[1]` (or `tab[n][0]`, `tab[n][1]`) are still reduced. chunk_33's
 `CModuleMr3::DrawSlipstream`, 46 to 13 aligned with that and two other edits.
 The same when an inline's row index becomes a constant: chunk_35's
-`Restart35` clears `o->m_378->m_54[n].m_t[j]` with `n` 1 or 0, and GCC
+`RestartRacer` clears `o->m_378->m_54[n].m_t[j]` with `n` 1 or 0, and GCC
 strength-reduced `j * 4` with the row's offset folded into the counter
 (`addiu $a0, $zero, 0x20`, then `+ 4`); the original reloads `m_378` and
 indexes from `j` in each pass (`sll $v0, $a1, 2`). A row pointer read
@@ -4017,7 +4017,7 @@ shows what was rolled.
   the next fix in the same block).
   When the original keeps a value set between those two calls (`&m.t`
   built just before the second one), make it two one-call inlines with
-  the value set between them: `Mul41(&m, &w, &v); mt = &m.t; Add41(&v,
+  the value set between them: `RotateVec(&m, &w, &v); mt = &m.t; AddVec(&v,
   mt);`. In one two-call inline, sched1 moves the set above the first
   call. chunk_41's `MotoBase::PlaceColl` (matched with this, a pointer for
   `&out` set early and used once so its register is born there, and the
@@ -4031,7 +4031,7 @@ shows what was rolled.
   When the original's last argument of the first call is a global's copy
   (`addu $a0, $s0, $zero` in the delay slot) and ours sets it first, pass
   the global as the inline's parameter: chunk_52's `GteSetViewMatrix`
-  matched with the three calls as `Comp52(gViewMatrix, m, &t); s = &t;`
+  matched with the three calls as `CompView(gViewMatrix, m, &t); s = &t;`
   (5 off to 0), where a local read of the camera before them, in a
   `do { } while (0)` or not, scheduled `$a0` ahead of the other arguments.
 - **A matrix filled by columns.** When the original stores a 3x3 matrix
@@ -4312,7 +4312,7 @@ D71d).
   0xC8` in the same block: CSE folds the offset-0 access into the
   object's and leaves the others on the parameter, and the loop hoists
   the parameter into the saved register. Pass the address itself to the
-  inline (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
+  inline (`KeepLastFrame(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
   set before the loop, whose accesses all go through the pointer
   (chunk_46's `ReplayPath::Play`, 123 aligned to matching with the rest of
   its write-up).
@@ -4456,7 +4456,7 @@ D71d).
   product's call) matched. The permuter found it.
 - **A table read through an inline.** `TrackPathPoint::Edges` reads the sine and
   cosine of one angle and computes the entry's address twice (`t + i`, `i
-  + t`); the permuter found an inline (`Sin47(a)`, `Cos47(a)`) gives that.
+  + t`); the permuter found an inline (`TableCos(a)`, `TableSin(a)`) gives that.
   Read straight into two locals, `int s = T[i].m_02; int c = T[i].m_00;`,
   matched `TrackPathPoint::Ahead`, where both use one address.
 - **Block-local structs share a stack slot.** `ReplayPath::ReadFrame` zeroes a
@@ -4573,7 +4573,7 @@ D71d).
   plain `SVECTOR` declared there takes. In a plain block of new slots
   only some are freed at its end (`{ V a, b; } { V n, m; }` puts `m` at
   0x30, past `b`), so a frame reused whole is a sign of an inline.
-  chunk_42's `MotoAi::Turn` has three: a branch's pitch (`Pitch42`,
+  chunk_42's `MotoAi::Turn` has three: a branch's pitch (`SlopeAngle`,
   two vectors) whose slot a quaternion and a vector at 0x40 and 0x48 then
   take, and an unused half step (`Half42`) whose vector the two matrices
   at 0x50 and 0x70 reuse above a vector kept from before them.
@@ -4605,7 +4605,7 @@ D71d).
   inside the inline (`Vector3 *pb = &b;`) as a constant equivalence, and
   substitutes the address at each use: every call is given `addiu $aN,
   $sp, off` again, and jump deletes the set as dead. chunk_18's
-  `CrashBody::Move` (group D65): `-da` shows `Fall18`'s `pb` already
+  `CrashBody::Move` (group D65): `-da` shows `FallStep`'s `pb` already
   folded into `VecMulTo`'s and `VecShrTo`'s arguments. The original keeps
   sp+0x20 in `$s3` across both calls, so its pointer was set in the
   caller's own RTL (or came out of something opaque: `OPAQUE(pb)` gives a
@@ -4619,7 +4619,7 @@ D71d).
   `MotoAi::Turn`, with the next item 816 off to 294).
 - **A shifted quotient as an index: `addiu 0xFFF; sra 13` then `addiu
   0x800`** is `T[(x / 4096 >> 1) + 0x800]`; written `T[(x / 4096 +
-  0x1000) >> 1]` GCC keeps both shifts and the add (chunk_42's `Pitch42`).
+  0x1000) >> 1]` GCC keeps both shifts and the add (chunk_42's `SlopeAngle`).
 - **An inline's struct result: write it through a pointer.** An inline
   returning a `MATRIX` by value (`r = SpinM(o);`) copies twice, its own
   local into the return slot and that into `r`; the original's one copy
@@ -4636,7 +4636,7 @@ D71d).
   `Vector3 **`) keeps that copy: it is set before the body's first call
   and crosses it, so sched and reorg put it in that call's delay slot.
   Where the original sets it after the call, make the call from the
-  caller through a one-call inline (`Rot0_18(&r, o);`, so `&r` is still
+  caller through a one-call inline (`SpinRotation(&r, o);`, so `&r` is still
   built fresh), set the pointer after it, and pass it in. Its shorter life
   also raised its local-alloc priority over the neighbour it was swapped
   with (chunk_18's `CrashBody::Contact`, case 0's `dv` and `c`, group D74). The
@@ -4704,21 +4704,21 @@ D71d).
   in and used again for the next product, only `pm` is (357 to 46 off).
   A one-call inline does it too: chunk_18's `CrashBody::Move` passed `&m`
   (sp+0x30) to `MatRotationSV` (0x800372E8) from the pseudo it later uses for
-  another local at the same slot; through `RotSV18(&m, &o->m_10)` the
+  another local at the same slot; through `RotationOf(&m, &o->m_10)` the
   call gets the address fresh, as the original's (134 to 110 aligned,
   group D61), and the product's `VecRotateGte`/`VecAdd` through an
   inline taking `o` (`m_80.t` built inside) another 6.
 - **One term of a sum through an inline.** When the original copies an
   address from register to register between loads of the same array row
   (`addu $v1, $a3, $zero`, then `lh ..($v1)`), one of the loads is in a
-  small inline taking the object and the index: chunk_29's `Len29` reads
-  `m_18[k] * 31` through `W18_29(o, k)`, written second in its sum, and
+  small inline taking the object and the index: chunk_29's `BudgetLength` reads
+  `m_18[k] * 31` through `ThirdWeightScaled(o, k)`, written second in its sum, and
   matched both its callers. Which term and where decides the copies; try
   each.
 - **A difference of two fields through an inline: its loads aren't tied
   to the result.** Written in place, `span = o->m_6A - o->m_6C;` loads
   `m_6A` straight into the span's saved register (`lh $s0` ... `subu $s0,
-  $s0, $v0`); through `Span61(o)` both loads go to temporaries (`lh $a1`,
+  $s0, $v0`); through `YawSpan(o)` both loads go to temporaries (`lh $a1`,
   `lh $v1`, `subu $s0, $a1, $v1`), as the original's. chunk_61's
   `TrackCam::Update` matched with three such inlines in one case (the span,
   the turn `o->m_6C + (span * (s + 0x1000) >> 13)`, and the lean's
@@ -4859,7 +4859,7 @@ D71d).
 - **A constant argument through an inline function.** When the original
   loads a comparison's constant before the loop's other values, the loop
   may be an inline function taking it as an argument (chunk_31's
-  `Count31(r, 1)`).
+  `CountKind(r, 1)`).
 - **An index's byte offset added to the base.** `(T *)((i * 5 << 4) + (u8
   *)base)` (chunk_44) or `((j << 5) + (u8 *)row)` (chunk_41) where `base[i]`
   adds the other way round. Two reads of a reloaded table at the same
@@ -5017,7 +5017,7 @@ A loop over a 2-D table whose element address is rebuilt each pass (row,
 then column, then the table's offset: `sll`, `addu`, `addu`, `addiu
 0x1A8`) with both fields stored through it, where GCC strength-reduces the
 index into a counter and stores at `0x1A8`/`0x1AC` from it, clears the
-element through an inline taking its address (chunk_35's `PairClear35`).
+element through an inline taking its address (chunk_35's `ClearSplit`).
 
 **Stack slots of block locals, temporaries and inlines (C++).** In the
 C++ chunks a block's local struct is freed at the block's end, and a later
@@ -5128,14 +5128,14 @@ local's address in a pointer local (or a caller-level local passed to a
 call) is a pseudo that lives from its first use to its last, an inline's
 local or a bare `&x` passed into an inline is rebuilt each time and costs
 nothing. chunk_18's `CrashBody::Move` (frame 0x100 for 0x108) keeps an
-inline's two sums (`f`, `g` in `Aim18`) and the caller's `e` in
+inline's two sums (`f`, `g` in `AimRider`) and the caller's `e` in
 `$s1`, `$s0` and `$s3`; with `Vector3 *pf = &f;` and `*pg = &g` in the
 inline and `pe = &e` passed in, and a `do { } while (0)` dropped, the
 pressure spills four values at 0xD0-0xDC and the frame is the
 original's (151 to 143 aligned, group D23), though not yet the same four
 values. chunk_46's `ReplayPath::Record` the other way round: the original
 builds the position push's scratch vector at each call and keeps the
-frame's address; the push written as an inline (`FromValue47`,
+frame's address; the push written as an inline (`PushValue`,
 `ReplayHist::FromValue`'s body) and `ReplayPathFrame *pf = &f;` set at the
 top of the block for the final write gave both (64 to 47).
 
@@ -5219,8 +5219,8 @@ on a signed 5-bit field becomes `andi 0x3E` and a compare with 2; where
 the original extracts the field (`sll 26`, `sra 27`) and compares, write
 the shifts on the whole word, `(e->m_flags << 26 >> 27) == 1` (chunk_05's
 `TrackPlaceBike`). An inline function returning the field
-(`static inline int Kind40(Bk40 *b) { return b->m_bits.m_kind; }`,
-compared as `Kind40(b) == 1`) does the same: GCC 2.91 inlines in RTL,
+(`static inline int EntryKind(Bk40 *b) { return b->m_bits.m_kind; }`,
+compared as `EntryKind(b) == 1`) does the same: GCC 2.91 inlines in RTL,
 after fold-const's mask test (chunk_38's `CModuleMr3::BikeDraw`).
 
 **An addressable local's slot, and where the spills go.** GCC 2.91
@@ -5229,7 +5229,7 @@ pseudos reload puts on the stack go after the locals. chunk_06's
 `Frustum::ScanSpan` had a 0x14-byte cursor struct at 0x20 whose last field,
 an `int` passed by address, made it 0x18: the three spilled values went
 to 0x38, 0x40 and 0x44 and the frame was 8 bytes too big. The index as
-its own `int` after the struct (`Cursor06 c; int idx; ... int *pidx =
+its own `int` after the struct (`RunCursor c; int idx; ... int *pidx =
 &idx;`) is a 4-byte slot at 0x30, and the spills took the original's
 0x34, 0x38 and 0x3C. When a frame is 4 or 8 bytes off and every stack
 offset after one point is off, check the locals' sizes before the
@@ -5243,7 +5243,7 @@ didn't take it.
 
 **Inlines with pointer and int parameters for vector copies.** chunk_09's
 `CobjetMotoHumain::UpdateAngles` went from 146 off to 6 with a matrix's z column read
-through `MatColZ09(Vector3 *v, MATRIX *m)` (the three reads into locals,
+through `MatColumnZ(Vector3 *v, MATRIX *m)` (the three reads into locals,
 then the stores: the first store by the field's name, the others through
 `v`) and an `SVECTOR` set through `SVecSet09(v, int x, int y, int z)`
 (`lh`, not `lhu`, for the angles copied); the last 6 were
@@ -5315,13 +5315,13 @@ the aligned count), together they matched it.
   `s + 4`, which CSE folds into `rec + 0x44`, and the load and store
   through them take that. A struct copy of the two words gives both
   addresses too but loads both before storing either (chunk_34's
-  `CModuleMr3::RaceOver`, `PosCopy34`, 74 to 69 aligned, group D34).
+  `CModuleMr3::RaceOver`, `RecordCopy`, 74 to 69 aligned, group D34).
 
 - **An inline's address argument made where it's used: pass the base.**
   An inline's pointer parameter is set at the call, before the inline's
   first statement; when the original computes the address only at its
   use (after two calls, then spilled), pass the object it's a member of
-  and take the address there. chunk_18's `CrashBody::Move`: `Fall18(o,
+  and take the address there. chunk_18's `CrashBody::Move`: `FallStep(o,
   sp)` with `VecAdd(&o->m_E8, &a)` inside, so `&o->m_E8` is made after
   `VecShrTo` and the `m_D4.vy` store goes into `VecMulTo`'s delay slot as
   the original's (140 to 134 aligned, group D34).
@@ -5468,11 +5468,11 @@ A record copied partly at offsets from its owner (`sw $v1, 0x1DF8($a0)`)
 and partly through its own address (`addiu $a0, $a0, 0x1DF8` then
 `sh $v1, 0x8($a0)`) is two pieces of source: fields assigned through the
 owner (`run->m_1DF8.m_00 = ...`) and an inline taking the record's address
-for the rest (chunk_38's `CModuleMr3::ReplayRestore`, `RecHalves38`).
+for the rest (chunk_38's `CModuleMr3::ReplayRestore`, `CopyRacerGrid`).
 
 A 32-byte matrix copied 3, 2 and 3 words at a time through `$a0`-`$a2`
 (each group's loads before its stores) is word locals in three blocks
-(chunk_37's `MatCopy37`); a struct assignment is GCC's block move, 4 and 4
+(chunk_37's `MatCopyGrouped`); a struct assignment is GCC's block move, 4 and 4
 words through `$t2`-`$t5`.
 
 A 12-byte struct assignment between locals is a block move too, and it
@@ -5572,7 +5572,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   stores `gRaceVarBonus` into a struct through a pointer, then two more
   fields, and the original reads `gRaceVarBonus` again for its next test:
   in its source the global was a field of a struct. A one-field struct
-  view of the address for the test (`extern Word26 D_800D5F0C_s
+  view of the address for the test (`extern IntWord D_800D5F0C_s
   asm("gRaceVarBonus");`) gives the reload; an array view doesn't.
 - **The other way round: a global kept across stores it should be read
   again after.** A store through `p[2]` (a pointer and an index, or `*(p +
@@ -6016,7 +6016,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   original passes a local's address to one call through a temporary
   (`addiu $a0, $sp, 0x20` then `addu $a1, $a0`) and only takes it into a
   saved register at a later use, the call is in a one-line inline
-  (`static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }`): the
+  (`static inline void RotateInPlace(Vector3 *v) { VecRotateGte(v, v); }`): the
   inline's parameter is a new value, apart from the later uses. chunk_07's
   `SkidMarks::Place` (15 off to 8).
 - **Copies of one source loaded twice.** When the original copies the
@@ -6245,7 +6245,7 @@ twice, no REG_EQUIV) keeps it global and live from the top: chunk_56's
 way, though not the original's placement (group D7b).
 The other way round: a divisor the original sets before a call (`jal`
 to rand with `addiu $s0, $zero, 500` in its slot, `div $zero, $v0, $s0`
-after) is an inline's parameter (`Rand46(500)`, `return rand()
+after) is an inline's parameter (`RandomBelow(500)`, `return rand()
 % n;`), which integrate.c copies into a pseudo at the inline's start.
 Plain, that pseudo is set once and used once, and its set moves to the
 division, after the call. With the body in a `do { } while (0)` (`do { r
@@ -6730,7 +6730,7 @@ When the original stores one constant through a register holding a stack
 object's address (`sh $t3, 0x10($a1)` with `$a1` loaded from the slot of a
 hoisted `sp + 0x50`), and the object's other members at fixed stack
 offsets, the object is filled by an inline that takes its address:
-chunk_42's `MotoAi::Turn` builds its turn matrix with `RotZ42(&r, sn,
+chunk_42's `MotoAi::Turn` builds its turn matrix with `SetRotZ(&r, sn,
 cs)` (only `m[2][2] = 0x1000` goes through the pointer) and its up vector with
 `VecSet42(&e, 0, 0x1000, 0)`. Written as `r.m[2][2] = 0x1000` or
 through a `MATRIX *pr = &r` local, GCC used the stack offset and hoisted
@@ -6748,7 +6748,7 @@ hoisted constants tie for the last saved register (priority 48 each in
 `rcossin_tbl[i][1]` the sine table's pseudo has 4 references, beats
 `own` (93) and the inline's 0x1000 and gets `$s7` as in the original
 (the cosine is still its own `lui`/`addiu` of the symbol plus 2, which
-links to the same bytes). Its matrix through `RotY43(&r, l)`, reading
+links to the same bytes). Its matrix through `SetRotY(&r, l)`, reading
 the table inside the inline after `&r` is taken, set `&r` before the
 table's address in the prologue as the original does.
 
@@ -7323,10 +7323,10 @@ both sides) keeps the copy, and the registers after it fell into place
 `&local` in the block a copy of it, so across calls it sits in a saved
 register. The original sometimes has `addiu $a0, $sp, N` at each call
 instead. Passing the address through an inline function does that: the
-same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
+same calls in `static inline void XformPoint(MATRIX *m, Vector3 *v, Vector3
 *r) { VecRotate(m, &v->vx, &r->vx); VecAdd(&r->vx, m->t); }`
 load `&a` into the argument registers each time, and a one-call inline
-(`Mat08(&m, &ang)` for `MatRotationSV` (0x80022CD4)(&m, &ang)`) leaves the later `&m`
+(`RotationOf(&m, &ang)` for `MatRotationSV` (0x80022CD4)(&m, &ang)`) leaves the later `&m`
 to a pseudo of its own, set where the original sets it (chunk_08's
 `RiderState::AnimFromInput`, 12 to 8 off, and the instruction count right). A
 pointer variable for the address (`pm = &m`) doesn't help: CSE merges
@@ -7368,9 +7368,9 @@ which can take the register the original gives the caller's value (or
 the other way round). Written out at the call, the same expressions in
 place of the parameters, the registers come right. chunk_18's
 `CrashBody::Collide` (18 off, registers only, to matching): `acc.x =
-Max18(acc.x, a.x)` with `Max18(m, v)` returning `Abs18(v) > Abs18(m) ? v :
+Max18(acc.x, a.x)` with `Max18(m, v)` returning `AbsInt(v) > AbsInt(m) ? v :
 m` had the old maximum and the new value in each other's registers;
-`acc.x = Abs18(a.x) > Abs18(acc.x) ? a.x : acc.x;` matched. chunk_17's
+`acc.x = AbsInt(a.x) > AbsInt(acc.x) ? a.x : acc.x;` matched. chunk_17's
 `CobjetMotoHumain::UpdateObject` (20 to 4 off): an inline scaling three fields by `k =
 b->m_470` with a shift of 12, as three `MULSHIFT(b->m_10C, b->m_470,
 12)` lines (the field read in each, the shift a constant), gave the
@@ -7482,7 +7482,7 @@ original: 32 to 26 aligned). The same rule keeps a scalar global's value in
 a register across those stores, where the original reloads it: chunk_58's
 `StartLights::Draw` reads `gPacketNext` again for each link after the packet's
 stores; through a one-field struct alias (`struct PN58 { u8 *m_next; };
-extern PN58 gPN58 asm("gPacketNext");`) in that function it does too, and
+extern PN58 gPacketNextLink asm("gPacketNext");`) in that function it does too, and
 the build is the original's length (group D4, 101 to 88 aligned with another change).
 
 The same rule for a store, and the symbol it names. chunk_17's
@@ -7514,7 +7514,7 @@ original's `$a1`.
   of several `find()` results in `$a2` where one would take `$a0`, the
   results may be one variable: global alloc gives a pseudo one register
   for its whole life, so `f` takes the first register free over all its
-  ranges, and a loop between two of them (chunk_34's `CountIn34`, its
+  ranges, and a loop between two of them (chunk_34's `CountBikes`, its
   count and pointer in `$a1`/`$a0`) takes the lower ones away. chunk_34's
   `CModuleMr3::RaceOver`: the menu keys 4, 1, 3 and 5 through one `f` (61 to
   53 aligned, group D34); one local per find gave each `$a0`, and the
@@ -7555,7 +7555,7 @@ became `0x48(rec)`); `OPAQUE(s)` after the pin keeps the reads on `s`,
 but then everything is read through it. When the original reads some
 fields through the folded address and some through the pointer, read the
 first through the plain `w` and the rest through `s`. chunk_34's
-`PosCopy34`: the words at `0x40(rec)`/`0x44(rec)`, the shorts off `$a2`,
+`RecordCopy`: the words at `0x40(rec)`/`0x44(rec)`, the shorts off `$a2`,
 with the first short's temporary pinned to `$a0` (in `$v0`, it left `$a0`
 to the pointer). A branch's slot followed: the `m_F4` loop's `-1` set
 into `$a2` went into its entry test's delay slot once `$a2` was no longer
@@ -7842,8 +7842,8 @@ insn), the `sll` is first, as the original's. Either alone was worse
   the result to the dying operand: the result is a variable set more than
   once. chunk_63's `Anim::DrawKind1` reuses the channel's flags for both
   translations (`int fl = c->m_36; ... GTE_CFC2(fl, 3); fl = (fl << 16)
-  >> 23; Tab63(t, fl); GTE_CFC2(fl, 4); fl >>= 7;`) and one `x` for the
-  groups' two rows (`x = (short)cm[6] >> 7; Tab63(..., x); x = (short)
+  >> 23; DepthSteps(t, fl); GTE_CFC2(fl, 4); fl >>= 7;`) and one `x` for the
+  groups' two rows (`x = (short)cm[6] >> 7; DepthSteps(..., x); x = (short)
   cm[8] >> 7;`): 105 to 71 aligned. As separate locals (`tx`, `tz`, or the
   expression as the inline's argument) each tied to its operand.
 - **A sum split where the original's registers change: one expression,
@@ -8124,7 +8124,7 @@ compiled with the chunks' own cc1plus flags:
 - **A value through an inline accessor is born again.** chunk_15's
   `CobjetMotoHumain::SetHitVelocity` kept its argument and a stack vector's address in
   swapped saved registers until the bike's speed was read through an
-  inline function (`int old = Speed15(b);`): the inline's result is a new
+  inline function (`int old = SpeedOf(b);`): the inline's result is a new
   value copied into `old`, which changes the order the values are born
   in and so the ties, without changing a single instruction otherwise.
   Worth trying when the counts look equal and nothing else moves them.
@@ -8266,14 +8266,14 @@ two (or two merged into one).
   when every insn has the same priority (luid order). Through an inline
   that takes the statement's value as an argument and returns it, the
   call's moves come out before the value's insn. chunk_53's
-  `ModelDrawCells` (group D18): `p = Begin53(&gFrustumSmall, -1,
+  `ModelDrawCells` (group D18): `p = CullBeginFor(&gFrustumSmall, -1,
   o->m_10);`, plus register variables for the returned pointer and the
   object's copy, which the inline's extra pseudo otherwise moves (2
   aligned to a match).
   It works for a whole computation too: chunk_44's `MotoAi::Wheels` sets
   the next getter's `$a0` before a sum and a halving (reorg then takes
   the move into the rounding branch's delay slot, the halving into the
-  `jal`'s). `v = Get44(b, (g + t) / 2, &w);`, the inline storing the call's
+  `jal`'s). `v = WithBarAngle(b, (g + t) / 2, &w);`, the inline storing the call's
   result through `w` and returning its argument, emits the move first
   (30 to 13 aligned, group D20c). In the `-dS` dump the block's insns
   all have priority 1, so sched2 keeps the RTL order.
@@ -8991,7 +8991,7 @@ two (or two merged into one).
 - **The base of an indexed address through an accessor.** When the
   original adds the index to the array's address (`addiu $v1, $s2, 0x470;
   addu $a2, $v1, $s4`) and GCC adds the field's offset to the index first,
-  return the array from an inline accessor: `Picks29(g) + i` (chunk_29's
+  return the array from an inline accessor: `PlayerEntries(g) + i` (chunk_29's
   `CModuleMr3::SetPlayerEntry`).
 - **A call's arguments read into locals in order.** `Display::DrawAreas`
   (chunk_52) matched once the four fields passed to a call were read into
@@ -9172,7 +9172,7 @@ two (or two merged into one).
   The other way, in a loop: where the original passes a block's
   matrices fresh to each call and ours has one hoisted pseudo per
   address (CSE merges the repeated `&r`, loop.c hoists it), put the calls
-  in an inline taking the caller's matrices (`MulR43(&r, &t, &q)` for
+  in an inline taking the caller's matrices (`MulRotateTrans(&r, &t, &q)` for
   `MatMul` and the translation's `VecRotateGte`): the locals keep their
   slots, the addresses come out fresh, and the saved registers they had
   go to the original's constants. chunk_43's `MotoAi::Ground` (group D59,
@@ -9182,7 +9182,7 @@ two (or two merged into one).
   reads the first at its offset and the others through the pointer
   (`addiu $v1, $sp, 0x44` then `lw 0x4($v1)`). Pointer locals in a block
   of the caller (`Vec40 *mt = (Vec40 *)r1.t, *et = (Vec40 *)m6.t;
-  VecSub40(&d, mt, et);`) give that mix (chunk_38's `CModuleMr3::BikeDraw`; the
+  VecDiff(&d, mt, et);`) give that mix (chunk_38's `CModuleMr3::BikeDraw`; the
   same locals at function scope were hoisted too early).
   The other way round, stores at offsets from a saved register holding a
   struct's address (`sw 0x14($s0)`..`0x1C($s0)` for a matrix's
@@ -9209,20 +9209,20 @@ two (or two merged into one).
   original's recomputed vector sits between two caller locals (chunk_49's
   `Traffic::Collide`: 0x60, the pushed direction at 0x70), declare it in the
   caller before the next one and pass its address in
-  (`Place49(em, ref, &v)`): a bare address is still recomputed at each call
+  (`PlaceRef(em, ref, &v)`): a bare address is still recomputed at each call
   inside, and the slots come out in declaration order (218 off to 4).
 - **An inline's local keeps its slot; a block's doesn't.** When a later
   block's locals skip a slot an earlier block had (chunk_35's
   `CModuleMr3::BikeEffects`: the second turn's `r` at 0x80 and `z` at 0xA0, 0x70
   never reused), the earlier block's local there is an inline's: the
-  first turn calls `Rot35r(&r, &e, &d)` with `r` and `e` the block's
+  first turn calls `ForwardOfAngles(&r, &e, &d)` with `r` and `e` the block's
   (freed after it) and `z` the inline's (0x70, still taken). The second
-  turn's `Rot35(&e, &k)` has `r` and `z` the inline's, so they go after
+  turn's `ForwardOfAnglesLocal(&e, &k)` has `r` and `z` the inline's, so they go after
   0x70 (147 to 99 aligned, the frame the original's).
 - **An inline that reads its values itself.** chunk_29's
   `CModuleMr3::CameraAtPoint` (a view turned by two angles, then an eye placed and
   aimed) matched with chunk_17's recipe: the turn in an inline taking the
-  player (`View29(p, &a, &out)`), the translations added in the caller
+  player (`YawPitchView(p, &a, &out)`), the translations added in the caller
   through `MatTrans29`, and the eye in a second inline with its vector
   local and the result's address in a pointer local. With the two angles
   passed as `int` arguments both were loaded before the first call; the
@@ -9249,7 +9249,7 @@ two (or two merged into one).
 - **A value assigned to a second variable as well.** When the original
   copies a register (`addu $a2, $a0, $zero`) and reads one field through the
   copy after a branch, assign the load to a second, otherwise unused
-  variable too (`r = run = o->m_378; Laps37(r);`, `run` declared early).
+  variable too (`r = run = o->m_378; SetRaceLength(r);`, `run` declared early).
   chunk_37's `CModuleMr3::RaceInit` matched this way (3 off before; from the
   permuter).
 - **A parameter copied away in a function of one block.** When the
@@ -9532,7 +9532,7 @@ two (or two merged into one).
   back into an input's register (`or $s0, ...; addu $v0, $s0, $zero`),
   the asm's early-clobber output and that input were one pseudo: they
   get one register, and reload moves the output through a spare one.
-  A macro writing its result into a variable, used as `MULSHIFT_TO15(p,
+  A macro writing its result into a variable, used as `MULSHIFT_TO(p,
   p, w, 13)`, gives it; `p = MULSHIFT(p, w, 13)` doesn't when `p` is
   block-local (the macro's own `r_` is another pseudo, and local alloc
   keeps it off the input's register). The constraints don't matter here:
@@ -9565,7 +9565,7 @@ two (or two merged into one).
   original has work scheduled between a `div` and its `mfhi` (`mflo $t0;
   sw $t0, 0($a1); mfhi $a0`), or between a `multu` and its `mflo`, the
   divide or multiply is an `asm` statement of its own and each move out of
-  `LO`/`HI` another, all `volatile` (`DIV74`, `DIVU74`, `MFLO74`, `MFHI74`
+  `LO`/`HI` another, all `volatile` (`DIV`, `DIVU`, `MFLO`, `MFHI`
   in chunk_74; `DIVU67`, `MULTU67` in chunk_67). A C division is one insn
   to GCC, its two moves together; a `long long` product takes a register
   pair (and the parameters out of their registers). A constant divisor
@@ -9825,11 +9825,11 @@ GTE functions to the original's size and frame, in the order it mattered:
   `-fmove-all-movables`, `*(int *)0x1F8003DC` in a loop is hoisted (the
   address is put in a register when the RTL is made, a movable), and
   `spad + 0x3DC` gives `spad` a register if it has many references. A
-  `static inline int Lw63(int *p) { return *p; }` called with the constant
+  `static inline int LoadWord(int *p) { return *p; }` called with the constant
   keeps the address a constant (the inliner substitutes the constant for
   the argument, no register, nothing to hoist): `lui $t8; lw $t8,
   0x3DC($t8)` per read and `sw` through `$at` per store, as chunk_63's
-  `Tab63` stores had been all along (`Anim::DrawKind1Lit`, 498 to 413 with the
+  `DepthSteps` stores had been all along (`Anim::DrawKind1Lit`, 498 to 413 with the
   next).
 - **A loop invariant copied to a stack slot at the loop's entry is the
   loop pass's, not a variable.** `sw $s5, 0x50($sp)` after the loop's
@@ -10380,7 +10380,7 @@ functions by their longest common opcode run, then, for each run, count
 each side's wrong instructions inside it: a run that one build gets all
 right and the other all wrong is C to copy. chunk_17's `Cockpit::Draw`
 (117 aligned) shared a 37-opcode run with chunk_38's `CModuleMr3::BikeDraw` (4
-aligned) where 618BC's build was right: its subtraction (`VecSub40`, both
+aligned) where 618BC's build was right: its subtraction (`VecDiff`, both
 vectors through pointers, all six reads first) fixed the run, and reading
 the rest of that stretch of the original with the run as a key (the values
 stored twice from one register, `&out` held in `$s0`) took it to 42 (group

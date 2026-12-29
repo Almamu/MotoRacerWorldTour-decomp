@@ -28,6 +28,7 @@
 // schedules other work between them (vecmath's MathDiv64, Matrix::RotationXYZ).
 // A C division compiles to one insn, its quotient and remainder moved out
 // together; a 64-bit product goes through a register pair.
+#define DIV(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
 #define DIVU(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
 #define MULT(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
 #define MULTU(a, b) __asm__ volatile("multu\t%0, %1" : : "r"(a), "r"(b))

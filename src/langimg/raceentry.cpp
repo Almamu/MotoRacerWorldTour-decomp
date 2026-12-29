@@ -274,7 +274,7 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
 }
 
 // How many bikes of the kind are in the race
-static inline int Count31(Race *r, int kind) {
+static inline int CountKind(Race *r, int kind) {
   int n = 0;
   RaceEntry *end = &r->m_entries[0];
   RaceEntry *p = &r->m_entries[4];
@@ -296,7 +296,7 @@ void Race::SetupSeatBikes() {
 
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
-      if (i < Count31(this, 1)) {
+      if (i < CountKind(this, 1)) {
         (&gGameLastSeat)[i - 4].m_bike = (&gGameDemoTime)[i - 4];
         goto done;
       }
@@ -589,8 +589,8 @@ void RaceEntry::UpdateCockpit() {
 
 // A vector turned by a matrix and moved by its translation, whose address is
 // taken after the turn (into *tr, for the caller's later uses)
-static inline void Turn31(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
-                          Vector3 *out) {
+static inline void TurnAndMove(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
+                               Vector3 *out) {
   r->Rotate(in, w);
   *tr = (Vector3 *)r->t;
   *w += *(*tr);
@@ -598,8 +598,8 @@ static inline void Turn31(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
 }
 
 // The model's frame: the basis transposed, times its matrix
-static inline void Frame31(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
-                           Vector3 *tr) {
+static inline void ModelFrame(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
+                              Vector3 *tr) {
   t->Inverse(m);
   t->Mul(r, p);
   tr->RotateGte((Vector3 *)p->t);
@@ -607,8 +607,8 @@ static inline void Frame31(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
 }
 
 // A corner put in the frame and added to the box
-static inline void Corner31(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
-                            Vector3 *hi) {
+static inline void AddCorner(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
+                             Vector3 *hi) {
   p->Rotate(c, v);
   *v += *((Vector3 *)p->t);
   lo->Min(*v);
@@ -636,7 +636,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   u.SetDiff(m_anim.m_chans[10].m_pos, m_anim.m_chans[3].m_pos);
   i = 0;
   id = &gBoxCornerChannels;
-  Turn31(&r, &tr, &u, &w, &u);
+  TurnAndMove(&r, &tr, &u, &w, &u);
   u.vy = 0;
   u.Normalize();
   pw = &w;
@@ -659,13 +659,13 @@ void RaceEntry::Box(Matrix *out, int pad) {
   m.t[0] = 0;
   m.t[1] = 0;
   m.t[2] = 0;
-  Frame31(&m, &t, &r, &p, tr);
+  ModelFrame(&m, &t, &r, &p, tr);
   lo = &m_riderLo;
   hi = &m_riderHi;
   lo->SetAll(0x7FFFFFFF);
   hi->SetAll(0x80000000);
   for (; i < 8; id++, i++) {
-    Corner31(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
+    AddCorner(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
   }
   *out = m;
   pm = &m_crash.m_riderMatrix;

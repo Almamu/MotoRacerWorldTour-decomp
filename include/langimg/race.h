@@ -400,7 +400,7 @@ struct RaceSettings {
   u8 m_4E0[4];
   // the run from the grid to the line is lap 0 (the entries start at lap 0,
   // the line ahead; else at lap -1, behind it, and the race is a lap longer:
-  // Laps37); cleared for track 2 in race kind 2
+  // SetRaceLength); cleared for track 2 in race kind 2
   int m_gridLap;
   int m_modelFarFlagged; // ModelTable::SetZScales' far for meshes of flag 2
   // The views' frustums (Frustum::Setup's a to e), by the screens' layout: the

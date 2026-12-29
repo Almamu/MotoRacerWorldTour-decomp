@@ -168,7 +168,7 @@ extern short gBikeSoundBSurfaceSounds[16];
 // the call (in a saved register, as the original's): plain, local alloc's
 // update_equiv_regs moves a constant set once and used once to its use, after
 // the call.
-static inline int Rand46(int n) {
+static inline int RandomBelow(int n) {
   int r;
 
   do {
@@ -303,11 +303,11 @@ void BikeSoundB::Update(RaceEntry *b) {
       int d;
 
       if (m_rumbleOn ^= 1) {
-        d = Rand46(500);
+        d = RandomBelow(500);
         mode = 2;
         d += 500;
       } else {
-        d = Rand46(6000);
+        d = RandomBelow(6000);
         mode = 2;
         d += 4000;
       }
@@ -394,29 +394,29 @@ void BikeSoundA::Stop() {
   SndWorldStopVoice(&m_voices[4]);
 }
 
-// A list of samples (with Set46, the layout of this file's gBikeSoundSets,
-// read only here)
-struct Smp46 {
+// A list of samples (with BikeSoundSet, the layout of this file's
+// gBikeSoundSets, read only here)
+struct SampleList {
   int *m_samples;
   int m_04; // how many
 };
 // The first kind's samples by mode and bike: idle, low, shift, high, air, then
 // two more
-struct Set46 {
-  Smp46 m_00; // below 0x4CC
-  Smp46 m_08; // above
-  Smp46 m_10; // on a shift
-  Smp46 m_18; // landing
-  Smp46 m_20; // the idle sound's
-  Smp46 m_28; // the skid's
+struct BikeSoundSet {
+  SampleList m_00; // below 0x4CC
+  SampleList m_08; // above
+  SampleList m_10; // on a shift
+  SampleList m_18; // landing
+  SampleList m_20; // the idle sound's
+  SampleList m_28; // the skid's
 };
 extern "C" {
 // The sets by mode and bike
-extern Set46 gBikeSoundSets[4][2];
+extern BikeSoundSet gBikeSoundSets[4][2];
 }
 
 // A list's next sample (-1 when empty), the index stepped round
-static inline int Next46(Smp46 *l, s8 *ix) {
+static inline int NextSample(SampleList *l, s8 *ix) {
   int r = -1;
 
   if (l->m_04) {
@@ -439,7 +439,7 @@ void BikeSoundA::Update(RaceEntry *b) {
   int air, c149, rpm, sp, shift, bk, eng;
   int idle, run, skid;
   Vector3 p, q;
-  Set46 *set;
+  BikeSoundSet *set;
   int k;
 
   BikeSound::Update(b);
@@ -520,7 +520,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     if (m_voices[1] == -1) {
       int smp;
       int h;
-      Smp46 *l;
+      SampleList *l;
       s8 *ix;
 
       // in a do { } while (0): smp then outranks the sound table's address for
@@ -579,7 +579,7 @@ void BikeSoundA::Update(RaceEntry *b) {
   if (!skid) {
     SndWorldStopVoice(&m_voices[3]);
   } else if (m_voices[3] == -1) {
-    int smp = Next46(&set->m_28, &m_sampleNext[5]);
+    int smp = NextSample(&set->m_28, &m_sampleNext[5]);
     int h = SndWorldPlay(&gSndWorld, 0x53, 0);
 
     m_voices[3] = h;
@@ -592,7 +592,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     SndWorldStopVoice(&m_voices[2]);
   } else {
     if (m_voices[2] == -1) {
-      int smp = Next46(&set->m_20, &m_sampleNext[4]);
+      int smp = NextSample(&set->m_20, &m_sampleNext[4]);
       int h;
 
       m_idleLength = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
@@ -685,7 +685,7 @@ int D_800C8164[6] = {0, 101, 145, 250, 282, 388};
 int D_800C817C[6] = {0, 101, 145, 250, 282, 388};
 int D_800C8194[1] = {0};
 int D_800C8198[6] = {0, 101, 145, 250, 282, 388};
-Set46 gBikeSoundSets[4][2] = {
+BikeSoundSet gBikeSoundSets[4][2] = {
     {{{D_800C7FDC, 1},
       {D_800C7FE0, 2},
       {D_800C7FE8, 2},
@@ -763,9 +763,9 @@ char *gSfxVolumeGroups[6] = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
-static inline short Sin47(int a) { return rcossin_tbl[a & 0xFFF][1]; }
+static inline short TableCos(int a) { return rcossin_tbl[a & 0xFFF][1]; }
 
-static inline short Cos47(int a) { return rcossin_tbl[a & 0xFFF][0]; }
+static inline short TableSin(int a) { return rcossin_tbl[a & 0xFFF][0]; }
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */

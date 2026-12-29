@@ -10,6 +10,7 @@
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "match.h"
+#include "mulshift.h"
 #include "psyq.h"
 #include "stdarg.h"
 
@@ -17,11 +18,8 @@
 // each result moved out in its own, so GCC schedules other work between them
 // and loads a constant divisor into a register for each (TimeSplit,
 // IntToStr). A C division by a variable compiles to one insn, its
-// quotient and remainder moved out together; by a constant, to a multiply.
-#define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define DIV74(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MFLO74(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
+// quotient and remainder moved out together; by a constant, to a multiply
+// (mulshift.h's DIV, DIVU, MFLO, MFHI).
 
 /* What follows the timer's file (docs/source_files.md): the game's printf,
  * strings, CRC-32, overlays and key sequences; maybe several original files
@@ -107,10 +105,10 @@ char *IntToStr(char *d, int v) {
   do {
     int r;
 
-    DIV74(v, 10);
-    MFLO74(q);
+    DIV(v, 10);
+    MFLO(q);
     v = q;
-    MFHI74(r);
+    MFHI(r);
     *p-- = r + '0';
   } while (--i && q);
   i = 15 - i;
@@ -134,10 +132,10 @@ char *IntToStrPad(char *d, int v, int width, int pad) {
   do {
     int r;
 
-    DIV74(v, 10);
-    MFLO74(q);
+    DIV(v, 10);
+    MFLO(q);
     v = q;
-    MFHI74(r);
+    MFHI(r);
     *p-- = r + '0';
     width--;
   } while (--i && q);
@@ -203,7 +201,7 @@ int strnicmp(const char *a, const char *b, int n) {
 }
 
 /* A small vsprintf: %d and %s, with a width (digits or *) and 0 to pad
- * with zeroes. Returns the length. The digits go through DIV74 (a constant
+ * with zeroes. Returns the length. The digits go through DIV (a constant
  * divisor, reloaded into $s0 each time). */
 int StrFormatV(char *dst, const char *format, va_list ap) {
   s8 *d = (s8 *)dst;
@@ -256,10 +254,10 @@ int StrFormatV(char *dst, const char *format, va_list ap) {
         do {
           int r;
 
-          DIV74(n, 10);
-          MFHI74(r);
+          DIV(n, 10);
+          MFHI(r);
           *p++ = r + '0';
-          MFLO74(n);
+          MFLO(n);
           i++;
         } while (n);
         for (n = w - i; n > 0; n--) {

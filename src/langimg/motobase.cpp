@@ -24,7 +24,7 @@ extern short gRevsSpeedTable1;
 extern short gRevsSpeedTable2;
 }
 
-static inline void SVecZero40(short *v) {
+static inline void SVecZeroBack(short *v) {
   v[2] = 0;
   v[1] = 0;
   v[0] = 0;
@@ -47,7 +47,7 @@ MotoBase::MotoBase() {
   m_cockpitPitch = 0;
   m_flags |= 0x1000000;
   m_pos.SetAll(0);
-  SVecZero40(&m_rx);
+  SVecZeroBack(&m_rx);
   Reset();
 }
 
@@ -234,8 +234,10 @@ void MotoBase::GetPlace(int *a, int *b) {
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
-static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
+static inline void RotateVec(Matrix *m, Vector3 *w, Vector3 *v) {
+  m->Rotate(w, v);
+}
+static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each
  * (its register born only at the sum, through pv), with &m.t taken between the
@@ -266,9 +268,9 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m.YawFrom(r);
   po = &out;
   w.Set(0, 0, 0x147A);
-  Mul41(&m, &w, &v);
+  RotateVec(&m, &w, &v);
   mt = (Vector3 *)m.t;
-  Add41(&v, mt);
+  AddVec(&v, mt);
   pv = &v;
   po->SetSum(*pos, *pv);
   p.Set(out);
@@ -276,8 +278,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m_aheadColl->Place(c, &p);
   m_frontColl->Place(c, &p);
   w2.Set(0, 0, 0x147A);
-  Mul41(&m, &w2, &v);
-  Add41(&v, mt);
+  RotateVec(&m, &w2, &v);
+  AddVec(&v, mt);
   out.SetDiff(*pos, v);
   p.Set(out);
   c = g->FaceAt(&p);

@@ -45,11 +45,11 @@ extern int D_800CB2F0;
 // A scale's four weights for each of its kinds, and its sizes
 }
 
-static inline s8 *Picks29(CModuleMr3 *g) { return g->m_playerEntry; }
+static inline s8 *PlayerEntries(CModuleMr3 *g) { return g->m_playerEntry; }
 
 int CModuleMr3::SetPlayerEntry(int i, int k) {
   Display *r = gDisplayTable.GetDisplay(m_display);
-  s8 *pk = Picks29(this) + i;
+  s8 *pk = PlayerEntries(this) + i;
   RaceEntry *b;
 
   if (*pk != (s8)-1) {
@@ -388,7 +388,7 @@ void CModuleMr3::CameraObject(int i) {
 
 // The player's view turned about y, then about x: a gets the first turn, out
 // the product
-static inline void View29(Camera *p, Matrix *a, Matrix *out) {
+static inline void YawPitchView(Camera *p, Matrix *a, Matrix *out) {
   SVECTOR ra;
   Matrix b;
   SVECTOR rb;
@@ -404,8 +404,8 @@ static inline void View29(Camera *p, Matrix *a, Matrix *out) {
 }
 
 // The eye: the offset turned by m and moved by t, then aimed from v
-static inline void Eye29(Matrix *m, Vector3 *off, Vector3 *t, Vector3 *v,
-                         Vector3 *e) {
+static inline void EyeFrom(Matrix *m, Vector3 *off, Vector3 *t, Vector3 *v,
+                           Vector3 *e) {
   Vector3 w;
 
   m->Rotate(off, &w);
@@ -428,14 +428,14 @@ void CModuleMr3::CameraAtPoint(int i) {
   {
     Matrix a;
 
-    View29(p, &a, &out);
+    YawPitchView(p, &a, &out);
     *(out.Trans()) += *(a.Trans());
   }
   {
     Vector3 e;
     Vector3 *pe = &e;
 
-    Eye29(&out, &p->m_offset, out.Trans(), &v, pe);
+    EyeFrom(&out, &p->m_offset, out.Trans(), &v, pe);
     p->m_pos.Set(e);
   }
   p->LookAt(&v);
@@ -446,13 +446,14 @@ extern char gNothingToTrackText[];
 }
 
 // The bodies the players follow
-static inline CobjetMotoHumain **Bodies29(CModuleMr3 *g) {
+static inline CobjetMotoHumain **RaceBodies(CModuleMr3 *g) {
   return (CobjetMotoHumain **)g->m_bodies;
 }
 
 // in turned about y by the player's first angle into o1, then about x by
 // the second into out, the translations carried along
-static inline void Turn2_29(Camera *p, Matrix *in, Matrix *o1, Matrix *out) {
+static inline void TurnByPlayerAngles(Camera *p, Matrix *in, Matrix *o1,
+                                      Matrix *out) {
   Matrix r1;
   SVECTOR s1;
   Matrix r2;
@@ -503,7 +504,7 @@ void CModuleMr3::CameraBody(int i) {
       {
         Matrix o1;
 
-        Turn2_29(p, &r, &o1, &o2);
+        TurnByPlayerAngles(p, &r, &o1, &o2);
       }
       {
         Vector3 y, x, w, h;
@@ -541,7 +542,7 @@ void CModuleMr3::CameraBody(int i) {
 
 // A rotation about y (its angle in a local of its own, so the call's
 // argument is computed straight into $a1)
-static inline void Rot29(Matrix *r, int y) {
+static inline void YawRotation(Matrix *r, int y) {
   SVECTOR a;
 
   a.vx = 0;
@@ -552,8 +553,8 @@ static inline void Rot29(Matrix *r, int y) {
 
 // The matrix turned by half a turn about y into out (through
 // MatRotationSV (0x8004FE58), r the turn), its translation added to t
-static inline void Turn29(Matrix *m, long *t, Matrix *out, Matrix *r) {
-  Rot29(r, 0x800);
+static inline void HalfTurn(Matrix *m, long *t, Matrix *out, Matrix *r) {
+  YawRotation(r, 0x800);
   r->t[0] = r->t[1] = r->t[2] = 0;
   m->Mul(r, out);
   ((Vector3 *)r->t)->RotateGte((Vector3 *)out->t);
@@ -596,7 +597,7 @@ void CModuleMr3::CameraMode9(int i) {
       Matrix out;
       Matrix r;
 
-      Turn29(&p->m_matrix, p->m_matrix.t, &out, &r);
+      HalfTurn(&p->m_matrix, p->m_matrix.t, &out, &r);
       p->m_matrix = out;
     }
     p->m_pos.Set(*((Vector3 *)((u8 *)m + 0x64)));
@@ -662,16 +663,16 @@ void CModuleMr3::CameraMode8(int i) {
 }
 
 // m turned by the angles a, with no translation. Called with a bare &rm, so
-// (with Apply30b) every use of the matrix's address is an inline's and is built
-// fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct call
-// made it one pseudo kept in a saved register (D80b)
-static inline void Rot30(Matrix *m, SVECTOR *a) {
+// (with ApplyTrans) every use of the matrix's address is an inline's and is
+// built fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct
+// call made it one pseudo kept in a saved register (D80b)
+static inline void RotationNoTrans(Matrix *m, SVECTOR *a) {
   m->Rotation(a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 // Matrix::Apply with the translation taken from m inside: &m->t is formed
 // after Matrix::Rotate, just before VecAdd, as the original's (D80b)
-static inline void Apply30b(Matrix *m, Vector3 *v, Vector3 *out) {
+static inline void ApplyTrans(Matrix *m, Vector3 *v, Vector3 *out) {
   m->Rotate(v, out);
   *out += *(m->Trans());
 }
@@ -679,11 +680,11 @@ static inline void Apply30b(Matrix *m, Vector3 *v, Vector3 *out) {
 // frame (16 bytes, not a Vector3's 12), which makes the free stack space after
 // this block 4 bytes bigger: at's slot then leaves 0x90 free to the kind arms,
 // the next block and the eye block, as the original's (D80b)
-static inline void Fwd30(Matrix *t, Vector3 *out) {
+static inline void ForwardPoint(Matrix *t, Vector3 *out) {
   Vector3 w;
 
   w.Set(0x3000, 0, 0);
-  Apply30b(t, &w, out);
+  ApplyTrans(t, &w, out);
 }
 
 extern "C" {
@@ -693,18 +694,18 @@ extern int D_800CB2F0;
 // v kept between lo and hi
 
 // Matched in group D80b (76 aligned to 0): the eye block's matrix through
-// one-call inlines (Rot30, Apply30b) so its address is built fresh at each
-// call; the stack slots from 0x90 up the original's (Fwd30's inline frame, the
-// kind arms' b first, an unused SVECTOR after rm); pointer locals for the
-// addresses the original keeps in saved registers, set in its order; the m_3F4
-// block's do around VecMulToK dropped, so the copy before it is scheduled into
-// its arguments. Group D80 (81 -> 76 aligned): the two clamps' tails kept apart
-// (KEEP_LIVE), as the original's. Group D71c (85 -> 81 aligned): the chain's
-// non-kind-0 arms share one load of c->m_158 (a goto past it from the kind 0
-// arms), and f's 0 set ahead of the m_3F4 block. Group D71 (238 -> 163
-// aligned): every saved register now the original's (c $s5, m $s2, p128 $s3,
-// slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera pointers
-// one pseudo each over both blocks, and block-local pointers where the
+// one-call inlines (RotationNoTrans, ApplyTrans) so its address is built fresh
+// at each call; the stack slots from 0x90 up the original's (ForwardPoint's
+// inline frame, the kind arms' b first, an unused SVECTOR after rm); pointer
+// locals for the addresses the original keeps in saved registers, set in its
+// order; the m_3F4 block's do around VecMulToK dropped, so the copy before it
+// is scheduled into its arguments. Group D80 (81 -> 76 aligned): the two
+// clamps' tails kept apart (KEEP_LIVE), as the original's. Group D71c (85 -> 81
+// aligned): the chain's non-kind-0 arms share one load of c->m_158 (a goto past
+// it from the kind 0 arms), and f's 0 set ahead of the m_3F4 block. Group D71
+// (238 -> 163 aligned): every saved register now the original's (c $s5, m $s2,
+// p128 $s3, slope $s4, i/d/pF8 $s6, p110 $s7, bk $fp, p104 spilled): the camera
+// pointers one pseudo each over both blocks, and block-local pointers where the
 // original's addresses sit in saved registers ahead of a call. Group D71b (163
 // -> 93): the frame's last spill (f) and the constant 3's $s3. Group D71b,
 // second pass (93 -> 85): f's store in the original's place. Group D41 (257 ->
@@ -852,7 +853,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             Vector3 res;
             Vector3 *ps = &s;
 
-            Fwd30(&t, &res);
+            ForwardPoint(&t, &res);
             ps->SetSum(res, m->m_pos);
           }
           pos.Set(s);
@@ -889,7 +890,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         Vector3 *pr = &r;
 
         a.Set(0, 0, 0xC00);
-        Apply30b(&mat, &a, &b);
+        ApplyTrans(&mat, &a, &b);
         h.Set(0, c->m_height, 0);
         new (pr) Vector3(b + h);
         p110 = &c->m_lookOffset;
@@ -1124,13 +1125,13 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           Vector3 *po3;
 
           SVecSet(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
-          Rot30(&rm, &ang);
+          RotationNoTrans(&rm, &ang);
           pe = &eye;
-          Apply30b(&rm, &dv, &o1);
+          ApplyTrans(&rm, &dv, &o1);
           new (pe) Vector3(pos + o1);
           o1.SetDiff(pos, at);
           po3 = &o3;
-          Apply30b(&rm, &o1, &o2);
+          ApplyTrans(&rm, &o1, &o2);
           po3->SetDiff(pos, o2);
           at.Set(o3);
           pF8->Set(eye);
@@ -1176,7 +1177,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
 // inline, the eye through Matrix::Apply), its calls in the original's order.
 // in turned about y by the camera's first angle into o1, then about x by the
 // second into out, the translations carried along
-static inline void Turn2_30(Camera *p, Matrix *in, Matrix *o1, Matrix *out) {
+static inline void TurnByCameraAngles(Camera *p, Matrix *in, Matrix *o1,
+                                      Matrix *out) {
   Matrix r1;
   SVECTOR s1;
   Matrix r2;
@@ -1242,7 +1244,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
       {
         Matrix o1;
 
-        Turn2_30(p, &r, &o1, &out);
+        TurnByCameraAngles(p, &r, &o1, &out);
       }
       Vector3 a, x;
       {
@@ -1303,7 +1305,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
 }
 
 // A turn about z by an angle (4.12), from the sine table
-static inline void RotZ30(Matrix *m, int a) {
+static inline void SetRotZ(Matrix *m, int a) {
   int c = rcossin_tbl[a & 0xFFF][1];
   int s = rcossin_tbl[a & 0xFFF][0];
 
@@ -1319,7 +1321,7 @@ static inline void RotZ30(Matrix *m, int a) {
 }
 
 // A turn about y by an angle (4.12), from the sine table
-static inline void RotY30(Matrix *m, int a) {
+static inline void SetRotY(Matrix *m, int a) {
   int c = rcossin_tbl[a & 0xFFF][1];
   int s = rcossin_tbl[a & 0xFFF][0];
 
@@ -1334,13 +1336,13 @@ static inline void RotY30(Matrix *m, int a) {
   m->m[2][0] = -s;
 }
 
-static inline void SetAng30(SVECTOR *a, int y) {
+static inline void SetYawAngle(SVECTOR *a, int y) {
   a->vx = 0;
   a->vz = 0;
   a->vy = y;
 }
 
-static inline void Move30(Camera *c, Matrix *out, Matrix *r) {
+static inline void MoveByCamera(Camera *c, Matrix *out, Matrix *r) {
   ((Vector3 *)c->m_matrix.t)->RotateGte((Vector3 *)out->t);
   *((Vector3 *)out->t) += *((Vector3 *)r->t);
 }
@@ -1369,16 +1371,16 @@ void CModuleMr3::CameraPath(int i) {
 
       u.v = p->m_pos;
       c->m_pos.Set(u.v);
-      SetAng30(&u.a, p->m_yaw);
-      RotY30(&c->m_matrix, u.a.vy);
+      SetYawAngle(&u.a, p->m_yaw);
+      SetRotY(&c->m_matrix, u.a.vy);
       if (!span) {
         y = p->m_rollMax;
       } else {
         y = (p->m_rollMax - p->m_rollMin) * (u.a.vy - lo) / span + p->m_rollMin;
       }
-      RotZ30(&r, y);
+      SetRotZ(&r, y);
       r.Mul(&c->m_matrix, &out);
-      Move30(c, &out, &r);
+      MoveByCamera(c, &out, &r);
       c->m_matrix = out;
       f = p->m_lensMax;
       if (f < 100) {
@@ -1391,7 +1393,7 @@ void CModuleMr3::CameraPath(int i) {
 }
 
 // The fog set on the world's and the player's view frustums
-static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
+static inline void SetFogViews(CModuleMr3 *o, int i, int far, int fog) {
   (&gFrustum)->SetView(far, fog, 0x800, 0);
   o->m_frustums[i].SetView(far, fog, 0x800, 0);
 }
@@ -1418,7 +1420,7 @@ void CModuleMr3::CameraUpdate(int i) {
       if (m_paused) {
         break;
       }
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       Mr3CameraFollow(this, i);
       break;
     case 7:
@@ -1435,7 +1437,7 @@ void CModuleMr3::CameraUpdate(int i) {
       if (m_paused) {
         break;
       }
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraMode8(i);
       break;
     case 5:
@@ -1450,30 +1452,30 @@ void CModuleMr3::CameraUpdate(int i) {
       if (!((int *)m_chars)[i]) {
         break;
       }
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraObject(i);
       break;
     case 4:
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraAtPoint(i);
       break;
     case 0:
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraBody(i);
       break;
     case 9:
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraMode9(i);
       break;
     case 2:
       if (m_paused) {
         break;
       }
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       Mr3CameraChase(this, i);
       break;
     case 6:
-      Fog30(this, i, far, fog);
+      SetFogViews(this, i, far, fog);
       CameraPath(i);
       break;
     }

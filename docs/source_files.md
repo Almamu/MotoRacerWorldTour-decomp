@@ -92,7 +92,7 @@ their flags, the parts are `<file>_<part>.cpp`.
   inline everywhere (a header's `MatRotationSV`, `PosFromVec`, a class's
   `IsUsed`) as a local copy, once per file, in `finish_file`: after every
   other function, after the static initializer too. So a copy marks the end
-  of the file whose code calls it: `MatRotationSV_37` (0x8005C5D8) is called
+  of the file whose code calls it: `MatRotationSVCopy` (0x8005C5D8) is called
   from 0x800584EC and sits right after `Mr3StaticInit`, a static initializer;
   `MatRotationSV` (0x800928CC) and `PosFromVec` follow `PoseInitDefaults`; the HUD's
   `HudSprite::IsUsed`, `HudText::IsUsed` and `HudItem::IsUsed` follow
@@ -310,7 +310,7 @@ two chunks' functions joins them.
 | 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`); .sbss 0x800CB368-0x800CB3A0 (the start lights' state, a Set58 of 0x34 bytes: `D_800CB374` is its `m_0C`) | the colours | racedraw |
 | 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | raceframe |
 | 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | raceclock, racestep |
-| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `CModuleMr3::PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `Mr3StaticInit` (sentry `gMr3StaticUsers`), then `MatRotationSV_37` | racing, raceend (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and raceplaces (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
+| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `CModuleMr3::PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `Mr3StaticInit` (sentry `gMr3StaticUsers`), then `MatRotationSVCopy` | racing, raceend (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and raceplaces (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
 
 Where two files' .sbss interleave (the sound engine's chunks), the object of
 the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once
@@ -351,7 +351,7 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `CModuleMr3::RaceInit`, ..., `CModuleMr3::Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `CModuleMr3::Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `gPicAspects`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
+| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `CModuleMr3::RaceInit`, ..., `CModuleMr3::Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `CModuleMr3::Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `gPicAspects`, 8 bytes nothing reads) | starts after `MatRotationSVCopy` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
 | 0x8005DB70-0x80062E40 | the race: the bikes' set-up, replays, steps, tricks, crashes, `CModuleMr3::BikeDraw` | 0x800C6AE0-0x800C7644 (the colours to `"%s: %d PTS"`); .sbss 0x800CB410-0x800CB428 | ends with `AnimListsStaticInit` (static initializer, sentry `gAnimListsUsers`); the data was the old chunk_38, 39 and 40's (#1233) | racebikes |
 | 0x80062E40-0x80064340 | a bike model's base class (`MotoBase::MotoBase`, its constructor; CobjetMotoHumain derives from it) | 0x800C7644-0x800C7684: the three speed tables (only `MotoBase::RevsFromSpeed` reads them) and the class's vtable | starts after the static initializer before; ends with `MatRotationSV` (0x80064310), a deferred inline called from 0x80063584 | motobase (was chunk_38's tail and chunk_41's head) |
 | 0x80064340-0x8006976C | the derived class (`MotoAi::MotoAi`): the model and its motion | 0x800C7684-0x800C769C: its vtable; .sbss 0x800CB428-0x800CB478 (race.h's words, read here) | ends with `MatRotationSV` (0x8006973C), a deferred inline called from 0x80064428 and 0x80068F98; its vtable follows the base class's | motoai (was chunk_41's tail, chunk_42, chunk_43, chunk_44's head) |

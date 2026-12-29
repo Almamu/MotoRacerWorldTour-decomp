@@ -126,15 +126,15 @@ void CrashBody::Step(int a) {
   Place();
 }
 
-static inline void ZeroT17(Matrix *m) {
+static inline void ZeroTrans(Matrix *m) {
   m->t[0] = 0;
   m->t[1] = 0;
   m->t[2] = 0;
 }
 
 // The angles of m relative to n
-static inline void Rel17(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
-                         Matrix *n) {
+static inline void RelativeAngles(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
+                                  Matrix *n) {
   b->Inverse(m);
   b->Mul(n, a);
   ((Vector3 *)n->t)->RotateGte((Vector3 *)a->t);
@@ -142,7 +142,7 @@ static inline void Rel17(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
   a->AnglesXYZ(out);
 }
 
-static inline void Flag17(AnimChannel *c) { c->m_flags |= 0x1000; }
+static inline void MarkChannel(AnimChannel *c) { c->m_flags |= 0x1000; }
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
 void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
@@ -195,7 +195,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     Anim *s = &m_owner->m_anim;
 
     s->m_chans[2].m_parentMat = &m_channelMatrix;
-    Flag17(&s->m_chans[2]);
+    MarkChannel(&s->m_chans[2]);
     s->m_twoPass = 1;
   }
   m_channelMatrix.Identity();
@@ -248,7 +248,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       {
         Vector3 w, v;
 
-        ZeroT17(&m);
+        ZeroTrans(&m);
         v.vx = sign;
         v.vy = x;
         v.vz = y;
@@ -271,7 +271,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         Matrix a, b;
         SVECTOR q;
 
-        Rel17(&q, &a, &b, &m_riderFrame, &m_matrix);
+        RelativeAngles(&q, &a, &b, &m_riderFrame, &m_matrix);
         r = q;
         m_riderAngles = r;
       }
@@ -313,7 +313,7 @@ extern "C" {
 void VecFromAngle(void *e, Vector3 *out, int shift); // not in a header yet
 }
 
-static inline int Abs18(int x) { return x < 0 ? -x : x; }
+static inline int AbsInt(int x) { return x < 0 ? -x : x; }
 
 // The matrix is reached through a pointer (its translation at 0x14), the
 // outer loop is a do-while (with the goto form the saved registers rotated)
@@ -399,9 +399,9 @@ void CrashBody::Collide(int dt) {
         a += c;
         p->m_touches = 1;
         a -= b;
-        acc.vx = Abs18(a.vx) > Abs18(acc.vx) ? a.vx : acc.vx;
-        acc.vy = Abs18(a.vy) > Abs18(acc.vy) ? a.vy : acc.vy;
-        acc.vz = Abs18(a.vz) > Abs18(acc.vz) ? a.vz : acc.vz;
+        acc.vx = AbsInt(a.vx) > AbsInt(acc.vx) ? a.vx : acc.vx;
+        acc.vy = AbsInt(a.vy) > AbsInt(acc.vy) ? a.vy : acc.vy;
+        acc.vz = AbsInt(a.vz) > AbsInt(acc.vz) ? a.vz : acc.vz;
         moved++;
       }
     }
@@ -429,7 +429,9 @@ extern "C" {}
 // The shape's spin as a rotation into r. Group D74: as an inline, &r is built
 // again at the call (written in the case, CSE keeps it in a saved register for
 // the inline's uses as well).
-static inline void Rot0_18(Matrix *r, CrashBody *o) { r->Rotation(&o->m_spin); }
+static inline void SpinRotation(Matrix *r, CrashBody *o) {
+  r->Rotation(&o->m_spin);
+}
 
 // The shape turned by its spin about its centre (CrashBody::Contact's case 0),
 // r, d and rc the case's. Group D53: as an inline, &r and &rc are built again
@@ -440,8 +442,8 @@ static inline void Rot0_18(Matrix *r, CrashBody *o) { r->Rotation(&o->m_spin); }
 // first, from the case, and d's address passed again as dv (set in the case
 // after that call, so it doesn't cross it): d's address in a saved register for
 // the VecSubTo, as the original's.
-static inline void Turn0_18(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
-                            Vector3 *dv) {
+static inline void TurnBySpin(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
+                              Vector3 *dv) {
   Matrix n;
   Vector3 *c;
   Vector3 *t;
@@ -454,7 +456,7 @@ static inline void Turn0_18(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
   dv->SetDiff(*c, *rc);
   // The copy into r.t written afresh, not through t: its stores fold to the
   // frame, as the original's (through t, t's register takes them; the same in
-  // PivA18 and PivS18)
+  // PivotAbout and PivotStart)
   ((Vector3 *)r->t)->Set(*d);
   r->Mul(&o->m_matrix, &n);
   ((Vector3 *)o->m_matrix.t)->RotateGte((Vector3 *)n.t);
@@ -463,7 +465,7 @@ static inline void Turn0_18(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
 }
 
 // The shape's spin as a matrix
-static inline void SpinM18(Matrix *d, CrashBody *o) {
+static inline void SpinMatrix(Matrix *d, CrashBody *o) {
   Matrix r;
 
   r.Rotation(&o->m_spin);
@@ -472,7 +474,7 @@ static inline void SpinM18(Matrix *d, CrashBody *o) {
 }
 
 // The shape's spin given a turn by q
-static inline void Kick18(CrashBody *o, Quaternion *q, Matrix *m) {
+static inline void KickSpin(CrashBody *o, Quaternion *q, Matrix *m) {
   q->ToMatrix(m);
   o->m_spin.vx *= 3;
   o->m_spin.vy *= 3;
@@ -515,8 +517,8 @@ static inline void Kick18(CrashBody *o, Quaternion *q, Matrix *m) {
 // and n share a slot, with d's address passed again as dv and r.t's kept from
 // the first to the second (both in saved registers, as the original's; through
 // a macro neither is).
-static inline Vector3 *PivA18(Matrix *r, Vector3 *c, Vector3 *d, Vector3 *rc,
-                              Vector3 *dv) {
+static inline Vector3 *PivotAbout(Matrix *r, Vector3 *c, Vector3 *d,
+                                  Vector3 *rc, Vector3 *dv) {
   Vector3 *t;
 
   r->t[0] = r->t[1] = r->t[2] = 0;
@@ -528,7 +530,7 @@ static inline Vector3 *PivA18(Matrix *r, Vector3 *c, Vector3 *d, Vector3 *rc,
   return t;
 }
 
-static inline void PivB18(CrashBody *o, Matrix *r, Matrix *n, Vector3 *t) {
+static inline void PivotApply(CrashBody *o, Matrix *r, Matrix *n, Vector3 *t) {
   r->Mul(&o->m_matrix, n);
   ((Vector3 *)o->m_matrix.t)->RotateGte((Vector3 *)n->t);
   *((Vector3 *)n->t) += *t;
@@ -536,11 +538,11 @@ static inline void PivB18(CrashBody *o, Matrix *r, Matrix *n, Vector3 *t) {
 }
 
 // The first half of the pivot about pts[0]'s contact point (cases 1 and 2, r.t
-// already zeroed by SpinM18). Group D74b: the point's address written at each
-// use, so it's read again from pts[0] each time, as the original's (a parameter
-// of its own is kept in a register).
-static inline Vector3 *PivS18(Matrix *r, CrashPoint **p, Vector3 *d,
-                              Vector3 *rc, Vector3 *dv) {
+// already zeroed by SpinMatrix). Group D74b: the point's address written at
+// each use, so it's read again from pts[0] each time, as the original's (a
+// parameter of its own is kept in a register).
+static inline Vector3 *PivotStart(Matrix *r, CrashPoint **p, Vector3 *d,
+                                  Vector3 *rc, Vector3 *dv) {
   Vector3 *t;
 
   r->Rotate(&p[0]->m_placed, rc);
@@ -558,20 +560,20 @@ static inline Vector3 *PivS18(Matrix *r, CrashPoint **p, Vector3 *d,
 // each call (123 -> 121 aligned). Group D32 (121 -> 115 aligned): case 0's
 // pivot through PivotU18. Left there: &r is kept (the inline's r) and &d and
 // r.t built again, the original the other way round. Group D53 (115 -> 111
-// aligned, 914 instructions): case 0 through Turn0_18: its &r, &rc, c and r.t
+// aligned, 914 instructions): case 0 through TurnBySpin: its &r, &rc, c and r.t
 // as the original's. Left there: &d is folded into VecSubTo's argument (the
 // original keeps it in $s0). Group D74 (111 -> 72 aligned, 914 instructions):
-// case 0's &d in $s0 (Rot0_18, dv); the default case's pivot through
-// PivA18/PivB18; the product k * 2500 kept in k; the tail's four vector
+// case 0's &d in $s0 (SpinRotation, dv); the default case's pivot through
+// PivotAbout/PivotApply; the product k * 2500 kept in k; the tail's four vector
 // addresses through pointers set at its top and the translation's copies
 // through &o->m_60 (all in saved registers, as the original's). Left: cases 1
 // and 2. Group D74b (72 -> 0 aligned, matched): cases 1 and 2's pivot through
-// PivS18/PivB18 in two blocks (d's and rc's addresses set in the case: in saved
-// registers, as the original's), case 2's kick through a block-local pointer to
-// r (r's address kept from Quaternion::ToMatrix to Matrix::Mul), the spin's sum
-// as Kick18's comment says, and each angle's last steps in one expression (case
-// 2's in the call's argument, case 1's divisor after the product's shift):
-// their registers.
+// PivotStart/PivotApply in two blocks (d's and rc's addresses set in the case:
+// in saved registers, as the original's), case 2's kick through a block-local
+// pointer to r (r's address kept from Quaternion::ToMatrix to Matrix::Mul), the
+// spin's sum as KickSpin's comment says, and each angle's last steps in one
+// expression (case 2's in the call's argument, case 1's divisor after the
+// product's shift): their registers.
 void CrashBody::Contact() {
   CrashPoint *pts[20];
   Vector3 nrm;
@@ -636,9 +638,9 @@ void CrashBody::Contact() {
     Vector3 *dv;
 
     // dv set after the rotation's call: it takes $s0 ahead of c
-    Rot0_18(&r, this);
+    SpinRotation(&r, this);
     dv = &d;
-    Turn0_18(this, &r, &d, &rc, dv);
+    TurnBySpin(this, &r, &d, &rc, dv);
   }
     sp = &m_velocity;
     break;
@@ -688,21 +690,21 @@ void CrashBody::Contact() {
           {
             Matrix *pr = &r;
 
-            Kick18(this, &q, pr);
+            KickSpin(this, &q, pr);
           }
-          SpinM18(&r, this);
+          SpinMatrix(&r, this);
           {
             Vector3 d, rc;
 
             Vector3 *dw = &d;
             Vector3 *pc = &rc;
 
-            t = PivS18(&r, pts, &d, pc, dw);
+            t = PivotStart(&r, pts, &d, pc, dw);
           }
           {
             Matrix n;
 
-            PivB18(this, &r, &n, t);
+            PivotApply(this, &r, &n, t);
           }
         }
         pts[0]->m_touches = 0;
@@ -745,20 +747,20 @@ void CrashBody::Contact() {
       {
         Matrix *pr = &r;
 
-        Kick18(this, &q, pr);
+        KickSpin(this, &q, pr);
       }
-      SpinM18(&r, this);
+      SpinMatrix(&r, this);
       {
         Vector3 d, rc;
 
         Vector3 *dw = &d;
 
-        t = PivS18(&r, pts, &d, &rc, dw);
+        t = PivotStart(&r, pts, &d, &rc, dw);
       }
       {
         Matrix n;
 
-        PivB18(this, &r, &n, t);
+        PivotApply(this, &r, &n, t);
       }
     }
     pts[0]->m_touches = 0;
@@ -814,18 +816,18 @@ void CrashBody::Contact() {
         Matrix r;
         Vector3 *t;
 
-        Rot0_18(&r, this);
+        SpinRotation(&r, this);
         {
           Vector3 d, rc;
 
           Vector3 *dw = &d;
 
-          t = PivA18(&r, &c, &d, &rc, dw);
+          t = PivotAbout(&r, &c, &d, &rc, dw);
         }
         {
           Matrix n;
 
-          PivB18(this, &r, &n, t);
+          PivotApply(this, &r, &n, t);
         }
       }
     }
@@ -929,7 +931,7 @@ extern s8
 extern s8 D_800C7601[];
 }
 
-static inline void Rot18(Matrix *m, SVECTOR *v) {
+static inline void RotationXYZOf(Matrix *m, SVECTOR *v) {
   m->RotationXYZ(v->vx, v->vy, v->vz);
 }
 
@@ -937,7 +939,7 @@ static inline void Rot18(Matrix *m, SVECTOR *v) {
 // access to the address it knows (sp+0xC4..), so the stores are 0xC4($sp).. and
 // &m keeps fewer references, taking $s2 after the aim's f, as the original's
 // (group D78)
-static inline void ZeroT18(Matrix *m) {
+static inline void ZeroTransEach(Matrix *m) {
   long *t = m->t;
 
   *t = 0;
@@ -949,12 +951,12 @@ static inline void ZeroT18(Matrix *m) {
 
 // The flight frame's rotation through an inline: &m is passed fresh, as the
 // original's, and not merged with the aim's &a at the same slot (group D61)
-static inline void RotSV18(Matrix *m, SVECTOR *a) { m->Rotation(a); }
+static inline void RotationOf(Matrix *m, SVECTOR *a) { m->Rotation(a); }
 
 // The product's translation turned and moved by the shape's: nt and
 // m_riderFrame.t passed fresh, as the original's; mt (o->m_riderMatrix.t) the
 // caller's, kept in a spill slot (group D61)
-static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
+static inline void AddRiderFrame(Vector3 *nt, Vector3 *mt, CrashBody *o) {
   mt->RotateGte(nt);
   *nt += *((Vector3 *)o->m_riderFrame.t);
 }
@@ -969,7 +971,7 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
 // (the original's $v0) (group D78b). The step through an inline of its own:
 // the return slot comes before b's (0x10, b 0x20) and is passed directly, where
 // a placement new gives it a pseudo that CSE shares with pos's &0x10.
-static inline Vector3 Step18(Vector3 *sp, Vector3 **pb) {
+static inline Vector3 FallDelta(Vector3 *sp, Vector3 **pb) {
   Vector3 b;
 
   *pb = &b;
@@ -977,13 +979,13 @@ static inline Vector3 Step18(Vector3 *sp, Vector3 **pb) {
   return *(*pb) >> 12;
 }
 
-static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
-  o->m_riderPos += Step18(sp, pb);
+static inline void FallStep(CrashBody *o, Vector3 *sp, Vector3 **pb) {
+  o->m_riderPos += FallDelta(sp, pb);
 }
 
-static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
-                         SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
-                         Pose *r, Matrix *m, Vector3 *pe) {
+static inline void AimRider(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
+                            SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
+                            Pose *r, Matrix *m, Vector3 *pe) {
   SVECTOR w;
   Vector3 f, g;
 
@@ -1003,8 +1005,8 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
     w.vy = y * 4;
     w.vz = z * 4;
   }
-  Rot18(m, u);
-  ZeroT18(m);
+  RotationXYZOf(m, u);
+  ZeroTransEach(m);
   Vector3 *pf = &f;
   pf->SetSum(*b, *d);
   // f and g read by name: through pf and pg the loads take their registers
@@ -1054,15 +1056,15 @@ void CrashBody::Move() {
     m_moveVelocity.vz = 0;
   }
   m_moveVelocity.vy -= 0x7F8;
-  Fall18(this, sp, &p20);
+  FallStep(this, sp, &p20);
   {
     Matrix n, m;
 
-    RotSV18(&m, &m_riderAngles);
+    RotationOf(&m, &m_riderAngles);
     m.t[0] = m.t[1] = m.t[2] = 0;
     m_riderMatrix = m;
     m_riderFrame.Mul(&m_riderMatrix, &n);
-    TAddO18((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t, this);
+    AddRiderFrame((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t, this);
     m_riderMatrix = n;
   }
   {
@@ -1101,7 +1103,7 @@ void CrashBody::Move() {
     // &e as a constant, so the inline's field stores fold to 0x24($sp).., while
     // CSE gives its calls p20's $s3, still holding sp+0x20 from the fall
     // (groups D74, D77)
-    Aim18(this, &pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
+    AimRider(this, &pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
   }
   Vector3 last = pos;
   m_riderPosFree.Set(pos);

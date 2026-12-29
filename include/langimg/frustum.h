@@ -111,7 +111,7 @@ struct Frustum {
                     Vector3 *tris, int n);
   // A span of a triangle's rows (s) between its edges xa and xb, their
   // slopes sa and sb
-  void ScanSpan(int *xa, int sa, int *xb, int sb, struct Span06 *s);
+  void ScanSpan(int *xa, int sa, int *xb, int sb, struct TriSpan *s);
 
   // Its constructor is a plain function (FrustumInit, below)
   ~Frustum(); // its arrays freed
