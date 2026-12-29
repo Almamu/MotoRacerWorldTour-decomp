@@ -692,10 +692,9 @@ The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
   vtable and the four functions where it is constructed. **RaceSlots**
   overrides them (its `Load` the key function). The callers in
   ModuleRunner::RunMessages make virtual calls, `m_slots.m_owner->Start()`
-  in two nested `do { } while (0)`s of its own (a workaround: "Loop-note
-  workarounds" below; in one, or through a
-  temporary in two, GCC gives the adjustment `$a0` first: the object, a
-  longer life, needs the loops' weight on its references to outrank it).
+  (no workaround: the count of the slots' modules added after `Load` is a
+  variable of its own, `n`, not the messages' `made` reused, which gives the
+  registers and the call's `$a0`).
 - **The class table's copies** in raceslots.cpp (CobjetVFonts, CobjetHud,
   Cobjet2dVFonts and its base) are GCC's: cobjettext.h defines Cobjet2d
   (Cobjet2dVFonts' base, a name by analogy: a CName with flags, its own
@@ -1255,7 +1254,6 @@ These stay (instructions off without the workaround; what was tried):
 | MenuMotosOpen | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min |
 | MenuConfigurationShow | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min |
 | CModuleMenu::Frame | the demo index's shift in two nested do-whiles (14 off) | `gDemoTracks[r]`, by `gGameDemoIndex`, the other order (5-8 off) |
-| ModuleRunner::RunMessages | `made++`, `made = 0` and the owner's Start in do-whiles (4-23 off) | `l->Start()`, a temporary for the owner, `made = 0` in the arm |
 | CModuleMr3::BikeDraw | `r = m_race` (2 off) and the clut's value in two nested do-whiles (4 off) | the declaration's initializer, `on = 0` first; the texture set directly, through `EnvMap *spr`'s fields, an inline setter, temporaries for the colour and the texture; a local with a destructor under `-fexceptions` (its EH notes): 111 off |
 | CModuleMr3::CameraChooseMode | the last test in a do-while (10 off) | as an `else if`, reversed, `return 0`, `rc` for `m_race`, r set late |
 | CModuleMr3::InitShadows | the position copied and the shadows set up in a do-while: GCC otherwise hoists `&v` out of the loop (128 off) | v declared in the body or a block, a pointer to it, the flag first |
