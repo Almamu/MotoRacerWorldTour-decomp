@@ -151,6 +151,40 @@ struct CardText {
   u16 m_02;
 };
 
+// The MOTOS pages' data (their ScenePage::m_data): the title's three texts
+// (MenuMotosOpen picks one by the players and m_goMotos2Mode), the lists by
+// track of the bikes' class and kind, the setups' digits by kind and class
+// (four rows of 32 bytes, a digit by bike), the bikes' list, the bike's
+// picture, its eight names and values (texts by bike), and the four digits'
+// texts
+struct MotosPicture;
+struct MotosPage {
+  int m_00, m_04, m_08;        // the title's text models
+  SceneList *m_classes;        // 0x0C: words, by track
+  SceneList *m_types;          // 0x10: words, by track
+  SceneList *m_digits[6];      // 0x14: bytes
+  Widget *m_list;              // 0x2C: the bike picked
+  MotosPicture *m_picture;     // 0x30
+  Cobjet *m_names[8];          // 0x34: their first model set
+  Cobjet *m_values[8];         // 0x54
+  CobjetText *m_title;         // 0x74
+  CobjetText *m_digitTexts[4]; // 0x78
+  CardText *m_nameTexts;       // 0x88: by bike
+  CardText *m_valueTexts;      // 0x8C: by bike, then row
+};
+// The bike's picture's objects (their classes aren't known): the image's
+// rectangle and the picture's own
+struct MotosImage {
+  u8 m_00[0x18];
+  RECT *m_rect; // 0x18
+};
+struct MotosPicture {
+  u8 m_00[0x20];
+  MotosImage *m_image; // 0x20
+  u8 m_24[0x58];
+  RECT m_rect; // 0x7C
+};
+
 // The memory card pages' task (a page's data): a save or a load stepped each
 // frame by the card's results, with its messages, its gauge and two buttons
 struct CardTask {
