@@ -262,7 +262,7 @@ void CModuleMr3::RaceOver() {
       }
       SetVar(gMr3FinalPositionName, &gRaceVarFinalPosition, k);
     }
-    ReplayInputAddEvent(m_replayInput, 9, 0);
+    m_replayInput->AddEvent(9, 0);
     gGameRaceFinished = !ok;
     if (!ok) {
       SfxPlay(0x2F, 0x7F);
@@ -678,9 +678,9 @@ int CModuleMr3::EntryPassGate(int k, RaceEntry *b) {
           b->m_pt >= g->m_pt && b->m_lastPt < g->m_pt) {
         if (!m_replaying && k == m_race->m_humanEntries[0]) {
           if (!b->m_nextGate) {
-            ReplayInputAddEvent(m_replayInput, 8, b->m_lap + 1);
+            m_replayInput->AddEvent(8, b->m_lap + 1);
           } else {
-            ReplayInputAddEvent(m_replayInput, 7, b->m_nextGate);
+            m_replayInput->AddEvent(7, b->m_nextGate);
           }
         }
         e = t->m_gateInfo[b->m_nextGate];

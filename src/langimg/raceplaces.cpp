@@ -506,9 +506,9 @@ void CModuleMr3::RaceReset() {
         m_race->m_settings->m_timeLimits[gGameDifficulty] * 1000;
     if (m_race->m_mode & 0x54) {
       if (m_replaying) {
-        ReplayInputRewind(m_replayInput);
+        m_replayInput->Rewind();
       } else {
-        ReplayInputClear(m_replayInput);
+        m_replayInput->Clear();
       }
     }
     for (i = 1; i >= 0; i--) {
@@ -950,9 +950,9 @@ void CModuleMr3::KeepGhost() {
     k = r->m_placeOf[r->m_kind3Entries[0]];
     if (b->m_flagBytes[1] == 3) {
       if (!gReplayPathPlayedSmall ||
-          ReplayPathHasRoom((ReplayPath *)&gReplayPathPlayedSmall) || k > 0) {
-        ReplayPathCopy((ReplayPath *)&gReplayPathPlayedSmall,
-                       (ReplayPath *)&gReplayPathRecordedSmall);
+          ((ReplayPath *)&gReplayPathPlayedSmall)->HasRoom() || k > 0) {
+        ((ReplayPath *)&gReplayPathPlayedSmall)
+            ->Copy((ReplayPath *)&gReplayPathRecordedSmall);
       }
     }
   }

@@ -2532,35 +2532,35 @@ int CdReadRawRetry(int pos, u32 *buf, int n) {
 }
 
 /* The stream emptied. */
-void BitStreamClear(BitStream *b) {
-  b->m_words = 0;
-  b->m_blks = 0;
-  b->m_word = 0;
-  b->m_blk = 0;
-  b->m_wordsLeft = 0;
-  b->m_halvesLeft = 0;
-  b->m_wordCount = 0;
-  b->m_halfCount = 0;
-  b->m_owned = 0;
-  b->m_size = 0;
-  b->m_mode = 0;
-  BitStreamRewind(b);
+void BitStream::Clear() {
+  m_words = 0;
+  m_blks = 0;
+  m_word = 0;
+  m_blk = 0;
+  m_wordsLeft = 0;
+  m_halvesLeft = 0;
+  m_wordCount = 0;
+  m_halfCount = 0;
+  m_owned = 0;
+  m_size = 0;
+  m_mode = 0;
+  Rewind();
 }
 
 /* Back to the start. */
-void BitStreamRewind(BitStream *b) {
-  b->m_bit = 0;
-  b->m_word = b->m_words;
-  b->m_blk = b->m_blks;
-  b->m_wordsLeft = b->m_wordCount;
-  b->m_halvesLeft = b->m_halfCount;
+void BitStream::Rewind() {
+  m_bit = 0;
+  m_word = m_words;
+  m_blk = m_blks;
+  m_wordsLeft = m_wordCount;
+  m_halvesLeft = m_halfCount;
 }
 
 /* The stream over the blocks first, then the words (allocated if none are
  * given); its size, what fitted. The blocks' size rounded and their share
  * are variables of their own (with bytes and n reused, 13 off). */
-int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap,
-                   BitStreamBlock *blks, u32 bytes) {
+int BitStream::Alloc(u32 size, u32 *words, u32 cap, BitStreamBlock *blks,
+                     u32 bytes) {
   int left = (size >> 2) << 2;
   int n;
   u32 by;
@@ -2571,154 +2571,152 @@ int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap,
     int h = by >> 2;
     int m;
 
-    b->m_blks = blks;
+    m_blks = blks;
     m = h < left ? h : left;
-    b->m_halfCount = (u32)m >> 1;
+    m_halfCount = (u32)m >> 1;
     left -= m;
   }
   if (left) {
     if (words) {
-      b->m_words = words;
+      m_words = words;
       n = cap ? (cap < (u32)left ? cap : left) : left;
     } else {
-      b->m_words = (u32 *)malloc(left);
-      b->m_owned = 1;
+      m_words = (u32 *)malloc(left);
+      m_owned = 1;
       n = left;
     }
-    b->m_wordCount = (u32)n >> 2;
+    m_wordCount = (u32)n >> 2;
     left -= n;
   }
-  return b->m_size = size - left;
+  return m_size = size - left;
 }
 
 /* The destructor. */
-void BitStreamFree(BitStream *b) {
-  if (b->m_owned && b->m_words) {
-    free(b->m_words);
-    BitStreamClear(b);
+void BitStream::Free() {
+  if (m_owned && m_words) {
+    free(m_words);
+    Clear();
   }
-  BitStreamClear(b);
+  Clear();
 }
 
-int BitStreamHasBuffer(BitStream *b) {
+int BitStream::HasBuffer() {
   int r = 0;
 
-  if (b->m_words || b->m_blks) {
+  if (m_words || m_blks) {
     r = 1;
   }
   return r;
 }
 
 /* At the end. */
-int BitStreamAtEnd(BitStream *b) {
+int BitStream::AtEnd() {
   int r = 0;
 
-  if (!b->m_wordsLeft) {
-    r = !b->m_halvesLeft;
+  if (!m_wordsLeft) {
+    r = !m_halvesLeft;
   }
   return r;
 }
 
-int BitStreamTell(BitStream *b) { return b->m_size - BitStreamLeft(b); }
+int BitStream::Tell() { return m_size - Left(); }
 
-int BitStreamLeft(BitStream *b) {
-  return b->m_wordsLeft * 4 + b->m_halvesLeft * 2;
-}
+int BitStream::Left() { return m_wordsLeft * 4 + m_halvesLeft * 2; }
 
-void BitStreamOpen(BitStream *b, int mode) {
-  if (b->m_mode) {
-    BitStreamClose(b);
+void BitStream::Open(int mode) {
+  if (m_mode) {
+    Close();
   }
-  BitStreamRewind(b);
-  b->m_mode = mode;
+  Rewind();
+  m_mode = mode;
   if (mode == 2) {
-    BitStreamSetWord(b, 0);
+    SetWord(0);
   }
 }
 
-void BitStreamClose(BitStream *b) { b->m_mode = 0; }
+void BitStream::Close() { m_mode = 0; }
 
-void BitStreamSetWord(BitStream *b, u32 v) {
-  if (!BitStreamAtEnd(b)) {
-    if (b->m_halvesLeft) {
-      b->m_blk->m_lo = v;
-      b->m_blk->m_hi = v >> 16;
+void BitStream::SetWord(u32 v) {
+  if (!AtEnd()) {
+    if (m_halvesLeft) {
+      m_blk->m_lo = v;
+      m_blk->m_hi = v >> 16;
     } else {
-      *b->m_word = v;
+      *m_word = v;
     }
   }
 }
 
-u32 BitStreamGetWord(BitStream *b) {
+u32 BitStream::GetWord() {
   u32 r = 0;
 
-  if (!BitStreamAtEnd(b)) {
-    if (b->m_halvesLeft) {
-      r = b->m_blk->m_lo | (b->m_blk->m_hi << 16);
+  if (!AtEnd()) {
+    if (m_halvesLeft) {
+      r = m_blk->m_lo | (m_blk->m_hi << 16);
     } else {
-      r = *b->m_word;
+      r = *m_word;
     }
   }
   return r;
 }
 
 /* On to the next word. */
-void BitStreamNextWord(BitStream *b) {
-  if (!BitStreamAtEnd(b)) {
-    if (b->m_halvesLeft) {
-      b->m_halvesLeft -= 2;
-      b->m_blk++;
+void BitStream::NextWord() {
+  if (!AtEnd()) {
+    if (m_halvesLeft) {
+      m_halvesLeft -= 2;
+      m_blk++;
     } else {
-      b->m_wordsLeft--;
-      b->m_word++;
+      m_wordsLeft--;
+      m_word++;
     }
   }
 }
 
 /* n bits of v written. */
-void BitStreamWrite(BitStream *b, int n, u32 v) {
-  int pos = b->m_bit + n;
+void BitStream::Write(int n, u32 v) {
+  int pos = m_bit + n;
   u32 x;
 
   n = 32 - n;
   x = (v << n) >> n;
-  BitStreamSetWord(b, BitStreamGetWord(b) | (x << b->m_bit));
+  SetWord(GetWord() | (x << m_bit));
   if (pos >= 32) {
-    BitStreamNextWord(b);
+    NextWord();
     pos -= 32;
-    BitStreamSetWord(b, b->m_bit ? x >> (32 - b->m_bit) : 0);
+    SetWord(m_bit ? x >> (32 - m_bit) : 0);
   }
-  b->m_bit = pos;
+  m_bit = pos;
 }
 
 /* n bits read, sign-extended. */
-int BitStreamRead(BitStream *b, int n) {
-  int pos = b->m_bit + n;
-  u32 v = BitStreamGetWord(b) >> b->m_bit;
+int BitStream::Read(int n) {
+  int pos = m_bit + n;
+  u32 v = GetWord() >> m_bit;
 
   if (pos >= 32) {
-    BitStreamNextWord(b);
+    NextWord();
     pos -= 32;
-    if (b->m_bit) {
-      v |= BitStreamGetWord(b) << (32 - b->m_bit);
+    if (m_bit) {
+      v |= GetWord() << (32 - m_bit);
     }
   }
-  b->m_bit = pos;
+  m_bit = pos;
   n = 32 - n;
   return (int)(v << n) >> n;
 }
 
 /* s copied into d. */
-void BitStreamCopy(BitStream *d, BitStream *s) {
-  if (BitStreamHasBuffer(s)) {
-    BitStreamOpen(d, 2);
-    BitStreamRewind(s);
-    while (!BitStreamAtEnd(d)) {
-      BitStreamSetWord(d, BitStreamGetWord(s));
-      BitStreamNextWord(d);
-      BitStreamNextWord(s);
+void BitStream::Copy(BitStream *s) {
+  if (s->HasBuffer()) {
+    Open(2);
+    s->Rewind();
+    while (!AtEnd()) {
+      SetWord(s->GetWord());
+      NextWord();
+      s->NextWord();
     }
-    BitStreamRewind(d);
+    Rewind();
   }
 }
 
@@ -2727,7 +2725,7 @@ void BitStreamCopy(BitStream *d, BitStream *s) {
 // The range's two ends in locals (lo = -lim, hi = lim - 1), and the next
 // width read in the loop's test: its copy into w goes in the back branch's
 // delay slot, as the original's.
-void BitStreamWriteVar(BitStream *b, int v, ...) {
+void BitStream::WriteVar(int v, ...) {
   va_list ap;
   int w;
 
@@ -2738,25 +2736,25 @@ void BitStreamWriteVar(BitStream *b, int v, ...) {
     int hi = lim - 1;
 
     if (v >= lo && v <= hi) {
-      BitStreamWrite(b, 1, 1);
-      BitStreamWrite(b, w, v);
+      Write(1, 1);
+      Write(w, v);
       return;
     }
-    BitStreamWrite(b, 1, 0);
+    Write(1, 0);
   }
 }
 
 /* For each width of the list (to -1), a bit: when it's set, a value of that
  * width read. */
-int BitStreamReadVar(BitStream *b, int n, ...) {
+int BitStream::ReadVar(int n, ...) {
   int r = 0;
   int w = n;
   va_list ap;
 
   va_start(ap, n);
   while (w != -1) {
-    if (BitStreamRead(b, 1)) {
-      r = BitStreamRead(b, w);
+    if (Read(1)) {
+      r = Read(w);
       break;
     }
     w = va_arg(ap, int);

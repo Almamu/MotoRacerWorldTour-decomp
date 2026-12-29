@@ -88,8 +88,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
 
     KeepGhost();
     ShowGhost();
-    ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
-    ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
+    ((ReplayPath *)&gReplayPathPlayedSmall)->Rewind();
+    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
     c = Bike35At(m_race, m_race->m_kind3Entries[0]);
     b->m_toLine = 0;
     b->m_pointsRun = 0;
@@ -264,8 +264,8 @@ int CModuleMr3::RaceStart() {
   m_race->m_hudRedraw = 1;
   m_steps->m_17 = 1;
   if (m_race->m_mode & 0x102) {
-    ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
-    ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
+    ((ReplayPath *)&gReplayPathPlayedSmall)->Rewind();
+    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
   }
   return 1;
 }
@@ -805,9 +805,9 @@ int CModuleMr3::BikesFrame() {
         SPAD_STACK_END();
         if (i == pl && !m_replaying) {
           if (b->m_trickState) {
-            ReplayInputAddEvent(m_replayInput, 4, b->m_trick);
+            m_replayInput->AddEvent(4, b->m_trick);
           } else if (b->m_trickPoints > 0) {
-            ReplayInputAddEvent(m_replayInput, 6, b->m_trickPoints);
+            m_replayInput->AddEvent(6, b->m_trickPoints);
           }
         }
         b->m_pointsToAdd += b->m_trickPoints;
@@ -844,7 +844,7 @@ int CModuleMr3::BikesFrame() {
           ((CobjetMotoHumain *)b->m_bike)->CrashedStep();
         }
         if (b->m_crashStart && i == pl && !m_replaying) {
-          ReplayInputAddEvent(m_replayInput, 2, 0);
+          m_replayInput->AddEvent(2, 0);
         }
         SPAD_STACK(0x1F8003F8);
         b->CrashStep((int)m_coll);
@@ -962,7 +962,7 @@ void CModuleMr3::UpdatePlaces() {
   }
   o->m_race->SortPlaces(o->m_replaying);
   if (place != -1 && on && o->m_race->m_placeOf[k] != place) {
-    ReplayInputAddEvent(o->m_replayInput, 1, o->m_race->m_placeOf[k]);
+    o->m_replayInput->AddEvent(1, o->m_race->m_placeOf[k]);
   }
   if (o->m_replaying) {
     Race *r = o->m_race;

@@ -264,7 +264,7 @@ struct CModuleMr3 : CModuleKeep {
   Mr3Restarts *m_restarts; // 0xAC: the level's root 50
   int m_B0;                // the level's root 44, never read
   int m_replaySizes; // the level's root 45: two sizes, the controls' recorder's
-                     // (ReplayInputAlloc's b and c, CModuleMr3::SetupRace)
+                     // (ReplayInput::Alloc's b and c, CModuleMr3::SetupRace)
   CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
   // The players' screens, by player (each a row of the display's screens,
   // CModuleMr3::Attach): the 3D view (+7), the HUD's texts and sprites (+3),

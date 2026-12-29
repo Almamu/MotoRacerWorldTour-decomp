@@ -3727,7 +3727,7 @@ shows what was rolled.
   same constant twice, once for a field and once for the result
   (`addiu $v1, 1` for `t->m_08 = 1`, then `addiu $v0, 1` to return 1), the
   field's store is the function's last statement: stored earlier, GCC
-  shares one register between them. chunk_45's `ReplayInputSetControls` (22 off to
+  shares one register between them. chunk_45's `ReplayInput::SetControls` (22 off to
   0, with the other stores in the original's order too).
 - **A constant shared with a test, across calls: a local set twice.**
   When a value is tested against a constant (`if (k != -1)`) and the same
@@ -4092,10 +4092,10 @@ shows what was rolled.
   (`HudFeed::SlotShown`).
 - **A parameter reused.** `n = 32 - n; return (int)(v << n) >> n;` puts
   the shift in the parameter's register, as chunk_65's bit stream does
-  (`BitStreamRead`).
+  (`BitStream::Read`).
 - **An offset folded into the load.** `(&a[i])[1]` loads at `a + 4*i + 4`
   with the 4 in the offset; `a[i + 1]` computes `i + 1` first
-  (`ReplayInputPlay`).
+  (`ReplayInput::Play`).
 
 - **A large constant subtracted through a local.** `d -= 0x6487E` is
   folded to `d + -0x6487E` (`lui 0xFFF9; ori 0xB782; addu`); the
@@ -4314,7 +4314,7 @@ D71d).
   the parameter into the saved register. Pass the address itself to the
   inline (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`), not a pointer local
   set before the loop, whose accesses all go through the pointer
-  (chunk_46's `ReplayPathPlay`, 123 aligned to matching with the rest of
+  (chunk_46's `ReplayPath::Play`, 123 aligned to matching with the rest of
   its write-up).
 - **Every word folded: one offset-0 pointer per access.** The other way
   round: when the original keeps a frame address in a saved register for
@@ -4459,7 +4459,7 @@ D71d).
   + t`); the permuter found an inline (`Sin47(a)`, `Cos47(a)`) gives that.
   Read straight into two locals, `int s = T[i].m_02; int c = T[i].m_00;`,
   matched `TrackPointAhead`, where both use one address.
-- **Block-local structs share a stack slot.** `ReplayPathReadFrame` zeroes a
+- **Block-local structs share a stack slot.** `ReplayPath::ReadFrame` zeroes a
   vector and an `SVECTOR` in the same 8 bytes of stack: two blocks, each
   with its own local.
 - **An object's member each time, not a local.** The same function passes
@@ -5133,10 +5133,10 @@ inline's two sums (`f`, `g` in `Aim18`) and the caller's `e` in
 inline and `pe = &e` passed in, and a `do { } while (0)` dropped, the
 pressure spills four values at 0xD0-0xDC and the frame is the
 original's (151 to 143 aligned, group D23), though not yet the same four
-values. chunk_46's `ReplayPathRecord` the other way round: the original
+values. chunk_46's `ReplayPath::Record` the other way round: the original
 builds the position push's scratch vector at each call and keeps the
 frame's address; the push written as an inline (`FromValue47`,
-`ReplayHistFromValue`'s body) and `ReplayPathFrame *pf = &f;` set at the
+`ReplayHist::FromValue`'s body) and `ReplayPathFrame *pf = &f;` set at the
 top of the block for the final write gave both (64 to 47).
 
 **An inner loop's stack base kept in the outer loop: a do-while.** When
@@ -5359,7 +5359,7 @@ temporary (`$t4`), reload takes `$t5`-`$t7` and a saved register for the
 fourth, which the prologue then saves (8 more bytes of frame) with no
 instruction using it. The copies' temporaries starting at `$t5` and a
 phantom `$s5` together mean a value the original keeps in `$t4` across a
-block move. chunk_46's `ReplayPathRecord`: the time sums read before the
+block move. chunk_46's `ReplayPath::Record`: the time sums read before the
 frame's copies (`e = o->m_E8 - o->m_E4` in a `do { } while (0)`, `old =
 o->m_E0`), so `old` is live across the angle's `lwl`/`lwr` copy, gave
 the original's frame and `$s5` (47 to 10 aligned, group D23b;
@@ -5403,7 +5403,7 @@ pointer locals passed to the calls, in the order the original sets them:
 
 A 2-aligned struct copied with `lw`/`sw` can also be copied through a
 cast to a struct of three `int`s, when nothing else about the struct
-says it held one (`Words3`, chunk_45's `ReplayInputRead`).
+says it held one (`Words3`, chunk_45's `ReplayInput::Read`).
 
 A 12-byte string copied from the data matched as a `memcpy` from the
 string's symbol (chunk_29's `TrackPictureFileName`, `"Data\Final\"`): GCC's
@@ -5751,7 +5751,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   matched, a `bool` didn't.
 - **Bitfields for a global's bits.** `x &= ~2` and a bitfield store
   `x.m_b1 = 0` give the same instructions scheduled differently
-  (`ReplayInputRewind`); packing values with bitfield stores (`ReplayEventSet`)
+  (`ReplayInput::Rewind`); packing values with bitfield stores (`ReplayEvent::Set`)
   likewise.
 
 - **A copy loop over a pointer stepped down.** Where the original shifts
@@ -5825,11 +5825,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   right after the call come out differently, even when the result isn't
   used. When a register differs right after a call, try an `int` return
   on the callee first.
-  chunk_38's `CModuleMr3::ReplayCheck` matched once `ReplayInputCheckParity` was declared
+  chunk_38's `CModuleMr3::ReplayCheck` matched once `ReplayInput::CheckParity` was declared
   with chunk_45's `int` return, not `void`, and chunk_24's
   `CModuleGameMenu::ShowResults` once `ScenePage::WidgetTextSelect` was declared with chunk_20's `int`
   (a register two instructions before the call; the permuter's find). The callee's own definition
-  also gives its parameters: `ReplayInputSetControls` and `MotorConfig::ApplySetup` take a
+  also gives its parameters: `ReplayInput::SetControls` and `MotorConfig::ApplySetup` take a
   third argument, which explained registers the original kept free
   (`CModuleMr3::RecordControls` passes its own `$a1` and `$a2` on). chunk_32's
   `CModuleMr3::PlayerHudLayout` keeps its second argument in `$a3` from the start: it
@@ -5903,7 +5903,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   pass its own argument on: `SndStop` calls `SndSlotOf` with
   `$a0` untouched, so it takes the handle and passes it. Written without
   parameters it can even match, and is wrong.
-- **A varargs argument copied.** chunk_65's `BitStreamReadVar` keeps its
+- **A varargs argument copied.** chunk_65's `BitStream::ReadVar` keeps its
   last named argument in its slot and a copy in a register: `int w = n;`
   then `w = va_arg(ap, int);`.
 - **Variadic functions, PsyQ's way.** `include/stdarg.h` is PsyQ's:
@@ -5983,7 +5983,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `void`, `$v0` and `$v1` swap.
 - **The callee's result returned.** A function whose own arithmetic
   avoids `$v0` after a call returns that call's result
-  (`ReplayInputRecord`).
+  (`ReplayInput::Record`).
 - **C linkage for placeholder names.** A function in a `.cpp` chunk whose
   real name isn't known is declared `extern "C"` (`lib/sound/include/sound.h`),
   so its symbol is the plain `func_XXXXXXXX` the asm calls.
@@ -6648,7 +6648,7 @@ When a pseudo skips a free register for a later one, read its
 alloc's first pass leaves out registers that a conflicting pseudo prefers
 (a copy's source or target), and in that pass never takes a register not
 used yet, so it falls to one already used (a parameter's). chunk_65's
-`BitStreamAlloc` puts its first `n` in `$a0` that way, with `$v1` free but
+`BitStream::Alloc` puts its first `n` in `$a0` that way, with `$v1` free but
 preferred by `h` and `bytes`. It matched once both preferences were gone:
 the rounded byte count in a new variable (`by = (bytes >> 4) << 4;`, not
 `bytes` reassigned: a parameter reassigned keeps the copy from its
@@ -9042,7 +9042,7 @@ two (or two merged into one).
   (`h = 0;` after the first call), invalidates that equivalence; the store
   is dead and flow deletes it, so it costs nothing. chunk_69's
   `MenuSrChampPreOpen` matched (4 off) and `MenuSrSinglePreOpen` came from 70 to 7 off.
-- **A loop's next value read in its test.** chunk_65's `BitStreamWriteVar`
+- **A loop's next value read in its test.** chunk_65's `BitStream::WriteVar`
   reads a varargs list until -1. Written `w = va_arg(ap, int); while (w !=
   -1) { ...; w = va_arg(ap, int); }`, the bottom load went straight into
   `w`'s register; written `while ((w = va_arg(ap, int)) != -1)`, it's loaded

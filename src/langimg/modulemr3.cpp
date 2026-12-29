@@ -124,7 +124,7 @@ CModuleMr3::CModuleMr3() {
   SetName(gCModuleMr3Name);
   m_reset = 0;
   m_replayInput = 0;
-  m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
+  m_replayInput = new ReplayInput;
   m_lods = 0;
   m_animList = 0;
   m_cockpit = 0;
@@ -189,7 +189,7 @@ CModuleMr3::~CModuleMr3() {
     m_controls = 0;
   }
   if (m_replayInput) {
-    ReplayInputDelete(m_replayInput, 3);
+    delete m_replayInput;
     m_replayInput = 0;
   }
   m_mesh.Delete(2);
@@ -438,8 +438,8 @@ void CModuleMr3::Detach() {
 void CModuleMr3::Stop() {
   QuitHook();
   FrustumFree((Frustum *)&gFrustumSmall);
-  ReplayPathFree((ReplayPath *)&gReplayPathPlayedSmall);
-  ReplayPathFree((ReplayPath *)&gReplayPathRecordedSmall);
+  ((ReplayPath *)&gReplayPathPlayedSmall)->Free();
+  ((ReplayPath *)&gReplayPathRecordedSmall)->Free();
   if (m_world->m_visA) {
     delete[] (u8 *)m_world->m_visA;
     m_world->m_visA = 0;
