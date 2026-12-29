@@ -1643,6 +1643,8 @@ extern "C" {
 // sines and cosines by angle: each pair read as one word
 extern int gSinCosTableW[] __asm__("gSinCosTable");
 
+// A two-byte string (gCdRootPath's "\\"), copied as a block; a helper of this
+// file's, not a layout
 struct Root66 {
   char m_00[2];
 };

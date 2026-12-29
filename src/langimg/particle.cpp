@@ -1564,7 +1564,8 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
  * with continue, so loop.c doesn't hoist the restart test's &p->m_marks out of
  * it into a spill slot (the original builds it at the test); n's test then
  * needs no do { } while (0) to take $s0. */
-// The skid marks' sprite: uv0 and clut, uv1 and tpage, uv2, uv3
+// The skid marks' sprite, vrm.h's VrmTexture read as words (as the original
+// loads it): uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
   u32 m_00;
   u32 m_04;
