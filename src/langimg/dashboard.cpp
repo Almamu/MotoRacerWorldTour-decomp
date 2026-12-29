@@ -39,29 +39,6 @@ extern u8 *gRaceFont1;
 extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
 
-// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the
-// links' 3 bytes)
-#define ADD_PRIM57(ot, p)                                                      \
-  do {                                                                         \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-// The same as a statement expression: GCC allocates the asm's temporaries
-// differently (RaceGap::Draw, HudContextClear)
-#define ADD_PRIM57_E(ot, p)                                                    \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-
-#define XY57(x, y) (((x) & 0xFFFF) | ((y) << 16))
-
 // A draw mode packet: its tag and the mode word
 static inline void SetDM57(u32 *p, u32 mode) {
   p[0] = 0x01000000;
@@ -257,13 +234,13 @@ void RaceGap::Draw(int i) {
       p[0] = 0x05000000;
       p[1] = 0x2A808080;
 
-      p[2] = XY57(left, top);
-      p[3] = XY57(left + (short)w, top);
-      p[4] = XY57(left, bot);
-      p[5] = XY57(left + (short)w, bot);
+      p[2] = XY(left, top);
+      p[3] = XY(left + (short)w, top);
+      p[4] = XY(left, bot);
+      p[5] = XY(left + (short)w, bot);
     }
     /* p not read again from gPacketNext: the asm doesn't change it */
-    ADD_PRIM57_E(gOt + 1, gPacketNext);
+    ADD_PRIM_E(gOt + 1, gPacketNext);
     /* the mode packet through a pointer of its own, copied from the
      * reloaded global (chunk_44's HudFeed::Draw) */
     {
@@ -273,7 +250,7 @@ void RaceGap::Draw(int i) {
       q += 6;
       q[1] = 0xE1000240;
       gPacketNext = (u8 *)q;
-      ADD_PRIM57_E(gOt + 1, q);
+      ADD_PRIM_E(gOt + 1, q);
       do { /* the pointer then takes $v0, as chunk_44's */
         q += 2;
       } while (0);
@@ -738,20 +715,17 @@ struct MapMarker {
   MapMarker *m_next;
 };
 
-extern short gProgressGauge; // the gauge's ends: x
-extern short gProgressGaugeX1;
-extern short gProgressGaugeY0; // and y
-extern short gProgressGaugeY1;
-extern u32 gRacerColours[]; // the racers' colours
+extern short gProgressGauge[4]; // the gauge's ends: x, x, y, y
+extern u32 gRacerColours[];     // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, ProgressGaugePlace instead. */
 extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
-  int x0 = gProgressGauge;
-  int x1 = gProgressGaugeX1;
-  int y0 = gProgressGaugeY0;
-  int y1 = gProgressGaugeY1;
+  int x0 = gProgressGauge[0];
+  int x1 = gProgressGauge[1];
+  int y0 = gProgressGauge[2];
+  int y1 = gProgressGauge[3];
 
   if (x0 != x1 || y0 != y1) {
     Race *f;
@@ -763,17 +737,17 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       p = (u32 *)gPacketNext;
       p[1] = 0x4000FFFF;
       p[0] = 0x3000000;
-      p[2] = XY57(x0, y0);
-      p[3] = XY57(x1, y0);
-      ADD_PRIM57_E(gOt + 1, gPacketNext);
+      p[2] = XY(x0, y0);
+      p[3] = XY(x1, y0);
+      ADD_PRIM_E(gOt + 1, gPacketNext);
       gPacketNext += 0x10;
     } else {
       p = (u32 *)gPacketNext;
       p[1] = 0x4000FFFF;
       p[0] = 0x3000000;
-      p[2] = XY57(x0, y0);
-      p[3] = XY57(x0, y1);
-      ADD_PRIM57_E(gOt + 1, gPacketNext);
+      p[2] = XY(x0, y0);
+      p[3] = XY(x0, y1);
+      ADD_PRIM_E(gOt + 1, gPacketNext);
       gPacketNext += 0x10;
     }
     f = (Race *)g->m_race;
@@ -868,7 +842,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             u32 hd = 0x6000000;
             u32 cc = col | 0x30000000;
             DELAY_SLOT_BARRIER();
-            register u32 *pp asm("$6") = (u32 *)gPacketNext;
+            u32 *pp = (u32 *)gPacketNext;
             // A workaround (group D87b): a's low half pinned to the original's
             // $a1 (free, with a pinned, it is made in place in a's $a0 and py
             // << 16 takes $a1)
@@ -880,9 +854,9 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             pp[5] = col;
             pp[2] = al | (y0 << 16);
             pp[4] = al | (py << 16);
-            pp[6] = XY57(px, y0);
+            pp[6] = XY(px, y0);
           }
-          ADD_PRIM57_E(gOt + 1, gPacketNext);
+          ADD_PRIM_E(gOt + 1, gPacketNext);
           gPacketNext += 0x1C;
         } else if (y0 != y1) {
           int m = MULSHIFT(at, y1 - y0, 24);
@@ -908,11 +882,11 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             pp[0] = 0x6000000;
             pp[3] = col;
             pp[5] = col;
-            pp[2] = XY57(x0, a);
-            pp[4] = XY57(px, a);
-            pp[6] = XY57(x0, py);
+            pp[2] = XY(x0, a);
+            pp[4] = XY(px, a);
+            pp[6] = XY(x0, py);
           }
-          ADD_PRIM57_E(gOt + 1, gPacketNext);
+          ADD_PRIM_E(gOt + 1, gPacketNext);
           gPacketNext += 0x1C;
         }
       skip:
@@ -1088,8 +1062,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     } while (i <= n - 1);
     *bp = 0;
     if (k > 0) {
-      list =
-          MapMarkersSort((MapMarker *)&gMapMarkers_la, (Camera *)a, bodies, s);
+      list = MapMarkersSort(gMapMarkers, (Camera *)a, bodies, s);
     }
     for (m = list; m; m = m->m_next) {
       int bit = 1 << m->kind;
@@ -1120,10 +1093,10 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
           t[0] = 0x4000000;
           t[1] = col | 0x22000000;
           y2 = y - 4;
-          t[2] = XY57(x2, y2);
-          t[3] = XY57(x2, y + 4);
-          t[4] = XY57(x, y);
-          ADD_PRIM57(gOt + 1, gPacketNext);
+          t[2] = XY(x2, y2);
+          t[3] = XY(x2, y + 4);
+          t[4] = XY(x, y);
+          ADD_PRIM(gOt + 1, gPacketNext);
           register u32 *r asm("$4") = (u32 *)gPacketNext;
           r[5] = 0x01000000;
           r += 5;
@@ -1132,7 +1105,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
             unsigned long *ot = gOt + 1;
 
             gPacketNext = (u8 *)r;
-            ADD_PRIM57(ot, r);
+            ADD_PRIM(ot, r);
           }
           q = r;
         } else {
@@ -1142,11 +1115,11 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
           y = y2 + 6;
           u32 *t = (u32 *)gPacketNext;
           t[1] = col | 0x22000000;
-          t[2] = XY57(x2, y2);
+          t[2] = XY(x2, y2);
           t[0] = 0x4000000;
-          t[3] = XY57(x + 4, y2);
-          t[4] = XY57(x, y);
-          ADD_PRIM57(gOt + 1, gPacketNext);
+          t[3] = XY(x + 4, y2);
+          t[4] = XY(x, y);
+          ADD_PRIM(gOt + 1, gPacketNext);
           register u32 *r asm("$4") = (u32 *)gPacketNext;
           r[5] = 0x01000000;
           r += 5;
@@ -1155,7 +1128,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
             unsigned long *ot = gOt + 1;
 
             gPacketNext = (u8 *)r;
-            ADD_PRIM57(ot, r);
+            ADD_PRIM(ot, r);
           }
           q = r;
         }
@@ -1172,9 +1145,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 // An array: StartLightsInit's read may alias its stores into c and stays
 // between them, as the original's (a scalar's moves above them).
 extern short gStartLightSteps[1];
-extern int gHudContext_58 asm("gHudContext");
 extern int gHudContextEntry;
-extern int gHudContextScreen_58 asm("gHudContextScreen");
 extern int gHudContextFrame;
 extern int gMapMarkers_58 asm(
     "gMapMarkers"); // declared small: its address is one `la`
@@ -1203,35 +1174,8 @@ extern int D_800C8B90[];
 extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
 }
 
-// The light matrix set from five words, read through "m" operands as
-// GTE_SET_ROT_V58 below: the pointer then is a pseudo of its own, the
-// original's $v0, not b's dying $s1 (group D36b)
-#define GTE_SET_LIGHT_VA(m)                                                    \
-  __asm__ volatile("lw $3, %0\n\tlw $4, %1\n\t"                                \
-                   "ctc2 $3, $8\n\tctc2 $4, $9\n\t"                            \
-                   "lw $3, %2\n\tlw $4, %3\n\tctc2 $3, $10\n\t"                \
-                   "lw $3, %4\n\tctc2 $4, $11\n\tctc2 $3, $12"                 \
-                   :                                                           \
-                   : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]),               \
-                     "m"(((int *)(m))[2]), "m"(((int *)(m))[3]),               \
-                     "m"(((int *)(m))[4])                                      \
-                   : "$3", "$4")
-// The rotation set from a matrix's five words, read through "m" operands: each
-// is a reference to the matrix's pointer, which the original's priorities need
-// (group D36)
-#define GTE_SET_ROT_V58(m)                                                     \
-  __asm__ volatile("lw $2, %0\n\tlw $3, %1\n\t"                                \
-                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
-                   "lw $2, %2\n\tlw $3, %3\n\tctc2 $2, $2\n\t"                 \
-                   "lw $2, %4\n\tctc2 $3, $3\n\tctc2 $2, $4"                   \
-                   :                                                           \
-                   : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]),               \
-                     "m"(((int *)(m))[2]), "m"(((int *)(m))[3]),               \
-                     "m"(((int *)(m))[4])                                      \
-                   : "$2", "$3")
-
 // A matrix's second row scaled by the projection's height scale
-static inline void ScaleY58(MATRIX *m, CameraLens *p) {
+static inline void ScaleRowY(MATRIX *m, CameraLens *p) {
   m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_yScale, 12);
   m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_yScale, 12);
   m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_yScale, 12);
@@ -1258,12 +1202,9 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   int d;
   int sxy, flag;
   int x, y;
-  // A workaround: dx, dy and dz pinned to the original's $a3, $a1 and $a2 (41
-  // to 38 aligned; dy, once the light matrix's pointer and the second flag were
-  // right, 24 to 17).
-  register int dy asm("$5");
-  register int dx asm("$7");
-  register int dz asm("$6");
+  int dy;
+  int dx;
+  int dz;
   MapMarker *q, *prev;
 
   GTE_MTC2(D_800C8B74[s], 2);
@@ -1285,7 +1226,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   GTE_CTC2(a, 29);
   GTE_CTC2(e, 30);
   r = c->m_viewRot;
-  ScaleY58(&r, p);
+  ScaleRowY(&r, p);
   r2 = r;
   r2.m[2][0] = -r2.m[2][0];
   r2.m[2][1] = -r2.m[2][1];
@@ -1338,9 +1279,9 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
       m->m_dist = d;
       lt = d < lim;
       if (lt) {
-        GTE_SET_LIGHT_VA(b->m_matp);
+        GTE_SET_LIGHT_MEM(b->m_matp);
         GTE_MVMVA(1, 1, 1, 1, 0);
-        GTE_SET_ROT_V58(pr);
+        GTE_SET_ROT_MEM(pr);
         {
           int ix, iy, iz;
 
@@ -1369,7 +1310,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
         GTE_CFC2(flag, 31);
         if (flag < 0) {
           if (flag & 0x40000) {
-            GTE_SET_ROT_V58(pr2);
+            GTE_SET_ROT_MEM(pr2);
             GTE_RTPS();
             GTE_MFC2(sxy, 14);
           }
@@ -1567,34 +1508,13 @@ extern "C" void StartLightsUpdate(StartLights *c, int now) {
 // instructions)
 extern u32 gTrackBoxColours[2];
 
-// A draw area packet for a rectangle, in the buffer being drawn
-#define SET_AREA58(p, x, y, w, h)                                              \
-  {                                                                            \
-    int bank;                                                                  \
-                                                                               \
-    (p)[0] = 0x02000000;                                                       \
-    bank = gDrawBuffer << 8;                                                   \
-    (p)[1] = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF);      \
-    (p)[2] = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) |               \
-             (((x) + (w)) & 0x3FF);                                            \
-  }
-
-// The same through a struct: stores to a structure's fields can't reach a
+// A draw area packet for a rectangle, in the buffer being drawn, through a
+// struct: stores to a structure's fields can't reach a
 // scalar global, so GCSE takes gPacketNext's later reads for the loaded value
 // (as copies)
-struct Area58 {
+struct AreaPacket {
   u_long m_00, m_04, m_08; // no use as a field (only its place in the struct)
 };
-#define SET_AREA58S(p, x, y, w, h)                                             \
-  {                                                                            \
-    int bank;                                                                  \
-                                                                               \
-    (p)->m_00 = 0x02000000;                                                    \
-    bank = gDrawBuffer << 8;                                                   \
-    (p)->m_04 = 0xE3000000 | ((((y) + bank) & 0x3FF) << 10) | ((x) & 0x3FF);   \
-    (p)->m_08 = 0xE4000000 | ((((y) + (h) + bank) & 0x3FF) << 10) |            \
-                (((x) + (w)) & 0x3FF);                                         \
-  }
 // The start lights drawn: the draw area, the six lights' images and their
 // shades, a grey bar, the box's outline and the box in the player's colour,
 // then drawing kept to the box. Matched in group D52 (22 aligned before): the
@@ -1608,32 +1528,10 @@ struct Area58 {
 // GCSE turns the reads into the copies of the packet pointer the original links
 // and steps through. The images read as an array field (StartLights' m_img) for
 // the base-first address.
-struct PN58 {
+struct PacketLink {
   u8 *m_next;
 };
-extern PN58 gPN58 asm("gPacketNext");
-// ui.h's link with a third, unused scratch output (no instruction): the
-// original's links of the outline and the box have their two temporaries one
-// register up from the lowest free ones (its $a2/$a0 and $a1/$a0 for our
-// $a0/$v1), as if one more value were live across the asm; the unused output
-// takes that register (group D52, 22 to 10 aligned with the side's link too,
-// which no longer needs it once the colour table has its size)
-#define ADD_PRIM58(ot, p)                                                      \
-  do {                                                                         \
-    u_long _l, _p, _x;                                                         \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)"     \
-        : "=&r"(_l), "=&r"(_p), "=&r"(_x)                                      \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-#define ADD_PRIM58_E(ot, p)                                                    \
-  ({                                                                           \
-    u_long _l, _p, _x;                                                         \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)"     \
-        : "=&r"(_l), "=&r"(_p), "=&r"(_x)                                      \
-        : "r"(ot), "r"(p));                                                    \
-  })
+extern PacketLink gPN58 asm("gPacketNext");
 void StartLightsDraw(StartLights *o) {
   if (o->m_step != 11) {
     RECT r;
@@ -1649,7 +1547,17 @@ void StartLightsDraw(StartLights *o) {
       // is in $a2, loaded after the rectangle's fields
       u_long *pa = (u_long *)gPacketNext;
 
-      SET_AREA58S((Area58 *)pa, r.x, r.y, r.w, r.h);
+      {
+        int bank;
+
+        ((AreaPacket *)pa)->m_00 = 0x02000000;
+        bank = gDrawBuffer << 8;
+        ((AreaPacket *)pa)->m_04 =
+            0xE3000000 | (((r.y + bank) & 0x3FF) << 10) | (r.x & 0x3FF);
+        ((AreaPacket *)pa)->m_08 = 0xE4000000 |
+                                   (((r.y + r.h + bank) & 0x3FF) << 10) |
+                                   ((r.x + r.w) & 0x3FF);
+      }
       // The global passed as is: a memory operand of the asm, which reload
       // copies into $t3 from the packet's $a2 (inheritance), as the original's
       // link copy; the step then gets its own copy, as the original's.
@@ -1750,7 +1658,7 @@ void StartLightsDraw(StartLights *o) {
     // A statement expression, and the last area's link too, without the step's
     // `do` (group D49: the last area's copy in the gOt load's delay slot); with
     // the scratch output (D52)
-    ADD_PRIM58_E(gOt + 1, gPN58.m_next);
+    ADD_PRIM_X_E(gOt + 1, gPN58.m_next);
     {
       u_long *q;
 
@@ -1778,7 +1686,7 @@ void StartLightsDraw(StartLights *o) {
       pb[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
       pb[4] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
       pb[5] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
-      ADD_PRIM58(gOt + 1, gPN58.m_next); // with the scratch output (D52)
+      ADD_PRIM_X(gOt + 1, gPN58.m_next); // with the scratch output (D52)
     }
 
     // Drawing kept to the box
@@ -2002,12 +1910,12 @@ void Mr3Pic::Draw() {
 }
 
 void DashboardStaticInit(void) {
-  int *w = &gHudContext_58;
+  int *w = gHudContext;
 
-  gHudContext_58 = 0;
+  gHudContext[0] = 0;
   gHudContextEntry = 0;
   w[2] = -1;
-  gHudContextScreen_58 = 0;
+  gHudContextScreen = 0;
   w[4] = -1;
   gHudContextFrame = 0;
   ((Dashboard *)&gDashboardSmall)->Init((DashboardDef *)&gDashboardDefSmall);
@@ -2040,8 +1948,7 @@ u32 gTrackBoxColours_tab[18] __asm__("gTrackBoxColours") = {
 extern "C" {
 Dashboard gDashboard_def asm("gDashboard");
 HudContext gHudContext_def asm("gHudContext");
-short
-    gProgressGauge_def[4] asm("gProgressGauge"); // the gauge's ends: x, x, y, y
+short gProgressGauge_def[4] asm("gProgressGauge"); // x, x, y, y
 HudLayoutList *gHudLayouts_def asm("gHudLayouts"); // an SDF variable
 int gRaceFont0_def[4] asm("gRaceFont0");           // the fonts
 MapMarker gMapMarkers_def[5] asm("gMapMarkers");
@@ -2051,8 +1958,7 @@ int D_800CBDBC;
 __asm__(
     ".globl gDashboardBar, gDashboardGear, gDashboardWarn, gDashboardShift, "
     "gHudContextEntry, "
-    "gHudContextScreen, gHudContextPlayer, gHudContextFrame, gProgressGaugeX1, "
-    "gProgressGaugeY0, gProgressGaugeY1, "
+    "gHudContextScreen, gHudContextPlayer, gHudContextFrame, "
     "gRaceFont1, "
     "gRaceFont2, gRaceFont3");
 SECOND_NAME("gDashboardBar", "gDashboard + 0x44");
@@ -2063,9 +1969,6 @@ SECOND_NAME("gHudContextEntry", "gHudContext + 4");
 SECOND_NAME("gHudContextScreen", "gHudContext + 0xC");
 SECOND_NAME("gHudContextPlayer", "gHudContext + 0x10");
 SECOND_NAME("gHudContextFrame", "gHudContext + 0x14");
-SECOND_NAME("gProgressGaugeX1", "gProgressGauge + 2");
-SECOND_NAME("gProgressGaugeY0", "gProgressGauge + 4");
-SECOND_NAME("gProgressGaugeY1", "gProgressGauge + 6");
 SECOND_NAME("gRaceFont1", "gRaceFont0 + 4");
 SECOND_NAME("gRaceFont2", "gRaceFont0 + 8");
 SECOND_NAME("gRaceFont3", "gRaceFont0 + 0xC");
