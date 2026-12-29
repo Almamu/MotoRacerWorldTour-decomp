@@ -15,6 +15,7 @@
 #include "langimg/music.h"
 #include "langimg/picture.h"
 #include "langimg/scene.h"
+#include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
 #include "match.h"
@@ -58,7 +59,6 @@ extern char gMenuIntFormat[];
 
 extern "C" {
 void BdVitesseUpdate(StandPage *s, Scene *o);
-int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);

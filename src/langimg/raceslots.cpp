@@ -43,7 +43,6 @@ void CNamedDelete(Cobjet2dVFonts *o, int f);
 extern char *gTrackShortNames; // a table of names
 // The race's Mr3RaceArgs, posted to the race module: its first word, then
 // the mode, laps and track kind
-extern int gRaceArgs;
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
 // a scale's four weights for each of its kinds (the screen's layout, m_38), and
 // its sizes. Only this file reads it, so the type stays here.
