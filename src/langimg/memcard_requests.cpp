@@ -43,15 +43,15 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
       sprintf(text, gCardStrFormat, gCardTitle[0]);
     }
     t = (s8 *)text;
-    q = hdr + 4;
+    q = h->m_title;
     MemFill(q, 0, 0x40);
-    MemFill(hdr + 0x44, 0, 0x1C);
+    MemFill(h->m_44, 0, 0x1C);
     blocks = (size + 0x1FFF) / 0x2000;
-    hdr[0] = 'S';
-    hdr[1] = 'C';
-    hdr[2] = gCardIcon[0]->m_frames + 0x10;
+    h->m_magic[0] = 'S';
+    h->m_magic[1] = 'C';
+    h->m_iconFlag = gCardIcon[0]->m_frames + 0x10;
     blocks *= 0x2000;
-    hdr[3] = blocks / 0x2000;
+    h->m_blocks = blocks / 0x2000;
     while (*t) {
       int c = CharToSjis((u8)*t++);
 
@@ -61,13 +61,13 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
     ic = gCardIcon[0];
     h->m_clut = *ic->m_clut;
     for (i = 0; i < (u32)gCardIcon[0]->m_frames; i++) {
-      *(CardFrame *)(hdr + 0x80 + i * 0x80) = *gCardIcon[0]->m_frame[i];
+      h->m_frames[i] = *gCardIcon[0]->m_frame[i];
     }
     if (!(flags & 0x20)) {
       int fd;
 
-      printf(gCardSaveLogFormat, path, (s8)hdr[3]);
-      fd = open(path, ((s8)hdr[3] << 16) | 0x200);
+      printf(gCardSaveLogFormat, path, (s8)h->m_blocks);
+      fd = open(path, ((s8)h->m_blocks << 16) | 0x200);
       if (fd == -1) {
         return 8;
       }

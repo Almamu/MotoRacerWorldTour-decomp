@@ -33,9 +33,13 @@ struct CardIcon {
   CardFrame *m_frame[3];
 };
 
-// A card file's header
+// A card file's header (the BIOS's: its first sector)
 struct CardHeader {
-  u8 m_00[0x60];
+  char m_magic[2];  // "SC"
+  u8 m_iconFlag;    // 0x10 plus the icon's frame count
+  u8 m_blocks;      // the file's size, in 8 KB blocks
+  u8 m_title[0x40]; // in Shift-JIS
+  u8 m_44[0x1C];    // zeroed
   CardClut m_clut;
   CardFrame m_frames[3];
 };
