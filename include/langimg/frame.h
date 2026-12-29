@@ -54,95 +54,103 @@ public:
   virtual int Clear();
 };
 
-// The GPU packets as the models' drawing writes them (draw_env.cpp): libgpu's
-// POLY_* by words, each colour with the code in its top byte and each point
-// as one word. A texture word is a UV pair (u low, v high) with the CLUT, the
-// texture page or padding above it, copied whole from a face's packed words
-// or set by halves.
+// The GPU packets as the game writes them (draw_env.cpp, screenlist.cpp):
+// libgpu's POLY_* with each colour a word, the code in its top byte. A texture
+// word is a UV pair (u low, v high) with the CLUT, the texture page or padding
+// above it: copied whole from a face's packed words, or set by halves or bytes.
 union PacketUv {
   u_long both; // the pair and the attribute, as the faces keep them
   struct {
     u16 uv;
     u16 attr; // the CLUT (uv0), the texture page (uv1) or padding
   } h;
+  struct {
+    u8 u, v;
+    u16 attr;
+  } b;
 };
 struct PacketF3 {
   u_long tag;
   u_long rgbc;
-  u_long xy0, xy1, xy2;
+  short x0, y0;
+  short x1, y1;
+  short x2, y2;
 };
 struct PacketF4 {
   u_long tag;
   u_long rgbc;
-  u_long xy0, xy1, xy2, xy3;
+  short x0, y0;
+  short x1, y1;
+  short x2, y2;
+  short x3, y3;
 };
 struct PacketFT3 {
   u_long tag;
   u_long rgbc;
-  u_long xy0;
+  short x0, y0;
   PacketUv uv0;
-  u_long xy1;
+  short x1, y1;
   PacketUv uv1;
-  u_long xy2;
+  short x2, y2;
   PacketUv uv2;
 };
 struct PacketFT4 {
   u_long tag;
   u_long rgbc;
-  u_long xy0;
+  short x0, y0;
   PacketUv uv0;
-  u_long xy1;
+  short x1, y1;
   PacketUv uv1;
-  u_long xy2;
+  short x2, y2;
   PacketUv uv2;
-  u_long xy3;
+  short x3, y3;
   PacketUv uv3;
 };
 struct PacketG3 {
   u_long tag;
   u_long rgbc0;
-  u_long xy0;
+  short x0, y0;
   u_long rgb1;
-  u_long xy1;
+  short x1, y1;
   u_long rgb2;
-  u_long xy2;
+  short x2, y2;
 };
 struct PacketG4 {
   u_long tag;
   u_long rgbc0;
-  u_long xy0;
+  short x0, y0;
   u_long rgb1;
-  u_long xy1;
+  short x1, y1;
   u_long rgb2;
-  u_long xy2;
+  short x2, y2;
   u_long rgb3;
-  u_long xy3;
+  short x3, y3;
 };
 struct PacketGT3 {
   u_long tag;
   u_long rgbc0;
-  u_long xy0;
+  short x0, y0;
   PacketUv uv0;
   u_long rgb1;
-  u_long xy1;
+  short x1, y1;
   PacketUv uv1;
   u_long rgb2;
-  u_long xy2;
+  short x2, y2;
   PacketUv uv2;
 };
 struct PacketGT4 {
   u_long tag;
   u_long rgbc0;
-  u_long xy0;
+  short x0, y0;
   PacketUv uv0;
   u_long rgb1;
-  u_long xy1;
+  short x1, y1;
   PacketUv uv1;
   u_long rgb2;
-  u_long xy2;
+  short x2, y2;
   PacketUv uv2;
   u_long rgb3;
-  u_long xy3;
+  short x3, y3;
   PacketUv uv3;
 };
 

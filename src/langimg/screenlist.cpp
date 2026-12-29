@@ -101,28 +101,28 @@ void TrackMapDraw(TrackMap *m) {
       }
     }
     if (m->m_image) {
-      u8 *p = gPacketNext_far;
+      PacketFT4 *p = (PacketFT4 *)gPacketNext_far;
 
-      *(u_long *)(p + 0) = 0x9000000;
-      *(u_long *)(p + 4) = 0x2EFFFFFF;
-      *(short *)(p + 0x08) = m->m_x;
-      *(short *)(p + 0x0A) = m->m_y;
-      *(short *)(p + 0x10) = m->m_x + 0x68;
-      *(short *)(p + 0x12) = m->m_y;
-      *(short *)(p + 0x18) = m->m_x;
-      *(short *)(p + 0x1A) = m->m_y + 0x40;
-      *(short *)(p + 0x20) = m->m_x + 0x68;
-      *(short *)(p + 0x22) = m->m_y + 0x40;
-      p[0x0C] = m->m_image->m_u0;
-      p[0x0D] = m->m_image->m_v0;
-      p[0x14] = m->m_image->m_u0 + 0x68;
-      p[0x15] = m->m_image->m_v0;
-      p[0x1C] = m->m_image->m_u0;
-      p[0x1D] = m->m_image->m_v0 + 0x40;
-      p[0x24] = m->m_image->m_u0 + 0x68;
-      p[0x25] = m->m_image->m_v0 + 0x40;
-      *(u16 *)(p + 0x16) = m->m_image->m_tpage;
-      *(u16 *)(p + 0x0E) = m->m_image->m_clut;
+      p->tag = 0x9000000;
+      p->rgbc = 0x2EFFFFFF;
+      p->x0 = m->m_x;
+      p->y0 = m->m_y;
+      p->x1 = m->m_x + 0x68;
+      p->y1 = m->m_y;
+      p->x2 = m->m_x;
+      p->y2 = m->m_y + 0x40;
+      p->x3 = m->m_x + 0x68;
+      p->y3 = m->m_y + 0x40;
+      p->uv0.b.u = m->m_image->m_u0;
+      p->uv0.b.v = m->m_image->m_v0;
+      p->uv1.b.u = m->m_image->m_u0 + 0x68;
+      p->uv1.b.v = m->m_image->m_v0;
+      p->uv2.b.u = m->m_image->m_u0;
+      p->uv2.b.v = m->m_image->m_v0 + 0x40;
+      p->uv3.b.u = m->m_image->m_u0 + 0x68;
+      p->uv3.b.v = m->m_image->m_v0 + 0x40;
+      p->uv1.h.attr = m->m_image->m_tpage;
+      p->uv0.h.attr = m->m_image->m_clut;
       ADD_PRIM(gOt + 1, gPacketNext_far);
       gPacketNext_far += 0x28;
     }
@@ -256,7 +256,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
 
   if (!bcmp(tab, "MCOL", 4)) {
     int n = h->m_width >> 4;
-    u_long *bs = (u_long *)((u8 *)h->m_data + n * 4 + 4);
+    u_long *bs = h->m_data + n + 1;
     int i;
 
     DecDCTReset(0);
@@ -325,7 +325,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
          * by 2), both spilled; the original indexes them afresh. */
         {
           int ni = i + 1;
-          bs += *(u_long *)((u8 *)tab + (ni << 2)) >> 2;
+          bs += h->m_data[ni] >> 2;
           i = ni;
         }
       } while (i < n);
