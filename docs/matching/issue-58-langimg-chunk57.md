@@ -36,8 +36,8 @@ with it).
   store's place.
 - **A call's arguments read first.** `PauseTextDraw` matched with the
   window's two fields read into locals before the call (the permuter).
-- **A recursive lookup.** `HudLayoutGet` returns a node's value or, if
-  it has none, its parent's; `HudLayoutInherit` fills a node's missing
+- **A recursive lookup.** `HudLayout::Get` returns a node's value or, if
+  it has none, its parent's; `HudLayout::Inherit` fills a node's missing
   values from its parents.
 - **A word stored anywhere.** `RaceGap::SetTime` writes 4-byte colour codes
   into a string at any offset (`swl`/`swr`); a packed one-`int` struct
@@ -65,8 +65,8 @@ with it).
 | `TrickMsg::SetTimer` | matches | a timer set |
 | `TrickMsg::Show`, `TrickMsg::SetState` | match | a message shown |
 | `TrickMsg::Draw` | matched | a player's message drawn, its value and five stars |
-| `HudLayoutGet`, `HudLayoutInherit` | match | a node's values |
-| `HudLayoutDraw` | matches | a screen's labels drawn (group 5, wave 4i) |
+| `HudLayout::Get`, `HudLayout::Inherit` | match | a node's values |
+| `HudLayout::Draw` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `HudContextSet` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `HudContextClear` | matches | the globals cleared |
 | `ProgressGaugeDraw` | matched | the progress gauge (group D94) |
@@ -132,7 +132,7 @@ saved registers. The original keeps `i * 4` twice (`$fp`, and a copy in
 
 ## Group C: more `$fp` functions
 
-`HudLayoutDraw` draws a screen's labels (`Lbl57`, in `LblList57`'s array,
+`HudLayout::Draw` draws a screen's labels (`Lbl57`, in `LblList57`'s array,
 one bit each in its mask): a label stored at its last place, or placed
 again by its two parents (indices of 6 bits, -1 for the screen) and its
 alignment flags, its frame (by index, or through a pointer table), its
@@ -244,7 +244,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
   store both through volatile lvalues (`*(volatile int *)&gHudContext = a;
   ((volatile int *)w)[1] = b;`), which keeps the scheduler from moving the
   first after the others. Only one of them volatile is 6 off.
-- `HudLayoutDraw` matches (31 off before), from five changes, each found
+- `HudLayout::Draw` matches (31 off before), from five changes, each found
   by a small sweep over the last one:
   - the colour table declared small (`extern int D_800C8A04;`, read
     through `&D_800C8A04`). The original builds its address with one `la`
@@ -603,7 +603,7 @@ each kept swap checked to keep the meaning):
   the file sets together elsewhere. Its two references weigh the constant
   as the `do` did. Bare after the `if`: 16 off; before it, or with
   `n >= k ? 0 : 4`: 19.
-- Left: `gRaceFont0_far` (`HudLayoutDraw`'s `%hi`/`%lo` font table, a
+- Left: `gRaceFont0_far` (`HudLayout::Draw`'s `%hi`/`%lo` font table, a
   second linker name). The chunk's other functions read the same table
   small through `$gp`, and one translation unit can't declare it both
   ways. That looks like the original's file boundary, not a codegen trick.

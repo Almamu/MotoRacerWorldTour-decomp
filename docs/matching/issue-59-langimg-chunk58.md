@@ -30,10 +30,10 @@ constants; the matched functions build the same with it).
   shorts, so their struct is 2-byte aligned and GCC copies it with
   unaligned loads and stores. Plain struct assignment (`c->m_40 = *v;`)
   matched, including the original's odd save and reload of `$s0`.
-- **A global read before the stores.** `Mr3PicMoveTo` loads the clock
+- **A global read before the stores.** `Mr3Pic::MoveTo` loads the clock
   before storing the duration and the fraction; it matched with the clock's
   store written before them.
-- **Products before stores.** `Mr3PicUpdate`'s original computes all
+- **Products before stores.** `Mr3Pic::Update`'s original computes all
   eight differences times the fraction before storing any result; with an
   inline storing as it goes, GCC kept each store in place (a store
   through a `short *` may change what the next load reads). Written as
@@ -79,10 +79,10 @@ constants; the matched functions build the same with it).
 | `StartLightsInit` | matched | a settings block filled |
 | `StartLightsUpdate` | matched | the start's lights |
 | `StartLightsDraw` | matches | the start lights drawn (group D52) |
-| `Mr3PicSetPlace` | matches | the camera set at a point |
-| `Mr3PicMoveTo` | matches | the camera moved to a point over a time |
-| `Mr3PicUpdate` | matched | the camera's interpolation (Group 5ad) |
-| `Mr3PicDraw` | matches | a model drawn flat in a box, with two lines of text (group D47) |
+| `Mr3Pic::SetPlace` | matches | the camera set at a point |
+| `Mr3Pic::MoveTo` | matches | the camera moved to a point over a time |
+| `Mr3Pic::Update` | matched | the camera's interpolation (Group 5ad) |
+| `Mr3Pic::Draw` | matches | a model drawn flat in a box, with two lines of text (group D47) |
 | `DashboardStaticInit` | matches | globals reset |
 | `TextsGet` | matches | a buffer's word |
 | `TrackMapInit` | matches | a point and two values set |
@@ -154,7 +154,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 5
 
-- `Mr3PicDraw` is written and parked, 110 off (from 255 for the first
+- `Mr3Pic::Draw` is written and parked, 110 off (from 255 for the first
   draft). chunk_32 calls it for each of the three pictures shown with the
   results (chunk_32's `Cam32`, here `Pic58`): it sets the GTE's rotation to
   a scale (an identity matrix with its third diagonal cleared and the
@@ -180,7 +180,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5, wave 7
 
-- `Mr3PicDraw` (110 off): the per-function flag sweep (#428's method:
+- `Mr3Pic::Draw` (110 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
 - `MapMarkersSort` (385 instructions, the map's markers: each body's position
@@ -243,7 +243,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5o, wave 4
 
-- `Mr3PicUpdate` (47 aligned): the minimum as an if/else (`if (n < t) r
+- `Mr3Pic::Update` (47 aligned): the minimum as an if/else (`if (n < t) r
   = n; else r = t;`) gives the original's branches exactly (the compare on
   `t` itself, `r = t` in the `beqz`'s slot): 47 to 45. Left: `r` and the
   fraction in `$a1` where the original has `$a2` (its first difference
@@ -270,7 +270,7 @@ and `free` declarations went (`psyq.h` has them).
   ORGB read as a statement-expression with its own temporary (`$v0`); and
   the row's count stepped before the last pixel's `mfc2` (`k--` written
   there, `} while (k);`).
-- `Mr3PicUpdate` (45 aligned), looked at again: the fraction kept in
+- `Mr3Pic::Update` (45 aligned), looked at again: the fraction kept in
   `r` throughout (no `f`) makes the shape match (100 instructions, as the
   original; ours has an extra `nop`) but puts `r` in `$t5`, since it then
   lives across all the products as a global (the original's `$a2` is free
@@ -282,7 +282,7 @@ and `free` declarations went (`psyq.h` has them).
 
 - `StartLightsInit` (9 off): the three image words read into locals before
   their stores (10 aligned), or through a `Cfg58 *` (12): no better.
-- `Mr3PicUpdate` (45 aligned): `regprio.py --local` has the fraction's
+- `Mr3Pic::Update` (45 aligned): `regprio.py --local` has the fraction's
   division result (local, `$a1`) and `r` (global, `$a1` too) sharing a
   register; in the original both are `$a2`, so something else holds `$a1`
   across `r`'s life there. The first difference's loads put before the
@@ -292,7 +292,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5v
 
-- `Mr3PicUpdate` (45 aligned): with sched1 deciding the order, none of
+- `Mr3Pic::Update` (45 aligned): with sched1 deciding the order, none of
   these moves it: the fraction stored first, last or between the pairs,
   the products through `c->m_58` (CSE gives the same insns), `r`
   unsigned, the duration read again for the division, the fraction in a
@@ -301,7 +301,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5v, second batch
 
-- `Mr3PicDraw` from 97 aligned to 84: each arm's depth (`z`) a
+- `Mr3Pic::Draw` from 97 aligned to 84: each arm's depth (`z`) a
   variable of its own (the original has `$v0` in one, `$v1` in the
   other; 93), then a greedy `tools/sweep.py` pass (the screen's `by` read
   after the mesh, the closing draw mode's two words in `do { } while
@@ -316,7 +316,7 @@ and `free` declarations went (`psyq.h` has them).
   `int`, as chunk_51 defines it (the sweep's `ret` mode found it), plus
   `r.w--` and the area's bump each moved one statement and three stores in
   `do { } while (0)`.
-- `Mr3PicUpdate` 45 to 40: `d0`'s product in a `do { } while (0)`.
+- `Mr3Pic::Update` 45 to 40: `d0`'s product in a `do { } while (0)`.
 
 ## Group 5x
 
@@ -342,7 +342,7 @@ and `free` declarations went (`psyq.h` has them).
 
 ## Group 5ad: the permuter at -j1
 
-- `Mr3PicUpdate` matched, from 40 aligned (66 by position). A 35-minute
+- `Mr3Pic::Update` matched, from 40 aligned (66 by position). A 35-minute
   run (20,000 iterations, base score 3870 to 1385) wrote the last
   product, `d7`, in its store; written plainly (no `do { } while (0)`
   around `d0`'s product) that is 31 aligned, `d6` in its store as well
@@ -360,10 +360,10 @@ and `free` declarations went (`psyq.h` has them).
   for the advance); the global reread for the link is the original's
   length (458) but reloads it (101), and an inline for the link or for
   the whole area (returning `p + 3`) is 109 to 131.
-- `Mr3PicDraw` (84 aligned): the products in their stores (`tx = x -
+- `Mr3Pic::Draw` (84 aligned): the products in their stores (`tx = x -
   ((sx * o->m_04) >> 12)`, either or both) are 99 to 112; the centre's
   two shorts read into locals first, or `tx`/`ty` split, no change.
-- `Mr3PicDraw` (84 aligned; base score 3040): a 35-minute `-j1` run
+- `Mr3Pic::Draw` (84 aligned; base score 3040): a 35-minute `-j1` run
   (17,600 iterations, best 2465) found only noise: `tx` computed through a
   `char` (truncating it, so invalid) and the second line's `x` split
   (`x = ...->m_18; x = o->m_14 + x;`, 83 aligned alone, not kept). With
@@ -396,9 +396,9 @@ and `free` declarations went (`psyq.h` has them).
   Left: the mask (-16) takes `$fp` and `&r` is spilled to the stack,
   where the original gives `&r` `$s5` (a copy of `$a0`) and the mask
   `$t2`, saved and restored around the two calls.
-- `StartLightsDraw` (101) and `Mr3PicDraw` (84): no new sibling.
+- `StartLightsDraw` (101) and `Mr3Pic::Draw` (84): no new sibling.
   `StartLightsDraw`'s draw areas are already chunk_52's `Display::DrawArea`'s;
-  `Mr3PicDraw`'s points loop (`rtv0tr` into the scratchpad) and flat
+  `Mr3Pic::Draw`'s points loop (`rtv0tr` into the scratchpad) and flat
   faces have no matched counterpart (chunk_66's `GTE_RTV0TR66` user and
   chunk_50's face-flag readers do other work).
 
@@ -428,7 +428,7 @@ and `free` declarations went (`psyq.h` has them).
 as a plain `{ }` block (what matched chunk_55's `Font::DrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
 and helps no parked user (chunk_07's `Particles::Draw`, chunk_65's
-`RenderVertex::DrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
+`RenderVertex::DrawQuad`, this chunk's `Mr3Pic::Draw`, chunk_70's
 `CardTask::DrawGaugeAt`: the same or worse), so its `do` stays.
 
 ## Group X1: today's techniques, swept over the parked functions
@@ -455,7 +455,7 @@ A script applied each transformation that matched or moved a parked function sin
 
 ## Group D19
 
-- `Mr3PicDraw` 84 to 60 aligned (103 to 76 off). Register pins: the
+- `Mr3Pic::Draw` 84 to 60 aligned (103 to 76 off). Register pins: the
   faces' loop's scratchpad base `sp` in `$t0` (65), the points loop's
   pointer `d` and count `n` in `$t0` and `$t4` (62), and the text's
   sums written screen first (`x = gScreen->m_left + o->m_14.vx;`, the
@@ -486,7 +486,7 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
 - `MapMarkersSort`: 40 GTE moves and four `MULSHIFT` `sub`s (0x800853E8,
-  0x8008541C, 0x80085450, 0x80085480). `Mr3PicDraw`: ten GTE moves only
+  0x8008541C, 0x80085450, 0x80085480). `Mr3Pic::Draw`: ten GTE moves only
   (`ctc2` at 0x8008669C-0x800866C8, `mfc2` at 0x800866EC and 0x800866F0).
   The frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
   `$s0`, stored in that order except for the registers the scheduler moves
@@ -528,7 +528,7 @@ change.
 
 ## Group D26
 
-- `Mr3PicDraw` (60 aligned, unchanged). The faces' loop still has
+- `Mr3Pic::Draw` (60 aligned, unchanged). The faces' loop still has
   the ordering table and its length the other way round (`tools/regprio.py`:
   the table's priority 3667, the length's 1519; the original's allocation
   puts the length first). The table read after the length, the length
@@ -554,7 +554,7 @@ change.
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`Mr3PicDraw`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `MapMarkersSort`'s and `StartLightsDraw`'s `do`s are still needed.
+`Mr3Pic::Draw`: 60 to 58 aligned without the points' scratchpad pointer's `$t0` pin. The count's pin, the faces' scratchpad base pin and the three `do`s are still needed (61 to 83 without one). `MapMarkersSort`'s and `StartLightsDraw`'s `do`s are still needed.
 
 ## Group D20f
 
@@ -605,7 +605,7 @@ and the grey bar's registers.
 
 ## Group D29
 
-- `Mr3PicDraw` 58 to 56 aligned (76 to 73 off): one scratchpad
+- `Mr3Pic::Draw` 58 to 56 aligned (76 to 73 off): one scratchpad
   pointer for both loops. The points loop steps `d` from `0x1F800000`;
   the faces' loop read through `sp`, a second pointer to the same base
   pinned to `$t0`. Declared once at the top, `d = (u32 *)0x1F800000;`
@@ -617,7 +617,7 @@ and the grey bar's registers.
 
 ## Group D29b (tries, nothing kept)
 
-- `Mr3PicDraw` (56 aligned, unchanged). The faces' loop's registers
+- `Mr3Pic::Draw` (56 aligned, unchanged). The faces' loop's registers
   pinned again on the one-`d` form, every subset (`ot` `$s0`, `len`
   `$t7`, `n` `$t4`, `f` `$t3`): `len` alone gives 52 aligned (69 off,
   17 runs out of place still), `ot` 79, `n` 59, `f` 81 (260 built), the
@@ -631,7 +631,7 @@ and the grey bar's registers.
 ## Group D33
 
 Checked for chunk_65's `RenderVertex::DrawQuad` pattern (an asm's temporaries one
-register off): `Mr3PicDraw` (56 aligned) has its links' temporaries
+register off): `Mr3Pic::Draw` (56 aligned) has its links' temporaries
 right already (the third link only scheduled differently);
 `StartLightsDraw` (61 aligned) differs at its links by the packet pointer's
 register (`$v1` for `$t3`) and an `addiu $v0, $v0, 4` the original does
@@ -820,7 +820,7 @@ read as one `GTE_GET_MAC` with the pins (2); the first shift unpinned (8);
 `sy` unpinned (4); the barrier after the store instead of before (an
 extra `nop`: `lim`'s load right before the comparison).
 
-## Group D43: `Mr3PicDraw` (56 to 31 aligned)
+## Group D43: `Mr3Pic::Draw` (56 to 31 aligned)
 
 Structure first, then one pin:
 - **The identity's store order** (56 to 48). The original fills the
@@ -891,7 +891,7 @@ points' pin, the `d` reset or the `do` around `m.m[0][0] = sx`: 41, 58,
   `$t3` (the original's `$t2` holds `0x05000000` from the grey bar to
   the box), and the grey bar's registers shift: 79.
 
-## Group D45: `Mr3PicDraw` (31 to 6 aligned)
+## Group D45: `Mr3Pic::Draw` (31 to 6 aligned)
 
 The prologue is the original's now:
 - **`m_04` and `m_06` read into the points' `mx` and `my`** (31 to 27
@@ -954,7 +954,7 @@ copies of the reload (`$t2` where the original's are `$v1`), the links'
 temporaries one register off, and the last area's copy after the `gOt`
 load's delay slot.
 
-## Group D47: `Mr3PicDraw` matches (6 aligned before)
+## Group D47: `Mr3Pic::Draw` matches (6 aligned before)
 
 Both of the text's differences were the order the source reads its
 fields in:

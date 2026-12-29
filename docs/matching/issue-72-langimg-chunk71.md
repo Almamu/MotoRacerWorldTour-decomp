@@ -61,7 +61,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
 | `OpenMainArchive` | matches | `\MR3.DAT` read |
 | `LoadFile` | matches | a file loaded, unpacked if LZSS |
-| `ChampProgressInit` to `SoundSettingsApply` | match | constructors, the sound settings applied |
+| `ChampProgress::Init` to `SoundSettingsApply` | match | constructors, the sound settings applied |
 | `GameStateCurrentName` | parked | the current cell's name: a register (third pass) |
 | `GameSettingsDefaults` | matches | the settings' defaults |
 | `GameSettingsInit` to `GameState::ChampChoose` | match | the cards' state set up, reset, updated, a directory chosen |

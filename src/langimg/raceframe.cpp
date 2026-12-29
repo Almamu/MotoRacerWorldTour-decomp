@@ -740,7 +740,7 @@ int CModuleMr3::Frame() {
 
         k = 2;
         do {
-          Mr3PicUpdate(&m_pics[k]);
+          m_pics[k].Mr3Pic::Update();
         } while (--k >= 0);
       }
     }

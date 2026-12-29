@@ -79,6 +79,12 @@ struct SceneSoundVoice {
   int m_dist;        // last frame's distance from the camera
   int m_near;        // and from the player's bike (flag 0x800)
   Vector3 m_lastPos; // last frame's position (flag 0x1000's speed)
+
+  void Setup(); // from its bank's next definition
+  void Apply();
+  void Start();
+  void Stop();
+  void Update(int on, Vector3 *pos, Camera *cam);
 };
 
 // A sound (12 bytes): its voices' banks
@@ -169,13 +175,6 @@ void SceneSoundSetStartUnowned(SceneSoundData *s, SceneSoundSet *b);
 void SceneSoundsSetup(SceneSoundSet *b);
 void SceneSoundsStop(SceneSoundSet *b);
 void SceneSoundsFreeIn(SceneSoundSet *b, Cobjet *a, int i);
-void SceneSoundVoiceSetup(
-    SceneSoundVoice *v); // from its bank's next definition
-void SceneSoundVoiceApply(SceneSoundVoice *v);
-void SceneSoundVoiceStart(SceneSoundVoice *v);
-void SceneSoundVoiceStop(SceneSoundVoice *v);
-void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
-                           Camera *cam);
 // On gSceneSounds (SceneSoundStart and SceneSoundStop are declared in cobjet.h)
 void SceneSoundResolve(void);
 void SceneSoundSetupAll(void);

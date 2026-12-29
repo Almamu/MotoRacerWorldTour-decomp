@@ -380,7 +380,7 @@ every combination.
 ## Group D43: `MenuBdVitesseDraw` (122 aligned, unchanged)
 
 - `ADD_PRIM69` as a statement expression (`ADD_PRIM69_E`, chunk_58's
-  `Mr3PicDraw` lever): the frame's link that way 168, any of the
+  `Mr3Pic::Draw` lever): the frame's link that way 168, any of the
   ticks' and curve's links 122 (all 31 subsets), with the `do`s dropped
   as well 168 to 186. The `do { } while (0)`s dropped one at a time
   without it: 124 to 160, all of them 176.

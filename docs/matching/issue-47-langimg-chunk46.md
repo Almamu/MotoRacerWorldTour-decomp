@@ -24,7 +24,7 @@ globals.
 - **Voices stopped one by one.** The subclasses' destructors stop each
   voice in turn, unrolled in the original: an inline (`StopVoice46`) per
   field matched.
-- **A voice's setup.** `SceneSoundVoiceSetup` takes the bank's next definition
+- **A voice's setup.** `SceneSoundVoice::Setup` takes the bank's next definition
   and spreads its values with `rand() % spread` (`rand`); the
   time comes from `gTimerNow`'s 30-bit field (as in chunk_71).
 
@@ -33,11 +33,11 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `SceneSounds::Free`, `SceneSounds::Update`, `SceneSounds::Trigger` | match | the manager's loops over its two channels |
-| `SceneSoundVoiceSetup` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
-| `SceneSoundVoiceApply` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
-| `SceneSoundVoiceStart` | parked | a voice started: the mode without a branch |
-| `SceneSoundVoiceStop` | matches | a voice stopped |
-| `SceneSoundVoiceUpdate` | matches | a voice's update: distance, tremolo, its envelope's states |
+| `SceneSoundVoice::Setup` | parked | a voice set up: the definition loaded late, two reads swapped (14 off) |
+| `SceneSoundVoice::Apply` | parked | a voice's attributes: the original stores the mask three times (1, 9, 0x89) |
+| `SceneSoundVoice::Start` | parked | a voice started: the mode without a branch |
+| `SceneSoundVoice::Stop` | matches | a voice stopped |
+| `SceneSoundVoice::Update` | matches | a voice's update: distance, tremolo, its envelope's states |
 | `SceneSoundResolve` to `SceneSoundStop` | match | the manager's wrappers |
 | `BikeSound::Init` to `BikeSound::Stop` | match | the sound's constructor, resets and voice stop |
 | `BikeSound::Update` | matches | the engine's sound from the bike's gear and speed (group D11) |
@@ -49,7 +49,7 @@ globals.
 
 ## Second wave, group 3
 
-- **`SceneSoundVoiceStart`** (a voice started; parked at 34 off) matches. The
+- **`SceneSoundVoice::Start`** (a voice started; parked at 34 off) matches. The
   call is written in each branch (`if (f & 6) v->m_10 = f(..., mode);
   else v->m_10 = f(..., 0);`, cross-jumped into the original's one call
   with the world's `%hi` kept in `$s1`), and the mode's "not" goes
@@ -57,13 +57,13 @@ globals.
   0x56`. Written in place (`!(f & 4)`, `(f & 4) == 0`, a local, a
   ternary), GCC branched to pick 0x56 or 0x856 where the original
   computes the comparison with `sltiu`.
-- `SceneSoundVoiceApply`: the mask's three stores (1, 9, 0x89) stay one store
+- `SceneSoundVoice::Apply`: the mask's three stores (1, 9, 0x89) stay one store
   of 0x89 here whether written as `|=`s, through a `u16 *` or as
   bitfields of a union.
 
 ## Third wave, group 3
 
-- **`SceneSoundVoiceApply`** (a voice's attributes) matches. The mask is
+- **`SceneSoundVoice::Apply`** (a voice's attributes) matches. The mask is
   stored three times through a `volatile u16 *` as it's built (`*mask =
   1; *mask = 1 | 8; *mask = 1 | 8 | 0x80;`), and the definition
   `v->m_04` is read into a local first. Without `volatile`, GCC keeps
@@ -73,7 +73,7 @@ globals.
 
 ## Sixth wave, group 4
 
-- **`SceneSoundVoiceUpdate`** (a voice's update: the listener set, the voice
+- **`SceneSoundVoice::Update`** (a voice's update: the listener set, the voice
   stopped beyond its definition's range, a tremolo from the sine table,
   then its envelope by state: wait, start, attack, sustain, release, stop,
   repeat) matches, written from the asm. What mattered:
@@ -152,7 +152,7 @@ globals.
 
 ## Wave 4, group 4k
 
-- `SceneSoundVoiceSetup` from 56 to 14 off. One `x` for the four random values
+- `SceneSoundVoice::Setup` from 56 to 14 off. One `x` for the four random values
   (16 references over 28 insns) outranked the definition (22 over 72)
   for `$s0`; each value in a block of its own (`{ int x = d->m_30; ...
   v->m_20 = x; }`) gives four short pseudos below it, all in `$s1`, the
@@ -177,7 +177,7 @@ globals.
 
 ## Group 4, wave 4l
 
-- `SceneSoundVoiceSetup` matches (from 14 off). The time's bit-field read into a
+- `SceneSoundVoice::Setup` matches (from 14 off). The time's bit-field read into a
   local between the second and third constant stores and stored after the
   fourth (`t = gTimerNow.m_t; v->m_28 = 0; v->m_20 = 0x1000; v->m_14 =
   t;`) puts its load and the definition's above the stores, as in the
@@ -256,7 +256,7 @@ globals.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `SceneSoundVoiceApply`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
+- `SceneSoundVoice::Apply`'s volatile mask pointer: `a.m_00 = 1; a.m_00 |= 8; a.m_00 |= 0x80;`,
   through a plain `u16 *` or an `Attr46 *`: the first two stores are deleted (26 off). Kept.
 - `BikeSoundA::Update`'s `do { smp = -1; } while (0)`: plain or as the initialiser, 9 off. Kept.
 

@@ -124,6 +124,10 @@ struct HudLayout {
     u16 m_shownU;  // the same read unsigned (chunk_37b)
   };
   short m_count;
+
+  HudLabel *Get(int i, int force);
+  void Inherit();
+  void Draw(int first, int last, int stored);
 };
 
 // The layouts, by the race mode's bit, the race's kind (9) and the player (2)
@@ -172,9 +176,6 @@ extern void *gTrickMsg;            // a TrickMsg (an SDF object)
 
 int HudLayoutIndex(void *o, int x, int b, int c);
 HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c);
-HudLabel *HudLayoutGet(HudLayout *n, int i, int force);
-void HudLayoutInherit(HudLayout *n);
-void HudLayoutDraw(HudLayout *l, int first, int last, int stored);
 int HudContextSet(int race, int entry, int index, int screen, int player,
                   int frame);
 void HudContextClear(void);

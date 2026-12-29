@@ -417,6 +417,25 @@ byte. So a class's functions are written as its methods whatever its name
   asm("Bounce__8MotoBaseG7Vector3i")`), a method's address not being a
   function's.
 
+What stays free functions, each with its reason in its header (#1471):
+the math library on `Vector3`, `Quaternion` and the SDK's `MATRIX` and
+`SVECTOR` (vecmath.h); functions taken by address into tables (the script's
+and the menu pages' handlers bound by name, the face drawers of
+`gModelDrawByKind`, the scene's key handlers); functions over an array or a
+global rather than one object (`HudTextFirstUnused`, the angle cache,
+`SceneSoundsSetup`); functions whose object isn't the first argument
+(`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
+`Init` methods or plain functions: where the original stores a vtable field
+before a member's set-up (`Rumble`, `ModelMesh`, the bike sounds), where a
+destructor doesn't store the vtable pointer as GCC's would
+(`CanimMoveCamera`, `CobjetCameraMotion`, `CobjetLightMotion`, `OtBuffer`),
+where a static object is built by its file's users counter (plain storage,
+the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
+views, the module runner), and the modules' and the HUD items' virtual
+functions, whose vtable pointer is an ordinary field (the HUD items' at 0x0C,
+where GCC can't put one; the modules' read as data and stored as a small
+address).
+
 The mangled names come from the build: `nm build/langimg.elf` after `make`,
 each at the address of the old name in `symbol_addrs.txt` (which stays in
 address order). For reference: `Name__<length><Class><arguments>`, the

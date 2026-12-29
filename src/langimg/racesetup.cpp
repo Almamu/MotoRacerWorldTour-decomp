@@ -186,7 +186,7 @@ int CModuleMr3::RaceInit() {
           e->m_shown = f;
           e->m_shown0Word = (short)f;
         }
-        HudLayoutInherit(e);
+        e->Inherit();
       }
     }
   }

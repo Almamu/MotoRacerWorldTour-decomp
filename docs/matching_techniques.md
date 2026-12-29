@@ -756,7 +756,7 @@ When the original's reload sits oddly early or late in a block that ends
 at a join, try the field read in place.
 The same goes for products: when the original starts some multiplies only
 after the first stores, those products were written in the stores, not
-in locals before them. **Case:** chunk_58's `Mr3PicUpdate` (eight
+in locals before them. **Case:** chunk_58's `Mr3Pic::Update` (eight
 interpolated shorts) matched with the first five products in locals and
 the last three in their stores (Group 5ad, from a permuter hint that
 inlined one).
@@ -1166,7 +1166,7 @@ the top block took the original's place.
   moved past ten stores to just before the identity matrix's (13 to 2
   off); every earlier place gave 13. Try this before the barrier above.
 - **A global read into a local between stores puts its load above them.**
-  chunk_46's `SceneSoundVoiceSetup` opens with four constant stores and a store
+  chunk_46's `SceneSoundVoice::Setup` opens with four constant stores and a store
   of a global's bit-field; the original loads the field (and the
   parameter's pointer before it) above the last two constant stores, GCC
   after them all. `t = gTimerNow.m_t;` read between the second and third
@@ -1410,7 +1410,7 @@ the top block took the original's place.
   may alias any pointer as far as GCC 2.91 knows, so a read through a
   parameter can't be scheduled above the stores into it. When the
   original reads some fields before the local's stores and others after,
-  the source reads them in that order: chunk_58's `Mr3PicDraw` reads
+  the source reads them in that order: chunk_58's `Mr3Pic::Draw` reads
   the centre's products and the screen's origin before `Ident58(&m)`, the
   box's place after it (255 to 117 off). Asm statements are volatile and
   nothing moves past them either: the translation the original computes
@@ -1444,7 +1444,7 @@ stores volatile.
 **Stores that tie: the source's order, read off the original.** Stores of
 constants to one local (a matrix filled with its identity) have no
 dependences among them, so the scheduler keeps them in source order, and
-the original's order is the source's. chunk_58's `Mr3PicDraw` (group
+the original's order is the source's. chunk_58's `Mr3Pic::Draw` (group
 D43, 56 to 48 aligned) fills the identity as each row's diagonal, its
 translation word, then the row's other two from the right; written in
 that order, every store lands where the original's does. An `asm` with
@@ -1561,7 +1561,7 @@ hazard`). Group 3u's readings:
   their place: 90 of the `do`s, 31 of the pins and all of the barriers made
   the function worse without them. Eleven `do`s and four pins could go at no
   cost, and were dropped. Two of those removals helped: a pin in
-  `Mr3PicDraw` (60 to 58) and a `do` in `Mr3CameraFollow` (258 to 257). None of the functions matched. Rerun the sweep
+  `Mr3Pic::Draw` (60 to 58) and a `do` in `Mr3CameraFollow` (258 to 257). None of the functions matched. Rerun the sweep
   after a function's code changes, since hand edits made after a sweep can
   leave its workarounds unneeded.
 - chunk_28's `RaceSlots::Load` (group D5b): within a priority, stores (the
@@ -1682,7 +1682,7 @@ hazard`). Group 3u's readings:
   A load the original leaves far above its use, next to the loads before
   it, where ours sits right above its use, points at a variable set
   twice. Look for one of the function's later values in the same
-  register: chunk_58's `Mr3PicDraw` (group D45, 31 to 18 aligned with
+  register: chunk_58's `Mr3Pic::Draw` (group D45, 31 to 18 aligned with
   the stores below) reads `m_06` into `$t3`, which the points' loop's
   `mfc2 $26` later sets, and `m_04` into the other `mfc2`'s `$a3`: read
   into those loop variables (`int mx = o->m_04; int ox = sx * mx;`,
@@ -1716,7 +1716,7 @@ hazard`). Group 3u's readings:
   is loaded at its move into `$a0`/`$a1`, after every other argument is
   computed, so the moves come last in the block, in argument order; the
   global the other arguments read (`gScreen`) is a raised birthing load
-  that sched1 puts as late as its uses allow. chunk_58's `Mr3PicDraw`
+  that sched1 puts as late as its uses allow. chunk_58's `Mr3Pic::Draw`
   (group D47, 6 aligned to a match): with `gScreen->m_left` read into a
   block-local before the call (`int l = gScreen->m_left; Font::Draw(...,
   o->m_14.vz + l + o->m_2C, o->m_14.pad + gScreen->m_top, 0);`), `vz`'s
@@ -2570,7 +2570,7 @@ at the cost of a second test.
   first; an `if` for 0 around a two-case `switch` put mode 0's body last.
   `case -1: break;` added to the full `switch` gave the original's tree.
 - **An empty case far out of range: a tree instead of a jump table.**
-  chunk_46's `SceneSoundVoiceUpdate` tests its states 0 and 2 to 9 with GCC's
+  chunk_46's `SceneSoundVoice::Update` tests its states 0 and 2 to 9 with GCC's
   balanced tree where the same `switch` gave a jump table. An extra
   `case 0xFF: break;` makes the range more than ten times the count, so
   GCC uses the tree, and the case itself is never tested (its code is the
@@ -4955,7 +4955,7 @@ D71d).
   changed nothing in any of chunks 38-52's parked functions (wave 3).
 - **Stores GCC deletes, through a volatile pointer.** When the original
   stores a value to the same stack slot several times, GCC 2.95 keeps
-  only the last store. chunk_46's `SceneSoundVoiceApply` builds a mask in three
+  only the last store. chunk_46's `SceneSoundVoice::Apply` builds a mask in three
   steps (1, 9, 0x89), each stored. Write the steps as stores of
   constants through a `volatile` pointer (`*mask = 1; *mask = 1 | 8;
   ...`). `|=` would read the mask back (wave 3).
@@ -5634,7 +5634,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.
 - **`sltiu` for a "not": an inline returning `x == 0`.** chunk_46's
-  `SceneSoundVoiceStart` computes `(!(f & 4) << 11) | 0x56` without a branch
+  `SceneSoundVoice::Start` computes `(!(f & 4) << 11) | 0x56` without a branch
   (`andi`, `sltiu 1`, `sll 11`, `ori`); GCC branched between 0x56 and
   0x856 for every spelling in place, and an inline `Not46(int x) { return
   x == 0; }` gave the `sltiu`.
@@ -7257,7 +7257,7 @@ the sum into a block-local `u` (`int u = v + q; u += ...; w = (u * sc >>
 register (`$v0`), and the copy from `v` gives `v` a preference for `u`'s
 register (6 to 0).
 
-**One variable for two values read in turn.** chunk_57's `HudLayoutDraw`
+**One variable for two values read in turn.** chunk_57's `HudLayout::Draw`
 reads a label's two parent indices, x's then y's, each tested against -1
 and used as an index. With `px` and `py` as two variables, `py` took
 `$v0`; the original has both in `$v1`. One variable `p` for both, the
@@ -7294,7 +7294,7 @@ the moves then come out in that order (5 instructions off for 10 fixed).
 **One variable split in blocks to lose a register.** The other way round:
 one variable reused for several values sums their references into one
 pseudo, which can outrank a value that should come first. chunk_46's
-`SceneSoundVoiceSetup` computes four random values one after the other in `x`
+`SceneSoundVoice::Setup` computes four random values one after the other in `x`
 (16 references over 28 insns, priority above the definition's 22 over
 72), and `x` took `$s0`; each in a block of its own (`{ int x = d->m_30;
 ... v->m_20 = x; }`) gives four short pseudos below the definition, which
@@ -7304,7 +7304,7 @@ gets `$s0`, all four sharing `$s1` (56 to 27 off).
 an unsigned field below the top bits as a shift right and an `andi`
 (`(x >> 22) & 0x1F`). The original's `sll 5`, `srl 27` comes from a
 signed field read masked: `int c1 : 5;` read as `o->m_1C.c1 & 0x1F`
-(the same `HudLayoutDraw`; its top field `c2`, read the same way, stays
+(the same `HudLayout::Draw`; its top field `c2`, read the same way, stays
 one `srl 27`).
 
 **A clamp written back into its own variable gives the copy.** chunk_10's
@@ -8001,7 +8001,7 @@ compiled with the chunks' own cc1plus flags:
   1);`: the original then keeps a copy of the packet pointer for the link
   and bumps another copy. When a parked function has several `ADD_PRIM`s,
   try each one as `ADD_PRIM_E` on its own and in pairs.
-  chunk_58's `Mr3PicDraw` (group D43, 48 to 39 aligned) took all three
+  chunk_58's `Mr3Pic::Draw` (group D43, 48 to 39 aligned) took all three
   of its links as `ADD_PRIM_E` at once (none alone helped), with the two
   `do`s an earlier sweep had put around the last packet's stores dropped.
   chunk_44's `HudFeed::Draw` (36 off to matching) took both its links as
@@ -8699,7 +8699,7 @@ two (or two merged into one).
   `q` for each branch's second packet moved `p` to the original's `$t0`
   and the parameters' copies along (58 to 48 aligned, 12 to 6 runs out
   of place). The other way round when one register holds what the C has
-  in two: chunk_58's `Mr3PicDraw` steps `d` through the scratchpad
+  in two: chunk_58's `Mr3Pic::Draw` steps `d` through the scratchpad
   in one loop and read a pinned `sp` (the same base) in the next; `d`
   set again for the second loop takes the original's `$t0` with no pin
   (group D29).

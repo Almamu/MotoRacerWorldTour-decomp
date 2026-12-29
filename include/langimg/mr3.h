@@ -51,8 +51,8 @@ struct Mr3Part {
 
 // A box on the screen with a model drawn in it and two lines of text under it
 // (0x5C bytes), one per entry at the module's m_pics: chunk_37 sets them up,
-// chunk_58 moves them (Mr3PicMoveTo, Mr3PicUpdate) and draws them (Mr3PicDraw),
-// chunk_32 draws those shown
+// chunk_58 moves them (Mr3Pic::MoveTo, Mr3Pic::Update) and draws them
+// (Mr3Pic::Draw), chunk_32 draws those shown
 struct Mr3Pic {
   Model *m_model;   // its model
   short m_cx, m_cy; // the model's centre
@@ -71,6 +71,13 @@ struct Mr3Pic {
   int m_moveTime;          // how long it takes
   short m_progress;        // how far along, in 4096ths
   short m_owner; // whose it is (the module's m_hudScreen, chunks 32 and 37)
+
+  // Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
+  void SetPlace(SVECTOR *at);
+  void MoveTo(SVECTOR *to, int ms);
+  void Update();
+
+  void Draw();
 };
 // A player's flags (the module's m_playerFlags): chunk_30's camera is live
 // while b0 is set, and chunk_32 reads b0-b9
@@ -246,12 +253,6 @@ struct Mr3Restarts {
   int m_count;
   RacePath *m_paths;
 };
-
-// Put at `at`, moved to `to` in `ms`, moved along, drawn (chunk_58)
-void Mr3PicSetPlace(Mr3Pic *p, SVECTOR *at);
-void Mr3PicMoveTo(Mr3Pic *p, SVECTOR *to, int ms);
-void Mr3PicUpdate(Mr3Pic *p);
-void Mr3PicDraw(Mr3Pic *p);
 }
 
 struct CModuleMr3 : CModuleKeep {
@@ -371,7 +372,7 @@ struct CModuleMr3 : CModuleKeep {
   TrackMap *m_map; // the track's map
   Mr3Flags m_playerFlags[2]; // the players' flags
   int m_hudRedraw;     // the HUD's labels drawn anew, not their stored packets
-                       // (HudLayoutDraw's stored)
+                       // (HudLayout::Draw's stored)
   Mr3Script *m_script; // 0x494
   Mr3Step *m_steps;
   Frustum m_frustums[2];    // the players' views'
