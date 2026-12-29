@@ -4,10 +4,10 @@
 #include "common.h"
 #include "psyq.h"
 
-/* The boot executable's own code (src/sces/chunk_*.cpp) is C++, built
- * with GCC 2.91.66. Its free functions are declared extern "C" here so
- * their names in config/sces/symbol_addrs.txt stay plain; that doesn't
- * change the code they compile to. */
+/* The boot executable's own code (src/sces/*.cpp) is C++, built with
+ * GCC 2.91.66. Its free functions are declared extern "C" here so their
+ * names (the build's symbols) stay plain; that doesn't change the code
+ * they compile to. */
 
 /* Placeholder name: a work area, its start and size; one global instance
  * (gPictureBuf), set by main, which PictureShow decodes pictures in. */
