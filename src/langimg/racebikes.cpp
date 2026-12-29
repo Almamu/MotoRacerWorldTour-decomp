@@ -2229,18 +2229,6 @@ void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 extern int gRiderPartIds;
 }
 
-static inline void VecSet40(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-static inline void VecZero40(Vector3 *v) {
-  v->vz = 0;
-  v->vy = 0;
-  v->vx = 0;
-}
-
 static inline void SVecZero40(short *v) {
   v[2] = 0;
   v[1] = 0;
@@ -2641,7 +2629,7 @@ void RaceEntry::CrashStep(int dt) {
           VecCopyL(&m_crash.m_riderPos, &w);
           SetTrans40(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
           m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
-          VecSet40(&m_anim.m_chans[2].m_offset, 0, 0, 0);
+          VecSet(&m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {
           m_player.Start((AnimTrack *)m_riderTracks[k], gTimerGameTime,
                          (int)m_crash.m_owner->m_curPose);

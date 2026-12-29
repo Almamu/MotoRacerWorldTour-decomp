@@ -261,23 +261,11 @@ void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
-static inline void VecZero(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 // chunk_15's CobjetMotoHumain::SetFrameTime: the speed and its fractions
 static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
   b->m_frameMs = v;
   b->m_dt = (b->m_frameMs << 12) / 1000;
   b->m_dt2 = (b->m_frameMs << 13) / 1000;
-}
-
-static inline void SetVec(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
 }
 
 static inline void SetTrans(MATRIX *m, Vector3 *v) {
@@ -611,12 +599,6 @@ static inline void Transform09(MATRIX *m, Vector3 *v, Vector3 *out) {
   VecAdd(out, (Vector3 *)m->t);
 }
 
-static inline void SetVec09(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // A turn about y by ang into m (its translation cleared)
 static inline void RotY09(MATRIX *m, SVECTOR *r, int ang) {
   r->vx = 0;
@@ -671,7 +653,7 @@ void CobjetMotoHumain::MatrixFromAngles() {
   {
     Vector3 w, u;
 
-    SetVec09(&u, 0, 0, 0x4000000);
+    VecSet(&u, 0, 0, 0x4000000);
     Transform09(&m_mat, &u, &w);
     VecCopyL(&m_heading, &w);
     VecCopyL(&m_forward, &m_heading);
@@ -770,7 +752,7 @@ void CobjetMotoHumain::Reset() {
   VecZero(&m_step);
   VecZero(&m_heading);
   VecZero(&m_forward);
-  SetVec(&m_up, 0, 0x4000000, 0);
+  VecSet(&m_up, 0, 0x4000000, 0);
   VecZero(&m_steerHeading);
   m_briefOffRoad = 0;
   m_sinceRoad = 0;
@@ -787,7 +769,7 @@ void CobjetMotoHumain::Reset() {
   SetForwardSpeed(0);
   m_fwdSpeedValid = 0;
   m_groundLoad = 0;
-  SetVec(&m_groundNormal, 0, 0x1000, 0);
+  VecSet(&m_groundNormal, 0, 0x1000, 0);
   VecZero(&m_frontWheel);
   VecZero(&m_rearWheel);
   VecZero(&m_lastFrontWheel);
@@ -807,8 +789,8 @@ void CobjetMotoHumain::Reset() {
   VecZero((Vector3 *)&m_pitchRate);
   m_placed = 1;
   m_crashed = 0;
-  SetVec(&m_frontNormal, 0, 0x1000, 0);
-  SetVec(&m_rearNormal, 0, 0x1000, 0);
+  VecSet(&m_frontNormal, 0, 0x1000, 0);
+  VecSet(&m_rearNormal, 0, 0x1000, 0);
   m_frontOnSurface1 = 0;
   m_lastFrontOnSurface1 = 0;
   m_frontOnSurface4 = 0;
@@ -908,12 +890,6 @@ static inline void MatColZ09(Vector3 *v, MATRIX *m) {
   v->vz = z;
 }
 
-static inline void SVecSet09(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 /* The bike's angles from its 4.12 radians; its heading from its matrix,
  * or (on the ground, under way, not turning too far) turned towards its
  * yaw; its side and up from the heading. The matrix columns and the angles
@@ -971,7 +947,7 @@ void CobjetMotoHumain::UpdateAngles() {
       Vector3 t;
     } p;
 
-    SVecSet09(&p.r, m_rx, m_ry, -m_rz);
+    SVecSet(&p.r, m_rx, m_ry, -m_rz);
     MatRotationV(&m, &p.r);
     VecZero(&p.t);
     SetTrans(&m, &p.t);
@@ -1194,12 +1170,6 @@ int MotoForwardSpeed_own(CobjetMotoHumain *b, int a) asm(
 // d = s / k (returns d; declared void as this file saw it)
 // VecSubTo (a - b) as this file's original saw it: returning nothing
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-}
-
-static inline void SVecZero(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -2112,12 +2082,6 @@ extern int gTextBuf_la __asm__("gTextBuf"); // the text shown, declared small:
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
 /* Copies a vector, read first */
-
-static inline void VecSet(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
 
 /* The automatic gearbox: the engine speed asked for from the motion (clamped
  * to the top speed while m_driveShare and m_clutchIn are 0x1000), gears changed
@@ -3653,12 +3617,6 @@ void CobjetMotoHumain::SuspensionTravel(int front) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-14-langimg-chunk13.md). */
 
-static inline void SetVec13(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 /* A wheel's ground: its place g moved to p; off the surface, p at the
  * wheel's ground height y (not under 0), the normal straight up, and 0;
  * on it, p on the face (its height if f, else pushed out of it), its
@@ -3675,7 +3633,7 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
     if (y < 0) {
       p->vy = 0;
     }
-    SetVec13(&m, 0, 0x4000000, 0);
+    VecSet(&m, 0, 0x4000000, 0);
     r = 0;
   } else if (f) {
     p->vy = g->m_face->Height(p, &m);
@@ -4498,12 +4456,6 @@ void CobjetMotoHumain::CrouchStep(int a, int c) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-15-langimg-chunk14.md). */
 
-static inline void VecZero_12c(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 // Small values (within 1310) cut to 0
 static inline int DeadZone14(int x) { return x < -1310 ? x : x < 1311 ? 0 : x; }
 
@@ -4551,12 +4503,6 @@ void RaceEntry::ShowLandingSpeed(int v) {
       }
     }
   }
-}
-
-static inline void SVecZero_12c(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
 }
 
 /* The bike's state on the ground stepped: its landing measured (the
@@ -4762,7 +4708,7 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
       if (on) {
         m_inAir = 0;
         m_groundTime = 0;
-        SVecZero_12c((SVECTOR *)&n);
+        SVecZero((SVECTOR *)&n);
         m_entry->m_crashAsk = k;
       }
     }
@@ -4904,7 +4850,7 @@ void CobjetMotoHumain::UpdateSpeed() {
   } else {
     SetForwardSpeed(0);
     m_fwdSpeedValid = 1;
-    VecZero_12c(&m_velocity);
+    VecZero(&m_velocity);
   }
 }
 
@@ -5066,8 +5012,8 @@ void CobjetMotoHumain::VelocityStep() {
     int da, dc, on;
     Vector3 *pt;
 
-    VecZero_12c(&a);
-    VecZero_12c(&c);
+    VecZero(&a);
+    VecZero(&c);
     GroundAxes(&a, &c);
     da = VecDotShift(v, &a, 26);
     pa = a;
@@ -5248,18 +5194,6 @@ void MotoImpactSpin_12c(CobjetMotoHumain *b, int a,
 
 // Radians in 4.12 to the game's angle units
 #define ANG15(x) (((x) << 12) / 0x6488)
-
-static inline void SetVec15(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-static inline void SetSV15(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
 
 // A matrix's translation set, all three loads first
 static inline void SetTrans_12c(MATRIX *m, Vector3 *v) {
@@ -5741,7 +5675,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   if (draw) {
     Vector3 v;
 
-    SetVec15(&v, 0, 0, e);
+    VecSet(&v, 0, 0, e);
     {
       Vector3 *d = &r->m_anim.m_chans[22].m_offset;
 
@@ -5777,7 +5711,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
     if (draw) {
       SVECTOR s;
 
-      SetSV15(&s, p, 0, 0);
+      SVecSet(&s, p, 0, 0);
       r->m_anim.m_chans[21].m_angles = s;
     }
   }
@@ -5798,7 +5732,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
     if (draw) {
       SVECTOR s;
 
-      SetSV15(&s, 0, 0, ro);
+      SVecSet(&s, 0, 0, ro);
       r->m_anim.m_chans[1].m_angles = s;
     }
   }
@@ -5811,7 +5745,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   if (draw) {
     SVECTOR s;
 
-    SetSV15(&s, ANG15(m_rearWheelAngle), 0, 0);
+    SVecSet(&s, ANG15(m_rearWheelAngle), 0, 0);
     r->m_anim.m_chans[23].m_angles = s;
   }
   if (m_nextState->m_frontDown) {
@@ -5831,7 +5765,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   if (draw) {
     SVECTOR s;
 
-    SetSV15(&s, ANG15(m_frontWheelAngle), 0, 0);
+    SVecSet(&s, ANG15(m_frontWheelAngle), 0, 0);
     r->m_anim.m_chans[24].m_angles = s;
   }
 }
@@ -6856,12 +6790,6 @@ static inline void SetT17(MATRIX *m, Vector3 *s) {
   m->t[2] = z;
 }
 
-static inline void SetSV17(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // 2 pi is subtracted as sp * 2 in the first loop's body: the loop's own block
 // doesn't know sp, so the product is hoisted, then folded to 0x6486 in a
 // register (subu), and the angle is reloaded at the loop's top. The factor's
@@ -6987,7 +6915,7 @@ void CobjetMotoHumain::UpdateObject() {
     }
   }
   rp = &r;
-  SetSV17(rp, m_rx, m_ry, -m_rz);
+  SVecSet(rp, m_rx, m_ry, -m_rz);
   MatRotationV(&m_mat, rp);
   *m_matp = m_mat;
   SetT17(m_matp, &m_pos);

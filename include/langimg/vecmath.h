@@ -132,4 +132,35 @@ inline void VecCopyF(Vector3 *d, Vector3 *s) {
   d->vz = s->vz;
 }
 
+// v set to (x, y, z)
+inline void VecSet(Vector3 *v, int x, int y, int z) {
+  v->vx = x;
+  v->vy = y;
+  v->vz = z;
+}
+
+// v zeroed, x first
+inline void VecZero(Vector3 *v) {
+  v->vx = 0;
+  v->vy = 0;
+  v->vz = 0;
+}
+
+// v zeroed in one chained assignment (z stored first: not VecZero's code)
+inline void VecZeroR(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
+
+// v set to (x, y, z)
+inline void SVecSet(SVECTOR *v, int x, int y, int z) {
+  v->vx = x;
+  v->vy = y;
+  v->vz = z;
+}
+
+// v zeroed, x first
+inline void SVecZero(SVECTOR *v) {
+  v->vx = 0;
+  v->vy = 0;
+  v->vz = 0;
+}
+
 #endif

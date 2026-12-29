@@ -35,12 +35,6 @@ static inline void IdentMat64(MATRIX *m) {
   m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-static inline void ZeroVec64(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
 void Backdrop::Matrix(MATRIX *m) {
@@ -48,7 +42,7 @@ void Backdrop::Matrix(MATRIX *m) {
   Vector3 v;
   int x, y, z;
 
-  ZeroVec64(&c);
+  VecZero(&c);
   if (gCamera) {
     VecCopyL(&c, &gCamera->m_pos);
   }

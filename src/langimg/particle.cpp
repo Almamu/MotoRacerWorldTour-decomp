@@ -1260,12 +1260,6 @@ void SkidMarks::FreeNode(int i) {
   }
 }
 
-static inline void VecSet07(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
   int x = a->x;
   int y = a->y;
@@ -1288,7 +1282,7 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
   SkidNode *nd;
   int sz, sx, sy;
 
-  VecSet07(&l, -w / 2, 0, 0);
+  VecSet(&l, -w / 2, 0, 0);
   r.vx = w / 2;
   r.vy = 0;
   r.vz = 0;

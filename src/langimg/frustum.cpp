@@ -1670,8 +1670,6 @@ int Track::HasGates() { return m_lists != 0; }
 /* The old chunk_05, from Track::Reset: the track and the frustum's first
  * functions. (docs/matching/issue-6-langimg-chunk05.md) */
 
-static inline void VecZero(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
-
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
 void Track::Reset(CModuleMr3 *w) {
@@ -1731,9 +1729,9 @@ void Track::Update(CModuleMr3 *w) {
     do {
       MotoBase *x = e->m_bike;
 
-      VecZero(&x->m_avoidPush);
-      VecZero(&x->m_18C);
-      VecZero(&x->m_180);
+      VecZeroR(&x->m_avoidPush);
+      VecZeroR(&x->m_18C);
+      VecZeroR(&x->m_180);
       e = x->m_racePos.m_next;
       x->m_avoidSpeed = 0x1000;
     } while (e != m_ringFirst);
@@ -2395,12 +2393,6 @@ extern u16 gWorldView1Load;
 extern u16 gWorldView0Load;
 }
 
-static inline void VecSet05(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 /* A frustum's view set up: its distance a (eased by the screen's size and
  * kept within the frustum's range), its angle b, its frame and the planes'
  * values from them. */
@@ -2485,17 +2477,17 @@ void Frustum::SetView(int a, int b, int c, int d) {
   f = m_far;
   m_nearMinusEye = f * m_baseNear / m_farMax - m_eyeHalfWidth;
   m_apexDist = (m_eyeHalfWidth << 13) / gSinCosTable[m_halfFov & 0xFFF][0];
-  VecSet05(&t, 0, 0, -m_apexDist << 12);
+  VecSet(&t, 0, 0, -m_apexDist << 12);
   m_farHalfWidth = MULSHIFT(m_far, (int)gTanTable[b & 0xFFF], 12);
   m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
   m_closeHalfWidth = MULSHIFT(m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
   m_distScale = (gTanTable[b & 0xFFF] << 8) / gTanTable[m_baseHalfFov & 0xFFF] *
                 m_farMax / v;
-  VecSet05(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-           -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
-  VecSet05(&m_planeNormal1, 0, 0, -0x4000000);
-  VecSet05(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-           -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal1, 0, 0, -0x4000000);
+  VecSet(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
   if (m_lens) {
     if (!gRace || !gWidescreen) {
       m_lens->m_aspectScale = 0x1000;
@@ -2530,12 +2522,6 @@ struct Span06 {
   int m_far;
   int m_count;
 };
-}
-
-static inline void VecSet(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
 }
 
 /* A frustum set up: its ranges and arrays, three planes on its own normals,

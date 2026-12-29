@@ -932,12 +932,6 @@ int SceneSounds::Start(Cobjet *s) {
 /* Was chunk_46's head: the scene's sounds
  * (docs/matching/issue-47-langimg-chunk46.md) */
 
-static inline void VecZero46(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 // A voice stopped, if there is one
 static inline void StopVoice46(int *v) {
   if (*v != -1) {
@@ -1043,7 +1037,7 @@ void SceneSoundVoice::Setup() {
   m_def = d;
   m_dist = 0;
   m_near = 0;
-  VecZero46(&m_lastPos);
+  VecZero(&m_lastPos);
 }
 
 /* The voice's volume, pitch and envelope set from its definition. */

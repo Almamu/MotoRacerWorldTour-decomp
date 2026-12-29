@@ -362,8 +362,6 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
   return r;
 }
 
-static inline void ZeroVec48(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
-
 // The identity, row by row (the diagonal first, then the row's others and its
 // translation)
 static inline void IdentMat48(MATRIX *m) {
@@ -378,7 +376,7 @@ static inline void IdentMat48(MATRIX *m) {
 // Each row of the identity set in turn: with the three 0x1000s first, local
 // alloc gave the 0x1000 the register the original keeps 0xCDCDCDCD in.
 void TrafficCar::Reset() {
-  ZeroVec48(&m_pos);
+  VecZeroR(&m_pos);
   m_point = 0xCDCDCDCD;
   m_lane = 0xCDCDCDCD;
   IdentMat48(&m_mat);

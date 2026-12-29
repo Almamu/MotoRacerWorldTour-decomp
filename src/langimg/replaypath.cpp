@@ -37,18 +37,6 @@ static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
 static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
 
-static inline void VecZero(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
-static inline void SVecZero(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 // A vector's words as a short vector, all read before the stores
 static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {
   int x = s->vx;

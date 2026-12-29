@@ -67,12 +67,6 @@ Cobjet::~Cobjet() {
   }
 }
 
-static inline void ClearVector(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 static inline void Identity(MATRIX *m) {
   m->m[0][0] = 0x1000;
   m->t[0] = 0;
@@ -94,7 +88,7 @@ static inline void ClearParts(Cobjet *o) {
  * diagonal, the translation, then the other two, the later first), its
  * parts and links cleared, colour 0x808080. */
 void Cobjet::Init() {
-  ClearVector(&m_pos);
+  VecZero(&m_pos);
   m_matp = 0;
   Identity(&m_mat);
   // the original stores m_38 and m_3C twice; as plain stores flow's dead

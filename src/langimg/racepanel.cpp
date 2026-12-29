@@ -107,12 +107,6 @@ struct Ctor16 {
 };
 }
 
-static inline void VecZero56(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 /* key's index in the list, or -1. */
 int KeyTable::Find(int key) {
   int r = -1;
@@ -259,7 +253,7 @@ void ModelMesh::Reset() {
   m_points = 0;
   m_faceCount = 0;
   m_pointCount = 0;
-  VecZero56(&z);
+  VecZero(&z);
   VecCopyF(&m_08, &z);
   m_radius = 0;
   m_20 = 0;

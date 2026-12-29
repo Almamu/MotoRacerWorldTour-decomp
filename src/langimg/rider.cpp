@@ -10,12 +10,6 @@
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
-static inline void VecZero(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
 
@@ -48,14 +42,6 @@ struct JointPos08 {
   short m_18, m_1A, m_1C; // the fourth PosePosition's x, y, z, read and set as
                           // one point
 };
-
-static inline void SVecSet08(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-static inline void VecZero08(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
 // A joint's position, as three shorts
 struct SVec08 {
@@ -117,15 +103,15 @@ static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   MATRIX *pm;
 
   SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
-  SVecSet08(s1, 0, in->m_ry, in->m_rz);
-  SVecSet08(s2, in->m_rx, in->m_ry, in->m_rz);
+  SVecSet(s1, 0, in->m_ry, in->m_rz);
+  SVecSet(s2, in->m_rx, in->m_ry, in->m_rz);
   MatRotationSV(m1, s1);
   t = &in->m_pos;
-  VecZero08((Vector3 *)m1->t);
+  VecZeroR((Vector3 *)m1->t);
   VecCopyL((Vector3 *)m1->t, t);
   MatRotationSV(m2, s2);
   pm = m2;
-  VecZero08((Vector3 *)m2->t);
+  VecZeroR((Vector3 *)m2->t);
   VecCopyL((Vector3 *)m2->t, t);
   MatInvert(pm);
   VecRotate(m1, a, bb);
@@ -680,9 +666,9 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   }
   st = in->m_rz;
   zz = (short)st;
-  SVecSet08(&ang, in->m_rx, in->m_ry, zz);
+  SVecSet(&ang, in->m_rx, in->m_ry, zz);
   Mat08(&m, &ang);
-  VecZero08((Vector3 *)m.t);
+  VecZeroR((Vector3 *)m.t);
   VecCopyL((Vector3 *)m.t, &in->m_pos);
   m2 = m;
   MatInvert(&m2);

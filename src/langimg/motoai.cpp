@@ -65,12 +65,6 @@ static inline void Yaw41(MATRIX *m, MATRIX *r) {
   m->t[0] = 0;
 }
 
-static inline void SetV41(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The cell at p, or none
 static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
   CollFace *c = 0;
@@ -135,18 +129,6 @@ MotoAi::MotoAi() {
 
 MotoAi::~MotoAi() {}
 
-static inline void SetSV41(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-static inline void SetVec41(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // A matrix's translation set, all three loads first
 static inline void SetTrans41(MATRIX *m, Vector3 *v) {
   int x = v->vx;
@@ -160,7 +142,7 @@ static inline void SetTrans41(MATRIX *m, Vector3 *v) {
 
 // A rotation matrix from three angles, its translation cleared
 static inline void Rot41(MATRIX *m, SVECTOR *a, int x, int y, int z) {
-  SetSV41(a, x, y, z);
+  SVecSet(a, x, y, z);
   MatRotationSV(m, a);
   m->t[2] = 0;
   m->t[1] = 0;
@@ -206,7 +188,7 @@ void MotoAi::UpdateMatrix() {
     MATRIX *m = &m_rot;
     Vector3 *po = &out;
 
-    SetVec41(&v, 0, 0, 0x1000);
+    VecSet(&v, 0, 0, 0x1000);
     VecRotate(m, &v, po);
     VecAdd(po, MatTrans41(&m_rot));
     VecCopyL(&m_lastTurnDir, po);
@@ -219,15 +201,6 @@ void MotoAi::UpdateMatrix() {
     VecCopyL(&m_lastPos, &m_pos);
   }
 }
-
-static inline void VecZero41(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
-// Zeroed last field first
-static inline void VecZeroR41(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
 static inline void Ident41(MATRIX *m) {
   m->m[0][0] = 0x1000;
@@ -266,9 +239,9 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_lean = 0;
   m_yaw = 0;
   m_pitch = 0;
-  VecZero41(&m_velocity);
-  VecZero41(&m_30C);
-  VecZero41(&m_318);
+  VecZero(&m_velocity);
+  VecZero(&m_30C);
+  VecZero(&m_318);
   m = &m_rot;
   m_338 = 0;
   m_344 = 0;
@@ -288,16 +261,16 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_jumpGate = -1;
   Ident41(m);
   m->t[0] = m->t[1] = m->t[2] = 0;
-  VecZeroR41(&m_dir);
-  VecZeroR41(&m_lastDir);
-  VecZeroR41(&m_lastTurnDir);
+  VecZeroR(&m_dir);
+  VecZeroR(&m_lastDir);
+  VecZeroR(&m_lastTurnDir);
   m_floorY = 0;
-  VecZeroR41(&m_floorUp);
+  VecZeroR(&m_floorUp);
   m_slopeAccel = 0;
   m_accelNow = 0;
   m_airPitch = 0;
   m_playerGap = 0;
-  SetV41(&m_aim, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
+  VecSet(&m_aim, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
   m_pitchDrop = 0;
   m_driftYaw = 0;
   Ident41(&m_driftRot);
@@ -376,7 +349,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
       }
     }
   }
-  VecZero41(&m_avoidEased);
+  VecZero(&m_avoidEased);
   m_sideOffset = 0;
   m_target = 0;
   m_driveFlags = 0;
@@ -565,12 +538,6 @@ extern "C" {
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
 // VecDivTo returns its destination, but this file's callers ignore it
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-}
-
-static inline void VecZero42(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
 }
 
 #define KIND42(w) ((int)((w) << 26) >> 27)
@@ -981,7 +948,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           VecAddI(&b, p164);
         } else {
           m->m_laneOffset = 0;
-          VecZero42(&m->m_avoidEased);
+          VecZero(&m->m_avoidEased);
         }
         VecCopyL(&m->m_aim, &b);
       }
@@ -1009,12 +976,6 @@ extern short D_800BF3A2[]
                        [2]; // libgte's cosine alias (cstbl.c: gSinCosTable + 2)
 }
 
-static inline void VecSet42(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The bike's pitch: the angle of its last move from the vertical
 // &d through a pointer: the original keeps it in $s0 for both calls. The index
 // in a local of its own: written in the subscript, GCSE's PRE shares the
@@ -1031,7 +992,7 @@ static inline int Pitch42(MotoAi *m) {
     d.vy >>= 1;
   }
   VecNormalize(pd);
-  VecSet42(&e, 0, 0x1000, 0);
+  VecSet(&e, 0, 0x1000, 0);
   i = ((d.vx * e.vx + d.vy * e.vy) / 4096 >> 1) + 0x800;
   return gAcosTable[i];
 }
@@ -1101,7 +1062,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             VecSubToV(&s, &w, &u);
             VecCopyL(&f, &s);
             VecSetLength(&f, 12);
-            VecSet42(&up, 0, 0x1000, 0);
+            VecSet(&up, 0, 0x1000, 0);
             VecCrossFix(&s, &f, &up);
             VecCrossFix(&n, &s, &f);
             VecCrossFix(&d, &a, &n);
@@ -1435,9 +1396,9 @@ void MotoAi::ResetMotion() {
   m_groundRate = 0;
   m_lastGroundRate = 0;
   m_speed = 0;
-  VecZero42(&m_velocity);
-  VecZero42(&m_30C);
-  VecZero42(&m_318);
+  VecZero(&m_velocity);
+  VecZero(&m_30C);
+  VecZero(&m_318);
   if (this) {
     m_hitFrames = 25;
   } else {
@@ -1471,7 +1432,7 @@ void MotoAi::ResetMotion() {
   gAiPressureMax = 0;
   m_targetSpeed = 0;
   m_behaviour = 0;
-  VecZero42(v);
+  VecZero(v);
   m_sideOffset = 0;
   m_driveFlags = 0;
 }
@@ -1484,12 +1445,6 @@ extern "C" {
 extern int gAiNearMin, gAiNearMax;
 extern int gAiPressureMax, gAiFollowCapGap, gAiFollowSlowGap, gAiPressMin,
     gAiPressMax, gAiBreakGap, gAiCloseStopGap, gAiCloseFollowGap;
-}
-
-static inline void ZeroVec43(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
 }
 
 void MotoAi::Crash() { m_entry->m_crashStart = 1; }
@@ -1611,8 +1566,8 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   m_forwardSpeed = m_moveSpeed = m_speed = v;
   VecCopyL(&m_velocity, &s->m_baseVelocity);
   VecCopyL(&m_288, &m_velocity);
-  ZeroVec43(&m_30C);
-  ZeroVec43(&m_318);
+  VecZero(&m_30C);
+  VecZero(&m_318);
 }
 
 #define KIND43(w) ((int)((w) << 26) >> 27)
@@ -1654,12 +1609,6 @@ static inline void TCopy43(MATRIX *d, Vector3 *s) {
   d->t[0] = x;
   d->t[1] = y;
   d->t[2] = z;
-}
-
-static inline void SetV43(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
 }
 
 // in turned by m into out, plus m's translation: through the inline the stack
@@ -1787,7 +1736,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
           } else {
             d *= 50;
           }
-          SetV43(&s, 0, d, 0);
+          VecSet(&s, 0, d, 0);
         }
         Xf43(&r, &s, &o);
         VecAdd(&q, &o);
@@ -1812,7 +1761,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
       {
         Vector3 a;
 
-        SetV43(&a, 0, 0, m->m_pitchMove);
+        VecSet(&a, 0, 0, m->m_pitchMove);
         VecCopyL(&m->m_entry->m_anim.m_chans[22].m_offset, &a);
       }
       {
