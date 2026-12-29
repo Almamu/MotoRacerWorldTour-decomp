@@ -723,8 +723,8 @@ int CModuleMenu::Frame() {
           Quit();
           m_endCine = 1;
           m_endCineCheat = 0;
-          ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
-                           &gRaceArgs, 7);
+          ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &gRaceArgs,
+                           7);
           gSettingsRestartMenu = s;
         }
       } else {
@@ -745,8 +745,7 @@ int CModuleMenu::Frame() {
       RaceStart();
     } else {
       Quit();
-      ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
-                       &gRaceArgs, 7);
+      ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &gRaceArgs, 7);
     }
     break;
   }
@@ -757,7 +756,7 @@ int CModuleMenu::Frame() {
 }
 
 void CModuleMenu::Quit() {
-  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, this);
+  ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, this);
   if (m_scene) {
     m_scene->Free(1, 1);
   }

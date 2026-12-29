@@ -78,8 +78,9 @@ sces_CFLAGS       := -fsigned-char
 langimg.strutil_CFLAGS := $(langimg_G0_CFLAGS) -Wno-return-type
 sces.system_CFLAGS := $(sces_CFLAGS) -Wno-return-type
 # maspsx for the game's code: divisions without ASPSX's checks, and the
-# externs each file reaches through $gp (langimg.<chunk>_SMALL, below).
-build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.$(notdir $*)_SMALL)
+# externs each file reaches through $gp (langimg.<chunk>_SMALL, below), and
+# the order of its commons where psylink's isn't from its names (_COMMS, below).
+build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.$(notdir $*)_SMALL) $(if $(langimg.$(notdir $*)_COMMS),--comm-order=$(langimg.$(notdir $*)_COMMS))
 
 # Libraries (lib/<name>/<target>/, docs/libraries.md) built with another
 # compiler or flags than the rest of their target (a setting that's set,
@@ -326,8 +327,10 @@ langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
 # - the HUD (hud: gHudTexts, gHudSprites) and the dashboard (dashboard:
-#   gDashboard, gDashboardDef, the map's tables) at -G1024;
-langimg.hud_CFLAGS := $(langimg_CFLAGS) -G1024
+#   gDashboard, gDashboardDef, the map's tables) at -G1024, the HUD with
+#   -fconserve-space too: its texts and sprites commons built by GCC's static
+#   initializer under their sentries (__sngHudTexts, __sngHudSprites);
+langimg.hud_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.dashboard_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the traffic (traffic, -G1024): its scripts' tables, one la each;
 langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -366,6 +369,15 @@ langimg.memcard_requests_MASPSXFLAGS = $(MASPSXFLAGS) --jtbl-bias=4
 #   racedraw's (docs/source_files.md).
 langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.raceframe_SMALL) --jtbl-align=2
 
+# The order of a file's commons (-fconserve-space) in the original's .sbss
+# (maspsx_plus's --comm-order), where psylink's from this game's names isn't
+# it: psylink allocated them by its symbol table's bucket, from the original
+# names (maspsx_plus.py, "Commons"). A file not listed has psylink's.
+langimg.cobjet_COMMS := gCobjetAngleObjects,__sngCobjetAngles,gCobjetAngles
+langimg.hud_COMMS := gHud,gHudTexts,__sngHudSprites,gHudSprites,__sngHudTexts
+langimg.modulerunner_COMMS := gModuleRunner,D_800CAE78,gModuleAdding,D_800CAE84,__sngModuleRunner
+langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots
+
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
@@ -374,7 +386,7 @@ langimg.frustum_SMALL := gBlinkTime,gFrustumRefs
 langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
-langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
+langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,__sngModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
 langimg.raceslots_SMALL := gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
@@ -389,9 +401,9 @@ langimg.racesetup_SMALL := gMr3SetupStaticUsers
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroSkipped,gAnimListsUsers,D_800CB420
 langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motoai_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
-langimg.motorsetup_SMALL := gHudTextItems
-langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
-langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.motorsetup_SMALL := gHudTexts
+langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike
+langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
 langimg.bikesound_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
 langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
@@ -414,6 +426,13 @@ langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memfill_SMALL := D_800C9F34
+# The module runner's file with -fconserve-space: gModuleRunner a common
+# symbol, built by GCC's static initializer under its sentry (__sngModuleRunner),
+# and -G1024 to cc1 (maspsx keeps -G8), as main's: its address one la, which
+# maspsx expands after the scheduler (in the initializer and finalizer, and
+# main's frame call)
+langimg.modulerunner_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+langimg.main_CFLAGS := $(langimg_CFLAGS) -G1024
 # The Cobjet file with -fconserve-space: its angle cache's angles a common
 # symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles);
 # and -G1024 to cc1 (maspsx keeps -G8): the cache's tables and the matrix stack
@@ -433,7 +452,7 @@ langimg.canimmove_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimside_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimvertex_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.cockpit_SMALL := gCockpitBlink
-langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
+langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.

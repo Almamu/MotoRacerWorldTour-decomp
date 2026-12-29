@@ -18,9 +18,10 @@
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites
  * and feed. One original file (docs/source_files.md): the old chunk_44c and
- * chunk_45 up to HudStaticInit, its static initializer, and the items' IsUsed
- * after it (inlines only the vtables name, written at the end of the file). Its
- * data is the items' vtables, its .sbss gHud to gHudUsers.
+ * chunk_45 up to its static initializer and finalizer (GCC's, for gHudTexts
+ * and gHudSprites), and the items' IsUsed after them (inlines only the vtables
+ * name, written at the end of the file). Its data is the items' vtables, its
+ * .sbss gHud to the texts' sentry.
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
 HudItem::HudItem() { Reset(); }
@@ -337,7 +338,7 @@ HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
     int k = gHudTexts.Add(t, -1);
 
     if (k != -1) {
-      s = (HudText *)((k * 5 << 4) + (u8 *)gHudTextItems);
+      s = (HudText *)((k * 5 << 4) + (u8 *)gHudTexts.m_items);
       r = HudList::Add(a, s, h);
       if (r != -1) {
         s->m_x = x;
@@ -696,7 +697,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
     }
     k = gHudTexts.Add(a, -1);
     if (k != -1) {
-      v = &gHudTextItems[k];
+      v = &gHudTexts.m_items[k];
       v->m_x = len;
       v->m_y = 0;
       v->m_colour = d;
@@ -824,39 +825,13 @@ done:
   return r;
 }
 
-/* The last user gone, gHudTexts released (gHudTexts and gHudSprites are plain
- * storage, built and destroyed here: GCC writes no initializer of its own). */
-void HudStaticFini(void) {
-  if (--gHudUsers == 0) {
-    gHudTexts.~HudTextPool();
-  }
-}
-
-void HudStaticInit(void) {
-  int i;
-  HudSprite *u;
-
-  if (++gHudUsers == 1) {
-    new (&gHudTexts) HudTextPool;
-  }
-  if (++gHudSpriteUsers == 1) {
-    for (u = gHudSprites, i = 3; i != -1; i--, u++) {
-      new (u) HudSprite;
-    }
-  }
-}
-
-/* The end of the HUD's file (chunk_44c and this chunk up to HudStaticInit,
- * its static initializer): its uninitialized globals, this file's .sbss
- * (0x800CB478; docs/data_map.md, ".bss"), defined under names of their own so
- * the order is theirs: gHudTexts and gHudSprites on 8 after a word. */
-extern "C" {
-HudList *gHud_def asm("gHud");         // the items shown
-int gHudTexts_def[4] asm("gHudTexts"); // a HudTextPool
-int gHudSpriteUsers_def asm("gHudSpriteUsers");
-int gHudSprites_def[4][0x4C / 4] asm("gHudSprites"); // HudSprites
-int gHudUsers_def asm("gHudUsers");
-}
-// gHudTexts' m_items, as chunks 44c and 45 read it
-__asm__(".globl gHudTextItems");
-SECOND_NAME("gHudTextItems", "gHudTexts + 4");
+/* The HUD's file's .sbss (0x800CB478; docs/data_map.md, ".bss"): the file is
+ * built with -fconserve-space (the Makefile), so each is a common symbol, the
+ * texts and the sprites built by GCC's static initializer under their sentries
+ * (__sngHudTexts, __sngHudSprites) and the texts destroyed by its finalizer;
+ * psylink allocated them in the order of the original's names
+ * (langimg.hud_COMMS): gHud, gHudTexts, the sprites' sentry, gHudSprites, the
+ * texts' sentry, the objects on 8. */
+HudList *gHud; // the items shown
+HudTextPool gHudTexts;
+HudSprite gHudSprites[4];

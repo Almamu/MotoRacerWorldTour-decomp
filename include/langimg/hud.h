@@ -180,13 +180,7 @@ extern "C" {
 #endif
 extern HudList *gHud;
 extern HudTextPool gHudTexts;
-extern HudText *gHudTextItems; // gHudTexts' m_items, as chunks 44-45 read it
-extern int gHudUsers;          // HudStaticInit's count of gHudTexts' users
-extern int gHudSpriteUsers;    // and of gHudSprites'
 extern HudSprite gHudSprites[4];
-
-void HudStaticInit(void);
-void HudStaticFini(void);
 
 #ifdef __cplusplus
 }
