@@ -1459,6 +1459,17 @@ worldview's RotateSplit, one shared copy since #1617) and `NORMALIZE_15`
 `VEC_COPY` and the vtable-shape macros `CANIM_VTABLE`/`COBJET_VTABLE`. Each
 is commented at its definition.
 
+### Pointer arithmetic that stays (#1617)
+
+Fields, entries and sub-objects are reached through their types (struct
+fields, arrays, rows). Where a typed access gives other code and no shape was
+found yet, the byte offset stays, commented at the site:
+
+| Site | What differs as a typed access | Tried |
+|---|---|---|
+| TrafficCar::Start (traffic.cpp), the step times' store in the loop | `u[i]`: the sum's operands swap (1 instruction); `m_stepTimes[i]`: the preheader's two copies swap registers (2) | `*(u + i)`, `i[u]`, `(*u)[i]` through `int (*)[11]`, `this`-copy's `->m_stepTimes[i]`, an unsigned index, `&m_stepTimes[i]` before or at the store (45 off), `u += i`, the quotient in its own local, declaration orders |
+| PointAndDir (traffic.cpp, inlined twice in Traffic::MakeWay), the section | `&t->m_lists[l->m_sec1]`: the sum lands in the base's register, not the index's (38 instructions) | `t->m_lists + i`, a copy of the base or of the index first, a reference, declared before or after the gate's index, `i[t->m_lists]` |
+
 ## Shifting
 
 The build matches only where everything sits at the original's address, but
