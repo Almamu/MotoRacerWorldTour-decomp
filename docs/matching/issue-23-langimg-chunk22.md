@@ -7,7 +7,7 @@ Commands of the game's scripts, run on the game object (`Game22`, chunk_69's
 - an entry of a named list, by number (the name built with `sprintf`);
 - a list's entry started, once (the `0x100` flag), or a flag set when
   the number is -1;
-- values passed to `ScenePlaySound` through the object's table at
+- values passed to `Scene::PlaySound` through the object's table at
   `m_15C`;
 - the view's callback run.
 
@@ -35,7 +35,7 @@ globals.
   declared without arguments, GCC put the view in `$a0`.
 - **An argument read early.** `ScriptCondChangePage` reads `sp[-3]` before
   testing the flags; read where it's used, the loads moved.
-- **Both branches call.** `ScriptCondPlaySnd` calls `ScenePlaySound` with one
+- **Both branches call.** `ScriptCondPlaySnd` calls `Scene::PlaySound` with one
   of two arguments; written with the call in both branches of an `if`,
   as the original's duplicated setup shows, it matched.
 - **A `do { } while (0)` (the permuter).** `SceneKeyClear` loads its
@@ -48,18 +48,18 @@ globals.
 
 ## Second pass
 
-- `SceneSetButtonImage`: chunk_22 built with `-fmove-all-movables`, with no source change (its six constants hoisted).
+- `Scene::SetButtonImage`: chunk_22 built with `-fmove-all-movables`, with no source change (its six constants hoisted).
 
 ## Third pass
 
-- `SceneKeysInit` (new): the two sets of the scripts' handlers
-  registered through `SceneSetKey`, each set's context (`Arg22` at 0x3C
+- `Scene::KeysInit` (new): the two sets of the scripts' handlers
+  registered through `Scene::SetKey`, each set's context (`Arg22` at 0x3C
   and 0x44) stored in its slot; the function addresses stay in saved
   registers across the calls as written.
-- `SceneSetKey` (new): a handler stored by its kind into a slot's two
+- `Scene::SetKey` (new): a handler stored by its kind into a slot's two
   copies (0x08-0x40 and 0x44-0x94), all of them for kind 0, through a
   `switch`; the slot's words are now named by offset.
-- `SceneGetKey` (new): a slot's handler read by its kind (a `switch`, 9
+- `Scene::GetKey` (new): a slot's handler read by its kind (a `switch`, 9
   and 13 sharing a case).
 - `SceneKeyUp` and `SceneKeyDown` (new, parked): the timed keys'
   handlers, the same code with other callees: a key held (0xFE) steps two
@@ -82,7 +82,7 @@ globals.
 
 ## Large functions pass
 
-- `SceneDrawButtons` (357 instructions, the scene's labels by mode: the
+- `Scene::DrawButtons` (357 instructions, the scene's labels by mode: the
   image picked by 0x178, the texts through chunk_58's `TextsGet`
   and `FontDrawText`, then a highlight box as a GPU packet and a draw
   mode) is written and parked, 35 off. The text id read either from the
@@ -92,7 +92,7 @@ globals.
   its own pointer before the draw mode (the "GPU packets" idiom). Left:
   the first loop's counter and flag zeroed in the other order, and the
   packets' registers.
-- `SceneBindPages` (new, parked): each of the scene's records given its
+- `Scene::BindPages` (new, parked): each of the scene's records given its
   value from the script's second table by its name, and four more from
   the first by names made from it (`sprintf`), the lookups inline
   functions writing the found entry to a stack slot. One shared slot for
@@ -114,24 +114,24 @@ globals.
 | `SceneKeyPress`, `SceneKeyBack` | matches | the table declared 8 bytes long (Group 2h) |
 | `SceneKeyLeft`, `SceneKeyRight` | match | a key's handlers |
 | `SceneKeyUp`, `SceneKeyDown` | match | the timed keys' handlers (the context copied into a local) |
-| `SceneKeysInit` | matches | the handlers registered |
-| `SceneSetButtonImage` | matches | the state from the pairs |
-| `SceneDrawButtons` | matches | the HUD labels by mode and a highlight box |
-| `SceneSetPadTypeKey` | matches | a slot's value |
-| `SceneSetKey` | matches | a handler stored by kind |
-| `SceneGetKey` | matches | a handler read by kind |
-| `SceneBindPages` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
+| `Scene::KeysInit` | matches | the handlers registered |
+| `Scene::SetButtonImage` | matches | the state from the pairs |
+| `Scene::DrawButtons` | matches | the HUD labels by mode and a highlight box |
+| `Scene::SetPadTypeKey` | matches | a slot's value |
+| `Scene::SetKey` | matches | a handler stored by kind |
+| `Scene::GetKey` | matches | a handler read by kind |
+| `Scene::BindPages` | matches | the records' five values by name (chunk_22b, `-fno-gcse`) |
 
 ## Group 2, wave 4
 
-`SceneDrawButtons` from 35 to 23 off: the second packet's `XY22` word stored
+`Scene::DrawButtons` from 35 to 23 off: the second packet's `XY22` word stored
 in a `do { } while (0)` (`tools/sweep.py dowhile`) gave the packets after
 it the original's registers. Left: the first loop's counter and flag
 zeroed in the other order and a few of the packets' registers.
 
 ## Group 2b, wave 4
 
-`SceneBindPages` matches with `-fno-gcse`: global CSE moved the records'
+`Scene::BindPages` matches with `-fno-gcse`: global CSE moved the records'
 table load after the first lookup above the found entry's test (the
 original loads it in the branch, then again after it). The chunk was cut
 there into chunk_22b (`config/langimg.yaml`, the Makefile;
@@ -141,7 +141,7 @@ it the first record store is written in place, not through `Rec22 *r`.
 
 A sweep of the parked functions with flags: `SceneKeyBack` goes from 97
 to 40 off with `-fno-rerun-cse-after-loop` (`-fno-gcse` doesn't help it);
-`SceneKeyPress` and `SceneDrawButtons` are further off with either.
+`SceneKeyPress` and `Scene::DrawButtons` are further off with either.
 
 ## Group 2c, wave 4
 
@@ -170,12 +170,12 @@ then adds the index before the address and keeps the whole address in
 `$s5`/`$s7` for both uses, with no flag and the `- 1` not folded (the
 earlier "small global" try was a `char` alias taken by address, which is a
 constant `la`). `SceneKeyBack` matched with that alone. `SceneKeyPress`
-also needed `ScenePress` declared with its second argument (the
+also needed `Scene::Press` declared with its second argument (the
 object, chunk_21's definition takes it: the original copies the object to
 `$a1` for it) and `i = 0` before the table's test (the original zeroes
 the counter in that branch's delay slot).
 
-`SceneDrawButtons` from 23 to 21 off: its draw mode's word in a
+`Scene::DrawButtons` from 23 to 21 off: its draw mode's word in a
 local before the call (`u32 mode = 0xE1000240;`) puts every instruction in
 place (23 off, 0 runs), and the first link as a statement expression
 (`ADD_PRIM22E`) gives 21; left are the two links' registers (the
@@ -184,12 +184,12 @@ pointer and the mode, which here come later in local alloc's order).
 
 ## Group 2i, wave 4
 
-`SceneDrawButtons` from 21 to 19: `p`'s assignment before `SetDM22` in a
+`Scene::DrawButtons` from 21 to 19: `p`'s assignment before `SetDM22` in a
 `do { } while (0)` (`tools/sweep.py dowhile`).
 
 ## Group 2l, wave 4
 
-`SceneDrawButtons` (17 aligned): the first loop's flag and counter are zeroed
+`Scene::DrawButtons` (17 aligned): the first loop's flag and counter are zeroed
 in the other order. The original zeroes `found` at the join after the
 image's block and `i` in the `blez`'s delay slot; GCC does it the other
 way round. Swapping the two in the source, `for (i = 0, found = 0; ...)`,
@@ -199,7 +199,7 @@ registers but zeroes it too early (16 aligned, 36 by position).
 
 ## Group 2m, wave 4
 
-- `SceneDrawButtons`: 19/17 -> 17/17, no opcode run out of place. The second
+- `Scene::DrawButtons`: 19/17 -> 17/17, no opcode run out of place. The second
   scan (the elements' state) sets a flag of its own (`found2`): with one
   `found` for both scans, the first loop's flag and counter were zeroed in
   the other order (the delay slot took the flag). The draw mode packet,
@@ -213,7 +213,7 @@ registers but zeroes it too early (16 aligned, 36 by position).
 
 ## Group 2n, wave 4
 
-`SceneDrawButtons` (17 aligned). In the original the packet pointer is a
+`Scene::DrawButtons` (17 aligned). In the original the packet pointer is a
 copy (`addu $v0, $t3`) of the first link's operand, which is in `$t3`.
 Here it is in `$a1`. Setting `p = (u32 *)gPacketNext` before the first
 link (with the link given `p` or the global, in a `do { }` or not) drops
@@ -230,7 +230,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 2u, wave 4
 
-- `SceneDrawButtons` (17 aligned). By `tools/regprio.py --local` the second
+- `Scene::DrawButtons` (17 aligned). By `tools/regprio.py --local` the second
   link's `ot` (5 references over 2 insns, priority 50000) is allocated
   before the packet pointer (10 over 11, 27273), takes `$v0`, and the
   pointer gets `$a1`; the original has the pointer in `$v0` and `ot` in
@@ -243,7 +243,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 2v, wave 4
 
-- `SceneDrawButtons` (17 aligned). `ot = gOt + 1;` moved so it lives
+- `Scene::DrawButtons` (17 aligned). `ot = gOt + 1;` moved so it lives
   longer than the packet pointer and ranks below it in local alloc: at the
   end of the draw mode's block it is the same 17; before the block, at its
   start or after `p`'s read, 32 (the `gOt` load moves up); between
@@ -260,7 +260,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
   the `lw` (2 off) whether `i` is a local or `*p` is indexed directly; a pointer to the table
   (`int *t = gSceneKeyTaken; t[*p - 1] = 0;`) is 7 off. Kept.
 
-## Group 3ai: SceneDrawButtons matched (17 aligned to 0)
+## Group 3ai: Scene::DrawButtons matched (17 aligned to 0)
 
 Ported from chunk_44's matched `HudFeedDraw`, which ends with the same
 draw mode packet (`0xE1000240`) after a primitive: the pointer copied from

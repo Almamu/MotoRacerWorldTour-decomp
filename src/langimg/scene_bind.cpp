@@ -31,44 +31,44 @@ static inline void FindB22(SceneBindings *t, char *name, SceneNamed **out) {
 
 /* Each of the scene's pages given its data, bound by its name, and its four
  * frame callbacks, bound by %sHANDLE, %sDRAW, %sENDDRAW and %sDISP. */
-void SceneBindPages(Scene *s) {
+void Scene::BindPages() {
   int i;
 
-  if (!s->m_bindings) {
+  if (!m_bindings) {
     return;
   }
-  for (i = 0; i < s->m_pageCount; i++) {
+  for (i = 0; i < m_pageCount; i++) {
     char buf[0x40];
     SceneNamed *e = 0;
     SceneNamed *f;
 
-    FindA22(s->m_bindings, s->m_pages[i].m_name, &e);
+    FindA22(m_bindings, m_pages[i].m_name, &e);
     if (e) {
-      s->m_pages[i].m_data = e->m_value;
+      m_pages[i].m_data = e->m_value;
     }
-    sprintf(buf, "%sHANDLE", s->m_pages[i].m_name);
+    sprintf(buf, "%sHANDLE", m_pages[i].m_name);
     f = 0;
-    FindB22(s->m_bindings, buf, &f);
+    FindB22(m_bindings, buf, &f);
     if (f) {
-      s->m_pages[i].m_onHandle = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onHandle = (void (*)(Scene *))f->m_value;
     }
-    sprintf(buf, "%sDRAW", s->m_pages[i].m_name);
+    sprintf(buf, "%sDRAW", m_pages[i].m_name);
     f = 0;
-    FindB22(s->m_bindings, buf, &f);
+    FindB22(m_bindings, buf, &f);
     if (f) {
-      s->m_pages[i].m_onDraw = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onDraw = (void (*)(Scene *))f->m_value;
     }
-    sprintf(buf, "%sENDDRAW", s->m_pages[i].m_name);
+    sprintf(buf, "%sENDDRAW", m_pages[i].m_name);
     f = 0;
-    FindB22(s->m_bindings, buf, &f);
+    FindB22(m_bindings, buf, &f);
     if (f) {
-      s->m_pages[i].m_onEndDraw = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onEndDraw = (void (*)(Scene *))f->m_value;
     }
-    sprintf(buf, "%sDISP", s->m_pages[i].m_name);
+    sprintf(buf, "%sDISP", m_pages[i].m_name);
     f = 0;
-    FindB22(s->m_bindings, buf, &f);
+    FindB22(m_bindings, buf, &f);
     if (f) {
-      s->m_pages[i].m_onDisp = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onDisp = (void (*)(Scene *))f->m_value;
     }
   }
 }

@@ -13,11 +13,13 @@
 // events, named lists and widget groups (menu.h); the script's variables and
 // functions; and the code bound to it by name (its bindings). Chunks 20-22 run
 // it, chunk_23 binds the script's functions, the modules (chunks 23-27) make
-// and draw it. No class is known, so the names are plain.
+// and draw it. Scene is a placeholder name; its functions are its methods,
+// but for the callbacks the script and the keys take by address (plain).
 
 struct Frustum; // frustum.h: what the scene culls its objects with (m_frustum)
 struct Widget;
 struct WidgetGroup;
+struct WidgetList;
 struct Scene;
 
 extern "C" {
@@ -201,6 +203,7 @@ struct SceneStart {
   ScenePage *m_page;
   ScenePage **m_history;
 };
+}
 
 // The scene (at least 0xAC0 bytes)
 struct Scene {
@@ -217,7 +220,7 @@ struct Scene {
   int m_nextText;   // 0x1C: the next one's (shown when a list has the focus)
   int m_backText;   // 0x20: and the back button's (unless the page has its own)
   u8 m_24[0x14];
-  Frustum *m_frustum;       // 0x38: its view frustum (made by SceneInit)
+  Frustum *m_frustum;       // 0x38: its view frustum (made by Scene::Init)
   ScenePlayer m_players[2]; // 0x3C
   u8 m_4C[0x10];
   SceneBindings *m_bindings; // 0x5C
@@ -238,7 +241,7 @@ struct Scene {
   int m_colourCount;  // 0x14C: its size
   int m_light;        // 0x150: a light's index, or -1
   u8 m_154[8];
-  int *m_sounds;      // 0x15C: by a widget's sound (ScenePlaySound)
+  int *m_sounds;      // 0x15C: by a widget's sound (Scene::PlaySound)
   int *m_eventSounds; // 0x160: by the event, for a widget's sound of -1
   int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
   int m_backSound;    // 0x168: going back's
@@ -258,10 +261,10 @@ struct Scene {
                // left, 7 timed out
   int m_flags; // 0xA94: 1 going back, 2, 4 leave, 8 timed out, 0x10 freed,
                // 0x100 the page change asked for, 0x200 no back button
-  // The script's variables (SceneSetState): a buffer of two words, the menu's
+  // The script's variables (Scene::SetState): a buffer of two words, the menu's
   // own (m_localWords of them, at m_varBuf + 8), then the shared ones, copied
   // from m_sharedSrc (the menus' GameSettings) and saved back to it by
-  // SceneSaveState
+  // Scene::SaveState
   int *m_shared; // 0xA98: in m_varBuf, after m_localWords + 2 words
   u8 *m_varBuf;  // 0xA9C
   u8 m_AA0[4];
@@ -273,7 +276,47 @@ struct Scene {
   int m_startCount;           // 0xAB4
   SceneStart *m_starts;       // 0xAB8
   SceneKeys *m_keys;          // 0xABC: the players'
+
+  // Its methods. chunk_20: empty, the modules call it once their scene is set
+  // up (chunks 24, 27); its set-up and start
+  void SetupEnd();
+  void Init(SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
+            int reuse);
+  void Begin(int *src, unsigned int size, int c);
+  // chunk_21: the scene's frame, its pages and its history
+  void SetState(int *src, unsigned int size, unsigned int size2, int reuse,
+                int copy);
+  void Free(int a, int copy);
+  void SaveState();
+  SceneList *FindList(const char *name);
+  void Draw(int display);
+  void SetLayer(int mode, SceneLayerSet *p);
+  void Frame();
+  ScenePage *FindPage(const char *name);
+  ScenePage *OpenPage(const char *name, int dec);
+  ScenePage *SetPage(ScenePage *p, int dec);
+  void Back(int n);
+  void ClearHistory();
+  void PushHistory();
+  void BackOne();
+  void Press(WidgetList *l);
+  void BackKey(WidgetList *l);
+  // chunk_22: the keys' handlers and the buttons drawn; the handler called
+  // when the player's pad type changes (chunk_68b's settings page)
+  void KeysInit();
+  void SetButtonImage();
+  void DrawButtons();
+  void SetPadTypeKey(int player, SceneKeyFn f);
+  void SetKey(int key, int player, SceneKeyFn f);
+  int GetKey(int key, int player);
+  // chunk_22b, chunk_23
+  void BindPages();
+  void ResolveObjects();
+  void BindScript();
+  void PlaySound(int i, int j);
 };
+
+extern "C" {
 
 // chunk_20: a page's rules, widgets and lists
 void PageShowSteppers(ScenePage *p, Scene *s);
@@ -288,20 +331,8 @@ SceneList *PageFindList(ScenePage *p, const char *name);
 void PageGroupsInit(ScenePage *p);
 PageEvent *PageFindEvent(ScenePage *p, int kind, const s8 *name);
 PageEvent *PageFindEventSeq(ScenePage *p, const char *name);
-// Empty: the modules call it once their scene is set up (chunks 24, 27)
-void SceneSetupEnd(Scene *s);
-void SceneInit(Scene *s, SceneKeys *keys, SceneBindings *b, int *src,
-               unsigned int size, int reuse);
-void SceneBegin(Scene *s, int *src, unsigned int size, int c);
 
 // chunk_21: the scene's frame, its pages and its history
-void SceneSetState(Scene *s, int *src, unsigned int size, unsigned int size2,
-                   int reuse, int copy);
-void SceneFree(Scene *s, int a, int copy);
-void SceneSaveState(Scene *s);
-SceneList *SceneFindList(Scene *s, const char *name);
-void SceneDraw(Scene *s, int display);
-void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p);
 // chunk_61c: the layer. Its four tiles' images (mode 1)
 void SceneLayerSetTiles(SceneLayer *z, int a, int b, int c, int d);
 // Its mode and four colours
@@ -316,14 +347,6 @@ void SceneLayerDraw(SceneLayer *z);
 void SceneLayerUpdate(SceneLayer *z);
 // The colours faded a frame's step towards m_to
 void SceneLayerFade(SceneLayer *z);
-void SceneFrame(Scene *s);
-ScenePage *SceneFindPage(Scene *s, const char *name);
-ScenePage *SceneOpenPage(Scene *s, const char *name, int dec);
-ScenePage *SceneSetPage(Scene *s, ScenePage *p, int dec);
-void SceneBack(Scene *s, int n);
-void SceneClearHistory(Scene *s);
-void ScenePushHistory(Scene *s);
-void SceneBackOne(Scene *s);
 
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
 int SceneDisp(Scene *s);
@@ -342,23 +365,11 @@ void SceneKeyLeft(int *key, int x, ScenePlayer *p);
 void SceneKeyRight(int *key, int x, ScenePlayer *p);
 void SceneKeyUp(int *key, int x, ScenePlayer *p);
 void SceneKeyDown(int *key, int x, ScenePlayer *p);
-void SceneKeysInit(Scene *s);
-void SceneSetButtonImage(Scene *s);
-void SceneDrawButtons(Scene *s);
-// The handler called when the player's pad type changes (chunk_68b's settings
-// page)
-void SceneSetPadTypeKey(Scene *s, int player, SceneKeyFn f);
-void SceneSetKey(Scene *s, int key, int player, SceneKeyFn f);
-int SceneGetKey(Scene *s, int key, int player);
 
 // The script's names of its functions EndMenu and GoBack (chunk_18)
 extern char gEndMenuName[], gGoBackName[];
 
 // chunk_22b, chunk_23
-void SceneBindPages(Scene *s);
-void SceneResolveObjects(Scene *s);
-void SceneBindScript(Scene *s);
-void ScenePlaySound(Scene *s, int i, int j);
 }
 
 #endif

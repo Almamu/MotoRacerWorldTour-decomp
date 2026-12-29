@@ -522,11 +522,11 @@ void MenuStandHandle(Scene *o) {
       StandShowPits(v, 0);
       sc->m_pitsShown = 0;
     }
-    SceneSetButtonImage(o);
+    o->SetButtonImage();
   } else if (sc->m_clearAsked) {
     StandShowPits(v, 1);
     sc->m_pitsShown = 1;
-    SceneSetButtonImage(o);
+    o->SetButtonImage();
   }
   sc->m_clearAsked = 0;
   sc->m_pitsYes = 0;
@@ -627,7 +627,7 @@ void MenuSrChampPreOpen(Scene *o) {
   WorldPage *sc = (WorldPage *)v->m_data;
   GameSettings *p = (GameSettings *)o->m_shared;
 
-  SceneSaveState(o);
+  o->SaveState();
   h = 0;
   if (p->m_restartMenu != 5) {
     RaceSettingsFromMenu();
@@ -659,7 +659,7 @@ void MenuSrSinglePreOpen(Scene *o) {
   GameSettings *p = (GameSettings *)o->m_shared;
   WorldPage *sc = (WorldPage *)o->m_page->m_data;
 
-  SceneSaveState(o);
+  o->SaveState();
   h = 0;
   if (p->m_restartMenu != 5) {
     RaceSettingsFromMenu();
@@ -696,11 +696,11 @@ void MenuFirstPageDisp(Scene *o) {
     }
     WorkBufDelete(&b, 2);
   }
-  SceneClearHistory(o);
+  o->ClearHistory();
 }
 
 void MenuFirstPageClose(Scene *o) {
-  SceneSaveState(o);
+  o->SaveState();
   o->m_timeLimit = -1;
   o->m_time = 0;
   MusicStop(1);
@@ -729,8 +729,7 @@ void MenuLectureClose(Scene *o) {
     Display *g;
 
     memcpy(gGameStatePtr, CardTaskData(sc), 0x15AC);
-    SceneSetState(o, (int *)&CardTaskData(sc)->m_settings, 0x154, (u32)-1, 1,
-                  1);
+    o->SetState((int *)&CardTaskData(sc)->m_settings, 0x154, (u32)-1, 1, 1);
     g = gDisplay;
     g->m_x = CardTaskData(sc)->m_settings.m_screenX;
     g->m_y = CardTaskData(sc)->m_settings.m_screenY;
@@ -741,7 +740,7 @@ void MenuLectureClose(Scene *o) {
   p->m_pageButton[2] = 0;
   p->m_pageButton[0] = 0;
   MusicPlay(11, 1);
-  SceneClearHistory(o);
+  o->ClearHistory();
   o->m_flags |= 0x40;
   SfxPlay(12, 0x7F);
 }
@@ -928,7 +927,7 @@ void MenuStartDraw(void) {
 }
 
 void MenuStartStart(Scene *m) {
-  SceneSetKey(m, 0x15, 0, (SceneKeyFn)MenuStartCheatKey);
+  m->SetKey(0x15, 0, (SceneKeyFn)MenuStartCheatKey);
 }
 
 void MenuScOpen(void) {

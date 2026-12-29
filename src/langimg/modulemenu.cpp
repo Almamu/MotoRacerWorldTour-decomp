@@ -167,7 +167,7 @@ void CModuleMenuLoad(CModuleMenu *o, int f) {
     o->m_scene->m_colours[4] = (int)gVrmTable[55];
     o->m_scene->m_colours[5] = (int)gVrmTable[56];
     o->m_scene->m_light = 0x84;
-    SceneSetupEnd(o->m_scene);
+    o->m_scene->SetupEnd();
   }
 }
 
@@ -258,8 +258,8 @@ struct Word26 {
   int m_value;
 };
 extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
-// scene.h's SceneOpenPage declared int: $v1 for the 1 after it
-int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
+// Scene::OpenPage declared int, by its symbol: $v1 for the 1 after it
+int SceneOpenPageI(Scene *s, char *name, int a) asm("OpenPage__5ScenePCci");
 }
 
 /* Back from a race: the race's display set from the settings, then the page for
@@ -492,8 +492,8 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     gMenuData[14].m_value = gWorldPage;
   }
   MenuBindingsInit();
-  SceneInit(o->m_scene, (SceneKeys *)o->m_padHandlers, gMenuBindings,
-            &gGameSettingsSmall, 0x154, 1);
+  o->m_scene->Init((SceneKeys *)o->m_padHandlers, gMenuBindings,
+                   &gGameSettingsSmall, 0x154, 1);
   MenuVars *q = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
   TrackClassTable t = gNMotosByClass;
   {
@@ -506,7 +506,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
       q->m_nMotos = *(int *)((char *)pt + (k << 2));
     }
   }
-  SceneBindScript(o->m_scene);
+  o->m_scene->BindScript();
   gCobjetAnims = o->m_anims;
   gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
@@ -553,7 +553,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     if (gSettingsRestartMenu == 10) {
       goto end;
     }
-    SceneBegin(o->m_scene, &gGameSettingsSmall, 0x154, o->m_fresh);
+    o->m_scene->Begin(&gGameSettingsSmall, 0x154, o->m_fresh);
     if (o->m_fresh) {
       MusicPlay(11, 1);
     }
@@ -693,7 +693,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
 
 int CModuleMenuDraw(CModuleMenu *o) {
   CModuleKeepDraw(o);
-  SceneDraw(o->m_scene, o->m_display);
+  o->m_scene->Draw(o->m_display);
   return 1;
 }
 
@@ -708,7 +708,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
   int s;
 
   CModuleKeepFrame(o);
-  SceneFrame(o->m_scene);
+  o->m_scene->Frame();
   {
     Scene *a = o->m_scene;
 
@@ -718,7 +718,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
   switch (s) {
   case 4:
     InputReleaseAll(o->m_padHandlers, o);
-    SceneKeysInit(o->m_scene);
+    o->m_scene->KeysInit();
     o->m_scene->m_state = 3;
     break;
   case 7: {
@@ -805,7 +805,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
 void CModuleMenuQuit(CModuleMenu *o) {
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, o);
   if (o->m_scene) {
-    SceneFree(o->m_scene, 1, 1);
+    o->m_scene->Free(1, 1);
   }
 }
 

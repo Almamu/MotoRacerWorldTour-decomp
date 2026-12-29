@@ -18,12 +18,12 @@
   ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
 
 /* Its pages' object lists: their trees' tops found, their textures resolved. */
-void SceneResolveObjects(Scene *s) {
+void Scene::ResolveObjects() {
   int i;
 
-  for (i = 0; i < s->m_pageCount; i++) {
-    CobjetListFindTops(s->m_pages[i].m_objects);
-    CobjetListResolveTextures((CobjetList *)s->m_pages[i].m_objects);
+  for (i = 0; i < m_pageCount; i++) {
+    CobjetListFindTops(m_pages[i].m_objects);
+    CobjetListResolveTextures((CobjetList *)m_pages[i].m_objects);
   }
 }
 
@@ -47,49 +47,49 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 }
 
 /* Eight of the script's handlers, found by name, given their functions and
- * the scene; then SceneResolveObjects, SceneBindPages, chunk_22's
- * SceneKeysInit and SceneSetLayer with two of the view's values. */
-void SceneBindScript(Scene *s) {
+ * the scene; then Scene::ResolveObjects, Scene::BindPages, chunk_22's
+ * Scene::KeysInit and Scene::SetLayer with two of the view's values. */
+void Scene::BindScript() {
   ScriptFn *h;
 
-  h = Find23(&s->m_vars, "PageDLInt");
+  h = Find23(&m_vars, "PageDLInt");
   h->m_fn = (int (*)(void *, int *, int))ScriptPageDLInt;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "if");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "if");
   h->m_fn = (int (*)(void *, int *, int))ScriptIf;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "ChangePage");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "ChangePage");
   h->m_fn = (int (*)(void *, int *, int))ScriptChangePage;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "CondChangePage");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "CondChangePage");
   h->m_fn = (int (*)(void *, int *, int))ScriptCondChangePage;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "GoBackPage");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "GoBackPage");
   h->m_fn = (int (*)(void *, int *, int))ScriptGoBackPage;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, gEndMenuName);
+  h->m_ctx = this;
+  h = Find23(&m_vars, gEndMenuName);
   h->m_fn = (int (*)(void *, int *, int))ScriptEndMenu;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "PlaySnd");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "PlaySnd");
   h->m_fn = (int (*)(void *, int *, int))ScriptPlaySnd;
-  h->m_ctx = s;
-  h = Find23(&s->m_vars, "CondPlaySnd");
+  h->m_ctx = this;
+  h = Find23(&m_vars, "CondPlaySnd");
   h->m_fn = (int (*)(void *, int *, int))ScriptCondPlaySnd;
-  h->m_ctx = s;
-  SceneResolveObjects(s);
-  SceneBindPages(s);
-  SceneKeysInit(s);
-  SceneSetLayer(s, s->m_page->m_layer, s->m_page->m_layerSet);
+  h->m_ctx = this;
+  ResolveObjects();
+  BindPages();
+  KeysInit();
+  SetLayer(m_page->m_layer, m_page->m_layerSet);
 }
 
 /* A sound from the first table by j, or from the second by i when j is -1,
  * played unless -1. */
-void ScenePlaySound(Scene *o, int i, int j) {
-  int *a = o->m_sounds;
+void Scene::PlaySound(int i, int j) {
+  int *a = m_sounds;
   int *b;
   int s;
 
-  if (!a || !(b = o->m_eventSounds)) {
+  if (!a || !(b = m_eventSounds)) {
     return;
   }
   int none = -1;

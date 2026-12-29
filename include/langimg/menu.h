@@ -63,7 +63,7 @@ struct Widget {
   Script *m_scripts;         // 0x30: run when it's pressed
   int m_scriptCount;
   int m_grey;     // 0x38: its colour when greyed out
-  s8 m_sounds[8]; // 0x3C: by the event (ScenePlaySound's i), or -1 for the
+  s8 m_sounds[8]; // 0x3C: by the event (Scene::PlaySound's i), or -1 for the
                   // scene's
   u8 m_44[4];
 };
@@ -176,10 +176,6 @@ void WidgetListShow(WidgetList *l, ScenePage *p, int a, int b, int c, int d,
 WidgetList *PageGroupShow(ScenePage *p, int g, int a, int b, int c, int d,
                           int e);
 WidgetList *PageGroupList(ScenePage *p, int g, int a);
-
-// chunk_21: a widget pressed, and the back key
-void ScenePress(Scene *s, WidgetList *l);
-void SceneBackKey(Scene *s, WidgetList *l);
 }
 
 #endif

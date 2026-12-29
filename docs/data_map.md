@@ -241,7 +241,7 @@ changed.
     literal (shared by all its inlined copies: chunk_69's `Time69`). Where
     the reads are interleaved with other literals, all of that run's strings
     are named, defined in order before the function (chunk_21's `""` and
-    `"NULL"` in SceneFrame, chunk_29's record formats). A string another
+    `"NULL"` in Scene::Frame, chunk_29's record formats). A string another
     chunk reads is a named global of the file whose data holds it (chunk_34's
     three that chunk_36c reads). Keep the `extern char x[];` declaration
     before the definition: GCC then doesn't take a short one for small data

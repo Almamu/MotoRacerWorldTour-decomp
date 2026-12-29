@@ -346,8 +346,8 @@ void MenuConfigurationStart(Scene *m) {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[2 + i];
     }
   }
-  SceneSetPadTypeKey(m, 0, MenuConfigurationPadType);
-  SceneSetPadTypeKey(m, 1, MenuConfigurationPadType);
+  m->SetPadTypeKey(0, MenuConfigurationPadType);
+  m->SetPadTypeKey(1, MenuConfigurationPadType);
 }
 
 /* VIB: the pad vibrates for 5 frames (the widget's name's first character the
@@ -368,8 +368,8 @@ void MenuConfigurationClose(Scene *m, int b) {
   } else {
     h = m->m_page;
   }
-  SceneSetPadTypeKey(m, 0, 0);
-  SceneSetPadTypeKey(m, 1, 0);
+  m->SetPadTypeKey(0, 0);
+  m->SetPadTypeKey(1, 0);
   if (b) {
     GameSettings *d = (GameSettings *)m->m_shared;
     MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;

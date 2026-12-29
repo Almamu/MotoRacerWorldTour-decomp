@@ -142,7 +142,7 @@ they're used, the chunk was built with `-fmove-all-movables`: loop.c then
 hoists every invariant, not only the ones it judges worth a register. It
 is per chunk (the Makefile's `<chunk>_CFLAGS`), and with it chunk_03,
 chunk_04, chunk_05, chunk_09, chunk_19, chunk_20 and chunk_22 matched
-functions that had been parked for this (chunk_22's `SceneSetButtonImage` with no
+functions that had been parked for this (chunk_22's `Scene::SetButtonImage` with no
 change to its C), every function already matched in those chunks still
 matching. Locals written to hold such constants as a workaround (`int one
 = 1;`) go back to literals. A sweep of a chunk's parked functions with and
@@ -612,7 +612,7 @@ with the flag alone; the functions after it match either way, and
 only with GCSE on, so chunk_36b ends after `Mr3EndUpdate` and chunk_36c
 (chunk_36's flags) goes on from `Mr3StartIdle`, the .rodata (the parked
 `Mr3RaceReset`'s) with it. And chunk_22 at its last
-function, `SceneBindPages`, into chunk_22b (`-fmove-all-movables
+function, `Scene::BindPages`, into chunk_22b (`-fmove-all-movables
 -fno-gcse`): after a lookup the original loads the records' table again
 in the found branch and after it, where GCSE moved the load above the
 branch (into the found entry's load delay slot, one instruction early to
@@ -1342,7 +1342,7 @@ the top block took the original's place.
   was an inline function taking pointers; chunk_64's `AnimListUpdate` and
   `PoseInitDefaults` matched so, the copy loading into locals before
   storing.
-- **Two loads, then two stores.** chunk_21's `SceneSetLayer` copies
+- **Two loads, then two stores.** chunk_21's `Scene::SetLayer` copies
   pairs of words loading both before storing either; field by field, GCC
   interleaved them. Fresh locals in their own block, `{ int x = p->m_08;
   int y = p->m_0C; k->m_18 = x; k->m_1C = y; }`, matched; a two-word
@@ -2457,7 +2457,7 @@ at the cost of a second test.
   PageFindEventSeq(s, name); }` gave it; `if (kind == 5)` first put the call
   first.
 - **`andi`/`bnez` or `xori`/`andi`.** `if (!(f & 1)) { ... }` can come
-  out as `xori f, 1; andi 1; beqz`; chunk_21's `SceneBackOne` tests
+  out as `xori f, 1; andi 1; beqz`; chunk_21's `Scene::BackOne` tests
   `andi f, 1; bnez`, which `if (f & 1) return;` gave. Inside an `&&`
   chain, `((bits >> k) & 1) == 0` gives `andi`/`bnez` where `!((bits >>
   k) & 1)` gives `xori`/`andi`/`beqz` (chunk_43's `MotoAi::PickLane`, every
@@ -3949,7 +3949,7 @@ shows what was rolled.
   vector copied to the stack, a store, a call taking the copy): without
   it, the copy's address was hoisted out of the loop and kept on the
   stack; an inline function in their place didn't help. chunk_23's
-  `ScenePlaySound` has one around its last test and call (the -1 it
+  `Scene::PlaySound` has one around its last test and call (the -1 it
   compares with and a table pointer take the original's `$v1` and
   `$a3`), and chunk_32's `Mr3ScriptUpdate` one around the test inside a
   `goto` search loop (the node in `$a0`). A workaround; say
@@ -3989,7 +3989,7 @@ shows what was rolled.
   vz;`), then stores the three, and changes the speed in its local before
   its store (`vy -= g >> 12; p->m_vel.vy = vy;`); written as
   `p->m_pos.vx += vx` the loads and stores interleaved.
-- **The table's address at each call.** chunk_23's `SceneBindScript`
+- **The table's address at each call.** chunk_23's `Scene::BindScript`
   inlines a lookup eight times; passed a local `t = &s->m_74`, GCC kept
   one copy of the address where the original keeps two (in `$s1` and
   `$s3`); written `&s->m_74` at each call, it matches.
@@ -4674,13 +4674,13 @@ D71d).
   register, and every other register in the function moves. A block-local
   `char n[0x40]; sprintf(n, fmt, item);` passes a constant address that
   the loop recomputes (`addiu $a1, $sp, 0x28`) and still takes the freed
-  temporary's slot. chunk_21's `SceneFrame`: 79 to 7 off.
+  temporary's slot. chunk_21's `Scene::Frame`: 79 to 7 off.
 - **Scalars and arrays take different stack slots (C++, GCC 2.91.66).**
   A block's array (`int v[4]`) takes a freed temporary's slot when it
   fits (the slot an inline's frame or a struct copy left behind). A
   scalar whose address is taken (`int a, b, c, d;`, `Hook21 *h;`) gets a
   new slot past everything so far, in declaration order. chunk_21's
-  `SceneFrame` passes the colour zone's four values by address: as
+  `Scene::Frame` passes the colour zone's four values by address: as
   `int v[4]` they went to 0x18 over the light's freed copy; as four ints
   they went after the hook pointer, as the original's do (0x6C to 0x78),
   and the frame came out at the original's 0xC0. A buffer that's reused
@@ -4824,7 +4824,7 @@ D71d).
   counts finds these. And when a library function's real prototype
   returns something the original's didn't (`memcpy`), a second declaration
   returning `void` with an asm label (`void memcpy20(...)
-  asm("memcpy");`) calls the same symbol (chunk_20's `SceneBegin`).
+  asm("memcpy");`) calls the same symbol (chunk_20's `Scene::Begin`).
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
   `*(int *)((char *)q + (n << 2))` (chunk_24's `ModuleRunnerPost`, chunk_04's
@@ -4852,7 +4852,7 @@ D71d).
   registers can come back by reading the item through the macro each time
   (`CUR21(s)->m_08`, `s->m_A80`) instead of a local `c = s->m_A80`. CSE
   still loads it once, but its pseudo is allocated after the flags'
-  (chunk_21's `SceneFrame`).
+  (chunk_21's `Scene::Frame`).
 - **Copy a parameter into a local.** Two saved registers swapped between an
   argument and a local can come back with `T *o = o_p;` at the top
   (chunk_35's `Mr3UpdatePlaces`, chunk_45's `HudTextFirstUnused`).
@@ -5867,7 +5867,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
   a second permuter run found it after a first and every source change
   missed it).
-  And the other way: chunk_26's `CModuleMenuShowRaceResult` needs `SceneOpenPage`
+  And the other way: chunk_26's `CModuleMenuShowRaceResult` needs `Scene::OpenPage`
   declared returning `int`, though nothing reads it: the constant stored
   after the call then goes in `$v1`, as in the original, `$v0` holding the
   result.
@@ -5968,7 +5968,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `MenuLectureHandle` (and chunk_71's `MenuSaveOpen`) loaded a pointer into
   `$v1` and matched once a callee declared `void` was declared `int`:
   `CardInit` and `CardRequestCheck` end with a value in `$v0`,
-  `CardStartupUpdate` returns 0, and `SceneSetPage` returns its second
+  `CardStartupUpdate` returns 0, and `Scene::SetPage` returns its second
   argument. Read the callee's last instructions; the permuter finds it too
   (it varies declarations' return types).
 - **A library call's result returned.** `CardTaskInit` keeps `$v0` free
@@ -6011,7 +6011,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A lookup's result on the stack.** When a found pointer lives in a
   stack slot across the search, an inline taking its address (`Fn21 *h =
   0; FindFn21(t, name, &h);`, the inline storing `*out` and breaking)
-  puts it there; chunk_21's `ScenePress`.
+  puts it there; chunk_21's `Scene::Press`.
 - **A call wrapped in an inline for a temporary argument.** When the
   original passes a local's address to one call through a temporary
   (`addiu $a0, $sp, 0x20` then `addu $a1, $a0`) and only takes it into a
@@ -10280,7 +10280,7 @@ out.
 The packets the game appends to `gPacketNext` (a primitive, then a draw
 mode packet, each linked into the ordering table) are written the same
 way across chunks, so a parked function's tail can be copied from a
-matched one with the same packet. chunk_22's `SceneDrawButtons` (17 aligned)
+matched one with the same packet. chunk_22's `Scene::DrawButtons` (17 aligned)
 matched with chunk_44's `HudFeedDraw`'s mode packet: the pointer copied
 from the global, its tag, step and word, the global stored, the link
 through the pointer, the step in a `do { } while (0)`. Grep the packet's
@@ -10312,7 +10312,7 @@ tail or block rather than a whole twin.
 
 How high a real twin scores: chunk_20's `WidgetListFocusPrev` against chunk_19's
 `WidgetListFocusNext` (the mirror that matched it) is 0.95. The siblings that
-lent a part score low as wholes: chunk_22's `SceneDrawButtons` against
+lent a part score low as wholes: chunk_22's `Scene::DrawButtons` against
 chunk_44's packet tail is 0.32, chunk_53's `ModelSetMatrix` against chunk_38's
 `VecSub` is 0.22. Group 3aj ranked every parked function of chunks 15 to 56
 (40 instructions or more) against every matched one of both executables,
