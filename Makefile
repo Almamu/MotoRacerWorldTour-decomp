@@ -9,6 +9,8 @@
 #                 match, and compare that (needs tools/fetch_psyq.sh first)
 #   make shift    link again with padding early in .text, .data and .bss and
 #                 report every address that didn't move (tools/shift_test.py)
+#   make debug    the same build with line numbers in the ELFs (-g; the
+#                 executables are the same bytes)
 #   make check    the formatting (tools/format.py --check), then a build from
 #                 clean (its warnings are errors) and the comparison
 #   make disc     build the disc image with the executables built here, the rest
@@ -32,6 +34,7 @@ CROSS    ?= $(shell command -v mipsel-unknown-linux-gnu-as >/dev/null && echo mi
 AS       := $(CROSS)as
 LD       := $(CROSS)ld
 OBJCOPY  := $(CROSS)objcopy
+NM       := $(CROSS)nm
 PYTHON   := python3
 MASPSX   := $(PYTHON) tools/maspsx_plus.py
 SPLAT    := $(PYTHON) -m splat split
@@ -403,7 +406,8 @@ langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.
-CC1FLAGS    := -O2 -quiet $(WARNFLAGS)
+# DEBUGFLAGS: -g with make debug, which changes no byte of the executables.
+CC1FLAGS    := -O2 -quiet $(WARNFLAGS) $(DEBUGFLAGS)
 CXXFLAGS    := -fno-exceptions -fno-rtti
 CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(patsubst %,-I %,$(wildcard lib/*/include))
 ifeq ($(NON_MATCHING),1)
@@ -444,6 +448,7 @@ sces_SPLIT    := asm/sces.stamp
 define target_vars
 $(1)_ELF      := $(BUILD)/$(1).elf
 $(1)_BIN      := $(BUILD)/$(1).bin
+$(1)_SYM      := $(BUILD)/$(1).sym
 endef
 $(foreach t,$(TARGETS),$(eval $(call target_vars,$(t))))
 
@@ -611,7 +616,7 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 #### Rules ####
 
-.PHONY: setup split build compare objects sdk shift clean
+.PHONY: setup split build compare objects sdk shift debug clean
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
@@ -656,7 +661,16 @@ check:
 	$(MAKE) clean
 	$(MAKE) compare
 
-build: $(foreach t,$(TARGETS),$($(t)_BIN))
+build: $(foreach t,$(TARGETS),$($(t)_BIN) $($(t)_SYM))
+
+# The same build with -g: cc1's line numbers go into the objects and the ELFs
+# (.debug_line, which gdb and addr2line read), and no byte of the
+# executables changes (the comparison checks it). Only line numbers: the
+# types and variables cc1 writes for -g are ECOFF stabs (.def), which as
+# drops for ELF, and -gstabs crashes GCC 2.95.2. Every object is rebuilt
+# (the flags changed), and again by the next plain make.
+debug:
+	$(MAKE) DEBUGFLAGS=-g compare
 
 # Every source file compiled, without linking: what CI checks when it has
 # no copy of the game.
@@ -711,6 +725,15 @@ $(BUILD)/langimg.elf: $(langimg_OBJECTS)
 
 $(BUILD)/sces.elf: $(sces_OBJECTS)
 	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(sces_LDSYMS) -o $@ $(sces_OBJECTS)
+
+# The symbols of each executable, one per line, `<address> <name>` in
+# address order (hex, no 0x): every function and variable the ELF defines,
+# the static ones too, but not ld's absolute symbols (sizes, the --defsyms'
+# lengths). The build is byte for byte the original, so these are the
+# original's addresses: for an emulator's debugger, Ghidra or any tool that
+# reads a symbol list (the ELF and the link map, <target>.map, have them too).
+$(BUILD)/%.sym: $(BUILD)/%.elf
+	LC_ALL=C $(NM) -n --defined-only $< | awk '$$2 !~ /^[aAN]$$/ { print $$1, $$3 }' > $@
 
 # LANGIMG.DAT: the 16-byte header, written from the ELF (it isn't linked),
 # then the image: what ld loads (.text, .rodata, .data, .sdata), in whole

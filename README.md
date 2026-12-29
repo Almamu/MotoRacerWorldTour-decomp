@@ -28,6 +28,26 @@ alone: `make setup`, then `make`. With your copy of the game in `iso/`,
 original ([docs/disc.md](docs/disc.md#building-the-disc)). Almost all of
 the code is still assembly (`tools/chunks.py status` has the numbers).
 
+### Symbols
+
+The build is the original byte for byte, so its symbols are the original's
+addresses, as a map or PDB file would give them for a game built today:
+
+- `build/<target>.sym` (`langimg`, `sces`): `<address> <name>` per line, in
+  address order, every function and variable (`make` writes it). Emulator
+  debuggers, Ghidra's `ImportSymbolsScript.py` and the like load such a list.
+- `build/<target>.elf`: the linked executable with its full symbol table,
+  for objdiff, `nm`, `objdump` or Ghidra's ELF loader.
+- `build/<target>.map`: ld's link map, each object's sections and symbols
+  at their addresses (which source file a function or variable is in).
+- `make debug`: the same build with `-g`, the executables still the same
+  bytes; the ELFs then have line numbers (`addr2line -e
+  build/langimg.elf 0x8006BB70` gives `src/langimg/ease.cpp`'s line 16). Only line
+  numbers: GCC 2.95's types and variables don't survive into ELF.
+
+C++ names are GCC 2.9x's mangled ones (`Init__6Cobjet`; docs/decomp.md,
+"C++ names").
+
 > **Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.** The code
 > is split into chunks of about 8 KB, each a
 > [GitHub issue](https://github.com/Almamu/MotoRacerWorldTour-decomp/issues?q=is%3Aopen%20is%3Aissue%20label%3Adecomp-chunk)

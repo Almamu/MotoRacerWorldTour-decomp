@@ -79,6 +79,10 @@ every step, every function. In short:
   own, `src/<target>/<name>.s` (docs/decomp.md, "Hand-written assembly").
   Sony's (in the libraries' disassembly) is listed in
   `config/<target>/handwritten.txt` with a word on what it is.
+- **Addresses:** the build is the original byte for byte, so a symbol's
+  address in the build is the original's: `build/<target>.sym` (`make`
+  writes it: `<address> <name>` per line), the ELF's symbol table or the
+  link map (`build/<target>.map`) give it (README.md, "Symbols").
 - **Names:** `tools/rename.py TARGET OLD NEW` renames a symbol everywhere,
   `tools/rename.py field FILE STRUCT OLD NEW` a field (docs/decomp.md,
   "Renaming"). C++ functions take their GCC 2.95 mangled names
