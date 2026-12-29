@@ -61,9 +61,9 @@ int Mr3StartIdle(CModuleMr3 *o) {
   for (i = 0; i < 5; b++, i++) {
     if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
         (int)(b->m_flags << 26) >> 27 == 1 &&
-        gRace->m_race->m_10->m_state != 6 &&
-        gRace->m_race->m_10->m_state != 5 && o->m_race->m_clock < -4000 &&
-        !b->m_player.m_on) {
+        gRace->m_race->m_settings->m_discipline != 6 &&
+        gRace->m_race->m_settings->m_discipline != 5 &&
+        o->m_race->m_clock < -4000 && !b->m_player.m_on) {
       b->m_startTrack = 25;
     }
   }
@@ -77,7 +77,7 @@ int Mr3EndMenu(CModuleMr3 *o) {
     if (!gGameDemo) {
       VtEntry *v;
 
-      if (o->m_race->m_00 & 0xA8) {
+      if (o->m_race->m_mode & 0xA8) {
         char buf[32];
         ScenePage *h =
             SceneFindPage(o->m_gameMenu->m_scene, gMr3EndTwoPlayersName);
@@ -165,7 +165,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
         }
         break;
       default:
-        if (o->m_race->m_00 & 0xA8) {
+        if (o->m_race->m_mode & 0xA8) {
           char buf[32];
           ScenePage *h =
               SceneFindPage(o->m_gameMenu->m_scene, gMr3EndTwoPlayersName);
@@ -179,7 +179,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
           run = o->m_race;
           p = Bike36At(run, run->m_humanEntries[0]);
           q = Bike36At(run, run->m_humanEntries[1]);
-          if (run->m_00 == 0x20) {
+          if (run->m_mode == 0x20) {
             IntToStr(buf, p->m_points);
             GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Time1Item, buf);
             IntToStr(buf, q->m_points);
@@ -191,7 +191,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
             GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Time2Item, buf);
           }
           GameMenuOpenMenu(o->m_gameMenu, gMr3EndTwoPlayersName, 2, 0);
-        } else if (o->m_race->m_00 & 0x54) {
+        } else if (o->m_race->m_mode & 0x54) {
           GameMenuOpenMenu(o->m_gameMenu, gMr3EndRestartReplayName, 2, 0);
         } else {
           GameMenuOpenMenu(o->m_gameMenu, gMr3EndRestartName, 2, 0);
@@ -333,7 +333,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     D_800CB3BC = 0;
     D_800CB3C4 = -1;
     D_800CB410 = 0;
-    if (o->m_race->m_00 == 2) {
+    if (o->m_race->m_mode == 2) {
       ReplayPathClearWritten(&gReplayPathPlayedSmall);
     }
     Mr3KeepGhost(o);
@@ -346,7 +346,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       Mr3SetVar(o, gMr3GameModeName, &gRaceVarGameMode, gGameMode);
       Mr3SetVar(o, gMr3PlayingBonusName, &gRaceVarPlayingBonus, gGameBonus);
       Mr3SetVar(o, gMr3NbPlayersName, &gRaceVarNbPlayers,
-                (o->m_race->m_00 & 0xA8) ? 2 : 1);
+                (o->m_race->m_mode & 0xA8) ? 2 : 1);
       Mr3SetVar(o, gMr3PointsRankingName, &gRaceVarPointsRanking, -1);
       Mr3SetVar(o, gMr3BonusName, &gRaceVarBonus, -1);
       gGameFlagIndex = -1;
@@ -376,14 +376,14 @@ void Mr3RaceReset(CModuleMr3 *o) {
     }
     l = &o->m_gameMenu->m_keys;
     GameMenuKeysInit(l);
-    if (!(o->m_race->m_00 & 0xA8) && !o->m_replaying) {
+    if (!(o->m_race->m_mode & 0xA8) && !o->m_replaying) {
       GameMenuKeysAdd(
           l, 2, SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreResultsName), 0,
           20000, 14, 0, 1, 1);
       GameMenuKeysAdd(l, 1,
                       SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreEmptyName),
                       0, 5000, -1, 1, 0, 1);
-      if (InRace36(o->m_race) >= 2 || (o->m_race->m_00 & 0x102)) {
+      if (InRace36(o->m_race) >= 2 || (o->m_race->m_mode & 0x102)) {
         GameMenuKeysAdd(
             l, 3, SceneFindPage(o->m_gameMenu->m_scene, gMr3ScoreEndRaceName),
             0, 20000, 15, 0, 1, 1);
@@ -408,7 +408,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         D_800CB3A0 = a.m_byClass[k3];
       } else {
         int a[2];
-        int k = o->m_race->m_10->m_state;
+        int k = o->m_race->m_settings->m_discipline;
         // A workaround: x pinned to $v0. Set first in both arms (the original
         // takes them into the branches' delay slots) it lives one insn longer
         // than y, and y takes $v0 (2 aligned; set second in the else arm, the
@@ -517,8 +517,8 @@ void Mr3RaceReset(CModuleMr3 *o) {
     o->m_gameMenu->m_captionShown = -1;
     TimerReset(&gTimer);
     o->m_race->m_timeLimit =
-        o->m_race->m_10->m_timeLimits[gGameDifficulty] * 1000;
-    if (o->m_race->m_00 & 0x54) {
+        o->m_race->m_settings->m_timeLimits[gGameDifficulty] * 1000;
+    if (o->m_race->m_mode & 0x54) {
       if (o->m_replaying) {
         ReplayInputRewind(o->m_replayInput);
       } else {
@@ -681,7 +681,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       TrafficReset((Traffic *)o->m_traffic, o->m_race);
     }
     Mr3RestartSounds(o);
-    if (o->m_race->m_00 & 0x30) {
+    if (o->m_race->m_mode & 0x30) {
       Race *r = o->m_race;
       // The first entry set in the loop's init: at its declaration, its add
       // comes before the counter's clear
@@ -881,7 +881,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     MotoAiReset((MotoAi *)s, o);
   }
   Mr3PlaceBike(o, n);
-  if (!(o->m_race->m_00 & 0x3C)) {
+  if (!(o->m_race->m_mode & 0x3C)) {
     RaceEntryFindSection(o, b);
     b->m_pointsRun = -0x7FFF;
     b->m_toLine = 0;
@@ -960,7 +960,7 @@ void Mr3KeepGhost(CModuleMr3 *o) {
   RaceEntry *b;
   int k;
 
-  if (r->m_00 & 0x102) {
+  if (r->m_mode & 0x102) {
     b = 0;
     if (r->m_humanEntries[0] >= 0) {
       b = &r->m_entries[r->m_humanEntries[0]];
@@ -989,7 +989,7 @@ void Mr3ShowGhost(CModuleMr3 *o) {
   int i;
   RaceEntry *b;
 
-  if (o->m_race->m_00 & 0x102) {
+  if (o->m_race->m_mode & 0x102) {
     if (gReplayPathPlayedSmall) {
       for (i = 0; i < 1; i++) {
         b = Bike37At(o->m_race, o->m_race->m_kind3Entries[i]);
@@ -1057,7 +1057,7 @@ void Mr3ShowPlace(CModuleMr3 *o, u32 i, int k) {
         o->m_hudScreen[k]);
     o->m_picTo.vz =
         (o->m_picTo.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))) >> 12;
-    if (o->m_race->m_00 == 2) {
+    if (o->m_race->m_mode == 2) {
       o->m_picTo.vx = t->m_innerW >> 3;
     } else {
       o->m_picTo.vx = (t->m_innerW - o->m_picTo.vz) >> 1;

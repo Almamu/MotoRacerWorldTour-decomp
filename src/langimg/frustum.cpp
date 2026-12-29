@@ -1720,12 +1720,12 @@ void TrackReset(Track *t, CModuleMr3 *w) {
     }
   }
   t->m_ringFirst = 0;
-  t->m_78 = 0;
+  t->m_groupBehind = 0;
   t->m_playerPlace = 7;
-  t->m_80 = -1;
-  t->m_88 = 0;
-  t->m_84 = -1;
-  t->m_180 = 0x12345678;
+  t->m_rivalGroup = -1;
+  t->m_finalStretch = 0;
+  t->m_lastRivalGroup = -1;
+  t->m_magic = 0x12345678;
 }
 
 /* The race state's frame: the entries stepped, the places sorted, and the
@@ -1739,7 +1739,7 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
   }
   TrackLinkRing(t, w);
   e = w->m_race->m_entries;
-  t->m_80 = -1;
+  t->m_rivalGroup = -1;
   for (i = 0; i < 5; i++, e++) {
     int on = e->m_bits.m_racing;
 
@@ -1931,21 +1931,21 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
             MotoAi *ox = (MotoAi *)o->m_bike;
             int kk = ox->m_group;
 
-            if (t->m_78 != kk) {
+            if (t->m_groupBehind != kk) {
               if (abs(TrackGap(t, p, &ox->m_racePos)) < t->m_rivalRange &&
-                  t->m_84 != kk) {
-                t->m_80 = kk;
-                t->m_84 = kk;
+                  t->m_lastRivalGroup != kk) {
+                t->m_rivalGroup = kk;
+                t->m_lastRivalGroup = kk;
               }
             } else {
-              t->m_84 = -1;
+              t->m_lastRivalGroup = -1;
             }
           }
           if (e->m_lap != -1) {
-            t->m_88 = 0;
+            t->m_finalStretch = 0;
             if ((u32)e->m_lap >= (u32)(r->m_laps - 1) &&
                 e->m_lapProgress > 0xE66666) {
-              t->m_88 = 1;
+              t->m_finalStretch = 1;
             }
           }
         }
@@ -2191,13 +2191,13 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
 void TrackGroupBehind(Track *t, RaceEntry *e) {
   RaceEntry *x;
 
-  t->m_78 = 0;
+  t->m_groupBehind = 0;
   for (x = e->m_bike->m_racePos.m_behind; x;
        x = x->m_bike->m_racePos.m_behind) {
     int k = x->m_bits.m_kind;
 
-    if (k == 2 && t->m_78 < ((MotoAi *)x->m_bike)->m_group) {
-      t->m_78 = ((MotoAi *)x->m_bike)->m_group;
+    if (k == 2 && t->m_groupBehind < ((MotoAi *)x->m_bike)->m_group) {
+      t->m_groupBehind = ((MotoAi *)x->m_bike)->m_group;
     }
   }
 }
@@ -2467,7 +2467,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
     m = r->m_farMax;
     if (gRace->m_replaying) {
       v = CLAMP05(v, m / 2, m + m / 2);
-    } else if (gRace->m_race->m_00 == 0x80) {
+    } else if (gRace->m_race->m_mode == 0x80) {
       if (!gSettingsSplitMode) {
         v = CLAMP05(v, m / 3, m * 3 / 4);
       } else {
@@ -2678,7 +2678,7 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
       (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
   VecSet(&t, 0, 0, -r->m_apexDist << 12);
   w = s = r->m_eyeHalfWidth * 4096;
-  if (gRace && !(gRace->m_race->m_00 & 0xA8) && gGameTrack != 0x10 &&
+  if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameTrack != 0x10 &&
       gGameTrack != 8) {
     w = s + (s >> 1);
   }

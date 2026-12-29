@@ -105,7 +105,7 @@ void Mr3DrawPoints(CModuleMr3 *o, int a, RaceEntry *l) {
   short h[4];
   char buf[16];
 
-  if (!a || !(o->m_race->m_00 & 0xA8) || !gSettingsSplitMode) {
+  if (!a || !(o->m_race->m_mode & 0xA8) || !gSettingsSplitMode) {
     x = scr->m_left;
     y = scr->m_top;
     m = 0;
@@ -616,7 +616,7 @@ extern int D_800CB374;
  * (Mr3BikesFrame), their paths, the HUD's lines and the cameras, the
  * countdown's sounds, the views. */
 int Mr3Frame(CModuleMr3 *o) {
-  int two = (o->m_race->m_00 & 0xA8) != 0;
+  int two = (o->m_race->m_mode & 0xA8) != 0;
   int ran = 0;
   int a, v;
 
@@ -690,7 +690,7 @@ int Mr3Frame(CModuleMr3 *o) {
             }
           }
         }
-        if (o->m_race->m_00 == 2) {
+        if (o->m_race->m_mode == 2) {
           Mr3ScriptUpdate(o->m_script, o);
         }
         AnimListUpdate((AnimList *)o->m_animList, gTimerGameTime);
@@ -799,7 +799,7 @@ void Mr3CountEntries(CModuleMr3 *o) {
   int m;
   int one;
 
-  o->m_318 = r->m_00;
+  o->m_318 = r->m_mode;
   o->m_31C = r->m_kind;
   o->m_320 = r->m_laps;
   n = 0;
@@ -821,7 +821,7 @@ void Mr3CountEntries(CModuleMr3 *o) {
     }
   } while (p-- != e2);
   o->m_playersRacing = m;
-  o->m_screens = (o->m_race->m_00 & 0xA8) ? 2 : 1;
+  o->m_screens = (o->m_race->m_mode & 0xA8) ? 2 : 1;
 }
 
 int Mr3FrameBegin(CModuleMr3 *o) {
@@ -850,7 +850,7 @@ int Mr3FrameBegin(CModuleMr3 *o) {
   // for the first
   ((int *)o->m_playerFlags)[1] = (((int *)o->m_playerFlags)[1] & ~1) | 0x3FE;
   ((int *)o->m_playerFlags)[0] |= 0x3FF;
-  if ((o->m_race->m_00 & 0xA8) && (o->m_steps->m_clockOn) &&
+  if ((o->m_race->m_mode & 0xA8) && (o->m_steps->m_clockOn) &&
       o->m_race->m_kind != 1) {
     D_800D49F0 |= 0x10;
   } else {

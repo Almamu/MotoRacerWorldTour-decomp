@@ -410,7 +410,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
   o->m_target = 0;
   o->m_driveFlags = 0;
   {
-    int k = o->m_entry->m_info->m_3EC;
+    int k = o->m_entry->m_info->m_category;
 
     if (k > 0) {
       if (k < 5) {
@@ -425,7 +425,7 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
 void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   int f, h, top;
 
-  if (b->m_info->m_3EC == 5) {
+  if (b->m_info->m_category == 5) {
     o->m_334 = 700;
   } else {
     o->m_334 = 350;
@@ -476,7 +476,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   gAiPressMax = MULSHIFT(g->m_track->m_aiPressMax, f, 12);
   gAiPressMin = MULSHIFT(g->m_track->m_aiPressMin, f, 12);
   D_800CB464 = MULSHIFT(g->m_track->m_170, f, 12);
-  switch (o->m_entry->m_info->m_3EC) {
+  switch (o->m_entry->m_info->m_category) {
   case 1:
     D_800CB46C = 1500;
     D_800CB470 = 800;
@@ -509,7 +509,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     break;
   }
   {
-    int r = g->m_race->m_10->m_state;
+    int r = g->m_race->m_settings->m_discipline;
 
     o->m_settings = k;
     o->m_raceState = r;
@@ -517,7 +517,7 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
 }
 
 int MotoAiLineSpeed(MotoAi *o, int i, int j, int k, int s, int max, Track *t) {
-  int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E
+  int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_height
           << 11;
   int b = o->m_lineBase;
   int r;
@@ -555,11 +555,11 @@ void MotoAiSlope(MotoAi *o, int *out, Track *t) {
   if (out) {
     int i = o->m_racePos.m_pt1;
     int h0 =
-        t->m_lists[o->m_racePos.m_sec1].m_lines[o->m_racePos.m_lane][i].m_0E
+        t->m_lists[o->m_racePos.m_sec1].m_lines[o->m_racePos.m_lane][i].m_height
         << 11;
     int h1 = t->m_lists[o->m_racePos.m_sec2]
                  .m_lines[o->m_racePos.m_lane][o->m_racePos.m_pt2]
-                 .m_0E
+                 .m_height
              << 11;
     Vector3 p, q, d;
     int k;
@@ -878,8 +878,8 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
           TrackLine *r1 = &t->m_lists[m->m_racePos.m_sec1]
                                .m_lines[lane][m->m_racePos.m_pt1];
           TrackLine *r2 = &t->m_lists[m->m_racePos.m_sec2].m_lines[lane][p2];
-          int f1 = r1->m_0F;
-          int f2 = r2->m_0F;
+          int f1 = r1->m_flags;
+          int f2 = r2->m_flags;
 
           if (m->m_jump) {
             if (f2 & 0x80) {
@@ -897,8 +897,8 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
             // The bound worked on in place in one local, as the original keeps
             // it in r2's $a1; the * 3200 written as GCC splits it (* 25, << 7),
             // so the shift's result lands there too
-            int lim = r2->m_0E;
-            int e1 = r1->m_0E;
+            int lim = r2->m_height;
+            int e1 = r1->m_height;
 
             lim -= e1;
             lim <<= 11;
@@ -943,11 +943,11 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
           // stepped pt in place; OPAQUE instead keeps the copy out of the slots
           register int q asm("$4") = pt;
 
-          if (!(secs[s].m_lines[lane][pt].m_0F & 0x80)) {
+          if (!(secs[s].m_lines[lane][pt].m_flags & 0x80)) {
             do {
               Next42q(t->m_lists, &s, &pt, q);
               q = pt;
-            } while (!(t->m_lists[s].m_lines[lane][pt].m_0F & 0x80));
+            } while (!(t->m_lists[s].m_lines[lane][pt].m_flags & 0x80));
           }
         }
         sn = s;
@@ -1984,7 +1984,7 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
 
   do {
     if (m->m_racePos.m_place != -1) {
-      if (c->m_88) {
+      if (c->m_finalStretch) {
         m->m_behaviour = 4;
         m->m_target = 0;
       } else if (m->m_behaviour == 6) {
@@ -2031,8 +2031,8 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           m->m_target = 0;
           if (m->m_racePos.m_place < c->m_playerPlace ||
               c->m_playerPlace == -1) {
-            if ((c->m_78 + 1 == m->m_group ||
-                 (c->m_78 == 0 && m->m_group == 0)) &&
+            if ((c->m_groupBehind + 1 == m->m_group ||
+                 (c->m_groupBehind == 0 && m->m_group == 0)) &&
                 m->m_racePos.m_groupRank == c->m_groupSize[m->m_group] - 1 &&
                 gAiBreakGap <
                     TrackGap(c, &lead->m_racePos,
@@ -2056,7 +2056,7 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
                   ->m_entry);
         }
         {
-          int k = c->m_80;
+          int k = c->m_rivalGroup;
 
           if (k == m->m_group) {
             int i = m->m_racePos.m_groupRank;
@@ -2154,19 +2154,19 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
     if (m->m_bodyColl->m_face) {
       m->m_surface = m->m_bodyColl->m_face->m_surface;
     }
-    if (h->m_state == 3) {
+    if (h->m_discipline == 3) {
       u32 k = m->m_surface;
 
       if (k && k != 4 && k != 6 && k != 7) {
         m->m_driveFlags |= 0x401;
       }
-    } else if (h->m_state == 1) {
+    } else if (h->m_discipline == 1) {
       u32 k = m->m_surface;
 
       if (k && k != 6 && k != 7) {
         m->m_driveFlags |= 1;
       }
-    } else if (h->m_state == 2) {
+    } else if (h->m_discipline == 2) {
       u32 k = m->m_surface;
 
       if (k >= 2 && k != 6 && k != 7 && k != 4) {
@@ -2225,7 +2225,7 @@ void MotoAiPickLane(MotoAi *m, Track *c) {
         // the two (the original's lane in $a2, the table and the scaled lane in
         // $a0).
         register int p asm("$3") = n->m_racePos.m_pt1;
-        int bits = c->m_lists[n->m_racePos.m_sec1].m_lines[j][p].m_0F;
+        int bits = c->m_lists[n->m_racePos.m_sec1].m_lines[j][p].m_flags;
         KEEP_LIVE(j);
         bits &= 0x3F;
 
@@ -2578,7 +2578,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
 int MotoAiAtStop(MotoAi *m, Track *t) {
   return t->m_lists[m->m_racePos.m_sec1]
              .m_lines[m->m_racePos.m_lane][m->m_racePos.m_pt1]
-             .m_0F != 0;
+             .m_flags != 0;
 }
 
 /* Was chunk_44's head (docs/matching/issue-45-langimg-chunk44.md). */

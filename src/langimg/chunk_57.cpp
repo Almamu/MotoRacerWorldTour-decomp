@@ -941,8 +941,8 @@ void DashboardShow(int x, int y) {
   RaceEntry *s = (RaceEntry *)w[1];
 
   if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
-      (!s->m_cockpitView || gRace->m_race->m_10->m_state == 1 ||
-       gRace->m_race->m_10->m_state == 2)) {
+      (!s->m_cockpitView || gRace->m_race->m_settings->m_discipline == 1 ||
+       gRace->m_race->m_settings->m_discipline == 2)) {
     int k, a, f, on;
     RaceEntry *r;
     CobjetMotoHumain *b;
@@ -991,10 +991,10 @@ void DashboardShow(int x, int y) {
       gDashboardGear = gear;
       gDashboardShift = 0;
     }
-    if (gRace->m_race->m_10->m_state != 5) {
+    if (gRace->m_race->m_settings->m_discipline != 5) {
       on = 0;
-      if (gRace->m_race->m_10->m_state != 6 &&
-          (!(gRace->m_race->m_00 & 0xA8) || gSettingsSplitMode == 1)) {
+      if (gRace->m_race->m_settings->m_discipline != 6 &&
+          (!(gRace->m_race->m_mode & 0xA8) || gSettingsSplitMode == 1)) {
         on = 1;
       }
       DashboardDraw((Dashboard *)&gDashboardSmall, on);

@@ -71,7 +71,7 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
     // base into the stores' offsets.
     RaceSplit *q = (RaceSplit *)(j * 8 + (int)o->m_race);
 
-    q = ((Race *)q)->m_1A8[n];
+    q = ((Race *)q)->m_splits[n];
     q->m_time = -1;
     q->m_lap = 0;
   }
@@ -85,7 +85,7 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
 void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
   TrackSections *t = &o->m_race->m_sections;
 
-  if (o->m_race->m_00 == 2) {
+  if (o->m_race->m_mode == 2) {
     RaceEntry *c;
 
     Mr3KeepGhost(o);
@@ -135,7 +135,7 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
  * take $t2 and $t1. */
 void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
   Mr3Pair *gp;
-  RaceSplit *e = &o->m_race->m_1A8[k][g];
+  RaceSplit *e = &o->m_race->m_splits[k][g];
   u32 now = b->m_time;
   int lap, who, other;
   u32 dt;
@@ -150,7 +150,7 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
     if (who != -1) {
       if (o->m_race->m_placeOf[k] > 0) {
         int j = o->m_race->m_byPlace[o->m_race->m_placeOf[k] - 1];
-        RaceSplit *q = &o->m_race->m_1A8[j][g];
+        RaceSplit *q = &o->m_race->m_splits[j][g];
         u32 t = q->m_time;
 
         if (t != (u32)-1 && q->m_lap == lap) {
@@ -178,7 +178,7 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
       int w = Bike35At(o->m_race, j)->m_index;
 
       if (w != -1) {
-        RaceSplit *q = &o->m_race->m_1A8[j][g];
+        RaceSplit *q = &o->m_race->m_splits[j][g];
         u32 t = q->m_time;
 
         if (t != (u32)-1 && q->m_lap == lap) {
@@ -221,7 +221,8 @@ void Mr3EntryGateTime(CModuleMr3 *o, int k, RaceEntry *b, int g, int f) {
       } else {
         int x = 0;
 
-        if ((u32)(o->m_race->m_10->m_state - 1) < 3 && gGameTrack != 14) {
+        if ((u32)(o->m_race->m_settings->m_discipline - 1) < 3 &&
+            gGameTrack != 14) {
           x = gGameTrack != 15;
         }
         GameMenuShowCaption(o->m_gameMenu, "Replay_DifPilot", 5000, 1, (int)gp,
@@ -246,14 +247,14 @@ int Mr3RaceStart(CModuleMr3 *o) {
       RaceEntrySetMode(b, 2);
       b->m_time = 0;
       b->m_lap = -1;
-      if (o->m_race->m_10->m_gridLap || (o->m_race->m_00 & 0x3C)) {
+      if (o->m_race->m_settings->m_gridLap || (o->m_race->m_mode & 0x3C)) {
         b->m_lap = 0;
       }
       for (j = 0; j < 8; j++) {
         o->m_race->m_lapTimes[i][j] = (u32)-1;
       }
       for (j = 0; j < 8; j++) {
-        PairClear35(&o->m_race->m_1A8[i][j]);
+        PairClear35(&o->m_race->m_splits[i][j]);
       }
     }
   }
@@ -265,7 +266,7 @@ int Mr3RaceStart(CModuleMr3 *o) {
   }
   o->m_race->m_hudRedraw = 1;
   o->m_steps->m_17 = 1;
-  if (o->m_race->m_00 & 0x102) {
+  if (o->m_race->m_mode & 0x102) {
     ReplayPathRewind((ReplayPath *)&gReplayPathPlayedSmall);
     ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
   }
@@ -570,7 +571,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
       pos = &m->m_rearPos;
       vel = &m->m_lastRearPos;
       if (m->m_braking && (f & 2)) {
-        switch (o->m_race->m_10->m_state) {
+        switch (o->m_race->m_settings->m_discipline) {
         case 1:
         case 2:
         case 6:
@@ -671,7 +672,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
         }
         VecCopyL35(&h, &k);
         VecRotate(mat, &h, &h);
-        switch (o->m_race->m_10->m_state) {
+        switch (o->m_race->m_settings->m_discipline) {
         case 1:
         case 2:
         case 6:
@@ -731,7 +732,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
       }
     }
   }
-  if (!(o->m_race->m_00 & 0x3D)) {
+  if (!(o->m_race->m_mode & 0x3D)) {
     Mr3UpdatePlaces(o);
   }
   SPAD_STACK(0x1F8003F8);
@@ -752,7 +753,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
   {
     Race *r = o->m_race;
 
-    if (!(r->m_00 & 0x3C)) {
+    if (!(r->m_mode & 0x3C)) {
       {
         int i;
         RaceEntry *b;
@@ -787,7 +788,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
   {
     Race *r = o->m_race;
 
-    if (!(r->m_00 & 0x3C)) {
+    if (!(r->m_mode & 0x3C)) {
       {
         int i;
         RaceEntry *b;
@@ -918,7 +919,7 @@ int Mr3AiFrame(CModuleMr3 *o) {
           }
         }
       }
-      MotoAiBehave(m, b, o, o->m_race->m_10, c);
+      MotoAiBehave(m, b, o, o->m_race->m_settings, c);
       st = o->m_race->m_kind;
       if (st == 5 || st == 7 || st == 3 || st == 4) {
         v = 0xFF;
@@ -957,7 +958,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
   int on = 0;
 
   if (!o->m_replaying) {
-    if (o->m_race->m_00 & 0x54) {
+    if (o->m_race->m_mode & 0x54) {
       on = 1;
     }
   } else {
@@ -988,7 +989,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
         if (D_800CB3C4 != on) {
           int f = 0;
 
-          if ((u32)(r->m_10->m_state - 1) < 3 && gGameTrack != 14) {
+          if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameTrack != 14) {
             f = gGameTrack != 15;
           }
           GameMenuShowCaption(o->m_gameMenu, "Replay_Pilote", 3000, 0, on, 0,

@@ -193,7 +193,7 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
       g->m_race->m_topSpeedTime[i] = b->m_topSpeed;
     }
     g->m_race->m_topSpeedShown[i] = -1;
-    if (g->m_race->m_00 & 0xA8) {
+    if (g->m_race->m_mode & 0xA8) {
       char buf[2];
 
       buf[0] = k + '1';
@@ -271,8 +271,8 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     p->m_height = 0x1AE1;
     b->m_cockpitView = m;
     b->m_eyeView = 0;
-    if (VIEW29(b) && *VIEW29(b) && g->m_race->m_10->m_state != 5 &&
-        g->m_race->m_10->m_state != 6) {
+    if (VIEW29(b) && *VIEW29(b) && g->m_race->m_settings->m_discipline != 5 &&
+        g->m_race->m_settings->m_discipline != 6) {
       CockpitResetPose((Cockpit *)VIEW29(b), b);
       break;
     }
@@ -281,7 +281,7 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     p->m_height = 0x1AE1;
     b->m_eyeView = 1;
     b->m_cockpitView = 0;
-    if ((u32)(g->m_race->m_10->m_state - 5) >= 2) {
+    if ((u32)(g->m_race->m_settings->m_discipline - 5) >= 2) {
       break;
     }
     p->m_viewKind = 5;
@@ -324,7 +324,7 @@ void Mr3CameraDefaults(CModuleMr3 *g, int i) {
 
   CameraDefaults(p);
   Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
-  Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
+  Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_settings + 0x55C), 0, 0);
 }
 
 void Mr3CamerasUpdate(CModuleMr3 *g) {
@@ -385,13 +385,13 @@ int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
       (g->m_race->m_kind == 1 || (c->m_04 & 0x200))) {
     g->m_camMode[0] = 3;
   } else if (i == 0 && (g->m_replaying ||
-                        ((D_800CB3BC || x) && !(g->m_race->m_00 & 0xA8) &&
-                         g->m_race->m_00 != 2))) {
+                        ((D_800CB3BC || x) && !(g->m_race->m_mode & 0xA8) &&
+                         g->m_race->m_mode != 2))) {
     g->m_camMode[i] = 5;
   } else {
     // A workaround (the permuter): the last test in a do/while (0)
     do {
-      if ((g->m_race->m_00 & 0xA8) || i == 0) {
+      if ((g->m_race->m_mode & 0xA8) || i == 0) {
         Mr3CameraModeFromBike(g, i, b);
       } else {
         r = 0;
@@ -989,7 +989,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swingState = 5;
       }
       r = 0;
-      if (gRace->m_race->m_10->m_state == 5) {
+      if (gRace->m_race->m_settings->m_discipline == 5) {
         r = o->m_replaying != 0;
       }
       if (r) {
@@ -1119,8 +1119,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swingState = 0;
         EaseReset(&c->m_swing, 0);
         o->m_camCut[i] = 1;
-        if (!bk->m_playerIndex && gGameTrack == 3 && (o->m_race->m_00 & 0xA8) &&
-            !gSettingsSplitMode) {
+        if (!bk->m_playerIndex && gGameTrack == 3 &&
+            (o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
           c->m_chase.vy += 0x1333;
         }
         if (gGameMode == 8) {
@@ -1152,7 +1152,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         prev = *p110;
         p104 = &c->m_chase;
 
-        if (o->m_race->m_00 & 0xA8) {
+        if (o->m_race->m_mode & 0xA8) {
           f = !gSettingsSplitMode;
         }
         // k = 50 in its own arm, not set ahead: each arm a block of its own
@@ -1295,14 +1295,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_00 & 0xA8) && !gSettingsSplitMode) {
+          if ((o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
             }
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_00 & 0xA8) && !gSettingsSplitMode) {
+        } else if ((o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
           }
@@ -1670,7 +1670,7 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
     int far, fog;
 
     VecCopyL30(&c->m_lastPos, &c->m_pos);
-    fog = (o->m_race->m_10
+    fog = (o->m_race->m_settings
                ->m_viewFov[DisplayTableGetDisplay(&gDisplayTable, o->m_display)
                                ->m_screens.m_layout]
            << 12) /

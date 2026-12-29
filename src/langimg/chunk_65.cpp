@@ -605,7 +605,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     int h;
 
     *(int *)(p + 4) =
-        *(u32 *)gRace->m_race->m_10->m_bgColour; // the screen's colour
+        *(u32 *)gRace->m_race->m_settings->m_bgColour; // the screen's colour
     s = gScreen;
     {
       int t = s->w;
@@ -1836,8 +1836,8 @@ void WorldDraw(void) {
   g->m_splitLength = gRndSplitLength;
   g->m_frontScale = *(u16 *)&sc->m_lens.m_yScaleSq;
   r = gRace->m_race;
-  if (!(r->m_00 & 0xA8)) {
-    if (r->m_10->m_state == 5) {
+  if (!(r->m_mode & 0xA8)) {
+    if (r->m_settings->m_discipline == 5) {
       g->m_subdivLeft = 5;
     } else {
       int v = gRace->m_camMode[0];

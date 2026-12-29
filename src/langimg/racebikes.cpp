@@ -101,9 +101,9 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
     // The slot through a copy: with k itself cleared the mode took $a0, not $v1
     int slot = k;
 
-    if (o->m_race->m_00 == 8 || o->m_race->m_00 == 4 ||
-        o->m_race->m_00 == 0x20 || o->m_race->m_00 == 0x10 || gGameMode == 1 ||
-        gGameMode == 3) {
+    if (o->m_race->m_mode == 8 || o->m_race->m_mode == 4 ||
+        o->m_race->m_mode == 0x20 || o->m_race->m_mode == 0x10 ||
+        gGameMode == 1 || gGameMode == 3) {
       slot = 0;
     }
     s->m_motor = &o->m_motors[slot];
@@ -197,7 +197,7 @@ int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
   if (!o->m_replayInput) {
     return 0;
   }
-  if (!(o->m_race->m_00 & 0x54) || o->m_replaying) {
+  if (!(o->m_race->m_mode & 0x54) || o->m_replaying) {
     return 1;
   }
   i = 0;
@@ -246,7 +246,7 @@ int Mr3ReplayRecord(CModuleMr3 *o) {
   if (!o->m_replayInput) {
     return 0;
   }
-  if (!(o->m_race->m_00 & 0x54)) {
+  if (!(o->m_race->m_mode & 0x54)) {
     return 0;
   }
   if (o->m_replaying) {
@@ -368,11 +368,11 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
     o->m_race->m_replayFlags &= ~4;
     r = o->m_race;
-    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_00 & 0x102) &&
+    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
         r = o->m_race;
-        if (r->m_00 != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
+        if (r->m_mode != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
           MATRIX mt;
@@ -418,7 +418,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
   } else if (kind == one) {
     CobjetMotoHumain *m;
 
-    if (o->m_race->m_10->m_state == 5) {
+    if (o->m_race->m_settings->m_discipline == 5) {
       RaceEntryRespawn(b);
     }
     m = BIKE38(b);
@@ -540,7 +540,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
-          if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_lap >= 0)) {
+          if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
             if (!ReplayPathHasRoom((ReplayPath *)&gReplayPathRecordedSmall)) {
               ReplayPathRecord((ReplayPath *)&gReplayPathRecordedSmall,
                                gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
@@ -1661,7 +1661,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
               D_800CB410 = f;
             }
             f = 0;
-          } else if (o->m_race->m_00 & 0xA8) {
+          } else if (o->m_race->m_mode & 0xA8) {
             GameMenuOpenMenu(o->m_gameMenu, "PauseTwoPlayers", 3, 0);
             GameMenuClearKeys(o->m_gameMenu, 2);
           } else {
@@ -1963,7 +1963,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
       if (o->m_crashing) {
         o->m_curPose = (Pose *)(p + 0x1C);
       } else {
-        int k = o->m_info->m_3EC;
+        int k = o->m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
           RiderAnimFromInput(RIDER38(o), o, (Pose *)p);
@@ -1980,7 +1980,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     int free = !d->m_far;
 
     if (free) {
-      int k = o->m_info->m_3EC;
+      int k = o->m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
         RiderAnimHold(RIDER38(o), o, (Pose *)p);
@@ -2479,8 +2479,8 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall) ||
           b->m_flagBytes[1] == kind) {
         r = p->m_race;
-        if ((r->m_00 & 0x100) ||
-            (r->m_00 == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
+        if ((r->m_mode & 0x100) ||
+            (r->m_mode == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }
@@ -2503,7 +2503,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
     VecRotateGte(&d, (Vector3 *)out.t);
     VecMulFix((Vector3 *)out.t, 0x100);
     if (Kind40(b) == 1) {
-      if (p->m_race->m_00 & 0xA8) {
+      if (p->m_race->m_mode & 0xA8) {
         mode = 2;
       } else {
         mode = 3;
@@ -2735,7 +2735,7 @@ void RaceEntryCrashEnd(RaceEntry *b) {
     CModuleMr3 *g = gRace;
 
     ok = 0;
-    if (g->m_race->m_10->m_state == 5) {
+    if (g->m_race->m_settings->m_discipline == 5) {
       VecCopyL40(&m->m_pos, &b->m_startPos);
       *(SVECTOR *)&b->m_bike->m_rx = b->m_startAngles;
       if (!b->m_checkpoint) {
@@ -2884,7 +2884,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   t = VecDotShift(q, &f, 12);
   hit2 = 0;
   dv = s - t;
-  if ((u32)(b->m_info->m_3EC - 5) < 2) {
+  if ((u32)(b->m_info->m_category - 5) < 2) {
     if (dv > 0x8000 && dv > s / 4) {
       hit = 1;
     } else if (dv < -0x8000 && dv < -s / 4) {
@@ -2906,7 +2906,8 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   s -= dv;
   t += dv;
   k = 0xAAA;
-  if (gRace->m_race->m_10->m_state == 3 || gRace->m_race->m_10->m_state == 7) {
+  if (gRace->m_race->m_settings->m_discipline == 3 ||
+      gRace->m_race->m_settings->m_discipline == 7) {
     k = 0xE00;
   }
   if (dv > 0 && !hit) {

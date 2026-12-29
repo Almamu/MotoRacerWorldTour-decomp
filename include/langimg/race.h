@@ -88,8 +88,8 @@ struct RaceInfo {
   u8 m_104[0x10];
   int m_parts[2]; // 0x114: the bikes' parts, by detail (Mr3SetObjectLods)
   u8 m_11C[0x2D0];
-  int m_3EC; // the race's category: 1-4 the motor's kind 1 (MotoAiReset), 5-6
-             // kind 0, where the rider does tricks (RaceEntryAnimate)
+  int m_category; // the race's category: 1-4 the motor's kind 1 (MotoAiReset),
+                  // 5-6 kind 0, where the rider does tricks (RaceEntryAnimate)
 };
 
 struct RaceEntry {
@@ -223,7 +223,8 @@ struct TrackPathPoint {
   int m_x, m_z; // where it is
   u16 m_angle;  // the track's direction (0x1000 a turn): ahead is (sin, cos)
   short m_halfWidth; // half the track's width there, in 64ths
-  short m_0C;        // chunk_31 reads it
+  short m_step; // the distance to the next point, in 4ths (RaceSortPlaces: how
+                // far past it)
   u8 m_0E[2];
   u32 m_cams; // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28
               // odd (0x3F none)
@@ -247,7 +248,7 @@ struct TrackSection {
   struct TrackSectionLink {
     struct TrackSectionLink *m_next; // the next
     struct TrackSection *m_section;
-  } m_58, m_60; // the sections ahead, behind
+  } m_ahead, m_behind; // the sections ahead, behind
 };
 // A point of a section: where a gate is (4 bytes)
 struct TrackPoint {
@@ -264,7 +265,9 @@ struct TrackSections {
   // and where it starts (RaceEntryLapProgress; 0x1000000 a lap)
   int m_segSpan[16];
   int m_segStart[16];
-  s8 m_C4[8][4];         // per gate
+  // per gate: the seconds a series race's time limit gains there, by
+  // gGameDifficulty, then its split's index (-1 none; Mr3EntryGateTime)
+  s8 m_gateInfo[8][4];
   TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
   u8 m_startGate;        // the gate an entry starts at (chunk_37)
   u8 m_105[3];
@@ -302,7 +305,8 @@ struct RaceSettings {
   int m_viewNear[4];
   int m_viewClose[4];
   int m_viewFov[4];
-  int m_state; // 0x52C
+  int m_discipline; // 0x52C: the database's: 1 motocross, 2 supercross, 3
+                    // speed, 5 trial, 6 freestyle, 7 dragster, 8 traffic
   int m_eyeHalfWidth;
   u8 m_bgColour[4];   // the display's background (chunk_37b reads its bytes;
                       // chunk_65 the word, the screen's)
@@ -313,20 +317,23 @@ struct RaceSettings {
   int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
                        // (chunk_24)
-  char *m_578;
-  char *m_57C;
-  char *m_580;
+  char *m_country;     // the track's country (the results' "PAYS" item)
+  char *m_lengthKm;    // its length's text in km ("KLM", by gSpeedUnits)
+  char *m_lengthMiles; // and in miles
 };
 struct Race {
-  int m_00; // flags
+  int m_mode; // the race's mode bits (the level's, docs/formats/sdf.md root
+              // 15): 0x40 one player, 0xA8 two players, 0x3C stunts
   union {
     int m_laps;
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
   };
-  int m_trackKind; // RaceTrackKind's (Mr3RaceArgs::m_kind; 5 and 6 pick the
+  int m_trackKind; // the discipline in the game's numbering (RaceTrackKind's,
+                   // Mr3RaceArgs::m_kind): 1 motocross, 2 supercross, 3 trial,
+                   // 4 freestyle, 5 speed, 6 dragster (5 and 6 pick the
                    // cameras' tables)
-  int m_0C;
-  RaceSettings *m_10;
+  int m_0C; // the bikes' data (the level's; each entry's m_info, a RaceInfo)
+  RaceSettings *m_settings; // the track's settings (the level's)
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_10's m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
@@ -338,7 +345,7 @@ struct Race {
   u32 m_endLapTimes[5][8]; // the lap times, kept at the race's end (chunk_34)
   int m_endTimes[5]; // the entries' times, kept at the race's end (a replay's
                      // end puts them back: Mr3RaceOver)
-  RaceSplit m_1A8[5][8]; // each entry's at each gate
+  RaceSplit m_splits[5][8]; // each entry's at each gate
   RaceEntry m_entries[5];
   int m_timeLimit;   // its time limit, in ms (chunk_36c)
   int m_clock;       // the race's clock, in ms: from -6000 (the countdown) up
@@ -363,8 +370,10 @@ struct Race {
   int m_humanCount;
   int m_kind3Count;
   int m_aiCount;
-  s8 m_1E38;
-  s8 m_1E39;
+  s8 m_1E38; // AI entries alone keep the race going (Mr3RacingUpdate); only
+             // read, so 0
+  s8 m_1E39; // the "UpdateTop5" variable's value: 0 at the start, and the
+             // records' inserts set it to 1 only once it isn't 0, so it stays 0
   short m_hudRedraw; // set as the race starts: the HUD drawn anew (the module's
                      // m_hudRedraw)
   struct RecordTable
@@ -392,11 +401,14 @@ struct Track {
   int m_aiLookAhead; // how far ahead the AI looks for bikes (chunk_41)
   u8 m_3C[0x38];
   RaceEntry *m_ringFirst; // the ring's first (the player)
-  int m_78;               // the highest AI group behind the player
+  int m_groupBehind;      // the highest AI group behind the player
   int m_playerPlace;      // 0x7C
-  int m_80;
-  int m_84;
-  int m_88;
+  int m_rivalGroup;       // the AI group just ahead the player came within
+                          // m_rivalRange of this frame (its first follows its
+                          // second closely), -1 none
+  int m_lastRivalGroup;   // the last such group, -1 once the player is in it
+  int m_finalStretch;     // the player is past 9/10 of the last lap: the AI's
+                          // m_behaviour 4
   int m_groupCount;       // 0x8C
   int m_groupSize[7];     // 0x90
   MotoAi *m_groups[7][5]; // 0xAC
@@ -423,7 +435,7 @@ struct Track {
   int m_aiPressMin; // and behind (m_pressure)
   int m_170;        // scaled into D_800CB464, never read
   int m_aiSkill[3]; // by gGameDifficulty: the AI's settings' scale (4.12)
-  int m_180;
+  int m_magic;      // 0x12345678 (TrackGroupAi), never read
   int m_rivalRange; // how near a rival counts
 };
 
@@ -442,8 +454,9 @@ struct TrackLine {
   s8 m_lean;   // the lean, in 1/8ths (chunk_42)
   s8 m_offset; // 0x07: across the track, from the gate (x 512)
   u8 m_08[6];
-  u8 m_0E; // a value in 2048ths, eased between gates (chunks 41-43)
-  u8 m_0F; // bit 7: a stop (chunk_42)
+  u8 m_height; // the line's height there, in 2048ths, eased between gates
+               // (MotoAiSlope)
+  u8 m_flags;  // bit 7: a stop (chunk_42)
   u8 m_10[0x10];
 };
 

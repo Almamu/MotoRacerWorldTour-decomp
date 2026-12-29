@@ -905,7 +905,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
   k = b->m_playerIndex;
   gSndWorld.m_1CFC = k;
   SndWorldSetupNote(&gSndWorld, k, 0x20);
-  if ((u32)(b->m_info->m_3EC - 5) < 2) {
+  if ((u32)(b->m_info->m_category - 5) < 2) {
     int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
 
     if (hard) {
