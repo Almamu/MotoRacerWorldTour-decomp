@@ -2386,7 +2386,7 @@ at the cost of a second test.
   three cases sharing one call GCC tested 1 first.
 - **What the join computes first fills the delay slots.** `reorg` copies
   the first instructions of a join into the delay slots of the branches
-  that jump to it. chunk_43's `MotoAiTopSpeed` computes `len / 2` there
+  that jump to it. chunk_43's `MotoAiAccel` computes `len / 2` there
   before loading a field: `if (len / 2 > m->m_278)` gave it; with the
   field on the left, the delay slots stayed `nop`s.
 - **A constant compared in a register: `int z = 1; if (z >= n)`.** The

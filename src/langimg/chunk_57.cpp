@@ -1324,8 +1324,8 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     MATRIX *pr = &r;
     MATRIX *pr2 = &r2;
 
-    if (b->m_34) {
-      VecCopyT58(&v, b->m_34);
+    if (b->m_matp) {
+      VecCopyT58(&v, b->m_matp);
       VecSub(pv, &c->m_pos);
       VecShr(pv, 5);
       dx = v.vx;
@@ -1361,7 +1361,7 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
       m->m_dist = d;
       lt = d < lim;
       if (lt) {
-        GTE_SET_LIGHT_VA(b->m_34);
+        GTE_SET_LIGHT_VA(b->m_matp);
         GTE_MVMVA_LV1BK();
         GTE_SET_ROT_V58(pr);
         {

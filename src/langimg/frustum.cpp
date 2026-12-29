@@ -1664,7 +1664,7 @@ void TrackGroupAi(Track *t, CModuleMr3 *w) {
 
     if ((e->m_flags & 0x7E) == 0x44) {
       MotoAi *x = (MotoAi *)e->m_bike;
-      int k = x->m_474;
+      int k = x->m_group;
 
       t->m_groups[k][t->m_groupSize[k]] = x;
       t->m_groupSize[k]++;
@@ -1713,7 +1713,7 @@ void TrackReset(Track *t, CModuleMr3 *w) {
 
     if ((e->m_flags & 0x7E) == 0x44) {
       MotoAi *x = (MotoAi *)e->m_bike;
-      int k = x->m_474;
+      int k = x->m_group;
 
       t->m_groups[k][count[k]] = x;
       count[k]++;
@@ -1755,11 +1755,11 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
     do {
       MotoBase *x = e->m_bike;
 
-      VecZero(&x->m_174);
+      VecZero(&x->m_avoidPush);
       VecZero(&x->m_18C);
       VecZero(&x->m_180);
       e = x->m_racePos.m_next;
-      x->m_198 = 0x1000;
+      x->m_avoidSpeed = 0x1000;
     } while (e != t->m_ringFirst);
   }
 }
@@ -1929,7 +1929,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
           o = p->m_ahead;
           if (o && (o->m_flags << 26 >> 27) == 2) {
             MotoAi *ox = (MotoAi *)o->m_bike;
-            int kk = ox->m_474;
+            int kk = ox->m_group;
 
             if (t->m_78 != kk) {
               if (abs(TrackGap(t, p, &ox->m_racePos)) < t->m_rivalRange &&
@@ -2196,8 +2196,8 @@ void TrackGroupBehind(Track *t, RaceEntry *e) {
        x = x->m_bike->m_racePos.m_behind) {
     int k = x->m_bits.m_kind;
 
-    if (k == 2 && t->m_78 < ((MotoAi *)x->m_bike)->m_474) {
-      t->m_78 = ((MotoAi *)x->m_bike)->m_474;
+    if (k == 2 && t->m_78 < ((MotoAi *)x->m_bike)->m_group) {
+      t->m_78 = ((MotoAi *)x->m_bike)->m_group;
     }
   }
 }

@@ -61,14 +61,14 @@ struct BikeControls {
   int m_198; // a bit per sequence: its last key taken from the record before
              // the newest
   // The axes' buttons as an event of the pad layer's (pad2.h's Ev: its cur and
-  // old at 0x08 and 0x0E, these 0x1A4 and 0x1AA): set this frame, then kept as
-  // the last frame's
+  // old at 0x08 and 0x0E, these m_axisCur and m_axisOld): set this frame, then
+  // kept as the last frame's
   int m_19C;
   u8 m_1A0[4];
-  u16 m_1A4; // bits set this frame
+  u16 m_axisCur; // bits set this frame
   u16 m_1A6;
   u16 m_1A8;
-  u16 m_1AA; // the last frame's
+  u16 m_axisOld; // the last frame's
   ControlsCombo m_combos[24];
   u8 m_32C[4];
 };

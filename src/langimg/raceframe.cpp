@@ -393,7 +393,7 @@ void Mr3InitShadows(CModuleMr3 *o) {
       /* do/while (0), a workaround (the permuter's): without it GCC
        * hoists &v out of the loop */
       do {
-        v = b->m_bike->m_08;
+        v = b->m_bike->m_cobjetPos;
         b->m_riderShadowOn = 0;
         ShadowInit(&b->m_shadows, &v, 0x20);
       } while (0);
@@ -463,12 +463,12 @@ void Mr3DrawShadows(CModuleMr3 *o) {
           ShadowPlace(&b->m_riderShadow, &v);
         }
         RaceEntryBox(b, &m, 0x4CC);
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_bikeLo,
+        ShadowUpdate(&b->m_shadows, b->m_bike->m_matp, &b->m_bikeLo,
                      &b->m_bikeHi);
         ShadowUpdate(&b->m_riderShadow, &m, &b->m_riderLo, &b->m_riderHi);
       } else {
         b->m_riderShadowOn = 0;
-        ShadowUpdate(&b->m_shadows, b->m_bike->m_34, &b->m_modelLo,
+        ShadowUpdate(&b->m_shadows, b->m_bike->m_matp, &b->m_modelLo,
                      &b->m_modelHi);
       }
     }
@@ -568,7 +568,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
     return;
   }
   st = (CobjetMotoHumain *)b->m_bike;
-  if (!st->m_59 || !st->m_motorKind) {
+  if (!st->m_human || !st->m_motorKind) {
     return;
   }
   vt = g->m_vt;

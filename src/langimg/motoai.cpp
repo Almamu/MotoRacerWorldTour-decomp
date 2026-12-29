@@ -144,7 +144,7 @@ MotoAi *MotoAiInit(MotoAi *o) {
   } while (--j != -1);
   v = (int *)&o->m_pos;
   w = &o->m_rx;
-  o->m_59 = 0;
+  o->m_human = 0;
   o->m_5A = 0;
   v[0] = 0;
   v[1] = 0;
@@ -208,19 +208,19 @@ static inline void Angles41(MotoAi *o) {
   SVECTOR c;
   short *p = &o->m_rx;
 
-  o->m_298 = p[0];
-  o->m_29C = p[1];
-  o->m_2A0 = p[2];
-  Rot41(&m3, &a, 0, o->m_29C, 0);
-  Rot41(&m4, &b, -o->m_298, 0, 0);
+  o->m_pitch = p[0];
+  o->m_yaw = p[1];
+  o->m_lean = p[2];
+  Rot41(&m3, &a, 0, o->m_yaw, 0);
+  Rot41(&m4, &b, -o->m_pitch, 0, 0);
   MatMul(&m3, &m4, &m2);
   VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
   VecAdd(MatTrans41(&m2), (Vector3 *)m3.t);
-  Rot41(&m5, &c, 0, 0, -o->m_2A0);
+  Rot41(&m5, &c, 0, 0, -o->m_lean);
   MatMul(&m2, &m5, &m1);
   VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
   VecAdd((Vector3 *)m1.t, MatTrans41(&m2));
-  o->m_2A4 = m1;
+  o->m_rot = m1;
 }
 
 /* The matrix from the angles (y, then x, then z), the forward vector through
@@ -230,19 +230,19 @@ void MotoAiUpdateMatrix(MotoAi *o) {
   {
     Vector3 out;
     Vector3 v;
-    MATRIX *m = &o->m_2A4;
+    MATRIX *m = &o->m_rot;
     Vector3 *po = &out;
 
     SetVec41(&v, 0, 0, 0x1000);
     VecRotate(m, &v, po);
-    VecAdd(po, MatTrans41(&o->m_2A4));
-    VecCopyL41(&o->m_2FC, po);
-    VecCopyL41(&o->m_2E4, &o->m_2FC);
+    VecAdd(po, MatTrans41(&o->m_rot));
+    VecCopyL41(&o->m_lastTurnDir, po);
+    VecCopyL41(&o->m_dir, &o->m_lastTurnDir);
     m->t[2] = 0;
     m->t[1] = 0;
     m->t[0] = 0;
     SetTrans41(m, &o->m_pos);
-    VecCopyL41(&o->m_26C, &o->m_lastPos);
+    VecCopyL41(&o->m_prevLastPos, &o->m_lastPos);
     VecCopyL41(&o->m_lastPos, &o->m_pos);
   }
 }
@@ -281,63 +281,63 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
 
   MotoBaseReset(o);
   MotoAiClearPoints(o);
-  o->m_44C = 0;
-  o->m_444 = 0;
-  o->m_448 = 0;
-  o->m_440 = 0x1000;
-  o->m_454 = 0;
-  o->m_458 = 0;
-  o->m_278 = 0;
+  o->m_groundEvent = 0;
+  o->m_groundRate = 0;
+  o->m_lastGroundRate = 0;
+  o->m_groundLevel = 0x1000;
+  o->m_dt = 0;
+  o->m_frameMs = 0;
+  o->m_speed = 0;
   VecCopyL41(&o->m_lastPos, &o->m_pos);
-  VecCopyL41(&o->m_26C, &o->m_lastPos);
-  o->m_2A0 = 0;
-  o->m_29C = 0;
-  o->m_298 = 0;
-  VecZero41(&o->m_27C);
+  VecCopyL41(&o->m_prevLastPos, &o->m_lastPos);
+  o->m_lean = 0;
+  o->m_yaw = 0;
+  o->m_pitch = 0;
+  VecZero41(&o->m_velocity);
   VecZero41(&o->m_30C);
   VecZero41(&o->m_318);
-  m = &o->m_2A4;
+  m = &o->m_rot;
   o->m_338 = 0;
   o->m_344 = 0;
-  o->m_348 = 0;
+  o->m_laneOffset = 0;
   o->m_354 = 0;
   o->m_350 = 0;
-  o->m_34C = 0;
-  o->m_358 = 0;
-  o->m_35C = 0;
-  o->m_35E = 0;
+  o->m_takeoff = 0;
+  o->m_justLanded = 0;
+  o->m_landFrames = 0;
+  o->m_hitFrames = 0;
   o->m_294 = 0;
   o->m_288.vy = 0;
-  o->m_370 = 0;
-  o->m_3F4 = 0;
-  o->m_3F8 = 0;
-  o->m_3FC = 0;
-  o->m_400 = -1;
+  o->m_launchVy = 0;
+  o->m_pitchMove = 0;
+  o->m_pitchTurn = 0;
+  o->m_jump = 0;
+  o->m_jumpGate = -1;
   Ident41(m);
   m->t[0] = m->t[1] = m->t[2] = 0;
-  VecZeroR41(&o->m_2E4);
-  VecZeroR41(&o->m_2F0);
-  VecZeroR41(&o->m_2FC);
-  o->m_324 = 0;
-  VecZeroR41(&o->m_328);
-  o->m_340 = 0;
-  o->m_33C = 0;
-  o->m_374 = 0;
-  o->m_410 = 0;
-  SetV41(&o->m_404, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
-  o->m_420 = 0;
-  o->m_424 = 0;
-  Ident41(&o->m_2C4);
+  VecZeroR41(&o->m_dir);
+  VecZeroR41(&o->m_lastDir);
+  VecZeroR41(&o->m_lastTurnDir);
+  o->m_floorY = 0;
+  VecZeroR41(&o->m_floorUp);
+  o->m_slopeAccel = 0;
+  o->m_accelNow = 0;
+  o->m_airPitch = 0;
+  o->m_playerGap = 0;
+  SetV41(&o->m_aim, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
+  o->m_pitchDrop = 0;
+  o->m_driftYaw = 0;
+  Ident41(&o->m_driftRot);
   D_800CB42C = 0;
   o->m_428 = 0;
   o->m_36C = 0;
-  o->m_37C = 0;
-  o->m_380 = 0;
-  o->m_42C = 0;
-  o->m_434 = 0;
-  o->m_438 = o->m_478 * 1000;
-  o->m_43C = o->m_47C * 1000;
-  o->m_308 = 0;
+  o->m_easeAirPitch = 0;
+  o->m_easeAirYaw = 0;
+  o->m_surface = 0;
+  o->m_targetSpeed = 0;
+  o->m_breakTime = o->m_breakSecs * 1000;
+  o->m_pressTime = o->m_pressSecs * 1000;
+  o->m_hit = 0;
   if (o->m_bodyColl) {
     Vector3 p;
 
@@ -350,16 +350,16 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
       o->m_pos.vy = CollFaceHeight(o->m_bodyColl->m_face, &p, 0);
     }
   }
-  o->m_490 = 6;
-  o->m_384 = 1;
+  o->m_behaviour = 6;
+  o->m_starting = 1;
   if (g->m_track->m_startLines && o->m_entry) {
-    if (o->m_3F0 == 3 || o->m_3F0 == 7 || o->m_3F0 == 8) {
+    if (o->m_raceState == 3 || o->m_raceState == 7 || o->m_raceState == 8) {
       switch (g->m_track->m_startLines) {
       case 1:
         o->m_racePos.m_lane = 0;
         break;
       case 2:
-        if (o->m_450 == 0 || o->m_450 == 2) {
+        if (o->m_settings == 0 || o->m_settings == 2) {
           o->m_racePos.m_lane = 1;
         } else {
           o->m_racePos.m_lane = 0;
@@ -376,14 +376,14 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
         o->m_racePos.m_lane = 0;
         break;
       case 2:
-        if (o->m_450 == 1 || o->m_450 == 2) {
+        if (o->m_settings == 1 || o->m_settings == 2) {
           o->m_racePos.m_lane = 0;
         } else {
           o->m_racePos.m_lane = 1;
         }
         break;
       case 4:
-        switch (o->m_450) {
+        switch (o->m_settings) {
         case 0:
           o->m_racePos.m_lane = 2;
           break;
@@ -404,10 +404,10 @@ void MotoAiReset(MotoAi *o, CModuleMr3 *g) {
       }
     }
   }
-  VecZero41(&o->m_164);
-  o->m_170 = 0;
-  o->m_498 = 0;
-  o->m_494 = 0;
+  VecZero41(&o->m_avoidEased);
+  o->m_sideOffset = 0;
+  o->m_target = 0;
+  o->m_driveFlags = 0;
   {
     int k = o->m_entry->m_info->m_3EC;
 
@@ -444,20 +444,20 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
     f = 0x199;
   }
   h = 0x2000 - f;
-  o->m_45C = MULSHIFT(g->m_390[k].m_0C, f, 12);
-  o->m_460 = g->m_390[k].m_10;
-  o->m_470 = MULSHIFT(g->m_390[k].m_14, f, 12);
-  o->m_46C = MULSHIFT(g->m_390[k].m_08, f, 12);
+  o->m_accel0 = MULSHIFT(g->m_390[k].m_0C, f, 12);
+  o->m_decel = g->m_390[k].m_10;
+  o->m_launchScale = MULSHIFT(g->m_390[k].m_14, f, 12);
+  o->m_lineScale = MULSHIFT(g->m_390[k].m_08, f, 12);
   top = MULSHIFT(g->m_390[k].m_00, f, 12);
-  o->m_464 = top;
-  o->m_468 = g->m_390[k].m_04;
-  o->m_474 = g->m_390[k].m_18;
-  o->m_478 = MULSHIFT(g->m_390[k].m_1C, h, 12);
-  o->m_47C = MULSHIFT(g->m_390[k].m_20, h, 12);
-  o->m_480 = MULSHIFT(g->m_390[k].m_24, f, 12);
-  o->m_484 = MULSHIFT(g->m_390[k].m_28, f, 12);
-  o->m_488 = MULSHIFT(g->m_390[k].m_2C, f, 12);
-  o->m_48C = g->m_390[k].m_30;
+  o->m_maxSpeed = top;
+  o->m_lineBase = g->m_390[k].m_04;
+  o->m_group = g->m_390[k].m_18;
+  o->m_breakSecs = MULSHIFT(g->m_390[k].m_1C, h, 12);
+  o->m_pressSecs = MULSHIFT(g->m_390[k].m_20, h, 12);
+  o->m_behindBoost = MULSHIFT(g->m_390[k].m_24, f, 12);
+  o->m_aheadBoost = MULSHIFT(g->m_390[k].m_28, f, 12);
+  o->m_startAccel = MULSHIFT(g->m_390[k].m_2C, f, 12);
+  o->m_startDist = g->m_390[k].m_30;
   o->m_topSpeed = top;
   D_800CB450 = MULSHIFT(g->m_track->m_138, f, 12);
   D_800CB474 = MULSHIFT(g->m_track->m_13C, f, 12);
@@ -510,25 +510,25 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   {
     int r = g->m_race->m_10->m_state;
 
-    o->m_450 = k;
-    o->m_3F0 = r;
+    o->m_settings = k;
+    o->m_raceState = r;
   }
 }
 
 int MotoAiLineSpeed(MotoAi *o, int i, int j, int k, int s, int max, Track *t) {
   int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_0E
           << 11;
-  int b = o->m_468;
+  int b = o->m_lineBase;
   int r;
 
   if (b < v) {
     v = (s * ((v - b) >> 2) >> 10) + b;
   }
   r = v;
-  if (o->m_3F0 == 7) {
+  if (o->m_raceState == 7) {
     r <<= 1;
   }
-  if (o->m_494 & 1) {
+  if (o->m_driveFlags & 1) {
     r >>= 1;
   }
   if (max < r) {
@@ -635,23 +635,25 @@ void MotoAiSpeeds(MotoAi *m, int mask, Track *t) {
       int s;
       int bit;
 
-      if (m->m_494 & 8) {
+      if (m->m_driveFlags & 8) {
         s = 0;
       } else {
         int s1, s2;
 
         s1 = 0;
         s2 = 0;
-        if ((m->m_494 & 0x202) != two) {
+        if ((m->m_driveFlags & 0x202) != two) {
           int v;
 
           s1 = MotoAiLineSpeed(m, m->m_racePos.m_sec1, m->m_racePos.m_pt1,
-                               m->m_racePos.m_lane, m->m_46C, m->m_464, t);
+                               m->m_racePos.m_lane, m->m_lineScale,
+                               m->m_maxSpeed, t);
           v = MotoAiLineSpeed(m, m->m_racePos.m_sec2, m->m_racePos.m_pt2,
-                              m->m_racePos.m_lane, m->m_46C, m->m_464, t);
+                              m->m_racePos.m_lane, m->m_lineScale,
+                              m->m_maxSpeed, t);
           s1 += (v - s1) * m->m_racePos.m_frac >> 12;
         }
-        if (m->m_494 & 0x202) {
+        if (m->m_driveFlags & 0x202) {
           int v;
 
           s2 = MotoAiLineSpeed(m, m->m_racePos.m_sec1, m->m_racePos.m_pt1,
@@ -660,31 +662,31 @@ void MotoAiSpeeds(MotoAi *m, int mask, Track *t) {
                               m->m_racePos.m_lane, D_800CB474, D_800CB450, t);
           s2 += (v - s2) * m->m_racePos.m_frac >> 12;
         }
-        if (m->m_494 & 0x200) {
-          int l = BIKEAI(t->m_ringFirst)->m_10C;
+        if (m->m_driveFlags & 0x200) {
+          int l = BIKEAI(t->m_ringFirst)->m_moveSpeed;
           int k = D_800CB42C >> 2;
 
           if (s1 < l) {
             if (m->m_racePos.m_place < t->m_playerPlace ||
                 t->m_playerPlace == -1) {
-              l += m->m_484;
+              l += m->m_aheadBoost;
             } else {
-              l += m->m_480;
+              l += m->m_behindBoost;
             }
             s1 = (l * k + s1 * (0x400 - k)) >> 10;
           }
         } else if (s1 < s2) {
           s1 = s2;
         }
-        if (m->m_494 & 4) {
-          int l = m->m_498->m_10C;
+        if (m->m_driveFlags & 4) {
+          int l = m->m_target->m_moveSpeed;
 
           if (l < s1) {
             s1 = l;
           }
         }
-        if (m->m_494 & 0x20) {
-          int l = m->m_498->m_10C + D_800CB454;
+        if (m->m_driveFlags & 0x20) {
+          int l = m->m_target->m_moveSpeed + D_800CB454;
 
           if (l < s1) {
             s1 = l;
@@ -692,78 +694,78 @@ void MotoAiSpeeds(MotoAi *m, int mask, Track *t) {
         }
         s = s1;
       }
-      m->m_434 = s;
+      m->m_targetSpeed = s;
       bit = 1 << m->m_entry->m_playerIndex;
       if (mask & bit) {
-        if (m->m_494 & 0x400) {
-          if (0x19000 < m->m_278) {
-            m->m_278 -= (m->m_278 - 0x19000) >> 2;
+        if (m->m_driveFlags & 0x400) {
+          if (0x19000 < m->m_speed) {
+            m->m_speed -= (m->m_speed - 0x19000) >> 2;
           } else {
-            m->m_278 = 0x19000;
+            m->m_speed = 0x19000;
           }
-          m->m_434 = m->m_278;
-          a = m->m_27C;
+          m->m_targetSpeed = m->m_speed;
+          a = m->m_velocity;
           VecNormalize(pa);
-          VecMulToK(pb, m->m_278, pa);
+          VecMulToK(pb, m->m_speed, pa);
           VecDivToV(pc, pb, 0x1000);
-          VecCopyL42(&m->m_27C, &c);
-        } else if (!m->m_308) {
+          VecCopyL42(&m->m_velocity, &c);
+        } else if (!m->m_hit) {
           int k;
           int d;
 
           MotoAiSlope(m, &k, t);
-          d = s - m->m_278;
+          d = s - m->m_speed;
           if (k >= 0) {
             int c;
 
-            k = (m->m_340 + k) >> 1;
-            c = m->m_340;
+            k = (m->m_slopeAccel + k) >> 1;
+            c = m->m_slopeAccel;
             if (k < c) {
               int e = c - k;
 
               if (e > 0x7000) {
                 e = 0x7000;
               }
-              m->m_340 = c - e;
+              m->m_slopeAccel = c - e;
             } else {
               int e = k - c;
 
               if (e > 0x7000) {
                 e = 0x7000;
               }
-              m->m_340 = c + e;
+              m->m_slopeAccel = c + e;
             }
           } else {
-            m->m_340 = k;
+            m->m_slopeAccel = k;
           }
-          if (m->m_278 < s) {
+          if (m->m_speed < s) {
             int a;
 
-            MotoAiTopSpeed(m, m->m_464);
-            a = m->m_460 + m->m_340;
-            m->m_278 +=
-                (((m->m_33C - a) * m->m_198 >> 12) + a) * m->m_454 / 4096;
-            if (s < m->m_278) {
-              m->m_278 = s;
+            MotoAiAccel(m, m->m_maxSpeed);
+            a = m->m_decel + m->m_slopeAccel;
+            m->m_speed += (((m->m_accelNow - a) * m->m_avoidSpeed >> 12) + a) *
+                          m->m_dt / 4096;
+            if (s < m->m_speed) {
+              m->m_speed = s;
             }
           } else {
-            int a = m->m_460 + m->m_340;
+            int a = m->m_decel + m->m_slopeAccel;
 
             if (-d < 0x400) {
               a >>= 2;
             } else if (-d < 0x800) {
               a >>= 1;
             }
-            m->m_278 += a * m->m_454 / 4096;
-            if (m->m_278 < 0) {
-              m->m_278 = 0;
+            m->m_speed += a * m->m_dt / 4096;
+            if (m->m_speed < 0) {
+              m->m_speed = 0;
             }
           }
         }
       } else {
-        m->m_278 += -(m->m_454 << 14) / 4096;
-        if (m->m_278 < 0x1000) {
-          m->m_278 = 0;
+        m->m_speed += -(m->m_dt << 14) / 4096;
+        if (m->m_speed < 0x1000) {
+          m->m_speed = 0;
         }
       }
     }
@@ -858,8 +860,8 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
     Track *t = g->m_track;
 
     if (TrackHasGates(t)) {
-      VecCopyL42(&m->m_2F0, &m->m_2E4);
-      if (m->m_278 > 0) {
+      VecCopyL42(&m->m_lastDir, &m->m_dir);
+      if (m->m_speed > 0) {
         int p2 = m->m_racePos.m_pt2;
         int frac = m->m_racePos.m_frac;
         int lane = m->m_racePos.m_lane;
@@ -869,26 +871,26 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
         int sn;
         int pn;
 
-        if (m->m_3F0 == 2) {
+        if (m->m_raceState == 2) {
           TrackLine *r1 = &t->m_lists[m->m_racePos.m_sec1]
                                .m_lines[lane][m->m_racePos.m_pt1];
           TrackLine *r2 = &t->m_lists[m->m_racePos.m_sec2].m_lines[lane][p2];
           int f1 = r1->m_0F;
           int f2 = r2->m_0F;
 
-          if (m->m_3FC) {
+          if (m->m_jump) {
             if (f2 & 0x80) {
-              m->m_3FC = -2;
-              m->m_358 = 0;
-              m->m_34C = 0;
+              m->m_jump = -2;
+              m->m_justLanded = 0;
+              m->m_takeoff = 0;
               m->m_36C = 1;
-              m->m_374 = m->m_298;
+              m->m_airPitch = m->m_pitch;
             } else {
-              m->m_358 = 0;
-              m->m_34C = 0;
+              m->m_justLanded = 0;
+              m->m_takeoff = 0;
             }
-          } else if (!(f2 & 0x80) && (f1 & 0x80) && m->m_400 != p2 &&
-                     !(m->m_494 & 0x80)) {
+          } else if (!(f2 & 0x80) && (f1 & 0x80) && m->m_jumpGate != p2 &&
+                     !(m->m_driveFlags & 0x80)) {
             // The bound worked on in place in one local, as the original keeps
             // it in r2's $a1; the * 3200 written as GCC splits it (* 25, << 7),
             // so the shift's result lands there too
@@ -904,15 +906,15 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
             lim <<= 7;
             lim >>= 12;
 
-            if (m->m_10C >= lim) {
-              m->m_34C = 1;
-              m->m_3FC = 1;
-              m->m_37C = 1;
-              m->m_380 = 1;
-              m->m_400 = p2;
+            if (m->m_moveSpeed >= lim) {
+              m->m_takeoff = 1;
+              m->m_jump = 1;
+              m->m_easeAirPitch = 1;
+              m->m_easeAirYaw = 1;
+              m->m_jumpGate = p2;
               m->m_onGround = 0;
-              m->m_35C = 0;
-              m->m_44C = 2;
+              m->m_landFrames = 0;
+              m->m_groundEvent = 2;
             }
           }
         }
@@ -926,11 +928,11 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
         VecLength(pd);
         secs = t->m_lists;
         Next42(secs, &s, &pt);
-        if (m->m_3F0 == 2) {
+        if (m->m_raceState == 2) {
           Next42(secs, &s, &pt);
           Next42(secs, &s, &pt);
         }
-        if (m->m_3FC) {
+        if (m->m_jump) {
           // The point's copy carried round the loop, set before the first test
           // and at the bottom (the original's addu $a0, $s3 in both branches'
           // slots, and addiu $s3, $a0, 1 in the step). Pinned: as a pseudo,
@@ -954,7 +956,7 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
         VecMul(pc, frac);
         VecShr(pc, 12);
         VecAddI(pb, pc);
-        if (!m->m_14D) {
+        if (!m->m_far) {
           int dot;
           int h;
           int hn;
@@ -982,17 +984,17 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
           hn <<= 9;
           h <<= 9;
           h += (hn - h) * frac >> 12;
-          if (m->m_3F0 == 7) {
-            h = (h + m->m_348 * 7);
+          if (m->m_raceState == 7) {
+            h = (h + m->m_laneOffset * 7);
             h >>= 3;
-          } else if (m->m_3F0 == 2) {
-            h = (h + m->m_348 * 3);
+          } else if (m->m_raceState == 2) {
+            h = (h + m->m_laneOffset * 3);
             h >>= 2;
           } else {
-            h = (h + m->m_348);
+            h = (h + m->m_laneOffset);
             h >>= 1;
           }
-          m->m_348 = h;
+          m->m_laneOffset = h;
           p = &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1];
           lo = p->m_room << 8;
           hi = -(p->m_13 << 8);
@@ -1004,15 +1006,15 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
             m->m_180.vx -= q2;
             m->m_18C.vx -= q1;
           }
-          if (!m->m_3FC) {
-            m->m_170 = (m->m_170 + h * 3) >> 2;
+          if (!m->m_jump) {
+            m->m_sideOffset = (m->m_sideOffset + h * 3) >> 2;
           }
-          VecMul(pe, m->m_170);
+          VecMul(pe, m->m_sideOffset);
           VecShr(pe, 12);
           VecAddI(&b, pe);
-          p164 = &m->m_164;
+          p164 = &m->m_avoidEased;
           l = VecLength(p164);
-          p174 = &m->m_174;
+          p174 = &m->m_avoidPush;
           if (l < VecLength(p174)) {
             VecAddI(p164, p174);
             VecShr(p164, 1);
@@ -1023,20 +1025,20 @@ void MotoAiSteer(MotoAi *m, CModuleMr3 *g) {
           }
           VecAddI(&b, p164);
         } else {
-          m->m_348 = 0;
-          VecZero42(&m->m_164);
+          m->m_laneOffset = 0;
+          VecZero42(&m->m_avoidEased);
         }
-        VecCopyL42(&m->m_404, &b);
+        VecCopyL42(&m->m_aim, &b);
       }
-      VecMulTo(pb, &m->m_27C, m->m_454);
+      VecMulTo(pb, &m->m_velocity, m->m_dt);
       VecDivTo(&a, pb, 0x1000);
-      VecMulTo(pc, &m->m_19C, m->m_454);
+      VecMulTo(pc, &m->m_avoidVel, m->m_dt);
       VecDivTo(pb, pc, 0x1000);
       VecAddI(&a, pb);
-      DECAY42(m->m_19C.vx, m->m_1A8.vx);
-      DECAY42(m->m_19C.vy, m->m_1A8.vy);
-      DECAY42(m->m_19C.vz, m->m_1A8.vz);
-      VecCopyL42(&m->m_26C, &m->m_lastPos);
+      DECAY42(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
+      DECAY42(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
+      DECAY42(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
+      VecCopyL42(&m->m_prevLastPos, &m->m_lastPos);
       VecCopyL42(&m->m_lastPos, &m->m_pos);
       VecAddI(&m->m_pos, &a);
     }
@@ -1060,8 +1062,9 @@ static inline void VecSet42(Vector3 *v, int x, int y, int z) {
 // The bike's pitch: the angle of its last move from the vertical
 // &d through a pointer: the original keeps it in $s0 for both calls. The index
 // in a local of its own: written in the subscript, GCSE's PRE shares the
-// table's %hi with the m_34C block's lookups (set before that test); through i,
-// the read builds the table in $t1 after the 0x800 is added, as the original.
+// table's %hi with the m_takeoff block's lookups (set before that test);
+// through i, the read builds the table in $t1 after the 0x800 is added, as the
+// original.
 static inline int Pitch42(MotoAi *m) {
   Vector3 d, e;
   Vector3 *pd = &d;
@@ -1114,31 +1117,31 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
     if (TrackHasGates(t)) {
       Vector3 a, b, c;
 
-      a = m->m_404;
+      a = m->m_aim;
       VecSub(&a, &m->m_pos);
       VecSetLength(&a, 12);
-      if (m->m_35C) {
+      if (m->m_landFrames) {
         // &b's pointer first: its hoisted register is set before &c's, as the
         // original
         Vector3 *pb = &b;
 
-        VecDivToV(&c, &m->m_360, 0x10);
-        VecMulTo(pb, &c, m->m_35C);
+        VecDivToV(&c, &m->m_landDir, 0x10);
+        VecMulTo(pb, &c, m->m_landFrames);
         VecAdd(&a, pb);
         VecSetLength(&a, 12);
-        m->m_35C--;
+        m->m_landFrames--;
       }
-      if (m->m_278 > 0) {
+      if (m->m_speed > 0) {
         if (m->m_onGround) {
           Vector3 d;
 
-          if ((u32)(m->m_3F0 - 1) < 2) {
+          if ((u32)(m->m_raceState - 1) < 2) {
             Vector3 u, w, f, s, n, up;
 
-            VecCopyL42(&u, &m->m_234);
-            u.vy = m->m_24C;
-            VecCopyL42(&w, &m->m_240);
-            w.vy = m->m_250;
+            VecCopyL42(&u, &m->m_rearPt);
+            u.vy = m->m_rearFloorY;
+            VecCopyL42(&w, &m->m_frontPt);
+            w.vy = m->m_frontFloorY;
             VecSubToV(&s, &w, &u);
             VecCopyL42(&f, &s);
             VecSetLength(&f, 12);
@@ -1148,42 +1151,42 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
             VecCrossFix(&d, &a, &n);
             VecCrossFix(&a, &n, &d);
           } else {
-            VecCrossFix(&d, &a, &m->m_328);
-            VecCrossFix(&a, &m->m_328, &d);
+            VecCrossFix(&d, &a, &m->m_floorUp);
+            VecCrossFix(&a, &m->m_floorUp, &d);
           }
           VecSetLength(&a, 12);
-          if (m->m_3FC) {
+          if (m->m_jump) {
             b.vx = a.vx;
             b.vz = a.vz;
           } else {
-            b.vx = (m->m_2FC.vx * 3 + a.vx) / 4;
-            b.vz = (m->m_2FC.vz * 3 + a.vz) / 4;
+            b.vx = (m->m_lastTurnDir.vx * 3 + a.vx) / 4;
+            b.vz = (m->m_lastTurnDir.vz * 3 + a.vz) / 4;
           }
-          if (m->m_35E > 0) {
-            m->m_35E--;
-            b.vy = (m->m_2FC.vy * 7 + a.vy) / 8;
-          } else if (m->m_358) {
-            b.vy = (m->m_2FC.vy + a.vy) / 2;
+          if (m->m_hitFrames > 0) {
+            m->m_hitFrames--;
+            b.vy = (m->m_lastTurnDir.vy * 7 + a.vy) / 8;
+          } else if (m->m_justLanded) {
+            b.vy = (m->m_lastTurnDir.vy + a.vy) / 2;
           } else {
-            b.vy = (m->m_2FC.vy * 3 + a.vy) / 4;
+            b.vy = (m->m_lastTurnDir.vy * 3 + a.vy) / 4;
           }
           VecSetLength(&b, 12);
-          if (!(m->m_494 & 0x40)) {
-            VecCopyL42(&m->m_2E4, &b);
+          if (!(m->m_driveFlags & 0x40)) {
+            VecCopyL42(&m->m_dir, &b);
           }
-          VecCopyL42(&m->m_388[m->m_3E8], &m->m_27C);
-          m->m_3E8++;
-          m->m_3EC++;
-          m->m_3E8 %= 8;
+          VecCopyL42(&m->m_velHistory[m->m_velNext], &m->m_velocity);
+          m->m_velNext++;
+          m->m_velCount++;
+          m->m_velNext %= 8;
         } else {
           int r;
 
-          if (m->m_34C) {
+          if (m->m_takeoff) {
             int an;
 
-            if (!m->m_3FC) {
-              int n = m->m_3EC;
-              int best = m->m_388[0].vy;
+            if (!m->m_jump) {
+              int n = m->m_velCount;
+              int best = m->m_velHistory[0].vy;
               int k = 0;
               int i;
 
@@ -1191,19 +1194,19 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
                 n = 8;
               }
               for (i = 1; i < n; i++) {
-                if (best < m->m_388[i].vy) {
-                  best = m->m_388[i].vy;
+                if (best < m->m_velHistory[i].vy) {
+                  best = m->m_velHistory[i].vy;
                   k = i;
                 }
               }
-              VecCopyL42(&m->m_27C, &m->m_388[k]);
-              m->m_27C.vy = m->m_27C.vy * m->m_470 >> 12;
+              VecCopyL42(&m->m_velocity, &m->m_velHistory[k]);
+              m->m_velocity.vy = m->m_velocity.vy * m->m_launchScale >> 12;
             }
-            m->m_370 = m->m_27C.vy;
-            if (!m->m_27C.vy) {
-              m->m_370 = 1;
+            m->m_launchVy = m->m_velocity.vy;
+            if (!m->m_velocity.vy) {
+              m->m_launchVy = 1;
             }
-            c = m->m_2FC;
+            c = m->m_lastTurnDir;
             c.vy = 0;
             an = VecLength(&c);
             if (an > 0x1000) {
@@ -1213,42 +1216,42 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
               an = 0;
             }
             an = gAcosTable[(an + 0x1000) >> 1];
-            m->m_374 = -an;
-            if (m->m_2FC.vy < 0) {
-              m->m_374 = an;
+            m->m_airPitch = -an;
+            if (m->m_lastTurnDir.vy < 0) {
+              m->m_airPitch = an;
             }
-            m->m_298 = m->m_374;
+            m->m_pitch = m->m_airPitch;
             VecCopyL42(&c, &a);
             c.vy = 0;
             VecNormalize(&c);
             an = gAcosTable[(c.vz + 0x1000) >> 1];
-            m->m_378 = an;
+            m->m_airYaw = an;
             if (c.vx < 0) {
-              m->m_378 = -an;
+              m->m_airYaw = -an;
             }
             MotoAiClearPoints(m);
           }
-          c.vx = m->m_2A4.m[0][0];
+          c.vx = m->m_rot.m[0][0];
           c.vy = 0;
-          c.vz = m->m_2A4.m[2][0];
+          c.vz = m->m_rot.m[2][0];
           VecNormalize(&c);
           r = Pitch42(m) - 0x400;
-          if (m->m_37C) {
+          if (m->m_easeAirPitch) {
             // stored from v, then copied to r (the original's addu $s0, $v0)
-            int v = (m->m_298 * 3 + r) >> 2;
+            int v = (m->m_pitch * 3 + r) >> 2;
 
-            m->m_298 = v;
-            m->m_374 = v;
+            m->m_pitch = v;
+            m->m_airPitch = v;
             r = v;
           }
-          if (m->m_380) {
-            int v = (m->m_29C * 7 + m->m_378) / 8;
+          if (m->m_easeAirYaw) {
+            int v = (m->m_yaw * 7 + m->m_airYaw) / 8;
 
-            m->m_29C = v;
-            if (v == m->m_378) {
-              m->m_380 = 0;
+            m->m_yaw = v;
+            if (v == m->m_airYaw) {
+              m->m_easeAirYaw = 0;
             } else {
-              m->m_378 = v;
+              m->m_airYaw = v;
             }
           }
           {
@@ -1256,20 +1259,20 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
             Vector3 h;
 
             QuatFromAxis(&q, &c, (short)r); // the angle as a short (sll, sra)
-            h.vx = gSinCosTable[m->m_378 & 0xFFF][0];
+            h.vx = gSinCosTable[m->m_airYaw & 0xFFF][0];
             h.vy = 0;
-            h.vz = D_800BF3A2[m->m_378 & 0xFFF][0];
-            if (!(m->m_494 & 0x40)) {
-              QuatRotate(&q, &m->m_2E4, &h);
+            h.vz = D_800BF3A2[m->m_airYaw & 0xFFF][0];
+            if (!(m->m_driveFlags & 0x40)) {
+              QuatRotate(&q, &m->m_dir, &h);
             }
           }
-          m->m_298 = r;
+          m->m_pitch = r;
         }
-        if (m->m_278 > 0x1000) {
-          if (m->m_494 & 0x100) {
-            m->m_2A0 >>= 1;
-            if (m->m_2A0 == -1) {
-              m->m_2A0 = 0;
+        if (m->m_speed > 0x1000) {
+          if (m->m_driveFlags & 0x100) {
+            m->m_lean >>= 1;
+            if (m->m_lean == -1) {
+              m->m_lean = 0;
             }
           } else {
             // the slope read alone and scaled in place (the original's lb and
@@ -1279,13 +1282,13 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
                         .m_lean;
 
             v *= 8;
-            v = (m->m_2A0 * 2 + v) / 3;
+            v = (m->m_lean * 2 + v) / 3;
 
-            if (m->m_424) {
-              int s = m->m_424 << 12;
+            if (m->m_driftYaw) {
+              int s = m->m_driftYaw << 12;
               int l = s >> 12;
 
-              if (m->m_3F0 == 2) {
+              if (m->m_raceState == 2) {
                 l = s >> 13;
               }
               // one test, the original's two slts into one register
@@ -1295,23 +1298,23 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
                 v = l;
               }
             }
-            m->m_2A0 = v;
+            m->m_lean = v;
           }
         }
       }
-      if (m->m_308) {
+      if (m->m_hit) {
         Vector3 d, e, w, f, s, o;
         Vector3 *pe;
         int k;
 
-        b.vx = m->m_2FC.vz;
+        b.vx = m->m_lastTurnDir.vz;
         b.vy = 0;
-        b.vz = -m->m_2FC.vx;
-        k = VecDotShift(&b, &m->m_27C, 12);
+        b.vz = -m->m_lastTurnDir.vx;
+        k = VecDotShift(&b, &m->m_velocity, 12);
         VecSetLength(&b, 12);
         VecMulToK(&d, k, &b);
         VecDivToV(&c, &d, 0x1000);
-        VecSubToV(&d, &m->m_27C, &c);
+        VecSubToV(&d, &m->m_velocity, &c);
         if (m->m_motorKind) {
           DECAY42(k, 0x5C2);
         } else {
@@ -1324,38 +1327,38 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
         VecDivToV(pe, &w, 0x1000);
         VecCopyL42(&c, &e);
         if (abs(k) < 0x1000) {
-          m->m_308 = 0;
+          m->m_hit = 0;
         }
         VecAddToV(&e, &d, &c);
-        m->m_278 = VecLength(&e);
+        m->m_speed = VecLength(&e);
         w = e;
         VecSetLength(&w, 12);
         VecMulToK(&s, 0x20, &w);
-        VecAddToV(&f, &s, &m->m_2E4);
+        VecAddToV(&f, &s, &m->m_dir);
         VecSetLength(&f, 12);
-        VecMulToK(&o, m->m_278, &f);
+        VecMulToK(&o, m->m_speed, &f);
         VecDivToV(&s, &o, 0x1000);
         VecCopyL42(&e, &s);
-        VecCopyL42(&m->m_27C, &e);
-      } else if (m->m_onGround && !m->m_358) {
+        VecCopyL42(&m->m_velocity, &e);
+      } else if (m->m_onGround && !m->m_justLanded) {
         Vector3 *pb = &b;
 
-        VecMulTo(&c, &m->m_2E4, m->m_278 >> 2);
+        VecMulTo(&c, &m->m_dir, m->m_speed >> 2);
         VecDivToV(pb, &c, 0x400);
-        VecCopyL42(&m->m_27C, &b);
-      } else if (m->m_34C) {
-        if (!(m->m_494 & 0x40)) {
+        VecCopyL42(&m->m_velocity, &b);
+      } else if (m->m_takeoff) {
+        if (!(m->m_driveFlags & 0x40)) {
           Vector3 d;
           Vector3 *pc = &c;
 
           VecSubToV(&b, &m->m_pos, &m->m_lastPos);
           VecNormalize(&b);
-          VecMulTo(&d, &b, m->m_278 >> 2);
+          VecMulTo(&d, &b, m->m_speed >> 2);
           VecDivToV(pc, &d, 0x400);
           VecCopyL42(&m->m_288, &c);
-          m->m_27C.vx = m->m_288.vx;
-          m->m_27C.vz = m->m_288.vz;
-          if (m->m_3F0 == 2) {
+          m->m_velocity.vx = m->m_288.vx;
+          m->m_velocity.vz = m->m_288.vz;
+          if (m->m_raceState == 2) {
             m->m_288.vy = m->m_288.vy * 3 / 2;
           }
           m->m_294 = 0;
@@ -1363,48 +1366,48 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
           m->m_288.vy = 0;
         }
       } else if (m->m_288.vy) {
-        if (m->m_3F0 == 1) {
+        if (m->m_raceState == 1) {
           VecShr(&m->m_288, 2);
           m->m_294 = 0;
-          m->m_27C.vy += m->m_288.vy;
+          m->m_velocity.vy += m->m_288.vy;
         } else if (m->m_294) {
           VecShr(&m->m_288, 1);
           m->m_294 = 0;
-          m->m_27C.vy += m->m_288.vy;
+          m->m_velocity.vy += m->m_288.vy;
         } else {
           m->m_294 = 0;
         }
       }
-      m->m_27C.vy -= m->m_454 * 0xEB32 / 4096;
-      VecCopyL42(&m->m_2FC, &m->m_2E4);
-      m->m_2A4.m[0][2] = m->m_2E4.vx;
-      m->m_2A4.m[1][2] = m->m_2E4.vy;
-      m->m_2A4.m[2][2] = m->m_2E4.vz;
-      b.vx = m->m_2E4.vz;
+      m->m_velocity.vy -= m->m_dt * 0xEB32 / 4096;
+      VecCopyL42(&m->m_lastTurnDir, &m->m_dir);
+      m->m_rot.m[0][2] = m->m_dir.vx;
+      m->m_rot.m[1][2] = m->m_dir.vy;
+      m->m_rot.m[2][2] = m->m_dir.vz;
+      b.vx = m->m_dir.vz;
       b.vy = 0;
-      b.vz = -m->m_2E4.vx;
+      b.vz = -m->m_dir.vx;
       VecNormalize(&b);
-      m->m_2A4.m[0][0] = b.vx;
-      m->m_2A4.m[1][0] = b.vy;
-      m->m_2A4.m[2][0] = b.vz;
+      m->m_rot.m[0][0] = b.vx;
+      m->m_rot.m[1][0] = b.vy;
+      m->m_rot.m[2][0] = b.vz;
       {
         Vector3 d;
 
-        // half the step from m_2E4 to m_2F0 (unused), written out: e's address
-        // then shares the hoisted sp + 0x50, and its block ends so r takes its
-        // slot
+        // half the step from m_dir to m_lastDir (unused), written out: e's
+        // address then shares the hoisted sp + 0x50, and its block ends so r
+        // takes its slot
         {
           Vector3 *pd = &d;
           Vector3 e;
 
-          VecAddToV(&e, &m->m_2F0, &m->m_2E4);
+          VecAddToV(&e, &m->m_lastDir, &m->m_dir);
           VecDivToV(pd, &e, 2);
         }
-        VecCrossFix(&c, &m->m_2E4, &b);
+        VecCrossFix(&c, &m->m_dir, &b);
         VecNormalize(&c);
-        m->m_2A4.m[0][1] = c.vx;
-        m->m_2A4.m[1][1] = c.vy;
-        m->m_2A4.m[2][1] = c.vz;
+        m->m_rot.m[0][1] = c.vx;
+        m->m_rot.m[1][1] = c.vy;
+        m->m_rot.m[2][1] = c.vz;
         {
           MATRIX r, out;
           int i;
@@ -1414,7 +1417,7 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
           r.t[1] = 0;
           r.t[0] = 0;
           {
-            int a = -m->m_2A0;
+            int a = -m->m_lean;
 
             if (a > 650) {
               a = 650;
@@ -1422,12 +1425,12 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
               a = -650;
             }
           }
-          i = (-m->m_2A0 * 3 / 4) & 0xFFF;
+          i = (-m->m_lean * 3 / 4) & 0xFFF;
           cs = D_800BF3A2[i][0];
           sn = gSinCosTable[i][0];
           RotZ42(&r, sn, cs);
-          MulT42(&m->m_2A4, &r, &out);
-          m->m_2A4 = out;
+          MulT42(&m->m_rot, &r, &out);
+          m->m_rot = out;
         }
       }
     }
@@ -1438,28 +1441,28 @@ void MotoAiTurn(MotoAi *m, CModuleMr3 *g) {
 void MotoAiClearPoints(MotoAi *m) {
   int i;
 
-  m->m_3E8 = 0;
-  m->m_3EC = 0;
+  m->m_velNext = 0;
+  m->m_velCount = 0;
   for (i = 0; i < 8; i++) {
-    m->m_388[i].vx = 0;
-    m->m_388[i].vy = 0;
-    m->m_388[i].vz = 0;
+    m->m_velHistory[i].vx = 0;
+    m->m_velHistory[i].vy = 0;
+    m->m_velHistory[i].vz = 0;
   }
 }
 
 void MotoAiSetHitVelocity(MotoAi *m, Vector3 *v, int f) {
   Vector3 b, a;
 
-  VecCopyL42(&m->m_27C, v);
-  VecMulTo(&a, &m->m_27C, m->m_454);
+  VecCopyL42(&m->m_velocity, v);
+  VecMulTo(&a, &m->m_velocity, m->m_dt);
   VecDivTo(&b, &a, 0x1000);
   VecAddToV(&a, &m->m_lastPos, &b);
   VecCopy42(&m->m_pos, &a);
-  m->m_308 = 1;
+  m->m_hit = 1;
   if (f) {
     m->m_entry->m_crashAsk = -3;
   } else {
-    m->m_35E = 25;
+    m->m_hitFrames = 25;
   }
 }
 
@@ -1471,50 +1474,50 @@ void MotoAiSetHitVelocity(MotoAi *m, Vector3 *v, int f) {
 void MotoAiResetMotion(MotoAi *m) {
   Vector3 *v;
 
-  m->m_440 = 0x1000;
-  m->m_44C = 0;
-  m->m_444 = 0;
-  m->m_448 = 0;
-  m->m_278 = 0;
-  VecZero42(&m->m_27C);
+  m->m_groundLevel = 0x1000;
+  m->m_groundEvent = 0;
+  m->m_groundRate = 0;
+  m->m_lastGroundRate = 0;
+  m->m_speed = 0;
+  VecZero42(&m->m_velocity);
   VecZero42(&m->m_30C);
   VecZero42(&m->m_318);
   if (m) {
-    m->m_35E = 25;
+    m->m_hitFrames = 25;
   } else {
-    m->m_35E = 25;
+    m->m_hitFrames = 25;
   }
-  m->m_400 = -1;
-  v = &m->m_164;
+  m->m_jumpGate = -1;
+  v = &m->m_avoidEased;
   m->m_338 = 0;
   m->m_344 = 0;
-  m->m_348 = 0;
+  m->m_laneOffset = 0;
   m->m_354 = 0;
   m->m_350 = 0;
-  m->m_34C = 0;
-  m->m_358 = 0;
-  m->m_35C = 0;
+  m->m_takeoff = 0;
+  m->m_justLanded = 0;
+  m->m_landFrames = 0;
   m->m_294 = 0;
   m->m_288.vy = 0;
-  m->m_370 = 0;
-  m->m_3F4 = 0;
-  m->m_3F8 = 0;
-  m->m_3FC = 0;
-  m->m_340 = 0;
-  m->m_33C = 0;
-  m->m_374 = 0;
-  m->m_420 = 0;
-  m->m_424 = 0;
+  m->m_launchVy = 0;
+  m->m_pitchMove = 0;
+  m->m_pitchTurn = 0;
+  m->m_jump = 0;
+  m->m_slopeAccel = 0;
+  m->m_accelNow = 0;
+  m->m_airPitch = 0;
+  m->m_pitchDrop = 0;
+  m->m_driftYaw = 0;
   m->m_428 = 0;
   m->m_36C = 0;
-  m->m_37C = 0;
-  m->m_380 = 0;
+  m->m_easeAirPitch = 0;
+  m->m_easeAirYaw = 0;
   D_800CB42C = 0;
-  m->m_434 = 0;
-  m->m_490 = 0;
+  m->m_targetSpeed = 0;
+  m->m_behaviour = 0;
   VecZero42(v);
-  m->m_170 = 0;
-  m->m_494 = 0;
+  m->m_sideOffset = 0;
+  m->m_driveFlags = 0;
 }
 
 /* Was chunk_43: the model's motion (docs/matching/issue-44-langimg-chunk43.md).
@@ -1560,7 +1563,7 @@ void MotoAiPutBack(MotoAi *m) {
   MotoAiUpdateMatrix(m);
   m->m_spinTime = 0;
   m->m_spin = 0;
-  m->m_110 = 0;
+  m->m_forwardSpeed = 0;
   m->m_accel = 0;
   MotoBaseResetDrive(m);
 }
@@ -1570,8 +1573,8 @@ void MotoAiBounce(MotoAi *m, Vector3 n) {
   int c, e, l;
 
   VecSetLength(&n, 12);
-  h = m->m_27C;
-  d = m->m_27C;
+  h = m->m_velocity;
+  d = m->m_velocity;
   VecSetLength(&d, 12);
   c = VecDotShift(&d, &n, 12);
   e = VecDotShift(&h, &n, 12);
@@ -1599,13 +1602,13 @@ add:
     VecSetLength(&r, 12);
     VecCopyL43(&r, VecMulFix(&r, l));
   }
-  m->m_278 = l;
-  VecCopy43(&m->m_27C, &r);
+  m->m_speed = l;
+  VecCopy43(&m->m_velocity, &r);
   m->m_spinTime = 300;
-  VecCopyL43(&m->m_2E4, &m->m_27C);
-  VecSetLength(&m->m_2E4, 12);
+  VecCopyL43(&m->m_dir, &m->m_velocity);
+  VecSetLength(&m->m_dir, 12);
   m->m_spin = 0;
-  MotoAiSetHitVelocity(m, &m->m_27C, 0);
+  MotoAiSetHitVelocity(m, &m->m_velocity, 0);
 }
 
 // A matrix copied three words, two, then three at a time, each word its own
@@ -1667,11 +1670,11 @@ void MotoAiCopy(MotoAi *d, MotoAi *s, CModuleMr3 *g) {
   MotoBaseCopyColl(d, s);
   MotoAiReset(d, g);
   MotoAiUpdateMatrix(d);
-  MatCopy43(d->m_34, &d->m_2A4);
-  v = s->m_10C;
-  d->m_110 = d->m_10C = d->m_278 = v;
-  VecCopyL43(&d->m_27C, &s->m_baseVelocity);
-  VecCopyL43(&d->m_288, &d->m_27C);
+  MatCopy43(d->m_matp, &d->m_rot);
+  v = s->m_moveSpeed;
+  d->m_forwardSpeed = d->m_moveSpeed = d->m_speed = v;
+  VecCopyL43(&d->m_velocity, &s->m_baseVelocity);
+  VecCopyL43(&d->m_288, &d->m_velocity);
   ZeroVec43(&d->m_30C);
   ZeroVec43(&d->m_318);
 }
@@ -1740,7 +1743,7 @@ void MotoAiLean(MotoAi *m, Track *c) {
 
   do {
     if (m->m_onGround) {
-      int a = m->m_2A0;
+      int a = m->m_lean;
       int v;
 
       if (a <= 0x80) {
@@ -1752,30 +1755,30 @@ void MotoAiLean(MotoAi *m, Track *c) {
       } else {
         v = 1;
       }
-      m->m_14C = v;
+      m->m_steerDir = v;
     } else {
-      m->m_14C = 0;
+      m->m_steerDir = 0;
     }
     if (D_800CB44C) {
       Vector3 t;
       int a, d;
 
-      m->m_34 = &m->m_2C4;
-      t.vx = m->m_19C.vx + m->m_27C.vx;
+      m->m_matp = &m->m_driftRot;
+      t.vx = m->m_avoidVel.vx + m->m_velocity.vx;
       t.vy = 0;
-      t.vz = m->m_19C.vz + m->m_27C.vz;
+      t.vz = m->m_avoidVel.vz + m->m_velocity.vz;
       VecNormalize(&t);
       a = gAcosTable[(t.vz + 0x1000) >> 1];
       if (t.vx < 0) {
         a = -a;
       }
-      d = a - m->m_29C;
-      m->m_29C = a;
-      if (!m->m_14D) {
-        int l = m->m_424;
+      d = a - m->m_yaw;
+      m->m_yaw = a;
+      if (!m->m_far) {
+        int l = m->m_driftYaw;
         int k = 0;
 
-        if (!(m->m_494 & 0x100)) {
+        if (!(m->m_driveFlags & 0x100)) {
           if (d < -0x18) {
             k = -0x2AA;
           } else if (d > 0x18) {
@@ -1785,52 +1788,52 @@ void MotoAiLean(MotoAi *m, Track *c) {
         } else {
           l = (l << 10) >> 12;
         }
-        if (m->m_3F0 != 2 && l) {
+        if (m->m_raceState != 2 && l) {
           MATRIX r, out;
 
           RotY43(&r, l);
-          MulT43(&r, &m->m_2A4, &out);
-          m->m_2C4 = out;
+          MulT43(&r, &m->m_rot, &out);
+          m->m_driftRot = out;
         } else {
-          m->m_2C4 = m->m_2A4;
+          m->m_driftRot = m->m_rot;
         }
-        m->m_424 = l;
-        if (m->m_494 & 0x100) {
-          m->m_F8 = 0;
+        m->m_driftYaw = l;
+        if (m->m_driveFlags & 0x100) {
+          m->m_yawOffset = 0;
         } else {
-          m->m_F8 = l;
+          m->m_yawOffset = l;
         }
         goto done;
       }
     }
-    *m->m_34 = m->m_2A4;
+    *m->m_matp = m->m_rot;
   done:
     MotoBaseKeepLast(m);
-    VecCopyL43(&m->m_baseVelocity, &m->m_27C);
+    VecCopyL43(&m->m_baseVelocity, &m->m_velocity);
     {
-      int v = m->m_278;
+      int v = m->m_speed;
 
-      m->m_108 = 1;
-      m->m_10C = v;
-      m->m_110 = v;
+      m->m_stepped = 1;
+      m->m_moveSpeed = v;
+      m->m_forwardSpeed = v;
     }
     MotoBaseRevsFromSpeed(m);
     MotoBaseUpdateVelocity(m);
-    m->m_rx = -m->m_2E4.vy >> 2;
-    m->m_ry = m->m_29C;
-    m->m_rz = m->m_2A0;
+    m->m_rx = -m->m_dir.vy >> 2;
+    m->m_ry = m->m_yaw;
+    m->m_rz = m->m_lean;
     if (m->m_onGround) {
-      m->m_pos.vy = m->m_324;
+      m->m_pos.vy = m->m_floorY;
     }
     {
       Vector3 p = m->m_pos;
 
-      if (!m->m_14D) {
-        p.vy -= m->m_420;
+      if (!m->m_far) {
+        p.vy -= m->m_pitchDrop;
       }
-      TCopy43(m->m_34, &p);
-      if (m->m_35C) {
-        MATRIX r = m->m_2A4;
+      TCopy43(m->m_matp, &p);
+      if (m->m_landFrames) {
+        MATRIX r = m->m_rot;
         Vector3 q = p;
         Vector3 o, s;
 
@@ -1841,7 +1844,7 @@ void MotoAiLean(MotoAi *m, Track *c) {
         // is a test whose two arms jump2 cross-jumped; the same multiply in
         // both arms gives it.
         {
-          int n = m->m_35C;
+          int n = m->m_landFrames;
           int d = 8 - n;
 
           if (n < 9) {
@@ -1853,7 +1856,7 @@ void MotoAiLean(MotoAi *m, Track *c) {
         }
         Xf43(&r, &s, &o);
         VecAdd(&q, &o);
-        TCopy43(m->m_34, &q);
+        TCopy43(m->m_matp, &q);
       }
       {
         SVECTOR a;
@@ -1874,12 +1877,12 @@ void MotoAiLean(MotoAi *m, Track *c) {
       {
         Vector3 a;
 
-        SetV43(&a, 0, 0, m->m_3F4);
+        SetV43(&a, 0, 0, m->m_pitchMove);
         VecCopyL43(&m->m_entry->m_anim.m_chans[22].m_offset, &a);
       }
       {
         SVECTOR a;
-        int x = m->m_3F8;
+        int x = m->m_pitchTurn;
 
         a.vx = x;
         a.vy = 0;
@@ -1891,16 +1894,17 @@ void MotoAiLean(MotoAi *m, Track *c) {
     }
     m->m_braking = 0;
     {
-      // m_468 is copied into b before the first test (then its load and m_46C's
-      // come first, as the original's), and r0 holds it and then the first
-      // speed. A workaround: each row's element addressed as bytes, row + (pt
+      // m_lineBase is copied into b before the first test (then its load and
+      // m_lineScale's come first, as the original's), and r0 holds it and then
+      // the first speed. A workaround: each row's element addressed as bytes,
+      // row + (pt
       // << 5), which gives the original's addu operand order (row first) and
       // the registers after it.
       int k;
       int r0, b, v, v2;
 
-      r0 = m->m_468;
-      k = m->m_46C;
+      r0 = m->m_lineBase;
+      k = m->m_lineScale;
       v = ((u8 *)c->m_lists[m->m_racePos.m_sec1].m_lines[m->m_racePos.m_lane] +
            (m->m_racePos.m_pt1 << 5))[0xE]
           << 11;
@@ -1913,7 +1917,7 @@ void MotoAiLean(MotoAi *m, Track *c) {
       // is in $v1).
       CLOBBER_REG("$4");
       r0 = v;
-      if (m->m_3F0 == 7) {
+      if (m->m_raceState == 7) {
         r0 <<= 1;
       }
       {
@@ -1924,10 +1928,10 @@ void MotoAiLean(MotoAi *m, Track *c) {
         if (b < v2) {
           v2 = (k * ((v2 - b) >> 2) >> 10) + b;
         }
-        if (m->m_3F0 == 7) {
+        if (m->m_raceState == 7) {
           v2 <<= 1;
         }
-        if (v2 < r0 && m->m_278 >= r0 - 0x14000) {
+        if (v2 < r0 && m->m_speed >= r0 - 0x14000) {
           m->m_braking = 1;
         }
       }
@@ -1937,34 +1941,36 @@ void MotoAiLean(MotoAi *m, Track *c) {
   } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
 }
 
-void MotoAiTopSpeed(MotoAi *m, int len) {
+// Its acceleration at its speed (m_accelNow): from its setting (the start's,
+// the slow one or m_accel0) at a stop down to a third of it at its top speed
+void MotoAiAccel(MotoAi *m, int max) {
   int top;
 
-  if (m->m_384) {
+  if (m->m_starting) {
     int d = m->m_racePos.m_dist - m->m_racePos.m_lastDist;
 
-    if (d >= 0 && d < m->m_48C) {
-      m->m_490 = 6;
+    if (d >= 0 && d < m->m_startDist) {
+      m->m_behaviour = 6;
     } else {
-      m->m_384 = 0;
+      m->m_starting = 0;
     }
   }
-  if (m->m_490 == 6) {
-    top = m->m_488;
-  } else if (m->m_494 & 0x202) {
+  if (m->m_behaviour == 6) {
+    top = m->m_startAccel;
+  } else if (m->m_driveFlags & 0x202) {
     top = D_800CB448;
   } else {
-    top = m->m_45C;
+    top = m->m_accel0;
   }
-  if (len / 2 > m->m_278) {
+  if (max / 2 > m->m_speed) {
     int a = top * 4 / 3;
 
-    m->m_33C = (-(a << 12) / len * m->m_278 >> 12) + a;
+    m->m_accelNow = (-(a << 12) / max * m->m_speed >> 12) + a;
   } else {
-    m->m_33C = ((-(top * 2) / 3 << 12) / len * m->m_278 >> 12) + top;
+    m->m_accelNow = ((-(top * 2) / 3 << 12) / max * m->m_speed >> 12) + top;
   }
   if (gGameCheats & 1) {
-    m->m_33C /= 3;
+    m->m_accelNow /= 3;
   }
 }
 
@@ -1976,136 +1982,139 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
   do {
     if (m->m_racePos.m_place != -1) {
       if (c->m_88) {
-        m->m_490 = 4;
-        m->m_498 = 0;
-      } else if (m->m_490 == 6) {
+        m->m_behaviour = 4;
+        m->m_target = 0;
+      } else if (m->m_behaviour == 6) {
         int d = m->m_racePos.m_dist - m->m_racePos.m_lastDist;
 
         if (d < 0) {
           d += c->m_lapLength;
         }
-        if (d >= m->m_48C) {
-          m->m_490 = 0;
+        if (d >= m->m_startDist) {
+          m->m_behaviour = 0;
         }
       } else {
         RaceEntry *nb = m->m_racePos.m_next;
 
-        if (m->m_490 == 3) {
-          if (TrackGap(c, &m->m_racePos, &m->m_498->m_racePos) < 0) {
-            m->m_490 = 0;
-            m->m_498 = 0;
+        if (m->m_behaviour == 3) {
+          if (TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) < 0) {
+            m->m_behaviour = 0;
+            m->m_target = 0;
           } else if (!MotoAiAtStop(m, c)) {
-            m->m_490 = 5;
+            m->m_behaviour = 5;
           }
         } else if (KIND43(nb->m_flags) == 2 &&
-                   (m->m_3F0 == 3 || m->m_3F0 == 7 || m->m_3F0 == 8)) {
+                   (m->m_raceState == 3 || m->m_raceState == 7 ||
+                    m->m_raceState == 8)) {
           MotoAi *n = (MotoAi *)nb->m_bike;
 
-          if (n->m_474 < m->m_474) {
+          if (n->m_group < m->m_group) {
             int d = TrackGap(c, &m->m_racePos, &n->m_racePos);
 
             if (d < D_800CB460 && d > 0) {
-              m->m_490 = 5;
-              m->m_498 = n;
+              m->m_behaviour = 5;
+              m->m_target = n;
             }
           }
         }
-        if (m->m_490 == 5 && MotoAiAtStop(m, c) &&
-            TrackGap(c, &m->m_racePos, &m->m_498->m_racePos) < D_800CB460) {
-          m->m_490 = 3;
+        if (m->m_behaviour == 5 && MotoAiAtStop(m, c) &&
+            TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) < D_800CB460) {
+          m->m_behaviour = 3;
         }
-        if (m->m_490 != 3 && m->m_490 != 6 && m->m_490 != 5 && m->m_490 != 8) {
-          m->m_490 = 0;
-          m->m_498 = 0;
+        if (m->m_behaviour != 3 && m->m_behaviour != 6 && m->m_behaviour != 5 &&
+            m->m_behaviour != 8) {
+          m->m_behaviour = 0;
+          m->m_target = 0;
           if (m->m_racePos.m_place < c->m_playerPlace ||
               c->m_playerPlace == -1) {
-            if ((c->m_78 + 1 == m->m_474 || (c->m_78 == 0 && m->m_474 == 0)) &&
-                m->m_racePos.m_groupRank == c->m_groupSize[m->m_474] - 1 &&
+            if ((c->m_78 + 1 == m->m_group ||
+                 (c->m_78 == 0 && m->m_group == 0)) &&
+                m->m_racePos.m_groupRank == c->m_groupSize[m->m_group] - 1 &&
                 D_800CB458 < TrackGap(c, &lead->m_racePos,
-                                      &c->m_groups[m->m_474][0]->m_racePos)) {
-              if (m->m_438 > 0) {
-                m->m_490 = 1;
-                m->m_498 = lead;
-                m->m_438 -= gTimerFrameMs;
+                                      &c->m_groups[m->m_group][0]->m_racePos)) {
+              if (m->m_breakTime > 0) {
+                m->m_behaviour = 1;
+                m->m_target = lead;
+                m->m_breakTime -= gTimerFrameMs;
               }
             }
           } else if (m->m_racePos.m_place == c->m_playerPlace + 1) {
-            m->m_490 = 2;
-            m->m_498 = lead;
+            m->m_behaviour = 2;
+            m->m_target = lead;
           }
         }
-        if (m->m_490 == 0 &&
-            m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_474]) {
-          m->m_490 = 2;
-          m->m_498 = BIKEAI(
-              ((MotoAi *)c->m_groups[m->m_474][m->m_racePos.m_groupRank + 1])
+        if (m->m_behaviour == 0 &&
+            m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_group]) {
+          m->m_behaviour = 2;
+          m->m_target = BIKEAI(
+              ((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
                   ->m_entry);
         }
         {
           int k = c->m_80;
 
-          if (k == m->m_474) {
+          if (k == m->m_group) {
             int i = m->m_racePos.m_groupRank;
             int j = i + 1;
 
             if (i == 0 && j < c->m_groupSize[k]) {
-              m->m_490 = 5;
-              m->m_498 = BIKEAI(((MotoAi *)c->m_groups[k][j])->m_entry);
+              m->m_behaviour = 5;
+              m->m_target = BIKEAI(((MotoAi *)c->m_groups[k][j])->m_entry);
             }
           }
         }
       }
     }
-    m->m_494 = 0;
-    switch (m->m_490) {
+    m->m_driveFlags = 0;
+    switch (m->m_behaviour) {
     case 8:
-      m->m_490 = 0;
-      m->m_494 |= 8;
+      m->m_behaviour = 0;
+      m->m_driveFlags |= 8;
       break;
     case 6:
-      m->m_494 |= 0x40;
+      m->m_driveFlags |= 0x40;
       break;
     case 7:
-      m->m_494 |= 0x200;
+      m->m_driveFlags |= 0x200;
       break;
     case 4:
-      m->m_494 |= 2;
+      m->m_driveFlags |= 2;
       break;
     case 1:
-      m->m_494 |= 1;
+      m->m_driveFlags |= 1;
       break;
     case 2: {
-      int d = TrackGap(c, &m->m_racePos, &m->m_498->m_racePos);
+      int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
 
       if (D_800CB438 < d) {
-        m->m_494 |= 2;
-      } else if (KIND43(m->m_498->m_entry->m_flags) == 1) {
-        m->m_494 = 2;
+        m->m_driveFlags |= 2;
+      } else if (KIND43(m->m_target->m_entry->m_flags) == 1) {
+        m->m_driveFlags = 2;
       } else if (D_800CB430 < d) {
-        m->m_494 |= 4;
+        m->m_driveFlags |= 4;
       } else {
-        m->m_494 |= 1;
+        m->m_driveFlags |= 1;
       }
       break;
     }
     case 5: {
-      int d = TrackGap(c, &m->m_racePos, &m->m_498->m_racePos);
+      int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
 
       if (d <= D_800CB460) {
         if (D_800CB45C < d) {
-          m->m_494 |= 0x14;
+          m->m_driveFlags |= 0x14;
         } else {
-          m->m_494 |= 0x18;
+          m->m_driveFlags |= 0x18;
         }
         break;
       }
     }
     case 3:
-      m->m_494 |= 0x12;
+      m->m_driveFlags |= 0x12;
       break;
     }
     D_800CB42C = 0;
-    m->m_430 = 0;
+    m->m_pressure = 0;
     if (c->m_playerPlace != -1) {
       int k = m->m_racePos.m_place - c->m_playerPlace;
 
@@ -2115,50 +2124,50 @@ void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       if (k == 1) {
         int d = TrackGap(c, &lead->m_racePos, &m->m_racePos);
 
-        if (D_800CB440 < d && d < D_800CB444 && m->m_43C > 0) {
+        if (D_800CB440 < d && d < D_800CB444 && m->m_pressTime > 0) {
           int lim;
 
-          m->m_43C -= gTimerFrameMs;
+          m->m_pressTime -= gTimerFrameMs;
           if (d > 0) {
             lim = D_800CB444;
           } else {
             lim = D_800CB440;
           }
-          m->m_430 = (lim - d) / (lim >> 12);
+          m->m_pressure = (lim - d) / (lim >> 12);
         }
-        if (m->m_430 > D_800CB42C) {
-          D_800CB42C = m->m_430;
+        if (m->m_pressure > D_800CB42C) {
+          D_800CB42C = m->m_pressure;
         }
       }
     }
     if (D_800CB42C) {
-      m->m_490 = 7;
-      m->m_498 = lead;
-      m->m_494 |= 0x200;
+      m->m_behaviour = 7;
+      m->m_target = lead;
+      m->m_driveFlags |= 0x200;
     }
-    m->m_42C = 0;
+    m->m_surface = 0;
     if (m->m_bodyColl->m_face) {
-      m->m_42C = m->m_bodyColl->m_face->m_surface;
+      m->m_surface = m->m_bodyColl->m_face->m_surface;
     }
     if (h->m_state == 3) {
-      u32 k = m->m_42C;
+      u32 k = m->m_surface;
 
       if (k && k != 4 && k != 6 && k != 7) {
-        m->m_494 |= 0x401;
+        m->m_driveFlags |= 0x401;
       }
     } else if (h->m_state == 1) {
-      u32 k = m->m_42C;
+      u32 k = m->m_surface;
 
       if (k && k != 6 && k != 7) {
-        m->m_494 |= 1;
+        m->m_driveFlags |= 1;
       }
     } else if (h->m_state == 2) {
-      u32 k = m->m_42C;
+      u32 k = m->m_surface;
 
       if (k >= 2 && k != 6 && k != 7 && k != 4) {
-        m->m_494 |= 1;
+        m->m_driveFlags |= 1;
       } else if (k == 4) {
-        m->m_494 |= 0x180;
+        m->m_driveFlags |= 0x180;
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
@@ -2175,23 +2184,23 @@ void MotoAiPickLane(MotoAi *m, Track *c) {
   do {
     int d;
 
-    d = m->m_410 = TrackGap(c, &m->m_racePos,
-                            &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
-    m->m_14D = (D_800CB43C < d) | (d < D_800CB434);
-    m->m_454 = (gTimerFrameMs << 12) / 1000;
-    m->m_458 = gTimerFrameMs;
-    if (!m->m_14D) {
+    d = m->m_playerGap = TrackGap(
+        c, &m->m_racePos, &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
+    m->m_far = (D_800CB43C < d) | (d < D_800CB434);
+    m->m_dt = (gTimerFrameMs << 12) / 1000;
+    m->m_frameMs = gTimerFrameMs;
+    if (!m->m_far) {
       int k = m->m_racePos.m_lane;
       MotoAi *n = (MotoAi *)m->m_racePos.m_next->m_bike;
       int done = 0;
 
-      if ((u32)(m->m_3F0 - 1) >= 2) {
-        if (m->m_490 == 2 || m->m_490 == 5) {
-          if (m->m_498 == n) {
+      if ((u32)(m->m_raceState - 1) >= 2) {
+        if (m->m_behaviour == 2 || m->m_behaviour == 5) {
+          if (m->m_target == n) {
             k = n->m_racePos.m_lane;
             done = 1;
           }
-        } else if ((u32)m->m_490 < 2) {
+        } else if ((u32)m->m_behaviour < 2) {
           TrackLine **rows = c->m_lists[m->m_racePos.m_sec1].m_lines;
 
           if (abs((rows[k][m->m_racePos.m_pt1].m_offset -
@@ -2291,56 +2300,56 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       }
       c = cell;
       if (!c) {
-        Vector3 *n = &m->m_328;
+        Vector3 *n = &m->m_floorUp;
 
-        m->m_324 = 0;
-        m->m_328.vx = 0;
+        m->m_floorY = 0;
+        m->m_floorUp.vx = 0;
         n->vy = 0x1000;
         n->vz = 0;
       } else {
         CollPos *st;
-        int y = CollFaceHeight(c, &v, &m->m_328);
+        int y = CollFaceHeight(c, &v, &m->m_floorUp);
 
         v.vy = y;
-        m->m_324 = y;
+        m->m_floorY = y;
         st = m->m_bodyColl;
         st->m_lastFace = (int)st->m_face;
         st->m_face = (CollFace *)c;
         VecCopyL43(&st->m_pos, &v);
-        VecShr(&m->m_328, 14);
+        VecShr(&m->m_floorUp, 14);
       }
     }
-    if (m->m_3F0 == 3 || m->m_3F0 == 7 || m->m_3F0 == 8) {
+    if (m->m_raceState == 3 || m->m_raceState == 7 || m->m_raceState == 8) {
       m->m_onGround = 3;
-    } else if (!m->m_3FC) {
+    } else if (!m->m_jump) {
       int was = m->m_onGround;
 
       // vy on the left: the original loads it first
-      if (!(m->m_pos.vy > m->m_324) || ((m->m_494 & 0x80) && was)) {
+      if (!(m->m_pos.vy > m->m_floorY) || ((m->m_driveFlags & 0x80) && was)) {
         m->m_onGround = 3;
       } else {
         m->m_onGround = 0;
       }
-      m->m_34C = 0;
-      m->m_358 = 0;
+      m->m_takeoff = 0;
+      m->m_justLanded = 0;
       if (was) {
         if (!m->m_onGround) {
-          m->m_34C = 1;
+          m->m_takeoff = 1;
         }
       } else if (m->m_onGround) {
-        m->m_358 = 1;
-        m->m_35C = 16;
-        VecCopyL43(&m->m_360, &m->m_2E4);
+        m->m_justLanded = 1;
+        m->m_landFrames = 16;
+        VecCopyL43(&m->m_landDir, &m->m_dir);
         m->m_294 = 0;
         m->m_288.vy = 0;
-        m->m_44C = 1;
+        m->m_groundEvent = 1;
       }
-    } else if (!(m->m_324 < m->m_pos.vy)) {
-      m->m_pos.vy = m->m_324;
+    } else if (!(m->m_floorY < m->m_pos.vy)) {
+      m->m_pos.vy = m->m_floorY;
       m->m_294 = 1;
     }
-    if (m->m_3FC == -2) {
-      m->m_3FC = 0;
+    if (m->m_jump == -2) {
+      m->m_jump = 0;
     }
     if (m->m_onGround) {
       TrackBumps *h;
@@ -2388,7 +2397,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
 
         ((void (*)(void *, Vector3, int))e->m_func)((u8 *)m + e->m_delta, n,
                                                     0x666);
-        m->m_3FC = 0;
+        m->m_jump = 0;
       }
     }
     {
@@ -2399,18 +2408,18 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       // original's $s4-$fp
       CollFace *cell;
       {
-        int a = m->m_44C;
-        int prev = m->m_440;
+        int a = m->m_groundEvent;
+        int prev = m->m_groundLevel;
 
         if (a) {
           if (a == 1) {
-            m->m_440 = 0x1000;
+            m->m_groundLevel = 0x1000;
           } else if (a == 2) {
-            m->m_440 = 0;
+            m->m_groundLevel = 0;
           }
         }
-        m->m_448 = m->m_444;
-        m->m_444 = ((m->m_440 - prev) << 12) / m->m_454;
+        m->m_lastGroundRate = m->m_groundRate;
+        m->m_groundRate = ((m->m_groundLevel - prev) << 12) / m->m_dt;
       }
       {
         // The model's matrix from its three angles (0x29C about y, then 0x298
@@ -2425,10 +2434,10 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           SVECTOR e3;
 
           // Each angle read before its vector's stores (D88): sched1 then has
-          // it, and the rotation's &r, ahead of the m_44C block's and the
-          // zeros' stores (the original's)
+          // it, and the rotation's &r, ahead of the m_groundEvent block's and
+          // the zeros' stores (the original's)
           {
-            int y = m->m_29C;
+            int y = m->m_yaw;
 
             e1.vx = 0;
             e1.vy = y;
@@ -2438,7 +2447,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           // t[2] stored first, as the original's (D88)
           r.t[0] = r.t[1] = r.t[2] = 0;
           {
-            int x = m->m_298;
+            int x = m->m_pitch;
 
             e2.vx = x;
           }
@@ -2449,7 +2458,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           MulR43(&r, &t, &q);
           AddT43(MatT43(&q), &r);
           {
-            int z = m->m_2A0;
+            int z = m->m_lean;
 
             e3.vx = 0;
             e3.vy = 0;
@@ -2483,9 +2492,9 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           px = &x;
           VecSubTo(&w, &m->m_pos, px);
           // Both copies load x, y, z before their stores (D88), the original's
-          VecCopyL43(&m->m_234, &w);
+          VecCopyL43(&m->m_rearPt, &w);
           VecAddTo43(&w, &m->m_pos, px);
-          VecCopyL43(&m->m_240, &w);
+          VecCopyL43(&m->m_frontPt, &w);
           // The wheels' floors in x, w's block, the second wheel's nested in
           // the first's, n before v: their locals then take the original's
           // slots (0x78-0xB4)
@@ -2493,7 +2502,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             Vector3 n, v;
             int k;
 
-            v = m->m_234;
+            v = m->m_rearPt;
             k = CollSurfaceFindFace(g, &v, (int)m->m_frontColl->m_face, 0);
             if (k != -1) {
               cell = &g->m_faces[k];
@@ -2509,13 +2518,13 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               n.vx = 0;
               pn->vy = 0x1000;
               n.vz = 0;
-              m->m_24C = 0;
+              m->m_rearFloorY = 0;
             } else {
               CollPos *st;
               int y = CollFaceHeight(c, &v, &n);
 
               v.vy = y;
-              m->m_24C = y;
+              m->m_rearFloorY = y;
               st = m->m_frontColl;
               st->m_lastFace = (int)st->m_face;
               st->m_face = (CollFace *)c;
@@ -2528,7 +2537,7 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               Vector3 n, v;
               int k;
 
-              v = m->m_240;
+              v = m->m_frontPt;
               k = CollSurfaceFindFace(g, &v, (int)m->m_rearColl->m_face, 0);
               if (k != -1) {
                 cell = &g->m_faces[k];
@@ -2540,13 +2549,13 @@ void MotoAiGround(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                 n.vx = 0;
                 pn->vy = 0x1000;
                 n.vz = 0;
-                m->m_250 = 0;
+                m->m_frontFloorY = 0;
               } else {
                 CollPos *st;
                 int y = CollFaceHeight(c, &v, &n);
 
                 v.vy = y;
-                m->m_250 = y;
+                m->m_frontFloorY = y;
                 st = m->m_rearColl;
                 st->m_lastFace = (int)st->m_face;
                 st->m_face = (CollFace *)c;
@@ -2580,22 +2589,22 @@ static inline int Get44(MotoAi *b, int v, int *w) {
 }
 
 /* The lean pass over the ring of the AI's bikes from b: each one's wheels
- * turned by its speed (m_frontWheelRate, m_frontWheelAngle by m_454), its
+ * turned by its speed (m_frontWheelRate, m_frontWheelAngle by m_dt), its
  * model's channel's z angle from m_barAngle (a quarter of the turn eased in,
  * MotoBaseGetSteerAngle to MotoBaseSetBarAngle), and its three lean targets
- * eased in a quarter of the way (set at once when m_358 is). */
+ * eased in a quarter of the way (set at once when m_justLanded is). */
 void MotoAiWheels(MotoAi *b) {
   RaceEntry *first = b->m_entry;
 
   do {
-    if (!b->m_14D) {
-      int r = (b->m_278 << 12) / 1638;
+    if (!b->m_far) {
+      int r = (b->m_speed << 12) / 1638;
       int s5, s4, s3;
 
       b->m_frontWheelRate = r;
-      b->m_frontWheelAngle += r * b->m_454 / 4096;
+      b->m_frontWheelAngle += r * b->m_dt / 4096;
       if (b->m_onGround) {
-        int d = b->m_2E4.vy - b->m_2F0.vy;
+        int d = b->m_dir.vy - b->m_lastDir.vy;
         int st;
 
         s5 = -(d * 600) >> 12;
@@ -2616,7 +2625,7 @@ void MotoAiWheels(MotoAi *b) {
         } else if (s3 > 800) {
           s3 = 800;
         }
-        st = b->m_3F0;
+        st = b->m_raceState;
         if (st != 3 && st != 7 && st != 8) {
           // A workaround: the turn pinned to the original's $a0, its product
           // built in a pseudo (pinned, it is built in $a0 throughout).
@@ -2628,12 +2637,12 @@ void MotoAiWheels(MotoAi *b) {
           SVECTOR *pt;
 
           if (st == 2) {
-            p = b->m_2A0 * 80;
+            p = b->m_lean * 80;
           } else {
-            p = b->m_2A0 * 40;
+            p = b->m_lean * 40;
           }
           a = p;
-          if (b->m_434 - b->m_278 < 0) {
+          if (b->m_targetSpeed - b->m_speed < 0) {
             a = -a;
           }
           {
@@ -2656,7 +2665,7 @@ void MotoAiWheels(MotoAi *b) {
             v = c;
           }
           if (st == 2) {
-            int f = 0x1000 - b->m_278 / 30;
+            int f = 0x1000 - b->m_speed / 30;
 
             if (f < 0) {
               f = 0;
@@ -2692,14 +2701,14 @@ void MotoAiWheels(MotoAi *b) {
         s4 = -227;
         s3 = -1000;
       }
-      if (b->m_358) {
-        b->m_3F4 = s5;
-        b->m_3F8 = s4;
-        b->m_420 = s3;
+      if (b->m_justLanded) {
+        b->m_pitchMove = s5;
+        b->m_pitchTurn = s4;
+        b->m_pitchDrop = s3;
       } else {
-        b->m_3F4 = (b->m_3F4 * 3 + s5) / 4;
-        b->m_3F8 = (b->m_3F8 * 3 + s4) / 4;
-        b->m_420 = (b->m_420 * 3 + s3) / 4;
+        b->m_pitchMove = (b->m_pitchMove * 3 + s5) / 4;
+        b->m_pitchTurn = (b->m_pitchTurn * 3 + s4) / 4;
+        b->m_pitchDrop = (b->m_pitchDrop * 3 + s3) / 4;
       }
     }
     b = ((MotoAi *)b->m_racePos.m_next->m_bike);
