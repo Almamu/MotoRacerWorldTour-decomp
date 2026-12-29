@@ -624,7 +624,10 @@ void GameStateInit(void) {
  * The names other chunks read gGameState's fields by are second names (their
  * readers declare them ints, small data for -G8: one la or lw each, where a
  * field of the struct is split, and an indexed one, gGameChamps, keeps its
- * offset in the la, which a field's folds into the load). */
+ * offset in the la, which a field's folds into the load). They stay second
+ * names, not separate globals: GameState's methods, called on &gGameState,
+ * reach all of it through this (Reset stores this + 0x173C and + 0x1740,
+ * ClearWins this + 0x172C), so the original's object was one struct too. */
 extern "C" {
 // archive.h: a CD read is going on (chunk_72d)
 int gCdReading[2] = {0, 0};

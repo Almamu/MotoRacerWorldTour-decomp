@@ -829,7 +829,9 @@ void ModuleRunnerAcquire(void) {
  * is gModuleRunnerUsers; under names of their own so the order is theirs.
  * gModuleRunner is 0x2B8 bytes: the names other chunks read three of its
  * fields by (m_nextId, m_time, m_list) are second
- * names. 8 bytes nothing reads follow it. */
+ * names, not separate globals: the constructor and methods reach them through
+ * this (the constructor clears this + 0x2A0, m_nextId). 8 bytes nothing reads
+ * follow it. */
 extern "C" {
 // storage only: ModuleRunnerAcquire constructs it (a ModuleRunner would get a
 // static constructor). GCC writes .bss in the order of each symbol's first
