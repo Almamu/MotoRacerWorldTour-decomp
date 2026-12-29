@@ -1476,11 +1476,6 @@ void CobjetLightMotionDelete(CobjetLightMotion *o, int flags) {
   CobjetDelete(o, flags);
 }
 
-/* A rotation matrix from three angles (MatRotation). */
-void MatRotationSV(MATRIX *m, SVECTOR *r) {
-  MatRotation(m, r->vx, r->vy, r->vz);
-}
-
 /* The file's vtables, its last data (0x800C4948): chunk_03's three classes
  * (their destructors end the file, at CobjetStaticInit) and chunk_02a's Cobjet.
  * Their entries are the destructors by their symbols (a table can't take a
@@ -1507,3 +1502,6 @@ Cobjet *gCobjetAngleObjects_def[10] asm("gCobjetAngleObjects");
 int D_800CA778_def asm("gCobjetRefs");
 SVECTOR gCobjetAngles_def[10] asm("gCobjetAngles");
 }
+
+// MatRotationSV's body, after its callers: its copy ends the file
+#include "langimg/vecmath_late.h"

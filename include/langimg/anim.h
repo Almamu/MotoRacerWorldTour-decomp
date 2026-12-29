@@ -283,9 +283,6 @@ void PosePositionsClear(PosePosition *d, int n);
 void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n);
 void PoseAnglesClear(PoseAngles *d, int n);
 void PoseInitDefaults(void);
-void MatRotationSV_64(
-    MATRIX *m, SVECTOR *v); // chunk_64's copy of cobjet.h's MatRotationSV
-void PosFromVec(PosePosition *d, Vector3 *s);
 }
 
 #endif

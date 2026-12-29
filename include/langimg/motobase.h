@@ -12,14 +12,14 @@
 // "Vtables"), so GCC doesn't emit them from these classes.
 #pragma interface
 
-/* A bike's base class (chunk_41, from its constructor to MatRotationSV_41;
- * docs/source_files.md), MotoBase being a placeholder name: the game's class
- * table names only CobjetMotoHumain (bike.h), one of the two classes on it.
- * The other is the AI's bike, MotoAi (chunk_42's class, kind 2 in chunk_31's
- * RaceMakeBike, 0x49C bytes). It is a Cobjet (0x54 bytes with its vtable
- * pointer at 0x50); the fields are those both classes share (0x54-0x234),
- * generated from what the code reads, so the padding has no meaning. Positions
- * are in 1/32 units, speeds m/s in 4.12. */
+/* A bike's base class (chunk_41, from its constructor to MatRotationSV
+ * (0x80064310); docs/source_files.md), MotoBase being a placeholder name: the
+ * game's class table names only CobjetMotoHumain (bike.h), one of the two
+ * classes on it. The other is the AI's bike, MotoAi (chunk_42's class, kind 2
+ * in chunk_31's RaceMakeBike, 0x49C bytes). It is a Cobjet (0x54 bytes with its
+ * vtable pointer at 0x50); the fields are those both classes share
+ * (0x54-0x234), generated from what the code reads, so the padding has no
+ * meaning. Positions are in 1/32 units, speeds m/s in 4.12. */
 
 struct CModuleMr3;
 

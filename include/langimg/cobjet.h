@@ -315,9 +315,6 @@ void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
                           int flags) __asm__("_._14Cobjet2dVFonts");
 
-void MatRotationSV(MATRIX *m,
-                   SVECTOR *rot); // MatRotation from an SVECTOR's angles
-
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
 // oldest overwritten; its functions are the cache's (plain), the object its key
 extern Cobjet *gCobjetAngleObjects[10]; // objects whose angles are cached

@@ -508,19 +508,16 @@ chunk_08's two small functions are the same as chunk_64's two, side by
 side in both: a rotation matrix from an `SVECTOR`'s angles and an
 three shorts from a `Vector3`.
 
-These copies are named after the function, with the chunk's number added,
-`<Name>_<chunk>` (`MatRotationSV_08`, `PosFromVec_07`):
-- **One copy keeps the plain name:** the one named first. Where copies were
-  already named apart, the lowest address's name wins (chunk_03's
-  `MatRotationSV` over chunk_64's `RotMatrixFromAngles`, now
-  `MatRotationSV_64`).
-- **A second copy in one chunk adds a letter.** chunk_17 holds two copies,
-  one for each original file in it: `_17` and `_17b`.
-- **A copy is declared in the chunk that calls it,** not in a header, since
-  it's local to its original file.
-- **The number is the chunk that holds the copy,** not its callers'. An
-  original file can span several chunks, so chunks 29 and 30 call chunk_31's
-  `MatRotationSV_31`.
+Such a function is defined once, in its header, and GCC writes the copies
+itself (#1517): `MatRotationSV` and `PosFromVec` are declared `inline` in
+`vecmath.h` and get their bodies in `vecmath_late.h`, which each file that
+calls them includes after its code. A call made before an inline's body stays
+a call, and GCC then writes the function out once per file, local, after
+every other function (in the reverse order of their bodies): the original's
+copies, at their addresses. The copies keep the function's name (local
+symbols, one per file). One is still written by hand: raceplaces.cpp's
+`MatRotationSV_37`, whose one caller is in racestep.cpp, another object here
+but the same original file.
 
 Copies also show where one original file ends and the next begins. A
 function with the same code but another meaning isn't a copy: the class

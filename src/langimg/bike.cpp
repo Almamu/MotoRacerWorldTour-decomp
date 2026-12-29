@@ -23,9 +23,9 @@
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's
- * animation's deferred inlines) to MatRotationSV_17, its deferred inline.
- * First the vectors and the motor (the old chunk_08b, chunk_08's tail), whose
- * functions go on across the old 8 KB cut (Motor::Torque, then
+ * animation's deferred inlines) to MatRotationSV (0x80033D1C), its deferred
+ * inline. First the vectors and the motor (the old chunk_08b, chunk_08's tail),
+ * whose functions go on across the old 8 KB cut (Motor::Torque, then
  * Motor::SpeedToRpm), then the old chunk_09 to chunk_12, chunk_12b, and
  * chunk_12c to chunk_17's head (docs/matching/issue-9-langimg-chunk08.md,
  * issue-10-langimg-chunk09.md).
@@ -252,8 +252,6 @@ u32 Motor::Torque(int x) {
  * the bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
-// chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_17_own(MATRIX *m, SVECTOR *rot) asm("MatRotationSV_17");
 // Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it
 // returns out); declared so, its callers' registers change
 void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
@@ -640,7 +638,7 @@ static inline void RotY09(MATRIX *m, SVECTOR *r, int ang) {
   r->vx = 0;
   r->vy = ang;
   r->vz = 0;
-  MatRotationSV_17_own(m, r);
+  MatRotationSV(m, r);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -649,7 +647,7 @@ static inline void RotX09(MATRIX *m, SVECTOR *r, int ang) {
   r->vy = 0;
   r->vz = 0;
   r->vx = ang;
-  MatRotationSV_17_own(m, r);
+  MatRotationSV(m, r);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -658,7 +656,7 @@ static inline void RotZ09(MATRIX *m, SVECTOR *r, int ang) {
   r->vx = 0;
   r->vy = 0;
   r->vz = ang;
-  MatRotationSV_17_own(m, r);
+  MatRotationSV(m, r);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
@@ -6975,16 +6973,11 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
   m_justPlaced = 1;
 }
 
-/* chunk_17's head, to MatRotationSV_17, this file's deferred inline
+/* chunk_17's head, to MatRotationSV (0x80033D1C), this file's deferred inline
  * (docs/source_files.md) */
 
 /* The bike's object updated from its physics (bike.h;
  * docs/matching/issue-18-langimg-chunk17.md). */
-
-extern "C" {
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_17(void *a, SVECTOR *v);
-}
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
   int x = s->vx;
@@ -7151,6 +7144,5 @@ void CobjetMotoHumain::UpdateObject() {
   UpdateVelocity();
 }
 
-void MatRotationSV_17(void *a, SVECTOR *v) {
-  MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

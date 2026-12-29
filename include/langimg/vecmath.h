@@ -102,6 +102,13 @@ int VecNotEqual(Vector3 *a, Vector3 *b);
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
 SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
+
+// Two inlines the game calls rather than inlines: their bodies come after
+// their callers, in langimg/vecmath_late.h, which a file using them includes
+// at its end
+inline void MatRotationSV(MATRIX *m,
+                          SVECTOR *r);          // MatRotation from r's angles
+inline void PosFromVec(SVECTOR *d, Vector3 *s); // a position as shorts
 }
 
 #endif

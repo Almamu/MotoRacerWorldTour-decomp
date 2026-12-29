@@ -4703,7 +4703,7 @@ D71d).
   register; as `Comp65(pm, &cam->m_00, &t)`, with `MATRIX *pm = &m` passed
   in and used again for the next product, only `pm` is (357 to 46 off).
   A one-call inline does it too: chunk_18's `CrashBody::Move` passed `&m`
-  (sp+0x30) to `MatRotationSV_18` from the pseudo it later uses for
+  (sp+0x30) to `MatRotationSV` (0x800372E8) from the pseudo it later uses for
   another local at the same slot; through `RotSV18(&m, &o->m_10)` the
   call gets the address fresh, as the original's (134 to 110 aligned,
   group D61), and the product's `VecRotateGte`/`VecAdd` through an
@@ -7324,7 +7324,7 @@ instead. Passing the address through an inline function does that: the
 same calls in `static inline void Xform08(MATRIX *m, Vector3 *v, Vector3
 *r) { VecRotate(m, &v->vx, &r->vx); VecAdd(&r->vx, m->t); }`
 load `&a` into the argument registers each time, and a one-call inline
-(`Mat08(&m, &ang)` for `MatRotationSV_08(&m, &ang)`) leaves the later `&m`
+(`Mat08(&m, &ang)` for `MatRotationSV` (0x80022CD4)(&m, &ang)`) leaves the later `&m`
 to a pseudo of its own, set where the original sets it (chunk_08's
 `RiderState::AnimFromInput`, 12 to 8 off, and the instruction count right). A
 pointer variable for the address (`pm = &m`) doesn't help: CSE merges

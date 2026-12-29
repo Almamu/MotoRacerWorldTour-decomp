@@ -459,7 +459,8 @@ extern int D_800C68BC; // the skid's sound
 // address as one la (not split), which the scheduler places after the index's
 // sll, as the original
 extern int D_800C68DC_s asm("D_800C68DC");
-// chunk_37's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
+// raceplaces.cpp's copy of vecmath.h's MatRotationSV, which ends the original's
+// file: this object's code is that file's too
 void MatRotationSV_37(MATRIX *m, SVECTOR *a);
 }
 

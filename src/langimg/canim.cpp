@@ -17,9 +17,9 @@
 /* The scene's animations (canim.h): CanimBase and its keys, CanimMove,
  * CanimMoveCamera, CanimSide and CanimVertex. One original file
  * (docs/source_files.md): the old chunk_49b, chunk_50 and chunk_51's head, up
- * to PosFromVec_51, an inline's copy GCC wrote after everything else; its data
- * is the classes' vtables, its .sbss the clocks. Each part matches with
- * chunk_50's flags (-fmove-all-movables).
+ * to PosFromVec (0x80077BC8), an inline's copy GCC wrote after everything else;
+ * its data is the classes' vtables, its .sbss the clocks. Each part matches
+ * with chunk_50's flags (-fmove-all-movables).
  * (docs/matching/issue-50-langimg-chunk49.md) */
 
 // The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md
@@ -1234,10 +1234,6 @@ void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
 void SVecSubToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecSubTo");
 
 extern "C" {
-// This file's copy of anim.h's PosFromVec, an SVECTOR set from a Vector3,
-// written at its end (docs/decomp.md, "Renaming")
-void PosFromVec_51(SVECTOR *d, Vector3 *s);
-
 // A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
 #define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
 // SVecAddTo returns its destination, but CanimVertex::ApplyKey and
@@ -1481,7 +1477,7 @@ int CanimVertex::Update() {
             d->vy = y;
             d->vz = z;
           }
-          PosFromVec_51(pa, (Vector3 *)pw);
+          PosFromVec(pa, (Vector3 *)pw);
           SVecAdd(d, pa);
         } while (--i >= 0);
         r = 1;
@@ -1492,16 +1488,6 @@ int CanimVertex::Update() {
 }
 
 CanimKey *CanimVertex::NewKey() { return new CanimVertexKey; }
-
-void PosFromVec_51(SVECTOR *d, Vector3 *s) {
-  short x = s->vx;
-  short y = s->vy;
-  short z = s->vz;
-
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
 
 /* The file's data (0x800C873C): the animation table and the object animated,
  * then the vtables of its classes, CanimBase, CanimMoveCamera, CanimMove,
@@ -1561,3 +1547,6 @@ VtEntry gCanimVertexVtable_def[7] __asm__("_vt.11CanimVertex") = {
     VT_FUNC(CanimVertexApplyKeyVt), VT_FUNC(CanimVertexKeepStateVt), VT_FUNC(CanimVertexStartVt),
 };
 // clang-format on
+
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

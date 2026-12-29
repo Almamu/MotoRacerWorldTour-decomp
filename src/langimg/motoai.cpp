@@ -36,9 +36,6 @@ void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
 extern "C" {
-// this file's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming"), at
-// its end
-void MatRotationSV_44(MATRIX *m, SVECTOR *a);
 // An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase)
 #define BIKEAI(e) ((MotoAi *)(e)->m_bike)
 }
@@ -182,7 +179,7 @@ static inline void SetTrans41(MATRIX *m, Vector3 *v) {
 // A rotation matrix from three angles, its translation cleared
 static inline void Rot41(MATRIX *m, SVECTOR *a, int x, int y, int z) {
   SetSV41(a, x, y, z);
-  MatRotationSV_44(m, a);
+  MatRotationSV(m, a);
   m->t[2] = 0;
   m->t[1] = 0;
   m->t[0] = 0;
@@ -2263,7 +2260,7 @@ static inline Vector3 *MatT43(MATRIX *m) { return (Vector3 *)m->t; }
 // A rotation through a one-call inline (D80b, D80c): its matrix's address is
 // substituted, so each call gets it fresh, as the original's, and loop.c hoists
 // only the original's six addresses
-static inline void TRot43(MATRIX *r, SVECTOR *e) { MatRotationSV_44(r, e); }
+static inline void TRot43(MATRIX *r, SVECTOR *e) { MatRotationSV(r, e); }
 
 /* Each bike of the run from this one: the floor under it and its wheels, its
  * state on the ground, its height from the race's height map, a hit wall's
@@ -2701,10 +2698,6 @@ void MotoAi::Wheels(MotoAi *b) {
   } while (((b->m_entry->m_flags << 26) >> 27) == 2 && first != b->m_entry);
 }
 
-void MatRotationSV_44(MATRIX *m, SVECTOR *v) {
-  MatRotation(m, v->vx, v->vy, v->vz);
-}
-
 /* The file's data (0x800C7684): the class's vtable. */
 // Its entries, the methods by their symbols (a table can't take a method's
 // address as a function)
@@ -2715,3 +2708,6 @@ void MotoAiBounceVt(MotoAi *o, Vector3 n,
 // clang-format off
 VtEntry gMotoAiVtable_def[3] __asm__("_vt.6MotoAi") = {VT_NONE, VT_FUNC(MotoAiDtorVt), VT_FUNC(MotoAiBounceVt)};
 // clang-format on
+
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"
