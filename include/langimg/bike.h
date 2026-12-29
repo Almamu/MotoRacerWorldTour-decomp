@@ -16,13 +16,14 @@
 
 /* The human player's bike, CobjetMotoHumain (chunks 09-16; its name from the
  * game's class table, chunk_28), generated field by field from what the code
- * reads, so the padding has no meaning. Each frame RaceEntryStep (chunk_38)
- * puts the pad's buttons in its state (RaceEntryControls), then steps its
- * physics: the engine and drive, gravity, steering, drag, springs and
- * forces into its velocity, CobjetMotoHumain::Move (the next state's position
- * from it), the ground's contacts and the gearbox; CobjetMotoHumain::FrameEnd
- * makes the next state the current one. Positions and velocities are in 1/32
- * units, speeds m/s in 4.12. */
+ * reads, so the padding has no meaning. Each frame CModuleMr3::RaceEntryStep
+ * (chunk_38) puts the pad's buttons in its state
+ * (CModuleMr3::RaceEntryControls), then steps its physics: the engine and
+ * drive, gravity, steering, drag, springs and forces into its velocity,
+ * CobjetMotoHumain::Move (the next state's position from it), the ground's
+ * contacts and the gearbox; CobjetMotoHumain::FrameEnd makes the next state the
+ * current one. Positions and velocities are in 1/32 units, speeds m/s in 4.12.
+ */
 
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
 // frame's and the next (built by the physics)
@@ -321,11 +322,11 @@ public:
   void Slipstream(CobjetMotoHumain *o, int again);
   void GroundDrag();
   // Empty, a step of the frame's physics (after CobjetMotoHumain::SteerHeading,
-  // RaceEntryStep)
+  // CModuleMr3::RaceEntryStep)
   void StepAfterHeading();
   void TurnMove(Vector3 *v);
-  // The steering (RaceEntryStep): the stick's or the buttons' (x, f), then the
-  // turn it makes
+  // The steering (CModuleMr3::RaceEntryStep): the stick's or the buttons' (x,
+  // f), then the turn it makes
   void Steer(int x, int f);
   void Move();
   void AirPitch(int steer, int f);
@@ -345,7 +346,7 @@ public:
   int ForwardSpeed(MotoState *m);
   void SetForwardSpeed(int v);
   // m_steerHeading: the heading, turned by the steering in modes 1 and 2
-  // (RaceEntryStep)
+  // (CModuleMr3::RaceEntryStep)
   void SteerHeading();
   void GroundAxes(Vector3 *a, Vector3 *c);
   // *p brought towards 0 by |k|, scaled by the ground's side slope
@@ -356,7 +357,7 @@ public:
   void SuspensionPitch();
   void LeanStep();
   // Empty, a step of the frame's physics (before CobjetMotoHumain::PitchStep,
-  // RaceEntryStep)
+  // CModuleMr3::RaceEntryStep)
   void StepBeforePitch();
   void PitchStep();
   void LimitStep();

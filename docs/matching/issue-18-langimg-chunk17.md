@@ -364,7 +364,7 @@ the registers here. A `swap` sweep's best (112) moves `gEnvMapIndex.m_14 =
 
 `CockpitDraw` from 117 to 42 aligned (84 by position), still parked.
 A search of parked pairs across all of langimg put it next to chunk_40's
-`BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
+`CModuleMr3::BikeDraw` (4 aligned): a 37-opcode run in common (the eye's matrix
 copied, `MatMul`, `d` as r1.t - m6.t, `VecRotateGte`), every
 instruction of it right in 618BC's build and wrong in ours. Taken from
 618BC:
@@ -401,7 +401,7 @@ temporary, `<<= 2`, `*= 4`, through a `short *`, reversed or through
 
 ## Group D3c
 
-`CockpitDraw` (42 aligned, unchanged). We tried BikeDraw's lead (#917)
+`CockpitDraw` (42 aligned, unchanged). We tried CModuleMr3::BikeDraw's lead (#917)
 on the same 0x9E / `D_800CC2A8` block. The clut was declared as an array
 and read as `D_800CC2A8[0]` (the original's `lui $v0`, `lw $a2,
 %lo($v0)`), and its read was put with the `m_draw` copy in two nested

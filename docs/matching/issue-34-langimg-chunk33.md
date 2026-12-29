@@ -30,12 +30,12 @@ globals `gSlipstreamImage0`, `gSlipstreamImage1`, `gSlipstreamImage2` and `gSlip
 
 ## Notes
 
-- **The racer declared small.** `Mr3ScanGround` and `Mr3MarkObjects` pass
+- **The racer declared small.** `CModuleMr3::ScanGround` and `CModuleMr3::MarkObjects` pass
   `gFrustum` (chunk_06's racer) as one `la`, never split. Declared as a
   `Racer` or an array of unknown size it was split and scheduled (with a
   `nop` gone from the call's delay slot); declared `extern int
   gFrustum;` and passed as `(Racer *)&gFrustum`, both matched.
-- **A bike's flags as shifts.** `Mr3CountEntries` counts the bikes in the
+- **A bike's flags as shifts.** `CModuleMr3::CountEntries` counts the bikes in the
   race (bit 6) and those of kind 1 (bits 1-5, signed). As bitfields, GCC
   merged the two tests into one masked compare (`andi 0x7E`, `== 0x42`)
   and compared the kind as `andi 0x3E`; the original extracts each
@@ -46,65 +46,65 @@ globals `gSlipstreamImage0`, `gSlipstreamImage1`, `gSlipstreamImage2` and `gSlip
   both, the first loop's registers swapped. Then the constant 1 in a
   local (`one = 1;` before the second loop, `== one`) put its `li` where
   the original has it (the permuter found it).
-- **A load in each branch.** `Mr3DrawPoints` loads the screen's x from
+- **A load in each branch.** `CModuleMr3::DrawPoints` loads the screen's x from
   one of two fields and the y (the same field either way) in each branch;
   with the y loaded after the `if`, it was scheduled later.
-- **A field read before a copy.** `Mr3MarkObjects` reads the found
+- **A field read before a copy.** `CModuleMr3::MarkObjects` reads the found
   object's pointer at 0x04 before copying a vector to the stack:
   `Ent33x *y = x->m_04;` first.
-- **The step's order.** `Mr3EndCrashes`'s loop increments its pointers
+- **The step's order.** `CModuleMr3::EndCrashes`'s loop increments its pointers
   before its count: `for (i = 0; i < 5; b++, i++)`.
-- **`do { } while (0)` around three statements.** `Mr3InitShadows` copies
+- **`do { } while (0)` around three statements.** `CModuleMr3::InitShadows` copies
   a vector to the stack and passes its address to a call in a loop; GCC
   hoisted the address out of the loop and kept it on the stack, the
   original computes it before the call. The permuter's `do { ... } while
   (0)` around the copy, a store and the call matched; an inline function
   for them didn't.
-- **`&= 1` on a flag.** `Mr3MarkCells` masks a 0-or-1 flag with
+- **`&= 1` on a flag.** `CModuleMr3::MarkCells` masks a 0-or-1 flag with
   `andi 1` before clearing it: `test &= 1;` written out matched, a `bool`
   didn't.
-- **A `mult` for a constant.** `Mr3DrawCrouch` multiplies by 0xB33 with
+- **A `mult` for a constant.** `CModuleMr3::DrawCrouch` multiplies by 0xB33 with
   `mult`; written `* 0xB33`, GCC used shifts and adds; with the constant
   in a local (`sc = 0xB33;`), `mult`.
 - **Parked.**
-  - `Mr3Message` (a call on one of two objects with a value from a
+  - `CModuleMr3::Message` (a call on one of two objects with a value from a
     table): the call through an inline function (the permuter's idea)
     and the colour masked first get it to registers, one up from the
     original's.
-  - `Mr3DrawCrouch` (an image drawn scaled): registers only.
-  - `Mr3DrawShadows` (the bikes' blocks updated, then passed on for each
+  - `CModuleMr3::DrawCrouch` (an image drawn scaled): registers only.
+  - `CModuleMr3::DrawShadows` (the bikes' blocks updated, then passed on for each
     of two flags): saved registers swapped.
-  - `Mr3DrawSlipstream` (the four images): the drawing loop walks more
+  - `CModuleMr3::DrawSlipstream` (the four images): the drawing loop walks more
     pointers than the original's.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3ShowDashboard` | matches | two of the screen's fields passed on, unless 0x358 is set |
-| `Mr3MarkNextPoint` | matches | the element after a bike's current one marked |
-| `Mr3DrawPoints` | matches | a string and numbers drawn |
-| `Mr3DrawSlipstream` | matches | four images: the images' address in a local (the permuter's) |
-| `Mr3MarkCells` | matches | the zones' entries flagged |
-| `Mr3MarkObjects` | matches | the entries flagged by position |
-| `Mr3ScanGround` | matches | the course's lists unflagged |
-| `Mr3DrawView` | matches | a player's view drawn: the camera, the course's items and sounds, the bike |
-| `Mr3InitShadows` | matches | the boxes reset and updated |
-| `Mr3QuitHook`, `Mr3Entry15` | match | empty |
-| `Mr3DrawShadows` | matches | the blocks updated and passed on |
+| `CModuleMr3::ShowDashboard` | matches | two of the screen's fields passed on, unless 0x358 is set |
+| `CModuleMr3::MarkNextPoint` | matches | the element after a bike's current one marked |
+| `CModuleMr3::DrawPoints` | matches | a string and numbers drawn |
+| `CModuleMr3::DrawSlipstream` | matches | four images: the images' address in a local (the permuter's) |
+| `CModuleMr3::MarkCells` | matches | the zones' entries flagged |
+| `CModuleMr3::MarkObjects` | matches | the entries flagged by position |
+| `CModuleMr3::ScanGround` | matches | the course's lists unflagged |
+| `CModuleMr3::DrawView` | matches | a player's view drawn: the camera, the course's items and sounds, the bike |
+| `CModuleMr3::InitShadows` | matches | the boxes reset and updated |
+| `CModuleMr3::QuitHook`, `Mr3Entry15` | match | empty |
+| `CModuleMr3::DrawShadows` | matches | the blocks updated and passed on |
 | `RaceModeName` | matches | a string by index |
-| `Mr3Message` | matches | a call on one of two objects |
-| `Mr3DrawCrouch` | matches (group 3v) | an image drawn scaled |
-| `Mr3Frame` | matches | the race's frame |
-| `Mr3CountEntries` | matches | the race's counts |
-| `Mr3FrameBegin` | matches | the race's reset |
-| `Mr3StartSeqs` | matches | the sequences of kind 2 started |
-| `Mr3FrameRecord` | matches | two calls if set |
-| `Mr3EndCrashes` | matches | the bikes' flags cleared |
+| `CModuleMr3::Message` | matches | a call on one of two objects |
+| `CModuleMr3::DrawCrouch` | matches (group 3v) | an image drawn scaled |
+| `CModuleMr3::Frame` | matches | the race's frame |
+| `CModuleMr3::CountEntries` | matches | the race's counts |
+| `CModuleMr3::FrameBegin` | matches | the race's reset |
+| `CModuleMr3::StartSeqs` | matches | the sequences of kind 2 started |
+| `CModuleMr3::FrameRecord` | matches | two calls if set |
+| `CModuleMr3::EndCrashes` | matches | the bikes' flags cleared |
 
 ## Group 2
 
-`Mr3DrawView` matches. The "matrices by value" are three locals: the
+`CModuleMr3::DrawView` matches. The "matrices by value" are three locals: the
 camera's turned matrix made in a block's own local (`m`, at 0x50), copied
 to the one passed on (`t`, at 0x10) and from that to a third never read
 (`u`, at 0x30); the camera's position copied into a block-local vector
@@ -124,8 +124,8 @@ in `m`'s slot and set as `t`'s translation through an inline taking
 
 ## Group 2, wave 2
 
-`Mr3Frame` (437 instructions, untouched before) matches: the race's
-frame, which calls chunk_35's `Mr3BikesFrame` for the bikes, with seven
+`CModuleMr3::Frame` (437 instructions, untouched before) matches: the race's
+frame, which calls chunk_35's `CModuleMr3::BikesFrame` for the bikes, with seven
 calls on the scratchpad's stack (`SPAD_STACK`, see chunk_35's write-up;
 one at 0x1F800300). Notes:
 
@@ -146,14 +146,14 @@ one at 0x1F800300). Notes:
   the count only at the bottom).
 - `o->m_380 = o->m_380 && o->m_382;` gave the original's copy and test.
 
-`Mr3Message` matches with the image table indexed by hand, `*(int
+`CModuleMr3::Message` matches with the image table indexed by hand, `*(int
 *)((u8 *)gMr3MessageLines + (r << 2))`: indexed, GCC built the object's
 address (`o->m_310[i]`) before the table entry's and every register
 from there was one up (23 of 44 off).
 
 ## Wave 7 (group 3k)
 
-`Mr3DrawCrouch`: 32 to 6 off, every opcode in place. `D_800CC28C` is
+`CModuleMr3::DrawCrouch`: 32 to 6 off, every opcode in place. `D_800CC28C` is
 read through an array (`extern Img33 *D_800CC28C[]`, `[0]`): the
 original builds its `%hi` in another register than the loaded pointer
 (`lui $v0`, `lw $a3, %lo(D_800CC28C)($v0)`), which only GCC's split of
@@ -165,7 +165,7 @@ multiply by 0xB33 swaps `$v0` and `$v1` (6 off).
 
 ## Wave 8 (group 3l)
 
-`Mr3DrawCrouch` (6 off): the multiply `(diff * o->m_39C[i])` is `mult
+`CModuleMr3::DrawCrouch` (6 off): the multiply `(diff * o->m_39C[i])` is `mult
 $v1, $v0` in the original (the field first) and its product and `0xB33`
 swap registers. Written `o->m_39C[i] * diff` the multiply's operands
 match but the loads before it move and the quarter and the screen swap
@@ -174,13 +174,13 @@ factors in locals in either order, 6 again; `w = (v * sc >> 12) + 0x666`
 without the copy into `w`, 29-31. The permuter (5000 iterations from the
 6-off base) found nothing.
 
-The greedy pass kept, parked: `Mr3DrawSlipstream` (93 to 88: `p =
+The greedy pass kept, parked: `CModuleMr3::DrawSlipstream` (93 to 88: `p =
 &gSlipstreamImage0; p += n;`, a `do` around `gSpriteLevel = 0x80`, the two flag
 stores swapped).
 
 ### Wave 8 (group 3l), second batch
 
-`Mr3DrawShadows`: 61 to 36 off (30 aligned). The bike's vector copied
+`CModuleMr3::DrawShadows`: 61 to 36 off (30 aligned). The bike's vector copied
 field by field with the flag stored between its loads and its stores
 (`x = ...; y = ...; z = ...; b->m_184 = one; v.vx = x; ...`, 57), and the
 first loop and the two pointers' setup after it in a `do { } while (0)`
@@ -188,12 +188,12 @@ first loop and the two pointers' setup after it in a `do { } while (0)`
 registers (the count, the bike, its 0x178 and 0x54 fields) in another
 order.
 
-The aligned sweep kept: `Mr3DrawSlipstream` (a `do` around the colour index's
+The aligned sweep kept: `CModuleMr3::DrawSlipstream` (a `do` around the colour index's
 sum and the flag stores swapped, 80 to 57 aligned).
 
 ### Wave 8 (group 3l), third batch
 
-`Mr3DrawShadows` matches (61 off). After the second batch's 30 aligned:
+`CModuleMr3::DrawShadows` matches (61 off). After the second batch's 30 aligned:
 the second walk with a bike pointer and a count of its own (21), `c`
 bumped before `f` and the second loop's `j = 0` before its pointers (16),
 the vtable entry cast to a function returning `int` (8; its result is
@@ -204,7 +204,7 @@ out of its `do { } while (0)`, which the other changes made unneeded.
 
 ## Wave 10 (group 3n)
 
-`Mr3DrawSlipstream` (89 off) tried: the loop's table row through one
+`CModuleMr3::DrawSlipstream` (89 off) tried: the loop's table row through one
 pointer (`int *e = D_800C677C[n];`), a base pointer local, a `for`, and
 a `goto` loop. The original indexes the table from `n` in each pass
 (`sll $v0, $s0, 3` in the back branch's delay slot, the base hoisted to
@@ -214,7 +214,7 @@ a `goto` loop. The original indexes the table from `n` in each pass
 
 ## Wave 11 (group 3o)
 
-`Mr3DrawSlipstream`: 46 to 8 aligned (89 to 11 off), scheduling only now.
+`CModuleMr3::DrawSlipstream`: 46 to 8 aligned (89 to 11 off), scheduling only now.
 - The table row through one pointer bumped between its words (`int *e =
   D_800C677C[n]; int tx = *e++ - 0x20; int ty = *e + 0x20;`): GCC no
   longer strength-reduces the two reads, so the row's address is
@@ -243,7 +243,7 @@ a local (`int (*tab)[2]` or `int *` with `n * 2`) set at four places
 
 ## Wave 12 (group 3p)
 
-`Mr3DrawSlipstream`: 8 to 6 aligned (11 to 9 off). The images' table
+`CModuleMr3::DrawSlipstream`: 8 to 6 aligned (11 to 9 off). The images' table
 declared with one row (`extern int D_800C677C[1][2];`, an 8-byte
 object): GCC loads its address as one `la`, both halves in `$s4`, as
 the original does, where the full-size array split it with the high half in
@@ -259,7 +259,7 @@ swap, `do` and split sweeps find nothing.
 
 ## Group 3u
 
-`Mr3DrawCrouch` (6 aligned, unchanged). The original multiplies
+`CModuleMr3::DrawCrouch` (6 aligned, unchanged). The original multiplies
 `m_39C[i]` by the difference (`mult $v1, $v0`, the product in `$v1`).
 `v += (o->m_39C[i] * (o->m_3A4[i] - lo - q)) >> 12;` gives that
 `mult`/`mflo` exactly, but then `w`'s 0xB33 (set early by `w = sc;`) and
@@ -270,7 +270,7 @@ the original's `$v1`) moves `v` to `$a3` and the constant to `$a1` (28);
 `w = (v * sc >> 12) + 0x666` and other splits: 19-37. The swap, `do` and
 split sweeps on the first form find nothing.
 
-`Mr3DrawSlipstream` (6 aligned): all 120 orders of the five statements
+`CModuleMr3::DrawSlipstream` (6 aligned): all 120 orders of the five statements
 before the loop (the three stores to `gSpriteMode`, `gSpriteLevel` and
 `gSpriteRed`, `scr`, `n`) give 6 or worse. The scheduler places the
 stores the same way whatever their order (they are to distinct globals).
@@ -279,7 +279,7 @@ The difference is `gSpriteLevel`'s store: the original's comes last, so
 
 ## Group 3v
 
-`Mr3DrawCrouch` matches (6 aligned to 0). The speed's sum and both
+`CModuleMr3::DrawCrouch` matches (6 aligned to 0). The speed's sum and both
 multiplies in one block, with the sum in a block-local `u` started from
 `v + q`:
 
@@ -306,16 +306,16 @@ pseudos off `$a1`. `m_39C[i]` first in the first multiply gives its
 
 ## Group 3y
 
-A greedy sweep (aligned) on `Mr3DrawSlipstream` (6): nothing better.
+A greedy sweep (aligned) on `CModuleMr3::DrawSlipstream` (6): nothing better.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `Mr3InitShadows`'s `do { } while (0)` around the vector copy and call: without it, or with a
+- `CModuleMr3::InitShadows`'s `do { } while (0)` around the vector copy and call: without it, or with a
   pointer to `v` for the copy and the call, `&v` is hoisted (127 off). Kept.
 
 ## Group 3ag (permuter)
 
-`Mr3DrawSlipstream` matched. A permuter run (`-j1`, 30 min, 19.8k
+`CModuleMr3::DrawSlipstream` matched. A permuter run (`-j1`, 30 min, 19.8k
 iterations, base score 280) found score 0 in 54 variants, all the same
 change: `&gSlipstreamImage0` assigned to a pointer local before `p = ... + n`.
 Written plainly as `imgs = &gSlipstreamImage0; p = imgs + n;` (with `imgs`

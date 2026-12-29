@@ -4,9 +4,9 @@
 #include "langimg/race.h"
 #include "langimg/strutil.h"
 
-/* chunk_36's Mr3EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8, split
- * addresses; docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes on from
- * Mr3StartIdle. */
+/* chunk_36's CModuleMr3::EndUpdate, built with -fno-gcse (GCC 2.91.66, -G8,
+ * split addresses; docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes
+ * on from CModuleMr3::StartIdle. */
 
 extern "C" {
 extern int
@@ -18,19 +18,19 @@ extern int
  * kept, then the step checked. The chunk's -fno-gcse is for this search: with
  * GCSE the list's address is kept across its join, where the original reads it
  * again. */
-int Mr3EndUpdate(CModuleMr3 *o) {
+int CModuleMr3::EndUpdate() {
   int busy = 1;
   int r = 0;
   Race *run;
 
-  if (o->m_gameMenu->m_shown == 3 || o->m_gameMenu->m_keys.m_found != -1) {
-    if (!(o->m_race->m_mode & 0x3D)) {
-      o->m_race->SortPlaces(o->m_replaying);
+  if (m_gameMenu->m_shown == 3 || m_gameMenu->m_keys.m_found != -1) {
+    if (!(m_race->m_mode & 0x3D)) {
+      m_race->SortPlaces(m_replaying);
     }
-    GameMenuFillScore(o->m_gameMenu, o->m_race);
-    run = o->m_race;
+    GameMenuFillScore(m_gameMenu, m_race);
+    run = m_race;
   } else {
-    run = o->m_race;
+    run = m_race;
     busy = 0;
     if (run->m_1E39 == 1) {
       int k;
@@ -57,13 +57,13 @@ int Mr3EndUpdate(CModuleMr3 *o) {
 
         if (found) {
           gTeams[k].m_record = *(int *)found->m_name;
-          run = o->m_race;
+          run = m_race;
         }
       }
     }
   }
   if (run->m_kind == 7 || run->m_kind == 5) {
-    Mr3ScriptStep *st = Mr3ScriptCurrent(o->m_script);
+    Mr3ScriptStep *st = Mr3ScriptCurrent(m_script);
 
     if (!busy && st) {
       if ((u32)(st->m_kind - 2) < 3) {
@@ -73,7 +73,7 @@ int Mr3EndUpdate(CModuleMr3 *o) {
         HudListRemoveId(gHud, 4);
       }
     }
-    r = Mr3ScriptUpdate(o->m_script, o);
+    r = Mr3ScriptUpdate(m_script, this);
   }
   return r || busy;
 }

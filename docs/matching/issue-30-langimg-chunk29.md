@@ -37,17 +37,17 @@ small globals.
   address registers). It matched with the buffer declared a scalar and
   its address taken into a local first (`char *b = &gTextBuf;`), the
   `memcpy` naming the symbol itself.
-- **A callee's result returned.** `RaceNext` stores 1 through `$v1`
+- **A callee's result returned.** `CModuleMr3::RaceNext` stores 1 through `$v1`
   because `$v0` holds `RaceStart`'s result, which it returns.
 - **Destructors by hand.** The classes' destructors set their vtable and
   call the base's through `asm`-labelled declarations (`_._6Cobjet`,
   `_._5CName`), as chunk_03 does.
-- **One exit, and a `do { } while (0)`.** `Mr3CameraChooseMode` decides a
+- **One exit, and a `do { } while (0)`.** `CModuleMr3::CameraChooseMode` decides a
   player's state in three ways. Written as one `if`/`else if` chain with
   a single `return r`, its blocks came out in the original's order. Its
   registers then matched with the last test inside a `do { } while (0)`
   (the permuter; a workaround, marked at the use).
-- **`Mr3SetCameraView` (fifth pass).** The view mode's clamp is written with
+- **`CModuleMr3::SetCameraView` (fifth pass).** The view mode's clamp is written with
   its default first, `if (c >= 0) { m = 5; if (c < 6) m = c; } else m = 0;`
   (as an `if`/`else if` chain the compares came out in another order), the
   player, the index and the run read in that order, and the modes as a
@@ -55,7 +55,7 @@ small globals.
 
 ## Group B, more functions
 
-- **`Mr3CameraMode9`** (a camera behind its bike, turned half a turn) is
+- **`CModuleMr3::CameraMode9`** (a camera behind its bike, turned half a turn) is
   written and parked, 33 off. Its frame (0x90, an unused 0x20 at 0x10 the
   original reserves too), its slots and its calls are the original's: the
   half turn and the product in an inline function (their addresses
@@ -70,7 +70,7 @@ small globals.
 | Function | State | Notes |
 |---|---|---|
 | `RacePostModules` | parked | the race's seats: a constant's register |
-| `RaceQuitToMenu`, `RaceNext` | match | the menus' items set up |
+| `CModuleMr3::RaceQuitToMenu`, `CModuleMr3::RaceNext` | match | the menus' items set up |
 | `TrackPictureFileName` | matches | a file's path |
 | `TrackRecordsDraw` | parked | the course's records shown: the loop's registers (257 off) |
 | `RaceSlotsStaticInit` | matches | a global object constructed once |
@@ -78,32 +78,32 @@ small globals.
 | `TrackMemSize` | matches | the scale's length, `Len29` (wave 4) |
 | `ModuleSlotsOwnerEntry4` to `ModuleSlotsOwnerEntry1` | match | return 1 |
 | `_._12CobjetVFonts` to `CNamedDelete` | match | destructors |
-| `Mr3SetPlayerEntry` | matches | a player given a bike |
-| `Mr3CamerasReset` | matches | both players set up |
-| `Mr3SetCameraAngles`, `Mr3SetCameraDistance` | match | a player's values set |
-| `Mr3CameraPrevView` | matches | a player's choice stepped back, unless their bike is busy |
-| `Mr3SetCameraView` | matches | a player's view mode set |
-| `Mr3CameraDefaults` | matches | a player set up from tables |
-| `Mr3CamerasUpdate` | matches | a flag cleared on both players |
-| `Mr3CameraModeFromBike` | matches | a player's state from their bike |
-| `Mr3CameraChooseMode` | matches | a player's state on a press (a `do { } while (0)`) |
-| `Mr3CameraTrack` | matches | a player's camera target, or the identity |
-| `Mr3CameraObject` | matches | a player's view from their current object |
-| `Mr3CameraAtPoint` | matches | the player's view turned by the camera's angles, its eye placed |
-| `Mr3CameraBody` | matches | the same from a followed body |
-| `Mr3CameraMode9` | matches | a camera behind a bike (group 2, wave 4) |
+| `CModuleMr3::SetPlayerEntry` | matches | a player given a bike |
+| `CModuleMr3::CamerasReset` | matches | both players set up |
+| `CModuleMr3::SetCameraAngles`, `CModuleMr3::SetCameraDistance` | match | a player's values set |
+| `CModuleMr3::CameraPrevView` | matches | a player's choice stepped back, unless their bike is busy |
+| `CModuleMr3::SetCameraView` | matches | a player's view mode set |
+| `CModuleMr3::CameraDefaults` | matches | a player set up from tables |
+| `CModuleMr3::CamerasUpdate` | matches | a flag cleared on both players |
+| `CModuleMr3::CameraModeFromBike` | matches | a player's state from their bike |
+| `CModuleMr3::CameraChooseMode` | matches | a player's state on a press (a `do { } while (0)`) |
+| `CModuleMr3::CameraTrack` | matches | a player's camera target, or the identity |
+| `CModuleMr3::CameraObject` | matches | a player's view from their current object |
+| `CModuleMr3::CameraAtPoint` | matches | the player's view turned by the camera's angles, its eye placed |
+| `CModuleMr3::CameraBody` | matches | the same from a followed body |
+| `CModuleMr3::CameraMode9` | matches | a camera behind a bike (group 2, wave 4) |
 
 ## Fourth pass
 
-- `Mr3CameraObject` (a player's view: from its current object's matrix, or
+- `CModuleMr3::CameraObject` (a player's view: from its current object's matrix, or
   through the object it targets) matched with its translation copied
   field by field (all three loads, then the stores) into a local, and the
   scene's objects table read into a local before the index's test.
-- `Mr3CameraTrack` (the camera's target found through chunk_61's
+- `CModuleMr3::CameraTrack` (the camera's target found through chunk_61's
   `TrackCamAtPoint` or `TrackCamNearest`, else the view reset to the identity)
   matched with the result set after the call (`func(...); r = 1;`, chunk_36's
   case): set before it, GCC put the `1` before the arguments.
-- `Mr3SetPlayerEntry` (a player given a bike: the bike's player and its time
+- `CModuleMr3::SetPlayerEntry` (a player given a bike: the bike's player and its time
   set, a text with its number) is parked 2 off: the original adds the
   player's index to `g + 0x470`, GCC adds `0x470` to the index first; with
   the base read into a local first the order comes right but -1 and the
@@ -126,7 +126,7 @@ small globals.
 
 ## Group B near-misses
 
-- `Mr3SetPlayerEntry` matched (from 2 off): the player's bike index is read
+- `CModuleMr3::SetPlayerEntry` matched (from 2 off): the player's bike index is read
   through an inline accessor returning the race's picks array
   (`Picks29(g) + i`), so the array's address is a value of its own and is
   computed before the index is added, as the original does; written as
@@ -135,7 +135,7 @@ small globals.
 
 ## Group 2
 
-`Mr3CameraAtPoint` matches with chunk_17's recipe for turns (see "Stack
+`CModuleMr3::CameraAtPoint` matches with chunk_17's recipe for turns (see "Stack
 addresses kept or recomputed" in matching_techniques.md): the original
 rebuilds the turn matrices' addresses at each call and keeps `&v`,
 `&out.t` and the eye's address in saved registers. That is
@@ -152,7 +152,7 @@ rebuilds the turn matrices' addresses at each call and keeps `&v`,
 Before that it was 67 off with the matrices' code in the function or in
 other inline splits, and a permuter run found nothing.
 
-`Mr3CameraBody`, the same view from the body the player follows (two
+`CModuleMr3::CameraBody`, the same view from the body the player follows (two
 turns, then the eye and the aim raised by the view's height, or a text
 box when there is no body), is written the same way and parked 6 off:
 both turns and their translations in one inline (`Turn2_29`), whose
@@ -178,12 +178,12 @@ with the two pointers explicitly the pointer registers are right, the
 rest not (276 off); a record pointer was worse, and a 15-minute permuter
 run found only noise.
 
-`Mr3CameraBody` stays parked at 6 off: a 15-minute permuter run found
+`CModuleMr3::CameraBody` stays parked at 6 off: a 15-minute permuter run found
 nothing.
 
 ## Group 2, wave 2
 
-`Mr3CameraBody` matches. Two changes:
+`CModuleMr3::CameraBody` matches. Two changes:
 
 - Its call to `MatRotationY` had no declaration. cc1plus 2.91.66 only
   warns about that ("implicit declaration of function `int
@@ -198,7 +198,7 @@ nothing.
 
 ## Group 2, wave 4
 
-`Mr3CameraMode9` matches (33 off before). The half turn's two matrices
+`CModuleMr3::CameraMode9` matches (33 off before). The half turn's two matrices
 are the caller's, in a block around the call, passed into `Turn29`; its
 angle is a local of a small inline of its own, `Rot29(r, 0x800)`; and the
 product's copy back into the view's matrix is the caller's (`p->m_00 =
@@ -391,7 +391,7 @@ Swaps that moved a store or a read across a call it feeds were dropped
   `Seat29 *` and colour pointer, a pointer to the word, and the word declared `int[1]`/`int[]`
   and read as `[0]` (the array-element form of "A scalar global's read moves past struct
   stores") all hoist the load and the product (88 off). Kept.
-- `Mr3CameraChooseMode`'s `do { } while (0)` around the last test: without it `r` and `b` swap
+- `CModuleMr3::CameraChooseMode`'s `do { } while (0)` around the last test: without it `r` and `b` swap
   `$s2`/`$s3` (10 off; `r`'s register is CSE's 1 for the `== 1` test); `b` or `r` declared in
   another order (8), `b` as a `?:` (98), `return 0`/`return 1` for `r` (83). Kept.
 

@@ -205,8 +205,8 @@ macro.
   with `extern int *gSeriesTable[];` read as `*gSeriesTable[0]`,
   `GameStateSeriesNext` matched as it was written, and `GameStateSeriesStart` with the
   copy in an else arm (`if (!(m < x)) v = x; else v = m;`, the form that
-  was 24 off before). chunk_36b reads the same global (`Mr3EndMenuRanked`,
-  `Mr3RaceReset`).
+  was 24 off before). chunk_36b reads the same global (`CModuleMr3::EndMenuRanked`,
+  `CModuleMr3::RaceReset`).
 
 ## Group 5, wave 6
 

@@ -6,15 +6,15 @@ run's 0x1E24, when that bike is of kind 1 in the race:
 - the camera's matrix from the bike's model's angles at 0x70 and the value
   at 0x15A (through chunk_17's `CockpitAngles`), its translation cleared,
   its position the model's at 0x64 plus a vector (0, 0x1000, 0) turned by
-  a second matrix (`Mr3CameraMode8`);
+  a second matrix (`CModuleMr3::CameraMode8`);
 - the camera along the race's path at 0x45C: its position the path's at
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
   both built inline from the sine table `gSinCosTable`, then
   `FrustumSetView` twice with the path's value at 0x6E (at least 100)
-  (`Mr3CameraPath`);
-- each camera by its mode at 0x430 (`Mr3CameraUpdate`): the
-  camera at 0x488 bit 0 live or not by `Mr3CameraChooseMode`, the fog from the
+  (`CModuleMr3::CameraPath`);
+- each camera by its mode at 0x430 (`CModuleMr3::CameraUpdate`): the
+  camera at 0x488 bit 0 live or not by `CModuleMr3::CameraChooseMode`, the fog from the
   setting's table (in 1/360ths) set before each mode's function, the mode
   5 function tried until it gives a mode, then the camera's speed at 0xEC
   from its move unless it was cut (0x438), its mode changed or it moved
@@ -33,7 +33,7 @@ globals.
 
 ## Notes
 
-- **Two locals in one stack slot: a union.** `Mr3CameraPath` copies the
+- **Two locals in one stack slot: a union.** `CModuleMr3::CameraPath` copies the
   path's position into a vector at 0x18, then writes an angle (a short
   vector) over the same slot and reads its y back: declared as a union
   of the two, first, they got the original's slots (the matrices after
@@ -41,11 +41,11 @@ globals.
 - **The index read before the run.** Both functions load the racer's
   index at 0x470 before the run's pointer: `int k = o->m_470[i];` first.
 - **Parked at first** (both match now, see the last section).
-  - `Mr3CameraMode8`: the original needs a saved register less: it keeps
+  - `CModuleMr3::CameraMode8`: the original needs a saved register less: it keeps
     the angles' and the second matrix's addresses in one register and
     recomputes the last vector's address; GCC keeps each in its own (a
     frame of 0xA0 against 0x98, 119 off).
-  - `Mr3CameraPath`: the original computes the product's translation
+  - `CModuleMr3::CameraPath`: the original computes the product's translation
     address (`sp+0x5C`) again for each of its two calls; GCC keeps it in
     a saved register (a frame of 0x80 against 0x78, 149 off), the stack
     slots and the two rotations' stores otherwise as the original's.
@@ -56,15 +56,15 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3CameraMode8` | matches | a camera from its bike |
+| `CModuleMr3::CameraMode8` | matches | a camera from its bike |
 | `Mr3CameraFollow` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
 | `Mr3CameraChase` | matches | the camera that follows a bike from behind (group D26b) |
-| `Mr3CameraPath` | matches | a camera along the path |
-| `Mr3CameraUpdate` | matches | each camera by its mode |
+| `CModuleMr3::CameraPath` | matches | a camera along the path |
+| `CModuleMr3::CameraUpdate` | matches | each camera by its mode |
 
 ## Group B large-functions pass
 
-- `Mr3CameraPath` (parked) went from 149 to 5 off with #289's finding: the
+- `CModuleMr3::CameraPath` (parked) went from 149 to 5 off with #289's finding: the
   product's two calls (`VecRotateGte`, `VecAdd`), the turn about y
   (`RotY30`) and the one about z (`RotZ30`) through inline functions, which
   recompute the stack matrices' addresses as the original does, and the
@@ -74,17 +74,17 @@ globals.
 
 ## Group B large functions, continued
 
-- `Mr3CameraPath` matches: the fog clamp as an `if` (`f = p->m_6E; if (f <
+- `CModuleMr3::CameraPath` matches: the fog clamp as an `if` (`f = p->m_6E; if (f <
   100) f = 100;`), and `gFrustum` declared as a small object (`extern
   int`, passed as `&gFrustum`) so that its address is one `la` the
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
-- `Mr3CameraMode8` matches with #289's finding, written like chunk_17's
+- `CModuleMr3::CameraMode8` matches with #289's finding, written like chunk_17's
   `CockpitPlaceCamera`: the transposed matrix is an inline function's own
   local (its address computed straight into `$a0`), the offset vector and
   its result belong to a second inline function, and the second matrix is
   in a block of its own, so only its address is kept in a saved register.
-- `Mr3CameraUpdate` (the cameras by mode, 396 instructions) is written and
+- `CModuleMr3::CameraUpdate` (the cameras by mode, 396 instructions) is written and
   parked, 58 off. The live flag at 0x488 is a 1-bit field (`m_on`), which
   gave the original's addressing; the fog's two calls go through an inline
   function; the mode is compared as `mode != o->m_430[i]`. Left: the
@@ -99,7 +99,7 @@ globals.
 `Mr3CameraChase` (the camera behind a bike: the bike's matrix turned by the
 camera's two angles, the eye from its offset eased towards the last one and
 kept at its distance, then aimed above the bike) is written and parked,
-206 off. It is chunk_29's `Mr3CameraBody` with more after it, and is
+206 off. It is chunk_29's `CModuleMr3::CameraBody` with more after it, and is
 written the same way: both turns in one inline (`Turn2_30`), the eye
 through an inline (`Apply30`), the bike's position and the eye's old
 position copied to locals with pointers kept to them. The calls come in
@@ -163,7 +163,7 @@ was worse than nothing (282-284), so none of it was kept.
 
 ## Wave 11 (group 3o)
 
-`Mr3CameraUpdate` matches (58 off, 42 aligned, to 0). The speed's three
+`CModuleMr3::CameraUpdate` matches (58 off, 42 aligned, to 0). The speed's three
 vectors declared `Vec30 d, b, a;` put `d` lowest in the frame (0x18), as
 the original's, but then `&b` took `$s0` and the time `$s1` (161
 aligned); with `Vec30 *pb = &b;` passed at `&b`'s two uses, `&a` and

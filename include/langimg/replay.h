@@ -31,9 +31,9 @@ struct ReplayEvent {
 
 // A frame of the controls (12 bytes): ReplayControls' fields it keeps
 struct ReplayInputFrame {
-  u16 m_held;                      // the buttons held (Mr3RecordControls' f)
-  u8 m_time;                       // the frame's time (ReplayInputSetFrameTime)
-  s8 m_seqDone;                    // the sequence finished, or -1
+  u16 m_held;   // the buttons held (CModuleMr3::RecordControls' f)
+  u8 m_time;    // the frame's time (ReplayInputSetFrameTime)
+  s8 m_seqDone; // the sequence finished, or -1
   s8 m_steer, m_throttle, m_pitch; // three bytes compared as one
   s8 m_parity;                     // the parity of the bike's position's bits
   s8 m_steerAxis, m_throttleAxis, m_pitchAxis;

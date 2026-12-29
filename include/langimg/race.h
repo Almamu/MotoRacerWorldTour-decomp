@@ -86,9 +86,11 @@ extern TeamName *gTeamNames;
 // only these fields are read. Plain name: what it is isn't known
 struct RaceInfo {
   u8 m_00[0x100];
-  s8 *m_100; // its byte set: an entry is placed on the track (Mr3PlaceBike)
+  s8 *m_100; // its byte set: an entry is placed on the track
+             // (CModuleMr3::PlaceBike)
   u8 m_104[0x10];
-  int m_parts[2]; // 0x114: the bikes' parts, by detail (Mr3SetObjectLods)
+  int m_parts[2]; // 0x114: the bikes' parts, by detail
+                  // (CModuleMr3::SetObjectLods)
   u8 m_11C[0x2D0];
   int m_category; // the race's category: 1-4 the motor's kind 1
                   // (MotoAi::Reset), 5-6 kind 0, where the rider does tricks
@@ -106,11 +108,12 @@ struct RaceEntry {
     } m_bits;
     u8 m_flagBytes[4];
   };
-  u32 m_time;     // its time
-  short m_grid;   // its place on the grid (Race::SetupSeats; chunk_42's start
-                  // line, BikeDraw's colours)
-  short m_0A;     // its index (Race::SetupSeatBikes; BikeDraw's face frames)
-  short m_points; // its points
+  u32 m_time;   // its time
+  short m_grid; // its place on the grid (Race::SetupSeats; chunk_42's start
+                // line, CModuleMr3::BikeDraw's colours)
+  short m_0A;   // its index (Race::SetupSeatBikes; CModuleMr3::BikeDraw's face
+                // frames)
+  short m_points;      // its points
   short m_pointsToAdd; // points still to add to them (chunk_35)
   int m_lapProgress;   // its lap's progress (0x1000000 a lap)
   int m_14;            // m_lapProgress as Race::EntryLapProgress left it
@@ -127,7 +130,7 @@ struct RaceEntry {
   int m_topSpeed; // the highest speed it reached (chunk_35;
                   // RacePanelSetTopSpeed)
   int m_align;    // its player's screen's texts' alignment (Screen::m_align),
-                  // or 0x110 (Mr3SetPlayerEntry)
+                  // or 0x110 (CModuleMr3::SetPlayerEntry)
   // Its distance from the start line, in points (chunk_36): from the start to
   // the line, and run since (-0x7FFF before it's known)
   short m_toLine, m_pointsRun;
@@ -170,8 +173,8 @@ struct RaceEntry {
                          // there)
   int m_crashPosKept;    // m_crashPos is kept
   struct Cockpit *m_cockpit; // its cockpit view (cockpit.h)
-  // The player's view (Mr3SetCameraView): the cockpit's (view 1, the bike
-  // drawn with it), or view 0, from the rider's eyes (the bike not drawn);
+  // The player's view (CModuleMr3::SetCameraView): the cockpit's (view 1, the
+  // bike drawn with it), or view 0, from the rider's eyes (the bike not drawn);
   // kept while it crashes and put back after
   s8 m_cockpitView;
   u8 m_cockpitViewSaved;
@@ -182,8 +185,8 @@ struct RaceEntry {
   s8 m_trickState; // 0 none, 1 its trick's track playing, 2 half its points
                    // given (landed early)
   s8 m_startTrack; // a rider track to start (chunk_38), or -1
-  // 0x328: its drawn model (chunk_38's BikeDraw draws it; chunk_43 writes its
-  // channels' angles)
+  // 0x328: its drawn model (chunk_38's CModuleMr3::BikeDraw draws it; chunk_43
+  // writes its channels' angles)
   Anim m_anim;
   AnimTrackPlayer m_player; // 0x360: plays the rider's tracks (chunk_38)
   Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
@@ -194,11 +197,11 @@ struct RaceEntry {
   short m_trickPoints; // the trick's points, added to m_pointsToAdd
   u32 m_landTime;      // the last time it was on the ground
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
-  s8 m_chains;         // the chains to solve (BikeDraw's AnimSolveChains): the
-                       // track's sound byte, 0xF riding
-  s8 m_trick;          // its trick's rider track (26 + the trick)
-  s8 m_3DE; // 26 + a bound on the trick asked for (nothing writes it)
-  u8 m_3DF; // no use as a field (only its place in the struct)
+  s8 m_chains; // the chains to solve (CModuleMr3::BikeDraw's AnimSolveChains):
+               // the track's sound byte, 0xF riding
+  s8 m_trick;  // its trick's rider track (26 + the trick)
+  s8 m_3DE;    // 26 + a bound on the trick asked for (nothing writes it)
+  u8 m_3DF;    // no use as a field (only its place in the struct)
   void **m_riderTracks; // the rider's tracks (AnimTrack *s)
   void *m_trickText;    // the trick's points shown (a HudText)
   int m_hits;           // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
@@ -207,7 +210,8 @@ struct RaceEntry {
   u8 m_3F0[4];
   int m_poseSet; // m_anim set to a pose once (eased from then on)
   u8 m_3F8[0x102];
-  short m_4FA; // only read (BikeDraw's half pose test), nothing sets it by name
+  short m_4FA; // only read (CModuleMr3::BikeDraw's half pose test), nothing
+               // sets it by name
   u8 m_4FC[0x34];
   int m_neighbourTime;   // when its neighbour last changed
   int m_534;             // func_80022CCC's sign by it (only ever set to 0)
@@ -315,7 +319,8 @@ struct TrackSections {
   int m_segSpan[16];
   int m_segStart[16];
   // per gate: the seconds a series race's time limit gains there, by
-  // gGameDifficulty, then its split's index (-1 none; Mr3EntryGateTime)
+  // gGameDifficulty, then its split's index (-1 none;
+  // CModuleMr3::EntryGateTime)
   s8 m_gateInfo[8][4];
   TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
   u8 m_startGate;        // the gate an entry starts at (chunk_37)
@@ -335,8 +340,8 @@ struct RaceSplit {
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
   u8 m_00[0x4D8];
-  // 0x4D8: the time before the line (lap -1) is lap 0's (Mr3EntryAddTime;
-  // the HUD's lap times)
+  // 0x4D8: the time before the line (lap -1) is lap 0's
+  // (CModuleMr3::EntryAddTime; the HUD's lap times)
   int m_lapZeroFromStart;
   // lap 0 isn't a best lap (cleared as an entry ends it in race kinds 1 and
   // 2: chunk_34)
@@ -393,7 +398,7 @@ struct Race {
   u32 m_lapTimes[5][8];  // 0x54: each entry's (chunk_24)
   u32 m_endLapTimes[5][8]; // the lap times, kept at the race's end (chunk_34)
   int m_endTimes[5]; // the entries' times, kept at the race's end (a replay's
-                     // end puts them back: Mr3RaceOver)
+                     // end puts them back: CModuleMr3::RaceOver)
   RaceSplit m_splits[5][8]; // each entry's at each gate
   RaceEntry m_entries[5];
   int m_timeLimit;   // its time limit, in ms (chunk_36c)
@@ -401,7 +406,7 @@ struct Race {
                      // (chunk_34)
   u8 m_bestLap[0xC]; // the race's best lap, a Record (gamestate.h): its time
                      // first, or -1
-  int m_endClock;    // m_clock at the race's end (Mr3RaceOver)
+  int m_endClock;    // m_clock at the race's end (CModuleMr3::RaceOver)
   int m_kind;        // the race's kind (chunk_31)
   int m_replayFlags; // the replay's flags (chunk_38)
   int m_endStatus;   // 2 when the players' entries are all out (mode 4), else 1
@@ -412,15 +417,15 @@ struct Race {
   int m_topSpeedShown[2];
   // The entries by their kind (Race::MakeBikes): the players' (kind 1), the
   // AI's (2) and kind 3's (placed where the player's of the same index is:
-  // Mr3ResetEntry; chunk_37 reads more), and how many of each
+  // CModuleMr3::ResetEntry; chunk_37 reads more), and how many of each
   s8 m_humanEntries[2];
   s8 m_aiEntries[5];
   s8 m_kind3Entries[1];
   int m_humanCount;
   int m_kind3Count;
   int m_aiCount;
-  s8 m_1E38; // AI entries alone keep the race going (Mr3RacingUpdate); only
-             // read, so 0
+  s8 m_1E38; // AI entries alone keep the race going (CModuleMr3::RacingUpdate);
+             // only read, so 0
   s8 m_1E39; // the "UpdateTop5" variable's value: 0 at the start, and the
              // records' inserts set it to 1 only once it isn't 0, so it stays 0
   short m_hudRedraw; // set as the race starts: the HUD drawn anew (the module's

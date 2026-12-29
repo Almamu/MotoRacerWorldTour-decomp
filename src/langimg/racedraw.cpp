@@ -41,8 +41,9 @@ extern int D_800CB374;
 extern int gRaceFont3;
 extern u32 gGameStateBits;
 
-void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l,
-              int z);
+// DrawShadows by its symbol, for the scratchpad stack's call (it takes a
+// function)
+void Mr3DrawShadowsFn(CModuleMr3 *o) asm("DrawShadows__10CModuleMr3");
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
 void func_80052720_o(CModuleMr3 *o) __asm__("Mr3DrawCheatBits");
@@ -173,7 +174,7 @@ void RaceEntry::Penalty(int x) {
         HudLayout *p;
 
         RacePanelSetLap(gRacePanel, m_index, m_penalties, 0);
-        p = Mr3HudLayout(gRace, m_index);
+        p = gRace->PlayerHudLayout(m_index);
         if (p) {
           HudLabel *q = HudLayoutGet(p, 2, 1);
 
@@ -386,7 +387,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
       break;
     }
     case 1:
-      Mr3HidePlaces(o);
+      o->HidePlaces();
       done = 1;
       break;
     case 3:
@@ -441,12 +442,13 @@ Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s) {
 }
 
 /* The race's draw: the HUD's two sets of lines, then each view's scene
- * (Mr3DrawView), its sprites, the map, the bikes' names, then the text. The
- * index is the original's store-flag (sltu in the delay slot) when written i =
- * m != 0; with the flag in an if under it, or as m && ..., the jump pass makes
- * both store-flags. Needs -fmove-all-movables (the loop's constants hoisted and
- * spilled into $t0) and the loop's index apart from the blocks' (int j). Two
- * shapes from group D25c give the original's registers and branches:
+ * (CModuleMr3::DrawView), its sprites, the map, the bikes' names, then the
+ * text. The index is the original's store-flag (sltu in the delay slot) when
+ * written i = m != 0; with the flag in an if under it, or as m && ..., the jump
+ * pass makes both store-flags. Needs -fmove-all-movables (the loop's constants
+ * hoisted and spilled into $t0) and the loop's index apart from the blocks'
+ * (int j). Two shapes from group D25c give the original's registers and
+ * branches:
  * - c is one variable for the first block's 0x100 and the second block's flag.
  * It is then live in the first loop and can't share $s3 with f, takes $s4
  * first, and the 0x200 gets $s3;
@@ -455,16 +457,16 @@ Mr3ScriptStep *Mr3ScriptCurrent(Mr3Script *s) {
  * arm. reorg fills the bne's slot with the then arm's 0x200 and the j's with
  * the 1. */
 // Group X2: no local for o->m_C4, read at each use (12 -> 11 aligned).
-int Mr3Draw(CModuleMr3 *o) {
+int CModuleMr3::Draw() {
   int i;
   int c;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  CModuleKeepDraw(o);
+  CModuleKeepDraw(this);
   if (gRaceGap && !((s8 *)gRaceGap)[2]) {
     int f;
 
-    if (o->m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & 0xA8) {
       f = -1;
       i = 1;
     } else {
@@ -474,7 +476,7 @@ int Mr3Draw(CModuleMr3 *o) {
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
       RaceGapPlace((RaceGap *)gRaceGap, i, f,
-                   gDisplay->m_screens.Get(o->m_hudScreen[i]), c);
+                   gDisplay->m_screens.Get(m_hudScreen[i]), c);
     } while (--i >= 0);
   }
   if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
@@ -482,7 +484,7 @@ int Mr3Draw(CModuleMr3 *o) {
 
     c = 0;
     {
-      int m = o->m_race->m_mode & 0xA8;
+      int m = m_race->m_mode & 0xA8;
 
       i = m != 0;
       if (m && gSettingsSplitMode == 1) {
@@ -494,39 +496,39 @@ int Mr3Draw(CModuleMr3 *o) {
     }
     do {
       TrickMsgPlace((TrickMsg *)gTrickMsg, i, 0x1E,
-                    gDisplay->m_screens.Get(o->m_hudScreen[i]), w, c);
+                    gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
     } while (--i >= 0);
   }
-  Mr3DrawBikes(o, gDisplay);
-  SpadStackCall((void *)Mr3DrawShadows, o);
-  RacePanelUpdateRow(gRacePanel, -1, o);
+  DrawBikes(gDisplay);
+  SpadStackCall((void *)Mr3DrawShadowsFn, this);
+  RacePanelUpdateRow(gRacePanel, -1, this);
   {
     int j;
-    s8 *sel = o->m_playerEntry;
-    void **grp = (void **)o->m_feeds;
-    int *d4 = o->m_feedScreen;
+    s8 *sel = m_playerEntry;
+    void **grp = (void **)m_feeds;
+    int *d4 = m_feedScreen;
 
     for (j = 0; j < 2; j++, grp++, d4++) {
-      Mr3Flags fl = o->m_playerFlags[j];
+      Mr3Flags fl = m_playerFlags[j];
 
       if (fl.b0) {
-        Screen *g = gDisplay->SelectScreen(o->m_viewScreen[j]);
+        Screen *g = gDisplay->SelectScreen(m_viewScreen[j]);
         Camera *s = g->m_camera;
 
         if (s) {
-          Mr3UseCamera(o, s);
+          UseCamera(s);
           if (fl.b7) {
             ParticlesDraw(&gParticles);
             SPAD_STACK(0x1F800400);
             SkidMarksDraw(gSkidMarks);
             SPAD_STACK_END();
           }
-          Mr3DrawView(o, j);
-          Mr3MarkObjects(o);
-          if (fl.b4 && *o->m_drawCount > 0) {
-            CobjetListDraw((CobjetList *)o->m_objects, 0, *o->m_drawCount);
+          DrawView(j);
+          MarkObjects();
+          if (fl.b4 && *m_drawCount > 0) {
+            CobjetListDraw((CobjetList *)m_objects, 0, *m_drawCount);
           }
-          if (fl.b9 && o->m_race->m_kind == 3) {
+          if (fl.b9 && m_race->m_kind == 3) {
             int a;
             Display *sys;
 
@@ -538,43 +540,42 @@ int Mr3Draw(CModuleMr3 *o) {
               MapMarkersReset();
               b = 0;
               n = sel[j];
-              r = o->m_race;
+              r = m_race;
               if (n >= 0) {
                 b = &((RaceEntry *)r->m_entries)[n];
               }
-              MapMarkersDraw(r, (int)o->m_cameras[j], b, r->m_trackKind);
+              MapMarkersDraw(r, (int)m_cameras[j], b, r->m_trackKind);
             }
             sys = gDisplay;
             a = 0;
             if (gSettingsSplitMode == 1 &&
-                (o->m_race->m_mode == 0x20 || o->m_race->m_mode == 8)) {
+                (m_race->m_mode == 0x20 || m_race->m_mode == 8)) {
               a = 1;
             }
-            Mr3DrawCrouch(o, sys, j, a);
+            DrawCrouch(sys, j, a);
             {
-              int kind = o->m_race->m_settings->m_discipline;
+              int kind = m_race->m_settings->m_discipline;
 
               if (kind != 1 && kind != 2 && kind != 4 && kind != 5 &&
                   kind != 6) {
-                Mr3DrawSlipstream(o, j);
+                DrawSlipstream(j);
               }
             }
           }
           if (fl.b2) {
-            AnimListDraw((AnimList *)o->m_animList, (Camera *)s);
+            AnimListDraw((AnimList *)m_animList, (Camera *)s);
           }
           if (fl.b8) {
-            HudListDraw(gHud, o->m_viewScreen[j]);
+            HudListDraw(gHud, m_viewScreen[j]);
           }
-          if (!o->m_replaying && fl.b9) {
-            Mr3DrawViewText(o, j);
-            if (o->m_race->m_kind < 4 && !(o->m_race->m_mode & 0xA8) &&
-                o->m_map) {
-              TrackMapDraw(o->m_map);
+          if (!m_replaying && fl.b9) {
+            DrawViewText(j);
+            if (m_race->m_kind < 4 && !(m_race->m_mode & 0xA8) && m_map) {
+              TrackMapDraw(m_map);
             }
           }
           if (fl.b8) {
-            HudListDraw(gHud, o->m_hudScreen[j]);
+            HudListDraw(gHud, m_hudScreen[j]);
             HudListDraw(gHud, *d4);
             HudFeedDraw((HudFeed *)*grp);
           }
@@ -586,12 +587,12 @@ int Mr3Draw(CModuleMr3 *o) {
   do {
     HudListDraw(gHud, i);
   } while (--i >= 0);
-  Mr3DrawText(o);
-  if (o->m_paused) {
+  DrawText();
+  if (m_paused) {
     PauseTextDraw();
   }
-  o->m_hudRedraw = 0;
-  func_80052720_o(o);
+  m_hudRedraw = 0;
+  func_80052720_o(this);
   gRace = 0;
   return 1;
 }
@@ -664,31 +665,30 @@ static inline void VecCopyL32(Vector3 *d, Vector3 *s) {
  * wave 14): the `sub` is MULSHIFT's, the $t1 saved around each call GCC's
  * caller-save. The views' tables are indexed by j, not stepped through
  * pointers: loop.c's givs are the original's stack slots (group D41). */
-void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
+void CModuleMr3::DrawBikes(Display *s) {
   int lv[2][5];
   Vector3 w;
   Vector3 t;
   Vector3 d;
   int depth;
   int j;
-  int n = o->m_playerFlags[0].b0 + o->m_playerFlags[1].b0;
+  int n = m_playerFlags[0].b0 + m_playerFlags[1].b0;
 
   for (j = 0; j < 2; j++) {
     Camera *p;
 
-    if (o->m_playerFlags[j].b0 && (p = o->m_cameras[j])) {
+    if (m_playerFlags[j].b0 && (p = m_cameras[j])) {
       int i;
-      RaceEntry *b = (RaceEntry *)o->m_race->m_entries;
+      RaceEntry *b = (RaceEntry *)m_race->m_entries;
 
       for (i = 0; i < 5; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1) {
           int l = 4;
           int old;
 
-          if (i != 1 || o->m_race->m_mode != 2 || b->m_flagBytes[1] != 3) {
-            int hit =
-                FrustumContains(&o->m_frustums[j], &b->m_bike->m_pos, 0x3000,
-                                o->m_world->m_viewDistance, &depth);
+          if (i != 1 || m_race->m_mode != 2 || b->m_flagBytes[1] != 3) {
+            int hit = FrustumContains(&m_frustums[j], &b->m_bike->m_pos, 0x3000,
+                                      m_world->m_viewDistance, &depth);
 
             if (hit || b->m_crashing) {
               int ax, ay, az, mx, dist;
@@ -736,8 +736,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
               }
               // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
               // == 1 into andi 0x3E and a compare with 2
-              if ((o->m_race->m_kind == 4 &&
-                   (int)(b->m_flags << 26) >> 27 == 1) ||
+              if ((m_race->m_kind == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
                   b->m_crashing || (n == 1 && !gGameMode)) {
                 l = 3;
               }
@@ -761,45 +760,45 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
     int i;
     RaceEntry *b;
 
-    o->m_drawnCount = 0;
-    b = (RaceEntry *)o->m_race->m_entries;
+    m_drawnCount = 0;
+    b = (RaceEntry *)m_race->m_entries;
     for (i = 0; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
         void *prev = 0;
 
         for (j = 0; j < 2; j++) {
-          if (o->m_playerFlags[j].b0) {
+          if (m_playerFlags[j].b0) {
             void *mdl;
 
-            if (key != o->m_viewScreen[j]) {
-              key = o->m_viewScreen[j];
+            if (key != m_viewScreen[j]) {
+              key = m_viewScreen[j];
               obj = s->SelectScreen(key);
             }
             mdl = obj->m_camera;
             if (mdl) {
               int z;
 
-              Mr3UseCamera(o, o->m_cameras[j]);
+              UseCamera(m_cameras[j]);
               if (j != 0 && (u32)(lv[j - 1][i] - 2) >= 2) {
                 prev = 0;
               }
               z = b->m_hidden == 0;
               if (b->m_index == j) {
-                if ((u32)(o->m_camMode[j] - 8) < 2) {
+                if ((u32)(m_camMode[j] - 8) < 2) {
                   goto next;
                 }
                 if (b->m_cockpitView) {
                   CockpitDraw((Cockpit *)b->m_cockpit, b, (Camera *)mdl);
-                  BikeDraw(o, i, b, mdl, prev, 3, 0);
+                  BikeDraw(i, b, (MATRIX *)mdl, (int)prev, 3, 0);
                   goto next;
                 }
               }
               if (lv[j][i] != 4) {
-                BikeDraw(o, i, b, mdl, prev, lv[j][i], z);
+                BikeDraw(i, b, (MATRIX *)mdl, (int)prev, lv[j][i], z);
               }
             next:
               prev = mdl;
-              o->m_drawnCount += b->m_anim.m_drawn;
+              m_drawnCount += b->m_anim.m_drawn;
             }
           }
         }
@@ -811,7 +810,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 // The text's mode and colours. The font is read into a local between the
 // colour's stores, through an unsized alias: GCC then loads it after the second
 // store, as the original.
-void Mr3DrawText(CModuleMr3 *o) {
+void CModuleMr3::DrawText() {
   int t;
   Screen *g = gDisplay->SelectScreen(10);
 
@@ -820,10 +819,10 @@ void Mr3DrawText(CModuleMr3 *o) {
     gFontGrey = 0;
     FontSetColour();
   }
-  if (gGameMode == 4 || gGameMode == 0 || o->m_race->m_mode == 4) {
-    Mr3DrawTimeLeft(o);
+  if (gGameMode == 4 || gGameMode == 0 || m_race->m_mode == 4) {
+    DrawTimeLeft();
   }
-  if (o->m_replaying) {
+  if (m_replaying) {
     int f;
 
     gSpriteMode = 4;
@@ -832,17 +831,17 @@ void Mr3DrawText(CModuleMr3 *o) {
     gSpriteLevel = 0x80;
     SpriteDraw((VrmTexture *)f, 0x20, g->m_right, g->m_top);
   }
-  t = -(o->m_00 & 1);
-  if (t && (u32)(o->m_race->m_clock + 5499) < 7000 && D_800CB374) {
+  t = -(m_00 & 1);
+  if (t && (u32)(m_race->m_clock + 5499) < 7000 && D_800CB374) {
     StartLightsDraw((StartLights *)&gStartLights);
   }
   if ((gGameStateBits >> 4) & 1) {
-    ProgressGaugeDraw(o, gDisplay);
+    ProgressGaugeDraw(this, gDisplay);
   }
 }
 
-void Mr3DrawTimeLeft(CModuleMr3 *o) {
-  Race *r = o->m_race;
+void CModuleMr3::DrawTimeLeft() {
+  Race *r = m_race;
 
   if (r->m_kind == 3) {
     int f = -1;
@@ -854,14 +853,14 @@ void Mr3DrawTimeLeft(CModuleMr3 *o) {
     } else if (r->m_timeLimit < 10000) {
       f = 8;
     }
-    if (o->m_frames & f) {
+    if (m_frames & f) {
       int x, y, w;
 
       if (gFontMode != 8 || gFontGrey != 0x80) {
         gFontMode = 8;
         gFontGrey = 0x80;
         FontSetColour();
-        r = o->m_race;
+        r = m_race;
       }
       y = 0x10;
       x = gScreen->m_top;
@@ -885,9 +884,9 @@ void Mr3DrawTimeLeft(CModuleMr3 *o) {
   }
 }
 
-HudLayout *Mr3HudLayout(CModuleMr3 *o, int i) {
-  Race *r = o->m_race;
-  int k = o->m_playerEntry[i];
+HudLayout *CModuleMr3::PlayerHudLayout(int i) {
+  Race *r = m_race;
+  int k = m_playerEntry[i];
   RaceEntry *b = 0;
 
   if (k >= 0) {
@@ -908,7 +907,7 @@ HudLayout *Mr3HudLayout(CModuleMr3 *o, int i) {
   return (HudLayout *)HudLayoutFind(gHudLayouts, r->m_mode, r->m_kind, i);
 }
 
-void Mr3DrawViewText(CModuleMr3 *o, int i) {
+void CModuleMr3::DrawViewText(int i) {
   Race *r;
   int n, m;
   RaceEntry *b;
@@ -920,31 +919,31 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     gFontGrey = 0;
     FontSetColour();
   }
-  gDisplay->SelectScreen(o->m_hudScreen[i]);
+  gDisplay->SelectScreen(m_hudScreen[i]);
   for (k = 2; k >= 0; k--) {
-    if (o->m_pics[k].m_owner == o->m_hudScreen[i] &&
-        o->m_pics[k].m_box.vz > 0 && o->m_pics[k].m_box.pad > 0) {
-      Mr3PicDraw(&o->m_pics[k]);
+    if (m_pics[k].m_owner == m_hudScreen[i] && m_pics[k].m_box.vz > 0 &&
+        m_pics[k].m_box.pad > 0) {
+      Mr3PicDraw(&m_pics[k]);
     }
   }
-  r = o->m_race;
-  n = o->m_playerEntry[i];
+  r = m_race;
+  n = m_playerEntry[i];
   b = 0;
   if (n >= 0) {
     b = &((RaceEntry *)r->m_entries)[n];
   }
-  if (!HudContextSet((int)r, (int)b, n, (int)gScreen, i, o->m_frames)) {
+  if (!HudContextSet((int)r, (int)b, n, (int)gScreen, i, m_frames)) {
     return;
   }
-  sp = Mr3HudLayout(o, i);
+  sp = PlayerHudLayout(i);
   if (sp) {
     int t, t0, t1;
     int f;
 
     sp->m_shown = sp->m_shown0;
     t = gTimerNow.m_t;
-    t0 = o->m_race->m_topSpeedTime[i];
-    t1 = o->m_race->m_topSpeedShown[i];
+    t0 = m_race->m_topSpeedTime[i];
+    t1 = m_race->m_topSpeedShown[i];
     if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
         RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
       HudLabel *q = HudLayoutGet(sp, 11, 1);
@@ -954,10 +953,10 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
         q->m_1C.timer = 500;
         q->m_1C.c1 = 0;
       }
-      o->m_race->m_topSpeedShown[i] = t;
-      o->m_hudRedraw = 1;
+      m_race->m_topSpeedShown[i] = t;
+      m_hudRedraw = 1;
     }
-    RacePanelUpdateRow(gRacePanel, i, o);
+    RacePanelUpdateRow(gRacePanel, i, this);
     f = sp->m_shown;
     if (!*(s8 *)gRacePanel->m_best) {
       f &= ~1;
@@ -965,7 +964,7 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
     } else {
       f |= 3;
     }
-    if (o->m_race->m_settings->m_discipline != 7 ||
+    if (m_race->m_settings->m_discipline != 7 ||
         !gRacePanel->m_topSpeed[i].m_first) {
       f &= ~0x200;
       f &= ~0x400;
@@ -974,23 +973,23 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
       f |= 0xE00;
     }
     sp->m_shown = f;
-    HudLayoutDraw(sp, 0, 16, !o->m_hudRedraw);
+    HudLayoutDraw(sp, 0, 16, !m_hudRedraw);
     if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
       gFontColour = gFontPrimColour & 0xFFFFFF;
       FontSetColour();
     }
-    Mr3ShowDashboard(o, i, sp);
+    ShowDashboard(i, sp);
   }
   if (gRaceGap) {
     RaceGapDraw((RaceGap *)gRaceGap, i);
   }
-  if (gGameMode == 0 && (o->m_race->m_kind == 3 || o->m_race->m_kind == 4)) {
-    RacePanelSetLapTime(gRacePanel, o->m_race);
-    Mr3DrawPoints(o, i, b);
-  } else if (gGameMode == 2 && o->m_race->m_kind == 3) {
-    Mr3MarkNextPoint(o, i);
+  if (gGameMode == 0 && (m_race->m_kind == 3 || m_race->m_kind == 4)) {
+    RacePanelSetLapTime(gRacePanel, m_race);
+    DrawPoints(i, b);
+  } else if (gGameMode == 2 && m_race->m_kind == 3) {
+    MarkNextPoint(i);
   }
-  if (o->m_race->m_mode == 8 && (m = gSettingsSplitMode) == 1) {
+  if (m_race->m_mode == 8 && (m = gSettingsSplitMode) == 1) {
     HudLabel *q = HudLayoutGet(sp, 8, 0);
 
     if (q) {

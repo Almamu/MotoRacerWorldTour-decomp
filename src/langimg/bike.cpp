@@ -2328,7 +2328,7 @@ void CobjetMotoHumain::SpeedTimers() {
           }
           strcpy(&buf[9], (char *)n);
           if (gRace && m_entry->m_index != -1) {
-            Mr3Message(gRace, buf, 4000, m_entry->m_index, 1, 0xFFFF00, -1);
+            gRace->Message(buf, 4000, m_entry->m_index, 1, 0xFFFF00, -1);
           }
         }
       }
@@ -2357,8 +2357,8 @@ void CobjetMotoHumain::SpeedTimers() {
         sprintf((char *)&gTextBuf_la, "400m DA: %ds%02d  %dkm/h", t / 1000,
                 t % 1000 / 10, sp * 36 / 40960);
         if (gRace && m_entry->m_index != -1) {
-          Mr3Message(gRace, (char *)&gTextBuf_la, 4000, m_entry->m_index, 1,
-                     0xFFFF00, -1);
+          gRace->Message((char *)&gTextBuf_la, 4000, m_entry->m_index, 1,
+                         0xFFFF00, -1);
         }
       }
     }
@@ -3281,8 +3281,8 @@ void CobjetMotoHumain::TurnMove(Vector3 *v) {
   }
 }
 
-// The steering (RaceEntryStep): the stick's or the buttons' by the motor's
-// flag 2, then the turn it makes
+// The steering (CModuleMr3::RaceEntryStep): the stick's or the buttons' by the
+// motor's flag 2, then the turn it makes
 void CobjetMotoHumain::Steer(int x, int f) {
   m_yawStep = 0;
   if (m_motor->m_flags & 2) {
@@ -3768,7 +3768,7 @@ static inline void SetVec13(Vector3 *v, int x, int y, int z) {
 /* A wheel's ground: its place g moved to p; off the surface, p at the
  * wheel's ground height y (not under 0), the normal straight up, and 0;
  * on it, p on the face (its height if f, else pushed out of it), its
- * normal, and 1. RaceEntryStep does the same inline. */
+ * normal, and 1. CModuleMr3::RaceEntryStep does the same inline. */
 int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
                                int f) {
   Vector3 m, t;

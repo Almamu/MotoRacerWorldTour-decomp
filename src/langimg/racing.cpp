@@ -16,8 +16,8 @@ extern int
     gWrongWaySigns[]; // not small: its address split, as the original loads it
 }
 
-int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
-  if (b && (((u32)b->m_flags >> 6) & 1) && o->m_race->m_sections.m_count > 0) {
+int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
+  if (b && (((u32)b->m_flags >> 6) & 1) && m_race->m_sections.m_count > 0) {
     Vector3 pos;
     TrackSection *sec;
     int pt, found, k;
@@ -37,17 +37,17 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
       pos.vy = py;
       pos.vz = pz;
     }
-    sec = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
+    sec = TrackSectionAt(&m_race->m_sections, b->m_sec);
     k = b->m_pastEnd;
-    if (TrackFindPointBehind(&o->m_race->m_sections, 1, &sec, &pt, &pos, &found,
+    if (TrackFindPointBehind(&m_race->m_sections, 1, &sec, &pt, &pos, &found,
                              &k)) {
       b->m_pastLine = found;
       b->m_sec = sec->m_id;
       b->m_pt = pt;
       b->m_pastEnd = k;
     }
-    a = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
-    c = TrackSectionAt(&o->m_race->m_sections, b->m_lastSec);
+    a = TrackSectionAt(&m_race->m_sections, b->m_sec);
+    c = TrackSectionAt(&m_race->m_sections, b->m_lastSec);
     if (!b->m_crashing) {
       if (b->m_sec == b->m_lastSec) {
         if (b->m_pt != b->m_lastPt) {
@@ -68,20 +68,20 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
         b->m_bits.m_back = 0;
       }
     }
-    Mr3WrongWay(o, x, b, a);
+    WrongWay(x, b, a);
   }
   if (b->m_pointsRun == -0x7FFF && b->m_sec != -1 && b->m_pt != -1) {
     int sec0, pt0;
     TrackSection *start, *e, *first;
 
     b->m_toLine = 0;
-    sec0 = o->m_race->m_sections.m_gates[0].m_sec;
-    start = TrackSectionAt(&o->m_race->m_sections, sec0);
-    pt0 = o->m_race->m_sections.m_gates[0].m_pt;
-    e = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
+    sec0 = m_race->m_sections.m_gates[0].m_sec;
+    start = TrackSectionAt(&m_race->m_sections, sec0);
+    pt0 = m_race->m_sections.m_gates[0].m_pt;
+    e = TrackSectionAt(&m_race->m_sections, b->m_sec);
     first = 0;
     if (sec0 == b->m_sec) {
-      if (b->m_pt >= pt0 && o->m_race->m_settings->m_gridLap) {
+      if (b->m_pt >= pt0 && m_race->m_settings->m_gridLap) {
         b->m_toLine += start->m_pointCount - (b->m_pt - pt0);
       } else {
         b->m_toLine = pt0 - b->m_pt;
@@ -93,7 +93,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
             first = e;
           }
           if (e == start) {
-            b->m_toLine += o->m_race->m_sections.m_gates[0].m_pt + 1;
+            b->m_toLine += m_race->m_sections.m_gates[0].m_pt + 1;
             break;
           }
           b->m_toLine += e->m_pointCount;
@@ -104,7 +104,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
         }
       }
     }
-    if (!o->m_race->m_settings->m_gridLap) {
+    if (!m_race->m_settings->m_gridLap) {
       b->m_pointsRun = -b->m_toLine;
       b->m_toLine = 0;
     } else {
@@ -118,8 +118,8 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     int lsec = b->m_lastSec;
 
     if (pt != -1 && sec != -1 && lpt != -1 && lsec != -1) {
-      TrackSection *a = TrackSectionAt(&o->m_race->m_sections, sec);
-      TrackSection *c = TrackSectionAt(&o->m_race->m_sections, lsec);
+      TrackSection *a = TrackSectionAt(&m_race->m_sections, sec);
+      TrackSection *c = TrackSectionAt(&m_race->m_sections, lsec);
 
       if (sec != lsec) {
         if (a->m_segment != -1 && c->m_segment != -1) {
@@ -153,9 +153,8 @@ static inline int Dot36(Vector3 *a, Vector3 *b) {
   return a->vx * b->vx + a->vy * b->vy + a->vz * b->vz;
 }
 
-void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
-  if (!o->m_replaying && (o->m_playerFlags[b->m_index].b9) &&
-      b->m_index != -1) {
+void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
+  if (!m_replaying && (m_playerFlags[b->m_index].b9) && b->m_index != -1) {
     int ahead = 1;
 
     if (l) {
@@ -174,35 +173,35 @@ void Mr3WrongWay(CModuleMr3 *o, int x, RaceEntry *b, TrackSection *l) {
       if (b->m_lapProgress != -2) {
         int k = b->m_index;
 
-        if (o->m_signs[k].m_image == gWrongWaySigns[0]) {
+        if (m_signs[k].m_image == gWrongWaySigns[0]) {
           // through a pointer: the index's offset plus the race, as the
           // original adds them
-          VtEntry *v = &(o->m_signs + k)->m_0C[5];
+          VtEntry *v = &(m_signs + k)->m_0C[5];
 
-          ((void (*)(void *))v->m_func)((char *)&o->m_signs[k] + v->m_delta);
+          ((void (*)(void *))v->m_func)((char *)&m_signs[k] + v->m_delta);
         }
       }
     } else if (!b->m_crashing && b->m_bike->Speed() >= 0 &&
                (b->m_lastPt != 1 || b->m_pt)) {
-      Mr3ShowSign(o, 1, b->m_index, 1500);
+      ShowSign(1, b->m_index, 1500);
     }
   }
 }
 
-void Mr3ShowSign(CModuleMr3 *o, int i, int s, int a) {
-  Mr3Part *p = &o->m_signs[s];
+void CModuleMr3::ShowSign(int i, int s, int a) {
+  Mr3Part *p = &m_signs[s];
 
-  p->m_x = o->m_signX;
-  p->m_y = o->m_signY;
+  p->m_x = m_signX;
+  p->m_y = m_signY;
   p->m_image = gSignImages[i];
   p->m_colour = 0xFFFFFF;
   p->m_showTime = a;
   p->m_align = 0x10;
-  HudListAdd(gHud, o->m_hudScreen[s], (HudItem *)p, 5);
+  HudListAdd(gHud, m_hudScreen[s], (HudItem *)p, 5);
 }
 
-int Mr3RacingUpdate(CModuleMr3 *o) {
-  Race *r = o->m_race;
+int CModuleMr3::RacingUpdate() {
+  Race *r = m_race;
 
   if (!(r->m_mode & 3)) {
     int found, i;
@@ -215,15 +214,15 @@ int Mr3RacingUpdate(CModuleMr3 *o) {
       if ((((u32)b->m_flags >> 6) & 1) && (u32)(b->m_flagBytes[1] - 1) < 2) {
         int k = (int)(b->m_flags << 26) >> 27;
 
-        if (k == 1 || k == 3 || o->m_race->m_1E38) {
+        if (k == 1 || k == 3 || m_race->m_1E38) {
           found = 1;
         }
       }
       b++;
     } while (!found && ++i < 5);
     if (!found) {
-      Mr3RaceOver(o);
+      RaceOver();
     }
   }
-  return o->m_race->m_kind != 3 && o->m_race->m_kind != 4;
+  return m_race->m_kind != 3 && m_race->m_kind != 4;
 }

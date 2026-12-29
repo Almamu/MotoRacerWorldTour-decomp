@@ -281,8 +281,8 @@ sched2. The original's address is split (`lui`, the count's `lw`,
 `-dS` dump showed the format's `high` raised (`7f000001`) like every
 insn of the count's chain, and losing each tie to them, since it was
 expanded before the count's `lw` of `b->m_50`: it went to the block's
-top and took `$a3` from the index. `Mr3Text`'s result and the count read
-into locals first (`s8 *t = Mr3Text(o->m_138, 4); int c =
+top and took `$a3` from the index. `CModuleMr3::Text`'s result and the count read
+into locals first (`s8 *t = CModuleMr3::Text(o->m_138, 4); int c =
 gTeams[b->m_50].m_10;`), with `gGameMenuIntStrFormat[]` unsized: a match.
 Of the six orders tried (count, format, text in locals), only the text
 then the count gave it; the format in a local after them, the same;

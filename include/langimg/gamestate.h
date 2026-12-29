@@ -117,7 +117,8 @@ typedef struct GameSettings {
                  // to 20)
   int m_screenY; // 0x100: PosScreenY (m_y, 0 to 40)
   int m_is4_3;   // 0x104: Is4_3
-  int m_splitMode;     // 0x108: Split_Mode (Mr3SetupRace's cameras for two)
+  int m_splitMode;     // 0x108: Split_Mode (CModuleMr3::SetupRace's cameras for
+                       // two)
   int m_speedUnits;    // 0x10C: SpeedUnit: 0 mph, 1 km/h (gSpeedUnits;
                        // SpeedInUnits, chunk_09)
   int m_byTrack;       // 0x110: CustomExpert: GameStateCurrentSetup picks from
@@ -172,7 +173,7 @@ typedef struct GameState {
   u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last
                    // done, 8 the championship's last stage
   int m_raceFinished;  // 0x162C: a player's entry arrived (not all out:
-                       // Mr3RaceOver); the championship goes on by it
+                       // CModuleMr3::RaceOver); the championship goes on by it
   int *m_flagPtrs[11]; // 0x1630: GameStateSetFlagPtrs' pointers to the
                        // settings' flags
   u8 m_165C[0x38];     // the race module's variables (gRaceVar*)
@@ -261,8 +262,8 @@ extern int gGameRaceFinished; // m_162C: m_raceFinished (a replayed demo sets
                               // it too)
 extern int *gGameFlagPtrs[];  // m_1630
 // 0x165C-0x1693: the race module's script variables, each named after the
-// variable Mr3SetVar sets it as ("UpdateTop5", "EndOfRaceStatus", ...); the
-// menus read them back after the race
+// variable CModuleMr3::SetVar sets it as ("UpdateTop5", "EndOfRaceStatus",
+// ...); the menus read them back after the race
 extern int gRaceVarUpdateTop5;          // m_165C
 extern int gRaceVarEndOfRaceStatus;     // m_1660
 extern int gRaceVarIsReplay;            // m_1664
@@ -295,18 +296,21 @@ extern int gGameDemoTime;    // m_16D0: the demo's length (ms of the race's
                              // clock; the entries stop past it)
 extern int gGameDemo;        // m_16D4: 2 while a demo runs (DemoStart), else 0
 // m_16D8: the entries in order, the AI's then the players', -1 after
-// (Mr3StoreEntryOrder; the results and the next race read it), declared small
+// (CModuleMr3::StoreEntryOrder; the results and the next race read it),
+// declared small
 extern int gGameEntryOrder;
-extern int gGamePlaces[5]; // m_16EC: the entries by place (Mr3RaceOver)
-extern int gGamePoints;    // m_1714: m_points, a table of 5
-// m_1728: a two-player race's wins, by entry (Mr3EntryFinished; the
+extern int
+    gGamePlaces[5];     // m_16EC: the entries by place (CModuleMr3::RaceOver)
+extern int gGamePoints; // m_1714: m_points, a table of 5
+// m_1728: a two-player race's wins, by entry (CModuleMr3::EntryFinished; the
 // EndTwoPlayers page's Score1 and Score2)
 extern int gGameWins;
 extern int gGameWins2; // m_172C: the second's
 extern int gGameBonus; // m_1730: the bonus race played (gGameFlagIndex), -1
                        // none
-// m_1734: the track's records shown while the next race loads (RaceNext sets
-// it, a race from the menu clears it: TrackRecordsDraw)
+// m_1734: the track's records shown while the next race loads
+// (CModuleMr3::RaceNext sets it, a race from the menu clears it:
+// TrackRecordsDraw)
 extern int gGameShowRecords;
 // m_1738: the menu module started fresh (CModuleMenuStart), read and cleared
 // as it comes back from a race (CModuleMenuCheckRaceReturn)

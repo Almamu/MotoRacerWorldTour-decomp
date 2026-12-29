@@ -837,8 +837,8 @@ int RacePostModules(void) {
   return 1;
 }
 
-int RaceQuitToMenu(CModuleMr3 *a, CModuleGameMenu *b) {
-  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, a);
+int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
+  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, this);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, 0);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &gRaceArgs,
@@ -847,10 +847,10 @@ int RaceQuitToMenu(CModuleMr3 *a, CModuleGameMenu *b) {
   return 1;
 }
 
-int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
+int CModuleMr3::RaceNext(CModuleGameMenu *b) {
   int r;
 
-  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, a);
+  ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, this);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
   r = RaceStartI();
   gGameShowRecords = 1;
