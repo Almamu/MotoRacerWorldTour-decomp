@@ -466,11 +466,8 @@ int D_800CAFB0[2];
 int D_800CB1B8;
 }
 __asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
-        "gWorldView1Load, "
-        "D_800CB190, D_800CB194");
+        "gWorldView1Load");
 SECOND_NAME("gReplayPathPlayedTime", "gReplayPathPlayed + 0xF0");
 SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
 SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
 SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");
-SECOND_NAME("D_800CB190", "gReplayPathRecorded + 0xF0");
-SECOND_NAME("D_800CB194", "gReplayPathRecorded + 0xF4");

@@ -580,7 +580,11 @@ the game's own classes (MotoBase, MotoAi):
   worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
   `gTimerRunTime` (as `gTimer.m_runTime` one register differs in
   CameraTrack); racepanel keeps `gRaceFont1` to `gRaceFont3` (as the table at
-  -G8, RaceFontsInit's four `$gp` stores become an la and offsets).
+  -G8, RaceFontsInit's four `$gp` stores become an la and offsets). hud,
+  modulerunner and frustum (-G1024) read `gTimer`'s fields as fields;
+  raceplaces' `gTimerNowWord` stays (as `gTimer.m_nowWord` the -G8 la of
+  gTimer is kept in a register for the offset, where the original builds
+  `gTimerNow`'s address on its own).
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it

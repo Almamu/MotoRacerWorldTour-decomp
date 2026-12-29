@@ -49,7 +49,7 @@ void ModuleRunner::Tick(int a) {
   }
   t = m_time;
   m_lastTime = t;
-  m_time = gTimerNow.m_t;
+  m_time = gTimer.m_now.m_t;
   if (t == -1) {
     m_lastTime = m_time;
   }
@@ -87,7 +87,7 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
     t->m_what = kind;
     t->m_delay = b;
     t->m_pass = a;
-    t->m_postTime = gTimerNow.m_t;
+    t->m_postTime = gTimer.m_now.m_t;
     switch (kind) {
     case 0:
       break;
@@ -153,7 +153,7 @@ int ModuleRunner::RunMessages() {
         if (m->m_free || m->m_pass != pass) {
           continue;
         }
-        if (m->m_delay != -1 && m->m_postTime + m->m_delay < gTimerNow.m_t) {
+        if (m->m_delay != -1 && m->m_postTime + m->m_delay < gTimer.m_now.m_t) {
           continue;
         }
         switch (m->m_what) {
