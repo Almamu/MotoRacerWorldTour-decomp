@@ -54,8 +54,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   from their C (`lib/psyq/src/libcd/`, `lib/psyq/src/libpress/libpress.c`,
   `lib/psyq/src/libetc/`, `lib/psyq/src/libgpu/font.c`, `sys.c`, `lib/psyq/src/libgte/`), libcd SYS's (0x800BCF90-0x800BD010, lib_00) from `lib/psyq/src/libcd/sys.c`, BIOS's (0x800BD010-0x800BD330, lib_00) from `lib/psyq/src/libcd/bios.c`, SNMAIN's (0x800BCF5C-0x800BCF80, lib_00) from
   `lib/psyq/src/libsn/snmain.s`; the other modules' data from theirs too
-  (`lib/psyq/src/`, docs/libraries.md, "Modules in C"). `make sdk` links
-  Sony's objects instead.
+  (`lib/psyq/src/`, docs/libraries.md, "Modules in C").
 - **0x800C46F0 ($gp)-0x800C9F48**: the game's per-file data, in link order:
   each file's strings, small and large initialized globals and vtables in one
   section, `.sdata` (hence maspsx_plus's `--data-as-sdata`). The order follows the
@@ -715,8 +714,7 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 
 ## Left
 
-- Nothing: the libraries' data and `.bss` are their modules' C (`make sdk`
-  links Sony's objects instead), the developers' pad layer's (one object in
+- Nothing: the libraries' data and `.bss` are their modules' C, the developers' pad layer's (one object in
   the original, so its data is all defined in its first module,
   `padinfo.c`) and the heap's among them (docs/libraries.md, "Modules in
   C").

@@ -204,88 +204,22 @@ function matches.
 **Names.** The library functions and data have Sony's names, in the
 modules' sources; where Sony's objects call a symbol by a name, that's the
 name (the functions an SDK object refers to, and its data). They were
-first given from the SDK objects found whole (`tools/psyq_match.py`) and
-the [psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures)
+first given from the SDK objects found whole in the executables and the
+[psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures)
 database, which matches function by function. The addresses are the
-build's (build/<target>.sym). Which object of which library, and which SDK
-versions, each run of library code matches is what `make sdk` writes to
-`build/sdk/match.txt` (by address; `build/sdk/match.json` for tools).
+build's (build/<target>.sym).
 
-**Sony's objects.** `tools/fetch_psyq.sh` downloads the runtime libraries
-4.3, 4.4 (with Sony's `patches/`), 4.6 and 4.7 from archive.org's `ps1_sdks`
-collection, and decomp.me's `psyq-obj-parser`, into `tools/psyq/` (ignored;
-nothing of it is committed), checking everything against
-`tools/psyq.sha256`. Then `make sdk`:
-
-1. `tools/psyq_match.py` converts every object to ELF and looks for its
-   whole `.text` in the library code, every byte equal except what its
-   relocations fill in, and where its calls and address loads of a known
-   symbol land on that symbol. An object whose code ends with the nop
-   that pads it to 8 bytes is also looked for without it (the
-   executables can lack it: libsnd's `UT_REV`, libc2's `ATOI_0`, ...).
-   libds, libgs, libhmd, libmcx and libcomb are skipped: they carry
-   copies of other libraries' code, and the executables use libcd (its
-   strings are there). Then, outside the objects found whole, each
-   function of the others alone (from its symbol to the next), in one
-   place only, or in the one that has its name; runs of them from one
-   object are put together.
-   psyq-obj-parser can't convert two objects, libsn's `SNMAIN`
-   (`__SN_ENTRY_POINT`) and `CACHE`: their relocations have expressions
-   ELF can't express (the program's section bounds and sizes, `(.ctors
-   end - .ctors start) / 4`, which psylink computes; an address combined
-   with `0xA0000000` by operator 54). `tools/psyq_obj.py` converts those,
-   each such expression an undefined symbol named after it
-   (`__psyq_ctors.end_minus_ctors.start_div_4`), given the original's
-   value like any other.
-2. `tools/psyq_link.py` was written to link Sony's objects in place of
-   the library code that was still disassembly; with every function C or
-   hand-written assembly, it replaces nothing now
-   (`build/sdk/<target>/replaced.txt` is empty), and `make sdk` links the
-   build's own objects and compares them. What it did, for the record:
-   it worked on the linker script splat would have written for the
-   Makefile's objects, then put it back in command-line order for
-   `ld`'s own script: each library chunk
-   became one object per function, and the functions that a matched
-   object covered were replaced by that object's `.text`. Symbols the
-   objects need that this build doesn't define get their addresses from
-   the original executable's relocated instructions.
-   An object with data of its own is linked whole: each of its sections
-   (`.data`, `.rdata`, `.bss`) is found where its code refers to it, every
-   byte equal but its relocations (data nothing refers to, a module's own
-   unused copy of a table, by its bytes, in link order), and cut out of
-   the disassembly there: `.rdata` out of its functions' read-only data
-   (splat put some of the next module's with it; that stayed asm), the
-   rest out of the data disassembly, which that build assembled in pieces
-   around it. The labels cut out get their addresses. Its commons (PsyQ's
-   `XBSS`, which psylink allocates apart from the object, and
-   psyq-obj-parser puts in its `.bss`) are linked where the original has
-   them. Releases whose `.text` is the same can differ in their data
-   (each module's version stamp, `Ps`, the version and a date): the first
-   whose data is the original's is linked.
-   An object whose data isn't found so is linked without it: a copy of
-   it with only its code (`code_copy`), its references to its own data
-   (and to its functions left out) by the addresses the original's
-   instructions have, its data staying in the disassembly. That's libpad's
-   `PDMAIINI` (its `.data` is one word in the executables, 16 bytes in the
-   object), `PADPORTD` (libspu's `_SpuSetAnyVoice` uses a buffer inside
-   its `.bss`), libcd's `BIOS_2` and `BIOS_3` (4.6's modules of the one
-   `BIOS.OBJ` the executables have: their `.data` is spread over its).
-   (The boot executable's libsnd `VM_F` was one too, its `.bss` its
-   commons; it's C now.) The runs of functions are linked the
-   same way, each cut out of its object. Every copy's relocations are
-   applied as ld does and checked against the original, word for word,
-   before it's used.
-3. `tools/sdk_build.sh` assembles, links and compares the result
-   (`build/sdk/*.bin`), and records the replaced functions, which
-   `tools/chunks.py` counts as Sony's (none now).
-
-The normal build needs none of this.
+**Sony's objects.** The build doesn't use Sony's SDK: only the checksums of
+the full executables count (`config/checksums.sha1`). While library code
+was still disassembly, a `make sdk` build compared it with the runtime
+libraries 4.3, 4.4, 4.6 and 4.7 (archive.org's `ps1_sdks` collection) and
+linked Sony's objects where they matched; it was removed once every module
+was C or hand-written assembly (it replaced nothing by then). What it found:
 
 | | Game | Boot executable |
 |---|---|---|
 | SDK objects found whole | 107 (24 KB of 66 KB) | 125 (44 KB of 88 KB) |
 | Functions of the others found alone | 99, in 45 runs (31 KB) | 98, in 53 runs (33 KB) |
-| Linked by `make sdk` in place of the build's | none: every function is the build's C or assembly | none |
 | SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`, `BIOS_3`) and libc2's `ATOI_0`, `CTYPE_2` only in 4.6 | 4.4 (several only in 4.4); a libpad object only in 4.7; libcd's smallest modules and libsnd's `UT_REV` only in 4.6 (and 4.7) |
 
 Most modules that no release has whole are a release's but for a
@@ -296,18 +230,13 @@ executable) without `_padSetCmd`; libsn's `SNMAIN` has its
 assembly, hand-written here: "Modules in C"; both executables' `main` call
 `__main` as g++ does, first); libgpu's `SYS`,
 libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
-are releases' function by function (but for a few of libcd's). `make
-sdk` lists the runs in `build/sdk/match.txt`.
+are releases' function by function (but for a few of libcd's).
 
-What's left: nothing. Every module of `lib/psyq/<target>/lib_*.c` is C or
-Sony's hand-written assembly ("Modules in C" below), the developers' pad
-layer and the heap among them.
-
-The runtime libraries 4.0 and 4.1 of the same collection add nothing
-(every object of theirs found here is 4.3's too), and it has no 4.2 or
-4.5. That code wasn't decompiled by hand: it's adapted from the open-source
-decompilations of PsyQ, module by module ("Modules in C" below); the
-releases' objects are a close reference for what it does.
+Every module of `lib/psyq/<target>/lib_*.c` is C or Sony's hand-written
+assembly ("Modules in C" below), the developers' pad layer and the heap
+among them. That code wasn't decompiled by hand: it's adapted from the
+open-source decompilations of PsyQ, module by module ("Modules in C"
+below); the releases' objects are a close reference for what it does.
 
 ### Modules in C
 
@@ -324,8 +253,8 @@ chunk includes in the original's order:
 #include "libpress/libpress.c"
 ```
 
-The modules `make sdk` couldn't link came first; then Sony's code it did
-link was written in C too (issue #97: no disassembled Sony code left),
+The modules no release has came first; then the rest of Sony's code was
+written in C too (issue #97: no disassembled Sony code left),
 module by module from psy-q-decomp, its data included ("Whole modules"
 below). A module both executables have is written
 once, in `lib/psyq/src/<library>/<file>.c`, with the data and functions it
@@ -357,8 +286,7 @@ right before an `.align` to the aligned address.
 built with, not the executables': cygnus-2.7.2-970404's `cpp` and `cc1`
 (`-O2 -G0 -fsigned-char`) and binutils 2.8's `as`, without maspsx. That
 `as` filled the delay slots itself, so the code differs from what
-ASPSX-style assembly (maspsx) gives: libc2's `_putchar` (which `make sdk`
-links now; it was the test) has its `sw $zero` in a `j`'s delay slot, its
+ASPSX-style assembly (maspsx) gives: libc2's `_putchar` (the test) has its `sw $zero` in a `j`'s delay slot, its
 epilogue's `addiu $sp` in the `jr $ra`'s but `_putchar_flash` not, where
 the `lw $ra` before would then be right before the `jr`. With decompals'
 GCC 2.7.2 and maspsx, libapi's `SetRCnt` matches but `_putchar` doesn't;
@@ -654,7 +582,7 @@ including it, and defines its data:
 | libgpu `SYS` (`ResetGraph`, `SetGraphDebug`, `DrawSyncCallback`, `SetDispMask`, `DrawSync`, `ClearImage`, `LoadImage`, `StoreImage`, `MoveImage`, `ClearOTagR`, `DrawPrim`, `DrawOTag`, `PutDrawEnv`, `SetDrawOffset`, `SetDrawEnv`, `DrawOTag2`, `PutDispEnv` and the rest the executables have, the queue and its statics; `.data`, `.rodata`, `.bss`) | lib_02 | lib_03 | psy-q-decomp `src/gpu/sys.c` (VERSION 40) adapted to 4.3's and 4.4's objects (the old GPU's commands only, `_version`'s three types, ResetGraph's mode 5, ClearOTag(R) through a terminator, PutDispEnv's display mode first and its ranges per width, `SetDrawEnv2`, `SetDrawStp`, the `*Image2` transfers, `DrawOTag2` and their DMA callback; the functions an executable lacks static inline, `NO_<function>`); cygnus-2.7.2-pre970318's cc1 (970404's allocates SetGraphQueue's, DrawOTag's and the transfers' registers otherwise); `ctlbuf`, the `.bss` padding and `_que` as `.lcomm` (cc1 writes them in another order); `SDK_PAD`. PutDispEnv takes jtbp into a local for its three commands (set more than once, so cc1's first scheduling pass doesn't hoist the load and the commands' constants get `$v0`), reads the first one's `disp.x` and jtbp as volatiles (jtbp by its assembler name, `vjtbp`) and scales the width in one expression (so CSE doesn't carry `env->pad0` past it); `lib/psyq/src/libgpu/sys.c` |
 | libpad `PADCMD` (`_padSetAct`, `_padSendAtLoadInfo`, `_padRecvAtLoadInfo`, `_padGetActSize`, `_padLoadActInfo`, `_padSetActAlign`, `_padSetMainMode`, `_padCmdParaMode` and its 11 statics; no `_padSetCmd`): whole in both executables | lib_05 | lib_05 | written here from 4.3's and 4.4's objects (`VERSION`; psy-q-decomp has no libpad), with dcb_decomp's 4.7 `libpad_pdresres_2.c` as a guide (4.4's reads each answer twice, as 4.7's); the port's record in `lib/psyq/src/libpad/libpad.h`, its answer buffer's pointer `volatile` (4.3 loads it again after each store); cygnus-2.7.2-pre970318's cc1 (970404's sets a store's 1 from the return value's register), `_padFuncChkEng` called with the port (without an argument its pointer is loaded before the prologue's stores), `_padLoadActInfo`'s aligned buffer through a variable of its own (found by the permuter); 4.3's blocks' receive function returns after its next block through the return after the loop (a `goto` back: a return of its own is cross-jumped the other way and the loop's decrement isn't put in the break's delay slot); the release's padding (`SDK_PAD`); its `.bss` (the block's pointer, padded as the release's: `MODULE_PAD_BSS`) from its C; `lib/psyq/src/libpad/padcmd.c` |
 | libspu `SPU` (`_spu_init`, the transfers, the registers; its `.data`, `.rdata` and the common `_spu_RQ`) | lib_06 | lib_06 | psy-q-decomp `src/spu/spu.c` with the `spu_i.c` and `spu_sb.c` it includes, its 4.x form only, without `_spu_Fr_`, `_spu_Fr` and `_spu_FgetRXXa` (`SPU_LINKED_ONLY`), with the pre970318 cc1; the 0x148 bytes they took were in the middle of Sony's object, so its padding is 8 bytes (`MODULE_PAD16_SKEW`) |
-| libspu `S_M` (the allocator's state), `ZEROBUF` (`_spu_zerobuf`): data only | lib_06 | | psy-q-decomp `src/spu/s_m.c`, `gnu/zerobuf.c` as they are; their `.data` is between SPU's and S_N2P's, so the chunk has them after SPU; with no code, `tools/psyq_link.py` places them by their data alone |
+| libspu `S_M` (the allocator's state), `ZEROBUF` (`_spu_zerobuf`): data only | lib_06 | | psy-q-decomp `src/spu/s_m.c`, `gnu/zerobuf.c` as they are; their `.data` is between SPU's and S_N2P's, so the chunk has them after SPU; with no code, their data alone places them |
 | libspu `S_N2P` (`_spu_note2pitch` only; its tables) | lib_06 | lib_08 | psy-q-decomp `src/spu/s_n2p.c` (4.3's) without `_spu_pitch2note` (`S_N2P_FIRST_ONLY`), with the pre970318 cc1 |
 | libspu `S_SCCV` (game), `S_SCA` (boot) | lib_06 | lib_06 | psy-q-decomp's files as they are (`S_SCA` with the pre970318 cc1) |
 | libspu `S_SCMV` (`SpuSetCommonMasterVolume`), `S_SCCM` (`SpuSetCommonCDMix`) | lib_06 | | psy-q-decomp has no file for them: written here from the SDK objects, as its `s_sccv.c` and `s_sca.c` |
@@ -671,9 +599,8 @@ including it, and defines its data:
 | libsnd `SSSTOP` (`_SsSndStop`) | | lib_07 | psy-q-decomp `src/snd/ssstop.c` without `SsSeqStop` and `SsSepStop` (`SSSTOP_LINKED_ONLY`) |
 | libsnd `UT_KEY` (`SsUtKeyOn`), `VS_VH2` (`SsVabOpenHead` and its allocator) | | lib_07, lib_09 | psy-q-decomp has no file for them: written here from 4.4's objects, as its `ut_keyv.c` and `vs_vh.c` (`UT_KEY` whole matches the object; the boot executable's copy without `SsUtKeyOff`, `UT_KEY_LINKED_ONLY`, and no padding, as `UT_REV`'s) |
 
-No open-source decompilation with a licence has the rest of what `make
-sdk` doesn't link (the pad layer after libgte and libcard isn't Sony's,
-"input" below).
+No open-source decompilation with a licence has the rest (the pad layer
+after libgte and libcard isn't Sony's, "input" below).
 The 16-byte function after
 libapi's `A66` is libapi `PAD`'s `ReadInitPadFlag` (libcard's `InitCARD`
 calls it; it returns the first word of PAD's `.data`, with PAD's 0x1F801040
@@ -682,7 +609,7 @@ its data. The boot executable's 8
 bytes after libc2's `PUTS` (and `SETJMP`) were its `__CTOR_LIST__` and
 `__DTOR_LIST__` (a constructor and a destructor), split as a function:
 they're the `ctors` segment now, as in the game, and the library code ends
-before them (`tools/psyq_match.py`).
+before them.
 
 ### input: the developers' pad layer
 
