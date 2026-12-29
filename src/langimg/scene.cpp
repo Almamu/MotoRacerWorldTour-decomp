@@ -22,10 +22,10 @@
 #include "psyq.h"
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
- * the widgets, the pages and the scene, from ControlListStep (after
+ * the widgets, the pages and the scene, from WidgetControl::ListStep (after
  * MatRotationSV (0x800372E8), which ends the file before) to Scene::GetKey.
  * Each family runs across the old 8 KB cuts
- * (ControlListStep/Widget::ControlsPress, WidgetList::FocusNext/Prev,
+ * (WidgetControl::ListStep/Widget::ControlsPress, WidgetList::FocusNext/Prev,
  * Scene::Begin/Scene::SetState, Scene::BackKey/SceneDisp,
  * Scene::GetKey/Scene::BindPages), and nothing marks a file's end before
  * CModule's vtable (chunk_23). Its other objects, for their flags: chunk_22b
@@ -33,102 +33,102 @@
  * -fmove-all-movables -fwritable-strings
  * (docs/matching/issue-19-langimg-chunk18.md). */
 
-void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
+void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
   int wrapped = 0;
   int back = 0;
 
   if (dir) {
-    SceneList *p = s->FindList(o->m_name);
+    SceneList *p = s->FindList(m_name);
 
     if (p) {
-      if (o->m_own) {
-        o->m_index = it->m_04[0];
+      if (m_own) {
+        m_index = it->m_04[0];
       } else if (dir > 0) {
         int last;
 
-        o->m_index++;
-        o->m_scroll++;
-        switch (o->m_listWrap) {
+        m_index++;
+        m_scroll++;
+        switch (m_listWrap) {
         case 0:
-          if (o->m_scroll >= p->m_n.m_count) {
-            o->m_scroll = 0;
+          if (m_scroll >= p->m_n.m_count) {
+            m_scroll = 0;
           }
           break;
         case 1:
         case 2:
-          if (p->m_n.m_count < o->m_scroll) {
-            o->m_scroll = p->m_n.m_count;
+          if (p->m_n.m_count < m_scroll) {
+            m_scroll = p->m_n.m_count;
           }
           break;
         }
-        if (o->m_scrollIsIndex) {
-          int d = o->m_prevIndex;
+        if (m_scrollIsIndex) {
+          int d = m_prevIndex;
 
-          if (d != -1 && o->m_backwards) {
-            o->m_index = d;
+          if (d != -1 && m_backwards) {
+            m_index = d;
           }
         }
-        o->m_backwards = 0;
+        m_backwards = 0;
         last = p->m_n.m_count - 1;
-        if (last < o->m_index) {
-          if (o->m_listWrap) {
-            if (o->m_listWrap > 0) {
-              switch (o->m_listWrap) {
+        if (last < m_index) {
+          if (m_listWrap) {
+            if (m_listWrap > 0) {
+              switch (m_listWrap) {
               case 1:
-                o->m_index = last;
+                m_index = last;
                 wrapped = 1;
                 break;
               case 2:
-                o->m_index = last;
+                m_index = last;
                 break;
               }
             }
           } else {
-            o->m_index = 0;
+            m_index = 0;
           }
         }
       } else if (dir < 0) {
-        o->m_index--;
-        o->m_scroll--;
-        if (o->m_scroll < 0) {
-          switch (o->m_listWrap) {
+        m_index--;
+        m_scroll--;
+        if (m_scroll < 0) {
+          switch (m_listWrap) {
           case 0:
-            o->m_scroll = p->m_n.m_count - 1;
+            m_scroll = p->m_n.m_count - 1;
             break;
           case 1:
           case 2:
-            o->m_scroll = 0;
+            m_scroll = 0;
             break;
           }
         }
-        if (o->m_scrollIsIndex) {
-          int d = o->m_prevIndex;
+        if (m_scrollIsIndex) {
+          int d = m_prevIndex;
 
           back = 1;
-          if (d != -1 && !o->m_backwards) {
-            o->m_index = d;
+          if (d != -1 && !m_backwards) {
+            m_index = d;
           }
         }
-        o->m_backwards = 1;
-        if (o->m_index < 0) {
-          switch (o->m_listWrap) {
+        m_backwards = 1;
+        if (m_index < 0) {
+          switch (m_listWrap) {
           case -1: // an empty case for the compare tree: 0 first, then 1 and 2
             break;
           case 0:
-            o->m_index = p->m_n.m_count - 1;
+            m_index = p->m_n.m_count - 1;
             break;
           case 1:
-            o->m_index = 0;
+            m_index = 0;
             wrapped = 1;
             break;
           case 2:
-            o->m_index = 0;
+            m_index = 0;
             break;
           }
         }
       }
       if (!wrapped) {
-        PageEvent *e = s->FindEventSeq((char *)p->m_data + o->m_index * 32);
+        PageEvent *e = s->FindEventSeq((char *)p->m_data + m_index * 32);
         int f;
 
         if (!back) {
@@ -142,7 +142,7 @@ void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {
       }
     }
   }
-  o->m_prevIndex = o->m_index;
+  m_prevIndex = m_index;
 }
 
 /* The old chunk_19, from Widget::ControlsPress: the widgets
@@ -172,7 +172,7 @@ void Widget::ControlsPress(ScenePage *x, WidgetList *r, int a) {
       break;
     }
     case 3:
-      ControlListStep(it, x, a, this);
+      it->ListStep(x, a, this);
       break;
     case 5: {
       WidgetList *g = x->m_groups[it->m_forward[1]].m_lists;
@@ -255,7 +255,7 @@ int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
         found = 1;
         break;
       }
-      ControlListStep(it, x, a, this);
+      it->ListStep(x, a, this);
       if (a) {
         x->m_scene->PlaySound(1, m_sounds[1]);
       }
@@ -454,7 +454,7 @@ void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
           break;
         }
         if (it->m_own) {
-          ControlListStep(it, x, a, this);
+          it->ListStep(x, a, this);
         } else {
           SceneList *pg = x->FindList(it->m_name);
 
@@ -539,31 +539,31 @@ void Widget::LetterDown() {
   }
 }
 
-void WidgetTextNext(WidgetText *m, Scene *a) {
-  m->m_which++;
-  a->PlaySound(2, m->m_sounds[2]);
+void WidgetText::Next(Scene *a) {
+  m_which++;
+  a->PlaySound(2, m_sounds[2]);
   {
-    int i = m->m_which;
+    int i = m_which;
 
-    if (i >= m->m_count) {
+    if (i >= m_count) {
       i = -1;
     }
-    WidgetTextSelect(m, i, a, 0);
+    Select(i, a, 0);
   }
 }
 
-void WidgetTextPrev(WidgetText *m, Scene *a) {
-  if (--m->m_which >= 0) {
-    WidgetTextSelect(m, m->m_which, a, 0);
-    a->PlaySound(3, m->m_sounds[3]);
+void WidgetText::Prev(Scene *a) {
+  if (--m_which >= 0) {
+    Select(m_which, a, 0);
+    a->PlaySound(3, m_sounds[3]);
   } else {
-    m->m_which = 0;
+    m_which = 0;
   }
 }
 
 /* Choice i of the menu shown (or none, for -1). */
-void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
-  Cobjet *s = m->m_object;
+void WidgetText::Select(int i, Scene *g, ScenePage *it) {
+  Cobjet *s = m_object;
   CobjetText *c;
 
   if (s->m_flags & 1) {
@@ -578,7 +578,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
     if (g->m_state != 0 && g->m_state != 2 && g->m_state != 5) {
       return;
     }
-    m->m_which = i;
+    m_which = i;
     if (it) {
       it->m_state = 5;
     } else {
@@ -586,7 +586,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
     }
     c->m_flags |= 0x800000;
     c->m_which = i;
-    c->m_13 = m->m_firstLetter;
+    c->m_13 = m_firstLetter;
     c->m_letter = FontToSymbol(c->m_letters[i]);
   } else if (c->m_flags & 0x800000) {
     if (it) {
@@ -597,7 +597,7 @@ void WidgetTextSelect(WidgetText *m, int i, Scene *g, ScenePage *it) {
     c->m_flags &= ~0x800000;
     c->m_which = 0;
     c->m_11 = 0;
-    m->m_which = -1;
+    m_which = -1;
   }
 }
 
@@ -616,7 +616,7 @@ static inline ScenePage *View19Of(Scene *g) {
 /* The slider's value written into its character's letters, and its
  * view's sequence (its name and the slider's suffix) started at the
  * value's place along it. */
-void WidgetStepperShow(WidgetStepper *e, Scene *g) {
+void WidgetStepper::Show(Scene *g) {
   ScenePage *v;
 
   if (g->m_state == 1 || g->m_state == 4) {
@@ -627,8 +627,8 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
   if (g->m_state) {
     return;
   }
-  if (e->m_object->m_flags & 0x40) {
-    Cobjet *s = e->m_object;
+  if (m_object->m_flags & 0x40) {
+    Cobjet *s = m_object;
     CobjetText *c;
 
     if ((int)(PAGE_WORD_2C(v) << 6) >> 30) {
@@ -639,22 +639,21 @@ void WidgetStepperShow(WidgetStepper *e, Scene *g) {
       c = ((CobjetVFonts *)s)->m_text;
     }
     if (!(c->m_flags & 0x40000) && c->m_letters) {
-      sprintf(c->m_letters, "%d", *e->m_var);
+      sprintf(c->m_letters, "%d", *m_var);
     }
   }
-  if (e->m_seq[0]) {
+  if (m_seq[0]) {
     char buf[0x100];
     PageEvent *r;
 
     v = View19Of(g);
-    sprintf(buf, "%s_%s", v->m_name, (char *)e->m_seq);
+    sprintf(buf, "%s_%s", v->m_name, (char *)m_seq);
     r = v->FindEventSeq(buf);
     if (r) {
       Seq *q = r->m_seq;
 
       v->m_seqs.Start(r->m_seq, 1, r->m_back,
-                      q->m_duration * (*e->m_var - e->m_min) /
-                          (e->m_max + 1 - e->m_min));
+                      q->m_duration * (*m_var - m_min) / (m_max + 1 - m_min));
       q->Step();
       q->ResetLinks(-1);
     }
@@ -676,18 +675,18 @@ static inline void Find19(SceneBindings *t, const char *name, SceneAction **f) {
 /* The slider stepped up: past its highest, back to its lowest (mode 0),
  * stopped there (1, nothing else done) or held (2); then the sound and the
  * entry's handler called with 3. */
-void WidgetStepperUp(WidgetStepper *m, Scene *g, int mode) {
+void WidgetStepper::Up(Scene *g, int mode) {
   int stop = 0;
-  int *v = m->m_var;
+  int *v = m_var;
 
   if (v) {
-    int x = *v + m->m_step;
-    int hi = m->m_max;
+    int x = *v + m_step;
+    int hi = m_max;
 
     if (hi < x) {
       switch (mode) {
       case 0:
-        x = m->m_min;
+        x = m_min;
         break;
       case 1:
         stop = 1;
@@ -700,29 +699,29 @@ void WidgetStepperUp(WidgetStepper *m, Scene *g, int mode) {
     if (!stop) {
       SceneAction *f;
 
-      g->PlaySound(0, m->m_sounds[0]);
+      g->PlaySound(0, m_sounds[0]);
       f = 0;
-      Find19(g->m_bindings, m->m_fn, &f);
+      Find19(g->m_bindings, m_fn, &f);
       if (f && f->m_fn) {
-        f->m_fn(g, 3, m);
+        f->m_fn(g, 3, this);
       }
     }
   }
 }
 
-/* The slider stepped down, as WidgetStepperUp. */
-void WidgetStepperDown(WidgetStepper *m, Scene *g, int mode) {
+/* The slider stepped down, as WidgetStepper::Up. */
+void WidgetStepper::Down(Scene *g, int mode) {
   int stop = 0;
-  int *v = m->m_var;
+  int *v = m_var;
 
   if (v) {
-    int x = *v - m->m_step;
-    int lo = m->m_min;
+    int x = *v - m_step;
+    int lo = m_min;
 
     if (x < lo) {
       switch (mode) {
       case 0:
-        x = m->m_max;
+        x = m_max;
         break;
       case 1:
         stop = 1;
@@ -735,11 +734,11 @@ void WidgetStepperDown(WidgetStepper *m, Scene *g, int mode) {
     if (!stop) {
       SceneAction *f;
 
-      g->PlaySound(0, m->m_sounds[0]);
+      g->PlaySound(0, m_sounds[0]);
       f = 0;
-      Find19(g->m_bindings, m->m_fn, &f);
+      Find19(g->m_bindings, m_fn, &f);
       if (f && f->m_fn) {
-        f->m_fn(g, 3, m);
+        f->m_fn(g, 3, this);
       }
     }
   }
@@ -788,7 +787,7 @@ void WidgetList::ShowSteppers(Scene *a) {
     Widget *e = m_widgets[i];
 
     if (e->m_action == 4) {
-      WidgetStepperShow((WidgetStepper *)e, a);
+      ((WidgetStepper *)e)->Show(a);
     }
   }
 }
@@ -810,7 +809,7 @@ void WidgetList::TextNext(Scene *g) {
       }
       if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
           ((WidgetText *)e)->m_which != -1) {
-        WidgetTextNext((WidgetText *)e, g);
+        ((WidgetText *)e)->Next(g);
       }
     }
   }
@@ -833,7 +832,7 @@ void WidgetList::TextPrev(Scene *g) {
       }
       if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
           ((WidgetText *)e)->m_which != -1) {
-        WidgetTextPrev((WidgetText *)e, g);
+        ((WidgetText *)e)->Prev(g);
       }
     }
   }
@@ -971,7 +970,7 @@ void WidgetList::FocusNext(Scene *g) {
     m_widgets[m_focus]->ControlsFocus(v, this, 1, 0);
   }
   if (m_widgets[m_focus]->m_action == 4) {
-    WidgetStepperUp((WidgetStepper *)m_widgets[m_focus], g, m_wrap);
+    ((WidgetStepper *)m_widgets[m_focus])->Up(g, m_wrap);
   }
 }
 
@@ -1080,7 +1079,7 @@ void WidgetList::FocusPrev(Scene *s) {
     m_widgets[m_focus]->ControlsFocus(x, this, -1, 0);
   }
   if (m_widgets[m_focus]->m_action == 4) {
-    WidgetStepperDown((WidgetStepper *)m_widgets[m_focus], s, m_wrap);
+    ((WidgetStepper *)m_widgets[m_focus])->Down(s, m_wrap);
   }
 }
 
@@ -1097,8 +1096,8 @@ void WidgetList::Show(ScenePage *s, int a, int b, int c, int d, int e) {
     Widget *o;
 
     if (m_widgets[i]->m_action == 5) {
-      WidgetTextSelect((WidgetText *)m_widgets[i],
-                       ((WidgetText *)m_widgets[i])->m_saved, s->m_scene, 0);
+      ((WidgetText *)m_widgets[i])
+          ->Select(((WidgetText *)m_widgets[i])->m_saved, s->m_scene, 0);
     }
     o = m_widgets[i];
     if (o->m_action == 4) {
@@ -1539,7 +1538,7 @@ int ScenePage::WidgetTextSelect(const char *name, int a, int b) {
     if (!a) {
       v = -1;
     }
-    ::WidgetTextSelect((WidgetText *)p, v, m_scene, this);
+    ((WidgetText *)p)->Select(v, m_scene, this);
     if (b) {
       ((WidgetText *)p)->m_saved = v;
     }
