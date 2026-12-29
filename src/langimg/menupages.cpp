@@ -33,30 +33,6 @@ extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
-// The camera, its view matrix at 0x60 (cobjet.h's Camera)
-
-// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
-#define ADD_PRIM69(ot, p)                                                      \
-  do {                                                                         \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  } while (0)
-#define XY69(x, y) (((x) & 0xFFFF) | ((y) << 16))
-// ADD_PRIM69 as a plain block: the do's loop weighs the asm's temporaries
-// double (2 references), so in MenuBdVitesseDraw's frame they were picked
-// before the 1 (group D68)
-#define ADD_PRIM69_BLOCK(ot, p)                                                \
-  {                                                                            \
-    unsigned long _l, _p;                                                      \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  }
-
 extern "C" {
 void BdVitesseUpdate(StandPage *s, Scene *o);
 void StandShowPits(ScenePage *v, int a);
@@ -316,11 +292,11 @@ void MenuBdVitesseDraw(Scene *o) {
   // and the packet takes $a2, as the original (group D82)
   pf[5] = 0x55555555;
   pf[1] = 0x4800FF00;
-  pf[2] = XY69(x0, y1);
+  pf[2] = XY(x0, y1);
   one = 1;
-  pf[3] = XY69(x0, y0);
-  pf[4] = XY69(x1, y0);
-  ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
+  pf[3] = XY(x0, y0);
+  pf[4] = XY(x1, y0);
+  ADD_PRIM_E(gOt + 1, gPacketNext);
   KEEP_LIVE(one);
   gPacketNext += 0x18;
   switch (g->m_bankWord) {
@@ -340,12 +316,12 @@ void MenuBdVitesseDraw(Scene *o) {
 
     q[0] = 0x03000000;
     q[1] = 0x4000FF00;
-    q[2] = XY69(x0 - 2, x);
-    q[3] = XY69(x0 + 2, x);
+    q[2] = XY(x0 - 2, x);
+    q[3] = XY(x0 + 2, x);
     // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide
     // after it a scheduling barrier, so the step's copy went before it (group
     // D82)
-    ADD_PRIM69_BLOCK(gOt + 1, gPacketNext);
+    ADD_PRIM_E(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   for (x = x0; x < x1; x += w / 5) {
@@ -354,9 +330,9 @@ void MenuBdVitesseDraw(Scene *o) {
 
     q[0] = 0x03000000;
     q[1] = 0x4000FF00;
-    q[2] = XY69(x, y0 - 2);
-    q[3] = XY69(x, y0 + 2);
-    ADD_PRIM69(gOt + 1, gPacketNext);
+    q[2] = XY(x, y0 - 2);
+    q[3] = XY(x, y0 + 2);
+    ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
   {
@@ -369,9 +345,9 @@ void MenuBdVitesseDraw(Scene *o) {
       u32 *q1 = (u32 *)gPacketNext; // the line's packet: the original's $a1
       q1[0] = 0x03000000;
       q1[1] = 0x4200FFFF;
-      q1[2] = XY69(lx, ly);
-      q1[3] = XY69(x, y);
-      ADD_PRIM69(gOt + 1, gPacketNext);
+      q1[2] = XY(lx, ly);
+      q1[3] = XY(x, y);
+      ADD_PRIM(gOt + 1, gPacketNext);
       // The draw mode's packet: its first word stored before the step and the
       // second after it, through the stepped pointer (the original's $v1, no
       // copy for the
@@ -387,7 +363,7 @@ void MenuBdVitesseDraw(Scene *o) {
         unsigned long *ot = gOt + 1;
 
         gPacketNext = (u8 *)q2;
-        ADD_PRIM69(ot, gPacketNext);
+        ADD_PRIM(ot, gPacketNext);
       }
       // A workaround: the last step is a load of gPacketNext that reload_cse
       // makes a copy of $v1 (addu $v0, $v1, $zero). OPAQUE(q2) makes cse2
