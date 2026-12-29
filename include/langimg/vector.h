@@ -45,6 +45,8 @@ struct Vector3 {
   Vector3 &operator/=(int k);
   Vector3 &operator+=(const Vector3 &a);
   Vector3 &operator-=(const Vector3 &a);
+  Vector3 &operator+=(int k); // k added to each field
+  Vector3 &operator-=(int k); // k taken from each field
   Vector3 &operator>>=(int k);
   Vector3 &operator<<=(int k);
 
@@ -88,15 +90,13 @@ struct Vector3 {
 
   // The math library's operations on one vector (chunks 67-68)
   void SetLength(int s);            // to a length of 1 << s
-  void SetLength64(int sh);         // SetLength through Length64
-  int Length64();                   // through a 64-bit square
+  void SetExactLength(int sh);      // SetLength through ExactLength
+  int ExactLength();                // the 64-bit square's root
   u32 LengthSq();                   // or 0xFFFFFFFF past 32 bits
-  u32 LengthSqShr(int n);           // the square shifted right by n
-  Vector3 *MulShift(int k, int sh); // times k, shifted right by sh
-  Vector3 *MulFix(int k);           // times k (4.12)
-  Vector3 *AddScalar(int k);        // k added to each field
-  Vector3 *SubScalar(int k);        // k taken from each field
-  Vector3 *MulFix32(int k);         // times k (4.12), the products in 32 bits
+  u32 LengthSq(int n);              // the square shifted right by n
+  Vector3 &MulShift(int k, int sh); // times k, shifted right by sh
+  Vector3 &MulFix(int k);           // times k (4.12)
+  Vector3 &MulFix32(int k);         // times k (4.12), the products in 32 bits
   void Min(const Vector3 &b);       // the smaller of each field and b's
   void Max(const Vector3 &b);       // the larger of each field and b's
   int Dot(const Vector3 &b, int sh) const; // with sh bits of fraction

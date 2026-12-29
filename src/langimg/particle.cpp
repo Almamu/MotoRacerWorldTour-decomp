@@ -1273,8 +1273,8 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
 
     e.Set(m_marks[slot].m_pos);
     g.Set(m_marks[slot].m_pos);
-    e.SubScalar(s);
-    g.AddScalar(s);
+    e -= s;
+    g += s;
   }
   e.Min(l);
   g.Max(l);

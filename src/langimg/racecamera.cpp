@@ -1480,7 +1480,7 @@ void CModuleMr3::CameraUpdate(int i) {
     {
       int t = gTimerFrameRate;
       Vector3 d = (c->m_pos - c->m_lastPos) * (t >> 6) >> 6;
-      int len = d.Length64();
+      int len = d.ExactLength();
       if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
         c->m_lastPos.Set(c->m_pos);
         if (m_camCut[i] > 0) {
@@ -1704,7 +1704,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
         d.vy = v->vy;
         d.vz = w[j].m_pos.vz - (oz << 8);
         Vector3 t = d - c->m_pos;
-        l = t.Length64();
+        l = t.ExactLength();
         if (l < min) {
           min = l;
           best.Set(d);
