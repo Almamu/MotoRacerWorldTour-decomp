@@ -9,19 +9,14 @@
  * One original file (docs/source_files.md).
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
-// rumble.h's gRumbleOn and gRumbleStep read as arrays: their addresses built
-// apart, as the original's (as words, the functions' registers change)
-extern "C" int gRumbleOnArr[] asm("gRumbleOn");
-extern "C" int gRumbleStepArr[] asm("gRumbleStep");
-
 Rumble *Rumble::Init() {
   int i;
 
-  gRumbleStepArr[0] = 0;
+  gRumbleStep = 0;
   for (i = 0; i < 2; i++) {
     gRumbleEnabled[i] = 1;
   }
-  gRumbleOnArr[0] = 0;
+  gRumbleOn = 0;
   Reset();
   return this;
 }
@@ -39,7 +34,7 @@ void Rumble::Reset() {
 void Rumble::Stop() {
   int i;
 
-  gRumbleOnArr[0] = 0;
+  gRumbleOn = 0;
   for (i = 0; i < 2; i++) {
     gRumbleEnabled[i] = 0;
     InputRumble(i, 0);
@@ -50,19 +45,19 @@ void Rumble::Stop() {
  * gRumblePatterns, or 0 while they're off; the step counts to 8. */
 void RumbleVSync(void) {
   int i;
-  int on = gRumbleOnArr[0];
+  int on = gRumbleOn;
 
   for (i = 0; i < 2; i++) {
     if (on) {
       if (gRumbleEnabled[i]) {
-        InputRumble(i, gRumblePatterns[gRumblePattern[i]][gRumbleStepArr[0]] |
+        InputRumble(i, gRumblePatterns[gRumblePattern[i]][gRumbleStep] |
                            (gRumbleStrength[i] << 8));
       }
     } else if (gRumbleEnabled[i]) {
       InputRumble(i, 0);
     }
   }
-  gRumbleStepArr[0] = (gRumbleStepArr[0] + 1) & 7;
+  gRumbleStep = (gRumbleStep + 1) & 7;
 }
 
 /* Player i's pad vibration picked each frame, while it's on: its pattern
@@ -148,7 +143,7 @@ void Rumble::Update(int i, RaceEntry *e) {
  * code, its initialized data in .data before the libraries' (0x800B8788),
  * its uninitialized globals in .bss (0x800D11A8; docs/data_map.md, ".bss"). */
 extern "C" {
-int gRumblePatterns_def[7][8] asm("gRumblePatterns") = {
+int gRumblePatterns[7][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 0},
     {0, 1, 1, 0, 0, 1, 0, 0}, {0, 1, 0, 0, 0, 1, 0, 1},
     {1, 1, 0, 1, 0, 1, 0, 1}, {0, 1, 1, 1, 0, 0, 0, 1},
@@ -163,6 +158,7 @@ int gRumbleStep;
 // starts (ASPSX aligned it; ld can't: docs/data_map.md, ".bss")
 int D_800D11CC;
 }
-// gRumbleEnabled[1], as chunk_38 reads it
+// gRumbleEnabled[1], as racebikes.cpp reads it: a small int there (-G8), one
+// lw
 __asm__(".globl D_800D11BC");
 SECOND_NAME("D_800D11BC", "gRumbleEnabled + 4");
