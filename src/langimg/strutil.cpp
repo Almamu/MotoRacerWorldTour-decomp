@@ -31,12 +31,6 @@
 
 extern "C" {
 
-// Read as an array, as chunk_52 does: its address's high half built apart (lui,
-// lw)
-extern Display *gDisplayArr[] asm("gDisplay");
-// Read as an array: its address's high half built apart (lui, lw)
-extern int gSpeedUnitsArr[] asm("gSpeedUnits");
-
 void StopCallback(void);
 void FlushCache(void);
 void ThrowStub(void);
@@ -333,7 +327,7 @@ void CrcTableToScratchpad(void) {
   int here;
 
   if (((int)&here >> 16) != 0x1800) {
-    u32 *s = (u32 *)gCrcTableData;
+    u32 *s = gCrcTableData;
     u32 *d = (u32 *)0x1F800000;
     int i;
 
@@ -344,7 +338,7 @@ void CrcTableToScratchpad(void) {
   }
 }
 
-void CrcTableReset(void) { gCrcTable[0] = (u32 *)gCrcTableData; }
+void CrcTableReset(void) { gCrcTable[0] = gCrcTableData; }
 
 /* CRC-32 of n bytes, through the table gCrcTable points at. */
 u32 Crc32(const void *src, int n, u32 crc) {
@@ -434,7 +428,7 @@ void DxrRun(char *name) {
   CdMusicStop(1);
   ov = (u32 *)LoadFile(name, 0, 0);
   code = (u8 *)(ov + 2);
-  g = gDisplayArr[0];
+  g = gDisplay;
   DxrRelocate(code, (u32 *)(code + (ov[0] >> 2 << 2)));
   CdDaEnd();
   SfxQuit();
@@ -481,7 +475,7 @@ int MusicEnded(void) {
 }
 
 int SpeedInUnits(int x) {
-  if (gSpeedUnitsArr[0]) {
+  if (gSpeedUnits) {
     return x * 36 / 0xA000;
   }
   return x * 85 / 0x26000;
@@ -557,7 +551,7 @@ int KeySeqFeed(int key, KeySeq *s, int n, int unused) {
  * this order (docs/data_map.md, ".bss"). */
 extern "C" {
 /* strutil.h (chunk_74): each character's folded case */
-unsigned char gCaseFold_def[256] asm("gCaseFold") = {
+u8 gCaseFold[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
     0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23,
@@ -582,7 +576,7 @@ unsigned char gCaseFold_def[256] asm("gCaseFold") = {
     0xFC, 0xFD, 0xFE, 0xFF,
 };
 /* The CRC-32 table */
-unsigned int gCrcTableData_def[256] asm("gCrcTableData") = {
+u32 gCrcTableData[256] = {
     0x00000000, 0x77073096, 0xEE0E612C, 0x990951BA, 0x076DC419, 0x706AF48F,
     0xE963A535, 0x9E6495A3, 0x0EDB8832, 0x79DCB8A4, 0xE0D5E91E, 0x97D2D988,
     0x09B64C2B, 0x7EB17CBD, 0xE7B82D07, 0x90BF1D91, 0x1DB71064, 0x6AB020F2,
@@ -628,8 +622,8 @@ unsigned int gCrcTableData_def[256] asm("gCrcTableData") = {
     0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D,
 };
 /* The table in use: gCrcTableData, or its copy in the scratchpad */
-unsigned int *gCrcTable_def[1] asm("gCrcTable") = {gCrcTableData_def};
-unsigned int D_800BCE40_def asm("D_800BCE40") = 0xEF5E4084;
+u32 *gCrcTable[1] = {gCrcTableData};
+unsigned int D_800BCE40 = 0xEF5E4084;
 
-int gMusicTracks_def[2] asm("gMusicTracks");
+int gMusicTracks[2];
 }

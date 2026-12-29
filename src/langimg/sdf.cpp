@@ -9,16 +9,6 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-// Divisions with HI and LO driven by hand: the divide in one asm statement,
-// each result moved out in its own, so GCC schedules other work between them
-// and loads a constant divisor into a register for each (TimeSplit,
-// IntToStr). A C division by a variable compiles to one insn, its
-// quotient and remainder moved out together; by a constant, to a multiply.
-#define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define DIV74(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MFLO74(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
-
 /* Small helpers: strings, relocations, a global object
  * (docs/matching/issue-75-langimg-chunk74.md) */
 
