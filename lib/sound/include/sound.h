@@ -4,7 +4,7 @@
 #include "common.h"
 #include "psyq.h"
 
-/* The game's sound code (chunk_00): the SPU, the voices, the VAB banks.
+/* The game's sound code (sndengine.cpp): the SPU, the voices, the VAB banks.
  * Plain names (Snd..., SndWorld...), declared with C linkage: no class is
  * known, and as C++ they'd get mangled symbols. Some keep placeholders. */
 
@@ -401,7 +401,7 @@ void SndWorldPreInit(SndWorld *w);
 void SndListenerInit(SndListener *l);
 void SndListenerFrame(SndListener *l);
 
-/* chunk_01: the 3D sounds' emitters and listeners */
+/* sndworld.cpp: the 3D sounds' emitters and listeners */
 void SndEmitterSetVolume(SndEmitter *e, int v);
 void SndEmitterSetParams(SndEmitter *e, SndParams *p);
 void SndWorldInit(SndWorld *w);

@@ -324,7 +324,7 @@ original's bytes there, in order. The first was chunk_27's
 - **The data before the libraries'** (0x800B8734-0x800BCF5C) isn't the
   chunks' per-file data: it's the `.data` of the files built with `-G0`
   (no `$gp` in their code, their strings in `.rodata`), in link order: the
-  CD audio library's (lib/cdaudio's chunk_01b), then the game's rumble
+  CD audio library's (lib/cdaudio's cdaudio.cpp), then the game's rumble
   (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
   card (chunk_73), timer (chunk_74b) and what follows it (chunk_74c). Each is built with `-G0` and
   maspsx_plus.py's `--space-to-bss`, its `.data` a segment of its own
@@ -964,7 +964,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `src/langimg/ctors.s` |
 | 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
-| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's chunk_01b, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
+| 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's cdaudio.cpp, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
 | 0x800C9F48–0x800CC4C8 | –           | small bss (`.sbss`, cleared by the entry point)       |

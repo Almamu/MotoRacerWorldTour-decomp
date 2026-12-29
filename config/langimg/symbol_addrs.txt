@@ -3556,7 +3556,7 @@ D_80000004 = 0x80000004; // ignore:true
 D_A000DF80 = 0xA000DF80; // ignore:true
 D_A000DFAC = 0xA000DFAC; // ignore:true
 
-// The sound engine's world (lib/sound chunk_01, lib/sound/include/sound.h):
+// The sound engine's world (lib/sound sndworld.cpp, lib/sound/include/sound.h):
 // its note map, its 64 emitters (handles), the sounds played on them, and
 // the bank loaded. Plain names: no class is known
 SndListenerPlace = 0x80013450; // type:func
@@ -3599,7 +3599,7 @@ SndWorldNoteName = 0x80014BB0; // type:func
 SndWorldNoteLoop = 0x80014C24; // type:func
 SndWorldNoteLength = 0x80014C70; // type:func
 
-// The CD audio player (lib/cdaudio chunk_01b, lib/cdaudio/include/cdaudio.h):
+// The CD audio player (lib/cdaudio cdaudio.cpp, lib/cdaudio/include/cdaudio.h):
 // a list of the disc's tracks played, faded and stopped, the drive watched and
 // recovered after errors. Plain names (C linkage): the game's own library
 CdDaUpdate = 0x80014CB8; // type:func
@@ -3639,7 +3639,7 @@ gCdDaToc = 0x800CC4F8;
 gCdDaTrack = 0x800CC68C;
 gCdDaTocCount = 0x800CC690;
 
-// The sound engine (lib/sound chunk_00, lib/sound/include/sound.h): the SPU's
+// The sound engine (lib/sound sndengine.cpp, lib/sound/include/sound.h): the SPU's
 // 24 voices, the 30 sound slots that hold them, the bank (its directory, the
 // VAB and its notes, SndNote) and the notes played, panned or placed in 3D.
 // Plain names (C linkage): no class is known

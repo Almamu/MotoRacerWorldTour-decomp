@@ -79,7 +79,7 @@ Iterate on the C until the instructions match. Keep a scratch copy of the
 chunk (same file name) and compare versions of the function side by side:
 
 ```sh
-cp lib/sound/langimg/chunk_00.cpp /tmp/v/chunk_00.cpp   # edit it
+cp lib/sound/langimg/sndengine.cpp /tmp/v/sndengine.cpp   # edit it
 tools/try_func.py <function> /tmp/v/chunk_00.cpp
 ```
 
