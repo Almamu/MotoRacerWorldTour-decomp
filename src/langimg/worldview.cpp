@@ -773,8 +773,9 @@ void WorldView::BuildPending() {
   }
 }
 
-// A value split in 15-bit halves, its sign on both
-#define SPLIT60(x, hi)                                                         \
+// A value split in 15-bit halves, its sign on both. A macro: as an inline
+// function taking x and hi by reference, Rot60's code changes.
+#define SPLIT_HALVES(x, hi)                                                    \
   do {                                                                         \
     if (x < 0) {                                                               \
       x = -x;                                                                  \
@@ -794,9 +795,9 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
   int z = v->vz;
   int xh, yh, zh;
 
-  SPLIT60(x, xh);
-  SPLIT60(y, yh);
-  SPLIT60(z, zh);
+  SPLIT_HALVES(x, xh);
+  SPLIT_HALVES(y, yh);
+  SPLIT_HALVES(z, zh);
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
