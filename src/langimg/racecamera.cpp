@@ -1503,13 +1503,16 @@ int gCamTrial2PDist[7] = {0, 0, 0x59D8, 0x6590, 0x7148, 0x7918, 0x36B0};
 int gCamTrial2PHeights[7] = {0, 0, 0x1964, 0x1D4C, 0x2134, 0x2134, 0x2134};
 char gNothingToTrackText[] = "NOTHING TO TRACK";
 
-/* The file's .sbss (0x800CB2F0-0x800CB368; docs/data_map.md, ".bss"), under
- * names of their own so the order is theirs. */
-extern "C" {
-int D_800CB2F0_def asm("D_800CB2F0");
-int gCamViewHeights_def asm("gCamViewHeights");
-char gCamViewDistances_def[0x70] asm("gCamViewDistances");
-}
+/* The file's uninitialized globals, its .sbss (0x800CB2F0-0x800CB368;
+ * docs/data_map.md, ".bss"). The file is built with -fconserve-space (the
+ * Makefile): each is a common symbol, in the order the Makefile's _COMMS gives.
+ * The 0x6C bytes after the view's tables nothing reads (a word, then 0x68 bytes
+ * on 8). */
+int D_800CB2F0;
+int *gCamViewHeights;
+int *gCamViewDistances;
+int D_800CB2FC;
+int D_800CB300[26];
 
 /* chunk_31's head, to MatRotationSV (0x8004FE58), this file's deferred inline
  * (docs/source_files.md) */

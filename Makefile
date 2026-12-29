@@ -336,7 +336,9 @@ langimg.frustum_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
-langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956
+# (racecamera with -fconserve-space too: its .sbss words commons, their order
+# its _COMMS)
+langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -405,6 +407,7 @@ langimg.racebikes_COMMS := gMr3IntroSkipped,D_800CB414,__sngAnimListsSorted,gAni
 langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots
 langimg.modulemr3_COMMS := gReplayPathPlayed,__sngWorldViews,__sngReplayPathRecorded,D_800CAFB0,gWorldViews,gReplayPathRecorded,D_800CB1B8,__sngReplayPathPlayed
 langimg.raceplaces_COMMS := gRaceMusic,D_800CB3A4,D_800CB3A8,gMr3IntroDone,__sngParticles,gReplayCaptionEntry,gParticles
+langimg.racecamera_COMMS := D_800CB2F0,gCamViewHeights,gCamViewDistances,D_800CB2FC,D_800CB300
 langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
 
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
@@ -422,7 +425,7 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,__sngModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed
-langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
+langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances,D_800CB300
 langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
