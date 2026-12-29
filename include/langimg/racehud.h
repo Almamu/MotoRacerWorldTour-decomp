@@ -192,8 +192,6 @@ struct Display;
 struct CModuleMr3;
 void ProgressGaugePlace(Display *d, CModuleMr3 *r);
 void ProgressGaugeDraw(CModuleMr3 *r, Display *d);
-// Player i's HUD layout for the race's mode and state (chunk_32)
-HudLayout *Mr3HudLayout(CModuleMr3 *o, int i);
 }
 
 #endif

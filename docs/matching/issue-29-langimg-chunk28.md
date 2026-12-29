@@ -47,10 +47,10 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `CModuleMr3Detach` | matches | a game object's teardown |
-| `CModuleMr3Stop` | matches | the game ended: tables freed, globals put back |
-| `CModuleMr3Destroy` | matches | arrays freed, values saved |
-| `CModuleMr3FreeBikes` | matches | a call |
+| `CModuleMr3::Detach` | matches | a game object's teardown |
+| `CModuleMr3::Stop` | matches | the game ended: tables freed, globals put back |
+| `CModuleMr3::Destroy` | matches | arrays freed, values saved |
+| `CModuleMr3::FreeBikes` | matches | a call |
 | `Mr3VrmFileName` | matches | a name formatted |
 | `CModuleMr3StaticFini`, `CModuleMr3StaticInit` | match | the static objects destroyed and constructed |
 | `Mr3LevelFileName` | matches | a name formatted with a suffix |
@@ -71,7 +71,7 @@ small globals.
 
 ## Third pass
 
-- `CModuleMr3Stop` matches: the game's end, its three tables freed with
+- `CModuleMr3::Stop` matches: the game's end, its three tables freed with
   `delete[]` on byte pointers. Written as `__builtin_vec_delete(p)`, the
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).

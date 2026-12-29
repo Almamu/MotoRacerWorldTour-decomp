@@ -74,9 +74,9 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3ViewFrustum` | matches | a matrix from an object's rotation and position |
-| `Mr3UpdateFrustums` | matches | the matrices of two entries |
-| `Mr3UseCamera` | matches | a value set, plus 0x40 |
+| `CModuleMr3::ViewFrustum` | matches | a matrix from an object's rotation and position |
+| `CModuleMr3::UpdateFrustums` | matches | the matrices of two entries |
+| `CModuleMr3::UseCamera` | matches | a value set, plus 0x40 |
 | `CollSlide` | matches | a position moved, and pushed back along the normal when it hit |
 | `CollProbeFloor` | matched (group D60) | v kept on the floor by five probes |
 | `CameraKeepClear`, `MatRotationSV_31` | match | wrappers |
@@ -107,7 +107,7 @@ globals.
 
 ## Group B near-misses
 
-- `Mr3UpdateFrustums` matched (from 9 off) with #298's rule for saved
+- `CModuleMr3::UpdateFrustums` matched (from 9 off) with #298's rule for saved
   registers: the counter and the flags' pointer have the same priority, and
   the tie goes to the value born later. The original's flags pointer is in
   `$s0`, so it is assigned last (`int i = 0;` first, then the other two

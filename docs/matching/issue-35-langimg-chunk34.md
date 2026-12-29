@@ -5,28 +5,28 @@ the run's bikes (`Bike34`, 0x568 bytes):
 - the race's state at the run's 0x1E08 set to 2, chunk_51's
   `DisplayTable::GetDisplay` with the race's value at 0x18, the two objects at 0x43C
   given the positions of the bikes indexed at 0x470, two fields of the
-  current step's word set and bit 0 of 0x490 set (`Mr3StartCountdown`); the
-  state set to 4 or 3 by the race's value at 0x304, then `Mr3RaceStart`
-  (`Mr3StartRacing`);
+  current step's word set and bit 0 of 0x490 set (`CModuleMr3::StartCountdown`); the
+  state set to 4 or 3 by the race's value at 0x304, then `CModuleMr3::RaceStart`
+  (`CModuleMr3::StartRacing`);
 - a bike's place handled: 24 at 0x327 from the second place on for the
   bikes of kind 1, `SfxPlay(70, 127)`, a count per racer in
   `gGameWins` for the winners in some modes, then chunk_37's
-  `Mr3ShowFinish` when two or more bikes are in the race (`Mr3EntryFinished`);
+  `CModuleMr3::ShowFinish` when two or more bikes are in the race (`CModuleMr3::EntryFinished`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
   one started through `SeqSetStart`, with chunk_24's `GameMenuShowCaption` for
   the steps 2 and 7, recursively until one starts or the index runs out
-  (`Mr3NextIntroSeq`); the step checked each frame (`Mr3IntroUpdate`);
+  (`CModuleMr3::NextIntroSeq`); the step checked each frame (`CModuleMr3::IntroUpdate`);
 - the race's clock (`gTimerFrameMs` added to the run's 0x1DF4, the start's
   step at -999, the time at 0x1DF0 counted down), and at its end the bikes
   of kind 1 in the race given 3 or 4 by the mode, with the places of the
-  two bikes indexed at 0x1E24 and 0x1E25 (`Mr3ClockUpdate`, parked);
+  two bikes indexed at 0x1E24 and 0x1E25 (`CModuleMr3::ClockUpdate`, parked);
 - a bike's time and lap time added to (kept under 0x36EE7F), then
-  `RaceEntry::SetMode(b, 3)` past `gGameDemoTime` (`Mr3EntryAddTime`);
+  `RaceEntry::SetMode(b, 3)` past `gGameDemoTime` (`CModuleMr3::EntryAddTime`);
 - a bike passing the track's next gate (`Track34` at the run's 0x1E40: the
   section and point, 4 bytes per gate at 0xE4): the gate's counter, a time
-  added in mode 4, `Mr3EntryGateTime`, the lap done at gate 0
-  (`Mr3EntryPassGate`);
-- a lap done (`Mr3EntryLapDone`): its time corrected by how far past
+  added in mode 4, `CModuleMr3::EntryGateTime`, the lap done at gate 0
+  (`CModuleMr3::EntryPassGate`);
+- a lap done (`CModuleMr3::EntryLapDone`): its time corrected by how far past
   the line the bike is, a text when it beats the earlier laps, the next
   lap's time cleared, a text and `SfxPlay(56, 127)` at the last lap,
   or the bike's finish and place.
@@ -42,33 +42,33 @@ globals.
 
 ## Notes
 
-- **The step re-read for its store.** `Mr3NextIntroSeq` sets the step's
+- **The step re-read for its store.** `CModuleMr3::NextIntroSeq` sets the step's
   index to -1 through `o->m_498` read again, as the original reloads the
   word; through the local copy GCC reused the word it had read for the
   index (15 off, the permuter's find).
-- **A bitfield read into a local** (chunk_24's note): `Mr3IntroUpdate`
+- **A bitfield read into a local** (chunk_24's note): `CModuleMr3::IntroUpdate`
   tests a sequence's 2-bit state with `sll 30` through `int st =
   q->m_state;`, with a `goto` past the call; tested in place, GCC used
   `andi`.
-- **A count table indexed by bytes** (chunk_37's case): `Mr3EntryFinished`'s
+- **A count table indexed by bytes** (chunk_37's case): `CModuleMr3::EntryFinished`'s
   `gGameWins` is declared `extern int` and incremented through
   `*(int *)((u8 *)&gGameWins + (k << 2))`, the shift before the table's
   `lui`.
 - **The bikes counted down to the first** (chunk_48's note): `do { ... }
   while (p-- != first);` with `first = r->m_2E8;` taken first, and the
   in-race bit tested as `(p->m_00 >> 6) & 1`.
-- **The run read through the race each time.** `Mr3ClockUpdate` reads
+- **The run read through the race each time.** `CModuleMr3::ClockUpdate` reads
   `o->m_378` in each test instead of a local, which put it in `$a2` where
   the original has it, except for the time's test (5 off, parked).
-- **Values read before the tests that use them.** `Mr3EntryPassGate` reads
+- **Values read before the tests that use them.** `CModuleMr3::EntryPassGate` reads
   the gate's time (`int v = e[gGameDifficulty];`) and its value at 3 into
-  locals before testing the mode and its sign; `Mr3EntryLapDone` reads the
+  locals before testing the mode and its sign; `CModuleMr3::EntryLapDone` reads the
   distance past the line before testing the lap's length, and the bike's
   index before setting 0x490.
-- **One result, one exit.** `Mr3EntryPassGate` keeps its result in a saved
+- **One result, one exit.** `CModuleMr3::EntryPassGate` keeps its result in a saved
   register across the calls and returns it at the end; written with
   early returns, GCC kept no saved register for it (a smaller frame).
-- **A post-increment's old value, unsigned.** `Mr3EntryLapDone` tests the
+- **A post-increment's old value, unsigned.** `CModuleMr3::EntryLapDone` tests the
   lap before its increment as a byte: `(u8)b->m_40++ < 7` gave the
   original's `andi 0xFF`.
 - **The laps compared unsigned.** The same function tests the run's laps
@@ -76,36 +76,36 @@ globals.
   for each use; the field is also read as a byte for another compare (a
   union).
 - **Parked.**
-  - `Mr3ClockUpdate`: the run read for the time at 0x1DF0 in `$a0` where
+  - `CModuleMr3::ClockUpdate`: the run read for the time at 0x1DF0 in `$a0` where
     the original has `$a2` (and copies it to `$a0` for the loop), 5 off.
-- **Matched (group D34b).** `Mr3RaceOver` (926 instructions): see below.
+- **Matched (group D34b).** `CModuleMr3::RaceOver` (926 instructions): see below.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3StartCountdown` | matches | the race's state set to 2, the objects placed |
-| `Mr3StartRacing` | matches | the state set to 4 or 3 |
-| `Mr3EntryFinished` | matches | a bike's place handled |
-| `Mr3RaceOver` | matches | the race ended: results, records, menu (group D34b) |
-| `Mr3NextIntroSeq` | matches | the next step started |
-| `Mr3IntroUpdate` | matches | the step checked |
-| `Mr3ClockUpdate` | matches | the race's clock |
-| `Mr3EntryAddTime` | matches | a bike's times added to |
-| `Mr3EntryPassGate` | matches | a bike passing a gate |
-| `Mr3EntryLapDone` | matches | a lap done |
+| `CModuleMr3::StartCountdown` | matches | the race's state set to 2, the objects placed |
+| `CModuleMr3::StartRacing` | matches | the state set to 4 or 3 |
+| `CModuleMr3::EntryFinished` | matches | a bike's place handled |
+| `CModuleMr3::RaceOver` | matches | the race ended: results, records, menu (group D34b) |
+| `CModuleMr3::NextIntroSeq` | matches | the next step started |
+| `CModuleMr3::IntroUpdate` | matches | the step checked |
+| `CModuleMr3::ClockUpdate` | matches | the race's clock |
+| `CModuleMr3::EntryAddTime` | matches | a bike's times added to |
+| `CModuleMr3::EntryPassGate` | matches | a bike passing a gate |
+| `CModuleMr3::EntryLapDone` | matches | a lap done |
 
 ## Group B large functions, third pass
 
-`Mr3EntryLapDone` matches. The index in `$a1` was an argument: the
-original passes the bike's index to `Mr3HudLayout`, whose definition
+`CModuleMr3::EntryLapDone` matches. The index in `$a1` was an argument: the
+original passes the bike's index to `CModuleMr3::PlayerHudLayout`, whose definition
 takes `(Own34 *o, int i)`, but the prototype here declared only the
 first. With the second argument declared and passed, the function
 matches with no other change.
 
 ## Group B, large functions
 
-`Mr3RaceOver` (the race's end: times saved, records checked, the end
+`CModuleMr3::RaceOver` (the race's end: times saved, records checked, the end
 menu built) is written in the original's shape, with two inline counts
 (bikes in the race, players among them) and the record's position copied
 through a helper that checks its source. The chunk is now built with
@@ -117,7 +117,7 @@ twice (three fields cleared, then `m_d` set) where GCC here merges them.
 
 ## Fourth wave, group 3
 
-- **`Mr3ClockUpdate`** (the race's clock) matches with the run's kind tested
+- **`CModuleMr3::ClockUpdate`** (the race's clock) matches with the run's kind tested
   and the bikes walked through `o->m_378` again instead of a local `q`
   taken after the time's test. CSE gives the kind's tests the run it loaded
   for the test (`$a2`); the loop's start, past a label, keeps its own copy
@@ -126,11 +126,11 @@ twice (three fields cleared, then `m_d` set) where GCC here merges them.
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `Mr3RaceOver` (258 to 236 aligned).
+The safe sweep kept: `CModuleMr3::RaceOver` (258 to 236 aligned).
 
 ## Group 3y (greedy sweep, aligned)
 
-`Mr3RaceOver`: 220 to 215 aligned, a `do { } while (0)` around the
+`CModuleMr3::RaceOver`: 220 to 215 aligned, a `do { } while (0)` around the
 lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
 `m_10` clears.
 
@@ -138,17 +138,17 @@ lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`Mr3RaceOver`: 215 to 170 aligned with `gGameBonus` and `gPlacePoints` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `gGameBonus` is an `int`. Still 703 off by position (923 built, 926 in the original).
+`CModuleMr3::RaceOver`: 215 to 170 aligned with `gGameBonus` and `gPlacePoints` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `gGameBonus` is an `int`. Still 703 off by position (923 built, 926 in the original).
 
 ## Group X2: the newer techniques, swept over the parked functions
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`Mr3RaceOver`: 170 to 153 aligned. `i` is declared in each of the three blocks that use it (155), and the entries' flag loop steps a pointer (`RaceEntry *e = r->m_entries; ... i++, e++`, 153).
+`CModuleMr3::RaceOver`: 170 to 153 aligned. `i` is declared in each of the three blocks that use it (155), and the entries' flag loop steps a pointer (`RaceEntry *e = r->m_entries; ... i++, e++`, 153).
 
 ## Group D14
 
-`Mr3RaceOver` from 170 to 151 aligned (691 off by position, 922 built
+`CModuleMr3::RaceOver` from 170 to 151 aligned (691 off by position, 922 built
 for 926); with group X2's per-block `i` (#957) 134 (680 off):
 
 - The players' check (`ok`): one entry pointer stepped by the loop with a
@@ -176,7 +176,7 @@ shorts through the pointers).
 
 ## Group D21: counters of their own and a pinned count
 
-`Mr3RaceOver` 134 to 110 aligned (680 to 660 off), still parked.
+`CModuleMr3::RaceOver` 134 to 110 aligned (680 to 660 off), still parked.
 
 - The `m_0C` loop and the `m_194` loop each with a counter of its own
   (`int j`): with `i` shared with the record loop (which crosses calls)
@@ -194,7 +194,7 @@ shorts through the pointers).
 
 ## Group D32
 
-`Mr3RaceOver` 110 to 74 aligned (660 to 665 off by position, 924
+`CModuleMr3::RaceOver` 110 to 74 aligned (660 to 665 off by position, 924
 built for 926), still parked.
 
 - The lap times' copy (`D_800CB194[j] = ...`) and the bikes' `m_F4`
@@ -221,7 +221,7 @@ original's, and the scheduling ties at the inline counts' starts (the
 
 ## Group D34
 
-`Mr3RaceOver` 74 to 15 aligned (665 to 662 off by position, 925
+`CModuleMr3::RaceOver` 74 to 15 aligned (665 to 662 off by position, 925
 built for 926), still parked.
 
 - The record's position copy: the second word through pointers of its
@@ -262,7 +262,7 @@ and `gGameFlagPtrs`'s `la` ahead of the index's `sll`.
 
 ## Group D34b
 
-`Mr3RaceOver` matches (15 aligned, 925 built for 926, to 0).
+`CModuleMr3::RaceOver` matches (15 aligned, 925 built for 926, to 0).
 
 - Both player counts: the `1` set first in a local of its own (`int one =
   1; int n = 0; ... == one`). CSE still folds it to the constant and loop

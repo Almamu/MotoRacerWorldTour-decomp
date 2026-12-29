@@ -152,7 +152,7 @@ MenuEntry *GameMenuSetMr3Text(CModuleGameMenu *o, ScenePage *h, MenuEntry *e,
   if (d->m_flags & 0x40000) {
     d->m_textId = o->m_mr3->m_textIds[x];
   } else {
-    e = GameMenuSetText(o, h, e, Mr3Text(o->m_mr3, x));
+    e = GameMenuSetText(o, h, e, o->m_mr3->Text(x));
   }
   return e;
 }
@@ -602,7 +602,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
     }
     if (quit) {
       o->m_scene->Free(1, 0);
-      Mr3EndRace(o->m_mr3);
+      o->m_mr3->EndRace();
     } else {
       if (o->m_mr3->m_restart) {
         Mr3ScriptStop(o->m_mr3->m_script, o->m_mr3);
@@ -662,7 +662,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
     }
   }
   if (reset && names && !strncmp(*v, gGameMenuScoreResultsName, 13)) {
-    Mr3HidePlaces(o->m_mr3);
+    o->m_mr3->HidePlaces();
   }
   if (o->m_display != -1) {
     gDisplayTable.Get(o->m_display)->m_used |= 1;
@@ -908,7 +908,7 @@ void GameMenuFillResults(CModuleGameMenu *o, Race *r, ScenePage *d) {
       if (r->m_mode == 0x10) {
         GameMenuSetMr3Text(o, d, bl, 0x2B)->m_04f.m_flags |= 2;
         GameMenuSetText(o, d, bn, gGameMenuIntStrFormat, b->m_points,
-                        Mr3Text(o->m_mr3, 0x31))
+                        o->m_mr3->Text(0x31))
             ->m_04f.m_flags |= 2;
         f[2] = 1;
       } else if (r->m_mode == 4) {
@@ -1042,7 +1042,7 @@ void GameMenuFillEndRace(CModuleGameMenu *o, Race *r, ScenePage *d) {
       } else if (b->m_flagBytes[1] == 1) {
         GameMenuSetText(o, d, e, "----");
       } else if (b->m_flagBytes[1] == 4) {
-        char *str = Mr3Text(w, 0x29);
+        char *str = w->Text(0x29);
 
         if (str) {
           GameMenuSetText(o, d, e, str);
@@ -1434,7 +1434,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
     e->m_04f.m_flags &= ~2;
     f = 0;
     if (~RACE_BEST24(r) && TimeSplit(RACE_BEST24(r), &mn, &sec, &cs)) {
-      s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
+      s8 *t = (s8 *)o->m_mr3->Text(0x2E);
 
       if (t && *t) {
         GameMenuSetText(o, d, e, gGameMenuNamedTimeFormat, t, mn, sec, cs);
@@ -1456,7 +1456,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       e->m_04f.m_flags |= 2;
       n = r->m_laps - b->m_lap;
       if (n >= 2) {
-        s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x4C);
+        s8 *t = (s8 *)o->m_mr3->Text(0x4C);
 
         if (t && *t) {
           char *p = IntToStr(&gTextBuf, n);
@@ -1470,7 +1470,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
           e->m_04f.m_flags &= ~2;
         }
       } else if (n == 1) {
-        s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2D);
+        s8 *t = (s8 *)o->m_mr3->Text(0x2D);
 
         if (t && *t) {
           GameMenuSetText(o, d, e, (char *)t);
@@ -1665,7 +1665,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
           }
         }
         if (best && TimeSplit(best, &mn, &sec, &cs)) {
-          s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
+          s8 *t = (s8 *)o->m_mr3->Text(0x2E);
 
           if (t && *t) {
             GameMenuSetText(o, d, e, gGameMenuNamedTimeFormat, t, mn, sec, cs);
@@ -1707,7 +1707,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
           // gGameMenuIntStrFormat unsized (its address split): sched1 places
           // the format's lui after the count's address, as the original (group
           // D65)
-          s8 *t = (s8 *)Mr3Text(o->m_mr3, 4);
+          s8 *t = (s8 *)o->m_mr3->Text(4);
           int c = gTeams[b->m_team].m_riders;
           GameMenuSetText(o, d, en, gGameMenuIntStrFormat, c, t);
           en->m_04f.m_flags |= 2;
@@ -1727,7 +1727,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
     e = (MenuEntry *)CobjetListFind(d->m_objects, gGameMenuBeslapItem, -1);
 
     if (~RACE_BEST24(r) && gGameTrack != 13) {
-      s8 *t = (s8 *)Mr3Text(o->m_mr3, 0x2E);
+      s8 *t = (s8 *)o->m_mr3->Text(0x2E);
 
       TimeToStr(&gTextBuf, RACE_BEST24(r), 0);
       if (t && *t) {
@@ -1752,9 +1752,9 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       char *buf = &gTextBuf;
 
       if ((u32)r->m_laps < 2) {
-        t = (s8 *)Mr3Text(o->m_mr3, 0x4B);
+        t = (s8 *)o->m_mr3->Text(0x4B);
       } else {
-        t = (s8 *)Mr3Text(o->m_mr3, 0x4C);
+        t = (s8 *)o->m_mr3->Text(0x4C);
       }
 
       if (t && *t) {

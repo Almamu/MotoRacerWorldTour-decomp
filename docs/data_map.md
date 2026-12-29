@@ -89,7 +89,7 @@ changed.
     zero table `gGameMenuPadHandlers` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the
-    entry functions (`GameMenuSetText`, `GameMenuSetTextNamed`, `Mr3Text`, ...) with
+    entry functions (`GameMenuSetText`, `GameMenuSetTextNamed`, `CModuleMr3::Text`, ...) with
     their own structs; one `MenuEntry` (NamedEntry/Entry24/Entry25 were the
     same layout), `ScenePage` for `Holder`, and the definitions' `int`
     arguments typed (`GameMenuSetText(o, d, e, fmt, ...)`) changed no

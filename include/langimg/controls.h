@@ -5,12 +5,12 @@
 // a player, each entry's m_28 points to its own): the buttons held and the
 // axes, as the pad's handlers set them, and a ring of the keys pressed, which
 // the button sequences (the tricks' combinations, D_800C6FD8) follow.
-// RaceEntryControls hands them to the bike each frame; the replay records them
-// (replay.h's ReplayControls is the same bytes as the recorder reads them). The
-// handlers (pad2.h's H tables: the chunk's gPadConfig0 to gPadConfig7, the
-// players' at gMr3PadHandlers) get the pad layer's event (pad2.h's Ev: its
-// value first, 0xFF pressed, 0 let go, or the axis' value), the race module and
-// the player's index. Plain names: no class is known.
+// CModuleMr3::RaceEntryControls hands them to the bike each frame; the replay
+// records them (replay.h's ReplayControls is the same bytes as the recorder
+// reads them). The handlers (pad2.h's H tables: the chunk's gPadConfig0 to
+// gPadConfig7, the players' at gMr3PadHandlers) get the pad layer's event
+// (pad2.h's Ev: its value first, 0xFF pressed, 0 let go, or the axis' value),
+// the race module and the player's index. Plain names: no class is known.
 
 #include "common.h"
 #include "input.h"

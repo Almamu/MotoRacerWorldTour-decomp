@@ -121,8 +121,9 @@ struct Anim {
   s8 m_clutAdd;      // added to the CLUTs' high bytes
   u32 m_color;       // the colour
   AnimDraw m_draw;
-  s8 m_twoPass;  // drawn twice (chunk_38's BikeDraw), the first pass mask 1
-  u8 m_35;       // no use as a field (only its place in the struct)
+  s8 m_twoPass; // drawn twice (chunk_38's CModuleMr3::BikeDraw), the first pass
+                // mask 1
+  u8 m_35;      // no use as a field (only its place in the struct)
   short m_drawn; // how many faces were drawn
 
   // The draw functions as the methods they are, for pointers to them

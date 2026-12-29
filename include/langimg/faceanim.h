@@ -5,7 +5,8 @@
 // rows on the texture, and setting frame f moves each face's texture
 // coordinates (and, for some, its CLUT) from their base by the frame's place.
 // The cockpit's digits, heat gauge, overheat light and units (cockpit.h), the
-// bikes' models' (chunk_38's BikeDraw). Plain names: no class is known.
+// bikes' models' (chunk_38's CModuleMr3::BikeDraw). Plain names: no class is
+// known.
 
 #include "common.h"
 

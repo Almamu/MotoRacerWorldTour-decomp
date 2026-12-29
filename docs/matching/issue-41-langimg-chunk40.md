@@ -74,9 +74,9 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `FaceAnimSetFrames` | matches | two animations' frames |
-| `Mr3SetBikeLods`, `Mr3SetObjectLods`, `CobjetSetLodList` | match | a bike's object's parts set from a list |
+| `CModuleMr3::SetBikeLods`, `CModuleMr3::SetObjectLods`, `CobjetSetLodList` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
-| `BikeDraw` | matches (group D6) | a bike drawn |
+| `CModuleMr3::BikeDraw` | matches (group D6) | a bike drawn |
 | `RaceEntry::CrashStep` | matches (group D25) | a bike's crash steps |
 | `RaceEntry::CrashStart` | matches | a bike reset |
 | `RaceEntry::CrashEnd` | parked | the bike back on the track: temporaries |
@@ -171,7 +171,7 @@ draft (298 off):
 
 ## Wave 5 (group 3g)
 
-`BikeDraw` (a bike drawn: its animation through the pointer to
+`CModuleMr3::BikeDraw` (a bike drawn: its animation through the pointer to
 member at the animation's 0x2C, twice when the race has shadows, or its
 model alone) written for the first time and parked, 4 off: registers
 only, D_800CC2A8's value and 0x9E (the sprite's two header words) swap
@@ -236,7 +236,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
 
 ## Wave 6 (group 3h)
 
-- `BikeDraw` (4 off): `tools/regprio.py --local` gives the 0x9E,
+- `CModuleMr3::BikeDraw` (4 off): `tools/regprio.py --local` gives the 0x9E,
   the table's `%hi` and the clut value one priority (2 references over
   4); the 0x9E takes `$v1` and the clut `$a0` whichever is written
   first. Not it: the clut in a local before the stores or before the
@@ -255,7 +255,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
 ## Wave 10 (group 3n)
 
 Tried, none kept:
-- `BikeDraw` (4 off): the clut's load and the 0x9E stored in each
+- `CModuleMr3::BikeDraw` (4 off): the clut's load and the 0x9E stored in each
   order, with the colour's store moved before or after them, through
   locals, or the 0x9E stored twice: the same 4, or worse. In the local
   allocation dump the two are pseudos of equal priority; the scheduler
@@ -279,7 +279,7 @@ order, which no statement order gives here.
 
 ## Group 3y
 
-`BikeDraw` (4 off, the clut's value and 0x9E in each other's
+`CModuleMr3::BikeDraw` (4 off, the clut's value and 0x9E in each other's
 registers): the clut read through a cast (`*(int *)D_800CC2A8`, #679's
 form), through a temporary above the 0x9E store, or the two stores
 swapped: still 4. Through a scalar alias of the clut, or the sprite's
@@ -289,7 +289,7 @@ Greedy sweeps on `RaceEntry::CrashStep` (9) and `MotoBase::Reset` (4): nothing b
 
 ## Group 3x
 
-`BikeDraw` (4 aligned, unchanged). The block with the 0x9E and
+`CModuleMr3::BikeDraw` (4 aligned, unchanged). The block with the 0x9E and
 `D_800CC2A8[0]` has four local quantities (the `%hi`, the value, the
 0x9E and `m_304`), so it is qsorted, not the sort of three. With local
 alloc's widened lives it works out: the `%hi` and the 0x9E (2/2) come
@@ -306,7 +306,7 @@ the two stores don't depend on each other.
 
 ## Group 3ag (permuter)
 
-`BikeDraw` (4 aligned): `permuter_setup.py` can't parse its
+`CModuleMr3::BikeDraw` (4 aligned): `permuter_setup.py` can't parse its
 pointer-to-member calls and the `&Anim40d::Draw` select, so the base came
 from a scratch copy with them in macros. The setup keeps a macro as a
 call (and compile.sh defines it again) only if its body has an asm in
@@ -318,7 +318,7 @@ nothing beat the base (score 40).
 
 ## Group 3ah
 
-- `BikeDraw` (4 aligned, unchanged): the draw block's colour, `0x9E`
+- `CModuleMr3::BikeDraw` (4 aligned, unchanged): the draw block's colour, `0x9E`
   and `D_800CC2A8[0]` each inline, in a fresh local or in a variable dead
   there (`kind`, `on`, `mode`, `sel`, `x`, `f`, `draw`), both orders of
   the two sets: 1179 variants (`-j1`), none better. The only other
@@ -353,13 +353,13 @@ statement and declaration reorders, temps, inlining and blocks raised),
 
 ## Group D4b
 
-`BikeDraw` (4 aligned, unchanged): the sprite's two stores through an
+`CModuleMr3::BikeDraw` (4 aligned, unchanged): the sprite's two stores through an
 inline taking the 0x9E and the clut, the clut only, or the 0x9E only
 (each a parameter, so a pseudo of its own born at the call): the same 4.
 
 ## Group D6
 
-`BikeDraw` matches (4 aligned before). Two changes made it match:
+`CModuleMr3::BikeDraw` matches (4 aligned before). Two changes made it match:
 
 - The clut's value takes `$v1` and the 0x9E `$a0` once the value ranks
   above the 0x9E in local alloc. Both have two references, and the

@@ -1,8 +1,8 @@
 #include "common.h"
 
-/* A file of the race module's (docs/source_files.md): from Mr3SetPlayerEntry
- * (the old chunk_29's tail) to Mr3CameraUpdate. Its data is
- * 0x800C6518-0x800C66EC. */
+/* A file of the race module's (docs/source_files.md): from
+ * CModuleMr3::SetPlayerEntry (the old chunk_29's tail) to
+ * CModuleMr3::CameraUpdate. Its data is 0x800C6518-0x800C66EC. */
 #include "langimg/bike.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
@@ -39,8 +39,8 @@ extern "C" {
 void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
 }
 
-// What the code from Mr3SetPlayerEntry to Mr3CameraMode9 (the old chunk_29's
-// tail) declares
+// What the code from CModuleMr3::SetPlayerEntry to CModuleMr3::CameraMode9 (the
+// old chunk_29's tail) declares
 
 void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 
@@ -65,23 +65,23 @@ void MatRotationSV_31_29(void *a, short *v) asm("MatRotationSV_31");
 
 static inline s8 *Picks29(CModuleMr3 *g) { return g->m_playerEntry; }
 
-int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
-  Display *r = gDisplayTable.GetDisplay(g->m_display);
-  s8 *pk = Picks29(g) + i;
+int CModuleMr3::SetPlayerEntry(int i, int k) {
+  Display *r = gDisplayTable.GetDisplay(m_display);
+  s8 *pk = Picks29(this) + i;
   RaceEntry *b;
 
   if (*pk != (s8)-1) {
-    b = &g->m_race->m_entries[*pk];
+    b = &m_race->m_entries[*pk];
     b->m_index = -1;
     b->m_align = 0x110;
   }
   *pk = k;
-  g->m_lastPlace[i] = -1;
+  m_lastPlace[i] = -1;
   if (k >= 0) {
     Screen *e;
 
-    b = &g->m_race->m_entries[k];
-    e = r->m_screens.Get(g->m_viewScreen[i]);
+    b = &m_race->m_entries[k];
+    e = r->m_screens.Get(m_viewScreen[i]);
     if (e && e->m_used) {
       b->m_index = i;
       b->m_align = e->m_align;
@@ -93,69 +93,67 @@ int Mr3SetPlayerEntry(CModuleMr3 *g, int i, int k) {
   }
   if (b) {
     if (b->m_topSpeed != -1) {
-      g->m_race->m_topSpeedTime[i] = 0;
+      m_race->m_topSpeedTime[i] = 0;
     } else {
-      g->m_race->m_topSpeedTime[i] = b->m_topSpeed;
+      m_race->m_topSpeedTime[i] = b->m_topSpeed;
     }
-    g->m_race->m_topSpeedShown[i] = -1;
-    if (g->m_race->m_mode & 0xA8) {
+    m_race->m_topSpeedShown[i] = -1;
+    if (m_race->m_mode & 0xA8) {
       char buf[2];
 
       buf[0] = k + '1';
       buf[1] = 0;
-      Mr3Message(g, buf, 3000, i, 4, 0xFFFF, 4);
+      Message(buf, 3000, i, 4, 0xFFFF, 4);
     }
   }
   return 1;
 }
 
-void Mr3CamerasReset(CModuleMr3 *g) {
+void CModuleMr3::CamerasReset() {
   int i;
 
   for (i = 1; i >= 0; i--) {
-    Mr3CameraDefaults(g, i);
+    CameraDefaults(i);
   }
-  if (g->m_keptView != -1 && !g->m_replaying) {
-    Mr3SetCameraView(g, 0, g->m_keptView);
-    g->m_keptView = -1;
+  if (m_keptView != -1 && !m_replaying) {
+    SetCameraView(0, m_keptView);
+    m_keptView = -1;
   }
 }
 
-void Mr3SetCameraAngles(CModuleMr3 *t, int i, int a, int b, int c) {
-  t->m_camPitch[i] = a;
-  t->m_camYaw[i] = b;
-  t->m_410[i] = c;
+void CModuleMr3::SetCameraAngles(int i, int a, int b, int c) {
+  m_camPitch[i] = a;
+  m_camYaw[i] = b;
+  m_410[i] = c;
 }
 
-void Mr3SetCameraDistance(CModuleMr3 *t, int i, int v) {
-  t->m_camDistance[i] = v;
-}
+void CModuleMr3::SetCameraDistance(int i, int v) { m_camDistance[i] = v; }
 
 /* The player's choice stepped back (from 0 to 5), unless their bike is busy. */
-void Mr3CameraPrevView(CModuleMr3 *g, int i) {
-  if (g->m_kind == 0x10 && !g->m_replaying) {
-    int k = g->m_playerEntry[i];
-    Race *r = g->m_race;
+void CModuleMr3::CameraPrevView(int i) {
+  if (m_kind == 0x10 && !m_replaying) {
+    int k = m_playerEntry[i];
+    Race *r = m_race;
     RaceEntry *b = 0;
 
     if (k >= 0) {
       b = &r->m_entries[k];
     }
     if (!FLAGS188_29(b)) {
-      Camera *p = g->m_cameras[i];
+      Camera *p = m_cameras[i];
 
       if (--p->m_viewKind < 0) {
         p->m_viewKind = 5;
       }
-      Mr3SetCameraView(g, i, p->m_viewKind);
+      SetCameraView(i, p->m_viewKind);
     }
   }
 }
 
-void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
-  Camera *p = g->m_cameras[i];
-  int k = g->m_playerEntry[i];
-  Race *r = g->m_race;
+void CModuleMr3::SetCameraView(int i, int c) {
+  Camera *p = m_cameras[i];
+  int k = m_playerEntry[i];
+  Race *r = m_race;
   RaceEntry *b = 0;
   int m;
 
@@ -177,8 +175,8 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     b->m_cockpitView = m;
     b->m_eyeView = 0;
     if (b->m_cockpit && b->m_cockpit->m_on &&
-        g->m_race->m_settings->m_discipline != 5 &&
-        g->m_race->m_settings->m_discipline != 6) {
+        m_race->m_settings->m_discipline != 5 &&
+        m_race->m_settings->m_discipline != 6) {
       CockpitResetPose(b->m_cockpit, b);
       break;
     }
@@ -187,18 +185,18 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     p->m_height = 0x1AE1;
     b->m_eyeView = 1;
     b->m_cockpitView = 0;
-    if ((u32)(g->m_race->m_settings->m_discipline - 5) >= 2) {
+    if ((u32)(m_race->m_settings->m_discipline - 5) >= 2) {
       break;
     }
     p->m_viewKind = 5;
   default:
-    Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
+    SetCameraDistance(i, gCamViewDistances[p->m_viewKind]);
     p->m_height = gCamViewHeights[p->m_viewKind];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
   case 2:
-    Mr3SetCameraDistance(g, i, gCamViewDistances[2]);
+    SetCameraDistance(i, gCamViewDistances[2]);
     p->m_height = gCamViewHeights[2];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
@@ -211,9 +209,9 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
       m2->m_leanStepped = 0;
     }
   }
-  p->m_yaw = g->m_camYaw[i] * 652;
-  p->m_offset.vz = -g->m_camDistance[i];
-  g->m_camCut[i] = 1;
+  p->m_yaw = m_camYaw[i] * 652;
+  p->m_offset.vz = -m_camDistance[i];
+  m_camCut[i] = 1;
   if (b->m_crashing) {
     u8 a = b->m_cockpitView;
     u8 d = b->m_eyeView;
@@ -225,60 +223,60 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
   }
 }
 
-void Mr3CameraDefaults(CModuleMr3 *g, int i) {
-  Camera *p = g->m_cameras[i];
+void CModuleMr3::CameraDefaults(int i) {
+  Camera *p = m_cameras[i];
 
   p->Defaults();
-  Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
-  Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_settings + 0x55C), 0, 0);
+  SetCameraDistance(i, gCamViewDistances[p->m_viewKind]);
+  SetCameraAngles(i, *(int *)((u8 *)m_race->m_settings + 0x55C), 0, 0);
 }
 
-void Mr3CamerasUpdate(CModuleMr3 *g) {
+void CModuleMr3::CamerasUpdate() {
   int i;
 
-  if (gDisplayTable.GetDisplay(g->m_display)) {
+  if (gDisplayTable.GetDisplay(m_display)) {
     for (i = 0; i < 2; i++) {
-      g->m_playerFlags[i].b0 = 0;
-      Mr3CameraUpdate(g, i);
+      m_playerFlags[i].b0 = 0;
+      CameraUpdate(i);
     }
   }
 }
 
 /* The player's state from their bike: 9 when it can go on, else 7, 8 or 1; 0
  * when it isn't racing. */
-void Mr3CameraModeFromBike(CModuleMr3 *g, int i, RaceEntry *b) {
+void CModuleMr3::CameraModeFromBike(int i, RaceEntry *b) {
   if (b->m_cockpitView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
         b->m_controls->m_rearView && !FLAGS188_29(b)) {
-      g->m_camMode[i] = 9;
+      m_camMode[i] = 9;
     } else {
-      g->m_camMode[i] = 7;
+      m_camMode[i] = 7;
     }
   } else if (b->m_eyeView) {
     if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
         b->m_controls->m_rearView && !FLAGS188_29(b)) {
-      g->m_camMode[i] = 9;
+      m_camMode[i] = 9;
     } else {
-      g->m_camMode[i] = 8;
+      m_camMode[i] = 8;
     }
   } else if (((b->m_flags << 26) >> 27) == 1) {
     if (b->m_controls) {
       if (b->m_controls->m_rearView && !FLAGS188_29(b)) {
-        g->m_camMode[i] = 9;
+        m_camMode[i] = 9;
       } else {
-        g->m_camMode[i] = 1;
+        m_camMode[i] = 1;
       }
     }
   } else {
-    g->m_bodies[i] = (int)b->m_bike;
-    g->m_camMode[i] = 0;
+    m_bodies[i] = (int)b->m_bike;
+    m_camMode[i] = 0;
   }
 }
 
-int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
+int CModuleMr3::CameraChooseMode(int i) {
   int r = 1;
-  int k = g->m_playerEntry[i];
-  Race *rc = g->m_race;
+  int k = m_playerEntry[i];
+  Race *rc = m_race;
   RaceEntry *b = 0;
   Mr3ScriptStep *x;
   Cobjet *c;
@@ -286,19 +284,19 @@ int Mr3CameraChooseMode(CModuleMr3 *g, int i) {
   if (k >= 0) {
     b = &rc->m_entries[k];
   }
-  x = Mr3ScriptCurrent(g->m_script);
-  if (i == 0 && (c = *g->m_chars) &&
-      (g->m_race->m_kind == 1 || (c->m_flags & 0x200))) {
-    g->m_camMode[0] = 3;
-  } else if (i == 0 && (g->m_replaying ||
-                        ((gMr3IntroDone || x) && !(g->m_race->m_mode & 0xA8) &&
-                         g->m_race->m_mode != 2))) {
-    g->m_camMode[i] = 5;
+  x = Mr3ScriptCurrent(m_script);
+  if (i == 0 && (c = *m_chars) &&
+      (m_race->m_kind == 1 || (c->m_flags & 0x200))) {
+    m_camMode[0] = 3;
+  } else if (i == 0 && (m_replaying ||
+                        ((gMr3IntroDone || x) && !(m_race->m_mode & 0xA8) &&
+                         m_race->m_mode != 2))) {
+    m_camMode[i] = 5;
   } else {
     // A workaround (the permuter): the last test in a do/while (0)
     do {
-      if ((g->m_race->m_mode & 0xA8) || i == 0) {
-        Mr3CameraModeFromBike(g, i, b);
+      if ((m_race->m_mode & 0xA8) || i == 0) {
+        CameraModeFromBike(i, b);
       } else {
         r = 0;
       }
@@ -319,10 +317,10 @@ static inline void IdentMat29(MATRIX *m) {
 
 static inline void ZeroVec29(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
-int Mr3CameraTrack(CModuleMr3 *g, int i) {
+int CModuleMr3::CameraTrack(int i) {
   int r = 0;
-  int k = g->m_playerEntry[i];
-  Race *rc = g->m_race;
+  int k = m_playerEntry[i];
+  Race *rc = m_race;
   RaceEntry *b = 0;
 
   if (k >= 0) {
@@ -332,12 +330,12 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
     CobjetMotoHumain *m = (CobjetMotoHumain *)b->m_bike;
 
     if (m) {
-      Camera *p = g->m_cameras[i];
+      Camera *p = m_cameras[i];
       TrackCam *c;
       Vector3 v;
 
       if (rc->m_sections.m_count) {
-        c = TrackCamAtPoint(g->m_trackCams, g, gTimerRunTime, b,
+        c = TrackCamAtPoint(m_trackCams, this, gTimerRunTime, b,
                             &rc->m_sections);
       } else {
         int n = 0;
@@ -346,21 +344,21 @@ int Mr3CameraTrack(CModuleMr3 *g, int i) {
         if (b->m_player.m_on && b->m_trick >= 26) {
           n = b->m_trick - 25;
         }
-        c = TrackCamNearest(g->m_trackCams, g, &v, n);
+        c = TrackCamNearest(m_trackCams, this, &v, n);
       }
       if (c) {
         v = *(Vector3 *)m->m_matp->t;
-        TrackCamUpdate(c, p, m, b, &v, g);
+        TrackCamUpdate(c, p, m, b, &v, this);
         r = 1;
       }
-      if (g->m_trackCam != c) {
-        g->m_camCut[i] = 1;
+      if (m_trackCam != c) {
+        m_camCut[i] = 1;
       }
-      g->m_trackCam = c;
+      m_trackCam = c;
       if (!r) {
         IdentMat29(&p->m_matrix);
         ZeroVec29(&p->m_pos);
-        Mr3CameraModeFromBike(g, i, b);
+        CameraModeFromBike(i, b);
       }
     }
   }
@@ -377,9 +375,9 @@ static inline void VecCopyL29(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-void Mr3CameraObject(CModuleMr3 *g, int i) {
-  Cobjet *c = g->m_chars[i];
-  Camera *p = g->m_cameras[i];
+void CModuleMr3::CameraObject(int i) {
+  Cobjet *c = m_chars[i];
+  Camera *p = m_cameras[i];
   MATRIX *m = c->m_matp;
   CobjetCameraMotion *a = 0;
   Vector3 v;
@@ -390,7 +388,7 @@ void Mr3CameraObject(CModuleMr3 *g, int i) {
   }
   if (a && a->m_target != -1) {
     int k = a->m_target;
-    CobjetList *objs = (CobjetList *)g->m_objects;
+    CobjetList *objs = (CobjetList *)m_objects;
     void *o = 0;
 
     if (k >= 0) {
@@ -475,9 +473,9 @@ static inline void Eye29(MATRIX *m, Vector3 *off, Vector3 *t, Vector3 *v,
 
 /* The player's view turned by the camera's two angles, its eye placed
  * from the camera's offset and the view aimed. */
-void Mr3CameraAtPoint(CModuleMr3 *g, int i) {
-  Camera *p = g->m_cameras[i];
-  CModuleMr3 *t = g;
+void CModuleMr3::CameraAtPoint(int i) {
+  Camera *p = m_cameras[i];
+  CModuleMr3 *t = this;
   Vector3 v;
   MATRIX out;
 
@@ -542,15 +540,15 @@ static inline void Apply29(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
 /* The player's view from the body they follow: its matrix turned by the
  * camera's two angles, the eye from the camera's offset, aimed at the
  * body raised by the view's height; with no body, a text box. */
-void Mr3CameraBody(CModuleMr3 *g, int i) {
+void CModuleMr3::CameraBody(int i) {
   // The index shifted first, then added to the array's address: written
   // g->m_474 + i, GCC adds 0x474 to the shifted index.
   int k = i << 2;
-  u8 *b0 = (u8 *)g->m_bodies;
+  u8 *b0 = (u8 *)m_bodies;
   CobjetMotoHumain **pb = (CobjetMotoHumain **)(b0 + k);
 
   if (*pb) {
-    CModuleMr3 *t = g;
+    CModuleMr3 *t = this;
     Camera *p;
     MATRIX r;
 
@@ -560,7 +558,7 @@ void Mr3CameraBody(CModuleMr3 *g, int i) {
       MatRotationYV(&m, (*pb)->m_matp);
       r = m;
     }
-    p = g->m_cameras[i];
+    p = m_cameras[i];
     p->m_pitch = t->m_camPitch[i];
     p->m_yaw = t->m_camYaw[i];
     p->m_offset.vz = -t->m_camDistance[i];
@@ -597,7 +595,7 @@ void Mr3CameraBody(CModuleMr3 *g, int i) {
       }
     }
   } else {
-    HudText *b = HudListAddText(gHud, g->m_hudScreen[i], gNothingToTrackText,
+    HudText *b = HudListAddText(gHud, m_hudScreen[i], gNothingToTrackText,
                                 0x800000, 0x800000, 0xFFFF, 0);
 
     if (b) {
@@ -637,10 +635,10 @@ static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
   VecAdd((Vector3 *)out->t, (Vector3 *)t);
 }
 
-void Mr3CameraMode9(CModuleMr3 *g, int i) {
-  int k = g->m_playerEntry[i];
+void CModuleMr3::CameraMode9(int i) {
+  int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike29At(g->m_race, (s8)g->m_race->m_humanEntries[k]);
+  RaceEntry *b = Bike29At(m_race, (s8)m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = (CobjetMotoHumain *)b->m_bike;
@@ -652,7 +650,7 @@ void Mr3CameraMode9(CModuleMr3 *g, int i) {
 
     sn = mm->m[0][2];
     cs = mm->m[2][2];
-    Camera *p = g->m_cameras[i];
+    Camera *p = m_cameras[i];
     int l = MathSqrt(sn * sn + cs * cs);
 
     if (l) {
@@ -735,16 +733,16 @@ static inline void func_8004D560_offset(MATRIX *m, Vector3 *t, Vector3 *pos) {
   VecAdd(pos, &res);
 }
 
-void Mr3CameraMode8(CModuleMr3 *o, int i) {
-  int k = o->m_playerEntry[i];
+void CModuleMr3::CameraMode8(int i) {
+  int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(o->m_race, o->m_race->m_humanEntries[k]);
+  RaceEntry *b = Bike30At(m_race, m_race->m_humanEntries[k]);
   Camera *c;
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = BIKE30(b);
   }
-  c = o->m_cameras[i];
+  c = m_cameras[i];
   if (m) {
     SVECTOR a, d;
     MATRIX r;
@@ -1342,10 +1340,10 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
   }
 }
 
-// Written in the shape of chunk_29's Mr3CameraBody (both turns in one inline,
-// the eye through Apply30), its calls in the original's order. in turned about
-// y by the camera's first angle into o1, then about x by the second into out,
-// the translations carried along
+// Written in the shape of chunk_29's CModuleMr3::CameraBody (both turns in one
+// inline, the eye through Apply30), its calls in the original's order. in
+// turned about y by the camera's first angle into o1, then about x by the
+// second into out, the translations carried along
 static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   MATRIX r1;
   SVECTOR s1;
@@ -1516,16 +1514,16 @@ static inline void Move30(Camera *c, MATRIX *out, MATRIX *r) {
   VecAdd((Vector3 *)out->t, (Vector3 *)r->t);
 }
 
-void Mr3CameraPath(CModuleMr3 *o, int i) {
-  int k = o->m_playerEntry[i];
+void CModuleMr3::CameraPath(int i) {
+  int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = Bike30At(o->m_race, o->m_race->m_humanEntries[k]);
+  RaceEntry *b = Bike30At(m_race, m_race->m_humanEntries[k]);
 
   if (b && (b->m_flags & 0x7E) == 0x42) {
     m = BIKE30(b);
   }
   if (m) {
-    TrackCam *p = o->m_trackCam;
+    TrackCam *p = m_trackCam;
 
     if (p) {
       union {
@@ -1533,7 +1531,7 @@ void Mr3CameraPath(CModuleMr3 *o, int i) {
         SVECTOR a;
       } u;
       MATRIX r, out;
-      Camera *c = o->m_cameras[i];
+      Camera *c = m_cameras[i];
       int lo = p->m_yawMin;
       int span = p->m_yawMax - lo;
       int y, f;
@@ -1556,7 +1554,7 @@ void Mr3CameraPath(CModuleMr3 *o, int i) {
         f = 100;
       }
       FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFar, f, 0x800, 0);
-      FrustumSetView(&o->m_frustums[0], gFrustumFar, f, 0x800, 0);
+      FrustumSetView(&m_frustums[0], gFrustumFar, f, 0x800, 0);
     }
   }
 }
@@ -1569,83 +1567,83 @@ static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
 
 /* Each camera by its mode: the fog set and the mode's own update, then the
  * speed's vectors. */
-void Mr3CameraUpdate(CModuleMr3 *o, int i) {
-  Camera *c = o->m_cameras[i];
-  int mode = o->m_camMode[i];
+void CModuleMr3::CameraUpdate(int i) {
+  Camera *c = m_cameras[i];
+  int mode = m_camMode[i];
 
-  o->m_playerFlags[i].b0 = Mr3CameraChooseMode(o, i);
-  if (o->m_playerFlags[i].b0) {
+  m_playerFlags[i].b0 = CameraChooseMode(i);
+  if (m_playerFlags[i].b0) {
     int far, fog;
 
     VecCopyL30(&c->m_lastPos, &c->m_pos);
-    fog = (o->m_race->m_settings->m_viewFov
-               [gDisplayTable.GetDisplay(o->m_display)->m_screens.m_layout]
+    fog = (m_race->m_settings->m_viewFov[gDisplayTable.GetDisplay(m_display)
+                                             ->m_screens.m_layout]
            << 12) /
           360;
     far = gFrustumFar;
   again:
-    switch (o->m_camMode[i]) {
+    switch (m_camMode[i]) {
     case 1:
-      if (o->m_paused) {
+      if (m_paused) {
         break;
       }
-      Fog30(o, i, far, fog);
-      Mr3CameraFollow(o, i);
+      Fog30(this, i, far, fog);
+      Mr3CameraFollow(this, i);
       break;
     case 7:
-      if (o->m_paused) {
+      if (m_paused) {
         break;
       }
       {
-        RaceEntry *b = Bike30At(o->m_race, o->m_playerEntry[i]);
+        RaceEntry *b = Bike30At(m_race, m_playerEntry[i]);
 
         CockpitPlaceCamera((Cockpit *)b->m_cockpit, b, (Camera *)c);
       }
       break;
     case 8:
-      if (o->m_paused) {
+      if (m_paused) {
         break;
       }
-      Fog30(o, i, far, fog);
-      Mr3CameraMode8(o, i);
+      Fog30(this, i, far, fog);
+      CameraMode8(i);
       break;
     case 5:
-      if (o->m_paused) {
+      if (m_paused) {
         break;
       }
-      if (!Mr3CameraTrack(o, i)) {
+      if (!CameraTrack(i)) {
         goto again;
       }
       break;
     case 3:
-      if (!((int *)o->m_chars)[i]) {
+      if (!((int *)m_chars)[i]) {
         break;
       }
-      Fog30(o, i, far, fog);
-      Mr3CameraObject(o, i);
+      Fog30(this, i, far, fog);
+      CameraObject(i);
       break;
     case 4:
-      Fog30(o, i, far, fog);
-      Mr3CameraAtPoint(o, i);
+      Fog30(this, i, far, fog);
+      CameraAtPoint(i);
       break;
     case 0:
-      Fog30(o, i, far, fog);
-      Mr3CameraBody(o, i);
+      Fog30(this, i, far, fog);
+      CameraBody(i);
       break;
     case 9:
-      Fog30(o, i, far, fog);
-      Mr3CameraMode9(o, i);
+      Fog30(this, i, far, fog);
+      CameraMode9(i);
       break;
     case 2:
-      if (o->m_paused) {
+      if (m_paused) {
         break;
       }
-      Fog30(o, i, far, fog);
-      Mr3CameraChase(o, i);
+      Fog30(this, i, far, fog);
+      Mr3CameraChase(this, i);
       break;
     case 6:
-      Fog30(o, i, far, fog);
-      Mr3CameraPath(o, i);
+      Fog30(this, i, far, fog);
+      CameraPath(i);
       break;
     }
     {
@@ -1658,10 +1656,10 @@ void Mr3CameraUpdate(CModuleMr3 *o, int i) {
       VecMulTo(pb, &a, t >> 6);
       VecShrTo(&d, pb, 6);
       len = VecLength64(&d);
-      if (o->m_camCut[i] || mode != o->m_camMode[i] || len > 0xC8000) {
+      if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
         VecCopyL30(&c->m_lastPos, &c->m_pos);
-        if (o->m_camCut[i] > 0) {
-          o->m_camCut[i]--;
+        if (m_camCut[i] > 0) {
+          m_camCut[i]--;
         }
       } else {
         VecCopyL30(&c->m_speed, &d);
@@ -1732,7 +1730,7 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 }
 
 /* A matrix from p's rotation and position, passed to FrustumTransform. */
-void Mr3ViewFrustum(CModuleMr3 *o, Camera *p, Frustum *m) {
+void CModuleMr3::ViewFrustum(Camera *p, Frustum *m) {
   MATRIX t;
 
   p->SetLook();
@@ -1742,18 +1740,18 @@ void Mr3ViewFrustum(CModuleMr3 *o, Camera *p, Frustum *m) {
   FrustumTransform(m, &t);
 }
 
-void Mr3UpdateFrustums(CModuleMr3 *o) {
+void CModuleMr3::UpdateFrustums() {
   int i = 0;
-  Frustum *m = o->m_frustums;
-  int *id = o->m_viewScreen;
-  Mr3Flags *f = o->m_playerFlags;
+  Frustum *m = m_frustums;
+  int *id = m_viewScreen;
+  Mr3Flags *f = m_playerFlags;
 
   for (; i < 2; i++) {
     if (f->b0) {
       Screen *g = gDisplay->SelectScreen(*id);
 
       if (g->m_camera) {
-        Mr3ViewFrustum(o, g->m_camera, m);
+        ViewFrustum(g->m_camera, m);
       }
     }
     m++;
@@ -1762,7 +1760,7 @@ void Mr3UpdateFrustums(CModuleMr3 *o) {
   }
 }
 
-void Mr3UseCamera(CModuleMr3 *o, Camera *c) { gViewMatrix = &c->m_viewRot; }
+void CModuleMr3::UseCamera(Camera *c) { gViewMatrix = &c->m_viewRot; }
 
 /* v moved by CollProbeFloor; when it hit (bit 1), pushed back out along the
  * normal, flat. */

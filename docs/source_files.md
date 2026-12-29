@@ -38,11 +38,11 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_33 | src/langimg/raceframe.cpp (the race's frame, shadows, slipstream; where its file ends is open) |
 | chunk_34 | src/langimg/raceclock.cpp (the clock, the intro, the countdown, laps; its file is open) |
 | chunk_35 | src/langimg/racestep.cpp (the bikes' and the AI's frame, collisions, sounds, places; its file is open) |
-| chunk_36 | src/langimg/racing.cpp (`Mr3RacingUpdate`, the wrong way; maybe raceplaces' file) |
-| chunk_36b | src/langimg/raceend.cpp (`Mr3EndUpdate`, `-fno-gcse`; maybe raceplaces' file) |
+| chunk_36 | src/langimg/racing.cpp (`CModuleMr3::RacingUpdate`, the wrong way; maybe raceplaces' file) |
+| chunk_36b | src/langimg/raceend.cpp (`CModuleMr3::EndUpdate`, `-fno-gcse`; maybe raceplaces' file) |
 | chunk_36c | src/langimg/raceplaces.cpp (the race's places, ghosts, texts, to `Mr3StaticInit`) |
 | chunk_37b | src/langimg/racesetup.cpp (the race module's start-up, to `Mr3SetupStaticInit`) |
-| chunk_38 | src/langimg/racebikes.cpp (the bikes' set-up, controls, replays, tricks, crashes, `BikeDraw`) |
+| chunk_38 | src/langimg/racebikes.cpp (the bikes' set-up, controls, replays, tricks, crashes, `CModuleMr3::BikeDraw`) |
 | chunk_41 | src/langimg/motobase.cpp (a bike model's base class) |
 | chunk_42 | src/langimg/motoai.cpp (the derived class, `MotoAi*`) |
 | chunk_44 | src/langimg/motorsetup.cpp (`MotorConfig::ApplySetup` alone: maybe the rumble file's first function) |
@@ -180,7 +180,7 @@ What's left, each a `<chunk>_CFLAGS` line on top of the default:
 | Source | Its flags | Why |
 | --- | --- | --- |
 | chunk_22b (`Scene::BindPages`) | `-fno-gcse` | part of the scene's file, chunk_18 (below). With GCSE, PRE hoists the load of `s->m_pages` from `if (e)`'s store above the test (the `sprintf` after it reads it too); the original loads it in each place |
-| chunk_36b (`Mr3EndUpdate`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet. With GCSE, the search's second read of the list (`run`'s 0x1E3C, after the first search's loop, no store between) reuses the first |
+| chunk_36b (`CModuleMr3::EndUpdate`) | `-fno-gcse` | chunk_34 to 36c's files aren't bounded yet. With GCSE, the search's second read of the list (`run`'s 0x1E3C, after the first search's loop, no store between) reuses the first |
 | chunk_45b (the eased value) | `-fno-gcse` | a file of three functions; with GCSE, `Ease::Step` reuses `tg - cur` from its first use and `cur + step` across its last tests, which the original computes again |
 | chunk_54c (the drawing code's tail) | `-fno-gcse` | part of chunk_52a's file (below); with GCSE six double-drawn quad loops allocate their packet pointers otherwise |
 | chunk_61 (`TrackCamUpdate`) | `-fno-expensive-optimizations` | part of the views' file with chunk_60b and 61b (below); with the flag on, `ang` takes `$a2` instead of `$a1`, and its store then shares a tail with another branch's |
@@ -305,12 +305,12 @@ two chunks' functions joins them.
 | 0x800514F4-0x800536F4 | ? | 0x800C675C-0x800C6770 (the colours, `D_800C676C`); .sbss 0x800CB368-0x800CB3A0 (the start lights' state, a Set58 of 0x34 bytes: `D_800CB374` is its `m_0C`) | the colours | racedraw |
 | 0x800536F4-... | ? | 0x800C6770-0x800C6818 | not one file with chunk_32, though both read 0x800CB368-0x800CB3A0 with `$gp`: built as one object, chunk_32's jump tables need 8-byte alignment from its `.rodata`'s start (0x800B75E8) and chunk_33's sit 4 bytes off that grid (its `--jtbl-align=2`), so their `.rodata` had two starts | raceframe |
 | 0x800554E0-0x800593CC | ? | 0x800C6818-0x800C690C | not worked out | raceclock, racestep |
-| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `Mr3PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `Mr3StaticInit` (sentry `gMr3StaticUsers`), then `MatRotationSV_37` | racing, raceend (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and raceplaces (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
+| 0x800593CC-0x8005C608 | the race's places, ghosts, texts | `.rodata` 0x800B76E8-0x800B7748 (two jump tables, one of each part); 0x800C690C-0x800C6AB8; .sbss 0x800CB3A0-0x800CB3C8 | chunk_37's `CModuleMr3::PlaceOnGrid` reads `"n_motoX"`, the last string before the next colours; the `.rodata` is one run; `Mr3StaticInit` (sentry `gMr3StaticUsers`), then `MatRotationSV_37` | racing, raceend (`-fno-gcse`: with it chunk_36's three functions change, without it chunk_36b's one, so they stay objects of their own) and raceplaces (was chunk_36c and chunk_37's head; chunk_36c matches with chunk_37's `-fmove-all-movables -fwritable-strings`) |
 
 Where two files' .sbss interleave (the sound engine's chunks), the object of
 the last of them defines the run. 0x800CB368-0x800CB428 doesn't interleave once
-the files are cut: `gPicAspects`, which the file above reads (`Mr3ShowPlace`), is
-written by the next one's `Mr3PlacesLayout` and sits in its run.
+the files are cut: `gPicAspects`, which the file above reads (`CModuleMr3::ShowPlace`), is
+written by the next one's `CModuleMr3::PlacesLayout` and sits in its run.
 
 ### Parts built with other flags
 
@@ -328,10 +328,10 @@ parts' flags (`tools/flagtest.py`):
 | chunk_07b (`SkidMarksDrawSeen`) | split addresses, no `-fmove-all-movables` | chunk_07, 07c | the C's form: matched with the flag, its restart a loop made of a `goto` (loop.c hoisted `&p->m_marks` out of the `for (;;)`), one `do { } while (0)` fewer |
 | chunk_12b (`CobjetMotoHumain::GroundDrag`) | `-fno-gcse` | the bike file: six of chunk_09's functions, 13 of the old chunk_10's, ... change with it | the C's form: matched with GCSE on, one object (chunk_09). The second test's flags read through `b->m_motor` again (PRE copies `mo` for it, the field's load stays), and `still`'s `b->m_29A = 0` before its read of the motor (a store kills the load for PRE) |
 | chunk_22b (`Scene::BindPages`) | `-fno-gcse` | chunk_18 (the old 21 and 22) and 23 change with it | the C's form: inside the scene's file, from after `MatRotationSV_18` to CModule's vtable |
-| chunk_27b (`CModuleMr3Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `CModuleMr3StaticInit`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
-| chunk_36b (`Mr3EndUpdate`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks. Still open: chunk_36 and 36b read none of the file's data (its `.rodata` jump tables, `.sdata` and `.sbss` are read by chunk_36c's functions only), so the data doesn't settle it |
+| chunk_27b (`CModuleMr3::Attach`) | unsplit addresses | chunk_27a, chunk_28 (CModuleMr3's file, from its colours to `CModuleMr3StaticInit`) split | the C's form: matched split, one object (chunk_27a), `gFrustum` passed through its small alias (`(Frustum *)&gFrustumSmall`: one `la`) |
+| chunk_36b (`CModuleMr3::EndUpdate`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks. Still open: chunk_36 and 36b read none of the file's data (its `.rodata` jump tables, `.sdata` and `.sbss` are read by chunk_36c's functions only), so the data doesn't settle it |
 | chunk_54c (the old chunk_54c, 54b and chunk_55's head) | `-fno-gcse` (and unsplit addresses before) | chunk_52a (split, GCSE on: nine of its functions change with `-fno-gcse`, 23 unsplit) | the C's form (one file, to `DrawStaticInit`). With chunk_52a's flags, six of chunk_54c's functions differ in their code (`ModelDrawF3Env`, `ModelDrawF4Env`, `ModelDrawG3Env`, `ModelDrawG4Env`, `ModelDrawFT4Env`, `ModelDrawGT4Env`: the double-drawn quads, where GCSE takes `p = r2` and `r = p + 10` as one value and steps from the wrong copy) and two needed unsplit addresses (`ModelEnvMapUVs`, `EnvMapSetMatrix`: the light's position, `gEnvMapLight`, as one `la`), which they don't with `gEnvMapLight` declared small (an `int`, as `gFrustumSmall`); the others only move |
-| chunk_36b (`Mr3EndUpdate`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
+| chunk_36b (`CModuleMr3::EndUpdate`) | `-fno-gcse` | chunk_36's three functions and chunk_36c's change with it | the C's form if chunk_36 and 36b are the race places' file (they declare chunk_36c's strings); or chunk_34 to 36b are another file, which nothing marks |
 | chunk_71 (`RecordTableInsert`, `RecordTableSetOne`, then `DbLoad`) | `-fno-cse-follow-jumps` | chunk_70b (the card pages: twelve functions change with it) | the C's form: matched with the file's flags, one object (chunk_70b). `RecordTableInsert`'s two searches are the same shape, a first compare and a do-while; with the ascending one written with `goto`s, CSE followed the jump into the descending one and reused the -1 test's value for its first compare |
 
 The others in these files took the file's flags with no change (chunk_09
@@ -346,8 +346,8 @@ Addresses are `.text`; data is the per-file `.sdata` unless said otherwise.
 
 | Code | What | Data, .sbss | Evidence | Source |
 | --- | --- | --- | --- | --- |
-| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `Mr3RaceInit`, ..., `Mr3Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `Mr3Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `gPicAspects`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
-| 0x8005DB70-0x80062E40 | the race: the bikes' set-up, replays, steps, tricks, crashes, `BikeDraw` | 0x800C6AE0-0x800C7644 (the colours to `"%s: %d PTS"`); .sbss 0x800CB410-0x800CB428 | ends with `AnimListsStaticInit` (static initializer, sentry `gAnimListsUsers`); the data was the old chunk_38, 39 and 40's (#1233) | racebikes |
+| 0x8005C608-0x8005DB70 | the race module's start-up: `RaceLoadSounds`, `CModuleMr3::RaceInit`, ..., `CModuleMr3::Start` | 0x800C6AB8-0x800C6AE0 (the colours, `"BonusTrack"`, `"n_curmotoX"`, which `CModuleMr3::Start` reads); no `.rodata`; .sbss 0x800CB3C8-0x800CB410 (the users count, the object `Mr3SetupStaticInit` constructs, `gPicAspects`, 8 bytes nothing reads) | starts after `MatRotationSV_37` (the end of the file before), ends with `Mr3SetupStaticInit`, a static initializer (sentry `gMr3SetupStaticUsers`) | racesetup (was chunk_37's tail and chunk_38's head) |
+| 0x8005DB70-0x80062E40 | the race: the bikes' set-up, replays, steps, tricks, crashes, `CModuleMr3::BikeDraw` | 0x800C6AE0-0x800C7644 (the colours to `"%s: %d PTS"`); .sbss 0x800CB410-0x800CB428 | ends with `AnimListsStaticInit` (static initializer, sentry `gAnimListsUsers`); the data was the old chunk_38, 39 and 40's (#1233) | racebikes |
 | 0x80062E40-0x80064340 | a bike model's base class (`MotoBase::MotoBase`, its constructor; CobjetMotoHumain derives from it) | 0x800C7644-0x800C7684: the three speed tables (only `MotoBase::RevsFromSpeed` reads them) and the class's vtable | starts after the static initializer before; ends with `MatRotationSV_41`, a deferred inline called from 0x80063584 | motobase (was chunk_38's tail and chunk_41's head) |
 | 0x80064340-0x8006976C | the derived class (`MotoAi::MotoAi`): the model and its motion | 0x800C7684-0x800C769C: its vtable; .sbss 0x800CB428-0x800CB478 (race.h's words, read here) | ends with `MatRotationSV_44`, a deferred inline called from 0x80064428 and 0x80068F98; its vtable follows the base class's | motoai (was chunk_41's tail, chunk_42, chunk_43, chunk_44's head) |
 | 0x8006976C-0x80069A28 | `MotorConfig::ApplySetup` | none | reads no global: its `-G0` build is the same, so it may be the rumble file's first function | motorsetup |

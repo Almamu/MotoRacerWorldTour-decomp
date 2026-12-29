@@ -509,7 +509,7 @@ int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
             f = 0;
           }
           *t++ = ' ';
-          u = Mr3Text(gRace, 0x31);
+          u = gRace->Text(0x31);
           if (u) {
             strcpy(t, u);
           }

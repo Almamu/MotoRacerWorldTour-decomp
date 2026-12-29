@@ -88,7 +88,7 @@ struct Camera {
 extern "C" {
 extern Camera *gCamera; // the camera in use
 // The view matrix in use (a camera's m_viewRot: Camera::SetView's, chunk_30's
-// Mr3UseCamera; chunk_51)
+// CModuleMr3::UseCamera; chunk_51)
 extern MATRIX *gViewMatrix;
 
 void LensUpdate(CameraLens *p);

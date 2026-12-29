@@ -23,14 +23,14 @@ the current one tested for its end by kind (a time, two calls to
 `HudListHasId`, a node of the race's list at 0x6C, ...).
 
 Then the display: a player's sprite (chunk_56's `HudLayoutFind`) and its
-parts (`Mr3DrawViewText`: the cameras whose value at 0x5A is the player's,
+parts (`CModuleMr3::DrawViewText`: the cameras whose value at 0x5A is the player's,
 the sprite's flags at 0x0C, chunk_33's calls), the text
 drawn for the run's mode 3, four binary digits of `D_800D5FD8`, the
 image for 0x304.
 
 One file, `src/langimg/chunk_32.cpp`, 0x800514F4-0x800536F4.
 
-19 functions: all 19 match (`Mr3DrawBikes` since group D41).
+19 functions: all 19 match (`CModuleMr3::DrawBikes` since group D41).
 
 ## The settings
 
@@ -50,7 +50,7 @@ globals `D_800C676C` and `D_800CB374`.
   two through the field's address (`addiu $v0, $s3, 0x548`): an inline
   function storing `d->x`, `d->y`, `d->z` gave it; the struct's
   assignment copied three words through `$t1`-`$t3`.
-- **The callee's fourth argument.** `Mr3HudLayout` keeps its index in
+- **The callee's fourth argument.** `CModuleMr3::PlayerHudLayout` keeps its index in
   `$a3` from the start: chunk_56's `HudLayoutFind` takes four arguments,
   the index the fourth.
 - **A loop entered at its test: `goto`.** `Mr3ScriptStart` jumps to its
@@ -64,7 +64,7 @@ globals `D_800C676C` and `D_800CB374`.
 - **Field copies in order.** Its kind 3 copies the step's bike and body
   from the current step, then the time, then sets the result; 4 of the
   24 orders matched.
-- **Flags cleared one by one.** `Mr3DrawViewText` clears a sprite's flags
+- **Flags cleared one by one.** `CModuleMr3::DrawViewText` clears a sprite's flags
   with an `and` per bit (`-2`, `-3`; `-0x201`, `-0x401`, `-0x801`) and
   sets them with one `ori`: the short read into an `int` and `f &= ~1; f
   &= ~2;` gave it. As bitfields GCC merged the clears into one `andi`;
@@ -83,7 +83,7 @@ globals `D_800C676C` and `D_800CB374`.
 - **The run's two times read first.** The original loads the run's two
   times at 0x1E14 and 0x1E1C before testing either: `t0 = ...; t1 = ...;
   if (t0 != -1 && t1 == -1 && ...)`.
-- **The bike pointer from the run in a local.** `Mr3DrawViewText` passes
+- **The bike pointer from the run in a local.** `CModuleMr3::DrawViewText` passes
   the run it computed the bike from (`$a0`) to `HudContextSet`: `r =
   o->m_378; n = o->m_470[i]; b = n >= 0 ? &r->m_2E8[n] : 0;`.
 - **Parked.**
@@ -96,18 +96,18 @@ globals `D_800C676C` and `D_800CB374`.
     through the text where the original adds the index to the text's
     address each time (and keeps the address in two registers); the
     last call loads the screen before the font (27 off).
-  - `Mr3DrawText` (a frame's display): the 1-bit test `-(o->m_00 &
+  - `CModuleMr3::DrawText` (a frame's display): the 1-bit test `-(o->m_00 &
     1)` keeps its `negu` only through a local; GCC then loads the image's
     handle before the three stores of the text's mode and colours, the
     original after the colour's (10 off). Matched in wave 3, below.
-  - `Mr3DrawTimeLeft` (the text for the run's mode 3): the screen's field
+  - `CModuleMr3::DrawTimeLeft` (the text for the run's mode 3): the screen's field
     read into a local before the call (the permuter's change) fixed most
     of it; the original then loads `gRacePanel` before the font, GCC the
     font first (4 off). Matched in wave 2, below.
-- **Still asm.** `Mr3Draw` (369 instructions; wave 2 found the stack
+- **Still asm.** `CModuleMr3::Draw` (369 instructions; wave 2 found the stack
   switch's form, `SPAD_STACK` in `include/langimg/spadstack.h`) switches the stack
   to the scratchpad around a call (`$sp` saved in `gSpadStackSave`, set to
-  0x1F800400) and uses `$fp`; `Mr3DrawBikes` (402 instructions) is
+  0x1F800400) and uses `$fp`; `CModuleMr3::DrawBikes` (402 instructions) is
   marked hand-written by the splitter.
 
 ## The functions
@@ -126,17 +126,17 @@ globals `D_800C676C` and `D_800CB374`.
 | `Mr3ScriptEndStep` | matches | the current step ended |
 | `Mr3ScriptUpdate` | matches | the current step tested |
 | `Mr3ScriptCurrent` | matches | the current step, or 0 |
-| `Mr3Draw` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
+| `CModuleMr3::Draw` | matches | the race's draw (a stack switch): one variable for the two blocks' last arguments, the 0x200 set in both arms (group D25c) |
 | `Mr3DrawCheatBits` | matched (wave 4) | four binary digits drawn |
-| `Mr3DrawBikes` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
-| `Mr3DrawText` | matches | a frame's display (wave 3) |
-| `Mr3DrawTimeLeft` | matches | the text for the run's mode 3 |
-| `Mr3HudLayout` | matches | a player's sprite |
-| `Mr3DrawViewText` | matches | a player's display |
+| `CModuleMr3::DrawBikes` | matched (group D41) | the bikes' detail levels by view (compiled, not hand-written) |
+| `CModuleMr3::DrawText` | matches | a frame's display (wave 3) |
+| `CModuleMr3::DrawTimeLeft` | matches | the text for the run's mode 3 |
+| `CModuleMr3::PlayerHudLayout` | matches | a player's sprite |
+| `CModuleMr3::DrawViewText` | matches | a player's display |
 
 ## Group 2, wave 2
 
-`Mr3DrawTimeLeft` matches. The last call's font is read through a pointer,
+`CModuleMr3::DrawTimeLeft` matches. The last call's font is read through a pointer,
 `int *font = &gRaceFont3; FontDraw(*font, ...)`: through the plain
 global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
@@ -157,7 +157,7 @@ the shape closer but the text's address in a saved register (53 off).
 
 ## Group 2, wave 3
 
-`Mr3DrawText` matches: the font read into a local between the colour's
+`CModuleMr3::DrawText` matches: the font read into a local between the colour's
 stores, through an unsized alias (`extern int D_800CC084_a[]
 __asm__("D_800CC084");`, `f = D_800CC084_a[0];` after `gSpriteRed`'s
 store, passed as `f`). Read into a local through the plain global, the
@@ -196,7 +196,7 @@ it took, each step checked with `tools/sweep.py edits`:
 
 ## Wave 5 (group 3f)
 
-`Mr3Draw` (the race's draw) is written and parked, 20 off. The
+`CModuleMr3::Draw` (the race's draw) is written and parked, 20 off. The
 chunk now builds with `-fmove-all-movables` (every function still
 matches): the original's loop keeps its compare constants (3, 1, 0x20,
 8, 4, 5, 6) hoisted and spilled, rematerialised into `$t0` at each use,
@@ -228,7 +228,7 @@ does it.
 
 ## Wave 6 (group 3h)
 
-`Mr3Draw` from 20 to 17 off: the index of the second block is the
+`CModuleMr3::Draw` from 20 to 17 off: the index of the second block is the
 original's store-flag (`sltu $s0, $zero, $v0` in the branch's delay
 slot) once written `i = m != 0;` from the flags in a local, the
 two-player flag as `c = m ? gSettingsSplitMode == 1 : 0;` (or `c = 0` in both
@@ -238,7 +238,7 @@ The flag is still a store-flag where the original branches.
 
 ## Wave 8 (group 3l)
 
-`Mr3Draw`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
+`CModuleMr3::Draw`: 17 to 14 off, `CModuleKeepDraw` called as returning `int`
 (an asm-labelled alias, `tools/sweep.py ret`). Left: the flag passed to
 `TrickMsgPlace` is still a store-flag where the original branches. Tried
 (all keep the store-flag, 17 or 292 off): `c = 0` set first and `if (m)
@@ -249,7 +249,7 @@ The flag is still a store-flag where the original branches.
 
 ## Wave 10 (group 3n)
 
-`Mr3Draw` (14 off) tried, none kept: the flag read from the loaded
+`CModuleMr3::Draw` (14 off) tried, none kept: the flag read from the loaded
 byte (`!(c = ((s8 *)gTrickMsg)[0])`, then `if (m && gSettingsSplitMode == 1) c =
 1;`) keeps the original's branch but loads the byte into the flag's
 register (11 aligned, 300 by position, an instruction short): there is
@@ -261,7 +261,7 @@ label between the 0 and the `gSettingsSplitMode` test would stop it).
 
 ## Wave 11 (group 3o)
 
-`Mr3Draw` (14 off): a named label between the 0 and the test
+`CModuleMr3::Draw` (14 off): a named label between the 0 and the test
 (`c = 0; ... keep: if (gSettingsSplitMode == 1) c = 1;`, three placements) is
 no help: the first jump pass deletes the unused label
 (`NOTE_INSN_DELETED_LABEL` in `-dj`'s dump) before it makes the
@@ -272,7 +272,7 @@ original's `j` after `c = 1` (its delay slot holds the 1) shows an
 
 ## Wave 14 (group 3r)
 
-`Mr3DrawBikes`, marked hand-written by the splitter: compiled. The
+`CModuleMr3::DrawBikes`, marked hand-written by the splitter: compiled. The
 prologue stores `$ra`, `$fp`, `$s7`-`$s0` in GCC's order, stores `$a1` to
 its home slot, and has GCC's load-delay `nop`s and delay-slot fills. The
 `$t1` "saved around every call" is GCC's caller-save (`-fcaller-saves`, on
@@ -285,13 +285,13 @@ is the `sub` of `include/mulshift.h`'s `MULSHIFT` (the distance times
 
 ## Wave 15 (group 3r)
 
-`Mr3DrawBikes` written and parked: 193 aligned (400 of 402
+`CModuleMr3::DrawBikes` written and parked: 193 aligned (400 of 402
 instructions). Each bike's detail level for each of the two views: 4 when
 `FrustumContains` doesn't see it (and the bike isn't `m_189`), else by its
 distance to the view's `m_F8` (the max-weighted sum of the three
 components over 3, through `MULSHIFT`), 3 for some cases; the level kept in
 the bike's `m_3C8[j]` and the larger of the old and new in a `[2][5]`
-table. Then each seen bike drawn for each view (`BikeDraw`) at that
+table. Then each seen bike drawn for each view (`CModuleMr3::BikeDraw`) at that
 level, the previous view's model passed unless its level was 2 or 3. New
 fields: the race's `m_394`, `m_430[2]`, `m_49C[2]` (0x184 each) and
 `m_C70`; the bike's `m_189`, `m_2B8`, `m_31C`, `m_320`, `m_325`, `m_35E`,
@@ -310,7 +310,7 @@ fields: the race's `m_394`, `m_430[2]`, `m_49C[2]` (0x184 each) and
 
 ## Wave 16 (group 3s)
 
-`Mr3DrawBikes`: 193 to 190 aligned. Stepping a pointer for the
+`CModuleMr3::DrawBikes`: 193 to 190 aligned. Stepping a pointer for the
 view's slot in the first loop (`Pl32 **pv = o->m_43Cp; for (...; j++,
 pv++) if (o->m_488[j].b0 && *pv)`, with `(*pv)->m_F8` for the
 distance) puts the race in `$t1`, caller-saved around each call, as the
@@ -329,11 +329,11 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
 
 ## Group 3y (greedy sweeps, aligned)
 
-- `Mr3DrawBikes`: 190 to 180 aligned with three `do { } while (0)`s
+- `CModuleMr3::DrawBikes`: 190 to 180 aligned with three `do { } while (0)`s
   (the distance's `MULSHIFT`, `o->m_394 = 0`, the second
-  `Mr3UseCamera`). The sweep's best swap (175) moved `ax = d.x` above
+  `CModuleMr3::UseCamera`). The sweep's best swap (175) moved `ax = d.x` above
   the `VecSubTo(&d, ...)` that sets `d`, so it was dropped.
-- `Mr3Draw` (14 off), #683's lead: the two-player flag written as
+- `CModuleMr3::Draw` (14 off), #683's lead: the two-player flag written as
   `c = 0; if (m && gSettingsSplitMode == 1) c = 1;` (or nested ifs, `c = i - i`)
   gets the original's branch but loses the store-flag index (18 aligned,
   292 by position); `c = i` in the if, `c = m & 0`, or `m ? ... : m`: 14
@@ -341,7 +341,7 @@ A `Pl32 *pl` for the view, with or without `pv`: 211-231.
 
 ## Group 3x
 
-`Mr3Draw` (12 aligned, unchanged). The first loop's preheader
+`CModuleMr3::Draw` (12 aligned, unchanged). The first loop's preheader
 has two local quantities (`&o->m_C4` and `i << 2`), which the sort of
 three can put in either order, so it isn't the cause. The original's
 `$a1` for `&o->m_C4` comes from global alloc: `int *ids;` set in both
@@ -354,7 +354,7 @@ inserted by loop after the 0x100 sits where the original's does.
 
 ## Group 3z
 
-`Mr3Draw` (12 aligned, unchanged). The flag gets the original's
+`CModuleMr3::Draw` (12 aligned, unchanged). The flag gets the original's
 branch (`j` with the 1 in its slot) when the chain's three arms each set
 both `i` and `c` to constants (`if (!m) { i = 0; c = 0; } else if
 (gSettingsSplitMode == 1) { i = 1; c = 1; } else { i = 1; c = 0; }`): an arm of
@@ -370,7 +370,7 @@ position).
 
 ## Group 3ab
 
-`Mr3Draw` (12 aligned, unchanged), #697's test-in-a-variable lead:
+`CModuleMr3::Draw` (12 aligned, unchanged), #697's test-in-a-variable lead:
 `c = 0; if (m) { int t = gSettingsSplitMode == 1; if (t) c = 1; }` (or `c =
 t`) is a store-flag again (18 aligned). `if (gSettingsSplitMode == 1) c = i;`
 under `if (m)` (or `c = m != 0`, `i | 1`, `-(-i)`) keeps the original's
@@ -387,14 +387,14 @@ position.
 
 ## Group 3ah (permuter)
 
-`Mr3Draw` (12 aligned): 35 min (`-j1`), 18.1k iterations, base
+`CModuleMr3::Draw` (12 aligned): 35 min (`-j1`), 18.1k iterations, base
 score 1040, best 960. The 960 reads `o->m_378` into a local before the
 second HUD block (14 aligned); the 1020 reads `o->m_484` into a local
 before its test (15). Both worse on our count.
 
 ## Group 3ak (long permuter run, `-j4`, 90 min)
 
-`Mr3Draw` (12 aligned, unchanged): 98k iterations with weights
+`CModuleMr3::Draw` (12 aligned, unchanged): 98k iterations with weights
 favouring natural rewrites (chunk_40's write-up), base score 1040, best
 855: `o->m_378->m_00` read into a temp before its `& 0xA8` (an `unsigned
 long long` one), and the 1020 `o->m_484` in a local before its test.
@@ -403,7 +403,7 @@ a `void *`, alone or together): no better than 12.
 
 ## Group D6b
 
-`Mr3Draw` (12 aligned; 11 with X1's `o->m_C4` for `ids`). The
+`CModuleMr3::Draw` (12 aligned; 11 with X1's `o->m_C4` for `ids`). The
 original sets the flag to 0 at the top of the block (in the `lb`
 test's delay slot), branches, and sets it to 1 with `li`. It is a
 store-flag in ours because of jump.c's `if (...) x = b;` conversion.
@@ -425,7 +425,7 @@ That needs `reg_set_last` to find a constant earlier set of `x`, and
 
 ## Group D9
 
-`Mr3DrawBikes` (180 aligned, unchanged). #920's lead, `m2` as a `u16`
+`CModuleMr3::DrawBikes` (180 aligned, unchanged). #920's lead, `m2` as a `u16`
 (172), would truncate the distance. The original has no `andi 0xFFFF`
 in the function, and ours gets two. Not kept.
 
@@ -433,7 +433,7 @@ in the function, and ours gets two. Not kept.
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`Mr3Draw`: 12 to 11 aligned. There is no local for `o->m_C4`, which is read at each use.
+`CModuleMr3::Draw`: 12 to 11 aligned. There is no local for `o->m_C4`, which is read at each use.
 
 ## Group H1: splat's "Handwritten function" marker
 
@@ -443,10 +443,10 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `Mr3DrawBikes`: one `sub`, a `MULSHIFT`'s (0x80052AD4), as wave 15
+- `CModuleMr3::DrawBikes`: one `sub`, a `MULSHIFT`'s (0x80052AD4), as wave 15
   found. The frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7`
   down to `$s0`, stored in that order except for the registers the
-  scheduler moves up to before their first write. `Mr3Draw` (not
+  scheduler moves up to before their first write. `CModuleMr3::Draw` (not
   marked) has nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
@@ -458,7 +458,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D22
 
-`Mr3DrawBikes` (180 aligned, unchanged). Two opcode-level leads, not
+`CModuleMr3::DrawBikes` (180 aligned, unchanged). Two opcode-level leads, not
 kept because the registers they move cost more than they gain:
 
 - The original tests the kind as a signed field (`sll 26`, `sra 27`, `beq`
@@ -474,7 +474,7 @@ kept because the registers they move cost more than they gain:
 The rest is spills: the original spills `j` (0x7C), the view's pointers
 (0xB4, 0xB8) and 0x49C (0xB0) where GCC keeps `j` in `$s4`.
 
-## Group D25: `Mr3Draw` 12 (11) to 8 aligned
+## Group D25: `CModuleMr3::Draw` 12 (11) to 8 aligned
 
 The two-player flag's 0 behind `OPAQUE` (`int c = 0; OPAQUE(c);`, then
 `i = m != 0; if (m && gSettingsSplitMode == 1) c = 1;`): jump's store-flag
@@ -499,7 +499,7 @@ original's `j` with the 1 in its slot.
 - The 0 copied from an `OPAQUE`'d zero (`int z = 0; OPAQUE(z); c = z;`):
   the same 8.
 
-## Group D25b: `Mr3Draw` 8 to 7 aligned
+## Group D25b: `CModuleMr3::Draw` 8 to 7 aligned
 
 The `OPAQUE` on the flag's 0 replaced by an else arm that isn't empty
 (`} else { DELAY_SLOT_BARRIER(); }`): the store-flag conversion no longer
@@ -523,7 +523,7 @@ a life of about 97 insns to rank under it, or 3 references and 37.
 - `OPAQUE(c)` or `OPAQUE(i)` in the else arm in place of the barrier
   (10, 7), `c = 0` there instead (12); `*const` on `o`: no change.
 
-## Group D25c: `Mr3Draw` matches
+## Group D25c: `CModuleMr3::Draw` matches
 
 Both differences left in group D25b went away by giving the source the
 original's variables instead of adding workarounds. The barrier and the
@@ -558,7 +558,7 @@ original's variables instead of adding workarounds. The barrier and the
   set before the `if` is 2 aligned.
 
 
-## Group D31b: `Mr3DrawBikes` (180 aligned, unchanged)
+## Group D31b: `CModuleMr3::DrawBikes` (180 aligned, unchanged)
 
 The first loop's registers are one shift off the original's, and `j`
 causes it. `j` takes `$s5` (global alloc priority 4685: 26 weighted
@@ -582,7 +582,7 @@ original's (j = 0, j * 4, j++, j < 2 in both loops, j != 0,
 about 1400 with this source. Lowering it that far without the loops'
 givs would take much less loop weight on its second-loop uses.
 
-## Group D41: `Mr3DrawBikes` matches (180 aligned to 0)
+## Group D41: `CModuleMr3::DrawBikes` matches (180 aligned to 0)
 
 Structure first, read off the opcode diff, then what the frame said; each
 step measured with `tools/try_func.py --aligned`:

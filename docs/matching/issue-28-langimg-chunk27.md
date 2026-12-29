@@ -24,7 +24,7 @@ global (`D_800C5868`).
 
 ## Notes
 
-- **A comparison as a value.** `Mr3EndRace` tests `gGameMode == 8`
+- **A comparison as a value.** `CModuleMr3::EndRace` tests `gGameMode == 8`
   with `xori` and `bnez`, where `if (gGameMode == 8)` gives `li` and
   `bne`. With the comparison returned by an inline function, or kept in
   a local, it matched.
@@ -44,7 +44,7 @@ global (`D_800C5868`).
   racers from their ends, each after testing its address. Written as
   `if (o->m_7A4) { e = o->m_7A4 + 3; while (o->m_7A4 != e) ...` it
   matched; with `e != o->m_7A4`, the comparison's registers swap.
-- **Parked.** `CModuleMr3DisplayOn` keeps the players' count on the stack and
+- **Parked.** `CModuleMr3::DisplayOn` keeps the players' count on the stack and
   its second loop's pointers in other registers.
 
 ## The functions
@@ -53,7 +53,7 @@ global (`D_800C5868`).
 |---|---|---|
 | `CModuleMenuStart` | parked | the menus set up: a module's symbols, its load, the sounds' and the stage's tables |
 | `CModuleMenuDisplayOn` | matches | another object's tile given data |
-| `CModuleMenuDisplayOff`, `CModuleMr3DisplayOff` | match | a check through the vtable |
+| `CModuleMenuDisplayOff`, `CModuleMr3::DisplayOff` | match | a check through the vtable |
 | `CModuleMenuDestroy` | matches | the race's cleanup |
 | `CModuleMenuDraw` | matches | the stage told the state |
 | `CModuleMenuFrame` | matches | the game's step by the stage's state |
@@ -62,15 +62,15 @@ global (`D_800C5868`).
 | `CModuleMenuDetach` | matches | another object's fields set |
 | `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |
-| `Mr3SetVar` | matches | a word stored |
-| `Mr3EndRace` | matches | the race's mode checked |
+| `CModuleMr3::SetVar` | matches | a word stored |
+| `CModuleMr3::EndRace` | matches | the race's mode checked |
 | `_._10CModuleMr3` | matches | the destructor |
-| `CModuleMr3DisplayOn` | matches | the racers given their tiles' slots |
-| `CModuleMr3Attach` | matches (chunk_27b) | the race set up on its stage |
+| `CModuleMr3::DisplayOn` | matches | the racers given their tiles' slots |
+| `CModuleMr3::Attach` | matches (chunk_27b) | the race set up on its stage |
 
 ## Second pass
 
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `CModuleMr3DisplayOn` went from 107 to 75 off.
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `CModuleMr3::DisplayOn` went from 107 to 75 off.
 
 ## Group B follow-up
 
@@ -98,7 +98,7 @@ global (`D_800C5868`).
   the call used another register. Left: the two tables' addresses built in
   the other order (pointer locals or the reads swapped made it worse) and
   one load after a call.
-- `CModuleMr3Attach` (380 instructions, the race set up on its stage: the
+- `CModuleMr3::Attach` (380 instructions, the race set up on its stage: the
   tiles' ids from the stage's grid, two voice banks, the racers' lights by
   the stage's index, the cameras' fog) is written in full and parked, 354
   off. The calls and their arguments are the original's; the grid is
@@ -158,7 +158,7 @@ found nothing.
 
 ## Group 2e, wave 4
 
-`CModuleMr3DisplayOn` matches (from 75 off). Two changes: the first loop indexes
+`CModuleMr3::DisplayOn` matches (from 75 off). Two changes: the first loop indexes
 the arrays (`o->m_BC[i]`, `&o->m_49C[i]`, `o->m_43C[i]`, `i--` in a
 do-while) instead of walking three pointers, so the loop pass builds the
 pointers itself, as the original's `(o + 0x43C) + i * 4` (written as
@@ -282,7 +282,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `CModuleMr3Attach`: 354/146 -> 354/130: the table's stores in another
+- `CModuleMr3::Attach`: 354/146 -> 354/130: the table's stores in another
   order (`m_D4` before `m_CC`, `m_DC` after `m_BC`), two in `do { }
   while (0)`s, and `r = 1` after the `Display::SetVSyncHook` call.
 - `CModuleMenuStart`: the one better variant moved the `gTexts` store
@@ -332,7 +332,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ### Second batch
 
-- `CModuleMr3Attach` (116 aligned): a closer look at the frame. The original
+- `CModuleMr3::Attach` (116 aligned): a closer look at the frame. The original
   spills three values, `r` (0x30), the peer `p` (0x34) and `s` (0x38),
   where GCC spills two (`r`, `s`) and keeps `p` in `$fp`. In the original
   `$fp` holds `&o->m_BC` from the ids' loop on: the ids' loop steps a
@@ -349,7 +349,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ## Group 2o, wave 4
 
-`CModuleMr3Attach`: 116 -> 56 aligned (354 -> 317 by position).
+`CModuleMr3::Attach`: 116 -> 56 aligned (354 -> 317 by position).
 - `int *bc = o->m_BC;` read in both loops *and* the tiles' loop counted
   by a variable of its own (`n`): the ids' loop's `i` then lives on
   across the later loops' calls, `bc` gets `$fp` and `p`, `r` and `s`
@@ -375,7 +375,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
 
 ### Second batch
 
-`CModuleMr3Attach`: 56 -> 19 aligned (317 -> 183 by position). The ids'
+`CModuleMr3::Attach`: 56 -> 19 aligned (317 -> 183 by position). The ids'
 loop declares the grid in its body, `Grid27 *h = &p->m_30;`, and reads
 it through `h`. `p + 0x30` is then an invariant of the loop; loop.c
 hoists it into a new register in the preheader, and CSE's second pass,
@@ -392,7 +392,7 @@ taking both, or `c`'s fields in locals change nothing (or are worse, 51).
 
 ## Group 2p
 
-`CModuleMr3Attach` (19 aligned): the first `FrustumSetup` block's `run`
+`CModuleMr3::Attach` (19 aligned): the first `FrustumSetup` block's `run`
 and `c` are tied (5 references over 20 against 7 over 28, both 5000 in
 `tools/regprio.py --local`), and local alloc takes the lower quantity,
 `run`, first. One more reference to `c` does swap them, as predicted:
@@ -418,7 +418,7 @@ nothing either.
   higher priority, so it is allocated first and takes `$a0` over `$v1`;
   the clamp's value written before or after `r`'s declaration, or the
   offsets added either way round, don't change that.
-- `CModuleMr3Attach`: `tools/regprio.py --local` shows the tie exactly: `run`
+- `CModuleMr3::Attach`: `tools/regprio.py --local` shows the tie exactly: `run`
   5 references over 20 insns and `c` 7 over 28, both 5000, so local alloc
   takes them by quantity number (birth order after sched1) and `run`,
   born first, gets `$a3`. Either a reference more for `c` (24/28) or one
@@ -426,7 +426,7 @@ nothing either.
   multiply's operands don't move the births.
 
 
-Group 2r (`CModuleMr3Attach`, still 19 aligned): more ways to add a
+Group 2r (`CModuleMr3::Attach`, still 19 aligned): more ways to add a
 reference to `c` or change a life, none of which moved the tie. Declaring
 `c` before `run`, the last argument (or all three) read through
 `o->m_C70`, the last read through a copy of `c` (`Cam27 *c2 = c;`, which
@@ -488,18 +488,18 @@ before the block, then passed as `c`. By our count that is worse (10
 aligned), and so is the same thing written without the block (10). `c`
 declared before `b` is 14.
 
-## Group 3ai: the cut at CModuleMr3Attach
+## Group 3ai: the cut at CModuleMr3::Attach
 
 A flag re-sweep of the parked functions (each with `-mno-split-addresses`,
 the gcse and CSE flags and `-fmove-all-movables` toggled) found
-`CModuleMr3Attach` (19 aligned) matching as it was with unsplit addresses: the
+`CModuleMr3::Attach` (19 aligned) matching as it was with unsplit addresses: the
 original loads `&gFrustum` as one `la`, where split addresses schedule
 the `lui` apart from its `addiu`. On the whole chunk the flag changes one
 matched function, `CModuleMenuDestroy`, whose `%lo(gEndCineMessage)` sits in a
 `jal`'s delay slot (split addresses). So the two come from code built
-differently, and chunk_27 is cut at `CModuleMr3Attach` into chunk_27b
+differently, and chunk_27 is cut at `CModuleMr3::Attach` into chunk_27b
 (`-mno-split-addresses -fmove-all-movables`), as chunk_54 was for
-`EnvMapSetMatrix`. The functions between `CModuleMenuDestroy` and `CModuleMr3Attach`
+`EnvMapSetMatrix`. The functions between `CModuleMenuDestroy` and `CModuleMr3::Attach`
 build the same either way, so the cut could lie anywhere in that range; it
 sits at the function that needs it. The chunk's types moved to
 `include/langimg/chunk27.h`, shared by both files.

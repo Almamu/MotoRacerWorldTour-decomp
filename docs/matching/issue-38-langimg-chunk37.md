@@ -19,7 +19,7 @@ from the race's position at 0x3BC, or set from the value at 0x30 of what
 `ScreenList::Get` returns (and a scale by the camera's index, from a
 table), and its value at 0x5A cleared.
 
-Also a value by index (an 18-case `switch`, then `Mr3Text`), two
+Also a value by index (an 18-case `switch`, then `CModuleMr3::Text`), two
 delay loops on a counter's first use, a vector's three shorts passed to
 `MatRotation`, and three small calls.
 
@@ -34,13 +34,13 @@ global (`gMr3StaticUsers`).
 
 ## Notes
 
-- **The tables declared small.** `Mr3StoreEntryOrder` stores through
-  `gGameEntryOrder` and `Mr3ShowPlace` reads `gPicAspects` by index, the
+- **The tables declared small.** `CModuleMr3::StoreEntryOrder` stores through
+  `gGameEntryOrder` and `CModuleMr3::ShowPlace` reads `gPicAspects` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
   `(&gGameEntryOrder)[n++]` matched, and `gPicAspects` only by bytes, after the
   other factor: `o->m_3C4.pad * *(int *)((u8 *)&gPicAspects + (i << 2))`.
-- **The counts through an inline function.** `Mr3StoreEntryOrder` counts the
+- **The counts through an inline function.** `CModuleMr3::StoreEntryOrder` counts the
   bikes of kind 1, then of kind 2, with chunk_33's loop; each count is
   copied out of the same register. As an inline function taking the run
   (`func_8005B788_count(o->m_378, 1)`) it matched; with the run in a
@@ -52,11 +52,11 @@ global (`gMr3StaticUsers`).
 - **The last loop's bound.** It then writes -1 to the table's entries
   from `n` to 4, a `blez` on `4 - n` and a `bgez` at the bottom: `k = 4
   - n; if (k > 0) do { ... } while (--k >= 0);`.
-- **The bike through an inline function.** `Mr3ShowGhost` takes a slot's
+- **The bike through an inline function.** `CModuleMr3::ShowGhost` takes a slot's
   bike (or 0) through `Bike37At` into a local, then sets or
   clears its flag; written in place (a `?:` or an `if`) the pointer's
   copy into `$v1` was missing.
-- **A load before the stores.** `Mr3ResetEntry` stores four fields of the
+- **A load before the stores.** `CModuleMr3::ResetEntry` stores four fields of the
   bike after loading the run's byte at 0x1F44; `b->m_42 =
   o->m_378->m_1F44;` written before the three stores put them in the
   load's delay.
@@ -66,17 +66,17 @@ global (`gMr3StaticUsers`).
 - **`while (i--)` from 100.** `Mr3StaticInit`'s delay loops start the
   original's count at 99 (chunk_03's "empty loops count from one more").
 - **Parked.**
-  - `Mr3PlaceOnGrid` (a bike's body placed): the name's copy matches
+  - `CModuleMr3::PlaceOnGrid` (a bike's body placed): the name's copy matches
     (`name[0] = 0;` then the 8 bytes as a struct, `"n_motoX"`, the digit
     and the terminator), not the matrix's: the original copies it 3, 2 and
     3 words at a time through `$a0`-`$a2`, GCC's block move 4 and 4
     through `$t2`-`$t5`. Loads into locals in that grouping got it to
     `$v0`/`$v1` swapped; the permuter's matches were noise.
-  - `Mr3ShowFinish` (a call by a bike's state): the -1 stored at 0x44 is loaded
+  - `CModuleMr3::ShowFinish` (a call by a bike's state): the -1 stored at 0x44 is loaded
     again in the original; GCC keeps the one `k` was compared with in a
     saved register. The permuter's matches reused one variable for -1 and
     for `k`.
-  - `RaceEntryFindSection` (an entry of the run's list looked up): GCC
+  - `CModuleMr3::RaceEntryFindSection` (an entry of the run's list looked up): GCC
     copies the loop's first test before it (the index known to be 0);
     the original tests at the top each time. None of `while`, `do` with a
     `break`, or chunk_25's `while (!done) { if (...) break; ... }` gave
@@ -86,49 +86,49 @@ global (`gMr3StaticUsers`).
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3StoreEntryOrder` | matches | the bikes counted by kind, the table written |
-| `Mr3ResetEntry` | matches | a bike reset |
-| `Mr3PlaceOnGrid` | matches | a bike's body placed |
-| `RaceEntryFindSection` | matches | an entry of the run's list looked up |
-| `Mr3KeepGhost` | matches | a call by a bike's state |
-| `Mr3ShowGhost` | matches | a bike flagged or unflagged |
-| `Mr3ShowFinish` | matched (group 3n) | a call by a bike's state |
-| `Mr3HidePlaces` | matches | the three cameras reset |
-| `Mr3ShowPlace` | matches | a camera set from `ScreenList::Get`'s value |
-| `Mr3HidePlace` | matches | a camera reset |
-| `Mr3ClearPlace` | matches | a camera's value at 0x5A cleared |
-| `Mr3Text` | matches | a value by index, or 0 |
-| `Mr3TrackName` | matches | a value by index, through a `switch` |
+| `CModuleMr3::StoreEntryOrder` | matches | the bikes counted by kind, the table written |
+| `CModuleMr3::ResetEntry` | matches | a bike reset |
+| `CModuleMr3::PlaceOnGrid` | matches | a bike's body placed |
+| `CModuleMr3::RaceEntryFindSection` | matches | an entry of the run's list looked up |
+| `CModuleMr3::KeepGhost` | matches | a call by a bike's state |
+| `CModuleMr3::ShowGhost` | matches | a bike flagged or unflagged |
+| `CModuleMr3::ShowFinish` | matched (group 3n) | a call by a bike's state |
+| `CModuleMr3::HidePlaces` | matches | the three cameras reset |
+| `CModuleMr3::ShowPlace` | matches | a camera set from `ScreenList::Get`'s value |
+| `CModuleMr3::HidePlace` | matches | a camera reset |
+| `CModuleMr3::ClearPlace` | matches | a camera's value at 0x5A cleared |
+| `CModuleMr3::Text` | matches | a value by index, or 0 |
+| `CModuleMr3::TrackName` | matches | a value by index, through a `switch` |
 | `Mr3StaticInit` | matches | two delay loops on a counter's first use |
 | `MatRotationSV_37` | matches | a vector's shorts passed on |
 | `RaceLoadSounds` | matches | two calls |
-| `Mr3RaceInit` | asm | 238 instructions |
-| `Mr3PlacesLayout` | matched | the display's layout (group D10) |
-| `Mr3SetupRaceEnd` | matches | empty |
-| `Mr3SetupRace` | matches (group 3k) | the race set up: every arm stores the tables |
-| `Mr3Setup` | matches | a call and a global copied |
+| `CModuleMr3::RaceInit` | asm | 238 instructions |
+| `CModuleMr3::PlacesLayout` | matched | the display's layout (group D10) |
+| `CModuleMr3::SetupRaceEnd` | matches | empty |
+| `CModuleMr3::SetupRace` | matches (group 3k) | the race set up: every arm stores the tables |
+| `CModuleMr3::Setup` | matches | a call and a global copied |
 
 ## Group B follow-up, continued
 
 - The chunk is now built with `-fmove-all-movables`: every matched
-  function still matches, `RaceEntryFindSection` goes from 82 to 75 off and the
-  new `Mr3SetupRace` from 214 to 134 (its loop keeps 4 in `$s7` as the
+  function still matches, `CModuleMr3::RaceEntryFindSection` goes from 82 to 75 off and the
+  new `CModuleMr3::SetupRace` from 214 to 134 (its loop keeps 4 in `$s7` as the
   original).
-- `Mr3SetupRace` written and parked: the run's mode and laps from the
+- `CModuleMr3::SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
   their constructor `Camera::Camera` called directly, as the original), the
   two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `SfxSetTwoPlayers`.
-  `Mr3SetupRaceEnd` (empty) now takes the race, as its caller passes it.
+  `CModuleMr3::SetupRaceEnd` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).
-- `Mr3PlacesLayout` written and parked (165 off): the display's layout from
+- `CModuleMr3::PlacesLayout` written and parked (165 off): the display's layout from
   the font's text sizes and the mode, the cameras' `gPicAspects` factors,
   and the cameras' fonts and texts. Left: the original keeps the first
   loop's counter in a saved register shared with the second loop, and
   reloads the text's height in another order.
-- `Mr3RaceInit` matches: the race started (the display mode's top
+- `CModuleMr3::RaceInit` matches: the race started (the display mode's top
   bits, the sprites' flags cleared by mode, the laps to run times the
   riders, the bikes numbered). The flags are cleared one statement at a
   time on an `int` read from the `u16` field, so each mask stays a
@@ -141,13 +141,13 @@ global (`gMr3StaticUsers`).
 
 ## Fourth wave, group 3
 
-- **`Mr3PlaceOnGrid`** (a bike's body placed) matches with the matrix copied
+- **`CModuleMr3::PlaceOnGrid`** (a bike's body placed) matches with the matrix copied
   by an inline in three blocks of word locals (`MatCopy37`: words 0-2, 3-4
   and 5-7, each block's loads before its stores), the original's 3, 2 and
   3 words through `$a0`-`$a2`. A struct assignment is GCC's block move (4
   and 4 through `$t2`-`$t5`); the same locals reused across the blocks, or
   the translation through `&d->t`, put other registers or an address in.
-- **`RaceEntryFindSection`** matches with the found flag in the loop's test,
+- **`CModuleMr3::RaceEntryFindSection`** matches with the found flag in the loop's test,
   `while (!done && i < o->m_378->m_1F4A)`: GCC rotates the loop on `done`
   (known 0 on entry, so not tested before the loop) and keeps the count's
   test at the top of the body, as the original. With `while (i < n)` and
@@ -156,7 +156,7 @@ global (`gMr3StaticUsers`).
 
 ## Wave 4 (group 3)
 
-`Mr3ShowFinish` (54 off) is still parked. No `-fno-*` flag keeps the
+`CModuleMr3::ShowFinish` (54 off) is still parked. No `-fno-*` flag keeps the
 compare's -1 out of the store to 0x44 (`-fno-gcse`,
 `-fno-cse-follow-jumps`, `-fno-cse-skip-blocks`,
 `-fno-rerun-cse-after-loop` change nothing), and neither do a local of
@@ -170,7 +170,7 @@ source gives that is still open.
 
 ## Wave 7 (group 3k)
 
-`Mr3SetupRace` matches (134 off to 0):
+`CModuleMr3::SetupRace` matches (134 off to 0):
 
 - The last arm of the tables' chain (`else`) stores both tables in each
   of its two branches, `if (f) { F8 = X; F4 = Z; } else { F8 = Y; F4 =
@@ -186,33 +186,33 @@ source gives that is still open.
 
 ## Wave 8 (group 3l)
 
-The greedy pass kept, parked: `Mr3PlacesLayout` (165 to 114 in seven
+The greedy pass kept, parked: `CModuleMr3::PlacesLayout` (165 to 114 in seven
 rounds: four `do`s around constant stores, swaps of the view fields'
 independent stores, `m_3BC.y` set before the `m_3C4` fields).
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `Mr3PlacesLayout` (a `do` around `o->m_3AC =
+The aligned sweep kept: `CModuleMr3::PlacesLayout` (a `do` around `o->m_3AC =
 0x49`, 95 to 86 aligned).
 
 ## Wave 10 (group 3n)
 
-`Mr3ShowFinish` matches (the permuter's, 54 off before): the -1 stored at
+`CModuleMr3::ShowFinish` matches (the permuter's, 54 off before): the -1 stored at
 0x44 goes through a local that the other arm sets too (`v = -1; ...
-p->m_44 = v;`, and `v = j; Mr3ShowPlace(o, v, k);`). Written as `-1`,
+p->m_44 = v;`, and `v = j; CModuleMr3::ShowPlace(o, v, k);`). Written as `-1`,
 or through a local set only once, CSE takes it from the register the
 `k != -1` test loaded, which then lives across the calls in `$s4`; with
 a second set anywhere (even `v = 0; return v;`) the store's -1 is loaded
 again, as in the original. `k + 1 != 0` stops the sharing too, but tests
 another way.
 
-`Mr3PlacesLayout` (73 to 61 aligned, 115 to 132 by position): the greedy
+`CModuleMr3::PlacesLayout` (73 to 61 aligned, 115 to 132 by position): the greedy
 sweep's four `do`s around the view's stores and `o->m_3B4` stored before
 `o->m_3BC.y` (the original's order).
 
 ## Wave 11 (group 3o)
 
-`Mr3PlacesLayout` (61 aligned): one counter for both loops (`i`, as the
+`CModuleMr3::PlacesLayout` (61 aligned): one counter for both loops (`i`, as the
 original's `$s2`) gives the text in `$a3` and the counter in a saved
 register as the original, but `o` and `i` then swap `$s1`/`$s2` (`i`'s
 priority is 12500 to `o`'s 11914: `floor_log2(20) * 20 / 64` against
@@ -222,7 +222,7 @@ its `do`: 95-98. Not kept; making `o` outrank `i` is the lead.
 
 ## Wave 16 (group 3s)
 
-`Mr3PlacesLayout`: 61 to 28 aligned. One counter for both loops, with the
+`CModuleMr3::PlacesLayout`: 61 to 28 aligned. One counter for both loops, with the
 second loop's `i = 2` set just before the `m_3CC.x` call instead of in
 the `for` (`for (; i >= 0; i--)`; the original sets it in that call's
 delay slot). That makes the counter's live range longer, so its priority
@@ -235,9 +235,9 @@ the first branch's text height and 4 in each other's registers, and the
 middle branch's `m_3BC.x`/`z` stored on their own where the original
 jumps to the shared tail.
 
-Group 3t: `Mr3PlacesLayout` to 27 aligned, 231 insns as the original (was
+Group 3t: `CModuleMr3::PlacesLayout` to 27 aligned, 231 insns as the original (was
 231 with a different shape). The four title ids' arms each make their
-own call (`o->m_3B8[i].m_34 = Mr3Text(o, 0x36);` and so on), which
+own call (`o->m_3B8[i].m_34 = CModuleMr3::Text(o, 0x36);` and so on), which
 jump2 cross-jumps into one `jal` with each arm setting `$a0`/`$a1`, as
 the original (an `id` per arm with one call after it is 32, a ternary
 argument 41). The middle branch's inner `else` stores `m_3BC.z` then
@@ -250,7 +250,7 @@ needed (same count without it).
 
 ## Group 3u
 
-`Mr3PlacesLayout` (27 aligned, unchanged). Storing `z` and `x` through one
+`CModuleMr3::PlacesLayout` (27 aligned, unchanged). Storing `z` and `x` through one
 inline: as `ZX37(&o->m_3BC, t->m_30 >> 1)` the argument's load comes
 before the `z` store, so nothing is shared (24 aligned, 235
 instructions). With the inline reading `t->m_30` itself, `lw`, `sra` and
@@ -261,13 +261,13 @@ The sched1 dump shows why: `z`'s store has priority 3 and `m_3B0`'s 4
 
 ## Group 3y
 
-A greedy sweep (aligned) on `Mr3PlacesLayout`: 27 to 22, but only by a swap that splits the two
+A greedy sweep (aligned) on `CModuleMr3::PlacesLayout`: 27 to 22, but only by a swap that splits the two
 branches' shared tail (the original cross-jumps them, `j .L8005CC30`; 4 more
 instructions, 119 by position), so not kept.
 
 ## Group D3
 
-`Mr3PlacesLayout` from 27 aligned to 5 (7 by position, 231 instructions,
+`CModuleMr3::PlacesLayout` from 27 aligned to 5 (7 by position, 231 instructions,
 still parked). The original's three non-split arms don't all jump to one
 tail: the 0x54 arm jumps to `vz = 0; vx = ...`, the other two to `vy =
 ...` before them. Written as `else { if (...) { ... } else { ... } vz =
@@ -288,14 +288,14 @@ Left, two things:
   ours is one `lw` the assembler expands into `$t0`. The load in the `do`,
   after the store, the `do` dropped, `t` set after it, or through a
   `volatile`: no change or worse.
-- After `Mr3Text`, the original reads `o->m_3DC` (into `$v1`) before
+- After `CModuleMr3::Text`, the original reads `o->m_3DC` (into `$v1`) before
   the table's `lui $s0`; ours has the `lui` first. The index read first
   in a local, the sum written with the index first (as ints too), the
   width in a local: the same code.
 
 ## Group D3b
 
-`Mr3PlacesLayout` from 5 aligned to 1 (2 by position, still parked).
+`CModuleMr3::PlacesLayout` from 5 aligned to 1 (2 by position, still parked).
 `D_800CC088` declared as a table (`extern u8 *D_800CC088[];`) and read
 as `D_800CC088[0]`: the address is then computed and split, and its
 `%hi` gets a register of its own (`lui $v1`, `lw $t0, %lo($v1)`), with
@@ -304,21 +304,21 @@ one `lw` the assembler expanded into `$t0`. A pointer to it (`u8 **pg =
 &D_800CC088`) folds back. With that, the `do` around the `m_3B0` store
 (the sweep's) is in the way: dropped, 1 aligned.
 
-Left: after `Mr3Text`, the `m_3DC` reload (`lh $v1`) and the table's
+Left: after `CModuleMr3::Text`, the `m_3DC` reload (`lh $v1`) and the table's
 `lui $s0`. sched2 (the backward scheduler, `-dR` dump) has both ready at
 the same priority, and picks the load for its "greater potential
 hazard", so it lands below the `lui`. The original has it above. The
 pointer to the font written as `gRaceFont0 + k`, `k + gRaceFont0`, `(u8
 *)gRaceFont0 + k * 4`, `k << 2`, a `short` or `int` index local, the
-pointer declared before `Mr3Text`, the width in a local, the counter set
+pointer declared before `CModuleMr3::Text`, the width in a local, the counter set
 earlier: the same code or worse. 30 minutes of permuter (-j3) found
 nothing.
 
 ## Group D3c
 
-`Mr3PlacesLayout` (1 aligned, unchanged). The last difference read
+`CModuleMr3::PlacesLayout` (1 aligned, unchanged). The last difference read
 against egcs 1.1.2's `sched.c` (the chunk's compiler) and the sched2
-trace (`-dR -fsched-verbose=5`). After `Mr3Text`, the block's insns
+trace (`-dR -fsched-verbose=5`). After `CModuleMr3::Text`, the block's insns
 are `s3 = v0` (M0), `a1 = s3` (M1), the `m_3DC` load (A, `lh`), the
 table's `lui` (B) and `addiu` (C), the `sll` (D), `addu` (E), `lw` (F)
 and the call. Backwards, F, E, D and C go at T-22 to T-25 in both. At
@@ -354,14 +354,14 @@ sched2). No source form has given one yet.
 
 ## Group D10
 
-`Mr3PlacesLayout` matches (1 aligned before). The last difference was the
+`CModuleMr3::PlacesLayout` matches (1 aligned before). The last difference was the
 font table's `lui $s0` above the `m_3DC` reload, the sched2 tie described
 above (both priority 1, the load wins). The missing dependence wasn't
 needed: with the table declared small to cc1 through an asm label
 (`extern int gRaceFont0_s asm("gRaceFont0");`, every font read in the
 function as `(&gRaceFont0_s)[k]`), cc1 keeps the address as one `la`
 (`mips_check_split` refuses `SYMBOL_REF_FLAG` symbols, chunk_35's
-`Mr3BikeEffects`, group D6b). That one insn isn't tied with the `lh`, which
+`CModuleMr3::BikeEffects`, group D6b). That one insn isn't tied with the `lh`, which
 then goes first as in the original; the assembler expands the `la` to the
 same `lui`/`addiu` (the chunk's `--small-externs` names only
 `gMr3StaticUsers`, so it isn't reached through `$gp`). The alias only for the

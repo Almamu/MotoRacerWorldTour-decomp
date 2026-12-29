@@ -86,9 +86,9 @@ extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
 // PadHorn, chunk_38)
 extern s8 D_800C7F2E;
 extern s8 gSfxHorn;
-// A two-player race (SfxSetTwoPlayers; Mr3Start): each player's bike sounds
-// panned to their side (gSfxTwoPlayerPans, 14 and 114; 0x40, the centre, in a
-// one-player race)
+// A two-player race (SfxSetTwoPlayers; CModuleMr3::Start): each player's bike
+// sounds panned to their side (gSfxTwoPlayerPans, 14 and 114; 0x40, the centre,
+// in a one-player race)
 extern s8 gSfxTwoPlayers;
 void SfxSetTwoPlayers(u8 c);
 extern int gSfxTrack;

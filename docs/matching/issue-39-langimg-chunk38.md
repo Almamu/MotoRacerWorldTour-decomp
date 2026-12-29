@@ -5,7 +5,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
   it's back to 0;
 - a bike set up: its controls cleared (`BikeControlsClear`: 16 bytes, a
   table of 32 and one of 24, then `BikeControlsNewFrame`), its body pointed back
-  at it, then the calls for its kind (`Mr3SetupBike`, parked);
+  at it, then the calls for its kind (`CModuleMr3::SetupBike`, parked);
 - a bike's calls by kind when its state's first byte is set;
 - a bike's controls read into flags (the two shorts at 0 and 2 or'ed),
   two of them dropped by the value at 4, then set by its state
@@ -17,7 +17,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
 
 One file, `src/langimg/chunk_38.cpp`, 0x8005D15C-0x8005F464.
 
-17 functions: all match (the last, `Mr3Start`, in Group D5e).
+17 functions: all match (the last, `CModuleMr3::Start`, in Group D5e).
 
 ## The settings
 
@@ -28,8 +28,8 @@ global (`gMr3SetupStaticUsers`).
 
 - **The callees' real prototypes.** chunk_45 defines the table's
   functions: `ReplayInputCheckParity` returns an `int`, and with that
-  `Mr3ReplayCheck` matched (declared `void`, one register differed);
-  `ReplayInputSetControls` takes three arguments, and `Mr3RecordControls` passes its
+  `CModuleMr3::ReplayCheck` matched (declared `void`, one register differed);
+  `ReplayInputSetControls` takes three arguments, and `CModuleMr3::RecordControls` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
   its loop). `MotorConfig::ApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
@@ -37,34 +37,34 @@ global (`gMr3SetupStaticUsers`).
   into their body and test the count at the top of the next pass: `i =
   0; b = o->m_378->m_2E8; do { ...; b++; } while (++i < 5);`. A `for`,
   with either step order, came out rotated.
-- **A `continue` that skips the step.** `Mr3ReplayCheck`'s path for a
+- **A `continue` that skips the step.** `CModuleMr3::ReplayCheck`'s path for a
   frame time of 0 counts on without moving to the next bike: `if
   (!gTimerFrameMs) continue;` before the `b++` at the end of the body.
 - **Constants as locals.** The same loops keep 1 and 2 in registers:
   `int one = 1;` (and `two`) in the body.
-- **The found path through the common return.** `Mr3ReplayPlay` returns
+- **The found path through the common return.** `CModuleMr3::ReplayPlay` returns
   `$s2`, -1 until found: both paths of the found bike end in `break`, and
   one `return r;` follows the loop.
-- **A return per test.** `Mr3ReplayRecord`: `if (!o->m_308) return 0; if
+- **A return per test.** `CModuleMr3::ReplayRecord`: `if (!o->m_308) return 0; if
   (!(o->m_378->m_00 & 0x54)) return 0; if (o->m_304) return 0;`.
-- **The body read first.** `Mr3PlaceBike` reads the bike's body
+- **The body read first.** `CModuleMr3::PlaceBike` reads the bike's body
   pointer before testing its state's byte.
 - **Parked.**
-  - `Mr3SetupBike` (the calls for a bike's kind): the race's mode in
+  - `CModuleMr3::SetupBike` (the calls for a bike's kind): the race's mode in
     `$a0` where the original has it in `$v1` (7 off). The slot's 11-byte
     name copies as a struct of `s8`.
-  - `RaceEntryControls` (a bike's controls read into flags): its `switch` is
+  - `CModuleMr3::RaceEntryControls` (a bike's controls read into flags): its `switch` is
     a jump table for 0 to 4 (`case 0: case 2: break;` gave it); the
     original then loads the run's word at 0x1E08 before the last call
     and doesn't use it. GCC drops that load; read through a `volatile`
     pointer it was 13 off.
-  - `Mr3ReplayRestore` (a configuration copied): the 12-byte record's copy.
+  - `CModuleMr3::ReplayRestore` (a configuration copied): the 12-byte record's copy.
     The original loads and stores its two words at their offsets, then
     its two halves through the records' addresses, the result in `$v1`;
     an inline function copying the four fields takes the source's
     address after the first word.
-- **Still asm.** `Mr3Start` and `RaceEntryStep` (614 and 681
-  instructions); `RaceEntryHitWalls` matched later (see the follow-up below).
+- **Still asm.** `CModuleMr3::Start` and `CModuleMr3::RaceEntryStep` (614 and 681
+  instructions); `CModuleMr3::RaceEntryHitWalls` matched later (see the follow-up below).
 - **`RaceApplyOptions` (fifth pass).** The picks' table is indexed by bytes
   (the index shifted before the table's `lui`), and each struct copy goes
   through a pointer to its destination taken first (`Set38 *d =
@@ -75,31 +75,31 @@ global (`gMr3SetupStaticUsers`).
 
 | Function | State | Notes |
 |---|---|---|
-| `Mr3Start` | matched (D5e) | the race set up |
+| `CModuleMr3::Start` | matched (D5e) | the race set up |
 | `Mr3SetupStaticFini` | matches | the counter down, a call at 0 |
 | `Mr3SetupStaticInit` | matches | the counter up, a call at 1 |
-| `Mr3ResetBike` | matches | a bike set up |
-| `Mr3SetupBike` | matched | the calls for a bike's kind |
-| `Mr3PlaceBike` | matches | a bike's calls by kind |
-| `RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
-| `Mr3RecordControls` | matches | the bikes passed to `ReplayInputSetControls` |
-| `Mr3ReplayRestore` | matches | a configuration copied |
-| `Mr3ReplayRecord` | matches | a bike of kind 1 passed on with the time |
-| `Mr3ReplayPlay` | matches | a value read for a bike of kind 1 |
-| `Mr3ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
-| `RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
-| `RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
+| `CModuleMr3::ResetBike` | matches | a bike set up |
+| `CModuleMr3::SetupBike` | matched | the calls for a bike's kind |
+| `CModuleMr3::PlaceBike` | matches | a bike's calls by kind |
+| `CModuleMr3::RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
+| `CModuleMr3::RecordControls` | matches | the bikes passed to `ReplayInputSetControls` |
+| `CModuleMr3::ReplayRestore` | matches | a configuration copied |
+| `CModuleMr3::ReplayRecord` | matches | a bike of kind 1 passed on with the time |
+| `CModuleMr3::ReplayPlay` | matches | a value read for a bike of kind 1 |
+| `CModuleMr3::ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
+| `CModuleMr3::RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
+| `CModuleMr3::RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
 | `RaceApplyOptions` | matches | the players' picks copied to the globals |
 | `BikeControlsInit` | matches | a bike's controls cleared, returned |
 | `BikeControlsClear` | matches | a bike's controls cleared |
 
 ## Second pass
 
-- `RaceEntryControls` came from 83 to 39 off with its parameters copied into locals; still parked.
+- `CModuleMr3::RaceEntryControls` came from 83 to 39 off with its parameters copied into locals; still parked.
 
 ## Group B follow-up
 
-- `RaceEntryHitWalls` matches: the bike's front and back contact points
+- `CModuleMr3::RaceEntryHitWalls` matches: the bike's front and back contact points
   (0x234 and 0x240 of its body, each shifted by 5) looked up in the body's
   two collision sets with chunk_04's `CollPosMove`, the hits' normals
   fetched, and chunk_10's `CobjetMotoHumain::HitWall` called with the four vectors by
@@ -117,7 +117,7 @@ global (`gMr3SetupStaticUsers`).
 
 ## Large functions
 
-- `Mr3Start` (614 instructions, the race set up: the cameras from the
+- `CModuleMr3::Start` (614 instructions, the race set up: the cameras from the
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
   number, the bikes' values through chunk_41's `MotoAi::Setup`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
@@ -137,7 +137,7 @@ global (`gMr3SetupStaticUsers`).
 
 ## Small tables
 
-- `Mr3Start` from 529 to 504 off, and now the original's size (614
+- `CModuleMr3::Start` from 529 to 504 off, and now the original's size (614
   instructions): the tables `gReplayPathPlayed` and `gReplayPathRecorded` declared as
   small objects (`extern int gReplayPathPlayed, gReplayPathRecorded;`, passed as
   `&gReplayPathPlayed`), so each address is one `la` that GCC builds again for
@@ -148,14 +148,14 @@ global (`gMr3SetupStaticUsers`).
 
 ## Second wave, group 3
 
-- `Mr3SetupBike`: the mode read into a local (`int` or `u32`), the tests
+- `CModuleMr3::SetupBike`: the mode read into a local (`int` or `u32`), the tests
   nested, the global read once, the `1` compared as `kind` and a `switch`
   gave nothing better than the 7 off (the mode in `$a0`); nor did a
   15-minute permuter run (its only gain was a dummy constant).
 
 ## Third wave, group 3
 
-- **`Mr3SetupBike`** (the calls for a bike's kind) matches with the slot
+- **`CModuleMr3::SetupBike`** (the calls for a bike's kind) matches with the slot
   picked through a block-local copy of the argument: `int slot = k; if
   (mode is 8, 4, 0x20 or 0x10, or gGameMode is 1 or 3) slot = 0;
   s->m_5A0 = &o->m_388[slot];`. Clearing `k` itself put the mode in
@@ -163,7 +163,7 @@ global (`gMr3SetupStaticUsers`).
 
 ## Fourth wave, group 3
 
-- **`Mr3ReplayRestore`** (a configuration copied) matches with the run read
+- **`CModuleMr3::ReplayRestore`** (a configuration copied) matches with the run read
   into a block-local pointer, the record's two words copied as
   `run->m_1DF8.m_00 = c->m_F8.m_00` (stored at their offsets from the run)
   and its two halves through an inline taking both records' addresses
@@ -173,7 +173,7 @@ global (`gMr3SetupStaticUsers`).
 
 ## Wave 4 (group 3)
 
-`RaceEntryControls` matches, in four steps (39 off before):
+`CModuleMr3::RaceEntryControls` matches, in four steps (39 off before):
 
 - the original's dead load, `lw $v0, 0x1E08($v1)` after the first call,
   is a volatile read, `*(volatile int *)&o->m_378->m_1E08;`: GCC drops
@@ -189,7 +189,7 @@ global (`gMr3SetupStaticUsers`).
 
 ## Wave 5 (group 3g)
 
-`RaceEntryStep` (a bike's step: the replay's bike placed from the
+`CModuleMr3::RaceEntryStep` (a bike's step: the replay's bike placed from the
 recording, with its speed from the distance moved; a player's bike run
 through its physics calls, its wheels and body put back on the track,
 each wheel's height raised by the surface's bump map, and the replay
@@ -216,7 +216,7 @@ permuter (1300 iterations).
 
 ## Wave 6 (group 3h)
 
-`RaceEntryStep` matches. The speed written as three statements on one
+`CModuleMr3::RaceEntryStep` matches. The speed written as three statements on one
 variable, `v = VecLength(&d); v *= 1000; v /= dt;`: the product's
 last shift then goes to `$v0` (the call's result register, free once the
 multiply's last `addu` has read it) and the quotient to `$v1`, as the
@@ -228,16 +228,16 @@ shift's result to its source in the other forms.
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `Mr3Start` (309 to 286 aligned).
+The safe sweep kept: `CModuleMr3::Start` (309 to 286 aligned).
 
 ## Group 3y (greedy sweep, aligned)
 
-`Mr3Start`: 243 to 242 aligned, `m_1E39 = 0` after the
+`CModuleMr3::Start`: 243 to 242 aligned, `m_1E39 = 0` after the
 `m_1E3C` clear.
 
 ## Group D5c
 
-`Mr3Start`: 242 to 17 aligned (237 off by position, 9 opcode runs out
+`CModuleMr3::Start`: 242 to 17 aligned (237 off by position, 9 opcode runs out
 of place). `--fields` first, then one block at a time with an
 opcode-only diff (difflib over the opcodes, to find the structural
 spots under the register noise):
@@ -266,14 +266,14 @@ spots under the register noise):
   when `gGameDemo` is set (`beqz` past the store), not when it's clear.
 - The `m = 0` before the `if (x)` in the names loop, the counters set
   before the pointers in the later loops, `run = o->m_race` before the
-  Mr3ResetBike loop. 37 to 17.
+  CModuleMr3::ResetBike loop. 37 to 17.
 
 Left, in the comment above the function: the TrackHasGates loop's
-counter set after its 0x44, the ghost's Mr3SetupBike call, `n = 0` in a
+counter set after its 0x44, the ghost's CModuleMr3::SetupBike call, `n = 0` in a
 delay slot and the off loop's 0x42. Two rewrites give their blocks the
 original's shape exactly, together leaving only 4 opcode runs out of
 place, but each costs registers: without the do-while around
-Mr3SetupBike the race goes to `$a2` (36 aligned), and with the bikes'
+CModuleMr3::SetupBike the race goes to `$a2` (36 aligned), and with the bikes'
 loop written `e = Bike38At(...); n = 0; i = 0; b = ...; motor =
 BIKE38(e)->m_motor;` its counter comes just above `o` in global alloc
 (priority 0.609, 7 references over 23 insns, against `o`'s 0.582) and
@@ -282,17 +282,17 @@ these priorities directly (`log2(refs) * refs / length`).
 
 ## Group D5d
 
-`Mr3Start`: 17 to 1 aligned (2 off by position, 2 opcode runs out of
+`CModuleMr3::Start`: 17 to 1 aligned (2 off by position, 2 opcode runs out of
 place). `tools/regprio.py` on each candidate, keeping the shapes D5c
 found and moving the priorities instead:
 
 - The bikes' loop written `e = Bike38At(...); n = 0; i = 0; motor =
-  BIKE38(e)->m_motor;` and no do-while around the ghost's Mr3SetupBike
+  BIKE38(e)->m_motor;` and no do-while around the ghost's CModuleMr3::SetupBike
   (both shapes from D5c), then a `do { } while (0)` around the ghost's
   CobjetListSet and CobjetListFreeSlot: `o`'s five references there
   count twice, 89 to 94 over 918 insns, so `o` (0.614) ranks above the
   bikes' loop's counter (0.609) and keeps `$s2`. 111 to 32. Do-whiles
-  around other uses of `o` (TrackGroupAi, Mr3RaceInit, Mr3CountEntries)
+  around other uses of `o` (TrackGroupAi, CModuleMr3::RaceInit, CModuleMr3::CountEntries)
   moved code across their block boundaries and were worse.
 - The bikes' loop's step `b++, i++`: the original bumps the bike
   pointer before the counter. 32 to 31.
@@ -322,7 +322,7 @@ and `b->m_flags = b->m_flags & ~0x40`.
 
 ## Group D5e
 
-`Mr3Start`: 1 aligned to 0; it matches, the last of the chunk. The
+`CModuleMr3::Start`: 1 aligned to 0; it matches, the last of the chunk. The
 `bnez`'s slot after TrackHasGates is filled by `fill_eager_delay_slots`
 from the fall-through, which takes the first insn that sets nothing live
 at the target. Under gdb, reorg's `mark_target_live_regs` for the
