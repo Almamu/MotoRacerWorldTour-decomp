@@ -822,9 +822,7 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
   }
 }
 
-// The constructor by its symbol: gModuleRunner is built in place by the users'
-// counter (ModuleRunnerAcquire)
-ModuleRunner *ModuleRunnerCtor25(ModuleRunner *o) asm("__12ModuleRunner");
+// gModuleRunner built in place by the users' counter (ModuleRunnerAcquire)
 
 void ModuleRunnerRelease(void) {
   if (--gModuleRunnerUsers == 0) {
@@ -834,7 +832,7 @@ void ModuleRunnerRelease(void) {
 
 void ModuleRunnerAcquire(void) {
   if (++gModuleRunnerUsers == 1) {
-    ModuleRunnerCtor25((ModuleRunner *)&gModuleRunnerS);
+    new (&gModuleRunnerS) ModuleRunner;
   }
 }
 
@@ -845,7 +843,10 @@ void ModuleRunnerAcquire(void) {
  * fields by (m_nextId, m_time, m_list) are second
  * names. 8 bytes nothing reads follow it. */
 extern "C" {
-// storage only: ModuleRunnerAcquire constructs it
+// storage only: ModuleRunnerAcquire constructs it (a ModuleRunner would get a
+// static constructor). GCC writes .bss in the order of each symbol's first
+// declaration, so this one comes after module.h's unless it is a new one, and
+// the ones after it the same
 int gModuleRunner_def[sizeof(ModuleRunner) / 4] asm("gModuleRunner");
 int D_800CAE78_def[2] asm("D_800CAE78");
 CModule *gModuleAdding_def asm("gModuleAdding");
