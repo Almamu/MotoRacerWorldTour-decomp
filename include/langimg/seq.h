@@ -1,6 +1,11 @@
 #ifndef LANGIMG_SEQ_H
 #define LANGIMG_SEQ_H
 
+// The sequences (chunks 03-04): a named list of a scene's objects and their
+// linked entries, started forwards or backwards and stepped each frame, and
+// the set of them a scene keeps (Scene::m_seqs; a module's m_seqs, module.h).
+// Seq builds on CName (cobjet.h); Seq and SeqSet are placeholder names.
+
 #include "langimg/cobjet.h"
 #include "langimg/strutil.h"
 

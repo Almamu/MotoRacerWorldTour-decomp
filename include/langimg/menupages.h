@@ -193,6 +193,7 @@ struct MotosPicture {
 
 // The memory card pages' task (a page's data): a save or a load stepped each
 // frame by the card's results, with its messages, its gauge and two buttons
+// (CardTask is a placeholder name)
 struct CardTask {
   int m_state;    // its step (by the task: 0 idle, 1 the card checked, ...)
   int m_retries;  // 0x04: the request sent again, up to 6 times

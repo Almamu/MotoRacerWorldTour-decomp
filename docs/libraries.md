@@ -219,7 +219,10 @@ symbols they use, at the addresses their relocations have in the
 original; the rest come from the
 [psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures)
 database (`tools/psyq_sigs.py`), which matches function by function and
-places each object where most of it matches over every SDK version:
+places each object where most of it matches over every SDK version.
+Which object of which library, and which SDK versions, each run of library
+code matches is what `make sdk` writes to `build/sdk/match.txt` (by
+address):
 
 ```sh
 make sdk                                             # writes build/sdk/match.json
