@@ -203,15 +203,29 @@ struct GameState {
                        // CModuleMr3::RaceOver); the championship goes on by it
   int *m_flagPtrs[11]; // 0x1630: GameState::SetFlagPtrs' pointers to the
                        // settings' flags
-  u8 m_165C[0x38];     // the race module's variables (gRaceVar*)
-  int m_seriesEntry;   // 0x1694: mode 4's race, an entry of gSeriesTable
-                       // (GameState::SeriesNext)
-  int m_difficulty;    // 0x1698: the settings' (gGameDifficulty), for the race
-  int m_bike;          // 0x169C: the player's bike (gGameBike)
-  int m_track;         // 0x16A0: the current track
-  int m_twoPlayers;    // 0x16A4
-  int m_mode;          // 0x16A8: 8 a championship
-  u8 m_16AC[0xC];      // gGameLaps, gGameAiCount, gGameAiSkill
+  // 0x165C: the race module's variables (gRaceVar*, CModuleMr3::SetVar's)
+  int m_raceVarUpdateTop5;
+  int m_raceVarEndOfRaceStatus;
+  int m_raceVarIsReplay;
+  int m_raceVarGameMode;
+  int m_raceVarFinalPosition;
+  int m_raceVarPointsRanking;
+  int m_raceVarBonus;
+  int m_raceVarBonusTrack;
+  int m_raceVarPlayingBonus;
+  int m_raceVarChampSeason;
+  int m_raceVarSeasonFinished;
+  int m_raceVarChampFinished;
+  int m_raceVarQuickArcadeFinished;
+  int m_raceVarNbPlayers;
+  int m_seriesEntry; // 0x1694: mode 4's race, an entry of gSeriesTable
+                     // (GameState::SeriesNext)
+  int m_difficulty;  // 0x1698: the settings' (gGameDifficulty), for the race
+  int m_bike;        // 0x169C: the player's bike (gGameBike)
+  int m_track;       // 0x16A0: the current track
+  int m_twoPlayers;  // 0x16A4
+  int m_mode;        // 0x16A8: 8 a championship
+  u8 m_16AC[0xC];    // gGameLaps, gGameAiCount, gGameAiSkill
   // 0x16B8: the players' bikes in their class (the settings' P1_NoMoto and
   // P2_NoMoto; gGameP1Bike, gGameP2Bike)
   int m_p1Bike;
@@ -287,24 +301,23 @@ extern int gGameSoundSmall asm("gGameSound");
 // settings' (gSettings*) take the menus' variables' names (GameSettings).
 // Readers that read one as something else declare that view under another name,
 // the symbol as its asm name
-extern int gSettingsGameMode;        // m_10
-extern int gSettingsCurTrack[];      // m_18
-extern int gSettingsDragsterTrack;   // m_20
-extern int gSettingsTrialTrack;      // m_24
-extern int gSettingsTrafficTrack;    // m_28
-extern int gGameCurChamp;            // m_7C
-extern int gSettingsValidTrial;      // m_B0
-extern int gSettingsValidFreeStyle;  // m_B8
-extern int gSettingsValidTraffic;    // m_BC
-extern int gSettingsValidTraffic2[]; // m_C0: m_settings.m_flags[4], and on
-extern int gSettingsValidDragster1;  // m_C4
-extern int gSettingsP1Bike;          // m_D4
-extern int gSettingsP2Bike;          // m_D8
-extern int gSettingsP1Gear;          // m_DC
-extern int gSettingsIs4_3;           // m_108
-extern int gSettingsSplitMode;       // m_10C
-extern int gGameFlagIndex;           // m_150 (m_settings.m_14C)
-extern int gSettingsRestartMenu;     // m_154 (m_settings.m_150)
+extern int gSettingsGameMode;       // m_10
+extern int gSettingsCurTrack[];     // m_18
+extern int gSettingsDragsterTrack;  // m_20
+extern int gSettingsTrialTrack;     // m_24
+extern int gSettingsTrafficTrack;   // m_28
+extern int gGameCurChamp;           // m_7C
+extern int gSettingsValidTrial;     // m_B0
+extern int gSettingsValidFreeStyle; // m_B8
+extern int gSettingsValidTraffic;   // m_BC
+extern int gSettingsValidDragster1; // m_C4
+extern int gSettingsP1Bike;         // m_D4
+extern int gSettingsP2Bike;         // m_D8
+extern int gSettingsP1Gear;         // m_DC
+extern int gSettingsIs4_3;          // m_108
+extern int gSettingsSplitMode;      // m_10C
+extern int gGameFlagIndex;          // m_150 (m_settings.m_14C)
+extern int gSettingsRestartMenu;    // m_154 (m_settings.m_150)
 extern int
     gGameSetups; // m_15C: the player's setups (48), declared small (one la)
 extern int
