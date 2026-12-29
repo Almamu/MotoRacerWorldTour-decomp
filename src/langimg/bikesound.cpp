@@ -21,16 +21,15 @@
 
 extern "C" {
 
-// sfx.h's and bikesound.h's (uninitialized: this file's .sbss, in their
-// headers' order, docs/data_map.md ".bss")
+// sfx.h's and bikesound.h's: commons (-fconserve-space), the static
+// initializer building the objects in this order (the sound world, then the
+// bikes' sounds); the .sbss order is the Makefile's _COMMS, gSndWorld (over
+// SBSS_MAX bytes) in .bss (0x800D11D0-0x800D2ED0)
 int gSfxRaceKind;
 int gSfxTrack;
-int gSndWorldUsers;
-int gBikeSoundsUsers;
-int gBikeSounds[5 * sizeof(BikeSounds) / 4];
-int gSfxBike;
-// over SBSS_MAX bytes: in .bss (0x800D11D0-0x800D2ED0)
 SndWorld gSndWorld;
+BikeSounds gBikeSounds[5];
+int gSfxBike;
 }
 extern "C" {
 
@@ -921,14 +920,14 @@ void SfxStopRace(void) {
   u32 i;
 
   for (i = 0; i < 5; i++) {
-    BikeSoundsOf(i)->Reset();
+    gBikeSounds[i].Reset();
   }
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i) { BikeSoundsOf(i)->Setup(); }
+void SfxBikeSetup(int i) { gBikeSounds[i].Setup(); }
 
-void SfxBikeReset(int i, RaceEntry *x) { BikeSoundsOf(i)->Reset(); }
+void SfxBikeReset(int i, RaceEntry *x) { gBikeSounds[i].Reset(); }
 
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   int v = 0x40;
@@ -941,9 +940,9 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     SfxBikeReset(i, x);
   }
   if (d <= 0x95FFF && !D_800C8388) {
-    BikeSoundsOf(i)->Update(x);
+    gBikeSounds[i].Update(x);
   } else {
-    BikeSoundsOf(i)->Stop();
+    gBikeSounds[i].Stop();
   }
 }
 
@@ -1004,45 +1003,4 @@ short SfxGetVolume(int i) {
 short SfxAddVolume(int a, int b) {
   SfxSetVolume(a, SfxGetVolume(a) + b);
   return SfxGetVolume(a);
-}
-
-void SfxStaticFini(void) {
-  if (--gSndWorldUsers == 0) {
-    gSndWorld.Quit();
-  }
-}
-
-/* The static objects' construction, by their first users: gSndWorld (its
- * arrays' elements have empty constructors), then the five entries. */
-/* The static objects' construction, by their first users: gSndWorld (its
- * arrays' elements have empty constructors), then the five entries. */
-void SfxStaticInit(void) {
-  int i;
-  BikeSounds *e;
-
-  if (++gSndWorldUsers == 1) {
-    SndWorld *w = &gSndWorld;
-    int j;
-    int k;
-
-    u8 *q = (u8 *)w;
-
-    j = 63;
-    do {
-      q += 4;
-    } while (--j != -1);
-    k = 1;
-    do {
-      q += 4;
-    } while (--k != -1);
-    w->Init();
-  }
-  if (++gBikeSoundsUsers == 1) {
-    e = BikeSoundsOf(0);
-    i = 4;
-    do {
-      new (e) BikeSounds;
-      e++;
-    } while (--i != -1);
-  }
 }

@@ -437,14 +437,13 @@ arrays' (`FrustumVector`s') empty element constructors, and CModuleMr3's
 constructor builds its members (the rumble, the gaps, the frustums, the
 mesh) as GCC's, with `Rumble()` and `ModelMesh()`/`~ModelMesh()` real too
 (they were `Rumble::Init`, `ModelMesh::Init` and `ModelMesh::Delete`). bikesound.cpp's
-`SfxStaticInit` stays hand-written: GCC's static initializer would build
-`gSndWorld` too. The sound engine's world is now a class (`SndWorld`,
-sndworld.h, its functions methods), and its constructor is inline,
-`SndWorld() { Init(); }`, with empty inline constructors for `SndEmitter`
-and `SndListener`. Built with `new (&gSndWorld) SndWorld` that gives the
-two empty array loops (63 and 1 down to -1) and the call of
-SfxStaticInit's first half. It waits for bikesound.cpp's
-`-fconserve-space`. `SndWorld::Init` stays a plain method: its stores
+static initializer and finalizer are GCC's (`-fconserve-space`, the old
+`SfxStaticInit`/`SfxStaticFini`): `gSndWorld` (`SndWorld() { Init(); }`,
+`~SndWorld() { Quit(); }`, inline, with empty inline constructors for
+`SndEmitter` and `SndListener`: the two empty array loops, 63 and 1 down
+to -1), then `gBikeSounds`, five `BikeSounds`, each built under its sentry
+(`__sngSndWorld`, `__sngBikeSounds`), in the order the file defines them.
+`SndWorld::Init` stays a plain method the constructor calls: its stores
 come before the listeners' `Init` calls, so it can't be that
 constructor's body.
 
@@ -461,7 +460,14 @@ second names: as fields GCC shares their address with racebikes' pointer to
 the whole, and anim's loads change order, also at -G1024) and the particles (`gParticles`, defined in
 raceplaces.cpp: `Particle`'s empty constructor gives the two loops of 100 of
 the old `Mr3StaticInit`, and particle.cpp's static initializer, which builds
-none, shows the object isn't defined there). Those still hand-written, and what was tried:
+none, shows the object isn't defined there), the bike sounds' world and
+entries (`gSndWorld`, `gBikeSounds`, above) and the track camera's vectors
+(worldview_end.cpp: seven `TrackCamVector`s, Vector3 with an empty
+constructor, so its initializer is the seven sentries' counts, the old
+`WorldViewStaticInit`; their commons are 12 bytes aligned to 8, which is
+what the four-word "vectors" of the old .sbss were, and worldview_cam.cpp,
+at -G1024, reads their fields through $gp as the same file's commons).
+Those still hand-written, and what was tried:
 - anim.cpp's `PoseInitDefaults`: `gPoseDefaultPosition` and
   `gPoseDefaultAngles`, each built from a zero vector under its own count. A
   constructor on `PosePosition`/`PoseAngles` would run on every local of
@@ -541,7 +547,7 @@ the game's own classes (MotoBase, MotoAi):
   unsplit `lui`/`addiu` into the register that keeps it, where GCC's split
   address would put the `lui` in another) had the tables as small data for
   cc1: the bike sounds' file (bikesound) is built with `-G1024`, as the
-  sound library, and its vtables' addresses in `SfxStaticInit` (the kinds'
+  sound library, and its vtables' addresses in its static initializer (the kinds'
   inline constructors) and its tables' come out as the original's with no
   table "declared small". GCC then writes the vtables in `.sdata` itself;
   maspsx_plus aligns them to 4 there too. So are frustum, raceframe,

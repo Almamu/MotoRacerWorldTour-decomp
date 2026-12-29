@@ -10,7 +10,7 @@
 
 /* The views: chunk_60's tail (from PiecePool::PiecePool), the old chunk_60b and
  * chunk_60c. The first object of a file that chunk_61 and chunk_61b (to its
- * static initializer, WorldViewStaticInit) end, which need flags of their own
+ * static initializer) end, which need flags of their own
  * (docs/source_files.md); its data, the colours first, starts the file's
  * (docs/matching/issue-61-langimg-chunk60.md). */
 

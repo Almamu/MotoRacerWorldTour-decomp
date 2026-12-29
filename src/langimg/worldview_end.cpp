@@ -10,8 +10,8 @@
 #include "match.h"
 #include "psyq.h"
 
-/* chunk_61 from TrackCamSet::AtPoint to WorldViewStaticInit, the static
- * initializer that ends the file of chunk_60b and chunk_61, built without
+/* chunk_61 from TrackCamSet::AtPoint to the static initializer that ends the
+ * file of chunk_60b and chunk_61, built without
  * -fno-expensive-optimizations (docs/matching/issue-62-langimg-chunk61.md). */
 
 TrackCam *TrackCamSet::AtPoint(CModuleMr3 *g, int time, RaceEntry *r,
@@ -78,42 +78,21 @@ TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
   return r;
 }
 
-/* The file's static initializer: seven counters incremented, which nothing else
- * reads (as chunk_27a's, the counts of a header's objects constructed, by the
- * look of them; here nothing is built). */
-void WorldViewStaticInit(void) {
-  D_800CBDD4++;
-  D_800CBDF4++;
-  D_800CBDCC++;
-  D_800CBDE4++;
-  D_800CBDE8++;
-  D_800CBDEC++;
-  D_800CBDF0++;
-}
-
-/* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: their words
- * interleave, defined here in the order trackcam.h declares them
- * (docs/data_map.md, ".bss"). From 0x800CBDF8, six vectors of four words (x,
- * y, z and a fourth nothing reads): worldview_cam.cpp reads their x, y and z
- * as small words, one by one through $gp. */
+/* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: commons
+ * (-fconserve-space), their order the Makefile's _COMMS (each vector aligned
+ * to 8, as ASPSX aligned an object of 8 bytes or more). GCC's static
+ * initializer builds the vectors, in this order: their constructor is empty,
+ * so it's their sentries' counts alone. worldview_cam.cpp reads their x, y and
+ * z as small words, one by one through $gp. */
 extern "C" {
 short gTrackCamLensFrom;
 short gTrackCamLens;
-int D_800CBDCC;
 int gTrackCamFrames;
-int D_800CBDD4;
-int gTrackCamLastX;
-int gTrackCamLastY;
-int gTrackCamLastZ;
-int D_800CBDE4;
-int D_800CBDE8;
-int D_800CBDEC;
-int D_800CBDF0;
-int D_800CBDF4;
-int gTrackCamMoveX, gTrackCamMoveY, gTrackCamMoveZ, D_800CBE04;
-int gTrackCamCubicX, gTrackCamCubicY, gTrackCamCubicZ, D_800CBE14;
-int gTrackCamQuadX, gTrackCamQuadY, gTrackCamQuadZ, D_800CBE24;
-int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ, D_800CBE34;
-int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ, D_800CBE44;
-int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ, D_800CBE54;
+TrackCamVector gTrackCamLast;
+TrackCamVector gTrackCamMove;
+TrackCamVector gTrackCamCubic;
+TrackCamVector gTrackCamQuad;
+TrackCamVector gTrackCamLinear;
+TrackCamVector gTrackCamStart;
+TrackCamVector gTrackCamEye;
 }

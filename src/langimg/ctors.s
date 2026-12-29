@@ -24,11 +24,11 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.RaceLoadSounds
     .word _GLOBAL_.I.ResetBike__10CModuleMr3i
     .word _GLOBAL_.I.__7HudItem
-    .word SfxStaticInit
+    .word _GLOBAL_.I.__9BikeSound
     .word _GLOBAL_.I.Draw__10VrmTextureiii
     .word _GLOBAL_.I.ModelDrawF3Env
     .word DashboardStaticInit
-    .word WorldViewStaticInit
+    .word _GLOBAL_.I.AtPoint__11TrackCamSetP10CModuleMr3iP9RaceEntryP13TrackSections
     .word PoseInitDefaults
     .word _GLOBAL_.I.gMenuBdVitesseName
     .word _GLOBAL_.I.MemCopyBack
@@ -41,7 +41,7 @@ dlabel __DTOR_LIST__
     .word _GLOBAL_.D.__10CModuleMr3
     .word _GLOBAL_.D.RaceLoadSounds
     .word _GLOBAL_.D.__7HudItem
-    .word SfxStaticFini
+    .word _GLOBAL_.D.__9BikeSound
     .word _GLOBAL_.D.Draw__10VrmTextureiii
     .word _GLOBAL_.D.__5Timer
 enddlabel __DTOR_LIST__

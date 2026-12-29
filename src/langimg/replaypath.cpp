@@ -14,8 +14,8 @@
 
 /* The game's code built with GCC 2.91.66: the replay paths (ReplayPath*,
  * ReplayHist*, ...). One original file (docs/source_files.md): it starts after
- * the bike sounds' static initializer (SfxStaticInit), the old chunk_46's (and
- * chunk_47's) tail. No data of its own.
+ * the bike sounds' static initializer (_GLOBAL_.I.__9BikeSound), the old
+ * chunk_46's (and chunk_47's) tail. No data of its own.
  * (docs/matching/issue-48-langimg-chunk47.md) */
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */

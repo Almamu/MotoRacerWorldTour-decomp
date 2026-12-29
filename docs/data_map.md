@@ -139,7 +139,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   - the old chunk_46/47 (below) were three files: the scene's sounds
     (0x8006D388-0x8006E054, which read `gSceneSoundPlayer` at 0x800C7F90, the
     word before the colours) end chunk_45c's file; the bike sounds
-    (0x8006E054-0x8006FC70, to `SfxStaticInit`) are chunk_46, their data
+    (0x8006E054-0x8006FC70, to its static initializer) are chunk_46, their data
     0x800C7F94-0x800C8450 (the colours to their vtables); the replay paths
     after the static initializer are chunk_46b, with `D_800C8450`, a word
     nothing reads after the vtables;
@@ -566,13 +566,13 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   race places' (raceplaces.cpp, whose static initializer builds it: its
   elements' constructor is empty), so each is defined there.
 
-**The users counts** (`__sngFrustum`, `gSndWorldUsers`, `gBikeSoundsUsers`,
+**The users counts** (`__sngFrustum`, `__sngSndWorld`, `__sngBikeSounds`,
 `gHudUsers`, `__sngMenuData`, ...) are what GCC 2's `-fconserve-space`
 writes: with it a global without an initializer is a common symbol
 (`.comm`), and one of a class with a constructor is built under a sentry
 (`__sn<name>`, a common int), `if (++sentry == 1)` in the file's static
 initializer, which is exactly the code of the old `FrustumStaticInit`,
-`SfxStaticInit` and the other `...StaticInit`s (cc1plus 2.91.66
+`SfxStaticInit` (now bikesound.cpp's, GCC's) and the other `...StaticInit`s (cc1plus 2.91.66
 `-fconserve-space` writes it so; without it there's no sentry). So the
 original's uninitialized globals were commons, which psylink allocated
 after each object's own, in `.sbss` (or `.bss`) as ASPSX had sized them;
