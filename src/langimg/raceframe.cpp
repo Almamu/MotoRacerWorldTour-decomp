@@ -608,9 +608,7 @@ void Mr3DrawCrouch(CModuleMr3 *o, Display *g, int i, int a) {
   SpriteDrawScaled(img, 0x220, x + 0x21, s->m_top + o->m_crouchY, 0x1000, w, 0);
 }
 
-extern "C" {
-extern int D_800CB374;
-}
+extern "C" {}
 
 /* The race's frame: its state, then (unless paused) the bikes' frame
  * (Mr3BikesFrame), their paths, the HUD's lines and the cameras, the

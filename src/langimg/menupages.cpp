@@ -33,7 +33,6 @@ extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
-extern char gMenuIntFormat[];
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM69(ot, p)                                                      \

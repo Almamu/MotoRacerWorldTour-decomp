@@ -50,7 +50,6 @@ extern Mr3BufferSizes *gMr3BufferSizes;
 // The players' cameras' heights and distances by view kind
 // (Camera::m_viewKind), tables picked by the track's kind and the split screen
 // (Mr3SetupRace)
-extern int *gCamViewHeights, *gCamViewDistances;
 // Their tables by discipline (cross: motocross and supercross; speed: speed
 // and dragster; free: freestyle), 2P: two players with split mode 0
 extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],

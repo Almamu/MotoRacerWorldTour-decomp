@@ -12,6 +12,8 @@
 // No class name is known (docs/decomp.md, "C++ names").
 
 extern "C" {
+// The second player's view (modulemr3.cpp's second name in gWorldViews)
+extern int gWorldView1;
 
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {

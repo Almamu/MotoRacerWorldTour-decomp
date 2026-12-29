@@ -70,10 +70,8 @@ extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
-extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
-extern int gWorldView1; // the second
 extern int D_800C5E2C;
 extern int
     D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way

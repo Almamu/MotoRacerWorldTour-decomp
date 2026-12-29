@@ -23,9 +23,7 @@
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
-extern "C" {
-extern int gReplayCaptionEntry;
-}
+extern "C" {}
 
 // The run's bike k, or 0
 static inline RaceEntry *Bike35At(Race *r, int k) {
