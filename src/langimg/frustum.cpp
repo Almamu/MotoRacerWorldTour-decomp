@@ -38,8 +38,9 @@
 extern "C" {
 
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
- * the classes before CobjetStaticInit come before it and end their file, so
- * the text code from CobjetTextAlign on is another file's, and this its. */
+ * the classes before cobjet.cpp's static initializer come before it and end
+ * their file, so the text code from CobjetTextAlign on is another file's, and
+ * this its. */
 int gBlinkTime =
     1; // ms, the scenes' blinking texts' clock (shown from 1000 to 2000)
 }

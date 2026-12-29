@@ -204,6 +204,7 @@ def space_to_sbss(text, bss=".sbss"):
 
 
 COMM = re.compile(r"^\s*\.comm\s+([A-Za-z_.$][\w.$]*),(\d+)\s*$")
+LCOMM = re.compile(r"^\s*\.lcomm\s+([A-Za-z_.$][\w.$]*),(\d+)\s*$")
 
 
 def comm_to_space(text):
@@ -213,17 +214,27 @@ def comm_to_space(text):
     space_to_sbss places, at the end of the file, in the reverse of GCC's
     order, as the original has them (the timer's __sngTimer then gTimer;
     the display table's D_800CB890, __sngDisplayTable, gDisplayTable). Only
-    in C++: a C file's commons (the libraries') stay maspsx's."""
+    in C++: a C file's commons (the libraries') stay maspsx's. One of 8
+    bytes or less goes in .sdata with -G8 (GCC's small data: a sentry is
+    then reached through $gp, cobjet.cpp's __sngCobjetAngles). A static
+    one (`.lcomm`) is written where GCC writes it, before the commons
+    (cobjet.cpp's matrix stack, first in its .sbss), only in a file that
+    has commons (built with -fconserve-space): the others' stay in .bss."""
+    small = "-G0" not in sys.argv
+    has_comms = any(COMM.match(l) for l in text.split("\n"))
     lines, comms = [], []
     for line in text.split("\n"):
         m = COMM.match(line)
+        lm = LCOMM.match(line) if has_comms else None
         if m:
             comms.append((m.group(1), int(m.group(2))))
+        elif lm:
+            lines += ["\t.data", lm.group(1) + ":", "\t.space\t" + lm.group(2), "\t.text"]
         else:
             lines.append(line)
     if comms:
-        lines.append("\t.data")
         for sym, size in reversed(comms):
+            lines += ["\t.sdata" if small and size <= 8 else "\t.data"]
             lines += ["\t.globl\t" + sym, sym + ":", "\t.space\t%d" % size]
     return "\n".join(lines)
 

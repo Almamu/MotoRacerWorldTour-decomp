@@ -62,7 +62,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   - the old chunk_00/00b interleave (the sound engine, chunk_00 now); 02a/02b/02d/03 interleave:
     their data (chunk_02d's now, 0x800C493C-0x800C4988) ends with the vtables
     of chunk_03's CobjetInterface, CobjetCameraMotion and CobjetLightMotion
-    (destructors up to `CobjetStaticInit`) and chunk_02a's Cobjet, so that file
+    (destructors after its static initializer) and chunk_02a's Cobjet, so that file
     ends inside chunk_03, with `MatRotationSV` (its deferred inline, called
     from the old chunk_02b): chunk_03's head is chunk_02d's now. `gBlinkTime`,
     after the vtables, is the next file's: chunk_03's text code from
@@ -415,8 +415,8 @@ the "unread" labels there were their padding and fourth words) and chunk_72
 every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
 `gCobjetAngleObjects`, ten pointers, the tenth what splat called `D_800CA774`,
-`gCobjetRefs`, the users count of `CobjetStaticInit`, the file's static
-initializer, then `gCobjetAngles` on 8).
+`__sngCobjetAngles`, the sentry GCC's static initializer counts the angles'
+construction under (-fconserve-space), then `gCobjetAngles` on 8).
 
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by

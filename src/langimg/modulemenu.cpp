@@ -302,7 +302,7 @@ extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
 static inline CanimMove *BuildCanimMove(CanimMove *p) {
   new (p) CanimBase;
   CANIM_VTABLE(p) = &gCanimMoveVtable;
-  p->m_facePath = 0;
+  p->m_path.m_facePath = 0;
   return p;
 }
 
@@ -364,7 +364,7 @@ int CModuleMenu::Start(int *a) {
   }
   an0 = new CanimVertex;
   an1 = BuildCanimMove((CanimMove *)__builtin_new(0x9C));
-  an2 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
+  an2 = new CanimMoveCamera;
   an3 = new CanimSide;
   c0 = new Cobjet;
   c1 = new CobjetCameraMotion;

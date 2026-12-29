@@ -409,8 +409,9 @@ global rather than one object (`HudTextFirstUnused`, the angle cache,
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
 before a member's set-up (`Rumble`, `ModelMesh`), where a
-destructor doesn't store the vtable pointer as GCC's would
-(`CanimMoveCamera`, `CobjetCameraMotion`, `CobjetLightMotion`, `OtBuffer`),
+destructor doesn't store the vtable pointer as GCC's would (`OtBuffer`; the
+ones that were CanimMoveCamera's, CobjetCameraMotion's and
+CobjetLightMotion's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
 the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
@@ -504,12 +505,32 @@ the game's own classes (MotoBase, MotoAi):
   CobjetInterface), and gets the original's `_._18CobjetCameraMotion`,
   `_._17CobjetLightMotion`, `Rotation__6MatrixP7SVECTOR`. Among
   themselves the destructors (and the vtables) come newest class first.
+- **Mid-file is a file's end.** GCC writes a synthesized destructor only at
+  the end of a file (finish_file), whatever uses it (a direct call, a local
+  object, `delete`, `new`: tried). So the original's `_._15CanimMoveCamera`
+  after `CanimAngleNear`, and a vtable order no single file gives (CanimBase,
+  CanimMoveCamera, CanimMove, CanimSide, CanimVertex), are four files, each
+  with its vtables at its data's end: canim.cpp, canimmove.cpp,
+  canimside.cpp, canimvertex.cpp.
+- **An inline constructor of a class with a key function** is written out
+  in the key function's file (its members are "implemented" there, and
+  public). CanimMove's would be (`__9CanimMove`, not in the original), so its
+  one constructed field is a member with its own inline constructor
+  (CanimMovePath) and CanimMove has GCC's implicit one, which is written only
+  where it's not inlined.
+- **A vtable's address.** GCC splits it into `%hi`/`%lo`, which the scheduler
+  can move apart; the original's are one `la` each (a small-data symbol to
+  cc1): canim's files build with `-G1024` for cc1 (as lib/sound does).
+  It isn't every file's setting: cobjet.cpp with `-G1024` changes code
+  (other loads' offsets), so its angle cache's and matrix stack's tables
+  keep their small declarations (`gCobjetAnglesSmall`, ...: tried as
+  plain arrays, with and without the flag).
 
 A class whose vtable is still a `VtEntry` table (a table of its own in its
 file, or kept by a `#pragma interface` in its header) is one not converted
 yet, or one listed under "What stays" with its reason: the order GCC writes
-a file's vtables in doesn't always give the original's (canim.cpp's
-five), or the file's copies share the vtables' names with hand-written ones
+a file's vtables in doesn't give the original's, or the file's copies
+share the vtables' names with hand-written ones
 in the same file (raceslots.cpp's texts and HUD objects: GCC then writes its
 own copy beside them, so cobjettext.h keeps `#pragma interface` until those
 are GCC's).

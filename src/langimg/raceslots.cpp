@@ -201,7 +201,7 @@ int RaceSlots::Load() {
 
     o2 = new CanimMove;
     o3 = new CanimSide;
-    o4 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
+    o4 = new CanimMoveCamera;
     o5 = new Cobjet;
     {
       CobjetHud *p = (CobjetHud *)__builtin_new(0x64);

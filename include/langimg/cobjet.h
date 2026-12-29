@@ -207,6 +207,16 @@ Cobjet *CobjetInit(Cobjet *o) __asm__("__6Cobjet");
 #define COBJET_VTABLE(o) (*(struct VtEntry **)((u8 *)(o) + 0x50))
 void CobjetDelete(Cobjet *o, int flags) __asm__("_._6Cobjet");
 
+// cobjet.cpp's tables' elements: an angle cache entry's angles and a matrix
+// stack entry, SVECTOR and Matrix with the empty constructors the file's
+// static initializer runs over them
+struct CobjetAngles : SVECTOR {
+  CobjetAngles() {}
+};
+struct CobjetStackMatrix : Matrix {
+  CobjetStackMatrix() {}
+};
+
 extern "C" {
 // The class table's texts and HUD objects: their vtables (one entry, the
 // destructor; chunk_28 takes them from a made object) and destructors
@@ -220,14 +230,10 @@ void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
                           int flags) __asm__("_._14Cobjet2dVFonts");
 
-// cobjet.cpp's .bss, declared in its order (GCC lays a file's out in the
-// order of the first declarations): the matrix stack (drawing's, below), the
-// angle cache's objects, the users count of its static initializer
-// (CobjetStaticInit), the cache's angles
-extern Matrix gCobjetMatrixStack[];
+// The angle cache's tables (cobjet.cpp's .sbss): the objects whose angles
+// are cached and their angles
 extern Cobjet *gCobjetAngleObjects[10];
-extern int gCobjetRefs;
-extern SVECTOR gCobjetAngles[10];
+extern CobjetAngles gCobjetAngles[10];
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
 // oldest overwritten; its functions are the cache's (plain), the object its
 // key: gCobjetAngleObjects, the objects whose angles are cached, and
@@ -258,7 +264,7 @@ extern Cobjet *gCobjetAnimated;
 // stack), a list's objects from start, n of them, and where an object is on
 // screen
 extern int gCobjetMatrixDepth; // the matrix stack's depth
-// gCobjetMatrixStack (above), the matrix stack
+// gCobjetMatrixStack (cobjet.cpp's, static), the matrix stack
 extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
 // (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it

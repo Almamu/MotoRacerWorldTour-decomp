@@ -334,7 +334,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
-langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
+langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,__sngCobjetAngles
 langimg.frustum_SMALL := gBlinkTime,gFrustumRefs
 langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
@@ -379,7 +379,17 @@ langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memfill_SMALL := D_800C9F34
+# The Cobjet file with -fconserve-space: its angle cache's angles a common
+# symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles)
+langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+# The animations (canim.cpp and the three after it): their vtables small data
+# to cc1 (-G1024; maspsx keeps -G8), so a vtable's address is one la: the
+# order CanimMoveCamera's constructor loads its two in, as the original.
+langimg.canim_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.canimmove_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.canimside_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.canimvertex_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.cockpit_SMALL := gCockpitBlink
 langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
@@ -714,6 +724,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/replaypath.o \
 	$(BUILD)/langimg/src/langimg/traffic.o \
 	$(BUILD)/langimg/src/langimg/canim.o \
+	$(BUILD)/langimg/src/langimg/canimmove.o \
+	$(BUILD)/langimg/src/langimg/canimside.o \
+	$(BUILD)/langimg/src/langimg/canimvertex.o \
 	$(BUILD)/langimg/src/langimg/displaytable.o \
 	$(BUILD)/langimg/src/langimg/display.o \
 	$(BUILD)/langimg/src/langimg/draw.o \
