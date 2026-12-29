@@ -177,14 +177,14 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k != -1) {
-              x->VirtualVoid(6);
+              x->VirtualStop();
               m->m_what = 7;
               m->m_module = 0;
             }
           }
           if (m->m_module) {
             m->m_module->ClearDisplay();
-            m->m_module->VirtualVoid(6);
+            m->m_module->VirtualStop();
             Remove(m->m_module);
           }
           break;
@@ -217,7 +217,7 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k >= 0) {
-              if (x->Virtual(2, (int)m->m_arg)) {
+              if (x->VirtualCreate((int)m->m_arg)) {
                 m_slots.m_modules[k] = (int)x;
                 x = 0;
                 m_slots.m_args[k] = (int)m->m_arg;
@@ -229,13 +229,13 @@ int ModuleRunner::RunMessages() {
                 if (!x) {
                   break;
                 }
-                x->VirtualVoid(1, 3);
+                x->VirtualDelete();
                 x = 0;
               }
             }
           }
           if (x) {
-            if (x->Virtual(2, (int)m->m_arg)) {
+            if (x->VirtualCreate((int)m->m_arg)) {
               if (((ModuleRunner *)&gModuleRunnerS)
                       ->Add(x, m->m_subKind, -1, (int)m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
@@ -245,11 +245,11 @@ int ModuleRunner::RunMessages() {
                   x = 0;
                 }
               } else {
-                x->VirtualVoid(1, 3);
+                x->VirtualDelete();
                 x = 0;
               }
             } else {
-              x->VirtualVoid(7);
+              x->VirtualDestroy();
             }
           }
           break;
@@ -284,7 +284,7 @@ int ModuleRunner::RunMessages() {
 
         if (l) {
           if (made == m_slots.m_count) {
-            if (l->Virtual(1)) {
+            if (l->VirtualLoad()) {
               made = 0;
               pass = 0;
               for (; pass < 5; pass++) {
@@ -302,7 +302,7 @@ int ModuleRunner::RunMessages() {
                         Remove(x);
                       }
                     } else if (x) {
-                      x->VirtualVoid(1, 3);
+                      x->VirtualDelete();
                     }
                   }
                 }
@@ -326,14 +326,14 @@ int ModuleRunner::RunMessages() {
               } while (0);
             }
           } else if (gone == m_slots.m_count) {
-            if (l->Virtual(3)) {
+            if (l->VirtualStop()) {
               for (i = 0; i < m_slots.m_count; i++) {
                 ((CModule *)m_slots.m_modules[i])->ClearDisplay();
-                ((CModule *)m_slots.m_modules[i])->VirtualVoid(6);
+                ((CModule *)m_slots.m_modules[i])->VirtualStop();
                 Remove((CModule *)m_slots.m_modules[i]);
               }
               gone = 0;
-              m_slots.m_owner->Virtual(4);
+              m_slots.m_owner->VirtualEnd();
               SetSlots(0);
             }
           }
@@ -473,7 +473,7 @@ int ModuleRunner::Frame() {
         gModuleAdding = x;
         b = x->m_f.m_active; // read into a local: andi, negu, beqz
         if (b) {
-          x->Virtual(5);
+          x->VirtualFrame();
           x->m_f.m_b7 = 0;
         }
         gModuleAdding = 0;
@@ -499,7 +499,7 @@ int ModuleRunner::Frame() {
           x = k->m_obj;
           gModuleAdding = x;
           if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
-            r = x->Virtual(4);
+            r = x->VirtualDraw();
           }
         }
         v->EndFrame();
@@ -658,12 +658,12 @@ int ModuleRunner::Remove(CModule *x) {
       }
     }
     n->m_obj = 0;
-    x->VirtualVoid(7);
+    x->VirtualDestroy();
     if (n) {
       __builtin_delete(n);
     }
     if (x) {
-      x->VirtualVoid(1, 3);
+      x->VirtualDelete();
     }
   }
   return 1;
@@ -678,7 +678,7 @@ int ModuleRunner::RemoveKind(int kind) {
 
     if (kind == 0x13 || n->m_obj->m_kind == kind) {
       n->m_obj->ClearDisplay();
-      n->m_obj->VirtualVoid(6);
+      n->m_obj->VirtualStop();
       Remove(n->m_obj);
     }
     n = next;
@@ -691,9 +691,9 @@ int ModuleRunner::Start(CModule *x, int s, int a) {
   int r = 0;
 
   if (x) {
-    r = x->Virtual(3, a);
+    r = x->VirtualStart(a);
     if (!r) {
-      x->VirtualVoid(6);
+      x->VirtualStop();
       x = 0;
     }
     if (s != -1) {

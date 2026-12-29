@@ -172,23 +172,21 @@ void Timer::EndFrame(int n) {
 
 void Timer::TogglePause() { m_pause = !m_paused; }
 
-/* Milliseconds as minutes, seconds and hundredths; 0 for -1.
- * The two divides stay asm: the original keeps 60000 and 1000 in a register
- * and stores each quotient between its mflo and mfhi. GCC 2.91 turns a C
- * division by a constant into a multiply, and by a variable prints the divu
- * and both moves as one insn (its udivmodsi4), so nothing can come between
- * them. Here the divu leaves its results in LO and HI ("=l", "=h") for GCC to
- * move out; the second remainder is moved out after the store, as the
- * original does, which takes an mfhi of its own. */
+/* Milliseconds as minutes, seconds and hundredths; 0 for -1. */
 int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
-  if (ms != (u32)-1) {
-    u32 q, r;
+  u32 k;
 
-    __asm__("divu\t$0,%2,%3" : "=l"(q), "=h"(ms) : "r"(ms), "r"(60000));
-    *m = q;
-    __asm__ volatile("divu\t$0,%1,%2" : "=l"(q) : "r"(ms), "r"(1000));
-    *sec = q;
-    __asm__ volatile("mfhi\t%0" : "=r"(r));
+  if (ms != (u32)-1) {
+    u32 r;
+
+    DIVU_START(ms, 60000);
+    QUOTIENT_TO(k);
+    *m = k;
+    REMAINDER_TO(ms);
+    DIVU_START(ms, 1000);
+    QUOTIENT_TO(k);
+    *sec = k;
+    REMAINDER_TO(r);
     *cs = r / 10;
     return 1;
   }

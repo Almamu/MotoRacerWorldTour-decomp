@@ -127,6 +127,13 @@ struct CModule {
   }
   // By entry (after the calls above: GCC 2 inlines a call to an inline only
   // after that one's body)
+  void VirtualDelete() { VirtualVoid(1, 3); } // the destructor, freeing it
+  int VirtualCreate(int a) { return Virtual(2, a); }
+  int VirtualStart(int a) { return Virtual(3, a); }
+  int VirtualDraw() { return Virtual(4); }
+  int VirtualFrame() { return Virtual(5); }
+  void VirtualStop() { VirtualVoid(6); }
+  void VirtualDestroy() { VirtualVoid(7); }
   int VirtualDisplayOn() { return Virtual(18); }
   int VirtualDisplayOff() { return Virtual(19); }
   int VirtualAttach(int a) { return Virtual(20, a); }
@@ -475,10 +482,13 @@ struct ModuleSlotsOwner {
   int Stop();
   int End();
 
-  // A call through m_vtable
+  // The calls through m_vtable, by entry
   int Virtual(int i) {
     return m_vtable[i].m_func((char *)this + m_vtable[i].m_delta);
   }
+  int VirtualLoad() { return Virtual(1); }
+  int VirtualStop() { return Virtual(3); }
+  int VirtualEnd() { return Virtual(4); }
 };
 
 // The race's slots owner (gRaceSlots, raceslots.cpp): its vtable's entries,
