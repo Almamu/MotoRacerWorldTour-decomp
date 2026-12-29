@@ -984,13 +984,10 @@ void SfxSetVolume(int ch, int vol) {
   } else {
     SndSetGroupVolume(gSfxVolumeGroups[ch], v * 2);
   }
-  *(short *)((ch << 1) + (u8 *)&gSfxVolumes) = v;
+  gSfxVolumes[ch] = v;
 }
 
-short SfxGetVolume(int i) {
-  i <<= 1;
-  return *(short *)((u8 *)&gSfxVolumes + i);
-}
+short SfxGetVolume(int i) { return gSfxVolumes[i]; }
 
 short SfxAddVolume(int a, int b) {
   SfxSetVolume(a, SfxGetVolume(a) + b);

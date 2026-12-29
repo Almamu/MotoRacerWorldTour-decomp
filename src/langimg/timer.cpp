@@ -114,7 +114,7 @@ void Timer::Update() {
     m_0C = 0;
   }
   q = m_hist;
-  *(int *)((u8 *)q + (m_histPos << 2)) = m_elapsed;
+  m_hist[m_histPos] = m_elapsed;
   if (++m_histPos >= 4) {
     m_histPos = 0;
   }

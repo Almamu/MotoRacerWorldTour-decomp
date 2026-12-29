@@ -371,8 +371,8 @@ void CrashBody::Collide(int dt) {
             a.vy = h;
           }
         } else {
-          VecFromAngle((char *)p->m_ground.m_face + (r * 4 + 0x1C),
-                       &p->m_ground.m_normal, 14);
+          VecFromAngle(&p->m_ground.m_face->m_edges[r], &p->m_ground.m_normal,
+                       14);
           hit = 1;
         }
         c.SetDiff(b, a);
@@ -1130,7 +1130,7 @@ void CrashBody::Move() {
       // and the hit block's n $s2 (group D78b)
       // (docs/decomp.md, "Steering that stays")
       do {
-        VecFromAngle((char *)m_ground.m_face + (r * 4 + 0x1C), pn, 14);
+        VecFromAngle(&m_ground.m_face->m_edges[r], pn, 14);
         hit = 1;
       } while (0);
     }
