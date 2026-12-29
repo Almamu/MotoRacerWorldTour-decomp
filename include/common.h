@@ -57,6 +57,20 @@ inline int Max(int a, int b) { return a > b ? a : b; }
 // use (as an inline function, reading it once, the cameras' code differs)
 #define ABS(x) ((x) < 0 ? -(x) : (x)) // the branch form (the bike's code)
 #define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
+
+// A word at an address that may be unaligned: GCC reads and writes it with
+// the assembler's ulw and usw (lwl + lwr, swl + swr)
+struct UnalignedWord {
+  u32 w;
+} __attribute__((packed));
+// Stores the word v at p, which may be unaligned. A macro in a do-while (0),
+// the libraries' kind: the loop's notes around the store keep GCC's scheduler
+// from moving the next insns above it, as the original's (LzssDecompress's
+// loop counter, decremented after the store)
+#define STORE_UNALIGNED(p, v)                                                  \
+  do {                                                                         \
+    ((UnalignedWord *)(p))->w = (v);                                           \
+  } while (0)
 #endif
 
 #endif

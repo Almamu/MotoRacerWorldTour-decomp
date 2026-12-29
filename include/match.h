@@ -5,14 +5,6 @@
  * (docs/matching_techniques.md, "The match.h macros"). Use these rather
  * than spelling the asm out, and say at the use what it fixes. */
 
-/* Stores the word v at p, which may be unaligned, through the assembler's
- * usw macro (swl + swr). GCC sees one opaque instruction, so it can't
- * schedule other instructions between the two halves or move them across
- * it; the original's loops keep their order around the store that way
- * (LzssDecompress). */
-#define STORE_UNALIGNED(p, v)                                                  \
-  __asm__ volatile("usw %0, 0(%1)" : : "r"(v), "r"(p))
-
 /* A second name for a symbol another object defines (the assembler's .set,
  * at file scope), so the link needs no linker script for it: references to
  * name are relocations against symbol. For a global one chunk needs both as
