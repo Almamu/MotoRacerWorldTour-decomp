@@ -204,18 +204,7 @@ void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
 }
 
 extern "C" {
-// The race's display settings, at 8 in its owner
-struct Sel26 {
-  u8 m_00[4];
-  int m_04, m_08, m_0C, m_10, m_14;
-  u8 m_18[0xC];
-  int m_24;
-};
-struct Hud26 {
-  u8 m_00[8];
-  Sel26 m_08;
-};
-// Tables of names, copied to the stack
+// Tables of names, copied to the stack (this file's own data)
 struct Names26 {
   char *m[11];
 };
@@ -276,7 +265,7 @@ int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
  * race's). */
 void CModuleMenuShowRaceResult(CModuleMenu *o) {
   if (!D_800C9D3D) {
-    Sel26 *e = &((Hud26 *)o->m_scene->m_varBuf)->m_08;
+    MenuVars *e = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
     Names26 a = gResultPagesByMode;
     Names3 b = gResultPagesByPlace;
     Names3 c = gResultQuickPages; // copied, never read
@@ -285,20 +274,20 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
     if (!o->m_fresh) {
       int k;
 
-      e->m_24 = 0;
+      e->m_vitesseCouple[1] = 0;
       k = -1;
       if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         k = gGameCurChamp;
       }
-      e->m_04 = gRaceVarBonusTrack;
-      e->m_08 = gRaceVarBonus;
-      e->m_0C = gRaceVarPointsRanking;
-      e->m_10 = k;
+      e->m_oldSelectTrack = gRaceVarBonusTrack;
+      e->m_goMotos2Mode = gRaceVarBonus;
+      e->m_nMotos = gRaceVarPointsRanking;
+      e->m_nMotosType = k;
       if (gRaceVarBonusS.m_00 != -1 && gRaceVarBonusS.m_00 != 1 &&
           gRaceVarBonusS.m_00 != 4) {
-        e->m_14 = 1;
+        e->m_yesNo = 1;
       } else {
-        e->m_14 = 0;
+        e->m_yesNo = 0;
       }
       if (k == 2 && gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         o->m_endCine = 1;
