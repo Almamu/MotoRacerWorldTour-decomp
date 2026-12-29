@@ -32,12 +32,6 @@
  * (docs/matching/issue-33-langimg-chunk32.md). */
 
 extern "C" {
-// What the vtable's call returns (Mr3DrawBikes)
-struct Ob32 {
-  u8 m_00[0x9C];
-  void *m_9C;
-};
-// The race (chunk_38's Own38)
 
 /* The file's .data (0x800C675C): a header's colours nothing reads, then a
  * word this file reads with $gp; chunk_33's data follows (one file?) */
@@ -768,7 +762,7 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
     }
   }
   {
-    Ob32 *obj = 0;
+    Screen *obj = 0;
     int key = -1;
     int i;
     RaceEntry *b;
@@ -788,10 +782,10 @@ void Mr3DrawBikes(CModuleMr3 *o, Display *s) {
 
               key = o->m_viewScreen[j];
               e = &s->m_vt[14];
-              obj = ((Ob32 * (*)(void *, int))
+              obj = ((Screen * (*)(void *, int))
                          e->m_func)((char *)s + e->m_delta, key);
             }
-            mdl = obj->m_9C;
+            mdl = obj->m_camera;
             if (mdl) {
               int z;
 
