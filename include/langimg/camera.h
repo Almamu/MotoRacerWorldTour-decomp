@@ -11,13 +11,13 @@
 struct CameraLens {
   int m_far;   // the far distance (FrustumSetLens)
   int m_near;  // the near one
-  int m_width; // the screen's size (ScreenUpdateLens)
+  int m_width; // the screen's size (Screen::UpdateLens)
   int m_height;
   int m_fov;    // the field of view across
   int m_curFar; // 0x14: the copies in use: the far distance (the GTE's ZSF
                 // scales by it)
   int m_curNear;
-  int m_otLength;  // the ordering table's length (ScreenAllocOt; the ZSF's
+  int m_otLength;  // the ordering table's length (Screen::AllocOt; the ZSF's
                    // numerator)
   int m_aspectNum; // the pixels' aspect (55/76), scaled by m_aspectScale
   int m_aspectDen;

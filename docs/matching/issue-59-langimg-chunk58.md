@@ -87,11 +87,11 @@ constants; the matched functions build the same with it).
 | `TextsGet` | matches | a buffer's word |
 | `TrackMapInit` | matches | a point and two values set |
 | `TrackMapDraw` | matches | the map drawn |
-| `WorkBufInit` | matches | a buffer's constructor |
-| `WorkBufDelete` | matches | a buffer's destructor |
-| `WorkBufFree` | matches | a buffer's memory freed if it's its own |
-| `WorkBufSet` | matches | a buffer given memory |
-| `WorkBufAlloc` | matches | a buffer's memory allocated |
+| `WorkBuf::WorkBuf` | matches | a buffer's constructor |
+| `WorkBuf::~WorkBuf` | matches | a buffer's destructor |
+| `WorkBuf::Free` | matches | a buffer's memory freed if it's its own |
+| `WorkBuf::Set` | matches | a buffer given memory |
+| `WorkBuf::Alloc` | matches | a buffer's memory allocated |
 | `PictureRgb24To15` | matches | a movie strip's pixels made 15-bit in place, dithered through the GTE (Group 5p, wave 4) |
 
 ## Group C large functions, continued
@@ -416,7 +416,7 @@ and `free` declarations went (`psyq.h` has them).
   base-first `addu $v0, $s1, $v0`) 88, now the parked C. Left: the first and last draw
   areas link and step through two copies of the packet pointer (`addu
   $t3, $a2`; `addu $v1, $a2`, then `+ 0xC`), and the three area codes
-  are set in saved registers right after `ScreenGetRect` with `r.h` and
+  are set in saved registers right after `Screen::GetRect` with `r.h` and
   `r.w` both loaded before either store. Not it: an inline for the area
   returning `p + 3` (120), an inline for the link (91 to 130), the
   decrements in either order or in `do`s, the codes in locals set first

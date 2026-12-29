@@ -29,6 +29,11 @@
 #include "langimg/vrm.h"
 #include "langimg/vtable.h"
 
+// WorkBuf's constructor and destructor by their symbols: the world page holding
+// one is made and freed by hand (__builtin_new, __builtin_delete)
+WorkBuf *WorkBufCtor27(WorkBuf *b) asm("__7WorkBuf");
+void WorkBufDtor27(WorkBuf *b, int f) asm("_._7WorkBuf");
+
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
 extern "C" void *gCardSlotsPtr asm("gCardSlots");
@@ -441,7 +446,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     u32 i;
     WorldPage *b = (WorldPage *)__builtin_new(0x144);
 
-    WorkBufInit(&b->m_work);
+    WorkBufCtor27(&b->m_work);
     b->m_shown = -1;
     gWorldPage = b;
     for (i = 0; i < 18; i++) {
@@ -467,7 +472,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
       t = (VrmTexture *)gVrmTable[0x83];
       gWorldPage->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
       gWorldPage->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      WorkBufAlloc(&gWorldPage->m_work, 0x2400);
+      gWorldPage->m_work.Alloc(0x2400);
     }
     MenuConfigurationSetImages(gConfigPage->m_images);
     gMenuData[0].m_value = gMotosPage;
@@ -622,8 +627,8 @@ void CModuleMenuDestroy(CModuleMenu *o) {
   MusicStop(0);
   SfxUnloadMenu();
   if ((b = gWorldPage)) {
-    WorkBufFree(&b->m_work);
-    WorkBufDelete(&b->m_work, 2);
+    b->m_work.Free();
+    WorkBufDtor27(&b->m_work, 2);
     __builtin_delete(b);
     gWorldPage = 0;
   }

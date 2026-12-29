@@ -548,7 +548,7 @@ Screen *DisplayBase::SelectScreen(int i) {
     y = (s->y << 16) + (s->h << 15) + 0x8000;
     GTE_CTC2(x, 24);
     GTE_CTC2(y, 25);
-    ScreenUpdateLens(s);
+    s->UpdateLens();
     GTE_CTC2(s->m_lens.m_focal, 26);
   }
   return s;

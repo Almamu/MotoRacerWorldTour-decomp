@@ -8,12 +8,20 @@
 #include "common.h"
 
 // A work buffer: its memory, its size, whether the memory is its own (a
-// placeholder class: WorkBufInit and WorkBufDelete are its constructor and
-// destructor)
-struct WorkBuf {
+// placeholder class name)
+class WorkBuf {
+public:
   void *m_base;
   int m_size;
-  int m_owned; // m_base was allocated by WorkBufAlloc, and is freed with it
+  int m_owned; // m_base was allocated by Alloc, and is freed with it
+
+  WorkBuf();
+  ~WorkBuf();  // Free
+  void Free(); // the memory freed if it's the buffer's own
+  // The buffer given memory that isn't its own
+  void Set(void *p, int n);
+  // The buffer given n bytes of its own
+  void Alloc(int n);
 };
 
 // A BS picture, past its magic: its size, then its bitstream, or "MCOL" and
@@ -46,16 +54,6 @@ extern Texts
 
 // The text with this id
 char *TextsGet(Texts *t, int id);
-
-WorkBuf *WorkBufInit(WorkBuf *b);
-// The destructor: freed (WorkBufFree), then deleted when flags & 1
-void WorkBufDelete(WorkBuf *b, int flags);
-// The memory freed if it's the buffer's own
-void WorkBufFree(WorkBuf *b);
-// The buffer given memory that isn't its own
-void WorkBufSet(WorkBuf *b, void *p, int n);
-// The buffer given n bytes of its own
-void WorkBufAlloc(WorkBuf *b, int n);
 
 // A decoded strip's 24-bit pixels (w by h) made 15-bit in place, dithered
 void PictureRgb24To15(WorkBuf *b, unsigned long *p, int w, int h);

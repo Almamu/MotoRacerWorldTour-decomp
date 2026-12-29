@@ -34,12 +34,12 @@ with `lui`/`addiu`), divisions without checks, five small globals
 | Function | State | Notes |
 |---|---|---|
 | `RndFaceIsFront`, `WorldDraw` | match | a face's light test; the models drawn through chunk_65 (group 5, wave 2) |
-| `ScreenPlace` | matches | the layout against the neighbours (group D4) |
+| `Screen::Place` | matches | the layout against the neighbours (group D4) |
 | `WorldSetAnchor` | matches | a track point into the camera's frame (Group 5, wave 6) |
-| `NameListFind` to `ScreenPlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
-| `ScreenUpdateLens` | matches | a view's projection set (third pass) |
-| `ScreenAllocOt` | matches | the sub-object made and called (group 5, wave 3) |
-| `ScreenFreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
+| `NameListFind` to `Screen::PlaceDepth` | match | a lookup by name, the constructor, setters, the placement |
+| `Screen::UpdateLens` | matches | a view's projection set (third pass) |
+| `Screen::AllocOt` | matches | the sub-object made and called (group 5, wave 3) |
+| `Screen::FreeOt` to `VrmFindChunk` | match | a virtual call, a rate, a lookup by id |
 | `VrmLoad` | matches | a pack loaded, its LPAL entries made absolute |
 | `VrmFree` | matches | the pack freed |
 | `CdReadVolume` | matches | the disc's sector 16 kept, the path reset (third pass) |
@@ -65,7 +65,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
   the word's sign, `p->m_d` reads it with `sll`/`sra` by 1, and storing
   both makes one masked store (`PlaneSetPoint`).
 - **An `int` stored into a `short` is loaded as a halfword.**
-  `ScreenGetRect` reads the rectangle's `int`s with `lhu`; the fields are
+  `Screen::GetRect` reads the rectangle's `int`s with `lhu`; the fields are
   `int`s (the constructor stores whole words to them), GCC narrows the
   load.
 - **A callee's return.** `NameListFind`'s registers after
@@ -76,7 +76,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 ## Third pass
 
-- `ScreenUpdateLens` matches: the view's projection (at 0xA0) given the
+- `Screen::UpdateLens` matches: the view's projection (at 0xA0) given the
   view's two sizes, then chunk_65's projection maths through an inline
   function (`Proj66Set`, the body of `LensUpdate`), the result passed
   to the owner at 0x9C. The two sizes are read into locals before either
@@ -96,7 +96,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 ## Group C large functions
 
-- `ScreenPlace` (an object laid out against its neighbours at 0x54 to
+- `Screen::Place` (an object laid out against its neighbours at 0x54 to
   0x60, or by its sizes, then its edges and centre) is written and parked,
   334 off. Its branches are the original's: a size above 1.0 (16.16) is
   absolute, else a fraction of the whole read inside that branch (an
@@ -139,14 +139,14 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 5, wave 3
 
-- `ScreenAllocOt` (the scale set, then the object at 0x98 made if needed and
+- `Screen::AllocOt` (the scale set, then the object at 0x98 made if needed and
   given n and x) matches, from 42 off. The scale is stored in both branches
   of the `if` (`s->m_44 = 0x1555;` / `= 0x1000;`): cross-jumping merges the
   two stores into one, and the constant is set in `$v0` on each path, with
   the `j` over the second, as the original's. Through a local or a `?:`, GCC
   set 0x1000 first and overwrote it in the branch's delay slot. The object is
   made inside the test of one `if` (`if (o->m_98 || (o->m_98 =
-  OtBufferInit(...))) { r = ...; }`), so the failure shares the one return
+  OtBuffer::OtBuffer(...))) { r = ...; }`), so the failure shares the one return
   of `r` (kept in `$s3`, as in the original) instead of returning 0 early.
 - `BitStreamWriteVar` (a value written with the first width of a list it fits)
   matches, from 38 off. The range's two ends are locals (`lo = -lim; hi =
@@ -257,7 +257,7 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 2t, wave 4
 
-- `ScreenPlace` (86 off aligned), looked at again: what the original's
+- `Screen::Place` (86 off aligned), looked at again: what the original's
   tails show. Every leaf of the width's tree ends with a `j` to one shared
   `sh $v0, 0x14($sp)` (`rc.w`), its last instruction in the delay slot:
   the `+ 1` of the branches that have one, the `sra` of each arm of the
@@ -278,14 +278,14 @@ Both GTE functions are C around single GTE instructions.
 
 ## Group 2x, wave 4
 
-- `ScreenPlace` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
+- `Screen::Place` from 86 to 80 aligned: a greedy `tools/sweep.py` pass,
   `o->m_20`'s and `o->m_FA`'s stores in `do { } while (0)`.
 - `VrmLoad` from 15 to 13 aligned (18 to 21 by position): greedy,
   `gVrm = h` in `do { } while (0)`.
 
 ## Group 2ab, wave 4
 
-- `ScreenPlace` (80): `Size66` as a `?:` or an if/else into a local is
+- `Screen::Place` (80): `Size66` as a `?:` or an if/else into a local is
   still 80, and as a macro it is 95.
 
 ## Group 2ac, wave 4
@@ -372,7 +372,7 @@ Workarounds in matched functions:
   store). Committed for the honest base, although it counts one more.
 - Sibling ranking (C-side Jaccard and opcode ratio, against every matched
   function of both executables and every parked one): the best whole
-  scores are `ScreenPlace` 0.51 C-side against `ScreenInit` (same
+  scores are `Screen::Place` 0.51 C-side against `Screen::Init` (same
   chunk, but 0.26 by opcodes), `QuatMatrix` 0.41 by opcodes against
   chunk_67's `QuatRotate` (a quaternion rotating a vector, written as
   whole expressions), `MenuBdVitesseDraw` 0.43 against parked
@@ -396,7 +396,7 @@ Workarounds in matched functions:
 
 ## Group D4
 
-**`ScreenPlace` matches** (80 aligned before). Read against jump2's
+**`Screen::Place` matches** (80 aligned before). Read against jump2's
 cross-jumping, which merges the insns before a jump with those falling
 into its label, the original's tails are each leaf storing `rc.w` (or
 `rc.h`) itself: the shared `sh` they jump to is the last leaf's. What it

@@ -1653,7 +1653,7 @@ void StartLightsDraw(StartLights *o) {
     RECT r;
     u_long *p;
 
-    ScreenGetRect(gScreen, &r);
+    gScreen->GetRect(&r);
     // h first: the original loads it before w (group D46, 54 to 50 aligned)
     r.h--;
     r.w--;

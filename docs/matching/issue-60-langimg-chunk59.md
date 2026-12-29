@@ -29,10 +29,10 @@ globals.
 ## Notes
 
 - **A tile's constructor and destructor, inline.** `ScreenList::Free` and
-  `ScreenList::NewScreen` call `ScreenDelete` before each `__builtin_delete`,
+  `ScreenList::NewScreen` call `Screen::Delete` before each `__builtin_delete`,
   and run a loop from the end of an array before `__builtin_vec_delete`
   (the count read from the cookie). `ScreenList::NewScreen` sets ten words of the
-  part at 0xA0, then calls `LensSetup` on it and `ScreenInit` on
+  part at 0xA0, then calls `LensSetup` on it and `Screen::Init` on
   the tile. With `Tile59` given an inline constructor and destructor that
   make those calls, and its part an inline constructor of its own, plain
   `delete`, `delete[]` and `new Tile59` matched.
@@ -238,7 +238,7 @@ globals.
 ## Group 5af: siblings
 
 - `ScreenList::SetLayout` (172 aligned): no sibling. Its setters
-  (`ScreenSetMarginLeft` and the rest) are only called here; chunk_66 defines
+  (`Screen::SetMarginLeft` and the rest) are only called here; chunk_66 defines
   them.
 
 ## Group 5ag (long permuter runs)
@@ -433,9 +433,9 @@ transformations then joined mode 3's `first = 0; prev = 0;` into `first
 `ScreenList::SetLayout` matches (26 aligned before), with one register
 pin. The changes, in the order found:
 
-- The two-row mode's third tile (`i == 2`) calls `ScreenSetY` in each
-  arm of the row test, `- y` written in both (`ScreenSetY(t, (g->m_h / 2
-  - x - y) << 16);` and `ScreenSetY(t, (Sub59(g->m_h, x + 8) - y) <<
+- The two-row mode's third tile (`i == 2`) calls `Screen::SetY` in each
+  arm of the row test, `- y` written in both (`Screen::SetY(t, (g->m_h / 2
+  - x - y) << 16);` and `Screen::SetY(t, (Sub59(g->m_h, x + 8) - y) <<
   16);`), not through a `v` set in the arms and passed once. The
   original's arms each load `g->m_h` straight into `$a1` and copy `t`
   into `$a0` in that load's delay slot, then the first arm jumps into the

@@ -628,7 +628,7 @@ void HudFeedDraw(HudFeed *g) {
       }
       e = e->m_next;
     } while (e);
-    ScreenGetRect((Screen *)h, &r);
+    ((Screen *)h)->GetRect(&r);
     r.h += r.y;
     r.w = g->m_last->m_0C + g->m_last->m_10;
     p = (u32 *)gPacketNext;

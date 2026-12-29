@@ -30,7 +30,7 @@ global.
   original's two `lwl`/`lwr` words and three byte moves.
 - **chunk_58's buffer on the stack.** `MenuFirstPageDisp` builds a buffer
   object on the stack around a `new char[0x7000]`, calling its
-  constructor and destructor (`WorkBufInit`, `WorkBufDelete` with 2)
+  constructor and destructor (`WorkBuf::WorkBuf`, `WorkBuf::~WorkBuf` with 2)
   by hand. The array is freed with an explicit `if (p) delete[] p;`.
 - **`memcpy` called, not inlined.** With `gGameStatePtr` declared as a
   `u8 *`, GCC expanded the 0x15AC-byte `memcpy` inline. Declared as a

@@ -255,7 +255,7 @@ changed.
 - **Vtables are written at the end of the file** (GCC 2 emits them in
   `finish_file`), after all of the file's other data. As data they're plain
   tables in C: `{0, 0, 0}` then `{0, 0, fn}` per entry (chunk_58's
-  `gOtBufferBaseVtable`, chunk_46's bike sounds'). This is how the bike sounds show
+  `_vt.12OtBufferBase`, chunk_46's bike sounds'). This is how the bike sounds show
   as one file: chunk_46's tables, chunk_47's variables, then the vtables of
   the bike sound classes, whose functions are all chunk_46's. The two are one
   source now (chunk_46): chunk_46 had no flags of its own and matches with
