@@ -453,7 +453,7 @@ The counter-built statics GCC builds itself (-fconserve-space, the sentry
 table's loop), the menus' settings table (`gMenuData`: an aggregate of
 variables, so built at start-up, each entry a cleared temporary copied in),
 the bikes' sorted lists (an empty `AnimListsSort` whose constructor sorts
-them), the game state, the environment map (`gEnvMap`, draw_env.cpp: `EnvMap`'s
+them), the game state, the environment map (`gEnvMap`, draw_colour.cpp: `EnvMap`'s
 constructor is empty, so its initializer is the sentry's count alone, the old
 `DrawStaticInit`; racebikes.cpp and anim.cpp, at -G8, read its fields by
 second names: as fields GCC shares their address with racebikes' pointer to
@@ -1346,7 +1346,6 @@ padding-inserting mutations off):
 | ModelDrawG4 | `ADD_PRIM(e, p)` | 26 | ADD_PRIM as a do-while macro everywhere (17 files off), permuter |
 | ModelDrawSprite | `GTE_SET_ROT_V` (`GTE_SET_ROT_V_DO`) | 22 | the camera in a local or `c`, the rotation's address in a variable |
 | ModelEnvMapUVs | `e->MulGte(rp)` | 20 ($s0/$s1) | draw.cpp's CompView inline, the pointers' order, `&r`, permuter |
-| ModelApplyColour | the blue and the result | 12 | the colour in the loop (loop.c hoisting it), one expression, `for`, permuter |
 | Particles::Draw (2) | `last`'s store; `fg`/`fr` | 479, 10 | (pins around them stay) |
 | Particles::DrawStreaks, DrawLines, SkidMarks::DrawSeen | `lens = cam->m_lens` | 24 each ($v0/$v1) | the lens first, its fields in locals, an inline (getter or ZSF setter), the split GTE macros in do-whiles |
 | Particles::DrawStreaks, DrawLines | the first point's shifts | 42 each | the shifts in the initializers (each or all), interleaved |
