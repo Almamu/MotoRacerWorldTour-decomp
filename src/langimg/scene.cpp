@@ -129,7 +129,7 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
         }
       }
       if (!wrapped) {
-        PageEvent *e = s->FindEventSeq((char *)p->m_data + m_index * 32);
+        PageEvent *e = s->FindEventSeq(p->m_names[m_index]);
         int f;
 
         if (!back) {
@@ -389,7 +389,7 @@ char *Widget::SelectedName(ScenePage *v) {
       SceneList *x = v->FindList(p->m_name);
 
       if (x) {
-        r = (char *)x->m_data + p->m_index * 32;
+        r = x->m_names[p->m_index];
         break;
       }
     }
@@ -460,8 +460,7 @@ void Widget::ControlsLeave(ScenePage *x, WidgetList *r, int a) {
           SceneList *pg = x->FindList(it->m_name);
 
           if (pg && first->m_index != -1) {
-            PageEvent *e = x->FindEventSeq(
-                (const char *)((char *)pg->m_data + first->m_index * 32));
+            PageEvent *e = x->FindEventSeq(pg->m_names[first->m_index]);
 
             if (e) {
               x->m_seqs.Start(e->m_seq, e->m_cont, e->m_back, -1);
@@ -935,7 +934,7 @@ void WidgetList::FocusNext(Scene *g) {
 
     g->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
     f = 0;
-    g->m_bindings->FindAction((char *)m_widgets[old]->m_04 + 4, &f);
+    g->m_bindings->FindAction(m_widgets[old]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(g, 1, m_widgets[old]);
     }
@@ -948,7 +947,7 @@ void WidgetList::FocusNext(Scene *g) {
     m_focus = cur;
     items = m_widgets;
     f = 0;
-    g->m_bindings->FindAction((char *)items[cur]->m_04 + 4, &f);
+    g->m_bindings->FindAction(items[cur]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(g, 0, m_widgets[m_focus]);
     }
@@ -1145,7 +1144,7 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
     if (!(l->m_24 & 0x3000000)) {
       v = ((int *)l->m_data)[k];
     } else {
-      v = atoi((char *)l->m_data + k * 32);
+      v = atoi(l->m_names[k]);
     }
   } else if (d->m_arg[0]) {
     v = atoi((char *)d->m_arg);
@@ -1274,8 +1273,7 @@ void ScenePage::RunRules(int a) {
       case 3:
         if (d->m_sub == 1) {
           SceneList *l = FindList((char *)d->m_arg);
-          PageEvent *el =
-              FindEventSeq((char *)l->m_data + d->m_value->Eval() * 32);
+          PageEvent *el = FindEventSeq(l->m_names[d->m_value->Eval()]);
 
           if (el) {
             el->m_seq->Start(el->m_cont, el->m_back, -1);
@@ -1403,7 +1401,7 @@ void ScenePage::RunRules(int a) {
           CobjetText *t = TextOf(this, e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
-          t->m_letters = (char *)l->m_data + d->m_value->Eval() * 32;
+          t->m_letters = l->m_names[d->m_value->Eval()];
           break;
         }
         case 3:
@@ -1760,15 +1758,14 @@ void Scene::SetState(int *src, unsigned int size, unsigned int size2, int reuse,
   if (!reuse) {
     m_varBuf = new u8[n * 4];
     memset(m_varBuf, 0, (m_sharedWords + m_localWords + 2) * 4);
-    m_varSaved = new int[n];
+    m_varSaved = new u8[n * 4];
     memset(m_varSaved, 0, (m_sharedWords + m_localWords + 2) * 4);
   }
-  m_shared = (int *)((u8 *)m_varBuf + (m_localWords + 2) * 4);
+  m_shared = (int *)(m_varBuf + (m_localWords + 2) * 4);
   if (!reuse || copy) {
     memcpy(m_shared, src, m_sharedWords * 4);
   }
-  memcpy((u8 *)m_varSaved + ((m_localWords + 2) << 2), m_shared,
-         m_sharedWords << 2);
+  memcpy(m_varSaved + ((m_localWords + 2) << 2), m_shared, m_sharedWords << 2);
 }
 
 void Scene::Free(int a, int copy) {
@@ -2635,7 +2632,7 @@ int ScriptChangePage(void *ctx, int *sp, int) {
       SceneList *it = v->FindList(gPageListName);
 
       if (it) {
-        g->OpenPage((char *)it->m_data + i * 32, 0);
+        g->OpenPage(it->m_names[i], 0);
       }
     }
   }
@@ -2669,7 +2666,7 @@ int ScriptCondChangePage(void *ctx, int *sp, int) {
       SceneList *it = v->FindList(gPageListName);
 
       if (it) {
-        g->OpenPage((char *)it->m_data + i * 32, 0);
+        g->OpenPage(it->m_names[i], 0);
       }
     }
   }

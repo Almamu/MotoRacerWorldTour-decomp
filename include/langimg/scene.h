@@ -62,7 +62,11 @@ struct SceneList {
       unsigned m_hi : 8;
     } m_n;
   };
-  void *m_data; // 0x28
+  union { // 0x28
+    void *m_data;
+    char (*m_names)[0x20]; // its 32-byte strings
+    int *m_words;
+  };
 };
 
 // What the code binds by name (Scene::m_bindings, chunk_70's): a page's open,
@@ -317,7 +321,7 @@ struct Scene {
   int *m_shared; // 0xA98: in m_varBuf, after m_localWords + 2 words
   u8 *m_varBuf;  // 0xA9C
   u8 m_AA0[4];
-  int *m_varSaved;  // 0xAA4: m_varBuf's copy as the page opened (back restores
+  u8 *m_varSaved;   // 0xAA4: m_varBuf's copy as the page opened (back restores
                     // it)
   int *m_sharedSrc; // 0xAA8
   unsigned int m_sharedWords; // 0xAAC
