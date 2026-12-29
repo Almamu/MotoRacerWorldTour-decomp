@@ -249,7 +249,7 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `TrackRecordsDraw`: 257/104 -> 271/58, the `FontDrawText(font,
+- `TrackRecordsDraw`: 257/104 -> 271/58, the `Font::DrawText(font,
   b->m_04[i].m_name, 0x1E, y)` call in a `do { } while (0)`.
 - `RacePostModules`: 100/79 -> 212/65: the `gGameSeats[i].m_00` store in a
   `do { } while (0)` and `n1 = 1` after `gRaceArgsLaps = 1`.

@@ -295,7 +295,7 @@ void CModuleMr3::PlacesLayout() {
   {
     int *f = &(&gRaceFont0_s)[m_picFont1];
 
-    m_picLinesFrom.vx = -FontTextWidth((Font *)*f, (char *)s);
+    m_picLinesFrom.vx = -((Font *)*f)->TextWidth((char *)s);
   }
   i = 2;
   m_picLinesFrom.vy = m_picLinesTo.vy = m_picTo.vy + m_picTo.pad + 2;

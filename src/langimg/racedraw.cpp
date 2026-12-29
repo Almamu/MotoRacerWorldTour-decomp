@@ -644,7 +644,7 @@ void Mr3DrawCheatBits(void) {
       int x = gScreen->m_left + 0x1E;
       int y = gScreen->m_bottom;
 
-      FontDraw((Font *)gVrmTable[19], &gTextBuf, x, y, 0);
+      ((Font *)gVrmTable[19])->Draw(&gTextBuf, x, y, 0);
     }
   }
 }
@@ -878,7 +878,7 @@ void CModuleMr3::DrawTimeLeft() {
         // before gRacePanel, the original after (the permuter's find).
         int *font = &gRaceFont3;
 
-        FontDraw((Font *)*font, gRacePanel->m_lapTime, w, x, 0);
+        ((Font *)*font)->Draw(gRacePanel->m_lapTime, w, x, 0);
       }
     }
   }

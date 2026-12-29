@@ -130,17 +130,17 @@ static inline void VecCopy56(Vector3 *d, Vector3 *s) {
 }
 
 /* key's index in the list, or -1. */
-int KeyTableFind(KeyTable *l, int key) {
+int KeyTable::Find(int key) {
   int r = -1;
   int i;
 
-  if (l->m_keys) {
+  if (m_keys) {
     i = 0;
     while (r == -1) {
-      if (i >= l->m_count) {
+      if (i >= m_count) {
         break;
       }
-      if (l->m_keys[i] == key) {
+      if (m_keys[i] == key) {
         r = i;
       }
       i++;
@@ -150,17 +150,17 @@ int KeyTableFind(KeyTable *l, int key) {
 }
 
 /* The list's first empty place, or -1. */
-int KeyTableFirstFree(KeyTable *l) {
+int KeyTable::FirstFree() {
   int r = -1;
   int i;
 
-  if (l->m_keys) {
+  if (m_keys) {
     i = 0;
     while (r == -1) {
-      if (i >= l->m_count) {
+      if (i >= m_count) {
         break;
       }
-      if (!l->m_keys[i]) {
+      if (!m_keys[i]) {
         r = i;
       }
       i++;
@@ -169,7 +169,7 @@ int KeyTableFirstFree(KeyTable *l) {
   return r;
 }
 
-int KeyTableKey(KeyTable *l, int i) { return l->m_keys[i]; }
+int KeyTable::Key(int i) { return m_keys[i]; }
 
 /* The value at (x, y): a binary search of x's spans for y. */
 int KernTableGet(KernTable *m, short x, short y) {

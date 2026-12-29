@@ -196,7 +196,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
   int saved = gDisplay->m_screens.m_cur;
 
   if (gFontTable) {
-    u8 *font = (u8 *)KeyTableKey(gFontTable, ((u32)prim[0] >> 8) & 7);
+    u8 *font = (u8 *)gFontTable->Key(((u32)prim[0] >> 8) & 7);
 
     if (font) {
       u8 *c = (u8 *)&page;
@@ -239,19 +239,19 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
             switch (((u32)prim[0] >> 25) & 0xF) {
             case 0:
             case 2:
-              FontDrawText((Font *)font, (char *)text, x, y);
+              ((Font *)font)->DrawText((char *)text, x, y);
               break;
             case 1:
-              FontDrawText((Font *)font, (char *)text, x, y);
+              ((Font *)font)->DrawText((char *)text, x, y);
               if (gFontColour) {
                 gFontColour = 0;
                 FontSetColour();
               }
-              FontDrawText((Font *)font, (char *)text, x + font[0] / 9,
-                           y + font[0] / 10);
+              ((Font *)font)
+                  ->DrawText((char *)text, x + font[0] / 9, y + font[0] / 10);
               break;
             case 3: {
-              int r = FontDrawText((Font *)font, (char *)text, x, y);
+              int r = ((Font *)font)->DrawText((char *)text, x, y);
               int x0 = x - 2;
               int y0 = y + 1;
               int w = r & 0xFFFF;
@@ -303,7 +303,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
             }
             case 5:
               if (gBlinkTime > 1000) {
-                FontDrawText((Font *)font, (char *)text, x, y);
+                ((Font *)font)->DrawText((char *)text, x, y);
                 if (gBlinkTime > 2000) {
                   gBlinkTime = 0;
                 }
@@ -341,8 +341,8 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
               n = -1;
             }
             k = ((u8 *)prim)[0x11];
-            FontDrawEditing((Font *)font, (char *)text, x, y, n,
-                            (s8 *)prim + 0x12, &k);
+            ((Font *)font)
+                ->DrawEditing((char *)text, x, y, n, (s8 *)prim + 0x12, &k);
             ((u8 *)prim)[0x11] = k;
           }
         }
@@ -835,7 +835,7 @@ void Dashboard::Draw(int wide) {
     /* the font through a pointer: the original reads it there */
     int *font = &gRaceFont0;
 
-    FontDraw((Font *)*font, buf, m_x + x - 2, m_y + y - 11, (short *)h);
+    ((Font *)*font)->Draw(buf, m_x + x - 2, m_y + y - 11, (short *)h);
   }
   if (wide) {
     DrawSprite(0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);

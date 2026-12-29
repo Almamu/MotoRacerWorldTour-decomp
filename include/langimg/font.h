@@ -9,7 +9,6 @@
 // and alignment set in globals before drawing; and the small table of keys
 // and values the menus keep their fonts in (gFontTable).
 
-extern "C" {
 // A glyph: its corner in the texture page and its size
 struct FontGlyph {
   u8 m_u;
@@ -48,6 +47,16 @@ struct Font {
     FontGlyph m_glyphs[1]; // after the pairs or the table, if any
     FontPair m_pairList[1];
   };
+
+  void SetKerning(u16 table, u16 scale);
+  int KernPair(u8 a, u8 b);
+  int LineWidthKerned(char *s);
+  int TextSizeKerned(char *s, u32 *size, short *first);
+  int DrawKerned(char *s, int x, int y);
+  void Draw(char *s, int x, int y, short *r);
+  int TextWidth(char *s);
+  int DrawEditing(char *s, int x, int y, int n, s8 *a, int *b);
+  int DrawText(char *s, int x, int y);
 };
 
 // A kerning table of the language's file (root 8: MR3, CENTURGI, CENTURYG): by
@@ -67,17 +76,29 @@ struct KernTables {
   int m_count;
 };
 
-// A table of keys (0 for none) and their values
+// A table of keys (0 for none) and their values (KeyTable a placeholder name)
 struct KeyTable {
   int *m_keys;
   int *m_values;
   int m_count;
+
+  KeyTable();
+  ~KeyTable(); // Free
+  void Free();
+  void Alloc(int n);
+  int Add(int key, int value);
+  void RemoveAt(int i);
+  int Find(int key);
+  int FirstFree();
+  int Key(int i);
 };
+
+extern "C" {
 
 // Set before a text is drawn: gFontFlags' low four bits align each line of a
 // text (0 left, 1 centred, 2 right on the widest), 0x10 and 0x20 put x at the
 // middle or the right, 0x100 and 0x200 y at the middle or the bottom, 0x8000
-// makes FontDrawEditing's character blink, and 0xF000 picks FontDrawText's
+// makes Font::DrawEditing's character blink, and 0xF000 picks Font::DrawText's
 // drawer. gFontMode's bits 0-1 are the semi-transparency's rate; FontSetColour
 // makes gFontPrimColour from gFontColour (bit 3; with bit 2 semi-transparent)
 // or gFontGrey (bit 2 semi-transparent, else bits 0-1: grey, or only red, green
@@ -101,36 +122,17 @@ extern KernTables *gKernTables;
 // A text built to be drawn (0x100 bytes, chunk_71b's; chunks 9-57), declared a
 // char: small, its address one la
 extern char gTextBuf;
-// Where FontDrawKerned's last text went, and its size
+// Where Font::DrawKerned's last text went, and its size
 extern short gFontBoxX;
 extern short gFontBoxY;
 extern short gFontBoxW;
 extern short gFontBoxH;
 
-void FontSetKerning(Font *f, u16 table, u16 scale);
-int FontKernPair(Font *f, u8 a, u8 b);
-int FontLineWidthKerned(Font *f, char *s);
-int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first);
-int FontDrawKerned(Font *f, char *s, int x, int y);
-void FontDraw(Font *f, char *s, int x, int y, short *r);
-int FontTextWidth(Font *f, char *s);
 int FontToSymbol(s8 c);
 int FontFromSymbol(s8 c);
 void FontBlinkUpdate(void);
-int FontDrawEditing(Font *f, char *s, int x, int y, int n, s8 *a, int *b);
-int FontDrawText(Font *f, char *s, int x, int y);
 void FontSetColour(void);
 int KernTableGet(KernTable *t, short a, short b);
-
-KeyTable *KeyTableInit(KeyTable *t);
-void KeyTableDelete(KeyTable *t, int flags);
-void KeyTableFree(KeyTable *t);
-void KeyTableAlloc(KeyTable *t, int n);
-int KeyTableAdd(KeyTable *t, int key, int value);
-void KeyTableRemoveAt(KeyTable *t, int i);
-int KeyTableFind(KeyTable *t, int key);
-int KeyTableFirstFree(KeyTable *t);
-int KeyTableKey(KeyTable *t, int i);
 }
 
 #endif

@@ -137,7 +137,7 @@ globals `D_800C676C` and `D_800CB374`.
 ## Group 2, wave 2
 
 `CModuleMr3::DrawTimeLeft` matches. The last call's font is read through a pointer,
-`int *font = &gRaceFont3; FontDraw(*font, ...)`: through the plain
+`int *font = &gRaceFont3; Font::Draw(*font, ...)`: through the plain
 global GCC scheduled its load before `gRacePanel`'s, the original after.
 The permuter found it (`volatile` gives the same order, but is not what
 the source would say).

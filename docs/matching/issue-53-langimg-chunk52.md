@@ -484,7 +484,7 @@ the camera into `$s0`.
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`Display::DrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (FontDrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
+`Display::DrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (Font::DrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
 
 ## Group D9b
 

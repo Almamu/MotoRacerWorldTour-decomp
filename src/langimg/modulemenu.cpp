@@ -140,18 +140,18 @@ void CModuleMenu::Load(int f) {
     Scene *st;
 
     CModuleMenu::SetupScene();
-    FontSetKerning((Font *)gVrmTable[48],
-                   (u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
-                   0x15E);
+    ((Font *)gVrmTable[48])
+        ->SetKerning((u16)NameListFind((NameList *)gKernTables, "CENTURGI"),
+                     0x15E);
     v = (u16)NameListFind((NameList *)gKernTables, "CENTURYG");
-    FontSetKerning((Font *)gVrmTable[47], v, 1000);
-    FontSetKerning((Font *)gVrmTable[49], v, 1000);
-    gFontTable = KeyTableInit((KeyTable *)__builtin_new(0xC));
-    KeyTableAlloc(gFontTable, 4);
-    KeyTableAdd(gFontTable, (int)gVrmTable[48], 0);
-    KeyTableAdd(gFontTable, (int)gVrmTable[47], 0);
-    KeyTableAdd(gFontTable, (int)gVrmTable[49], 0);
-    KeyTableAdd(gFontTable, (int)gVrmTable[50], 0);
+    ((Font *)gVrmTable[47])->SetKerning(v, 1000);
+    ((Font *)gVrmTable[49])->SetKerning(v, 1000);
+    gFontTable = new KeyTable;
+    gFontTable->Alloc(4);
+    gFontTable->Add((int)gVrmTable[48], 0);
+    gFontTable->Add((int)gVrmTable[47], 0);
+    gFontTable->Add((int)gVrmTable[49], 0);
+    gFontTable->Add((int)gVrmTable[50], 0);
     m_scene->m_colourCount = 6;
     st = m_scene;
     st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
@@ -641,7 +641,7 @@ void CModuleMenu::Destroy() {
     m_camera = 0;
   }
   if (gFontTable) {
-    KeyTableDelete(gFontTable, 3);
+    delete gFontTable;
     gFontTable = 0;
   }
   if ((a = m_scene)) {

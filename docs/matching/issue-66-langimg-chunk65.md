@@ -631,7 +631,7 @@ temporaries' widened range in local alloc, so they skip `$a0` and take
 `$a2`/`$a1`. The entry itself must be allocated before them to take
 `$v1`: with the offset's copy to `$a0` between the entry's add and the
 asm (a dying copy read after the asm by `KEEP_LIVE`, as in
-`FontDrawKerned`) the entry's life is one insn longer, its priority
+`Font::DrawKerned`) the entry's life is one insn longer, its priority
 below the temporaries', and it took `$a2`.
 
 - `register int z4 asm("$4") = z * 4;` before the entry, the entry

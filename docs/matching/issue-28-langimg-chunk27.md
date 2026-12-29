@@ -683,7 +683,7 @@ first), and in each `Lang27` fallback the name's address set after
 `gDefaultLanguage`'s `lui`/`lw`: the original sets it first, reorg copies it
 into the `bne`'s slot and branches past it. Tried there: the fallback
 pinned to `$a2` or read through a volatile cast, the name through a
-local (plain or pinned to `$a0`): no change or worse (12). FontDraw's
+local (plain or pinned to `$a0`): no change or worse (12). Font::Draw's
 rotation (chunk_55) takes pins too, but every pinned variable changes
 the scheduling around it: four pins gave 20 to 15 aligned there, not
 committed.

@@ -84,7 +84,7 @@ globals.
 
 - `Scene::DrawButtons` (357 instructions, the scene's labels by mode: the
   image picked by 0x178, the texts through chunk_58's `TextsGet`
-  and `FontDrawText`, then a highlight box as a GPU packet and a draw
+  and `Font::DrawText`, then a highlight box as a GPU packet and a draw
   mode) is written and parked, 35 off. The text id read either from the
   view's word or the scene is two calls, one per arm (merged by GCC as in
   the original); the element's state is read through `e->m_28` at each

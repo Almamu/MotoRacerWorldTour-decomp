@@ -12,7 +12,7 @@ struct UInt55 {
 
 // ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the
 // links' 3 bytes). A plain block, not a do { } while (0): GCC weighs a do's
-// references as a loop's, which put FontDrawEditing's last link's temporaries
+// references as a loop's, which put Font::DrawEditing's last link's temporaries
 // in the registers before the original's
 #define ADD_PRIM55(ot, p)                                                      \
   {                                                                            \
@@ -23,19 +23,19 @@ struct UInt55 {
         : "r"(ot), "r"(p));                                                    \
   }
 
-void FontSetKerning(Font *p, u16 a, u16 b) {
-  if (p) {
-    p->m_kern = a;
-    p->m_kernScale = b;
+void Font::SetKerning(u16 a, u16 b) {
+  if (this) {
+    m_kern = a;
+    m_kernScale = b;
   }
 }
 
 /* The value of the pair (a, b), or 0. */
-int FontKernPair(Font *f, u8 a, u8 b) {
+int Font::KernPair(u8 a, u8 b) {
   int i;
-  FontPair *e = f->m_pairList;
+  FontPair *e = m_pairList;
 
-  for (i = 0; i < f->m_pairs; i++) {
+  for (i = 0; i < m_pairs; i++) {
     if (e[i].m_first == a && e[i].m_second == b) {
       return e[i].m_kern;
     }
@@ -46,9 +46,9 @@ int FontKernPair(Font *f, u8 a, u8 b) {
 /* A string's width with its kerning, up to the end of its line. */
 // Walked through a copy of the string, so the string isn't kept in $a1 and the
 // previous character takes $a3, as the original; the space's glyph width read
-// from the font as a byte, and the glyph's spacing as in FontTextSizeKerned
+// from the font as a byte, and the glyph's spacing as in Font::TextSizeKerned
 // (see there).
-int FontLineWidthKerned(Font *f, char *s) {
+int Font::LineWidthKerned(char *s) {
   u8 prev = 0;
   int w = 0;
   int c;
@@ -59,50 +59,50 @@ int FontLineWidthKerned(Font *f, char *s) {
     case '\n':
       return w;
     case '\t':
-      w += f->m_space * 2;
+      w += m_space * 2;
       break;
     case ' ':
-      if (f->m_first <= ' ') {
-        u8 g = ((u8 *)f)[(c - f->m_first) * 4 + 0x1A];
+      if (m_first <= ' ') {
+        u8 g = ((u8 *)this)[(c - m_first) * 4 + 0x1A];
 
-        w += g + (gFontSpacing == -1 ? f->m_spacing : gFontSpacing);
+        w += g + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
       } else {
-        w += f->m_space;
+        w += m_space;
       }
       break;
     default: {
-      u8 i = c - f->m_first;
+      u8 i = c - m_first;
 
-      if (i < f->m_count) {
+      if (i < m_count) {
         FontGlyph *g;
 
-        if (f->m_pairs) {
-          if (f->m_kern) {
-            int base = ((f->m_count * f->m_count) & ~3) + 4;
+        if (m_pairs) {
+          if (m_kern) {
+            int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              s8 *kt = (s8 *)f->m_glyphs;
+              s8 *kt = (s8 *)m_glyphs;
 
-              w += kt[prev - f->m_first + f->m_count * i];
+              w += kt[prev - m_first + m_count * i];
             }
-            g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
+            g = (FontGlyph *)((u8 *)&m_glyphs[i] + base);
           } else {
             if (prev) {
-              w += FontKernPair(f, prev, c);
+              w += KernPair(prev, c);
             }
-            g = &f->m_glyphs[i] + f->m_pairs;
+            g = &m_glyphs[i] + m_pairs;
           }
         } else {
-          if (f->m_kernScale != 0xFFFF && prev) {
-            int k = KernTableGet(gKernTables->m_tables[f->m_kern], prev, c);
+          if (m_kernScale != 0xFFFF && prev) {
+            int k = KernTableGet(gKernTables->m_tables[m_kern], prev, c);
 
             if (k) {
-              w += (short)(k * f->m_height) / f->m_kernScale;
+              w += (short)(k * m_height) / m_kernScale;
             }
           }
-          g = &f->m_glyphs[i];
+          g = &m_glyphs[i];
         }
-        w += g->m_width + (!(gFontSpacing != -1) ? f->m_spacing : gFontSpacing);
+        w += g->m_width + (!(gFontSpacing != -1) ? m_spacing : gFontSpacing);
       }
       prev = c;
     }
@@ -119,7 +119,7 @@ int FontLineWidthKerned(Font *f, char *s) {
 // other way round (or `==`), the branch's slot stays empty and the arm after it
 // ends in a jump; this way reorg fills the slot from the other arm, as the
 // original does.
-int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
+int Font::TextSizeKerned(char *s, u32 *size, short *first) {
   u8 prev = 0;
   u16 w = 0;
   u16 h = 0;
@@ -133,7 +133,7 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
   while ((c = *p++) != 0) {
     switch (c) {
     case '\n':
-      h += f->m_height + (s8)f->m_lineGap;
+      h += m_height + (s8)m_lineGap;
       if (first && !*first) {
         *first = w;
       }
@@ -143,56 +143,56 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
       w = 0;
       break;
     case '\t':
-      w += f->m_space * 2;
+      w += m_space * 2;
       break;
     case ' ':
-      if (f->m_first <= ' ') {
-        int g = ((u8 *)f)[(c - f->m_first) * 4 + 0x1A];
+      if (m_first <= ' ') {
+        int g = ((u8 *)this)[(c - m_first) * 4 + 0x1A];
 
-        w += g + (gFontSpacing == -1 ? f->m_spacing : gFontSpacing);
+        w += g + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
       } else {
-        w += f->m_space;
+        w += m_space;
       }
       break;
     default: {
-      u8 i = c - f->m_first;
+      u8 i = c - m_first;
 
-      if (i < f->m_count) {
+      if (i < m_count) {
         FontGlyph *g;
 
-        if (f->m_pairs) {
-          if (f->m_kern) {
-            int base = ((f->m_count * f->m_count) & ~3) + 4;
+        if (m_pairs) {
+          if (m_kern) {
+            int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              s8 *kt = (s8 *)f->m_glyphs;
+              s8 *kt = (s8 *)m_glyphs;
 
-              w += kt[prev - f->m_first + f->m_count * i];
+              w += kt[prev - m_first + m_count * i];
             }
-            g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
+            g = (FontGlyph *)((u8 *)&m_glyphs[i] + base);
           } else {
             if (prev) {
-              w += FontKernPair(f, prev, c);
+              w += KernPair(prev, c);
             }
-            g = &f->m_glyphs[i] + f->m_pairs;
+            g = &m_glyphs[i] + m_pairs;
           }
         } else {
-          if (f->m_kernScale != 0xFFFF && prev) {
-            int k = KernTableGet(gKernTables->m_tables[f->m_kern], prev, c);
+          if (m_kernScale != 0xFFFF && prev) {
+            int k = KernTableGet(gKernTables->m_tables[m_kern], prev, c);
 
             if (k) {
-              w += (short)(k * f->m_height) / f->m_kernScale;
+              w += (short)(k * m_height) / m_kernScale;
             }
           }
-          g = &f->m_glyphs[i];
+          g = &m_glyphs[i];
         }
-        w += g->m_width + (!(gFontSpacing != -1) ? f->m_spacing : gFontSpacing);
+        w += g->m_width + (!(gFontSpacing != -1) ? m_spacing : gFontSpacing);
       }
       prev = c;
     }
     }
   }
-  h += f->m_height;
+  h += m_height;
   if (first && !*first) {
     *first = w;
   }
@@ -224,8 +224,8 @@ int FontTextSizeKerned(Font *f, char *s, u32 *size, short *first) {
 // word's pseudo dies in the copy, so local alloc gives it $v0 and the copy is
 // deleted; pinning the word itself to $v0 changes sched1's order and the
 // constants' registers.
-int FontDrawKerned(Font *font, char *t, int x, int y) {
-  Font *f = font;
+int Font::DrawKerned(char *t, int x, int y) {
+  Font *f = this;
   u8 *s;
   int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
   int sp, col, cx;
@@ -252,7 +252,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
     cx = x;
     cy = y;
   } else {
-    FontTextSizeKerned(f, (char *)s, &size, &first);
+    f->TextSizeKerned((char *)s, &size, &first);
     cy = y;
     w = size >> 16;
     h = size & 0xFFFF;
@@ -308,10 +308,10 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
         cx = x;
         break;
       case 1:
-        cx = x + ((w >> 1) - (FontLineWidthKerned(f, (char *)s) >> 1));
+        cx = x + ((w >> 1) - (f->LineWidthKerned((char *)s) >> 1));
         break;
       case 2:
-        cx = x + (w - FontLineWidthKerned(f, (char *)s));
+        cx = x + (w - f->LineWidthKerned((char *)s));
         break;
       }
       switch (flags & 0xF0) {
@@ -369,7 +369,7 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
           g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
         } else {
           if (prev) {
-            cx += FontKernPair(f, prev, c);
+            cx += f->KernPair(prev, c);
           }
           g = &f->m_glyphs[i] + f->m_pairs;
         }
@@ -461,16 +461,16 @@ int FontDrawKerned(Font *font, char *t, int x, int y) {
 // the icon's corner bytes read into locals first; the spacing as two loads,
 // then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
 // height's word last (they are spilled in the original's slots).
-void FontDraw(Font *f, char *text, int x, int y, short *r) {
+void Font::Draw(char *text, int x, int y, short *r) {
   u8 *str = (u8 *)text;
   int h;
   int x0;
   u8 *s;
 
-  if (!f) {
+  if (!this) {
     return;
   }
-  h = f->m_height;
+  h = m_height;
   s = str;
   if (s) {
     int flags = gFontFlags;
@@ -483,7 +483,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
     int fs;
 
     if (flags & 0x30) {
-      int w = FontTextWidth(f, (char *)s);
+      int w = TextWidth((char *)s);
 
       if (flags & 0x10) {
         w >>= 1;
@@ -496,16 +496,16 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
       y -= d;
     }
     x0 = x;
-    first = f->m_first;
-    last = first + f->m_count - 1;
-    gl = f->m_glyphs;
+    first = m_first;
+    last = first + m_count - 1;
+    gl = m_glyphs;
     col = gFontPrimColour;
-    hy = f->m_height << 16;
-    space = f->m_space;
+    hy = m_height << 16;
+    space = m_space;
     e = gFontSpacing;
-    fs = f->m_spacing;
+    fs = m_spacing;
     ys = y << 16;
-    pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
+    pal = (gFontPalette != -1 ? gFontPalette : m_palette) << 16;
     col |= 0x64000000;
     sp = fs;
     if (e != -1) {
@@ -566,7 +566,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
           w = r0 - l0 + 1;
           mh = b0 - t0 + 1;
           p[4] = (w & 0xFFFF) | mh << 16;
-          p[2] = (x & 0xFFFF) | (ys + ((f->m_height - mh) >> 1 << 16));
+          p[2] = (x & 0xFFFF) | (ys + ((m_height - mh) >> 1 << 16));
           ADD_PRIM55(ot, p);
           p += 5;
           x += w + 1;
@@ -592,7 +592,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
     }
     {
       u32 md = (gFontMode & 3) << 5;
-      u32 tp = f->m_tpage & 0x19F;
+      u32 tp = m_tpage & 0x19F;
 
       p[1] = (tp | md) | 0xE1000200;
     }
@@ -618,7 +618,7 @@ void FontDraw(Font *f, char *text, int x, int y, short *r) {
  * skips $a1, which the parameter prefers. The loop isn't one to GCC in the
  * original (no constant hoisted, the test at the bottom): a goto gives that
  * shape. */
-int FontTextWidth(Font *f, char *str) {
+int Font::TextWidth(char *str) {
   u8 *s = (u8 *)str;
   int w;
   int c;
@@ -636,11 +636,11 @@ int FontTextWidth(Font *f, char *str) {
     return 0;
   }
   w = 0;
-  space = f->m_space;
-  first = f->m_first;
-  last = first + f->m_count - 1;
-  gl = f->m_glyphs;
-  sp = f->m_spacing;
+  space = m_space;
+  first = m_first;
+  last = first + m_count - 1;
+  gl = m_glyphs;
+  sp = m_spacing;
   if (gFontSpacing != -1) {
     sp = gFontSpacing;
   }
@@ -803,7 +803,7 @@ static inline void SetCol55(u32 *p) {
  * *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is
  * set. *b = n. */
-int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
+int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
   int grey;
   short cy;
   int wd;
@@ -815,8 +815,8 @@ int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
   int c;
   FontGlyph *g;
 
-  pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
-  g = &f->m_glyphs['W' - f->m_first];
+  pal = (gFontPalette != -1 ? gFontPalette : m_palette) << 16;
+  g = &m_glyphs['W' - m_first];
   wd = g->m_width;
   s = (u8 *)t;
 
@@ -831,7 +831,7 @@ int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
     cx = x;
     cy = y;
     flags = gFontFlags;
-    h = f->m_height;
+    h = m_height;
     if (flags & 0x30) {
       int d = w;
 
@@ -867,75 +867,75 @@ int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
     case '\n':
       break;
     case ' ':
-      if (f->m_first <= ' ') {
+      if (m_first <= ' ') {
         u32 *p = (u32 *)gPacketNext;
 
-        g = &f->m_glyphs[c - f->m_first];
+        g = &m_glyphs[c - m_first];
 
         p[0] = 0x04000000;
         SetCol55(p);
         p[3] = *(u16 *)g | pal;
-        p[4] = g->m_width | f->m_height << 16;
+        p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
         ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
-        cx += f->m_spacing + wd;
+        cx += m_spacing + wd;
       } else {
         i++;
-        cx += f->m_space;
+        cx += m_space;
       }
       break;
     default: {
-      u8 k = c - f->m_first;
+      u8 k = c - m_first;
 
-      if (k < f->m_count) {
+      if (k < m_count) {
         u32 *p;
 
-        if (f->m_pairs) {
-          if (f->m_kern) {
-            int base = ((f->m_count * f->m_count) & ~3) + 4;
+        if (m_pairs) {
+          if (m_kern) {
+            int base = ((m_count * m_count) & ~3) + 4;
 
             if (prev) {
-              u8 *kt = (u8 *)f->m_glyphs;
+              u8 *kt = (u8 *)m_glyphs;
 
-              cx += (s8)kt[prev - f->m_first + f->m_count * k];
+              cx += (s8)kt[prev - m_first + m_count * k];
             }
-            g = (FontGlyph *)((u8 *)&f->m_glyphs[k] + base);
+            g = (FontGlyph *)((u8 *)&m_glyphs[k] + base);
           } else {
             if (prev) {
-              cx += FontKernPair(f, prev, c);
+              cx += KernPair(prev, c);
             }
-            g = &f->m_glyphs[k] + f->m_pairs;
+            g = &m_glyphs[k] + m_pairs;
           }
         } else {
-          g = &f->m_glyphs[k];
+          g = &m_glyphs[k];
         }
         p = (u32 *)gPacketNext;
         p[0] = 0x04000000;
         SetCol55(p);
         p[3] = *(u16 *)g | pal;
-        p[4] = g->m_width | f->m_height << 16;
+        p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
         ADD_PRIM55(gOt + OT_Z55(1), gPacketNext);
         i++;
         gPacketNext += 5 * 4;
-        cx += f->m_spacing + wd;
+        cx += m_spacing + wd;
       }
       prev = c;
     }
     }
     gFontGrey = grey;
   }
-  f->m_tpage &= ~0x60;
-  f->m_tpage |= (gFontMode & 3) << 5;
+  m_tpage &= ~0x60;
+  m_tpage |= (gFontMode & 3) << 5;
   {
     u32 *p = (u32 *)gPacketNext;
     int len;
     int z;
 
     p[0] = 0x01000000;
-    p[1] = (f->m_tpage & 0x1FF) | 0xE1000200;
+    p[1] = (m_tpage & 0x1FF) | 0xE1000200;
     len = gOtBuffer->m_len;
     z = 1;
     if (!(len > z)) {
@@ -951,8 +951,8 @@ int FontDrawEditing(Font *f, char *t, int x, int y, int n, s8 *a, int *b) {
 // The compare tree (0x1000 first, then below 0x1001, then 0) comes with the
 // switch on an unsigned value and a third empty case, which keeps GCC from
 // dropping the empty case 0x1000; the four arguments are passed through to
-// FontDrawKerned
-int FontDrawText(Font *font, char *t, int x, int y) {
+// Font::DrawKerned
+int Font::DrawText(char *t, int x, int y) {
   int r;
 
   gFontBoxW = 0;
@@ -962,7 +962,7 @@ int FontDrawText(Font *font, char *t, int x, int y) {
   r = 0;
   switch ((u32)(gFontFlags & 0xF000)) {
   case 0:
-    r = FontDrawKerned(font, t, x, y);
+    r = DrawKerned(t, x, y);
     break;
   case 0x1000:
     break;
@@ -1014,62 +1014,56 @@ void FontSetColour(void) {
   gFontPrimColour = c;
 }
 
-KeyTable *KeyTableInit(KeyTable *m) {
-  m->m_keys = 0;
-  m->m_count = 0;
-  return m;
+KeyTable::KeyTable() {
+  m_keys = 0;
+  m_count = 0;
 }
 
-void KeyTableDelete(KeyTable *m, int f) {
-  KeyTableFree(m);
-  if (f & 1) {
-    operator delete(m);
-  }
-}
+KeyTable::~KeyTable() { this->Free(); }
 
-void KeyTableFree(KeyTable *m) {
+void KeyTable::Free() {
   int i;
 
-  for (i = 0; i < m->m_count; i++) {
-    KeyTableRemoveAt(m, i);
+  for (i = 0; i < m_count; i++) {
+    RemoveAt(i);
   }
-  if (m->m_keys) {
-    delete[] m->m_keys;
-    m->m_keys = 0;
+  if (m_keys) {
+    delete[] m_keys;
+    m_keys = 0;
   }
-  if (m->m_values) {
-    delete[] m->m_values;
-    m->m_values = 0;
+  if (m_values) {
+    delete[] m_values;
+    m_values = 0;
   }
-  m->m_count = 0;
+  m_count = 0;
 }
 
-void KeyTableAlloc(KeyTable *m, int n) {
+void KeyTable::Alloc(int n) {
   if (n > 0) {
-    m->m_keys = new int[n];
-    m->m_values = new int[n];
-    if (m->m_keys) {
-      memset(m->m_keys, 0, n * 4);
-      m->m_count = n;
+    m_keys = new int[n];
+    m_values = new int[n];
+    if (m_keys) {
+      memset(m_keys, 0, n * 4);
+      m_count = n;
     }
   }
 }
 
-int KeyTableAdd(KeyTable *m, int k, int v) {
+int KeyTable::Add(int k, int v) {
   int i;
 
-  KeyTableFind(m, k);
-  i = KeyTableFirstFree(m);
+  Find(k);
+  i = FirstFree();
   if (i != -1) {
-    m->m_keys[i] = k;
-    m->m_values[i] = v;
+    m_keys[i] = k;
+    m_values[i] = v;
   }
   return i;
 }
 
-void KeyTableRemoveAt(KeyTable *m, int i) {
-  if (i >= 0 && i < m->m_count) {
-    m->m_keys[i] = 0;
+void KeyTable::RemoveAt(int i) {
+  if (i >= 0 && i < m_count) {
+    m_keys[i] = 0;
   }
 }
 
