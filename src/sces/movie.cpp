@@ -107,7 +107,7 @@ int MoviePlay(int id, void *movies, int unused, int keepScreen) {
   gMovieSkipped = 0;
   gMovieId = id;
   gMovieTable = (MovieEntry *)movies;
-  gMovieRing = (u_long *)BootMalloc(0x10000);
+  gMovieRing = (u_long *)malloc(0x10000);
   if (gMovieRing == 0) {
     printf("No Memory to play movie %s \n", gMovieTable[id].name);
     return -1;
