@@ -398,7 +398,12 @@ What stays free functions, each with its reason in its header (#1471):
 the math library on `Vector3`, `Quaternion` and the SDK's `MATRIX` and
 `SVECTOR` (vecmath.h); functions taken by address into tables (the script's
 and the menu pages' handlers bound by name, the face drawers of
-`gModelDrawByKind`, the scene's key handlers); functions over an array or a
+`gModelDrawByKind`, the scene's key handlers): the tables hold plain function
+pointers called with their context first (a `ScriptFn`'s `m_ctx`, the
+`Scene` a page's hooks and callbacks get, a key handler's `ScenePlayer`), not
+pointers to members, and nothing ties them to a class, so they stay plain
+functions with the tables' own types (`ScriptFn::m_fn`, `SceneHook`,
+`SceneAction`, `SceneCallback`, `SceneKeyFn`); functions over an array or a
 global rather than one object (`HudTextFirstUnused`, the angle cache,
 `SceneSoundsSetup`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
@@ -629,7 +634,11 @@ header (the older chunks still have many, each with its comment):
 | chunk_24 | `CModuleKeepStartI` | module.h's `CModuleKeepStart` (CModuleKeep's entry 3) declared returning `int`: with `void`, `CModuleGameMenuStart`'s first loads take other registers |
 | chunk_24 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
 | chunk_34 | `Mr3ShowFinish34` | mr3.h's `Mr3ShowFinish` declared with a third argument, the entry's index, which chunk_34's calls pass in `$a2` |
-| chunk_20, chunk_19 | `PAGE_WORD_2C` (scene.h) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
+| chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
+| uilist.cpp | `gFaceTexturesTab` | the faces' texture table, defined under a second name: `BackdropFace::SetTexturePage` reads it through `extern int gFaceTextures;` (small, one `la`). As the array's own name (read as `gFaceTextures[v]`, by bytes, through a pointer; defined before or after the method; declared `[]` or `[14]`) `v` takes `$a0` and the table's `lui` comes first |
+| menupages.cpp, cardpages.cpp, scenesound.cpp | `gCheatSeqs_def`, `gCardTaskName_def`, `gDefaultLanguage_def`, `gSfxVolumes_def` | tables defined under a second name, read by the file (or bikesound.cpp) through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files) |
+| scene.cpp | `gSceneKeyTaken_22` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
+| memcard_requests.cpp | `D_800B7BFC_r` | `"%d %d\n"` read through an unsized second name: read as its own 8-byte array, GCC addresses it from `.rodata` and `CardUpdate`'s literals after it move 8 bytes on |
 | chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunner::RunMessages`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
@@ -652,7 +661,8 @@ header (the older chunks still have many, each with its comment):
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
-| chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
+| chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la`; the file defines them, so they can't be declared small under their own names |
+| scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
