@@ -47,17 +47,17 @@ static inline u_long *OtAt52(u_long *ot, int z) { return ot + z; }
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
-static inline void Comp52(MATRIX *c, MATRIX *m, MATRIX *s) {
+static inline void Comp52(Matrix *c, Matrix *m, Matrix *s) {
   VecRotate(c, (Vector3 *)m->t, (Vector3 *)s->t);
-  VecAdd((Vector3 *)s->t, (Vector3 *)c->t);
+  *((Vector3 *)s->t) += *((Vector3 *)c->t);
   MatMulGte(m, s);
 }
 
 /* The GTE's matrix: the camera's, or m's through it; the translation scaled
  * (1.0 is 0x100000). */
-void GteSetViewMatrix(MATRIX *m, int scale) {
-  MATRIX t;
-  MATRIX *s;
+void GteSetViewMatrix(Matrix *m, int scale) {
+  Matrix t;
+  Matrix *s;
   int x;
   int y;
   int z;
@@ -158,7 +158,7 @@ static inline int Cos52(int a) { return rcossin_tbl[a][0]; }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's
 // Camera::SetView)
-static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
+static inline void ScaleRow52(Matrix *m, CameraLens *l) {
   m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
   m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
   m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
@@ -178,16 +178,16 @@ static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position,
  * turned by where it lands on the screen, as bright as m faces the camera
  * (nothing when it faces away). */
-void ModelDrawSprite(int *model, MATRIX *m) {
+void ModelDrawSprite(int *model, Matrix *m) {
   Model *o = (Model *)model;
   int za, zb;
   Camera *c;
-  MATRIX *ci;
+  Matrix *ci;
   SVECTOR d;
   Vector3 n;
   Vector3 a;
   Vector3 b;
-  MATRIX r;
+  Matrix r;
   u8 col[4];
   int k;
 
@@ -199,7 +199,7 @@ void ModelDrawSprite(int *model, MATRIX *m) {
   n.vx = d.vx;
   n.vy = d.vy;
   n.vz = d.vz;
-  ci = (MATRIX *)&c->m_inverse;
+  ci = (Matrix *)&c->m_inverse;
   VecNormalize(&n);
   {
     int x = m->m[0][2];
@@ -342,7 +342,7 @@ extern "C" {}
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad,
  * the groups the camera sees found, and each seen part's quad (POLY_FT4) drawn
  * at each of its positions, moved there with the GTE's translation. */
-void ModelDrawCopies(int *model, MATRIX *m) {
+void ModelDrawCopies(int *model, Matrix *m) {
   ModelMesh *h = (ModelMesh *)model[1];
   u_long *d;
   u_long *e = (u_long *)0x1F800000;
@@ -350,9 +350,9 @@ void ModelDrawCopies(int *model, MATRIX *m) {
   int n = h->m_faceCount;
   u_long *quads;
   Camera *c;
-  MATRIX r;
-  MATRIX *view;
-  MATRIX *rp;
+  Matrix r;
+  Matrix *view;
+  Matrix *rp;
   long t[3];
 
   do {
@@ -1124,7 +1124,7 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
 extern "C" {
-void ModelSetMatrix(MATRIX *e, int a);
+void ModelSetMatrix(Matrix *e, int a);
 void ModelDrawCells(Model *o);
 void ModelDrawFaces(Model *o);
 void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
@@ -1754,7 +1754,7 @@ void ModelDrawFaces(Model *o) {
 }
 
 // The scratchpad's matrix: the camera's view times a model's
-#define SCRATCH_MAT53 ((MATRIX *)0x1F8003E0)
+#define SCRATCH_MAT53 ((Matrix *)0x1F8003E0)
 
 // Matched in group 3ai by porting chunk_38's/chunk_64's eye-relative
 // translation (VecSub40, VecSub64): pointer locals to the two translations and
@@ -1773,9 +1773,9 @@ void ModelDrawFaces(Model *o) {
                    : "r"(p)                                                    \
                    : "$2", "$3")
 #define CTC53(r, c) __asm__("ctc2 $" #r ", $" #c)
-void ModelSetMatrix(MATRIX *e, int scale) {
+void ModelSetMatrix(Matrix *e, int scale) {
   Camera *c = gCamera;
-  MATRIX *sm = SCRATCH_MAT53;
+  Matrix *sm = SCRATCH_MAT53;
   Vector3 d;
   int x, y, z;
 
@@ -1819,7 +1819,7 @@ void ModelSetMatrix(MATRIX *e, int scale) {
   GTE_SET_TRANS(x, y, z);
 }
 
-void ModelDraw(int *model, MATRIX *e) {
+void ModelDraw(int *model, Matrix *e) {
   Model *o = (Model *)model;
   int sp;
 
@@ -1845,7 +1845,7 @@ void ModelDraw(int *model, MATRIX *e) {
   SetSp(sp);
 }
 
-void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d) {
+void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d) {
   int z3, z4, k, z;
 
   GTE_GET_ZSF(z3, z4);

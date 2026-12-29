@@ -10,6 +10,7 @@
 
 #include "common.h"
 #include "langimg/collision.h"
+#include "langimg/matrix.h"
 #include "langimg/mesh.h"
 #include "langimg/vector.h"
 #include "psyq.h"
@@ -18,7 +19,7 @@ extern "C" {
 
 // A shadow (0x74 bytes)
 struct Shadow {
-  MATRIX m_mat;     // where it is, turned to the heading
+  Matrix m_mat;     // where it is, turned to the heading
   CollPos m_coll;   // 0x20: where it is on the collision surface
   ModelMesh m_mesh; // 0x40: its points (SVECTORs) and quads (ShadowQuads)
   int m_visible[2]; // 0x6C: seen by each player's screen
@@ -29,7 +30,7 @@ struct Shadow {
   int Init(Vector3 *p, int n);
   void Free();
   void Place(Vector3 *p);
-  void Update(MATRIX *m, Vector3 *lo, Vector3 *hi);
+  void Update(Matrix *m, Vector3 *lo, Vector3 *hi);
   void FitGround();
   void Draw(int i);
 };

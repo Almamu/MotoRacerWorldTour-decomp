@@ -358,8 +358,8 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
     CanimAngleNear(&m_ang.vy, t.vy);
     CanimAngleNear(&m_ang.vz, t.vz);
     m_lastAng = m_ang;
-    VecCopyL(&a, p->m_pos);
-    VecCopyL(&b, k->m_pos);
+    a.Set(*p->m_pos);
+    b.Set(*k->m_pos);
     f = 0;
     if (e || VecNotEqual(&m_lastPos, &b)) {
       f = 1;
@@ -398,7 +398,7 @@ static inline void VecCopyO49(Vector3 *d, CanimMove *o, Vector3 *s) {
 }
 
 // The same into a matrix's translation.
-static inline void SetTransO49(MATRIX *m, CanimMove *o, Vector3 *v) {
+static inline void SetTransO49(Matrix *m, CanimMove *o, Vector3 *v) {
   int x = o->m_pos.vx;
   int y = v->vy;
   int z = v->vz;
@@ -417,7 +417,7 @@ int CanimMove::Update() {
   // &o->m_pos, pinned to the original's $s2: as a pseudo it outranks the object
   // for $s0
   register Vector3 *q asm("$18");
-  MATRIX m;
+  Matrix m;
   Vector3 was, now;
   Vector3 p0, p1;
   SVECTOR a0, a1;
@@ -449,8 +449,8 @@ int CanimMove::Update() {
         alone = 1;
         k = b;
       }
-      VecCopyL(&p0, n->m_pos);
-      VecCopyL(&p1, k->m_pos);
+      p0.Set(*n->m_pos);
+      p1.Set(*k->m_pos);
       if (!m_facePath) {
         a0 = *n->m_ang;
         a1 = *k->m_ang;
@@ -458,7 +458,7 @@ int CanimMove::Update() {
       if (m_duration <= 0 || alone) {
         m_moveBits.m_moved = 1;
         q = &m_pos;
-        VecCopyL(q, &p1);
+        q->Set(p1);
         m_turnBits.m_turned = 1;
         m_ang = a1;
         r = 1;
@@ -467,7 +467,7 @@ int CanimMove::Update() {
           m_progress = 0x10000;
         }
         q = &m_pos;
-        VecCopyL(&was, q);
+        was.Set(*q);
         r = 1;
         // The copy the original reads the new position through ($s1, set in the
         // curve test's delay slot)
@@ -535,7 +535,7 @@ static inline void Halve50(SVECTOR *v) {
 CanimKey *CanimMove::NewKey() { return new CanimMoveKey; }
 
 /* A matrix looking from a to b (or along the way it last moved). */
-void CanimMove::FacePath(MATRIX *out, Vector3 *a, Vector3 *b) {
+void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
   Vector3 z;
   Vector3 d;
   Vector3 *pz = &z;
@@ -546,16 +546,16 @@ void CanimMove::FacePath(MATRIX *out, Vector3 *a, Vector3 *b) {
   pz->vz = 0;
   VecSubTo(pd, b, a);
   if (VecEqual(pd, pz)) {
-    VecCopyL(&d, &m_dir);
+    d.Set(m_dir);
   }
   if (!VecEqual(pd, pz)) {
-    MATRIX m;
+    Matrix m;
 
     MatLookAt(&m, pz, pd);
     *out = m;
     m_moveFlags = (m_moveFlags & ~0xF00) | 0x100;
   }
-  VecCopyL(&m_dir, &d);
+  m_dir.Set(d);
 }
 
 // The angles' helpers, written as chunk_68's SVecAdd (each component read into
@@ -611,7 +611,7 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
     Vector3 q;
 
     d = m_lastPos;
-    VecSub(v, &d);
+    *v -= d;
     {
       int k = m_progress;
 
@@ -620,8 +620,8 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
       p.vz = MULSHIFT(k, v->vz, 16);
     }
     VecAddTo(&q, &m_lastPos, &p);
-    VecCopyL(&m_pos, &q);
-    VecAdd(v, &d);
+    m_pos.Set(q);
+    *v += d;
     m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
   }
   if (!m_facePath) {
@@ -663,16 +663,16 @@ void CanimMove::Tangents() {
   Vector3 p3;
   Vector3 t;
 
-  VecCopyL(&p0, ((CanimMoveKey *)a->m_prev)->m_pos);
-  VecCopyL(&p1, a->m_pos);
-  VecCopyL(&p2, b->m_pos);
-  VecCopyL(&p3, c->m_pos);
+  p0.Set(*(((CanimMoveKey *)a->m_prev)->m_pos));
+  p1.Set(*a->m_pos);
+  p2.Set(*b->m_pos);
+  p3.Set(*c->m_pos);
   VecSubTo(&t, &p2, &p0);
-  VecCopyL(&m_tan0, &t);
+  m_tan0.Set(t);
   VecSubTo(&t, &p3, &p1);
-  VecCopyL(&m_tan1, &t);
-  VecShr(&m_tan0, 1);
-  VecShr(&m_tan1, 1);
+  m_tan1.Set(t);
+  m_tan0 >>= 1;
+  m_tan1 >>= 1;
 }
 
 /* The same for its angles (the differences in ints, read into them first, so
@@ -728,7 +728,7 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
   SVECTOR sb;
   int h00, h01, h10, h11;
 
-  VecCopyL(&pa, na->m_pos);
+  pa.Set(*na->m_pos);
   nb = (CanimMoveKey *)k->m_next;
   {
     // Read into ints, not a struct copy: the copy's temporaries took saved
@@ -780,8 +780,8 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
     VecAddTo(p1, &a, &b);
     VecAddTo(p2, p1, &c);
     VecAddTo(p3, p2, &d);
-    VecCopyL(&r, &s3);
-    VecCopyL(&m_pos, &s3);
+    r.Set(s3);
+    m_pos.Set(s3);
   }
   m_moveFlags = (m_moveFlags & 0xFFFF0FFF) | 0x1000;
   if (!m_facePath) {
@@ -816,7 +816,7 @@ void CanimMove::ApplyKey() {
   CanimMoveKey *src = (CanimMoveKey *)m_key;
 
   if (src) {
-    VecCopyL(&m_pos, src->m_pos);
+    m_pos.Set(*src->m_pos);
     m_ang = *src->m_ang;
     KeepState();
   }
@@ -824,7 +824,7 @@ void CanimMove::ApplyKey() {
 
 /* The current position and angles kept as the step's start. */
 void CanimMove::KeepState() {
-  VecCopyL(&m_lastPos, &m_pos);
+  m_lastPos.Set(m_pos);
   m_lastAng = m_ang;
 }
 
@@ -1425,7 +1425,7 @@ int CanimVertex::Update() {
             w.vy = y;
             w.vz = z;
           }
-          VecShr(pw, 16);
+          *pw >>= 16;
           d = &pts[k];
           ((SVecOp3 *)SVecAddTo)(pa, &m_offset[k], off);
           off--;

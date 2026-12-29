@@ -6,6 +6,7 @@
 #include "langimg/faceanim.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
+#include "langimg/matrix.h"
 #include "langimg/mesh.h"
 #include "langimg/module.h"
 #include "langimg/race.h"
@@ -117,7 +118,7 @@ struct VrmTexture;
 struct Backdrop;
 struct TrackMap {
   short m_x, m_y;
-  MATRIX m_mat;        // 0x04: the track to the map
+  Matrix m_mat;        // 0x04: the track to the map
   VrmTexture *m_dot;   // 0x24: the racers' dot
   VrmTexture *m_image; // 0x28: the map
 };
@@ -588,7 +589,7 @@ struct CModuleMr3 : CModuleKeep {
   void RaceEntryControls(int *f, RaceEntry *b);
   int RecordControls(int f, BikeControls *c);
   int RaceEntryStep(RaceEntry *b);
-  void BikeDraw(int x, RaceEntry *b, MATRIX *eye, int noAnim, int mode,
+  void BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim, int mode,
                 int draw);
 };
 

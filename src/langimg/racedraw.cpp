@@ -111,7 +111,7 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
           ok = 0;
         }
         if (ok) {
-          VecCopyF(&m_startPos, &next);
+          m_startPos.Copy(next);
           r = 1;
           if (m_checkpoint < m_path->m_count - 1) {
             m_startAngles = pt[1].m_angles;
@@ -672,10 +672,10 @@ void CModuleMr3::DrawBikes(Display *s) {
               Vector3 *f = &p->m_pos;
 
               if (hit) {
-                VecCopyL(&w, &b->m_bike->m_pos);
+                w.Set(b->m_bike->m_pos);
               } else {
-                VecCopyL(&t, (Vector3 *)b->m_crash.m_riderMatrix.t);
-                VecCopyL(&w, &t);
+                t.Set(*((Vector3 *)b->m_crash.m_riderMatrix.t));
+                w.Set(t);
               }
               VecSubTo(&d, &w, f);
               ax = d.vx;
@@ -766,12 +766,12 @@ void CModuleMr3::DrawBikes(Display *s) {
                 }
                 if (b->m_cockpitView) {
                   ((Cockpit *)b->m_cockpit)->Draw(b, (Camera *)mdl);
-                  BikeDraw(i, b, (MATRIX *)mdl, (int)prev, 3, 0);
+                  BikeDraw(i, b, (Matrix *)mdl, (int)prev, 3, 0);
                   goto next;
                 }
               }
               if (lv[j][i] != 4) {
-                BikeDraw(i, b, (MATRIX *)mdl, (int)prev, lv[j][i], z);
+                BikeDraw(i, b, (Matrix *)mdl, (int)prev, lv[j][i], z);
               }
             next:
               prev = mdl;

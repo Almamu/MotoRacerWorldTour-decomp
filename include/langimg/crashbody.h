@@ -12,6 +12,7 @@
 // a placeholder name.
 
 #include "common.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -63,8 +64,8 @@ struct CrashBody {
   Vector3 m_centrePlaced; // its centre placed
   Vector3 m_velocity;     // its speed (CrashBody::Contact adds gravity to it)
   int m_startY;           // its height at the start
-  MATRIX m_matrix;        // where it is
-  MATRIX m_riderFrame; // the bike's heading at the start (its matrix's y turn)
+  Matrix m_matrix;        // where it is
+  Matrix m_riderFrame; // the bike's heading at the start (its matrix's y turn)
   u8 m_A0[0x20];
   u8 m_C0;                    // cleared at the start, never read
   s8 m_startTouching;         // its points touched at the start
@@ -77,8 +78,8 @@ struct CrashBody {
   int m_speed;            // m_moveVelocity's length
   Vector3 m_riderPos;     // 0xE8: the rider's (its pose's part 2), flying apart
                           // from the bike
-  MATRIX m_channelMatrix; // the rider's model's channel 2's
-  MATRIX m_riderMatrix; // 0x114: the rider's, m_riderAngles in m_riderFrame at
+  Matrix m_channelMatrix; // the rider's model's channel 2's
+  Matrix m_riderMatrix; // 0x114: the rider's, m_riderAngles in m_riderFrame at
                         // m_riderPos
   CrashGround m_ground; // 0x134: the rider's ground
   RaceEntry *m_owner;   // 0x154: the racer
@@ -103,7 +104,7 @@ struct CrashBody {
              SVECTOR *rot);
   void Step(int a);
   // Its matrix (the first 0x20 bytes) copied out, to the bike's model's
-  void Matrix(MATRIX *out);
+  void GetMatrix(Matrix *out);
   // dt (the step's time) is passed on but not used
   void Collide(int dt);
   void Contact();

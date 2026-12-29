@@ -15,6 +15,7 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 #include "langimg/collision.h"
+#include "langimg/matrix.h"
 #include "langimg/motobase.h"
 #include "langimg/race.h"
 #include "langimg/vector.h"
@@ -28,7 +29,7 @@ struct TrafficCar {
   int m_point;         // the track's point it's at (Track::Seek's hint)
   int m_lane;          // 0x04
   Vector3 m_pos;       // 0x08
-  MATRIX m_mat;        // 0x14
+  Matrix m_mat;        // 0x14
   int m_speed;         // 0x34
   int m_dist;          // 0x38: along the track
   int m_shift;         // 0x3C: changing lanes, how far across (4.12)

@@ -64,8 +64,8 @@ struct CobjetTree {
 class Cobjet : public CNamed {
 public:
   Vector3 m_pos;      // 0x08
-  MATRIX m_mat;       // 0x14
-  MATRIX *m_matp;     // 0x34: m_mat, or another object's
+  Matrix m_mat;       // 0x14
+  Matrix *m_matp;     // 0x34: m_mat, or another object's
   short *m_lods;      // 0x38: its levels of detail, as indices into gModels
   s8 m_lodCount;      // 0x3C
   s8 m_lod;           // the one drawn (-1: none)
@@ -92,7 +92,7 @@ public:
   int *GetModel();
   // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
   // matrix's translation) and angles
-  void SetMatrix(MATRIX *m, int own);
+  void SetMatrix(Matrix *m, int own);
   void UseOwnMatrix();
   void GetPosition(Vector3 *out);
   void GetAngles(SVECTOR *out);
@@ -134,9 +134,9 @@ public:
   // Drawn: its model (its level of detail from its distance to the camera) or
   // its prim, and it with its tree (its matrix on the matrix stack): whether
   // it was drawn
-  void DrawModel(MATRIX *m);
-  void DrawPrim(MATRIX *m);
-  int DrawTree(MATRIX *parent, int hidden);
+  void DrawModel(Matrix *m);
+  void DrawPrim(Matrix *m);
+  int DrawTree(Matrix *parent, int hidden);
 };
 
 // The class table's (chunks 27-28) subclasses whose vtable has one entry,
@@ -319,7 +319,7 @@ void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
 // order of the first declarations): the matrix stack (drawing's, below), the
 // angle cache's objects, the users count of its static initializer
 // (CobjetStaticInit), the cache's angles
-extern MATRIX gCobjetMatrixStack[];
+extern Matrix gCobjetMatrixStack[];
 extern Cobjet *gCobjetAngleObjects[10];
 extern int gCobjetRefs;
 extern SVECTOR gCobjetAngles[10];
@@ -360,10 +360,10 @@ extern ModelTable *gModels;
 // back (module.h's CModuleKeep m_74) but nothing sets it but to 0
 extern int gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument
-void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy);
-void ModelDraw(int *model, MATRIX *m);
-void ModelDrawSprite(int *model, MATRIX *m);
-void ModelDrawCopies(int *model, MATRIX *m);
+void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
+void ModelDraw(int *model, Matrix *m);
+void ModelDrawSprite(int *model, Matrix *m);
+void ModelDrawCopies(int *model, Matrix *m);
 // A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of

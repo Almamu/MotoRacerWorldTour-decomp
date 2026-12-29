@@ -13,6 +13,7 @@
 #include "common.h"
 #include "langimg/anim.h"
 #include "langimg/faceanim.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -47,7 +48,7 @@ struct Cockpit {
   int m_gear;       // 0x130: the gear shown when it last changed
   // 0x134: the model's channels 3, 5 and 7: the handlebar, the rev needle, and
   // one more
-  MATRIX m_mats[3];
+  Matrix m_mats[3];
   SVECTOR
   m_angles; // 0x194: the model's angles, from the bike's (CockpitAngles)
   FaceAnim *m_digits;        // 0x19C: the speed's three digits

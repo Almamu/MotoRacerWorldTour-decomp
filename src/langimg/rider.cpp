@@ -48,7 +48,7 @@ struct SVec08 {
   short vx, vy, vz;
 };
 
-static inline void RotY08(MATRIX *m, int a) {
+static inline void RotY08(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
@@ -83,41 +83,41 @@ static inline void SVecCopy08(SVec08 *d, SVECTOR *s) {
   d->vz = z;
 }
 
-static inline void Look08(CobjetMotoHumain *in, Vector3 *v, MATRIX *m,
+static inline void Look08(CobjetMotoHumain *in, Vector3 *v, Matrix *m,
                           Vector3 *rr) {
-  VecCopyL(v, &in->m_floorNormal);
+  v->Set(in->m_floorNormal);
   RotY08(m, -in->m_ry);
-  VecZero(rr);
-  VecZero((Vector3 *)m->t);
+  rr->Zero();
+  ((Vector3 *)m->t)->Zero();
   VecRotate(m, v, rr);
-  VecAdd(rr, (Vector3 *)m->t);
-  VecCopyL(v, rr);
+  *rr += *((Vector3 *)m->t);
+  v->Set(*rr);
 }
 
 // The joint's position turned by the bike's angles (without the lean),
 // then back by all three
 static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
                            SVECTOR *s1, SVECTOR *s2, Vector3 *bb, SVECTOR *sv,
-                           MATRIX *m1, MATRIX *m2, Vector3 *cc) {
+                           Matrix *m1, Matrix *m2, Vector3 *cc) {
   Vector3 *t;
-  MATRIX *pm;
+  Matrix *pm;
 
   SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
   SVecSet(s1, 0, in->m_ry, in->m_rz);
   SVecSet(s2, in->m_rx, in->m_ry, in->m_rz);
-  MatRotationSV(m1, s1);
+  m1->Rotation(s1);
   t = &in->m_pos;
-  VecZeroR((Vector3 *)m1->t);
-  VecCopyL((Vector3 *)m1->t, t);
-  MatRotationSV(m2, s2);
+  ((Vector3 *)m1->t)->SetAll(0);
+  ((Vector3 *)m1->t)->Set(*t);
+  m2->Rotation(s2);
   pm = m2;
-  VecZeroR((Vector3 *)m2->t);
-  VecCopyL((Vector3 *)m2->t, t);
+  ((Vector3 *)m2->t)->SetAll(0);
+  ((Vector3 *)m2->t)->Set(*t);
   MatInvert(pm);
   VecRotate(m1, a, bb);
-  VecAdd(bb, (Vector3 *)m1->t);
+  *bb += *((Vector3 *)m1->t);
   VecRotate(pm, bb, cc);
-  VecAdd(cc, (Vector3 *)m2->t);
+  *cc += *((Vector3 *)m2->t);
   PosFromVec(sv, cc);
   SVecCopy08((SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18, sv);
 }
@@ -508,7 +508,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       }
       if (m_lookSide == 0) {
         Vector3 v;
-        MATRIX m;
+        Matrix m;
         Vector3 rr;
 
         Look08(in, &v, &m, &rr);
@@ -576,8 +576,8 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       SVECTOR s2;
       Vector3 bb;
       SVECTOR sv;
-      MATRIX m1;
-      MATRIX m2;
+      Matrix m1;
+      Matrix m2;
       Vector3 cc;
 
       ((Joint08 *)o->m_pose.m_angles)->m_0C -= lean >> 2;
@@ -591,7 +591,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
 
 /* What it took (docs/matching/issue-9-langimg-chunk08.md): abs() (MIPS's
  * abssi2 is one insn, so the /24's constant is scheduled above it), the
- * translation read whole before it's stored (VecCopyL), the animations'
+ * translation read whole before it's stored (Vector3::Set), the animations'
  * two addresses taken before the steering (r1, r2), st * 12 in a local,
  * the clamp's arms on a copy (t), the joint's position read before the
  * offsets are added, the pointer pd, the calls through two inlines (Mat08,
@@ -600,14 +600,14 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
  * blocks, so global alloc places it after the block's locals. */
 
 // A point turned by a matrix and moved by its translation (as Look08)
-static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
+static inline void Xform08(Matrix *m, Vector3 *v, Vector3 *r) {
   VecRotate(m, v, r);
-  VecAdd(r, (Vector3 *)m->t);
+  *r += *((Vector3 *)m->t);
 }
 
 // The matrix of three angles, through an inline: the matrix's address goes
 // to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
-static inline void Mat08(MATRIX *m, SVECTOR *s) { MatRotationSV(m, s); }
+static inline void Mat08(Matrix *m, SVECTOR *s) { m->Rotation(s); }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
  * the channel at 0x68; the input's angles make a matrix that turns m_18
@@ -619,8 +619,8 @@ static inline void Mat08(MATRIX *m, SVECTOR *s) { MatRotationSV(m, s); }
 void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   CobjetMotoHumain *in = BIKE08(o);
   SVECTOR ang;
-  MATRIX m;
-  MATRIX m2;
+  Matrix m;
+  Matrix m2;
   Vector3 a;
   Vector3 b;
   Vector3 c;
@@ -668,8 +668,8 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   zz = (short)st;
   SVecSet(&ang, in->m_rx, in->m_ry, zz);
   Mat08(&m, &ang);
-  VecZeroR((Vector3 *)m.t);
-  VecCopyL((Vector3 *)m.t, &in->m_pos);
+  ((Vector3 *)m.t)->SetAll(0);
+  ((Vector3 *)m.t)->Set(in->m_pos);
   m2 = m;
   MatInvert(&m2);
   Xform08(&m2, &m_lastBikePos, &a);
@@ -679,10 +679,10 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     Vector3 *pd = &d;
     VecNegTo(&e, &b);
     VecDivTo(pd, &e, m_bounceScale);
-    VecZero(&z);
+    z.Zero();
     Xform08(&m, &z, &e);
-    VecCopyF(&m_lastBikePos, &e);
-    VecCopyF(&m_lastMove, &b);
+    m_lastBikePos.Copy(e);
+    m_lastMove.Copy(b);
   }
   dt = gTimerFrameMs;
   r1 = &an[1];
@@ -798,15 +798,15 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
 int RiderState::Reset() {
   Vector3 z;
 
-  VecZero(&z);
+  z.Zero();
   m_holding = 0;
   m_10 = 0;
   m_holdUntil = 0;
-  VecCopyF(&m_lastBikePos, &z);
-  VecZero(&z);
-  VecCopyF(&m_lastMove, &z);
-  VecZero(&m_bounce);
-  VecZero(&m_bounceSpeed);
+  m_lastBikePos.Copy(z);
+  z.Zero();
+  m_lastMove.Copy(z);
+  m_bounce.Zero();
+  m_bounceSpeed.Zero();
   m_leanWeight = 0;
   m_crouch = 0;
   m_lastLean = 0;

@@ -100,17 +100,17 @@ int CobjetTextAlign(int *item) {
  * copy into it, so the copy into $s1 is an ordinary move that sched2 places in
  * the cycle the load is blocked (an OPAQUE on the local itself took that cycle,
  * and the move then came above the load). */
-static inline void Mul03(MATRIX *a, MATRIX *b, MATRIX *c) { MatMul(a, b, c); }
+static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { MatMul(a, b, c); }
 
 static inline void Tr03(long *a, long *b) {
   VecRotateGte((Vector3 *)a, (Vector3 *)b);
 }
 
 /* Where an object's position is on screen, seen through view. */
-void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
+void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
   Vector3 pos;
-  MATRIX rot;
-  MATRIX m;
+  Matrix rot;
+  Matrix m;
   long d[3];
   long *a;
   long *b;
@@ -120,7 +120,7 @@ void CobjetScreenPosition(MATRIX *view, Cobjet *o, long *sxy) {
   int r;
   Vector3 *p;
   long *s;
-  register MATRIX *q asm("$5");
+  register Matrix *q asm("$5");
 
   DELAY_SLOT_BARRIER();              // the parameters' copies above the body
   register Cobjet *oo asm("$5") = o; // pos's copy reads $a1 itself
@@ -1729,9 +1729,9 @@ void Track::Update(CModuleMr3 *w) {
     do {
       MotoBase *x = e->m_bike;
 
-      VecZeroR(&x->m_avoidPush);
-      VecZeroR(&x->m_18C);
-      VecZeroR(&x->m_180);
+      x->m_avoidPush.SetAll(0);
+      x->m_18C.SetAll(0);
+      x->m_180.SetAll(0);
       e = x->m_racePos.m_next;
       x->m_avoidSpeed = 0x1000;
     } while (e != m_ringFirst);
@@ -1797,7 +1797,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
       p->m_s1 = p->m_d1 + VecDotFix(n1, pos);
       n2 = &p->m_n2;
       while (p->m_s1 < 0) {
-        VecCopyL(&p->m_n2, &p->m_n1);
+        p->m_n2.Set(p->m_n1);
         p->m_d2 = p->m_d1;
         p->m_pt2 = p->m_pt1;
         p->m_sec2 = p->m_sec1;
@@ -1817,7 +1817,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
         Vector3 *m1 = &p->m_n1;
         int k = -1;
 
-        VecCopyL(m1, &p->m_n2);
+        m1->Set(p->m_n2);
         p->m_d1 = p->m_d2;
         p->m_sec1 = p->m_sec2;
         p->m_pt1 = p->m_pt2;
@@ -2105,7 +2105,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   p = np;
   TrackNext05(this, &s, &p);
   LinePos(dir, s, p, lane, f, 0);
-  VecSub(dir, &tmp);
+  *dir -= tmp;
   VecNormalize(dir);
 }
 
@@ -2140,25 +2140,25 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   w *= frac;
   w >>= 12;
   w += w0 << 9;
-  VecSub(&r2, &r1);
-  VecMul(&r2, frac);
-  VecShr(&r2, 12);
-  VecAdd(&r2, &r1);
+  r2 -= r1;
+  r2 *= frac;
+  r2 >>= 12;
+  r2 += r1;
   VecNormalize(&r2);
   r1.vx = r2.vz;
   r1.vz = -r2.vx;
   if (dir) {
-    VecCopyF(dir, &r1);
+    dir->Copy(r1);
   }
-  VecMul(&r1, w);
-  VecShr(&r1, 12);
+  r1 *= w;
+  r1 >>= 12;
   q = m_lists[sec].m_gates[pt].m_pos;
-  VecCopyL(out, &m_lists[ns].m_gates[np].m_pos);
-  VecSub(out, &q);
-  VecMul(out, frac);
-  VecShr(out, 12);
-  VecAdd(out, &q);
-  VecAdd(out, &r1);
+  out->Set(m_lists[ns].m_gates[np].m_pos);
+  *out -= q;
+  *out *= frac;
+  *out >>= 12;
+  *out += q;
+  *out += r1;
 }
 
 /* The highest kind index along an entry's chain, of the entries of kind 2. */
@@ -2477,17 +2477,17 @@ void Frustum::SetView(int a, int b, int c, int d) {
   f = m_far;
   m_nearMinusEye = f * m_baseNear / m_farMax - m_eyeHalfWidth;
   m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
-  VecSet(&t, 0, 0, -m_apexDist << 12);
+  t.Set(0, 0, -m_apexDist << 12);
   m_farHalfWidth = MULSHIFT(m_far, (int)gTanTable[b & 0xFFF], 12);
   m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
   m_closeHalfWidth = MULSHIFT(m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
   m_distScale = (gTanTable[b & 0xFFF] << 8) / gTanTable[m_baseHalfFov & 0xFFF] *
                 m_farMax / v;
-  VecSet(&m_planeNormal0, -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  VecSet(&m_planeNormal1, 0, 0, -0x4000000);
-  VecSet(&m_planeNormal2, rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_planeNormal0.Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_planeNormal1.Set(0, 0, -0x4000000);
+  m_planeNormal2.Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   if (m_lens) {
     if (!gRace || !gWidescreen) {
       m_lens->m_aspectScale = 0x1000;
@@ -2563,14 +2563,14 @@ void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e, int f,
   for (j = 0; j < 3; j++) {
     m_planes[j].m_n = &m_normals[j];
   }
-  VecSet(&m_planeNormal0, -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  VecSet(&m_planeNormal1, 0, 0, -0x4000000);
-  VecSet(&m_planeNormal2, rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
-         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
-  VecSet(&m_planePoint0, 0, 0, 0);
-  VecSet(&m_planePoint1, 0, 0, 0);
-  VecSet(&m_planePoint2, 0, 0, 0);
+  m_planeNormal0.Set(-rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_planeNormal1.Set(0, 0, -0x4000000);
+  m_planeNormal2.Set(rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+                     -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
+  m_planePoint0.Set(0, 0, 0);
+  m_planePoint1.Set(0, 0, 0);
+  m_planePoint2.Set(0, 0, 0);
 }
 
 /* The frustum's arrays freed. */
@@ -2598,7 +2598,7 @@ void Frustum::ClearCells() {
 /* The frustum placed by a matrix: its side axes from its slot's angle, its
  * planes' normals and distances, and its outline's ten points, each
  * rotated, then moved by the translation. */
-void Frustum::Transform(MATRIX *m) {
+void Frustum::Transform(Matrix *m) {
   Vector3 p;
   Vector3 a, b, c, d, e, f, g, h, t, k;
   volatile int u UNUSED; // never used: its 4 bytes come before the spill slot,
@@ -2610,9 +2610,8 @@ void Frustum::Transform(MATRIX *m) {
   if (m_lens) {
     int j = (m_lens->m_vFov / 2) & 0xFFF;
 
-    VecSet(&m_topNormal, 0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
-    VecSet(&m_bottomNormal, 0, rcossin_tbl[j][1] << 14,
-           -rcossin_tbl[j][0] << 14);
+    m_topNormal.Set(0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
+    m_bottomNormal.Set(0, rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
   }
   GTE_SET_RT_V(m);
   pl = m_planes;
@@ -2621,13 +2620,13 @@ void Frustum::Transform(MATRIX *m) {
 
     VecRotateGte((Vector3 *)(&m_planeNormal0 + i), pl->m_n);
     VecRotateGte((Vector3 *)(&m_planePoint0 + i), pp);
-    VecAdd(pp, (Vector3 *)m->t);
+    *pp += *((Vector3 *)m->t);
     pl->m_d =
         -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
           MULSHIFT(pl->m_n->vz, p.vz, 26));
   }
   m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
-  VecSet(&t, 0, 0, -m_apexDist << 12);
+  t.Set(0, 0, -m_apexDist << 12);
   w = s = m_eyeHalfWidth * 4096;
   if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameTrack != 0x10 &&
       gGameTrack != 8) {
@@ -2651,25 +2650,25 @@ void Frustum::Transform(MATRIX *m) {
   h.vy = g.vy = 0;
   h.vz = g.vz = m_closeDist * 3 << 10;
   VecRotateGte(&t, &m_apex);
-  VecAdd(&m_apex, (Vector3 *)m->t);
+  m_apex += *((Vector3 *)m->t);
   VecRotateGte(&a, &m_outline[0]);
-  VecAdd(&m_outline[0], (Vector3 *)m->t);
+  m_outline[0] += *((Vector3 *)m->t);
   VecRotateGte(&b, &m_outline[1]);
-  VecAdd(&m_outline[1], (Vector3 *)m->t);
+  m_outline[1] += *((Vector3 *)m->t);
   VecRotateGte(&c, &m_outline[2]);
-  VecAdd(&m_outline[2], (Vector3 *)m->t);
+  m_outline[2] += *((Vector3 *)m->t);
   VecRotateGte(&d, &m_outline[3]);
-  VecAdd(&m_outline[3], (Vector3 *)m->t);
+  m_outline[3] += *((Vector3 *)m->t);
   VecRotateGte(&e, &m_outline[4]);
-  VecAdd(&m_outline[4], (Vector3 *)m->t);
+  m_outline[4] += *((Vector3 *)m->t);
   VecRotateGte(&f, &m_outline[5]);
-  VecAdd(&m_outline[5], (Vector3 *)m->t);
+  m_outline[5] += *((Vector3 *)m->t);
   VecRotateGte(&k, &m_outline[6]);
-  VecAdd(&m_outline[6], (Vector3 *)m->t);
+  m_outline[6] += *((Vector3 *)m->t);
   VecRotateGte(&g, &m_outline[7]);
-  VecAdd(&m_outline[7], (Vector3 *)m->t);
+  m_outline[7] += *((Vector3 *)m->t);
   VecRotateGte(&h, &m_outline[8]);
-  VecAdd(&m_outline[8], (Vector3 *)m->t);
+  m_outline[8] += *((Vector3 *)m->t);
 }
 
 /* Whether v is inside the frustum's three planes; its depth past the
@@ -2699,7 +2698,7 @@ int Frustum::Contains(Vector3 *v, int lo, int hi, int *depth) {
 /* The frustum's distance (or its own), and its planes' normals as the
  * light matrix. */
 void Frustum::CullBegin(int dist) {
-  MATRIX m;
+  Matrix m;
 
   m_culling = 1;
   m_cullDist = dist ? dist >> 8 : m_far >> 8;

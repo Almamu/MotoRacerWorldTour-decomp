@@ -76,9 +76,9 @@ static inline void ClearParts(Cobjet *o) {
  * diagonal, the translation, then the other two, the later first), its
  * parts and links cleared, colour 0x808080. */
 void Cobjet::Init() {
-  VecZero(&m_pos);
+  m_pos.Zero();
   m_matp = 0;
-  MatIdentity(&m_mat);
+  m_mat.Identity();
   // the original stores m_38 and m_3C twice; as plain stores flow's dead
   // store elimination drops this first pair (nothing reads them between)
   *(short *volatile *)&m_lods = 0;
@@ -138,7 +138,7 @@ int Cobjet::SetLods(int a, int b, int n, ...) {
 }
 
 /* Points the object at a matrix; flag 0x40000 when it isn't its own. */
-void Cobjet::SetMatrix(MATRIX *m, int own) {
+void Cobjet::SetMatrix(Matrix *m, int own) {
   if (own) {
     m_flags &= ~0x40000;
   } else {
@@ -147,40 +147,40 @@ void Cobjet::SetMatrix(MATRIX *m, int own) {
   m_matp = m;
 }
 
-static inline void RotX02b(MATRIX *m, SVECTOR *a, int ang) {
+static inline void RotX02b(Matrix *m, SVECTOR *a, int ang) {
   a->vx = ang;
   a->vy = 0;
   a->vz = 0;
-  MatRotationSV(m, a);
+  m->Rotation(a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void RotY02b(MATRIX *m, SVECTOR *a, int ang) {
+static inline void RotY02b(Matrix *m, SVECTOR *a, int ang) {
   a->vy = ang;
   a->vx = 0;
   a->vz = 0;
-  MatRotationSV(m, a);
+  m->Rotation(a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
-static inline void RotZ02b(MATRIX *m, SVECTOR *a, int ang) {
+static inline void RotZ02b(Matrix *m, SVECTOR *a, int ang) {
   a->vz = ang;
   a->vx = 0;
   a->vy = 0;
-  MatRotationSV(m, a);
+  m->Rotation(a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 
 // The rotation, x, then y, then z: its matrices are the inline's locals, so
 // their addresses are computed anew for each call, as the original's
 static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
-  MATRIX mx;
+  Matrix mx;
   SVECTOR a;
-  MATRIX my;
-  MATRIX mz;
-  MATRIX res;
-  MATRIX tmp;
-  MATRIX *m;
+  Matrix my;
+  Matrix mz;
+  Matrix res;
+  Matrix tmp;
+  Matrix *m;
 
   RotX02b(&mx, &a, rot->vx);
   RotY02b(&my, &a, rot->vy);
@@ -188,10 +188,10 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
   m = o->m_matp;
   MatMul(&my, &mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)my.t);
+  *tmp.Trans() += *((Vector3 *)my.t);
   MatMul(&tmp, &mz, &res);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
+  *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
 
@@ -210,21 +210,21 @@ void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
     RotXYZ02b(this, rot);
   }
   if (pos) {
-    MatSetTrans(m_matp, pos);
+    m_matp->SetTrans(*pos);
   } else if (rot) {
-    MatSetTrans(m_matp, &cur);
+    m_matp->SetTrans(cur);
   }
 }
 
 // The rotation, x, then z, then y
 static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
-  MATRIX mx;
+  Matrix mx;
   SVECTOR a;
-  MATRIX my;
-  MATRIX mz;
-  MATRIX res;
-  MATRIX tmp;
-  MATRIX *m;
+  Matrix my;
+  Matrix mz;
+  Matrix res;
+  Matrix tmp;
+  Matrix *m;
 
   RotX02b(&mx, &a, rot->vx);
   RotY02b(&my, &a, rot->vy);
@@ -232,10 +232,10 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
   m = o->m_matp;
   MatMul(&mz, &mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)mz.t);
+  *tmp.Trans() += *((Vector3 *)mz.t);
   MatMul(&tmp, &my, &res);
   VecRotateGte((Vector3 *)my.t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
+  *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
 
@@ -253,21 +253,21 @@ void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
     RotXZY02b(this, rot);
   }
   if (pos) {
-    MatSetTrans(m_matp, pos);
+    m_matp->SetTrans(*pos);
   } else if (rot) {
-    MatSetTrans(m_matp, &cur);
+    m_matp->SetTrans(cur);
   }
 }
 
 // The rotation, z then y then x, into the caller's mx: a parameter, so its
 // address stays in a saved register as the original's
-static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
+static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, Matrix *mx) {
   SVECTOR a;
-  MATRIX my;
-  MATRIX mz;
-  MATRIX res;
-  MATRIX tmp;
-  MATRIX *m;
+  Matrix my;
+  Matrix mz;
+  Matrix res;
+  Matrix tmp;
+  Matrix *m;
 
   RotX02b(mx, &a, rot->vx);
   RotY02b(&my, &a, rot->vy);
@@ -275,17 +275,17 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, MATRIX *mx) {
   m = o->m_matp;
   MatMul(&my, &mz, &tmp);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)(MatTransWords(&tmp)), (Vector3 *)my.t);
+  *tmp.Trans() += *((Vector3 *)my.t);
   MatMul(&tmp, mx, &res);
   VecRotateGte((Vector3 *)mx->t, (Vector3 *)res.t);
-  VecAdd((Vector3 *)res.t, (Vector3 *)(MatTransWords(&tmp)));
+  *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
 }
 
 /* Sets the object's rotation (in the order z, y, x) and, if given, its
  * position. */
 void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
-  MATRIX mx;
+  Matrix mx;
 
   if (!m_matp) {
     UseOwnMatrix();
@@ -294,7 +294,7 @@ void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
     RotZYX02b(this, rot, &mx);
   }
   if (pos) {
-    MatSetTrans(m_matp, pos);
+    m_matp->SetTrans(*pos);
   }
 }
 
@@ -452,7 +452,7 @@ static inline int CameraLod(Vector3 *pos) {
 
 /* Draws the object's model, its level of detail chosen by its distance to
  * the camera. */
-void CobjetModel::DrawModel(MATRIX *m) {
+void CobjetModel::DrawModel(Matrix *m) {
   Vector3 pos;
   int d;
   int lod;
@@ -484,10 +484,10 @@ void CobjetModel::DrawModel(MATRIX *m) {
  * a variable of its own puts the lens in $v0. */
 /* Projects the point at the matrix's position and, if the triangle
  * around it faces the camera, draws the object's prim there. */
-void CobjetModel::DrawPrim(MATRIX *m) {
+void CobjetModel::DrawPrim(Matrix *m) {
   Camera *c = gCamera;
-  MATRIX rot;
-  MATRIX *rp = &rot;
+  Matrix rot;
+  Matrix *rp = &rot;
   long d[3];
   long *a;
   long *b;
@@ -565,12 +565,12 @@ void CobjetModel::DrawPrim(MATRIX *m) {
 }
 
 // out = m0 * m1, translation included, through a local
-static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
-  MATRIX tmp;
+static inline void CompMatrixTo02b(Matrix *m0, Matrix *m1, Matrix *out) {
+  Matrix tmp;
 
   MatMul(m0, m1, &tmp);
   VecRotateGte((Vector3 *)m1->t, (Vector3 *)tmp.t);
-  VecAdd((Vector3 *)tmp.t, (Vector3 *)m0->t);
+  *((Vector3 *)tmp.t) += *((Vector3 *)m0->t);
   *out = tmp;
 }
 
@@ -580,22 +580,22 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   Vector3 v;
 
   VecRotate(&c->m_inverse, (Vector3 *)o->m_matp->t, &v);
-  VecAdd(&v, (Vector3 *)c->m_inverse.t);
+  v += *((Vector3 *)c->m_inverse.t);
   ((VecOp3 *)VecAddTo)(pos, &gCamera->m_pos, &v);
 }
 
-/* The translation copies field by field through locals (MatSetTrans, VecCopyL),
- * and the vectors of the draw (tpos at 0x10, v at 0x20) declared once
- * after the matrix, so that the child block's saved matrix and position go
+/* The translation copies field by field through locals (Matrix::SetTrans,
+ * Vector3::Set), and the vectors of the draw (tpos at 0x10, v at 0x20) declared
+ * once after the matrix, so that the child block's saved matrix and position go
  * above them at 0x30 and 0x50 (docs/matching/issue-3-langimg-chunk02.md) */
 /* Draws an object and its tree: its matrix put on the matrix stack
  * (composed with its parent's, or the camera's for a camera-attached
  * one), the object drawn as its flags say, then its next sibling and its
  * first child. Returns whether it was drawn. */
-int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
+int CobjetModel::DrawTree(Matrix *parent, int hidden) {
   int r = 0;
   int flags;
-  MATRIX *mat;
+  Matrix *mat;
   int draw;
   int vis;
 
@@ -612,9 +612,9 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
     Camera *c;
 
     if ((flags & 0x20000) && (c = gCamera)) {
-      MATRIX *m = m_matp;
+      Matrix *m = m_matp;
 
-      mat = &((MATRIX *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
+      mat = &((Matrix *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
       CompMatrixTo02b(&c->m_inverse, m, mat);
       {
         Vector3 pos;
@@ -633,10 +633,10 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
       }
       flags |= 0x12;
     } else {
-      MATRIX *m = m_matp;
+      Matrix *m = m_matp;
 
       if (parent) {
-        mat = &((MATRIX *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
+        mat = &((Matrix *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
         CompMatrixTo02b(parent, m, mat);
       } else {
         mat = m;
@@ -676,7 +676,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            MatSetTrans(&gCamera->m_billboardY, &tpos);
+            gCamera->m_billboardY.SetTrans(tpos);
             DrawModel(&gCamera->m_billboardY);
           } else if (flags & 0x8000000) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
@@ -694,7 +694,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            MatSetTrans(&gCamera->m_billboard, &tpos);
+            gCamera->m_billboard.SetTrans(tpos);
             DrawModel(&gCamera->m_billboard);
           }
         } else {
@@ -712,7 +712,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
       tpos.vy = y;
       tpos.vz = z;
     }
-    VecCopyL(&m_pos, &tpos);
+    m_pos.Set(tpos);
     if (m_tree) {
       CobjetModel *child;
 
@@ -722,7 +722,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
       child = (CobjetModel *)m_tree->m_first;
       if (child) {
         if (flags & 0x1000) {
-          MATRIX save = *child->m_matp;
+          Matrix save = *child->m_matp;
           Vector3 pos;
           Cobjet *g;
 
@@ -730,7 +730,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
             pos = child->m_pos;
             ((VecOp3 *)VecAddTo)(&v, &((CobjetInterface *)this)->m_offset,
                                  &pos);
-            MatSetTrans(g->m_matp, &v);
+            g->m_matp->SetTrans(v);
           }
           pos = *(Vector3 *)child->m_matp->t;
           *child->m_matp = *m_matp;
@@ -738,7 +738,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
           child->m_matp->t[1] = pos.vy;
           child->m_matp->t[2] = pos.vz;
           child->DrawTree(mat, hidden);
-          VecCopyL(&pos, (Vector3 *)child->m_matp->t);
+          pos.Set(*((Vector3 *)child->m_matp->t));
           *child->m_matp = save;
           child->m_matp->t[0] = pos.vx;
           child->m_matp->t[1] = pos.vy;
@@ -1439,7 +1439,7 @@ VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete
  * whose users count is gCobjetRefs): 0x800CA350, in this order, which is
  * cobjet.h's of their declarations (docs/data_map.md, ".bss"). */
 extern "C" {
-MATRIX gCobjetMatrixStack[32];
+Matrix gCobjetMatrixStack[32];
 Cobjet *gCobjetAngleObjects[10];
 int gCobjetRefs;
 SVECTOR gCobjetAngles[10];

@@ -127,7 +127,7 @@ void CModuleMr3::StartCountdown() {
     if (b && b->m_bike) {
       Vector3 v = b->m_bike->Cobjet::m_pos;
 
-      VecCopyL(&m_cameras[i]->m_at, &v);
+      m_cameras[i]->m_at.Set(v);
     }
   }
   m_steps->m_clockOn = 1;

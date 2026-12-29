@@ -1027,7 +1027,7 @@ void SceneSoundVoice::Setup() {
   m_def = d;
   m_dist = 0;
   m_near = 0;
-  VecZero(&m_lastPos);
+  m_lastPos.Zero();
 }
 
 /* The voice's volume, pitch and envelope set from its definition. */
@@ -1114,7 +1114,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
       Vector3 t;
 
       VecSubTo(&t, pos, &cam->m_pos);
-      VecCopyL(&u, &t);
+      u.Set(t);
       dist = VecLength(&u);
       if ((d->m_maxDist << 12) < dist) {
         on = 0;
@@ -1287,7 +1287,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     v->m_near = near;
     v->m_wasOn = on;
     if (pos) {
-      VecCopyL(&v->m_lastPos, pos);
+      v->m_lastPos.Set(*pos);
     }
   }
 }

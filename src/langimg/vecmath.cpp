@@ -384,7 +384,7 @@ int MathSqrt64(u32 lo, u32 hi) {
 }
 
 /* A matrix looking from a to b, y up. */
-MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
+Matrix *MatLookAt(Matrix *m, Vector3 *a, Vector3 *b) {
   Vector3 z;
   Vector3 x;
   Vector3 y;
@@ -392,14 +392,14 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   Vector3 up;
 
   ((VecOp3 *)VecSubTo)(&d, b, a);
-  VecCopyL(&z, &d);
+  z.Set(d);
   VecNormalize(&z);
-  VecSet(&up, 0, 0x1000, 0);
+  up.Set(0, 0x1000, 0);
   ((VecOp3 *)VecCross)(&d, &up, &z);
-  VecCopyL(&x, &d);
+  x.Set(d);
   VecNormalize(&x);
   ((VecOp3 *)VecCross)(&d, &z, &x);
-  VecCopyL(&y, &d);
+  y.Set(d);
   VecNormalize(&y);
   m->t[2] = 0;
   m->t[1] = 0;
@@ -418,7 +418,7 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
-void MatRotation(MATRIX *m, int ax, int ay, int az) {
+void MatRotation(Matrix *m, int ax, int ay, int az) {
   int r4;
   int r5;
   short (*t)[2] = rcossin_tbl;
@@ -482,7 +482,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
 
 /* The rotation matrix from a vector of three angles, the products in the
  * other order of axes from MatRotation's. */
-void MatRotationV(MATRIX *m, SVECTOR *r) {
+void MatRotationV(Matrix *m, SVECTOR *r) {
   int r4;
   int r5;
   short (*t)[2] = rcossin_tbl;
@@ -550,7 +550,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
 }
 
 /* d = s's transpose, its translation copied. */
-void MatTranspose(MATRIX *d, MATRIX *s) {
+void MatTranspose(Matrix *d, Matrix *s) {
   short a;
   short b;
   short c;
@@ -596,7 +596,7 @@ static inline void VecNegL67(Vector3 *d, Vector3 *s) {
 }
 
 /* m inverted in place: transposed, its translation through it and negated. */
-void MatInvert(MATRIX *m) {
+void MatInvert(Matrix *m) {
   Vector3 v;
   short t;
 
@@ -625,7 +625,7 @@ void MatInvert(MATRIX *m) {
 }
 
 /* d = s inverted. */
-MATRIX *MatInverse(MATRIX *d, MATRIX *s) {
+Matrix *MatInverse(Matrix *d, Matrix *s) {
   Vector3 *t = (Vector3 *)d->t;
   short a;
   short b;
@@ -655,7 +655,7 @@ MATRIX *MatInverse(MATRIX *d, MATRIX *s) {
 }
 
 /* A matrix looking along s's third column, y up. */
-MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
+Matrix *MatLookAlong(Matrix *m, Matrix *s) {
   Vector3 up;
   Vector3 fwd;
   Vector3 side;
@@ -663,7 +663,7 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
   Vector3 t;
   Vector3 *pu;
 
-  VecSet(&up, 0, 0x1000, 0);
+  up.Set(0, 0x1000, 0);
   fwd.vx = s->m[2][0];
   fwd.vy = s->m[2][1];
   fwd.vz = s->m[2][2];
@@ -672,7 +672,7 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
   pu = &u;
   ((VecOp3 *)VecCross)(&t, &fwd, &side);
   ((VecOpK *)VecShrTo)(pu, &t, 12);
-  VecCopyL(&up, &u);
+  up.Set(u);
   m->t[2] = 0;
   m->t[1] = 0;
   m->t[0] = 0;
@@ -690,7 +690,7 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
 
 /* A rotation about y from s's direction (x and z of its third column), its
  * length approximated. */
-MATRIX *MatRotationY(MATRIX *m, MATRIX *s) {
+Matrix *MatRotationY(Matrix *m, Matrix *s) {
   int x = s->m[0][2];
   int z = s->m[2][2];
   int ax = x < 0 ? -x : x;
@@ -719,7 +719,7 @@ MATRIX *MatRotationY(MATRIX *m, MATRIX *s) {
 }
 
 /* The angles of a rotation matrix. */
-SVECTOR *MatAngles(MATRIX *m, SVECTOR *r) {
+SVECTOR *MatAngles(Matrix *m, SVECTOR *r) {
   r->vx = 0x400 - gAcosTable[(0x1000 - m->m[1][2]) >> 1];
   r->vy = ratan2(m->m[0][2], m->m[2][2]);
   r->vz = ratan2(m->m[1][0], m->m[1][1]);
@@ -728,7 +728,7 @@ SVECTOR *MatAngles(MATRIX *m, SVECTOR *r) {
 
 /* The angles of a rotation matrix, as Rx Ry Rz (MatAngles' are Ry Rx Rz): y
  * from m[0][2] (its sine), x and z through its cosine. */
-SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
+SVECTOR *MatAnglesXYZ(Matrix *m, SVECTOR *r) {
   int a = m->m[0][2];
   int c = MathSqrt(0x1000000 - a * a);
   int y;
@@ -754,7 +754,7 @@ SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
 
 /* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
  * V1 in turn, the products' columns packed back into rows. Returns out. */
-static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
+static inline Matrix *MulRotM67(Matrix *n, Matrix *out) {
   int *s = (int *)n;
   int *d = (int *)out;
   int x, y, z, u, p, q;
@@ -794,12 +794,12 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
 }
 
 /* The GTE's rotation matrix times n. */
-MATRIX *MatMulGte(MATRIX *n, MATRIX *out) { return MulRotM67(n, out); }
+Matrix *MatMulGte(Matrix *n, Matrix *out) { return MulRotM67(n, out); }
 
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
  * through MulRotM67, two of n's words swap $t0 and $t1. */
-MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
+Matrix *MatMul(Matrix *m, Matrix *n, Matrix *out) {
   int *s = (int *)n;
   int *d = (int *)out;
   int *e;
@@ -900,7 +900,7 @@ static inline Vector3 *MulRot67(Vector3 *v, Vector3 *out) {
 }
 
 /* v through m's rotation (the GTE's rotation matrix set from it). */
-Vector3 *VecRotate(MATRIX *m, Vector3 *v, Vector3 *out) {
+Vector3 *VecRotate(Matrix *m, Vector3 *v, Vector3 *out) {
   GTE_SET_ROT_R(m);
   return MulRot67(v, out);
 }
@@ -938,7 +938,7 @@ void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v) {
 }
 
 /* A rotation matrix from a quaternion. */
-void QuatMatrix(Quaternion *q, MATRIX *m) {
+void QuatMatrix(Quaternion *q, Matrix *m) {
   int yy = q->y * q->y;
   int zz = q->z * q->z;
   int xy = q->x * q->y;
@@ -1310,22 +1310,22 @@ Vector3 *VecMulFix(Vector3 *v, int k) {
   return v;
 }
 
-Vector3 *VecMul(Vector3 *v, int k) {
-  v->vx *= k;
-  v->vy *= k;
-  v->vz *= k;
-  return v;
+Vector3 &Vector3::operator*=(int k) {
+  vx *= k;
+  vy *= k;
+  vz *= k;
+  return *this;
 }
 
-Vector3 *VecDiv(Vector3 *v, int k) {
-  int x = v->vx / k;
-  int y = v->vy / k;
-  int z = v->vz / k;
+Vector3 &Vector3::operator/=(int k) {
+  int x = vx / k;
+  int y = vy / k;
+  int z = vz / k;
 
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
 Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s) {
@@ -1363,18 +1363,18 @@ Vector3 *VecNegTo(Vector3 *d, Vector3 *s) {
   return d;
 }
 
-Vector3 *VecAdd(Vector3 *v, Vector3 *a) {
-  long x = v->vx;
-  long y = v->vy;
-  long z = v->vz;
+Vector3 &Vector3::operator+=(const Vector3 &a) {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
-  x += a->vx;
-  y += a->vy;
-  z += a->vz;
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  x += a.vx;
+  y += a.vy;
+  z += a.vz;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
 Vector3 *VecAddScalar(Vector3 *v, int k) {
@@ -1388,18 +1388,18 @@ Vector3 *VecAddScalar(Vector3 *v, int k) {
   return v;
 }
 
-Vector3 *VecSub(Vector3 *v, Vector3 *a) {
-  long x = v->vx;
-  long y = v->vy;
-  long z = v->vz;
+Vector3 &Vector3::operator-=(const Vector3 &a) {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
-  x -= a->vx;
-  y -= a->vy;
-  z -= a->vz;
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  x -= a.vx;
+  y -= a.vy;
+  z -= a.vz;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
 Vector3 *VecSubScalar(Vector3 *v, int k) {
@@ -1484,26 +1484,26 @@ Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b) {
   return d;
 }
 
-Vector3 *VecShr(Vector3 *v, int k) {
-  int x = v->vx >> k;
-  int y = v->vy >> k;
-  int z = v->vz >> k;
+Vector3 &Vector3::operator>>=(int k) {
+  int x = vx >> k;
+  int y = vy >> k;
+  int z = vz >> k;
 
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
-Vector3 *VecShl(Vector3 *v, int k) {
-  int x = v->vx << k;
-  int y = v->vy << k;
-  int z = v->vz << k;
+Vector3 &Vector3::operator<<=(int k) {
+  int x = vx << k;
+  int y = vy << k;
+  int z = vz << k;
 
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  vx = x;
+  vy = y;
+  vz = z;
+  return *this;
 }
 
 Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k) {

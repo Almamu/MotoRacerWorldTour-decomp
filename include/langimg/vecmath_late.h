@@ -3,7 +3,7 @@
 
 #include "langimg/vecmath.h"
 
-// The bodies of vecmath.h's MatRotationSV and PosFromVec, which a file
+// The bodies of Matrix::Rotation and PosFromVec, which a file
 // includes after its code. The calls before an inline's body stay calls, so
 // GCC writes the function out, once per file that calls it, after the file's
 // other functions (its static initializer too): the copies of the original,
@@ -20,10 +20,10 @@ inline void PosFromVec(SVECTOR *d, Vector3 *s) {
   d->vy = y;
   d->vz = z;
 }
-
-inline void MatRotationSV(MATRIX *m, SVECTOR *r) {
-  MatRotation(m, r->vx, r->vy, r->vz);
 }
+
+inline void Matrix::Rotation(SVECTOR *r) {
+  MatRotation(this, r->vx, r->vy, r->vz);
 }
 
 #endif

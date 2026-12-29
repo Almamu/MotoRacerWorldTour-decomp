@@ -2,6 +2,7 @@
 #define LANGIMG_BACKDROP_H
 
 #include "common.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -103,7 +104,7 @@ struct Backdrop {
   // Player i's five view planes and projection distance, from a projection of
   // its own on the screen s (its size) with the field of view fov
   void SetView(int i, Screen *s, int fov);
-  void Matrix(MATRIX *m);
+  void GetMatrix(Matrix *m);
   void Draw(int i, int half);
 };
 

@@ -83,8 +83,8 @@ struct CollPos {
 inline void CollPosCopy(CollPos *d, CollPos *s) {
   d->m_face = s->m_face;
   d->m_lastFace = s->m_lastFace;
-  VecCopyL(&d->m_pos, &s->m_pos);
-  VecCopyL(&d->m_14, &s->m_14);
+  d->m_pos.Set(s->m_pos);
+  d->m_14.Set(s->m_14);
 }
 
 // s given face c (its old one kept as the last) and position p
@@ -93,7 +93,7 @@ inline void CollPosSet(CollPos *s, CollFace *c, Vector3 *p) {
 
   s->m_face = c;
   s->m_lastFace = (int)old;
-  VecCopyL(&s->m_pos, p);
+  s->m_pos.Set(*p);
 }
 
 // g's face at p, or 0

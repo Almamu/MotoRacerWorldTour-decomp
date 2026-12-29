@@ -1175,7 +1175,7 @@ extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
 }
 
 // A matrix's second row scaled by the projection's height scale
-static inline void ScaleRowY(MATRIX *m, CameraLens *p) {
+static inline void ScaleRowY(Matrix *m, CameraLens *p) {
   m->m[1][0] = MULSHIFT((int)m->m[1][0], p->m_yScale, 12);
   m->m[1][1] = MULSHIFT((int)m->m[1][1], p->m_yScale, 12);
   m->m[1][2] = MULSHIFT((int)m->m[1][2], p->m_yScale, 12);
@@ -1193,8 +1193,8 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   register MapMarker *list asm("$19") = 0;
   MotoBase *b = *bodies++;
   int lim = 1 << gMapDistanceShifts_s[s];
-  MATRIX r;
-  MATRIX r2;
+  Matrix r;
+  Matrix r2;
   Vector3 v;
   CameraLens *p;
   int x0, x1, y0, y1;
@@ -1239,13 +1239,13 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
     // The matrices' pointers at the loop's top: loop moves them out, the
     // original's copy of the scaling's $a0 into $s5 and &r2 in $s4.
     Vector3 *pv = &v; // hoisted first, as the original's $t7 (group D36b)
-    MATRIX *pr = &r;
-    MATRIX *pr2 = &r2;
+    Matrix *pr = &r;
+    Matrix *pr2 = &r2;
 
     if (b->m_matp) {
-      VecFromTrans(&v, b->m_matp);
-      VecSub(pv, &c->m_pos);
-      VecShr(pv, 5);
+      b->m_matp->GetTrans(v);
+      *pv -= c->m_pos;
+      *pv >>= 5;
       dx = v.vx;
       dy = v.vy;
       dz = v.vz;
@@ -1793,11 +1793,11 @@ void Mr3Pic::Draw() {
   int bx = gScreen->m_left;
   int by = gScreen->m_top;
   ModelMesh *s = m_model->m_mesh;
-  MATRIX m;
+  Matrix m;
   int x, y, tx, ty;
   u32 *d;
 
-  MatIdentity(&m);
+  m.Identity();
   m.m[2][2] = 0;
   x = m_box.vx + bx;
   y = m_box.vy + by;

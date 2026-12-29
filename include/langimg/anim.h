@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/camera.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -83,8 +84,8 @@ struct AnimChannel {
   AnimChannel *m_child;
   AnimChannel *m_parent;
   AnimChannel *m_next;
-  MATRIX *m_parentMat; // its parent's matrix (unless flag 0x1000)
-  MATRIX *m_mat;
+  Matrix *m_parentMat; // its parent's matrix (unless flag 0x1000)
+  Matrix *m_mat;
   SVECTOR m_angles;
   Vector3 m_pos;    // its position
   Vector3 m_offset; // added to its part's position (flag 0x40)
@@ -113,7 +114,7 @@ struct Pose;
 struct AnimSavedMatrices;
 struct AnimBox;
 // How an animation is drawn (gAnimDrawByKind): a pointer to member
-typedef void (Anim::*AnimDraw)(MATRIX *m);
+typedef void (Anim::*AnimDraw)(Matrix *m);
 
 // An animation: its channels, posing a model
 struct Anim {
@@ -136,9 +137,9 @@ struct Anim {
   short m_drawn; // how many faces were drawn
 
   // The draw functions, for pointers to them (gAnimDrawByKind)
-  void DrawKind0(MATRIX *m);
-  void DrawKind1(MATRIX *m);
-  void DrawKind1Lit(MATRIX *m);
+  void DrawKind0(Matrix *m);
+  void DrawKind1(Matrix *m);
+  void DrawKind1Lit(Matrix *m);
 
   void SetPose(Pose *p);
   void SetPoseListed(Pose *p, int on, int *ids);
@@ -151,7 +152,7 @@ struct Anim {
   void TreeBounds(AnimChannel *n, AnimBox *b);
   void SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose);
   void ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose);
-  void PoseMatrices(MATRIX *root);
+  void PoseMatrices(Matrix *root);
   void Positions();
   void LinkParents();
 };
