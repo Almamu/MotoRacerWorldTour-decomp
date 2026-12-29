@@ -109,6 +109,7 @@ SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 typedef void VecOp3(Vector3 *d, Vector3 *a, Vector3 *b);
 typedef void VecOpK(Vector3 *d, Vector3 *s, int k);
 typedef void VecOp1(Vector3 *d, Vector3 *s);
+typedef void SVecOp3(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 
 // Two inlines the game calls rather than inlines: their bodies come after
 // their callers, in langimg/vecmath_late.h, which a file using them includes

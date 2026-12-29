@@ -831,18 +831,14 @@ void CanimMove::KeepState() {
   m_lastAng = m_ang;
 }
 
-/* The constructor, a plain function: CanimBase's, CanimMove's inlined, then
- * its own. GCC's (CanimMoveCamera::CanimMoveCamera() { ... }) schedules the
- * second vtable's address before the return address's load; the vtables
- * declared as ints, whose addresses are taken, don't. */
-extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
+/* The constructor, a plain function: CanimMove's (CanimBase's called, its
+ * own inlined), then its own. GCC's (CanimMoveCamera::CanimMoveCamera() {
+ * ... }) schedules the second vtable's address before the return address's
+ * load; the vtable declared as an int, whose address is taken, doesn't. */
 extern int gCanimMoveCameraVtable __asm__("_vt.15CanimMoveCamera");
-CanimBase *CanimBaseCtor49(CanimBase *o) asm("__9CanimBase");
 
 CanimMoveCamera *CanimMoveCameraInit(CanimMoveCamera *o) {
-  CanimBaseCtor49(o);
-  CANIM_VTABLE(o) = &gCanimMoveVtable;
-  o->m_facePath = 0;
+  new (o) CanimMove;
   CANIM_VTABLE(o) = &gCanimMoveCameraVtable;
   o->m_id = 4;
   o->m_target = -1;
@@ -1207,20 +1203,13 @@ int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
 /* Was chunk_51's head: CanimSide's update, CanimVertex
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
-void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void SVecSubToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecSubTo");
+// The vector "To" calls go through a void type (vecmath.h's VecOpK, SVecOp3):
+// with the pointer return, CanimVertex::Update's first copy loads x and y into
+// $v0 and $v1 the other way round
 
 extern "C" {
 // A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
 #define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
-// SVecAddTo returns its destination, but CanimVertex::ApplyKey and
-// CanimVertex::Update were built against a void declaration (with the pointer
-// return, CanimVertex::Update's first copy loads x and y into $v0 and $v1 the
-// other way round)
-void SVecAddToV(SVECTOR *d, SVECTOR *a, SVECTOR *b) __asm__("SVecAddTo");
 }
 
 int CanimSide::Update() {
@@ -1286,7 +1275,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
         int k = *idx--;
 
         out--;
-        SVecSubToV(&r, &pts[k], &m_offset[k]);
+        ((SVecOp3 *)SVecSubTo)(&r, &pts[k], &m_offset[k]);
         {
           short x = r.vx;
           short y = pr->vy;
@@ -1318,7 +1307,7 @@ void CanimVertex::ApplyKey() {
     do {
       int k = *idx--;
 
-      SVecAddToV(&a, &m_offset[k], from--);
+      ((SVecOp3 *)SVecAddTo)(&a, &m_offset[k], from--);
       out--;
       {
         short x = a.vx;
@@ -1356,7 +1345,7 @@ void CanimVertex::KeepState() {
     int k = *idx--;
 
     out--;
-    SVecSubToV(&r, &pts[k], &m_offset[k]);
+    ((SVecOp3 *)SVecSubTo)(&r, &pts[k], &m_offset[k]);
     {
       short x = r.vx;
       short y = pr->vy;
@@ -1392,7 +1381,7 @@ int CanimVertex::Update() {
         do {
           int k = *idx--;
 
-          SVecAddToV(&a, &m_offset[k], from--);
+          ((SVecOp3 *)SVecAddTo)(&a, &m_offset[k], from--);
           {
             short x = a.vx;
             short y = pa->vy;
@@ -1419,7 +1408,7 @@ int CanimVertex::Update() {
           int k = *idx--;
           SVECTOR *d;
 
-          SVecSubToV(&a, (SVECTOR *)from, (SVECTOR *)off);
+          ((SVecOp3 *)SVecSubTo)(&a, (SVECTOR *)from, (SVECTOR *)off);
           {
             int y = pa->vy;
             int x = a.vx;
@@ -1433,7 +1422,7 @@ int CanimVertex::Update() {
             v.vz = z;
             w.vz = z;
           }
-          VecMulToV(&v, pw, m_progress);
+          ((VecOpK *)VecMulTo)(&v, pw, m_progress);
           from--;
           {
             int x = v.vx;
@@ -1446,7 +1435,7 @@ int CanimVertex::Update() {
           }
           VecShr(pw, 16);
           d = &pts[k];
-          SVecAddToV(pa, &m_offset[k], off);
+          ((SVecOp3 *)SVecAddTo)(pa, &m_offset[k], off);
           off--;
           {
             short x = a.vx;

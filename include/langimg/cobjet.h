@@ -315,11 +315,19 @@ void CobjetHudDelete(CobjetHud *o, int flags) __asm__("_._9CobjetHud");
 void Cobjet2dVFontsDelete(Cobjet2dVFonts *o,
                           int flags) __asm__("_._14Cobjet2dVFonts");
 
+// cobjet.cpp's .bss, declared in its order (GCC lays a file's out in the
+// order of the first declarations): the matrix stack (drawing's, below), the
+// angle cache's objects, the users count of its static initializer
+// (CobjetStaticInit), the cache's angles
+extern MATRIX gCobjetMatrixStack[];
+extern Cobjet *gCobjetAngleObjects[10];
+extern int gCobjetRefs;
+extern SVECTOR gCobjetAngles[10];
 // A cache of the angles of the last 10 objects animated (canim.cpp's), the
-// oldest overwritten; its functions are the cache's (plain), the object its key
-extern Cobjet *gCobjetAngleObjects[10]; // objects whose angles are cached
-extern SVECTOR gCobjetAngles[10];       // and their angles
-extern int gCobjetAngleLast;            // the cache's last entry
+// oldest overwritten; its functions are the cache's (plain), the object its
+// key: gCobjetAngleObjects, the objects whose angles are cached, and
+// gCobjetAngles, their angles
+extern int gCobjetAngleLast; // the cache's last entry
 // The tables declared small, by their asm names (the cache's two, the matrix
 // stack): indexed from one of these, an entry's address is one la (lui and
 // addiu together, after the index's load) as the original has them, where the
@@ -344,8 +352,8 @@ extern Cobjet *gCobjetAnimated;
 // camera) or its prim, the object and its tree (its matrix on the matrix
 // stack), a list's objects from start, n of them, and where an object is on
 // screen
-extern int gCobjetMatrixDepth;      // the matrix stack's depth
-extern MATRIX gCobjetMatrixStack[]; // the matrix stack
+extern int gCobjetMatrixDepth; // the matrix stack's depth
+// gCobjetMatrixStack (above), the matrix stack
 extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
 // (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it

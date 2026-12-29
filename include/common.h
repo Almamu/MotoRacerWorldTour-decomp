@@ -53,6 +53,10 @@ inline void *operator new(size_t, void *p) { return p; }
 inline int Abs(int x) { return (x ^ (x >> 31)) - (x >> 31); }
 inline int Min(int a, int b) { return a < b ? a : b; }
 inline int Max(int a, int b) { return a > b ? a : b; }
+
+// Placement new, as <new>'s: `new (o) Class` runs a constructor on storage the
+// caller has, as a plain call of its symbol (__<length><Class>)
+inline void *operator new(size_t, void *p) { return p; }
 #endif
 
 #endif
