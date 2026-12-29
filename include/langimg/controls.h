@@ -101,8 +101,9 @@ struct PadHandlers {
   PadDigitalHandlers m_digital;
   PadAnalogHandlers m_analog;
 };
-extern PadHandlers
-    *gPadConfigs; // the configurations (an array, read by byte offsets)
+// The eight configurations, declared with 8 bytes: small data to GCC (-G8),
+// so the table's address is one la, as the original's
+extern PadHandlers *gPadConfigs[2];
 // The players' tables' halves (each table's defined in parts, chunk_38's data)
 extern PadDigitalHandlers gP1DigitalHandlers, gP2DigitalHandlers;
 extern PadAnalogHandlers gP1AnalogHandlers, gP2AnalogHandlers;

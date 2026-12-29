@@ -305,7 +305,7 @@ void CModuleMr3::ReplayCheck() {
 
 // The bump under a point, from the surface's map
 static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
-  int s = ((s8 *)c->m_face)[4];
+  int s = c->m_face->m_surface;
   u8 *map = o->m_bumps->m_maps[o->m_bumps->m_bySurface[s & 7] & 7];
 
   int h;
@@ -541,12 +541,12 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
       p0.Set(*pa);
       i = m->m_aheadColl->Move(&p0);
       if (i >= 0) {
-        VecFromAngle((u8 *)m->m_aheadColl->m_face + (i * 4 + 0x1C), &n0, 26);
+        VecFromAngle(&m->m_aheadColl->m_face->m_edges[i], &n0, 26);
       }
       p1.Set(c);
       j = m->m_behindColl->Move(&p1);
       if (j >= 0) {
-        VecFromAngle((u8 *)m->m_behindColl->m_face + (j * 4 + 0x1C), &n1, 26);
+        VecFromAngle(&m->m_behindColl->m_face->m_edges[j], &n1, 26);
       }
       if (i < 0 && j < 0) {
         goto out;
@@ -580,9 +580,7 @@ extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
 extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
 // The configuration of index i
-static inline PadHandlers *PadConfigAt(int i) {
-  return *(PadHandlers **)((u8 *)&gPadConfigs + (i << 2));
-}
+static inline PadHandlers *PadConfigAt(int i) { return gPadConfigs[i]; }
 
 void RaceApplyOptions(void) {
   gRumbleEnabled0 = ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
@@ -2354,7 +2352,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     Vector3 d;
 
     r1 = *b->BikeObject()->m_matp;
-    m6 = *(Matrix *)((u8 *)eye + 0x60);
+    m6 = eye[3];
     m6.Mul(&r1, &out);
     {
       Vector3 *mt, *et;
@@ -2419,7 +2417,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
             Matrix *po = &out;
 
             r1 = b->m_crash.m_riderMatrix;
-            m6 = *(Matrix *)((u8 *)eye + 0x60);
+            m6 = eye[3];
             m6.Mul(&r1, po);
             {
               Vector3 *mt, *et;
