@@ -414,7 +414,18 @@ destructor doesn't store the vtable pointer as GCC's would
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
 the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
-where GCC puts one: "Vtables".)
+where GCC puts one: "Vtables".) The race's: `SeatInit` and
+`GameSettingsInit` (gamestate.h) stay plain constructors, as
+`GameStateInit` builds `gGameState` in place and a `GameState` with
+members that have constructors gets a static constructor of its own (until
+gamestate.cpp moves to `-fconserve-space`). `FrustumInit` (`__7Frustum`)
+stays a plain function: its body's three empty loops (5, 3 and 3) are
+member arrays' empty element constructors, which a real `Frustum()` gives
+only once those members' classes have them. bikesound.cpp's
+`SfxStaticInit` stays hand-written: GCC's static initializer would build
+`gSndWorld` too, which needs `SfxWorld` written as the sound library's
+world class (its arrays' elements' empty constructors, `SndWorldInit` its
+constructor).
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
 build/langimg.elf`) after `make`, at the function's address. For

@@ -853,7 +853,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   }
   b->Restart();
   SfxBikeReset(n, b);
-  TrackPlaceBike(m_track, n, this, 1);
+  m_track->PlaceBike(n, this, 1);
 }
 
 void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {

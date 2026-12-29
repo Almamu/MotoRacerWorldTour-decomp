@@ -305,8 +305,7 @@ int CModuleMr3::CameraTrack(int i) {
       Vector3 v;
 
       if (rc->m_sections.m_count) {
-        c = TrackCamAtPoint(m_trackCams, this, gTimerRunTime, b,
-                            &rc->m_sections);
+        c = m_trackCams->AtPoint(this, gTimerRunTime, b, &rc->m_sections);
       } else {
         int n = 0;
 
@@ -314,7 +313,7 @@ int CModuleMr3::CameraTrack(int i) {
         if (b->m_player.m_on && b->m_trick >= 26) {
           n = b->m_trick - 25;
         }
-        c = TrackCamNearest(m_trackCams, this, &v, n);
+        c = m_trackCams->Nearest(this, &v, n);
       }
       if (c) {
         v = *(Vector3 *)m->m_matp->t;
@@ -1721,7 +1720,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     pos[i].v.vx += px[i * 3] << 8;
     pos[i].v.vy += py[i * 3] << 8;
     pos[i].v.vz += pz[i * 3] << 8;
-    CollPosCopy(&w[i], c);
+    w[i].CopyFrom(c);
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
