@@ -61,7 +61,6 @@ extern "C" {
 #endif
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])
-extern int gTimerRefs[];
 extern Timer gTimer;
 // gTimer declared small (an int), so its address is one la (chunks 25, 33:
 // as the 0x60-byte Timer, their code differs)
@@ -84,8 +83,6 @@ extern int gTimerPaused;
 // The clock advanced by the display's last frame (its lines, 64 us each)
 int ClockUpdate(void);
 // gTimer constructed by the first acquire, destroyed by the last release
-void TimerAcquire(void);
-void TimerRelease(void);
 
 #ifdef __cplusplus
 }

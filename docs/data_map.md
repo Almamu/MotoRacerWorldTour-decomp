@@ -375,7 +375,7 @@ object of 8 bytes or more on an 8-byte boundary: alignment (below).
 (a common or `.lcomm`) of 8 bytes or more to 8 (maspsx writes `.align 3`
 before such an `.lcomm`), and the original shows it wherever a 4-byte word
 nothing reads sits before one: after the users counts (`gFrustumRefs`, then
-`gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `gTimerRefs`, the
+`gFrustum` on 8; `gRandomFractionsRefs`, `gMenuDataRefs`, `__sngTimer`, the
 game state's `gGameStateUsers`), after `gRumbleOn` and `gRumbleStep` in the
 rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07's starts on 8);
 and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
@@ -528,7 +528,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   count `gGameStateUsers`, `gTextBuf`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
-  timer's (`gClockMs`; `gTimerRefs`, `gTimer`, 0x800D60E0) and what follows
+  timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows
   it (`gCaseFold` to `gSpadStackSave`;
   `gMusicTracks`). The files' strings are `.rodata` too (no
   `-fwritable-strings`: the archive's CRC message, `"\\MR3.DAT;1"`, the
@@ -541,7 +541,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   and the archive; `func_800A22F8` and `MemFill` are chunk_72e, `-G8`, as
   `func_800A22F8` uses `$gp`), chunk_72b/72c/73 (the memory card: one file,
   three objects for their flags, the data defined by chunk_73), chunk_74b
-  (the timer, to its static initializer `TimerAcquire`) and chunk_74c (the
+  (the timer, to its static initializer `_GLOBAL_.I.__5Timer`) and chunk_74c (the
   strings, CRC-32 and the rest after it; chunk_74's SDF reader, with
   `"SDF0"` in `.sdata`, stays chunk_74). `D_800D11CC` (the rumble's)
   and `D_800D6004` (the CD reader's) only pad their file's `.bss` to 8 and
@@ -579,7 +579,13 @@ initializer, which is exactly the code of `FrustumStaticInit`,
 original's uninitialized globals were commons, which psylink allocated in
 first-definition order, in `.sbss` (or `.bss`) as ASPSX had sized them;
 the build defines them in the file instead, which gives the same layout
-when the definitions are in the file that had them first.
+when the definitions are in the file that had them first. A file built with
+`-fconserve-space` (the Makefile's list; the timer's first) has its objects
+as plain definitions (`Timer gTimer;`) and GCC writes the sentry and the
+counted static initializer and finalizer (`_GLOBAL_.I.__5Timer`); maspsx_plus.py
+writes its commons as the file's own uninitialized globals, at its end, in
+the reverse of GCC's order (the sentry before its object, as the original
+has them).
 
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file

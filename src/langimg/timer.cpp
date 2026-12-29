@@ -9,8 +9,8 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-/* The timer: the clock, gTimer and its frames' times, up to TimerAcquire, the
- * file's static initializer (docs/source_files.md). Built with -G0, as the
+/* The timer: the clock, gTimer and its frames' times, up to the file's
+ * static initializer, GCC's (docs/source_files.md). Built with -G0, as the
  * original was (no $gp in its code).
  * (docs/matching/issue-75-langimg-chunk74.md) */
 
@@ -193,18 +193,6 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
   return 0;
 }
 
-void TimerRelease(void) {
-  if (--gTimerRefs[0] == 0) {
-    gTimer.~Timer();
-  }
-}
-
-void TimerAcquire(void) {
-  if (++gTimerRefs[0] == 1) {
-    new (&gTimer) Timer;
-  }
-}
-
 /* The file's data, .data before the libraries' (0x800BC938), and its
  * uninitialized globals, .bss (0x800D60E0), in this order (docs/data_map.md,
  * ".bss"). The names other chunks read gTimer's fields by are second names
@@ -213,12 +201,13 @@ void TimerAcquire(void) {
 extern "C" {
 /* timer.h: the clock (chunk_74) */
 int gClockMs[1] = {0};
-
-int gTimerRefs[1]; // gTimer's users (TimerAcquire)
-// storage only, TimerAcquire constructs it (defined a Timer, it gets a static
-// constructor and destructor)
-int gTimer_def[sizeof(Timer) / 4] asm("gTimer");
 }
+
+// With -fconserve-space (this file's flags) a common symbol, which the file's
+// static initializer and finalizer (GCC's _GLOBAL_.I and _GLOBAL_.D, the
+// constructor lists' last) build and destroy under its sentry, __sngTimer:
+// `if (++__sngTimer == 1)` (docs/data_map.md, "The users counts")
+Timer gTimer;
 // The names other chunks read gTimer's fields by stay second names, not
 // separate globals: Timer's constructor and methods reach every field through
 // this (the constructor stores this + 0x40, gTimerElapsed's), so the original's

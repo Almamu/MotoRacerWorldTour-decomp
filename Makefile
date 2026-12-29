@@ -278,6 +278,13 @@ langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+# - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
+#   built by the file's static initializer under GCC's sentry (`if
+#   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
+#   counts"). The original had it for every file, which its commons show; the
+#   files are moved to it one by one, as their counter-built objects become
+#   plain definitions (with it, the rest still give other code or data);
+langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
 langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations

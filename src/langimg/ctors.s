@@ -32,7 +32,7 @@ dlabel __CTOR_LIST__
     .word PoseInitDefaults
     .word MenuDataStaticInit
     .word GameStateInit
-    .word TimerAcquire
+    .word _GLOBAL_.I.__5Timer
 enddlabel __CTOR_LIST__
 
 dlabel __DTOR_LIST__
@@ -43,5 +43,5 @@ dlabel __DTOR_LIST__
     .word HudStaticFini
     .word SfxStaticFini
     .word DisplayTableStaticFini
-    .word TimerRelease
+    .word _GLOBAL_.D.__5Timer
 enddlabel __DTOR_LIST__
