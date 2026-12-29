@@ -338,12 +338,22 @@ void Cobjet::GetAngles(SVECTOR *out) {
   }
 }
 
+/* The file's tables, in .sbss at 0x800CA350 (docs/data_map.md, ".bss"): the
+ * matrix stack (static) and the angle cache's objects and angles. Their
+ * element types' empty constructors are GCC's static initializer, the file's
+ * last function before the synthesized destructors: the cache's angles, a
+ * common symbol under -fconserve-space (Makefile), counted by their sentry
+ * (__sngCobjetAngles), then the stack's 32. */
+CobjetAngles gCobjetAngles[10];
+static CobjetStackMatrix gCobjetMatrixStack[32];
+Cobjet *gCobjetAngleObjects[10];
+
 /* Empties the angle cache. */
 void CobjetAnglesClear(void) {
   int i;
 
   for (i = 9; i >= 0; i--) {
-    (&gCobjetAngleObjectsSmall)[i] = 0;
+    gCobjetAngleObjects[i] = 0;
   }
   gCobjetAngleLast = -1;
 }
@@ -356,7 +366,7 @@ void CobjetAnglesCache(Cobjet *o, SVECTOR *v) {
     gCobjetAngleLast = 0;
   }
   p = &gCobjetAngleObjects[gCobjetAngleLast];
-  (&gCobjetAnglesSmall)[gCobjetAngleLast] = *v;
+  gCobjetAngles[gCobjetAngleLast] = *v;
   *p = o;
 }
 
@@ -373,8 +383,8 @@ int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
 
   if (i >= 0) {
     do {
-      if ((&gCobjetAngleObjectsSmall)[i] == o) {
-        *out = (&gCobjetAnglesSmall)[i];
+      if (gCobjetAngleObjects[i] == o) {
+        *out = gCobjetAngles[i];
         return 1;
       }
       if (--i < 0) {
@@ -621,7 +631,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
     if ((flags & 0x20000) && (c = gCamera)) {
       Matrix *m = m_matp;
 
-      mat = &((Matrix *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
+      mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
       CompMatrixTo02b(&c->m_inverse, m, mat);
       {
         Vector3 pos;
@@ -643,7 +653,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       Matrix *m = m_matp;
 
       if (parent) {
-        mat = &((Matrix *)&gCobjetMatrixStackSmall)[gCobjetMatrixDepth];
+        mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
         CompMatrixTo02b(parent, m, mat);
       } else {
         mat = m;
@@ -1393,13 +1403,3 @@ void CobjetList::ResolveTextures() {
     } while (0);
   }
 }
-
-/* The file's tables, in .sbss at 0x800CA350 (docs/data_map.md, ".bss"): the
- * matrix stack (static) and the angle cache's objects and angles. Their
- * element types' empty constructors are GCC's static initializer, the file's
- * last function before the synthesized destructors: the cache's angles, a
- * common symbol under -fconserve-space (Makefile), counted by their sentry
- * (__sngCobjetAngles), then the stack's 32. */
-CobjetAngles gCobjetAngles[10];
-static CobjetStackMatrix gCobjetMatrixStack[32];
-Cobjet *gCobjetAngleObjects[10];

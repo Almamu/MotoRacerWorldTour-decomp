@@ -277,7 +277,7 @@ $(PSYQ_NO_BUILTIN): MODULE_CFLAGS += -fno-builtin
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
 # - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
 #   built by the file's static initializer under GCC's sentry (`if
 #   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
@@ -297,6 +297,15 @@ langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   12- to 64-byte tables the original splits stay at -G8 (raceplaces,
 #   racebikes: their aliases stay);
 langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
+#   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
+langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
+#   sounds' names, the reverbs, the volumes) small data, each address one la;
+langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
+#   bytes) small data, its address one la;
+langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -392,8 +401,10 @@ langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F
 langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memfill_SMALL := D_800C9F34
 # The Cobjet file with -fconserve-space: its angle cache's angles a common
-# symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles)
-langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+# symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles);
+# and -G1024 to cc1 (maspsx keeps -G8): the cache's tables and the matrix stack
+# (up to 1024 bytes) small data, an entry's address one la as the original's
+langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 # The race's slots file with -fconserve-space: gRaceSlots a common symbol,
 # built by GCC's static initializer under its sentry (__sngRaceSlots), and
 # -G1024 to cc1 (maspsx keeps -G8): its vtables' addresses one la each, the

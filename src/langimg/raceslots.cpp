@@ -79,8 +79,7 @@ extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
 extern "C" {
-extern char gLevelFileName; // its buffer, declared small: its address one la
-extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
+extern char gLevelFileName[0x100]; // its buffer
 }
 extern int gGameP1BikeSmall asm("gGameP1Bike");
 extern int gGameSeatsSmall asm("gGameSeats"); // ReplayDemoSeats, declared small
@@ -121,8 +120,8 @@ char *Mr3LevelFileName(int i, int x, int f) {
   int w = gBikeSuffix_far;
   char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
-  sprintf(&gLevelFileName, fmt, *name, w, s, 0x73);
-  return &gLevelFileName;
+  sprintf(gLevelFileName, fmt, *name, w, s, 0x73);
+  return gLevelFileName;
 }
 
 // The eleven classes, copied as one (the original's copy of its array: a
@@ -259,7 +258,7 @@ int RaceSlots::Load() {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((m_level = SdfLoad(&gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
+    if ((m_level = SdfLoad(gLevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
         0) {
       ok = 1;
     }
@@ -944,19 +943,16 @@ inline int TrackMemBudget::Scale(int x, int y, int z) {
 }
 
 /* The file's .sbss (0x800CB1C0-0x800CB2F0; docs/data_map.md, ".bss"):
- * Mr3LevelFileName's buffer, four words, then the race's slots owner, which
- * the file's static initializer builds under its sentry (on 8). The file is
- * built with -fconserve-space (the Makefile), so each is a common symbol, and
- * GCC writes the commons in the order they're first declared; maspsx_plus
- * writes them in the reverse of that (as the sentry before its object). The
- * first four are declared in headers before this file's code (module.h's
- * gRaceArgs), so they're defined under names of their own (their first
- * declarations), last word first. */
+ * Mr3LevelFileName's buffer, the race's four argument words, then the race's
+ * slots owner, which the file's static initializer builds under its sentry
+ * (on 8). The file is built with -fconserve-space (the Makefile), so each is
+ * a common symbol, written in the reverse of the order they're first declared
+ * (mr3.h's argument words, last first, then the buffer above). */
 extern "C" {
-int gRaceArgsKind_def asm("gRaceArgsKind");
-int gRaceArgsLaps_def asm("gRaceArgsLaps");
-int gRaceArgsMode_def asm("gRaceArgsMode");
-int gRaceArgs_def asm("gRaceArgs");
-char gLevelFileName_def[0x100] asm("gLevelFileName");
+char gLevelFileName[0x100];
+int gRaceArgs;
+int gRaceArgsMode;
+int gRaceArgsLaps;
+int gRaceArgsKind;
 }
 RaceSlots gRaceSlots;

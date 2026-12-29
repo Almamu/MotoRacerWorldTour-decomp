@@ -510,9 +510,6 @@ extern CModule *gModuleAdding; // the module being added or run
 
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
-// A word whose address the menu and race modules post (raceslots.cpp's .sbss;
-// modulemenu.cpp and raceslots.cpp)
-extern int gRaceArgs;
 void ModuleRunnerRelease(void);
 void ModuleRunnerAcquire(void);
 

@@ -210,6 +210,12 @@ struct Mr3RaceArgs {
   int m_laps;
   int m_kind; // the race's m_08 (RaceTrackKind's)
 };
+// The race's arguments the menu and race modules post (raceslots.cpp's .sbss,
+// a Mr3RaceArgs's words: gRaceArgs, its display, then the mode, laps and
+// kind), declared last word first: the file's commons come out in the reverse
+// of their first declarations (-fconserve-space; Mr3LevelFileName's buffer,
+// declared after them, comes first)
+extern "C" int gRaceArgsKind, gRaceArgsLaps, gRaceArgsMode, gRaceArgs;
 
 // The level's demo header (its root 46, the module's m_demo; 0x134 bytes): the
 // settings and results of the race its demo replay was recorded in, put back

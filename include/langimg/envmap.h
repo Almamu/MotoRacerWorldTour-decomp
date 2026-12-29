@@ -44,16 +44,12 @@ struct EnvMap {
 
 // The one the models are drawn with, chunk_54c's .sbss at 0x800CBCA0, read and
 // written field by field by names of their own (m_index, an int, is reached
-// through $gp where the whole wouldn't be); the whole is gEnvMap (or (EnvMap
-// *)&gEnvMapIndex).
-extern EnvMap gEnvMap asm("gEnvMapIndex");
+// through $gp where the whole wouldn't be); the whole is (EnvMap
+// *)&gEnvMapIndex.
 extern int gEnvMapIndex;           // m_index
 extern VrmTexture *gEnvMapTexture; // m_texture
 extern Vector3 gEnvMapLight;       // m_light
-// gEnvMapLight declared small (an int), so its address is one la (chunks 18,
-// 54c)
-extern int gEnvMapLightSmall asm("gEnvMapLight");
-extern Matrix *gEnvMapModel; // m_model
+extern Matrix *gEnvMapModel;       // m_model
 // m_uv's words chunk_62's lit drawing copies to the scratchpad, by names of
 // their own (through one symbol GCC shares the address's lui and the loads come
 // out in another order)

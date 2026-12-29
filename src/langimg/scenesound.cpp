@@ -568,9 +568,8 @@ SfxBank gSfxBanks[11] = {
 };
 // clang-format on
 
-// Declared a short (chunk_46 indexes it from there)
-short gSfxVolumes_def[8] asm("gSfxVolumes") = {0x3F, 0x3F, 0x3F, 0x3F,
-                                               0x3F, 0x3F, 0x3F, 0};
+// The channels' volumes (bikesound.cpp reads and writes them)
+short gSfxVolumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *gSceneSounds = 0;
 s8 gSfxHorn = 0;
 s8 gSfxTwoPlayers = 0;
@@ -586,11 +585,10 @@ void SfxQuit(void) { SndWorldQuit(&gSndWorld); }
 void SfxUpdate(void) { SndWorldFrame(&gSndWorld, gTimerFrameRate); }
 
 // gSfxMenuNames declared small: its address is one la
-extern int gSfxMenuNamesSmall __asm__("gSfxMenuNames");
 
 void SfxLoadMenu(void) {
   if (SndWorldLoadBank(&gSndWorld, "data\\sounds\\menu.snd")) {
-    SndWorldAddNotes(&gSndWorld, 13, (SfxName *)&gSfxMenuNamesSmall);
+    SndWorldAddNotes(&gSndWorld, 13, gSfxMenuNames);
     SndSetReverb(4, 40);
     gSndWorld.m_03 = 1;
   }
@@ -602,8 +600,7 @@ void SfxUnloadMenu(void) {
 }
 
 // The sound table declared small: each address built from it is one la
-extern int gSfxBanksSmall __asm__("gSfxBanks");
-static inline SfxBank *SfxBanks(void) { return (SfxBank *)&gSfxBanksSmall; }
+static inline SfxBank *SfxBanks(void) { return gSfxBanks; }
 
 SfxBank *SfxFindBank(int a, int b, int c) {
   SfxBank *r = 0;
@@ -620,11 +617,7 @@ SfxBank *SfxFindBank(int a, int b, int c) {
 }
 
 // gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
-extern int gSfxRaceNamesSmall __asm__("gSfxRaceNames");
-extern int gSfxReverbsSmall __asm__("gSfxReverbs");
-static inline SfxReverb *SfxReverbs(void) {
-  return (SfxReverb *)&gSfxReverbsSmall;
-}
+static inline SfxReverb *SfxReverbs(void) { return gSfxReverbs; }
 
 void SfxLoadRace(int a, int b, int c) {
   char buf[256];
@@ -635,7 +628,7 @@ void SfxLoadRace(int a, int b, int c) {
     sprintf(buf, "data\\sounds\\%s.snd", (char *)d->m_name);
     if (SndWorldLoadBank(&gSndWorld, buf)) {
       SndWorldAddNotes(&gSndWorld, d->m_count, d->m_names);
-      SndWorldAddNotes(&gSndWorld, 0x5E, (SfxName *)&gSfxRaceNamesSmall);
+      SndWorldAddNotes(&gSndWorld, 0x5E, gSfxRaceNames);
     }
   }
   SfxAddVolume(0, 0);
