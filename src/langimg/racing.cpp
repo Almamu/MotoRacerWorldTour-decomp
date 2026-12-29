@@ -5,6 +5,7 @@
 #include "langimg/race.h"
 #include "langimg/strutil.h"
 #include "langimg/track.h"
+#include "langimg/vecmath.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
@@ -142,12 +143,6 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
   return 0;
 }
 
-static inline void SetVec36(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 static inline int Dot36(Vector3 *a, Vector3 *b) {
   return a->vx * b->vx + a->vy * b->vy + a->vz * b->vz;
 }
@@ -163,7 +158,7 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
         Vector3 v, d;
         MATRIX *p = b->m_bike->m_matp;
 
-        SetVec36(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
+        VecSet(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
         e->Dir(&d);
         ahead = (u32)Dot36(&d, &v) >> 31;
       }

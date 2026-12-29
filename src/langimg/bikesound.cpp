@@ -43,12 +43,6 @@ extern short gBikeSurfaceSoundsKind5[], gBikeSurfaceSoundsKind1[],
     gBikeSurfaceSounds[];
 }
 
-static inline void VecZero46(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 // A voice stopped, if there is one
 static inline void StopVoice46(int *v) {
   if (*v != -1) {
@@ -839,18 +833,6 @@ VtEntry gBikeSoundVtable[5] = {
 static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
 
 static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
-
-static inline void VecZero(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
-static inline void SVecZero(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
 
 // A vector's words as a short vector, all read before the stores
 static inline void SVecFromL47(SVECTOR *d, Vector3 *s) {

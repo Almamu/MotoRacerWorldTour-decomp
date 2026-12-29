@@ -76,16 +76,10 @@ int SquaredLength3(int x, int y, int z) {
   return a + c;
 }
 
-static inline void SetVec62(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 int Length3(int x, int y, int z) {
   Vector3 v;
 
-  SetVec62(&v, x, y, z);
+  VecSet(&v, x, y, z);
   return VecLength(&v);
 }
 
@@ -571,7 +565,7 @@ void Anim::SetPose(Pose *t) {
       Vector3 *dv, *sv;
       long vx, vy, vz;
 
-      SetVec62(&v, e->m_x, e->m_y, e->m_z);
+      VecSet(&v, e->m_x, e->m_y, e->m_z);
       dv = Pos62(&m_chans[i].m_offset);
       sv = &v;
       vx = sv->vx;
@@ -1538,12 +1532,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
  * (docs/matching/issue-64-langimg-chunk63.md). */
 
 static inline void SetVec63(Vector3 *v, int x) { v->vx = v->vy = v->vz = x; }
-
-static inline void ZeroVec63(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
 
 // The identity, rows from the diagonal out
 static inline void IdentMat63(MATRIX *m) {
@@ -2594,8 +2582,8 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
       VecMax(hi, pv);
     }
   } else {
-    ZeroVec63(&b->m_min);
-    ZeroVec63(&b->m_max);
+    VecZero(&b->m_min);
+    VecZero(&b->m_max);
   }
 }
 
@@ -3441,18 +3429,6 @@ void AnimList::Draw(Camera *e) {
   }
 }
 
-static inline void func_80092824_vzero(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
-static inline void func_80092824_szero(SVECTOR *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 static inline void func_80092824_pack(PoseAngles *p, SVECTOR *v) {
   p->m_x = v->vx >> 2;
   p->m_y = v->vy >> 2;
@@ -3470,13 +3446,13 @@ void PoseInitDefaults(void) {
   if (++gPoseDefaultPositionRefs == 1) {
     Vector3 v;
 
-    func_80092824_vzero(&v);
+    VecZero(&v);
     PosFromVec((SVECTOR *)&gPoseDefaultPosition, &v);
   }
   if (++gPoseDefaultAnglesRefs == 1) {
     SVECTOR v;
 
-    func_80092824_szero(&v);
+    SVecZero(&v);
     func_80092824_pack(&gPoseDefaultAngles, &v);
   }
 }

@@ -45,12 +45,6 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) asm("VecShrTo");
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecSubTo");
 }
 
-static inline void SetVec67(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The variable slot of an address, or 0
 static inline ScriptSlot *Slot67Of(ScriptVars *v, int *p) {
   ScriptSlot *r = 0;
@@ -432,7 +426,7 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   VecSubToV(&d, b, a);
   VecCopyL(&z, &d);
   VecNormalize(&z);
-  SetVec67(&up, 0, 0x1000, 0);
+  VecSet(&up, 0, 0x1000, 0);
   VecCrossV(&d, &up, &z);
   VecCopyL(&x, &d);
   VecNormalize(&x);
@@ -708,7 +702,7 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
   Vector3 t;
   Vector3 *pu;
 
-  SetVec67(&up, 0, 0x1000, 0);
+  VecSet(&up, 0, 0x1000, 0);
   fwd.vx = s->m[2][0];
   fwd.vy = s->m[2][1];
   fwd.vz = s->m[2][2];

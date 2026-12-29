@@ -28,18 +28,6 @@ extern short gRevsSpeedTable1;
 extern short gRevsSpeedTable2;
 }
 
-static inline void VecSet40(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-static inline void VecZero40(Vector3 *v) {
-  v->vz = 0;
-  v->vy = 0;
-  v->vx = 0;
-}
-
 static inline void SVecZero40(short *v) {
   v[2] = 0;
   v[1] = 0;
@@ -62,7 +50,7 @@ MotoBase::MotoBase() {
   m_bodyColl = 0;
   m_cockpitPitch = 0;
   m_flags |= 0x1000000;
-  VecZero40(&m_pos);
+  VecZeroR(&m_pos);
   SVecZero40(&m_rx);
   Reset();
 }
@@ -97,11 +85,11 @@ void MotoBase::Reset() {
   m_stepped = 0;
   m_sinceHit = 10000;
   m_spinTime = 0;
-  VecZero40(&m_lastPos);
-  VecZero40(&m_rearPos);
-  VecZero40(&m_frontPos);
-  VecSet40(&m_floorNormal, 0, 0x1000, 0);
-  VecSet40(&m_forwardAxis, 0, 0x1000, 0);
+  VecZeroR(&m_lastPos);
+  VecZeroR(&m_rearPos);
+  VecZeroR(&m_frontPos);
+  VecSet(&m_floorNormal, 0, 0x1000, 0);
+  VecSet(&m_forwardAxis, 0, 0x1000, 0);
   m_onGround = 3;
   m_groundHistory = 0;
   m_groundCount = 0;
@@ -110,12 +98,12 @@ void MotoBase::Reset() {
   m_144 = 0;
   m_far = 0;
   m_14E = 0;
-  VecZero40(&m_avoidEased);
-  VecZero40(&m_avoidPush);
-  VecZero40(&m_180);
-  VecZero40(&m_18C);
-  VecZero40(&m_avoidVel);
-  VecZero40(&m_avoidVelDecay);
+  VecZeroR(&m_avoidEased);
+  VecZeroR(&m_avoidPush);
+  VecZeroR(&m_180);
+  VecZeroR(&m_18C);
+  VecZeroR(&m_avoidVel);
+  VecZeroR(&m_avoidVelDecay);
   m_avoidSpeed = 0;
   m_sideOffset = 0;
   m_justPlaced = 0;
@@ -133,7 +121,7 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o->m_wheelSpeed = 0;
   o->m_moveSpeed = 0;
   o->m_forwardSpeed = 0;
-  VecZero40(&o->m_baseVelocity);
+  VecZeroR(&o->m_baseVelocity);
   // A workaround (the permuter's): with o stepped and back, the vector's
   // address takes $v0 and the first 0x199 is loaded after its stores, as in the
   // original; without it GCC loads the constant first and the address goes to
@@ -155,7 +143,7 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o->m_throttleOn = 0;
   o->m_braking = 1;
   o->m_steerDir = 0;
-  VecZero40(&o->m_moveVel);
+  VecZeroR(&o->m_moveVel);
   o->KeepLast();
   o->m_60 = o->m_5F;
   o->m_wallHitVolume = 0;
@@ -286,12 +274,6 @@ static inline void Yaw41(MATRIX *m, MATRIX *r) {
   m->t[0] = 0;
 }
 
-static inline void SetV41(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The cell at p, or none
 static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
   CollFace *c = 0;
@@ -346,7 +328,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   r.t[0] = 0;
   Yaw41(&m, &r);
   po = &out;
-  SetV41(&w, 0, 0, 0x147A);
+  VecSet(&w, 0, 0, 0x147A);
   Mul41(&m, &w, &v);
   mt = (Vector3 *)m.t;
   Add41(&v, mt);
@@ -355,7 +337,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   c = Cell41At(g, &p);
   Push41(m_aheadColl, c, &p);
   Push41(m_frontColl, c, &p);
-  SetV41(&w2, 0, 0, 0x147A);
+  VecSet(&w2, 0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);

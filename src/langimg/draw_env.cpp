@@ -1049,12 +1049,6 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * with unsplit addresses first; split, their light's position is declared small
  * (one la). */
 
-static inline void SetVec54(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The light colour matrix, from a matrix's first 5 words (through $v0 and $v1)
 #define GTE_SET_LCM_V(m)                                                       \
   __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
@@ -1082,7 +1076,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
   VecCopyL(&c, &w);
   VecSetLength64(&c, 12);
-  SetVec54(&w, 0, -0x1000, 0);
+  VecSet(&w, 0, -0x1000, 0);
   VecCrossFix(&d, &w, &c);
   VecNormalize(&d);
   VecCrossFix(&f, &c, &d);
@@ -1179,7 +1173,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
     VecCopyL(&c, &b);
     VecSetLength64(&c, 12);
-    SetVec54(&b, 0, -0x1000, 0);
+    VecSet(&b, 0, -0x1000, 0);
     VecCrossFix(&d, &b, &c);
     VecNormalize(&d);
     VecCrossFix(&e, &c, &d);

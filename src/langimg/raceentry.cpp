@@ -338,19 +338,13 @@ void Race::KeepPoints(int load) {
   }
 }
 
-static inline void VecZero31(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 /* An object of a kind made, placed and named, with its five parts. */
 MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   MotoBase *o = 0;
   Vector3 v;
   SVECTOR r;
 
-  VecZero31(&v);
+  VecZero(&v);
   r.vx = 0;
   r.vy = 0;
   r.vz = 0;

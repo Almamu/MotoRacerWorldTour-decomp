@@ -307,8 +307,6 @@ static inline void IdentMat29(MATRIX *m) {
   m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-static inline void ZeroVec29(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
-
 int CModuleMr3::CameraTrack(int i) {
   int r = 0;
   int k = m_playerEntry[i];
@@ -349,7 +347,7 @@ int CModuleMr3::CameraTrack(int i) {
       m_trackCam = c;
       if (!r) {
         IdentMat29(&p->m_matrix);
-        ZeroVec29(&p->m_pos);
+        VecZeroR(&p->m_pos);
         CameraModeFromBike(i, b);
       }
     }
@@ -409,20 +407,6 @@ void CModuleMr3::CameraObject(int i) {
   }
 }
 
-// A vector set, the first and last stores at the stack's offsets
-static inline void SetVec29(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
-// An angle set from ints
-static inline void SetSv29(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The player's view turned about y, then about x: a gets the first turn, out
 // the product
 static inline void View29(Camera *p, MATRIX *a, MATRIX *out) {
@@ -430,10 +414,10 @@ static inline void View29(Camera *p, MATRIX *a, MATRIX *out) {
   MATRIX b;
   SVECTOR rb;
 
-  SetSv29(&ra, 0, p->m_yaw, 0);
+  SVecSet(&ra, 0, p->m_yaw, 0);
   MatRotationSV(a, &ra);
   a->t[0] = a->t[1] = a->t[2] = 0;
-  SetSv29(&rb, p->m_pitch, 0, 0);
+  SVecSet(&rb, p->m_pitch, 0, 0);
   MatRotationSV(&b, &rb);
   b.t[0] = b.t[1] = b.t[2] = 0;
   MatMul(a, &b, out);
@@ -464,8 +448,8 @@ void CModuleMr3::CameraAtPoint(int i) {
   p->m_pitch = t->m_camPitch[i];
   p->m_yaw = t->m_camYaw[i];
   p->m_offset.vz = -t->m_camDistance[i];
-  SetVec29(&v, t->m_camPointX[i] << 2, t->m_camPointY[i] << 2,
-           t->m_camPointZ[i] << 2);
+  VecSet(&v, t->m_camPointX[i] << 2, t->m_camPointY[i] << 2,
+         t->m_camPointZ[i] << 2);
   {
     MATRIX a;
 
@@ -499,13 +483,13 @@ static inline void Turn2_29(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   MATRIX r2;
   SVECTOR s2;
 
-  SetSv29(&s1, 0, p->m_yaw, 0);
+  SVecSet(&s1, 0, p->m_yaw, 0);
   MatRotationSV(&r1, &s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
   VecAdd(MatTrans29(o1), MatTrans29(in));
-  SetSv29(&s2, p->m_pitch, 0, 0);
+  SVecSet(&s2, p->m_pitch, 0, 0);
   MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
@@ -563,13 +547,13 @@ void CModuleMr3::CameraBody(int i) {
           int c = mm->t[2];
 
           px = &x;
-          SetVec29(&x, a, b, c);
-          SetVec29(&y, a, b, c);
+          VecSet(&x, a, b, c);
+          VecSet(&y, a, b, c);
         }
         Apply29(&o2, &p->m_offset, MatTrans29(&o2), &w);
         VecAddTo(px, &w, &y);
         VecCopyL(&p->m_pos, &x);
-        SetVec29(&h, 0, p->m_height, 0);
+        VecSet(&h, 0, p->m_height, 0);
         VecAddTo(&w, &y, &h);
         VecCopyL(&x, &w);
         VecCopyL(&p->m_at, &w);
@@ -661,7 +645,7 @@ void CModuleMr3::CameraMode9(int i) {
     {
       Vector3 w, v;
 
-      SetVec29(&v, 0, 0x2000, 0);
+      VecSet(&v, 0, 0x2000, 0);
       VecRotate(&p->m_matrix, &v, &w);
       VecAdd(&w, (Vector3 *)p->m_matrix.t);
       VecAdd(&p->m_pos, &w);
@@ -680,12 +664,6 @@ static inline RaceEntry *Bike30At(Race *r, int k) {
   return b;
 }
 
-static inline void SetVec30(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // The camera's matrix: the transpose of r, its translation cleared
 static inline void func_8004D560_set(Camera *c, MATRIX *r) {
   MATRIX t;
@@ -699,7 +677,7 @@ static inline void func_8004D560_set(Camera *c, MATRIX *r) {
 static inline void func_8004D560_offset(MATRIX *m, Vector3 *t, Vector3 *pos) {
   Vector3 res, w;
 
-  SetVec30(&w, 0, 0x1000, 0);
+  VecSet(&w, 0, 0x1000, 0);
   VecRotate(m, &w, &res);
   VecAdd(&res, t);
   VecAdd(pos, &res);
@@ -737,13 +715,6 @@ void CModuleMr3::CameraMode8(int i) {
 // A matrix's translation as a vector
 static inline Vector3 *MatTrans30(MATRIX *m) { return (Vector3 *)m->t; }
 
-// An angle vector set from ints
-static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // m turned by the angles a, with no translation. Called with a bare &rm, so
 // (with Apply30b) every use of the matrix's address is an inline's and is built
 // fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct call
@@ -770,7 +741,7 @@ static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
 static inline void Fwd30(MATRIX *t, Vector3 *out) {
   Vector3 w;
 
-  SetVec30(&w, 0x3000, 0, 0);
+  VecSet(&w, 0x3000, 0, 0);
   Apply30b(t, &w, out);
 }
 
@@ -979,9 +950,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         Vector3 r, b, a, h;
         Vector3 *pr = &r;
 
-        SetVec30(&a, 0, 0, 0xC00);
+        VecSet(&a, 0, 0, 0xC00);
         Apply30b(&mat, &a, &b);
-        SetVec30(&h, 0, c->m_height, 0);
+        VecSet(&h, 0, c->m_height, 0);
         VecAddToV(pr, &b, &h);
         p110 = &c->m_lookOffset;
         p104 = &c->m_chase;
@@ -993,7 +964,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         p128->vx = p128->vy = p128->vz = 0;
         c->m_slopeDist = 0;
         m->m_placed = 0;
-        SetVec30(p110, 0, 0, 0);
+        VecSet(p110, 0, 0, 0);
         c->m_swingState = 0;
         c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
@@ -1246,7 +1217,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           Vector3 *po3;
 
           VecSubToV(&dv, pF8, &pos);
-          SetSv30(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
+          SVecSet(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
           Rot30(&rm, &ang);
           pe = &eye;
           Apply30b(&rm, &dv, &o1);
@@ -1322,13 +1293,13 @@ static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   MATRIX r2;
   SVECTOR s2;
 
-  SetSv30(&s1, 0, p->m_yaw, 0);
+  SVecSet(&s1, 0, p->m_yaw, 0);
   MatRotationSV(&r1, &s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
   VecAdd(MatTrans30(o1), MatTrans30(in));
-  SetSv30(&s2, p->m_pitch, 0, 0);
+  SVecSet(&s2, p->m_pitch, 0, 0);
   MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
@@ -1417,14 +1388,14 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         Vector3 c, up, h, f;
 
         MatRotationYV(&t2, &r);
-        SetVec30(&up, 0, 0, 0x2000);
+        VecSet(&up, 0, 0, 0x2000);
         VecRotate(&t2, &up, &c);
         VecAdd(&c, MatTrans30(&t2));
         VecCopyL(&a, &c);
         // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned
         // to matching)
         register int hy asm("$2") = p->m_height;
-        SetVec30(&h, 0, hy, 0);
+        VecSet(&h, 0, hy, 0);
         VecAddTo(&up, pos, &h);
         VecAddTo(&c, &up, &a);
         VecCopyL(&l, &c);

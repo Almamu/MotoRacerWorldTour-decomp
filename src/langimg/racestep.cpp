@@ -262,12 +262,6 @@ int CModuleMr3::RaceStart() {
 
 void CModuleMr3::RestartSounds() { SfxRestartRace(); }
 
-static inline void SetVec35(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // A unit vector turned by the matrix and moved by its translation
 static inline void Axis35(MATRIX *m, Vector3 *tr, Vector3 *u, Vector3 *w,
                           Vector3 *out) {
@@ -299,12 +293,12 @@ void CModuleMr3::SoundsUpdate(int all) {
     m = ob->m_inverse;
     VecCopyL(&pos, &ob->m_pos);
     VecCopyL(&a, &ob->m_speed);
-    SetVec35(&u, 0, 0, 0x1000);
+    VecSet(&u, 0, 0, 0x1000);
     {
       Vector3 *tr = (Vector3 *)m.t;
 
       Axis35(&m, tr, &u, &w, &b);
-      SetVec35(&t, 0, 0x1000, 0);
+      VecSet(&t, 0, 0x1000, 0);
       Axis35(&m, tr, &t, &w, &c);
     }
     SfxSetListener(i, &pos, &a, &b, &c);
@@ -466,7 +460,7 @@ static inline void Rot35r(MATRIX *r, SVECTOR *e, Vector3 *d) {
 
   MatRotationSV_37(r, e);
   r->t[0] = r->t[1] = r->t[2] = 0;
-  SetVec35(&z, 0, 0, -0x1000);
+  VecSet(&z, 0, 0, -0x1000);
   VecRotate(r, &z, d);
   VecAdd(d, (Vector3 *)r->t);
 }
@@ -477,7 +471,7 @@ static inline void Rot35(SVECTOR *e, Vector3 *d) {
 
   MatRotationSV_37(&r, e);
   r.t[0] = r.t[1] = r.t[2] = 0;
-  SetVec35(&z, 0, 0, -0x1000);
+  VecSet(&z, 0, 0, -0x1000);
   VecRotate(&r, &z, d);
   VecAdd(d, (Vector3 *)r.t);
 }
@@ -519,7 +513,7 @@ void CModuleMr3::BikeEffects() {
       if (b->m_crashStart) {
         int id;
 
-        SetVec35(&a, 0, 0x1000, 0);
+        VecSet(&a, 0, 0x1000, 0);
         // m_58 tested twice: the original's second test (bnez) after the 5
         id = m->m_motorKind ? 5 : 6;
         if (m->m_motorKind || kind == 1) {
@@ -530,7 +524,7 @@ void CModuleMr3::BikeEffects() {
         continue;
       }
       f = m->m_onGround;
-      SetVec35(&c, 0, 0, 0x1800);
+      VecSet(&c, 0, 0, 0x1800);
       VecRotate(mat, &c, &a);
       VecAdd(&a, (Vector3 *)mat->t);
       {
@@ -645,7 +639,7 @@ void CModuleMr3::BikeEffects() {
         if (v <= 0) {
           continue;
         }
-        SetVec35(&h, 0, 0, 0x1800);
+        VecSet(&h, 0, 0, 0x1800);
         Xform35(mat, &h, &d);
         {
           SVECTOR e;

@@ -242,25 +242,17 @@ static inline void IdentMat51(MATRIX *m) {
   m->m[2][0] = m->m[2][1] = m->t[2] = 0;
 }
 
-static inline void ZeroVec51(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
-
-static inline void SetVec51(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 /* An object's defaults: its matrix the identity, its vectors cleared, its
  * settings set and its channel at 0x160 reset. */
 void Camera::Defaults() {
   IdentMat51(&m_matrix);
-  ZeroVec51(&m_pos);
-  ZeroVec51(&m_lastPos);
-  ZeroVec51(&m_speed);
-  ZeroVec51(&m_chase);
-  ZeroVec51(&m_lookOffset);
-  ZeroVec51(&m_clearPush);
-  SetVec51(&m_offset, 0, 0, 0x7000);
+  VecZeroR(&m_pos);
+  VecZeroR(&m_lastPos);
+  VecZeroR(&m_speed);
+  VecZeroR(&m_chase);
+  VecZeroR(&m_lookOffset);
+  VecZeroR(&m_clearPush);
+  VecSet(&m_offset, 0, 0, 0x7000);
   m_134 = 0x1000;
   m_138 = 0x1000;
   m_17C = 0x2000;

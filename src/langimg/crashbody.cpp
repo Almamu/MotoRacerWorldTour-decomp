@@ -130,12 +130,6 @@ void CrashBody::Step(int a) {
   Place();
 }
 
-static inline void VecZero17(Vector3 *v) {
-  v->vx = 0;
-  v->vy = 0;
-  v->vz = 0;
-}
-
 static inline void VecFromS17(Vector3 *d, SVECTOR *s) {
   int x = s->vx;
   int y = s->vy;
@@ -343,7 +337,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       m_landed = 0;
       m_groundFrames = 0;
       m_speed = VecLength(&m_moveVelocity);
-      VecZero17(&m_lastPos);
+      VecZero(&m_lastPos);
       m_still = 0;
       m_lastGroundFrames = m_groundFrames;
       VecCopyL(&m_lastMoveVelocity, &m_moveVelocity);

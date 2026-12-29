@@ -77,12 +77,6 @@ int TrackCam::InZone(Vector3 *v) {
   return 1;
 }
 
-static inline void SetVec61(Vector3 *v, int x, int y, int z) {
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-}
-
 // Where the camera looks from, set
 static inline void SetLook61(Vector3 *s) {
   int x = s->vx;
@@ -127,7 +121,7 @@ void TrackCam::Enter() {
     VecCopyL(VEC61(gTrackCamLinearX), VEC61(gTrackCamMoveX));
     VecCopyL(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
   } else {
-    SetVec61(&r, 0, 0, 0);
+    VecSet(&r, 0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
     VecCopyL(VEC61(gTrackCamMoveX), &r);
@@ -293,17 +287,17 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
 
     d.vy += 0x1000;
     VecSub(&d, &c->m_pos);
-    SetVec61(&up, 0, 0x1000, 0);
+    VecSet(&up, 0, 0x1000, 0);
     VecCrossFix(&x, &up, &d);
     VecCrossFix(&up, &d, &x);
     VecSetLength(&x, 13);
     VecSetLength(&up, 13);
     VecSetLength(&d, 13);
-    SetVec61(&one, 1, 1, 1);
+    VecSet(&one, 1, 1, 1);
     VecAdd(&x, &one);
-    SetVec61(&one, 1, 1, 1);
+    VecSet(&one, 1, 1, 1);
     VecAdd(&up, &one);
-    SetVec61(&one, 1, 1, 1);
+    VecSet(&one, 1, 1, 1);
     VecAdd(&d, &one);
     VecShr(&x, 1);
     VecShr(&up, 1);
