@@ -2,11 +2,10 @@
 #
 #   make setup    fetch the compilers (GCC 2.95.2 and 2.91.66 for the PlayStation, and the
 #                 GNU toolchain of Sony's libraries) and maspsx
-#   make split    re-run splat after config changes (needs the originals in extracted/)
 #   make          build and compare against the originals
 #   make objects  just compile src/ and lib/ (no linking)
-#   make sdk      also link Sony's PsyQ objects in place of the library asm they
-#                 match, and compare that (needs tools/fetch_psyq.sh first)
+#   make sdk      also link Sony's PsyQ objects where they match, and compare
+#                 that (needs tools/fetch_psyq.sh first)
 #   make shift    link again with padding early in .text, .data and .bss and
 #                 report every address that didn't move (tools/shift_test.py)
 #   make debug    the same build with line numbers in the ELFs (-g; the
@@ -37,7 +36,6 @@ OBJCOPY  := $(CROSS)objcopy
 NM       := $(CROSS)nm
 PYTHON   := python3
 MASPSX   := $(PYTHON) tools/maspsx_plus.py
-SPLAT    := $(PYTHON) -m splat split
 
 # Both executables were built with GCC 2.91.66 (egcs 1.1.2), PlayStation
 # builds (docs/decomp.md).
@@ -433,17 +431,9 @@ BUILD    := build
 TARGETS  := langimg sces
 
 # langimg: data\LANGIMG.DAT (the game), sces: SCES_030.37 (the boot
-# executable). Everything the build needs is in the repository: the sources
-# (the game's hand-written assembly among them, src/<target>/*.s) and the
-# disassembly of Sony's libraries splat wrote (asm/). Only re-splitting needs
-# the originals in extracted/.
-langimg_ORIGINAL := extracted/mr3dat/data/LANGIMG.DAT
-sces_ORIGINAL    := extracted/disc/SCES_030.37
-
-# What make split remakes (with the originals): the stamp of the config the
-# tracked asm/ came from (tools/chunks.py stamp).
-langimg_SPLIT := asm/langimg.stamp
-sces_SPLIT    := asm/sces.stamp
+# executable). Everything the build needs is in the repository, as source
+# (the game's hand-written assembly among it, src/<target>/*.s): no copy of
+# the game. config/checksums.sha1 has the originals' hashes.
 
 define target_vars
 $(1)_ELF      := $(BUILD)/$(1).elf
@@ -616,7 +606,7 @@ $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo
 
 #### Rules ####
 
-.PHONY: setup split build compare objects sdk shift debug clean
+.PHONY: setup build compare objects sdk shift debug clean
 
 COMPILERS := $(sort $(foreach t,$(TARGETS),$($(t)_GCC)))
 
@@ -631,25 +621,8 @@ tools/gcc-%/cc1:
 tools/maspsx/maspsx.py:
 	git submodule update --init tools/maspsx
 
-split: $(foreach t,$(TARGETS),$($(t)_SPLIT))
-
-# splat runs again when a target's config or symbols change, if the original
-# is in extracted/ (without it, the tracked outputs are used as they are, and
-# tools/chunks.py check reports them as out of date). It rewrites asm/;
-# commit what changes, with the stamp (asm/<target>.stamp). Its linker
-# scripts go to build/, where nothing uses them.
-define split_rule
-ifneq ($$(wildcard $$($(1)_ORIGINAL)),)
-$$($(1)_SPLIT): config/$(1).yaml config/$(1)/symbol_addrs.txt
-	$$(SPLAT) $$<
-	$$(PYTHON) tools/chunks.py stamp $(1)
-endif
-endef
-$(foreach t,$(TARGETS),$(eval $(call split_rule,$(t))))
-
-# splat runs first (it rewrites asm/), then the build in a second make.
-compare: split
-	$(MAKE) build
+# Both executables built and compared with the originals' hashes.
+compare: build
 	sha1sum -c config/checksums.sha1
 
 # The style checks in one go (CONTRIBUTING.md, "Code style"): the formatting,
@@ -758,7 +731,7 @@ gcc_minor = -D__GNUC_MINOR__=$(word 2,$(subst ., ,$(1)))
 AS_MD   = --MD $(1:.o=.as)
 as_deps = { cat $(1:.o=.as); tr -s ' \\' '\n\n' < $(1:.o=.as) | grep . | tail -n +2 | sed 's/$$/:/'; } > $(1:.o=.as.d)
 
-# Objects of each target live under build/<target>/ (splat's build_path).
+# Objects of each target live under build/<target>/.
 # OBJ_GCC, OBJ_CFLAGS, OBJ_G and OBJ_MASPSXFLAGS are each object's compiler
 # and flags (OBJ_CPPFLAGS: a C object's own include paths, set on it alone): its target's, its library's (LIB_<name>_*) or its chunk's
 # (<target>.<chunk>_*).
