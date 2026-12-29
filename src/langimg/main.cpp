@@ -110,16 +110,9 @@ int D_800C91F8[38] = {
 int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
     D_800C8DD0, D_800C8E68, D_800C8F00, D_800C8F98,
     D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
-
-void MenuActionVib(Scene *m, int a, Widget *k);
-void MenuConfigurationHandle(Scene *m);
 void GameSetup(void);
-void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
-void MenuConfigurationStart(Scene *m);
-void MenuConfigurationClose(Scene *m, int b);
-void MenuCurveOpen(Scene *m);
 }
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
@@ -326,7 +319,7 @@ void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
 
 /* CONFIGURATIONSTART: each player's layout being chosen from the settings, by
  * its pad's type; the pad-type keys set. */
-void MenuConfigurationStart(Scene *m) {
+void MenuConfigurationStart(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVarBuf *src = (MenuVarBuf *)m->m_varBuf;
   ConfigPage *s = (ConfigPage *)m->m_page->m_data;
@@ -397,7 +390,7 @@ void MenuConfigurationHandle(Scene *m) {
 
 /* CURVEOPEN: the lap counter's range and value (p's m_18F, the lap kept), the
  * graph's bounds. */
-void MenuCurveOpen(Scene *m) {
+void MenuCurveOpen(Scene *m, int) {
   StandPage *s = (StandPage *)m->m_page->m_data;
   Motor *p = s->m_motor;
   int i;

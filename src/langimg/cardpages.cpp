@@ -40,17 +40,7 @@ extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
     gMceCreateMessage[], gMceCloseMessage[], gMceFailureMessage[];
 extern char gCardWFormatFFormat[], gCardSaveMessage[], gMceNotFormatedMessage[],
     gMceNoCardFormat[], gCardWFormatFormat[], gMceCardWsFormat[];
-
-void MenuLoadOpen(Scene *m);
-void MenuLoadClose(Scene *m);
-void MenuLoadHandle(Scene *m);
-void MenuLoadDraw(Scene *m);
-void MenuLectureHandle(Scene *m);
-void MenuMotosDraw(void);
 int MotosUpdate(Scene *m, ScenePage *h);
-void MenuMotosHandle(Scene *m);
-void MenuMotosOpen(Scene *m);
-void MenuMotosClose(Scene *m, int a);
 }
 
 void CardTask::StartupText(int i) {
@@ -237,7 +227,7 @@ void CardTask::LoadUpdate() {
   }
 }
 
-void MenuLoadOpen(Scene *m) {
+void MenuLoadOpen(Scene *m, int) {
   CardTask *o = (CardTask *)m->m_page->m_data;
 
   CardInit();
@@ -246,7 +236,7 @@ void MenuLoadOpen(Scene *m) {
   o->Reset();
 }
 
-void MenuLoadClose(Scene *m) {
+void MenuLoadClose(Scene *m, int) {
   ScenePage *h;
   CardTask *o;
   GameSettings *d;
@@ -592,7 +582,7 @@ void MenuMotosHandle(Scene *m) { MotosUpdate(m, m->m_page); }
 // pointer for both rows (a, set again for the second) gives the original's
 // $v1 for both and the index $a0; through p->m_34[i]->m_38 directly they took
 // $a2/$a1/$a0.
-void MenuMotosOpen(Scene *m) {
+void MenuMotosOpen(Scene *m, int) {
   GameSettings *d = (GameSettings *)m->m_shared;
   MenuVars *q = (MenuVars *)(m->m_varBuf + 8);
   ScenePage *h = m->m_page;
@@ -903,36 +893,18 @@ extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
 extern short gSndPreviewVolume;
 extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
-
-void MenuSaveHandle(Scene *m);
-void MenuSaveDraw(Scene *m);
-void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
-void MenuActionSndCb(Scene *s, int why, Widget *w);
 void SndPreviewStop(void);
-void MenuSoundHandle(Scene *m);
-void MenuSoundClose(Scene *m, int b);
-void MenuOptionHandle(Scene *m);
 char *RecordNameInit(char *p);
 extern char gCardSaveFileName[];
-
-void MenuSaveOpen(Scene *m);
-void MenuSaveClose(Scene *m);
 void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
 void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
-void MenuScreenPosClose(Scene *m, int b);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
 extern u8 gDefaultLanguage;
-
-void MenuDragsterOpen(Scene *m);
-void MenuTrialOpen(Scene *m);
-void MenuTrafficOpen(Scene *m);
-void MenuScreenPosStart(Scene *m);
 char *DbFileName(void);
-void MenuWorldDisp(Scene *m);
 extern int gGameSoundSmall asm(
     "gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int gGameSettingsSmall asm(
@@ -942,20 +914,14 @@ extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
 extern int *gTrackTypes_ asm("gTrackTypes"); // also read here as a pointer
 extern int D_800C8DC0, gCardPagesDisplay;
 int GameSetup(void);
-
-void MenuSrDisp(Scene *m);
-void MenuOptionClose(Scene *m, int b);
 int DbLoad(void);
 extern int gSndPreviewStopTime;
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
-void MenuWorldEndDraw(Scene *m);
-
-void MenuWorldOpen(Scene *m);
 }
 
-void MenuSaveOpen(Scene *m) {
+void MenuSaveOpen(Scene *m, int) {
   CardTask *s = (CardTask *)m->m_page->m_data;
 
   CardInit();
@@ -967,7 +933,7 @@ void MenuSaveOpen(Scene *m) {
 
 /* A menu's sound stopped. The sprite is read before the flag's store (the
  * original keeps the menu in $a1, the sound in $a0 for the call). */
-void MenuSaveClose(Scene *m) {
+void MenuSaveClose(Scene *m, int) {
   ScenePage *s;
 
   if (m->m_state == 1 || m->m_state == 4) {
@@ -1057,7 +1023,7 @@ void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
 }
 
 /* The sound options' keys. */
-void MenuScreenPosStart(Scene *m) {
+void MenuScreenPosStart(Scene *m, int) {
   m->SetKey(1, 0, ScreenPosKeyUp);
   m->SetKey(2, 0, ScreenPosKeyDown);
   m->SetKey(4, 0, ScreenPosKeyLeft);
@@ -1271,7 +1237,7 @@ void MenuSrDisp(Scene *m) {
   }
 }
 
-void MenuWorldOpen(Scene *m) {
+void MenuWorldOpen(Scene *m, int) {
   ScenePage *n = m->m_page;
   GameSettings *o = (GameSettings *)m->m_shared;
   WorldPage *s = (WorldPage *)n->m_data;
@@ -1297,7 +1263,7 @@ void MenuWorldOpen(Scene *m) {
   }
 }
 
-void MenuDragsterOpen(Scene *m) {
+void MenuDragsterOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
@@ -1305,7 +1271,7 @@ void MenuDragsterOpen(Scene *m) {
   PictureShow(&s->m_work, s->m_pics2[16], 1, s->m_x2, s->m_y2, s->m_masks2[16]);
 }
 
-void MenuTrialOpen(Scene *m) {
+void MenuTrialOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
@@ -1313,7 +1279,7 @@ void MenuTrialOpen(Scene *m) {
   PictureShow(&s->m_work, s->m_pics2[11], 1, s->m_x2, s->m_y2, s->m_masks2[11]);
 }
 
-void MenuTrafficOpen(Scene *m) {
+void MenuTrafficOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);

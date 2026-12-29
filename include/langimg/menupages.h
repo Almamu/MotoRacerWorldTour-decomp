@@ -255,6 +255,70 @@ void MenuBindingsInit(void);
 void OptionBindingsInit(void);
 void MenuBindingsFree(void);
 void OptionBindingsFree(void);
+
+// The menus' hooks (SceneHook), actions (SceneAction) and callbacks
+// (SceneNamed), taken by address in menupages.cpp's tables: a hook's int
+// and an action's Widget unused where unnamed
+void MenuDragsterOpen(Scene *m, int);
+void MenuTrialOpen(Scene *m, int);
+void MenuTrafficOpen(Scene *m, int);
+void MenuSrChampPreOpen(Scene *o, int);
+void MenuSrSinglePreOpen(Scene *o, int);
+void MenuLectureOpen(Scene *o, int);
+void MenuLectureClose(Scene *o, int);
+void MenuStandOpen(Scene *o, int);
+void MenuStandClose(Scene *o, int f);
+void MenuCurveOpen(Scene *m, int);
+void MenuCurveClose(Scene *m, int b);
+void MenuBdVitesseOpen(Scene *o, int);
+void MenuBdVitesseClose(Scene *o, int f);
+void MenuConfigurationStart(Scene *m, int);
+void MenuConfigurationClose(Scene *m, int b);
+void MenuFirstPageOpen(Scene *o, int);
+void MenuFirstPageClose(Scene *o, int);
+void MenuStartStart(Scene *m, int);
+void MenuMotosOpen(Scene *m, int);
+void MenuMotosClose(Scene *m, int a);
+void MenuWorldOpen(Scene *m, int);
+void MenuSaveOpen(Scene *m, int);
+void MenuSaveClose(Scene *m, int);
+void MenuLoadOpen(Scene *m, int);
+void MenuLoadClose(Scene *m, int);
+void MenuScreenPosStart(Scene *m, int);
+void MenuScreenPosClose(Scene *m, int b);
+void MenuSoundClose(Scene *m, int b);
+void MenuTimeAttackOpen(Scene *m, int);
+void MenuTimeAttackClose(Scene *m, int);
+void MenuScOpen(Scene *, int);
+void MenuOptionClose(Scene *m, int b);
+void MenuActionPignon(Scene *o, int a, Widget *w);
+void MenuActionClear(Scene *o, int s, Widget *);
+void MenuActionPitsYes(Scene *o, int s, Widget *);
+void MenuActionPitsNo(Scene *o, int s, Widget *);
+void MenuActionVib(Scene *m, int a, Widget *k);
+void MenuActionClearChamp(Scene *o, int s, Widget *);
+void MenuActionSndCb(Scene *s, int why, Widget *w);
+void MenuActionSndMasterCb(Scene *s, int why, Widget *w);
+void MenuSrDisp(Scene *m);
+void MenuLectureHandle(Scene *m);
+void MenuStandHandle(Scene *o);
+void MenuCurveDraw(Scene *m);
+void MenuBdVitesseDraw(Scene *o);
+void MenuBdVitesseHandle(Scene *o);
+void MenuConfigurationHandle(Scene *m);
+void MenuFirstPageDisp(Scene *o);
+void MenuWorldEndDraw(Scene *m);
+void MenuWorldDisp(Scene *m);
+void MenuMotosHandle(Scene *m);
+void MenuMotosDraw(void);
+void MenuSaveDraw(Scene *m);
+void MenuSaveHandle(Scene *m);
+void MenuLoadDraw(Scene *m);
+void MenuLoadHandle(Scene *m);
+void MenuSoundHandle(Scene *m);
+void MenuStartDraw(void);
+void MenuStartHandle(Scene *m);
+void MenuOptionHandle(Scene *m);
 }
 
 #endif
