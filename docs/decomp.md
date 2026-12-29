@@ -1071,6 +1071,21 @@ from growing; config/asm_count.txt holds main's.
     gModuleRunner, gFrustum, gDisplayTable, the HUD's pools) is raw bytes
     under its name. Defined as the class, GCC would write a static
     initializer the original doesn't have.
+  - modulemr3.cpp's replay paths and WorldViews, and racesetup.cpp's
+    Mr3Static, stay storage built by a hand-written counter (#1561).
+    Defined as `ReplayPath gReplayPathPlayed, gReplayPathRecorded;
+    WorldView gWorldViews[2];` under `-fconserve-space -G1024`, GCC's
+    `_GLOBAL_.I/.D.__10CModuleMr3` are the original's code. Only .bss
+    differs. GCC writes the commons in two groups: the constructed objects
+    and their sentries at the static initializer, and the plain words at
+    the end of the file. maspsx_plus reverses that, giving D_800CB1B8,
+    D_800CAFB0, the three sentries, then the objects. The original
+    interleaves them: played path, views' sentry, recorded path's sentry,
+    D_800CAFB0, views, recorded path, D_800CB1B8, played path's sentry. No
+    declaration order gives that (no single rule fits the HUD's or
+    gModuleRunner's commons either). racesetup's order (sentry, object,
+    gPicAspects, D_800CB408) has its plain words after the object, which
+    neither group order gives.
 - **Vtables** (`_vt.*`):
   - Hand-laid tables stay where GCC's own would differ: section, order (GCC
     writes a file's tables in the reverse of the classes' order), or
