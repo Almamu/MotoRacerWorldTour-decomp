@@ -3,8 +3,9 @@
 Where langimg's initialized data comes from. All of it is C (or the
 hand-written assembly of the modules that are assembly): every byte of
 `.data`, `.sdata`, `.sbss` and `.bss` is emitted by the object that owned it
-in the original link, and nothing is disassembled (`asm/` holds only splat's
-stamps). docs/decomp.md ("Data") has the mechanics of
+in the original link, and nothing is disassembled. The addresses below are
+the build's (build/langimg.sym, build/langimg.map), which are the
+original's: the build is byte-identical. docs/decomp.md ("Data") has the mechanics of
 a chunk owning its `.data`; this file is the map and the state.
 
 ## Tools
@@ -12,7 +13,7 @@ a chunk owning its `.data`; this file is the map and the state.
 After a `make`:
 
 ```sh
-tools/data_map.py labels                 # every label: address, size, kind, referrers
+tools/data_map.py labels                 # every label: address, size, referrers
 tools/data_map.py runs --start 0x800C46F0   # the per-file data grouped by owning chunk
 tools/data_map.py uses 800C9500 800C9B6C    # labels in a range, and how often each source names them
 ```
@@ -25,22 +26,12 @@ order: interleaved files, or a global defined in one file and used by
 another. `uses` counts names in the sources: 2 or more in one chunk for a
 string stored once is a string read twice (see "Strings" below).
 
-Converting:
-
-```sh
-tools/data_own.py dump 800C8388 800C8454        # a first draft of the C for a range
-tools/data_own.py literals src/langimg/menupages.cpp D_800C94D0 ...   # symbols -> literals
-tools/data_own.py segment chunk_69 800C94D0 800C9BF8   # the yaml segment and the flags
-```
-
-`segment` writes the `[offset, .sdata, chunk]` entry into config/langimg.yaml
-(cutting the disassembled block around it, or growing the chunk's segment)
-and adds `-fwritable-strings` to the chunk's flags (maspsx's
-`--data-as-sdata`, which puts its data in `.sdata`, is every game object's).
-`make` then re-runs splat and must print OK for both. When it doesn't, the
-link map's `chunk_X.o(.data)` size against the range says whether the data
-is too long or short; `tools/diff_func.py` shows a function the definitions
-changed.
+The data was converted from splat's disassembly chunk by chunk (the
+"Converted" table below); every game object has `-fwritable-strings` where
+its literals are data, and maspsx's `--data-as-sdata` puts its data in
+`.sdata`. When a change to some data doesn't match, the link map's
+`<file>.o(.data)` size against the range says whether the data is too long
+or short; `tools/diff_func.py` shows a function the definitions changed.
 
 ## Layout
 
@@ -262,11 +253,10 @@ changed.
   chunk_47's `-fmove-all-movables -fwritable-strings` (it has no literals);
   the bike's structs the two declared (Ride46/Bike46, Mdl47/Bk47) are one
   layout, and `gSinCosTable` one declaration.
-- **An unlabelled string is a string.** splat puts a string nothing reads
-  under the label before it (`gGameMenuOvalItemFormat: .asciz "f_oval%d (1)"`, `.asciz ""`
+- **An unlabelled string is a string.** The disassembly had a string
+  nothing reads under the label before it (`gGameMenuOvalItemFormat: .asciz "f_oval%d (1)"`, `.asciz ""`
   at 0x800C53E4): in C it's an array of its own, not part of the first
-  (`"a" ""` is one string, 4 bytes short). `data_own.py dump` prints it
-  apart.
+  (`"a" ""` is one string, 4 bytes short).
 - **A table defined in the chunk but declared small.** Once defined, a table
   of 8 bytes or less is small data to GCC and its address loads change; one
   over 8 bytes that the code read through a small `asm` alias isn't. Define
@@ -276,9 +266,9 @@ changed.
   a global declared as a scalar but defined as an array (chunk_45c's
   `gSfxVolumes`, chunk_46's (was chunk_47's) `gSfxTwoPlayerPans`, chunk_56's `D_800C8AC4_la`,
   chunk_35's tables).
-- **Words splat named as symbols.** splat writes a small number some code
-  loads as an address as a symbol (`.word D_13`, in gSfxRaceNames): it's a
-  number. `data_own.py dump` prints it as one.
+- **Words the disassembly named as symbols.** A small number some code
+  loads as an address was a symbol there (`.word D_13`, in gSfxRaceNames):
+  it's a number.
 
 ## Converted (own .data segment)
 
@@ -372,14 +362,13 @@ int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
 int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 ```
 
-a `[.sbss, chunk_X]` segment (`{ start: 0xB8758, type: .sbss, vram: ...,
-name: chunk_X }`) in config/langimg.yaml (while the rest was disassembled,
-it cut the `sbss` block around it, the pieces linked after the object
-before them in `langimg_OBJECTS`). The declarations' order
+each defined in its own file, which emits its `.sbss` where the
+original's object did (while the rest was disassembled, a segment of splat's
+config cut the disassembled `.sbss` around it). The declarations' order
 is the layout's: a header that declares them in another order (anim.h had
 `gPoseDefaultPosition` before its users count) is put in the original's.
 A small one stays small data for `$gp` within the chunk's `--small-externs`.
-A label nothing reads (splat sizes the one before it to cover it) is a
+A label nothing reads (the disassembly sized the one before it to cover it) is a
 variable of its own (`D_800CB87C`), unless it's the 4 bytes before an
 object of 8 bytes or more on an 8-byte boundary: alignment (below).
 

@@ -10109,10 +10109,12 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
 
 ## NON_MATCHING
 
-A function that's understood but doesn't match after a real effort is
-parked: its C goes under `#ifdef NON_MATCHING`, with a comment saying
-what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
-`make NON_MATCHING=1 build` must keep building and linking it.
+A function that was understood but didn't match after a real effort was
+parked: its C under `#ifdef NON_MATCHING`, with a comment saying what
+still differed, and its `INCLUDE_ASM` (the disassembly) under `#else`.
+None is parked now, and with the disassembly gone there's nothing to put
+under `#else`: a rewrite that doesn't match yet stays on its branch.
+`make NON_MATCHING=1 build` still has to build (CI runs it).
 
 ## Pitfalls
 
@@ -10130,8 +10132,8 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
   `ScreenList::SetLayout` had modes 1 and 2 swapped in its parked C (group
   D17). When a function with a `switch` matches by try_func but not
   linked, `cmp -l` the binaries and look at the jump table first; when
-  writing one, check the table's entries (`jtbl_*` in the `.s` file's
-  `.rodata`) against the labels.
+  writing one, check the table's entries (the original's `.rodata`:
+  `objdump -s -j .rodata` of a matching build's ELF) against the labels.
 - **The permuter's parser and C++ it can't read.** `tools/permuter_setup.py`
   keeps a macro whose body has an asm in it as a call and has compile.sh
   define it again. In a scratch copy, a pointer-to-member call can be hidden
@@ -10168,8 +10170,10 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 - **Comparing the asm with itself.** A function that's still an
   `INCLUDE_ASM` in the file compiled (or parked, compiled without
   `-D NON_MATCHING`) assembles the original's instructions, so a
-  comparison always "matches". `tools/try_func.py` refuses that case; it
+  comparison always "matches". `tools/try_func.py` refused that case; it
   didn't at first, and three functions were unparked on false matches.
+  (There's no `INCLUDE_ASM` left: try_func compares with the original's
+  bytes now.)
 - **A size change moves everything after it.** While a chunk doesn't
   link to the original size, `tools/diff_func.py` shows differences in
   every later function (their relocated addresses moved). Compare with

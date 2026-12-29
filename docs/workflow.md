@@ -1,35 +1,39 @@
-# The per-function matching loop
+# The per-function loop
 
-How to take one function from assembly to matching C or C++. Finding
-work, claiming it and opening the PR are in
-[CONTRIBUTING.md](../CONTRIBUTING.md); this is the loop you run for each
-function in between. The techniques it refers to are in
+Every function was taken from splat's disassembly to matching C or C++
+with this loop, and it's the same loop for rewriting one today (a
+clearer shape, a field for a raw offset, a method for a function) without
+changing a byte: the original's instructions are the target either way.
+Opening the PR is in [CONTRIBUTING.md](../CONTRIBUTING.md); the
+techniques the loop refers to are in
 [matching_techniques.md](matching_techniques.md).
 
 Every step, every function. Don't leave the write-up (step 8) for later.
 
 ## 1. Read it
 
-Read `asm/<target>/nonmatchings/<chunk>/<function>.s`, its callers and its
-callees (`grep -rl <name> asm/ src/ lib/`), and what's already known
-about the globals and structs it uses (`include/`, `lib/*/include/`).
-Work out what it does before writing anything.
+Read the function's C (its source file: `grep -w <name> build/<target>.sym`
+gives its address, `build/<target>.map` the object at that address), its
+callers and its callees (`grep -rl <name> src/ lib/ include/`), and what's
+known about the globals and structs it uses (`include/`,
+`lib/*/include/`). The original's instructions are
+`tools/try_func.py <function> -v` (or `tools/diff_func.py <function>
+--all`, against your copy of the game). Work out what it does before
+writing anything.
 
-- `m2c asm/.../<function>.s` gives a draft. It's a starting point: its
-  types are guesses and its loops are often inside out.
 - Check how callers set its arguments: a function that seems to take
   nothing may pass its own `$a0` on.
 
 ## 2. Write it
 
-Replace the function's `INCLUDE_ASM` line in its chunk (`src/<target>/`
-or `lib/<library>/<target>/`) with the code, where the line was.
+Change the function in its source file (`src/<target>/` or
+`lib/<library>/<target>/`), or in a scratch copy of it (step 4).
 
-- Use C++ where the asm shows it (`this` in `$a0`, vtable calls, mangled
+- Use C++ where the code shows it (`this` in `$a0`, vtable calls, mangled
   callee names); classes go in a header.
 - Declare what it uses in a header, with real types: a small global with
   its type (`extern int x;`, so it's `$gp`-relative), callees with the
-  return type the asm shows.
+  return type the code shows.
 - Placeholder names keep C linkage (`extern "C"`) in `.cpp` chunks.
 
 ## 3. Compare it
@@ -39,7 +43,11 @@ tools/try_func.py <function>              # the differing instructions
 tools/try_func.py <function> -v           # every instruction, side by side
 ```
 
-The last line counts the differences and the "opcode runs out of place":
+It compiles the function's source with the Makefile's own command and
+compares the function with the original's bytes (your copy of the game in
+`extracted/`, or `build/<target>.bin` while it matches), the address from
+the last `make`. The last line counts the differences and the "opcode runs
+out of place":
 
 - **0 runs out of place**, some instructions differ: only registers or
   immediates. Go to step 5.
@@ -80,7 +88,7 @@ chunk (same file name) and compare versions of the function side by side:
 
 ```sh
 cp lib/sound/langimg/sndengine.cpp /tmp/v/sndengine.cpp   # edit it
-tools/try_func.py <function> /tmp/v/chunk_00.cpp
+tools/try_func.py <function> /tmp/v/sndengine.cpp
 ```
 
 The usual levers, in rough order: statement order, where the result
@@ -111,7 +119,7 @@ tools/sweep.py edits <function> --spec v.py   # your own: VARIANTS = {"a": [(old
 tools/sweep.py greedy <function> --keep DIR   # dowhile, swap, split, ret in turn, keeping the best, until none helps
 ```
 
-It works on the parked C (or a scratch copy given after the name), and
+It works on the function's C (or a scratch copy given after the name), and
 `--keep DIR` writes the best variant out to look at with try_func. A
 callee's declared return type is the one to try first: one declared
 `void` that returns something changes the registers around the call
@@ -131,8 +139,10 @@ tools/permuter_setup.py <function> /tmp/perm/<function>
 PATH=/tmp/perm/<function>/bin:$PATH python3 ../decomp-permuter/permuter.py /tmp/perm/<function> -j8 --best-only
 ```
 
-`permuter_setup.py` makes the permuter's `base.c` from the parked C
-(`--source FILE` for a scratch copy): the chunk preprocessed with its own
+`permuter_setup.py` makes the permuter's `base.c` from the function's C
+(`--source FILE` for a scratch copy), and its `target.o` from the
+original's words (no relocations, so an address operand counts as a
+difference in every candidate alike): the chunk preprocessed with its own
 includes and flattened to what the permuter's parser (C, not C++, no
 asm) reads. The asm macros (`GTE_*`, `MULSHIFT`, match.h's, a chunk's
 own) stay calls and the compile script defines them first; extern "C"
@@ -152,23 +162,22 @@ Most of what the permuter finds is noise; read the best result's
 `diff.txt` for the idea behind it and write that plainly. A changed
 declaration is often the real finding.
 
-## 6. Match or park
+## 6. Match, or keep what matched
 
-**It matches** (`tools/try_func.py` says 0 differ): delete its `.s` file,
-then
+**It matches** (`tools/try_func.py` says 0 differ):
 
 ```sh
 make                                  # both lines must say OK
 tools/diff_func.py <function>         # identical
 ```
 
-**It doesn't, after a real effort, but you understand it**: park it.
-Its C goes under `#ifdef NON_MATCHING`, with a comment saying what still
-differs, and the `INCLUDE_ASM` under `#else`; the `.s` stays. Compare
-parked C with `tools/try_func.py <function> -D NON_MATCHING`.
-
-**You don't understand it**: leave the `INCLUDE_ASM`, and say so in the
-PR. Never leave non-matching C outside `NON_MATCHING`.
+**It doesn't**: the rewrite doesn't go in, and the code that matched stays
+(with a comment saying what the plainer version changes, if that's worth
+knowing). There's no disassembly to fall back on any more, so nothing can
+be parked: every change keeps both executables byte-identical. (While the
+code was being matched, a function understood but not matched was parked:
+its C under `#ifdef NON_MATCHING`, its `INCLUDE_ASM` under `#else`. None
+is left.)
 
 ## 7. Clean up and verify
 
@@ -185,8 +194,9 @@ Add what you learned to the docs in the same PR:
   tool) goes in [matching_techniques.md](matching_techniques.md), under
   its topic, naming the function it came from. A workaround that fits in
   a macro gets one in `include/match.h`.
-- The **pass** (a chunk issue, a retry of parked functions) gets a
-  write-up in [docs/matching/](matching/README.md): each function, what
-  matched it or what's left, and what was tried that didn't work.
+- A **pass** (a chunk's functions, a cleanup) gets a write-up in
+  [docs/matching/](matching/README.md) when it found something: each
+  function, what matched it or what's left, and what was tried that
+  didn't work.
 - Library findings (a compiler, a flag, where it starts and ends) go in
   [libraries.md](libraries.md).

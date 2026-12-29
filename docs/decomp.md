@@ -2,30 +2,30 @@
 
 Goal: source that compiles to the exact bytes of the game code
 (`data\LANGIMG.DAT`) and the boot executable (`SCES_030.37`). Both rebuild
-byte for byte today; each function starts as disassembly and moves to C++
-or C as it is decompiled.
+byte for byte, and every function is source: C++ or C, or assembly where
+the original was written in assembly. Nothing is disassembled any more:
+the project started from splat's disassembly, and each function moved to C
+as it was matched, until none was left (splat and its configuration were
+removed then).
 
 What git holds and what it doesn't:
 
-- **Tracked:** everything the build needs. The source (`src/`: the C and
-  C++, and the code the original wrote in assembly, `src/<target>/*.s`,
-  "Hand-written assembly"); the disassembly of every function not
-  decompiled yet (`asm/<target>/nonmatchings/<chunk>/<function>.s`), so
-  what's left is visible in the tree (a function is done when its `.s`
-  file is gone and its chunk's source has C for it); splat's disassembly
-  of the libraries' data (`asm/*/data/`). Neither executable links with a
-  linker script ("Linking"). `make` builds both executables
-  from the repository alone and checks them against
+- **Tracked:** everything the build needs, all of it source (`src/`: the
+  C and C++, and the code the original wrote in assembly,
+  `src/<target>/*.s`, "Hand-written assembly"; `lib/`: the libraries).
+  Neither executable links with a linker script ("Linking"). `make` builds
+  both from the repository alone and checks them against
   `config/checksums.sha1`.
 - **Not tracked:** the disc (`iso/`) and the files extracted from it
   (`extracted/`), the compilers (`tools/gcc-*/`), Sony's libraries
   (`tools/psyq/`) and the build.
-- **Re-splitting** (after changing `config/<target>.yaml` or
-  `config/<target>/symbol_addrs.txt`) needs your copy of the game in
-  `extracted/`: `make split` (or `make`) runs splat then, rewrites `asm/`
-  and stamps `asm/<target>.stamp`; commit what changed.
-  Without the originals the tracked outputs are used as they are, and
-  `tools/chunks.py check` fails until someone re-splits.
+- **Symbols.** The original executables are stripped; the names are the
+  sources'. Since the build is the original byte for byte, its symbols are
+  the original's addresses, as a map file gives them for a program built
+  today: `build/<target>.sym` (`<address> <name>`, every function and
+  variable), the ELF (`build/<target>.elf`) and ld's link map
+  (`build/<target>.map`, which object, so which source, each is in).
+  `make debug` adds line numbers (README.md, "Symbols").
 
 ## Compilers
 
@@ -108,14 +108,14 @@ game's sound engine) lives in `lib/`, with its own build settings: see
 ## Setup
 
 Tools come from the Nix devshell in `flake.nix` (`nix/devshell.nix`):
-mipsel binutils, splat, spimdisasm, rabbitizer, m2c and objdiff. Enter it
+mipsel binutils, rabbitizer, m2c and objdiff. Enter it
 with `nix develop`, or put `use flake` in a local `.envrc` (git-ignored)
 and run commands through `direnv exec .`. Then:
 
 ```sh
 make setup   # tools/gcc-2.95.2-psx, tools/gcc-2.91.66-psx and tools/gcc-psyq-gnu (checksummed downloads), the maspsx submodule
-make         # split with splat, build, compare with config/checksums.sha1
-make NON_MATCHING=1 build   # use the C of parked functions instead of their asm
+make         # build, compare with config/checksums.sha1, write build/<target>.sym
+make debug   # the same with line numbers in the ELFs (-g), the same bytes
 tools/fetch_psyq.sh && make sdk   # optional: Sony's own library objects, see "Libraries"
 make disc    # optional: the whole disc image, with your copy of the game in iso/ (disc.md, "Building the disc")
 ```
@@ -126,10 +126,10 @@ clang-format), and the Makefile also finds Debian/Ubuntu's
 `binutils-mipsel-linux-gnu` (or set `CROSS`). CI runs the same build on
 every PR (CONTRIBUTING.md, "Continuous integration").
 
-With the game in `extracted/`, `make` reruns splat when `config/*.yaml` or
-`config/*/symbol_addrs.txt` change. Objects are rebuilt when their source,
-a header, an included `.s` file (`as --MD` lists those) or the compile
-flags change.
+Objects are rebuilt when their source, a header, an included `.s` file
+(`as --MD` lists those) or the compile flags change. `make NON_MATCHING=1
+build` still works (CI runs it), but no source has an `#ifdef NON_MATCHING`
+any more: every function matches.
 
 ## Chunks
 
@@ -147,24 +147,23 @@ files: once the code was decompiled, they were re-cut into them (#100).
   write-ups (docs/matching/) and older comments use the old names. The sound
   and CD audio libraries' sources (lib/, docs/libraries.md) keep their
   chunks' names.
-- `lib_NN` is the library code after it: `src/langimg/lib_00.c` to
-  `lib_07.c`, `src/sces/lib_00.c` to `lib_10.c`.
-- The chunk list is the subsegment list in `config/<target>.yaml`. Each
-  chunk also owns the `.rodata` its functions use (strings, jump tables),
-  so a function's strings and jump tables move with it when it is
-  decompiled. They are in the function's `.s` file, or in an
-  `INCLUDE_RODATA` when several functions share them.
+- `lib_NN` is the library code after it: `lib/psyq/langimg/lib_00.c` to
+  `lib_07.c`, `lib/psyq/sces/lib_00.c` to `lib_10.c`, each the modules it
+  includes in the original's order (docs/libraries.md).
+- A chunk today is one object of the Makefile's `<target>_OBJECTS`, one
+  source file, and owns its `.rodata` (strings, jump tables) and its data.
+  Its addresses are its object's sections in the link map
+  (`build/<target>.map`).
 
-Each chunk has a GitHub issue (label `decomp-chunk`) listing its
-functions; see [CONTRIBUTING.md](../CONTRIBUTING.md). `tools/chunks.py`
-reports progress and maintains those issues:
+Each chunk had a GitHub issue (label `decomp-chunk`) listing its
+functions, all closed now, and a cleanup follow-up (label `cleanup`).
+`tools/chunks.py` reports progress from the build (the Makefile's object
+lists, the link map and the ELF):
 
 ```sh
 tools/chunks.py status            # functions and bytes done, per chunk with any done
 tools/chunks.py status --all      # every chunk
-tools/chunks.py issues /tmp/i     # each chunk's issue title and body, as files
-tools/chunks.py sync              # tick the functions done since, in the open issues
-tools/chunks.py cleanup-issues /tmp/c --naming 98 --headers 99   # the per-chunk cleanup follow-ups
+tools/chunks.py check             # every source linked once, no INCLUDE_ASM (needs no build)
 ```
 
 ### Progress
@@ -172,34 +171,23 @@ tools/chunks.py cleanup-issues /tmp/c --naming 98 --headers 99   # the per-chunk
 The README's two badges count bytes of code, over both executables:
 
 - **matching**: functions that rebuild byte for byte from source (C, or
-  the hand-written assembly in `src/<target>/*.s`), plus the library
-  functions matched by Sony's own objects (`make sdk`) and Sony's
-  hand-written asm (`config/<target>/handwritten.txt`);
-- **non-matching**: those plus the parked functions, whose C builds with
-  `NON_MATCHING=1` but doesn't match yet.
+  the hand-written assembly in `src/<target>/*.s` and `lib/`), plus the
+  library functions linked from Sony's own objects (`make sdk`), none
+  today;
+- **non-matching**: those plus the functions whose C built with
+  `NON_MATCHING=1` but didn't match yet. None is left, so both badges show
+  the same.
 
-`tools/chunks.py badges DIR` draws them (after `make sdk`, or the Sony
-functions count as not done). CI draws them on every run and, on `main`
-once every check passed, replaces the single commit of the `badges`
-branch with them.
+`tools/chunks.py badges DIR` draws them. CI draws them on every run and,
+on `main` once every check passed, replaces the single commit of the
+`badges` branch with them.
 
 The matching count also goes out as a progress report in
 [objdiff](https://github.com/encounter/objdiff)'s `report.json` format,
-which progress sites read. `tools/chunks.py report FILE` writes it
-(after `make sdk`, as for the badges). It has one unit per chunk, with
-its functions (matched, or not) and its source file, and the categories
-`langimg` and `sces`, each split into `_game` and `_lib`. A chunk is
-complete when all its functions match.
-
-The parked functions go in the fuzzy match, at how close their C comes.
-Each chunk with any is compiled with `-DNON_MATCHING` (the Makefile's own
-command, as `tools/try_func.py` does). Each parked function is compared
-with its `.s` file, the two aligned first so that one extra or missing
-instruction costs one, not everything after it. Relocated operands are
-ignored, as in `tools/try_func.py`. A function scores the instructions
-in common over the longer side, and the report's fuzzy match weighs those
-scores by size. It sits between the matching badge and the non-matching
-one, which counts the parked functions whole.
+which progress sites read. `tools/chunks.py report FILE` writes it. It
+has one unit per chunk, with its functions and its source file, and the
+categories `langimg` and `sces`, each split into `_game` and `_lib`. A
+chunk is complete when all its functions match.
 
 CI writes the report on every run and uploads it as the `eu_report`
 artifact (objdiff's `<version>_report`, for the European version). The
@@ -209,43 +197,38 @@ sites read it from the successful runs on `main`:
 decomp.dev-style `<version>_report` artifacts the same way. No secret is
 needed.
 
-## Decompiling a function
+## Changing the code
 
-The loop for one function (read, write, compare with
-`tools/try_func.py`, shape, permute, match or park, write up) is
-[workflow.md](workflow.md); what makes code match, technique by
-technique, is [matching_techniques.md](matching_techniques.md), with the
-passes behind them in [docs/matching/](matching/README.md).
+Every function matches, so a change is a rewrite that keeps the bytes:
+a clearer name, a field for a raw offset, a declaration moved to a header,
+C written more plainly. `make` (both lines `OK`) is the check, and
+`tools/try_func.py NAME [FILE]` compiles one source (or a scratch copy of
+it) and compares one function with the original's bytes without linking
+anything. The loop the functions were matched with (read, write, compare,
+shape, permute, match or park, write up) is in [workflow.md](workflow.md);
+what made code match, technique by technique, is
+[matching_techniques.md](matching_techniques.md), with the passes behind
+them in [docs/matching/](matching/README.md). Those techniques are why
+much of the code looks the way it does: a workaround stays unless the
+rebuild shows the same bytes without it. `tools/rename.py` renames a
+symbol or a field everywhere once its name is known ("Renaming" below).
 
-In short: replace the function's `INCLUDE_ASM(...)` in its chunk with the
-code, where the line was (functions stay in address order), compare
-until it matches, delete its `.s` file, and `make` (both lines `OK`). A
-function that's understood but doesn't match after a real effort is
-**parked**: its C goes under `#ifdef NON_MATCHING` with a comment saying
-what differs, its `INCLUDE_ASM` under `#else`, and its `.s` file stays.
-`make NON_MATCHING=1` builds the C instead; the result differs from the
-original only in those functions. `tools/rename.py` renames a symbol
-or a field everywhere once its name is known ("Renaming" below).
+**A function's address.** `grep -w Init__6Cobjet build/langimg.sym` (or
+`nm build/langimg.elf`), after `make`: the build is the original, so the
+address is the original's. The link map (`build/<target>.map`) says which
+object, so which source file, holds an address. A global's placeholder
+name (`D_800C4A10`, `func_8001DA44`) is the address the disassembly first
+gave it.
 
-Most data is still in splat's disassembly. A decompiled function refers to
-a global by the symbol splat gave it (`extern u32 D_800C4A10;`, or a name
-from `symbol_addrs.txt`), declared in a header with its real type (a small
-one is then reached through `$gp`).
+The data is C too: each file defines its own, where the original has it.
+langimg's game code was built with `-fwritable-strings` (its strings are
+`.data`, and identical ones within a file aren't merged), so each file's
+literals are in its own data, in source order. The per-file data is the
+small data, `.sdata`, from 0x800C46F0 ($gp; "Linking"); what comes before
+it (chunk_01b, the game's `-G0` files', the PsyQ libraries') is `.data`.
+Each file's data has to be exactly the original's bytes there, in order.
 
-Chunks are taking their data over, literals first. langimg's game code was
-built with `-fwritable-strings` (its strings are `.data`, and identical
-ones within a file aren't merged), so a chunk built with that flag emits
-its literals into its own data, in source order, and an `.sdata`
-subsegment in `config/<target>.yaml` (`[offset, .sdata, chunk_27]`, between
-the disassembled blocks, which are named `sdata_<address>` after where
-they start, segment type `sdata`) links them at the original's address.
-The per-file data is the small data, `.sdata`, from 0x800C46F0 ($gp;
-"Linking"); what comes before it (chunk_01b, the game's `-G0` files', the
-PsyQ libraries') is `.data`. The chunk's data then has to be exactly the
-original's bytes there, in order. The first was chunk_27's
-(`CModuleMenuStart`'s fourteen strings at 0x800C5994).
-
-- **Flags.** Such a chunk gets `-fwritable-strings` in its `_CFLAGS`.
+- **Flags.** The game's files have `-fwritable-strings` (`langimg_CFLAGS`).
   With `-G8` GCC puts a literal or a variable of 8 bytes or less in
   `.sdata` and the rest in `.data`, but the original has each file's data
   in one section, small and large in source order (chunk_14's `"%d KMH"`
@@ -313,10 +296,9 @@ original's bytes there, in order. The first was chunk_27's
   `gMenuHooks`, chunk_45c's sound names). Vtables are data too, written at
   the end of the file: a table of `{0, 0, fn}` entries in C (chunk_58,
   chunk_46).
-- **The map**, what's converted and what's left, and the tools that list
-  who uses each label (`tools/data_map.py`) and draft and place a chunk's
-  data (`tools/data_own.py`): [data_map.md](data_map.md).
-- **What a segment can't cover.** An object's `.data` is one run, so a
+- **The map**, and the tool that lists who uses each label
+  (`tools/data_map.py`): [data_map.md](data_map.md).
+- **One run per object.** An object's `.data` is one run, so a
   chunk owns one contiguous range. Where the original files don't follow the
   chunks (chunk_26 and chunk_27 interleave, and so did chunk_38 and chunk_39,
   one file now), the chunk whose range it is defines the other's data at its
@@ -327,7 +309,7 @@ original's bytes there, in order. The first was chunk_27's
   CD audio library's (lib/cdaudio's cdaudio.cpp), then the game's rumble
   (chunk_44b), display frame (chunk_52), game state (chunk_71b), memory
   card (chunk_73), timer (chunk_74b) and what follows it (chunk_74c). Each is built with `-G0` and
-  maspsx_plus.py's `--space-to-bss`, its `.data` a segment of its own
+  maspsx_plus.py's `--space-to-bss`
   (docs/data_map.md, ".bss", has how the files were found). The CD audio
   library's starts with four words nothing reads (0x800B8734-0x800B8744).
 
@@ -344,17 +326,13 @@ script for it): `extern int gBikeSuffix_far;` and
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
 byte inside a word (chunk_55's `gFontColourG`, `"gFontColour + 1"`).
-splat's own lists of the names it saw referenced but not defined
-(`undefined_syms_auto.txt`, `undefined_funcs_auto.txt`) are turned off
-(`create_undefined_*_auto: False`): they pinned at fixed addresses symbols
-the objects define, overriding them. A number splat would take for an
-address (a count, the BIOS's low memory) is `ignore:true` in
-`symbol_addrs.txt`, and a number in the asm kept by hand.
+No symbol is given an address by hand: every name is an object's, a second
+name's or ld's.
 
 ### C++ names
 
 The game is C++, built with GCC 2.91.66's g++, and its methods have GCC 2's
-mangled names in `symbol_addrs.txt`: `__6Cobjet` (constructor),
+mangled names in the build's symbols: `__6Cobjet` (constructor),
 `_._6Cobjet` (destructor), `Set__5CNamePCc` (`CName::Set(const char *)`),
 `_vt.6Cobjet` (vtable). The executable is stripped, so these names are
 labels we choose, like a function's name: an invented class name changes no
@@ -436,14 +414,13 @@ functions, whose vtable pointer is an ordinary field (the HUD items' at 0x0C,
 where GCC can't put one; the modules' read as data and stored as a small
 address).
 
-The mangled names come from the build: `nm build/langimg.elf` after `make`,
-each at the address of the old name in `symbol_addrs.txt` (which stays in
-address order). For reference: `Name__<length><Class><arguments>`, the
-arguments `i` int, `Pi` int *, `PUc` unsigned char *, `P5Track` Track *,
-`G7Vector3` a Vector3 by value, `T1` the first argument's type again; a
-static method's are its explicit ones; `__<length><Class>` the constructor,
-`_._<length><Class>` the destructor. `INCLUDE_ASM` takes any of these names,
-dots included.
+The mangled names come from the build: `build/langimg.sym` (or `nm
+build/langimg.elf`) after `make`, at the function's address. For
+reference: `Name__<length><Class><arguments>`, the arguments `i` int, `Pi`
+int *, `PUc` unsigned char *, `P5Track` Track *, `G7Vector3` a Vector3 by
+value, `T1` the first argument's type again; a static method's are its
+explicit ones; `__<length><Class>` the constructor, `_._<length><Class>`
+the destructor.
 
 ### Vtables
 
@@ -486,26 +463,24 @@ are byte-neutral, but a missed spelling breaks the link or, worse, the
 match, so don't rename by hand:
 
 ```sh
-tools/rename.py langimg func_8008D168 AnimChannel::TreePositions
-tools/rename.py langimg --map names.txt --section "The animated models"
+tools/rename.py langimg D_800C4A10 gRaceClock
+tools/rename.py langimg --map names.txt
 tools/rename.py field src/langimg/anim.cpp Anim62 m_04 m_model
 tools/rename.py field --map fields.txt
 ```
 
-A **symbol** rename (lines of `OLD NEW [ADDRESS]` in a `--map`) changes
-its line in `config/<target>/symbol_addrs.txt`, or adds one in address
-order in the section whose heading has the `--section` text (without it,
-the section of the nearest symbol below, which is often the wrong one).
-It replaces the word (a member access `gTimerNow.m_t`, a cast or an asm
-string included, but not a piece of a mangled name like `_vt.6Cobjet`;
-`tools/rename.py selftest` checks these) in the target's sources and headers (the
-hand-written `.s` files among them), in `handwritten.txt`, in `docs/`, in `asm/` (what splat
-regenerates), and in the Makefile, and moves a function's `.s` file. The Makefile matters: each chunk's
-`--small-externs` list names the globals it reaches through `$gp`, and a
-renamed global missing from its list is reached with `lui` instead, which
-changes the size of the code (#767 was 0x18 bytes off). Then `make`: with
-the game in `extracted/` it re-splits, which should change nothing but
-`asm/<target>.stamp`; commit that too.
+A **symbol** rename (lines of `OLD NEW` in a `--map`) replaces the word (a
+member access `gTimerNow.m_t`, a cast or an asm string included, but not a
+piece of a mangled name like `_vt.6Cobjet`; `tools/rename.py selftest`
+checks these) in the target's sources and headers (the hand-written `.s`
+files among them), in `docs/` and in the Makefile. The names are the
+sources' own: nothing else lists them, the build's symbols come from the
+ELF. With a build there, `OLD` has to be one of `build/<target>.sym`'s and
+`NEW` not yet one. A C++ method is renamed in its class (its mangled name
+follows). The Makefile matters: each chunk's `--small-externs` list names
+the globals it reaches through `$gp`, and a renamed global missing from
+its list is reached with `lui` instead, which changes the size of the code
+(#767 was 0x18 bytes off). Then `make`: both lines `OK`.
 
 A **field** rename (lines of `FILE STRUCT OLD NEW`) goes through clangd,
 so only `STRUCT`'s member changes, not every other `m_04`. `FILE` is
@@ -670,7 +645,7 @@ header (the older chunks still have many, each with its comment):
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
-| chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
+| chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
 | chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `RaceApplyOptions`'s registers |
@@ -699,8 +674,9 @@ Both executables link as the originals were linked: the objects in link
 order on `ld`'s command line, with `ld`'s own default script (only options
 such as `-Ttext`, `-e`), no linker script of ours and no symbol given an
 address by hand. The Makefile lists each one's objects in link order
-(`langimg_OBJECTS`, `sces_OBJECTS`; `tools/chunks.py check` checks each
-list has every chunk, in `config/<target>.yaml`'s order) and links them with
+(`langimg_OBJECTS`, `sces_OBJECTS`: the order is the original's, the
+comparison checks it; `tools/chunks.py check` that every source is in its
+list once) and links them with
 
 ```sh
 # LANGIMG.DAT
@@ -723,36 +699,27 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   with only data goes where its data belongs. The game's list is its
   objects in `.text` order (`src/langimg/text_table.o` first), each
   data-only object right after the one whose data comes before it in its
-  section (`ctors.o` before chunk_01b, the first other `.rodata`;
-  `sdata_<address>.sdata.o`, `sbss_<address>.sbss.o` and
-  `bss_<address>.bss.o` after the chunk before it; the libraries' `.data`
-  and `.bss` disassembly around the lib chunks that define data of their
-  own, lib_03 and lib_04's pad layer, lib_07's heap, libapi's and libc2's, the last;
-  docs/libraries.md, "Modules in C").
+  section (`ctors.o` before chunk_01b, the first other `.rodata`; the
+  libraries' data in their lib chunks, docs/libraries.md, "Modules in C").
   The boot executable's has `ctors.o` first (`__CTOR_LIST__` starts
-  `.rodata`), its resources (`resources.o`, data only) after the VLC
-  decoder, and the libraries' data, `.sbss` and `.bss` disassembly around
-  the lib chunks that define data of their own (lib_04's pad layer, lib_10's
-  heap; docs/libraries.md, "Modules in C"). `-N` keeps `.data` right
-  after `.rodata` (no page alignment).
+  `.rodata`) and its resources (`resources.o`, data only) after the VLC
+  decoder. `-N` keeps `.data` right after `.rodata` (no page alignment).
 - `objcopy -j` keeps what's loaded: the ELF also has `.MIPS.abiflags`,
   `.reginfo`, `.pdr` and `.gnu.attributes`, which aren't.
 - The headers aren't linked: `tools/exe_header.py` writes them from the
   ELF (the entry point, the address of `.text`, the size in whole 2 KB
   sectors; the game's 16-byte header ends with a word whose meaning isn't
-  known). splat's configs have `[0x0, pad, header]` for them.
+  known).
 - Every name the code uses is defined by an object: the end of `.bss` the
   startup code clears up to is `ld`'s `_end`; second names come from
   `SECOND_NAME`; the BIOS's low memory (`0x80000004`) is a number in the
-  startup code (`__main`'s constructor count is `ld`'s, `<target>_LDSYMS`), and 0x1 is `ignore:true` in the boot
-  executable's `symbol_addrs.txt` so splat doesn't make it a symbol in the
-  data either. The game's INCLUDE_ASM dependencies come from `as`, and
+  startup code (`__main`'s constructor count is `ld`'s, `<target>_LDSYMS`).
   chunk_52's `.gcc_except_table` is removed from its object (the
   Makefile's `OBJ_REMOVE`): `ld`'s own script would put it between
   `.rodata` and `.data`, and the original's copy is in `src/langimg/text_table.s`.
-- splat still writes its linker scripts on `make split`, to
-  `build/<target>.splat.ld`, where nothing uses them; `make split` stamps
-  `asm/<target>.stamp`.
+- `ld` writes the link map (`-Map build/<target>.map`), and `make` the
+  symbol list from the ELF (`build/<target>.sym`, `nm`), the original's
+  addresses since the bytes are.
 
 **`$gp`.** The boot executable sets `$gp` but never uses it
 (`D_801C0A58 - 4` in its startup asm; `ld`'s own `_gp` is elsewhere). The
@@ -778,9 +745,10 @@ game does, and the two linkers put it in different places:
   is addressed from `_gp - 0x7FF0`. The Makefile's `langimg_MASPSXFLAGS`
   give every game object maspsx_plus.py's `--gp-bias=0x7FF0`, which writes
   `%gp_rel(sym+0x7FF0)` where maspsx writes `%gp_rel(sym)`; the startup
-  (`asm/langimg/nonmatchings/lib_00/__SN_ENTRY_POINT.s`, `extract:False` in
-  `symbol_addrs.txt` so splat leaves the edit alone) loads `la $gp, _gp -
-  0x7FF0`. No `.s` file in `asm/` or `lib/` has a `$gp`-relative access, so
+  (libsn's SNMAIN, `__SN_ENTRY_POINT`, `lib/psyq/src/libsn/snmain.s`) loads
+  `la $gp, __psyq_sdata_start`, which the link defines as `_gp - 0x7FF0`
+  (`langimg_LDSYMS`). No other `.s` file in `src/` or `lib/` has a
+  `$gp`-relative access, so
   those are the only places. The addend is in the instruction (REL
   relocations), so it has to stay under 0x8000: every access is to a global
   symbol plus at most 8, and a static small variable (relocated against its
@@ -792,16 +760,14 @@ game does, and the two linkers put it in different places:
 - The per-file data is `.sdata`: maspsx_plus.py's `--data-as-sdata` (in
   `langimg_MASPSXFLAGS` too, but for chunk_01b and the `-G0` files, whose data
   comes before `$gp`) writes each file's data, GCC's `.sdata` and `.data`,
-  as one `.sdata` section, and splat's segments from 0x800C46F0 are
-  `.sdata` (a chunk's) and `sdata` (the disassembly).
+  as one `.sdata` section.
 - `.sbss` (0x800C9F48-0x800CC4C8) and `.bss` (0x800CC4C8-0x800DE7B0) are
   both in link order, the game's objects then the libraries' (SNMAIN's
   `.sbss`, then lib_07's; the CD audio library's `.bss` first, as it's linked
   early). A C++ file's uninitialized globals are its `.sbss` up to 0x1000
   bytes, in the order the file first declares them; a `-G0` file's, the
   larger ones and file statics over 8 bytes are its `.bss` (maspsx_plus.py;
-  docs/data_map.md, ".bss"). splat's segments there are `.sbss` and `.bss`
-  (a chunk's) and `sbss`/`bss` (the disassembly).
+  docs/data_map.md, ".bss").
 
 ### The constructor lists
 
@@ -836,10 +802,8 @@ removed is a line here (`__main`'s count follows, `<target>_LDSYMS`).
 The code the original wrote in assembly is source too, not disassembly:
 `src/<target>/<name>.s`, one file per hand-written object, with named
 labels, symbols for every address and a header saying what each routine
-does. Each is a `hasm` segment in `config/<target>.yaml` (with
-`hasm_in_src_path`, splat would write a new one to `src/` but never
-touches one that's there), its data a `.data` segment of the same name,
-and an object in the Makefile's list in link order:
+does, its data with it, and an object in the Makefile's list in link
+order:
 
 | File | What | Where |
 |------|------|-------|
@@ -856,20 +820,21 @@ instructions GCC never emits (`addi`, `add`, `sub`, `neg`) are what make
 them hand-written. `ClipPolygonPlane` sits between two of chunk_65's C
 functions (`Backdrop::Matrix` and `BackdropDrawFace`, one file with the data
 after them), where no object of its own can go; chunk_65.cpp assembles it
-in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py`
-counts the functions of a `hasm` segment as done, and `check` makes sure
-every `.s` in `src/` is a segment's or included by a source.
+in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py
+check` makes sure every `.s` in `src/` is linked or included by a source.
 
 Sony's libraries' hand-written code (SNMAIN, the BIOS call stubs, ...) is
 source too, `lib/psyq/src/<library>/*.s` (docs/libraries.md, "Modules in C").
 
-`make sdk` links both the same way: `tools/psyq_link.py` works on the
-script splat would write for the Makefile's objects (each in `.text`,
-`.rodata` and the data sections it has) and puts the result back in
-command-line order (`build/sdk/<target>/<target>.objects`), the SDK
-objects' `.rdata` renamed `.rodata` and the addresses read back from the
-original given with `--defsym`, and SNMAIN's section bounds as the
-Makefile's link has them (`<target>_LDSYMS`).
+`make sdk` links both the same way: `tools/psyq_link.py` works on a
+script of the Makefile's objects (each in `.text`, `.rodata` and the data
+sections it has) and puts the result back in command-line order
+(`build/sdk/<target>/<target>.objects`), the SDK objects' `.rdata` renamed
+`.rodata` and the addresses read back from the original given with
+`--defsym`, and SNMAIN's section bounds as the Makefile's link has them
+(`<target>_LDSYMS`). With every library function in C or hand-written
+assembly, it replaces nothing today (`build/sdk/<target>/replaced.txt` is
+empty), and is the same link as `make`'s.
 
 ## Shifting
 
@@ -887,7 +852,7 @@ it lists every one that didn't:
 
 - `symbol`: a symbol that stayed put (a `--defsym`, a second name);
 - `word` / `word?`: a word of data equal to an address that didn't move, a
-  pointer splat left as a number (`word?` when it points inside an object,
+  pointer written as a number (`word?` when it points inside an object,
   which may be bytes that only look like an address);
 - `hi/lo`: a `lui` and its `addiu`, load or store building an address
   that didn't move (a reference to a pinned symbol, or hand-written asm with
@@ -909,13 +874,8 @@ CI doesn't run it.
 For it to pass, the game's `$gp` follows its small data (`_gp - 0x7FF0`,
 "Linking"; the tool takes the bias from `langimg_MASPSXFLAGS`), every name
 is an object's or `ld`'s (above), and a pointer in
-data has to be a symbol: where splat left one as a number (a table of
-pointers into strings it has no labels for, a word at an odd offset), a
-`symbol_addrs.txt` entry for the address it points at gives it one. A
-pointer into a library's `.rodata` needs a `dlabel` in that function's
-`.s` as well: splat doesn't rewrite the `.s` files of the chunks in `lib/`
-(it looks for their source in `src/`), so those files are kept by hand.
-The game's exception regions at the start of `.text`
+data has to be a symbol (in C, a pointer initializer; in a hand-written
+`.s`, a label). The game's exception regions at the start of `.text`
 (`src/langimg/text_table.s`) are hand-written from symbols, and so is the
 hand-written assembly ("Hand-written assembly"); the headers are written from the ELF ("Linking"). Words that only look like addresses (packed
 tables, storage whose initial value happens to be one) are listed, with
@@ -926,25 +886,22 @@ padding.
 
 | Path                           | What                                                  |
 |--------------------------------|-------------------------------------------------------|
-| `config/<target>.yaml`         | splat config: the chunks, the `.rodata` split, the data |
-| `asm/<target>.stamp`           | the config (yaml and `symbol_addrs.txt`) the tracked `asm/` came from |
-| `config/<target>/symbol_addrs.txt` | known symbols                                     |
 | `config/checksums.sha1`        | SHA-1 of the originals, checked against `build/*.bin` |
+| `config/disc.sha1`             | SHA-1 of the original disc's tracks (`make disc`)     |
 | `src/<target>/`                | one source file per chunk of the executable's own code, and its hand-written assembly (`*.s`) |
 | `lib/<library>/`               | libraries built apart: their chunks (`<target>/`) and headers (`include/`); [libraries.md](libraries.md) |
-| `asm/<target>/data/`           | splat's disassembly of the libraries' data          |
-| `asm/<target>/nonmatchings/`   | the functions not decompiled yet, one `.s` each       |
-| `include/`                     | headers; `include_asm.h` and the `.inc` files came from splat (`include_asm.h` is ours now); `match.h`, the named workarounds |
-| `tools/chunks.py`              | progress and the chunk issues                         |
+| `include/`                     | headers; `asm_macros.h` and the `.inc` files (the assembler macros: `glabel`, the GTE instructions); `match.h`, the named workarounds |
+| `build/<target>.elf`, `.map`, `.sym` | the linked executable, ld's link map and the symbol list (`make`): the original's addresses |
+| `tools/chunks.py`              | progress from the build: status, the badges, the report; `check` |
 | `tools/diff_func.py`           | one function of the build against the original (needs `extracted/`) |
 | `tools/shift_test.py`          | the shift test: relinks with padding and lists the addresses that didn't move (`make shift`) |
 | `tools/exe_header.py`          | writes an executable's header from the linked ELF, then its image ("Linking") |
 | `tools/format.py`              | clang-format over `src/`, `include/` and `lib/` (`--check` in CI) |
-| `tools/try_func.py`            | compiles one source and compares one function with its `.s` (no linking) |
+| `tools/try_func.py`            | compiles one source and compares one function with the original's bytes (no linking) |
 | `tools/rename.py`              | renames a symbol or a field everywhere ("Renaming")   |
 | `tools/permuter_setup.py`      | a decomp-permuter directory for one function          |
 | `tools/maspsx_plus.py`         | maspsx, plus `$gp` for small externs and `--div-no-checks` |
-| `tools/paths.py`               | where a chunk's source and object are (`src/` or `lib/`) |
+| `tools/paths.py`               | where a chunk's source and object are (`src/` or `lib/`), and what the build's map and ELF say of them |
 | `tools/get_compiler.sh`        | downloads a compiler, checked against `tools/compilers.sha256` |
 | `tools/maspsx`                 | git submodule                                         |
 
@@ -963,7 +920,7 @@ same with `cc1`. Each object's compiler and flags can differ
 | 0x80011820–0x800A7084 | 0x30        | game code (`chunk_00`–`chunk_74`)                     |
 | 0x800A7084–0x800B716C | 0x95894     | PsyQ startup code and libraries (`lib_00`–`lib_07`)   |
 | 0x800B716C–0x800B71D8 | 0xA597C     | constructor list (19 static initialisers) and destructor list (8), `src/langimg/ctors.s` |
-| 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, split by chunk    |
+| 0x800B71D8–0x800B8734 | 0xA59E8     | `.rodata`: strings and jump tables, by file           |
 | 0x800B8734–0x800BCF5C | 0xA6F44     | data: lib/cdaudio's cdaudio.cpp, then the game's `-G0` files' (chunk_44b, 52, 71b, 73, 74b, 74c) |
 | 0x800BCF5C–0x800C46F0 | 0xAB76C     | the PsyQ libraries' data                              |
 | 0x800C46F0–0x800C9F48 | 0xB2F00     | small data (`$gp` = 0x800C46F0)                       |
@@ -983,7 +940,7 @@ original translation unit.
 | 0x80133334–0x80136B4C | 0x800       | boot code (`chunk_00`, `chunk_01`, `chunk_01b`, `vlc`) |
 | 0x80136B4C–0x8014C224 | 0x4018      | startup code and libraries (`lib_00`–`lib_10`) |
 | 0x8014C224–0x8014C22C | 0x196F0     | `__CTOR_LIST__`, `__DTOR_LIST__` (`src/sces/ctors.s`: one constructor, one destructor) |
-| 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, split by chunk                   |
+| 0x8014C22C–0x8014D0C0 | 0x196F8     | `.rodata`, by file                          |
 | 0x8014D0C0–0x8019DB74 | 0x1A58C     | data of `chunk_00`, `chunk_01`, `chunk_01b` (from C, [data_map.md](data_map.md)) |
 | 0x8019DB74–0x8019DC88 | 0x6B040     | the VLC decoder's data (`src/sces/vlc.s`)   |
 | 0x8019DC88–0x801BD884 | 0x6B154     | the sound bank and three pictures (`src/sces/resources.c`) |
@@ -996,8 +953,9 @@ original translation unit.
 - **Library compiler.** See "Libraries".
 - **maspsx options.** `--aspsx-version=2.79 --expand-div` haven't been
   checked against code that divides.
-- **Translation-unit boundaries.** Only the static initialisers and
-  splat's jump-table alignment hints are known so far.
+- **Translation-unit boundaries.** Settled by the build (#100,
+  docs/source_files.md): the static initialisers, the data's colours and
+  the jump tables' alignment gave them.
 - **Class names.** `Cobjet` and its subclasses (`CobjetCameraMotion`,
   `CobjetLightMotion`, `CobjetInterface`, `CobjetVFonts`, ...) come from the
   game's class table, and so do the animations' (`CanimVertex`, `CanimSide`,

@@ -9,7 +9,7 @@ code stays in `src/`.
 |---|---|---|---|
 | [`lib/sound/`](../lib/sound) | The game's sound engine: SPU voices, VAB banks, reverb, sound slots; and the 3D sounds' emitters and listeners | `LANGIMG.DAT` 0x80011820-0x80014CB8 (sndengine.cpp, sndlistener.cpp, sndworld.cpp; once chunk_00 to chunk_01) | GCC 2.91.66, the game's flags (`-fmove-all-movables -fwritable-strings`, split addresses), cc1 with `-G1024` (maspsx `-G8`), divisions without checks; chunk_01 with `-G0` |
 | [`lib/cdaudio/`](../lib/cdaudio) | The game's CD audio: music tracks from the disc, fades, the drive's callback | `LANGIMG.DAT` 0x80014CB8-0x80015798 (cdaudio.cpp; once chunk_01b) | GCC 2.91.66, `-G0`, split addresses, divisions with checks |
-| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | Sony's objects where a release has them (`make sdk`); the rest is asm, or C built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
+| [`lib/psyq/`](../lib/psyq) | Sony's PsyQ runtime libraries, from the startup code on | `LANGIMG.DAT` 0x800A7084-0x800B71D8 (lib_00-lib_07), `SCES_030.37` 0x80136B4C-0x8014C224 (lib_00-lib_10) | C (or Sony's hand-written assembly) built with Sony's GNU toolchain (cygnus-2.7.2-970404 and binutils 2.8's as, "Modules in C" below); the developers' pad layer among them with GCC 2.91.66 in the game and GCC 2.8.1 in the boot executable ("input" below), the heap with GCC 2.8.1's cc1 (its largest free block with 2.95.2's) |
 
 ## Layout
 
@@ -18,18 +18,14 @@ lib/<name>/include/          the library's headers, on every file's include path
 lib/<name>/<target>/<chunk>  its chunks, as src/<target>/ has the executable's
 ```
 
-A library's code is still split into chunks like the rest (docs/decomp.md,
-"Chunks"): a chunk of `lib/sound/langimg/` is the same splat segment it
-was in `src/langimg/`, with the same issue, asm folder
-(`asm/langimg/nonmatchings/chunk_00/`) and `INCLUDE_ASM` paths. Only its
-source moved. Every tool finds it there (`tools/paths.py`).
+A library's code is split into chunks like the rest (docs/decomp.md,
+"Chunks"): a source file, one object. Only where the source lives differs;
+every tool finds it there (`tools/paths.py`).
 
 Both executables' objects are listed in the Makefile (`langimg_OBJECTS`,
 `sces_OBJECTS`, docs/decomp.md "Linking"), with the `lib/` paths
 (`build/langimg/lib/sound/langimg/sndengine.o`); `tools/chunks.py check`
-fails if the list doesn't link a chunk's object. splat never writes C files
-(`create_c_files: False`), so a re-split doesn't bring a moved chunk back
-as a stub in `src/`.
+fails if the list doesn't link a source's object.
 
 ## Build settings
 
@@ -74,19 +70,11 @@ tools/chunks.py check
 
 Its headers go to `lib/<name>/include/` (`#include "<header>.h"`; the
 directory is on the include path). If the library starts or ends inside
-a chunk, that chunk has to be re-cut first (`config/<target>.yaml`, which
-needs the game to re-split; docs/decomp.md, "What git holds"). As chunk_01
-was cut at 0x80014CB8:
-
-1. Add the new segment to `config/<target>.yaml` (`- [0x34C8, cpp,
-   chunk_01b]`, its file offset), and move the `.rodata` piece to it if its
-   functions use it.
-2. Move the functions from the address on to a new source file,
-   `src/<target>/<new>.cpp`, their `INCLUDE_ASM` paths pointing at
-   `asm/<target>/nonmatchings/<new>/`. splat only writes the `.s` files a
-   source's `INCLUDE_ASM`s name, so the file has to exist first.
-3. `make split`, then `git rm` the old copies of the moved `.s` files.
-4. Move the sources into `lib/` as above, settings included.
+a source file, that file is cut first, as chunk_01 was at 0x80014CB8 (the
+CD audio): the functions from the address on (with the data and read-only
+data they own) move to a new source file, whose object goes right after
+the first's in `<target>_OBJECTS`, and `make` must still say OK; then the
+new file moves into `lib/` as above, settings included.
 
 ## sound: the game's sound engine
 
@@ -208,26 +196,20 @@ headers.
 
 Both executables link Sony's PsyQ libraries after their own code, starting
 with PsyQ's startup code (`__SN_ENTRY_POINT`: 0x800A7084 in the game,
-0x80136B4C in the boot executable). They aren't to be decompiled by hand
-(issue #97): where Sony's own object is what's linked, `make sdk` links it.
+0x80136B4C in the boot executable). They weren't decompiled by hand
+(issue #97): each module is C adapted from the open-source decompilations
+of PsyQ, or Sony's hand-written assembly ("Modules in C" below), and every
+function matches.
 
-**Names.** `config/<target>/symbol_addrs.txt` has a generated block of
-library names. Lines marked `exact` are functions of an SDK object found
-whole in the executable (`tools/psyq_match.py`); "referred to by an SDK
-object" ones (functions and data) are what Sony's objects call the
-symbols they use, at the addresses their relocations have in the
-original; the rest come from the
-[psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures)
-database (`tools/psyq_sigs.py`), which matches function by function and
-places each object where most of it matches over every SDK version.
-Which object of which library, and which SDK versions, each run of library
-code matches is what `make sdk` writes to `build/sdk/match.txt` (by
-address):
-
-```sh
-make sdk                                             # writes build/sdk/match.json
-tools/psyq_sigs.py ../psx_psyq_signatures symbols build/sdk   # the block to paste in
-```
+**Names.** The library functions and data have Sony's names, in the
+modules' sources; where Sony's objects call a symbol by a name, that's the
+name (the functions an SDK object refers to, and its data). They were
+first given from the SDK objects found whole (`tools/psyq_match.py`) and
+the [psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures)
+database, which matches function by function. The addresses are the
+build's (build/<target>.sym). Which object of which library, and which SDK
+versions, each run of library code matches is what `make sdk` writes to
+`build/sdk/match.txt` (by address; `build/sdk/match.json` for tools).
 
 **Sony's objects.** `tools/fetch_psyq.sh` downloads the runtime libraries
 4.3, 4.4 (with Sony's `patches/`), 4.6 and 4.7 from archive.org's `ps1_sdks`
@@ -255,11 +237,16 @@ nothing of it is committed), checking everything against
    each such expression an undefined symbol named after it
    (`__psyq_ctors.end_minus_ctors.start_div_4`), given the original's
    value like any other.
-2. `tools/psyq_link.py` rewrites the linker script splat would write for
-   the Makefile's objects, then puts it back in command-line order for
+2. `tools/psyq_link.py` was written to link Sony's objects in place of
+   the library code that was still disassembly; with every function C or
+   hand-written assembly, it replaces nothing now
+   (`build/sdk/<target>/replaced.txt` is empty), and `make sdk` links the
+   build's own objects and compares them. What it did, for the record:
+   it worked on the linker script splat would have written for the
+   Makefile's objects, then put it back in command-line order for
    `ld`'s own script: each library chunk
-   becomes one object per function, and the functions that a matched
-   object covers are replaced by that object's `.text`. Symbols the
+   became one object per function, and the functions that a matched
+   object covered were replaced by that object's `.text`. Symbols the
    objects need that this build doesn't define get their addresses from
    the original executable's relocated instructions.
    An object with data of its own is linked whole: each of its sections
@@ -267,8 +254,8 @@ nothing of it is committed), checking everything against
    byte equal but its relocations (data nothing refers to, a module's own
    unused copy of a table, by its bytes, in link order), and cut out of
    the disassembly there: `.rdata` out of its functions' read-only data
-   (splat puts some of the next module's with it; that stays asm), the
-   rest out of `asm/<target>/data/`, which this build assembles in pieces
+   (splat put some of the next module's with it; that stayed asm), the
+   rest out of the data disassembly, which that build assembled in pieces
    around it. The labels cut out get their addresses. Its commons (PsyQ's
    `XBSS`, which psylink allocates apart from the object, and
    psyq-obj-parser puts in its `.bss`) are linked where the original has
@@ -290,15 +277,15 @@ nothing of it is committed), checking everything against
    before it's used.
 3. `tools/sdk_build.sh` assembles, links and compares the result
    (`build/sdk/*.bin`), and records the replaced functions, which
-   `tools/chunks.py` then counts as done.
+   `tools/chunks.py` counts as Sony's (none now).
 
-The normal build stays on the tracked asm, so it needs none of this.
+The normal build needs none of this.
 
 | | Game | Boot executable |
 |---|---|---|
-| SDK objects found whole | 118 (25 KB of 66 KB) | 134 (46 KB of 88 KB) |
-| Functions of the others found alone | 83, in 45 runs (29 KB) | 83, in 52 runs (32 KB) |
-| Linked by `make sdk` | 163 objects and runs (20 objects with data), 54 KB, 283 of 327 functions | 186 objects and runs (28 with data), 78 KB, 299 of 340 functions |
+| SDK objects found whole | 107 (24 KB of 66 KB) | 125 (44 KB of 88 KB) |
+| Functions of the others found alone | 99, in 45 runs (31 KB) | 98, in 53 runs (33 KB) |
+| Linked by `make sdk` in place of the build's | none: every function is the build's C or assembly | none |
 | SDK release | 4.3 (several objects are only in 4.3); one libpad object only in 4.7; libcd's smallest modules (`S_0xx`, `SYS`, `BIOS_2`, `BIOS_3`) and libc2's `ATOI_0`, `CTYPE_2` only in 4.6 | 4.4 (several only in 4.4); a libpad object only in 4.7; libcd's smallest modules and libsnd's `UT_REV` only in 4.6 (and 4.7) |
 
 Most modules that no release has whole are a release's but for a
@@ -312,38 +299,35 @@ libetc's `INTR`, libspu's `SPU`, libcd's `BIOS` and `SYS` and libpress
 are releases' function by function (but for a few of libcd's). `make
 sdk` lists the runs in `build/sdk/match.txt`.
 
-What's left: nothing (0 of 327 functions in the game, 0 of 340 in the boot
-executable). Every `INCLUDE_ASM` in `lib/psyq/<target>/lib_*.c` is linked
-by `make sdk` (`build/sdk/<target>.sdk_functions.txt`); what it can't link (libcd's, the developers' pad
-layer, the heap) is C, "Modules in C" below.
+What's left: nothing. Every module of `lib/psyq/<target>/lib_*.c` is C or
+Sony's hand-written assembly ("Modules in C" below), the developers' pad
+layer and the heap among them.
 
 The runtime libraries 4.0 and 4.1 of the same collection add nothing
 (every object of theirs found here is 4.3's too), and it has no 4.2 or
-4.5. That code isn't decompiled by hand: it's adapted from the open-source
-decompilations of PsyQ, module by module ("Modules in C" below), and stays
-asm until then; the releases' objects are a close reference for what it
-does.
+4.5. That code wasn't decompiled by hand: it's adapted from the open-source
+decompilations of PsyQ, module by module ("Modules in C" below); the
+releases' objects are a close reference for what it does.
 
 ### Modules in C
 
-Library code `make sdk` can't link is written in C from an existing
-decompilation of PsyQ, adapted to the executables' build of it, in
+Library code is written in C from an existing decompilation of PsyQ,
+adapted to the executables' build of it, in
 `lib/psyq/<target>/<library>/<module>.c` (`libcd/cdread.c`), which the
-chunk includes where its functions' `INCLUDE_ASM`s were:
+chunk includes in the original's order:
 
 ```c
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", CdSearchFile);
+#include "libcd/iso9660.c"
 
 #include "libcd/cdread.c"
 
-INCLUDE_ASM("asm/langimg/nonmatchings/lib_01", func_800AA09C);
+#include "libpress/libpress.c"
 ```
 
-The modules `make sdk` can't link came first. Sony's code it does link is
-being written in C too (issue #97: no disassembled Sony code left in `asm/`),
+The modules `make sdk` couldn't link came first; then Sony's code it did
+link was written in C too (issue #97: no disassembled Sony code left),
 module by module from psy-q-decomp, its data included ("Whole modules"
-below): where a module is C, `tools/psyq_link.py` links that object and not
-the SDK's for the same code. A module both executables have is written
+below). A module both executables have is written
 once, in `lib/psyq/src/<library>/<file>.c`, with the data and functions it
 uses under names that each executable's module `#define`s before it
 includes it (`lib/psyq/langimg/libcd/cdread.c`). One that needs none of
@@ -391,26 +375,20 @@ NULL)` two separate zeros; 970404's cc1 copies the first zero into the
 second (`move $a2, $a1`). CDREAD's other functions come out the same with
 either cc1.
 
-That `as` can't assemble splat's asm (it has no register names), so a
-module is its own object (`build/<target>/lib/psyq/<target>/<library>/<module>.o`),
-and `tools/lib_chunk.py` builds a chunk that includes modules from the
-asm between them (compiled as any chunk) and the modules' objects, joined
-in order with `ld -r`: the chunk is still one object, as the Makefile's
-list has it. A module is all C (a function that doesn't match stays an
-`INCLUDE_ASM` in the chunk, between two modules' files). A Sony module of
-which only some functions are C leaves its
-data in the data disassembly (`extern`s to its labels: `make sdk`
-links Sony's); its read-only data (strings, jump tables) is its own, where
-the functions' `.s` files had theirs. `make sdk` links the module's object
-where the chunk has it (`tools/psyq_link.py`), its `.data` and `.bss` too.
+That toolchain isn't the game's, so a module is its own object
+(`build/<target>/lib/psyq/<target>/<library>/<module>.o`), and
+`tools/lib_chunk.py` joins a chunk's modules' objects in order with
+`ld -r`: the chunk is still one object, as the Makefile's list has it.
+(While some of a chunk was still disassembly, that asm was compiled between
+the modules, a module that didn't match yet kept its functions'
+`INCLUDE_ASM`s, and its data stayed in the data disassembly.)
 
 The modules that aren't Sony's define their data in C too: the developers'
 pad layer (below) and the heap. The chunk's object then has `.data` or
-`.bss`, which `ld` lays out where the chunk is in the Makefile's list, so the
-libraries' data disassembly is cut around it in `config/<target>.yaml` (a
-`[.data, lib_NN]` or `{type: .bss, name: lib_NN}` segment between two
-disassembled ones), and the piece before it is linked before the chunk, the
-rest after: the boot executable's lib_00 first (libsn SNMAIN's `.data` and
+`.bss`, which `ld` lays out where the chunk is in the Makefile's list (while
+the libraries' data was disassembly, splat's config cut it around each
+such chunk, the piece before it linked before the chunk, the rest after).
+In the original's order: the boot executable's lib_00 first (libsn SNMAIN's `.data` and
 `.sbss`, then libcd CDROM's, EVENT's, SYS's and BIOS's `.data`; CDROM's commons,
 then BIOS's `.bss`), lib_01 (libcd ISO9660's and CDREAD's `.data`, then the streaming
 modules'; ISO9660's, C_004's, C_005's and C_011's `.bss`), lib_02 right after it (libpress's
@@ -502,8 +480,8 @@ needed three changes to match:
 - The module is built with the pre970318 cc1 (above).
 
 CDREAD is a whole module now (its "Whole modules" row below), padded as
-Sony's: its `.rdata`'s last 12 bytes, which were an `INCLUDE_RODATA` after it
-while only its statics were C, come from the padding.
+Sony's: its `.rdata`'s last 12 bytes, which were included from the
+disassembly after it while only its statics were C, come from the padding.
 
 **The heap** (InitHeap, `malloc`, `free`, a static word copy, `realloc`,
 `calloc` in the game only, and the largest free block's size) is no
@@ -599,15 +577,12 @@ including it, and defines its data:
   its own size doesn't give: `SDK_PAD(".text", 8)` at the end of its C
   (`lib/psyq/include/sdkpad.h`) adds a count of bytes instead.
 - **Data**: the module's `.data` comes from its C, at the chunk's place in
-  the link: `config/<target>.yaml` cuts the data disassembly around it, as
-  for the pad layer above. A chunk's modules with data have to be one run
-  of the data's order (no module whose data is still asm between two
-  whose data is C); the objects' data is in the same order as their code.
-  The disassembly of other modules still in asm refers to fields of the
-  module's data by labels of their own (`D_800C3D54`, `_spu_rev_attr`'s
-  mode): the executable's module defines those as `name = symbol +
-  offset` in a top-level `asm` (binutils 2.8's `as` doesn't take `.set`
-  with an offset), until that code is C.
+  the link, as for the pad layer above; the objects' data is in the same
+  order as their code. (While other modules were still disassembly, it
+  referred to fields of the module's data by labels of its own,
+  `D_800C3D54` for `_spu_rev_attr`'s mode, which the module defined as
+  `name = symbol + offset` in a top-level `asm`: binutils 2.8's `as`
+  doesn't take `.set` with an offset.)
 - **Functions the linker left out**: the executables lack the functions of
   some modules that nothing calls (libspu `S_M_UTIL`'s
   `_SpuIsInAllocateArea`, `SR_GAKS`'s `SpuRGetAllKeysStatus` in the game,
@@ -643,9 +618,8 @@ including it, and defines its data:
   warned that the label defining it was less aligned: the Makefile
   (`PSYQ_COMM4`) gives every common of 4 bytes or more cc1 writes an
   alignment of 4 (`.comm _spu_RQ,20,4`), which changes no byte.
-- **Names**: the data the module uses gets its Sony name in
-  `config/<target>/symbol_addrs.txt` (`tools/rename.py`), the game's
-  `_spu_AllocBlockNum` for one.
+- **Names**: the data the module uses has its Sony name (`tools/rename.py`
+  renames a placeholder), the game's `_spu_AllocBlockNum` for one.
 
 | Module | Game | Boot | From |
 |---|---|---|---|
@@ -764,7 +738,5 @@ copy a constant from a register that already holds it: 2.91.66 never did,
 
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
-Splat finds the library functions' boundaries itself; `symbol_addrs.txt`
-gives sizes only for one-function objects (the BIOS call stubs, which
-splat can mistake for data). `lib/psyq/include/psyq.h` declares what the
+`lib/psyq/include/psyq.h` declares what the
 executables' own code calls.

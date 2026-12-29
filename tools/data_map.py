@@ -74,7 +74,7 @@ class Map:
             if start <= a < end and kind not in 'aA' and not SKIP.search(name) and '.NON_MATCHING' not in name:
                 labels.append((a, name))
         labels.sort()
-        # several labels at one address: keep the first (splat's) and drop aliases
+        # several labels at one address: keep the first and drop aliases
         self.labels = []
         for a, n in labels:
             if not self.labels or self.labels[-1][0] != a:
