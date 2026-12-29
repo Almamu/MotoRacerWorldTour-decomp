@@ -1,4 +1,4 @@
-/* libsnd VS_VH2.OBJ (4.3 on). The module that includes this sets VERSION (44).
+/* libsnd VS_VH2.OBJ (4.3 on). The build sets VERSION, the release (44).
  *
  * psy-q-decomp (https://github.com/sozud/psy-q-decomp) has no matching
  * file for it: written here from 4.4's object, as psy-q-decomp's

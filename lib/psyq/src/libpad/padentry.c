@@ -2,9 +2,8 @@
  * PadInfoMode, PadInfoAct, PadSetActAlign, PadSetMainMode, PadSetAct). The
  * executables have the release's from PadGetState on (the boot executable
  * without it: its PadGetState is 4.7's PDENT2, pdent2.c). Each looks the
- * port's record up through a pointer of libpad's data, which the module
- * that includes this names (PADENTRY_PORT), with libpad's _padSetAct
- * (PADENTRY_SETACT).
+ * port's record up through a pointer of libpad's data, _padFuncPort2Info,
+ * and sets through libpad's _padSetAct.
  *
  * psy-q-decomp has no libpad: written here from 4.3's PADENTRY.OBJ, in the
  * style of dcb_decomp's 4.7 libpad (its PadGetState, libpad_pdent2.c, MIT,
@@ -34,14 +33,14 @@ typedef struct PadPort {
     u_char nActs; /* 0xE9 */
 } PadPort;
 
-extern PadPort *(*PADENTRY_PORT)(int);
+extern PadPort *(*_padFuncPort2Info)(int);
 int _padSetActAlign(PadPort *p, u_char *data);
 int _padSetMainMode(PadPort *p, int offs, int lock);
-int PADENTRY_SETACT(PadPort *p, u_char *data, int len);
+int _padSetAct(PadPort *p, u_char *data, int len);
 
 #ifndef PADENTRY_NO_GETSTATE
 int PadGetState(int port) {
-    PadPort *p = PADENTRY_PORT(port);
+    PadPort *p = _padFuncPort2Info(port);
 
     if ((p->unk34 & 0xFFFF0000) == 0 && (p == p->unk10 || p->unk38 == 0) && *p->unk30 == 0) {
         return p->state;
@@ -59,7 +58,7 @@ int PadGetState(int port) {
 #endif
 
 int PadInfoMode(int port, int term, int offs) {
-    PadPort *p = PADENTRY_PORT(port);
+    PadPort *p = _padFuncPort2Info(port);
 
     switch (term) {
     case 1:
@@ -83,7 +82,7 @@ int PadInfoMode(int port, int term, int offs) {
 }
 
 int PadInfoAct(int port, int actno, int term) {
-    PadPort *p = PADENTRY_PORT(port);
+    PadPort *p = _padFuncPort2Info(port);
     u_char *a;
 
     if (actno < 0) {
@@ -108,13 +107,13 @@ int PadInfoAct(int port, int actno, int term) {
 }
 
 int PadSetActAlign(int port, u_char *data) {
-    return _padSetActAlign(PADENTRY_PORT(port), data);
+    return _padSetActAlign(_padFuncPort2Info(port), data);
 }
 
 int PadSetMainMode(int port, int offs, int lock) {
-    return _padSetMainMode(PADENTRY_PORT(port), (u_char)offs, (u_char)lock);
+    return _padSetMainMode(_padFuncPort2Info(port), (u_char)offs, (u_char)lock);
 }
 
 int PadSetAct(int port, u_char *data, int len) {
-    return PADENTRY_SETACT(PADENTRY_PORT(port), data, len);
+    return _padSetAct(_padFuncPort2Info(port), data, len);
 }

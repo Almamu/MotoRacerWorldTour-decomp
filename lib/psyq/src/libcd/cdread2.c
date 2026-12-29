@@ -1,4 +1,4 @@
-/* libcd CDREAD2.OBJ. The module that includes this sets VERSION (43, 44).
+/* libcd CDREAD2.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/cd/cdread2.c
  * (https://github.com/sozud/psy-q-decomp), which is

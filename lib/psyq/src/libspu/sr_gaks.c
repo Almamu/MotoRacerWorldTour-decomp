@@ -1,4 +1,4 @@
-/* libspu SR_GAKS.OBJ. The module that includes this sets VERSION (43, 44).
+/* libspu SR_GAKS.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/sr_gaks.c
  * (https://github.com/sozud/psy-q-decomp), which is

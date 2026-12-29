@@ -1,4 +1,4 @@
-/* libsnd VS_VTB.OBJ. The module that includes this sets VERSION (43, 44).
+/* libsnd VS_VTB.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/snd/vs_vtb.c
  * (https://github.com/sozud/psy-q-decomp), which is

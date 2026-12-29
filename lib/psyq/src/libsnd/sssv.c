@@ -1,4 +1,4 @@
-/* libsnd SSSV.OBJ. The module that includes this sets VERSION (43, 44).
+/* libsnd SSSV.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/snd/sssv.c
  * (https://github.com/sozud/psy-q-decomp), which is

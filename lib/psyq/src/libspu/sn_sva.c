@@ -1,4 +1,4 @@
-/* libspu SN_SVA.OBJ (SpuNSetVoiceAttr). The module that includes this sets VERSION (43).
+/* libspu SN_SVA.OBJ (SpuNSetVoiceAttr). The build sets VERSION, the release (43).
  *
  * Adapted from psy-q-decomp's src/spu/gnu/s_sv.h
  * (https://github.com/sozud/psy-q-decomp), which is

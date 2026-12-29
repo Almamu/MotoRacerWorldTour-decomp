@@ -1,4 +1,4 @@
-/* libsnd UT_KEY.OBJ (4.4). The module that includes this sets VERSION (44).
+/* libsnd UT_KEY.OBJ (4.4). The build sets VERSION, the release (44).
  *
  * psy-q-decomp (https://github.com/sozud/psy-q-decomp) has no matching
  * file for it: written here from 4.4's object, as psy-q-decomp's

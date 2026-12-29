@@ -1,4 +1,4 @@
-/* libspu S_SVA.OBJ. The module that includes this sets VERSION (43, 44).
+/* libspu S_SVA.OBJ. The build sets VERSION, the release (43, 44).
  *
  * Adapted from psy-q-decomp's src/spu/gnu/s_sva.c
  * (https://github.com/sozud/psy-q-decomp), which is
