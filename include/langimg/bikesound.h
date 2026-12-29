@@ -9,10 +9,10 @@
 // Their vtables' entries: 1 sets the sound up, 2 resets it, 3 stops its voices,
 // 4 updates it for a bike. The class names are placeholders (the kinds' meaning
 // isn't known either). The vtables stay VtEntry tables and m_vt a field, the
-// calls through them by hand, and the constructor the method Init: the five
-// sets are built by SfxStaticInit's counter, which calls Init on each kind and
-// then stores the kind's vtable (the subclasses' constructors inlined), not by
-// constructors GCC would write.
+// calls through them inline methods, and the constructor the method Init: the
+// five sets are built by SfxStaticInit's counter, which calls Init on each kind
+// and then stores the kind's vtable (the subclasses' constructors inlined), not
+// by constructors GCC would write.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -39,6 +39,13 @@ struct BikeSound {
   void Update(RaceEntry *b);
 
   BikeSound *Init(); // the constructor (see the top): the vtable, Setup
+
+  // The calls through m_vt (its entries: see the top)
+  void VirtualVoid(int i) {
+    ((void (*)(void *))m_vt[i].m_func)((char *)this + m_vt[i].m_delta);
+  }
+  void VirtualReset() { VirtualVoid(2); }
+  void VirtualStop() { VirtualVoid(3); }
 };
 
 // The first kind (0x40 bytes, gBikeSoundAVtable)
