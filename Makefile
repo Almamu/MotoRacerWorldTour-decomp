@@ -121,11 +121,6 @@ PSYQ_CC1    := $(PSYQ_GNU)/gcc-cygnus-2.7.2-970404/cc1
 PSYQ_CC1_PRE := $(PSYQ_GNU)/gcc-cygnus-2.7.2-pre970318/cc1
 PSYQ_AS     := $(PSYQ_GNU)/binutils-2.8-970404-elf/as
 PSYQ_CFLAGS := -O2 -G0 -fsigned-char $(WARNFLAGS)
-# A common of 4 bytes or more is aligned to 4, as psylink placed them (the
-# executables have them at any multiple of 4): binutils 2.8's as gives the
-# ones of 16 bytes or more 16, and ld then warns where a data file's label
-# that defines one isn't (`_spu_RQ`, `SsFCALL`, ...).
-PSYQ_COMM4  := sed -E 's/^(\t\.comm\t[^,]+,([4-9]|[1-9][0-9]+))$$/\1,4/'
 # The release a target's modules are, for those that differ between them
 # (VERSION in psy-q-decomp's sources): 4.3 in the game, 4.4 in the boot
 # executable (docs/libraries.md). A module of another release sets its own.
@@ -183,64 +178,22 @@ $(HEAP_LARGEST): $(call gcc_dir,2.95.2-psx)/cc1
 # cygnus-2.7.2-pre970318's cc1 (PSYQ_PRE) with that one.
 PSYQ_O3_MODULES := $(foreach f,$(wildcard lib/psyq/*/libspu/*.c lib/psyq/*/libsnd/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_O3_MODULES): MODULE_CFLAGS := -O3
-# Each is a whole module of Sony's, its sections padded to 16 bytes as theirs
-# (lib/psyq/pad16_tail.s).
-$(PSYQ_O3_MODULES): MODULE_PAD16 := 1
-# libc2's and libc's modules in lib/psyq/src/ (but ATOI_0 and CTYPE_2, 4.6's,
-# which the executables have without their last word of padding) too.
-PSYQ_PAD16_SRC := $(foreach t,langimg sces,$(foreach m,libapi/first libc2/ctype libc/qsort libc2/sprintf libc2/bzero libc2/memcpy libc2/memset libc2/strcat libc2/strcmp libc2/strcpy libc2/strlen libc2/strncmp libc2/strncpy libc2/memchr libc2/todigit libc2/printf libc2/prnt libc/memmove libc/bcmp libgte/ratan,build/$(t)/lib/psyq/src/$(m).o))
-$(PSYQ_PAD16_SRC): MODULE_PAD16 := 1
-# A module the executables have without its first functions (the linker left
-# out what nothing calls) is padded as the whole one was: MODULE_PAD16_SKEW is
-# where its .text started in Sony's object. libspu SR_GAKS's SpuGetAllKeysStatus
-# was at 0xD4, after SpuRGetAllKeysStatus, and the game has 4 bytes after it.
-build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: MODULE_PAD16_SKEW := 0xD4
-# SPU's _spu_Fr_, _spu_Fr and _spu_FgetRXXa, left out of its middle, were 0x148
-# bytes of Sony's object: its padding is 8 bytes, which its size alone doesn't give.
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): MODULE_PAD16_SKEW := 0x8
-# The padding belongs with the last function: libsnd UT_REV's boot executable
-# copy, without its last (SsUtGetReverbType), has none.
-build/sces/lib/psyq/sces/libsnd/ut_rev.o build/sces/lib/psyq/sces/libsnd/ut_key.o: MODULE_PAD16 :=
-# libsnd VM_N2P's first function, note2pitch (0x4C bytes in 4.4's object), isn't in the boot executable.
-build/sces/lib/psyq/sces/libsnd/vm_n2p.o: MODULE_PAD16_SKEW := 0x4C
-# libsnd VS_VH: SsVabOpenHeadSticky, SsVabFakeHead and VsGetAddr (0x70 bytes) aren't there either.
-build/sces/lib/psyq/sces/libsnd/vs_vh.o: MODULE_PAD16_SKEW := 0x70
 PSYQ_PRE := $(addprefix libspu/,s_crwa s_ini s_m_f s_m_int s_m_m s_m_util s_n2p s_sav s_sca s_sk s_sr s_sra s_rmp0 s_srmp s_stsa s_sva sn_sva spu zerobuf) \
             $(addprefix libsnd/,cres midiread sscall ssend ssinit ssinit_c ssstart ssstop sstable tempo ut_key ut_rev \
                 vm_aloc1 vm_aloc2 vm_f vm_init vm_n2p vm_no1 vm_nowof vm_nowon vm_seq vs_vh)
 $(foreach t,langimg sces,$(foreach m,$(PSYQ_PRE),build/$(t)/lib/psyq/$(t)/$(m).o)): MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libetc's (lib/psyq/<target>/libetc/), with the default flags (VSYNC and
-# INTR with the pre970318 cc1, as psy-q-decomp builds 4.3's), padded as
-# libspu's but INTR: the executables lack three of its functions, its .data
-# alone is padded (SDK_PAD).
+# INTR with the pre970318 cc1, as psy-q-decomp builds 4.3's).
 PSYQ_ETC_MODULES := $(foreach f,$(wildcard lib/psyq/*/libetc/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
-$(filter-out %/intr.o,$(PSYQ_ETC_MODULES)): MODULE_PAD16 := 1
 $(filter %/intr.o %/vsync.o,$(PSYQ_ETC_MODULES)): MODULE_CC1 := $(PSYQ_CC1_PRE)
-# libgpu's modules (lib/psyq/<target>/libgpu/), whole ones of Sony's, with the
-# default flags, padded as libspu's.
-# But FONT, which the executables have without most of its functions: its
-# padding is the release's (SDK_PAD), and it's built with
-# cygnus-2.7.2-pre970318's cc1 (970404's reuses the -1 FntPrint's last loop
-# compares with, where the original loads it again).
-# And SYS, which the executables have without some of its functions too
-# (SDK_PAD), built with the pre970318 cc1 (970404's allocates the registers of
+# libgpu's modules (lib/psyq/<target>/libgpu/), with the default flags, but
+# FONT, built with cygnus-2.7.2-pre970318's cc1 (970404's reuses the -1
+# FntPrint's last loop compares with, where the original loads it again),
+# and SYS, with the pre970318 cc1 too (970404's allocates the registers of
 # SetGraphQueue, DrawOTag and the transfers' statics otherwise).
-PSYQ_GPU_FONT := $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o)
-PSYQ_GPU_SYS := $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/sys.o)
-PSYQ_GPU_MODULES := $(filter-out $(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS),$(foreach f,$(wildcard lib/psyq/*/libgpu/*.c),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o)))
-$(PSYQ_GPU_MODULES): MODULE_PAD16 := 1
-$(PSYQ_GPU_FONT) $(PSYQ_GPU_SYS): MODULE_CC1 := $(PSYQ_CC1_PRE)
-# libcard's modules in C (lib/psyq/src/libcard/: INIT, CARD), whole ones of
-# Sony's, with the default flags, padded as libspu's.
-PSYQ_CARD_MODULES := $(patsubst %.c,build/langimg/%.o,$(wildcard lib/psyq/src/libcard/*.c))
-$(PSYQ_CARD_MODULES): MODULE_PAD16 := 1
-# libcd's whole modules (CDROM, the streaming ones), with libcd's -O2 and
-# padded as Sony's; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o build/$(t)/lib/psyq/$(t)/libgpu/sys.o): MODULE_CC1 := $(PSYQ_CC1_PRE)
+# libcd's with libcd's -O2; CDREAD2 with the pre970318 cc1 (psy-q-decomp's
 # config/gnu.txt).
-PSYQ_CD_WHOLE := $(foreach m,cdrom c_002 c_005 c_007 c_008 c_009 c_010 c_011 cdread2,build/sces/lib/psyq/sces/libcd/$(m).o) \
-                 $(foreach t,langimg sces,$(foreach m,event iso9660 cdread,build/$(t)/lib/psyq/$(t)/libcd/$(m).o)) \
-                 build/langimg/lib/psyq/langimg/libcd/toc.o
-$(PSYQ_CD_WHOLE): MODULE_PAD16 := 1
 # libsn's _OP_NEW, which Sony assembled with ASPSX (one before 2.50: its li an
 # ori; the loads before its jr not moved into the delay slot): Sony's cc1,
 # then maspsx with MODULE_MASPSX's flags and GNU as, not binutils 2.8's as.
@@ -252,34 +205,9 @@ build/sces/lib/psyq/sces/libcd/cdread2.o build/sces/lib/psyq/sces/libcd/c_011.o 
 # libpad's PADCMD, PADMAIN, PADIF and PADPORTD with the pre970318 cc1 too:
 # 970404's sets a store's 1 from the return value's register (PADCMD) and
 # gives PADMAIN's and PADIF's functions their saved registers in another
-# order; PADSEQD with it as well (either builds it). PADIF, PADPORTD and
-# PADSEQD are whole modules of Sony's, padded as libspu's; PADMAIN, without
-# two of its functions, is padded as the release was (SDK_PAD).
+# order; PADSEQD with it as well (either builds it).
 PSYQ_PAD_PRE := $(foreach f,$(wildcard $(addprefix lib/psyq/*/libpad/,padcmd*.c padmain.c padif.c padportd.c padseqd.c)),build/$(word 3,$(subst /, ,$(f)))/$(f:.c=.o))
 $(PSYQ_PAD_PRE): MODULE_CC1 := $(PSYQ_CC1_PRE)
-$(foreach t,langimg sces,$(foreach m,padif padportd padseqd,build/$(t)/lib/psyq/$(t)/libpad/$(m).o)): MODULE_PAD16 := 1
-# PADMAIN's and PADCMD's .bss padded
-# as Sony's objects (MODULE_PAD_BSS, below).
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padmain.o): MODULE_PAD_BSS := 8
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpad/padcmd.o): MODULE_PAD_BSS := 12
-# C_004 (data_ready_callback, without StGetBackloc: nothing pads its .text
-# where the executable has it) and C_011 have a static or two in .bss, which
-# Sony's objects pad to 16 bytes (MODULE_PAD_BSS: the bytes).
-build/sces/lib/psyq/sces/libcd/c_004.o: MODULE_PAD_BSS := 8
-build/sces/lib/psyq/sces/libcd/c_011.o: MODULE_PAD_BSS := 12
-# libc2's RAND (its seed) and libapi's FIRST (its statics) the same way.
-build/langimg/lib/psyq/src/libc2/rand.o: MODULE_PAD_BSS := 12
-build/langimg/lib/psyq/src/libapi/first.o: MODULE_PAD_BSS := 8
-# The libraries' commons (SDK_XBSS: libpad WAITRC2's, libspu's, libsnd's) as
-# psylink laid them out: 8 bytes after libspu's in the game (SPU's), 12 after
-# SSINIT's and 4 after VM_F's in the boot executable.
-build/langimg/lib/psyq/langimg/libspu/spu.o: MODULE_PAD_BSS := 8
-build/sces/lib/psyq/sces/libsnd/ssinit.o: MODULE_PAD_BSS := 12
-build/sces/lib/psyq/sces/libsnd/vm_f.o: MODULE_PAD_BSS := 4
-# libapi's COUNTER without GetRCnt, StartRCnt and StopRCnt (0x9C bytes,
-# between its two functions), padded as the whole one.
-build/sces/lib/psyq/sces/libapi/counter.o: MODULE_PAD16 := 1
-build/sces/lib/psyq/sces/libapi/counter.o: MODULE_PAD16_SKEW := 0x9C
 # libapi's FIRST as psy-q-decomp builds it: -O3 (its statics inlined) and the
 # pre970318 cc1.
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
@@ -288,9 +216,46 @@ build/langimg/lib/psyq/src/libapi/first.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 build/langimg/lib/psyq/src/libc/qsort.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
 # libc2 SPRINTF too: 970404's keeps other constants in registers.
 build/langimg/lib/psyq/src/libc2/sprintf.o build/sces/lib/psyq/src/libc2/sprintf.o: MODULE_CC1 := $(PSYQ_CC1_PRE)
-# libc2 PUTS (lib/psyq/<target>/libc2/puts.c: its version stamp) padded as the rest of libc2.
-build/langimg/lib/psyq/langimg/libc2/puts.o build/sces/lib/psyq/sces/libc2/puts.o: MODULE_PAD16 := 1
 build/langimg/lib/psyq/src/libapi/first.o: MODULE_CFLAGS := -O3
+# The modules the executables have without some of the release's functions
+# (docs/libraries.md, "Functions the linker left out") keep the padding the
+# release's object had at the end of its .text, which rounding their own
+# size doesn't give (lib/psyq/pad16.s): PSYQ_TEXT_PAD, the bytes (0: none,
+# it went with a function left out). libspu SPU without _spu_Fr_, _spu_Fr
+# and _spu_FgetRXXa (0x148 bytes of its middle), SR_GAKS without
+# SpuRGetAllKeysStatus (0xD4 bytes before it), libgpu FONT with FntPrint
+# alone, libpress without DecDCTGetEnv, DecDCTPutEnv, DecDCTinSync and
+# DecDCTinCallback, libpad PADENTRY without its first functions (and the boot
+# executable's without PadGetState), PADCMD without _padSetCmd, PADMAIN
+# without PadEnableCom and _padChkVsync, libgpu SYS without the functions the
+# executables lack (NO_<function>), libapi COUNTER without GetRCnt,
+# StartRCnt and StopRCnt (0x9C bytes between its two functions), libsnd
+# VM_N2P without note2pitch (0x4C bytes before it):
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libspu/spu.o): PSYQ_TEXT_PAD := 12
+build/langimg/lib/psyq/langimg/libspu/sr_gaks.o: PSYQ_TEXT_PAD := 4
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/font.o): PSYQ_TEXT_PAD := 12
+$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libpress/libpress.o): PSYQ_TEXT_PAD := 8
+build/langimg/lib/psyq/langimg/libpad/padentry.o: PSYQ_TEXT_PAD := 8
+build/sces/lib/psyq/sces/libpad/padentry.o: PSYQ_TEXT_PAD := 12
+build/langimg/lib/psyq/langimg/libpad/padcmd.o: PSYQ_TEXT_PAD := 12
+build/sces/lib/psyq/sces/libpad/padcmd.o: PSYQ_TEXT_PAD := 4
+build/langimg/lib/psyq/langimg/libpad/padmain.o: PSYQ_TEXT_PAD := 0
+build/sces/lib/psyq/sces/libpad/padmain.o: PSYQ_TEXT_PAD := 12
+build/langimg/lib/psyq/langimg/libgpu/sys.o: PSYQ_TEXT_PAD := 8
+build/sces/lib/psyq/sces/libgpu/sys.o: PSYQ_TEXT_PAD := 4
+build/sces/lib/psyq/sces/libapi/counter.o: PSYQ_TEXT_PAD := 4
+build/sces/lib/psyq/sces/libsnd/vm_n2p.o: PSYQ_TEXT_PAD := 12
+# None: libcd BIOS without CD_initintr (and the boot executable's CD_vol),
+# SYS without CdLastCom, CdReset, CdComstr, CdIntstr and CdSync (and CdMix),
+# libetc INTR without VSyncCallbacks, RestartCallback and GetIntrMask, libcd
+# C_004 without StGetBackloc, libsnd UT_KEY and UT_REV without their last
+# functions (SsUtKeyOff, SsUtGetReverbType), libc2 PUTCHAR without putchar;
+# and the modules of later releases, whose .text isn't padded: libc2's ATOI_0
+# and CTYPE_2 (4.6's), libpad's PDENT2 (4.7's), and libsn's _OP_DELE.
+$(foreach t,langimg sces,$(foreach m,libcd/bios libcd/sys libetc/intr,build/$(t)/lib/psyq/$(t)/$(m).o) \
+  $(foreach m,libc2/putchar libsn/op_dele,build/$(t)/lib/psyq/src/$(m).o)) \
+  $(foreach m,libcd/c_004 libsnd/ut_key libsnd/ut_rev libpad/pdent2,build/sces/lib/psyq/sces/$(m).o) \
+  $(foreach m,libc2/atoi libc2/tolower,build/langimg/lib/psyq/src/$(m).o): PSYQ_TEXT_PAD := 0
 # The modules that define (or declare) a C library function as Sony's code has
 # it, which isn't how GCC's built-in is typed (memcpy's u_char pointers,
 # memset's u_char, strlen's int, ...): -fno-builtin, the code the same.
@@ -298,17 +263,6 @@ PSYQ_NO_BUILTIN := build/langimg/lib/psyq/src/libapi/first.o \
   $(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libgpu/sys.o \
     $(foreach m,memcpy memset prnt strcat strcmp strcpy strlen,build/$(t)/lib/psyq/src/libc2/$(m).o))
 $(PSYQ_NO_BUILTIN): MODULE_CFLAGS += -fno-builtin
-# SYS's .rdata (CdComstr's and CdIntstr's "none", without them) padded as
-# Sony's: its .text was 0x104 bytes more in the game's (CdLastCom, CdReset,
-# CdComstr, CdIntstr, CdSync), 0x124 in the boot executable's (CdMix too).
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/sys.o): MODULE_PAD16 := 1
-build/langimg/lib/psyq/langimg/libcd/sys.o: MODULE_PAD16_SKEW := 0x104
-build/sces/lib/psyq/sces/libcd/sys.o: MODULE_PAD16_SKEW := 0x124
-# BIOS, 4.3's (4.4's) without CD_initintr (and CD_vol): its sections padded
-# as the whole one's (its .bss in its C, with StMode: SDK_XBSS).
-$(foreach t,langimg sces,build/$(t)/lib/psyq/$(t)/libcd/bios.o): MODULE_PAD16 := 1
-build/langimg/lib/psyq/langimg/libcd/bios.o: MODULE_PAD16_SKEW := 0x4C
-build/sces/lib/psyq/sces/libcd/bios.o: MODULE_PAD16_SKEW := 0xD4
 
 # A source file built unlike the rest of its library or target: <target>.<chunk>_GCC,
 # _CFLAGS, _G and _MASPSXFLAGS replace its library's or target's, the same way.
@@ -903,7 +857,7 @@ langimg_WORD    := 0x0009F720
 
 # Objects are rebuilt when the compile flags change (NON_MATCHING=1 and back).
 FLAGS_STAMP := $(BUILD)/flags.txt
-FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) psyq-comm4 $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
+FLAGS_NOW   := $(CPPFLAGS) $(CC1FLAGS) $(PSYQ_CFLAGS) $(CXXFLAGS) $(MASPSXFLAGS) $(langimg_G) $(sces_G) $(langimg_MASPSXFLAGS) $(sces_MASPSXFLAGS) $(langimg_CFLAGS) $(langimg_G0_CFLAGS) $(sces_CFLAGS) $(foreach l,$(LIBS),$(l):$(LIB_$(l)_GCC):$(LIB_$(l)_CFLAGS):$(LIB_$(l)_G):$(LIB_$(l)_MASPSXFLAGS)) $(foreach c,$(CHUNK_SETTINGS),$(c):$($(c)_GCC):$($(c)_CFLAGS):$($(c)_G):$($(c)_MASPSXFLAGS):$($(c)_SMALL))
 $(shell mkdir -p $(BUILD); echo '$(FLAGS_NOW)' | cmp -s - $(FLAGS_STAMP) || echo '$(FLAGS_NOW)' > $(FLAGS_STAMP))
 
 #### Rules ####
@@ -1062,7 +1016,7 @@ $(foreach t,$(TARGETS),$(eval $(call target_rules,$(t))))
 define module_rules
 $(filter $(BUILD)/$(1)/%,$(LIB_MODULES_C)): $(BUILD)/$(1)/%.o: %.c $(PSYQ_CC1) $(FLAGS_STAMP)
 	@mkdir -p $$(dir $$@)
-	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,| $$(PSYQ_COMM4) $$(if $$(MODULE_PAD16),| cat lib/psyq/pad16_head.s - lib/psyq/pad16_tail.s) $$(if $$(MODULE_PAD_BSS),| cat - lib/psyq/pad_bss.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(MODULE_PAD16),-W --defsym pad16_text_skew=$$(or $$(MODULE_PAD16_SKEW),0)) $$(if $$(MODULE_PAD_BSS),--defsym pad_bss=$$(MODULE_PAD_BSS)) -I include -o $$@))
+	$$(if $$(MODULE_GCC),$$(call gcc_dir,$$(MODULE_GCC))/cpp $(CPPFLAGS) $$(call gcc_minor,$$(MODULE_GCC)) -MD $$(@:.o=.d) $$< | $$(call gcc_dir,$$(MODULE_GCC))/cc1 $(CC1FLAGS) $$(MODULE_CFLAGS) | $(MASPSX) $(MASPSXFLAGS) -G0 | $(AS) $(ASFLAGS) -o $$@,$(PSYQ_CPP) $(CPPFLAGS) -D__GNUC_MINOR__=7 -MD $$(@:.o=.d) $$< | $$(or $$(MODULE_CC1),$(PSYQ_CC1)) -quiet $(PSYQ_CFLAGS) $$(MODULE_CFLAGS) $$(if $$(MODULE_MASPSX),| $(MASPSX) $$(MODULE_MASPSX) -G0 | $(AS) $(ASFLAGS) -o $$@,$$(if $$(filter $(PSYQ_CC1) $(PSYQ_CC1_PRE),$$(or $$(MODULE_CC1),$(PSYQ_CC1))),| cat - lib/psyq/pad16.s) | $(PSYQ_AS) -EL -G 0 $$(if $$(PSYQ_TEXT_PAD),--defsym psyq_text_pad=$$(PSYQ_TEXT_PAD)) -I include -o $$@))
 	$(OBJCOPY) -R .mdebug --set-section-alignment .rdata=4 $$@
 	$(ALIGN4) $$@
 	@sed -i 's|^[^:]*:|$$@:|' $$(@:.o=.d)

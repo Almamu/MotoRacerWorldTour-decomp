@@ -3,6 +3,5 @@
 
 #define PADENTRY_PORT _padFuncPort2Info
 #define PADENTRY_SETACT _padSetAct
-#define PADENTRY_TEXT_PAD 8
 
 #include "../../src/libpad/padentry.c"

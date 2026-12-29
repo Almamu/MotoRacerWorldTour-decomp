@@ -878,14 +878,13 @@ typedef struct Alarm_t {
 #if !defined(PIECE) || PIECE == 1
 #if VERSION >= 43
 #include "sdkpad.h"
-/* The .bss: Result (24 bytes), Alarm (12), 12 bytes of padding, StMode, and
- * a word (ISO9660's .bss, next, is 8-byte aligned in Sony's object). */
-__asm__("\t.lcomm Result, 24\n\t.lcomm Alarm, 12\n\t.lcomm $Lbss_pad0, 4\n"
-        "\t.lcomm $Lbss_pad1, 4\n\t.lcomm $Lbss_pad2, 4");
+/* The .bss: Result (24 bytes), Alarm (12), padded to 16 bytes, then StMode,
+ * a common, and a word (ISO9660's .bss, next, is 8-byte aligned in Sony's
+ * object). */
+static Result_t Result[3];
+static volatile Alarm_t Alarm;
 SDK_XBSS(StMode, 4);
-__asm__("\t.lcomm $Lbss_pad3, 4");
-extern Result_t Result[3];
-extern volatile Alarm_t Alarm;
+SDK_XBSS_GAP(4);
 #else
 static Result_t Result[3];
 static volatile Alarm_t Alarm;

@@ -346,8 +346,3 @@ int FntPrint(const char *id, ...) {
     font->buffer[font->written] = 0;
     return font->written;
 }
-
-/* The release's padding: its .text to 0xA80, its .rodata to 0xA0 (with the
- * digits' string). */
-SDK_PAD(".text", 12);
-SDK_PAD(".rodata", 4);

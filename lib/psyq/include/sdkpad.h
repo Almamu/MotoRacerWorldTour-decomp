@@ -1,29 +1,27 @@
-/* The padding at the end of a Sony module's sections. The releases' objects
- * have each section padded to a multiple of 16 bytes (zeros: nops in .text),
- * and the executables have that padding where the module ends; cc1 and as
- * don't write it. SDK_PAD(".text", 8) at the end of a module's C adds 8 bytes
- * to its .text (or ".data", ".rodata"). It's a count, not
- * an alignment: an executable's copy of a module can lack functions of the
- * release's, its padding still the one the release's offsets gave. */
+/* A Sony module's commons, which psylink allocated (docs/libraries.md,
+ * "Commons"). */
 
 #ifndef SDKPAD_H
 #define SDKPAD_H
 
-#define SDK_PAD(section, bytes)                                                \
-  SDK_PAD_(section, bytes) /* bytes a macro too                                \
-                            */
-#define SDK_PAD_(section, bytes)                                               \
-  __asm__("\t.section " section "\n\t.space " #bytes "\n\t.previous")
-
 /* A module's common symbol (PsyQ's XBSS: a global without an initializer),
- * which psylink allocated itself, apart from the object, after the .bss of
- * the modules before it: SDK_XBSS(_spu_RQ, 20) defines it the way cc1 writes
- * a static without an initializer (.lcomm, as lays those out after the
- * section's other contents, in order), made global, so it's where the
- * executables have it (cc1 would write a common symbol, which ld allocates
- * after every object's .bss). The C declares it extern. as aligns one of 8
- * bytes or more to 8, of 4 to 7 to 4, of 2 or 3 to 2. */
+ * which psylink allocated itself, apart from the object, after its .bss
+ * (and the .bss of the modules before it): SDK_XBSS(_spu_RQ, 20) defines it
+ * in .bss's subsection 2, after the object's own .bss and its padding
+ * (pad16.s), in the order they're given, so it's where the executables have
+ * it (cc1 would write a common symbol, which ld allocates after every
+ * object's .bss). The C declares it extern. Aligned as as aligns an .lcomm:
+ * 8 bytes or more to 8, 4 to 7 to 4, 2 or 3 to 2. SDK_XBSS_GAP(8): bytes
+ * after them that nothing names (commons of the release's that the
+ * executables' code doesn't use). */
 #define SDK_XBSS(name, bytes)                                                  \
-  __asm__("\t.globl " #name "\n\t.lcomm " #name ", " #bytes)
+  __asm__("\t.bss 2\n"                                                         \
+          "\t.if " #bytes " >= 8\n\t.align 3\n"                                \
+          "\t.else\n\t.if " #bytes " >= 4\n\t.align 2\n"                       \
+          "\t.else\n\t.if " #bytes " >= 2\n\t.align 1\n"                       \
+          "\t.endif\n\t.endif\n\t.endif\n"                                     \
+          "\t.globl " #name "\n" #name ":\n\t.space " #bytes "\n\t.previous")
+#define SDK_XBSS_GAP(bytes)                                                    \
+  __asm__("\t.bss 2\n\t.space " #bytes "\n\t.previous")
 
 #endif

@@ -1130,16 +1130,11 @@ static void memset(void *ptr, int value, int num) {
     }
 }
 
-/* Each section's padding to the release's size: .text the release's (8
- * bytes in 4.3's, 4 in 4.4's: SYS_TEXT_PAD), .data and .rodata to 16 bytes.
- * ctlbuf, the padding of the module's .bss to 16 bytes and _que (PsyQ's
+/* ctlbuf, the padding of the module's .bss to 16 bytes and _que (PsyQ's
  * XBSS, which psylink put right after it) are defined here, the way cc1
  * writes a static without an initializer (.lcomm): cc1 would write ctlbuf
  * after this, at the end, and _que as a common symbol, which ld puts after
  * every object's .bss. */
-SDK_PAD(".text", SYS_TEXT_PAD);
-SDK_PAD(".data", 12);
-SDK_PAD(".rodata", 1);
 __asm__("\t.lcomm ctlbuf, 0x100\n"
         "\t.lcomm $Lbss_pad, 8\n"
         "\t.globl _que\n"

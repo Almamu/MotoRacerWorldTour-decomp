@@ -2,7 +2,6 @@
  * it: without the functions nothing calls (the linker left them out). */
 
 #define VERSION 44
-#define SYS_TEXT_PAD 4
 
 #define NO_SetGraphQueue
 #define NO_GetGraphDebug

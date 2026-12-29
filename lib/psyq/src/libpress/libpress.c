@@ -201,9 +201,3 @@ int timeout(const char *funcName) {
 
     return 0;
 }
-
-/* The release's padding: its .text to 0x690 (the executables lack 0x184 bytes
- * of its functions), its .rodata to 0x50, its .data to 0x150. */
-SDK_PAD(".text", 8);
-SDK_PAD(".rodata", 7);
-SDK_PAD(".data", 4);

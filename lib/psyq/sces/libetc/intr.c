@@ -13,6 +13,3 @@
 
 #include "../../src/libetc/intr.c"
 #include "sdkpad.h"
-
-SDK_PAD(".data", 12);
-SDK_PAD(".rodata", 7);
