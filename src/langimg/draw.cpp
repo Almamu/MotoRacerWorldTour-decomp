@@ -1108,7 +1108,7 @@ void ModelDrawGT3Cell(FaceTriG *f, SVECTOR *v, int n, s8 *c);
  * semi-transparent faces get their colours halved. */
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 12;
+  int used = gPacketNext - gPacketStart + 12;
 
   if (used + n * 8 < gPacketSize) {
     u32 *p = p0;
@@ -1229,7 +1229,7 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
  * to the ordering table: ModelDrawFT3's loop with three colours. */
 void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
   u32 *p = (u32 *)gPacketNext;
-  int used = (u8 *)p - gPacketStart + 4;
+  int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 9 < gPacketSize) {
     int mask = 0x7FC7E000;
@@ -1309,7 +1309,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
  * colours. */
 void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 4;
+  int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 7 < gPacketSize) {
     u32 *p = p0;
@@ -1436,7 +1436,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
  * -fmove-all-movables hoists to a saved register). */
 void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
   u32 *p = (u32 *)gPacketNext;
-  int used = (u8 *)p - gPacketStart + 4;
+  int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 7 < gPacketSize) {
     int mask = 0x7FC7E000;
@@ -1508,7 +1508,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
  * rtps, a quad culled when both its halves face away (unless two-sided). */
 void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 4;
+  int used = gPacketNext - gPacketStart + 4;
 
   if (used + n * 9 < gPacketSize) {
     u32 *p = p0;
@@ -1685,7 +1685,7 @@ void ModelDrawFaces(Model *o) {
     if (g) {
       g(f, v, n);
     }
-    f = (FaceQuad *)((u8 *)f + n * 28);
+    f += n;
     if (!--k) {
       break;
     }
@@ -1802,7 +1802,7 @@ void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d) {
  * one colour (halved for semi-transparent faces). */
 void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
-  int used = (u8 *)p0 - gPacketStart + 12;
+  int used = gPacketNext - gPacketStart + 12;
 
   if (used + n * 5 < gPacketSize) {
     u32 *p = p0;
