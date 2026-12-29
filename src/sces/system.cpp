@@ -1,5 +1,4 @@
 #include "common.h"
-#include "match.h"
 #include "sces/boot.h"
 #include "sces/movie.h"
 
@@ -165,7 +164,6 @@ void LzssDecompress(u8 *src, u8 *dst) {
         while (len) {
           w = *(u32 *)from;
           from += 4;
-          /* in C, GCC decrements len before the store */
           STORE_UNALIGNED(dst, w);
           dst += 4;
           len--;

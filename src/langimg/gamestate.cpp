@@ -87,7 +87,6 @@ void LzssDecompress(u8 *src, u8 *dst) {
           u32 t = *(u32 *)from;
 
           from += 4;
-          // in C, GCC decrements w before the store
           STORE_UNALIGNED(dst, t);
           dst += 4;
           w--;
