@@ -924,8 +924,9 @@ void Traffic::Update(Track *c) {
 }
 
 // A pattern's i-th car's script (the table by bytes, its row and column added
-// first)
-#define KIND48(k, i)                                                           \
+// first). A macro: as an inline function (by value or reference) Spawn's
+// registers change
+#define PATTERN_SCRIPT(k, i)                                                           \
   (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
 
 int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
@@ -967,8 +968,8 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
           buf[i] = o;
           ofs = (u8 *)&gTrafficScriptLane;
-          o->Spawn(this, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
-                   v + *(int *)(ofs + (KIND48(k, i) << 2)), m_wave, c);
+          o->Spawn(this, k, PATTERN_SCRIPT(k, i), t, delay[PATTERN_SCRIPT(k, i)], i, buf,
+                   v + *(int *)(ofs + (PATTERN_SCRIPT(k, i) << 2)), m_wave, c);
         }
         m_wave++;
         r = 1;
@@ -1148,7 +1149,9 @@ void Traffic::Collide(RaceEntry *w) {
   }
 }
 
-#define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
+// Entry i of a table declared as an int (above). A macro: as an inline
+// function PatternSpan's registers change
+#define TABLE_AT(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 
 /* A kind's lowest and highest distance along the track, over its sections'
  * points (the sections' count read once: see its declaration; *lo's constant
@@ -1164,8 +1167,8 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   ids = (int *)((u8 *)&gTrafficPatternScripts + (k << 4));
   s = ids[0];
   *lo = m;
-  j = TAB49(gTrafficScriptFirst, s);
-  base = TAB49(gTrafficScriptDist, s * 11 + j);
+  j = TABLE_AT(gTrafficScriptFirst, s);
+  base = TABLE_AT(gTrafficScriptDist, s * 11 + j);
   *hi = 0x80000000;
   if (*hi < base) {
     *hi = base;
@@ -1177,7 +1180,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
     int nx, w;
 
     s = *++ids;
-    j = TAB49(gTrafficScriptFirst, s);
+    j = TABLE_AT(gTrafficScriptFirst, s);
     nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
     do {
       w = base +

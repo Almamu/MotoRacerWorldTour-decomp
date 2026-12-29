@@ -983,9 +983,6 @@ extern "C" const int D_800B7304 __attribute__((section(".rodata"))) = 0;
 
 extern "C" {
 
-// memcpy as Scene::Begin calls it: declared void (as the original's
-// prototype must have been), its result unused
-void memcpy20(void *d, const void *s, unsigned int n) asm("memcpy");
 int atoi(const char *s);
 }
 
@@ -1753,7 +1750,8 @@ void Scene::Begin(int *src, unsigned int size, int c) {
     for (i = 0; i < m_startCount; i++) {
       if (ScriptEval(m_starts[i].m_cond)) {
         m_page = m_starts[i].m_page;
-        memcpy20(m_history, m_starts[i].m_history, m_starts[i].m_depth * 4 - 1);
+        // memcpy called as void, as Scene::Begin was built (its result unused)
+        ((void (*)(void *, const void *, size_t))memcpy)(m_history, m_starts[i].m_history, m_starts[i].m_depth * 4 - 1);
         m_depth = m_starts[i].m_depth - 1;
         return;
       }
@@ -2050,9 +2048,6 @@ extern char gHookOpenFormat[];    // "%sOPEN"
 extern char gHookStartFormat[];   // "%sSTART"
 }
 
-#define CUR21(s) ((s)->m_page)
-#define NEXT21(s) ((s)->m_prev)
-
 static inline int Bit21(int n) { return 1 << n; }
 
 // The hook named name into *out, if there is one
@@ -2103,9 +2098,9 @@ void Scene::Frame() {
     return;
   }
   if (m_state == 1) {
-    it = NEXT21(this);
+    it = this->m_prev;
   } else {
-    it = CUR21(this);
+    it = this->m_page;
   }
   if (m_state == 0) {
     m_page->RunRules(0);
@@ -2165,11 +2160,11 @@ void Scene::Frame() {
         const s8 *name;
         PageEvent *el;
 
-        ((&NEXT21(this)->m_seqs)->Find(NEXT21(this)->m_name))->ResetLinks(-1);
+        ((&this->m_prev->m_seqs)->Find(this->m_prev->m_name))->ResetLinks(-1);
         char n[0x40];
         SceneHook *h;
 
-        sprintf(n, gHookCloseFormat, NEXT21(this)->m_name);
+        sprintf(n, gHookCloseFormat, this->m_prev->m_name);
         h = 0;
         FindHook21(m_bindings, n, &h);
         if (h && h->m_fn) {
@@ -2177,10 +2172,10 @@ void Scene::Frame() {
         }
         if ((m_flags & 1) == 0) {
           kind = 2;
-          name = NEXT21(this)->m_caller;
+          name = this->m_prev->m_caller;
         } else {
           kind = 4;
-          name = NEXT21(this)->m_caller;
+          name = this->m_prev->m_caller;
         }
         el = m_prev->FindEvent(kind, name);
         if (!el) {
@@ -2188,24 +2183,24 @@ void Scene::Frame() {
         }
         m_flags &= ~0x20;
         if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          (&NEXT21(this)->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
+          (&this->m_prev->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
           started = 1;
           el->m_seq->Step();
           m_flags |= 0x20;
         }
-        if ((u32)(NEXT21(this)->m_layer - 2) < 2 && el) {
+        if ((u32)(this->m_prev->m_layer - 2) < 2 && el) {
           int a, b, c, d;
 
           k->m_fadeTime = el->m_seq->m_duration;
           k->m_fade = 0;
-          a = NEXT21(this)->m_layerSet->m_colour0;
-          b = NEXT21(this)->m_layerSet->m_colour1;
-          c = NEXT21(this)->m_layerSet->m_colour2;
-          d = NEXT21(this)->m_layerSet->m_colour3;
+          a = this->m_prev->m_layerSet->m_colour0;
+          b = this->m_prev->m_layerSet->m_colour1;
+          c = this->m_prev->m_layerSet->m_colour2;
+          d = this->m_prev->m_layerSet->m_colour3;
           k->FadeTo(&a, &b, &c, &d);
         }
-        if (m_prev && !ZoneOf21(NEXT21(this))) {
-          SetLayer(0, NEXT21(this)->m_layerSet);
+        if (m_prev && !ZoneOf21(this->m_prev)) {
+          SetLayer(0, this->m_prev->m_layerSet);
         }
         m_page->RunRules(6);
         if ((m_flags & 1) == 0) {
@@ -2224,12 +2219,12 @@ void Scene::Frame() {
       PageEvent *el;
       SceneHook *h;
 
-      if (m_prev && NEXT21(this)->m_seqs.m_results) {
+      if (m_prev && this->m_prev->m_seqs.m_results) {
         break;
       }
       opened = 0;
-      if (CUR21(this)->m_fog) {
-        m_fog = CUR21(this)->m_fog;
+      if (this->m_page->m_fog) {
+        m_fog = this->m_page->m_fog;
       } else {
         m_fog = 0xBE;
       }
@@ -2237,15 +2232,15 @@ void Scene::Frame() {
       if (!(m_flags & 4)) {
         m_page->GroupsInit();
       }
-      if (m_prev && NEXT21(this)->m_seqName) {
-        Seq *q = m_seqs.Find(NEXT21(this)->m_seqName);
+      if (m_prev && this->m_prev->m_seqName) {
+        Seq *q = m_seqs.Find(this->m_prev->m_seqName);
 
         q->TurnLinks(1, -1);
         q->FlagObjects(0x180000, 0);
       }
       CobjetAnglesClear();
       {
-        char *n = HookName21(gHookPreOpenFormat, CUR21(this)->m_name);
+        char *n = HookName21(gHookPreOpenFormat, this->m_page->m_name);
 
         h = 0;
         FindHook21(m_bindings, n, &h);
@@ -2253,8 +2248,8 @@ void Scene::Frame() {
           h->m_fn(this, (m_flags ^ 1) & 1);
         }
       }
-      if (CUR21(this)->m_seqName) {
-        m_seqs.StartNamed(CUR21(this)->m_seqName, 0, 0, -1);
+      if (this->m_page->m_seqName) {
+        m_seqs.StartNamed(this->m_page->m_seqName, 0, 0, -1);
       }
       el = 0;
       if (!(m_flags & 4)) {
@@ -2264,11 +2259,11 @@ void Scene::Frame() {
         if ((m_flags & 1) == 0) {
           kind = 1;
           if (m_prev) {
-            name = NEXT21(this)->m_caller;
+            name = this->m_prev->m_caller;
           }
         } else {
           kind = 3;
-          name = CUR21(this)->m_caller;
+          name = this->m_page->m_caller;
         }
         if (m_page) {
           el = m_page->FindEvent(kind, name);
@@ -2278,26 +2273,26 @@ void Scene::Frame() {
         }
         m_flags &= ~0x20;
         if (el && stricmp(el->m_seq->Get(), gNullSeqName)) {
-          (&CUR21(this)->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
+          (&this->m_page->m_seqs)->Start(el->m_seq, el->m_cont, el->m_back, -1);
           opened = 1;
           el->m_seq->Step();
           m_flags |= 0x20;
         }
       }
       m_page->RunRules(7);
-      if (m_page && (u32)(CUR21(this)->m_layer - 2) < 2 && el) {
+      if (m_page && (u32)(this->m_page->m_layer - 2) < 2 && el) {
         int a, b, c, d;
 
         k->m_fadeTime = el->m_seq->m_duration;
         k->m_fade = 0;
-        a = CUR21(this)->m_layerSet->m_colour0;
-        b = CUR21(this)->m_layerSet->m_colour1;
-        c = CUR21(this)->m_layerSet->m_colour2;
-        d = CUR21(this)->m_layerSet->m_colour3;
+        a = this->m_page->m_layerSet->m_colour0;
+        b = this->m_page->m_layerSet->m_colour1;
+        c = this->m_page->m_layerSet->m_colour2;
+        d = this->m_page->m_layerSet->m_colour3;
         k->FadeTo(&a, &b, &c, &d);
       }
-      if (!ZoneOf21(CUR21(this))) {
-        SetLayer(0, CUR21(this)->m_layerSet);
+      if (!ZoneOf21(this->m_page)) {
+        SetLayer(0, this->m_page->m_layerSet);
       }
       if ((m_flags & 1) == 0) {
         m_page->RunRules(4);
@@ -2305,7 +2300,7 @@ void Scene::Frame() {
         m_page->RunRules(5);
       }
       {
-        char *n = HookName21(gHookOpenFormat, CUR21(this)->m_name);
+        char *n = HookName21(gHookOpenFormat, this->m_page->m_name);
 
         h = 0;
         FindHook21(m_bindings, n, &h);
@@ -2318,7 +2313,7 @@ void Scene::Frame() {
       }
     }
     case 2:
-      if (!CUR21(this)->m_seqs.m_results) {
+      if (!this->m_page->m_seqs.m_results) {
         m_state = 4;
       }
       break;
@@ -2331,18 +2326,18 @@ void Scene::Frame() {
       } else {
         m_state = 0;
       }
-      SetLayer(CUR21(this)->m_layer, CUR21(this)->m_layerSet);
-      (&CUR21(this)->m_seqs)
-          ->Start((&CUR21(this)->m_seqs)->Find(CUR21(this)->m_name), 1, 0, -1);
+      SetLayer(this->m_page->m_layer, this->m_page->m_layerSet);
+      (&this->m_page->m_seqs)
+          ->Start((&this->m_page->m_seqs)->Find(this->m_page->m_name), 1, 0, -1);
       if ((m_flags & 1) == 0) {
         PushHistory();
         memcpy(m_varSaved, m_varBuf, (m_sharedWords + m_localWords + 2) * 4);
       } else {
         memcpy(m_varBuf, m_varSaved, (m_sharedWords + m_localWords + 2) * 4);
       }
-      m_flags = (m_flags & ~0x200) | (CUR21(this)->m_noBack << 9);
+      m_flags = (m_flags & ~0x200) | (this->m_page->m_noBack << 9);
       {
-        char *n = HookName21(gHookStartFormat, CUR21(this)->m_name);
+        char *n = HookName21(gHookStartFormat, this->m_page->m_name);
         SceneHook *h;
 
         h = 0;
@@ -2359,18 +2354,18 @@ void Scene::Frame() {
     ScenePage *t;
 
     if (m_state == 1 || m_state == 4) {
-      t = NEXT21(this);
+      t = this->m_prev;
     } else {
-      t = CUR21(this);
+      t = this->m_page;
     }
     if (t && t->m_onHandle) {
       t->m_onHandle(this);
     }
   }
   if (m_state == 1) {
-    it = NEXT21(this);
+    it = this->m_prev;
   } else {
-    it = CUR21(this);
+    it = this->m_page;
   }
   if (it) {
     it->m_seqs.Step();
@@ -2635,17 +2630,6 @@ extern int gSceneKeyTaken_22[] asm(
     "gSceneKeyTaken"); // gSceneKeyTaken without its size, not small data:
                        // SceneKeyClear builds its address with lui
 
-// ui.h's ADD_PRIM: links packet p in at ordering table entry ot (lwl/swl on the
-// links' 3 bytes) The same as a statement expression (as ui.h's ADD_PRIM_E)
-#define ADD_PRIM22E(ot, p)                                                     \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-#define XY22(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 int SceneDisp(Scene *g) {
   if (g) {
@@ -3388,13 +3372,13 @@ void Scene::DrawButtons() {
 
         q[0] = 0x05000000;
         q[1] = 0x2A101010;
-        q[2] = XY22(0, m_buttonY - 7);
-        q[3] = XY22(0x200, m_buttonY - 7);
-        q[4] = XY22(0, m_buttonY + 7);
+        q[2] = XY(0, m_buttonY - 7);
+        q[3] = XY(0x200, m_buttonY - 7);
+        q[4] = XY(0, m_buttonY + 7);
         do {
-          q[5] = XY22(0x200, m_buttonY + 7);
+          q[5] = XY(0x200, m_buttonY + 7);
         } while (0);
-        ADD_PRIM22E(gOt + 1, gPacketNext);
+        ADD_PRIM_E(gOt + 1, gPacketNext);
         // The mode packet as chunk_44's HudFeed::Draw writes it: the pointer
         // copied from the reloaded global, the add through it, its step in a do
         // { } while (0)
@@ -3403,7 +3387,7 @@ void Scene::DrawButtons() {
         p += 6;
         p[1] = 0xE1000240;
         gPacketNext = (u8 *)p;
-        ADD_PRIM22E(gOt + 1, p);
+        ADD_PRIM_E(gOt + 1, p);
         do {
           p += 2;
         } while (0);
