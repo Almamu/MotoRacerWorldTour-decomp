@@ -277,7 +277,7 @@ $(PSYQ_NO_BUILTIN): MODULE_CFLAGS += -fno-builtin
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
 # - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
 #   built by the file's static initializer under GCC's sentry (`if
 #   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
@@ -297,6 +297,9 @@ langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   12- to 64-byte tables the original splits stay at -G8 (raceplaces,
 #   racebikes: their aliases stay);
 langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
+#   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
+langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024

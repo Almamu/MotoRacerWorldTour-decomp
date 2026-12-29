@@ -2117,7 +2117,7 @@ void Scene::Frame() {
       gEnvMapTexture = (VrmTexture *)gVrmTable[i];
     }
     p = e->m_pos;
-    ((Vector3 *)&gEnvMapLightSmall)->Set(p);
+    gEnvMapLight.Set(p);
   }
   cur = m_page;
   if (cur != m_prev || (m_flags & 0xC)) {
@@ -2607,8 +2607,10 @@ int ScriptPageDLInt(void *ctx, int *sp, int) {
 
 int ScriptIf(void *, int *sp, int) { return sp[-3] ? sp[-2] : sp[-1]; }
 
-// Read twice, stored once: a named string, not two literals.
-char gPageListName[] = "PAGELIST";
+// Read twice, stored once: a named string, not two literals, defined after
+// its readers (with -G1024, defined before them, its 9 bytes would make it small
+// data to them and its address one la; the original's lui is apart)
+extern char gPageListName[];
 
 int ScriptChangePage(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
@@ -2673,6 +2675,8 @@ int ScriptCondChangePage(void *ctx, int *sp, int) {
   }
   return 0;
 }
+
+char gPageListName[] = "PAGELIST";
 
 int ScriptGoBackPage(void *ctx, int *sp, int) {
   Scene *g = (Scene *)ctx;
