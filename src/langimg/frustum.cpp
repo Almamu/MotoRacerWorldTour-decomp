@@ -563,6 +563,7 @@ extern "C" {
 
 extern int gRaceFont0; // the font
 
+// CollPosMove's last two faces (a local pair, copied whole; not a layout)
 struct Hist04 {
   CollFace *m_00;
   CollFace *m_04;

@@ -116,7 +116,6 @@ void GameSetup(void);
 void ModuleRunnerFrame68(int *o, int frame) __asm__("ModuleRunnerFrame");
 void MenuCurveClose(Scene *m, int b);
 int MenuCurveEase(int a, int b, int c, int d, int e);
-void MenuConfigurationSetImages(int *d);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
 void MenuConfigurationStart(Scene *m);
 void MenuConfigurationClose(Scene *m, int b);

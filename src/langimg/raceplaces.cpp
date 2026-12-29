@@ -224,18 +224,15 @@ extern int
     gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
 extern int D_800CB3BC;
 extern int gReplayCaptionEntry;
-extern int D_800CB410;
 extern char gMr3GameModeName[];
 extern char gMr3PlayingBonusName[];
 extern char gMr3NbPlayersName[];
-extern char gMr3PointsRankingName[];
 extern char gMr3BonusName[];
 extern char gMr3ChampSeasonName[];
 extern char gMr3SeasonFinishedName[];
 extern char gMr3ChampFinishedName[];
 extern char gMr3QuickArcadeFinishedName[];
 extern char gMr3IsReplayName[];
-extern char gMr3FinalPositionName[];
 extern char gMr3ScoreResultsName[];
 extern char gMr3ScoreEmptyName[];
 extern char gMr3ScoreEndRaceName[];
@@ -252,10 +249,6 @@ extern TrackClassTable gMusicOffRoad;
 extern Tab36_5 gMusicRoadDemo;
 extern Tab36_5 gMusicOffRoadDemo;
 extern int gGameEntryOrder_arr[] __asm__("gGameEntryOrder");
-extern int D_800C6770[2];
-extern int gSlipstreamImage0;
-extern int gSlipstreamImage1;
-extern int gSlipstreamImage2;
 extern int gSlipstreamImage3;
 extern short gProgressGauge[4];
 void MapMarkersReset(CModuleMr3 *o);
@@ -761,8 +754,7 @@ struct Name37 {
 };
 extern int gMr3StaticUsers;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
-extern int D_800CB400;                     // a table of ints, declared small
-extern int gRaceFont0[];                   // the fonts
+extern int gRaceFont0[];                         // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int
     gGameEntryOrder_37 asm("gGameEntryOrder"); // four ints, declared small

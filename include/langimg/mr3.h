@@ -388,6 +388,16 @@ struct CModuleMr3 : CModuleKeep {
 // Mr3Frame, its frame): each sets it to gModuleAdding first and clears it
 // at the end
 extern CModuleMr3 *gRace;
+// The race module's files' globals that more than one of them reads, each
+// defined in one of them (its own declaration kept there, docs/data_map.md)
+extern int D_800CB374, D_800CB3BC, D_800CB410;
+extern int D_800CB400; // a table of ints, declared small (racesetup.cpp)
+extern int D_800C6770[2];
+extern int gReplayCaptionEntry;
+extern int *gCamViewHeights, *gCamViewDistances;      // racecamera.cpp's
+extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // raceslots.cpp's
+extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
+extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
 // Its vtable's entries in its own file (chunk_27a): 18 and 19 its display
 // turned on and off, 20 attached, 21 detached (the display's hook, the rumble

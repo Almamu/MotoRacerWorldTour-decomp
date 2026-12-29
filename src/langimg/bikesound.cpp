@@ -420,7 +420,8 @@ void BikeSoundAStop(BikeSoundA *s) {
   StopVoice46(&s->m_voices[4]);
 }
 
-// A list of samples
+// A list of samples (with Set46, the layout of this file's gBikeSoundSets,
+// read only here)
 struct Smp46 {
   int *m_00;
   int m_04; // how many

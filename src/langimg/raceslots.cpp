@@ -43,7 +43,6 @@ void CNamedDelete(Cobjet2dVFonts *o, int f);
 extern char *gTrackShortNames; // a table of names
 // The race's Mr3RaceArgs, posted to the race module: its first word, then
 // the mode, laps and track kind
-extern int gRaceArgs;
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
 // a scale's four weights for each of its kinds (the screen's layout, m_38), and
 // its sizes. Only this file reads it, so the type stays here.
@@ -71,10 +70,8 @@ extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
-extern int gReplayPathPlayedUsers; // how many times each was constructed
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
-extern int gWorldView1; // the second
 extern int D_800C5E2C;
 extern int
     D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way

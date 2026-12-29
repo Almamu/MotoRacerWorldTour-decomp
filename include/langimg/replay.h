@@ -113,6 +113,7 @@ extern ReplayPath gReplayPathPlayed, gReplayPathRecorded;
 // The same declared small (an int), so each address is one la (chunks 36c, 37b)
 extern int gReplayPathPlayedSmall asm("gReplayPathPlayed");
 extern int gReplayPathRecordedSmall asm("gReplayPathRecorded");
+extern int gReplayPathPlayedUsers; // how many times constructed
 
 int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c);
 ReplayInput *ReplayInputInit(ReplayInput *o);

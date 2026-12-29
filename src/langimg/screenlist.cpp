@@ -278,12 +278,6 @@ struct ScreenNew : Screen {
   ~ScreenNew() { ScreenDelete(this); }
 };
 
-extern "C" {
-void DecDCTReset(int mode);
-int DecDCTBufSize(u_long *bs);
-int DecDCToutSync(int mode);
-}
-
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */
 int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,

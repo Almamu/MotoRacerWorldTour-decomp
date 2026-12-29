@@ -48,7 +48,6 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
 extern "C" {
-extern int gRaceSlotsVtable, gModuleSlotsOwnerVtable; // vtables
 // An entry's two flag bytes at 0x188 (m_crashStart, m_crashing) as one, as
 // the old chunk_29 reads them
 #define FLAGS188_29(e) (*(u16 *)&(e)->m_crashStart)
@@ -57,7 +56,6 @@ extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
 extern int D_800CB2F0;
 // A scale's four weights for each of its kinds, and its sizes
-extern int D_800CB3BC;
 }
 
 extern "C" {

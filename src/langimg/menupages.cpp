@@ -15,6 +15,7 @@
 #include "langimg/music.h"
 #include "langimg/picture.h"
 #include "langimg/scene.h"
+#include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"
 #include "match.h"
@@ -32,7 +33,6 @@ extern char gMenuRaceCountFormat[];
 extern int gCardTaskName;
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
-extern char gMenuIntFormat[];
 
 // Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
 #define ADD_PRIM69(ot, p)                                                      \
@@ -58,7 +58,6 @@ extern char gMenuIntFormat[];
 
 extern "C" {
 void BdVitesseUpdate(StandPage *s, Scene *o);
-int SfxPlay(int id, int a); // returns a handle (chunk_71)
 void StandShowPits(ScenePage *v, int a);
 void MenuStandClose(Scene *o, int f);
 void MenuBdVitesseDraw(Scene *o);

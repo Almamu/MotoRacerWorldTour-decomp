@@ -595,8 +595,6 @@ extern "C" {
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
 // VecDivTo returns its destination, but this file's callers ignore it
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-
-extern int gAiPressureMax;
 }
 
 static inline void VecCopyL42(Vector3 *d, Vector3 *s) {
@@ -1528,7 +1526,6 @@ void MotoAiResetMotion(MotoAi *m) {
 
 extern "C" {
 
-extern int gAiSlowAccel;
 void CobjetSetRotationXYZ_43(MotoAi *m, SVECTOR *r,
                              Vector3 *v) __asm__("CobjetSetRotationXYZ");
 
@@ -1685,7 +1682,6 @@ void MotoAiCopy(MotoAi *d, MotoAi *s, CModuleMr3 *g) {
 #define KIND43(w) ((int)((w) << 26) >> 27)
 
 extern "C" {
-extern int gAiDrifts;
 extern short gAcosTable[]; // angles by cosine
 }
 

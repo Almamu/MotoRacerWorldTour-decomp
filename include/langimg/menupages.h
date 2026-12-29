@@ -148,6 +148,7 @@ struct WorldPage {
 // The track pages' data (chunk_70b's): made and freed by CModuleMenuStart and
 // CModuleMenuDestroy
 extern WorldPage *gWorldPage;
+extern char gMenuIntFormat[]; // "%d"
 
 // A message of the card pages: its text id
 struct CardText {

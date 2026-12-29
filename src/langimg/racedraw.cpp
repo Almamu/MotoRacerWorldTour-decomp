@@ -38,8 +38,6 @@ extern "C" {
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
 extern int D_800CB374;
-extern int D_800CB3BC;
-extern int D_800CB410;
 extern int gRaceFont3;
 extern u32 gGameStateBits;
 
