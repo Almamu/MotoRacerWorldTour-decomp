@@ -2,7 +2,7 @@
 #define LANGIMG_ENVMAP_H
 
 // chunk_54c's environment map: a texture laid over a model ("Env" faces, the
-// lit drawing of anim.h's AnimDrawKind1Lit), its UVs from the model's normals
+// lit drawing of anim.h's Anim::DrawKind1Lit), its UVs from the model's normals
 // as seen from a light. The scenes set its texture and light (chunk_18: the
 // page's light, the "LightMotion" object's position), the race the bikes' and
 // the cockpit's; an object's model can bring its own texture (chunk_02a's

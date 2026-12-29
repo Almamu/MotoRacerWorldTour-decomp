@@ -146,10 +146,10 @@ void Cockpit::Update(RaceEntry *r) {
       break;
     }
     if (m_blendT == 0x1000) {
-      AnimSetPose(&m_model, m_to);
+      m_model.SetPose(m_to);
     } else {
-      PoseBlend(&m_blend, m_blendT, m_from, m_to);
-      AnimSetPose(&m_model, &m_blend);
+      m_blend.Blend(m_blendT, m_from, m_to);
+      m_model.SetPose(&m_blend);
     }
   }
 }
@@ -315,7 +315,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     }
     VecMulFix((Vector3 *)out.t, 0x4000);
     Identity17b(&id);
-    AnimPoseMatrices(a, &id);
+    a->PoseMatrices(&id);
     if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
       int k = (CockpitBike(r))->RearSurface() & 7;
 

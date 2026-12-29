@@ -318,9 +318,8 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       }
       if (bike->m_3DE) {
         m_fallTrack = gCrashFallTrack[m_fall];
-        TrackStart(&bike->m_player,
-                   (AnimTrack *)bike->m_riderTracks[m_fallTrack],
-                   gTimerGameTime, (int)m_owner->m_curPose);
+        bike->m_player.Start((AnimTrack *)bike->m_riderTracks[m_fallTrack],
+                             gTimerGameTime, (int)m_owner->m_curPose);
       }
       {
         MATRIX m;

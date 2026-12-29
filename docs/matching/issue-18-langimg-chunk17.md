@@ -94,7 +94,7 @@ global (`gCockpitBlink`).
 
 `Cockpit::Draw` calls through a pointer to member: the kind's entry of
 `gAnimDrawByKind` (a `void (Anim17::*)(MATRIX *)` table whose entry 1 is set
-to `&Anim17::Draw`, `AnimDrawKind1Lit` named with `__asm__`) copied to the
+to `&Anim17::Draw`, `Anim::DrawKind1Lit` named with `__asm__`) copied to the
 animation at the view's 0x40 and called on it; GCC 2.91.66 gives the
 original's test of the index, vtable entry and `this` adjustment. Left:
 the saved registers (the animation's pointer copied for the call), the

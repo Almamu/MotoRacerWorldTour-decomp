@@ -19,7 +19,7 @@ shorts passed to `MatRotation`.
 One file, `src/langimg/chunk_64.cpp`, 0x800910EC-0x80093150.
 
 19 functions: 18 match, 1 is hand-written (group D96 matched the last,
-`PoseBlend4`).
+`Pose::Blend4`).
 
 ## The settings
 
@@ -28,46 +28,46 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## Notes
 
-- **Two default returns kept apart.** `PoseGetPosition` and `PoseGetAngles`
+- **Two default returns kept apart.** `Pose::GetPosition` and `Pose::GetAngles`
   return the default from two places. With two `return &gPoseDefaultPosition;`
   GCC merged them; `return found ? &t->m_10[i] : &gPoseDefaultPosition;` at the
   end kept the second one. The table's count is read from the field each
   time (no local), which gave the original's copy of it before the loop.
-- **A "next" pointer.** `AnimLinkParents` walks its channels with the
+- **A "next" pointer.** `Anim::LinkParents` walks its channels with the
   element and the next one's address: `Chan64 *c = p++;` at the top of
   the loop matched; `c++` at the bottom gave two derived pointers.
 - **Loads first, through locals.** `PosFromVec` copies three halves of
   a vector's words, loading all three before storing:
   `short x = s->m_00; ...` and then the stores.
-- **Inline functions with pointer parameters.** `AnimListUpdate` copies a
+- **Inline functions with pointer parameters.** `AnimList::Update` copies a
   position through pointers held in registers, and `PoseInitDefaults` zeroes
   two stack vectors through a pointer and packs one into a word. Each
   matched written as small inline functions taking pointers
   (`func_800925A8_cpy(&o->m_10, &o->m_98)`), the copy loading into locals
   first.
-- **An index in a variable.** `TrackPlay` computes the next key's
+- **An index in a variable.** `AnimTrackPlayer::Play` computes the next key's
   offset as `(k + 1) << 5`; `&keys[k + 1]` folded into `a + 0x20`, and an
   `int j = k + 1;` declared before the first key's address kept it. Its
   registers still differ; parked.
-- **Parked.** `TrackStart` moves its track to `$v1` and its fourth
+- **Parked.** `AnimTrackPlayer::Start` moves its track to `$v1` and its fourth
   argument to `$a1` first; none of the ways of choosing the default did.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `AnimPoseMatrices` | matches | the channels posed under a root matrix |
-| `AnimPositions` | matches | each channel's position |
-| `AnimLinkParents` | matches | channels refreshed |
-| `PoseGetPosition`, `PoseGetAngles` | match | an entry by id, or the default |
+| `Anim::PoseMatrices` | matches | the channels posed under a root matrix |
+| `Anim::Positions` | matches | each channel's position |
+| `Anim::LinkParents` | matches | channels refreshed |
+| `Pose::GetPosition`, `Pose::GetAngles` | match | an entry by id, or the default |
 | `PoseCopy` | matches | a table copied into another |
-| `PoseBlend4` | matches | four poses blended into one (group D96; registers and spills: D71-D92) |
-| `PoseBlend` | matches | two poses blended (second wave: the default as two entries) |
-| `TrackFindKey` | matches | the last key at or before a time |
-| `TrackStart` | matches | a track started (Group 4 pass) |
-| `TrackPlay` | matches | a track played to a time |
-| `AnimListUpdate` | matches | a list of objects updated |
-| `AnimListDraw` | matches | each object's matrix from the eye's, then its call |
+| `Pose::Blend4` | matches | four poses blended into one (group D96; registers and spills: D71-D92) |
+| `Pose::Blend` | matches | two poses blended (second wave: the default as two entries) |
+| `AnimTrack::FindKey` | matches | the last key at or before a time |
+| `AnimTrackPlayer::Start` | matches | a track started (Group 4 pass) |
+| `AnimTrackPlayer::Play` | matches | a track played to a time |
+| `AnimList::Update` | matches | a list of objects updated |
+| `AnimList::Draw` | matches | each object's matrix from the eye's, then its call |
 | `PoseInitDefaults` | matches | the defaults set up |
 | `MatRotationSV_64` | matches | a vector's shorts passed on |
 | `PosFromVec` | matches | a vector's words to shorts |
@@ -77,7 +77,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## Second pass
 
-- `AnimPositions`: each channel's position, through its owner's matrix
+- `Anim::Positions`: each channel's position, through its owner's matrix
   (with an offset for flag 0x40) or copied from what it follows. The
   offset is added the chunk_62 way (the three loads, then the adds, then
   the stores), and the loop steps the channel before the count
@@ -86,13 +86,13 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 ## Group C follow-up
 
 - `PoseCopy`: a table's entries copied into another's (all at once
-  when a count is -1, else one by one by id through `PoseGetPosition` and
-  `PoseGetAngles`), the rest set to the defaults (`PosePositionsClear`,
+  when a count is -1, else one by one by id through `Pose::GetPosition` and
+  `Pose::GetAngles`), the rest set to the defaults (`PosePositionsClear`,
   `PoseAnglesClear`). The 8-byte entries are copied with the table's base
   read into a local and indexed (`Ent64 *o = d->m_10; ... o[i].m_00 =
   x;`), the three values loaded first; through `&d->m_10[i]` the address
   came out before the loads.
-- `AnimPoseMatrices` written and parked (81 off): the channels posed in the
+- `Anim::PoseMatrices` written and parked (81 off): the channels posed in the
   model's order under a root matrix. GCC hoists the scratch matrix's
   address out of the loop into a saved register where the original
   computes it at each use, and the order list and the root are in swapped
@@ -101,7 +101,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## Inline helpers and small symbols
 
-- `AnimPoseMatrices` (the channels posed under a root matrix): 82 off to 6.
+- `Anim::PoseMatrices` (the channels posed under a root matrix): 82 off to 6.
   The rotation's call goes through an inline function (`Rot64(&t, c)`), so
   the scratch matrix's address is computed for the call and for `out` as
   the original's instead of being hoisted into a saved register (#289's
@@ -113,7 +113,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## Group C: more functions
 
-- `AnimPoseMatrices` (the channels posed under a root matrix) matches, from 6
+- `Anim::PoseMatrices` (the channels posed under a root matrix) matches, from 6
   off. Inside its rotation helper `Rot64` the original loads the first
   angle, the part pointer and the other two angles, then adds the part's
   offsets: written as four loads into locals followed by three `+=`, it
@@ -122,7 +122,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## The `$fp` pass
 
-`AnimListDraw` matches: each object with a model gets its matrix from the
+`AnimList::Draw` matches: each object with a model gets its matrix from the
 eye's (an identity's translation, through `MatMul` and
 `VecRotateGte`), then its animation and its call through the pointer to
 member at 0x2C (`(o->*o->m_2C)(0)`, GCC 2's virtual or not test). Nine
@@ -157,12 +157,12 @@ inline doing all six loads first (`VecSub64`).
 ## Group 4: the pose blend, `-fmove-all-movables`
 
 - **The chunk takes `-fmove-all-movables` now** (the Makefile's
-  `langimg.chunk_64_CFLAGS`). `PoseBlend` keeps the bitfield masks
+  `langimg.chunk_64_CFLAGS`). `Pose::Blend` keeps the bitfield masks
   of its stores (`-0x400`, `0xFFF003FF`, `0xC00FFFFF`) and its constants
   in registers across the loop only with it (262 off without, 9 with);
   every matched function of the chunk still matches, and the other parked
   ones are as far off either way.
-- `PoseBlend` (parked, 9 off) blends two poses into a third by `t`:
+- `Pose::Blend` (parked, 9 off) blends two poses into a third by `t`:
   the channel count is the smallest of the three (the first two compared
   as bytes shifted left by 24), each channel's entry taken from the
   table directly or by its id (`m_03`, as chunk_62's), a zero entry
@@ -179,11 +179,11 @@ inline doing all six loads first (`VecSub64`).
   entries' stack slots are swapped; they come out right only with
   another form of those loads (`int w = sa->m_04; int x = ...; int bx =
   ...; int dx = bx - x;`), which rotates three registers instead.
-- `TrackStart` matches: the call to `PoseCopy` written in both
+- `AnimTrackPlayer::Start` matches: the call to `PoseCopy` written in both
   branches (`if (b) f(..., b); else f(..., t->m_10);`). With the argument
   chosen first, as an `if` or a ternary, GCC didn't copy the track to
   `$v1` and the pose to `$a1` ahead of the stores.
-- `TrackPlay` (still parked, 12 off): the keys' offsets computed as
+- `AnimTrackPlayer::Play` (still parked, 12 off): the keys' offsets computed as
   `k << 5` and `(k + 1) << 5` in locals give the original's order of the
   shifts (no more runs out of place), but the base is still added first
   and the registers are one off.
@@ -191,7 +191,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Second wave
 
-- `PoseBlend` matches. Its two defaults' stack slots were swapped
+- `Pose::Blend` matches. Its two defaults' stack slots were swapped
   because the angles' one (`Pack64 z`, 4 bytes) is a pseudo until its
   address is seen to escape (GCC's `ADDRESSOF`), so it gets its slot after
   every other local, the positions' `Ent64` (8 bytes but aligned 2,
@@ -202,7 +202,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5, wave 4
 
-- `TrackPlay` (a track played to a time) matches, from 12 off. A
+- `AnimTrackPlayer::Play` (a track played to a time) matches, from 12 off. A
   permuter run took it to 1 by dropping the second key's pointer
   (`keys[j].m_1C`, `(Pose64 *)&keys[j]` at each use). Dropping the first
   key's pointer too (`keys[k].m_1C`, `&keys[k]`) fixed the last one: with
@@ -247,16 +247,16 @@ inline doing all six loads first (`VecSub64`).
   `pk + 0x1A` (the texture page); the ordering table entry is `abr * 4 +
   0x22F8` where the original adds 0x8BE first (`&ot0[abr + 0x8BE]` in the
   loop, hoisted; `abr += 0x8BE` before the branches is worse, 167).
-- `PoseBlend4` (578 instructions) is compiled too: GCC's prologue, the
+- `Pose::Blend4` (578 instructions) is compiled too: GCC's prologue, the
   `sub`s splat flags are `MULSHIFT`'s (`ori 0x20; sub; mfhi; sllv; mflo;
   srlv; or`), arguments spilled to the stack under register pressure. It
   blends four poses bilinearly (weights `a1`, `a2` and `0x1000` minus
-  each), `PoseBlend`'s shape with four sources.
+  each), `Pose::Blend`'s shape with four sources.
 
 ## Group 5q: the four-pose blend
 
-- `PoseBlend4` written and parked (369 of 577 off aligned, 579
-  built). It's `PoseBlend` with four sources, `(d, t, w, p, q, r, s)`:
+- `Pose::Blend4` written and parked (369 of 577 off aligned, 579
+  built). It's `Pose::Blend` with four sources, `(d, t, w, p, q, r, s)`:
   the channel count the smaller of `d`'s and `q`'s (as bytes shifted left
   by 24) and `r`'s; for each channel its four entries chosen as there;
   the angles (10-bit signed fields, not shifted, no wrapping) through
@@ -285,7 +285,7 @@ inline doing all six loads first (`VecSub64`).
   first `lwc2`, a packet's length and a colour's read in `do { } while
   (0)`, the count's reset after the vertex pointer, the Gouraud packet's
   length and its third colour each stored after the next read).
-- `PoseBlend4` from 369 aligned to 271 (greedy: seven `do { } while
+- `Pose::Blend4` from 369 aligned to 271 (greedy: seven `do { } while
   (0)`, the blend's entry pointers stepped after their index pointers, a
   colour's `y` read after its `z`, the destination's entries after the
   first source's).
@@ -323,7 +323,7 @@ inline doing all six loads first (`VecSub64`).
   `$t0`, count `$t1`, `pk + 0xE` `$t2`, `v + 0x24` `$t3`, the entry
   `$t4`, clut `$t5`, tpage `$t6`, length `$t7`.
 - Dropping the sweep's `do { } while (0)`s one at a time
-  (`BackdropDrawFace`'s three, `PoseBlend4`'s six) makes each worse: they
+  (`BackdropDrawFace`'s three, `Pose::Blend4`'s six) makes each worse: they
   stay.
 
 ## Group 4ad
@@ -354,7 +354,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `PoseBlend4`: 30 GTE moves and 18 `sub`s, all `MULSHIFT`'s (the first at
+- `Pose::Blend4`: 30 GTE moves and 18 `sub`s, all `MULSHIFT`'s (the first at
   0x80091C6C). A leaf with a 0x68 frame, `$fp` at 0x60 and `$s7` down to
   `$s0`: GCC's. `ClipPolygonPlane` stays listed for its `div` and `mflo`
   six GTE moves apart (GCC's volatile `asm` is a scheduling barrier) and
@@ -369,7 +369,7 @@ parked functions are compiled code and stay parked; none was added to
 
 ## Group D34
 
-`PoseBlend4` (271 aligned, unchanged; nothing kept). Read against the
+`Pose::Blend4` (271 aligned, unchanged; nothing kept). Read against the
 original:
 
 - The third and fourth sources' tests are laid out inverted (`bnez`
@@ -394,7 +394,7 @@ original:
   a counter of its own for the second loop (285) and `0x1000 - t`
   written at each use (325) don't give it.
 
-## Group D44: `PoseBlend4` (271 aligned, no change kept)
+## Group D44: `Pose::Blend4` (271 aligned, no change kept)
 
 The frame is 0x60 where the original's is 0x68: one spill slot short (the
 original's `ic` at 0x3C, D34's reading). The original's prologue copies
@@ -406,7 +406,7 @@ after the eight pointer pseudos, so its priority is below theirs (ours is
 computed later (before the second loop, or after the first's setup):
 319-339.
 
-## Group D59: `PoseBlend4` (271 aligned, no change kept)
+## Group D59: `Pose::Blend4` (271 aligned, no change kept)
 
 Pins of the original's registers, each combination of `t` (`$t6`,
 through a pinned copy of the parameter), `w` (`$fp`), the index `i`
@@ -420,7 +420,7 @@ after the index and every first-loop pointer; the original needs it
 ahead of the index and `0x1000 - t` behind the eight second-loop
 pointers.
 
-## Group D71: `PoseBlend4` (271 to 236 aligned)
+## Group D71: `Pose::Blend4` (271 to 236 aligned)
 
 Read with `regmap.py` (registers paired by aligned opcodes) next to
 `regprio.py`: every pointer of ours sat one saved register below the
@@ -455,7 +455,7 @@ be raised by `do`s (each adds one). Reload also takes `$s7` where the
 original's `ea` is (ours `ea` `$t9`, the original's other reload
 register).
 
-## Group D71b: `PoseBlend4` (236 to 189 aligned)
+## Group D71b: `Pose::Blend4` (236 to 189 aligned)
 
 Followed reload's spill registers, as D71 did for `t`. The original's
 second loop has its pointers in `$s1`-`$s7` (`ea` `$s7`) with `$t9` and
@@ -487,7 +487,7 @@ at -2 off the second), `uw` and `fl` rank above it, and one giv takes
 to the same three givs (189). `n` is in `$a3` where the original spills
 it to 0x38.
 
-## Group D71c: `PoseBlend4` (notes, nothing kept, 189 aligned)
+## Group D71c: `Pose::Blend4` (notes, nothing kept, 189 aligned)
 
 - **Why ours has three givs for `ed` and the original two.** This
   compiler's loop.c (its dump messages are egcs 1.1.2's) combines a giv
@@ -508,7 +508,7 @@ it to 0x38.
 - Tried: `w` (and `uw`) copied into locals of the second loop's block
   (`int w2 = w;`): the copy ranks first and takes a temporary, 298-361.
 
-## Group D71d: `PoseBlend4` (notes, nothing kept, 189 aligned)
+## Group D71d: `Pose::Blend4` (notes, nothing kept, 189 aligned)
 
 - **The original's shared stack slots.** Several of its spill slots hold
   two variables: 0x14 the first loop's flags pointer and the second's,
@@ -536,7 +536,7 @@ it to 0x38.
 Left as D71c: what puts `ed` under `w`. `w` would need about 32 weighted
 references to beat `ed`'s 2162 over its 598-insn life.
 
-## Group D80: `PoseBlend4` (notes, nothing kept, 189 aligned)
+## Group D80: `Pose::Blend4` (notes, nothing kept, 189 aligned)
 
 - **The original's slots, by pair** (`spills.py`, with the original's
   reload register for each access):
@@ -572,7 +572,7 @@ off reload's list.
 
 ## Group D85 (notes, nothing kept, 189 aligned)
 
-`PoseBlend4`: the original's reloads read against its spill slots.
+`Pose::Blend4`: the original's reloads read against its spill slots.
 Every reload register in the final code is `$t9` or `$s0` (the shift
 constants alternate between them), and the evicted pairs are reloaded
 through those two as well (`f` at 0x14 through `$t9` in the first loop,
@@ -590,11 +590,11 @@ local alloc's widened lives don't keep them off the inputs' registers).
 
 ## Group D86 (measured, nothing kept)
 
-`PoseBlend4` and the other parked `MULSHIFT` users with the macro's
+`Pose::Blend4` and the other parked `MULSHIFT` users with the macro's
 constraints changed (a per-function copy of `include/mulshift.h`, the
 same instructions; aligned counts, `-D NON_MATCHING`):
 
-| constraints | PoseBlend4 | CobjetMotoHumain::SuspensionPitch | Particles::Draw | AnimDrawKind0 | AnimDrawKind1 | ProgressGaugeDraw |
+| constraints | Pose::Blend4 | CobjetMotoHumain::SuspensionPitch | Particles::Draw | Anim::DrawKind0 | Anim::DrawKind1 | ProgressGaugeDraw |
 |---|---|---|---|---|---|---|
 | `"=&r"(r_), "=&r"(t_)` (the header) | 189 | 107 | 45 | 104 | 10 | 10 |
 | `"=r"(r_), "=&r"(t_)` (wrong: r_ may share s) | 189 | 107 | 45 | 104 | 10 | 64 |
@@ -612,14 +612,14 @@ before the `sub` reads `s`, and `r_` by the `mfhi` before the `srlv`
 reads `s`; `r_` and `t_` could each share `a` or `b` (`mult` has read
 them), but GCC 2.x has no way to say "not this input" short of tying `s`
 to an output of its own, which costs a copy of every shift. So the
-header stays. In `PoseBlend4` the original never puts an output in an
+header stays. In `Pose::Blend4` the original never puts an output in an
 input's register (no copy after any `MULSHIFT`), so the four-reload-
 register idea of D85 doesn't come from that; chunk_15's fix (the output
 written into the input's variable) has no place here.
 
 ## Group D86b (measured, nothing kept, 189 aligned)
 
-`PoseBlend4`, after chunk_15's `CobjetMotoHumain::SuspensionPitch` matched with an
+`Pose::Blend4`, after chunk_15's `CobjetMotoHumain::SuspensionPitch` matched with an
 asm output written into its input's variable (issue-16, Group D86/D86b):
 
 - **No asm in the original has its output in its input's variable.** In
@@ -654,7 +654,7 @@ asm output written into its input's variable (issue-16, Group D86/D86b):
   regs ... (for insn I)` lines give ours, and a source shape that raises
   one insn's need to 4 is the next thing to look for.
 
-## Group D90: `PoseBlend4` (189 to 65 aligned)
+## Group D90: `Pose::Blend4` (189 to 65 aligned)
 
 - **No insn needed four reload registers.** The paired spill slots
   (D71d, D80) come from two spilled registers, not four: each pair was
@@ -691,7 +691,7 @@ asm output written into its input's variable (issue-16, Group D86/D86b):
   block's (the original loads `qb` through `$a0` and extracts all six
   fields before the first `mtc2`).
 
-## Group D92: `PoseBlend4` (65 to 14 aligned)
+## Group D92: `Pose::Blend4` (65 to 14 aligned)
 
 All by plain source changes, each measured on the one before
 (aligned, `-D NON_MATCHING`):
@@ -737,15 +737,15 @@ alone and in every combination; aligned before / best):
 | chunk_27 `CModuleMenu::Start` | `o`, `a`, both | 2 | 2 |
 | chunk_28 `RaceSlotsLoad` | `l` (at the top: 54; after `ok`: 4) | 4 | 4 |
 | chunk_57 `TrickMsg::Place` | all 63 subsets of `h, i, k, w, flags, c` | 11 | 11 (`c` alone 56) |
-| chunk_63 `AnimDrawKind1` | `a`, `m`, both | 10 | 10 |
-| chunk_64 `PoseBlend4` | `d, p, q, r, s`, alone and pairs | 65 | 65 (`s` alone 222) |
+| chunk_63 `Anim::DrawKind1` | `a`, `m`, both | 10 | 10 |
+| chunk_64 `Pose::Blend4` | `d, p, q, r, s`, alone and pairs | 65 | 65 (`s` alone 222) |
 
 None of the parked functions copies a parameter into a local apart from
-`PoseBlend4`'s `t`/`w` (#1184), so the reverse didn't apply.
+`Pose::Blend4`'s `t`/`w` (#1184), so the reverse didn't apply.
 `ProgressGaugeDraw` (D87's, changed by #1183) and `Particles::Draw` (`ps`
 already in the original's `$fp`, #1187) weren't measured.
 
-## Group D96: `PoseBlend4` (14 aligned to a match)
+## Group D96: `Pose::Blend4` (14 aligned to a match)
 
 Each step measured on the one before (aligned, `-D NON_MATCHING`):
 

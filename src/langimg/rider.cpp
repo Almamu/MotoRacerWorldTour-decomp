@@ -397,7 +397,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   x6 = m_leanWeight;
   w = x6 < 0 ? 0 : x6 > 0x1000 ? 0x1000 : x6;
   chan = &o->m_pose;
-  PoseBlend4(chan, k, w, a0, a1, a2, a0);
+  chan->Blend4(k, w, a0, a1, a2, a0);
   if (flag) {
     m_crouchWeight = -m_crouch * 2;
   } else {
@@ -417,7 +417,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   x7 = m_crouchWeight;
   y7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
   m_crouchWeight = y7;
-  PoseBlend4(chan, y7, w, &an[12], chan, chan, &an[11]);
+  chan->Blend4(y7, w, &an[12], chan, chan, &an[11]);
   o->m_curPose = chan;
   dy = 0;
   z.vx = z.vy = z.vz = 0;
@@ -582,9 +582,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   if (bl < 0x1000) {
     if (m_gestureHeld) {
       if (bl < 0x800) {
-        PoseBlend(chan, bl * 2, &an[15], an2);
+        chan->Blend(bl * 2, &an[15], an2);
       } else {
-        PoseBlend(chan, (bl - 0x800) * 2, an2, chan);
+        chan->Blend((bl - 0x800) * 2, an2, chan);
       }
     } else if (m_gestureOn) {
       {
@@ -598,11 +598,11 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       } else {
         bl = (m_gestureMs << 12) / 1000;
       }
-      PoseBlend(chan, bl, &an[8], &an[15]);
+      chan->Blend(bl, &an[8], &an[15]);
     } else if (m_lookSide < 0) {
-      PoseBlend(chan, bl, &an[7], chan);
+      chan->Blend(bl, &an[7], chan);
     } else {
-      PoseBlend(chan, bl, &an[8], chan);
+      chan->Blend(bl, &an[8], chan);
     }
     o->m_curPose = chan;
     if (!m_gestureHeld) {
@@ -740,7 +740,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     anim = &an[5];
   }
   v = abs(v);
-  PoseBlend4(&o->m_pose, v, w, anim, r1, r2, anim);
+  o->m_pose.Blend4(v, w, anim, r1, r2, anim);
   o->m_curPose = &o->m_pose;
   ((Joint08 *)o->m_pose.m_angles)->m_28_z = st / 12;
   ((Joint08 *)o->m_pose.m_angles)->m_28_y = st / 10;
@@ -792,7 +792,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     m_stillTime = 0;
   }
   m_movingChan.Step(dt);
-  PoseBlend(&o->m_pose, m_movingChan.m_value, &an[11], &o->m_pose);
+  o->m_pose.Blend(m_movingChan.m_value, &an[11], &o->m_pose);
 }
 
 /* Holds a pose while the input stays small, for m_holdMs; or blends
@@ -820,9 +820,9 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
       t = 0x1000;
     }
     if (lean < 0) {
-      PoseBlend(&o->m_pose, t, &a[1], &a[5]);
+      o->m_pose.Blend(t, &a[1], &a[5]);
     } else {
-      PoseBlend(&o->m_pose, t, &a[1], &a[3]);
+      o->m_pose.Blend(t, &a[1], &a[3]);
     }
   }
   do {

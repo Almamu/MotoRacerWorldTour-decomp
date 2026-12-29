@@ -3,18 +3,18 @@
 Code around chunk_64's animations (`Anim62`, its channels of 0x80 bytes)
 and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
 - a node's position through its owner's matrix (or its own matrix's
-  translation), then its child's and its sibling's (`AnimTreePositions`,
+  translation), then its child's and its sibling's (`AnimChannel::TreePositions`,
   recursive);
 - a node's position moved towards a point through its velocity at 0x48,
-  which takes half of what's left each call (`ChanEaseOffset`);
+  which takes half of what's left each call (`AnimChannel::EaseOffset`);
 - an animation given a model: each channel its part, and a value at 0x10
   (the part's, when it's in the scratchpad's range 0x1F80xxxx, or the next
   of the animation's slots of 0x20 bytes), then chunk_64's
-  `AnimLinkParents` and a pair from `gAnimDrawByKind` by the model's value at
-  0x0A (`AnimSetModel`);
+  `Anim::LinkParents` and a pair from `gAnimDrawByKind` by the model's value at
+  0x0A (`Anim::SetModel`);
 - the channels' angles (and, with flag 0x40, positions) set from chunk_64's
-  tables (`AnimSetPose`, `AnimSetAnglesListed`, and `AnimSetPoseListed` and
-  `AnimEasePoseListed`);
+  tables (`Anim::SetPose`, `Anim::SetAnglesListed`, and `Anim::SetPoseListed` and
+  `Anim::EasePoseListed`);
 - through the GTE: the sum of a vector's squares (`SquaredLength3`, `sqr`),
   a vector's length (`Length3`, through `VecLength`), an
   integer square root (`SqrtRound`, from the GTE's leading-zero
@@ -22,12 +22,12 @@ and a tree of nodes (`Node62`, a child at 0 and a sibling at 8):
 
 One file, `src/langimg/chunk_62.cpp`, 0x8008D168-0x8008F368.
 
-13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more, and group 5r parks `AnimDrawKind0`).
+13 functions: 8 match, 2 are parked, 3 are still asm (at first; the passes below match more, and group 5r parks `Anim::DrawKind0`).
 
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, no small
-globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
+globals; `-fmove-all-movables` since group 5's wave 7 (`AnimChannel::IkTurnTwoBones`).
 
 ## Notes
 
@@ -38,26 +38,26 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
   second and the third (`a += b;`), as the original's `addu`. `GTE_SQR0`
   and `GTE_LZC` (the leading-zero count's `mtc2`, two `nop`s, `mfc2`) are
   new in `include/gte.h`.
-- **Add into the locals, then store.** `AnimTreePositions` adds the node's
+- **Add into the locals, then store.** `AnimChannel::TreePositions` adds the node's
   offset to a vector into a local: `x += b->vx; ...; t.vx = x; ...`
   matched, with the three loads first (`int x = v->vx; ...`); `t.vx = x +
   b->vx` kept other registers.
 - **A vector set through an inline function.** `Length3` stores its
   arguments to a local vector, the first two at the stack's offsets and the
   last through the vector's address: `SetVec62(&v, x, y, z)`.
-- **An unsigned word for a high half's test.** `AnimSetModel` tests a
+- **An unsigned word for a high half's test.** `Anim::SetModel` tests a
   part's word for `0x1F80` in its high half with `srl`: the field is a
   `u32`.
 - **The vector copies of chunk_31 and chunk_41** (all three loads first,
   the first store at the field's offset, the others through its address)
-  gave `AnimTreePositions`'s other branch (`VecCopyL62`).
+  gave `AnimChannel::TreePositions`'s other branch (`VecCopyL62`).
 - **Parked.**
-  - `AnimSetPose` (the channels' angles and positions from a table): the
+  - `Anim::SetPose` (the channels' angles and positions from a table): the
     original loads the two counts with `lbu` and takes their minimum on
     the values shifted left by 24 (a byte minimum); GCC loads them with
     `lb`. It also extracts the three packed coordinates before storing
     them (54 off; 41 after the follow-up below).
-  - `AnimSetAnglesListed` (the angles of the channels listed, positions
+  - `Anim::SetAnglesListed` (the angles of the channels listed, positions
     cleared): the entry's pointer in `$a0` where the original has `$v0`,
     which also changes the order the three coordinates are extracted in
     (14 off). The default entry cleared first and the count read last (a
@@ -65,51 +65,51 @@ globals; `-fmove-all-movables` since group 5's wave 7 (`IkTurnTwoBones`).
   - `SqrtRound` (the square root): the original keeps its argument in
     `$a0` (returned as is below 2); GCC moves it to `$t0` first (one
     instruction more, 45 off).
-- **Still asm.** `IkTurnTwoBones` (457 instructions) and `AnimDrawKind0`
-  (792) are GTE code with `$t9`, marked hand-written; `IkSolveTwoBones`
-  (361) spills to the stack and uses `$fp`; `AnimEasePoseListed` (123) is more
-  of the table loops, not tried (`AnimSetPoseListed` matched in the follow-up
+- **Still asm.** `AnimChannel::IkTurnTwoBones` (457 instructions) and `Anim::DrawKind0`
+  (792) are GTE code with `$t9`, marked hand-written; `AnimChannel::IkSolveTwoBones`
+  (361) spills to the stack and uses `$fp`; `Anim::EasePoseListed` (123) is more
+  of the table loops, not tried (`Anim::SetPoseListed` matched in the follow-up
   below).
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `AnimTreePositions` | matches | a node's position, then its child's and its sibling's |
+| `AnimChannel::TreePositions` | matches | a node's position, then its child's and its sibling's |
 | `SquaredLength3` | matches | a vector's squares summed (GTE `sqr`) |
 | `Length3` | matches | a vector's length |
-| `IkSolveTwoBones` | matches | the two-bone solver (Group 4 pass) |
-| `IkTurnTwoBones` | matched | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE) |
+| `AnimChannel::IkSolveTwoBones` | matches | the two-bone solver (Group 4 pass) |
+| `AnimChannel::IkTurnTwoBones` | matched | the bone and the next turned to their solved directions (a quaternion's matrix through the GTE) |
 | `SqrtRound` | matches | a square root (Group 5, wave 4j) |
-| `ChanEaseOffset` | matches | a node eased towards a point |
-| `AnimSetPose` | matches | the channels from a table (Group 5, wave 4j, continued) |
-| `AnimSetPoseListed` | matches | the channels listed, angles and positions |
-| `AnimSetAnglesListed` | matches | the channels listed, positions cleared |
-| `AnimEasePoseListed` | matches | the channels listed, eased where flagged |
-| `AnimSetModel` | matches | an animation given a model |
-| `AnimDrawKind0` | matches | the animation drawn unlit (group D97) |
+| `AnimChannel::EaseOffset` | matches | a node eased towards a point |
+| `Anim::SetPose` | matches | the channels from a table (Group 5, wave 4j, continued) |
+| `Anim::SetPoseListed` | matches | the channels listed, angles and positions |
+| `Anim::SetAnglesListed` | matches | the channels listed, positions cleared |
+| `Anim::EasePoseListed` | matches | the channels listed, eased where flagged |
+| `Anim::SetModel` | matches | an animation given a model |
+| `Anim::DrawKind0` | matches | the animation drawn unlit (group D97) |
 
 ## Group C follow-up
 
-- `AnimSetPoseListed` (new) and `AnimSetAnglesListed` (parked before): the channels
+- `Anim::SetPoseListed` (new) and `Anim::SetAnglesListed` (parked before): the channels
   listed in `ids` get their angles from the table's 4-byte entries (and,
-  with flag 0x40, their positions from its 8-byte entries; `AnimSetAnglesListed`
+  with flag 0x40, their positions from its 8-byte entries; `Anim::SetAnglesListed`
   clears them). Two things matched them: the packed coordinates read into
   locals in the order y, z, x before the three stores (`y = q.m_y; z =
   q.m_z; x = q.m_x;`), which gave the original's extraction order, and
   the entry's selection as an `if` / `else if` / `else` chain (`direct`,
   then the id test, then the default), which put the entry's pointer in
-  `$v0` as the original's. In `AnimSetPoseListed` the next id is read after
+  `$v0` as the original's. In `Anim::SetPoseListed` the next id is read after
   the table's pointers (`next = *ids++;` last), the default entries are
   cleared first, and the 8-byte entry's three values go through locals.
-- `AnimSetPose` (still parked) came from 54 to 41 off: the counts'
+- `Anim::SetPose` (still parked) came from 54 to 41 off: the counts'
   minimum is taken on the values shifted left by 24 (`int a = o->m_00 <<
   24; ... (a < b ? a : b) >> 24`), and the coordinates are read y, z, x.
 
 ## The `$fp` pass
 
-`AnimEasePoseListed` matches: `AnimSetPoseListed`'s channels listed, those with
-flag 0x40 and the table's flag 4 eased (`ChanEaseOffset`) before their
+`Anim::EasePoseListed` matches: `Anim::SetPoseListed`'s channels listed, those with
+flag 0x40 and the table's flag 4 eased (`AnimChannel::EaseOffset`) before their
 position is set. What it took: the channel pointer read first, the two
 defaults zeroed before the counters (their bitfield masks are built
 early), the test written `next == i` for the original's operand order,
@@ -118,7 +118,7 @@ signed load, early).
 
 ## Group 4: the two-bone solver
 
-`IkSolveTwoBones` matches. Called by chunk_40 on a channel (`Bone62`, its
+`AnimChannel::IkSolveTwoBones` matches. Called by chunk_40 on a channel (`Bone62`, its
 next at 8, position at 0x54, offset at 0x60, length at 0x70) with `k = 8`:
 the end of the chain (the next's next) is held where it is and the middle
 joint placed so the two bones keep their lengths. All in `1 << (12 - k)`
@@ -138,14 +138,14 @@ products with the joint's old position. What it took:
   height last;
 - `sum - 50` computed before the test, for the first branch's delay slot.
 
-`IkTurnTwoBones` (457 instructions, the bones' matrices from the solved
+`AnimChannel::IkTurnTwoBones` (457 instructions, the bones' matrices from the solved
 positions through the GTE) is still asm: it reloads its eleven spilled
 values through `$t8` and `$t9`, and its loop counter lives on the stack.
 
 
 ## Group 5, wave 7
 
-`IkTurnTwoBones` written and parked at 116 off of 456, the same length and
+`AnimChannel::IkTurnTwoBones` written and parked at 116 off of 456, the same length and
 shape as the original's. For each of the two bones it normalises the
 current and the wanted direction (`SquaredLength3`, `SqrtRound`, a
 local macro `NORM62`), takes the arc cosine of their dot product from the
@@ -169,7 +169,7 @@ first). What it took:
   116.
 - Each vector's steps as statements, the loaded vector shifted in place
   and the temporary reused (`vx = o->m_1C.vx; ... vx <<= s; ... ax = bx
-  - vx;`), as `IkSolveTwoBones`'s.
+  - vx;`), as `AnimChannel::IkSolveTwoBones`'s.
 - The sine and cosine read by byte offset (`h = (t * 2) & 0x3FFC;
   *(short *)((u8 *)gSinCosTable + h + 2)`): the original adds the offset to
   `D_800BF3A2` and `gSinCosTable` separately. As `[h][1]` GCC shares one
@@ -191,7 +191,7 @@ original moves the first into `$a0` before computing the third).
 
 ## Group 5, wave 7, continued
 
-`IkTurnTwoBones` from 116 to 73 off:
+`AnimChannel::IkTurnTwoBones` from 116 to 73 off:
 
 - `NORM62` a plain block, not a `do { } while (0)` (its loop note moved
   the arguments' moves; a permuter's find): 116 to 101.
@@ -213,7 +213,7 @@ not after it (the original has it in that branch's delay slot). After the
 `if`, GCC copied the argument to `$t0` and every register was off (45 of
 45).
 
-`AnimSetPose` (40 off), tried and not kept: the original's copy of the
+`Anim::SetPose` (40 off), tried and not kept: the original's copy of the
 entry's position reads `v.vy` and `v.vz` back from the registers just
 stored and only `v.vx` from the stack, then stores y, z, x through the
 channel's `m_28` address in a register. An inline copy through pointers
@@ -223,7 +223,7 @@ three stores and the address register, but reads `v.vx` after the stores
 
 ## Group 5, wave 4j, continued
 
-`AnimSetPose` matched (40 off): the two channel addresses through
+`Anim::SetPose` matched (40 off): the two channel addresses through
 identity inlines (`Ang62(&o->m_08[i].m_14)`, `Pos62(&o->m_08[i].m_28)`; a
 permuter's find for the first), so each stays in a register for its stores
 with offsets 0, 2, 4 (32 off with the first alone); and the position read
@@ -235,15 +235,15 @@ stayed 15 to 28 off.
 
 ## Group 5q: compiled, not hand-written
 
-- `AnimDrawKind0` (792 instructions) is GCC output: its prologue saves
+- `Anim::DrawKind0` (792 instructions) is GCC output: its prologue saves
   `$ra`, `$fp`, `$s7` down to `$s0` in GCC's order and spills `$a0` to
   its home slot, the epilogue is GCC's, and its two `sub`s (which splat
   marks hand-written) are `MULSHIFT`'s (`ori $x, $zero, 0x20; sub`). The
   GTE moves are `asm`s. Still asm for its size.
 
-## Group 5r: `AnimDrawKind0` written and parked
+## Group 5r: `Anim::DrawKind0` written and parked
 
-The unlit form of chunk_63's `AnimDrawKind1Lit` (its shadow `AnimDrawKind1`),
+The unlit form of chunk_63's `Anim::DrawKind1Lit` (its shadow `Anim::DrawKind1`),
 written from scratch with the same helpers (`Mul62`, `Tr62`, `SPLIT62` as a
 statement expression; chunk_63's write-up and the techniques' "The big
 drawing functions" have them):
@@ -274,7 +274,7 @@ for its part's fields, and schedules the loads at the top otherwise. `Anim62`,
 `Model62` and `Part62` grew the fields it reads (the other functions match
 as before).
 
-## Group 5s: `AnimDrawKind0`'s registers, read
+## Group 5s: `Anim::DrawKind0`'s registers, read
 
 Still 367 aligned; what the dumps show. The original's frame has the
 channel pointer in an 8-aligned slot (0x50, a gap at 0x4C and 0x54): reload
@@ -305,7 +305,7 @@ reach `$s4`; neither kept, the natural shape not found.
   bytes short). Neither kept; both are worth combining with whatever fixes
   the spill registers.
 
-## Group 5t: `IkTurnTwoBones`'s rotation
+## Group 5t: `AnimChannel::IkTurnTwoBones`'s rotation
 
 73 to 71 off (71 to 64 aligned). The three columns rotated through the
 matrix (`mvmva` with each column as a vector) load, for each, the high
@@ -322,7 +322,7 @@ variables swapped back for the last column are all worse).
 
 ## Group 5v
 
-`IkTurnTwoBones` from 64 aligned to 52 (71 to 55 off). The quaternion's
+`AnimChannel::IkTurnTwoBones` from 64 aligned to 52 (71 to 55 off). The quaternion's
 matrix entries: the diagonal first (`m22`, `m11`, `m00`, 54), then the
 off-diagonal ones with `m01`, `m10`, `m20`, `m21` as one expression each
 (`m01 = (xy - wz) * 2;`) and `m02`, `m12` split (`m02 = xz + wy; m02 *=
@@ -333,15 +333,15 @@ in `$a3` and `xx`/`yy`/`zz` in `$t3`/`$t4`/`$a0`; ours does the
 diagonal first. The source order the original's schedule suggests (the
 draft's) is 64.
 
-- Greedy `tools/sweep.py` passes: `IkTurnTwoBones` 52 to 51 (`m00` after
-  `m01`); `AnimDrawKind0` 367 to 268 (the GTE's control words set in
+- Greedy `tools/sweep.py` passes: `AnimChannel::IkTurnTwoBones` 52 to 51 (`m00` after
+  `m01`); `Anim::DrawKind0` 367 to 268 (the GTE's control words set in
   another order, `scale` and the divisions split, several packet stores in
   `do { } while (0)` or after their neighbours; every swap is between
   independent GTE registers or memory).
 
 ## Group 5w
 
-`IkTurnTwoBones` matches. Three changes, each read off the dump:
+`AnimChannel::IkTurnTwoBones` matches. Three changes, each read off the dump:
 
 - The matrix entries in plain row order, one expression each (`m00`,
   `m01`, `m02`, `m10`, ... `m22`, no splits): 51 to 23 aligned. The
@@ -357,7 +357,7 @@ draft's) is 64.
 
 ## Group 4ac
 
-- `AnimDrawKind0`'s seven sweep `do { } while (0)`s dropped one at a
+- `Anim::DrawKind0`'s seven sweep `do { } while (0)`s dropped one at a
   time: each is worse aligned (268 to 268-337; the first, around
   `GTE_CFC2(zsf3, 29)`, keeps 268 but 51 fewer by position, still 795
   built), so they stay. The four extra instructions are spread: the
@@ -367,7 +367,7 @@ draft's) is 64.
 
 ## Group 4ae
 
-- `AnimDrawKind0` 268 to 256 aligned (790 built for 791), still parked:
+- `Anim::DrawKind0` 268 to 256 aligned (790 built for 791), still parked:
   the model's own faces' packet loads as block locals (`{ int e0 =
   f->m_0C; int e1 = f->m_10; u16 e2 = f->m_14; e0 += col; ... }`, #716),
   the quad's second `mfc2` in its own `ms2`, and `z0 = otz + bias;` with
@@ -378,20 +378,20 @@ draft's) is 64.
   reload takes saved registers (`$s5`, `$s7`) for its spills where the
   original's are `$t9`/`$s7`; the points pointer is in `$s4` for `$s5`.
 
-## Group 4aj: AnimDrawKind1's top block
+## Group 4aj: Anim::DrawKind1's top block
 
-`AnimDrawKind0` 256 to 251 aligned, still parked: the lens product in a
+`Anim::DrawKind0` 256 to 251 aligned, still parked: the lens product in a
 variable of its own with the second quotient back in it, the first in
 `d`, `s = &sub` after the `ctc2`s, and the division's constant `c` reused
 for `gPacketNext`'s load (set twice, so sched1 keeps the load above the
-packet table's stores), all as chunk_63's `AnimDrawKind1` (its group 4aj).
+packet table's stores), all as chunk_63's `Anim::DrawKind1` (its group 4aj).
 Each alone gives 253-254.
 
 ## Group X2: the newer techniques, swept over the parked functions
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`AnimDrawKind0`: 251 to 249 aligned, with `a` declared `Anim *const`. Moving `GTE_LWC2(19, 4, vc)` into the triangle's arm gave 247, but the quad's `AVSZ4` reads that register, so it isn't kept.
+`Anim::DrawKind0`: 251 to 249 aligned, with `a` declared `Anim *const`. Moving `GTE_LWC2(19, 4, vc)` into the triangle's arm gave 247, but the quad's `AVSZ4` reads that register, so it isn't kept.
 
 ## Group H1: splat's "Handwritten function" marker
 
@@ -401,7 +401,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `AnimDrawKind0`: 85 GTE moves and two `MULSHIFT` `sub`s (0x8008E824,
+- `Anim::DrawKind0`: 85 GTE moves and two `MULSHIFT` `sub`s (0x8008E824,
   0x8008E948), as group 5q found. The frame is GCC's: `$ra` in the top
   slot, then `$fp` and `$s7` down to `$s0`, stored in that order except
   for the registers the scheduler moves up to before their first write.
@@ -413,7 +413,7 @@ close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
 
-## Group D22b: `AnimDrawKind0` (no change, 249 aligned)
+## Group D22b: `Anim::DrawKind0` (no change, 249 aligned)
 
 Reload's spill registers are `$s5` and `$s7` here, `$s7` and `$t9` in the
 original. The original's `$s5` holds the model's `m_14`, and `$t9` holds
@@ -423,7 +423,7 @@ no pseudo. Tried:
 - the zeroes stored to 27 before 28: 250
 - the channel count read after the channels: 249
 
-## Group D59: `AnimDrawKind0` (249 aligned, no change kept)
+## Group D59: `Anim::DrawKind0` (249 aligned, no change kept)
 
 `regmap.py` (ours to the original's): `cnt` is in `$fp` for the
 original's `$t8`, `len` in `$t9` for `$s6`, and reload's spill registers
@@ -434,9 +434,9 @@ a pinned variable keeps its register over its whole scope, so reload
 loses it and the spills move. The 3 that `pts` gives isn't worth the
 pin; not kept.
 
-## Group D71: `AnimDrawKind0` (notes, nothing kept, 249 aligned)
+## Group D71: `Anim::DrawKind0` (notes, nothing kept, 249 aligned)
 
-Read as chunk_64's `PoseBlend4` was (group D71 there): reload's choice
+Read as chunk_64's `Pose::Blend4` was (group D71 there): reload's choice
 of spill registers is what differs. Reload takes the cheapest hard
 registers, a free one first: ours leaves `$s5` free (nothing allocated
 there), so reload takes it, and `len`, which crosses no call, sits in
@@ -449,7 +449,7 @@ instead of at the top: 270-276, `nch` still spilled. Lead: what raises
 `nch` above `pts` (or keeps `pts` off `$s4`); with that, `$s5` would no
 longer be free and reload's registers would follow.
 
-## Group D71b: `AnimDrawKind0` (notes, nothing kept, 249 aligned)
+## Group D71b: `Anim::DrawKind0` (notes, nothing kept, 249 aligned)
 
 D71's root, `nch` under `pts`, has a plain-C fix: the original's `$s4`
 also holds the model's face count for the last loop (`lhu $s4, 0x40($v0)`
@@ -468,7 +468,7 @@ it crosses calls and spills (260); next to `s = &sub` 286 (791
 instructions, the original's count); after `cnt = 0` 291. Lead: `len`
 under the constants, keeping the face count's `nch`.
 
-## Group D71c: `AnimDrawKind0` (249 to 160 aligned, still parked)
+## Group D71c: `Anim::DrawKind0` (249 to 160 aligned, still parked)
 
 The cascade, one root at a time (`regprio.py`, `regmap.py`):
 - D71b's face-count `nch` kept (`nch = mo->m_faceCount`): `nch` `$s4`,
@@ -500,7 +500,7 @@ right after `v += 3`; moving it there reads 172). Tried and not kept: the
 channel loop as a `goto` loop (no loop notes, so every weight changes:
 315-391); `len` loaded at other places (263-304).
 
-## Group D71d: `AnimDrawKind0` (160 to 136 aligned, still parked)
+## Group D71d: `Anim::DrawKind0` (160 to 136 aligned, still parked)
 
 The cascade went on from D71c's leftovers, one root at a time:
 - **The first channel's address early.** `c0 = &chans[*order]` right after
@@ -547,7 +547,7 @@ original schedules it (in the `lw $t9`'s delay, before `sw $t9, -0x20`),
 reads 137 (792 built) with the store's `do` kept and 199-201 without it.
 In the quad arm alone it doesn't change anything (136).
 
-## Group D80: `AnimDrawKind0` (136 to 107 aligned, still parked)
+## Group D80: `Anim::DrawKind0` (136 to 107 aligned, still parked)
 
 The top block, one root at a time:
 - **The MULSHIFT constants' registers.** Reload hands its two spill
@@ -563,7 +563,7 @@ The top block, one root at a time:
   changes nothing (sched1 reorders it); a `do { } while (0)` around it
   gets the rotation but costs the schedule (137-142).
 - **The shift.** Read into `k` (set again later, a global pseudo) and
-  shifted into `sh`, as chunk_63's `AnimDrawKind1`: 126. A local read into
+  shifted into `sh`, as chunk_63's `Anim::DrawKind1`: 126. A local read into
   a variable of its own takes `$v0` but is raised and sinks (127).
 - **The first channel's matrix.** The original loads `c0->m_mat` into
   `$a0` before the two `ctc2`s, so its first `lw` has no nop: `mm =
@@ -583,7 +583,7 @@ the channel's address), `s = &sub;`'s `addiu` one slot late (with
 f->m_flags` back below `GTE_RTPT()`, where the original loads it, swaps
 it with the `p + 0x24` giv again (189).
 
-## Group D80b: `AnimDrawKind0` (107 to 104 aligned, still parked)
+## Group D80b: `Anim::DrawKind0` (107 to 104 aligned, still parked)
 
 - **The shift.** The original loads the shift into `$v0` and shifts the
   0x1000 in `$a1` right after the load, before the first channel's
@@ -608,7 +608,7 @@ it with the `p + 0x24` giv again (189).
   - The triangle arm's `q = p` moved before the `mfc2`, or with its `do`
     dropped: 105-167.
 
-## Group D80c: `AnimDrawKind0` (104 to 102 aligned, still parked)
+## Group D80c: `Anim::DrawKind0` (104 to 102 aligned, still parked)
 
 - **`s = &sub;`'s `addiu`.** The original sets it right after `d`'s
   quotient (`mflo $a1`), then the bias's `addiu $t0, $t0, -0x10`, then
@@ -639,14 +639,14 @@ it with the `p + 0x24` giv again (189).
 With `cc1plus -g` (each local's `.def`/`.val`, the frame added) and every
 `$sp` offset counted on both sides of `tools/try_func.py -v` (loads,
 stores and `addiu $x, $sp, off`), the frames of chunk_63's
-`AnimDrawKind1`, chunk_27's `CModuleMenu::Start`, chunk_28's
+`Anim::DrawKind1`, chunk_27's `CModuleMenu::Start`, chunk_28's
 `RaceSlotsLoad`, chunk_57's `TrickMsg::Place` (no frame) and `ProgressGaugeDraw`,
-and of `AnimDrawKind0` and chunk_43's `MotoAi::Ground`, are the original's:
+and of `Anim::DrawKind0` and chunk_43's `MotoAi::Ground`, are the original's:
 the same frame size and every offset accessed the same number of times.
 None of them is off by a slot, so the frame isn't a lever for any of
 them.
 
-## Group D88: `AnimDrawKind0` (notes, nothing kept, 102 aligned)
+## Group D88: `Anim::DrawKind0` (notes, nothing kept, 102 aligned)
 
 Re-measured on main after #1177 (the MULSHIFT header unchanged): 102.
 
@@ -676,7 +676,7 @@ Re-measured on main after #1177 (the MULSHIFT header unchanged): 102.
   the `mfc2` of `z`. Not tried further.
 
 
-## Group D89: `AnimDrawKind0` (102 to 100 aligned, still parked)
+## Group D89: `Anim::DrawKind0` (102 to 100 aligned, still parked)
 
 The top block now matches the original to its last instruction, the
 packet table's 0x200 included, with `ln`, `d` and `sh` no longer pinned
@@ -706,7 +706,7 @@ difference is now at 0x598, the face pointer in `$v1` for the original's
 `$t0`) and the model face loop, as D88 left them.
 
 The sweep of D89 over the parked functions not owned elsewhere
-(`AnimDrawKind0`, chunk_63's `AnimDrawKind1`, chunk_27's
+(`Anim::DrawKind0`, chunk_63's `Anim::DrawKind1`, chunk_27's
 `CModuleMenu::Start`, chunk_28's `RaceSlotsLoad`, chunk_57's
 `TrickMsg::Place`, chunk_61b's `SceneLayer::Draw`, chunk_07's
 `Particles::Draw`) for calls whose non-void result is dropped, each called
@@ -714,12 +714,12 @@ through a `void` asm-label alias: none of them helped.
 
 | Function | Dropped non-void results | Through a `void` alias |
 |---|---|---|
-| `AnimDrawKind0`, `AnimDrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
+| `Anim::DrawKind0`, `Anim::DrawKind1` | none (`ClearOTagR` already `void`; `void` -> `int` no change) | - |
 | `CModuleMenu::Start` (2) | `CardSetup` (int), `CobjetCtor27` in `Fonts27`/`EnvMap27`, `memset`/`memcpy` in `SYM27`, `sprintf` in `LangPrint27` | 8, 2, 23 (`memset`) and 337 (`memcpy`), 2 aligned |
 | `RaceSlotsLoad` (4) | `VrmLoad` (int), `CobjetCtor28` twice, `ClearImage` (int) | 4, 4, 7 aligned (`memset` in `CLS28` is `void *` on purpose, D25b) |
 | `TrickMsg::Place`, `SceneLayer::Draw`, `Particles::Draw` | none (their callees and the virtual are `void`) | - |
 
-## Group D91: `AnimDrawKind0` (100 to 76 aligned, still parked)
+## Group D91: `Anim::DrawKind0` (100 to 76 aligned, still parked)
 
 - **The rtpt.** The original has one `nop` before the channel faces' `rtpt`
   (`srl $t2, $s1, 16; nop; rtpt`), where `GTE_RTPT()` gives two; with
@@ -758,7 +758,7 @@ through a `void` asm-label alias: none of them helped.
   `$t4`) and the model face loop's hoisted constants. The build is 790
   instructions (the original's 791).
 
-## Group D93: `AnimDrawKind0` (76 to 47 aligned, still parked)
+## Group D93: `Anim::DrawKind0` (76 to 47 aligned, still parked)
 
 The channel faces' arms. The original's registers show that `ms` and `q`
 are separate variables in the two arms. In the triangle arm `ms` is
@@ -804,7 +804,7 @@ are separate variables in the two arms. In the triangle arm `ms` is
   `$t4` for both) gives 170, because `nf` and `p` swap in `$t3`/`$t4`.
   `n1` set after the first point loads: no change.
 
-## Group D97: `AnimDrawKind0` (47 aligned to matching)
+## Group D97: `Anim::DrawKind0` (47 aligned to matching)
 
 The point block and the model face loop, one root at a time:
 

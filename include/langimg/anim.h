@@ -9,8 +9,9 @@
 // The animated models (chunks 62-64): a model's parts, each posed by one of
 // the animation's channels; poses (each channel's angles and position, by
 // id), the tracks of keyed poses that play them, and the list of animated
-// objects the race updates and draws. No class name is known for any of it
-// (docs/decomp.md, "C++ names"), so the names are plain.
+// objects the race updates and draws. Anim, AnimChannel and Pose are
+// placeholder names (docs/decomp.md, "C++ names"); the functions on other
+// types (the pose lists, the tracks) stay plain for now.
 
 // A textured face (0x1C bytes): its three or four points' offsets in the
 // scratchpad (the fourth 0xFFFF, negative, for a triangle), its UVs and flags
@@ -100,9 +101,17 @@ struct AnimChannel {
   u8 m_6C[4];
   int m_length; // its length
   u8 m_74[0xC];
+
+  void TreePositions();
+  void IkSolveTwoBones(int k);
+  void IkTurnTwoBones(int k);
+  void EaseOffset(int x, int y, int z);
 };
 
 struct Anim;
+struct Pose;
+struct AnimSavedMatrices;
+struct AnimBox;
 // How an animation is drawn (gAnimDrawByKind): a pointer to member
 typedef void (Anim::*AnimDraw)(MATRIX *m);
 
@@ -126,11 +135,25 @@ struct Anim {
   u8 m_35;      // no use as a field (only its place in the struct)
   short m_drawn; // how many faces were drawn
 
-  // The draw functions as the methods they are, for pointers to them
-  // (gAnimDrawByKind): named by their symbols until the class is known
-  void DrawKind0(MATRIX *m) __asm__("AnimDrawKind0");
-  void DrawKind1(MATRIX *m) __asm__("AnimDrawKind1");
-  void DrawKind1Lit(MATRIX *m) __asm__("AnimDrawKind1Lit");
+  // The draw functions, for pointers to them (gAnimDrawByKind)
+  void DrawKind0(MATRIX *m);
+  void DrawKind1(MATRIX *m);
+  void DrawKind1Lit(MATRIX *m);
+
+  void SetPose(Pose *p);
+  void SetPoseListed(Pose *p, int on, int *ids);
+  void SetAnglesListed(Pose *p, int on, int *ids);
+  void EasePoseListed(Pose *p, int on, int *ids);
+  void SetModel(AnimModel *m);
+  AnimSavedMatrices *UseScratchMatrices();
+  void RestoreMatrices(AnimSavedMatrices *s);
+  void PartBounds(AnimChannel *n, AnimBox *b);
+  void TreeBounds(AnimChannel *n, AnimBox *b);
+  void SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose);
+  void ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose);
+  void PoseMatrices(MATRIX *root);
+  void Positions();
+  void LinkParents();
 };
 
 // The model's own ordering table
@@ -147,7 +170,7 @@ struct AnimBox {
   Vector3 m_max;
 };
 
-// 32 bytes per channel, from AnimUseScratchMatrices's new[] (its empty
+// 32 bytes per channel, from Anim::UseScratchMatrices's new[] (its empty
 // constructor is the original's: new[] then counts the elements)
 struct AnimScratchMatrix {
   int m_00[8]; // no use as a field (only its place in the struct)
@@ -185,6 +208,12 @@ struct Pose {
   PosePosition *m_positions;
   s8 *m_flags; // a flag byte per channel (1 set, 4 its position too, eased)
   u8 m_18[4];
+
+  PosePosition *GetPosition(int id);
+  PoseAngles *GetAngles(int id);
+
+  void Blend4(int t, int w, Pose *p, Pose *q, Pose *r, Pose *s);
+  void Blend(unsigned int t, Pose *a, Pose *b);
 };
 
 // A key (0x20 bytes): a pose and its time
@@ -201,6 +230,8 @@ struct AnimTrack {
   u8 m_sound;            // a trick's sound (chunk_38)
   u8 m_0D[3];
   PoseKey *m_keys;
+
+  int FindKey(int i, unsigned int time);
 };
 
 // What plays a track
@@ -211,6 +242,9 @@ struct AnimTrackPlayer {
   int m_key;   // the current key
   Pose m_pose; // the pose
   Pose m_from; // the pose it started from
+
+  void Start(AnimTrack *t, int a, int b);
+  int Play(unsigned int now);
 };
 
 // An animated object of the race's list: an animation, its track and player
@@ -226,6 +260,9 @@ struct AnimObject : Anim {
 
 struct AnimList {
   AnimObject *m_first;
+
+  void Update(int now);
+  void Draw(Camera *c);
 };
 
 extern "C" {
@@ -236,45 +273,15 @@ extern int gPoseDefaultPositionRefs,
 extern PosePosition gPoseDefaultPosition; // the default position entry
 extern PoseAngles gPoseDefaultAngles;     // the default angles entry
 
-void AnimTreePositions(AnimChannel *n);
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);
-void IkSolveTwoBones(AnimChannel *o, int k);
-void IkTurnTwoBones(AnimChannel *o, int k);
 u32 SqrtRound(u32 x);
-void ChanEaseOffset(AnimChannel *o, int x, int y, int z);
-void AnimSetPose(Anim *o, Pose *p);
-void AnimSetPoseListed(Anim *o, Pose *p, int on, int *ids);
-void AnimSetAnglesListed(Anim *o, Pose *p, int on, int *ids);
-void AnimEasePoseListed(Anim *o, Pose *p, int on, int *ids);
-void AnimSetModel(Anim *o, AnimModel *m);
-void AnimDrawKind0(Anim *a, MATRIX *m);
-void AnimDrawKind1(Anim *a, MATRIX *m);
-void AnimDrawKind1Lit(Anim *a, MATRIX *m);
-AnimSavedMatrices *AnimUseScratchMatrices(Anim *a);
-void AnimRestoreMatrices(Anim *a, AnimSavedMatrices *s);
-void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b);
-void AnimTreeBounds(Anim *a, AnimChannel *n, AnimBox *b);
-void AnimSubtreeBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose);
-void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose);
-void AnimPoseMatrices(Anim *a, MATRIX *root);
-void AnimPositions(Anim *a);
-void AnimLinkParents(Anim *a);
-PosePosition *PoseGetPosition(Pose *p, int id);
-PoseAngles *PoseGetAngles(Pose *p, int id);
 void PoseCopy(void *d, void *s);
 // chunk_61c's: n entries copied or cleared
 void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
 void PosePositionsClear(PosePosition *d, int n);
 void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n);
 void PoseAnglesClear(PoseAngles *d, int n);
-void PoseBlend4(Pose *d, int t, int w, Pose *p, Pose *q, Pose *r, Pose *s);
-void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b);
-int TrackFindKey(AnimTrack *t, int i, unsigned int time);
-void TrackStart(AnimTrackPlayer *p, AnimTrack *t, int a, int b);
-int TrackPlay(AnimTrackPlayer *p, unsigned int now);
-void AnimListUpdate(AnimList *l, int now);
-void AnimListDraw(AnimList *l, Camera *c);
 void PoseInitDefaults(void);
 void MatRotationSV_64(
     MATRIX *m, SVECTOR *v); // chunk_64's copy of cobjet.h's MatRotationSV

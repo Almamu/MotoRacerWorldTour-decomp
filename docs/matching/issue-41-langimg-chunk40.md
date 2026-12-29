@@ -97,7 +97,7 @@ globals.
 - `RaceEntry::CrashStep` written and parked (109 off): a bike's crash steps
   (`Bike40`): its animation stepped (chunk_17's `CrashBody::Step`,
   `CrashBody::Matrix`), the model's position kept, then the next step from the
-  list at 0x2F8 started (`TrackStart`), and at the first one the bike's
+  list at 0x2F8 started (`AnimTrackPlayer::Start`), and at the first one the bike's
   matrix and position set from the key's angles. The crash state is read
   again through its byte field (the original's sign extension), and the
   shape's position is copied field by field (not `VecCopyL40`, whose
@@ -227,8 +227,8 @@ calls written as plain calls).
 - `VecNegTo`'s call in `do { } while (0)` too (`&w` and `&x` take
   the original's `$s1` and `$s0`; 39 to 28).
 - the timeline's address in a local taken before the first
-  `VecShlTo` (`g = p->m_360b;`, then passed to `TrackStart` and
-  `TrackPlay`; the permuter's): it goes to `$s0` before the call as
+  `VecShlTo` (`g = p->m_360b;`, then passed to `AnimTrackPlayer::Start` and
+  `AnimTrackPlayer::Play`; the permuter's): it goes to `$s0` before the call as
   the original, and the call's arguments move with it (28 to 12).
 Left: `VecNegTo`'s `$a1` in its delay slot, and the copy from `w`
 with its three loads first (the original stores `x` before loading `y`
@@ -372,7 +372,7 @@ inline taking the 0x9E and the clut, the clut only, or the 0x9E only
   the clut's `lui` can't cross the loop note to go above the colour's
   store, where the original has it (2 aligned).
 - The parked C picked `DrawKind1` when `m_304` was set. The original
-  falls through to `AnimDrawKind1Lit` (`beqz $v1` goes to `DrawKind1`).
+  falls through to `Anim::DrawKind1Lit` (`beqz $v1` goes to `DrawKind1`).
   `tools/try_func.py` doesn't see this, because it ignores relocations.
   The linked build did: `make` failed, and `tools/diff_func.py` showed
   the two `%lo`s swapped. The ternary is now `p->m_304 ?
@@ -380,7 +380,7 @@ inline taking the 0x9E and the clut, the clut only, or the 0x9E only
 
 `RaceEntry::CrashStep` (9 aligned, unchanged). Looked at, not worked: the
 original's position copy stores `x` at `0x278($s4)` and `y`, `z` through
-`&m_278` in `$v0`, with `AnimSetAnglesListed`'s `&p->m_328` computed
+`&m_278` in `$v0`, with `Anim::SetAnglesListed`'s `&p->m_328` computed
 between. `VecNegTo`'s `$a1` is set before the `jal` (the slot holds the
 next block's `addiu`). The `do { } while (0)` around that call keeps
 the slot to its own block.
@@ -425,7 +425,7 @@ registers. Without the `do` the copy is the original's: `x` stored at
 gone the matrix's address no longer needs its own `do` (or the `mt`
 local) either. Found on the way, with the `do` still there: `x`'s store
 volatile and `y`'s load volatile order the copy as the original, and
-`AnimSetAnglesListed`'s first argument pinned to `$4` (`register Anim
+`Anim::SetAnglesListed`'s first argument pinned to `$4` (`register Anim
 *an asm("$4")`) gives the call's other arguments their registers; both
 were unnecessary once the `do` went.
 
