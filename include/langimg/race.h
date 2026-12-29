@@ -95,7 +95,7 @@ struct RaceInfo {
 struct RaceEntry {
   union {
     int m_flags; // & 0x7E: its kind
-    struct {
+    struct RaceEntryBits {
       unsigned m_b0 : 1;
       int m_kind : 5; // 1 and 3: a CobjetMotoHumain (chunk_31), 2: the AI's
       unsigned m_racing : 1; // bit 6: in the race (placed on the track)
