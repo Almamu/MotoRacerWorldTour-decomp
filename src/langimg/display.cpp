@@ -8,7 +8,6 @@
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
 
@@ -295,13 +294,9 @@ static inline u_long *OtEntry(u_long *ot, int z) { return ot + z; }
 /* The drawing area set: its corners (in the buffer drawn to, unless 0x15C is
  * set) as two packets at the ordering table's end. */
 // The drawing area's two packets (0xE3 and 0xE4), linked at the frame's
-// ordering table entry or the last. A workaround in both branches: OPAQUE on
-// the second packet's pointer after its end is stored. CSE then no longer has
-// gPacketNext in the pointer's register, so the second link's input and the
-// last step stay loads of gPacketNext, which reload_cse makes copies of the
-// register holding it (the original's addu $t6, $a1, $zero and addu $v1, $t6,
-// $zero). Nothing reads the pointer after the asm, so flow deletes the asm
-// before reload (group D82). Without it the packets' registers all shift.
+// ordering table entry or the last. gPacketNext is stepped to the second
+// before its word is written: the link then reads gPacketNext again, as the
+// original's does.
 void Display::DrawArea(int x, int y, int w, int h) {
   int buf = gDrawBuffer;
   int x1 = x + w - 1;
@@ -318,9 +313,8 @@ void Display::DrawArea(int x, int y, int w, int h) {
     u_long *q1 = (u_long *)gPacketNext;
     q1[2] = tag;
     q1 += 2;
-    q1[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
     gPacketNext = (u8 *)q1;
-    OPAQUE(q1);
+    q1[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
     ADD_PRIM_E(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
                gPacketNext);
     gPacketNext += 8;
@@ -334,9 +328,8 @@ void Display::DrawArea(int x, int y, int w, int h) {
     u_long *q2 = (u_long *)gPacketNext;
     q2[2] = tag2;
     q2 += 2;
-    q2[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
     gPacketNext = (u8 *)q2;
-    OPAQUE(q2);
+    q2[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
     ADD_PRIM_E(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
                gPacketNext);
     gPacketNext += 8;
