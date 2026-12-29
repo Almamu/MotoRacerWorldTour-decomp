@@ -35,8 +35,8 @@ struct MotorSetup {
 };
 // What MotorApplySetup builds a motor from (the motor's tail, at 0x174)
 struct MotorConfig {
-  int m_gearCount; // how many gears the setups have
-  int m_04;
+  int m_gearCount;        // how many gears the setups have
+  int m_04;               // never read
   MotorSetup m_setups[2]; // 0x08: the default, and the player's
   u8 m_1E[2];
   MotorParts *m_parts; // 0x20
@@ -76,9 +76,12 @@ struct Motor {
   int m_powerLo, m_powerLoSlope; // 0x10: the power below m_peakRpm: a line, lo
                                  // + rpm * slope
   int m_powerHi, m_powerHiSlope; // 0x18: and above it
-  int m_20;                      // 0x20: flags
-  s8 m_kind;                     // 0x24: its kind
-  s8 m_gears;                    // 0x25
+  // 0x20: bit 0 the lean kick (MotoTurn) and the turn slowed while leaning;
+  // bits 1-3 read only as switches of the physics; bit 4: the steering
+  // reverses at once on kind 1 too (MotoSteerDigital)
+  int m_flags;
+  s8 m_kind;           // 0x24: its kind
+  s8 m_gears;          // 0x25
   short m_idle;        // 0x26: the idle engine speed (the torque's lowest)
   int m_topSpeed;      // 0x28: the top road speed
   int m_power0;        // 0x2C: the power curve's points: at 0 rpm,
@@ -88,10 +91,14 @@ struct Motor {
   int m_powerRedline;  // at the redline
   int m_peakRpm;       // and at its peak, in rpm (between them, the two lines)
   int m_peakPower;
-  int m_44;
-  int m_48;
-  int m_4C;             // 0x4C: the grip's force on the ground
-  int m_50;             // 0x50: on the rear wheel
+  int m_driveInertia; // the drive's at the wheel: the wheel's speed changes by
+                      // the drive over it; through the clutch, the engine's
+  int m_boostPitch;   // added to the acceleration pitching the bike while it
+                      // boosts (up to it; MotoAccelPitch)
+  // 0x4C: two uses that don't tell one name: MotoSimpleDrive's forward force,
+  // and kind 1's sideways speed past which a turn makes it slide (MotoTurn)
+  int m_4C;
+  int m_boostForce;     // 0x50: MotoSimpleDrive's forward force while boosting
   int m_horsepower;     // the peak power in hp (x 736 for watts)
   int m_tractionMargin; // 0x58: the drive let through over the traction limit
   int m_tractionCut;    // and the share of the rest cut
@@ -104,53 +111,67 @@ struct Motor {
   int m_gravityG;   // the gravity in g
   int m_gravity;    // and in m/s/s (x 9.8)
   int m_frontRestTravel, m_rearRestTravel; // the suspension's travel at rest
-  int m_AC;
-  int m_B0;
-  int m_B4;
-  int m_B8;
+  // The suspension: each wheel's travel range, its half (the travel's zero is
+  // the wheel at half of it: MotoSuspensionTravel), and how far under the
+  // range's top the travel stops
+  int m_frontTravelRange;
+  int m_rearTravelRange;
+  int m_frontTravelHalf;
+  int m_rearTravelHalf;
   int m_frontTravelMin; // 0xBC: the front wheel's lowest travel (the highest:
-                        // m_AC - m_C0)
-  int m_C0;
-  int m_rearTravelMin; // the rear's (the highest: m_B0 - m_C8)
-  int m_C8;
+                        // m_frontTravelRange - m_frontTravelTopGap)
+  int m_frontTravelTopGap;
+  int m_rearTravelMin; // the rear's (the highest: m_rearTravelRange -
+                       // m_rearTravelTopGap)
+  int m_rearTravelTopGap;
   int m_extendRate;   // the travel's speed limits, extending
   int m_compressRate; // and compressing
-  int m_D4;
-  int m_D8;
-  int m_DC;
+  // The rider's pose (MotoPoseParts): the rear travel its swing arm turns
+  // from, the front travel its body moves from, and the arm's turn per travel
+  int m_rearPoseTravel;
+  int m_frontPoseTravel;
+  int m_rearPoseScale;
   int m_frontStiffness, m_rearStiffness; // the springs' stiffness
   int m_frontDamping, m_rearDamping;     // and damping
-  int m_F0;           // m_pitchInertia without m_14A's share; never read
+  int m_F0;           // m_pitchInertia without m_cogHeight's share; never read
   int m_pitchInertia; // the body's: a rod of m_bodyLength, m_cogOffset off its
-                      // axis, and m_14A (MotorInit)
+                      // axis, and m_cogHeight (MotorInit)
   int m_bodyLength;
   int m_cogOffset;
   int m_maxSteer;      // the handlebar's angle at full lock
   int m_grip;          // the grip's factor on the road (MotoSurfaceGrip)
   int m_gripFadeSpeed; // the speed it fades to 0 at (0: it doesn't)
   int m_looseGrip;     // and on loose ground (or braking fast, kind 1)
-  short m_110;
+  short m_maxLean;     // the lean at full turn, and its limit (MotoTurn)
   short m_hudTopSpeed; // the HUD's speed scaled to it (when set)
-  int m_114;
-  int m_118;
-  int m_11C;
+  // MotoSteerDigital: the steering rate's gain per 10 ms, its limit, and the
+  // lowest rate it centres at (all in 1/256ths)
+  int m_steerAccel;
+  int m_steerRateMax;
+  int m_steerReturn;
   int m_steerScale; // the steering's input scaled by it
-  short m_124;
-  short m_126;
-  int m_128;
-  int m_12C;
-  short m_130;
-  short m_132;
-  int m_134;
-  short m_138;
+  // MotoTurn: the turn rate (per s) at the top speed and at a stop, eased by
+  // the speed
+  short m_turnRateTop;
+  short m_turnRateLow;
+  // MotoTurn: the share of the velocity turned into the heading each frame:
+  // between lo and hi by the speed (m_turnGripMid's share of the way at
+  // m_turnGripSpeed, when that is set), and while drifting
+  int m_turnGripLo;
+  int m_turnGripHi;
+  short m_turnGripSpeed;
+  short m_turnGripMid;
+  int m_driftGrip;
+  short m_yawDamp;   // the yaw step cut by it (MotoTurn)
   short m_pitchLow;  // the engine pitch's low end
   short m_pitchHigh; // and its high end
   u8 m_13E[0x2];
-  int m_140;
-  int m_144;
-  short m_mass; // the forces divide by it
-  short m_14A;
-  short m_wheelbase;         // the wheels' distance
+  int m_brakeYawLoss;  // the brakes' force lost by turning
+  int m_leanSlowScale; // the lean scaled up by it at low speed (MotoTurn)
+  short m_mass;        // the forces divide by it
+  short m_cogHeight;   // the mass's height: the pitch's lever (MotoAccelPitch)
+                       // and its share of m_pitchInertia
+  short m_wheelbase;   // the wheels' distance
   short m_halfWheelbase;     // and its half
   int m_traction;            // the traction limit by the weight (m_mass x 10)
   int m_brakeTop;            // the brakes' force at the top speed
@@ -159,9 +180,10 @@ struct Motor {
   int m_halfPi;              // 0x1921 (MotorInit): the pitch is kept within it
   int m_drag;                // the air's: times the speed squared
   u8 m_164[4];
-  short m_168;
+  short m_dropLoss; // a big drop to the ground slows the bike by the drop over
+                    // it (MotoFollowGround)
   u8 m_16A[2];
-  int m_16C;
+  int m_usesSetup; // the setup's tyres and suspension change the physics
   int m_setup; // which of m_config's two setups: 0 the default, 1 the player's
   MotorConfig m_config; // 0x174
 };

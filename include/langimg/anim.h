@@ -17,7 +17,7 @@
 struct AnimFace {
   u32 m_p01;
   int m_p23;
-  u32 m_08;
+  u32 m_08;      // never read
   int m_uv0Clut; // the first UV and the CLUT
   int m_uv1Page; // the second UV and the page
   u32 m_uv23;    // the third UV (and the fourth's, a quad's)
@@ -92,7 +92,7 @@ struct AnimChannel {
                // stretched
   u8 m_38[4];
   AnimPart *m_part;
-  short m_40[3];
+  short m_40[3]; // cleared with m_offsetVel (flag 0x40), never read
   u8 m_46[2];
   Vector3 m_offsetVel; // the offset's motion
   Vector3 m_ikPos;     // a chain's bone: its position
@@ -134,11 +134,10 @@ struct Anim {
 
 // The model's own ordering table
 struct AnimOt {
-  u_long *m_00;
-  u_long *m_04;
-  int m_08;
-  int m_0C;
-  int m_nearest; // its nearest depth
+  u_long *m_ot;     // its 0x200 entries, from gPacketNext, linked into gOt
+  u_long *m_otUsed; // m_ot again: the one drawn into
+  int m_08, m_0C;   // set to 0x100 and 0x80, never read
+  int m_nearest;    // its nearest depth
 };
 
 // A box: its lowest and highest corners
@@ -160,8 +159,8 @@ struct AnimSavedMatrices {
 };
 
 // A pose's position entry: three shorts and a pad
-struct PosePosition {
-  short m_x, m_y, m_z, m_06;
+struct PosePosition { // m_pad never read
+  short m_x, m_y, m_z, m_pad;
 };
 
 // A pose's angles entry: three angles packed in 10 bits each
@@ -195,7 +194,7 @@ struct PoseKey {
 
 // A track: its keys
 struct AnimTrack {
-  int m_00;
+  int m_00;              // never read
   int m_keyCount;        // how many keys
   unsigned int m_length; // how long
   u8 m_sound;            // a trick's sound (chunk_38)
