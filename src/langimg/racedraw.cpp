@@ -350,21 +350,15 @@ int Mr3Script::Update(CModuleMr3 *o) {
       Seq *n = o->m_seqs->m_first;
       int found = 0;
 
-      goto test;
-    next:
-      n = n->m_next;
-    test:
       if (n) {
-        // A workaround: the do { } while (0) weighs the node's uses as a
-        // loop's, which puts it in $a0 as in the original (the permuter's
-        // find).
         do {
           // m_state << 30, as below
-          if ((u32)(n->m_mode - 5) >= 3 || !(n->m_state << 30)) {
-            goto next;
+          if ((u32)(n->m_mode - 5) < 3 && (n->m_state << 30)) {
+            found = 1;
+            break;
           }
-          found = 1;
-        } while (0);
+          n = n->m_next;
+        } while (n);
       }
       done = !found;
       break;
