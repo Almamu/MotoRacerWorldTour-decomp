@@ -127,8 +127,9 @@ struct CobjetMotoHumain : MotoBase {
   Vector3 m_placedFrontWheel; // the wheels as last placed (the next move's
                               // m_lastFrontWheel)
   Vector3 m_placedRearWheel;
-  u8 m_placed;  // set when it's placed (MotoPlaceAt, MotoPutBack), never read
-  u8 m_crashed; // set by MotoCrash, cleared when put back
+  s8 m_placed;  // set when it's placed (MotoPlaceAt, MotoPutBack); chunk_30's
+                // camera is reset by it, and clears it
+  s8 m_crashed; // set by MotoCrash, cleared when put back
   s8 m_automatic;
   s8 m_steerHeld; // a steering button held
   short m_throttleRamp;
@@ -153,7 +154,7 @@ struct CobjetMotoHumain : MotoBase {
   s8 m_shiftHeld;      // a shift button held since m_sideLook's last toggle
   s8 m_crouchForced;   // braking on a slope (modes 1 and 2): m_crouch held on
   u8 m_sideSlopeOn;    // m_sideSlope pushed the front this frame
-  u8 m_leanStepped;    // cheat 8's lean stepped (chunk_30's camera swings while
+  s8 m_leanStepped;    // cheat 8's lean stepped (chunk_30's camera swings while
                        // it's set)
   int m_cheatLean;     // the lean stepped by the steering (cheat 8, slow)
   int m_sideLook;      // mode 3: +-0x2AA, set and cleared by the shift buttons

@@ -115,11 +115,11 @@ struct RaceEntry {
   // m_toLine, in 0x40000ths (RaceEntryLapProgress; RaceSortPlaces sorts by
   // it)
   int m_raceProgress;
-  int m_pastLine;            // how far past the line
-  short m_sec, m_pt;         // its section and point
-  short m_lastSec, m_lastPt; // last frame's
-  void *m_controls; // its player's controls (controls.h's BikeControls)
-  RaceInfo *m_info; // the race's (Race::m_0C; chunk_31)
+  int m_pastLine;                  // how far past the line
+  short m_sec, m_pt;               // its section and point
+  short m_lastSec, m_lastPt;       // last frame's
+  struct BikeControls *m_controls; // its player's controls (controls.h)
+  RaceInfo *m_info;                // the race's (Race::m_0C; chunk_31)
   MotoBase *m_bike;
   int m_topSpeed; // the highest speed it reached (chunk_35;
                   // RacePanelSetTopSpeed)
@@ -165,7 +165,7 @@ struct RaceEntry {
   Vector3 m_crashPos;    // its place when it crashed (chunk_30's camera looks
                          // there)
   int m_crashPosKept;    // m_crashPos is kept
-  void *m_cockpit;       // its cockpit view (cockpit.h's Cockpit)
+  struct Cockpit *m_cockpit; // its cockpit view (cockpit.h)
   // The player's view (Mr3SetCameraView): the cockpit's (view 1, the bike
   // drawn with it), or view 0, from the rider's eyes (the bike not drawn);
   // kept while it crashes and put back after
