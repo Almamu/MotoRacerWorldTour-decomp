@@ -6,7 +6,7 @@
 
 // The particles (chunk_07 emits, moves and draws them): the
 // set of them, gParticles, of the kinds in gParticleDefs, spread by the table
-// of random fractions
+// of random fractions. Particles is a placeholder name.
 extern "C" {
 
 // What a particle is

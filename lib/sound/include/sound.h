@@ -4,7 +4,11 @@
 #include "common.h"
 #include "psyq.h"
 
-/* The game's sound code (sndengine.cpp): the SPU, the voices, the VAB banks.
+/* The game's sound code (sndengine.cpp): the SPU's 24 voices, the 30 sound
+ * slots that hold them, the bank (its directory, the VAB and its notes,
+ * SndNote) and the notes played, panned or placed in 3D; and its world
+ * (sndworld.cpp): the note map, the 64 emitters (handles), the sounds played
+ * on them and the bank loaded, heard by the listener (sndlistener.cpp).
  * Plain names (Snd..., SndWorld...), declared with C linkage: no class is
  * known, and as C++ they'd get mangled symbols. Some keep placeholders. */
 

@@ -4,9 +4,11 @@
 #include "common.h"
 #include "psyq.h"
 
-/* The game's CD audio (cdaudio.cpp): the music tracks played from the CD,
- * their volume and mixing. Built apart from the game: GCC 2.91.66, split
- * addresses, no $gp (docs/libraries.md). Plain names, with C linkage. */
+/* The game's CD audio (cdaudio.cpp): the music tracks played from the CD, a
+ * list of them played, faded and stopped, their volume and mixing, and the
+ * drive watched and recovered after errors. Built apart from the game:
+ * GCC 2.91.66, split addresses, no $gp (docs/libraries.md). Plain names, with C
+ * linkage. */
 
 #ifdef __cplusplus
 extern "C" {
