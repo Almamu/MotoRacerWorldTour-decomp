@@ -129,6 +129,12 @@
 // Particles::DrawLines)
 #define GTE_SET_TRANS_0()                                                      \
   __asm__ volatile("ctc2 %0, $5\n\tctc2 %0, $6\n\tctc2 %0, $7" : : "r"(0))
+// The far colour (RFC, GFC, BFC) cleared, the same way (WorldView::Draw)
+#define GTE_SET_FC_0()                                                         \
+  __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0))
+// The depth cueing's DQA and DQB cleared, the same way (WorldView::Draw)
+#define GTE_SET_DQ_0()                                                         \
+  __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0))
 // V0, from its words
 #define GTE_SET_V0(xy, z)                                                      \
   __asm__ volatile("mtc2 %0, $0\n\tmtc2 %1, $1" : : "r"(xy), "r"(z))
