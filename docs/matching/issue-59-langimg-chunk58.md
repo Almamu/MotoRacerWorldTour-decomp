@@ -427,7 +427,7 @@ and `free` declarations went (`psyq.h` has them).
 `StartLightsDraw` (88 aligned): ui.h's `ADD_PRIM` redefined in this chunk
 as a plain `{ }` block (what matched chunk_55's `FontDrawEditing`): 107,
 worse. ui.h's own macro as a block breaks a matched function elsewhere
-and helps no parked user (chunk_07's `ParticlesDraw`, chunk_65's
+and helps no parked user (chunk_07's `Particles::Draw`, chunk_65's
 `RndDrawQuad`, this chunk's `Mr3PicDraw`, chunk_70's
 `CardTask::DrawGaugeAt`: the same or worse), so its `do` stays.
 

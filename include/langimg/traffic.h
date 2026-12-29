@@ -9,7 +9,8 @@
 // lights (two indicators that blink, a brake light), its colour picked at
 // random, its shade by the ground under it; it pushes a bike that runs into it,
 // moves aside when a racer behind it presses its button 0x100 (the horn?) and
-// brakes for a racer close behind. Plain names: no class is known.
+// brakes for a racer close behind. TrafficCar and Traffic are placeholder
+// names.
 
 #include "common.h"
 #include "langimg/cobjet.h"
@@ -20,6 +21,7 @@
 #include "psyq.h"
 
 extern "C" {
+struct Traffic;
 
 // A car (0xCC bytes)
 struct TrafficCar {
@@ -48,6 +50,19 @@ struct TrafficCar {
               // ints, not a Vector3's longs, for TrafficCollide's code)
   int m_minX, m_minY, m_minZ; // 0xA0: and the smallest
   CollPos m_coll;             // 0xAC: where it is on the collision surface
+
+  // A car: cleared, moved each frame, spawned on a pattern's script near racer
+  // t (n of the pattern's cars before it in prev), its script started (its
+  // steps timed by the distances and its speed, placed on the track, a random
+  // colour), its parts hidden, made to brake
+  void Reset();
+  void Update(Traffic *g, Track *t);
+  void Spawn(Traffic *g, int pattern, int script, MotoBase *t, int speed, int n,
+             TrafficCar **prev, int lane, int wave, Track *tr);
+  void Start(int script, int unused, int n, TrafficCar **prev, Traffic *g,
+             Track *t);
+  void Hide();
+  void Brake(int unused);
 };
 
 // The pool and its racers (0x54 bytes)
@@ -70,20 +85,6 @@ struct Traffic {
   int m_nearest;          // 0x4C: the nearest a car moves aside from
   int m_spawnAt;          // 0x50: where the last spawn was, from its racer
 };
-
-// A car: cleared, moved each frame, spawned on a pattern's script near racer t
-// (n of the pattern's cars before it in prev), its script started (its steps
-// timed by the distances and its speed, placed on the track, a random colour),
-// its parts hidden, made to brake
-void TrafficCarReset(TrafficCar *o);
-void TrafficCarUpdate(TrafficCar *o, Traffic *g, Track *t);
-void TrafficCarSpawn(TrafficCar *o, Traffic *g, int pattern, int script,
-                     MotoBase *t, int speed, int n, TrafficCar **prev, int lane,
-                     int wave, Track *tr);
-void TrafficCarStart(TrafficCar *o, int script, int unused, int n,
-                     TrafficCar **prev, Traffic *g, Track *t);
-void TrafficCarHide(TrafficCar *o);
-void TrafficCarBrake(TrafficCar *o, int unused);
 
 // The pool: set up at the race's start (its racers, its cars cleared), each
 // frame (a pattern spawned near a racer at random, the cars moved, those out of

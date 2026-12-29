@@ -518,7 +518,7 @@ int CModuleMr3::Draw() {
         if (s) {
           UseCamera(s);
           if (fl.b7) {
-            ParticlesDraw(&gParticles);
+            gParticles.Draw();
             SPAD_STACK(0x1F800400);
             SkidMarksDraw(gSkidMarks);
             SPAD_STACK_END();

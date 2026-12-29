@@ -287,7 +287,7 @@ public:
   // speeds, gear and revs shown, its angles (wrapped to +-pi) and its model's
   // matrix
   void UpdateObject();
-  // chunk_09: off the road (RumbleUpdate shakes the pad by the speed there)
+  // chunk_09: off the road (Rumble::Update shakes the pad by the speed there)
   int OffRoad();
   // The rest of the bike file's functions (chunk_09), in their order
   void MatrixFromAngles();

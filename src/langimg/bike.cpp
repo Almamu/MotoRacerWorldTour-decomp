@@ -6016,7 +6016,7 @@ void CobjetMotoHumain::SetFrameTime(short v) {
   m_dt2 = (m_frameMs << 13) / 1000;
 }
 
-// Off the road (RumbleUpdate shakes the pad by the speed there)
+// Off the road (Rumble::Update shakes the pad by the speed there)
 int CobjetMotoHumain::OffRoad() { return m_offRoad != 0; }
 
 // The steering's state cleared: m_turnDir along the heading, nothing steered

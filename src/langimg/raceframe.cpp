@@ -667,7 +667,7 @@ int CModuleMr3::Frame() {
         BikesFrame();
         ran = 1;
         SPAD_STACK(0x1F8003F8);
-        ParticlesStep(&gParticles);
+        gParticles.Step();
         SPAD_STACK_END();
         if (gGameMode == 2) {
           int i;
@@ -835,7 +835,7 @@ int CModuleMr3::FrameBegin() {
       m_recordFrame = 1;
       a = ReplayPlay();
     }
-    TimerEndFrame((Timer *)&gTimerSmall, a);
+    ((Timer *)&gTimerSmall)->EndFrame(a);
     CanimGameClockUpdate();
   }
   if (m_reset) {

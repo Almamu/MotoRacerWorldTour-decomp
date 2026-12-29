@@ -6,7 +6,7 @@
 // real length, the game's frame length (35 ms after a restart, clamped to
 // 20-66 ms), the game's time (their sum), the frame rates, and a pause.
 // Its fields are read elsewhere through their own symbols (gTimerNow,
-// gTimerFrameMs, ...). Plain names: no class is known.
+// gTimerFrameMs, ...). Timer is a placeholder name.
 
 #include "common.h"
 
@@ -46,6 +46,19 @@ struct Timer {
   int m_paused;      // this frame is paused
   int m_first;       // the first frame since the start
   int m_restart;     // the next frame restarts the times
+
+  // Its constructor as Init and its destructor as TimerDelete (below), not
+  // real ones: gTimer is built and destroyed by TimerAcquire and
+  // TimerRelease's counter, which a real constructor would duplicate as a
+  // static one on gTimer's definition
+  Timer *Init();
+  void Reset();
+  void Start();
+  // Each frame: the clock read, the real length and the rates
+  void Update();
+  // The frame's length for the game (n, if not negative), and its time
+  void EndFrame(int n);
+  void TogglePause();
 };
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])
@@ -71,15 +84,7 @@ extern int gTimerPaused;
 
 // The clock advanced by the display's last frame (its lines, 64 us each)
 int ClockUpdate(void);
-Timer *TimerInit(Timer *t);
 void TimerDelete(void *p, int flags);
-void TimerReset(Timer *t);
-void TimerStart(Timer *t);
-// Each frame: the clock read, the real length and the rates
-void TimerUpdate(Timer *t);
-// The frame's length for the game (n, if not negative), and its time
-void TimerEndFrame(Timer *t, int n);
-void TimerTogglePause(Timer *t);
 // gTimer constructed by the first acquire, destroyed by the last release
 void TimerAcquire(void);
 void TimerRelease(void);

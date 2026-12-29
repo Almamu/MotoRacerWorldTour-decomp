@@ -526,7 +526,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
-  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
+  | chunk_44's `Rumble::Init` to `Rumble::Update` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |
@@ -596,7 +596,7 @@ when the definitions are in the file that had them first.
 **A file's end owns them.** GCC writes them at the end of the file, after
 its static initializer, so the chunk holding the end of the original file
 defines them: the frustum's file (chunk_03, from the texts to the frustum) ends with `FrustumStaticInit`, the
-particles' and skid marks' file (chunk_07: from the old chunk_06's `ParticlesReset`
+particles' and skid marks' file (chunk_07: from the old chunk_06's `Particles::Reset`
 through the old chunk_07 and 07b) with the old chunk_07c's `RandomFractionsInit`.
 
 Converted (`.bss`): chunk_01b (0x800CC4C8-0x800CC698, a global, then file statics; the

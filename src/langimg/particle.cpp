@@ -14,25 +14,25 @@
 #include "mulshift.h"
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8,
- * split addresses, -fmove-all-movables: from chunk_06's ParticlesReset to
+ * split addresses, -fmove-all-movables: from chunk_06's Particles::Reset to
  * PosFromVec_07, its deferred inline (docs/matching/issue-7-langimg-chunk06.md,
  * issue-8-langimg-chunk07.md). */
 
-void ParticlesReset(Particles *p) {
+void Particles::Reset() {
   Particle *q;
   int i;
 
-  p->m_next = 0;
-  p->m_live = 0;
-  p->m_drawn = 0;
-  p->m_streaks = 0;
+  m_next = 0;
+  m_live = 0;
+  m_drawn = 0;
+  m_streaks = 0;
   i = 100;
-  q = p->m_items;
+  q = m_items;
   do {
     q->m_life = 0;
     q++;
   } while (--i);
-  p->m_nlines = 0;
+  m_nlines = 0;
 }
 
 static inline void VecCopy06(Vector3 *d, Vector3 *s) {
@@ -373,7 +373,7 @@ ParticleDef gParticleDefs[14] = {
 };
 u16 gRandomFractionNext = 0;
 
-// gRandomFractions as a small object (ParticlesEmit, group D79, as
+// gRandomFractions as a small object (Particles::Emit, group D79, as
 // gParticleDefs in D53): the table's address hoisted out of the particle loop
 // is one la into $s4, as the original's
 extern short gRandomFractionsSmall __asm__("gRandomFractions");
@@ -392,7 +392,7 @@ static inline void Spread06(Vector3 *v, short k) {
   v->vz = z;
 }
 
-// Each difference in a's own variable, set twice (ParticlesEmit's dir, group
+// Each difference in a's own variable, set twice (Particles::Emit's dir, group
 // D57): set once, the six loads and three subtractions were births sched1
 // raised to just above their uses, between the stores; set twice they stay
 // above them, all six loads first, as the original
@@ -409,13 +409,13 @@ static inline void VecSub06(Vector3 *d, Vector3 *a, Vector3 *b) {
   d->vz = z;
 }
 
-// d = a + b through a sum of its own (ParticlesEmit's speed, group D50: through
-// the inline the call builds &q in a0; written in the loop's body, CSE gives it
-// and the second sum's &q one pseudo, which loop hoists into a saved register).
-// VecAddTo called as void (ParticlesEmit, group D102): its unused result no
-// longer sets $v0, so dt's sign (sra 31), which dies in the call's delay slot,
-// can take $v0 as the original's (local alloc stretches a life an insn past its
-// end)
+// d = a + b through a sum of its own (Particles::Emit's speed, group D50:
+// through the inline the call builds &q in a0; written in the loop's body, CSE
+// gives it and the second sum's &q one pseudo, which loop hoists into a saved
+// register). VecAddTo called as void (Particles::Emit, group D102): its unused
+// result no longer sets $v0, so dt's sign (sra 31), which dies in the call's
+// delay slot, can take $v0 as the original's (local alloc stretches a life an
+// insn past its end)
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   Vector3 q;
@@ -424,8 +424,8 @@ static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   VecCopy06(d, &q);
 }
 
-// VecCopyP06 with the first word read by the caller (ParticlesEmit's position,
-// group D94)
+// VecCopyP06 with the first word read by the caller (Particles::Emit's
+// position, group D94)
 static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
   d->vx = x;
   d->vy = s->vy;
@@ -457,8 +457,8 @@ extern int gParticleDefsSmall __asm__("gParticleDefs");
 void VecMulFix32V(Vector3 *v, int drag) __asm__("VecMulFix32");
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
-void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from,
-                   Vector3 *vel, int strength) {
+void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
+                     int strength) {
   Vector3 pos, dir, v, o, w, ow;
   // The kind's entry first and step, len and n declared where they are set
   // (group D53): the kind's offset is then a pseudo before theirs, and reload
@@ -526,9 +526,9 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from,
       // the load nor k * 96 waits for the spread's gRandomFractionNext stores
       // (read after one, true_dependence ties it to it)
       dt = (gTimerFrameMs << 12) / 1000;
-      k = ps->m_next;
+      k = m_next;
       Spread06(&o, d->m_spread);
-      p = (Particle *)(k * 96 + (int)ps);
+      p = (Particle *)(k * 96 + (int)this);
       VecAddCopy06(&v, vel, &o);
       VecMulShift(&v, dt * d->m_speed, 24);
       Spread06(&ow, d->m_posSpread);
@@ -591,7 +591,7 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from,
       if (++k == 100) {
         k = 0;
       }
-      ps->m_next = k;
+      m_next = k;
     }
     VecAdd(&pos, &dir);
     t += step;
@@ -600,9 +600,9 @@ void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from,
 
 /* The particles' frame: moved, slowed, aged and faded; the live ones
  * counted. */
-void ParticlesStep(Particles *ps) {
+void Particles::Step() {
   int i = 100;
-  Particle *p = ps->m_items;
+  Particle *p = m_items;
   int dt = (gTimerFrameMs << 12) / 1000;
   int live = 0;
 
@@ -645,7 +645,7 @@ void ParticlesStep(Particles *ps) {
     }
     p++;
   } while (--i);
-  ps->m_live = live;
+  m_live = live;
 }
 
 /* The old chunk_07 */
@@ -662,9 +662,9 @@ void PosFromVec_07(SVECTOR *out,
 /* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
  * and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more insns
  * in the RTL, which lengthens the lives of the loop counters set before
- * them (ParticlesDrawStreaks's i, ParticlesDrawLines's count) and moves them
- * below the camera's position and the &m_prev.vz giv in global alloc's order,
- * as in the original (group 1ak, found by comparing the two twins) */
+ * them (Particles::DrawStreaks's i, Particles::DrawLines's count) and moves
+ * them below the camera's position and the &m_prev.vz giv in global alloc's
+ * order, as in the original (group 1ak, found by comparing the two twins) */
 #define GTE_SET_ROT_VA_SPLIT(m)                                                \
   __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3");                          \
   __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4");                          \
@@ -694,7 +694,8 @@ void PosFromVec_07(SVECTOR *out,
  * (m_scale, IR0 after rtps) and its two ramps, coloured by depth
  * cueing its colour towards its far colour by its age. Drawn twice for
  * the particles that ask for it, the second with the next blend mode.
- * Lines (ParticlesDrawStreaks) if m_streaks is set; the count drawn in m_drawn.
+ * Lines (Particles::DrawStreaks) if m_streaks is set; the count drawn in
+ * m_drawn.
  */
 static inline int OtZ07(int z, int lim, int len) {
   if (z >= lim) {
@@ -703,7 +704,7 @@ static inline int OtZ07(int z, int lim, int len) {
   return z;
 }
 
-void ParticlesDraw(Particles *ps) {
+void Particles::Draw() {
   Camera *cam;
   // Pinned to the original's $v0, with the matrix address below (a workaround,
   // group D98: local alloc tries a range two slots wider first, over which the
@@ -723,16 +724,16 @@ void ParticlesDraw(Particles *ps) {
   int uv0, tp, uv2, uv3;
   u8 **spr;
 
-  ParticlesDrawLines(ps);
-  if (ps->m_streaks) {
-    ParticlesDrawStreaks(ps);
+  DrawLines();
+  if (m_streaks) {
+    DrawStreaks();
     return;
   }
   // After the if (group D103): i's life one insn shorter (179), so with n's 154
   // it stays ahead of n in global alloc's order. reorg still moves it into the
   // branch's delay slot.
   i = 100;
-  e = ps->m_items;
+  e = m_items;
   cam = gCamera;
   // The matrix address pinned to $v0 as well (group D98; the do { } while (0)
   // group D73 had around the rotation is no longer needed)
@@ -744,7 +745,7 @@ void ParticlesDraw(Particles *ps) {
   lens = cam->m_lens;
   k = lens->m_otLength << 16;
   {
-    // The Z scale factors in ParticlesDrawStreaks' shape (the `<< 11` first;
+    // The Z scale factors in Particles::DrawStreaks' shape (the `<< 11` first;
     // groups D19 and D81's pins on w and h are no longer needed since group
     // D98)
     int w = lens->m_curFar;
@@ -959,14 +960,14 @@ void ParticlesDraw(Particles *ps) {
   // below i's (782)
   DELAY_SLOT_BARRIER();
   gPacketNext = (u8 *)p;
-  ps->m_drawn = n;
+  m_drawn = n;
 }
 
 /* The particles drawn as lines (LINE_F2, white) from their position to
  * their last one, through the camera; the count drawn in m_drawn. Written
- * as its twin ParticlesDrawLines (the same code where the two originals are the
- * same); the count's li goes up among the prologue's stores. */
-void ParticlesDrawStreaks(Particles *ps) {
+ * as its twin Particles::DrawLines (the same code where the two originals are
+ * the same); the count's li goes up among the prologue's stores. */
+void Particles::DrawStreaks() {
   Camera *cam = gCamera;
   CameraLens *lens;
   int k;
@@ -1003,7 +1004,7 @@ void ParticlesDrawStreaks(Particles *ps) {
   GTE_SET_TRANS_0_SPLIT();
   n = 0;
   tag = 0x3000000;
-  e = ps->m_items;
+  e = m_items;
   for (; i != 0; e++, i--) {
     u_long *q = p;
     int z;
@@ -1062,16 +1063,16 @@ void ParticlesDrawStreaks(Particles *ps) {
     p += 4;
     n++;
   }
-  ps->m_drawn = n;
+  m_drawn = n;
   gPacketNext = (u8 *)p;
 }
 
-/* The lines queued for the frame drawn (LINE_F2, white) as ParticlesDrawStreaks
- * draws the particles, and the queue emptied. */
-void ParticlesDrawLines(Particles *ps) {
+/* The lines queued for the frame drawn (LINE_F2, white) as
+ * Particles::DrawStreaks draws the particles, and the queue emptied. */
+void Particles::DrawLines() {
   Camera *cam = gCamera;
   CameraLens *lens;
-  int count = ps->m_nlines;
+  int count = m_nlines;
   int k;
   int code;
   int tag;
@@ -1101,7 +1102,7 @@ void ParticlesDrawLines(Particles *ps) {
   cz = cam->m_pos.vz;
   GTE_SET_TRANS_0_SPLIT();
   tag = 0x3000000;
-  for (e = ps->m_lines; count != 0; e++, count--) {
+  for (e = m_lines; count != 0; e++, count--) {
     u_long *q = p;
     int z;
 
@@ -1155,7 +1156,7 @@ void ParticlesDrawLines(Particles *ps) {
     }
     p += 4;
   }
-  ps->m_nlines = 0;
+  m_nlines = 0;
   gPacketNext = (u8 *)p;
 }
 
@@ -1513,9 +1514,9 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
 /* (chunk_07's copy) GTE_SET_ROT_VA with each of its ten instructions an asm of
  * its own, and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more
  * insns in the RTL, which lengthens the lives of the loop counters set before
- * them (ParticlesDrawStreaks's i, ParticlesDrawLines's count) and moves them
- * below the camera's position and the &m_prev.vz giv in global alloc's order,
- * as in the original (group 1ak, found by comparing the two twins) */
+ * them (Particles::DrawStreaks's i, Particles::DrawLines's count) and moves
+ * them below the camera's position and the &m_prev.vz giv in global alloc's
+ * order, as in the original (group 1ak, found by comparing the two twins) */
 #define GTE_SET_ROT_VA_SPLIT(m)                                                \
   __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3");                          \
   __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4");                          \
@@ -1848,15 +1849,15 @@ void PosFromVec_07(SVECTOR *out,
 }
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
- * ParticlesReset), which RandomFractionsInit ends, so its uninitialized globals
- * (docs/data_map.md, ".bss"): in .sbss, in this order (gRandomFractions aligned
- * to 8); gParticles, over SBSS_MAX bytes, in .bss. */
+ * Particles::Reset), which RandomFractionsInit ends, so its uninitialized
+ * globals (docs/data_map.md, ".bss"): in .sbss, in this order (gRandomFractions
+ * aligned to 8); gParticles, over SBSS_MAX bytes, in .bss. */
 int gRandomFractionsRefs;
 short gRandomFractions[256];
 Particles gParticles;
 
 /* The random table, made by its first user (through the small alias, as
- * ParticlesEmit's Rand06: the loop's table address one la into $s0). */
+ * Particles::Emit's Rand06: the loop's table address one la into $s0). */
 void RandomFractionsInit(void) {
   u32 i;
 

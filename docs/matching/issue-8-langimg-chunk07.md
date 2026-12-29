@@ -50,9 +50,9 @@ the first field, and a second pointer to `h` did not change it.
 
 | Function | State | Notes |
 |---|---|---|
-| `ParticlesDraw` | matches | the particles drawn as sprites (group D103: pins, `do`s and reused variables for the registers, one empty asm for `n`'s life) |
-| `ParticlesDrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
-| `ParticlesDrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `ParticlesDrawStreaks`) |
+| `Particles::Draw` | matches | the particles drawn as sprites (group D103: pins, `do`s and reused variables for the registers, one empty asm for `n`'s life) |
+| `Particles::DrawStreaks` | matches | the particles drawn as lines from their last position (group 1ak: written as its twin, the rotation and translation as one asm per instruction) |
+| `Particles::DrawLines` | matches | the frame's queued lines drawn the same way (group 1ak, as `Particles::DrawStreaks`) |
 | `func_800200E4` to `SkidMarksFreeNode` | match | a node's links, a slot's first, the pool reset and given memory, a slot emptied, a node taken out |
 | `SkidMarksPlace` | matches | a node's ends and its slot's box (wave 2) |
 | `SkidMarksAdvance` | matches | the node cursor |
@@ -80,7 +80,7 @@ the first field, and a second pointer to `h` did not change it.
 - **Loads first.** `PosFromVec_07` copies three halfwords with all three
   loads before the stores: read into locals.
 
-## Group 1: the particles' lines (`ParticlesDrawStreaks`, `ParticlesDrawLines`)
+## Group 1: the particles' lines (`Particles::DrawStreaks`, `Particles::DrawLines`)
 
 Both written and parked. `Particles` moved to `include/langimg/particle.h`
 (chunk_06 moves them, this chunk draws them), and its first 0x2580 bytes
@@ -131,10 +131,10 @@ last copy's loads the other registers. The permuter found it, from a
 base made by a script that turns the headers' structs and the chunk's
 declarations into plain C (classes become incomplete structs).
 
-## Wave 3, group 1: `ParticlesDraw`, a first draft
+## Wave 3, group 1: `Particles::Draw`, a first draft
 
 The particles drawn as sprites (`POLY_FT4`, 9 words), or as lines
-(`ParticlesDrawStreaks`) when `m_4B08` is set. Per particle: its position
+(`Particles::DrawStreaks`) when `m_4B08` is set. Per particle: its position
 through the camera (`rtps`, with DQA the particle's `m_58` and DQB 0,
 so IR0 is a size scale by depth), its sprite's words (`gVrmTable[m_28]`,
 read again only when the sprite changes) with the definition's blend
@@ -161,7 +161,7 @@ pointers past it (`e + 0x40`, `e + 0x48`), as the draft does; indexing
 the macro compiles as a call to an undeclared function, with only a
 warning (the first try was 328 off that way).
 
-## Wave 3, group 1: `ParticlesDrawLines` on the permuter
+## Wave 3, group 1: `Particles::DrawLines` on the permuter
 
 From 69 to 40 off, registers only, the permuter's two finds (its first
 run on this function: the GTE macros declared to it with `PERM_PRETEND`,
@@ -181,9 +181,9 @@ radius;`, it matches; the earlier finds (the `do { } while (0)` and `x =
 of x, y in a variable of its own, where the negation goes) found it; only
 the one with both shifts and the negation separate matches.
 
-## Group 1i: `ParticlesDrawStreaks` (68 to 27 off), `ParticlesDrawLines` (31 to 24)
+## Group 1i: `Particles::DrawStreaks` (68 to 27 off), `Particles::DrawLines` (31 to 24)
 
-- `ParticlesDrawStreaks`: the original loads the loop's count (100, `$t8`)
+- `Particles::DrawStreaks`: the original loads the loop's count (100, `$t8`)
   among the prologue's stores, so it's set first: `i = 100;` at the top
   and `for (; i != 0; ...)`, 68 to 43 off and no runs out of place. Then
   a `tools/sweep.py dowhile` find, `GTE_SET_ROT_VA` in a `do { } while
@@ -192,22 +192,22 @@ the one with both shifts and the negation separate matches.
   swapped, the camera's position, the table and the count in other
   registers. Neither the inline below nor the sum's operand order moves
   the shifts here.
-- `ParticlesDrawLines`: the permuter (score 195 to 140) put the Z scale's sum
+- `Particles::DrawLines`: the permuter (score 195 to 140) put the Z scale's sum
   in an inline, `ZSum07(m_14, m_14 << 12)` returning `(a << 11) + b`:
   the two shifts in the original's registers. Other operand orders of the
   inline were 31 again. Left: the matrix address, the vertices' ends and
   the loop's registers; 20 more minutes of the permuter found nothing.
 
-## Wave 8, group 1j: `ParticlesDrawStreaks` (27 to 17)
+## Wave 8, group 1j: `Particles::DrawStreaks` (27 to 17)
 
-The vectors read as `ParticlesDrawLines` reads them (in field order, the
+The vectors read as `Particles::DrawLines` reads them (in field order, the
 `a` shifts in a `do { } while (0)`): 24. Then the permuter's find, the
 ordering table's entry in a local (`u_long *o = ot + z; ADD_PRIM(o,
 p);`): 17. Left: the Z scale's two shifts swapped, the loop counter
 (`$t7` for `$t8`) and the camera's position in other registers.
-`ParticlesDrawLines` took neither (24, 25 with the local).
+`Particles::DrawLines` took neither (24, 25 with the local).
 
-## Wave 9, group 1m: `ParticlesDrawStreaks` (17 to 16)
+## Wave 9, group 1m: `Particles::DrawStreaks` (17 to 16)
 
 `for (; i != 0; e++, i--)`, the pointer's step first, puts the loop's two
 steps in the original's order. The counter (`$t6` for `$t8`) is still
@@ -218,7 +218,7 @@ Declaring the variables in other orders, loading the camera after `i =
 the `m_14` in a local, the lens passed to an inline doing the whole set)
 were all 15 to 21 aligned.
 
-## Wave 9, group 1m: `ParticlesDrawLines` (still 24)
+## Wave 9, group 1m: `Particles::DrawLines` (still 24)
 
 - The rotation's address (`cam + 0x60`, `$v0` in the original) is
   `$a1` here, though nothing else in the block holds `$v0` over its two
@@ -231,14 +231,14 @@ were all 15 to 21 aligned.
 - The table, the length and `len - 5` want the reverse of their order
   here (the table last, `$s2`); `ot` has 4 references to `len - 5`'s 3.
 
-## Group 1p: `ParticlesDraw` (263 to 259 off, 212 to 206 aligned)
+## Group 1p: `Particles::Draw` (263 to 259 off, 212 to 206 aligned)
 
 - Both links as `ADD_PRIM_E` (no `do { } while (0)` around the clamp's
   operands): 206 aligned. Either one alone is worse (216). The
   registers (the particles in `$fp`, the OT, the length and the packet
   in `$t9`, `$t8`, `$t1`) and the hoisted `len - 6` are still open.
 
-## Group 1q: `ParticlesDraw` (still 206 aligned; three leads)
+## Group 1q: `Particles::Draw` (still 206 aligned; three leads)
 
 Tried on top of the parked draft, none kept (each is worse aligned, the
 registers being renamed throughout):
@@ -266,14 +266,14 @@ particle pointer in `$s2` and the counter in `$s3`; here `ps` takes
 never touches. All three changes together are probably right; the
 allocation needs another look from there (`tools/regprio.py`).
 
-## Group 1r: `ParticlesDraw` (206 to 195 aligned, 28 to 11 runs)
+## Group 1r: `Particles::Draw` (206 to 195 aligned, 28 to 11 runs)
 
 The three leads of group 1q together were worse aligned (242: the
 registers renamed throughout) but better in shape (21 opcode runs out of
 place for 28), so the shape was worked first, by an opcode-only diff:
 
 - The camera-relative position as three differences, then three `>>= 5`
-  (as `ParticlesDrawLines`): 19 runs.
+  (as `Particles::DrawLines`): 19 runs.
 - The far colour read before the `lwc2` of the near one, its three
   channels computed into block locals before the three `ctc2`s (the
   original's `sra 12`, `sra 4`, `sll 4`, then the moves): 17.
@@ -297,14 +297,14 @@ definition's pointer `$t9` for `$s2`). A block-local temporary for the
 `MULSHIFT`, `h` built in two steps, `p = q0 + 10` and the half height in
 a new variable or in `scale` were no better.
 
-## Group 1r: `ParticlesDrawStreaks` and `ParticlesDrawLines` (unchanged)
+## Group 1r: `Particles::DrawStreaks` and `Particles::DrawLines` (unchanged)
 
 The links as `ADD_PRIM_E` (with the entry in a local or not), and the
-depth limit in a block-local before the clamp: `ParticlesDrawStreaks` stays at
-15 aligned and `ParticlesDrawLines` at 24 (two runs out of place with
+depth limit in a block-local before the clamp: `Particles::DrawStreaks` stays at
+15 aligned and `Particles::DrawLines` at 24 (two runs out of place with
 `ADD_PRIM_E`).
 
-## Group 1s: `ParticlesDraw` (195 to 172 aligned)
+## Group 1s: `Particles::Draw` (195 to 172 aligned)
 
 The width ramp's `MULSHIFT` into `c` (the far colour's variable, dead by
 then) instead of into `w` (`c = MULSHIFT(...); w = scale * (d->m_a[0] +
@@ -344,9 +344,9 @@ aligned, 314 built. `flag` for both 171 (310 built), `ws`/`flag` 175 (7
 runs), `flag`/`sz` 195. A form whose variables rank below `q0` (1404)
 would be the next step.
 
-## Group 1t: `ParticlesDrawStreaks` and `ParticlesDrawLines` (unchanged)
+## Group 1t: `Particles::DrawStreaks` and `Particles::DrawLines` (unchanged)
 
-- `ParticlesDrawStreaks` (15 aligned): the camera's position read after
+- `Particles::DrawStreaks` (15 aligned): the camera's position read after
   `GTE_SET_TRANS_0()` gives the counter and `cx`/`cy` the original's
   `$t8`, `$t7` and `$t6` (shorter lives put `cx` and `cy` above the
   counter), but the three loads then come after the `ctc2`s (9
@@ -355,12 +355,12 @@ would be the next step.
   `for (; i; ...)`, `i--, e++`, `i > 0`: 15; `i-- != 0` 32; `i = 100` in
   the `for` or just before the loop 22. `tools/sweep.py split` found
   nothing.
-- `ParticlesDrawLines` (24 aligned): the table read first, between the code
+- `Particles::DrawLines` (24 aligned): the table read first, between the code
   and the depth limit, or last: 24 each. In the original the table is
   `$s2` (after the depth limit's `len - 5`, `$s0`) and the depth limit
   `$t9`, so the table ranks below the hoisted `len - 5` there.
 
-## Group 1u: `ParticlesDrawStreaks` (unchanged, 15 aligned)
+## Group 1u: `Particles::DrawStreaks` (unchanged, 15 aligned)
 
 The cross-range techniques since #640, none better: the Z scale's
 quotient and its divisor in one variable (`d = (m_14 << 12) + (m_14 <<
@@ -373,14 +373,14 @@ through `one = 1` (15). The camera's loads can't be scheduled up past
 `GTE_SET_TRANS_0()` (a volatile `asm`), so reading them after it keeps
 them after the `ctc2`s.
 
-## Group 1v: `ParticlesDrawLines` (24 to 22) and `ParticlesDrawStreaks` (16 to 14)
+## Group 1v: `Particles::DrawLines` (24 to 22) and `Particles::DrawStreaks` (16 to 14)
 
 The `cfc2` flag read into a block-local variable of its own (`int flag;
 GTE_CFC2(flag, 31); if (flag) continue;`) instead of `z`, which then
 holds only the `mfc2`'s depth: the flag is the original's `$v0` and the
 depth stays `$v1`, in both functions.
 
-`ParticlesDrawLines` left: the ordering table (`ot`, 4 references over 61
+`Particles::DrawLines` left: the ordering table (`ot`, 4 references over 61
 insns, 1311) is the original's `$s2`, after `len` (`$t9`), `len - 5`'s
 hoisted register (`$s0`) and `ps` (`$s1`, 602), and the count (`$t4`)
 after the loop's `&e->m_prev.vz` giv (`$t3`; 3000 against 2642 here).
@@ -388,13 +388,13 @@ after the loop's `&e->m_prev.vz` giv (`$t3`; 3000 against 2642 here).
 `asm`s keep its load there. `gOt` read in the loop isn't hoisted
 (the stores through `p` may change it): 41 aligned, 126 built.
 
-`ParticlesDrawStreaks` left: the lens and the shifts. `(m_14 << 11) + (m_14 <<
+`Particles::DrawStreaks` left: the lens and the shifts. `(m_14 << 11) + (m_14 <<
 12)` puts the shifts in the original's order but each in the other's
 register, with the lens in `$a1`; reading the lens in a do-while (as
-`ParticlesDrawLines`) gives it `$v0` but moves the rotation matrix's address
+`Particles::DrawLines`) gives it `$v0` but moves the rotation matrix's address
 to `$a1`.
 
-## Group 1w: `ParticlesDrawStreaks` (still 14 off, 13 aligned)
+## Group 1w: `Particles::DrawStreaks` (still 14 off, 13 aligned)
 
 The lens read inside the rotation's `do { } while (0)`, `m_14` in a
 block-local (before or after `k`), and the two shifts as block-locals
@@ -406,21 +406,21 @@ with `<< 12` first: all 13 aligned; with `<< 11` first 18.
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `ParticlesDraw`: 172 to 105 aligned (266 to 269 by position): `do`s
+- `Particles::Draw`: 172 to 105 aligned (266 to 269 by position): `do`s
   around `lens = cam->m_lens`, `len = gOtBuffer->len`, `last = e->m_28`,
   `p[7] = uv2` and `lim = len - 5`; swaps: `spr` before `last = 0`, `fr`
   before `fg`, the sprite's `h` before `w`, the packet's stores
   reordered. The original loads `len` after the OT and packet pointers;
   moving the read there (with or without its `do`) is 117-165 aligned.
-- `ParticlesDrawStreaks`: 14 to 12 (13 to 10 aligned): `cy` read before `cx`.
-- `ParticlesDrawLines` (22): nothing better. Its Z scale's shifts as
+- `Particles::DrawStreaks`: 14 to 12 (13 to 10 aligned): `cy` read before `cx`.
+- `Particles::DrawLines` (22): nothing better. Its Z scale's shifts as
   `lens->m_14 * 0x1800` is 20 by count but a different sequence
   (`sll 1; addu; sll 11`); written as two locals, or the sum in either
   order, 22-29. The rest is global alloc (count/pointer, OT/len).
 
 ## Group 1y: hand edits on the swept source
 
-- `ParticlesDrawStreaks` (10 aligned, unchanged). Two allocation problems left,
+- `Particles::DrawStreaks` (10 aligned, unchanged). Two allocation problems left,
   both understood. The counter (`i`, 7 weighted refs over 86 insns, 1628)
   goes just above `cx`/`cy` (5 over 62-63, 1613 and 1587); the original
   has `cz`, `cy`, `cx`, `i` in `$t5`-`$t8`, so `i` needs 89 insns of life
@@ -435,16 +435,16 @@ stores or loads with no call between them).
   chunk_02d's `CobjetModel::DrawPrim`), `k` or `m_14` read first and a `do`
   around the ZSF don't (11-27).
 
-## Group 1z: `ParticlesDraw` to the right length, `ParticlesDrawStreaks` unchanged
+## Group 1z: `Particles::Draw` to the right length, `Particles::DrawStreaks` unchanged
 
-- `ParticlesDraw`: 269 to 153 by position (105 to 104 aligned), 313
+- `Particles::Draw`: 269 to 153 by position (105 to 104 aligned), 313
   instructions as the original. The extra one was the `do` around `len`'s
   read: it held the load back behind a nop (`lw $v0, gOtBuffer` then
   `nop; lw $t8, 4($v0)`). Dropped, the length is right (117 aligned, `p`
   in `$t2`); with `cx`, the OT and the prim pointer read inside the same
   `do`, the registers come back too. The greedy sweep after it only swaps
   stores (147 by position, 104 aligned), not kept.
-- `ParticlesDrawStreaks` (10 aligned): the camera's position read just before
+- `Particles::DrawStreaks` (10 aligned): the camera's position read just before
   the loop, after `GTE_SET_TRANS_0` and `e` (x, y, z), gives every
   register of the original (7 aligned, the reads after the ctc2s). The
   volatile asm is a barrier for both schedulers, so the reads only come
@@ -454,9 +454,9 @@ stores or loads with no call between them).
   after `ot -= 50`, before `len` or in a `do` give 10-18 aligned; the
   loop's test and step written otherwise don't change `i`'s priority.
 
-## Group 1aa: `ParticlesDrawStreaks` and `ParticlesDraw` unchanged
+## Group 1aa: `Particles::DrawStreaks` and `Particles::Draw` unchanged
 
-- `ParticlesDrawStreaks` (12 off, 10 aligned). The lens's `$a1` is local alloc's
+- `Particles::DrawStreaks` (12 off, 10 aligned). The lens's `$a1` is local alloc's
   widened lives. In sched1's order the lens load comes right after
   `GTE_SET_ROT_VA`, which reads the matrix address in `$v0` (allocated
   first, prio 40000) and clobbers `$v1`/`$a0`, so the lens's widened life
@@ -475,12 +475,12 @@ stores or loads with no call between them).
   camera reads moves its `li` out of the prologue (63 off). `i > 0`, `i--`
   before `e++`, unsigned or short `i`, and `e` set first don't change it.
   The read order alone is 14 off (13 aligned), not kept.
-- `ParticlesDraw` (153 off, 104 aligned): the same ZSF splits and the
+- `Particles::Draw` (153 off, 104 aligned): the same ZSF splits and the
   lens without its `do` are worse (109-129 aligned).
 
-## Group 1ab: `ParticlesDrawLines` (22 to 14 aligned)
+## Group 1ab: `Particles::DrawLines` (22 to 14 aligned)
 
-- `ParticlesDrawLines`: `GTE_SET_ROT_VA` with its last two `ctc2`s as asms of
+- `Particles::DrawLines`: `GTE_SET_ROT_VA` with its last two `ctc2`s as asms of
   their own (`GTE_SET_ROT_VA_LOADS`, local to the chunk) gives the matrix
   address the original's `$v0` (22 to 16): the address dies two insns
   before the lens's load, which local alloc's widened lives then let share
@@ -490,14 +490,14 @@ stores or loads with no call between them).
   variable of its own (`h`), in place of the `ZSum07` inline, gives the
   two shifts' registers (16 to 14). Left: the count, the ordering table,
   `len` and `len - 5` (global alloc's order, as before).
-- `ParticlesDrawStreaks` (10 aligned): the same split is 21 aligned; its lens is
+- `Particles::DrawStreaks` (10 aligned): the same split is 21 aligned; its lens is
   in `$a1` because `k` (5 references over 7 insns) is allocated before it
   in local alloc and takes `$v0`, not because of the address. `k` folded
   in, the lens's `m_14` in a variable, or the quotients in variables don't
   change that (10), and ZSF as single moves is 23.
-- `ParticlesDraw`: the split is 112 aligned (104), not kept.
+- `Particles::Draw`: the split is 112 aligned (104), not kept.
 
-## Group 1ac: `ParticlesDrawLines` (still 14 aligned)
+## Group 1ac: `Particles::DrawLines` (still 14 aligned)
 
 `tools/regprio.py` gives what's left: the count (8 references over 82
 insns) is allocated before the giv for `&e->m_prev.vz` (7 over 53), and
@@ -509,7 +509,7 @@ len - 6`, the count read elsewhere, the loop as `while` with a `goto`,
 its increments swapped and `do`/swap sweeps change nothing (or are
 worse).
 
-## Group 1ad: `ParticlesDrawStreaks` (still 10 aligned)
+## Group 1ad: `Particles::DrawStreaks` (still 10 aligned)
 
 - `cx` read before `cy` puts the camera's three in the original's order
   (`cz`, `cy`, `cx` in `$t5`-`$t7`) but the count (7 refs over 86, 1628)
@@ -520,19 +520,19 @@ worse).
   `FEE4`'s `<< 11` in a variable changes nothing here, and a swap sweep
   finds nothing.
 
-## Group 1af: `ParticlesDrawStreaks` and `ParticlesDrawLines` on the permuter (unchanged)
+## Group 1af: `Particles::DrawStreaks` and `Particles::DrawLines` on the permuter (unchanged)
 
-30 minutes each at `-j1`. `ParticlesDrawStreaks` (base 85): one candidate at 75,
+30 minutes each at `-j1`. `Particles::DrawStreaks` (base 85): one candidate at 75,
 the Z scale's sum as `(m_14 << 11) + (m_14 << 12)` and an `unsigned long`
 cast on `XY`'s mask: 10 to 11 aligned by try_func (the cast alone, or as
-`0xFFFFu`, changes nothing). `ParticlesDrawLines` (base 90): nothing better.
+`0xFFFFu`, changes nothing). `Particles::DrawLines` (base 90): nothing better.
 
-## Group 1aj: assignment sweeps and flags (`ParticlesDrawStreaks`, `ParticlesDrawLines`, unchanged)
+## Group 1aj: assignment sweeps and flags (`Particles::DrawStreaks`, `Particles::DrawLines`, unchanged)
 
 Exhaustive variable-assignment sweeps (`tools/sweep.py edits -j1`, specs
 generated by a script, #734's technique), nothing below the base:
 
-- `ParticlesDrawStreaks` (10 aligned), 1153 variants. The Z scale's `m_1C << 16`
+- `Particles::DrawStreaks` (10 aligned), 1153 variants. The Z scale's `m_1C << 16`
   into `k` or any int variable dead by then (`code`, `len`, `cx`, `cy`,
   `cz`, `n`, `tag`), `m_14` read into its own variable or one of those,
   before or after it (26-35 aligned, `k` as now best). The loop's six
@@ -543,25 +543,25 @@ generated by a script, #734's technique), nothing below the base:
   with `k`'s variable: 10 (the current place and order), 11-13 elsewhere.
   None of these values is the problem: what's left is global alloc's
   order of `cz`, `cy`, `cx` and the counter, and the lens's `$a1`.
-- `ParticlesDrawLines` (14 aligned), 756 variants, the same axes (the `<< 11`
+- `Particles::DrawLines` (14 aligned), 756 variants, the same axes (the `<< 11`
   half kept in its own variable): 14 at best.
 
 Flags: `-fmove-all-movables`, `-fno-gcse`, `-msplit-addresses`,
 `-fno-strength-reduce`, `-fno-expensive-optimizations`,
 `-fno-cse-follow-jumps` change neither; `-fno-rerun-cse-after-loop` and
-`-fno-rerun-loop-opt` are worse (19-48). `ParticlesDraw`: 104 aligned as
+`-fno-rerun-loop-opt` are worse (19-48). `Particles::Draw`: 104 aligned as
 it is, 113 with `-fmove-all-movables`, 163 with `-fno-gcse`. The chunk's
 default flags stay.
 
-## Group 1ak: `ParticlesDrawStreaks` and `ParticlesDrawLines` matched against each other
+## Group 1ak: `Particles::DrawStreaks` and `Particles::DrawLines` matched against each other
 
 The two are twins (0.95 by opcodes, #758), so the two originals were
 diffed against each other first, and then the two builds.
 
 The originals differ only where the C must:
 
-- `ParticlesDrawLines` reads its count (`lw $t4, 0x2580($s1)`, right after the
-  prologue) and tests it before the loop (`beqz`); `ParticlesDrawStreaks` has
+- `Particles::DrawLines` reads its count (`lw $t4, 0x2580($s1)`, right after the
+  prologue) and tests it before the loop (`beqz`); `Particles::DrawStreaks` has
   `li $t8, 100` and no test, a second counter (`n`, `$t4`, stored in
   `m_4B0E`) and the `m_life` test. One saved register fewer in `FEE4`.
 - The loads before the camera: `FCC8` the table, the prims, the
@@ -599,7 +599,7 @@ The joint fix, every change made to both:
 - The table entry as `FCC8` has it (`u_long *o = ot + z`) in `FEE4`: the
   OT has three references instead of four, and falls below `len`,
   `len - 5` and `ps` as in the original (14 to 7 aligned).
-- `GTE_SET_TRANS_0` as three `GTE_CTC2`s (as `ParticlesDraw` already has
+- `GTE_SET_TRANS_0` as three `GTE_CTC2`s (as `Particles::Draw` already has
   it): 2 insns more for both, which `FEE4`'s count needed (0) and `FCC8`'s
   order keeps (its window was 87-95; everything after the asm grows too).
 - `FEE4`'s lens and Z scale in `FCC8` (the `do` around `lens`, the `<<
@@ -608,12 +608,12 @@ The joint fix, every change made to both:
 
 Both match (10 and 14 aligned before). The rotation as C loads into
 locals with `GTE_CTC2`s is 16 and 32 aligned, the loads two to an asm
-(eight asms) 0 and 7; `ParticlesDraw` with the split rotation or `h` is
+(eight asms) 0 and 7; `Particles::Draw` with the split rotation or `h` is
 worse or the same (112, 104).
 
-## Group 1am: `ParticlesDraw` from its twins' shape, and the permuter (unchanged, 104 aligned)
+## Group 1am: `Particles::Draw` from its twins' shape, and the permuter (unchanged, 104 aligned)
 
-The two lines' twins (`ParticlesDrawStreaks`, `ParticlesDrawLines`, matched in group
+The two lines' twins (`Particles::DrawStreaks`, `Particles::DrawLines`, matched in group
 1ak) and this one have the same prologue up to the loop. Ported where the
 three originals agree, by try_func:
 
@@ -637,8 +637,8 @@ iterations, base 3205, best 2680: the first ramp's width through `k`,
 
 ## Group D19
 
-`ParticlesDraw` 104 to 98 aligned (153 to 147 off): the Z scale factors
-written as `ParticlesDrawStreaks` has them (`int h = m_14 << 11;` first),
+`Particles::Draw` 104 to 98 aligned (153 to 147 off): the Z scale factors
+written as `Particles::DrawStreaks` has them (`int h = m_14 << 11;` first),
 which gives the original's `sll 11`, `sll 12`, `addu` order, and the
 lens's `m_14` pinned to `$a0` for the original's registers there (the
 shape alone moves nothing in the count: the two registers swap). The
@@ -655,7 +655,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `ParticlesDraw`: 25 GTE moves and four `MULSHIFT` `sub`s (0x8001FAA0,
+- `Particles::Draw`: 25 GTE moves and four `MULSHIFT` `sub`s (0x8001FAA0,
   0x8001FAE8, 0x8001FB1C, 0x8001FB64). The frame is GCC's: `$ra` in the
   top slot, then `$fp` and `$s7` down to `$s0`, stored in that order
   except for the registers the scheduler moves up to before their first
@@ -717,7 +717,7 @@ chunk_07 is cut in three (`config/langimg.yaml`, re-split):
 
 | Chunk | From | Functions | Flags |
 |---|---|---|---|
-| chunk_07 | 0x8001F7E4 | `ParticlesDraw` to `SkidMarksCull` | unsplit addresses (langimg's) |
+| chunk_07 | 0x8001F7E4 | `Particles::Draw` to `SkidMarksCull` | unsplit addresses (langimg's) |
 | chunk_07b | 0x80020C48 | `SkidMarksDrawSeen` | `-msplit-addresses` |
 | chunk_07c | 0x800210B0 | `RandomFractionsInit`, `PosFromVec_07` | unsplit addresses |
 
@@ -756,7 +756,7 @@ A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_
 
 `SkidMarksDrawSeen`: still 110 aligned, 190 to 170 by position, without the `do` around the FT4's `pk[10] = code`. Its other five `do`s and two pins are still needed.
 
-## Group D36: `ParticlesDraw` (98 aligned, unchanged)
+## Group D36: `Particles::Draw` (98 aligned, unchanged)
 
 Chunk_58's `MapMarkersSort` fixes tried here: the second sprite's `q`
 and its copy `q0` pinned to the original's `$t4`/`$t3` (147 to 180,
@@ -764,7 +764,7 @@ and its copy `q0` pinned to the original's `$t4`/`$t3` (147 to 180,
 the lens's `$a0` pin 104 to 109); `GTE_SWC2` through an `"=m"` operand
 (143) or `GTE_LWC2` through an `"m"` (98).
 
-## Group D43: `ParticlesDraw` (98 aligned, unchanged)
+## Group D43: `Particles::Draw` (98 aligned, unchanged)
 
 - The first ramp's arm in the original's order (`c`, then `w`'s product
   issued, then `h`'s `MULSHIFT`, as the second arm is written): 152, two
@@ -972,7 +972,7 @@ Still parked, 282 instructions. Each step measured on the one before:
   `xy0` unpinned (90 and over). Every pin and `OPAQUE` was removed one at
   a time again: all are still needed (5 to 168).
 
-## Group D54: `ParticlesDraw` (98 aligned, unchanged)
+## Group D54: `Particles::Draw` (98 aligned, unchanged)
 
 Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
 - the sprite's five stores (`p[3]`, `p[5]`, `p[0]`, `p[7]`, `p[9]`) in
@@ -982,7 +982,7 @@ Scripted searches (`tools/try_func.py --aligned`), nothing under 98:
 - the second sprite's five stores in all 120 orders, and the four
   sprite words' loads in all 24 orders with `tp |= d->m_04 << 21` after
   each: 98;
-- the counter's `i = 100` moved (before `ParticlesDrawLines`, after
+- the counter's `i = 100` moved (before `Particles::DrawLines`, after
   `e`, `cam`, `k`, the camera's `vz`, `n`, `last`, or in the `for`),
   with or without the `do` around `p[7]`: 98 to 135;
 - the sprite words set twice (each, or each two, initialised at the
@@ -1039,7 +1039,7 @@ Matched, unparked and its `.s` deleted. It started with local alloc traced on D6
   is longer and its priority drops to 42000). `KEEP_LIVE(lo)` is still
   needed: without it, 4.
 
-## Group D70: `ParticlesDraw` (98 to 89 aligned, 147 to 108 by position)
+## Group D70: `Particles::Draw` (98 to 89 aligned, 147 to 108 by position)
 
 Read from `tools/regprio.py` and the `.greg` dump (`--keep`). The
 original's saved registers are `e` `$s2`, `i` `$s3`, `uv3`/`uv2`/`uv0`
@@ -1083,7 +1083,7 @@ before the loop's pointers where the original stores it after them
 the camera's matrix address in `$a1` (`$v0`), the prologue's
 `gOtBuffer`/`m_F8` load order, and the `MULSHIFT`s' reload registers.
 
-## Group D73: `ParticlesDraw` (89 to 81 aligned, 108 to 95 by position)
+## Group D73: `Particles::Draw` (89 to 81 aligned, 108 to 95 by position)
 
 - The second sprite's corners stored in the original's order (`q0[2]`
   first, then `q0[4]`, `q0[8]`, `q0[6]`): 108 to 105 by position.
@@ -1109,7 +1109,7 @@ its `sra`'s, and `d` skips it), the colour and the ramps' `c`, `w` and
 `h` one register off, the spilled `n`'s store, the prologue's load order
 and the `MULSHIFT`s' reload registers.
 
-## Group D79: `ParticlesDraw` (81 to 59 aligned)
+## Group D79: `Particles::Draw` (81 to 59 aligned)
 
 - `d` took `$a3` because `w` (lower priority, conflicting) prefers `$a2`
   (its `sra`'s) and `c` (higher priority) had already taken `$a2`. A
@@ -1130,7 +1130,7 @@ value in `scale`'s `$t2`, the first arm's last `MULSHIFT`'s registers, `m`'s
 `$v0`, the 0x9000000 constant's register, the spilled `n`'s store and the
 prologue's load order.
 
-## Group D81: `ParticlesDraw` (59 to 45 aligned)
+## Group D81: `Particles::Draw` (59 to 45 aligned)
 
 Still parked, 313 instructions.
 
@@ -1162,7 +1162,7 @@ before the loop's pointers, the heights' `$v1` (ours `$a0`/`$a2`) and the
 product's `mflo` into it, `ws` computed after the scale, the screen
 coordinates' registers (`sxy` `$a3`, `sz` `$a2`) and the colour's mask order.
 
-## Group D81b: `ParticlesDraw` (45 aligned, unchanged)
+## Group D81b: `Particles::Draw` (45 aligned, unchanged)
 
 The first arm's height, from `tools/localalloc_trace.py`: the load
 (`d->m_b[0]`, reg 184, life 4) and the `MULSHIFT`'s result (182, life
@@ -1174,7 +1174,7 @@ the higher priority or the result skipped `$v1`. The `MULSHIFT` in a
 variable before the load (`int t = MULSHIFT(...); h = d->m_b[0] + t;`)
 in the first arm, the second or both: 74-79 (the globals all move).
 
-## Group D84: `ParticlesDraw` (45 aligned, unchanged)
+## Group D84: `Particles::Draw` (45 aligned, unchanged)
 
 Tries on the heights. None kept.
 
@@ -1190,7 +1190,7 @@ Tries on the heights. None kept.
   arm, 197-198 in the first or both (the colour is pinned to `$3` as
   well).
 
-## Group D90: `ParticlesDraw` (45 aligned, unchanged)
+## Group D90: `Particles::Draw` (45 aligned, unchanged)
 
 Tries after chunk_15's variable-reuse lever (#1180) and chunk_64's
 parameter copy (Group D90 there). Nothing kept.
@@ -1225,7 +1225,7 @@ Left as D84: the first arm's `MULSHIFT` result takes `$v1` ahead of the
 height's load, and that keeps `h` off `$v1` in both arms. `sxy`/`sz`
 follow `w`'s pin.
 
-## Group D95: `ParticlesDraw` (45 aligned, unchanged)
+## Group D95: `Particles::Draw` (45 aligned, unchanged)
 
 Notes only. Why the first arm's `MULSHIFT` result takes `$v1`, read from
 local-alloc.c.
@@ -1258,7 +1258,7 @@ local-alloc.c.
 - The `MULSHIFT`'s step and shift read into locals before the height's
   load (the per-arm scale base): the same code (129).
 
-## Group D98: `ParticlesDraw` (45 to 1 aligned)
+## Group D98: `Particles::Draw` (45 to 1 aligned)
 
 Still parked, 313 instructions, 5 off by position: only the spilled `n`'s
 0 is stored in the wrong place. In order:
@@ -1331,7 +1331,7 @@ other place between 178 and 179 was found. Also tried: `n` and `last`
 in one statement, `n` after `spr` or `last` (18-21), and `n = 0` in a
 `do` (66).
 
-## Group D103: `ParticlesDraw` matches
+## Group D103: `Particles::Draw` matches
 
 The last difference, `n = 0`'s spill store, came down to integer live
 lengths (`tools/regprio.py`). With the store after the CTC2s, `n` has 6

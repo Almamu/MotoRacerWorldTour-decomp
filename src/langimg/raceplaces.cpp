@@ -501,7 +501,7 @@ void CModuleMr3::RaceReset() {
       }
     }
     m_gameMenu->m_captionShown = -1;
-    TimerReset(&gTimer);
+    gTimer.Reset();
     m_race->m_timeLimit =
         m_race->m_settings->m_timeLimits[gGameDifficulty] * 1000;
     if (m_race->m_mode & 0x54) {
@@ -658,7 +658,7 @@ void CModuleMr3::RaceReset() {
     } else if (gGameDemo) {
       gGameRaceFinished = 1;
     }
-    ParticlesReset(&gParticles);
+    gParticles.Reset();
     SkidMarksReset(gSkidMarks);
     m_startCount++;
     if (Bike36At(m_race, m_race->m_humanEntries[0])) {

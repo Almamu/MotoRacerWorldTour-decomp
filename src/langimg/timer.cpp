@@ -31,29 +31,29 @@ extern "C" {
 extern Display *gDisplayArr[] asm("gDisplay");
 }
 
-Timer *TimerInit(Timer *o) {
-  o->m_last = 0;
-  o->m_elapsed = 1;
-  o->m_08 = 1;
-  o->m_gameTime = 0;
-  o->m_prevGameTime = 0;
-  o->m_runTime = 0;
-  o->m_0C = 0;
-  o->m_frameMs = 0;
-  o->m_rawMs = 0;
-  o->m_frameRate = 0;
-  o->m_fps = 0;
-  o->m_avgFps = 0;
-  o->m_nowWord &= 0xC0000000;
-  o->m_histPos = 0;
-  o->m_nowWord |= 0x40000000;
-  memset(o->m_hist, 0, sizeof(o->m_hist));
-  o->m_first = 1;
-  o->m_restart = 1;
-  o->m_pause = 0;
-  o->m_paused = 0;
-  o->m_frames = 0;
-  return o;
+Timer *Timer::Init() {
+  m_last = 0;
+  m_elapsed = 1;
+  m_08 = 1;
+  m_gameTime = 0;
+  m_prevGameTime = 0;
+  m_runTime = 0;
+  m_0C = 0;
+  m_frameMs = 0;
+  m_rawMs = 0;
+  m_frameRate = 0;
+  m_fps = 0;
+  m_avgFps = 0;
+  m_nowWord &= 0xC0000000;
+  m_histPos = 0;
+  m_nowWord |= 0x40000000;
+  memset(m_hist, 0, sizeof(m_hist));
+  m_first = 1;
+  m_restart = 1;
+  m_pause = 0;
+  m_paused = 0;
+  m_frames = 0;
+  return this;
 }
 
 void TimerDelete(void *p, int flags) {
@@ -71,128 +71,128 @@ int ClockUpdate(void) {
   return gClockMs[0];
 }
 
-void TimerReset(Timer *o) {
+void Timer::Reset() {
   int i;
 
-  o->m_restart = 1;
-  o->m_prevGameTime = 0;
-  o->m_gameTime = 0;
-  o->m_histPos = 0;
-  o->m_08 = 1;
-  o->m_0C = 0;
+  m_restart = 1;
+  m_prevGameTime = 0;
+  m_gameTime = 0;
+  m_histPos = 0;
+  m_08 = 1;
+  m_0C = 0;
   for (i = 0; i < 4; i++) {
-    o->m_hist[i] = 0x23;
+    m_hist[i] = 0x23;
   }
-  o->m_frames = 0;
+  m_frames = 0;
 }
 
-void TimerStart(Timer *o) {
+void Timer::Start() {
   int e;
   int r;
 
-  o->m_nowWord = (o->m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
-  o->m_last = o->m_now.m_t - 0x23;
-  e = o->m_now.m_t - o->m_last;
+  m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
+  m_last = m_now.m_t - 0x23;
+  e = m_now.m_t - m_last;
   if (e > 0) {
     r = e > 0x7FFFFFFF ? 0x7FFFFFFF : e;
   } else {
     r = 1;
   }
-  o->m_elapsed = r;
-  o->m_runTime = 0;
+  m_elapsed = r;
+  m_runTime = 0;
 }
 
-void TimerUpdate(Timer *o) {
+void Timer::Update() {
   int e;
   int r;
   int i;
   int *q;
 
-  o->m_paused = o->m_pause;
-  if (o->m_togglePause) {
-    TimerTogglePause(o);
-    o->m_togglePause = 0;
+  m_paused = m_pause;
+  if (m_togglePause) {
+    TogglePause();
+    m_togglePause = 0;
   }
-  if (o->m_first) {
-    o->m_nowWord = (o->m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
-    o->m_last = o->m_now.m_t - 0x23;
+  if (m_first) {
+    m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
+    m_last = m_now.m_t - 0x23;
   } else {
-    o->m_last = o->m_now.m_t;
-    o->m_nowWord = (o->m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
+    m_last = m_now.m_t;
+    m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
   }
-  e = o->m_now.m_t - o->m_last;
+  e = m_now.m_t - m_last;
   if (e > 0) {
     r = e > 0x7FFFFFFF ? 0x7FFFFFFF : e;
   } else {
     r = 1;
   }
-  o->m_elapsed = r;
-  if (!o->m_paused) {
-    o->m_runTime += r;
+  m_elapsed = r;
+  if (!m_paused) {
+    m_runTime += r;
   }
-  o->m_frameMs = o->m_elapsed;
-  if (o->m_gameTime && !o->m_first) {
-    o->m_08 = 0;
-    o->m_0C = 0;
+  m_frameMs = m_elapsed;
+  if (m_gameTime && !m_first) {
+    m_08 = 0;
+    m_0C = 0;
   }
-  q = o->m_hist;
-  *(int *)((u8 *)q + (o->m_histPos << 2)) = o->m_elapsed;
-  if (++o->m_histPos >= 4) {
-    o->m_histPos = 0;
+  q = m_hist;
+  *(int *)((u8 *)q + (m_histPos << 2)) = m_elapsed;
+  if (++m_histPos >= 4) {
+    m_histPos = 0;
   }
-  o->m_avgFps = 0;
+  m_avgFps = 0;
   for (i = 0; i < 4; i++) {
-    o->m_avgFps += q[i];
+    m_avgFps += q[i];
   }
-  if (o->m_avgFps) {
-    o->m_avgFps = 0xFA00000 / o->m_avgFps;
+  if (m_avgFps) {
+    m_avgFps = 0xFA00000 / m_avgFps;
   } else {
-    o->m_avgFps = 999;
+    m_avgFps = 999;
   }
-  o->m_first = 0;
-  o->m_fps = 0x3E80000 / o->m_elapsed;
+  m_first = 0;
+  m_fps = 0x3E80000 / m_elapsed;
 }
 
 /* The frame's time: its length (20 to 66, or n), and the running total. */
-void TimerEndFrame(Timer *o, int n) {
-  if (!o->m_paused) {
-    o->m_frames++;
-    if (o->m_restart) {
-      o->m_frameMs = 0x23;
-      o->m_rawMs = 0x23;
+void Timer::EndFrame(int n) {
+  if (!m_paused) {
+    m_frames++;
+    if (m_restart) {
+      m_frameMs = 0x23;
+      m_rawMs = 0x23;
     } else {
-      o->m_frameMs = o->m_elapsed;
-      o->m_rawMs = o->m_now.m_t - o->m_last;
+      m_frameMs = m_elapsed;
+      m_rawMs = m_now.m_t - m_last;
     }
     if (n >= 0) {
-      o->m_frameMs = n;
-      o->m_rawMs = n;
+      m_frameMs = n;
+      m_rawMs = n;
     }
-    if (o->m_frameMs > 0x42) {
-      o->m_frameMs = 0x42;
+    if (m_frameMs > 0x42) {
+      m_frameMs = 0x42;
     }
-    if (o->m_frameMs < 0x14) {
-      o->m_frameMs = 0x14;
+    if (m_frameMs < 0x14) {
+      m_frameMs = 0x14;
     }
-    o->m_frameRate = 0x3E8000 / o->m_frameMs;
+    m_frameRate = 0x3E8000 / m_frameMs;
   } else {
-    o->m_frameMs = 0;
-    o->m_rawMs = 0;
-    o->m_frameRate = 0;
+    m_frameMs = 0;
+    m_rawMs = 0;
+    m_frameRate = 0;
   }
-  if (o->m_restart) {
-    o->m_prevGameTime = 0;
-    o->m_gameTime = 0;
-    o->m_restart = 0;
+  if (m_restart) {
+    m_prevGameTime = 0;
+    m_gameTime = 0;
+    m_restart = 0;
   } else {
-    o->m_prevGameTime = o->m_gameTime;
-    o->m_gameTime += o->m_frameMs;
+    m_prevGameTime = m_gameTime;
+    m_gameTime += m_frameMs;
   }
-  o->m_08 = 1;
-  o->m_0C = 1;
+  m_08 = 1;
+  m_0C = 1;
 }
 
-void TimerTogglePause(Timer *o) { o->m_pause = !o->m_paused; }
+void Timer::TogglePause() { m_pause = !m_paused; }
 
 /* Milliseconds as minutes, seconds and hundredths; 0 for -1. */
 int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
@@ -223,7 +223,7 @@ void TimerRelease(void) {
 
 void TimerAcquire(void) {
   if (++gTimerRefs[0] == 1) {
-    TimerInit(&gTimer);
+    gTimer.Init();
   }
 }
 

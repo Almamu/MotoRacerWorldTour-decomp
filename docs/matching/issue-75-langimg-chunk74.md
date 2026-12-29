@@ -57,11 +57,11 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 | `FrameEndHook` | matches | empty |
 | `SdfRelocate` | matches | words relocated by a base |
 | `SdfLoad` | matches | a module loaded and linked: its exports, relocations, imports by name, entry points |
-| `TimerInit`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
+| `Timer::Init`, `TimerDelete` | match | the timer object's constructor and deleting destructor |
 | `ClockUpdate` | matches | a counter advanced by `m_150 * 64 / 1000` of the game object, and returned |
-| `TimerReset`, `TimerStart` | match | the timer's reset and start |
-| `TimerUpdate` | matches | the timer each frame |
-| `TimerEndFrame`, `TimerTogglePause` | match | the frame's length, a pause flag |
+| `Timer::Reset`, `Timer::Start` | match | the timer's reset and start |
+| `Timer::Update` | matches | the timer each frame |
+| `Timer::EndFrame`, `Timer::TogglePause` | match | the frame's length, a pause flag |
 | `TimeSplit` | matches | milliseconds as minutes, seconds, hundredths |
 | `TimerRelease`, `TimerAcquire` | match | the global timer's reference count |
 | `printf` | matches | an empty function taking `...` |
@@ -89,7 +89,7 @@ instructions GCC doesn't emit (`neg`, `add`, `addi`) or handles `$sp` and
 
 ## Inline helpers and small symbols
 
-- `TimerUpdate` (the timer each frame) matches: the four frames' lengths
+- `Timer::Update` (the timer each frame) matches: the four frames' lengths
   summed by index (`o->m_24 += q[i]`) instead of a walking pointer, which
   gave the original's two registers, and the frame's slot stored through
   its byte offset (`*(int *)((u8 *)q + (o->m_38 << 2))`), which adds the

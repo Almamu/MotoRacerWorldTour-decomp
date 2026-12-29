@@ -40,7 +40,7 @@ executables `OK` counts.
 | `tools/try_func.py NAME [FILE] [-D NON_MATCHING] [-v] [--gcc V] [--cflags F]` | Compiles one source with the Makefile's own command for its chunk and compares one function with its `.s`, word by word (relocated fields masked). `--cflags` go last, so `-O1` wins over the Makefile's `-O2`. No linking, so it works while the chunk doesn't match. Its last line counts the differing instructions and the "opcode runs out of place": 0 runs out of place means only registers or immediates differ. `--aligned` adds the count with the two lists aligned (difflib, branch offsets ignored), which a build one instruction longer or shorter doesn't throw off. `--fields` lists the field offsets the two access a different number of times (chunk_15's `CobjetMotoHumain::PoseParts` reloads `m_B8` where its C kept it; chunk_17's `CobjetMotoHumain::UpdateObject` reads `b->m_64` where its C went through a pointer to it). |
 | `tools/diff_func.py NAME` | The same comparison on the linked build against the original. Only meaningful once everything before the function has its original size. |
 | `tools/permuter_setup.py NAME BASE.c DIR` | A [decomp-permuter](https://github.com/simonlindholm/decomp-permuter) directory with the chunk's compile command (with `mulshift.h` included first: `MULSHIFT` is declared to the permuter with `PERM_PRETEND`, workflow.md step 5). |
-| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `CobjetMotoHumain::Reset` from 18 off to matching with two swaps, chunk_04's `CollFacePushOut` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `CobjetMotoHumain::PoseParts` from 231 to 68 and chunk_17's `CobjetMotoHumain::UpdateObject` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `Race::EntryLapProgress` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `HudFeed::Draw` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `CobjetMotoHumain::LeanStep` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `CobjetMotoHumain::Turn` from 446 to 268 aligned, chunk_18's `CrashBody::Move` from 374 to 259 and chunk_29's `TrackRecordsDraw` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `Cockpit::Draw`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `MotoAi::PickLane` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `CrashBody::Move` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`CModuleMr3::SoundsUpdate`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `ParticlesDraw` from 172 to 105 aligned (five `do`s) and chunk_13's `CobjetMotoHumain::GroundContacts` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `ParticlesStep`, so its parked caller keeps an `__asm__` alias. |
+| `tools/sweep.py MODE NAME [FILE] [--keep DIR]` | Small rewrites of one function, each compiled and compared, best first: adjacent statements swapped (`swap`), one wrapped in `do { } while (0)` (`dowhile`), `x = a op b` split at the operator C applies last (`split`: `x = y - 1 - w` becomes `x = y - 1; x -= w`), callees' return types flipped (`ret`), or a spec's edits (`edits --spec`). Run greedily (keep the best, sweep again) it took wave 4's parked functions a long way: chunk_09's `CobjetMotoHumain::Reset` from 18 off to matching with two swaps, chunk_04's `CollFacePushOut` from 123 to 25; group 2i's greedy pass on chunks 15-29, chunk_15's `CobjetMotoHumain::PoseParts` from 231 to 68 and chunk_17's `CobjetMotoHumain::UpdateObject` from 101 to 46, one `do { } while (0)` doing most of each; group 3l's on chunks 30-44, chunk_31's `Race::EntryLapProgress` from 58 to 25 (two `do`s; three edits by hand then matched it, and the `do`s were no longer needed) and chunk_44's `HudFeed::Draw` from 23 to 4 (a `do` around the last bump). Rerun it after each hand edit: what it finds changes with the code around it, and drop the `do`s and splits it kept before when a hand edit fixes something real: chunk_15's `CobjetMotoHumain::LeanStep` had a wrong field in its parked C (`m_490` where the original divides `m_29C`); with that fixed, its three `do`s and a split from earlier sweeps were in the way (73 off with them, 3 without), and it matched. `tools/sweep.py greedy NAME --keep DIR` runs the greedy loop itself (dowhile, swap, split and ret in turn, keeping the best of each, until a round finds nothing); read each kept rewrite against the asm before keeping the result. Score the sweep by an aligned count (difflib over the two instruction lists) as well as by position: group 2j's pass so ranked took chunk_16's `CobjetMotoHumain::Turn` from 446 to 268 aligned, chunk_18's `CrashBody::Move` from 374 to 259 and chunk_29's `TrackRecordsDraw` from 104 to 58, several of them more off by position (an instruction more or less shifts the rest). Ranked by position it kept, for chunk_17's `Cockpit::Draw`, variants that were worse aligned. Group 3l's aligned pass on chunks 30-44 took chunk_43's `MotoAi::PickLane` from 33 to 17 aligned with one split (`bits &= 0x3F;` on a line of its own; still 63 by position), and hand edits then took it to 6. Its best swaps also moved a store across a call reading it (twice) and a call writing a local above the copy reading it: check each against the original's order. Run `ret` as well: it took chunk_18's `CrashBody::Move` from 259 to 217 aligned (`VecShlTo` called through a `void` alias). A swap only moves code, and its dependency check is textual (two statements naming the same variable aren't swapped, but a store through a pointer and a read of a global are): check it means the same. Calls that take the same local's address aren't caught either: chunk_35's best swap (`CModuleMr3::SoundsUpdate`, 152 to 105) called `VecLength(&w)` before the `VecSubTo(&w, ...)` that sets `w`, the original's calls in the other order, so it was dropped. Group 1x's pass on chunks 02-14 took chunk_07's `Particles::Draw` from 172 to 105 aligned (five `do`s) and chunk_13's `CobjetMotoHumain::GroundContacts` from 78 to 42 (its two vector helpers declared `void`). A `ret` win is better as the file's prototype when no call in the file uses the result, but rebuild: chunk_06's `VecMulFix32` as `void` for the whole file changed the matched `Particles::Step`, so its parked caller keeps an `__asm__` alias. |
 | `tools/regprio.py NAME [FILE] [-D NON_MATCHING] [--local] [--keep DIR]` | Which pseudo got which register, and why: global alloc's order with each pseudo's weighted references, live length, priority and variable name (`--local`: also each block's local pseudos). For two registers swapped ("Register allocation" below). |
 | `tools/localalloc_trace.py NAME [FILE] [-D NON_MATCHING] [--gcc V]` | Local alloc's decisions, read from the compiler itself under gdb (from PATH, or `nix shell nixpkgs#gdb`): each quantity in the order taken, its first pseudo, weighted references, life and the widened range it was tried for, and the register it got ("Register allocation", "Watching local alloc decide"). |
 | `m2c` | A first draft from the `.s` file. |
@@ -649,7 +649,7 @@ flag stopped helping once `WorldViewAddSector`'s C was revised; dropped (Group
 instruction short. A flag found on old C is a guess about that C. The same sweep over chunk_02d
 to chunk_14's twenty parked functions (group 1r, nineteen switches, one
 compile at a time, a few minutes) moved none by more than four aligned
-instructions, except chunk_07's `ParticlesDraw` under `-fno-gcse` (195
+instructions, except chunk_07's `Particles::Draw` under `-fno-gcse` (195
 to 171 aligned, with more opcode runs out of place, so not a lead); what
 is left there is source, not flags.
 
@@ -1053,7 +1053,7 @@ with their sizes took `CModuleMenu::Start` from 2 to 7, chunk_24's
 `gGameEntryOrder[5]` took `CModuleGameMenu::FillResultPages` from 101 to 103, and
 chunk_17's `D_800CC2A8[]` (split in the original) took `Cockpit::Draw` from
 22 to 25. Only one address form differs where a declaration can fix it:
-chunk_06's `ParticlesEmit` builds `gParticleDefs` (896 bytes) as one `la`
+chunk_06's `Particles::Emit` builds `gParticleDefs` (896 bytes) as one `la`
 in the original, where ours splits it. Declared small through an asm label
 (`extern int gParticleDefsSmall __asm__("gParticleDefs");`, read as
 `((ParticleDef *)&gParticleDefsSmall)[kind]` at all three uses) it goes
@@ -1264,7 +1264,7 @@ the top block took the original's place.
   a constant, a symbol or a pointer-flagged register), so a store through
   that pointer may alias any field load and the loads stay below it. When
   the original loads the field first, the source read it first: chunk_06's
-  `ParticlesEmit` (group D94), `u16 m02 = d->m_02;` (and `q.vx`, in the
+  `Particles::Emit` (group D94), `u16 m02 = d->m_02;` (and `q.vx`, in the
   original's order) before `p->m_def = d;`. The stores then follow the
   loads, and `p` (set once) is raised to just above its first store, as
   the original's `addiu`.
@@ -1276,7 +1276,7 @@ the top block took the original's place.
   field load written after a global's store depends on it (the dump shows
   `insn_list` to the store), and written before it it is free of it. When
   the original's load sits between the stores, or far from them, read it
-  before them. chunk_06's `ParticlesEmit` (group D102): `k = ps->m_next;`
+  before them. chunk_06's `Particles::Emit` (group D102): `k = ps->m_next;`
   before the spread's three `gRandomFractionNext++`, where read after the
   first value it was tied to that store, which raised `k * 96`'s priority
   above the store it must follow in sched1; sched2 then put the `lh`
@@ -1284,7 +1284,7 @@ the top block took the original's place.
 - **A sum kept above a load by setting its variable twice.** A set-once
   pseudo live after its insn is a birth (`7f000001`), which sched1 sinks to
   just above its use; written after a timer's load in the source, the sum
-  of ParticlesEmit's slot address went below the load, its operand's
+  of Particles::Emit's slot address went below the load, its operand's
   `$v0` overlapped the load's value, and the load took another register.
   `p = (Particle *)(k * 96 + (int)ps); ... p = (Particle *)((u8 *)p +
   0x2584);` (one variable, set twice) keeps the sum's own priority, and
@@ -1300,7 +1300,7 @@ the top block took the original's place.
   among the first stores, read it through a struct alias: `struct Box48
   { int m_00; }; extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");`, then
   `now = gTimerGameTimeBox.m_00;`. In a struct, it may alias the stores and
-  stays above them. chunk_48's `TrafficCarStart` (14 off to matching; no
+  stays above them. chunk_48's `TrafficCar::Start` (14 off to matching; no
   place of the plain read in the source moved it).
 - **A last store's place moves the whole function's registers.**
   chunk_51's `Camera::SetView` ends by storing a pointer to one of its
@@ -1664,7 +1664,7 @@ hazard`). Group 3u's readings:
   in-place add on a pointer kept in a saved register (`p = (Particle
   *)((u8 *)p + 0x2584);` written after a call) is free to rise above
   the call, where the original's sits after it. A `DELAY_SLOT_BARRIER()`
-  between the call and the add keeps it below (chunk_06's `ParticlesEmit`,
+  between the call and the add keeps it below (chunk_06's `Particles::Emit`,
   group D62: the add then lands right after the call; the original's
   comes after two loads, and the build is worse elsewhere, so not kept).
   Written as a fresh pointer (`it = pb + 0x2584`) the add stays below the
@@ -1673,7 +1673,7 @@ hazard`). Group 3u's readings:
 - **An invariant address set first in an inner loop's body is hoisted to
   that loop's entry, after its test.** Set before the loop (at the outer
   loop's top), `pp = &pos` was CSE'd with the function's earlier `&pos`
-  and set once at the top. chunk_06's `ParticlesEmit` (group D64): the
+  and set once at the top. chunk_06's `Particles::Emit` (group D64): the
   original spills its `&pos` right after the inner loop's `beqz` (`addiu
   $t5, $sp, 0x10` in the slot, `sw $t5, 0x90($sp)`). `Vector3 *pp =
   &pos;` as the inner loop body's first statement gives that, and the pos
@@ -2679,13 +2679,13 @@ register to 1 (often in a branch's delay slot) and then tests it
 (`beqz`), the value came from an inline that returns 1 on both paths:
 `if (o->m_78 == 3) { o->m_04++; return 1; } return 1;`, with the caller
 breaking out when it returns 0. With a single `return 1` after the `if`,
-the test folds away (chunk_48's `TrafficCarUpdate`).
+the test folds away (chunk_48's `TrafficCar::Update`).
 
 **A jump table's targets follow the cases' order.** GCC lays out a
 `switch`'s cases in the order they're written, so when the original's
 jump table points to the code for case 8 before the code for cases 2 to
 4, write case 8 first. The same goes for a compare chain's arms
-(chunk_48's `TrafficCarUpdate`).
+(chunk_48's `TrafficCar::Update`).
 
 **Two by-value struct arguments in one expression get two slots.** A
 struct passed by value is copied to a stack temporary, and that slot is
@@ -2696,7 +2696,7 @@ copies the same struct to two places (chunk_46's `TrackSectionWalk`: a
 position at 0x18 and 0x28), the calls are in one expression.
 
 **A conditional expression where an `if` keeps values in registers.**
-chunk_48's `TrafficCarUpdate` reads a time, adds `now` unless it's -1, and
+chunk_48's `TrafficCar::Update` reads a time, adds `now` unless it's -1, and
 stores it. Then it reads the object's kind again for the next table
 lookup. Written `if (t != -1) t = now + t; o->m_48 = t;`, GCC kept the
 kind from before the store. As `o->m_48 = t != -1 ? now + t : t;` it
@@ -2708,7 +2708,7 @@ wrap a distance by the track's length came out with the length in one
 register and its copies missing, whether through a local or an inline's
 parameter. Reading `tr->m_2C` in each loop's statement gave the
 original's two copies, and with them every register of the function
-after the loops (chunk_48's `TrafficCarUpdate`, 491 off to 129).
+after the loops (chunk_48's `TrafficCar::Update`, 491 off to 129).
 
 **An index where the original's pointer starts after the loop's test.**
 When the original sets up a table's pointer after the loop's entry
@@ -3575,7 +3575,7 @@ shows what was rolled.
   the search, reorg still puts it in the test's delay slot (from the
   branch's target), as in the original.
 - **A clamp whose copy is in the branch's delay slot.** chunk_06's
-  `ParticlesEmit` has `slti $v1, $v0, 0x1000; bnez $v1; move $v1, $v0`
+  `Particles::Emit` has `slti $v1, $v0, 0x1000; bnez $v1; move $v1, $v0`
   (in the slot), then `li $v1, 0x1000`. The slt result and the clamped
   value share a register, so the copy was the branch target's insn and
   reorg took it into the slot. That needs `if (a >= 0x1000) c = 0x1000;
@@ -3682,7 +3682,7 @@ shows what was rolled.
 - **Half of a busy variable's uses moved to a dead one.** When every
   register after some point is one along from the original's, look for
   a high-priority variable that takes a register early (`regprio.py`'s
-  list, first rows) and split its uses: chunk_07's `ParticlesDraw`
+  list, first rows) and split its uses: chunk_07's `Particles::Draw`
   computed the width as `w = MULSHIFT(...); w = scale * (d->m_a[0] + w)
   >> 15;` (14 references, ahead of `d`). With the `MULSHIFT` into the
   far colour's `c`, dead by then, `w` drops to 6, `d` gets the
@@ -3823,7 +3823,7 @@ shows what was rolled.
   still in its table. Add the constant to the base variable itself and
   copy it after: `pa += 0x2584; p = (Particle *)pa;`. The old value is
   gone, so CSE can't fold, and the copy, set after the call and not
-  crossing one, isn't raised above it. chunk_06's `ParticlesEmit`
+  crossing one, isn't raised above it. chunk_06's `Particles::Emit`
   (group D81, 16 to 10 aligned). A dead reassignment of the base
   (`pa = 0;`) stops the fold as well but loses its base for alias
   analysis: loads of the stack no longer pass the stores.
@@ -3985,7 +3985,7 @@ shows what was rolled.
   apart; as an `int v` stored to the field and compared as `(short)v`,
   the code is the same and GCC cross-jumps it (25 to 11 off).
 - **The position summed in locals, then stored.** chunk_06's
-  `ParticlesStep` adds the speed into locals (`x += vx; y += vy; z +=
+  `Particles::Step` adds the speed into locals (`x += vx; y += vy; z +=
   vz;`), then stores the three, and changes the speed in its local before
   its store (`vy -= g >> 12; p->m_vel.vy = vy;`); written as
   `p->m_pos.vx += vx` the loads and stores interleaved.
@@ -5236,9 +5236,9 @@ offset after one point is off, check the locals' sizes before the
 register allocation.
 
 **A pointer argument of an asm macro in a local.** chunk_07's
-`ParticlesDrawStreaks` went from 24 to 17 off with the ordering table's entry
+`Particles::DrawStreaks` went from 24 to 17 off with the ordering table's entry
 in a block-local (`u_long *o = ot + z; ADD_PRIM(o, p);`) rather than
-`ADD_PRIM(ot + z, p)` (a permuter find); `ParticlesDrawLines`, its twin,
+`ADD_PRIM(ot + z, p)` (a permuter find); `Particles::DrawLines`, its twin,
 didn't take it.
 
 **Inlines with pointer and int parameters for vector copies.** chunk_09's
@@ -5270,7 +5270,7 @@ calls after a direction but computes it at the direction's own calls.
 `pd = &d` at the loop's top is hoisted (`-fmove-all-movables`). It also
 gives `pd` two short lives instead of one long one, so its priority
 beats the loop counter's for the first saved register (66 off to 41).
-chunk_48's `TrafficCarUpdate` is the same mix in a matrix product: `MATRIX
+chunk_48's `TrafficCar::Update` is the same mix in a matrix product: `MATRIX
 *pr = &r;` passed to the product, with `&m` written at each call, gives
 the original's `&r` in a register and `&m` computed at each call.
 
@@ -5629,7 +5629,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   `lbu` (the sign doesn't reach the low bits); the original's `lb` then
   `andi 7` is the byte read into an `int` local first (`int s = g[4]; ...
   t[s & 7]`; chunk_38's `CModuleMr3::RaceEntryStep`).
-- **Masks that store twice.** chunk_74's `TimerInit` clears a word's
+- **Masks that store twice.** chunk_74's `Timer::Init` clears a word's
   low 30 bits and then sets bit 30, storing after each: `w &= 0xC0000000;
   ...; w |= 0x40000000;` (GCC 2.x keeps the dead first store). The same
   two writes as bitfields became one constant store.
@@ -6500,7 +6500,7 @@ register (24 to 7 aligned).
 continue; ... GTE_MFC2(z, 7);` puts the flag in the depth's register;
 the original reads the flag into `$v0` and the depth into `$v1`. A
 block-local `int flag;` for the `cfc2` gives that (chunk_07's
-`ParticlesDrawLines` and `ParticlesDrawStreaks`, 2 instructions each).
+`Particles::DrawLines` and `Particles::DrawStreaks`, 2 instructions each).
 
 **A loop counter's start set before the loop.** When a counter outranks
 a pointer that the original allocates first, and the original sets the
@@ -6569,7 +6569,7 @@ GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 12) + h);` (chunk_58's `MapMarkersSort`, from chunk_52's `Display::DrawArea`;
 written as one sum of two shifts or products GCC folds it back). chunk_04's
 `CollFacePushOut` got a sum's `$v0` the same way: `int gy = g->m_y >> 8;
-out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `ParticlesDraw`
+out->vy = (y << 5) + gy;` (11 to 6 aligned). chunk_07's `Particles::Draw`
 was one instruction long (269 by position) with a `do` around `len =
 gOtBuffer->len;`, which held the load back behind a nop; the next three
 reads (`cx`, the OT, the prim pointer) inside the same `do` gave the
@@ -6718,7 +6718,7 @@ glyph pointer too, also gave the load the original's `$a2`).
 A pointer argument that the original indexes with the base first
 (`addu $v0, $s4, $s0`) and reads at a constant past that sum (`lw
 0x8($a1)` with `$a1 = st + i * 4`) is a pointer to a struct of arrays: chunk_44's
-`RumbleUpdate` keeps two counters per player as `struct { int
+`Rumble::Update` keeps two counters per player as `struct { int
 m_00[2]; int m_08[2]; } *st`, read `st->m_00[i]` and `st->m_08[i]`;
 as `int *st` with `st[i]` and `st[2 + i]`, GCC added the index first
 and folded the 8 into each access (66 to 49 aligned, then matched).
@@ -6801,7 +6801,7 @@ further down, and it takes the register the quotient wants
 The same count works the other way for a constant stored several times:
 grouped, its stores make a short life and a high priority; spread among
 other stores, the same references over a longer life rank it below a
-value it was taking the register from. chunk_48's `TrafficCarReset` sets an
+value it was taking the register from. chunk_48's `TrafficCar::Reset` sets an
 identity matrix: with the three `0x1000`s first the constant took `$v1`
 from 0xCDCDCDCD; set row by row (the diagonal, then that row's zeros) it
 ranked below and both got the original's registers (16 off to matching).
@@ -6911,7 +6911,7 @@ CSE folds the offset-0 store back onto `this`. Before reaching for
 `volatile`, try a store to another field between the two: flow's dead
 store check forgets the first once any other memory is written, and the
 scheduler then puts the two side by side again. chunk_06's
-`ParticlesEmit` stores each ramp's step twice (the difference, then the
+`Particles::Emit` stores each ramp's step twice (the difference, then the
 difference divided) with the ramp's shift between them: written `step =
 a; shift = 16; step = (a << 16) / m;` all four pairs stay, as the
 original's (`--fields` showed the three written `shift; step; step` with
@@ -6960,10 +6960,10 @@ any loop. There the extra references only push the matrix's pointer up
 the order (`AnimDrawKind1` 10 to 132, `AnimDrawKind0` to 256). Their
 `GTE_LWC2`/`GTE_SWC2` read or write one word, so `"m"` adds no
 references (unchanged, or worse with `"=m"`: 59 to 311). chunk_07's
-`ParticlesDraw`: `GTE_SET_ROT_VA` 98 to 106. chunk_04's
+`Particles::Draw`: `GTE_SET_ROT_VA` 98 to 106. chunk_04's
 `CollFaceInsideLocal` (5): unchanged. chunk_64's `PoseBlend4` has no
 GTE macro reading memory. chunk_18's `CrashBody::Move`/`CrashBody::Contact`,
-chunk_43's `MotoAi::Ground`, chunk_06's `ParticlesEmit`, chunk_16's
+chunk_43's `MotoAi::Ground`, chunk_06's `Particles::Emit`, chunk_16's
 `CobjetMotoHumain::Turn` and chunk_30's `Mr3CameraFollow` have no GTE code at all (no
 `cop2` instruction in their `.s`).
 
@@ -7003,13 +7003,13 @@ in each other's registers) matched with the light matrix's five as
 `GTE_CTC2`s, after which the zeroing order and a load order that the one
 asm had made worse could follow the original (6 aligned to 0). An asm
 with its operand in a register a later value wants can be split too:
-chunk_07's `ParticlesDrawLines` has `GTE_SET_ROT_VA` (hard `$v1`/`$a0`, the
+chunk_07's `Particles::DrawLines` has `GTE_SET_ROT_VA` (hard `$v1`/`$a0`, the
 matrix address an input) right before the lens's load, and only with
 its last two `ctc2`s as asms of their own (no inputs, so the address
 dies two insns before the load) did the address get the original's
 `$v0` (22 to 16 aligned; one split off wasn't enough). Check with
 `tools/regprio.py --local` that it's a neighbour: chunk_07's
-`ParticlesDrawStreaks` lost the same `$v0` to a value of higher priority in
+`Particles::DrawStreaks` lost the same `$v0` to a value of higher priority in
 local alloc, and the split made it worse. Splitting also lengthens, in
 RTL insns, the life of every value set before the asm and used after it,
 which lowers its global priority: both of chunk_07's twins matched with
@@ -7139,8 +7139,8 @@ carries with the low words they are computed from) matched the same way
 in two rounds of a few hundred variants each: each carry in the *other*
 low word's variable (`l2 = s < l;`, then `l = tl < s;`), the third low
 word fresh. Don't fix a value to the variable its operands are in.
-Where it doesn't reach: chunk_07's `ParticlesDrawStreaks` (1153 variants),
-`ParticlesDrawLines` (756), chunk_05's `TrackLinePos` (201) and
+Where it doesn't reach: chunk_07's `Particles::DrawStreaks` (1153 variants),
+`Particles::DrawLines` (756), chunk_05's `TrackLinePos` (201) and
 `TrackPlaceBike` (300) found nothing (group 1aj). What's left in them is
 global alloc's order among values live through the whole loop (the
 camera's position and the counter) or a spill, and no assignment of the
@@ -7603,7 +7603,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   and lives, and local alloc ranks them by both: each pair took the
   other's registers. Block locals for the second pair (`int c2 = ...;
   int s2 = ...;` around its call) give each use its own priority.
-  chunk_48's `TrafficCarUpdate` (group D49): its last 13 aligned to a match.
+  chunk_48's `TrafficCar::Update` (group D49): its last 13 aligned to a match.
 - **Every saved register one below the original's: reload took the
   first.** When each of ours is the original's next one down (our `$s0`
   its `$s1`, ...) and the original's `$s0` only ever holds reloads, reload
@@ -7660,7 +7660,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   and its + 2) that hold `$s0` and `$s1` in the original, no rewrite of
   the table's reads lifts their priority past it; `register long *t
   asm("$18");` on the busy one gives the others the original's order.
-  chunk_48's `TrafficCarUpdate` (group D49, 24 to 13 aligned): the pin is on
+  chunk_48's `TrafficCar::Update` (group D49, 24 to 13 aligned): the pin is on
   `m.t` inside the inline that sets it, and it replaced the `OPAQUE`
   that had kept the copy from being folded into the frame address.
 - **A parameter reused as a later variable.** When a saved register
@@ -7767,11 +7767,11 @@ insn), the `sll` is first, as the original's. Either alone was worse
   h asm("$3")`): the asm's outputs then skip it. A block-local for an
   asm input in that arm (`int a2 = age - d->m_mid;`) makes local alloc
   give the input a register of its own, and an earlyclobber output
-  skips that one too. chunk_07's `ParticlesDraw` (group D98, 45 to 39
+  skips that one too. chunk_07's `Particles::Draw` (group D98, 45 to 39
   aligned with both).
 - **Reuse a pinned variable where the original's register says so.**
   Once a variable is pinned, values the original keeps in its register
-  later can be written into it: `ParticlesDraw`'s product and half width
+  later can be written into it: `Particles::Draw`'s product and half width
   into the pinned height (`h = scale * h; scale = h >> 15; h = w >> 1;`),
   the screen position into the ramp width `w`, the depth into the OT
   depth's variable (set twice, so global). Each write to a hard register
@@ -7952,7 +7952,7 @@ compiled with the chunks' own cc1plus flags:
   stay where it is (its store's place) and the priority is off by a
   hair, `DELAY_SLOT_BARRIER()` (match.h's empty `__asm__ volatile("")`,
   no code) where the value is live adds one RTL insn to its life.
-  chunk_07's `ParticlesDraw` (group D103): the spilled `n`'s `n = 0`
+  chunk_07's `Particles::Draw` (group D103): the spilled `n`'s `n = 0`
   after the CTC2s (the original's store) gave it 153 insns, priority
   `2*6/153` above `i`'s `2*7/180`; `i = 100` after the `if` (179, reorg
   still puts it in the branch's delay slot) and one barrier after the
@@ -8586,7 +8586,7 @@ two (or two merged into one).
   and `CLOBBER_REG("$4")` after `b = a - 20` gives `w` the original's
   `$a0` (group D75). Where a barrier in that pseudo's life would reorder its
   block, pin it (and the higher-priority value that took the register
-  first) to the original's register instead: chunk_07's `ParticlesDraw`
+  first) to the original's register instead: chunk_07's `Particles::Draw`
   pinned the ramps' `c` and `w` (which prefers `$a2`) to `$a3`, and `d`
   took the original's `$a2` (81 to 66 aligned; `CLOBBER_REG("$6")` in
   `w`'s life 183-197, group D79).
@@ -8728,7 +8728,7 @@ two (or two merged into one).
   to the count, it took `n`'s `$t2`. The integer sum with the index first
   also gives the original's `addu` operand order.
 - **A pin that changes the frame.** Pinning a value to a saved register
-  (`register MATRIX *pr asm("$19")`) in chunk_48's `TrafficCarUpdate`, whose
+  (`register MATRIX *pr asm("$19")`) in chunk_48's `TrafficCar::Update`, whose
   differences were only which saved register held which address, took it
   from 26 to 153-167 aligned, 7 to 11 instructions longer: the allocation
   around it changes wholesale. Pins work best on temporaries.
@@ -9152,7 +9152,7 @@ two (or two merged into one).
   option changes this (2.7.2 to 2.95.2, GCSE, CSE options, `-O1`,
   `-fno-omit-frame-pointer`). In a loop the merged pseudo is also an
   invariant, which loop hoists into a saved register for the whole loop:
-  chunk_06's `ParticlesEmit` (group D50) had its two sums' `&q` in `$s7`,
+  chunk_06's `Particles::Emit` (group D50) had its two sums' `&q` in `$s7`,
   where the original has the constant 16 there and the distance in `$fp`.
   The first sum through an inline with its own `q` gave the original's
   three (96 to 75 aligned with the ramps' fixes). chunk_18's
@@ -9617,7 +9617,7 @@ two (or two merged into one).
   b->vx` took other registers. chunk_44's `HudItem::Place` the same with
   two coordinates (`a += oa; c += ob; o->m_34 = a; o->m_36 = c;`): with the
   sums in the stores even the function's first loads swapped registers.
-- **Chained assignments for a reset.** chunk_48's `TrafficCarReset` zeroes
+- **Chained assignments for a reset.** chunk_48's `TrafficCar::Reset` zeroes
   a vector and an identity matrix's off-diagonal terms last field first:
   `v->vx = v->vy = v->vz = 0;` and `m->m[0][1] = m->m[0][2] = m->t[0] =
   0;` per row, in inline functions taking pointers (the first store at
@@ -9667,7 +9667,7 @@ two (or two merged into one).
   pushed. Three operands of 0 (`GTE_SET_TRANS(0, 0, 0)`, or a local 0)
   take three spill registers, two of them pushed and never used; one
   operand used three times (`GTE_SET_TRANS_0()`) takes one. That gave
-  chunk_07's `ParticlesDrawLines` and `ParticlesDrawStreaks` their length. The
+  chunk_07's `Particles::DrawLines` and `Particles::DrawStreaks` their length. The
   spill registers also explain an argument copied away at the start for
   no reason (chunk_04's `CollFaceHeight` copies `$a1`: it's the reload
   register for `GTE_SET_IR`'s 0). `-dg` (`gccdump.greg`) lists them
@@ -9675,7 +9675,7 @@ two (or two merged into one).
 - **Six differences, then six shifts.** The original's vertices relative
   to the camera subtract all six coordinates, then shift all six: six
   locals assigned the differences, then `x >>= 5` each
-  (`ParticlesDrawLines`). `(e->x - cx) >> 5` per local gives sub/shift pairs.
+  (`Particles::DrawLines`). `(e->x - cx) >> 5` per local gives sub/shift pairs.
 - **A loop entered at its test, with a block before it.** chunk_04's
   `CollFacePushOut` lays out its "first try" block before the loop body and
   jumps into the loop's test from the top: `goto test; first: ...; goto
@@ -10159,7 +10159,7 @@ what still differs, and its `INCLUDE_ASM` under `#else`. Its `.s` stays.
 - **A macro whose header isn't included.** `MULSHIFT` without
   `mulshift.h` compiles as a call to an undeclared function, with a
   warning `tools/try_func.py` doesn't show: chunk_07's first draft of
-  `ParticlesDraw` was 328 off that way, 263 with the header. Grep
+  `Particles::Draw` was 328 off that way, 263 with the header. Grep
   `make NON_MATCHING=1 build`'s output for "implicit declaration".
 - **A chunk that doesn't compile.** `tools/try_func.py` once reported
   matches for a file with errors: the compile pipeline's status was the
@@ -10328,10 +10328,10 @@ Group 1ai ran both rankings for the 15 parked functions of chunks 02a to
 chunk_03's `CobjetScreenPosition` against chunk_02d's `CobjetModel::DrawPrim` (0.68),
 whose shape it already took (group 1ac). chunk_08's `Motor::Torque`
 scores 0.68 against chunk_68's dot products, but only for the `MULSHIFT`
-blocks they share. chunk_07's `ParticlesDrawStreaks` and `ParticlesDrawLines` are
+blocks they share. chunk_07's `Particles::DrawStreaks` and `Particles::DrawLines` are
 twins (0.95), both parked. The far ones score under 0.5 against
-everything: `TrackSeek` 0.46, `ParticlesEmit` 0.36, `ParticlesDraw`
-0.48 (against the parked `ParticlesDrawStreaks`), `CollFaceInsideLocal` 0.43,
+everything: `TrackSeek` 0.46, `Particles::Emit` 0.36, `Particles::Draw`
+0.48 (against the parked `Particles::DrawStreaks`), `CollFaceInsideLocal` 0.43,
 `CobjetMotoHumain::GroundContacts` 0.28. On the C side the best is `CobjetMotoHumain::GroundContacts` against
 the matched chunk_14 `CobjetMotoHumain::Landing` (0.32, 40 features shared: the same
 vector helpers and fields), but what `CobjetMotoHumain::GroundContacts` still has wrong is
@@ -10357,8 +10357,8 @@ compared. Diff the two originals instruction by instruction (registers
 renamed in your head): where they're the same, the C is the same, so make
 the two C bodies the same there, taking from each the part its build
 already gets right. Then look for what is wrong at the same spot in both
-builds: one cause, and a fix must move both. chunk_07's `ParticlesDrawStreaks`
-(10 aligned) and `ParticlesDrawLines` (14) had, after 1000+ variant sweeps and
+builds: one cause, and a fix must move both. chunk_07's `Particles::DrawStreaks`
+(10 aligned) and `Particles::DrawLines` (14) had, after 1000+ variant sweeps and
 permuter runs each, their loop counters too high in global alloc's order.
 `tools/regprio.py` gave the window each counter's live length had to land
 in (empty `__asm__ volatile("")`s as a probe: N more RTL insns before the
@@ -10384,7 +10384,7 @@ same class-table idiom), or the far side is off only by registers chosen
 globally (chunk_55's `FontDrawKerned`, chunk_50's `CanimMoveCurve`), the twin
 has nothing to lend. Nor does a fix that moved the twins' globally
 allocated registers when the third function's are wrong for another
-reason: chunk_07's `ParticlesDraw` shares the two twins' prologue, but
+reason: chunk_07's `Particles::Draw` shares the two twins' prologue, but
 `GTE_SET_ROT_VA_SPLIT` took it from 104 to 112 aligned (group 1am), as
 its differences are in its own loop.
 

@@ -61,9 +61,20 @@ struct Particles {
   Particle m_items[100];
   short m_next;  // 0x4B04: the slot the next one goes in
   short m_4B06;  // no use as a field (only its place in the struct)
-  int m_streaks; // 0x4B08: drawn as streaks (ParticlesDrawStreaks) too
+  int m_streaks; // 0x4B08: drawn as streaks (Particles::DrawStreaks) too
   short m_live;  // 0x4B0C
   short m_drawn; // 0x4B0E: how many were drawn
+
+  void Reset(); // none live, no lines queued
+  // Particles of a kind along a segment: a step apart, as many a step as the
+  // strength gives, spread around it and moving at a velocity
+  void Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel, int strength);
+  void Step(); // moved, slowed, aged and faded
+  // Drawn through the camera: as sprites, as streaks from their last position
+  // (LINE_F2), and the lines queued for the frame (emptied)
+  void Draw();
+  void DrawStreaks();
+  void DrawLines();
 };
 
 extern Particles gParticles;
@@ -74,18 +85,6 @@ extern int gRandomFractionsRefs;
 extern short gRandomFractions[256];
 extern u16 gRandomFractionNext;
 void RandomFractionsInit(void);
-
-void ParticlesReset(Particles *p); // none live, no lines queued
-// Particles of a kind along a segment: a step apart, as many a step as the
-// strength gives, spread around it and moving at a velocity
-void ParticlesEmit(Particles *ps, int kind, Vector3 *to, Vector3 *from,
-                   Vector3 *vel, int strength);
-void ParticlesStep(Particles *p); // moved, slowed, aged and faded
-// Drawn through the camera: as sprites, as streaks from their last position
-// (LINE_F2), and the lines queued for the frame (emptied)
-void ParticlesDraw(Particles *ps);
-void ParticlesDrawStreaks(Particles *ps);
-void ParticlesDrawLines(Particles *ps);
 }
 
 #endif

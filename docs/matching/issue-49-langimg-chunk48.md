@@ -12,13 +12,13 @@ at 4):
   `TrackPointsAround`, still asm);
 - a group set up: its bikes in the race listed, its objects reset
   (`TrafficReset`); an object reset to its defaults, 0xCD filled, its
-  matrix the identity (`TrafficCarReset`); its four entries' flags cleared
-  (bits 1 and 2, `TrafficCarHide`); an object placed from its kind's tables
-  (`TrafficCarSpawn`, then `TrafficCarStart`, still asm); a group's objects
+  matrix the identity (`TrafficCar::Reset`); its four entries' flags cleared
+  (bits 1 and 2, `TrafficCar::Hide`); an object placed from its kind's tables
+  (`TrafficCar::Spawn`, then `TrafficCar::Start`, still asm); a group's objects
   spawned with the seed (`TrafficSpawn`: `seed * 214013 + 2531011`,
   xored with the definition's value at 0x10C);
 - an object's values at 0x74 and 0x78 set and the time stored at 0x48
-  (`TrafficCarBrake`).
+  (`TrafficCar::Brake`).
 
 One file, `src/langimg/chunk_48.cpp`, 0x8007142C-0x8007345C.
 
@@ -43,30 +43,30 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
   permuter's find).
 - **A shared counter.** The same function's second loop counts with the
   variable the third loop uses (one saved register for both).
-- **Tables indexed by bytes** (chunk_37's case): `TrafficCarSpawn` reads
+- **Tables indexed by bytes** (chunk_37's case): `TrafficCar::Spawn` reads
   three tables with the index shifted before the table's `lui`:
   `*(int *)((u8 *)&D + (i << 2))`, the tables declared `extern int`.
 - **A field read before two stores.** The same function reads the
   definition's value at 0x1F8 before storing two of the object's fields
   (`base = t->m_1F8;`), which put its stack arguments' loads where the
   original has them (the permuter's find).
-- **Chained assignments store the last first.** `TrafficCarReset` zeroes a
+- **Chained assignments store the last first.** `TrafficCar::Reset` zeroes a
   vector with `v->vx = v->vy = v->vz = 0` and each matrix row with
   `m[r][a] = m[r][b] = t[r] = 0` through inline functions taking
   pointers, as the original's stores (`vz` first, through the vector's
   address).
 - **Parked.**
-  - `TrafficCarReset` (an object reset): registers only; the 0xCDCDCDCD,
+  - `TrafficCar::Reset` (an object reset): registers only; the 0xCDCDCDCD,
     0x1000 and `memset` arguments in other registers (25 off).
   - `TrafficSpawn` (a group's objects spawned): two pointers in
     swapped saved registers (57 off then, 9 after the seventh wave).
 - **Still asm.** `TrackWalkTo` (143 instructions), `TrackWalkToNext`
-  (189), `TrackPointsAround` (148), `TrafficCarUpdate` (654), `TrafficCarStart`
+  (189), `TrackPointsAround` (148), `TrafficCar::Update` (654), `TrafficCar::Start`
   (177) and `TrafficUpdate` (198), not tried.
 - **`TrafficUpdate` (fifth pass)** matched as written, with the bikes'
   definition test written `d->m_10C <= gTrafficLaneSpeed` (the original keeps 1
   when the definition's value isn't above the global).
-- **`TrafficCarStart` (fifth pass), parked.** The original loads the frame's
+- **`TrafficCar::Start` (fifth pass), parked.** The original loads the frame's
   time first and walks the points' tables with the row's byte offset added
   to the point's; GCC loads the time late and folds the offsets otherwise
   (63 off; the tables as `[k][11]` arrays came out worse).
@@ -80,12 +80,12 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 | `TrackWalkToNext` | matches | the nearest point in the sections ahead or behind (group D28c: `r` and `ends` declared after the first call) |
 | `TrackFindPointBehind` | matches | a point found along the sections |
 | `TrackPointsAround` | matches | the planes through two sections (wave 5) |
-| `TrafficCarReset` | matches | an object reset (group 4, wave 4n: the identity row by row) |
-| `TrafficCarUpdate` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
-| `TrafficCarSpawn` | matches | an object placed from its kind's tables |
-| `TrafficCarStart` | matches | an object's run timed (group 4v: the time read as a struct's field) |
-| `TrafficCarHide` | matches | an object's four entries' flags cleared |
-| `TrafficCarBrake` | matches | an object's values and the time |
+| `TrafficCar::Reset` | matches | an object reset (group 4, wave 4n: the identity row by row) |
+| `TrafficCar::Update` | matches | an object each frame: its run timed, flags, speed, place and matrix (group D49: `m.t` pinned to `$s2`, the first sine negated in place, the second rotation's sine and cosine locals of their own) |
+| `TrafficCar::Spawn` | matches | an object placed from its kind's tables |
+| `TrafficCar::Start` | matches | an object's run timed (group 4v: the time read as a struct's field) |
+| `TrafficCar::Hide` | matches | an object's four entries' flags cleared |
+| `TrafficCar::Brake` | matches | an object's values and the time |
 | `TrafficReset` | matches | a group set up |
 | `TrafficUpdate` | matches | a group each frame |
 | `TrafficSpawn` | matches | a group's objects spawned |
@@ -133,12 +133,12 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
     themselves, `gTrackAroundNormal1` and `gTrackAroundNormal2`, are the planes' normals.
     They are declared as small `int`s so that each address is one `la`.
     Split, the second guard's `bnez` delay slot took the `lui`.
-    `-mno-split-addresses` does that too, but it breaks `TrafficCarSpawn`
-    and worsens `TrafficCarStart` and `TrafficSpawn`.
+    `-mno-split-addresses` does that too, but it breaks `TrafficCar::Spawn`
+    and worsens `TrafficCar::Start` and `TrafficSpawn`.
 
 ## Seventh wave, group 4
 
-- **`TrafficCarUpdate`** (an object each frame) written and parked, 530 off
+- **`TrafficCar::Update`** (an object each frame) written and parked, 530 off
   with only 11 instructions out of place. It steps the object's run along
   its kind's points to the frame's time, sets its flags' visibility and
   colour (by the kind of the track point it is on), eases its speed toward
@@ -146,7 +146,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
   toward, while it turns) and builds its matrix from the direction, tilted
   by the turn with two rotations. What brought it close:
   - The callees' real types first. `TrackSeek`'s fifth argument is a
-    direction vector (the parked `TrafficCarStart` passes a `MATRIX`); the
+    direction vector (the parked `TrafficCar::Start` passes a `MATRIX`); the
     vectors are 16 bytes (`Vec4_48`: the frame is 0xF0 only with the pad);
     `Flag48`'s word at 0x34 is a `MATRIX *` (its translation at 0x14) and
     0x48 its colour; the object's 0xAC a pointer to a track point.
@@ -176,7 +176,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 
 ## Seventh wave, group 4, second pass
 
-`TrafficCarUpdate` went from 530 off to 90. Only registers are left, in the
+`TrafficCar::Update` went from 530 off to 90. Only registers are left, in the
 rotations at the end. What helped:
 - **The wrap loops written out, reading the length each time.** Both
   loops read `tr->m_2C` themselves (`while (half < dd) dd -= tr->m_2C;`)
@@ -228,7 +228,7 @@ left. What helped:
   run found the idea (the expression written in place of `kk` in the call);
   the byte form came from a sweep of the ways to write it.
 
-`TrafficCarStart` (63 off) in the same wave: the points' loop written
+`TrafficCar::Start` (63 off) in the same wave: the points' loop written
 with the next point read after the difference and stored before the time
 (`int nx = NEXT(j); t[i] = d * 1000 / span; i = j; j = nx;`, the tables by
 bytes, `(j << 2) + row`) comes closer in shape (45 aligned differences to
@@ -240,14 +240,14 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4g
 
-- `TrafficCarReset` from 25 to 16 off: the `m_34` store before `IdentMat48`
+- `TrafficCar::Reset` from 25 to 16 off: the `m_34` store before `IdentMat48`
   (`tools/sweep.py swap`). The rest is local alloc in its one block: the
   original has 0xCDCDCDCD in `$v1` and 0x1000 in `$a1` (then memset's
   0xCD), ours 0xCDCDCDCD in `$a2` and 0x1000 in `$v1`.
 
 ## Group 4, wave 4g, second batch
 
-- `TrafficCarUpdate` from 90 to 77 off. `tools/regprio.py` showed the racers
+- `TrafficCar::Update` from 90 to 77 off. `tools/regprio.py` showed the racers
   loop's `i` as one long value (9 references over 43 insns) because the
   run's reset also read its next point into `i`; the original has that
   read in `$a1` and the loop's counter after the loop's pointers. The
@@ -255,7 +255,7 @@ so the scheduler or register allocation moves it, not the source.
   the rotations at the end (the original keeps `&m.t` and `&o->m_14.t`
   in saved registers and uses nine of them; writing `&m` at both calls
   in place of `pm` makes it 4 instructions short).
-- `TrafficCarStart` from 63 to 49 off: the tables' offsets as the point's
+- `TrafficCar::Start` from 63 to 49 off: the tables' offsets as the point's
   `i << 2` plus the row's `(k * 11) << 2` (the original's addu order),
   and the times addressed in bytes from `t` (`*(int *)((u8 *)t + (i <<
   2))`; the original adds `t` first). Left: the frame's time loaded first
@@ -264,7 +264,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4n
 
-- `TrafficCarReset` matches (from 16 off). The identity set row by row
+- `TrafficCar::Reset` matches (from 16 off). The identity set row by row
   (`m[0][0] = 0x1000; m[0][1] = m[0][2] = t[0] = 0; m[1][1] = 0x1000;
   ...`) where the inline had the three `0x1000`s first: the 0x1000 then
   has its references spread over the stores, which lowers its local-alloc
@@ -272,14 +272,14 @@ so the scheduler or register allocation moves it, not the source.
   the 0x1000 `$a1` (memset's 0xCD after it). With that, the `m_34` store
   goes back after the matrix, the original's place (wave 4g had moved it
   before for 25 to 16).
-- `TrafficCarStart` (49 off): the frame's time read anywhere among the
+- `TrafficCar::Start` (49 off): the frame's time read anywhere among the
   first statements compiles the same (its load still after the stack
   arguments'); a greedy sweep found only a swap of the first two stores
   (47 off, no better aligned). Not kept.
 
 ## Group 4, wave 4o
 
-- `TrafficCarUpdate` from 77 off (643 instructions for 642, 27 aligned) to
+- `TrafficCar::Update` from 77 off (643 instructions for 642, 27 aligned) to
   29 (642, 26 aligned). The rotations' `&r` goes through a local, `MATRIX
   *pr = &r;`, passed to both `MulRot48`s with `&m` (the turns `RotY48(&r,
   ...)`, `RotZ48(&r, ...)` still take `&r`). The original then gets `&m`
@@ -297,7 +297,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
-- `TrafficCarUpdate` (26 aligned): `m.t` through a pointer local set after
+- `TrafficCar::Update` (26 aligned): `m.t` through a pointer local set after
   the first `VecRotateGte`, as the original's `$s2` (`long *mt = m.t;`),
   only goes through without `MulRot48`. Both versions tried compile to
   651 instructions (200 aligned) with an 8-byte larger frame, and the
@@ -328,7 +328,7 @@ so the scheduler or register allocation moves it, not the source.
   (35), a copy of `x` passed to the call (24), nor `-fmove-all-movables`
   (18 aligned but 172 off). `int step = -1;` at its declaration is 91
   off for 120 but 25 aligned.
-- `TrafficCarUpdate` (26 aligned): the original computes `r.t` at each use
+- `TrafficCar::Update` (26 aligned): the original computes `r.t` at each use
   and sets `m.t`'s register after the first product's
   `VecRotateGte(r.t, m.t)` (that call takes both fresh). `m.t` passed to
   the inline (24 aligned, 36 off), the translation calls through an
@@ -341,7 +341,7 @@ so the scheduler or register allocation moves it, not the source.
 - `-fmove-all-movables` on the whole chunk changes no matched function
   (the objects compared function by function), and takes
   `TrackWalkToNext` from 24 to 18 aligned (172 off by position, the two
-  dead loads still missing); `TrafficCarUpdate` and `TrafficCarStart` don't
+  dead loads still missing); `TrafficCar::Update` and `TrafficCar::Start` don't
   move. With the flag, `Clear48(c, x, -1)` with its unused parameters (or
   read as the -1s), `x` and -1 copied into block locals, and `step = -1;`
   set before the init loop leave it at 18: the original's dead `lw $t2,
@@ -349,7 +349,7 @@ so the scheduler or register allocation moves it, not the source.
   invariants (the walk passes `x` and tests `!= -1`), but every loop's
   preheader in ours is after the switch. Not kept, as it's worse by
   position.
-- `TrafficCarStart` (22 aligned), a lead from chunk_49's `TrafficIsClear`:
+- `TrafficCar::Start` (22 aligned), a lead from chunk_49's `TrafficIsClear`:
   the original's walk has three copies in its preheader (`addu $t5, $t3`
   for `t`, `addu $t6, $a1` for `&gTrafficScriptNext`, `$t2` for the row's
   offset) and the next index loaded into `$v1` and copied to `$t0` at the
@@ -363,7 +363,7 @@ so the scheduler or register allocation moves it, not the source.
   branch's delay slot (22 aligned, 131 by position). Not kept. The head
   (the frame's time loaded first, before the stack arguments) is as
   before.
-- `TrafficCarUpdate` (26 aligned): `MulRot48` split into two one-call-pair
+- `TrafficCar::Update` (26 aligned): `MulRot48` split into two one-call-pair
   inlines with `m.t` set between them (#639's `Mul41`/`Add41` shape:
   `Mul48(&o->m_14, &r, &m); mt = m.t; Add48(mt, &o->m_14);`, `mt` set
   once or before each, `&r` or `pr`, the copy in the second inline or
@@ -372,7 +372,7 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4v
 
-- **`TrafficCarStart` matches** (22 aligned before). Three changes:
+- **`TrafficCar::Start` matches** (22 aligned before). Three changes:
   - the walk is an `if (j != i) { do { ... } while (j != jj); }` with
     `jj = j;` at the top (the original's copy `addu $t0, $v1` there), the
     next index read before the time's store and `i = jj;` after it: the
@@ -403,12 +403,12 @@ so the scheduler or register allocation moves it, not the source.
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `TrackWalkToNext` (24 aligned) and `TrafficCarUpdate` (26): nothing better.
+- `TrackWalkToNext` (24 aligned) and `TrafficCar::Update` (26): nothing better.
 
 ## Group 3ai: -fmove-all-movables
 
 A flag re-sweep: with `-fmove-all-movables` (most of chunks 15 to 56 have
-it) `TrackWalkToNext` goes from 24 to 18 aligned and `TrafficCarUpdate` stays at
+it) `TrackWalkToNext` goes from 24 to 18 aligned and `TrafficCar::Update` stays at
 26; compiled with it, every matched function's words stay the same (and
 `make` still matches), so the chunk now builds with it. `TrackWalkToNext`'s
 init loop written in the function rather than through `Clear48` is worse
@@ -416,7 +416,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D5
 
-- `TrafficCarUpdate` (26 aligned, unchanged): a 60-minute `-j4` permuter run
+- `TrafficCar::Update` (26 aligned, unchanged): a 60-minute `-j4` permuter run
   (base score 720, best 680): `RotZ48`'s sine passed straight from the
   table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
   `tools/try_func.py`.
@@ -439,7 +439,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 ## Group D5c
 
-- `TrafficCarUpdate` (26 aligned, unchanged). In the two rotations the
+- `TrafficCar::Update` (26 aligned, unchanged). In the two rotations the
   original computes `r.t` (`sp+0x94`) at each use, and `m.t` (`sp+0xB4`)
   bare for the first `VecRotateGte`. It only keeps `m.t` in `$s2` from the
   first `VecAdd` on. By "Stack addresses kept or recomputed" that is
@@ -465,7 +465,7 @@ found.
 
 ## Group D13
 
-`TrafficCarUpdate` (26 aligned, unchanged). Read off the dumps, an address
+`TrafficCar::Update` (26 aligned, unchanged). Read off the dumps, an address
 argument stays a fresh `addiu` when the call is given a frame address
 directly (an inline's parameter given `&m` takes it as a constant
 equivalence, so `m->t` is `sp + 0xB4` again at each use), and is kept in
@@ -482,7 +482,7 @@ needed.
 
 ## Group D20
 
-`TrafficCarUpdate` (26 aligned, unchanged). Its differences are which saved
+`TrafficCar::Update` (26 aligned, unchanged). Its differences are which saved
 register holds which address (`&r`, `&gSinCosTable[0][1]`, 0x1000,
 `m.t`, `o->m_14.t`). Pinning `pr` to `$s3`, or `m.t` and `o->t` to `$s2`
 and `$s4` inside `MulRot48`: 153 to 167 aligned, 7 to 11 instructions
@@ -490,7 +490,7 @@ longer. Pins on saved registers change the allocation wholesale.
 
 ## Group D23b
 
-`TrafficCarUpdate` stays at 26 aligned. The rotations' addresses: the
+`TrafficCar::Update` stays at 26 aligned. The rotations' addresses: the
 original keeps `&r` (`$s3`) and `&m.t` (`$s2`, from the first `VecAdd`
 on) and builds `r.t` and `&m` at each call; ours keeps `&r` and `r.t`
 (the inline's `r->t` off `pr` is one pseudo for both products) and
@@ -524,7 +524,7 @@ down and runs before the first call (34, 38).
 
 ## Group D23c
 
-`TrafficCarUpdate` stays at 26 aligned. Tried: the two products written out
+`TrafficCar::Update` stays at 26 aligned. Tried: the two products written out
 in the caller with a `Vector3 *mt = (Vector3 *)m.t;` set after the first
 rotation (as the original's `$s2` from the first `VecAdd` on), with and
 without `OPAQUE(mt)` (chunk_48 doesn't include `match.h`; added for the
@@ -536,7 +536,7 @@ given up in the same change, which no shape so far does.
 
 ## Group D23d
 
-`TrafficCarUpdate` stays at 26 aligned. `tools/regprio.py --local` shows
+`TrafficCar::Update` stays at 26 aligned. `tools/regprio.py --local` shows
 the rotations' pointers are locals of one block that cross calls (block
 102, not global alloc). Ours, highest priority first:
 
@@ -575,7 +575,7 @@ so is the -1 in `$v1`. So they are the sets of two movables hoisted out
 of the walk whose uses went, presumably left by reload (a pseudo
 with no register whose uses become the stack slot it's equivalent to);
 the next try is the register pressure in the walk, not the shape.
-`TrafficCarUpdate` not tried.
+`TrafficCar::Update` not tried.
 
 
 ## Group D28b
@@ -626,17 +626,17 @@ still go above the call in sched1 (stored to their slots before the
 after the copy, and sched2 then puts `r`'s 1 after the `addu`. Declared
 in the other order (`ends` first) the two stores swap (6 aligned).
 
-`TrafficCarUpdate` (26 aligned) not tried this pass: its differences are
+`TrafficCar::Update` (26 aligned) not tried this pass: its differences are
 the block-local saved registers' priorities (group D23d), which the
 luid finding above doesn't reach.
 
 ## Group D38
 
-`TrafficCarUpdate` (26 aligned) read again, not tried this pass.
+`TrafficCar::Update` (26 aligned) read again, not tried this pass.
 
 ## Group D42 (tries, nothing kept)
 
-`TrafficCarUpdate` stays at 26 aligned. The original's rotations read again:
+`TrafficCar::Update` stays at 26 aligned. The original's rotations read again:
 `b` is in `$s2` until the first table index (`andi $v0, $s2, 0xFFF`),
 and `m.t`'s `addiu $s2, $sp, 0xB4` comes right after the first
 `VecRotateGte` (whose two arguments are computed fresh), so `m.t` takes
@@ -654,7 +654,7 @@ a pin doesn't change that.
 
 ## Group D46
 
-`TrafficCarUpdate` from 26 to 24 aligned (29 to 24 off), the original's shape in the rotations. Why `m.t` couldn't have a pseudo
+`TrafficCar::Update` from 26 to 24 aligned (29 to 24 off), the original's shape in the rotations. Why `m.t` couldn't have a pseudo
 without growing the frame: ours keeps `r.t` (`$sp + 0x94`) in a saved
 register, as GCSE's expression for `pr->t` (the same `pr` in both
 products); the original computes `r.t` fresh at both rotations. A
@@ -683,7 +683,7 @@ rotation's reads swapped too, 27; an `OPAQUE(mt)` at the call as well,
 
 ## Group D49
 
-`TrafficCarUpdate` matches (24 aligned to 0), in three steps:
+`TrafficCar::Update` matches (24 aligned to 0), in three steps:
 
 - **`m.t` pinned to the original's `$s2`** (`register long *t asm("$18");`
   in `MulRot48a`, its `OPAQUE` dropped): 24 to 13. `tools/regprio.py
