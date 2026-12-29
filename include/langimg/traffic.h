@@ -47,7 +47,7 @@ struct TrafficCar {
   Cobjet *m_brakeLight; // 0x90
   int m_maxX, m_maxY,
       m_maxZ; // 0x94: its box, the largest x, y and z (z: its length ahead;
-              // ints, not a Vector3's longs, for TrafficCollide's code)
+              // ints, not a Vector3's longs, for Traffic::Collide's code)
   int m_minX, m_minY, m_minZ; // 0xA0: and the smallest
   CollPos m_coll;             // 0xAC: where it is on the collision surface
 
@@ -84,32 +84,31 @@ struct Traffic {
   int m_reachBehind;      // 0x48
   int m_nearest;          // 0x4C: the nearest a car moves aside from
   int m_spawnAt;          // 0x50: where the last spawn was, from its racer
+
+  // The pool: set up at the race's start (its racers, its cars cleared), each
+  // frame (a pattern spawned near a racer at random, the cars moved, those out
+  // of reach freed), a pattern spawned near t if there's room (behind it with
+  // side), a free car at random, how many are free
+  void Reset(Race *r);
+  void Update(Track *t);
+  int Spawn(int pattern, MotoBase *t, Track *tr, int side);
+  TrafficCar *FreeCar(Traffic *rng); // rng: the pool again, for its seed
+  int FreeCount(int unused);
+  // The racers and the cars: the AI's bike steered around the cars ahead, a
+  // bike pushed by the cars it runs into (and told to brake, 0x490, for one
+  // ahead), the pattern's stretch along the track, whether a stretch is clear
+  // (of the cars but skip, and with racers of the racers), the car ahead moving
+  // aside, the car nearest ahead, the cars close ahead braking (4 or more of
+  // them: 1)
+  void Avoid(MotoBase *w, Track *t);
+  void Collide(RaceEntry *w);
+  void PatternSpan(int pattern, int *lo, int *hi);
+  int IsClear(int lo, int hi, Track *t, int m, int racers, TrafficCar *skip,
+              int skipWave, int lane);
+  void MakeWay(RaceEntry *w, Track *t);
+  TrafficCar *NearestAhead(int *best, RaceEntry *w, Track *t);
+  int BrakeBehind(RaceEntry *w, Track *t);
 };
-
-// The pool: set up at the race's start (its racers, its cars cleared), each
-// frame (a pattern spawned near a racer at random, the cars moved, those out of
-// reach freed), a pattern spawned near t if there's room (behind it with side),
-// a free car at random, how many are free
-void TrafficReset(Traffic *g, Race *r);
-void TrafficUpdate(Traffic *g, Track *t);
-int TrafficSpawn(Traffic *g, int pattern, MotoBase *t, Track *tr, int side);
-TrafficCar *TrafficFreeCar(Traffic *g,
-                           Traffic *rng); // rng: the pool again, for its seed
-int TrafficFreeCount(Traffic *g, int unused);
-
-// The racers and the cars: the AI's bike steered around the cars ahead, a bike
-// pushed by the cars it runs into (and told to brake, 0x490, for one ahead),
-// the pattern's stretch along the track, whether a stretch is clear (of the
-// cars but skip, and with racers of the racers), the car ahead moving aside,
-// the car nearest ahead, the cars close ahead braking (4 or more of them: 1)
-void TrafficAvoid(Traffic *g, MotoBase *w, Track *t);
-void TrafficCollide(Traffic *g, RaceEntry *w);
-void TrafficPatternSpan(Traffic *g, int pattern, int *lo, int *hi);
-int TrafficIsClear(Traffic *g, int lo, int hi, Track *t, int m, int racers,
-                   TrafficCar *skip, int skipWave, int lane);
-void TrafficMakeWay(Traffic *g, RaceEntry *w, Track *t);
-TrafficCar *TrafficNearestAhead(Traffic *g, int *best, RaceEntry *w, Track *t);
-int TrafficBrakeBehind(Traffic *g, RaceEntry *w, Track *t);
 }
 
 #endif

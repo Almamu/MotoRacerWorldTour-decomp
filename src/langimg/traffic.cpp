@@ -893,17 +893,17 @@ static inline RaceEntry *TrafficResetEntry(Race *r, int k) {
   return b;
 }
 
-void TrafficReset(Traffic *g, Race *r) {
-  if (g->m_enabled) {
+void Traffic::Reset(Race *r) {
+  if (m_enabled) {
     int n, i, k;
     RaceEntry *b, *first;
 
-    g->m_seed = 0x12345678;
+    m_seed = 0x12345678;
     n = 0;
-    g->m_dt = 0;
-    g->m_08 = 1;
+    m_dt = 0;
+    m_08 = 1;
     first = r->m_entries;
-    g->m_pattern = 6;
+    m_pattern = 6;
     b = &r->m_entries[4];
     do {
       // The flags' bit 6 read unsigned (srl): this chunk's original has them as
@@ -914,10 +914,10 @@ void TrafficReset(Traffic *g, Race *r) {
     } while (b-- != first);
     i = 0;
     k = 0;
-    g->m_racerCount = n;
-    g->m_wave = 1;
+    m_racerCount = n;
+    m_wave = 1;
     if (n) {
-      RaceEntry **p = g->m_racers;
+      RaceEntry **p = m_racers;
 
       do {
         b = TrafficResetEntry(r, k++);
@@ -925,10 +925,10 @@ void TrafficReset(Traffic *g, Race *r) {
           *p++ = b;
           i++;
         }
-      } while (i != g->m_racerCount);
+      } while (i != m_racerCount);
     }
-    for (i = 0; i < g->m_carCount; i++) {
-      g->m_cars[i].Reset();
+    for (i = 0; i < m_carCount; i++) {
+      m_cars[i].Reset();
     }
   }
 }
@@ -936,44 +936,44 @@ void TrafficReset(Traffic *g, Race *r) {
 /* The pool each frame: its cars marked, one of its racers picked at random and
  * a pattern spawned near it (behind it unless it's fast, or cars behind it are
  * braking), the cars moved, those out of every racer's reach freed. */
-void TrafficUpdate(Traffic *g, Track *c) {
-  if (g->m_enabled && gRace->m_race->m_kind != 2) {
+void Traffic::Update(Track *c) {
+  if (m_enabled && gRace->m_race->m_kind != 2) {
     int i, k, keep;
     MotoBase *d;
 
-    g->m_dt = (gTimerFrameMs << 12) / 1000;
-    for (i = 0; i < g->m_carCount; i++) {
-      g->m_cars[i].m_flags |= 2;
+    m_dt = (gTimerFrameMs << 12) / 1000;
+    for (i = 0; i < m_carCount; i++) {
+      m_cars[i].m_flags |= 2;
     }
-    g->m_seed = g->m_seed * 214013 + 2531011;
-    k = ((g->m_seed >> 16) & 0x7FFF) % g->m_racerCount;
-    d = (MotoBase *)g->m_racers[k]->m_bike;
+    m_seed = m_seed * 214013 + 2531011;
+    k = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
+    d = (MotoBase *)m_racers[k]->m_bike;
     keep = 0;
     if (d->m_moveSpeed <= gTrafficLaneSpeed ||
-        (g->m_racers[k]->m_flagBytes[0] >> 7)) {
+        (m_racers[k]->m_flagBytes[0] >> 7)) {
       keep = 1;
     }
-    for (i = 0; i < g->m_racerCount; i++) {
-      if (TrafficBrakeBehind(g, g->m_racers[i], c) && k == i) {
+    for (i = 0; i < m_racerCount; i++) {
+      if (BrakeBehind(m_racers[i], c) && k == i) {
         keep = 0;
       }
     }
     if (!d->m_racePos.m_sec1) {
-      if (g->m_pattern == 6) {
-        g->m_seed = g->m_seed * 214013 + 2531011;
-        g->m_pattern = ((g->m_seed >> 16) & 0x7FFF) % 5;
+      if (m_pattern == 6) {
+        m_seed = m_seed * 214013 + 2531011;
+        m_pattern = ((m_seed >> 16) & 0x7FFF) % 5;
       }
-      if (TrafficSpawn(g, g->m_pattern, d, c, keep)) {
-        g->m_pattern = 6;
+      if (Spawn(m_pattern, d, c, keep)) {
+        m_pattern = 6;
       }
     }
-    for (i = 0; i < g->m_carCount; i++) {
-      g->m_cars[i].Update(g, c);
+    for (i = 0; i < m_carCount; i++) {
+      m_cars[i].Update(this, c);
     }
-    for (i = 0; i < g->m_carCount; i++) {
-      if ((g->m_cars[i].m_flags & 3) == 3) {
-        g->m_cars[i].m_flags &= ~3;
-        g->m_cars[i].Hide();
+    for (i = 0; i < m_carCount; i++) {
+      if ((m_cars[i].m_flags & 3) == 3) {
+        m_cars[i].m_flags &= ~3;
+        m_cars[i].Hide();
       }
     }
   }
@@ -984,11 +984,11 @@ void TrafficUpdate(Traffic *g, Track *c) {
 #define KIND48(k, i)                                                           \
   (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
 
-int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
+int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
   int r = 0;
 
-  if (g->m_enabled) {
-    int ok = TrafficFreeCount(g, k);
+  if (m_enabled) {
+    int ok = FreeCount(k);
     int n = *(int *)((u8 *)&gTrafficPatternCars + (k << 2));
 
     if (ok >= 2) {
@@ -996,15 +996,15 @@ int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
       int x, y, base;
 
       if (side) {
-        g->m_spawnAt = g->m_reachBehind + 0x3C000;
+        m_spawnAt = m_reachBehind + 0x3C000;
       } else {
-        g->m_spawnAt = g->m_reachAhead - 0x3C000;
+        m_spawnAt = m_reachAhead - 0x3C000;
       }
-      TrafficPatternSpan(g, k, &x, &y);
-      base = t->m_racePos.m_dist + g->m_spawnAt;
+      PatternSpan(k, &x, &y);
+      base = t->m_racePos.m_dist + m_spawnAt;
       y += base;
       x += base;
-      if (TrafficIsClear(g, x, y, c, g->m_gap, 1, 0, -1, -1)) {
+      if (IsClear(x, y, c, m_gap, 1, 0, -1, -1)) {
         int v, i, span;
         TrafficCar *buf[4];
         int *delay;
@@ -1012,21 +1012,21 @@ int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
         {
           int d = *(int *)((u8 *)&gTrafficPatternLanes + (k << 2)) - 1;
 
-          span = g->m_laneCount - d;
+          span = m_laneCount - d;
         }
         delay = &gTrafficScriptSpeed;
-        g->m_seed = (g->m_seed * 214013 + 2531011) ^ seed;
-        v = abs(g->m_seed) % span + g->m_firstLane;
+        m_seed = (m_seed * 214013 + 2531011) ^ seed;
+        v = abs(m_seed) % span + m_firstLane;
         for (i = 0; i < n; i++) {
-          TrafficCar *o = TrafficFreeCar(g, g);
+          TrafficCar *o = FreeCar(this);
           u8 *ofs;
 
           buf[i] = o;
           ofs = (u8 *)&gTrafficScriptLane;
-          o->Spawn(g, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
-                   v + *(int *)(ofs + (KIND48(k, i) << 2)), g->m_wave, c);
+          o->Spawn(this, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
+                   v + *(int *)(ofs + (KIND48(k, i) << 2)), m_wave, c);
         }
-        g->m_wave++;
+        m_wave++;
         r = 1;
       }
     }
@@ -1038,7 +1038,7 @@ int TrafficSpawn(Traffic *g, int k, MotoBase *t, Track *c, int side) {
  * (docs/matching/issue-50-langimg-chunk49.md) */
 
 // a - b into out; declared returning nothing (as returning out,
-// TrafficCollide's registers differ)
+// Traffic::Collide's registers differ)
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
 extern "C" {
@@ -1051,7 +1051,7 @@ extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
 
 /* A free car picked at random (the C library's rand), the next free one from
  * there. */
-TrafficCar *TrafficFreeCar(Traffic *p, Traffic *r) {
+TrafficCar *Traffic::FreeCar(Traffic *r) {
   int n;
   int start;
   int i;
@@ -1059,9 +1059,9 @@ TrafficCar *TrafficFreeCar(Traffic *p, Traffic *r) {
 
   r->m_seed = r->m_seed * 214013 + 2531011;
   start = (r->m_seed >> 16) & 0x7FFF;
-  start = start % p->m_carCount;
-  n = p->m_carCount;
-  b = p->m_cars;
+  start = start % m_carCount;
+  n = m_carCount;
+  b = m_cars;
   i = start;
   do {
     if ((&b[i])->m_flags & 1) {
@@ -1077,12 +1077,12 @@ TrafficCar *TrafficFreeCar(Traffic *p, Traffic *r) {
 }
 
 /* How many cars are free. */
-int TrafficFreeCount(Traffic *p, int unused) {
+int Traffic::FreeCount(int unused) {
   int i;
   int n = 0;
 
-  for (i = 0; i < p->m_carCount; i++) {
-    if (p->m_cars[i].m_flags & 1) {
+  for (i = 0; i < m_carCount; i++) {
+    if (m_cars[i].m_flags & 1) {
       continue;
     }
     n++;
@@ -1092,11 +1092,11 @@ int TrafficFreeCount(Traffic *p, int unused) {
 
 /* Each car in use ahead of w along the track: its velocity passed to
  * MotoBase::Avoid (the AI's steering around what's ahead). */
-void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
+void Traffic::Avoid(MotoBase *w, Track *t) {
   int i;
 
-  for (i = 0; i < p->m_carCount; i++) {
-    TrafficCar *e = &p->m_cars[i];
+  for (i = 0; i < m_carCount; i++) {
+    TrafficCar *e = &m_cars[i];
 
     if (e->m_flags & 1) {
       int d = e->m_dist + e->m_maxZ * 2 - w->m_racePos.m_dist;
@@ -1132,12 +1132,12 @@ static inline void Place49(MATRIX *m, u8 *ref, Vector3 *v) {
 
 // Each car in use near w: within its box, w is pushed away; ahead within reach,
 // w's 0x490 set to 8.
-void TrafficCollide(Traffic *p, RaceEntry *w) {
+void Traffic::Collide(RaceEntry *w) {
   int lim = 0x19000;
   int i;
 
-  for (i = 0; i < p->m_carCount; i++) {
-    TrafficCar *e = &p->m_cars[i];
+  for (i = 0; i < m_carCount; i++) {
+    TrafficCar *e = &m_cars[i];
 
     if (e->m_flags & 1) {
       u8 *ref = (u8 *)((Model *)e->m_body->GetModel())->m_mesh;
@@ -1210,7 +1210,7 @@ void TrafficCollide(Traffic *p, RaceEntry *w) {
 /* A kind's lowest and highest distance along the track, over its sections'
  * points (the sections' count read once: see its declaration; *lo's constant
  * set before the first section's read, which comes before the store) */
-void TrafficPatternSpan(Traffic *g, int k, int *lo, int *hi) {
+void Traffic::PatternSpan(int k, int *lo, int *hi) {
   int *ids;
   int s;
   int base;
@@ -1265,13 +1265,13 @@ void TrafficPatternSpan(Traffic *g, int k, int *lo, int *hi) {
 /* Whether the track from lo - m to hi + m is clear (distances wrapped around
  * the lap's length) of the pool's cars but skip, and with racers of every racer
  * within 0x32000; 1 if so. */
-int TrafficIsClear(Traffic *p, int lo, int hi, Track *t, int m, int racers,
-                   TrafficCar *skip, int skipv, int kind) {
+int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
+                     TrafficCar *skip, int skipv, int kind) {
   int half = t->m_lapLength >> 1;
   int i;
 
-  for (i = 0; i < p->m_carCount; i++) {
-    TrafficCar *e = &p->m_cars[i];
+  for (i = 0; i < m_carCount; i++) {
+    TrafficCar *e = &m_cars[i];
 
     if (e != skip && e->m_wave != skipv && (kind == -1 || e->m_lane == kind) &&
         (e->m_flags & 1)) {
@@ -1300,8 +1300,8 @@ int TrafficIsClear(Traffic *p, int lo, int hi, Track *t, int m, int racers,
     }
   }
   if (racers) {
-    for (i = 0; i < p->m_racerCount; i++) {
-      int pos = p->m_racers[i]->m_bike->m_racePos.m_dist;
+    for (i = 0; i < m_racerCount; i++) {
+      int pos = m_racers[i]->m_bike->m_racePos.m_dist;
       int a = lo - pos - 0x32000;
       int b;
 
@@ -1355,13 +1355,13 @@ static inline void Dir49(Track *t, RacePos *l, Vector3 *v, Vector3 *d, int k) {
 /* The car nearest ahead of w moved aside (flags 8, once: 4) when it's cruising,
  * has room around it, w is nearer its lane than any other and it's within
  * m_nearest (w's button 0x100, chunk_38). */
-void TrafficMakeWay(Traffic *p, RaceEntry *w, Track *t) {
+void Traffic::MakeWay(RaceEntry *w, Track *t) {
   int best;
   TrafficCar *e;
 
-  if (p->m_enabled && (e = TrafficNearestAhead(p, &best, w, t)) && !e->m_step &&
+  if (m_enabled && (e = NearestAhead(&best, w, t)) && !e->m_step &&
       !(e->m_flags & 4) &&
-      TrafficIsClear(p, e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
+      IsClear(e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
     MotoBase *m = w->m_bike;
     RacePos *l = &m->m_racePos;
     Vector3 *pos = &m->m_pos;
@@ -1374,11 +1374,11 @@ void TrafficMakeWay(Traffic *p, RaceEntry *w, Track *t) {
     pd = &d;
     VecSubToV(pd, &v, (Vector3 *)pos);
     len = VecLength(pd);
-    for (i = 0; i < p->m_laneCount; i++) {
+    for (i = 0; i < m_laneCount; i++) {
       if (i == e->m_lane) {
         continue;
       }
-      Dir49(t, l, &v, &d, p->m_firstLane + i);
+      Dir49(t, l, &v, &d, m_firstLane + i);
       {
         // Its own pointer, set once in the loop: hoisted into pd's $s0 while
         // the direction's &d stay sp + 0x38 (pd itself set here, set twice,
@@ -1391,22 +1391,22 @@ void TrafficMakeWay(Traffic *p, RaceEntry *w, Track *t) {
         }
       }
     }
-    if (i == p->m_laneCount && best < p->m_nearest) {
+    if (i == m_laneCount && best < m_nearest) {
       e->m_flags |= 0xC;
     }
   }
 }
 
 /* The car in use nearest ahead of w along the track, its distance in *best. */
-TrafficCar *TrafficNearestAhead(Traffic *p, int *best, RaceEntry *w, Track *t) {
+TrafficCar *Traffic::NearestAhead(int *best, RaceEntry *w, Track *t) {
   int i;
   TrafficCar *r = 0;
   int len;
 
   *best = 0x7FFFFFFF;
   len = t->m_lapLength;
-  for (i = 0; i < p->m_carCount; i++) {
-    TrafficCar *e = &p->m_cars[i];
+  for (i = 0; i < m_carCount; i++) {
+    TrafficCar *e = &m_cars[i];
 
     if (e->m_flags & 1) {
       int d = e->m_dist;
@@ -1425,7 +1425,7 @@ TrafficCar *TrafficNearestAhead(Traffic *p, int *best, RaceEntry *w, Track *t) {
   return r;
 }
 
-int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
+int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
   MotoBase *m = b->m_bike;
   int ok = 0;
   int i, n, len, pos;
@@ -1443,9 +1443,9 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
   pos = m->m_racePos.m_dist;
   n = 0;
   {
-    TrafficCar *e = g->m_cars;
+    TrafficCar *e = m_cars;
 
-    for (i = 0; i < g->m_carCount; i++, e++) {
+    for (i = 0; i < m_carCount; i++, e++) {
       if (!(e->m_flags & 1)) {
         continue;
       }
@@ -1490,7 +1490,7 @@ int TrafficBrakeBehind(Traffic *g, RaceEntry *b, Track *c) {
 
     for (i = 0; i < n; k += 0xA000, i++) {
       if (w[i] >= d[i] - k) {
-        (&g->m_cars[ids[i]])->Brake(0);
+        (&m_cars[ids[i]])->Brake(0);
       }
     }
   }

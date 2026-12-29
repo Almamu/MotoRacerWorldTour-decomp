@@ -414,7 +414,7 @@ void CModuleMr3::Collide() {
   b = m_race->m_entries;
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
-      TrafficCollide((Traffic *)m_traffic, b);
+      ((Traffic *)m_traffic)->Collide(b);
     }
   }
   b = m_race->m_entries;
@@ -907,7 +907,7 @@ int CModuleMr3::AiFrame() {
 
         for (i = 0; i < 5; i++, p++) {
           if ((p->m_flags & 0x7E) == 0x44) {
-            TrafficAvoid((Traffic *)m_traffic, p->m_bike, c);
+            ((Traffic *)m_traffic)->Avoid(p->m_bike, c);
           }
         }
       }

@@ -619,7 +619,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_26 | `SceneOpenPageI` | scene.h's `Scene::OpenPage` declared returning `int`: `$v1` for the 1 after it |
 | chunk_34 | `Mr3ShowFinish34` | mr3.h's `Mr3ShowFinish` declared with a third argument, the entry's index, which chunk_34's calls pass in `$a2` |
 | chunk_20, chunk_19 | `PAGE_WORD_2C` (scene.h) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
-| chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunnerRunMessages`) |
+| chunk_26, modulemenu.cpp, chunk_29 | `gModuleRunnerS` | module.h's `gModuleRunner` declared small (an `int`): its address is one `la`, which maspsx expands after the scheduler; the struct's `lui` fills a delay slot (`ModuleRunnerRelease`, `ModuleRunner::RunMessages`) |
 | chunk_52 | `gPacketStartArr`, `gPacketNextArr`, `gOtArr`, `gOtBufferArr`, `gDrawBufferArr`, `gDisplayArr` | the globals read as arrays: their high halves built apart (`lui`, `lui`, `lw`, `lw`) |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
@@ -657,7 +657,7 @@ header (the older chunks still have many, each with its comment):
 | chunks 02d, 06, 07, 09, 10, 12, 12b, 12c, 14, 15, 16, 17, 18, 29, 30, 33, 35, 38, 40, 41, 42, 47, 48, 49, 51, 67 | `VecAddToV`, `VecSubToV`, `VecDivToV`, `VecNegToV`, `VecMulToV`, `VecShlToV`, `VecShrToV`, `VecCrossV`, `VecCrossShiftCallV`, `VecMulFix32V`, `SVecAddToV`, `SVecSubToV`, `MatRotationYV` | a math function declared `void` (vecmath.h's returns its first argument): these callers match only with the call declared so |
 | chunks 30, 42 | `VecShrI`, `VecAddI` | `VecShr` and `VecAdd` declared returning `int`, for the functions whose comments say why |
 | chunks 09, 38 | `VecPerpYV` | bike.h's `VecPerpY` declared `void` (it returns `out`): these callers match only with the call declared so |
-| chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunnerFrame`, which `main` calls with its frame count too: the call sets `$a1` |
+| chunk_68b | `ModuleRunnerFrame68` | module.h's `ModuleRunner::Frame`, which `main` calls with its frame count too: the call sets `$a1` |
 | `gamestate.h` readers | chunk_29's `gSettingsGameMode_arr`, `gGameP2Bike_arr`, `gGameP1Bike_u8`, `gGameEntryOrder_29`, `gGameRecords_29`, `D_800D53E0_29`; chunk_36c's `gGameEntryOrder_arr`; chunk_45c's `D_800D5FD8_45`; chunk_71b's `gRaceVarBonusTrackArr`, `gGameCurChamp_arr`; modulemenu.cpp's `gGameShowRecords_arr` | a game-state word gamestate.h declares as an int, read by that chunk as an array (its address built with `lui`/`addiu`, not `$gp`, or the two words of `gGameShowRecords_arr` stored through one symbol) or as its own view (chunk_29's records as `Best29`, the seats' colours as bytes, chunk_45c's flags as bitfields) |
 
 `tools/unused_decls.py FILE...` lists the declarations a file no longer uses once its

@@ -11,11 +11,11 @@ at 4):
   more functions on the sections (`TrackWalkTo`, `TrackWalkToNext`,
   `TrackPointsAround`, still asm);
 - a group set up: its bikes in the race listed, its objects reset
-  (`TrafficReset`); an object reset to its defaults, 0xCD filled, its
+  (`Traffic::Reset`); an object reset to its defaults, 0xCD filled, its
   matrix the identity (`TrafficCar::Reset`); its four entries' flags cleared
   (bits 1 and 2, `TrafficCar::Hide`); an object placed from its kind's tables
   (`TrafficCar::Spawn`, then `TrafficCar::Start`, still asm); a group's objects
-  spawned with the seed (`TrafficSpawn`: `seed * 214013 + 2531011`,
+  spawned with the seed (`Traffic::Spawn`: `seed * 214013 + 2531011`,
   xored with the definition's value at 0x10C);
 - an object's values at 0x74 and 0x78 set and the time stored at 0x48
   (`TrafficCar::Brake`).
@@ -36,7 +36,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
   otherwise tests the value it re-read at the bottom: `if (r < 0) goto
   back; ... t = *pr; } while (t >= 0 && ...); if (t < 0) { back: ...`.
   A `break` with `t = r` cost a copy.
-- **The loop's end in a local.** `TrafficReset` counts the bikes from
+- **The loop's end in a local.** `Traffic::Reset` counts the bikes from
   the last to the first with a pointer, against the first's address in a
   local set between two stores (`first = r->m_2E8;`); written in the
   `while`, the two addresses came out in the other order (the
@@ -58,12 +58,12 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 - **Parked.**
   - `TrafficCar::Reset` (an object reset): registers only; the 0xCDCDCDCD,
     0x1000 and `memset` arguments in other registers (25 off).
-  - `TrafficSpawn` (a group's objects spawned): two pointers in
+  - `Traffic::Spawn` (a group's objects spawned): two pointers in
     swapped saved registers (57 off then, 9 after the seventh wave).
 - **Still asm.** `TrackWalkTo` (143 instructions), `TrackWalkToNext`
   (189), `TrackPointsAround` (148), `TrafficCar::Update` (654), `TrafficCar::Start`
-  (177) and `TrafficUpdate` (198), not tried.
-- **`TrafficUpdate` (fifth pass)** matched as written, with the bikes'
+  (177) and `Traffic::Update` (198), not tried.
+- **`Traffic::Update` (fifth pass)** matched as written, with the bikes'
   definition test written `d->m_10C <= gTrafficLaneSpeed` (the original keeps 1
   when the definition's value isn't above the global).
 - **`TrafficCar::Start` (fifth pass), parked.** The original loads the frame's
@@ -86,9 +86,9 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
 | `TrafficCar::Start` | matches | an object's run timed (group 4v: the time read as a struct's field) |
 | `TrafficCar::Hide` | matches | an object's four entries' flags cleared |
 | `TrafficCar::Brake` | matches | an object's values and the time |
-| `TrafficReset` | matches | a group set up |
-| `TrafficUpdate` | matches | a group each frame |
-| `TrafficSpawn` | matches | a group's objects spawned |
+| `Traffic::Reset` | matches | a group set up |
+| `Traffic::Update` | matches | a group each frame |
+| `Traffic::Spawn` | matches | a group's objects spawned |
 
 ## Group B, more $fp functions
 
@@ -134,7 +134,7 @@ globals `gTrackAroundGuard1` and `gTrackAroundGuard2`.
     They are declared as small `int`s so that each address is one `la`.
     Split, the second guard's `bnez` delay slot took the `lui`.
     `-mno-split-addresses` does that too, but it breaks `TrafficCar::Spawn`
-    and worsens `TrafficCar::Start` and `TrafficSpawn`.
+    and worsens `TrafficCar::Start` and `Traffic::Spawn`.
 
 ## Seventh wave, group 4
 
@@ -196,7 +196,7 @@ rotations at the end. What helped:
 
 ## Seventh wave, group 4, third pass
 
-`TrafficSpawn` (a group's objects spawned) went from 57 off to 9. Only
+`Traffic::Spawn` (a group's objects spawned) went from 57 off to 9. Only
 two pointers in swapped saved registers and one add's operand order are
 left. What helped:
 - **The span through a block-local.** The original keeps the span and
@@ -215,7 +215,7 @@ left. What helped:
 
 ## Group 4, wave 4
 
-`TrafficSpawn` (a group's objects spawned) matches. The last 9 off:
+`Traffic::Spawn` (a group's objects spawned) matches. The last 9 off:
 - **The delays' table indexed as an array** (`delay[kk]`, not by bytes):
   the add's operands come in the original's order (9 off to 8).
 - **The kind's section read three times, no local.** The call's fourth
@@ -349,7 +349,7 @@ so the scheduler or register allocation moves it, not the source.
   invariants (the walk passes `x` and tests `!= -1`), but every loop's
   preheader in ours is after the switch. Not kept, as it's worse by
   position.
-- `TrafficCar::Start` (22 aligned), a lead from chunk_49's `TrafficIsClear`:
+- `TrafficCar::Start` (22 aligned), a lead from chunk_49's `Traffic::IsClear`:
   the original's walk has three copies in its preheader (`addu $t5, $t3`
   for `t`, `addu $t6, $a1` for `&gTrafficScriptNext`, `$t2` for the row's
   offset) and the next index loaded into `$v1` and copied to `$t0` at the

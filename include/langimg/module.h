@@ -399,12 +399,12 @@ extern VtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 // maspsx expands to lui/addiu after the scheduler (the struct's fills a delay
 // slot; chunks 26-29)
 extern int gModuleRunnerS __asm__("gModuleRunner");
-// Empty (chunk_74); ModuleRunnerFrame calls it with 0 at the frame's end
+// Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end
 void FrameEndHook(int a);
 
 // The modules' runner (chunks 25-26), gModuleRunner: the list of the modules
 // that run, sorted by their sub-kind, and the messages that make, start and
-// delete them. Each frame (ModuleRunnerFrame) it ticks, runs the messages,
+// delete them. Each frame (ModuleRunner::Frame) it ticks, runs the messages,
 // stops the modules whose time is up, and calls the rest.
 
 // A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
@@ -482,6 +482,18 @@ struct ModuleRunner {
   int m_time;          // the time
   int m_startTime;     // the first frame's
   ModuleNode *m_list;  // 0x2B4
+
+  void Tick(int start);
+  int RunMessages();
+  int Frame();
+  int Add(CModule *x, int sub, int life, int a);
+  CModule *Find(int kind, int sub);
+  ModuleNode *Last();
+  int Remove(CModule *x);
+  int RemoveKind(int kind);
+  int Start(CModule *x, int life, int a);
+  void SetSlots(ModuleSlotsOwner *owner, ...);
+  void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
 };
 
 extern ModuleRunner gModuleRunner;
@@ -490,26 +502,14 @@ extern CModule *gModuleAdding; // the module being added or run
 
 ModuleRunner *ModuleRunnerInit(ModuleRunner *o);
 void ModuleRunnerDelete(ModuleRunner *o, int flags);
-void ModuleRunnerTick(ModuleRunner *o, int start);
 ModuleMsg *ModuleMsgInit(ModuleMsg *m);
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
 // A word whose address the menu and race modules post (raceslots.cpp's .sbss;
 // modulemenu.cpp and raceslots.cpp)
 extern int gRaceArgs;
-int ModuleRunnerRunMessages(ModuleRunner *o);
-int ModuleRunnerFrame(ModuleRunner *o);
-int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int life, int a);
-CModule *ModuleRunnerFind(ModuleRunner *o, int kind, int sub);
-ModuleNode *ModuleRunnerLast(ModuleRunner *o);
-int ModuleRunnerRemove(ModuleRunner *o, CModule *x);
-int ModuleRunnerRemoveKind(ModuleRunner *o, int kind);
-int ModuleRunnerStart(ModuleRunner *o, CModule *x, int life, int a);
 ModuleSlots *ModuleSlotsInit(ModuleSlots *s);
 void ModuleSlotsDelete(ModuleSlots *s, int flags);
-void ModuleRunnerSetSlots(ModuleRunner *o, ModuleSlotsOwner *owner, ...);
-void ModuleRunnerSetSlotsV(ModuleRunner *o, ModuleSlotsOwner *owner, int n,
-                           int *kinds);
 void ModuleRunnerRelease(void);
 void ModuleRunnerAcquire(void);
 

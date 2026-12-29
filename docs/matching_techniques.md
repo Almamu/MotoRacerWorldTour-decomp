@@ -154,7 +154,7 @@ nothing matched yet), and so do chunk_59, chunk_68, chunk_72 and chunk_74
 from 104 to 16), chunk_37 (its new `CModuleMr3::SetupRace` keeps a loop's 4 in
 `$s7` with it, from 214 off to 134), chunk_55 (its string-width loop
 `Font::LineWidthKerned` keeps -1, -4, 0xFFFF and a base in saved registers: 169
-off to 92), and chunk_60 (`WorldViewReleaseOld`'s constant 1 in `$a2`, 3 off to matching).
+off to 92), and chunk_60 (`WorldView::ReleaseOld`'s constant 1 in `$a2`, 3 off to matching).
 chunk_64 takes it too: `Pose::Blend`'s bitfield store masks stay in the
 loop without it (262 off; 9 with), and nothing else in the chunk changes. chunk_33 too: `CModuleMr3::Frame` keeps
 the 0x42 its loop compares bikes' kinds with in a saved register.
@@ -309,7 +309,7 @@ Set once, the flag hoists it, and it shares the first pointer's register
 (the two never live at once). The same pointer set again in the loop is
 set twice in the function and stays (one `addiu` too many); set at the
 loop's top it's hoisted, but CSE puts it in place of every `&d` in the
-loop. chunk_49's `TrafficMakeWay`, 3 off to matching.
+loop. chunk_49's `Traffic::MakeWay`, 3 off to matching.
 
 **Hoisted stack addresses set in the wrong order: a pointer local where
 the later one is first used.** The flag's hoisted addresses are set in
@@ -376,7 +376,7 @@ before a loop (`addu $t2, $a0, $zero`, the copy used in the loop, the
 first register still live), the loop read the value from memory and the
 flag hoisted that load: CSE then made the hoisted load a copy of the
 first read. A local read once above the loop gives no copy. chunk_49's
-`TrafficIsClear` wraps distances by the lap's length (`t->m_2C`) in two
+`Traffic::IsClear` wraps distances by the lap's length (`t->m_2C`) in two
 loops and copies the length into `$t2` and `$t0`, one per loop: with
 `t->m_2C` at each use (and only `half = t->m_2C >> 1` read once at the
 top) both copies and the entries' count's saved register come out and it
@@ -636,15 +636,15 @@ close ones: over chunk_57 to chunk_74's 55 (twenty flags each, a loop of
 `tools/try_func.py NAME -D NON_MATCHING --cflags=$flag` under `xargs -P4`,
 about 25 minutes), the large wins were on far-off functions:
 chunk_61's `TrackCam::Update` from 368 off to 46 with
-`-fno-expensive-optimizations`, chunk_60's `WorldViewAddSector` from 121 to 24
+`-fno-expensive-optimizations`, chunk_60's `WorldView::AddSector` from 121 to 24
 with `-fno-rerun-cse-after-loop`, both with no change to their C; none of
 the 4-off ones moved. Both were then cut (Group 5, wave 6): chunk_60 on
-both sides of `WorldViewAddSector` (chunk_60b, `-fno-rerun-cse-after-loop`;
-chunk_60c after it, as the flag made the parked `WorldViewMakePackets` much worse),
+both sides of `WorldView::AddSector` (chunk_60b, `-fno-rerun-cse-after-loop`;
+chunk_60c after it, as the flag made the parked `WorldView::MakePackets` much worse),
 chunk_61 at `TrackCamAtPoint` (chunk_61b), with the flag on chunk_61 itself,
 since the functions before `TrackCam::Update` it changed are none. With the
 flag and their C revised, 14 and 19 off. **Sweep again after the C changes:** chunk_60b's
-flag stopped helping once `WorldViewAddSector`'s C was revised; dropped (Group
+flag stopped helping once `WorldView::AddSector`'s C was revised; dropped (Group
 5ad), the plain C matched, where with it the best was a workaround one
 instruction short. A flag found on old C is a guess about that C. The same sweep over chunk_02d
 to chunk_14's twenty parked functions (group 1r, nineteen switches, one
@@ -704,7 +704,7 @@ base pointer (`g = h;` ... `g->m_00`): GCSE doesn't take `g->m_00` for
 `h->m_00`, so that read is reloaded on every path, with no copy of the
 earlier load. A permuter find, and a workaround (comment it); it helps
 only when the original reloads there too. **Case:** chunk_60b's
-`WorldViewAddSector` (12 off aligned to 5, but one instruction short: the
+`WorldView::AddSector` (12 off aligned to 5, but one instruction short: the
 original reuses the earlier load on one path, without PRE's copy).
 
 PRE's reaching register can also make every read of one field a single
@@ -776,7 +776,7 @@ and gives the original's `sll 1`, `andi 0x3FFC`. **Case:** chunk_65's
 already matched elsewhere in the game: its shape is often the answer.
 
 **A junk assignment from the permuter can point at a statement split.**
-In chunk_60c's `WorldViewMakePackets` the permuter's best, `pk[1] = par = c0 |
+In chunk_60c's `WorldView::MakePackets` the permuter's best, `pk[1] = par = c0 |
 code << 24` (an unrelated variable), only made the or's value a pseudo of
 its own; `c0 |= code << 24;` as its own statement after `c0 = c[0];`, then
 `pk[1] = c0;`, matched (50 aligned to 0, Group 5ad).
@@ -937,7 +937,7 @@ int gEnvMapIndex`, where a struct declaration split it).
 A function that matches only with `-mno-split-addresses`, in a chunk where
 that flag breaks a matched function, often needs only one address unsplit:
 declare that global small (`extern int x;`, used through `&x` and a cast)
-in place of the flag. chunk_24's `CModuleKeep::CModuleKeep` and `ModuleRunnerTick`
+in place of the flag. chunk_24's `CModuleKeep::CModuleKeep` and `ModuleRunner::Tick`
 matched that way (`gCModuleKeepVtable`, chunk_74's `gTimer`), and chunk_24's
 `CModuleGameMenu::Start` went from 20 to 13 off (`gGameSound`, a `Seven` copied
 through `*(Seven *)&gGameSound`).
@@ -2714,7 +2714,7 @@ after the loops (chunk_48's `TrafficCar::Update`, 491 off to 129).
 When the original sets up a table's pointer after the loop's entry
 test (in the preheader), the loop pass made it from an indexed read:
 write `tab[k][i]` in the loop, not `p = &tab[k][0]` before it and `*p++`
-inside. chunk_48's `TrafficSpawn` went from 71 off to 40 with it.
+inside. chunk_48's `Traffic::Spawn` went from 71 off to 40 with it.
 
 **The same call in each arm, not once after the join.** When an arm's
 last call loads its first argument after the call before it and the
@@ -2872,7 +2872,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   150 with the rest of its notes).
 
 - **Several loops over one list, its head tested once: `do`/`while`
-  inside one `if`.** chunk_26's `ModuleRunnerFrame` walks the same list four
+  inside one `if`.** chunk_26's `ModuleRunner::Frame` walks the same list four
   times; the original tests the head once (the branch skipping all four
   loops) and no loop tests its node on entry. `if (all) { n = all; do {
   ... } while ((n = n->m_next)); ... }` gave it; `for` loops tested the
@@ -2922,7 +2922,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   nd;` the loop pass made a pointer of its own for the field, stepped
   with the node's, which the original doesn't have (44 off).
 - **Indexed afresh, for a pointer per field.** chunk_49's
-  `TrafficFreeCar` searches for a free entry, wrapping at the end; the
+  `Traffic::FreeCar` searches for a free entry, wrapping at the end; the
   original steps one pointer for the entry and one for its flags word and
   resets both on the wrap. Written with an entry pointer stepped by hand
   there was one pointer; indexed each time (`(&b[i])->m_80`, `return
@@ -2981,7 +2981,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   loop gave the layout but no hoisting of the loop's constants; `for
   (;;)` and `do`/`while` came out rotated.
   The same layout comes from `while (!found && n)`: chunk_26's
-  `ModuleRunnerRemove` and `ModuleRunnerAdd` test the node at the top and the
+  `ModuleRunner::Remove` and `ModuleRunner::Add` test the node at the top and the
   flag at the bottom, and matched so; `while (n && !found)` put both
   tests at the bottom.
 - **Empty constructors' loops.** A static object whose arrays' elements
@@ -3187,7 +3187,7 @@ loop.c only hoists a load that can't alias the stores, and GCC knows that
 only for a read-only object read directly (`extern const int T[];` and
 `T[k]`, an `ARRAY_REF` of the declaration). Through a cast pointer
 (`*(const int *)((const u8 *)&T + (k << 2))`) the load stays in the loop
-(chunk_49's `TrafficPatternSpan`, 49 off to 39 with this alone). The same
+(chunk_49's `Traffic::PatternSpan`, 49 off to 39 with this alone). The same
 reasoning would let a const table's load be scheduled across a store.
 
 **The index added before the table's address: declare the table small.** (The same small-or-split
@@ -3201,7 +3201,7 @@ that fits (`extern const int T[2];` under `-G8`, whatever its real size):
 GCC then forms the sum with the index already in a register, and the
 address is still `lui`/`addiu` since maspsx only uses `$gp` for the
 symbols it is told about. A cast pointer gives the same order but loses
-`const` (above). chunk_49's `TrafficPatternSpan`: its count table, 8 off to 4
+`const` (above). chunk_49's `Traffic::PatternSpan`: its count table, 8 off to 4
 with this; `[3]` or `[16]` stays at 8. A table too big for that (an array of
 structs) is declared as 8 bytes of `u8` and indexed through a cast to its
 real type (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`): chunk_46's
@@ -3221,7 +3221,7 @@ stores it after a load (`lw` then `sw`), the store comes after the load
 in the source and the constant is a local set first (`int m = 0x7FFFFFFF;
 ... s = ids[0]; *lo = m;`). Written as `*lo = 0x7FFFFFFF;` before the load,
 the load depends on the store (`lo` may alias the table), and after it,
-the constant is built late. chunk_49's `TrafficPatternSpan`, 4 off to matching.
+the constant is built late. chunk_49's `Traffic::PatternSpan`, 4 off to matching.
 
 **Signed loads of shorts mean int arithmetic.** When the original reads a
 short struct's fields with `lh` (or `lhu` then `sll`/`sra` 16) to
@@ -3232,7 +3232,7 @@ into an int variable first and the other value subtracted after (`int x1
 order (chunk_50's `CanimMove::AngleTangents`, 104 off to matching).
 
 **One table read written three times, no local.** chunk_48's
-`TrafficSpawn` passes a kind's section (`kk`, read from a table by the
+`Traffic::Spawn` passes a kind's section (`kk`, read from a table by the
 loop's index) to a call and indexes two more tables with it. With `kk`
 a local, the loop pass met the store `buf[i] = o` and the table read in
 another order and swapped the two strength-reduced pointers' saved
@@ -3790,7 +3790,7 @@ shows what was rolled.
   for it matched; reusing the function's `x`, `y`, `z` (dead by then)
   moved every register from the function's first product on (93 off).
 - **A difference in two statements, for an argument's register.**
-  chunk_49's `TrafficNearestAhead` keeps its first argument in `$a0` through a
+  chunk_49's `Traffic::NearestAhead` keeps its first argument in `$a0` through a
   loop and puts a distance in `$a3` (the last argument's, dead by then):
   `int d = e->m_38; d -= w->m_30->m_208;` gave it; `int d = e->m_38 -
   w->m_30->m_208;` put the distance in `$a0` and copied the argument to
@@ -4286,7 +4286,7 @@ D71d).
   to the base's register (`addu $t1, $t1, $v0`), write the sum as ints
   with the index first: `(Sec49 *)(i * 20 + (int)t->m_28)`. The other
   order and the `char *` sum give GCC's usual form. chunk_49's
-  `TrafficMakeWay`, 41 off to 3: the one register moved five others.
+  `Traffic::MakeWay`, 41 off to 3: the one register moved five others.
 - **A narrow parameter's argument from an `int` local.** When the
   original passes a step of -1 or 1 to a callee taking an `s8` with a
   `sll`/`sra` by 24 at the call (the constants built as `lui $v1, 0xFF00`
@@ -4341,7 +4341,7 @@ D71d).
   `CModuleMr3::WrongWay` reads a slot's vtable as `(o->m_C74 + k)->m_0C[5]`
   (offset plus object); `o->m_C74[k].m_0C[5]` added them the other way.
   When no pointer form puts the offset first, an integer sum does:
-  chunk_60's `IdTableRef` takes a reference's address as
+  chunk_60's `IdTable::Ref` takes a reference's address as
   `(Ref60 *)(i * 4 + (int)o->m_08)` (`addu $a2, $a3, $v0`); `i + o->m_08`,
   `&o->m_08[i]`, `&i[o->m_08]` and a `u8 *` sum all gave the array first.
 - **The address summed again for the return.** The same function returns
@@ -5264,7 +5264,7 @@ pointer local's offsets in a register (`pd->x`, `pd + 0x14` CSE'd) but
 folds a stack address (`&d`, `d.t`) into each use. So the place where
 `pd = &d` is set decides which uses go through the register: the uses
 before it are computed again each time, and the ones after it read the
-register. chunk_49's `TrafficMakeWay` keeps `&d` in `$s0` for the two
+register. chunk_49's `Traffic::MakeWay` keeps `&d` in `$s0` for the two
 calls after a direction but computes it at the direction's own calls.
 `pd = &d` right after the first direction gives that split. A second
 `pd = &d` at the loop's top is hoisted (`-fmove-all-movables`). It also
@@ -5617,7 +5617,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   negu; beqz`, where `!o->m_00a` is only the `andi` (chunk_33's
   `CModuleMr3::DrawSlipstream`).
 - **A flag tested with `sll` and `bgez`: a signed 1-bit field compared
-  with 0.** chunk_26's `ModuleRunnerFrame` tests bits 1 to 4 of a flags word
+  with 0.** chunk_26's `ModuleRunner::Frame` tests bits 1 to 4 of a flags word
   by shifting each to the sign (`sll 29; bgez`). With `int m_b2 : 1`
   fields, `if (x->m_f.m_b2 < 0)` gives that; `if (x->m_f.m_b2)` gives
   `andi`/`beqz`. Bit 0 is `andi 1; negu; beqz`: the same field read into
@@ -5861,7 +5861,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   although it returns its destination: with a pointer return the copy
   after the call gets other registers. The original's header declared it
   so; keep such a declaration where the caller needs it, with a comment.
-  It shows before the call too: chunk_49's `TrafficCollide` stores three
+  It shows before the call too: chunk_49's `Traffic::Collide` stores three
   words to the stack just before calling `VecSubTo` (`a - b`); with
   the vector's pointer returned, the last two took `$v0` and `$v1` where
   the original has `$a1` and `$v0`, and declared `void` it matched (4 off,
@@ -5932,7 +5932,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **`new T[n]` with an empty constructor.** After `__builtin_vec_new`,
   a loop that counts down to -1 and does nothing is GCC's construction
   of the elements when `T` has a constructor with an empty body
-  (chunk_60's `IdTableAlloc`, `T36() {}`). With a constructor that does
+  (chunk_60's `IdTable::Alloc`, `T36() {}`). With a constructor that does
   something, the loop calls it on each element: `i = n - 1; if (i >= 0)
   do { ctor(p++); } while (--i != -1);` (chunk_44's `HudTextPool::Alloc`).
 - **Inline constructors and destructors for calls by placeholder
@@ -6213,7 +6213,7 @@ Group D7's readings:
   with the quotient, `$a0`); it's global alloc's order of the hoisted
   constant and the index that the `do`s were fixing, at the price of the
   quotient's register. Trace the plainest form first.
-- chunk_26's `ModuleRunnerRunMessages` (group D11b): a vtable call's
+- chunk_26's `ModuleRunner::RunMessages` (group D11b): a vtable call's
   object (refs 12, life [2,10)) lost `$a0` to the delta (refs 8, life
   [6,10)). The object's load and the entry's address in two nested
   `do { } while (0)`s (`do { do { q = o->m_slots.m_00; e =
@@ -7433,7 +7433,7 @@ the loop; the original has a different register there (`$a1`, the loop's
 is `$t0`). A block-local `MATRIX *t = c->m_10;` is a pseudo of its own
 (local alloc gives it `$a1`): 16 to 9.
 
-**An or after an if/else that loads.** chunk_60c's `WorldViewMakePackets` loads a
+**An or after an if/else that loads.** chunk_60c's `WorldView::MakePackets` loads a
 colour in one of two arms and ors a shifted code into it; the original's
 `or $a2, $a2, $v0` has the load's register. `c0 = f->m_08 | (code << 24);`
 in each arm (or `code <<= 24;` first, see above) gave the `or` the
@@ -7446,7 +7446,7 @@ the join keeps `c0` one pseudo, set by the loads and then or-ed in place
 global alloc, so a value whose whole life is one basic block gets the
 first free register before any pseudo that crosses a branch is
 considered. When the original's register for such a value is one a
-global pseudo has (`WorldViewMakePackets`'s shaded cases: `c0 = c[0]` in `$a0`,
+global pseudo has (`WorldView::MakePackets`'s shaded cases: `c0 = c[0]` in `$a0`,
 the mask, used after two `if`s, in `$v1`, ours with `c0` in `$v1`), the
 original's value was global: a `do { } while (0)` around it (which splits
 the block) gives exactly the original's registers, though there it also
@@ -7904,7 +7904,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
 A local set on one path only is live, uninitialised, on the others, from
 the function's start: across every call on them, so it takes a saved
 register where the original's is a caller-saved one. chunk_26's
-`ModuleRunnerRunMessages` keeps a switch case's object in `$a1` from a search loop
+`ModuleRunner::RunMessages` keeps a switch case's object in `$a1` from a search loop
 to the call after it; declared at the case's level it was `$s7`,
 declared in the `if` block that sets and uses it `$a1`.
 The other way round, when the original keeps a pointer that's set on one
@@ -8071,7 +8071,7 @@ compiled with the chunks' own cc1plus flags:
   the camera read in a `do { } while (0)` counts its set twice (4 over 9)
   and takes `$s0` (9 off to 5).
 - **A variable the original reuses shows in the registers.** chunk_49's
-  `TrafficPatternSpan` read a first table entry into the loop counter `i`
+  `Traffic::PatternSpan` read a first table entry into the loop counter `i`
   (`$t2` in ours); the original has it in `$t0`, the inner walk's point
   `j`. Declared at the function's level and used for both, `j` took the
   other values' registers with it (33 off to 12). When a value sits in a
@@ -8149,7 +8149,7 @@ two (or two merged into one).
   - *A loop invariant set inside an `if`.* `frame - 2` kept in `$fp` came
     from `if (e) { int old = frame - 2; do { ... } while (e); }`; with a
     `while` it's computed before the list's test (chunk_60's
-    `WorldViewReleaseOld`).
+    `WorldView::ReleaseOld`).
   - *A counter split.* A short loop's counter shared with a long one's
     takes a saved register; one of its own stays in `$a2` (chunk_74's
     `SdfLoad`). In the same function, indexing (`imp[i]`) where the
@@ -8808,7 +8808,7 @@ two (or two merged into one).
   a pointer local to the loop body (`int *sh = &gMapDistanceShifts[s];`) put it
   back (group D32).
 - **A `u16` local, sign-extended where it's used.** chunk_60's
-  `WorldViewDraw` loads two `short` fields with `lhu` and sign-extends
+  `WorldView::Draw` loads two `short` fields with `lhu` and sign-extends
   them (`sll`, `sra` 16) only where they're tested and divided by. A
   `short` local gives `lh` (MIPS promotes it at the load), and a test of
   `(short)h` is folded into a test of `h`; a `u16` local, extended into
@@ -9102,7 +9102,7 @@ two (or two merged into one).
   pointer only read before them). One variable for both put it in a saved
   register on both paths; one declared in each branch left the freeing
   path's in `$a1`.
-  chunk_60's `WorldViewMakePackets` is the same with a `switch`: its four cases
+  chunk_60's `WorldView::MakePackets` is the same with a `switch`: its four cases
   each fill a packet, and their values declared once for the whole loop
   were long-lived pseudos that spilled; declared in each case's block they
   took the original's temporaries (312 off to 111).
@@ -9111,7 +9111,7 @@ two (or two merged into one).
   local (and `$t9` again for constants, `addiu $t9, $zero, 7`) is reload
   at work: `$t9` is the register it took, the values are pseudos with no
   register, and the stack words zeroed at the top are their spill slots.
-  `WorldViewMakePackets`'s four list heads and tails looked like two arrays at
+  `WorldView::MakePackets`'s four list heads and tails looked like two arrays at
   `0($sp)` and `0x10($sp)`; they are eight scalars (`Prim60 *h0 = 0, ...`).
   Hoisted constants that get no register are reloaded the same way.
 - **A constant argument through an inline function isn't folded.** GCC
@@ -9205,7 +9205,7 @@ two (or two merged into one).
   of the caller's function body, and a caller's block-local declared after
   the call can share the inline's slot (its block ends there). So when the
   original's recomputed vector sits between two caller locals (chunk_49's
-  `TrafficCollide`: 0x60, the pushed direction at 0x70), declare it in the
+  `Traffic::Collide`: 0x60, the pushed direction at 0x70), declare it in the
   caller before the next one and pass its address in
   (`Place49(em, ref, &v)`): a bare address is still recomputed at each call
   inside, and the slots come out in declaration order (218 off to 4).
@@ -9394,7 +9394,7 @@ two (or two merged into one).
   written after the test, the delay slot filler still moves it into the
   slot and every register matches.
 - **Two values set from locals, one move each.** chunk_61's
-  `WorldViewDrawSectors` sets the Z averages' scale factors from two divisions:
+  `WorldView::DrawSectors` sets the Z averages' scale factors from two divisions:
   `GTE_SET_ZSF(a / x, b / y)` (one statement) or two `GTE_CTC2`s of the
   expressions swapped `$v1` and `$a0`; the quotients in locals first,
   then `GTE_CTC2(a, 29); GTE_CTC2(b, 30);`, matched.
@@ -10474,7 +10474,7 @@ cygnus-2.7.2's cc1:
   keeps the later copy and loses the earlier; found by a sweep over the
   choices (`tools/sweep.py edits` with a generated spec), not by hand.
 
-  **Solved case** (chunk_60's `WorldViewDraw`, a maximum taken against a
+  **Solved case** (chunk_60's `WorldView::Draw`, a maximum taken against a
   copy, `addu $a0, $a2, $zero` after a division): `k = s; if (u < k) u =
   k; o->m_5C = u; k = 0;`. The dead `k = 0;` (removed by flow, after CSE)
   makes the copy live past the end of the CSE block and longer than `s`

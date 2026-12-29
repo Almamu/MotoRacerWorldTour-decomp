@@ -54,7 +54,7 @@ globals; chunk_61 also `-fno-expensive-optimizations` (Group 5, wave 6).
 | Function | State | Notes |
 |---|---|---|
 | `WorldViewDrawGT3`, `WorldViewDrawGT4`, `WorldViewDrawFT3`, `WorldViewDrawFT4` | hand-written | a strip's triangles and quads from the scratchpad's vertices (`addi`) |
-| `WorldViewDrawSectors` | matches | a view's strips drawn |
+| `WorldView::DrawSectors` | matches | a view's strips drawn |
 | `TrackCam::InZone` | matches | a point against a zone's planes |
 | `TrackCam::Enter` | matches | a camera entered: its easing in set up, or the view put there |
 | `TrackCam::Update` | matches | the camera along its path (Group 5, wave 6, with `-fno-expensive-optimizations`) |
@@ -126,7 +126,7 @@ original's `$s4` and `$s5`.
 
 ## Group 4: the strips
 
-- `WorldViewDrawSectors` matches: for each strip of the view (`View61`'s list at
+- `WorldView::DrawSectors` matches: for each strip of the view (`View61`'s list at
   0x2C) shown in this view and on this frame's parity, the GTE's
   translation set from its part, chunk_60's `WorldViewProject`, then its four
   lists drawn by the four functions below; around it the Z averages'
@@ -183,7 +183,7 @@ original's `$s4` and `$s5`.
   case 2 the span and the angle swap `$s0` and `$s1`, and the `j` to the
   end fills its delay slot from the target. The flag changes the matched
   `TrackCamAtPoint` and `SceneLayer::Fade` after it, and none of those before
-  (`WorldViewDrawSectors` to `TrackCam::Enter`): a match would make
+  (`WorldView::DrawSectors` to `TrackCam::Enter`): a match would make
   `TrackCam::Update` a chunk of its own (cut before it and at
   `TrackCamAtPoint`). The source stays the flagless version.
 

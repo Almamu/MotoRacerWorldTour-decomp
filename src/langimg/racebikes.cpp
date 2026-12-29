@@ -1539,7 +1539,7 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
         b = &r->m_entries[k];
       }
       b->m_horn = 1;
-      TrafficMakeWay((Traffic *)o->m_traffic, b, o->m_track);
+      ((Traffic *)o->m_traffic)->MakeWay(b, o->m_track);
     }
   }
 }
