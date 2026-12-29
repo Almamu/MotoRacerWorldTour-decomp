@@ -25,8 +25,6 @@
 
 extern "C" {
 extern int D_800CB3C4;
-void MotoAiBehave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
-                  Track *c);
 }
 
 // The run's bike k, or 0

@@ -118,6 +118,21 @@ void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 // give it back), 5 the winning camera, 7 and 9 sequences, 8 a wait for the end,
 // 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3ScriptSet), 33 and
 // 36b step them
+// A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by bike): what
+// MotoAiSetup (chunk_42) scales by the track into the AI's speeds and grips
+// (MotoAi's m_45C to m_48C)
+struct MotoAiTuning {
+  int m_00, m_04, m_08, m_0C, m_10, m_14, m_18, m_1C, m_20, m_24, m_28, m_2C,
+      m_30;
+};
+// The track's bump maps (CModuleMr3::m_bumps): a height map of 64 by 64 bytes
+// by slot, and each surface's slot (chunks 38 and 42 read the one under a
+// bike)
+struct TrackBumps {
+  u8 *m_maps[8];
+  u8 m_bySurface[8];
+};
+
 struct CobjetMotoHumain;
 struct CModuleMr3;
 struct Mr3ScriptStep {
@@ -244,7 +259,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_384;
   struct Motor *m_motors; // the motors (motor.h), by slot
   int m_38C;
-  void *m_390; // by bike, 0x34 bytes each (chunk_41's Mot41)
+  MotoAiTuning *m_390; // by bike
   int m_394, m_398;
   int m_39C[2]; // by player: chunk_33's gauge's flash, from 0x1000 down
   int m_3A4[2]; // its last value
@@ -295,7 +310,7 @@ struct CModuleMr3 : CModuleKeep {
   ModelMesh m_C30; // chunk_56's ModelMeshInit, ModelMeshDelete
   int m_C5C;
   void *m_C60;
-  void *m_bumps; // the track's bumps (chunk_38)
+  TrackBumps *m_bumps; // the track's bumps (chunk_38)
   int m_C68;
   void *m_C6C;    // chunk_04's grids
   World *m_world; // the level's ground (SDF root 6)
