@@ -415,7 +415,7 @@ destructor doesn't store the vtable pointer as GCC's would (the ones that
 were CanimMoveCamera's, CobjetCameraMotion's, CobjetLightMotion's and
 OtBuffer's are GCC's synthesized ones: "Vtables"),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
-the constructor called by its symbol: `gDisplayTable`, `gHudTexts`, the world
+the constructor called by its symbol: `gHudTexts`, the world
 views, the module runner). (The modules' and the HUD items' vtable pointers, at 0x68 and 0x0C, are
 where GCC puts one: "Vtables".) The race's: `SeatInit` and
 `GameSettingsInit` (gamestate.h) stay plain constructors, as

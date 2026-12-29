@@ -25,7 +25,7 @@ dlabel __CTOR_LIST__
     .word AnimListsStaticInit
     .word HudStaticInit
     .word SfxStaticInit
-    .word DisplayTableStaticInit
+    .word _GLOBAL_.I.SpriteDraw
     .word DrawStaticInit
     .word DashboardStaticInit
     .word WorldViewStaticInit
@@ -42,6 +42,6 @@ dlabel __DTOR_LIST__
     .word Mr3SetupStaticFini
     .word HudStaticFini
     .word SfxStaticFini
-    .word DisplayTableStaticFini
+    .word _GLOBAL_.D.SpriteDraw
     .word _GLOBAL_.D.__5Timer
 enddlabel __DTOR_LIST__

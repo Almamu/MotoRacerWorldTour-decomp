@@ -16,7 +16,7 @@
 
 /* The display table's file (docs/source_files.md): textured sprites, a camera's
  * motion, the display base class and the table of displays, up to
- * DisplayTableStaticInit, its static initializer; its data ends with the base
+ * its static initializer (GCC's); its data ends with the base
  * class's vtable. It was chunk_51's middle: the animations before it are
  * canim.cpp, the display after it chunk_52.
  * (docs/matching/issue-52-langimg-chunk51.md) */
@@ -623,21 +623,6 @@ DisplayHolder *DisplayTable::Get(int i) {
   return v;
 }
 
-// gDisplayTable's static finalizer and initializer (ctors.s lists them):
-// the table is plain storage, made and destroyed in place, the first time
-// and the last
-void DisplayTableStaticFini(void) {
-  if (--gDisplayTableRefs == 0) {
-    gDisplayTable.~DisplayTable();
-  }
-}
-
-void DisplayTableStaticInit(void) {
-  if (++gDisplayTableRefs == 1) {
-    new (&gDisplayTable) DisplayTable;
-  }
-}
-
 /* The text's mode, brightness and colour, the camera, view matrix and display
  * in use, this file's .data (0x800C885C); D_800C885E and D_800C885F aren't
  * read. */
@@ -658,14 +643,19 @@ int D_800C8870 = 0;
 char gErrorCodeFormat[] = "ERROR X%x";
 char D_800C8880[] = "";
 
-/* The end of the display table's file (DisplayTableStaticInit, its static
- * initializer, ends it): its uninitialized globals, in this order, this file's
- * .sbss (0x800CB890; docs/data_map.md, ".bss"). First 0x400 bytes nothing
- * reads, on 8 (the word before them, after the animations' clocks, is that
- * alignment); which file's they are is a guess: this one's, as the gap is the
- * start's alignment, as elsewhere. */
+/* The end of the display table's file (GCC's static initializer ends it): its
+ * uninitialized globals, in this order, this file's .sbss (0x800CB890;
+ * docs/data_map.md, ".bss"). First 0x400 bytes nothing reads, on 8 (the word
+ * before them, after the animations' clocks, is that alignment); which file's
+ * they are is a guess: this one's, as the gap is the start's alignment, as
+ * elsewhere. */
 extern "C" {
 int D_800CB890[0x100];
-int gDisplayTableRefs_def asm("gDisplayTableRefs");
-DisplayHolder *gDisplayTable_def[1] asm("gDisplayTable"); // a DisplayTable
 }
+
+// With -fconserve-space (this file's flags) a common symbol, which the file's
+// static initializer and finalizer (GCC's _GLOBAL_.I.SpriteDraw and
+// _GLOBAL_.D.SpriteDraw) build and destroy under its sentry,
+// __sngDisplayTable: `if (++__sngDisplayTable == 1)` (docs/data_map.md, "The
+// users counts")
+DisplayTable gDisplayTable;

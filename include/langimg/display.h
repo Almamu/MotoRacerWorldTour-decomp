@@ -184,8 +184,6 @@ class DisplayTable {
 public:
   DisplayHolder *m_items[1];
 
-  // Made in place and destroyed by its static initializer and finalizer
-  // (gDisplayTable is plain storage, so GCC writes none of its own)
   DisplayTable();
   ~DisplayTable();
   int Add(DisplayHolder *h); // its index, or -1
@@ -196,11 +194,9 @@ public:
 
 extern "C" {
 extern Display *gDisplay;
-extern DisplayTable gDisplayTable;
-extern int gDisplayTableRefs; // DisplayTableStaticInit's count
-
-void DisplayTableStaticInit(void);
-void DisplayTableStaticFini(void);
 }
+// Built and destroyed by displaytable.cpp's static initializer and finalizer
+// (GCC's, under its sentry: -fconserve-space)
+extern DisplayTable gDisplayTable;
 
 #endif
