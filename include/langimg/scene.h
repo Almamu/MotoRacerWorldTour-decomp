@@ -166,15 +166,14 @@ struct ScenePage {
   PageEvent *FindEventSeq(const char *name);
   WidgetList *GroupShow(int g, int a, int b, int c, int d, int e);
   WidgetList *GroupList(int g, int a);
+  // Its counts' and flags' word at 0x2C, as chunk_20 reads it, shifting it
+  // itself: there a test of m_flat compiles to a mask, and the original shifts
+  u32 Bits() { return ((u32 *)&m_fog)[1]; }
   // Its layer's mode, as an int (Scene::Frame tests it so)
   int Layer() { return m_layer; }
 };
 
 extern "C" {
-
-// ScenePage's word at 0x2C as chunk_20 reads it, shifting it itself: there a
-// test of m_flat compiles to a mask, and the original shifts
-#define PAGE_WORD_2C(p) (((u32 *)&(p)->m_fog)[1])
 
 // A colour of the layer: its word (a GPU packet's) or its bytes
 union SceneLayerColour {

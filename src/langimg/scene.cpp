@@ -619,7 +619,7 @@ void WidgetStepper::Show(Scene *g) {
     Cobjet *s = m_object;
     CobjetText *c;
 
-    if ((int)(PAGE_WORD_2C(v) << 6) >> 30) {
+    if ((int)(v->Bits() << 6) >> 30) {
       if (s->m_flags & 0x41) {
         c = ((Cobjet2dVFonts *)s)->m_text;
       }
@@ -1108,7 +1108,7 @@ void ScenePage::ShowSteppers(Scene *a) {
   int i;
   int j;
 
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     for (j = 0; j < m_groups[i].m_count; j++) {
       if (m_groups[i].m_lists) {
         m_groups[i].m_lists[j].WidgetList::ShowSteppers(a);
@@ -1168,7 +1168,7 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
 static inline CobjetText *TextOf(ScenePage *s, Cobjet *e, u32 f, u32 g) {
   CobjetText *t;
 
-  if ((int)(PAGE_WORD_2C(s) << 6) >> 30) {
+  if ((int)(s->Bits() << 6) >> 30) {
     if (f & 0x41) {
       t = ((Cobjet2dVFonts *)e)->m_text;
     }
@@ -1311,7 +1311,7 @@ void ScenePage::RunRules(int a) {
                   ((m_rules[i].m_value->Eval() & 3) << 20);
 
           *(u32 *)o = w;
-          if ((int)(PAGE_WORD_2C(this) << 6) >> 30) {
+          if ((int)(this->Bits() << 6) >> 30) {
             if (o->m_object->m_flags & 0x41) {
               if ((int)(w << 10) >> 30) {
                 ((Cobjet2dVFonts *)o->m_object)->m_colour = o->m_grey;
@@ -1459,7 +1459,7 @@ void ScenePage::SetSprite(Cobjet *e, int id) {
 
   if (e) {
     t = 0;
-    if ((int)(PAGE_WORD_2C(this) << 6) >> 30) {
+    if ((int)(this->Bits() << 6) >> 30) {
       if (e->m_flags & 0x41) {
         t = ((Cobjet2dVFonts *)e)->m_text;
       }
@@ -1483,7 +1483,7 @@ Widget *ScenePage::FindWidget(const char *name) {
   int k;
   Widget *r = 0;
 
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     if (r) {
       break;
     }
@@ -1558,7 +1558,7 @@ void ScenePage::GroupsInit() {
   int j;
   int k;
 
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     m_groups[i].m_value = 0;
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
@@ -1576,7 +1576,7 @@ void ScenePage::GroupsInit() {
       }
     }
   }
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
         WidgetList *t = &m_groups[i].m_lists[j];
@@ -1591,10 +1591,10 @@ void ScenePage::GroupsInit() {
       }
     }
   }
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     GroupShow(i, 0, 0, 1, -1, 0);
   }
-  for (i = 0; i < (((int)(PAGE_WORD_2C(this) << 2) >> 30) + 1) * 3; i++) {
+  for (i = 0; i < (((int)(this->Bits() << 2) >> 30) + 1) * 3; i++) {
     if (m_groups[i].m_lists) {
       for (j = 0; j < m_groups[i].m_count; j++) {
         WidgetList *t = &m_groups[i].m_lists[j];
@@ -1609,7 +1609,7 @@ void ScenePage::GroupsInit() {
 
 WidgetList *ScenePage::GroupList(int g, int a) {
   WidgetList *r = 0;
-  int k = (int)(PAGE_WORD_2C(this) << 2) >> 30;
+  int k = (int)(this->Bits() << 2) >> 30;
   int i;
   int j;
 
@@ -2045,7 +2045,6 @@ static inline char *HookName(const char *fmt, const char *item) {
   sprintf(name, fmt, item);
   return p;
 }
-
 
 // The scene's frame: the light's motion, then the items' change (close the
 // next, open the current, start it) and the current item's hooks and sequences
