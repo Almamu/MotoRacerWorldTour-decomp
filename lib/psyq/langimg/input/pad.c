@@ -8,8 +8,8 @@
  * .bss (0x800DE2F8-0x800DE378: uninitialized globals, which maspsx puts in
  * .bss in the order they're defined). Most of the tables are the second
  * object's (pad2.h). A word nothing reads is a variable of its own. */
-int gInputStarted = 0; /* started */
-int D_800C3BB4 = 0;
+int gInputStarted = 0;     /* started */
+int gInputStartArg = 0;    /* InputStart's argument, kept */
 int gInputStopAtFirst = 0; /* stop at the first callback */
 unsigned char gInputActAlign[8] = {
     0x00, 0x01, 0xFF, 0xFF,
@@ -17,25 +17,28 @@ unsigned char gInputActAlign[8] = {
 int gInputButtonBits[16] = {0x10,   0x40,   0x80,  0x20,  0x1000, 0x4000,
                             0x8000, 0x2000, 0x400, 0x100, 0x800,  0x200,
                             0x8,    0x1,    0x2,   0x4}; /* each button's bit */
-int D_800C3C04[8] = {0, 1, 2, 3, 0x10, 0x11, 0x12, 0x13};
+int gInputSlots[8] = {
+    0,    1,    2,   3, 0x10,
+    0x11, 0x12, 0x13}; /* the multitap's slots' ports (nothing reads them) */
 PadPorts gInputPortNumbers = {{0x00, 0x10}}; /* the ports' numbers */
-int D_800C3C2C[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-int gInputPortModes[2] = {-1, -1}; /* each port's mode */
+int gInputPortSpare[6] = {0xFF, 0xFF, 0xFF,
+                          0xFF, 0xFF, 0xFF}; /* nothing reads it */
+int gInputPortModes[2] = {-1, -1};           /* each port's mode */
 int gInputMainModes[2] = {-1, -1}; /* each port's main mode to set, or -1 */
 
 extern int gInputReady;
 
 PadBuf gInputBufs[2];
 PadBuf *gInputBufPtr;
-PadTypes gInputPads; /* with the ports' state after it, pad2.h's PadSys */
-int D_800DE348[2];
+PadTypes gInputPads;    /* with the ports' state after it, pad2.h's PadSys */
+int gInputPadsExtra[2]; /* nothing reads it */
 unsigned char gInputMotors[2][2]; /* each port's motors */
-int D_800DE354;
+int gInputMotorsExtra;            /* nothing reads it */
 PadPorts gInputPorts;
-int gInputPortCount; /* ports in use */
-int D_800DE364;
-PadTypes gInputToldTypes; /* the types the handlers were last told */
-int D_800DE370[2];
+int gInputPortCount;         /* ports in use */
+int gInputPortCountExtra;    /* nothing reads it */
+PadTypes gInputToldTypes;    /* the types the handlers were last told */
+int gInputToldTypesExtra[2]; /* nothing reads it */
 
 extern PadTypes *gInputLastPads;
 
@@ -149,7 +152,7 @@ int InputStart(int a, int n) {
   InputStartCom();
   gInputPortCount = n;
   gInputBufPtr = gInputBufs;
-  D_800C3BB4 = a;
+  gInputStartArg = a;
   gInputStarted = 1;
   InputSetAnalogCentre(0x80, 0x80, 0x80, 0x80);
   InputSetDeadZone(0x1E, 0x1E, 0x1E, 0x1E);

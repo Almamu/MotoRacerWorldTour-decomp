@@ -91,10 +91,6 @@ struct Unk {
 void _SsUtResolveADSR(u16 arg0, u16 arg1, struct Unk *arg2);
 void _SsSeqPlay(s16, s16);
 
-extern s32 D_80032EF4;
-extern u8 D_80032F00;
-extern s8 D_80032F01;
-extern u8 D_80032F02;
 void EnterCriticalSection(void);
 void VSyncCallback(void (*func)());
 void ExitCriticalSection(void);
@@ -105,11 +101,7 @@ void _SsInit();
 void Snd_SetPlayMode(s16, s16, u8, s16);
 void SpuQuit();
 void _SsStart(s32);
-extern void (*D_80032EF8)();
-extern void (*D_80032EFC)();
-extern s32 D_80032F04;
 
-extern s32 D_8003C74C;
 
 #if VERSION <= 30
 void SpuVmSeKeyOn(s16, u8, s16, u8, u16, u16);
@@ -120,13 +112,10 @@ void SpuVmSetSeqVol(s16, u16, u16, s32);
 s32 SpuVmGetSeqVol(s16, s16 *, s16 *);
 
 void _spu_setInTransfer(s32);
-extern s32 D_800987CC[];
-extern s32 D_80098810[];
 extern u8 svm_vab_used[];
 
 s16 SsVabOpenHead(u8 *, s16);
 s16 SsVabTransBody(u8 *, s16);
-extern s32 D_80098854[];
 
 u8 SpuVmAlloc(u8);
 s32 vmNoiseOn2(u8, u16, u16, u16, u16);
@@ -209,9 +198,7 @@ struct RegBufStruct {
 extern struct RegBufStruct _svm_sreg_buf[24];
 extern unsigned char _svm_sreg_dirty[24];
 
-extern ProgAtr *D_8006C3B4;
 
-extern volatile u16 *D_80032F10;
 extern u8 spuVmMaxVoice;
 
 struct SpuVoice {
@@ -269,8 +256,6 @@ short SsUtGetProgAtr(short vabId, short progNum, ProgAtr *progatrptr);
 short SsUtGetVagAtr(short vabId, short progNum, short toneNum, VagAtr *vagatrptr);
 short SsUtSetVagAtr(short vabId, short progNum, short toneNum, VagAtr *vagatrptr);
 
-extern s32 D_80032F08;
-extern s16 D_80032F0C;
 
 s32 GetVideoMode();
 extern u32 VBLANK_MINUS;

@@ -8,7 +8,7 @@
 #if VERSION <= 30
 #include "../libsnd/common.h"
 
-static s16 D_80033860[] = {
+static s16 pitch_table[] = {
     0x1000, 0x100E, 0x101D, 0x102C, 0x103B, 0x104A, 0x1059, 0x1068, 0x1078, 0x1087, 0x1096, 0x10A5,
     0x10B5, 0x10C4, 0x10D4, 0x10E3, 0x10F3, 0x1103, 0x1113, 0x1122, 0x1132, 0x1142, 0x1152, 0x1162,
     0x1172, 0x1182, 0x1193, 0x11A3, 0x11B3, 0x11C4, 0x11D4, 0x11E5, 0x11F5, 0x1206, 0x1216, 0x1227,
@@ -44,7 +44,7 @@ s32 _spu_note2pitch(s32 center_note, u16 center_note_frac, s32 offset_note, u16 
     }
     var_v1_2 += offset_note - (center_note - 60);
     pos = ((var_v1_2 % 12) * 16) + var_a1;
-    sample_rate = D_80033860[pos];
+    sample_rate = pitch_table[pos];
     octave = (var_v1_2 / 12) - 5;
     if (octave > 0) {
         sample_rate <<= octave;
@@ -264,7 +264,7 @@ epilogue:
 #else
 #include "../libsnd/common.h"
 
-static s16 D_80033860[] = {
+static s16 pitch_table[] = {
     0x1000, 0x100E, 0x101D, 0x102C, 0x103B, 0x104A, 0x1059, 0x1068, 0x1078, 0x1087, 0x1096, 0x10A5,
     0x10B5, 0x10C4, 0x10D4, 0x10E3, 0x10F3, 0x1103, 0x1113, 0x1122, 0x1132, 0x1142, 0x1152, 0x1162,
     0x1172, 0x1182, 0x1193, 0x11A3, 0x11B3, 0x11C4, 0x11D4, 0x11E5, 0x11F5, 0x1206, 0x1216, 0x1227,
@@ -300,7 +300,7 @@ s32 _spu_note2pitch(s32 center_note, u16 center_note_frac, s32 offset_note, u16 
     }
     var_v1_2 += offset_note - (center_note - 60);
     pos = ((var_v1_2 % 12) * 16) + var_a1;
-    sample_rate = D_80033860[pos];
+    sample_rate = pitch_table[pos];
     octave = (var_v1_2 / 12) - 5;
     if (octave > 0) {
         sample_rate <<= octave;

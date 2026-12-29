@@ -43,10 +43,8 @@ struct Callbacks {
     void *(*StopCallback)(void);
     int (*VSyncCallbacks)(int ch, void (*f)());
     void *(*RestartCallback)(void);
-    void *D_8002C2B8;
+    void *env; /* the interrupt environment */
 };
-
-extern struct Callbacks *D_8002D340;
 
 void VSyncCallback(void (*f)()); /* 13 */
 
