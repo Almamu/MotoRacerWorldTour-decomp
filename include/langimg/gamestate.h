@@ -52,9 +52,10 @@ typedef struct TrackRecords {
 
 // A stage of a championship, from the data file (24 bytes)
 typedef struct ChampStage {
-  u8 m_00[0x10];
-  int m_races; // how many races
-  u8 m_14[4];
+  int *m_settings[3]; // by m_1698, then race: m_16B4's
+  int *m_tracks;      // 0x0C: by race
+  int m_races;        // how many races
+  int m_bike;         // 0x14: the bike it's raced on
 } ChampStage;
 
 // A championship, from the data file: its stages
@@ -370,6 +371,20 @@ int GameStateChampRaceDone(GameState *s);
 // and on to the next after a race with m_162C set (as a championship moves on
 // with it); past the last, every track open. "Series" is a plain name: the
 // game's own for the mode isn't known.
+// A race of the series (24 bytes): its bike, track, m_16B0, m_16B8 and m_16C0,
+// its laps (m_16AC) and, by m_1698, m_16B4
+typedef struct SeriesRace {
+  int m_bike;
+  int m_track;
+  int m_08;
+  int m_0C;
+  int m_laps; // 0x10
+  int m_14[3];
+} SeriesRace;
+typedef struct SeriesTable {
+  int m_count;
+  SeriesRace *m_races;
+} SeriesTable;
 int GameStateSeriesStart(GameState *s);
 int GameStateSeriesNext(GameState *s);
 void GameStateClearPoints(GameState *s);

@@ -206,6 +206,9 @@ struct CobjetPartList {
 // on the object (the subclasses' set the vtable pointer, Cobjet + 0x50,
 // themselves), under their mangled names
 Cobjet *CobjetInit(Cobjet *o) __asm__("__6Cobjet");
+// The vtable pointer of a Cobjet or a subclass's (GCC's, which the class
+// declares by being virtual), read or set as a field
+#define COBJET_VTABLE(o) (*(struct VtEntry **)((u8 *)(o) + 0x50))
 void CobjetDelete(Cobjet *o, int flags) __asm__("_._6Cobjet");
 
 extern "C" {
