@@ -1860,7 +1860,7 @@ void Scene::Draw(int state) {
         Vector3 t;
 
         q->GetAngles(&r);
-        MatRotationV(&v->m_matrix, &r);
+        v->m_matrix.RotationYXZ(&r);
         t = (q)->m_pos;
         fp = &v->m_pos;
         fp->Set(t);

@@ -99,10 +99,10 @@ int CobjetTextAlign(int *item) {
  * copy into it, so the copy into $s1 is an ordinary move that sched2 places in
  * the cycle the load is blocked (an OPAQUE on the local itself took that cycle,
  * and the move then came above the load). */
-static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { MatMul(a, b, c); }
+static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { a->Mul(b, c); }
 
 static inline void Tr03(long *a, long *b) {
-  VecRotateGte((Vector3 *)a, (Vector3 *)b);
+  ((Vector3 *)a)->RotateGte((Vector3 *)b);
 }
 
 /* Where an object's position is on screen, seen through view. */
@@ -1765,7 +1765,7 @@ static inline int PlaneOf(Vector3 *n, TrackGate *q) {
   n->vx = rcossin_tbl[q->m_heading & 0xFFF][1];
   n->vy = 0;
   n->vz = rcossin_tbl[q->m_heading & 0xFFF][0];
-  return -VecDotFix(n, &q->m_pos);
+  return -n->Dot(q->m_pos);
 }
 
 void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
@@ -1791,7 +1791,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
       TrackGateList *s2 = &t->m_lists[p->m_sec2];
       Vector3 *n2;
 
-      p->m_s1 = p->m_d1 + VecDotFix(n1, pos);
+      p->m_s1 = p->m_d1 + n1->Dot(*pos);
       n2 = &p->m_n2;
       while (p->m_s1 < 0) {
         p->m_n2.Set(p->m_n1);
@@ -1806,10 +1806,10 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           p->m_pt1 = s1->m_count - 1;
         }
         p->m_d1 = PlaneOf(&p->m_n1, &s1->m_gates[p->m_pt1]);
-        p->m_s1 = p->m_d1 + VecDotFix(&p->m_n1, pos);
+        p->m_s1 = p->m_d1 + p->m_n1.Dot(*pos);
       }
       n2 = &p->m_n2;
-      p->m_s2 = -(p->m_d2 + VecDotFix(n2, pos));
+      p->m_s2 = -(p->m_d2 + n2->Dot(*pos));
       while (p->m_s2 <= 0) {
         Vector3 *m1 = &p->m_n1;
         int k = -1;
@@ -1858,8 +1858,8 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
         s2 = &t->m_lists[p->m_sec2];
         s1 = &t->m_lists[p->m_sec1];
         p->m_d2 = PlaneOf(&p->m_n2, &s2->m_gates[p->m_pt2]);
-        p->m_s2 = -(p->m_d2 + VecDotFix(&p->m_n2, pos));
-        p->m_s1 = p->m_d1 + VecDotFix(m1, pos);
+        p->m_s2 = -(p->m_d2 + p->m_n2.Dot(*pos));
+        p->m_s1 = p->m_d1 + m1->Dot(*pos);
       }
       {
         int d;
@@ -1935,12 +1935,12 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           int dd;
 
           dd = PlaneOf(&n, &t->m_lists[si].m_gates[pi]);
-          if (VecDotFix(&n, pos) + dd >= 0) {
+          if (n.Dot(*pos) + dd >= 0) {
             Vector3 d;
             int l;
 
             VecSubTo(&d, pos, &t->m_lists[si].m_gates[pi].m_pos);
-            l = VecLength(&d);
+            l = d.Length();
             if (l < best) {
               bs = si;
               bp = pi;
@@ -2102,7 +2102,7 @@ void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   TrackNext05(this, &s, &p);
   LinePos(dir, s, p, lane, f, 0);
   *dir -= tmp;
-  VecNormalize(dir);
+  dir->Normalize();
 }
 
 /* A position on the track: between point pt of section sec and the next
@@ -2140,7 +2140,7 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   r2 *= frac;
   r2 >>= 12;
   r2 += r1;
-  VecNormalize(&r2);
+  r2.Normalize();
   r1.vx = r2.vz;
   r1.vz = -r2.vx;
   if (dir) {
@@ -2611,8 +2611,8 @@ void Frustum::Transform(Matrix *m) {
   for (i = 0; i < 3; i++, pl++) {
     Vector3 *pp = &p;
 
-    VecRotateGte((Vector3 *)(&m_planeNormal0 + i), pl->m_n);
-    VecRotateGte((Vector3 *)(&m_planePoint0 + i), pp);
+    ((Vector3 *)(&m_planeNormal0 + i))->RotateGte(pl->m_n);
+    ((Vector3 *)(&m_planePoint0 + i))->RotateGte(pp);
     *pp += *((Vector3 *)m->t);
     pl->m_d =
         -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
@@ -2642,25 +2642,25 @@ void Frustum::Transform(Matrix *m) {
   g.vx = -h.vx;
   h.vy = g.vy = 0;
   h.vz = g.vz = m_closeDist * 3 << 10;
-  VecRotateGte(&t, &m_apex);
+  t.RotateGte(&m_apex);
   m_apex += *((Vector3 *)m->t);
-  VecRotateGte(&a, &m_outline[0]);
+  a.RotateGte(&m_outline[0]);
   m_outline[0] += *((Vector3 *)m->t);
-  VecRotateGte(&b, &m_outline[1]);
+  b.RotateGte(&m_outline[1]);
   m_outline[1] += *((Vector3 *)m->t);
-  VecRotateGte(&c, &m_outline[2]);
+  c.RotateGte(&m_outline[2]);
   m_outline[2] += *((Vector3 *)m->t);
-  VecRotateGte(&d, &m_outline[3]);
+  d.RotateGte(&m_outline[3]);
   m_outline[3] += *((Vector3 *)m->t);
-  VecRotateGte(&e, &m_outline[4]);
+  e.RotateGte(&m_outline[4]);
   m_outline[4] += *((Vector3 *)m->t);
-  VecRotateGte(&f, &m_outline[5]);
+  f.RotateGte(&m_outline[5]);
   m_outline[5] += *((Vector3 *)m->t);
-  VecRotateGte(&k, &m_outline[6]);
+  k.RotateGte(&m_outline[6]);
   m_outline[6] += *((Vector3 *)m->t);
-  VecRotateGte(&g, &m_outline[7]);
+  g.RotateGte(&m_outline[7]);
   m_outline[7] += *((Vector3 *)m->t);
-  VecRotateGte(&h, &m_outline[8]);
+  h.RotateGte(&m_outline[8]);
   m_outline[8] += *((Vector3 *)m->t);
 }
 

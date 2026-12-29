@@ -1116,7 +1116,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
 
       VecSubTo(&t, pos, &cam->m_pos);
       u.Set(t);
-      dist = VecLength(&u);
+      dist = u.Length();
       if ((d->m_maxDist << 12) < dist) {
         on = 0;
       }
@@ -1129,7 +1129,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
       VecSubTo(&u,
                &(gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos,
                pos);
-      near = VecLength(&u);
+      near = u.Length();
     }
     if (!on) {
       v->Stop();
@@ -1220,7 +1220,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
           int dd, pm, vv;
 
           VecSubTo(&u, &v->m_lastPos, pos);
-          dd = VecLength(&u);
+          dd = u.Length();
           if (dd > 0) {
             if (dd < 0x2800) {
               pm = dd * 0xE66 / 0x2800 + 0x666;

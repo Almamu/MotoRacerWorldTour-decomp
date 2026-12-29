@@ -65,11 +65,11 @@ void WorldView::DrawSectors() {
 /* Whether v is in front of both planes, or of either. */
 int TrackCam::InZone(Vector3 *v) {
   if (m_either == 0) {
-    if (VecDotFix(&m_n0, v) + m_d0 < 0 || VecDotFix(&m_n1, v) + m_d1 < 0) {
+    if (m_n0.Dot(*v) + m_d0 < 0 || m_n1.Dot(*v) + m_d1 < 0) {
       return 0;
     }
   } else {
-    if (VecDotFix(&m_n0, v) + m_d0 < 0 && VecDotFix(&m_n1, v) + m_d1 < 0) {
+    if (m_n0.Dot(*v) + m_d0 < 0 && m_n1.Dot(*v) + m_d1 < 0) {
       return 0;
     }
   }
@@ -185,8 +185,8 @@ static inline void RotZ61(Matrix *m, int a) {
 static inline void Apply61(Camera *c, Matrix *r) {
   Matrix t;
 
-  MatMul(r, &c->m_matrix, &t);
-  VecRotateGte((Vector3 *)c->m_matrix.t, (Vector3 *)t.t);
+  r->Mul(&c->m_matrix, &t);
+  ((Vector3 *)c->m_matrix.t)->RotateGte((Vector3 *)t.t);
   *((Vector3 *)t.t) += *((Vector3 *)r->t);
   c->m_matrix = t;
 }
@@ -246,7 +246,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     int ang;
 
     d -= *(VEC61(gTrackCamEyeX));
-    ang = ratan2(0x5000, VecLength(&d));
+    ang = ratan2(0x5000, d.Length());
     if (m_flags & 1) {
       if (gTrackCamFrames < m_easeTime) {
         ang = (ang * gTrackCamFrames +
@@ -310,7 +310,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     c->m_matrix.m[0][2] = d.vx;
     c->m_matrix.m[1][2] = d.vy;
     c->m_matrix.m[2][2] = d.vz;
-    MatInvert(&c->m_matrix);
+    c->m_matrix.Invert();
     break;
   }
   case 2: {
@@ -320,7 +320,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
 
     d.vy += 0x1000;
     d -= c->m_pos;
-    VecNormalize(&d);
+    d.Normalize();
     span = Span61(this);
     len = MathSqrt(d.vx * d.vx + d.vz * d.vz);
     if (len) {

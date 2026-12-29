@@ -591,7 +591,7 @@ void RaceEntry::UpdateCockpit() {
 // taken after the turn (into *tr, for the caller's later uses)
 static inline void Turn31(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
                           Vector3 *out) {
-  VecRotate(r, in, w);
+  r->Rotate(in, w);
   *tr = (Vector3 *)r->t;
   *w += *(*tr);
   out->Set(*w);
@@ -600,16 +600,16 @@ static inline void Turn31(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
 // The model's frame: the basis transposed, times its matrix
 static inline void Frame31(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
                            Vector3 *tr) {
-  MatInverse(t, m);
-  MatMul(t, r, p);
-  VecRotateGte(tr, (Vector3 *)p->t);
+  t->Inverse(m);
+  t->Mul(r, p);
+  tr->RotateGte((Vector3 *)p->t);
   *((Vector3 *)p->t) += *((Vector3 *)t->t);
 }
 
 // A corner put in the frame and added to the box
 static inline void Corner31(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
                             Vector3 *hi) {
-  VecRotate(p, c, v);
+  p->Rotate(c, v);
   *v += *((Vector3 *)p->t);
   lo->Min(*v);
   hi->Max(*v);
@@ -638,7 +638,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   id = &gBoxCornerChannels;
   Turn31(&r, &tr, &u, &w, &u);
   u.vy = 0;
-  VecNormalize(&u);
+  u.Normalize();
   pw = &w;
   w.vx = 0;
   pw->vy = 0x1000;

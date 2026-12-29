@@ -451,9 +451,9 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
 
   VecSub06(&dir, to, from);
   int step = pd->m_step;
-  int len = VecLength(&dir);
+  int len = dir.Length();
   if (len) {
-    VecNormalize(&dir);
+    dir.Normalize();
   }
   dir.MulFix32(step);
   // one more reference for strength (no instruction): above pd in global alloc,
@@ -1242,7 +1242,7 @@ static inline void VecFromAng07(Vector3 *d, SkidAngles *a) {
 
 /* A node's ends from a matrix and a width at a position; its slot's box
  * grown to them and its angles. */
-static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }
+static inline void Rot07(Vector3 *v) { v->RotateGte(v); }
 
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it (VecSubTo called through a void
@@ -1256,7 +1256,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   r.vx = w / 2;
   r.vy = 0;
   r.vz = 0;
-  VecRotate(m, &l, &l);
+  m->Rotate(&l, &l);
   Rot07(&r);
   l += *pos;
   r += *pos;

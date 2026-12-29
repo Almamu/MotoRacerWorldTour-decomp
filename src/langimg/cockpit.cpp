@@ -71,10 +71,10 @@ void Cockpit::Update(RaceEntry *r) {
       Quaternion q, q2;
 
       m_barAngle = (m_barAngle + b->BarTurn()) >> 1;
-      QuatFromAxis(&q, &m_barAxis, m_barAngle);
-      QuatMatrix(&q, &m_mats[0]);
-      QuatFromAxis(&q2, &m_revAxis, (b->m_revsShown * m_revGain) << 4 >> 16);
-      QuatMatrix(&q2, &m_mats[1]);
+      q.FromAxis(&m_barAxis, m_barAngle);
+      q.ToMatrix(&m_mats[0]);
+      q2.FromAxis(&m_revAxis, (b->m_revsShown * m_revGain) << 4 >> 16);
+      q2.ToMatrix(&m_mats[1]);
     }
     kind = CockpitBike(me)->m_gearShown;
     if (b->m_braking) {
@@ -146,9 +146,9 @@ static inline void CockpitTurn17(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
   s.vx = ang;
   m2->Rotation(&s);
   m2->t[0] = m2->t[1] = m2->t[2] = 0;
-  MatInverse(&m3, r1);
-  MatMul(m2, &m3, out);
-  VecRotateGte((Vector3 *)m3.t, (Vector3 *)out->t);
+  m3.Inverse(r1);
+  m2->Mul(&m3, out);
+  ((Vector3 *)m3.t)->RotateGte((Vector3 *)out->t);
 }
 
 // The camera's offset turned by a matrix, moved by t and added to its position
@@ -159,7 +159,7 @@ static inline void CockpitOffset17(Cockpit *v, Matrix *out, Vector3 *t,
   w.vx = 0;
   w.vy = v->m_eyeY;
   w.vz = v->m_eyeZ;
-  VecRotate(out, &w, &res);
+  out->Rotate(&w, &res);
   res += *t;
   *pos += res;
 }
@@ -172,7 +172,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
 
     a = *(SVECTOR *)&b->m_rx;
     CockpitAngles(&a.vx, &m_angles.vx, &b->m_cockpitPitch);
-    MatRotationV(&r1, &a);
+    r1.RotationYXZ(&a);
     {
       Matrix m2;
 
@@ -182,7 +182,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     c->m_matrix = out;
     c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
     c->m_pos.Set(b->m_pos);
-    MatRotationV(&out, &m_angles);
+    out.RotationYXZ(&m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
     CockpitOffset17(this, &out, out.Trans(), &c->m_pos);
   }
@@ -210,7 +210,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
       a->m_clutAdd = k & 7;
     }
     r1 = *CockpitBike(r)->m_matp;
-    MatRotationV(&r1, &m_angles);
+    r1.RotationYXZ(&m_angles);
     {
       Matrix *po = &out;
 
@@ -226,7 +226,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
         r1.t[2] = z;
       }
       m6 = e->m_view;
-      MatMul(&m6, &r1, po);
+      m6.Mul(&r1, po);
       // chunk_38's VecSub40, the same code in CModuleMr3::BikeDraw
       {
         Vector3 *mt = (Vector3 *)r1.t, *et = (Vector3 *)m6.t;
@@ -239,7 +239,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
         d.vy = ay;
         d.vz = az;
       }
-      VecRotateGte(&d, (Vector3 *)po->t);
+      d.RotateGte((Vector3 *)po->t);
       // The scaling a row at a time through one int per column, each shifted in
       // place: the original's one register per column ($a2, $a3, $v1; group
       // D76)

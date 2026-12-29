@@ -539,7 +539,7 @@ CobjetMotoHumain::~CobjetMotoHumain() {
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
  * copies all loads first, the up vector built in place by PerpY and
- * CrossShiftCall (returned by value), and VecRotate
+ * CrossShiftCall (returned by value), and Matrix::Rotate
  * declared returning its output, as chunk_67 defines it (the last two
  * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
@@ -584,12 +584,12 @@ static inline void BikeMatrix09(CobjetMotoHumain *b) {
 
   RotY09(&my, &ry, b->m_ry);
   RotX09(&mx, &rx, b->m_rx);
-  MatMul(&my, &mx, &m);
-  VecRotateGte((Vector3 *)mx.t, (Vector3 *)m.t);
+  my.Mul(&mx, &m);
+  ((Vector3 *)mx.t)->RotateGte((Vector3 *)m.t);
   *m.Trans() += *((Vector3 *)my.t);
   RotZ09(&mz, &rz, -b->m_rz);
-  MatMul(&m, &mz, &a);
-  VecRotateGte((Vector3 *)mz.t, (Vector3 *)a.t);
+  m.Mul(&mz, &a);
+  ((Vector3 *)mz.t)->RotateGte((Vector3 *)a.t);
   *((Vector3 *)a.t) += *m.Trans();
   b->m_mat = a;
 }
@@ -894,7 +894,7 @@ void CobjetMotoHumain::UpdateAngles() {
     } p;
 
     SVecSet(&p.r, m_rx, m_ry, -m_rz);
-    MatRotationV(&m, &p.r);
+    m.RotationYXZ(&p.r);
     p.t.Zero();
     m.SetTrans(p.t);
     MatColZ09(&m_heading, &m_mat);
@@ -1155,13 +1155,13 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     v.Set(p0);
     a >>= 5;
     VecSubToV(&d, &v, &a);
-    l0 = MathShlDiv(VecLength(&d), 12, speed);
+    l0 = MathShlDiv(d.Length(), 12, speed);
     a.Set(m_lastRearWheel);
     v.Set(p1);
     a >>= 5;
     VecSubToV(&e, &v, &a);
     d.Set(e);
-    if (MathShlDiv(VecLength(&d), 12, speed) < l0) {
+    if (MathShlDiv(d.Length(), 12, speed) < l0) {
       front = 0;
     } else {
       back = 0;
@@ -1232,12 +1232,12 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
   } else {
     VecSubToV(&f, &a, &d);
     v.Set(f);
-    if (VecLength(&v) > 0x1000) {
+    if (v.Length() > 0x1000) {
       v.SetLength(12);
     }
     v.MulFix(m_speed);
   }
-  l = VecLength(&v);
+  l = v.Length();
   o = l;
   if (m_state->m_onGround) {
     int lim;
@@ -1283,7 +1283,7 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
   f >>= 5;
   if (speed) {
     VecSubToV(&i, &h, &f);
-    push = m_dt - MathShlDiv(VecLength(&i), 12, speed);
+    push = m_dt - MathShlDiv(i.Length(), 12, speed);
   }
   if (front) {
     m_frontWheel.Set(p0);
@@ -3051,7 +3051,7 @@ void CobjetMotoHumain::TurnMove(Vector3 *v) {
     a <<= 4;
 
     if (m_state->m_onGround && a) {
-      int l = VecLength(v);
+      int l = v->Length();
       Vector3 t = v->PerpY();
       Vector3 w;
 
@@ -4102,7 +4102,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
       VecSubToV(&h, &m_frontWheel, &m_rearWheel);
       h.vy = m_frontGroundY - m_rearGroundY;
       h >>= 5;
-      len = VecLength(&h);
+      len = h.Length();
       if (len > 0 && (m_nextState->m_backDown || m_nextState->m_frontDown)) {
         m_groundPitch = -(((m_frontGroundY - m_rearGroundY) >> 5 << 12) / len);
       } else {
@@ -4755,7 +4755,7 @@ void CobjetMotoHumain::UpdateSpeed() {
   m_velocity.vy = DeadZone14(m_velocity.vy);
   m_velocity.vz = DeadZone14(m_velocity.vz);
   v = &m_velocity;
-  m_speed = VecLength(v) >> 5;
+  m_speed = v->Length() >> 5;
   if ((m_lastState->m_onGround || m_state->m_onGround) &&
       m_topSpeed < m_speed) {
     m_speed = m_topSpeed;
@@ -6637,7 +6637,7 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
   SVECTOR r, a;
 
   m_pos.Set(s->m_pos);
-  MatAngles(s->m_matp, &a);
+  s->m_matp->AnglesYXZ(&a);
   r = a;
   *(SVECTOR *)&m_rx = r;
   LinkCopy(&m_racePos, &s->m_racePos);
@@ -6781,7 +6781,7 @@ void CobjetMotoHumain::UpdateObject() {
   }
   rp = &r;
   SVecSet(rp, m_rx, m_ry, -m_rz);
-  MatRotationV(&m_mat, rp);
+  m_mat.RotationYXZ(rp);
   *m_matp = m_mat;
   m_matp->SetTrans(m_pos);
   UpdateVelocity();

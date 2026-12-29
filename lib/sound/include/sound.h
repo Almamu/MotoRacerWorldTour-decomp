@@ -2,6 +2,7 @@
 #define LANGIMG_SOUND_H
 
 #include "common.h"
+#include "langimg/vector.h"
 #include "psyq.h"
 
 /* The game's sound code (sndengine.cpp): the SPU's 24 voices, the 30 sound
@@ -74,10 +75,8 @@ static inline void FreeSlot(SoundSlot *s) {
   ClearFlags(&s->unk6, 1);
 }
 
-/* libgte's vector */
-typedef struct {
-  long vx, vy, vz;
-} SndVector;
+/* The game's vector (libgte's without the pad), with its math */
+typedef Vector3 SndVector;
 
 /* Copies a vector a word at a time: all three loads, then the stores
  * (a struct assignment uses other registers; SndListenerPlace). */
@@ -295,11 +294,8 @@ int VSync(int mode);
 int MathSqrt(int x);                           /* a square root */
 Dir *LoadFile(const char *name, int a, int b); /* loads a file */
 /* The game's vector functions (fixed point, 1.0 = 0x1000) */
-int VecLength(SndVector *v); /* the length */
 SndVector *VecSubTo(SndVector *dst, SndVector *a, SndVector *b); /* a - b */
-void VecNormalize(SndVector *v);                          /* normalises */
-int VecDotFix(SndVector *a, SndVector *b);                /* the dot product */
-SndVector *VecMulTo(SndVector *dst, SndVector *v, int k); /* v * k */
+SndVector *VecMulTo(SndVector *dst, SndVector *v, int k);        /* v * k */
 /* v >> n. It returns dst, but this code was built with it declared void:
  * SndEmitterPlace allocates its registers otherwise. */
 void VecShrTo(SndVector *dst, SndVector *v, int n);
@@ -355,7 +351,9 @@ extern SndNote *D_800C4728; /* the same, never read */
  * them (SndVoicesUpdate). */
 #define VOICE(i) (&gSndVoices[i])
 
-/* |x| without a branch, as the sound engine computes it */
+/* |x| without a branch, as the sound engine computes it (not the game's
+ * common.h one, which langimg/vector.h brings) */
+#undef ABS
 #define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 void SndSetCdVolume(int unused, s8 left, s8 right);

@@ -395,8 +395,11 @@ byte. So a class's functions are written as its methods whatever its name
   written by hand stays only with a reason in "What stays" (#1561).
 
 What stays free functions, each with its reason in its header (#1471):
-the math library on `Vector3`, `Quaternion` and the SDK's `MATRIX` and
-`SVECTOR` (vecmath.h); functions taken by address into tables (the script's
+the math library's "To" functions not yet operators by value (`VecSubTo(d,
+a, b)` and the like; #1572 has the way) and its operations on the SDK's
+`SVECTOR` (vecmath.h; the operations on one vector, matrix or quaternion are
+members: `v.Length()`, `a.Dot(b)`, `m->Mul(n, out)`, `m->Rotate(v, out)`,
+`q->ToMatrix(m)`); functions taken by address into tables (the script's
 and the menu pages' handlers bound by name, the face drawers of
 `gModelDrawByKind`, the scene's key handlers): the tables hold plain function
 pointers called with their context first (a `ScriptFn`'s `m_ctx`, the

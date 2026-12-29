@@ -9,9 +9,9 @@
 // The math library (chunks 67-68): 64-bit division and square roots,
 // matrices (rotations, inverses, products through the GTE), quaternions,
 // random numbers, and the vectors' operators. Angles are 4096 a turn, and
-// "Fix" is 4.12 fixed point and "Shift" sh bits of fraction. A "To" function
-// writes its first argument; the others work in place. No class is known, so
-// the names are plain.
+// "Fix" is 4.12 fixed point and "Shift" sh bits of fraction. The operations
+// on one object are members of Vector3, Matrix and Quaternion; a "To"
+// function left here writes its first argument.
 
 // A rotation (4.12): x, y, z, w
 struct Quaternion {
@@ -19,6 +19,10 @@ struct Quaternion {
   short y;
   short z;
   short w;
+
+  Quaternion *FromAxis(Vector3 *axis, int a); // the rotation by a about axis
+  void Rotate(Vector3 *o, Vector3 *v);
+  void ToMatrix(Matrix *m);
 };
 
 extern "C" {
@@ -39,33 +43,12 @@ int MathSqrt64(u32 lo, u32 hi);
 // Hand-written (src/langimg/helpers.s): a * b / c through a 64-bit product
 int MulDiv64(int a, int b, int c);
 
-Matrix *MatLookAt(Matrix *m, Vector3 *a, Vector3 *b); // from a to b, y up
-void MatRotation(Matrix *m, int ax, int ay, int az);
-void MatRotationV(Matrix *m, SVECTOR *r);
-void MatTranspose(Matrix *d, Matrix *s);
-void MatInvert(Matrix *m);
-Matrix *MatInverse(Matrix *d, Matrix *s);
-Matrix *MatLookAlong(Matrix *m, Matrix *s); // along s's third column, y up
 Matrix *MatRotationY(Matrix *m, Matrix *s); // about y, from s's direction
-SVECTOR *MatAngles(Matrix *m, SVECTOR *r);  // a rotation's angles, as Ry Rx Rz
-SVECTOR *MatAnglesXYZ(Matrix *m,
-                      SVECTOR *r);         // as Rx Ry Rz (through y's cosine)
-Matrix *MatMulGte(Matrix *n, Matrix *out); // the GTE's rotation times n
-Matrix *MatMul(Matrix *m, Matrix *n, Matrix *out);
-Vector3 *VecRotate(Matrix *m, Vector3 *v,
-                   Vector3 *out);                // v through m's rotation
-Vector3 *VecRotateGte(Vector3 *v, Vector3 *out); // through the GTE's
-Quaternion *QuatFromAxis(Quaternion *q, Vector3 *axis,
-                         int a); // the rotation by a about axis (4.12)
-void QuatRotate(Quaternion *q, Vector3 *o, Vector3 *v);
-void QuatMatrix(Quaternion *q, Matrix *m);
-int RandTimeSeed(void); // a seed: the time plus 0x12345678
+int RandTimeSeed(void);                     // a seed: the time plus 0x12345678
 void RandSeed(int i, int v);
-int Rand(int i);               // slot i's next number, 0 to 0x7FFF
-void VecNormalize(Vector3 *v); // to a length of 4096
+int Rand(int i); // slot i's next number, 0 to 0x7FFF
 
 // chunk_68
-int VecLength(Vector3 *v); // the square shifted to fit 32 bits
 Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
 Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
@@ -75,7 +58,6 @@ Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b); // a - b
 // second call is built for a returned pointer (by value its $v0 is free and a
 // load takes it)
 Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
-int VecDotFix(Vector3 *a, Vector3 *b);
 Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
 Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
@@ -161,18 +143,18 @@ inline void Matrix::YawFrom(const Matrix &r) {
 }
 
 inline void Matrix::Compose(Matrix *a, Matrix *b) {
-  MatMul(a, b, this);
-  VecRotateGte((Vector3 *)b->t, (Vector3 *)t);
+  a->Mul(b, this);
+  ((Vector3 *)b->t)->RotateGte((Vector3 *)t);
   *(Vector3 *)t += *(Vector3 *)a->t;
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *out) {
-  VecRotate(this, v, out);
+  this->Rotate(v, out);
   *out += *(Vector3 *)t;
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *tr, Vector3 *out) {
-  VecRotate(this, v, out);
+  this->Rotate(v, out);
   *out += *tr;
 }
 
