@@ -845,7 +845,7 @@ void MenuStartHandle(Scene *m) {
   }
 }
 
-void MenuStartDraw(void) {
+void MenuStartDraw(Scene *) {
   if (gGameCheats & 2) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
@@ -993,37 +993,38 @@ SceneAction gMenuActions[] = {
     {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
 };
 
-SceneNamed gMenuCallbacks[] = {
-    {"SRCHAMPDISP", (void *)MenuSrDisp},
-    {"SRSINGLEDISP", (void *)MenuSrDisp},
-    {"LECTUREHANDLE", (void *)MenuLectureHandle},
-    {"STANDHANDLE", (void *)MenuStandHandle},
-    {"CURVEDRAW", (void *)MenuCurveDraw},
-    {"BDVITESSEDRAW", (void *)MenuBdVitesseDraw},
-    {"BDVITESSEHANDLE", (void *)MenuBdVitesseHandle},
-    {"CONFIGURATIONHANDLE", (void *)MenuConfigurationHandle},
-    {"1ERPAGEDISP", (void *)MenuFirstPageDisp},
-    {"WORLDENDDRAW", (void *)MenuWorldEndDraw},
-    {"WORLD2ENDDRAW", (void *)MenuWorldEndDraw},
-    {"WORLDDISP", (void *)MenuWorldDisp},
-    {"MOTOSHANDLE", (void *)MenuMotosHandle},
-    {"MOTOSDRAW", (void *)MenuMotosDraw},
-    {"MOTOS2HANDLE", (void *)MenuMotosHandle},
-    {"MOTOS2DRAW", (void *)MenuMotosDraw},
-    {"SAVEDRAW", (void *)MenuSaveDraw},
-    {"SAVEHANDLE", (void *)MenuSaveHandle},
-    {"LOADDRAW", (void *)MenuLoadDraw},
-    {"LOADHANDLE", (void *)MenuLoadHandle},
-    {"SOUNDHANDLE", (void *)MenuSoundHandle},
-    {"STARTDRAW", (void *)MenuStartDraw},
-    {"STARTHANDLE", (void *)MenuStartHandle},
+SceneCallback gMenuCallbacks[] = {
+    {"SRCHAMPDISP", MenuSrDisp},
+    {"SRSINGLEDISP", MenuSrDisp},
+    {"LECTUREHANDLE", MenuLectureHandle},
+    {"STANDHANDLE", MenuStandHandle},
+    {"CURVEDRAW", MenuCurveDraw},
+    {"BDVITESSEDRAW", MenuBdVitesseDraw},
+    {"BDVITESSEHANDLE", MenuBdVitesseHandle},
+    {"CONFIGURATIONHANDLE", MenuConfigurationHandle},
+    {"1ERPAGEDISP", MenuFirstPageDisp},
+    {"WORLDENDDRAW", MenuWorldEndDraw},
+    {"WORLD2ENDDRAW", MenuWorldEndDraw},
+    {"WORLDDISP", MenuWorldDisp},
+    {"MOTOSHANDLE", MenuMotosHandle},
+    {"MOTOSDRAW", MenuMotosDraw},
+    {"MOTOS2HANDLE", MenuMotosHandle},
+    {"MOTOS2DRAW", MenuMotosDraw},
+    {"SAVEDRAW", MenuSaveDraw},
+    {"SAVEHANDLE", MenuSaveHandle},
+    {"LOADDRAW", MenuLoadDraw},
+    {"LOADHANDLE", MenuLoadHandle},
+    {"SOUNDHANDLE", MenuSoundHandle},
+    {"STARTDRAW", MenuStartDraw},
+    {"STARTHANDLE", MenuStartHandle},
 };
 
 // The option page's one-entry tables are 8 bytes, small data to GCC once
 // defined, which moves OptionBindingsInit's address loads: it reads them
 // through these unsized declarations, the tables defined after it.
 extern SceneHook gOptionHooks[];
-extern SceneNamed gOptionCallbacks[], gOptionData[];
+extern SceneCallback gOptionCallbacks[];
+extern SceneNamed gOptionData[];
 extern SceneAction gOptionActions[];
 
 // clang-format on
@@ -1067,8 +1068,8 @@ SceneAction gOptionActions[] = {
     {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
 };
 
-SceneNamed gOptionCallbacks[] = {
-    {"OPTIONHANDLE", (void *)MenuOptionHandle},
+SceneCallback gOptionCallbacks[] = {
+    {"OPTIONHANDLE", MenuOptionHandle},
 };
 
 SceneNamed gOptionData[] = {

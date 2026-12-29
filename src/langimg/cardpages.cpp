@@ -536,7 +536,7 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
   gPacketNext += 8;
 }
 
-void MenuMotosDraw(void) {}
+void MenuMotosDraw(Scene *) {}
 
 /* The selected entry's four digits shown; returns its index. */
 int MotosUpdate(Scene *m, ScenePage *h) {

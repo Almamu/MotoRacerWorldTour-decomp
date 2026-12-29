@@ -2782,8 +2782,8 @@ int ScriptCondPlaySnd(void *ctx, int *sp, int) {
   return r;
 }
 
-void SceneKeyClear(Scene *g, int *sp, int *p) {
-  int i = *p;
+void SceneKeyClear(int *key, int x, ScenePlayer *p) {
+  int i = p->m_bit;
 
   // A permuter workaround: the load before the table's address
   do {
@@ -3199,7 +3199,7 @@ void Scene::KeysInit() {
   SetKey(3, 0, SceneKeyRight);
   SetKey(5, 0, SceneKeyPress);
   SetKey(6, 0, SceneKeyBack);
-  SetKey(21, 0, (SceneKeyFn)SceneKeyClear);
+  SetKey(21, 0, SceneKeyClear);
   SetKey(0, 1, 0);
   m_players[1].m_bit = 2;
   m_players[1].m_scene = this;
@@ -3210,7 +3210,7 @@ void Scene::KeysInit() {
   SetKey(3, 1, SceneKeyRight);
   SetKey(5, 1, SceneKeyPress);
   SetKey(6, 1, SceneKeyBack);
-  SetKey(21, 1, (SceneKeyFn)SceneKeyClear);
+  SetKey(21, 1, SceneKeyClear);
   SetButtonImage();
 }
 

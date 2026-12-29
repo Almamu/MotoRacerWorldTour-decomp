@@ -77,6 +77,10 @@ struct SceneAction {
   void (*m_fn)(Scene *s, int why,
                Widget *w); // why: 0 focused, 1 left, 2 pressed, 3 stepped
 };
+struct SceneCallback {
+  char *m_name;
+  void (*m_fn)(Scene *s);
+};
 struct SceneNamed {
   char *m_name;
   void *m_value;
@@ -86,7 +90,7 @@ struct SceneBindings {
   int m_hookCount;
   SceneAction *m_actions;
   int m_actionCount;
-  SceneNamed *m_callbacks;
+  SceneCallback *m_callbacks;
   int m_callbackCount;
   SceneNamed *m_data;
   int m_dataCount;
@@ -365,7 +369,7 @@ int ScriptGoBackPage(void *ctx, int *sp, int n);
 int ScriptEndMenu(void *ctx, int *sp, int n);
 int ScriptPlaySnd(void *ctx, int *sp, int n);
 int ScriptCondPlaySnd(void *ctx, int *sp, int n);
-void SceneKeyClear(Scene *s, int *sp, int *p);
+void SceneKeyClear(int *key, int x, ScenePlayer *p);
 void SceneKeyPress(int *key, int x, ScenePlayer *p);
 void SceneKeyBack(int *key, int x, ScenePlayer *p);
 void SceneKeyLeft(int *key, int x, ScenePlayer *p);

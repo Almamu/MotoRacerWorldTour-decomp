@@ -259,7 +259,7 @@ void MenuBindingsFree(void);
 void OptionBindingsFree(void);
 
 // The menus' hooks (SceneHook), actions (SceneAction) and callbacks
-// (SceneNamed), taken by address in menupages.cpp's tables: a hook's int
+// (SceneCallback), taken by address in menupages.cpp's tables: a hook's int
 // and an action's Widget unused where unnamed
 void MenuDragsterOpen(Scene *m, int);
 void MenuTrialOpen(Scene *m, int);
@@ -312,13 +312,13 @@ void MenuFirstPageDisp(Scene *o);
 void MenuWorldEndDraw(Scene *m);
 void MenuWorldDisp(Scene *m);
 void MenuMotosHandle(Scene *m);
-void MenuMotosDraw(void);
+void MenuMotosDraw(Scene *m);
 void MenuSaveDraw(Scene *m);
 void MenuSaveHandle(Scene *m);
 void MenuLoadDraw(Scene *m);
 void MenuLoadHandle(Scene *m);
 void MenuSoundHandle(Scene *m);
-void MenuStartDraw(void);
+void MenuStartDraw(Scene *m);
 void MenuStartHandle(Scene *m);
 void MenuOptionHandle(Scene *m);
 }

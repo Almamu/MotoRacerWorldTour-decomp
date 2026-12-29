@@ -6,7 +6,7 @@
  * (docs/matching/issue-23-langimg-chunk22.md). */
 
 // The page data named so, or 0
-static inline void FindA22(SceneBindings *t, char *name, SceneNamed **out) {
+static inline void FindData(SceneBindings *t, char *name, SceneNamed **out) {
   int i;
 
   for (i = 0; i < t->m_dataCount; i++) {
@@ -18,7 +18,8 @@ static inline void FindA22(SceneBindings *t, char *name, SceneNamed **out) {
 }
 
 // The frame callback named so, or 0
-static inline void FindB22(SceneBindings *t, char *name, SceneNamed **out) {
+static inline void FindCallback(SceneBindings *t, char *name,
+                                SceneCallback **out) {
   int i;
 
   for (i = 0; i < t->m_callbackCount; i++) {
@@ -40,35 +41,35 @@ void Scene::BindPages() {
   for (i = 0; i < m_pageCount; i++) {
     char buf[0x40];
     SceneNamed *e = 0;
-    SceneNamed *f;
+    SceneCallback *f;
 
-    FindA22(m_bindings, m_pages[i].m_name, &e);
+    FindData(m_bindings, m_pages[i].m_name, &e);
     if (e) {
       m_pages[i].m_data = e->m_value;
     }
     sprintf(buf, "%sHANDLE", m_pages[i].m_name);
     f = 0;
-    FindB22(m_bindings, buf, &f);
+    FindCallback(m_bindings, buf, &f);
     if (f) {
-      m_pages[i].m_onHandle = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onHandle = f->m_fn;
     }
     sprintf(buf, "%sDRAW", m_pages[i].m_name);
     f = 0;
-    FindB22(m_bindings, buf, &f);
+    FindCallback(m_bindings, buf, &f);
     if (f) {
-      m_pages[i].m_onDraw = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onDraw = f->m_fn;
     }
     sprintf(buf, "%sENDDRAW", m_pages[i].m_name);
     f = 0;
-    FindB22(m_bindings, buf, &f);
+    FindCallback(m_bindings, buf, &f);
     if (f) {
-      m_pages[i].m_onEndDraw = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onEndDraw = f->m_fn;
     }
     sprintf(buf, "%sDISP", m_pages[i].m_name);
     f = 0;
-    FindB22(m_bindings, buf, &f);
+    FindCallback(m_bindings, buf, &f);
     if (f) {
-      m_pages[i].m_onDisp = (void (*)(Scene *))f->m_value;
+      m_pages[i].m_onDisp = f->m_fn;
     }
   }
 }
