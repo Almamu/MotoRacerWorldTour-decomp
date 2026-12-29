@@ -18,23 +18,6 @@
  * operators to SVecSubTo (docs/matching/issue-69-langimg-chunk68.md). */
 
 extern "C" {
-// A sine and cosine pair
-#define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
-#define MIN67(a, b) ((a) < (b) ? (a) : (b))
-#define MAX67(a, b) ((a) > (b) ? (a) : (b))
-// The 64-bit maths drives HI and LO by hand: the divide or multiply in one
-// asm statement, each result moved out in its own, so GCC schedules other
-// work between them (MathDiv64). A C division compiles to one insn, its
-// quotient and remainder moved out together; a 64-bit product goes through a
-// register pair.
-#define DIVU67(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MULTU67(a, b) __asm__ volatile("multu\t%0, %1" : : "r"(a), "r"(b))
-#define MFLO67(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI67(x) __asm__ volatile("mfhi %0" : "=r"(x))
-#define MULTU67_LH(lo, hi, x)                                                  \
-  __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1"          \
-                   : "=r"(lo), "=r"(hi)                                        \
-                   : "r"(x))
 extern int gRandSeeds[]; // the random numbers' seeds, by slot
 extern u16 gAcosTable[]; // an arc cosine table
 void GameInitHook(void);
@@ -220,10 +203,10 @@ int MathDiv64(u32 lo, u32 hi, u32 d) {
     if (hi >= d) {
       u32 x;
 
-      DIVU67(hi, d);
-      MFLO67(x);
+      DIVU(hi, d);
+      MFLO(x);
       q += x;
-      MFHI67(hi);
+      MFHI(hi);
       if (n) {
         if (!(hi >> 16)) {
           hi = (hi << 16) | (lo >> 16);
@@ -237,12 +220,12 @@ int MathDiv64(u32 lo, u32 hi, u32 d) {
       u32 pl, ph;
       int s;
 
-      DIVU67(hi, dh);
-      MFLO67(t);
-      MULTU67(t << 16, d);
+      DIVU(hi, dh);
+      MFLO(t);
+      MULTU(t << 16, d);
       q += t;
-      MFLO67(pl);
-      MFHI67(ph);
+      MFLO(pl);
+      MFHI(ph);
       hi -= ph;
       hi -= lo < pl;
       lo -= pl;
@@ -389,7 +372,7 @@ int MathSqrt64(u32 lo, u32 hi) {
   if (r != (u32)-1) {
     u32 m = r - 1;
 
-    MULTU67_LH(xl, xh, r);
+    SQRU64(xl, xh, r);
     xh = hi - xh;
     xh -= lo < xl;
     xl = lo - xl;
@@ -433,9 +416,6 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   return m;
 }
 
-// A signed multiply and its low word, each its own statement (as DIVU67)
-#define MULT67(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
-
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
 void MatRotation(MATRIX *m, int ax, int ay, int az) {
@@ -456,7 +436,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   e = t[az & 0xFFF];
   cz = e[1];
   sz = e[0];
-  MULT67(sx, sy);
+  MULT(sx, sy);
   GTE_MTC2(cy, 8);
   GTE_MTC2(cz, 9);
   GTE_MTC2(-sz, 10);
@@ -466,10 +446,10 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   GTE_MFC2(w, 11);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(cx, 9);
-  MULT67(cx, sy);
+  MULT(cx, sy);
   GTE_MTC2(-v, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(v, 0);
@@ -481,10 +461,10 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   m->m[1][2] = w;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(sx, 9);
-  MULT67(cx, cy);
+  MULT(cx, cy);
   GTE_MTC2(v, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(-v, 0);
@@ -496,7 +476,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   GTE_MFC2(r5, 10);
   m->m[2][0] = r4;
   m->m[2][1] = r5;
-  MFLO67(p);
+  MFLO(p);
   m->m[2][2] = p >> 12;
 }
 
@@ -524,7 +504,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   e = t[x & 0xFFF];
   cz = e[1];
   sz = e[0];
-  MULT67(sx, sy);
+  MULT(sx, sy);
   GTE_MTC2(cx, 8);
   GTE_MTC2(sy, 9);
   GTE_MTC2(sz, 10);
@@ -534,10 +514,10 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   GTE_MFC2(w, 11);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(cz, 9);
-  MULT67(cy, sx);
+  MULT(cy, sx);
   GTE_MTC2(-sz, 10);
   GTE_MTC2(cy, 11);
   GTE_CTC2(sz, 0);
@@ -549,10 +529,10 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   m->m[1][1] = w;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(v, 9);
-  MULT67(cx, cy);
+  MULT(cx, cy);
   GTE_MTC2(sy, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(-sy, 0);
@@ -565,7 +545,7 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   GTE_MFC2(r5, 10);
   m->m[2][0] = r4;
   m->m[2][1] = r5;
-  MFLO67(p);
+  MFLO(p);
   m->m[2][2] = p >> 12;
 }
 
@@ -1016,16 +996,16 @@ int Rand(int i) {
 
 /* a = the smaller of a and b, by component. */
 void VecMin(Vector3 *a, Vector3 *b) {
-  a->vx = MIN67(a->vx, b->vx);
-  a->vy = MIN67(a->vy, b->vy);
-  a->vz = MIN67(a->vz, b->vz);
+  a->vx = Min(a->vx, b->vx);
+  a->vy = Min(a->vy, b->vy);
+  a->vz = Min(a->vz, b->vz);
 }
 
 /* a = the larger of a and b, by component. */
 void VecMax(Vector3 *a, Vector3 *b) {
-  a->vx = MAX67(a->vx, b->vx);
-  a->vy = MAX67(a->vy, b->vy);
-  a->vz = MAX67(a->vz, b->vz);
+  a->vx = Max(a->vx, b->vx);
+  a->vy = Max(a->vy, b->vy);
+  a->vz = Max(a->vz, b->vz);
 }
 
 /* v scaled to a length of 4096. */
@@ -1036,19 +1016,19 @@ void VecNormalize(Vector3 *v) {
     int l = (u32)len >> 12;
     int r;
 
-    if (0x3FFFF >= ABS67(v->vx)) {
+    if (0x3FFFF >= Abs(v->vx)) {
       r = (v->vx << 12) / len;
     } else {
       r = v->vx / l;
     }
     v->vx = r;
-    if (0x3FFFF >= ABS67(v->vy)) {
+    if (0x3FFFF >= Abs(v->vy)) {
       r = (v->vy << 12) / len;
     } else {
       r = v->vy / l;
     }
     v->vy = r;
-    if (0x3FFFF >= ABS67(v->vz)) {
+    if (0x3FFFF >= Abs(v->vz)) {
       r = (v->vz << 12) / len;
     } else {
       r = v->vz / l;
@@ -1083,7 +1063,8 @@ void VecSetLength(Vector3 *v, int s) {
     lim = 1 << (30 - s);
     a = v->vx;
     t = a;
-    a = ABS67(t);
+    // abs written out: through Abs() the registers differ
+    a = (t ^ (t >> 31)) - (t >> 31);
     if (a < lim) {
       r = (t << s) / len;
     } else {
@@ -1092,7 +1073,7 @@ void VecSetLength(Vector3 *v, int s) {
     b = v->vy;
     v->vx = r;
     t = b;
-    b = ABS67(t);
+    b = (t ^ (t >> 31)) - (t >> 31);
     if (b < lim) {
       r = (t << s) / len;
     } else {
@@ -1101,7 +1082,7 @@ void VecSetLength(Vector3 *v, int s) {
     c = v->vz;
     v->vy = r;
     t = c;
-    c = ABS67(t);
+    c = (t ^ (t >> 31)) - (t >> 31);
     if (c < lim) {
       r = (t << s) / len;
     } else {
@@ -1116,19 +1097,6 @@ int gRandSeeds[9] = {
     (int)0x89696798, (int)0xBADEBEAF, 0x39859835, 0x33243094, 0x1A3D5E7F,
     0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
 };
-
-// A square's 64 bits, as the game's asm macro: two nops before the mflo
-#define SQR64(lo, hi, x)                                                       \
-  __asm__ volatile("mult %2, %2\n\t"                                           \
-                   "nop\n\t"                                                   \
-                   "nop\n\t"                                                   \
-                   "mflo %0\n\t"                                               \
-                   "mfhi %1"                                                   \
-                   : "=r"(lo), "=r"(hi)                                        \
-                   : "r"(x))
-
-// The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
-#define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // As chunk_67's VecSetLength (the same code). The original loads each value
 // into one register and copies it into another ($a1) before its abs, taken in
@@ -1158,7 +1126,8 @@ void VecSetLength64(Vector3 *v, int sh) {
     lim = 1 << (30 - sh);
     a = v->vx;
     x = a;
-    a = ABS(x);
+    // abs written out: through Abs() the registers differ
+    a = (x ^ (x >> 31)) - (x >> 31);
     if (a < lim) {
       r = (x << sh) / n;
     } else {
@@ -1167,7 +1136,7 @@ void VecSetLength64(Vector3 *v, int sh) {
     b = v->vy;
     v->vx = r;
     x = b;
-    b = ABS(x);
+    b = (x ^ (x >> 31)) - (x >> 31);
     if (b < lim) {
       r = (x << sh) / n;
     } else {
@@ -1176,7 +1145,7 @@ void VecSetLength64(Vector3 *v, int sh) {
     c = v->vz;
     v->vy = r;
     x = c;
-    c = ABS(x);
+    c = (x ^ (x >> 31)) - (x >> 31);
     if (c < lim) {
       r = (x << sh) / n;
     } else {

@@ -47,6 +47,12 @@ void __builtin_vec_delete(void *p);
 /* Placement new (<new>'s): an object built in storage it was given, its
  * constructor called with no test of the pointer */
 inline void *operator new(size_t, void *p) { return p; }
+
+// The game's abs (sra, xor, subu: the libc's and GCC's builtin branch), min
+// and max
+inline int Abs(int x) { return (x ^ (x >> 31)) - (x >> 31); }
+inline int Min(int a, int b) { return a < b ? a : b; }
+inline int Max(int a, int b) { return a > b ? a : b; }
 #endif
 
 #endif
