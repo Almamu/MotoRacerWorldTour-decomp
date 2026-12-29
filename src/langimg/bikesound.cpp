@@ -32,10 +32,6 @@ int gSfxBike;
 // over SBSS_MAX bytes: in .bss (0x800D11D0-0x800D2ED0)
 SndWorld gSndWorld;
 }
-// Two of its words, by the names chunk_45c and this file write them through
-__asm__(".globl D_800D13D8");
-SECOND_NAME("D_800D13D8", "gSndWorld + 0x208");
-SECOND_NAME("D_800D2EC4", "gSndWorld + 0x1CF4");
 extern "C" {
 
 extern short gBikeSurfaceSoundsKind5[8], gBikeSurfaceSoundsKind1[8],
@@ -745,7 +741,6 @@ short gBikeSoundBSurfaceSounds[16] = {85, 86, 86, 86, 85, 85, 85, 85,
 
 extern "C" {
 extern int gSfxTwoPlayerPans[2];
-extern short D_800D2EC4[];
 extern s8 D_800C8388;
 }
 
@@ -756,7 +751,7 @@ extern s8 D_800C8388;
    (docs/data_map.md). */
 s8 D_800C8388 = 0; // only read (0): nothing sets it
 // Each player's pan in a two-player race (SfxBikeUpdate sets the engine's pan
-// for new sounds, D_800D2EC4, from it)
+// for new sounds, gSndWorld.emitterPan, from it)
 int gSfxTwoPlayerPans[2] = {14, 114};
 // The volume groups' names (SfxSetVolume)
 char *gSfxVolumeGroups[6] = {
@@ -940,7 +935,7 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
   if (gSfxTwoPlayers) {
     v = gSfxTwoPlayerPans[i];
   }
-  D_800D2EC4[0] = v;
+  gSndWorld.emitterPan = v;
   if (x->m_putBack) {
     SfxBikeReset(i, x);
   }

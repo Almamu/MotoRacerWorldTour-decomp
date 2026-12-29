@@ -19,13 +19,6 @@
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 
-extern "C" {
-
-// Set to 2 as a race's sounds load; not small data to this file (its store is
-// built with lui)
-extern int D_800D13D8[];
-}
-
 int gReplayDesyncs = 0;
 
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
@@ -624,7 +617,7 @@ void SfxLoadRace(int a, int b, int c) {
     }
   }
   SfxAddVolume(0, 0);
-  D_800D13D8[0] = 2;
+  gSndWorld.nListeners = 2;
   D_800C7F2E = 0;
   for (i = 0; i < 10; i++) {
     if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {

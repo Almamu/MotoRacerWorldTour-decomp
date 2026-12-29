@@ -170,10 +170,10 @@ void SndWorld::Init() {
   PreInit();
   on = 0;
   unk1C84 = 0;
-  unk208 = 0;
+  nListeners = 0;
   unk2 = 0;
   unk1CC8 = 0;
-  unk1CF4 = 64;
+  emitterPan = 64;
   emitterFlags = 0;
   for (i = 0; i < 2; i++) {
     listeners[i].Init();
@@ -247,7 +247,7 @@ void SndWorld::Frame(int dt) {
   int n;
   int i;
   int pass;
-  int inUse = unk208;
+  int inUse = nListeners;
 
   for (i = 0; i < inUse; i++) {
     listeners[i].Frame();
@@ -592,7 +592,7 @@ void SndWorld::SetupEmitter(SndEmitter *e, int flags) {
       e->unk16 = 0x40;
     }
     if (flags & 2) {
-      e->unk16 = unk1CF4;
+      e->unk16 = emitterPan;
     }
     if (flags & 0x2000) {
       e->unk1E = unk1CFC;

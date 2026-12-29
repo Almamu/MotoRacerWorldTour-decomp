@@ -98,7 +98,7 @@ struct SndWorld {
   s8 unk3; /* emitters changed now get flag 0x100000 */
   u8 unk4[2];
   short notes[256]; /* note numbers by index; -1: none (ClearNotes) */
-  int unk208;       /* listeners in use */
+  int nListeners;   /* listeners in use */
   SndEmitter emitters[64];
   SndListener listeners[2];
   short unk1C84;
@@ -112,7 +112,7 @@ struct SndWorld {
   Vector3 *earDir;       /* and the direction faced */
   Vector3 unk1CDC;
   Vector3 unk1CE8;
-  short unk1CF4;
+  short emitterPan;   /* their pan (unk16; 64: the middle) */
   short emitterScale; /* their unk1C */
   int emitterFlags;   /* flags added to every SetupEmitter */
   union {
