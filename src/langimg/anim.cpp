@@ -2105,15 +2105,15 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         if (n) {
           u32 *nv = nrms + c->m_part->m_firstPoint;
           SVECTOR *v = pts + c->m_part->m_firstPoint;
-          // The offset first and the - 8 a statement of its own after the
+          // The offset first and the step back a statement of its own after the
           // loads: the original's addu $a1, $a0, $t8 and addiu $a1 after the
           // lwc2s (group D60)
-          u8 *q = (u8 *)(c->m_part->m_firstProj + (int)spad);
+          SVECTOR *q = (SVECTOR *)(c->m_part->m_firstProj + (int)spad);
           u32 mask;
 
           GTE_LWC2(0, 0, v);
           GTE_LWC2(1, 4, v);
-          q -= 8;
+          q--;
           mask = 0xFF000000;
           do {
             u32 nw;
@@ -2133,14 +2133,14 @@ void Anim::DrawKind1Lit(Matrix *m0) {
             GTE_MTC2(y, 10);
             GTE_MTC2(z, 11);
             v++;
-            q += 8;
+            q++;
             GTE_CC_B();
             GTE_LWC2(0, 0, v);
             GTE_LWC2(1, 4, v);
             GTE_SWC2(14, 0, q);
             GTE_MFC2(rgb, 22);
             GTE_SWC2(19, 4, q);
-            *(short *)(q + 6) = rgb;
+            q->pad = rgb;
           } while (n);
         }
         nf = c->m_part->m_faceCount;
@@ -2180,9 +2180,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         int o1 = i0 >> 16;
         int o2 = i1 & 0xFFFF;
         int i3 = i1 >> 16;
-        u8 *va = sp + o0;
-        u8 *vb;
-        u8 *vc;
+        SVECTOR *va = (SVECTOR *)(sp + o0);
+        SVECTOR *vb;
+        SVECTOR *vc;
         u_long *q;
         u_long *q2;
         int fl;
@@ -2191,9 +2191,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         int b;
 
         GTE_LWC2(12, 0, va);
-        vb = sp + o1;
+        vb = (SVECTOR *)(sp + o1);
         GTE_LWC2(13, 0, vb);
-        vc = sp + o2;
+        vc = (SVECTOR *)(sp + o2);
         GTE_LWC2(14, 0, vc);
         semi = f->m_flags & 0x400;
         if (i3 < 0) {
@@ -2227,9 +2227,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           p[0] = t7;
           q2[0] = t7;
           {
-            int c0 = *(short *)(va + 6);
-            int c1 = *(short *)(vb + 6);
-            int c2 = *(short *)(vc + 6);
+            int c0 = va->pad;
+            int c1 = vb->pad;
+            int c2 = vc->pad;
 
             ((short *)p)[6] = c0;
             ((short *)p)[10] = c1;
@@ -2254,7 +2254,7 @@ void Anim::DrawKind1Lit(Matrix *m0) {
             ((u16 *)q2)[14] = e2;
           }
         } else {
-          u8 *vd;
+          SVECTOR *vd;
           int ms;
 
           GTE_NCLIP();
@@ -2270,7 +2270,7 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           GTE_SWC2(13, 16, q2);
           GTE_SWC2(14, 32, q2);
           GTE_MFC2(ms, 24);
-          vd = sp + i3;
+          vd = (SVECTOR *)(sp + i3);
           GTE_LWC2(13, 0, vd);
           GTE_CMD("nclip");
           p[1] = LoadWord((int *)0x1F8003FC);
@@ -2293,10 +2293,10 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           q2[0] = 0x09000000;
           GTE_AVSZ4();
           {
-            int c0 = *(short *)(va + 6);
-            int c1 = *(short *)(vb + 6);
-            int c2 = *(short *)(vc + 6);
-            int c3 = *(short *)(vd + 6);
+            int c0 = va->pad;
+            int c1 = vb->pad;
+            int c2 = vc->pad;
+            int c3 = vd->pad;
 
             ((short *)p)[6] = c0;
             ((short *)p)[10] = c1;
