@@ -154,7 +154,7 @@ struct Mr3Static {
   ModelMesh *m_04; // deleted with it
   int m_08;        // only written, never read
   u8 m_0C[0x1C];
-  void *m_28;
+  void *m_28; // only freed (and cleared): nothing allocates it by name
 };
 
 // chunk_58: its constructor and destructor (f & 1: deletes it too)
@@ -270,7 +270,7 @@ struct CModuleMr3 : CModuleKeep {
   // feed (+2); m_CC (+0) and m_DC (+6) aren't read for the race
   int m_viewScreen[2];
   int m_hudScreen[2];
-  int m_CC[2];
+  int m_panelScreen[2];
   int m_feedScreen[2];
   int m_DC[2];        // only written, never read
   u8 m_kindSeen[0xC]; // a flag per object kind, cleared each frame (chunk_03)
@@ -390,7 +390,7 @@ struct CModuleMr3 : CModuleKeep {
 extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
-extern int D_800CB374, D_800CB3BC,
+extern int D_800CB374, gMr3IntroDone,
     gMr3IntroSkipped; // gMr3IntroSkipped: a kind-4 replay's intro skipped (the
                       // panels end)
 extern int gPicAspects; // the pictures' aspects (w / -h), declared small

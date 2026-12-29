@@ -49,8 +49,9 @@ struct ScreenList {
 };
 
 struct Display {
-  int m_00, m_04;
-  int m_kind;            // 6 for the PlayStation's
+  int m_00, m_04; // m_00 only cleared; m_04 cleared, and while it's set the
+                  // module runner draws none of the display's modules
+  int m_kind;     // 6 for the PlayStation's
   int m_width, m_height; // DisplayBaseSetup's (the screens' size)
   int m_14, m_18;        // and its other two, never read
   int m_ready; // set up (DisplaySetup's result): drawn each frame (chunk_26)

@@ -423,7 +423,7 @@ void BikeSoundAStop(BikeSoundA *s) {
 // A list of samples (with Set46, the layout of this file's gBikeSoundSets,
 // read only here)
 struct Smp46 {
-  int *m_00;
+  int *m_samples;
   int m_04; // how many
 };
 // The first kind's samples by mode and bike: idle, low, shift, high, air, then
@@ -450,7 +450,7 @@ static inline int Next46(Smp46 *l, s8 *ix) {
   if (l->m_04) {
     int i = *ix;
 
-    r = l->m_00[i];
+    r = l->m_samples[i];
     i++;
     if (l->m_04 == i) {
       i = 0;
@@ -572,7 +572,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
       if (l->m_04) {
         int i = *ix;
 
-        smp = l->m_00[i];
+        smp = l->m_samples[i];
         i++;
         if (i == l->m_04) {
           i = 0;
@@ -783,7 +783,7 @@ extern s8 D_800C8388;
    bike sounds' vtables, last, as GCC writes a file's vtables at its end; their
    functions are chunk_46's above, which is how the two chunks show as one file
    (docs/data_map.md). */
-s8 D_800C8388 = 0;
+s8 D_800C8388 = 0; // only read (0): nothing sets it
 // Each player's pan in a two-player race (SfxBikeUpdate sets the engine's pan
 // for new sounds, D_800D2EC4, from it). Declared an int (indexed from its
 // address)

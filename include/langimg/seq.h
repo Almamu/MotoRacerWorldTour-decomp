@@ -8,7 +8,7 @@
 struct SeqEntry {
   int m_obj : 12;
   int m_link : 12; // -1: none
-  int m_3F : 8;
+  int m_sound : 8;
   SeqEntry *m_next;
 };
 
@@ -19,7 +19,7 @@ public:
   CanimTable *m_links;
   Seq *m_next; // 0x0C
   SeqEntry *m_entries;
-  int m_14;
+  int m_duration;
   int m_state : 2; // 0x18
   int m_prev : 2;  // the state last frame
   int m_reset : 2; // reset its objects' flags when it stops

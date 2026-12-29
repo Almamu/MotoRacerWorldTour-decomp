@@ -521,7 +521,7 @@ int SeqStart(Seq *s, int a, int back, int c) {
     if ((o->m_flags & both) == both) {
       o->m_flags &= keep;
     }
-    CobjetSetSound(o, e->m_3F);
+    CobjetSetSound(o, e->m_sound);
     if ((*(int *)e & none) == none) {
       continue;
     }
@@ -565,8 +565,8 @@ extern int gRaceFont0; // the font
 
 // CollPosMove's last two faces (a local pair, copied whole; not a layout)
 struct Hist04 {
-  CollFace *m_00;
-  CollFace *m_04;
+  CollFace *m_last;
+  CollFace *m_prev;
 };
 }
 
@@ -776,7 +776,7 @@ int SeqSetStep(SeqSet *set) {
 void DashboardInit(Dashboard *r, DashboardDef *def) {
   r->m_def = *def;
   r->m_34 = r->m_def.m_0A - r->m_def.m_0C;
-  r->m_36 = r->m_def.m_0A - r->m_def.m_0E;
+  r->m_needleLen = r->m_def.m_0A - r->m_def.m_0E;
   DashboardSetRevs(r, 0);
   r->m_bar = 0;
   r->m_warn = 0;
@@ -866,8 +866,8 @@ void DashboardDrawNeedle(Dashboard *r) {
   int ax = (gSinCosTable[i][0] * r->m_scaleX) >> 12;
   int by = -((gSinCosTable[i][1] * r->m_scaleY) >> 12);
   int ay = -((gSinCosTable[i][0] * r->m_scaleY) >> 12);
-  int len = (r->m_36 + (short)r->m_def.m_0E / 2) << 4;
-  int tail = ((r->m_36 * 819) >> 11) << 4;
+  int len = (r->m_needleLen + (short)r->m_def.m_0E / 2) << 4;
+  int tail = ((r->m_needleLen * 819) >> 11) << 4;
   int x1 = bx * len;
   int x2 = ax * r->m_def.m_needleWidth;
   int y1 = ay * len;
@@ -1554,8 +1554,8 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
     /* Read once: through the copy CSE no longer forwards it. */
     CollFace *f0 = t->m_face;
 
-    u.init.m_00 = f0;
-    u.init.m_04 = f0;
+    u.init.m_last = f0;
+    u.init.m_prev = f0;
   }
   last = u.init;
   memset(u.dist, 0, 8);
@@ -1586,7 +1586,7 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
       }
     } while (--i != -1);
     if (next) {
-      if (next == last.m_00) {
+      if (next == last.m_last) {
         if (d[k] < best) {
           cur = next;
         }
@@ -1594,20 +1594,20 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
         VECCOPY04(&t->m_pos, v);
         goto out;
       }
-      if (next == last.m_04) {
+      if (next == last.m_prev) {
         if (u.dist[0] < best) {
           if (best < d[k]) {
             cur = next;
           }
         } else {
-          cur = d[k] < u.dist[0] ? last.m_00 : next;
+          cur = d[k] < u.dist[0] ? last.m_last : next;
         }
         k = -1;
         VECCOPY04(&t->m_pos, v);
         goto out;
       }
-      last.m_04 = last.m_00;
-      last.m_00 = cur;
+      last.m_prev = last.m_last;
+      last.m_last = cur;
       u.dist[1] = u.dist[0];
       u.dist[0] = best;
       best = d[k];

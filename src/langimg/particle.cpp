@@ -1567,10 +1567,10 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
 // The skid marks' sprite, vrm.h's VrmTexture read as words (as the original
 // loads it): uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
-  u32 m_00;
-  u32 m_04;
-  u16 m_08;
-  u16 m_0A;
+  u32 m_uv0;
+  u32 m_tpage;
+  u16 m_uv2;
+  u16 m_uv3;
 };
 // The pool and the count of quads SkidMarksDrawSeen leaves after it
 struct SkidMarksDrawn {
@@ -1640,13 +1640,13 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
   end = s;
   ot -= 50;
   len = gOtBuffer->m_len;
-  uv0 = spr->m_00;
+  uv0 = spr->m_uv0;
   n = 0;
-  uv2 = spr->m_08;
+  uv2 = spr->m_uv2;
   i = 200;
-  uv3 = spr->m_0A;
+  uv3 = spr->m_uv3;
   pk = (u_long *)gPacketNext;
-  tp = spr->m_04 | 0x400000;
+  tp = spr->m_tpage | 0x400000;
 again:
   for (; i != 0; i--) {
     seen--;

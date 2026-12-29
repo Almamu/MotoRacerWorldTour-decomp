@@ -339,8 +339,8 @@ functions, but one reads it with `lui`/`lw`), the second form goes through
 a second name for the same address, given in the chunk's source with
 `include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references
 to it are relocations against the real symbol and the link needs no
-script for it): `extern int D_800C5E2C_far;` and
-`SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");` in chunk_27a (the old chunk_28) for the
+script for it): `extern int gBikeSuffix_far;` and
+`SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`, chunk_31's `_._4Wk31`) and a
 byte inside a word (chunk_55's `gFontColourG`, `"gFontColour + 1"`).
@@ -540,7 +540,7 @@ A few globals no header declares yet are read by two or more files, each with
 the type its code matches with (an `int` where another reads an array, so
 `-G8` takes it for small data; a `u16` table another reads as `short`, which
 picks `lhu` or `lh`): `gRaceFont0`-`gRaceFont3`, `gProgressGauge`,
-`gAcosTable`, `gGameStateBits`, `D_800C9D40`, `gHudUnits`, `gRndSplitLength`,
+`gAcosTable`, `gGameStateBits`, `gDefaultLanguage`, `gHudUnits`, `gRndSplitLength`,
 `gSeriesTable`, `gTrackTypes`, `gTrackShortNames`, `gGameChamps` and the
 menu pages' `gMotosPage`, `gMotos2Page`, `gLoadPage`, `gSavePage`. Each file's
 declaration is its view; one header type for each needs the readers' codegen

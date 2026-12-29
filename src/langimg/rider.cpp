@@ -56,7 +56,8 @@ struct Joint08 {
 // What its positions (m_positions) point at: the entries (PosePosition)
 struct JointPos08 {
   u8 m_00[0x18];
-  short m_18, m_1A, m_1C;
+  short m_18, m_1A, m_1C; // the fourth PosePosition's x, y, z, read and set as
+                          // one point
 };
 
 static inline void SVecSet08(SVECTOR *v, int x, int y, int z) {

@@ -319,7 +319,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     for (i = 0; i < 2; i++) {
       ScreenList *h = &p->m_screens;
 
-      o->m_CC[i] = i * h->m_rowLen + h->m_leadCount;
+      o->m_panelScreen[i] = i * h->m_rowLen + h->m_leadCount;
       {
         int b = h->m_leadCount + 2;
 
@@ -432,7 +432,7 @@ extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
 extern int gWorldView1; // the second
 extern char *gTrackShortNames; // names, by number
-extern int D_800C5E2C;
+extern int gBikeSuffix;
 extern char gVrmFileFormat[];
 
 void CModuleMr3Detach(CModuleMr3 *o) {
@@ -509,7 +509,7 @@ void CModuleMr3FreeBikes(CModuleMr3 *o) { RaceFreeBikes(o->m_race); }
 
 char *Mr3VrmFileName(int i) {
   sprintf(&gTextBuf, gVrmFileFormat,
-          *(char **)((u8 *)&gTrackShortNames + (i << 2)), D_800C5E2C);
+          *(char **)((u8 *)&gTrackShortNames + (i << 2)), gBikeSuffix);
   return &gTextBuf;
 }
 
@@ -561,8 +561,8 @@ void CModuleMr3StaticInit(void) {
  * GCC wrote it here, before the rest of the file's data), the scene's
  * files, the class table's names, the screens' layouts and two strings. */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-int D_800C5E28 = 0;
-int *D_800C5E2C_def __asm__("D_800C5E2C") = &D_800C5E28;
+int gBikeSuffixNone = 0;
+int *gBikeSuffix_def __asm__("gBikeSuffix") = &gBikeSuffixNone;
 char gCModuleMr3Name[] = "CModuleMr3";
 char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 extern "C" {

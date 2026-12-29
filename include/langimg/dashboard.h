@@ -14,9 +14,11 @@ struct DashboardDef {
   short m_04;     // no use as a field (only its place in the struct)
   short m_angle0; // 0x06: the needle's angle at no revs
   short m_angle1; // 0x08: and at the most (4.12 between)
+  // 0x0A-0x0E: three lengths: m_34 is m_0A - m_0C (never read), m_needleLen
+  // m_0A - m_0E; nothing else reads them
   u16 m_0A;
-  u16 m_0C;
-  u16 m_0E;
+  u16 m_0C;            // (m_0A's)
+  u16 m_0E;            // (m_0A's; also half of it added to the needle)
   short m_needleWidth; // 0x10
   short m_needleTail;  // 0x12
   int m_14;            // no use as a field (only its place in the struct)
@@ -30,7 +32,7 @@ struct DashboardDef {
 struct Dashboard {
   DashboardDef m_def;
   short m_34; // only written, never read
-  short m_36;
+  short m_needleLen;
   short m_revs;  // 0x38: 4.12
   short m_angle; // 0x3A: the needle's, from them
   short m_x;     // 0x3C: where it's drawn

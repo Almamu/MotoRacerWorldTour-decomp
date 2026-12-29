@@ -63,7 +63,7 @@ void TrackVisSetPlayer(TrackVis *m, int i) { m->m_player = i; }
 /* The current list moved to the map whose range holds a position. */
 void TrackVisFollow(TrackVis *m, int v) {
   m->m_progress[m->m_player] = v;
-  if (m->m_00 && m->m_sections[m->m_player]) {
+  if (m->m_on && m->m_sections[m->m_player]) {
     while (m->m_sections[m->m_player]->m_to < v) {
       TrackVisSection *n = m->m_sections[m->m_player]->m_next;
 
@@ -458,10 +458,10 @@ void CrashBodyCollide(CrashBody *o, int dt) {
         int l;
 
         VecShrTo(&c, &p->m_ground.m_normal, 2);
-        VecCopyL18(&p->m_1C, &c);
+        VecCopyL18(&p->m_groundNormal, &c);
         VecSubTo(&c, &b, &a);
-        l = VecDotFix(&c, &p->m_1C) - 10;
-        d = p->m_1C;
+        l = VecDotFix(&c, &p->m_groundNormal) - 10;
+        d = p->m_groundNormal;
         VecMul(&d, l + (l >> 3));
         VecShr(&d, 12);
         VecSub(&c, &d);
@@ -712,8 +712,8 @@ void CrashBodyContact(CrashBody *o) {
     sp = &o->m_velocity;
     break;
   case 2:
-    VecCopyL18(&nrm, &pts[0]->m_1C);
-    VecAdd(&nrm, &pts[1]->m_1C);
+    VecCopyL18(&nrm, &pts[0]->m_groundNormal);
+    VecAdd(&nrm, &pts[1]->m_groundNormal);
     VecNormalize(&nrm);
     sp = &o->m_velocity;
     if (VecDotFix(&nrm, sp) > 0) {
@@ -788,7 +788,7 @@ void CrashBodyContact(CrashBody *o) {
     Quaternion q;
     int k;
 
-    VecCopyL18(&nrm, &pts[0]->m_1C);
+    VecCopyL18(&nrm, &pts[0]->m_groundNormal);
     c = o->m_centrePlaced;
     VecSub(&c, &pts[0]->m_placed);
     VecCrossFix(&ax, &c, &vel);
@@ -840,7 +840,7 @@ void CrashBodyContact(CrashBody *o) {
     nrm.vy = 0;
     nrm.vz = 0;
     for (i = 0; i < n; i++) {
-      VecAdd(&nrm, &pts[i]->m_1C);
+      VecAdd(&nrm, &pts[i]->m_groundNormal);
     }
     VecDiv(&nrm, n);
     VecNormalize(&nrm);

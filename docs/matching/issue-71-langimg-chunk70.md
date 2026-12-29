@@ -12,7 +12,7 @@ chunk_71 (the same callees and menu fields).
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, four small
-globals (`gMenuBindings`, `gOptionBindings`, `D_800C9C04`, `gMenuDataRefs`).
+globals (`gMenuBindings`, `gOptionBindings`, `gCardStartupDone`, `gMenuDataRefs`).
 
 ## Notes
 

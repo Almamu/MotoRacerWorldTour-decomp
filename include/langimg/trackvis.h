@@ -34,7 +34,7 @@ struct TrackVisSection {
 
 // Two players' lists of sections, one player's current
 struct TrackVis {
-  int m_00;
+  int m_on;
   TrackVisSection *m_sections[2]; // each player's current section
   int m_progress[2];              // and its progress
   int m_player;

@@ -54,7 +54,7 @@ extern int gWorldPicIds, gWorldPic2Ids, gWorldMaskIds,
 extern TrackClassTable gNMotosByClass, gTrackSetupBankByClass;
 extern int gCardIconClut, gCardIconFrame;
 extern int gDemoTracks[], gDemoTimes[];
-extern void *D_800C5868;
+extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
 // The class table's CobjetVFonts and CobjetEnvMap (CModuleMenuStart makes one
@@ -66,7 +66,7 @@ void CobjetEnvMapDelete(Cobjet *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
-extern int D_800C9D40;
+extern int gDefaultLanguage;
 // The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets
 // their values. chunk_69 defines it; not in menupages.h, as a declaration there
 // comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
@@ -255,7 +255,7 @@ Names3 gResultChampPages = {
 // value across the stores through e; the original reads it again, as it does a
 // field of a global struct
 struct Word26 {
-  int m_00;
+  int m_value;
 };
 extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
@@ -285,8 +285,8 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
       e->m_goMotos2Mode = gRaceVarBonus;
       e->m_nMotos = gRaceVarPointsRanking;
       e->m_nMotosType = k;
-      if (gRaceVarBonusS.m_00 != -1 && gRaceVarBonusS.m_00 != 1 &&
-          gRaceVarBonusS.m_00 != 4) {
+      if (gRaceVarBonusS.m_value != -1 && gRaceVarBonusS.m_value != 1 &&
+          gRaceVarBonusS.m_value != 4) {
         e->m_yesNo = 1;
       } else {
         e->m_yesNo = 0;
@@ -352,7 +352,7 @@ static inline Cobjet *EnvMap27(Cobjet *p) {
     if (s && s->m_magic == 0x12345670) {                                       \
       sprintf(name, fmt, s->m_language);                                       \
     } else {                                                                   \
-      sprintf(name, fmt, D_800C9D40);                                          \
+      sprintf(name, fmt, gDefaultLanguage);                                    \
     }                                                                          \
   }
 

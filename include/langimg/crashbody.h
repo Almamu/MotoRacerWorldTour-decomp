@@ -37,8 +37,9 @@ struct CrashPoint {
   int m_touches;    // touches the ground
   Vector3 m_body;   // in the body
   Vector3 m_placed; // placed
-  Vector3 m_1C;
-  int m_28;
+  Vector3 m_groundNormal;
+  int m_28; // only read (a divisor of the crash's spin); nothing sets it by
+            // name
   u8 m_2C[4];
   int m_flags;          // flags: 1 touches at the start
   CrashGround m_ground; // 0x34

@@ -528,7 +528,7 @@ int Mr3NextIntroSeq(CModuleMr3 *o) {
   if (k < 8 && *o->m_460 != -1 && k != -1) {
     if (r && SeqSetStart(o->m_seqs, c->m_seqs[k], 1, 0, -1)) {
       if (o->m_replaying) {
-        int x = o->m_steps->m_seqs[k]->m_14;
+        int x = o->m_steps->m_seqs[k]->m_duration;
 
         if (k == 2) {
           GameMenuShowCaption(o->m_gameMenu, gMr3ReplayPresentName, x, 1, 0, 0,

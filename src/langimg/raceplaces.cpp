@@ -34,7 +34,7 @@
 extern "C" {
 
 extern int
-    D_800C8A74[]; // not small: its address split, as the original loads it
+    gWrongWaySigns[]; // not small: its address split, as the original loads it
 extern char gMr3EndTwoPlayersName[];
 extern char gMr3IntFormat[];
 extern char gMr3Score1Item[];
@@ -217,12 +217,12 @@ extern "C" {
 // Five words, the demos' music tables (gMusicRoadDemo, gMusicOffRoadDemo:
 // the race's three, then two more), copied as a block; only this file has them
 struct Tab36_5 {
-  int m_00[5];
+  int m_music[5];
 };
 
 extern int
     gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
-extern int D_800CB3BC;
+extern int gMr3IntroDone;
 extern int gReplayCaptionEntry;
 extern char gMr3GameModeName[];
 extern char gMr3PlayingBonusName[];
@@ -327,7 +327,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     GameMenuKeys *l;
     int music;
 
-    D_800CB3BC = 0;
+    gMr3IntroDone = 0;
     gReplayCaptionEntry = -1;
     gMr3IntroSkipped = 0;
     if (o->m_race->m_mode == 2) {
@@ -446,9 +446,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
           int k = rand() * 4 / 32767;
 
           if (KIND36(kind)) {
-            music = d.m_00[k];
+            music = d.m_music[k];
           } else {
-            music = c.m_00[k];
+            music = c.m_music[k];
           }
         }
       } else {
@@ -1182,13 +1182,13 @@ void MatRotationSV_37(CModuleMr3 *o, short *v) {
 
 /* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under
  * names of their own so the order is theirs: the music picked (an int; the 0x18
- * bytes after it nothing reads), D_800CB3BC (chunk_30 and chunk_32 read it
+ * bytes after it nothing reads), gMr3IntroDone (chunk_30 and chunk_32 read it
  * too), Mr3StaticInit's users count, gReplayCaptionEntry (and chunk_35).
  * chunk_36 and chunk_36b, the same file's, are objects of their own (their
  * flags). */
 extern "C" {
 int gRaceMusic_def[7] asm("gRaceMusic");
-int D_800CB3BC_def asm("D_800CB3BC");
+int gMr3IntroDone_def asm("gMr3IntroDone");
 int gMr3StaticUsers_def asm("gMr3StaticUsers");
 int gReplayCaptionEntry_def asm("gReplayCaptionEntry");
 }

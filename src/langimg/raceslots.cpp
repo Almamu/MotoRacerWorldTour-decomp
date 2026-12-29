@@ -48,12 +48,14 @@ extern char *gTrackShortNames; // a table of names
 // its sizes. Only this file reads it, so the type stays here.
 struct TrackMemBudget {
   u8 m_00[8];
+  // By the layout (m_38): how many of each item, costing 0x3C, 0x48, 0x7C and
+  // 0x92 bytes (TrackMemScale's sizes), and the fixed part (x 281/256 x 2)
   short m_08[4];
-  short m_10[4];
-  short m_18[4];
-  short m_20[4];
-  int m_28[4];
-  int m_38; // the kind
+  short m_10[4]; // (m_08's)
+  short m_18[4]; // (m_08's)
+  short m_20[4]; // (m_08's)
+  int m_28[4];   // the fixed part
+  int m_38;      // the kind
 };
 int TrackMemSize(TrackMemBudget *o);
 int TrackMemScale(TrackMemBudget *o, int x, int y, int z);
@@ -72,13 +74,13 @@ extern int gRaceArgsMode, gRaceArgsLaps, gRaceArgsKind;
 
 extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
                         // address is an la
-extern int D_800C5E2C;
+extern int gBikeSuffix;
 extern int
-    D_800C5E2C_w[] asm("D_800C5E2C"); // the same word, read the other way
+    gBikeSuffixW[] asm("gBikeSuffix"); // the same word, read the other way
 // The same word again under a second name: not one of the chunk's small
 // globals, so maspsx reads it with lui/lw, as Mr3LevelFileName does
-extern int D_800C5E2C_far;
-SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
+extern int gBikeSuffix_far;
+SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
@@ -123,7 +125,7 @@ void func_8004B4B0_28(void) asm("RacePostModules");
 char *Mr3LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = (char **)((u8 *)&gTrackShortNames + (i << 2));
-  int w = D_800C5E2C_far;
+  int w = gBikeSuffix_far;
   char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
   sprintf(&gLevelFileName, fmt, *name, w, s, 0x73);
@@ -621,7 +623,7 @@ int RaceChooseTrack(void) {
     gGameBike = 0;
   }
   if (ok) {
-    D_800C5E2C_far = (int)(gGameBike == 1 ? gBikeSuffixB : gEmptySuffix);
+    gBikeSuffix_far = (int)(gGameBike == 1 ? gBikeSuffixB : gEmptySuffix);
   }
   return 1;
 }

@@ -175,7 +175,7 @@ right with it.
 ## Wave 4 (group 3d)
 
 `CollProbeFloor` written and parked: five probes around a point (offsets
-from a 3-byte table, `D_800C66EC`) walked to their floor cells by five
+from a 3-byte table, `gCamProbeOffsets`) walked to their floor cells by five
 walkers copied from the caller's; the centre one's floor height raises
 the point (bit 0), and in some race kinds the nearest side probe that
 hit a wall moves it and gives the wall's plane (bit 1). It's C++: the

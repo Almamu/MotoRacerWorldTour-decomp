@@ -209,7 +209,7 @@ struct MotoAi : MotoBase {
              // until the sideways speed is spent
   Vector3
       m_30C; // m_30C, m_318, m_338, m_344, m_350, m_354, m_428: only cleared
-  Vector3 m_318;
+  Vector3 m_318;     // only zeroed, never read
   int m_floorY;      // the floor's height
   Vector3 m_floorUp; // and its normal
   int m_334;      // 700 or 350 by the race's category (MotoAiSetup); never read

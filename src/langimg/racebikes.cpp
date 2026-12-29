@@ -2251,7 +2251,7 @@ int D_800C7518 = 24; // the count
 void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 
 // The lists to sort: their words and how many, in pairs
-extern int *D_800C75D4;
+extern int *gAnimSortLists;
 extern int D_800C75D8;
 extern int gAnimListsUsers; // the sorts done once
 
@@ -2978,7 +2978,7 @@ void AnimListsStaticInit(void) {
 
   if (++gAnimListsUsers == 1) {
     for (i = 0; i < 4; i++) {
-      qsort((&D_800C75D4)[i * 2], (&D_800C75D8)[i * 2], 4,
+      qsort((&gAnimSortLists)[i * 2], (&D_800C75D8)[i * 2], 4,
             (int (*)(const void *, const void *))IntCompare);
     }
   }
@@ -2986,7 +2986,7 @@ void AnimListsStaticInit(void) {
 
 /* The lists of indices (AnimSetAnglesListed's), this file's .data (0x800C751C),
  * and the lists with their lengths, sorted by qsort; D_800C75D8, each length,
- * is a second name for D_800C75D4 + 4 */
+ * is a second name for gAnimSortLists + 4 */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
 int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
@@ -2999,13 +2999,13 @@ struct AnimChannelList {
   int *m_list;
   int m_n;
 };
-AnimChannelList D_800C75D4_tab[4] __asm__("D_800C75D4") = {
+AnimChannelList gAnimSortLists_tab[4] __asm__("gAnimSortLists") = {
     {D_800C751C, 6},
     {D_800C7534, 15},
     {gRiderPartIds_tab, 24},
     {D_800C75D0, 1},
 };
-SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
+SECOND_NAME("D_800C75D8", "gAnimSortLists + 4");
 
 /* The file's last data (0x800C75F4): the poses its tricks start (chunk_17
  * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second

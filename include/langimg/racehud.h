@@ -63,7 +63,7 @@ extern TrickName gTrickMessages[];
 // A label of a layout (0x20 bytes): its position, parents, alignment, frame,
 // timer and colours
 struct HudLabel {
-  short m_00, m_02;
+  short m_x, m_y;
   short m_04, m_06; // its size
   void *m_08;       // its frames
   struct {
@@ -112,7 +112,7 @@ struct HudLayout {
 
 // The layouts, by the race mode's bit, the race's kind (9) and the player (2)
 struct HudLayoutList {
-  HudLayout **m_00;
+  HudLayout **m_layouts;
   int m_04; // no use as a field (only its place in the struct)
   int m_08; // no use as a field (only its place in the struct)
 };

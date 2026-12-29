@@ -17,18 +17,18 @@ struct RenderVertex {
     short m_00s[2]; // its position: x, y
   };
   union {
-    int m_04;
+    int m_04;       // the word view of m_04s, moved whole
     short m_04s[2]; // 0: its z, 1: its depth
   };
-  int m_08;
+  int m_colour;
   union {
-    int m_0C;
+    int m_0C;       // the word view of m_0Cs, moved whole
     short m_0Cs[2]; // its screen position
   };
   union {
-    int m_10;
+    int m_uv;
     u8 m_10b[4]; // 1 and 3: flags
-    s8 m_10c[4];
+    s8 m_10c[4]; // the same bytes signed: [3] tested for 0 before a split
   };
 };
 

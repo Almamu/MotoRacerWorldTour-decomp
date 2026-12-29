@@ -32,7 +32,7 @@ struct Vec4_48 {
 // car's stores and stays above them, as the original's (read as a plain int,
 // GCC schedules it after them).
 struct Box48 {
-  int m_00;
+  int m_time;
 };
 extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
 // The scripts' and patterns' tables (traffic.h; defined below), declared as one
@@ -796,7 +796,7 @@ void TrafficCarSpawn(TrafficCar *o, Traffic *q, int unused, int k, MotoBase *t,
  * placed on the track and given a random colour. */
 void TrafficCarStart(TrafficCar *o, int k, int a, int n, TrafficCar **prev,
                      Traffic *q, Track *c) {
-  int now = gTimerGameTimeBox.m_00;
+  int now = gTimerGameTimeBox.m_time;
   int span;
   int i, j;
   int *t;
