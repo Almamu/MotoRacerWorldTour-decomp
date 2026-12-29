@@ -15,7 +15,7 @@ checks, no small globals (`langimg.chunk_09_*`).
 
 ## `MULSHIFT` is volatile
 
-`MotorSpeedToRpm` multiplies twice by 12-bit fractions, and the original
+`Motor::SpeedToRpm` multiplies twice by 12-bit fractions, and the original
 loads the shift, 12, into a register for each: GCC would keep one copy
 of the constant for both. It loads it again only when the `asm` is
 `volatile` (CSE forgets what it knew at a volatile `asm`). chunk_08's
@@ -24,33 +24,33 @@ macro was volatile.
 
 ## Two nops between a division and a multiply
 
-`MotorRpmToSpeed` divides and passes the quotient straight to `MULSHIFT`:
+`Motor::RpmToSpeed` divides and passes the quotient straight to `MULSHIFT`:
 `mflo` then `mult`, with two `nop`s between them in the original (the
 R3000 needs two instructions between a move from LO and the next
 multiply or divide; ASPSX adds them). `--div-no-checks` in
 `tools/maspsx_plus.py` gave its `mflo` one `nop`, as a load's delay; it
 now gives two when the next instruction is a multiply or a divide. With
-that, chunk_08's `MotorWheelForce` matched as well, written as nested
+that, chunk_08's `Motor::WheelForce` matched as well, written as nested
 `MULSHIFT`s.
 
 ## The bike
 
 The bike (0x5D4 bytes) is a C++ object: its constructor calls a base
-constructor (`MotoBaseInit`), stores its vtable (`_vt.16CobjetMotoHumain`) at 0x50,
+constructor (`MotoBase::MotoBase`), stores its vtable (`_vt.16CobjetMotoHumain`) at 0x50,
 constructs five animation channels and two frames, and allocates three
 `Motion`s with `new`; the destructor deletes them and passes its flags to
-the base destructor (`MotoBaseDelete`). As in chunk_03 these are plain
+the base destructor (`MotoBase::~MotoBase`). As in chunk_03 these are plain
 functions on a struct (`Bike`, `include` nothing yet), so no vtable is
 emitted here. `Motor` moved to `include/langimg/motor.h`, shared with
 chunk_08.
 
 ## Second pass
 
-- `MotorSimAccel`: chunk_09 built with `-fmove-all-movables` (/1000's multiplier hoisted into `$fp`), the outputs and the upshift points indexed (`out[i]`, `m->m_upshift[g]`, strength-reduced as the original's pointers), and the last gear's case first.
+- `Motor::SimAccel`: chunk_09 built with `-fmove-all-movables` (/1000's multiplier hoisted into `$fp`), the outputs and the upshift points indexed (`out[i]`, `m->m_upshift[g]`, strength-reduced as the original's pointers), and the last gear's case first.
 
 ## Fourth pass
 
-- `MotorRunStats` (a run's measures: the times to two speeds, the time in a
+- `Motor::RunStats` (a run's measures: the times to two speeds, the time in a
   range of speeds, the times to two distances, the top speed), written from
   the asm: with the chunk's `-fmove-all-movables` its four divisors' magic
   numbers stay in `$t1`-`$t3` and `$fp` across the loop as the original's
@@ -62,7 +62,7 @@ chunk_08.
 ## Fifth pass
 
 - `MotoReset` (the bike reset: about 150 fields cleared or set, its
-  vectors zeroed, its four channels reset through `EaseReset`, its
+  vectors zeroed, its four channels reset through `Ease::Reset`, its
   three motions through `MotoStateClear`) is written and parked, 18 off.
   Its fields are now named in `include/langimg/bike.h`. What's left is
   scheduling: the original stores the speed (50) and its fractions 0xCC
@@ -97,11 +97,11 @@ permuter can't parse the `__asm__` declarations, so it can't run on it.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotorSpeedToRpm`, `MotorRpmToSpeed`, `MotorGearTopSpeeds` | match | wheel speed in a gear; a gear's ratio; all six |
-| `MotorSetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
-| `MotorRunStats` | matches | a run's measures |
-| `MotorSimAccel` | matches | the speed over time through the gears |
-| `__16CobjetMotoHumain` | matches | the constructor; it matched once `EaseInit`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
+| `Motor::SpeedToRpm`, `Motor::RpmToSpeed`, `Motor::GearTopSpeeds` | match | wheel speed in a gear; a gear's ratio; all six |
+| `Motor::SetUpshifts` | matches | the upshift points: the gears' pointer set after the loop's first test (wave 3) |
+| `Motor::RunStats` | matches | a run's measures |
+| `Motor::SimAccel` | matches | the speed over time through the gears |
+| `__16CobjetMotoHumain` | matches | the constructor; it matched once `Ease::Ease`, the animation channel's constructor, was declared to return its object (the permuter's finding) |
 | `MotoSetMotor` | matches | the top engine speed and the gearing from the motor |
 | `_._16CobjetMotoHumain` | matches | the destructor |
 | `MotoMatrixFromAngles` | matches | the bike's matrix from its angles (wave 2: `VecRotate` returns its output) |
@@ -132,7 +132,7 @@ constant `0x4000000` built before the call goes into `$v1` as the
 original's. `cobjet.h` declares `VecRotateGte` returning its output too
 (the same `addu $v0, $a1`); every matched function still matches.
 
-## Wave 2, group 4: `MotorSetUpshifts`
+## Wave 2, group 4: `Motor::SetUpshifts`
 
 From 11 to 3 off, the permuter's find again: the found case's "the
 previous speed, held under 0xFF0" wrapped in `do { } while (0)`, which
@@ -141,7 +141,7 @@ gives the top and the previous speed the original's saved registers
 Left: the top is spilled to the stack before the loop's first test,
 where the original spills it after.
 
-## Wave 3, group 1: `MotorSetUpshifts`
+## Wave 3, group 1: `Motor::SetUpshifts`
 
 Matches. The last store was the spill of the gears' pointer (`p`, the
 next upshift point to write, held at 0x10 on the stack): GCC stores a

@@ -282,7 +282,7 @@ extern int gGameTwoPlayers;             // m_twoPlayers
 extern int gGameLaps; // m_16AC: the race's laps (the track's, a series race's)
 extern int gGameAiCount;   // m_16B0: the AI's seats (a series race's)
 extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
-                           // MotoAiSetup), by the series race or bonus
+                           // MotoAi::Setup), by the series race or bonus
 extern int gGameP1Bike;    // m_16B8
 extern int gGameP2Bike;    // m_16BC
 extern int gGameSeatBikes; // m_16C0: m_seatBikes

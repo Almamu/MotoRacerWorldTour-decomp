@@ -3,10 +3,10 @@
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 
-/* The game's code built with GCC 2.91.66: MotorApplySetup, alone between the
- * bike model's file (chunk_42, which ends with its copy of MatRotationSV) and
- * the rumble's -G0 file (chunk_44b); it reads no global, so its -G0 build is
- * the same and it may be the rumble file's first function
+/* The game's code built with GCC 2.91.66: MotorConfig::ApplySetup, alone
+ * between the bike model's file (chunk_42, which ends with its copy of
+ * MatRotationSV) and the rumble's -G0 file (chunk_44b); it reads no global, so
+ * its -G0 build is the same and it may be the rumble file's first function
  * (docs/source_files.md). (docs/matching/issue-45-langimg-chunk44.md) */
 
 /* The motor set up from choice i of the parts: each gear's ratio (the

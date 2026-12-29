@@ -7,7 +7,7 @@
 // face's own coordinates (its origin, 1/32 units), its height taken from the
 // face's plane (or its second, past the split edge), and walked from face to
 // face through their neighbours, an edge without one being a wall. Plain
-// names: no class is known.
+// names, but for CollPos's constructor and destructor (a placeholder name).
 
 #include "common.h"
 #include "langimg/vector.h"

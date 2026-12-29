@@ -11,13 +11,13 @@ on):
 - the bike placed at a position and angles, then reset: chunk_09's
   `MotoPlace`, chunk_14's `MotoUpdateSpeed`, the gear to 0, the gearbox
   to 2, the engine speed from the motor's lowest (0x26), then
-  `MotoBaseResetDrive` (`MotoPlaceAt`);
+  `MotoBase::ResetDrive` (`MotoPlaceAt`);
 - whether the speed is above the gear's upshift point, never for the
   motor kind 3 (`MotoShouldShiftUp`);
 - the bike set from another: its position, its angles from the other's
   matrix (`MatAngles`), the link at 0x1B4 member by member, then
   `MotoPlace`, the vector at 0x78 (shifted by 5) and the motion at
-  0x5C8, and `MotoBaseCopyColl` (`MotoPlaceFrom`).
+  0x5C8, and `MotoBase::CopyColl` (`MotoPlaceFrom`).
 
 One file, `src/langimg/chunk_16.cpp`, 0x80031500-0x80033720. New fields in
 `bike.h` (0x61, the link at 0x1B4, 0x500 and 0x504) and `motor.h` (0x16C,
@@ -49,7 +49,7 @@ globals.
   copied with one statement per member (`LinkCopy`): words with `lw`/`sw`
   alternating, its two vectors with all three loads first (`VecCopyL`);
   as struct assignments the vectors used `$t0`-`$t2` at fixed offsets.
-  chunk_43's `MotoAiCopy` copies the same link.
+  chunk_43's `MotoAi::Copy` copies the same link.
 - **`MotoTurn`** (1350 instructions; splat marks it hand-written for
   `MULSHIFT`'s `sub`, but it's compiled) is written and parked, below.
 

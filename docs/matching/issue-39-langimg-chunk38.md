@@ -31,7 +31,7 @@ global (`gMr3SetupStaticUsers`).
   `Mr3ReplayCheck` matched (declared `void`, one register differed);
   `ReplayInputSetControls` takes three arguments, and `Mr3RecordControls` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
-  its loop). `MotorApplySetup` (hand-written asm) also takes a third, the
+  its loop). `MotorConfig::ApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
 - **Loops entered at their body.** The loops over the five bikes jump
   into their body and test the count at the top of the next pass: `i =
@@ -119,7 +119,7 @@ global (`gMr3SetupStaticUsers`).
 
 - `Mr3Start` (614 instructions, the race set up: the cameras from the
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
-  number, the bikes' values through chunk_41's `MotoAiSetup`, the HUD's
+  number, the bikes' values through chunk_41's `MotoAi::Setup`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
   529 off. The original rebuilds the tables' addresses (`gReplayPathPlayed`,
   `gReplayPathRecorded`) for each call where GCC keeps them in saved registers,

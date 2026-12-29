@@ -48,9 +48,9 @@ struct MotorConfig {
   void ApplySetup(int i, Motor *m);
 };
 
-// A run's measures (0x3C bytes; Motor::RunStats): the times to two speeds and two
-// distances, the time spent between two speeds, and the top speed. Speeds are
-// in the units chosen (gSpeedUnits) except the ones measured (m/s, 4.12),
+// A run's measures (0x3C bytes; Motor::RunStats): the times to two speeds and
+// two distances, the time spent between two speeds, and the top speed. Speeds
+// are in the units chosen (gSpeedUnits) except the ones measured (m/s, 4.12),
 // distances in m, times in ms.
 struct MotorStats {
   int m_speed1;     // a speed
@@ -70,9 +70,9 @@ struct MotorStats {
 };
 // A bike's motor (0x198 bytes): its power curve, gears, mass and setup.
 // Road speeds are m/s in 4.12 (positions are in 1/32); an engine speed ("rpm")
-// is a fraction of the redline in 4.12, 0x1000 at m_redline. MotorInit derives
-// the constants from the definition, MotorApplySetup from the setup chosen.
-// Plain names: no class is known.
+// is a fraction of the redline in 4.12, 0x1000 at m_redline. Motor::Init
+// derives the constants from the definition, MotorConfig::ApplySetup from the
+// setup chosen. Motor is a placeholder name.
 struct Motor {
   int m_invCircumference; // 0x1000000 / the wheel's circumference
   int m_speedPerRpm; // the road speed per rpm at a ratio of 1 (from the wheel's
@@ -141,7 +141,7 @@ struct Motor {
   int m_frontDamping, m_rearDamping;     // and damping
   int m_F0;           // m_pitchInertia without m_cogHeight's share; never read
   int m_pitchInertia; // the body's: a rod of m_bodyLength, m_cogOffset off its
-                      // axis, and m_cogHeight (MotorInit)
+                      // axis, and m_cogHeight (Motor::Init)
   int m_bodyLength;
   int m_cogOffset;
   int m_maxSteer;      // the handlebar's angle at full lock
@@ -183,8 +183,8 @@ struct Motor {
   int m_brakeTop;            // the brakes' force at the top speed
   short m_brakeLow;          // and at a stop
   short m_rollingResistance; // 0x15A: a force against the motion
-  int m_halfPi;              // 0x1921 (MotorInit): the pitch is kept within it
-  int m_drag;                // the air's: times the speed squared
+  int m_halfPi; // 0x1921 (Motor::Init): the pitch is kept within it
+  int m_drag;   // the air's: times the speed squared
   u8 m_164[4];
   short m_dropLoss; // a big drop to the ground slows the bike by the drop over
                     // it (MotoFollowGround)

@@ -11,7 +11,7 @@ on):
   set when it hits the limit) (`MotoPitchStep`);
 - the motion's newest position kept within a distance of the previous
   one (`MotoLimitStep`);
-- the kind of ground (`MotoBaseRearSurface`, `MotoBaseFrontSurface`) turned into the
+- the kind of ground (`MotoBase::RearSurface`, `MotoBase::FrontSurface`) turned into the
   flags at 0x14F, 0x528-0x52A and 0x40F and the drive at 0x2C4
   (`MotoSurfaceGrip`);
 - the bike placed at a position: its motion, its position and its

@@ -6,7 +6,7 @@ the first free place kept, arrays of them made with `new`, the
 position of a sound on the screen, and the channels' resets. One file,
 `src/langimg/chunk_44.cpp`, 0x800692EC-0x8006B3B0.
 
-50 functions, all matching (the last, `MotoAiWheels`, in group D20d).
+50 functions, all matching (the last, `MotoAi::Wheels`, in group D20d).
 
 The "sound objects" turned out to be the HUD's items (texts and sprites drawn
 on a screen; include/langimg/hud.h): `HudItem`, `HudText`, `HudSprite`, their
@@ -67,7 +67,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   an early-clobber output, a `u32` or `short` count, the subtraction
   written other ways and a permuter run (7000 iterations, nothing better) didn't
   help.
-- **`MotorApplySetup`** (a bike's motor set up from its chosen parts: each
+- **`MotorConfig::ApplySetup`** (a bike's motor set up from its chosen parts: each
   gear's ratio from the gearbox's, final drive's and wheel's factors, the
   gear count, and four values scaled by the engine's) matches. The parts'
   table is `Parts44`, and `Motor` (`include/langimg/motor.h`) now has ints
@@ -105,7 +105,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Third wave, group 3
 
-- `MotoAiWheels` (the lean pass over the ring of bikes: each one's lean
+- `MotoAi::Wheels` (the lean pass over the ring of bikes: each one's lean
   rate from its speed, its three lean targets from the force's
   difference, clamped and eased a quarter of the way) is written and
   parked, 82 off, registers only. The original keeps its three division
@@ -171,7 +171,7 @@ in a local (`grey = 0x808080`) so it's loaded before the code word
 0x3A808080 as in the original. Every one of those is needed (4 to 30
 off without any one).
 
-The greedy pass kept, parked: `MotoAiWheels` (82 to 58: `v = a; v /=
+The greedy pass kept, parked: `MotoAi::Wheels` (82 to 58: `v = a; v /=
 4;` and a `do` around the bike's store), `RumbleUpdate` (145 to 123: a
 `do` around `st[i]++`, two independent stores swapped).
 
@@ -182,7 +182,7 @@ The aligned sweep kept: `RumbleUpdate` (a `do` around `gRumblePattern[i] =
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `MotoAiWheels` (33 to 32 aligned, a split).
+The safe sweep kept: `MotoAi::Wheels` (33 to 32 aligned, a split).
 
 ## Wave 9 (group 3m)
 
@@ -194,7 +194,7 @@ against 0x252/0x253: same members, different bases. Also tried: the
 second counters through their own base (`int *st2 = st + 2;`): 68 aligned,
 but 181 by position and 204 instructions built, so it was dropped.
 
-`MotoAiWheels`: `v = MotoBaseGetSteerAngle(b) + (v = v * 0xB33 / 4096);` puts
+`MotoAi::Wheels`: `v = MotoBase::GetSteerAngle(b) + (v = v * 0xB33 / 4096);` puts
 the sum's operands in the original's order (30 to 28 aligned), but it
 isn't kept. What's left there is the next call's argument being set
 early (`addu $a0, $s2` in the rounding branch's delay slot) and the
@@ -207,7 +207,7 @@ around `st[2 + i]++`. Its swap of the `gRumblePattern[i] = 0` and
 `gRumbleStrength[i] = 0` stores (64) was dropped: the original stores them
 in the C's order.
 
-`MotoAiWheels` (30 aligned): the clamp of `-v` through a temporary
+`MotoAi::Wheels` (30 aligned): the clamp of `-v` through a temporary
 (`int c = n < -0x1000 ? ... : n; v = c;`) gives the original's copy into
 `$s0` in the `st == 2` test's delay slot and its instruction count up
 to the sum (32 aligned with the sum's operands swapped), but not the
@@ -215,11 +215,11 @@ halving in place, and it is worse overall, so it isn't kept.
 
 ## Wave 11 (group 3o)
 
-`MotoAiWheels` (30 aligned): 35 combinations of the sum (in one
+`MotoAi::Wheels` (30 aligned): 35 combinations of the sum (in one
 expression, through a temporary for the getter's value, `v = (g + v) /
 2`), the clamp (as now, through a temporary, as `if`s) and the quarter
 (`v = a; v /= 4;` or `v = a / 4`): none under 28 aligned (the known
-`v = MotoBaseGetSteerAngle(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
+`v = MotoBase::GetSteerAngle(b) + (v = v * 0xB33 / 4096)`, 58 by position), the
 clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 12 (group 3p)
@@ -257,7 +257,7 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Group 3v
 
-`MotoAiWheels` (30 aligned, unchanged). Read off the original's
+`MotoAi::Wheels` (30 aligned, unchanged). Read off the original's
 registers: the quarter is `a / 4` with its operand copied into `$v0`
 (expand_divmod's temporary, the copy in both arms of the sign test) and
 the result in `$s0`. The clamp's result is a separate pseudo (`$v1`),
@@ -276,7 +276,7 @@ better than 25-34 aligned, and none of them under 276 instructions.
 
 ## Group 3w
 
-`MotoAiWheels` (30 aligned, unchanged). Where Group 3v's shared
+`MotoAi::Wheels` (30 aligned, unchanged). Where Group 3v's shared
 `$v1`/`$a1` preference of `n` and `c` comes from (`.greg`: both list
 3 and 5, the division copy's are 2 3 5): global alloc's
 `expand_preferences` gives the register an insn sets the preferences
@@ -291,11 +291,11 @@ the division's copy of `a` (33 aligned). Also tried: `n = -(a / 4)`
 
 ## Group 3y
 
-A greedy sweep (aligned) on `MotoAiWheels` (30): nothing better.
+A greedy sweep (aligned) on `MotoAi::Wheels` (30): nothing better.
 
 ## Group 3ad (#704 sweep)
 
-`MotoAiWheels` (30 aligned) is the only function of chunks 30-44 with
+`MotoAi::Wheels` (30 aligned) is the only function of chunks 30-44 with
 GTE macros, and its only one is `GTE_LZC` (one input, one output), so
 #704's split of a multi-operand macro has nothing to split; the
 differences are the temporaries of the distance's scaling.
@@ -308,18 +308,18 @@ differences are the temporaries of the distance's scaling.
 
 ## Group D3
 
-`MotoAiWheels` (30 aligned, unchanged). The clamp through `c` (`int c
+`MotoAi::Wheels` (30 aligned, unchanged). The clamp through `c` (`int c
 = n < -0x1000 ? ... ; v = c;`) gives the original's copy into `$s0`, and
 `v = a / 4` the original's division into a fresh register (`addu $v0,
 $a0` then `sra $s0`), but the speed (`m_278`, read once) then takes `$a2`
 over the state (`tools/regprio.py`: 13043 to `st`'s 10588) and every
 register after shifts one up (57 aligned). `c` declared before `n`, the
-call's sum written `v * 0xB33 / 4096 + MotoBaseGetSteerAngle(b)` or through a
+call's sum written `v * 0xB33 / 4096 + MotoBase::GetSteerAngle(b)` or through a
 local, the speed in a local: no better.
 
 ## Group D3c
 
-`MotoAiWheels` (30 aligned, unchanged). In 40 minutes (-j3, 27.8k iterations), the
+`MotoAi::Wheels` (30 aligned, unchanged). In 40 minutes (-j3, 27.8k iterations), the
 permuter's best was the clamp in a variable declared at function scope
 (`c = n < -0x1000 ? ... : n; v = c;`). By itself that is 34 aligned
 (133 off by position, an instruction more), with 4 runs out of place
@@ -332,13 +332,13 @@ original has `$a3`), 58 aligned. In the original the clamp takes `$v1`
 and the negation `$a0`; ours gives the negation `$v1`, so `c` takes
 `$a1` and pushes the speed and the state up a register. The clamp written
 without `n`, as an `if` chain, or on `c` itself: 58-59 aligned. The
-sum and halving after `MotoBaseGetSteerAngle` (the original computes it all in
+sum and halving after `MotoBase::GetSteerAngle` (the original computes it all in
 `$s0` and halves in the next call's delay slot) written in four other
 ways: 57-68 aligned.
 
 ## Group D13
 
-`MotoAiWheels` (30 aligned, unchanged). The turn's clamp as the same
+`MotoAi::Wheels` (30 aligned, unchanged). The turn's clamp as the same
 variable negated and clamped in place (`v = -v; v = v < ... : v;`, 34),
 through an inline clamp given `-v` or `-(a / 4)` (64 to 65), or an `if`
 chain on `v` or after `a /= 4` (no better), crossed with the getter's
@@ -347,12 +347,12 @@ value (31): nothing at or under 30.
 
 ## Group D20c
 
-`MotoAiWheels` from 30 to 10 aligned, every opcode in place (276
+`MotoAi::Wheels` from 30 to 10 aligned, every opcode in place (276
 instructions):
 
 - The getter's call through an inline that takes the halved sum as an
-  argument and returns it (`v = Get44(b, (MotoBaseGetSteerAngle(b) + v * 0xB33 /
-  4096) / 2, &w);`, the inline storing `MotoBaseGetBarAngle(b)` through `w`).
+  argument and returns it (`v = Get44(b, (MotoBase::GetSteerAngle(b) + v * 0xB33 /
+  4096) / 2, &w);`, the inline storing `MotoBase::GetBarAngle(b)` through `w`).
   The `-dS` dump shows why: the block's insns all have priority 1, so
   sched2 keeps their RTL order, and a direct call's `$a0` move comes out
   last before the `jal`. Through the inline the move is emitted before
@@ -376,7 +376,7 @@ schedule, 12-14; unpinning the clamp, 13-14).
 
 ## Group D20d
 
-`MotoAiWheels` matches (10 aligned before). The two register
+`MotoAi::Wheels` matches (10 aligned before). The two register
 differences left by group D20c:
 
 - The turn `a` in `$a0`: pinned (`register int a asm("$4")`), with the

@@ -76,7 +76,7 @@ MotoBase::MotoBase() {
   m_flags |= 0x1000000;
   VecZero40(&m_pos);
   SVecZero40(&m_rx);
-  MotoBase::Reset();
+  Reset();
 }
 
 /* The destructor: the vtable, the five states freed, then Cobjet's. */
@@ -336,7 +336,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
 }
 
 // A vector turned by m, and moved: one call each, so their address arguments
-// are rebuilt at each call (MotoBasePlaceColl)
+// are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
   VecRotate(m, w, v);
 }
@@ -425,7 +425,7 @@ int MotoBase::RearSurface() {
 int MotoBase::Speed() { return m_hudSpeed; }
 
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed
- * to MotoBaseAvoid. */
+ * to MotoBase::Avoid. */
 void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
   RaceEntry *self = o->m_entry;
   int k;
@@ -529,7 +529,8 @@ static inline void VecCopy41(Vector3 *d, Vector3 *s) {
 
 /* Another bike close by (at pos, heading dir, at speed a, d along the track):
  * this one's push away from it and its speed limit behind it. */
-void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other, int d) {
+void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
+                     int d) {
   Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
   Vector3 *pos = (Vector3 *)pos_p;
   Vector3 *dir = (Vector3 *)dir_p;
@@ -715,7 +716,8 @@ short gRevsSpeedTable2_def[8] __asm__("gRevsSpeedTable2") = {
 // The vtable's entries, the methods by their symbols (a table can't take a
 // method's address as a function)
 void MotoBaseDtorVt(MotoBase *o, int f) asm("_._8MotoBase");
-void MotoBaseBounceVt(MotoBase *o, Vector3 n, int k) asm("Bounce__8MotoBaseG7Vector3i");
+void MotoBaseBounceVt(MotoBase *o, Vector3 n,
+                      int k) asm("Bounce__8MotoBaseG7Vector3i");
 
 // clang-format off
 VtEntry gMotoBaseVtable_def[3] __asm__("_vt.8MotoBase") = {VT_NONE, VT_FUNC(MotoBaseDtorVt), VT_FUNC(MotoBaseBounceVt)};

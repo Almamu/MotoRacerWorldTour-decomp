@@ -136,7 +136,7 @@ changed.
     file ends there (its code with `AnimListsStaticInit`, its static initializer):
     the three tables of speeds and a vtable after it (0x800C7644-0x800C7684)
     are the next file's, chunk_41 (a bike model's base class, from
-    `MotoBaseInit`: only its `MotoBaseRevsFromSpeed` reads the tables), the next
+    `MotoBase::MotoBase`: only its `MotoBase::RevsFromSpeed` reads the tables), the next
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
     chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
@@ -526,7 +526,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
-  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
+  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
   | chunk_52's `DisplayApplySettings` to `DisplayDrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |

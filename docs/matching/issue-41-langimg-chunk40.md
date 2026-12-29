@@ -39,7 +39,7 @@ globals.
   inline `VecZero40(Vec40 *v) { v->z = 0; v->y = 0; v->x = 0; }` (and
   the same for three shorts) matched; a setter storing x first gave
   another order.
-- **The tables chosen by an `if`/`else` chain.** `MotoBaseRevsFromSpeed` picks one
+- **The tables chosen by an `if`/`else` chain.** `MotoBase::RevsFromSpeed` picks one
   of three tables by the object's kind (`m_58`). `t = A; if (k) { t = C; if (k ==
   1) t = B; }` put the first table's address in a delay slot the
   original leaves empty; an `if`/`else if`/`else` chain, with the counter
@@ -48,7 +48,7 @@ globals.
   register that held a pointer before the calls; `int r = 0;` at the
   top did it (chunk_52's `DisplayClear`). The bike's object is also read
   into a local before the first call, as the original does.
-- **Stack vectors through pointers.** `MotoBaseUpdateVelocity` keeps two stack
+- **Stack vectors through pointers.** `MotoBase::UpdateVelocity` keeps two stack
   vectors' addresses in saved registers; with pointer locals (`Vector3
   *pa = &a;`) it's right but for the last copy's two registers. Parked.
 - **A bug kept.** `RaceEntryTakeHit` looks for the first waiting bit but
@@ -84,13 +84,13 @@ globals.
 | `RaceEntryBump` | matches (wave 4) | two bikes hitting: their speeds along the line between them traded |
 | `RaceEntryNear` | matches | another bike within reach |
 | `AnimListsStaticInit` | matches | the lists sorted, once |
-| `MotoBaseInit` | matches | the constructor |
-| `MotoBaseDelete` | matches | the destructor |
-| `MotoBaseReset` | matches | everything moving reset |
-| `MotoBaseResetDrive` | parked | a reset: one register for an address and a constant (13 off) |
-| `MotoBaseKeepLast` | matches | the last values kept |
-| `MotoBaseRevsFromSpeed` | matches | a band from three tables, a value interpolated |
-| `MotoBaseUpdateVelocity` | parked | a vector from two others: the last copy's registers |
+| `MotoBase::MotoBase` | matches | the constructor |
+| `MotoBase::~MotoBase` | matches | the destructor |
+| `MotoBase::Reset` | matches | everything moving reset |
+| `MotoBase::ResetDrive` | parked | a reset: one register for an address and a constant (13 off) |
+| `MotoBase::KeepLast` | matches | the last values kept |
+| `MotoBase::RevsFromSpeed` | matches | a band from three tables, a value interpolated |
+| `MotoBase::UpdateVelocity` | parked | a vector from two others: the last copy's registers |
 
 ## Group B follow-up
 
@@ -107,7 +107,7 @@ globals.
 
 ## Group B near-misses, continued
 
-`MotoBaseResetDrive` went from 19 off to 13 with the chained `0x199` stores
+`MotoBase::ResetDrive` went from 19 off to 13 with the chained `0x199` stores
 before the `3`. Left: the original has `&m_11C` in `$v0`, reused for
 `0x199` after the vector's stores, so its `li` stays there; ours has the
 address in `$v1` and the `li` is scheduled first. `-fno-schedule-insns`
@@ -115,28 +115,28 @@ changes nothing.
 
 ## Second wave, group 3
 
-- **`MotoBaseUpdateVelocity`** matches: `VecShrTo` (a vector shifted right,
+- **`MotoBase::UpdateVelocity`** matches: `VecShrTo` (a vector shifted right,
   which returns its destination) called through a `void` alias,
   `VecShrToV`. With the pointer return the last copy's `$v0` and
   `$v1` were swapped. The return-type sweep found it.
-- `MotoBaseReset`: the 24 orders of its first four statements (the
+- `MotoBase::Reset`: the 24 orders of its first four statements (the
   chained 10000, both zero stores, the first vector) and the constant
   through a local gave nothing better than the 5 off.
 - **`RaceEntryCrashEnd`** (the bike back on the track) matches with
   `func_800998D0_40`, its alias of the vector difference, declared `void`
   (the permuter's find, 16 off to 0). It was the alias's only user.
-- **`MotoBaseResetDrive`** (a reset, parked at 13 off) matches with a
+- **`MotoBase::ResetDrive`** (a reset, parked at 13 off) matches with a
   workaround the permuter found: `o++; o--;` after zeroing the vector at
   0x11C. The vector's address then takes `$v0` and the first 0x199 is
   loaded after its stores, as in the original. A block-local constant, a
   pointer to the vector, a copy of `o`, the first nine statements in an
   inline function and `do { } while (0)` around the store didn't give it.
-  The same two statements anywhere in `MotoBaseReset` change nothing
+  The same two statements anywhere in `MotoBase::Reset` change nothing
   there (5 off).
 
 ## Wave 4 (group 3)
 
-`MotoBaseReset` (5 off) is still parked. The original has 10000 in
+`MotoBase::Reset` (5 off) is still parked. The original has 10000 in
 `$v1` and the first vector's address in `$v0`, both before the stores
 (the left column of `tools/try_func.py` is ours). GCC puts 10000 in `$v0`
 and computes the address after the stores. Not it: 10000 stored in
@@ -154,7 +154,7 @@ null) matches, written for the first time: the speed along the line
 between them computed by dot products, traded, halved when either is
 fast, cut by a factor from the race's kind (`MULSHIFT`, 0xAAA or 0xE00),
 at least 0x2000 for the faster, pushed along the line and applied by
-`MotoAiSetHitVelocity` or `MotoSetHitVelocity` by the model's kind. From the first
+`MotoAi::SetHitVelocity` or `MotoSetHitVelocity` by the model's kind. From the first
 draft (298 off):
 - copies: `VecCopyL40` for the ones whose loads go to `$v0`-`$a3`, plain
   struct assignments for the three through `$t2`-`$t5` (92 to 89);
@@ -245,7 +245,7 @@ and `z`; field by field, `VecSet40`, two halves: all the same code).
 - `RaceEntryCrashStep` (12 off): `&y` in a pointer set before
   `VecNegTo`'s `do` (for its `addiu` in the call's delay slot),
   `p->m_278` copied as a struct or x first: 57 to 96 off.
-- `MotoBaseReset` (5 off): the original's 10000 is in `$v1` because the
+- `MotoBase::Reset` (5 off): the original's 10000 is in `$v1` because the
   first vector's address (`$v0`) is live across its stores; ours sets
   the address after them (sched1 puts it next to its use, so a pointer
   set at the top doesn't help), and sched2 can't move it above while
@@ -267,7 +267,7 @@ Tried, none kept:
 
 ## Group 3v
 
-`MotoBaseReset` (4 aligned), read in sched1's dump: the stores are
+`MotoBase::Reset` (4 aligned), read in sched1's dump: the stores are
 chained by memory dependences, so `&o->m_78`'s `addiu` (31) becomes
 ready only when its first store is placed, together with the four
 stores before it, and goes right before that store (it is the one
@@ -285,7 +285,7 @@ form), through a temporary above the 0x9E store, or the two stores
 swapped: still 4. Through a scalar alias of the clut, or the sprite's
 stores through `D_800CBCA0_40`'s fields (#664's form): 5-9 aligned.
 
-Greedy sweeps on `RaceEntryCrashStep` (9) and `MotoBaseReset` (4): nothing better.
+Greedy sweeps on `RaceEntryCrashStep` (9) and `MotoBase::Reset` (4): nothing better.
 
 ## Group 3x
 
@@ -337,7 +337,7 @@ xor-zero, dummy commas, self-assignments, removed or duplicated code;
 statement and declaration reorders, temps, inlining and blocks raised),
 `--keep-prob 0.7`.
 
-- **`MotoBaseReset`** matches (4 aligned before): 122k iterations, base
+- **`MotoBase::Reset`** matches (4 aligned before): 122k iterations, base
   score 75, a score 0 with `o->m_EC = o->m_E8 = 10000;` split, the
   chain's value in a junk temp stored to `m_EC` after `o->m_108 = 0;`.
   Written plainly, the constant twice: `o->m_E8 = 10000; o->m_108 = 0;

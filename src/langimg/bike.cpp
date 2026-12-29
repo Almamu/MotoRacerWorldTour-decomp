@@ -25,9 +25,10 @@
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's
  * animation's deferred inlines) to MatRotationSV_17, its deferred inline.
  * First the vectors and the motor (the old chunk_08b, chunk_08's tail), whose
- * functions go on across the old 8 KB cut (MotorTorque, then MotorSpeedToRpm),
- * then the old chunk_09 to chunk_12, chunk_12b, and chunk_12c to chunk_17's
- * head (docs/matching/issue-9-langimg-chunk08.md, issue-10-langimg-chunk09.md).
+ * functions go on across the old 8 KB cut (Motor::Torque, then
+ * Motor::SpeedToRpm), then the old chunk_09 to chunk_12, chunk_12b, and
+ * chunk_12c to chunk_17's head (docs/matching/issue-9-langimg-chunk08.md,
+ * issue-10-langimg-chunk09.md).
  */
 
 /* The vector turned a quarter about y, in the plane. */
@@ -160,7 +161,7 @@ void VecScaleToLength(Vector3 *v, int len, int shift) {
  * halves and tenths of a few others, the wheel's circumference and its
  * inverse (from m_wheelRadius), the inertias, the curve's two lines (from
  * m_power0, m_peakPower at m_peakRpm and m_powerRedline at m_redline); then
- * the gears (MotorSetUpshifts). */
+ * the gears (Motor::SetUpshifts). */
 void Motor::Init() {
   int mass = m_mass;
   int a = m_bodyLength * mass;
@@ -189,14 +190,12 @@ void Motor::Init() {
   m_powerLoSlope = ((m_peakPower - m_power0) << 12) / m_peakRpm;
   m_powerHiSlope = (m_powerRedline - m_peakPower) << 12;
   m_powerHiSlope /= m_redline - m_peakRpm;
-  m_powerHi =
-      m_powerRedline - MULSHIFT(m_powerHiSlope, m_redline, 12);
+  m_powerHi = m_powerRedline - MULSHIFT(m_powerHiSlope, m_redline, 12);
   SetUpshifts();
 }
 
 int Motor::WheelForce(int x, int i) {
-  return MULSHIFT(x, MULSHIFT(m_ratio[i], 0xE66000 / m_wheelRadius, 12),
-                  24);
+  return MULSHIFT(x, MULSHIFT(m_ratio[i], 0xE66000 / m_wheelRadius, 12), 24);
 }
 
 /* A motor's torque at x rpm (clamped to the idle): the rpm scaled by the
@@ -249,8 +248,8 @@ u32 Motor::Torque(int x) {
   }
 }
 
-/* The old chunk_09, from MotorSpeedToRpm: the motor's last functions, then the
- * bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
+/* The old chunk_09, from Motor::SpeedToRpm: the motor's last functions, then
+ * the bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
 
 extern "C" {
 // chunk_17's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
@@ -426,7 +425,7 @@ void Motor::SetUpshifts() {
   }
 }
 
-/* The run's measures from its speeds (MotorSimAccel's, every dt ms): when it
+/* The run's measures from its speeds (Motor::SimAccel's, every dt ms): when it
  * reached each speed and distance (between two steps, at the acceleration),
  * the time spent in the range, and its top speed. The motor isn't read. */
 int Motor::RunStats(int *spd, int dt, int n, MotorStats *s) {
@@ -521,8 +520,8 @@ int Motor::SimAccel(int *out, int dt, int n) {
   v = 0;
   for (; i < n; i++) {
     int f = WheelForce(Torque(rpm), g);
-    int d = MULSHIFT(MULSHIFT(v, v, 12), m_drag, 12) / 4096 +
-            m_rollingResistance;
+    int d =
+        MULSHIFT(MULSHIFT(v, v, 12), m_drag, 12) / 4096 + m_rollingResistance;
 
     v += ((((f - d) * dt) << 12) / 1000) / m_mass;
     if (v > top) {
@@ -548,30 +547,28 @@ int Motor::SimAccel(int *out, int dt, int n) {
 /* The constructor: MotoBase's, the vtable, the members' (the eases, the wheels'
  * collision positions), its fields. */
 CobjetMotoHumain::CobjetMotoHumain() {
-  CobjetMotoHumain *b = this;
-
-  b->m_human = 1;
-  b->m_5A = 0;
-  b->m_yaw = 0;
-  b->m_lastState = new MotoState;
-  b->m_state = new MotoState;
-  b->m_nextState = new MotoState;
-  b->m_motor = 0;
-  MotoStateClear(b, b->m_lastState);
-  MotoStateClear(b, b->m_state);
-  MotoStateClear(b, b->m_nextState);
-  b->m_automatic = 1;
-  b->m_spinTime = 0;
-  b->m_topSpeed = 0xA000;
-  b->m_leanStepped = 0;
-  b->m_cheatLean = 0;
-  b->m_leanStepHeld = 0;
-  b->m_sideLook = 0;
-  b->m_shiftHeld = 0;
-  b->m_crouchForced = 0;
-  b->m_time100 = 0;
-  b->m_time400m = 0;
-  b->m_speed400m = 0;
+  m_human = 1;
+  m_5A = 0;
+  m_yaw = 0;
+  m_lastState = new MotoState;
+  m_state = new MotoState;
+  m_nextState = new MotoState;
+  m_motor = 0;
+  MotoStateClear(this, m_lastState);
+  MotoStateClear(this, m_state);
+  MotoStateClear(this, m_nextState);
+  m_automatic = 1;
+  m_spinTime = 0;
+  m_topSpeed = 0xA000;
+  m_leanStepped = 0;
+  m_cheatLean = 0;
+  m_leanStepHeld = 0;
+  m_sideLook = 0;
+  m_shiftHeld = 0;
+  m_crouchForced = 0;
+  m_time100 = 0;
+  m_time400m = 0;
+  m_speed400m = 0;
 }
 
 /* The bike's top engine speed (higher in a mode, higher again in race
@@ -590,8 +587,7 @@ void MotoSetMotor(CobjetMotoHumain *b) {
   if (b->m_motorKind == 3) {
     b->m_gearTopSpeed = b->m_topSpeed;
   } else {
-    b->m_gearTopSpeed =
-        b->m_motor->RpmToSpeed(0x1000, b->m_motor->m_gears - 1);
+    b->m_gearTopSpeed = b->m_motor->RpmToSpeed(0x1000, b->m_motor->m_gears - 1);
   }
   b->m_gearTopSpeed = b->m_topSpeed;
   b->m_tractionLimit =
@@ -603,19 +599,17 @@ void MotoSetMotor(CobjetMotoHumain *b) {
 /* The destructor: the vtable, the three states freed, then the members' and
  * MotoBase's. */
 CobjetMotoHumain::~CobjetMotoHumain() {
-  CobjetMotoHumain *b = this;
-
-  if (b->m_lastState) {
-    delete b->m_lastState;
-    b->m_lastState = 0;
+  if (m_lastState) {
+    delete m_lastState;
+    m_lastState = 0;
   }
-  if (b->m_state) {
-    delete b->m_state;
-    b->m_state = 0;
+  if (m_state) {
+    delete m_state;
+    m_state = 0;
   }
-  if (b->m_nextState) {
-    delete b->m_nextState;
-    b->m_nextState = 0;
+  if (m_nextState) {
+    delete m_nextState;
+    m_nextState = 0;
   }
 }
 
@@ -756,7 +750,7 @@ void MotoPlace(CobjetMotoHumain *b) {
 // them after it, GCC loads the speed's constants early and interleaves the
 // stores.
 void MotoReset(CobjetMotoHumain *b) {
-  b->MotoBase::Reset();
+  b->Reset();
   b->m_steerEased = 0;
   b->m_slide = 0;
   b->m_yaw = 0;
@@ -1691,7 +1685,8 @@ void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *p) {
 }
 
 int MotoDriveForce(CobjetMotoHumain *b) {
-  return b->m_motor->WheelForce(MotoEngineTorque(b, b->m_engineSpeed), b->m_gear);
+  return b->m_motor->WheelForce(MotoEngineTorque(b, b->m_engineSpeed),
+                                b->m_gear);
 }
 
 /* The clamp (docs/matching/issue-11-langimg-chunk10.md): its outer test
@@ -1990,8 +1985,7 @@ int MotoShiftDown(CobjetMotoHumain *b) {
     if (!b->m_automatic) {
       int g = cur - 1;
 
-      if (b->m_motor->SpeedToRpm(MotoForwardSpeed_own(b, 0), g) >=
-          0x1000) {
+      if (b->m_motor->SpeedToRpm(MotoForwardSpeed_own(b, 0), g) >= 0x1000) {
         return 0;
       }
     }

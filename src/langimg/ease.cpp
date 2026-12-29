@@ -9,7 +9,7 @@
  * many files. One original file (docs/source_files.md): it follows the HUD's
  * file (whose last functions are its items' IsUsed, inlines written at the end)
  * and comes before the replay's; the old chunk_45's tail and chunk_45b. Built
- * with -fno-gcse, which EaseStep needs and the other two don't mind.
+ * with -fno-gcse, which Ease::Step needs and the other two don't mind.
  * (docs/matching/issue-46-langimg-chunk45.md) */
 
 /* The constructor: the value at 0. */

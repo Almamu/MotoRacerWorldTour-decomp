@@ -587,7 +587,11 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     }
   }
   if (o->m_race->m_ghostBike) {
-    ((MotoAi *)o->m_race->m_ghostBike)->Setup(o, (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry, 0);
+    ((MotoAi *)o->m_race->m_ghostBike)
+        ->Setup(
+            o,
+            (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry,
+            0);
   }
   TrackGroupAi(o->m_track, o);
   o->m_freeSlot = CobjetListFreeSlot((CobjetList *)o->m_objects);

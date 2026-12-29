@@ -2,11 +2,11 @@
 #define LANGIMG_EASE_H
 
 // chunk_45b's eased value: a value moved each frame towards its target, at a
-// rate, slowing as it nears it (EaseStep). Each new target starts an ease from
-// the value, or from a little behind it (m_lead) so it doesn't start at rest.
-// The bike's steering, lean and wobble (bike.h), the rider's pose (chunk_08)
-// and the race camera's swing (chunk_30) are eased. Ease is a placeholder
-// name.
+// rate, slowing as it nears it (Ease::Step). Each new target starts an ease
+// from the value, or from a little behind it (m_lead) so it doesn't start at
+// rest. The bike's steering, lean and wobble (bike.h), the rider's pose
+// (chunk_08) and the race camera's swing (chunk_30) are eased. Ease is a
+// placeholder name.
 
 #include "common.h"
 
@@ -31,7 +31,6 @@ struct Ease {
   // The value moved towards its target for dt ms; the new value
   int Step(int dt);
 };
-
 
 #ifdef __cplusplus
 }

@@ -3,15 +3,15 @@
 More functions on a bike's model (`Model42`, chunk_43's `Model43`: the
 bike at 0x54, its speed at 0x278 and velocity at 0x27C):
 - the eight vectors at 0x388 and the values at 0x3E8 and 0x3EC cleared
-  (`MotoAiClearPoints`);
+  (`MotoAi::ClearPoints`);
 - the velocity at 0x27C copied from a vector, passed with the value at
   0x454 to `VecMulTo`, then `VecDivTo` (with 0x1000) and
   `VecAddTo` with the vector at 0x78, the result copied to 0x64, 1 at
   0x308; then the bike's byte at 0x187 set to -3, or 25 at 0x35E
-  (`MotoAiSetHitVelocity`);
+  (`MotoAi::SetHitVelocity`);
 - the motion's values reset: 0x1000 at 0x440, the vectors at 0x27C, 0x30C,
   0x318 and 0x164 and some thirty values cleared, 25 at 0x35E, -1 at 0x400,
-  the small global `gAiPressureMax` cleared (`MotoAiResetMotion`, parked).
+  the small global `gAiPressureMax` cleared (`MotoAi::ResetMotion`, parked).
 
 One file, `src/langimg/chunk_42.cpp`, 0x800653F4-0x800673CC.
 
@@ -24,41 +24,41 @@ globals `gAiPressureMax`, `gAiSlowMaxSpeed`, `gAiFollowMargin` and `gAiSlowLineS
 
 ## Notes
 
-- **A callee's return type.** `MotoAiSetHitVelocity` matched once
+- **A callee's return type.** `MotoAi::SetHitVelocity` matched once
   `VecAddTo` was declared `void` (as `include/langimg/cobjet.h` has
   it): declared returning a pointer, GCC scheduled the copy after the call
   differently (4 off, the permuter's find).
-- **Parked.** `MotoAiResetMotion`: registers only. The original computes the
+- **Parked.** `MotoAi::ResetMotion`: registers only. The original computes the
   address of 0x318 into `$v0` after the stores through 0x27C, and 0x164's
   after storing -1, reusing `$v0`; GCC computes 0x318's into `$a1` at the
   start and keeps -1 in `$v1` (19 off). Taking the first two addresses
   into pointers first gave the same.
-- **Still asm.** `MotoAiSpeeds` (344 instructions; it walks the models
-  linked from this one like chunk_43's parked `MotoAiPickLane`, with `$fp`
-  and stack spills), `MotoAiSteer` (662) and `MotoAiTurn` (912), not
+- **Still asm.** `MotoAi::Speeds` (344 instructions; it walks the models
+  linked from this one like chunk_43's parked `MotoAi::PickLane`, with `$fp`
+  and stack spills), `MotoAi::Steer` (662) and `MotoAi::Turn` (912), not
   tried.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoAiSpeeds` | matched (group 3n) | each linked bike's target speed and speed |
-| `MotoAiSteer` | matched (group D44b) | the AI bikes steered along their lanes |
-| `MotoAiTurn` | matched (group 3ac) | the bikes' direction, velocity and matrix |
-| `MotoAiClearPoints` | matches | eight vectors cleared |
-| `MotoAiSetHitVelocity` | matches | the velocity and position set |
-| `MotoAiResetMotion` | matched (wave 4) | the motion reset |
+| `MotoAi::Speeds` | matched (group 3n) | each linked bike's target speed and speed |
+| `MotoAi::Steer` | matched (group D44b) | the AI bikes steered along their lanes |
+| `MotoAi::Turn` | matched (group 3ac) | the bikes' direction, velocity and matrix |
+| `MotoAi::ClearPoints` | matches | eight vectors cleared |
+| `MotoAi::SetHitVelocity` | matches | the velocity and position set |
+| `MotoAi::ResetMotion` | matched (wave 4) | the motion reset |
 
 ## Third wave, group 3
 
-- `MotoAiResetMotion`: copying `m` into a second pointer used for any range of
+- `MotoAi::ResetMotion`: copying `m` into a second pointer used for any range of
   statements, and `m++; m--;` after any statement, gives 16 at best. A
   sweep wrapping each statement in `do { } while (0)` found 7 with it
   around `m->m_400 = -1;`. That isn't applied yet.
 
 ## Wave 4 (group 3)
 
-`MotoAiResetMotion` matches. With `do { } while (0)` around
+`MotoAi::ResetMotion` matches. With `do { } while (0)` around
 `m->m_400 = -1;` it was 7 off: the 25 for `m_35E` still went to `$v1`
 before the stores through 0x318's address (gccdump.lreg: its pseudo
 gets the block's lowest local-alloc priority). The permuter found the
@@ -73,12 +73,12 @@ vector does it (9 to 19 off).
 
 ## Wave 5 (group 3e)
 
-`MotoAiSpeeds` (344 instructions, never tried before) is written and
-parked 36 off. Like chunk_43's `MotoAiPickLane` it walks the bikes linked
+`MotoAi::Speeds` (344 instructions, never tried before) is written and
+parked 36 off. Like chunk_43's `MotoAi::PickLane` it walks the bikes linked
 from this one (`do { ... } while (KIND == 2 && own != m->m_54)`): each
-bike's target speed from its two sections (chunk_41's `MotoAiLineSpeed`,
+bike's target speed from its two sections (chunk_41's `MotoAi::LineSpeed`,
 with the leader's or the camera's limits by the flags at 0x494), then
-its speed towards it, by the slope (`MotoAiSlope`) or, when the bike
+its speed towards it, by the slope (`MotoAi::Slope`) or, when the bike
 is the player's (`mask`), towards the leader.
 
 - **The chunk takes `-fmove-all-movables`**: the original keeps 2 (the
@@ -107,7 +107,7 @@ is the player's (`mask`), towards the leader.
 
 ## Wave 5 (group 3i)
 
-`MotoAiSteer` (until now asm) is written and parked: each AI bike of the
+`MotoAi::Steer` (until now asm) is written and parked: each AI bike of the
 run from this one (the loop follows `m_1B4`'s links while the owner is of
 kind 2 and isn't the first one) steered along its lane of the track. The
 track (`g->m_3EC`) has 20-byte sections, each with its points (a position
@@ -118,7 +118,7 @@ to 0, or from a side section to where it joins the main one at 0x10), once,
 three times in mode 2, and on to the next stop while stopping. What
 mattered: the loop's invariants written as the original's spills (the
 divisor `0x1388000` and five vectors' addresses in locals, as
-`MotoAiSpeeds` does; `-fmove-all-movables` keeps them), and the three
+`MotoAi::Speeds` does; `-fmove-all-movables` keeps them), and the three
 drifts at 0x19C eased to 0 with a macro storing before its test.
 
 Left (654 of 662 built, all calls in order, the frame right): the repeated
@@ -128,7 +128,7 @@ follow.
 
 ## Wave 6 (group 3j)
 
-`MotoAiTurn` (until now asm) is written and parked, 294 of 912 off
+`MotoAi::Turn` (until now asm) is written and parked, 294 of 912 off
 (913 built, the original's frame): each bike of the run from this one, its
 direction (`m_2E4`) turned towards the track's (on the ground: the wheels'
 floor in modes 1 and 2, else the floor's normal at `m_328`; in the air:
@@ -166,7 +166,7 @@ original keeps two `slti` of it, here three instructions more); the order
 of the lean's sine and cosine loads. The permuter (20 minutes) found
 nothing.
 
-For `MotoAiSteer`, the "next point" step as an inline taking the
+For `MotoAi::Steer`, the "next point" step as an inline taking the
 section's address (`Step42(&secs[s], &pt, &s)`) recomputes the section's
 address at each step as the original does, the point counted in one
 register (657 built), but more registers move (583 off against 577), so
@@ -177,12 +177,12 @@ theirs in the original) gave 572.
 
 ### Wave 8 (group 3l), third batch
 
-The safe sweep kept: `MotoAiSteer` (287 to 225 aligned: a `do` around
+The safe sweep kept: `MotoAi::Steer` (287 to 225 aligned: a `do` around
 `p164 = &m->m_164`, a split, `VecAdd` returning `int`).
 
 ## Wave 9 (group 3m)
 
-`MotoAiSpeeds`: `tools/sweep.py greedy` put a `do` around the flags'
+`MotoAi::Speeds`: `tools/sweep.py greedy` put a `do` around the flags'
 reload after the first pair of section lookups (`f = m->m_494;`),
 which took it from 5 to 2 aligned (36 to 34 by position). Two things are
 left:
@@ -197,7 +197,7 @@ aligned.
 
 ## Wave 10 (group 3n)
 
-`MotoAiSpeeds` matches. Two changes:
+`MotoAi::Speeds` matches. Two changes:
 - **`s = 0` in the `else` of the `& 8` test** (`if (m->m_494 & 8) s = 0;
   else { s1 = 0; ... }`), not before it: reorg moves the else's `s = 0`
   into the test's delay slot and keeps the `s1 = 0` after it, the
@@ -213,7 +213,7 @@ aligned.
 
 ## Wave 12 (group 3p)
 
-`MotoAiTurn`: 71 to 56 aligned (294 to 221 off), with the original's
+`MotoAi::Turn`: 71 to 56 aligned (294 to 221 off), with the original's
 length (912). The original's spill slots for the loop's hoisted addresses
 (0xC4-0xE0) have `sp + 0x50` among them and no `sp + 0x84`; ours had the
 opposite. Three inlines give that:
@@ -235,7 +235,7 @@ the other order before the loop.
 
 ## Wave 13 (group 3q)
 
-`MotoAiTurn`, why the arc cosine table's high half is shared: it is
+`MotoAi::Turn`, why the arc cosine table's high half is shared: it is
 GCSE's PRE (`-dG`: "PRE: end of bb 31, insn 2699, copying expression
 125 to reg 720"). The `high` of `gAcosTable` is computed in the
 `m_34C` block (insn 922, the block's two reads share its `lo_sum`) and
@@ -252,7 +252,7 @@ the original's code would allow.
 
 ## Wave 14 (group 3r)
 
-`MotoAiTurn` (56 aligned, unchanged). The `lui $s2` in the original's
+`MotoAi::Turn` (56 aligned, unchanged). The `lui $s2` in the original's
 `beqz` slot needn't be PRE's: reorg fills that slot from the `m_34C`
 block's first insn (`$s2` is dead on the other path), so the original's
 `high` can be the block's own. Tried:
@@ -271,7 +271,7 @@ instruction short before the 0x1000 store).
 
 ## Group 3t
 
-`MotoAiTurn`: 56 to 51 aligned (914 instructions for the original's
+`MotoAi::Turn`: 56 to 51 aligned (914 instructions for the original's
 912; before, two differences cancelled out to 912):
 - `Pitch42`'s `&d` through a pointer local (`Vec42 *pd = &d;`) for both
   calls: the original keeps it in `$s0` (`addiu $s0, $sp, 0x40`) where
@@ -291,17 +291,17 @@ above the test (54). `-fno-gcse`: 383 aligned.
 
 ## Group 3y (greedy sweeps, aligned)
 
-- `MotoAiSteer`: 181 to 177 aligned with three swaps (`big` set after
+- `MotoAi::Steer`: 181 to 177 aligned with three swaps (`big` set after
   `own`, `frac` read after `lane`, `VecLength(pd)` after `secs =
   t->m_28`; the call only normalizes `pd`).
-- `MotoAiTurn`: 51 to 45 aligned. `VecShr` declared as what it
+- `MotoAi::Turn`: 51 to 45 aligned. `VecShr` declared as what it
   is, returning its vector (`Vec42 *`, as chunk_11 has it; the other
   functions' calls ignore it and still match), and the cosine read before
   the sine at the turn by `m_2A0`.
 
 ## Group 3z
 
-`MotoAiTurn`: 45 to 34 aligned (915 instructions for 912).
+`MotoAi::Turn`: 45 to 34 aligned (915 instructions for 912).
 - `Pitch42`'s lookup from the table's middle,
   `(&gAcosTable[0x800])[(d.x * e.x + d.y * e.y) / 4096 >> 1]`: a `%hi`
   of its own (`lui $t1`/`addiu $t1` at the lookup, as the original), no
@@ -318,7 +318,7 @@ for the table in either place (47).
 
 ## Group 3aa
 
-`MotoAiTurn`: 34 to 8 aligned (11 off, 912 instructions):
+`MotoAi::Turn`: 34 to 8 aligned (11 off, 912 instructions):
 - `Pitch42`'s index computed into a local (`i = (... >> 1) + 0x800;
   return gAcosTable[i];`), the table read plainly: PRE no longer shares
   the table's `%hi` with the `m_34C` block, whose `lui $s2` is now that
@@ -342,7 +342,7 @@ that take stack addresses from the hoisted registers in the original
 
 ## Group 3ab
 
-`MotoAiTurn`: 8 to 3 aligned (3 off, 912 instructions):
+`MotoAi::Turn`: 8 to 3 aligned (3 off, 912 instructions):
 - `Half42` (the unused half step) written out in a block of its own,
   `{ Vec42 e; VecAddTo(&e, ...); VecDivToV(&d, &e, 2); }`:
   `e`'s address, used twice, is a pseudo the loop pass merges with the
@@ -369,7 +369,7 @@ own, 57), the `dowhile` and `swap` sweeps: no change.
 
 ## Group 3ac
 
-`MotoAiTurn` matches (3 off to 0). The dumps: after CSE each of the
+`MotoAi::Turn` matches (3 off to 0). The dumps: after CSE each of the
 three destinations is a pseudo set to `sp + N` and used once, in the
 move to `$a0`; loop.c's single-use substitution (not the movables) puts
 `(plus at N)` back into that move, so it never joins the hoisted
@@ -387,7 +387,7 @@ slot, 885).
 
 ## Group 3ad (#706 sweep)
 
-`MotoAiSteer` (177 aligned) hoists the same stack addresses as the
+`MotoAi::Steer` (177 aligned) hoists the same stack addresses as the
 original (0x10, 0x30, 0x20, 0x60, 0x50, spilled), but the constant
 0x1388000 takes the first spill slot (0x74) where the original's takes
 the last (0x84), so every spill slot is one off. No rebuilt address of
@@ -395,7 +395,7 @@ the last (0x84), so every spill slot is one off. No rebuilt address of
 
 ## Group D5d
 
-`MotoAiSteer` (177 aligned), `--fields`: `lw 0x0 16/17, sw 0x0 2/0,
+`MotoAi::Steer` (177 aligned), `--fields`: `lw 0x0 16/17, sw 0x0 2/0,
 sw 0x4 7/6, sw 0x8 7/6`. Two of the copies are written to the vector
 itself in the original, not through its pointer variable. One is
 `VecCopyL42(&a, ...)` for the first gate's position (the original stores
@@ -411,14 +411,14 @@ loads it with `lui`/`ori`), so neither is kept.
 
 ## Group D22
 
-`MotoAiSteer` (177 aligned, unchanged, not attempted past the opcode
+`MotoAi::Steer` (177 aligned, unchanged, not attempted past the opcode
 diff). The original computes each `NEXT42`'s `&secs[s]` from `s` again
 (`sll`, `addu`, `sll`, `addu`: `s * 20`), where GCC keeps `s * 4` in a
 register of its own, zeroed with `s` (`addu $s3, $zero, $zero` beside `s =
 0`), so the stop's search and mode 2's steps are laid out 35 and 44
 instructions apart. That is the structure to fix before any pin.
 
-## Group D41: `MotoAiSteer` (150 to 96 aligned)
+## Group D41: `MotoAi::Steer` (150 to 96 aligned)
 
 The structure the opcode diff showed, fixed in turn (661 of 662
 instructions built, from 655):
@@ -450,7 +450,7 @@ shared with `sn`'s (one `addu $a3, $zero, $zero` more), `s * 20` and `sn *
 `$a0` in the search's delay slots, and `t`/`frac` in `$s5`/`$s7` for
 `$s4`/`$s6`.
 
-## Group D41b: `MotoAiSteer` (96 to 64 aligned)
+## Group D41b: `MotoAi::Steer` (96 to 64 aligned)
 
 - The pointer locals' spill slots (0x70-0x88) go by pseudo number: the
   original has `big` (0x1388000) at 0x84, between `pf`'s and `pe`'s, so
@@ -466,7 +466,7 @@ Left: mode 2's bound (`r2`'s `m_0E` and the result in `$a1`, `r1`'s in
 in the other order), and D41's list (the last step's `s << 2`, `s * 20`
 and `sn * 20` swapped, the copy of `pt` in the search's slots).
 
-## Group D41c: `MotoAiSteer` (64 to 45 aligned, 662 built)
+## Group D41c: `MotoAi::Steer` (64 to 45 aligned, 662 built)
 
 - Mode 2's bound: in a local of its own under a nested `if` (the `&&`
   chain's last test then `m->m_10C >= lim`), worked on in place (`lim =
@@ -496,7 +496,7 @@ step), which also swaps `s * 20` and `sn * 20`'s saved registers; and the
 original's copy of `pa` (reloaded from its slot once, copied into `$t2`)
 for the gates' copies.
 
-## Group D44: `MotoAiSteer` (45 to 8 aligned, 662 built)
+## Group D44: `MotoAi::Steer` (45 to 8 aligned, 662 built)
 
 - The last step's `s << 2` and the swapped `s * 20` / `sn * 20`: the
   `-dG` dump showed the last step's test computing `sn << 2`, not `s << 2`
@@ -535,7 +535,7 @@ does: 18-22.
 Left: the search's copy of `pt` (in both branches' slots in the original)
 and its step's `secs + s * 20`; `pa`'s copy.
 
-## Group D44b: `MotoAiSteer` (8 aligned to a match)
+## Group D44b: `MotoAi::Steer` (8 aligned to a match)
 
 - The search's copy of `pt`: `q = pt;` before the first test, `pt = q + 1`
   in the step (`Next42q`), `q = pt;` at the loop's bottom. As an int

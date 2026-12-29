@@ -37,8 +37,7 @@ struct MotoState {
   int m_frontTravel, m_backTravel;         // the suspension's travel
 };
 
-// CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase (MotoBaseInit's
-// class)
+// CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase
 class CobjetMotoHumain : public MotoBase {
 public:
   Vector3 m_frontWheel;
@@ -144,8 +143,8 @@ public:
   int m_408;        // no use as a field (only its place in the struct)
   s8 m_holdStill; // braked to a stop (or placed): the brakes held on until the
                   // throttle
-  s8 m_frontOnSurface1;     // the front on surface 1 (MotoBaseFrontSurface): no
-                            // turned move
+  s8 m_frontOnSurface1; // the front on surface 1 (MotoBase::FrontSurface): no
+                        // turned move
   u8 m_lastFrontOnSurface1; // in the last frame (never read)
   s8 m_frontOnSurface4; // the front on surface 4 (MotoSurfaceGrip): flat, its
                         // speed held

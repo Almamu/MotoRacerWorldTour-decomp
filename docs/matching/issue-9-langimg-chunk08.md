@@ -52,9 +52,9 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
 | `PlaneY26` | matches | as `PlaneY` with 26 bits (once `MULSHIFT` was volatile) |
 | `VecScaleToLength` | matches | a vector scaled to a length |
-| `MotorInit` | matches | the motor's derived constants (group 1) |
-| `MotorWheelForce` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
-| `MotorTorque` | matches (group D29) | a motor's curve: four `MULSHIFT`s, four register pins |
+| `Motor::Init` | matches | the motor's derived constants (group 1) |
+| `Motor::WheelForce` | matches | a motor's curve: nested `MULSHIFT`s, and two `nop`s after the division (chunk_09) |
+| `Motor::Torque` | matches (group D29) | a motor's curve: four `MULSHIFT`s, four register pins |
 
 - **A sum into one variable.** `PlaneY` matched only with the sum
   built in the result: `y = a + MULSHIFT(...); y = -((y << 12) / n.vy);`.
@@ -82,13 +82,13 @@ into locals inside the macro made others worse. The macro is `volatile`
   `if (p->m_0C || (...)) { if (!p->m_0C) ... }`, the second test
   removed by jump threading.
 
-## Group 1: `MotorInit`
+## Group 1: `Motor::Init`
 
 Matches: the motor's derived constants from its definition (two
 moments from the lengths at 0xF8 and 0xFC by the mass at 0x148, halves
 and tenths of a few fields, the wheel's circumference from its radius
 m_62 and the curve's two lines at 0x10 to 0x1C), then the gears
-(`MotorSetUpshifts`). `Motor` has its words at 0x08, 0x0C, 0x2C to 0x44,
+(`Motor::SetUpshifts`). `Motor` has its words at 0x08, 0x0C, 0x2C to 0x44,
 0x54 to 0x5C, 0x9C, 0xB0 and 0xF0 to 0xFC now. Two details made it:
 the moments divide by 12 (`0x2AAAAAAB` and a shift of 1: not 6), and
 `MULSHIFT` of a `short` field by itself needs `(int)` casts to load it
@@ -137,7 +137,7 @@ Left: the original keeps `&m2`, `&b`, `&d`, `&e`, `&m` and the two
 three calls (here `&a` gets one too), and the order of the steering's
 `m_5C * 3 / 4 + st * 12 / 4`, its clamp and the angle stores.
 
-## Wave 5, group 1c: `MotorTorque`, 48 to 45 off
+## Wave 5, group 1c: `Motor::Torque`, 48 to 45 off
 
 The original loads the shift 12 into `$t0` once, in the delay slot of the
 branch on `b < m->m_3C`, for the last three `MULSHIFT`s; the first has its
@@ -273,7 +273,7 @@ Four changes, each tried against the 22-off version in a scratch copy:
   branch's delay slot as the original (matched). `st5 = flag ? 0 : ...`
   and the if/else forms changed the layout.
 
-## Wave 8, group 1j: `MotorTorque` (still 45 off)
+## Wave 8, group 1j: `Motor::Torque` (still 45 off)
 
 The original's shape, read off its delay slots: the first multiply's 12
 loaded before the clamp's join (its own literal), the other three's
@@ -369,7 +369,7 @@ pointer, x and y `$v0`, `$v1` and `$a2` by their priorities, and global
 alloc puts `zz` in `$a3` after them. `k`, `v` and `x` reused the same
 way were 5, 6 and 2 off; `zz = st` without the `short` is 101 off.
 
-## Group 1r: `MotorTorque` (still 45 off, 37 aligned)
+## Group 1r: `Motor::Torque` (still 45 off, 37 aligned)
 
 Two locals for the shift, one for the first `MULSHIFT` and one set after
 `b = a` for the other three (the volatile asm keeps CSE from merging
@@ -379,7 +379,7 @@ then copied into its variable (`addu $a2, $t1` for `a`, and for the
 second product), 65 instructions for 62 (39 aligned). One local set twice
 is the parked 45.
 
-## Group 1u: `MotorTorque` (still 45 off, 37 aligned)
+## Group 1u: `Motor::Torque` (still 45 off, 37 aligned)
 
 Why the two-local form (`t = 12;` after `b = a`, used by the last three
 `MULSHIFT`s) has a copy more (`tools/regprio.py`): global alloc gives the
@@ -403,7 +403,7 @@ moved into `$v1` by reload (its early-clobber output). The two branches
 each computing `y` (to have cross-jumping share the product) aren't
 merged: 74 built.
 
-## Group 1ae: `MotorTorque` (still 45 off, 37 aligned)
+## Group 1ae: `Motor::Torque` (still 45 off, 37 aligned)
 
 The last line in #722's forms, the reciprocal's operand one variable set
 again (`a = MULSHIFT(a << 12, 0x1AC, s); a = 0x80000000u / a; y <<= 12;`)
@@ -416,12 +416,12 @@ isn't what's missing; the registers of `a` and `b` are.
 ## Group 1aj: the chunk's flags again (unchanged)
 
 The chunk builds with split addresses (its `_CFLAGS` empty, against
-langimg's `-mno-split-addresses`). `MotorTorque` with
+langimg's `-mno-split-addresses`). `Motor::Torque` with
 `-mno-split-addresses`, `-fmove-all-movables`, `-fno-gcse` and the other
 flags tried for chunk_05 and chunk_07: 37 aligned in each, as now
 (`RiderAnimRide`, matched, needs the split).
 
-## Group 1am: `MotorTorque` (37 to 34 aligned)
+## Group 1am: `Motor::Torque` (37 to 34 aligned)
 
 75 minutes at `-j4`, 92k iterations (base 950). The finds under 600 all
 change what the code computes (`b` set to the shift, the 0x1AC in `b`
@@ -442,7 +442,7 @@ built but 37 aligned.
 
 ## Group D2 (tries, nothing kept)
 
-- `MotorTorque` (34 aligned). The second shift's 12 is loaded in the
+- `Motor::Torque` (34 aligned). The second shift's 12 is loaded in the
   delay slot of the `peakRpm` branch, so it is a second variable set
   before that `if` (`t = 12;` after `b = a;`): that gives the original's
   `$t0` load in the slot, but 38 aligned overall. Spec sweeps over the
@@ -454,7 +454,7 @@ built but 37 aligned.
 
 ## Group D2b (tries, nothing kept)
 
-- `MotorTorque` (34 aligned): the second shift `t = 12` after `b = a`
+- `Motor::Torque` (34 aligned): the second shift `t = 12` after `b = a`
   (the original's delay-slot load), the declarations in three orders, the
   product into `b` or `a` first (`b = MULSHIFT(...); a = b;`, `a = b =`,
   ...), and the 0x1AC before or after `y`'s product (36 variants), plus 72
@@ -463,7 +463,7 @@ built but 37 aligned.
 
 ## Group D9
 
-`MotorTorque` (34 aligned, unchanged). #920's lead, `b` as a `u16`
+`Motor::Torque` (34 aligned, unchanged). #920's lead, `b` as a `u16`
 (30), isn't the original's type: the original copies `a` to `b` with a
 plain `addu` and compares it with `slt` against the int at 0x3C, with no
 mask. The shift's registers: the first `MULSHIFT` with a literal 12 or
@@ -473,7 +473,7 @@ none better.
 
 ## Group D16 (tries, nothing kept)
 
-`MotorTorque` (34 aligned). The second shift as its own variable (`t =
+`Motor::Torque` (34 aligned). The second shift as its own variable (`t =
 12`) before the first multiply, between it and `b = a`, after `b = a`
 (the original's delay-slot load) or at the top, each with the 0x1AC as a
 literal, as `c` where it is now, after `y`'s product, or put in `s`
@@ -490,7 +490,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `MotorTorque`: four `sub`s, all `MULSHIFT`'s (0x80023620, 0x8002366C,
+- `Motor::Torque`: four `sub`s, all `MULSHIFT`'s (0x80023620, 0x8002366C,
   0x80023698, 0x800236D0); a leaf without a frame.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
@@ -500,7 +500,7 @@ close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
 
-## Group D25b: `MotorTorque` (still 34 aligned)
+## Group D25b: `Motor::Torque` (still 34 aligned)
 
 The original holds its first shift's 12 in `$t1` and sets a second 12 in
 `$t0`, in the delay slot of the arms' test, for the last three
@@ -513,7 +513,7 @@ and has 6 runs out of place, so it isn't a case for pins. Tried:
   the quotient or `a << 12` in a local of its own: 39-43;
 - `*const` on `m`: no change.
 
-## Group D29: `MotorTorque` matches (34 aligned before)
+## Group D29: `Motor::Torque` matches (34 aligned before)
 
 Each step measured with `tools/try_func.py --aligned`:
 
