@@ -11,7 +11,7 @@ The race of chunk_37 (`Own38`) and its run's five bikes (0x568 bytes):
   two of them dropped by the value at 4, then set by its state
   (parked);
 - the bikes of kind 1 in the race passed to chunk_45's table at 0x308
-  (`ReplayInputSetControls`, `ReplayInputSetParity`, `ReplayInputPlay`, `ReplayInputCheckParity`),
+  (`ReplayInput::SetControls`, `ReplayInput::SetParity`, `ReplayInput::Play`, `ReplayInput::CheckParity`),
   by the race's flags and the frame's time;
 - a configuration's blocks copied into the run (parked).
 
@@ -27,9 +27,9 @@ global (`gMr3SetupStaticUsers`).
 ## Notes
 
 - **The callees' real prototypes.** chunk_45 defines the table's
-  functions: `ReplayInputCheckParity` returns an `int`, and with that
+  functions: `ReplayInput::CheckParity` returns an `int`, and with that
   `CModuleMr3::ReplayCheck` matched (declared `void`, one register differed);
-  `ReplayInputSetControls` takes three arguments, and `CModuleMr3::RecordControls` passes its
+  `ReplayInput::SetControls` takes three arguments, and `CModuleMr3::RecordControls` passes its
   own second and third on (the original keeps `$a1` and `$a2` free in
   its loop). `MotorConfig::ApplySetup` (hand-written asm) also takes a third, the
   element whose fields its first two are.
@@ -82,11 +82,11 @@ global (`gMr3SetupStaticUsers`).
 | `CModuleMr3::SetupBike` | matched | the calls for a bike's kind |
 | `CModuleMr3::PlaceBike` | matches | a bike's calls by kind |
 | `CModuleMr3::RaceEntryControls` | matched (wave 4) | a bike's controls into flags |
-| `CModuleMr3::RecordControls` | matches | the bikes passed to `ReplayInputSetControls` |
+| `CModuleMr3::RecordControls` | matches | the bikes passed to `ReplayInput::SetControls` |
 | `CModuleMr3::ReplayRestore` | matches | a configuration copied |
 | `CModuleMr3::ReplayRecord` | matches | a bike of kind 1 passed on with the time |
 | `CModuleMr3::ReplayPlay` | matches | a value read for a bike of kind 1 |
-| `CModuleMr3::ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInputCheckParity` |
+| `CModuleMr3::ReplayCheck` | matches | a bike of kind 1 passed to `ReplayInput::CheckParity` |
 | `CModuleMr3::RaceEntryStep` | matched (wave 6) | a bike's step: the replay's or the physics' |
 | `CModuleMr3::RaceEntryHitWalls` | matches | the bike's contact points against two shapes |
 | `RaceApplyOptions` | matches | the players' picks copied to the globals |

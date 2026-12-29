@@ -119,7 +119,7 @@ global (`gMr3StaticUsers`).
   their constructor `Camera::Camera` called directly, as the original), the
   two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
-  u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `SfxSetTwoPlayers`.
+  u8[]`, then `SkidMarksAlloc`, `ReplayInput::Alloc` and `SfxSetTwoPlayers`.
   `CModuleMr3::SetupRaceEnd` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).
@@ -178,7 +178,7 @@ source gives that is still open.
   Z;`, its stores weren't one sequence, so cross-jumping merged the third
   arm's two branches into each other (its shared `gCamSpeedHeights` load)
   instead of every arm's stores into the last arm's (134 to 15).
-- The last 15, `ReplayInputAlloc`'s arguments loaded in the original's
+- The last 15, `ReplayInput::Alloc`'s arguments loaded in the original's
   order (`m_308`, `m_B4`, then `gMr3BufferSizes`'s fields for the stack
   arguments): `o->m_B4[0]` read through an inline returning it
   (`Width37(o)`, the permuter's). Locals for the arguments, an inline

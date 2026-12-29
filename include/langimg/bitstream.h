@@ -5,13 +5,9 @@
 // values of a few bits each packed into 32-bit words, kept in a buffer of
 // words or in the two halfwords at 6 and 0x0E of 16-byte blocks (the blocks
 // first when it has both). Opened for writing (mode 2) or reading (1), then
-// read or written from the start. Plain names: no class is known.
+// read or written from the start. BitStream is a placeholder name.
 
 #include "common.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 // A block: 16 bytes, a word kept in its two halfwords at 6 and 0x0E
 struct BitStreamBlock {
@@ -35,38 +31,32 @@ struct BitStream {
   short m_mode;           // 0x24, 2 when written to, 1 when read
   s8 m_owned;             // the words are its own, to free
   s8 m_bit;               // the bit of the word at the position
+
+  void Clear();  // emptied (also its constructor)
+  void Rewind(); // back to the start
+  // Its buffers: the blocks first (bytes of them, in 16s), then the words for
+  // the rest of size (cap of them, or allocated when words is 0); returns the
+  // size they hold
+  int Alloc(u32 size, u32 *words, u32 cap, BitStreamBlock *blks, u32 bytes);
+  void Free();     // the words freed if its own, then emptied
+  int HasBuffer(); // it has a buffer
+  int AtEnd();     // at the end
+  int Tell();      // the bytes before the position
+  int Left();      // the bytes after it
+  void
+  Open(int mode); // opened from the start (2: written, its first word cleared)
+  void Close();   // closed
+  void SetWord(u32 v);      // the word at the position set
+  u32 GetWord();            // the word at the position
+  void NextWord();          // on to the next word
+  void Write(int n, u32 v); // n bits of v written
+  int Read(int n);          // n bits read, sign-extended
+  void Copy(BitStream *s);  // s's words copied into d
+  // v written with the first width of the list (to -1) it fits in, each width
+  // it doesn't fit in a 0 bit, the one it does a 1 bit
+  void WriteVar(int v, ...);
+  // The value written so, read: the widths' list (to -1) starts at w
+  int ReadVar(int w, ...);
 };
-
-void BitStreamClear(BitStream *b);  // emptied (also its constructor)
-void BitStreamRewind(BitStream *b); // back to the start
-// Its buffers: the blocks first (bytes of them, in 16s), then the words for
-// the rest of size (cap of them, or allocated when words is 0); returns the
-// size they hold
-int BitStreamAlloc(BitStream *b, u32 size, u32 *words, u32 cap,
-                   BitStreamBlock *blks, u32 bytes);
-void BitStreamFree(BitStream *b); // the words freed if its own, then emptied
-int BitStreamHasBuffer(BitStream *b); // it has a buffer
-int BitStreamAtEnd(BitStream *b);     // at the end
-int BitStreamTell(BitStream *b);      // the bytes before the position
-int BitStreamLeft(BitStream *b);      // the bytes after it
-void BitStreamOpen(
-    BitStream *b,
-    int mode); // opened from the start (2: written, its first word cleared)
-void BitStreamClose(BitStream *b);               // closed
-void BitStreamSetWord(BitStream *b, u32 v);      // the word at the position set
-u32 BitStreamGetWord(BitStream *b);              // the word at the position
-void BitStreamNextWord(BitStream *b);            // on to the next word
-void BitStreamWrite(BitStream *b, int n, u32 v); // n bits of v written
-int BitStreamRead(BitStream *b, int n);          // n bits read, sign-extended
-void BitStreamCopy(BitStream *d, BitStream *s);  // s's words copied into d
-// v written with the first width of the list (to -1) it fits in, each width
-// it doesn't fit in a 0 bit, the one it does a 1 bit
-void BitStreamWriteVar(BitStream *b, int v, ...);
-// The value written so, read: the widths' list (to -1) starts at w
-int BitStreamReadVar(BitStream *b, int w, ...);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

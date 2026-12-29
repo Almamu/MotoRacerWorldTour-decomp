@@ -36,10 +36,10 @@ functions don't change with it).
 - **Vectors read first.** The recorder's reset and its histories copy
   vectors with all three loads before the stores (`VecCopyL`); a local
   zero vector copied in leaves dead stores on the stack
-  (`ReplayPathReset`).
+  (`ReplayPath::Reset`).
 - **The bit stream.** Frames are written with a presence bit per part and
   values through a varargs writer that takes the bit widths to try
-  (`BitStreamWriteVar(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
+  (`BitStream::WriteVar(s, v, 4, 7, 10, 0x20, -1)`); reading back matched with
   `o->m_08` named at every call.
 - **`void` callees.** chunk_68's vector functions return their
   destination, but the history functions matched with them declared
@@ -54,11 +54,11 @@ functions don't change with it).
 | `SfxSetOutput` | matches | a mode's two setups |
 | `SfxSetVolume`, `SfxGetVolume`, `SfxAddVolume` | match | the volumes (0 to 63) |
 | `SfxStaticFini`, `SfxStaticInit` | match | the static objects' construction and destruction counts |
-| `ReplayPathInit` to `ReplayPathRewind` | match | the recorder's constructor, destructor, sound calls, copy and reset |
-| `ReplayPathWriteFrame`, `ReplayPathReadFrame` | match | a replay frame written and read back |
-| `ReplayPathRecord` | matched (group D23c) | the recorder each tick: the original saves `$s5`, unused (a block move's fourth scratch) |
-| `ReplayPathPlay` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
-| `ReplayHistFromDiff`, `ReplayHistFromValue` | match | a history pushed, by sums or by differences |
+| `ReplayPathInit` to `ReplayPath::Rewind` | match | the recorder's constructor, destructor, sound calls, copy and reset |
+| `ReplayPath::WriteFrame`, `ReplayPath::ReadFrame` | match | a replay frame written and read back |
+| `ReplayPath::Record` | matched (group D23c) | the recorder each tick: the original saves `$s5`, unused (a block move's fourth scratch) |
+| `ReplayPath::Play` | matches | the replay player: frames read to the time reached, position and angle interpolated (group 4p) |
+| `ReplayHist::FromDiff`, `ReplayHist::FromValue` | match | a history pushed, by sums or by differences |
 | `TrackPointEdges`, `TrackPointAhead`, `TrackPointDir` | match | points along an angle, a distance along it, its sine and cosine |
 | `TrackSectionPoint` to `TrackSectionIsBehind` | match | a list's elements, a key searched for |
 | `TrackSectionWalk` | matches | a walk along a list's points to the one level with a position (group D4) |
@@ -88,13 +88,13 @@ permuter found the re-read.
 
 ## Sixth wave, group 4
 
-- `ReplayPathPlay` (the replay player, the recorder `ReplayPathRecord`'s
+- `ReplayPath::Play` (the replay player, the recorder `ReplayPath::Record`'s
   counterpart: frames read until the time reached, each pushed through the
   histories, then the position interpolated with `MULSHIFT` and the angle
   with the GTE's `gpl`, the difference wrapped to +-0x800 first) written
   from the asm, 300 off to 210 with every call and test in order. The
   frames are `Frame47`s at 0xAC (the last) and 0xC4 (the newest); the
-  position history push is `ReplayHistFromDiff`'s body inline, the angle's a
+  position history push is `ReplayHist::FromDiff`'s body inline, the angle's a
   call. Left: the original keeps the frames' position and angle pointers
   (0xB0, 0xC8, 0xD4) in saved registers through the loop but reads their
   first word through the object (`lw 0xC8($s3)`), as when an inline's
@@ -181,14 +181,14 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Wave 6, group 4j
 
-- `ReplayPathRecord` from 152 to 147 off. The parked C has the original's
+- `ReplayPath::Record` from 152 to 147 off. The parked C has the original's
   calls, copies and stack layout (the frame at 0x10, `p` at 0x28, `a` at
   0x38, the two `t`s and `sv` sharing 0x40); `VecCopyL` is right for the
   history's copies (the first load folded, the next two through the
   address kept for the call), and struct assignments fold every offset
   (no change). The angle's copy into `sv` reads the three words of
   `o->m_70.m_00` with `lw` through `&o->m_70` (the address kept from the
-  `ReplayHistFromValue` call) and stores them with `sh`: an inline reading all
+  `ReplayHist::FromValue` call) and stores them with `sh`: an inline reading all
   three before the stores (`SVecFromL47`); field by field, GCC narrowed
   the loads to `lhu`. Left: the original saves `$s5` (never used; its
   frame is 0x70) and keeps `&f` in `$s3` from the first scaling call,
@@ -200,8 +200,8 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `ReplayPathRecord` (147 off, 68 aligned): `&f` in a local at the block's
-  top (`Frame47 *pf = &f;`, passed to `ReplayPathWriteFrame`) gives the
+- `ReplayPath::Record` (147 off, 68 aligned): `&f` in a local at the block's
+  top (`Frame47 *pf = &f;`, passed to `ReplayPath::WriteFrame`) gives the
   original's frame (0x70, `$s5` saved), and `&f` is set in the first
   call's delay slot, as the original does. But `pf` takes a sixth saved
   register (the original saves `$s5` and never uses it), the object moves
@@ -218,7 +218,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4o, third batch (tries, nothing kept)
 
-- `ReplayPathRecord` (68 aligned): the history's two copies written out as
+- `ReplayPath::Record` (68 aligned): the history's two copies written out as
   ints in place of `VecCopyL` lose the destination pointers the original
   stores through (`$s1`, `$s2`): 86 aligned, 58 with `pf`. One `t` at the
   top for the three uses is 88 aligned (109 with `pf`). Passing
@@ -228,7 +228,7 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4, wave 4p
 
-- **`ReplayPathPlay` matches** (123 aligned before), no workarounds. In
+- **`ReplayPath::Play` matches** (123 aligned before), no workarounds. In
   order of what each took off (aligned):
   - the frames' fields passed to the inlines as their own addresses
     (`Prev47(o, &o->m_AC.m_04, &o->m_C4.m_04)`, `Push47(&o->m_34,
@@ -288,17 +288,17 @@ written as loops (to weight `lo`'s references inside them), a copy of
 
 ## Group 4z (greedy sweeps, aligned ranking)
 
-- `ReplayPathRecord` from 68 to 64 aligned (138 off): a `do { } while (0)`
+- `ReplayPath::Record` from 68 to 64 aligned (138 off): a `do { } while (0)`
   around `e = o->m_E8 - o->m_E4;`, `old`'s store after `m_E4`'s, `t.vy`
   before `t.vx`. The sweep's third round put `t.vz = a.vz;` after the
-  `ReplayHistFromValue(&o->m_70, &t)` that reads it (63 aligned); dropped.
+  `ReplayHist::FromValue(&o->m_70, &t)` that reads it (63 aligned); dropped.
 - `TrackSectionWalk` (17 aligned): nothing.
 
 ## Group 3aj: the player as the recorder's mirror
 
-`ReplayPathRecord` (the recorder, 64 aligned) was written in the shape of its
-matched mirror `ReplayPathPlay` (the player): the position's push as an
-inline copy of `ReplayHistFromValue` (the player inlines `ReplayHistFromDiff`), the
+`ReplayPath::Record` (the recorder, 64 aligned) was written in the shape of its
+matched mirror `ReplayPath::Play` (the player): the position's push as an
+inline copy of `ReplayHist::FromValue` (the player inlines `ReplayHist::FromDiff`), the
 angle's push, read and shift as inlines. Using the parameters directly is
 19 instructions short (111 aligned). With `p` and `a` copied as now, it is
 79 aligned. Opcode ranking puts the two at only 0.34 as wholes, so they
@@ -328,13 +328,13 @@ which walks are loops x how `r` is compared), 42 variants.
 
 ## Group D23
 
-`ReplayPathRecord` 64 to 47 aligned. The position's push
+`ReplayPath::Record` 64 to 47 aligned. The position's push
 (`VecCopyL` x3, `VecSubToV`, ...) as an inline, `FromValue47`
-(`ReplayHistFromValue`'s body): its scratch vector's address is then
+(`ReplayHist::FromValue`'s body): its scratch vector's address is then
 built at each call and the history's address (`o + 0x34`) kept in `$s2`,
 as the original's (82 alone, the rest of the layout following). The
 frame's address in a pointer local set at the top of the `if` block and
-passed to the final write (`ReplayPathWriteFrame(o, pf)`) is kept in
+passed to the final write (`ReplayPath::WriteFrame(o, pf)`) is kept in
 `$s3` as the original's (52); the angle's copy in `vx`, `vy`, `vz` order
 and the `m_DC` and `m_E4` stores before `f.m_00`'s (47). Left: the
 original saves `$s5` and never uses it, so its frame is 8 bytes larger
@@ -348,7 +348,7 @@ phantom `$s5`.
 
 ## Group D23b
 
-`ReplayPathRecord` 47 to 10 aligned. The original's unused `$s5` is a
+`ReplayPath::Record` 47 to 10 aligned. The original's unused `$s5` is a
 block move's fourth scratch register: `gccdump.greg` shows each
 `movstrsi_internal` clobbering four registers, and when a value is live
 across the angle's copy in `$t4`, reload takes `$t5`-`$t7` and `$s5`
@@ -368,7 +368,7 @@ save) or `o` copied into one (42, a real copy), and a greedy sweep.
 
 ## Group D23c
 
-`ReplayPathRecord` matches (10 aligned to 0). The sums go back after the
+`ReplayPath::Record` matches (10 aligned to 0). The sums go back after the
 frame's copies, without the `do { } while (0)`, and `old` is pinned to the
 original's `$t4` (`register int old asm("$12")`). Pinned, it is live across
 the angle's block move in `$t4` whatever the scheduler does, so the move's

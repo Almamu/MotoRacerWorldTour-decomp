@@ -201,7 +201,7 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
   b = m_race->m_entries;
   do {
     if ((b->m_flags & 0x7E) == 0x42) {
-      ReplayInputSetControls(m_replayInput, f, (ReplayControls *)c);
+      m_replayInput->SetControls(f, (ReplayControls *)c);
       break;
     }
     b++;
@@ -259,9 +259,9 @@ int CModuleMr3::ReplayRecord() {
       int t = gTimerFrameMs;
 
       if (t) {
-        ReplayInputSetParity(m_replayInput, BIKE38(b));
-        ReplayInputSetFrameTime(m_replayInput, t);
-        r = ReplayInputRecord(m_replayInput);
+        m_replayInput->SetParity(BIKE38(b));
+        m_replayInput->SetFrameTime(t);
+        r = m_replayInput->Record();
       }
       break;
     }
@@ -285,10 +285,9 @@ int CModuleMr3::ReplayPlay() {
       if (((u32)b->m_flags >> 6) & 1 &&
           (int)((u32)b->m_flags << 26) >> 27 == one) {
         if (!gMr3IntroSkipped_lui &&
-            ReplayInputPlay(m_replayInput, (ReplayControls *)b->m_controls,
-                            (u16 *)&v)) {
+            m_replayInput->Play((ReplayControls *)b->m_controls, (u16 *)&v)) {
           r = v;
-          ReplayInputEvent(m_replayInput);
+          m_replayInput->Event();
         } else {
           b->SetMode(3);
         }
@@ -316,7 +315,7 @@ void CModuleMr3::ReplayCheck() {
         if (!gTimerFrameMs) {
           continue;
         }
-        ReplayInputCheckParity(m_replayInput, BIKE38(b));
+        m_replayInput->CheckParity(BIKE38(b));
         if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
           D_800D5FD8 |= 2;
           b->SetMode(3);
@@ -373,8 +372,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Vector3 d;
           int dt = gTimerFrameMs;
 
-          if (ReplayPathPlay((ReplayPath *)&gReplayPathPlayedSmall, dt, &pos,
-                             &rot)) {
+          if (((ReplayPath *)&gReplayPathPlayedSmall)->Play(dt, &pos, &rot)) {
             CobjetMotoHumain *m;
             int v;
 
@@ -535,9 +533,9 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
           if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
-            if (!ReplayPathHasRoom((ReplayPath *)&gReplayPathRecordedSmall)) {
-              ReplayPathRecord((ReplayPath *)&gReplayPathRecordedSmall,
-                               gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
+            if (!((ReplayPath *)&gReplayPathRecordedSmall)->HasRoom()) {
+              ((ReplayPath *)&gReplayPathRecordedSmall)
+                  ->Record(gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
               m_race->m_replayFlags |= 1;
             } else {
               m_race->m_replayFlags |= 2;

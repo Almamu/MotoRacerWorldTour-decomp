@@ -2038,41 +2038,41 @@ gSndWorld = 0x800D11D0;
 // The race's recorders (chunks 45c, 47, include/langimg/replay.h), each on a
 // bit stream: a bike's controls frame by frame with its events and a check of
 // its position (ReplayInput), and its path, positions and angles every third
-// tick (ReplayPath). Plain names: no class is known
-ReplayEventSet = 0x8006BD78; // type:func
-ReplayInputInit = 0x8006BDDC; // type:func
-ReplayInputDelete = 0x8006BE10; // type:func
-ReplayInputAlloc = 0x8006BE7C; // type:func
-ReplayInputClear = 0x8006BECC; // type:func
-ReplayInputRewind = 0x8006BF4C; // type:func
-ReplayInputEvent = 0x8006BFC0; // type:func
-ReplayInputAddEvent = 0x8006BFEC; // type:func
-ReplayInputSetFrameTime = 0x8006C064; // type:func
-ReplayInputSetControls = 0x8006C094; // type:func
-ReplayInputRecord = 0x8006C110; // type:func
-ReplayInputWrite = 0x8006C140; // type:func
-ReplayInputRead = 0x8006C330; // type:func
-ReplayInputPlay = 0x8006C4A0; // type:func
+// tick (ReplayPath): their methods (placeholder class names)
+Set__11ReplayEventUiUiUi = 0x8006BD78; // type:func
+__11ReplayInput = 0x8006BDDC; // type:func
+_._11ReplayInput = 0x8006BE10; // type:func
+Alloc__11ReplayInputiiiii = 0x8006BE7C; // type:func
+Clear__11ReplayInput = 0x8006BECC; // type:func
+Rewind__11ReplayInput = 0x8006BF4C; // type:func
+Event__11ReplayInput = 0x8006BFC0; // type:func
+AddEvent__11ReplayInputUiUi = 0x8006BFEC; // type:func
+SetFrameTime__11ReplayInputs = 0x8006C064; // type:func
+SetControls__11ReplayInputiP14ReplayControls = 0x8006C094; // type:func
+Record__11ReplayInput = 0x8006C110; // type:func
+Write__11ReplayInput = 0x8006C140; // type:func
+Read__11ReplayInput = 0x8006C330; // type:func
+Play__11ReplayInputP14ReplayControlsPUs = 0x8006C4A0; // type:func
 VecBitParity = 0x8006C5D8; // type:func
-ReplayInputSetParity = 0x8006C644; // type:func
-ReplayInputCheckParity = 0x8006C694; // type:func
-ReplayPathInit = 0x8006FC70; // type:func
-ReplayPathDelete = 0x8006FCAC; // type:func
-ReplayPathAlloc = 0x8006FCF8; // type:func
-ReplayPathFree = 0x8006FD40; // type:func
-ReplayPathHasRoom = 0x8006FD78; // type:func
+SetParity__11ReplayInputP16CobjetMotoHumain = 0x8006C644; // type:func
+CheckParity__11ReplayInputP16CobjetMotoHumain = 0x8006C694; // type:func
+__10ReplayPath = 0x8006FC70; // type:func
+_._10ReplayPath = 0x8006FCAC; // type:func
+Alloc__10ReplayPath = 0x8006FCF8; // type:func
+Free__10ReplayPath = 0x8006FD40; // type:func
+HasRoom__10ReplayPath = 0x8006FD78; // type:func
 ReplayPathHasFrames = 0x8006FD98; // type:func
-ReplayPathCopy = 0x8006FDAC; // type:func
+Copy__10ReplayPathP10ReplayPath = 0x8006FDAC; // type:func
 ReplayPathClearWritten = 0x8006FE5C; // type:func
-ReplayPathReset = 0x8006FE64; // type:func
-ReplayPathClear = 0x8006FF0C; // type:func
-ReplayPathRewind = 0x8006FF44; // type:func
-ReplayPathWriteFrame = 0x8006FF78; // type:func
-ReplayPathReadFrame = 0x80070140; // type:func
-ReplayPathRecord = 0x80070314; // type:func
-ReplayPathPlay = 0x8007057C; // type:func
-ReplayHistFromDiff = 0x80070A40; // type:func
-ReplayHistFromValue = 0x80070B2C; // type:func
+Reset__10ReplayPathi = 0x8006FE64; // type:func
+Clear__10ReplayPath = 0x8006FF0C; // type:func
+Rewind__10ReplayPath = 0x8006FF44; // type:func
+WriteFrame__10ReplayPathP15ReplayPathFrame = 0x8006FF78; // type:func
+ReadFrame__10ReplayPathP15ReplayPathFrame = 0x80070140; // type:func
+Record__10ReplayPathiG7Vector3G7SVECTOR = 0x80070314; // type:func
+Play__10ReplayPathiP7Vector3P7SVECTOR = 0x8007057C; // type:func
+FromDiff__10ReplayHistP7Vector3 = 0x80070A40; // type:func
+FromValue__10ReplayHistP7Vector3 = 0x80070B2C; // type:func
 gReplayDesyncs = 0x800C7764;
 gSfxBackName = 0x800C7768;
 gSfxCancelName = 0x800C7770;
@@ -2317,25 +2317,25 @@ gBikeSounds = 0x800CB5E0;
 
 // The bit stream (chunk_65, include/langimg/bitstream.h) the race's recorders
 // write and read: values of a few bits packed into words, kept in a buffer of
-// words or in 16-byte blocks' halfwords. Plain names: no class is known
-BitStreamClear = 0x800966DC; // type:func
-BitStreamRewind = 0x80096724; // type:func
-BitStreamAlloc = 0x8009674C; // type:func
-BitStreamFree = 0x8009682C; // type:func
-BitStreamHasBuffer = 0x80096884; // type:func
-BitStreamAtEnd = 0x800968B0; // type:func
-BitStreamTell = 0x800968D4; // type:func
-BitStreamLeft = 0x80096900; // type:func
-BitStreamOpen = 0x80096918; // type:func
-BitStreamClose = 0x80096978; // type:func
-BitStreamSetWord = 0x80096980; // type:func
-BitStreamGetWord = 0x800969EC; // type:func
-BitStreamNextWord = 0x80096A64; // type:func
-BitStreamWrite = 0x80096ACC; // type:func
-BitStreamRead = 0x80096B74; // type:func
-BitStreamCopy = 0x80096C14; // type:func
-BitStreamWriteVar = 0x80096CA8; // type:func
-BitStreamReadVar = 0x80096D84; // type:func
+// words or in 16-byte blocks' halfwords: BitStream's methods (a placeholder name)
+Clear__9BitStream = 0x800966DC; // type:func
+Rewind__9BitStream = 0x80096724; // type:func
+Alloc__9BitStreamUiPUiUiP14BitStreamBlockUi = 0x8009674C; // type:func
+Free__9BitStream = 0x8009682C; // type:func
+HasBuffer__9BitStream = 0x80096884; // type:func
+AtEnd__9BitStream = 0x800968B0; // type:func
+Tell__9BitStream = 0x800968D4; // type:func
+Left__9BitStream = 0x80096900; // type:func
+Open__9BitStreami = 0x80096918; // type:func
+Close__9BitStream = 0x80096978; // type:func
+SetWord__9BitStreamUi = 0x80096980; // type:func
+GetWord__9BitStream = 0x800969EC; // type:func
+NextWord__9BitStream = 0x80096A64; // type:func
+Write__9BitStreamiUi = 0x80096ACC; // type:func
+Read__9BitStreami = 0x80096B74; // type:func
+Copy__9BitStreamP9BitStream = 0x80096C14; // type:func
+WriteVar__9BitStreamie = 0x80096CA8; // type:func
+ReadVar__9BitStreamie = 0x80096D84; // type:func
 
 // The planes (chunk_65, include/langimg/plane.h): a normal and a distance, and
 // a point's distance from them. Plane's methods (a placeholder class name)

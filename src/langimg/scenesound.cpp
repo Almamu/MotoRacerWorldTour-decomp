@@ -34,7 +34,7 @@ extern int D_800D13D8;
 int gReplayDesyncs = 0;
 
 /* Three values packed into a word: 13 bits, 5 and 14 (-1 is 0x3FFF). */
-int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c) {
+int ReplayEvent::Set(u32 a, u32 b, u32 c) {
   int r = 0;
 
   if (a < 8000) {
@@ -42,159 +42,154 @@ int ReplayEventSet(ReplayEvent *out, u32 a, u32 b, u32 c) {
       c = 0x3FFF;
     }
     if (a < 0x2000 && b < 0x20 && c < 0x4000) {
-      out->m_a = a;
-      out->m_b = b;
-      out->m_c = c;
+      m_a = a;
+      m_b = b;
+      m_c = c;
       r = 1;
     }
   }
   return r;
 }
 
-ReplayInput *ReplayInputInit(ReplayInput *o) {
-  BitStreamClear(&o->m_stream);
-  ReplayInputClear(o);
-  return o;
+ReplayInput::ReplayInput() {
+  m_stream.Clear();
+  Clear();
 }
 
 /* The destructor. */
-void ReplayInputDelete(ReplayInput *o, int flags) {
-  if (BitStreamHasBuffer(&o->m_stream)) {
-    BitStreamFree(&o->m_stream);
+ReplayInput::~ReplayInput() {
+  if (m_stream.HasBuffer()) {
+    m_stream.Free();
   }
-  BitStreamFree(&o->m_stream);
-  if (flags & 1) {
-    __builtin_delete(o);
-  }
+  m_stream.Free();
 }
 
-int ReplayInputAlloc(ReplayInput *o, int a, int b, int c, int d, int e) {
-  int r = BitStreamAlloc(&o->m_stream, a, (u32 *)b, c, (BitStreamBlock *)d, e);
+int ReplayInput::Alloc(int a, int b, int c, int d, int e) {
+  int r = m_stream.Alloc(a, (u32 *)b, c, (BitStreamBlock *)d, e);
 
-  BitStreamRewind(&o->m_stream);
+  m_stream.Rewind();
   return r;
 }
 
 /* The table emptied. */
-void ReplayInputClear(ReplayInput *t) {
+void ReplayInput::Clear() {
   gReplayDesyncs = 0;
   D_800D5FD8_45.m_b1 = 0;
-  t->m_recorded = 0;
-  t->m_count = 0;
-  t->m_played = 0;
-  t->m_cursor = 0;
-  t->m_size = 0;
-  memset(&t->m_cur, 0, 12);
-  memset(&t->m_prev, 0, 12);
-  t->m_hasControls = 0;
-  BitStreamOpen(&t->m_stream, 2);
+  m_recorded = 0;
+  m_count = 0;
+  m_played = 0;
+  m_cursor = 0;
+  m_size = 0;
+  memset(&m_cur, 0, 12);
+  memset(&m_prev, 0, 12);
+  m_hasControls = 0;
+  m_stream.Open(2);
 }
 
 /* The table reset. */
-void ReplayInputRewind(ReplayInput *t) {
+void ReplayInput::Rewind() {
   gReplayDesyncs = 0;
   D_800D5FD8_45.m_b1 = 0;
-  t->m_played = 0;
-  t->m_cursor = 0;
-  t->m_hasControls = 0;
-  memset(&t->m_cur, 0, 12);
-  memset(&t->m_prev, 0, 12);
-  BitStreamOpen(&t->m_stream, 1);
+  m_played = 0;
+  m_cursor = 0;
+  m_hasControls = 0;
+  memset(&m_cur, 0, 12);
+  memset(&m_prev, 0, 12);
+  m_stream.Open(1);
 }
 
 /* The entry at the cursor, or 0 past the end. */
-ReplayEvent *ReplayInputEvent(ReplayInput *t) {
+ReplayEvent *ReplayInput::Event() {
   ReplayEvent *r = 0;
 
-  if (t->m_cursor < t->m_count) {
-    r = &t->m_items[t->m_cursor];
+  if (m_cursor < m_count) {
+    r = &m_items[m_cursor];
   }
   return r;
 }
 
 /* An entry added; its index, or -1. */
-int ReplayInputAddEvent(ReplayInput *t, u32 b, u32 c) {
+int ReplayInput::AddEvent(u32 b, u32 c) {
   int r = -1;
 
-  if (t->m_count < 0x100 &&
-      ReplayEventSet(&t->m_items[t->m_count], t->m_recorded, b, c)) {
-    r = t->m_count++;
+  if (m_count < 0x100 && m_items[m_count].Set(m_recorded, b, c)) {
+    r = m_count++;
   }
   return r;
 }
 
-int ReplayInputSetFrameTime(ReplayInput *t, short s) {
-  if (t->m_recorded >= 8000) {
+int ReplayInput::SetFrameTime(short s) {
+  if (m_recorded >= 8000) {
     return 0;
   }
-  t->m_cur.m_time = s;
-  t->m_hasControls = 0;
+  m_cur.m_time = s;
+  m_hasControls = 0;
   return 1;
 }
 
-int ReplayInputSetControls(ReplayInput *t, int a, ReplayControls *d) {
-  if (t->m_recorded >= 8000) {
+int ReplayInput::SetControls(int a, ReplayControls *d) {
+  if (m_recorded >= 8000) {
     return 0;
   }
-  t->m_cur.m_steerAxis = d->m_steerAxis;
-  t->m_cur.m_throttleAxis = d->m_throttleAxis;
-  t->m_cur.m_held = a;
-  t->m_cur.m_steer = d->m_steer;
-  t->m_cur.m_throttle = d->m_throttle;
-  t->m_cur.m_seqDone = d->m_seqDone;
-  t->m_cur.m_pitch = d->m_pitch;
-  t->m_cur.m_pitchAxis = d->m_pitchAxis;
-  t->m_hasControls = 1;
+  m_cur.m_steerAxis = d->m_steerAxis;
+  m_cur.m_throttleAxis = d->m_throttleAxis;
+  m_cur.m_held = a;
+  m_cur.m_steer = d->m_steer;
+  m_cur.m_throttle = d->m_throttle;
+  m_cur.m_seqDone = d->m_seqDone;
+  m_cur.m_pitch = d->m_pitch;
+  m_cur.m_pitchAxis = d->m_pitchAxis;
+  m_hasControls = 1;
   return 1;
 }
 
-int ReplayInputRecord(ReplayInput *t) {
-  int r = ReplayInputWrite(t);
+int ReplayInput::Record() {
+  int r = Write();
 
-  t->m_recorded++;
+  m_recorded++;
   return r;
 }
 
 /* The settings written to the stream, each field after a bit that keeps the
- * last one (as ReplayInputRead reads them). */
-int ReplayInputWrite(ReplayInput *t) {
+ * last one (as ReplayInput::Read reads them). */
+int ReplayInput::Write() {
   int r = 0;
 
-  if (!BitStreamAtEnd(&t->m_stream)) {
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_parity);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_steerAxis);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_throttleAxis);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_pitchAxis);
-    if (t->m_cur.m_time == t->m_prev.m_time) {
-      BitStreamWrite(&t->m_stream, 1, 0);
+  if (!m_stream.AtEnd()) {
+    m_stream.Write(1, m_cur.m_parity);
+    m_stream.Write(1, m_cur.m_steerAxis);
+    m_stream.Write(1, m_cur.m_throttleAxis);
+    m_stream.Write(1, m_cur.m_pitchAxis);
+    if (m_cur.m_time == m_prev.m_time) {
+      m_stream.Write(1, 0);
     } else {
-      BitStreamWrite(&t->m_stream, 1, 1);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_time);
+      m_stream.Write(1, 1);
+      m_stream.Write(8, m_cur.m_time);
     }
-    if (t->m_cur.m_held == t->m_prev.m_held) {
-      BitStreamWrite(&t->m_stream, 1, 1);
+    if (m_cur.m_held == m_prev.m_held) {
+      m_stream.Write(1, 1);
     } else {
-      BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 16, t->m_cur.m_held);
+      m_stream.Write(1, 0);
+      m_stream.Write(16, m_cur.m_held);
     }
-    if (t->m_cur.m_seqDone == t->m_prev.m_seqDone) {
-      BitStreamWrite(&t->m_stream, 1, 1);
+    if (m_cur.m_seqDone == m_prev.m_seqDone) {
+      m_stream.Write(1, 1);
     } else {
-      BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_seqDone);
+      m_stream.Write(1, 0);
+      m_stream.Write(8, m_cur.m_seqDone);
     }
-    if ((*(u32 *)&t->m_cur.m_steer & 0xFFFFFF) ==
-        (*(u32 *)&t->m_prev.m_steer & 0xFFFFFF)) {
-      BitStreamWrite(&t->m_stream, 1, 1);
+    if ((*(u32 *)&m_cur.m_steer & 0xFFFFFF) ==
+        (*(u32 *)&m_prev.m_steer & 0xFFFFFF)) {
+      m_stream.Write(1, 1);
     } else {
-      BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_steer);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_throttle);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_pitch);
+      m_stream.Write(1, 0);
+      m_stream.Write(8, m_cur.m_steer);
+      m_stream.Write(8, m_cur.m_throttle);
+      m_stream.Write(8, m_cur.m_pitch);
     }
-    *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
-    t->m_size = BitStreamTell(&t->m_stream);
-    if (!BitStreamAtEnd(&t->m_stream)) {
+    *(ReplayInputWords *)&m_prev = *(ReplayInputWords *)&m_cur;
+    m_size = m_stream.Tell();
+    if (!m_stream.AtEnd()) {
       r = 1;
     }
   }
@@ -203,61 +198,60 @@ int ReplayInputWrite(ReplayInput *t) {
 
 /* The next settings read from the stream: each field after a bit that keeps the
  * last one; nonzero if the stream goes on. */
-int ReplayInputRead(ReplayInput *t) {
-  t->m_cur.m_parity = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_steerAxis = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_throttleAxis = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_pitchAxis = BitStreamRead(&t->m_stream, 1);
-  if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_time = BitStreamRead(&t->m_stream, 8);
+int ReplayInput::Read() {
+  m_cur.m_parity = m_stream.Read(1);
+  m_cur.m_steerAxis = m_stream.Read(1);
+  m_cur.m_throttleAxis = m_stream.Read(1);
+  m_cur.m_pitchAxis = m_stream.Read(1);
+  if (m_stream.Read(1)) {
+    m_cur.m_time = m_stream.Read(8);
   }
-  if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_held = t->m_prev.m_held;
+  if (m_stream.Read(1)) {
+    m_cur.m_held = m_prev.m_held;
   } else {
-    t->m_cur.m_held = BitStreamRead(&t->m_stream, 16);
+    m_cur.m_held = m_stream.Read(16);
   }
-  if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_seqDone = t->m_prev.m_seqDone;
+  if (m_stream.Read(1)) {
+    m_cur.m_seqDone = m_prev.m_seqDone;
   } else {
-    t->m_cur.m_seqDone = BitStreamRead(&t->m_stream, 8);
+    m_cur.m_seqDone = m_stream.Read(8);
   }
-  if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_steer = t->m_prev.m_steer;
-    t->m_cur.m_throttle = t->m_prev.m_throttle;
-    t->m_cur.m_pitch = t->m_prev.m_pitch;
+  if (m_stream.Read(1)) {
+    m_cur.m_steer = m_prev.m_steer;
+    m_cur.m_throttle = m_prev.m_throttle;
+    m_cur.m_pitch = m_prev.m_pitch;
   } else {
-    t->m_cur.m_steer = BitStreamRead(&t->m_stream, 8);
-    t->m_cur.m_throttle = BitStreamRead(&t->m_stream, 8);
-    t->m_cur.m_pitch = BitStreamRead(&t->m_stream, 8);
+    m_cur.m_steer = m_stream.Read(8);
+    m_cur.m_throttle = m_stream.Read(8);
+    m_cur.m_pitch = m_stream.Read(8);
   }
-  *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
-  return !BitStreamAtEnd(&t->m_stream);
+  *(ReplayInputWords *)&m_prev = *(ReplayInputWords *)&m_cur;
+  return !m_stream.AtEnd();
 }
 
 /* The next entry's settings read back; the cursor past the entries of the
  * same time. */
-int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
-  if (t->m_played >= t->m_recorded) {
+int ReplayInput::Play(ReplayControls *d, u16 *out) {
+  if (m_played >= m_recorded) {
     return 0;
   }
-  if (!ReplayInputRead(t)) {
+  if (!Read()) {
     return 0;
   }
-  *out = t->m_cur.m_time;
+  *out = m_cur.m_time;
   ((BikeControls *)d)->Clear();
-  d->m_held = t->m_cur.m_held;
-  d->m_steer = t->m_cur.m_steer;
-  d->m_steerAxis = t->m_cur.m_steerAxis != 0;
-  d->m_throttle = t->m_cur.m_throttle;
-  d->m_throttleAxis = t->m_cur.m_throttleAxis != 0;
-  d->m_pitch = t->m_cur.m_pitch;
-  d->m_pitchAxis = t->m_cur.m_pitchAxis != 0;
-  d->m_seqDone = t->m_cur.m_seqDone;
-  while (t->m_cursor < t->m_count - 1 &&
-         (&t->m_items[t->m_cursor])[1].m_a == t->m_played) {
-    t->m_cursor++;
+  d->m_held = m_cur.m_held;
+  d->m_steer = m_cur.m_steer;
+  d->m_steerAxis = m_cur.m_steerAxis != 0;
+  d->m_throttle = m_cur.m_throttle;
+  d->m_throttleAxis = m_cur.m_throttleAxis != 0;
+  d->m_pitch = m_cur.m_pitch;
+  d->m_pitchAxis = m_cur.m_pitchAxis != 0;
+  d->m_seqDone = m_cur.m_seqDone;
+  while (m_cursor < m_count - 1 && (&m_items[m_cursor])[1].m_a == m_played) {
+    m_cursor++;
   }
-  t->m_played++;
+  m_played++;
   return 1;
 }
 
@@ -280,19 +274,19 @@ int VecBitParity(Vector3 v) {
   return n & 1;
 }
 
-void ReplayInputSetParity(ReplayInput *t, CobjetMotoHumain *s) {
-  t->m_cur.m_parity = VecBitParity(s->m_pos);
+void ReplayInput::SetParity(CobjetMotoHumain *s) {
+  m_cur.m_parity = VecBitParity(s->m_pos);
 }
 
-int ReplayInputCheckParity(ReplayInput *t, CobjetMotoHumain *s) {
+int ReplayInput::CheckParity(CobjetMotoHumain *s) {
   int r = 0;
   int p;
 
-  if (t->m_played >= t->m_recorded) {
+  if (m_played >= m_recorded) {
     return 0;
   }
   p = VecBitParity(s->m_pos);
-  if ((t->m_cur.m_parity && !p) || (!t->m_cur.m_parity && p)) {
+  if ((m_cur.m_parity && !p) || (!m_cur.m_parity && p)) {
     r = 1;
   }
   if (r) {

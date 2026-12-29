@@ -398,8 +398,8 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
                    gMr3BufferSizes->m_skidMarks << 3);
   }
   if (m_race->m_mode & 0x54) {
-    ReplayInputAlloc(
-        m_replayInput, 0x3000, Width37(this), ((int *)m_replaySizes)[1] << 1,
+    m_replayInput->Alloc(
+        0x3000, Width37(this), ((int *)m_replaySizes)[1] << 1,
         (int)((u8 *)m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }
@@ -487,10 +487,10 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   }
   m_replaying = 0;
   if (m_race->m_mode & 0x102) {
-    ReplayPathAlloc((ReplayPath *)&gReplayPathPlayedSmall);
+    ((ReplayPath *)&gReplayPathPlayedSmall)->Alloc();
     ReplayPathClearWritten(&gReplayPathPlayedSmall);
-    ReplayPathAlloc((ReplayPath *)&gReplayPathRecordedSmall);
-    ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
+    ((ReplayPath *)&gReplayPathRecordedSmall)->Alloc();
+    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
   }
   m_race->SetupSeats(c);
   if (!TrackHasGates(m_track)) {
