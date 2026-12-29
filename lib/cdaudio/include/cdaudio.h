@@ -4,7 +4,7 @@
 #include "common.h"
 #include "psyq.h"
 
-/* The game's CD audio (chunk_01b): the music tracks played from the CD,
+/* The game's CD audio (cdaudio.cpp): the music tracks played from the CD,
  * their volume and mixing. Built apart from the game: GCC 2.91.66, split
  * addresses, no $gp (docs/libraries.md). Plain names, with C linkage. */
 

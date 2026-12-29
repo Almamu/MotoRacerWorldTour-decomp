@@ -54,7 +54,7 @@ sces_G      := 0
 # -G0 files', which come before it (.data), and their uninitialized globals
 # .bss.
 langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --data-as-sdata
-build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
+build/langimg/lib/cdaudio/langimg/cdaudio.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 # The game's -G0 files (no $gp in their code: the rumble's, the frame's, the
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
@@ -84,15 +84,15 @@ build/langimg/src/%.o: OBJ_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-
 LIBS             := $(notdir $(wildcard lib/*))
 # The game's sound engine: the game's flags, divisions without checks, and its
 # arrays small data to cc1 (-G1024 there; maspsx keeps -G8, -G0 for the
-# handles' file, chunk_01): an la then costs what an addiu does, so CSE leaves
+# handles' file, sndworld): an la then costs what an addiu does, so CSE leaves
 # each field's address its own la.
 LIB_sound_CFLAGS := $(langimg_CFLAGS) -G1024
 LIB_sound_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks
 # SndEmitterFacingVolume has no return statement (its callers read the volume
 # it leaves in $v0), and returning anything gives the computation other
 # registers: its file is built without -Wreturn-type.
-build/langimg/lib/sound/langimg/chunk_00d.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
-langimg.chunk_01_G := 0
+build/langimg/lib/sound/langimg/sndlistener.o: OBJ_CFLAGS = $(LIB_sound_CFLAGS) -Wno-return-type
+langimg.sndworld_G := 0
 # The game's CD audio: GCC 2.91.66, split addresses, no $gp.
 LIB_cdaudio_GCC    := 2.91.66-psx
 LIB_cdaudio_CFLAGS :=
@@ -502,7 +502,7 @@ sces_MARKER  := Sony Computer Entertainment Inc. for Europe area
 # the one whose data comes before it in its section (tools/chunks.py check
 # checks the chunks are all there, in config/langimg.yaml's order). The
 # per-file data (from 0x800C46F0, $gp) is .sdata, the rest .data: text_table's
-# data, chunk_01b's, the -G0 files' and the PsyQ libraries'
+# data, cdaudio's, the -G0 files' and the PsyQ libraries'
 # (from libsn SNMAIN's, lib_00), before every .sdata.
 # libsn SNMAIN's section bounds and sizes, which psylink computed
 # (lib/psyq/src/libsn/snmain.s), from ld's symbols and the objects': .text
@@ -518,11 +518,11 @@ langimg_LOAD    := 0x80011800
 langimg_ENTRY   := __SN_ENTRY_POINT
 langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/text_table.o \
-	$(BUILD)/langimg/lib/sound/langimg/chunk_00.o \
-	$(BUILD)/langimg/lib/sound/langimg/chunk_00d.o \
-	$(BUILD)/langimg/lib/sound/langimg/chunk_01.o \
+	$(BUILD)/langimg/lib/sound/langimg/sndengine.o \
+	$(BUILD)/langimg/lib/sound/langimg/sndlistener.o \
+	$(BUILD)/langimg/lib/sound/langimg/sndworld.o \
 	$(BUILD)/langimg/src/langimg/ctors.o \
-	$(BUILD)/langimg/lib/cdaudio/langimg/chunk_01b.o \
+	$(BUILD)/langimg/lib/cdaudio/langimg/cdaudio.o \
 	$(BUILD)/langimg/src/langimg/uilist.o \
 	$(BUILD)/langimg/src/langimg/cobjet.o \
 	$(BUILD)/langimg/src/langimg/frustum.o \

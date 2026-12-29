@@ -76,10 +76,10 @@ segments:
       # (docs/source_files.md; the sound and CD audio libraries' chunk_* in
       # lib/, docs/libraries.md), then lib_*, the libraries from the startup
       # code on, in chunks of about 8 KB (docs/decomp.md, "Chunks").
-      - [0x30, cpp, chunk_00] # 80011820: the sound engine (the old chunk_00, 00b and 00c: one file)
-      - [0x1C50, cpp, chunk_00d] # 80013440: the listener
-      - [0x1F74, cpp, chunk_01] # 80013764
-      - [0x34C8, cpp, chunk_01b] # 80014CB8: the CD audio library (docs/libraries.md)
+      - [0x30, cpp, sndengine] # 80011820: the sound engine (the old chunk_00, 00b and 00c: one file)
+      - [0x1C50, cpp, sndlistener] # 80013440: the listener
+      - [0x1F74, cpp, sndworld] # 80013764
+      - [0x34C8, cpp, cdaudio] # 80014CB8: the CD audio library (docs/libraries.md)
       - [0x3FA8, cpp, uilist] # 80015798: C, GCC 2.91.66, -G0
       - [0x46BC, cpp, cobjet] # 80015EAC: CName, Cobjet, the matrix stack: the Cobjet file (chunk_02a to 02d and chunk_03's head, to MatRotationSV, the file's deferred inline)
       - [0x70DC, cpp, frustum] # 800188CC: the texts, sequences, dashboard, collisions, track and frustum (chunk_03 from CobjetTextAlign to chunk_06), to FrustumStaticInit
@@ -159,7 +159,7 @@ segments:
       - [0xA3AA0, c, lib_07] # 800B5290
       - [0xA597C, .rodata, ctors] # 800B716C: __CTOR_LIST__ / __DTOR_LIST__, src/langimg/ctors.s
       # .rodata, each piece with the chunk whose functions use it
-      - [0xA59E8, .rodata, chunk_01b] # 800B71D8
+      - [0xA59E8, .rodata, cdaudio] # 800B71D8
       - [0xA5AA8, .rodata, frustum] # 800B7298
       - [0xA5AE8, .rodata, bike] # 800B72D8
       - [0xA5B00, .rodata, scene] # 800B72F0
@@ -194,7 +194,7 @@ segments:
       - [0xA6DA4, .rodata, lib_04] # 800B8594
       - [0xA6DC4, .rodata, lib_06] # 800B85B4
       - [0xA6E54, .rodata, lib_07] # 800B8644
-      - [0xA6F44, .data, chunk_01b] # 800B8734: the CD audio library's
+      - [0xA6F44, .data, cdaudio] # 800B8734: the CD audio library's
       # the -G0 files' .data, in link order (docs/data_map.md, ".bss")
       - [0xA6F98, .data, rumble] # 800B8788: the rumble's patterns
       - [0xA7078, .data, display] # 800B8868: the display's frame
@@ -215,8 +215,8 @@ segments:
       - [0xB2510, .data, lib_05] # 800C3D00: libpad PADIF's, PADPORTD's, libspu S_INI's (lib/psyq/src)
       - [0xB25C0, .data, lib_06] # 800C3DB0: libspu SPU's, S_M's, ZEROBUF's, S_N2P's (lib/psyq/src/libspu)
       - [0xB2B50, .data, lib_07] # 800C4340: libspu S_RMP0's, S_RMP2's, libapi PAD's, libc2 CTYPE_0's, SPRINTF's, PUTS's, PUTCHAR's (lib/psyq/src)
-      - [0xB2F00, .sdata, chunk_00] # 800C46F0 = $gp
-      - [0xB30E0, .sdata, chunk_01] # 800C48D0
+      - [0xB2F00, .sdata, sndengine] # 800C46F0 = $gp
+      - [0xB30E0, .sdata, sndworld] # 800C48D0
       - [0xB3110, .sdata, uilist] # 800C4900
       - [0xB314C, .sdata, cobjet] # 800C493C
       - [0xB3198, .sdata, frustum] # 800C4988
@@ -270,7 +270,7 @@ segments:
       - [0xB8750, .sdata, lib_00] # 800C9F40: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
-      - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: chunk_00 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800C9F48, name: sndengine }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA350, name: cobjet }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA7D0, name: frustum }
       - { start: 0xB8758, type: .sbss, vram: 0x800CA960, name: particle }
@@ -301,8 +301,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: cardpages }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: loading }
       - { start: 0xB8758, type: .sbss, vram: 0x800CC4C0, name: lib_00 } # libsn SNMAIN's
-      # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
-      - { start: 0xB8758, type: .bss, vram: 0x800CC4C8, name: chunk_01b }
+      # .bss: the CD audio library's (cdaudio, linked early), the game's, the libraries'
+      - { start: 0xB8758, type: .bss, vram: 0x800CC4C8, name: cdaudio }
       - { start: 0xB8758, type: .bss, vram: 0x800CC698, name: particle }
       - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: rumble }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: bikesound }
