@@ -1,6 +1,6 @@
+#include "langimg/archive.h"
 #include "cdaudio.h"
 #include "common.h"
-#include "langimg/archive.h"
 #include "langimg/display.h"
 #include "langimg/gamestate.h"
 #include "langimg/loading.h"

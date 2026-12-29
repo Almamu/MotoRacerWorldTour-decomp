@@ -1,3 +1,4 @@
+#include "langimg/strutil.h"
 #include "cdaudio.h"
 #include "common.h"
 #include "input.h"
@@ -7,7 +8,6 @@
 #include "langimg/music.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
-#include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "match.h"
 #include "psyq.h"
