@@ -64,7 +64,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
             b->m_bits.m_back = 1;
           }
         }
-      } else if (c && a && a->m_02 < c->m_02) {
+      } else if (c && a && a->m_segment < c->m_segment) {
         b->m_bits.m_back = 0;
       }
     }
@@ -81,7 +81,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
     e = TrackSectionAt(&o->m_race->m_sections, b->m_sec);
     first = 0;
     if (sec0 == b->m_sec) {
-      if (b->m_pt >= pt0 && o->m_race->m_10->m_4E4) {
+      if (b->m_pt >= pt0 && o->m_race->m_10->m_gridLap) {
         b->m_toLine += start->m_pointCount - (b->m_pt - pt0);
       } else {
         b->m_toLine = pt0 - b->m_pt;
@@ -104,7 +104,7 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
         }
       }
     }
-    if (!o->m_race->m_10->m_4E4) {
+    if (!o->m_race->m_10->m_gridLap) {
       b->m_pointsRun = -b->m_toLine;
       b->m_toLine = 0;
     } else {
@@ -122,14 +122,14 @@ int Mr3EntryFollowTrack(CModuleMr3 *o, int x, RaceEntry *b) {
       TrackSection *c = TrackSectionAt(&o->m_race->m_sections, lsec);
 
       if (sec != lsec) {
-        if (a->m_02 != -1 && c->m_02 != -1) {
-          if (c->m_02 < a->m_02) {
+        if (a->m_segment != -1 && c->m_segment != -1) {
+          if (c->m_segment < a->m_segment) {
             b->m_pointsRun++;
-          } else if (a->m_02 < c->m_02) {
+          } else if (a->m_segment < c->m_segment) {
             b->m_pointsRun--;
           }
         }
-      } else if (a->m_02 != -1 && pt != lpt) {
+      } else if (a->m_segment != -1 && pt != lpt) {
         if (!lpt && a->m_pointCount >> 1 < pt) {
           b->m_pointsRun -= a->m_pointCount - pt;
         } else if (a->m_pointCount >> 1 < lpt && pt < a->m_pointCount >> 1) {

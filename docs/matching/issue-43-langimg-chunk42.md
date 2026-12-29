@@ -11,7 +11,7 @@ bike at 0x54, its speed at 0x278 and velocity at 0x27C):
   (`MotoAiSetHitVelocity`);
 - the motion's values reset: 0x1000 at 0x440, the vectors at 0x27C, 0x30C,
   0x318 and 0x164 and some thirty values cleared, 25 at 0x35E, -1 at 0x400,
-  the small global `D_800CB42C` cleared (`MotoAiResetMotion`, parked).
+  the small global `gAiPressureMax` cleared (`MotoAiResetMotion`, parked).
 
 One file, `src/langimg/chunk_42.cpp`, 0x800653F4-0x800673CC.
 
@@ -20,7 +20,7 @@ One file, `src/langimg/chunk_42.cpp`, 0x800653F4-0x800673CC.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CB42C`, `D_800CB450`, `D_800CB454` and `D_800CB474`.
+globals `gAiPressureMax`, `gAiSlowMaxSpeed`, `gAiFollowMargin` and `gAiSlowLineScale`.
 
 ## Notes
 

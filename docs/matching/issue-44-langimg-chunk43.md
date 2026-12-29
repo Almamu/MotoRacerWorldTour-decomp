@@ -12,7 +12,7 @@ at 0x28):
   its length to 0x278 and its direction to 0x2E4, then `MotoAiSetHitVelocity`
   (`MotoAiBounce`);
 - the value at 0x33C from a top value (0x488 in the state 6 at 0x490, the
-  small global `D_800CB448` with the flags 0x202 at 0x494, else 0x45C) and
+  small global `gAiSlowAccel` with the flags 0x202 at 0x494, else 0x45C) and
   the speed against half the argument, a third of it with bit 0 of
   `gGameCheats` (`MotoAiAccel`);
 - whether the table row at the model's 0x1F4, 0x210 and 0x1F8 has its byte
@@ -27,7 +27,7 @@ One file, `src/langimg/chunk_43.cpp`, 0x800673CC-0x800692EC.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CB42C` to `D_800CB460` (twelve of them).
+globals `gAiPressureMax` to `gAiCloseFollowGap` (twelve of them).
 
 ## Notes
 

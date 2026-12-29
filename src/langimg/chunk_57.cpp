@@ -810,7 +810,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
         // original's $t1 (10 to 6 aligned, group D87)
         int px, py;
 
-        side = r->m_38;
+        side = r->m_align;
         if (r->m_index != -1) {
           col = 0xFF0000;
         }

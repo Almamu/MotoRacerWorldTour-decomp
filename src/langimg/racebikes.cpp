@@ -254,16 +254,16 @@ int Mr3ReplayRestore(CModuleMr3 *o, Cfg38 *c) {
   int r = 0;
 
   if (c) {
-    *(Blk38 *)o->m_race->m_F4 = c->m_40;
-    *(Blk38b *)o->m_race->m_194 = c->m_108;
+    *(Blk38 *)o->m_race->m_endLapTimes = c->m_40;
+    *(Blk38b *)o->m_race->m_endTimes = c->m_108;
     {
       Race *run = o->m_race;
 
-      ((Rec38 *)run->m_1DF8)->m_00 = c->m_F8.m_00;
-      ((Rec38 *)run->m_1DF8)->m_04 = c->m_F8.m_04;
-      RecHalves38((Rec38 *)run->m_1DF8, &c->m_F8);
+      ((Rec38 *)run->m_bestLap)->m_00 = c->m_F8.m_00;
+      ((Rec38 *)run->m_bestLap)->m_04 = c->m_F8.m_04;
+      RecHalves38((Rec38 *)run->m_bestLap, &c->m_F8);
     }
-    o->m_race->m_1E04 = c->m_104;
+    o->m_race->m_endClock = c->m_104;
     D_800C8DBC = c->m_130;
     r = 1;
   }
@@ -401,11 +401,11 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
     o->m_race->m_replayFlags &= ~4;
     r = o->m_race;
-    if (b == Bike38At(r, r->m_1E2B[0]) && (r->m_00 & 0x102) &&
+    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_00 & 0x102) &&
         r->m_kind == kind) {
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
         r = o->m_race;
-        if (r->m_00 != 2 || Bike38At(r, r->m_1E24[0])->m_lap >= 0) {
+        if (r->m_00 != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
           MATRIX mt;
@@ -1428,7 +1428,7 @@ void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
 void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
   BikeControls *e;
 
-  if (D_800D5F6C && p->cur) {
+  if (gGameDemo && p->cur) {
     Mr3EndRace(o);
     VCALL39(o, 24, 0);
     VCALL39(o, 23, 0);
@@ -1734,7 +1734,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
             GameMenuClearKeys(o->m_gameMenu, 2);
           } else {
             GameMenuClearKeys(o->m_gameMenu, 1);
-            if (D_800D5FC8 != none || (gGameMode != 8 && gGameMode != 4)) {
+            if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
               GameMenuOpenMenu(o->m_gameMenu, "PauseWithRestart", 3, 0);
             } else {
               GameMenuOpenMenu(o->m_gameMenu, "PauseRetire", 3, 0);
@@ -2506,7 +2506,7 @@ static inline void IdentMat40(MATRIX *m) {
 static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
-  if ((unsigned int)(p->m_race->m_08 - 5) < 2) {
+  if ((unsigned int)(p->m_race->m_trackKind - 5) < 2) {
     int k = MotoBaseRearSurface((MotoBase *)b->m_bike) & 7;
 
     switch (k) {
@@ -2561,12 +2561,12 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
       r = p->m_race;
     } while (0);
     on = 0;
-    if (b == Player40(r, r->m_1E2B[0])) {
+    if (b == Player40(r, r->m_kind3Entries[0])) {
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall) ||
           b->m_flagBytes[1] == kind) {
         r = p->m_race;
         if ((r->m_00 & 0x100) ||
-            (r->m_00 == 2 && Player40(r, r->m_1E24[0])->m_lap >= 0)) {
+            (r->m_00 == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }

@@ -242,8 +242,8 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
           Race *rr = o->m_race;
           RaceEntry *b = 0;
 
-          if (rr->m_1E24[0] >= 0) {
-            b = &((RaceEntry *)rr->m_entries)[rr->m_1E24[0]];
+          if (rr->m_humanEntries[0] >= 0) {
+            b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
           }
           if (b->m_flagBytes[1] == 3 && (!b->m_place || kind == 4) &&
               rr->m_ghostBike) {
@@ -282,8 +282,8 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
         if (!(rr->m_00 & 0xA8)) {
           RaceEntry *b = 0;
 
-          if (rr->m_1E24[0] >= 0) {
-            b = &((RaceEntry *)rr->m_entries)[rr->m_1E24[0]];
+          if (rr->m_humanEntries[0] >= 0) {
+            b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
           }
           if (b->m_flagBytes[1] == 3) {
             r = 1;
@@ -551,7 +551,7 @@ int Mr3Draw(CModuleMr3 *o) {
               if (n >= 0) {
                 b = &((RaceEntry *)r->m_entries)[n];
               }
-              MapMarkersDraw(r, (int)o->m_cameras[j], b, r->m_08);
+              MapMarkersDraw(r, (int)o->m_cameras[j], b, r->m_trackKind);
             }
             sys = gDisplay;
             a = 0;
@@ -599,7 +599,7 @@ int Mr3Draw(CModuleMr3 *o) {
   if (o->m_paused) {
     PauseTextDraw();
   }
-  o->m_490 = 0;
+  o->m_hudRedraw = 0;
   func_80052720_o(o);
   gRace = 0;
   return 1;
@@ -850,7 +850,7 @@ void Mr3DrawText(CModuleMr3 *o) {
     SpriteDraw((VrmTexture *)f, 0x20, g->m_right, g->m_top);
   }
   t = -(o->m_00 & 1);
-  if (t && (u32)(o->m_race->m_1DF4 + 5499) < 7000 && D_800CB374) {
+  if (t && (u32)(o->m_race->m_clock + 5499) < 7000 && D_800CB374) {
     StartLightsDraw((StartLights *)&gStartLights);
   }
   if ((D_800D49F0 >> 4) & 1) {
@@ -963,8 +963,8 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
 
     sp->m_shown = sp->m_shown0;
     t = gTimerNow.m_t;
-    t0 = o->m_race->m_1E14[i];
-    t1 = o->m_race->m_1E1C[i];
+    t0 = o->m_race->m_topSpeedTime[i];
+    t1 = o->m_race->m_topSpeedShown[i];
     if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
         RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
       HudLabel *q = HudLayoutGet(sp, 11, 1);
@@ -974,8 +974,8 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
         q->m_1C.timer = 500;
         q->m_1C.c1 = 0;
       }
-      o->m_race->m_1E1C[i] = t;
-      o->m_490 = 1;
+      o->m_race->m_topSpeedShown[i] = t;
+      o->m_hudRedraw = 1;
     }
     RacePanelUpdateRow(gRacePanel, i, o);
     f = sp->m_shown;
@@ -993,7 +993,7 @@ void Mr3DrawViewText(CModuleMr3 *o, int i) {
       f |= 0xE00;
     }
     sp->m_shown = f;
-    HudLayoutDraw(sp, 0, 16, !o->m_490);
+    HudLayoutDraw(sp, 0, 16, !o->m_hudRedraw);
     if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
       gFontColour = gFontPrimColour & 0xFFFFFF;
       FontSetColour();

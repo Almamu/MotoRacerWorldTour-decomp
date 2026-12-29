@@ -47,7 +47,10 @@ extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)
 extern Mr3BufferSizes *D_800C5F28;
-extern int *D_800CB2F4, *D_800CB2F8;
+// The players' cameras' heights and distances by view kind
+// (Camera::m_viewKind), tables picked by the track's kind and the split screen
+// (Mr3SetupRace)
+extern int *gCamViewHeights, *gCamViewDistances;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
     D_800C65A4[], D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[],
     D_800C6668[], D_800C6684[], D_800C66A0[], D_800C66BC[];
@@ -114,14 +117,15 @@ void RaceLoadSounds(void) {
   SfxLoadRace(RaceTrackKind(gGameTrack), gGameBike, gGameTrack);
 }
 
-// The laps to run times the riders (one fewer when a rider is out)
+// The race's length: the lap's points times the laps (one fewer when the run
+// from the grid is lap 0)
 static inline void Laps37(Race *r) {
   int n = r->m_laps;
 
-  if (r->m_00 != 2 && r->m_10->m_4E4) {
+  if (r->m_00 != 2 && r->m_10->m_gridLap) {
     n--;
   }
-  r->m_14 *= n;
+  r->m_length *= n;
 }
 
 // The race started: the sprites' flags by mode, the laps to run, the bikes
@@ -139,8 +143,8 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_steps->m_idx = 7;
   }
   RecordTableClear((RecordTable *)&D_800D5E70);
-  Mr3SetVar(o, "BonusTrack", &D_800D5F10, -1);
-  if (D_800D5F6C == 2) {
+  Mr3SetVar(o, "BonusTrack", &gRaceVarBonusTrack, -1);
+  if (gGameDemo == 2) {
     o->m_replaying = 1;
   } else {
     if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
@@ -149,7 +153,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     Mr3StoreEntryOrder(o);
     r0 = 1;
   }
-  o->m_race->m_10->m_574 = Mr3TrackName(o, gGameTrack);
+  o->m_race->m_10->m_trackName = Mr3TrackName(o, gGameTrack);
   for (i = 1; i >= 0; i--) {
     for (j = 0; j < 9; j++) {
       HudLayout *e = HudLayoutFind(gHudLayouts, o->m_race->m_00, j, i);
@@ -187,9 +191,9 @@ int Mr3RaceInit(CModuleMr3 *o) {
     }
   }
   if (gGameTrack == 2 && o->m_race->m_00 == 2) {
-    o->m_race->m_10->m_4E4 = 0;
+    o->m_race->m_10->m_gridLap = 0;
   }
-  o->m_race->m_14 = 0;
+  o->m_race->m_length = 0;
   r = o->m_race;
   if (r->m_sections.m_count > 0) {
     TrackSection *h =
@@ -197,7 +201,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     TrackSection *e = h;
 
     do {
-      o->m_race->m_14 += e->m_pointCountH;
+      o->m_race->m_length += e->m_pointCountH;
       e = e->m_next;
     } while (e != h);
     r = run = o->m_race;
@@ -329,7 +333,7 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   int i, f;
 
   o->m_race->m_00 = c->m_mode;
-  o->m_race->m_08 = c->m_kind;
+  o->m_race->m_trackKind = c->m_kind;
   o->m_race->m_laps = c->m_laps;
   for (i = 0; i < 2; i++) {
     o->m_cameras[i] = CameraInit((Camera *)operator new(0x194));
@@ -343,42 +347,43 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   }
   if (o->m_race->m_10->m_state == 5) {
     if (f) {
-      D_800CB2F8 = D_800C66A0;
-      D_800CB2F4 = D_800C66BC;
+      gCamViewDistances = D_800C66A0;
+      gCamViewHeights = D_800C66BC;
     } else {
-      D_800CB2F8 = D_800C65C0;
-      D_800CB2F4 = D_800C65DC;
+      gCamViewDistances = D_800C65C0;
+      gCamViewHeights = D_800C65DC;
     }
   } else if (o->m_race->m_10->m_state == 6) {
     if (f) {
-      D_800CB2F8 = D_800C6668;
-      D_800CB2F4 = D_800C6684;
+      gCamViewDistances = D_800C6668;
+      gCamViewHeights = D_800C6684;
     } else {
-      D_800CB2F8 = D_800C6588;
-      D_800CB2F4 = D_800C65A4;
+      gCamViewDistances = D_800C6588;
+      gCamViewHeights = D_800C65A4;
     }
-  } else if ((u32)(o->m_race->m_08 - 5) < 2) {
+  } else if ((u32)(o->m_race->m_trackKind - 5) < 2) {
     if (f) {
-      D_800CB2F8 = D_800C6630;
-      D_800CB2F4 = D_800C656C;
+      gCamViewDistances = D_800C6630;
+      gCamViewHeights = D_800C656C;
     } else {
-      D_800CB2F8 = D_800C6550;
-      D_800CB2F4 = D_800C656C;
+      gCamViewDistances = D_800C6550;
+      gCamViewHeights = D_800C656C;
     }
   } else {
     if (f) {
-      D_800CB2F8 = D_800C65F8;
-      D_800CB2F4 = D_800C6534;
+      gCamViewDistances = D_800C65F8;
+      gCamViewHeights = D_800C6534;
     } else {
-      D_800CB2F8 = D_800C6518;
-      D_800CB2F4 = D_800C6534;
+      gCamViewDistances = D_800C6518;
+      gCamViewHeights = D_800C6534;
     }
   }
   for (i = 0; i < 2; i++) {
     Camera *p = o->m_cameras[i];
 
-    CameraSetMotion(p, o->m_race->m_10->m_538, D_800CB2F4, D_800CB2F8, 4);
-    o->m_focal = o->m_race->m_10->m_554;
+    CameraSetMotion(p, o->m_race->m_10->m_camMotion, gCamViewHeights,
+                    gCamViewDistances, 4);
+    o->m_focal = o->m_race->m_10->m_focal;
     o->m_454 = o->m_race->m_10->m_558;
     o->m_camPitch[i] = p->m_pitch;
     o->m_camYaw[i] = p->m_yaw;
@@ -413,7 +418,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
   Race *run;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  if (D_800D5F6C == 2) {
+  if (gGameDemo == 2) {
     if (o->m_demo && RaceSettingsRestore(o->m_demo) &&
         Mr3ReplayRestore(o, o->m_demo)) {
       o->m_replayInput->m_recorded = o->m_demo->m_frames;
@@ -421,7 +426,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     }
     c->m_mode = o->m_demo->m_raceMode;
     c->m_kind = RaceTrackKind(gGameTrack);
-    c->m_laps = D_800D5F44;
+    c->m_laps = gGameLaps;
   }
   gGameRaceFlags = 0;
   D_800D5EC4 = 0;
@@ -477,7 +482,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
       run = o->m_race;
     } while (0);
   }
-  if (!run->m_record || D_800D5F6C) {
+  if (!run->m_record || gGameDemo) {
     run->m_1E39 = 0;
   }
   o->m_replaying = 0;
@@ -537,7 +542,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
 
     run = o->m_race;
     for (; i < 2; i++) {
-      RaceEntry *b = Bike38At(run, run->m_1E24[i]);
+      RaceEntry *b = Bike38At(run, run->m_humanEntries[i]);
 
       if (b) {
         CobjetMotoHumain *m = BIKE38(b);
@@ -553,7 +558,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     }
   }
   if (run->m_ghostBike) {
-    RaceEntry *b = Bike38At(run, run->m_1E24[0]);
+    RaceEntry *b = Bike38At(run, run->m_humanEntries[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
     Mr3SetupBike(o, (CobjetMotoHumain *)o->m_race->m_ghostBike, 2, b->m_grid);
@@ -564,7 +569,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     Motor *motor;
     RaceEntry *b;
 
-    RaceEntry *e = Bike38At(run, run->m_1E24[0]);
+    RaceEntry *e = Bike38At(run, run->m_humanEntries[0]);
 
     n = 0;
     i = 0;
@@ -646,9 +651,9 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     Display *h = gDisplay;
     u8 *col = h->m_bg;
 
-    col[0] = o->m_race->m_10->m_534[0];
-    col[1] = o->m_race->m_10->m_534[1];
-    col[2] = o->m_race->m_10->m_534[2];
+    col[0] = o->m_race->m_10->m_bgColour[0];
+    col[1] = o->m_race->m_10->m_bgColour[1];
+    col[2] = o->m_race->m_10->m_bgColour[2];
     h->m_draw[0].r0 = col[0];
     h->m_draw[0].g0 = col[1];
     h->m_draw[0].b0 = col[2];

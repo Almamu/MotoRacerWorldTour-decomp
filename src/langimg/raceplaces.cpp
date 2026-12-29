@@ -62,7 +62,7 @@ int Mr3StartIdle(CModuleMr3 *o) {
     if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
         (int)(b->m_flags << 26) >> 27 == 1 &&
         gRace->m_race->m_10->m_state != 6 &&
-        gRace->m_race->m_10->m_state != 5 && o->m_race->m_1DF4 < -4000 &&
+        gRace->m_race->m_10->m_state != 5 && o->m_race->m_clock < -4000 &&
         !b->m_player.m_on) {
       b->m_startTrack = 25;
     }
@@ -74,7 +74,7 @@ int Mr3EndMenu(CModuleMr3 *o) {
   int r = 0;
 
   if (!Mr3EndUpdate(o)) {
-    if (!D_800D5F6C) {
+    if (!gGameDemo) {
       VtEntry *v;
 
       if (o->m_race->m_00 & 0xA8) {
@@ -119,10 +119,10 @@ static inline RaceEntry *Bike36At(Race *r, int k) {
 
 int Mr3EndMenuRanked(CModuleMr3 *o) {
   int r = 0;
-  RaceEntry *b = Bike36At(o->m_race, o->m_race->m_1E24[0]);
+  RaceEntry *b = Bike36At(o->m_race, o->m_race->m_humanEntries[0]);
 
   if (!Mr3EndUpdate(o)) {
-    if (!D_800D5F6C) {
+    if (!gGameDemo) {
       VtEntry *v;
       int place = RaceRankOf(o->m_race, 0);
 
@@ -130,7 +130,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
       case 8: {
         int a = ChampionshipCurrent_36();
         int c = ChampProgressCurrent_36();
-        int k = D_800D5FC8;
+        int k = gGameBonus;
         int m = gGameFlagIndex;
 
         if (k != -1) {
@@ -177,8 +177,8 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
           sprintf(buf, gMr3IntFormat, D_800D5FC4);
           GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score2Item, buf);
           run = o->m_race;
-          p = Bike36At(run, run->m_1E24[0]);
-          q = Bike36At(run, run->m_1E24[1]);
+          p = Bike36At(run, run->m_humanEntries[0]);
+          q = Bike36At(run, run->m_humanEntries[1]);
           if (run->m_00 == 0x20) {
             IntToStr(buf, p->m_points);
             GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Time1Item, buf);
@@ -323,7 +323,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         (CModuleGameMenu *)ModuleRunnerFind(&gModuleRunner, kind, 5);
     o->m_gameMenu->m_mr3 = o;
   }
-  if (D_800D5F6C) {
+  if (gGameDemo) {
     ok = o->m_demo->m_size && o->m_demo->m_frames > 0;
   }
   if (ok) {
@@ -343,34 +343,36 @@ void Mr3RaceReset(CModuleMr3 *o) {
       RecordTableClearRacers(o->m_race->m_record);
     }
     if (!o->m_startCount) {
-      Mr3SetVar(o, gMr3GameModeName, &D_800D5F00, gGameMode);
-      Mr3SetVar(o, gMr3PlayingBonusName, &D_800D5F14, D_800D5FC8);
-      Mr3SetVar(o, gMr3NbPlayersName, &D_800D5F28,
+      Mr3SetVar(o, gMr3GameModeName, &gRaceVarGameMode, gGameMode);
+      Mr3SetVar(o, gMr3PlayingBonusName, &gRaceVarPlayingBonus, gGameBonus);
+      Mr3SetVar(o, gMr3NbPlayersName, &gRaceVarNbPlayers,
                 (o->m_race->m_00 & 0xA8) ? 2 : 1);
-      Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08, -1);
-      Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, -1);
+      Mr3SetVar(o, gMr3PointsRankingName, &gRaceVarPointsRanking, -1);
+      Mr3SetVar(o, gMr3BonusName, &gRaceVarBonus, -1);
       gGameFlagIndex = -1;
-      Mr3SetVar(o, gMr3ChampSeasonName, &D_800D5F18, -1);
-      Mr3SetVar(o, gMr3SeasonFinishedName, &D_800D5F1C, 0);
-      Mr3SetVar(o, gMr3ChampFinishedName, &D_800D5F20, 0);
+      Mr3SetVar(o, gMr3ChampSeasonName, &gRaceVarChampSeason, -1);
+      Mr3SetVar(o, gMr3SeasonFinishedName, &gRaceVarSeasonFinished, 0);
+      Mr3SetVar(o, gMr3ChampFinishedName, &gRaceVarChampFinished, 0);
       if (gGameMode == 8) {
         int *p = (int *)ChampProgressCurrent_36();
         int q = ChampionshipCurrent_36();
 
-        Mr3SetVar(o, gMr3ChampSeasonName, &D_800D5F18, *p);
-        Mr3SetVar(o, gMr3SeasonFinishedName, &D_800D5F1C,
+        Mr3SetVar(o, gMr3ChampSeasonName, &gRaceVarChampSeason, *p);
+        Mr3SetVar(o, gMr3SeasonFinishedName, &gRaceVarSeasonFinished,
                   ChampAtLastRace_36(q, (int)p));
-        Mr3SetVar(o, gMr3ChampFinishedName, &D_800D5F20,
+        Mr3SetVar(o, gMr3ChampFinishedName, &gRaceVarChampFinished,
                   ChampAtLastStage_36((int)p));
       }
-      Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 0);
+      Mr3SetVar(o, gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished,
+                0);
       if (gGameMode == 4 && gGameSeriesEntry >= *gSeriesTable - 1) {
-        Mr3SetVar(o, gMr3QuickArcadeFinishedName, &D_800D5F24, 1);
+        Mr3SetVar(o, gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished,
+                  1);
       }
     }
-    Mr3SetVar(o, gMr3IsReplayName, &D_800D5EFC, o->m_replaying);
+    Mr3SetVar(o, gMr3IsReplayName, &gRaceVarIsReplay, o->m_replaying);
     if (!o->m_replaying) {
-      Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, -1);
+      Mr3SetVar(o, gMr3FinalPositionName, &gRaceVarFinalPosition, -1);
     }
     l = &o->m_gameMenu->m_keys;
     GameMenuKeysInit(l);
@@ -400,7 +402,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       int k3 = t % 3;
       int k1 = t & 1;
 
-      if (!D_800D5F04) {
+      if (!gRaceVarFinalPosition) {
         TrackClassTable a = D_800C6A5C;
 
         D_800CB3A0 = a.m_byClass[k3];
@@ -440,7 +442,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       Tab36_5 d = D_800C6A94;
       TrackClassTable e = D_800C6A5C;
 
-      if (D_800D5F6C) {
+      if (gGameDemo) {
         if (rand() * 2 / 32767 == 1) {
           music = e.m_byClass[rand() * 2 / 32767];
         } else {
@@ -482,7 +484,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       HudFeedClear((HudFeed *)o->m_feeds[1]);
     }
     HudListUpdate(gHud, 1);
-    if (D_800D5F6C) {
+    if (gGameDemo) {
       HudText *t = HudListAddText(gHud, 0, gMr3DemoText, 0, 0, 0xFFFF, 0);
 
       if (t) {
@@ -514,7 +516,8 @@ void Mr3RaceReset(CModuleMr3 *o) {
     }
     o->m_gameMenu->m_captionShown = -1;
     TimerReset(&gTimer);
-    o->m_race->m_timeLimit = o->m_race->m_10->m_564[gGameDifficulty] * 1000;
+    o->m_race->m_timeLimit =
+        o->m_race->m_10->m_timeLimits[gGameDifficulty] * 1000;
     if (o->m_race->m_00 & 0x54) {
       if (o->m_replaying) {
         ReplayInputRewind(o->m_replayInput);
@@ -556,7 +559,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         o->m_steps->m_idx = 7;
       }
     }
-    o->m_race->m_1DF4 = -6000;
+    o->m_race->m_clock = -6000;
     Mr3CamerasReset(o);
     Mr3ShowGhost(o);
     TrackReset(o->m_track, o);
@@ -586,9 +589,10 @@ void Mr3RaceReset(CModuleMr3 *o) {
       }
       n = OfKind36e(o->m_race, 3);
       for (i = 0; i < n; i++) {
-        int k = o->m_race->m_1E2B[i];
+        int k = o->m_race->m_kind3Entries[i];
 
-        Mr3ResetEntry(o, Bike36At(o->m_race, k), k, a[o->m_race->m_1E24[i]]);
+        Mr3ResetEntry(o, Bike36At(o->m_race, k), k,
+                      a[o->m_race->m_humanEntries[i]]);
       }
     }
     if (!o->m_replaying) {
@@ -602,7 +606,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       }
       if (!o->m_replaying) {
         for (i = 4; i >= 0; i--) {
-          o->m_race->m_194[i] = -1;
+          o->m_race->m_endTimes[i] = -1;
         }
       }
     }
@@ -667,13 +671,13 @@ void Mr3RaceReset(CModuleMr3 *o) {
     RaceSetupSeatBikes(o->m_race);
     if (!o->m_replaying) {
       D_800D5EC4 = 0;
-    } else if (D_800D5F6C) {
+    } else if (gGameDemo) {
       D_800D5EC4 = 1;
     }
     ParticlesReset(&gParticles);
     SkidMarksReset(gSkidMarks);
     o->m_startCount++;
-    if (Bike36At(o->m_race, o->m_race->m_1E24[0])) {
+    if (Bike36At(o->m_race, o->m_race->m_humanEntries[0])) {
       TrafficReset((Traffic *)o->m_traffic, o->m_race);
     }
     Mr3RestartSounds(o);
@@ -786,12 +790,12 @@ void Mr3StoreEntryOrder(CModuleMr3 *o) {
 
   if (n2 > 0) {
     do {
-      (&D_800D5F70_37)[n++] = o->m_race->m_1E26[i2++];
+      (&D_800D5F70_37)[n++] = o->m_race->m_aiEntries[i2++];
     } while (--n2);
   }
   if (n1 > 0) {
     do {
-      (&D_800D5F70_37)[n++] = o->m_race->m_1E24[i1++];
+      (&D_800D5F70_37)[n++] = o->m_race->m_humanEntries[i1++];
     } while (--n1);
   }
   k = 4 - n;
@@ -861,7 +865,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
   b->m_nextGate = o->m_race->m_sections.m_startGate;
   b->m_lapProgress = -3;
   b->m_14 = -1;
-  b->m_18 = -1;
+  b->m_raceProgress = -1;
   if (!o->m_replaying) {
     b->m_place = -1;
   }
@@ -943,7 +947,8 @@ void RaceEntryFindSection(CModuleMr3 *o, RaceEntry *b) {
         b->m_lastSec = i;
         b->m_lastPt = b->m_pt;
         done = 1;
-        b->m_pastEnd = TrackSectionAt(&o->m_race->m_sections, i)->m_02 == -1;
+        b->m_pastEnd =
+            TrackSectionAt(&o->m_race->m_sections, i)->m_segment == -1;
       }
       i++;
     }
@@ -957,10 +962,10 @@ void Mr3KeepGhost(CModuleMr3 *o) {
 
   if (r->m_00 & 0x102) {
     b = 0;
-    if (r->m_1E24[0] >= 0) {
-      b = &r->m_entries[r->m_1E24[0]];
+    if (r->m_humanEntries[0] >= 0) {
+      b = &r->m_entries[r->m_humanEntries[0]];
     }
-    k = r->m_placeOf[r->m_1E2B[0]];
+    k = r->m_placeOf[r->m_kind3Entries[0]];
     if (b->m_flagBytes[1] == 3) {
       if (!gReplayPathPlayedSmall ||
           ReplayPathHasRoom((ReplayPath *)&gReplayPathPlayedSmall) || k > 0) {
@@ -987,12 +992,12 @@ void Mr3ShowGhost(CModuleMr3 *o) {
   if (o->m_race->m_00 & 0x102) {
     if (gReplayPathPlayedSmall) {
       for (i = 0; i < 1; i++) {
-        b = Bike37At(o->m_race, o->m_race->m_1E2B[i]);
+        b = Bike37At(o->m_race, o->m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;
       }
     } else {
       for (i = 0; i < 1; i++) {
-        b = Bike37At(o->m_race, o->m_race->m_1E2B[i]);
+        b = Bike37At(o->m_race, o->m_race->m_kind3Entries[i]);
         b->m_flags &= ~0x40;
       }
     }

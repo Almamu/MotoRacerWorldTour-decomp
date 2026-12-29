@@ -135,7 +135,7 @@ struct GameMenuKeys {
 struct GameMenuVars {
   int m_restart;       // the race restarted
   int m_restartReplay; // (no button of the game sets it)
-  int m_retry;         // restarted, the retries counted (D_800D5F60)
+  int m_retry;         // restarted, the retries counted (gGameRetries)
   int m_resume;        // the race resumed
   int m_exit;          // quit to the menus
   int m_retire;        // quit, the race given up
@@ -480,7 +480,7 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
 // A word whose address the menu and race modules post (raceslots.cpp's .sbss;
 // modulemenu.cpp and raceslots.cpp)
-extern int D_800CB2C0;
+extern int gRaceArgs;
 int ModuleRunnerRunMessages(ModuleRunner *o);
 int ModuleRunnerFrame(ModuleRunner *o);
 int ModuleRunnerAdd(ModuleRunner *o, CModule *x, int sub, int life, int a);

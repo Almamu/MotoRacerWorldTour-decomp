@@ -865,7 +865,7 @@ split, so the second names went.)
 The same declaration fixes a scalar that the original loads with
 `lui`/`lw` though it's small enough for `$gp` (declared `extern int x;`,
 GCC makes it `$gp`-relative): chunk_34's `Mr3RaceOver` reads
-`D_800D5FC8` and `D_800C9EF4` that way, 215 to 170 aligned with both as
+`gGameBonus` and `D_800C9EF4` that way, 215 to 170 aligned with both as
 tables (group X1).
 
 ### Small globals (`$gp`)
@@ -5568,11 +5568,11 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   GCC 2's alias analysis assumes a store through a struct pointer (a
   varying address in a struct) can't change a plain scalar global, so it
   keeps a global's value across such stores. chunk_26's `CModuleMenuShowRaceResult`
-  stores `D_800D5F0C` into a struct through a pointer, then two more
-  fields, and the original reads `D_800D5F0C` again for its next test:
+  stores `gRaceVarBonus` into a struct through a pointer, then two more
+  fields, and the original reads `gRaceVarBonus` again for its next test:
   in its source the global was a field of a struct. A one-field struct
   view of the address for the test (`extern Word26 D_800D5F0C_s
-  asm("D_800D5F0C");`) gives the reload; an array view doesn't.
+  asm("gRaceVarBonus");`) gives the reload; an array view doesn't.
 - **The other way round: a global kept across stores it should be read
   again after.** A store through `p[2]` (a pointer and an index, or `*(p +
   2)`) is marked as in a struct too, so GCC keeps a global it read before
@@ -7524,7 +7524,7 @@ allocation with it, look for what kept it off that register before a
 change: global alloc gives it the first register it doesn't conflict
 with, and one block-local value there (local alloc runs first) is enough.
 chunk_34's `Mr3RaceOver` (group D34b): its race pointer, live over 229
-insns, took `$a0` once a test read `D_800D5FC8` plain (one `lw` macro, as
+insns, took `$a0` once a test read `gGameBonus` plain (one `lw` macro, as
 the original's), where the table form's load had gone to `$a0` and kept
 it in `$t0`. `CLOBBER_REG("$4")` at the top of the block after the test,
 where the pointer is live and `$a0` isn't, gives it the conflict back:
@@ -8951,7 +8951,7 @@ two (or two merged into one).
   large object: declare it unsized (`extern Hook72 *gCdReadHook[];`, read as
   `gCdReadHook[0]`) and GCC splits the address itself (chunk_72's
   `CdReadSectors`, from 2 off to 0). Check each read, not the global:
-  chunk_34's `Mr3RaceOver` reads `D_800D5FC8` three times, the first
+  chunk_34's `Mr3RaceOver` reads `gGameBonus` three times, the first
   split (the table form) and the other two through one register; with
   all three as a table, the two later loads took another register and
   their `-1` the second (group D32: 93 to 74 aligned with those two

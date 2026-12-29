@@ -202,7 +202,7 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
       if (TrackWalkTo(l, &cs, &cp, pos, &c[w].dist, step, x, 1, end)) {
         c[w].sec = cs;
         c[w].pt = cp;
-        ends = TrackSectionAt(l, cs)->m_02 != -1;
+        ends = TrackSectionAt(l, cs)->m_segment != -1;
       }
       w++;
     }
@@ -211,7 +211,7 @@ int TrackWalkToNext(TrackSections *l, short *sec, short *pt, Vector3 *pos,
   min = 0x7FFFFFFF;
   for (i = 0; i < 16; i++) {
     if (c[i].dist >= 0 && c[i].sec != -1 && c[i].dist < min) {
-      if (!ends || TrackSectionAt(l, c[i].sec)->m_02 != -1) {
+      if (!ends || TrackSectionAt(l, c[i].sec)->m_segment != -1) {
         min = c[i].dist;
         best = i;
       }
@@ -248,7 +248,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
   if (t < 0) {
   back:
     if (--(*pi) < 0) {
-      if (e->m_02 == -1) {
+      if (e->m_segment == -1) {
         found = 1;
         *pi = 0;
         *pr = 0;
@@ -269,7 +269,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
   } else {
     (*pi)--;
     found = 1;
-    if (e->m_02 == -1) {
+    if (e->m_segment == -1) {
       *pflag = 1;
       e = e->m_next;
       e = e->m_prev;

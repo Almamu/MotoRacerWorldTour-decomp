@@ -645,7 +645,7 @@ int Mr3Frame(CModuleMr3 *o) {
       if (o->m_race->m_kind != 1) {
         Mr3ClockUpdate(o);
       }
-      o->m_490 |= o->m_race->m_1E3A || o->m_reset;
+      o->m_hudRedraw |= o->m_race->m_hudRedraw || o->m_reset;
       switch (o->m_race->m_kind) {
       case 1:
         break;
@@ -747,7 +747,7 @@ int Mr3Frame(CModuleMr3 *o) {
     }
     {
       Race *r = o->m_race;
-      int t = r->m_1DF4;
+      int t = r->m_clock;
 
       if ((u32)(r->m_kind - 2) < 2) {
         if (t < -5499 || !D_800CB374) {
@@ -828,7 +828,7 @@ int Mr3FrameBegin(CModuleMr3 *o) {
   int i;
 
   o->m_paused = gTimerPaused;
-  o->m_race->m_1E3A = 0;
+  o->m_race->m_hudRedraw = 0;
   o->m_recordFrame = 0;
   o->m_bikesStep = 1;
   if (o->m_reset || (o->m_steps->m_clockOn)) {

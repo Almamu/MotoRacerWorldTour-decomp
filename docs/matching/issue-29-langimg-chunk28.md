@@ -111,7 +111,7 @@ with the same symbol for its last store, plus:
 - `gSettingsCurTrack` indexed by a hand-scaled byte offset;
 - the clamp as `if (c > 0) { r = 8; if (c < 9) r = c; } else r = 1;`;
 - in the first branch, `gGameBike` stored before `gGameP1Bike` and
-  `D_800D5F4C` (the other orders let the scheduler move the loads);
+  `gGameAiSkill` (the other orders let the scheduler move the loads);
 - the zero word after its jump table spelled out in `.rodata`
   (`D_800B7544`).
 - `RaceSlotsStart` written and parked (71 off): the free memory shown,
@@ -380,10 +380,10 @@ globals can't alias. So the index's load and the state's
 `gSettingsGameMode[k]` go to the top, which differs from the original. In the
 original all five loads come before the first store, in source order,
 and the state's load stays after `gGameTwoPlayers`'s store but above
-`D_800D5F4C`'s. That fits memory references that may alias each other,
+`gGameAiSkill`'s. That fits memory references that may alias each other,
 which needs `t` with no known base for alias.c. Alias.c's
 `find_base_value` returns 0 for `(plus (k << 2) sym)` when the index
-comes first. Also, `D_800D5F4C = 0;` may have come after `gGameMode =
+comes first. Also, `gGameAiSkill = 0;` may have come after `gGameMode =
 ...` in the source. Not tried yet: `t` from something whose base alias
 analysis can't see, with the `do`s dropped.
 
@@ -398,7 +398,7 @@ reading with egcs 1.1.2's alias.c (`find_base_value`,
   (26 aligned).
 - With the table's base unknown (an `int` copy of its address passed
   through an empty asm, `*(int *)(k * 4 + tb)`), the load does conflict
-  with the stores. `D_800D5F4C = 0` then lands right after the load and
+  with the stores. `gGameAiSkill = 0` then lands right after the load and
   the table's load after the five stores, as in the original: 10
   aligned. Left are `a` and `b`'s registers and whether the `sll` or
   the `la` comes first. Hiding the base behind a pointer doesn't work.

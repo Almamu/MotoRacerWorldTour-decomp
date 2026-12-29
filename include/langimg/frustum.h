@@ -65,9 +65,9 @@ struct Frustum {
   // 0x154: the near distance less m_eyeHalfWidth (FrustumSetLens adds it back),
   // from m_baseNear scaled with m_far
   int m_nearMinusEye;
-  // 0x158: FrustumSetup's distance c (race.h's m_50C, units of 0x1000): the
-  // outline's last two points are at 3/4 of it, m_closeHalfWidth wide, and
-  // m_far is at least past it
+  // 0x158: FrustumSetup's distance c (race.h's RaceSettings::m_viewClose, units
+  // of 0x1000): the outline's last two points are at 3/4 of it,
+  // m_closeHalfWidth wide, and m_far is at least past it
   int m_closeDist;
   int m_far;
   u8 m_160[4];

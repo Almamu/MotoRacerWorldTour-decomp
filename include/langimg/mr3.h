@@ -209,14 +209,14 @@ struct DemoHeader {
   int m_twoPlayers;        // gGameTwoPlayers'
   int m_frames;            // 0xF0: the controls' recorder's frames recorded
   int m_size;              // 0xF4: the replay buffer's size (0: no demo)
-  Record m_bestLap;        // 0xF8: the race's m_1DF8
+  Record m_bestLap;        // 0xF8: the race's m_bestLap
   int m_104;               // the race's m_1E04
   ReplayDemoWords m_108;   // the race's m_194
   int m_bike;              // 0x11C: gGameBike's
   int m_120;               // gGameDifficulty's
-  int m_124;               // D_800D5F4C's
+  int m_124;               // gGameAiSkill's
   u8 m_128[4];
-  int m_12C; // D_800D5F44's
+  int m_12C; // gGameLaps's
   int m_130; // D_800C8DBC's
 };
 
@@ -349,7 +349,8 @@ struct CModuleMr3 : CModuleKeep {
   int m_480;       // cleared when made, never read
   TrackMap *m_map; // the track's map
   Mr3Flags m_playerFlags[2]; // the players' flags
-  int m_490;
+  int m_hudRedraw;     // the HUD's labels drawn anew, not their stored packets
+                       // (HudLayoutDraw's stored)
   Mr3Script *m_script; // 0x494
   Mr3Step *m_steps;
   Frustum m_frustums[2];    // the players' views'
@@ -395,16 +396,16 @@ void CModuleMr3StaticFini(void);
 void CModuleMr3StaticInit(void);
 // The players' cameras (chunk_30). Player i follows entry k (Mr3SetPlayerEntry,
 // -1 for none); its camera's view kind (0 to 5: 1 the cockpit, 0 on the bike, 2
-// and up the chase views' distances D_800CB2F8 and heights D_800CB2F4) set,
-// stepped back or reset, and its pitch and yaw (m_camPitch, m_camYaw; m_410
-// written, never read), its point (m_camPointX-Z) and distance (m_camDistance)
-// kept by player. Each frame (Mr3CamerasUpdate, Mr3CameraUpdate) the camera's
-// mode (m_camMode) is chosen: from the bike (Mr3CameraModeFromBike: 9 when it
-// can go on, 7 the cockpit, 8 on the bike, 1 following, 0 a body), 3 an
-// object's, 5 the track's cameras; then its mode's update runs (Mr3CameraFollow
-// is mode 1's, the rest are named by their mode, or for what they do: 2 a chase
-// camera kept at its distance, 6 along the track camera's path, 4 about a
-// point)
+// and up the chase views' distances gCamViewDistances and heights
+// gCamViewHeights) set, stepped back or reset, and its pitch and yaw
+// (m_camPitch, m_camYaw; m_410 written, never read), its point (m_camPointX-Z)
+// and distance (m_camDistance) kept by player. Each frame (Mr3CamerasUpdate,
+// Mr3CameraUpdate) the camera's mode (m_camMode) is chosen: from the bike
+// (Mr3CameraModeFromBike: 9 when it can go on, 7 the cockpit, 8 on the bike, 1
+// following, 0 a body), 3 an object's, 5 the track's cameras; then its mode's
+// update runs (Mr3CameraFollow is mode 1's, the rest are named by their mode,
+// or for what they do: 2 a chase camera kept at its distance, 6 along the track
+// camera's path, 4 about a point)
 int Mr3SetPlayerEntry(CModuleMr3 *o, int i, int k);
 void Mr3CamerasReset(CModuleMr3 *o);
 void Mr3SetCameraAngles(CModuleMr3 *o, int i, int pitch, int yaw, int c);
