@@ -1149,8 +1149,11 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
     const int *q2 = (int *)rcossin_tbl[p2 & 0xFFF];
 
     // The third word's load after the second word's and/or (which frees $v0),
-    // not up among the other loads; its address computed before (group D25b).
-    DELAY_SLOT_BARRIER();
+    // not up among the other loads; its address computed before (group D25b):
+    // an empty do-while (0) between, which the scheduler doesn't move insns
+    // across.
+    do {
+    } while (0);
     s2 = *q2;
     l2 = s1 << 16;
     GTE_SET_LIGHT(l0, l1, l2, (u32)s2 >> 16, s2);
@@ -1526,13 +1529,15 @@ int CollPos::Move(Vector3 *v0) {
   int k;
 
   /* The original saves every register before copying the parameters.
-   * Workarounds: the empty asm keeps memset's arguments after the saves;
+   * Workarounds: an empty do-while (0) keeps memset's arguments after the
+   * saves (the scheduler doesn't move insns across its loop notes);
    * the parameters are copied after it, t behind OPAQUE (else CSE folds
    * the copy back into the parameter, copied among the saves), v pinned
    * to the original's $s5 (as a pseudo it takes $s2 and rotates the
    * others). A pinned copy is a hard register to sched1, so t's copy, a
    * pseudo set once, goes first and memset's first argument between. */
-  DELAY_SLOT_BARRIER();
+  do {
+  } while (0);
   CollPos *t = this;
   OPAQUE(t);
   register Vector3 *v asm("$21") = v0;
