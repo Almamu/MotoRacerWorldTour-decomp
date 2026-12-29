@@ -71,7 +71,6 @@ int CModuleMr3::EndMenu() {
 
   if (!EndUpdate()) {
     if (!gGameDemo) {
-      VtEntry *v;
 
       if (m_race->m_mode & 0xA8) {
         char buf[32];
@@ -89,12 +88,10 @@ int CModuleMr3::EndMenu() {
       } else {
         m_gameMenu->OpenMenu(gMr3EndRestartReplayName, 6, 0);
       }
-      v = (VtEntry *)&m_vtable[22];
-      ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
+      SetActive(0);
       r = 1;
       m_bikesStep = 0;
-      v = (VtEntry *)&m_vtable[24];
-      ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
+      TakeInput(0);
     } else {
       EndRace();
     }
@@ -108,7 +105,6 @@ int CModuleMr3::EndMenuRanked() {
 
   if (!EndUpdate()) {
     if (!gGameDemo) {
-      VtEntry *v;
       int place = m_race->RankOf(0);
 
       switch (gGameMode) {
@@ -181,12 +177,10 @@ int CModuleMr3::EndMenuRanked() {
         }
         break;
       }
-      v = (VtEntry *)&m_vtable[22];
-      ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
+      SetActive(0);
       r = 1;
-      v = (VtEntry *)&m_vtable[24];
       m_bikesStep = 0;
-      ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
+      TakeInput(0);
     } else {
       EndRace();
     }
@@ -660,12 +654,9 @@ void CModuleMr3::RaceReset() {
       }
     }
   } else {
-    VtEntry *v;
 
-    v = (VtEntry *)&m_vtable[24];
-    ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
-    v = (VtEntry *)&m_vtable[23];
-    ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
+    TakeInput(0);
+    SetVisible(0);
     EndRace();
   }
 }
@@ -947,7 +938,7 @@ void CModuleMr3::ShowGhost() {
 // v holds the -1 stored at 0x44 and the other arm's j (the permuter's): a -1
 // written there, or through a local set only once, is CSE'd with the one k is
 // compared with and kept in a saved register; the original loads it again.
-int CModuleMr3::ShowFinish(RaceEntry *e) {
+int CModuleMr3::ShowFinish(RaceEntry *e, int index) {
   int v;
   int k = e->m_index;
 

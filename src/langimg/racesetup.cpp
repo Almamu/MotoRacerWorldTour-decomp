@@ -384,12 +384,13 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   return 1;
 }
 
-int CModuleMr3::Setup() {
-  this->CModuleKeep::Create();
+int CModuleMr3::Create(int *args) {
+  CModuleKeep::Create(args);
   gTexts = (Texts *)gDbTexts;
   return 1;
 }
-int CModuleMr3::Start(Mr3RaceArgs *c) {
+int CModuleMr3::Start(int *args) {
+  Mr3RaceArgs *c = (Mr3RaceArgs *)args;
   int r = 1;
   int n;
   Race *run;
@@ -412,14 +413,9 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   D_800CBE90 = m_7C;
   m_startCount = 0;
   D_800CBE94 = m_80;
-  CModuleKeep::Start((int)c);
+  CModuleKeep::Start(args);
   m_race->m_laps = c->m_laps;
-  {
-    VtEntry *v = (VtEntry *)&m_vtable[25];
-
-    r = ((int (*)(void *, Mr3RaceArgs *))v->m_func)((char *)this + v->m_delta,
-                                                    c);
-  }
+  r = SetupRace(c);
   m_keptView = -1;
   if (((Cobjet **)m_chars)[2]) {
     Matrix *src = ((Cobjet **)m_chars)[2]->m_matp;

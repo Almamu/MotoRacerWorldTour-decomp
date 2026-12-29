@@ -307,6 +307,10 @@ langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
 langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
+# - CModuleKeep's file (modulekeep): the sound engine's -G1024 to cc1 (maspsx
+#   keeps -G8), with which its vtable's address is one la as in its
+#   constructor (with -G8 GCC splits it and schedules the halves otherwise);
+langimg.modulekeep_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the display and its frame (display, -G0): -fexceptions for DisplayInit's
 #   cleanup (its other functions come out the same), and no
 #   -fmove-all-movables (DisplayDrawAreas changes with it); the frame info
@@ -698,6 +702,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/scene_bind.o \
 	$(BUILD)/langimg/src/langimg/scene_module.o \
 	$(BUILD)/langimg/src/langimg/gamemenu.o \
+	$(BUILD)/langimg/src/langimg/modulekeep.o \
 	$(BUILD)/langimg/src/langimg/modulerunner.o \
 	$(BUILD)/langimg/src/langimg/modulemenu.o \
 	$(BUILD)/langimg/src/langimg/modulemr3.o \

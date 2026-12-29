@@ -202,11 +202,11 @@ struct Mr3Script {
   Mr3ScriptStep *Current();
 };
 
-// What the module's entries 3 and 25 are given (CModuleMr3::Start,
-// CModuleMr3::SetupRace): the race's mode, laps and kind
+// What the race module is made and started with (CModuleMr3::Start,
+// CModuleMr3::SetupRace): its display, the race's mode, laps and kind
 struct Mr3RaceArgs {
-  int m_00;   // no use as a field (only its place in the struct)
-  int m_mode; // the race's m_00
+  int m_display; // the display (ModuleMsg's m_arg: CModule::Create)
+  int m_mode;    // the race's m_00
   int m_laps;
   int m_kind; // the race's m_08 (RaceTrackKind's)
 };
@@ -387,21 +387,25 @@ struct CModuleMr3 : CModuleKeep {
   World *m_world;     // the level's ground (SDF root 6)
   Mr3Part m_signs[2]; // the signs shown, by player (CModuleMr3::ShowSign)
 
-  // Its vtable's entries in its own file (chunk_27a): 18 and 19 its display
-  // turned on and off, 20 attached, 21 detached (the display's hook, the rumble
-  // and the HUD feeds stopped), 6 stopped (the race's sounds, the frustum, the
-  // replay paths and the level's visible lists freed, then entry 26), 7
-  // destroyed (the cameras deleted) and 26 its bikes freed. 6 and 7 first put
-  // back the five globals CModuleKeep keeps. Its file's static initializer
-  // constructs the two replay paths and gWorldViews (the users counted), the
-  // finalizer destructs them
+  // Its virtual functions in its own file (chunk_27a): its display turned on
+  // and off, attached, detached (the display's hook, the rumble and the HUD
+  // feeds stopped), stopped (the race's sounds, the frustum, the replay paths
+  // and the level's visible lists freed, then FreeBikes), destroyed (the
+  // cameras deleted) and its bikes freed. Stop and Destroy first put back the
+  // five globals CModuleKeep keeps. Its file's static initializer constructs
+  // the two replay paths and gWorldViews (the users counted), the finalizer
+  // destructs them
   int DisplayOn();
   int DisplayOff();
   int Attach(int f);
-  void Detach();
+  int Detach();
   void Stop();
   void Destroy();
-  void FreeBikes();
+  void Ignore(); // empty (chunk_33)
+  // Its own virtual functions (after CModule's): the race set up for its
+  // arguments (chunk_37, Start calls it) and its bikes freed (Stop calls it)
+  virtual int SetupRace(Mr3RaceArgs *c);
+  virtual void FreeBikes();
   // The players' cameras (chunk_30). Player i follows entry k
   // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind (0 to 5:
   // 1 the cockpit, 0 on the bike, 2 and up the chase views' distances
@@ -445,7 +449,7 @@ struct CModuleMr3 : CModuleKeep {
   int RaceNext(CModuleGameMenu *m);
   // Empty (chunk_33); CModuleMr3::Stop's first call
   void QuitHook();
-  int Setup();
+  int Create(int *args); // CModuleKeep::Create, then the texts set
   int RaceInit();
   void ResetEntry(RaceEntry *b, int n, int k); // on grid place k
   void PlaceOnGrid(RaceEntry *b, int n, int k);
@@ -458,7 +462,9 @@ struct CModuleMr3 : CModuleKeep {
   // CModuleMr3::RaceQuitToMenu)
   void EndRace();
   void ShowGhost(); // the ghost's entry in the race while there's one
-  int ShowFinish(RaceEntry *e);
+  // An entry's finish shown; its callers pass the entry's index too, which
+  // it reads from the entry instead
+  int ShowFinish(RaceEntry *e, int index);
   void PlacesLayout();
   void ShowPlace(u32 i, int k); // box i on player k's screen
   void HidePlace(u32 i);
@@ -475,7 +481,7 @@ struct CModuleMr3 : CModuleKeep {
   int ReplayPlay();   // and played back: the frame's event, or -1
   void ReplayCheck(); // the bike's position checked against the recording's
   int RaceEntryHitWalls(RaceEntry *b);
-  // The race's draw (its vtable's entry 4, chunk_32): the bikes for each view,
+  // The race's draw (its Draw, chunk_32): the bikes for each view,
   // the cheat's bits, the text, the time left, each view's text
   // (CModuleMr3::PlayerHudLayout, player i's HUD layout, is declared in
   // racehud.h)
@@ -492,7 +498,7 @@ struct CModuleMr3 : CModuleKeep {
   void StoreEntryOrder();
   void RaceEntryFindSection(RaceEntry *b);
   void SetupRaceEnd();
-  // The race's frame (its vtable's entry 5, chunk_33): CModuleMr3::FrameBegin
+  // The race's frame (its Frame, chunk_33): CModuleMr3::FrameBegin
   // (the timer, the replay's controls, the players' flags, the entries
   // counted), the HUD, the race's kind's own step, the bikes, the cameras,
   // CModuleMr3::FrameRecord (the controls recorded and checked).
@@ -580,10 +586,8 @@ struct CModuleMr3 : CModuleKeep {
   void SetObjectLods(Cobjet *c);
   // Player i's HUD layout for the race's mode and state (chunk_32)
   struct HudLayout *PlayerHudLayout(int i);
-  // Entry 3 (chunk_38) and entry 25 (chunk_37) of its vtable, given the race's
-  // arguments
-  int Start(Mr3RaceArgs *c);
-  int SetupRace(Mr3RaceArgs *c);
+  // Started (chunk_38), given the race's arguments (Mr3RaceArgs)
+  int Start(int *args);
   // An entry's controls from its pad (or the replay) into f, and recorded
   // (chunk_38); its physics step; its bike drawn (chunk_40)
   void RaceEntryControls(int *f, RaceEntry *b);
@@ -595,7 +599,7 @@ struct CModuleMr3 : CModuleKeep {
 
 extern "C" {
 
-// The race's module while one of its vtable's entries 3, 4 and 5 runs
+// The race's module while its Start, Draw or Frame runs
 // (chunk_38's CModuleMr3::Start, chunk_32's CModuleMr3::Draw, its draw, and
 // chunk_33's CModuleMr3::Frame, its frame): each sets it to gModuleAdding first
 // and clears it at the end
@@ -651,10 +655,10 @@ void TrackRecordsDraw(int a);
 // read it
 extern s8 gWidescreen;
 
-// The race set up and started (chunks 37-38). Its vtable's entry 2
-// (CModuleMr3::Setup), entry 3 (CModuleMr3::Start, chunk_38, given the race's
+// The race set up and started (chunks 37-38): CModuleMr3::Create,
+// CModuleMr3::Start (chunk_38, given the race's
 // mode, laps and kind: the bikes made, placed and set up, the ghost's and the
-// replay's recorders, then CModuleMr3::RaceInit) and entry 25
+// replay's recorders, then CModuleMr3::RaceInit) and then
 // (CModuleMr3::SetupRace, chunk_37: the mode and laps, the cameras, the
 // buffers). The places' boxes (m_pics) show the first three riders' places as
 // they finish. m_replaying is set while a replay is played (m_replayInput its
@@ -663,7 +667,6 @@ struct CobjetMotoHumain;
 void RaceLoadSounds(void);
 void Mr3DrawCheatBits(void);
 void Mr3StaticInit(void);
-void Mr3Entry15(void); // its vtable's entry 15, empty
 struct Display;
 // An entry's mode's name: "UNUSED", "NOTSTARTED", "RUNNING", "ARRIVED",
 // "ELIMINATED" (0-4)

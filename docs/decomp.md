@@ -526,6 +526,45 @@ the game's own classes (MotoBase, MotoAi):
   keep their small declarations (`gCobjetAnglesSmall`, ...: tried as
   plain arrays, with and without the flag).
 
+The modules (module.h, mr3.h: CModule, CModuleKeep, CModuleGameMenu,
+CModuleMenu, CModuleMr3) are GCC's in full (#1561): CModule's 24 virtual
+functions after its destructor, the subclasses' overrides, and the three
+classes' own (CModuleGameMenu::InitScene, CModuleMr3::SetupRace and
+FreeBikes); their callers (ModuleRunner, the race's files) make plain
+virtual calls. What it took and what stays:
+
+- **Two files cut where the vtables say.** GCC writes a file's vtables
+  together at its end, so the game menu's vtable, its pad handlers' zero
+  table and CModuleKeep's vtable (in that order in the original's data) are
+  two files: gamemenu.cpp ends with CModuleGameMenu's, and CModuleKeep's
+  methods are a file of their own (modulekeep.cpp), whose data is the pad
+  handlers then its vtable, and whose code ends with GCC's destructor (it
+  declares none: the synthesized one, which doesn't store the vtable
+  pointer, is the original's). Likewise the menu's pad handlers and the two
+  bytes after them begin modulemr3.cpp's data, after CModuleMenu's vtable.
+- **modulekeep.cpp takes cc1 `-G1024`** (the sound engine's: maspsx keeps
+  `-G8`). With `-G8` GCC splits the vtable's address in CModuleKeep's
+  constructor and schedules `lw $ra` after its `lui`; the original has the
+  address as one `la` (what the hand-written version got by declaring the
+  table an `int`). Field orders, member initializers, an inline constructor
+  and `-fno-schedule-insns`/`-fno-schedule-insns2` don't give it; `-G1024`
+  does, and the rest of the file is the same with it.
+- **The never-called entries.** CModule's entries 8 to 17 aren't called
+  anywhere in the game, and only two are overridden, so they're named from
+  their bodies: `Ready`, `Allowed`, `Accepted`, `Valid`, `Enabled` (1 in
+  every class), `IsGameMenu` (0, 1 in CModuleGameMenu: the only kind that
+  answers it), `Busy` (0 in every class), `Ignore`, `Skip`, `Pass` (empty;
+  CModuleMr3's `Ignore` is empty too, in raceframe.cpp between
+  `CModuleMr3::Message` and `CModuleMr3::DrawCrouch`, which says nothing of
+  its use). The names are honest about what's known, nothing more.
+- **Create and Start take `int *args`**, the message's argument (its first
+  word the display; Mr3RaceArgs for the race), as ModuleRunner passes it to
+  every kind; CModuleMr3::Start reads it as its Mr3RaceArgs.
+- **Still hand tables:** `_vt.12CobjetEnvMap` and CobjetVFonts' copy, which
+  follow CModuleMenu's vtable: defined at modulemr3.cpp's start until
+  CobjetEnvMap is a class and CobjetVFonts is out of cobjettext.h's
+  `#pragma interface` (GCC then writes both copies in modulemenu.cpp).
+
 A class whose vtable is still a `VtEntry` table (a table of its own in its
 file, or kept by a `#pragma interface` in its header) is one not converted
 yet, or one listed under "What stays" with its reason: the order GCC writes
@@ -689,11 +728,6 @@ header (the older chunks still have many, each with its comment):
 | `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionDelete`, `CobjetLightMotionDelete` | `Cobjet`'s constructor and destructor by their symbols (`__6Cobjet`, `_._6Cobjet`), for the plain constructors the class table's texts and HUD objects had inlined (each file making one has its own copy of their vtable and destructor); CobjetCameraMotion's and CobjetLightMotion's destructors, plain functions under their mangled names (`_._18CobjetCameraMotion`, `_._17CobjetLightMotion`) as they don't store their vtables, which GCC's would |
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFace::Height` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
-| gamemenu.cpp | `CModuleDtor24` | `CModule`'s destructor by its symbol, for `CModuleKeepDelete`, the out-of-line copy of `CModuleKeep`'s inline destructor its vtable names |
-| scene_module.cpp, gamemenu.cpp, modulemenu.cpp, modulemr3.cpp | `CModuleDeleteVt`, `CModuleKeepStartVt`, ... | the modules' vtables' entries, their methods by their symbols |
-| chunk_24 | `CModuleKeepStartI` | module.h's `CModuleKeepStart` (CModuleKeep's entry 3) declared returning `int`: with `void`, `CModuleGameMenuStart`'s first loads take other registers |
-| chunk_24 | `gCModuleKeepVtableS` | `gCModuleKeepVtable` declared small (an `int`): its address is one `la` where `CModuleKeepInit` stores it |
-| chunk_34 | `Mr3ShowFinish34` | mr3.h's `Mr3ShowFinish` declared with a third argument, the entry's index, which chunk_34's calls pass in `$a2` |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | uilist.cpp | `gFaceTexturesTab` | the faces' texture table, defined under a second name: `BackdropFace::SetTexturePage` reads it through `extern int gFaceTextures;` (small, one `la`). As the array's own name (read as `gFaceTextures[v]`, by bytes, through a pointer; defined before or after the method; declared `[]` or `[14]`) `v` takes `$a0` and the table's `lui` comes first |
 | menupages.cpp, cardpages.cpp, scenesound.cpp | `gCheatSeqs_def`, `gCardTaskName_def`, `gDefaultLanguage_def`, `gSfxVolumes_def` | tables defined under a second name, read by the file (or bikesound.cpp) through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files) |

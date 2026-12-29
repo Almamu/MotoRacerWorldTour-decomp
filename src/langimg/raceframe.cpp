@@ -506,7 +506,8 @@ int CModuleMr3::Message(char *a, int b, u32 i, int k, int c, int d) {
   return r;
 }
 
-void Mr3Entry15(void) {}
+// Empty (CModule's is too; never called in the game)
+void CModuleMr3::Ignore() {}
 
 // The speed with its lap bonus in a block-local sum, so the product of the
 // multiply by 0xB33 shares its register

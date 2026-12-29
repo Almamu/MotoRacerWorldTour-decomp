@@ -16,14 +16,13 @@
 #include "langimg/timer.h"
 #include "stdarg.h"
 
-/* The game menu's module: CModuleGameMenu, its entries' texts, the results
- * pages, and CModuleKeep, its base. One file of the original
- * (docs/data_map.md): its strings in one run, shared between the three parts,
- * then the vtables. These were chunk_23's tail (from GameMenuOptionKey),
+/* The game menu's module: CModuleGameMenu, its entries' texts and the results
+ * pages. One file of the original (docs/data_map.md): its strings in one run,
+ * then its vtable. These were chunk_23's tail (from GameMenuOptionKey),
  * chunk_24 and chunk_25 (docs/matching/issue-24-langimg-chunk23.md,
  * issue-25-langimg-chunk24.md, issue-26-langimg-chunk25.md); the three
- * declared the entry functions with their own structs (NamedEntry, Entry24,
- * Entry25; Holder for ScenePage), one struct now. */
+ * declared the entry functions with their own structs, one struct now.
+ * CModuleKeep's methods are the next file's (modulekeep.cpp). */
 
 extern "C" {
 // The file's short strings (8 bytes or less) declared unsized before their
@@ -41,8 +40,8 @@ extern char gGameMenuTextBuf[]; // a text buffer of 64
 extern char gGameMenuTextBuf_la __asm__("gGameMenuTextBuf");
 extern char gGameMenuTextBufLast; // its last byte
 extern int D_800CABB8;
-extern int
-    gGameMenuPadHandlers[]; // unsized, so its address is split as the original
+extern int gGameMenuPadHandlers[]; // unsized, so its address is split as the
+                                   // original (modulekeep.cpp)
 // two strings copied as words (memcpy), so word-aligned
 extern char gGameMenuBtnameItem[] __attribute__((aligned(4)));
 extern char gGameMenuBtimeItem[] __attribute__((aligned(4)));
@@ -174,11 +173,10 @@ void CModuleGameMenu::HideEntry(ScenePage *h, const char *name) {
   ((MenuEntry *)h->m_objects->Find(name, strlen(name)))->m_04f.m_flags &= ~2;
 }
 
-// The subclass's constructor (its vtable gCModuleGameMenuVtable). m_168's store
+// The subclass's constructor. m_168's store
 // is written after the others: the scheduler puts it back with the -1s, and the
 // -1 then takes $a1 as the original's.
 CModuleGameMenu::CModuleGameMenu() {
-  m_vtable = gCModuleGameMenuVtable;
   m_keys.Init();
   m_life = -1;
   m_display = -1;
@@ -200,8 +198,7 @@ CModuleGameMenu::CModuleGameMenu() {
   SetName("CModuleGameMenu");
 }
 
-/* A subclass's destructor (its vtable gCModuleGameMenuVtable). */
-CModuleGameMenu::~CModuleGameMenu() { m_vtable = gCModuleGameMenuVtable; }
+CModuleGameMenu::~CModuleGameMenu() {}
 
 void CModuleGameMenu::SetupScene() {
   m_scene->m_images[0] = 0;
@@ -223,20 +220,20 @@ void CModuleGameMenu::SetupScene() {
   m_scene->m_buttonY = 0xDF;
 }
 
-int CModuleGameMenu::Create() {
-  CModuleKeep::Create();
+int CModuleGameMenu::Create(int *args) {
+  CModuleKeep::Create(args);
   m_camera = new Camera;
   return 1;
 }
 
-/* The stage set up: virtual call 25, its numbers and sounds, its two
+/* The stage set up: InitScene, its numbers and sounds, its two
  * tables (21 and 9 entries). */
-int CModuleGameMenu::Start(int a) {
+int CModuleGameMenu::Start(int *args) {
   u8 *p = m_scene->m_varBuf;
   int r;
 
-  CModuleKeep::Start(a);
-  r = VirtualInitScene(a);
+  CModuleKeep::Start(args);
+  r = InitScene(args);
   LoadFonts();
   CModuleGameMenu::SetupScene();
   m_mr3 = 0;
@@ -278,8 +275,8 @@ int CModuleGameMenu::Start(int a) {
   return r;
 }
 
-int CModuleGameMenu::InitScene(int *a) {
-  gDisplayTable.GetDisplay(*a);
+int CModuleGameMenu::InitScene(int *args) {
+  gDisplayTable.GetDisplay(*args);
   m_scene->m_screen = 9;
   OptionBindingsInit();
   m_settings = gGameSettingsSmall;
@@ -315,7 +312,7 @@ void CModuleGameMenu::LoadFonts() {
 }
 
 int CModuleGameMenu::DisplayOn() {
-  int r = VirtualAttach(1);
+  int r = Attach(1);
   Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p) {
@@ -325,7 +322,7 @@ int CModuleGameMenu::DisplayOn() {
 }
 
 int CModuleGameMenu::DisplayOff() {
-  int v = VirtualDetach();
+  int v = Detach();
   int r = 0;
 
   if (v) {
@@ -448,7 +445,7 @@ int CModuleGameMenu::Frame() {
     }
     l = &m_keys;
     if ((u32)(m_shown - 2) < 2) {
-      VirtualSetVisible(1);
+      SetVisible(1);
     }
     l->FindCurrent();
     if (m_keys.m_found != -1) {
@@ -592,13 +589,13 @@ int CModuleGameMenu::Frame() {
         if (on) {
           SfxRestartRace();
         }
-        m_mr3->VirtualSetActive(1);
+        m_mr3->SetActive(1);
         Reset23(m_scene);
-        VirtualSetActive(0);
-        VirtualSetVisible(0);
+        SetActive(0);
+        SetVisible(0);
         if (one) {
-          m_mr3->VirtualTakeInput(1);
-          VirtualTakeInput(0);
+          m_mr3->TakeInput(1);
+          TakeInput(0);
         }
         m_drawScene = 0;
       }
@@ -659,9 +656,9 @@ extern "C" {
 extern Seat gGameSeats[];
 }
 
-int CModuleGameMenuAttach(void) { return 1; }
+int CModuleGameMenu::Attach(int f) { return 1; }
 
-int CModuleGameMenuDetach(void) { return 1; }
+int CModuleGameMenu::Detach() { return 1; }
 
 char gGameMenuScoreTop5Name[] = "Score_Top5";
 char gGameMenuNbItem[] = "f_nb (1)";
@@ -683,7 +680,6 @@ void CModuleGameMenu::ShowResults(Race *r) {
   char buf[16];
   int mn, sec, cs;
   Scene *s;
-  VtEntry *v;
   RecordTable *res;
   int f;
 
@@ -701,10 +697,8 @@ void CModuleGameMenu::ShowResults(Race *r) {
     f &= ~4;
     f &= ~8;
     s->m_flags = f;
-    v = &m_vtable[24];
-    ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 1);
-    v = &m_vtable[22];
-    ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 1);
+    TakeInput(1);
+    SetActive(1);
     res = r->m_record;
     if (res) {
       ScenePage *d = m_scene->FindPage(gGameMenuScoreTop5Name);
@@ -1129,7 +1123,6 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   ScenePage *d;
   MenuEntry *a, *b;
   Scene *s;
-  VtEntry *v;
   int f;
 
   m_scene->ClearHistory();
@@ -1194,12 +1187,9 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   s->m_flags = f;
   SfxStopRace();
   gRumbleOn = 0;
-  v = &m_vtable[24];
-  ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 1);
-  v = &m_vtable[22];
-  ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 1);
-  v = &m_vtable[23];
-  ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 1);
+  TakeInput(1);
+  SetActive(1);
+  SetVisible(1);
 }
 
 void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
@@ -1213,7 +1203,6 @@ void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
 void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
                                   int g) {
   Scene *s;
-  VtEntry *v;
   int f, b;
   int on;
 
@@ -1241,15 +1230,13 @@ void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
   f &= ~4;
   f &= ~8;
   s->m_flags = f;
-  v = &m_vtable[24];
-  ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
-  v = &m_vtable[22];
+  TakeInput(0);
   // The second call's 1 in a variable: with the literal, GCC sets the flag
   // below to 1 and then -1 over it; the original has two arms. The fifth
   // argument stored first, then x, as the original loads it before storing x
   // (the permuter's find).
   on = 1;
-  ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, on);
+  SetActive(on);
   m_captionArg = e;
   m_captionTime = x;
   m_captionFill = y ? -1 : 1;
@@ -1261,27 +1248,6 @@ void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
 // (CModuleGameMenu::FillResultPages)
 int GameMenuCompareTotals(const void *a, const void *b) {
   return (*(int *)a & ~7) - (*(int *)b & ~7);
-}
-
-/* Was chunk_25: a list of six entries, a class keeping five globals
- * (CModuleKeep), an array of eight items
- * (docs/matching/issue-26-langimg-chunk25.md) */
-
-// The five globals set from the object's copies
-static inline void RestoreKeptGlobals(CModuleKeep *k) {
-  gCobjetAnims = k->m_anims;
-  gFarScaledObjects = k->m_objects;
-  gModels = k->m_models;
-  D_800CBE90 = k->m_7C;
-  D_800CBE94 = k->m_80;
-}
-
-static inline void ClearKeptGlobals(void) {
-  gCobjetAnims = 0;
-  gFarScaledObjects = 0;
-  gModels = 0;
-  D_800CBE90 = 0;
-  D_800CBE94 = 0;
 }
 
 // A bike's name, with its number for some. The name and number read into locals
@@ -1932,138 +1898,16 @@ found:
   return e - 1;
 }
 
-// CModule's entry 13 (CModule::Entry13, 0), 1 for the game menu
-int CModuleGameMenuEntry13(void) { return 1; }
-
-CModuleKeep::CModuleKeep() {
-  m_vtable = (VtEntry *)&gCModuleKeepVtableS;
-  m_anims = 0;
-  m_objects = 0;
-  m_models = 0;
-  m_7C = 0;
-  m_80 = 0;
-}
-
-int CModuleKeep::Start(int a) {
-  ClearKeptGlobals();
-  CobjetAnglesClear();
-  return CModule::Start(a);
-}
-
-void CModuleKeep::Create() {
-  ClearKeptGlobals();
-  CModule::Create();
-}
-
-int CModuleKeep::Draw() {
-  RestoreKeptGlobals(this);
-  return 1;
-}
-
-int CModuleKeep::Frame() {
-  RestoreKeptGlobals(this);
-  if ((m_00b >> 7) && m_objects) {
-    ((CobjetList *)m_objects)->FindTops();
-  }
-  m_frames++;
-  return 1;
-}
-
-void CModuleKeep::Stop() { RestoreKeptGlobals(this); }
-
-void CModuleKeep::Destroy() {
-  RestoreKeptGlobals(this);
-  CModule::Destroy();
-}
-
-int CModuleKeep::Detach() { return 1; }
-
-int CModuleKeep::SetLayoutV(int force, int mode, va_list ap) {
-  return (gDisplayTable.GetDisplay(m_display))->SetLayout(force, mode, ap);
-}
-
-int CModuleKeep::SetLayout(int force, int mode, ...) {
-  va_list ap;
-
-  va_start(ap, mode);
-  return SetLayoutV(force, mode, ap);
-}
-
-// CModuleKeep's destructor out of line, for its vtable: the inline empty
-// ~CModuleKeep() isn't emitted (module.h), so it's written plain, CModule's
-// called by its symbol
-void CModuleDtor(CModule *o, int flags) asm("_._7CModule");
-void CModuleKeepDelete(CModuleKeep *k, int flags) { CModuleDtor(k, flags); }
+// 0 in CModule, never called
+int CModuleGameMenu::IsGameMenu() { return 1; }
 
 // An empty string after the others, which nothing reads (splat joins it to
 // gGameMenuOvalItemFormat)
 char gGameMenuEmptyText[] = "";
 
-/* The end of the file's data: the vtables (GCC 2 writes them after the file's
-   other data), with a zero table between them
-   (CModuleGameMenu::CModuleGameMenu's m_60). */
-
-// The entries: the methods' addresses; the destructor by its symbol, as C++
-// can't take a destructor's address
-void CModuleGameMenuDeleteVt() asm("_._15CModuleGameMenu");
-// clang-format off
-VtEntry gCModuleGameMenuVtable[26] = {
-    VT_NONE,
-    VT_FUNC(CModuleGameMenuDeleteVt),
-    VT_FUNC(&CModuleGameMenu::Create),
-    VT_FUNC(&CModuleGameMenu::Start),
-    VT_FUNC(&CModuleGameMenu::Draw),
-    VT_FUNC(&CModuleGameMenu::Frame),
-    VT_FUNC(&CModuleGameMenu::Stop),
-    VT_FUNC(&CModuleGameMenu::Destroy),
-    VT_FUNC(&CModule::Entry8),
-    VT_FUNC(&CModule::Entry9),
-    VT_FUNC(&CModule::Entry10),
-    VT_FUNC(&CModule::Entry11),
-    VT_FUNC(&CModule::Entry12),
-    VT_FUNC(CModuleGameMenuEntry13),
-    VT_FUNC(&CModule::Entry14),
-    VT_FUNC(&CModule::Entry15),
-    VT_FUNC(&CModule::Entry16),
-    VT_FUNC(&CModule::Entry17),
-    VT_FUNC(&CModuleGameMenu::DisplayOn),
-    VT_FUNC(&CModuleGameMenu::DisplayOff),
-    VT_FUNC(CModuleGameMenuAttach),
-    VT_FUNC(CModuleGameMenuDetach),
-    VT_FUNC(&CModule::SetActive),
-    VT_FUNC(&CModule::SetVisible),
-    VT_FUNC(&CModule::TakeInput),
-    VT_FUNC(&CModuleGameMenu::InitScene),
-};
-int gGameMenuPadHandlers[76] = {0};
-VtEntry gCModuleKeepVtable[25] = {
-    VT_NONE,
-    VT_FUNC(CModuleKeepDelete),
-    VT_FUNC(&CModuleKeep::Create),
-    VT_FUNC(&CModuleKeep::Start),
-    VT_FUNC(&CModuleKeep::Draw),
-    VT_FUNC(&CModuleKeep::Frame),
-    VT_FUNC(&CModuleKeep::Stop),
-    VT_FUNC(&CModuleKeep::Destroy),
-    VT_FUNC(&CModule::Entry8),
-    VT_FUNC(&CModule::Entry9),
-    VT_FUNC(&CModule::Entry10),
-    VT_FUNC(&CModule::Entry11),
-    VT_FUNC(&CModule::Entry12),
-    VT_FUNC(&CModule::Entry13),
-    VT_FUNC(&CModule::Entry14),
-    VT_FUNC(&CModule::Entry15),
-    VT_FUNC(&CModule::Entry16),
-    VT_FUNC(&CModule::Entry17),
-    VT_FUNC(&CModule::DisplayOn),
-    VT_FUNC(&CModule::DisplayOff),
-    VT_FUNC(&CModule::Attach),
-    VT_FUNC(&CModuleKeep::Detach),
-    VT_FUNC(&CModule::SetActive),
-    VT_FUNC(&CModule::SetVisible),
-    VT_FUNC(&CModule::TakeInput),
-};
-// clang-format on
+/* GCC writes CModuleGameMenu's vtable here, at the end of the file's data
+   (the original's file ends here: CModuleKeep's file follows, modulekeep.cpp).
+ */
 
 /* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
  * ".bss"), in this order, under names of their own so the order is theirs:

@@ -1322,9 +1322,9 @@ void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
 
   if (gGameDemo && p->cur) {
     o->EndRace();
-    o->VirtualTakeInput(0);
-    o->VirtualSetVisible(0);
-    o->VirtualSetActive(0);
+    o->TakeInput(0);
+    o->SetVisible(0);
+    o->SetActive(0);
   }
   e = &o->m_controls[*i];
   if (!o->m_replaying) {
@@ -1635,8 +1635,8 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
           if (f) {
             int j;
 
-            o->VirtualSetActive(0);
-            o->VirtualTakeInput(0);
+            o->SetActive(0);
+            o->TakeInput(0);
             for (j = 0; j < 2; j++) {
               ((BikeControls *)&o->m_controls[j])->Clear();
             }

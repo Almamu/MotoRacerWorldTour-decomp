@@ -40,12 +40,12 @@ extern char gCModuleMr3Name[];
 extern int gMr3PadHandlers;
 }
 
-/* The constructor: chunk_23's, the vtable, its members', then its fields. */
+/* The constructor: chunk_23's, the vtable pointer, its members', then its
+ * fields. */
 CModuleMr3::CModuleMr3() {
   int i;
   int k;
 
-  m_vtable = gCModuleMr3Vtable;
   m_rumble.Init();
   {
     Mr3Pair *p = m_gaps;
@@ -170,9 +170,7 @@ void CModuleMr3::EndRace() {
 }
 
 /* The destructor: its members' destructors, last first, then chunk_23's. */
-/* The destructor: its members' destructors, last first, then chunk_23's. */
 CModuleMr3::~CModuleMr3() {
-  m_vtable = gCModuleMr3Vtable;
   if (m_controls) {
     __builtin_vec_delete(m_controls);
     m_controls = 0;
@@ -188,7 +186,7 @@ CModuleMr3::~CModuleMr3() {
  * others'. */
 int CModuleMr3::DisplayOn() {
   Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = VirtualAttach(1);
+  int r = Attach(1);
 
   if (r) {
     int n = 1;
@@ -224,7 +222,7 @@ int CModuleMr3::DisplayOn() {
 }
 
 int CModuleMr3::DisplayOff() {
-  int v = VirtualDetach();
+  int v = Detach();
   int r = 0;
 
   if (v) {
@@ -368,15 +366,32 @@ int CModuleMr3::Attach(int f) {
     RaceFontsInit();
   }
   if (!r) {
-    VirtualDetach();
+    Detach();
   }
   return r;
 }
 
-/* Three words between CModuleMenu's data and this file's colours (0x800C5E0C):
- * a word the old chunk_28 reads, the skid marks and the race module (gRace,
- * mr3.h), which most of the game reads. This file's: its first data, before the
- * colours. */
+/* The file's first data (0x800C5CD8), before the colours. The menu's pad
+ * handlers (CModuleMenu::CModuleMenu's m_padHandlers) and two bytes: GCC writes
+ * CModuleMenu's file's vtables at the end of its data, and these follow them,
+ * so they're this file's (as the game menu's pad handlers begin
+ * modulekeep.cpp's data). The second byte, when set, makes the player's bike
+ * crash on the next race frame (racestep.cpp clears it); nothing sets either.
+ * Then a word the old chunk_28 reads, the skid marks and the race module
+ * (gRace, mr3.h), which most of the game reads. */
+extern "C" {
+// CobjetEnvMap's vtable and CobjetVFonts' copy, which end CModuleMenu's file
+// after its vtable: hand tables until both classes are GCC's (modulemenu.cpp,
+// whose functions they name); here, as GCC writes CModuleMenu's vtable at the
+// end of that file's data
+void CobjetEnvMapDelete(Cobjet *o, int f);
+void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f);
+VtEntry gCobjetEnvMapVtable[2] = {VT_NONE, VT_FUNC(CobjetEnvMapDelete)};
+VtEntry gCobjetVFontsVtableCopy[2] = {VT_NONE, VT_FUNC(CobjetVFontsDeleteCopy)};
+int gMenuPadHandlers[76] = {0};
+s8 D_800C5E08 = 0;
+s8 D_800C5E09 = 0;
+}
 int D_800C5E0C = 0;
 SkidMarks *gSkidMarks = 0;
 CModuleMr3 *gRace = 0;
@@ -395,7 +410,7 @@ extern char *gTrackShortNames; // names, by number
 extern char *gBikeSuffix;
 extern char gVrmFileFormat[];
 
-void CModuleMr3::Detach() {
+int CModuleMr3::Detach() {
   int i;
 
   (gDisplayTable.GetDisplay(m_display))->SetVSyncHook(0, 0);
@@ -408,7 +423,7 @@ void CModuleMr3::Detach() {
       m_feeds[i] = 0;
     }
   }
-  CModuleKeep::Detach();
+  return CModuleKeep::Detach();
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
@@ -430,9 +445,7 @@ void CModuleMr3::Stop() {
     delete[] (u8 *)m_world->m_visC;
     m_world->m_visC = 0;
   }
-  // Entry 26 (CModuleMr3::FreeBikes), called as void: as int, its function and
-  // table swap registers
-  ((void (*)(void *))m_vtable[26].m_func)((u8 *)this + m_vtable[26].m_delta);
+  FreeBikes();
   CModuleKeep::Stop();
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
@@ -516,49 +529,13 @@ void CModuleMr3StaticInit(void) {
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in
  * .rodata: no -fwritable-strings): a header's colours, the start of the file,
  * a word and the pointer to it read with $gp, the module's name and its
- * level's file, CModuleMr3's vtable (its entries chunk_28's to chunk_38's;
- * GCC wrote it here, before the rest of the file's data), the scene's
- * files, the class table's names, the screens' layouts and two strings. */
+ * level's file; GCC writes CModuleMr3's vtable after them, the end of the
+ * file's data. */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int gBikeSuffixNone = 0;
 char *gBikeSuffix = (char *)&gBikeSuffixNone;
 char gCModuleMr3Name[] = "CModuleMr3";
 char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
-// The entries: the methods' addresses; the destructor by its symbol, as C++
-// can't take a destructor's address
-extern "C" {
-void CModuleMr3DeleteVt() __asm__("_._10CModuleMr3");
-}
-
-VtEntry gCModuleMr3Vtable[27] = {
-    VT_NONE,
-    VT_FUNC(CModuleMr3DeleteVt),
-    VT_FUNC(&CModuleMr3::Setup),
-    VT_FUNC(&CModuleMr3::Start),
-    VT_FUNC(&CModuleMr3::Draw),
-    VT_FUNC(&CModuleMr3::Frame),
-    VT_FUNC(&CModuleMr3::Stop),
-    VT_FUNC(&CModuleMr3::Destroy),
-    VT_FUNC(&CModule::Entry8),
-    VT_FUNC(&CModule::Entry9),
-    VT_FUNC(&CModule::Entry10),
-    VT_FUNC(&CModule::Entry11),
-    VT_FUNC(&CModule::Entry12),
-    VT_FUNC(&CModule::Entry13),
-    VT_FUNC(&CModule::Entry14),
-    VT_FUNC(Mr3Entry15),
-    VT_FUNC(&CModule::Entry16),
-    VT_FUNC(&CModule::Entry17),
-    VT_FUNC(&CModuleMr3::DisplayOn),
-    VT_FUNC(&CModuleMr3::DisplayOff),
-    VT_FUNC(&CModuleMr3::Attach),
-    VT_FUNC(&CModuleMr3::Detach),
-    VT_FUNC(&CModule::SetActive),
-    VT_FUNC(&CModule::SetVisible),
-    VT_FUNC(&CModule::TakeInput),
-    VT_FUNC(&CModuleMr3::SetupRace),
-    VT_FUNC(&CModuleMr3::FreeBikes),
-};
 
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
  * ".bss"), after CModuleMr3StaticInit, the file's static initializer: the two
