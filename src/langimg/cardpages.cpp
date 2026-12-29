@@ -34,7 +34,6 @@ extern "C" {
 
 extern char gCardLoadFileName[];
 extern int gCardStartupDone;
-extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
 extern char gMotosPagePrefix[];
 extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
     gMceCreateMessage[], gMceCloseMessage[], gMceFailureMessage[];
@@ -862,13 +861,13 @@ void CardTask::SaveUpdate() {
 /* The rest of the file's .data (0x800C9BF8): the card pages' words (chunk_27
  * reads them too) with the card file's name and the bikes' page prefix, and
  * the card task's messages, all declared above. */
-int gLoadPage = 0;
+void *gLoadPage = 0;
 char gCardLoadFileName[] = "MRWT";
 int gCardStartupDone = 0;
-int gMotosPage = 0;
-int gMotos2Page = 0;
+void *gMotosPage = 0;
+void *gMotos2Page = 0;
 char gMotosPagePrefix[] = "MOTOS";
-int gSavePage = 0;
+void *gSavePage = 0;
 char gMceSaveErrorMessage[] = "MCE_SAVEERROR\n";
 char gMceFormatErrMessage[] = "MCE_FORMATERR\n";
 char gMceOpenMessage[] = "MCE_OPEN\n";
@@ -905,13 +904,9 @@ extern char *gDbFileName;
 extern char gDbFileNameFormat[];
 extern u8 gDefaultLanguage;
 char *DbFileName(void);
-extern int gGameSoundSmall asm(
-    "gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
-extern int gGameSettingsSmall asm(
-    "gGameSettings"); // gGameState's m_settings, declared small (one la)
-extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
-    gDemoReplays, gDbTexts;
-extern int *gTrackTypes_ asm("gTrackTypes"); // also read here as a pointer
+extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
+    gDbTexts;
+extern int *gTrackTypes; // each track's type (the data file's root 4)
 extern int D_800C8DC0, gCardPagesDisplay;
 int GameSetup(void);
 int DbLoad(void);
@@ -1309,7 +1304,7 @@ int GameSetup(void) {
       int i;
 
       for (i = 0; i < 0x12; i++) {
-        gTrackTypes_[i] = gTrackList->m_tracks[i].m_class;
+        gTrackTypes[i] = gTrackList->m_tracks[i].m_class;
       }
     }
     int t = gDisplayTable.Find(gDisplayTable.Get(0));
@@ -1426,8 +1421,6 @@ extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 extern int gCardPagesDisplay;
 extern char *gDbFileName;
 char *DbFileName(void);
-extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
-    gDemoReplays, gDbTexts;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
@@ -1565,15 +1558,16 @@ char gWorldSelWorldName[] = "SelWorld";
 char gWorldSelWorld2Name[] = "SelWorld2";
 int D_800C9D34[2] = {-1, 0};
 
-u8 D_800C9D3C_def[4] __asm__("D_800C9D3C") = {0, 0, 0, 0};
-__asm__(".globl D_800C9D3D");
-SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
+s8 D_800C9D3C = 0;
+s8 D_800C9D3D = 0;
+// Defined under another name: DbFileName reads its first byte through a u8
+// declaration (small to GCC, one la); one of the array splits the address
 int gDefaultLanguage_def[8] __asm__("gDefaultLanguage") = {0, -1, 0, -1,
                                                            0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
-// mr3.h's gWidescreen (its first byte, read as an s8)
-u8 gWidescreen_def[12] __asm__("gWidescreen") = {0, 0, 0, 0, 0x30, 0x75,
-                                                 0, 0, 0, 0, 0,    0};
+s8 gWidescreen = 0;
+int D_800C9D78 = 30000; // no code names these two
+int D_800C9D7C = 0;
 char gGameModeFreeStyleName[] = "FreeStyle";
 char gGameModeTrafficName[] = "Traffic";
 char gGameModeTrialName[] = "Trial";
@@ -1624,9 +1618,9 @@ char *gTrackShortNames[18] = {
 GameRecords *gDefaultRecords = 0;
 int gTeams = 0;
 int gTeamNames = 0;
-Championship *gChampionships_def[1] __asm__("gChampionships") = {0};
+Championship *gChampionships[1] = {0};
 int gSeriesTable = 0;
-int gTrackTypes = 0;
+int *gTrackTypes = 0;
 int gPlacePoints = 0;
 int gDemoReplays = 0;
 int gDbTexts = 0;

@@ -243,6 +243,8 @@ struct CardTask {
 
 extern "C" {
 
+// The pages the menus' scripts name (gMenuData), their types unknown
+extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern SceneBindings
     *gMenuBindings; // the main menus' (made by MenuBindingsInit)
 extern SceneBindings

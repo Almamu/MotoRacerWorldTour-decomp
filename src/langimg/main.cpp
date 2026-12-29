@@ -445,8 +445,6 @@ extern "C" {
 extern char gMenuIntFormat[];
 }
 
-#define XY68(x, y) (((x) & 0xFFFF) | ((y) << 16))
-
 // Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
 // line's tag). The step `r = p; p = r + 2;` is the original's copy and step
@@ -517,8 +515,8 @@ extern "C" void MenuCurveDraw(Scene *m) {
         }
       }
       for (j = lx; j < x; j++) {
-        u32 a = XY68(j, buf[j - lx]);
-        u32 b = XY68(j + 1, buf[j - lx + 1]);
+        u32 a = XY(j, buf[j - lx]);
+        u32 b = XY(j + 1, buf[j - lx + 1]);
         u32 *e = (u32 *)gPacketNext;
 
         e[0] = 0x03000000;
@@ -536,9 +534,9 @@ extern "C" void MenuCurveDraw(Scene *m) {
   r[0] = 0x05000000;
   r[5] = 0x55555555;
   r[1] = 0x4800FF00;
-  r[2] = XY68(x0, y1);
-  r[3] = XY68(x0, y0);
-  r[4] = XY68(x1, y0);
+  r[2] = XY(x0, y1);
+  r[3] = XY(x0, y0);
+  r[4] = XY(x1, y0);
   ADD_PRIM_E(gOt + 1, gPacketNext);
   gPacketNext += 0x18;
   for (i = y0; y1 < i; i -= h / 5) {
@@ -548,8 +546,8 @@ extern "C" void MenuCurveDraw(Scene *m) {
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
     q[1] = 0x4200FF00;
-    q[2] = XY68(x0 - 2, i);
-    q[3] = XY68(x1, i);
+    q[2] = XY(x0 - 2, i);
+    q[3] = XY(x1, i);
     ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
@@ -571,8 +569,8 @@ extern "C" void MenuCurveDraw(Scene *m) {
       *t = 0x03000000;
     }
     p[1] = 0x4000FF00;
-    p[2] = XY68(x0 - 2, i);
-    p[3] = XY68(x0 + 2, i);
+    p[2] = XY(x0 - 2, i);
+    p[3] = XY(x0 + 2, i);
     ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }
@@ -583,8 +581,8 @@ extern "C" void MenuCurveDraw(Scene *m) {
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
     q[1] = 0x4200FF00;
-    q[2] = XY68(i, y0 - 2);
-    q[3] = XY68(i, y1);
+    q[2] = XY(i, y0 - 2);
+    q[3] = XY(i, y1);
     ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
@@ -606,8 +604,8 @@ extern "C" void MenuCurveDraw(Scene *m) {
       *t = 0x03000000;
     }
     p[1] = 0x4000FF00;
-    p[2] = XY68(i, y0 - 2);
-    p[3] = XY68(i, y0 + 2);
+    p[2] = XY(i, y0 - 2);
+    p[3] = XY(i, y0 + 2);
     ADD_PRIM(gOt + 1, gPacketNext);
     gPacketNext += 0x10;
   }

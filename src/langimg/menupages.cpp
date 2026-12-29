@@ -814,7 +814,6 @@ extern int gMenuDataRefs;
 extern SceneNamed gMenuData[15];
 int gMenuDataRefs;
 SceneNamed gMenuData[15];
-extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
 void MenuDataStaticInit(void);
 }
 
@@ -1021,27 +1020,12 @@ SceneNamed gMenuCallbacks[] = {
 };
 
 // The option page's one-entry tables are 8 bytes, small data to GCC once
-// defined, which moved OptionBindingsInit's address loads: it reads them
-// through the unsized declarations below, as the original.
+// defined, which moves OptionBindingsInit's address loads: it reads them
+// through these unsized declarations, the tables defined after it.
 extern SceneHook gOptionHooks[];
 extern SceneNamed gOptionCallbacks[], gOptionData[];
+extern SceneAction gOptionActions[];
 
-SceneHook gOptionHooks_def[] asm("gOptionHooks") = {
-    {"OPTIONCLOSE", MenuOptionClose},
-};
-
-SceneAction gOptionActions[] = {
-    {gMenuActionSndCbName, MenuActionSndCb},
-    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
-};
-
-SceneNamed gOptionCallbacks_def[] asm("gOptionCallbacks") = {
-    {"OPTIONHANDLE", (void *)MenuOptionHandle},
-};
-
-SceneNamed gOptionData_def[] asm("gOptionData") = {
-    {"", 0},
-};
 // clang-format on
 
 void MenuBindingsInit(void) {
@@ -1072,6 +1056,26 @@ void OptionBindingsInit(void) {
   gOptionBindings = t;
 }
 
+// The option page's tables, defined after their user (above)
+// clang-format off
+SceneHook gOptionHooks[] = {
+    {"OPTIONCLOSE", MenuOptionClose},
+};
+
+SceneAction gOptionActions[] = {
+    {gMenuActionSndCbName, MenuActionSndCb},
+    {gMenuActionSndMasterCbName, MenuActionSndMasterCb},
+};
+
+SceneNamed gOptionCallbacks[] = {
+    {"OPTIONHANDLE", (void *)MenuOptionHandle},
+};
+
+SceneNamed gOptionData[] = {
+    {"", 0},
+};
+// clang-format on
+
 void MenuBindingsFree(void) {
   if (gMenuBindings) {
     __builtin_delete(gMenuBindings);
@@ -1086,14 +1090,8 @@ void OptionBindingsFree(void) {
   }
 }
 
-/* The settings' names and values, made by their first user. */
-// One entry: cleared, set, copied in
-#define ENTRY70(i, name, v)                                                    \
-  memset(&e, 0, sizeof(e));                                                    \
-  e.m_name = name;                                                             \
-  e.m_value = (void *)v;                                                       \
-  d[i] = e
-
+/* The settings' names and values, made by their first user: each entry
+ * cleared, set and copied in. */
 // The table through a pointer taken inside the if: with gMenuData[i] the
 // address's low half came before the second memset and took its delay slot
 void MenuDataStaticInit(void) {
@@ -1102,20 +1100,65 @@ void MenuDataStaticInit(void) {
   if (++gMenuDataRefs == 1) {
     SceneNamed *d = gMenuData;
 
-    ENTRY70(0, "MOTOS", gMotosPage);
-    ENTRY70(1, "MOTOS2", gMotos2Page);
-    ENTRY70(2, "WORLD", gWorldPage);
-    ENTRY70(3, "LOAD", gLoadPage);
-    ENTRY70(4, "SAVE", gSavePage);
-    ENTRY70(5, "CONFIGURATION", gConfigPage);
-    ENTRY70(6, "BDVITESSE", gStandPage);
-    ENTRY70(7, "CURVE", gStandPage);
-    ENTRY70(8, "STAND", gStandPage);
-    ENTRY70(9, "LECTURE", gLoadPage);
-    ENTRY70(10, "SRCHAMP", gWorldPage);
-    ENTRY70(11, "SRSINGLE", gWorldPage);
-    ENTRY70(12, "DRAGSTER", gWorldPage);
-    ENTRY70(13, "TRIAL", gWorldPage);
-    ENTRY70(14, "TRAFFIC", gWorldPage);
+    memset(&e, 0, sizeof(e));
+    e.m_name = "MOTOS";
+    e.m_value = gMotosPage;
+    d[0] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "MOTOS2";
+    e.m_value = gMotos2Page;
+    d[1] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "WORLD";
+    e.m_value = gWorldPage;
+    d[2] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "LOAD";
+    e.m_value = gLoadPage;
+    d[3] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SAVE";
+    e.m_value = gSavePage;
+    d[4] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "CONFIGURATION";
+    e.m_value = gConfigPage;
+    d[5] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "BDVITESSE";
+    e.m_value = gStandPage;
+    d[6] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "CURVE";
+    e.m_value = gStandPage;
+    d[7] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "STAND";
+    e.m_value = gStandPage;
+    d[8] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "LECTURE";
+    e.m_value = gLoadPage;
+    d[9] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SRCHAMP";
+    e.m_value = gWorldPage;
+    d[10] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "SRSINGLE";
+    e.m_value = gWorldPage;
+    d[11] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "DRAGSTER";
+    e.m_value = gWorldPage;
+    d[12] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "TRIAL";
+    e.m_value = gWorldPage;
+    d[13] = e;
+    memset(&e, 0, sizeof(e));
+    e.m_name = "TRAFFIC";
+    e.m_value = gWorldPage;
+    d[14] = e;
   }
 }
