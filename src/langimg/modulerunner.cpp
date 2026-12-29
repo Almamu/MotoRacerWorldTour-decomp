@@ -209,7 +209,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
             }
           }
           if (m->m_module) {
-            CModuleClearDisplay(m->m_module);
+            m->m_module->ClearDisplay();
             VCALLV(m->m_module, 6);
             ModuleRunnerRemove(o, m->m_module);
           }
@@ -264,7 +264,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
             if (VCALL1(x, 2, (int)m->m_arg)) {
               if (ModuleRunnerAdd((ModuleRunner *)&gModuleRunnerS, x,
                                   m->m_subKind, -1, (int)m->m_arg)) {
-                if (CModuleSetDisplay(x, *m->m_arg)) {
+                if (x->SetDisplay(*m->m_arg)) {
                   x->m_00 = m->m_moduleFlags | 0x80;
                 } else {
                   ModuleRunnerRemove(o, x);
@@ -291,7 +291,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
           m->m_what = 0;
           break;
         case 3:
-          CModuleSetDisplay(m->m_module, (int)m->m_arg);
+          m->m_module->SetDisplay((int)m->m_arg);
           break;
         case 4:
           m->m_module->m_sub = (int)m->m_arg;
@@ -322,7 +322,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
                                               x, o->m_slots.m_passes[i], -1,
                                               o->m_slots.m_args[i])) {
                       made++;
-                      if (CModuleSetDisplay(x, *(int *)o->m_slots.m_args[i])) {
+                      if (x->SetDisplay(*(int *)o->m_slots.m_args[i])) {
                         x->m_00 = o->m_slots.m_flags[i] | 0x80;
                       } else {
                         ModuleRunnerRemove(o, x);
@@ -354,7 +354,7 @@ int ModuleRunnerRunMessages(ModuleRunner *o) {
           } else if (gone == o->m_slots.m_count) {
             if (VCALL(l, 3)) {
               for (i = 0; i < o->m_slots.m_count; i++) {
-                CModuleClearDisplay((CModule *)o->m_slots.m_modules[i]);
+                ((CModule *)o->m_slots.m_modules[i])->ClearDisplay();
                 VCALLV((CModule *)o->m_slots.m_modules[i], 6);
                 ModuleRunnerRemove(o, (CModule *)o->m_slots.m_modules[i]);
               }
@@ -420,7 +420,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
     do {
       x = l->m_obj;
       if (x->m_life != -1 && o->m_time - x->m_start >= x->m_life) {
-        CModuleClearDisplay(x);
+        x->ClearDisplay();
         ModuleRunnerRemove(o, x);
       }
     } while ((l = l->m_next));
@@ -703,7 +703,7 @@ int ModuleRunnerRemoveKind(ModuleRunner *o, int kind) {
     ModuleNode *next = n->m_next;
 
     if (kind == 0x13 || n->m_obj->m_kind == kind) {
-      CModuleClearDisplay(n->m_obj);
+      n->m_obj->ClearDisplay();
       VCALLV(n->m_obj, 6);
       ModuleRunnerRemove(o, n->m_obj);
     }

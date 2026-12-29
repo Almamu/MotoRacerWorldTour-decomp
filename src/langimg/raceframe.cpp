@@ -624,7 +624,7 @@ int CModuleMr3::Frame() {
     gRumbleOn = 0;
   }
   gRace = (CModuleMr3 *)gModuleAdding;
-  CModuleKeepFrame(this);
+  this->CModuleKeep::Frame();
   m_ended = 0;
   EndCrashes();
   SPAD_STACK(0x1F8003F8);
@@ -767,7 +767,7 @@ int CModuleMr3::Frame() {
   SPAD_STACK_END();
   if (!m_ended) {
     if (m_replaying) {
-      GameMenuFillResultPages(m_gameMenu, m_race);
+      m_gameMenu->FillResultPages(m_race);
     }
     CamerasUpdate();
     SPAD_STACK(0x1F8003F8);

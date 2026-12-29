@@ -82,16 +82,16 @@ int CModuleMr3::EndMenu() {
         ScenePage *h = m_gameMenu->m_scene->FindPage(gMr3EndTwoPlayersName);
 
         sprintf(buf, gMr3IntFormat, gGameWins);
-        GameMenuSetTextNamed(m_gameMenu, h, gMr3Score1Item, buf);
+        m_gameMenu->SetTextNamed(h, gMr3Score1Item, buf);
         sprintf(buf, gMr3IntFormat, gGameWins2);
-        GameMenuSetTextNamed(m_gameMenu, h, gMr3Score2Item, buf);
-        GameMenuOpenMenu(m_gameMenu, gMr3EndTwoPlayersName, 6, 0);
+        m_gameMenu->SetTextNamed(h, gMr3Score2Item, buf);
+        m_gameMenu->OpenMenu(gMr3EndTwoPlayersName, 6, 0);
       } else if (gGameMode != 2) {
         if (gGameMode == 4) {
-          GameMenuOpenMenu(m_gameMenu, gMr3QaEliminatedName, 0, 0);
+          m_gameMenu->OpenMenu(gMr3QaEliminatedName, 0, 0);
         }
       } else {
-        GameMenuOpenMenu(m_gameMenu, gMr3EndRestartReplayName, 6, 0);
+        m_gameMenu->OpenMenu(gMr3EndRestartReplayName, 6, 0);
       }
       v = (VtEntry *)&m_vtable[22];
       ((void (*)(void *, int))v->m_func)((char *)this + v->m_delta, 0);
@@ -133,33 +133,33 @@ int CModuleMr3::EndMenuRanked() {
         int m = gGameFlagIndex;
 
         if (k != -1) {
-          GameMenuOpenMenu(m_gameMenu, gMr3EndReplayExitName, 1, 0);
+          m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
         } else if (ChampAtLastRace_36(a, c)) {
           if (place < 3) {
             if (m != k) {
-              GameMenuOpenMenu(m_gameMenu, gMr3EndReplayExitName, 1, 0);
+              m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
             } else if (ChampAtLastStage_36(c)) {
-              GameMenuOpenMenu(m_gameMenu, gMr3EndReplayExitName, 1, 0);
+              m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
             } else {
-              GameMenuOpenMenu(m_gameMenu, gMr3EndNextReplayRetireName, 1, 0);
+              m_gameMenu->OpenMenu(gMr3EndNextReplayRetireName, 1, 0);
             }
           } else {
-            GameMenuOpenMenu(m_gameMenu, gMr3EndReplayExitName, 1, 0);
+            m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
           }
         } else {
-          GameMenuOpenMenu(m_gameMenu, gMr3EndNextReplayRetireName, 1, 0);
+          m_gameMenu->OpenMenu(gMr3EndNextReplayRetireName, 1, 0);
         }
         break;
       }
       case 4:
         if (!b->m_place) {
           if (gGameSeriesEntry >= *gSeriesTable - 1) {
-            GameMenuOpenMenu(m_gameMenu, gMr3QaEndName, 0, 0);
+            m_gameMenu->OpenMenu(gMr3QaEndName, 0, 0);
           } else {
-            GameMenuOpenMenu(m_gameMenu, gMr3EndNextReplayRetireName, 0, 0);
+            m_gameMenu->OpenMenu(gMr3EndNextReplayRetireName, 0, 0);
           }
         } else {
-          GameMenuOpenMenu(m_gameMenu, gMr3QaEliminatedName, 0, 0);
+          m_gameMenu->OpenMenu(gMr3QaEliminatedName, 0, 0);
         }
         break;
       default:
@@ -170,28 +170,28 @@ int CModuleMr3::EndMenuRanked() {
           RaceEntry *p, *q;
 
           sprintf(buf, gMr3IntFormat, gGameWins);
-          GameMenuSetTextNamed(m_gameMenu, h, gMr3Score1Item, buf);
+          m_gameMenu->SetTextNamed(h, gMr3Score1Item, buf);
           sprintf(buf, gMr3IntFormat, gGameWins2);
-          GameMenuSetTextNamed(m_gameMenu, h, gMr3Score2Item, buf);
+          m_gameMenu->SetTextNamed(h, gMr3Score2Item, buf);
           run = m_race;
           p = Bike36At(run, run->m_humanEntries[0]);
           q = Bike36At(run, run->m_humanEntries[1]);
           if (run->m_mode == 0x20) {
             IntToStr(buf, p->m_points);
-            GameMenuSetTextNamed(m_gameMenu, h, gMr3Time1Item, buf);
+            m_gameMenu->SetTextNamed(h, gMr3Time1Item, buf);
             IntToStr(buf, q->m_points);
-            GameMenuSetTextNamed(m_gameMenu, h, gMr3Time2Item, buf);
+            m_gameMenu->SetTextNamed(h, gMr3Time2Item, buf);
           } else {
             TimeToStr(buf, p->m_time, 0);
-            GameMenuSetTextNamed(m_gameMenu, h, gMr3Time1Item, buf);
+            m_gameMenu->SetTextNamed(h, gMr3Time1Item, buf);
             TimeToStr(buf, q->m_time, 0);
-            GameMenuSetTextNamed(m_gameMenu, h, gMr3Time2Item, buf);
+            m_gameMenu->SetTextNamed(h, gMr3Time2Item, buf);
           }
-          GameMenuOpenMenu(m_gameMenu, gMr3EndTwoPlayersName, 2, 0);
+          m_gameMenu->OpenMenu(gMr3EndTwoPlayersName, 2, 0);
         } else if (m_race->m_mode & 0x54) {
-          GameMenuOpenMenu(m_gameMenu, gMr3EndRestartReplayName, 2, 0);
+          m_gameMenu->OpenMenu(gMr3EndRestartReplayName, 2, 0);
         } else {
-          GameMenuOpenMenu(m_gameMenu, gMr3EndRestartName, 2, 0);
+          m_gameMenu->OpenMenu(gMr3EndRestartName, 2, 0);
         }
         break;
       }
@@ -366,22 +366,16 @@ void CModuleMr3::RaceReset() {
       SetVar(gMr3FinalPositionName, &gRaceVarFinalPosition, -1);
     }
     l = &m_gameMenu->m_keys;
-    GameMenuKeysInit(l);
+    l->Init();
     if (!(m_race->m_mode & 0xA8) && !m_replaying) {
-      GameMenuKeysAdd(l, 2, m_gameMenu->m_scene->FindPage(gMr3ScoreResultsName),
-                      0, 20000, 14, 0, 1, 1);
-      GameMenuKeysAdd(l, 1, m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName),
-                      0, 5000, -1, 1, 0, 1);
+      l->Add(2, m_gameMenu->m_scene->FindPage(gMr3ScoreResultsName), 0, 20000, 14, 0, 1, 1);
+      l->Add(1, m_gameMenu->m_scene->FindPage(gMr3ScoreEmptyName), 0, 5000, -1, 1, 0, 1);
       if (InRace36(m_race) >= 2 || (m_race->m_mode & 0x102)) {
-        GameMenuKeysAdd(l, 3,
-                        m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName), 0,
-                        20000, 15, 0, 1, 1);
+        l->Add(3, m_gameMenu->m_scene->FindPage(gMr3ScoreEndRaceName), 0, 20000, 15, 0, 1, 1);
       }
-      GameMenuKeysAdd(l, 5, m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name), 0,
-                      -1, -1, 0, 0, 1);
+      l->Add(5, m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name), 0, -1, -1, 0, 0, 1);
       if (gGameMode == 8) {
-        GameMenuKeysAdd(l, 4, m_gameMenu->m_scene->FindPage(gMr3ScoreChampName),
-                        0, 20000, -1, 0, 0, 1);
+        l->Add(4, m_gameMenu->m_scene->FindPage(gMr3ScoreChampName), 0, 20000, -1, 0, 0, 1);
       }
     }
     if (m_replaying) {

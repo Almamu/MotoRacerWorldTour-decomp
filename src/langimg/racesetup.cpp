@@ -98,7 +98,7 @@ static inline RaceEntry *Bike38At(Race *r, int k) {
 }
 
 int func_80044D0C__ret(CModuleMr3 *o,
-                       Mr3RaceArgs *c) __asm__("CModuleKeepStart");
+                       Mr3RaceArgs *c) __asm__("Start__11CModuleKeepi");
 
 // Starts a race: the module's tables, the replay, the bikes and their places,
 // the ghost, the background colour. What matched it: the background colour
@@ -407,7 +407,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
 }
 
 int CModuleMr3::Setup() {
-  CModuleKeepCreate(this);
+  this->CModuleKeep::Create();
   gTexts = (Texts *)gDbTexts;
   return 1;
 }

@@ -118,7 +118,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   o->m_trackCams = 0;
   o->m_460 = 0;
   o->m_chars = 0;
-  CModuleSetName(o, gCModuleMr3Name);
+  o->SetName(gCModuleMr3Name);
   o->m_reset = 0;
   o->m_replayInput = 0;
   o->m_replayInput = ReplayInputInit((ReplayInput *)__builtin_new(0x458));
@@ -250,7 +250,7 @@ int CModuleMr3::DisplayOff() {
   int r = 0;
 
   if (v) {
-    r = CModuleDisplayOff(this) != 0;
+    r = this->CModule::DisplayOff() != 0;
   }
   return r;
 }
@@ -294,7 +294,7 @@ int CModuleMr3::Attach(int f) {
   } else {
     k = p->m_screens.m_layout;
   }
-  if (CModuleKeepSetLayout(this, 1, k, 0, 1, 0x16, 0x10)) {
+  if (this->SetLayout(1, k, 0, 1, 0x16, 0x10)) {
     ScreenList *g = &p->m_screens;
     int s = g->m_layout;
     int *bc = m_viewScreen;
@@ -430,7 +430,7 @@ void CModuleMr3::Detach() {
       m_feeds[i] = 0;
     }
   }
-  CModuleKeepDetach(this);
+  this->CModuleKeep::Detach();
 }
 
 /* The game ended: its race and sounds released, its tables freed, the
@@ -455,7 +455,7 @@ void CModuleMr3::Stop() {
   // Entry 26 (CModuleMr3::FreeBikes), called as void: as int, its function and
   // table swap registers
   ((void (*)(void *))m_vtable[26].m_func)((u8 *)this + m_vtable[26].m_delta);
-  CModuleKeepStop(this);
+  this->CModuleKeep::Stop();
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
@@ -483,7 +483,7 @@ void CModuleMr3::Destroy() {
   gModels = m_models;
   D_800CBE90 = m_7C;
   D_800CBE94 = m_80;
-  CModuleKeepDestroy(this);
+  this->CModuleKeep::Destroy();
 }
 
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
@@ -565,6 +565,19 @@ void Vt28Mr3Delete() __asm__("_._10CModuleMr3");
 void Vt28SetActive() __asm__("SetActive__7CModulei");
 void Vt28SetVisible() __asm__("SetVisible__7CModulei");
 void CModuleTakeInput() __asm__("TakeInput__7CModulei");
+
+// The entries, the methods by their symbols (a table can't take a method's
+// address as a function)
+void CModuleEntry8Vt() asm("Entry8__7CModule");
+void CModuleEntry9Vt() asm("Entry9__7CModule");
+void CModuleEntry10Vt() asm("Entry10__7CModule");
+void CModuleEntry11Vt() asm("Entry11__7CModule");
+void CModuleEntry12Vt() asm("Entry12__7CModule");
+void CModuleEntry13Vt() asm("Entry13__7CModule");
+void CModuleEntry14Vt() asm("Entry14__7CModule");
+void CModuleEntry16Vt() asm("Entry16__7CModule");
+void CModuleEntry17Vt() asm("Entry17__7CModule");
+void CModuleTakeInputVt() asm("TakeInput__7CModulei");
 VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_NONE,
     VT_FUNC(Vt28Mr3Delete),
@@ -574,23 +587,23 @@ VtEntry gCModuleMr3Vtable_def[27] __asm__("_vt.10CModuleMr3") = {
     VT_FUNC(Vt28Frame),
     VT_FUNC(Vt28Stop),
     VT_FUNC(Vt28Destroy),
-    VT_FUNC(CModuleEntry8),
-    VT_FUNC(CModuleEntry9),
-    VT_FUNC(CModuleEntry10),
-    VT_FUNC(CModuleEntry11),
-    VT_FUNC(CModuleEntry12),
-    VT_FUNC(CModuleEntry13),
-    VT_FUNC(CModuleEntry14),
+    VT_FUNC(CModuleEntry8Vt),
+    VT_FUNC(CModuleEntry9Vt),
+    VT_FUNC(CModuleEntry10Vt),
+    VT_FUNC(CModuleEntry11Vt),
+    VT_FUNC(CModuleEntry12Vt),
+    VT_FUNC(CModuleEntry13Vt),
+    VT_FUNC(CModuleEntry14Vt),
     VT_FUNC(Mr3Entry15),
-    VT_FUNC(CModuleEntry16),
-    VT_FUNC(CModuleEntry17),
+    VT_FUNC(CModuleEntry16Vt),
+    VT_FUNC(CModuleEntry17Vt),
     VT_FUNC(Vt28DisplayOn),
     VT_FUNC(Vt28DisplayOff),
     VT_FUNC(Vt28Attach),
     VT_FUNC(Vt28Detach),
     VT_FUNC(Vt28SetActive),
     VT_FUNC(Vt28SetVisible),
-    VT_FUNC(CModuleTakeInput),
+    VT_FUNC(CModuleTakeInputVt),
     VT_FUNC(Vt28SetupRace),
     VT_FUNC(Vt28FreeBikes),
 };

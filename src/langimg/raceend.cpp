@@ -27,7 +27,7 @@ int CModuleMr3::EndUpdate() {
     if (!(m_race->m_mode & 0x3D)) {
       m_race->SortPlaces(m_replaying);
     }
-    GameMenuFillScore(m_gameMenu, m_race);
+    m_gameMenu->FillScore(m_race);
     run = m_race;
   } else {
     run = m_race;

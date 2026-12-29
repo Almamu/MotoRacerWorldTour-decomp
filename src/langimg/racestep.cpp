@@ -223,8 +223,7 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
             gGameTrack != 14) {
           x = gGameTrack != 15;
         }
-        GameMenuShowCaption(m_gameMenu, "Replay_DifPilot", 5000, 1, (int)gp, 0,
-                            x);
+        m_gameMenu->ShowCaption("Replay_DifPilot", 5000, 1, (int)gp, 0, x);
       }
     }
   }
@@ -985,8 +984,7 @@ void CModuleMr3::UpdatePlaces() {
           if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameTrack != 14) {
             f = gGameTrack != 15;
           }
-          GameMenuShowCaption(o->m_gameMenu, "Replay_Pilote", 3000, 0, on, 0,
-                              f);
+          o->m_gameMenu->ShowCaption("Replay_Pilote", 3000, 0, on, 0, f);
           gReplayCaptionEntry = on;
         }
       }
