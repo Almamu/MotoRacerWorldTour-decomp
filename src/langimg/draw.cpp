@@ -369,11 +369,10 @@ void ModelDrawCopies(int *model, Matrix *m) {
     } while (--n);
     d = f;
   }
-  ((Frustum *)&gFrustumSmall)->CullBegin(0);
-  ((Frustum *)&gFrustumSmall)
-      ->SpheresVisible((Sphere *)h->m_cells->m_spheres,
-                       h->m_cells->m_sphereCount, (u8 *)d, 16);
-  ((Frustum *)&gFrustumSmall)->CullEnd();
+  gFrustum.CullBegin(0);
+  gFrustum.SpheresVisible((Sphere *)h->m_cells->m_spheres,
+                          h->m_cells->m_sphereCount, (u8 *)d, 16);
+  gFrustum.CullEnd();
   c = gCamera;
   {
     CameraLens *l = c->m_lens;
@@ -1957,11 +1956,10 @@ void ModelDrawCells(Model *o0) {
   d = o->m_mesh;
   a = d->m_faces;
   b = d->m_points;
-  p = CullBeginFor((Frustum *)&gFrustumSmall, -1, o->m_codes);
-  ((Frustum *)&gFrustumSmall)
-      ->SpheresVisible((Sphere *)d->m_cells->m_spheres,
-                       d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
-  ((Frustum *)&gFrustumSmall)->CullEnd();
+  p = CullBeginFor(&gFrustum, -1, o->m_codes);
+  gFrustum.SpheresVisible((Sphere *)d->m_cells->m_spheres,
+                          d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
+  gFrustum.CullEnd();
   n = d->m_cells->m_count;
   sh = 0;
   while (n) {

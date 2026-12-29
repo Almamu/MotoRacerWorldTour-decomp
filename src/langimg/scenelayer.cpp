@@ -240,7 +240,7 @@ void SceneLayer::Update() {
     w = m_cellW * 2;
     h = m_cellH * 20 / 16;
   }
-  s = 16 / (gTimerFps / 60);
+  s = 16 / (gTimer.m_fps / 60);
   m_scrollX += m_speedX << s;
   m_scrollY += m_speedY << s;
   m_scrollX &= w - 1;
@@ -262,7 +262,7 @@ void SceneLayer::Fade() {
       m_colours[i].c[2] =
           m_from[i].c[2] + ((m_to[i].c[2] - m_from[i].c[2]) * f >> 16);
     }
-    m_fade += gTimerElapsed << 16;
+    m_fade += gTimer.m_elapsed << 16;
   }
 }
 

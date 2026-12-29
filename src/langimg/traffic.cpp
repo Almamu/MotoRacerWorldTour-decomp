@@ -24,13 +24,6 @@ struct Vec4Padded {
   long vx, vy, vz, pad;
 };
 
-// The time read as a struct's field: TrafficCar::Start's load then may alias
-// the car's stores and stays above them, as the original's (read as a plain
-// int, GCC schedules it after them).
-struct GameTimeBox {
-  int m_time;
-};
-extern GameTimeBox gTimerGameTimeBox __asm__("gTimerGameTime");
 // The scripts' and patterns' tables (traffic.h; defined below)
 extern int gTrafficLaneSpeed[4];
 extern int gTrafficScriptFirst[6];
@@ -459,7 +452,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     return;
   }
   {
-    int now = gTimerGameTime;
+    int now = gTimer.m_gameTime;
     int i, pos, a, b, col;
     Vec4Padded p, d, e UNUSED, q, s, x;
     Matrix r, m;
@@ -477,7 +470,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         int nx = *(int *)((u8 *)&gTrafficScriptNext +
                           ((m_script * 11 + m_step) << 2));
 
-        m_stepEnd = gTimerGameTime;
+        m_stepEnd = gTimer.m_gameTime;
         m_step = nx;
       }
     }
@@ -743,7 +736,7 @@ void TrafficCar::Spawn(Traffic *q, int unused, int k, MotoBase *t, int a, int n,
  * placed on the track and given a random colour. */
 void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
                        Track *c) {
-  int now = gTimerGameTimeBox.m_time;
+  int now = gTimer.m_gameTime;
   int span;
   int i, j;
   int *t;
@@ -831,7 +824,7 @@ void TrafficCar::Hide() {
 void TrafficCar::Brake(int unused) {
   m_step = 10;
   m_stepTimes[10] = 1000;
-  m_stepEnd = gTimerGameTime;
+  m_stepEnd = gTimer.m_gameTime;
 }
 
 void Traffic::Reset(Race *r) {
@@ -882,7 +875,7 @@ void Traffic::Update(Track *c) {
     int i, k, keep;
     MotoBase *d;
 
-    m_dt = (gTimerFrameMs << 12) / 1000;
+    m_dt = (gTimer.m_frameMs << 12) / 1000;
     for (i = 0; i < m_carCount; i++) {
       m_cars[i].m_flags |= 2;
     }

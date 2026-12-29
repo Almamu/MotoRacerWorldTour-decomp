@@ -1059,7 +1059,7 @@ void MenuActionSndCb(Scene *s, int why, Widget *w) {
 
 /* The menu's music: started, at the options' volume, or stopped. */
 void SndPreviewUpdate(void) {
-  int t = gTimerNow.m_t;
+  int t = gTimer.m_now.m_t;
 
   if (gSndPreviewOn) {
     if ((u32)(t - gSndPreviewStopTime) > 100) {
@@ -1118,18 +1118,18 @@ void MenuOptionHandle(Scene *m) {
 // one la after the join (cross-jumping, after combine), so the 0xE0 stays an
 // addiu of its own in the call's delay slot, as the original's. Set once
 // after the if, GCC folds the offset into the la. The copies' address is one
-// la in each branch through the small alias gGameSoundSmall.
+// la in each branch (gGameState is small data to this file).
 /* Seven words saved, or restored. */
 void MenuOptionClose(Scene *m, int b) {
   u8 *p = m->m_varBuf;
   u8 *q;
 
   if (!b) {
-    *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
-    q = (u8 *)&gGameSettingsSmall;
+    *(SoundSettings *)(p + 0x40) = gGameState.m_settings.m_sound;
+    q = (u8 *)&gGameState.m_settings;
   } else {
-    *(SoundSettings *)&gGameSoundSmall = *(SoundSettings *)(p + 0x40);
-    q = (u8 *)&gGameSettingsSmall;
+    gGameState.m_settings.m_sound = *(SoundSettings *)(p + 0x40);
+    q = (u8 *)&gGameState.m_settings;
   }
   SoundSettingsApply((SoundSettings *)(q + 0xE0));
   SndPreviewStop();
@@ -1283,11 +1283,11 @@ void MenuTrafficOpen(Scene *m, int) {
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
-// gDisplayTable and gGameState are declared small (gGameStateSmall), so their
-// addresses are one la at each use, as the original's. The counter's result is
-// held in a local and stored after the two flags (0 first): stored straight
-// from the call, the last call's stack arguments came out in other registers
-// and order.
+// gDisplayTable and gGameState are small data (gGameState from -G5956), so
+// their addresses are one la at each use, as the original's. The counter's
+// result is held in a local and stored after the two flags (0 first): stored
+// straight from the call, the last call's stack arguments came out in other
+// registers and order.
 int GameSetup(void) {
   int r;
 
@@ -1298,7 +1298,7 @@ int GameSetup(void) {
   gHud->Alloc(0x40);
   gHudTexts.Alloc(0x10, 0x400);
   r = DbLoad();
-  ((GameState *)&gGameStateSmall)->SetFlagPtrs();
+  gGameState.SetFlagPtrs();
   if (r) {
     if (gTrackList->m_count == 0x12) {
       int i;
@@ -1308,8 +1308,8 @@ int GameSetup(void) {
       }
     }
     int t = gDisplayTable.Find(gDisplayTable.Get(0));
-    gGameDemo = 0;
-    gGameBonus = -1;
+    gGameState.m_demo = 0;
+    gGameState.m_bonus = -1;
     gCardPagesDisplay = t;
     r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
                          &gCardPagesDisplay, 7) != 0;

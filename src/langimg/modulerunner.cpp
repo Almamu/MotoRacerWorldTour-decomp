@@ -43,9 +43,9 @@ void ModuleRunner::Tick(int a) {
   int t;
 
   if (a) {
-    ((Timer *)&gTimerSmall)->Start();
+    gTimer.Start();
   } else {
-    ((Timer *)&gTimerSmall)->Update();
+    gTimer.Update();
   }
   t = m_time;
   m_lastTime = t;

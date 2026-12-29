@@ -28,6 +28,8 @@
 #include "langimg/vtable.h"
 #include "psyq.h"
 
+extern Font *gRaceFont0[4]; // the race HUD's fonts (dashboard.cpp)
+
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md).
  *
@@ -56,8 +58,6 @@ int gSlipstreamImage1 = 0;
 int gSlipstreamImage2 = 0;
 int gSlipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
-extern int gRaceFont1, gRaceFont3; // fonts
-extern int gGameStateBits;
 }
 
 void CModuleMr3::ShowDashboard(int i, void *unused) {
@@ -102,7 +102,7 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
   short h[4];
   char buf[16];
 
-  if (!a || !(m_race->m_mode & 0xA8) || !gSettingsSplitMode) {
+  if (!a || !(m_race->m_mode & 0xA8) || !gGameState.m_settings.m_splitMode) {
     x = scr->m_left;
     y = scr->m_top;
     m = 0;
@@ -121,18 +121,18 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     gFontColour = 0xFFFFFF;
     FontSetColour();
   }
-  ((Font *)gRaceFont1)->Draw(Text(0x32), x, y, h);
+  gRaceFont0[1]->Draw(Text(0x32), x, y, h);
   if (gFontColour != 0xFFFF) {
     gFontColour = 0xFFFF;
     FontSetColour();
   }
   y += h[3];
   IntToStr(buf, l->m_points);
-  ((Font *)gRaceFont3)->Draw(buf, x, y, h);
+  gRaceFont0[3]->Draw(buf, x, y, h);
   if (l->m_pointsToAdd > 0) {
     y += h[3];
     IntToStr(buf, l->m_pointsToAdd);
-    ((Font *)gRaceFont1)->Draw(buf, x, y, h);
+    gRaceFont0[1]->Draw(buf, x, y, h);
   }
   ((TrickMsg *)gTrickMsg)->Draw(a, l);
 }
@@ -212,7 +212,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
   int skip;
   Cobjet *s;
 
-  if (!m_replaying || gGameTrack == 1) {
+  if (!m_replaying || gGameState.m_track == 1) {
     test = 1;
   }
   s = *(Cobjet **)m_chars; // the first player's character (chunk_38's)
@@ -631,7 +631,7 @@ int CModuleMr3::Frame() {
         SPAD_STACK(0x1F8003F8);
         gParticles.Step();
         SPAD_STACK_END();
-        if (gGameMode == 2) {
+        if (gGameState.m_mode == 2) {
           int i;
           RaceEntry *b;
 
@@ -653,7 +653,7 @@ int CModuleMr3::Frame() {
         if (m_race->m_mode == 2) {
           m_script->Update(this);
         }
-        ((AnimList *)m_animList)->Update(gTimerGameTime);
+        ((AnimList *)m_animList)->Update(gTimer.m_gameTime);
         SPAD_STACK(0x1F8003F8);
         ((Traffic *)m_traffic)->Update(m_track);
         SPAD_STACK_END();
@@ -710,10 +710,10 @@ int CModuleMr3::Frame() {
       int t = r->m_clock;
 
       if ((u32)(r->m_kind - 2) < 2) {
-        if (t < -5499 || !D_800CB374) {
-          ((StartLights *)&gStartLights)->Init(t);
+        if (t < -5499 || !gStartLights.m_img[0]) {
+          gStartLights.Init(t);
         } else if ((u32)(t + 5499) < 7000) {
-          ((StartLights *)&gStartLights)->Update(t);
+          gStartLights.Update(t);
         }
       }
     }
@@ -787,7 +787,7 @@ void CModuleMr3::CountEntries() {
 int CModuleMr3::FrameBegin() {
   int i;
 
-  m_paused = gTimerPaused;
+  m_paused = gTimer.m_paused;
   m_race->m_hudRedraw = 0;
   m_recordFrame = 0;
   m_bikesStep = 1;
@@ -797,7 +797,7 @@ int CModuleMr3::FrameBegin() {
       m_recordFrame = 1;
       a = ReplayPlay();
     }
-    ((Timer *)&gTimerSmall)->EndFrame(a);
+    gTimer.EndFrame(a);
     CanimGameClockUpdate();
   }
   if (m_reset) {
@@ -811,9 +811,9 @@ int CModuleMr3::FrameBegin() {
   ((int *)m_playerFlags)[1] = (((int *)m_playerFlags)[1] & ~1) | 0x3FE;
   ((int *)m_playerFlags)[0] |= 0x3FF;
   if ((m_race->m_mode & 0xA8) && (m_steps->m_clockOn) && m_race->m_kind != 1) {
-    gGameStateBits |= 0x10;
+    gGameState.m_bits |= 0x10;
   } else {
-    gGameStateBits &= ~0x10;
+    gGameState.m_bits &= ~0x10;
   }
   if (m_00b >> 7) { // m_f.m_b7, read unsigned
     (&gFrustum)->ClearCells();

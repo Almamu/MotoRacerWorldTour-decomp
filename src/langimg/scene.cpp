@@ -1941,7 +1941,7 @@ void Scene::Draw(int state) {
   m_layer.Draw();
   ot->SelectScreen(0);
   DrawButtons();
-  gBlinkTime += gTimerElapsed;
+  gBlinkTime += gTimer.m_elapsed;
 }
 
 /* The colour zone off (0), set from the table (1) or fading (2, 3). */
@@ -2098,7 +2098,7 @@ void Scene::Frame() {
   }
   if (m_timeLimit != -1) {
     if (m_04 == 0) {
-      m_time += gTimerElapsed;
+      m_time += gTimer.m_elapsed;
     } else {
       m_time = 0;
     }
@@ -2984,7 +2984,7 @@ void SceneKeyUp(int *p, int x, ScenePlayer *c) {
       switch (k) {
       case 0xFF:
         go = 1;
-        g->m_holdTime = gTimerElapsed;
+        g->m_holdTime = gTimer.m_elapsed;
         break;
       case 0xFE:
         if (!g->m_holdTime || g->m_holdTime > 800) {
@@ -2996,13 +2996,13 @@ void SceneKeyUp(int *p, int x, ScenePlayer *c) {
             t = 0;
           }
           {
-            int n = t + gTimerElapsed;
+            int n = t + gTimer.m_elapsed;
 
             g->m_holdTime = 0;
             g->m_repeatTime = n;
           }
         } else {
-          g->m_holdTime += gTimerElapsed;
+          g->m_holdTime += gTimer.m_elapsed;
         }
         break;
       case 0:
@@ -3074,7 +3074,7 @@ void SceneKeyDown(int *p, int x, ScenePlayer *c) {
       switch (k) {
       case 0xFF:
         go = 1;
-        g->m_holdTime = gTimerElapsed;
+        g->m_holdTime = gTimer.m_elapsed;
         break;
       case 0xFE:
         if (!g->m_holdTime || g->m_holdTime > 800) {
@@ -3086,13 +3086,13 @@ void SceneKeyDown(int *p, int x, ScenePlayer *c) {
             t = 0;
           }
           {
-            int n = t + gTimerElapsed;
+            int n = t + gTimer.m_elapsed;
 
             g->m_holdTime = 0;
             g->m_repeatTime = n;
           }
         } else {
-          g->m_holdTime += gTimerElapsed;
+          g->m_holdTime += gTimer.m_elapsed;
         }
         break;
       case 0:

@@ -175,9 +175,8 @@ struct StartLights {
   void Draw();
 };
 
-// gHudContext isn't declared here: chunk_57, which defines it, reaches it as
-// words through $gp (declared as int[1] under its own name, the only spelling
-// that keeps those)
+extern HudContext gHudContext;     // what the HUD is drawn for
+extern short gProgressGauge[4];    // the progress gauge's ends: x0, x1, y0, y1
 extern HudLayoutList *gHudLayouts; // an SDF variable
 extern void *gRaceGap;             // a RaceGap (an SDF object)
 extern void *gTrickMsg;            // a TrickMsg (an SDF object)
@@ -187,9 +186,7 @@ int HudContextSet(int race, int entry, int index, int screen, int player,
 void HudContextClear(void);
 void DashboardShow(int x, int y);
 void PauseTextDraw(void);
-// The start lights, declared small (an int): chunks 32 and 33 reach them so (as
-// the StartLights, chunk_33's frame takes other registers)
-extern int gStartLights;
+extern StartLights gStartLights; // the start's lights (racedraw.cpp)
 
 // The progress gauge: its ends (gProgressGauge) from the display's screens
 // (chunk_56), and the racers along it (chunk_57)

@@ -18,7 +18,6 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-extern "C" HudContext gHudContext;
 
 // A shadow's points and quads (its mesh keeps them as ints)
 #define SHADOW_POINTS(c) ((SVECTOR *)(c)->m_mesh.m_points)
@@ -75,7 +74,6 @@ struct Str4 {
   char c[4];
 };
 extern u32 gGameStateBits;
-extern short gProgressGauge[4];
 // What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
 // only this file makes them, by size and whether they have a constructor, which
 // gives its calls): twelve bytes, no constructor

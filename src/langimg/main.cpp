@@ -483,7 +483,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
   if (!w || !h) {
     return;
   }
-  k = gGameP1Bike + gGameBike * 8 + s->m_bankWord * 16;
+  k = gGameState.m_p1Bike + gGameState.m_bike * 8 + s->m_bankWord * 16;
   sprintf(s->m_curvePower->m_letters, gMenuIntFormat,
           s->m_motor->m_config.m_parts->m_curve[1][*s->m_engine->m_var - 1].a *
               s->m_motors[k].m_horsepower / 4096);

@@ -955,7 +955,7 @@ void Quaternion::ToMatrix(Matrix *m) {
   m->t[2] = 0;
 }
 
-int RandTimeSeed(void) { return gTimerNow.m_t + 0x12345678; }
+int RandTimeSeed(void) { return gTimer.m_now.m_t + 0x12345678; }
 
 // The byte offset: gRandSeeds[i] = v shifts after the address load
 void RandSeed(int i, int v) { *(int *)((u8 *)gRandSeeds + (i << 2)) = v; }

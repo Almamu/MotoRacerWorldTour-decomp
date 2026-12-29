@@ -243,16 +243,16 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
     slot[i] = -1;
     b->SetMode(0);
     f = b->m_bits;
-    f.m_kind = (&gGameLastSeat)[i - 4].m_kind;
+    f.m_kind = (&gGameState.m_seats[4])[i - 4].m_kind;
     f.m_racing = (u32)f.m_kind != 0;
     b->m_bits = f;
     if (((b->m_flags << 26) >> 27) == 1) {
-      if (m_mode == 8 || m_mode == 32 || gGameMode == 3) {
+      if (m_mode == 8 || m_mode == 32 || gGameState.m_mode == 3) {
         j = i;
-      } else if (gGameMode == 1) {
+      } else if (gGameState.m_mode == 1) {
         j = i == 0 ? 4 : 0;
       } else {
-        j = (s8)(&gGameLastSeat)[i - 4].m_colour; // read signed (lb)
+        j = (s8)(&gGameState.m_seats[4])[i - 4].m_colour; // read signed (lb)
       }
       b->m_grid = j;
       slot[j] = i;
@@ -297,11 +297,12 @@ void Race::SetupSeatBikes() {
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
       if (i < CountKind(this, 1)) {
-        (&gGameLastSeat)[i - 4].m_bike = (&gGameDemoTime)[i - 4];
+        (&gGameState.m_seats[4])[i - 4].m_bike =
+            (&gGameState.m_demoTime)[i - 4];
         goto done;
       }
     }
-    (&gGameLastSeat)[i - 4].m_bike = i;
+    (&gGameState.m_seats[4])[i - 4].m_bike = i;
   done:
     m_entries[i].m_0A = i;
   }
@@ -314,12 +315,12 @@ void Race::KeepPoints(int load) {
 
   if (load) {
     for (; i < 5; i++) {
-      b->m_points = (&gGamePoints)[i];
+      b->m_points = (&gGameState.m_points[0])[i];
       b++;
     }
   } else {
     for (; i < 5; i++) {
-      (&gGamePoints)[i] = b->m_points;
+      (&gGameState.m_points[0])[i] = b->m_points;
       b++;
     }
   }

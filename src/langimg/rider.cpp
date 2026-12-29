@@ -137,7 +137,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   CobjetMotoHumain *in = POSE_BIKE(o);
   Vector3 pos;
   Vector3 z;
-  int dt = gTimerFrameMs;
+  int dt = gTimer.m_frameMs;
   int speed = in->m_forwardSpeed;
   int lean = in->m_rx;
   int rot = (in->m_groundPitch << 12) / 25736;
@@ -503,7 +503,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       t = 0x578;
     }
     if (t < (u32)m_stillTime) {
-      m_lookBlend -= gTimerFrameMs * 11;
+      m_lookBlend -= gTimer.m_frameMs * 11;
       if (m_lookBlend < 0) {
         m_lookBlend = 0;
       }
@@ -521,15 +521,15 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       }
     }
     {
-      int t = gTimerFrameMs;
+      int t = gTimer.m_frameMs;
 
       m_stillTime += t;
     }
   } else {
     if (m_gestureHeld) {
-      m_lookBlend += gTimerFrameMs * 6;
+      m_lookBlend += gTimer.m_frameMs * 6;
     } else {
-      m_lookBlend += gTimerFrameMs * 18;
+      m_lookBlend += gTimer.m_frameMs * 18;
     }
     if (m_lookBlend > 0x1000) {
       m_lookBlend = 0x1000;
@@ -537,7 +537,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     }
     m_stillTime = 0;
   }
-  if (m_gestureMs == 0 && o->m_playerIndex * 200 + 0xA28 < gTimerGameTime &&
+  if (m_gestureMs == 0 && o->m_playerIndex * 200 + 0xA28 < gTimer.m_gameTime &&
       o->m_flagBytes[1] == 1) {
     m_gestureOn = 1;
   }
@@ -554,7 +554,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       }
     } else if (m_gestureOn) {
       {
-        int t = gTimerFrameMs;
+        int t = gTimer.m_frameMs;
 
         m_gestureMs += t;
       }
@@ -658,7 +658,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     m_throttleChan.m_rate = 0x666;
     m_throttleChan.m_lead = 0x800;
   }
-  m_throttleChan.Step(gTimerFrameMs);
+  m_throttleChan.Step(gTimer.m_frameMs);
   w = m_throttleChan.m_value;
   if (w > 0x1000) {
     w = 0x1000;
@@ -686,7 +686,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     m_lastBikePos.Copy(e);
     m_lastMove.Copy(b);
   }
-  dt = gTimerFrameMs;
+  dt = gTimer.m_frameMs;
   r1 = &an[1];
   r2 = &an[2];
   if (in->m_human) {
@@ -750,7 +750,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
     m_movingChan.m_target = 0;
     m_movingChan.m_rate = 0x4CC;
     {
-      int t = gTimerFrameMs;
+      int t = gTimer.m_frameMs;
       m_stillTime += t;
     }
   } else {
@@ -771,11 +771,11 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
 
   if (m_holding || (IABS(x) < m_holdSpeed && IABS(y) < m_holdTurn)) {
     if (!m_holding) {
-      int now = gTimerGameTime;
+      int now = gTimer.m_gameTime;
 
       m_holding = 1;
       m_holdUntil = now + m_holdMs;
-    } else if ((u32)gTimerGameTime > m_holdUntil) {
+    } else if ((u32)gTimer.m_gameTime > m_holdUntil) {
       m_holding = 0;
     }
     PoseCopy(&o->m_pose, &a[7]);

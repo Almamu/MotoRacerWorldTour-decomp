@@ -614,7 +614,7 @@ extern "C" {
 extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
-extern int D_800CB374, gMr3IntroDone,
+extern int gMr3IntroDone,
     gMr3IntroSkipped; // gMr3IntroSkipped: a kind-4 replay's intro skipped (the
                       // panels end)
 extern int gPicAspects[2]; // the pictures' aspects (w / -h)

@@ -56,13 +56,6 @@ struct TrackMemBudget {
 };
 }
 
-extern "C" {
-extern Seat gGameSeats[1]; // gamestate.h's 5 seats, declared 8 bytes long (-G8:
-                           // the index added first)
-extern u8 gGameP1Bike_u8[8] __asm__(
-    "gGameP1Bike"); // a colour by seat, 4 bytes each, declared 8 bytes long
-}
-
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
@@ -81,15 +74,6 @@ extern char gEmptySuffix[];
 extern "C" {
 extern char gLevelFileName[0x100]; // its buffer
 }
-extern int gGameP1BikeSmall asm("gGameP1Bike");
-extern int gGameSeatsSmall asm("gGameSeats"); // ReplayDemoSeats, declared small
-extern int gGameEntryOrderSmall __asm__(
-    "gGameEntryOrder"); // ReplayDemoWords, declared small
-extern int gSettingsCurTrack_la __asm__(
-    "gSettingsCurTrack"); // declared small: its address one la
-extern int gGameP2Bike_arr[] __asm__("gGameP2Bike");
-extern int gGameP2Bike_la __asm__("gGameP2Bike");
-extern int gGameSeatBike2_la __asm__("gGameSeatBike2");
 extern SeriesTable *gSeriesTable; // the data file's root 3 (other chunks
                                   // read it as ints)
 extern char gBikeSuffixB[];
@@ -99,7 +83,6 @@ extern int _ramsize;
 extern int _stacksize;
 extern int gRndSplitLength;
 extern char gMemUsedFormat[];
-extern "C" {}
 
 // The four values of a screen, then a sound set from them
 static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
@@ -174,10 +157,12 @@ int RaceSlots::Load() {
       (u8 *)m_modules[0]; // the modules made: the race's and the game menu's
   u8 *b = (u8 *)m_modules[1];
 
-  VrmLoad(Mr3VrmFileName(gGameTrack, gGameMode, gGameTwoPlayers));
+  VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode,
+                         gGameState.m_twoPlayers));
   func_800200E4();
   RaceLoadSounds();
-  Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
+  Mr3LevelFileName(gGameState.m_track, gGameState.m_mode,
+                   gGameState.m_twoPlayers);
   {
     CobjetLightMotion *o11; // first: its pseudo before o1's (above)
     CanimVertex *o1 = new CanimVertex;
@@ -249,7 +234,7 @@ int RaceSlots::Load() {
     void **pv = vars;
     SdfExport p[1] = {{(u8 **)(a + 0x47C), (int *)(a + 0x480)}};
 
-    if (!(gTimerNowWord & 0x40000000)) {
+    if (!(gTimer.m_nowWord & 0x40000000)) {
       RECT r;
 
       r.x = 0;
@@ -273,7 +258,7 @@ int RaceSlots::Load() {
  * added) and the vtable's function returning an int. */
 extern u8 D_800C5FF4s[8] __asm__("gTrackMemBudgets");
 int RaceSlots::Start() {
-  TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameTrack];
+  TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameState.m_track];
   CModuleMr3 *g = (CModuleMr3 *)m_modules[0];
   int n, s;
   int m = 16;
@@ -326,34 +311,34 @@ int RaceSettingsRestore(DemoHeader *s) {
   int r = 0;
 
   if (s) {
-    gGameLaps = s->m_laps;
-    gGameTrack = s->m_track;
-    gGameBike = s->m_bike;
-    gGameMode = s->m_mode;
-    gGameTwoPlayers = s->m_twoPlayers;
+    gGameState.m_laps = s->m_laps;
+    gGameState.m_track = s->m_track;
+    gGameState.m_bike = s->m_bike;
+    gGameState.m_mode = s->m_mode;
+    gGameState.m_twoPlayers = s->m_twoPlayers;
     r = 1;
-    gGameDifficulty = s->m_difficulty;
-    gGameAiSkill = s->m_aiSkill;
-    gGameP1BikeSmall = (s8)s->m_seats.m_seat[0].m_colour;
-    gGameSeatBikes = s->m_seats.m_seat[0].m_bike;
-    *(ReplayDemoSeats *)&gGameSeatsSmall = s->m_seats;
-    *(ReplayDemoWords *)&gGameEntryOrderSmall = s->m_2C;
+    gGameState.m_difficulty = s->m_difficulty;
+    gGameState.m_aiSkill = s->m_aiSkill;
+    gGameState.m_p1Bike = (s8)s->m_seats.m_seat[0].m_colour;
+    gGameState.m_seatBikes[0] = s->m_seats.m_seat[0].m_bike;
+    *(ReplayDemoSeats *)gGameState.m_seats = s->m_seats;
+    *(ReplayDemoWords *)gGameState.m_entryOrder = s->m_2C;
   }
   return r;
 }
 
 /* A demo set up for k: the settings reset, then three of chunk_24's items. */
 int DemoStart(int k) {
-  gGameTrack = k;
-  gGameDemo = 2;
-  gGameLaps = 1;
-  gGameBike = 0;
-  gGameMode = 7;
-  gGameTwoPlayers = 0;
-  gGameDifficulty = 0;
-  gGameAiSkill = 0;
-  gGameP1BikeSmall = 0;
-  gGameSeatBikes = 0;
+  gGameState.m_track = k;
+  gGameState.m_demo = 2;
+  gGameState.m_laps = 1;
+  gGameState.m_bike = 0;
+  gGameState.m_mode = 7;
+  gGameState.m_twoPlayers = 0;
+  gGameState.m_difficulty = 0;
+  gGameState.m_aiSkill = 0;
+  gGameState.m_p1Bike = 0;
+  gGameState.m_seatBikes[0] = 0;
   gRaceArgs = 0;
   ModuleRunnerPost(gModuleRunner.m_msgs, 1, -1, 8, &gRaceSlots, 0x10, 0x12, 0);
   ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x10, 2, &gRaceArgs, 7);
@@ -361,51 +346,40 @@ int DemoStart(int k) {
   return 1;
 }
 
-extern int gSettingsGameMode_arr[] __asm__(
-    "gSettingsGameMode"); // the state by player (GameSettings' m_0C)
-extern int gGameChamps[]; // the championships' progress, 20 bytes each
-
-extern int gSettingsGameModes[2] __asm__("gSettingsGameMode");
 /* The race's settings taken from the cards' block, then the card set up
- * by the state. The seven stores and the state's load go through volatile:
- * the original's load of the state stays below the stores (as a load that
- * may alias them), while the index's shift and the table's address float
- * among them. Two volatile references never pass each other in the
- * schedulers; GCC's alias analysis gives the plain forms different symbols
- * as bases, so they don't conflict. The index is added first, so its shift
- * is expanded before the table's address: sched2 then keeps the two in that
- * order, the shift after gGameDifficulty's store and the address after
- * gGameP1BikeSmall's (the stores that free their registers). */
+ * by the state. */
 int RaceSettingsFromMenu(void) {
-  GameSettings *t = (GameSettings *)&gGameSettingsSmall;
+  GameSettings *t = &gGameState.m_settings;
   int a = t->m_difficulty;
   int b = t->m_bike[0];
   int c = t->m_bike[1];
   int d = t->m_champTeam;
   int k = t->m_twoPlayers;
 
-  *(volatile int *)&gGameDemo = 0;
-  *(volatile int *)&gGameRetries = 0;
-  *(volatile int *)&gGameDifficulty = a;
-  *(volatile int *)&gGameP1BikeSmall = b;
-  *(volatile int *)&gGameP2Bike_la = c;
-  *(volatile int *)&gGameSeatBikes = d;
-  *(volatile int *)&gGameTwoPlayers = k;
-  gGameMode = *(volatile int *)((k << 2) + (char *)gSettingsGameModes);
-  gGameAiSkill = 0;
-  if (gGameMode == 4) {
-    ((GameState *)&gGameStateSmall)->SeriesStart();
-  } else if (gGameMode == 8) {
+  gGameState.m_demo = 0;
+  gGameState.m_retries = 0;
+  gGameState.m_difficulty = a;
+  gGameState.m_p1Bike = b;
+  gGameState.m_p2Bike = c;
+  gGameState.m_seatBikes[0] = d;
+  gGameState.m_twoPlayers = k;
+  gGameState.m_mode = gGameState.m_settings.m_gameMode[k];
+  gGameState.m_aiSkill = 0;
+  if (gGameState.m_mode == 4) {
+    gGameState.SeriesStart();
+  } else if (gGameState.m_mode == 8) {
     int n = t->m_curChamp;
 
     do {
-      ((GameState *)&gGameStateSmall)->ChampChoose(n, gGameChamps[n * 5]);
+      // pointer arithmetic: the table's address is set up apart (an index
+      // of the small gGameState folds it into the load)
+      gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
     } while (0);
   } else if (k == 1) {
-    ((GameState *)&gGameStateSmall)->ClearPoints();
-    ((GameState *)&gGameStateSmall)->ClearWins();
+    gGameState.ClearPoints();
+    gGameState.ClearWins();
   }
-  ((GameState *)&gGameStateSmall)->ClearPlaces();
+  gGameState.ClearPlaces();
   return 1;
 }
 
@@ -429,134 +403,135 @@ void GameModeForTrack(int k, int f) {
   case 8:
   case 9:
   case 10:
-    gGameMode = 7;
+    gGameState.m_mode = 7;
     break;
   case 11:
   case 12:
     if (f) {
-      gSettingsTrialTrack = k;
+      gGameState.m_settings.m_curTrack[3] = k;
     }
-    gGameMode = 2;
+    gGameState.m_mode = 2;
     break;
   case 13:
-    gGameMode = 0;
+    gGameState.m_mode = 0;
     break;
   case 14:
   case 15:
     if (f) {
-      gSettingsTrafficTrack = k;
+      gGameState.m_settings.m_curTrack[4] = k;
     }
-    gGameMode = 1;
+    gGameState.m_mode = 1;
     break;
   case 16:
   case 17:
     if (f) {
-      gSettingsDragsterTrack = k;
+      gGameState.m_settings.m_curTrack[2] = k;
     }
-    gGameMode = 3;
+    gGameState.m_mode = 3;
     break;
   }
 }
 
 int RaceChooseTrack(void) {
-  GameSettings *t = (GameSettings *)&gGameSettingsSmall;
+  GameSettings *t = &gGameState.m_settings;
   int ok = 1;
 
-  if (gGameMode == 8) {
+  if (gGameState.m_mode == 8) {
     Championship *l = ChampionshipCurrent();
     ChampProgress *c = ChampProgressCurrent();
     ChampStage *e = &l->m_stages[c->m_stage];
 
-    if (gGameBonus == -1) {
-      gGameTrack = e->m_tracks[c->m_race];
-      gGameBike = l->m_stages[c->m_stage].m_bike;
-      gGameP1BikeSmall = gGameSeatBikes;
-      gGameAiSkill = e->m_settings[gGameDifficulty][c->m_race];
+    if (gGameState.m_bonus == -1) {
+      gGameState.m_track = e->m_tracks[c->m_race];
+      gGameState.m_bike = l->m_stages[c->m_stage].m_bike;
+      gGameState.m_p1Bike = gGameState.m_seatBikes[0];
+      gGameState.m_aiSkill = e->m_settings[gGameState.m_difficulty][c->m_race];
     } else {
-      switch (gGameBonus) {
+      switch (gGameState.m_bonus) {
       case 2:
-        gGameTrack = 16;
+        gGameState.m_track = 16;
         break;
       case 5:
-        gGameTrack = 13;
+        gGameState.m_track = 13;
         break;
       case 6:
-        gGameTrack = 14;
+        gGameState.m_track = 14;
         break;
       case 7:
-        gGameTrack = 11;
+        gGameState.m_track = 11;
         break;
       case 8:
-        gGameTrack = 17;
+        gGameState.m_track = 17;
         break;
       case 9:
-        gGameTrack = 15;
+        gGameState.m_track = 15;
         break;
       case 10:
-        gGameTrack = 12;
+        gGameState.m_track = 12;
         break;
       }
-      GameModeForTrack(gGameTrack, 0);
-      gGameP1BikeSmall = 0;
-      gGameSeatBikes = 0;
-      gGameBike = 0;
-      gGameAiSkill = 0;
+      GameModeForTrack(gGameState.m_track, 0);
+      gGameState.m_p1Bike = 0;
+      gGameState.m_seatBikes[0] = 0;
+      gGameState.m_bike = 0;
+      gGameState.m_aiSkill = 0;
     }
-    gGameLaps = gTrackList->m_tracks[gGameTrack].m_laps;
-  } else if (gGameMode == 4) {
-    SeriesRace *k = &gSeriesTable->m_races[gGameSeriesEntry];
+    gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
+  } else if (gGameState.m_mode == 4) {
+    SeriesRace *k = &gSeriesTable->m_races[gGameState.m_seriesEntry];
 
-    gGameTrack = k->m_track;
-    gGameBike = k->m_bike;
-    gGameSeatBikes = gGameP1BikeSmall = k->m_p1Bike;
-    gGameLaps = k->m_laps;
-    gGameAiCount = k->m_aiCount;
-    gGameAiSkill = k->m_aiSkill[gGameDifficulty];
+    gGameState.m_track = k->m_track;
+    gGameState.m_bike = k->m_bike;
+    gGameState.m_seatBikes[0] = gGameState.m_p1Bike = k->m_p1Bike;
+    gGameState.m_laps = k->m_laps;
+    gGameState.m_aiCount = k->m_aiCount;
+    gGameState.m_aiSkill = k->m_aiSkill[gGameState.m_difficulty];
   } else {
     int n, i;
     int *p, *q;
 
-    ((GameState *)&gGameStateSmall)->ClearPlaces();
-    if (gGameTwoPlayers == ok) {
+    gGameState.ClearPlaces();
+    if (gGameState.m_twoPlayers == ok) {
       GameModeForTrack(t->m_curTrack[1], 1);
     }
-    if (!gGameMode) {
-      gGameTrack = 13;
-      gGameP1BikeSmall = 0;
-    } else if (gGameMode == 2) {
-      gGameP1BikeSmall = 0;
-      gGameTrack = t->m_curTrack[3];
-    } else if (gGameMode == ok) {
-      gGameP1BikeSmall = 0;
-      gGameTrack = t->m_curTrack[4];
-    } else if (gGameMode == 3) {
-      gGameP1BikeSmall = 0;
-      gGameTrack = t->m_curTrack[2];
+    if (!gGameState.m_mode) {
+      gGameState.m_track = 13;
+      gGameState.m_p1Bike = 0;
+    } else if (gGameState.m_mode == 2) {
+      gGameState.m_p1Bike = 0;
+      gGameState.m_track = t->m_curTrack[3];
+    } else if (gGameState.m_mode == ok) {
+      gGameState.m_p1Bike = 0;
+      gGameState.m_track = t->m_curTrack[4];
+    } else if (gGameState.m_mode == 3) {
+      gGameState.m_p1Bike = 0;
+      gGameState.m_track = t->m_curTrack[2];
     } else {
-      gGameTrack =
-          *(int *)((u8 *)&gSettingsCurTrack_la + (gGameTwoPlayers << 2));
+      gGameState.m_track =
+          gGameState.m_settings.m_curTrack[gGameState.m_twoPlayers];
     }
     i = 0;
-    if (gGameTrack == 0 || gGameTrack == 2 || gGameTrack == 3 ||
-        gGameTrack == 4 || gGameTrack == 5 || gGameTrack == 11 ||
-        gGameTrack == 12 || gGameTrack == 13) {
+    if (gGameState.m_track == 0 || gGameState.m_track == 2 ||
+        gGameState.m_track == 3 || gGameState.m_track == 4 ||
+        gGameState.m_track == 5 || gGameState.m_track == 11 ||
+        gGameState.m_track == 12 || gGameState.m_track == 13) {
       i = 1;
     }
-    gGameBike = t->m_category[gGameTwoPlayers][i];
-    if (gGameMode == 9) {
-      gGameLaps = 1;
+    gGameState.m_bike = t->m_category[gGameState.m_twoPlayers][i];
+    if (gGameState.m_mode == 9) {
+      gGameState.m_laps = 1;
     } else {
-      gGameLaps = gTrackList->m_tracks[gGameTrack].m_laps;
+      gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
     }
     n = 1;
-    p = &gGameSeatBike2_la;
-    q = &gGameP2Bike_la;
+    p = &gGameState.m_seatBikes[1];
+    q = &gGameState.m_p2Bike;
     do {
       *p-- = *q--;
     } while (--n >= 0);
   }
   {
-    int c = gGameLaps;
+    int c = gGameState.m_laps;
     int r;
 
     if (c > 0) {
@@ -567,13 +542,14 @@ int RaceChooseTrack(void) {
     } else {
       r = 1;
     }
-    gGameLaps = r;
+    gGameState.m_laps = r;
   }
-  if ((u32)(gGameTrack - 11) < 7 && gGameBike == 1) {
-    gGameBike = 0;
+  if ((u32)(gGameState.m_track - 11) < 7 && gGameState.m_bike == 1) {
+    gGameState.m_bike = 0;
   }
   if (ok) {
-    gBikeSuffix_far = (int)(gGameBike == 1 ? gBikeSuffixB : gEmptySuffix);
+    gBikeSuffix_far =
+        (int)(gGameState.m_bike == 1 ? gBikeSuffixB : gEmptySuffix);
   }
   return 1;
 }
@@ -634,22 +610,21 @@ char gBikeSuffixB[] = "b";
 // RaceTrackKind and stored by the first switch's case 0, so the compare with 1
 // takes its saved register. The colours' loop has a counter of its own (j):
 // with i's pseudo the three pointers' registers were the other way round. The
-// original loads gGameBike again in each pass of that loop, as if the byte
-// store could alias it; read through a volatile (a workaround, the source's
-// form not found: GCC hoists the product otherwise).
+// bike is loaded again in each pass of that loop: the byte store into the
+// seats may alias it, the same object.
 int RacePostModules(void) {
   int n1, n2, n3;
   int i, m;
   int one;
 
   one = 1;
-  ((GameState *)&gGameStateSmall)->Nop();
-  gRaceArgsKind = RaceTrackKind(gGameTrack);
+  gGameState.Nop();
+  gRaceArgsKind = RaceTrackKind(gGameState.m_track);
   n1 = 0;
   n3 = 0;
-  gRaceArgsLaps = gGameLaps;
+  gRaceArgsLaps = gGameState.m_laps;
   n2 = 0;
-  switch (gGameTwoPlayers) {
+  switch (gGameState.m_twoPlayers) {
   case 0:
     n1 = one;
     break;
@@ -657,11 +632,11 @@ int RacePostModules(void) {
     n1 = 2;
     break;
   }
-  switch (gGameMode) {
+  switch (gGameState.m_mode) {
   case 5:
     gRaceArgsLaps = 1;
     n1 = 1;
-    if (gGameTwoPlayers == n1) {
+    if (gGameState.m_twoPlayers == n1) {
       gRaceArgsMode = 2;
       n2 = 1;
     } else {
@@ -679,7 +654,7 @@ int RacePostModules(void) {
     n2 = 1;
     break;
   case 1:
-    if (gGameTwoPlayers == 1) {
+    if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = 0x80;
     } else {
       gRaceArgsMode = 0x40;
@@ -688,7 +663,7 @@ int RacePostModules(void) {
     break;
   case 3:
   case 7:
-    if (gGameTwoPlayers == 1) {
+    if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = 0x80;
       break;
     }
@@ -697,22 +672,22 @@ int RacePostModules(void) {
     n3 = 4;
     break;
   case 4:
-    if (gGameTwoPlayers == 1) {
+    if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = 0x80;
     } else {
-      n3 = gGameAiCount;
+      n3 = gGameState.m_aiCount;
       gRaceArgsMode = 0x40;
     }
     break;
   case 2:
-    if (gGameTwoPlayers == 1) {
+    if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = 8;
     } else {
       gRaceArgsMode = 4;
     }
     break;
   case 0:
-    if (gGameTwoPlayers == 1) {
+    if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = 0x20;
     } else {
       gRaceArgsMode = 0x10;
@@ -722,25 +697,25 @@ int RacePostModules(void) {
     gRaceArgsMode = 0;
     break;
   }
-  gGameAiCount = n3;
+  gGameState.m_aiCount = n3;
   i = 0;
   {
     int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
 
     for (; k1 >= 0; k1--) {
       do {
-        gGameSeats[i++].m_kind = 1;
+        gGameState.m_seats[i++].m_kind = 1;
       } while (0);
     }
     for (; k2 >= 0; k2--) {
-      gGameSeats[i++].m_kind = 3;
+      gGameState.m_seats[i++].m_kind = 3;
     }
     for (; k3 >= 0; k3--) {
-      gGameSeats[i++].m_kind = 2;
+      gGameState.m_seats[i++].m_kind = 2;
     }
   }
   for (; i < 5; i++) {
-    gGameSeats[i].m_kind = 0;
+    gGameState.m_seats[i].m_kind = 0;
   }
   m = 8;
   if ((u32)(gRaceArgsKind - 3) < 2 || gRaceArgsKind == 6) {
@@ -751,8 +726,8 @@ int RacePostModules(void) {
     int j = 0;
 
     do {
-      gGameSeats[j].m_colour =
-          ((u8(*)[4])gGameP1Bike_u8)[j][0] + m * *(volatile int *)&gGameBike;
+      gGameState.m_seats[j].m_colour =
+          *(u8 *)(&gGameState.m_p1Bike + j) + m * gGameState.m_bike;
       j++;
     } while (j < n1);
   }
@@ -768,7 +743,7 @@ int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
   ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, b);
   ModuleRunnerPost(gModuleRunner.m_msgs, 1, -1, 8, 0);
   ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &gRaceArgs, 7);
-  gGameShowRecords = 0;
+  gGameState.m_showRecords = 0;
   return 1;
 }
 
@@ -778,7 +753,7 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
   ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, this);
   ModuleRunnerPost(gModuleRunner.m_msgs, 0, -1, 1, b);
   r = ::RaceStart();
-  gGameShowRecords = 1;
+  gGameState.m_showRecords = 1;
   return r;
 }
 
@@ -816,8 +791,8 @@ static inline void SetTextColour(int c) {
 /* The course's records shown: the five best times with their names, and
  * the best lap's unless the course has none; or, with a, nothing. */
 void TrackRecordsDraw(int a) {
-  if (gGameShowRecords && !a) {
-    char *name = TrackPictureFileName(gGameTrack);
+  if (gGameState.m_showRecords && !a) {
+    char *name = TrackPictureFileName(gGameState.m_track);
     Font *font = (Font *)gVrmTable[49];
     Display *d = gDisplay;
     TrackRecords *b;
@@ -830,10 +805,10 @@ void TrackRecordsDraw(int a) {
     d->Flip();
     ShowPicture(0, name);
     d->BeginFrame();
-    if (gGameMode == 4) {
-      b = &((TrackRecords *)&gGameRecords)[gGameTrack];
+    if (gGameState.m_mode == 4) {
+      b = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
     } else {
-      b = &((TrackRecords *)&gGameRecordsB)[gGameTrack];
+      b = &((TrackRecords *)&gGameState.m_records[0].m_b)[gGameState.m_track];
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {
@@ -858,7 +833,7 @@ void TrackRecordsDraw(int a) {
       SetTextColour(0xFFFFFF);
       t = b->m_a.m_best[i].m_value;
       if (t != -1) {
-        if (gGameTrack != 13) {
+        if (gGameState.m_track != 13) {
           int m, s, c;
 
           TimeSplit(t, &m, &s, &c);
@@ -869,14 +844,15 @@ void TrackRecordsDraw(int a) {
         if (!i) {
           SetTextColour(0xFF);
         }
-      } else if (gGameTrack != 13) {
+      } else if (gGameState.m_track != 13) {
         sprintf(buf, gRecordNoTimeText);
       } else {
         sprintf(buf, gRecordNoShortText);
       }
       font->DrawText(buf, 0x46, i * 10 + 0x5B);
     }
-    if (gGameTrack != 13 && gGameTrack != 11 && gGameTrack != 12) {
+    if (gGameState.m_track != 13 && gGameState.m_track != 11 &&
+        gGameState.m_track != 12) {
       SetTextColour(0xFFFF);
       font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
       if (b->m_a.m_one.m_value != -1) {

@@ -512,6 +512,34 @@ the game's own classes (MotoBase, MotoAi):
   see it small. menupages can't: `MenuStartCheatKey` reads the 352-byte
   `gCheatSeqs` as one `la`, but from -G12 its 10-byte strings and
   `gMenuData` lose their split addresses.
+- **Fields of big objects through second names (#1561).** Once `$gp`
+  relocations were worked out against the real base (`src/langimg/gp.ld`,
+  "Linking"), a `$gp` field access at any offset assembles, and the second
+  names into `gGameState`, `gTimer`, `gFrustum`, `gDashboard`, `gHudContext`
+  and `gStartLights` turned out to be a reader's cc1 `-G`: built at -G5956
+  (`sizeof(GameState)`), raceclock, racecamera, racestep, racedraw,
+  raceframe, raceslots, modulemr3, bike, raceentry, motoai, main, cockpit,
+  frustum, dashboard, scenesound, cardpages and bikesound read
+  `gGameState.m_mode`, `gTimer.m_frameMs`, ... with the original's bytes, and
+  at -G1024 rider, particle, draw, scenelayer, vecmath, crashbody and motobase
+  read `gTimer`'s and `gFrustum`'s fields. The same object is also what the
+  original's aliasing shows: raceslots' seats loop reloads `m_bike` after
+  each byte store into `m_seats` (a volatile stood in), traffic's time read
+  stays above the car's stores. Two declarations mattered: `gVrmTable` is
+  declared `[]` (as 292 words it is small at -G5956 and racedraw's la
+  differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp but
+  not declared in a header (racepanel and racesetup, -G8, declare it one
+  word). What stays, tried: the -G8 files (raceplaces, racebikes, racesetup,
+  racepanel, gamemenu, modulemenu, menupages) read `gGameState` by its
+  second names: at -G8 their field accesses take GCC's split-address form
+  (la then offsets), and from -G12 their own medium tables lose their split
+  addresses (racesetup's 12-byte copy, racepanel's `gHudContext`, which the
+  original reaches as la plus offsets, so it is not small there); render
+  keeps `gFrustumFar` (as a field the `lui` takes another register) and
+  worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
+  `gTimerRunTime` (as `gTimer.m_runTime` one register differs in
+  CameraTrack); racepanel keeps `gRaceFont1` to `gRaceFont3` (as the table at
+  -G8, RaceFontsInit's four `$gp` stores become an la and offsets).
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it

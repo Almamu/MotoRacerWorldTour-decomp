@@ -505,7 +505,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       // field load through a pointer pass a plain global's store, so neither
       // the load nor k * 96 waits for the spread's gRandomFractionNext stores
       // (read after one, true_dependence ties it to it)
-      dt = (gTimerFrameMs << 12) / 1000;
+      dt = (gTimer.m_frameMs << 12) / 1000;
       k = m_next;
       RandomSpread(&o, d->m_spread);
       p = (Particle *)(k * 96 + (int)this);
@@ -582,7 +582,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
 void Particles::Step() {
   int i = 100;
   Particle *p = m_items;
-  int dt = (gTimerFrameMs << 12) / 1000;
+  int dt = (gTimer.m_frameMs << 12) / 1000;
   int live = 0;
 
   do {
@@ -1389,7 +1389,7 @@ void SkidMarks::Draw() {
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
  * front of the camera and within the frustum's distance. */
 void SkidMarks::Cull(u8 *seen) {
-  Frustum *r = (Frustum *)&gFrustumSmall; // small: its address one la into $s4
+  Frustum *r = &gFrustum; // small: its address one la into $s4
   SkidMark *s = m_marks;
   int i = 200;
   int far = r->m_far >> 8;

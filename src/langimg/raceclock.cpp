@@ -160,7 +160,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
     }
   }
   if ((m_race->m_mode & 0xA8) && !b->m_place) {
-    (*(int *)((u8 *)&gGameWins + (k << 2)))++;
+    gGameState.m_wins[k]++;
   }
   if (b->m_index != -1) {
     int n = 0;
@@ -227,10 +227,10 @@ void CModuleMr3::RaceOver() {
       if (m_race->m_humanEntries[0] != -1) {
         k = m_race->m_placeOf[m_race->m_humanEntries[0]];
       }
-      SetVar(gMr3FinalPositionName, &gRaceVarFinalPosition, k);
+      SetVar(gMr3FinalPositionName, &gGameState.m_raceVarFinalPosition, k);
     }
     m_replayInput->AddEvent(9, 0);
-    gGameRaceFinished = !ok;
+    gGameState.m_raceFinished = !ok;
     if (!ok) {
       SfxPlay(0x2F, 0x7F);
     }
@@ -278,13 +278,13 @@ void CModuleMr3::RaceOver() {
         }
       }
     }
-    int champ = gGameMode == 8;
+    int champ = gGameState.m_mode == 8;
 
-    if (champ && gGameBonus == -1) {
+    if (champ && gGameState.m_bonus == -1) {
       int j = 0;
 
       // Workaround: read plain (one lw macro, its -1 in the slot of the
-      // gGameMode test's branch, as the original's), the race pointer took $a0
+      // the mode test's branch, as the original's), the race pointer took $a0
       // everywhere; $a0 clobbered while it is live keeps it in the original's
       // $t0 (group D34b)
       CLOBBER_REG("$4");
@@ -302,10 +302,11 @@ void CModuleMr3::RaceOver() {
         gGameState.m_places[j] = m_race->m_byPlace[j];
       }
       m_race->RankByPoints();
-      SetVar(gMr3PointsRankingName, &gRaceVarPointsRanking, m_race->RankOf(0));
+      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking,
+             m_race->RankOf(0));
     }
     m_race->m_endStatus = ok ? 2 : 1;
-    SetVar(gMr3EndOfRaceStatusName, &gRaceVarEndOfRaceStatus,
+    SetVar(gMr3EndOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
            m_race->m_endStatus);
     if ((m_race->m_mode & 0x100) && gReplayPathRecorded.m_written) {
       int k = m_race->m_humanEntries[0];
@@ -339,31 +340,33 @@ void CModuleMr3::RaceOver() {
       ((Record *)m_race->m_bestLap)->Clear();
     }
     m_race->m_endClock = m_race->m_clock;
-    if (gGameMode == 8 && gGameBonus == -1 && m_race->RankOf(0) < 3 &&
-        ChampCurrentAtLastRace()) {
+    if (gGameState.m_mode == 8 && gGameState.m_bonus == -1 &&
+        m_race->RankOf(0) < 3 && ChampCurrentAtLastRace()) {
       int s = gGameState.FinalStage();
 
-      if (gGameDifficulty == 2) {
-        if (gGameCurChamp == 0) {
-          if (s == gGameDifficulty && gSettingsValidDragster1 &&
-              gSettingsValidTraffic) {
+      if (gGameState.m_difficulty == 2) {
+        if (gGameState.m_settings.m_curChamp == 0) {
+          if (s == gGameState.m_difficulty &&
+              gGameState.m_settings.m_flags[5] &&
+              gGameState.m_settings.m_flags[3]) {
             s = 9;
           }
-        } else if (gGameCurChamp == 1 && s == 5 && gSettingsValidFreeStyle &&
-                   gSettingsValidTrial) {
+        } else if (gGameState.m_settings.m_curChamp == 1 && s == 5 &&
+                   gGameState.m_settings.m_flags[2] &&
+                   gGameState.m_settings.m_flags[0]) {
           s = 10;
         }
       }
       if (s != -1 && *gGameState.m_flagPtrs[s] == 0) {
-        SetVar(gMr3BonusName, &gRaceVarBonus, s);
-        gGameFlagIndex = s;
+        SetVar(gMr3BonusName, &gGameState.m_raceVarBonus, s);
+        gGameState.m_settings.m_flagIndex = s;
       }
     }
   }
-  if (!gGameDemo) {
+  if (!gGameState.m_demo) {
     int i;
 
-    if (!m_replaying && !gGameRaceFinished) {
+    if (!m_replaying && !gGameState.m_raceFinished) {
       MusicPlay(0x11, 0);
     }
     i = 0;
@@ -385,7 +388,7 @@ void CModuleMr3::RaceOver() {
           int n = CountBikes(m_race);
 
           i = 1;
-          if (n >= 2 && !gRaceVarFinalPosition) {
+          if (n >= 2 && !gGameState.m_raceVarFinalPosition) {
             m_script->Set(0, 2, 18000, 0, 0);
             i = 2;
             m_script->Set(1, 3, 1000, 0, 0);
@@ -400,13 +403,13 @@ void CModuleMr3::RaceOver() {
       m_script->Set(i, 10, -1, 0, 0);
     }
     m_script->Start(this, 0);
-    if (gGameRaceFinished) {
+    if (gGameState.m_raceFinished) {
       m_race->m_kind = 7;
     } else {
       m_race->m_kind = 5;
     }
     if (!m_replaying) {
-      if (!gGameRaceFinished) {
+      if (!gGameState.m_raceFinished) {
         GameMenuKey *e;
         u32 *w = (u32 *)&m_gameMenu->m_keys.m_keys[0].m_bits;
         int j;
@@ -430,10 +433,11 @@ void CModuleMr3::RaceOver() {
         GameMenuKey *e;
         GameMenuKey *f;
 
-        SetVar(gMr3UpdateTop5Name, &gRaceVarUpdateTop5, m_race->m_1E39);
+        SetVar(gMr3UpdateTop5Name, &gGameState.m_raceVarUpdateTop5,
+               m_race->m_1E39);
         n = m_gameMenu;
         if (n->m_keys.m_count > 0) {
-          if (gGameBonus != -1) {
+          if (gGameState.m_bonus != -1) {
             f = n->m_keys.Find(4);
             if (f) {
               f->m_bits.m_e = 0;
@@ -537,7 +541,7 @@ done:
 }
 
 int CModuleMr3::ClockUpdate() {
-  int dt = gTimerFrameMs;
+  int dt = gTimer.m_frameMs;
   int r;
 
   m_race->m_clock += dt;
@@ -560,7 +564,7 @@ int CModuleMr3::ClockUpdate() {
 
       if (m_race->m_mode == 16 || m_race->m_mode == 32) {
         m = 3;
-      } else if (m_race->m_mode == 4 || gGameMode == 4) {
+      } else if (m_race->m_mode == 4 || gGameState.m_mode == 4) {
         m = 4;
       }
       if (m) {
@@ -603,7 +607,7 @@ int CModuleMr3::EntryAddTime(int k) {
   RaceEntry *b = RaceGetEntry(m_race, k);
 
   if (b && b->m_flagBytes[1] == 2) {
-    u32 dt = gTimerRawMs;
+    u32 dt = gTimer.m_rawMs;
     u32 *p;
 
     AddTime(&b->m_time, dt);
@@ -616,7 +620,7 @@ int CModuleMr3::EntryAddTime(int k) {
     if (p) {
       AddTime(p, dt);
     }
-    if (gGameDemo && gGameDemoTime < m_race->m_clock) {
+    if (gGameState.m_demo && gGameState.m_demoTime < m_race->m_clock) {
       b->SetMode(3);
     }
   }
@@ -651,9 +655,9 @@ int CModuleMr3::EntryPassGate(int k, RaceEntry *b) {
         }
         e = t->m_gateInfo[b->m_nextGate];
         {
-          int v = e[gGameDifficulty];
+          int v = e[gGameState.m_difficulty];
 
-          if (!k && gGameMode == 4) {
+          if (!k && gGameState.m_mode == 4) {
             m_race->m_timeLimit += v * 1000;
           }
         }
