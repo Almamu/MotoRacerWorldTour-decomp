@@ -7,17 +7,17 @@ on):
   (11 bytes each) indexed at 0x170: for 0, 0x1000 up to 59999, falling to
   -0x1000 by 119999; for 2, rising from -0x1000 to 0x1000 by 119999;
   otherwise 0. Only for the motor kind 0 with the motor's value at 0x16C
-  set and the speed above 0x3000 (`MotoTyreWear`);
+  set and the speed above 0x3000 (`CobjetMotoHumain::TyreWear`);
 - the bike placed at a position and angles, then reset: chunk_09's
-  `MotoPlace`, chunk_14's `MotoUpdateSpeed`, the gear to 0, the gearbox
+  `CobjetMotoHumain::Place`, chunk_14's `CobjetMotoHumain::UpdateSpeed`, the gear to 0, the gearbox
   to 2, the engine speed from the motor's lowest (0x26), then
-  `MotoBase::ResetDrive` (`MotoPlaceAt`);
+  `MotoBase::ResetDrive` (`CobjetMotoHumain::PlaceAt`);
 - whether the speed is above the gear's upshift point, never for the
-  motor kind 3 (`MotoShouldShiftUp`);
+  motor kind 3 (`CobjetMotoHumain::ShouldShiftUp`);
 - the bike set from another: its position, its angles from the other's
   matrix (`MatAngles`), the link at 0x1B4 member by member, then
-  `MotoPlace`, the vector at 0x78 (shifted by 5) and the motion at
-  0x5C8, and `MotoBase::CopyColl` (`MotoPlaceFrom`).
+  `CobjetMotoHumain::Place`, the vector at 0x78 (shifted by 5) and the motion at
+  0x5C8, and `MotoBase::CopyColl` (`CobjetMotoHumain::PlaceFrom`).
 
 One file, `src/langimg/chunk_16.cpp`, 0x80031500-0x80033720. New fields in
 `bike.h` (0x61, the link at 0x1B4, 0x500 and 0x504) and `motor.h` (0x16C,
@@ -32,11 +32,11 @@ globals.
 
 ## Notes
 
-- **The compare written the other way round.** `MotoShouldShiftUp` loads the
+- **The compare written the other way round.** `CobjetMotoHumain::ShouldShiftUp` loads the
   speed before the upshift point: `return b->m_29C >
   b->m_motor->m_upshift[b->m_gear];`. With the upshift point on the left
   the loads and the registers came out the other way.
-- **A field read before the stores, unsigned.** `MotoPlaceAt` reads the
+- **A field read before the stores, unsigned.** `CobjetMotoHumain::PlaceAt` reads the
   motor's lowest engine speed (`lhu`) before its run of stores and stores
   it last: `u16 e = b->m_motor->m_26;` first; read in place GCC loaded it
   after the stores, and a `short` gave `lh`.
@@ -50,12 +50,12 @@ globals.
   alternating, its two vectors with all three loads first (`VecCopyL`);
   as struct assignments the vectors used `$t0`-`$t2` at fixed offsets.
   chunk_43's `MotoAi::Copy` copies the same link.
-- **`MotoTurn`** (1350 instructions; splat marks it hand-written for
+- **`CobjetMotoHumain::Turn`** (1350 instructions; splat marks it hand-written for
   `MULSHIFT`'s `sub`, but it's compiled) is written and parked, below.
 
 ## Large functions pass
 
-- `MotoDrift` (539 instructions, the engine sound channel at 0x4B8:
+- `CobjetMotoHumain::Drift` (539 instructions, the engine sound channel at 0x4B8:
   its range from the speed and the motor's values at 0x13A and 0x13C, now
   named in `motor.h`, its target by the bike's state, and the wheelie and
   slide flags at 0x4D8-0x4DA) is written and parked, 157 off. The speed
@@ -69,21 +69,21 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoTurn` | matches | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC (group D41c) |
-| `MotoDrift` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
-| `MotoTyreWear` | matches | the value at 0x500 from the distance |
-| `MotoPlaceAt` | matches | the bike placed and reset |
-| `MotoShouldShiftUp` | matches | whether it's past the upshift point |
-| `MotoPlaceFrom` | matches | the bike set from another |
+| `CobjetMotoHumain::Turn` | matches | the velocity blended toward the heading; the values at 0x39C, 0x394, 0x3AC, 0xCC (group D41c) |
+| `CobjetMotoHumain::Drift` | parked | the engine sound's range and the wheelie flags: the motor's copy kept (reads through `b->m_motor`) but its roles swapped, 22 off aligned |
+| `CobjetMotoHumain::TyreWear` | matches | the value at 0x500 from the distance |
+| `CobjetMotoHumain::PlaceAt` | matches | the bike placed and reset |
+| `CobjetMotoHumain::ShouldShiftUp` | matches | whether it's past the upshift point |
+| `CobjetMotoHumain::PlaceFrom` | matches | the bike set from another |
 
 ## Group 2g, wave 4
 
-`MotoTurn` (1349 instructions) written from the asm and parked:
+`CobjetMotoHumain::Turn` (1349 instructions) written from the asm and parked:
 1078 differ, nearly all registers, 35 short runs out of place. It starts
-as `MotoDrift` does (the speed ratio clamped, the ratio kept in a
+as `CobjetMotoHumain::Drift` does (the speed ratio clamped, the ratio kept in a
 second variable), turns the velocity toward the heading, sets 0x488 and
 0x484, the force from the motor's values at 0x120-0x126 and
-`MotoWobble`, handles the slide at 0x4DA (eleven steps through
+`CobjetMotoHumain::Wobble`, handles the slide at 0x4DA (eleven steps through
 0x51C) and the turn at 0xF0/0xF2, blends 0x470, then the velocity with
 0x45C by the motor's 0x128-0x134, and sets 0x3AC, 0x39C, 0x440, 0xF8,
 0x394 and 0xCC. The motor's fields at 0x110 (a `short`), 0x124-0x138 and
@@ -108,7 +108,7 @@ second variable), turns the velocity toward the heading, sets 0x488 and
 - **Still off:** registers almost everywhere from the bike's register on:
   the original keeps the velocity's address twice (`$s7` and `$s3`, the
   second later reused for a stack vector's address), which spills
-  `MotoDrift`'s result to 0xA0 (frame 0xD0, here 0xC8); a pointer
+  `CobjetMotoHumain::Drift`'s result to 0xA0 (frame 0xD0, here 0xC8); a pointer
   variable `vel2` for it took the shape to 33 runs but didn't give the
   copy. In the shape: 0x45C's address set again after the chain, copies
   of the motor and of its 0x130 for the blend, the doubled ratio's clamp,
@@ -116,7 +116,7 @@ second variable), turns the velocity toward the heading, sets 0x488 and
 
 ## Group 2h, wave 4
 
-`MotoDrift` from 157 off to 39, now 539 instructions, the original's
+`CobjetMotoHumain::Drift` from 157 off to 39, now 539 instructions, the original's
 count:
 
 - **The power's clamp into its own variable**, as the speed ratio's: `int
@@ -157,7 +157,7 @@ iterations) found nothing.
 
 ## Group 2i, wave 4
 
-The motor's copy in `MotoDrift` (still 39 off), read from GCSE's
+The motor's copy in `CobjetMotoHumain::Drift` (still 39 off), read from GCSE's
 dumps: with `-fno-gcse` the copy is gone (the 0x13C reads reload
 `b->m_motor`, 451 off), so it is PRE's. What takes it away is the last
 copy propagation (`CPROP ... pass 2`, after PRE), which only replaces
@@ -184,26 +184,26 @@ it is closer. Counts are position / aligned, before -> after.
 Swaps that moved a store or a read across a call it feeds were dropped
 (checked against the original's order).
 
-- `MotoTurn`: 1078/446 -> 1045/268. The two `VecDivTo` calls
+- `CobjetMotoHumain::Turn`: 1078/446 -> 1045/268. The two `VecDivTo` calls
   in the other order (`p90` first; neither reads the other's output),
   `m = b->m_motor` before the `CLAMP16` and `dot >>= 5` in a `do { }
   while (0)`.
-- `MotoDrift`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.
+- `CobjetMotoHumain::Drift`: 39/36 -> 37/31, `lo = 0` in a `do { } while (0)`.
 
 ### Second batch
 
-- `MotoTurn`: 1045/268 -> 1045/264, `VecNegTo` (which returns
+- `CobjetMotoHumain::Turn`: 1045/268 -> 1045/264, `VecNegTo` (which returns
   its output) called through a `void` alias (`tools/sweep.py ret`).
 
 ## Group 2l, wave 4
 
-`tools/try_func.py --fields`: `MotoDrift` the same; `MotoTurn`
+`tools/try_func.py --fields`: `CobjetMotoHumain::Drift` the same; `CobjetMotoHumain::Turn`
 differs in `m_110`'s signedness (`lhu` once where the original reads it
 with `lh` twice) and in the `m_45C` copy through `u` (stores at 0 from the
 pointer, the original's at 0x45C from the bike): address forms, not
 wrong members.
 
-- `MotoDrift`, the second `m_4B8.m_08` chain: the original branches on
+- `CobjetMotoHumain::Drift`, the second `m_4B8.m_08` chain: the original branches on
   `m_58 != 0` to the other cases, the 0x266 store falling through (`bnez`,
   the `m_04` store in its delay slot). Writing the 0 case first (as an
   `if`/`else if` chain, nested, a switch or a ternary) doesn't give that
@@ -213,14 +213,14 @@ wrong members.
 
 ## Group 2m, wave 4
 
-`MotoDrift` (26 aligned): `hi` read through `b->m_motor` again (in the
+`CobjetMotoHumain::Drift` (26 aligned): `hi` read through `b->m_motor` again (in the
 `m_58 == 2` arm, and in the `== 1` arm with the ratio's `m_13C` and a
 reload of `m` after the slide's test) doesn't give the original's copy of
 the motor: CSE merges the loads (26 aligned; 36 with the reload).
 
 ## Group 2n, wave 4
 
-`MotoTurn` (252 aligned): the clamp of `y` by the motor's `m_110`.
+`CobjetMotoHumain::Turn` (252 aligned): the clamp of `y` by the motor's `m_110`.
 The original reads `m_110` again with `lh`, negates it into the result
 first, and branches with the bound in the delay slot. Written lower
 bound first (`c = -lim; if (y >= c) { ... }`, with the bound in a local
@@ -230,7 +230,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group 2o, wave 4
 
-- `MotoTurn`: 252 -> 244 aligned. The last clamp reads its bound
+- `CobjetMotoHumain::Turn`: 252 -> 244 aligned. The last clamp reads its bound
   through `b->m_motor` again (`CLAMP16(y, -b->m_motor->m_110,
   b->m_motor->m_110)`): it is then loaded again with `lh` at the clamp,
   as the original, where `m->m_110` reused the hoisted `lhu`. The bound
@@ -239,14 +239,14 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ### Second batch
 
-- `MotoTurn`: 244 -> 241 aligned, `VecPerpY` called through a
+- `CobjetMotoHumain::Turn`: 244 -> 241 aligned, `VecPerpY` called through a
   `void` alias (`func_80022D20_void`; chunk_08 defines it returning its
   output, and this call doesn't use it). Found with `tools/sweep.py ret`.
   `dowhile` and `swap` sweeps after it find nothing better.
 
 ## Group 3aj
 
-- `MotoDrift` (26 aligned): the original lays out the `m_58 == 0` arm
+- `CobjetMotoHumain::Drift` (26 aligned): the original lays out the `m_58 == 0` arm
   of the low gear first (`bnez`, `0x266` in the jump's delay slot). Written
   `if (b->m_58 == 0) ... else if (== 2) ...`, GCC puts `0x266` in the
   `beqz`'s slot instead (65 off, 537 built). As a `switch` it is 36 aligned.
@@ -254,7 +254,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group D5
 
-- `MotoDrift` from 26 to 22 aligned (37 to 33 off): the `m_58 == 1`
+- `CobjetMotoHumain::Drift` from 26 to 22 aligned (37 to 33 off): the `m_58 == 1`
   arm reads the motor through `b->m_motor` at every use, with no local.
   GCSE's PRE then keeps the copy the original makes in the `m_16C` test's
   delay slot (`addu $t1, $a0`), which copy propagation folded back when the
@@ -288,7 +288,7 @@ all of them (`--fields`: `lhu 0x110` 1/0).
     old form found only an uninitialised `m` (its other idea, the reads
     through `b->m_motor`, is the change above).
 
-## Group D5b: `MotoDrift` (still 22 aligned)
+## Group D5b: `CobjetMotoHumain::Drift` (still 22 aligned)
 
 - The `m_58` choice after `lo` (0x266, 0x51E, 0x2E1, 0x400): the original
   tests `m_58 != 0` first with the 0x266 arm falling through (`bnez`, `sw`
@@ -300,10 +300,10 @@ all of them (`--fields`: `lhu 0x110` 1/0).
 
 ## Group D8
 
-#916's finding (MotoPoseParts: no local for the motor, every read
+#916's finding (CobjetMotoHumain::PoseParts: no local for the motor, every read
 `b->m_motor->...`) applied to both parked functions.
 
-- `MotoDrift`: 22 -> 3 aligned (33 -> 13 off), in three steps.
+- `CobjetMotoHumain::Drift`: 22 -> 3 aligned (33 -> 13 off), in three steps.
   - Every arm reads the motor through `b->m_motor` (arm 2's `m` and the
     `m_58 == 0` arm's `m` dropped as well as arm 1's; the `b->m_state`
     local of the state arm too): 22 -> 18. Arm 2 then makes the
@@ -331,13 +331,13 @@ all of them (`--fields`: `lhu 0x110` 1/0).
     the store scheduled into the `lb`'s load delay. The permuter (30
     minutes from the 3): its best is the `== 0` case first again (as
     `!(b->m_58 != 0)`), the same 3.
-- `MotoTurn`: 241 -> 205 aligned. The six `m = b->m_motor;` assignments
+- `CobjetMotoHumain::Turn`: 241 -> 205 aligned. The six `m = b->m_motor;` assignments
   dropped and every read written `b->m_motor->...` (no `m` left). One at
   a time they give 219 to 241; all six together 205.
 
 ## Group D5e
 
-`MotoDrift` stays at 3 aligned. What puts 0x266 in the `beqz`'s
+`CobjetMotoHumain::Drift` stays at 3 aligned. What puts 0x266 in the `beqz`'s
 slot is not reorg but jump2 (the `-dJ` dump, after sched2). With `== 0`
 first, sched2 still has the original's layout: `bnez` to the other tests,
 then `v0 = 0x266`, the `m_08` store and a `j` to the join. jump2
@@ -369,7 +369,7 @@ tests:
 
 ## Group D5f
 
-`MotoDrift` matches. The jump2 rewrite above needs `x = a`'s notes to
+`CobjetMotoHumain::Drift` matches. The jump2 rewrite above needs `x = a`'s notes to
 be a lone REG_EQUAL/REG_EQUIV of its value; in the original the 0x266
 also had `REG_EQUIV (mem m_08)`, which local-alloc adds to a temporary
 stored once when the store can't alias anything in between. Ours didn't
@@ -387,7 +387,7 @@ bound is part of the `else if`'s condition and only the `m_lastBraking`
 
 ## Group D14
 
-`MotoTurn` from 205 to 185 aligned (1008 off by position, from 1044):
+`CobjetMotoHumain::Turn` from 205 to 185 aligned (1008 off by position, from 1044):
 
 - The slide's term `0x1000 - (m_2EC << 12) / 4000`: the build had
   `/ 1000`, which uses the same magic number with `sra 6`; the original
@@ -406,7 +406,7 @@ bound is part of the `else if`'s condition and only the `m_lastBraking`
   the result was copied.
 
 Tried, no better: `CobjetMotoHumain *const b` (the #947 note on
-`MotoDrift`, 205 either way), the spin arm's copy through `u` or
+`CobjetMotoHumain::Drift`, 205 either way), the spin arm's copy through `u` or
 `&b->m_turnDir` directly, `u` set inside the `else if` arm or each arm,
 `&b->m_turnDir` instead of `u` after the join (185 to 204).
 
@@ -428,7 +428,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `MotoTurn`: nine `sub`s, all `MULSHIFT`'s (the first at 0x8003191C). The
+- `CobjetMotoHumain::Turn`: nine `sub`s, all `MULSHIFT`'s (the first at 0x8003191C). The
   frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
   `$s0`, stored in that order except for the registers the scheduler moves
   up to before their first write. The epilogue stores through `$s4`, then
@@ -441,7 +441,7 @@ close to an `mfhi`/`mflo` or a branch into another function. The marked
 parked functions are compiled code and stay parked; none was added to
 `config/langimg/handwritten.txt`.
 
-## Group D22b: `MotoTurn` (no change, 185 aligned)
+## Group D22b: `CobjetMotoHumain::Turn` (no change, 185 aligned)
 
 The opcodes are nearly the original's (19 runs, most of them one
 instruction). The registers are off from the first block copy on: every
@@ -457,7 +457,7 @@ worse (202 to 210):
 - that copy pinned to `$t2`. The spill registers then move to `$t1`: the
   pseudo the original has in `$t1` is still missing.
 
-## Group D41: `MotoTurn` (185 to 25 aligned)
+## Group D41: `CobjetMotoHumain::Turn` (185 to 25 aligned)
 
 Group D22b's reading was the lead: every 12-byte struct copy's scratch
 registers (reload's, taken from the registers no pseudo uses) were
@@ -491,7 +491,7 @@ of the `m_4DA` arm are in the other order in the original (`&p70` from
 smaller (`snd` no longer spilled) and every register moves (248): that
 order wants the rest of the allocation first.
 
-## Group D41b: `MotoTurn` (25 to 2 aligned)
+## Group D41b: `CobjetMotoHumain::Turn` (25 to 2 aligned)
 
 - The three missing `addiu $s5, $s4, 0x45C` were GCSE's PRE: with `u`
   set before the last arm's test (`else if (u = &b->m_turnDir, ...)`)
@@ -523,7 +523,7 @@ That pair is the shape of a PRE copy (`R = expr; n = R`, as with `u`
 before the arm's test, where it came with the join's deletion); no form
 tried gives it without that.
 
-## Group D41c: `MotoTurn` (2 aligned to matching)
+## Group D41c: `CobjetMotoHumain::Turn` (2 aligned to matching)
 
 The spin arm's pointer is `u`'s: `u = &b->m_turnDir; OPAQUE(u); n = u;`
 (match.h), its first use (`VecDotShift`) through `n` and the later ones

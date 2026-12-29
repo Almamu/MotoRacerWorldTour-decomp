@@ -448,7 +448,7 @@ void Mr3Slipstream(CModuleMr3 *x, RaceEntry *a, RaceEntry *b, int d) {
       b = t;
       p = (CobjetMotoHumain *)a->m_bike;
     }
-    MotoSlipstream(p, (CobjetMotoHumain *)b->m_bike, 1);
+    p->Slipstream((CobjetMotoHumain *)b->m_bike, 1);
   }
 }
 
@@ -847,7 +847,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
           b->m_crashStart = 1;
         }
         if (b->m_crashing && b->m_bike->m_human) {
-          MotoCrashedStep((CobjetMotoHumain *)b->m_bike);
+          ((CobjetMotoHumain *)b->m_bike)->CrashedStep();
         }
         if (b->m_crashStart && i == pl && !o->m_replaying) {
           ReplayInputAddEvent(o->m_replayInput, 2, 0);

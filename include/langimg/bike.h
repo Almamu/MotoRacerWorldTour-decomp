@@ -19,10 +19,10 @@
  * reads, so the padding has no meaning. Each frame RaceEntryStep (chunk_38)
  * puts the pad's buttons in its state (RaceEntryControls), then steps its
  * physics: the engine and drive, gravity, steering, drag, springs and
- * forces into its velocity, MotoMove (the next state's position from it),
- * the ground's contacts and the gearbox; MotoFrameEnd makes the next state
- * the current one. Positions and velocities are in 1/32 units, speeds m/s in
- * 4.12. */
+ * forces into its velocity, CobjetMotoHumain::Move (the next state's position
+ * from it), the ground's contacts and the gearbox; CobjetMotoHumain::FrameEnd
+ * makes the next state the current one. Positions and velocities are in 1/32
+ * units, speeds m/s in 4.12. */
 
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
 // frame's and the next (built by the physics)
@@ -46,9 +46,9 @@ public:
   int m_rearGroundY;
   Vector3 m_frontNormal;
   Vector3 m_rearNormal;
-  MATRIX m_mat; // its rotation and position
-  short
-      m_driveShare; // the drive's share left after MotoLimitDrive's cut (4.12)
+  MATRIX m_mat;       // its rotation and position
+  short m_driveShare; // the drive's share left after
+                      // CobjetMotoHumain::LimitDrive's cut (4.12)
   short m_clutchIn;
   int m_dt;                // the frame's length in s (4.12)
   int m_dt2;               // and twice it
@@ -100,13 +100,13 @@ public:
   Vector3 m_pitchDamping; // x: the springs' damping's
   int m_fwdSpeedValid;
   int m_fwdSpeed;
-  int m_groundLoad;  // its weight on the ground (MotoGroundForce; the grip's
-                     // drag)
+  int m_groundLoad;  // its weight on the ground (CobjetMotoHumain::GroundForce;
+                     // the grip's drag)
   Vector3 m_heading; // its heading
   Vector3 m_forward; // its forward axis (2.26): m_heading, or its angles' z
   Vector3 m_up;      // and its up axis
-  Vector3
-      m_steerHeading; // the heading turned by the steering (MotoSteerHeading)
+  Vector3 m_steerHeading; // the heading turned by the steering
+                          // (CobjetMotoHumain::SteerHeading)
   Vector3 m_moveDir;
   Vector3 m_step;
   Ease m_steerChan;
@@ -118,10 +118,10 @@ public:
   s8 m_briefOffRoad; // the front off road (surfaces 1-3) within 300 ms of the
                      // road
   u8 m_pad3A6[0x2];
-  int m_sinceRoad; // ms since the front was last on the road (MotoLanding, mode
-                   // 0)
-  int m_yawStep; // this frame's turn (MotoTurnMove turns a slow bike's move by
-                 // it)
+  int m_sinceRoad; // ms since the front was last on the road
+                   // (CobjetMotoHumain::Landing, mode 0)
+  int m_yawStep;   // this frame's turn (CobjetMotoHumain::TurnMove turns a slow
+                   // bike's move by it)
   int m_pitch;
   int m_lastPitch;          // m_pitch in the last frame
   Vector3 m_groundNormal;   // the ground's normal under the higher wheel
@@ -130,9 +130,10 @@ public:
   Vector3 m_placedFrontWheel; // the wheels as last placed (the next move's
                               // m_lastFrontWheel)
   Vector3 m_placedRearWheel;
-  s8 m_placed;  // set when it's placed (MotoPlaceAt, MotoPutBack); chunk_30's
-                // camera is reset by it, and clears it
-  s8 m_crashed; // set by MotoCrash, cleared when put back
+  s8 m_placed;  // set when it's placed (CobjetMotoHumain::PlaceAt,
+                // CobjetMotoHumain::PutBack); chunk_30's camera is reset by it,
+                // and clears it
+  s8 m_crashed; // set by CobjetMotoHumain::Crash, cleared when put back
   s8 m_automatic;
   s8 m_steerHeld; // a steering button held
   short m_throttleRamp;
@@ -146,8 +147,8 @@ public:
   s8 m_frontOnSurface1; // the front on surface 1 (MotoBase::FrontSurface): no
                         // turned move
   u8 m_lastFrontOnSurface1; // in the last frame (never read)
-  s8 m_frontOnSurface4; // the front on surface 4 (MotoSurfaceGrip): flat, its
-                        // speed held
+  s8 m_frontOnSurface4;     // the front on surface 4
+                        // (CobjetMotoHumain::SurfaceGrip): flat, its speed held
   s8 m_flatTakeoff; // left the ground with no crouch rate, in mode 2: its drag
                     // changed
   s8 m_crouchReleased; // the 0x200 button let go since the ground: the air
@@ -173,51 +174,57 @@ public:
   int m_groundTime;    // ms since it landed
   int m_touchdownTime; // ms since the first wheel touched down, while m_inAir
   s8 m_inAir;          // in the air, until both wheels land
-  s8 m_airPitch;       // the pitch left to follow the flight (MotoAirPitch)
-  short m_slipstream;  // the slipstream's build-up (0-0x1000; MotoSlipstream,
-                       // less air drag)
-  int m_slide;         // its turned velocity across the heading (MotoTurn)
+  s8 m_airPitch;       // the pitch left to follow the flight
+                       // (CobjetMotoHumain::AirPitch)
+  short m_slipstream;  // the slipstream's build-up (0-0x1000;
+                       // CobjetMotoHumain::Slipstream, less air drag)
+  int m_slide;         // its turned velocity across the heading
+                       // (CobjetMotoHumain::Turn)
   int m_leanExtra; // added to the lean in m_rz (chunk_08 crouches by it); only
                    // cleared here
-  int m_448;       // m_448-m_450 and m_458: only cleared (MotoReset)
-  int m_44C;       // only written, never read
-  int m_450;       // only written, never read
-  int m_drifting;  // m_drift's target is up (off road, a spin, a slide, ...)
-  int m_458;       // only written, never read
-  Vector3 m_turnDir; // where the steering turns the velocity (MotoTurn)
+  int m_448; // m_448-m_450 and m_458: only cleared (CobjetMotoHumain::Reset)
+  int m_44C; // only written, never read
+  int m_450; // only written, never read
+  int m_drifting;    // m_drift's target is up (off road, a spin, a slide, ...)
+  int m_458;         // only written, never read
+  Vector3 m_turnDir; // where the steering turns the velocity
+                     // (CobjetMotoHumain::Turn)
   int m_steerRate;
   int m_steer;
-  int m_moveScale;   // the frame's move scaled by it (MotoMove), 0x1000 whole
-  int m_474;         // only cleared (MotoTurnReset)
+  int m_moveScale;   // the frame's move scaled by it (CobjetMotoHumain::Move),
+                     // 0x1000 whole
+  int m_474;         // only cleared (CobjetMotoHumain::TurnReset)
   int m_randomDrift; // a random drift above the top speed (a motor with m_20 &
                      // 4)
   int m_randomDriftTimer; // ms until m_randomDrift is drawn again
   int m_offRoadTime;      // ms off the road (m_offRoad & 3): a drift past 0x97
   int m_offWheelsTime;    // ms not on both wheels
-  int m_dragScale;        // m_drag.vx's scale (MotoTurn)
-  s8 m_leanState; // MotoLeanStep (a motor with m_20 & 1): 0, 1 kicked out, 2
-                  // back, 3 off road
+  int m_dragScale;        // m_drag.vx's scale (CobjetMotoHumain::Turn)
+  s8 m_leanState; // CobjetMotoHumain::LeanStep (a motor with m_20 & 1): 0, 1
+                  // kicked out, 2 back, 3 off road
   s8 m_lastLeanState;      // the last one
   short m_leanStateFrames; // the frames in it
   int m_leanStateTime;     // ms in it
-  int m_leanDriftRange; // the drift's range in a lean state (MotoDrift: m_20 &
-                        // 1, mode 0)
-  int m_leanKick;       // the lean added at full m_leanKickEase
+  int m_leanDriftRange;    // the drift's range in a lean state
+                           // (CobjetMotoHumain::Drift: m_20 & 1, mode 0)
+  int m_leanKick;          // the lean added at full m_leanKickEase
   Ease m_leanKickEase;
-  Ease m_drift; // the drift: MotoTurn slides along m_turnDir by it (MotoDrift)
+  Ease m_drift; // the drift: CobjetMotoHumain::Turn slides along m_turnDir by
+                // it (CobjetMotoHumain::Drift)
   int m_boostSlideTime; // ms in m_boostSlide
   u8 m_boostSlide;      // the boost held leaned at speed
   s8 m_brakeSlide;      // a braking slide, until the velocity lines up with the
                         // heading
   u8 m_highside; // a slide ended at speed: thrown to the side over 11 frames,
                  // then a fall
-  u8 m_4DB;      // only set (1, MotoReset)
+  u8 m_4DB;      // only set (1, CobjetMotoHumain::Reset)
   int m_sidewaysTime; // ms at speed with the velocity well off the heading (a
                       // fall past it)
   Ease m_wobble;
   int m_wobbleTime;
-  int m_tyreGrip; // -0x1000 to 0x1000, by the tyres and the time (MotoTyreWear)
-  int m_tyreTime; // ms ridden faster than 3 m/s
+  int m_tyreGrip;     // -0x1000 to 0x1000, by the tyres and the time
+                      // (CobjetMotoHumain::TyreWear)
+  int m_tyreTime;     // ms ridden faster than 3 m/s
   int m_takeoffPitch; // m_lastPitch at the take-off
   int m_takeoffSlope; // the velocity's slope at the take-off
   int m_landingJolt;  // a hard landing's loss, twice: shakes the wobble for 600
@@ -231,8 +238,8 @@ public:
                    // after a while
   s8 m_surface6Armed; // set once off surface 6, cleared when chunk_32 puts the
                       // bike back
-  s8 m_inSlipstream;  // behind another bike (MotoSlipstream; chunk_35 clears it
-                      // each frame)
+  s8 m_inSlipstream;  // behind another bike (CobjetMotoHumain::Slipstream;
+                      // chunk_35 clears it each frame)
   s8 m_52C[4];        // 0x52C/0x52D: a fall on the front/back wheel's landing;
                       // 0x52E/0x52F: held at a wall
   int m_surface6Time; // ms on surface 6 (chunk_32: put back past 2.2 s, or 0.5
@@ -261,115 +268,118 @@ public:
   MotoState *m_state;
   MotoState *m_nextState;
 
+  // Its methods (bike.cpp, chunks 09-17); Reset hides MotoBase's, which it
+  // calls first
+  void SetMotor();
+  void Place();
+  void Reset();
+  void StateClear(MotoState *m);
+  void SaveWheelColl();
+  void YawFromHeading();
+  void FrameEnd();
+  void Gravity();
+  // The wheels placed about a state's position, half the wheelbase each way
+  void PlaceWheels(MotoState *m);
+  // The rider's parts posed on the bike (its entry's channels 1, 21 to 24)
+  void PoseParts(struct RaceEntry *r, int draw);
+  // chunk_17: the object's fields from the frame's physics: its position,
+  // speeds, gear and revs shown, its angles (wrapped to +-pi) and its model's
+  // matrix
+  void UpdateObject();
+  // chunk_09: off the road (RumbleUpdate shakes the pad by the speed there)
+  int OffRoad();
+  // The rest of the bike file's functions (chunk_09), in their order
+  void MatrixFromAngles();
+  void UpdateAngles();
+  void FrameStart();
+  int HitWall(int front, int back, Vector3 n0, Vector3 n1, Vector3 p0,
+              Vector3 p1, int k);
+  void ImpactSpin(Vector3 *dir, int turn);
+  void SpinStep();
+  void Crash(SVECTOR *v);
+  void CrashedStep();
+  void PutBack();
+  int DriveForce();
+  int EngineTorque(int x);
+  int EngineSpeedAt(int x);
+  int WheelSpeedAt(int x);
+  void ClutchStep();
+  void EngineSpeedStep();
+  void GearboxStep();
+  int ShiftUp();
+  int ShiftDown();
+  int InNeutral();
+  void EngageClutch();
+  void MatchEngineSpeed();
+  void LimitDrive(short *ratio);
+  void Gearbox();
+  void SpeedTimers();
+  void ControlsStep();
+  void DriveStep(int x, int y);
+  void SimpleDrive(int x, int y);
+  void AirDrag();
+  void Slipstream(CobjetMotoHumain *o, int again);
+  void GroundDrag();
+  // Empty, a step of the frame's physics (after CobjetMotoHumain::SteerHeading,
+  // RaceEntryStep)
+  void StepAfterHeading();
+  void TurnMove(Vector3 *v);
+  // The steering (RaceEntryStep): the stick's or the buttons' (x, f), then the
+  // turn it makes
+  void Steer(int x, int f);
+  void Move();
+  void AirPitch(int steer, int f);
+  void GroundForce();
+  void ResetSuspension();
+  void Springs();
+  void SuspensionTravel(int front);
+  int GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y, int f);
+  void GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1, Vector3 *n1);
+  int FollowGround(Vector3 *v, Vector3 n, int k, int f);
+  int FollowGround1(Vector3 *v, Vector3 n);
+  // m_crouch stepped by the 0x200 button (not in mode 0), its state and rate
+  // (CobjetMotoHumain::Landing)
+  void CrouchStep(int a, int c);
+  void Landing(int a1, int a2);
+  void UpdateSpeed();
+  int ForwardSpeed(MotoState *m);
+  void SetForwardSpeed(int v);
+  // m_steerHeading: the heading, turned by the steering in modes 1 and 2
+  // (RaceEntryStep)
+  void SteerHeading();
+  void GroundAxes(Vector3 *a, Vector3 *c);
+  // *p brought towards 0 by |k|, scaled by the ground's side slope
+  // (CobjetMotoHumain::VelocityStep, modes 1-3)
+  void SlopeDamp(int *p, int k);
+  void VelocityStep();
+  void AccelPitch();
+  void SuspensionPitch();
+  void LeanStep();
+  // Empty, a step of the frame's physics (before CobjetMotoHumain::PitchStep,
+  // RaceEntryStep)
+  void StepBeforePitch();
+  void PitchStep();
+  void LimitStep();
+  void SurfaceGrip();
+  void SetHitVelocity(Vector3 *p, int f);
+  void SetFrameTime(short v);
+  void TurnReset();
+  int Wobble();
+  void SteerAnalog(int x, int f);
+  void SteerDigital(int x, int f);
+  void Turn();
+  int Drift();
+  void TyreWear();
+  void PlaceAt(Vector3 *p, SVECTOR *r);
+  int ShouldShiftUp();
+  void PlaceFrom(CobjetMotoHumain *s);
+
   CobjetMotoHumain();
   virtual ~CobjetMotoHumain();
 };
 
 extern "C" {
-void MotoSetMotor(CobjetMotoHumain *b);
-void MotoPlace(CobjetMotoHumain *b);
-void MotoReset(CobjetMotoHumain *b);
-void MotoStateClear(CobjetMotoHumain *b, MotoState *m);
-void MotoSaveWheelColl(CobjetMotoHumain *b);
-void MotoYawFromHeading(CobjetMotoHumain *b);
-void MotoFrameEnd(CobjetMotoHumain *b);
-void MotoGravity(CobjetMotoHumain *b);
-// The wheels placed about a state's position, half the wheelbase each way
-void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
-// The rider's parts posed on the bike (its entry's channels 1, 21 to 24)
-void MotoPoseParts(CobjetMotoHumain *b, struct RaceEntry *r, int draw);
-// chunk_17: the object's fields from the frame's physics: its position, speeds,
-// gear and revs shown, its angles (wrapped to +-pi) and its model's matrix
-void MotoUpdateObject(CobjetMotoHumain *b);
-// chunk_09: off the road (RumbleUpdate shakes the pad by the speed there)
-int MotoOffRoad(CobjetMotoHumain *b);
-
-// The rest of the bike file's functions (chunk_09), in their order
-void MotoMatrixFromAngles(CobjetMotoHumain *b);
-void MotoUpdateAngles(CobjetMotoHumain *b);
-void MotoFrameStart(CobjetMotoHumain *b);
-int MotoHitWall(CobjetMotoHumain *b, int front, int back, Vector3 n0,
-                Vector3 n1, Vector3 p0, Vector3 p1, int k);
-void MotoImpactSpin(CobjetMotoHumain *b, Vector3 *dir, int turn);
-void MotoSpinStep(CobjetMotoHumain *b);
-void MotoCrash(CobjetMotoHumain *b, SVECTOR *v);
-void MotoCrashedStep(CobjetMotoHumain *b);
-void MotoPutBack(CobjetMotoHumain *b);
-int MotoDriveForce(CobjetMotoHumain *b);
-int MotoEngineTorque(CobjetMotoHumain *b, int x);
-int MotoEngineSpeedAt(CobjetMotoHumain *b, int x);
-int MotoWheelSpeedAt(CobjetMotoHumain *b, int x);
-void MotoClutchStep(CobjetMotoHumain *b);
-void MotoEngineSpeedStep(CobjetMotoHumain *b);
-void MotoGearboxStep(CobjetMotoHumain *b);
-int MotoShiftUp(CobjetMotoHumain *b);
-int MotoShiftDown(CobjetMotoHumain *b);
-int MotoInNeutral(CobjetMotoHumain *b);
-void MotoEngageClutch(CobjetMotoHumain *b);
-void MotoMatchEngineSpeed(CobjetMotoHumain *b);
-void MotoLimitDrive(CobjetMotoHumain *b, short *ratio);
-void MotoGearbox(CobjetMotoHumain *b);
-void MotoSpeedTimers(CobjetMotoHumain *b);
-void MotoControlsStep(CobjetMotoHumain *b);
-void MotoDriveStep(CobjetMotoHumain *b, int x, int y);
-void MotoSimpleDrive(CobjetMotoHumain *b, int x, int y);
-void MotoAirDrag(CobjetMotoHumain *b);
-void MotoSlipstream(CobjetMotoHumain *b, CobjetMotoHumain *o, int again);
-void MotoGroundDrag(CobjetMotoHumain *b);
-// Empty, a step of the frame's physics (after MotoSteerHeading, RaceEntryStep)
-void func_8002A260(CobjetMotoHumain *b);
-void MotoTurnMove(CobjetMotoHumain *b, Vector3 *v);
-// The steering (RaceEntryStep): the stick's or the buttons' (x, f), then the
-// turn it makes
-void MotoSteer(CobjetMotoHumain *b, int x, int f);
-void MotoMove(CobjetMotoHumain *b);
-void MotoAirPitch(CobjetMotoHumain *b, int steer, int f);
-void MotoGroundForce(CobjetMotoHumain *b);
-void MotoResetSuspension(CobjetMotoHumain *b);
-void MotoSprings(CobjetMotoHumain *b);
-void MotoSuspensionTravel(CobjetMotoHumain *b, int front);
-int MotoGroundAt(CobjetMotoHumain *b, CollPos *g, Vector3 *p, Vector3 *n, int y,
-                 int f);
-void MotoGroundContacts(CobjetMotoHumain *b, Vector3 *p0, Vector3 *n0,
-                        Vector3 *p1, Vector3 *n1);
-int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f);
-int MotoFollowGround1(CobjetMotoHumain *b, Vector3 *v, Vector3 n);
-// m_crouch stepped by the 0x200 button (not in mode 0), its state and rate
-// (MotoLanding)
-void MotoCrouchStep(CobjetMotoHumain *b, int a, int c);
 void MotoShowLandingSpeed(RaceEntry *e, int v);
-void MotoLanding(CobjetMotoHumain *b, int a1, int a2);
-void MotoUpdateSpeed(CobjetMotoHumain *b);
-int MotoForwardSpeed(CobjetMotoHumain *b, MotoState *m);
-void MotoSetForwardSpeed(CobjetMotoHumain *b, int v);
-// m_steerHeading: the heading, turned by the steering in modes 1 and 2
-// (RaceEntryStep)
-void MotoSteerHeading(CobjetMotoHumain *b);
-void MotoGroundAxes(CobjetMotoHumain *b, Vector3 *a, Vector3 *c);
-// *p brought towards 0 by |k|, scaled by the ground's side slope
-// (MotoVelocityStep, modes 1-3)
-void MotoSlopeDamp(CobjetMotoHumain *b, int *p, int k);
-void MotoVelocityStep(CobjetMotoHumain *b);
-void MotoAccelPitch(CobjetMotoHumain *b);
-void MotoSuspensionPitch(CobjetMotoHumain *b);
-void MotoLeanStep(CobjetMotoHumain *b);
-// Empty, a step of the frame's physics (before MotoPitchStep, RaceEntryStep)
-void func_8002FF34(CobjetMotoHumain *b);
-void MotoPitchStep(CobjetMotoHumain *b);
-void MotoLimitStep(CobjetMotoHumain *b);
-void MotoSurfaceGrip(CobjetMotoHumain *b);
-void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f);
-void MotoSetFrameTime(CobjetMotoHumain *b, short v);
-void MotoTurnReset(CobjetMotoHumain *b);
-int MotoWobble(CobjetMotoHumain *b);
-void MotoSteerAnalog(CobjetMotoHumain *b, int x, int f);
-void MotoSteerDigital(CobjetMotoHumain *b, int x, int f);
-void MotoTurn(CobjetMotoHumain *b);
-int MotoDrift(CobjetMotoHumain *b);
-void MotoTyreWear(CobjetMotoHumain *b);
-void MotoPlaceAt(CobjetMotoHumain *b, Vector3 *p, SVECTOR *r);
-int MotoShouldShiftUp(CobjetMotoHumain *b);
-void MotoPlaceFrom(CobjetMotoHumain *b, CobjetMotoHumain *s);
 
 // The bike file's vector helpers (chunk_09's head): a perpendicular in the
 // ground's plane, turns to the side, a vector's length set, a plane's y

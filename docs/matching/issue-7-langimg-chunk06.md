@@ -422,7 +422,7 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   caller's slots (0x6C, 0x74) as GCC stores arguments it reloads. Its
   epilogue mixes the last stores with the restores (`sw $s2, 0x30($s5)`
   after `lw $s0`), as sched2 does with GCC's RTL epilogue (chunk_16's
-  `MotoTurn` stores through `$s4` before restoring it the same way).
+  `CobjetMotoHumain::Turn` stores through `$s4` before restoring it the same way).
   `ParticlesEmit` (not marked) has nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside

@@ -583,7 +583,7 @@ more reload registers for some insn than the final code needs. A
 `MULSHIFT` asm can need four (the constant shift, `uw` from the stack, and
 both early-clobber outputs when global alloc has given an output the
 register of an input that dies there, which reload then has to move:
-chunk_15's `MotoSuspensionPitch` has that copy, Group D85 there). Ours
+chunk_15's `CobjetMotoHumain::SuspensionPitch` has that copy, Group D85 there). Ours
 spills only `$t9` and `$s0` (`Spilling reg 25`/`16` in the `-dg` dump,
 twice each). Not tried within the time: making the outputs global (so
 local alloc's widened lives don't keep them off the inputs' registers).
@@ -594,7 +594,7 @@ local alloc's widened lives don't keep them off the inputs' registers).
 constraints changed (a per-function copy of `include/mulshift.h`, the
 same instructions; aligned counts, `-D NON_MATCHING`):
 
-| constraints | PoseBlend4 | MotoSuspensionPitch | ParticlesDraw | AnimDrawKind0 | AnimDrawKind1 | ProgressGaugeDraw |
+| constraints | PoseBlend4 | CobjetMotoHumain::SuspensionPitch | ParticlesDraw | AnimDrawKind0 | AnimDrawKind1 | ProgressGaugeDraw |
 |---|---|---|---|---|---|---|
 | `"=&r"(r_), "=&r"(t_)` (the header) | 189 | 107 | 45 | 104 | 10 | 10 |
 | `"=r"(r_), "=&r"(t_)` (wrong: r_ may share s) | 189 | 107 | 45 | 104 | 10 | 64 |
@@ -605,7 +605,7 @@ same instructions; aligned counts, `-D NON_MATCHING`):
 | the same, both `"=&r"` | 477 | 188 | 124 | 120 | 71 | 96 |
 | inputs `s, a, b` | 195 | 107 | 69 | 109 | 15 | 10 |
 
-(D85's 17-opcode `MotoSuspensionPitch` form: 160 with the header's, the
+(D85's 17-opcode `CobjetMotoHumain::SuspensionPitch` form: 160 with the header's, the
 same with the first four rows, 201 tied.) Only the `&` on both outputs
 is correct with `s` an ordinary input: `t_` is written by the `ori`
 before the `sub` reads `s`, and `r_` by the `mfhi` before the `srlv`
@@ -619,7 +619,7 @@ written into the input's variable) has no place here.
 
 ## Group D86b (measured, nothing kept, 189 aligned)
 
-`PoseBlend4`, after chunk_15's `MotoSuspensionPitch` matched with an
+`PoseBlend4`, after chunk_15's `CobjetMotoHumain::SuspensionPitch` matched with an
 asm output written into its input's variable (issue-16, Group D86/D86b):
 
 - **No asm in the original has its output in its input's variable.** In

@@ -46,9 +46,11 @@ void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l,
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
 void func_80052720_o(CModuleMr3 *o) __asm__("Mr3DrawCheatBits");
-// bike.h's MotoPlaceFrom, called with the race's module in $a2 as well
-void MotoPlaceFrom32(CobjetMotoHumain *b, CobjetMotoHumain *s,
-                     CModuleMr3 *o) asm("MotoPlaceFrom");
+// bike.h's CobjetMotoHumain::PlaceFrom, called with the race's module in $a2 as
+// well
+void MotoPlaceFrom32(
+    CobjetMotoHumain *b, CobjetMotoHumain *s,
+    CModuleMr3 *o) asm("PlaceFrom__16CobjetMotoHumainP16CobjetMotoHumain");
 }
 
 int RaceEntryCheckpoints(RaceEntry *b, CModuleMr3 *o) {
@@ -146,7 +148,7 @@ void RaceEntryRespawn(RaceEntry *b) {
   if (s && s->m_onSurface6 && s->m_surface6Armed && !RaceEntryPathDone(b)) {
     if (s->m_surface6Time >= 0x899 ||
         (s->m_surface6Time >= 0x1F5 && !s->m_moveSpeed)) {
-      MotoPlaceAt(s, &b->m_startPos, &b->m_startAngles);
+      s->PlaceAt(&b->m_startPos, &b->m_startAngles);
       if (!b->m_checkpoint) {
         s->m_surface6Armed = 0;
       }

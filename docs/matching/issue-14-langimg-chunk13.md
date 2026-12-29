@@ -1,23 +1,23 @@
 # The game's chunk_13: more of the bike (#14)
 
 More functions on the bike (`Bike`, `include/langimg/bike.h`), the first
-three called from chunk_14's `MotoLanding`:
+three called from chunk_14's `CobjetMotoHumain::Landing`:
 - a point checked against the ground (chunk_04's `CollPosMove`): if it's
   found there, the point is put back with the given height (0 below 0) and
   the normal is straight up (0x4000000), returning 0; else the height and
   normal from `CollFaceHeight` (or the point and normal from
-  `CollFacePushOut`), returning 1 (`MotoGroundAt`);
+  `CollFacePushOut`), returning 1 (`CobjetMotoHumain::GroundAt`);
 - a vector's height brought towards a plane given by a normal passed by
   value (its x and z through `MULSHIFT`, then `MathShlDiv` with the
   normal's y), by an amount eased by the height's distance (a sixteenth
   on the flag at 0x14F; else in steps by size), then scaled back to its
   old length through `VecScaleToLength` when the new one is over 0x20000; 1
-  if it moved (`MotoFollowGround1`);
+  if it moved (`CobjetMotoHumain::FollowGround1`);
 - the same with the dot product's sign, the race state 6, the motor's
-  gear table at 0x185 and a scale passed in (`MotoFollowGround`, parked);
+  gear table at 0x185 and a scale passed in (`CobjetMotoHumain::FollowGround`, parked);
 - the channel at 0x534 stepped through the states at 0x550 (0 to 3) with
   `Ease::Step`, its rate of change kept at 0x554 and 0x55C
-  (`MotoCrouchStep`, parked).
+  (`CobjetMotoHumain::CrouchStep`, parked).
 
 One file, `src/langimg/chunk_13.cpp`, 0x8002B800-0x8002D700. Named in
 `bike.h`: 0x550, 0x558, 0x55C; in `motor.h`: the `short` at 0x168.
@@ -32,11 +32,11 @@ globals.
 ## Notes
 
 - **One exit for a result in a saved register** (chunk_34's note):
-  `MotoFollowGround1` returns its result's register from the early exit too;
+  `CobjetMotoHumain::FollowGround1` returns its result's register from the early exit too;
   `if (!dot) return r;` became a constant 0, the body inside
   `if (dot) {...}` matched.
 - **The result set after the first call** (chunk_32's note):
-  `MotoFollowGround` zeroes its result in the call's delay slot: `int r; int
+  `CobjetMotoHumain::FollowGround` zeroes its result in the call's delay slot: `int r; int
   dot = f(...); r = 0;`.
 - **`if`/`else` laid out by the delay slots.** The same function's scale
   is 0x200, 0x1000 or 0x200 by two tests whose branches jump to the join
@@ -44,32 +44,32 @@ globals.
   0xFC1) k = 0x200; else k = 0x1000; } else k = 0x200;`, each `else`'s one
   store moved into the branch above it.
 - **Hand-written by splat, `MULSHIFT` in C** (chunk_15's note):
-  `MotoFollowGround1` and `MotoFollowGround` are marked hand-written for the
+  `CobjetMotoHumain::FollowGround1` and `CobjetMotoHumain::FollowGround` are marked hand-written for the
   macro's `sub`.
 - **Parked.**
-  - `MotoCrouchStep`: GCC loads the channel's value once, before the
+  - `CobjetMotoHumain::CrouchStep`: GCC loads the channel's value once, before the
     state's test, for both the 0xFE0 test and the rate after it; the
     original loads it after the test and again for the rate (76 off).
-- **`MotoGroundContacts`** (1390 instructions): written and parked in wave 7, below.
+- **`CobjetMotoHumain::GroundContacts`** (1390 instructions): written and parked in wave 7, below.
 
 ## The functions
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoGroundAt` | matches | a point checked against the ground |
-| `MotoGroundContacts` | matched | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (group D24) |
-| `MotoFollowGround` | matches | a vector's height eased |
-| `MotoFollowGround1` | matches | a vector's height eased towards a plane |
-| `MotoCrouchStep` | matches | the channel at 0x534's states (wave 4) |
+| `CobjetMotoHumain::GroundAt` | matches | a point checked against the ground |
+| `CobjetMotoHumain::GroundContacts` | matched | the wheels on the ground: the wheelie's tilt, kind 3's steps and walls, the suspension's travel, the pitch (group D24) |
+| `CobjetMotoHumain::FollowGround` | matches | a vector's height eased |
+| `CobjetMotoHumain::FollowGround1` | matches | a vector's height eased towards a plane |
+| `CobjetMotoHumain::CrouchStep` | matches | the channel at 0x534's states (wave 4) |
 
 ## Near-misses pass
 
-- **`MotoFollowGround` matches** (6 off before): the limit's flag written as a
+- **`CobjetMotoHumain::FollowGround` matches** (6 off before): the limit's flag written as a
   conditional expression, `big = l ? (f || l > len + 0x2000) : 0;`. As
   `l && (...)`, or set in `if`s, the length and the flag took each other's
   temporaries.
 
-## Wave 4, group 1: `MotoCrouchStep`
+## Wave 4, group 1: `CobjetMotoHumain::CrouchStep`
 
 From 76 off to matching:
 - **The old rate saved first.** `b->m_55C = b->m_554;` written before
@@ -80,7 +80,7 @@ From 76 off to matching:
 - **The flag as a test:** `on = (b->m_5CC->m_00 & 0x200) != 0;`, not
   `((u32)m_00 >> 9) & 1`, which shifted in place (2 to 0).
 
-## Wave 7, group 1e: `MotoGroundContacts` written (parked)
+## Wave 7, group 1e: `CobjetMotoHumain::GroundContacts` written (parked)
 
 The bike's wheels on the ground (1390 instructions, untouched before;
 called from chunk_38 with the front and back contacts' points and
@@ -88,7 +88,7 @@ normals). Each normal pointing up is taken, with its point's height
 (0x24C, 0x250). On a bike (kinds 1 and 2) moving or on the ground with
 the front down, the slope across the bike makes a wheelie or stoppie
 (0x424, cut by the ramp flag 0x40D from `MotoBase::FrontSurface`) that tilts the
-front point, which `MotoGroundAt` puts back on the ground. Kind 3 (the
+front point, which `CobjetMotoHumain::GroundAt` puts back on the ground. Kind 3 (the
 quad?) finds a step too high for a wheel (0x114 front, 0x118 back, by the
 speed `st`) and bounces the velocity off it, and holds a wheel at a wall
 (0x52E, 0x52F). Then both wheels are kept within the suspension's travel
@@ -162,7 +162,7 @@ different 100), the rebound's `/ 3` and vector copy in other registers,
 `VecCopyL(&b->m_5D0->m_04, &m)` loading the pointer second, and the
 suspension's tail (0x10A8 on) in other scratch registers.
 
-## Group 1r: `MotoGroundContacts` (81 to 78 aligned)
+## Group 1r: `CobjetMotoHumain::GroundContacts` (81 to 78 aligned)
 
 Measured at 81 aligned (10 runs) before this pass. The back step's flag
 `f118 = d > 0x1000` (`slti`, then `xori`) is the original's `slti`,
@@ -187,7 +187,7 @@ registers (87).
 kept rewrite read against the original (all swaps here are of adjacent
 stores or loads with no call between them).
 
-- `MotoGroundContacts`: 78 to 42 aligned (1189 to 961 by position):
+- `CobjetMotoHumain::GroundContacts`: 78 to 42 aligned (1189 to 961 by position):
   `VecDivTo` and `VecNegTo` declared `void` (no call in this file
   uses what they return; chunk_10 declares the first so too), 13 of it;
   `int top = mo->m_C4; top += y; top -= mo->m_B8;`; and `b->m_240.vy =
@@ -195,17 +195,17 @@ stores or loads with no call between them).
 
 ## Group 1aj: flags (unchanged)
 
-`MotoGroundContacts` (42 aligned) with `-mno-split-addresses`,
+`CobjetMotoHumain::GroundContacts` (42 aligned) with `-mno-split-addresses`,
 `-fmove-all-movables` or `-msplit-addresses`: the same; `-fno-gcse` 269.
 The chunk's default flags stay.
 
 ## Group X1: today's techniques, swept over the parked functions
 
-`MotoGroundContacts`: 67 to 56 aligned with the next state's local (`mm = b->m_nextState`) dropped and each use written `b->m_nextState->...` (chunk_15's `MotoPoseParts` finding, matching_techniques.md "Pointers and locals"). 1391 instructions built for the original's 1390. The other transformations of the sweep (the `do`s, local types, store order, globals as tables) didn't help.
+`CobjetMotoHumain::GroundContacts`: 67 to 56 aligned with the next state's local (`mm = b->m_nextState`) dropped and each use written `b->m_nextState->...` (chunk_15's `CobjetMotoHumain::PoseParts` finding, matching_techniques.md "Pointers and locals"). 1391 instructions built for the original's 1390. The other transformations of the sweep (the `do`s, local types, store order, globals as tables) didn't help.
 
 ## Group D11b
 
-`MotoGroundContacts` (56 aligned): `const` on each parameter, 56 to 58.
+`CobjetMotoHumain::GroundContacts` (56 aligned): `const` on each parameter, 56 to 58.
 The differences are spread over the function (53 hunks, scheduling and
 registers); not taken further.
 
@@ -213,11 +213,11 @@ registers); not taken further.
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`MotoGroundContacts`: 56 to 23 aligned. `VecNegTo`, `VecDivTo`, `VecSubTo` and `VecAddTo` are called through `void` aliases (`VecSubToV(...) __asm__("VecSubTo")`). Each alias alone gives 43 to 52. Then the greedy pass, with X1's transformations as well, found nothing more.
+`CobjetMotoHumain::GroundContacts`: 56 to 23 aligned. `VecNegTo`, `VecDivTo`, `VecSubTo` and `VecAddTo` are called through `void` aliases (`VecSubToV(...) __asm__("VecSubTo")`). Each alias alone gives 43 to 52. Then the greedy pass, with X1's transformations as well, found nothing more.
 
 ## Group D20b
 
-`MotoGroundContacts`: 23 to 19 aligned. The original copies `a` (`|s|`)
+`CobjetMotoHumain::GroundContacts`: 23 to 19 aligned. The original copies `a` (`|s|`)
 into `$a3` in the delay slot of `a > lim`'s branch. It compares the copy
 with `lim + 0x4CC` and subtracts `lim` from the copy in the other arm, but
 from `a` itself for the multiply. Written so (`int aa = a; OPAQUE(aa);`
@@ -233,7 +233,7 @@ to `0x98`) around `VecMulToK`, and two `nop`s near the end.
 
 ## Group D24
 
-`MotoGroundContacts` matches (19 aligned before), from four source
+`CobjetMotoHumain::GroundContacts` matches (19 aligned before), from four source
 changes, each fixing one block:
 
 - **Comparisons written with the original's first load on the left.**

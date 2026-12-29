@@ -156,13 +156,14 @@ struct RaceEntry {
   u8 m_airFrames;  // frames its bike has been off the ground
   s8 m_crashAsk;   // a crash asked for: > 0 at once, -1 to -4 its fall's kind
                    // (chunk_38 starts it), 0 none
-  s8 m_crashStart; // the crash starts this frame (MotoCrash, MotoAi::Crash)
+  s8 m_crashStart; // the crash starts this frame (CobjetMotoHumain::Crash,
+                   // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
   s8 m_crashDone;  // the crash ended: put back on the track next frame
   u8 m_18B;        // only cleared (RaceEntryClearState)
   u8 m_18C[4];
   CrashBody m_crash;     // 0x190: its rider thrown off (crashbody.h)
-  SVECTOR m_crashAngles; // MotoCrash's angles, for CrashBodyStart
+  SVECTOR m_crashAngles; // CobjetMotoHumain::Crash's angles, for CrashBodyStart
   Vector3 m_crashPos;    // its place when it crashed (chunk_30's camera looks
                          // there)
   int m_crashPosKept;    // m_crashPos is kept

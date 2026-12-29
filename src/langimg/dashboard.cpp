@@ -977,7 +977,7 @@ void DashboardShow(int x, int y) {
       g = b->m_gearShown;
       up = 0;
       if (!(((t + 4) & 7) < 3)) {
-        up = MotoShouldShiftUp(b) != 0;
+        up = b->ShouldShiftUp() != 0;
       }
       gDashboardGear = g;
       gDashboardShift = up;

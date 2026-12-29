@@ -2,7 +2,7 @@
 
 More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
 - a call passed through to `SfxRestartRace` (`Mr3RestartSounds`);
-- two bikes' models passed to chunk_12's `MotoSlipstream` when they're
+- two bikes' models passed to chunk_12's `CobjetMotoHumain::Slipstream` when they're
   within 0x31000, the one whose model has its value at 0x59 set first
   (`Mr3Slipstream`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
@@ -579,7 +579,7 @@ write-up).
 
 - `Mr3EntryGateTime`: 28 -> 25 aligned. The gap's block read the race
   through a local (`Race *r = o->m_race;`); written `o->m_race->...` at
-  both uses, as #916's `MotoPoseParts`. Group X1's sweep measured it
+  both uses, as #916's `CobjetMotoHumain::PoseParts`. Group X1's sweep measured it
   (docs/matching_techniques.md, "Pointers and locals") but left the
   chunk to group D6b; applied here.
 
