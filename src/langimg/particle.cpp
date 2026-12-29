@@ -15,8 +15,8 @@
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8,
  * split addresses, -fmove-all-movables: from chunk_06's Particles::Reset to
- * PosFromVec_07, its deferred inline (docs/matching/issue-7-langimg-chunk06.md,
- * issue-8-langimg-chunk07.md). */
+ * PosFromVec (0x80021138), its deferred inline
+ * (docs/matching/issue-7-langimg-chunk06.md, issue-8-langimg-chunk07.md). */
 
 void Particles::Reset() {
   Particle *q;
@@ -655,8 +655,6 @@ extern "C" {
 // calls it
 void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_800200E4(void);
-void PosFromVec_07(SVECTOR *out,
-                   Vector3 *in); // this chunk's copy of anim.h's PosFromVec
 }
 
 /* GTE_SET_ROT_VA with each of its ten instructions an asm of its own,
@@ -1381,7 +1379,7 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     nd->m_y = h.vy;
     nd->m_z = h.vz;
   }
-  PosFromVec_07((SVECTOR *)&h, &n);
+  PosFromVec((SVECTOR *)&h, &n);
   m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
   VecShr(&l, 5);
   VecShr(&u, 5);
@@ -1843,10 +1841,7 @@ done:
 
 /* The old chunk_07c */
 
-extern "C" {
-void PosFromVec_07(SVECTOR *out,
-                   Vector3 *in); // chunk_07's copy of anim.h's PosFromVec
-}
+extern "C" {}
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
  * Particles::Reset), which RandomFractionsInit ends, so its uninitialized
@@ -1868,13 +1863,5 @@ void RandomFractionsInit(void) {
   }
 }
 
-void PosFromVec_07(SVECTOR *out, Vector3 *in) {
-  short *s = (short *)in;
-  int x = s[0];
-  int y = s[2];
-  int z = s[4];
-
-  out->vx = x;
-  out->vy = y;
-  out->vz = z;
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

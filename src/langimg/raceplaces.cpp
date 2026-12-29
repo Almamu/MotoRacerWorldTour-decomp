@@ -745,9 +745,6 @@ extern int gRaceFont0[];                         // the fonts
 extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int
     gGameEntryOrder_37 asm("gGameEntryOrder"); // four ints, declared small
-
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_37(CModuleMr3 *o, short *v);
 }
 
 static inline int Mr3CountKind(Race *r, int kind) {
@@ -1156,8 +1153,12 @@ void Mr3StaticInit(void) {
   }
 }
 
-void MatRotationSV_37(CModuleMr3 *o, short *v) {
-  MatRotation((MATRIX *)o, v[0], v[1], v[2]);
+/* vecmath.h's MatRotationSV, the copy that ends the original's file, written
+ * out: its one caller is racestep.cpp's (its own object here, the original's
+ * file from there to this one being several), so no call in this object makes
+ * GCC write it (vecmath_late.h). */
+extern "C" void MatRotationSV_37(MATRIX *m, SVECTOR *r) {
+  MatRotation(m, r->vx, r->vy, r->vz);
 }
 
 /* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under

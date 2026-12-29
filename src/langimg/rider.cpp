@@ -30,11 +30,6 @@ extern "C" {
 // What the pose follows: the entry's bike (race.h types RaceEntry::m_bike as
 // its view)
 #define BIKE08(e) ((CobjetMotoHumain *)(e)->m_bike)
-
-// This chunk's copies of cobjet.h's MatRotationSV and anim.h's PosFromVec
-// (docs/decomp.md, "Renaming")
-void MatRotationSV_08(MATRIX *a, SVECTOR *v);
-void PosFromVec_08(SVECTOR *out, Vector3 *in);
 }
 
 // What a pose's angles (anim.h's Pose::m_angles) point at, for
@@ -140,11 +135,11 @@ static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   SVecToVec08(a, (SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18);
   SVecSet08(s1, 0, in->m_ry, in->m_rz);
   SVecSet08(s2, in->m_rx, in->m_ry, in->m_rz);
-  MatRotationSV_08(m1, s1);
+  MatRotationSV(m1, s1);
   t = &in->m_pos;
   VecZero08((Vector3 *)m1->t);
   VecLoad08((Vector3 *)m1->t, t);
-  MatRotationSV_08(m2, s2);
+  MatRotationSV(m2, s2);
   pm = m2;
   VecZero08((Vector3 *)m2->t);
   VecLoad08((Vector3 *)m2->t, t);
@@ -153,7 +148,7 @@ static inline void Place08(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   VecAdd(bb, (Vector3 *)m1->t);
   VecRotate(pm, bb, cc);
   VecAdd(cc, (Vector3 *)m2->t);
-  PosFromVec_08(sv, cc);
+  PosFromVec(sv, cc);
   SVecCopy08((SVec08 *)&((JointPos08 *)o->m_pose.m_positions)->m_18, sv);
 }
 
@@ -641,8 +636,8 @@ static inline void Xform08(MATRIX *m, Vector3 *v, Vector3 *r) {
 }
 
 // The matrix of three angles, through an inline: the matrix's address goes
-// to MatRotationSV_08 straight, not kept for the later uses of &m
-static inline void Mat08(MATRIX *m, SVECTOR *s) { MatRotationSV_08(m, s); }
+// to MatRotationSV (0x80022CD4) straight, not kept for the later uses of &m
+static inline void Mat08(MATRIX *m, SVECTOR *s) { MatRotationSV(m, s); }
 
 /* The rider's pose from the input: the lean (m_70, 0x149's flag) blends
  * the channel at 0x68; the input's angles make a matrix that turns m_18
@@ -871,17 +866,5 @@ int RiderState::Reset() {
 
 void func_80022CCC(RiderState *p, int v) {}
 
-void MatRotationSV_08(MATRIX *a, SVECTOR *v) {
-  MatRotation(a, v->vx, v->vy, v->vz);
-}
-
-void PosFromVec_08(SVECTOR *out, Vector3 *in) {
-  short *s = (short *)in;
-  int x = s[0];
-  int y = s[2];
-  int z = s[4];
-
-  out->vx = x;
-  out->vy = y;
-  out->vz = z;
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

@@ -34,9 +34,6 @@ extern "C" {
 // An entry's bike, as chunk_30 reads it (race.h's RaceEntry::m_bike is its
 // base, motobase.h's MotoBase)
 #define BIKE30(e) ((CobjetMotoHumain *)(e)->m_bike)
-
-// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31_30(MATRIX *m, short *a) asm("MatRotationSV_31");
 }
 
 // What the code from CModuleMr3::SetPlayerEntry to CModuleMr3::CameraMode9 (the
@@ -56,11 +53,6 @@ extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
 extern int D_800CB2F0;
 // A scale's four weights for each of its kinds, and its sizes
-}
-
-extern "C" {
-// chunk_31's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31_29(void *a, short *v) asm("MatRotationSV_31");
 }
 
 static inline s8 *Picks29(CModuleMr3 *g) { return g->m_playerEntry; }
@@ -449,10 +441,10 @@ static inline void View29(Camera *p, MATRIX *a, MATRIX *out) {
   SVECTOR rb;
 
   SetSv29(&ra, 0, p->m_yaw, 0);
-  MatRotationSV_31_29(a, &ra.vx);
+  MatRotationSV(a, &ra);
   a->t[0] = a->t[1] = a->t[2] = 0;
   SetSv29(&rb, p->m_pitch, 0, 0);
-  MatRotationSV_31_29(&b, &rb.vx);
+  MatRotationSV(&b, &rb);
   b.t[0] = b.t[1] = b.t[2] = 0;
   MatMul(a, &b, out);
   VecRotateGte((Vector3 *)b.t, (Vector3 *)out->t);
@@ -518,13 +510,13 @@ static inline void Turn2_29(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   SVECTOR s2;
 
   SetSv29(&s1, 0, p->m_yaw, 0);
-  MatRotationSV_31_29(&r1, &s1.vx);
+  MatRotationSV(&r1, &s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
   VecAdd(MatTrans29(o1), MatTrans29(in));
   SetSv29(&s2, p->m_pitch, 0, 0);
-  MatRotationSV_31_29(&r2, &s2.vx);
+  MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
   VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
@@ -622,11 +614,11 @@ static inline void Rot29(MATRIX *r, int y) {
   a.vx = 0;
   a.vy = y;
   a.vz = 0;
-  MatRotationSV_31_29(r, &a.vx);
+  MatRotationSV(r, &a);
 }
 
 // The matrix turned by half a turn about y into out (through
-// MatRotationSV_31_29, r the turn), its translation added to t
+// MatRotationSV (0x8004FE58), r the turn), its translation added to t
 static inline void Turn29(MATRIX *m, long *t, MATRIX *out, MATRIX *r) {
   Rot29(r, 0x800);
   r->t[0] = r->t[1] = r->t[2] = 0;
@@ -777,7 +769,7 @@ static inline void SetSv30(SVECTOR *v, int x, int y, int z) {
 // fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct call
 // made it one pseudo kept in a saved register (D80b)
 static inline void Rot30(MATRIX *m, SVECTOR *a) {
-  MatRotationSV_31_30(m, &a->vx);
+  MatRotationSV(m, a);
   m->t[0] = m->t[1] = m->t[2] = 0;
 }
 // Apply30 with the translation taken from m inside: &m->t is formed after
@@ -1351,13 +1343,13 @@ static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   SVECTOR s2;
 
   SetSv30(&s1, 0, p->m_yaw, 0);
-  MatRotationSV_31_30(&r1, &s1.vx);
+  MatRotationSV(&r1, &s1);
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
   VecAdd(MatTrans30(o1), MatTrans30(in));
   SetSv30(&s2, p->m_pitch, 0, 0);
-  MatRotationSV_31_30(&r2, &s2.vx);
+  MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
   VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
@@ -1697,16 +1689,11 @@ int gCamViewHeights_def asm("gCamViewHeights");
 char gCamViewDistances_def[0x70] asm("gCamViewDistances");
 }
 
-/* chunk_31's head, to MatRotationSV_31, this file's deferred inline
+/* chunk_31's head, to MatRotationSV (0x8004FE58), this file's deferred inline
  * (docs/source_files.md) */
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md)
  */
-
-extern "C" {
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_31(void *a, short *v);
-}
 
 // A matrix's translation set, all three loads first
 static inline void SetTrans31(MATRIX *m, Vector3 *v) {
@@ -1943,6 +1930,5 @@ int CameraKeepClear(void *a, Camera *b, CollPos *c) {
   return CollSlide(a, &b->m_pos, c);
 }
 
-void MatRotationSV_31(void *a, short *v) {
-  MatRotation((MATRIX *)a, v[0], v[1], v[2]);
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

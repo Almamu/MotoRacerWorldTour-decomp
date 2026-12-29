@@ -364,7 +364,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
 
 void CrashBody::Matrix(MATRIX *out) { *out = m_matrix; }
 
-/* chunk_18's head, to MatRotationSV_18, this file's deferred inline
+/* chunk_18's head, to MatRotationSV (0x800372E8), this file's deferred inline
  * (docs/source_files.md) */
 
 /* The game's code built with GCC 2.91.66
@@ -372,8 +372,6 @@ void CrashBody::Matrix(MATRIX *out) { *out = m_matrix; }
 
 extern "C" {
 void VecFromAngle(void *e, Vector3 *out, int shift); // not in a header yet
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_18(void *a, SVECTOR *v);
 }
 
 static inline void VecCopyL18(Vector3 *d, Vector3 *s) {
@@ -498,7 +496,7 @@ extern "C" {}
 // again at the call (written in the case, CSE keeps it in a saved register for
 // the inline's uses as well).
 static inline void Rot0_18(MATRIX *r, CrashBody *o) {
-  MatRotationSV_18(r, &o->m_spin);
+  MatRotationSV(r, &o->m_spin);
 }
 
 // The shape turned by its spin about its centre (CrashBody::Contact's case 0),
@@ -533,7 +531,7 @@ static inline void Turn0_18(CrashBody *o, MATRIX *r, Vector3 *d, Vector3 *rc,
 static inline void SpinM18(MATRIX *d, CrashBody *o) {
   MATRIX r;
 
-  MatRotationSV_18(&r, &o->m_spin);
+  MatRotationSV(&r, &o->m_spin);
   r.t[0] = r.t[1] = r.t[2] = 0;
   *d = r;
 }
@@ -1026,7 +1024,7 @@ static inline void ZeroT18(MATRIX *m) {
 
 // The flight frame's rotation through an inline: &m is passed fresh, as the
 // original's, and not merged with the aim's &a at the same slot (group D61)
-static inline void RotSV18(MATRIX *m, SVECTOR *a) { MatRotationSV_18(m, a); }
+static inline void RotSV18(MATRIX *m, SVECTOR *a) { MatRotationSV(m, a); }
 
 // The product's translation turned and moved by the shape's: nt and
 // m_riderFrame.t passed fresh, as the original's; mt (o->m_riderMatrix.t) the
@@ -1357,6 +1355,5 @@ void CrashBody::Move() {
   SetT18(&m_riderMatrix, &m_riderPos);
 }
 
-void MatRotationSV_18(void *a, SVECTOR *v) {
-  MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

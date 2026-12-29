@@ -23,13 +23,14 @@
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
  * the widgets, the pages and the scene, from ControlListStep (after
- * MatRotationSV_18, which ends the file before) to Scene::GetKey. Each family
- * runs across the old 8 KB cuts (ControlListStep/Widget::ControlsPress,
- * WidgetList::FocusNext/Prev, Scene::Begin/Scene::SetState,
- * Scene::BackKey/SceneDisp, Scene::GetKey/Scene::BindPages), and nothing marks
- * a file's end before CModule's vtable (chunk_23). Its other objects, for their
- * flags: chunk_22b (the records, -fno-gcse) and chunk_23. GCC 2.91.66, split
- * addresses, -fmove-all-movables -fwritable-strings
+ * MatRotationSV (0x800372E8), which ends the file before) to Scene::GetKey.
+ * Each family runs across the old 8 KB cuts
+ * (ControlListStep/Widget::ControlsPress, WidgetList::FocusNext/Prev,
+ * Scene::Begin/Scene::SetState, Scene::BackKey/SceneDisp,
+ * Scene::GetKey/Scene::BindPages), and nothing marks a file's end before
+ * CModule's vtable (chunk_23). Its other objects, for their flags: chunk_22b
+ * (the records, -fno-gcse) and chunk_23. GCC 2.91.66, split addresses,
+ * -fmove-all-movables -fwritable-strings
  * (docs/matching/issue-19-langimg-chunk18.md). */
 
 void ControlListStep(WidgetControl *o, ScenePage *s, int dir, Widget *it) {

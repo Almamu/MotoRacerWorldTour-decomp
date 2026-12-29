@@ -19,9 +19,6 @@
 extern "C" {
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
-
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_17b(void *a, SVECTOR *v);
 }
 
 static inline void VecCopyL17(Vector3 *d, Vector3 *s) {
@@ -182,7 +179,7 @@ static inline void CockpitTurn17(int ang, MATRIX *r1, MATRIX *m2, MATRIX *out) {
   s.vy = 0;
   s.vz = 0;
   s.vx = ang;
-  MatRotationSV_17b(m2, &s);
+  MatRotationSV(m2, &s);
   m2->t[0] = m2->t[1] = m2->t[2] = 0;
   MatInverse(&m3, r1);
   MatMul(m2, &m3, out);
@@ -403,6 +400,5 @@ void Cockpit::PoseTo(Pose *t) {
   }
 }
 
-void MatRotationSV_17b(void *a, SVECTOR *v) {
-  MatRotation((MATRIX *)a, v->vx, v->vy, v->vz);
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

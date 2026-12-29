@@ -22,8 +22,6 @@ void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 extern "C" {
-// this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
-void MatRotationSV_41(void *o, short *v);
 
 extern short gRevsSpeedTables; // three tables of speeds, by kind
 extern short gRevsSpeedTable1;
@@ -363,7 +361,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   pos = &m_pos;
   c = Cell41At(g, &p);
   Push41(m_bodyColl, c, &p);
-  MatRotationSV_41(&r, &m_rx);
+  MatRotationSV(&r, (SVECTOR *)&m_rx);
   r.t[2] = 0;
   r.t[1] = 0;
   r.t[0] = 0;
@@ -701,10 +699,6 @@ void MotoBase::KeepGround() {
   m_groundHistory |= m_onGround & 3;
 }
 
-void MatRotationSV_41(void *o, short *v) {
-  MatRotation((MATRIX *)o, v[0], v[1], v[2]);
-}
-
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
 short gRevsSpeedTables_def[6] __asm__("gRevsSpeedTables") = {
     0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
@@ -722,3 +716,6 @@ void MotoBaseBounceVt(MotoBase *o, Vector3 n,
 // clang-format off
 VtEntry gMotoBaseVtable_def[3] __asm__("_vt.8MotoBase") = {VT_NONE, VT_FUNC(MotoBaseDtorVt), VT_FUNC(MotoBaseBounceVt)};
 // clang-format on
+
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"

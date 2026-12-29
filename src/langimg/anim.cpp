@@ -12,9 +12,9 @@
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines
- * MatRotationSV_64 and PosFromVec that end it. Its data, gAnimDrawByKind, names
- * chunk_62's and chunk_63's drawing functions. Built with GCC 2.91.66, -G8,
- * split addresses, -fmove-all-movables
+ * MatRotationSV (0x800928CC) and PosFromVec that end it. Its data,
+ * gAnimDrawByKind, names chunk_62's and chunk_63's drawing functions. Built
+ * with GCC 2.91.66, -G8, split addresses, -fmove-all-movables
  * (docs/matching/issue-63-langimg-chunk62.md, issue-64-langimg-chunk63.md,
  * issue-65-langimg-chunk64.md). */
 
@@ -2718,7 +2718,7 @@ void Anim::PoseMatrices(MATRIX *root) {
     MATRIX *mp = &m;
     Vector3 *src = &m_pos;
 
-    MatRotationSV_64(mp, &m_angles);
+    MatRotationSV(mp, &m_angles);
     {
       long x = src->vx;
       long y = src->vy;
@@ -3512,7 +3512,7 @@ void PoseInitDefaults(void) {
     Vector3 v;
 
     func_80092824_vzero(&v);
-    PosFromVec(&gPoseDefaultPosition, &v);
+    PosFromVec((SVECTOR *)&gPoseDefaultPosition, &v);
   }
   if (++gPoseDefaultAnglesRefs == 1) {
     SVECTOR v;
@@ -3522,16 +3522,5 @@ void PoseInitDefaults(void) {
   }
 }
 
-void MatRotationSV_64(MATRIX *a, SVECTOR *v) {
-  MatRotation(a, v->vx, v->vy, v->vz);
-}
-
-void PosFromVec(PosePosition *d, Vector3 *s) {
-  short x = s->vx;
-  short y = s->vy;
-  short z = s->vz;
-
-  d->m_x = x;
-  d->m_y = y;
-  d->m_z = z;
-}
+// The bodies of the inlines called above: their copies end the file
+#include "langimg/vecmath_late.h"
