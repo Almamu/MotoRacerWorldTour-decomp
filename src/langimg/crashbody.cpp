@@ -807,9 +807,7 @@ void CrashBody::Contact() {
       for (i = 0; i < n; i++) {
         c += pts[i]->m_placed;
       }
-      do {
-        c /= n;
-      } while (0);
+      c /= n;
       {
         Matrix r;
         Vector3 *t;
@@ -1127,9 +1125,10 @@ void CrashBody::Move() {
       }
     } else {
       // hit = 1 after the call: the scheduler moves it above the call, between
-      // the argument moves and the address, as the original's. The do keeps
-      // pn's references weighted, so it takes $s1 and the hit block's n $s2
-      // (group D78b)
+      // the argument moves and the address, as the original's. A workaround:
+      // the do { } while (0) keeps pn's references weighted, so it takes $s1
+      // and the hit block's n $s2 (group D78b)
+      // (docs/decomp.md, "Steering that stays")
       do {
         VecFromAngle((char *)m_ground.m_face + (r * 4 + 0x1C), pn, 14);
         hit = 1;

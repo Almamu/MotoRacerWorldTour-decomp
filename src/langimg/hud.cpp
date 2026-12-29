@@ -594,7 +594,9 @@ void HudFeed::Draw() {
     q[1] = 0xE1000240;
     gPacketNext = (u8 *)q;
     ADD_PRIM(gOt + 1, q);
-    // In a do { } while (0): the pointer then takes $v0 (19 off without)
+    // A workaround: the step in a do { } while (0), whose loop weight gives
+    // the pointer $v0 (19 off without)
+    // (docs/decomp.md, "Steering that stays")
     do {
       q += 2;
     } while (0);

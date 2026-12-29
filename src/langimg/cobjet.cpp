@@ -78,7 +78,8 @@ void Cobjet::Init() {
   m_pos.Zero();
   m_matp = 0;
   m_mat.Identity();
-  // the original stores m_38 and m_3C twice; as plain stores flow's dead
+  // A workaround (docs/decomp.md, "Steering that stays"): the original
+  // stores m_38 and m_3C twice; as plain stores flow's dead
   // store elimination drops this first pair (nothing reads them between)
   *(short *volatile *)&m_lods = 0;
   *(volatile s8 *)&m_lodCount = 0;
@@ -952,7 +953,9 @@ void Cobjet::RestartAnims(int id) {
 int Cobjet::ApplyAnim(CanimMove *e) {
   int r = 0;
   int ok;
-  int unused[8] UNUSED; /* the frame's 0x20 bytes of locals */
+  /* A workaround: the frame's 0x20 bytes of locals (docs/decomp.md,
+   * "Steering that stays") */
+  int unused[8] UNUSED;
 
   if (!(e->m_flags & 0xF00)) {
     gCobjetAnimated = this;
@@ -1091,33 +1094,26 @@ int CobjetList::FindIndex(const char *name, int len) {
   return r;
 }
 
-/* The list's first free slot, or -1. */
+/* The list's first free slot, or -1: a for (;;) whose test and continue
+ * loop.c leaves unrotated (a while (i < m_count) is rotated, the original
+ * isn't), the -1 hoisted into a register of its own. */
 int CobjetList::FreeSlot() {
   int r = -1;
-  int i;
-  Cobjet **p;
 
   if (m_items) {
-    int n;
-    int none;
+    int i = 0;
 
-    /* an empty loop keeps i = 0 before the loads (found by the permuter) */
-    do {
-      i = 0;
-    } while (0);
-    n = m_count;
-    p = m_items;
-    none = -1;
-  top:
-    if (i < n) {
-      if (!*p) {
-        r = i;
+    for (;;) {
+      if (i < m_count) {
+        if (!m_items[i]) {
+          r = i;
+        }
+        i++;
+        if (r == -1) {
+          continue;
+        }
       }
-      p++;
-      i++;
-      if (r == none) {
-        goto top;
-      }
+      break;
     }
   }
   return r;
@@ -1360,15 +1356,16 @@ void CobjetList::ResolveTextures() {
   for (i = 0; i < m_count; i++) {
     int done = 0x20000000;
     int magic = 0x534B4C42;
-    int two = 2;
+
     Cobjet *o = m_items[i];
     int *prim;
 
     if (!o) {
       continue;
     }
-    /* an empty loop around the rest: its registers' weights (found by the
-     * permuter) */
+    /* A workaround: a do { } while (0) around the rest (its continues the
+     * for's), for its loop weight on the registers (found by the permuter;
+     * docs/decomp.md, "Steering that stays") */
     do {
       if (o->m_flags & 1) {
         if (!(o->m_flags & 0x40)) {
@@ -1396,7 +1393,7 @@ void CobjetList::ResolveTextures() {
           }
           prim[0] |= done;
         }
-      } else if ((prim[0] & 7) == two) {
+      } else if ((prim[0] & 7) == 2) {
         ((UiList *)prim[2])->Resolve();
       }
     } while (0);

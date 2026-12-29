@@ -582,14 +582,13 @@ void Rgb24To15(CPair *buf, u_long *out, int w, int h) {
   } while (--h);
 }
 
-/* The column loop is a goto loop: as a C loop, the loop pass hoists
- * (mode + 2) * 4 and strength-reduces x + i * 16, which the original doesn't.
- * But the original's saved registers (i, buf, image in $s3-$s5) are those of
- * references weighted as a loop's: the do { } while (0) around the body gives
- * that weight (loop notes, nothing for the loop pass to move). The column's
- * start and the table index are written as integer and shift arithmetic for
- * the original's operand order; i = 0 after DecDCTReset(0) leaves the call's
- * argument first for the delay slot after bcmp. */
+/* The column loop: a while loop stepping i through j, the next column (which
+ * also indexes the strips' table). As a for loop, or one with i++, the loop
+ * pass hoists (mode + 2) * 4 and strength-reduces x + i * 16, which the
+ * original doesn't. The column's start and the table index are written as
+ * integer and shift arithmetic for the original's operand order; i = 0 after
+ * DecDCTReset(0) leaves the call's argument first for the delay slot after
+ * bcmp. */
 /* Decodes a BS picture with the MDEC into VRAM at x, y, using buf (base,
  * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
@@ -613,7 +612,7 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
     short *p;
     int k;
     short c;
-    int j;
+    int j; // the next column
     int n;
     int r;
     int g;
@@ -624,49 +623,43 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
     DecDCTReset(0);
     i = 0;
     VlcInit();
-    if (cols != 0) {
-    next:
-      do { /* a loop's weights for the register allocator (above) */
-        sz = DecDCTBufSize((u_long *)col) * 4;
-        nw = (mode + 2) * (pic->height << 2);
-        o = (u_long *)(buf->m_base + sz + 4);
-        if (sz + nw * 4 < buf->m_size) {
-          VlcDecode((u_long *)col, (u_long *)buf->m_base);
-          DecDCTin((u_long *)buf->m_base, mode);
-          rect.w = 16;
-          rect.y = y;
-          rect.x = x + i * 16;
-          rect.h = pic->height;
-          DecDCTout(o, nw);
-          DecDCToutSync(0);
-          if (mode) {
-            Rgb24To15(buf, o, 16, pic->height);
-          } else {
-            p = (short *)o;
-            n = nw * 2;
-            for (k = 0; k < n; k++) {
-              c = *p;
-              r = c & 0x1F;
-              g = c & 0x3E0;
-              b = c & 0x7C00;
-              if (r < 3 || g < 0x41 || b < 0x801) {
-                *p = 0;
-              }
-              p++;
-            }
-          }
-          LoadImage(&rect, o);
-          ok = 1;
+    while (i < cols) {
+      sz = DecDCTBufSize((u_long *)col) * 4;
+      nw = (mode + 2) * (pic->height << 2);
+      o = (u_long *)(buf->m_base + sz + 4);
+      if (sz + nw * 4 < buf->m_size) {
+        VlcDecode((u_long *)col, (u_long *)buf->m_base);
+        DecDCTin((u_long *)buf->m_base, mode);
+        rect.w = 16;
+        rect.y = y;
+        rect.x = x + i * 16;
+        rect.h = pic->height;
+        DecDCTout(o, nw);
+        DecDCToutSync(0);
+        if (mode) {
+          Rgb24To15(buf, o, 16, pic->height);
         } else {
-          printf("MDEC Tmp Buffer size is more lower ");
+          p = (short *)o;
+          n = nw * 2;
+          for (k = 0; k < n; k++) {
+            c = *p;
+            r = c & 0x1F;
+            g = c & 0x3E0;
+            b = c & 0x7C00;
+            if (r < 3 || g < 0x41 || b < 0x801) {
+              *p = 0;
+            }
+            p++;
+          }
         }
-        j = i + 1;
-      } while (0);
+        LoadImage(&rect, o);
+        ok = 1;
+      } else {
+        printf("MDEC Tmp Buffer size is more lower ");
+      }
+      j = i + 1;
       col += (*(u32 *)(data + (j << 2)) >> 2) << 2;
       i = j;
-      if (i < cols) {
-        goto next;
-      }
     }
   } else {
     size = DecDCTBufSize((u_long *)data);

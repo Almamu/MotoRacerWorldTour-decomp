@@ -328,6 +328,8 @@ void Motor::SetUpshifts() {
 
     if (w >= 0x1000) {
       found = 1;
+      // A workaround: a do { } while (0) whose loop weight gives prev $s7 and
+      // top $fp, as the original (docs/decomp.md, "Steering that stays")
       do {
         at = prev;
         if (SpeedToRpm(at, g) > 0xFF0) {
@@ -2117,7 +2119,8 @@ void CobjetMotoHumain::Gearbox() {
 
 /* The speed and distance timers: the time to 100 km/h (or 60 mph) and the
  * time over the distance at 0x18FFFF, each shown once. */
-// The second store to 0x5AC through a volatile: the original keeps both (the
+// A workaround (docs/decomp.md, "Steering that stays"): the second store to
+// 0x5AC through a volatile: the original keeps both (the
 // frame's time added, then the excess taken off), where GCC's flow pass drops
 // the first as dead.
 void CobjetMotoHumain::SpeedTimers() {
@@ -2647,7 +2650,10 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
     m_gearTopSpeed = m_topSpeed;
   }
   {
-    volatile int unused UNUSED; // the frame's last 8 bytes
+    // A workaround: an unused volatile local for the frame's last 8 bytes
+    // (plain, or as int[2], or without it, DriveStep's registers differ;
+    // docs/decomp.md, "Steering that stays")
+    volatile int unused UNUSED;
     short r = ratio;
     short c = m_driveShare;
     int d = MULSHIFT(0x800, r - c, 12);
@@ -3387,10 +3393,8 @@ void CobjetMotoHumain::Springs() {
 
       s = s * mo->m_mass / m_dt;
       if (m->m_onGround) {
-        int r;
-
         if (s < 0) {
-          r = s * 3686;
+          m_force.vy += s * 3686 / 4096;
         } else {
           int c = 0x1000;
 
@@ -3406,11 +3410,8 @@ void CobjetMotoHumain::Springs() {
           if ((s8)m_motorKind == 3) {
             c = 0x1000;
           }
-          do {
-            r = s * c;
-          } while (0);
+          m_force.vy += s * c / 4096;
         }
-        m_force.vy += r / 4096;
       }
     }
     kind = m_motorKind;
@@ -3636,8 +3637,9 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
     if (a > lim) {
       // A copy of a for the limit's test and the other arm's difference, in $a3
       // as the original's (kept by OPAQUE, a workaround: CSE merges it with a),
-      // made before the sign (its do { } while (0) keeps sched1 from moving it
-      // above the copy)
+      // made before the sign (its do { } while (0), a workaround too, keeps
+      // sched1 from moving it above the copy; docs/decomp.md, "Steering that
+      // stays")
       int aa = a;
 
       OPAQUE(aa);
@@ -6347,9 +6349,7 @@ int CobjetMotoHumain::Drift() {
   int lo, hi, f;
 
   s = r;
-  do {
-    lo = 0;
-  } while (0);
+  lo = 0;
   hi = 0x1000;
   if (m_motorKind == 2) {
 

@@ -343,9 +343,10 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
       Track *t;
       RacePos *at;
 
-      // Four loop levels weigh t's set (refs 16 -> 20 over its
-      // life), so t outranks o for the saved registers as in the
-      // original ($s1 for t, $s2 for o).
+      // A workaround: four do { } while (0) levels weigh t's set (refs 16 ->
+      // 20 over its life), so t outranks o for the saved registers as in the
+      // original ($s1 for t, $s2 for o; docs/decomp.md, "Steering that
+      // stays").
       do {
         do {
           do {

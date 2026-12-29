@@ -1594,9 +1594,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         a.vx = x;
         a.vy = 0;
         a.vz = 0;
-        do {
-          m->m_entry->m_anim.m_chans[21].m_angles = a;
-        } while (0);
+        m->m_entry->m_anim.m_chans[21].m_angles = a;
       }
     }
     m->m_braking = 0;
@@ -2075,14 +2073,12 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       if (!p) {
         d = 0;
       } else {
-        do {
-          // x first, then z + x: the sum takes z's register, as the original's
-          // (D88)
-          int x = (pos->vx >> 9) & 0x3F;
-          int z = (pos->vz >> 3) & 0xFC0;
+        // x first, then z + x: the sum takes z's register, as the original's
+        // (D88)
+        int x = (pos->vx >> 9) & 0x3F;
+        int z = (pos->vz >> 3) & 0xFC0;
 
-          d = (p[z + x] - 0x80) << 2;
-        } while (0);
+        d = (p[z + x] - 0x80) << 2;
       }
       m->m_pos.vy += d;
     }
@@ -2385,9 +2381,7 @@ void MotoAi::Wheels(MotoAi *b) {
               pt->vz = c;
             }
           }
-          do {
-            b->m_entry->m_anim.m_chans[1].m_angles = t;
-          } while (0);
+          b->m_entry->m_anim.m_chans[1].m_angles = t;
         }
       } else {
         s5 = 40;

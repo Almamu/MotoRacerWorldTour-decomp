@@ -418,9 +418,10 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     x9 -= 0x200;
   }
   dy2 = dy + (x9 >> 4);
+  // A workaround: st5's 0 in a do { } while (0), whose loop notes keep sched1
+  // from moving it above dy's sum (docs/decomp.md, "Steering that stays")
   do {
-    st5 =
-        0; // the do { } while (0) schedules it after dy's sum, as the original
+    st5 = 0;
   } while (0);
   if (!flag) {
     st5 = -steer / 3;
@@ -465,6 +466,8 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       pz = m_jointMaxZ;
     }
     if (px < m_jointMinX) {
+      // A workaround: the clamp in a do { } while (0), its loop weight on the
+      // registers' priorities (docs/decomp.md, "Steering that stays")
       do {
         px = m_jointMinX;
       } while (0);
@@ -779,6 +782,7 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
       m_holding = 0;
     }
     PoseCopy(&o->m_pose, &a[7]);
+    o->m_curPose = &o->m_pose;
   } else {
     int lean = in->m_rz;
     int t = (abs(lean) << 12) / m_leanRange;
@@ -791,10 +795,8 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
     } else {
       o->m_pose.Blend(t, &a[1], &a[3]);
     }
-  }
-  do {
     o->m_curPose = &o->m_pose;
-  } while (0);
+  }
 }
 
 int RiderState::Reset() {
