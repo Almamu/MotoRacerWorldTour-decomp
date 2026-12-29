@@ -451,7 +451,7 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     ADD_PRIM(gOt + 1, gPacketNext);
   }
   {
-    register u_long *d asm("$3");
+    u_long *d;
     u_long *r;
     register u_long *q asm("$4");
     register u_long *j asm("$2");

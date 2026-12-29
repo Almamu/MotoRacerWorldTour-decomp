@@ -1269,9 +1269,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         t2.Rotate(&up, &c);
         c += *(t2.Trans());
         a.Set(c);
-        // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned
-        // to matching)
-        register int hy asm("$2") = p->m_height;
+        int hy = p->m_height;
         h.Set(0, hy, 0);
         new (&up) Vector3(*pos + h);
         c.SetSum(up, a);
