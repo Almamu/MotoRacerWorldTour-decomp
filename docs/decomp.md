@@ -646,7 +646,7 @@ header (the older chunks still have many, each with its comment):
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la` |
-| chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSoundUpdate`, so CSE doesn't keep its address's high half across the calls |
+| chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in the parked `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
 | chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `RaceApplyOptions`'s registers |

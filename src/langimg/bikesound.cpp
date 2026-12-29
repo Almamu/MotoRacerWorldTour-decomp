@@ -60,28 +60,28 @@ static inline void StopVoice46(int *v) {
 #define VCALL46(p, i)                                                          \
   (((void (*)(void *))(p)->m_vt[i].m_func)((char *)(p) + (p)->m_vt[i].m_delta))
 
-BikeSound *BikeSoundInit(BikeSound *s) {
-  s->m_vt = (VtEntry *)gBikeSoundVtable;
-  BikeSoundSetup(s);
-  return s;
+BikeSound *BikeSound::Init() {
+  m_vt = (VtEntry *)gBikeSoundVtable;
+  Setup();
+  return this;
 }
 
-void BikeSoundSetup(BikeSound *s) {
-  s->m_voice = -1;
-  VCALL46(s, 2);
+void BikeSound::Setup() {
+  m_voice = -1;
+  VCALL46(this, 2);
 }
 
-void BikeSoundReset(BikeSound *s) {
-  s->m_groundTime = 0;
-  s->m_lastSurface = 0;
-  s->m_surface = 0;
-  VCALL46(s, 3);
+void BikeSound::Reset() {
+  m_groundTime = 0;
+  m_lastSurface = 0;
+  m_surface = 0;
+  VCALL46(this, 3);
 }
 
-void BikeSoundStop(BikeSound *s) {
-  if (s->m_voice != -1) {
-    SndWorldStop(&gSndWorld, s->m_voice);
-    s->m_voice = -1;
+void BikeSound::Stop() {
+  if (m_voice != -1) {
+    SndWorldStop(&gSndWorld, m_voice);
+    m_voice = -1;
   }
 }
 
@@ -101,7 +101,7 @@ extern short gBikeSurfaceSoundsKind5S asm("gBikeSurfaceSoundsKind5");
 /* The rolling sound: by the surface under the rear wheel
  * (MotoBase::RearSurface; the table by the race's kind), its volume from the
  * speed. */
-void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
+void BikeSound::Update(RaceEntry *b) {
   MotoBase *r = b->m_bike;
   short *t;
   int k;
@@ -112,13 +112,13 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
   s8 g;
 
   if (r->m_onGround) {
-    s->m_groundTime = gTimerNow.m_t;
+    m_groundTime = gTimerNow.m_t;
   }
-  s->m_lastSurface = s->m_surface;
+  m_lastSurface = m_surface;
   {
     int n = r->RearSurface();
 
-    s->m_surface = n;
+    m_surface = n;
     sp = r->m_forwardSpeed;
     g = n;
     if (gSfxRaceKind != 5) {
@@ -143,45 +143,45 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
   }
   none = -1;
   if (vol && k != none && !b->m_crashing) {
-    if ((s8)s->m_lastSurface != g) {
-      StopVoice46(&s->m_voice);
+    if ((s8)m_lastSurface != g) {
+      StopVoice46(&m_voice);
     }
-    if (s->m_voice == none) {
+    if (m_voice == none) {
       int n = SndWorldPlay(&gSndWorldB, k, 0);
 
-      s->m_voice = n;
+      m_voice = n;
       SndWorldRestart(&gSndWorldB, n);
     }
-    SndWorldSetVolume(&gSndWorldB, s->m_voice, vol);
+    SndWorldSetVolume(&gSndWorldB, m_voice, vol);
   } else {
-    StopVoice46(&s->m_voice);
+    StopVoice46(&m_voice);
   }
 }
 
-void BikeSoundBSetup(BikeSoundB *s) {
-  BikeSoundSetup(s);
-  s->m_voices[0] = -1;
-  s->m_voices[1] = -1;
-  s->m_voices[2] = -1;
-  s->m_voices[3] = -1;
-  VCALL46(s, 2);
+void BikeSoundB::Setup() {
+  BikeSound::Setup();
+  m_voices[0] = -1;
+  m_voices[1] = -1;
+  m_voices[2] = -1;
+  m_voices[3] = -1;
+  VCALL46(this, 2);
 }
 
-void BikeSoundBReset(BikeSoundB *s) {
-  BikeSoundReset(s);
-  s->m_20 = 1;
-  s->m_24 = 0;
-  s->m_rumbleTime = 0;
-  s->m_rumbleOn = 0;
-  VCALL46(s, 3);
+void BikeSoundB::Reset() {
+  BikeSound::Reset();
+  m_20 = 1;
+  m_24 = 0;
+  m_rumbleTime = 0;
+  m_rumbleOn = 0;
+  VCALL46(this, 3);
 }
 
-void BikeSoundBStop(BikeSoundB *s) {
-  BikeSoundStop(s);
-  StopVoice46(&s->m_voices[0]);
-  StopVoice46(&s->m_voices[1]);
-  StopVoice46(&s->m_voices[2]);
-  StopVoice46(&s->m_voices[3]);
+void BikeSoundB::Stop() {
+  BikeSound::Stop();
+  StopVoice46(&m_voices[0]);
+  StopVoice46(&m_voices[1]);
+  StopVoice46(&m_voices[2]);
+  StopVoice46(&m_voices[3]);
 }
 
 extern "C" {
@@ -211,7 +211,7 @@ static inline int Rand46(int n) {
 /* The second kind's sound: the engine's (from the base's), its pitch and volume
  * from the engine's speed against the gear's, a rumble toggled at random, and
  * the skid's by the wheel's slip. */
-void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
+void BikeSoundB::Update(RaceEntry *b) {
   MotoBase *r;
   int rpm;
   int sp;
@@ -226,7 +226,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   int e; // the curved engine speed again, for the comparisons (the original's
          // copy in $a2)
 
-  BikeSoundUpdate(s, b);
+  BikeSound::Update(b);
   r = b->m_bike;
   rpm = r->m_revs;
   sp = r->m_forwardSpeed;
@@ -236,7 +236,7 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   e4 = r->m_wheelSpeed;
   p = r->m_pos;
   q = r->m_baseVelocity;
-  surf = (s8)s->m_surface;
+  surf = (s8)m_surface;
   if (sp < 0) {
     sp = 0;
   }
@@ -301,8 +301,8 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
     pitch = lo;
   }
   if (!vol) {
-    StopVoice46(&s->m_voices[1]);
-    StopVoice46(&s->m_voices[2]);
+    StopVoice46(&m_voices[1]);
+    StopVoice46(&m_voices[2]);
   } else {
     int now;
 
@@ -312,24 +312,24 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
       mode = 3;
     }
     k = SndWorldNoteLoop(&gSndWorld, 0x4A);
-    if (s->m_voices[1] == -1) {
+    if (m_voices[1] == -1) {
       int f = (r->m_human != 0) << 8;
       int h = SndWorldPlay(&gSndWorld, 0x4A, f);
 
-      s->m_voices[1] = h;
+      m_voices[1] = h;
       SndWorldSetLoop(&gSndWorld, h, k);
-      SndWorldRestart(&gSndWorld, s->m_voices[1]);
+      SndWorldRestart(&gSndWorld, m_voices[1]);
       if (f) {
-        h = SndWorldPlayPaired(&gSndWorld, 0x68, 0x200, s->m_voices[1]);
-        s->m_voices[2] = h;
+        h = SndWorldPlayPaired(&gSndWorld, 0x68, 0x200, m_voices[1]);
+        m_voices[2] = h;
         SndWorldRestart(&gSndWorld, h);
       }
     }
     now = gTimerNow.m_t;
-    if ((u32)s->m_rumbleTime < (u32)now) {
+    if ((u32)m_rumbleTime < (u32)now) {
       int d;
 
-      if (s->m_rumbleOn ^= 1) {
+      if (m_rumbleOn ^= 1) {
         d = Rand46(500);
         mode = 2;
         d += 500;
@@ -338,13 +338,13 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
         mode = 2;
         d += 4000;
       }
-      s->m_rumbleTime = now + d;
+      m_rumbleTime = now + d;
     }
-    SndWorldSetPitch(&gSndWorld, s->m_voices[2], s->m_rumbleOn << 12);
-    SndWorldSetVolumePitch(&gSndWorld, s->m_voices[1], vol, pitch + s->m_24);
+    SndWorldSetPitch(&gSndWorld, m_voices[2], m_rumbleOn << 12);
+    SndWorldSetVolumePitch(&gSndWorld, m_voices[1], vol, pitch + m_24);
   }
   sk = slip >> 4;
-  s->m_20 = mode;
+  m_20 = mode;
   if (sk > 0) {
     if (sk < 0xCCC) {
       vol = sk * 127 / 0xCCC;
@@ -366,8 +366,8 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
   if (vol && !b->m_crashing) {
     int id = *(short *)((surf << 1) + (int)&gBikeSoundBSurfaceSounds);
 
-    if ((s8)s->m_lastSurface != surf) {
-      StopVoice46(&s->m_voices[3]);
+    if ((s8)m_lastSurface != surf) {
+      StopVoice46(&m_voices[3]);
       if (id == 0x55) {
         int h = SndWorldPlay(&gSndWorld, 0x63, 0);
 
@@ -375,50 +375,50 @@ void BikeSoundBUpdate(BikeSoundB *s, RaceEntry *b) {
         SndWorldRestart(&gSndWorld, h);
       }
     }
-    if (s->m_voices[3] == -1) {
+    if (m_voices[3] == -1) {
       int h = SndWorldPlay(&gSndWorld, id, 0);
 
-      s->m_voices[3] = h;
+      m_voices[3] = h;
       SndWorldRestart(&gSndWorld, h);
     }
-    SndWorldSetVolumePitch(&gSndWorld, s->m_voices[3], vol, pitch);
+    SndWorldSetVolumePitch(&gSndWorld, m_voices[3], vol, pitch);
   } else {
-    StopVoice46(&s->m_voices[3]);
+    StopVoice46(&m_voices[3]);
   }
 }
 
-void BikeSoundASetup(BikeSoundA *s) {
-  BikeSoundSetup(s);
-  s->m_voices[0] = -1;
-  s->m_voices[1] = -1;
-  s->m_voices[2] = -1;
-  s->m_voices[3] = -1;
-  s->m_voices[4] = -1;
-  s->m_28 = 0;
-  s->m_wasInAir = 3;
-  s->m_2C = 0;
-  s->m_2A = 0;
-  s->m_idleLength = 0;
-  s->m_sampleNext[0] = 0;
-  s->m_sampleNext[1] = 0;
-  s->m_sampleNext[2] = 0;
-  s->m_sampleNext[3] = 0;
-  s->m_sampleNext[4] = 0;
-  s->m_sampleNext[5] = 0;
+void BikeSoundA::Setup() {
+  BikeSound::Setup();
+  m_voices[0] = -1;
+  m_voices[1] = -1;
+  m_voices[2] = -1;
+  m_voices[3] = -1;
+  m_voices[4] = -1;
+  m_28 = 0;
+  m_wasInAir = 3;
+  m_2C = 0;
+  m_2A = 0;
+  m_idleLength = 0;
+  m_sampleNext[0] = 0;
+  m_sampleNext[1] = 0;
+  m_sampleNext[2] = 0;
+  m_sampleNext[3] = 0;
+  m_sampleNext[4] = 0;
+  m_sampleNext[5] = 0;
 }
 
-void BikeSoundAReset(BikeSound *s) {
-  BikeSoundReset(s);
-  VCALL46(s, 3);
+void BikeSoundA::Reset() {
+  BikeSound::Reset();
+  VCALL46(this, 3);
 }
 
-void BikeSoundAStop(BikeSoundA *s) {
-  BikeSoundStop(s);
-  StopVoice46(&s->m_voices[0]);
-  StopVoice46(&s->m_voices[1]);
-  StopVoice46(&s->m_voices[2]);
-  StopVoice46(&s->m_voices[3]);
-  StopVoice46(&s->m_voices[4]);
+void BikeSoundA::Stop() {
+  BikeSound::Stop();
+  StopVoice46(&m_voices[0]);
+  StopVoice46(&m_voices[1]);
+  StopVoice46(&m_voices[2]);
+  StopVoice46(&m_voices[3]);
+  StopVoice46(&m_voices[4]);
 }
 
 // A list of samples (with Set46, the layout of this file's gBikeSoundSets,
@@ -463,7 +463,7 @@ static inline int Next46(Smp46 *l, s8 *ix) {
 
 /* The first kind's sound: the engine's (from the base's), a landing's, the
  * engine's samples by gear and speed, the skid's and the idle's. */
-void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
+void BikeSoundA::Update(RaceEntry *b) {
   MotoBase *r;
   int air, c149, rpm, sp, shift, bk, eng;
   int idle, run, skid;
@@ -471,7 +471,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
   Set46 *set;
   int k;
 
-  BikeSoundUpdate(s, b);
+  BikeSound::Update(b);
   r = b->m_bike;
   {
     s8 g1 = r->m_lastGearShown;
@@ -492,7 +492,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
       shift = g0 != 0;
     }
   }
-  if (!s->m_wasInAir && air) {
+  if (!m_wasInAir && air) {
     int y = q.vy >> 8;
     int vol;
     int h;
@@ -531,7 +531,7 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
   set = &((Set46(*)[2])gBikeSoundSets)[k][bk];
   if ((rpm < r->m_idleRevs + 0x98 && !c149) || b->m_crashing) {
     idle = 1;
-  } else if ((u32)(gTimerNow.m_t - s->m_34) >= 0x33 && !air) {
+  } else if ((u32)(gTimerNow.m_t - m_34) >= 0x33 && !air) {
     skid = 1;
   } else if (c149) {
     eng = 1;
@@ -539,14 +539,14 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
     run = 1;
   }
   if (!eng) {
-    StopVoice46(&s->m_voices[1]);
+    StopVoice46(&m_voices[1]);
   } else {
     int pt;
 
-    if (shift || !s->m_wasInAir) {
-      StopVoice46(&s->m_voices[1]);
+    if (shift || !m_wasInAir) {
+      StopVoice46(&m_voices[1]);
     }
-    if (s->m_voices[1] == -1) {
+    if (m_voices[1] == -1) {
       int smp;
       int h;
       Smp46 *l;
@@ -557,18 +557,18 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
       do {
         smp = -1;
       } while (0);
-      if (!s->m_wasInAir) {
+      if (!m_wasInAir) {
         l = &set->m_18;
-        ix = &s->m_sampleNext[3];
+        ix = &m_sampleNext[3];
       } else if (shift) {
         l = &set->m_10;
-        ix = &s->m_sampleNext[1];
+        ix = &m_sampleNext[1];
       } else if (rpm < 0x4CC) {
         l = &set->m_00;
-        ix = &s->m_sampleNext[0];
+        ix = &m_sampleNext[0];
       } else {
         l = &set->m_08;
-        ix = &s->m_sampleNext[2];
+        ix = &m_sampleNext[2];
       }
       if (l->m_04) {
         int i = *ix;
@@ -581,11 +581,11 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
         *ix = i;
       }
       h = SndWorldPlay(&gSndWorld, 0x4A, 0);
-      s->m_voices[1] = h;
+      m_voices[1] = h;
       if (smp != -1) {
         SndWorldSetLoop(&gSndWorld, h, smp);
       }
-      SndWorldRestart(&gSndWorld, s->m_voices[1]);
+      SndWorldRestart(&gSndWorld, m_voices[1]);
     }
     pt = 0x1000;
     if (gSfxRaceKind != 3) {
@@ -603,72 +603,72 @@ void BikeSoundAUpdate(BikeSoundA *s, RaceEntry *b) {
         pt = 0xC00;
       }
     }
-    SndWorldSetPitch(&gSndWorld, s->m_voices[1], pt);
+    SndWorldSetPitch(&gSndWorld, m_voices[1], pt);
   }
   if (!skid) {
-    StopVoice46(&s->m_voices[3]);
-  } else if (s->m_voices[3] == -1) {
-    int smp = Next46(&set->m_28, &s->m_sampleNext[5]);
+    StopVoice46(&m_voices[3]);
+  } else if (m_voices[3] == -1) {
+    int smp = Next46(&set->m_28, &m_sampleNext[5]);
     int h = SndWorldPlay(&gSndWorld, 0x53, 0);
 
-    s->m_voices[3] = h;
+    m_voices[3] = h;
     if (smp != -1) {
       SndWorldSetLoop(&gSndWorld, h, smp);
     }
-    SndWorldRestart(&gSndWorld, s->m_voices[3]);
+    SndWorldRestart(&gSndWorld, m_voices[3]);
   }
   if (!run) {
-    StopVoice46(&s->m_voices[2]);
+    StopVoice46(&m_voices[2]);
   } else {
-    if (s->m_voices[2] == -1) {
-      int smp = Next46(&set->m_20, &s->m_sampleNext[4]);
+    if (m_voices[2] == -1) {
+      int smp = Next46(&set->m_20, &m_sampleNext[4]);
       int h;
 
-      s->m_idleLength = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
+      m_idleLength = SndWorldNoteLength(&gSndWorld, 0x4E) - 1000;
       h = SndWorldPlay(&gSndWorld, 0x4E, 0);
-      s->m_voices[2] = h;
+      m_voices[2] = h;
       if (smp != -1) {
         SndWorldSetLoop(&gSndWorld, h, smp);
       }
-      SndWorldRestart(&gSndWorld, s->m_voices[2]);
-      s->m_idleStart = gTimerNow.m_t;
+      SndWorldRestart(&gSndWorld, m_voices[2]);
+      m_idleStart = gTimerNow.m_t;
     }
-    if (s->m_voices[2] != -1 &&
-        (u32)s->m_idleLength < (u32)(gTimerNow.m_t - s->m_idleStart)) {
+    if (m_voices[2] != -1 &&
+        (u32)m_idleLength < (u32)(gTimerNow.m_t - m_idleStart)) {
       idle = 1;
     }
   }
   if (!idle) {
-    StopVoice46(&s->m_voices[0]);
-  } else if (s->m_voices[0] == -1) {
+    StopVoice46(&m_voices[0]);
+  } else if (m_voices[0] == -1) {
     int h = SndWorldPlay(&gSndWorld, 0x48, 0);
 
-    s->m_voices[0] = h;
+    m_voices[0] = h;
     SndWorldRestart(&gSndWorld, h);
   }
-  s->m_wasInAir = air;
-  s->m_2C = q.vy;
+  m_wasInAir = air;
+  m_2C = q.vy;
 }
 
-void BikeSoundsSetup(BikeSounds *e) {
-  BikeSoundASetup(&e->m_a);
-  BikeSoundBSetup(&e->m_b);
-  e->m_lastOnGround = 1;
-  e->m_slideVoice = -1;
+void BikeSounds::Setup() {
+  m_a.Setup();
+  m_b.Setup();
+  m_lastOnGround = 1;
+  m_slideVoice = -1;
 }
 
-void BikeSoundsStop(BikeSounds *e) {
-  BikeSoundAStop(&e->m_a);
-  BikeSoundBStop(&e->m_b);
-  if (e->m_slideVoice != -1) {
-    SndWorldStop(&gSndWorld, e->m_slideVoice);
-    e->m_slideVoice = -1;
+void BikeSounds::Stop() {
+  m_a.Stop();
+  m_b.Stop();
+  if (m_slideVoice != -1) {
+    SndWorldStop(&gSndWorld, m_slideVoice);
+    m_slideVoice = -1;
   }
 }
 
-void BikeSoundsReset(BikeSounds *e) {
-  BikeSoundAReset(&e->m_a);
-  BikeSoundBReset(&e->m_b);
+void BikeSounds::Reset() {
+  m_a.Reset();
+  m_b.Reset();
 }
 
 /* The bikes' samples, this file's .data (0x800C7F94, after the header's
@@ -794,6 +794,24 @@ char *gSfxVolumeGroups_def[6] asm("gSfxVolumeGroups") = {
     "MOTO", "AMBIANCE", "EFFECT", "VOICE", "SPECIAL", 0,
 };
 
+// The vtables' entries and SfxBikeReset's cast: the methods by their
+// symbols (a table can't take a method's address as a function)
+void BikeSoundSetup(BikeSound *s) asm("Setup__9BikeSound");
+void BikeSoundReset(BikeSound *s) asm("Reset__9BikeSound");
+void BikeSoundStop(BikeSound *s) asm("Stop__9BikeSound");
+void BikeSoundUpdate(BikeSound *s,
+                     RaceEntry *b) asm("Update__9BikeSoundP9RaceEntry");
+void BikeSoundASetup(BikeSoundA *s) asm("Setup__10BikeSoundA");
+void BikeSoundAReset(BikeSoundA *s) asm("Reset__10BikeSoundA");
+void BikeSoundAStop(BikeSoundA *s) asm("Stop__10BikeSoundA");
+void BikeSoundAUpdate(BikeSoundA *s,
+                      RaceEntry *b) asm("Update__10BikeSoundAP9RaceEntry");
+void BikeSoundBSetup(BikeSoundB *s) asm("Setup__10BikeSoundB");
+void BikeSoundBReset(BikeSoundB *s) asm("Reset__10BikeSoundB");
+void BikeSoundBStop(BikeSoundB *s) asm("Stop__10BikeSoundB");
+void BikeSoundBUpdate(BikeSoundB *s,
+                      RaceEntry *b) asm("Update__10BikeSoundBP9RaceEntry");
+
 // clang-format off
 VtEntry gBikeSoundAVtable[5] = {
     {0, 0, 0},
@@ -884,7 +902,7 @@ static inline void Play47(SfxWorld *w, int id) {
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */
-void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
+void BikeSounds::Update(RaceEntry *b) {
   SfxWorld *w = &gSndWorld;
   MotoBase *m;
   int k;
@@ -913,18 +931,18 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
     if (hard) {
       gSndWorld.m_03 = 1;
     }
-    BikeSoundBUpdate(&e->m_b, b);
+    m_b.Update(b);
   } else {
     if (D_800C7F2E) {
       gSndWorld.m_03 = 1;
     }
-    BikeSoundAUpdate(&e->m_a, b);
+    m_a.Update(b);
   }
   m = b->m_bike;
   if (m->m_human) {
     s8 f = m->m_onGround;
 
-    if (!(e->m_lastOnGround & 1) && (f & 1)) {
+    if (!(m_lastOnGround & 1) && (f & 1)) {
       int sp = -m->m_frontRiseSpeed;
       int v;
 
@@ -941,7 +959,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
         SfxPlayRandom(v, 0x58, 0x59, 0x5A, -1, -1);
       }
     }
-    e->m_lastOnGround = f;
+    m_lastOnGround = f;
   }
   if (b->m_horn) {
     if (gSfxHorn) {
@@ -993,7 +1011,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
       }
     }
     if (b->m_crash.m_groundFrames >= 3) {
-      int cur = e->m_slideVoice;
+      int cur = m_slideVoice;
       int s, vol;
 
       if (cur == -1) {
@@ -1001,7 +1019,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
 
         SndWorldSetVolume(&gSndWorld, n, 0x7F);
         SndWorldRestart(&gSndWorld, n);
-        e->m_slideVoice = n;
+        m_slideVoice = n;
         if (n == cur) {
           goto done;
         }
@@ -1016,14 +1034,14 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
       } else {
         vol = 0;
       }
-      SndWorldSetVolume(&gSndWorld, e->m_slideVoice, vol);
-    } else if (e->m_slideVoice != -1) {
-      SndWorldStop(&gSndWorld, e->m_slideVoice);
-      e->m_slideVoice = -1;
+      SndWorldSetVolume(&gSndWorld, m_slideVoice, vol);
+    } else if (m_slideVoice != -1) {
+      SndWorldStop(&gSndWorld, m_slideVoice);
+      m_slideVoice = -1;
     }
-  } else if (e->m_slideVoice != -1) {
-    SndWorldStop(&gSndWorld, e->m_slideVoice);
-    e->m_slideVoice = -1;
+  } else if (m_slideVoice != -1) {
+    SndWorldStop(&gSndWorld, m_slideVoice);
+    m_slideVoice = -1;
   }
 done:
   gSndWorld.m_1CF8 = 0;
@@ -1041,16 +1059,18 @@ void SfxStopRace(void) {
   u32 i;
 
   for (i = 0; i < 5; i++) {
-    BikeSoundsReset(ENTS47 + i);
+    (ENTS47 + i)->Reset();
   }
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i) { BikeSoundsSetup(&ENTS47[i]); }
+void SfxBikeSetup(int i) { ENTS47[i].Setup(); }
+
+void BikeSoundsReset_vt(BikeSounds *e) asm("Reset__10BikeSounds");
 
 void SfxBikeReset(int i, RaceEntry *x) {
   // x goes on in $a1 untouched
-  ((void (*)(BikeSounds *, void *))BikeSoundsReset)(&ENTS47[i], x);
+  ((void (*)(BikeSounds *, void *))BikeSoundsReset_vt)(&ENTS47[i], x);
 }
 
 void SfxBikeUpdate(int i, RaceEntry *x, int d) {
@@ -1064,9 +1084,9 @@ void SfxBikeUpdate(int i, RaceEntry *x, int d) {
     SfxBikeReset(i, x);
   }
   if (d <= 0x95FFF && !D_800C8388) {
-    BikeSoundsUpdate(&ENTS47[i], x);
+    ENTS47[i].Update(x);
   } else {
-    BikeSoundsStop(&ENTS47[i]);
+    ENTS47[i].Stop();
   }
 }
 
@@ -1164,11 +1184,11 @@ void SfxStaticInit(void) {
     e = ENTS47;
     i = 4;
     do {
-      BikeSoundInit(&e->m_a);
+      e->m_a.Init();
       e->m_a.m_vt = (VtEntry *)&gBikeSoundAVtableSmall;
-      BikeSoundInit(&e->m_b);
+      e->m_b.Init();
       e->m_b.m_vt = (VtEntry *)&gBikeSoundBVtableSmall;
-      BikeSoundsSetup(e);
+      e->Setup();
       e++;
     } while (--i != -1);
   }
