@@ -1031,8 +1031,8 @@ from growing; config/asm_count.txt holds main's.
   - render.cpp's `.include "clip_polygon_plane.s"`.
 - **Divides whose moves the original schedules apart:**
   - match.h's `DIVU_START`/`QUOTIENT_TO`/`REMAINDER_TO` (timer.cpp's
-    TimeSplit), strutil.cpp's `DIV`, racebikes.cpp's `DIV` and
-    mulshift.h's `DIVU`/`MULTU`/`MFHI` (MathDiv64).
+    TimeSplit) and mulshift.h's `DIV`/`DIVU`/`MULTU`/`MFLO`/`MFHI`
+    (strutil.cpp's IntToStr, racebikes.cpp, MathDiv64).
   - A constant divisor in C becomes a reciprocal multiply.
   - A variable divisor gives a real `divu`, but GCC 2.91's cc1plus emits the
     `divu` and both `mflo`/`mfhi` as one insn. The original puts loads or a
