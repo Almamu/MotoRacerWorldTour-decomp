@@ -29,16 +29,10 @@
 #include "match.h"
 #include "mulshift.h"
 
-// An entry's rider state (race.h types its first word, m_3EC)
-#define RIDER38(o) ((RiderState *)&(o)->m_3EC)
-
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
 
 extern "C" {
-// An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
-// base)
-#define BIKE38(e) ((CobjetMotoHumain *)(e)->m_bike)
 
 // The records tables (0x98 bytes a track), declared small: each addressed as
 // one la Reached with lui here and with $gp by the old chunk_39's code (its
@@ -60,7 +54,7 @@ void CModuleMr3::ResetBike(int k) {
   if (k >= 0) {
     b = &r->m_entries[k];
   }
-  s = BIKE38(b);
+  s = b->RiderBike();
   if (b->m_controls) {
     ((BikeControls *)b->m_controls)->Clear();
   }
@@ -107,7 +101,7 @@ int CModuleMr3::PlaceBike(int k) {
   if (k >= 0) {
     b = &r->m_entries[k];
   }
-  s = BIKE38(b);
+  s = b->RiderBike();
   if (*b->m_info->m_100) {
     int kind = (int)((u32)b->m_flags << 26) >> 27;
 
@@ -164,7 +158,7 @@ void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
   do {
     *(volatile int *)&o->m_race->m_kind;
   } while (0);
-  (BIKE38(b))->SetFrameTime(gTimerFrameMs);
+  (b->RiderBike())->SetFrameTime(gTimerFrameMs);
 }
 
 int CModuleMr3::RecordControls(int f, BikeControls *c) {
@@ -239,7 +233,7 @@ int CModuleMr3::ReplayRecord() {
       int t = gTimerFrameMs;
 
       if (t) {
-        m_replayInput->SetParity(BIKE38(b));
+        m_replayInput->SetParity(b->RiderBike());
         m_replayInput->SetFrameTime(t);
         r = m_replayInput->Record();
       }
@@ -295,7 +289,7 @@ void CModuleMr3::ReplayCheck() {
         if (!gTimerFrameMs) {
           continue;
         }
-        m_replayInput->CheckParity(BIKE38(b));
+        m_replayInput->CheckParity(b->RiderBike());
         if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
           D_800D5FD8 |= 2;
           b->SetMode(3);
@@ -359,7 +353,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             int v;
 
             rot.vz = -rot.vz;
-            m = BIKE38(b);
+            m = b->RiderBike();
             MatRotationV(&mt, &rot);
             ((Vector3 *)mt.t)->Set(pos);
             *(SVECTOR *)&m->m_rx = rot;
@@ -395,7 +389,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
     if (m_race->m_settings->m_discipline == 5) {
       b->Respawn();
     }
-    m = BIKE38(b);
+    m = b->RiderBike();
     if (m) {
       BikeControls *c;
       int k7;
@@ -527,12 +521,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       }
     }
   }
-  (BIKE38(b))->KeepGround();
+  (b->RiderBike())->KeepGround();
   return 1;
 }
 
 int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
-  CobjetMotoHumain *m = BIKE38(b);
+  CobjetMotoHumain *m = b->RiderBike();
   Vector3 a, c, n0, n1, p0, p1;
   int r = 0;
 
@@ -590,45 +584,46 @@ out:
 extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
 extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
-// The game's state through gGameStatePtr (the original reads the pointer each
-// time)
-#define GS38 ((GameState *)gGameStatePtr)
-
 // The configuration of index i
 static inline PadHandlers *PadConfigAt(int i) {
   return *(PadHandlers **)((u8 *)&gPadConfigs + (i << 2));
 }
 
 void RaceApplyOptions(void) {
-  gRumbleEnabled0 = GS38->m_settings.m_padVibration[0];
-  if (GS38->m_settings.m_padLayouts[0] != -1) {
+  gRumbleEnabled0 = ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
+  if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0] != -1) {
     PadDigitalHandlers *d = &gP1DigitalHandlers;
 
-    *d = PadConfigAt(GS38->m_settings.m_padLayouts[0])->m_digital;
+    *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0])
+             ->m_digital;
   }
-  if (GS38->m_settings.m_padLayouts[2] != -1) {
+  if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2] != -1) {
     PadAnalogHandlers *d = &gP1AnalogHandlers;
 
-    *d = PadConfigAt(GS38->m_settings.m_padLayouts[2])->m_analog;
+    *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2])
+             ->m_analog;
   }
-  if (GS38->m_twoPlayers) {
-    gRumbleEnabled1 = GS38->m_settings.m_padVibration[1];
-    if (GS38->m_settings.m_padLayouts[1] != -1) {
+  if (((GameState *)gGameStatePtr)->m_twoPlayers) {
+    gRumbleEnabled1 =
+        ((GameState *)gGameStatePtr)->m_settings.m_padVibration[1];
+    if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       PadDigitalHandlers *d = &gP2DigitalHandlers;
 
-      *d = PadConfigAt(GS38->m_settings.m_padLayouts[1])->m_digital;
+      *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1])
+               ->m_digital;
     }
-    if (GS38->m_settings.m_padLayouts[3] != -1) {
+    if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
       PadAnalogHandlers *d = &gP2AnalogHandlers;
 
-      *d = PadConfigAt(GS38->m_settings.m_padLayouts[3])->m_analog;
+      *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3])
+               ->m_analog;
     }
     InputSetPortCount(2);
   } else {
-    if (GS38->m_settings.m_padLayouts[1] != -1) {
+    if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       memset(&gP2DigitalHandlers, 0, sizeof(PadDigitalHandlers));
     }
-    if (GS38->m_settings.m_padLayouts[3] != -1) {
+    if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
       memset(&gP2AnalogHandlers, 0, sizeof(PadAnalogHandlers));
     }
     InputSetPortCount(1);
@@ -996,11 +991,6 @@ void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
  * (docs/matching/issue-40-langimg-chunk39.md) */
 
 extern "C" {
-// A module's virtual function i called with an argument (module.h's entries: 22
-// SetActive, 23 SetVisible, 24 CModule::TakeInput)
-#define VCALL39(o, i, a)                                                       \
-  ((void (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a)
 // The button sequences (u16 [][9], 0-terminated), declared small: one la each
 // time
 /* The table itself, the first of this file's .data (0x800C6FD8), before the
@@ -1332,9 +1322,9 @@ void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
 
   if (gGameDemo && p->cur) {
     o->EndRace();
-    VCALL39(o, 24, 0);
-    VCALL39(o, 23, 0);
-    VCALL39(o, 22, 0);
+    o->VirtualTakeInput(0);
+    o->VirtualSetVisible(0);
+    o->VirtualSetActive(0);
   }
   e = &o->m_controls[*i];
   if (!o->m_replaying) {
@@ -1645,8 +1635,8 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
           if (f) {
             int j;
 
-            VCALL39(o, 22, 0);
-            VCALL39(o, 24, 0);
+            o->VirtualSetActive(0);
+            o->VirtualTakeInput(0);
             for (j = 0; j < 2; j++) {
               ((BikeControls *)&o->m_controls[j])->Clear();
             }
@@ -1706,12 +1696,12 @@ void RaceEntry::Animate(u8 *p) {
   m_chains = 0;
   if (now - m_neighbourTime < 250) {
     if (m_534) {
-      func_80022CCC(RIDER38(this), 0x320);
+      func_80022CCC(Rider(), 0x320);
     } else {
-      func_80022CCC(RIDER38(this), -0x320);
+      func_80022CCC(Rider(), -0x320);
     }
   } else {
-    func_80022CCC(RIDER38(this), 0);
+    func_80022CCC(Rider(), 0);
   }
   show = 0;
   still = m_bike->m_onGround;
@@ -1920,9 +1910,9 @@ void RaceEntry::Animate(u8 *p) {
         int k = m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
-          (RIDER38(this))->AnimFromInput(this, (Pose *)p);
+          Rider()->AnimFromInput(this, (Pose *)p);
         } else {
-          (RIDER38(this))->AnimRide(this, (Pose *)p, k != 1);
+          Rider()->AnimRide(this, (Pose *)p, k != 1);
         }
         if (!m_crashAsk) {
           m_chains = 0xF;
@@ -1937,9 +1927,9 @@ void RaceEntry::Animate(u8 *p) {
       int k = m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
-        (RIDER38(this))->AnimHold(this, (Pose *)p);
+        Rider()->AnimHold(this, (Pose *)p);
       } else {
-        (RIDER38(this))->AnimRide(this, (Pose *)p, k == 2);
+        Rider()->AnimRide(this, (Pose *)p, k == 2);
         if (!m_crashAsk) {
           m_chains = 0xF;
         }
@@ -1989,7 +1979,7 @@ void RaceEntry::Reset() {
   if (m_cockpit) {
     ((Cockpit *)m_cockpit)->Reset(this);
   }
-  (RIDER38(this))->Reset();
+  Rider()->Reset();
   m_poseSet = 0;
   m_crashAsk = 0;
   m_crashStart = 0;
@@ -2308,11 +2298,6 @@ void AnimSolveChains(void *x, Anim *o, int f) {
   D_800CB420 = 2;
 }
 
-// An entry's bike as CModuleMr3::BikeDraw reads it, a Cobjet (its matrix,
-// models, palette and colour; race.h types RaceEntry::m_bike as its base,
-// MotoBase)
-#define BIKE40(e) ((Cobjet *)(e)->m_bike)
-
 static inline int Kind40(RaceEntry *b) {
   int k = b->m_bits.m_kind;
 
@@ -2403,7 +2388,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     Matrix out, r1, m6;
     Vector3 d;
 
-    r1 = *BIKE40(b)->m_matp;
+    r1 = *b->BikeObject()->m_matp;
     m6 = *(Matrix *)((u8 *)eye + 0x60);
     MatMul(&m6, &r1, &out);
     {
@@ -2456,7 +2441,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
         gEnvMapTexture = (VrmTexture *)v;
         spr = (EnvMap *)&gEnvMapIndex;
         if (m_replaying) {
-          gEnvMapModel = BIKE40(b)->m_matp;
+          gEnvMapModel = b->BikeObject()->m_matp;
           EnvMapSetMatrix(spr);
         }
         if (a->m_twoPass) {
@@ -2503,9 +2488,9 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       gModelInScratch = 0;
       i = lod * 2 + mode;
       c = Colour40(this, b);
-      BIKE40(b)->m_color = c;
-      BIKE40(b)->m_palette = f;
-      o = BIKE40(b);
+      b->BikeObject()->m_color = c;
+      b->BikeObject()->m_palette = f;
+      o = b->BikeObject();
       gModelPalette = o->m_palette << 24;
       ModelDraw(gModels->m_items[o->m_lods[i]], o->m_matp);
     }
