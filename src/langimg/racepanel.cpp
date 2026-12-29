@@ -1,6 +1,7 @@
 #include "langimg/racepanel.h"
 #include "common.h"
 #include "gte.h"
+#include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/frame.h"
@@ -49,9 +50,20 @@ int D_800C8A04[23] = {
 int gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
 int gSignImages[1] = {-1};
 int gWrongWaySigns[2] = {22, 23};
-int gDashboardDef_def[13] __asm__("gDashboardDef") = {
-    0x0001000C, 0x0A4F0009, 0x000F0000, 0x00020004, 0x00140008, 0x00000030, 0,
-    0,          0,          0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0,
+DashboardDef gDashboardDef = {
+    0x0001000C,
+    9,
+    0x0A4F,
+    0,
+    0x000F,
+    4,
+    2,
+    8,
+    0x14,
+    0x30,
+    0,
+    0,
+    {0, 0x00FFFFFF, 0x00A0A0A0, 0x000000FF, 0x000000A0},
 };
 
 // The file's own helpers, not layouts (only this file uses them): a colour

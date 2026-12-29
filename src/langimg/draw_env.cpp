@@ -3,6 +3,7 @@
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
+#include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "psyq.h"
@@ -13,15 +14,6 @@
  * function). Built with the game's flags and -fno-gcse, which the old chunk_54c
  * needs (chunk_52a changes with it). Its .sbss is the initializer's count.
  * (docs/matching/issue-55-langimg-chunk54.md) */
-
-#define ADD_PRIM54(ot, p)                                                      \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
 
 extern "C" {
 void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
@@ -123,7 +115,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -132,7 +124,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 5;
     }
@@ -255,7 +247,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -264,7 +256,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 6;
     }
@@ -368,7 +360,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -377,7 +369,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 7;
     }
@@ -504,7 +496,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -513,7 +505,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 9;
     }
@@ -613,7 +605,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r;
       {
@@ -622,7 +614,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p += 8;
     }
@@ -745,7 +737,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -754,7 +746,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 10;
     }
@@ -861,7 +853,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r;
       {
@@ -870,7 +862,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p += 10;
     }
@@ -1004,7 +996,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r2;
       {
@@ -1013,7 +1005,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
         if (z >= len - 5) {
           y = len - 6;
         }
-        ADD_PRIM54(ot + y, p);
+        ADD_PRIM_E(ot + y, p);
       }
       p = r + 13;
     }

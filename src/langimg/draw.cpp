@@ -21,28 +21,8 @@
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
 extern "C" {
-// The frame's globals read as arrays, for Display::DrawArea's high halves: GCC
-// then builds each one's high half in a register of its own and loads through
-// %lo (lui, lui, lw, lw) where a plain global is loaded as one lw macro
-extern u_long *gOtArr[] asm("gOt");
-extern OtBuffer *gOtBufferArr[] asm("gOtBuffer");
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 }
-
-// Links packet p in at ordering table entry ot (ui.h's ADD_PRIM)
-#define ADD_PRIM52(ot, p)                                                      \
-  {                                                                            \
-    u_long _l, _p;                                                             \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  }
-// Entry z of ordering table ot. Through an inline, z is computed before it's
-// scaled (written out, GCC folds the -1 into the address)
-static inline u_long *OtAt52(u_long *ot, int z) { return ot + z; }
-#define OT_LAST52                                                              \
-  OtAt52(gOtArr[0], gOtBufferArr[0]->m_len + gOtBufferArr[0]->m_margin - 1)
 
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
@@ -145,7 +125,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
       if (z >= n - 5) {
         z = n - 6;
       }
-      ADD_PRIM52(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 10;
     }
   }
@@ -326,15 +306,6 @@ extern "C" {}
                      : "r"(m)                                                  \
                      : "$2", "$3");                                            \
   } while (0)
-// The rotation matrix, through $v0 and $v1
-#define SET_ROT_V(m)                                                           \
-  __asm__ volatile("lw $2, 0(%0)\n\tlw $3, 4(%0)\n\t"                          \
-                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
-                   "lw $2, 8(%0)\n\tlw $3, 12(%0)\n\tctc2 $2, $2\n\t"          \
-                   "lw $2, 16(%0)\n\tctc2 $3, $3\n\tctc2 $2, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$2", "$3")
 
 // Compiled C, not hand-written: one spill register ($s6) is GCC 2.x reload's,
 // and the store to gPacketNext after the restores is sched2's. The light matrix
@@ -438,7 +409,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
   }
   VecRotateGte((Vector3 *)t, (Vector3 *)rp->t);
   SET_LIGHT_V2(view);
-  SET_ROT_V(rp);
+  GTE_SET_ROT_V(rp);
   {
     int last;
     u_long *ot;
@@ -1142,17 +1113,6 @@ extern int gModelDrawByKind;
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 }
 
-// ui.h's ADD_PRIM_E: a statement expression, since GCC counts a
-// do { } while (0) as a loop, which weighs the entry's registers
-#define ADD_PRIM53(ot, p)                                                      \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
-
 extern "C" {
 void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n);
 void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n);
@@ -1275,7 +1235,7 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 11;
     }
     gPacketNext = (u8 *)p;
@@ -1355,7 +1315,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 10;
     }
     gPacketNext = (u8 *)p;
@@ -1478,7 +1438,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 13;
     }
     gPacketNext = (u8 *)p;
@@ -1553,7 +1513,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 8;
     }
     gPacketNext = (u8 *)p;
@@ -1664,7 +1624,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 10;
     }
     gPacketNext = (u8 *)p;
@@ -1753,9 +1713,6 @@ void ModelDrawFaces(Model *o) {
   }
 }
 
-// The scratchpad's matrix: the camera's view times a model's
-#define SCRATCH_MAT53 ((Matrix *)0x1F8003E0)
-
 // Matched in group 3ai by porting chunk_38's/chunk_64's eye-relative
 // translation (VecSub40, VecSub64): pointer locals to the two translations and
 // the six loads first, written out in the block (through an inline taking &d,
@@ -1775,7 +1732,8 @@ void ModelDrawFaces(Model *o) {
 #define CTC53(r, c) __asm__("ctc2 $" #r ", $" #c)
 void ModelSetMatrix(Matrix *e, int scale) {
   Camera *c = gCamera;
-  Matrix *sm = SCRATCH_MAT53;
+  // the scratchpad's matrix: the camera's view times the model's
+  Matrix *sm = (Matrix *)0x1F8003E0;
   Vector3 d;
   int x, y, z;
 
@@ -1797,7 +1755,7 @@ void ModelSetMatrix(Matrix *e, int scale) {
     d.vy = ay;
     d.vz = az;
   }
-  VecRotateGte(&d, (Vector3 *)SCRATCH_MAT53->t);
+  VecRotateGte(&d, (Vector3 *)((Matrix *)0x1F8003E0)->t);
   if (scale == 0x80000) {
     x = sm->t[0] >> 5;
     y = sm->t[1] >> 5;
@@ -1807,13 +1765,13 @@ void ModelSetMatrix(Matrix *e, int scale) {
     y = MULSHIFT(sm->t[1], scale, 24);
     z = MULSHIFT(sm->t[2], scale, 24);
   }
-  LW53(2, 0, SCRATCH_MAT53);
-  LW53(3, 4, SCRATCH_MAT53);
+  LW53(2, 0, (Matrix *)0x1F8003E0);
+  LW53(3, 4, (Matrix *)0x1F8003E0);
   CTC53(2, 0);
   CTC53(3, 1);
-  LW53_2(2, 8, 3, 12, SCRATCH_MAT53);
+  LW53_2(2, 8, 3, 12, (Matrix *)0x1F8003E0);
   CTC53(2, 2);
-  LW53(2, 16, SCRATCH_MAT53);
+  LW53(2, 16, (Matrix *)0x1F8003E0);
   CTC53(3, 3);
   CTC53(2, 4);
   GTE_SET_TRANS(x, y, z);
@@ -1961,7 +1919,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM53(ot + z, p);
+      ADD_PRIM_E(ot + z, p);
       p += 8;
     }
     gPacketNext = (u8 *)p;
@@ -2150,7 +2108,7 @@ again:
       ((u16 *)p)[14] = uv3;
       ((u16 *)p)[18] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM53(ot + m, p);
+      ADD_PRIM_E(ot + m, p);
     }
     p += 10;
   }
@@ -2250,7 +2208,7 @@ again:
       ((u16 *)p)[10] = uv1;
       ((u16 *)p)[14] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM53(ot + m, p);
+      ADD_PRIM_E(ot + m, p);
     }
     p += 8;
   }
@@ -2348,7 +2306,7 @@ again:
       sh = spad[0];
       m = (int)((k << 19) & 0xC0000000) >> 30;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM53(ot + m, p);
+      ADD_PRIM_E(ot + m, p);
     }
     p += 10;
   }
@@ -2363,15 +2321,6 @@ again:
  * addresses) are the file's second object, chunk_54c. */
 
 extern "C" {}
-
-#define ADD_PRIM54(ot, p)                                                      \
-  ({                                                                           \
-    u32 _l, _p;                                                                \
-    __asm__ volatile(                                                          \
-        "lwl %0, 2(%2)\n\tsll %1, %3, 8\n\tswl %0, 2(%3)\n\tswl %1, 2(%2)"     \
-        : "=&r"(_l), "=&r"(_p)                                                 \
-        : "r"(ot), "r"(p));                                                    \
-  })
 
 extern "C" {
 void ModelDrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);
@@ -2508,7 +2457,7 @@ again:
       ((u16 *)p)[18] = uv3;
       ((u16 *)p)[24] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM54(ot + m, p);
+      ADD_PRIM_E(ot + m, p);
     }
     p += 13;
   }
@@ -2596,7 +2545,7 @@ again:
 
       m = (int)((k << 19) & 0xC0000000) >> 30;
       m = (m + 2) << sh;
-      ADD_PRIM54(ot + m, p);
+      ADD_PRIM_E(ot + m, p);
     }
     p += 6;
   }
