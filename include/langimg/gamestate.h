@@ -317,19 +317,23 @@ extern int gGameStateSmall asm("gGameState");
 // m_settings and its m_sound declared small (ints): their address one la
 extern int gGameSettingsSmall asm("gGameSettings");
 extern int gGameSoundSmall asm("gGameSound");
-// Fields read by their own symbols (as ints, or arrays where every reader reads
-// one; the D_ ones' meaning isn't clear), by their offset in gGameState. The
+// Fields read by their own symbols, second names into gGameState, by the -G8
+// files (raceplaces, racebikes, racesetup, racepanel, gamemenu, modulemenu,
+// menupages): there gGameState isn't small data and the field's own symbol is
+// the original's code; the files built at -G5956 read the fields (Makefile,
+// docs/decomp.md "Small data"). As ints, or arrays where every reader reads
+// one; the D_ ones' meaning isn't clear; by their offset in gGameState. The
 // settings' (gSettings*) take the menus' variables' names (GameSettings).
 // Readers that read one as something else declare that view under another name,
 // the symbol as its asm name
-extern int gSettingsGameMode;       // m_10
-extern int gGameCurChamp;           // m_7C
-extern int gSettingsP1Bike;         // m_D4
-extern int gSettingsP2Bike;         // m_D8
-extern int gSettingsP1Gear;         // m_DC
-extern int gSettingsSplitMode;      // m_10C
-extern int gGameFlagIndex;          // m_150 (m_settings.m_14C)
-extern int gSettingsRestartMenu;    // m_154 (m_settings.m_150)
+extern int gSettingsGameMode;    // m_10
+extern int gGameCurChamp;        // m_7C
+extern int gSettingsP1Bike;      // m_D4
+extern int gSettingsP2Bike;      // m_D8
+extern int gSettingsP1Gear;      // m_DC
+extern int gSettingsSplitMode;   // m_10C
+extern int gGameFlagIndex;       // m_150 (m_settings.m_14C)
+extern int gSettingsRestartMenu; // m_154 (m_settings.m_150)
 extern int
     gGameSetups; // m_15C: the player's setups (48), declared small (one la)
 extern int
@@ -366,12 +370,12 @@ extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
                            // MotoAi::Setup), by the series race or bonus
 extern int gGameP1Bike;    // m_16B8
 extern int gGameP2Bike;    // m_16BC
-extern int gGameRetries;     // m_16C8: the race's retries (QA_ELIMINATED's
-                             // RETRY off from 3)
-extern int gGameDemoIndex;   // m_16CC: the next demo (0-2)
-extern int gGameDemoTime;    // m_16D0: the demo's length (ms of the race's
-                             // clock; the entries stop past it)
-extern int gGameDemo;        // m_16D4: 2 while a demo runs (DemoStart), else 0
+extern int gGameRetries;   // m_16C8: the race's retries (QA_ELIMINATED's
+                           // RETRY off from 3)
+extern int gGameDemoIndex; // m_16CC: the next demo (0-2)
+extern int gGameDemoTime;  // m_16D0: the demo's length (ms of the race's
+                           // clock; the entries stop past it)
+extern int gGameDemo;      // m_16D4: 2 while a demo runs (DemoStart), else 0
 // m_16D8: the entries in order, the AI's then the players', -1 after
 // (CModuleMr3::StoreEntryOrder; the results and the next race read it),
 // declared small

@@ -1064,14 +1064,16 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
+          if ((o->m_race->m_mode & 0xA8) &&
+              !gGameState.m_settings.m_splitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
             }
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
+        } else if ((o->m_race->m_mode & 0xA8) &&
+                   !gGameState.m_settings.m_splitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
           }

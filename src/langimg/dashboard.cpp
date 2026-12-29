@@ -36,7 +36,6 @@ struct PackedInt {
 // data and their addresses of it stay one la each.
 extern Font *gRaceFont0[4];
 
-
 // A draw mode packet: its tag and the mode word
 static inline void SetDrawModePacket(u32 *p, u32 mode) {
   p[0] = 0x01000000;
@@ -493,8 +492,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
           gFontColour = 0xFF;
           FontSetColour();
         }
-        gRaceFont0[f]
-            ->Draw(buf, x + w, y + hh, 0);
+        gRaceFont0[f]->Draw(buf, x + w, y + hh, 0);
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
@@ -654,8 +652,7 @@ void HudLayout::Draw(int first, int last, int stored) {
       int ox = gScreen->m_left;
       int oy = gScreen->m_top;
 
-      gRaceFont0[o->m_18.font]
-          ->Draw(f, x + ox, y + oy, (short *)o);
+      gRaceFont0[o->m_18.font]->Draw(f, x + ox, y + oy, (short *)o);
       o->m_x -= ox;
       o->m_y -= oy;
     }
@@ -954,7 +951,8 @@ void DashboardShow(int x, int y) {
     if (gRace->m_race->m_settings->m_discipline != 5) {
       on = 0;
       if (gRace->m_race->m_settings->m_discipline != 6 &&
-          (!(gRace->m_race->m_mode & 0xA8) || gGameState.m_settings.m_splitMode == 1)) {
+          (!(gRace->m_race->m_mode & 0xA8) ||
+           gGameState.m_settings.m_splitMode == 1)) {
         on = 1;
       }
       gDashboard.Draw(on);
@@ -1920,9 +1918,9 @@ u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
 extern "C" {
 Dashboard gDashboard;
 HudContext gHudContext;
-short gProgressGauge[4]; // x, x, y, y
+short gProgressGauge[4];    // x, x, y, y
 HudLayoutList *gHudLayouts; // an SDF variable
-Font *gRaceFont0[4]; // the fonts
+Font *gRaceFont0[4];        // the fonts
 MapMarker gMapMarkers[5];
 int D_800CBDB8;
 int D_800CBDBC;

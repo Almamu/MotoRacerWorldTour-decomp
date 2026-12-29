@@ -3337,7 +3337,9 @@ int gFrustumRefs;
 // Raw storage under its name: FrustumStaticInit constructs it in place (as a
 // Frustum, GCC would construct and destroy it at start-up and exit itself)
 char gFrustum_def[0x184] asm("gFrustum") __attribute__((aligned(8)));
-__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumBaseHalfFov");
+__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, "
+        "gFrustumBaseHalfFov");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");
 SECOND_NAME("gFrustumFarMax", "gFrustum + 0x168");
+SECOND_NAME("gFrustumDistScale", "gFrustum + 0x170");
 SECOND_NAME("gFrustumBaseHalfFov", "gFrustum + 0x174");

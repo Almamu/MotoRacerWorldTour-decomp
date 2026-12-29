@@ -322,12 +322,12 @@ int CModuleMr3::Attach(int f) {
       Race *run = m_race;
       World *c = m_world;
 
-      gFrustum.Setup(c->m_mesh->m_pointCount, c->m_width * c->m_height,
-                  run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
-                  run->m_settings->m_viewClose[s],
-                  run->m_settings->m_viewFov[s],
-                  run->m_settings->m_eyeHalfWidth, (int)c->m_rows, c->m_width,
-                  c->m_height);
+      gFrustum.Setup(
+          c->m_mesh->m_pointCount, c->m_width * c->m_height,
+          run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
+          run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
+          run->m_settings->m_eyeHalfWidth, (int)c->m_rows, c->m_width,
+          c->m_height);
     }
     for (i = 1; i >= 0; i--) {
       Race *run = m_race;

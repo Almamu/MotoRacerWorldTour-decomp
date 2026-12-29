@@ -1283,11 +1283,11 @@ void MenuTrafficOpen(Scene *m, int) {
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
-// gDisplayTable and gGameState are small data (gGameState from -G5956), so their
-// addresses are one la at each use, as the original's. The counter's result is
-// held in a local and stored after the two flags (0 first): stored straight
-// from the call, the last call's stack arguments came out in other registers
-// and order.
+// gDisplayTable and gGameState are small data (gGameState from -G5956), so
+// their addresses are one la at each use, as the original's. The counter's
+// result is held in a local and stored after the two flags (0 first): stored
+// straight from the call, the last call's stack arguments came out in other
+// registers and order.
 int GameSetup(void) {
   int r;
 

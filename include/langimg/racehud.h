@@ -175,8 +175,8 @@ struct StartLights {
   void Draw();
 };
 
-extern HudContext gHudContext; // what the HUD is drawn for
-extern short gProgressGauge[4]; // the progress gauge's ends: x0, x1, y0, y1
+extern HudContext gHudContext;     // what the HUD is drawn for
+extern short gProgressGauge[4];    // the progress gauge's ends: x0, x1, y0, y1
 extern HudLayoutList *gHudLayouts; // an SDF variable
 extern void *gRaceGap;             // a RaceGap (an SDF object)
 extern void *gTrickMsg;            // a TrickMsg (an SDF object)

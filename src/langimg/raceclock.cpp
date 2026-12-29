@@ -302,7 +302,8 @@ void CModuleMr3::RaceOver() {
         gGameState.m_places[j] = m_race->m_byPlace[j];
       }
       m_race->RankByPoints();
-      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking, m_race->RankOf(0));
+      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking,
+             m_race->RankOf(0));
     }
     m_race->m_endStatus = ok ? 2 : 1;
     SetVar(gMr3EndOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
@@ -339,17 +340,19 @@ void CModuleMr3::RaceOver() {
       ((Record *)m_race->m_bestLap)->Clear();
     }
     m_race->m_endClock = m_race->m_clock;
-    if (gGameState.m_mode == 8 && gGameState.m_bonus == -1 && m_race->RankOf(0) < 3 &&
-        ChampCurrentAtLastRace()) {
+    if (gGameState.m_mode == 8 && gGameState.m_bonus == -1 &&
+        m_race->RankOf(0) < 3 && ChampCurrentAtLastRace()) {
       int s = gGameState.FinalStage();
 
       if (gGameState.m_difficulty == 2) {
         if (gGameState.m_settings.m_curChamp == 0) {
-          if (s == gGameState.m_difficulty && gGameState.m_settings.m_flags[5] &&
+          if (s == gGameState.m_difficulty &&
+              gGameState.m_settings.m_flags[5] &&
               gGameState.m_settings.m_flags[3]) {
             s = 9;
           }
-        } else if (gGameState.m_settings.m_curChamp == 1 && s == 5 && gGameState.m_settings.m_flags[2] &&
+        } else if (gGameState.m_settings.m_curChamp == 1 && s == 5 &&
+                   gGameState.m_settings.m_flags[2] &&
                    gGameState.m_settings.m_flags[0]) {
           s = 10;
         }
@@ -430,7 +433,8 @@ void CModuleMr3::RaceOver() {
         GameMenuKey *e;
         GameMenuKey *f;
 
-        SetVar(gMr3UpdateTop5Name, &gGameState.m_raceVarUpdateTop5, m_race->m_1E39);
+        SetVar(gMr3UpdateTop5Name, &gGameState.m_raceVarUpdateTop5,
+               m_race->m_1E39);
         n = m_gameMenu;
         if (n->m_keys.m_count > 0) {
           if (gGameState.m_bonus != -1) {

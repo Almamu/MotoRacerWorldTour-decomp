@@ -4373,7 +4373,8 @@ void RaceEntry::ShowLandingSpeed(int v) {
   CModuleMr3 *g = gRace;
   int k = m_index;
 
-  if (!g->m_replaying && gGameState.m_mode != 2 && gGameState.m_mode && g && k != -1) {
+  if (!g->m_replaying && gGameState.m_mode != 2 && gGameState.m_mode && g &&
+      k != -1) {
     char sign = '+';
     int col = 0xFF00;
     int n;

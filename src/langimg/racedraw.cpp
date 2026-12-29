@@ -113,8 +113,8 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
           if (m_checkpoint < m_path->m_count - 1) {
             m_startAngles = pt[1].m_angles;
           }
-          if (gGameState.m_track == 11 && m_checkpoint == 3 && m_playerIndex == 1 &&
-              gRace && (gRace->m_race->m_mode & 0xA8)) {
+          if (gGameState.m_track == 11 && m_checkpoint == 3 &&
+              m_playerIndex == 1 && gRace && (gRace->m_race->m_mode & 0xA8)) {
             m_startAngles.vy = 0;
           }
         }
@@ -581,11 +581,12 @@ int CModuleMr3::Draw() {
   return 1;
 }
 
-/* Bit 0 of the debug bits blinks (cleared every 64 frames, set 32 frames later),
- * and its bits 3 to 0 are written into gTextBuf as a string of '0's and '1's
- * and drawn. The digit's address is taken before its test, from the text's own
- * name (d, a copy of it, clears the first byte), and the next byte's index is a
- * variable of its own; the call's coordinates are read into locals first. */
+/* Bit 0 of the debug bits blinks (cleared every 64 frames, set 32 frames
+ * later), and its bits 3 to 0 are written into gTextBuf as a string of '0's and
+ * '1's and drawn. The digit's address is taken before its test, from the text's
+ * own name (d, a copy of it, clears the first byte), and the next byte's index
+ * is a variable of its own; the call's coordinates are read into locals first.
+ */
 void Mr3DrawCheatBits(void) {
   if (gGameState.m_cheats & 0x400) {
     int c = ++D_800C676C;

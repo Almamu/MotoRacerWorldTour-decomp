@@ -62,9 +62,6 @@ extern "C" {
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])
 extern Timer gTimer;
-// gTimer declared small (an int), so its address is one la (chunks 25, 33:
-// as the 0x60-byte Timer, their code differs)
-extern int gTimerSmall asm("gTimer");
 // gTimer's fields, as other chunks read them
 extern int gTimerRunTime;
 extern int gTimerGameTime;

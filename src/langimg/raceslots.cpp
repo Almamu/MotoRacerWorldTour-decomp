@@ -56,8 +56,7 @@ struct TrackMemBudget {
 };
 }
 
-extern "C" {
-}
+extern "C" {}
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
@@ -161,10 +160,12 @@ int RaceSlots::Load() {
       (u8 *)m_modules[0]; // the modules made: the race's and the game menu's
   u8 *b = (u8 *)m_modules[1];
 
-  VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode, gGameState.m_twoPlayers));
+  VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode,
+                         gGameState.m_twoPlayers));
   func_800200E4();
   RaceLoadSounds();
-  Mr3LevelFileName(gGameState.m_track, gGameState.m_mode, gGameState.m_twoPlayers);
+  Mr3LevelFileName(gGameState.m_track, gGameState.m_mode,
+                   gGameState.m_twoPlayers);
   {
     CobjetLightMotion *o11; // first: its pseudo before o1's (above)
     CanimVertex *o1 = new CanimVertex;
@@ -348,7 +349,6 @@ int DemoStart(int k) {
   return 1;
 }
 
-
 /* The race's settings taken from the cards' block, then the card set up
  * by the state. */
 int RaceSettingsFromMenu(void) {
@@ -514,8 +514,9 @@ int RaceChooseTrack(void) {
           gGameState.m_settings.m_curTrack[gGameState.m_twoPlayers];
     }
     i = 0;
-    if (gGameState.m_track == 0 || gGameState.m_track == 2 || gGameState.m_track == 3 ||
-        gGameState.m_track == 4 || gGameState.m_track == 5 || gGameState.m_track == 11 ||
+    if (gGameState.m_track == 0 || gGameState.m_track == 2 ||
+        gGameState.m_track == 3 || gGameState.m_track == 4 ||
+        gGameState.m_track == 5 || gGameState.m_track == 11 ||
         gGameState.m_track == 12 || gGameState.m_track == 13) {
       i = 1;
     }
@@ -550,7 +551,8 @@ int RaceChooseTrack(void) {
     gGameState.m_bike = 0;
   }
   if (ok) {
-    gBikeSuffix_far = (int)(gGameState.m_bike == 1 ? gBikeSuffixB : gEmptySuffix);
+    gBikeSuffix_far =
+        (int)(gGameState.m_bike == 1 ? gBikeSuffixB : gEmptySuffix);
   }
   return 1;
 }
@@ -852,7 +854,8 @@ void TrackRecordsDraw(int a) {
       }
       font->DrawText(buf, 0x46, i * 10 + 0x5B);
     }
-    if (gGameState.m_track != 13 && gGameState.m_track != 11 && gGameState.m_track != 12) {
+    if (gGameState.m_track != 13 && gGameState.m_track != 11 &&
+        gGameState.m_track != 12) {
       SetTextColour(0xFFFF);
       font->DrawText(b->m_a.m_one.m_name, 0x1E, 0xAA);
       if (b->m_a.m_one.m_value != -1) {

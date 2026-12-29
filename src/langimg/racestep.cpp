@@ -941,7 +941,8 @@ void CModuleMr3::UpdatePlaces() {
         if (gReplayCaptionEntry != on) {
           int f = 0;
 
-          if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameState.m_track != 14) {
+          if ((u32)(r->m_settings->m_discipline - 1) < 3 &&
+              gGameState.m_track != 14) {
             f = gGameState.m_track != 15;
           }
           o->m_gameMenu->ShowCaption("Replay_Pilote", 3000, 0, on, 0, f);

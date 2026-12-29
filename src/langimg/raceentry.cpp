@@ -297,7 +297,8 @@ void Race::SetupSeatBikes() {
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
       if (i < CountKind(this, 1)) {
-        (&gGameState.m_seats[4])[i - 4].m_bike = (&gGameState.m_demoTime)[i - 4];
+        (&gGameState.m_seats[4])[i - 4].m_bike =
+            (&gGameState.m_demoTime)[i - 4];
         goto done;
       }
     }

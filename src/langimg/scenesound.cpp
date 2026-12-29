@@ -21,7 +21,6 @@
 
 extern "C" {
 
-
 // Set to 2 as a race's sounds load; not small data to this file (its store is
 // built with lui)
 extern int D_800D13D8[];
