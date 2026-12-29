@@ -1095,7 +1095,7 @@ int TrafficFreeCount(Traffic *p, int unused) {
 }
 
 /* Each car in use ahead of w along the track: its velocity passed to
- * MotoBaseAvoid (the AI's steering around what's ahead). */
+ * MotoBase::Avoid (the AI's steering around what's ahead). */
 void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
   int i;
 
@@ -1122,7 +1122,7 @@ void TrafficAvoid(Traffic *p, MotoBase *w, Track *t) {
         v.vz = m[8];
         VecMul(&v, k);
         VecShr(&v, 12);
-        MotoBaseAvoid(w, (int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
+        w->Avoid((int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
       }
     }
   }

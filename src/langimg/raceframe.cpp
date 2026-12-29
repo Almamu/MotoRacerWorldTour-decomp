@@ -395,7 +395,7 @@ void Mr3InitShadows(CModuleMr3 *o) {
       /* do/while (0), a workaround (the permuter's): without it GCC
        * hoists &v out of the loop */
       do {
-        v = b->m_bike->m_cobjetPos;
+        v = b->m_bike->Cobjet::m_pos;
         b->m_riderShadowOn = 0;
         ShadowInit(&b->m_shadows, &v, 0x20);
       } while (0);
@@ -719,7 +719,7 @@ int Mr3Frame(CModuleMr3 *o) {
           RaceEntry *b = RaceEntryAt33(o->m_race, o->m_playerEntry[1]);
 
           if (b) {
-            MotoBaseGetPlace(b->m_bike, &a, &v);
+            b->m_bike->GetPlace(&a, &v);
             TrackVisSetPlayer(gTrackVis, 1);
             TrackVisFollow(gTrackVis, v);
           }
@@ -728,7 +728,7 @@ int Mr3Frame(CModuleMr3 *o) {
           RaceEntry *b = RaceEntryAt33(o->m_race, o->m_playerEntry[0]);
 
           if (b) {
-            MotoBaseGetPlace(b->m_bike, &a, &v);
+            b->m_bike->GetPlace(&a, &v);
             if (a) {
               v = 0;
             }

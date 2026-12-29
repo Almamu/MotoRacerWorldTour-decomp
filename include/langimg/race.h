@@ -88,8 +88,9 @@ struct RaceInfo {
   u8 m_104[0x10];
   int m_parts[2]; // 0x114: the bikes' parts, by detail (Mr3SetObjectLods)
   u8 m_11C[0x2D0];
-  int m_category; // the race's category: 1-4 the motor's kind 1 (MotoAiReset),
-                  // 5-6 kind 0, where the rider does tricks (RaceEntryAnimate)
+  int m_category; // the race's category: 1-4 the motor's kind 1
+                  // (MotoAi::Reset), 5-6 kind 0, where the rider does tricks
+                  // (RaceEntryAnimate)
 };
 
 struct RaceEntry {
@@ -155,7 +156,7 @@ struct RaceEntry {
   u8 m_airFrames;  // frames its bike has been off the ground
   s8 m_crashAsk;   // a crash asked for: > 0 at once, -1 to -4 its fall's kind
                    // (chunk_38 starts it), 0 none
-  s8 m_crashStart; // the crash starts this frame (MotoCrash, MotoAiCrash)
+  s8 m_crashStart; // the crash starts this frame (MotoCrash, MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
   s8 m_crashDone;  // the crash ended: put back on the track next frame
   u8 m_18B;        // only cleared (RaceEntryClearState)
@@ -412,7 +413,7 @@ struct Track {
   int m_groupCount;       // 0x8C
   int m_groupSize[7];     // 0x90
   MotoAi *m_groups[7][5]; // 0xAC
-  // 0x138: the AI's settings, which MotoAiSetup copies into its globals (the
+  // 0x138: the AI's settings, which MotoAi::Setup copies into its globals (the
   // gAi ones below, of the same names; those marked scaled times m_aiSkill,
   // m_aiBreakGap by 2 less it). Gaps are TrackGap's, speeds and accelerations
   // MotoAi's
@@ -430,7 +431,7 @@ struct Track {
   int m_aiFollowMargin;   // flag 0x20: over m_target's speed
   int m_15C;              // copied to D_800CB428, never read
   int m_aiNearMax;        // the player's bike nearer than these gaps: not
-  int m_aiNearMin;        // m_far (MotoAiPickLane)
+  int m_aiNearMin;        // m_far (MotoAi::PickLane)
   int m_aiPressMax; // scaled: the gaps it presses the player within, ahead
   int m_aiPressMin; // and behind (m_pressure)
   int m_170;        // scaled into D_800CB464, never read
@@ -455,7 +456,7 @@ struct TrackLine {
   s8 m_offset; // 0x07: across the track, from the gate (x 512)
   u8 m_08[6];
   u8 m_height; // the line's height there, in 2048ths, eased between gates
-               // (MotoAiSlope)
+               // (MotoAi::Slope)
   u8 m_flags;  // bit 7: a stop (chunk_42)
   u8 m_10[0x10];
 };
@@ -495,14 +496,15 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
                   Vector3 *dir);
 // chunk_42's globals (the old chunk_41's) (uninitialized, its .sbss in this
 // order: docs/data_map.md ".bss")
-extern int D_800CB428;      // Track::m_15C's copy, never read
-extern int gAiPressureMax;  // the highest m_pressure on the player this frame
-extern int gAiFollowCapGap; // the Track's m_ai settings, as MotoAiSetup scaled
-extern int gAiNearMin;      // them
+extern int D_800CB428;     // Track::m_15C's copy, never read
+extern int gAiPressureMax; // the highest m_pressure on the player this frame
+// gAiFollowCapGap on: the Track's m_ai settings, as MotoAi::Setup scaled them
+extern int gAiFollowCapGap;
+extern int gAiNearMin;
 extern int gAiFollowSlowGap;
 extern int gAiNearMax, gAiPressMin, gAiPressMax, gAiSlowAccel;
 extern int gAiDrifts; // the race's category is 1 or 2 (RaceInfo::m_3EC): the AI
-                      // bikes' model follows their drift (MotoAiLean)
+                      // bikes' model follows their drift (MotoAi::Lean)
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiBreakGap, gAiCloseStopGap;
 extern int gAiCloseFollowGap;
 extern int D_800CB464;             // Track::m_170 scaled, never read

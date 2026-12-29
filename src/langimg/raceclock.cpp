@@ -151,7 +151,7 @@ void Mr3StartCountdown(CModuleMr3 *o) {
     RaceEntry *b = Bike34At(o->m_race, o->m_playerEntry[i]);
 
     if (b && b->m_bike) {
-      Vector3 v = b->m_bike->m_cobjetPos;
+      Vector3 v = b->m_bike->Cobjet::m_pos;
 
       VecCopyL34(&o->m_cameras[i]->m_at, &v);
     }

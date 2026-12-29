@@ -16,7 +16,7 @@ three called from chunk_14's `MotoLanding`:
 - the same with the dot product's sign, the race state 6, the motor's
   gear table at 0x185 and a scale passed in (`MotoFollowGround`, parked);
 - the channel at 0x534 stepped through the states at 0x550 (0 to 3) with
-  `EaseStep`, its rate of change kept at 0x554 and 0x55C
+  `Ease::Step`, its rate of change kept at 0x554 and 0x55C
   (`MotoCrouchStep`, parked).
 
 One file, `src/langimg/chunk_13.cpp`, 0x8002B800-0x8002D700. Named in
@@ -87,7 +87,7 @@ called from chunk_38 with the front and back contacts' points and
 normals). Each normal pointing up is taken, with its point's height
 (0x24C, 0x250). On a bike (kinds 1 and 2) moving or on the ground with
 the front down, the slope across the bike makes a wheelie or stoppie
-(0x424, cut by the ramp flag 0x40D from `MotoBaseFrontSurface`) that tilts the
+(0x424, cut by the ramp flag 0x40D from `MotoBase::FrontSurface`) that tilts the
 front point, which `MotoGroundAt` puts back on the ground. Kind 3 (the
 quad?) finds a step too high for a wheel (0x114 front, 0x118 back, by the
 speed `st`) and bounces the velocity off it, and holds a wheel at a wall

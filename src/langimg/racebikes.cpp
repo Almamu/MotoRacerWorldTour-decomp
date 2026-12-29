@@ -96,7 +96,7 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
 
   if (kind == 2) {
     r = 1;
-    MotoAiUpdateMatrix((MotoAi *)s);
+    ((MotoAi *)s)->UpdateMatrix();
   } else if (kind == 1) {
     // The slot through a copy: with k itself cleared the mode took $a0, not $v1
     int slot = k;
@@ -111,7 +111,7 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
     if (n) {
       s->m_motor->m_config.m_setups[1] = *n;
       s->m_motor->m_setup = 1;
-      MotorApplySetup(&s->m_motor->m_config, s->m_motor->m_setup, s->m_motor);
+      s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
     }
     MotoReset(s);
     MotoSetMotor(s);
@@ -136,7 +136,7 @@ int Mr3PlaceBike(CModuleMr3 *o, int k) {
 
     if (kind == 2) {
       ok = 1;
-      MotoAiUpdateMatrix((MotoAi *)s);
+      ((MotoAi *)s)->UpdateMatrix();
     } else if (kind == 1) {
       ok = 1;
       MotoPlace(s);
@@ -451,12 +451,12 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       VecShr(&back, 5);
       hit = RaceEntryHitWalls(o, b);
       if (m->m_justPlaced && hit) {
-        MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
+        m->PlaceColl((CollSurface *)gRace->m_coll);
       }
       i = CollPosMove(m->m_frontColl, &front);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
-          MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
+          m->PlaceColl((CollSurface *)gRace->m_coll);
           VecCopyL38(&front, &m->m_frontWheel);
           VecShr(&front, 5);
           CollPosMove(m->m_frontColl, &front);
@@ -482,7 +482,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       i = CollPosMove(m->m_rearColl, &back);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
-          MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
+          m->PlaceColl((CollSurface *)gRace->m_coll);
           VecCopyL38(&front, &m->m_frontWheel);
           VecShr(&front, 5);
           VecCopyL38(&back, &m->m_rearWheel);
@@ -511,7 +511,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       at = m->m_pos;
       i = CollPosMove(m->m_bodyColl, &at);
       if (m->m_justPlaced && i >= 0) {
-        MotoBasePlaceColl(m, (CollSurface *)gRace->m_coll);
+        m->PlaceColl((CollSurface *)gRace->m_coll);
         VecCopyL38(&front, &m->m_frontWheel);
         VecShr(&front, 5);
         VecCopyL38(&back, &m->m_rearWheel);
@@ -551,7 +551,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
       }
     }
   }
-  MotoBaseKeepGround(BIKE38(b));
+  (BIKE38(b))->KeepGround();
   return 1;
 }
 
@@ -1771,7 +1771,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     if (d->m_human) {
       MotoCrash((CobjetMotoHumain *)d, 0);
     } else {
-      MotoAiCrash((MotoAi *)d);
+      ((MotoAi *)d)->Crash();
     }
     o->m_poseSet = 0;
   } else {
@@ -1823,7 +1823,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         if (d->m_human) {
           MotoCrash((CobjetMotoHumain *)d, 0);
         } else {
-          MotoAiCrash((MotoAi *)d);
+          ((MotoAi *)d)->Crash();
         }
         o->m_poseSet = 0;
         if (!o->m_player.m_on) {
@@ -2424,7 +2424,7 @@ static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
   if ((unsigned int)(p->m_race->m_trackKind - 5) < 2) {
-    int k = MotoBaseRearSurface((MotoBase *)b->m_bike) & 7;
+    int k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
 
     switch (k) {
     case 7:
@@ -2800,8 +2800,8 @@ void RaceEntryCrashEnd(RaceEntry *b) {
       b->m_bike->m_justPlaced = 1;
     }
   } else {
-    MotoAiPutBack((MotoAi *)m);
-    MotoAiResetMotion((MotoAi *)m);
+    ((MotoAi *)m)->PutBack();
+    ((MotoAi *)m)->ResetMotion();
   }
   RaceEntryReset(b);
 }
@@ -2938,13 +2938,13 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   VecAdd(&a, &e);
   VecAdd(&h, &g2);
   if (m->m_human == 0) {
-    MotoAiSetHitVelocity((MotoAi *)m, &a, hit);
+    ((MotoAi *)m)->SetHitVelocity(&a, hit);
   } else {
     MotoSetHitVelocity((CobjetMotoHumain *)m, &a, hit);
   }
   if (o) {
     if (*(s8 *)&o->m_human == 0) {
-      MotoAiSetHitVelocity((MotoAi *)o, &h, hit2);
+      ((MotoAi *)o)->SetHitVelocity(&h, hit2);
     } else {
       MotoSetHitVelocity((CobjetMotoHumain *)o, &h, hit2);
     }
@@ -2962,8 +2962,8 @@ int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w) {
   int r = 0;
   MotoBase *ob = b->m_bike;
 
-  MotoBaseGetPlace(a->m_bike, &sa, &pa);
-  MotoBaseGetPlace(ob, &sb, &pb);
+  a->m_bike->GetPlace(&sa, &pa);
+  ob->GetPlace(&sb, &pb);
   len = t->m_lists[sa].m_count;
   d = (pa - w / 2 + len) % len;
   if (sa == sb && pb >= d) {

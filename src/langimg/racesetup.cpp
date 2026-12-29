@@ -580,16 +580,18 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     b = run->m_entries;
     for (; i < 5; b++, i++) {
       if ((b->m_flags & 0x7E) == 0x44) {
-        MotoAiSetup((MotoAi *)b->m_bike, o, b, n);
+        ((MotoAi *)b->m_bike)->Setup(o, b, n);
         n++;
         BIKE38(b)->m_topSpeed = motor->m_topSpeed;
       }
     }
   }
   if (o->m_race->m_ghostBike) {
-    MotoAiSetup(
-        (MotoAi *)o->m_race->m_ghostBike, o,
-        (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry, 0);
+    ((MotoAi *)o->m_race->m_ghostBike)
+        ->Setup(
+            o,
+            (RaceEntry *)((CobjetMotoHumain *)o->m_race->m_ghostBike)->m_entry,
+            0);
   }
   TrackGroupAi(o->m_track, o);
   o->m_freeSlot = CobjetListFreeSlot((CobjetList *)o->m_objects);

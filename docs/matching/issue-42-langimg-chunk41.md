@@ -22,23 +22,23 @@ small globals.
 
 ## Notes
 
-- **Vectors copied through pointers.** `MotoBaseCopyColl` copies five
+- **Vectors copied through pointers.** `MotoBase::CopyColl` copies five
   0x20-byte states. Each vector in them is read whole before it's
   written (all three loads first), and the second and third accesses go
   through an address register (`addiu $a3, $t0, 0x8; lw 0x4($a3)`). An
   inline `VecCopyL41(Vec41 *d, Vec41 *s)` called with the fields'
   addresses matched at once (chunk_47's `VecCopyL`).
-- **The base's constructor returns `this`.** `MotoAiInit` matched once
-  the base class's constructor (`MotoBaseInit`) was declared returning
+- **The base's constructor returns `this`.** `MotoAi::MotoAi` matched once
+  the base class's constructor (`MotoBase::MotoBase`) was declared returning
   the object. C++ constructors return `this`, and with `void` its
   registers differed (the permuter found it). The empty count-down loop
   for its eight-element member array is chunk_47's dead-pointer loop.
-- **A narrowed load avoided through an inline.** In `MotoAiUpdateMatrix`,
+- **A narrowed load avoided through an inline.** In `MotoAi::UpdateMatrix`,
   `b.x = -o->m_298` (a short from an int) was loaded with `lhu`; through
   an inline setter taking `int`s it's an `lw`, as in the original. The
   function stays parked on the open problem of stack addresses kept in
   saved registers (chunk_02b).
-- **An empty varargs function.** `MotoBaseBounce` saves `$a1`-`$a3` to the
+- **An empty varargs function.** `MotoBase::Bounce` saves `$a1`-`$a3` to the
   stack and nothing else. GCC 2.91.66, 2.8.1 and 2.95.2 also save `$a0`,
   whether it's written as `f(int a, ...)`, `f(Obj *o, ...)` or a C++
   member `f(...)`. It has no direct callers. It stays asm.
@@ -47,33 +47,33 @@ small globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoBaseGetSteerAngle` to `MotoBaseSetBarAngle` | match | getters and setters |
-| `MotoBaseBarTurn` | matches | the angle in 4096ths of a turn |
-| `MotoBaseBounce` | matches | an empty method taking a vector by value |
-| `MotoBaseGetPlace` | matches | two values into out-parameters |
-| `MotoBasePlaceColl` | matches (wave 16) | the cells under the object and to either side |
-| `MotoBaseCopyColl` | matches | the states copied |
-| `MotoBaseFrontSurface`, `MotoBaseRearSurface`, `MotoBaseSpeed` | match | a state's kind, a value |
-| `MotoBaseAvoidBikes` | matches (group D24c) | the bikes ahead and behind passed to `MotoBaseAvoid` |
-| `MotoBaseAvoid` | matches (group 3z) | another bike's push and the speed limit behind it |
-| `MotoBaseKeepGround` | matches | a counter up to 16, two bits shifted in |
+| `MotoBase::GetSteerAngle` to `MotoBase::SetBarAngle` | match | getters and setters |
+| `MotoBase::BarTurn` | matches | the angle in 4096ths of a turn |
+| `MotoBase::Bounce` | matches | an empty method taking a vector by value |
+| `MotoBase::GetPlace` | matches | two values into out-parameters |
+| `MotoBase::PlaceColl` | matches (wave 16) | the cells under the object and to either side |
+| `MotoBase::CopyColl` | matches | the states copied |
+| `MotoBase::FrontSurface`, `MotoBase::RearSurface`, `MotoBase::Speed` | match | a state's kind, a value |
+| `MotoBase::AvoidBikes` | matches (group D24c) | the bikes ahead and behind passed to `MotoBase::Avoid` |
+| `MotoBase::Avoid` | matches (group 3z) | another bike's push and the speed limit behind it |
+| `MotoBase::KeepGround` | matches | a counter up to 16, two bits shifted in |
 | `MatRotationSV_41` | matches | a vector's three shorts passed on |
-| `MotoAiInit` | matches | the constructor |
-| `MotoAiDelete` | matches | the destructor |
-| `MotoAiUpdateMatrix` | matches | the orientation matrix and the forward vector |
-| `MotoAiReset` | matches (wave 4) | the model's reset: motion state, floor state, lane |
-| `MotoAiSetup` | matches | a bike's values from its motor and the race |
-| `MotoAiLineSpeed` | parked | a speed from a table, capped: the cell's address the other way round (2 off) |
-| `MotoAiSlope` | matches | a slope between two points |
+| `MotoAi::MotoAi` | matches | the constructor |
+| `MotoAi::~MotoAi` | matches | the destructor |
+| `MotoAi::UpdateMatrix` | matches | the orientation matrix and the forward vector |
+| `MotoAi::Reset` | matches (wave 4) | the model's reset: motion state, floor state, lane |
+| `MotoAi::Setup` | matches | a bike's values from its motor and the race |
+| `MotoAi::LineSpeed` | parked | a speed from a table, capped: the cell's address the other way round (2 off) |
+| `MotoAi::Slope` | matches | a slope between two points |
 
 ## Second pass
 
-- `MotoAiLineSpeed` matches: the cell's address as a byte offset added to the row (`(Cell41 *)((j << 5) + (u8 *)row)`).
-- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `MotoBaseAvoidBikes` went from 116 to 86 off.
+- `MotoAi::LineSpeed` matches: the cell's address as a byte offset added to the row (`(Cell41 *)((j << 5) + (u8 *)row)`).
+- Built with `-fmove-all-movables` (the Makefile's CFLAGS for the chunk, group A's finding in the techniques): every matched function still matches, and the parked ones it touches come closer. `MotoBase::AvoidBikes` went from 116 to 86 off.
 
 ## Group B follow-up
 
-- `MotoAiSlope` written and parked (5 off): the slope between the
+- `MotoAi::Slope` written and parked (5 off): the slope between the
   bike's point and the next one, each a section's point moved sideways to
   its lane (`LanePt41`: the point copied, a vector from the sine table
   turned by the lane's side and added), the heights' difference times
@@ -86,7 +86,7 @@ small globals.
 
 ## Large functions
 
-- `MotoAiSetup` (369 instructions) matches: a bike's values at
+- `MotoAi::Setup` (369 instructions) matches: a bike's values at
   0x45C-0x48C and 0x118 from its motor's entry (0x34 bytes) in the race's
   table at 0x390, and twenty globals from the race's settings at 0x3EC,
   through `MULSHIFT` by a factor (the settings' value at 0x174 by
@@ -104,7 +104,7 @@ small globals.
 
 ## Inline helpers and return types
 
-- `MotoAiUpdateMatrix` matches (from 139 off). The angles' three rotations go
+- `MotoAi::UpdateMatrix` matches (from 139 off). The angles' three rotations go
   through an inline function `Rot41` and the whole angle part through an
   inline body (`Angles41`), so the stack matrices' addresses are computed
   again for each call, as the original's (#289's finding); the product's
@@ -117,8 +117,8 @@ small globals.
   and `VecRotate` both return their first or last argument (the
   definition's `return v`, the asm's `addu $v0, $a2, $zero`); declared
   `void` here, GCC used `$v0` for a constant the original keeps in `$v1`.
-- `MotoAiSlope` matches with the same two declarations, from 5 off.
-- `MotoBasePlaceColl` written and parked (48 off, registers only): the grid's
+- `MotoAi::Slope` matches with the same two declarations, from 5 off.
+- `MotoBase::PlaceColl` written and parked (48 off, registers only): the grid's
   cells under the object and at 0x147A to either side pushed into its
   five states. The heading is read inside the helper that builds the yaw
   matrix (`Yaw41`), so the matrix's address is born before the square
@@ -128,17 +128,17 @@ small globals.
 
 ## Fourth wave, group 3
 
-- **`MotoBaseBounce`** isn't varargs: it is an empty function (a method in
+- **`MotoBase::Bounce`** isn't varargs: it is an empty function (a method in
   two vtables) taking a 12-byte struct by value after its object,
-  `void MotoBaseBounce(Obj41 *o, Vec41 v) {}`. GCC stores a struct passed
+  `void MotoBase::Bounce(Obj41 *o, Vec41 v) {}`. GCC stores a struct passed
   in registers to its stack home as ordinary insns, so the last store fills
   the `jr`'s delay slot; a varargs function's prologue saves all four
   argument registers, `$a0` too, with a `nop` in the slot.
 
 ## Wave 4 (group 3d)
 
-`MotoAiReset` (the model's reset) matches. It holds chunk_42's
-`MotoAiResetMotion` store run (with more fields: two identity matrices, the
+`MotoAi::Reset` (the model's reset) matches. It holds chunk_42's
+`MotoAi::ResetMotion` store run (with more fields: two identity matrices, the
 vectors at 0x2E4-0x328 zeroed last field first, 0x404 set to
 0xCDCDCDCD), then the state at 0x220 put on the floor, the lane from the
 race's kind (`m_3EC->m_14`) and the bike's index, and `m_58` from the
@@ -155,14 +155,14 @@ game mode. Written in the asm's store order it was 13 off; what fixed it:
   among the stores through `$s0`, and with its constant's pseudo now
   living across the matrix pointer's birth it gets `$v1` and is hoisted
   above the stores through 0x318's address as in the original (13 to 2
-  off). The `if (o) { } else { }` barrier of `MotoAiResetMotion` made it far
+  off). The `if (o) { } else { }` barrier of `MotoAi::ResetMotion` made it far
   worse here (284 off);
 - `CollPosMove` declared returning `int` (chunk_04's definition does):
   0x220's reload after the call went to `$v1` (2 to 0).
 
 ## Wave 5 (group 3e)
 
-`MotoBaseAvoid` (412 instructions, never tried before) is written and
+`MotoBase::Avoid` (412 instructions, never tried before) is written and
 parked 3 off. It takes another bike close by (its position, heading,
 speed, the push's limit, the bike and its distance along the track),
 works out whether it's in the way, sets the push into 0x174 and 0x180
@@ -196,7 +196,7 @@ that call's arguments.
 
 ## Wave 6 (group 3h)
 
-`MotoBaseAvoid` (3 off) unchanged. The miss is in the second dot
+`MotoBase::Avoid` (3 off) unchanged. The miss is in the second dot
 product's call: the original sets `$a0`/`$a1` first and copies the first
 product to `$s1` in the delay slot; ours copies it right after the first
 call, so the last argument takes the slot. The copy is already right
@@ -208,20 +208,20 @@ iterations).
 
 ## Wave 10 (group 3n)
 
-`MotoBaseAvoidBikes`, 85 to 23 off (38 to 24 aligned), registers only now:
+`MotoBase::AvoidBikes`, 85 to 23 off (38 to 24 aligned), registers only now:
 - each inner loop is a `while` whose condition loads the next bike and
   calls `TrackGap` (`while (p = b->m_30, d = TrackGap(t, at,
   &p->m_1B4), d <= t->m_38)`), the other two exits tests in the body. GCC
   lays a `while` out with its test after the body, as the original's
   are; the `for (;;)` had it first;
-- `MotoBaseAvoid`'s register arguments read into locals before the call,
+- `MotoBase::Avoid`'s register arguments read into locals before the call,
   so they're loaded before the stack arguments are stored, as in the
   original, and `d` keeps `$t0`;
 - `&o->m_1B4` in a local (`at`) for both calls, the permuter's;
 - `self != o->m_54` in the loop's test, for `beq $s6, $v1`.
 
 The 2 in `$s7` and the jump into the outer loop's test come without a
-`two` local here (chunk_42's `MotoAiSpeeds` needs one). Left: `o` in `$s1`
+`two` local here (chunk_42's `MotoAi::Speeds` needs one). Left: `o` in `$s1`
 and `t` in `$s2` (the original's are the other way round; `o`'s priority
 is higher, 14286 to 11636), and `at` set two tests before the original's
 (in the delay slot of the jump into the first loop). Not it: `at`
@@ -230,7 +230,7 @@ tests and the second loop's start, the body as an inline function.
 
 ## Wave 11 (group 3o)
 
-`MotoBaseAvoidBikes` (23 off): without the `at` local (`&o->m_1B4` in both
+`MotoBase::AvoidBikes` (23 off): without the `at` local (`&o->m_1B4` in both
 calls), or with it set after `b = o->m_1B8`, loop.c hoists the address
 into the delay slot of the jump into the first loop, as the original's;
 but then `$a0 = t` is no longer copied into the delay slots before the
@@ -240,7 +240,7 @@ from 30 to 28, still above `t` (allocno priority is `floor_log2(refs) *
 refs / live`: `o` needs fewer than 16 refs, or `t` 32, to swap them). The
 greedy sweep finds nothing on either.
 
-`MotoBasePlaceColl` (45 aligned): the first turn and translation through an
+`MotoBase::PlaceColl` (45 aligned): the first turn and translation through an
 inline taking `&v` (`Xf41(&m, &w, &v)`, `VecRotate` then
 `VecAdd(v, &m->t)`) rebuilds `&v` at those two calls as the
 original (its pseudo then born at `VecAddTo`, in `$s0`), 31
@@ -251,7 +251,7 @@ pointer set at four places (29-52), `&v` through a pointer from
 
 ## Wave 16 (group 3s)
 
-**`MotoBasePlaceColl` matches** (45 aligned to 0). Four steps:
+**`MotoBase::PlaceColl` matches** (45 aligned to 0). Four steps:
 - `&m.t` in a pointer local (`mt`) for both `VecAdd` calls, with
   the transform through an inline taking it: the -1 of the cell lookups
   then has no saved register left and is rebuilt at each test, as in the
@@ -271,17 +271,17 @@ pointer set at four places (29-52), `&v` through a pointer from
 
 ## Group 3y
 
-`MotoBaseAvoid` (3 off, `s1`'s copy of the first `VecDotFix` set
+`MotoBase::Avoid` (3 off, `s1`'s copy of the first `VecDotFix` set
 before the second's arguments where the original has it in that call's
 delay slot): the second call's result cast to `void`, or added to `s1`
 times 0: 3. Kept in a block-local `q` copied to `s1` after the second
 call, the copy goes to the delay slot but through `$s0` and an extra
 move (2 aligned, 413 instructions); `pw = &w` set first: 4 aligned.
-A greedy sweep on `MotoBaseAvoidBikes` (24 aligned): nothing better.
+A greedy sweep on `MotoBase::AvoidBikes` (24 aligned): nothing better.
 
 ## Group 3z
 
-**`MotoBaseAvoid` matches** (3 off to 0). The first dot product
+**`MotoBase::Avoid` matches** (3 off to 0). The first dot product
 (`VecDotFix(&r, &t)`, used only by the first two tests that set
 `flag`) is its own variable (`dot`), not `s1`, which is assigned again
 by the `MathSqrt` call further down. With one variable for both,
@@ -293,7 +293,7 @@ extra move into `$s1` (2 aligned, 413 instructions).
 
 ## Group 3aj
 
-- `MotoBaseAvoidBikes` (24 aligned, registers and one placement): `at =
+- `MotoBase::AvoidBikes` (24 aligned, registers and one placement): `at =
   &o->m_1B4` set inside the `if`, after `b` (the original's is in the
   delay slot of the jump into the first loop), is one instruction longer
   (23 aligned, 77 off). `t` declared at the top (before or after `self`)
@@ -302,14 +302,14 @@ extra move into `$s1` (2 aligned, 413 instructions).
 
 ## Group D11 (tries, nothing kept)
 
-`MotoBaseAvoidBikes` (24 aligned): `o` (30 refs over 84) outranks `t` (16
+`MotoBase::AvoidBikes` (24 aligned): `o` (30 refs over 84) outranks `t` (16
 over 55), 14286 to 11636 (`tools/regprio.py`). Reading `o->m_1B4`
 through `at` (`*at` for the test, the second loop's start and the next
 object, `at` set at the `do`'s top) changes nothing: CSE folds each
 `*at` back to `o->m_1B4`. `o` would need 24 refs or fewer to drop below
 `t`.
 
-## Group D16: `MotoBaseAvoidBikes` 24 to 2 aligned
+## Group D16: `MotoBase::AvoidBikes` 24 to 2 aligned
 
 `o` (30 refs over 84, 14286) outranked `t` (16 over 55, 11636) for the
 saved registers; the original has `t` in `$s1` and `o` in `$s2`. With
@@ -328,7 +328,7 @@ Not it (this pass): `g` or `t` declared `const`, the parameter copied
 into a loop variable, `o->m_54` read into a local for the breaks (32,
 the original reads it each time), no `t` at all (58).
 
-## Group D16b: how reorg fills `MotoBaseAvoidBikes`'s slots (2 aligned, unchanged)
+## Group D16b: how reorg fills `MotoBase::AvoidBikes`'s slots (2 aligned, unchanged)
 
 Traced under gdb (breakpoints on reorg.c's `fill_slots_from_thread`,
 `add_to_delay_list`, `delete_from_delay_slot`, `steal_delay_list_from_*`,
@@ -363,7 +363,7 @@ the test starting with `a0 = s1` (`t`, TrackGap's first argument).
 
 ## Group D24
 
-`MotoBaseAvoidBikes` (2 aligned, unchanged). With `DELAY_SLOT_BARRIER()`:
+`MotoBase::AvoidBikes` (2 aligned, unchanged). With `DELAY_SLOT_BARRIER()`:
 
 - `at` set in the second test after a barrier, `({ int v;
   DELAY_SLOT_BARRIER(); v = (int)o->m_1B4; at = &o->m_1B4; v; })`
@@ -376,7 +376,7 @@ the test starting with `a0 = s1` (`t`, TrackGap's first argument).
 - `at` inside the `if` with a barrier before or after it, or before `b`:
   127 instructions (2-3 aligned, 67-81 by position).
 
-## Group D24c: `MotoBaseAvoidBikes` matches (2 aligned to 0)
+## Group D24c: `MotoBase::AvoidBikes` matches (2 aligned to 0)
 
 The original's slots (the second test's `beqz` with `a0 = t`, the `j`
 into the first loop with `at`) are what reorg gives when the copy into
@@ -385,7 +385,7 @@ test's predecessors: one before the second test, one at the end of the
 body. TrackGap's first argument is a local pinned to `$a0` (`register
 Track *ta asm("$4")`), set in the second test (`t->m_enabled && (ta = t,
 o->m_1B4)`) and again as the body's last statement (the
-`MotoBaseAvoid` call clobbers it), and passed to the first loop's
+`MotoBase::Avoid` call clobbers it), and passed to the first loop's
 `TrackGap` as is (the argument move is a no-op and goes); `at` set after
 `b`, inside the `if`. Then reorg's first pass fills the second `beqz`
 backwards with the first copy (the `lw` of `o->m_1B4` between, a load,

@@ -28,11 +28,7 @@ void MatRotationSV_41(void *o, short *v);
 extern short gRevsSpeedTables; // three tables of speeds, by kind
 extern short gRevsSpeedTable1;
 extern short gRevsSpeedTable2;
-extern int gMotoBaseVtable; // the vtable
 }
-
-extern Cobjet *CobjetCtor40(Cobjet *o) asm("__6Cobjet");
-extern void CobjetDtor40(Cobjet *o, int f) asm("_._6Cobjet");
 
 static inline void VecSet40(Vector3 *v, int x, int y, int z) {
   v->vx = x;
@@ -62,89 +58,85 @@ static inline void VecCopyL40(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-/* The constructor. */
-MotoBase *MotoBaseInit(MotoBase *o) {
-  CobjetCtor40((Cobjet *)o);
-  o->m_vtable = &gMotoBaseVtable;
-  o->m_5A = 1;
-  o->m_topSpeed = 0x1E000;
-  o->m_human = 0;
-  o->m_entry = 0;
-  o->m_spinTime = 0;
-  o->m_spin = 0;
-  o->m_stepped = 0;
-  o->m_rearColl = 0;
-  o->m_frontColl = 0;
-  o->m_behindColl = 0;
-  o->m_aheadColl = 0;
-  o->m_bodyColl = 0;
-  o->m_cockpitPitch = 0;
-  o->m_flags |= 0x1000000;
-  VecZero40(&o->m_pos);
-  SVecZero40(&o->m_rx);
-  MotoBaseReset(o);
-  return o;
+/* The constructor: Cobjet's, the vtable, its fields. */
+MotoBase::MotoBase() {
+  m_5A = 1;
+  m_topSpeed = 0x1E000;
+  m_human = 0;
+  m_entry = 0;
+  m_spinTime = 0;
+  m_spin = 0;
+  m_stepped = 0;
+  m_rearColl = 0;
+  m_frontColl = 0;
+  m_behindColl = 0;
+  m_aheadColl = 0;
+  m_bodyColl = 0;
+  m_cockpitPitch = 0;
+  m_flags |= 0x1000000;
+  VecZero40(&m_pos);
+  SVecZero40(&m_rx);
+  Reset();
 }
 
-/* The destructor: the five states freed. */
-void MotoBaseDelete(MotoBase *o, int f) {
-  o->m_vtable = &gMotoBaseVtable;
-  if (o->m_bodyColl) {
-    CollPosDelete(o->m_bodyColl, 3);
-    o->m_bodyColl = 0;
+/* The destructor: the vtable, the five states freed, then Cobjet's. */
+MotoBase::~MotoBase() {
+  if (m_bodyColl) {
+    delete m_bodyColl;
+    m_bodyColl = 0;
   }
-  if (o->m_aheadColl) {
-    CollPosDelete(o->m_aheadColl, 3);
-    o->m_aheadColl = 0;
+  if (m_aheadColl) {
+    delete m_aheadColl;
+    m_aheadColl = 0;
   }
-  if (o->m_behindColl) {
-    CollPosDelete(o->m_behindColl, 3);
-    o->m_behindColl = 0;
+  if (m_behindColl) {
+    delete m_behindColl;
+    m_behindColl = 0;
   }
-  if (o->m_frontColl) {
-    CollPosDelete(o->m_frontColl, 3);
-    o->m_frontColl = 0;
+  if (m_frontColl) {
+    delete m_frontColl;
+    m_frontColl = 0;
   }
-  if (o->m_rearColl) {
-    CollPosDelete(o->m_rearColl, 3);
-    o->m_rearColl = 0;
+  if (m_rearColl) {
+    delete m_rearColl;
+    m_rearColl = 0;
   }
-  CobjetDtor40((Cobjet *)o, f);
 }
 
 /* Everything moving reset. */
-void MotoBaseReset(MotoBase *o) {
-  o->m_sinceCrash = 10000;
-  o->m_stepped = 0;
-  o->m_sinceHit = 10000;
-  o->m_spinTime = 0;
-  VecZero40(&o->m_lastPos);
-  VecZero40(&o->m_rearPos);
-  VecZero40(&o->m_frontPos);
-  VecSet40(&o->m_floorNormal, 0, 0x1000, 0);
-  VecSet40(&o->m_forwardAxis, 0, 0x1000, 0);
-  o->m_onGround = 3;
-  o->m_groundHistory = 0;
-  o->m_groundCount = 0;
-  o->m_groundPitch = 0;
-  o->m_offRoad = 0;
-  o->m_144 = 0;
-  o->m_far = 0;
-  o->m_14E = 0;
-  VecZero40(&o->m_avoidEased);
-  VecZero40(&o->m_avoidPush);
-  VecZero40(&o->m_180);
-  VecZero40(&o->m_18C);
-  VecZero40(&o->m_avoidVel);
-  VecZero40(&o->m_avoidVelDecay);
-  o->m_avoidSpeed = 0;
-  o->m_sideOffset = 0;
-  o->m_justPlaced = 0;
-  MotoBaseResetDrive(o);
-  RacePosInit(&o->m_racePos);
+void MotoBase::Reset() {
+  m_sinceCrash = 10000;
+  m_stepped = 0;
+  m_sinceHit = 10000;
+  m_spinTime = 0;
+  VecZero40(&m_lastPos);
+  VecZero40(&m_rearPos);
+  VecZero40(&m_frontPos);
+  VecSet40(&m_floorNormal, 0, 0x1000, 0);
+  VecSet40(&m_forwardAxis, 0, 0x1000, 0);
+  m_onGround = 3;
+  m_groundHistory = 0;
+  m_groundCount = 0;
+  m_groundPitch = 0;
+  m_offRoad = 0;
+  m_144 = 0;
+  m_far = 0;
+  m_14E = 0;
+  VecZero40(&m_avoidEased);
+  VecZero40(&m_avoidPush);
+  VecZero40(&m_180);
+  VecZero40(&m_18C);
+  VecZero40(&m_avoidVel);
+  VecZero40(&m_avoidVelDecay);
+  m_avoidSpeed = 0;
+  m_sideOffset = 0;
+  m_justPlaced = 0;
+  ResetDrive(this);
+  RacePosInit(&m_racePos);
 }
 
-void MotoBaseResetDrive(MotoBase *o) {
+// Static, on o: a workaround needs o to step (below), which this can't
+void MotoBase::ResetDrive(MotoBase *o) {
   o->m_spin = 0;
   o->m_frontWheelAngle = 0;
   o->m_frontWheelRate = 0;
@@ -176,7 +168,7 @@ void MotoBaseResetDrive(MotoBase *o) {
   o->m_braking = 1;
   o->m_steerDir = 0;
   VecZero40(&o->m_moveVel);
-  MotoBaseKeepLast(o);
+  o->KeepLast();
   o->m_60 = o->m_5F;
   o->m_wallHitVolume = 0;
   o->m_bumpVolume = 0;
@@ -185,44 +177,44 @@ void MotoBaseResetDrive(MotoBase *o) {
 }
 
 /* The current values kept as the last ones. */
-void MotoBaseKeepLast(MotoBase *o) {
-  VecCopyL40(&o->m_lastRearPos, &o->m_rearPos);
-  VecCopyL40(&o->m_lastFrontPos, &o->m_frontPos);
-  o->m_lastForwardSpeed = o->m_forwardSpeed;
-  o->m_lastGearShown = o->m_gearShown;
-  o->m_wasBraking = o->m_braking;
-  o->m_lastOnGround = o->m_onGround;
-  if (o->m_rearColl && o->m_rearColl->m_face) {
-    o->m_lastRearSurface = MotoBaseRearSurface(o);
+void MotoBase::KeepLast() {
+  VecCopyL40(&m_lastRearPos, &m_rearPos);
+  VecCopyL40(&m_lastFrontPos, &m_frontPos);
+  m_lastForwardSpeed = m_forwardSpeed;
+  m_lastGearShown = m_gearShown;
+  m_wasBraking = m_braking;
+  m_lastOnGround = m_onGround;
+  if (m_rearColl && m_rearColl->m_face) {
+    m_lastRearSurface = RearSurface();
   } else {
-    o->m_lastRearSurface = 0;
+    m_lastRearSurface = 0;
   }
 }
 
-void MotoBaseRevsFromSpeed(MotoBase *o) {
+void MotoBase::RevsFromSpeed() {
   int v;
   int i;
   short *t;
   int s;
 
-  o->m_accel = (o->m_forwardSpeed - o->m_lastForwardSpeed) / gTimerFrameMs;
-  if (o->m_forwardSpeed <= o->m_lastForwardSpeed) {
-    o->m_braking = 1;
-    o->m_throttleHeld = 0;
-    o->m_throttleOn = 0;
+  m_accel = (m_forwardSpeed - m_lastForwardSpeed) / gTimerFrameMs;
+  if (m_forwardSpeed <= m_lastForwardSpeed) {
+    m_braking = 1;
+    m_throttleHeld = 0;
+    m_throttleOn = 0;
   } else {
-    o->m_braking = 0;
-    o->m_throttleHeld = 1;
-    o->m_throttleOn = 1;
+    m_braking = 0;
+    m_throttleHeld = 1;
+    m_throttleOn = 1;
   }
-  v = o->m_forwardSpeed / (o->m_topSpeed / 4096);
+  v = m_forwardSpeed / (m_topSpeed / 4096);
   if (v >= 0x1000) {
     v = 0xFFF;
   }
   i = 1;
-  if (o->m_motorKind == 0) {
+  if (m_motorKind == 0) {
     t = &gRevsSpeedTables;
-  } else if (o->m_motorKind == 1) {
+  } else if (m_motorKind == 1) {
     t = &gRevsSpeedTable1;
   } else {
     t = &gRevsSpeedTable2;
@@ -231,11 +223,11 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
     t++;
     i++;
   }
-  o->m_gearShown = i;
+  m_gearShown = i;
   s = v * *t / 4096;
-  o->m_revsShown = s;
-  o->m_revs = o->m_revsShown =
-      o->m_idleRevs + (0x1000 - o->m_idleRevs) * o->m_revsShown / 4096;
+  m_revsShown = s;
+  m_revs = m_revsShown =
+      m_idleRevs + (0x1000 - m_idleRevs) * m_revsShown / 4096;
 }
 
 // VecShrTo returns its destination, but this caller was built against a void
@@ -243,41 +235,41 @@ void MotoBaseRevsFromSpeed(MotoBase *o) {
 void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
 
 /* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
-void MotoBaseUpdateVelocity(MotoBase *o) {
+void MotoBase::UpdateVelocity() {
   Vector3 c;
   Vector3 b;
   Vector3 a;
   Vector3 *pa = &a;
   Vector3 *pb = &b;
 
-  VecSubTo(pa, &o->m_pos, (Vector3 *)&o->m_lastPos);
+  VecSubTo(pa, &m_pos, (Vector3 *)&m_lastPos);
   VecMulTo(pb, pa, gTimerFrameRate >> 6);
   VecShrToV(&c, pb, 6);
-  VecCopyL40(&o->m_moveVel, &c);
+  VecCopyL40(&m_moveVel, &c);
 }
 
-int MotoBaseGetSteerAngle(MotoBase *o) { return o->m_steerAngle; }
+int MotoBase::GetSteerAngle() { return m_steerAngle; }
 
-void MotoBaseSetSteerAngle(MotoBase *o, int v) { o->m_steerAngle = v; }
+void MotoBase::SetSteerAngle(int v) { m_steerAngle = v; }
 
-int MotoBaseGetBarAngle(MotoBase *o) { return o->m_barAngle; }
+int MotoBase::GetBarAngle() { return m_barAngle; }
 
-void MotoBaseSetBarAngle(MotoBase *o, int v) { o->m_barAngle = v; }
+void MotoBase::SetBarAngle(int v) { m_barAngle = v; }
 
 /* The angle in 4096ths of a turn. */
-int MotoBaseBarTurn(MotoBase *o) { return (o->m_barAngle << 12) / 25736; }
+int MotoBase::BarTurn() { return (m_barAngle << 12) / 25736; }
 
 // An empty method in two vtables: its vector, passed by value in $a1-$a3,
 // goes to its stack home (the stores are ordinary insns, so one fills the
 // jr delay slot). A varargs function saves $a0 too.
-void MotoBaseBounce(MotoBase *o, Vector3 v) {}
+void MotoBase::Bounce(Vector3 v, int k) {}
 
-void MotoBaseGetPlace(MotoBase *o, int *a, int *b) {
+void MotoBase::GetPlace(int *a, int *b) {
   if (a) {
-    *a = o->m_racePos.m_sec1;
+    *a = m_racePos.m_sec1;
   }
   if (b) {
-    *b = o->m_racePos.m_pt1;
+    *b = m_racePos.m_pt1;
   }
 }
 
@@ -344,7 +336,7 @@ static inline void Push41(CollPos *s, CollFace *c, Vector3 *p) {
 }
 
 // A vector turned by m, and moved: one call each, so their address arguments
-// are rebuilt at each call (MotoBasePlaceColl)
+// are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
   VecRotate(m, w, v);
 }
@@ -353,7 +345,7 @@ static inline void Add41(Vector3 *v, Vector3 *t) { VecAdd(v, t); }
  * states. The two turns' calls are one-call inlines, so &v is built for each
  * (its register born only at VecAddTo), with &m.t taken between the first two
  * calls and &out before the turn. */
-void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
+void MotoBase::PlaceColl(CollSurface *g) {
   Vector3 p;
   MATRIX m;
   MATRIX r;
@@ -366,12 +358,12 @@ void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
   Vector3 *mt;
   Vector3 *po;
 
-  o->m_justPlaced = 0;
-  p = o->m_pos;
-  pos = &o->m_pos;
+  m_justPlaced = 0;
+  p = m_pos;
+  pos = &m_pos;
   c = Cell41At(g, &p);
-  Push41(o->m_bodyColl, c, &p);
-  MatRotationSV_41(&r, &o->m_rx);
+  Push41(m_bodyColl, c, &p);
+  MatRotationSV_41(&r, &m_rx);
   r.t[2] = 0;
   r.t[1] = 0;
   r.t[0] = 0;
@@ -384,16 +376,16 @@ void MotoBasePlaceColl(MotoBase *o, CollSurface *g) {
   VecAddToV(po, pos, &v);
   VecCopyL41(&p, &out);
   c = Cell41At(g, &p);
-  Push41(o->m_aheadColl, c, &p);
-  Push41(o->m_frontColl, c, &p);
+  Push41(m_aheadColl, c, &p);
+  Push41(m_frontColl, c, &p);
   SetV41(&w2, 0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);
   VecCopyL41(&p, &out);
   c = Cell41At(g, &p);
-  Push41(o->m_behindColl, c, &p);
-  Push41(o->m_rearColl, c, &p);
+  Push41(m_behindColl, c, &p);
+  Push41(m_rearColl, c, &p);
 }
 
 static inline void StCopy41(CollPos *d, CollPos *s) {
@@ -404,37 +396,37 @@ static inline void StCopy41(CollPos *d, CollPos *s) {
 }
 
 /* The states copied from s. */
-void MotoBaseCopyColl(MotoBase *d, MotoBase *s) {
-  StCopy41(d->m_bodyColl, s->m_bodyColl);
-  StCopy41(d->m_aheadColl, s->m_aheadColl);
-  StCopy41(d->m_behindColl, s->m_behindColl);
-  StCopy41(d->m_rearColl, s->m_rearColl);
-  StCopy41(d->m_frontColl, s->m_frontColl);
+void MotoBase::CopyColl(MotoBase *s) {
+  StCopy41(m_bodyColl, s->m_bodyColl);
+  StCopy41(m_aheadColl, s->m_aheadColl);
+  StCopy41(m_behindColl, s->m_behindColl);
+  StCopy41(m_rearColl, s->m_rearColl);
+  StCopy41(m_frontColl, s->m_frontColl);
 }
 
-int MotoBaseFrontSurface(MotoBase *o) {
+int MotoBase::FrontSurface() {
   int r = 0;
 
-  if (o->m_frontColl && o->m_frontColl->m_face) {
-    r = o->m_frontColl->m_face->m_surface;
+  if (m_frontColl && m_frontColl->m_face) {
+    r = m_frontColl->m_face->m_surface;
   }
   return r;
 }
 
-int MotoBaseRearSurface(MotoBase *o) {
+int MotoBase::RearSurface() {
   int r = 0;
 
-  if (o->m_rearColl && o->m_rearColl->m_face) {
-    r = o->m_rearColl->m_face->m_surface;
+  if (m_rearColl && m_rearColl->m_face) {
+    r = m_rearColl->m_face->m_surface;
   }
   return r;
 }
 
-int MotoBaseSpeed(MotoBase *o) { return o->m_hudSpeed; }
+int MotoBase::Speed() { return m_hudSpeed; }
 
 /* Each bike of mode 2 in turn: the others within range ahead and behind passed
- * to MotoBaseAvoid. */
-void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
+ * to MotoBase::Avoid. */
+void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
   RaceEntry *self = o->m_entry;
   int k;
 
@@ -496,7 +488,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
             u8 *vel = (u8 *)&p->m_baseVelocity;
             int sp = p->m_moveSpeed;
 
-            MotoBaseAvoid(o, pos, vel, sp, k, p, d);
+            o->Avoid(pos, vel, sp, k, p, d);
           }
           b = p->m_racePos.m_prev;
           if (b == o->m_entry) {
@@ -515,7 +507,7 @@ void MotoBaseAvoidBikes(MotoBase *o, CModuleMr3 *g) {
             u8 *vel = (u8 *)&p->m_baseVelocity;
             int sp = p->m_moveSpeed;
 
-            MotoBaseAvoid(o, pos, vel, sp, k, p, d);
+            o->Avoid(pos, vel, sp, k, p, d);
           }
           b = p->m_racePos.m_next;
           if (b == o->m_entry) {
@@ -537,8 +529,8 @@ static inline void VecCopy41(Vector3 *d, Vector3 *s) {
 
 /* Another bike close by (at pos, heading dir, at speed a, d along the track):
  * this one's push away from it and its speed limit behind it. */
-void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
-                   MotoBase *other, int d) {
+void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
+                     int d) {
   Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x, g;
   Vector3 *pos = (Vector3 *)pos_p;
   Vector3 *dir = (Vector3 *)dir_p;
@@ -547,14 +539,14 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   Vector3 *pw;
   Vector3 *pu;
 
-  if (o->m_entry->m_bike->m_human) {
+  if (m_entry->m_bike->m_human) {
     return;
   }
   dn = *dir;
   sa = a;
-  sp = o->m_moveSpeed;
+  sp = m_moveSpeed;
   VecNormalize(&dn);
-  w = o->m_pos;
+  w = m_pos;
   pu = &u;
   VecMulTo(&d2, &dn, 2);
   VecAddToV(&u, pos, &d2);
@@ -564,11 +556,11 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
     w.vx = -w.vx;
     w.vz = -w.vz;
   }
-  u = o->m_baseVelocity;
+  u = m_baseVelocity;
   u.vy = 0;
   v = *dir;
   v.vy = 0;
-  VecSubTo(&r, &o->m_pos, pos);
+  VecSubTo(&r, &m_pos, pos);
   VecSubTo(&t, &v, &u);
   dot = VecDotFix(&r, &t);
   VecDotFix(pu, &w);
@@ -621,8 +613,8 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   {
     int c = s1 > 0x1000 ? 0x1000 : s1;
 
-    if (c < o->m_avoidSpeed) {
-      o->m_avoidSpeed = c;
+    if (c < m_avoidSpeed) {
+      m_avoidSpeed = c;
     }
   }
   if (!s1) {
@@ -650,17 +642,17 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
   h.vy = 0;
   h.vz = -u.vx;
   if (VecDotFix(&h, pw) > 0) {
-    dst = &o->m_180;
+    dst = &m_180;
   } else {
-    dst = &o->m_18C;
+    dst = &m_18C;
   }
   if (other && a >= sp + 0x800) {
     VecShrToV(&h, pw, 2);
-    VecAdd(&o->m_avoidPush, &h);
+    VecAdd(&m_avoidPush, &h);
     VecShrToV(&h, pw, 2);
     VecAdd(dst, &h);
   } else {
-    VecAdd(&o->m_avoidPush, pw);
+    VecAdd(&m_avoidPush, pw);
     VecAdd(dst, pw);
   }
   hi = 0x2000;
@@ -684,7 +676,7 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
       h = v;
       VecNormalize(&h);
       l = VecLength(&u);
-      q = &o->m_avoidVel;
+      q = &m_avoidVel;
       VecCopyL41(q, &h);
       VecMul(q, l >> 4);
       VecShr(q, 8);
@@ -696,17 +688,17 @@ void MotoBaseAvoid(MotoBase *o, int *pos_p, u8 *dir_p, int a, int k,
         VecMulFix(q, ((hi - len) << 12) / (hi - lo));
       }
       VecShrToV(px, q, 4);
-      VecCopy41(&o->m_avoidVelDecay, &x);
+      VecCopy41(&m_avoidVelDecay, &x);
     }
   }
 }
 
-void MotoBaseKeepGround(MotoBase *o) {
-  if (++o->m_groundCount > 16) {
-    o->m_groundCount = 16;
+void MotoBase::KeepGround() {
+  if (++m_groundCount > 16) {
+    m_groundCount = 16;
   }
-  o->m_groundHistory <<= 2;
-  o->m_groundHistory |= o->m_onGround & 3;
+  m_groundHistory <<= 2;
+  m_groundHistory |= m_onGround & 3;
 }
 
 void MatRotationSV_41(void *o, short *v) {
@@ -721,8 +713,12 @@ short gRevsSpeedTable1_def[6] __asm__("gRevsSpeedTable1") = {
 short gRevsSpeedTable2_def[8] __asm__("gRevsSpeedTable2") = {
     0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
 
-extern "C" {
+// The vtable's entries, the methods by their symbols (a table can't take a
+// method's address as a function)
+void MotoBaseDtorVt(MotoBase *o, int f) asm("_._8MotoBase");
+void MotoBaseBounceVt(MotoBase *o, Vector3 n,
+                      int k) asm("Bounce__8MotoBaseG7Vector3i");
+
 // clang-format off
-VtEntry gMotoBaseVtable_def[3] __asm__("gMotoBaseVtable") = {VT_NONE, VT_FUNC(MotoBaseDelete), VT_FUNC(MotoBaseBounce)};
+VtEntry gMotoBaseVtable_def[3] __asm__("_vt.8MotoBase") = {VT_NONE, VT_FUNC(MotoBaseDtorVt), VT_FUNC(MotoBaseBounceVt)};
 // clang-format on
-}

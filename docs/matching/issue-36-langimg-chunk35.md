@@ -6,10 +6,10 @@ More of the race (`Own35`, chunk_34's `Own34`), its run and bikes:
   within 0x31000, the one whose model has its value at 0x59 set first
   (`Mr3Slipstream`);
 - the camera's bike (`Cam35` at the race's 0x3EC, its bike at 0x74) of
-  kind 2: its model passed to a run of functions (`MotoAiPickLane`,
-  `MotoAiBehave`, `MotoAiSpeeds` by the bike's state, then
-  `MotoAiSteer`, `MotoAiGround`, `MotoAiTurn`, `MotoAiWheels`,
-  `MotoAiLean`), and the bikes of kind 2 in the race to the group at
+  kind 2: its model passed to a run of functions (`MotoAi::PickLane`,
+  `MotoAi::Behave`, `MotoAi::Speeds` by the bike's state, then
+  `MotoAi::Steer`, `MotoAi::Ground`, `MotoAi::Turn`, `MotoAi::Wheels`,
+  `MotoAi::Lean`), and the bikes of kind 2 in the race to the group at
   0x3F4 (`Mr3AiFrame`);
 - parked: the bikes' states and times reset for a start
   (`Mr3RaceStart`), the clamped squared distance of two positions
@@ -29,7 +29,7 @@ globals `D_800C68BC` and `gReplayCaptionEntry`.
 
 ## Notes
 
-- **A case with its own call.** `Mr3AiFrame` calls `MotoAiSpeeds`
+- **A case with its own call.** `Mr3AiFrame` calls `MotoAi::Speeds`
   with 0 for the state 1 and with a value for 2 to 4; the original's
   compare tree tests 2 first, then below 3. `case 2:` with its own call
   (the same as `case 3: case 4:`'s) gave it; with the three cases

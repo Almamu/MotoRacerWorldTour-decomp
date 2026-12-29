@@ -23,7 +23,7 @@ extern "C" {
 struct BikeSound {
   int m_groundTime; // when the bike was last on the ground
   int m_voice;      // its voice, or -1
-  u8 m_surface;     // the surface (MotoBaseRearSurface)
+  u8 m_surface;     // the surface (MotoBase::RearSurface)
   u8 m_lastSurface; // last time's (the voice restarts when it changes)
   u8 m_0A[2];
   VtEntry *m_vt;

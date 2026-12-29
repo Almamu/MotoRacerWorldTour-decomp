@@ -237,8 +237,8 @@ gTrickPointsFormat = 0x800C7638;
 gRevsSpeedTables = 0x800C7644;
 gRevsSpeedTable1 = 0x800C7650;
 gRevsSpeedTable2 = 0x800C765C;
-gMotoBaseVtable = 0x800C766C;
-gMotoAiVtable = 0x800C7684;
+_vt.8MotoBase = 0x800C766C;
+_vt.6MotoAi = 0x800C7684;
 gCobjetAnims = 0x800C873C;
 gCobjetAnimated = 0x800C8740;
 gCobjetMatrixStack = 0x800CA350;
@@ -1201,17 +1201,18 @@ gDefaultPicture = 0x800C9F1C;
 gVrmTableHashes = 0x800C9F30;
 gVrmTable = 0x800CC030;
 
-// The motor: its torque curve, gears and setup (motor.h)
-MotorInit = 0x8002320C; // type:func
-MotorWheelForce = 0x8002357C; // type:func
-MotorTorque = 0x800235F8; // type:func
-MotorSpeedToRpm = 0x800236F0; // type:func
-MotorRpmToSpeed = 0x80023788; // type:func
-MotorGearTopSpeeds = 0x800237E8; // type:func
-MotorSetUpshifts = 0x8002385C; // type:func
-MotorRunStats = 0x80023A30; // type:func
-MotorSimAccel = 0x80023E48; // type:func
-MotorApplySetup = 0x8006976C; // type:func
+// The motor: its torque curve, gears and setup (motor.h), Motor's methods (a
+// placeholder class name)
+Init__5Motor = 0x8002320C; // type:func
+WheelForce__5Motorii = 0x8002357C; // type:func
+Torque__5Motori = 0x800235F8; // type:func
+SpeedToRpm__5Motorii = 0x800236F0; // type:func
+RpmToSpeed__5Motorii = 0x80023788; // type:func
+GearTopSpeeds__5MotorPi = 0x800237E8; // type:func
+SetUpshifts__5Motor = 0x8002385C; // type:func
+RunStats__5MotorPiiiP10MotorStats = 0x80023A30; // type:func
+SimAccel__5MotorPiii = 0x80023E48; // type:func
+ApplySetup__11MotorConfigiP5Motor = 0x8006976C; // type:func
 
 // The view frustum (frustum.h)
 FrustumInit = 0x8001D108; // type:func
@@ -1951,9 +1952,10 @@ HudStaticInit = 0x8006BABC; // type:func
 HudSpriteIsUsed = 0x8006BB48; // type:func
 HudTextIsUsed = 0x8006BB5C; // type:func
 HudItemIsUsed = 0x8006BB68; // type:func
-EaseInit = 0x8006BB70; // type:func
-EaseReset = 0x8006BB9C; // type:func
-EaseStep = 0x8006BBC4; // type:func
+// The eased value's methods (ease.h; Ease is a placeholder class name)
+__4Ease = 0x8006BB70; // type:func
+Reset__4Easei = 0x8006BB9C; // type:func
+Step__4Easei = 0x8006BBC4; // type:func
 gHudSpriteVtable = 0x800C769C;
 gHudTextVtable = 0x800C76DC;
 gHudItemVtable = 0x800C7724;
@@ -2402,9 +2404,9 @@ gRumbleStep = 0x800D11C8;
 // previous face's neighbours, the lookup grid, all of them), the inside test
 // on a face's edges, the floor's height and normal, a position pushed back
 // onto the floor, and a position walked from face to face (walls clamp it).
-// Plain names: no class is known
-CollPosInit = 0x8001A62C; // type:func
-CollPosDelete = 0x8001A63C; // type:func
+// Plain names but CollPos's constructor and destructor (a placeholder class name)
+__7CollPos = 0x8001A62C; // type:func
+_._7CollPos = 0x8001A63C; // type:func
 CollFaceContains = 0x8001A664; // type:func
 CollSurfaceFindFace = 0x8001A6AC; // type:func
 CollFacesFind = 0x8001A7F4; // type:func
@@ -3154,57 +3156,57 @@ ShadowFitGround = 0x80082468; // type:func
 ShadowDraw = 0x8008259C; // type:func
 
 // A bike's base class, MotoBase (chunk_41), and the AI's bike on it, MotoAi (chunk_42;
-// include/langimg/motobase.h). Plain names: the game doesn't name either class
+// include/langimg/motobase.h): their methods. Both class names are placeholders
 SndIsPlaying = 0x800130CC; // type:func
 SndWorldPreInit = 0x80013440; // type:func
 SndListenerInit = 0x80013448; // type:func
 SndWorldIsPlaying = 0x8001456C; // type:func
-MotoBaseInit = 0x80062E40; // type:func
-MotoBaseDelete = 0x80062EEC; // type:func
-MotoBaseReset = 0x80062FB4; // type:func
-MotoBaseResetDrive = 0x800630D8; // type:func
-MotoBaseKeepLast = 0x800631A4; // type:func
-MotoBaseRevsFromSpeed = 0x80063250; // type:func
-MotoBaseUpdateVelocity = 0x80063398; // type:func
-MotoBaseGetSteerAngle = 0x80063428; // type:func
-MotoBaseSetSteerAngle = 0x80063434; // type:func
-MotoBaseGetBarAngle = 0x8006343C; // type:func
-MotoBaseSetBarAngle = 0x80063448; // type:func
-MotoBaseBarTurn = 0x80063450; // type:func
-MotoBaseBounce = 0x8006347C; // type:func
-MotoBaseGetPlace = 0x8006348C; // type:func
-MotoBasePlaceColl = 0x800634BC; // type:func
-MotoBaseCopyColl = 0x80063848; // type:func
-MotoBaseFrontSurface = 0x80063A04; // type:func
-MotoBaseRearSurface = 0x80063A30; // type:func
-MotoBaseSpeed = 0x80063A5C; // type:func
-MotoBaseAvoidBikes = 0x80063A68; // type:func
-MotoBaseAvoid = 0x80063C60; // type:func
-MotoBaseKeepGround = 0x800642D0; // type:func
-MotoAiInit = 0x80064340; // type:func
-MotoAiDelete = 0x800643BC; // type:func
-MotoAiUpdateMatrix = 0x800643E4; // type:func
-MotoAiReset = 0x80064608; // type:func
-MotoAiSetup = 0x80064AA0; // type:func
-MotoAiLineSpeed = 0x80065044; // type:func
-MotoAiSlope = 0x800650F8; // type:func
-MotoAiSpeeds = 0x800653F4; // type:func
-MotoAiSteer = 0x80065954; // type:func
-MotoAiTurn = 0x800663AC; // type:func
-MotoAiClearPoints = 0x800671EC; // type:func
-MotoAiSetHitVelocity = 0x80067230; // type:func
-MotoAiResetMotion = 0x800672F0; // type:func
-MotoAiCrash = 0x800673CC; // type:func
-MotoAiPutBack = 0x800673DC; // type:func
-MotoAiBounce = 0x8006741C; // type:func
-MotoAiCopy = 0x80067650; // type:func
-MotoAiLean = 0x800678C8; // type:func
-MotoAiAccel = 0x80068038; // type:func
-MotoAiBehave = 0x800681A4; // type:func
-MotoAiPickLane = 0x80068900; // type:func
-MotoAiGround = 0x80068B60; // type:func
-MotoAiAtStop = 0x800692A8; // type:func
-MotoAiWheels = 0x800692EC; // type:func
+__8MotoBase = 0x80062E40; // type:func
+_._8MotoBase = 0x80062EEC; // type:func
+Reset__8MotoBase = 0x80062FB4; // type:func
+ResetDrive__8MotoBaseP8MotoBase = 0x800630D8; // type:func
+KeepLast__8MotoBase = 0x800631A4; // type:func
+RevsFromSpeed__8MotoBase = 0x80063250; // type:func
+UpdateVelocity__8MotoBase = 0x80063398; // type:func
+GetSteerAngle__8MotoBase = 0x80063428; // type:func
+SetSteerAngle__8MotoBasei = 0x80063434; // type:func
+GetBarAngle__8MotoBase = 0x8006343C; // type:func
+SetBarAngle__8MotoBasei = 0x80063448; // type:func
+BarTurn__8MotoBase = 0x80063450; // type:func
+Bounce__8MotoBaseG7Vector3i = 0x8006347C; // type:func
+GetPlace__8MotoBasePiT1 = 0x8006348C; // type:func
+PlaceColl__8MotoBaseP11CollSurface = 0x800634BC; // type:func
+CopyColl__8MotoBaseP8MotoBase = 0x80063848; // type:func
+FrontSurface__8MotoBase = 0x80063A04; // type:func
+RearSurface__8MotoBase = 0x80063A30; // type:func
+Speed__8MotoBase = 0x80063A5C; // type:func
+AvoidBikes__8MotoBaseP8MotoBaseP10CModuleMr3 = 0x80063A68; // type:func
+Avoid__8MotoBasePiPUciiP8MotoBasei = 0x80063C60; // type:func
+KeepGround__8MotoBase = 0x800642D0; // type:func
+__6MotoAi = 0x80064340; // type:func
+_._6MotoAi = 0x800643BC; // type:func
+UpdateMatrix__6MotoAi = 0x800643E4; // type:func
+Reset__6MotoAiP10CModuleMr3 = 0x80064608; // type:func
+Setup__6MotoAiP10CModuleMr3P9RaceEntryi = 0x80064AA0; // type:func
+LineSpeed__6MotoAiiiiiiP5Track = 0x80065044; // type:func
+Slope__6MotoAiPiP5Track = 0x800650F8; // type:func
+Speeds__6MotoAiP6MotoAiiP5Track = 0x800653F4; // type:func
+Steer__6MotoAiP6MotoAiP10CModuleMr3 = 0x80065954; // type:func
+Turn__6MotoAiP6MotoAiP10CModuleMr3 = 0x800663AC; // type:func
+ClearPoints__6MotoAi = 0x800671EC; // type:func
+SetHitVelocity__6MotoAiP7Vector3i = 0x80067230; // type:func
+ResetMotion__6MotoAi = 0x800672F0; // type:func
+Crash__6MotoAi = 0x800673CC; // type:func
+PutBack__6MotoAi = 0x800673DC; // type:func
+Bounce__6MotoAiG7Vector3i = 0x8006741C; // type:func
+Copy__6MotoAiP6MotoAiP10CModuleMr3 = 0x80067650; // type:func
+Lean__6MotoAiP6MotoAiP5Track = 0x800678C8; // type:func
+Accel__6MotoAii = 0x80068038; // type:func
+Behave__6MotoAiP6MotoAiP9RaceEntryP10CModuleMr3P12RaceSettingsP5Track = 0x800681A4; // type:func
+PickLane__6MotoAiP6MotoAiP5Track = 0x80068900; // type:func
+Ground__6MotoAiP6MotoAiP11CollSurfaceP10CModuleMr3 = 0x80068B60; // type:func
+AtStop__6MotoAiP5Track = 0x800692A8; // type:func
+Wheels__6MotoAiP6MotoAi = 0x800692EC; // type:func
 
 // The bikes' controls and the pad's handlers (chunk_38, include/langimg/controls.h)
 RaceApplyOptions = 0x8005F0D4; // type:func

@@ -235,8 +235,11 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
   return 1;
 }
 
+// Ease's constructor, for this plain one
+Ease *EaseCtor37(Ease *e) asm("__4Ease");
+
 Camera *CameraInit(Camera *o) {
-  EaseInit(&o->m_swing);
+  EaseCtor37(&o->m_swing);
   CameraDefaults(o);
   o->m_viewKind = 3;
   return o;
@@ -283,7 +286,7 @@ void CameraDefaults(Camera *o) {
   o->m_height = 0x1800;
   o->m_slopeDist = 0;
   o->m_swingState = 0;
-  EaseReset(&o->m_swing, 0);
+  o->m_swing.Reset(0);
   o->m_lens = 0;
 }
 
@@ -308,7 +311,7 @@ void CameraSetMotion(Camera *o, int *src, int *t1, int *t2, int i) {
   o->m_offset.vz = -t2[i];
   o->m_slopeDist = 0;
   o->m_swingState = 0;
-  EaseReset(&o->m_swing, 0);
+  o->m_swing.Reset(0);
 }
 
 /* The object's matrix turned to face a point: the direction from its position

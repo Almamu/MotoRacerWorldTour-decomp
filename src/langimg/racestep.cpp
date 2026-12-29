@@ -101,7 +101,7 @@ void Mr3LapRestart(CModuleMr3 *o, int k, RaceEntry *b) {
     c->m_startTrack = -1;
     VecCopyL35(&c->m_bike->m_pos, &b->m_bike->m_pos);
     VecCopyL35(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
-    MotoBasePlaceColl(c->m_bike, (CollSurface *)o->m_coll);
+    c->m_bike->PlaceColl((CollSurface *)o->m_coll);
     Mr3ScriptSet(o->m_script, 0, 0, 5000, 0, 0);
     Mr3ScriptSet(o->m_script, 1, 1, -1, 0, 0);
     Mr3ScriptStart(o->m_script, o, 0);
@@ -528,7 +528,7 @@ void Mr3BikeEffects(CModuleMr3 *o) {
     if (((u32)b->m_flags >> 6) & 1) {
       m = b->m_bike;
       mat = m->m_matp;
-      kind = MotoBaseRearSurface(m) & 7;
+      kind = m->RearSurface() & 7;
       if (b->m_crashStart) {
         int id;
 
@@ -770,7 +770,7 @@ int Mr3BikesFrame(CModuleMr3 *o) {
 
     for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
-        int t = MotoBaseSpeed(b->m_bike);
+        int t = b->m_bike->Speed();
 
         if (b->m_topSpeed < t) {
           b->m_topSpeed = t;
@@ -905,8 +905,8 @@ int Mr3AiFrame(CModuleMr3 *o) {
       MotoAi *m = (MotoAi *)b->m_bike;
       int st, v;
 
-      MotoAiPickLane(m, c);
-      MotoBaseAvoidBikes((MotoBase *)c->m_ringFirst->m_bike, o);
+      MotoAi::PickLane(m, c);
+      MotoBase::AvoidBikes(c->m_ringFirst->m_bike, o);
       if (((Traffic *)o->m_traffic)->m_enabled) {
         int i;
         RaceEntry *p = o->m_race->m_entries;
@@ -917,7 +917,7 @@ int Mr3AiFrame(CModuleMr3 *o) {
           }
         }
       }
-      MotoAiBehave(m, b, o, o->m_race->m_settings, c);
+      MotoAi::Behave(m, b, o, o->m_race->m_settings, c);
       st = o->m_race->m_kind;
       if (st == 5 || st == 7 || st == 3 || st == 4) {
         v = 0xFF;
@@ -926,23 +926,23 @@ int Mr3AiFrame(CModuleMr3 *o) {
       }
       switch (b->m_flagBytes[1]) {
       case 1:
-        MotoAiSpeeds(m, 0, c);
+        MotoAi::Speeds(m, 0, c);
         break;
       case 2:
-        MotoAiSpeeds(m, v, c);
+        MotoAi::Speeds(m, v, c);
         break;
       case 3:
       case 4:
-        MotoAiSpeeds(m, v, c);
+        MotoAi::Speeds(m, v, c);
         break;
       default:
         break;
       }
-      MotoAiSteer(m, o);
-      MotoAiGround(m, (CollSurface *)o->m_coll, o);
-      MotoAiTurn(m, o);
-      MotoAiWheels(m);
-      MotoAiLean(m, c);
+      MotoAi::Steer(m, o);
+      MotoAi::Ground(m, (CollSurface *)o->m_coll, o);
+      MotoAi::Turn(m, o);
+      MotoAi::Wheels(m);
+      MotoAi::Lean(m, c);
     }
   }
   return 1;

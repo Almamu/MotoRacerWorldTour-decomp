@@ -151,7 +151,8 @@ extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
-// bike.h's (bike.h's other declarations clash with this file's)
+// CobjetMotoHumain's constructor (bike.h's other declarations clash with
+// this file's)
 CobjetMotoHumain *
 MotoHumainInit(CobjetMotoHumain *b) __asm__("__16CobjetMotoHumain");
 void memset28(void *p, int c, unsigned int n) asm("memset");

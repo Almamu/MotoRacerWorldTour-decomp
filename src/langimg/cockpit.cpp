@@ -108,7 +108,7 @@ void CockpitUpdate(Cockpit *v, RaceEntry *r) {
     {
       Quaternion q, q2;
 
-      v->m_barAngle = (v->m_barAngle + MotoBaseBarTurn(b)) >> 1;
+      v->m_barAngle = (v->m_barAngle + b->BarTurn()) >> 1;
       QuatFromAxis(&q, &v->m_barAxis, v->m_barAngle);
       QuatMatrix(&q, &v->m_mats[0]);
       QuatFromAxis(&q2, &v->m_revAxis,
@@ -318,7 +318,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     Identity17b(&id);
     AnimPoseMatrices(a, &id);
     if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
-      int k = MotoBaseRearSurface(CockpitBike(r)) & 7;
+      int k = (CockpitBike(r))->RearSurface() & 7;
 
       switch (k) {
       case 7:
@@ -375,7 +375,7 @@ void CockpitResetPose(Cockpit *v, RaceEntry *r) {
     CobjetMotoHumain *b = CockpitBike(r);
     int one;
 
-    v->m_barAngle = MotoBaseBarTurn(b);
+    v->m_barAngle = b->BarTurn();
     one = 0x1000;
     v->m_blendT = one;
     v->m_shiftSteps = 0;

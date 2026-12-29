@@ -904,28 +904,28 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
         c->m_swing.m_rate = 0x28F;
         c->m_swing.m_lead = 0x88;
-        EaseStep(&c->m_swing, gTimerFrameMs);
+        c->m_swing.Step(gTimerFrameMs);
       } else {
         switch (c->m_swingState) {
         case 4:
           c->m_swing.m_target = m->m_sideLook;
           c->m_swing.m_rate = 0x3D7;
           c->m_swing.m_lead = 0xCC;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           break;
         case 3:
           c->m_swing.m_target = m->m_cheatLean;
           c->m_swing.m_rate = 0x47A;
           c->m_swing.m_lead = 0x200;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           break;
         case 5:
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0xCC;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (abs(c->m_swing.m_value) < 8) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -933,7 +933,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x400;
           c->m_swing.m_rate = 0x451;
           c->m_swing.m_lead = 0x800;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (turning || c->m_swing.m_value >= c->m_swing.m_target) {
             c->m_swingState = 2;
           }
@@ -942,9 +942,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0x100;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (c->m_swing.m_value < 8) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -952,9 +952,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           c->m_swing.m_target = 0x1000;
           c->m_swing.m_rate = 0x199;
           c->m_swing.m_lead = 0x100;
-          EaseStep(&c->m_swing, gTimerFrameMs);
+          c->m_swing.Step(gTimerFrameMs);
           if (c->m_swing.m_value >= 0x1000) {
-            EaseReset(&c->m_swing, 0);
+            c->m_swing.Reset(0);
             c->m_swingState = 0;
           }
           break;
@@ -1025,7 +1025,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         m->m_placed = 0;
         SetVec30(p110, 0, 0, 0);
         c->m_swingState = 0;
-        EaseReset(&c->m_swing, 0);
+        c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameTrack == 3 &&
             (o->m_race->m_mode & 0xA8) && !gSettingsSplitMode) {
@@ -1793,19 +1793,6 @@ int CollSlide(void *o, Vector3 *v, CollPos *c) {
   return r;
 }
 
-// A walker on the floor's grids (chunk_04's Walk04): its cell, and where it is
-struct Wk31 {
-  char *m_face;
-  int m_04; // only written, never read
-  Vector3 m_pos;
-  Vector3 m_14; // the cell's side plane hit
-
-  Wk31() asm("CollPosInit");
-  // _._4Wk31, CollPosDelete (its second name, below): with an asm label
-  // GCC 2.91 drops the destructor's calls from an array's cleanup loop
-  ~Wk31();
-};
-SECOND_NAME("_._4Wk31", "CollPosDelete");
 // A point, with an empty constructor
 struct P31 {
   Vector3 v;
@@ -1832,18 +1819,16 @@ SECOND_NAME("D_800C66EE", "gCamProbeOffsets + 2");
 signed char D_800C66FC_def[20] asm("D_800C66FC") = {
     0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
-// collision.h's, on the walker (a CollPos with its constructor and destructor
-// as methods) and its face as the char * it's read through
-int CollPosMove30(Wk31 *w, Vector3 *v) asm("CollPosMove");
+// collision.h's, on its face as the char * it's read through
 int CollFaceHeight30(char *g, Vector3 *v, int a) asm("CollFaceHeight");
 void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecSubTo (a - b) as this function saw it: returning nothing
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 }
 
-static inline void WkCopy31(Wk31 *d, CollPos *s) {
-  d->m_face = (char *)s->m_face;
-  d->m_04 = s->m_lastFace;
+static inline void WkCopy31(CollPos *d, CollPos *s) {
+  d->m_face = s->m_face;
+  d->m_lastFace = s->m_lastFace;
   VecCopyL31(&d->m_pos, &s->m_pos);
   VecCopyL31(&d->m_14, &s->m_14);
 }
@@ -1870,7 +1855,7 @@ static inline void WkCopy31(Wk31 *d, CollPos *s) {
 int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   int hit[5];
   P31 pos[5];
-  Wk31 w[5];
+  CollPos w[5];
   Vector3 best;
   Vector3 d;
   Vector3 t;
@@ -1898,17 +1883,17 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     pos[i].v.vy += py[i * 3] << 8;
     pos[i].v.vz += pz[i * 3] << 8;
     WkCopy31(&w[i], c);
-    k = CollPosMove30(&w[i], &pos[i].v);
+    k = CollPosMove(&w[i], &pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
-      VecFromAngle(w[i].m_face + (k * 4 + 0x1C), &w[i].m_14, 12);
+      VecFromAngle((char *)w[i].m_face + (k * 4 + 0x1C), &w[i].m_14, 12);
     }
   }
   if (one) {
     int h;
 
     y = pos[0].v.vy;
-    h = CollFaceHeight30(w[0].m_face, &w[0].m_pos, 0);
+    h = CollFaceHeight30((char *)w[0].m_face, &w[0].m_pos, 0);
     if (y < h) {
       r = 1;
       v->vy += h - y;

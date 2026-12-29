@@ -124,8 +124,8 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
     s->m_motor->m_config.m_setups[1].m_gearbox[i] =
         *(u8 *)s->m_steppers[i]->m_var;
     i++;
-    MotorApplySetup(&s->m_motor->m_config, s->m_motor->m_setup, s->m_motor);
-    MotorGearTopSpeeds(s->m_motor, buf);
+    s->m_motor->m_config.ApplySetup(s->m_motor->m_setup, s->m_motor);
+    s->m_motor->GearTopSpeeds(buf);
     a = (CobjetText **)s->m_1C;
     for (i = 0; i < s->m_motor->m_config.m_gearCount; i++) {
       int *bp = buf;
@@ -170,7 +170,7 @@ void BdVitesseUpdate(StandPage *s, Scene *o) {
               *((u8 *)s->m_motor->m_config.m_parts + o2 + 0x71));
     }
     k++;
-    MotorSimAccel(s->m_motor, s->m_speeds, 16, 2000);
+    s->m_motor->SimAccel(s->m_speeds, 16, 2000);
     best = 0;
     found = 0;
     s->m_graphTop = 0;
@@ -432,8 +432,8 @@ void StandShowStats(Scene *o) {
   int n;
   char *a;
 
-  MotorApplySetup(&d->m_config, d->m_setup, d);
-  MotorSimAccel(d, s->m_speeds, 16, 2000);
+  d->m_config.ApplySetup(d->m_setup, d);
+  d->SimAccel(s->m_speeds, 16, 2000);
   r = &s->m_stats[s->m_bankWord + gSpeedUnits * 3];
   r->m_speed1Time = 0;
   r->m_speed2Time = 0;
@@ -441,7 +441,7 @@ void StandShowStats(Scene *o) {
   r->m_dist2Time = 0;
   r->m_topSpeedTime = 0;
   r->m_rangeTime = 0;
-  MotorRunStats(d, s->m_speeds, 16, 2000, r);
+  d->RunStats(s->m_speeds, 16, 2000, r);
   r->m_speed1Time /= 10;
   r->m_speed2Time /= 10;
   r->m_dist1Time /= 10;

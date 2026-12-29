@@ -342,7 +342,7 @@ to it are relocations against the real symbol and the link needs no
 script for it): `extern int gBikeSuffix_far;` and
 `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
-where it has another (chunk_51's `__throw`, chunk_31's `_._4Wk31`) and a
+where it has another (chunk_51's `__throw`) and a
 byte inside a word (chunk_55's `gFontColourG`, `"gFontColour + 1"`).
 splat's own lists of the names it saw referenced but not defined
 (`undefined_syms_auto.txt`, `undefined_funcs_auto.txt`) are turned off
@@ -353,13 +353,67 @@ address (a count, the BIOS's low memory) is `ignore:true` in
 
 ### C++ names
 
-The game's functions have GCC 2.95 mangled names in `symbol_addrs.txt`:
-`__6Cobjet` (constructor), `_._6Cobjet` (destructor), `Set__5CNamePCc`
-(`CName::Set(const char *)`), `_vt.6Cobjet` (vtable). Once a function's
-class and signature are known, name it that way, so the C++ that replaces
-it gets the same symbol. `INCLUDE_ASM` takes any of these names, dots
-included. Class names are only known where the game shows them (`Cobjet`
-is from its class table); otherwise keep a placeholder.
+The game is C++, built with GCC 2.91.66's g++, and its methods have GCC 2's
+mangled names in `symbol_addrs.txt`: `__6Cobjet` (constructor),
+`_._6Cobjet` (destructor), `Set__5CNamePCc` (`CName::Set(const char *)`),
+`_vt.6Cobjet` (vtable). The executable is stripped, so these names are
+labels we choose, like a function's name: an invented class name changes no
+byte. So a class's functions are written as its methods whatever its name
+(#1471):
+
+- **Class names.** The game's own where it shows them (its class table,
+  chunks 27-28: `Cobjet`, `CobjetMotoHumain`, `CanimMove`, ...), otherwise a
+  name from what the class does (`MotoBase`, `MotoAi`, `Motor`, `Ease`,
+  `CollPos`), which its header says is a placeholder. An honest placeholder
+  still beats a wrong name.
+- **Methods.** A function on a struct, `MotoBaseReset(MotoBase *o)`, is the
+  method `void MotoBase::Reset()` (`Reset__8MotoBase`), called as
+  `o->Reset()`: GCC compiles it as it did the function, with `this` in `$a0`.
+  The object must be the first argument, as argument order is register order:
+  `MotorApplySetup(MotorConfig *c, int i, Motor *m)` is the config's
+  `MotorConfig::ApplySetup(int i, Motor *m)`. A function that steps its
+  object (the passes over the ring of AI bikes, `m = m->m_next`) is a static
+  method taking it (`static void MotoAi::Speeds(MotoAi *m, ...)`): `this`
+  can't be assigned, and a copy of it (`MotoAi *m = this;`) can change the
+  register allocation (Speeds's `$s0` and `$s1` swap). A method that doesn't
+  give the function's code stays a plain or static function with a comment
+  (`MotoBase::ResetDrive`, whose workaround steps its pointer). A name that
+  another class in the chain also has is called qualified
+  (`MotoBase::Reset()` from MotoAi's).
+- **Inheritance.** A class whose layout starts with another's derives from it:
+  `MotoBase` from `Cobjet`, `MotoAi` and `CobjetMotoHumain` from `MotoBase`.
+  The base's fields keep its names (`Cobjet::m_pos` where the bike has its own
+  `m_pos`).
+- **Constructors and destructors.** GCC 2.91's are the game's: a constructor
+  calls the bases' and the members' constructors, stores the vtable pointer
+  and runs its body, returning `this`; it allocates nothing (`new X` calls
+  `__builtin_new`, then the constructor). A destructor stores the vtable
+  pointer, runs its body, then calls the members' destructors (with 2) and
+  the base's with the flags it was given, and the root class's deletes
+  (`if (f & 1) __builtin_delete(this)`; `CollPos`'s empty destructor is just
+  that). So a plain `XInit(X *o)` and `XDelete(X *o, int f)` of that shape
+  are a real constructor and destructor (`MotoBase`, `MotoAi`,
+  `CobjetMotoHumain`, `CollPos`, `Ease`); a caller not converted yet calls
+  them by their symbols (`Ease *EaseCtor37(Ease *e) asm("__4Ease")`).
+  **Declare classes outside `extern "C"`**: inside it GCC 2.91 drops a
+  destructor's calls to the members' and base's destructors.
+- **Virtual functions.** Real `virtual` methods where the vtable's entries
+  are the class's (`MotoBase`'s destructor and `Bounce`), so the calls
+  through it are C++ (`delete b->m_bike`, `m->Bounce(n, 0x666)`). The
+  vtables stay `VtEntry` tables (below): the class's header has `#pragma
+  interface`, and the table names its entries by their symbols
+  (`void MotoBaseBounceVt(MotoBase *o, Vector3 n, int k)
+  asm("Bounce__8MotoBaseG7Vector3i")`), a method's address not being a
+  function's.
+
+The mangled names come from the build: `nm build/langimg.elf` after `make`,
+each at the address of the old name in `symbol_addrs.txt` (which stays in
+address order). For reference: `Name__<length><Class><arguments>`, the
+arguments `i` int, `Pi` int *, `PUc` unsigned char *, `P5Track` Track *,
+`G7Vector3` a Vector3 by value, `T1` the first argument's type again; a
+static method's are its explicit ones; `__<length><Class>` the constructor,
+`_._<length><Class>` the destructor. `INCLUDE_ASM` takes any of these names,
+dots included.
 
 ### Vtables
 
@@ -510,9 +564,9 @@ them, `sound.h`'s own declarations clashing with vecmath.h's) and `replay.h` (ch
 `ReplayPath`, each on `bitstream.h`'s `BitStream`, chunk_65's bit stream: values of a
 few bits packed into words) and `scenesound.h` (chunks 45c-46's scene's sounds: `gSceneSounds`,
 its players' sets, the sounds playing and their voices) and `bikesound.h` (chunks
-46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSectionWalk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `EaseStep`) and `rumble.h`
+46-47's bikes' sounds: `BikeSound` and its two kinds, `gBikeSounds`) and `track.h` (the track's sections' points, race.h's `TrackPathPoint`: their edges and directions, a section's points, `TrackSectionWalk`) and `ease.h` (chunk_45b's eased value: `Ease`, a value moved towards its target, `Ease::Step`) and `rumble.h`
 (chunk_44's pad vibration: `Rumble`, the pads' patterns and strengths, `RumbleUpdate`) and
-`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `gTrackVis`) and `crashbody.h` (chunk_17b's crash body: `CrashBody`, the rider flying off as a rigid body of a few points, `CrashPoint`s, on its `RaceEntry`) and `canim.h` (canim.cpp's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`) and `picture.h` (chunk_58's pictures: `WorkBuf`, the work buffer they are decoded in, `PictureShow`, a BS picture through the MDEC into VRAM, and the texts in the language played, `gTexts`, `TextsGet`) and `music.h` (chunks 72d and 74c's music: lib/cdaudio's player wrapped, `CdMusicPlay`, `CdMusicStop`, `CdMusicUpdate`, and one track played, stopped and ended, `MusicPlay`, `MusicStop`, `MusicEnded`) and `motobase.h` (chunk_41's bikes' base class, `MotoBase`, a placeholder name: the fields bike.h's `CobjetMotoHumain` and chunk_42's AI bike share, and that bike, `MotoAi`; their functions) and `envmap.h` (chunk_54c's environment map: `EnvMap`, a texture laid over a model, its UVs from the normals as seen from a light; the one drawn with, `gEnvMapIndex` to `gEnvMapModel`, its fields by names of their own, and `EnvMapSetMatrix`) and `rider.h` (chunk_08's rider: `RiderState`, the pose on the bike, `RiderAnimRide`, `RiderReset`; the state is the race entry's from `m_3EC`) and `sprite.h` (chunk_51's sprites: a texture drawn aligned at a place, `SpriteDraw`, `SpriteDrawScaled`, in the mode, level and colour the `gSprite` globals set) and `faceanim.h` (chunk_38's texture animation of a model's faces: `FaceAnim`, frames in rows on the texture, `FaceAnimSetFrame`; the cockpit's digits and gauges) and `trackcam.h` (chunks 61-61b's track cameras: `TrackCam`, a camera set along the track with the zone it applies in, and `TrackCamSet`, CModuleMr3's list of them) and `mesh.h` (the models: `Model`, what gModels holds, its `ModelMesh` of points and faces and their `ModelCells`, made, freed and given their arrays by chunk_56's `ModelMeshInit` to `ModelMeshPart`, and the faces the drawers of chunks 52, 52a and 54c take) and `traffic.h` (chunk_48's Traffic mode: `Traffic`, the race module's pool of `TrafficCar`s, each on a script of steps along the lanes, spawned in patterns near the racers) and `shadow.h` (chunk_56's shadows: `Shadow`, a patch of four textured quads, a `ModelMesh` of `ShadowQuad`s, mesh.h's `MeshFace`, laid on the ground under a racer) and `controls.h` (chunk_38's players' controls: `BikeControls`, the buttons and axes the pad's handlers set and the ring of keys the button sequences follow, the handlers themselves, and the tables of them, `PadHandlers`, the options copy into the players' with `RaceApplyOptions`) and `racehud.h` (chunk_57's parts of the race HUD: `RaceGap`, the time gap to the next racer, `TrickMsg`, the tricks' messages, `HudLayout`, the layouts of `HudLabel`s picked by chunk_56's `HudLayoutFind` from `gHudLayouts`, and `HudContext`, what the HUD is drawn for). A caller
+`racepanel.h` (chunk_56's race panel: `RacePanel`, the texts the race's HUD shows, `gRacePanel`) and `cockpit.h` (chunk_17's cockpit view: `Cockpit`, a racer's first-person view, its model's needles, digits, gauge and poses, and the camera at its eye) and `trackvis.h` (chunk_17's track visibility: `TrackVis`, each player's sections by the track's progress, their grids of cells, `gTrackVis`) and `crashbody.h` (chunk_17b's crash body: `CrashBody`, the rider flying off as a rigid body of a few points, `CrashPoint`s, on its `RaceEntry`) and `canim.h` (canim.cpp's scene animations, what `gCobjetAnims` holds: `CanimBase`, their placeholder base, and the class table's `CanimMove`, `CanimMoveCamera`, `CanimSide` and `CanimVertex` on it, their rings of keys and clocks; cobjet.h includes it) and `font.h` (chunk_55's fonts: `Font`, its texts measured and drawn with their kerning, the colour and alignment the `gFont` globals set, chunk_56's kerning tables of the language's file, `gKernTables`, and the table of keys and values the fonts are kept in, `KeyTable`, `gFontTable`) and `picture.h` (chunk_58's pictures: `WorkBuf`, the work buffer they are decoded in, `PictureShow`, a BS picture through the MDEC into VRAM, and the texts in the language played, `gTexts`, `TextsGet`) and `music.h` (chunks 72d and 74c's music: lib/cdaudio's player wrapped, `CdMusicPlay`, `CdMusicStop`, `CdMusicUpdate`, and one track played, stopped and ended, `MusicPlay`, `MusicStop`, `MusicEnded`) and `motobase.h` (chunk_41's bikes' base class, `MotoBase`, a placeholder name, a `Cobjet`: the fields bike.h's `CobjetMotoHumain` and chunk_42's AI bike share, and that bike, `MotoAi`; their methods) and `envmap.h` (chunk_54c's environment map: `EnvMap`, a texture laid over a model, its UVs from the normals as seen from a light; the one drawn with, `gEnvMapIndex` to `gEnvMapModel`, its fields by names of their own, and `EnvMapSetMatrix`) and `rider.h` (chunk_08's rider: `RiderState`, the pose on the bike, `RiderAnimRide`, `RiderReset`; the state is the race entry's from `m_3EC`) and `sprite.h` (chunk_51's sprites: a texture drawn aligned at a place, `SpriteDraw`, `SpriteDrawScaled`, in the mode, level and colour the `gSprite` globals set) and `faceanim.h` (chunk_38's texture animation of a model's faces: `FaceAnim`, frames in rows on the texture, `FaceAnimSetFrame`; the cockpit's digits and gauges) and `trackcam.h` (chunks 61-61b's track cameras: `TrackCam`, a camera set along the track with the zone it applies in, and `TrackCamSet`, CModuleMr3's list of them) and `mesh.h` (the models: `Model`, what gModels holds, its `ModelMesh` of points and faces and their `ModelCells`, made, freed and given their arrays by chunk_56's `ModelMeshInit` to `ModelMeshPart`, and the faces the drawers of chunks 52, 52a and 54c take) and `traffic.h` (chunk_48's Traffic mode: `Traffic`, the race module's pool of `TrafficCar`s, each on a script of steps along the lanes, spawned in patterns near the racers) and `shadow.h` (chunk_56's shadows: `Shadow`, a patch of four textured quads, a `ModelMesh` of `ShadowQuad`s, mesh.h's `MeshFace`, laid on the ground under a racer) and `controls.h` (chunk_38's players' controls: `BikeControls`, the buttons and axes the pad's handlers set and the ring of keys the button sequences follow, the handlers themselves, and the tables of them, `PadHandlers`, the options copy into the players' with `RaceApplyOptions`) and `racehud.h` (chunk_57's parts of the race HUD: `RaceGap`, the time gap to the next racer, `TrickMsg`, the tricks' messages, `HudLayout`, the layouts of `HudLabel`s picked by chunk_56's `HudLayoutFind` from `gHudLayouts`, and `HudContext`, what the HUD is drawn for). A caller
 whose own struct embeds one of these uses the header's type (chunk_17's view
 holds an `Anim`, chunk_38's bike an `AnimTrackPlayer`); one that only passes
 a pointer casts it at the call.
@@ -533,7 +587,7 @@ type read as words or bitfields the way the original loads it (`SkidSprite`,
 a local whose type gives the original's stack layout (`Col56`, `Vec4_48`),
 the word past skidmark.h's pool that one function counts into
 (`SkidMarksDrawn`), or a C++ wrapper whose constructor and destructor give the
-original's calls (`A51c`/`F51c`, `ScreenNew`, `Wk31`, `P31`, `Zero26`,
+original's calls (`A51c`/`F51c`, `ScreenNew`, `P31`, `Zero26`,
 `Pod12`, `Ctor12`, `Ctor16`).
 
 A few globals no header declares yet are read by two or more files, each with
@@ -554,7 +608,7 @@ header (the older chunks still have many, each with its comment):
 |---|---|---|
 | `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
 | `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionInit`, `CobjetCameraMotionDelete`, `gCobjetCameraMotionVtable`, and the same for `CobjetLightMotion` and `CobjetInterface` | `Cobjet`'s constructor and destructor as plain functions (`__6Cobjet`, `_._6Cobjet`), for the subclasses' constructors and destructors, which are plain functions on their classes under their mangled names (`__18CobjetCameraMotion`, `_._18CobjetCameraMotion`, `_vt.18CobjetCameraMotion`; `__17CobjetLightMotion`...; `__15CobjetInterface`...) |
-| chunk_30 | `CollPosMove30`, `CollFaceHeight30` | collision.h's `CollPosMove` and `CollFaceHeight` on the chunk's walker (`Wk31`, a `CollPos` whose constructor and destructor are methods for its array) and on its face read as a `char *` |
+| chunk_30 | `CollFaceHeight30` | collision.h's `CollFaceHeight` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | `module.h` | `CModuleInit`, `CModuleDelete`, `CModuleSetName`, `gCModuleVtable` | `CModule`'s constructor, destructor, `SetName` and vtable, written as plain functions on a struct, under their mangled names (`__7CModule`, `_._7CModule`, `SetName__7CModulePCc`, `_vt.7CModule`) |
 | `module.h` | `CModuleSetActive`, `CModuleSetVisible`; `CModuleGameMenuInit`, `CModuleGameMenuDelete`, `gCModuleGameMenuVtable`, and the same for `CModuleMenu` and `CModuleMr3` | the same for `SetActive__7CModulei` and `SetVisible__7CModulei` (vtable entries 22 and 23), and for the modules' constructors, destructors and vtables (`__15CModuleGameMenu`, `_._15CModuleGameMenu`, `_vt.15CModuleGameMenu`; `__11CModuleMenu`...; `__10CModuleMr3`...) |
@@ -571,7 +625,9 @@ header (the older chunks still have many, each with its comment):
 | `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCarStart`'s load stays above the object's stores |
 | `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
-| `bike.h` | `MotoHumainInit`, `MotoHumainDelete`, `gMotoHumainVtable` | `CobjetMotoHumain`'s constructor, destructor and vtable, written as plain functions on a struct, under their mangled names (`__16CobjetMotoHumain`, `_._16CobjetMotoHumain`, `_vt.16CobjetMotoHumain`) |
+| raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
+| displaytable.cpp | `EaseCtor37` | `Ease`'s constructor by its symbol (`__4Ease`), for `CameraInit`, a plain constructor |
+| motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
 | chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
 | `canim.h` | `CanimVertexInit`, `CanimVertexDelete`, `gCanimVertexVtable`, and the same for `CanimSide` and `CanimMoveCamera`; `CanimMoveDelete`, `gCanimMoveVtable` | the scene's animations' constructors, destructors and vtables, plain functions under their mangled names (`__11CanimVertex`, `_._11CanimVertex`, `_vt.11CanimVertex`; `__9CanimSide`...; `__15CanimMoveCamera`...; `_._9CanimMove`, `_vt.9CanimMove`; CanimMove's constructor is inlined). The vtables are declared as `int`s, their addresses taken: as arrays, `CanimMoveCameraInit`'s loads are scheduled otherwise |

@@ -875,7 +875,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
   if ((int)(b->m_flags << 26) >> 27 == 1) {
     MotoReset((CobjetMotoHumain *)s);
   } else if ((int)(b->m_flags << 26) >> 27 == 2) {
-    MotoAiReset((MotoAi *)s, o);
+    ((MotoAi *)s)->Reset(o);
   }
   Mr3PlaceBike(o, n);
   if (!(o->m_race->m_mode & 0x3C)) {
@@ -883,7 +883,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     b->m_pointsRun = -0x7FFF;
     b->m_toLine = 0;
   }
-  MotoBasePlaceColl(s, (CollSurface *)o->m_coll);
+  s->PlaceColl((CollSurface *)o->m_coll);
   if ((int)(b->m_flags << 26) >> 27 == 1) {
     CollFace *nd = 0;
     Vector3 v = s->m_pos;

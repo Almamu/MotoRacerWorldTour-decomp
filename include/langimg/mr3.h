@@ -124,7 +124,7 @@ void TrackMapDraw(TrackMap *m); // the map, and a dot for each racer in the race
 // 10 the HUD's messages gone. Chunks 34-35 set the steps (Mr3ScriptSet), 33 and
 // 36b step them
 // A bike's AI tuning (0x34 bytes, CModuleMr3::m_390, by bike): what
-// MotoAiSetup (motoai.cpp) scales by the track's skill into the AI's settings
+// MotoAi::Setup (motoai.cpp) scales by the track's skill into the AI's settings
 // (MotoAi's fields of the same names; m_group and the start's not scaled)
 struct MotoAiTuning {
   int m_maxSpeed, m_lineBase, m_lineScale, m_accel0, m_decel, m_launchScale,
@@ -313,7 +313,7 @@ struct CModuleMr3 : CModuleKeep {
   struct Motor *m_motors;    // the motors (motor.h), by slot
   int m_38C;                 // the level's root 33, never read
   MotoAiTuning *m_aiTunings; // the AI's tunings by bike (the level's root 31;
-                             // MotoAiSetup)
+                             // MotoAi::Setup)
   int m_drawnCount;          // the bikes' drawn models counted (chunk_32)
   int m_startAngles;   // the entries' angles at the start (SVECTORs, chunk_36c)
   int m_gaugeFlash[2]; // by player: chunk_33's gauge's flash, from 0x1000 down

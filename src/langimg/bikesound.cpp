@@ -98,8 +98,9 @@ extern SfxWorld gSndWorldB asm("gSndWorld");
 extern short gBikeSurfaceSoundsS asm("gBikeSurfaceSounds");
 extern short gBikeSurfaceSoundsKind1S asm("gBikeSurfaceSoundsKind1");
 extern short gBikeSurfaceSoundsKind5S asm("gBikeSurfaceSoundsKind5");
-/* The rolling sound: by the surface under the rear wheel (MotoBaseRearSurface;
- * the table by the race's kind), its volume from the speed. */
+/* The rolling sound: by the surface under the rear wheel
+ * (MotoBase::RearSurface; the table by the race's kind), its volume from the
+ * speed. */
 void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
   MotoBase *r = b->m_bike;
   short *t;
@@ -115,7 +116,7 @@ void BikeSoundUpdate(BikeSound *s, RaceEntry *b) {
   }
   s->m_lastSurface = s->m_surface;
   {
-    int n = MotoBaseRearSurface(r);
+    int n = r->RearSurface();
 
     s->m_surface = n;
     sp = r->m_forwardSpeed;
@@ -907,7 +908,7 @@ void BikeSoundsUpdate(BikeSounds *e, RaceEntry *b) {
   gSndWorld.m_1CFC = k;
   SndWorldSetupNote(&gSndWorld, k, 0x20);
   if ((u32)(b->m_info->m_category - 5) < 2) {
-    int hard = (MotoBaseRearSurface(b->m_bike) & 7) >= 6;
+    int hard = (b->m_bike->RearSurface() & 7) >= 6;
 
     if (hard) {
       gSndWorld.m_03 = 1;

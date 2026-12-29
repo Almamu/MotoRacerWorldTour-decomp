@@ -252,7 +252,7 @@ int Mr3ScriptStart(Mr3Script *s, CModuleMr3 *o, int i) {
             b->m_bike = nb;
             b->m_flags = (b->m_flags & ~0x3E) | 4;
             nb->m_entry = b;
-            MotoAiCopy((MotoAi *)nb, (MotoAi *)old, o);
+            ((MotoAi *)nb)->Copy((MotoAi *)old, o);
             p->m_left = p->m_length;
             r = 1;
           }
