@@ -1,3 +1,4 @@
+#include "langimg/render.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/anim.h"
@@ -10,7 +11,6 @@
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
 #include "langimg/plane.h"
-#include "langimg/render.h"
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/ui.h"

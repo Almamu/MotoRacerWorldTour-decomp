@@ -322,9 +322,9 @@ langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-# - the views' TrackCamUpdate (chunk_61, in chunk_60b's file) without
+# - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
-langimg.chunk_61_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
+langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
 # - the display and its frame (display, -G0): -fexceptions for DisplayInit's
 #   cleanup (its other functions come out the same), and no
 #   -fmove-all-movables (DisplayDrawAreas changes with it); the frame info
@@ -382,16 +382,16 @@ langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,g
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
 langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,gDrawRefs
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontColourG,gFontColourB,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
-langimg.chunk_56_SMALL := gRacePanel,D_800C89F8,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
-langimg.chunk_57_SMALL := gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,gHudContext,gHudContextScreen,gHudContextPlayer,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,D_800C8BAC,gHudContextEntry,gHudContextFrame
-langimg.chunk_58_SMALL := D_800C8BAC,gHudContext,gHudContextEntry,gHudContextScreen,gHudContextFrame,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
-langimg.chunk_60b_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
-langimg.chunk_61_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
-langimg.chunk_61b_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
-langimg.chunk_61c_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
-langimg.chunk_62_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
-langimg.chunk_65_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
-langimg.chunk_69_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
+langimg.racepanel_SMALL := gRacePanel,D_800C89F8,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
+langimg.dashboard_SMALL := gDashboardBar,gDashboardGear,gDashboardWarn,gDashboardShift,gHudContext,gHudContextScreen,gHudContextPlayer,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,D_800C8BAC,gHudContextEntry,gHudContextFrame
+langimg.screenlist_SMALL := D_800C8BAC,gHudContext,gHudContextEntry,gHudContextScreen,gHudContextFrame,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
+langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
+langimg.worldview_cam_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.worldview_end_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.scenelayer_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
+langimg.render_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
+langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
 langimg.chunk_70b_SMALL := gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
 langimg.chunk_72_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.chunk_72b_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
@@ -566,19 +566,19 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/draw.o \
 	$(BUILD)/langimg/src/langimg/draw_env.o \
 	$(BUILD)/langimg/src/langimg/font.o \
-	$(BUILD)/langimg/src/langimg/chunk_56.o \
-	$(BUILD)/langimg/src/langimg/chunk_57.o \
-	$(BUILD)/langimg/src/langimg/chunk_58.o \
-	$(BUILD)/langimg/src/langimg/chunk_60b.o \
+	$(BUILD)/langimg/src/langimg/racepanel.o \
+	$(BUILD)/langimg/src/langimg/dashboard.o \
+	$(BUILD)/langimg/src/langimg/screenlist.o \
+	$(BUILD)/langimg/src/langimg/worldview.o \
 	$(BUILD)/langimg/src/langimg/worldview_draw.o \
-	$(BUILD)/langimg/src/langimg/chunk_61.o \
-	$(BUILD)/langimg/src/langimg/chunk_61b.o \
-	$(BUILD)/langimg/src/langimg/chunk_61c.o \
-	$(BUILD)/langimg/src/langimg/chunk_62.o \
-	$(BUILD)/langimg/src/langimg/chunk_65.o \
-	$(BUILD)/langimg/src/langimg/chunk_67.o \
-	$(BUILD)/langimg/src/langimg/chunk_68b.o \
-	$(BUILD)/langimg/src/langimg/chunk_69.o \
+	$(BUILD)/langimg/src/langimg/worldview_cam.o \
+	$(BUILD)/langimg/src/langimg/worldview_end.o \
+	$(BUILD)/langimg/src/langimg/scenelayer.o \
+	$(BUILD)/langimg/src/langimg/anim.o \
+	$(BUILD)/langimg/src/langimg/render.o \
+	$(BUILD)/langimg/src/langimg/vecmath.o \
+	$(BUILD)/langimg/src/langimg/main.o \
+	$(BUILD)/langimg/src/langimg/menupages.o \
 	$(BUILD)/langimg/src/langimg/chunk_70b.o \
 	$(BUILD)/langimg/src/langimg/chunk_71b.o \
 	$(BUILD)/langimg/src/langimg/chunk_72.o \

@@ -1,3 +1,4 @@
+#include "langimg/racepanel.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/display.h"
@@ -10,7 +11,6 @@
 #include "langimg/motobase.h"
 #include "langimg/mr3.h"
 #include "langimg/racehud.h"
-#include "langimg/racepanel.h"
 #include "langimg/screen.h"
 #include "langimg/shadow.h"
 #include "langimg/strutil.h"

@@ -1,3 +1,4 @@
+#include "langimg/menupages.h"
 #include "common.h"
 #include "input.h"
 #include "langimg/camera.h"
@@ -9,7 +10,6 @@
 #include "langimg/loading.h"
 #include "langimg/memcard.h"
 #include "langimg/menu.h"
-#include "langimg/menupages.h"
 #include "langimg/module.h"
 #include "langimg/mr3.h"
 #include "langimg/music.h"

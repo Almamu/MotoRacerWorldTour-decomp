@@ -1,3 +1,4 @@
+#include "langimg/vecmath.h"
 #include "common.h"
 #include "gte.h"
 #include "langimg/camera.h"
@@ -7,7 +8,6 @@
 #include "langimg/script.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
-#include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
