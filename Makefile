@@ -405,8 +405,11 @@ CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.
 # DEBUGFLAGS: -g with make debug, which changes no byte of the executables.
+# -Wno-pmf-conversions: the vtables (VtEntry tables) name their entries as
+# `(int (*)(void *))&Class::Method`, GCC's conversion of a constant
+# pointer-to-member to the method's address, which it warns about by default.
 CC1FLAGS    := -O2 -quiet $(WARNFLAGS) $(DEBUGFLAGS)
-CXXFLAGS    := -fno-exceptions -fno-rtti
+CXXFLAGS    := -fno-exceptions -fno-rtti -Wno-pmf-conversions
 CPPFLAGS    := -nostdinc -D__GNUC__=2 -Dmips -D__mips__ -I include -I src $(patsubst %,-I %,$(wildcard lib/*/include))
 ifeq ($(NON_MATCHING),1)
 CPPFLAGS    += -DNON_MATCHING

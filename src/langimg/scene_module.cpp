@@ -217,60 +217,38 @@ int CModule::Draw() { return 1; }
    GameMenuOptionKey on, the game menu's functions are another file's: chunk_24.
  */
 
-// The entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void CModuleCreateVt() asm("Create__7CModule");
-void CModuleStartVt() asm("Start__7CModulei");
-void CModuleDrawVt() asm("Draw__7CModule");
-void CModuleFrameVt() asm("Frame__7CModule");
-void CModuleStopVt() asm("Stop__7CModule");
-void CModuleDestroyVt() asm("Destroy__7CModule");
-void CModuleEntry8Vt() asm("Entry8__7CModule");
-void CModuleEntry9Vt() asm("Entry9__7CModule");
-void CModuleEntry10Vt() asm("Entry10__7CModule");
-void CModuleEntry11Vt() asm("Entry11__7CModule");
-void CModuleEntry12Vt() asm("Entry12__7CModule");
-void CModuleEntry13Vt() asm("Entry13__7CModule");
-void CModuleEntry14Vt() asm("Entry14__7CModule");
-void CModuleEntry15Vt() asm("Entry15__7CModule");
-void CModuleEntry16Vt() asm("Entry16__7CModule");
-void CModuleEntry17Vt() asm("Entry17__7CModule");
-void CModuleDisplayOnVt() asm("DisplayOn__7CModule");
-void CModuleDisplayOffVt() asm("DisplayOff__7CModule");
-void CModuleAttachVt() asm("Attach__7CModule");
-void CModuleDetachVt() asm("Detach__7CModule");
-void CModuleSetActiveVt() asm("SetActive__7CModulei");
-void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
-void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+// The entries: the methods' addresses (GCC converts a constant
+// pointer-to-member to the function's address); the destructor by its symbol,
+// as C++ can't take a destructor's address
 void CModuleDeleteVt() asm("_._7CModule");
 // clang-format off
 #define VT23(fn) {0, 0, (int (*)(void *))fn}
 VtEntry gCModuleVtable[25] = {
     {0, 0, 0},
     VT23(CModuleDeleteVt),
-    VT23(CModuleCreateVt),
-    VT23(CModuleStartVt),
-    VT23(CModuleDrawVt),
-    VT23(CModuleFrameVt),
-    VT23(CModuleStopVt),
-    VT23(CModuleDestroyVt),
-    VT23(CModuleEntry8Vt),
-    VT23(CModuleEntry9Vt),
-    VT23(CModuleEntry10Vt),
-    VT23(CModuleEntry11Vt),
-    VT23(CModuleEntry12Vt),
-    VT23(CModuleEntry13Vt),
-    VT23(CModuleEntry14Vt),
-    VT23(CModuleEntry15Vt),
-    VT23(CModuleEntry16Vt),
-    VT23(CModuleEntry17Vt),
-    VT23(CModuleDisplayOnVt),
-    VT23(CModuleDisplayOffVt),
-    VT23(CModuleAttachVt),
-    VT23(CModuleDetachVt),
-    VT23(CModuleSetActiveVt),
-    VT23(CModuleSetVisibleVt),
-    VT23(CModuleTakeInputVt),
+    VT23(&CModule::Create),
+    VT23(&CModule::Start),
+    VT23(&CModule::Draw),
+    VT23(&CModule::Frame),
+    VT23(&CModule::Stop),
+    VT23(&CModule::Destroy),
+    VT23(&CModule::Entry8),
+    VT23(&CModule::Entry9),
+    VT23(&CModule::Entry10),
+    VT23(&CModule::Entry11),
+    VT23(&CModule::Entry12),
+    VT23(&CModule::Entry13),
+    VT23(&CModule::Entry14),
+    VT23(&CModule::Entry15),
+    VT23(&CModule::Entry16),
+    VT23(&CModule::Entry17),
+    VT23(&CModule::DisplayOn),
+    VT23(&CModule::DisplayOff),
+    VT23(&CModule::Attach),
+    VT23(&CModule::Detach),
+    VT23(&CModule::SetActive),
+    VT23(&CModule::SetVisible),
+    VT23(&CModule::TakeInput),
 };
 #undef VT23
 // clang-format on

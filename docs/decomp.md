@@ -390,10 +390,12 @@ byte. So a class's functions are written as its methods whatever its name
   are the class's (`MotoBase`'s destructor and `Bounce`), so the calls
   through it are C++ (`delete b->m_bike`, `m->Bounce(n, 0x666)`). The
   vtables stay `VtEntry` tables (below): the class's header has `#pragma
-  interface`, and the table names its entries by their symbols
-  (`void MotoBaseBounceVt(MotoBase *o, Vector3 n, int k)
-  asm("Bounce__8MotoBaseG7Vector3i")`), a method's address not being a
-  function's.
+  interface`, and the table names its entries by the methods' addresses,
+  `(int (*)(void *))&CModule::Create`: GCC converts a constant
+  pointer-to-member to the function's address (the build passes
+  `-Wno-pmf-conversions`, its warning for that). A destructor's address
+  can't be taken, so a destructor entry names it by its symbol (`void
+  CModuleDeleteVt() asm("_._7CModule")`).
 
 What stays free functions, each with its reason in its header (#1471):
 the math library on `Vector3`, `Quaternion` and the SDK's `MATRIX` and

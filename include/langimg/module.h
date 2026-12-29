@@ -14,8 +14,8 @@
 // Their functions are methods, their constructors and destructors real
 // (#1471), but not their virtual functions: the vtable is a member (m_vtable,
 // at 0x68 after CModule's fields, where GCC 2 puts it), each constructor and
-// destructor stores it, and the vtables are VtEntry tables naming the methods
-// by their symbols (docs/decomp.md, "Vtables").
+// destructor stores it, and the vtables are VtEntry tables of the methods'
+// addresses (docs/decomp.md, "Virtual functions").
 //
 // A module is on display m_display (gDisplayTable's index, display.h), or
 // none (-1). Each frame (chunk_26) a module that's m_active gets its
