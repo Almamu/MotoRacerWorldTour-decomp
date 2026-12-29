@@ -294,7 +294,7 @@ extern "C" {}
 // original (the regprio dumps; no order of the C changes it). Two asm
 // statements give the view a fourth use, as the original's priorities need.
 #define SET_LIGHT_V2(m)                                                        \
-  do {                                                                         \
+  ({                                                                           \
     __asm__ volatile(                                                          \
         "lw $2, 0(%0)\n\tlw $3, 4(%0)\n\tctc2 $2, $8\n\tctc2 $3, $9"           \
         :                                                                      \
@@ -305,7 +305,7 @@ extern "C" {}
                      :                                                         \
                      : "r"(m)                                                  \
                      : "$2", "$3");                                            \
-  } while (0)
+  })
 
 // Compiled C, not hand-written: one spill register ($s6) is GCC 2.x reload's,
 // and the store to gPacketNext after the restores is sched2's. The light matrix

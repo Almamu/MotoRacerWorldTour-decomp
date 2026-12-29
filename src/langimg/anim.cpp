@@ -812,20 +812,6 @@ void Anim::SetModel(AnimModel *m) {
   m_draw = gAnimDrawByKind[m_model->m_kind];
 }
 
-// A value split in 15-bit halves, its sign on both (a macro: x and hi changed
-// in place; an inline taking them by reference changes the code)
-#define SPLIT_HALVES(x, hi)                                                    \
-  ({                                                                           \
-    if (x < 0) {                                                               \
-      x = -x;                                                                  \
-      hi = -(x >> 15);                                                         \
-      x = -(x & 0x7FFF);                                                       \
-    } else {                                                                   \
-      hi = x >> 15;                                                            \
-      x &= 0x7FFF;                                                             \
-    }                                                                          \
-  })
-
 // The rotation: the light matrix times m, column by column (each variable
 // reused as the original's registers are)
 static inline void LightRotation(int *m) {

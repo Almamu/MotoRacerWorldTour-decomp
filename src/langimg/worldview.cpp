@@ -776,20 +776,6 @@ void WorldView::BuildPending() {
   }
 }
 
-// A value split in 15-bit halves, its sign on both. A macro: as an inline
-// function taking x and hi by reference, RotateSplit's code changes.
-#define SPLIT_HALVES(x, hi)                                                    \
-  do {                                                                         \
-    if (x < 0) {                                                               \
-      x = -x;                                                                  \
-      hi = -(x >> 15);                                                         \
-      x = -(x & 0x7FFF);                                                       \
-    } else {                                                                   \
-      hi = x >> 15;                                                            \
-      x &= 0x7FFF;                                                             \
-    }                                                                          \
-  } while (0)
-
 // v rotated by the GTE's rotation into d, in two halves of 15 bits (the high
 // one unscaled and shifted back by 3) for the precision
 static inline void RotateSplit(Vector3 *v, Vector3 *d) {
