@@ -75,7 +75,6 @@ extern int D_800CB3D0;
 
 void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
-int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c);
 }
 
 static inline void VecCopyL38(Vector3 *d, Vector3 *s) {

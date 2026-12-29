@@ -155,7 +155,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
       BikeControlsInit((BikeControls *)q);
       q += 0x330;
     } while (--i != -1);
-    o->m_controls = v;
+    o->m_controls = (BikeControls *)v;
   }
   o->m_script = 0;
   o->m_map = 0;

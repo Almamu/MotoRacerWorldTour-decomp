@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/camera.h"
+#include "langimg/faceanim.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/mesh.h"
@@ -157,6 +158,15 @@ struct Mr3Static {
 Mr3Static *func_8008784C(Mr3Static *s);
 void func_8008788C(Mr3Static *s, int f);
 
+// The level's bike models (CModuleMr3::m_lods, one of its SDF roots): what
+// BikeDraw (chunk_38) draws by detail and selection, and the poses
+// RaceEntryAnimate reads (from 4)
+struct Mr3BikeModels {
+  u8 m_00[0x290];
+  struct AnimModel *m_models[1][2]; // by detail, then selection
+  FaceAnim m_faces[2][2];           // 0x298: the faces' animations
+};
+
 struct CobjetMotoHumain;
 struct CModuleMr3;
 struct Mr3ScriptStep {
@@ -260,7 +270,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_DC[2];
   u8 m_kindSeen[0xC]; // a flag per object kind, cleared each frame (chunk_03)
   u8 m_F0[0x200];     // cleared when made, never read
-  void *m_controls;   // the two players' controls (BikeControls, 0x330 each)
+  struct BikeControls *m_controls; // the two players' controls
   int m_restart;    // the race to be reset (the game menu's restart, chunk_24):
                     // Mr3EndCrashes does it
   int m_startCount; // how many times the race was started (chunk_36c)
@@ -309,7 +319,7 @@ struct CModuleMr3 : CModuleKeep {
   SVECTOR m_picFrom, m_picTo, m_picLinesFrom, m_picLinesTo;
   short m_picFont1, m_picFont2; // the two fonts' indices (chunk_37)
   int m_animList;               // the race's animations (AnimList)
-  void *m_lods;                 // chunk_38's models by detail (Lod40)
+  Mr3BikeModels *m_lods;        // the bikes' models by detail (an SDF root)
   struct Cockpit *m_cockpit;    // 0x3E8: the player's (cockpit.h; given to its
                                 // entry, chunk_31)
   Track *m_track;               // the track (TrackReset)
@@ -333,13 +343,13 @@ struct CModuleMr3 : CModuleKeep {
   // The HUD screens' cameras (by player, then screen 2's), placed at a matrix
   // and a position (chunk_37b's Mr3Start)
   Camera *m_hudCameras[3];
-  int m_focal;         // the views' screens' focal length (the race's settings)
-  int m_454;           // and their m_F4
-  int m_trackCams;     // the track's cameras (trackcam.h's TrackCamSet)
-  void *m_trackCam;    // the track camera in use (trackcam.h's TrackCam,
-                       // chunk_30's Path30)
-  int *m_460;          // chunk_34 reads its first
-  void *m_chars;       // the players' characters (Cobjet *s, chunk_38)
+  int m_focal;      // the views' screens' focal length (the race's settings)
+  int m_454;        // and their m_F4
+  int m_trackCams;  // the track's cameras (trackcam.h's TrackCamSet)
+  void *m_trackCam; // the track camera in use (trackcam.h's TrackCam,
+                    // chunk_30's Path30)
+  int *m_460;       // chunk_34 reads its first
+  struct Cobjet **m_chars; // the players' characters (chunk_38)
   int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
                        // chunk_29 clears them
   s8 m_playerEntry[2]; // the players' entries (chunk_17)
@@ -519,6 +529,8 @@ void Mr3ResetBike(CModuleMr3 *o, int k);
 int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind,
                  int k); // by kind: 1 a player's
 int Mr3PlaceBike(CModuleMr3 *o, int k);
+// The race's results put back from a demo's header: 0 without one
+int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c);
 int Mr3ReplayRecord(
     CModuleMr3 *o); // the player's controls recorded for the frame
 int Mr3ReplayPlay(CModuleMr3 *o); // and played back: the frame's event, or -1
