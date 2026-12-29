@@ -62,6 +62,29 @@ struct UiList {
         : "r"(ot), "r"(p));                                                    \
   })
 
+// ADD_PRIM with a third, unused scratch output (no instruction): the
+// original's links of the outline and the box have their two temporaries one
+// register up from the lowest free ones (its $a2/$a0 and $a1/$a0 for our
+// $a0/$v1), as if one more value were live across the asm; the unused output
+// takes that register (StartLightsDraw, group D52, 22 to 10 aligned with the
+// side's link too, which no longer needs it once the colour table has its size)
+#define ADD_PRIM_X(ot, p)                                                      \
+  do {                                                                         \
+    u_long _l, _p, _x;                                                         \
+    __asm__ volatile(                                                          \
+        "lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)"     \
+        : "=&r"(_l), "=&r"(_p), "=&r"(_x)                                      \
+        : "r"(ot), "r"(p));                                                    \
+  } while (0)
+#define ADD_PRIM_X_E(ot, p)                                                    \
+  ({                                                                           \
+    u_long _l, _p, _x;                                                         \
+    __asm__ volatile(                                                          \
+        "lwl %0, 2(%3)\n\tsll %1, %4, 8\n\tswl %0, 2(%4)\n\tswl %1, 2(%3)"     \
+        : "=&r"(_l), "=&r"(_p), "=&r"(_x)                                      \
+        : "r"(ot), "r"(p));                                                    \
+  })
+
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 // The ordering table entry z, or the last one
 #define OT_Z(z) ((z) < gOtBuffer->m_len ? (z) : gOtBuffer->m_len - 1)

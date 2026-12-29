@@ -50,6 +50,32 @@
   GTE_CTC2(0, 5);                                                              \
   GTE_CTC2(0, 6);                                                              \
   GTE_CTC2(0, 7)
+// The light matrix set from five words, read through "m" operands as
+// GTE_SET_ROT_MEM below: the pointer then is a pseudo of its own, the
+// original's $v0, not b's dying $s1 (MapMarkersSort, group D36b)
+#define GTE_SET_LIGHT_MEM(m)                                                   \
+  __asm__ volatile("lw $3, %0\n\tlw $4, %1\n\t"                                \
+                   "ctc2 $3, $8\n\tctc2 $4, $9\n\t"                            \
+                   "lw $3, %2\n\tlw $4, %3\n\tctc2 $3, $10\n\t"                \
+                   "lw $3, %4\n\tctc2 $4, $11\n\tctc2 $3, $12"                 \
+                   :                                                           \
+                   : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]),               \
+                     "m"(((int *)(m))[2]), "m"(((int *)(m))[3]),               \
+                     "m"(((int *)(m))[4])                                      \
+                   : "$3", "$4")
+// The rotation set from a matrix's five words, read through "m" operands: each
+// is a reference to the matrix's pointer, which the original's priorities need
+// (group D36)
+#define GTE_SET_ROT_MEM(m)                                                     \
+  __asm__ volatile("lw $2, %0\n\tlw $3, %1\n\t"                                \
+                   "ctc2 $2, $0\n\tctc2 $3, $1\n\t"                            \
+                   "lw $2, %2\n\tlw $3, %3\n\tctc2 $2, $2\n\t"                 \
+                   "lw $2, %4\n\tctc2 $3, $3\n\tctc2 $2, $4"                   \
+                   :                                                           \
+                   : "m"(((int *)(m))[0]), "m"(((int *)(m))[1]),               \
+                     "m"(((int *)(m))[2]), "m"(((int *)(m))[3]),               \
+                     "m"(((int *)(m))[4])                                      \
+                   : "$2", "$3")
 // The same through $a2 and $a3 (chunk_03's CobjetScreenPosition)
 #define GTE_SET_ROT_A23(m)                                                     \
   __asm__ volatile("lw $6, 0(%0)\n\tlw $7, 4(%0)\n\t"                          \
