@@ -211,7 +211,9 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 // word copied into a $v0 register variable read after the asm (KEEP_LIVE). The
 // word's pseudo dies in the copy, so local alloc gives it $v0 and the copy is
 // deleted; pinning the word itself to $v0 changes sched1's order and the
-// constants' registers.
+// constants' registers. The `do`s (and the kerning's add in one) are a
+// workaround, not the original's shape: docs/decomp.md, "Loop-note
+// workarounds".
 int Font::DrawKerned(char *t, int x, int y) {
   Font *f = this;
   u8 *s;
@@ -272,12 +274,10 @@ int Font::DrawKerned(char *t, int x, int y) {
       cy = y - d;
     }
   }
-  do {
-    p = (u32 *)gPacketNext;
-  } while (0);
   x0 = cx;
-  lh = f->m_height + (s8)f->m_lineGap;
   y0 = cy;
+  lh = f->m_height + (s8)f->m_lineGap;
+  p = (u32 *)gPacketNext;
   ot = gOt;
   if (sp != -1) {
     spc = sp;
@@ -434,17 +434,17 @@ int Font::DrawKerned(char *t, int x, int y) {
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 // The loop is a goto one (as a C loop, loop.c hoists the packets' constants),
-// so the do { } while (0)s stand in for its loop depth: global alloc weighs
-// each reference by the depth of the block it is in, and the original's
+// so the do { } while (0)s stand in for its loop depth (a workaround, not the
+// original's shape: docs/decomp.md, "Loop-note workarounds"): global alloc
+// weighs each reference by the depth of the block it is in, and the original's
 // registers for the loop's values ($t5-$t9 and $s0 by priority: first, sp, ys,
 // space, pal, x0) are that order with the glyph's body, the space's add, code
 // 1's colour, code 2's body and the test each one level down. The glyph's table
 // offset scaled in a `do` of its own gives first the one more reference it
 // needs to pass sp (without raising gl, which then took $t9 from x0), and
 // through a byte pointer the table's base goes first in the addu. The icon's
-// closing packet: m_06's load in a `do` and the tag's store in another put the
-// load after the constant's lui/ori and the tag in $v0 (both are scheduling
-// barriers); the last packet's two halves in locals put the mode in $a0. The
+// closing packet sets its mode word before its tag; the last packet's two
+// halves in locals put the mode in $a0. The
 // string copied to a local past the font's test (the parameter stays in $a1);
 // the icon's corner bytes read into locals first; the spacing as two loads,
 // then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
@@ -546,8 +546,6 @@ void Font::Draw(char *text, int x, int y, short *r) {
           int l0 = m->m_u0;
           int b0 = m->m_v2;
           int t0 = m->m_v0;
-          u32 t_;
-          u32 u_;
 
           p[1] = 0x64808080;
           p[3] = *(u16 *)m | m->m_clut << 16;
@@ -558,14 +556,8 @@ void Font::Draw(char *text, int x, int y, short *r) {
           ADD_PRIM(ot, p);
           p += 5;
           x += w + 1;
-          t_ = 0xE1000200;
-          do {
-            u_ = m->m_tpage;
-          } while (0);
-          do {
-            p[0] = 0x01000000;
-          } while (0);
-          p[1] = (u_ & 0x19F) | t_;
+          p[1] = (m->m_tpage & 0x19F) | 0xE1000200;
+          p[0] = 0x01000000;
           ADD_PRIM(ot, p);
           p += 2;
         }
@@ -638,7 +630,9 @@ loop:
   if (c >= first && c <= last) {
     w += sp;
     /* the glyph's offset scaled apart (gl[k] adds the index first), and the add
-     * in a do { } while (0): first and the spacing then take $a3 and $t0 */
+     * in a do { } while (0), a workaround for the goto loop's missing depth
+     * (docs/decomp.md, "Loop-note workarounds"): first and the spacing then
+     * take $a3 and $t0 */
     do {
       int o = (c - first) * 4;
 
@@ -971,20 +965,7 @@ void FontSetColour(void) {
   if (f & 8) {
     c &= (f & 4) ? 0x2FFFFFF : 0xFFFFFF;
   } else if (f & 4) {
-    // The second byte in a local of this block and the constant in k, set two
-    // loops deep (a workaround: see docs/matching_techniques.md, "Local alloc's
-    // sort of three"): with f global and k plain, the block has three
-    // quantities and local alloc's hand sort can't put k between f << 8 and f
-    // << 16; g makes it four (qsort), and the loop depth weighs k's set three
-    // times, so k ranks second and takes $v1.
-    u8 g = gFontGrey;
-    int k;
-    do {
-      do {
-        k = 0x66000000;
-      } while (0);
-    } while (0);
-    c = (g << 16) | ((g << 8) | k) | g;
+    c = 0x66000000 | (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;
   } else {
     f &= 3;
     switch (f) {

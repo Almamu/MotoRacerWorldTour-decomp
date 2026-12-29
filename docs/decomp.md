@@ -1344,6 +1344,18 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | CobjetMotoHumain::DriveStep, Cobjet (cobjet.cpp:955), RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without |
 | TrickMsg::Place | the box read through a volatile pointer: lw, not lhu | — |
 
+**font.cpp** (15 before, 10 stay). Converted: FontSetColour's two (the
+colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on
+gFontGrey), DrawKerned's packet pointer (read after the line's height:
+`x0 = cx; y0 = cy; lh = ...; p = gPacketNext;`), Font::Draw's icon end
+packet's two (its mode word set before its tag, no temporaries).
+
+| function | what it steers | tried |
+|---|---|---|
+| Font::Draw (6: the glyph's body and its offset, the space's add, code 1's colour, the icon's body, the next character's read) | Draw's loop is a goto one: as `while`/`for`/`do` (each form, with and without `-fmove-all-movables`, `-fno-rerun-loop-opt`, `-fno-strength-reduce`) loop.c hoists the packets' constants and the function grows 225 to 233-249 insns. The `do`s give the loop's values the depth weights of the original's register order ($t5-$t9, $s0); each out alone: 6 to 191 off (the icon's: cross-jumping merges its tail) | statement order, the spacing's selection written plainly (21-181 off), sweep.py |
+| Font::TextWidth (the glyph's add) | the same goto loop: first's one more weighted reference, so it takes $a3 over the spacing (out: 9 off, the two swapped) | real loops (45-47 off), `gl[k]`, a glyph pointer, byte offsets, every declaration order, the spacing's selection as `?:`, sweep.py swap/split/ret, permuter 25 min on a C rewrite (nothing but noise) |
+| Font::DrawKerned (3: the line width's add, its test against maxw, the kerning's add) | global alloc's order: lw over &p[2]'s giv, so it takes $fp and the giv is spilled (out: 275 / 313 off); the kerning's add raises the glyph index (out: 46 off, $s1/$s2/$s5/$s7 rotated) | the kerning as an inline method (int, u8 or s8, 328 off), without the table temporary, the index in a temporary, the table pointer at the `if`'s or the block's head, the glyph pointer first (46-338 off) |
+
 ### Macros that stay (no asm)
 
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
