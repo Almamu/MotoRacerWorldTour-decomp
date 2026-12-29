@@ -2281,17 +2281,6 @@ static inline int EntryKind(RaceEntry *b) {
   return k;
 }
 
-static inline RaceEntry *EntryOrNull(Race *r, int i) {
-  RaceEntry *e;
-
-  if (i < 0) {
-    e = 0;
-  } else {
-    e = &r->m_entries[i];
-  }
-  return e;
-}
-
 static inline int SurfaceColour(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
@@ -2346,20 +2335,15 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
   if (kind == 3) {
     Race *r;
 
-    // A workaround (docs/decomp.md, "Loop-note workarounds"): the loop notes
-    // keep on's 0 above the entry's load, where the original has it (2 off
-    // without)
-    do {
-      r = m_race;
-    } while (0);
+    r = m_race;
     on = 0;
-    if (b == EntryOrNull(r, r->m_kind3Entries[0])) {
+    if (b == RaceGetEntry(r, r->m_kind3Entries[0])) {
       if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & 0x100) ||
             (r->m_mode == 2 &&
-             EntryOrNull(r, r->m_humanEntries[0])->m_lap >= 0)) {
+             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }

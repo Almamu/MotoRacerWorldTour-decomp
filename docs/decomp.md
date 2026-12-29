@@ -1287,6 +1287,10 @@ These became plain C:
   `break` when found. A `for` or `while` gives GCC's other loop layout.
 - `TrackRecordsDraw`: the record through a pointer, `Record *e =
   &b->m_a.m_best[i]`, instead of the name read in a do-while (0).
+- `CModuleMr3::BikeDraw`: the ghost's entry through race.h's `RaceGetEntry`
+  (`e = 0; if (i >= 0) e = ...`), not a local if/else copy of it; with that,
+  `on = 0` goes into the race pointer's load delay as in the original, and
+  `r = m_race` needs no do-while (0) (#1617).
 - `CModuleMr3::RaceEntryControls`: the original loads the race's kind and
   never uses it. That was a volatile read. It is two arms on the kind that
   compile alike: cross-jumping merges them after flow and leaves the load.
@@ -1298,7 +1302,7 @@ These stay (instructions off without the workaround; what was tried):
 | MenuMotosOpen | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min |
 | MenuConfigurationShow | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min |
 | CModuleMenu::Frame | the demo index's shift in two nested do-whiles (14 off) | `gDemoTracks[r]`, by `gGameDemoIndex`, the other order (5-8 off) |
-| CModuleMr3::BikeDraw | `r = m_race` (2 off) and the clut's value in two nested do-whiles (4 off) | the declaration's initializer, `on = 0` first; the texture set directly, through `EnvMap *spr`'s fields, an inline setter, temporaries for the colour and the texture; a local with a destructor under `-fexceptions` (its EH notes): 111 off |
+| CModuleMr3::BikeDraw | the clut's value in two nested do-whiles (4 off) | the texture set directly, through `EnvMap *spr`'s fields, an inline setter, temporaries for the colour and the texture; a local with a destructor under `-fexceptions` (its EH notes): 111 off |
 | CModuleMr3::CameraChooseMode | the last test in a do-while (10 off) | as an `else if`, reversed, `return 0`, `rc` for `m_race`, r set late |
 | CModuleMr3::InitShadows | the position copied and the shadows set up in a do-while: GCC otherwise hoists `&v` out of the loop (128 off) | v declared in the body or a block, a pointer to it, the flag first |
 | CModuleMr3::Start | the record's choice (28 off) and the ghost bike's add (84 off) | `m_race` for `run`, `run` reloaded in the arm or after it; an inline add for both bikes or the ghost alone, a temporary |
