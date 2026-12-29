@@ -44,7 +44,7 @@ struct SceneSoundVoiceDef {
   short m_volume;    // the volume
   u16 m_38;          // copied to the voice's m_26, which nothing reads
   short m_nearLimit; // flag 0x800: it starts once the player's bike is nearer
-  short m_3C;        // passed to the engine with m_maxDist (SfxParams' m_14)
+  short m_3C;        // passed to the engine with m_maxDist (SndParams' m_14)
   short m_maxDist;   // flags 6: off past it (<< 12) from the camera
 };
 
@@ -65,7 +65,7 @@ struct SceneSoundVoice {
   int m_start;             // when it started
   int m_delay;             // its definition's, spread
   int m_hold;              // the same
-  short m_pitch;           // the same (SfxParams' m_pitch)
+  short m_pitch;           // the same (SndParams' m_pitch)
   short m_curPitch; // moved by the envelope (flags 0x40, 0x200, 0x1000), but
                     // never passed on
   u16 m_volume;     // this frame's
@@ -99,7 +99,7 @@ struct SceneSoundDef {
 }
 #endif
 
-struct SfxWorld;
+struct SndWorld;
 
 // A sound playing (0xC bytes): what for, and its voices
 struct SceneSoundList {
@@ -131,10 +131,10 @@ struct SceneSoundSet {
 
 // A group of the engine's sounds by name, and their handles (0x40 bytes)
 struct SceneSoundGroup {
-  int m_00;         // no use as a field (only its place in the struct)
-  int *m_names;     // the names
-  short *m_handles; // their handles
-  s8 m_count;       // the count
+  int m_00;             // no use as a field (only its place in the struct)
+  const char **m_names; // the names
+  short *m_handles;     // their handles
+  s8 m_count;           // the count
   u8 m_0D[0x33];
 };
 
@@ -145,7 +145,7 @@ struct SceneSoundData {
   short m_groupCount; // the groups' count
   short m_defCount;   // the sounds' count
 
-  void Resolve(SfxWorld *a); // the groups' names to handles
+  void Resolve(SndWorld *a); // the groups' names to handles
   // The sounds started on their own (flag 1) started in set b
   void StartUnowned(SceneSoundSet *b);
 };
@@ -157,7 +157,7 @@ struct SceneSounds {
   int m_984;     // no use as a field (only its place in the struct)
   short *m_byId; // by the engine's sound id, the sound, or -1
 
-  void Resolve(SfxWorld *a);
+  void Resolve(SndWorld *a);
   void Setup(); // both sets'
   void Stop();
   void FreeIn(Cobjet *a, int i); // set i's sounds of a

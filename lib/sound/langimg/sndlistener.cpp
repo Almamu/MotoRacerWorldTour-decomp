@@ -1,24 +1,23 @@
 #include "common.h"
 #include "sound.h"
 
-/* Empty in the shipped game: SndWorldInit calls it first, and each
- * listener's SndListenerInit after. */
-void SndWorldPreInit(SndWorld *w) {}
+/* Empty in the shipped game: SndWorld::Init calls it first, and each
+ * listener's SndListener::Init after. */
+void SndWorld::PreInit() {}
 
-void SndListenerInit(SndListener *l) {}
+void SndListener::Init() {}
 
 /* Places the listener; its angle is the facing direction's (c) on the
  * ground. */
-void SndListenerPlace(SndListener *l, SndVector *a, SndVector *b, SndVector *c,
-                      SndVector *d) {
+void SndListener::Place(Vector3 *a, Vector3 *b, Vector3 *c, Vector3 *d) {
   int x;
   int z;
   int len;
 
-  CopyVector(&l->unk8, a);
-  CopyVector(&l->unk14, b);
-  CopyVector(&l->unk20, c);
-  CopyVector(&l->unk2C, d);
+  pos.Set(*a);
+  dir.Set(*b);
+  unk20.Set(*c);
+  unk2C.Set(*d);
   x = c->vx;
   z = c->vz;
   len = MathSqrt(x * x + z * z);
@@ -27,39 +26,39 @@ void SndListenerPlace(SndListener *l, SndVector *a, SndVector *b, SndVector *c,
   }
   /* x is divided first, back into x */
   x = (x << 12) / len;
-  l->angle = ratan2((z << 12) / len, x) - 0x400;
+  angle = ratan2((z << 12) / len, x) - 0x400;
 }
 
-void SndListenerFrame(SndListener *l) {}
+void SndListener::Frame() {}
 
 /* An emitter's volume by where the listener faces and where the emitter
  * points: 0x1000 straight on. It has no return statement: callers read
- * the volume it leaves in $v0 (SndEmitterFrame). Returning it gives the
+ * the volume it leaves in $v0 (SndEmitter::Frame). Returning it gives the
  * computation other registers, so this file is built with -Wno-return-type
  * (Makefile). */
-int SndEmitterFacingVolume(SndEmitter *e, SndVector *pos, SndVector *dir) {
-  SndVector v = e->listener->unk8 - *pos;
-  SndVector *facing = &e->listener->unk14;
+int SndEmitter::FacingVolume(Vector3 *pos, Vector3 *dir) {
+  Vector3 v = listener->pos - *pos;
+  Vector3 *facing = &listener->dir;
   int a, b;
 
   v.Normalize();
   a = dir->Dot(v);
   b = facing->Dot(v);
-  e->volume = ((a / 360 + 0x1000) * (0x1000 - b / 360)) / 0x1000;
+  volume = ((a / 360 + 0x1000) * (0x1000 - b / 360)) / 0x1000;
 }
 
 /* Where an emitter is and which way its sound goes; a moving one's
  * direction is its velocity over dt. */
-void SndEmitterPlace(SndEmitter *e, SndVector *pos, SndVector *dir, int dt) {
-  if (e->flags & 0x400) {
-    CopyVector(pos, e->unk3C);
-    CopyVector(dir, e->unk40);
-  } else if (e->flags & 0x200) {
-    CopyVector(pos, e->unk3C);
-    SndVector t = (*pos - e->unk44) * (dt >> 6) >> 6;
-    CopyVector(dir, &t);
+void SndEmitter::Place(Vector3 *pos, Vector3 *dir, int dt) {
+  if (flags & 0x400) {
+    pos->Set(*unk3C);
+    dir->Set(*unk40);
+  } else if (flags & 0x200) {
+    pos->Set(*unk3C);
+    Vector3 t = (*pos - unk44) * (dt >> 6) >> 6;
+    dir->Set(t);
   } else {
-    CopyVector(pos, &e->unk50);
-    CopyVector(dir, &e->unk5C);
+    pos->Set(unk50);
+    dir->Set(unk5C);
   }
 }

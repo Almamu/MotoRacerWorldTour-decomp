@@ -612,9 +612,9 @@ s8 SndNoteStartVoice(SlotVoice *sv, SndNote *note, int pitch, int left,
 /* Where a sound at b is heard from a listener at a facing angle: out[1]
  * the distance, out[0] the angle to it on the ground (0 when it's nearly
  * overhead). */
-void SndPlaceFrom(SndVector *a, SndVector *b, int angle, int *out) {
-  SndVector d;
-  SndVector *p = &d; /* the original keeps &d in a register */
+void SndPlaceFrom(Vector3 *a, Vector3 *b, int angle, int *out) {
+  Vector3 d;
+  Vector3 *p = &d; /* the original keeps &d in a register */
   int dx, dz;
   int len;
 
@@ -718,7 +718,7 @@ int SndNotePlay3D(SndNote *note, int vol, int pitch, int *place,
 
 /* Plays a sound's notes, placed at `at` as heard from `from`; returns
  * whether any voice started. */
-int SndPlay3D(u32 handle, int vol, int pitch, SndVector *from, SndVector *at,
+int SndPlay3D(u32 handle, int vol, int pitch, Vector3 *from, Vector3 *at,
               int angle, int unkA, int flag) {
   int n = 0;
   SoundSlot *slot = SndSlotOf(handle);
@@ -862,7 +862,7 @@ void SndSetFixedVoice(u32 handle) {
 }
 
 /* Whether a sound's slot still has voices; an emitter keeps its flag 2
- * while it does (SndEmitterFrame). */
+ * while it does (SndEmitter::Frame). */
 int SndIsPlaying(u32 handle) {
   int r = 0;
   SoundSlot *p = SndSlotOf(handle);
