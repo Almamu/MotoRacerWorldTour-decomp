@@ -160,10 +160,10 @@ extern "C" {
 extern short gBikeSoundBSurfaceSounds[16];
 }
 
-// A random number below n. The do { } while (0) keeps n's constant set before
-// the call (in a saved register, as the original's): plain, local alloc's
-// update_equiv_regs moves a constant set once and used once to its use, after
-// the call.
+// A random number below n. A workaround: the do { } while (0) (docs/decomp.md,
+// "Steering that stays") keeps n's constant set before the call (in a saved
+// register, as the original's): plain, local alloc's update_equiv_regs moves a
+// constant set once and used once to its use, after the call.
 static inline int RandomBelow(int n) {
   int r;
 
@@ -519,8 +519,9 @@ void BikeSoundA::Update(RaceEntry *b) {
       SampleList *l;
       s8 *ix;
 
-      // in a do { } while (0): smp then outranks the sound table's address for
-      // $s1
+      // A workaround: in a do { } while (0), smp then outranks the sound
+      // table's address for $s1
+      // (docs/decomp.md, "Steering that stays")
       do {
         smp = -1;
       } while (0);

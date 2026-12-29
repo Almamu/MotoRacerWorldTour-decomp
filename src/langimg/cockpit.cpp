@@ -292,9 +292,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     grey:
       c = 0x808080;
     }
-    do {
-      m_model.m_color = c;
-    } while (0);
+    m_model.m_color = c;
     // A workaround: the table's store in a do { } while (0), a barrier that
     // keeps the sprite's address (below) after the model's load, as the
     // original (group D76)

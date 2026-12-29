@@ -1291,6 +1291,50 @@ the update loops' count joins the search loops' (96 instructions off); as
 `i < m_n` (a for or a while loop) 4 ($a1 for $v1); the search loops as
 while or for loops with a break, 112.
 
+### Steering that stays
+
+Statements that exist only to steer GCC (a `do { } while (0)` around code
+for its loop notes, as above; a volatile access; an unused local for the
+frame's size; a dead store) are workarounds like the asm ones. Each was
+taken out alone and the real source shape looked for (#1561).
+
+The bikes, objects and sound files' (motobase, motoai, bike, rider,
+crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
+
+- **Gone, the same bytes without them:** CobjetMotoHumain::Drift, one of
+  Cockpit::Draw's two, CrashBody::Contact, StartLights::Draw, MotoAi::Lean,
+  Ground and Wheels.
+- **Gone, the real shape found:**
+  - CobjetList::FreeSlot: a `for (;;)` loop (test, `continue` while none is
+    found, `break`), not a goto loop with an empty loop and the -1 in a
+    local; loop.c hoists the -1, the loop isn't rotated.
+  - CobjetMotoHumain::Springs: the force added in each arm, not a product
+    set in both and added after (GCC's cross-jumping merges the two tails).
+  - RiderState::AnimHold: the current pose set in each arm, the same way.
+  - PictureShow (movie.cpp): its column loop a `while`, stepping i through
+    j; as a `for` or with `i++` the loop pass hoists and strength-reduces
+    what the original doesn't.
+  - CobjetList::ResolveTextures: the constant 2 isn't in a local.
+- **Staying:**
+
+| function | what it steers | tried |
+|---|---|---|
+| Motor::SetUpshifts | `at = prev` and the clamp in a do-while: prev `$s7`, top `$fp` | the clamp as if/else, as `?:`, on prev; prev declared first; the guard folded into the for; the first loop through p; the permuter (plain-C base, 25 min) |
+| CobjetMotoHumain::SuspensionTravel | `sign = 0` kept after a's copy (with its `OPAQUE`) | goes with the `OPAQUE` |
+| RandomBelow (bikesound.cpp, BikeSoundB::Update) | the divisor's constant set before `rand()`, in a saved register (local alloc's update_equiv_regs moves a constant used once to its use) | `return rand() % n`, a `short n`, the result in a local, the sums folded into the calls |
+| BikeSoundA::Update | `smp = -1` outranks the table's address for `$s1` | `smp = -1` in an else, at its declaration, before the test |
+| CobjetList::ResolveTextures | a do-while around the body (its `continue`s the for's): its loop weight | an inline function per object (`return` for `continue`), the constants outside the loop or as literals, the do-while alone |
+| Cockpit::Draw | the table's store after the colour's | the stores swapped, the colour in each arm, the animation pointer's block around them |
+| CrashBody::Move | pn's weight in the else (with a pinned -1) | goes with the pin |
+| RaceGap::Draw, HudFeed::Draw | the packet pointer's step: the pointer `$v0` | `gPacketNext = q + 2` / `+= 8`, the step folded into the store, a pointer of its own, p reused; RaceGap's dead `v = 0` too (4 lines without) |
+| MapMarkersSort | the store before the pinned comparison | goes with the pin |
+| MotoBase::AvoidBikes | four levels weigh t's set: t `$s1`, o `$s2` | one track pointer for all three (t, ta, track), without the levels |
+| RiderState::AnimRide | st5's 0 after dy's sum; the x clamp's weight | `st5` as if/else either way, as `?:`, set before the sum |
+| SndStart (sndengine.cpp) | two empty ones, with the pinned serial and flags | go with the pins and `OPAQUE` |
+| Cobjet::Init, CobjetMotoHumain::SpeedTimers | a first store through a volatile: flow's dead-store elimination drops it, the original keeps both | — |
+| CobjetMotoHumain::DriveStep, Cobjet (cobjet.cpp:955), RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without |
+| TrickMsg::Place | the box read through a volatile pointer: lw, not lhu | — |
+
 ### Macros that stay (no asm)
 
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay

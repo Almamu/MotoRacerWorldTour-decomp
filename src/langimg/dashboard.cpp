@@ -153,7 +153,9 @@ void RaceGap::SetTime(int i, int v, int c) {
 /* Value i slid back, then forward, as its countdown runs. */
 void RaceGap::Slide(int i) {
   int n = m_timer[i];
-  int pad[4] UNUSED; /* the original's frame: 16 bytes it doesn't use */
+  /* A workaround: the original's frame has 16 bytes it doesn't use
+   * (docs/decomp.md, "Steering that stays") */
+  int pad[4] UNUSED;
 
   if (n < 0) {
     return;
@@ -248,12 +250,17 @@ void RaceGap::Draw(int i) {
       q[1] = 0xE1000240;
       gPacketNext = (u8 *)q;
       ADD_PRIM(gOt + 1, q);
-      do { /* the pointer then takes $v0, as chunk_44's */
+      /* A workaround: the step in a do { } while (0), whose loop weight
+       * gives the pointer $v0, as HudFeed::Draw's (docs/decomp.md,
+       * "Steering that stays") */
+      do {
         q += 2;
       } while (0);
       gPacketNext = (u8 *)q;
     }
-    v = 0; /* dead: keeps the width's read apart from its copy */
+    /* A workaround: a dead store, which keeps the width's read apart from
+     * its copy (docs/decomp.md, "Steering that stays") */
+    v = 0;
   }
 }
 
@@ -263,7 +270,8 @@ void RaceGap::Clear(int i) {
 }
 
 /* Message i set to texture k and placed in box w by the flags' alignment,
- * or under it for the second kind. The box is read through a volatile
+ * or under it for the second kind. A workaround (docs/decomp.md, "Steering
+ * that stays"): the box is read through a volatile
  * pointer: its words then load with lw (a plain int read stored into a
  * short narrows to lhu), and the plain stores keep the original's copies of
  * the row (group D100). */
@@ -1659,10 +1667,8 @@ void StartLights::Draw() {
       pb[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
       pb[4] = (u16)m_left | ((m_top + m_h) << 16);
       pb[5] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
-      do {
-        ADD_PRIM_X(gOt + 1,
-                   gPacketNextLink.m_next); // with the scratch output (D52)
-      } while (0);
+      ADD_PRIM_X(gOt + 1,
+                 gPacketNextLink.m_next); // with the scratch output (D52)
     }
 
     // Drawing kept to the box
