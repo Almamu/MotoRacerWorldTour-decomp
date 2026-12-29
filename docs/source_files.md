@@ -67,6 +67,17 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_67 | src/langimg/vecmath.cpp (`ScriptEval`, then the math, the random numbers and the vectors' operators; its start is open) |
 | chunk_68b | src/langimg/main.cpp (`main` and the menus' code after it; its end is open) |
 | chunk_69 | src/langimg/menupages.cpp (the menus' pages and bindings, to `MenuDataStaticInit`) |
+| chunk_70b | src/langimg/cardpages.cpp (the memory card's pages, the save and option pages, the records, to `DbLoad`) |
+| chunk_71b | src/langimg/gamestate.cpp (the game state, `-G0`) |
+| chunk_72 | src/langimg/loading.cpp (the loading screen, `GameInit`, the VRAM bank's table) |
+| chunk_72d | src/langimg/archive.cpp (the CD reader and the archive, `-G0`) |
+| chunk_72e | src/langimg/memfill.cpp (`func_800A22F8` and `MemFill`: `-G8`, a file of its own, or `MemFill` the card file's first function) |
+| chunk_72b | src/langimg/memcard_sjis.cpp (the memory card's file: `CharToSjis`, with its own flags) |
+| chunk_72c | src/langimg/memcard.cpp (the memory card's events, reading and writing) |
+| chunk_73 | src/langimg/memcard_requests.cpp (the memory card's file's end: saving, the directory, the requests, `CardUpdate`) |
+| chunk_74 | src/langimg/sdf.cpp (the SDF files' reader) |
+| chunk_74b | src/langimg/timer.cpp (the timer, `-G0`, to `TimerAcquire`) |
+| chunk_74c | src/langimg/strutil.cpp (the game's printf, strings, CRC-32, overlays, music, key sequences: one source for now, as nothing marks where its files start) |
 
 ## What marks a file
 

@@ -134,17 +134,17 @@ segments:
       - [0x85938, cpp, vecmath] # 80097128: the script's evaluator, the math and the vectors' operators (chunk_67 and chunk_68's head: one file)
       - [0x8873C, cpp, main] # 80099F2C: main and the menus' code after it (chunk_68's tail)
       - [0x8998C, cpp, menupages] # 8009B17C: the menus' pages and bindings, to MenuDataStaticInit (chunk_69 and chunk_70's head: one file)
-      - [0x8BFB0, cpp, chunk_70b] # 8009D7A0: the memory card pages' file: the card pages, the save and option pages, the records and the data file (chunk_70's tail, chunk_71), to DbLoad
-      - [0x8ED68, cpp, chunk_71b] # 800A0558: the game state and the game's globals, a -G0 file (chunk_71's tail and chunk_72's head)
-      - [0x8FE5C, cpp, chunk_72] # 800A164C: the loading screen and the start-up
-      - [0x903E0, cpp, chunk_72d] # 800A1BD0: the CD reader and the archive, a -G0 file
-      - [0x90B08, cpp, chunk_72e] # 800A22F8
-      - [0x90B90, cpp, chunk_72b] # 800A2380: a character's glyph, -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
-      - [0x90CA0, cpp, chunk_72c] # 800A2490
-      - [0x91AB0, cpp, chunk_73] # 800A32A0
-      - [0x93D00, cpp, chunk_74] # 800A54F0: SDF files
-      - [0x93FF4, cpp, chunk_74b] # 800A57E4: the timer, -G0 (to TimerAcquire, its static initializer)
-      - [0x945B4, cpp, chunk_74c] # 800A5DA4: strings, CRC-32, overlays and more, -G0
+      - [0x8BFB0, cpp, cardpages] # 8009D7A0: the memory card pages' file: the card pages, the save and option pages, the records and the data file (chunk_70's tail, chunk_71), to DbLoad
+      - [0x8ED68, cpp, gamestate] # 800A0558: the game state and the game's globals, a -G0 file (chunk_71's tail and chunk_72's head)
+      - [0x8FE5C, cpp, loading] # 800A164C: the loading screen and the start-up
+      - [0x903E0, cpp, archive] # 800A1BD0: the CD reader and the archive, a -G0 file
+      - [0x90B08, cpp, memfill] # 800A22F8: func_800A22F8 and MemFill (-G8; maybe the card file's first function)
+      - [0x90B90, cpp, memcard_sjis] # 800A2380: a character's glyph, -fmove-all-movables -fno-cse-follow-jumps -fno-cse-skip-blocks
+      - [0x90CA0, cpp, memcard] # 800A2490: the memory card (memcard_sjis, memcard and memcard_requests: one file)
+      - [0x91AB0, cpp, memcard_requests] # 800A32A0
+      - [0x93D00, cpp, sdf] # 800A54F0: SDF files
+      - [0x93FF4, cpp, timer] # 800A57E4: the timer, -G0 (to TimerAcquire, its static initializer)
+      - [0x945B4, cpp, strutil] # 800A5DA4: strings, CRC-32, overlays and more, -G0
       - [0x9525C, hasm, vlc] # 800A6A4C: the VLC decoder, hand-written, with its .data
       - [0x957B0, hasm, helpers] # 800A6FA0: MulDiv64 and SpadStackCall, hand-written, with gSpadStackSave
       - [0x95894, c, lib_00] # 800A7084
@@ -180,12 +180,12 @@ segments:
       - [0xA610C, .rodata, render] # 800B78FC
       - [0xA6154, .rodata, vecmath] # 800B7944
       - [0xA61A0, .rodata, menupages] # 800B7990
-      - [0xA61B4, .rodata, chunk_70b] # 800B79A4
-      - [0xA6318, .rodata, chunk_71b] # 800B7B08
-      - [0xA6330, .rodata, chunk_72d] # 800B7B20
-      - [0xA6358, .rodata, chunk_72b] # 800B7B48
-      - [0xA6370, .rodata, chunk_72c] # 800B7B60
-      - [0xA63AC, .rodata, chunk_73] # 800B7B9C
+      - [0xA61B4, .rodata, cardpages] # 800B79A4
+      - [0xA6318, .rodata, gamestate] # 800B7B08
+      - [0xA6330, .rodata, archive] # 800B7B20
+      - [0xA6358, .rodata, memcard_sjis] # 800B7B48
+      - [0xA6370, .rodata, memcard] # 800B7B60
+      - [0xA63AC, .rodata, memcard_requests] # 800B7B9C
       - [0xA64D4, .rodata, lib_00] # 800B7CC4
       - [0xA67A4, .rodata, lib_01] # 800B7F94
       - [0xA6A34, .rodata, lib_02] # 800B8224
@@ -196,10 +196,10 @@ segments:
       # the -G0 files' .data, in link order (docs/data_map.md, ".bss")
       - [0xA6F98, .data, rumble] # 800B8788: the rumble's patterns
       - [0xA7078, .data, display] # 800B8868: the display's frame
-      - [0xA708C, .data, chunk_71b] # 800B887C: gCdReading, the math tables, gGameStatePtr
-      - [0xAB0A8, .data, chunk_73] # 800BC898: the memory card's
-      - [0xAB148, .data, chunk_74b] # 800BC938: the timer's gClockMs
-      - [0xAB14C, .data, chunk_74c] # 800BC93C: gCaseFold, the CRC table...
+      - [0xA708C, .data, gamestate] # 800B887C: gCdReading, the math tables, gGameStatePtr
+      - [0xAB0A8, .data, memcard_requests] # 800BC898: the memory card's
+      - [0xAB148, .data, timer] # 800BC938: the timer's gClockMs
+      - [0xAB14C, .data, strutil] # 800BC93C: gCaseFold, the CRC table...
       - [0xAB654, .data, vlc] # 800BCE44: gVlcTable, gVlcLimit, gVlcState
       - [0xAB764, .data, helpers] # 800BCF54: gSpadStackSave
       # the PsyQ libraries', but libpress's (lib_01), the developers' pad layer's
@@ -262,9 +262,9 @@ segments:
       - [0xB7AC0, .sdata, main] # 800C92B0
       - [0xB7ADC, .sdata, menupages] # 800C92CC
       - [0xB7CE0, .sdata, menupages] # 800C94D0
-      - [0xB8408, .sdata, chunk_70b] # 800C9BF8: the card pages' words, the card task's messages
-      - [0xB8724, .sdata, chunk_72] # 800C9F14
-      - [0xB8748, .sdata, chunk_74] # 800C9F38
+      - [0xB8408, .sdata, cardpages] # 800C9BF8: the card pages' words, the card task's messages
+      - [0xB8724, .sdata, loading] # 800C9F14
+      - [0xB8748, .sdata, sdf] # 800C9F38
       - [0xB8750, .sdata, lib_00] # 800C9F40: libsn _NEW_HAN's __new_handler (lib/psyq/src/libsn)
       # .sbss: each file's uninitialized globals in link order, then the libraries'
       # (docs/data_map.md, ".bss")
@@ -296,8 +296,8 @@ segments:
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE6C, name: render }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE90, name: main }
       - { start: 0xB8758, type: .sbss, vram: 0x800CBE98, name: menupages }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: chunk_70b }
-      - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: chunk_72 }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBF18, name: cardpages }
+      - { start: 0xB8758, type: .sbss, vram: 0x800CBF24, name: loading }
       - { start: 0xB8758, type: .sbss, vram: 0x800CC4C0, name: lib_00 } # libsn SNMAIN's
       # .bss: the CD audio library's (chunk_01b, linked early), the game's, the libraries'
       - { start: 0xB8758, type: .bss, vram: 0x800CC4C8, name: chunk_01b }
@@ -305,11 +305,11 @@ segments:
       - { start: 0xB8758, type: .bss, vram: 0x800D11A8, name: rumble }
       - { start: 0xB8758, type: .bss, vram: 0x800D11D0, name: bikesound }
       - { start: 0xB8758, type: .bss, vram: 0x800D2ED0, name: render }
-      - { start: 0xB8758, type: .bss, vram: 0x800D4788, name: chunk_71b }
-      - { start: 0xB8758, type: .bss, vram: 0x800D6000, name: chunk_72d }
-      - { start: 0xB8758, type: .bss, vram: 0x800D6008, name: chunk_73 }
-      - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: chunk_74b }
-      - { start: 0xB8758, type: .bss, vram: 0x800D6148, name: chunk_74c }
+      - { start: 0xB8758, type: .bss, vram: 0x800D4788, name: gamestate }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6000, name: archive }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6008, name: memcard_requests }
+      - { start: 0xB8758, type: .bss, vram: 0x800D60E0, name: timer }
+      - { start: 0xB8758, type: .bss, vram: 0x800D6148, name: strutil }
       - { start: 0xB8758, type: .bss, vram: 0x800D6150, name: lib_00 } # libcd BIOS's (lib/psyq/src/libcd/bios.c)
       - { start: 0xB8758, type: .bss, vram: 0x800D6188, name: lib_01 } # libcd ISO9660's (lib/psyq/src/libcd/iso9660.c)
       - { start: 0xB8758, type: .bss, vram: 0x800D8588, name: lib_02 } # libgpu FONT's, SYS's

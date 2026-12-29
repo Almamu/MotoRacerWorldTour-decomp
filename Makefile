@@ -59,7 +59,7 @@ build/langimg/lib/cdaudio/langimg/chunk_01b.o: langimg_MASPSXFLAGS := --gp-bias=
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
 # .bss (docs/data_map.md, ".bss").
-langimg_G0_FILES := rumble display chunk_71b chunk_72d chunk_72b chunk_72c chunk_73 chunk_74b chunk_74c
+langimg_G0_FILES := rumble display gamestate archive memcard_sjis memcard memcard_requests timer strutil
 $(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
@@ -336,15 +336,15 @@ langimg.display_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --no-frame-info
 # the object (OBJ_REMOVE: objcopy options), as ld's own script would put it
 # between .rodata and .data.
 build/langimg/src/langimg/display.o: OBJ_REMOVE := --remove-section=.gcc_except_table
-# - the memory card's file (chunk_72b, 72c, 73; -G0): its divisions with
-#   ASPSX's checks; its first part (chunk_72b, a character's glyph) without
+# - the memory card's file (memcard_sjis, memcard, memcard_requests; -G0): its divisions with
+#   ASPSX's checks; its first part (memcard_sjis, a character's glyph) without
 #   -fcse-follow-jumps and -fcse-skip-blocks, which the rest changes with;
-#   chunk_73's .rodata starts 4 bytes off 8 within the file's, so its jump
+#   memcard_requests's .rodata starts 4 bytes off 8 within the file's, so its jump
 #   tables are aligned by hand (tools/maspsx_plus.py);
-langimg.chunk_72b_CFLAGS := $(langimg_G0_CFLAGS) -fno-cse-follow-jumps -fno-cse-skip-blocks
-langimg.chunk_72b_MASPSXFLAGS = $(MASPSXFLAGS)
-langimg.chunk_72c_MASPSXFLAGS = $(MASPSXFLAGS)
-langimg.chunk_73_MASPSXFLAGS = $(MASPSXFLAGS) --jtbl-bias=4
+langimg.memcard_sjis_CFLAGS := $(langimg_G0_CFLAGS) -fno-cse-follow-jumps -fno-cse-skip-blocks
+langimg.memcard_sjis_MASPSXFLAGS = $(MASPSXFLAGS)
+langimg.memcard_MASPSXFLAGS = $(MASPSXFLAGS)
+langimg.memcard_requests_MASPSXFLAGS = $(MASPSXFLAGS) --jtbl-bias=4
 # - and raceframe, whose .rodata starts 4 bytes off 8 too, not one object with
 #   racedraw's (docs/source_files.md).
 langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$(langimg.raceframe_SMALL) --jtbl-align=2
@@ -392,11 +392,11 @@ langimg.scenelayer_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCam
 langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.render_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
 langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs
-langimg.chunk_70b_SMALL := gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
-langimg.chunk_72_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
-langimg.chunk_72b_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
-langimg.chunk_72c_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
-langimg.chunk_72e_SMALL := D_800C9F34
+langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,D_800C9C04,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,D_800CBF20
+langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
+langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
+langimg.memcard_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
+langimg.memfill_SMALL := D_800C9F34
 langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.cockpit_SMALL := gCockpitBlink
 langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextItems,gHudSpriteUsers,gHudUsers,gSfxRaceKind,gSfxTrack,gSfxBike
@@ -579,17 +579,17 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/vecmath.o \
 	$(BUILD)/langimg/src/langimg/main.o \
 	$(BUILD)/langimg/src/langimg/menupages.o \
-	$(BUILD)/langimg/src/langimg/chunk_70b.o \
-	$(BUILD)/langimg/src/langimg/chunk_71b.o \
-	$(BUILD)/langimg/src/langimg/chunk_72.o \
-	$(BUILD)/langimg/src/langimg/chunk_72d.o \
-	$(BUILD)/langimg/src/langimg/chunk_72e.o \
-	$(BUILD)/langimg/src/langimg/chunk_72b.o \
-	$(BUILD)/langimg/src/langimg/chunk_72c.o \
-	$(BUILD)/langimg/src/langimg/chunk_73.o \
-	$(BUILD)/langimg/src/langimg/chunk_74.o \
-	$(BUILD)/langimg/src/langimg/chunk_74b.o \
-	$(BUILD)/langimg/src/langimg/chunk_74c.o \
+	$(BUILD)/langimg/src/langimg/cardpages.o \
+	$(BUILD)/langimg/src/langimg/gamestate.o \
+	$(BUILD)/langimg/src/langimg/loading.o \
+	$(BUILD)/langimg/src/langimg/archive.o \
+	$(BUILD)/langimg/src/langimg/memfill.o \
+	$(BUILD)/langimg/src/langimg/memcard_sjis.o \
+	$(BUILD)/langimg/src/langimg/memcard.o \
+	$(BUILD)/langimg/src/langimg/memcard_requests.o \
+	$(BUILD)/langimg/src/langimg/sdf.o \
+	$(BUILD)/langimg/src/langimg/timer.o \
+	$(BUILD)/langimg/src/langimg/strutil.o \
 	$(BUILD)/langimg/src/langimg/vlc.o \
 	$(BUILD)/langimg/src/langimg/helpers.o \
 	$(BUILD)/langimg/lib/psyq/langimg/lib_00.o \
