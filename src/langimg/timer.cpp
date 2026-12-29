@@ -9,27 +9,10 @@
 #include "psyq.h"
 #include "stdarg.h"
 
-// Divisions with HI and LO driven by hand: the divide in one asm statement,
-// each result moved out in its own, so GCC schedules other work between them
-// and loads a constant divisor into a register for each (TimeSplit,
-// IntToStr). A C division by a variable compiles to one insn, its
-// quotient and remainder moved out together; by a constant, to a multiply.
-#define DIVU74(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define DIV74(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MFLO74(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI74(x) __asm__ volatile("mfhi %0" : "=r"(x))
-
 /* The timer: the clock, gTimer and its frames' times, up to TimerAcquire, the
  * file's static initializer (docs/source_files.md). Built with -G0, as the
  * original was (no $gp in its code).
  * (docs/matching/issue-75-langimg-chunk74.md) */
-
-extern "C" {
-
-// Read as an array, as chunk_52 does: its address's high half built apart (lui,
-// lw)
-extern Display *gDisplayArr[] asm("gDisplay");
-}
 
 Timer::Timer() {
   m_last = 0;
@@ -58,7 +41,7 @@ Timer::Timer() {
 Timer::~Timer() {}
 
 int ClockUpdate(void) {
-  int t = gDisplayArr[0]->m_frameLen;
+  int t = gDisplay->m_frameLen;
 
   if (t) {
     gClockMs[0] += t * 64 / 1000;
@@ -196,23 +179,22 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
   if (ms != (u32)-1) {
     u32 r;
 
-    DIVU74(ms, 60000);
-    MFLO74(k);
+    DIVU_START(ms, 60000);
+    QUOTIENT_TO(k);
     *m = k;
-    MFHI74(ms);
-    DIVU74(ms, 1000);
-    MFLO74(k);
+    REMAINDER_TO(ms);
+    DIVU_START(ms, 1000);
+    QUOTIENT_TO(k);
     *sec = k;
-    MFHI74(r);
+    REMAINDER_TO(r);
     *cs = r / 10;
     return 1;
   }
   return 0;
 }
 
-// The constructor by its symbol: gTimer is built in place by the users' counter
-// (TimerAcquire)
-Timer *TimerCtor74(Timer *t) asm("__5Timer");
+// gTimer built in place by the users' counter (TimerAcquire)
+inline void *operator new(unsigned int, void *p) { return p; }
 
 void TimerRelease(void) {
   if (--gTimerRefs[0] == 0) {
@@ -222,19 +204,22 @@ void TimerRelease(void) {
 
 void TimerAcquire(void) {
   if (++gTimerRefs[0] == 1) {
-    TimerCtor74(&gTimer);
+    new (&gTimer) Timer;
   }
 }
 
 /* The file's data, .data before the libraries' (0x800BC938), and its
  * uninitialized globals, .bss (0x800D60E0), in this order (docs/data_map.md,
- * ".bss"). The names other chunks read gTimer's fields by are second names. */
+ * ".bss"). The names other chunks read gTimer's fields by are second names
+ * (their readers, -G8 files, declare them ints, small data: one la or lw each,
+ * where gTimer's fields are split). */
 extern "C" {
 /* timer.h: the clock (chunk_74) */
-int gClockMs_def[1] asm("gClockMs") = {0};
+int gClockMs[1] = {0};
 
-int gTimerRefs_def asm("gTimerRefs"); // gTimer's users (TimerAcquire)
-// storage only: TimerAcquire constructs it
+int gTimerRefs[1]; // gTimer's users (TimerAcquire)
+// storage only, TimerAcquire constructs it (defined a Timer, it gets a static
+// constructor and destructor)
 int gTimer_def[sizeof(Timer) / 4] asm("gTimer");
 }
 __asm__(".globl gTimerRunTime, gTimerGameTime, gTimerFrameMs, gTimerFrames, "
