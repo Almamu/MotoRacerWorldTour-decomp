@@ -149,7 +149,7 @@ ArchiveEntry *Archive::FindEntry(char *name) {
   ArchiveEntry *r = 0;
 
   if (this) {
-    u8 *e = (u8 *)this + 0x10;
+    u8 *e = (u8 *)m_entries;
     int step = EntrySize();
     u32 n = m_count;
     u32 hash;
@@ -237,10 +237,12 @@ Archive *OpenArchive(char *name, void *buf) {
     step = h->EntrySize();
     i = 0;
     if (h->m_count) {
-      e = (u8 *)h + 0x18;
+      e = (u8 *)h->m_entries;
       do {
-        CdIntToPos(CdPosToInt(&fp.pos) + ((*(u32 *)e + 0x7FF) >> 11),
-                   (CdlLOC *)e);
+        ArchiveEntry *p = (ArchiveEntry *)e;
+
+        CdIntToPos(CdPosToInt(&fp.pos) + ((p->m_offset + 0x7FF) >> 11),
+                   &p->m_loc);
         e += step;
         i++;
       } while (i < h->m_count);

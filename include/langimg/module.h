@@ -2,6 +2,7 @@
 #define LANGIMG_MODULE_H
 
 #include "common.h"
+#include "langimg/gamestate.h"
 #include "langimg/memcard.h"
 #include "langimg/vtable.h"
 #include "stdarg.h"
@@ -211,6 +212,13 @@ struct GameMenuVars {
   int m_previousMenu; // back to the page kept (m_keptPage)
   int m_changeTrack;  // quit, to choose another track
   int m_test;         // while set, the others aren't acted on
+};
+// The pause menu's variables' buffer (Scene::m_varBuf): two words, its own,
+// then the shared ones (the sound's settings, copied from gGameSound)
+struct GameMenuVarBuf {
+  int m_00[2]; // no use as a field (only its place in the struct)
+  GameMenuVars m_menu;
+  SoundSettings m_sound; // 0x40
 };
 
 // The game menu's module (CModuleGameMenu, 0x174 bytes, kind 0x12: chunks
