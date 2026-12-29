@@ -385,8 +385,8 @@ byte. So a class's functions are written as its methods whatever its name
   symbol and writes that counter itself, its sentry `__sn<name>` in the
   file's static initializer and finalizer (`_GLOBAL_.I.__5Timer`), as the
   original's (docs/data_map.md, "The users counts"). The timer's is; the
-  files not moved to the flag yet keep storage only (`int x_def[...]
-  asm("x")`) and the counter written by hand.
+  files not moved to the flag yet keep storage only (an `_def` array
+  labelled with the object's name) and the counter written by hand.
 - **Virtual functions.** A class whose vtable entries are its methods has
   them as `virtual` methods, overrides in its subclasses, and GCC writes its
   vtable ("Vtables", below): no `VtEntry` table, no method named by its
