@@ -22,14 +22,10 @@
  * docs/matching/issue-72-langimg-chunk71.md) */
 
 extern "C" {
-extern int gRaceVarBonusTrackArr[] __asm__("gRaceVarBonusTrack");
 // gTrackList read as an array: its load split (lui, lw %lo), as
 // GameStateCurrentName's is
 extern TrackList *gTrackListArr[] asm("gTrackList");
 
-extern int gGameCurChamp_arr[] __asm__(
-    "gGameCurChamp");               // not one of the small globals
-extern ChampProgress gGameChamps[]; // gGameState's m_settings.m_champ
 extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
@@ -402,7 +398,7 @@ int GameState::ChampRaceDone() {
   }
   RankOf(0);
   if (m_raceFinished && !m_settings.m_tracks[m_track]) {
-    gRaceVarBonusTrackArr[0] = m_track;
+    gGameState.m_raceVarBonusTrack = m_track;
     m_settings.m_tracks[m_track] = 1;
   }
   return 0;
@@ -547,8 +543,8 @@ void GameState::SetFlagPtrs() {
   m_flagPtrs[6] = &m_settings.m_flags[3];
   m_flagPtrs[7] = &m_settings.m_flags[0];
   m_flagPtrs[8] = &m_settings.m_flags[6];
-  m_flagPtrs[9] = gSettingsValidTraffic2;
-  m_flagPtrs[10] = gSettingsValidTraffic2 - 3;
+  m_flagPtrs[9] = &gGameState.m_settings.m_flags[4];
+  m_flagPtrs[10] = &gGameState.m_settings.m_flags[1];
 }
 
 /* The current file's number, at the directory's last file. */
@@ -569,10 +565,12 @@ int GameState::FinalStage() {
 Championship *ChampionshipGet(int i) { return &gChampionships[0][i]; }
 
 Championship *ChampionshipCurrent(void) {
-  return &gChampionships[0][gGameCurChamp_arr[0]];
+  return &gChampionships[0][gGameState.m_settings.m_curChamp];
 }
 
-ChampProgress *ChampProgressGet(int i) { return &gGameChamps[i]; }
+ChampProgress *ChampProgressGet(int i) {
+  return &gGameState.m_settings.m_champ[i];
+}
 
 ChampProgress *ChampProgressCurrent(void) {
   return &gGameState.m_settings.m_champ[gGameState.m_settings.m_curChamp];
@@ -623,12 +621,15 @@ void GameStateInit(void) {
  * (docs/data_map.md, ".bss"; definitions under their own names, so the order
  * is theirs, not the headers'). gGameState, 0x1744 bytes, is the users count
  * gGameStateUsers's (GameStateInit); the words nothing reads keep placeholders.
- * The names other chunks read gGameState's fields by are second names. */
+ * The names other chunks read gGameState's fields by are second names (their
+ * readers declare them ints, small data for -G8: one la or lw each, where a
+ * field of the struct is split, and an indexed one, gGameChamps, keeps its
+ * offset in the la, which a field's folds into the load). */
 extern "C" {
 // archive.h: a CD read is going on (chunk_72d)
-int gCdReading_def[2] asm("gCdReading") = {0, 0};
+int gCdReading[2] = {0, 0};
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */
-short gAcosTable_def[4096] asm("gAcosTable") = {
+short gAcosTable[4096] = {
     2048, 2027, 2019, 2012, 2007, 2002, 1998, 1994, 1990, 1986, 1983, 1980,
     1977, 1974, 1971, 1969, 1966, 1963, 1961, 1959, 1956, 1954, 1952, 1950,
     1948, 1946, 1944, 1942, 1940, 1938, 1936, 1934, 1932, 1930, 1929, 1927,
@@ -1433,12 +1434,15 @@ short gTanTable_def[4096] asm("gTanTable") = {
 };
 /* gamestate.h: the game state, handed to the memory card's menus (chunks 14,
  * 38, 58, 69-71) */
-void *gGameStatePtr_def asm("gGameStatePtr") = &gGameState;
+void *gGameStatePtr = &gGameState;
 BootInfo *gBootInfo = (BootInfo *)0x80010000; /* chunks 27, 70b */
-int gGameFlagSpare_def[3] asm("gGameFlagSpare") = {
-    1, 0, 1}; /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
-Archive *gArchive_def[1] asm("gArchive"); // MR3.DAT
-int D_800D478C;                           // nothing reads it
+int gGameFlagSpare[3] = {
+    1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
+Archive *gArchive[1]; // MR3.DAT
+int D_800D478C;       // nothing reads it
+// The next three under names of their own: GCC writes .bss in the order of
+// each symbol's first declaration (gamestate.h's gGameState, font.h's
+// gTextBuf, the gGameStateUsers above), which isn't the original's
 int gGameStateUsers_def asm(
     "gGameStateUsers"); // gGameState's users (GameStateInit)
 char gTextBuf_def[0x100] asm(
@@ -1448,20 +1452,20 @@ int D_800D5FDC; // nothing reads them
 int D_800D5FE0[8];
 }
 __asm__(
-    ".globl D_800D4799, gGameSettings, gSettingsGameMode, "
+    ".globl gGameSettings, gSettingsGameMode, "
     "gSettingsCurTrack, gSettingsDragsterTrack, "
     "gSettingsTrialTrack, "
     "gSettingsTrafficTrack, gGameChamps, gGameCurChamp, "
     "gSettingsValidTrial, gSettingsValidFreeStyle, "
-    "gSettingsValidTraffic, gSettingsValidTraffic2, "
+    "gSettingsValidTraffic, "
     "gSettingsValidDragster1, gSettingsP1Bike, gSettingsP2Bike, "
     "gSettingsP1Gear, gGameSound, "
     "gSettingsIs4_3, gSettingsSplitMode, "
     "gSpeedUnits, gGameFlagIndex, gSettingsRestartMenu, gGameStateBits, "
     "gGameSetups, "
     "gGameTrackSetups, "
-    "gGameRecords, gGameRecordsB, gGameSeats, D_800D5E4C, gGameLastSeat, "
-    "D_800D5E69, D_800D5E6C, "
+    "gGameRecords, gGameRecordsB, gGameSeats, gGameLastSeat, "
+    ""
     "D_800D5E70, gGameRaceFlags, gGameRaceFinished, gGameFlagPtrs, "
     "gRaceVarUpdateTop5, "
     "gRaceVarEndOfRaceStatus, "
@@ -1478,7 +1482,6 @@ __asm__(
     "gGameDemo, gGameEntryOrder, gGamePlaces, gGamePoints, gGameWins, "
     "gGameWins2, gGameBonus, "
     "gGameShowRecords, gGameMenuFresh, gGameCheats, D_800D5FD8");
-SECOND_NAME("D_800D4799", "gTextBuf + 1");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("gSettingsGameMode", "gGameState + 0x10");
 SECOND_NAME("gSettingsCurTrack", "gGameState + 0x18");
@@ -1490,7 +1493,6 @@ SECOND_NAME("gGameCurChamp", "gGameState + 0x7C");
 SECOND_NAME("gSettingsValidTrial", "gGameState + 0xB0");
 SECOND_NAME("gSettingsValidFreeStyle", "gGameState + 0xB8");
 SECOND_NAME("gSettingsValidTraffic", "gGameState + 0xBC");
-SECOND_NAME("gSettingsValidTraffic2", "gGameState + 0xC0");
 SECOND_NAME("gSettingsValidDragster1", "gGameState + 0xC4");
 SECOND_NAME("gSettingsP1Bike", "gGameState + 0xD4");
 SECOND_NAME("gSettingsP2Bike", "gGameState + 0xD8");
@@ -1507,10 +1509,7 @@ SECOND_NAME("gGameTrackSetups", "gGameState + 0x36C");
 SECOND_NAME("gGameRecords", "gGameState + 0xAFC");
 SECOND_NAME("gGameRecordsB", "gGameState + 0xB48");
 SECOND_NAME("gGameSeats", "gGameState + 0x15B0");
-SECOND_NAME("D_800D5E4C", "gGameState + 0x15B4");
 SECOND_NAME("gGameLastSeat", "gGameState + 0x15D0");
-SECOND_NAME("D_800D5E69", "gGameState + 0x15D1");
-SECOND_NAME("D_800D5E6C", "gGameState + 0x15D4");
 SECOND_NAME("D_800D5E70", "gGameState + 0x15D8");
 SECOND_NAME("gGameRaceFlags", "gGameState + 0x1628");
 SECOND_NAME("gGameRaceFinished", "gGameState + 0x162C");
