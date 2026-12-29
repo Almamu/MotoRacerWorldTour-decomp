@@ -519,7 +519,7 @@ int CModuleMr3::Draw() {
           if (fl.b7) {
             gParticles.Draw();
             SPAD_STACK(0x1F800400);
-            SkidMarksDraw(gSkidMarks);
+            gSkidMarks->Draw();
             SPAD_STACK_END();
           }
           DrawView(j);
@@ -686,8 +686,8 @@ void CModuleMr3::DrawBikes(Display *s) {
           int old;
 
           if (i != 1 || m_race->m_mode != 2 || b->m_flagBytes[1] != 3) {
-            int hit = FrustumContains(&m_frustums[j], &b->m_bike->m_pos, 0x3000,
-                                      m_world->m_viewDistance, &depth);
+            int hit = m_frustums[j].Frustum::Contains(
+                &b->m_bike->m_pos, 0x3000, m_world->m_viewDistance, &depth);
 
             if (hit || b->m_crashing) {
               int ax, ay, az, mx, dist;

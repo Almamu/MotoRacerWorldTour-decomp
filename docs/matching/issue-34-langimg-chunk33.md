@@ -8,7 +8,7 @@ bytes each, chunk_39's `Obj39`):
 - up to four images drawn, a counter advanced by a bike's value at 0x43E;
 - the zones' entries flagged (0x10) once each, the zones out of the
   current map dropped;
-- the entries flagged (0x10) when `FrustumContains` accepts their position;
+- the entries flagged (0x10) when `Frustum::Contains` accepts their position;
 - the course's three lists of items unflagged;
 - each bike's two boxes reset to empty (low corners 0x7FFFFFFF, high
   0x80000000), then updated through `Anim::SubtreeBounds`, `VecMin`

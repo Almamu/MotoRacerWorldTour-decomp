@@ -332,7 +332,7 @@ struct CModuleMr3 : CModuleKeep {
   Mr3BikeModels *m_lods;        // the bikes' models by detail (an SDF root)
   struct Cockpit *m_cockpit;    // 0x3E8: the player's (cockpit.h; given to its
                                 // entry, chunk_31)
-  Track *m_track;               // the track (TrackReset)
+  Track *m_track;               // the track (Track::Reset)
   int m_3F0;                    // cleared when made, never read
   int m_traffic;                // the traffic (traffic.h)
   // The players' cameras' settings, by player (chunk_30): the distance, the

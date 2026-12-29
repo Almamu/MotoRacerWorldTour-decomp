@@ -651,7 +651,7 @@ void Particles::Step() {
 /* The old chunk_07 */
 
 extern "C" {
-// chunk_68's a - b (it returns dst), declared void where SkidMarksPlace
+// chunk_68's a - b (it returns dst), declared void where SkidMarks::Place
 // calls it
 void VecSubToV(Vector3 *dst, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 void func_800200E4(void);
@@ -1166,115 +1166,115 @@ void Particles::DrawLines() {
  * keeps its placeholder. */
 void func_800200E4(void) {}
 
-void SkidNodeInit(SkidNode *n) {
-  n->m_next = SKID_NONE;
-  n->m_prev = SKID_NONE;
-  n->m_mark = -1;
+void SkidNode::Init() {
+  m_next = SKID_NONE;
+  m_prev = SKID_NONE;
+  m_mark = -1;
 }
 
 /* The node's next, or 0. */
-SkidNode *SkidNodeNext(SkidNode *n) {
+SkidNode *SkidNode::Next() {
   SkidNode *r = 0;
 
-  if (n->m_next != SKID_NONE) {
-    r = n + n->m_next;
+  if (m_next != SKID_NONE) {
+    r = this + m_next;
   }
   return r;
 }
 
 /* Links n after the node d away. */
-void SkidNodeLink(SkidNode *n, int d) {
-  n->m_prev = d;
-  n[(short)d].m_next = -d;
+void SkidNode::Link(int d) {
+  m_prev = d;
+  this[(short)d].m_next = -d;
 }
 
 /* Unlinks a node from its previous; returns its slot if it was its slot's
  * first, -1 otherwise. */
-int SkidNodeUnlinkPrev(SkidNode *n) {
+int SkidNode::UnlinkPrev() {
   int r = -1;
 
-  if (n->m_mark != -1) {
-    if (n->m_prev != SKID_NONE) {
-      n[n->m_prev].m_next = SKID_NONE;
-      n->m_prev = SKID_NONE;
+  if (m_mark != -1) {
+    if (m_prev != SKID_NONE) {
+      this[m_prev].m_next = SKID_NONE;
+      m_prev = SKID_NONE;
     } else {
-      r = n->m_mark;
+      r = m_mark;
     }
-    n->m_mark = -1;
+    m_mark = -1;
   }
   return r;
 }
 
 /* Unlinks a node from its next; returns the next, or 0. */
-SkidNode *SkidNodeUnlinkNext(SkidNode *n) {
+SkidNode *SkidNode::UnlinkNext() {
   SkidNode *r = 0;
 
-  if (n->m_mark != -1) {
-    if (n->m_next != SKID_NONE) {
-      r = n + n->m_next;
+  if (m_mark != -1) {
+    if (m_next != SKID_NONE) {
+      r = this + m_next;
       r->m_prev = SKID_NONE;
-      n->m_next = SKID_NONE;
+      m_next = SKID_NONE;
     }
-    n->m_mark = -1;
+    m_mark = -1;
   }
   return r;
 }
 
-void SkidMarkInit(SkidMark *s) { s->m_first = SKID_NONE; }
+void SkidMark::Init() { m_first = SKID_NONE; }
 
-int SkidMarkTakeFirst(SkidMark *s) {
-  int r = s->m_first;
+int SkidMark::TakeFirst() {
+  int r = m_first;
 
-  s->m_first = SKID_NONE;
+  m_first = SKID_NONE;
   return r;
 }
 
-void SkidMarksReset(SkidMarks *p) {
+void SkidMarks::Reset() {
   int i;
 
-  p->m_nextMark = 0;
-  p->m_nextNode = 0;
-  if (p->m_nodes) {
-    for (i = 0; i < p->m_count; i++) {
-      SkidNodeInit(&p->m_nodes[i]);
+  m_nextMark = 0;
+  m_nextNode = 0;
+  if (m_nodes) {
+    for (i = 0; i < m_count; i++) {
+      m_nodes[i].SkidNode::Init();
     }
   }
   for (i = 0; (u32)i < 200; i++) {
-    SkidMarkInit(&p->m_marks[i]);
+    m_marks[i].SkidMark::Init();
   }
 }
 
 /* Gives the pool its memory: as many nodes as fit, 1600 at most. Returns
  * what's left. */
-int SkidMarksAlloc(SkidMarks *p, SkidNode *mem, u32 size) {
+int SkidMarks::Alloc(SkidNode *mem, u32 size) {
   int n = size / sizeof(SkidNode);
 
   if (n > 1600) {
     n = 1600;
   }
-  p->m_count = n;
-  p->m_nodes = mem;
+  m_count = n;
+  m_nodes = mem;
   return size - (short)n * sizeof(SkidNode);
 }
 
 /* Empties a slot. */
-void SkidMarksFreeMark(SkidMarks *p, int slot) {
-  int i = SkidMarkTakeFirst(&p->m_marks[slot]);
+void SkidMarks::FreeMark(int slot) {
+  int i = m_marks[slot].TakeFirst();
 
   if (i != SKID_NONE) {
-    SkidNode *n = &p->m_nodes[i];
+    SkidNode *n = &m_nodes[i];
 
-    while ((n = SkidNodeUnlinkNext(n))) {
+    while ((n = n->UnlinkNext())) {
     }
   }
 }
 
 /* Takes a node out; its slot emptied if it was the first. */
-void SkidMarksFreeNode(SkidMarks *p, int i) {
-  int slot = SkidNodeUnlinkPrev(&p->m_nodes[i]);
+void SkidMarks::FreeNode(int i) {
+  int slot = m_nodes[i].UnlinkPrev();
 
   if (slot != -1) {
-    SkidMarkTakeFirst(&p->m_marks[slot]);
+    m_marks[slot].TakeFirst();
   }
 }
 
@@ -1311,7 +1311,7 @@ static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it (VecSubTo called through a void
  * declaration, as this caller saw it). */
-void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
+void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
   Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
   SkidNode *nd;
   int sz, sx, sy;
@@ -1333,10 +1333,10 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
   VecSubToV(&e, &l, &d);
   VecCopy07(&u, &e);
   {
-    int s = p->m_marks[slot].m_size;
+    int s = m_marks[slot].m_size;
 
-    VecCopy07(&e, &p->m_marks[slot].m_pos);
-    VecCopy07(&g, &p->m_marks[slot].m_pos);
+    VecCopy07(&e, &m_marks[slot].m_pos);
+    VecCopy07(&g, &m_marks[slot].m_pos);
     VecSubScalar(&e, s);
     VecAddScalar(&g, s);
   }
@@ -1350,7 +1350,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     VecAddTo(&k, &e, &g);
     VecShrTo(ph, &k, 1);
   }
-  VecCopy07(&p->m_marks[slot].m_pos, &h);
+  VecCopy07(&m_marks[slot].m_pos, &h);
   sy = g.vy - e.vy;
   sx = g.vx - e.vx;
   if (sy < sx) {
@@ -1360,8 +1360,8 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
   if (sz < sy) {
     sz = sy;
   }
-  p->m_marks[slot].m_size = sz >> 1;
-  nd = SkidNodeNext(&p->m_nodes[p->m_nextNode]);
+  m_marks[slot].m_size = sz >> 1;
+  nd = m_nodes[m_nextNode].Next();
   if (nd) {
     int hx = nd->m_x;
     int hy = nd->m_y;
@@ -1370,7 +1370,7 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     h.vx = hx;
     h.vy = hy;
     h.vz = hz;
-    VecFromAng07(&t, &p->m_marks[slot].m_normalAngles);
+    VecFromAng07(&t, &m_marks[slot].m_normalAngles);
     VecShlTo(&sv, &t, 7);
     VecCopy07(&q, &sv);
     VecAdd(&q, &h);
@@ -1382,24 +1382,24 @@ void SkidMarksPlace(SkidMarks *p, MATRIX *m, Vector3 *pos, int w, int slot) {
     nd->m_z = h.vz;
   }
   PosFromVec_07((SVECTOR *)&h, &n);
-  p->m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
+  m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
   VecShr(&l, 5);
   VecShr(&u, 5);
   VecShr(&f, 5);
-  p->m_nodes[p->m_nextNode].m_x = u.vx;
-  p->m_nodes[p->m_nextNode].m_y = u.vy;
-  p->m_nodes[p->m_nextNode].m_z = u.vz;
-  p->m_nodes[p->m_nextNode].m_dirX = f.vx;
-  p->m_nodes[p->m_nextNode].m_dirZ = f.vz;
+  m_nodes[m_nextNode].m_x = u.vx;
+  m_nodes[m_nextNode].m_y = u.vy;
+  m_nodes[m_nextNode].m_z = u.vz;
+  m_nodes[m_nextNode].m_dirX = f.vx;
+  m_nodes[m_nextNode].m_dirZ = f.vz;
 }
 
-void SkidMarksAdvance(SkidMarks *p) {
-  if (++p->m_nextNode == p->m_count) {
-    p->m_nextNode = 0;
+void SkidMarks::Advance() {
+  if (++m_nextNode == m_count) {
+    m_nextNode = 0;
   }
 }
 
-/* Copies a vector, read first (SkidMarksStart needs it as an inline) */
+/* Copies a vector, read first (SkidMarks::Start needs it as an inline) */
 static inline void VecCopy(Vector3 *d, Vector3 *s) {
   int x = s->vx;
   int y = s->vy;
@@ -1412,41 +1412,41 @@ static inline void VecCopy(Vector3 *d, Vector3 *s) {
 
 /* Adds a position at the cursors: a node and a slot. Returns the handle,
  * the node's index and the slot's. */
-int SkidMarksStart(SkidMarks *p, int a, Vector3 *pos, int c) {
+int SkidMarks::Start(int a, Vector3 *pos, int c) {
   int r;
 
-  SkidMarksFreeNode(p, p->m_nextNode);
-  SkidMarksFreeMark(p, p->m_nextMark);
-  VecCopy(&p->m_marks[p->m_nextMark].m_pos, pos);
-  p->m_marks[p->m_nextMark].m_size = 0;
-  SkidMarksPlace(p, (MATRIX *)a, pos, c, p->m_nextMark);
-  p->m_nodes[p->m_nextNode].m_mark = p->m_nextMark;
-  p->m_marks[p->m_nextMark].m_first = p->m_nextNode;
-  r = (p->m_nextNode << 16) | p->m_nextMark;
-  SkidMarksAdvance(p);
-  if ((u16)++p->m_nextMark == 200) {
-    p->m_nextMark = 0;
+  FreeNode(m_nextNode);
+  FreeMark(m_nextMark);
+  VecCopy(&m_marks[m_nextMark].m_pos, pos);
+  m_marks[m_nextMark].m_size = 0;
+  Place((MATRIX *)a, pos, c, m_nextMark);
+  m_nodes[m_nextNode].m_mark = m_nextMark;
+  m_marks[m_nextMark].m_first = m_nextNode;
+  r = (m_nextNode << 16) | m_nextMark;
+  Advance();
+  if ((u16)++m_nextMark == 200) {
+    m_nextMark = 0;
   }
   return r;
 }
 
 /* Adds a node to a handle's slot, linked to the handle's node. Returns
  * the new handle, or -1. */
-int SkidMarksAdd(SkidMarks *p, int handle, int a, Vector3 *pos, int c) {
+int SkidMarks::Add(int handle, int a, Vector3 *pos, int c) {
   if (handle != -1) {
     int i = handle >> 16;
-    int slot = p->m_nodes[i].m_mark;
+    int slot = m_nodes[i].m_mark;
 
     if (slot != (handle & 0xFFFF)) {
       handle = -1;
     } else {
-      SkidMarksFreeNode(p, p->m_nextNode);
-      SkidNodeLink(&p->m_nodes[i], p->m_nextNode - i);
-      p->m_nodes[p->m_nextNode].m_mark = slot;
-      SkidMarksPlace(p, (MATRIX *)a, pos, c, slot);
-      p->m_marks[slot].m_first = p->m_nextNode;
-      handle = (p->m_nextNode << 16) | slot;
-      SkidMarksAdvance(p);
+      FreeNode(m_nextNode);
+      m_nodes[i].Link(m_nextNode - i);
+      m_nodes[m_nextNode].m_mark = slot;
+      Place((MATRIX *)a, pos, c, slot);
+      m_marks[slot].m_first = m_nextNode;
+      handle = (m_nextNode << 16) | slot;
+      Advance();
       return handle;
     }
   }
@@ -1454,23 +1454,23 @@ int SkidMarksAdd(SkidMarks *p, int handle, int a, Vector3 *pos, int c) {
 }
 
 /* The slots seen, in the scratchpad, then drawn. */
-void SkidMarksDraw(SkidMarks *p) {
-  SkidMarksCull(p, (u8 *)0x1F800000);
-  SkidMarksDrawSeen(p, (u8 *)0x1F800000);
+void SkidMarks::Draw() {
+  Cull((u8 *)0x1F800000);
+  DrawSeen((u8 *)0x1F800000);
 }
 
 /* Which slots the camera sees: a sphere 1.5 times the slot's size, in
  * front of the camera and within the frustum's distance. */
-void SkidMarksCull(SkidMarks *p, u8 *seen) {
+void SkidMarks::Cull(u8 *seen) {
   Frustum *r = (Frustum *)&gFrustumSmall; // small: its address one la into $s4
-  SkidMark *s = p->m_marks;
+  SkidMark *s = m_marks;
   int i = 200;
   int far = r->m_far >> 8;
   int cx = gCamera->m_pos.vx;
   int cy = gCamera->m_pos.vy;
   int cz = gCamera->m_pos.vz;
 
-  FrustumCullBegin(r, 0);
+  r->CullBegin(0);
   do {
     int v = 0;
 
@@ -1506,10 +1506,10 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
     s++;
     seen++;
   } while (--i);
-  FrustumCullEnd(r);
+  r->CullEnd();
 }
 
-/* The old chunk_07b: SkidMarksDrawSeen */
+/* The old chunk_07b: SkidMarks::DrawSeen */
 
 /* (chunk_07's copy) GTE_SET_ROT_VA with each of its ten instructions an asm of
  * its own, and GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more
@@ -1538,33 +1538,33 @@ void SkidMarksCull(SkidMarks *p, u8 *seen) {
  * position, len, the OT, the sprite's three words, the two restart pointers,
  * the z field's pointer) and its first 95 instructions exactly, the $s6 spill
  * register included, once built with split addresses: the original splits
- * gVrmTable[46]'s %hi and %lo into two registers, while SkidMarksCull before it
- * needs chunk_07's unsplit addresses, hence this chunk of its own (group D22b).
- * 190 aligned as D22 left it; next read before its test (next's own register,
- * $t2, as the original) 187; a greedy sweep's do { } while (0)s, a split and
- * swaps 110 (they move loop weights, not the original's shape). Group D50: the
- * mark's coordinates shifted in place, the node's address after them, its m_16
- * read into z1, and pins for the packet ($a2), z1 and the two corners: 62
- * aligned (tp now in $fp and the z field's pointer spilled, as the original).
- * 281 instructions to 282. Group D53: the packet advanced before the count's
- * test (the original's add is in its delay slot; the test's local then leaves
- * $a3 to the node's pointer, and the packet takes $a2 unpinned), n's test in a
- * do { } while (0), the constants in variables (pinned or left without a
- * register, see below) and size and xy0 pinned: 32 aligned, 282 instructions.
- * Group D57: the two constants' sets unraised (OPAQUE), size = 1 before the
- * moves, and the stores' and node sums' order from a search: 24 aligned. Group
- * D62: each arm's stores in the original's order (the gouraud arm's two
- * colours, its two codes, then the tag and the sprite's words; the flat arm's
- * in packet order): 18 aligned. Group D64: the node steps in variables set
- * twice (the loads in the original's order), x's low half and x1 kept live past
- * their ors, and rtpt with one nop before it: 4 aligned. Group D69 (matched):
- * x's low half one global pseudo for both nodes, and dy kept live past its andi
- * (once at the first node, twice in the loop), so dy outranks it in global
- * alloc, takes $v0, and the low half takes $v1, as the original. With the
- * file's -fmove-all-movables: the restart a loop made of a goto, not for (;;)
- * with continue, so loop.c doesn't hoist the restart test's &p->m_marks out of
- * it into a spill slot (the original builds it at the test); n's test then
- * needs no do { } while (0) to take $s0. */
+ * gVrmTable[46]'s %hi and %lo into two registers, while SkidMarks::Cull before
+ * it needs chunk_07's unsplit addresses, hence this chunk of its own (group
+ * D22b). 190 aligned as D22 left it; next read before its test (next's own
+ * register, $t2, as the original) 187; a greedy sweep's do { } while (0)s, a
+ * split and swaps 110 (they move loop weights, not the original's shape). Group
+ * D50: the mark's coordinates shifted in place, the node's address after them,
+ * its m_16 read into z1, and pins for the packet ($a2), z1 and the two corners:
+ * 62 aligned (tp now in $fp and the z field's pointer spilled, as the
+ * original). 281 instructions to 282. Group D53: the packet advanced before the
+ * count's test (the original's add is in its delay slot; the test's local then
+ * leaves $a3 to the node's pointer, and the packet takes $a2 unpinned), n's
+ * test in a do { } while (0), the constants in variables (pinned or left
+ * without a register, see below) and size and xy0 pinned: 32 aligned, 282
+ * instructions. Group D57: the two constants' sets unraised (OPAQUE), size = 1
+ * before the moves, and the stores' and node sums' order from a search: 24
+ * aligned. Group D62: each arm's stores in the original's order (the gouraud
+ * arm's two colours, its two codes, then the tag and the sprite's words; the
+ * flat arm's in packet order): 18 aligned. Group D64: the node steps in
+ * variables set twice (the loads in the original's order), x's low half and x1
+ * kept live past their ors, and rtpt with one nop before it: 4 aligned. Group
+ * D69 (matched): x's low half one global pseudo for both nodes, and dy kept
+ * live past its andi (once at the first node, twice in the loop), so dy
+ * outranks it in global alloc, takes $v0, and the low half takes $v1, as the
+ * original. With the file's -fmove-all-movables: the restart a loop made of a
+ * goto, not for (;;) with continue, so loop.c doesn't hoist the restart test's
+ * &p->m_marks out of it into a spill slot (the original builds it at the test);
+ * n's test then needs no do { } while (0) to take $s0. */
 // The skid marks' sprite, vrm.h's VrmTexture read as words (as the original
 // loads it): uv0 and clut, uv1 and tpage, uv2, uv3
 struct SkidSprite {
@@ -1573,7 +1573,7 @@ struct SkidSprite {
   u16 m_uv2;
   u16 m_uv3;
 };
-// The pool and the count of quads SkidMarksDrawSeen leaves after it
+// The pool and the count of quads SkidMarks::DrawSeen leaves after it
 struct SkidMarksDrawn {
   SkidMarks m;
   int m_drawn; // 0x12CC
@@ -1587,7 +1587,7 @@ struct SkidMarksDrawn {
 // before a .word (D64)
 #define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 
-void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
+void SkidMarks::DrawSeen(u8 *seen_) {
   register u8 *seen asm("$5") = seen_; // pinned: kept in $a1, as the original
   Camera *cam = gCamera;
   CameraLens *lens;
@@ -1634,7 +1634,7 @@ void SkidMarksDrawSeen(SkidMarks *p, u8 *seen_) {
   }
   code = 0x2E202020;
   spr = (SkidSprite *)gVrmTable[46];
-  s = &p->m_marks[200];
+  s = &m_marks[200];
   ot = gOt;
   seen += 200;
   seenEnd = seen;
@@ -1698,7 +1698,7 @@ again:
       y -= cy;
       z <<= 7;
       z -= cz;
-      nd = &p->m_nodes[next];
+      nd = &m_nodes[next];
       dx = nd->m_x;
       x += dx;
       z1 = nd->m_z; // loaded into z1, as the original's $t1
@@ -1830,14 +1830,14 @@ again:
       } while (next != none);
     }
   }
-  if (s == p->m_marks && p->m_nextMark != 0) {
-    i = 200 - p->m_nextMark;
+  if (s == m_marks && m_nextMark != 0) {
+    i = 200 - m_nextMark;
     s = end;
     seen = seenEnd;
     goto again;
   }
 done:
-  ((SkidMarksDrawn *)p)->m_drawn = n;
+  ((SkidMarksDrawn *)this)->m_drawn = n;
   gPacketNext = (u8 *)pk;
 }
 

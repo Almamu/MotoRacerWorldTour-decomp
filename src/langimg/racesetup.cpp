@@ -110,7 +110,7 @@ int func_80044D0C__ret(CModuleMr3 *o,
 // m_1E39 block and the ghost's CobjetList::Set), and the name loop's `m = 0`
 // set inside `if (x)`. Set before the test, the beqz's delay slot is filled
 // from before it (fill_simple_delay_slots), which leaves a (use) marker for
-// `m`'s $a1; reorg's liveness then counts $a1 live after the TrackHasGates
+// `m`'s $a1; reorg's liveness then counts $a1 live after the Track::HasGates
 // loop,
 
 void RaceLoadSounds(void) {
@@ -394,8 +394,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   m_world->m_visB = (WorldCell **)new u8[0xAF0];
   m_world->m_visC = (WorldCell **)new u8[0x14];
   if (!(m_race->m_mode & 0xA8)) {
-    SkidMarksAlloc(gSkidMarks, (SkidNode *)m_buffer,
-                   gMr3BufferSizes->m_skidMarks << 3);
+    gSkidMarks->Alloc((SkidNode *)m_buffer, gMr3BufferSizes->m_skidMarks << 3);
   }
   if (m_race->m_mode & 0x54) {
     m_replayInput->Alloc(
@@ -493,7 +492,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
     ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
   }
   m_race->SetupSeats(c);
-  if (!TrackHasGates(m_track)) {
+  if (!m_track->HasGates()) {
     int k = 0;
     RaceEntry *b = m_race->m_entries;
 
@@ -589,7 +588,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
                 (RaceEntry *)((CobjetMotoHumain *)m_race->m_ghostBike)->m_entry,
                 0);
   }
-  TrackGroupAi(m_track, this);
+  m_track->GroupAi(this);
   m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
   {
     RaceEntry *b = m_race->m_entries;

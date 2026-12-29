@@ -1553,16 +1553,16 @@ void CModuleMr3::CameraPath(int i) {
       if (f < 100) {
         f = 100;
       }
-      FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFar, f, 0x800, 0);
-      FrustumSetView(&m_frustums[0], gFrustumFar, f, 0x800, 0);
+      ((Frustum *)&gFrustumSmall)->SetView(gFrustumFar, f, 0x800, 0);
+      m_frustums[0].SetView(gFrustumFar, f, 0x800, 0);
     }
   }
 }
 
 // The fog set on the world's and the player's view frustums
 static inline void Fog30(CModuleMr3 *o, int i, int far, int fog) {
-  FrustumSetView((Frustum *)&gFrustumSmall, far, fog, 0x800, 0);
-  FrustumSetView(&o->m_frustums[i], far, fog, 0x800, 0);
+  ((Frustum *)&gFrustumSmall)->SetView(far, fog, 0x800, 0);
+  o->m_frustums[i].SetView(far, fog, 0x800, 0);
 }
 
 /* Each camera by its mode: the fog set and the mode's own update, then the
@@ -1729,7 +1729,7 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-/* A matrix from p's rotation and position, passed to FrustumTransform. */
+/* A matrix from p's rotation and position, passed to Frustum::Transform. */
 void CModuleMr3::ViewFrustum(Camera *p, Frustum *m) {
   MATRIX t;
 
@@ -1737,7 +1737,7 @@ void CModuleMr3::ViewFrustum(Camera *p, Frustum *m) {
   p->SetView();
   t = p->m_inverse;
   SetTrans31(&t, &p->m_pos);
-  FrustumTransform(m, &t);
+  m->Transform(&t);
 }
 
 void CModuleMr3::UpdateFrustums() {
@@ -1815,7 +1815,6 @@ signed char D_800C66FC_def[20] asm("D_800C66FC") = {
     0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
 // collision.h's, on its face as the char * it's read through
-int CollFaceHeight30(char *g, Vector3 *v, int a) asm("CollFaceHeight");
 void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecSubTo (a - b) as this function saw it: returning nothing
 void VecSubTo31(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
@@ -1878,7 +1877,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     pos[i].v.vy += py[i * 3] << 8;
     pos[i].v.vz += pz[i * 3] << 8;
     WkCopy31(&w[i], c);
-    k = CollPosMove(&w[i], &pos[i].v);
+    k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
       VecFromAngle((char *)w[i].m_face + (k * 4 + 0x1C), &w[i].m_14, 12);
@@ -1888,7 +1887,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     int h;
 
     y = pos[0].v.vy;
-    h = CollFaceHeight30((char *)w[0].m_face, &w[0].m_pos, 0);
+    h = w[0].m_face->Height(&w[0].m_pos, 0);
     if (y < h) {
       r = 1;
       v->vy += h - y;

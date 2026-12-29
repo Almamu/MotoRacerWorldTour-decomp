@@ -6,8 +6,8 @@
   (`CrashBody::Place`);
 - a race object's bike (at 0x154): bit 12 of a channel's flags cleared,
   the channel's value at 0xC set from its reference, a byte at 0x34
-  cleared, then, with a sound at 0x158, chunk_04's `CollPosMove` and
-  `CollFaceHeight` with the bike's model's position, the result written
+  cleared, then, with a sound at 0x158, chunk_04's `CollPos::Move` and
+  `CollFace::Height` with the bike's model's position, the result written
   to the position's y; five bytes from 0x16F cleared (`CrashBody::End`);
 - `MatRotation` called with a short vector's three values
   (`MatRotationSV_18`);
@@ -27,7 +27,7 @@ globals.
 ## Notes
 
 - **A callee's result, unused.** `CrashBody::End` calls chunk_04's
-  `CollPosMove` without using its result, but the callee returns one
+  `CollPos::Move` without using its result, but the callee returns one
   (`$s2` into `$v0` before its `jr`); declared `void`, the vector's copy
   before the call came out in other temporaries (8 off). Declared `int`,
   it matched (the permuter's find, checked against the callee).
@@ -768,12 +768,12 @@ Still parked, 609 built for 609.
   `p20`: the copies into `e` fold to `0x20($sp)`..`0x28($sp)`, and the
   calls still take `$s3` (CSE replaces the constant by `p20`, set in the
   fall and holding the same value): 67 to 63.
-- **`&o->m_148`.** `pn = &o->m_148` after `CollPosMove`, used by both arms
+- **`&o->m_148`.** `pn = &o->m_148` after `CollPos::Move`, used by both arms
   and the hit block's two `VecDotFix`, the second copy
   `VecCopyL18(&n, pn)` (the first stays `n = o->m_148`, the block copy):
   `&o->m_148` and the hit block's `n` now take the original's `$s1` and
   `$s2` (63 to 59). The set in the `if`'s condition: the same. Before
-  `CollPosMove`: 64-82; set again in the hit block: 75-83.
+  `CollPos::Move`: 64-82; set again in the hit block: 75-83.
 - **The turn's copy.** `VecCopyL18(&o->m_D4, pb)`: the first store folds
   to `0xD4($s6)` and the others use `sp`'s `$s5`, as the original's (59 to
   58). `VecDivToV(&b, ..)` with the copy from `&b` (the original reads
@@ -791,7 +791,7 @@ Still parked, 609 built for 609.
   stays, but `pl` is not substituted (the stores still go through a
   register) and the scratch's `&t` is no longer one register (96, or with
   `*ppt = &t` for its calls, 96).
-- **`r`'s register.** The original keeps `CollPosMove`'s result in `$v0`
+- **`r`'s register.** The original keeps `CollPos::Move`'s result in `$v0`
   into the `else` (`sll $a0, $v0, 2`) and the `-1` in `$v1`; ours has `r`
   in `$a0`: the `-1` is local to the test's block, so local alloc gives it
   `$v0` before global alloc sees `r`. `hit = 1` after the call, the offset

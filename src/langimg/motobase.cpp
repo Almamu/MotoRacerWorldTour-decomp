@@ -318,7 +318,7 @@ static inline void SetV41(Vector3 *v, int x, int y, int z) {
 // The cell at p, or none
 static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
   CollFace *c = 0;
-  int k = CollSurfaceFindFace(g, p, 0, 0);
+  int k = g->FindFace(p, 0, 0);
 
   if (k != -1) {
     c = &g->m_faces[k];
@@ -463,13 +463,13 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
           } while (0);
         } while (0);
       } while (0);
-      // TrackGap's first argument pinned to $a0 and set before the second test
-      // and at the end of the first loop's body, not in the loop's test: reorg
-      // fills the second test's delay slot with the first copy (backward scan),
-      // the jump into the loop with at (set after b), and the body's last
-      // branch with the second copy, as the original. As a plain argument the
-      // copy starts the test and the jump takes it from there (at then lands in
-      // the first test's slot).
+      // Track::Gap's first argument pinned to $a0 and set before the second
+      // test and at the end of the first loop's body, not in the loop's test:
+      // reorg fills the second test's delay slot with the first copy (backward
+      // scan), the jump into the loop with at (set after b), and the body's
+      // last branch with the second copy, as the original. As a plain argument
+      // the copy starts the test and the jump takes it from there (at then
+      // lands in the first test's slot).
       register Track *ta asm("$4");
 
       if (t->m_enabled && (ta = t, o->m_racePos.m_next)) {
@@ -478,7 +478,7 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
         int d;
 
         at = &o->m_racePos;
-        while (p = b->m_bike, d = TrackGap(ta, at, &p->m_racePos),
+        while (p = b->m_bike, d = ta->Gap(at, &p->m_racePos),
                d <= t->m_aiLookAhead) {
           if (d < -0x1FFF) {
             break;
@@ -494,10 +494,10 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
           if (b == o->m_entry) {
             break;
           }
-          ta = t; // $a0 again for the next TrackGap (the call above took it)
+          ta = t; // $a0 again for the next Track::Gap (the call above took it)
         }
         b = o->m_racePos.m_next;
-        while (p = b->m_bike, d = TrackGap(t, at, &p->m_racePos),
+        while (p = b->m_bike, d = t->Gap(at, &p->m_racePos),
                d <= t->m_aiLookAhead) {
           if (d <= 0) {
             break;

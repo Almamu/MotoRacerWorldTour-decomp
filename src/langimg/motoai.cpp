@@ -88,7 +88,7 @@ static inline void SetV41(Vector3 *v, int x, int y, int z) {
 // The cell at p, or none
 static inline CollFace *Cell41At(CollSurface *g, Vector3 *p) {
   CollFace *c = 0;
-  int k = CollSurfaceFindFace(g, p, 0, 0);
+  int k = g->FindFace(p, 0, 0);
 
   if (k != -1) {
     c = &g->m_faces[k];
@@ -268,8 +268,8 @@ static inline void Ident41(MATRIX *m) {
 /* The model's reset: its motion state (chunk_42's MotoAi::ResetMotion's stores
  * and more), its state on the floor, its lane from the race's kind and its
  * index. The -1 for 0x400 is stored last before the matrices (the original sets
- * it in $v1 above the stores through 0x318's address), and CollPosMove returns
- * an int (0x220's reload after it in $v1). */
+ * it in $v1 above the stores through 0x318's address), and CollPos::Move
+ * returns an int (0x220's reload after it in $v1). */
 void MotoAi::Reset(CModuleMr3 *g) {
   MATRIX *m;
 
@@ -339,9 +339,9 @@ void MotoAi::Reset(CModuleMr3 *g) {
     m_bodyColl->m_lastFace = 0;
     VecCopyL41(&m_bodyColl->m_pos, &m_pos);
     p = m_pos;
-    CollPosMove(m_bodyColl, &p);
+    m_bodyColl->Move(&p);
     if (m_bodyColl->m_face) {
-      m_pos.vy = CollFaceHeight(m_bodyColl->m_face, &p, 0);
+      m_pos.vy = m_bodyColl->m_face->Height(&p, 0);
     }
   }
   m_behaviour = 6;
@@ -851,7 +851,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
   do {
     Track *t = g->m_track;
 
-    if (TrackHasGates(t)) {
+    if (t->HasGates()) {
       VecCopyL42(&m->m_lastDir, &m->m_dir);
       if (m->m_speed > 0) {
         int p2 = m->m_racePos.m_pt2;
@@ -1107,7 +1107,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
   do {
     Track *t = g->m_track;
 
-    if (TrackHasGates(t)) {
+    if (t->HasGates()) {
       Vector3 a, b, c;
 
       a = m->m_aim;
@@ -1985,7 +1985,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         RaceEntry *nb = m->m_racePos.m_next;
 
         if (m->m_behaviour == 3) {
-          if (TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) < 0) {
+          if (c->Gap(&m->m_racePos, &m->m_target->m_racePos) < 0) {
             m->m_behaviour = 0;
             m->m_target = 0;
           } else if (!m->AtStop(c)) {
@@ -1997,7 +1997,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           MotoAi *n = (MotoAi *)nb->m_bike;
 
           if (n->m_group < m->m_group) {
-            int d = TrackGap(c, &m->m_racePos, &n->m_racePos);
+            int d = c->Gap(&m->m_racePos, &n->m_racePos);
 
             if (d < gAiCloseFollowGap && d > 0) {
               m->m_behaviour = 5;
@@ -2006,7 +2006,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           }
         }
         if (m->m_behaviour == 5 && m->AtStop(c) &&
-            TrackGap(c, &m->m_racePos, &m->m_target->m_racePos) <
+            c->Gap(&m->m_racePos, &m->m_target->m_racePos) <
                 gAiCloseFollowGap) {
           m->m_behaviour = 3;
         }
@@ -2019,9 +2019,8 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
             if ((c->m_groupBehind + 1 == m->m_group ||
                  (c->m_groupBehind == 0 && m->m_group == 0)) &&
                 m->m_racePos.m_groupRank == c->m_groupSize[m->m_group] - 1 &&
-                gAiBreakGap <
-                    TrackGap(c, &lead->m_racePos,
-                             &c->m_groups[m->m_group][0]->m_racePos)) {
+                gAiBreakGap < c->Gap(&lead->m_racePos,
+                                     &c->m_groups[m->m_group][0]->m_racePos)) {
               if (m->m_breakTime > 0) {
                 m->m_behaviour = 1;
                 m->m_target = lead;
@@ -2074,7 +2073,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       m->m_driveFlags |= 1;
       break;
     case 2: {
-      int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
+      int d = c->Gap(&m->m_racePos, &m->m_target->m_racePos);
 
       if (gAiFollowSlowGap < d) {
         m->m_driveFlags |= 2;
@@ -2088,7 +2087,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       break;
     }
     case 5: {
-      int d = TrackGap(c, &m->m_racePos, &m->m_target->m_racePos);
+      int d = c->Gap(&m->m_racePos, &m->m_target->m_racePos);
 
       if (d <= gAiCloseFollowGap) {
         if (gAiCloseStopGap < d) {
@@ -2112,7 +2111,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         k = c->m_playerPlace - m->m_racePos.m_place;
       }
       if (k == 1) {
-        int d = TrackGap(c, &lead->m_racePos, &m->m_racePos);
+        int d = c->Gap(&lead->m_racePos, &m->m_racePos);
 
         if (gAiPressMin < d && d < gAiPressMax && m->m_pressTime > 0) {
           int lim;
@@ -2174,8 +2173,8 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
   do {
     int d;
 
-    d = m->m_playerGap = TrackGap(
-        c, &m->m_racePos, &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
+    d = m->m_playerGap =
+        c->Gap(&m->m_racePos, &((MotoAi *)c->m_ringFirst->m_bike)->m_racePos);
     m->m_far = (gAiNearMax < d) | (d < gAiNearMin);
     m->m_dt = (gTimerFrameMs << 12) / 1000;
     m->m_frameMs = gTimerFrameMs;
@@ -2284,7 +2283,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       int k;
 
       v = m->m_pos;
-      k = CollSurfaceFindFace(g, &v, (int)m->m_bodyColl->m_face, 0);
+      k = g->FindFace(&v, (int)m->m_bodyColl->m_face, 0);
       if (k != -1) {
         cell = &g->m_faces[k];
       }
@@ -2298,7 +2297,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         n->vz = 0;
       } else {
         CollPos *st;
-        int y = CollFaceHeight(c, &v, &m->m_floorUp);
+        int y = c->Height(&v, &m->m_floorUp);
 
         v.vy = y;
         m->m_floorY = y;
@@ -2378,7 +2377,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       int k;
 
       VecCopyL43(&p, &m->m_pos);
-      k = CollPosMove(m->m_bodyColl, &p);
+      k = m->m_bodyColl->Move(&p);
       if (k >= 0) {
         VecFromAngle((u8 *)m->m_bodyColl->m_face + (k * 4 + 0x1C), &n, 0x1A);
       }
@@ -2490,7 +2489,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             int k;
 
             v = m->m_rearPt;
-            k = CollSurfaceFindFace(g, &v, (int)m->m_frontColl->m_face, 0);
+            k = g->FindFace(&v, (int)m->m_frontColl->m_face, 0);
             if (k != -1) {
               cell = &g->m_faces[k];
             }
@@ -2508,7 +2507,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               m->m_rearFloorY = 0;
             } else {
               CollPos *st;
-              int y = CollFaceHeight(c, &v, &n);
+              int y = c->Height(&v, &n);
 
               v.vy = y;
               m->m_rearFloorY = y;
@@ -2525,7 +2524,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               int k;
 
               v = m->m_frontPt;
-              k = CollSurfaceFindFace(g, &v, (int)m->m_rearColl->m_face, 0);
+              k = g->FindFace(&v, (int)m->m_rearColl->m_face, 0);
               if (k != -1) {
                 cell = &g->m_faces[k];
               }
@@ -2539,7 +2538,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                 m->m_frontFloorY = 0;
               } else {
                 CollPos *st;
-                int y = CollFaceHeight(c, &v, &n);
+                int y = c->Height(&v, &n);
 
                 v.vy = y;
                 m->m_frontFloorY = y;

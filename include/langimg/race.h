@@ -353,7 +353,7 @@ struct RaceSettings {
   // Laps37); cleared for track 2 in race kind 2
   int m_gridLap;
   int m_modelFarFlagged; // ModelTable::SetZScales' far for meshes of flag 2
-  // The views' frustums (FrustumSetup's a to e), by the screens' layout: the
+  // The views' frustums (Frustum::Setup's a to e), by the screens' layout: the
   // far and near distances, the close distance, the field of view in
   // degrees (also the backdrop's), and the eye's half-width
   int m_viewFar[4];
@@ -465,7 +465,7 @@ struct CModuleMr3;
 // The track's gates (SDF root 28, 0x188 bytes; docs/formats/sdf.md, "Track
 // gates"): its gate lists (the lap's, then the branches), and the race's
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group
-// (motobase.h), 5 a group. Plain names: no class is known.
+// (motobase.h), 5 a group. Track is a placeholder name.
 struct Track {
   int m_00; // only written, never read
   u8 m_04[0xC];
@@ -493,7 +493,7 @@ struct Track {
   MotoAi *m_groups[7][5]; // 0xAC
   // 0x138: the AI's settings, which MotoAi::Setup copies into its globals (the
   // gAi ones below, of the same names; those marked scaled times m_aiSkill,
-  // m_aiBreakGap by 2 less it). Gaps are TrackGap's, speeds and accelerations
+  // m_aiBreakGap by 2 less it). Gaps are Track::Gap's, speeds and accelerations
   // MotoAi's
   int m_aiSlowMaxSpeed;   // scaled: drive flag 2's top speed
   int m_aiSlowLineScale;  // scaled: and its lines' speed scale
@@ -514,8 +514,32 @@ struct Track {
   int m_aiPressMin; // and behind (m_pressure)
   int m_170;        // scaled into D_800CB464, never read
   int m_aiSkill[3]; // by gGameDifficulty: the AI's settings' scale (4.12)
-  int m_magic;      // 0x12345678 (TrackGroupAi), never read
+  int m_magic;      // 0x12345678 (Track::GroupAi), never read
   int m_rivalRange; // how near a rival counts
+
+  // Its AI entries grouped by their m_group (at the level's start)
+  void GroupAi(CModuleMr3 *w);
+  int HasGates();
+  // The groups again, and the player's and rivals' state reset
+  void Reset(CModuleMr3 *w);
+  // The race's frame: the ring linked, each racing bike placed, the groups
+  // ranked
+  void Update(CModuleMr3 *w);
+  // The highest AI group among the AI behind an entry (along m_behind)
+  void GroupBehind(RaceEntry *e);
+  // The racing entries linked into a ring by distance; the one after the
+  // biggest gap
+  RaceEntry *LinkRing(CModuleMr3 *w);
+  // Each AI group sorted, furthest first, and ranked
+  void RankGroups();
+  // The point `to` along the lap from a gate (sec, pt), in a racing line: its
+  // position and direction, and its gate
+  void Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec, int *pt,
+            int lane);
+  // The point between gate pt and the next at frac, offset by the racing line
+  void LinePos(Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
+  // How far b is ahead of a, within half a lap either way
+  int Gap(RacePos *a, RacePos *b);
 };
 
 // A gate (0x14 bytes): a point of a gate list
@@ -548,30 +572,9 @@ struct TrackGateList {
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
-// Its AI entries grouped by their m_group (at the level's start)
-void TrackGroupAi(Track *t, CModuleMr3 *w);
-int TrackHasGates(Track *t);
-// The groups again, and the player's and rivals' state reset
-void TrackReset(Track *t, CModuleMr3 *w);
-// The race's frame: the ring linked, each racing bike placed, the groups ranked
-void TrackUpdate(Track *t, CModuleMr3 *w);
 // A bike's gates behind and ahead, its distance and the entries around its
 // place
 void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int a);
-// The highest AI group among the AI behind an entry (along m_behind)
-void TrackGroupBehind(Track *t, RaceEntry *e);
-// The racing entries linked into a ring by distance; the one after the biggest
-// gap
-RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w);
-// Each AI group sorted, furthest first, and ranked
-void TrackRankGroups(Track *t);
-// The point `to` along the lap from a gate (sec, pt), in a racing line: its
-// position and direction, and its gate
-void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
-               int *pt, int lane);
-// The point between gate pt and the next at frac, offset by the racing line
-void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
-                  Vector3 *dir);
 // chunk_42's globals (the old chunk_41's) (uninitialized, its .sbss in this
 // order: docs/data_map.md ".bss")
 extern int D_800CB428;     // Track::m_15C's copy, never read
@@ -590,8 +593,6 @@ extern int gAiGroupCount;          // Track::m_groupCount, never read
 extern int D_800CB46C, D_800CB470; // 1500 and 800 whatever the category, never
                                    // read
 extern int gAiSlowLineScale;
-// How far b is ahead of a, within half a lap either way
-int TrackGap(Track *t, RacePos *a, RacePos *b);
 void RacePosInit(RacePos *c);
 
 int RaceCompareDown(int *a,

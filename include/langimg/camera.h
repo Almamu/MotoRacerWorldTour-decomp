@@ -9,7 +9,7 @@
 // The camera's projection (LensUpdate derives the m_cur ones, m_vFov, m_focal
 // and the y scales from the rest; angles 0x1000 a turn)
 struct CameraLens {
-  int m_far;   // the far distance (FrustumSetLens)
+  int m_far;   // the far distance (Frustum::SetLens)
   int m_near;  // the near one
   int m_width; // the screen's size (Screen::UpdateLens)
   int m_height;

@@ -436,9 +436,9 @@ void CrashBody::Collide(int dt) {
           b.vy = y;
           b.vz = z;
         }
-        r = CollPosMove((CollPos *)&p->m_ground, &a);
+        r = ((CollPos *)&p->m_ground)->Move(&a);
         if (r == -1) {
-          int h = CollFaceHeight(p->m_ground.m_face, &a, &p->m_ground.m_normal);
+          int h = p->m_ground.m_face->Height(&a, &p->m_ground.m_normal);
 
           VecShr(&p->m_ground.m_normal, 12);
           if (a.vy < h) {
@@ -975,8 +975,8 @@ void CrashBody::End() {
   if (m_ownerGround->m_face) {
     Vector3 v = m_owner->m_bike->m_pos;
 
-    CollPosMove(m_ownerGround, &v);
-    m_owner->m_bike->m_pos.vy = CollFaceHeight(m_ownerGround->m_face, &v, 0);
+    m_ownerGround->Move(&v);
+    m_owner->m_bike->m_pos.vy = m_ownerGround->m_face->Height(&v, 0);
   }
   m_touchSpeedY = 0;
   m_bounces = 0;
@@ -1191,19 +1191,19 @@ void CrashBody::Move() {
   Vector3 last = pos;
   VecCopyL18(&m_riderPosFree, &pos);
   {
-    int r = CollPosMove((CollPos *)&m_ground, &pos);
+    int r = ((CollPos *)&m_ground)->Move(&pos);
     // One pointer for &o->m_ground.m_normal from here to the hit block, set
     // before the test (the original's is in the bne's delay slot, common to
     // both arms) (group D77)
     pn = &m_ground.m_normal;
 
-    // A workaround: the -1 pinned to $v1, so r keeps CollPosMove's $v0 into the
-    // else, as the original's (local alloc gave the -1 $v0 first, and r a copy
-    // in $a0) (group D78)
+    // A workaround: the -1 pinned to $v1, so r keeps CollPos::Move's $v0 into
+    // the else, as the original's (local alloc gave the -1 $v0 first, and r a
+    // copy in $a0) (group D78)
     register int m1 asm("$3") = -1;
 
     if (r == m1) {
-      int h = CollFaceHeight(m_ground.m_face, &pos, pn) + 0x333;
+      int h = m_ground.m_face->Height(&pos, pn) + 0x333;
 
       VecShr(pn, 12);
       if (pos.vy < h) {

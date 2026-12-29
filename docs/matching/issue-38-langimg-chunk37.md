@@ -119,7 +119,7 @@ global (`gMr3StaticUsers`).
   their constructor `Camera::Camera` called directly, as the original), the
   two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
-  u8[]`, then `SkidMarksAlloc`, `ReplayInput::Alloc` and `SfxSetTwoPlayers`.
+  u8[]`, then `SkidMarks::Alloc`, `ReplayInput::Alloc` and `SfxSetTwoPlayers`.
   `CModuleMr3::SetupRaceEnd` (empty) now takes the race, as its caller passes it.
   Left: in the third mode's two arms the original loads `gCamSpeedHeights` in
   each, GCC shares it (134 off, most of it a shift).

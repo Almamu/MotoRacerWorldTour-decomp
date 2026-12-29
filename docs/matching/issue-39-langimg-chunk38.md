@@ -101,7 +101,7 @@ global (`gMr3SetupStaticUsers`).
 
 - `CModuleMr3::RaceEntryHitWalls` matches: the bike's front and back contact points
   (0x234 and 0x240 of its body, each shifted by 5) looked up in the body's
-  two collision sets with chunk_04's `CollPosMove`, the hits' normals
+  two collision sets with chunk_04's `CollPos::Move`, the hits' normals
   fetched, and chunk_10's `CobjetMotoHumain::HitWall` called with the four vectors by
   value; tried again once when that call returns non-zero (and the
   bike's byte at 0x188 is clear). Three things made it
@@ -252,7 +252,7 @@ spots under the register noise):
   call.
 - A counter of its own in each loop (`for (int i = ...)`; one `i` for the
   whole function is one pseudo, so every loop's counter was in a saved
-  register, and the camera and TrackHasGates loops' counters are
+  register, and the camera and Track::HasGates loops' counters are
   temporaries in the original). 191 to 123.
 - The bikes' loop's `n = 0; i = 0;` before the motor's read, so they live
   longer and rank below `o` in global alloc. 123 to 50.
@@ -268,7 +268,7 @@ spots under the register noise):
   before the pointers in the later loops, `run = o->m_race` before the
   CModuleMr3::ResetBike loop. 37 to 17.
 
-Left, in the comment above the function: the TrackHasGates loop's
+Left, in the comment above the function: the Track::HasGates loop's
 counter set after its 0x44, the ghost's CModuleMr3::SetupBike call, `n = 0` in a
 delay slot and the off loop's 0x42. Two rewrites give their blocks the
 original's shape exactly, together leaving only 4 opcode runs out of
@@ -292,7 +292,7 @@ found and moving the priorities instead:
   CobjetList::Set and CobjetList::FreeSlot: `o`'s five references there
   count twice, 89 to 94 over 918 insns, so `o` (0.614) ranks above the
   bikes' loop's counter (0.609) and keeps `$s2`. 111 to 32. Do-whiles
-  around other uses of `o` (TrackGroupAi, CModuleMr3::RaceInit, CModuleMr3::CountEntries)
+  around other uses of `o` (Track::GroupAi, CModuleMr3::RaceInit, CModuleMr3::CountEntries)
   moved code across their block boundaries and were worse.
 - The bikes' loop's step `b++, i++`: the original bumps the bike
   pointer before the counter. 32 to 31.
@@ -311,7 +311,7 @@ found and moving the priorities instead:
   giv), but sets the giv's 0 after the 0x42 it hoists, which is the
   original's order. 3 to 1.
 
-Left: the TrackHasGates loop's `k = 0` and 0x44. In the `-dR` dump
+Left: the Track::HasGates loop's `k = 0` and 0x44. In the `-dR` dump
 (sched2) they're in the original's order, `k = 0` first, and the
 registers are the original's (`$a1`, `$a3`), but reorg fills the
 `bnez` delay slot with the 0x44 where the original takes `k = 0`. Neither
@@ -323,7 +323,7 @@ and `b->m_flags = b->m_flags & ~0x40`.
 ## Group D5e
 
 `CModuleMr3::Start`: 1 aligned to 0; it matches, the last of the chunk. The
-`bnez`'s slot after TrackHasGates is filled by `fill_eager_delay_slots`
+`bnez`'s slot after Track::HasGates is filled by `fill_eager_delay_slots`
 from the fall-through, which takes the first insn that sets nothing live
 at the target. Under gdb, reorg's `mark_target_live_regs` for the
 target (`lw $a0, 0x378($s2)`) had `$a1` live: the forward scan drops it

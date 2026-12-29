@@ -1761,7 +1761,7 @@ void Scene::Init(SceneKeys *keys, SceneBindings *b, int *src, unsigned int size,
   m_sharedSrc = src;
   SetState(src, size, 0, reuse, 0);
   m_frustum = FrustumInit((Frustum *)__builtin_new(0x184));
-  FrustumSetup(m_frustum, 0, 0, m_fog, m_fog, 0, 0x50, 0, 0, 0, 0);
+  m_frustum->Setup(0, 0, m_fog, m_fog, 0, 0x50, 0, 0, 0, 0);
 }
 
 void Scene::Begin(int *src, unsigned int size, int c) {
@@ -1830,7 +1830,7 @@ void Scene::Free(int a, int copy) {
       m_colours = 0;
     }
     if (m_frustum) {
-      FrustumDelete(m_frustum, 3);
+      delete m_frustum;
       m_frustum = 0;
     }
   }
@@ -1893,10 +1893,9 @@ void Scene::Draw(int state) {
       Vector3 *fp;
       int d;
 
-      FrustumSetLens(m_frustum, &cam->m_lens);
+      m_frustum->SetLens(&cam->m_lens);
       q = p;
-      FrustumSetView(m_frustum, m_fog << 12, p->m_lensAngle * 326 / 4096, 0x800,
-                     0);
+      m_frustum->SetView(m_fog << 12, p->m_lensAngle * 326 / 4096, 0x800, 0);
       cam->UpdateLens();
       if (p->m_matp) {
         Vector3 t;
@@ -1930,7 +1929,7 @@ void Scene::Draw(int state) {
         MATRIX m = v->m_inverse;
 
         VecCopyL21((Vector3 *)m.t, &v->m_pos);
-        FrustumTransform(m_frustum, &m);
+        m_frustum->Transform(&m);
       }
       if (it->m_onDraw) {
         it->m_onDraw(this);
@@ -1970,8 +1969,8 @@ void Scene::Draw(int state) {
                   Vector3 pos = o->m_pos;
                   int depth;
 
-                  if (!FrustumContains(m_frustum, &pos, m->m_radius,
-                                       m_fog << 12, &depth)) {
+                  if (!m_frustum->Frustum::Contains(&pos, m->m_radius,
+                                                    m_fog << 12, &depth)) {
                     o->m_flags &= ~0x10;
                     goto next;
                   }

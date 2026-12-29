@@ -231,7 +231,7 @@ struct WorldView {
   // and the shaded nodes in use
   short
       m_load; // the most of the pools' shares in use (281: all) and the frame's
-              // times' (chunk_03's FrustumSetView shortens the view by it)
+              // times' (chunk_03's Frustum::SetView shortens the view by it)
   u16 m_flatHalf;
   u16 m_shadedHalf;
   short m_62[5];  // cleared each frame, never read

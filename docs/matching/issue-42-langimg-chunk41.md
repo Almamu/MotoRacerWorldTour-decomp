@@ -157,7 +157,7 @@ game mode. Written in the asm's store order it was 13 off; what fixed it:
   above the stores through 0x318's address as in the original (13 to 2
   off). The `if (o) { } else { }` barrier of `MotoAi::ResetMotion` made it far
   worse here (284 off);
-- `CollPosMove` declared returning `int` (chunk_04's definition does):
+- `CollPos::Move` declared returning `int` (chunk_04's definition does):
   0x220's reload after the call went to `$v1` (2 to 0).
 
 ## Wave 5 (group 3e)
@@ -210,7 +210,7 @@ iterations).
 
 `MotoBase::AvoidBikes`, 85 to 23 off (38 to 24 aligned), registers only now:
 - each inner loop is a `while` whose condition loads the next bike and
-  calls `TrackGap` (`while (p = b->m_30, d = TrackGap(t, at,
+  calls `Track::Gap` (`while (p = b->m_30, d = Track::Gap(t, at,
   &p->m_1B4), d <= t->m_38)`), the other two exits tests in the body. GCC
   lays a `while` out with its test after the body, as the original's
   are; the `for (;;)` had it first;
@@ -334,7 +334,7 @@ Traced under gdb (breakpoints on reorg.c's `fill_slots_from_thread`,
 `add_to_delay_list`, `delete_from_delay_slot`, `steal_delay_list_from_*`,
 `reorg_redirect_jump`). Before reorg both forms have the original's
 layout: `lw a1, 0x1B8(s2)` (`b`), the `j` into the first loop's test, and
-the test starting with `a0 = s1` (`t`, TrackGap's first argument).
+the test starting with `a0 = s1` (`t`, Track::Gap's first argument).
 
 - Ours (`at` before the tests): `fill_simple_delay_slots` puts `at` in
   the first test's `beqz` slot (the nearest insn before it the slot can
@@ -382,11 +382,11 @@ The original's slots (the second test's `beqz` with `a0 = t`, the `j`
 into the first loop with `at`) are what reorg gives when the copy into
 `$a0` is not the first insn of the loop's test but sits in each of the
 test's predecessors: one before the second test, one at the end of the
-body. TrackGap's first argument is a local pinned to `$a0` (`register
+body. Track::Gap's first argument is a local pinned to `$a0` (`register
 Track *ta asm("$4")`), set in the second test (`t->m_enabled && (ta = t,
 o->m_1B4)`) and again as the body's last statement (the
 `MotoBase::Avoid` call clobbers it), and passed to the first loop's
-`TrackGap` as is (the argument move is a no-op and goes); `at` set after
+`Track::Gap` as is (the argument move is a no-op and goes); `at` set after
 `b`, inside the `if`. Then reorg's first pass fills the second `beqz`
 backwards with the first copy (the `lw` of `o->m_1B4` between, a load,
 doesn't stop the scan), the `j` backwards with `at` (it now targets the

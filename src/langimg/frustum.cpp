@@ -29,8 +29,8 @@
  * the dashboard, the collisions, the track and the frustum, from
  * CobjetTextAlign to FrustumStaticInit, its static initializer (the old
  * chunk_03's tail, chunk_04, chunk_05 and chunk_06's head; each family runs
- * across the old 8 KB cuts: Seq::Start/Seq::Step, TrackHasGates/TrackReset,
- * FrustumSetView/FrustumSetup). GCC 2.91.66, -G8, split addresses,
+ * across the old 8 KB cuts: Seq::Start/Seq::Step, Track::HasGates/Track::Reset,
+ * Frustum::SetView/Frustum::Setup). GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings. chunk_03's head, to MatRotationSV,
  * is the Cobjet file's (chunk_02d). (docs/matching/issue-4-langimg-chunk03.md)
  */
@@ -558,7 +558,7 @@ extern "C" {
 
 extern int gRaceFont0; // the font
 
-// CollPosMove's last two faces (a local pair, copied whole; not a layout)
+// CollPos::Move's last two faces (a local pair, copied whole; not a layout)
 struct Hist04 {
   CollFace *m_last;
   CollFace *m_prev;
@@ -938,21 +938,22 @@ CollPos::CollPos() {
 // Empty: GCC writes the delete flag's test
 CollPos::~CollPos() {}
 
-/* Whether a position is in the grid and its cell is set (CollFaceInsideLocal).
+/* Whether a position is in the grid and its cell is set
+ * (CollFace::InsideLocal).
  */
-int CollFaceContains(CollFace *g, Vector3 *v) {
+int CollFace::Contains(Vector3 *v) {
   SVECTOR c;
 
-  if (!CollFaceToLocal(g, v, &c)) {
+  if (!ToLocal(v, &c)) {
     return 0;
   }
-  return CollFaceInsideLocal(g, &c, 0);
+  return InsideLocal(&c, 0);
 }
 
-/* The set's grid a position is in: CollFindNearFace's, else (unless exact)
- * the first through the index, or -1. */
-int CollSurfaceFindFace(CollSurface *gs, Vector3 *v, int a, int exact) {
-  int r = CollFindNearFace(gs->m_faces, v, gs->m_count, (CollFace *)a);
+/* The set's grid a position is in: CollFace::FindNearFace's, else (unless
+ * exact) the first through the index, or -1. */
+int CollSurface::FindFace(Vector3 *v, int a, int exact) {
+  int r = m_faces->FindNearFace(v, m_count, (CollFace *)a);
   int x;
   int z;
   int i;
@@ -963,22 +964,22 @@ int CollSurfaceFindFace(CollSurface *gs, Vector3 *v, int a, int exact) {
   if (exact) {
     return -1;
   }
-  x = (v->vx >> 12) / gs->m_cell;
-  z = (v->vz >> 12) / gs->m_cell;
-  i = z * gs->m_w + x;
-  if (gs->m_index && i >= 0 && i < gs->m_w * gs->m_d) {
-    short *c = gs->m_index[i];
+  x = (v->vx >> 12) / m_cell;
+  z = (v->vz >> 12) / m_cell;
+  i = z * m_w + x;
+  if (m_index && i >= 0 && i < m_w * m_d) {
+    short *c = m_index[i];
     int n = c[1] - c[0] + 1;
 
     if (n <= 0) {
       return -1;
     }
-    r = CollFacesFind(gs->m_faces + c[0], v, n, a);
+    r = (m_faces + c[0])->FindIn(v, n, a);
     if (r >= 0) {
       r += c[0];
     }
   } else {
-    r = CollFacesFind(gs->m_faces, v, gs->m_count, a);
+    r = m_faces->FindIn(v, m_count, a);
   }
   return r;
 }
@@ -988,16 +989,16 @@ int CollSurfaceFindFace(CollSurface *gs, Vector3 *v, int a, int exact) {
  * blocks the jump straight to i = -1 or is dropped on the call's exit. The
  * arguments copied to locals declared after i put the prologue in the
  * original's order. */
-int CollFacesFind(CollFace *g, Vector3 *v, int n, int a) {
+int CollFace::FindIn(Vector3 *v, int n, int a) {
   int i = 0;
-  CollFace *p = g;
+  CollFace *p = this;
   Vector3 *w = v;
   int k = n;
   int r;
 
   if (k) {
     do {
-      r = CollFaceContains(p, w);
+      r = p->CollFace::Contains(w);
       p++;
       if (r) {
         break;
@@ -1016,7 +1017,7 @@ int CollFacesFind(CollFace *g, Vector3 *v, int n, int a) {
  * (docs/matching/issue-5-langimg-chunk04.md). */
 /* The index of the grid holding v, from base: g, one of its neighbours,
  * or one of theirs not tried yet; -1 if none. */
-int CollFindNearFace(CollFace *base, Vector3 *v, int n_unused, CollFace *g) {
+int CollFace::FindNearFace(Vector3 *v, int n_unused, CollFace *g) {
   CollFace *seen[14];
   Vector3 p = *v;
   int r = -1;
@@ -1027,8 +1028,8 @@ int CollFindNearFace(CollFace *base, Vector3 *v, int n_unused, CollFace *g) {
   if (!g) {
     goto done;
   }
-  if (CollFaceContains(g, &p)) {
-    r = g - base;
+  if (g->CollFace::Contains(&p)) {
+    r = g - this;
     goto done;
   }
   for (i = 0; i < 4; i++) {
@@ -1040,8 +1041,8 @@ int CollFindNearFace(CollFace *base, Vector3 *v, int n_unused, CollFace *g) {
     } else {
       h = g + g->m_nb[i];
     }
-    if (h && CollFaceContains(h, &p)) {
-      r = h - base;
+    if (h && h->CollFace::Contains(&p)) {
+      r = h - this;
     }
   }
   if (r != -1) {
@@ -1091,8 +1092,8 @@ int CollFindNearFace(CollFace *base, Vector3 *v, int n_unused, CollFace *g) {
         continue;
       }
       seen[n++] = q;
-      if (CollFaceContains(q, &p)) {
-        r = q - base;
+      if (q->CollFace::Contains(&p)) {
+        r = q - this;
       }
     }
   }
@@ -1105,7 +1106,7 @@ done:
  * 16; the fourth only when its bit 15 is clear, else the third again),
  * through the GTE, stored in d when given; whether none is negative. */
 // The sin/cos table read as a const array (unchanging reads, which the
-// schedulers move more freely), here only: CollFaceInsideLocal's table reads
+// schedulers move more freely), here only: CollFace::InsideLocal's table reads
 // interleave with the address arithmetic as the original's (group D16).
 extern const int gSinCos04[] asm("gSinCosTable");
 
@@ -1121,10 +1122,10 @@ extern const int gSinCos04[] asm("gSinCosTable");
 // before the
 //   table's la, and the pin's register isn't closed by the colour's widened
 //   life.
-int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
-  int p = g->m_edges[0];
-  int p1 = g->m_edges[1];
-  int p2 = g->m_edges[2];
+int CollFace::InsideLocal(SVECTOR *c, int *d) {
+  int p = m_edges[0];
+  int p1 = m_edges[1];
+  int p2 = m_edges[2];
   register int s asm("$8");
   int s1;
   register int s2 asm("$2"); // loaded once $v0 is free, as the original
@@ -1164,7 +1165,7 @@ int CollFaceInsideLocal(CollFace *g, SVECTOR *c, int *d) {
   GTE_LWC2(0, 0, c);
   GTE_LWC2(1, 4, c);
   GTE_MVMVA_LV0TR();
-  p = g->m_edge3;
+  p = m_edge3;
   s = gSinCos04[p & 0xFFF];
   GTE_GET_MAC(x, y, z);
   r = p & 0x8000; // r's register for the test: $v0, as the original
@@ -1264,10 +1265,10 @@ int CollEdgeClamp(void *self, int *plane, SVECTOR *a, SVECTOR *b,
 }
 
 /* A position's cell in the grid; 0 if out of range. */
-int CollFaceToLocal(CollFace *g, Vector3 *v, SVECTOR *c) {
-  int x = (v->vx - g->m_x) >> 5;
-  int y = (v->vy - (g->m_y >> 8)) >> 5;
-  int z = (v->vz - g->m_z) >> 5;
+int CollFace::ToLocal(Vector3 *v, SVECTOR *c) {
+  int x = (v->vx - m_x) >> 5;
+  int y = (v->vy - (m_y >> 8)) >> 5;
+  int z = (v->vz - m_z) >> 5;
 
   if ((short)x != x) {
     return 0;
@@ -1282,22 +1283,22 @@ int CollFaceToLocal(CollFace *g, Vector3 *v, SVECTOR *c) {
 }
 
 /* A cell's position. */
-void CollFaceFromLocal(CollFace *g, SVECTOR *c, Vector3 *v) {
+void CollFace::FromLocal(SVECTOR *c, Vector3 *v) {
   int y;
 
-  v->vx = (c->vx << 5) + g->m_x;
-  y = g->m_y >> 8;
+  v->vx = (c->vx << 5) + m_x;
+  y = m_y >> 8;
   v->vy = (c->vy << 5) + y;
-  v->vz = (c->vz << 5) + g->m_z;
+  v->vz = (c->vz << 5) + m_z;
 }
 
 /* The floor's height under a position (24.8), from the slope of the half
  * of the cell it's in (the other half's when a second slope is set and the
  * position is past its line), and that slope's normal in n when given. */
-int CollFaceHeight(CollFace *g, Vector3 *v, Vector3 *n) {
-  short *b = g->m_plane2;
-  short *a = g->m_plane;
-  int w = g->m_split;
+int CollFace::Height(Vector3 *v, Vector3 *n) {
+  short *b = m_plane2;
+  short *a = m_plane;
+  int w = m_split;
   int l0;
   int l1;
   int l2;
@@ -1322,7 +1323,7 @@ int CollFaceHeight(CollFace *g, Vector3 *v, Vector3 *n) {
     s = *(int *)gSinCosTable[w & 0xFFF];
     bk1 = b[3];
     l0 = (u32)s >> 16;
-    l1 = (s & 0xFFFF) | (g->m_plane2[0] << 16);
+    l1 = (s & 0xFFFF) | (m_plane2[0] << 16);
     l2 = (u16)b[1] | (b[2] << 16);
   }
   {
@@ -1339,9 +1340,9 @@ int CollFaceHeight(CollFace *g, Vector3 *v, Vector3 *n) {
     GTE_CTC2(bk1, 14);
     GTE_CTC2(c7, 15);
   }
-  dx = (v->vx - g->m_x) >> 5;
+  dx = (v->vx - m_x) >> 5;
   dy = 0;
-  dz = (v->vz - g->m_z) >> 5;
+  dz = (v->vz - m_z) >> 5;
   GTE_MTC2(dx, 9);
   GTE_MTC2(dy, 10);
   GTE_MTC2(dz, 11);
@@ -1365,18 +1366,18 @@ int CollFaceHeight(CollFace *g, Vector3 *v, Vector3 *n) {
   }
   int h = m << 12;
   h = (h / a[1]) << 5;
-  return (g->m_y >> 8) - h;
+  return (m_y >> 8) - h;
 }
 
-/* A position put back on the floor (CollFaceHeight's slopes): when it's
+/* A position put back on the floor (CollFace::Height's slopes): when it's
  * under the slope of the half it's in, it's moved out along that slope's
  * normal (both halves tried when the cell has two); when it's above on the
  * first try, its height is the slope's there. The result in out, the slope's
  * normal in n when given. */
-void CollFacePushOut(CollFace *g, Vector3 *v, Vector3 *out, Vector3 *n) {
-  short *a = g->m_plane;
-  short *b = g->m_plane2;
-  int w = g->m_split;
+void CollFace::PushOut(Vector3 *v, Vector3 *out, Vector3 *n) {
+  short *a = m_plane;
+  short *b = m_plane2;
+  int w = m_split;
   int l0;
   int l1;
   int l2;
@@ -1426,8 +1427,8 @@ void CollFacePushOut(CollFace *g, Vector3 *v, Vector3 *out, Vector3 *n) {
   do {
     i = tries;
   } while (0);
-  x = (v->vx - g->m_x) >> 5;
-  z = (v->vz - g->m_z) >> 5;
+  x = (v->vx - m_x) >> 5;
+  z = (v->vz - m_z) >> 5;
   goto test;
 first:
   y = -(m << 12) / a[1];
@@ -1452,12 +1453,12 @@ first:
     goto first;
   }
 done:
-  out->vx = (x << 5) + g->m_x;
+  out->vx = (x << 5) + m_x;
   {
-    int gy = g->m_y >> 8;
+    int gy = m_y >> 8;
     out->vy = (y << 5) + gy;
   }
-  out->vz = (z << 5) + g->m_z;
+  out->vz = (z << 5) + m_z;
   if (n) {
     x = a[0];
     x <<= 12;
@@ -1474,7 +1475,7 @@ done:
 }
 
 /* A vector copied, all three loads first. Macros, not an inline, because
- * CollPosMove's v is pinned (a workaround): passed to an inline, the pinned
+ * CollPos::Move's v is pinned (a workaround): passed to an inline, the pinned
  * pointer is copied into a pseudo (an `addu` to $v0) and the loop's m = 0
  * moves to its entry. The copy out of v (VECCOPYP04) takes its source
  * through a pointer of its own, as an inline's parameter, so &t->m_pos's vy
@@ -1512,7 +1513,7 @@ done:
  * condition, so its &t->m_pos is the loop's hoisted one ($s3); each found
  * branch copies for itself (cross-jumping merges the stores) and the
  * lookup sets k in each branch. */
-int CollPosMove(CollPos *t0, Vector3 *v0) {
+int CollPos::Move(Vector3 *v0) {
   Hist04 last;
   union {
     Hist04 init;
@@ -1536,7 +1537,7 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
    * others). A pinned copy is a hard register to sched1, so t's copy, a
    * pseudo set once, goes first and memset's first argument between. */
   DELAY_SLOT_BARRIER();
-  CollPos *t = t0;
+  CollPos *t = this;
   OPAQUE(t);
   register Vector3 *v asm("$21") = v0;
   {
@@ -1555,8 +1556,8 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
     n = 0;
     goto out;
   }
-  while (k = -1, CollFaceToLocal(cur, v, &c),
-         !CollFaceInsideLocal(cur, &c, d) || (VECCOPY04(&t->m_pos, v), 0)) {
+  while (k = -1, cur->ToLocal(v, &c),
+         !cur->InsideLocal(&c, d) || (VECCOPY04(&t->m_pos, v), 0)) {
     int i;
     int m = 0;
 
@@ -1602,9 +1603,9 @@ int CollPosMove(CollPos *t0, Vector3 *v0) {
       best = d[k];
       cur = next;
     } else {
-      CollFaceToLocal(cur, &t->m_pos, &p);
+      cur->ToLocal(&t->m_pos, &p);
       CollEdgeClamp(cur, &cur->m_edges[k], &p, &c, &q);
-      CollFaceFromLocal(cur, &q, &t->m_pos);
+      cur->FromLocal(&q, &t->m_pos);
       VECCOPYP04(v, &t->m_pos);
       goto out;
     }
@@ -1621,7 +1622,7 @@ out:
   lookup:
     g = 0;
     gs = (CollSurface *)gRace->m_coll;
-    r = CollSurfaceFindFace(gs, v, (int)t->m_face, 0);
+    r = gs->FindFace(v, (int)t->m_face, 0);
     if (r != -1) {
       g = gs->m_faces + r;
     }
@@ -1640,14 +1641,14 @@ out:
 }
 
 /* The track's AI entries (kind 0x44) grouped by their m_474. */
-void TrackGroupAi(Track *t, CModuleMr3 *w) {
+void Track::GroupAi(CModuleMr3 *w) {
   Race *r;
   int i;
   int j;
 
-  t->m_00 = 0;
+  m_00 = 0;
   for (i = 0; i < 7; i++) {
-    t->m_groupSize[i] = 0;
+    m_groupSize[i] = 0;
   }
   r = w->m_race;
   for (j = 0; j < 5; j++) {
@@ -1657,16 +1658,16 @@ void TrackGroupAi(Track *t, CModuleMr3 *w) {
       MotoAi *x = (MotoAi *)e->m_bike;
       int k = x->m_group;
 
-      t->m_groups[k][t->m_groupSize[k]] = x;
-      t->m_groupSize[k]++;
+      m_groups[k][m_groupSize[k]] = x;
+      m_groupSize[k]++;
     }
   }
 }
 
 /* Whether the track has its gates. */
-int TrackHasGates(Track *t) { return t->m_lists != 0; }
+int Track::HasGates() { return m_lists != 0; }
 
-/* The old chunk_05, from TrackReset: the track and the frustum's first
+/* The old chunk_05, from Track::Reset: the track and the frustum's first
  * functions. (docs/matching/issue-6-langimg-chunk05.md) */
 
 static inline void VecZero(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
@@ -1689,7 +1690,7 @@ static inline void VecCopyL(Vector3 *d, Vector3 *s) {
 
 /* Sorts the race's entries of kind 0x44 by their m_474, and resets the
  * rest. */
-void TrackReset(Track *t, CModuleMr3 *w) {
+void Track::Reset(CModuleMr3 *w) {
   int count[7];
   Race *r;
   int i;
@@ -1706,42 +1707,42 @@ void TrackReset(Track *t, CModuleMr3 *w) {
       MotoAi *x = (MotoAi *)e->m_bike;
       int k = x->m_group;
 
-      t->m_groups[k][count[k]] = x;
+      m_groups[k][count[k]] = x;
       count[k]++;
     }
   }
-  t->m_ringFirst = 0;
-  t->m_groupBehind = 0;
-  t->m_playerPlace = 7;
-  t->m_rivalGroup = -1;
-  t->m_finalStretch = 0;
-  t->m_lastRivalGroup = -1;
-  t->m_magic = 0x12345678;
+  m_ringFirst = 0;
+  m_groupBehind = 0;
+  m_playerPlace = 7;
+  m_rivalGroup = -1;
+  m_finalStretch = 0;
+  m_lastRivalGroup = -1;
+  m_magic = 0x12345678;
 }
 
 /* The race state's frame: the entries stepped, the places sorted, and the
  * ring's vectors reset. */
-void TrackUpdate(Track *t, CModuleMr3 *w) {
+void Track::Update(CModuleMr3 *w) {
   RaceEntry *e;
   int i;
 
-  if (!t->m_enabled) {
+  if (!m_enabled) {
     return;
   }
-  TrackLinkRing(t, w);
+  LinkRing(w);
   e = w->m_race->m_entries;
-  t->m_rivalGroup = -1;
+  m_rivalGroup = -1;
   for (i = 0; i < 5; i++, e++) {
     int on = e->m_bits.m_racing;
 
     if (on) {
-      TrackPlaceBike(t, i, w, 0);
+      TrackPlaceBike(this, i, w, 0);
     }
   }
-  TrackGroupBehind(t, t->m_ringFirst);
-  TrackRankGroups(t);
+  GroupBehind(m_ringFirst);
+  RankGroups();
   gAiPressureMax = 0;
-  e = t->m_ringFirst;
+  e = m_ringFirst;
   if (e->m_bike->m_racePos.m_next) {
     do {
       MotoBase *x = e->m_bike;
@@ -1751,7 +1752,7 @@ void TrackUpdate(Track *t, CModuleMr3 *w) {
       VecZero(&x->m_180);
       e = x->m_racePos.m_next;
       x->m_avoidSpeed = 0x1000;
-    } while (e != t->m_ringFirst);
+    } while (e != m_ringFirst);
   }
 }
 
@@ -1923,7 +1924,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
             int kk = ox->m_group;
 
             if (t->m_groupBehind != kk) {
-              if (abs(TrackGap(t, p, &ox->m_racePos)) < t->m_rivalRange &&
+              if (abs(t->Gap(p, &ox->m_racePos)) < t->m_rivalRange &&
                   t->m_lastRivalGroup != kk) {
                 t->m_rivalGroup = kk;
                 t->m_lastRivalGroup = kk;
@@ -1941,7 +1942,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
           }
         }
       }
-    } else if (TrackHasGates(t)) {
+    } else if (t->HasGates()) {
       int bs = -1;
       int bp = -1;
       int best = 0x7FFFFFFF;
@@ -1993,7 +1994,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
 }
 
 /* The point after p of section s, wrapping to the section's rejoin point
- * of section 0 (TrackSeek finds it the same way). */
+ * of section 0 (Track::Seek finds it the same way). */
 static inline void TrackNext05(Track *t, int *s, int *p) {
   (*p)++;
   if (*p >= t->m_lists[*s].m_count) {
@@ -2035,10 +2036,10 @@ static inline int In05(Track *t, TrackGateList *tab, int s, int p, int to) {
 /* A lane's position and direction at distance to along the track: *sec and *pt
  * walked forward (or back) from distance from until to falls between a point
  * and the next, the fraction between them, then the positions at the previous
- * point, this one and the one after next (TrackLinePos), the direction between
- * the last two normalised. */
-void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
-               int *pt, int lane) {
+ * point, this one and the one after next (Track::LinePos), the direction
+ * between the last two normalised. */
+void Track::Seek(int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
+                 int *pt, int lane) {
   TrackGateList *tab;
   int s, p, a, b, f;
   register int ns asm(
@@ -2052,33 +2053,33 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   // In05 in the first search)
   if (to - from > 0) {
     s = *sec;
-    while (p = *pt, !In05(t, t->m_lists, s, p, to)) {
+    while (p = *pt, !In05(this, m_lists, s, p, to)) {
       *pt = p + 1;
       s = *sec;
-      if (p + 1 >= t->m_lists[s].m_count) {
+      if (p + 1 >= m_lists[s].m_count) {
         if (!s) {
           *pt = 0;
           s = *sec;
         } else {
-          *pt = t->m_lists[s].m_rejoin;
+          *pt = m_lists[s].m_rejoin;
           *sec = 0;
           s = 0;
         }
       }
     }
-    tab = t->m_lists;
+    tab = m_lists;
   } else {
-    while (s = *sec, p = *pt, !In05(t, t->m_lists, s, p, to)) {
+    while (s = *sec, p = *pt, !In05(this, m_lists, s, p, to)) {
       *pt = p - 1;
       if (p - 1 < 0 && !*sec) {
-        *pt = t->m_lists[0].m_count - 1;
+        *pt = m_lists[0].m_count - 1;
       }
     }
-    tab = t->m_lists;
+    tab = m_lists;
   }
   ns = s;
   {
-    TrackGateList *e = (TrackGateList *)(ns * 20 + (int)t->m_lists);
+    TrackGateList *e = (TrackGateList *)(ns * 20 + (int)m_lists);
     register int c asm("$3") =
         e->m_count; // the original's $v1, the address keeping $v0
 
@@ -2099,14 +2100,14 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
   b = tab[ns].m_gates[np].m_dist;
   a = tab[s].m_gates[p].m_dist;
   if (b < a) {
-    b += t->m_lapLength;
+    b += m_lapLength;
   }
   {
     int d = b - a;
 
     f = ((to - a) << 12) / d;
   }
-  TrackLinePos(t, pos, s, p, lane, f, 0);
+  LinePos(pos, s, p, lane, f, 0);
   {
     int pp = *pt;
     int ps = *sec;
@@ -2114,14 +2115,14 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
     pp--;
 
     if (pp < 0 && !ps) {
-      pp = t->m_lists[0].m_count - 1;
+      pp = m_lists[0].m_count - 1;
     }
-    TrackLinePos(t, &tmp, ps, pp, lane, f, 0);
+    LinePos(&tmp, ps, pp, lane, f, 0);
   }
   s = ns;
   p = np;
-  TrackNext05(t, &s, &p);
-  TrackLinePos(t, dir, s, p, lane, f, 0);
+  TrackNext05(this, &s, &p);
+  LinePos(dir, s, p, lane, f, 0);
   VecSub(dir, &tmp);
   VecNormalize(dir);
 }
@@ -2132,8 +2133,8 @@ void TrackSeek(Track *t, int from, int to, Vector3 *pos, Vector3 *dir, int *sec,
  * set twice (`w = w1 << 9;` among the first heading's statements, `w -=
  * w0 << 9;` after r1.vy's): set once, the shift was tied to the byte's
  * $a1 (group D51). */
-void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
-                  Vector3 *dir) {
+void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
+                    Vector3 *dir) {
   TrackGateList *a;
   TrackGateList *b;
   int ns = sec;
@@ -2141,10 +2142,10 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
   int w0, w1, w;
   Vector3 r1, r2, q;
 
-  TrackNext05(t, &ns, &np);
-  a = (TrackGateList *)(sec * 20 + (int)t->m_lists);
+  TrackNext05(this, &ns, &np);
+  a = (TrackGateList *)(sec * 20 + (int)m_lists);
   w0 = a->m_lines[lane][pt].m_offset;
-  b = (TrackGateList *)(ns * 20 + (int)t->m_lists);
+  b = (TrackGateList *)(ns * 20 + (int)m_lists);
   w1 = b->m_lines[lane][np].m_offset;
   w = w1 << 9;
   r1.vx = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][1];
@@ -2169,8 +2170,8 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
   }
   VecMul(&r1, w);
   VecShr(&r1, 12);
-  q = t->m_lists[sec].m_gates[pt].m_pos;
-  VecCopyL(out, &t->m_lists[ns].m_gates[np].m_pos);
+  q = m_lists[sec].m_gates[pt].m_pos;
+  VecCopyL(out, &m_lists[ns].m_gates[np].m_pos);
   VecSub(out, &q);
   VecMul(out, frac);
   VecShr(out, 12);
@@ -2179,23 +2180,23 @@ void TrackLinePos(Track *t, Vector3 *out, int sec, int pt, int lane, int frac,
 }
 
 /* The highest kind index along an entry's chain, of the entries of kind 2. */
-void TrackGroupBehind(Track *t, RaceEntry *e) {
+void Track::GroupBehind(RaceEntry *e) {
   RaceEntry *x;
 
-  t->m_groupBehind = 0;
+  m_groupBehind = 0;
   for (x = e->m_bike->m_racePos.m_behind; x;
        x = x->m_bike->m_racePos.m_behind) {
     int k = x->m_bits.m_kind;
 
-    if (k == 2 && t->m_groupBehind < ((MotoAi *)x->m_bike)->m_group) {
-      t->m_groupBehind = ((MotoAi *)x->m_bike)->m_group;
+    if (k == 2 && m_groupBehind < ((MotoAi *)x->m_bike)->m_group) {
+      m_groupBehind = ((MotoAi *)x->m_bike)->m_group;
     }
   }
 }
 
 /* Links the racing entries into a ring by distance; returns the one
  * behind the biggest gap. */
-RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
+RaceEntry *Track::LinkRing(CModuleMr3 *w) {
   RaceEntry *list[5];
   RaceEntry *e;
   int n = 0;
@@ -2247,13 +2248,12 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
     xl->m_racePos.m_prev = list[n - 2];
     x0->m_racePos.m_prev = list[last];
     x0->m_racePos.m_next = list[1];
-    gap = abs(TrackGap(t, &list[last]->m_bike->m_racePos,
-                       &list[0]->m_bike->m_racePos));
+    gap = abs(Gap(&list[last]->m_bike->m_racePos, &list[0]->m_bike->m_racePos));
     best = 0;
     i = last;
     for (j = 0; j < n; j++) {
-      int d = abs(TrackGap(t, &list[i]->m_bike->m_racePos,
-                           &list[j]->m_bike->m_racePos));
+      int d =
+          abs(Gap(&list[i]->m_bike->m_racePos, &list[j]->m_bike->m_racePos));
 
       if (gap < d) {
         gap = d;
@@ -2286,41 +2286,41 @@ RaceEntry *TrackLinkRing(Track *t, CModuleMr3 *w) {
 }
 
 /* Sorts each kind's entries, furthest first, and gives them their places. */
-void TrackRankGroups(Track *t) {
+void Track::RankGroups() {
   int k;
 
-  for (k = 0; k < t->m_groupCount; k++) {
-    int n = t->m_groupSize[k];
+  for (k = 0; k < m_groupCount; k++) {
+    int n = m_groupSize[k];
     int i;
     int j;
 
     for (j = n - 1; j > 0; j--) {
       for (i = 0; i < j; i++) {
-        MotoAi *a = t->m_groups[k][i];
-        MotoAi *b = t->m_groups[k][j];
+        MotoAi *a = m_groups[k][i];
+        MotoAi *b = m_groups[k][j];
 
         if (a->m_racePos.m_place < b->m_racePos.m_place) {
-          t->m_groups[k][i] = b;
-          t->m_groups[k][j] = a;
+          m_groups[k][i] = b;
+          m_groups[k][j] = a;
         }
       }
     }
     for (j = 0; j < n; j++) {
-      t->m_groups[k][j]->m_racePos.m_groupRank = j;
+      m_groups[k][j]->m_racePos.m_groupRank = j;
     }
   }
 }
 
 /* How far b is ahead of a, within half a lap either way. */
-int TrackGap(Track *t, RacePos *a, RacePos *b) {
+int Track::Gap(RacePos *a, RacePos *b) {
   int d = b->m_dist - a->m_dist;
-  int half = t->m_lapLength >> 1;
+  int half = m_lapLength >> 1;
 
   while (d > half) {
-    d -= t->m_lapLength;
+    d -= m_lapLength;
   }
   while (d < -half) {
-    d += t->m_lapLength;
+    d += m_lapLength;
   }
   return d;
 }
@@ -2361,6 +2361,8 @@ void RacePosInit(RacePos *c) {
   c->m_place = 0;
 }
 
+/* The constructor, a plain function: as GCC's, CModuleMr3's constructor would
+ * construct its frustums before its other members (written out there). */
 Frustum *FrustumInit(Frustum *r) {
   int i;
 
@@ -2385,24 +2387,19 @@ Frustum *FrustumInit(Frustum *r) {
   return r;
 }
 
-void FrustumDelete(Frustum *r, int flags) {
-  FrustumFree(r);
-  if (flags & 1) {
-    __builtin_delete(r);
-  }
-}
+Frustum::~Frustum() { Free(); }
 
 /* The frustum set on a camera's lens: its far and near distances and field of
  * view written into it. */
-void FrustumSetLens(Frustum *r, CameraLens *s) {
-  r->m_lens = s;
+void Frustum::SetLens(CameraLens *s) {
+  m_lens = s;
   if (s) {
-    s->m_baseFov = r->m_baseHalfFov * 2;
-    r->m_lens->m_fov = r->m_halfFov * 2;
-    r->m_lens->m_far = r->m_far > 0x1000 ? r->m_far >> 12 : r->m_far;
-    r->m_lens->m_near = r->m_nearMinusEye + r->m_eyeHalfWidth > 0x1000
-                            ? (r->m_nearMinusEye + r->m_eyeHalfWidth) >> 12
-                            : r->m_nearMinusEye + r->m_eyeHalfWidth;
+    s->m_baseFov = m_baseHalfFov * 2;
+    m_lens->m_fov = m_halfFov * 2;
+    m_lens->m_far = m_far > 0x1000 ? m_far >> 12 : m_far;
+    m_lens->m_near = m_nearMinusEye + m_eyeHalfWidth > 0x1000
+                         ? (m_nearMinusEye + m_eyeHalfWidth) >> 12
+                         : m_nearMinusEye + m_eyeHalfWidth;
   }
 }
 
@@ -2423,7 +2420,7 @@ static inline void VecSet05(Vector3 *v, int x, int y, int z) {
 /* A frustum's view set up: its distance a (eased by the screen's size and
  * kept within the frustum's range), its angle b, its frame and the planes'
  * values from them. */
-void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
+void Frustum::SetView(int a, int b, int c, int d) {
   Vector3 t;
   int u[2] UNUSED; // never used, but it has its 8 bytes in the frame, as in the
                    // original
@@ -2453,9 +2450,9 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
       k = 0x100;
     }
     v = (a + MulDiv64(a, k, 0x100)) / 2;
-    v = CLAMP05(v, ((r->m_closeDist + r->m_eyeHalfWidth * 3) << 12) + 0x14000,
-                r->m_farMax + r->m_farMax / 2);
-    m = r->m_farMax;
+    v = CLAMP05(v, ((m_closeDist + m_eyeHalfWidth * 3) << 12) + 0x14000,
+                m_farMax + m_farMax / 2);
+    m = m_farMax;
     if (gRace->m_replaying) {
       v = CLAMP05(v, m / 2, m + m / 2);
     } else if (gRace->m_race->m_mode == 0x80) {
@@ -2490,49 +2487,47 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
       v = t;
     }
   }
-  if (r->m_halfFov == b && v == r->m_far) {
+  if (m_halfFov == b && v == m_far) {
     return;
   }
-  r->m_halfFov = b;
-  if (r->m_far != v) {
-    r->m_far = v;
+  m_halfFov = b;
+  if (m_far != v) {
+    m_far = v;
     if (gFarScaledObjects) {
       ((CobjetList *)gFarScaledObjects)
           ->ScaleModels((CobjetPartList *)gModels, v >> 12, c, d);
     }
   }
-  f = r->m_far;
-  r->m_nearMinusEye = f * r->m_baseNear / r->m_farMax - r->m_eyeHalfWidth;
-  r->m_apexDist =
-      (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
-  VecSet05(&t, 0, 0, -r->m_apexDist << 12);
-  r->m_farHalfWidth = MULSHIFT(r->m_far, (int)gTanTable[b & 0xFFF], 12);
-  r->m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
-  r->m_closeHalfWidth =
-      MULSHIFT(r->m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
-  r->m_distScale = (gTanTable[b & 0xFFF] << 8) /
-                   gTanTable[r->m_baseHalfFov & 0xFFF] * r->m_farMax / v;
-  VecSet05(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
-           -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-  VecSet05(&r->m_planeNormal1, 0, 0, -0x4000000);
-  VecSet05(&r->m_planeNormal2, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
-           -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-  if (r->m_lens) {
+  f = m_far;
+  m_nearMinusEye = f * m_baseNear / m_farMax - m_eyeHalfWidth;
+  m_apexDist = (m_eyeHalfWidth << 13) / gSinCosTable[m_halfFov & 0xFFF][0];
+  VecSet05(&t, 0, 0, -m_apexDist << 12);
+  m_farHalfWidth = MULSHIFT(m_far, (int)gTanTable[b & 0xFFF], 12);
+  m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
+  m_closeHalfWidth = MULSHIFT(m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
+  m_distScale = (gTanTable[b & 0xFFF] << 8) / gTanTable[m_baseHalfFov & 0xFFF] *
+                m_farMax / v;
+  VecSet05(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+           -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet05(&m_planeNormal1, 0, 0, -0x4000000);
+  VecSet05(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+           -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  if (m_lens) {
     if (!gRace || !gWidescreen) {
-      r->m_lens->m_aspectScale = 0x1000;
+      m_lens->m_aspectScale = 0x1000;
     } else {
-      r->m_lens->m_aspectScale = 0x1555;
+      m_lens->m_aspectScale = 0x1555;
     }
-    FrustumSetLens(r, r->m_lens);
+    SetLens(m_lens);
   }
 }
 
-/* The old chunk_06's head, from FrustumSetup to FrustumStaticInit, the file's
+/* The old chunk_06's head, from Frustum::Setup to FrustumStaticInit, the file's
  * static initializer (its tail is the particles' file, chunk_07).
  * (docs/matching/issue-7-langimg- chunk06.md) */
 
 extern "C" {
-// A span of a triangle for FrustumScanSpan: its height and first row, which
+// A span of a triangle for Frustum::ScanSpan: its height and first row, which
 // half, and the frustum's values it needs
 struct Span06 {
   int m_h;
@@ -2551,9 +2546,6 @@ struct Span06 {
   int m_far;
   int m_count;
 };
-
-void FrustumScanSpan(Frustum *r, int *xa, int sa, int *xb, int sb,
-                     struct Span06 *s);
 }
 
 static inline void VecSet(Vector3 *v, int x, int y, int z) {
@@ -2564,79 +2556,79 @@ static inline void VecSet(Vector3 *v, int x, int y, int z) {
 
 /* A frustum set up: its ranges and arrays, three planes on its own normals,
  * its frame from the angle m_halfFov. */
-void FrustumSetup(Frustum *r, int n0, int n1, int a, int b, int c, int d, int e,
-                  int f, int g, int h) {
+void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e, int f,
+                    int g, int h) {
   Plane *p, *q;
   int i, j;
 
-  r->m_farMax = a << 12;
-  r->m_eyeHalfWidth = e;
-  r->m_closeDist = c;
-  r->m_baseCloseDist = c;
-  r->m_nearMinusEye = b - e;
-  r->m_baseNear = b;
-  r->m_baseHalfFov = (d << 12) / 360;
-  FrustumSetView(r, a << 12, r->m_baseHalfFov, 0x800, 0);
-  r->m_baseFarHalfWidth = r->m_farHalfWidth;
-  FrustumFree(r);
-  r->m_pointCount = n0;
-  r->m_cellCount = n1;
+  m_farMax = a << 12;
+  m_eyeHalfWidth = e;
+  m_closeDist = c;
+  m_baseCloseDist = c;
+  m_nearMinusEye = b - e;
+  m_baseNear = b;
+  m_baseHalfFov = (d << 12) / 360;
+  SetView(a << 12, m_baseHalfFov, 0x800, 0);
+  m_baseFarHalfWidth = m_farHalfWidth;
+  Free();
+  m_pointCount = n0;
+  m_cellCount = n1;
   if (n0) {
-    r->m_pointMarks = new int[n0];
+    m_pointMarks = new int[n0];
   }
-  if (r->m_cellCount) {
-    r->m_cellMarks = new int[r->m_cellCount];
+  if (m_cellCount) {
+    m_cellMarks = new int[m_cellCount];
   }
-  r->m_rows = f;
-  r->m_gridWidth = g;
-  r->m_gridDepth = h;
-  FrustumClearCells(r);
+  m_rows = f;
+  m_gridWidth = g;
+  m_gridDepth = h;
+  ClearCells();
   q = p = new Plane[3];
   i = 2;
   do {
     q->Init();
     q++;
   } while (--i != -1);
-  r->m_planes = p;
+  m_planes = p;
   for (j = 0; j < 3; j++) {
-    r->m_planes[j].m_n = &r->m_normals[j];
+    m_planes[j].m_n = &m_normals[j];
   }
-  VecSet(&r->m_planeNormal0, -gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-  VecSet(&r->m_planeNormal1, 0, 0, -0x4000000);
-  VecSet(&r->m_planeNormal2, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
-  VecSet(&r->m_planePoint0, 0, 0, 0);
-  VecSet(&r->m_planePoint1, 0, 0, 0);
-  VecSet(&r->m_planePoint2, 0, 0, 0);
+  VecSet(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal1, 0, 0, -0x4000000);
+  VecSet(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
+         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planePoint0, 0, 0, 0);
+  VecSet(&m_planePoint1, 0, 0, 0);
+  VecSet(&m_planePoint2, 0, 0, 0);
 }
 
 /* The frustum's arrays freed. */
-void FrustumFree(Frustum *r) {
-  if (r->m_pointMarks) {
-    delete[] r->m_pointMarks;
-    r->m_pointMarks = 0;
+void Frustum::Free() {
+  if (m_pointMarks) {
+    delete[] m_pointMarks;
+    m_pointMarks = 0;
   }
-  if (r->m_cellMarks) {
-    delete[] r->m_cellMarks;
-    r->m_cellMarks = 0;
+  if (m_cellMarks) {
+    delete[] m_cellMarks;
+    m_cellMarks = 0;
   }
-  if (r->m_planes) {
-    delete[] r->m_planes;
-    r->m_planes = 0;
+  if (m_planes) {
+    delete[] m_planes;
+    m_planes = 0;
   }
 }
 
-void FrustumClearCells(Frustum *r) {
-  if (r->m_pointCount) {
-    memset(r->m_pointMarks, 0, r->m_pointCount * 4);
+void Frustum::ClearCells() {
+  if (m_pointCount) {
+    memset(m_pointMarks, 0, m_pointCount * 4);
   }
 }
 
 /* The frustum placed by a matrix: its side axes from its slot's angle, its
  * planes' normals and distances, and its outline's ten points, each
  * rotated, then moved by the translation. */
-void FrustumTransform(Frustum *r, MATRIX *m) {
+void Frustum::Transform(MATRIX *m) {
   Vector3 p;
   Vector3 a, b, c, d, e, f, g, h, t, k;
   volatile int u UNUSED; // never used: its 4 bytes come before the spill slot,
@@ -2645,30 +2637,29 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
   int i;
   int w, s;
 
-  if (r->m_lens) {
-    int j = (r->m_lens->m_vFov / 2) & 0xFFF;
+  if (m_lens) {
+    int j = (m_lens->m_vFov / 2) & 0xFFF;
 
-    VecSet(&r->m_topNormal, 0, -gSinCosTable[j][1] << 14,
+    VecSet(&m_topNormal, 0, -gSinCosTable[j][1] << 14,
            -gSinCosTable[j][0] << 14);
-    VecSet(&r->m_bottomNormal, 0, gSinCosTable[j][1] << 14,
+    VecSet(&m_bottomNormal, 0, gSinCosTable[j][1] << 14,
            -gSinCosTable[j][0] << 14);
   }
   GTE_SET_RT_V(m);
-  pl = r->m_planes;
+  pl = m_planes;
   for (i = 0; i < 3; i++, pl++) {
     Vector3 *pp = &p;
 
-    VecRotateGte((Vector3 *)(&r->m_planeNormal0 + i), pl->m_n);
-    VecRotateGte((Vector3 *)(&r->m_planePoint0 + i), pp);
+    VecRotateGte((Vector3 *)(&m_planeNormal0 + i), pl->m_n);
+    VecRotateGte((Vector3 *)(&m_planePoint0 + i), pp);
     VecAdd(pp, (Vector3 *)m->t);
     pl->m_d =
         -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
           MULSHIFT(pl->m_n->vz, p.vz, 26));
   }
-  r->m_apexDist =
-      (r->m_eyeHalfWidth << 13) / gSinCosTable[r->m_halfFov & 0xFFF][0];
-  VecSet(&t, 0, 0, -r->m_apexDist << 12);
-  w = s = r->m_eyeHalfWidth * 4096;
+  m_apexDist = (m_eyeHalfWidth << 13) / gSinCosTable[m_halfFov & 0xFFF][0];
+  VecSet(&t, 0, 0, -m_apexDist << 12);
+  w = s = m_eyeHalfWidth * 4096;
   if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameTrack != 0x10 &&
       gGameTrack != 8) {
     w = s + (s >> 1);
@@ -2680,46 +2671,46 @@ void FrustumTransform(Frustum *r, MATRIX *m) {
   e.vz = f.vz = -w;
   k.vx = k.vy = 0;
   k.vz = s;
-  b.vx = r->m_midHalfWidth + s;
+  b.vx = m_midHalfWidth + s;
   a.vx = -b.vx;
-  b.vz = a.vz = r->m_far / 2;
-  c.vx = -r->m_midHalfWidth / 2 - s;
+  b.vz = a.vz = m_far / 2;
+  c.vx = -m_midHalfWidth / 2 - s;
   d.vx = -c.vx;
-  c.vz = d.vz = r->m_far;
-  h.vx = r->m_closeHalfWidth + s / 4 * 5;
+  c.vz = d.vz = m_far;
+  h.vx = m_closeHalfWidth + s / 4 * 5;
   g.vx = -h.vx;
   h.vy = g.vy = 0;
-  h.vz = g.vz = r->m_closeDist * 3 << 10;
-  VecRotateGte(&t, &r->m_apex);
-  VecAdd(&r->m_apex, (Vector3 *)m->t);
-  VecRotateGte(&a, &r->m_outline[0]);
-  VecAdd(&r->m_outline[0], (Vector3 *)m->t);
-  VecRotateGte(&b, &r->m_outline[1]);
-  VecAdd(&r->m_outline[1], (Vector3 *)m->t);
-  VecRotateGte(&c, &r->m_outline[2]);
-  VecAdd(&r->m_outline[2], (Vector3 *)m->t);
-  VecRotateGte(&d, &r->m_outline[3]);
-  VecAdd(&r->m_outline[3], (Vector3 *)m->t);
-  VecRotateGte(&e, &r->m_outline[4]);
-  VecAdd(&r->m_outline[4], (Vector3 *)m->t);
-  VecRotateGte(&f, &r->m_outline[5]);
-  VecAdd(&r->m_outline[5], (Vector3 *)m->t);
-  VecRotateGte(&k, &r->m_outline[6]);
-  VecAdd(&r->m_outline[6], (Vector3 *)m->t);
-  VecRotateGte(&g, &r->m_outline[7]);
-  VecAdd(&r->m_outline[7], (Vector3 *)m->t);
-  VecRotateGte(&h, &r->m_outline[8]);
-  VecAdd(&r->m_outline[8], (Vector3 *)m->t);
+  h.vz = g.vz = m_closeDist * 3 << 10;
+  VecRotateGte(&t, &m_apex);
+  VecAdd(&m_apex, (Vector3 *)m->t);
+  VecRotateGte(&a, &m_outline[0]);
+  VecAdd(&m_outline[0], (Vector3 *)m->t);
+  VecRotateGte(&b, &m_outline[1]);
+  VecAdd(&m_outline[1], (Vector3 *)m->t);
+  VecRotateGte(&c, &m_outline[2]);
+  VecAdd(&m_outline[2], (Vector3 *)m->t);
+  VecRotateGte(&d, &m_outline[3]);
+  VecAdd(&m_outline[3], (Vector3 *)m->t);
+  VecRotateGte(&e, &m_outline[4]);
+  VecAdd(&m_outline[4], (Vector3 *)m->t);
+  VecRotateGte(&f, &m_outline[5]);
+  VecAdd(&m_outline[5], (Vector3 *)m->t);
+  VecRotateGte(&k, &m_outline[6]);
+  VecAdd(&m_outline[6], (Vector3 *)m->t);
+  VecRotateGte(&g, &m_outline[7]);
+  VecAdd(&m_outline[7], (Vector3 *)m->t);
+  VecRotateGte(&h, &m_outline[8]);
+  VecAdd(&m_outline[8], (Vector3 *)m->t);
 }
 
 /* Whether v is inside the frustum's three planes; its depth past the
  * second. */
-int FrustumContains(Frustum *r, Vector3 *v, int lo, int hi, int *depth) {
+int Frustum::Contains(Vector3 *v, int lo, int hi, int *depth) {
   int ok = 1;
   int i;
 
   for (i = 0; i < 3; i++) {
-    int d = r->m_planes[i].Dist(v);
+    int d = m_planes[i].Dist(v);
 
     if (lo < d) {
       ok = 0;
@@ -2738,28 +2729,28 @@ int FrustumContains(Frustum *r, Vector3 *v, int lo, int hi, int *depth) {
 
 /* The frustum's distance (or its own), and its planes' normals as the
  * light matrix. */
-void FrustumCullBegin(Frustum *r, int dist) {
+void Frustum::CullBegin(int dist) {
   MATRIX m;
 
-  r->m_culling = 1;
-  r->m_cullDist = dist ? dist >> 8 : r->m_far >> 8;
-  m.m[0][0] = r->m_planes[0].m_n->vx >> 14;
-  m.m[0][1] = r->m_planes[0].m_n->vy >> 14;
-  m.m[0][2] = r->m_planes[0].m_n->vz >> 14;
-  m.m[1][0] = r->m_planes[1].m_n->vx >> 14;
-  m.m[1][1] = r->m_planes[1].m_n->vy >> 14;
-  m.m[1][2] = r->m_planes[1].m_n->vz >> 14;
-  m.m[2][0] = r->m_planes[2].m_n->vx >> 14;
-  m.m[2][1] = r->m_planes[2].m_n->vy >> 14;
-  m.m[2][2] = r->m_planes[2].m_n->vz >> 14;
+  m_culling = 1;
+  m_cullDist = dist ? dist >> 8 : m_far >> 8;
+  m.m[0][0] = m_planes[0].m_n->vx >> 14;
+  m.m[0][1] = m_planes[0].m_n->vy >> 14;
+  m.m[0][2] = m_planes[0].m_n->vz >> 14;
+  m.m[1][0] = m_planes[1].m_n->vx >> 14;
+  m.m[1][1] = m_planes[1].m_n->vy >> 14;
+  m.m[1][2] = m_planes[1].m_n->vz >> 14;
+  m.m[2][0] = m_planes[2].m_n->vx >> 14;
+  m.m[2][1] = m_planes[2].m_n->vy >> 14;
+  m.m[2][2] = m_planes[2].m_n->vz >> 14;
   GTE_SET_LIGHT_M(&m);
 }
 
-void FrustumCullEnd(Frustum *r) { r->m_culling = 0; }
+void Frustum::CullEnd() { m_culling = 0; }
 
 /* Whether a sphere is in front of the camera, in the light matrix's
  * frame. */
-int FrustumSphereVisible(Frustum *r, Vector3 *p, int radius) {
+int Frustum::SphereVisible(Vector3 *p, int radius) {
   int x = p->vx;
   int y = p->vy;
   int z = p->vz;
@@ -2776,71 +2767,70 @@ int FrustumSphereVisible(Frustum *r, Vector3 *p, int radius) {
   GTE_GET_MAC(x, y, z);
   radius >>= 8;
   ok = x < radius && y < radius && z < radius;
-  if (r->m_cullDist >= 0) {
+  if (m_cullDist >= 0) {
     int v = 0;
 
     if (ok) {
-      v = -y < r->m_cullDist + radius;
+      v = -y < m_cullDist + radius;
     }
     ok = v;
   }
   return ok;
 }
 
-/* FrustumSphereVisible for n spheres, stride bytes apart. */
-void FrustumSpheresVisible(Frustum *r, Sphere *s, int n, u8 *out, int stride) {
+/* Frustum::SphereVisible for n spheres, stride bytes apart. */
+void Frustum::SpheresVisible(Sphere *s, int n, u8 *out, int stride) {
   for (; n; n--) {
-    *out++ = FrustumSphereVisible(r, &s->m_pos, s->m_radius);
+    *out++ = SphereVisible(&s->m_pos, s->m_radius);
     s = (Sphere *)((u8 *)s + stride);
   }
 }
 
 /* The frustum's outline as six triangles on the ground, scaled down by
- * m_eyeHalfWidth, handed to FrustumScanTriangles with the other arguments. */
-void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e,
-                       int *f) {
+ * m_eyeHalfWidth, handed to Frustum::ScanTriangles with the other arguments. */
+void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
   Vector3 t[6][3];
   int i = 18;
 
   while (i--) {
   }
-  t[0][0].vx = r->m_outline[4].vx / r->m_eyeHalfWidth;
-  t[0][0].vz = r->m_outline[4].vz / r->m_eyeHalfWidth;
-  t[0][1].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
-  t[0][1].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
-  t[0][2].vx = r->m_outline[5].vx / r->m_eyeHalfWidth;
-  t[0][2].vz = r->m_outline[5].vz / r->m_eyeHalfWidth;
-  t[1][0].vx = r->m_outline[4].vx / r->m_eyeHalfWidth;
-  t[1][0].vz = r->m_outline[4].vz / r->m_eyeHalfWidth;
-  t[1][1].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
-  t[1][1].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
-  t[1][2].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
-  t[1][2].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
-  t[2][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
-  t[2][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
-  t[2][1].vx = r->m_outline[8].vx / r->m_eyeHalfWidth;
-  t[2][1].vz = r->m_outline[8].vz / r->m_eyeHalfWidth;
-  t[2][2].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
-  t[2][2].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
-  t[3][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
-  t[3][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
-  t[3][1].vx = r->m_outline[7].vx / r->m_eyeHalfWidth;
-  t[3][1].vz = r->m_outline[7].vz / r->m_eyeHalfWidth;
-  t[3][2].vx = r->m_outline[0].vx / r->m_eyeHalfWidth;
-  t[3][2].vz = r->m_outline[0].vz / r->m_eyeHalfWidth;
-  t[4][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
-  t[4][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
-  t[4][1].vx = r->m_outline[0].vx / r->m_eyeHalfWidth;
-  t[4][1].vz = r->m_outline[0].vz / r->m_eyeHalfWidth;
-  t[4][2].vx = r->m_outline[2].vx / r->m_eyeHalfWidth;
-  t[4][2].vz = r->m_outline[2].vz / r->m_eyeHalfWidth;
-  t[5][0].vx = r->m_outline[1].vx / r->m_eyeHalfWidth;
-  t[5][0].vz = r->m_outline[1].vz / r->m_eyeHalfWidth;
-  t[5][1].vx = r->m_outline[2].vx / r->m_eyeHalfWidth;
-  t[5][1].vz = r->m_outline[2].vz / r->m_eyeHalfWidth;
-  t[5][2].vx = r->m_outline[3].vx / r->m_eyeHalfWidth;
-  t[5][2].vz = r->m_outline[3].vz / r->m_eyeHalfWidth;
-  FrustumScanTriangles(r, a, b, c, d, e, f, &t[0][0], 6);
+  t[0][0].vx = m_outline[4].vx / m_eyeHalfWidth;
+  t[0][0].vz = m_outline[4].vz / m_eyeHalfWidth;
+  t[0][1].vx = m_outline[8].vx / m_eyeHalfWidth;
+  t[0][1].vz = m_outline[8].vz / m_eyeHalfWidth;
+  t[0][2].vx = m_outline[5].vx / m_eyeHalfWidth;
+  t[0][2].vz = m_outline[5].vz / m_eyeHalfWidth;
+  t[1][0].vx = m_outline[4].vx / m_eyeHalfWidth;
+  t[1][0].vz = m_outline[4].vz / m_eyeHalfWidth;
+  t[1][1].vx = m_outline[7].vx / m_eyeHalfWidth;
+  t[1][1].vz = m_outline[7].vz / m_eyeHalfWidth;
+  t[1][2].vx = m_outline[8].vx / m_eyeHalfWidth;
+  t[1][2].vz = m_outline[8].vz / m_eyeHalfWidth;
+  t[2][0].vx = m_outline[1].vx / m_eyeHalfWidth;
+  t[2][0].vz = m_outline[1].vz / m_eyeHalfWidth;
+  t[2][1].vx = m_outline[8].vx / m_eyeHalfWidth;
+  t[2][1].vz = m_outline[8].vz / m_eyeHalfWidth;
+  t[2][2].vx = m_outline[7].vx / m_eyeHalfWidth;
+  t[2][2].vz = m_outline[7].vz / m_eyeHalfWidth;
+  t[3][0].vx = m_outline[1].vx / m_eyeHalfWidth;
+  t[3][0].vz = m_outline[1].vz / m_eyeHalfWidth;
+  t[3][1].vx = m_outline[7].vx / m_eyeHalfWidth;
+  t[3][1].vz = m_outline[7].vz / m_eyeHalfWidth;
+  t[3][2].vx = m_outline[0].vx / m_eyeHalfWidth;
+  t[3][2].vz = m_outline[0].vz / m_eyeHalfWidth;
+  t[4][0].vx = m_outline[1].vx / m_eyeHalfWidth;
+  t[4][0].vz = m_outline[1].vz / m_eyeHalfWidth;
+  t[4][1].vx = m_outline[0].vx / m_eyeHalfWidth;
+  t[4][1].vz = m_outline[0].vz / m_eyeHalfWidth;
+  t[4][2].vx = m_outline[2].vx / m_eyeHalfWidth;
+  t[4][2].vz = m_outline[2].vz / m_eyeHalfWidth;
+  t[5][0].vx = m_outline[1].vx / m_eyeHalfWidth;
+  t[5][0].vz = m_outline[1].vz / m_eyeHalfWidth;
+  t[5][1].vx = m_outline[2].vx / m_eyeHalfWidth;
+  t[5][1].vz = m_outline[2].vz / m_eyeHalfWidth;
+  t[5][2].vx = m_outline[3].vx / m_eyeHalfWidth;
+  t[5][2].vz = m_outline[3].vz / m_eyeHalfWidth;
+  ScanTriangles(a, b, c, d, e, f, &t[0][0], 6);
 }
 
 /* zmax declared before the vertices, the cut's z0 - zmax in its own local
@@ -2849,11 +2839,11 @@ void FrustumScanGround(Frustum *r, int a, int b, int c, int *d, int *e,
  * (docs/matching/issue-7-langimg-chunk06.md). */
 /* The frustum's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the frustum's last row, its two halves
- * handed to FrustumScanSpan with their edges' slopes (16.12, x per z); what
+ * handed to Frustum::ScanSpan with their edges' slopes (16.12, x per z); what
  * that adds to the frustum's lists (m_listA to m_listC) is added (in quarters)
  * to *pa, *pb and *pc, and their sum returned. */
-int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
-                         int *pc, Vector3 *tris, int n) {
+int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
+                           Vector3 *tris, int n) {
   Span06 s;
   int xa, xb;
   int zmax;
@@ -2863,23 +2853,23 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
   int c0, c1, c2;
   int ret;
 
-  r->m_listA = a;
-  r->m_listB = b;
-  r->m_listC = c;
-  zmax = (r->m_gridDepth - 1) << 12;
+  m_listA = a;
+  m_listB = b;
+  m_listC = c;
+  zmax = (m_gridDepth - 1) << 12;
   *pa = 0;
   *pb = 0;
   *pc = 0;
-  s.m_nx = r->m_planes[1].m_n->vx >> 14;
-  s.m_nz = r->m_planes[1].m_n->vz >> 14;
-  s.m_d = r->m_planes[1].m_d;
-  s.m_k = r->m_eyeHalfWidth * s.m_nx;
-  s.m_apexDist = r->m_apexDist;
-  s.m_cx = r->m_apex.vx;
-  s.m_cz = r->m_apex.vz;
-  s.m_closeDist = r->m_closeDist;
-  s.m_nearMinusEye = r->m_nearMinusEye;
-  s.m_far = r->m_far >> 12;
+  s.m_nx = m_planes[1].m_n->vx >> 14;
+  s.m_nz = m_planes[1].m_n->vz >> 14;
+  s.m_d = m_planes[1].m_d;
+  s.m_k = m_eyeHalfWidth * s.m_nx;
+  s.m_apexDist = m_apexDist;
+  s.m_cx = m_apex.vx;
+  s.m_cz = m_apex.vz;
+  s.m_closeDist = m_closeDist;
+  s.m_nearMinusEye = m_nearMinusEye;
+  s.m_far = m_far >> 12;
   s.m_count = 2;
   do {
     x0 = tris->vx;
@@ -2891,9 +2881,9 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
     x2 = tris->vx;
     z2 = tris->vz;
     tris++;
-    c0 = r->m_listA;
-    c1 = r->m_listB;
-    c2 = r->m_listC;
+    c0 = m_listA;
+    c1 = m_listB;
+    c2 = m_listC;
     while (z0 < z1 || z0 < z2) {
       int tx = x0;
       int tz = z0;
@@ -2936,7 +2926,7 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
           s.m_h = h;
           s.m_z = z;
           s.m_up = 1;
-          FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
+          ScanSpan(&xa, sa, &xb, sb, &s);
         }
         h = z2 - z1;
         if (h < 0) {
@@ -2966,7 +2956,7 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
           s.m_h = h;
           s.m_z = z;
           s.m_up = 0;
-          FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
+          ScanSpan(&xa, sa, &xb, sb, &s);
         }
       }
     } else if (z1 < z0 && zmax >= z1) {
@@ -2997,7 +2987,7 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
         s.m_h = h;
         s.m_z = z;
         s.m_up = 1;
-        FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
+        ScanSpan(&xa, sa, &xb, sb, &s);
       }
       h = z1 - z2;
       if (h < 0) {
@@ -3025,12 +3015,12 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
         s.m_h = h;
         s.m_z = z;
         s.m_up = 0;
-        FrustumScanSpan(r, &xa, sa, &xb, sb, &s);
+        ScanSpan(&xa, sa, &xb, sb, &s);
       }
     }
-    *pa += (r->m_listA - c0) >> 2;
-    *pb += (r->m_listB - c1) >> 2;
-    *pc += (r->m_listC - c2) >> 2;
+    *pa += (m_listA - c0) >> 2;
+    *pb += (m_listB - c1) >> 2;
+    *pc += (m_listC - c2) >> 2;
     ret = *pa + *pb + *pc;
     if (s.m_count) {
       s.m_count--;
@@ -3042,7 +3032,7 @@ int FrustumScanTriangles(Frustum *r, int a, int b, int c, int *pa, int *pb,
 /* The walk is written with gotos in the original's block order; the
  * walk's cell index is its own int after the cursor (so r->m_listC, the
  * second half-slope and the width take 0x34 to 0x3C). */
-/* A triangle half's rows walked (FrustumScanTriangles): each row's span of
+/* A triangle half's rows walked (Frustum::ScanTriangles): each row's span of
  * columns, xa to xb widened by half a slope each way and clipped to the
  * frustum's width, looked up in the row's run-length table (runs of cells,
  * gaps negative), and each cell in it not flagged yet (m_count's bit 15)
@@ -3063,8 +3053,7 @@ struct Cursor06 {
   s8 *m_p;
 };
 
-void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb,
-                     Span06 *s) {
+void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, Span06 *s) {
   u8 buf[0x20];
   Cursor06 c;
   int idx;
@@ -3078,12 +3067,12 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb,
   ha = sa / 2;
   xa = *pxa;
   xb = *pxb;
-  la = (WorldCell **)r->m_listA;
-  lb = (WorldCell **)r->m_listB;
-  w = r->m_gridWidth << 12;
+  la = (WorldCell **)m_listA;
+  lb = (WorldCell **)m_listB;
+  w = m_gridWidth << 12;
   cells = gRace->m_world->m_cells;
   c.m_runs = (s8 *)buf;
-  m30 = r->m_listC;
+  m30 = m_listC;
   if (ha <= -0x2000 || ha >= 0x2000) {
     ha = 0;
   }
@@ -3134,7 +3123,7 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb,
             rp = (WorldRow **)(s->m_z / 4096);
             x0 /= 4096;
             x1 /= 4096;
-            rp = (WorldRow **)((int)rp * 4 + r->m_rows);
+            rp = (WorldRow **)((int)rp * 4 + m_rows);
             n = x1 - x0;
             if (*rp != 0) {
               // skip set first (sched keeps the copy above the constants, as
@@ -3350,9 +3339,9 @@ void FrustumScanSpan(Frustum *r, int *pxa, int sa, int *pxb, int sb,
       xb += sb - MULSHIFT(sb, k, 12);
     }
   }
-  r->m_listA = (int)la;
-  r->m_listB = (int)lb;
-  r->m_listC = m30;
+  m_listA = (int)la;
+  m_listB = (int)lb;
+  m_listC = m30;
   *pxa = xa;
   *pxb = xb;
   c.m_runs = 0;
@@ -3376,7 +3365,9 @@ void FrustumStaticInit(void) {
  * ".bss"; gFrustum aligned to 8 after the users count, as ASPSX did), and the
  * names other chunks read four of gFrustum's words by. */
 int gFrustumRefs;
-Frustum gFrustum;
+// Raw storage under its name: FrustumStaticInit constructs it in place (as a
+// Frustum, GCC would construct and destroy it at start-up and exit itself)
+char gFrustum_def[0x184] asm("gFrustum") __attribute__((aligned(8)));
 __asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, "
         "gFrustumBaseHalfFov");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");

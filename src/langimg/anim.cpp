@@ -851,7 +851,7 @@ void Anim::SetModel(AnimModel *m) {
 #define GTE_AVSZ3_W() __asm__("nop\n\tnop\n\t.word 0x4B58002D")
 #define GTE_NCLIP_W() __asm__("nop\n\tnop\n\t.word 0x4B400006")
 #define GTE_RTPT_N() __asm__(".word 0x4A280030")
-// rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarksDrawSeen):
+// rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarks::DrawSeen):
 // Anim::DrawKind0's channel faces
 #define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p)                                                      \

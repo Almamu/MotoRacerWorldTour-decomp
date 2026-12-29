@@ -648,8 +648,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       pos -= tr->m_lapLength;
     }
     z = 0;
-    TrackSeek(tr, m_dist, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)this,
-              m_lane);
+    tr->Seek(m_dist, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)this,
+             m_lane);
     m_dist = pos;
     switch (m_step) {
     case 3:
@@ -663,7 +663,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       m_shift = 0;
       break;
     }
-    CollPosMove(&m_coll, (Vector3 *)&p);
+    m_coll.Move((Vector3 *)&p);
     switch ((u32)m_coll.m_face->m_surface & 7) {
     case 7:
       col = 0x6A797E;
@@ -702,8 +702,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       } else if (m_shift < 0) {
         m_shift = 0;
       }
-      TrackSeek(tr, m_dist, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)this,
-                m_lane + 1);
+      tr->Seek(m_dist, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)this,
+               m_lane + 1);
       VecSub((Vector3 *)&q, (Vector3 *)&p);
       VecMul((Vector3 *)&q, m_shift);
       VecShr((Vector3 *)&q, 12);
@@ -845,7 +845,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     if (tr->m_lapLength < pos) {
       pos -= tr->m_lapLength;
     }
-    TrackSeek(tr, pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
+    tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
     m_coll.m_lastFace = (int)m_coll.m_face;
     m_coll.m_face = 0;
     VecCopyL48(&m_coll.m_pos, &v);

@@ -487,7 +487,7 @@ and `sn * 20` swapped, the copy of `pt` in the search's slots).
 
 Tried: `OPAQUE(sn)` after `sn = s` (with or without the search's step:
 56-72, and 663 built with it); `OPAQUE(s)` after the search, or in
-`Next42c` before or after its wrap (chunk_05's `TrackSeek` fix,
+`Next42c` before or after its wrap (chunk_05's `Track::Seek` fix,
 matching_techniques.md "PRE across a wrap"): 195-201, every register
 moves.
 Left: the last step's `s << 2` (`-dG`: expression `(ashift s 2)` copied

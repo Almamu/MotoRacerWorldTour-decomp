@@ -496,7 +496,7 @@ per-word asms are the earlier groups' workaround for the scratchpad loads
 - `ModelDrawCells` matches, from 2 aligned, with workarounds. The first
   cull call goes through an inline that takes the codes' pointer as an
   argument and returns it (`p = Begin53((Frustum *)&gFrustumSmall, -1,
-  o->m_10);`, `Begin53` calling `FrustumCullBegin(f, n)` and returning
+  o->m_10);`, `Begin53` calling `Frustum::CullBegin(f, n)` and returning
   its third argument): in the sched2 dump the two argument moves (insns
   from the inline) then come before the pointer's `addiu`, so reorg
   takes the `addiu` for the call's slot, as the original has it. On its

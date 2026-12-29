@@ -1214,22 +1214,22 @@ SimAccel__5MotorPiii = 0x80023E48; // type:func
 ApplySetup__11MotorConfigiP5Motor = 0x8006976C; // type:func
 
 // The view frustum (frustum.h)
-FrustumInit = 0x8001D108; // type:func
-FrustumDelete = 0x8001D180; // type:func
-FrustumSetLens = 0x8001D1C4; // type:func
-FrustumSetView = 0x8001D23C; // type:func
-FrustumSetup = 0x8001D760; // type:func
-FrustumFree = 0x8001D99C; // type:func
-FrustumClearCells = 0x8001DA10; // type:func
-FrustumTransform = 0x8001DA44; // type:func
-FrustumContains = 0x8001DF10; // type:func
-FrustumCullBegin = 0x8001DFD8; // type:func
-FrustumCullEnd = 0x8001E110; // type:func
-FrustumSphereVisible = 0x8001E118; // type:func
-FrustumSpheresVisible = 0x8001E1C8; // type:func
-FrustumScanGround = 0x8001E240; // type:func
-FrustumScanTriangles = 0x8001E458; // type:func
-FrustumScanSpan = 0x8001EAF4; // type:func
+__7Frustum = 0x8001D108; // type:func
+_._7Frustum = 0x8001D180; // type:func
+SetLens__7FrustumP10CameraLens = 0x8001D1C4; // type:func
+SetView__7Frustumiiii = 0x8001D23C; // type:func
+Setup__7Frustumiiiiiiiiii = 0x8001D760; // type:func
+Free__7Frustum = 0x8001D99C; // type:func
+ClearCells__7Frustum = 0x8001DA10; // type:func
+Transform__7FrustumP6MATRIX = 0x8001DA44; // type:func
+Contains__7FrustumP7Vector3iiPi = 0x8001DF10; // type:func
+CullBegin__7Frustumi = 0x8001DFD8; // type:func
+CullEnd__7Frustum = 0x8001E110; // type:func
+SphereVisible__7FrustumP7Vector3i = 0x8001E118; // type:func
+SpheresVisible__7FrustumP6SphereiPUci = 0x8001E1C8; // type:func
+ScanGround__7FrustumiiiPiN24 = 0x8001E240; // type:func
+ScanTriangles__7FrustumiiiPiN24P7Vector3i = 0x8001E458; // type:func
+ScanSpan__7FrustumPiiT1iP6Span06 = 0x8001EAF4; // type:func
 FrustumStaticFini = 0x8001F090; // type:func
 FrustumStaticInit = 0x8001F0CC; // type:func
 gFrustumRefs = 0x800CA7D0;
@@ -1240,17 +1240,17 @@ gFrustumDistScale = 0x800CA948;
 gFrustumBaseHalfFov = 0x800CA94C;
 
 // The track's gates and the race's places (race.h)
-TrackGroupAi = 0x8001B6B4; // type:func
-TrackHasGates = 0x8001B76C; // type:func
-TrackReset = 0x8001B778; // type:func
-TrackUpdate = 0x8001B84C; // type:func
+GroupAi__5TrackP10CModuleMr3 = 0x8001B6B4; // type:func
+HasGates__5Track = 0x8001B76C; // type:func
+Reset__5TrackP10CModuleMr3 = 0x8001B778; // type:func
+Update__5TrackP10CModuleMr3 = 0x8001B84C; // type:func
 TrackPlaceBike = 0x8001B974; // type:func
-TrackSeek = 0x8001C4A0; // type:func
-TrackLinePos = 0x8001C8C0; // type:func
-TrackGroupBehind = 0x8001CBA0; // type:func
-TrackLinkRing = 0x8001CC14; // type:func
-TrackRankGroups = 0x8001CF34; // type:func
-TrackGap = 0x8001D018; // type:func
+Seek__5TrackiiP7Vector3T3PiT5i = 0x8001C4A0; // type:func
+LinePos__5TrackP7Vector3iiiiT1 = 0x8001C8C0; // type:func
+GroupBehind__5TrackP9RaceEntry = 0x8001CBA0; // type:func
+LinkRing__5TrackP10CModuleMr3 = 0x8001CC14; // type:func
+RankGroups__5Track = 0x8001CF34; // type:func
+Gap__5TrackP7RacePosT1 = 0x8001D018; // type:func
 RacePosInit = 0x8001D07C; // type:func
 
 // The human player's bike, CobjetMotoHumain (bike.h): its name from the
@@ -2410,23 +2410,23 @@ gRumbleStep = 0x800D11C8;
 // previous face's neighbours, the lookup grid, all of them), the inside test
 // on a face's edges, the floor's height and normal, a position pushed back
 // onto the floor, and a position walked from face to face (walls clamp it).
-// Plain names but CollPos's constructor and destructor (a placeholder class name)
+// CollFace's, CollSurface's and CollPos's methods (placeholder class names)
 __7CollPos = 0x8001A62C; // type:func
 _._7CollPos = 0x8001A63C; // type:func
-CollFaceContains = 0x8001A664; // type:func
-CollSurfaceFindFace = 0x8001A6AC; // type:func
-CollFacesFind = 0x8001A7F4; // type:func
-CollFindNearFace = 0x8001A86C; // type:func
-CollFaceInsideLocal = 0x8001ABBC; // type:func
+Contains__8CollFaceP7Vector3 = 0x8001A664; // type:func
+FindFace__11CollSurfaceP7Vector3ii = 0x8001A6AC; // type:func
+FindIn__8CollFaceP7Vector3ii = 0x8001A7F4; // type:func
+FindNearFace__8CollFaceP7Vector3iP8CollFace = 0x8001A86C; // type:func
+InsideLocal__8CollFaceP7SVECTORPi = 0x8001ABBC; // type:func
 CollEdgeDistances = 0x8001ACE4; // type:func
 CollEdgeRatio = 0x8001AD78; // type:func
 CollLerp = 0x8001AD9C; // type:func
 CollEdgeClamp = 0x8001AE40; // type:func
-CollFaceToLocal = 0x8001AF3C; // type:func
-CollFaceFromLocal = 0x8001AFB0; // type:func
-CollFaceHeight = 0x8001AFF4; // type:func
-CollFacePushOut = 0x8001B15C; // type:func
-CollPosMove = 0x8001B350; // type:func
+ToLocal__8CollFaceP7Vector3P7SVECTOR = 0x8001AF3C; // type:func
+FromLocal__8CollFaceP7SVECTORP7Vector3 = 0x8001AFB0; // type:func
+Height__8CollFaceP7Vector3T1 = 0x8001AFF4; // type:func
+PushOut__8CollFaceP7Vector3N21 = 0x8001B15C; // type:func
+Move__7CollPosP7Vector3 = 0x8001B350; // type:func
 
 // The race's dashboard (chunk_04, include/langimg/dashboard.h; filled in by
 // chunks 57-58): the rev counter's needle, the gear, a bar and two lights,
@@ -2477,24 +2477,24 @@ gParticles = 0x800CC698;
 // (chunk_35 starts one when a bike brakes hard, and adds to it); the oldest
 // node and mark reused. The marks the camera sees are drawn. Plain names: no
 // class is known
-SkidNodeInit = 0x800200EC; // type:func
-SkidNodeNext = 0x80020104; // type:func
-SkidNodeLink = 0x8002012C; // type:func
-SkidNodeUnlinkPrev = 0x80020154; // type:func
-SkidNodeUnlinkNext = 0x800201A4; // type:func
-SkidMarkInit = 0x800201E4; // type:func
-SkidMarkTakeFirst = 0x800201F0; // type:func
-SkidMarksReset = 0x80020200; // type:func
-SkidMarksAlloc = 0x80020298; // type:func
-SkidMarksFreeMark = 0x800202E0; // type:func
-SkidMarksFreeNode = 0x8002034C; // type:func
-SkidMarksPlace = 0x800203A8; // type:func
-SkidMarksAdvance = 0x8002083C; // type:func
-SkidMarksStart = 0x80020868; // type:func
-SkidMarksAdd = 0x80020998; // type:func
-SkidMarksDraw = 0x80020AB0; // type:func
-SkidMarksCull = 0x80020AE4; // type:func
-SkidMarksDrawSeen = 0x80020C48; // type:func
+Init__8SkidNode = 0x800200EC; // type:func
+Next__8SkidNode = 0x80020104; // type:func
+Link__8SkidNodei = 0x8002012C; // type:func
+UnlinkPrev__8SkidNode = 0x80020154; // type:func
+UnlinkNext__8SkidNode = 0x800201A4; // type:func
+Init__8SkidMark = 0x800201E4; // type:func
+TakeFirst__8SkidMark = 0x800201F0; // type:func
+Reset__9SkidMarks = 0x80020200; // type:func
+Alloc__9SkidMarksP8SkidNodeUi = 0x80020298; // type:func
+FreeMark__9SkidMarksi = 0x800202E0; // type:func
+FreeNode__9SkidMarksi = 0x8002034C; // type:func
+Place__9SkidMarksP6MATRIXP7Vector3ii = 0x800203A8; // type:func
+Advance__9SkidMarks = 0x8002083C; // type:func
+Start__9SkidMarksiP7Vector3i = 0x80020868; // type:func
+Add__9SkidMarksiiP7Vector3i = 0x80020998; // type:func
+Draw__9SkidMarks = 0x80020AB0; // type:func
+Cull__9SkidMarksPUc = 0x80020AE4; // type:func
+DrawSeen__9SkidMarksPUc = 0x80020C48; // type:func
 PosFromVec_07 = 0x80021138; // type:func
 gSkidMarks = 0x800C5E10;
 

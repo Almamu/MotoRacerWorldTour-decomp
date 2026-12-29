@@ -316,7 +316,7 @@ now the original's.
   workaround, commented).
 - The smoke: `b->m_53C` and `m->m_34` in locals before the tests (the
   original loads both before `m_14B`'s), the `m_14B && m_538 != -1` case
-  first so `SkidMarksStart` is laid out last, and `|x|` as `(x ^ s) - s`
+  first so `SkidMarks::Start` is laid out last, and `|x|` as `(x ^ s) - s`
   (`sra`, `xor`, `subu`; `__builtin_abs` branches) (to 54).
 - The engine: `g = m->m_E4;` read before `s`'s test, `g -= s;` after (to
   48); the first turn's translation zeroed as `t[0] = t[1] = t[2] = 0`

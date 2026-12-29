@@ -447,13 +447,13 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       if (m->m_justPlaced && hit) {
         m->PlaceColl((CollSurface *)gRace->m_coll);
       }
-      i = CollPosMove(m->m_frontColl, &front);
+      i = m->m_frontColl->Move(&front);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
           m->PlaceColl((CollSurface *)gRace->m_coll);
           VecCopyL38(&front, &m->m_frontWheel);
           VecShr(&front, 5);
-          CollPosMove(m->m_frontColl, &front);
+          m->m_frontColl->Move(&front);
         } else {
           VecCopyL38(&front, &m->m_frontWheel);
           front.vy = m->m_frontGroundY;
@@ -468,12 +468,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       }
       n = &nf;
       if (m->m_faceHeight) {
-        front.vy = CollFaceHeight(m->m_frontColl->m_face, &front, n);
+        front.vy = m->m_frontColl->m_face->Height(&front, n);
       } else {
-        CollFacePushOut(m->m_frontColl->m_face, &front, &front, n);
+        m->m_frontColl->m_face->PushOut(&front, &front, n);
       }
       front.vy += Bump38At(this, m->m_frontColl, &front);
-      i = CollPosMove(m->m_rearColl, &back);
+      i = m->m_rearColl->Move(&back);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
           m->PlaceColl((CollSurface *)gRace->m_coll);
@@ -481,8 +481,8 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           VecShr(&front, 5);
           VecCopyL38(&back, &m->m_rearWheel);
           VecShr(&back, 5);
-          CollPosMove(m->m_frontColl, &front);
-          CollPosMove(m->m_rearColl, &back);
+          m->m_frontColl->Move(&front);
+          m->m_rearColl->Move(&back);
         } else {
           VecCopyL38(&back, &m->m_rearWheel);
           back.vy = m->m_rearGroundY;
@@ -497,23 +497,23 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       }
       n = &nb;
       if (m->m_faceHeight) {
-        back.vy = CollFaceHeight(m->m_rearColl->m_face, &back, n);
+        back.vy = m->m_rearColl->m_face->Height(&back, n);
       } else {
-        CollFacePushOut(m->m_rearColl->m_face, &back, &back, n);
+        m->m_rearColl->m_face->PushOut(&back, &back, n);
       }
       back.vy += Bump38At(this, m->m_rearColl, &back);
       at = m->m_pos;
-      i = CollPosMove(m->m_bodyColl, &at);
+      i = m->m_bodyColl->Move(&at);
       if (m->m_justPlaced && i >= 0) {
         m->PlaceColl((CollSurface *)gRace->m_coll);
         VecCopyL38(&front, &m->m_frontWheel);
         VecShr(&front, 5);
         VecCopyL38(&back, &m->m_rearWheel);
         VecShr(&back, 5);
-        CollPosMove(m->m_frontColl, &front);
-        CollPosMove(m->m_rearColl, &back);
+        m->m_frontColl->Move(&front);
+        m->m_rearColl->Move(&back);
         VecCopyL38(&at, &m->m_pos);
-        CollPosMove(m->m_bodyColl, &at);
+        m->m_bodyColl->Move(&at);
       }
       m->m_justPlaced = 0;
       m->GroundContacts(&front, &nf, &back, &nb);
@@ -568,12 +568,12 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
     top:
       pa = &a;
       VecCopyL38(&p0, pa);
-      i = CollPosMove(m->m_aheadColl, &p0);
+      i = m->m_aheadColl->Move(&p0);
       if (i >= 0) {
         VecFromAngle((u8 *)m->m_aheadColl->m_face + (i * 4 + 0x1C), &n0, 26);
       }
       VecCopyL38(&p1, &c);
-      j = CollPosMove(m->m_behindColl, &p1);
+      j = m->m_behindColl->Move(&p1);
       if (j >= 0) {
         VecFromAngle((u8 *)m->m_behindColl->m_face + (j * 4 + 0x1C), &n1, 26);
       }
@@ -2726,7 +2726,7 @@ void RaceEntry::CrashEnd() {
     } else if (g) {
       Track *c = g->m_track;
 
-      if (c && TrackHasGates(c) && c->m_listCount) {
+      if (c && c->HasGates() && c->m_listCount) {
         int k = m->m_racePos.m_pt1;
         int sg = m->m_racePos.m_sec1;
 

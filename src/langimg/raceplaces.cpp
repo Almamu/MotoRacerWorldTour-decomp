@@ -547,7 +547,7 @@ void CModuleMr3::RaceReset() {
     m_race->m_clock = -6000;
     CamerasReset();
     ShowGhost();
-    TrackReset(m_track, this);
+    m_track->Track::Reset(this);
     {
       int n;
       int a[5];
@@ -607,11 +607,11 @@ void CModuleMr3::RaceReset() {
         }
       }
     }
-    FrustumSetView((Frustum *)&gFrustumSmall, gFrustumFarMax,
-                   gFrustumBaseHalfFov, 0x800, 0);
+    ((Frustum *)&gFrustumSmall)
+        ->SetView(gFrustumFarMax, gFrustumBaseHalfFov, 0x800, 0);
     for (i = 1; i >= 0; i--) {
-      FrustumSetView(&m_frustums[i], m_frustums[i].m_farMax,
-                     m_frustums[i].m_baseHalfFov, 0x800, 0);
+      m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
+                            0x800, 0);
     }
     gRacePanel->Setup(this);
     for (i = 1; i >= 0; i--) {
@@ -659,7 +659,7 @@ void CModuleMr3::RaceReset() {
       gGameRaceFinished = 1;
     }
     gParticles.Reset();
-    SkidMarksReset(gSkidMarks);
+    gSkidMarks->SkidMarks::Reset();
     m_startCount++;
     if (Bike36At(m_race, m_race->m_humanEntries[0])) {
       TrafficReset((Traffic *)m_traffic, m_race);
@@ -875,7 +875,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     Vector3 v = s->m_pos;
     CollSurface *g = (CollSurface *)m_coll;
     CollPos *h;
-    int i = CollSurfaceFindFace(g, &v, 0, 0);
+    int i = g->FindFace(&v, 0, 0);
 
     if (i != -1) {
       nd = &g->m_faces[i];

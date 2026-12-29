@@ -25,7 +25,7 @@ struct Traffic;
 
 // A car (0xCC bytes)
 struct TrafficCar {
-  int m_point;         // the track's point it's at (TrackSeek's hint)
+  int m_point;         // the track's point it's at (Track::Seek's hint)
   int m_lane;          // 0x04
   Vector3 m_pos;       // 0x08
   MATRIX m_mat;        // 0x14

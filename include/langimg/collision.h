@@ -6,8 +6,8 @@
 // lookup grid of them; a position is tested against a face's edges in the
 // face's own coordinates (its origin, 1/32 units), its height taken from the
 // face's plane (or its second, past the split edge), and walked from face to
-// face through their neighbours, an edge without one being a wall. Plain
-// names, but for CollPos's constructor and destructor (a placeholder name).
+// face through their neighbours, an edge without one being a wall. CollFace,
+// CollSurface and CollPos are placeholder names; the probes stay plain.
 
 #include "common.h"
 #include "langimg/vector.h"
@@ -29,6 +29,19 @@ struct CollFace {
   int m_edge3;       // bit 15: none, a triangle
   int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
   short m_plane2[4]; // 0x30: the second plane
+
+  int FindNearFace(Vector3 *v, int n, CollFace *f);
+  int FindIn(Vector3 *v, int n, int prev); // the first of n, or -1
+  int Contains(Vector3 *v);
+  // A position in the face's coordinates (0 when out of reach) and back
+  int ToLocal(Vector3 *v, SVECTOR *c);
+  void FromLocal(SVECTOR *c, Vector3 *v);
+  // Whether a local position is inside the face's edges; their distances in d
+  int InsideLocal(SVECTOR *c, int *d);
+  // The floor's height under a position (24.8), its normal in n; a position
+  // pushed back out of the floor along it
+  int Height(Vector3 *v, Vector3 *n);
+  void PushOut(Vector3 *v, Vector3 *out, Vector3 *n);
 };
 
 // The surface: its faces and their lookup grid
@@ -40,6 +53,10 @@ struct CollSurface {
   int m_d;
   int m_cell;          // 0x20: a grid cell's size (in position >> 12)
   short (*m_index)[2]; // 0x24: each cell's first and last face, or none
+
+  // The face holding a position: from the previous one's neighbours, else
+  // (unless exact) through the grid (or all of them); -1 if none
+  int FindFace(Vector3 *v, int prev, int exact);
 };
 
 // Where a position is (0x20 bytes): its face, and the last position found
@@ -55,23 +72,15 @@ struct CollPos {
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
   ~CollPos();
+
+  // The position walked to v from its face, through the neighbours (10 steps at
+  // most): clamped onto a wall, whose edge it returns
+  int Move(Vector3 *v);
 };
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-// The face holding a position: from the previous one's neighbours, else
-// (unless exact) through the grid (or all of them); -1 if none
-int CollSurfaceFindFace(CollSurface *s, Vector3 *v, int prev, int exact);
-int CollFindNearFace(CollFace *base, Vector3 *v, int n, CollFace *f);
-int CollFacesFind(CollFace *f, Vector3 *v, int n,
-                  int prev); // the first of n, or -1
-int CollFaceContains(CollFace *f, Vector3 *v);
-// A position in the face's coordinates (0 when out of reach) and back
-int CollFaceToLocal(CollFace *f, Vector3 *v, SVECTOR *c);
-void CollFaceFromLocal(CollFace *f, SVECTOR *c, Vector3 *v);
-// Whether a local position is inside the face's edges; their distances in d
-int CollFaceInsideLocal(CollFace *f, SVECTOR *c, int *d);
 // a and b's distances from an edge, whether it's between them; a over a - b;
 // a towards b by t (4.12); a moved onto the edge (when behind it) or where a to
 // b crosses it
@@ -79,13 +88,6 @@ int CollEdgeDistances(void *self, int *edge, SVECTOR *a, SVECTOR *b, long *d);
 int CollEdgeRatio(void *self, int a, int b);
 void CollLerp(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
 int CollEdgeClamp(void *self, int *edge, SVECTOR *a, SVECTOR *b, SVECTOR *out);
-// The floor's height under a position (24.8), its normal in n; a position
-// pushed back out of the floor along it
-int CollFaceHeight(CollFace *f, Vector3 *v, Vector3 *n);
-void CollFacePushOut(CollFace *f, Vector3 *v, Vector3 *out, Vector3 *n);
-// The position walked to v from its face, through the neighbours (10 steps at
-// most): clamped onto a wall, whose edge it returns
-int CollPosMove(CollPos *p, Vector3 *v);
 // chunk_30's (self unread: its callers pass D_800CB2F0). v kept on the floor:
 // five probes around it walked from c to their faces; bit 0 when the centre one
 // is under the floor (v raised onto it), bit 1 when a side one is against a
