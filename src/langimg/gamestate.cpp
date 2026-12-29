@@ -307,8 +307,8 @@ void GameStateReset(GameState *c) {
   GameSettingsDefaults(&c->m_settings);
   RecordTableClear(&c->m_15D8);
   c->m_00 = 0x18;
-  c->m_16CC = 0;
-  c->m_16D4 = 0;
+  c->m_demoIndex = 0;
+  c->m_demo = 0;
   c->m_15AC = 0;
   c->m_cheats = 0;
   c->m_1740 = 0;
@@ -318,7 +318,7 @@ int GameStateRaceDone(GameState *c) {
   int r = 0;
 
   RaceFlagsClear(&c->m_raceFlags);
-  if (c->m_mode == 8 || c->m_1730 != -1) {
+  if (c->m_mode == 8 || c->m_bonus != -1) {
     r = GameStateChampRaceDone(c);
   } else if (c->m_mode == 4) {
     r = GameStateSeriesNext(c);
@@ -352,11 +352,11 @@ int GameStateChampRaceDone(GameState *c) {
   if (c->m_settings.m_flagIndex != -1) {
     *c->m_flagPtrs[c->m_settings.m_flagIndex] = 1;
   }
-  fd = c->m_1730;
+  fd = c->m_bonus;
   if (fd != -1) {
-    c->m_1730 = -1;
+    c->m_bonus = -1;
     c->m_mode = 8;
-  } else if (c->m_162C) {
+  } else if (c->m_raceFinished) {
     int dir = t->m_curChamp;
     Championship *d = ChampionshipGet(dir);
     ChampProgress *p = ChampProgressGet(dir);
@@ -401,7 +401,7 @@ int GameStateChampRaceDone(GameState *c) {
     }
   }
   GameStateRankOf(c, 0);
-  if (c->m_162C && !c->m_settings.m_tracks[c->m_track]) {
+  if (c->m_raceFinished && !c->m_settings.m_tracks[c->m_track]) {
     gRaceVarBonusTrackArr[0] = c->m_track;
     c->m_settings.m_tracks[c->m_track] = 1;
   }
@@ -426,7 +426,7 @@ int GameStateSeriesStart(GameState *c) {
     }
     c->m_seriesEntry = v;
   }
-  c->m_16C8 = 0;
+  c->m_retries = 0;
   return 1;
 }
 
@@ -437,7 +437,7 @@ int GameStateSeriesNext(GameState *c) {
   int r = 0;
 
   if (c->m_mode == 4) {
-    if (c->m_162C) {
+    if (c->m_raceFinished) {
       int n = c->m_seriesEntry;
 
       if (n >= *gSeriesTable[0] - 1) {
@@ -472,19 +472,21 @@ void GameStateClearPoints(GameState *c) {
   }
 }
 
-void func_800A1248(GameState *c) {
+void GameStateClearWins(GameState *c) {
   int i;
 
   for (i = 1; i >= 0; i--) {
-    c->m_1728[i] = 0;
+    c->m_wins[i] = 0;
   }
 }
 
-void func_800A1268(GameState *c) {
+void GameStateClearPlaces(GameState *c) {
   int i;
 
+  // the original's loop stores to the first place five times (the index
+  // missing), so only m_places[0] is cleared
   for (i = 4; i >= 0; i--) {
-    c->m_16EC = -1;
+    c->m_places[0] = -1;
   }
 }
 
@@ -1455,12 +1457,12 @@ __asm__(
     "gSettingsValidDragster1, gSettingsP1Bike, gSettingsP2Bike, "
     "gSettingsP1Gear, gGameSound, "
     "gSettingsIs4_3, gSettingsSplitMode, "
-    "gSpeedUnits, gGameFlagIndex, gSettingsRestartMenu, D_800D49F0, "
+    "gSpeedUnits, gGameFlagIndex, gSettingsRestartMenu, gGameStateBits, "
     "gGameSetups, "
     "gGameTrackSetups, "
-    "gGameRecords, D_800D53E0, gGameSeats, D_800D5E4C, gGameLastSeat, "
+    "gGameRecords, gGameRecordsB, gGameSeats, D_800D5E4C, gGameLastSeat, "
     "D_800D5E69, D_800D5E6C, "
-    "D_800D5E70, gGameRaceFlags, D_800D5EC4, gGameFlagPtrs, "
+    "D_800D5E70, gGameRaceFlags, gGameRaceFinished, gGameFlagPtrs, "
     "gRaceVarUpdateTop5, "
     "gRaceVarEndOfRaceStatus, "
     "gRaceVarIsReplay, gRaceVarGameMode, gRaceVarFinalPosition, "
@@ -1473,9 +1475,9 @@ __asm__(
     "gGameAiCount, gGameAiSkill, "
     "gGameP1Bike, gGameP2Bike, gGameSeatBikes, gGameSeatBike2, gGameRetries, "
     "gGameDemoIndex, gGameDemoTime, "
-    "gGameDemo, D_800D5F70, D_800D5F84, gGamePoints, D_800D5FC0, "
-    "D_800D5FC4, gGameBonus, "
-    "D_800D5FCC, D_800D5FD0, gGameCheats, D_800D5FD8");
+    "gGameDemo, gGameEntryOrder, gGamePlaces, gGamePoints, gGameWins, "
+    "gGameWins2, gGameBonus, "
+    "gGameShowRecords, gGameMenuFresh, gGameCheats, D_800D5FD8");
 SECOND_NAME("D_800D4799", "gTextBuf + 1");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("gSettingsGameMode", "gGameState + 0x10");
@@ -1499,11 +1501,11 @@ SECOND_NAME("gSettingsSplitMode", "gGameState + 0x10C");
 SECOND_NAME("gSpeedUnits", "gGameState + 0x110");
 SECOND_NAME("gGameFlagIndex", "gGameState + 0x150");
 SECOND_NAME("gSettingsRestartMenu", "gGameState + 0x154");
-SECOND_NAME("D_800D49F0", "gGameState + 0x158");
+SECOND_NAME("gGameStateBits", "gGameState + 0x158");
 SECOND_NAME("gGameSetups", "gGameState + 0x15C");
 SECOND_NAME("gGameTrackSetups", "gGameState + 0x36C");
 SECOND_NAME("gGameRecords", "gGameState + 0xAFC");
-SECOND_NAME("D_800D53E0", "gGameState + 0xB48");
+SECOND_NAME("gGameRecordsB", "gGameState + 0xB48");
 SECOND_NAME("gGameSeats", "gGameState + 0x15B0");
 SECOND_NAME("D_800D5E4C", "gGameState + 0x15B4");
 SECOND_NAME("gGameLastSeat", "gGameState + 0x15D0");
@@ -1511,7 +1513,7 @@ SECOND_NAME("D_800D5E69", "gGameState + 0x15D1");
 SECOND_NAME("D_800D5E6C", "gGameState + 0x15D4");
 SECOND_NAME("D_800D5E70", "gGameState + 0x15D8");
 SECOND_NAME("gGameRaceFlags", "gGameState + 0x1628");
-SECOND_NAME("D_800D5EC4", "gGameState + 0x162C");
+SECOND_NAME("gGameRaceFinished", "gGameState + 0x162C");
 SECOND_NAME("gGameFlagPtrs", "gGameState + 0x1630");
 SECOND_NAME("gRaceVarUpdateTop5", "gGameState + 0x165C");
 SECOND_NAME("gRaceVarEndOfRaceStatus", "gGameState + 0x1660");
@@ -1544,13 +1546,13 @@ SECOND_NAME("gGameRetries", "gGameState + 0x16C8");
 SECOND_NAME("gGameDemoIndex", "gGameState + 0x16CC");
 SECOND_NAME("gGameDemoTime", "gGameState + 0x16D0");
 SECOND_NAME("gGameDemo", "gGameState + 0x16D4");
-SECOND_NAME("D_800D5F70", "gGameState + 0x16D8");
-SECOND_NAME("D_800D5F84", "gGameState + 0x16EC");
+SECOND_NAME("gGameEntryOrder", "gGameState + 0x16D8");
+SECOND_NAME("gGamePlaces", "gGameState + 0x16EC");
 SECOND_NAME("gGamePoints", "gGameState + 0x1714");
-SECOND_NAME("D_800D5FC0", "gGameState + 0x1728");
-SECOND_NAME("D_800D5FC4", "gGameState + 0x172C");
+SECOND_NAME("gGameWins", "gGameState + 0x1728");
+SECOND_NAME("gGameWins2", "gGameState + 0x172C");
 SECOND_NAME("gGameBonus", "gGameState + 0x1730");
-SECOND_NAME("D_800D5FCC", "gGameState + 0x1734");
-SECOND_NAME("D_800D5FD0", "gGameState + 0x1738");
+SECOND_NAME("gGameShowRecords", "gGameState + 0x1734");
+SECOND_NAME("gGameMenuFresh", "gGameState + 0x1738");
 SECOND_NAME("gGameCheats", "gGameState + 0x173C");
 SECOND_NAME("D_800D5FD8", "gGameState + 0x1740");

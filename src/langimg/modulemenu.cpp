@@ -70,9 +70,9 @@ extern int D_800C9D40;
 // comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
 // .sbss
 extern SceneNamed gMenuData[15];
-// gamestate.h's D_800D5FCC and D_800D5FD0 as the two-word array chunk_27 stores
-// through (one symbol for both stores)
-extern int D_800D5FCC_arr[2] __asm__("D_800D5FCC");
+// gamestate.h's gGameShowRecords and gGameMenuFresh as the two-word array
+// chunk_27 stores through (one symbol for both stores)
+extern int gGameShowRecords_arr[2] __asm__("gGameShowRecords");
 }
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
@@ -192,7 +192,7 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
 
 void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
   if (D_800C9D3D ||
-      (D_800D5FD0 && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
+      (gGameMenuFresh && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
        !gGameTwoPlayers && gRaceVarEndOfRaceStatus == 1 &&
        (!(gRaceVarBonus == -1 || gRaceVarBonus == 0 || gRaceVarBonus == 3) ||
         (gGameRaceFlags & 0xD)))) {
@@ -200,7 +200,7 @@ void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
   } else {
     o->m_fresh = 1;
   }
-  D_800D5FD0 = 0;
+  gGameMenuFresh = 0;
 }
 
 extern "C" {
@@ -677,9 +677,9 @@ void CModuleMenuDestroy(CModuleMenu *o) {
   o->m_7C = 0;
   o->m_80 = 0;
   o->m_scene = 0;
-  D_800D5FCC_arr[0] = 1;
+  gGameShowRecords_arr[0] = 1;
   if (o->m_fresh) {
-    D_800D5FCC_arr[1] = 1;
+    gGameShowRecords_arr[1] = 1;
   }
   if (!o->m_endCine) {
     TrackRecordsDraw(o->m_fresh == 0);

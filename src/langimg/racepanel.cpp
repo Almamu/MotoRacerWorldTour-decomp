@@ -88,7 +88,7 @@ ShadowQuad MeshFaceInit56(int a, u8 *col, int x, int y, int w,
   __asm__ volatile("lwc2 $0, 0(%0)\n\tlwc2 $1, 4(%0)" : : "r"(p))
 // The rotation times V0, plus the translation (mvmva 1, 0, 0, 0, 0)
 #define GTE_MVMVA_RV0TR() __asm__("nop\n\tnop\n\t.word 0x4A480012")
-extern u32 D_800D49F0;
+extern u32 gGameStateBits;
 extern short gProgressGauge[4];
 // What ModelMeshPart allocates its cells' arrays as (mesh.h's ModelCells; only
 // this file makes them, by size and whether they have a constructor, which
@@ -819,7 +819,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
   Screen *e;
   Screen *f;
 
-  if ((D_800D49F0 >> 4) & 1) {
+  if ((gGameStateBits >> 4) & 1) {
     d = gProgressGauge;
     if (!(r->m_race->m_mode & 0xA8)) {
       e = ScreenListGet(&o->m_screens, r->m_CC[0]);

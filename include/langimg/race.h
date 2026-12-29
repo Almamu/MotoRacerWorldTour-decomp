@@ -355,8 +355,8 @@ struct Race {
   int m_endClock;    // m_clock at the race's end (Mr3RaceOver)
   int m_kind;        // the race's kind (chunk_31)
   int m_replayFlags; // the replay's flags (chunk_38)
-  int m_endStatus;   // 2 with a player's entry in it, else 1 (the race module's
-                     // "EndOfRaceStatus" variable)
+  int m_endStatus;   // 2 when the players' entries are all out (mode 4), else 1
+                     // (the race module's "EndOfRaceStatus" variable)
   // by player: when its entry's top speed last rose (gTimerNow), -1 none; and
   // when the HUD showed it (500 ms later), -1 not yet (chunk_32)
   int m_topSpeedTime[2];

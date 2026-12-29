@@ -64,7 +64,7 @@ void MenuMotosClose(Scene *m, int a);
 }
 
 void CardStartupText(CardTask *o, int i) {
-  o->m_5C->m_model = o->m_texts[i].m_text;
+  o->m_startupMessage->m_model = o->m_texts[i].m_text;
 }
 
 void CardStartupBegin(CardTask *o) {
@@ -349,7 +349,7 @@ void CardTaskReset(CardTask *o) {
 }
 
 void CardTaskClearWidget(CardTask *o) {
-  *o->m_30 &= 0xFFF0FFFF;
+  *o->m_widgetState &= 0xFFF0FFFF;
   SceneSetButtonImage(o->m_scene);
 }
 
@@ -1417,7 +1417,7 @@ Record *RecordInit(Record *e) {
 
 void RecordClear(Record *e) {
   e->m_value = -1;
-  e->m_0A = -1;
+  e->m_grid = -1;
   e->m_racer = -1;
   e->m_name[0] = 0;
 }
@@ -1541,10 +1541,10 @@ int RecordTableInsert(RecordTable *g, u32 a, char *name, int d, int e) {
           q->m_value = q[-1].m_value;
           *(int *)q->m_name = *(int *)q[-1].m_name;
           q->m_racer = q[-1].m_racer;
-          q->m_0A = q[-1].m_0A;
+          q->m_grid = q[-1].m_grid;
         }
       }
-      g->m_best[i].m_0A = d;
+      g->m_best[i].m_grid = d;
       g->m_best[i].m_value = a;
       g->m_best[i].m_racer = e;
       *(int *)g->m_best[i].m_name = *(int *)name;
@@ -1561,7 +1561,7 @@ int RecordTableSetOne(RecordTable *g, u32 a, char *name, int d, int e) {
 
   if (t == (u32)-1 || (a < t && g->m_lowFirst) || (t < a && !g->m_lowFirst)) {
     g->m_one.m_value = a;
-    g->m_one.m_0A = d;
+    g->m_one.m_grid = d;
     g->m_one.m_racer = e;
     *(int *)g->m_one.m_name = *(int *)name;
     r = 1;

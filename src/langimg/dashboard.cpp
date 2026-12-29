@@ -1023,7 +1023,7 @@ void PauseTextDraw(void) {
   }
 }
 
-extern u32 D_800D49F0; // which markers are shown
+extern u32 gGameStateBits; // which markers are shown
 extern MapMarker gMapMarkers[5];
 extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
                                      int s);
@@ -1038,7 +1038,7 @@ extern int gMapDistanceShifts[]; // the distances' shifts
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
 extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
-  u32 fl = D_800D49F0;
+  u32 fl = gGameStateBits;
   int edge = fl >> 1;
   edge &= 1;
   int show = (fl >> 2) & 1;

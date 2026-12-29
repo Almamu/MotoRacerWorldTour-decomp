@@ -10,7 +10,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   (`Mr3StartRacing`);
 - a bike's place handled: 24 at 0x327 from the second place on for the
   bikes of kind 1, `SfxPlay(70, 127)`, a count per racer in
-  `D_800D5FC0` for the winners in some modes, then chunk_37's
+  `gGameWins` for the winners in some modes, then chunk_37's
   `Mr3ShowFinish` when two or more bikes are in the race (`Mr3EntryFinished`);
 - the race's steps (`Cur34`, its index in the word's top 5 bits): the next
   one started through `SeqSetStart`, with chunk_24's `GameMenuShowCaption` for
@@ -51,8 +51,8 @@ globals.
   q->m_state;`, with a `goto` past the call; tested in place, GCC used
   `andi`.
 - **A count table indexed by bytes** (chunk_37's case): `Mr3EntryFinished`'s
-  `D_800D5FC0` is declared `extern int` and incremented through
-  `*(int *)((u8 *)&D_800D5FC0 + (k << 2))`, the shift before the table's
+  `gGameWins` is declared `extern int` and incremented through
+  `*(int *)((u8 *)&gGameWins + (k << 2))`, the shift before the table's
   `lui`.
 - **The bikes counted down to the first** (chunk_48's note): `do { ... }
   while (p-- != first);` with `first = r->m_2E8;` taken first, and the
@@ -111,7 +111,7 @@ menu built) is written in the original's shape, with two inline counts
 through a helper that checks its source. The chunk is now built with
 `-fmove-all-movables`, which every matched function survives; it put the
 loop's constants in saved registers as the original does (890 to 793
-off). Left: the original saves `$s7` too, walks `D_800D5F84` with its own
+off). Left: the original saves `$s7` too, walks `gGamePlaces` with its own
 pointer, tests `gGameMode == 8` with `xori`, and stores an entry's flags
 twice (three fields cleared, then `m_d` set) where GCC here merges them.
 
@@ -241,7 +241,7 @@ built for 926), still parked.
   other's call (cross-jumped) where one shared call after the `if` took a
   `k` (46; the instruction count one closer).
 - The `w` loop's own counter `j` (it shared the function's `i`, in
-  `$s0`; the original's `$a1`: 37). `D_800D5F84` and `D_800CB194` read
+  `$s0`; the original's `$a1`: 37). `gGamePlaces` and `D_800CB194` read
   through small aliases (one `la`, 35 and 34), and `D_800CB190`'s store
   without its `do` (26).
 - `RecordTableInsert`'s last three arguments read into locals in the

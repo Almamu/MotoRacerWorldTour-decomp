@@ -150,7 +150,7 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_replaying = 1;
   } else {
     if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
-      func_800A1268((GameState *)&gGameStateSmall);
+      GameStateClearPlaces((GameState *)&gGameStateSmall);
     }
     Mr3StoreEntryOrder(o);
     r0 = 1;
@@ -433,7 +433,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     c->m_laps = gGameLaps;
   }
   gGameRaceFlags = 0;
-  D_800D5EC4 = 0;
+  gGameRaceFinished = 0;
   gCobjetAnims = o->m_anims;
   gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
@@ -479,7 +479,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
         if (gGameMode == 4) {
           run->m_record = &((TrackRecords *)&gGameRecords)[gGameTrack].m_a;
         } else {
-          run->m_record = &((TrackRecords *)&D_800D53E0)[gGameTrack].m_a;
+          run->m_record = &((TrackRecords *)&gGameRecordsB)[gGameTrack].m_a;
         }
         o->m_race->m_1E39 = 2;
       }

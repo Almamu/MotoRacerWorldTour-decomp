@@ -82,9 +82,9 @@ int Mr3EndMenu(CModuleMr3 *o) {
         ScenePage *h =
             SceneFindPage(o->m_gameMenu->m_scene, gMr3EndTwoPlayersName);
 
-        sprintf(buf, gMr3IntFormat, D_800D5FC0);
+        sprintf(buf, gMr3IntFormat, gGameWins);
         GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score1Item, buf);
-        sprintf(buf, gMr3IntFormat, D_800D5FC4);
+        sprintf(buf, gMr3IntFormat, gGameWins2);
         GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score2Item, buf);
         GameMenuOpenMenu(o->m_gameMenu, gMr3EndTwoPlayersName, 6, 0);
       } else if (gGameMode != 2) {
@@ -172,9 +172,9 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
           Race *run;
           RaceEntry *p, *q;
 
-          sprintf(buf, gMr3IntFormat, D_800D5FC0);
+          sprintf(buf, gMr3IntFormat, gGameWins);
           GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score1Item, buf);
-          sprintf(buf, gMr3IntFormat, D_800D5FC4);
+          sprintf(buf, gMr3IntFormat, gGameWins2);
           GameMenuSetTextNamed(o->m_gameMenu, h, gMr3Score2Item, buf);
           run = o->m_race;
           p = Bike36At(run, run->m_humanEntries[0]);
@@ -251,7 +251,7 @@ extern TrackClassTable gMusicRoad;
 extern TrackClassTable gMusicOffRoad;
 extern Tab36_5 gMusicRoadDemo;
 extern Tab36_5 gMusicOffRoadDemo;
-extern int D_800D5F70_arr[] __asm__("D_800D5F70");
+extern int gGameEntryOrder_arr[] __asm__("gGameEntryOrder");
 extern int D_800C6770[2];
 extern int gSlipstreamImage0;
 extern int gSlipstreamImage1;
@@ -304,9 +304,9 @@ static inline int OfKind36e(Race *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's
  * messages set up, the tune chosen, the bikes, cameras and racers reset; or,
  * when the replay can't start, the race's two handlers called instead. */
-extern int D_800D5F70_s asm("D_800D5F70");
+extern int gGameEntryOrder_s asm("gGameEntryOrder");
 // Group X2: the entries' clearing loop stepping a pointer, gGameLastSeat and
-// D_800D5F70 through small aliases (71 -> 55 aligned).
+// gGameEntryOrder through small aliases (71 -> 55 aligned).
 void Mr3RaceReset(CModuleMr3 *o) {
   int ok = 1;
   int i;
@@ -576,7 +576,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         a[i] = -1;
       }
       for (; i < n; i++) {
-        int k = (&D_800D5F70_s)[i];
+        int k = (&gGameEntryOrder_s)[i];
         RaceEntry *b = &o->m_race->m_entries[k];
         // a[i]'s address taken here, so &a's GCSE copy lives two insns in the
         // loop and loop.c hoists it (one insn: "not desirable"), and the
@@ -674,9 +674,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
     }
     RaceSetupSeatBikes(o->m_race);
     if (!o->m_replaying) {
-      D_800D5EC4 = 0;
+      gGameRaceFinished = 0;
     } else if (gGameDemo) {
-      D_800D5EC4 = 1;
+      gGameRaceFinished = 1;
     }
     ParticlesReset(&gParticles);
     SkidMarksReset(gSkidMarks);
@@ -761,10 +761,11 @@ struct Name37 {
 };
 extern int gMr3StaticUsers;
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
-extern int D_800CB400;                      // a table of ints, declared small
-extern int gRaceFont0[];                    // the fonts
-extern int gRaceFont0_s asm("gRaceFont0");  // the same, small to cc1: one la
-extern int D_800D5F70_37 asm("D_800D5F70"); // four ints, declared small
+extern int D_800CB400;                     // a table of ints, declared small
+extern int gRaceFont0[];                   // the fonts
+extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
+extern int
+    gGameEntryOrder_37 asm("gGameEntryOrder"); // four ints, declared small
 
 void RaceEntryRestart(RaceEntry *b);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
@@ -794,18 +795,18 @@ void Mr3StoreEntryOrder(CModuleMr3 *o) {
 
   if (n2 > 0) {
     do {
-      (&D_800D5F70_37)[n++] = o->m_race->m_aiEntries[i2++];
+      (&gGameEntryOrder_37)[n++] = o->m_race->m_aiEntries[i2++];
     } while (--n2);
   }
   if (n1 > 0) {
     do {
-      (&D_800D5F70_37)[n++] = o->m_race->m_humanEntries[i1++];
+      (&gGameEntryOrder_37)[n++] = o->m_race->m_humanEntries[i1++];
     } while (--n1);
   }
   k = 4 - n;
   if (k > 0) {
     do {
-      (&D_800D5F70_37)[n++] = -1;
+      (&gGameEntryOrder_37)[n++] = -1;
     } while (--k >= 0);
   }
 }
