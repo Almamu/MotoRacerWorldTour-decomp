@@ -54,8 +54,8 @@ struct TrickMsg {
 // shows them): its name and score
 struct TrickName {
   char *m_name;
-  short m_score;
-  short m_06;
+  u16 m_score; // read unsigned (chunks 38, 57)
+  short m_sfx; // the sound played with it (SfxPlay)
   int m_08;
 };
 extern TrickName D_800C73F8[];
