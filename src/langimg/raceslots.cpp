@@ -195,7 +195,7 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
   Mr3LevelFileName(gGameTrack, gGameMode, gGameTwoPlayers);
   {
     CobjetLightMotion *o11; // first: its pseudo before o1's (above)
-    CanimVertex *o1 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
+    CanimVertex *o1 = new CanimVertex;
     CanimMove *o2;
     CanimSide *o3;
     CanimMoveCamera *o4;
@@ -206,15 +206,8 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
     CobjetVFonts *o9;
     Cobjet2dVFonts *o10;
 
-    {
-      CanimMove *p = (CanimMove *)__builtin_new(0x9C);
-
-      CanimBaseInit(p);
-      CANIM_VTABLE(p) = &gCanimMoveVtable;
-      p->m_facePath = 0;
-      o2 = p;
-    }
-    o3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
+    o2 = new CanimMove;
+    o3 = new CanimSide;
     o4 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
     o5 = new Cobjet;
     {

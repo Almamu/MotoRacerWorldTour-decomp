@@ -314,10 +314,14 @@ void CModuleMenu::ShowRaceResult() {
         (char *)(p) + ((VtEntry *)vt(p))[1].m_delta, 3);                       \
   }
 
-// The classes' constructors, inlined
+// The classes' constructors, inlined. CanimMove's is written out: as `new
+// CanimMove` (its inline constructor) two of the objects' registers swap
+extern int gCanimMoveVtable27 __asm__("_vt.9CanimMove");
+CanimBase *CanimBaseCtor27(CanimBase *o) asm("__9CanimBase");
+
 static inline CanimMove *Move27(CanimMove *p) {
-  CanimBaseInit(p);
-  CANIM_VTABLE(p) = &gCanimMoveVtable;
+  CanimBaseCtor27(p);
+  CANIM_VTABLE(p) = &gCanimMoveVtable27;
   p->m_facePath = 0;
   return p;
 }
@@ -378,10 +382,10 @@ int CModuleMenu::Start(int *a) {
     m_cardIcon.m_frame[2] = (CardFrame *)&gCardIconFrame;
     CardSetup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
-  an0 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
+  an0 = new CanimVertex;
   an1 = Move27((CanimMove *)__builtin_new(0x9C));
   an2 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
-  an3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
+  an3 = new CanimSide;
   c0 = new Cobjet;
   c1 = new CobjetCameraMotion;
   c2 = new CobjetLightMotion;

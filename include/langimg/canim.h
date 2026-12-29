@@ -18,7 +18,7 @@
 // one (m_nextKey) over m_duration of one of the clocks, m_progress (16.16) of
 // the way.
 
-// A key (0x14 bytes, CanimKeyInit): its neighbours in the ring, and the time of
+// A key (0x14 bytes): its neighbours in the ring, and the time of
 // the step from it
 struct CanimKey {
   CanimKey *m_next; // 0x00
@@ -26,6 +26,8 @@ struct CanimKey {
   int m_last;    // 0x08: the last key of the run (1 when made)
   int m_time[2]; // 0x0C: the step's time going forwards and backwards (-1: the
                  // animation's own)
+
+  CanimKey();
 };
 
 // CanimMove's key (0x20 bytes): a position and angles
@@ -41,6 +43,8 @@ struct CanimMoveKey : CanimKey {
     int m_flags; // 0x1C
     CanimMoveKeyBits m_bits;
   };
+
+  CanimMoveKey(); // it moves and turns
 };
 
 // A polygon of CanimSide (0x24 bytes): what it sets in its model's primitive
@@ -57,14 +61,18 @@ struct CanimPoly {
   u32 m_1C[2];  // no use as a field (only its place in the struct)
 };
 
-// CanimSide's key (0x18 bytes, CanimSideKeyInit): its polygons
+// CanimSide's key (0x18 bytes): its polygons
 struct CanimSideKey : CanimKey {
   CanimPoly *m_polys; // 0x14
+
+  CanimSideKey();
 };
 
-// CanimVertex's key (0x18 bytes, CanimVertexKeyInit): its points
+// CanimVertex's key (0x18 bytes): its points
 struct CanimVertexKey : CanimKey {
   SVECTOR *m_points; // 0x14
+
+  CanimVertexKey();
 };
 
 // CanimBase::m_flags
@@ -100,6 +108,8 @@ public:
   CanimKey *m_endKey;  // 0x30: the key it stopped on, the frame it did
   // vtable pointer at 0x34
 
+  CanimBase();
+  // Its keys and m_1C deleted
   virtual ~CanimBase();
   // A key of its kind, made
   virtual CanimKey *NewKey();
@@ -113,6 +123,12 @@ public:
   // direction (0: as it was), snapped to the key or not, and how far into it
   // (-1: not)
   virtual void Start(int duration, int dir, int snap, int late);
+  // Its key set n keys into the run (going backwards, from the run's last
+  // key), then stepped on while *t covers each step's time (*t less what they
+  // took)
+  void Seek(int dir, int *t, int n);
+  // The key after its key, by its order and direction
+  CanimKey *NextKey();
 };
 
 // CanimMove::m_moveFlags and m_turnFlags
@@ -149,6 +165,26 @@ public:
     int m_turnFlags; // 0x98
     CanimTurnBits m_turnBits;
   };
+
+  // The constructor, inline: each file making one has it inlined
+  CanimMove() { m_facePath = 0; }
+  virtual ~CanimMove();
+  virtual CanimKey *NewKey();
+  virtual int Update();
+  virtual void ApplyKey();
+  virtual void KeepState();
+  virtual void Start(int duration, int dir, int snap, int late);
+  // Its matrix looking along the way from a to b (or the way it last moved)
+  void FacePath(MATRIX *out, Vector3 *a, Vector3 *b);
+  // Its position and angles m_progress of the way to p and a: in a line, or
+  // along the curve from p0 and a0 (the key k's)
+  void Line(Vector3 *p, SVECTOR *a);
+  void Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
+             CanimMoveKey *k);
+  // The curve's tangents at the step's ends, of its positions and of its
+  // angles
+  void Tangents();
+  void AngleTangents();
 };
 
 // A camera's move (0xA0 bytes): its target too
@@ -156,6 +192,11 @@ class CanimMoveCamera : public CanimMove {
 public:
   int m_target; // 0x9C: copied into the camera's
                 // (CobjetCameraMotion::m_target), -1: none
+
+  // Its constructor and destructor are plain functions (CanimMoveCameraInit,
+  // CanimMoveCameraDelete, below)
+  // Its target given to the camera it drives, then CanimMove's
+  virtual int Update();
 };
 
 // A model's polygons' colours and texture coordinates moved along keys (0x48
@@ -166,6 +207,19 @@ public:
   int m_count;        // 0x3C: its polygons
   int *m_prims;       // 0x40: their primitives' indices in the model
   CanimPoly *m_polys; // 0x44: their state at the step's start
+
+  CanimSide();
+  virtual ~CanimSide();
+  virtual CanimKey *NewKey();
+  virtual int Update();
+  virtual void ApplyKey();
+  virtual void KeepState();
+  virtual void Start(int duration, int dir, int snap, int late);
+  // Its model's primitives (m: its model, of gModels) given the key k's
+  // polygons, or the polygons m_progress of the way from its state to the
+  // key's
+  int SetPrims(CanimSideKey *k, int *m);
+  int BlendPrims(CanimSideKey *k, int *m);
 };
 
 // A model's points moved along keys (0x4C bytes)
@@ -176,6 +230,15 @@ public:
   int *m_points;     // 0x40: their indices in the model
   SVECTOR *m_start;  // 0x44: their state at the step's start
   SVECTOR *m_offset; // 0x48: what each model point is moved by, by its index
+
+  CanimVertex();
+  void Clear(); // its own fields cleared
+  virtual ~CanimVertex();
+  virtual CanimKey *NewKey();
+  virtual int Update();
+  virtual void ApplyKey();
+  virtual void KeepState();
+  virtual void Start(int duration, int dir, int snap, int late);
 };
 
 // What gCobjetAnims points to
@@ -183,8 +246,7 @@ struct CanimTable {
   CanimBase **m_items;
 };
 
-// The vtable pointer (at 0x34), set by the constructors and destructors, which
-// are plain functions here
+// The vtable pointer (at 0x34), read as data (the class table's)
 #define CANIM_VTABLE(o) (*(int **)((char *)(o) + 0x34))
 
 extern "C" {
@@ -196,85 +258,15 @@ extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 void CanimClocksUpdate(void);    // the real time's (the module runner's frame)
 void CanimGameClockUpdate(void); // the game's (the race's frame)
 
-// The keys' constructors
-CanimKey *CanimKeyInit(CanimKey *k);
-CanimMoveKey *CanimMoveKeyInit(CanimMoveKey *k);
-CanimSideKey *CanimSideKeyInit(CanimSideKey *k);
-CanimVertexKey *CanimVertexKeyInit(CanimVertexKey *k);
-
-// CanimBase: its constructor and destructor (its keys and m_1C deleted), and
-// its methods. The vtables are declared as ints and their addresses taken: as
-// arrays, GCC 2.91 schedules CanimMoveCameraInit's second address before its
-// return address's load
-extern int gCanimBaseVtable;
-CanimBase *CanimBaseInit(CanimBase *o);
-void CanimBaseDelete(CanimBase *o, int flags);
-CanimKey *CanimBaseNewKey(void); // none
-int CanimBaseUpdate(CanimBase *o);
-void CanimBaseApplyKey(void);  // empty
-void CanimBaseKeepState(void); // empty
-void CanimBaseStart(CanimBase *o, int duration, int dir, int snap, int late);
-// Its key set n keys into the run (going backwards, from the run's last key),
-// then stepped on while *t covers each step's time (*t less what they took)
-void CanimSeek(CanimBase *o, int dir, int *t, int n);
-// The key after its key, by its order and direction
-CanimKey *CanimNextKey(CanimBase *o);
-
-// CanimMove's (its constructor is inlined: CanimBaseInit, its vtable,
-// m_facePath 0)
-extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
-void CanimMoveDelete(CanimMove *o, int flags) __asm__("_._9CanimMove");
-CanimMoveKey *CanimMoveNewKey(void);
-int CanimMoveUpdate(CanimMove *o);
-void CanimMoveApplyKey(CanimMove *o);
-void CanimMoveKeepState(CanimMove *o);
-void CanimMoveStart(CanimMove *o, int duration, int dir, int snap, int late);
-// Its matrix looking along the way from a to b (or the way it last moved)
-void CanimMoveFacePath(CanimMove *o, MATRIX *out, Vector3 *a, Vector3 *b);
-// Its position and angles m_progress of the way to p and a: in a line, or along
-// the curve from p0 and a0 (the key k's)
-void CanimMoveLine(CanimMove *o, Vector3 *p, SVECTOR *a);
-void CanimMoveCurve(CanimMove *o, Vector3 *p0, Vector3 *p1, SVECTOR *a0,
-                    SVECTOR *a1, CanimMoveKey *k);
-// The curve's tangents at the step's ends, of its positions and of its angles
-void CanimMoveTangents(CanimMove *o);
-void CanimMoveAngleTangents(CanimMove *o);
-// An angle brought within half a turn of b (in 4096ths)
-void CanimAngleNear(short *a, short b);
-
-// CanimMoveCamera's
-extern int gCanimMoveCameraVtable __asm__("_vt.15CanimMoveCamera");
+// CanimMoveCamera's constructor and destructor, plain functions: GCC's
+// constructor schedules its second vtable's address differently, and its
+// destructor doesn't store its vtable, as GCC's would
 CanimMoveCamera *
 CanimMoveCameraInit(CanimMoveCamera *o) __asm__("__15CanimMoveCamera");
 void CanimMoveCameraDelete(CanimMoveCamera *o,
                            int flags) __asm__("_._15CanimMoveCamera");
-int CanimMoveCameraUpdate(CanimMoveCamera *o);
-
-// CanimSide's
-extern int gCanimSideVtable __asm__("_vt.9CanimSide");
-CanimSide *CanimSideInit(CanimSide *o) __asm__("__9CanimSide");
-void CanimSideDelete(CanimSide *o, int flags) __asm__("_._9CanimSide");
-CanimSideKey *CanimSideNewKey(void);
-int CanimSideUpdate(CanimSide *o);
-void CanimSideApplyKey(CanimSide *o);
-void CanimSideKeepState(CanimSide *o);
-void CanimSideStart(CanimSide *o, int duration, int dir, int snap, int late);
-// Its model's primitives (m: its model, of gModels) given the key k's polygons,
-// or the polygons m_progress of the way from its state to the key's
-int CanimSideSetPrims(CanimSide *o, CanimSideKey *k, int *m);
-int CanimSideBlendPrims(CanimSide *o, CanimSideKey *k, int *m);
-
-// CanimVertex's (CanimVertexClear: its own fields cleared)
-extern int gCanimVertexVtable __asm__("_vt.11CanimVertex");
-CanimVertex *CanimVertexInit(CanimVertex *o) __asm__("__11CanimVertex");
-void CanimVertexClear(CanimVertex *o);
-void CanimVertexDelete(CanimVertex *o, int flags) __asm__("_._11CanimVertex");
-CanimVertexKey *CanimVertexNewKey(void);
-int CanimVertexUpdate(CanimVertex *o);
-void CanimVertexApplyKey(CanimVertex *o);
-void CanimVertexKeepState(CanimVertex *o);
-void CanimVertexStart(CanimVertex *o, int duration, int dir, int snap,
-                      int late);
+// An angle brought within half a turn of b (in 4096ths)
+void CanimAngleNear(short *a, short b);
 }
 
 #endif

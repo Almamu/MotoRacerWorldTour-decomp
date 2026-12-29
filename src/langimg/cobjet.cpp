@@ -986,7 +986,7 @@ void Cobjet::RestartAnims(int id) {
     CanimBase *e = gCobjetAnims->m_items[l->m_index];
 
     if (e && (id == -1 || e->m_id == id)) {
-      CanimSeek(e, 0, 0, 0);
+      e->Seek(0, 0, 0);
       e->ApplyKey();
       e->Start(0, 0, 1, -1);
     }
