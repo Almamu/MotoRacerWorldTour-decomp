@@ -354,8 +354,8 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,gModuleRunnerUsers
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers
-langimg.raceslots_SMALL := gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,gCamViewHeights,gCamViewDistances
-langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,gCamViewHeights,gCamViewDistances
+langimg.raceslots_SMALL := gBikeSuffix,gWorldViewsUsers,gReplayPathRecordedUsers,gReplayPathPlayedUsers,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
+langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racedraw_SMALL := D_800C676C,D_800CB374
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
 langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
@@ -394,6 +394,11 @@ langimg.memfill_SMALL := D_800C9F34
 # The Cobjet file with -fconserve-space: its angle cache's angles a common
 # symbol, built by GCC's static initializer under their sentry (__sngCobjetAngles)
 langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+# The race's slots file with -fconserve-space: gRaceSlots a common symbol,
+# built by GCC's static initializer under its sentry (__sngRaceSlots), and
+# -G1024 to cc1 (maspsx keeps -G8): its vtables' addresses one la each, the
+# object's words stored through $gp, as the original's
+langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 # The animations (canim.cpp and the three after it): their vtables small data
 # to cc1 (-G1024; maspsx keeps -G8), so a vtable's address is one la: the

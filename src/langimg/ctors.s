@@ -19,7 +19,7 @@ dlabel __CTOR_LIST__
     .word RandomFractionsInit
     .word ModuleRunnerAcquire
     .word CModuleMr3StaticInit
-    .word RaceSlotsStaticInit
+    .word _GLOBAL_.I.Mr3LevelFileName__Fiii
     .word Mr3StaticInit
     .word Mr3SetupStaticInit
     .word AnimListsStaticInit

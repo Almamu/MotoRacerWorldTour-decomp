@@ -2,16 +2,17 @@
 #include "psyq.h"
 
 /* CModuleMenu's file (docs/source_files.md), from its constructor (the old
- * chunk_26's tail) to the class table's two destructors: a class on chunk_23's
- * named objects, its destructor and its handlers, written as plain functions on
- * a struct (docs/matching/issue-28-langimg-chunk27.md). Its data is
- * 0x800C56B0-0x800C5E0C, which ends with CModuleMenu's vtable. */
+ * chunk_26's tail) to GCC's destructors of the class table's CobjetEnvMap and
+ * CobjetVFonts (docs/matching/issue-28-langimg-chunk27.md). Its data is
+ * 0x800C56B0-0x800C5E0C, which ends with the vtables: CModuleMenu's, then
+ * those two classes'. */
 
 #include "input.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
+#include "langimg/envmap.h"
 #include "langimg/font.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
@@ -28,7 +29,6 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
-#include "langimg/vtable.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
@@ -45,16 +45,6 @@ extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
-extern VtEntry gCobjetEnvMapVtable[];
-// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenu::Start makes one
-// of each): their vtables, a destructor each. CobjetVFonts' are this file's
-// copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
-// "A chunk's copy of a function"). Until both are GCC's (CobjetVFonts is still
-// under cobjettext.h's #pragma interface), their tables are defined after
-// CModuleMenu's vtable, at modulemr3.cpp's start
-extern VtEntry gCobjetVFontsVtableCopy[];
-void CobjetEnvMapDelete(Cobjet *o, int f);
-void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
@@ -294,29 +284,16 @@ void CModuleMenu::ShowRaceResult() {
   }
 }
 
-// The classes' constructors, inlined. CanimMove's is written out (its base
-// built in place, then its vtable and field): as `new CanimMove` (its inline
-// constructor) two of the objects' registers swap
+// CanimMove built by hand: its base in place, then its vtable and field. As
+// `new CanimMove` (GCC's implicit constructor, inlined; placement new, an
+// inline helper, the locals in any order: tried) CanimVertex's and
+// CanimMoveCamera's registers swap (s5/s6)
 extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
 
 static inline CanimMove *BuildCanimMove(CanimMove *p) {
   new (p) CanimBase;
-  CANIM_VTABLE(p) = &gCanimMoveVtable;
+  VtableOf(p) = &gCanimMoveVtable;
   p->m_path.m_facePath = 0;
-  return p;
-}
-
-static inline CobjetVFonts *BuildCobjetVFonts(CobjetVFonts *p) {
-  CobjetInit(p);
-  COBJET_VTABLE(p) = gCobjetVFontsVtableCopy;
-  p->m_colour = 0;
-  p->m_text = 0;
-  return p;
-}
-
-static inline Cobjet *BuildCobjetEnvMap(Cobjet *p) {
-  CobjetInit(p);
-  COBJET_VTABLE(p) = gCobjetEnvMapVtable;
   return p;
 }
 
@@ -370,18 +347,18 @@ int CModuleMenu::Start(int *a) {
   c1 = new CobjetCameraMotion;
   c2 = new CobjetLightMotion;
   c3 = new CobjetInterface;
-  c4 = BuildCobjetVFonts((CobjetVFonts *)__builtin_new(0x5C));
-  c5 = BuildCobjetEnvMap((Cobjet *)__builtin_new(0x58));
-  SdfClass syms[10] = {{"CanimVertex", (int)CANIM_VTABLE(an0)},
-                       {"CanimMove", (int)CANIM_VTABLE(an1)},
-                       {"CanimMoveCamera", (int)CANIM_VTABLE(an2)},
-                       {"CanimSide", (int)CANIM_VTABLE(an3)},
-                       {"Cobjet", (int)COBJET_VTABLE(c0)},
-                       {"CobjetCameraMotion", (int)COBJET_VTABLE(c1)},
-                       {"CobjetLightMotion", (int)COBJET_VTABLE(c2)},
-                       {"CobjetInterface", (int)COBJET_VTABLE(c3)},
-                       {"CobjetVFonts", (int)COBJET_VTABLE(c4)},
-                       {"CobjetEnvMap", (int)COBJET_VTABLE(c5)}};
+  c4 = new CobjetVFonts;
+  c5 = new CobjetEnvMap;
+  SdfClass syms[10] = {{"CanimVertex", (int)VtableOf(an0)},
+                       {"CanimMove", (int)VtableOf(an1)},
+                       {"CanimMoveCamera", (int)VtableOf(an2)},
+                       {"CanimSide", (int)VtableOf(an3)},
+                       {"Cobjet", (int)VtableOf(c0)},
+                       {"CobjetCameraMotion", (int)VtableOf(c1)},
+                       {"CobjetLightMotion", (int)VtableOf(c2)},
+                       {"CobjetInterface", (int)VtableOf(c3)},
+                       {"CobjetVFonts", (int)VtableOf(c4)},
+                       {"CobjetEnvMap", (int)VtableOf(c5)}};
   delete an0;
   delete an1;
   delete an2;
@@ -832,13 +809,6 @@ int CModuleMenu::Detach() {
   return CModuleKeep::Detach();
 }
 
-void CobjetEnvMapDelete(Cobjet *o, int f) { CobjetDelete(o, f); }
-
-void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f) {
-  COBJET_VTABLE(o) = gCobjetVFontsVtableCopy;
-  CobjetDelete(o, f);
-}
-
 /* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
  * (declared at the top), then what GCC writes at the end of the file:
  * CModuleMenu's vtable, two small ones, and chunk_26's zero table
@@ -865,5 +835,6 @@ char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";
 
-/* GCC writes CModuleMenu's vtable here, at the end of the file's data; the two
-   small vtables after it are still hand tables (modulemr3.cpp). */
+/* GCC writes the file's vtables here, at the end of its data: CModuleMenu's,
+   then CobjetEnvMap's and CobjetVFonts' (envmap.h and cobjettext.h are
+   included before mr3.h: GCC writes them last class first). */

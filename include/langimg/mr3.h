@@ -613,9 +613,6 @@ extern int gPicAspects; // the pictures' aspects (w / -h), declared small
 extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCamViewDistances; // racecamera.cpp's
-// raceslots.cpp's: the race's slots owner's vtables
-extern int gRaceSlotsVtable asm("_vt.9RaceSlots");
-extern int gModuleSlotsOwnerVtable asm("_vt.16ModuleSlotsOwner");
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
@@ -643,8 +640,6 @@ int DemoStart(int k);
 void GameModeForTrack(int k, int keep);
 int RaceChooseTrack(void);
 int RacePostModules(void);
-// The race's slots owner (module.h's RaceSlots) constructed once
-void RaceSlotsStaticInit(void);
 // The track's picture's file name (Data\Final\<name>.bs, in gTextBuf) and its
 // records drawn (or, with a set, its picture shown)
 char *TrackPictureFileName(int k);

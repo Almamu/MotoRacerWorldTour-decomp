@@ -424,35 +424,37 @@ struct ModuleNode {
   CModule *m_obj;
 };
 
-// What the slots tell: the modules made for them, and their arguments
+// What the slots tell: the modules made for them, and their arguments. Its
+// vtable pointer follows its data (0x10)
 struct ModuleSlotsOwner {
-  int m_level;       // the level file, as SdfLoad loaded it (freed at the stop)
-  int *m_modules;    // the modules made, by slot
-  int *m_args;       // their arguments
-  int m_count;       // how many
-  VtEntry *m_vtable; // 0x10
+  int m_level;    // the level file, as SdfLoad loaded it (freed at the stop)
+  int *m_modules; // the modules made, by slot
+  int *m_args;    // their arguments
+  int m_count;    // how many
 
-  // Its vtable's entries (each returns 1): 1 before the modules are added, 2
-  // once they're added, 3 before they're removed, 4 after (ModuleRunner's)
-  int Load();
-  int Start();
-  int Stop();
-  int End();
-
-  // The calls through m_vtable, by entry
-  int Virtual(int i) {
-    return m_vtable[i].m_func((char *)this + m_vtable[i].m_delta);
+  ModuleSlotsOwner() {
+    m_level = 0;
+    m_modules = 0;
+    m_args = 0;
+    m_count = 0;
   }
-  int VirtualLoad() { return Virtual(1); }
-  int VirtualStop() { return Virtual(3); }
-  int VirtualEnd() { return Virtual(4); }
+  // Each returns 1 here: called before the modules are added, once they're
+  // added, before they're removed and after (ModuleRunner's)
+  virtual int Load() { return 1; }
+  virtual int Start() { return 1; }
+  virtual int Stop() { return 1; }
+  virtual int End() { return 1; }
 };
 
-// The race's slots owner (gRaceSlots, raceslots.cpp): its vtable's entries,
-// 1 the level loaded, 2 its memory and views set up, 3 the music and race
-// sounds stopped, 4 the views and VRM freed. The file's static initializer
-// constructs it (RaceSlotsStaticInit); the entries are called through the
-// VtEntry tables, which name them by their symbols
+// Its vtable (GCC's hidden pointer, the word after its data), for the one call
+// ModuleRunner::RunMessages makes through it by hand
+inline void *VtableOf(ModuleSlotsOwner *o) {
+  return *(void **)(&o->m_count + 1);
+}
+
+// The race's slots owner (gRaceSlots, raceslots.cpp): Load the level loaded,
+// Start its memory and views set up, Stop the music and race sounds stopped,
+// End the views and VRM freed. The file's static initializer constructs it
 struct RaceSlots : ModuleSlotsOwner {
   int Load();
   int Start();

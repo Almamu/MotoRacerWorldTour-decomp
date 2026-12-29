@@ -568,19 +568,57 @@ virtual calls. What it took and what stays:
 - **Create and Start take `int *args`**, the message's argument (its first
   word the display; Mr3RaceArgs for the race), as ModuleRunner passes it to
   every kind; CModuleMr3::Start reads it as its Mr3RaceArgs.
-- **Still hand tables:** `_vt.12CobjetEnvMap` and CobjetVFonts' copy, which
-  follow CModuleMenu's vtable: defined at modulemr3.cpp's start until
-  CobjetEnvMap is a class and CobjetVFonts is out of cobjettext.h's
-  `#pragma interface` (GCC then writes both copies in modulemenu.cpp).
+- **The class table's copies.** `_vt.12CobjetEnvMap` and CobjetVFonts'
+  copy, which follow CModuleMenu's vtable, are GCC's: CobjetEnvMap is a
+  class (envmap.h), cobjettext.h has no `#pragma interface`, and both are
+  defined before mr3.h, so GCC writes them after CModuleMenu's (last class
+  first) and their destructors at the file's end (EnvMap's synthesized one,
+  then VFonts' inline `~CobjetVFonts() {}`, which stores the vtable pointer).
+  CModuleMenu::Start still builds its CanimMove by hand (CanimBase's
+  constructor, then the vtable, `_vt.9CanimMove` by its symbol, and the
+  field): `new CanimMove` swaps the registers of CanimVertex's and
+  CanimMoveCamera's objects (s5/s6), with placement new, an inline helper,
+  temporaries and every order of the locals' declarations (tried).
+
+The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
+
+- **ModuleSlotsOwner** has 16 bytes of data and four inline virtual
+  functions (`Load`, `Start`, `Stop`, `End`, each returning 1), so its
+  vtable pointer is at 0x10 and, with no key function, GCC writes its
+  vtable and the four functions where it is constructed. **RaceSlots**
+  overrides them (its `Load` the key function). The callers in
+  ModuleRunner::RunMessages make virtual calls but one: `Start` is called
+  through its vtable entry by hand (`VtableOf`), as GCC's virtual call there
+  (with any of the loops and temporaries tried) swaps the object's and the
+  adjustment's registers (a0/a1).
+- **The class table's copies** in raceslots.cpp (CobjetVFonts, CobjetHud,
+  Cobjet2dVFonts and its base) are GCC's: cobjettext.h defines Cobjet2d
+  (Cobjet2dVFonts' base, a name by analogy: a CName with flags, its own
+  root class, its vtable pointer at 0x08, its destructor clearing the
+  flags' low bits), Cobjet2dVFonts, CobjetHud, CobjetVFonts, in the reverse
+  of the data's order.
+- **The end of the file** is finish_file's: GCC's static initializer, then
+  the deferred inlines newest first: TrackMemBudget::Scale and Size (inline
+  methods defined after their callers, so not inlined into them),
+  ModuleSlotsOwner's four (End to Load), the class table's destructors.
+- **gRaceSlots** is a plain definition under `-fconserve-space` (#1568's
+  pattern; its sentry `__sngRaceSlots`), built with cc1 `-G1024` (each
+  vtable address one `la`, the object's words stored through `$gp`).
+  maspsx_plus writes a common named in `--small-externs` as small data
+  whatever its size (ASPSX's: the original stores gRaceSlots' words through
+  `$gp`). The file's other uninitialized globals become commons too, which
+  GCC writes in the order they're first declared and maspsx_plus in the
+  reverse: gRaceArgs is first declared in module.h, so the race's four
+  argument words and Mr3LevelFileName's buffer keep their storage-only
+  `_def` names, defined last word first, for the original's order. As one
+  Mr3RaceArgs (what the module is posted) the order comes out right, but
+  modulemenu.cpp, which posts its address, then takes it for a 16-byte
+  object and splits the `la` (and `-G16` there changes ShowRaceResult).
 
 A class whose vtable is still a `VtEntry` table (a table of its own in its
 file, or kept by a `#pragma interface` in its header) is one not converted
 yet, or one listed under "What stays" with its reason: the order GCC writes
-a file's vtables in doesn't give the original's, or the file's copies
-share the vtables' names with hand-written ones
-in the same file (raceslots.cpp's texts and HUD objects: GCC then writes its
-own copy beside them, so cobjettext.h keeps `#pragma interface` until those
-are GCC's).
+a file's vtables in doesn't give the original's.
 
 ### Renaming
 
@@ -733,7 +771,6 @@ header (the older chunks still have many, each with its comment):
 
 | Where | Name | For |
 |---|---|---|
-| `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionDelete`, `CobjetLightMotionDelete` | `Cobjet`'s constructor and destructor by their symbols (`__6Cobjet`, `_._6Cobjet`), for the plain constructors the class table's texts and HUD objects had inlined (each file making one has its own copy of their vtable and destructor); CobjetCameraMotion's and CobjetLightMotion's destructors, plain functions under their mangled names (`_._18CobjetCameraMotion`, `_._17CobjetLightMotion`) as they don't store their vtables, which GCC's would |
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFace::Height` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
@@ -747,13 +784,9 @@ header (the older chunks still have many, each with its comment):
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
 | chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCar::Start`'s load stays above the object's stores |
-| `cobjet.h` | `CobjetVFontsDelete`, `CobjetHudDelete`, `Cobjet2dVFontsDelete`, `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | the class table's texts' and HUD objects' destructors and vtables, plain functions under their mangled names (`_._12CobjetVFonts`, `_._9CobjetHud`, `_._14Cobjet2dVFonts`, `_vt.12CobjetVFonts`...) |
-| raceslots.cpp | `MotoHumainInit` | `CobjetMotoHumain`'s constructor by its symbol (`__16CobjetMotoHumain`), as the file can't include bike.h |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
-| chunk_28 | `gCobjetVFontsVtable`, `gCobjetHudVtable`, `gCobjet2dVFontsVtable` | cobjet.h's, declared again: the chunk's own declarations of cobjet.h's globals clash with the header |
-| chunks 28, 31 | `MotoHumainInit` | the constructor declared on the chunk's own type (`void *`, `Def31 *`) |
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers |
 | `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |

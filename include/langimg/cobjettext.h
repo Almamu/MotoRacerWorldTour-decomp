@@ -1,11 +1,11 @@
 #ifndef COBJETTEXT_H
 #define COBJETTEXT_H
 
-// The class table's texts and HUD objects (cobjet.h includes this): their
-// vtables and destructors are still data and plain functions in each file
-// that makes them (modulemenu.cpp's and raceslots.cpp's copies, by their
-// symbols), so this keeps GCC from writing its own there.
-#pragma interface
+// The class table's texts and HUD objects (cobjet.h includes this). None has a
+// virtual function of its own, so GCC writes their vtables and destructors in
+// each file that makes them (modulemenu.cpp's and raceslots.cpp's copies).
+// Defined in the reverse of the order their vtables have in raceslots.cpp's
+// data (GCC writes a file's vtables last class first)
 
 // What a text object draws (CobjetVFonts::m_text, Cobjet2dVFonts::m_text): a
 // model, a sprite or letters, and the letter typed in
@@ -32,12 +32,30 @@ struct CobjetText {
   u8 m_13;         // only written, never read
 };
 
-// A text in a menu scene (0x5C bytes, its flags' 0x40): its colour and what it
-// draws
-class CobjetVFonts : public Cobjet {
+// A flat object (Cobjet2dVFonts' base, a name for it by Cobjet2dVFonts'): a
+// name and flags as CNamed, its own root class (its vtable pointer at 0x08,
+// after them). Its destructor clears its flags' low bits (the kind)
+class Cobjet2d : public CName {
 public:
-  int m_colour;       // 0x54
-  CobjetText *m_text; // 0x58
+  int m_flags; // as CNamed's (bit 0: flat)
+
+  virtual ~Cobjet2d() { m_flags &= ~0x7FF; }
+};
+
+// A flat object's vtable, as Cobjet's (cobjet.h): the word after its data
+inline void *VtableOf(Cobjet2d *o) { return *(void **)(&o->m_flags + 1); }
+
+// A flat text (0x14 bytes, its flags' bit 0: a level's 2D menus)
+class Cobjet2dVFonts : public Cobjet2d {
+public:
+  int m_colour;       // 0x0C
+  CobjetText *m_text; // 0x10
+
+  Cobjet2dVFonts() {
+    m_colour = 0;
+    m_text = 0;
+  }
+  void Draw();
 };
 
 // A HUD object of a level (0x64 bytes): its fields past Cobjet unknown
@@ -46,16 +64,18 @@ public:
   u8 m_54[0x10];
 };
 
-// A flat text (0x14 bytes, its flags' bit 0: a level's 2D menus): not a Cobjet
-// past its name and flags. Its vtable pointer is at 0x08, before its own fields
-// (so it comes from a base class of its own, not modelled here)
-class Cobjet2dVFonts : public CNamed {
+// A text in a menu scene (0x5C bytes, its flags' 0x40): its colour and what it
+// draws
+class CobjetVFonts : public Cobjet {
 public:
-  void *m_vtable;     // 0x08
-  int m_colour;       // 0x0C
-  CobjetText *m_text; // 0x10
+  int m_colour;       // 0x54
+  CobjetText *m_text; // 0x58
 
-  void Draw();
+  CobjetVFonts() {
+    m_colour = 0;
+    m_text = 0;
+  }
+  ~CobjetVFonts() {}
 };
 
 #endif
