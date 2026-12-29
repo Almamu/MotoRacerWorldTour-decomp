@@ -29,9 +29,9 @@ struct MeshQuad {
 };
 // A flat triangle: its points' indices, its colour and flags
 struct MeshTri {
-  u_long m_p01; // points 0 and 1
-  u16 m_p2;     // point 2
-  u16 m_06;
+  u_long m_p01;    // points 0 and 1
+  u16 m_p2;        // point 2
+  u16 m_06;        // never read (a quad's fourth point)
   u_long m_colour; // the colour and code
   u8 m_0C[0xC];
   int m_flags; // bit 30: drawn from behind, bit 7: darker from behind, bits
@@ -39,9 +39,9 @@ struct MeshTri {
 };
 // A Gouraud-shaded triangle: as MeshTri, its three colours through a pointer
 struct MeshTriG {
-  u_long m_p01; // points 0 and 1
-  u16 m_p2;     // point 2
-  u16 m_06;
+  u_long m_p01;      // points 0 and 1
+  u16 m_p2;          // point 2
+  u16 m_06;          // never read
   u_long *m_colours; // the colours (and code)
   u8 m_0C[0xC];
   int m_flags;
@@ -61,14 +61,14 @@ struct MeshQuadG {
 // and MeshQuadG, not merged with them yet (their fields' types differ). A
 // triangle: its three points' indices, its packet's words, its flags
 struct FaceTri {
-  u32 m_p01; // the first two points
-  u16 m_p2;  // the third
-  u16 m_06;
+  u32 m_p01;    // the first two points
+  u16 m_p2;     // the third
+  u16 m_06;     // never read (a quad's fourth point)
   u32 m_colour; // the colour and code
   int m_uv0;    // the first UV and the CLUT
   int m_uv1;    // the second and the page
   u16 m_uv2;    // the third
-  u16 m_16;
+  u16 m_16;     // never read (a quad's fourth UV)
   u32 m_flags; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30
                // two-sided
 };
@@ -76,12 +76,12 @@ struct FaceTri {
 struct FaceTriG {
   u32 m_p01;
   u16 m_p2;
-  u16 m_06;
+  u16 m_06; // never read
   u32 *m_colours;
   int m_uv0;
   int m_uv1;
   u16 m_uv2;
-  u16 m_16;
+  u16 m_16; // never read
   u32 m_flags;
 };
 // A quad: its four points' indices (in pairs), its packet's words, its flags
@@ -121,7 +121,9 @@ struct MeshFace {
 // A model's cells (ModelDrawCells; 0x30 bytes, ModelCellsInit): their count at
 // 0xA (a power of two), the spheres the frustum tests at 0x10, and the codes at
 // 0xC. ModelMeshPart allocates and frees the arrays by kind, sized by the
-// mesh's faces or points or by the counts here.
+// mesh's faces or points or by the counts here. The arrays without names are
+// only allocated and freed here (ModelMeshPart, ModelCellsDelete): no reader
+// tells what they hold.
 struct ModelCells {
   void *m_00;
   void *m_04;       // m_08 items of 12 bytes (kind 5)
@@ -152,15 +154,15 @@ struct ModelMesh {
   int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
   int m_points; // 0x18: its points (SVECTORs)
   int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
-  int m_20;
-  void *m_24;          // freed with the mesh
+  int m_20;     // only cleared (ModelMeshReset)
+  void *m_24;   // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
 };
 
 // A model (gModels' items; cobjet.h's ModelDraw and the others take it as an
 // int *)
 struct Model {
-  short m_00;
+  short m_00; // never read
   u8 m_02[2];
   ModelMesh *m_mesh; // 0x04
   int m_scale; // ModelSetMatrix's scale (ModelTableSetZScales: m_zsf3/4 by it)
