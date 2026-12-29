@@ -194,7 +194,7 @@ the language's number, and fills the sounds' and the stage's tables.
   into `$a3`. With three, `$a3` is just a free register for the store's
   value.
 - **The global re-read instead of a local.** The texture's coordinates
-  are stored through `D_800C9CEC` read at each statement: GCC keeps the
+  are stored through `gWorldPage` read at each statement: GCC keeps the
   first load and copies it (`addu $a0, $a1, $zero`) where the original
   does; through a local `Snd27 *s` it took other registers (497 to 118).
 - **Function-level arrays declared mid-function.** A local array takes a

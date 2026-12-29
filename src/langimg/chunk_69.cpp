@@ -866,7 +866,7 @@ extern int gMenuDataRefs;
 extern SceneNamed gMenuData[15];
 int gMenuDataRefs;
 SceneNamed gMenuData[15];
-extern int D_800C9C08, D_800C9C0C, D_800C9BF8, D_800C9C18;
+extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
 
 void MenuStartHandle(Scene *m);
 void MenuStartDraw(void);
@@ -1221,20 +1221,20 @@ void MenuDataStaticInit(void) {
   if (++gMenuDataRefs == 1) {
     SceneNamed *d = gMenuData;
 
-    ENTRY70(0, "MOTOS", D_800C9C08);
-    ENTRY70(1, "MOTOS2", D_800C9C0C);
-    ENTRY70(2, "WORLD", D_800C9CEC);
-    ENTRY70(3, "LOAD", D_800C9BF8);
-    ENTRY70(4, "SAVE", D_800C9C18);
-    ENTRY70(5, "CONFIGURATION", D_800C8DCC);
-    ENTRY70(6, "BDVITESSE", D_800C92C4);
-    ENTRY70(7, "CURVE", D_800C92C4);
-    ENTRY70(8, "STAND", D_800C92C4);
-    ENTRY70(9, "LECTURE", D_800C9BF8);
-    ENTRY70(10, "SRCHAMP", D_800C9CEC);
-    ENTRY70(11, "SRSINGLE", D_800C9CEC);
-    ENTRY70(12, "DRAGSTER", D_800C9CEC);
-    ENTRY70(13, "TRIAL", D_800C9CEC);
-    ENTRY70(14, "TRAFFIC", D_800C9CEC);
+    ENTRY70(0, "MOTOS", gMotosPage);
+    ENTRY70(1, "MOTOS2", gMotos2Page);
+    ENTRY70(2, "WORLD", gWorldPage);
+    ENTRY70(3, "LOAD", gLoadPage);
+    ENTRY70(4, "SAVE", gSavePage);
+    ENTRY70(5, "CONFIGURATION", gConfigPage);
+    ENTRY70(6, "BDVITESSE", gStandPage);
+    ENTRY70(7, "CURVE", gStandPage);
+    ENTRY70(8, "STAND", gStandPage);
+    ENTRY70(9, "LECTURE", gLoadPage);
+    ENTRY70(10, "SRCHAMP", gWorldPage);
+    ENTRY70(11, "SRSINGLE", gWorldPage);
+    ENTRY70(12, "DRAGSTER", gWorldPage);
+    ENTRY70(13, "TRIAL", gWorldPage);
+    ENTRY70(14, "TRAFFIC", gWorldPage);
   }
 }

@@ -306,7 +306,7 @@ int CModuleGameMenuInitScene(CModuleGameMenu *o, int *a) {
   SceneBegin(o->m_scene, &o->m_settings, 4, 1);
   SceneBindScript(o->m_scene);
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
@@ -1296,7 +1296,7 @@ int GameMenuCompareTotals(const void *a, const void *b) {
 // The five globals set from the object's copies
 static inline void Restore25(CModuleKeep *k) {
   gCobjetAnims = k->m_anims;
-  D_800C4938 = k->m_objects;
+  gFarScaledObjects = k->m_objects;
   gModels = k->m_models;
   D_800CBE90 = k->m_7C;
   D_800CBE94 = k->m_80;
@@ -1304,7 +1304,7 @@ static inline void Restore25(CModuleKeep *k) {
 
 static inline void Clear25(void) {
   gCobjetAnims = 0;
-  D_800C4938 = 0;
+  gFarScaledObjects = 0;
   gModels = 0;
   D_800CBE90 = 0;
   D_800CBE94 = 0;

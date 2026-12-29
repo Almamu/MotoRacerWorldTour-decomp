@@ -74,7 +74,7 @@ struct Page70 {
 
 extern char gCardLoadFileName[];
 extern int D_800C9C04;
-extern int D_800C9C08, D_800C9C0C, D_800C9BF8, D_800C9C18;
+extern int gMotosPage, gMotos2Page, gLoadPage, gSavePage;
 extern char gMotosPagePrefix[];
 extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
     gMceCreateMessage[], gMceCloseMessage[], gMceFailureMessage[];
@@ -926,13 +926,13 @@ void CardSaveUpdate(CardTask *o) {
 /* The rest of the file's .data (0x800C9BF8): the card pages' words (chunk_27
  * reads them too) with the card file's name and the bikes' page prefix, and
  * the card task's messages, all declared above. */
-int D_800C9BF8 = 0;
+int gLoadPage = 0;
 char gCardLoadFileName[] = "MRWT";
 int D_800C9C04 = 0;
-int D_800C9C08 = 0;
-int D_800C9C0C = 0;
+int gMotosPage = 0;
+int gMotos2Page = 0;
 char gMotosPagePrefix[] = "MOTOS";
-int D_800C9C18 = 0;
+int gSavePage = 0;
 char gMceSaveErrorMessage[] = "MCE_SAVEERROR\n";
 char gMceFormatErrMessage[] = "MCE_FORMATERR\n";
 char gMceOpenMessage[] = "MCE_OPEN\n";
@@ -1648,7 +1648,7 @@ int gSndPreview = -1;
 int gSndPreviewStopTime = 0;
 s8 gSndPreviewOn = 0;
 s8 gSndPreviewMaster = 0;
-WorldPage *D_800C9CEC = 0;
+WorldPage *gWorldPage = 0;
 char gWorldPagePrefix[] = "WORLD";
 char gWorldBlk2Item[] = "f_blk2";
 char gWorldT0Item[] = "f_t0";

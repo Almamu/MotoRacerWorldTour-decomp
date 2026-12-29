@@ -45,7 +45,7 @@ int D_800C8DBC = 0;
 int D_800C8DC0 = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
-ConfigPage *D_800C8DCC = 0;
+ConfigPage *gConfigPage = 0;
 // clang-format off
 int D_800C8DD0[38] = {
     -1, -1, 1, 1, 0, 0, 6, 2,
@@ -139,7 +139,7 @@ int main(void) {
   }
 }
 
-/* The configuration page's data (D_800C8DCC, chunk_27 sets it up): the pad
+/* The configuration page's data (gConfigPage, chunk_27 sets it up): the pad
  * buttons' 24 images, from gVrmTable (MenuConfigurationShow puts them in the
  * layout's slots). */
 void MenuConfigurationSetImages(int *d) {
@@ -638,7 +638,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
 
 /* After the file's data (0x800C92C4): a word chunk_27 and chunk_70 read, and
  * a format chunk_69 reads too (declared above, so not small data) */
-StandPage *D_800C92C4 = 0;
+StandPage *gStandPage = 0;
 char gMenuIntFormat[] = "%d";
 
 /* Uninitialized (this file's .sbss, docs/data_map.md ".bss"): two words the

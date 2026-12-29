@@ -5586,10 +5586,10 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   just before (`p = gPacketNext; ADD_PRIM(ot, p);`) doesn't change this:
   it's the store that decides.
 - **A global pointer read at each statement isn't reloaded.** chunk_27's `CModuleMenuStart` stores four fields through
-  `D_800C9CEC` with the global named in each statement: GCC loads it once
+  `gWorldPage` with the global named in each statement: GCC loads it once
   and copies the register where it needs it free (`addu $a0, $a1, $zero`
   before a store and before the call's `$a1` argument), as the original
-  does. Through a local `Snd27 *s = D_800C9CEC;` the copies went and every
+  does. Through a local `Snd27 *s = gWorldPage;` the copies went and every
   register after them moved (497 to 118 off). The same function's loop
   stores into arrays through the global, and there it is reloaded at each
   statement, as an array element may be the global.

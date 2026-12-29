@@ -46,7 +46,7 @@ struct MenuVarBuf {
 
 // The STAND (the pits), BDVITESSE (the gearing's speed graph) and CURVE (the
 // engine's power curve, chunk_68b) pages' data (their ScenePage::m_data,
-// D_800C92C4)
+// gStandPage)
 struct StandPage {
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_motor;     // the player's (set as STAND opens)
@@ -105,9 +105,9 @@ struct StandPage {
   int m_pitsNo;
   int m_pitsShown;
 };
-extern StandPage *D_800C92C4; // chunk_68b's, made by the SDF file's load
+extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 
-// The CONFIGURATION page's data (its ScenePage::m_data, D_800C8DCC): the pad
+// The CONFIGURATION page's data (its ScenePage::m_data, gConfigPage): the pad
 // buttons' images (MenuConfigurationSetImages), the objects showing each
 // player's buttons, pad and vibration, and its pad's type
 struct ConfigPage {
@@ -122,12 +122,12 @@ struct ConfigPage {
   int m_padImages[3];         // 0xE8: digital, analog, none
   int m_vibrationTime[2];     // 0xF4: frames left
 };
-extern ConfigPage *D_800C8DCC; // chunk_68b's, made by the SDF file's load
+extern ConfigPage *gConfigPage; // chunk_68b's, made by the SDF file's load
 // Its images from gVrmTable (CModuleMenuStart)
 void MenuConfigurationSetImages(int *images);
 
 // The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'; D_800C9CEC, 0x144 bytes, made by CModuleMenuStart): pictures drawn in
+// pages'; gWorldPage, 0x144 bytes, made by CModuleMenuStart): pictures drawn in
 // pairs of frames, from four tables of 18 VRM textures, a work buffer and two
 // VRAM places
 struct WorldPage {
@@ -143,7 +143,7 @@ struct WorldPage {
 };
 // The track pages' data (chunk_70b's): made and freed by CModuleMenuStart and
 // CModuleMenuDestroy
-extern WorldPage *D_800C9CEC;
+extern WorldPage *gWorldPage;
 
 // A message of the card pages: its text id
 struct CardText {

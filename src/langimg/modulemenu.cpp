@@ -63,7 +63,7 @@ extern u8 gCobjetVFontsVtable_27[];
 void CobjetEnvMapDelete(Cobjet *o, int f) __asm__("_._12CobjetEnvMap");
 void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
-extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18;
+extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int D_800C9D40;
 // The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets
 // their values. chunk_69 defines it; not in menupages.h, as a declaration there
@@ -425,10 +425,10 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   CModuleMenuLoad(o, 1);
   SfxLoadMenu();
   o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
-  void *out[15] = {&o->m_scene, &o->m_models, &o->m_anims,     &o->m_7C,
-                   &o->m_80,    &o->m_B0,     &o->m_AC,        &D_800C9C08,
-                   &D_800C9C0C, &D_800C9BF8,  &D_800C9C18,     &D_800C8DCC,
-                   &D_800C92C4, &o->m_texts,  &gVrmTableHashes};
+  void *out[15] = {&o->m_scene,  &o->m_models, &o->m_anims,     &o->m_7C,
+                   &o->m_80,     &o->m_B0,     &o->m_AC,        &gMotosPage,
+                   &gMotos2Page, &gLoadPage,   &gSavePage,      &gConfigPage,
+                   &gStandPage,  &o->m_texts,  &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -457,47 +457,47 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
 
     WorkBufInit(&b->m_work);
     b->m_shown = -1;
-    D_800C9CEC = b;
+    gWorldPage = b;
     for (i = 0; i < 18; i++) {
-      D_800C9CEC->m_pics[i] = (BsPicture *)gVrmTable[(&D_800C5A80)[i]];
-      D_800C9CEC->m_pics2[i] = (BsPicture *)gVrmTable[(&D_800C5AC8)[i]];
+      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[(&D_800C5A80)[i]];
+      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[(&D_800C5AC8)[i]];
       if ((&D_800C5B10)[i] == -1) {
-        D_800C9CEC->m_masks[i] = 0;
+        gWorldPage->m_masks[i] = 0;
       } else {
-        D_800C9CEC->m_masks[i] = (PictureMask *)gVrmTable[(&D_800C5B10)[i]];
+        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[(&D_800C5B10)[i]];
       }
       if ((&D_800C5B58)[i] == -1) {
-        D_800C9CEC->m_masks2[i] = 0;
+        gWorldPage->m_masks2[i] = 0;
       } else {
-        D_800C9CEC->m_masks2[i] = (PictureMask *)gVrmTable[(&D_800C5B58)[i]];
+        gWorldPage->m_masks2[i] = (PictureMask *)gVrmTable[(&D_800C5B58)[i]];
       }
     }
     {
       VrmTexture *t = (VrmTexture *)gVrmTable[0x82];
 
-      D_800C9CEC->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      D_800C9CEC->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      gWorldPage->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      gWorldPage->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
       t = (VrmTexture *)gVrmTable[0x83];
-      D_800C9CEC->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
-      D_800C9CEC->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
-      WorkBufAlloc(&D_800C9CEC->m_work, 0x2400);
+      gWorldPage->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      gWorldPage->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      WorkBufAlloc(&gWorldPage->m_work, 0x2400);
     }
-    MenuConfigurationSetImages(D_800C8DCC->m_images);
-    gMenuData[0].m_value = D_800C9C08;
-    gMenuData[1].m_value = D_800C9C0C;
-    gMenuData[2].m_value = D_800C9CEC;
-    gMenuData[3].m_value = D_800C9BF8;
-    gMenuData[4].m_value = D_800C9C18;
-    gMenuData[5].m_value = D_800C8DCC;
-    gMenuData[6].m_value = D_800C92C4;
-    gMenuData[7].m_value = D_800C92C4;
-    gMenuData[8].m_value = D_800C92C4;
-    gMenuData[9].m_value = D_800C9BF8;
-    gMenuData[10].m_value = D_800C9CEC;
-    gMenuData[11].m_value = D_800C9CEC;
-    gMenuData[12].m_value = D_800C9CEC;
-    gMenuData[13].m_value = D_800C9CEC;
-    gMenuData[14].m_value = D_800C9CEC;
+    MenuConfigurationSetImages(gConfigPage->m_images);
+    gMenuData[0].m_value = gMotosPage;
+    gMenuData[1].m_value = gMotos2Page;
+    gMenuData[2].m_value = gWorldPage;
+    gMenuData[3].m_value = gLoadPage;
+    gMenuData[4].m_value = gSavePage;
+    gMenuData[5].m_value = gConfigPage;
+    gMenuData[6].m_value = gStandPage;
+    gMenuData[7].m_value = gStandPage;
+    gMenuData[8].m_value = gStandPage;
+    gMenuData[9].m_value = gLoadPage;
+    gMenuData[10].m_value = gWorldPage;
+    gMenuData[11].m_value = gWorldPage;
+    gMenuData[12].m_value = gWorldPage;
+    gMenuData[13].m_value = gWorldPage;
+    gMenuData[14].m_value = gWorldPage;
   }
   MenuBindingsInit();
   SceneInit(o->m_scene, (SceneKeys *)o->m_padHandlers, gMenuBindings,
@@ -516,7 +516,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   }
   SceneBindScript(o->m_scene);
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
@@ -634,11 +634,11 @@ void CModuleMenuDestroy(CModuleMenu *o) {
 
   MusicStop(0);
   SfxUnloadMenu();
-  if ((b = D_800C9CEC)) {
+  if ((b = gWorldPage)) {
     WorkBufFree(&b->m_work);
     WorkBufDelete(&b->m_work, 2);
     __builtin_delete(b);
-    D_800C9CEC = 0;
+    gWorldPage = 0;
   }
   InputReleaseAll(o->m_padHandlers, o);
   if (D_800C5868) {
@@ -687,7 +687,7 @@ void CModuleMenuDestroy(CModuleMenu *o) {
   VCALLD(gDisplay, 13);
   VrmFree();
   gCobjetAnims = o->m_anims;
-  D_800C4938 = o->m_objects;
+  gFarScaledObjects = o->m_objects;
   gModels = o->m_models;
   D_800CBE90 = o->m_7C;
   D_800CBE94 = o->m_80;
