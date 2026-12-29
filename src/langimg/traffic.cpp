@@ -11,10 +11,6 @@
 #include "match.h"
 #include "psyq.h"
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
-
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the track's
  * walks to a place and the Traffic mode's cars (traffic.h). One original file
  * (docs/source_files.md): the old chunk_48 and chunk_49, which reads chunk_48's
@@ -332,10 +328,10 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       VecNormalize(&d1);
       VecNormalize(&d2);
       VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
-      VecShlToV(&t, &c, 2);
+      ((VecOpK *)VecShlTo)(&t, &c, 2);
       VecCopyL(&n1, &t);
       VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
-      VecShlToV(&t, &c, 2);
+      ((VecOpK *)VecShlTo)(&t, &c, 2);
       VecCopyL(&n2, &t);
     }
     {
@@ -928,8 +924,9 @@ void Traffic::Update(Track *c) {
 }
 
 // A pattern's i-th car's script (the table by bytes, its row and column added
-// first)
-#define KIND48(k, i)                                                           \
+// first). A macro: as an inline function (by value or reference) Spawn's
+// registers change
+#define PATTERN_SCRIPT(k, i)                                                   \
   (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
 
 int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
@@ -971,8 +968,9 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
           buf[i] = o;
           ofs = (u8 *)&gTrafficScriptLane;
-          o->Spawn(this, k, KIND48(k, i), t, delay[KIND48(k, i)], i, buf,
-                   v + *(int *)(ofs + (KIND48(k, i) << 2)), m_wave, c);
+          o->Spawn(this, k, PATTERN_SCRIPT(k, i), t,
+                   delay[PATTERN_SCRIPT(k, i)], i, buf,
+                   v + *(int *)(ofs + (PATTERN_SCRIPT(k, i) << 2)), m_wave, c);
         }
         m_wave++;
         r = 1;
@@ -987,7 +985,6 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
 // a - b into out; declared returning nothing (as returning out,
 // Traffic::Collide's registers differ)
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
 extern "C" {
 // How many cars per pattern (gTrafficPatternCars). Declared const, so the loop
@@ -1100,8 +1097,8 @@ void Traffic::Collide(RaceEntry *w) {
       pos.vy = e->m_mat.t[1];
       pos.vz = e->m_mat.t[2];
       m = w->m_bike;
-      VecSubToV(&d1, &m->m_pos, &pos);
-      VecSubToV(&d2, &m->m_pos, &pos);
+      ((VecOp3 *)VecSubTo)(&d1, &m->m_pos, &pos);
+      ((VecOp3 *)VecSubTo)(&d2, &m->m_pos, &pos);
       dist = VecLength(&d2);
       if (dist < lim) {
         mat = e->m_mat;
@@ -1153,7 +1150,9 @@ void Traffic::Collide(RaceEntry *w) {
   }
 }
 
-#define TAB49(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
+// Entry i of a table declared as an int (above). A macro: as an inline
+// function PatternSpan's registers change
+#define TABLE_AT(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
 
 /* A kind's lowest and highest distance along the track, over its sections'
  * points (the sections' count read once: see its declaration; *lo's constant
@@ -1169,8 +1168,8 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   ids = (int *)((u8 *)&gTrafficPatternScripts + (k << 4));
   s = ids[0];
   *lo = m;
-  j = TAB49(gTrafficScriptFirst, s);
-  base = TAB49(gTrafficScriptDist, s * 11 + j);
+  j = TABLE_AT(gTrafficScriptFirst, s);
+  base = TABLE_AT(gTrafficScriptDist, s * 11 + j);
   *hi = 0x80000000;
   if (*hi < base) {
     *hi = base;
@@ -1182,7 +1181,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
     int nx, w;
 
     s = *++ids;
-    j = TAB49(gTrafficScriptFirst, s);
+    j = TABLE_AT(gTrafficScriptFirst, s);
     nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
     do {
       w = base +
@@ -1320,7 +1319,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
 
     Dir49(t, l, &v, &d, e->m_lane);
     pd = &d;
-    VecSubToV(pd, &v, (Vector3 *)pos);
+    ((VecOp3 *)VecSubTo)(pd, &v, (Vector3 *)pos);
     len = VecLength(pd);
     for (i = 0; i < m_laneCount; i++) {
       if (i == e->m_lane) {
@@ -1333,7 +1332,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
         // stayed in the loop)
         Vector3 *q = &d;
 
-        VecSubToV(q, &v, (Vector3 *)pos);
+        ((VecOp3 *)VecSubTo)(q, &v, (Vector3 *)pos);
         if (VecLength(q) < len) {
           break;
         }

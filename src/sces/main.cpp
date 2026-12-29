@@ -122,7 +122,7 @@ int main(void) {
   SsQuit();
   InputQuit();
   StopCallback();
-  GAME_ENTRY();
+  (*gGameEntry)();
   return 0;
 }
 

@@ -353,10 +353,6 @@ void CobjetAnglesCache(Cobjet *o, SVECTOR *v) {
   *p = o;
 }
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* The angle cache's last entry and the matrix stack's depth, the file's .data
  * (0x800C493C; D_800C4940 isn't read) */
 int gCobjetAngleLast = 0;
@@ -585,7 +581,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
 
   VecRotate(&c->m_inverse, (Vector3 *)o->m_matp->t, &v);
   VecAdd(&v, (Vector3 *)c->m_inverse.t);
-  VecAddToV(pos, &gCamera->m_pos, &v);
+  ((VecOp3 *)VecAddTo)(pos, &gCamera->m_pos, &v);
 }
 
 /* The translation copies field by field through locals (MatSetTrans, VecCopyL),
@@ -732,7 +728,8 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
 
           if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
             pos = child->m_pos;
-            VecAddToV(&v, &((CobjetInterface *)this)->m_offset, &pos);
+            ((VecOp3 *)VecAddTo)(&v, &((CobjetInterface *)this)->m_offset,
+                                 &pos);
             MatSetTrans(g->m_matp, &v);
           }
           pos = *(Vector3 *)child->m_matp->t;
@@ -824,7 +821,6 @@ void CobjetList::FindTops() {
  * themselves (cobjet.h). */
 
 extern "C" {
-extern int gCobjetRefs;
 void CobjetStaticInit(void);
 }
 
@@ -1440,13 +1436,13 @@ VtEntry gCobjetVtable[2] __asm__("_vt.6Cobjet") = {VT_NONE, VT_FUNC(CobjetDelete
 
 /* The .sbss of the matrix stack's file (chunk_02a, 02c and this one, to
  * MatRotationSV, after CobjetStaticInit, its static initializer,
- * whose users count is gCobjetRefs): 0x800CA350, in this order, under names of
- * their own so the order is theirs (docs/data_map.md, ".bss"). */
+ * whose users count is gCobjetRefs): 0x800CA350, in this order, which is
+ * cobjet.h's of their declarations (docs/data_map.md, ".bss"). */
 extern "C" {
-MATRIX gCobjetMatrixStack_def[32] asm("gCobjetMatrixStack");
-Cobjet *gCobjetAngleObjects_def[10] asm("gCobjetAngleObjects");
-int D_800CA778_def asm("gCobjetRefs");
-SVECTOR gCobjetAngles_def[10] asm("gCobjetAngles");
+MATRIX gCobjetMatrixStack[32];
+Cobjet *gCobjetAngleObjects[10];
+int gCobjetRefs;
+SVECTOR gCobjetAngles[10];
 }
 
 // MatRotationSV's body, after its callers: its copy ends the file

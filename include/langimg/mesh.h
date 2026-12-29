@@ -190,6 +190,10 @@ struct Model {
                // it)
   u16 m_zsf3, m_zsf4; // 0x0C: the Z averages' scale factors
   u16 m_codes[1]; // 0x10: a kind in the low 6 bits, a count above (0: the end)
+
+  // Its mesh's faces and points
+  MeshFace *Faces() { return (MeshFace *)m_mesh->m_faces; }
+  SVECTOR *Points() { return (SVECTOR *)m_mesh->m_points; }
 };
 
 // chunk_61c's: a quad's colour (*col), code and points set, and its points

@@ -31,14 +31,7 @@ int gAiPressMax, gAiSlowAccel, gAiDrifts, gAiSlowMaxSpeed, gAiFollowMargin,
 int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
     gAiSlowLineScale;
 
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
-
-extern "C" {
-// An entry's bike (race.h's RaceEntry::m_bike is its base, MotoBase)
-#define BIKEAI(e) ((MotoAi *)(e)->m_bike)
-}
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
@@ -443,23 +436,13 @@ void MotoAi::Slope(int *out, Track *t) {
   }
 }
 
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* Was chunk_42: more of a bike's model
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
 
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
-// VecDivTo returns its destination, but this file's callers ignore it
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 }
-
-#define KIND42(w) ((int)((w) << 26) >> 27)
 
 /* Each bike of the run from this one: its target speed from the track's
  * sections (or the leader's), then its speed towards it. */
@@ -504,7 +487,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           s2 += (v - s2) * m->m_racePos.m_frac >> 12;
         }
         if (m->m_driveFlags & 0x200) {
-          int l = BIKEAI(t->m_ringFirst)->m_moveSpeed;
+          int l = t->m_ringFirst->AiBike()->m_moveSpeed;
           int k = gAiPressureMax >> 2;
 
           if (s1 < l) {
@@ -548,7 +531,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           a = m->m_velocity;
           VecNormalize(pa);
           VecMulToK(pb, m->m_speed, pa);
-          VecDivToV(pc, pb, 0x1000);
+          ((VecOpK *)VecDivTo)(pc, pb, 0x1000);
           VecCopyL(&m->m_velocity, &c);
         } else if (!m->m_hit) {
           int k;
@@ -610,8 +593,8 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
         }
       }
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == two && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == two && own != m->m_entry);
 }
 
 // The point after (*s, *pt) on the track: the section's end goes back to its
@@ -665,17 +648,19 @@ static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-// A drift eased back to 0 by d
-#define DECAY42(v, d)                                                          \
-  if ((v) > 0) {                                                               \
-    if (((v) -= abs(d)) < 0) {                                                 \
-      (v) = 0;                                                                 \
-    }                                                                          \
-  } else if ((v) < 0) {                                                        \
-    if (((v) += abs(d)) > 0) {                                                 \
-      (v) = 0;                                                                 \
-    }                                                                          \
+// A drift eased back to 0 by d (by reference: read again in each branch, as
+// the original; by value its load comes first)
+static inline void Decay(long &v, const long &d) {
+  if (v > 0) {
+    if ((v -= abs(d)) < 0) {
+      v = 0;
+    }
+  } else if (v < 0) {
+    if ((v += abs(d)) > 0) {
+      v = 0;
+    }
   }
+}
 
 // Matched over groups D31-D44b (docs/matching/issue-43-langimg-chunk42.md): the
 // steps through the Next42 inlines; the stop search as an if and a do-while,
@@ -688,7 +673,6 @@ static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
 /* Each AI bike of the run from this one steered along its lane of the track:
  * towards the points ahead, its speed from their records, kept off the track's
  * sides, then moved. */
-int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
 void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
   Vector3 a, b, c, d, e, f;
   RaceEntry *own = m->m_entry;
@@ -765,7 +749,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         VecCopyA42(
             &a, pa,
             &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1].m_pos);
-        VecSubToV(pd, pa, &b);
+        ((VecOp3 *)VecSubTo)(pd, pa, &b);
         VecLength(pd);
         secs = t->m_lists;
         Next42(secs, &s, &pt);
@@ -796,7 +780,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         VecSub(pc, pb);
         VecMul(pc, frac);
         VecShr(pc, 12);
-        VecAddI(pb, pc);
+        VecAdd(pb, pc);
         if (!m->m_far) {
           int dot;
           int h;
@@ -814,11 +798,11 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           VecSub(pd, &a);
           VecMul(pd, frac);
           VecShr(pd, 12);
-          VecAddI(pd, &a);
+          VecAdd(pd, &a);
           e.vx = m->m_racePos.m_n1.vz;
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
-          VecSubToV(pf, &m->m_pos, pd);
+          ((VecOp3 *)VecSubTo)(pf, &m->m_pos, pd);
           dot = VecDotFix(&e, pf);
           hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
           h = t->m_lists[s].m_lines[lane][pt].m_offset;
@@ -852,19 +836,19 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           }
           VecMul(pe, m->m_sideOffset);
           VecShr(pe, 12);
-          VecAddI(&b, pe);
+          VecAdd(&b, pe);
           p164 = &m->m_avoidEased;
           l = VecLength(p164);
           p174 = &m->m_avoidPush;
           if (l < VecLength(p174)) {
-            VecAddI(p164, p174);
+            VecAdd(p164, p174);
             VecShr(p164, 1);
           } else {
             VecMul(p164, 7);
-            VecAddI(p164, p174);
+            VecAdd(p164, p174);
             VecShr(p164, 3);
           }
-          VecAddI(&b, p164);
+          VecAdd(&b, p164);
         } else {
           m->m_laneOffset = 0;
           VecZero(&m->m_avoidEased);
@@ -875,16 +859,16 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
       VecDivTo(&a, pb, 0x1000);
       VecMulTo(pc, &m->m_avoidVel, m->m_dt);
       VecDivTo(pb, pc, 0x1000);
-      VecAddI(&a, pb);
-      DECAY42(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
-      DECAY42(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
-      DECAY42(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
+      VecAdd(&a, pb);
+      Decay(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
+      Decay(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
+      Decay(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
       VecCopyL(&m->m_prevLastPos, &m->m_lastPos);
       VecCopyL(&m->m_lastPos, &m->m_pos);
-      VecAddI(&m->m_pos, &a);
+      VecAdd(&m->m_pos, &a);
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == 2 && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 extern "C" {
@@ -906,7 +890,7 @@ static inline int Pitch42(MotoAi *m) {
   Vector3 *pd = &d;
   int i;
 
-  VecSubToV(pd, &m->m_pos, &m->m_lastPos);
+  ((VecOp3 *)VecSubTo)(pd, &m->m_pos, &m->m_lastPos);
   if (d.vy < 0) {
     d.vy >>= 1;
   }
@@ -954,7 +938,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // original
         Vector3 *pb = &b;
 
-        VecDivToV(&c, &m->m_landDir, 0x10);
+        ((VecOpK *)VecDivTo)(&c, &m->m_landDir, 0x10);
         VecMulTo(pb, &c, m->m_landFrames);
         VecAdd(&a, pb);
         VecSetLength(&a, 12);
@@ -971,7 +955,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             u.vy = m->m_rearFloorY;
             VecCopyL(&w, &m->m_frontPt);
             w.vy = m->m_frontFloorY;
-            VecSubToV(&s, &w, &u);
+            ((VecOp3 *)VecSubTo)(&s, &w, &u);
             VecCopyL(&f, &s);
             VecSetLength(&f, 12);
             VecSet(&up, 0, 0x1000, 0);
@@ -1134,7 +1118,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
       if (m->m_hit) {
         Vector3 d, e, w, f, s, o;
         Vector3 *pe;
-        int k;
+        long k;
 
         b.vx = m->m_lastTurnDir.vz;
         b.vy = 0;
@@ -1142,48 +1126,48 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         k = VecDotShift(&b, &m->m_velocity, 12);
         VecSetLength(&b, 12);
         VecMulToK(&d, k, &b);
-        VecDivToV(&c, &d, 0x1000);
-        VecSubToV(&d, &m->m_velocity, &c);
+        ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
+        ((VecOp3 *)VecSubTo)(&d, &m->m_velocity, &c);
         if (m->m_motorKind) {
-          DECAY42(k, 0x5C2);
+          Decay(k, 0x5C2);
         } else {
-          DECAY42(k, 0x199);
+          Decay(k, 0x199);
         }
         // &e in a register set before the call: the original's addiu in its
         // delay slot
         pe = &e;
         VecMulToK(&w, k, &b);
-        VecDivToV(pe, &w, 0x1000);
+        ((VecOpK *)VecDivTo)(pe, &w, 0x1000);
         VecCopyL(&c, &e);
         if (abs(k) < 0x1000) {
           m->m_hit = 0;
         }
-        VecAddToV(&e, &d, &c);
+        ((VecOp3 *)VecAddTo)(&e, &d, &c);
         m->m_speed = VecLength(&e);
         w = e;
         VecSetLength(&w, 12);
         VecMulToK(&s, 0x20, &w);
-        VecAddToV(&f, &s, &m->m_dir);
+        ((VecOp3 *)VecAddTo)(&f, &s, &m->m_dir);
         VecSetLength(&f, 12);
         VecMulToK(&o, m->m_speed, &f);
-        VecDivToV(&s, &o, 0x1000);
+        ((VecOpK *)VecDivTo)(&s, &o, 0x1000);
         VecCopyL(&e, &s);
         VecCopyL(&m->m_velocity, &e);
       } else if (m->m_onGround && !m->m_justLanded) {
         Vector3 *pb = &b;
 
         VecMulTo(&c, &m->m_dir, m->m_speed >> 2);
-        VecDivToV(pb, &c, 0x400);
+        ((VecOpK *)VecDivTo)(pb, &c, 0x400);
         VecCopyL(&m->m_velocity, &b);
       } else if (m->m_takeoff) {
         if (!(m->m_driveFlags & 0x40)) {
           Vector3 d;
           Vector3 *pc = &c;
 
-          VecSubToV(&b, &m->m_pos, &m->m_lastPos);
+          ((VecOp3 *)VecSubTo)(&b, &m->m_pos, &m->m_lastPos);
           VecNormalize(&b);
           VecMulTo(&d, &b, m->m_speed >> 2);
-          VecDivToV(pc, &d, 0x400);
+          ((VecOpK *)VecDivTo)(pc, &d, 0x400);
           VecCopyL(&m->m_288, &c);
           m->m_velocity.vx = m->m_288.vx;
           m->m_velocity.vz = m->m_288.vz;
@@ -1229,8 +1213,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           Vector3 *pd = &d;
           Vector3 e;
 
-          VecAddToV(&e, &m->m_lastDir, &m->m_dir);
-          VecDivToV(pd, &e, 2);
+          ((VecOp3 *)VecAddTo)(&e, &m->m_lastDir, &m->m_dir);
+          ((VecOpK *)VecDivTo)(pd, &e, 2);
         }
         VecCrossFix(&c, &m->m_dir, &b);
         VecNormalize(&c);
@@ -1263,8 +1247,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         }
       }
     }
-    m = BIKEAI(m->m_racePos.m_next);
-  } while (KIND42(m->m_entry->m_flags) == 2 && own != m->m_entry);
+    m = m->m_racePos.m_next->AiBike();
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 void MotoAi::ClearPoints() {
@@ -1285,7 +1269,7 @@ void MotoAi::SetHitVelocity(Vector3 *v, int f) {
   VecCopyL(&m_velocity, v);
   VecMulTo(&a, &m_velocity, m_dt);
   VecDivTo(&b, &a, 0x1000);
-  VecAddToV(&a, &m_lastPos, &b);
+  ((VecOp3 *)VecAddTo)(&a, &m_lastPos, &b);
   VecCopyF(&m_pos, &a);
   m_hit = 1;
   if (f) {
@@ -1456,8 +1440,6 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   VecZero(&m_30C);
   VecZero(&m_318);
 }
-
-#define KIND43(w) ((int)((w) << 26) >> 27)
 
 extern "C" {
 extern short gAcosTable[]; // angles by cosine
@@ -1691,7 +1673,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
     }
     m->m_throttleHeld = m->m_braking == 0;
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 // Its acceleration at its speed (m_accelNow): from its setting (the start's,
@@ -1756,7 +1738,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
           } else if (!m->AtStop(c)) {
             m->m_behaviour = 5;
           }
-        } else if (KIND43(nb->m_flags) == 2 &&
+        } else if (nb->Kind() == 2 &&
                    (m->m_raceState == 3 || m->m_raceState == 7 ||
                     m->m_raceState == 8)) {
           MotoAi *n = (MotoAi *)nb->m_bike;
@@ -1800,9 +1782,10 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
         if (m->m_behaviour == 0 &&
             m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_group]) {
           m->m_behaviour = 2;
-          m->m_target = BIKEAI(
-              ((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
-                  ->m_entry);
+          m->m_target =
+              (((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
+                   ->m_entry)
+                  ->AiBike();
         }
         {
           int k = c->m_rivalGroup;
@@ -1813,7 +1796,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
 
             if (i == 0 && j < c->m_groupSize[k]) {
               m->m_behaviour = 5;
-              m->m_target = BIKEAI(((MotoAi *)c->m_groups[k][j])->m_entry);
+              m->m_target = ((MotoAi *)c->m_groups[k][j])->m_entry->AiBike();
             }
           }
         }
@@ -1842,7 +1825,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
 
       if (gAiFollowSlowGap < d) {
         m->m_driveFlags |= 2;
-      } else if (KIND43(m->m_target->m_entry->m_flags) == 1) {
+      } else if (m->m_target->m_entry->Kind() == 1) {
         m->m_driveFlags = 2;
       } else if (gAiFollowCapGap < d) {
         m->m_driveFlags |= 4;
@@ -1925,7 +1908,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 // The first test inverted (its done = 1 placed last, as the original's), done =
@@ -1995,7 +1978,6 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecAddTo as a void function (D88): declared returning its pointer, the call
 // sets $v0, which keeps x, w's first copy's pointer out of $v0 in local alloc
 // (the original's $v0)
-void VecAddTo43(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecAddTo");
 }
 
 // Matched in group D88 from D80c's 52 aligned; the shapes each pass found are
@@ -2216,14 +2198,10 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           // f.t through the accessor at both of its VecAdds, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
-          // q.t's 0xF4), and the VecRotateGte's f.t before them stays fresh The
-          // first wheel's cell = 0 here, kept there by an empty asm (D88):
-          // sched1 would sink it past x, w's last use of &m_64 ($s2), and the
-          // cell would take $s2; the original's is in VecAdd's delay slot, in
-          // $s3
+          // q.t's 0xF4), and the VecRotateGte's f.t before them stays fresh.
+          // The first wheel's cell = 0 here, in VecAdd's delay slot ($s3)
           cell = 0;
           VecAdd(MatTransVec(&f), MatTransVec(&q));
-          DELAY_SLOT_BARRIER();
         }
         {
           Vector3 x, w;
@@ -2239,7 +2217,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           VecSubTo(&w, &m->m_pos, px);
           // Both copies load x, y, z before their stores (D88), the original's
           VecCopyL(&m->m_rearPt, &w);
-          VecAddTo43(&w, &m->m_pos, px);
+          ((VecOp3 *)VecAddTo)(&w, &m->m_pos, px);
           VecCopyL(&m->m_frontPt, &w);
           // The wheels' floors in x, w's block, the second wheel's nested in
           // the first's, n before v: their locals then take the original's
@@ -2313,7 +2291,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
-  } while (KIND43(m->m_entry->m_flags) == 2 && own != m->m_entry);
+  } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
 int MotoAi::AtStop(Track *t) {

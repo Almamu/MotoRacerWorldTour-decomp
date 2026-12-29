@@ -89,9 +89,9 @@ extern u8 gWorkBuf1[];
 void PictureBufStaticInit(void); /* gPictureBuf's construction (_GLOBAL_.I) */
 void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
- * fixed address and main reads it through a literal pointer (a declared
+ * fixed address and main reads it through this constant pointer (an extern
  * symbol puts the address in another register). */
-#define GAME_ENTRY (*(void (**)(void))0x800117F0)
+void (**const gGameEntry)(void) = (void (**)(void))0x800117F0;
 
 /* The language choice (movie.cpp, main.cpp): the picture, the frame moved
  * over its grid by the pad's callbacks, and where the choice is written
@@ -177,11 +177,6 @@ void GraphicsVSyncCb(void);
 
 /* The libraries' functions the signatures don't name, by their use */
 void CdSetDebug(int mode); /* libcd, near CdInit */
-/* The heap's malloc and realloc (lib/psyq/src/heap), declared returning int
- * as the boot executable was built (it changes the registers after the
- * calls), under C names of their own: psyq.h declares the standard ones. */
-int BootMalloc(u32 size) __asm__("malloc");
-int BootRealloc(void *p, u32 size) __asm__("realloc");
 void DrawPrim(void *prim); /* libgpu: DrawPrim, by its use */
 int InputPoll(PadHandler *h,
               void *arg);     /* returns a value (the movie loop ignores it) */

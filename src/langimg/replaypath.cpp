@@ -20,15 +20,6 @@
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
-extern "C" {
-#define ENTS47 ((BikeSounds *)&gBikeSoundsSmall)
-}
 /* The file's data (0x800C8450): a word nothing reads. It comes after the bike
  * sounds' vtables, which end their file. */
 int D_800C8450 = 0;
@@ -195,9 +186,9 @@ static inline void FromValue47(ReplayHist *h, Vector3 *v) {
   VecCopyL(&h->m_last, &h->m_value);
   VecCopyL(&h->m_lastDiff, &h->m_diff);
   VecCopyL(&h->m_value, v);
-  VecSubToV(&t, &h->m_value, &h->m_last);
+  ((VecOp3 *)VecSubTo)(&t, &h->m_value, &h->m_last);
   VecCopyL(&h->m_diff, &t);
-  VecSubToV(&t, &h->m_diff, &h->m_lastDiff);
+  ((VecOp3 *)VecSubTo)(&t, &h->m_diff, &h->m_lastDiff);
   VecCopyL(&h->m_diff2, &t);
 }
 void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
@@ -262,9 +253,9 @@ static inline void Push47(ReplayHist *h, Vector3 *v) {
   VecCopyL(&h->m_last, &h->m_value);
   VecCopyL(&h->m_lastDiff, &h->m_diff);
   VecCopyL(&h->m_diff2, v);
-  VecAddToV(&t, &h->m_diff2, &h->m_lastDiff);
+  ((VecOp3 *)VecAddTo)(&t, &h->m_diff2, &h->m_lastDiff);
   VecCopyL(&h->m_diff, &t);
-  VecAddToV(&t, &h->m_diff, &h->m_last);
+  ((VecOp3 *)VecAddTo)(&t, &h->m_diff, &h->m_last);
   VecCopyL(&h->m_value, &t);
 }
 
@@ -413,9 +404,9 @@ void ReplayHist::FromDiff(Vector3 *v) {
   VecCopyL(&m_last, &m_value);
   VecCopyL(&m_lastDiff, &m_diff);
   VecCopyL(&m_diff2, v);
-  VecAddToV(&t, &m_diff2, &m_lastDiff);
+  ((VecOp3 *)VecAddTo)(&t, &m_diff2, &m_lastDiff);
   VecCopyL(&m_diff, &t);
-  VecAddToV(&t, &m_diff, &m_last);
+  ((VecOp3 *)VecAddTo)(&t, &m_diff, &m_last);
   VecCopyL(&m_value, &t);
 }
 
@@ -425,9 +416,9 @@ void ReplayHist::FromValue(Vector3 *v) {
   VecCopyL(&m_last, &m_value);
   VecCopyL(&m_lastDiff, &m_diff);
   VecCopyL(&m_value, v);
-  VecSubToV(&t, &m_value, &m_last);
+  ((VecOp3 *)VecSubTo)(&t, &m_value, &m_last);
   VecCopyL(&m_diff, &t);
-  VecSubToV(&t, &m_diff, &m_lastDiff);
+  ((VecOp3 *)VecSubTo)(&t, &m_diff, &m_lastDiff);
   VecCopyL(&m_diff2, &t);
 }
 

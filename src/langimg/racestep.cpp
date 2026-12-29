@@ -55,8 +55,6 @@ static inline void Restart35(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
   }
 }
 
-#define IABS35(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
-
 // The race restarted (and the ghost kept, in a ghost race); with the cheat, the
 // last lap's time shown. The -1 test kept in an if of its own (GCC folds tm > 0
 // && tm != -1 to the first test).
@@ -325,19 +323,19 @@ int RaceDistanceSq(Vector3 *a, Vector3 *b) {
   dy -= b->vy;
   dz -= b->vz;
 
-  dx = IABS35(dx);
+  dx = Abs(dx);
   dx >>= 6;
   if (dx > 0x6882) {
     dx = 0x6882;
   }
   r = dx * dx;
-  dy = IABS35(dy);
+  dy = Abs(dy);
   dy >>= 6;
   if (dy > 0x6882) {
     dy = 0x6882;
   }
   t = dy * dy;
-  dz = IABS35(dz);
+  dz = Abs(dz);
   dz >>= 6;
   if (dz > 0x6882) {
     dz = 0x6882;
@@ -440,7 +438,6 @@ void MatRotationSV_37(MATRIX *m, SVECTOR *a);
 
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by
  * the race's kind), the smoke behind, and the engine by its revs. */
-void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 // d: (0, 0, -0x1000) turned by e into r, plus r's translation (zeroed). The two
 // turns take their slots from two forms: the first block's r and e at 0x48 and
 // 0x68 with z (0x70) the inline's, which stays allocated, so the second block's
@@ -528,7 +525,7 @@ void CModuleMr3::BikeEffects() {
       ang = &m->m_forwardAxis;
       // dr before the call, as the original (its subu in the call's delay slot)
       dr = rev - m->m_lastForwardSpeed;
-      VecNegToV(&d, ang);
+      ((VecOp1 *)VecNegTo)(&d, ang);
       VecCopyL(&c, &d);
       pos = &m->m_rearPos;
       vel = &m->m_lastRearPos;
@@ -638,7 +635,7 @@ void CModuleMr3::BikeEffects() {
         case 1:
         case 2:
         case 6:
-          VecNegToV(&k, ang);
+          ((VecOp1 *)VecNegTo)(&k, ang);
           VecCopyL(&h, &k);
           if (g > 0x2000) {
             gParticles.Emit(4, pos, vel, &h, s);
