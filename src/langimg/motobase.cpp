@@ -249,31 +249,6 @@ void MotoBase::GetPlace(int *a, int *b) {
   }
 }
 
-// A turn about y alone, from r's heading made unit length (stored by columns)
-static inline void Yaw41(MATRIX *m, MATRIX *r) {
-  int a = r->m[0][2];
-  int b = r->m[2][2];
-  int l = MathSqrt(a * a + b * b);
-
-  if (l) {
-    l = 0x1000000 / l;
-  }
-  a = a * l >> 12;
-  b = b * l >> 12;
-  m->m[0][0] = b;
-  m->m[1][0] = 0;
-  m->m[2][0] = -a;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[2][1] = 0;
-  m->m[0][2] = a;
-  m->m[1][2] = 0;
-  m->m[2][2] = b;
-  m->t[2] = 0;
-  m->t[1] = 0;
-  m->t[0] = 0;
-}
-
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
 static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
@@ -306,7 +281,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   r.t[2] = 0;
   r.t[1] = 0;
   r.t[0] = 0;
-  Yaw41(&m, &r);
+  MatYawFrom(&m, &r);
   po = &out;
   VecSet(&w, 0, 0, 0x147A);
   Mul41(&m, &w, &v);

@@ -156,6 +156,9 @@ inline void VecZero(Vector3 *v) {
 // v zeroed in one chained assignment (z stored first: not VecZero's code)
 inline void VecZeroR(Vector3 *v) { v->vx = v->vy = v->vz = 0; }
 
+// v's three fields set to k (one chained assignment)
+inline void VecSetAll(Vector3 *v, int k) { v->vx = v->vy = v->vz = k; }
+
 // m's translation set to v, its three fields read first
 inline void MatSetTrans(MATRIX *m, Vector3 *v) {
   int x = v->vx;
@@ -218,10 +221,52 @@ inline void MatCopy(MATRIX *d, MATRIX *s) {
 // m's translation as a vector
 inline Vector3 *MatTransVec(MATRIX *m) { return (Vector3 *)m->t; }
 
+// m's translation's words
+inline long *MatTransWords(MATRIX *m) { return m->t; }
+
+// a times b into out, the translation b's turned by a plus a's
+inline void MatMulTrans(MATRIX *a, MATRIX *b, MATRIX *out) {
+  MatMul(a, b, out);
+  VecRotateGte((Vector3 *)b->t, (Vector3 *)out->t);
+  VecAdd((Vector3 *)out->t, (Vector3 *)a->t);
+}
+
+// A turn about y alone into m, from r's heading (its third column, flat) made
+// unit length; stored by columns, the translation cleared z first
+inline void MatYawFrom(MATRIX *m, MATRIX *r) {
+  int a = r->m[0][2];
+  int b = r->m[2][2];
+  int l = MathSqrt(a * a + b * b);
+
+  if (l) {
+    l = 0x1000000 / l;
+  }
+  a = a * l >> 12;
+  b = b * l >> 12;
+  m->m[0][0] = b;
+  m->m[1][0] = 0;
+  m->m[2][0] = -a;
+  m->m[0][1] = 0;
+  m->m[1][1] = 0x1000;
+  m->m[2][1] = 0;
+  m->m[0][2] = a;
+  m->m[1][2] = 0;
+  m->m[2][2] = b;
+  m->t[2] = 0;
+  m->t[1] = 0;
+  m->t[0] = 0;
+}
+
 // v turned by m into out, plus m's translation
 inline void VecTransform(MATRIX *m, Vector3 *v, Vector3 *out) {
   VecRotate(m, v, out);
   VecAdd(out, (Vector3 *)m->t);
+}
+
+// v turned by m into out, plus t
+inline void VecTransformBy(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
+  VecRotate(m, v, out);
+  VecAdd(out, t);
 }
 
 // s's words as shorts in d, all three read first (PosFromVec's code, inlined)

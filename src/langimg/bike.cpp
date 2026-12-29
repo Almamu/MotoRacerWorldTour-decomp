@@ -556,8 +556,6 @@ CobjetMotoHumain::~CobjetMotoHumain() {
  * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
  * position: its heading the matrix's z (4.26), its side and up from it. */
-// A matrix's translation
-static inline long *MatTrans09(MATRIX *m) { return m->t; }
 
 // A turn about y by ang into m (its translation cleared)
 static inline void RotY09(MATRIX *m, SVECTOR *r, int ang) {
@@ -600,11 +598,11 @@ static inline void BikeMatrix09(CobjetMotoHumain *b) {
   RotX09(&mx, &rx, b->m_rx);
   MatMul(&my, &mx, &m);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)m.t);
-  VecAdd((Vector3 *)(MatTrans09(&m)), (Vector3 *)my.t);
+  VecAdd((Vector3 *)(MatTransWords(&m)), (Vector3 *)my.t);
   RotZ09(&mz, &rz, -b->m_rz);
   MatMul(&m, &mz, &a);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)a.t);
-  VecAdd((Vector3 *)a.t, (Vector3 *)(MatTrans09(&m)));
+  VecAdd((Vector3 *)a.t, (Vector3 *)(MatTransWords(&m)));
   b->m_mat = a;
 }
 

@@ -374,13 +374,6 @@ extern s8 gSubdivQuadSplit[];
                    :                                                           \
                    : "$2", "$3", "$4", "$5", "$7")
 
-// a * b with b's translation turned by a added to a's (CompMatrix's steps)
-static inline void Comp65(MATRIX *a, MATRIX *b, MATRIX *o) {
-  MatMul(a, b, o);
-  VecRotateGte((Vector3 *)b->t, (Vector3 *)o->t);
-  VecAdd((Vector3 *)o->t, (Vector3 *)a->t);
-}
-
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
  * for its view, the draw offset moved, its matrix (Backdrop::Matrix), the
@@ -447,7 +440,7 @@ void Backdrop::Draw(int i, int half) {
         m.m[1][1] = c;
         m.m[1][2] = -s;
         m.m[2][1] = s;
-        Comp65(pm, &cam->m_matrix, &t);
+        MatMulTrans(pm, &cam->m_matrix, &t);
       }
       {
         MATRIX r;
