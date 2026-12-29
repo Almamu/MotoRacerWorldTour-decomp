@@ -275,6 +275,10 @@ void MotoSaveWheelColl(CobjetMotoHumain *b);
 void MotoYawFromHeading(CobjetMotoHumain *b);
 void MotoFrameEnd(CobjetMotoHumain *b);
 void MotoGravity(CobjetMotoHumain *b);
+// The wheels placed about a state's position, half the wheelbase each way
+void MotoPlaceWheels(CobjetMotoHumain *b, MotoState *m);
+// The rider's parts posed on the bike (its entry's channels 1, 21 to 24)
+void MotoPoseParts(CobjetMotoHumain *b, struct RaceEntry *r, int draw);
 // chunk_17: the object's fields from the frame's physics: its position, speeds,
 // gear and revs shown, its angles (wrapped to +-pi) and its model's matrix
 void MotoUpdateObject(CobjetMotoHumain *b);
