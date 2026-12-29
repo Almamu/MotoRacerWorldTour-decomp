@@ -923,12 +923,6 @@ void Traffic::Update(Track *c) {
   }
 }
 
-// A pattern's i-th car's script (the table by bytes, its row and column added
-// first). A macro: as an inline function (by value or reference) Spawn's
-// registers change
-#define PATTERN_SCRIPT(k, i)                                                   \
-  (*(int *)((u8 *)&gTrafficPatternScripts + (((k) << 4) + ((i) << 2))))
-
 int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
   int r = 0;
 
@@ -968,9 +962,17 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
           buf[i] = o;
           ofs = (u8 *)&gTrafficScriptLane;
-          o->Spawn(this, k, PATTERN_SCRIPT(k, i), t,
-                   delay[PATTERN_SCRIPT(k, i)], i, buf,
-                   v + *(int *)(ofs + (PATTERN_SCRIPT(k, i) << 2)), m_wave, c);
+          o->Spawn(
+              this, k,
+              *(int *)((u8 *)&gTrafficPatternScripts + ((k << 4) + (i << 2))),
+              t,
+              delay[*(int *)((u8 *)&gTrafficPatternScripts +
+                             ((k << 4) + (i << 2)))],
+              i, buf,
+              v + *(int *)(ofs + (*(int *)((u8 *)&gTrafficPatternScripts +
+                                           ((k << 4) + (i << 2)))
+                                  << 2)),
+              m_wave, c);
         }
         m_wave++;
         r = 1;
@@ -1150,10 +1152,6 @@ void Traffic::Collide(RaceEntry *w) {
   }
 }
 
-// Entry i of a table declared as an int (above). A macro: as an inline
-// function PatternSpan's registers change
-#define TABLE_AT(t, i) (*(int *)((u8 *)&(t) + ((i) << 2)))
-
 /* A kind's lowest and highest distance along the track, over its sections'
  * points (the sections' count read once: see its declaration; *lo's constant
  * set before the first section's read, which comes before the store) */
@@ -1168,8 +1166,8 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   ids = (int *)((u8 *)&gTrafficPatternScripts + (k << 4));
   s = ids[0];
   *lo = m;
-  j = TABLE_AT(gTrafficScriptFirst, s);
-  base = TABLE_AT(gTrafficScriptDist, s * 11 + j);
+  j = (&gTrafficScriptFirst)[s];
+  base = (&gTrafficScriptDist)[s * 11 + j];
   *hi = 0x80000000;
   if (*hi < base) {
     *hi = base;
@@ -1181,7 +1179,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
     int nx, w;
 
     s = *++ids;
-    j = TABLE_AT(gTrafficScriptFirst, s);
+    j = (&gTrafficScriptFirst)[s];
     nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
     do {
       w = base +
