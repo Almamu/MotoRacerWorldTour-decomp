@@ -53,6 +53,9 @@ inline void *operator new(size_t, void *p) { return p; }
 inline int Abs(int x) { return (x ^ (x >> 31)) - (x >> 31); }
 inline int Min(int a, int b) { return a < b ? a : b; }
 inline int Max(int a, int b) { return a > b ? a : b; }
+// v within lo and hi. A macro, the libraries' kind: v is read again for each
+// use (as an inline function, reading it once, the cameras' code differs)
+#define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 #endif
 
 #endif
