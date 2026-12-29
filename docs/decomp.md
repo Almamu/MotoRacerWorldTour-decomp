@@ -1090,6 +1090,14 @@ from growing; config/asm_count.txt holds main's.
     CModuleMr3's member frustums before its body, where the original builds
     them after. CModuleMr3 probably had real member constructors.
   - `memset` declared void (raceslots.cpp).
+- **A by-value function called through its pointer form:** `MatRotationY`
+  and `Matrix::LookAlong` return their matrix by value (#1561). Their
+  callers write `r = MatRotationY(s)` (a temporary, then copied) or
+  `Matrix t = MatRotationY(s)` (built in place), which gives the original's
+  frames. CrashBody::Start's falls 4 and 5 still call it as
+  `(Matrix *, Matrix *)` on a named n and then copy n. Every by-value form
+  there swaps `$s2`/`$s3` through the function: assigning m, building n from
+  it (in or out of a block), assigning `*pn`, and passing LookAt's result on.
 
 ### Macros that stay (no asm)
 

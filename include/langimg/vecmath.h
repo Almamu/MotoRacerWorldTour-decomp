@@ -43,18 +43,13 @@ int MathSqrt64(u32 lo, u32 hi);
 // Hand-written (src/langimg/helpers.s): a * b / c through a 64-bit product
 int MulDiv64(int a, int b, int c);
 
-Matrix *MatRotationY(Matrix *m, Matrix *s); // about y, from s's direction
-int RandTimeSeed(void);                     // a seed: the time plus 0x12345678
+Matrix MatRotationY(Matrix *s); // about y, from s's direction
+int RandTimeSeed(void);         // a seed: the time plus 0x12345678
 void RandSeed(int i, int v);
 int Rand(int i); // slot i's next number, 0 to 0x7FFF
 
 // chunk_68
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
-
-// MatRotationY as void, for the callers that drop the result: a call through
-// ((MatOp2 *)MatRotationY) leaves v0 out of the caller's registers, as the
-// game's code was built (the pointer return moves them)
-typedef void MatOp2(MATRIX *d, MATRIX *s);
 
 // d's position as shorts from s: an inline the game calls rather than inlines,
 // its body in langimg/vecmath_late.h, which a file using it includes at its end

@@ -488,12 +488,7 @@ void CModuleMr3::CameraBody(int i) {
     Camera *p;
     Matrix r;
 
-    {
-      Matrix m;
-
-      ((MatOp2 *)MatRotationY)(&m, (*pb)->m_matp);
-      r = m;
-    }
+    r = MatRotationY((*pb)->m_matp);
     p = m_cameras[i];
     p->m_pitch = t->m_camPitch[i];
     p->m_yaw = t->m_camYaw[i];
@@ -739,7 +734,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
     Camera *c = o->m_cameras[i];
 
     if (!o->m_paused) {
-      Matrix mat;
+      Matrix mat = MatRotationY(m->m_matp);
       int turning;
       int kind;
       int speed;
@@ -758,7 +753,6 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
       Vector3 *p104;
       Vector3 *p128;
 
-      MatRotationY(&mat, m->m_matp);
       turning = m->m_onGround;
       kind = m->m_motorKind;
       speed = m->m_moveSpeed;
@@ -842,10 +836,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
       }
       if (m->m_crashed || bk->m_crashAsk || bk->m_crashing) {
         if (!bk->m_crashPosKept) {
-          Matrix t;
+          Matrix t = MatRotationY(m->m_matp);
           Vector3 s;
 
-          MatRotationY(&t, m->m_matp);
           t.t[0] = 0;
           t.t[1] = 0;
           t.t[2] = 0;
@@ -1201,18 +1194,18 @@ static inline void TurnByCameraAngles(Camera *p, Matrix *in, Matrix *o1,
 /* The camera that follows a bike from behind: the bike's matrix turned by
  * the camera's two angles, the eye from its offset, eased towards it and
  * kept at its distance, then aimed above the bike. */
-// Group X2: MatRotationY called as void (112 -> 111 aligned).
-// Group D26: the frame. The original's slots (0x130 bytes) put bp, op and l at
-// 0x30-0x50 below out, then o1 at 0x80, then a and x at 0x80/0x90 (declared
-// after o1's block, which frees its slot) and w, d, e above them; t2's block
-// reuses w's. The vector copies are Vector3::Set's three loads (a struct copy
-// goes through $t registers), and the second turn's Matrix::Rotate/VecAdd are
-// written out (through Matrix::Apply, t2.Trans() was computed before the
-// call and kept in a saved register). 111 to 6 aligned with the workaround on
-// &d below. Group D26b: matches with o declared CModuleMr3 *const (the tail's
-// copy of o + i * 4 into $s7 scheduled into the load's delay slot, and &x set
-// in the first Matrix::Rotate's delay slot) and the workaround on &x and the
-// pin on m_190 below.
+// Group X2: MatRotationY by value, its result copied into r (112 -> 111
+// aligned). Group D26: the frame. The original's slots (0x130 bytes) put bp, op
+// and l at 0x30-0x50 below out, then o1 at 0x80, then a and x at 0x80/0x90
+// (declared after o1's block, which frees its slot) and w, d, e above them;
+// t2's block reuses w's. The vector copies are Vector3::Set's three loads (a
+// struct copy goes through $t registers), and the second turn's
+// Matrix::Rotate/VecAdd are written out (through Matrix::Apply, t2.Trans() was
+// computed before the call and kept in a saved register). 111 to 6 aligned with
+// the workaround on &d below. Group D26b: matches with o declared CModuleMr3
+// *const (the tail's copy of o + i * 4 into $s7 scheduled into the load's delay
+// slot, and &x set in the first Matrix::Rotate's delay slot) and the workaround
+// on &x and the pin on m_190 below.
 void Mr3CameraChase(CModuleMr3 *const o, int i) {
   int k = o->m_playerEntry[i];
   CobjetMotoHumain *m = 0;
@@ -1227,12 +1220,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
     Vector3 *pos;
     Vector3 *old;
 
-    {
-      Matrix t;
-
-      ((MatOp2 *)MatRotationY)(&t, m->m_matp);
-      r = t;
-    }
+    r = MatRotationY(m->m_matp);
     {
       Vector3 bp, op, l;
       Matrix out;
@@ -1274,10 +1262,9 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         p->m_pos.vz = bp.vz + x.vz;
       }
       {
-        Matrix t2;
+        Matrix t2 = MatRotationY(&r);
         Vector3 c, up, h;
 
-        ((MatOp2 *)MatRotationY)(&t2, &r);
         up.Set(0, 0, 0x2000);
         t2.Rotate(&up, &c);
         c += *(t2.Trans());
