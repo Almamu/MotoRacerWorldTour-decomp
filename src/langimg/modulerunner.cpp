@@ -498,13 +498,13 @@ int ModuleRunner::Frame() {
         for (; k; k = k->m_prev) {
           x = k->m_obj;
           gModuleAdding = x;
-          if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
+          if (x->m_display == i && !v->m_lost && x->m_f.m_visible < 0) {
             r = x->Draw();
           }
         }
         v->EndFrame();
         if (r) {
-          v->Entry7();
+          v->Render();
         }
         v->m_20 = 0;
         v->Flip();

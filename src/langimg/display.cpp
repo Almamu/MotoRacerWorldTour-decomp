@@ -166,7 +166,7 @@ int Display::BeginFrame() {
 // The base's selection, its screen returned
 Screen *Display::SelectScreen(int i) { return DisplayBase::SelectScreen(i); }
 
-int Display::Entry7() { return 1; }
+int Display::Render() { return 1; }
 
 int Display::EndFrame() {
   DrawAreas();

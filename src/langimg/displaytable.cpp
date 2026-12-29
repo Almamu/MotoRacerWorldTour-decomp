@@ -400,7 +400,7 @@ DisplayBase::DisplayBase() : m_2C(0x800) {
   m_height = 0;
   m_14 = 0;
   m_00 = 0;
-  m_04 = 0;
+  m_lost = 0;
   m_packets = 0;
   m_packetsSize = 0;
   m_20 = 0;
@@ -439,15 +439,15 @@ int DisplayBase::BeginFrame() {
 
 int DisplayBase::EndFrame() { return m_screens.LinkOts(); }
 
-int DisplayBase::Entry7() { return 0; }
+int DisplayBase::Render() { return 0; }
 
 int DisplayBase::Flip() { return 0; }
 
 int DisplayBase::Clear(RECT *r) { return 0; }
 
-int DisplayBase::Entry9() { return 0; }
+int DisplayBase::Lock() { return 0; }
 
-int DisplayBase::Entry10() { return 0; }
+int DisplayBase::Unlock() { return 0; }
 
 /* A buffer of n bytes, if the capacity is smaller. */
 int DisplayBase::AllocPackets(int n) {
@@ -478,8 +478,8 @@ int DisplayBase::FreePackets() {
   return 1;
 }
 
-int DisplayBase::Entry11() {
-  m_04 = 0;
+int DisplayBase::Restore() {
+  m_lost = 0;
   return 1;
 }
 

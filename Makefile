@@ -740,6 +740,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
 	$(BUILD)/langimg/src/langimg/dashboard.o \
 	$(BUILD)/langimg/src/langimg/screenlist.o \
+	$(BUILD)/langimg/src/langimg/otbuffer.o \
 	$(BUILD)/langimg/src/langimg/worldview.o \
 	$(BUILD)/langimg/src/langimg/worldview_draw.o \
 	$(BUILD)/langimg/src/langimg/worldview_cam.o \
