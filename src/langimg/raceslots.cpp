@@ -370,13 +370,9 @@ int RaceSettingsFromMenu(void) {
   } else if (gGameState.m_mode == 8) {
     int n = t->m_curChamp;
 
-    // A workaround (docs/decomp.md, "Loop-note workarounds"): the call in a
-    // do-while (0) for the registers (8 off without)
-    do {
-      // pointer arithmetic: the table's address is set up apart (an index
-      // of the small gGameState folds it into the load)
-      gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
-    } while (0);
+    // pointer arithmetic: the table's address is set up apart (an index
+    // of the small gGameState folds it into the load)
+    gGameState.ChampChoose(n, (gGameState.m_settings.m_champ + n)->m_stage);
   } else if (k == 1) {
     gGameState.ClearPoints();
     gGameState.ClearWins();

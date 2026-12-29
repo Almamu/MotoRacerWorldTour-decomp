@@ -1228,7 +1228,8 @@ These became plain C:
 
 - No longer needed (taken out, same bytes): FillResultPages, MenuBdVitesseDraw,
   PadStart, RacePanel::SetLapTime, CModuleMr3::RaceReset, RacePostModules'
-  first loop.
+  first loop, and RaceSettingsFromMenu's ChampChoose call once its stores
+  went through gGameState.
 - `BikeControls::FindKey`, `Mr3Script::Update` (case 9): a `goto` into a
   do-while (0) was a search loop, `if (n) do { ... } while (n)` with a
   `break` when found. A `for` or `while` gives GCC's other loop layout.
@@ -1244,8 +1245,6 @@ These stay (instructions off without the workaround; what was tried):
 |---|---|---|
 | MenuMotosOpen | `y = d->m_bike[1]` and the image's read in do-whiles (7, 67 off; both 73) | the plain forms, the index by `m_twoPlayers`, the image read at its use or through `pic->m_image`; swap/split/ret sweeps; the permuter, 25 min |
 | MenuConfigurationShow | the vibration call in a do-while (9 off), with `dead` and the 8 dead `found++` (GCSE's buckets) | the permuter, 25 min |
-| RaceSettingsFromMenu | the ChampChoose call in a do-while (8 off) and the 8 volatile accesses | every store through `gGameState` and `t = &gGameState.m_settings` (the load stays below the stores, but GCC puts the object's address in one register, 73 off); the plain forms; sweeps; the permuter, 25 min |
-| RacePostModules | `gGameBike` read through a volatile in the colours' loop (57 off) | through `gGameState.m_seats` and `.m_bike` (the load stays in the loop, the addresses share one base: 16 off) |
 | CModuleMenu::Frame | the demo index's shift in two nested do-whiles (14 off) | `gDemoTracks[r]`, by `gGameDemoIndex`, the other order (5-8 off) |
 | ModuleRunner::RunMessages | `made++`, `made = 0` and the owner's Start in do-whiles (4-23 off) | `l->Start()`, a temporary for the owner, `made = 0` in the arm |
 | CModuleMr3::BikeDraw | `r = m_race` (2 off) and the clut's value in two nested do-whiles (4 off) | the declaration's initializer, `on = 0` first; the texture set directly, through `EnvMap *spr`'s fields, an inline setter, temporaries for the colour and the texture; a local with a destructor under `-fexceptions` (its EH notes): 111 off |
