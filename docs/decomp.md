@@ -1069,6 +1069,7 @@ order:
 | `src/langimg/ctors.s`, `src/sces/ctors.s` | the constructor lists ("The constructor lists") | first in `.rodata` |
 | `src/langimg/worldview_draw.s` | `WorldView::DrawGT3`, `DrawGT4`, `DrawFT3`, `DrawFT4`: the world views' strip drawers (GTE) | between chunk_60b and chunk_61 (in the views' file) |
 | `src/langimg/clip_polygon_plane.s` | `ClipPolygonPlane`: a polygon clipped against a plane (GTE `intpl`, `dpcs`) | inside chunk_65 (below) |
+| `src/langimg/render_vertex.s` | `RenderVertex::MidVertex`, `ProjectVertex`: a vertex halfway between two and a vertex, projected (GTE `rtps`) | between render.cpp and render_world.cpp (chunk_65) |
 | `src/langimg/vlc.s`, `src/sces/vlc.s` | the VLC decoder (`VlcTableLoad`/`VlcInit`, `VlcDecode` and its parts), with its table and state | after chunk_74c; after chunk_01b |
 | `src/langimg/helpers.s` | `MulDiv64`, `SpadStackCall`, and `gSpadStackSave` | after the VLC decoder |
 
@@ -1201,12 +1202,12 @@ the same code (exception-region notes would be barriers too, but a local
 with a destructor and no call in its scope gets no region: the frame only
 grows).
 
-#### render.cpp, frustum.cpp (#1561)
+#### render.cpp, render_world.cpp, frustum.cpp (#1561)
 
 Gone (no byte changed): CollEdgeDistances' two, CollFace::Height's,
 Frustum::ScanSpan's, BackdropDrawFace's.
 
-SubdivTri, SubdivQuad, SplitEdge, MidVertex, CollPos::Move and
+SubdivTri, SubdivQuad, SplitEdge, CollPos::Move and
 InsideLocal's second are `DELAY_SLOT_BARRIER()` again since #1604 (the
 same barrier, not a loop); what was tried without it is in their rows.
 
@@ -1215,7 +1216,6 @@ same barrier, not a loop); what was tried without it is in their rows.
 | RenderVertex::SubdivTri | `k = 0` after the prologue's saves (else sched2 moves `$s0`'s save and the set up) | 7 | `int k = 0`, the file's `-fno-*` flags (`-fno-schedule-insns`/`2`, `-fno-gcse`, `-fno-regmove`, `-fno-caller-saves`, ...), `-fexceptions` with a scoped object |
 | RenderVertex::SubdivQuad | the last stores before the epilogue's loads | 13 | `return;` at the end, `x = x + 1` for the `++` |
 | RenderVertex::SplitEdge | `d = 0x400` after the prologue (a `nop` in the load's delay slot, as the original) | 13 | the default in an `else` (54 off) |
-| RenderVertex::MidVertex | m's copy out of `$a2` first | 18 | |
 | RenderVertex::DrawQuad | the packet pointer's store before the epilogue's loads | 7 | |
 | Backdrop::Draw | the faces' loop one level deeper: the list's address, the view, the model and the planes' 1 in the original's registers | 16 | the end test in the `for`'s condition, the model without its copy (158) |
 | CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | |
@@ -1224,25 +1224,35 @@ same barrier, not a loop); what was tried without it is in their rows.
 | Frustum::ScanTriangles | the far half's cut `d0` weighed | 28 | `d0` inside the `if` or inlined (47), `xa = x0; xa += ...` (47) |
 
 Whether the RenderVertex functions were hand-written assembly (#1561,
-h-last). They use `$t9` as the RenderState across calls, have
-CLOBBER_REG's reloaded argument registers, DELAY_SLOT_BARRIER's empty
+h-last; settled in #1617). They use `$t9` as the RenderState across calls,
+have CLOBBER_REG's reloaded argument registers, DELAY_SLOT_BARRIER's empty
 delay slots and these prologue/epilogue orders. The checks:
 - SubdivTri, SubdivQuad, SplitEdge and FaceOnScreen are GCC's: the
   switch's `slti` tree and `j` to `.text`, the `s8`'s `sll`/`sra` pair,
   and FaceOnScreen's three `jr ra` return insns with filled slots. They
   stay C.
-- MidVertex and ProjectVertex differ from GCC's leaf functions in the same
-  file. Without the trailing barrier, GCC turns MidVertex's jump to the
-  end into a `jr ra` and fills the slot with the last store (6 lines off);
-  it fills ProjectVertex's with its `sb` (3 lines off). The original keeps
-  the `j` and a `jr ra; nop`, as from a text epilogue. GCC prints one only
-  when the function can't use the return insn: with a clobber of `$31`, ra
-  gets saved and the function gets a frame, which the original lacks.
-  Their GTE scheduling (the `0xFEFEFE` mask set up during RTPS) could be a
-  person's. Yet the copy of m into `$t3` and the mixed `sra`/`srl` read
-  like a compiler's. Nothing settles it. A `.s` in their place would need
-  render.cpp split around them (a new top-level `.include` is new asm), so
-  they stay C.
+- MidVertex and ProjectVertex were hand-written: src/langimg/render_vertex.s,
+  their own object between render.cpp and render_world.cpp (render.cpp was
+  split there; the data of the two C objects, in link order, is the one
+  file's). Their C matched everything but the ends, and those no GCC
+  writes. ProjectVertex ends `sb; jr ra; nop`, straight-line code with no
+  label before the return: GCC 2.91.66 fills that slot with the `sb` with
+  every flag tried (`-fno-delayed-branch` only gives the same bytes for it
+  and breaks every other function of the file), and so do 2.8.1, 2.95.2 and
+  PsyQ's 2.7.2. MidVertex's second flag jumps to a `jr ra; nop` at the
+  end: GCC 2.91.66 makes a jump to the return a return (jump2's `return`
+  insns, `mips_can_use_return_insn`), and only a clobber of `$31` stops it,
+  which costs a frame the original lacks. Among the game's GCC functions
+  (both executables, scanned by the bytes), none has a `j` to its own
+  `jr ra; nop`, nor a plain store left out of a straight-line return's
+  slot (CdDaSetEnded's is a `%lo` store, CrashBody::GetMatrix's the end of
+  a block copy, neither of which goes in a slot): those are MidVertex and
+  ProjectVertex alone, besides Sony's libraries (an older GCC) and the
+  developers' .s, whose drawers end on `jr ra; nop` too. The rest reads like
+  compiler output (the `move` of m into `$t3`, the store-flag `sltu`/`sll`,
+  `blez` slots filled from both threads), as ClipPolygonPlane's does: the
+  developer likely started from GCC's output (2.7.2's ends that way) and
+  finished it by hand. Their three DELAY_SLOT_BARRIERs went with them.
 - The `$t9` state as a file-scope global register variable
   (`register RenderState *rs asm("$25")`): g++ 2.91.66 refuses one in any
   C++ file ("global register variable follows a function definition", even
@@ -1254,8 +1264,8 @@ delay slots and these prologue/epilogue orders. The checks:
 
 Every DELAY_SLOT_BARRIER() left in the game, removed alone (lines of the
 object's disassembly that differ, against main at #1615): render.cpp
-SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, MidVertex 36
-(top) / 6 (end), ProjectVertex 3, DrawQuad 84 / 6; frustum.cpp
+SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, DrawQuad 84 /
+6 (MidVertex's and ProjectVertex's went with their C, #1617); frustum.cpp
 CobjetScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
 76; dashboard.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
 Each sits in a cluster of pins, OPAQUEs and KEEP_LIVEs tuned together
