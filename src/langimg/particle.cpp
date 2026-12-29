@@ -768,6 +768,8 @@ void Particles::Draw() {
     if (last != e->m_sprite) {
       u8 *s = spr[e->m_sprite];
 
+      // A workaround (docs/decomp.md, "Loop-note workarounds"): last's store in
+      // a do-while (0), 479 lines off without
       do {
         last = e->m_sprite;
       } while (0);
@@ -930,6 +932,8 @@ void Particles::DrawStreaks() {
 
   i = 100;
   GTE_SET_ROT_VA_SPLIT(&cam->m_view);
+  // A workaround (docs/decomp.md, "Loop-note workarounds"): the lens's load in
+  // a do-while (0), or it and k swap $v0 and $v1
   do {
     lens = cam->m_lens;
   } while (0);
@@ -966,6 +970,9 @@ void Particles::DrawStreaks() {
       int bz = e->m_prev.vz - cz;
       int xy;
 
+      // A workaround (docs/decomp.md, "Loop-note workarounds"): the first
+      // point's shifts in a do-while (0), for the original's order and
+      // registers
       do {
         ax >>= 5;
         ay >>= 5;
@@ -1030,6 +1037,8 @@ void Particles::DrawLines() {
   Particle *e;
 
   GTE_SET_ROT_VA_SPLIT(&cam->m_view);
+  // A workaround (docs/decomp.md, "Loop-note workarounds"): the lens's load in
+  // a do-while (0), or it and k swap $v0 and $v1
   do {
     lens = cam->m_lens;
   } while (0);
@@ -1060,6 +1069,9 @@ void Particles::DrawLines() {
       int bz = e->m_prev.vz - cz;
       int xy;
 
+      // A workaround (docs/decomp.md, "Loop-note workarounds"): the first
+      // point's shifts in a do-while (0), for the original's order and
+      // registers
       do {
         ax >>= 5;
         ay >>= 5;
@@ -1520,6 +1532,8 @@ void SkidMarks::DrawSeen(u8 *seen_) {
   cz >>= 5;
   GTE_SET_ROT_VA_SPLIT(&cam->m_view);
   GTE_SET_TRANS_0_SPLIT();
+  // A workaround (docs/decomp.md, "Loop-note workarounds"): the lens's load in
+  // a do-while (0), as Particles::DrawStreaks'
   do {
     lens = cam->m_lens;
   } while (0);

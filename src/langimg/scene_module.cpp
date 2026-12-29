@@ -89,22 +89,17 @@ void Scene::PlaySound(int i, int j) {
   if (!a || !(b = m_eventSounds)) {
     return;
   }
-  int none = -1;
-  if (j == none) {
+  if (j == -1) {
     s = b[i];
-  } else if (j) {
-    s = a[j];
-  } else {
-    return;
-  }
-  // A workaround: the do { } while (0) counts as a loop for the register
-  // priorities, and puts -1 in $v1 and the first table in $a3 as in the
-  // original (the permuter's find).
-  do {
-    if (s != none) {
+    if (s != -1) {
       SfxPlay(s, 0x7F);
     }
-  } while (0);
+  } else if (j) {
+    s = a[j];
+    if (s != -1) {
+      SfxPlay(s, 0x7F);
+    }
+  }
 }
 
 /* The constructor (GCC stores the vtable pointer first). */

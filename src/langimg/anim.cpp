@@ -1279,8 +1279,10 @@ void Anim::DrawKind0(Matrix *m) {
         // original's $a3, ms $t0 (76 aligned with one)
         KEEP_LIVE(ff);
         KEEP_LIVE(ff);
-        // D71c: the do raises cnt's weighted references (12 to 16) over the
-        // channel pointer's, so cnt takes $t8 and the pointer is spilled (0x50)
+        // A workaround (D71c; docs/decomp.md, "Loop-note workarounds"): the
+        // do-while (0)'s loop depth raises cnt's weighted references (12 to 16)
+        // over the channel pointer's, so cnt takes $t8 and the pointer is
+        // spilled (0x50)
         do {
           cnt++;
         } while (0);
@@ -1326,6 +1328,8 @@ void Anim::DrawKind0(Matrix *m) {
               KEEP_LIVE(x1);
               KEEP_LIVE(x1);
               KEEP_LIVE(z0_);
+              // A workaround too (docs/decomp.md, "Loop-note workarounds"):
+              // z1's load in a do-while (0), for its priority
               do {
                 z1 = v[1].m_z;
               } while (0);
@@ -1481,7 +1485,8 @@ void Anim::DrawKind0(Matrix *m) {
           p += 10;
         }
       }
-      do { // D71c: see the channel loop's cnt++
+      // A workaround (D71c): see the channel loop's cnt++
+      do {
         cnt++;
       } while (0);
     }

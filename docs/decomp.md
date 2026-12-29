@@ -1253,6 +1253,44 @@ These stay (instructions off without the workaround; what was tried):
 | CModuleMr3::Start | the record's choice (28 off) and the ghost bike's add (84 off) | `m_race` for `run`, `run` reloaded in the arm or after it; an inline add for both bikes or the ghost alone, a temporary |
 | CModuleMr3::BikeEffects | the skid's test in a do-while (16 off) | as written, reversed with a `break`, `dr + 0x800 < 0`, `-dr`; dr after the negation (9 off) |
 
+#### draw, draw_env, anim, particle, scene, screenlist (#1561)
+
+Gone, as what they stood for:
+
+- **Duplicated tails.** `Scene::PlaySound` plays its sound in each arm
+  (`if (s != -1) SfxPlay(s, 0x7F);` twice) and `ModelTable::SetZScales`
+  divides in each arm (`0x8000000 / (k * 3)`, `0x8000000 / (k * 4)`): GCC's
+  cross-jumping makes one tail of the two, and the references counted in
+  both arms give the original's registers. SetZScales' two nested
+  do-whiles, its `k = p; k *= b;` and its `$a0` pin are gone with them.
+- **Not needed:** the first in `Scene::DrawButtons` (around `q[5]`), and
+  `GteSetViewMatrix`'s `GTE_SET_ROT_V_DO` (plain `GTE_SET_ROT_V`).
+
+The draw, scene and particle files' others stay. Each was taken out alone
+and its function compared; then tried: the statements and declarations
+reordered, extra or fewer temporaries, the code as an inline function
+(with or without a return value), the arms' code duplicated, and the
+permuter (25 min each on the C functions, its block-, empty-statement- and
+padding-inserting mutations off):
+
+| function | the do-while around | objdump lines off without it | also tried |
+|---|---|---:|---|
+| Anim::DrawKind0 (3) | `cnt++` twice, `z1`'s load | 130, 12 (the first two) | among KEEP_LIVEs, which stay |
+| ModelDrawG4 | `ADD_PRIM(e, p)` | 26 | ADD_PRIM as a do-while macro everywhere (17 files off), permuter |
+| ModelDrawSprite | `GTE_SET_ROT_V` (`GTE_SET_ROT_V_DO`) | 22 | the camera in a local or `c`, the rotation's address in a variable |
+| ModelEnvMapUVs | `e->MulGte(rp)` | 20 ($s0/$s1) | draw.cpp's CompView inline, the pointers' order, `&r`, permuter |
+| ModelApplyColour | the blue and the result | 12 | the colour in the loop (loop.c hoisting it), one expression, `for`, permuter |
+| Particles::Draw (2) | `last`'s store; `fg`/`fr` | 479, 10 | (pins around them stay) |
+| Particles::DrawStreaks, DrawLines, SkidMarks::DrawSeen | `lens = cam->m_lens` | 24 each ($v0/$v1) | the lens first, its fields in locals, an inline (getter or ZSF setter), the split GTE macros in do-whiles |
+| Particles::DrawStreaks, DrawLines | the first point's shifts | 42 each | the shifts in the initializers (each or all), interleaved |
+| Scene::DrawButtons | the mode packet's `p += 2` | 38 | `gPacketNext = p + 2` (three forms), one pointer for both packets, the add through the global, an inline |
+| SceneKeyClear | (empty) before the store | 4 (lui first) | no temporary, `i--`, a pointer to the table or the entry, u32, permuter |
+
+`ScreenList::Place`'s count read through a volatile cast stays too: plain,
+the update loops' count joins the search loops' (96 instructions off); as
+`i < m_n` (a for or a while loop) 4 ($a1 for $v1); the search loops as
+while or for loops with a break, 112.
+
 ### Macros that stay (no asm)
 
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
