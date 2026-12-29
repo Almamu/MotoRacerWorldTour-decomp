@@ -45,13 +45,15 @@ extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
-extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
+extern VtEntry gCobjetEnvMapVtable[];
 // The class table's CobjetVFonts and CobjetEnvMap (CModuleMenu::Start makes one
 // of each): their vtables, a destructor each. CobjetVFonts' are this file's
 // copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
-// "A chunk's copy of a function")
+// "A chunk's copy of a function"). Until both are GCC's (CobjetVFonts is still
+// under cobjettext.h's #pragma interface), their tables are defined after
+// CModuleMenu's vtable, at modulemr3.cpp's start
 extern VtEntry gCobjetVFontsVtableCopy[];
-void CobjetEnvMapDelete(Cobjet *o, int f) __asm__("_._12CobjetEnvMap");
+void CobjetEnvMapDelete(Cobjet *o, int f);
 void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
@@ -98,7 +100,6 @@ extern s8 D_800C9D3D;
 }
 
 CModuleMenu::CModuleMenu() {
-  m_vtable = gCModuleMenuVtable;
   m_life = -1;
   m_display = -1;
   m_kind = 0x11;
@@ -114,7 +115,7 @@ CModuleMenu::CModuleMenu() {
   SetName("CModuleMenu");
 }
 
-CModuleMenu::~CModuleMenu() { m_vtable = gCModuleMenuVtable; }
+CModuleMenu::~CModuleMenu() {}
 
 void CModuleMenu::Load(int f) {
   if (f & 1) {
@@ -351,7 +352,7 @@ int CModuleMenu::Start(int *a) {
   Cobjet *c0, *c1, *c2, *c3, *c4, *c5;
 
   gDisplay = gDisplayTable.GetDisplay(*a);
-  CModuleKeep::Start((int)a);
+  CModuleKeep::Start(a);
   CheckRaceReturn();
   dbg = gSettingsRestartMenu != 0;
   if (m_fresh) {
@@ -578,7 +579,7 @@ done:
 
 int CModuleMenu::DisplayOn() {
   Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = VirtualAttach(1);
+  int r = Attach(1);
 
   if (r) {
     ((Screen *)p->SelectScreen(m_scene->m_screen))->m_camera =
@@ -588,7 +589,7 @@ int CModuleMenu::DisplayOn() {
 }
 
 int CModuleMenu::DisplayOff() {
-  int v = VirtualDetach();
+  int v = Detach();
   int r = 0;
 
   if (v) {
@@ -786,7 +787,7 @@ void CModuleMenu::Quit() {
   }
 }
 
-int CModuleMenu::Attach() {
+int CModuleMenu::Attach(int f) {
   int r = 0;
   Display *p = gDisplayTable.GetDisplay(m_display);
 
@@ -815,12 +816,12 @@ int CModuleMenu::Attach() {
     }
   }
   if (!r) {
-    VirtualDetach();
+    Detach();
   }
   return r;
 }
 
-void CModuleMenu::Detach() {
+int CModuleMenu::Detach() {
   Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p->m_kind == 6) {
@@ -829,7 +830,7 @@ void CModuleMenu::Detach() {
     p->m_clearBg = 0;
     p->ApplySettings();
   }
-  CModuleKeep::Detach();
+  return CModuleKeep::Detach();
 }
 
 void CobjetEnvMapDelete(Cobjet *o, int f) { CobjetDelete(o, f); }
@@ -865,39 +866,5 @@ char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";
 
-// The entries: the methods' addresses; the destructor by its symbol, as C++
-// can't take a destructor's address
-void CModuleMenuDeleteVt() asm("_._11CModuleMenu");
-VtEntry gCModuleMenuVtable[25] = {
-    VT_NONE,
-    VT_FUNC(CModuleMenuDeleteVt),
-    VT_FUNC(&CModuleKeep::Create),
-    VT_FUNC(&CModuleMenu::Start),
-    VT_FUNC(&CModuleMenu::Draw),
-    VT_FUNC(&CModuleMenu::Frame),
-    VT_FUNC(&CModuleKeep::Stop),
-    VT_FUNC(&CModuleMenu::Destroy),
-    VT_FUNC(&CModule::Entry8),
-    VT_FUNC(&CModule::Entry9),
-    VT_FUNC(&CModule::Entry10),
-    VT_FUNC(&CModule::Entry11),
-    VT_FUNC(&CModule::Entry12),
-    VT_FUNC(&CModule::Entry13),
-    VT_FUNC(&CModule::Entry14),
-    VT_FUNC(&CModule::Entry15),
-    VT_FUNC(&CModule::Entry16),
-    VT_FUNC(&CModule::Entry17),
-    VT_FUNC(&CModuleMenu::DisplayOn),
-    VT_FUNC(&CModuleMenu::DisplayOff),
-    VT_FUNC(&CModuleMenu::Attach),
-    VT_FUNC(&CModuleMenu::Detach),
-    VT_FUNC(&CModule::SetActive),
-    VT_FUNC(&CModule::SetVisible),
-    VT_FUNC(&CModule::TakeInput),
-};
-extern "C" {
-VtEntry gCobjetEnvMapVtable[2] = {VT_NONE, VT_FUNC(CobjetEnvMapDelete)};
-VtEntry gCobjetVFontsVtableCopy[2] = {VT_NONE, VT_FUNC(CobjetVFontsDeleteCopy)};
-}
-int gMenuPadHandlers_def[77] __asm__("gMenuPadHandlers") = {0};
-__asm__(".globl D_800C5E09\n.set D_800C5E09, gMenuPadHandlers + 0x131");
+/* GCC writes CModuleMenu's vtable here, at the end of the file's data; the two
+   small vtables after it are still hand tables (modulemr3.cpp). */

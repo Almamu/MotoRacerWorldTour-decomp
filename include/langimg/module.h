@@ -11,28 +11,25 @@
 // the game's: each constructor names its object after its class (CModule's
 // default name is "CModule"), and the class table lists them.
 //
-// Their functions are methods, their constructors and destructors real
-// (#1471), but not their virtual functions: the vtable is a member (m_vtable,
-// at 0x68 after CModule's fields, where GCC 2 puts it), each constructor and
-// destructor stores it, and the vtables are VtEntry tables of the methods'
-// addresses (docs/decomp.md, "Virtual functions").
+// Their virtual functions are GCC's: the vtable pointer at 0x68, after
+// CModule's data, and each class's vtable written in the file that defines
+// its first virtual function that isn't inline (docs/decomp.md, "Vtables").
 //
 // A module is on display m_display (gDisplayTable's index, display.h), or
-// none (-1). Each frame (chunk_26) a module that's m_active gets its
-// virtual call 5, and one that's m_visible on the display its call 4 (it
-// draws); the display then shows the frame.
+// none (-1). Each frame (chunk_26) a module that's m_active gets its Frame,
+// and one that's m_visible on the display its Draw; the display then shows
+// the frame.
 //
 // chunk_26 makes them by kind, all three on CModuleKeep: 0x10 CModuleMr3
 // (0xD0C bytes, the race's: mr3.h), 0x11 CModuleMenu (0xD4) and 0x12
-// CModuleGameMenu (0x174). Their vtables have 24 entries (CModuleGameMenu's
-// and CModuleMr3's add more), named <Class><What> (CModuleMenu::Frame): 1 the
-// destructor; 2 Create and 3 Start, given the message's argument (a module
-// that returns 0 is deleted); 4 Draw and 5 Frame; 6 Stop and 7 Destroy,
-// before it's deleted; 18 DisplayOn and 19 DisplayOff, when it's put on a
-// display and taken off (CModule::SetDisplay, CModule::ClearDisplay); 20 Attach
-// and 21 Detach, its display's layout set and undone (18 calls 20, and
-// CModuleMenu::Attach hooks the scene to the display); 22 and 23 SetActive and
-// SetVisible; 24 CModule::TakeInput; CModuleGameMenu's 25 its scene set up.
+// CModuleGameMenu (0x174): Create and Start, given the message's argument (a
+// module whose Create returns 0 is deleted); Draw and Frame; Stop and Destroy
+// before it's deleted; DisplayOn and DisplayOff when it's put on a display
+// and taken off (CModule::SetDisplay, CModule::ClearDisplay); Attach and
+// Detach, its display's layout set and undone (DisplayOn calls Attach, and
+// CModuleMenu::Attach hooks the scene to the display); SetActive, SetVisible
+// and TakeInput. CModuleGameMenu adds InitScene, CModuleMr3 SetupRace and
+// FreeBikes.
 
 struct ScenePage;
 struct Race;
@@ -42,8 +39,8 @@ struct CModuleMr3;
 // The flags at 0x00, as signed 1-bit fields (chunk_26 tests them with sll,
 // bgez)
 struct CModuleFlags {
-  int m_active : 1;  // bit 0: called each frame (virtual call 5)
-  int m_visible : 1; // bit 1: drawn (virtual call 4)
+  int m_active : 1;  // bit 0: its Frame called each frame
+  int m_visible : 1; // bit 1: drawn (its Draw)
   int m_input : 1; // m_padEvents read from m_padHandlers (InputPoll) while set
   // The input passed on (chunk_26): CModule::TakeInput asks for it
   // (m_inputAsked, m_inputOn) and numbers the module; the latest asker (the
@@ -56,10 +53,10 @@ struct CModuleFlags {
   int m_b7 : 1; // set when made and started, cleared after its call 5
 };
 
-// The base (0x6C bytes)
+// The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
   CModule();
-  ~CModule();
+  virtual ~CModule();
   union {
     int m_00; // the raw word behind the named views (bit 7 set as it starts)
     u8 m_00b; // its low byte (bit 7 is m_b7)
@@ -76,82 +73,52 @@ struct CModule {
   int m_id; // 0x5C: numbered by CModule::TakeInput (from gModuleNextId)
   void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
   int m_padEvents;     // the events InputPoll returned this frame
-  VtEntry *m_vtable;   // 0x68
+
+  // Made and started, given the message's argument (ModuleMsg's m_arg: the
+  // display first, then what the kind takes, Mr3RaceArgs for the race): a
+  // module whose Create returns 0 is deleted
+  virtual int Create(int *args);
+  virtual int Start(int *args);
+  virtual int Draw();  // each frame while m_visible
+  virtual int Frame(); // each frame while m_active: m_frames counted
+  virtual void Stop(); // before it's deleted
+  virtual void Destroy();
+  // Never called in the game, named from their bodies only (docs/decomp.md,
+  // "What stays"): the first five return 1 in every class, IsGameMenu 0 but in
+  // the game menu, Busy 0 in every class; the last three do nothing
+  // (CModuleMr3's Ignore too)
+  virtual int Ready();
+  virtual int Allowed();
+  virtual int Accepted();
+  virtual int Valid();
+  virtual int Enabled();
+  virtual int IsGameMenu();
+  virtual int Busy();
+  virtual void Ignore();
+  virtual void Skip();
+  virtual void Pass();
+  // Put on its display and taken off (CModule::SetDisplay,
+  // CModule::ClearDisplay); its display's layout set (DisplayOn's f: 1) and
+  // undone
+  virtual int DisplayOn();
+  virtual int DisplayOff();
+  virtual int Attach(int f);
+  virtual int Detach();
+  virtual void SetActive(int on);
+  virtual void SetVisible(int on);
+  virtual void TakeInput(int on);
 
   void SetName(const char *name);
-  int Create();
-  int Start(int a);
-  void Destroy();
   int SetDisplay(int s);
   int ClearDisplay();
-  int DisplayOff();
-  // Its other virtual functions, by entry: each returns 1 or 0 or does nothing.
-  // CModule::Entry8 to 17 are entries the game's modules don't override (but
-  // the game menu's 13, which returns 1) and whose use isn't known.
-  int Draw();    // 4: 1
-  int Frame();   // 5: m_frames counted
-  void Stop();   // 6
-  int Entry8();  // 1
-  int Entry9();  // 1
-  int Entry10(); // 1
-  int Entry11(); // 1
-  int Entry12(); // 1
-  int Entry13(); // 0
-  int Entry14(); // 0
-  void Entry15();
-  void Entry16();
-  void Entry17();
-  int DisplayOn(); // 18: 1
-  int Attach();    // 20: 1
-  int Detach();    // 21: 1
-  void SetActive(int on);
-  void TakeInput(int on);
-  void SetVisible(int on);
-
-  // The virtual calls, through m_vtable (its entries, above)
-  int Virtual(int i) {
-    return m_vtable[i].m_func((char *)this + m_vtable[i].m_delta);
-  }
-  int Virtual(int i, int a) {
-    return ((int (*)(void *, int))m_vtable[i].m_func)(
-        (char *)this + m_vtable[i].m_delta, a);
-  }
-  // The same, for an entry whose result isn't used (declared void: its function
-  // pointer and the vtable take other registers, CModuleGameMenu::Frame)
-  void VirtualVoid(int i) {
-    ((void (*)(void *))m_vtable[i].m_func)((char *)this + m_vtable[i].m_delta);
-  }
-  void VirtualVoid(int i, int a) {
-    ((void (*)(void *, int))m_vtable[i].m_func)(
-        (char *)this + m_vtable[i].m_delta, a);
-  }
-  // By entry (after the calls above: GCC 2 inlines a call to an inline only
-  // after that one's body)
-  void VirtualDelete() { VirtualVoid(1, 3); } // the destructor, freeing it
-  int VirtualCreate(int a) { return Virtual(2, a); }
-  int VirtualStart(int a) { return Virtual(3, a); }
-  int VirtualDraw() { return Virtual(4); }
-  int VirtualFrame() { return Virtual(5); }
-  void VirtualStop() { VirtualVoid(6); }
-  void VirtualDestroy() { VirtualVoid(7); }
-  int VirtualDisplayOn() { return Virtual(18); }
-  int VirtualDisplayOff() { return Virtual(19); }
-  int VirtualAttach(int a) { return Virtual(20, a); }
-  int VirtualDetach() { return Virtual(21); }
-  void VirtualSetActive(int on) { VirtualVoid(22, on); }
-  void VirtualSetVisible(int on) { VirtualVoid(23, on); }
-  void VirtualTakeInput(int on) { VirtualVoid(24, on); }
 };
 
-// chunk_24's class on CModule (its vtable gCModuleKeepVtable; no name is
-// known): it keeps its own copies of five globals (the models' among them)
-// and puts them back when it runs
+// chunk_24's class on CModule (no name is known): it keeps its own copies of
+// five globals (the models' among them) and puts them back when it runs. It
+// declares no destructor: GCC's own (which doesn't store the vtable pointer)
+// ends its file (modulekeep.cpp), after the vtable's other functions
 struct CModuleKeep : CModule {
-  // Its destructor is empty and inline: the subclasses' call CModule's
-  // directly; its own out-of-line copy, for its vtable, is gamemenu.cpp's
-  // plain CModuleKeepDelete
   CModuleKeep();
-  ~CModuleKeep() {}
   struct SeqSet *m_seqs;      // its sequences (seq.h; chunks 32, 34, 36c)
   struct CanimTable *m_anims; // gCobjetAnims's (canim.h)
   int m_objects;              // gFarScaledObjects's: its objects (a CobjetList)
@@ -159,15 +126,14 @@ struct CModuleKeep : CModule {
   int m_7C;                    // D_800CBE90's
   int m_80;                    // D_800CBE94's
 
-  // Its vtable's entries 2 to 7 and 21 (chunk_24): each but 2 and 3 first puts
-  // its five globals back (the models' among them)
-  void Create();    // 2: they're cleared, then CModule::Create
-  int Start(int a); // 3: they're cleared, then CModule::Start
-  int Draw();       // 4
-  int Frame();      // 5: m_frames counted
-  void Stop();      // 6
-  void Destroy();   // 7: then CModule::Destroy
-  int Detach();     // 21: 1
+  // Each but Create and Start first puts its five globals back
+  int Create(int *args); // they're cleared, then CModule::Create
+  int Start(int *args);  // they're cleared, then CModule::Start
+  int Draw();
+  int Frame(); // m_frames counted
+  void Stop();
+  void Destroy(); // then CModule::Destroy
+  int Detach();
   // The layout of its display set (display.h's DisplayBase::SetLayout)
   int SetLayoutV(int force, int mode, va_list ap);
   int SetLayout(int force, int mode, ...);
@@ -292,16 +258,20 @@ struct CModuleGameMenu : CModuleKeep {
   MenuEntry *SetMr3Text(struct ScenePage *h, MenuEntry *e, int x);
   void Destroy();
   MenuEntry *SetListText(struct ScenePage *h, const char *name, unsigned int k);
-  int InitScene(int *a);
-  int VirtualInitScene(int a) { return Virtual(25, a); } // entry 25
-  int Start(int a);
+  // Its own virtual function (after CModule's): the scene set up for its
+  // display (Start calls it)
+  virtual int InitScene(int *args);
+  int Start(int *args);
   void SetupScene();
   void LoadFonts();
   MenuEntry *SetText(struct ScenePage *d, MenuEntry *e, const char *fmt, ...);
   MenuEntry *EntryFormatV(struct ScenePage *d, MenuEntry *e, const char *fmt,
                           char *ap);
   void FreeScene();
-  int Create();
+  int Create(int *args);
+  int IsGameMenu();  // 1
+  int Attach(int f); // 1
+  int Detach();      // 1
   int Draw();
   int Frame();
   void ShowResults(struct Race *r);
@@ -340,29 +310,25 @@ struct CModuleMenu : CModuleKeep {
   // start, 2 back from a race) and set up; m_fresh set: 0 when the menus come
   // back from a race (the mode's results to show), 1 when they start afresh
   // (the memory card set up); back from a race (m_fresh clear): the settings
-  // given to the scene, its page for what was raced opened. Then its vtable's
-  // entries 3 (Start), 18-19 (DisplayOn/Off), 7 (Destroy), 4 (Draw), 5 (Frame),
-  // 20-21 (Attach, Detach) and its quit
+  // given to the scene, its page for what was raced opened. Then its virtual
+  // functions (Start, DisplayOn/Off, Destroy, Draw, Frame, Attach, Detach) and
+  // its quit
   void Load(int f);
   void SetupScene();
   void CheckRaceReturn();
   void ShowRaceResult();
-  int Start(int *a);
+  int Start(int *args);
   int DisplayOn();
   int DisplayOff();
   void Destroy();
   int Draw();
   int Frame();
   void Quit();
-  int Attach();
-  void Detach();
+  int Attach(int f);
+  int Detach();
 };
 
 extern "C" {
-extern VtEntry gCModuleVtable[] __asm__("_vt.7CModule");
-extern VtEntry gCModuleKeepVtable[];
-// The same, declared small so its address is one la (chunk_24)
-extern int gCModuleKeepVtableS __asm__("gCModuleKeepVtable");
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
 // known (chunk_68b defines them)
 extern int D_800CBE90, D_800CBE94;
@@ -376,8 +342,7 @@ extern struct ModuleNode *gModuleList; // every named object
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by
 // name and given texts (CModuleGameMenu::SetTextNamed to
-// CModuleGameMenu::HideEntry), its vtable's entries (CModuleGameMenu<What>,
-// module.h's numbering), and the results pages filled from the race (GameMenu*)
+// CModuleGameMenu::HideEntry), and the results pages filled from the race
 struct ScenePage;
 struct Race;
 // What an entry plays
@@ -415,15 +380,7 @@ struct SceneEvent {
 };
 
 void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b);
-int CModuleGameMenuAttach(void);
-int CModuleGameMenuDetach(void);
 int GameMenuCompareTotals(const void *a, const void *b);
-int CModuleGameMenuEntry13(void);
-
-// The modules' vtables, under their mangled names
-extern VtEntry gCModuleGameMenuVtable[] __asm__("_vt.15CModuleGameMenu");
-extern VtEntry gCModuleMenuVtable[] __asm__("_vt.11CModuleMenu");
-extern VtEntry gCModuleMr3Vtable[] __asm__("_vt.10CModuleMr3");
 
 // gModuleRunner (below) declared small (an int): its address is one la, which
 // maspsx expands to lui/addiu after the scheduler (the struct's fills a delay
@@ -530,12 +487,12 @@ struct ModuleRunner {
   void Tick(int start);
   int RunMessages();
   int Frame();
-  int Add(CModule *x, int sub, int life, int a);
+  int Add(CModule *x, int sub, int life, int *args);
   CModule *Find(int kind, int sub);
   ModuleNode *Last();
   int Remove(CModule *x);
   int RemoveKind(int kind);
-  int Start(CModule *x, int life, int a);
+  int Start(CModule *x, int life, int *args);
   void SetSlots(ModuleSlotsOwner *owner, ...);
   void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
   // Its messages' and slots' constructors, then no time or list; the kind

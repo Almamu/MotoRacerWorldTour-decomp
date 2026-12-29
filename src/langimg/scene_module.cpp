@@ -107,9 +107,8 @@ void Scene::PlaySound(int i, int j) {
   } while (0);
 }
 
-/* The constructor (its vtable gCModuleVtable). */
+/* The constructor (GCC stores the vtable pointer first). */
 CModule::CModule() {
-  m_vtable = gCModuleVtable;
   m_frames = m_kind = *(int *)this = 0;
   m_life = -1;
   m_display = -1;
@@ -120,32 +119,32 @@ CModule::CModule() {
 }
 
 // GCC writes the delete flag's test
-CModule::~CModule() { m_vtable = gCModuleVtable; }
+CModule::~CModule() {}
 
-int CModule::Create() {
+int CModule::Create(int *args) {
   m_start = gModuleTime;
   m_f.m_b7 = 1;
   return 1;
 }
 
-int CModule::Start(int a) { return 1; }
+int CModule::Start(int *args) { return 1; }
 
 void CModule::Destroy() {}
 
-/* Starts state s, if idle and it exists: the virtual call 18. */
+/* Put on display s, if on none and it exists: DisplayOn. */
 int CModule::SetDisplay(int s) {
   int r = 0;
 
   if (m_display == -1 && s >= 0 && s < 1 && gDisplayTable.m_items[s]) {
     m_display = s;
-    r = VirtualDisplayOn();
+    r = DisplayOn();
   }
   return r;
 }
 
-/* Stops the state: the virtual call 19. */
+/* Taken off its display: DisplayOff. */
 int CModule::ClearDisplay() {
-  VirtualDisplayOff();
+  DisplayOff();
   m_display = -1;
   return 1;
 }
@@ -176,29 +175,29 @@ void CModule::SetVisible(int on) { m_f.m_visible = on; }
 
 int CModule::Detach() { return 1; }
 
-int CModule::Attach() { return 1; }
+int CModule::Attach(int f) { return 1; }
 
 int CModule::DisplayOn() { return 1; }
 
-void CModule::Entry17() {}
+void CModule::Pass() {}
 
-void CModule::Entry16() {}
+void CModule::Skip() {}
 
-void CModule::Entry15() {}
+void CModule::Ignore() {}
 
-int CModule::Entry14() { return 0; }
+int CModule::Busy() { return 0; }
 
-int CModule::Entry13() { return 0; }
+int CModule::IsGameMenu() { return 0; }
 
-int CModule::Entry12() { return 1; }
+int CModule::Enabled() { return 1; }
 
-int CModule::Entry11() { return 1; }
+int CModule::Valid() { return 1; }
 
-int CModule::Entry10() { return 1; }
+int CModule::Accepted() { return 1; }
 
-int CModule::Entry9() { return 1; }
+int CModule::Allowed() { return 1; }
 
-int CModule::Entry8() { return 1; }
+int CModule::Ready() { return 1; }
 
 void CModule::Stop() {}
 
@@ -209,41 +208,6 @@ int CModule::Frame() {
 
 int CModule::Draw() { return 1; }
 
-/* CModule's vtable, at the end of its file's data: the original file ends
-   here (GCC 2 writes a file's vtables after its other data). From
-   GameMenuOptionKey on, the game menu's functions are another file's: chunk_24.
- */
-
-// The entries: the methods' addresses (GCC converts a constant
-// pointer-to-member to the function's address); the destructor by its symbol,
-// as C++ can't take a destructor's address
-void CModuleDeleteVt() asm("_._7CModule");
-// clang-format off
-VtEntry gCModuleVtable[25] = {
-    VT_NONE,
-    VT_FUNC(CModuleDeleteVt),
-    VT_FUNC(&CModule::Create),
-    VT_FUNC(&CModule::Start),
-    VT_FUNC(&CModule::Draw),
-    VT_FUNC(&CModule::Frame),
-    VT_FUNC(&CModule::Stop),
-    VT_FUNC(&CModule::Destroy),
-    VT_FUNC(&CModule::Entry8),
-    VT_FUNC(&CModule::Entry9),
-    VT_FUNC(&CModule::Entry10),
-    VT_FUNC(&CModule::Entry11),
-    VT_FUNC(&CModule::Entry12),
-    VT_FUNC(&CModule::Entry13),
-    VT_FUNC(&CModule::Entry14),
-    VT_FUNC(&CModule::Entry15),
-    VT_FUNC(&CModule::Entry16),
-    VT_FUNC(&CModule::Entry17),
-    VT_FUNC(&CModule::DisplayOn),
-    VT_FUNC(&CModule::DisplayOff),
-    VT_FUNC(&CModule::Attach),
-    VT_FUNC(&CModule::Detach),
-    VT_FUNC(&CModule::SetActive),
-    VT_FUNC(&CModule::SetVisible),
-    VT_FUNC(&CModule::TakeInput),
-};
-// clang-format on
+/* GCC writes CModule's vtable at the end of the file's data: the original
+   file ends here. From GameMenuOptionKey on, the game menu's functions are
+   another file's: chunk_24. */

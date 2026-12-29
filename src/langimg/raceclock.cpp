@@ -174,9 +174,7 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
       }
     } while (p-- != first);
     if (n >= 2 && b->m_place < 3) {
-      // ShowFinish called with the entry's index too: the call sets $a2
-      ((int (*)(CModuleMr3 *, RaceEntry *, int))&CModuleMr3::ShowFinish)(this,
-                                                                         b, k);
+      ShowFinish(b, k);
     }
   }
 }
@@ -222,9 +220,8 @@ void CModuleMr3::RaceOver() {
         }
       }
       if (ok) {
-        ((int (*)(CModuleMr3 *, RaceEntry *, int))&CModuleMr3::ShowFinish)(
-            this, RaceGetEntry(m_race, m_race->m_humanEntries[0]),
-            m_race->m_humanEntries[0]);
+        ShowFinish(RaceGetEntry(m_race, m_race->m_humanEntries[0]),
+                   m_race->m_humanEntries[0]);
       }
       k = -1;
       if (m_race->m_humanEntries[0] != -1) {
@@ -473,8 +470,7 @@ void CModuleMr3::RaceOver() {
         }
       }
       m_gameMenu->ShowResults(m_race);
-      ((void (*)(void *, int))m_vtable[24].m_func)(
-          (u8 *)this + m_vtable[24].m_delta, 0);
+      TakeInput(0);
     }
   } else {
     m_race->m_kind = 7;

@@ -177,14 +177,14 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k != -1) {
-              x->VirtualStop();
+              x->Stop();
               m->m_what = 7;
               m->m_module = 0;
             }
           }
           if (m->m_module) {
             m->m_module->ClearDisplay();
-            m->m_module->VirtualStop();
+            m->m_module->Stop();
             Remove(m->m_module);
           }
           break;
@@ -217,7 +217,7 @@ int ModuleRunner::RunMessages() {
               }
             }
             if (k >= 0) {
-              if (x->VirtualCreate((int)m->m_arg)) {
+              if (x->Create(m->m_arg)) {
                 m_slots.m_modules[k] = (int)x;
                 x = 0;
                 m_slots.m_args[k] = (int)m->m_arg;
@@ -229,15 +229,15 @@ int ModuleRunner::RunMessages() {
                 if (!x) {
                   break;
                 }
-                x->VirtualDelete();
+                delete x;
                 x = 0;
               }
             }
           }
           if (x) {
-            if (x->VirtualCreate((int)m->m_arg)) {
+            if (x->Create(m->m_arg)) {
               if (((ModuleRunner *)&gModuleRunnerS)
-                      ->Add(x, m->m_subKind, -1, (int)m->m_arg)) {
+                      ->Add(x, m->m_subKind, -1, m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
                   x->m_00 = m->m_moduleFlags | 0x80;
                 } else {
@@ -245,11 +245,11 @@ int ModuleRunner::RunMessages() {
                   x = 0;
                 }
               } else {
-                x->VirtualDelete();
+                delete x;
                 x = 0;
               }
             } else {
-              x->VirtualDestroy();
+              x->Destroy();
             }
           }
           break;
@@ -294,7 +294,7 @@ int ModuleRunner::RunMessages() {
 
                     if (ok && ((ModuleRunner *)&gModuleRunnerS)
                                   ->Add(x, m_slots.m_passes[i], -1,
-                                        m_slots.m_args[i])) {
+                                        (int *)m_slots.m_args[i])) {
                       made++;
                       if (x->SetDisplay(*(int *)m_slots.m_args[i])) {
                         x->m_00 = m_slots.m_flags[i] | 0x80;
@@ -302,7 +302,7 @@ int ModuleRunner::RunMessages() {
                         Remove(x);
                       }
                     } else if (x) {
-                      x->VirtualDelete();
+                      delete x;
                     }
                   }
                 }
@@ -329,7 +329,7 @@ int ModuleRunner::RunMessages() {
             if (l->VirtualStop()) {
               for (i = 0; i < m_slots.m_count; i++) {
                 ((CModule *)m_slots.m_modules[i])->ClearDisplay();
-                ((CModule *)m_slots.m_modules[i])->VirtualStop();
+                ((CModule *)m_slots.m_modules[i])->Stop();
                 Remove((CModule *)m_slots.m_modules[i]);
               }
               gone = 0;
@@ -473,7 +473,7 @@ int ModuleRunner::Frame() {
         gModuleAdding = x;
         b = x->m_f.m_active; // read into a local: andi, negu, beqz
         if (b) {
-          x->VirtualFrame();
+          x->Frame();
           x->m_f.m_b7 = 0;
         }
         gModuleAdding = 0;
@@ -499,7 +499,7 @@ int ModuleRunner::Frame() {
           x = k->m_obj;
           gModuleAdding = x;
           if (x->m_display == i && !v->m_04 && x->m_f.m_visible < 0) {
-            r = x->VirtualDraw();
+            r = x->Draw();
           }
         }
         v->EndFrame();
@@ -518,11 +518,11 @@ int ModuleRunner::Frame() {
 
 /* An object added to the list, before the first of its sub-kind or
  * higher. */
-int ModuleRunner::Add(CModule *x, int sub, int s, int a) {
+int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
   int r;
 
   gModuleAdding = x;
-  r = Start(x, s, a);
+  r = Start(x, s, args);
   if (r) {
     int found = 0;
     int head;
@@ -658,12 +658,12 @@ int ModuleRunner::Remove(CModule *x) {
       }
     }
     n->m_obj = 0;
-    x->VirtualDestroy();
+    x->Destroy();
     if (n) {
       __builtin_delete(n);
     }
     if (x) {
-      x->VirtualDelete();
+      delete x;
     }
   }
   return 1;
@@ -678,7 +678,7 @@ int ModuleRunner::RemoveKind(int kind) {
 
     if (kind == 0x13 || n->m_obj->m_kind == kind) {
       n->m_obj->ClearDisplay();
-      n->m_obj->VirtualStop();
+      n->m_obj->Stop();
       Remove(n->m_obj);
     }
     n = next;
@@ -687,13 +687,13 @@ int ModuleRunner::RemoveKind(int kind) {
   return 1;
 }
 
-int ModuleRunner::Start(CModule *x, int s, int a) {
+int ModuleRunner::Start(CModule *x, int s, int *args) {
   int r = 0;
 
   if (x) {
-    r = x->VirtualStart(a);
+    r = x->Start(args);
     if (!r) {
-      x->VirtualStop();
+      x->Stop();
       x = 0;
     }
     if (s != -1) {
