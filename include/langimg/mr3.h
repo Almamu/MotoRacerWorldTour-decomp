@@ -40,7 +40,7 @@ struct Mr3Part {
   u8 m_00[4];
   int m_showTime; // how long it's shown
   u8 m_08[4];
-  VtEntry *m_0C; // its vtable (gHudSpriteVtable)
+  VtEntry *m_0C; // its vtable (HudSprite's)
   int m_x;       // its place
   int m_y;
   u8 m_18[0x20];

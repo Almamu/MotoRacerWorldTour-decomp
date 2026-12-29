@@ -13,7 +13,6 @@
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "langimg/vtable.h"
 #include "match.h"
 #include "mulshift.h"
 
@@ -24,10 +23,7 @@
  * data is the items' vtables, its .sbss gHud to gHudUsers.
  * (docs/matching/issue-45-langimg-chunk44.md) */
 
-HudItem::HudItem() {
-  m_vt = gHudItemVtable;
-  Reset();
-}
+HudItem::HudItem() { Reset(); }
 
 void HudItem::Reset() {
   m_kind = 1;
@@ -138,22 +134,18 @@ void HudItem::Update(int now) {
   }
 }
 
-// A virtual function: its argument passed on to the vtable's entry 7 untouched
-int HudItem::Draw(int a) {
+int HudItem::Draw(Screen *s) {
   if (m_mask & gModuleAdding->m_frames) {
     m_colour &= 0xFFFFFF;
-    ((void (*)(void *, int))m_vt[7].m_func)((char *)this + m_vt[7].m_delta, a);
+    Place(s);
     return 1;
   }
   return 0;
 }
 
-void HudItem::Release() { VirtualReset(); }
+void HudItem::Release() { Reset(); }
 
-HudText::HudText() {
-  m_vt = gHudTextVtable;
-  Reset();
-}
+HudText::HudText() { Reset(); }
 
 void HudText::Reset() {
   HudItem::Reset();
@@ -165,7 +157,7 @@ void HudText::Reset() {
 
 /* A text drawn: its colour and its mode set when they changed, then its text
  * with the font picked by the value at 0x4A; 0 without a font. */
-int HudText::DrawAt(int a, short *h) {
+int HudText::DrawAt(Screen *a, short *h) {
   int r = 0;
   int font = (int)gVrmTable[m_font];
 
@@ -188,7 +180,7 @@ int HudText::DrawAt(int a, short *h) {
   return r;
 }
 
-void HudText::Draw(int a) { VirtualDrawAt(a, 0); }
+int HudText::Draw(Screen *s) { return DrawAt(s, 0); }
 
 void HudText::Release() {
   ((HudTextPool *)&gHudTextsSmall)->Remove(m_slot);
@@ -236,7 +228,7 @@ int HudTextPool::Add(char *t, int len) {
   int r = -1;
 
   if (t && m_buf) {
-    r = HudTextFirstUnused(m_items, m_count);
+    r = HudText::FirstUnused(m_items, m_count);
     if (len == -1) {
       len = strlen(t);
     }
@@ -277,10 +269,7 @@ void HudTextPool::Remove(int k) {
   }
 }
 
-HudSprite::HudSprite() {
-  m_vt = gHudSpriteVtable;
-  Reset();
-}
+HudSprite::HudSprite() { Reset(); }
 
 void HudSprite::Reset() {
   HudItem::Reset();
@@ -288,7 +277,7 @@ void HudSprite::Reset() {
   m_image = -1;
 }
 
-int HudSprite::Draw(int a) {
+int HudSprite::Draw(Screen *a) {
   int r = 0;
 
   if (HudItem::Draw(a)) {
@@ -297,7 +286,7 @@ int HudSprite::Draw(int a) {
     gSpriteColour = m_colour;
     r = ((VrmTexture *)gVrmTable[m_image])->Draw(m_align, m_sx, m_sy);
     if (!r) {
-      VirtualRelease();
+      Release();
     }
   }
   return r;
@@ -332,7 +321,7 @@ int HudList::Add(int a, HudItem *s, short b) {
     s->m_added = gTimerRunTime;
     s->m_screen = a;
     s->m_id = b;
-    s->VirtualAdded();
+    s->Added();
     m_free = HudList::FirstFree();
   }
   return r;
@@ -373,7 +362,7 @@ void HudList::Remove(int i) {
     HudItem *s = m_items[i];
 
     if (s) {
-      s->VirtualRelease();
+      s->Release();
     }
     m_items[i] = 0;
     m_free = i;
@@ -467,8 +456,7 @@ void HudList::Update(int force) {
         if (force || (t != 0 && (t == -1 || o->m_added + t < now))) {
           HudList::Remove(i);
         } else {
-          ((void (*)(void *, int))o->m_vt[2].m_func)(
-              (char *)o + o->m_vt[2].m_delta, now);
+          o->Update(now);
         }
       }
       p--;
@@ -490,9 +478,8 @@ void HudList::Draw(int id) {
     do {
       HudItem *o = *p;
 
-      if (o && o->m_vt[6].m_func((char *)o + o->m_vt[6].m_delta) &&
-          (s8)o->m_screen == id) {
-        void *v;
+      if (o && o->IsUsed() && (s8)o->m_screen == id) {
+        Screen *v;
 
         if (!set) {
           GteSetViewMatrix(0, 0x80000);
@@ -503,8 +490,7 @@ void HudList::Draw(int id) {
         } else {
           v = gScreen;
         }
-        ((int (*)(void *, void *))o->m_vt[3].m_func)(
-            (char *)o + o->m_vt[3].m_delta, v);
+        o->Draw(v);
       }
       p++;
     } while (--n);
@@ -520,7 +506,7 @@ HudFeedSlot::HudFeedSlot() {
   m_life = 0;
 }
 
-void HudFeedSlot::Draw(int a) { m_item->VirtualDrawAt(a, &m_0C); }
+void HudFeedSlot::Draw(Screen *s) { m_item->DrawAt(s, &m_0C); }
 
 HudFeed::HudFeed() {
   m_screen = -1;
@@ -579,7 +565,7 @@ void HudFeed::Draw() {
 
       if (k) {
         if (k != 2 || (e->m_item->m_mask & gModuleAdding->m_frames)) {
-          e->Draw(h);
+          e->Draw((Screen *)h);
         }
       }
       e = e->m_next;
@@ -616,49 +602,12 @@ void HudFeed::Draw() {
 }
 
 void HudFeed::SlotIn(HudFeedSlot *r, int a) {
-  r->m_item->Virtual(2, a);
+  r->m_item->Update(a);
   if (r->m_item->m_moveEnd == r->m_item->m_moveStart) {
     r->m_item->m_added = a;
     r->m_item->m_life = r->m_life;
     r->m_state = 2;
   }
-}
-
-/* The file's data: the items' vtables (0x800C769C-0x800C7764), written at its
- * end. */
-// Their entries are the methods (non-virtual: see hud.h)
-extern "C" {
-VtEntry gHudSpriteVtable[8] = {
-    VT_NONE,
-    VT_FUNC(&HudSprite::Reset),
-    VT_FUNC(&HudItem::Update),
-    VT_FUNC(&HudSprite::Draw),
-    VT_FUNC(&HudItem::Added),
-    VT_FUNC(&HudItem::Release),
-    VT_FUNC(&HudSprite::IsUsed),
-    VT_FUNC(&HudItem::Place),
-};
-VtEntry gHudTextVtable[9] = {
-    VT_NONE,
-    VT_FUNC(&HudText::Reset),
-    VT_FUNC(&HudItem::Update),
-    VT_FUNC(&HudText::Draw),
-    VT_FUNC(&HudItem::Added),
-    VT_FUNC(&HudText::Release),
-    VT_FUNC(&HudText::IsUsed),
-    VT_FUNC(&HudItem::Place),
-    VT_FUNC(&HudText::DrawAt),
-};
-VtEntry gHudItemVtable[8] = {
-    VT_NONE,
-    VT_FUNC(&HudItem::Reset),
-    VT_FUNC(&HudItem::Update),
-    VT_FUNC(&HudItem::Draw),
-    VT_FUNC(&HudItem::Added),
-    VT_FUNC(&HudItem::Release),
-    VT_FUNC(&HudItem::IsUsed),
-    VT_FUNC(&HudItem::Place),
-};
 }
 
 /* Was chunk_45: the HUD's feed and its static initializer
@@ -670,7 +619,7 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
   HudText *v;
   HudFeedSlot *p;
 
-  s->m_item->VirtualUpdate(x);
+  s->m_item->Update(x);
   v = s->m_item;
   if (v->m_added + v->m_life < x) {
     s->m_state = 3;
@@ -692,7 +641,7 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
 }
 
 void HudFeed::SlotOut(HudFeedSlot *s, int a) {
-  s->m_item->VirtualUpdate(a);
+  s->m_item->Update(a);
   if (s->m_item->m_moveEnd == s->m_item->m_moveStart) {
     HudFeed::Remove(s);
   }
@@ -795,7 +744,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
 void HudFeed::Remove(HudFeedSlot *s) {
   if (s->m_state) {
     s->m_state = 0;
-    s->m_item->VirtualRelease();
+    s->m_item->Release();
     if (s->m_prev) {
       s->m_prev->m_next = s->m_next;
     }
@@ -822,7 +771,7 @@ void HudFeed::Clear() {
     i = 0;
     do {
       if (p->m_item) {
-        p->m_item->VirtualRelease();
+        p->m_item->Release();
       }
       p->m_state = 0;
       i++;
@@ -855,14 +804,14 @@ int HudFeed::FirstFree() {
 }
 
 /* The first of n texts not in use (their virtual function 6), or -1. */
-int HudTextFirstUnused(HudText *o, int n) {
+int HudText::FirstUnused(HudText *o, int n) {
   int r = -1;
   int i = 0;
   int k = n;
   HudText *p = o;
 
   if (k > 0) {
-    while (p->VirtualIsUsed()) {
+    while (p->IsUsed()) {
       i++;
       p++;
       if (--k == 0) {
@@ -875,10 +824,8 @@ done:
   return r;
 }
 
-// The static initializer and finalizer: gHudTexts and gHudSprites are plain
-// storage (GCC writes no initializer of its own), made in place and destroyed
-// by their first and last users
-/* The last user gone, gHudTexts released. */
+/* The last user gone, gHudTexts released (gHudTexts and gHudSprites are plain
+ * storage, built and destroyed here: GCC writes no initializer of its own). */
 void HudStaticFini(void) {
   if (--gHudUsers == 0) {
     ((HudTextPool *)&gHudTextsSmall)->~HudTextPool();
@@ -890,7 +837,7 @@ void HudStaticInit(void) {
   HudSprite *u;
 
   if (++gHudUsers == 1) {
-    new ((HudTextPool *)&gHudTextsSmall) HudTextPool;
+    new (&gHudTextsSmall) HudTextPool;
   }
   if (++gHudSpriteUsers == 1) {
     for (u = (HudSprite *)&gHudSpritesSmall, i = 3; i != -1; i--, u++) {
@@ -899,20 +846,10 @@ void HudStaticInit(void) {
   }
 }
 
-int HudSprite::IsUsed() { return m_image != -1; }
-
-int HudText::IsUsed() { return m_text != 0; }
-
-int HudItem::IsUsed() { return 1; }
-
 /* The end of the HUD's file (chunk_44c and this chunk up to HudStaticInit,
  * its static initializer): its uninitialized globals, this file's .sbss
  * (0x800CB478; docs/data_map.md, ".bss"), defined under names of their own so
- * the order is theirs: gHudTexts and gHudSprites on 8 after a word. GCC writes
- * plain ones in the order the header declares them, before the storage
- * (gHud, gHudUsers, gHudSpriteUsers, then gHudTexts: checked), and the two
- * objects can't be defined with their classes (GCC would write their static
- * initializer). */
+ * the order is theirs: gHudTexts and gHudSprites on 8 after a word. */
 extern "C" {
 HudList *gHud_def asm("gHud");         // the items shown
 int gHudTexts_def[4] asm("gHudTexts"); // a HudTextPool
