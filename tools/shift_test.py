@@ -16,9 +16,9 @@ What it reports is what didn't:
   symbol   a symbol whose value stayed put (a fixed address: --defsym, a
            second name)
   word     a word of data equal to a symbol's address that should have
-           moved but didn't (a pointer splat left as a number, a header field)
+           moved but didn't (a pointer written as a number, a header field)
   word?    the same, for a value inside an object: a pointer into a table or
-           string splat has no label for, or bytes that only look like one
+           string without a label, or bytes that only look like one
   hi/lo    a lui and its addiu/load/store whose address didn't move
            (hand-written asm with a literal address, a reference to a
            pinned symbol)
@@ -178,10 +178,9 @@ PSYLINK_SIZES = {"__textlen", "__datalen", "__bsslen"}
 
 
 def marker_name(n):
-    """splat's segment and section bounds and ld's, which stay before the
-    padding."""
-    return n.startswith(("__romPos", "__psyq_")) or n in LD_MARKERS or (n.startswith(("main_", "header_")) and
-                                                           n.endswith(("_START", "_END", "_VRAM", "_SIZE")))
+    """ld's section bounds and SNMAIN's (the --defsyms), which stay before
+    the padding."""
+    return n.startswith("__psyq_") or n in LD_MARKERS
 
 
 def layout(elf):

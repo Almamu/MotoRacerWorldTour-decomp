@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Compile one source file and compare one function with its .s file,
+"""Compile one source file and compare one function with the original's,
 without building or linking anything else.
 
   tools/try_func.py NAME                   the function's chunk source, as make builds it
   tools/try_func.py NAME FILE              another source (a scratch copy of the chunk)
-  tools/try_func.py NAME -D NON_MATCHING   with extra defines: try parked C
+  tools/try_func.py NAME -D X              with extra defines
   tools/try_func.py NAME -v                every instruction, not just the differences
   tools/try_func.py NAME --gcc 2.91.66     another compiler (tools/gcc-VERSION-psx)
   tools/try_func.py NAME --cflags='-fX'    extra compiler flags
   tools/try_func.py NAME --aligned         also count the differences with the two aligned
   tools/try_func.py NAME --fields          also list the field offsets read or written a
                                            different number of times
+  tools/try_func.py NAME --target sces     the boot executable's, for a library
+                                           function both have (langimg's otherwise)
 
-NAME is the function as its .s file is named (asm/<target>/nonmatchings/
-<chunk>/NAME.s), so this is for functions not matched yet. The source is
-compiled with the Makefile's own command for that chunk (taken from
-`make -n`), so the compiler, flags and -G match. Instructions are compared
-as words; where either side has a relocation (%hi/%lo, jal) only the
-opcode and registers are compared, since addresses differ before linking.
+NAME is the function as the build's ELF names it: its address, size and
+chunk come from the last make (build/<target>.elf and .map), which has to
+have matched, and the original's bytes from your copy of the game
+(extracted/) or else from build/<target>.bin while it matches. So it's for
+rewriting a function that matches today: try the new C (FILE, a scratch
+copy of the chunk) before building everything. The source is compiled
+with the Makefile's own command for that chunk (taken from `make -n`), so
+the compiler, flags and -G match. Instructions are compared as words; where
+the compiled code has a relocation (%hi/%lo, jal) only the opcode and
+registers are compared, since addresses differ before linking.
 
 The last line is a summary: how many instructions differ, and a "shape"
 diff of the opcodes alone, which tells instruction order and count
@@ -41,38 +47,38 @@ from pathlib import Path
 
 import rabbitizer
 
-import chunks
 import paths
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def find_asm(name):
-    hits = sorted(ROOT.glob(f"asm/*/nonmatchings/*/{name}.s"))
-    if not hits:
-        sys.exit(f"{name}: no asm/*/nonmatchings/*/{name}.s (already matched?)")
-    # A name both executables have (a library function): the one whose
-    # chunk has C for it, if one has.
-    for p in hits:
-        if name not in chunks.remaining(paths.chunk_source(p.parts[-4], p.parts[-2]))[0]:
-            break
-    else:
-        p = hits[0]
-    return p, p.parts[-4], p.parts[-2]  # path, target, chunk
+def find(name, target=None):
+    """(target, chunk, address, size) of a function of the build."""
+    return paths.find_function(name, target)
 
 
-def target_words(path):
-    """(word, relocated, text) for each instruction of a splat .s file."""
+def target_words(target, vram, size):
+    """(word, relocated, text) for each instruction of the original's
+    function at vram: no relocations (the original is linked), so where the
+    compiled code has one only its opcode and registers count (same)."""
+    data = paths.original(target, vram, size)
     out = []
-    for line in path.read_text().splitlines():
-        m = re.match(r"\s*/\* [0-9A-F]+ [0-9A-F]+ ([0-9A-F]{8}) \*/\s+(\S.*)", line)
-        if not m or m.group(2).startswith("."):
-            continue
-        word = int.from_bytes(bytes.fromhex(m.group(1)), "little")
-        text = m.group(2)
-        reloc = "%" in text or text.split()[0] in ("jal", "j") or "(D_" in text
-        out.append((word, reloc, text))
+    for i in range(0, len(data) - 3, 4):
+        word = int.from_bytes(data[i:i + 4], "little")
+        out.append((word, False, rabbitizer.Instruction(word, vram + i).disassemble()))
     return out
+
+
+def target_asm(name, target, vram, size):
+    """The original's function as an assembly source (macro.inc's glabel),
+    its instructions as words: what decomp-permuter assembles its target
+    from. Without the relocations, an address operand differs from the
+    compiled one's (0 with its relocation) in both the base and every
+    candidate."""
+    lines = [f"glabel {name}"]
+    for word, _, text in target_words(target, vram, size):
+        lines.append(f"    .word 0x{word:08X} /* {text} */")
+    return "\n".join(lines + [f"endlabel {name}", ""])
 
 
 @functools.cache
@@ -136,7 +142,7 @@ def object_words(obj, name, missing_ok=False):
     if sym is None:
         if missing_ok:
             return None
-        sys.exit(f"{name}: not defined in the compiled source (still an INCLUDE_ASM? try -D NON_MATCHING)")
+        sys.exit(f"{name}: not defined in the compiled source")
     value, size, shndx = sym
     secs = readelf("-SW", str(obj))
     secname = None
@@ -190,13 +196,13 @@ def build(name, target, src, defines=(), gcc=None, cflags=""):
             return None, "\n".join(errors) or "compile failed"
         have = object_words(obj, name, missing_ok=True)
         if have is None:
-            return None, f"{name}: not defined in the compiled source (still an INCLUDE_ASM? try -D NON_MATCHING)"
+            return None, f"{name}: not defined in the compiled source"
         return have, None
 
 
 def score(have, want):
     """(instructions that differ, opcode runs out of place): have, an
-    object's words (object_words), against want, the .s file's
+    object's words (object_words), against want, the original's
     (target_words)."""
     diffs = sum(1 for i in range(max(len(have), len(want)))
                 if i >= len(have) or i >= len(want) or not same(have[i], want[i][:2]))
@@ -258,9 +264,10 @@ def main():
                     help="also print the differences counted with the two aligned")
     ap.add_argument("--fields", action="store_true",
                     help="also list the field offsets accessed a different number of times")
+    ap.add_argument("--target", choices=sorted(paths.ORIGINALS))
     args = ap.parse_args()
 
-    asm, target, chunk = find_asm(args.name)
+    target, chunk, vram, size = find(args.name, args.target)
     if args.source:
         src = Path(args.source).resolve()
     else:
@@ -270,14 +277,7 @@ def main():
         for _, mod in paths.module_includes(src):
             if re.search(rf"\b{re.escape(args.name)}\b", paths.source_text(mod)):
                 src = mod
-    want = target_words(asm)
-    # The INCLUDE_ASM assembles the original's own instructions: comparing
-    # those would always "match".
-    todo, parked = chunks.remaining(src)
-    if args.name in todo:
-        sys.exit(f"{args.name}: {src.name} still has its INCLUDE_ASM (no C to compare)")
-    if args.name in parked and "NON_MATCHING" not in args.defines:
-        sys.exit(f"{args.name}: parked in {src.name}; add -D NON_MATCHING to compile its C")
+    want = target_words(target, vram, size)
     have, errors = build(args.name, target, src, args.defines, args.gcc, args.cflags)
     if have is None:
         sys.exit(errors)

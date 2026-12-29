@@ -8,8 +8,7 @@ refers to it; a label only reached from other data (a string in a pointer
 table) inherits the referrers of the label that points at it, marked `*`.
 
   tools/data_map.py labels [--start A] [--end A]
-        each label: address, size, kind (from splat's disassembly in
-        asm/<target>/data/, `-` once a chunk owns it), referrers
+        each label: address, size, referrers
   tools/data_map.py runs [--start A] [--end A]
         the labels grouped in runs by owning chunk (the referrer first in
         link order; unreferenced labels join the run before them), with
@@ -55,9 +54,7 @@ def objects(target):
 
 
 def short(obj):
-    """chunk_70 for build/langimg/src/langimg/chunk_70.o; DATA for splat's disassembled data."""
-    if '/asm/' in obj and '/data/' in obj:
-        return 'DATA'
+    """racing for build/langimg/src/langimg/racing.o."""
     return os.path.basename(obj)[:-2]
 
 
@@ -132,36 +129,17 @@ class Map:
                 out.add(r)
         return out
 
-    def kinds(self):
-        kind = {}
-        for f in glob.glob(f'{ROOT}/asm/{self.target}/data/*.s'):
-            cur = None
-            for line in open(f):
-                m = re.match(r'dlabel (\S+)', line)
-                if m:
-                    cur = m.group(1)
-                    kind.setdefault(cur, set())
-                    continue
-                m = re.search(r'\*/ \.(\w+)', line) or re.match(r'\s+\.(word|half|byte)\b', line)
-                if m and cur:
-                    k = m.group(1)
-                    if k == 'word' and re.search(r'\.word [A-Za-z_]', line):
-                        k = 'ptr'
-                    kind[cur].add(k)
-        return kind
-
     def rows(self):
-        kind = self.kinds()
         for i, (a, s) in enumerate(self.labels):
             nxt = self.labels[i + 1][0] if i + 1 < len(self.labels) else self.end
             if not (self.lo <= a < self.hi):
                 continue
-            yield a, nxt - a, s, ','.join(sorted(kind.get(s, ()))) or '-', sorted(self.owners(s))
+            yield a, nxt - a, s, sorted(self.owners(s))
 
 
 def cmd_labels(m, args):
-    for a, size, s, k, o in m.rows():
-        print(f'{a:08X} {size:6X} {s:40} {k:18} {" ".join(o)}')
+    for a, size, s, o in m.rows():
+        print(f'{a:08X} {size:6X} {s:40} {" ".join(o)}')
 
 
 def cmd_runs(m, args):
@@ -169,7 +147,7 @@ def cmd_runs(m, args):
     pos = {n: i for i, n in enumerate(order)}
     key = lambda o: pos.get(o.rstrip('*'), 9999)
     runs = []
-    for a, size, s, k, o in m.rows():
+    for a, size, s, o in m.rows():
         cand = sorted({x.rstrip('*') for x in o if not x.startswith('@')}, key=key)
         cur = key(runs[-1]['own']) if runs else -1
         later = [x for x in cand if key(x) >= cur]
@@ -178,12 +156,11 @@ def cmd_runs(m, args):
         if unref:
             own = runs[-1]['own'] if runs else '?'
         if not runs or runs[-1]['own'] != own:
-            runs.append({'own': own, 'start': a, 'n': 0, 'unref': 0, 'kinds': set(), 'also': set()})
+            runs.append({'own': own, 'start': a, 'n': 0, 'unref': 0, 'also': set()})
         r = runs[-1]
         r['end'] = a + size
         r['n'] += 1
         r['unref'] += unref
-        r['kinds'] |= set(k.split(',')) - {'-'}
         r['also'] |= {x.rstrip('*') for x in o} - {own}
     prev = -1
     for r in runs:
@@ -191,7 +168,7 @@ def cmd_runs(m, args):
         flag = '' if i > prev else '  <-- OUT OF ORDER'
         prev = max(prev, i)
         print(f"{r['own']:10} {r['start']:08X}-{r['end']:08X} {r['end'] - r['start']:5X} n={r['n']:3} "
-              f"unref={r['unref']:2} {','.join(sorted(r['kinds'])):24} also:{','.join(sorted(r['also']))}{flag}")
+              f"unref={r['unref']:2} also:{','.join(sorted(r['also']))}{flag}")
 
 
 def cmd_uses(m, args):

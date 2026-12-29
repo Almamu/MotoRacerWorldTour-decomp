@@ -1,10 +1,17 @@
-"""Where a chunk's source and object live.
+"""Where a chunk's source and object live, and what the build says of them.
 
-A chunk (a splat c/cpp segment) is written in src/<target>/<chunk>.c(pp),
-unless it belongs to a library: then it is lib/<library>/<target>/<chunk>.c(pp)
-(docs/libraries.md). The Makefile's <target>_OBJECTS names the object.
+A chunk is one object of an executable, one source file: the game's code in
+src/<target>/<chunk>.c(pp) (or .s, hand-written assembly), a library's in
+lib/<library>/<target>/<chunk>.c(pp) (docs/libraries.md). The Makefile's
+<target>_OBJECTS lists the objects in link order. The build is the original
+byte for byte, so its ELF and link map (build/<target>.elf, .map) give the
+original's addresses.
 """
+import os
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,3 +89,103 @@ def link_objects(target):
     "Linking"); None if the Makefile has no list for it."""
     v = make_var(f"{target}_OBJECTS")
     return v.split() if v is not None else None
+
+
+def cross(tool):
+    """A binutils tool: $CROSS, else Nix's or Debian/Ubuntu's prefix."""
+    prefix = os.environ.get("CROSS")
+    if not prefix:
+        prefix = "mipsel-unknown-linux-gnu-" if shutil.which("mipsel-unknown-linux-gnu-" + tool) else "mipsel-linux-gnu-"
+    return prefix + tool
+
+
+def built(target, ext):
+    """build/<target>.<ext> (elf, map, bin), or exit if it isn't built."""
+    p = ROOT / "build" / f"{target}.{ext}"
+    if not p.exists():
+        sys.exit(f"{p.relative_to(ROOT)} is missing: run make first")
+    return p
+
+
+MAP_SECTION_RE = re.compile(r"^ (\.\w+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (\S+\.o)$", re.M)
+
+
+def map_sections(target, section=".text"):
+    """{object: (address, size)} of one output section's input sections, as
+    ld's link map (build/<target>.map) lays them out."""
+    out = {}
+    for m in MAP_SECTION_RE.finditer(built(target, "map").read_text()):
+        if m.group(1) == section:
+            out.setdefault(m.group(4), (int(m.group(2), 16), int(m.group(3), 16)))
+    return out
+
+
+def object_source(target, obj):
+    """The source an object of target's link list is built from."""
+    stem = ROOT / Path(obj).relative_to(f"build/{target}").with_suffix("")
+    for ext in (".cpp", ".c", ".s"):
+        if stem.with_suffix(ext).exists():
+            return stem.with_suffix(ext)
+    return None
+
+
+# Each executable as a file: where it is in your copy of the game, and the
+# file offset of address 0 (LANGIMG.DAT's 16-byte header, SCES_030.37's
+# 2 KB PS-X EXE header).
+ORIGINALS = {
+    "langimg": ("extracted/mr3dat/data/LANGIMG.DAT", -0x800117F0),
+    "sces": ("extracted/disc/SCES_030.37", 0x800 - 0x80133334),
+}
+
+
+def build_matches(target):
+    """Whether build/<target>.bin is the original (config/checksums.sha1)."""
+    import hashlib
+    p = ROOT / "build" / f"{target}.bin"
+    if not p.exists():
+        return False
+    want = {l.split()[1]: l.split()[0] for l in (ROOT / "config" / "checksums.sha1").read_text().splitlines()}
+    return hashlib.sha1(p.read_bytes()).hexdigest() == want.get(f"build/{target}.bin")
+
+
+def original(target, vram, size):
+    """The original's bytes at [vram, vram + size): your copy of the game in
+    extracted/, or else build/<target>.bin while it matches the original."""
+    path, delta = ORIGINALS[target]
+    if (ROOT / path).exists():
+        data = (ROOT / path).read_bytes()
+    elif build_matches(target):
+        data = (ROOT / "build" / f"{target}.bin").read_bytes()
+    else:
+        sys.exit(f"neither {path} nor a matching build/{target}.bin (make, with every file matching)")
+    return data[vram + delta:vram + delta + size]
+
+
+def find_function(name, target=None):
+    """(target, chunk, address, size) of a function of the build (the
+    original's address while the build matches): the first executable that
+    has it, langimg's for a library function both have, unless target is
+    given."""
+    for t in (target,) if target else ORIGINALS:
+        if not (ROOT / "build" / f"{t}.elf").exists():
+            continue
+        for a, (n, size) in functions(t).items():
+            if n == name:
+                for obj, (lo, osize) in map_sections(t).items():
+                    if lo <= a < lo + osize:
+                        src = object_source(t, obj)
+                        return t, src.stem if src else Path(obj).stem, a, size
+    sys.exit(f"{name}: no such function in build/*.elf (run make first)")
+
+
+def functions(target):
+    """{address: (name, size)} of the functions build/<target>.elf defines
+    (an alternate entry point, of size 0, left out)."""
+    res = subprocess.run([cross("readelf"), "-sW", str(built(target, "elf"))], capture_output=True,
+                         text=True, check=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    funcs = {}
+    for line in res.splitlines():
+        p = line.split()
+        if len(p) >= 8 and p[3] == "FUNC" and int(p[2], 0):
+            funcs[int(p[1], 16)] = (p[7], int(p[2], 0))
+    return funcs

@@ -24,6 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import paths  # noqa: E402
 import psyq_lib  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,13 +110,21 @@ def objects():
 
 
 def known_symbols(target):
-    """{name: address} from config/<target>/symbol_addrs.txt."""
-    out = {}
-    for line in (ROOT / "config" / target / "symbol_addrs.txt").read_text().splitlines():
-        m = re.match(r"\s*([A-Za-z_.$][\w.$]*)\s*=\s*(0x[0-9A-Fa-f]+);", line)
-        if m:
-            out[m.group(1)] = int(m.group(2), 16)
-    return out
+    """{name: address} of the symbols build/<target>.elf defines (the
+    original's addresses: the build is byte-identical), a global one where
+    a static of the same name is there too."""
+    elf = ROOT / "build" / f"{target}.elf"
+    if not elf.exists():
+        sys.exit(f"{elf.relative_to(ROOT)} is missing: run make first")
+    nm = subprocess.run([paths.cross("nm"), "-n", "--defined-only", str(elf)], capture_output=True,
+                        text=True, check=True).stdout
+    out, local = {}, {}
+    for line in nm.splitlines():
+        p = line.split()
+        if len(p) != 3 or p[1] in "aAN":
+            continue
+        (out if p[1].isupper() else local).setdefault(p[2], int(p[0], 16))
+    return {**local, **out}
 
 
 def externals_agree(obj, base, data, delta, known, window=None):

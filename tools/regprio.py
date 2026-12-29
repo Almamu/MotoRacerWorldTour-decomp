@@ -43,7 +43,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import chunks
 import paths
 import try_func
 
@@ -211,15 +210,8 @@ def main():
     ap.add_argument("--keep", help="directory to keep the dumps in")
     args = ap.parse_args()
 
-    _, target, chunk = try_func.find_asm(args.name)
+    target, chunk, _, _ = try_func.find(args.name)
     src = Path(args.source).resolve() if args.source else paths.chunk_source(target, chunk)
-    # An INCLUDE_ASM compiles to no RTL of the function's: its dumps have no
-    # pseudos. Parked C is compiled with NON_MATCHING, as the docstring says.
-    todo, parked = chunks.remaining(src)
-    if args.name in todo:
-        sys.exit(f"{args.name}: {src.name} still has its INCLUDE_ASM (no C to allocate)")
-    if args.name in parked and "NON_MATCHING" not in args.defines:
-        args.defines.append("NON_MATCHING")
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(args.keep).resolve() if args.keep else Path(tmp)
         d.mkdir(parents=True, exist_ok=True)

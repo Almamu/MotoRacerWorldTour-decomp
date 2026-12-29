@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Build a library chunk that includes modules written in C.
+"""Build a library chunk from the modules it includes.
 
-  tools/lib_chunk.py SRC OUT LD 'PIPELINE'
+  tools/lib_chunk.py SRC OUT LD
 
-A PsyQ library chunk (lib/psyq/<target>/lib_NN.c) is INCLUDE_ASMs, and
-`#include "<library>/<module>.c"` lines for the modules decompiled in C
-(paths.module_includes). The modules are built with another toolchain than
-the asm (Sony's GNU one: its as filled the delay slots itself, and can't
-assemble splat's asm), each to its own object (the Makefile's module rule,
-build/<target>/<module path>.o). This compiles the asm between them with
-PIPELINE (the chunk's own command, with {in}, {out}, {dep} and {asdep} for
-the source, the object and the dependency files of cpp and as) and joins it
-all in order with `LD -r`, so the chunk is still one object.
+A PsyQ library chunk (lib/psyq/<target>/lib_NN.c) is a list of
+`#include "<library>/<module>.c"` (or .s) lines, its modules in the
+original's order (paths.module_includes). The modules are built with
+another toolchain than the game's (Sony's GNU one, or the developers' pad
+layer's GCC), each to its own object (the Makefile's module rules,
+build/<target>/<module path>.o). This joins them in order with `LD -r`, so
+the chunk is still one object, linked where the original has the
+library's code.
 """
 import subprocess
 import sys
@@ -21,46 +20,15 @@ import paths
 
 
 def main():
-    src, out, ld, pipeline = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+    src, out, ld = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     target = out.parts[1]  # build/<target>/...
-    text = src.read_text()
-    work = out.with_suffix(".parts")
-    work.mkdir(parents=True, exist_ok=True)
-    # The lines before the first INCLUDE_ASM (the headers) go in every part.
-    incs = paths.module_includes(src)
-    first = min([text.find("INCLUDE_")] + [m.start() for m, _ in incs])
-    head, pos = text[:first], first
-    pieces = []  # objects, in order
-    deps = set()
-    for i, (m, mod) in enumerate(incs + [(None, None)]):
-        body = text[pos:m.start() if m else len(text)]
-        if "INCLUDE_" in body:
-            part = work / f"part{i}.c"
-            part.write_text(head + body)
-            o, d, a = work / f"part{i}.o", work / f"part{i}.d", work / f"part{i}.as"
-            cmd = pipeline.format(**{"in": part, "out": o, "dep": d, "asdep": a})
-            subprocess.run(["bash", "-o", "pipefail", "-c", cmd], check=True)
-            pieces.append(o)
-            deps |= {p for p in (d, a) if p.exists()}
-        if m:
-            pieces.append(Path("build") / target / mod.relative_to(paths.ROOT).with_suffix(".o"))
-            pos = m.end()
+    pieces = [Path("build") / target / mod.relative_to(paths.ROOT).with_suffix(".o")
+              for _, mod in paths.module_includes(src)]
     # ld -r with its own script joins each section of the pieces in order
     # (the modules' .rdata is .rodata already, .mdebug gone: the Makefile's
     # module rule).
     subprocess.run([ld, "-r", "-EL", "-o", str(out)] + [str(p) for p in pieces], check=True)
-    # One dependency file for the chunk: its parts' (headers, the asm
-    # they include) and its source's, under the chunk's object, and an empty
-    # rule for each .s (so that one deleted, its function decompiled, isn't
-    # an error).
-    files = []
-    for d in sorted(deps):
-        for f in d.read_text().split(":", 1)[1].replace("\\\n", " ").split():
-            if f not in files:
-                files.append(f)
-    text = " \\\n ".join([f"{out}: {src}"] + files) + "\n"
-    text += "".join(f"{f}:\n" for f in files if f.endswith(".s"))
-    out.with_suffix(".d").write_text(text)
+    out.with_suffix(".d").write_text(f"{out}: {src}\n")
 
 
 if __name__ == "__main__":
