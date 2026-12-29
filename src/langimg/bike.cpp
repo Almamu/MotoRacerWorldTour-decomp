@@ -539,7 +539,7 @@ CobjetMotoHumain::~CobjetMotoHumain() {
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
  * copies all loads first, the up vector built in place by PerpY and
- * CrossShiftCall (returned by value), and VecRotate
+ * CrossShiftCall (returned by value), and Matrix::Rotate
  * declared returning its output, as chunk_67 defines it (the last two
  * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
@@ -584,11 +584,11 @@ static inline void BikeMatrix09(CobjetMotoHumain *b) {
 
   RotY09(&my, &ry, b->m_ry);
   RotX09(&mx, &rx, b->m_rx);
-  MatMul(&my, &mx, &m);
+  my.Mul(&mx, &m);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)m.t);
   *m.Trans() += *((Vector3 *)my.t);
   RotZ09(&mz, &rz, -b->m_rz);
-  MatMul(&m, &mz, &a);
+  m.Mul(&mz, &a);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)a.t);
   *((Vector3 *)a.t) += *m.Trans();
   b->m_mat = a;
@@ -6637,7 +6637,7 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
   SVECTOR r, a;
 
   m_pos.Set(s->m_pos);
-  MatAngles(s->m_matp, &a);
+  s->m_matp->Angles(&a);
   r = a;
   *(SVECTOR *)&m_rx = r;
   LinkCopy(&m_racePos, &s->m_racePos);

@@ -2390,7 +2390,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
     r1 = *b->BikeObject()->m_matp;
     m6 = *(Matrix *)((u8 *)eye + 0x60);
-    MatMul(&m6, &r1, &out);
+    m6.Mul(&r1, &out);
     {
       Vector3 *mt, *et;
 
@@ -2455,7 +2455,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
             r1 = b->m_crash.m_riderMatrix;
             m6 = *(Matrix *)((u8 *)eye + 0x60);
-            MatMul(&m6, &r1, po);
+            m6.Mul(&r1, po);
             {
               Vector3 *mt, *et;
 
@@ -2573,7 +2573,7 @@ void RaceEntry::CrashStep(int dt) {
           py = &y;
           x.SetNeg(u);
           VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
-          VecRotate(&m_crash.m_riderMatrix, &y, &w);
+          m_crash.m_riderMatrix.Rotate(&y, &w);
           w += *((Vector3 *)m_crash.m_riderMatrix.t);
           m_crash.m_riderPos.Set(w);
           m_crash.m_riderMatrix.SetTrans(m_crash.m_riderPos);

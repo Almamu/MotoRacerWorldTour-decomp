@@ -419,7 +419,7 @@ void Backdrop::Draw(int i, int half) {
       {
         Matrix r;
 
-        MatMul(pm, &gCamera->m_matrix, &r);
+        pm->Mul(&gCamera->m_matrix, &r);
         {
           CameraLens *z = gCamera->m_lens;
 

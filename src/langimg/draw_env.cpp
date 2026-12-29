@@ -1049,7 +1049,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   m.m[2][2] = 0;
   rp = &r;
   tp = (Vector3 *)r.t;
-  VecRotate(&m, (Vector3 *)e->t, tp);
+  m.Rotate((Vector3 *)e->t, tp);
   *tp += *((Vector3 *)m.t);
   // the call in a block of its own, for the matrices' pointers' registers
   do {
@@ -1147,7 +1147,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     cam = o->m_model;
     tp = (Vector3 *)o->m_uv.t;
     r = &o->m_uv;
-    VecRotate(&m, (Vector3 *)cam->t, tp);
+    m.Rotate((Vector3 *)cam->t, tp);
     *tp += *((Vector3 *)m.t);
     MatMulGte(cam, r);
     du = t->m_u3 - t->m_u0;

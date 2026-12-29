@@ -47,7 +47,7 @@ void AnimChannel::TreePositions() {
         v = &t;
       }
       m = m_parent->m_mat;
-      VecRotate(m, v, &m_pos);
+      m->Rotate(v, &m_pos);
       m_pos += *((Vector3 *)m->t);
     } else {
       m_pos.Set(*((Vector3 *)m_mat->t));
@@ -2620,7 +2620,7 @@ void Anim::PoseMatrices(Matrix *root) {
       mp->t[1] = y;
       mp->t[2] = z;
     }
-    VecRotate(root, (Vector3 *)mp->t, (Vector3 *)mp->t);
+    root->Rotate((Vector3 *)mp->t, (Vector3 *)mp->t);
     *((Vector3 *)mp->t) += *((Vector3 *)root->t);
     MatMulGte(mp, mp);
     do {
@@ -2657,7 +2657,7 @@ void Anim::PoseMatrices(Matrix *root) {
         out->t[1] = y;
         out->t[2] = z;
         dst = (Matrix *)c->m_mat;
-        VecRotate(pm, (Vector3 *)out->t, (Vector3 *)dst->t);
+        pm->Rotate((Vector3 *)out->t, (Vector3 *)dst->t);
         *((Vector3 *)dst->t) += *((Vector3 *)pm->t);
         MatMulGte(out, dst);
       }
@@ -2697,7 +2697,7 @@ void Anim::Positions() {
         t.vz = z;
       }
       m = (Matrix *)c->m_parent->m_mat;
-      VecRotate(m, v, &c->m_pos);
+      m->Rotate(v, &c->m_pos);
       c->m_pos += *((Vector3 *)m->t);
     } else {
       c->m_pos.Set(*((Vector3 *)c->m_mat->t));
@@ -3331,7 +3331,7 @@ void AnimList::Draw(Camera *e) {
       m.Identity();
       ((Vector3 *)e->m_view.t)->MulFix(o->m_model->m_viewScale);
       po = &out;
-      MatMul(&e->m_view, &m, po);
+      e->m_view.Mul(&m, po);
       mt = (Vector3 *)m.t;
       VecSub64(&d, mt, (Vector3 *)e->m_view.t);
       VecRotateGte(&d, (Vector3 *)out.t);

@@ -28,7 +28,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
 static inline void Comp52(Matrix *c, Matrix *m, Matrix *s) {
-  VecRotate(c, (Vector3 *)m->t, (Vector3 *)s->t);
+  c->Rotate((Vector3 *)m->t, (Vector3 *)s->t);
   *((Vector3 *)s->t) += *((Vector3 *)c->t);
   MatMulGte(m, s);
 }
@@ -387,7 +387,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
   }
   view = &c->m_view;
   rp = &r;
-  MatMul(view, m, rp);
+  view->Mul(m, rp);
   {
     long *a = m->t;
     long *b;
@@ -1737,7 +1737,7 @@ void ModelSetMatrix(Matrix *e, int scale) {
   Vector3 d;
   int x, y, z;
 
-  MatMul(&c->m_view, e, sm);
+  c->m_view.Mul(e, sm);
   {
     Vector3 *mt = (Vector3 *)e->t;
     Vector3 *et = (Vector3 *)c->m_view.t;

@@ -146,8 +146,8 @@ static inline void CockpitTurn17(int ang, Matrix *r1, Matrix *m2, Matrix *out) {
   s.vx = ang;
   m2->Rotation(&s);
   m2->t[0] = m2->t[1] = m2->t[2] = 0;
-  MatInverse(&m3, r1);
-  MatMul(m2, &m3, out);
+  m3.Inverse(r1);
+  m2->Mul(&m3, out);
   VecRotateGte((Vector3 *)m3.t, (Vector3 *)out->t);
 }
 
@@ -159,7 +159,7 @@ static inline void CockpitOffset17(Cockpit *v, Matrix *out, Vector3 *t,
   w.vx = 0;
   w.vy = v->m_eyeY;
   w.vz = v->m_eyeZ;
-  VecRotate(out, &w, &res);
+  out->Rotate(&w, &res);
   res += *t;
   *pos += res;
 }
@@ -226,7 +226,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
         r1.t[2] = z;
       }
       m6 = e->m_view;
-      MatMul(&m6, &r1, po);
+      m6.Mul(&r1, po);
       // chunk_38's VecSub40, the same code in CModuleMr3::BikeDraw
       {
         Vector3 *mt = (Vector3 *)r1.t, *et = (Vector3 *)m6.t;

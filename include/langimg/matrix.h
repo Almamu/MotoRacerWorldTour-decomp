@@ -80,6 +80,17 @@ struct Matrix : MATRIX {
   // v turned into out, plus the translation (or plus tr)
   inline void Apply(Vector3 *v, Vector3 *out);
   inline void Apply(Vector3 *v, Vector3 *tr, Vector3 *out);
+
+  // The math library's matrix operations (chunk_67), this the first
+  Matrix *LookAt(Vector3 *a, Vector3 *b); // from a to b, y up
+  void Transpose(Matrix *s);              // s's transpose
+  void Invert();                          // in place
+  Matrix *Inverse(Matrix *s);             // s's inverse
+  Matrix *LookAlong(Matrix *s);           // along s's third column, y up
+  SVECTOR *Angles(SVECTOR *r);            // the rotation's angles, as Ry Rx Rz
+  SVECTOR *AnglesXYZ(SVECTOR *r);         // as Rx Ry Rz (through y's cosine)
+  Matrix *Mul(Matrix *n, Matrix *out);    // this times n
+  Vector3 *Rotate(Vector3 *v, Vector3 *out); // v through the rotation
 };
 
 #endif

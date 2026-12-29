@@ -551,7 +551,7 @@ void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
   if (!(*pd == *pz)) {
     Matrix m;
 
-    MatLookAt(&m, pz, pd);
+    m.LookAt(pz, pd);
     *out = m;
     m_moveFlags = (m_moveFlags & ~0xF00) | 0x100;
   }

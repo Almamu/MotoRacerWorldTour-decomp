@@ -545,7 +545,7 @@ void Shadow::Place(Vector3 *p) {
 static inline void Mul56(Matrix *r, Matrix *m) {
   Matrix q;
 
-  MatMul(r, m, &q);
+  r->Mul(m, &q);
   VecRotateGte((Vector3 *)m->t, (Vector3 *)q.t);
   *((Vector3 *)q.t) += *((Vector3 *)r->t);
   *r = q;
@@ -611,7 +611,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     // dropping any one is 6 to 47 off.
     register Matrix *pr asm("$16") = &r;
 
-    MatTranspose(pr, &m_mat);
+    pr->Transpose(&m_mat);
     Mul56(pr, m);
     {
       Vector3 a, b;

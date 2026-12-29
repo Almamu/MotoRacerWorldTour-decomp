@@ -39,21 +39,10 @@ int MathSqrt64(u32 lo, u32 hi);
 // Hand-written (src/langimg/helpers.s): a * b / c through a 64-bit product
 int MulDiv64(int a, int b, int c);
 
-Matrix *MatLookAt(Matrix *m, Vector3 *a, Vector3 *b); // from a to b, y up
 void MatRotation(Matrix *m, int ax, int ay, int az);
 void MatRotationV(Matrix *m, SVECTOR *r);
-void MatTranspose(Matrix *d, Matrix *s);
-void MatInvert(Matrix *m);
-Matrix *MatInverse(Matrix *d, Matrix *s);
-Matrix *MatLookAlong(Matrix *m, Matrix *s); // along s's third column, y up
-Matrix *MatRotationY(Matrix *m, Matrix *s); // about y, from s's direction
-SVECTOR *MatAngles(Matrix *m, SVECTOR *r);  // a rotation's angles, as Ry Rx Rz
-SVECTOR *MatAnglesXYZ(Matrix *m,
-                      SVECTOR *r);         // as Rx Ry Rz (through y's cosine)
-Matrix *MatMulGte(Matrix *n, Matrix *out); // the GTE's rotation times n
-Matrix *MatMul(Matrix *m, Matrix *n, Matrix *out);
-Vector3 *VecRotate(Matrix *m, Vector3 *v,
-                   Vector3 *out);                // v through m's rotation
+Matrix *MatRotationY(Matrix *m, Matrix *s);      // about y, from s's direction
+Matrix *MatMulGte(Matrix *n, Matrix *out);       // the GTE's rotation times n
 Vector3 *VecRotateGte(Vector3 *v, Vector3 *out); // through the GTE's
 Quaternion *QuatFromAxis(Quaternion *q, Vector3 *axis,
                          int a); // the rotation by a about axis (4.12)
@@ -161,18 +150,18 @@ inline void Matrix::YawFrom(const Matrix &r) {
 }
 
 inline void Matrix::Compose(Matrix *a, Matrix *b) {
-  MatMul(a, b, this);
+  a->Mul(b, this);
   VecRotateGte((Vector3 *)b->t, (Vector3 *)t);
   *(Vector3 *)t += *(Vector3 *)a->t;
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *out) {
-  VecRotate(this, v, out);
+  this->Rotate(v, out);
   *out += *(Vector3 *)t;
 }
 
 inline void Matrix::Apply(Vector3 *v, Vector3 *tr, Vector3 *out) {
-  VecRotate(this, v, out);
+  this->Rotate(v, out);
   *out += *tr;
 }
 

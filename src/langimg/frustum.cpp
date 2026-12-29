@@ -100,7 +100,7 @@ int CobjetTextAlign(int *item) {
  * copy into it, so the copy into $s1 is an ordinary move that sched2 places in
  * the cycle the load is blocked (an OPAQUE on the local itself took that cycle,
  * and the move then came above the load). */
-static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { MatMul(a, b, c); }
+static inline void Mul03(Matrix *a, Matrix *b, Matrix *c) { a->Mul(b, c); }
 
 static inline void Tr03(long *a, long *b) {
   VecRotateGte((Vector3 *)a, (Vector3 *)b);

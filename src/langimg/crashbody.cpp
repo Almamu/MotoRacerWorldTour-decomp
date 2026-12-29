@@ -135,11 +135,11 @@ static inline void ZeroT17(Matrix *m) {
 // The angles of m relative to n
 static inline void Rel17(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
                          Matrix *n) {
-  MatInverse(b, m);
-  MatMul(b, n, a);
+  b->Inverse(m);
+  b->Mul(n, a);
   VecRotateGte((Vector3 *)n->t, (Vector3 *)a->t);
   *((Vector3 *)a->t) += *((Vector3 *)b->t);
-  MatAnglesXYZ(a, out);
+  a->AnglesXYZ(out);
 }
 
 static inline void Flag17(AnimChannel *c) { c->m_flags |= 0x1000; }
@@ -171,14 +171,14 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
   {
     Vector3 t;
 
-    VecRotate(&m_matrix, &m_centre, &t);
+    m_matrix.Rotate(&m_centre, &t);
     t += *((Vector3 *)m_matrix.t);
     m_centrePlaced.Set(t);
     m_startTouching = touch;
     for (i = 0; i < m_count; i++) {
       CrashPoint *p = &m_points[i];
 
-      VecRotate(&m_matrix, &p->m_body, &t);
+      m_matrix.Rotate(&p->m_body, &t);
       t += *((Vector3 *)m_matrix.t);
       p->m_placed.Set(t);
       if (touch && (p->m_flags & 1)) {
@@ -208,7 +208,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       VecShlTo(&d, &v, 12 - m_owner->m_anim.m_model->m_shift);
       sign = 0x1000;
       r.Set(d);
-      VecRotate(&m_matrix, &r, &m_riderPos);
+      m_matrix.Rotate(&r, &m_riderPos);
       m_riderPos += *((Vector3 *)m_matrix.t);
     }
     y = VecLength(&m_moveVelocity);
@@ -239,7 +239,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         z.vx = 0;
         z.vy = 0;
         z.vz = 0;
-        MatLookAt(pl, &z, &m_moveVelocity);
+        pl->LookAt(&z, &m_moveVelocity);
         ((MatOp2 *)MatRotationY)(pn, pl);
         m = n;
         m_spin.vx = 0;
@@ -443,12 +443,12 @@ static inline void Turn0_18(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
 
   c = &o->m_centrePlaced;
   r->t[0] = r->t[1] = r->t[2] = 0;
-  VecRotate(r, c, rc);
+  r->Rotate(c, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
   VecSubTo(dv, c, rc);
   t->Set(*d);
-  MatMul(r, &o->m_matrix, &n);
+  r->Mul(&o->m_matrix, &n);
   VecRotateGte((Vector3 *)o->m_matrix.t, (Vector3 *)n.t);
   *((Vector3 *)n.t) += *t;
   o->m_matrix = n;
@@ -483,7 +483,7 @@ static inline void Kick18(CrashBody *o, Quaternion *q, Matrix *m) {
     {
       SVECTOR w;
 
-      MatAnglesXYZ(m, &w);
+      m->AnglesXYZ(&w);
       a = &o->m_spin;
       x = a->vx;
       y = a->vy;
@@ -512,7 +512,7 @@ static inline Vector3 *PivA18(Matrix *r, Vector3 *c, Vector3 *d, Vector3 *rc,
   Vector3 *t;
 
   r->t[0] = r->t[1] = r->t[2] = 0;
-  VecRotate(r, c, rc);
+  r->Rotate(c, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
   VecSubTo(dv, c, rc);
@@ -521,7 +521,7 @@ static inline Vector3 *PivA18(Matrix *r, Vector3 *c, Vector3 *d, Vector3 *rc,
 }
 
 static inline void PivB18(CrashBody *o, Matrix *r, Matrix *n, Vector3 *t) {
-  MatMul(r, &o->m_matrix, n);
+  r->Mul(&o->m_matrix, n);
   VecRotateGte((Vector3 *)o->m_matrix.t, (Vector3 *)n->t);
   *((Vector3 *)n->t) += *t;
   o->m_matrix = *n;
@@ -535,7 +535,7 @@ static inline Vector3 *PivS18(Matrix *r, CrashPoint **p, Vector3 *d,
                               Vector3 *rc, Vector3 *dv) {
   Vector3 *t;
 
-  VecRotate(r, &p[0]->m_placed, rc);
+  r->Rotate(&p[0]->m_placed, rc);
   t = (Vector3 *)r->t;
   *rc += *t;
   VecSubTo(dv, &p[0]->m_placed, rc);
@@ -560,9 +560,9 @@ static inline Vector3 *PivS18(Matrix *r, CrashPoint **p, Vector3 *d,
 // aligned, matched): cases 1 and 2's pivot through PivS18/PivB18 in two blocks
 // (d's and rc's addresses set in the case: in saved registers, as the
 // original's), case 2's kick through a block-local pointer to r (r's address
-// kept from QuatMatrix to MatMul), the spin's sum as Kick18's comment says, and
-// each angle's last steps in one expression (case 2's in the call's argument,
-// case 1's divisor after the product's shift): their registers.
+// kept from QuatMatrix to Matrix::Mul), the spin's sum as Kick18's comment
+// says, and each angle's last steps in one expression (case 2's in the call's
+// argument, case 1's divisor after the product's shift): their registers.
 void CrashBody::Contact() {
   CrashPoint *pts[20];
   Vector3 nrm;
@@ -874,11 +874,11 @@ void CrashBody::Place() {
   for (i = 0; i < m_count; i++) {
     CrashPoint *p = &m_points[i];
 
-    VecRotate(&m_matrix, &p->m_body, &t);
+    m_matrix.Rotate(&p->m_body, &t);
     t += *((Vector3 *)m_matrix.t);
     p->m_placed.Set(t);
   }
-  VecRotate(&m_matrix, &m_centre, &t);
+  m_matrix.Rotate(&m_centre, &t);
   t += *((Vector3 *)m_matrix.t);
   m_centrePlaced.Set(t);
 }
@@ -1042,7 +1042,7 @@ void CrashBody::Move() {
     RotSV18(&m, &m_riderAngles);
     m.t[0] = m.t[1] = m.t[2] = 0;
     m_riderMatrix = m;
-    MatMul(&m_riderFrame, &m_riderMatrix, &n);
+    m_riderFrame.Mul(&m_riderMatrix, &n);
     TAddO18((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t, this);
     m_riderMatrix = n;
   }

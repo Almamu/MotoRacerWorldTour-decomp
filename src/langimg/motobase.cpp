@@ -246,9 +246,7 @@ void MotoBase::GetPlace(int *a, int *b) {
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) {
-  VecRotate(m, w, v);
-}
+static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
 static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each

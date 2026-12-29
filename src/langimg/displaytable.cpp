@@ -320,7 +320,7 @@ void Camera::SetView() {
   {
     Matrix inv;
 
-    MatInverse(&inv, &o->m_matrix);
+    inv.Inverse(&o->m_matrix);
     o->m_inverse = inv;
   }
   o->m_viewRot = o->m_matrix;
@@ -328,7 +328,7 @@ void Camera::SetView() {
     Vector3 v, w;
 
     o->m_viewRot.SetTrans(o->m_pos);
-    VecRotate(&o->m_viewRot, (Vector3 *)o->m_viewRot.t, &v);
+    o->m_viewRot.Rotate((Vector3 *)o->m_viewRot.t, &v);
     w.SetNeg(v);
     o->m_viewRot.SetTrans(w);
     v.vx = w.vx;
@@ -375,7 +375,7 @@ void Camera::SetLook() {
   Matrix *p;
   short t;
 
-  MatLookAlong(&m, &m_matrix);
+  m.LookAlong(&m_matrix);
   m_billboard = m;
   MatRotationY(&m, &m_matrix);
   m_billboardY = m;

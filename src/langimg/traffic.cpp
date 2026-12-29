@@ -411,7 +411,7 @@ static inline void RotZ48(Matrix *r, int sn, int cs) {
 }
 
 static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
-  MatMul(o, r, m);
+  o->Mul(r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
   *((Vector3 *)m->t) += *((Vector3 *)o->t);
   *o = *m;
@@ -427,7 +427,7 @@ static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
 static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
   register long *t asm("$18");
 
-  MatMul(o, r, m);
+  o->Mul(r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
   t = m->t;
   *((Vector3 *)t) += *((Vector3 *)o->t);
@@ -437,7 +437,7 @@ static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
 
 // The same through m's translation given as mt
 static inline void MulRot48m(Matrix *o, Matrix *r, Matrix *m, long *mt) {
-  MatMul(o, r, m);
+  o->Mul(r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)mt);
   *((Vector3 *)mt) += *((Vector3 *)o->t);
   *o = *m;
@@ -1073,7 +1073,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
 
 // Where ref's point is, by m
 static inline void Place49(Matrix *m, u8 *ref, Vector3 *v) {
-  VecRotate(m, (Vector3 *)(ref + 8), v);
+  m->Rotate((Vector3 *)(ref + 8), v);
   *v += *((Vector3 *)m->t);
 }
 
@@ -1104,8 +1104,8 @@ void Traffic::Collide(RaceEntry *w) {
       dist = VecLength(&d2);
       if (dist < lim) {
         mat = e->m_mat;
-        MatInvert(&mat);
-        VecRotate(&mat, &m->m_pos, &d2);
+        mat.Invert();
+        mat.Rotate(&m->m_pos, &d2);
         d2 += *((Vector3 *)mat.t);
         em = &e->m_mat;
         Place49(em, ref, &v);

@@ -186,10 +186,10 @@ static inline void RotXYZ02b(Cobjet *o, SVECTOR *rot) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&my, &mx, &tmp);
+  my.Mul(&mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)my.t);
-  MatMul(&tmp, &mz, &res);
+  tmp.Mul(&mz, &res);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
@@ -230,10 +230,10 @@ static inline void RotXZY02b(Cobjet *o, SVECTOR *rot) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&mz, &mx, &tmp);
+  mz.Mul(&mx, &tmp);
   VecRotateGte((Vector3 *)mx.t, (Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)mz.t);
-  MatMul(&tmp, &my, &res);
+  tmp.Mul(&my, &res);
   VecRotateGte((Vector3 *)my.t, (Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
@@ -273,10 +273,10 @@ static inline void RotZYX02b(Cobjet *o, SVECTOR *rot, Matrix *mx) {
   RotY02b(&my, &a, rot->vy);
   RotZ02b(&mz, &a, rot->vz);
   m = o->m_matp;
-  MatMul(&my, &mz, &tmp);
+  my.Mul(&mz, &tmp);
   VecRotateGte((Vector3 *)mz.t, (Vector3 *)tmp.t);
   *tmp.Trans() += *((Vector3 *)my.t);
-  MatMul(&tmp, mx, &res);
+  tmp.Mul(mx, &res);
   VecRotateGte((Vector3 *)mx->t, (Vector3 *)res.t);
   *((Vector3 *)res.t) += *tmp.Trans();
   *m = res;
@@ -325,7 +325,7 @@ void Cobjet::GetAngles(SVECTOR *out) {
     SVECTOR b;
     SVECTOR a;
 
-    MatAngles(m_matp, &a);
+    m_matp->Angles(&a);
     b = a;
     *out = b;
   }
@@ -500,7 +500,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
   int opz;
   int sxy;
 
-  MatMul(&c->m_view, m, rp);
+  c->m_view.Mul(m, rp);
   {
     long x = m->t[0];
 
@@ -568,7 +568,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
 static inline void CompMatrixTo02b(Matrix *m0, Matrix *m1, Matrix *out) {
   Matrix tmp;
 
-  MatMul(m0, m1, &tmp);
+  m0->Mul(m1, &tmp);
   VecRotateGte((Vector3 *)m1->t, (Vector3 *)tmp.t);
   *((Vector3 *)tmp.t) += *((Vector3 *)m0->t);
   *out = tmp;
@@ -579,7 +579,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   Camera *c = gCamera;
   Vector3 v;
 
-  VecRotate(&c->m_inverse, (Vector3 *)o->m_matp->t, &v);
+  c->m_inverse.Rotate((Vector3 *)o->m_matp->t, &v);
   v += *((Vector3 *)c->m_inverse.t);
   ((VecOp3 *)VecAddTo)(pos, &gCamera->m_pos, &v);
 }

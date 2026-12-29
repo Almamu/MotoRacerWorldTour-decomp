@@ -1256,7 +1256,7 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   r.vx = w / 2;
   r.vy = 0;
   r.vz = 0;
-  VecRotate(m, &l, &l);
+  m->Rotate(&l, &l);
   Rot07(&r);
   l += *pos;
   r += *pos;

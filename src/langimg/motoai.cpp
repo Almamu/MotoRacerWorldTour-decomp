@@ -35,9 +35,7 @@ int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) {
-  VecRotate(m, w, v);
-}
+static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
 
 static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 
@@ -95,11 +93,11 @@ static inline void Angles41(MotoAi *o) {
   o->m_lean = p[2];
   Rot41(&m3, &a, 0, o->m_yaw, 0);
   Rot41(&m4, &b, -o->m_pitch, 0, 0);
-  MatMul(&m3, &m4, &m2);
+  m3.Mul(&m4, &m2);
   VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
   *(m2.Trans()) += *((Vector3 *)m3.t);
   Rot41(&m5, &c, 0, 0, -o->m_lean);
-  MatMul(&m2, &m5, &m1);
+  m2.Mul(&m5, &m1);
   VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
   *((Vector3 *)m1.t) += *(m2.Trans());
   o->m_rot = m1;
@@ -116,7 +114,7 @@ void MotoAi::UpdateMatrix() {
     Vector3 *po = &out;
 
     v.Set(0, 0, 0x1000);
-    VecRotate(m, &v, po);
+    m->Rotate(&v, po);
     *po += *(m_rot.Trans());
     m_lastTurnDir.Set(*po);
     m_dir.Set(m_lastTurnDir);
@@ -1464,7 +1462,7 @@ static inline void RotY43(Matrix *r, int l) {
 }
 
 static inline void MulT43(Matrix *r, Matrix *a, Matrix *out) {
-  MatMul(r, a, out);
+  r->Mul(a, out);
   VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
   *((Vector3 *)&out->t) += *((Vector3 *)&r->t);
 }
@@ -1987,14 +1985,14 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 // (the original's), not one pseudo per address that CSE merges and loop.c
 // hoists
 static inline void MulR43(Matrix *r, Matrix *a, Matrix *out) {
-  MatMul(r, a, out);
+  r->Mul(a, out);
   VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
 }
 // w turned by f and moved by ft (D80b): x passed bare, so both calls get &x
 // fresh, as the original's, while the caller's px for the next two calls is
 // hoisted (the original's 0xFC)
 static inline void XfT43(Matrix *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
-  VecRotate(f, w, x);
+  f->Rotate(w, x);
   *x += *ft;
 }
 // qt plus r's translation, r's taken inside: the original's fresh r.t (D80b)

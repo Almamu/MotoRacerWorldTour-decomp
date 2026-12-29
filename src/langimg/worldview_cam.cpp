@@ -185,7 +185,7 @@ static inline void RotZ61(Matrix *m, int a) {
 static inline void Apply61(Camera *c, Matrix *r) {
   Matrix t;
 
-  MatMul(r, &c->m_matrix, &t);
+  r->Mul(&c->m_matrix, &t);
   VecRotateGte((Vector3 *)c->m_matrix.t, (Vector3 *)t.t);
   *((Vector3 *)t.t) += *((Vector3 *)r->t);
   c->m_matrix = t;
@@ -310,7 +310,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     c->m_matrix.m[0][2] = d.vx;
     c->m_matrix.m[1][2] = d.vy;
     c->m_matrix.m[2][2] = d.vz;
-    MatInvert(&c->m_matrix);
+    c->m_matrix.Invert();
     break;
   }
   case 2: {
