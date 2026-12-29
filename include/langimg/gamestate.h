@@ -135,7 +135,7 @@ typedef struct GameSettings {
                      // is done
 } GameSettings;
 
-// A seat of the race (8 bytes, chunk_29's Seat29)
+// A seat of the race (8 bytes)
 typedef struct Seat {
   u8 m_colour;
   s8 m_bike; // the bike

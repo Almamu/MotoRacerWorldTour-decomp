@@ -343,13 +343,12 @@ struct CModuleMr3 : CModuleKeep {
   // The HUD screens' cameras (by player, then screen 2's), placed at a matrix
   // and a position (chunk_37b's Mr3Start)
   Camera *m_hudCameras[3];
-  int m_focal;      // the views' screens' focal length (the race's settings)
-  int m_454;        // and their m_F4
-  int m_trackCams;  // the track's cameras (trackcam.h's TrackCamSet)
-  void *m_trackCam; // the track camera in use (trackcam.h's TrackCam,
-                    // chunk_30's Path30)
-  int *m_460;       // chunk_34 reads its first
-  struct Cobjet **m_chars; // the players' characters (chunk_38)
+  int m_focal; // the views' screens' focal length (the race's settings)
+  int m_454;   // and their m_F4
+  struct TrackCamSet *m_trackCams; // the track's cameras (trackcam.h)
+  struct TrackCam *m_trackCam;     // the track camera in use (trackcam.h)
+  int *m_460;                      // chunk_34 reads its first
+  struct Cobjet **m_chars;         // the players' characters (chunk_38)
   int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
                        // chunk_29 clears them
   s8 m_playerEntry[2]; // the players' entries (chunk_17)
