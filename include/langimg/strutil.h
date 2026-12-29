@@ -13,8 +13,8 @@
 extern "C" {
 #endif
 
-extern u8 gCaseFold[];     // 256 bytes: each character's folded case
-extern u8 gCrcTableData[]; // the CRC-32 table (256 words)
+extern u8 gCaseFold[];      // 256 bytes: each character's folded case
+extern u32 gCrcTableData[]; // the CRC-32 table (256 words)
 extern u32 *gCrcTable[]; // the table in use: gCrcTableData, or its copy in the
                          // scratchpad
 extern int gSpeedUnits;  // the units speeds are shown in (the settings' option)
