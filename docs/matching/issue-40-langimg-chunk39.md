@@ -54,7 +54,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `D_800CB410`).
   button (`PadStart`) has its whole body inside one, for its
   registers. Workarounds, marked at the use.
 - **The pause menus' order.** In `PadStart` the restart menu's block
-  comes first, so its condition is the `if`'s (`D_800D5FC8 != none ||
+  comes first, so its condition is the `if`'s (`gGameBonus != none ||
   (gGameMode != 8 && gGameMode != 4)`).
 
 ## The functions

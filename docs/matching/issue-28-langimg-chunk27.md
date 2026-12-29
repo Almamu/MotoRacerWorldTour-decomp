@@ -76,7 +76,7 @@ global (`D_800C5868`).
 
 - `CModuleMenuFrame` written and parked (27 off): the game's step by the
   stage's state at 0xA90 (4: `InputReleaseAll` and chunk_22's `SceneKeysInit`,
-  then 3; 7: the next entry of two tables by `D_800D5F64`, clamped to 0-2;
+  then 3; 7: the next entry of two tables by `gGameDemoIndex`, clamped to 0-2;
   6: by the flags at 0xB4 and 0xBC). The stage is read through a local (no reload after the
   store at 4); the clamp is `if (v >= 0) { r = 2; if (v < 3) r = v; }
   else r = 0;`, which gives the original's branches. Left: GCC moves the
@@ -85,7 +85,7 @@ global (`D_800C5868`).
 ## Group B follow-up, continued
 
 - `CModuleMenuFrame` from 27 to 20 off: the clamped index stored to
-  `D_800D5F64` first and the two tables then read into locals
+  `gGameDemoIndex` first and the two tables then read into locals
   (`int b = D_800C57F8[r]; int c = D_800C57EC[r];`) before the store and
   the call, as the original. Left: the two tables' addresses built in the
   other order, and the global loads right after the calls in `$v0` where
@@ -132,7 +132,7 @@ fields it stores (the two words at 0x310 became an array).
 ## Group 2, wave 4
 
 `CModuleMenuFrame` from 14 to 9 off: the clamped index's store to
-`D_800D5F64` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
+`gGameDemoIndex` in a `do { } while (0)` (`tools/sweep.py dowhile`) and
 `RaceStart` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
 call in `$v1`, as the original. Left: the two tables' addresses built in
@@ -370,7 +370,7 @@ the same code; as a `?:` the blocks are laid out differently (37 to 41).
   copy but gives the loop its own counter (112); `p->m_30.m_04` in the
   loop folds to `p + 0x34` (113).
 - `CModuleMenuFrame` (6): the tables' reads in other orders (`c` first,
-  `D_800D5F68 = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
+  `gGameDemoTime = D_800C57F8s[r]` direct, pointer locals) are 14 to 18;
   `r <<= 2` gives `r` `$a0` and `v` `$v1` (15).
 
 ### Second batch
@@ -451,7 +451,7 @@ merges their tails (cross-jumping) as the second arm does.
 
 `CModuleMenuFrame` (8 off, 6 aligned): the original builds the first table's
 address (`D_800C57EC`, the call's argument) first and the second's
-(`D_800C57F8`, stored to `D_800D5F68`) last, so the second's `addu`
+(`D_800C57F8`, stored to `gGameDemoTime`) last, so the second's `addu`
 takes the scaled index's register (`$v1`, shifted in place); here the
 order is the other way round. With the small tables: the reads swapped
 is 14 aligned, both through pointers made in that order 18, the first
@@ -553,7 +553,7 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
   is now the original's, `r` in `$v1` included (with one `la` for
   `D_800C57EC` it took `$a1`).
   Left: `D_800C57EC`'s `lui`/`addiu` come before the index's `sll`.
-  The `do { } while (0)` around the store to `D_800D5F64` is the cause.
+  The `do { } while (0)` around the store to `gGameDemoIndex` is the cause.
   Its `NOTE_INSN_LOOP_END` lands on the next insn, the `%hi`, and that
   insn becomes a scheduling barrier: the `-dR` dump shows the `sll`
   with a true dependence on it. The original has the `sll` there.
@@ -585,7 +585,7 @@ in every combination: 2 to 14 aligned, never better. What I found:
   and something after it, in sched2, put the `sll` back on top. The
   same flip happens with `int k = r << 2;` and with the alias.
 - **Without the `do`** (2 aligned), the registers are all the
-  original's. In sched2, at T-16, the store to `D_800D5F64` and the
+  original's. In sched2, at T-16, the store to `gGameDemoIndex` and the
   `%lo` are both ready with priority 1, and the store wins on the hazard
   rule, so the address ends above the store. A one-insn `la` (the alias)
   would still lose to the store the same way, and it changes local
@@ -639,7 +639,7 @@ sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
   (6 or more); both tables split or small, in the `T[r]` and the
   shift-first forms, with and without the `do` (32 combinations, 1 to
   18, the 1 being the current form); a `do` around the reads, around `b`'s read, the store to
-  `D_800D5F68` or the call (15 to 18).
+  `gGameDemoTime` or the call (15 to 18).
 
 ## Group D15
 
@@ -649,7 +649,7 @@ scaled index needed 7 references to outrank `D_800C57F8`'s `la` for
 two nested `do { } while (0)`s (`do { do { k = r << 2; } while (0); }
 while (0);`, then `*(int *)(k + (char *)D_800C57EC)` and the same for
 `D_800C57F8s`) weighs its set by two loop levels more (1 to 3), and the
-store to `D_800D5F64` no longer needs its own `do`: with the shift first
+store to `gGameDemoIndex` no longer needs its own `do`: with the shift first
 in the source, it is first in sched1 too. A sweep of the `do` depths
 around the store, the shift and each read (135 variants) found four
 matches, all with the shift two levels deep; one level is not enough,

@@ -177,7 +177,7 @@ the race's vtable entries 24 and 23 are called instead. What mattered:
   which is 0, with the count); the run read again after each
   `Mr3ResetEntry` (`r = o->m_378;` in the `if`), which the original's
   next loop then uses.
-- `t % 3` computed before the test on `D_800D5F04`, where both branches
+- `t % 3` computed before the test on `gRaceVarFinalPosition`, where both branches
   can use it.
 
 Left: the HUD's count copies the run's pointer (`$a3` to `$a1`) before its
@@ -277,7 +277,7 @@ dropped: that function is `void`, and it was 397 worse by position.
 
 `Mr3RaceReset` (72 to 70 aligned, 387 to 345 by position): the replay's
 tune index `t & 1` in a local next to `t % 3`, before the
-`D_800D5F04` test (`int k1 = t & 1;`). The original computes it there,
+`gRaceVarFinalPosition` test (`int k1 = t & 1;`). The original computes it there,
 in the test's delay slot, and uses it in one arm only. Tried without
 effect: `ModuleRunnerFind`'s table argument as `&gModuleRunner[0]`, cast, or
 its result through a local (the original sets the call's second

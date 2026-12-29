@@ -432,13 +432,13 @@ void MotoAiSetup(MotoAi *o, CModuleMr3 *g, RaceEntry *b, int k) {
   }
   switch (gGameDifficulty) {
   case 0:
-    f = g->m_track->m_aiSkill[0] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[0] + gGameAiSkill;
     break;
   case 1:
-    f = g->m_track->m_aiSkill[1] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[1] + gGameAiSkill;
     break;
   default:
-    f = g->m_track->m_aiSkill[2] + D_800D5F4C;
+    f = g->m_track->m_aiSkill[2] + gGameAiSkill;
     break;
   }
   if (f < 0x199) {

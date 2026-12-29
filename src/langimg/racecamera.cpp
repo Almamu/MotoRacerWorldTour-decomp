@@ -123,7 +123,7 @@ struct Cur29 {
 struct Objs29 {
   void **m_00;
 };
-extern int *D_800CB2F8;
+extern int *gCamViewDistances;
 extern char *gTrackShortNames; // a table of names
 struct Body29 {
   u8 m_00[0x34];
@@ -133,7 +133,7 @@ struct Body29 {
   u8 m_5A[0x3BD];
   u8 m_417;
 };
-extern int *D_800CB2F4;
+extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
 extern int D_800CB2F0;
 // A scale's four weights for each of its kinds, and its sizes
@@ -286,14 +286,14 @@ void Mr3SetCameraView(CModuleMr3 *g, int i, int c) {
     }
     p->m_viewKind = 5;
   default:
-    Mr3SetCameraDistance(g, i, D_800CB2F8[p->m_viewKind]);
-    p->m_height = D_800CB2F4[p->m_viewKind];
+    Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
+    p->m_height = gCamViewHeights[p->m_viewKind];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
   case 2:
-    Mr3SetCameraDistance(g, i, D_800CB2F8[2]);
-    p->m_height = D_800CB2F4[2];
+    Mr3SetCameraDistance(g, i, gCamViewDistances[2]);
+    p->m_height = gCamViewHeights[2];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
@@ -323,7 +323,7 @@ void Mr3CameraDefaults(CModuleMr3 *g, int i) {
   Camera *p = g->m_cameras[i];
 
   CameraDefaults(p);
-  Mr3SetCameraDistance(g, i, D_800CB2F8[p->m_viewKind]);
+  Mr3SetCameraDistance(g, i, gCamViewDistances[p->m_viewKind]);
   Mr3SetCameraAngles(g, i, *(int *)((u8 *)g->m_race->m_10 + 0x55C), 0, 0);
 }
 
@@ -1788,8 +1788,8 @@ char gNothingToTrackText[] = "NOTHING TO TRACK";
  * names of their own so the order is theirs. */
 extern "C" {
 int D_800CB2F0_def asm("D_800CB2F0");
-int D_800CB2F4_def asm("D_800CB2F4");
-char D_800CB2F8_def[0x70] asm("D_800CB2F8");
+int gCamViewHeights_def asm("gCamViewHeights");
+char gCamViewDistances_def[0x70] asm("gCamViewDistances");
 }
 
 /* chunk_31's head, to MatRotationSV_31, this file's deferred inline

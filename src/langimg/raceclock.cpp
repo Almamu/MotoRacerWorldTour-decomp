@@ -274,7 +274,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
       if (o->m_race->m_humanEntries[0] != -1) {
         k = o->m_race->m_placeOf[o->m_race->m_humanEntries[0]];
       }
-      Mr3SetVar(o, gMr3FinalPositionName, &D_800D5F04, k);
+      Mr3SetVar(o, gMr3FinalPositionName, &gRaceVarFinalPosition, k);
     }
     ReplayInputAddEvent(o->m_replayInput, 9, 0);
     D_800D5EC4 = !ok;
@@ -328,7 +328,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
     }
     int champ = gGameMode == 8;
 
-    if (champ && D_800D5FC8 == -1) {
+    if (champ && gGameBonus == -1) {
       int j = 0;
 
       // Workaround: read plain (one lw macro, its -1 in the slot of the
@@ -350,11 +350,12 @@ void Mr3RaceOver(CModuleMr3 *o) {
         (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
       }
       RaceRankByPoints(o->m_race);
-      Mr3SetVar(o, gMr3PointsRankingName, &D_800D5F08,
+      Mr3SetVar(o, gMr3PointsRankingName, &gRaceVarPointsRanking,
                 RaceRankOf(o->m_race, 0));
     }
     o->m_race->m_endStatus = ok ? 2 : 1;
-    Mr3SetVar(o, gMr3EndOfRaceStatusName, &D_800D5EF8, o->m_race->m_endStatus);
+    Mr3SetVar(o, gMr3EndOfRaceStatusName, &gRaceVarEndOfRaceStatus,
+              o->m_race->m_endStatus);
     if ((o->m_race->m_00 & 0x100) && gReplayPathRecordedSmall) {
       int k = o->m_race->m_humanEntries[0];
 
@@ -387,7 +388,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
       RecordClear((Record *)o->m_race->m_bestLap);
     }
     o->m_race->m_endClock = o->m_race->m_clock;
-    if (gGameMode == 8 && D_800D5FC8 == -1 && RaceRankOf(o->m_race, 0) < 3 &&
+    if (gGameMode == 8 && gGameBonus == -1 && RaceRankOf(o->m_race, 0) < 3 &&
         ChampCurrentAtLastRace()) {
       int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
@@ -403,12 +404,12 @@ void Mr3RaceOver(CModuleMr3 *o) {
         }
       }
       if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
-        Mr3SetVar(o, gMr3BonusName, &D_800D5F0C, s);
+        Mr3SetVar(o, gMr3BonusName, &gRaceVarBonus, s);
         gGameFlagIndex = s;
       }
     }
   }
-  if (!D_800D5F6C) {
+  if (!gGameDemo) {
     int i;
 
     if (!o->m_replaying && !D_800D5EC4) {
@@ -433,7 +434,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
           int n = CountIn34(o->m_race);
 
           i = 1;
-          if (n >= 2 && !D_800D5F04) {
+          if (n >= 2 && !gRaceVarFinalPosition) {
             Mr3ScriptSet(o->m_script, 0, 2, 18000, 0, 0);
             i = 2;
             Mr3ScriptSet(o->m_script, 1, 3, 1000, 0, 0);
@@ -478,10 +479,11 @@ void Mr3RaceOver(CModuleMr3 *o) {
         GameMenuKey *e;
         GameMenuKey *f;
 
-        Mr3SetVar(o, gMr3UpdateTop5Name, &D_800D5EF4, o->m_race->m_1E39);
+        Mr3SetVar(o, gMr3UpdateTop5Name, &gRaceVarUpdateTop5,
+                  o->m_race->m_1E39);
         n = o->m_gameMenu;
         if (LIST34(n)->m_count > 0) {
-          if (D_800D5FC8 != -1) {
+          if (gGameBonus != -1) {
             f = GameMenuKeysFind(LIST34(n), 4);
             if (f) {
               f->m_bits.m_e = 0;
@@ -667,7 +669,7 @@ int Mr3EntryAddTime(CModuleMr3 *o, int k) {
     if (p) {
       AddTime34(p, dt);
     }
-    if (D_800D5F6C && D_800D5F68 < o->m_race->m_clock) {
+    if (gGameDemo && gGameDemoTime < o->m_race->m_clock) {
       RaceEntrySetMode(b, 3);
     }
   }

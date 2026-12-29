@@ -172,11 +172,11 @@ void Mr3SetVar(CModuleMr3 *o, const char *name, int *var, int value) {
 static inline int func_80048CFC_is8(void) { return gGameMode == 8; }
 
 void Mr3EndRace(CModuleMr3 *o) {
-  if (D_800D5F6C == 0) {
+  if (gGameDemo == 0) {
     if (o->m_race->m_record) {
       RecordTableClearRacers((RecordTable *)o->m_race->m_record);
     }
-    if (func_80048CFC_is8() && D_800D5FC8 == -1) {
+    if (func_80048CFC_is8() && gGameBonus == -1) {
       RaceKeepPoints(o->m_race, 0);
       GameStateRank((GameState *)&gGameStateSmall);
     }

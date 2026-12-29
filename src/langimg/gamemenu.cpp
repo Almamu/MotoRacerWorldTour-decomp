@@ -569,7 +569,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         done = 1;
         o->m_mr3->m_restart = one;
       } else if (k08) {
-        D_800D5F60++;
+        gGameRetries++;
         o->m_mr3->m_replaying = 0;
         done = 1;
         o->m_mr3->m_restart = one;
@@ -1185,7 +1185,7 @@ void GameMenuOpenPage(CModuleGameMenu *o, char *name, int idx) {
     Widget *q = PageFindWidget(d, "Retire");
 
     if (p && q) {
-      if (D_800D5F60 >= 3) {
+      if (gGameRetries >= 3) {
         ScriptOp *r;
 
         ((WidgetWord *)p)->m_state = 0;
@@ -1654,7 +1654,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       GameState *sl;
 
       e->m_04f.m_flags &= ~2;
-      if (!D_800D5F6C) {
+      if (!gGameDemo) {
         int k = o->m_mr3->m_race->m_laps - 1;
         u32 best = (u32)-1;
 

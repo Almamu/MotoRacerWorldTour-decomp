@@ -4,7 +4,7 @@ More of chunk_23's named objects (`Named24`, chunk_23's `Named`, its
 vtable at 0x68):
 - a definition looked up by name in the object's scene and set up
   (`GameMenuOpenPage`): two entries' flag 2 set or cleared by the game mode
-  `gGameMode`, two objects' fields by the value `D_800D5F60`, the
+  `gGameMode`, two objects' fields by the value `gGameRetries`, the
   object's call with an index (`GameMenuSetMr3TextNamed`), the scene's state at
   0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;

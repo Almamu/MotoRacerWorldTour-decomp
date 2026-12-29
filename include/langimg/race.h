@@ -323,7 +323,8 @@ struct Race {
     int m_laps;
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
   };
-  int m_08;
+  int m_trackKind; // RaceTrackKind's (Mr3RaceArgs::m_kind; 5 and 6 pick the
+                   // cameras' tables)
   int m_0C;
   RaceSettings *m_10;
   // the race's length in points: the lap's sections' points times the laps

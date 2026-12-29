@@ -27,7 +27,7 @@ globals.
   for the fifth entry's fields:
   - `gGameLastSeat`, `D_800D5E69` and `D_800D5E6C` are three fields of one
     8-byte table;
-  - `D_800D5F68` is a word table.
+  - `gGameDemoTime` is a word table.
 
   Each is declared as a scalar and indexed from there,
   `(&D_800D5E69)[i - 4]`. The scalar declaration also put the address in

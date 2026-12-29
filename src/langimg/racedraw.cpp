@@ -551,7 +551,7 @@ int Mr3Draw(CModuleMr3 *o) {
               if (n >= 0) {
                 b = &((RaceEntry *)r->m_entries)[n];
               }
-              MapMarkersDraw(r, (int)o->m_cameras[j], b, r->m_08);
+              MapMarkersDraw(r, (int)o->m_cameras[j], b, r->m_trackKind);
             }
             sys = gDisplay;
             a = 0;

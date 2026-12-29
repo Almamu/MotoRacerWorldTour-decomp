@@ -250,50 +250,57 @@ extern int D_800D5E70;       // m_15D8
 extern int gGameRaceFlags;   // m_1628
 extern int D_800D5EC4;       // m_162C
 extern int *gGameFlagPtrs[]; // m_1630
-extern int D_800D5EF4;       // m_165C
-extern int D_800D5EF8;       // m_1660
-extern int D_800D5EFC;       // m_1664
-extern int D_800D5F00;       // m_1668
-extern int D_800D5F04;       // m_166C
-extern int D_800D5F08;       // m_1670
-extern int D_800D5F0C;       // m_1674
-extern int D_800D5F10;       // m_1678
-extern int D_800D5F14;       // m_167C
-extern int D_800D5F18;       // m_1680
-extern int D_800D5F1C;       // m_1684
-extern int D_800D5F20;       // m_1688
-extern int D_800D5F24;       // m_168C
-extern int D_800D5F28;       // m_1690
-extern int gGameSeriesEntry; // m_seriesEntry
-extern int gGameDifficulty;  // m_1698
-extern int gGameTwoPlayers;  // m_twoPlayers
-extern int D_800D5F44;       // m_16AC
-extern int D_800D5F48;       // m_16B0
-extern int D_800D5F4C;       // m_16B4
-extern int gGameP1Bike;      // m_16B8
-extern int gGameP2Bike;      // m_16BC
-extern int gGameSeatBikes;   // m_16C0: m_seatBikes
+// 0x165C-0x1693: the race module's script variables, each named after the
+// variable Mr3SetVar sets it as ("UpdateTop5", "EndOfRaceStatus", ...); the
+// menus read them back after the race
+extern int gRaceVarUpdateTop5;          // m_165C
+extern int gRaceVarEndOfRaceStatus;     // m_1660
+extern int gRaceVarIsReplay;            // m_1664
+extern int gRaceVarGameMode;            // m_1668
+extern int gRaceVarFinalPosition;       // m_166C
+extern int gRaceVarPointsRanking;       // m_1670
+extern int gRaceVarBonus;               // m_1674
+extern int gRaceVarBonusTrack;          // m_1678
+extern int gRaceVarPlayingBonus;        // m_167C
+extern int gRaceVarChampSeason;         // m_1680
+extern int gRaceVarSeasonFinished;      // m_1684
+extern int gRaceVarChampFinished;       // m_1688
+extern int gRaceVarQuickArcadeFinished; // m_168C
+extern int gRaceVarNbPlayers;           // m_1690
+extern int gGameSeriesEntry;            // m_seriesEntry
+extern int gGameDifficulty;             // m_1698
+extern int gGameTwoPlayers;             // m_twoPlayers
+extern int gGameLaps; // m_16AC: the race's laps (the track's, a series race's)
+extern int gGameAiCount;   // m_16B0: the AI's seats (a series race's)
+extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
+                           // MotoAiSetup), by the series race or bonus
+extern int gGameP1Bike;    // m_16B8
+extern int gGameP2Bike;    // m_16BC
+extern int gGameSeatBikes; // m_16C0: m_seatBikes
 extern int gGameSeatBike2[]; // m_16C4: m_seatBikes[1]
-extern int D_800D5F60;       // m_16C8
-extern int D_800D5F64;       // m_16CC
-extern int D_800D5F68;       // m_16D0
-extern int D_800D5F6C;       // m_16D4
+extern int gGameRetries;     // m_16C8: the race's retries (QA_ELIMINATED's
+                             // RETRY off from 3)
+extern int gGameDemoIndex;   // m_16CC: the next demo (0-2)
+extern int gGameDemoTime;    // m_16D0: the demo's length (ms of the race's
+                             // clock; the entries stop past it)
+extern int gGameDemo;        // m_16D4: 2 while a demo runs (DemoStart), else 0
 extern int D_800D5F70;       // m_16D8: four or five ints, declared small
 extern int D_800D5F84[5];    // m_16EC
 extern int gGamePoints;      // m_1714: m_points, a table of 5
 extern int D_800D5FC0;       // m_1728: a count per racer
 extern int D_800D5FC4;       // m_172C
-extern int D_800D5FC8;       // m_1730
-extern int D_800D5FCC;       // m_1734
-extern int D_800D5FD0;       // m_1738
-extern int D_800D5FD8;       // m_1740: flags
+extern int gGameBonus; // m_1730: the bonus race played (gGameFlagIndex), -1
+                       // none
+extern int D_800D5FCC; // m_1734
+extern int D_800D5FD0; // m_1738
+extern int D_800D5FD8; // m_1740: flags
 extern Championship
     *gChampionships[]; // the data file's (a pointer), read as an array
 
 // A track's entry in the data file's track list (0x1C bytes)
 typedef struct TrackInfo {
   u8 m_00[0x14];
-  int m_14;    // copied to the game state's m_16AC (D_800D5F44) for the race
+  int m_laps;  // copied to the game state's m_16AC (gGameLaps) for the race
   int m_class; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table
                // up by
 } TrackInfo;
@@ -384,10 +391,10 @@ int GameStateChampRaceDone(GameState *s);
 typedef struct SeriesRace {
   int m_bike;
   int m_track;
-  int m_08;
-  int m_0C;
-  int m_laps; // 0x10
-  int m_14[3];
+  int m_aiCount;    // the AI's bikes (gGameAiCount)
+  int m_p1Bike;     // the player's bike in its class (gGameP1Bike, the seat's)
+  int m_laps;       // 0x10
+  int m_aiSkill[3]; // the AI's skill added, by gGameDifficulty (gGameAiSkill)
 } SeriesRace;
 typedef struct SeriesTable {
   int m_count;

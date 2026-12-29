@@ -332,7 +332,7 @@ void RaceSetupSeatBikes(Race *r) {
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
       if (i < Count31(r, 1)) {
-        (&gGameLastSeat)[i - 4].m_bike = (&D_800D5F68)[i - 4];
+        (&gGameLastSeat)[i - 4].m_bike = (&gGameDemoTime)[i - 4];
         goto done;
       }
     }

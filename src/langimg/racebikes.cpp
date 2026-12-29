@@ -1428,7 +1428,7 @@ void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
 void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
   BikeControls *e;
 
-  if (D_800D5F6C && p->cur) {
+  if (gGameDemo && p->cur) {
     Mr3EndRace(o);
     VCALL39(o, 24, 0);
     VCALL39(o, 23, 0);
@@ -1734,7 +1734,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
             GameMenuClearKeys(o->m_gameMenu, 2);
           } else {
             GameMenuClearKeys(o->m_gameMenu, 1);
-            if (D_800D5FC8 != none || (gGameMode != 8 && gGameMode != 4)) {
+            if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
               GameMenuOpenMenu(o->m_gameMenu, "PauseWithRestart", 3, 0);
             } else {
               GameMenuOpenMenu(o->m_gameMenu, "PauseRetire", 3, 0);
@@ -2506,7 +2506,7 @@ static inline void IdentMat40(MATRIX *m) {
 static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
-  if ((unsigned int)(p->m_race->m_08 - 5) < 2) {
+  if ((unsigned int)(p->m_race->m_trackKind - 5) < 2) {
     int k = MotoBaseRearSurface((MotoBase *)b->m_bike) & 7;
 
     switch (k) {

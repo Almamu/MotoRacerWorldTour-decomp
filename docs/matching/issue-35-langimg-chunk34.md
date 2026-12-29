@@ -21,7 +21,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   of kind 1 in the race given 3 or 4 by the mode, with the places of the
   two bikes indexed at 0x1E24 and 0x1E25 (`Mr3ClockUpdate`, parked);
 - a bike's time and lap time added to (kept under 0x36EE7F), then
-  `RaceEntrySetMode(b, 3)` past `D_800D5F68` (`Mr3EntryAddTime`);
+  `RaceEntrySetMode(b, 3)` past `gGameDemoTime` (`Mr3EntryAddTime`);
 - a bike passing the track's next gate (`Track34` at the run's 0x1E40: the
   section and point, 4 bytes per gate at 0xE4): the gate's counter, a time
   added in mode 4, `Mr3EntryGateTime`, the lap done at gate 0
@@ -138,7 +138,7 @@ lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`Mr3RaceOver`: 215 to 170 aligned with `D_800D5FC8` and `D_800C9EF4` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `D_800D5FC8` is an `int`. Still 703 off by position (923 built, 926 in the original).
+`Mr3RaceOver`: 215 to 170 aligned with `gGameBonus` and `D_800C9EF4` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `gGameBonus` is an `int`. Still 703 off by position (923 built, 926 in the original).
 
 ## Group X2: the newer techniques, swept over the parked functions
 
@@ -203,7 +203,7 @@ built for 926), still parked.
   original has `$a2` and `$a0` (110 to 93).
 - One `do { } while (0)` around `D_800CB190`'s store instead of the two
   nested ones from an earlier sweep (no change; the store needs one).
-- `D_800D5FC8` read plain (`extern int D_800D5FC8;`) in the two later
+- `gGameBonus` read plain (`extern int gGameBonus;`) in the two later
   tests: the original's `lui $v1` / `lw $v1, %lo($v1)` through one
   register is maspsx's expansion of a `$gp`-relative read (the chunk
   has no small externs), where the table form (`D_800D5FC8Arr[0]`,
@@ -281,7 +281,7 @@ and `gGameFlagPtrs`'s `la` ahead of the index's `sll`.
 - `gGameFlagPtrs` through a small alias with the index written first
   (`**(int **)((s << 2) + (char *)&gGameFlagPtrs_s)`): one `la`, after the
   `sll` (6 to 5). Either alone is worse (10, 11).
-- The champion test's `D_800D5FC8` read plain (one `lw` macro: the `-1`
+- The champion test's `gGameBonus` read plain (one `lw` macro: the `-1`
   goes into the slot of the `gGameMode` test's `bnez`, the load's delay
   gets its `nop`, 926 built). Plain, the race pointer (a global pseudo
   over 229 insns, allocated first) took `$a0` all through the function:

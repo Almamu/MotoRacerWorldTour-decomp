@@ -1406,8 +1406,8 @@ int GameSetup(void) {
     }
     int t =
         DisplayTableFind(&gDisplayTable, DisplayTableGet(&gDisplayTable, 0));
-    D_800D5F6C = 0;
-    D_800D5FC8 = -1;
+    gGameDemo = 0;
+    gGameBonus = -1;
     D_800CBF20 = t;
     r = ModuleRunnerPost(gModuleRunner.m_msgs, 2, -1, 2, 0x11, 2, &D_800CBF20,
                          7) != 0;

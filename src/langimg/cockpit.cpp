@@ -317,7 +317,7 @@ void CockpitDraw(Cockpit *v, RaceEntry *r, Camera *e) {
     VecMulFix((Vector3 *)out.t, 0x4000);
     Identity17b(&id);
     AnimPoseMatrices(a, &id);
-    if ((unsigned int)(gRace->m_race->m_08 - 5) < 2) {
+    if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
       int k = MotoBaseRearSurface(CockpitBike(r)) & 7;
 
       switch (k) {

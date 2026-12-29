@@ -39,7 +39,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 - `GameStateChampRaceDone` (a file loaded from the card: its flags, the next
   directory tried, the slot marked) is written and parked, 14 off. The
   current directory read once into a local for its two calls, and
-  `D_800D5F10` declared unsized (so its address is built as the
+  `gRaceVarBonusTrack` declared unsized (so its address is built as the
   original's), took it from 169 to 14; left are two saved registers
   swapped and one bit's test (`xori` where the original has `andi` then
   `bnez`). `Card71` now names 0x80, 0x84, 0x150, 0x162C and 0x1630.
@@ -180,7 +180,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   written as `gGameSettings + 0xE0`, GCC folds the offset.
 - `GameSetup` (the game's state set up once) matches, from 12 off. The
   counter's result is held in a local (`int t = DisplayTableFind(...)`), the two
-  flags stored next (`D_800D5F6C = 0;` first, then `D_800D5FC8 = -1;`) and
+  flags stored next (`gGameDemo = 0;` first, then `gGameBonus = -1;`) and
   `D_800CBF20 = t;` last before the call. Stored straight from the call, the
   last call's stack arguments were computed after the store and took `$v0`
   and `$v1` in another order; with the store last, `0x11` is loaded while

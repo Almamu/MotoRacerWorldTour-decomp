@@ -47,7 +47,10 @@ extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)
 extern Mr3BufferSizes *D_800C5F28;
-extern int *D_800CB2F4, *D_800CB2F8;
+// The players' cameras' heights and distances by view kind
+// (Camera::m_viewKind), tables picked by the track's kind and the split screen
+// (Mr3SetupRace)
+extern int *gCamViewHeights, *gCamViewDistances;
 extern int D_800C6518[], D_800C6534[], D_800C6550[], D_800C656C[], D_800C6588[],
     D_800C65A4[], D_800C65C0[], D_800C65DC[], D_800C65F8[], D_800C6630[],
     D_800C6668[], D_800C6684[], D_800C66A0[], D_800C66BC[];
@@ -140,8 +143,8 @@ int Mr3RaceInit(CModuleMr3 *o) {
     o->m_steps->m_idx = 7;
   }
   RecordTableClear((RecordTable *)&D_800D5E70);
-  Mr3SetVar(o, "BonusTrack", &D_800D5F10, -1);
-  if (D_800D5F6C == 2) {
+  Mr3SetVar(o, "BonusTrack", &gRaceVarBonusTrack, -1);
+  if (gGameDemo == 2) {
     o->m_replaying = 1;
   } else {
     if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
@@ -330,7 +333,7 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   int i, f;
 
   o->m_race->m_00 = c->m_mode;
-  o->m_race->m_08 = c->m_kind;
+  o->m_race->m_trackKind = c->m_kind;
   o->m_race->m_laps = c->m_laps;
   for (i = 0; i < 2; i++) {
     o->m_cameras[i] = CameraInit((Camera *)operator new(0x194));
@@ -344,41 +347,42 @@ int Mr3SetupRace(CModuleMr3 *o, Mr3RaceArgs *c) {
   }
   if (o->m_race->m_10->m_state == 5) {
     if (f) {
-      D_800CB2F8 = D_800C66A0;
-      D_800CB2F4 = D_800C66BC;
+      gCamViewDistances = D_800C66A0;
+      gCamViewHeights = D_800C66BC;
     } else {
-      D_800CB2F8 = D_800C65C0;
-      D_800CB2F4 = D_800C65DC;
+      gCamViewDistances = D_800C65C0;
+      gCamViewHeights = D_800C65DC;
     }
   } else if (o->m_race->m_10->m_state == 6) {
     if (f) {
-      D_800CB2F8 = D_800C6668;
-      D_800CB2F4 = D_800C6684;
+      gCamViewDistances = D_800C6668;
+      gCamViewHeights = D_800C6684;
     } else {
-      D_800CB2F8 = D_800C6588;
-      D_800CB2F4 = D_800C65A4;
+      gCamViewDistances = D_800C6588;
+      gCamViewHeights = D_800C65A4;
     }
-  } else if ((u32)(o->m_race->m_08 - 5) < 2) {
+  } else if ((u32)(o->m_race->m_trackKind - 5) < 2) {
     if (f) {
-      D_800CB2F8 = D_800C6630;
-      D_800CB2F4 = D_800C656C;
+      gCamViewDistances = D_800C6630;
+      gCamViewHeights = D_800C656C;
     } else {
-      D_800CB2F8 = D_800C6550;
-      D_800CB2F4 = D_800C656C;
+      gCamViewDistances = D_800C6550;
+      gCamViewHeights = D_800C656C;
     }
   } else {
     if (f) {
-      D_800CB2F8 = D_800C65F8;
-      D_800CB2F4 = D_800C6534;
+      gCamViewDistances = D_800C65F8;
+      gCamViewHeights = D_800C6534;
     } else {
-      D_800CB2F8 = D_800C6518;
-      D_800CB2F4 = D_800C6534;
+      gCamViewDistances = D_800C6518;
+      gCamViewHeights = D_800C6534;
     }
   }
   for (i = 0; i < 2; i++) {
     Camera *p = o->m_cameras[i];
 
-    CameraSetMotion(p, o->m_race->m_10->m_camMotion, D_800CB2F4, D_800CB2F8, 4);
+    CameraSetMotion(p, o->m_race->m_10->m_camMotion, gCamViewHeights,
+                    gCamViewDistances, 4);
     o->m_focal = o->m_race->m_10->m_focal;
     o->m_454 = o->m_race->m_10->m_558;
     o->m_camPitch[i] = p->m_pitch;
@@ -414,7 +418,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
   Race *run;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  if (D_800D5F6C == 2) {
+  if (gGameDemo == 2) {
     if (o->m_demo && RaceSettingsRestore(o->m_demo) &&
         Mr3ReplayRestore(o, o->m_demo)) {
       o->m_replayInput->m_recorded = o->m_demo->m_frames;
@@ -422,7 +426,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     }
     c->m_mode = o->m_demo->m_raceMode;
     c->m_kind = RaceTrackKind(gGameTrack);
-    c->m_laps = D_800D5F44;
+    c->m_laps = gGameLaps;
   }
   gGameRaceFlags = 0;
   D_800D5EC4 = 0;
@@ -478,7 +482,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
       run = o->m_race;
     } while (0);
   }
-  if (!run->m_record || D_800D5F6C) {
+  if (!run->m_record || gGameDemo) {
     run->m_1E39 = 0;
   }
   o->m_replaying = 0;

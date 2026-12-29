@@ -263,7 +263,7 @@ spots under the register noise):
   address is one `la` that stays out of delay slots. 47 to 37, and the
   position count from 419 to 121.
 - The m_1E39 clear's test was the wrong way round: the original clears it
-  when `D_800D5F6C` is set (`beqz` past the store), not when it's clear.
+  when `gGameDemo` is set (`beqz` past the store), not when it's clear.
 - The `m = 0` before the `if (x)` in the names loop, the counters set
   before the pointers in the later loops, `run = o->m_race` before the
   Mr3ResetBike loop. 37 to 17.

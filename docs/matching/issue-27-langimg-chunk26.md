@@ -83,7 +83,7 @@ struct assignments (one of them never read), the display's settings
 stored through `&o->m_A4->m_A9C->m_08` (the pointer taken before the
 copies, as the original computes it first), then one of four names
 shown. Two things it needed:
-- `D_800D5F0C` read again after the stores through that pointer. GCC 2
+- `gRaceVarBonus` read again after the stores through that pointer. GCC 2
   assumes a store through a struct pointer can't change a plain scalar
   global (the "varying struct address against fixed scalar" rule of its
   alias analysis), so it kept the value it had loaded; the original reads

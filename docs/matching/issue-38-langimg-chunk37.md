@@ -117,7 +117,7 @@ global (`gMr3StaticUsers`).
 - `Mr3SetupRace` written and parked: the run's mode and laps from the
   settings, two and three of chunk_51's objects made (`operator new` and
   their constructor `CameraInit` called directly, as the original), the
-  two text tables `D_800CB2F8`/`D_800CB2F4` picked by the rules' kind and
+  two text tables `gCamViewDistances`/`gCamViewHeights` picked by the rules' kind and
   the mode, each object's values copied, three buffers made with `new
   u8[]`, then `SkidMarksAlloc`, `ReplayInputAlloc` and `SfxSetTwoPlayers`.
   `Mr3SetupRaceEnd` (empty) now takes the race, as its caller passes it.

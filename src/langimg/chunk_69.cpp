@@ -931,7 +931,7 @@ void MenuStartStart(Scene *m) {
 void MenuScOpen(void) {
   int k;
 
-  if (D_800D5F0C == 1 || D_800D5F0C == 4) {
+  if (gRaceVarBonus == 1 || gRaceVarBonus == 4) {
     k = 0x13;
   } else {
     k = 0x12;

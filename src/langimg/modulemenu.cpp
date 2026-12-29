@@ -192,8 +192,8 @@ void CModuleMenuSetupScene(CModuleMenu *o) {
 void CModuleMenuCheckRaceReturn(CModuleMenu *o) {
   if (D_800C9D3D ||
       (D_800D5FD0 && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
-       !gGameTwoPlayers && D_800D5EF8 == 1 &&
-       (!(D_800D5F0C == -1 || D_800D5F0C == 0 || D_800D5F0C == 3) ||
+       !gGameTwoPlayers && gRaceVarEndOfRaceStatus == 1 &&
+       (!(gRaceVarBonus == -1 || gRaceVarBonus == 0 || gRaceVarBonus == 3) ||
         (gGameRaceFlags & 0xD)))) {
     o->m_fresh = 0;
   } else {
@@ -258,14 +258,14 @@ char gResultScCrossPage[] = "sc.cross";
 char gResultScWorldtourPage[] = "sc.worldtour";
 Names3 gResultChampPages = {
     {gResultScCoursePage, gResultScCrossPage, gResultScWorldtourPage}};
-// D_800D5F0C again, as a struct's field: GCC 2 assumes a store through a struct
-// pointer can't change a plain scalar global, so it kept D_800D5F0C's value
-// across the stores through e; the original reads it again, as it does a field
-// of a global struct
+// gRaceVarBonus again, as a struct's field: GCC 2 assumes a store through a
+// struct pointer can't change a plain scalar global, so it kept gRaceVarBonus's
+// value across the stores through e; the original reads it again, as it does a
+// field of a global struct
 struct Word26 {
   int m_00;
 };
-extern Word26 D_800D5F0C_s asm("D_800D5F0C");
+extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
 // scene.h's SceneOpenPage declared int: $v1 for the 1 after it
 int SceneOpenPageI(Scene *s, char *name, int a) asm("SceneOpenPage");
 }
@@ -286,34 +286,35 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
 
       e->m_24 = 0;
       k = -1;
-      if (D_800D5F20 && D_800D5F08 < 3) {
+      if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         k = gGameCurChamp;
       }
-      e->m_04 = D_800D5F10;
-      e->m_08 = D_800D5F0C;
-      e->m_0C = D_800D5F08;
+      e->m_04 = gRaceVarBonusTrack;
+      e->m_08 = gRaceVarBonus;
+      e->m_0C = gRaceVarPointsRanking;
       e->m_10 = k;
-      if (D_800D5F0C_s.m_00 != -1 && D_800D5F0C_s.m_00 != 1 &&
-          D_800D5F0C_s.m_00 != 4) {
+      if (gRaceVarBonusS.m_00 != -1 && gRaceVarBonusS.m_00 != 1 &&
+          gRaceVarBonusS.m_00 != 4) {
         e->m_14 = 1;
       } else {
         e->m_14 = 0;
       }
-      if (k == 2 && D_800D5F20 && D_800D5F08 < 3) {
+      if (k == 2 && gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         o->m_endCine = 1;
       }
       if (((u32)gGameRaceFlags >> 2) & 1) {
         MusicPlay(16, 0);
         SceneOpenPageI(o->m_scene, gResultScQuickPage, 0);
         o->m_endCine = 1;
-      } else if (D_800D5F1C && D_800D5F08 < 3 && D_800D5F08 >= 0) {
+      } else if (gRaceVarSeasonFinished && gRaceVarPointsRanking < 3 &&
+                 gRaceVarPointsRanking >= 0) {
         MusicPlay(16, 0);
-        SceneOpenPageI(o->m_scene, b.m[D_800D5F08], 0);
-      } else if (D_800D5F20 && D_800D5F08 < 3) {
+        SceneOpenPageI(o->m_scene, b.m[gRaceVarPointsRanking], 0);
+      } else if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         MusicPlay(16, 0);
         SceneOpenPageI(o->m_scene, d.m[k], 0);
-      } else if (D_800D5F0C != -1) {
-        SceneOpenPageI(o->m_scene, a.m[D_800D5F0C], 0);
+      } else if (gRaceVarBonus != -1) {
+        SceneOpenPageI(o->m_scene, a.m[gRaceVarBonus], 0);
       }
     }
   }
@@ -705,7 +706,7 @@ int CModuleMenuDraw(CModuleMenu *o) {
 }
 
 // The game menu's step by the stage's state: 4 sets up the keys, 7 starts the
-// next demo from two tables by D_800D5F64 (clamped to 0-2), 6 quits to the
+// next demo from two tables by gGameDemoIndex (clamped to 0-2), 6 quits to the
 // module the flags at 0xB4 and 0xBC pick. RaceStart is called as RaceStartI,
 // declared int (mr3.h: the global load after the call takes the original's
 // $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address
@@ -732,7 +733,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     CModuleMenuQuit(o);
     gSettingsRestartMenu = 10;
     {
-      int v = D_800D5F64;
+      int v = gGameDemoIndex;
       int r;
 
       if (v >= 0) {
@@ -743,7 +744,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
       } else {
         r = 0;
       }
-      D_800D5F64 = r;
+      gGameDemoIndex = r;
       {
         int k;
 
@@ -759,12 +760,12 @@ int CModuleMenuFrame(CModuleMenu *o) {
         int c = *(int *)(k + (char *)D_800C57EC);
         int b = *(int *)(k + (char *)D_800C57F8s);
 
-        D_800D5F68 = b;
+        gGameDemoTime = b;
         DemoStart(c);
       }
     }
-    if (++D_800D5F64 >= 3) {
-      D_800D5F64 = 0;
+    if (++gGameDemoIndex >= 3) {
+      gGameDemoIndex = 0;
     }
     break;
   }
@@ -777,7 +778,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
           o->m_endCine = 1;
           o->m_BC[0] = 0;
           ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
-                           &D_800CB2C0, 7);
+                           &gRaceArgs, 7);
           gSettingsRestartMenu = s;
         }
       } else {
@@ -794,12 +795,12 @@ int CModuleMenuFrame(CModuleMenu *o) {
       }
     } else if (((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu.m_yesNo) {
       CModuleMenuQuit(o);
-      D_800D5FC8 = gGameFlagIndex;
+      gGameBonus = gGameFlagIndex;
       RaceStartI();
     } else {
       CModuleMenuQuit(o);
       ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
-                       &D_800CB2C0, 7);
+                       &gRaceArgs, 7);
     }
     break;
   }
