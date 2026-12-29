@@ -242,18 +242,6 @@ extern "C" {
 extern u16 gAcosTable[]; // the arc cosines, by cosine
 }
 
-// The GTE's square with the result shifted, without the nops before it
-#define GTE_SQR1() __asm__(".word 0x4AA80428")
-// The rotation matrix times vector n (0 to 2)
-#define GTE_MVMVA_RV0() __asm__("nop\n\tnop\n\t.word 0x4A486012")
-#define GTE_MVMVA_RV1() __asm__(".word 0x4A48E012")
-#define GTE_MVMVA_RV2() __asm__(".word 0x4A496012")
-// Vectors 1 and 2 (gte.h's GTE_SET_V0)
-#define GTE_SET_V1(xy, z)                                                      \
-  __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
-#define GTE_SET_V2(xy, z)                                                      \
-  __asm__ volatile("mtc2 %0, $4\n\tmtc2 %1, $5" : : "r"(xy), "r"(z))
-
 // A vector scaled to 1 << 15 by its length (a block: as a do { } while (0)
 // the loop notes move the arguments' moves, 116 to 101)
 #define NORM62(x, y, z)                                                        \
@@ -372,7 +360,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       GTE_MTC2(cy, 10);
       GTE_MTC2(cz, 11);
       xy = (cx * cy) >> 12;
-      GTE_SQR1();
+      GTE_SQR_B(1);
       wz = (dot * cz) >> 12;
       GTE_MFC2(xx, 9);
       GTE_MFC2(yy, 10);
@@ -413,7 +401,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       b = (u16)m->m[0][0];
       a <<= 16;
       GTE_SET_V0(b | a, e);
-      GTE_MVMVA_RV0();
+      GTE_MVMVA(1, 0, 0, 3, 0);
       a = m->m[1][1];
       e = m->m[2][1];
       b = (u16)m->m[0][1];
@@ -425,7 +413,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       m->m[0][0] = a;
       m->m[1][0] = b;
       m->m[2][0] = e;
-      GTE_MVMVA_RV1();
+      GTE_MVMVA_B(1, 0, 1, 3, 0);
       a = m->m[1][2];
       e = m->m[2][2];
       b = (u16)m->m[0][2];
@@ -437,7 +425,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       m->m[0][1] = a;
       m->m[1][1] = b;
       m->m[2][1] = e;
-      GTE_MVMVA_RV2();
+      GTE_MVMVA_B(1, 0, 2, 3, 0);
       GTE_MFC2(b, 9);
       GTE_MFC2(a, 10);
       GTE_MFC2(e, 11);
@@ -824,16 +812,6 @@ void Anim::SetModel(AnimModel *m) {
   m_draw = gAnimDrawByKind[m_model->m_kind];
 }
 
-// The GTE's operations as this function issues them
-#define GTE_LIR_N() __asm__(".word 0x4A4BE012") // mvmva 1, 1, 3, 3, 0
-#define GTE_LV0_N() __asm__(".word 0x4A4A6012") // mvmva 1, 1, 0, 3, 0
-#define GTE_LV1_N() __asm__(".word 0x4A4AE012") // mvmva 1, 1, 1, 3, 0
-#define GTE_LIR_SF0()                                                          \
-  __asm__("nop\n\tnop\n\t.word 0x4A43E012")       // mvmva 0, 1, 3, 3, 0
-#define GTE_LV0BK_N() __asm__(".word 0x4A4A2012") // mvmva 1, 1, 0, 1, 0
-#define GTE_AVSZ3_W() __asm__("nop\n\tnop\n\t.word 0x4B58002D")
-#define GTE_NCLIP_W() __asm__("nop\n\tnop\n\t.word 0x4B400006")
-#define GTE_RTPT_N() __asm__(".word 0x4A280030")
 #define ADD_PRIM62(ot, p)                                                      \
   ({                                                                           \
     u32 _l, _p;                                                                \
@@ -869,7 +847,7 @@ static inline void Mul62(int *m) {
   GTE_MTC2(c, 11);
   a = (u32)a >> 16;
   c = (u32)c >> 16;
-  GTE_LIR_N();
+  GTE_MVMVA_B(1, 1, 3, 3, 0);
   d = m[2];
   GTE_MTC2(c, 1);
   a |= d << 16;
@@ -877,14 +855,14 @@ static inline void Mul62(int *m) {
   GTE_MFC2(a, 9);
   GTE_MFC2(c, 10);
   GTE_MFC2(e, 11);
-  GTE_LV0_N();
+  GTE_MVMVA_B(1, 1, 0, 3, 0);
   d = (b & 0xFFFF) | (d & 0xFFFF0000);
   GTE_MTC2(d, 2);
   GTE_LWC2(3, 16, m);
   GTE_MFC2(b, 9);
   GTE_MFC2(d, 10);
   GTE_MFC2(f, 11);
-  GTE_LV1_N();
+  GTE_MVMVA_B(1, 1, 1, 3, 0);
   GTE_CTC2((a & 0xFFFF) | (b << 16), 0);
   GTE_CTC2((e & 0xFFFF) | (f << 16), 3);
   GTE_MFC2(a, 9);
@@ -909,13 +887,13 @@ static inline void Tr62(Vector3 *v) {
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
-  GTE_LIR_SF0();
+  GTE_MVMVA(0, 1, 3, 3, 0);
   GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
   GTE_MTC2(z, 1);
   GTE_MFC2(xh, 25);
   GTE_MFC2(yh, 26);
   GTE_MFC2(zh, 27);
-  GTE_LV0BK_N();
+  GTE_MVMVA_B(1, 1, 0, 1, 0);
   xh <<= 3;
   yh <<= 3;
   zh <<= 3;
@@ -1079,7 +1057,7 @@ void Anim::DrawKind0(MATRIX *m) {
   GTE_MFC2(sz, 19);
   GTE_MTC2(sz, 17);
   GTE_MTC2(sz, 18);
-  GTE_AVSZ3_W();
+  GTE_CMD("avsz3");
   GTE_MFC2(otz, 7);
   z0 = otz + bias;
   z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
@@ -1468,7 +1446,7 @@ void Anim::DrawKind0(MATRIX *m) {
         GTE_MFC2(ms, 24);
         vd = proj + i3;
         GTE_LWC2(14, 0, vd);
-        GTE_NCLIP_W();
+        GTE_CMD("nclip");
         p[1] = colw | 0x2C000000;
         if (ms <= 0) {
           int ms2;
@@ -1573,7 +1551,7 @@ static inline void Mul63(int *m) {
   GTE_MTC2(c, 11);
   a = (u32)a >> 16;
   c = (u32)c >> 16;
-  GTE_LIR_N();
+  GTE_MVMVA_B(1, 1, 3, 3, 0);
   d = m[2];
   GTE_MTC2(c, 1);
   a |= d << 16;
@@ -1581,14 +1559,14 @@ static inline void Mul63(int *m) {
   GTE_MFC2(a, 9);
   GTE_MFC2(c, 10);
   GTE_MFC2(e, 11);
-  GTE_LV0_N();
+  GTE_MVMVA_B(1, 1, 0, 3, 0);
   d = (b & 0xFFFF) | (d & 0xFFFF0000);
   GTE_MTC2(d, 2);
   GTE_LWC2(3, 16, m);
   GTE_MFC2(b, 9);
   GTE_MFC2(d, 10);
   GTE_MFC2(f, 11);
-  GTE_LV1_N();
+  GTE_MVMVA_B(1, 1, 1, 3, 0);
   GTE_CTC2((a & 0xFFFF) | (b << 16), 0);
   GTE_CTC2((e & 0xFFFF) | (f << 16), 3);
   GTE_MFC2(a, 9);
@@ -1613,13 +1591,13 @@ static inline void Tr63(Vector3 *v) {
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
-  GTE_LIR_SF0();
+  GTE_MVMVA(0, 1, 3, 3, 0);
   GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
   GTE_MTC2(z, 1);
   GTE_MFC2(xh, 25);
   GTE_MFC2(yh, 26);
   GTE_MFC2(zh, 27);
-  GTE_LV0BK_N();
+  GTE_MVMVA_B(1, 1, 0, 1, 0);
   xh <<= 3;
   yh <<= 3;
   zh <<= 3;
@@ -1748,7 +1726,7 @@ void Anim::DrawKind1(MATRIX *m) {
   GTE_MFC2(sz, 19);
   GTE_MTC2(sz, 17);
   GTE_MTC2(sz, 18);
-  GTE_AVSZ3_W();
+  GTE_CMD("avsz3");
   GTE_MFC2(otz, 7);
   z0 = otz + bias;
   z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
@@ -1835,7 +1813,7 @@ void Anim::DrawKind1(MATRIX *m) {
               GTE_LWC2(5, 20, v);
               v += 3;
               n--;
-              GTE_RTPT_N();
+              GTE_RTPT_B();
               x0 = *(int *)&v[0];
               z0_ = v[0].vz;
               x1 = *(int *)&v[1];
@@ -1916,7 +1894,7 @@ void Anim::DrawKind1(MATRIX *m) {
           GTE_LWC2(17, 4, va);
           GTE_LWC2(18, 4, vb);
           GTE_LWC2(19, 4, vc);
-          GTE_AVSZ3_W();
+          GTE_CMD("avsz3");
           {
             int e0 = f->m_uv0Clut;
             int e1 = f->m_uv1Page;
@@ -1943,7 +1921,7 @@ void Anim::DrawKind1(MATRIX *m) {
           GTE_MFC2(ms, 24);
           vd = sp + i1;
           GTE_LWC2(13, 0, vd);
-          GTE_NCLIP_W();
+          GTE_CMD("nclip");
           p[1] = *(int *)(spad + 0x3F4);
           if (ms <= 0) {
             int ms2;
@@ -2004,12 +1982,6 @@ void Anim::DrawKind1(MATRIX *m) {
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
 }
-
-#define GTE_LCIR_W()                                                           \
-  __asm__("nop\n\tnop\n\t.word 0x4A4DE012") // mvmva 1, 2, 3, 3, 0
-#define GTE_LCIR_N() __asm__(".word 0x4A4DE012")
-#define GTE_RTPS_N() __asm__(".word 0x4A180001")
-#define GTE_CC_N() __asm__(".word 0x4B38041C")
 
 /* The animation drawn: Anim::DrawKind1's loops with each channel's normals lit
  * (the light's colours times the channel's matrix as the colour matrix, cc)
@@ -2134,7 +2106,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
   GTE_MFC2(sz, 19);
   GTE_MTC2(sz, 17);
   GTE_MTC2(sz, 18);
-  GTE_AVSZ3_W();
+  GTE_CMD("avsz3");
   GTE_MFC2(otz, 7);
   z0 = otz + bias;
   z0 = z0 < -0xBF ? -0xBF : (z0 > 0x7FA ? 0x7FA : z0);
@@ -2204,7 +2176,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
           GTE_MTC2(((u16 *)cm)[0], 9);
           GTE_MTC2(((u16 *)cm)[3], 10);
           GTE_MTC2(((u16 *)cm)[6], 11);
-          GTE_LCIR_W();
+          GTE_MVMVA(1, 2, 3, 3, 0);
           x = (short)((u16 *)cm)[1];
           y = (short)((u16 *)cm)[4];
           z = (short)((u16 *)cm)[7];
@@ -2215,7 +2187,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
           GTE_MTC2(z, 11);
           Sh63((short *)0x1F8003D0, u);
           Sh63((short *)0x1F8003D6, v);
-          GTE_LCIR_N();
+          GTE_MVMVA_B(1, 2, 3, 3, 0);
           x = (short)((u16 *)cm)[2];
           y = (short)((u16 *)cm)[5];
           z = (short)((u16 *)cm)[8];
@@ -2226,7 +2198,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
           GTE_MTC2(z, 11);
           Sh63((short *)0x1F8003D2, u);
           Sh63((short *)0x1F8003D8, v);
-          GTE_LCIR_N();
+          GTE_MVMVA_B(1, 2, 3, 3, 0);
           GTE_MFC2(u, 9);
           GTE_MFC2(v, 10);
           Sh63((short *)0x1F8003D4, u);
@@ -2263,7 +2235,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
             int x, y, z;
             int rgb;
 
-            GTE_RTPS_N();
+            GTE_RTPS_B();
             n--;
             nw = *nv++;
             x = nw << 24;
@@ -2277,7 +2249,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
             GTE_MTC2(z, 11);
             v++;
             q += 8;
-            GTE_CC_N();
+            GTE_CC_B();
             GTE_LWC2(0, 0, v);
             GTE_LWC2(1, 4, v);
             GTE_SWC2(14, 0, q);
@@ -2415,7 +2387,7 @@ void Anim::DrawKind1Lit(MATRIX *m0) {
           GTE_MFC2(ms, 24);
           vd = sp + i3;
           GTE_LWC2(13, 0, vd);
-          GTE_NCLIP_W();
+          GTE_CMD("nclip");
           p[1] = Lw63((int *)0x1F8003FC);
           q2[1] = Lw63((int *)0x1F8003F4);
           if (ms <= 0) {

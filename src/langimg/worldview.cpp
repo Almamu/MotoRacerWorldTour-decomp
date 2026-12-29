@@ -777,10 +777,6 @@ void WorldView::BuildPending() {
   }
 }
 
-// The rotation times IR, unscaled, and times V0, scaled by 12 bits
-#define GTE_RTIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A41E012")
-#define GTE_RTV0_N() __asm__(".word 0x4A486012")
-
 // A value split in 15-bit halves, its sign on both
 #define SPLIT60(x, hi)                                                         \
   do {                                                                         \
@@ -808,13 +804,13 @@ static inline void Rot60(Vector3 *v, Vector3 *d) {
   GTE_MTC2(xh, 9);
   GTE_MTC2(yh, 10);
   GTE_MTC2(zh, 11);
-  GTE_RTIR_SF0();
+  GTE_MVMVA(0, 0, 3, 3, 0);
   GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
   GTE_MTC2(z, 1);
   GTE_MFC2(xh, 25);
   GTE_MFC2(yh, 26);
   GTE_MFC2(zh, 27);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   xh <<= 3;
   yh <<= 3;
   zh <<= 3;
@@ -844,8 +840,6 @@ void WorldView::PlacePoints() {
   }
 }
 
-#define GTE_RTPS_B60() __asm__(".word 0x4A180001")
-
 /* A strip's points projected into the scratchpad: for each index, the point's
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
@@ -870,7 +864,7 @@ void WorldViewProject(int *pts, short *idx, int n) {
     GTE_MTC2(y, 1);
   start:
     p = &pts[i * 2];
-    GTE_RTPS_B60();
+    GTE_RTPS_B();
     i = *idx++;
     n--;
     x = p[0];
@@ -882,7 +876,7 @@ void WorldViewProject(int *pts, short *idx, int n) {
   GTE_SWC2(14, 0, q);
   GTE_SWC2(19, 0, q + 1);
   q += 2;
-  GTE_RTPS_B60();
+  GTE_RTPS_B();
   GTE_SWC2(14, 0, q);
   GTE_SWC2(19, 0, q + 1);
 }
