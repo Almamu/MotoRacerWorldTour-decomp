@@ -254,10 +254,9 @@ u32 Motor::Torque(int x) {
 extern "C" {
 // Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it
 // returns out); declared so, its callers' registers change
-#define VecPerpYV(o, i) ((void (*)(Vector3 *, Vector3 *))VecPerpY)(o, i)
-#define VecCrossShiftCallV(o, a, b, sh)                                        \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *, int))VecCrossShiftCall)(o, a, b, \
-                                                                      sh)
+void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
+void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
+                        int shift) __asm__("VecCrossShiftCall");
 }
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
@@ -1113,22 +1112,17 @@ void CobjetMotoHumain::Gravity() {
 
 /* The old chunk_10 (docs/source_files.md) */
 
-#define VecDivToV(d, s, k)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, int))VecDivTo)(d, s, k)
-
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
-#define VecAddToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
+void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
 
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-11-langimg-chunk10.md). */
 
-// VecSubTo (a - b) as this file's original saw it: returning nothing (called
-// through a cast to void; with vecmath.h's pointer return, HitWall's and
-// Move's registers change)
-#define VecSubToV(d, a, b)                                                     \
-  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
+// VecSubTo (a - b) as this file's original saw it: returning nothing (with
+// vecmath.h's pointer return, HitWall's and Move's registers change)
+void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
 #define IABS(x) ((x) < 0 ? -(x) : (x))
 
@@ -3593,7 +3587,7 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
 }
 
 // Called for their side effect; declared void so $v0 is free around them
-#define VecNegToV(d, s) ((void (*)(Vector3 *, Vector3 *))VecNegTo)(d, s)
+void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
