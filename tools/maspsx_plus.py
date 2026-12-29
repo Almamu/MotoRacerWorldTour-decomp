@@ -17,7 +17,11 @@ Takes maspsx's arguments, and these:
   reached with lui, as ASPSX does for a variable it has no size for. The
   game's C helpers (chunk_02b) reach most of the game's small globals
   with lui, and two (D_800C493C, D_800C4944) with $gp: the ones the file
-  defined, while its data isn't split from the rest (#101).
+  defined, while its data isn't split from the rest (#101). A listed
+  extern is small whatever its size: ASPSX reached a common's words
+  through $gp whatever its size (below), and a file split from the
+  original's reads that file's commons as externs (worldview_cam.cpp, the
+  camera's vectors, 12 bytes each, commons of worldview_end.cpp).
 
 - --div-no-checks: a division GCC leaves to the assembler (`div $d,$a,$b`,
   also divu, rem and remu) becomes the bare instruction and a move from
@@ -217,8 +221,9 @@ def psylink_comm_order(comms):
     Every library module's commons in both executables are in that order
     (CDROM's 18, VM_F's 15, VM_G's 19, SSINIT's 8, WAITRC2's 2, C_005's 2:
     lib/psyq/src/*/<module>_comm.s against the SDK objects' records; the
-    characters' sum alone modulo 507 to 509 fits them too). Each at a
-    multiple of 4 (a byte's next to a word: modulerunner.cpp's D_800CAE84)."""
+    characters' sum alone modulo 507 to 509 fits them too). Each aligned
+    to its size (a byte's next to a word: modulerunner.cpp's D_800CAE84;
+    two shorts' in one word: worldview_end.cpp's lenses)."""
     out = list(reversed(comms))
     out.sort(key=lambda c: (len(c[0]) + sum(c[0].encode())) & 0x1FF)  # stable
     return out
@@ -264,7 +269,8 @@ def comm_to_space(text):
         for sym, size in comms:
             listed = ONLY_EXTERNS is not None and sym in ONLY_EXTERNS
             lines += ["\t.sdata" if small and (size <= 8 or listed) else "\t.data"]
-            lines += ["\t.globl\t" + sym, "\t.align\t2", sym + ":", "\t.space\t%d" % size]
+            align = 2 if size % 4 == 0 else 1 if size % 2 == 0 else 0
+            lines += ["\t.globl\t" + sym, "\t.align\t%d" % align, sym + ":", "\t.space\t%d" % size]
     return "\n".join(lines)
 
 
@@ -310,7 +316,7 @@ def preprocess_lines(self):
             symbol, size = symbol.strip(), int(size.strip() or 0)
             if ONLY_EXTERNS is not None and symbol not in ONLY_EXTERNS:
                 continue
-            if 0 < size <= self.sdata_limit:
+            if 0 < size <= self.sdata_limit or (ONLY_EXTERNS is not None and self.sdata_limit > 0):
                 externs.add(symbol)
     self.sdata_entries = SmallData(self.sdata_entries, externs)
 

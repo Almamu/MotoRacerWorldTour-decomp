@@ -9,17 +9,6 @@
 #include "langimg/vecmath.h"
 #include "psyq.h"
 
-// Vectors kept as three small words each (read through $gp one by one): the
-// eye's easing in is the cubic Cubic t^3 + Quad t^2 + Linear t + Start, t the
-// frames since it began
-extern int gTrackCamMoveX, gTrackCamMoveY, gTrackCamMoveZ; // its move
-extern int gTrackCamCubicX, gTrackCamCubicY, gTrackCamCubicZ;
-extern int gTrackCamQuadX, gTrackCamQuadY, gTrackCamQuadZ;
-extern int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ;
-extern int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ;
-extern int gTrackCamEyeX, gTrackCamEyeY,
-    gTrackCamEyeZ; // where the camera looks from
-#define TRACKCAM_VEC(a) ((Vector3 *)&a)
 extern int gFrustumFarMax;
 
 extern "C" {}
@@ -82,9 +71,9 @@ static inline void SetEye(Vector3 *s) {
   int y = s->vy;
   int z = s->vz;
 
-  gTrackCamEyeX = x;
-  gTrackCamEyeY = y;
-  gTrackCamEyeZ = z;
+  gTrackCamEye.vx = x;
+  gTrackCamEye.vy = y;
+  gTrackCamEye.vz = z;
 }
 
 /* A plane entered: its easing in set up from the camera's move and where it
@@ -99,33 +88,31 @@ void TrackCam::Enter() {
     int n3 = n2 * n;
 
     m_flags |= 0x20;
-    Vector3 r = *(TRACKCAM_VEC(gTrackCamMoveX)) * n +
-                (*(TRACKCAM_VEC(gTrackCamEyeX)) << 1) - (m_pos << 1);
-    (TRACKCAM_VEC(gTrackCamCubicX))->Set(r);
-    *(TRACKCAM_VEC(gTrackCamCubicX)) /= n3 >> 8;
-    new (&r) Vector3(m_pos * 3 -
-                     (*(TRACKCAM_VEC(gTrackCamMoveX)) * m_easeTime << 1) -
-                     *(TRACKCAM_VEC(gTrackCamEyeX)) * 3);
-    (TRACKCAM_VEC(gTrackCamQuadX))->Set(r);
-    *(TRACKCAM_VEC(gTrackCamQuadX)) /= n2;
-    (TRACKCAM_VEC(gTrackCamLinearX))->Set(*(TRACKCAM_VEC(gTrackCamMoveX)));
-    (TRACKCAM_VEC(gTrackCamStartX))->Set(*(TRACKCAM_VEC(gTrackCamEyeX)));
+    Vector3 r = gTrackCamMove * n + (gTrackCamEye << 1) - (m_pos << 1);
+    gTrackCamCubic.Set(r);
+    gTrackCamCubic /= n3 >> 8;
+    new (&r) Vector3(m_pos * 3 - (gTrackCamMove * m_easeTime << 1) -
+                     gTrackCamEye * 3);
+    gTrackCamQuad.Set(r);
+    gTrackCamQuad /= n2;
+    gTrackCamLinear.Set(gTrackCamMove);
+    gTrackCamStart.Set(gTrackCamEye);
   } else {
     Vector3 r;
 
     r.Set(0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
-    (TRACKCAM_VEC(gTrackCamMoveX))->Set(r);
-    (TRACKCAM_VEC(gTrackCamEyeX))->Set(m_pos);
+    gTrackCamMove.Set(r);
+    gTrackCamEye.Set(m_pos);
   }
 }
 
 // And read
 static inline void GetEye(int *d) {
-  int x = gTrackCamEyeX;
-  int y = gTrackCamEyeY;
-  int z = gTrackCamEyeZ;
+  int x = gTrackCamEye.vx;
+  int y = gTrackCamEye.vy;
+  int z = gTrackCamEye.vz;
 
   d[0] = x;
   d[1] = y;
@@ -201,7 +188,7 @@ static inline int YawAt(TrackCam *o, int span, int s) {
 // docs/matching/issue-62-langimg-chunk61.md)
 void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
                       CModuleMr3 *g) {
-  Vector3 old = *TRACKCAM_VEC(gTrackCamEyeX);
+  Vector3 old = gTrackCamEye;
   int f;
 
   SetEye(&m_pos);
@@ -210,33 +197,33 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       Vector3 a;
       int n2 = gTrackCamFrames * gTrackCamFrames;
 
-      a.vx = gTrackCamCubicX;
-      a.vy = gTrackCamCubicY;
-      a.vz = gTrackCamCubicZ;
+      a.vx = gTrackCamCubic.vx;
+      a.vy = gTrackCamCubic.vy;
+      a.vz = gTrackCamCubic.vz;
       a *= n2 * gTrackCamFrames >> 8;
-      a += *(TRACKCAM_VEC(gTrackCamQuadX)) * n2;
-      a += *(TRACKCAM_VEC(gTrackCamLinearX)) * gTrackCamFrames;
-      a += *(TRACKCAM_VEC(gTrackCamStartX));
-      gTrackCamEyeX = a.vx;
-      gTrackCamEyeY = a.vy;
-      gTrackCamEyeZ = a.vz;
+      a += gTrackCamQuad * n2;
+      a += gTrackCamLinear * gTrackCamFrames;
+      a += gTrackCamStart;
+      gTrackCamEye.vx = a.vx;
+      gTrackCamEye.vy = a.vy;
+      gTrackCamEye.vz = a.vz;
     } else {
       m_flags &= ~0x20;
     }
   }
   GetEye((int *)&c->m_pos);
-  gTrackCamMoveX = gTrackCamEyeX;
-  gTrackCamMoveY = gTrackCamEyeY;
-  gTrackCamMoveZ = gTrackCamEyeZ;
-  *(TRACKCAM_VEC(gTrackCamMoveX)) -= *(TRACKCAM_VEC(gTrackCamLastX));
-  gTrackCamLastX = gTrackCamEyeX;
-  gTrackCamLastY = gTrackCamEyeY;
-  gTrackCamLastZ = gTrackCamEyeZ;
+  gTrackCamMove.vx = gTrackCamEye.vx;
+  gTrackCamMove.vy = gTrackCamEye.vy;
+  gTrackCamMove.vz = gTrackCamEye.vz;
+  gTrackCamMove -= gTrackCamLast;
+  gTrackCamLast.vx = gTrackCamEye.vx;
+  gTrackCamLast.vy = gTrackCamEye.vy;
+  gTrackCamLast.vz = gTrackCamEye.vz;
   if (m_mode == 0 || m_mode == 4) {
     Vector3 d = *v;
     int ang;
 
-    d -= *(TRACKCAM_VEC(gTrackCamEyeX));
+    d -= gTrackCamEye;
     ang = ratan2(0x5000, d.Length());
     if (m_flags & 1) {
       if (gTrackCamFrames < m_easeTime) {

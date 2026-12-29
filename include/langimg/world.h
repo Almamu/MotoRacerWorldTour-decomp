@@ -292,8 +292,6 @@ extern "C" {
 void WorldViewProject(int *pts, short *idx, int n);
 // The hand-written drawers of a strip's list of faces' nodes
 // (src/langimg/worldview_draw.s)
-// chunk_61b's: the views' file's static initializer
-void WorldViewStaticInit(void);
 }
 
 #endif

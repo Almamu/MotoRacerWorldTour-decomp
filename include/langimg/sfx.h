@@ -50,7 +50,6 @@ extern s8 gSfxTwoPlayers;
 void SfxSetTwoPlayers(u8 c);
 extern int gSfxTrack;
 extern SndWorld gSndWorld;
-extern int gSndWorldUsers; // SfxStaticInit's count of gSndWorld's users
 extern NoteDef gSfxMenuNames[13];
 extern NoteDef gSfxRaceNames[94]; // the names every race's bank adds
 extern SfxBank gSfxBanks[11];
@@ -85,8 +84,6 @@ void SfxSetOutput(int mode);
 void SfxSetVolume(int ch, int vol);
 short SfxGetVolume(int ch);
 short SfxAddVolume(int ch, int d);
-void SfxStaticInit(void);
-void SfxStaticFini(void);
 
 #ifdef __cplusplus
 }

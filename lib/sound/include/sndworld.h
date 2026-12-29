@@ -19,6 +19,7 @@ struct SndListener {
   Vector3 unk2C;
   int angle; /* of unk20, 0x1000 a turn, 0 along z */
 
+  SndListener() {}
   void Init(); /* empty in the shipped game */
   void Place(Vector3 *pos, Vector3 *dir, Vector3 *front, Vector3 *up);
   void Frame(); /* empty too */
@@ -56,6 +57,7 @@ struct SndEmitter {
   Vector3 unk50;
   Vector3 unk5C;
 
+  SndEmitter() {}
   /* Its frame: (re)starts its sound, places it; 1 once it's done */
   int Frame(int dt);
   void SetVolume(int v);
@@ -120,7 +122,9 @@ struct SndWorld {
     int unk1CFCWord; /* the same, as the game sets it (a word) */
   };
 
-  void Init();    /* its constructor's body (SfxStaticInit) */
+  SndWorld() { Init(); }
+  ~SndWorld() { Quit(); }
+  void Init();    /* its constructor's body */
   void PreInit(); /* empty in the shipped game: Init calls it first */
   void ClearNotes();
   int AddNotes(int n, NoteDef *defs); /* how many were found */

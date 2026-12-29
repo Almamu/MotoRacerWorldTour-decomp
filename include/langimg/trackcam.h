@@ -67,6 +67,13 @@ struct TrackCamSet {
   TrackCam *Nearest(CModuleMr3 *g, Vector3 *v, int n);
 };
 
+// The camera's vectors (below): Vector3 with an empty constructor, each object
+// built by the views' file's static initializer (its sentry's count alone);
+// the same as frustum.h's FrustumVector
+struct TrackCamVector : Vector3 {
+  TrackCamVector() {}
+};
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -76,15 +83,12 @@ extern "C" {
 // declarations); the D_ words' roles aren't settled
 extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
 extern short gTrackCamLens;     // the lens's angle (Frustum::SetView's)
-extern int D_800CBDCC;
-extern int gTrackCamFrames; // frames since the camera changed
-extern int D_800CBDD4;
-extern int gTrackCamLastX, gTrackCamLastY, gTrackCamLastZ; // last frame's eye
-extern int D_800CBDE4;
-extern int D_800CBDE8;
-extern int D_800CBDEC;
-extern int D_800CBDF0;
-extern int D_800CBDF4;
+extern int gTrackCamFrames;     // frames since the camera changed
+// The camera's vectors: the last frame's eye, its move, the eye's easing in
+// (the cubic Cubic t^3 + Quad t^2 + Linear t + Start, t the frames since it
+// began) and where the camera looks from
+extern TrackCamVector gTrackCamLast, gTrackCamMove, gTrackCamCubic,
+    gTrackCamQuad, gTrackCamLinear, gTrackCamStart, gTrackCamEye;
 
 #ifdef __cplusplus
 }

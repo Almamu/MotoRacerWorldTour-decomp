@@ -88,14 +88,9 @@ extern "C" {
 #endif
 
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
-extern int gBikeSoundsUsers; // SfxStaticInit's count of gBikeSounds' users
-// The race's bikes' (five BikeSounds): storage, built by SfxStaticInit's
-// counter (defined as BikeSounds objects, GCC writes a static constructor of
-// its own for them)
-extern int gBikeSounds[5 * sizeof(BikeSounds) / 4];
+// The race's bikes' (five)
+extern BikeSounds gBikeSounds[5];
 extern int gSfxBike; // the race's bike, as SfxLoadRace was given it
-// Bike i's sounds
-inline BikeSounds *BikeSoundsOf(int i) { return (BikeSounds *)gBikeSounds + i; }
 
 void SfxRestartRace(void);
 void SfxStopRace(void);

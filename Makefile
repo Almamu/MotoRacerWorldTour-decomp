@@ -315,10 +315,11 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
 #   tables so but would split gGameState's or a larger table. Files whose 12-
 #   to 64-byte tables the original splits stay at -G8 (raceplaces, racebikes,
-#   racesetup, racepanel, gamemenu, modulemenu, menupages, render,
-#   worldview_cam): their second names and aliases stay (docs/decomp.md,
+#   racesetup, racepanel, gamemenu, modulemenu, menupages, render): their second names and aliases stay (docs/decomp.md,
 #   "Small data");
-langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956
+# (bikesound with -fconserve-space too: gSndWorld and gBikeSounds commons
+# built by GCC's static initializer, their order its _COMMS)
+langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -365,8 +366,13 @@ langimg.motobase_CFLAGS := $(langimg_CFLAGS) -G1024
 #   _GLOBAL_.I.Draw__10VrmTextureiii (the name from the file's first function);
 langimg.displaytable_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
-#   -fexpensive-optimizations;
-langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations
+#   -fexpensive-optimizations, at -G1024: the camera's vectors (12 bytes,
+#   worldview_end's commons) small data, their fields reached through $gp;
+langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations -G1024
+# - the views' file's end (worldview_end) with -fconserve-space: the camera's
+#   vectors commons built by GCC's static initializer (their constructor
+#   empty: their sentries' counts), their order its _COMMS;
+langimg.worldview_end_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 # - CModuleKeep's file (modulekeep): the sound engine's -G1024 to cc1 (maspsx
 #   keeps -G8), with which its vtable's address is one la as in its
 #   constructor (with -G8 GCC splits it and schedules the halves otherwise);
@@ -408,6 +414,8 @@ langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,
 langimg.modulemr3_COMMS := gReplayPathPlayed,__sngWorldViews,__sngReplayPathRecorded,D_800CAFB0,gWorldViews,gReplayPathRecorded,D_800CB1B8,__sngReplayPathPlayed
 langimg.raceplaces_COMMS := gRaceMusic,D_800CB3A4,D_800CB3A8,gMr3IntroDone,__sngParticles,gReplayCaptionEntry,gParticles
 langimg.racecamera_COMMS := D_800CB2F0,gCamViewHeights,gCamViewDistances,D_800CB2FC,D_800CB300
+langimg.bikesound_COMMS := gSfxRaceKind,gSfxTrack,__sngSndWorld,__sngBikeSounds,gBikeSounds,gSfxBike,gSndWorld
+langimg.worldview_end_COMMS := gTrackCamLensFrom,gTrackCamLens,__sngTrackCamCubic,gTrackCamFrames,__sngTrackCamLast,gTrackCamLast,__sngTrackCamQuad,__sngTrackCamLinear,__sngTrackCamStart,__sngTrackCamEye,__sngTrackCamMove,gTrackCamMove,gTrackCamCubic,gTrackCamQuad,gTrackCamLinear,gTrackCamStart,gTrackCamEye
 langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
 
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
@@ -447,9 +455,9 @@ langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,g
 langimg.motoai_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motorsetup_SMALL := gHudTexts
 langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike
-langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.bikesound_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
-langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,gSndWorldUsers,gBikeSoundsUsers
+langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTexts,__sngHudSprites,__sngHudTexts,gSfxRaceKind,gSfxTrack,gSfxBike,gSceneSoundPlayer,D_800C8388,__sngSndWorld,__sngBikeSounds
+langimg.bikesound_SMALL := gBikeSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngBikeSounds
+langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngBikeSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
@@ -459,8 +467,8 @@ langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceF
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
-langimg.worldview_cam_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
-langimg.worldview_end_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
+langimg.worldview_cam_SMALL := gTrackCamLensFrom,gTrackCamLens,gTrackCamFrames,gTrackCamLast,gTrackCamMove,gTrackCamCubic,gTrackCamQuad,gTrackCamLinear,gTrackCamStart,gTrackCamEye
+langimg.worldview_end_SMALL := gTrackCamLensFrom,gTrackCamLens,gTrackCamFrames,gTrackCamLast,gTrackCamMove,gTrackCamCubic,gTrackCamQuad,gTrackCamLinear,gTrackCamStart,gTrackCamEye,__sngTrackCamLast,__sngTrackCamMove,__sngTrackCamCubic,__sngTrackCamQuad,__sngTrackCamLinear,__sngTrackCamStart,__sngTrackCamEye
 langimg.scenelayer_SMALL := gTrackCamLensFrom,gTrackCamLens,D_800CBDCC,gTrackCamFrames,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ
 langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefaultAngles
 langimg.render_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
