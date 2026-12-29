@@ -235,14 +235,14 @@ Camera::Camera() {
 /* An object's defaults: its matrix the identity, its vectors cleared, its
  * settings set and its channel at 0x160 reset. */
 void Camera::Defaults() {
-  MatIdentity(&m_matrix);
-  VecZeroR(&m_pos);
-  VecZeroR(&m_lastPos);
-  VecZeroR(&m_speed);
-  VecZeroR(&m_chase);
-  VecZeroR(&m_lookOffset);
-  VecZeroR(&m_clearPush);
-  VecSet(&m_offset, 0, 0, 0x7000);
+  m_matrix.Identity();
+  m_pos.SetAll(0);
+  m_lastPos.SetAll(0);
+  m_speed.SetAll(0);
+  m_chase.SetAll(0);
+  m_lookOffset.SetAll(0);
+  m_clearPush.SetAll(0);
+  m_offset.Set(0, 0, 0x7000);
   m_134 = 0x1000;
   m_138 = 0x1000;
   m_17C = 0x2000;
@@ -320,7 +320,7 @@ void Camera::SetView() {
   Camera *o = this;
 
   {
-    MATRIX inv;
+    Matrix inv;
 
     MatInverse(&inv, &o->m_matrix);
     o->m_inverse = inv;
@@ -329,17 +329,17 @@ void Camera::SetView() {
   {
     Vector3 v, w;
 
-    MatSetTrans(&o->m_viewRot, &o->m_pos);
+    o->m_viewRot.SetTrans(o->m_pos);
     VecRotate(&o->m_viewRot, (Vector3 *)o->m_viewRot.t, &v);
     VecNegToV(&w, &v);
-    MatSetTrans(&o->m_viewRot, &w);
+    o->m_viewRot.SetTrans(w);
     v.vx = w.vx;
     v.vy = w.vy;
     v.vz = w.vz;
   }
   if (o->m_lens) {
     CameraLens *l = o->m_lens;
-    MATRIX *m = &o->m_viewRot;
+    Matrix *m = &o->m_viewRot;
 
     m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
     m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
@@ -351,10 +351,10 @@ void Camera::SetView() {
   o->m_viewRot.m[1][2] = -o->m_viewRot.m[1][2];
   o->m_viewRot.t[1] = -o->m_viewRot.t[1];
   o->m_view = o->m_viewRot;
-  MatSetTrans(&o->m_view, &o->m_pos);
+  o->m_view.SetTrans(o->m_pos);
   o->m_inverseScaled = o->m_inverse;
   {
-    MATRIX *m = &o->m_inverseScaled;
+    Matrix *m = &o->m_inverseScaled;
 
     if (o->m_lens) {
       CameraLens *l = o->m_lens;
@@ -366,15 +366,15 @@ void Camera::SetView() {
     o->m_inverseScaled.m[0][1] = -o->m_inverseScaled.m[0][1];
     o->m_inverseScaled.m[1][1] = -o->m_inverseScaled.m[1][1];
     o->m_inverseScaled.m[2][1] = -o->m_inverseScaled.m[2][1];
-    MatSetTrans(m, &o->m_pos);
+    m->SetTrans(o->m_pos);
     gViewMatrix = &o->m_viewRot;
   }
 }
 
 /* Two matrices; the second transposed. */
 void Camera::SetLook() {
-  MATRIX m;
-  MATRIX *p;
+  Matrix m;
+  Matrix *p;
   short t;
 
   MatLookAlong(&m, &m_matrix);
@@ -654,7 +654,7 @@ u8 gSpriteRed = 0;
 u8 gSpriteGreen = 0;
 u8 gSpriteBlue = 0;
 Camera *gCamera = 0;
-MATRIX *gViewMatrix = 0;
+Matrix *gViewMatrix = 0;
 Display *gDisplay = 0;
 int D_800C8870 = 0;
 

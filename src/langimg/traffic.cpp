@@ -322,17 +322,17 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       Vector3 u2;
 
       VecSubTo(&t, &f2, &f1);
-      VecCopyL(&d1, &t);
+      d1.Set(t);
       VecSubTo(&t, &b2, &b1);
-      VecCopyL(&d2, &t);
+      d2.Set(t);
       VecNormalize(&d1);
       VecNormalize(&d2);
       VecCross(&c, &d1, SetVec48(&u, 0, 0x1000, 0));
       ((VecOpK *)VecShlTo)(&t, &c, 2);
-      VecCopyL(&n1, &t);
+      n1.Set(t);
       VecCross(&c, &d2, SetVec48(&u2, 0, 0x1000, 0));
       ((VecOpK *)VecShlTo)(&t, &c, 2);
-      VecCopyL(&n2, &t);
+      n2.Set(t);
     }
     {
       Plane p1;
@@ -361,10 +361,10 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
 // Each row of the identity set in turn: with the three 0x1000s first, local
 // alloc gave the 0x1000 the register the original keeps 0xCDCDCDCD in.
 void TrafficCar::Reset() {
-  VecZeroR(&m_pos);
+  m_pos.SetAll(0);
   m_point = 0xCDCDCDCD;
   m_lane = 0xCDCDCDCD;
-  MatIdentity(&m_mat);
+  m_mat.Identity();
   m_speed = 0xCDCDCDCD;
   m_dist = 0xCDCDCDCD;
   m_shift = 0xCDCDCDCD;
@@ -386,7 +386,7 @@ static inline int Enter48(TrafficCar *o) {
   return 1;
 }
 
-static inline void RotY48(MATRIX *r, int sn, int cs) {
+static inline void RotY48(Matrix *r, int sn, int cs) {
   r->m[1][1] = 0x1000;
   r->m[0][1] = r->m[1][0] = 0;
   r->m[1][2] = r->m[2][1] = 0;
@@ -400,7 +400,7 @@ static inline void RotY48(MATRIX *r, int sn, int cs) {
   r->m[2][0] = sn;
 }
 
-static inline void RotZ48(MATRIX *r, int sn, int cs) {
+static inline void RotZ48(Matrix *r, int sn, int cs) {
   r->m[2][2] = 0x1000;
   r->m[0][2] = r->m[2][0] = 0;
   r->m[1][2] = r->m[2][1] = 0;
@@ -410,10 +410,10 @@ static inline void RotZ48(MATRIX *r, int sn, int cs) {
   r->m[1][0] = sn;
 }
 
-static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
+static inline void MulRot48(Matrix *o, Matrix *r, Matrix *m) {
   MatMul(o, r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
-  VecAdd((Vector3 *)m->t, (Vector3 *)o->t);
+  *((Vector3 *)m->t) += *((Vector3 *)o->t);
   *o = *m;
 }
 
@@ -424,22 +424,22 @@ static inline void MulRot48(MATRIX *o, MATRIX *r, MATRIX *m) {
 // and its + 2 to $s1 and $s2 (the original's $s0 and $s1); the pin also keeps
 // the copy that CSE otherwise folds back into the frame address (an OPAQUE did
 // that before).
-static inline long *MulRot48a(MATRIX *o, MATRIX *r, MATRIX *m) {
+static inline long *MulRot48a(Matrix *o, Matrix *r, Matrix *m) {
   register long *t asm("$18");
 
   MatMul(o, r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)m->t);
   t = m->t;
-  VecAdd((Vector3 *)t, (Vector3 *)o->t);
+  *((Vector3 *)t) += *((Vector3 *)o->t);
   *o = *m;
   return t;
 }
 
 // The same through m's translation given as mt
-static inline void MulRot48m(MATRIX *o, MATRIX *r, MATRIX *m, long *mt) {
+static inline void MulRot48m(Matrix *o, Matrix *r, Matrix *m, long *mt) {
   MatMul(o, r, m);
   VecRotateGte((Vector3 *)r->t, (Vector3 *)mt);
-  VecAdd((Vector3 *)mt, (Vector3 *)o->t);
+  *((Vector3 *)mt) += *((Vector3 *)o->t);
   *o = *m;
 }
 
@@ -465,7 +465,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     int now = gTimerGameTime;
     int i, pos, a, b, col;
     Vec4_48 p, d, e UNUSED, q, s, x;
-    MATRIX r, m;
+    Matrix r, m;
     int z;
     int *tab;
 
@@ -657,10 +657,10 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       }
       tr->Seek(m_dist, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)this,
                m_lane + 1);
-      VecSub((Vector3 *)&q, (Vector3 *)&p);
-      VecMul((Vector3 *)&q, m_shift);
-      VecShr((Vector3 *)&q, 12);
-      VecAdd((Vector3 *)&p, (Vector3 *)&q);
+      *((Vector3 *)&q) -= *((Vector3 *)&p);
+      *((Vector3 *)&q) *= m_shift;
+      *((Vector3 *)&q) >>= 12;
+      *((Vector3 *)&p) += *((Vector3 *)&q);
     }
     m_mat.m[0][2] = d.vx;
     m_mat.m[1][2] = d.vy;
@@ -677,8 +677,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     m_mat.m[0][1] = x.vx;
     m_mat.m[1][1] = x.vy;
     m_mat.m[2][1] = x.vz;
-    MatSetTrans(&m_mat, (Vector3 *)&p);
-    VecCopyL(&m_pos, (Vector3 *)&p);
+    m_mat.SetTrans(*((Vector3 *)&p));
+    m_pos.Set(*((Vector3 *)&p));
     {
       Cobjet *f = m_body;
       Vector3 *v = &m_pos;
@@ -789,7 +789,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     int pos = m_dist;
     int z = 0;
     Vector3 v;
-    MATRIX m;
+    Matrix m;
     int col;
 
     if (pos < 0) {
@@ -801,7 +801,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
     m_coll.m_lastFace = (int)m_coll.m_face;
     m_coll.m_face = 0;
-    VecCopyL(&m_coll.m_pos, &v);
+    m_coll.m_pos.Set(v);
     g->m_seed = g->m_seed * 214013 + 2531011;
     col = ((g->m_seed >> 16) & 0x7FFF) % 3;
     m_body->m_palette = col;
@@ -1061,8 +1061,8 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
         v.vx = m[2];
         v.vy = m[5];
         v.vz = m[8];
-        VecMul(&v, k);
-        VecShr(&v, 12);
+        v *= k;
+        v >>= 12;
         w->Avoid((int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
       }
     }
@@ -1070,9 +1070,9 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
 }
 
 // Where ref's point is, by m
-static inline void Place49(MATRIX *m, u8 *ref, Vector3 *v) {
+static inline void Place49(Matrix *m, u8 *ref, Vector3 *v) {
   VecRotate(m, (Vector3 *)(ref + 8), v);
-  VecAdd(v, (Vector3 *)m->t);
+  *v += *((Vector3 *)m->t);
 }
 
 // Each car in use near w: within its box, w is pushed away; ahead within reach,
@@ -1087,9 +1087,9 @@ void Traffic::Collide(RaceEntry *w) {
     if (e->m_flags & 1) {
       u8 *ref = (u8 *)((Model *)e->m_body->GetModel())->m_mesh;
       Vector3 pos, d1, d2;
-      MATRIX mat;
+      Matrix mat;
       Vector3 v, dir;
-      MATRIX *em;
+      Matrix *em;
       MotoBase *m;
       int dist;
 
@@ -1104,7 +1104,7 @@ void Traffic::Collide(RaceEntry *w) {
         mat = e->m_mat;
         MatInvert(&mat);
         VecRotate(&mat, &m->m_pos, &d2);
-        VecAdd(&d2, (Vector3 *)mat.t);
+        d2 += *((Vector3 *)mat.t);
         em = &e->m_mat;
         Place49(em, ref, &v);
         if (!m->m_human) {
@@ -1135,12 +1135,12 @@ void Traffic::Collide(RaceEntry *w) {
           dir.vx = em->m[0][2];
           dir.vy = em->m[1][2];
           dir.vz = em->m[2][2];
-          VecMul(&dir, e->m_speed);
-          VecShr(&dir, 12);
+          dir *= e->m_speed;
+          dir >>= 12;
           MulDiv64(d1.vx, 0x1000, dist);
           MulDiv64(d1.vy, 0x1000, dist);
           MulDiv64(d1.vz, 0x1000, dist);
-          VecAdd(&dir, &d1);
+          dir += d1;
           if (!w->m_crashing) {
             w->Bump(&pos, &dir, 0);
           }
@@ -1294,9 +1294,9 @@ static inline void Dir49(Track *t, RacePos *l, Vector3 *v, Vector3 *d, int k) {
   d->vx = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
   d->vz = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
-  VecMul(d, sec->m_lines[k][j].m_offset << 9);
-  VecShr(d, 12);
-  VecAdd(v, d);
+  *d *= sec->m_lines[k][j].m_offset << 9;
+  *d >>= 12;
+  *v += *d;
 }
 
 /* The car nearest ahead of w moved aside (flags 8, once: 4) when it's cruising,

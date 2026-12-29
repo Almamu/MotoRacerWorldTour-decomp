@@ -27,14 +27,14 @@
 
 /* The backdrop's matrix: no rotation, its position seen from the camera scaled
  * by its factors, then moved back by the camera's position. */
-void Backdrop::Matrix(MATRIX *m) {
+void Backdrop::GetMatrix(Matrix *m) {
   Vector3 c;
   Vector3 v;
   int x, y, z;
 
-  VecZero(&c);
+  c.Zero();
   if (gCamera) {
-    VecCopyL(&c, &gCamera->m_pos);
+    c.Set(gCamera->m_pos);
   }
   x = c.vx - m_posX;
   y = c.vy - m_posY;
@@ -45,13 +45,13 @@ void Backdrop::Matrix(MATRIX *m) {
   v.vx = x * m_mul / m_divXZ;
   v.vy = y * m_mul / m_divY;
   v.vz = z * m_mul / m_divXZ;
-  VecAdd(&v, &c);
+  v += c;
   {
     int tx = v.vx;
     int ty = v.vy;
     int tz = v.vz;
 
-    MatIdentity(m);
+    m->Identity();
     m->t[0] = tx;
     m->t[1] = ty;
     m->t[2] = tz;
@@ -350,7 +350,7 @@ extern s8 gSubdivQuadSplit[];
 
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set
- * for its view, the draw offset moved, its matrix (Backdrop::Matrix), the
+ * for its view, the draw offset moved, its matrix (Backdrop::GetMatrix), the
  * camera's rotation turned and its y row flipped (scaled by the lens) when the
  * bike's 0x320 is set, its model's points projected into the scratchpad with
  * their clip flags, its planes copied there, the light matrix set from the
@@ -359,7 +359,7 @@ extern s8 gSubdivQuadSplit[];
 void Backdrop::Draw(int i, int half) {
   DVECTOR b;
   DVECTOR a;
-  MATRIX mat;
+  Matrix mat;
 
   if (m_lod) {
     int h, ofx, ofy;
@@ -382,7 +382,7 @@ void Backdrop::Draw(int i, int half) {
     SetDrawOffset((DR_OFFSET *)gPacketNext, (u_short *)&b);
     ADD_PRIM_E(gOt + 0x8BB, gPacketNext);
     gPacketNext += 0xC;
-    Matrix(&mat);
+    GetMatrix(&mat);
     GteSetViewMatrix(&mat, m_scale);
     {
       CModuleMr3 *g = gRace;
@@ -396,8 +396,8 @@ void Backdrop::Draw(int i, int half) {
       }
     }
     if (e->m_cockpitView) {
-      MATRIX m;
-      MATRIX *pm = &m;
+      Matrix m;
+      Matrix *pm = &m;
 
       m.m[0][0] = 0x1000;
       m.m[1][0] = 0;
@@ -405,7 +405,7 @@ void Backdrop::Draw(int i, int half) {
       m.m[2][0] = 0;
       m.m[0][2] = 0;
       {
-        MATRIX t;
+        Matrix t;
         int c = rcossin_tbl[80][1];
         Camera *cam = gCamera;
         int s = rcossin_tbl[80][0];
@@ -414,10 +414,10 @@ void Backdrop::Draw(int i, int half) {
         m.m[1][1] = c;
         m.m[1][2] = -s;
         m.m[2][1] = s;
-        MatMulTrans(pm, &cam->m_matrix, &t);
+        t.Compose(pm, &cam->m_matrix);
       }
       {
-        MATRIX r;
+        Matrix r;
 
         MatMul(pm, &gCamera->m_matrix, &r);
         {
@@ -631,7 +631,7 @@ void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n) {
   }
 }
 
-// A plane's normal set (chunk_06's VecSet): each call's address computed
+// A plane's normal set (chunk_06's Vector3::Set): each call's address computed
 // from the view and i on its own, as the original does
 static inline void SetPlane(Vector3 *p, int x, int y, int z) {
   p->vx = x;

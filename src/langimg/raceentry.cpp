@@ -331,7 +331,7 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   Vector3 v;
   SVECTOR r;
 
-  VecZero(&v);
+  v.Zero();
   r.vx = 0;
   r.vy = 0;
   r.vz = 0;
@@ -349,7 +349,7 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   }
   if (o) {
     ((Cobjet *)o)->SetLods((int)&v, (int)&r, 0);
-    VecCopyL(&o->m_pos, &v);
+    o->m_pos.Set(v);
     *(SVECTOR *)&o->m_rx = r;
     ((Cobjet *)o)->SetRotationXYZ((SVECTOR *)&o->m_rx, &o->m_pos);
     ((CName *)o)->Set(name);
@@ -589,28 +589,28 @@ void RaceEntry::UpdateCockpit() {
 
 // A vector turned by a matrix and moved by its translation, whose address is
 // taken after the turn (into *tr, for the caller's later uses)
-static inline void Turn31(MATRIX *r, Vector3 **tr, Vector3 *in, Vector3 *w,
+static inline void Turn31(Matrix *r, Vector3 **tr, Vector3 *in, Vector3 *w,
                           Vector3 *out) {
   VecRotate(r, in, w);
   *tr = (Vector3 *)r->t;
-  VecAdd(w, *tr);
-  VecCopyL(out, w);
+  *w += *(*tr);
+  out->Set(*w);
 }
 
 // The model's frame: the basis transposed, times its matrix
-static inline void Frame31(MATRIX *m, MATRIX *t, MATRIX *r, MATRIX *p,
+static inline void Frame31(Matrix *m, Matrix *t, Matrix *r, Matrix *p,
                            Vector3 *tr) {
   MatInverse(t, m);
   MatMul(t, r, p);
   VecRotateGte(tr, (Vector3 *)p->t);
-  VecAdd((Vector3 *)p->t, (Vector3 *)t->t);
+  *((Vector3 *)p->t) += *((Vector3 *)t->t);
 }
 
 // A corner put in the frame and added to the box
-static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo,
+static inline void Corner31(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
                             Vector3 *hi) {
   VecRotate(p, c, v);
-  VecAdd(v, (Vector3 *)p->t);
+  *v += *((Vector3 *)p->t);
   VecMin(lo, v);
   VecMax(hi, v);
 }
@@ -619,16 +619,16 @@ static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo,
  * and up vectors; out gets that frame. The corner table is a scalar for its
  * address's one register ($s5), set after the first call, and the translation's
  * address is taken inside the first turn, after its call, as the original's. */
-void RaceEntry::Box(MATRIX *out, int pad) {
+void RaceEntry::Box(Matrix *out, int pad) {
   int unused[16] UNUSED;
   int i;
   short *id;
-  MATRIX r;
+  Matrix r;
   Vector3 *tr;
   Vector3 u, w, x, v;
-  MATRIX m, p, t;
+  Matrix m, p, t;
   Vector3 *lo, *hi, *pw, *pv, *px;
-  MATRIX *pm;
+  Matrix *pm;
   int sh;
 
   r = m_crash.m_riderMatrix;
@@ -662,8 +662,8 @@ void RaceEntry::Box(MATRIX *out, int pad) {
   Frame31(&m, &t, &r, &p, tr);
   lo = &m_riderLo;
   hi = &m_riderHi;
-  VecSetAll(lo, 0x7FFFFFFF);
-  VecSetAll(hi, 0x80000000);
+  lo->SetAll(0x7FFFFFFF);
+  hi->SetAll(0x80000000);
   for (; i < 8; id++, i++) {
     Corner31(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
   }
@@ -682,8 +682,8 @@ void RaceEntry::Box(MATRIX *out, int pad) {
     v.vz = tz;
   }
   sh = 12 - m_anim.m_model->m_shift;
-  VecShl(lo, sh);
-  VecShl(hi, sh);
+  *lo <<= sh;
+  *hi <<= sh;
   m_riderLo.vx -= pad;
   m_riderLo.vy -= pad;
   m_riderLo.vz -= pad;
@@ -695,7 +695,7 @@ void RaceEntry::Box(MATRIX *out, int pad) {
 void RaceEntry::SetPath(RacePath *v) {
   m_bestCheckpoint = 0;
   m_checkpoint = 0;
-  VecCopyL(&m_startPos, &m_bike->m_pos);
+  m_startPos.Set(m_bike->m_pos);
   m_startAngles = *(SVECTOR *)&m_bike->m_rx;
   m_path = v;
   m_penalties = 0;

@@ -30,7 +30,7 @@ void AnimChannel::TreePositions() {
     if (f & 0x20) {
       Vector3 *v = &m_part->m_pos;
       Vector3 t;
-      MATRIX *m;
+      Matrix *m;
 
       if (f & 0x40) {
         Vector3 *b = &m_offset;
@@ -48,9 +48,9 @@ void AnimChannel::TreePositions() {
       }
       m = m_parent->m_mat;
       VecRotate(m, v, &m_pos);
-      VecAdd(&m_pos, (Vector3 *)m->t);
+      m_pos += *((Vector3 *)m->t);
     } else {
-      VecCopyL(&m_pos, (Vector3 *)m_mat->t);
+      m_pos.Set(*((Vector3 *)m_mat->t));
     }
   }
   if (m_child) {
@@ -79,7 +79,7 @@ int SquaredLength3(int x, int y, int z) {
 int Length3(int x, int y, int z) {
   Vector3 v;
 
-  VecSet(&v, x, y, z);
+  v.Set(x, y, z);
   return VecLength(&v);
 }
 
@@ -276,7 +276,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
   int len;
   int xx, yy, zz, xy, xz, yz, wx, wy, wz;
   int m00, m01, m02, m10, m11, m12, m20, m21, m22;
-  MATRIX *m;
+  Matrix *m;
 
   g = c->m_next;
   px = c->m_ikPos.vx;
@@ -434,7 +434,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
       m->m[2][2] = e;
     }
   }
-  VecShr(&c->m_pos, s);
+  c->m_pos >>= s;
   px -= bx;
   py -= by;
   pz -= bz;
@@ -442,7 +442,7 @@ void AnimChannel::IkTurnTwoBones(int k) {
   py >>= s;
   pz >>= s;
   {
-    MATRIX *t = c->m_mat;
+    Matrix *t = c->m_mat;
 
     t->t[0] += px;
     t->t[1] += py;
@@ -553,7 +553,7 @@ void Anim::SetPose(Pose *t) {
       Vector3 *dv, *sv;
       long vx, vy, vz;
 
-      VecSet(&v, e->m_x, e->m_y, e->m_z);
+      v.Set(e->m_x, e->m_y, e->m_z);
       dv = Pos62(&m_chans[i].m_offset);
       sv = &v;
       vx = sv->vx;
@@ -799,9 +799,9 @@ void Anim::SetModel(AnimModel *m) {
 
       c->m_part = p;
       if ((w >> 16) == 0x1F80) {
-        c->m_mat = (MATRIX *)w;
+        c->m_mat = (Matrix *)w;
       } else if (w) {
-        c->m_mat = (MATRIX *)a;
+        c->m_mat = (Matrix *)a;
         a += 0x20;
       }
       c++;
@@ -940,7 +940,7 @@ static inline void Tr62(Vector3 *v) {
 // again, the point counts in nf, the model face loop as the channel one, its
 // constants' stores plain, the uv words in zc and z kept live past the sums (47
 // aligned -> matching).
-void Anim::DrawKind0(MATRIX *m) {
+void Anim::DrawKind0(Matrix *m) {
   int zsf3, zsf4;
   AnimChannel *chans;
   s8 *order;
@@ -977,7 +977,7 @@ void Anim::DrawKind0(MATRIX *m) {
   int cnt;
   int len;
   AnimChannel *c0;
-  MATRIX *mm;
+  Matrix *mm;
   int nb;
   int c; // the division's constant, then the packet table (as Anim::DrawKind1)
 
@@ -1034,7 +1034,7 @@ void Anim::DrawKind0(MATRIX *m) {
   ln = ln / (w * 4);
   // D80: the first channel's matrix read before the ctc2s, as the
   // original's `lw $a0, 0x10($a3)` (no nop before its first lw)
-  mm = (MATRIX *)c0->m_mat;
+  mm = (Matrix *)c0->m_mat;
   // D89: a workaround. Local alloc ranked d's quantity (d, w * 3 and w << 1
   // tied: 7 references over 18 insns) over mm (2 over 6), so d took $a0 and
   // mm $a1, and sh and l moved with them. Two more reads of mm (no
@@ -1621,7 +1621,7 @@ static inline void Tr63(Vector3 *v) {
  * Group D101 (docs/matching/issue-64-langimg-chunk63.md): the top block has
  * no do { } while (0)s; three of its loads go through plain pointers instead
  * of the struct's fields, so sched1 and sched2 order them as the original. */
-void Anim::DrawKind1(MATRIX *m) {
+void Anim::DrawKind1(Matrix *m) {
   SVECTOR *pts;
   int zsf3, zsf4;
   AnimChannel *chans;
@@ -2003,8 +2003,8 @@ static inline int Lh63(short *p) { return *p; }
 static inline u16 Lhu63(u16 *p) { return *p; }
 static inline void Sh63(short *p, int v) { *p = v; }
 
-void Anim::DrawKind1Lit(MATRIX *m0) {
-  register MATRIX *m asm("$20") = m0; // the original's $s4 (pin)
+void Anim::DrawKind1Lit(Matrix *m0) {
+  register Matrix *m asm("$20") = m0; // the original's $s4 (pin)
   SVECTOR *pts;
   int zsf3, zsf4;
   AnimChannel *chans;
@@ -2487,7 +2487,7 @@ AnimSavedMatrices *Anim::UseScratchMatrices() {
   s->m_scratch = b;
   for (i = 0; i < m_count; i++) {
     *p++ = m_chans[i].m_mat;
-    m_chans[i].m_mat = (MATRIX *)b++;
+    m_chans[i].m_mat = (Matrix *)b++;
   }
   LinkParents();
   return s;
@@ -2498,7 +2498,7 @@ void Anim::RestoreMatrices(AnimSavedMatrices *s) {
   int i;
 
   for (i = 0; i < m_count; i++) {
-    m_chans[i].m_mat = (MATRIX *)*p++;
+    m_chans[i].m_mat = (Matrix *)*p++;
   }
   LinkParents();
   if (s->m_saved) {
@@ -2526,8 +2526,8 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
     int i;
     Vector3 *hi = &b->m_max;
 
-    VecSetAll(&b->m_min, 0x7FFFFFFF);
-    VecSetAll(hi, 0x80000000);
+    b->m_min.SetAll(0x7FFFFFFF);
+    hi->SetAll(0x80000000);
     for (i = 0; i < k; i++) {
       Vector3 v;
       Vector3 *pv = &v;
@@ -2539,8 +2539,8 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
       VecMax(hi, pv);
     }
   } else {
-    VecZero(&b->m_min);
-    VecZero(&b->m_max);
+    b->m_min.Zero();
+    b->m_max.Zero();
   }
 }
 
@@ -2552,8 +2552,8 @@ void Anim::TreeBounds(AnimChannel *n, AnimBox *out) {
 
   PartBounds(n, pb);
   VecShlTo(&t, &n->m_pos, sh);
-  VecAdd(&pb->m_min, &t);
-  VecAdd(&pb->m_max, &t);
+  pb->m_min += t;
+  pb->m_max += t;
   VecMin(&out->m_min, &pb->m_min);
   VecMax(&out->m_max, &pb->m_max);
   if (n->m_child) {
@@ -2571,18 +2571,18 @@ void Anim::SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
 
   if (pose) {
     AnimSavedMatrices *s = UseScratchMatrices();
-    MATRIX m;
+    Matrix m;
 
-    MatIdentity(&m);
+    m.Identity();
     PoseMatrices(&m);
     m_chans->TreePositions();
     RestoreMatrices(s);
   }
-  VecSetAll(&pb->m_min, 0x7FFFFFFF);
-  VecSetAll(&pb->m_max, 0x80000000);
+  pb->m_min.SetAll(0x7FFFFFFF);
+  pb->m_max.SetAll(0x80000000);
   TreeBounds(n, pb);
-  VecCopyL(lo, &pb->m_min);
-  VecCopyL(hi, &b.m_max);
+  lo->Set(pb->m_min);
+  hi->Set(b.m_max);
 }
 
 void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
@@ -2593,9 +2593,9 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
   PartBounds(&m_chans[i], pb);
   if (pose) {
     AnimSavedMatrices *s = UseScratchMatrices();
-    MATRIX m;
+    Matrix m;
 
-    MatIdentity(&m);
+    m.Identity();
     PoseMatrices(&m);
     m_chans->TreePositions();
     RestoreMatrices(s);
@@ -2605,11 +2605,11 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     Vector3 *pt = &t;
 
     VecShlTo(pt, &m_chans[i].m_pos, sh);
-    VecAdd(&pb->m_min, pt);
-    VecAdd(&pb->m_max, pt);
+    pb->m_min += *pt;
+    pb->m_max += *pt;
   }
-  VecCopyL(lo, &pb->m_min);
-  VecCopyL(hi, &b.m_max);
+  lo->Set(pb->m_min);
+  hi->Set(b.m_max);
 }
 
 /* Animation tables and their channels
@@ -2619,7 +2619,7 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
  * matrix from its part (or its own at 0x10), placed by its parent's. */
 // A part's rotation: the four loads first, then the three sums (the scratch
 // matrix's address computed at each use, as the inline's)
-static inline void Rot64(MATRIX *t, AnimChannel *c) {
+static inline void Rot64(Matrix *t, AnimChannel *c) {
   int ax = c->m_angles.vx;
   AnimPart *p = (AnimPart *)c->m_part;
   int ay = c->m_angles.vy;
@@ -2631,18 +2631,18 @@ static inline void Rot64(MATRIX *t, AnimChannel *c) {
   MatRotation(t, ax, ay, az);
 }
 
-void Anim::PoseMatrices(MATRIX *root) {
+void Anim::PoseMatrices(Matrix *root) {
   int n = m_count;
   AnimChannel *ch = m_chans;
   s8 *order = m_model->m_order;
 
   if (n > 0) {
-    MATRIX m;
+    Matrix m;
 
-    MATRIX *mp = &m;
+    Matrix *mp = &m;
     Vector3 *src = &m_pos;
 
-    MatRotationSV(mp, &m_angles);
+    mp->Rotation(&m_angles);
     {
       long x = src->vx;
       long y = src->vy;
@@ -2653,17 +2653,17 @@ void Anim::PoseMatrices(MATRIX *root) {
       mp->t[2] = z;
     }
     VecRotate(root, (Vector3 *)mp->t, (Vector3 *)mp->t);
-    VecAdd((Vector3 *)mp->t, (Vector3 *)root->t);
+    *((Vector3 *)mp->t) += *((Vector3 *)root->t);
     MatMulGte(mp, mp);
     do {
       AnimChannel *c = &ch[*order++];
       short f = c->m_flags;
-      MATRIX t;
+      Matrix t;
 
       if (!(f & 0x30)) {
-        MATRIX *pm = (MATRIX *)c->m_parentMat;
-        MATRIX *out;
-        MATRIX *dst;
+        Matrix *pm = (Matrix *)c->m_parentMat;
+        Matrix *out;
+        Matrix *dst;
         AnimPart *p;
         long z, y, x;
 
@@ -2671,7 +2671,7 @@ void Anim::PoseMatrices(MATRIX *root) {
           pm = &m;
         }
         if (f & 0x400) {
-          out = (MATRIX *)c->m_mat;
+          out = (Matrix *)c->m_mat;
         } else {
           Rot64(&t, c);
           out = &t;
@@ -2688,9 +2688,9 @@ void Anim::PoseMatrices(MATRIX *root) {
         out->t[0] = x;
         out->t[1] = y;
         out->t[2] = z;
-        dst = (MATRIX *)c->m_mat;
+        dst = (Matrix *)c->m_mat;
         VecRotate(pm, (Vector3 *)out->t, (Vector3 *)dst->t);
-        VecAdd((Vector3 *)dst->t, (Vector3 *)pm->t);
+        *((Vector3 *)dst->t) += *((Vector3 *)pm->t);
         MatMulGte(out, dst);
       }
     } while (--n);
@@ -2713,7 +2713,7 @@ void Anim::Positions() {
     if (f & 0x20) {
       Vector3 t;
       Vector3 *v = &c->m_part->m_pos;
-      MATRIX *m;
+      Matrix *m;
 
       if (f & 0x40) {
         long x = v->vx;
@@ -2728,11 +2728,11 @@ void Anim::Positions() {
         t.vy = y;
         t.vz = z;
       }
-      m = (MATRIX *)c->m_parent->m_mat;
+      m = (Matrix *)c->m_parent->m_mat;
       VecRotate(m, v, &c->m_pos);
-      VecAdd(&c->m_pos, (Vector3 *)m->t);
+      c->m_pos += *((Vector3 *)m->t);
     } else {
-      VecCopyL(&c->m_pos, (Vector3 *)c->m_mat->t);
+      c->m_pos.Set(*((Vector3 *)c->m_mat->t));
     }
   }
 }
@@ -3325,7 +3325,7 @@ void AnimList::Update(int a) {
         o->m_player.Start(&o->m_track, a, 0);
       }
       o->SetPose(&o->m_player.m_pose);
-      VecCopyL(&o->m_pos, &o->m_basePos);
+      o->m_pos.Set(o->m_basePos);
       o->m_angles = o->m_baseAngles;
     }
   }
@@ -3355,12 +3355,12 @@ void AnimList::Draw(Camera *e) {
 
   for (o = m_first; o; o = o->m_next) {
     if (o->m_active) {
-      MATRIX out, m;
+      Matrix out, m;
       Vector3 d;
-      MATRIX *po;
+      Matrix *po;
       Vector3 *mt;
 
-      MatIdentity(&m);
+      m.Identity();
       VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_viewScale);
       po = &out;
       MatMul(&e->m_view, &m, po);
@@ -3390,7 +3390,7 @@ void PoseInitDefaults(void) {
   if (++gPoseDefaultPositionRefs == 1) {
     Vector3 v;
 
-    VecZero(&v);
+    v.Zero();
     PosFromVec((SVECTOR *)&gPoseDefaultPosition, &v);
   }
   if (++gPoseDefaultAnglesRefs == 1) {

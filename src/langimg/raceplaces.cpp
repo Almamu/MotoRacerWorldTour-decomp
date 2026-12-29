@@ -772,7 +772,7 @@ void CModuleMr3::StoreEntryOrder() {
 
 // A matrix copied as three groups of words, each group loaded before it is
 // stored: the rotation in 3 and 2 words, the translation in 3
-static inline void MatCopy37(MATRIX *d, MATRIX *s) {
+static inline void MatCopy37(Matrix *d, Matrix *s) {
   int *dw = (int *)d;
   int *sw = (int *)s;
 
@@ -854,7 +854,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     h = s->m_bodyColl;
     h->m_lastFace = (int)h->m_face;
     h->m_face = nd;
-    VecCopyL(&h->m_pos, &v);
+    h->m_pos.Set(v);
   }
   b->Restart();
   SfxBikeReset(n, b);
@@ -876,10 +876,10 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
       MatCopy37(s->m_matp, f->m_matp);
     }
   }
-  VecCopyL(&s->m_pos, (Vector3 *)s->m_matp->t);
+  s->m_pos.Set(*((Vector3 *)s->m_matp->t));
   *(SVECTOR *)&s->m_rx = ((SVECTOR *)m_startAngles)[k];
   ((Cobjet *)s)->SetRotationZYX((SVECTOR *)&s->m_rx, &s->m_pos);
-  VecCopyL(&s->m_lastPos, &s->m_pos);
+  s->m_lastPos.Set(s->m_pos);
 }
 
 void CModuleMr3::RaceEntryFindSection(RaceEntry *b) {
@@ -1122,7 +1122,7 @@ void Mr3StaticInit(void) {
  * out: its one caller is racestep.cpp's (its own object here, the original's
  * file from there to this one being several), so no call in this object makes
  * GCC write it (vecmath_late.h). */
-extern "C" void MatRotationSV_37(MATRIX *m, SVECTOR *r) {
+extern "C" void MatRotationSV_37(Matrix *m, SVECTOR *r) {
   MatRotation(m, r->vx, r->vy, r->vz);
 }
 

@@ -107,24 +107,24 @@ void TrackCam::Enter() {
     VecAddTo(pb, &a, &c);
     VecShlTo(&d, &m_pos, 1);
     VecSubTo(&r, pb, &d);
-    VecCopyL(VEC61(gTrackCamCubicX), &r);
-    VecDiv(VEC61(gTrackCamCubicX), n3 >> 8);
+    (VEC61(gTrackCamCubicX))->Set(r);
+    *(VEC61(gTrackCamCubicX)) /= n3 >> 8;
     VecMulTo(&a, &m_pos, 3);
     VecMulTo(&e, VEC61(gTrackCamMoveX), m_easeTime);
     VecShlTo(&c, &e, 1);
     VecSubTo(pb, &a, &c);
     VecMulTo(&f, VEC61(gTrackCamEyeX), 3);
     VecSubTo(&r, pb, &f);
-    VecCopyL(VEC61(gTrackCamQuadX), &r);
-    VecDiv(VEC61(gTrackCamQuadX), n2);
-    VecCopyL(VEC61(gTrackCamLinearX), VEC61(gTrackCamMoveX));
-    VecCopyL(VEC61(gTrackCamStartX), VEC61(gTrackCamEyeX));
+    (VEC61(gTrackCamQuadX))->Set(r);
+    *(VEC61(gTrackCamQuadX)) /= n2;
+    (VEC61(gTrackCamLinearX))->Set(*(VEC61(gTrackCamMoveX)));
+    (VEC61(gTrackCamStartX))->Set(*(VEC61(gTrackCamEyeX)));
   } else {
-    VecSet(&r, 0, 0, 0);
+    r.Set(0, 0, 0);
     gTrackCamLens = m_lensMax;
     m_flags &= ~0x20;
-    VecCopyL(VEC61(gTrackCamMoveX), &r);
-    VecCopyL(VEC61(gTrackCamEyeX), &m_pos);
+    (VEC61(gTrackCamMoveX))->Set(r);
+    (VEC61(gTrackCamEyeX))->Set(m_pos);
   }
 }
 
@@ -139,7 +139,7 @@ static inline void GetLook61(int *d) {
   d[2] = z;
 }
 
-static inline void RotX61(MATRIX *m, int c, int s) {
+static inline void RotX61(Matrix *m, int c, int s) {
   m->m[0][0] = 0x1000;
   m->m[1][0] = 0;
   m->m[0][1] = 0;
@@ -151,7 +151,7 @@ static inline void RotX61(MATRIX *m, int c, int s) {
   m->m[2][1] = s;
 }
 
-static inline void RotY61(MATRIX *m, int a) {
+static inline void RotY61(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
@@ -166,7 +166,7 @@ static inline void RotY61(MATRIX *m, int a) {
   m->m[2][0] = -sn;
 }
 
-static inline void RotZ61(MATRIX *m, int a) {
+static inline void RotZ61(Matrix *m, int a) {
   int cs = rcossin_tbl[a & 0xFFF][1];
   int sn = rcossin_tbl[a & 0xFFF][0];
 
@@ -182,12 +182,12 @@ static inline void RotZ61(MATRIX *m, int a) {
 }
 
 // The camera turned by r: its matrix and translation
-static inline void Apply61(Camera *c, MATRIX *r) {
-  MATRIX t;
+static inline void Apply61(Camera *c, Matrix *r) {
+  Matrix t;
 
   MatMul(r, &c->m_matrix, &t);
   VecRotateGte((Vector3 *)c->m_matrix.t, (Vector3 *)t.t);
-  VecAdd((Vector3 *)t.t, (Vector3 *)r->t);
+  *((Vector3 *)t.t) += *((Vector3 *)r->t);
   c->m_matrix = t;
 }
 
@@ -220,12 +220,12 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       a.vx = gTrackCamCubicX;
       a.vy = gTrackCamCubicY;
       a.vz = gTrackCamCubicZ;
-      VecMul(&a, n2 * gTrackCamFrames >> 8);
+      a *= n2 * gTrackCamFrames >> 8;
       VecMulTo(&t, VEC61(gTrackCamQuadX), n2);
-      VecAdd(&a, &t);
+      a += t;
       VecMulTo(&t, VEC61(gTrackCamLinearX), gTrackCamFrames);
-      VecAdd(&a, &t);
-      VecAdd(&a, VEC61(gTrackCamStartX));
+      a += t;
+      a += *(VEC61(gTrackCamStartX));
       gTrackCamEyeX = a.vx;
       gTrackCamEyeY = a.vy;
       gTrackCamEyeZ = a.vz;
@@ -237,7 +237,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   gTrackCamMoveX = gTrackCamEyeX;
   gTrackCamMoveY = gTrackCamEyeY;
   gTrackCamMoveZ = gTrackCamEyeZ;
-  VecSub(VEC61(gTrackCamMoveX), VEC61(gTrackCamLastX));
+  *(VEC61(gTrackCamMoveX)) -= *(VEC61(gTrackCamLastX));
   gTrackCamLastX = gTrackCamEyeX;
   gTrackCamLastY = gTrackCamEyeY;
   gTrackCamLastZ = gTrackCamEyeZ;
@@ -245,7 +245,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     Vector3 d = *v;
     int ang;
 
-    VecSub(&d, VEC61(gTrackCamEyeX));
+    d -= *(VEC61(gTrackCamEyeX));
     ang = ratan2(0x5000, VecLength(&d));
     if (m_flags & 1) {
       if (gTrackCamFrames < m_easeTime) {
@@ -285,22 +285,22 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     Vector3 x, up, one;
 
     d.vy += 0x1000;
-    VecSub(&d, &c->m_pos);
-    VecSet(&up, 0, 0x1000, 0);
+    d -= c->m_pos;
+    up.Set(0, 0x1000, 0);
     VecCrossFix(&x, &up, &d);
     VecCrossFix(&up, &d, &x);
     VecSetLength(&x, 13);
     VecSetLength(&up, 13);
     VecSetLength(&d, 13);
-    VecSet(&one, 1, 1, 1);
-    VecAdd(&x, &one);
-    VecSet(&one, 1, 1, 1);
-    VecAdd(&up, &one);
-    VecSet(&one, 1, 1, 1);
-    VecAdd(&d, &one);
-    VecShr(&x, 1);
-    VecShr(&up, 1);
-    VecShr(&d, 1);
+    one.Set(1, 1, 1);
+    x += one;
+    one.Set(1, 1, 1);
+    up += one;
+    one.Set(1, 1, 1);
+    d += one;
+    x >>= 1;
+    up >>= 1;
+    d >>= 1;
     c->m_matrix.m[0][0] = x.vx;
     c->m_matrix.m[1][0] = x.vy;
     c->m_matrix.m[2][0] = x.vz;
@@ -315,11 +315,11 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   }
   case 2: {
     Vector3 d = *v;
-    MATRIX r;
+    Matrix r;
     int span, len;
 
     d.vy += 0x1000;
-    VecSub(&d, &c->m_pos);
+    d -= c->m_pos;
     VecNormalize(&d);
     span = Span61(this);
     len = MathSqrt(d.vx * d.vx + d.vz * d.vz);

@@ -10,6 +10,7 @@
 // given its memory by chunk_37. SkidMarks is a placeholder name.
 
 #include "common.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -80,7 +81,7 @@ struct SkidMarks {
   void FreeMark(int slot);
   void FreeNode(int i);
   void Advance();
-  void Place(MATRIX *m, Vector3 *pos, int w, int slot);
+  void Place(Matrix *m, Vector3 *pos, int w, int slot);
   // A mark started at pos (a is the wheel's matrix), and a node added to a
   // handle's: the new handle (-1 when the handle's node was reused)
   int Start(int a, Vector3 *pos, int c);

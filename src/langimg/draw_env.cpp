@@ -1030,19 +1030,19 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
 /* A model's vertices lit facing the camera: EnvMapSetMatrix's sprite matrix
  * (the overlay's texture corners) as the light colour matrix, each vertex's
  * packed normal (three signed bytes) through cc, the colour in its pad. */
-void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
+void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   VrmTexture *t = gEnvMapTexture;
-  MATRIX r;
-  MATRIX m;
+  Matrix r;
+  Matrix m;
   Vector3 d, f, c, w;
   int du, dv, x0, x1, x2, y0, y1, y2;
   Vector3 *tp;
-  MATRIX *rp;
+  Matrix *rp;
 
   VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
-  VecCopyL(&c, &w);
+  c.Set(w);
   VecSetLength64(&c, 12);
-  VecSet(&w, 0, -0x1000, 0);
+  w.Set(0, -0x1000, 0);
   VecCrossFix(&d, &w, &c);
   VecNormalize(&d);
   VecCrossFix(&f, &c, &d);
@@ -1058,7 +1058,7 @@ void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   rp = &r;
   tp = (Vector3 *)r.t;
   VecRotate(&m, (Vector3 *)e->t, tp);
-  VecAdd(tp, (Vector3 *)m.t);
+  *tp += *((Vector3 *)m.t);
   // the call in a block of its own, for the matrices' pointers' registers
   do {
     MatMulGte(e, rp);
@@ -1120,12 +1120,12 @@ void EnvMapSetMatrix(EnvMap *o) {
   VrmTexture *t = gEnvMapTexture;
 
   if (t) {
-    MATRIX m;
+    Matrix m;
     Vector3 d, e, c, a, b;
-    MATRIX *cam;
+    Matrix *cam;
     int du, dv, x0, x1, x2, y0, y1, y2;
     Vector3 *tp;
-    MATRIX *r;
+    Matrix *r;
 
     {
       int x = o->m_model->t[0];
@@ -1137,9 +1137,9 @@ void EnvMapSetMatrix(EnvMap *o) {
       a.vz = z;
     }
     VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
-    VecCopyL(&c, &b);
+    c.Set(b);
     VecSetLength64(&c, 12);
-    VecSet(&b, 0, -0x1000, 0);
+    b.Set(0, -0x1000, 0);
     VecCrossFix(&d, &b, &c);
     VecNormalize(&d);
     VecCrossFix(&e, &c, &d);
@@ -1156,7 +1156,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     tp = (Vector3 *)o->m_uv.t;
     r = &o->m_uv;
     VecRotate(&m, (Vector3 *)cam->t, tp);
-    VecAdd(tp, (Vector3 *)m.t);
+    *tp += *((Vector3 *)m.t);
     MatMulGte(cam, r);
     du = t->m_u3 - t->m_u0;
     x0 = o->m_uv.m[0][0] * du;

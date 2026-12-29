@@ -87,12 +87,12 @@ void ReplayPath::Reset(int a) {
   m_time = 0;
   m_step = 0;
   m_playTime = 0;
-  VecZero(&z);
-  VecCopyF(&m_posHist.m_value, &z);
-  VecCopyL(&m_posHist.m_diff, &m_posHist.m_value);
-  VecZero(&z);
-  VecCopyF(&m_angHist.m_value, &z);
-  VecCopyL(&m_angHist.m_diff, &m_angHist.m_value);
+  z.Zero();
+  m_posHist.m_value.Copy(z);
+  m_posHist.m_diff.Set(m_posHist.m_value);
+  z.Zero();
+  m_angHist.m_value.Copy(z);
+  m_angHist.m_diff.Set(m_angHist.m_value);
   if (a) {
     m_F0 = -1;
     for (i = 0; i < 8; i++) {
@@ -154,8 +154,8 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
     {
       Vector3 v;
 
-      VecZero(&v);
-      VecCopyL(&f->m_pos, &v);
+      v.Zero();
+      f->m_pos.Set(v);
     }
     {
       SVECTOR sv;
@@ -183,13 +183,13 @@ void ReplayPath::ReadFrame(ReplayPathFrame *f) {
 static inline void FromValue47(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_last, &h->m_value);
-  VecCopyL(&h->m_lastDiff, &h->m_diff);
-  VecCopyL(&h->m_value, v);
+  h->m_last.Set(h->m_value);
+  h->m_lastDiff.Set(h->m_diff);
+  h->m_value.Set(*v);
   ((VecOp3 *)VecSubTo)(&t, &h->m_value, &h->m_last);
-  VecCopyL(&h->m_diff, &t);
+  h->m_diff.Set(t);
   ((VecOp3 *)VecSubTo)(&t, &h->m_diff, &h->m_lastDiff);
-  VecCopyL(&h->m_diff2, &t);
+  h->m_diff2.Set(t);
 }
 void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
   ReplayPathFrame f;
@@ -220,7 +220,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
       t.vz = a.vz;
       m_angHist.FromValue(&t);
     }
-    VecCopyL(&f.m_pos, &m_posHist.m_diff2);
+    f.m_pos.Set(m_posHist.m_diff2);
     {
       SVECTOR sv;
 
@@ -242,7 +242,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
 // The last frame read made the one before
 static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
   o->m_last.m_stepChange = o->m_frame.m_stepChange;
-  VecCopyL(pv, cv);
+  pv->Set(*cv);
   o->m_last.m_angles = o->m_frame.m_angles;
 }
 
@@ -250,13 +250,13 @@ static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
 static inline void Push47(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_last, &h->m_value);
-  VecCopyL(&h->m_lastDiff, &h->m_diff);
-  VecCopyL(&h->m_diff2, v);
+  h->m_last.Set(h->m_value);
+  h->m_lastDiff.Set(h->m_diff);
+  h->m_diff2.Set(*v);
   ((VecOp3 *)VecAddTo)(&t, &h->m_diff2, &h->m_lastDiff);
-  VecCopyL(&h->m_diff, &t);
+  h->m_diff.Set(t);
   ((VecOp3 *)VecAddTo)(&t, &h->m_diff, &h->m_last);
-  VecCopyL(&h->m_value, &t);
+  h->m_value.Set(t);
 }
 
 // The angle pushed through its history as a long vector
@@ -315,7 +315,7 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
       ReadFrame(&m_frame);
       Push47(&m_posHist, &m_frame.m_pos);
       PushA47(&m_angHist, &m_frame.m_angles);
-      VecCopyL(&m_frame.m_pos, &m_posHist.m_value);
+      m_frame.m_pos.Set(m_posHist.m_value);
       GetA47(&m_frame.m_angles, &m_angHist);
       VecMulFix(&m_frame.m_pos, 0x51EB8);
       Shl47(&m_frame.m_angles);
@@ -401,25 +401,25 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
 void ReplayHist::FromDiff(Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&m_last, &m_value);
-  VecCopyL(&m_lastDiff, &m_diff);
-  VecCopyL(&m_diff2, v);
+  m_last.Set(m_value);
+  m_lastDiff.Set(m_diff);
+  m_diff2.Set(*v);
   ((VecOp3 *)VecAddTo)(&t, &m_diff2, &m_lastDiff);
-  VecCopyL(&m_diff, &t);
+  m_diff.Set(t);
   ((VecOp3 *)VecAddTo)(&t, &m_diff, &m_last);
-  VecCopyL(&m_value, &t);
+  m_value.Set(t);
 }
 
 void ReplayHist::FromValue(Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&m_last, &m_value);
-  VecCopyL(&m_lastDiff, &m_diff);
-  VecCopyL(&m_value, v);
+  m_last.Set(m_value);
+  m_lastDiff.Set(m_diff);
+  m_value.Set(*v);
   ((VecOp3 *)VecSubTo)(&t, &m_value, &m_last);
-  VecCopyL(&m_diff, &t);
+  m_diff.Set(t);
   ((VecOp3 *)VecSubTo)(&t, &m_diff, &m_lastDiff);
-  VecCopyL(&m_diff2, &t);
+  m_diff2.Set(t);
 }
 
 /* Point a's edges, at its half width to either side of it. */

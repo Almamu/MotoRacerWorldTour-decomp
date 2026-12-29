@@ -6,6 +6,7 @@
 #include "langimg/collision.h"
 #include "langimg/ease.h"
 #include "langimg/gamestate.h"
+#include "langimg/matrix.h"
 #include "langimg/motobase.h"
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
@@ -47,7 +48,7 @@ public:
   int m_rearGroundY;
   Vector3 m_frontNormal;
   Vector3 m_rearNormal;
-  MATRIX m_mat;       // its rotation and position
+  Matrix m_mat;       // its rotation and position
   short m_driveShare; // the drive's share left after
                       // CobjetMotoHumain::LimitDrive's cut (4.12)
   short m_clutchIn;

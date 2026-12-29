@@ -46,7 +46,7 @@ MotoBase::MotoBase() {
   m_bodyColl = 0;
   m_cockpitPitch = 0;
   m_flags |= 0x1000000;
-  VecZeroR(&m_pos);
+  m_pos.SetAll(0);
   SVecZero40(&m_rx);
   Reset();
 }
@@ -81,11 +81,11 @@ void MotoBase::Reset() {
   m_stepped = 0;
   m_sinceHit = 10000;
   m_spinTime = 0;
-  VecZeroR(&m_lastPos);
-  VecZeroR(&m_rearPos);
-  VecZeroR(&m_frontPos);
-  VecSet(&m_floorNormal, 0, 0x1000, 0);
-  VecSet(&m_forwardAxis, 0, 0x1000, 0);
+  m_lastPos.SetAll(0);
+  m_rearPos.SetAll(0);
+  m_frontPos.SetAll(0);
+  m_floorNormal.Set(0, 0x1000, 0);
+  m_forwardAxis.Set(0, 0x1000, 0);
   m_onGround = 3;
   m_groundHistory = 0;
   m_groundCount = 0;
@@ -94,12 +94,12 @@ void MotoBase::Reset() {
   m_144 = 0;
   m_far = 0;
   m_14E = 0;
-  VecZeroR(&m_avoidEased);
-  VecZeroR(&m_avoidPush);
-  VecZeroR(&m_180);
-  VecZeroR(&m_18C);
-  VecZeroR(&m_avoidVel);
-  VecZeroR(&m_avoidVelDecay);
+  m_avoidEased.SetAll(0);
+  m_avoidPush.SetAll(0);
+  m_180.SetAll(0);
+  m_18C.SetAll(0);
+  m_avoidVel.SetAll(0);
+  m_avoidVelDecay.SetAll(0);
   m_avoidSpeed = 0;
   m_sideOffset = 0;
   m_justPlaced = 0;
@@ -117,7 +117,7 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o->m_wheelSpeed = 0;
   o->m_moveSpeed = 0;
   o->m_forwardSpeed = 0;
-  VecZeroR(&o->m_baseVelocity);
+  o->m_baseVelocity.SetAll(0);
   // A workaround (the permuter's): with o stepped and back, the vector's
   // address takes $v0 and the first 0x199 is loaded after its stores, as in the
   // original; without it GCC loads the constant first and the address goes to
@@ -139,7 +139,7 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o->m_throttleOn = 0;
   o->m_braking = 1;
   o->m_steerDir = 0;
-  VecZeroR(&o->m_moveVel);
+  o->m_moveVel.SetAll(0);
   o->KeepLast();
   o->m_60 = o->m_5F;
   o->m_wallHitVolume = 0;
@@ -150,8 +150,8 @@ void MotoBase::ResetDrive(MotoBase *o) {
 
 /* The current values kept as the last ones. */
 void MotoBase::KeepLast() {
-  VecCopyL(&m_lastRearPos, &m_rearPos);
-  VecCopyL(&m_lastFrontPos, &m_frontPos);
+  m_lastRearPos.Set(m_rearPos);
+  m_lastFrontPos.Set(m_frontPos);
   m_lastForwardSpeed = m_forwardSpeed;
   m_lastGearShown = m_gearShown;
   m_wasBraking = m_braking;
@@ -216,7 +216,7 @@ void MotoBase::UpdateVelocity() {
   VecSubTo(pa, &m_pos, (Vector3 *)&m_lastPos);
   VecMulTo(pb, pa, gTimerFrameRate >> 6);
   ((VecOpK *)VecShrTo)(&c, pb, 6);
-  VecCopyL(&m_moveVel, &c);
+  m_moveVel.Set(c);
 }
 
 int MotoBase::GetSteerAngle() { return m_steerAngle; }
@@ -246,18 +246,18 @@ void MotoBase::GetPlace(int *a, int *b) {
 
 // A vector turned by m, and moved: one call each, so their address arguments
 // are rebuilt at each call (MotoBase::PlaceColl)
-static inline void Mul41(MATRIX *m, Vector3 *w, Vector3 *v) {
+static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) {
   VecRotate(m, w, v);
 }
-static inline void Add41(Vector3 *v, Vector3 *t) { VecAdd(v, t); }
+static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each
  * (its register born only at VecAddTo), with &m.t taken between the first two
  * calls and &out before the turn. */
 void MotoBase::PlaceColl(CollSurface *g) {
   Vector3 p;
-  MATRIX m;
-  MATRIX r;
+  Matrix m;
+  Matrix r;
   Vector3 out;
   Vector3 v;
   Vector3 w;
@@ -272,26 +272,26 @@ void MotoBase::PlaceColl(CollSurface *g) {
   pos = &m_pos;
   c = CollFaceAt(g, &p);
   CollPosSet(m_bodyColl, c, &p);
-  MatRotationSV(&r, (SVECTOR *)&m_rx);
+  r.Rotation((SVECTOR *)&m_rx);
   r.t[2] = 0;
   r.t[1] = 0;
   r.t[0] = 0;
-  MatYawFrom(&m, &r);
+  m.YawFrom(r);
   po = &out;
-  VecSet(&w, 0, 0, 0x147A);
+  w.Set(0, 0, 0x147A);
   Mul41(&m, &w, &v);
   mt = (Vector3 *)m.t;
   Add41(&v, mt);
   ((VecOp3 *)VecAddTo)(po, pos, &v);
-  VecCopyL(&p, &out);
+  p.Set(out);
   c = CollFaceAt(g, &p);
   CollPosSet(m_aheadColl, c, &p);
   CollPosSet(m_frontColl, c, &p);
-  VecSet(&w2, 0, 0, 0x147A);
+  w2.Set(0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);
-  VecCopyL(&p, &out);
+  p.Set(out);
   c = CollFaceAt(g, &p);
   CollPosSet(m_behindColl, c, &p);
   CollPosSet(m_rearColl, c, &p);
@@ -445,7 +445,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   pu = &u;
   VecMulTo(&d2, &dn, 2);
   ((VecOp3 *)VecAddTo)(&u, pos, &d2);
-  VecSub(&w, &u);
+  w -= u;
   w.vy = 0;
   if (d < 0) {
     w.vx = -w.vx;
@@ -468,12 +468,12 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   } else if (VecDotFix(&r, &u) < 0 && len < 0x3000) {
     flag = 1;
   }
-  VecCopyL(&w, &r);
+  w.Set(r);
   if (!flag) {
     return;
   }
   e = u;
-  VecSub(&e, &v);
+  e -= v;
   if (VecDotFix(&e, &w) < 0) {
     int l = VecLength(&e);
 
@@ -520,9 +520,9 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   s1 *= 10000;
   s1 >>= 12;
   VecNormalize(&f);
-  VecMul(&f, VecDotFix(&f, &w));
-  VecShr(&f, 12);
-  VecSub(&w, &f);
+  f *= VecDotFix(&f, &w);
+  f >>= 12;
+  w -= f;
   if (k < s1) {
     s1 = k;
   } else if (s1 < -k) {
@@ -530,8 +530,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   }
   pw = &w;
   VecNormalize(pw);
-  VecMul(pw, s1);
-  VecShr(pw, 12);
+  *pw *= s1;
+  *pw >>= 12;
   w.vy = 0;
   h.vx = u.vz;
   h.vy = 0;
@@ -543,12 +543,12 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   }
   if (other && a >= sp + 0x800) {
     ((VecOpK *)VecShrTo)(&h, pw, 2);
-    VecAdd(&m_avoidPush, &h);
+    m_avoidPush += h;
     ((VecOpK *)VecShrTo)(&h, pw, 2);
-    VecAdd(dst, &h);
+    *dst += h;
   } else {
-    VecAdd(&m_avoidPush, pw);
-    VecAdd(dst, pw);
+    m_avoidPush += *pw;
+    *dst += *pw;
   }
   hi = 0x2000;
   lo = 0x1000;
@@ -572,18 +572,18 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       VecNormalize(&h);
       l = VecLength(&u);
       q = &m_avoidVel;
-      VecCopyL(q, &h);
-      VecMul(q, l >> 4);
-      VecShr(q, 8);
+      q->Set(h);
+      *q *= l >> 4;
+      *q >>= 8;
       px = &x;
       VecNegTo(&g, &u);
       ((VecOp3 *)VecAddTo)(px, &g, q);
-      VecCopyL(q, &x);
+      q->Set(x);
       if (lo < len) {
         VecMulFix(q, ((hi - len) << 12) / (hi - lo));
       }
       ((VecOpK *)VecShrTo)(px, q, 4);
-      VecCopyF(&m_avoidVelDecay, &x);
+      m_avoidVelDecay.Copy(x);
     }
   }
 }

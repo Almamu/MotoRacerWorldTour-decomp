@@ -309,12 +309,12 @@ extern int gWorldViews; // the players' WorldViews (world.h), declared small:
 void CModuleMr3::DrawView(int i) {
   u32 f = ((u32 *)m_playerFlags)[i]; // through a pointer: i * 4 + the array,
                                      // as the original adds them
-  MATRIX t;
-  MATRIX u;
+  Matrix t;
+  Matrix u;
 
   gTrackVis->SetPlayer(i);
   {
-    MATRIX m;
+    Matrix m;
 
     // MatRotationY called as void (with its result the registers differ)
     ((MatOp2 *)MatRotationY)(&m, &gCamera->m_inverse);
@@ -324,7 +324,7 @@ void CModuleMr3::DrawView(int i) {
   {
     Vector3 v = gCamera->m_pos;
 
-    MatSetTrans(&t, &v);
+    t.SetTrans(v);
   }
   gFrustum.Transform(&t);
   if ((f >> 3) & 1) {
@@ -414,7 +414,7 @@ void CModuleMr3::DrawShadows() {
   int j;
   RaceEntry *b;
   Vector3 v;
-  MATRIX m;
+  Matrix m;
   int *f;
   int *c;
   int one;

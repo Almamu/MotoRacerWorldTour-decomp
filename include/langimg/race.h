@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/anim.h"
 #include "langimg/crashbody.h"
+#include "langimg/matrix.h"
 #include "langimg/shadow.h"
 #include "langimg/timer.h"
 #include "langimg/vector.h"
@@ -229,7 +230,7 @@ struct RaceEntry {
   // An entry's box (m_riderLo, m_riderHi) from its model's eight corners, in
   // the frame of its forward and up vectors, padded by pad; out gets that frame
   // (chunk_31)
-  void Box(MATRIX *out, int pad);
+  void Box(Matrix *out, int pad);
   void SetMode(int mode);
   void ClearState();
   void SetTeam(int k); // its team (gTeams's), or -1 for none

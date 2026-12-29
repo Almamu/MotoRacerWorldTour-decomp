@@ -270,7 +270,7 @@ void MenuActionPignon(Scene *o, int a, WidgetStepper *r) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
   Vector3 v;
 
-  VecCopyL(&v, (Vector3 *)t->m_matp->t);
+  v.Set(*((Vector3 *)t->m_matp->t));
   v.vx = f * 3234 / 4096 - 1617;
   t->m_matp->t[0] = v.vx;
   t->m_matp->t[1] = v.vy;

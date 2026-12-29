@@ -231,8 +231,8 @@ void ModelMesh::Reset() {
   m_points = 0;
   m_faceCount = 0;
   m_pointCount = 0;
-  VecZero(&z);
-  VecCopyF(&m_08, &z);
+  z.Zero();
+  m_08.Copy(z);
   m_radius = 0;
   m_20 = 0;
   m_cells = 0;
@@ -411,7 +411,7 @@ static inline void CamAt56(Shadow *c, Vector3 *p) {
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = -1;
-    VecCopyL(&c->m_coll.m_pos, p);
+    c->m_coll.m_pos.Set(*p);
   }
 }
 
@@ -525,35 +525,35 @@ void Shadow::Place(Vector3 *p) {
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = -1;
-    VecCopyL(&m_coll.m_pos, p);
+    m_coll.m_pos.Set(*p);
   }
 }
 
 // r times m, with m's translation through it added to r's
-static inline void Mul56(MATRIX *r, MATRIX *m) {
-  MATRIX q;
+static inline void Mul56(Matrix *r, Matrix *m) {
+  Matrix q;
 
   MatMul(r, m, &q);
   VecRotateGte((Vector3 *)m->t, (Vector3 *)q.t);
-  VecAdd((Vector3 *)q.t, (Vector3 *)r->t);
+  *((Vector3 *)q.t) += *((Vector3 *)r->t);
   *r = q;
 }
 
 /* The camera turned to m's heading and placed at its point, when a racer
  * stands on it: its grid set to the box lo..hi seen through it. */
-void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
+void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
   int seen = 0;
   int hit = 0;
   int n = 1;
   int i;
   Vector3 pos;
-  MATRIX r;
+  Matrix r;
   int depth;
 
   if (gRace->m_race->m_mode & 0xA8) {
     n = 2;
   }
-  VecFromTrans(&pos, m);
+  m->GetTrans(pos);
   for (i = 0; i < n; i++) {
     seen |= m_visible[i];
     {
@@ -597,7 +597,7 @@ void Shadow::Update(MATRIX *m, Vector3 *lo, Vector3 *hi) {
     // vectors rotate with it), the GTE's first input in $v0, the z difference
     // in $a3 and the first vertex pointer's load in $a0. Each is needed:
     // dropping any one is 6 to 47 off.
-    register MATRIX *pr asm("$16") = &r;
+    register Matrix *pr asm("$16") = &r;
 
     MatTranspose(pr, &m_mat);
     Mul56(pr, m);

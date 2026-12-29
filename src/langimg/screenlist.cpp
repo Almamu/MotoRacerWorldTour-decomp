@@ -67,7 +67,7 @@ void TrackMapDraw(TrackMap *m) {
 
           VecShrTo(&v, &b->m_bike->m_pos, 12);
           VecRotate(&m->m_mat, &v, &w);
-          VecAdd(&w, (Vector3 *)m->m_mat.t);
+          w += *((Vector3 *)m->m_mat.t);
           col = 0xF04020;
           if ((int)(b->m_flags << 26) >> 27 == 1) {
             col = 0xFF40;

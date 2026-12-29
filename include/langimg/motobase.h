@@ -4,6 +4,7 @@
 #include "common.h"
 #include "langimg/cobjet.h"
 #include "langimg/collision.h"
+#include "langimg/matrix.h"
 #include "langimg/race.h"
 #include "langimg/vector.h"
 #include "psyq.h"
@@ -198,8 +199,8 @@ public:
   int m_pitch; // its angles, as ints (m_rx, m_ry, m_rz from them)
   int m_yaw;
   int m_lean;
-  MATRIX m_rot;      // its matrix, from its angles and direction
-  MATRIX m_driftRot; // m_rot turned by m_driftYaw (the model's, when drifting)
+  Matrix m_rot;      // its matrix, from its angles and direction
+  Matrix m_driftRot; // m_rot turned by m_driftYaw (the model's, when drifting)
   Vector3 m_dir;     // its direction
   Vector3 m_lastDir; // m_dir at MotoAi::Steer's start
   Vector3

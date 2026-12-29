@@ -1870,7 +1870,7 @@ void Scene::Draw(int state) {
 
         v->m_matrix = *p->m_matp;
         {
-          MATRIX *mp = p->m_matp;
+          Matrix *mp = p->m_matp;
           int x = mp->t[0];
           int y = mp->t[1];
           int z = mp->t[2];
@@ -1880,7 +1880,7 @@ void Scene::Draw(int state) {
           t.vz = z;
         }
         fp = &v->m_pos;
-        VecCopyL(fp, &t);
+        fp->Set(t);
       } else {
         SVECTOR r;
         Vector3 t;
@@ -1889,14 +1889,14 @@ void Scene::Draw(int state) {
         MatRotationV(&v->m_matrix, &r);
         t = (q)->m_pos;
         fp = &v->m_pos;
-        VecCopyL(fp, &t);
+        fp->Set(t);
       }
       v->SetView();
       v->SetLook();
       {
-        MATRIX m = v->m_inverse;
+        Matrix m = v->m_inverse;
 
-        VecCopyL((Vector3 *)m.t, &v->m_pos);
+        ((Vector3 *)m.t)->Set(v->m_pos);
         m_frustum->Transform(&m);
       }
       if (it->m_onDraw) {
@@ -2147,7 +2147,7 @@ void Scene::Frame() {
       gEnvMapTexture = (VrmTexture *)gVrmTable[i];
     }
     p = e->m_pos;
-    VecCopyL((Vector3 *)&gEnvMapLightSmall, &p);
+    ((Vector3 *)&gEnvMapLightSmall)->Set(p);
   }
   cur = m_page;
   if (cur != m_prev || (m_flags & 0xC)) {

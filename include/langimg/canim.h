@@ -2,6 +2,7 @@
 #define LANGIMG_CANIM_H
 
 #include "common.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -176,7 +177,7 @@ public:
   virtual void KeepState();
   virtual void Start(int duration, int dir, int snap, int late);
   // Its matrix looking along the way from a to b (or the way it last moved)
-  void FacePath(MATRIX *out, Vector3 *a, Vector3 *b);
+  void FacePath(Matrix *out, Vector3 *a, Vector3 *b);
   // Its position and angles m_progress of the way to p and a: in a line, or
   // along the curve from p0 and a0 (the key k's)
   void Line(Vector3 *p, SVECTOR *a);

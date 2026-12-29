@@ -26,7 +26,7 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
 
     found = 0;
     {
-      MATRIX *ps = b->m_bike->m_matp;
+      Matrix *ps = b->m_bike->m_matp;
       int px = ps->t[0];
       int py = ps->t[1];
       int pz = ps->t[2];
@@ -156,9 +156,9 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
 
       if (e && b->m_bike) {
         Vector3 v, d;
-        MATRIX *p = b->m_bike->m_matp;
+        Matrix *p = b->m_bike->m_matp;
 
-        VecSet(&v, p->m[0][2], p->m[1][2], p->m[2][2]);
+        v.Set(p->m[0][2], p->m[1][2], p->m[2][2]);
         e->Dir(&d);
         ahead = (u32)Dot36(&d, &v) >> 31;
       }

@@ -2,6 +2,7 @@
 #define LANGIMG_MESH_H
 
 #include "common.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "langimg/vrm.h"
 #include "psyq.h"
@@ -206,10 +207,10 @@ ModelCells *ModelCellsInit(ModelCells *c);
 void ModelCellsDelete(ModelCells *c, int flags);
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
 // matrix e and the eye v, and the model's colour applied to a packet
-void ModelEnvMapUVs(MATRIX *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
+void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void ModelApplyColour(u8 *p, u32 c);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
-void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d);
+void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d);
 
 // The model drawers' state (chunk_52a's .data), which the callers set before
 // drawing

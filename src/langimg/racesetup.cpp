@@ -426,7 +426,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   }
   m_keptView = -1;
   if (((Cobjet **)m_chars)[2]) {
-    MATRIX *src = ((Cobjet **)m_chars)[2]->m_matp;
+    Matrix *src = ((Cobjet **)m_chars)[2]->m_matp;
     int k;
 
     for (k = 2; k >= 0; k--) {
@@ -442,7 +442,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
       v.vx = x;
       v.vy = y;
       v.vz = z;
-      VecCopyL(&m_hudCameras[k]->m_pos, &v);
+      m_hudCameras[k]->m_pos.Set(v);
     }
   }
   m_race->m_1E39 = 0;

@@ -834,8 +834,8 @@ void WorldView::PlacePoints() {
 
   for (s = m_blocks.m_last; s != 0; s = s->m_prev) {
     VecSubTo(&t, &s->m_pos, &gCamera->m_pos);
-    VecCopyL(&u, &t);
-    VecShr(&u, 5);
+    u.Set(t);
+    u >>= 5;
     Rot60(&u, &s->m_view);
   }
 }

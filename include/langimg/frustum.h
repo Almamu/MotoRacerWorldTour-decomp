@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/camera.h"
+#include "langimg/matrix.h"
 #include "langimg/plane.h"
 
 /* The view frustum (chunks 05-06): three planes from the far distance and
@@ -95,7 +96,7 @@ struct Frustum {
   void Free();
   void ClearCells();
   // Placed by the view's matrix: its planes and its outline on the ground
-  void Transform(MATRIX *m);
+  void Transform(Matrix *m);
   // Whether v is inside its three planes; its depth past the front one
   int Contains(Vector3 *v, int lo, int hi, int *depth);
   // Culling on (its planes' normals as the GTE's light matrix) and off

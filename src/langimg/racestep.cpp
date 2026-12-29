@@ -77,8 +77,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     c->m_pt = m_race->m_sections.m_gates[0].m_pt;
     c->m_sec = m_race->m_sections.m_gates[0].m_sec;
     c->m_startTrack = -1;
-    VecCopyL(&c->m_bike->m_pos, &b->m_bike->m_pos);
-    VecCopyL(&c->m_bike->m_lastPos, &c->m_bike->m_pos);
+    c->m_bike->m_pos.Set(b->m_bike->m_pos);
+    c->m_bike->m_lastPos.Set(c->m_bike->m_pos);
     c->m_bike->PlaceColl((CollSurface *)m_coll);
     m_script->Set(0, 0, 5000, 0, 0);
     m_script->Set(1, 1, -1, 0, 0);
@@ -251,11 +251,11 @@ int CModuleMr3::RaceStart() {
 void CModuleMr3::RestartSounds() { SfxRestartRace(); }
 
 // A unit vector turned by the matrix and moved by its translation
-static inline void Axis35(MATRIX *m, Vector3 *tr, Vector3 *u, Vector3 *w,
+static inline void Axis35(Matrix *m, Vector3 *tr, Vector3 *u, Vector3 *w,
                           Vector3 *out) {
   VecRotate(m, u, w);
-  VecAdd(w, tr);
-  VecCopyL(out, w);
+  *w += *tr;
+  out->Set(*w);
 }
 
 // The matrix's translation through a pointer local declared in a block around
@@ -272,21 +272,21 @@ void CModuleMr3::SoundsUpdate(int all) {
   for (i = 0; i < n; i++) {
     Camera *ob = m_cameras[i];
     Vector3 pos, a, b, c;
-    MATRIX m;
+    Matrix m;
     Vector3 w, u, t;
 
     if (!ob) {
       continue;
     }
     m = ob->m_inverse;
-    VecCopyL(&pos, &ob->m_pos);
-    VecCopyL(&a, &ob->m_speed);
-    VecSet(&u, 0, 0, 0x1000);
+    pos.Set(ob->m_pos);
+    a.Set(ob->m_speed);
+    u.Set(0, 0, 0x1000);
     {
       Vector3 *tr = (Vector3 *)m.t;
 
       Axis35(&m, tr, &u, &w, &b);
-      VecSet(&t, 0, 0x1000, 0);
+      t.Set(0, 0x1000, 0);
       Axis35(&m, tr, &t, &w, &c);
     }
     SfxSetListener(i, &pos, &a, &b, &c);
@@ -433,7 +433,7 @@ extern int D_800C68BC; // the skid's sound
 extern int D_800C68DC_s asm("D_800C68DC");
 // raceplaces.cpp's copy of vecmath.h's MatRotationSV, which ends the original's
 // file: this object's code is that file's too
-void MatRotationSV_37(MATRIX *m, SVECTOR *a);
+void MatRotationSV_37(Matrix *m, SVECTOR *a);
 }
 
 /* The bikes' sounds and smoke: a crash's sound, the skid when braking hard (by
@@ -442,25 +442,25 @@ void MatRotationSV_37(MATRIX *m, SVECTOR *a);
 // turns take their slots from two forms: the first block's r and e at 0x48 and
 // 0x68 with z (0x70) the inline's, which stays allocated, so the second block's
 // r and z go to 0x80 and 0xA0.
-static inline void Rot35r(MATRIX *r, SVECTOR *e, Vector3 *d) {
+static inline void Rot35r(Matrix *r, SVECTOR *e, Vector3 *d) {
   Vector3 z;
 
   MatRotationSV_37(r, e);
   r->t[0] = r->t[1] = r->t[2] = 0;
-  VecSet(&z, 0, 0, -0x1000);
+  z.Set(0, 0, -0x1000);
   VecRotate(r, &z, d);
-  VecAdd(d, (Vector3 *)r->t);
+  *d += *((Vector3 *)r->t);
 }
 // The same with r the inline's own (the second block's form)
 static inline void Rot35(SVECTOR *e, Vector3 *d) {
-  MATRIX r;
+  Matrix r;
   Vector3 z;
 
   MatRotationSV_37(&r, e);
   r.t[0] = r.t[1] = r.t[2] = 0;
-  VecSet(&z, 0, 0, -0x1000);
+  z.Set(0, 0, -0x1000);
   VecRotate(&r, &z, d);
-  VecAdd(d, (Vector3 *)r.t);
+  *d += *((Vector3 *)r.t);
 }
 // |x| as the original's sra, xor, subu (__builtin_abs branches)
 static inline int Abs35(int x) {
@@ -474,7 +474,7 @@ void CModuleMr3::BikeEffects() {
 
   for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
     MotoBase *m;
-    MATRIX *mat;
+    Matrix *mat;
     int kind;
     int f;
     int rev;
@@ -493,7 +493,7 @@ void CModuleMr3::BikeEffects() {
       if (b->m_crashStart) {
         int id;
 
-        VecSet(&a, 0, 0x1000, 0);
+        a.Set(0, 0x1000, 0);
         // m_58 tested twice: the original's second test (bnez) after the 5
         id = m->m_motorKind ? 5 : 6;
         if (m->m_motorKind || kind == 1) {
@@ -504,11 +504,11 @@ void CModuleMr3::BikeEffects() {
         continue;
       }
       f = m->m_onGround;
-      VecSet(&c, 0, 0, 0x1800);
+      c.Set(0, 0, 0x1800);
       VecRotate(mat, &c, &a);
-      VecAdd(&a, (Vector3 *)mat->t);
+      a += *((Vector3 *)mat->t);
       {
-        MATRIX r;
+        Matrix r;
         SVECTOR e;
 
         e.vx = 0x155;
@@ -516,7 +516,7 @@ void CModuleMr3::BikeEffects() {
         e.vz = 0;
         Rot35r(&r, &e, &d);
       }
-      VecCopyL(&c, &d);
+      c.Set(d);
       VecRotate(mat, &c, &c);
       rev = m->m_forwardSpeed;
       // The address in a local declared after `pos` and `vel`, set here: its
@@ -526,7 +526,7 @@ void CModuleMr3::BikeEffects() {
       // dr before the call, as the original (its subu in the call's delay slot)
       dr = rev - m->m_lastForwardSpeed;
       ((VecOp1 *)VecNegTo)(&d, ang);
-      VecCopyL(&c, &d);
+      c.Set(d);
       pos = &m->m_rearPos;
       vel = &m->m_lastRearPos;
       if (m->m_braking && (f & 2)) {
@@ -573,7 +573,7 @@ void CModuleMr3::BikeEffects() {
             b->m_smoke = -1;
           } else {
             int c = b->m_53C;
-            MATRIX *mm = m->m_matp;
+            Matrix *mm = m->m_matp;
 
             if (m->m_wasBraking && b->m_smoke != -1) {
               if (Abs35(pos->vy - vel->vy) >= 0x334) {
@@ -619,8 +619,8 @@ void CModuleMr3::BikeEffects() {
         if (v <= 0) {
           continue;
         }
-        VecSet(&h, 0, 0, 0x1800);
-        VecTransform(mat, &h, &d);
+        h.Set(0, 0, 0x1800);
+        mat->Apply(&h, &d);
         {
           SVECTOR e;
 
@@ -629,14 +629,14 @@ void CModuleMr3::BikeEffects() {
           e.vz = 0;
           Rot35(&e, &k);
         }
-        VecCopyL(&h, &k);
+        h.Set(k);
         VecRotate(mat, &h, &h);
         switch (m_race->m_settings->m_discipline) {
         case 1:
         case 2:
         case 6:
           ((VecOp1 *)VecNegTo)(&k, ang);
-          VecCopyL(&h, &k);
+          h.Set(k);
           if (g > 0x2000) {
             gParticles.Emit(4, pos, vel, &h, s);
           }

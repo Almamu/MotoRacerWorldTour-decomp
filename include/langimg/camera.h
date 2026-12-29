@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/ease.h"
+#include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "psyq.h"
 
@@ -39,13 +40,13 @@ struct CameraLens {
 // what the race's players' cameras (CModuleMr3's m_cameras, chunk_30) follow
 // their bike by. Camera is a placeholder name.
 struct Camera {
-  MATRIX m_matrix;        // its matrix
-  MATRIX m_inverse;       // its inverse
-  MATRIX m_viewRot;       // the view (the one in use)
-  MATRIX m_view;          // 0x60: the view with the position as translation
-  MATRIX m_inverseScaled; // the inverse, scaled the other way
-  MATRIX m_billboard;     // 0xA0: what sprites facing the camera are drawn with
-  MATRIX m_billboardY;    // the same turned about y only (upright sprites)
+  Matrix m_matrix;        // its matrix
+  Matrix m_inverse;       // its inverse
+  Matrix m_viewRot;       // the view (the one in use)
+  Matrix m_view;          // 0x60: the view with the position as translation
+  Matrix m_inverseScaled; // the inverse, scaled the other way
+  Matrix m_billboard;     // 0xA0: what sprites facing the camera are drawn with
+  Matrix m_billboardY;    // the same turned about y only (upright sprites)
   Vector3 m_lastPos;      // 0xE0: its position last frame
   Vector3 m_speed;        // 0xEC
   Vector3 m_pos;          // 0xF8
@@ -89,14 +90,14 @@ extern "C" {
 extern Camera *gCamera; // the camera in use
 // The view matrix in use (a camera's m_viewRot: Camera::SetView's, chunk_30's
 // CModuleMr3::UseCamera; chunk_51)
-extern MATRIX *gViewMatrix;
+extern Matrix *gViewMatrix;
 
 void LensUpdate(CameraLens *p);
 // The same, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
 // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m
 // 0: the view's), the translation scaled (1.0 is 0x100000)
-void GteSetViewMatrix(MATRIX *m, int scale);
+void GteSetViewMatrix(Matrix *m, int scale);
 }
 
 #endif

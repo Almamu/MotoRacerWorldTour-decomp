@@ -410,10 +410,10 @@ static inline void VecAddCopy06(Vector3 *d, Vector3 *a, Vector3 *b) {
   Vector3 q;
 
   ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(&q, a, b);
-  VecCopyL(d, &q);
+  d->Set(q);
 }
 
-// VecCopyF with the first word read by the caller (Particles::Emit's
+// Vector3::Copy with the first word read by the caller (Particles::Emit's
 // position, group D94)
 static inline void VecCopyPX06(Vector3 *d, int x, Vector3 *s) {
   d->vx = x;
@@ -528,10 +528,10 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
         p->m_def = d;
         p->m_sprite = m02;
         VecCopyPX06(&p->m_pos, qx, &q);
-        VecCopyF(&p->m_vel, &v);
+        p->m_vel.Copy(v);
         p->m_life =
             d->m_life[0] + (Rand06() * (d->m_life[1] - d->m_life[0]) >> 12);
-        VecCopyL(&w, &q);
+        w.Set(q);
       }
       p->m_scale =
           d->m_scaleMin + (Rand06() * (d->m_scaleMax - d->m_scaleMin) >> 12);
@@ -575,7 +575,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       }
       m_next = k;
     }
-    VecAdd(&pos, &dir);
+    pos += dir;
     t += step;
   } while (t < (u32)len);
 }
@@ -691,7 +691,7 @@ void Particles::Draw() {
   // The matrix address pinned to $v0 as well (group D98; the do { } while (0)
   // group D73 had around the rotation is no longer needed)
   {
-    register MATRIX *mv asm("$2") = &cam->m_view;
+    register Matrix *mv asm("$2") = &cam->m_view;
 
     GTE_SET_ROT_VA(mv);
   }
@@ -1248,32 +1248,32 @@ static inline void Rot07(Vector3 *v) { VecRotateGte(v, v); }
 /* A node's two ends placed by the matrix, its slot's box grown to them, the
  * previous node turned towards it (VecSubTo called through a void
  * declaration, as this caller saw it). */
-void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
+void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
   Vector3 l, r, f, u, n, d, e, g, h, k, q, sv, t, x;
   SkidNode *nd;
   int sz, sx, sy;
 
-  VecSet(&l, -w / 2, 0, 0);
+  l.Set(-w / 2, 0, 0);
   r.vx = w / 2;
   r.vy = 0;
   r.vz = 0;
   VecRotate(m, &l, &l);
   Rot07(&r);
-  VecAdd(&l, pos);
-  VecAdd(&r, pos);
+  l += *pos;
+  r += *pos;
   VecSubTo(&e, &r, &l);
-  VecCopyL(&f, &e);
+  f.Set(e);
   VecShrTo(&e, &l, 12);
-  VecCopyL(&n, &e);
+  n.Set(e);
   VecShlTo(&e, &n, 12);
-  VecCopyL(&d, &e);
+  d.Set(e);
   VecSubTo(&e, &l, &d);
-  VecCopyL(&u, &e);
+  u.Set(e);
   {
     int s = m_marks[slot].m_size;
 
-    VecCopyL(&e, &m_marks[slot].m_pos);
-    VecCopyL(&g, &m_marks[slot].m_pos);
+    e.Set(m_marks[slot].m_pos);
+    g.Set(m_marks[slot].m_pos);
     VecSubScalar(&e, s);
     VecAddScalar(&g, s);
   }
@@ -1287,7 +1287,7 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     VecAddTo(&k, &e, &g);
     VecShrTo(ph, &k, 1);
   }
-  VecCopyL(&m_marks[slot].m_pos, &h);
+  m_marks[slot].m_pos.Set(h);
   sy = g.vy - e.vy;
   sx = g.vx - e.vx;
   if (sy < sx) {
@@ -1309,21 +1309,21 @@ void SkidMarks::Place(MATRIX *m, Vector3 *pos, int w, int slot) {
     h.vz = hz;
     VecFromAng07(&t, &m_marks[slot].m_normalAngles);
     VecShlTo(&sv, &t, 7);
-    VecCopyL(&q, &sv);
-    VecAdd(&q, &h);
+    q.Set(sv);
+    q += h;
     VecShrTo(&x, &l, 5);
     // called as void: its result doesn't take $v0
     ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(&sv, &q, &x);
-    VecCopyL(&h, &sv);
+    h.Set(sv);
     nd->m_x = h.vx;
     nd->m_y = h.vy;
     nd->m_z = h.vz;
   }
   PosFromVec((SVECTOR *)&h, &n);
   m_marks[slot].m_normalAngles = *(SkidAngles *)&h;
-  VecShr(&l, 5);
-  VecShr(&u, 5);
-  VecShr(&f, 5);
+  l >>= 5;
+  u >>= 5;
+  f >>= 5;
   m_nodes[m_nextNode].m_x = u.vx;
   m_nodes[m_nextNode].m_y = u.vy;
   m_nodes[m_nextNode].m_z = u.vz;
@@ -1346,9 +1346,9 @@ int SkidMarks::Start(int a, Vector3 *pos, int c) {
 
   FreeNode(m_nextNode);
   FreeMark(m_nextMark);
-  VecCopyL(&m_marks[m_nextMark].m_pos, pos);
+  m_marks[m_nextMark].m_pos.Set(*pos);
   m_marks[m_nextMark].m_size = 0;
-  Place((MATRIX *)a, pos, c, m_nextMark);
+  Place((Matrix *)a, pos, c, m_nextMark);
   m_nodes[m_nextNode].m_mark = m_nextMark;
   m_marks[m_nextMark].m_first = m_nextNode;
   r = (m_nextNode << 16) | m_nextMark;
@@ -1372,7 +1372,7 @@ int SkidMarks::Add(int handle, int a, Vector3 *pos, int c) {
       FreeNode(m_nextNode);
       m_nodes[i].Link(m_nextNode - i);
       m_nodes[m_nextNode].m_mark = slot;
-      Place((MATRIX *)a, pos, c, slot);
+      Place((Matrix *)a, pos, c, slot);
       m_marks[slot].m_first = m_nextNode;
       handle = (m_nextNode << 16) | slot;
       Advance();
