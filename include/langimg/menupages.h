@@ -58,27 +58,31 @@ struct StandPage {
                     // and the CURVE page
   };
   int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
+  // 0x1C: BDVITESSE's texts by stepper (BdVitesseUpdate, which indexes these
+  // as arrays of 8 from m_1C, m_1C + 0x20 and m_7C): the ratio's two numbers
+  // (the parts' table's two bytes) and the gear's top speed; m_gear6* the sixth
+  // gear's, emptied with five gears (MenuBdVitesseOpen)
   u8 m_1C[0x14];
-  CobjetText *m_30;
+  CobjetText *m_gear6Ratio1;
   u8 m_34[0x1C];
-  CobjetText *m_50;
+  CobjetText *m_gear6Ratio2;
   u8 m_54[8];
   WidgetStepper *m_steppers[8]; // the setup's steppers
   u8 m_7C[0x14];
-  CobjetText *m_90;
-  CobjetText *m_94;
-  Widget *m_98; // its state set (WidgetWord)
-  void *m_9C;   // the graph's corners' objects
-  void *m_A0;
-  Cobjet *m_A4;
+  CobjetText *m_gear6Speed;
+  CobjetText *m_bestSpeed; // the speed graph's best (BdVitesseUpdate)
+  Widget *m_gear6Stepper;  // its state 0 with five gears (WidgetWord)
+  void *m_graphCorner0;    // the speed graph's corners' objects (its screen
+  void *m_graphCorner1;    // box, MenuBdVitesseDraw)
+  Cobjet *m_gear6Object;   // shown (flag 2) with six gears
   int m_curveMaxX; // 0xA8: the CURVE graph's bounds (engine speed, power)
   int m_curveMaxY;
   int m_curveMinX;
   int m_curveMinY;
   int m_speeds[0x21]; // the speeds sampled
-  int m_13C;
-  int m_140;
-  u8 m_144[0x1EB4];
+  // 0x13C: nothing of this page's (the SR pages' code reading these offsets
+  // has a WorldPage)
+  u8 m_13C[0x1EBC];
   MotorStats m_stats[6];     // by setup bank and units
   WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
   Cobjet *m_curveCorners[2]; // the graph's corners
@@ -89,13 +93,13 @@ struct StandPage {
   int m_graphBottom;      // its bottom value
   CobjetText *m_2180[11]; // the measures' lines
   int m_unitTexts[2];     // the units' names, kph and mph
-  int m_21B4;
+  int m_topSpeedLabel; // the measures' labels' text ids: the top speed's time
   u8 m_21B8[4];
-  int m_21BC;
-  Widget *m_21C0;
-  Widget *m_21C4;
-  Cobjet *m_21C8;
-  Cobjet *m_21CC;
+  int m_dist1Label; // and the speed at the first distance (StandShowStats)
+  // The pits' question's two answers and two objects, shown (flag 2) while it
+  // is asked (StandShowPits)
+  Widget *m_pitsWidgets[2];
+  Cobjet *m_pitsObjects[2];
   short m_listCount; // group 1's list's count, kept while the pits show
   u8 m_21D2[2];
   // The pits' questions (StandShowPits): asked (MenuActionClear), answered
@@ -148,7 +152,7 @@ extern WorldPage *gWorldPage;
 // A message of the card pages: its text id
 struct CardText {
   u16 m_text;
-  u16 m_02;
+  u16 m_02; // never read
 };
 
 // The MOTOS pages' data (their ScenePage::m_data): the title's three texts
@@ -199,18 +203,19 @@ struct CardTask {
   u8 m_1C[8];
   Cobjet *m_box;        // 0x24: the message's box, shown with its flag 2
   Widget *m_buttons[2]; // 0x28: the two answers (m_answer 1 and 2)
-  int *m_30;            // a widget's first word: its state cleared
+  int *m_widgetState;   // a widget's first word: its state (bits 16-19) cleared
+                        // (CardTaskClearWidget)
   u8 *m_buffer;         // 0x34: the save's data at 0x400 (a GameState)
   int m_size;           // 0x38
   char *m_name;         // 0x3C: the file's
   int m_title;          // 0x40: the save's title (CardRequestSave's)
   Scene *m_scene;       // 0x44
   u8 m_48[4];
-  int *m_answer;      // 0x4C: 1 or 2 when a button's pressed
-  CardText *m_texts;  // 0x50: by message
-  int m_running;      // 0x54: the start-up load runs
-  ScenePage *m_after; // 0x58: the page shown after the start-up load
-  CobjetText *m_5C;   // its text id set too (the start-up load's)
+  int *m_answer;                // 0x4C: 1 or 2 when a button's pressed
+  CardText *m_texts;            // 0x50: by message
+  int m_running;                // 0x54: the start-up load runs
+  ScenePage *m_after;           // 0x58: the page shown after the start-up load
+  CobjetText *m_startupMessage; // the start-up load's message (CardStartupText)
 };
 
 extern SceneBindings

@@ -591,7 +591,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
         } else if (k10) {
           quit = 1;
         } else if (k14) {
-          D_800D5EC4 = 0;
+          gGameRaceFinished = 0;
           if (o->m_mr3->m_race->m_mode & 0xA8) {
             gSettingsRestartMenu = 6;
           }
@@ -1843,7 +1843,7 @@ void GameMenuFillResultPages(CModuleGameMenu *o, Race *r) {
       e3[i]->m_04f.m_flags &= ~2;
     }
     for (i = 0; i < 5; i++) {
-      int k = (&D_800D5F70)[i];
+      int k = (&gGameEntryOrder)[i];
 
       if (k != -1) {
         RaceEntry *b = RaceEntryAt24(r, k);

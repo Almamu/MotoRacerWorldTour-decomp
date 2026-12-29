@@ -215,7 +215,7 @@ int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
 // The record's two halves (its words are copied at their offsets by the caller)
 static inline void RecHalves38(Record *d, Record *s) {
   d->m_racer = s->m_racer;
-  d->m_0A = s->m_0A;
+  d->m_grid = s->m_grid;
 }
 
 int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c) {

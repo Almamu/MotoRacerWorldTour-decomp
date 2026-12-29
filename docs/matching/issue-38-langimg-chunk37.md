@@ -4,7 +4,7 @@ The race (chunk_33's `Race33`, here `Own37`) and its run's bikes (0x568
 bytes each):
 - the bikes counted by kind (1 and 2), then as many of the run's bytes
   at 0x1E26 (for kind 2) and 0x1E24 (for kind 1) written to a table of
-  four (`D_800D5F70`), the rest -1;
+  four (`gGameEntryOrder`), the rest -1;
 - a bike reset: its fields and flags set, its list's eight entries
   cleared, its body placed (by name, `"n_moto"` and a digit, a matrix
   copied from the object found), the calls for its kind, an entry of the
@@ -35,10 +35,10 @@ global (`gMr3StaticUsers`).
 ## Notes
 
 - **The tables declared small.** `Mr3StoreEntryOrder` stores through
-  `D_800D5F70` and `Mr3ShowPlace` reads `D_800CB400` by index, the
+  `gGameEntryOrder` and `Mr3ShowPlace` reads `D_800CB400` by index, the
   index's shift before the address's `lui`. Declared as arrays, GCC
   loaded the address first; declared `extern int` (chunk_47's case),
-  `(&D_800D5F70)[n++]` matched, and `D_800CB400` only by bytes, after the
+  `(&gGameEntryOrder)[n++]` matched, and `D_800CB400` only by bytes, after the
   other factor: `o->m_3C4.pad * *(int *)((u8 *)&D_800CB400 + (i << 2))`.
 - **The counts through an inline function.** `Mr3StoreEntryOrder` counts the
   bikes of kind 1, then of kind 2, with chunk_33's loop; each count is

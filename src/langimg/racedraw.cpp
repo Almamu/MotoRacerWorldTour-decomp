@@ -41,7 +41,7 @@ extern int D_800CB374;
 extern int D_800CB3BC;
 extern int D_800CB410;
 extern int gRaceFont3;
-extern u32 D_800D49F0;
+extern u32 gGameStateBits;
 
 void BikeDraw(CModuleMr3 *o, int i, RaceEntry *b, void *m, void *prev, int l,
               int z);
@@ -534,7 +534,7 @@ int Mr3Draw(CModuleMr3 *o) {
             int a;
             Display *sys;
 
-            if (D_800D49F0 & 7) {
+            if (gGameStateBits & 7) {
               Race *r;
               RaceEntry *b;
               int n;
@@ -848,7 +848,7 @@ void Mr3DrawText(CModuleMr3 *o) {
   if (t && (u32)(o->m_race->m_clock + 5499) < 7000 && D_800CB374) {
     StartLightsDraw((StartLights *)&gStartLights);
   }
-  if ((D_800D49F0 >> 4) & 1) {
+  if ((gGameStateBits >> 4) & 1) {
     ProgressGaugeDraw(o, gDisplay);
   }
 }

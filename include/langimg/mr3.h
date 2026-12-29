@@ -214,7 +214,7 @@ struct DemoLapTimes {
 struct DemoHeader {
   u8 m_00[4];
   ReplayDemoSeats m_seats;    // 0x04: gGameSeats'
-  ReplayDemoWords m_2C;       // D_800D5F70's
+  ReplayDemoWords m_2C;       // gGameEntryOrder's
   DemoLapTimes m_lapTimes;    // 0x40
   int m_track;                // 0xE0: gGameTrack's
   int m_mode;                 // gGameMode's
@@ -567,7 +567,7 @@ void Mr3DrawText(CModuleMr3 *o);
 void Mr3DrawTimeLeft(CModuleMr3 *o);
 void Mr3DrawViewText(CModuleMr3 *o, int i);
 // chunk_36c: the race's entries in order (those of kind 2, then 1, then -1s:
-// D_800D5F70), an entry put on the track's section it's at, and the file's
+// gGameEntryOrder), an entry put on the track's section it's at, and the file's
 // static initializer (its users count gMr3StaticUsers); chunk_37b's
 // Mr3SetupRaceEnd, called at the end of Mr3SetupRace, is empty
 void Mr3StoreEntryOrder(CModuleMr3 *o);

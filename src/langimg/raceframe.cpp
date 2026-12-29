@@ -60,7 +60,7 @@ int gSlipstreamImage2 = 0;
 int gSlipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 extern int gRaceFont1, gRaceFont3; // fonts
-extern int D_800D49F0;
+extern int gGameStateBits;
 }
 
 void Mr3ShowDashboard(CModuleMr3 *o, int i, void *unused) {
@@ -852,9 +852,9 @@ int Mr3FrameBegin(CModuleMr3 *o) {
   ((int *)o->m_playerFlags)[0] |= 0x3FF;
   if ((o->m_race->m_mode & 0xA8) && (o->m_steps->m_clockOn) &&
       o->m_race->m_kind != 1) {
-    D_800D49F0 |= 0x10;
+    gGameStateBits |= 0x10;
   } else {
-    D_800D49F0 &= ~0x10;
+    gGameStateBits &= ~0x10;
   }
   if (o->m_00b >> 7) { // m_f.m_b7, read unsigned
     FrustumClearCells((Frustum *)&gFrustumSmall);

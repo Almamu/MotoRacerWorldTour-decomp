@@ -32,9 +32,9 @@ global (`D_800C5868`).
   0x348 with `$v0`; returning 1 as well gave a second register. It's
   `void`.
 - **A global that keeps its place.** `CModuleMenuDestroy` stores 1 to
-  `D_800D5FCC` after five stores through the object. Declared `int`, GCC
+  `gGameShowRecords` after five stores through the object. Declared `int`, GCC
   moved that store above them; declared as an array of two with its
-  neighbour (`D_800D5FCC[2]`, the second being `D_800D5FD0`), it stayed
+  neighbour (`gGameShowRecords[2]`, the second being `gGameMenuFresh`), it stayed
   after them. GCC 2 assumes a scalar global and a field reached through a
   pointer don't overlap; an array element may.
 - **A value computed before a call.** `CModuleMenuAttach` subtracts 0x8000

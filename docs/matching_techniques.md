@@ -1050,7 +1050,7 @@ chunk_31's `D_800C66EC[1]` (`CollProbeFloor`, 4 unchanged), chunk_27's
 Sizing the other way did not help either: chunk_28's `gTrackVis` as
 `int[4]` left `RaceSlotsLoad` at 4, chunk_27's `D_800C56B0`/`D_800C56CC`
 with their sizes took `CModuleMenuStart` from 2 to 7, chunk_24's
-`D_800D5F70[5]` took `GameMenuFillResultPages` from 101 to 103, and
+`gGameEntryOrder[5]` took `GameMenuFillResultPages` from 101 to 103, and
 chunk_17's `D_800CC2A8[]` (split in the original) took `CockpitDraw` from
 22 to 25. Only one address form differs where a declaration can fix it:
 chunk_06's `ParticlesEmit` builds `gParticleDefs` (896 bytes) as one `la`
@@ -1314,9 +1314,9 @@ the top block took the original's place.
 - **A global's store that stays after the fields'.** GCC 2 assumes a
   scalar global and a field reached through a pointer don't overlap, and
   schedules their stores in either order; an array element may overlap.
-  chunk_27's `CModuleMenuDestroy` stores to `D_800D5FCC` after five stores
+  chunk_27's `CModuleMenuDestroy` stores to `gGameShowRecords` after five stores
   through the object: declared `int`, GCC moved it above them; declared
-  `int D_800D5FCC[2]` (with its neighbour `D_800D5FD0`), it stayed.
+  `int gGameShowRecords[2]` (with its neighbour `gGameMenuFresh`), it stayed.
   This replaces `volatile` stores used to hold the order: chunk_57's
   `HudContextSet` stored its first word through `*(volatile int *)` and
   the second through a volatile `w`. With `extern int gHudContext[1];`
@@ -4416,7 +4416,7 @@ D71d).
   (i << 1))`). The same scalar declarations put two vtables' and an
   array's addresses in the registers the original loads them into
   (`SfxStopRace`, `SfxStaticInit`). chunk_37's tables too:
-  `(&D_800D5F70)[n++]` (`Mr3StoreEntryOrder`), and, in a product, only by
+  `(&gGameEntryOrder)[n++]` (`Mr3StoreEntryOrder`), and, in a product, only by
   bytes after the other factor: `o->m_3C4.pad * *(int *)((u8
   *)&D_800CB400 + (i << 2))` (`Mr3ShowPlace`).
 - **Why the scalar declaration works: the object's size.** With split

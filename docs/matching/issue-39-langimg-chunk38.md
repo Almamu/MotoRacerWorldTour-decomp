@@ -258,7 +258,7 @@ spots under the register noise):
   longer and rank below `o` in global alloc. 123 to 50.
 - The cameras' loop indexing `o->m_444[k]` at each use, the matrix's
   translation read into three locals first (49).
-- `D_800D5E70`, `gGameRecords`, `D_800D53E0` and `gSettingsP1Gear` declared
+- `D_800D5E70`, `gGameRecords`, `gGameRecordsB` and `gSettingsP1Gear` declared
   small (`extern int`, as chunk_27, chunk_29 and chunk_37 do), so each
   address is one `la` that stays out of delay slots. 47 to 37, and the
   position count from 419 to 121.

@@ -290,13 +290,13 @@ Group 3y: the greedy pass (aligned) on `Mr3RaceReset` found the same `int` alias
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`Mr3RaceReset` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `gGameLastSeat` is read through a small `[1]` alias (58), and `D_800D5F70` through a scalar one, `(&D_800D5F70_s)[i]` (55).
+`Mr3RaceReset` (chunk_36c): 71 to 55 aligned. The entries' clearing loop steps a pointer (62). `gGameLastSeat` is read through a small `[1]` alias (58), and `gGameEntryOrder` through a scalar one, `(&gGameEntryOrder_s)[i]` (55).
 
 ## Group D14
 
 `Mr3RaceReset` (chunk_36c) from 71 to 46 aligned (345 to 231 off by
 position), 1147 instructions as the original; merged with group X2's
-small aliases for `gGameLastSeat` and `D_800D5F70` (#957), 41 aligned (1148
+small aliases for `gGameLastSeat` and `gGameEntryOrder` (#957), 41 aligned (1148
 built, the marks' loop as X2's through the alias):
 
 - `tools/try_func.py --fields` listed `lb 0x1e2b 0/1`: the mode 3 bikes

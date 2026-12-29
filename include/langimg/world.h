@@ -36,9 +36,9 @@ struct WorldSector {
 // A block (12 bytes): the origin its points are relative to
 struct WorldBlock {
   short m_x, m_z;
-  short m_04;
+  short m_04;  // never read (the block is placed at y 0: IdTableRef)
   short m_idx; // 0x06
-  int m_08;
+  int m_08;    // never read
 };
 
 // The ground's mesh (docs/formats/sdf.md, "Meshes"), as the world's draw item
@@ -181,7 +181,8 @@ struct IdTable {
 // A face's node of a PiecePool (chunk_60b's WorldViewMakePackets makes them,
 // chained by m_next; NodeListAddChain gives a chain back)
 struct WorldPiece {
-  int m_00;
+  int m_00; // the packet's first word (WorldViewMakePackets writes the nodes
+            // as their packets' own types)
   WorldPiece *m_next;
 };
 
@@ -203,9 +204,9 @@ struct WorldViewSector {
   short *m_indices; // 0x30: its points' indices (the mesh's)
   s8 m_pointCount;  // 0x34
   s8 m_faceCount;   // 0x35
-  u8 m_36;
-  u8 m_failed; // 0x37: bits 0 and 1: its nodes not all made, per parity
-  u8 *m_faces; // 0x38: its faces (12 or 8 bytes each, by the model)
+  u8 m_36;          // never read
+  u8 m_failed;      // 0x37: bits 0 and 1: its nodes not all made, per parity
+  u8 *m_faces;      // 0x38: its faces (12 or 8 bytes each, by the model)
   WorldViewSector **m_owner; // 0x3C: the sector's entry pointing at it
   short m_id;                // 0x40: its block's
   u8 m_42[0x26];
@@ -228,7 +229,7 @@ struct WorldView {
               // times' (chunk_03's FrustumSetView shortens the view by it)
   u16 m_flatHalf;
   u16 m_shadedHalf;
-  short m_62[5];
+  short m_62[5];  // cleared each frame, never read
   u16 m_flatMost; // 0x6C: the most nodes in use, of each pool
   u16 m_shadedMost;
   u16 m_sectorsMost; // 0x70

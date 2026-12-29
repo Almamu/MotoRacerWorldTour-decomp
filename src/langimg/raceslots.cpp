@@ -89,8 +89,8 @@ extern char gLevelFileName;
 extern int gRaceSlots;
 extern int gGameP1Bike_28 asm("gGameP1Bike");
 extern int gGameSeats_28 asm("gGameSeats"); // ReplayDemoSeats, declared small
-extern int
-    D_800D5F70_29 __asm__("D_800D5F70"); // ReplayDemoWords, declared small
+extern int gGameEntryOrder_29 __asm__(
+    "gGameEntryOrder"); // ReplayDemoWords, declared small
 extern int gSettingsCurTrack_la __asm__(
     "gSettingsCurTrack"); // declared small: its address one la
 extern int gGameP2Bike_arr[] __asm__("gGameP2Bike");
@@ -384,7 +384,7 @@ int RaceSettingsRestore(DemoHeader *s) {
     gGameP1Bike_28 = (s8)s->m_seats.m_seat[0].m_colour;
     gGameSeatBikes = s->m_seats.m_seat[0].m_bike;
     *(ReplayDemoSeats *)&gGameSeats_28 = s->m_seats;
-    *(ReplayDemoWords *)&D_800D5F70_29 = s->m_2C;
+    *(ReplayDemoWords *)&gGameEntryOrder_29 = s->m_2C;
   }
   return r;
 }
@@ -454,9 +454,9 @@ int RaceSettingsFromMenu(void) {
     } while (0);
   } else if (k == 1) {
     GameStateClearPoints((GameState *)&gGameStateSmall);
-    func_800A1248((GameState *)&gGameStateSmall);
+    GameStateClearWins((GameState *)&gGameStateSmall);
   }
-  func_800A1268((GameState *)&gGameStateSmall);
+  GameStateClearPlaces((GameState *)&gGameStateSmall);
   return 1;
 }
 
@@ -567,7 +567,7 @@ int RaceChooseTrack(void) {
     int n, i;
     int *p, *q;
 
-    func_800A1268((GameState *)&gGameStateSmall);
+    GameStateClearPlaces((GameState *)&gGameStateSmall);
     if (gGameTwoPlayers == ok) {
       GameModeForTrack(t->m_curTrack[1], 1);
     }
@@ -847,7 +847,7 @@ int RaceQuitToMenu(CModuleMr3 *a, CModuleGameMenu *b) {
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 1, -1, 8, 0);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2, &gRaceArgs,
                    7);
-  D_800D5FCC = 0;
+  gGameShowRecords = 0;
   return 1;
 }
 
@@ -857,7 +857,7 @@ int RaceNext(CModuleMr3 *a, CModuleGameMenu *b) {
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, a);
   ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 0, -1, 1, b);
   r = RaceStartI();
-  D_800D5FCC = 1;
+  gGameShowRecords = 1;
   return r;
 }
 
@@ -902,7 +902,7 @@ static inline void Colour29(int c) {
 /* The course's records shown: the five best times with their names, and
  * the best lap's unless the course has none; or, with a, nothing. */
 void TrackRecordsDraw(int a) {
-  if (D_800D5FCC && !a) {
+  if (gGameShowRecords && !a) {
     char *name = TrackPictureFileName(gGameTrack);
     Font *font = (Font *)gVrmTable[49];
     Display *d = gDisplay;
@@ -919,7 +919,7 @@ void TrackRecordsDraw(int a) {
     if (gGameMode == 4) {
       b = &((TrackRecords *)&gGameRecords)[gGameTrack];
     } else {
-      b = &((TrackRecords *)&D_800D53E0)[gGameTrack];
+      b = &((TrackRecords *)&gGameRecordsB)[gGameTrack];
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {

@@ -127,7 +127,7 @@ static inline void PosCopy34(Record *d, Record *w) {
 
       d->m_racer = t;
     }
-    d->m_0A = s->m_0A;
+    d->m_grid = s->m_grid;
   }
 }
 
@@ -186,7 +186,7 @@ void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
     }
   }
   if ((o->m_race->m_mode & 0xA8) && !b->m_place) {
-    (*(int *)((u8 *)&D_800D5FC0 + (k << 2)))++;
+    (*(int *)((u8 *)&gGameWins + (k << 2)))++;
   }
   if (b->m_index != -1) {
     int n = 0;
@@ -207,7 +207,7 @@ void Mr3EntryFinished(CModuleMr3 *o, RaceEntry *b, int k) {
 
 // Declared small for Mr3RaceOver: one la each (lui/addiu through one register),
 // as the original's
-extern int D_800D5F84_s asm("D_800D5F84");
+extern int gGamePlaces_s asm("gGamePlaces");
 extern int D_800CB194_s asm("D_800CB194");
 // ...and with the index written first, its sll goes ahead of the la, as the
 // original's (group D34b)
@@ -263,7 +263,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
       Mr3SetVar(o, gMr3FinalPositionName, &gRaceVarFinalPosition, k);
     }
     ReplayInputAddEvent(o->m_replayInput, 9, 0);
-    D_800D5EC4 = !ok;
+    gGameRaceFinished = !ok;
     if (!ok) {
       SfxPlay(0x2F, 0x7F);
     }
@@ -333,7 +333,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
 
           b->m_points += t;
         }
-        (&D_800D5F84_s)[j] = o->m_race->m_byPlace[j];
+        (&gGamePlaces_s)[j] = o->m_race->m_byPlace[j];
       }
       RaceRankByPoints(o->m_race);
       Mr3SetVar(o, gMr3PointsRankingName, &gRaceVarPointsRanking,
@@ -398,7 +398,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
   if (!gGameDemo) {
     int i;
 
-    if (!o->m_replaying && !D_800D5EC4) {
+    if (!o->m_replaying && !gGameRaceFinished) {
       MusicPlay(0x11, 0);
     }
     i = 0;
@@ -435,13 +435,13 @@ void Mr3RaceOver(CModuleMr3 *o) {
       Mr3ScriptSet(o->m_script, i, 10, -1, 0, 0);
     }
     Mr3ScriptStart(o->m_script, o, 0);
-    if (D_800D5EC4) {
+    if (gGameRaceFinished) {
       o->m_race->m_kind = 7;
     } else {
       o->m_race->m_kind = 5;
     }
     if (!o->m_replaying) {
-      if (!D_800D5EC4) {
+      if (!gGameRaceFinished) {
         GameMenuKey *e;
         u32 *w = (u32 *)&LIST34(o->m_gameMenu)->m_keys[0].m_bits;
         int j;
