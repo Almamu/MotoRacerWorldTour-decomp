@@ -192,13 +192,13 @@ extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) =
     "bu%02x:%s";
 
 // A card's root, the next functions' format
-char gCardRootFormat_def[] asm("gCardRootFormat")
-    __attribute__((section(".rodata"))) = "bu%02x:";
+extern "C" {
+char gCardRootFormat[] __attribute__((section(".rodata"))) = "bu%02x:";
+}
 
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
-extern const char gCardRootFormat[];
 }
 extern "C" const char
     gCardDirPatternFormat[]; // "%s*", in .rodata (defined after its use)
@@ -210,13 +210,12 @@ extern "C" const char gCardDirPathFormat[]; // "%s%s"
 // workaround): as pseudos, CSE and combine compare the count's own register,
 // and sched1 moves the copy above the index's load (its boost for a pseudo set
 // once); without either pin or the OPAQUE, 12 to 16 instructions differ.
-#define DIR_MORE73()                                                           \
-  ({                                                                           \
-    register int i asm("$3") = gCardDirIndex[0];                               \
-    register int v asm("$2") = gCardDirCount[0];                               \
-    OPAQUE(v);                                                                 \
-    i != v;                                                                    \
-  })
+static inline int CardDirMore(void) {
+  register int i asm("$3") = gCardDirIndex[0];
+  register int v asm("$2") = gCardDirCount[0];
+  OPAQUE(v);
+  return i != v;
+}
 
 /* Card n's directory read: mode 0 (or 2, without the headers) lists its
  * files (only the game's when gCardGameOnly is set), counts the free space and
@@ -302,7 +301,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && DIR_MORE73()) {
+      if (r == 1 && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
@@ -323,7 +322,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && DIR_MORE73()) {
+      if (r == 1 && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
@@ -449,21 +448,20 @@ void CardCancel(int n) {
 void CardSetGameOnly(int v) { gCardGameOnly[0] = v; }
 
 extern "C" {
-int _card_info(char *name);
-int _card_clear(char *name);
-int _card_load(char *name);
-int _card_read(char *name, int block, u8 *buf);
+int _card_info(int chan);
+int _card_clear(int chan);
+int _card_load(int chan);
+int _card_read(int chan, int block, u8 *buf);
 int _card_chan(void);
 int format(char *name);
 }
 extern int gCardLastError[];
-extern int D_800D60BC[];
-extern "C" const char gCardRootFormat[];
 extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) =
     "%d %d\n";
 // "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before
-// CardUpdate's literals and read through an unsized alias: as the 8-byte
-// array above, GCC would read it through $gp
+// CardUpdate's literals and read through an unsized alias: read as the 8-byte
+// array above, it's addressed from .rodata and CardUpdate's literals after it
+// move 8 bytes on (tried)
 extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 
 // (*(CardSlot **)gCardSlots)[n] in states 6 and 17: read through a cast
@@ -774,20 +772,18 @@ int CardUpdate(int n, int *out) {
  * (0x800D6008), in this order (docs/data_map.md, ".bss"; the definitions
  * under names of their own, as words, so the order is theirs). */
 extern "C" {
-int gCardGameOnly_def[1] asm("gCardGameOnly") = {
-    0}; /* list only the game's files */
+int gCardGameOnly[1] = {0}; /* list only the game's files */
 /* The cards' ports, printed as "bu%02x" (memcard.h's gCardNames) */
-int gCardNames_def[8] asm("gCardNames") = {0x00, 0x01, 0x02, 0x03,
-                                           0x10, 0x11, 0x12, 0x13};
+int gCardNames[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
 /* The ranges of characters with Shift-JIS glyphs: their first glyph, their
  * first character */
-unsigned short gSjisRanges_def[3][2] asm("gSjisRanges") = {
+SjisRange gSjisRanges[3] = {
     {0x824F, 0x0030},
     {0x8260, 0x0041},
     {0x8281, 0x0061},
 };
 /* The punctuation's glyphs */
-unsigned short gSjisPunct_def[52] asm("gSjisPunct") = {
+unsigned short gSjisPunct[52] = {
     0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x8166, 0x8169,
     0x816A, 0x8196, 0x817B, 0x8143, 0x817C, 0x8144, 0x815E, 0x8146, 0x8147,
     0x8171, 0x8181, 0x8172, 0x8148, 0x8197, 0x816D, 0x818F, 0x816E, 0x814F,
@@ -795,52 +791,50 @@ unsigned short gSjisPunct_def[52] asm("gSjisPunct") = {
     0x2524, 0x2726, 0x2928, 0x2B2A, 0x2D2C, 0x2F2E, 0x3B3A, 0x3D3C, 0x3F3E,
     0x5B40, 0x5D5C, 0x5F5E, 0x7B60, 0x7D7C, 0x007E, 0x0000,
 };
-int gCardLastError_def[1] asm("gCardLastError") = {
-    0}; /* the last error (chunk_73) */
-int gCardPollFrames_def[1] asm("gCardPollFrames") = {
-    0}; /* frames since the card's status was asked */
+int gCardLastError[1] = {0};  /* the last error (chunk_73) */
+int gCardPollFrames[1] = {0}; /* frames since the card's status was asked */
 
-int gCardRdFd_def asm("gCardRdFd");
-int gCardRdPos_def asm("gCardRdPos");
-int gCardRdLeft_def asm("gCardRdLeft");
-int gCardRdTries_def asm("gCardRdTries");
-int gCardRdEvents_def asm("gCardRdEvents");
-int gCardRdBuf_def asm("gCardRdBuf");
-int gCardRdStart_def asm("gCardRdStart");
-int gCardWrFd_def asm("gCardWrFd");
-int gCardWrPos_def asm("gCardWrPos");
-int gCardWrLeft_def asm("gCardWrLeft");
-int gCardWrTries_def asm("gCardWrTries");
-int gCardWrCheck_def asm("gCardWrCheck");
-int gCardWrEvents_def asm("gCardWrEvents");
-int gCardWrSrc_def asm("gCardWrSrc");
-int gCardWrStart_def asm("gCardWrStart");
-int gCardAllFd_def asm("gCardAllFd");
-int gCardAllSize_def asm("gCardAllSize");
-int gCardAllTries_def asm("gCardAllTries");
-int gCardAllEvents_def asm("gCardAllEvents");
-int gCardAllBuf_def asm("gCardAllBuf");
-int gCardDirIndex_def[2] asm("gCardDirIndex");
-int gCardDirPath_def[2] asm("gCardDirPath");
-int gCardDirCount_def asm("gCardDirCount");
-int gCardIcon_def asm("gCardIcon");
-int gCardChan_def asm("gCardChan");
-int gCardHwEvTimeout_def asm("gCardHwEvTimeout");
-int gCardSwEvTimeout_def asm("gCardSwEvTimeout");
-int gCardHwEvIoe_def asm("gCardHwEvIoe");
-int gCardSwEvIoe_def asm("gCardSwEvIoe");
-int gCardHwEvNewCard_def asm("gCardHwEvNewCard");
-int gCardSwEvNewCard_def asm("gCardSwEvNewCard");
-int gCardTitle_def asm("gCardTitle");
-int gCardInfoTries_def asm("gCardInfoTries");
-int gCardSwResult_def asm("gCardSwResult");
-int gCardSlots_def[2] asm("gCardSlots");
-int gCardSwCounts_def[4] asm("gCardSwCounts");
-int gCardHwEvError_def asm("gCardHwEvError");
-int gCardSum_def asm("gCardSum");
-int gCardSwEvError_def asm("gCardSwEvError");
-int D_800D60BC_def asm("D_800D60BC");
-int gCardHwResult_def[2] asm("gCardHwResult");
-int gCardHwCounts_def[4] asm("gCardHwCounts");
-int gCardPrefix_def[2] asm("gCardPrefix");
+int gCardRdFd[1];
+int gCardRdPos[1];
+int gCardRdLeft[1];
+int gCardRdTries[1];
+int gCardRdEvents[1];
+u8 *gCardRdBuf[1];
+int gCardRdStart[1];
+int gCardWrFd[1];
+int gCardWrPos[1];
+int gCardWrLeft[1];
+int gCardWrTries[1];
+int gCardWrCheck[1];
+int gCardWrEvents[1];
+u8 *gCardWrSrc[1];
+int gCardWrStart[1];
+int gCardAllFd[1];
+int gCardAllSize[1];
+int gCardAllTries[1];
+int gCardAllEvents[1];
+u8 *gCardAllBuf[1];
+int gCardDirIndex[2];
+char gCardDirPath[8];
+int gCardDirCount[1];
+CardIcon *gCardIcon[1];
+int gCardChan[1];
+int gCardHwEvTimeout[1];
+int gCardSwEvTimeout[1];
+int gCardHwEvIoe[1];
+int gCardSwEvIoe[1];
+int gCardHwEvNewCard[1];
+int gCardSwEvNewCard[1];
+char *gCardTitle[1];
+int gCardInfoTries[1];
+volatile int gCardSwResult[1];
+CardSlot *gCardSlots[2];
+volatile int gCardSwCounts[4];
+int gCardHwEvError[1];
+u32 gCardSum[1];
+int gCardSwEvError[1];
+int D_800D60BC[1];
+volatile int gCardHwResult[2];
+volatile int gCardHwCounts[4];
+char *gCardPrefix[2];
 }
