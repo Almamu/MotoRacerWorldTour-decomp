@@ -151,13 +151,13 @@ struct CModuleKeep : CModule {
 
   // Its vtable's entries 2 to 7 and 21 (chunk_24): each but 2 and 3 first puts
   // its five globals back (the models' among them)
-  void Create();     // 2: they're cleared, then CModule::Create
-  void Start(int a); // 3: they're cleared, then CModule::Start
-  int Draw();        // 4
-  int Frame();       // 5: m_frames counted
-  void Stop();       // 6
-  void Destroy();    // 7: then CModule::Destroy
-  int Detach();      // 21: 1
+  void Create();    // 2: they're cleared, then CModule::Create
+  int Start(int a); // 3: they're cleared, then CModule::Start
+  int Draw();       // 4
+  int Frame();      // 5: m_frames counted
+  void Stop();      // 6
+  void Destroy();   // 7: then CModule::Destroy
+  int Detach();     // 21: 1
   // The layout of its display set (display.h's DisplayBase::SetLayout)
   int SetLayoutV(int force, int mode, va_list ap);
   int SetLayout(int force, int mode, ...);
@@ -283,6 +283,7 @@ struct CModuleGameMenu : CModuleKeep {
   void Destroy();
   MenuEntry *SetListText(struct ScenePage *h, const char *name, unsigned int k);
   int InitScene(int *a);
+  int VirtualInitScene(int a) { return Virtual(25, a); } // entry 25
   int Start(int a);
   void SetupScene();
   void LoadFonts();
@@ -362,11 +363,6 @@ extern int gModuleNextId; // the next m_id
 // small (an int): CModule::Create reads it $gp-relative
 extern int gModuleTime;
 extern struct ModuleNode *gModuleList; // every named object
-
-// CModuleKeep::Start declared int (CModuleGameMenu::Start: with void, its first
-// loads take other registers)
-int CModuleKeepStartI(struct CModuleGameMenu *o,
-                      int a) asm("Start__11CModuleKeepi");
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by
 // name and given texts (CModuleGameMenu::SetTextNamed to

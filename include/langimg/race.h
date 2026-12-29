@@ -482,6 +482,17 @@ struct Race {
   // (or -1)
   void ResetTimes();
   void SortPlaces(int unused);
+  // The best lap's time (m_bestLap's first word), -1 for none
+  u32 BestLapTime() { return *(u32 *)m_bestLap; }
+  // Entry i, or 0 for i < 0
+  RaceEntry *EntryAt(int i) {
+    RaceEntry *b = 0;
+
+    if (i >= 0) {
+      b = &m_entries[i];
+    }
+    return b;
+  }
   void EntryLapProgress(RaceEntry *b, TrackSection *s, int d);
   // Each entry's kind from its seat (gamestate.h's), then its place on the grid
   // (m_grid)
