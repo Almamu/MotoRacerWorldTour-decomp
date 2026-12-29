@@ -31,16 +31,8 @@ struct UInt57 {
   int v;
 } __attribute__((packed));
 
-// A message: its text and a value
-struct Msg57 {
-  char *m_00;
-  short m_04;
-  u8 m_06[6];
-};
-
 // The context as six words (declared with one, so reached through $gp)
 extern int gHudContext[1];
-extern Msg57 D_800C73F8[];
 extern u8 *gRaceFont1;
 // As an array element (TrickMsgPlace): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
@@ -447,14 +439,14 @@ void TrickMsgSetTimer(TrickMsg *h, int i, int t) {
 
 /* Message k shown to player i for 300 frames. */
 void TrickMsgShow(TrickMsg *h, int i, int k) {
-  Msg57 *m;
+  TrickName *m;
 
   TrickMsgSetTimer(h, i, 300);
   h->m_state[i] = 1;
   m = &D_800C73F8[k];
-  strncpy(h->m_text[i], m->m_00, 0x20);
+  strncpy(h->m_text[i], m->m_name, 0x20);
   h->m_text[i][0x1F] = 0;
-  h->m_value[i] = m->m_04;
+  h->m_value[i] = m->m_score;
   if (h->m_below[i]) {
     h->m_y[i] = h->m_from[i];
   } else {
@@ -734,7 +726,8 @@ void HudContextClear(void) {
 }
 
 // A marker on the map's edge (gMapMarkers): its kind, the racer's index and
-// place, where it is; its distance, colour and the next in the list
+// place, where it is; its distance, colour and the next in the list. Only this
+// file (the map's) makes and reads them, so the type stays here.
 struct MapMarker {
   u32 kind : 4;
   u32 who : 4; // 0xF: none (MapMarkersReset)
@@ -1036,7 +1029,7 @@ extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
                                      int s);
 // Small aliases for MapMarkersDraw: each use its own la, the field bases its
 // own symbols
-extern int D_800CBD68_la __asm__("gMapMarkers");
+extern int gMapMarkers_la __asm__("gMapMarkers");
 extern int gRacerColours_la __asm__("gRacerColours");
 extern int gMapDistanceShifts[]; // the distances' shifts
 
@@ -1077,7 +1070,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     } while (e-- != b);
     i = 0;
     k = 0;
-    m = (MapMarker *)&D_800CBD68_la;
+    m = (MapMarker *)&gMapMarkers_la;
     do {
       if (((((u32)b->m_flags) >> 6) & 1) && b != me) {
         *bp++ = b->m_bike;
@@ -1101,7 +1094,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     *bp = 0;
     if (k > 0) {
       list =
-          MapMarkersSort((MapMarker *)&D_800CBD68_la, (Camera *)a, bodies, s);
+          MapMarkersSort((MapMarker *)&gMapMarkers_la, (Camera *)a, bodies, s);
     }
     for (m = list; m; m = m->m_next) {
       int bit = 1 << m->kind;
@@ -1188,8 +1181,8 @@ extern int gHudContext_58 asm("gHudContext");
 extern int gHudContextEntry;
 extern int gHudContextScreen_58 asm("gHudContextScreen");
 extern int gHudContextFrame;
-extern int
-    D_800CBD68_58 asm("gMapMarkers"); // declared small: its address is one `la`
+extern int gMapMarkers_58 asm(
+    "gMapMarkers"); // declared small: its address is one `la`
 
 extern "C" {
 void MapMarkersReset(void);
@@ -1198,7 +1191,7 @@ void DashboardStaticInit(void);
 
 void MapMarkersReset(void) {
   int i = 5;
-  MapMarker *e = (MapMarker *)&D_800CBD68_58;
+  MapMarker *e = (MapMarker *)&gMapMarkers_58;
 
   for (; i != 0; i--) {
     *(u32 *)e |= 0xF0; // who: none

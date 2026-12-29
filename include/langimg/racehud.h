@@ -50,6 +50,16 @@ struct TrickMsg {
   int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
 };
 
+// A trick's message (12 bytes, D_800C73F8's 24, chunk_38's data; chunk_57
+// shows them): its name and score
+struct TrickName {
+  char *m_name;
+  short m_score;
+  short m_06;
+  int m_08;
+};
+extern TrickName D_800C73F8[];
+
 // A label of a layout (0x20 bytes): its position, parents, alignment, frame,
 // timer and colours
 struct HudLabel {

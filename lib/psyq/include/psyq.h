@@ -51,6 +51,19 @@ typedef struct {
 } CdlFILE;
 
 /* libgpu display and drawing environments */
+/* A primitive's tag: the next one's address and the words that follow */
+typedef struct {
+  unsigned addr : 24;
+  unsigned len : 8;
+  u_char r0, g0, b0, code;
+} P_TAG;
+
+/* A texture page's packet (an 0xE1 draw mode word) */
+typedef struct {
+  u_long tag;
+  u_long code[1];
+} DR_TPAGE;
+
 /* A drawing offset's packet */
 typedef struct {
   u_long tag;
