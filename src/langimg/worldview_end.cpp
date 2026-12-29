@@ -10,12 +10,12 @@
 #include "match.h"
 #include "psyq.h"
 
-/* chunk_61 from TrackCamAtPoint to WorldViewStaticInit, the static initializer
- * that ends the file of chunk_60b and chunk_61, built without
+/* chunk_61 from TrackCamSet::AtPoint to WorldViewStaticInit, the static
+ * initializer that ends the file of chunk_60b and chunk_61, built without
  * -fno-expensive-optimizations (docs/matching/issue-62-langimg-chunk61.md). */
 
-TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
-                          TrackSections *t) {
+TrackCam *TrackCamSet::AtPoint(CModuleMr3 *g, int time, RaceEntry *r,
+                               TrackSections *t) {
   int lap, odd, k;
 
   if (r->m_sec == -1) {
@@ -40,17 +40,17 @@ TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
     goto none;
   }
 found:
-  if (o->m_current != o->m_byId[k]) {
-    o->m_byId[k]->Enter();
+  if (m_current != m_byId[k]) {
+    m_byId[k]->Enter();
   }
-  o->m_current = o->m_byId[k];
-  return o->m_byId[k];
+  m_current = m_byId[k];
+  return m_byId[k];
 none:
   return 0;
 }
 
 /* The nearest zone around v that applies to b, else the nearest. */
-TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
+TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
   u32 best = 0x7FFFFFFF;
   u32 any = 0x7FFFFFFF;
   TrackCam *r = 0;
@@ -59,7 +59,7 @@ TrackCam *TrackCamNearest(TrackCamSet *l, CModuleMr3 *g, Vector3 *v, int b) {
   Vector3 t;
   u32 d;
 
-  for (p = l->m_list; p; p = p->m_next) {
+  for (p = m_list; p; p = p->m_next) {
     int m = 1 << b;
 
     VecSubTo(&t, v, &p->m_pos);

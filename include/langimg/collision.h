@@ -58,6 +58,7 @@ struct CollSurface {
   // The face holding a position: from the previous one's neighbours, else
   // (unless exact) through the grid (or all of them); -1 if none
   int FindFace(Vector3 *v, int prev, int exact);
+  inline CollFace *FaceAt(Vector3 *p); // the face at p, or 0 (below)
 };
 
 // Where a position is (0x20 bytes): its face, and the last position found
@@ -77,32 +78,31 @@ struct CollPos {
   // The position walked to v from its face, through the neighbours (10 steps at
   // most): clamped onto a wall, whose edge it returns
   int Move(Vector3 *v);
+
+  // s copied: its faces, then its two vectors (each read first)
+  void CopyFrom(CollPos *s) {
+    m_face = s->m_face;
+    m_lastFace = s->m_lastFace;
+    m_pos.Set(s->m_pos);
+    m_14.Set(s->m_14);
+  }
+  // Given face c (its old one kept as the last) and position p
+  void Place(CollFace *c, Vector3 *p) {
+    CollFace *old = m_face;
+
+    m_face = c;
+    m_lastFace = (int)old;
+    m_pos.Set(*p);
+  }
 };
 
-// s copied to d: its faces, then its two vectors (each read first)
-inline void CollPosCopy(CollPos *d, CollPos *s) {
-  d->m_face = s->m_face;
-  d->m_lastFace = s->m_lastFace;
-  d->m_pos.Set(s->m_pos);
-  d->m_14.Set(s->m_14);
-}
-
-// s given face c (its old one kept as the last) and position p
-inline void CollPosSet(CollPos *s, CollFace *c, Vector3 *p) {
-  CollFace *old = s->m_face;
-
-  s->m_face = c;
-  s->m_lastFace = (int)old;
-  s->m_pos.Set(*p);
-}
-
 // g's face at p, or 0
-inline CollFace *CollFaceAt(CollSurface *g, Vector3 *p) {
+inline CollFace *CollSurface::FaceAt(Vector3 *p) {
   CollFace *c = 0;
-  int k = g->FindFace(p, 0, 0);
+  int k = FindFace(p, 0, 0);
 
   if (k != -1) {
-    c = &g->m_faces[k];
+    c = &m_faces[k];
   }
   return c;
 }

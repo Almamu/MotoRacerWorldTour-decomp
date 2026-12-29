@@ -25,7 +25,7 @@ struct RiderState;
 struct CModuleMr3; // the race's module (mr3.h)
 struct Track;
 // A bike's place on the track, between two of its gates (0x6C bytes, at the
-// bike's 0x1B4; RacePosInit sets it unknown)
+// bike's 0x1B4; RacePos::Unset sets it unknown)
 struct RacePos {
   RaceEntry *m_next; // around the ring of racing entries, by distance
   RaceEntry *m_prev;
@@ -48,6 +48,8 @@ struct RacePos {
   int m_place;           // 0x60: its place in the race (0 first)
   int m_groupRank;       // its place among its AI group
   int m_placed;          // set once its gates are found
+
+  void Unset(); // its gates, planes and section unknown (0xCDCDCDCD)
 };
 
 // A point of an entry's path (32 bytes; chunks 31-33): where it goes and its
@@ -599,6 +601,9 @@ struct Track {
   void LinePos(Vector3 *out, int sec, int pt, int lane, int frac, Vector3 *dir);
   // How far b is ahead of a, within half a lap either way
   int Gap(RacePos *a, RacePos *b);
+  // A bike's gates behind and ahead, its distance and the entries around its
+  // place (again: placed once more after a gate was crossed)
+  void PlaceBike(int i, CModuleMr3 *w, int again);
 };
 
 // A gate (0x14 bytes): a point of a gate list
@@ -631,9 +636,6 @@ struct TrackGateList {
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
-// A bike's gates behind and ahead, its distance and the entries around its
-// place
-void TrackPlaceBike(Track *t, int i, CModuleMr3 *w, int a);
 // chunk_42's globals (the old chunk_41's) (uninitialized, its .sbss in this
 // order: docs/data_map.md ".bss")
 extern int D_800CB428;     // Track::m_15C's copy, never read
@@ -652,7 +654,6 @@ extern int gAiGroupCount;          // Track::m_groupCount, never read
 extern int D_800CB46C, D_800CB470; // 1500 and 800 whatever the category, never
                                    // read
 extern int gAiSlowLineScale;
-void RacePosInit(RacePos *c);
 
 int RaceCompareDown(int *a,
                     int *b); // qsort's, the words without their low 3 bits

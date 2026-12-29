@@ -157,6 +157,8 @@ typedef struct GameSettings {
                      // race (m_flagPtrs' index), or -1
   int m_restartMenu; // 0x150: ReStartMenu: 2 or 5 once a championship's race
                      // is done
+
+  void Defaults(); // the settings' defaults
 } GameSettings;
 
 // A seat of the race (8 bytes)
@@ -167,6 +169,8 @@ typedef struct Seat {
   u8 m_03;    // no use as a field (only its place in the struct)
   int m_kind; // 1 a player, 2 the AI's (gGameAiCount of them), 3 the second
               // bike of modes 5, 6 and 9, 0 none (RacePostModules)
+
+  void Clear(); // no bike, kind or rank
 } Seat;
 
 #ifdef __cplusplus
@@ -442,10 +446,11 @@ extern void *gGameStatePtr;
 int RecordNameSet(char *d, char *s);
 
 // The settings and the seats (chunk_71)
+// The seats' and the settings' constructors, plain functions: GameStateInit,
+// the state's users counter, builds them in place (gGameState is one object
+// whose constructor GCC would otherwise run itself)
 Seat *SeatInit(Seat *s);
-void SeatClear(Seat *s);
 void SoundSettingsApply(SoundSettings *s);
-void GameSettingsDefaults(GameSettings *s);
 GameSettings *GameSettingsInit(GameSettings *s);
 
 // Mode 4: a series of set races, the data file's root 3 (gSeriesTable: a count,

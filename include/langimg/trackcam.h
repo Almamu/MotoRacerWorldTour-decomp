@@ -4,8 +4,8 @@
 /* The track's cameras (chunks 61 and 61b, in the views' file): the cameras
  * set along the track, each where it looks from and the zone, between two
  * planes, where it applies. chunk_30 picks one for each player by the point
- * of the track the bike is on (TrackCamAtPoint) or, on a track without
- * sections, the nearest (TrackCamNearest), and moves its view
+ * of the track the bike is on (TrackCamSet::AtPoint) or, on a track without
+ * sections, the nearest (TrackCamSet::Nearest), and moves its view
  * (TrackCam::Update). TrackCam is a placeholder name. */
 
 #include "common.h"
@@ -58,6 +58,13 @@ struct TrackCamSet {
   TrackCam *m_list;
   TrackCam *m_current;
   TrackCam **m_byId;
+
+  // The camera for the point of the track e is on, by its lap's parity
+  // (entered when it changes), or 0
+  TrackCam *AtPoint(CModuleMr3 *g, int time, RaceEntry *e, TrackSections *t);
+  // The nearest camera whose zone holds v and applies to player n, else the
+  // nearest
+  TrackCam *Nearest(CModuleMr3 *g, Vector3 *v, int n);
 };
 
 #ifdef __cplusplus
@@ -78,14 +85,6 @@ extern int D_800CBDE8;
 extern int D_800CBDEC;
 extern int D_800CBDF0;
 extern int D_800CBDF4;
-
-// The camera for the point of the track b is on, by its lap's parity (entered
-// when it changes), or 0
-TrackCam *TrackCamAtPoint(TrackCamSet *s, CModuleMr3 *g, int time, RaceEntry *e,
-                          TrackSections *t);
-// The nearest camera whose zone holds v and applies to player n, else the
-// nearest
-TrackCam *TrackCamNearest(TrackCamSet *s, CModuleMr3 *g, Vector3 *v, int n);
 
 #ifdef __cplusplus
 }

@@ -104,7 +104,7 @@ void MotoBase::Reset() {
   m_sideOffset = 0;
   m_justPlaced = 0;
   ResetDrive(this);
-  RacePosInit(&m_racePos);
+  m_racePos.Unset();
 }
 
 // Static, on o: a workaround needs o to step (below), which this can't
@@ -270,8 +270,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
   m_justPlaced = 0;
   p = m_pos;
   pos = &m_pos;
-  c = CollFaceAt(g, &p);
-  CollPosSet(m_bodyColl, c, &p);
+  c = g->FaceAt(&p);
+  m_bodyColl->Place(c, &p);
   r.Rotation((SVECTOR *)&m_rx);
   r.t[2] = 0;
   r.t[1] = 0;
@@ -284,26 +284,26 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Add41(&v, mt);
   ((VecOp3 *)VecAddTo)(po, pos, &v);
   p.Set(out);
-  c = CollFaceAt(g, &p);
-  CollPosSet(m_aheadColl, c, &p);
-  CollPosSet(m_frontColl, c, &p);
+  c = g->FaceAt(&p);
+  m_aheadColl->Place(c, &p);
+  m_frontColl->Place(c, &p);
   w2.Set(0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
   VecSubTo(&out, pos, &v);
   p.Set(out);
-  c = CollFaceAt(g, &p);
-  CollPosSet(m_behindColl, c, &p);
-  CollPosSet(m_rearColl, c, &p);
+  c = g->FaceAt(&p);
+  m_behindColl->Place(c, &p);
+  m_rearColl->Place(c, &p);
 }
 
 /* The states copied from s. */
 void MotoBase::CopyColl(MotoBase *s) {
-  CollPosCopy(m_bodyColl, s->m_bodyColl);
-  CollPosCopy(m_aheadColl, s->m_aheadColl);
-  CollPosCopy(m_behindColl, s->m_behindColl);
-  CollPosCopy(m_rearColl, s->m_rearColl);
-  CollPosCopy(m_frontColl, s->m_frontColl);
+  m_bodyColl->CopyFrom(s->m_bodyColl);
+  m_aheadColl->CopyFrom(s->m_aheadColl);
+  m_behindColl->CopyFrom(s->m_behindColl);
+  m_rearColl->CopyFrom(s->m_rearColl);
+  m_frontColl->CopyFrom(s->m_frontColl);
 }
 
 int MotoBase::FrontSurface() {

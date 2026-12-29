@@ -31,18 +31,16 @@ struct Box48 {
   int m_time;
 };
 extern Box48 gTimerGameTimeBox __asm__("gTimerGameTime");
-// The scripts' and patterns' tables (traffic.h; defined below), declared as one
-// int each: small, so GCC adds the index before loading the table's address, as
-// the original (chunk_37's case)
-extern int gTrafficLaneSpeed;
-extern int gTrafficScriptFirst;
-extern int gTrafficScriptDist;
-extern int gTrafficPatternCars;
-extern int gTrafficPatternLanes;
-extern int gTrafficPatternScripts;
-extern int gTrafficScriptSpeed;
-extern int gTrafficScriptLane;
-extern int gTrafficScriptNext;
+// The scripts' and patterns' tables (traffic.h; defined below)
+extern int gTrafficLaneSpeed[4];
+extern int gTrafficScriptFirst[6];
+extern int gTrafficScriptDist[66];
+extern int gTrafficPatternCars[5];
+extern int gTrafficPatternLanes[5];
+extern int gTrafficPatternScripts[20];
+extern int gTrafficScriptSpeed[6];
+extern int gTrafficScriptLane[6];
+extern int gTrafficScriptNext[66];
 }
 
 TrackSection *TrackSections::SectionAt(int i) {
@@ -290,11 +288,11 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
 
 extern "C" {
 // Two local statics' guards and the statics, the planes' normals (their
-// constructors empty, so only the guards are set). The normals are declared
-// small, so their addresses are one la each (with split addresses the second
+// constructors empty, so only the guards are set). The normals are small data
+// (-G1024), so their addresses are one la each (with split addresses the second
 // guard's delay slot takes the lui)
 extern int gTrackAroundGuard1, gTrackAroundGuard2;
-extern int gTrackAroundNormal1, gTrackAroundNormal2;
+extern int gTrackAroundNormal1[4], gTrackAroundNormal2[4];
 }
 
 static inline Vector3 *SetVec48(Vector3 *v, int x, int y, int z) {
@@ -566,7 +564,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         m_signal1->m_flags &= ~2;
       }
     }
-    tab = &gTrafficLaneSpeed;
+    tab = gTrafficLaneSpeed;
     if (m_step == 0) {
       int t = tab[m_lane - g->m_firstLane];
       int v = m_speed;
@@ -893,7 +891,7 @@ void Traffic::Update(Track *c) {
     k = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
     d = (MotoBase *)m_racers[k]->m_bike;
     keep = 0;
-    if (d->m_moveSpeed <= gTrafficLaneSpeed ||
+    if (d->m_moveSpeed <= gTrafficLaneSpeed[0] ||
         (m_racers[k]->m_flagBytes[0] >> 7)) {
       keep = 1;
     }
@@ -953,7 +951,7 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
           span = m_laneCount - d;
         }
-        delay = &gTrafficScriptSpeed;
+        delay = gTrafficScriptSpeed;
         m_seed = (m_seed * 214013 + 2531011) ^ seed;
         v = abs(m_seed) % span + m_firstLane;
         for (i = 0; i < n; i++) {
@@ -1166,8 +1164,8 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   ids = (int *)((u8 *)&gTrafficPatternScripts + (k << 4));
   s = ids[0];
   *lo = m;
-  j = (&gTrafficScriptFirst)[s];
-  base = (&gTrafficScriptDist)[s * 11 + j];
+  j = gTrafficScriptFirst[s];
+  base = gTrafficScriptDist[s * 11 + j];
   *hi = 0x80000000;
   if (*hi < base) {
     *hi = base;
@@ -1179,7 +1177,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
     int nx, w;
 
     s = *++ids;
-    j = (&gTrafficScriptFirst)[s];
+    j = gTrafficScriptFirst[s];
     nx = *(int *)((u8 *)&gTrafficScriptNext + ((j << 2) + (s * 11 << 2)));
     do {
       w = base +
@@ -1442,25 +1440,25 @@ int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
   return n >= 4;
 }
 
-/* The AI's tables, this file's .data (0x800C8454): defined under second names,
- * as the functions read them through the one-int declarations above */
+/* The AI's tables, this file's .data (0x800C8454). The file is built with
+ * -G1024 for cc1 (the Makefile), so each table's address is one la; the
+ * byte-offset reads above are the original's order of the index's shift and
+ * the address (as plain indexing, 53 instructions differ) */
 int gTrackAroundGuard1 = 0;
 int gTrackAroundGuard2 = 0;
-int gTrafficPatternCarsDef[5] __asm__("gTrafficPatternCars") = {1, 1, 1, 2, 2};
-int gTrafficPatternLanesDef[5] __asm__("gTrafficPatternLanes") = {1, 2, 2, 2,
-                                                                  2};
-int gTrafficScriptLaneDef[6] __asm__("gTrafficScriptLane") = {0, 1, 0, 0, 0, 1};
-int gTrafficPatternScriptsDef[20] __asm__("gTrafficPatternScripts") = {
-    0x0,    0xFFFF, 0xFFFF, 0xFFFF, 0x1,    0xFFFF, 0xFFFF,
-    0xFFFF, 0x2,    0xFFFF, 0xFFFF, 0xFFFF, 0x0,    0x3,
-    0xFFFF, 0xFFFF, 0x0,    0x4,    0xFFFF, 0xFFFF};
-int gTrafficScriptFirstDef[6] __asm__("gTrafficScriptFirst") = {0, 1, 1,
-                                                                1, 8, 1};
-int gTrafficScriptNextDef[66] __asm__("gTrafficScriptNext") = {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0,
-    0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0,
-    0, 8, 3, 4, 5, 6, 0, 0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-int gTrafficScriptDistDef[66] __asm__("gTrafficScriptDist") = {
+int gTrafficPatternCars[5] = {1, 1, 1, 2, 2};
+int gTrafficPatternLanes[5] = {1, 2, 2, 2, 2};
+int gTrafficScriptLane[6] = {0, 1, 0, 0, 0, 1};
+int gTrafficPatternScripts[20] = {0x0,    0xFFFF, 0xFFFF, 0xFFFF, 0x1,
+                                  0xFFFF, 0xFFFF, 0xFFFF, 0x2,    0xFFFF,
+                                  0xFFFF, 0xFFFF, 0x0,    0x3,    0xFFFF,
+                                  0xFFFF, 0x0,    0x4,    0xFFFF, 0xFFFF};
+int gTrafficScriptFirst[6] = {0, 1, 1, 1, 8, 1};
+int gTrafficScriptNext[66] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6,
+                              0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                              2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 8, 3, 4, 5, 6, 0,
+                              0, 2, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+int gTrafficScriptDist[66] = {
     0x0,     0x0,     0x0,      0x0,      0x0,      0x0,      0x0,      0x0,
     0x0,     0x0,     0x0,      0x96000,  0x0,      0x0,      0x0,      0x0,
     0x32000, 0x64000, 0x0,      0x0,      0x0,      0x0,      0x96000,  0x0,
@@ -1470,15 +1468,12 @@ int gTrafficScriptDistDef[66] __asm__("gTrafficScriptDist") = {
     -0x5000, 0x5000,  0x23000,  0x0,      -0x2D000, 0x0,      0x0,      0x64000,
     0x0,     0x0,     0x0,      0x0,      0x0,      0x0,      0x0,      0x0,
     0x32000, 0x0};
-int gTrafficScriptSpeedDef[6] __asm__("gTrafficScriptSpeed") = {
-    0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
-int gTrafficLaneSpeedDef[4] __asm__("gTrafficLaneSpeed") = {0x1E000, 0x28000,
-                                                            0x0, 0x0};
+int gTrafficScriptSpeed[6] = {0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
+int gTrafficLaneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
- * 16 bytes (a Vector3 and a word), each on 8, under names of their own (the
- * code reads them through its int declarations above). */
+ * 16 bytes (a Vector3 and a word), each on 8. */
 extern "C" {
-int gTrackAroundNormal1Def[4] __asm__("gTrackAroundNormal1");
-int gTrackAroundNormal2Def[4] __asm__("gTrackAroundNormal2");
+int gTrackAroundNormal1[4];
+int gTrackAroundNormal2[4];
 }

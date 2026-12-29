@@ -302,6 +302,8 @@ langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
+# - the traffic (traffic, -G1024): its scripts' tables, one la each;
+langimg.traffic_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
 langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations

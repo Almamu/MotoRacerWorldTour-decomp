@@ -156,14 +156,14 @@ void ChampProgress::Clear() {
 }
 
 Seat *SeatInit(Seat *p) {
-  SeatClear(p);
+  p->Clear();
   return p;
 }
 
-void SeatClear(Seat *p) {
-  p->m_bike = 0;
-  p->m_kind = 0;
-  p->m_rank = 0;
+void Seat::Clear() {
+  m_bike = 0;
+  m_kind = 0;
+  m_rank = 0;
 }
 
 /* The sound's settings applied: a mode, then six volumes in percent. */
@@ -208,8 +208,8 @@ MotorSetup *GameState::CurrentSetup() {
 /* The settings' defaults: words of the block from 0 to 0x150 (the
  * championships' progress, past the first 15), the three blocks of five reset
  * between them. */
-void GameSettingsDefaults(GameSettings *t) {
-  int *w = (int *)t;
+void GameSettings::Defaults() {
+  int *w = (int *)this;
   unsigned int i;
 
   w[0] = 0;
@@ -228,7 +228,7 @@ void GameSettingsDefaults(GameSettings *t) {
   w[13] = 0;
   w[14] = 0;
   for (i = 0; i < 3; i++) {
-    t->m_champ[i].Clear();
+    m_champ[i].Clear();
   }
   w[31] = 0;
   w[30] = 0;
@@ -287,7 +287,7 @@ GameSettings *GameSettingsInit(GameSettings *t) {
     p->Init();
     p++;
   }
-  GameSettingsDefaults(t);
+  t->Defaults();
   return t;
 }
 
@@ -300,7 +300,7 @@ void GameState::Reset() {
   m_b3 = 0;
   m_b5 = 0;
   m_b4 = 0;
-  GameSettingsDefaults(&m_settings);
+  m_settings.Defaults();
   m_15D8.Clear();
   m_00 = 0x18;
   m_demoIndex = 0;

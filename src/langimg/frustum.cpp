@@ -1713,7 +1713,7 @@ void Track::Update(CModuleMr3 *w) {
     int on = e->m_bits.m_racing;
 
     if (on) {
-      TrackPlaceBike(this, i, w, 0);
+      PlaceBike(i, w, 0);
     }
   }
   GroupBehind(m_ringFirst);
@@ -1767,7 +1767,8 @@ static inline int PlaneOf(Vector3 *n, TrackGate *q) {
   return -VecDotFix(n, &q->m_pos);
 }
 
-void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
+void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
+  Track *const t = this;
   Race *r0 = w->m_race;
   RaceEntry *e = 0;
 
@@ -1962,7 +1963,7 @@ void TrackPlaceBike(Track *const t, int i, CModuleMr3 *w, int again) {
       }
       p->m_d2 = PlaneOf(&p->m_n2, &t->m_lists[p->m_sec2].m_gates[p->m_pt2]);
       p->m_placed = 1;
-      TrackPlaceBike(t, i, w, again);
+      PlaceBike(i, w, again);
     }
     if (again) {
       e->m_bike->m_racePos.m_lastDist = e->m_bike->m_racePos.m_dist;
@@ -2308,7 +2309,8 @@ static inline void VecUnset(Vector3 *v) {
   v->vz = 0xCDCDCDCD;
 }
 
-void RacePosInit(RacePos *c) {
+void RacePos::Unset() {
+  RacePos *c = this;
   VecUnset(&c->m_n1);
   c->m_d1 = 0xCDCDCDCD;
   c->m_s1 = 0xCDCDCDCD;
