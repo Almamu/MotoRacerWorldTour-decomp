@@ -12,7 +12,6 @@
 // Vectors kept as three small words each (read through $gp one by one): the
 // eye's easing in is the cubic Cubic t^3 + Quad t^2 + Linear t + Start, t the
 // frames since it began
-extern int gTrackCamLastX, gTrackCamLastY, gTrackCamLastZ; // last frame's
 extern int gTrackCamMoveX, gTrackCamMoveY, gTrackCamMoveZ; // its move
 extern int gTrackCamCubicX, gTrackCamCubicY, gTrackCamCubicZ;
 extern int gTrackCamQuadX, gTrackCamQuadY, gTrackCamQuadZ;

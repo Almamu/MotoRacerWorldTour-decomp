@@ -64,9 +64,20 @@ struct TrackCamSet {
 extern "C" {
 #endif
 
+// The camera's state, worldview_end.cpp's .sbss, declared in its order (GCC
+// writes a file's uninitialized globals in the order of their first
+// declarations); the D_ words' roles aren't settled
 extern short gTrackCamLensFrom; // the lens when the camera changed, eased from
 extern short gTrackCamLens;     // the lens's angle (Frustum::SetView's)
-extern int gTrackCamFrames;     // frames since the camera changed
+extern int D_800CBDCC;
+extern int gTrackCamFrames; // frames since the camera changed
+extern int D_800CBDD4;
+extern int gTrackCamLastX, gTrackCamLastY, gTrackCamLastZ; // last frame's eye
+extern int D_800CBDE4;
+extern int D_800CBDE8;
+extern int D_800CBDEC;
+extern int D_800CBDF0;
+extern int D_800CBDF4;
 
 // The camera for the point of the track b is on, by its lap's parity (entered
 // when it changes), or 0

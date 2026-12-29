@@ -14,14 +14,6 @@
  * that ends the file of chunk_60b and chunk_61, built without
  * -fno-expensive-optimizations (docs/matching/issue-62-langimg-chunk61.md). */
 
-extern int D_800CBDCC;
-extern int D_800CBDD4;
-extern int D_800CBDE4;
-extern int D_800CBDE8;
-extern int D_800CBDEC;
-extern int D_800CBDF0;
-extern int D_800CBDF4;
-
 TrackCam *TrackCamAtPoint(TrackCamSet *o, CModuleMr3 *g, int time, RaceEntry *r,
                           TrackSections *t) {
   int lap, odd, k;
@@ -101,46 +93,28 @@ void WorldViewStaticInit(void) {
 }
 
 /* chunk_61's and this chunk's .sbss (0x800CBDC8), one file's: their words
- * interleave, defined here, under names of their own so the order is theirs
+ * interleave, defined here in the order trackcam.h declares them
  * (docs/data_map.md, ".bss"). From 0x800CBDF8, six vectors of four words (x,
- * y, z and a fourth nothing reads), each on 8; chunk_61 reads their x, y and
- * z by names of their own. */
+ * y, z and a fourth nothing reads): worldview_cam.cpp reads their x, y and z
+ * as small words, one by one through $gp. */
 extern "C" {
-short D_800CBDC8_def asm("gTrackCamLensFrom");
-short D_800CBDCA_def asm("gTrackCamLens");
-int D_800CBDCC_def asm("D_800CBDCC");
-int D_800CBDD0_def asm("gTrackCamFrames");
-int D_800CBDD4_def asm("D_800CBDD4");
-int D_800CBDD8_def asm("gTrackCamLastX");
-int D_800CBDDC_def asm("gTrackCamLastY");
-int D_800CBDE0_def asm("gTrackCamLastZ");
-int D_800CBDE4_def asm("D_800CBDE4");
-int D_800CBDE8_def asm("D_800CBDE8");
-int D_800CBDEC_def asm("D_800CBDEC");
-int D_800CBDF0_def asm("D_800CBDF0");
-int D_800CBDF4_def asm("D_800CBDF4");
-int D_800CBDF8_def[4] asm("gTrackCamMoveX");
-int D_800CBE08_def[4] asm("gTrackCamCubicX");
-int D_800CBE18_def[4] asm("gTrackCamQuadX");
-int D_800CBE28_def[4] asm("gTrackCamLinearX");
-int D_800CBE38_def[4] asm("gTrackCamStartX");
-int D_800CBE48_def[4] asm("gTrackCamEyeX");
+short gTrackCamLensFrom;
+short gTrackCamLens;
+int D_800CBDCC;
+int gTrackCamFrames;
+int D_800CBDD4;
+int gTrackCamLastX;
+int gTrackCamLastY;
+int gTrackCamLastZ;
+int D_800CBDE4;
+int D_800CBDE8;
+int D_800CBDEC;
+int D_800CBDF0;
+int D_800CBDF4;
+int gTrackCamMoveX, gTrackCamMoveY, gTrackCamMoveZ, D_800CBE04;
+int gTrackCamCubicX, gTrackCamCubicY, gTrackCamCubicZ, D_800CBE14;
+int gTrackCamQuadX, gTrackCamQuadY, gTrackCamQuadZ, D_800CBE24;
+int gTrackCamLinearX, gTrackCamLinearY, gTrackCamLinearZ, D_800CBE34;
+int gTrackCamStartX, gTrackCamStartY, gTrackCamStartZ, D_800CBE44;
+int gTrackCamEyeX, gTrackCamEyeY, gTrackCamEyeZ, D_800CBE54;
 }
-__asm__(".globl gTrackCamMoveY, gTrackCamMoveZ, gTrackCamCubicY, "
-        "gTrackCamCubicZ, gTrackCamQuadY, "
-        "gTrackCamQuadZ, "
-        "gTrackCamLinearY, gTrackCamLinearZ, gTrackCamStartY, gTrackCamStartZ, "
-        "gTrackCamEyeY, "
-        "gTrackCamEyeZ");
-SECOND_NAME("gTrackCamMoveY", "gTrackCamMoveX + 4");
-SECOND_NAME("gTrackCamMoveZ", "gTrackCamMoveX + 8");
-SECOND_NAME("gTrackCamCubicY", "gTrackCamCubicX + 4");
-SECOND_NAME("gTrackCamCubicZ", "gTrackCamCubicX + 8");
-SECOND_NAME("gTrackCamQuadY", "gTrackCamQuadX + 4");
-SECOND_NAME("gTrackCamQuadZ", "gTrackCamQuadX + 8");
-SECOND_NAME("gTrackCamLinearY", "gTrackCamLinearX + 4");
-SECOND_NAME("gTrackCamLinearZ", "gTrackCamLinearX + 8");
-SECOND_NAME("gTrackCamStartY", "gTrackCamStartX + 4");
-SECOND_NAME("gTrackCamStartZ", "gTrackCamStartX + 8");
-SECOND_NAME("gTrackCamEyeY", "gTrackCamEyeX + 4");
-SECOND_NAME("gTrackCamEyeZ", "gTrackCamEyeX + 8");
