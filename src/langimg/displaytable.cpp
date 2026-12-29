@@ -21,8 +21,6 @@
  * canim.cpp, the display after it chunk_52.
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
-void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
-
 extern "C" {
 extern int D_800C8870;
 }
@@ -331,7 +329,7 @@ void Camera::SetView() {
 
     o->m_viewRot.SetTrans(o->m_pos);
     VecRotate(&o->m_viewRot, (Vector3 *)o->m_viewRot.t, &v);
-    VecNegToV(&w, &v);
+    w.SetNeg(v);
     o->m_viewRot.SetTrans(w);
     v.vx = w.vx;
     v.vy = w.vy;

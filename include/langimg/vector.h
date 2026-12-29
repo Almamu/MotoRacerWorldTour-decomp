@@ -1,6 +1,8 @@
 #ifndef LANGIMG_VECTOR_H
 #define LANGIMG_VECTOR_H
 
+#include "common.h"
+
 // A position or a direction: three words (psyq.h's VECTOR without the pad).
 // Its small helpers are inline members; the math library's operations
 // (vecmath.h) are functions on it.
@@ -45,6 +47,26 @@ struct Vector3 {
   Vector3 &operator-=(const Vector3 &a);
   Vector3 &operator>>=(int k);
   Vector3 &operator<<=(int k);
+
+  // The math library's operations giving a new vector (chunk_68), returned by
+  // value: an initialisation (Vector3 n = -v) or an operand builds it in
+  // place, where an assignment builds a temporary and copies it
+  Vector3 operator-() const;
+  Vector3 Cross(const Vector3 &b) const;                  // the products whole
+  Vector3 CrossShift(const Vector3 &b, int sh) const;     // sh bits of fraction
+  Vector3 CrossShiftCall(const Vector3 &b, int sh) const; // CrossShift's
+  Vector3 PerpY() const; // turned a quarter about y, flat (bike.cpp's)
+
+  // The same, built into this, an existing vector (the result constructed in
+  // place, without the copy an assignment makes)
+  void SetNeg(const Vector3 &s) { new (this) Vector3(-s); }
+  void SetCross(const Vector3 &a, const Vector3 &b) {
+    new (this) Vector3(a.Cross(b));
+  }
+  void SetCrossShiftCall(const Vector3 &a, const Vector3 &b, int sh) {
+    new (this) Vector3(a.CrossShiftCall(b, sh));
+  }
+  void SetPerpY(const Vector3 &s) { new (this) Vector3(s.PerpY()); }
 
   // The math library's operations on one vector (chunks 67-68)
   void SetLength(int s);            // to a length of 1 << s

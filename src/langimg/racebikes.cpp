@@ -2568,10 +2568,10 @@ void RaceEntry::CrashStep(int dt) {
           m_curPose = sq;
           SVecToVec40(&w, (short *)sq->m_positions + 8);
           VecShlTo(&u, &w, 12 - m_anim.m_model->m_shift);
-          // The sum's address taken before VecNegTo: the original's slot holds
-          // its addiu.
+          // The sum's address taken before the negation: the original's slot
+          // holds its addiu.
           py = &y;
-          VecNegTo(&x, &u);
+          x.SetNeg(u);
           VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
           VecRotate(&m_crash.m_riderMatrix, &y, &w);
           w += *((Vector3 *)m_crash.m_riderMatrix.t);
@@ -2719,8 +2719,6 @@ extern "C" {
 void VecAddToV(
     Vector3 *d, Vector3 *a,
     Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
-// Codegen: bike.h's VecPerpY declared void, as the original was built
-void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
 }
 
 /* Two bikes' models hitting: their speeds along the line between them traded
@@ -2754,7 +2752,8 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   hit = 0;
   c.Set(a);
   d.Set(a);
-  VecPerpYV(&a, &d);
+  // built in place into a (a.SetPerpY(d), an inline, gives &a a register)
+  new (&a) Vector3(d.PerpY());
   d.Set(a);
   VecNormalize(&d);
   k = u.Dot(d, 12);

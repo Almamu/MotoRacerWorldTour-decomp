@@ -395,10 +395,10 @@ Matrix *MatLookAt(Matrix *m, Vector3 *a, Vector3 *b) {
   z.Set(d);
   VecNormalize(&z);
   up.Set(0, 0x1000, 0);
-  ((VecOp3 *)VecCross)(&d, &up, &z);
+  d.SetCross(up, z);
   x.Set(d);
   VecNormalize(&x);
-  ((VecOp3 *)VecCross)(&d, &z, &x);
+  d.SetCross(z, x);
   y.Set(d);
   VecNormalize(&y);
   m->t[2] = 0;
@@ -658,19 +658,16 @@ Matrix *MatInverse(Matrix *d, Matrix *s) {
 Matrix *MatLookAlong(Matrix *m, Matrix *s) {
   Vector3 up;
   Vector3 fwd;
-  Vector3 side;
-  Vector3 u;
-  Vector3 t;
-  Vector3 *pu;
 
   up.Set(0, 0x1000, 0);
   fwd.vx = s->m[2][0];
   fwd.vy = s->m[2][1];
   fwd.vz = s->m[2][2];
-  ((VecOp3 *)VecCross)(&side, &up, &fwd);
+  Vector3 side = up.Cross(fwd);
   VecNormalize(&side);
-  pu = &u;
-  ((VecOp3 *)VecCross)(&t, &fwd, &side);
+  Vector3 u;
+  Vector3 *pu = &u;
+  Vector3 t = fwd.Cross(side);
   ((VecOpK *)VecShrTo)(pu, &t, 12);
   up.Set(u);
   m->t[2] = 0;
@@ -1349,18 +1346,17 @@ Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k) {
   return d;
 }
 
-Vector3 *VecNegTo(Vector3 *d, Vector3 *s) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
+Vector3 Vector3::operator-() const return d {
+  long x = vx;
+  long y = vy;
+  long z = vz;
 
   x = -x;
   y = -y;
   z = -z;
-  d->vx = x;
-  d->vy = y;
-  d->vz = z;
-  return d;
+  d.vx = x;
+  d.vy = y;
+  d.vz = z;
 }
 
 Vector3 &Vector3::operator+=(const Vector3 &a) {
@@ -1450,16 +1446,14 @@ Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b) {
 }
 
 /* The cross product, with sh bits of fraction. */
-Vector3 *VecCrossShift(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
-  d->vx = MULSHIFT(a->vy, b->vz, sh) - MULSHIFT(a->vz, b->vy, sh);
-  d->vy = MULSHIFT(a->vz, b->vx, sh) - MULSHIFT(a->vx, b->vz, sh);
-  d->vz = MULSHIFT(a->vx, b->vy, sh) - MULSHIFT(a->vy, b->vx, sh);
-  return d;
+Vector3 Vector3::CrossShift(const Vector3 &b, int sh) const return d {
+  d.vx = MULSHIFT(vy, b.vz, sh) - MULSHIFT(vz, b.vy, sh);
+  d.vy = MULSHIFT(vz, b.vx, sh) - MULSHIFT(vx, b.vz, sh);
+  d.vz = MULSHIFT(vx, b.vy, sh) - MULSHIFT(vy, b.vx, sh);
 }
 
-Vector3 *VecCrossShiftCall(Vector3 *d, Vector3 *a, Vector3 *b, int sh) {
-  VecCrossShift(d, a, b, sh);
-  return d;
+Vector3 Vector3::CrossShiftCall(const Vector3 &b, int sh) const {
+  return CrossShift(b, sh);
 }
 
 /* The dot product (4.12). */
@@ -1477,11 +1471,10 @@ int Vector3::Dot(const Vector3 &b, int sh) const {
 }
 
 /* The cross product. */
-Vector3 *VecCross(Vector3 *d, Vector3 *a, Vector3 *b) {
-  d->vx = a->vy * b->vz - a->vz * b->vy;
-  d->vy = a->vz * b->vx - a->vx * b->vz;
-  d->vz = a->vx * b->vy - a->vy * b->vx;
-  return d;
+Vector3 Vector3::Cross(const Vector3 &b) const return d {
+  d.vx = vy * b.vz - vz * b.vy;
+  d.vy = vz * b.vx - vx * b.vz;
+  d.vz = vx * b.vy - vy * b.vx;
 }
 
 Vector3 &Vector3::operator>>=(int k) {

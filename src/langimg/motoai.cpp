@@ -1368,7 +1368,7 @@ void MotoAi::Bounce(Vector3 n, int k) {
     Vector3 *pu = &u;
     Vector3 *pt = &t;
 
-    VecNegTo(pu, &h);
+    pu->SetNeg(h);
     VecDivTo(pt, pu, 3);
   } else if (e > 0) {
     r.Set(h);

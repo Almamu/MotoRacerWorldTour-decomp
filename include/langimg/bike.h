@@ -382,8 +382,8 @@ public:
 extern "C" {
 
 // The bike file's vector helpers (chunk_09's head): a perpendicular in the
-// ground's plane, turns to the side, a vector's length set, a plane's y
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in);
+// ground's plane (Vector3::PerpY), turns to the side, a vector's length set,
+// a plane's y
 void VecTurnSide(Vector3 *v, int shift, int a, int b);
 void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
                     int cs);

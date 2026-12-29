@@ -32,20 +32,18 @@
  */
 
 /* The vector turned a quarter about y, in the plane. */
-Vector3 *VecPerpY(Vector3 *out, Vector3 *in) {
-  int z = in->vz;
+Vector3 Vector3::PerpY() const return out {
+  int z = vz;
 
-  out->vy = 0;
-  out->vx = z;
-  out->vz = -in->vx;
-  return out;
+  out.vy = 0;
+  out.vx = z;
+  out.vz = -vx;
 }
 
 void VecTurnSide(Vector3 *v, int shift, int a, int b) {
-  Vector3 t;
+  Vector3 t = v->PerpY();
   int one;
 
-  VecPerpY(&t, v);
   one = 1 << shift;
   VecScaleToLength(&t, one, shift);
   t.MulShift(a << (shift - b), shift);
@@ -59,7 +57,6 @@ void VecTurnSide(Vector3 *v, int shift, int a, int b) {
  * a third angle and its fraction bits (c, cs), unused. */
 void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
                     int cs) {
-  Vector3 t, u;
   int la = 0x4CC;
   int lb;
   int still;
@@ -93,15 +90,17 @@ void VecTurnLimited(Vector3 *v, int shift, int a, int as, int b, int bs, int c,
   }
   still = 1;
   if (b) {
-    VecPerpY(&t, v);
+    Vector3 t = v->PerpY();
+
     VecScaleToLength(&t, 1 << shift, shift);
     t.MulShift(cb << (shift - bs), shift);
     *v += t;
     still = 0;
   }
   if (ca) {
-    VecPerpY(&t, v);
-    VecCrossShiftCall(&u, &t, v, shift);
+    Vector3 t = v->PerpY();
+    Vector3 u = t.CrossShiftCall(*v, shift);
+
     VecScaleToLength(&u, 1 << shift, shift);
     u.MulShift(ca << (shift - as), shift);
     *v += u;
@@ -250,14 +249,6 @@ u32 Motor::Torque(int x) {
 
 /* The old chunk_09, from Motor::SpeedToRpm: the motor's last functions, then
  * the bike (CobjetMotoHumain; docs/matching/issue-10-langimg-chunk09.md). */
-
-extern "C" {
-// Codegen: bike.h's VecPerpY declared void, as this file's original saw it (it
-// returns out); declared so, its callers' registers change
-void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
-void VecCrossShiftCallV(Vector3 *out, Vector3 *a, Vector3 *b,
-                        int shift) __asm__("VecCrossShiftCall");
-}
 
 // chunk_15's CobjetMotoHumain::SetFrameTime: the speed and its fractions
 static inline void SetSpeed09(CobjetMotoHumain *b, short v) {
@@ -547,8 +538,8 @@ CobjetMotoHumain::~CobjetMotoHumain() {
 
 /* The matrix as an inline function (its locals recomputed), the angles
  * through int parameters, the transform through an inline taking &w, the
- * copies all loads first, VecCrossShiftCall and VecPerpY called through
- * void declarations (as this caller saw them), and VecRotate
+ * copies all loads first, the up vector built in place by PerpY and
+ * CrossShiftCall (returned by value), and VecRotate
  * declared returning its output, as chunk_67 defines it (the last two
  * registers). */
 /* The bike's matrix from its three angles (y, then x, then z) and its
@@ -613,9 +604,9 @@ void CobjetMotoHumain::MatrixFromAngles() {
     m_heading.Set(w);
     m_forward.Set(m_heading);
     m_moveDir.Set(m_forward);
-    VecPerpYV(&u, &m_forward);
-    VecNegTo(&w, &u);
-    VecCrossShiftCallV(&u, &w, &m_forward, 26);
+    u.SetPerpY(m_forward);
+    w.SetNeg(u);
+    u.SetCrossShiftCall(w, m_forward, 26);
     m_up.Set(u);
     m_up.SetLength64(26);
     m_steerHeading.Set(m_heading);
@@ -850,8 +841,8 @@ static inline void MatColZ09(Vector3 *v, Matrix *m) {
  * yaw; its side and up from the heading. The matrix columns and the angles
  * through inlines taking pointers and ints, abs() for both absolute values,
  * the turn's subtraction through a local constant (subu), the yaw's
- * difference as -a + b (the loads' order), and VecCrossShiftCall called as
- * void. */
+ * difference as -a + b (the loads' order), and the up vector as
+ * -m_forward.PerpY() crossed with m_forward (by value, built in place). */
 void CobjetMotoHumain::UpdateAngles() {
   int d, ad;
 
@@ -912,12 +903,9 @@ void CobjetMotoHumain::UpdateAngles() {
     m_forward <<= 14;
   }
   if ((u8)(m_motorKind - 1) >= 2) {
-    Vector3 w, u;
+    Vector3 w = -m_forward.PerpY();
 
-    VecPerpY(&u, &m_forward);
-    VecNegTo(&w, &u);
-    VecCrossShiftCallV(&u, &w, &m_forward, 26);
-    m_up.Set(u);
+    m_up.Set(w.CrossShiftCall(m_forward, 26));
     m_up.SetLength64(26);
   }
   m_lastPitch = m_pitch;
@@ -3064,9 +3052,9 @@ void CobjetMotoHumain::TurnMove(Vector3 *v) {
 
     if (m_state->m_onGround && a) {
       int l = VecLength(v);
-      Vector3 t, w;
+      Vector3 t = v->PerpY();
+      Vector3 w;
 
-      VecPerpYV(&t, v);
       a = MULSHIFT(a, l, 20);
       w = *v;
       if (a) {
@@ -3441,7 +3429,7 @@ void CobjetMotoHumain::Springs() {
 
       h = m_heading;
       h >>= 14;
-      VecNegTo(&w, &h);
+      w.SetNeg(h);
       h.Set(w);
       h.MulFix(s << 1);
       m_force += h;
@@ -3574,8 +3562,6 @@ int CobjetMotoHumain::GroundAt(CollPos *g, Vector3 *p, Vector3 *n, int y,
   return r;
 }
 
-// Called for their side effect; declared void so $v0 is free around them
-void VecNegToV(Vector3 *d, Vector3 *s) __asm__("VecNegTo");
 /* The bike's wheels on the ground (from chunk_38): the front and back
  * contacts' points (pf, pb) and normals (nf, nb), each taken when its
  * normal points up. On a bike (not kind 3) moving or on the ground with
@@ -3838,7 +3824,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
           VecSubToV(ph, &m_nextState->m_pos, pt);
           m_rearWheel.Set(h);
           m_pitchTorque.vx += st / 3;
-          VecNegToV(&t, &m_velocity);
+          t.SetNeg(m_velocity);
           VecDivToV(&h, &t, 2);
           m_velocity.Set(h);
           if (ForwardSpeed(0) < 0x4000) {
@@ -4841,10 +4827,10 @@ void CobjetMotoHumain::GroundAxes(Vector3 *a, Vector3 *c) {
 
     h = m_heading;
     a->Set(h);
-    VecPerpY(pw, a);
-    VecNegTo(pu, pw);
+    pw->SetPerpY(*a);
+    pu->SetNeg(*pw);
     pu->SetLength64(26);
-    VecCrossShiftCall(pw, pu, a, 26);
+    pw->SetCrossShiftCall(*pu, *a, 26);
     c->Set(w);
     c->SetLength64(26);
   } else {
@@ -4951,7 +4937,7 @@ void CobjetMotoHumain::VelocityStep() {
     dc = v->Dot(c, 26);
     pc = c;
     pc.MulShift(dc, 26);
-    VecCrossShiftCall(&n, &c, &a, 26);
+    n.SetCrossShiftCall(c, a, 26);
     dn = v->Dot(n, 26);
     pn = n;
     pn.MulShift(dn, 26);
@@ -5035,7 +5021,7 @@ void CobjetMotoHumain::VelocityStep() {
       int m = MULSHIFT(dn, m_yawStep, 16);
 
       if (m) {
-        VecNegTo(&t, &a);
+        t.SetNeg(a);
         t.MulShift(m, 26);
         pn += t;
         VecScaleToLength(&pn, abs(dn), 26);
@@ -6041,9 +6027,9 @@ void CobjetMotoHumain::Turn() {
       VecScaleToLength(&v, 0x4000000, 17);
       if (m_highsideFrame == 0) {
         m_steer = -m_steer;
-        VecPerpYV(&p50, &m_velocity);
+        p50.SetPerpY(m_velocity);
         if (p50.Dot(h, 26) > 0) {
-          VecNegToV(&p60, &p50);
+          p60.SetNeg(p50);
           p50.Set(p60);
         }
         p50.SetLength64(26);
