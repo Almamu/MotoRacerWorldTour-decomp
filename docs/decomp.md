@@ -465,16 +465,27 @@ none, shows the object isn't defined there). Those still hand-written, and what 
 - anim.cpp's `PoseInitDefaults`: `gPoseDefaultPosition` and
   `gPoseDefaultAngles`, each built from a zero vector under its own count. A
   constructor on `PosePosition`/`PoseAngles` would run on every local of
-  them (anim.cpp, crashbody.cpp); the original's were probably converting
-  constructors from a zeroed vector, which needs Vector3 with constructors.
+  them (anim.cpp, crashbody.cpp), and an empty default one leaves an empty
+  loop on a local array (`PoseAngles z[2]`). Tried with -fconserve-space
+  (a dynamically initialized object gets a sentry too): `PosePosition
+  gPoseDefaultPosition(Vector3::Make(0, 0, 0))` with a converting
+  constructor gives the code but one store of the zero vector through $sp
+  where the original's goes through the argument's register (also with a
+  by-value or NRV-function form, which adds a copy); the angles from a
+  function returning by value fold the zero x the original reads back. The
+  original likely had Vector3 and SVECTOR-like constructors.
 - modulerunner.cpp's `gModuleList` (gModuleRunner + 0x2B4, the runner's
   m_list): `ModuleRunner::Frame` reads it through `$gp`, which ASPSX did only
   for a symbol it knew small: `gModuleRunner.m_list` there is a split
   lui/lw (maspsx: gModuleRunner is 0x2B8 bytes), so the second name stays.
 - dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
   -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
-  gDashboard: real constructors there need the two objects defined plainly,
-  whose fields other files read by second names (not tried here).
+  gDashboard. Tried: `HudContext()` and `Dashboard()` (Init from
+  gDashboardDef) as real constructors give its code, but GCC builds the
+  objects in the order they are defined, which is also their .sbss order
+  without -fconserve-space: the original builds gHudContext first with
+  gDashboard first in .sbss (as commons, -fconserve-space, each would get a
+  sentry the original's initializer hasn't).
 - gamestate.cpp's `gTextBuf` keeps its definition under a name of its own:
   font.h declares it a char (small, one `la` in its readers).
 
