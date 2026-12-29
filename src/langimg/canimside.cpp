@@ -36,6 +36,10 @@ CanimSide::~CanimSide() {
 
 /* The step started: with a key, snapped to it, or its polygons' texture pages
  * and CLUTs set from the key's and their state kept; then the base's start. */
+// Here, in ApplyKey, KeepState and SetPrims a corner's colour is the
+// polygon's word k + 2 (((u32 *)poly)[k + 2]), as the original's k * 4 + 8
+// before the polygon's address: poly->m_rgb[k] adds the 8 to poly first and
+// changes 3 instructions in each.
 void CanimSide::Start(int a, int b, int c, int d) {
   if (m_key) {
     if (c) {
@@ -57,7 +61,7 @@ void CanimSide::Start(int a, int b, int c, int d) {
         ((BackdropFace *)p)->SetTexturePage();
         if ((p->m_flags & 0x20004) == 0x20000) {
           *c0 &= 0xFF000000;
-          *c0 |= (u32)p->m_colours & 0xFFFFFF;
+          *c0 |= p->m_colour & 0xFFFFFF;
         }
         k = (p->m_flags & 0x18000000) >> 27;
         do {
@@ -116,8 +120,8 @@ void CanimSide::ApplyKey() {
       p = &prims[*idx];
       f = p->m_flags;
       if ((f & 0x20004) == 0x20000) {
-        p->m_colours = (u32 *)((u32)p->m_colours & 0xFF000000);
-        p->m_colours = (u32 *)((u32)p->m_colours | (poly->m_rgb[0] & 0xFFFFFF));
+        p->m_colour &= 0xFF000000;
+        p->m_colour |= poly->m_rgb[0] & 0xFFFFFF;
       }
       k = (f & 0x18000000) >> 27;
       do {
@@ -170,7 +174,7 @@ void CanimSide::KeepState() {
 
     if ((p->m_flags & 0x20004) == 0x20000) {
       *c0 &= 0xFF000000;
-      *c0 |= (u32)p->m_colours & 0xFFFFFF;
+      *c0 |= p->m_colour & 0xFFFFFF;
     }
     k = (p->m_flags & 0x18000000) >> 27;
     do {
@@ -222,8 +226,8 @@ int CanimSide::SetPrims(CanimSideKey *s, int *m) {
     int k;
 
     if ((p->m_flags & 0x20004) == 0x20000) {
-      *(u32 *)&p->m_colours &= 0xFF000000;
-      *(u32 *)&p->m_colours |= a->m_rgb[0] & 0xFFFFFF;
+      p->m_colour &= 0xFF000000;
+      p->m_colour |= a->m_rgb[0] & 0xFFFFFF;
     }
     k = (p->m_flags & 0x18000000) >> 27;
     do {
