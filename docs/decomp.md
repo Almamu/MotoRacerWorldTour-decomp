@@ -408,7 +408,7 @@ global rather than one object (`HudTextFirstUnused`, the angle cache,
 `SceneSoundsSetup`); functions whose object isn't the first argument
 (`CobjetScreenPosition`, `TrackPointsAround`). Constructors that stay plain
 `Init` methods or plain functions: where the original stores a vtable field
-before a member's set-up (`Rumble`, `ModelMesh`, the bike sounds), where a
+before a member's set-up (`Rumble`, `ModelMesh`), where a
 destructor doesn't store the vtable pointer as GCC's would
 (`CanimMoveCamera`, `CobjetCameraMotion`, `CobjetLightMotion`, `OtBuffer`),
 where a static object is built by its file's users counter and its file isn't built with `-fconserve-space` yet (plain storage,
@@ -463,6 +463,22 @@ the game's own classes (MotoBase, MotoAi):
   `-G8` files) writes GCC's vtables in the file's data, aligned to 4, the
   jump tables staying in `.rodata` (as it writes the file's `.data` as
   `.sdata`).
+- **Small data.** A file whose addresses of tables are each one `la` (an
+  unsplit `lui`/`addiu` into the register that keeps it, where GCC's split
+  address would put the `lui` in another) had the tables as small data for
+  cc1: the bike sounds' file (bikesound) is built with `-G1024`, as the
+  sound library, and its vtables' addresses in `SfxStaticInit` (the kinds'
+  inline constructors) and its tables' come out as the original's with no
+  table "declared small". GCC then writes the vtables in `.sdata` itself;
+  maspsx_plus aligns them to 4 there too. So are frustum, raceframe,
+  racecamera and racestep (-G1024: `gFrustum`, the replay paths, their
+  tables) and raceclock (-G8192: `gGameState`'s fields): their aliases and
+  second-name tables gone, the same bytes. Not every file: -G1024 for the
+  whole game changes 9 of the 71 objects (scene, gamemenu, modulemenu,
+  raceplaces, racebikes, racesetup, racepanel, menupages, render), whose
+  medium tables (12 bytes up) the original splits; those keep -G8 and
+  their aliases. The other "declared small" aliases below may be the same
+  (not tried yet).
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
@@ -659,16 +675,15 @@ header (the older chunks still have many, each with its comment):
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers |
 | `dashboard.h` | `gDashboardSmall`, `gDashboardDefSmall` | `gDashboard` and `gDashboardDef` declared small (an `int`), so each address is one `la` (chunks 57, 58) |
 | `hud.h` | `gHudTextsSmall`, `gHudSpritesSmall` | `gHudTexts` and `gHudSprites` declared small (an `int`), so each address is one `la` (chunks 44, 45) |
-| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
+| `replay.h` | `gReplayPathPlayedSmall`, `gReplayPathRecordedSmall` | `gReplayPathPlayed` and `gReplayPathRecorded` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register). Left to modulemr3, racesetup, raceplaces and racebikes: racestep and raceclock use the objects at -G1024/-G8192 (Makefile); raceplaces and racebikes come out other at -G1024 (their 12- to 64-byte tables become `la`s too) |
 | cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | chunk_45c | `gSfxMenuNamesSmall`, `gSfxBanksSmall`, `gSfxRaceNamesSmall`, `gSfxReverbsSmall` | sfx.h's tables declared small (an `int`), so each address is one `la`; the file defines them, so they can't be declared small under their own names |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
-| `bikesound.h` | `gBikeSoundsSmall`, `gBikeSoundAVtableSmall`, `gBikeSoundBVtableSmall` | `gBikeSounds` and the two kinds' vtables declared small (an `int`), so each address is one `la` (chunk_47) |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
 | chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `RaceApplyOptions`'s registers |
-| `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61) |
-| `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72) |
+| `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61). Left to the files not tried yet (worldview_cam, particle, modulemr3, draw): frustum, raceframe and racecamera use `gFrustum` at -G1024, raceplaces at -G8 as it is |
+| `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72). raceclock uses `gGameState` and its fields at -G8192 (0x1744 bytes); the other files not tried yet |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
 | chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
 | chunk_24 | `gGameStateBySeat` | `gGameState` as an array of one 8-byte `Seat` (-G8 small data), so `GameMenuFillResultPages`'s seats are read 8 bytes on per index |

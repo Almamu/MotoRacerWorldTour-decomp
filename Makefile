@@ -285,6 +285,23 @@ langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 #   files are moved to it one by one, as their counter-built objects become
 #   plain definitions (with it, the rest still give other code or data);
 langimg.timer_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
+# - with a larger -G for cc1 (maspsx keeps -G8), so GCC takes their tables
+#   and objects for small data and each address is one unsplit la, as the
+#   original's (where -G8 split it, a "declared small" int alias stood in):
+#   the bike sounds (bikesound, as the sound library: its tables and its
+#   vtables' addresses in SfxStaticInit), the frustum's file (frustum),
+#   the race's frames and cameras (raceframe, racecamera: gFrustum, 0x184
+#   bytes, and their tables), the race's step (racestep: the replay paths,
+#   0x118 bytes, and the sounds' tables) at -G1024; the race's clock
+#   (raceclock: gGameState's fields, 0x1744 bytes) at -G8192. Files whose
+#   12- to 64-byte tables the original splits stay at -G8 (raceplaces,
+#   racebikes: their aliases stay);
+langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G1024
+langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G8192
 # - the views' TrackCamUpdate (worldview_cam, in worldview's file) without
 #   -fexpensive-optimizations;
 langimg.worldview_cam_CFLAGS := $(langimg_CFLAGS) -fno-expensive-optimizations

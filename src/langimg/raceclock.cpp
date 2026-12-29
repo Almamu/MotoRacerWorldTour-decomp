@@ -181,13 +181,6 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
   }
 }
 
-// Declared small for CModuleMr3::RaceOver: one la each (lui/addiu through one
-// register), as the original's
-extern int gGamePlaces_s asm("gGamePlaces");
-extern int D_800CB194_s asm("D_800CB194");
-// ...and with the index written first, its sll goes ahead of the la, as the
-// original's (group D34b)
-extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
 // The race's end: lap times and records saved, the champion's bonus times and
 // flags, then the results menu set up. Matched by groups X1 to D34b
 // (docs/matching/issue-35-langimg-chunk34.md); the workarounds are the asm
@@ -196,7 +189,7 @@ extern int *gGameFlagPtrs_s asm("gGameFlagPtrs");
 void CModuleMr3::RaceOver() {
   int ok;
 
-  if ((m_race->m_mode & 0x100) && gReplayPathPlayedSmall) {
+  if ((m_race->m_mode & 0x100) && gReplayPathPlayed.m_written) {
     RaceGetEntry(m_race, m_race->m_kind3Entries[0])->m_time =
         gReplayPathPlayedTime;
   }
@@ -309,7 +302,7 @@ void CModuleMr3::RaceOver() {
 
           b->m_points += t;
         }
-        (&gGamePlaces_s)[j] = m_race->m_byPlace[j];
+        gGameState.m_places[j] = m_race->m_byPlace[j];
       }
       m_race->RankByPoints();
       SetVar(gMr3PointsRankingName, &gRaceVarPointsRanking, m_race->RankOf(0));
@@ -317,7 +310,7 @@ void CModuleMr3::RaceOver() {
     m_race->m_endStatus = ok ? 2 : 1;
     SetVar(gMr3EndOfRaceStatusName, &gRaceVarEndOfRaceStatus,
            m_race->m_endStatus);
-    if ((m_race->m_mode & 0x100) && gReplayPathRecordedSmall) {
+    if ((m_race->m_mode & 0x100) && gReplayPathRecorded.m_written) {
       int k = m_race->m_humanEntries[0];
 
       if (m_race->m_entries[k].m_flagBytes[1] == 3) {
@@ -325,7 +318,7 @@ void CModuleMr3::RaceOver() {
 
         D_800CB190 = m_race->m_entries[k].m_time;
         for (j = 0; j < 8; j++) {
-          (&D_800CB194_s)[j] = m_race->m_lapTimes[k][j];
+          gReplayPathRecorded.m_F4[j] = m_race->m_lapTimes[k][j];
         }
       }
     }
@@ -351,7 +344,7 @@ void CModuleMr3::RaceOver() {
     m_race->m_endClock = m_race->m_clock;
     if (gGameMode == 8 && gGameBonus == -1 && m_race->RankOf(0) < 3 &&
         ChampCurrentAtLastRace()) {
-      int s = ((GameState *)&gGameStateSmall)->FinalStage();
+      int s = gGameState.FinalStage();
 
       if (gGameDifficulty == 2) {
         if (gGameCurChamp == 0) {
@@ -364,7 +357,7 @@ void CModuleMr3::RaceOver() {
           s = 10;
         }
       }
-      if (s != -1 && **(int **)((s << 2) + (char *)&gGameFlagPtrs_s) == 0) {
+      if (s != -1 && *gGameState.m_flagPtrs[s] == 0) {
         SetVar(gMr3BonusName, &gRaceVarBonus, s);
         gGameFlagIndex = s;
       }

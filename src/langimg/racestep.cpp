@@ -66,8 +66,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
 
     KeepGhost();
     ShowGhost();
-    ((ReplayPath *)&gReplayPathPlayedSmall)->Rewind();
-    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
+    gReplayPathPlayed.Rewind();
+    gReplayPathRecorded.Clear();
     c = RaceGetEntry(m_race, m_race->m_kind3Entries[0]);
     b->m_toLine = 0;
     b->m_pointsRun = 0;
@@ -242,8 +242,8 @@ int CModuleMr3::RaceStart() {
   m_race->m_hudRedraw = 1;
   m_steps->m_17 = 1;
   if (m_race->m_mode & 0x102) {
-    ((ReplayPath *)&gReplayPathPlayedSmall)->Rewind();
-    ((ReplayPath *)&gReplayPathRecordedSmall)->Clear();
+    gReplayPathPlayed.Rewind();
+    gReplayPathRecorded.Clear();
   }
   return 1;
 }
@@ -420,17 +420,12 @@ void CModuleMr3::Slipstream(RaceEntry *a, RaceEntry *b, int d) {
   }
 }
 
-// The sounds by kind (the skid's, then the engine's by the bike's kind). The
-// functions read them through the small declarations below, as the original.
-int D_800C68BC_tab[8] asm("D_800C68BC") = {0, -1, -1, -1, -1, -1, -1, -1};
-int D_800C68DC_tab[8] asm("D_800C68DC") = {0, 2, 10, 10, -1, -1, -1, -1};
+// The sounds by kind: the skid's (only the first read), then the engine's by
+// the bike's kind
+int D_800C68BC[8] = {0, -1, -1, -1, -1, -1, -1, -1};
+int D_800C68DC[8] = {0, 2, 10, 10, -1, -1, -1, -1};
 
 extern "C" {
-extern int D_800C68BC; // the skid's sound
-// the engine's sound by the bike's kind, declared small: cc1 then keeps its
-// address as one la (not split), which the scheduler places after the index's
-// sll, as the original
-extern int D_800C68DC_s asm("D_800C68DC");
 // raceplaces.cpp's copy of vecmath.h's MatRotationSV, which ends the original's
 // file: this object's code is that file's too
 void MatRotationSV_37(Matrix *m, SVECTOR *a);
@@ -549,7 +544,7 @@ void CModuleMr3::BikeEffects() {
         case 7:
         case 8:
           if (dr < -0x1000 && !kind) {
-            int s = D_800C68BC;
+            int s = D_800C68BC[0];
 
             // The original's dead `andi $v0, $v0, 0x3` after the call: two
             // identical arms that jump2 cross-jumps (a workaround; the source's
@@ -646,7 +641,7 @@ void CModuleMr3::BikeEffects() {
         case 4:
         case 7:
         case 8: {
-          int id = (&D_800C68DC_s)[kind];
+          int id = D_800C68DC[kind];
 
           if (id < 0) {
             continue;

@@ -248,13 +248,15 @@ def vtables_to_data(text):
                     k -= 1
                 out.insert(k, "\t.data" if vt else "\t.rdata")
                 moved = vt
-            if vt:
-                # aligned to 4, not GCC's 8: the original's are 4 apart from 8
-                # where their file's data is (_vt.8MotoBase at 0x800C766C)
-                k = len(out)
-                while k and re.match(r"^\s*\.(align|globl)\b", out[k - 1]):
-                    k -= 1
-                    out[k] = re.sub(r"^(\s*\.align\s+)3$", r"\g<1>2", out[k])
+        if m and m.group(1).startswith("_vt.") and section in (".rdata", ".sdata"):
+            # aligned to 4, not GCC's 8: the original's are 4 apart from 8
+            # where their file's data is (_vt.8MotoBase at 0x800C766C); a
+            # file built with a larger -G for cc1 (bikesound) has GCC write
+            # them in .sdata already
+            k = len(out)
+            while k and re.match(r"^\s*\.(align|globl)\b", out[k - 1]):
+                k -= 1
+                out[k] = re.sub(r"^(\s*\.align\s+)3$", r"\g<1>2", out[k])
         out.append(line)
     return "\n".join(out)
 

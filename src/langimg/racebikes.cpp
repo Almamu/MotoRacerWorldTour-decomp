@@ -338,7 +338,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
     r = m_race;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
-      if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
+      if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames()) {
         r = m_race;
         if (r->m_mode != 2 ||
             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
@@ -2374,7 +2374,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     } while (0);
     on = 0;
     if (b == Player40(r, r->m_kind3Entries[0])) {
-      if (ReplayPathHasFrames(&gReplayPathPlayedSmall) ||
+      if (((ReplayPath *)&gReplayPathPlayedSmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & 0x100) ||

@@ -102,7 +102,7 @@ extern SfxReverb gSfxReverbs[10];
 // master's and the CD's. Declared a scalar, as the groups' names: chunk_46
 // reads them with the index's shift before the address's lui.
 extern short gSfxVolumes;
-extern int gSfxVolumeGroups; // the five groups' names
+extern char *gSfxVolumeGroups[6]; // the five groups' names
 
 // The sound engine's functions (lib/sound), as the game calls them (its own
 // header's declarations clash with vecmath.h's)

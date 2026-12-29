@@ -57,7 +57,7 @@ void ReplayPath::Free() {
 
 int ReplayPath::HasRoom() { return m_stream.Left() < 0x1C; }
 
-int ReplayPathHasFrames(int *q) { return q[1] < q[0] - 1; }
+int ReplayPath::HasFrames() { return m_read < m_written - 1; }
 
 ReplayPath *ReplayPath::Copy(ReplayPath *src) {
   int i;
@@ -75,7 +75,7 @@ ReplayPath *ReplayPath::Copy(ReplayPath *src) {
 }
 
 /* The frames written cleared. */
-void ReplayPathClearWritten(int *p) { *p = 0; }
+void ReplayPath::ClearWritten() { m_written = 0; }
 
 void ReplayPath::Reset(int a) {
   Vector3 z;

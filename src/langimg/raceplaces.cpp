@@ -308,7 +308,7 @@ void CModuleMr3::RaceReset() {
     gReplayCaptionEntry = -1;
     gMr3IntroSkipped = 0;
     if (m_race->m_mode == 2) {
-      ReplayPathClearWritten(&gReplayPathPlayedSmall);
+      ((ReplayPath *)&gReplayPathPlayedSmall)->ClearWritten();
     }
     KeepGhost();
     m_race->ResetTimes();
@@ -588,8 +588,7 @@ void CModuleMr3::RaceReset() {
         }
       }
     }
-    ((Frustum *)&gFrustumSmall)
-        ->SetView(gFrustumFarMax, gFrustumBaseHalfFov, 0x800, 0);
+    (&gFrustum)->SetView(gFrustumFarMax, gFrustumBaseHalfFov, 0x800, 0);
     for (i = 1; i >= 0; i--) {
       m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
                             0x800, 0);

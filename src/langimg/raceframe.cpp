@@ -42,8 +42,7 @@ extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
     gSlipstreamImage3; // four images
 extern int gSlipstreamFrame[2];
 extern short gSlipstreamStep[2];
-extern int D_800C677C[1][2]; // where the images go (declared small: its address
-                             // built in one register)
+extern int D_800C677C[4][2]; // where the images go
 /* The start of this chunk's .data (0x800C6770), after chunk_32's word: the two
  * flashes' timers and steps, where the images go, the four images and a table
  * nothing reads by name */
@@ -51,7 +50,7 @@ extern int D_800C677C[1][2]; // where the images go (declared small: its address
 // strength
 int gSlipstreamFrame[2] = {0, 0};
 short gSlipstreamStep[2] = {0, 0};
-int D_800C677C_def[8] asm("D_800C677C") = {15, 0, 11, 6, 6, 9, 0, 13};
+int D_800C677C[4][2] = {{15, 0}, {11, 6}, {6, 9}, {0, 13}};
 int gSlipstreamImage0 = 0;
 int gSlipstreamImage1 = 0;
 int gSlipstreamImage2 = 0;
@@ -263,9 +262,8 @@ void CModuleMr3::MarkObjects() {
       if (x) {
         ModelMesh *y = x->m_mesh;
         v = e->m_pos;
-        if (((Frustum *)&gFrustumSmall)
-                ->Frustum::Contains(&v, y->m_radius, m_world->m_viewDistance,
-                                    d)) {
+        if ((&gFrustum)->Frustum::Contains(&v, y->m_radius,
+                                           m_world->m_viewDistance, d)) {
           e->m_flags |= 0x10;
         }
       }
@@ -277,10 +275,9 @@ void CModuleMr3::ScanGround() {
   int k;
   WorldCell **p;
 
-  ((Frustum *)&gFrustumSmall)
-      ->ScanGround((int)m_world->m_visA, (int)m_world->m_visB,
-                   (int)m_world->m_visC, &m_world->m_countA, &m_world->m_countB,
-                   &m_world->m_countC);
+  (&gFrustum)->ScanGround((int)m_world->m_visA, (int)m_world->m_visB,
+                          (int)m_world->m_visC, &m_world->m_countA,
+                          &m_world->m_countB, &m_world->m_countC);
   k = m_world->m_countA;
   p = m_world->m_visA;
   while (k--) {
@@ -824,7 +821,7 @@ int CModuleMr3::FrameBegin() {
     gGameStateBits &= ~0x10;
   }
   if (m_00b >> 7) { // m_f.m_b7, read unsigned
-    ((Frustum *)&gFrustumSmall)->ClearCells();
+    (&gFrustum)->ClearCells();
     NextIntroSeq();
   }
   CountEntries();
