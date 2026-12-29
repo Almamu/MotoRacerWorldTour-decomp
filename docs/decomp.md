@@ -1201,7 +1201,7 @@ the same code (exception-region notes would be barriers too, but a local
 with a destructor and no call in its scope gets no region: the frame only
 grows).
 
-#### render.cpp, frustum.cpp (#1561)
+#### render.cpp, render_world.cpp, frustum.cpp (#1561)
 
 Gone (no byte changed): CollEdgeDistances' two, CollFace::Height's,
 Frustum::ScanSpan's, BackdropDrawFace's.
@@ -1231,18 +1231,30 @@ delay slots and these prologue/epilogue orders. The checks:
   switch's `slti` tree and `j` to `.text`, the `s8`'s `sll`/`sra` pair,
   and FaceOnScreen's three `jr ra` return insns with filled slots. They
   stay C.
-- MidVertex and ProjectVertex differ from GCC's leaf functions in the same
-  file. Without the trailing barrier, GCC turns MidVertex's jump to the
-  end into a `jr ra` and fills the slot with the last store (6 lines off);
-  it fills ProjectVertex's with its `sb` (3 lines off). The original keeps
-  the `j` and a `jr ra; nop`, as from a text epilogue. GCC prints one only
-  when the function can't use the return insn: with a clobber of `$31`, ra
-  gets saved and the function gets a frame, which the original lacks.
-  Their GTE scheduling (the `0xFEFEFE` mask set up during RTPS) could be a
-  person's. Yet the copy of m into `$t3` and the mixed `sra`/`srl` read
-  like a compiler's. Nothing settles it. A `.s` in their place would need
-  render.cpp split around them (a new top-level `.include` is new asm), so
-  they stay C.
+- ProjectVertex is C in a file of its own, render_vertex.cpp, built with
+  `-fno-delayed-branch` (#1617): it ends `sb; jr ra; nop` in straight-line
+  code, a slot GCC fills with the `sb` whenever delayed branches are on
+  (2.91.66 with every other flag tried, 2.8.1, 2.95.2, PsyQ's 2.7.2), and it
+  has no other delay slot to tell. render.cpp was split around it:
+  render.cpp to MidVertex, render_vertex.cpp, then render_world.cpp (the
+  two C objects' data, in link order, is the one file's). Its barrier went.
+  A byte scan of both executables finds no other GCC function of the game
+  that leaves a plain store out of a straight-line return's slot
+  (CdDaSetEnded's is a `%lo` store, CrashBody::GetMatrix's the end of a
+  block copy).
+- MidVertex's second flag jumps to a `jr ra; nop` at its end; no other GCC
+  function of the game has a `j` to its own `jr ra; nop` (by the bytes).
+  GCC 2.91.66 makes a jump to the return a return (jump2's `return` insns,
+  `mips_can_use_return_insn`) unless `$31` is live, which costs a frame. No
+  flag changes that (`-fno-thread-jumps`, `-fno-cse-follow-jumps`,
+  `-fno-cse-skip-blocks`, `-fno-rerun-cse-after-loop`, `-fno-peephole`,
+  `-g`, `-fpic`: the same 5 off; `-fno-expensive-optimizations`, `-O1`,
+  `-fno-schedule-insns`/`2`, `-p`: 23-38), nor does a `return` anywhere,
+  an early return, `s8` stores or `?:`. `-fno-delayed-branch` can't: its
+  second `blez $v0` has `addiu $v0, $zero, 2` in the slot, which only
+  reorg's fill from the fall-through writes. 2.8.1 and 2.95.2 return too;
+  PsyQ's 2.7.2 (C) keeps the `j`, with other registers. It stays C here,
+  with its barriers, while the 2.7.2 build is tried.
 - The `$t9` state as a file-scope global register variable
   (`register RenderState *rs asm("$25")`): g++ 2.91.66 refuses one in any
   C++ file ("global register variable follows a function definition", even
@@ -1255,7 +1267,7 @@ delay slots and these prologue/epilogue orders. The checks:
 Every DELAY_SLOT_BARRIER() left in the game, removed alone (lines of the
 object's disassembly that differ, against main at #1615): render.cpp
 SubdivTri 4, SubdivQuad 6, FaceOnScreen 6, SplitEdge 26, MidVertex 36
-(top) / 6 (end), ProjectVertex 3, DrawQuad 84 / 6; frustum.cpp
+(top) / 6 (end), DrawQuad 84 / 6 (ProjectVertex's went, #1617); frustum.cpp
 CobjetScreenPosition 4, the other two 54 / 14; font.cpp 14; anim.cpp 46 /
 76; dashboard.cpp 2; racepanel.cpp 2; cardpages.cpp 8; particle.cpp 36.
 Each sits in a cluster of pins, OPAQUEs and KEEP_LIVEs tuned together

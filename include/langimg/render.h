@@ -43,7 +43,7 @@ struct RenderVertex {
   void DrawEdge(RenderVertex *b);
   void DrawEdges(int n);
   // v projected from its own position; p, the next point, kept as v[1]'s
-  // position
+  // position (render_vertex.cpp)
   void ProjectVertex(SVECTOR *p);
 };
 
