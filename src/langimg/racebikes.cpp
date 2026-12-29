@@ -118,8 +118,9 @@ int CModuleMr3::PlaceBike(int k) {
 
 /* A bike's controls for the frame: the pressed and held buttons merged, the
  * steering ones (4, 8) dropped when the stick already points that way, and the
- * bike's mode applied. The original reads the run's word at 0x1E08 after the
- * first call and drops it (a volatile read, in a do-while(0) for its place);
+ * bike's mode applied. The frame time is set in two arms by the race's kind
+ * (m_kind, at 0x1E08) that compile alike: cross-jumping merges them after
+ * flow, so the kind's load stays, unused, as in the original;
  * the flags are written through the parameter itself but for the 2 of modes 3
  * and 4, and the parameters are copied into locals in the order b, o, f (all
  * the permuter's). */
@@ -155,10 +156,11 @@ void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
     break;
   }
   o->RecordControls(*f_p, c);
-  do {
-    *(volatile int *)&o->m_race->m_kind;
-  } while (0);
-  (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  if (o->m_race->m_kind) {
+    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  } else {
+    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+  }
 }
 
 int CModuleMr3::RecordControls(int f, BikeControls *c) {
