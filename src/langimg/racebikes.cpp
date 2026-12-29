@@ -307,10 +307,10 @@ void CModuleMr3::ReplayCheck() {
   }
 }
 
-extern "C" {
-// Codegen: declared void (vecmath.h's returns d), as its caller matches
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-}
+// Codegen: called as returning void (vecmath.h's returns d), as its callers
+// match: the real function through a cast to the void type
+#define VecSubToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecSubTo)(d, a, b)
 
 // The bump under a point, from the surface's map
 static inline int Bump38At(CModuleMr3 *o, CollPos *c, Vector3 *p) {
@@ -2077,73 +2077,66 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
  * gMr3PadHandlers, the picks' second tables (chunk_38's functions read them),
  * the tricks' table (from D_800C72C0) and the tricks' names and scores
  * (chunk_57's TrickMsg::Show reads them). */
-void *gMr3PadHandlers_def[2] __asm__("gMr3PadHandlers") = {
-    (void *)gPadPort0, (void *)PadConnection};
-void *gP1DigitalHandlers_def[15] __asm__("gP1DigitalHandlers") = {
-    (void *)PadUp,        (void *)PadDown,
-    (void *)PadSteerLeft, (void *)PadSteerRight,
-    (void *)PadView,      (void *)PadThrottle,
-    (void *)PadBrake,     (void *)PadRearView,
-    (void *)PadGearDown,  (void *)PadHorn,
-    (void *)PadGearUp,    (void *)PadBoost,
-    (void *)PadStart,     0,
-    (void *)PadFrame};
-void *gP1AnalogHandlers_def[23] __asm__("gP1AnalogHandlers") = {
-    0,
-    0,
-    0,
-    0,
-    0,
-    (void *)PadThrottle,
-    (void *)PadBrake,
-    0,
-    (void *)PadGearDown,
-    (void *)PadHorn,
-    (void *)PadGearUp,
-    (void *)PadBoost,
-    (void *)PadStart,
-    0,
-    0,
-    0,
-    (void *)PadSteerAxis,
-    (void *)PadPitchAxis,
-    0,
-    (void *)PadThrottleAxis,
-    (void *)PadFrame,
-    (void *)gPadPort1,
-    (void *)PadConnection};
-void *gP2DigitalHandlers_def[15] __asm__("gP2DigitalHandlers") = {
-    (void *)PadUp,        (void *)PadDown,
-    (void *)PadSteerLeft, (void *)PadSteerRight,
-    (void *)PadView,      (void *)PadThrottle,
-    (void *)PadBrake,     (void *)PadRearView,
-    (void *)PadGearDown,  (void *)PadHorn,
-    (void *)PadGearUp,    (void *)PadBoost,
-    (void *)PadStart,     0,
-    (void *)PadFrame};
-void *gP2AnalogHandlers_def[10] __asm__("gP2AnalogHandlers") = {
-    0,
-    0,
-    0,
-    0,
-    0,
-    (void *)PadThrottle,
-    (void *)PadBrake,
-    0,
-    (void *)PadNone0,
-    (void *)PadHorn};
-void *D_800C72C0_def[12] __asm__("D_800C72C0") = {(void *)PadNone1,
-                                                  (void *)PadBoost,
-                                                  (void *)PadStart,
-                                                  0,
-                                                  0,
-                                                  0,
-                                                  (void *)PadSteerAxis,
-                                                  (void *)PadPitchAxis,
-                                                  0,
-                                                  (void *)PadThrottleAxis,
-                                                  (void *)PadFrame,
-                                                  (void *)2};
+void *gMr3PadHandlers[2] = {(void *)gPadPort0, (void *)PadConnection};
+PadDigitalHandlers gP1DigitalHandlers = {
+    {(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
+     (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
+     (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
+     (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart, 0,
+     (void *)PadFrame}};
+PadAnalogHandlers gP1AnalogHandlers = {{0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        (void *)PadThrottle,
+                                        (void *)PadBrake,
+                                        0,
+                                        (void *)PadGearDown,
+                                        (void *)PadHorn,
+                                        (void *)PadGearUp,
+                                        (void *)PadBoost,
+                                        (void *)PadStart,
+                                        0,
+                                        0,
+                                        0,
+                                        (void *)PadSteerAxis,
+                                        (void *)PadPitchAxis,
+                                        0,
+                                        (void *)PadThrottleAxis,
+                                        (void *)PadFrame}};
+// The second player's table (controls.h): its id and its handler for the
+// pad's type, then its halves
+void *D_800C7254[2] = {(void *)gPadPort1, (void *)PadConnection};
+PadDigitalHandlers gP2DigitalHandlers = {
+    {(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
+     (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
+     (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
+     (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart, 0,
+     (void *)PadFrame}};
+PadAnalogHandlers gP2AnalogHandlers = {{0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        (void *)PadThrottle,
+                                        (void *)PadBrake,
+                                        0,
+                                        (void *)PadNone0,
+                                        (void *)PadHorn,
+                                        (void *)PadNone1,
+                                        (void *)PadBoost,
+                                        (void *)PadStart,
+                                        0,
+                                        0,
+                                        0,
+                                        (void *)PadSteerAxis,
+                                        (void *)PadPitchAxis,
+                                        0,
+                                        (void *)PadThrottleAxis,
+                                        (void *)PadFrame}};
+// The word after the second table (nothing here reads it)
+void *D_800C72EC[1] = {(void *)2};
 char gTrickSplitName[] = "SPLIT";
 char gTrickSplitXName[] = "SPLIT X";
 char gTrickTailstandName[] = "TAILSTAND";
@@ -2167,7 +2160,7 @@ char gTrickStayingAliveName[] = "STAYING ALIVE";
 char gTrickHartAttackName[] = "HART ATTACK";
 char gTrickSupermanSeatGrabName[] = "SUPERMAN SEAT GRAB";
 // clang-format off
-TrickName D_800C73F8_def[24] __asm__("gTrickMessages") = {
+TrickName gTrickMessages[24] = {
     {gTrickSplitName, 100, -1, 0x100},
     {gTrickSplitXName, 150, -1, 0x100},
     {gTrickTailstandName, 100, -1, 0x100},
@@ -2200,7 +2193,8 @@ int D_800C7518 = 24; // the count
 
 // Codegen: these match only declared void (their results unused;
 // vecmath.h returns the vector)
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
+#define VecDivToV(d, s, k)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, int))VecDivTo)(d, s, k)
 
 // The lists to sort: their words and how many, in pairs
 extern int *gAnimSortLists;
@@ -2215,8 +2209,7 @@ void AnimListsStaticInit(void);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 // VecSubTo returns its destination; RaceEntry::CrashEnd was built against a
-// void declaration
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
+// void declaration (VecSubToV, above)
 extern int gRiderPartIds;
 }
 
@@ -2738,11 +2731,11 @@ int RaceEntry::TakeHit() {
 }
 
 extern "C" {
-void VecAddToV(
-    Vector3 *d, Vector3 *a,
-    Vector3 *b) __asm__("VecAddTo"); // void, as the original was built
-// Codegen: bike.h's VecPerpY declared void, as the original was built
-void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
+// void, as the original was built
+#define VecAddToV(d, a, b)                                                     \
+  ((void (*)(Vector3 *, Vector3 *, Vector3 *))VecAddTo)(d, a, b)
+// Codegen: bike.h's VecPerpY called as void, as the original was built
+#define VecPerpYV(o, i) ((void (*)(Vector3 *, Vector3 *))VecPerpY)(o, i)
 }
 
 /* Two bikes' models hitting: their speeds along the line between them traded
