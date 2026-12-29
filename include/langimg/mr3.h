@@ -615,11 +615,9 @@ extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
 // The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by
-// number, in gTextBuf
-char *Mr3VrmFileName(int i);
-// The same declared with the two more arguments chunk_29's call passes it
-// (unread)
-char *Mr3VrmFileName3(int i, int x, int f) asm("Mr3VrmFileName");
+// number, in gTextBuf. It takes Mr3LevelFileName's arguments (the mode and the
+// two players' flag) but reads only the number
+char *Mr3VrmFileName(int i, int mode, int twoPlayers);
 void CModuleMr3StaticFini(void);
 void CModuleMr3StaticInit(void);
 void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
