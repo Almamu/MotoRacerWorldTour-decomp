@@ -292,7 +292,9 @@ $(PSYQ_NO_RETURN): MODULE_CFLAGS += -Wno-return-type
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
+# (draw_env with -fconserve-space too: gEnvMap a common symbol built by GCC's
+# static initializer under its sentry, __sngEnvMap)
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024 -fconserve-space
 # - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
 #   built by the file's static initializer under GCC's sentry (`if
 #   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
@@ -334,7 +336,9 @@ langimg.frustum_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.racedraw_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceclock_CFLAGS := $(langimg_CFLAGS) -G5956
-langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956
+# (racecamera with -fconserve-space too: its .sbss words commons, their order
+# its _COMMS)
+langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 langimg.racestep_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -402,6 +406,8 @@ langimg.gamestate_COMMS := gArchive,D_800D478C,__sngGameState,gTextBuf,gGameStat
 langimg.racebikes_COMMS := gMr3IntroSkipped,D_800CB414,__sngAnimListsSorted,gAnimListsSorted,D_800CB420,D_800CB424
 langimg.raceslots_COMMS := gLevelFileName,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots
 langimg.modulemr3_COMMS := gReplayPathPlayed,__sngWorldViews,__sngReplayPathRecorded,D_800CAFB0,gWorldViews,gReplayPathRecorded,D_800CB1B8,__sngReplayPathPlayed
+langimg.raceplaces_COMMS := gRaceMusic,D_800CB3A4,D_800CB3A8,gMr3IntroDone,__sngParticles,gReplayCaptionEntry,gParticles
+langimg.racecamera_COMMS := D_800CB2F0,gCamViewHeights,gCamViewDistances,D_800CB2FC,D_800CB300
 langimg.racesetup_COMMS := __sngMr3Static,gMr3Static,gPicAspects,D_800CB408
 
 # The externs each file of the game reaches through $gp (maspsx's --small-externs:
@@ -419,14 +425,18 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,D_800CAE84,__sngModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed
-langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
+langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecorded,__sngReplayPathPlayed,gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances,D_800CB300
 langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,__sngRaceSlots,gRaceSlots,gCamViewHeights,gCamViewDistances
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
 langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
 langimg.racing_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceend_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry
-langimg.raceplaces_SMALL := gRaceMusic,gMr3IntroDone,gReplayCaptionEntry,gMr3StaticUsers
+langimg.raceplaces_SMALL := gRaceMusic,D_800CB3A8,gMr3IntroDone,gReplayCaptionEntry,__sngParticles
+# The race places' file with -fconserve-space: gParticles a common symbol, built
+# by GCC's static initializer under its sentry (__sngParticles; its elements'
+# constructor is empty, two loops of 100)
+langimg.raceplaces_CFLAGS := $(langimg_CFLAGS) -fconserve-space
 langimg.racesetup_SMALL := __sngMr3Static
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroSkipped,__sngAnimListsSorted,D_800CB420
 # The bikes' file with -fconserve-space: the sorted lists' object (empty) a
@@ -443,7 +453,7 @@ langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
-langimg.draw_env_SMALL := gModelPalette,gEnvMapTexture,gDrawRefs
+langimg.draw_env_SMALL := gModelPalette,gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps

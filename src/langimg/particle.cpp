@@ -1752,10 +1752,10 @@ extern "C" {}
  * Particles::Reset), its uninitialized globals (docs/data_map.md, ".bss"). The
  * file is built with -fconserve-space (the Makefile), so each is a common
  * symbol, the random table built by GCC's static initializer under its sentry
- * (__sngRandomFractions): in .sbss the sentry and the table (on 8), gParticles,
- * over SBSS_MAX bytes, in .bss. */
+ * (__sngRandomFractions): in .sbss the sentry and the table (on 8). gParticles
+ * is the race places' (raceplaces.cpp): this file's static initializer builds
+ * no particles. */
 RandomFractions gRandomFractions;
-Particles gParticles;
 
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

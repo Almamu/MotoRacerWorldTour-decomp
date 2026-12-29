@@ -2113,11 +2113,11 @@ void Scene::Frame() {
     {
       int i = m_light;
 
-      gEnvMapIndex = i;
-      gEnvMapTexture = (VrmTexture *)gVrmTable[i];
+      gEnvMap.m_index = i;
+      gEnvMap.m_texture = (VrmTexture *)gVrmTable[i];
     }
     p = e->m_pos;
-    gEnvMapLight.Set(p);
+    gEnvMap.m_light.Set(p);
   }
   cur = m_page;
   if (cur != m_prev || (m_flags & 0xC)) {

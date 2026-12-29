@@ -2877,13 +2877,12 @@ SECOND_NAME("D_800C75D8", "gAnimSortLists + 4");
  * the second halves, a second name) and a format. The file ends with
  * its static initializer (gAnimListsSorted's): the three tables of speeds and
  * the vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
-s8 gCrashFallTrack_def[8] __asm__("gCrashFallTrack") = {0x00, 0x06, 0x0C, 0x11,
-                                                        0x0C, 0x06, 0x00, 0x00};
+s8 gCrashFallTrack[8] = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
 __asm__(".globl D_800C75F6\n.globl D_800C75F7");
 SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
 SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
-s8 gFallRows_def[60] __asm__("gFallRows") = {
+s8 gFallRows[60] = {
     0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,
     0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0x0B, 0xFF, 0x00,
     0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0x10, 0xFF, 0x00, 0x00,

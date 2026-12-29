@@ -1,3 +1,4 @@
+#pragma implementation "race_rotation.h"
 #include "common.h"
 #include "langimg/bike.h"
 #include "langimg/bikesound.h"
@@ -12,6 +13,7 @@
 #include "langimg/particle.h"
 #include "langimg/picture.h"
 #include "langimg/race.h"
+#include "langimg/race_rotation.h"
 #include "langimg/racehud.h"
 #include "langimg/racepanel.h"
 #include "langimg/replay.h"
@@ -710,7 +712,6 @@ struct ItemNameCopy {
 // small to cc1 (-G8), and its address is then one la, not the original's split
 // %hi/%lo
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem");
-extern int gMr3StaticUsers;
 }
 
 static inline int Mr3CountKind(Race *r, int kind) {
@@ -1087,36 +1088,20 @@ char *CModuleMr3::TrackName(int i) {
   return r;
 }
 
-void Mr3StaticInit(void) {
-  int i;
-
-  if (++gMr3StaticUsers == 1) {
-    i = 100;
-    while (i--) {
-    }
-    i = 100;
-    while (i--) {
-    }
-  }
-}
-
-/* vecmath.h's MatRotationSV, the copy that ends the original's file, written
- * out: its one caller is racestep.cpp's (its own object here, the original's
- * file from there to this one being several), so no call in this object makes
- * GCC write it (vecmath_late.h). */
-extern "C" void MatRotationSVCopy(Matrix *m, SVECTOR *r) {
-  m->RotationXYZ(r->vx, r->vy, r->vz);
-}
-
-/* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under
- * names of their own so the order is theirs: the music picked (an int; the 0x18
- * bytes after it nothing reads), gMr3IntroDone (chunk_30 and chunk_32 read it
- * too), Mr3StaticInit's users count, gReplayCaptionEntry (and chunk_35).
- * chunk_36 and chunk_36b, the same file's, are objects of their own (their
- * flags). */
-extern "C" {
-int gRaceMusic_def[7] asm("gRaceMusic");
-int gMr3IntroDone_def asm("gMr3IntroDone");
-int gMr3StaticUsers_def asm("gMr3StaticUsers");
-int gReplayCaptionEntry_def asm("gReplayCaptionEntry");
-}
+/* The file's uninitialized globals (docs/data_map.md, ".bss"). The file is
+ * built with -fconserve-space (the Makefile), so each is a common symbol (their
+ * order in .sbss the Makefile's _COMMS) and gParticles, whose elements have a
+ * constructor (empty), is built by GCC's static initializer under its sentry
+ * (__sngParticles): its two arrays' loops of 100, with nothing in them. In
+ * .sbss (0x800CB3A0-0x800CB3C8) the music picked, 0x18 bytes nothing reads (a
+ * word, then 0x14 bytes on 8: something of 8 bytes or more, which ASPSX put on
+ * 8, as the file's .sbss starts on 8), gMr3IntroDone (chunk_30 and chunk_32
+ * read it too), the sentry, gReplayCaptionEntry (and chunk_35); gParticles,
+ * over SBSS_MAX bytes, in .bss. chunk_36 and chunk_36b, the same file's, are
+ * objects of their own (their flags). */
+int gRaceMusic;
+int D_800CB3A4;
+int D_800CB3A8[5];
+int gMr3IntroDone;
+int gReplayCaptionEntry;
+Particles gParticles;

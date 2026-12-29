@@ -10,9 +10,10 @@
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the
  * double-drawn loops (the old chunk_54c), the lit sprites (the old chunk_54b)
- * and DrawStaticInit, the file's static initializer (was chunk_55's first
+ * and GCC's static initializer, gEnvMap's (was chunk_55's first
  * function). Built with the game's flags and -fno-gcse, which the old chunk_54c
- * needs (chunk_52a changes with it). Its .sbss is the initializer's count.
+ * needs (chunk_52a changes with it), and -fconserve-space: its .sbss is the
+ * environment map and its sentry.
  * (docs/matching/issue-55-langimg-chunk54.md) */
 
 extern "C" {
@@ -38,7 +39,7 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
     int mask = 0x7FC7E000;
     FaceTri *g = f;
     u32 i;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -145,7 +146,7 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
     FaceQuad *g = f;
     u32 i;
     u32 j;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -276,7 +277,7 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
     int mask = 0x7FC7E000;
     FaceTriG *g = f;
     u32 i;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -389,7 +390,7 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
     FaceQuadG *g = f;
     u32 i;
     u32 j;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -515,8 +516,8 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
 
 /* A model's flat textured triangles (POLY_FT3), each drawn twice: the face's
  * own packet (culled when it faces away, unless two-sided) and under it a
- * semi-transparent POLY_FT3 with gEnvMapTexture's CLUT and page, its UVs from
- * the vertices' pad words, both at the same clamped depth. */
+ * semi-transparent POLY_FT3 with gEnvMap.m_texture's CLUT and page, its UVs
+ * from the vertices' pad words, both at the same clamped depth. */
 void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
   u32 *p0 = (u32 *)gPacketNext;
   int used = (u8 *)p0 - gPacketStart + 15;
@@ -526,7 +527,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
     int mask = 0x7FC7E000;
     FaceTri *g = f;
     u32 i;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -634,7 +635,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
     FaceQuad *g = f;
     u32 i;
     u32 j;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -766,7 +767,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
     int mask = 0x7FC7E000;
     FaceTriG *g = f;
     u32 i;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -883,7 +884,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
     FaceQuadG *g = f;
     u32 i;
     u32 j;
-    VrmTexture *t = gEnvMapTexture;
+    VrmTexture *t = gEnvMap.m_texture;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (g->m_p01 & 0xFFFF);
@@ -1023,7 +1024,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
  * (the overlay's texture corners) as the light colour matrix, each vertex's
  * packed normal (three signed bytes) through cc, the colour in its pad. */
 void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
-  VrmTexture *t = gEnvMapTexture;
+  VrmTexture *t = gEnvMap.m_texture;
   Matrix r;
   Matrix m;
   Vector3 d, f, c;
@@ -1031,7 +1032,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
   Vector3 *tp;
   Matrix *rp;
 
-  Vector3 w = *v - gEnvMapLight;
+  Vector3 w = *v - gEnvMap.m_light;
   c.Set(w);
   c.SetExactLength(12);
   w.Set(0, -0x1000, 0);
@@ -1110,7 +1111,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
 }
 
 void EnvMapSetMatrix(EnvMap *o) {
-  VrmTexture *t = gEnvMapTexture;
+  VrmTexture *t = gEnvMap.m_texture;
 
   if (t) {
     Matrix m;
@@ -1129,7 +1130,7 @@ void EnvMapSetMatrix(EnvMap *o) {
       a.vy = y;
       a.vz = z;
     }
-    Vector3 b = a - gEnvMapLight;
+    Vector3 b = a - gEnvMap.m_light;
     c.Set(b);
     c.SetExactLength(12);
     b.Set(0, -0x1000, 0);
@@ -1213,32 +1214,21 @@ void ModelApplyColour(u8 *prim, u32 c) {
   }
 }
 
-/* The drawing code's static initializer, its last function: a sentry's count
- * kept, with nothing to construct (was chunk_55's first function) */
-extern "C" {
-void DrawStaticInit(void);
-extern int gDrawRefs;
-}
-
-void DrawStaticInit(void) { gDrawRefs++; } // the file's users' count
-
-/* The file's .sbss (0x800CBC98-0x800CBCD8; docs/data_map.md, ".bss"): the
- * count, then on 8 the environment map (envmap.h's EnvMap, 0x38 bytes: its
- * texture gEnvMapTexture, its light gEnvMapLight and its model's matrix
- * gEnvMapModel are read by names of their own, and its m_uv by the words the
- * lit drawing reads, chunk_62's Anim::DrawKind1Lit: gEnvMapUV00 to
- * gEnvMapUVTy). Read by this file's code and by others', not the fonts' after
- * it. */
-int gDrawRefs;
-extern "C" {
-int D_800CBCA0_def[6] asm("gEnvMapIndex");
-int D_800CBCB8_def asm("gEnvMapUV00");
-int D_800CBCBC_def asm("gEnvMapUV02");
-int D_800CBCC0_def[3] asm("gEnvMapUV11");
-u16 D_800CBCCC_def asm("gEnvMapUVTx");
-u16 D_800CBCD0_def[4] asm("gEnvMapUVTy");
-}
-__asm__(".globl gEnvMapTexture, gEnvMapLight, gEnvMapModel");
-SECOND_NAME("gEnvMapTexture", "gEnvMapIndex + 4");
-SECOND_NAME("gEnvMapLight", "gEnvMapIndex + 8");
-SECOND_NAME("gEnvMapModel", "gEnvMapIndex + 0x14");
+/* The file's uninitialized global (docs/data_map.md, ".bss"): the environment
+ * map. The file is built with -fconserve-space (the Makefile), so it is a
+ * common symbol built by GCC's static initializer under its sentry
+ * (__sngEnvMap, in .sbss 0x800CBC98, then the map on 8): EnvMap's constructor
+ * is empty, so the initializer is the sentry's count alone (was chunk_55's
+ * first function). */
+EnvMap gEnvMap;
+// The map's fields other files read by names of their own (envmap.h)
+__asm__(".globl gEnvMapIndex, gEnvMapTexture, gEnvMapModel, gEnvMapUV00, "
+        "gEnvMapUV02, gEnvMapUV11, gEnvMapUVTx, gEnvMapUVTy");
+SECOND_NAME("gEnvMapIndex", "gEnvMap");
+SECOND_NAME("gEnvMapTexture", "gEnvMap + 4");
+SECOND_NAME("gEnvMapModel", "gEnvMap + 0x14");
+SECOND_NAME("gEnvMapUV00", "gEnvMap + 0x18");
+SECOND_NAME("gEnvMapUV02", "gEnvMap + 0x1C");
+SECOND_NAME("gEnvMapUV11", "gEnvMap + 0x20");
+SECOND_NAME("gEnvMapUVTx", "gEnvMap + 0x2C");
+SECOND_NAME("gEnvMapUVTy", "gEnvMap + 0x30");

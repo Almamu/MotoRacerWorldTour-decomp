@@ -302,13 +302,13 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     // The animation again, not a: the copy the original makes in $s0
     Anim *an = &m_model;
     m_model.m_draw = gAnimDrawByKind[an->m_model->m_kind];
-    EnvMap *sp = (EnvMap *)&gEnvMapIndex;
+    EnvMap *sp = &gEnvMap;
     // Through the plain symbol, as a struct's field: a field (not a scalar)
     // can't be moved above the pointer to member's stores, and a symbol other
     // than the sprite's alias keeps its own lui $at (through the alias it is a
     // %lo off the sprite's address)
-    ((EnvMap *)&gEnvMapIndex)->m_index = 0x9E;
-    gEnvMapTexture = (VrmTexture *)gVrmTable[158];
+    gEnvMap.m_index = 0x9E;
+    gEnvMap.m_texture = (VrmTexture *)gVrmTable[158];
     sp->m_model = &r1;
     EnvMapSetMatrix(sp);
     m_model.m_model->m_viewScale >>= 2;

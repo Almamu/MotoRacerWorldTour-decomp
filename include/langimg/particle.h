@@ -54,6 +54,10 @@ struct Particle {
   u8 m_54[4];
   short m_scale; // 0x58: from its def's range
   int m_colour;  // 0x5C: its def's
+
+  // Empty: gParticles' static initializer (raceplaces.cpp) loops over its two
+  // arrays with nothing in the loops
+  Particle() {}
 };
 struct Particles {
   Particle m_lines[100]; // lines queued for the frame (their two positions)

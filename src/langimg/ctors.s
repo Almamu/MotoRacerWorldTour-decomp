@@ -20,13 +20,13 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__12ModuleRunner
     .word _GLOBAL_.I.__10CModuleMr3
     .word _GLOBAL_.I.Mr3LevelFileName__Fiii
-    .word Mr3StaticInit
+    .word _GLOBAL_.I.StartIdle__10CModuleMr3
     .word _GLOBAL_.I.RaceLoadSounds
     .word _GLOBAL_.I.ResetBike__10CModuleMr3i
     .word _GLOBAL_.I.__7HudItem
     .word SfxStaticInit
     .word _GLOBAL_.I.Draw__10VrmTextureiii
-    .word DrawStaticInit
+    .word _GLOBAL_.I.ModelDrawF3Env
     .word DashboardStaticInit
     .word WorldViewStaticInit
     .word PoseInitDefaults
