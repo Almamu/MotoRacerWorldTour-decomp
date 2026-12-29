@@ -67,9 +67,9 @@ void ModuleRunnerTick(ModuleRunner *o, int a) {
   int t;
 
   if (a) {
-    TimerStart((Timer *)&gTimerSmall);
+    ((Timer *)&gTimerSmall)->Start();
   } else {
-    TimerUpdate((Timer *)&gTimerSmall);
+    ((Timer *)&gTimerSmall)->Update();
   }
   t = o->m_time;
   o->m_lastTime = t;

@@ -532,7 +532,7 @@ void CModuleMr3::BikeEffects() {
         // m_58 tested twice: the original's second test (bnez) after the 5
         id = m->m_motorKind ? 5 : 6;
         if (m->m_motorKind || kind == 1) {
-          ParticlesEmit(&gParticles, id, &m->m_pos, &m->m_pos, &a, 0x1000);
+          gParticles.Emit(id, &m->m_pos, &m->m_pos, &a, 0x1000);
         }
       }
       if (b->m_crashing) {
@@ -575,7 +575,7 @@ void CModuleMr3::BikeEffects() {
           // off).
           do {
             if (dr < -0x800) {
-              ParticlesEmit(&gParticles, 4, pos, vel, &c, rev + 0x333);
+              gParticles.Emit(4, pos, vel, &c, rev + 0x333);
             }
           } while (0);
           break;
@@ -590,9 +590,9 @@ void CModuleMr3::BikeEffects() {
             // identical arms that jump2 cross-jumps (a workaround; the source's
             // arms presumably differed).
             if (rand() & 3) {
-              ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
+              gParticles.Emit(s, pos, vel, &c, rev);
             } else {
-              ParticlesEmit(&gParticles, s, pos, vel, &c, rev);
+              gParticles.Emit(s, pos, vel, &c, rev);
             }
           }
           break;
@@ -673,9 +673,9 @@ void CModuleMr3::BikeEffects() {
           VecNegToV(&k, ang);
           VecCopyL35(&h, &k);
           if (g > 0x2000) {
-            ParticlesEmit(&gParticles, 4, pos, vel, &h, s);
+            gParticles.Emit(4, pos, vel, &h, s);
           }
-          ParticlesEmit(&gParticles, 9, pos, vel, &h, s);
+          gParticles.Emit(9, pos, vel, &h, s);
           break;
         case 3:
         case 4:
@@ -687,7 +687,7 @@ void CModuleMr3::BikeEffects() {
             continue;
           }
           s = (rand() & 0xFFF) + 0x800;
-          ParticlesEmit(&gParticles, id, pos, vel, &h, s);
+          gParticles.Emit(id, pos, vel, &h, s);
           break;
         }
         }
@@ -879,7 +879,7 @@ int CModuleMr3::BikesFrame() {
 
       for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
         if ((b->m_flags & 0x7E) == 0x42) {
-          RumbleUpdate(&m_rumble, n, b);
+          m_rumble.Update(n, b);
           n++;
         }
       }

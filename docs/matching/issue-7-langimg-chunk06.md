@@ -4,7 +4,7 @@ The racer's arrays and planes, a visibility test through the GTE, the
 static racer's reference count, and a pool of 100 particles. One file,
 `src/langimg/chunk_06.cpp`, 0x8001D760-0x8001F7E4.
 
-17 functions: all 17 match (the last, `ParticlesEmit`, in group D102).
+17 functions: all 17 match (the last, `Particles::Emit`, in group D102).
 
 ## The settings
 
@@ -30,7 +30,7 @@ table). Each particle gets its two ramps' steps, 16.16 over each part of
 its life; each step is stored twice (first the difference, then the step),
 as the original does.
 
-`ParticlesEmit` matches (group D102), after a long run of groups below;
+`Particles::Emit` matches (group D102), after a long run of groups below;
 the absolute strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 ## The functions
@@ -47,9 +47,9 @@ the absolute strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 | `FrustumScanTriangles` | matches | the racer's ground triangles walked, each half handed to `FrustumScanSpan`: with an empty `asm` using `z2` (group 1n) |
 | `FrustumScanSpan` | matches (group D24c) | a triangle half's rows walked through a run-length table |
 | `FrustumStaticFini`, `FrustumStaticInit` | match | the static racer's last and first user |
-| `ParticlesReset` | matches | the particles reset |
-| `ParticlesEmit` | matches (group D102) | particles of a kind along a segment |
-| `ParticlesStep` | matches | the particles' frame |
+| `Particles::Reset` | matches | the particles reset |
+| `Particles::Emit` | matches (group D102) | particles of a kind along a segment |
+| `Particles::Step` | matches | the particles' frame |
 
 - **An undeclared clobber.** `FrustumCullBegin` loads the light matrix
   through `$v0` and `$v1` in one `asm` block; it matches only with `$v1`
@@ -63,7 +63,7 @@ the absolute strength is the branch-free `(s ^ s >> 31) - (s >> 31)`.
 
 ## Near-misses pass
 
-- `ParticlesStep` (the particles' frame) matches, from 23 off. The new
+- `Particles::Step` (the particles' frame) matches, from 23 off. The new
   position is summed into the position's locals first (`x += vx; ...`,
   then the three stores), the speed's change computed into its own local
   (`vy -= g >> 12;` then stored), and `VecMulFix32` declared returning
@@ -256,7 +256,7 @@ the reference wasn't found: `z2 <= z1`, `!(z1 < z2)`, the test through
 `z` or `h` (a copy), the rotation's tests as `z1 > z0 || z2 > z0`, its
 copies in other orders. Removing one reference to `z0` would do the same.
 
-## Group 1n: `ParticlesEmit` (still 137 aligned)
+## Group 1n: `Particles::Emit` (still 137 aligned)
 
 The first sum (`VecAddTo(&q, vel, &o); VecCopy06(&v, &q);`) moved
 into an inline helper with `q` as its own local, so that the call would
@@ -276,7 +276,7 @@ delay slot as the original's `sra $a1, $v0, 12` there; the walk's
 `skip = x0` copy (`addu $a3, $a2`) is still folded too. The index sums
 in place (`s->m_z / 4096 * 4 + (int)r->m_1C`, or by bytes) are 44 and 45.
 
-## Group 1s: `ParticlesEmit` (still 137 aligned)
+## Group 1s: `Particles::Emit` (still 137 aligned)
 
 The first difference written in place (`dir.vx = to->vx - from->vx;`),
 into three locals stored after, or through a pointer to `dir`: 136 to
@@ -300,9 +300,9 @@ stores or loads with no call between them).
 - `FrustumScanSpan`: 45 to 21 aligned (59 to 284 by position): `run = *p++`
   in a `do`, `left` declared before `seen`, `w = r->m_20 << 12` above the
   cells pointer's load.
-- `ParticlesEmit`: 137 to 100 aligned: `VecMulFix32` called through a
+- `Particles::Emit`: 137 to 100 aligned: `VecMulFix32` called through a
   `void` alias (`VecMulFix32V`; as a `void` prototype for the whole file
-  it changes the matched `ParticlesStep`), `s = (strength ^ sg); s -= sg;`,
+  it changes the matched `Particles::Step`), `s = (strength ^ sg); s -= sg;`,
   `a = d->m_a[1] - d->m_a[0]` in a `do`, and four swaps of adjacent
   statements (`k = ps->m_4B04` above `Spread06`, `dt` above `p`, `u32 t`
   declared first, `m_28` stored before `m_def`, `m_step[1]` before
@@ -325,7 +325,7 @@ The columns' division and count in #722's forms (one variable set twice):
 `n = x1 / 4096; ... n -= x0;` 30 aligned (either order of the two
 divisions; 53 with `n = x1; n /= 4096;`), `x1 /= 4096` first 25, `x1 -=
 x0; n = x1;` 21 (the same code), `x1 = x1 / 4096 - x0` 183.
-`ParticlesEmit`'s divisions all have the quotient in the dividend's
+`Particles::Emit`'s divisions all have the quotient in the dividend's
 register, as ours; #722 doesn't apply.
 
 ## Group 1af: `FrustumScanSpan` on the permuter (unchanged, 21 aligned)
@@ -357,9 +357,9 @@ kept.
 ## Group 1aj: the chunk's flag again (unchanged)
 
 `-fmove-all-movables` checked against today's C: without it
-`FrustumScanSpan` is 64 aligned (21) and `ParticlesEmit` 130 (100), and three
+`FrustumScanSpan` is 64 aligned (21) and `Particles::Emit` 130 (100), and three
 matched functions change (`FrustumTransform`, `FrustumScanTriangles`,
-`ParticlesStep`). `-fno-gcse`, `-fno-strength-reduce` and
+`Particles::Step`). `-fno-gcse`, `-fno-strength-reduce` and
 `-msplit-addresses` are no better for either. The flag stays.
 
 ## Group 1am: `func_8001EAF4` on a long permuter run (unchanged, 21 aligned)
@@ -374,7 +374,7 @@ table's pointer loaded in a statement of its own (alone: 21 aligned,
 
 ## Group D3
 
-- `ParticlesEmit`: `--fields` showed the original storing `m_a.m_step[0]`,
+- `Particles::Emit`: `--fields` showed the original storing `m_a.m_step[0]`,
   `m_b.m_step[0]` and `m_b.m_step[1]` twice (the difference, then the
   difference divided), ours once. Each pair written `step = a; shift =
   16; step = (a << 16) / m;` keeps both (with the shift stored first,
@@ -423,7 +423,7 @@ function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
   epilogue mixes the last stores with the restores (`sw $s2, 0x30($s5)`
   after `lw $s0`), as sched2 does with GCC's RTL epilogue (chunk_16's
   `CobjetMotoHumain::Turn` stores through `$s4` before restoring it the same way).
-  `ParticlesEmit` (not marked) has nothing.
+  `Particles::Emit` (not marked) has nothing.
 
 None of the chunk's asm functions has a branch-likely, `$at` outside
 the assembler's `sw sym` and `div` macros, `$k0`/`$k1`, a `jr` other than
@@ -479,7 +479,7 @@ in `do`s (33), `skip` or `p` pinned instead of `run` (11-29), `rp` pinned
 (33-71), a shared `t` (no change).
 
 
-## Group D26: `ParticlesEmit` (96 aligned, unchanged)
+## Group D26: `Particles::Emit` (96 aligned, unchanged)
 
 The first difference: the original loads the six words (`to` and
 `from`) before any subtraction and stores, and computes `kind * 64` and
@@ -490,7 +490,7 @@ difference 96; the difference through a pointer to `dir` 96; `step`'s
 read in a `do { } while (0)` 104. The spills (`&pos`, the kind's offset)
 are still what's left.
 
-## Group D36: `ParticlesEmit` (96 aligned, unchanged)
+## Group D36: `Particles::Emit` (96 aligned, unchanged)
 
 - Why the first difference's loads are interleaved with its stores: the
   `.lreg` dump shows the six loads in source order before local alloc,
@@ -508,7 +508,7 @@ are still what's left.
   sums at the body's top (96), `&pos` through a pointer set at the outer
   loop's top (99): no better.
 
-## Group D43: `ParticlesEmit` (96 aligned, unchanged)
+## Group D43: `Particles::Emit` (96 aligned, unchanged)
 
 The original clamps the strength through a copy (`slti`, `bnez` with
 `addu $v1, $v0, $zero` in its slot, then the 0x1000): `int a = abs; s =
@@ -516,7 +516,7 @@ a < 0x1000 ? a : 0x1000;` (or with `s = a; if (a >= 0x1000) s =
 0x1000;`) 100, `__builtin_abs` with the same 99, `s = strength < 0 ?
 -strength : strength` 103. Still the spills of Group D36.
 
-## Group D50: `ParticlesEmit` (96 to 75 aligned)
+## Group D50: `Particles::Emit` (96 to 75 aligned)
 
 Still parked (335 built for 336). The `.lreg` dump named the saved
 registers: ours gave `$s7` to `sp + 0x70` (the sums' `&q`) and `$fp` to the
@@ -551,7 +551,7 @@ the pos copy or the abs moved (87-89), `&pos` through a pointer at the
 function's top (98), a pointer for either `&q` (96-104), the second sum
 through an inline wrapper (113), and a greedy sweep (nothing).
 
-## Group D53: `ParticlesEmit` (75 to 68 aligned)
+## Group D53: `Particles::Emit` (75 to 68 aligned)
 
 Still parked (335 built for 336).
 
@@ -584,7 +584,7 @@ Still parked (335 built for 336).
   `pd` aliased: 72; only `d`: 68. `gRandomFractions` the same way in
   `Rand06` on top: no change (62), so it isn't kept.
 
-## Group D57: `ParticlesEmit` (62 to 48 aligned)
+## Group D57: `Particles::Emit` (62 to 48 aligned)
 
 Still parked, 336 instructions.
 
@@ -611,7 +611,7 @@ copy's registers (the original builds `&pos` in `$v1` for the copy and
 again at the inner loop's entry for the spill slot 0x90, ours keeps one,
 set at the top), then the particle's `+ 0x2584` after the second sum.
 
-## Group D62: `ParticlesEmit` (48 aligned, unchanged)
+## Group D62: `Particles::Emit` (48 aligned, unchanged)
 
 - **chunk_06 doesn't include `match.h`.** An `OPAQUE` or
   `DELAY_SLOT_BARRIER` written in it compiles as a call to an undeclared
@@ -634,7 +634,7 @@ set at the top), then the particle's `+ 0x2584` after the second sum.
   after the first spread's loads, but the build is 335 instructions
   (53). None kept.
 
-## Group D64: `ParticlesEmit` (48 to 41 aligned)
+## Group D64: `Particles::Emit` (48 to 41 aligned)
 
 Still parked, 336 instructions.
 
@@ -659,7 +659,7 @@ Still parked, 336 instructions.
   original interleaves them), then the particle's `+ 0x2584` after the
   second sum.
 
-## Group D69: `ParticlesEmit` (41 aligned, unchanged)
+## Group D69: `Particles::Emit` (41 aligned, unchanged)
 
 Notes only, on the clamp.
 
@@ -695,7 +695,7 @@ Notes only, on the clamp.
 - Left as D64 left it: the clamp's copy and the pos copy's
   interleaving (with the leads above), then the `+ 0x2584`.
 
-## Group D72: `ParticlesEmit` (41 aligned, unchanged)
+## Group D72: `Particles::Emit` (41 aligned, unchanged)
 
 Tries on the clamp and the pos copy. `match.h` was included in a
 scratch copy for these. Nothing kept.
@@ -721,7 +721,7 @@ scratch copy for these. Nothing kept.
 - Left as before: the clamp's copy in the delay slot needs `&pos` in
   `$v1` and the slt after it, then the `+ 0x2584`.
 
-## Group D81: `ParticlesEmit` (27 to 10 aligned)
+## Group D81: `Particles::Emit` (27 to 10 aligned)
 
 Still parked, 336 instructions, 15 off by position.
 
@@ -756,7 +756,7 @@ Still parked, 336 instructions, 15 off by position.
   the original loads `q.vx` and `m_02` before the `addiu $s1, $s1,
   0x2584`; ours adds first.
 
-## Group D81b: `ParticlesEmit` (10 aligned, unchanged)
+## Group D81b: `Particles::Emit` (10 aligned, unchanged)
 
 Why `k * 96` is in `$s1`, read from the `.lreg` dump and
 `tools/localalloc_trace.py`: `pa` (reg 122) is local to the loop's
@@ -790,7 +790,7 @@ So the original's `p` is most likely set from the sum by a pseudo that
 crosses no call (as ours: CSE's `p = pa + 0x2584`) while the sum itself
 was global or its chain lived on; neither shape is found yet.
 
-## Group D84: `ParticlesEmit` (10 aligned, unchanged)
+## Group D84: `Particles::Emit` (10 aligned, unchanged)
 
 Tries on the `k * 96` chain that local alloc ties to `pa` (group D81b).
 None kept.
@@ -834,7 +834,7 @@ Left: a shape that gives `pa` its own register without a second life
 (or a chain that lives past the sum), and sched1 placing the chain
 before the timer's load.
 
-## Group D87: `ParticlesEmit` (10 aligned, unchanged)
+## Group D87: `Particles::Emit` (10 aligned, unchanged)
 
 The permuter on the parked C, about 45 minutes at `-j4`, base score 585.
 Nothing better was found.
@@ -852,7 +852,7 @@ Nothing better was found.
   93-96 aligned, 344 built. `pa` as an `int` alone gives the same code
   (10).
 
-## Group D94: `ParticlesEmit` (10 to 8 aligned)
+## Group D94: `Particles::Emit` (10 to 8 aligned)
 
 Still parked, 336 instructions (11 off by position).
 
@@ -881,7 +881,7 @@ Still parked, 336 instructions (11 off by position).
 Left: the `k * 96` chain tied to `pa`'s `$s1` (group D81b), and the
 timer's load above it.
 
-## Group D95: `ParticlesEmit` (8 aligned, unchanged)
+## Group D95: `Particles::Emit` (8 aligned, unchanged)
 
 Notes only. What sched1 and local alloc do with the `k * 96` chain and
 the timer.
@@ -927,7 +927,7 @@ runs first. Then the tie failed because `pa` already had a quantity, or
 because the chain's last temporary wasn't a local candidate. A shape
 with either, at no instruction cost, isn't found yet.
 
-## Group D99: `ParticlesEmit` (8 aligned, unchanged)
+## Group D99: `Particles::Emit` (8 aligned, unchanged)
 
 Tries, nothing kept. Each one keeps the chain's last temporary out of
 `pa`'s quantity (#1194's lever for a sum tied to the operand that dies
@@ -970,7 +970,7 @@ their stores 10, `a` unpinned 16, and `p = &ps->m_items[k]` in place of
 `pa` 129 (337 built). Every one reads worse, so each still earns its
 place.
 
-## Group D102: `ParticlesEmit` (8 aligned to a match)
+## Group D102: `Particles::Emit` (8 aligned to a match)
 
 Three changes together; each alone leaves it parked. The sched1 dumps
 (`-fsched-verbose=5`) and `tools/localalloc_trace.py` showed why.

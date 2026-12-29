@@ -14,7 +14,7 @@
 extern "C" int gRumbleOnArr[] asm("gRumbleOn");
 extern "C" int gRumbleStepArr[] asm("gRumbleStep");
 
-Rumble *RumbleInit(Rumble *p) {
+Rumble *Rumble::Init() {
   int i;
 
   gRumbleStepArr[0] = 0;
@@ -22,21 +22,21 @@ Rumble *RumbleInit(Rumble *p) {
     gRumbleEnabled[i] = 1;
   }
   gRumbleOnArr[0] = 0;
-  RumbleReset(p);
-  return p;
+  Reset();
+  return this;
 }
 
-void RumbleReset(Rumble *p) {
+void Rumble::Reset() {
   int i;
 
   for (i = 0; i < 2; i++) {
     gRumblePattern[i] = 0;
-    p->m_since[i] = 0x4B;
-    p->m_fade[i] = 6;
+    m_since[i] = 0x4B;
+    m_fade[i] = 6;
   }
 }
 
-void RumbleStop(Rumble *p) {
+void Rumble::Stop() {
   int i;
 
   gRumbleOnArr[0] = 0;
@@ -69,7 +69,7 @@ void RumbleVSync(void) {
  * (gRumblePattern) and strength (gRumbleStrength) from the bike's speed, a
  * jump, a landing and a crash; st holds two counters per player (st->m_since[i]
  * up to 75, st->m_fade[i]). */
-void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
+void Rumble::Update(int i, RaceEntry *e) {
   int lvl = 0xFF;
   int any;
   CobjetMotoHumain *b;
@@ -79,15 +79,15 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
   }
   any = 0;
   if (!e->m_crashing) {
-    st->m_since[i] = 75;
+    m_since[i] = 75;
     gRumblePattern[i] = 0;
     gRumbleStrength[i] = 0;
   }
-  if (e->m_crashing && st->m_since[i] == 75) {
+  if (e->m_crashing && m_since[i] == 75) {
     any = 1;
     lvl = 0x6F;
     gRumblePattern[i] = 5;
-    st->m_since[i] = 0;
+    m_since[i] = 0;
   }
   b = (CobjetMotoHumain *)e->m_bike;
   if (b->OffRoad()) {
@@ -102,27 +102,27 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
       any = 0;
     }
   }
-  if (b->m_landed && st->m_since[i] == 75) {
+  if (b->m_landed && m_since[i] == 75) {
     gRumblePattern[i] = 3;
     any = 1;
-    st->m_fade[i] = 2;
+    m_fade[i] = 2;
     gRumbleStrength[i] = lvl;
   }
-  if (st->m_fade[i] < 5 && st->m_since[i] == 75) {
+  if (m_fade[i] < 5 && m_since[i] == 75) {
     gRumblePattern[i] = 5;
-    gRumbleStrength[i] = lvl - st->m_fade[i] * 2;
-    st->m_fade[i]++;
+    gRumbleStrength[i] = lvl - m_fade[i] * 2;
+    m_fade[i]++;
     any = 1;
   }
-  if (st->m_since[i] < 75) {
+  if (m_since[i] < 75) {
     // Read through a pointer to the entry's crash, as the original does (read
     // from e, the loads take other registers)
     CrashBody *q = &e->m_crash;
 
     if (q->m_touchingMore) {
       gRumblePattern[i] = 6;
-      st->m_fade[i] = 3;
-    } else if (st->m_fade[i] <= 0) {
+      m_fade[i] = 3;
+    } else if (m_fade[i] <= 0) {
       gRumblePattern[i] = 0;
     }
     if (q->m_touching) {
@@ -130,13 +130,13 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
     } else {
       gRumbleStrength[i] = 0x10;
     }
-    st->m_since[i]++;
+    m_since[i]++;
     any = 1;
     if (--gRumblePattern[i] <= 0) {
       gRumblePattern[i] = 0;
     }
-    if (st->m_since[i] == 75) {
-      st->m_fade[i] = 0;
+    if (m_since[i] == 75) {
+      m_fade[i] = 0;
     }
   }
   if (!any) {

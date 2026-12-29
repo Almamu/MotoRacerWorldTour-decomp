@@ -57,7 +57,7 @@
                    : "r"(x), "r"(y), "r"(z))
 // The translation cleared: one operand for the three moves, so reload loads
 // the 0 into one register (three operands of 0 take three: chunk_07's
-// ParticlesDrawLines)
+// Particles::DrawLines)
 #define GTE_SET_TRANS_0()                                                      \
   __asm__ volatile("ctc2 %0, $5\n\tctc2 %0, $6\n\tctc2 %0, $7" : : "r"(0))
 // V0, from its words

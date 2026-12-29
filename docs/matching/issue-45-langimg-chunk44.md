@@ -78,7 +78,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
   (`m->m_40 = v; m->m_40 = MULSHIFT(m->m_40, sc, 12);`), and the last
   value an `int` stored to the short `m_26` and read back for the
   division (`m->m_26 = k; m->m_26 = (m->m_26 << 12) / m->m_34;`).
-- **`RumbleUpdate`** (a player's pad vibration picked each frame: the
+- **`Rumble::Update`** (a player's pad vibration picked each frame: the
   pattern from the bike's speed, a landing, a crash's shake, with two
   counters per player) is written and parked, 145 off, a first draft with
   the original's tests and stores. The original keeps the player's index
@@ -172,12 +172,12 @@ in a local (`grey = 0x808080`) so it's loaded before the code word
 off without any one).
 
 The greedy pass kept, parked: `MotoAi::Wheels` (82 to 58: `v = a; v /=
-4;` and a `do` around the bike's store), `RumbleUpdate` (145 to 123: a
+4;` and a `do` around the bike's store), `Rumble::Update` (145 to 123: a
 `do` around `st[i]++`, two independent stores swapped).
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `RumbleUpdate` (a `do` around `gRumblePattern[i] =
+The aligned sweep kept: `Rumble::Update` (a `do` around `gRumblePattern[i] =
 5`, 83 to 80 aligned).
 
 ### Wave 8 (group 3l), third batch
@@ -186,7 +186,7 @@ The safe sweep kept: `MotoAi::Wheels` (33 to 32 aligned, a split).
 
 ## Wave 9 (group 3m)
 
-`RumbleUpdate` (73 aligned to 69): the original reads the two shake flags
+`Rumble::Update` (73 aligned to 69): the original reads the two shake flags
 through `&p->m_190` (`addiu $a2, $s6, 0x190`, then `lb $v0, 0xC3($a2)`).
 That inner struct is now named `Shk44`, and the C reads it through a
 pointer, `Shk44 *q = &p->m_190;`. `--fields` reported these as 0xC2/0xC3
@@ -202,7 +202,7 @@ halving done in place in `$s0`.
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned): `RumbleUpdate` 69 to 66 aligned with a `do`
+The greedy sweep (aligned): `Rumble::Update` 69 to 66 aligned with a `do`
 around `st[2 + i]++`. Its swap of the `gRumblePattern[i] = 0` and
 `gRumbleStrength[i] = 0` stores (64) was dropped: the original stores them
 in the C's order.
@@ -224,7 +224,7 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 12 (group 3p)
 
-`RumbleUpdate` matches (125 off, 66 aligned, to 0):
+`Rumble::Update` matches (125 off, 66 aligned, to 0):
 - The two counters per player as a struct of two arrays (`Rumble44`,
   `st->m_00[i]` and `st->m_08[i]`) in place of `int *st` with `st[i]` and
   `st[2 + i]`: the original adds the index to the base (`addu $v0, $s4,

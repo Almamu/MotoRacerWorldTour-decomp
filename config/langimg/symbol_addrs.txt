@@ -1147,15 +1147,15 @@ SeqSetStep = 0x80019E30; // type:func
 // bytes, made by the first TimerAcquire), which times each frame: its real
 // length, the game's frame length and time, the frame rates and a pause.
 // gTimer's fields have symbols of their own (gTimerNow, ...), as the game's
-// other chunks read them. Plain names: no class is known.
-TimerInit = 0x800A57E4; // type:func
+// other chunks read them. Timer's methods (a placeholder class name).
+Init__5Timer = 0x800A57E4; // type:func
 TimerDelete = 0x800A5888; // type:func
 ClockUpdate = 0x800A58B0; // type:func
-TimerReset = 0x800A5908; // type:func
-TimerStart = 0x800A594C; // type:func
-TimerUpdate = 0x800A59D4; // type:func
-TimerEndFrame = 0x800A5BB8; // type:func
-TimerTogglePause = 0x800A5CBC; // type:func
+Reset__5Timer = 0x800A5908; // type:func
+Start__5Timer = 0x800A594C; // type:func
+Update__5Timer = 0x800A59D4; // type:func
+EndFrame__5Timeri = 0x800A5BB8; // type:func
+TogglePause__5Timer = 0x800A5CBC; // type:func
 TimerRelease = 0x800A5D2C; // type:func
 TimerAcquire = 0x800A5D68; // type:func
 gClockMs = 0x800BC938;
@@ -2393,12 +2393,12 @@ gCdPath = 0x800D4705;
 
 // The pad vibration (chunk_44, include/langimg/rumble.h): each pad's pattern and
 // strength picked from its bike each frame, sent to its motors by a VSync
-// callback. Plain names: no class is known
-RumbleInit = 0x80069A28; // type:func
-RumbleReset = 0x80069A88; // type:func
-RumbleStop = 0x80069ACC; // type:func
+// callback. Rumble's methods (a placeholder class name)
+Init__6Rumble = 0x80069A28; // type:func
+Reset__6Rumble = 0x80069A88; // type:func
+Stop__6Rumble = 0x80069ACC; // type:func
 RumbleVSync = 0x80069B24; // type:func
-RumbleUpdate = 0x80069C28; // type:func
+Update__6RumbleiP9RaceEntry = 0x80069C28; // type:func
 gRumblePatterns = 0x800B8788;
 gRumbleStrength = 0x800D11A8;
 gRumbleOn = 0x800D11B0;
@@ -2458,14 +2458,14 @@ gHudContextFrame = 0x800CBD44;
 // The particles (chunks 06-07, include/langimg/particle.h): their kinds, the
 // set of them (gParticles) emitted along a segment, moved and aged each frame
 // and drawn as sprites, streaks or the frame's queued lines; and the table of
-// random 4.12 fractions they're spread by, made by its first user. Plain
-// names: no class is known
-ParticlesReset = 0x8001F10C; // type:func
-ParticlesEmit = 0x8001F13C; // type:func
-ParticlesStep = 0x8001F67C; // type:func
-ParticlesDraw = 0x8001F7E4; // type:func
-ParticlesDrawStreaks = 0x8001FCC8; // type:func
-ParticlesDrawLines = 0x8001FEE4; // type:func
+// random 4.12 fractions they're spread by, made by its first user. Particles'
+// methods (a placeholder class name)
+Reset__9Particles = 0x8001F10C; // type:func
+Emit__9ParticlesiP7Vector3N22i = 0x8001F13C; // type:func
+Step__9Particles = 0x8001F67C; // type:func
+Draw__9Particles = 0x8001F7E4; // type:func
+DrawStreaks__9Particles = 0x8001FCC8; // type:func
+DrawLines__9Particles = 0x8001FEE4; // type:func
 RandomFractionsInit = 0x800210B0; // type:func
 gParticleDefs = 0x800C4994;
 gRandomFractionNext = 0x800C4D14;
@@ -3124,14 +3124,14 @@ gInputHandlerArg = 0x800DE414;
 gInputButtonsRead = 0x800DE418;
 // The Traffic mode's cars (chunk_48, include/langimg/traffic.h): a pool of cars
 // on the track's lanes near the racers, each following a script of steps
-// (cruise, change lanes, brake), spawned in patterns. Plain names: no class
-// is known
-TrafficCarReset = 0x80071E1C; // type:func
-TrafficCarUpdate = 0x80071ED8; // type:func
-TrafficCarSpawn = 0x800728E0; // type:func
-TrafficCarStart = 0x80072A3C; // type:func
-TrafficCarHide = 0x80072D00; // type:func
-TrafficCarBrake = 0x80072D80; // type:func
+// (cruise, change lanes, brake), spawned in patterns. TrafficCar's methods
+// (a placeholder class name)
+Reset__10TrafficCar = 0x80071E1C; // type:func
+Update__10TrafficCarP7TrafficP5Track = 0x80071ED8; // type:func
+Spawn__10TrafficCarP7TrafficiiP8MotoBaseiiPP10TrafficCariiP5Track = 0x800728E0; // type:func
+Start__10TrafficCariiiPP10TrafficCarP7TrafficP5Track = 0x80072A3C; // type:func
+Hide__10TrafficCar = 0x80072D00; // type:func
+Brake__10TrafficCari = 0x80072D80; // type:func
 TrafficReset = 0x80072DA0; // type:func
 TrafficUpdate = 0x80072ED4; // type:func
 TrafficSpawn = 0x800731EC; // type:func

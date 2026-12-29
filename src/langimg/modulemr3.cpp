@@ -55,7 +55,7 @@ CModuleMr3::CModuleMr3() {
   int k;
 
   m_vtable = gCModuleMr3Vtable;
-  RumbleInit(&m_rumble);
+  m_rumble.Init();
   {
     Mr3Pair *p = m_gaps;
     int n = 1;
@@ -373,7 +373,7 @@ int CModuleMr3::Attach(int f) {
       (gDisplayTable.GetDisplay(m_display))
           ->SetVSyncHook((VSyncHook)RumbleVSync, 0);
       r = 1;
-      RumbleReset(&m_rumble);
+      m_rumble.Reset();
     }
     {
       int k = gDisplayTable.GetDisplay(m_display)->m_screens.m_layout;
@@ -423,7 +423,7 @@ void CModuleMr3::Detach() {
 
   (gDisplayTable.GetDisplay(m_display))->SetVSyncHook(0, 0);
   VSync(0);
-  RumbleStop(&m_rumble);
+  m_rumble.Stop();
   VSync(0);
   for (i = 1; i >= 0; i--) {
     if (m_feeds[i]) {
