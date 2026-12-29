@@ -232,20 +232,10 @@ Camera::Camera() {
   m_viewKind = 3;
 }
 
-// The identity, rows from the diagonal out (chunk_48's)
-static inline void IdentMat51(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[1][1] = 0x1000;
-  m->m[2][2] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 /* An object's defaults: its matrix the identity, its vectors cleared, its
  * settings set and its channel at 0x160 reset. */
 void Camera::Defaults() {
-  IdentMat51(&m_matrix);
+  MatIdentity(&m_matrix);
   VecZeroR(&m_pos);
   VecZeroR(&m_lastPos);
   VecZeroR(&m_speed);
@@ -321,17 +311,6 @@ void Camera::LookAt(Vector3 *at) {
   }
 }
 
-// The matrix's translation set from v (its fields read first)
-static inline void SetTrans51(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 /* The object's view matrices: 0x20 its matrix inverted; 0x40 its matrix with
  * the position turned and negated as translation, its second row scaled by the
  * lens at 0x13C and negated (made the one in use); 0x60 that with the position
@@ -350,10 +329,10 @@ void Camera::SetView() {
   {
     Vector3 v, w;
 
-    SetTrans51(&o->m_viewRot, &o->m_pos);
+    MatSetTrans(&o->m_viewRot, &o->m_pos);
     VecRotate(&o->m_viewRot, (Vector3 *)o->m_viewRot.t, &v);
     VecNegToV(&w, &v);
-    SetTrans51(&o->m_viewRot, &w);
+    MatSetTrans(&o->m_viewRot, &w);
     v.vx = w.vx;
     v.vy = w.vy;
     v.vz = w.vz;
@@ -372,7 +351,7 @@ void Camera::SetView() {
   o->m_viewRot.m[1][2] = -o->m_viewRot.m[1][2];
   o->m_viewRot.t[1] = -o->m_viewRot.t[1];
   o->m_view = o->m_viewRot;
-  SetTrans51(&o->m_view, &o->m_pos);
+  MatSetTrans(&o->m_view, &o->m_pos);
   o->m_inverseScaled = o->m_inverse;
   {
     MATRIX *m = &o->m_inverseScaled;
@@ -387,7 +366,7 @@ void Camera::SetView() {
     o->m_inverseScaled.m[0][1] = -o->m_inverseScaled.m[0][1];
     o->m_inverseScaled.m[1][1] = -o->m_inverseScaled.m[1][1];
     o->m_inverseScaled.m[2][1] = -o->m_inverseScaled.m[2][1];
-    SetTrans51(m, &o->m_pos);
+    MatSetTrans(m, &o->m_pos);
     gViewMatrix = &o->m_viewRot;
   }
 }

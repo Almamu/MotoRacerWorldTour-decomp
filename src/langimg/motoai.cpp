@@ -129,17 +129,6 @@ MotoAi::MotoAi() {
 
 MotoAi::~MotoAi() {}
 
-// A matrix's translation set, all three loads first
-static inline void SetTrans41(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 // A rotation matrix from three angles, its translation cleared
 static inline void Rot41(MATRIX *m, SVECTOR *a, int x, int y, int z) {
   SVecSet(a, x, y, z);
@@ -148,9 +137,6 @@ static inline void Rot41(MATRIX *m, SVECTOR *a, int x, int y, int z) {
   m->t[1] = 0;
   m->t[0] = 0;
 }
-
-// A matrix's translation
-static inline Vector3 *MatTrans41(MATRIX *m) { return (Vector3 *)m->t; }
 
 static inline void Angles41(MotoAi *o) {
   MATRIX m1;
@@ -170,11 +156,11 @@ static inline void Angles41(MotoAi *o) {
   Rot41(&m4, &b, -o->m_pitch, 0, 0);
   MatMul(&m3, &m4, &m2);
   VecRotateGte((Vector3 *)m4.t, (Vector3 *)m2.t);
-  VecAdd(MatTrans41(&m2), (Vector3 *)m3.t);
+  VecAdd(MatTransVec(&m2), (Vector3 *)m3.t);
   Rot41(&m5, &c, 0, 0, -o->m_lean);
   MatMul(&m2, &m5, &m1);
   VecRotateGte((Vector3 *)m5.t, (Vector3 *)m1.t);
-  VecAdd((Vector3 *)m1.t, MatTrans41(&m2));
+  VecAdd((Vector3 *)m1.t, MatTransVec(&m2));
   o->m_rot = m1;
 }
 
@@ -190,31 +176,16 @@ void MotoAi::UpdateMatrix() {
 
     VecSet(&v, 0, 0, 0x1000);
     VecRotate(m, &v, po);
-    VecAdd(po, MatTrans41(&m_rot));
+    VecAdd(po, MatTransVec(&m_rot));
     VecCopyL(&m_lastTurnDir, po);
     VecCopyL(&m_dir, &m_lastTurnDir);
     m->t[2] = 0;
     m->t[1] = 0;
     m->t[0] = 0;
-    SetTrans41(m, &m_pos);
+    MatSetTrans(m, &m_pos);
     VecCopyL(&m_prevLastPos, &m_lastPos);
     VecCopyL(&m_lastPos, &m_pos);
   }
-}
-
-static inline void Ident41(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->t[0] = 0;
-  m->m[0][2] = 0;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->t[1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][0] = 0;
-  m->m[2][2] = 0x1000;
-  m->t[2] = 0;
-  m->m[2][1] = 0;
-  m->m[2][0] = 0;
 }
 
 /* The model's reset: its motion state (chunk_42's MotoAi::ResetMotion's stores
@@ -259,7 +230,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_pitchTurn = 0;
   m_jump = 0;
   m_jumpGate = -1;
-  Ident41(m);
+  MatIdentity(m);
   m->t[0] = m->t[1] = m->t[2] = 0;
   VecZeroR(&m_dir);
   VecZeroR(&m_lastDir);
@@ -273,7 +244,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
   VecSet(&m_aim, 0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
   m_pitchDrop = 0;
   m_driftYaw = 0;
-  Ident41(&m_driftRot);
+  MatIdentity(&m_driftRot);
   gAiPressureMax = 0;
   m_428 = 0;
   m_36C = 0;
@@ -1502,31 +1473,6 @@ add:
   SetHitVelocity(&m_velocity, 0);
 }
 
-// A matrix copied three words, two, then three at a time, each word its own
-// variable (one reused for two words gets other registers)
-static inline void MatCopy43(MATRIX *d, MATRIX *s) {
-  int *q = (int *)s;
-  int *p = (int *)d;
-  int x0 = q[0];
-  int x1 = q[1];
-  int x2 = q[2];
-  int x3, x4, x5, x6, x7;
-
-  p[0] = x0;
-  p[1] = x1;
-  p[2] = x2;
-  x3 = q[3];
-  x4 = q[4];
-  p[3] = x3;
-  p[4] = x4;
-  x5 = q[5];
-  x6 = q[6];
-  x7 = q[7];
-  p[5] = x5;
-  p[6] = x6;
-  p[7] = x7;
-}
-
 void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   RacePos *cs = &s->m_racePos;
   RacePos *cd = &m_racePos;
@@ -1561,7 +1507,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   MotoBase::CopyColl(s);
   Reset(g);
   UpdateMatrix();
-  MatCopy43(m_matp, &m_rot);
+  MatCopy(m_matp, &m_rot);
   v = s->m_moveSpeed;
   m_forwardSpeed = m_moveSpeed = m_speed = v;
   VecCopyL(&m_velocity, &s->m_baseVelocity);
@@ -1599,24 +1545,6 @@ static inline void MulT43(MATRIX *r, MATRIX *a, MATRIX *out) {
   MatMul(r, a, out);
   VecRotateGte((Vector3 *)&a->t, (Vector3 *)&out->t);
   VecAdd((Vector3 *)&out->t, (Vector3 *)&r->t);
-}
-
-static inline void TCopy43(MATRIX *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  d->t[0] = x;
-  d->t[1] = y;
-  d->t[2] = z;
-}
-
-// in turned by m into out, plus m's translation: through the inline the stack
-// addresses are built before the input's stores (the arguments first), as the
-// original
-static inline void Xf43(MATRIX *m, Vector3 *in, Vector3 *out) {
-  VecRotate(m, in, out);
-  VecAdd(out, (Vector3 *)m->t);
 }
 
 /* Each bike of the run from this one: its lean from its turn, its drawn matrix
@@ -1715,7 +1643,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
       if (!m->m_far) {
         p.vy -= m->m_pitchDrop;
       }
-      TCopy43(m->m_matp, &p);
+      MatSetTrans(m->m_matp, &p);
       if (m->m_landFrames) {
         MATRIX r = m->m_rot;
         Vector3 q = p;
@@ -1738,9 +1666,9 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
           }
           VecSet(&s, 0, d, 0);
         }
-        Xf43(&r, &s, &o);
+        VecTransform(&r, &s, &o);
         VecAdd(&q, &o);
-        TCopy43(m->m_matp, &q);
+        MatSetTrans(m->m_matp, &q);
       }
       {
         SVECTOR a;
@@ -2151,11 +2079,6 @@ static inline void XfT43(MATRIX *f, Vector3 *w, Vector3 *x, Vector3 *ft) {
 static inline void AddT43(Vector3 *qt, MATRIX *r) {
   VecAdd(qt, (Vector3 *)r->t);
 }
-// A matrix's translation through an accessor (D80b): written q.t in the caller,
-// GCC first puts &q in a pseudo, and CSE then replaces every later sp+0x58 (the
-// second product's &q, x's) with it, which loop.c hoists; the accessor's result
-// is the translation's address alone
-static inline Vector3 *MatT43(MATRIX *m) { return (Vector3 *)m->t; }
 // A rotation through a one-call inline (D80b, D80c): its matrix's address is
 // substituted, so each call gets it fresh, as the original's, and loop.c hoists
 // only the original's six addresses
@@ -2338,7 +2261,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           TRot43(&t, &e2);
           t.t[0] = t.t[1] = t.t[2] = 0;
           MulR43(&r, &t, &q);
-          AddT43(MatT43(&q), &r);
+          AddT43(MatTransVec(&q), &r);
           {
             int z = m->m_lean;
 
@@ -2358,7 +2281,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           // cell would take $s2; the original's is in VecAdd's delay slot, in
           // $s3
           cell = 0;
-          VecAdd(MatT43(&f), MatT43(&q));
+          VecAdd(MatTransVec(&f), MatTransVec(&q));
           DELAY_SLOT_BARRIER();
         }
         {
@@ -2370,7 +2293,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           w.vx = 0;
           w.vy = 0;
           pw->vz = 0xCF5;
-          XfT43(&f, &w, &x, MatT43(&f));
+          XfT43(&f, &w, &x, MatTransVec(&f));
           px = &x;
           VecSubTo(&w, &m->m_pos, px);
           // Both copies load x, y, z before their stores (D88), the original's

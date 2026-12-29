@@ -1530,16 +1530,6 @@ AnimDraw gAnimDrawByKind[2] = {&Anim::DrawKind0, &Anim::DrawKind1};
 
 static inline void SetVec63(Vector3 *v, int x) { v->vx = v->vy = v->vz = x; }
 
-// The identity, rows from the diagonal out
-static inline void IdentMat63(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 // The GTE's operations as this function issues them
 #define ADD_PRIM63(ot, p)                                                      \
   ({                                                                           \
@@ -2613,7 +2603,7 @@ void Anim::SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     AnimSavedMatrices *s = UseScratchMatrices();
     MATRIX m;
 
-    IdentMat63(&m);
+    MatIdentity(&m);
     PoseMatrices(&m);
     m_chans->TreePositions();
     RestoreMatrices(s);
@@ -2635,7 +2625,7 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     AnimSavedMatrices *s = UseScratchMatrices();
     MATRIX m;
 
-    IdentMat63(&m);
+    MatIdentity(&m);
     PoseMatrices(&m);
     m_chans->TreePositions();
     RestoreMatrices(s);
@@ -3371,16 +3361,6 @@ void AnimList::Update(int a) {
   }
 }
 
-// The identity, rows from the diagonal out
-static inline void IdentMat64(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 /* Each object on: posed under the eye's matrix, then drawn through its
  * pointer to member. */
 // a - b, all six loads first
@@ -3410,7 +3390,7 @@ void AnimList::Draw(Camera *e) {
       MATRIX *po;
       Vector3 *mt;
 
-      IdentMat64(&m);
+      MatIdentity(&m);
       VecMulFix((Vector3 *)e->m_view.t, o->m_model->m_viewScale);
       po = &out;
       MatMul(&e->m_view, &m, po);

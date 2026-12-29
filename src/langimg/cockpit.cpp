@@ -26,28 +26,13 @@ static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {
   return (CobjetMotoHumain *)e->m_bike;
 }
 
-static inline void Identity17b(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->t[0] = 0;
-  m->m[0][2] = 0;
-  m->m[0][1] = 0;
-  m->m[1][1] = 0x1000;
-  m->t[1] = 0;
-  m->m[1][2] = 0;
-  m->m[1][0] = 0;
-  m->m[2][2] = 0x1000;
-  m->t[2] = 0;
-  m->m[2][1] = 0;
-  m->m[2][0] = 0;
-}
-
 void Cockpit::Reset(RaceEntry *r) {
   if (m_on) {
     m_model.m_draw = gAnimDrawByKind[m_model.m_model->m_kind];
     ResetPose(r);
-    Identity17b(&m_mats[0]);
-    Identity17b(&m_mats[1]);
-    Identity17b(&m_mats[2]);
+    MatIdentity(&m_mats[0]);
+    MatIdentity(&m_mats[1]);
+    MatIdentity(&m_mats[2]);
   }
 }
 
@@ -189,9 +174,6 @@ static inline void CockpitOffset17(Cockpit *v, MATRIX *out, Vector3 *t,
   VecAdd(pos, &res);
 }
 
-// A matrix's translation as a vector
-static inline Vector3 *MatTrans17(MATRIX *m) { return (Vector3 *)m->t; }
-
 void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
   if (m_on) {
     CobjetMotoHumain *b = CockpitBike(r);
@@ -205,14 +187,14 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
       MATRIX m2;
 
       CockpitTurn17(m_pitch, &r1, &m2, &out);
-      VecAdd(MatTrans17(&out), MatTrans17(&m2));
+      VecAdd(MatTransVec(&out), MatTransVec(&m2));
     }
     c->m_matrix = out;
     c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
     VecCopyL(&c->m_pos, &b->m_pos);
     MatRotationV(&out, &m_angles);
     out.t[0] = out.t[1] = out.t[2] = 0;
-    CockpitOffset17(this, &out, MatTrans17(&out), &c->m_pos);
+    CockpitOffset17(this, &out, MatTransVec(&out), &c->m_pos);
   }
 }
 
@@ -301,7 +283,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
       po->m[2][2] = c2;
     }
     VecMulFix((Vector3 *)out.t, 0x4000);
-    Identity17b(&id);
+    MatIdentity(&id);
     a->PoseMatrices(&id);
     if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
       int k = (CockpitBike(r))->RearSurface() & 7;

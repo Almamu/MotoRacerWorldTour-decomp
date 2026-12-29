@@ -320,17 +320,6 @@ extern int gWorldViews; // the players' WorldViews (world.h), declared small:
                         // its address is an la
 }
 
-// A matrix's translation set from a vector
-static inline void SetTrans33(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 // Backdrop::Draw by its symbol, the function SpadStackCall runs on its stack
 void BackdropDrawVt(Backdrop *b, int i, int half) asm("Draw__8Backdropii");
 
@@ -354,7 +343,7 @@ void CModuleMr3::DrawView(int i) {
   {
     Vector3 v = gCamera->m_pos;
 
-    SetTrans33(&t, &v);
+    MatSetTrans(&t, &v);
   }
   gFrustum.Transform(&t);
   if ((f >> 3) & 1) {

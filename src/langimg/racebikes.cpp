@@ -2346,16 +2346,6 @@ static inline RaceEntry *Player40(Race *r, int i) {
   return e;
 }
 
-// The identity, row by row
-static inline void IdentMat40(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 static inline int Colour40(CModuleMr3 *p, RaceEntry *b) {
   int c = 0x808080;
 
@@ -2454,7 +2444,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, MATRIX *eye, int noAnim,
       a->SetModel(m_lods->m_models[lod][sel]);
       FaceAnimSetFrames(Anims40(m_lods->m_faces, sel), n, f);
       a->m_clutAdd = f;
-      IdentMat40(&r1);
+      MatIdentity(&r1);
       a->PoseMatrices(&r1);
       if (!noAnim) {
         a->Positions();
@@ -2549,16 +2539,6 @@ static inline void SVecToVec40(Vector3 *d, short *s) {
   d->vz = z;
 }
 
-static inline void SetTrans40(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 /* A bike's crash steps. The crash state is re-read through its byte field (its
  * sign extension), the shape's position copied field by field, the translation
  * set through an inline taking the matrix (offsets from it in $s0), and the
@@ -2627,7 +2607,7 @@ void RaceEntry::CrashStep(int dt) {
           VecRotate(&m_crash.m_riderMatrix, &y, &w);
           VecAdd(&w, (Vector3 *)m_crash.m_riderMatrix.t);
           VecCopyL(&m_crash.m_riderPos, &w);
-          SetTrans40(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
+          MatSetTrans(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
           m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
           VecSet(&m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {

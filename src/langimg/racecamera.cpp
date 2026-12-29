@@ -297,16 +297,6 @@ int CModuleMr3::CameraChooseMode(int i) {
   return r;
 }
 
-// The identity, rows from the diagonal out (chunk_48's IdentMat48)
-static inline void IdentMat29(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[1][1] = 0x1000;
-  m->m[2][2] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 int CModuleMr3::CameraTrack(int i) {
   int r = 0;
   int k = m_playerEntry[i];
@@ -346,7 +336,7 @@ int CModuleMr3::CameraTrack(int i) {
       }
       m_trackCam = c;
       if (!r) {
-        IdentMat29(&p->m_matrix);
+        MatIdentity(&p->m_matrix);
         VecZeroR(&p->m_pos);
         CameraModeFromBike(i, b);
       }
@@ -424,9 +414,6 @@ static inline void View29(Camera *p, MATRIX *a, MATRIX *out) {
   VecRotateGte((Vector3 *)b.t, (Vector3 *)out->t);
 }
 
-// A matrix's translation as a vector
-static inline Vector3 *MatTrans29(MATRIX *m) { return (Vector3 *)m->t; }
-
 // The eye: the offset turned by m and moved by t, then aimed from v
 static inline void Eye29(MATRIX *m, Vector3 *off, Vector3 *t, Vector3 *v,
                          Vector3 *e) {
@@ -454,13 +441,13 @@ void CModuleMr3::CameraAtPoint(int i) {
     MATRIX a;
 
     View29(p, &a, &out);
-    VecAdd(MatTrans29(&out), MatTrans29(&a));
+    VecAdd(MatTransVec(&out), MatTransVec(&a));
   }
   {
     Vector3 e;
     Vector3 *pe = &e;
 
-    Eye29(&out, &p->m_offset, MatTrans29(&out), &v, pe);
+    Eye29(&out, &p->m_offset, MatTransVec(&out), &v, pe);
     VecCopyL(&p->m_pos, &e);
   }
   p->LookAt(&v);
@@ -488,13 +475,13 @@ static inline void Turn2_29(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
-  VecAdd(MatTrans29(o1), MatTrans29(in));
+  VecAdd(MatTransVec(o1), MatTransVec(in));
   SVecSet(&s2, p->m_pitch, 0, 0);
   MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
   VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
-  VecAdd(MatTrans29(out), MatTrans29(o1));
+  VecAdd(MatTransVec(out), MatTransVec(o1));
 }
 
 // v turned by m and moved by t
@@ -550,7 +537,7 @@ void CModuleMr3::CameraBody(int i) {
           VecSet(&x, a, b, c);
           VecSet(&y, a, b, c);
         }
-        Apply29(&o2, &p->m_offset, MatTrans29(&o2), &w);
+        Apply29(&o2, &p->m_offset, MatTransVec(&o2), &w);
         VecAddTo(px, &w, &y);
         VecCopyL(&p->m_pos, &x);
         VecSet(&h, 0, p->m_height, 0);
@@ -712,9 +699,6 @@ void CModuleMr3::CameraMode8(int i) {
   }
 }
 
-// A matrix's translation as a vector
-static inline Vector3 *MatTrans30(MATRIX *m) { return (Vector3 *)m->t; }
-
 // m turned by the angles a, with no translation. Called with a bare &rm, so
 // (with Apply30b) every use of the matrix's address is an inline's and is built
 // fresh at each call (addiu $a0, $sp, 0xA0), as the original's; a direct call
@@ -727,7 +711,7 @@ static inline void Rot30(MATRIX *m, SVECTOR *a) {
 // VecRotate, just before VecAdd, as the original's (D80b)
 static inline void Apply30b(MATRIX *m, Vector3 *v, Vector3 *out) {
   VecRotate(m, v, out);
-  VecAdd(out, MatTrans30(m));
+  VecAdd(out, MatTransVec(m));
 }
 // v turned by m and moved by t
 static inline void Apply30(MATRIX *m, Vector3 *v, Vector3 *t, Vector3 *out) {
@@ -1298,13 +1282,13 @@ static inline void Turn2_30(Camera *p, MATRIX *in, MATRIX *o1, MATRIX *out) {
   r1.t[0] = r1.t[1] = r1.t[2] = 0;
   MatMul(in, &r1, o1);
   VecRotateGte((Vector3 *)r1.t, (Vector3 *)o1->t);
-  VecAdd(MatTrans30(o1), MatTrans30(in));
+  VecAdd(MatTransVec(o1), MatTransVec(in));
   SVecSet(&s2, p->m_pitch, 0, 0);
   MatRotationSV(&r2, &s2);
   r2.t[0] = r2.t[1] = r2.t[2] = 0;
   MatMul(o1, &r2, out);
   VecRotateGte((Vector3 *)r2.t, (Vector3 *)out->t);
-  VecAdd(MatTrans30(out), MatTrans30(o1));
+  VecAdd(MatTransVec(out), MatTransVec(o1));
 }
 
 /* The camera that follows a bike from behind: the bike's matrix turned by
@@ -1317,7 +1301,7 @@ void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
 // after o1's block, which frees its slot) and w, d, e above them; t2's block
 // reuses w's. The vector copies are VecCopyL's three loads (a struct copy
 // goes through $t registers), and the second turn's VecRotate/VecAdd are
-// written out (through Apply30, MatTrans30(&t2) was computed before the call
+// written out (through Apply30, MatTransVec(&t2) was computed before the call
 // and kept in a saved register). 111 to 6 aligned with the workaround on &d
 // below. Group D26b: matches with o declared CModuleMr3 *const (the tail's copy
 // of o + i * 4 into $s7 scheduled into the load's delay slot, and &x set in the
@@ -1364,7 +1348,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         // computed before VecRotate's call, in its delay slot (with o const, 2
         // aligned without it).
         Vector3 *px = &x;
-        Apply30(&out, &p->m_offset, MatTrans30(&out), &w);
+        Apply30(&out, &p->m_offset, MatTransVec(&out), &w);
         VecAddTo(px, &w, pos);
         // &d through a pointer set before the copy: the original computes it
         // before VecSubTo (8 to 6 aligned).
@@ -1390,7 +1374,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         MatRotationYV(&t2, &r);
         VecSet(&up, 0, 0, 0x2000);
         VecRotate(&t2, &up, &c);
-        VecAdd(&c, MatTrans30(&t2));
+        VecAdd(&c, MatTransVec(&t2));
         VecCopyL(&a, &c);
         // A pin: m_190 loaded into the original's $v0 (ours took $v1; 2 aligned
         // to matching)
@@ -1646,17 +1630,6 @@ char gCamViewDistances_def[0x70] asm("gCamViewDistances");
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md)
  */
 
-// A matrix's translation set, all three loads first
-static inline void SetTrans31(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 /* A matrix from p's rotation and position, passed to Frustum::Transform. */
 void CModuleMr3::ViewFrustum(Camera *p, Frustum *m) {
   MATRIX t;
@@ -1664,7 +1637,7 @@ void CModuleMr3::ViewFrustum(Camera *p, Frustum *m) {
   p->SetLook();
   p->SetView();
   t = p->m_inverse;
-  SetTrans31(&t, &p->m_pos);
+  MatSetTrans(&t, &p->m_pos);
   m->Transform(&t);
 }
 
