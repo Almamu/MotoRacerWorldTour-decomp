@@ -115,21 +115,17 @@ void RumbleUpdate(Rumble *st, int i, RaceEntry *e) {
     any = 1;
   }
   if (st->m_since[i] < 75) {
-    // Read through a pointer to the entry's 0x190, as the original does (read
+    // Read through a pointer to the entry's crash, as the original does (read
     // from e, the loads take other registers)
-    struct Shake44 {
-      u8 m_00[0xC2];
-      s8 m_hard; // 0x252: a hard knock
-      s8 m_long; // a long one
-    } *q = (Shake44 *)((u8 *)e + 0x190);
+    CrashBody *q = &e->m_crash;
 
-    if (q->m_long) {
+    if (q->m_touchingMore) {
       gRumblePattern[i] = 6;
       st->m_fade[i] = 3;
     } else if (st->m_fade[i] <= 0) {
       gRumblePattern[i] = 0;
     }
-    if (q->m_hard) {
+    if (q->m_touching) {
       gRumbleStrength[i] = 0x40;
     } else {
       gRumbleStrength[i] = 0x10;
