@@ -15,10 +15,6 @@
 #include "mulshift.h"
 #include "psyq.h"
 
-// Codegen: CrashBody::Start matches only with this declared void (its result
-// unused; vecmath.h's returns m)
-void MatRotationYV(MATRIX *m, MATRIX *s) __asm__("MatRotationY");
-
 /* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)
  * (docs/matching/issue-18-langimg-chunk17.md). */
 
@@ -225,7 +221,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     {
       MATRIX m;
 
-      MatRotationYV(&m, &m_matrix);
+      ((MatOp2 *)MatRotationY)(&m, &m_matrix);
       if (m_fall == 2) {
         x >>= 1;
         y >>= 1;
@@ -244,7 +240,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         z.vy = 0;
         z.vz = 0;
         MatLookAt(pl, &z, &m_moveVelocity);
-        MatRotationYV(pn, pl);
+        ((MatOp2 *)MatRotationY)(pn, pl);
         m = n;
         m_spin.vx = 0;
         m_spin.vz = 0;
@@ -267,7 +263,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       {
         MATRIX m;
 
-        MatRotationYV(&m, &m_matrix);
+        ((MatOp2 *)MatRotationY)(&m, &m_matrix);
         m_riderFrame = m;
       }
       {
@@ -960,12 +956,11 @@ static inline void TAddO18(Vector3 *nt, Vector3 *mt, CrashBody *o) {
 // as void: with its $v0 result, the call's set of $v0 is in the
 // m_moveVelocity.vy sum's stretched lifetime and local alloc gives the sum $v1
 // (the original's $v0) (group D78b).
-void VecMulToV(Vector3 *d, Vector3 *s, int k) __asm__("VecMulTo");
 static inline void Fall18(CrashBody *o, Vector3 *sp, Vector3 **pb) {
   Vector3 a, b;
 
   *pb = &b;
-  VecMulToV(*pb, sp, 0xCC);
+  ((VecOpK *)VecMulTo)(*pb, sp, 0xCC);
   VecShrTo(&a, *pb, 12);
   VecAdd(&o->m_riderPos, &a);
 }
@@ -1022,8 +1017,6 @@ static inline void Aim18(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
   })
 
 // One frame of the shape's flight: moved by its speed, turned, and landed
-void VecShlToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShlTo");
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 // Matched over groups X2-D78b (docs/matching/issue-19-langimg-chunk18.md). The
 // original keeps a second copy of &o->m_moveVelocity in a spill slot (0xDC) for
 // the else branch's four calls: GCSE's PRE copy of sp, kept apart by the
@@ -1074,14 +1067,14 @@ void CrashBody::Move() {
       Vector3 t, v, w;
 
       VecFromSVec(&v, (SVECTOR *)&r->m_positions[3]);
-      VecShlToV(&t, &v, k);
+      ((VecOpK *)VecShlTo)(&t, &v, k);
       VecCopyL(&a, &t);
       VecFromSVec(&w, (SVECTOR *)&r->m_positions[2]);
-      VecShlToV(&t, &w, k);
+      ((VecOpK *)VecShlTo)(&t, &w, k);
       VecCopyL(&b, &t);
-      VecShlToV(&t, &m_owner->m_anim.m_chans[3].m_part->m_pos, k);
+      ((VecOpK *)VecShlTo)(&t, &m_owner->m_anim.m_chans[3].m_part->m_pos, k);
       VecCopyL(&c, &t);
-      VecShlToV(&t, &m_owner->m_anim.m_chans[2].m_part->m_pos, k);
+      ((VecOpK *)VecShlTo)(&t, &m_owner->m_anim.m_chans[2].m_part->m_pos, k);
       VecCopyL(&d, &t);
       MATRIX m;
       pm = &m;
@@ -1198,7 +1191,7 @@ void CrashBody::Move() {
 
         VecMulTo(&a, sp, 0xF33);
 
-        VecDivToV(pb, &a, 0x1000);
+        ((VecOpK *)VecDivTo)(pb, &a, 0x1000);
         // The first store off o (0xD4($s6)), the others through sp ($s5): CSE
         // no longer knows sp's value past the OPAQUE (group D78b)
         {

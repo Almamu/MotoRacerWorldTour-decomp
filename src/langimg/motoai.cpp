@@ -31,8 +31,6 @@ int gAiPressMax, gAiSlowAccel, gAiDrifts, gAiSlowMaxSpeed, gAiFollowMargin,
 int gAiCloseFollowGap, D_800CB464, gAiGroupCount, D_800CB46C, D_800CB470,
     gAiSlowLineScale;
 
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* Was chunk_41's tail (docs/matching/issue-42-langimg-chunk41.md) */
 
 extern "C" {
@@ -443,20 +441,12 @@ void MotoAi::Slope(int *out, Track *t) {
   }
 }
 
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* Was chunk_42: more of a bike's model
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
 extern "C" {
 
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
-// VecDivTo returns its destination, but this file's callers ignore it
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
 }
 
 #define KIND42(w) ((int)((w) << 26) >> 27)
@@ -548,7 +538,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           a = m->m_velocity;
           VecNormalize(pa);
           VecMulToK(pb, m->m_speed, pa);
-          VecDivToV(pc, pb, 0x1000);
+          ((VecOpK *)VecDivTo)(pc, pb, 0x1000);
           VecCopyL(&m->m_velocity, &c);
         } else if (!m->m_hit) {
           int k;
@@ -765,7 +755,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         VecCopyA42(
             &a, pa,
             &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1].m_pos);
-        VecSubToV(pd, pa, &b);
+        ((VecOp3 *)VecSubTo)(pd, pa, &b);
         VecLength(pd);
         secs = t->m_lists;
         Next42(secs, &s, &pt);
@@ -818,7 +808,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           e.vx = m->m_racePos.m_n1.vz;
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
-          VecSubToV(pf, &m->m_pos, pd);
+          ((VecOp3 *)VecSubTo)(pf, &m->m_pos, pd);
           dot = VecDotFix(&e, pf);
           hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
           h = t->m_lists[s].m_lines[lane][pt].m_offset;
@@ -906,7 +896,7 @@ static inline int Pitch42(MotoAi *m) {
   Vector3 *pd = &d;
   int i;
 
-  VecSubToV(pd, &m->m_pos, &m->m_lastPos);
+  ((VecOp3 *)VecSubTo)(pd, &m->m_pos, &m->m_lastPos);
   if (d.vy < 0) {
     d.vy >>= 1;
   }
@@ -954,7 +944,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // original
         Vector3 *pb = &b;
 
-        VecDivToV(&c, &m->m_landDir, 0x10);
+        ((VecOpK *)VecDivTo)(&c, &m->m_landDir, 0x10);
         VecMulTo(pb, &c, m->m_landFrames);
         VecAdd(&a, pb);
         VecSetLength(&a, 12);
@@ -971,7 +961,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             u.vy = m->m_rearFloorY;
             VecCopyL(&w, &m->m_frontPt);
             w.vy = m->m_frontFloorY;
-            VecSubToV(&s, &w, &u);
+            ((VecOp3 *)VecSubTo)(&s, &w, &u);
             VecCopyL(&f, &s);
             VecSetLength(&f, 12);
             VecSet(&up, 0, 0x1000, 0);
@@ -1142,8 +1132,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         k = VecDotShift(&b, &m->m_velocity, 12);
         VecSetLength(&b, 12);
         VecMulToK(&d, k, &b);
-        VecDivToV(&c, &d, 0x1000);
-        VecSubToV(&d, &m->m_velocity, &c);
+        ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
+        ((VecOp3 *)VecSubTo)(&d, &m->m_velocity, &c);
         if (m->m_motorKind) {
           DECAY42(k, 0x5C2);
         } else {
@@ -1153,37 +1143,37 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // delay slot
         pe = &e;
         VecMulToK(&w, k, &b);
-        VecDivToV(pe, &w, 0x1000);
+        ((VecOpK *)VecDivTo)(pe, &w, 0x1000);
         VecCopyL(&c, &e);
         if (abs(k) < 0x1000) {
           m->m_hit = 0;
         }
-        VecAddToV(&e, &d, &c);
+        ((VecOp3 *)VecAddTo)(&e, &d, &c);
         m->m_speed = VecLength(&e);
         w = e;
         VecSetLength(&w, 12);
         VecMulToK(&s, 0x20, &w);
-        VecAddToV(&f, &s, &m->m_dir);
+        ((VecOp3 *)VecAddTo)(&f, &s, &m->m_dir);
         VecSetLength(&f, 12);
         VecMulToK(&o, m->m_speed, &f);
-        VecDivToV(&s, &o, 0x1000);
+        ((VecOpK *)VecDivTo)(&s, &o, 0x1000);
         VecCopyL(&e, &s);
         VecCopyL(&m->m_velocity, &e);
       } else if (m->m_onGround && !m->m_justLanded) {
         Vector3 *pb = &b;
 
         VecMulTo(&c, &m->m_dir, m->m_speed >> 2);
-        VecDivToV(pb, &c, 0x400);
+        ((VecOpK *)VecDivTo)(pb, &c, 0x400);
         VecCopyL(&m->m_velocity, &b);
       } else if (m->m_takeoff) {
         if (!(m->m_driveFlags & 0x40)) {
           Vector3 d;
           Vector3 *pc = &c;
 
-          VecSubToV(&b, &m->m_pos, &m->m_lastPos);
+          ((VecOp3 *)VecSubTo)(&b, &m->m_pos, &m->m_lastPos);
           VecNormalize(&b);
           VecMulTo(&d, &b, m->m_speed >> 2);
-          VecDivToV(pc, &d, 0x400);
+          ((VecOpK *)VecDivTo)(pc, &d, 0x400);
           VecCopyL(&m->m_288, &c);
           m->m_velocity.vx = m->m_288.vx;
           m->m_velocity.vz = m->m_288.vz;
@@ -1229,8 +1219,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           Vector3 *pd = &d;
           Vector3 e;
 
-          VecAddToV(&e, &m->m_lastDir, &m->m_dir);
-          VecDivToV(pd, &e, 2);
+          ((VecOp3 *)VecAddTo)(&e, &m->m_lastDir, &m->m_dir);
+          ((VecOpK *)VecDivTo)(pd, &e, 2);
         }
         VecCrossFix(&c, &m->m_dir, &b);
         VecNormalize(&c);
@@ -1285,7 +1275,7 @@ void MotoAi::SetHitVelocity(Vector3 *v, int f) {
   VecCopyL(&m_velocity, v);
   VecMulTo(&a, &m_velocity, m_dt);
   VecDivTo(&b, &a, 0x1000);
-  VecAddToV(&a, &m_lastPos, &b);
+  ((VecOp3 *)VecAddTo)(&a, &m_lastPos, &b);
   VecCopyF(&m_pos, &a);
   m_hit = 1;
   if (f) {
@@ -1995,7 +1985,6 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecAddTo as a void function (D88): declared returning its pointer, the call
 // sets $v0, which keeps x, w's first copy's pointer out of $v0 in local alloc
 // (the original's $v0)
-void VecAddTo43(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecAddTo");
 }
 
 // Matched in group D88 from D80c's 52 aligned; the shapes each pass found are
@@ -2239,7 +2228,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           VecSubTo(&w, &m->m_pos, px);
           // Both copies load x, y, z before their stores (D88), the original's
           VecCopyL(&m->m_rearPt, &w);
-          VecAddTo43(&w, &m->m_pos, px);
+          ((VecOp3 *)VecAddTo)(&w, &m->m_pos, px);
           VecCopyL(&m->m_frontPt, &w);
           // The wheels' floors in x, w's block, the second wheel's nested in
           // the first's, n before v: their locals then take the original's

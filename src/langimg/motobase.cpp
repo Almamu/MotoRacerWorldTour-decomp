@@ -17,10 +17,6 @@
  * end of the file). Its data is the three tables of speeds and the class's
  * vtable (0x800C7644-0x800C7684). */
 
-void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
-
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 extern "C" {
 
 extern short gRevsSpeedTables; // three tables of speeds, by kind
@@ -206,9 +202,8 @@ void MotoBase::RevsFromSpeed() {
       m_idleRevs + (0x1000 - m_idleRevs) * m_revsShown / 4096;
 }
 
-// VecShrTo returns its destination, but this caller was built against a void
-// declaration (with the pointer return, the last copy's $v0 and $v1 swap)
-void VecShrToV(Vector3 *d, Vector3 *s, int k) __asm__("VecShrTo");
+// VecShrTo returns its destination, but this caller calls it as void, through
+// VecOpK (with the pointer return, the last copy's $v0 and $v1 swap)
 
 /* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
 void MotoBase::UpdateVelocity() {
@@ -220,7 +215,7 @@ void MotoBase::UpdateVelocity() {
 
   VecSubTo(pa, &m_pos, (Vector3 *)&m_lastPos);
   VecMulTo(pb, pa, gTimerFrameRate >> 6);
-  VecShrToV(&c, pb, 6);
+  ((VecOpK *)VecShrTo)(&c, pb, 6);
   VecCopyL(&m_moveVel, &c);
 }
 
@@ -287,7 +282,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Mul41(&m, &w, &v);
   mt = (Vector3 *)m.t;
   Add41(&v, mt);
-  VecAddToV(po, pos, &v);
+  ((VecOp3 *)VecAddTo)(po, pos, &v);
   VecCopyL(&p, &out);
   c = CollFaceAt(g, &p);
   CollPosSet(m_aheadColl, c, &p);
@@ -449,7 +444,7 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   w = m_pos;
   pu = &u;
   VecMulTo(&d2, &dn, 2);
-  VecAddToV(&u, pos, &d2);
+  ((VecOp3 *)VecAddTo)(&u, pos, &d2);
   VecSub(&w, &u);
   w.vy = 0;
   if (d < 0) {
@@ -547,9 +542,9 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
     dst = &m_18C;
   }
   if (other && a >= sp + 0x800) {
-    VecShrToV(&h, pw, 2);
+    ((VecOpK *)VecShrTo)(&h, pw, 2);
     VecAdd(&m_avoidPush, &h);
-    VecShrToV(&h, pw, 2);
+    ((VecOpK *)VecShrTo)(&h, pw, 2);
     VecAdd(dst, &h);
   } else {
     VecAdd(&m_avoidPush, pw);
@@ -582,12 +577,12 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       VecShr(q, 8);
       px = &x;
       VecNegTo(&g, &u);
-      VecAddToV(px, &g, q);
+      ((VecOp3 *)VecAddTo)(px, &g, q);
       VecCopyL(q, &x);
       if (lo < len) {
         VecMulFix(q, ((hi - len) << 12) / (hi - lo));
       }
-      VecShrToV(px, q, 4);
+      ((VecOpK *)VecShrTo)(px, q, 4);
       VecCopyF(&m_avoidVelDecay, &x);
     }
   }
