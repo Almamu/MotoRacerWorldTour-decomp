@@ -219,6 +219,10 @@ int gTimerRefs[1]; // gTimer's users (TimerAcquire)
 // constructor and destructor)
 int gTimer_def[sizeof(Timer) / 4] asm("gTimer");
 }
+// The names other chunks read gTimer's fields by stay second names, not
+// separate globals: Timer's constructor and methods reach every field through
+// this (the constructor stores this + 0x40, gTimerElapsed's), so the original's
+// gTimer was one object too
 __asm__(".globl gTimerRunTime, gTimerGameTime, gTimerFrameMs, gTimerFrames, "
         "gTimerFps, gTimerNow, "
         "gTimerElapsed, gTimerRawMs, gTimerFrameRate, gTimerPaused");
