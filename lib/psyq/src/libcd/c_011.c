@@ -1,6 +1,6 @@
 /* libcd C_011.OBJ (StCdInterrupt, the streaming's sector interrupt, with its
- * statics mem2mem and dma_execute; debug_cause). The module that includes
- * this sets VERSION (44). Built with cygnus-2.7.2-pre970318's cc1, as
+ * statics mem2mem and dma_execute; debug_cause). The build sets VERSION
+ * (44). Built with cygnus-2.7.2-pre970318's cc1, as
  * psy-q-decomp builds it (Makefile).
  *
  * Adapted from psy-q-decomp's src/cd/c_011.c

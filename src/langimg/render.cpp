@@ -406,9 +406,9 @@ void Backdrop::Draw(int i, int half) {
       m.m[0][2] = 0;
       {
         MATRIX t;
-        int c = gSinCosTable[80][1];
+        int c = rcossin_tbl[80][1];
         Camera *cam = gCamera;
-        int s = gSinCosTable[80][0];
+        int s = rcossin_tbl[80][0];
 
         m.m[2][2] = c;
         m.m[1][1] = c;
@@ -675,16 +675,16 @@ void Backdrop::SetView(int i, Screen *v, int d) {
   k = (p->m_curFov / 2) & 0xFFF;
   c = (gTanTable[k] << 8) / gTanTable[(p->m_baseFov / 2) & 0xFFF];
   m_projDist[i] = p->m_focal;
-  SetPlane(&m_planes[i][0], -gSinCosTable[k][1] << 14, 0,
-           -gSinCosTable[k][0] << 14);
+  SetPlane(&m_planes[i][0], -rcossin_tbl[k][1] << 14, 0,
+           -rcossin_tbl[k][0] << 14);
   SetPlane(&m_planes[i][1], 0, 0, 0xFC000000);
-  SetPlane(&m_planes[i][2], gSinCosTable[k][1] << 14, 0,
-           -gSinCosTable[k][0] << 14);
+  SetPlane(&m_planes[i][2], rcossin_tbl[k][1] << 14, 0,
+           -rcossin_tbl[k][0] << 14);
   j = (p->m_vFov / 2) & 0xFFF;
-  SetPlane(&m_planes[i][3], 0, -gSinCosTable[j][1] << 14,
-           -gSinCosTable[j][0] << 14);
-  SetPlane(&m_planes[i][4], 0, gSinCosTable[j][1] << 14,
-           -gSinCosTable[j][0] << 14);
+  SetPlane(&m_planes[i][3], 0, -rcossin_tbl[j][1] << 14,
+           -rcossin_tbl[j][0] << 14);
+  SetPlane(&m_planes[i][4], 0, rcossin_tbl[j][1] << 14,
+           -rcossin_tbl[j][0] << 14);
   p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
   p->m_lodScale = c;
 }
@@ -2686,7 +2686,7 @@ void VecFromAngle(short *a, Vector3 *v, int s) {
   int t = 0;
 
   if (*a >= 0) {
-    t = *(int *)gSinCosTable[*a]; // the pair read as one word
+    t = *(int *)rcossin_tbl[*a]; // the pair read as one word
   }
   v->vx = ((t >> 16) << 18) >> (30 - s);
   v->vy = 0;

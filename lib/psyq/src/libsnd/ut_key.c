@@ -3,8 +3,8 @@
  * psy-q-decomp (https://github.com/sozud/psy-q-decomp) has no matching
  * file for it: written here from 4.4's object, as psy-q-decomp's
  * src/snd/ut_keyv.c (SsUtKeyOnV, which this follows; MIT licence,
- * lib/psyq/LICENSES/psy-q-decomp.txt). UT_KEY_LINKED_ONLY leaves out
- * SsUtKeyOff. */
+ * lib/psyq/LICENSES/psy-q-decomp.txt). Without SsUtKeyOff, which the boot executable's
+ * build lacks. */
 
 #include "libsnd_i.h"
 
@@ -76,27 +76,3 @@ short SsUtKeyOn(short vabId, short prog, short tone, short note, short fine, sho
     return voice;
 }
 
-#ifndef UT_KEY_LINKED_ONLY
-short SsUtKeyOff(short voice, short vabId, short prog, short tone, short note) {
-    if (_snd_ev_flag == 1) {
-        return -1;
-    }
-    _snd_ev_flag = 1;
-    if (voice >= 0 && voice < NUM_VOICES) {
-        if (_svm_voice[voice].vabId == vabId && _svm_voice[voice].prog == prog &&
-            _svm_voice[voice].tone == tone && _svm_voice[voice].note == note &&
-            _svm_voice[voice].vag_idx == 0xFF) {
-            vmNoiseOff(voice);
-        } else {
-            _svm_cur.voice = voice;
-            _SsVmKeyOffNow(0);
-        }
-        _svm_voice[voice].auto_pan = 0;
-        _svm_voice[voice].auto_vol = 0;
-        _snd_ev_flag = 0;
-        return 0;
-    }
-    _snd_ev_flag = 0;
-    return -1;
-}
-#endif

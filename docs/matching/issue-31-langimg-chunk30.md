@@ -10,7 +10,7 @@ run's 0x1E24, when that bike is of kind 1 in the race:
 - the camera along the race's path at 0x45C: its position the path's at
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
-  both built inline from the sine table `gSinCosTable`, then
+  both built inline from the sine table `rcossin_tbl`, then
   `Frustum::SetView` twice with the path's value at 0x6E (at least 100)
   (`CModuleMr3::CameraPath`);
 - each camera by its mode at 0x430 (`CModuleMr3::CameraUpdate`): the

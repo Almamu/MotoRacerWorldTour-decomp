@@ -137,45 +137,6 @@ u16 _spu_note2pitch(int cen_note, int cen_fine, int note, int fine) {
     return pitch;
 }
 
-#ifndef S_N2P_FIRST_ONLY
-s32 _spu_pitch2note(short note_high, int note_low, u_short pitch) {
-    int octave = 0;
-    int i;
-    u_short semitone;
-    int fine;
-    int step;
-    u_int lo;
-    u_short frac;
-
-    if (pitch >= 0x4000) {
-        pitch = 0x3FFF;
-    }
-    for (i = 0; i < 14; i++) {
-        if ((pitch >> i) & 1) {
-            octave = i;
-        }
-    }
-    pitch = pitch << (15 - octave);
-    for (i = 11; i >= 0; i--) {
-        if (pitch >= _spu_NTable[i]) {
-            semitone = i;
-            break;
-        }
-    }
-    frac = ((u_int)pitch << 15) / _spu_NTable[semitone];
-    for (i = 127; i >= 0; i--) {
-        if (frac >= _spu_FTable[i]) {
-            fine = i;
-            break;
-        }
-    }
-    step = fine + 1;
-    fine = note_low;
-    fine += step;
-    semitone = semitone + (note_high + (octave - 12) * 12) + ((lo = (u_short)fine) >> 7);
-    return (semitone << 8) | (lo & 0x7E);
-}
-#endif
 #elif VERSION >= 40
 #include "libspu_i.h"
 inline u32 _spu_2pitch(s32 arg0, u32 arg1) {

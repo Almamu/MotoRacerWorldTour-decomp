@@ -1147,7 +1147,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
             ph = 0x800;
           }
           vol += (d->m_tremDepth *
-                  gSinCosTable[(ph + MulDiv64(el, 0x1000, per)) & 0xFFF][0]) >>
+                  rcossin_tbl[(ph + MulDiv64(el, 0x1000, per)) & 0xFFF][0]) >>
                  12;
         }
       }
@@ -1241,9 +1241,9 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
           v->m_curPitch = (v->m_pitch * pm) >> 12;
         }
         if (d->m_flags & 0x200) {
-          v->m_curPitch = v->m_pitch +
-                          d->m_pitchSpread *
-                              gSinCosTable[((el << 12) / d->m_hold) & 0xFFF][0];
+          v->m_curPitch =
+              v->m_pitch + d->m_pitchSpread *
+                               rcossin_tbl[((el << 12) / d->m_hold) & 0xFFF][0];
         }
         break;
       case 6: {

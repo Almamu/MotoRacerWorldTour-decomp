@@ -171,8 +171,8 @@ first). What it took:
   and the temporary reused (`vx = o->m_1C.vx; ... vx <<= s; ... ax = bx
   - vx;`), as `AnimChannel::IkSolveTwoBones`'s.
 - The sine and cosine read by byte offset (`h = (t * 2) & 0x3FFC;
-  *(short *)((u8 *)gSinCosTable + h + 2)`): the original adds the offset to
-  `D_800BF3A2` and `gSinCosTable` separately. As `[h][1]` GCC shares one
+  *(short *)((u8 *)rcossin_tbl + h + 2)`): the original adds the offset to
+  `D_800BF3A2` and `rcossin_tbl` separately. As `[h][1]` GCC shares one
   base, as `[h * 2 + 1]` it shifts again.
 - The dot product summed into its variable, then `dot >>= 12`; the
   cosine read into the same variable.
@@ -199,7 +199,7 @@ original moves the first into `$a0` before computing the third).
   the same for `m01` and `m12`; a greedy `tools/sweep.py split`): 101 to
   85.
 - The sine table's address in a local set before the cosine's read
-  (`tab = (u8 *)gSinCosTable;`, then `*(short *)(tab + h)` after the
+  (`tab = (u8 *)rcossin_tbl;`, then `*(short *)(tab + h)` after the
   divisions; a permuter's find): the original's `$s4`, 85 to 73.
 
 Left: the matrix part's temporaries. Reusing dead variables for two of the

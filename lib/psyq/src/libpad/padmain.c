@@ -10,7 +10,8 @@
  * (VERSION), with dcb_decomp's 4.7 libpad (libpad_pdresres.c,
  * libpad_pdresres_2.c, libpad_pdmaiini.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. The executables lack
- * PadEnableCom and _padChkVsync (PADMAIN_LINKED_ONLY). */
+ * PadEnableCom and _padChkVsync, which the executables' builds lack; their
+ * _padStartCom and _padStopCom are named PadStartCom and PadStopCom. */
 
 #include "libpad.h"
 
@@ -21,11 +22,6 @@ int SysEnqIntRP(int pri, void *rp);
 int SysDeqIntRP(int pri, void *rp);
 void setRC2wait(u_long n);
 int chkRC2wait(void);
-
-#ifndef PADMAIN_START_COM
-#define PADMAIN_START_COM _padStartCom
-#define PADMAIN_STOP_COM _padStopCom
-#endif
 
 #define RC2_COUNT ((volatile u_short *)0x1F801120)
 #define RC2_MODE ((volatile u_short *)0x1F801124)
@@ -96,36 +92,6 @@ int _padInitSioMode(PadPort *p);
 int _padClrIntSio0(void);
 void _padWaitRXready(void);
 
-#ifndef PADMAIN_LINKED_ONLY
-int PadEnableCom(int mode) {
-    int old = (_padChanStop << 1) | (_padChanStart == 0);
-
-    if (old != mode) {
-        _padIntExec = 0;
-        if (mode & 1) {
-            _padChanStart = 0;
-            if (padCount[0] >= 150) {
-                _padFuncClrInfo(_padInfoDir);
-            }
-            padCount[0] = 0;
-        } else {
-            _padChanStart = 1;
-        }
-        if (mode & 2) {
-            _padChanStop = 1;
-            if (padCount[1] >= 150) {
-                _padFuncClrInfo(_padInfoDir + 1);
-            }
-            padCount[1] = 0;
-        } else {
-            _padChanStop = 0;
-        }
-        _padIntExec = 1;
-    }
-    return old;
-}
-#endif
-
 void _padSetVsyncParam(void) {
     padIntr.func = padIntPad;
     padIntr.verify = padIsVsync;
@@ -175,16 +141,7 @@ static int padIntPad(void) {
     return 0;
 }
 
-#ifndef PADMAIN_LINKED_ONLY
-int _padChkVsync(void) {
-    long r = padVsync;
-
-    padVsync = 0;
-    return r;
-}
-#endif
-
-void PADMAIN_START_COM(void) {
+void PadStartCom(void) {
     volatile u_long *p;
 
     _padIntExec = 0;
@@ -202,7 +159,7 @@ void PADMAIN_START_COM(void) {
     _padIntExec = 1;
 }
 
-void PADMAIN_STOP_COM(void) {
+void PadStopCom(void) {
     EnterCriticalSection();
     ChangeClearRCnt(3, 1);
     SysDeqIntRP(2, &padIntr);

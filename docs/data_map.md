@@ -162,7 +162,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     `.rodata` is adjacent too (0x800B78FC, 0x800B7940). One source now, chunk_65
     (0x80093150-0x80097128; chunk_66 is gone, and matches with chunk_65's
     `-fmove-all-movables`), its data 0x800C8D44-0x800C8D98. The two declared
-    `gSinCosTable` differently (shorts in pairs; chunk_66 reads a pair as one
+    `rcossin_tbl` differently (shorts in pairs; chunk_66 reads a pair as one
     word: `gSinCosTableW`, an asm alias) and passed `WorldSetAnchor` and
     `RndFaceIsFront` their own structs (casts at chunk_65's calls now);
   - shared small globals (gModels, gScreen, gKernTables, ...) sit in the file
@@ -251,7 +251,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   source now (chunk_46): chunk_46 had no flags of its own and matches with
   chunk_47's `-fmove-all-movables -fwritable-strings` (it has no literals);
   the bike's structs the two declared (Ride46/Bike46, Mdl47/Bk47) are one
-  layout, and `gSinCosTable` one declaration.
+  layout, and `rcossin_tbl` one declaration.
 - **An unlabelled string is a string.** The disassembly had a string
   nothing reads under the label before it (`gGameMenuOvalItemFormat: .asciz "f_oval%d (1)"`, `.asciz ""`
   at 0x800C53E4): in C it's an array of its own, not part of the first
@@ -631,9 +631,9 @@ built with `-G0`, no small data), then `.sbss` and `.bss` to 0x801CFDD8.
 | 0x801BFE54-0x801BFED4 | libpad PADMAIN's data (lib_04): the functions' pointers, the ports' records' pointer, the communication's state | `lib/psyq/src/libpad/padmain.c` |
 | 0x801BFED4-0x801BFF14 | libpad PADIF's (`padIntFunc`) and PADPORTD's data (lib_05) | `lib/psyq/src/libpad/padif.c`, `padportd.c` |
 | 0x801BFF14-0x801C0484 | libspu SPU's, S_INI's, S_M's, ZEROBUF's, S_RMP0's, libsnd SSINIT's and SSSTART's (lib_06) | `lib/psyq/src/libspu/`, `lib/psyq/src/libsnd/` |
-| 0x801C0484-0x801C0734 | libspu S_RMP2's (lib_07): the reverb presets, `_spu_rev_param` | `lib/psyq/src/libspu/s_rmp.c` |
+| 0x801C0484-0x801C0734 | libspu S_RMP2's (lib_07): the reverb presets, `_spu_rev_param` | `lib/psyq/src/libspu/s_rmp0.c, s_rmp2.c` |
 | 0x801C0734-0x801C0974 | libspu S_N2P's and libsnd VM_N2P's tables (lib_08) | `lib/psyq/src/libspu/s_n2p.c`, `libsnd/vm_n2p.c` |
-| 0x801C0974-0x801C0A54 | libapi COUNTER's (the counters' and the interrupt controller's addresses, their masks), libc2 CTYPE_0's (`_ctype_`), PUTCHAR's (the column, the count), SPRINTF's (its default format) and PUTS's (its version stamp) (lib_10) | `lib/psyq/src/libapi/counter.c`, `libc2/ctype.c`, `libc2/putchar.c`, `libc2/sprintf.c`, `lib/psyq/sces/libc2/puts.c` |
+| 0x801C0974-0x801C0A54 | libapi COUNTER's (the counters' and the interrupt controller's addresses, their masks), libc2 CTYPE_0's (`_ctype_`), PUTCHAR's (the column, the count), SPRINTF's (its default format) and PUTS's (its version stamp) (lib_10) | `lib/psyq/src/libapi/counter.c`, `libc2/ctype.c`, `libc2/putchar.c`, `libc2/sprintf.c`, `lib/psyq/src/libc2/puts.c` |
 | 0x801C0A54-0x801C0A58 | `.sdata`: libsn `_NEW_HAN`'s `__new_handler` (lib_00) | `lib/psyq/src/libsn/new_han.c` |
 | 0x801C0A58-0x801C0A60 | `.sbss`: SNMAIN's (the saved `$ra`) | `lib/psyq/src/libsn/snmain.s` |
 | 0x801C0A60-0x801C6460 | `.bss`: chunk_00's slice buffer (`gSliceBuf`, 0x5A00 bytes) | `src/sces/movie.cpp` |

@@ -6742,8 +6742,8 @@ aligned. chunk_43's `MotoAi::Lean` has the same store (`sh $t6,
 hoisted constants tie for the last saved register (priority 48 each in
 `tools/regprio.py`), one more reference decides it. chunk_43's
 `MotoAi::Lean` reads the cosine at `D_800BF3A2` (splat's name for
-`gSinCosTable + 2`) and the sine at `gSinCosTable`; with the cosine as
-`gSinCosTable[i][1]` the sine table's pseudo has 4 references, beats
+`rcossin_tbl + 2`) and the sine at `rcossin_tbl`; with the cosine as
+`rcossin_tbl[i][1]` the sine table's pseudo has 4 references, beats
 `own` (93) and the inline's 0x1000 and gets `$s7` as in the original
 (the cosine is still its own `lui`/`addiu` of the symbol plus 2, which
 links to the same bytes). Its matrix through `RotY43(&r, l)`, reading

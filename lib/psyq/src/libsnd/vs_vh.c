@@ -5,7 +5,8 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: 4.4's clears
  * _svm_vab_not_send_size and rounds the bank's size up to 64 bytes (VERSION 44);
- * VS_VH_LINKED_ONLY leaves out what comes before _SsVabOpenHeadWithMode. */
+ * without what comes before _SsVabOpenHeadWithMode, which the boot
+ * executable's build lacks. */
 
 #if VERSION >= 36
 #include "libsnd_i.h"
@@ -17,21 +18,6 @@ extern long _svm_vab_not_send_size;
 #if VERSION >= 43
 short _SsVabOpenHeadWithMode(u_char *addr, short vabid, long (*alloc)(long, long, short),
                              long mode);
-#ifndef VS_VH_LINKED_ONLY
-static long VsGetAddr(long size, long mode, short vabid);
-
-short SsVabOpenHeadSticky(u_char *addr, short vabid, u_long sbaddr) {
-    return _SsVabOpenHeadWithMode(addr, vabid, VsGetAddr, sbaddr);
-}
-
-short SsVabFakeHead(u_char *addr, short vabid, u_long sbaddr) {
-    return _SsVabOpenHeadWithMode(addr, vabid, VsGetAddr, sbaddr);
-}
-
-static long VsGetAddr(long size, long mode, short vabid) {
-    return mode;
-}
-#endif
 
 short _SsVabOpenHeadWithMode(u_char *addr, short vabid, long (*alloc)(long, long, short),
                              long mode) {

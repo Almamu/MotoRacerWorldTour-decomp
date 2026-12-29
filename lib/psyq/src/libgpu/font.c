@@ -2,9 +2,7 @@
  * the streams (Font), the font's CLUT and bitmap (.data), the digits' string
  * (.rdata), FntOpen's and FntLoad's buffers (.bss). The executables have FntPrint alone (no SetDumpFnt,
  * FntLoad, FntOpen, FntFlush), and the release's data whole, so what only
- * those functions use is global here, which keeps cc1 from dropping it. The
- * module that includes this names the data as its executable has it
- * (font_streams, ...).
+ * those functions use is global here, which keeps cc1 from dropping it.
  *
  * Adapted from psy-q-decomp's src/gpu/font.c (VERSION 37 on), with its
  * font_kanjiclut.h and font_bitmap.h

@@ -65,3 +65,4 @@ _svm_okof1:
 	.globl	_svm_okof2
 _svm_okof2:
 	.space	2
+	.space	4	/* nothing names it (the release's other commons) */

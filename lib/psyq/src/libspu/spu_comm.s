@@ -13,3 +13,6 @@ _spu_RQ:
 	.globl	SpuCommonError
 SpuCommonError:
 	.space	4
+#if VERSION == 43
+	.space	8	/* the game's 4.3 build: 8 bytes more that nothing names */
+#endif

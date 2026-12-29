@@ -641,7 +641,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     a = 0;
     b = 0;
     if (m_shift) {
-      int sn = gSinCosTable[(m_shift >> 1) & 0xFFF][0];
+      int sn = rcossin_tbl[(m_shift >> 1) & 0xFFF][0];
 
       a = (sn * 17) >> 11;
       b = (sn * 81) >> 12;
@@ -649,7 +649,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         a = -a;
         b = -b;
       }
-      m_shift = (0x1000 - gSinCosTable[(m_shift >> 1) & 0xFFF][1]) >> 1;
+      m_shift = (0x1000 - rcossin_tbl[(m_shift >> 1) & 0xFFF][1]) >> 1;
       if (m_shift > 0x1000) {
         m_shift = 0x1000;
       } else if (m_shift < 0) {
@@ -688,8 +688,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       f->m_matp->t[2] = v->vz;
     }
     if (b) {
-      int cs = gSinCosTable[b & 0xFFF][1];
-      int sn = gSinCosTable[b & 0xFFF][0];
+      int cs = rcossin_tbl[b & 0xFFF][1];
+      int sn = rcossin_tbl[b & 0xFFF][0];
       long *mt;
 
       // &r passed to each product, so each inline's r->t is its own expression
@@ -703,8 +703,8 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         // Locals of their own, not the first rotation's cs and sn again (group
         // D49, 13 to 0 aligned): with one pseudo for both rotations' cosines
         // the two swapped registers with the sines
-        int c2 = gSinCosTable[a & 0xFFF][1];
-        int s2 = gSinCosTable[a & 0xFFF][0];
+        int c2 = rcossin_tbl[a & 0xFFF][1];
+        int s2 = rcossin_tbl[a & 0xFFF][0];
 
         RotZ48(&r, s2, c2);
       }
@@ -1291,9 +1291,9 @@ static inline void Dir49(Track *t, RacePos *l, Vector3 *v, Vector3 *d, int k) {
     v->vy = y;
     v->vz = z;
   }
-  d->vx = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
+  d->vx = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
-  d->vz = gSinCosTable[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
+  d->vz = rcossin_tbl[(sec->m_gates[j].m_heading - 0x400) & 0xFFF][0];
   VecMul(d, sec->m_lines[k][j].m_offset << 9);
   VecShr(d, 12);
   VecAdd(v, d);

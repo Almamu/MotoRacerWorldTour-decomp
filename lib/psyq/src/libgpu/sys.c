@@ -8,7 +8,7 @@
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes, to 4.3's and 4.4's objects
- * (VERSION 43 and 44, which the module that includes this sets): the old GPU's
+ * (VERSION 43 and 44, which the build sets): the old GPU's
  * commands only (get_mode, get_cs, get_ce, get_ofs: no new-GPU branch);
  * _version's three types (and def_width, def_height three long);
  * ResetGraph's mode 5; no SetGraphReverse or GetGraphType; ClearOTag and
@@ -23,11 +23,9 @@
  * cygnus-2.7.2-pre970318's cc1 (Makefile): 970404's allocates the registers
  * of SetGraphQueue, DrawOTag, _otc, _dws and _drs otherwise.
  *
- * The executables lack some of the functions (nothing calls them, and the
- * linker left them out): the module that includes this #defines
- * NO_<function> for each, which makes it static inline, so cc1 leaves it out
- * (its strings stay, as the executables have them). */
-
+ * The executables' builds lack some of the functions: those are static
+ * inline, so cc1 leaves them out (their strings stay, as the executables
+ * have them), the ones only one build lacks by VERSION. */
 
 #define NULL 0
 
@@ -242,9 +240,7 @@ int SetGraphDebug(int level) {
     return old;
 }
 
-#ifdef NO_SetGraphQueue
 static inline
-#endif
     int SetGraphQueue(int mode) {
     u_char old = GEnv.queue_mode;
 
@@ -259,9 +255,7 @@ static inline
     return old;
 }
 
-#ifdef NO_GetGraphDebug
 static inline
-#endif
     int GetGraphDebug(void) {
     return GEnv.level;
 }
@@ -315,9 +309,7 @@ int ClearImage(RECT *rect, u_char r, u_char g, u_char b) {
     return jtbp->addque2((void (*)())jtbp->clr, rect, sizeof(RECT), (b << 0x10) | (g << 8) | r);
 }
 
-#ifdef NO_ClearImage2
 static inline
-#endif
     int ClearImage2(RECT *rect, u_char r, u_char g, u_char b) {
     checkRECT("ClearImage2", rect);
     return jtbp->addque2((void (*)())jtbp->clr, rect, sizeof(RECT), 0x80000000 | (b << 0x10) | (g << 8) | r);
@@ -328,7 +320,7 @@ int LoadImage(RECT *rect, u_long *p) {
     return jtbp->addque2((void (*)())jtbp->dws, rect, sizeof(RECT), (int)p);
 }
 
-#ifdef NO_StoreImage
+#if VERSION == 43
 static inline
 #endif
     int StoreImage(RECT *rect, u_long *p) {
@@ -352,9 +344,7 @@ int MoveImage(RECT *rect, int x, int y) {
 static u_long nop[5] = {0x04FFFFFF, 0, 0, 0, 0};
 static u_long term[4] = {0, 0x80000000};
 
-#ifdef NO_ClearOTag
 static inline
-#endif
     OT_TYPE *ClearOTag(OT_TYPE *ot, int n) {
     if (GEnv.level >= 2) {
         GPU_printf("ClearOTag(%08x,%d)...\n", ot, n);
@@ -369,7 +359,7 @@ static inline
     return ot;
 }
 
-#ifdef NO_ClearOTagR
+#if VERSION >= 44
 static inline
 #endif
     OT_TYPE *ClearOTagR(OT_TYPE *ot, int n) {
@@ -388,7 +378,7 @@ void DrawPrim(void *p) {
     jtbp->cwb((u_long *)&((P_TAG *)p)->r0, len);
 }
 
-#ifdef NO_DrawOTag
+#if VERSION >= 44
 static inline
 #endif
     void DrawOTag(OT_TYPE *p) {
@@ -409,9 +399,7 @@ DRAWENV *PutDrawEnv(DRAWENV *env) {
     return env;
 }
 
-#ifdef NO_DrawOTagEnv
 static inline
-#endif
     void DrawOTagEnv(OT_TYPE *p, DRAWENV *env) {
     if (GEnv.level >= 2) {
         GPU_printf("DrawOTagEnv(%08x,&08x)...\n", p, env);
@@ -422,9 +410,7 @@ static inline
     memcpy(&GEnv.draw, env, sizeof(DRAWENV));
 }
 
-#ifdef NO_GetDrawEnv
 static inline
-#endif
     DRAWENV *GetDrawEnv(DRAWENV *env) {
     memcpy(env, &GEnv.draw, sizeof(DRAWENV));
     return env;
@@ -528,23 +514,19 @@ DISPENV *PutDispEnv(DISPENV *env) {
     return env;
 }
 
-#ifdef NO_GetDispEnv
 static inline
-#endif
     DISPENV *GetDispEnv(DISPENV *env) {
     memcpy(env, &GEnv.disp, sizeof(DISPENV));
     return env;
 }
 
-#ifdef NO_GetODE
 static inline
-#endif
     u_long GetODE(void) {
     return jtbp->status() >> 0x1F;
 }
 
 #if VERSION == 43
-#ifdef NO_SetTexWindow
+#if VERSION == 43
 static inline
 #endif
     void SetTexWindow(DR_TWIN *p, RECT *tw) {
@@ -554,16 +536,14 @@ static inline
 }
 #endif
 
-#ifdef NO_SetDrawArea
 static inline
-#endif
     void SetDrawArea(DR_AREA *p, RECT *r) {
     setlen(p, 2);
     p->code[0] = get_cs(r->x, r->y);
     p->code[1] = get_ce(r->x + r->w - 1, r->y + r->h - 1);
 }
 
-#ifdef NO_SetDrawOffset
+#if VERSION >= 44
 static inline
 #endif
     void SetDrawOffset(DR_OFFSET *p, u_short *ofs) {
@@ -573,7 +553,7 @@ static inline
 }
 
 #if VERSION == 43
-#ifdef NO_SetPriority
+#if VERSION == 43
 static inline
 #endif
     void SetPriority(DR_PRIO *p, int pbc, int pbw) {
@@ -588,7 +568,7 @@ static inline
     p->code[1] = 0;
 }
 
-#ifdef NO_SetDrawStp
+#if VERSION == 43
 static inline
 #endif
     void SetDrawStp(DR_STP *p, int pbw) {
@@ -597,7 +577,7 @@ static inline
     p->code[1] = 0;
 }
 
-#ifdef NO_SetDrawMode
+#if VERSION == 43
 static inline
 #endif
     void SetDrawMode(DR_MODE *p, int dfe, int dtd, int tpage, RECT *tw) {
@@ -1044,9 +1024,7 @@ static int _version(int mode) {
     return 2;
 }
 
-#ifdef NO_LoadImage2
 static inline
-#endif
     int LoadImage2(RECT *rect, u_long *p) {
     checkRECT("LoadImage2", rect);
     set_alarm();
@@ -1060,9 +1038,7 @@ static inline
     return 0;
 }
 
-#ifdef NO_StoreImage2
 static inline
-#endif
     int StoreImage2(RECT *rect, u_long *p) {
     checkRECT("StoreImage", rect);
     set_alarm();
@@ -1076,9 +1052,7 @@ static inline
     return 0;
 }
 
-#ifdef NO_MoveImage2
 static inline
-#endif
     int MoveImage2(RECT *rect, int x, int y) {
     checkRECT("MoveImage", rect);
     set_alarm();
@@ -1098,7 +1072,7 @@ static inline
     return 0;
 }
 
-#ifdef NO_DrawOTag2
+#if VERSION >= 44
 static inline
 #endif
     int DrawOTag2(OT_TYPE *p) {

@@ -152,9 +152,9 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
   gPacketNext = (u8 *)p;
 }
 
-static inline int Sin52(int a) { return gSinCosTable[a][1]; }
+static inline int Sin52(int a) { return rcossin_tbl[a][1]; }
 
-static inline int Cos52(int a) { return gSinCosTable[a][0]; }
+static inline int Cos52(int a) { return rcossin_tbl[a][0]; }
 
 // The matrix's second row and translation scaled by the lens (chunk_51's
 // Camera::SetView)

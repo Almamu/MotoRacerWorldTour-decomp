@@ -340,9 +340,9 @@ void AnimChannel::IkTurnTwoBones(int k) {
       int cz = ax * vy - ay * vx;
 
       h = (gAcosTable[(dot + 0x40000) >> 7] * 2) &
-          0x3FFC;               // half the angle, in bytes
-      tab = (u8 *)gSinCosTable; // the sines' (the permuter's find)
-      dot = *(short *)((u8 *)gSinCosTable + h + 2); // the cosine
+          0x3FFC;              // half the angle, in bytes
+      tab = (u8 *)rcossin_tbl; // the sines' (the permuter's find)
+      dot = *(short *)((u8 *)rcossin_tbl + h + 2); // the cosine
       len = Length3(cx, cy, cz) >> 12;
       if (len) {
         cx /= len;

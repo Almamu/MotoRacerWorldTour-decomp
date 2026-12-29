@@ -38,7 +38,7 @@ int _padSetActAlign(PadPort *p, u_char *data);
 int _padSetMainMode(PadPort *p, int offs, int lock);
 int _padSetAct(PadPort *p, u_char *data, int len);
 
-#ifndef PADENTRY_NO_GETSTATE
+#if VERSION < 44 /* 4.4's build has PDENT2's (4.7's) instead */
 int PadGetState(int port) {
     PadPort *p = _padFuncPort2Info(port);
 

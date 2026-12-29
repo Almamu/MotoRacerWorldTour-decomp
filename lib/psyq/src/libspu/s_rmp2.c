@@ -1,23 +1,13 @@
-/* libspu S_RMP0.OBJ, S_RMP1.OBJ, S_RMP2.OBJ (the reverb presets, data only),
- * one of them by OBJ_S_RMP0, OBJ_S_RMP1, OBJ_S_RMP2. The module that includes
- * this sets VERSION (43, 44).
+/* libspu S_RMP2.OBJ: the reverb presets' parameters (data only).
  *
  * Adapted from psy-q-decomp's src/spu/s_rmp.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: none but this comment. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: S_RMP0's and S_RMP2's data
+ * in files of their own, as Sony's objects are (S_RMP1's is unused here). */
 
 #include "libspu_i.h"
-#if VERSION < 43 || defined(OBJ_S_RMP0)
-s32 _spu_rev_startaddr[0xA] = {
-    0xFFFE, 0xFB28, 0xFC18, 0xF6F8, 0xF204, 0xEA44, 0xE128, 0xCFF8, 0xCFF8, 0xF880,
-};
-#endif
-#if VERSION < 43 || defined(OBJ_S_RMP1)
-s32 _spu_rev_workareasize[0xA] = {2,      0x4D8,  0x3D8,  0x908,  0xDFC,
-                                  0x15BC, 0x1ED8, 0x3008, 0x3008, 0x780};
-#endif
-#if VERSION < 43 || defined(OBJ_S_RMP2)
+
 ReverbPreset _spu_rev_param[0xA] = {
     {
         0,
@@ -98,4 +88,3 @@ ReverbPreset _spu_rev_param[0xA] = {
         },
     },
 };
-#endif

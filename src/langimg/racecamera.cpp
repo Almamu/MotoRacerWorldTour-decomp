@@ -1369,8 +1369,8 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
 
 // A turn about z by an angle (4.12), from the sine table
 static inline void RotZ30(MATRIX *m, int a) {
-  int c = gSinCosTable[a & 0xFFF][1];
-  int s = gSinCosTable[a & 0xFFF][0];
+  int c = rcossin_tbl[a & 0xFFF][1];
+  int s = rcossin_tbl[a & 0xFFF][0];
 
   m->m[2][2] = 0x1000;
   m->m[2][0] = 0;
@@ -1385,8 +1385,8 @@ static inline void RotZ30(MATRIX *m, int a) {
 
 // A turn about y by an angle (4.12), from the sine table
 static inline void RotY30(MATRIX *m, int a) {
-  int c = gSinCosTable[a & 0xFFF][1];
-  int s = gSinCosTable[a & 0xFFF][0];
+  int c = rcossin_tbl[a & 0xFFF][1];
+  int s = rcossin_tbl[a & 0xFFF][0];
 
   m->m[1][1] = 0x1000;
   m->m[1][0] = 0;

@@ -421,7 +421,7 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
 void MatRotation(MATRIX *m, int ax, int ay, int az) {
   int r4;
   int r5;
-  short (*t)[2] = gSinCosTable;
+  short (*t)[2] = rcossin_tbl;
   short *e;
   int sx, cx, sy, cy, sz, cz;
   int v, w;
@@ -485,7 +485,7 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
 void MatRotationV(MATRIX *m, SVECTOR *r) {
   int r4;
   int r5;
-  short (*t)[2] = gSinCosTable;
+  short (*t)[2] = rcossin_tbl;
   short *e;
   int sx, cx, sy, cy, sz, cz;
   int x, y;
@@ -911,12 +911,12 @@ Vector3 *VecRotateGte(Vector3 *v, Vector3 *out) { return MulRot67(v, out); }
 /* The rotation by a about axis v (4.12): v times the sine of half a, the
  * cosine of half a in w. */
 Quaternion *QuatFromAxis(Quaternion *d, Vector3 *v, int a) {
-  int sn = gSinCosTable[(a >> 1) & 0xFFF][0];
+  int sn = rcossin_tbl[(a >> 1) & 0xFFF][0];
 
   d->x = v->vx * sn >> 12;
   d->y = v->vy * sn >> 12;
   d->z = v->vz * sn >> 12;
-  d->w = gSinCosTable[(a >> 1) & 0xFFF][1];
+  d->w = rcossin_tbl[(a >> 1) & 0xFFF][1];
   return d;
 }
 
