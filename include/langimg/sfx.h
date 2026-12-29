@@ -18,8 +18,8 @@ extern "C" {
 // Where sounds are heard from (lib/sound's SndListener, 0x3C bytes)
 struct SfxListener {
   u8 m_00[8];
-  Vector3 m_08;
-  Vector3 m_14;
+  Vector3 m_pos;    // where it is (SfxWorld's m_earPos)
+  Vector3 m_facing; // the point it faces (m_facing)
   u8 m_20[0x1C];
 };
 
@@ -29,7 +29,7 @@ struct SfxWorld {
   u8 m_00[3];
   s8 m_03;
   u8 m_04[0x1C08];
-  SfxListener m_1C0C[2];
+  SfxListener m_listeners[2]; // the players'
   u8 m_1C84[0x4C];
   SfxListener *m_listener; // the one in use
   Vector3 *m_earPos;       // where sounds are heard from
@@ -69,9 +69,9 @@ struct SfxReverb {
 // SndParams)
 struct SfxParams {
   u16 m_mask;
-  u16 m_02;
+  u16 m_volume; // mask 1
   u8 m_04[8];
-  int m_0C;
+  int m_pitch; // mask 8
   u8 m_10[4];
   int m_14;
   int m_18;
@@ -85,8 +85,9 @@ extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
 // PadHorn, chunk_38)
 extern s8 D_800C7F2E;
 extern s8 gSfxHorn;
-// A two-player race (SfxSetTwoPlayers; Mr3Start): the bikes' volumes by player
-// (D_800C838C)
+// A two-player race (SfxSetTwoPlayers; Mr3Start): each player's bike sounds
+// panned to their side (gSfxTwoPlayerPans, 14 and 114; 0x40, the centre, in a
+// one-player race)
 extern s8 gSfxTwoPlayers;
 void SfxSetTwoPlayers(u8 c);
 extern int gSfxTrack;

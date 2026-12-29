@@ -122,14 +122,14 @@ globals.
 
 - `BikeSoundAUpdate` (16 off): every order of the six statements before the
   table's address (360, through `tools/sweep.py edits`), the table indexed
-  as `D_800C81B0[k] + bk`, from `[0][0]`, through a cast, or with the
+  as `gBikeSoundSets[k] + bk`, from `[0][0]`, through a cast, or with the
   global read in the index, and the sample read with `i++` in or out of
   the index: none moves it, and `tools/sweep.py ret` finds nothing.
 
 ## Wave 5, group 4
 
 - `BikeSoundAUpdate` matches. The sets' table is declared `extern u8
-  D_800C81B0[8];` and indexed through a cast (`&((Set46(*)[2])D_800C81B0)[k][bk]`):
+  gBikeSoundSets[8];` and indexed through a cast (`&((Set46(*)[2])gBikeSoundSets)[k][bk]`):
   at 8 bytes GCC takes it for `-G8` small data, its address is a valid
   memory address and isn't loaded ahead of the bike's index (16 off to 3).
   Then the sample read without the `do { } while (0)` (shape right, the
@@ -140,7 +140,7 @@ globals.
 ## Wave 6, group 4j
 
 - `BikeSoundUpdate` (100 off) stays. The original is the parked C's shape
-  (`t = D_800C8350; if (== 1) t = D_800C8340;`, the third table in the
+  (`t = gBikeSurfaceSounds; if (== 1) t = gBikeSurfaceSoundsKind1;`, the third table in the
   else, `k = t[g]` after, the `sll` and `addu` duplicated into the arms by
   reorg); `k = X[g]` in each arm counts 79 but cross-jumps the address
   computation, and the tables or `gSndWorld` declared small (`[1]`, the
@@ -186,8 +186,8 @@ globals.
   trying every order of the last seven statements).
 - `BikeSoundUpdate` (29 off): the table's entry read in each arm with the
   gear set once before the test (`g = n; if (gSfxRaceKind != 5) { t =
-  D_800C8350; if (gSfxRaceKind == 1) t = D_800C8340; k = t[g]; } else k =
-  D_800C8330[g];`) gives the original's per-arm shifts and the table in
+  gBikeSurfaceSounds; if (gSfxRaceKind == 1) t = gBikeSurfaceSoundsKind1; k = t[g]; } else k =
+  gBikeSurfaceSoundsKind5[g];`) gives the original's per-arm shifts and the table in
   `$v1` (22 off counted), but the sign extension is scheduled before the
   5's constant rather than in the test's delay slot, and the mode, the
   speed and the gear are in `$a2`, `$a0`, `$a3` (the original's `$a0`,
@@ -265,7 +265,7 @@ globals.
 `BikeSoundUpdate` (13 aligned): 35 min (`-j1`), 23.8k iterations, base
 score 350, best 260. The 260 copies the mode into `sp` for the second
 test, overwriting the speed (invalid); the 345 is `k = vol =
-D_800C8330[g];` with the abs's operands swapped (13, unchanged). From
+gBikeSurfaceSoundsKind5[g];` with the abs's operands swapped (13, unchanged). From
 the 260's lead, the mode and a copy for the second test in every valid
 pair of variables (`vol`, `k`, `none`, a fresh local), the copy at the
 top or in the arm: 36 variants, all 13.
@@ -273,8 +273,8 @@ top or in the arm: 36 variants, all 13.
 ## Group D10
 
 - `BikeSoundUpdate` from 13 to 7 aligned. The two gear tables are read
-  through small aliases (`extern short D_800C8350s asm("D_800C8350"),
-  D_800C8340s asm("D_800C8340");`, `t = &D_800C8350s;`). cc1 doesn't
+  through small aliases (`extern short D_800C8350s asm("gBikeSurfaceSounds"),
+  D_800C8340s asm("gBikeSurfaceSoundsKind1");`, `t = &D_800C8350s;`). cc1 doesn't
   split their addresses, so each is one `la` in one register (`lui
   $v1`/`addiu $v1`), the original's. Split, the first one's `%hi` went
   to `$v0` with its `%lo` in `$a1`, above the compare's constant (13 to
@@ -282,7 +282,7 @@ top or in the arm: 36 variants, all 13.
   `la`, the mode no longer needs to be read into `vol`. Read into a
   local of its own, it's no longer kept in `$s1`. The best of the 24
   orders of the block's four statements reads the speed, sets the gear,
-  reads the mode, then stores the gear (7). `D_800C8330` through an
+  reads the mode, then stores the gear (7). `gBikeSurfaceSoundsKind5` through an
   alias too changes nothing.
 - Left: the mode and the speed are in each other's registers (`$a1` and
   `$a0`; the original has the mode in `$a0`). Both live across blocks,
@@ -322,9 +322,9 @@ and the abs's temporaries take the original's `$a0`/`$v1`. Dropping
   inline's parameter pseudo does, but plain it's set once and used once
   and `update_equiv_regs` moves it after the call (6). `do { r =
   rand(); } while (0); return r % n;` matches too.
-- The gears' table declared small (`extern short D_800C8368;`, one `la`
+- The gears' table declared small (`extern short gBikeSoundBSurfaceSounds;`, one `la`
   that can't go into the `m_189` test's delay slot, so it stays after it
   with a nop, as the original's) and indexed with the index first
-  (`*(short *)((gear << 1) + (int)&D_800C8368)`, the `addu`'s operands
+  (`*(short *)((gear << 1) + (int)&gBikeSoundBSurfaceSounds)`, the `addu`'s operands
   the original's way round): a match. Through the small table with the
-  base first (`(&D_800C8368)[gear]`), 5.
+  base first (`(&gBikeSoundBSurfaceSounds)[gear]`), 5.

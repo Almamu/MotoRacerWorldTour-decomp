@@ -48,8 +48,8 @@ struct RenderState {
   s8 m_semiTrans;
   u8 m_1C;
   s8 m_subdivLeft; // the subdivisions left
-  short m_1E;
-  short m_20;
+  short m_centreX; // the screen's centre (its m_centreX)
+  short m_centreY;
   short m_splitLength; // edges longer than this are split (gRndSplitLength)
   short m_frontScale;  // RndFaceIsFront's scale
 };

@@ -409,7 +409,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
   D_800CAE84 = 0;
   for (i = 0; i < 1; i++) {
     if (gDisplayTable.m_items[i]) {
-      gDisplayTable.m_items[i]->m_14 = 0;
+      gDisplayTable.m_items[i]->m_used = 0;
     }
   }
   ModuleRunnerRunMessages(o);
@@ -519,7 +519,7 @@ int ModuleRunnerFrame(ModuleRunner *o) {
       Display *v = sc->m_display;
 
       gDisplay = v;
-      if (v && v->m_1C) {
+      if (v && v->m_ready) {
         ModuleNode *k = last;
         int r = 0;
 

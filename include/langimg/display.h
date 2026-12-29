@@ -28,11 +28,11 @@
 // and an argument: ((int (*)(void *, int))e->m_func)(...)
 
 // The screens drawn to, and the one selected (ScreenListSelect). chunk_59
-// makes them: m_04 screens first, then m_rows rows of m_rowLen (a player's
-// row of screens: player i's first is m_04 + i * m_rowLen).
+// makes them: m_leadCount screens first, then m_rows rows of m_rowLen (a
+// player's row of screens: player i's first is m_leadCount + i * m_rowLen).
 struct ScreenList {
-  int m_n;           // m_04 + m_rows * m_rowLen
-  int m_04;          // the screens before the rows
+  int m_n;           // m_leadCount + m_rows * m_rowLen
+  int m_leadCount;   // the screens before the rows
   int m_rowLen;      // 0x08
   int m_rows;        // 0x0C
   int m_w, m_h;      // 0x10: the screens' size
@@ -40,18 +40,20 @@ struct ScreenList {
   int m_screenCount; // how many m_24 holds
   int m_20;
   Screen *m_screens; // the screens themselves
-  int m_layout; // 0x28: the screens' layout (ScreenListSetLayout's mode), -1
-                // none
-  int m_2C;
+  int m_layout;    // 0x28: the screens' layout (ScreenListSetLayout's mode), -1
+                   // none
+  int m_otKind;    // passed to ScreenAllocOt; 1: the screens' tables linked
+                   // (ScreenListLinkOts)
   OtBuffer *m_ots; // the ordering tables DisplayFlip draws
   int m_cur;       // 0x34
 };
 
 struct Display {
   int m_00, m_04;
-  int m_08; // 6 for the PlayStation's
-  int m_0C, m_10, m_14, m_18;
-  int m_1C; // set up (DisplaySetup's result)
+  int m_kind;            // 6 for the PlayStation's
+  int m_width, m_height; // DisplayBaseSetup's (the screens' size)
+  int m_14, m_18;        // and its other two, never read
+  int m_ready; // set up (DisplaySetup's result): drawn each frame (chunk_26)
   int m_20;
   int m_packetsSize;    // 0x24: a frame's
   u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
@@ -73,7 +75,7 @@ struct Display {
   int m_peak;             // 0x170: the most packets a frame built (bytes)
   int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
   void *m_hookArg;        // 0x178
-  int m_17C;              // waits for m_wait frames
+  int m_vsyncWait;        // DisplayFlip waits for m_wait frames
   int m_clearBg;          // the background cleared (the environments' isbg)
 };
 
@@ -84,7 +86,7 @@ struct DisplayHolder {
   int m_open;         // 0x08: DisplayHolderOpen's result
   short m_x, m_y;     // 0x0C: the screen's position
   short m_w, m_h;     // 0x10: the display's size
-  int m_14; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
+  int m_used; // bit 0 set by a module on it; 0 at each frame's start (chunk_26)
   int m_opening; // 0x18: while DisplayHolderOpen runs
   int m_1C;
 };
@@ -154,7 +156,7 @@ int ScreenListFind(ScreenList *l, int last);
 int ScreenListSelect(ScreenList *l, int i);
 Screen *ScreenListGet(ScreenList *l, int i); // m_items[i]
 Screen *ScreenListGetAt(ScreenList *l, int row,
-                        int i); // row's i, after the m_04 first
+                        int i); // row's i, after the m_leadCount first
 int ScreenListSetLayout(ScreenList *l, int force, int mode, va_list ap);
 // chunk_58's: the constructor and destructor; the list made (a screens before b
 // rows of c, each n, w by h; k and fl and the arguments give the edges' and the

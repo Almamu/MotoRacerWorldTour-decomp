@@ -138,10 +138,11 @@ int GameInit(void) {
   g = DisplayHolderInit((DisplayHolder *)__builtin_new(0x20), -1, -1, 0x200,
                         0x100, 6);
   DisplayTableAdd(&gDisplayTable, g);
-  DisplayMakeScreens(g->m_display, 0xE, 2, 8, 4, g->m_display->m_0C,
-                     g->m_display->m_10, on, 0x44, 2, 0, 2, 0, 7, on, 2, on, 2,
-                     on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0, 2,
-                     0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
+  DisplayMakeScreens(g->m_display, 0xE, 2, 8, 4, g->m_display->m_width,
+                     g->m_display->m_height, on, 0x44, 2, 0, 2, 0, 7, on, 2, on,
+                     2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0,
+                     2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800,
+                     0xC0);
   gDisplay = g->m_display;
   SetGeomScreen(0x100);
   OpenMainArchive();

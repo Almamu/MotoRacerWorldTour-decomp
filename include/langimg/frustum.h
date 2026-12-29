@@ -39,8 +39,8 @@ struct Frustum {
   Vector3 m_planeNormal1;
   Vector3 m_planeNormal2;
   // 0x58: the top and bottom planes' normals (y down), at half the lens'
-  // vertical field of view (LensUpdate's m_38), as chunk_65's view planes 3 and
-  // 4; FrustumTransform sets them, but they're never made planes
+  // vertical field of view (LensUpdate's m_vFov), as chunk_65's view planes 3
+  // and 4; FrustumTransform sets them, but they're never made planes
   Vector3 m_topNormal;
   Vector3 m_bottomNormal;
   // 0x70: a point of each plane in its own frame (0, at the eye), placed by

@@ -274,7 +274,7 @@ changed.
   declaration the code had: `SceneHook gOptionHooks_def[] asm("gOptionHooks")
   = {...};` after `extern SceneHook gOptionHooks[];` (chunk_70), the same for
   a global declared as a scalar but defined as an array (chunk_45c's
-  `gSfxVolumes`, chunk_46's (was chunk_47's) `D_800C838C`, chunk_56's `D_800C8AC4_la`,
+  `gSfxVolumes`, chunk_46's (was chunk_47's) `gSfxTwoPlayerPans`, chunk_56's `D_800C8AC4_la`,
   chunk_35's tables).
 - **Words splat named as symbols.** splat writes a small number some code
   loads as an address as a symbol (`.word D_13`, in gSfxRaceNames): it's a
@@ -417,7 +417,7 @@ chunk_44c and chunk_45 up to its static initializer `HudStaticInit`:
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which `DisplayTableStaticInit` ends:
 `gDisplayTableRefs`, `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
-drawing code's file, which `DrawStaticInit` ends: its count `D_800CBC98`,
+drawing code's file, which `DrawStaticInit` ends: its count `gDrawRefs`,
 0x800CBC98-0x800CBC9C), chunk_61b
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:
@@ -453,7 +453,7 @@ word, then on 8 0x400 bytes nothing reads, defined by the display table's
 file (chunk_51) before `gDisplayTableRefs` and `gDisplayTable`. That owner is a
 guess, the animations' file before it being the other candidate; the word
 is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
-code's file (chunk_54c): its count `D_800CBC98`, then on 8 the environment
+code's file (chunk_54c): its count `gDrawRefs`, then on 8 the environment
 map (envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8: `gEnvMapIndex`, then
 `gEnvMapTexture` to `gEnvMapModel` as second names, and its matrix as the lit
 drawing reads it, `gEnvMapUV00` to `gEnvMapUVTy`). These are read by

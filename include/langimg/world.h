@@ -30,7 +30,7 @@ struct WorldSector {
   u8 m_pointCount;    // how many points
   short m_firstIndex; // its first point index
   WorldViewSector
-      *m_08[2]; // per player's view, at run time (WorldView::m_index's)
+      *m_views[2]; // per player's view, at run time (WorldView::m_index's)
 };
 
 // A block (12 bytes): the origin its points are relative to
@@ -186,7 +186,7 @@ struct WorldPiece {
 };
 
 // A sector as a view has it (0x68 bytes, its NodePool's; the sector's
-// WorldSector::m_08 entry for the view points at it): its block placed, its
+// WorldSector::m_views entry for the view points at it): its block placed, its
 // faces' nodes by kind and the frame's parity, the frame it was last seen in,
 // and its points' indices and faces
 struct WorldViewSector {
@@ -213,7 +213,7 @@ struct WorldViewSector {
 
 struct WorldView {
   int m_index; // which of the sectors' two entries is its own (WorldSector's
-               // m_08)
+               // m_views)
   WorldMesh *m_mesh; // 0x04: the ground's
   u16 m_frame;       // 0x08
   u8 m_0A[2];

@@ -84,7 +84,7 @@ void ReplayInputClear(ReplayInput *t) {
   t->m_size = 0;
   memset(&t->m_cur, 0, 12);
   memset(&t->m_prev, 0, 12);
-  t->m_08 = 0;
+  t->m_hasControls = 0;
   BitStreamOpen(&t->m_stream, 2);
 }
 
@@ -94,7 +94,7 @@ void ReplayInputRewind(ReplayInput *t) {
   D_800D5FD8_45.m_b1 = 0;
   t->m_played = 0;
   t->m_cursor = 0;
-  t->m_08 = 0;
+  t->m_hasControls = 0;
   memset(&t->m_cur, 0, 12);
   memset(&t->m_prev, 0, 12);
   BitStreamOpen(&t->m_stream, 1);
@@ -125,8 +125,8 @@ int ReplayInputSetFrameTime(ReplayInput *t, short s) {
   if (t->m_recorded >= 8000) {
     return 0;
   }
-  t->m_cur.m_02 = s;
-  t->m_08 = 0;
+  t->m_cur.m_time = s;
+  t->m_hasControls = 0;
   return 1;
 }
 
@@ -134,15 +134,15 @@ int ReplayInputSetControls(ReplayInput *t, int a, ReplayControls *d) {
   if (t->m_recorded >= 8000) {
     return 0;
   }
-  t->m_cur.m_08 = d->m_08;
-  t->m_cur.m_09 = d->m_09;
-  t->m_cur.m_00 = a;
-  t->m_cur.m_04 = d->m_04;
-  t->m_cur.m_05 = d->m_05;
-  t->m_cur.m_03 = d->m_0D;
-  t->m_cur.m_06 = d->m_07;
-  t->m_cur.m_0A = d->m_0A;
-  t->m_08 = 1;
+  t->m_cur.m_steerAxis = d->m_steerAxis;
+  t->m_cur.m_throttleAxis = d->m_throttleAxis;
+  t->m_cur.m_held = a;
+  t->m_cur.m_steer = d->m_steer;
+  t->m_cur.m_throttle = d->m_throttle;
+  t->m_cur.m_seqDone = d->m_seqDone;
+  t->m_cur.m_pitch = d->m_pitch;
+  t->m_cur.m_pitchAxis = d->m_pitchAxis;
+  t->m_hasControls = 1;
   return 1;
 }
 
@@ -160,35 +160,35 @@ int ReplayInputWrite(ReplayInput *t) {
 
   if (!BitStreamAtEnd(&t->m_stream)) {
     BitStreamWrite(&t->m_stream, 1, t->m_cur.m_parity);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_08);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_09);
-    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_0A);
-    if (t->m_cur.m_02 == t->m_prev.m_02) {
+    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_steerAxis);
+    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_throttleAxis);
+    BitStreamWrite(&t->m_stream, 1, t->m_cur.m_pitchAxis);
+    if (t->m_cur.m_time == t->m_prev.m_time) {
       BitStreamWrite(&t->m_stream, 1, 0);
     } else {
       BitStreamWrite(&t->m_stream, 1, 1);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_02);
+      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_time);
     }
-    if (t->m_cur.m_00 == t->m_prev.m_00) {
+    if (t->m_cur.m_held == t->m_prev.m_held) {
       BitStreamWrite(&t->m_stream, 1, 1);
     } else {
       BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 16, t->m_cur.m_00);
+      BitStreamWrite(&t->m_stream, 16, t->m_cur.m_held);
     }
-    if (t->m_cur.m_03 == t->m_prev.m_03) {
+    if (t->m_cur.m_seqDone == t->m_prev.m_seqDone) {
       BitStreamWrite(&t->m_stream, 1, 1);
     } else {
       BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_03);
+      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_seqDone);
     }
-    if ((*(u32 *)&t->m_cur.m_04 & 0xFFFFFF) ==
-        (*(u32 *)&t->m_prev.m_04 & 0xFFFFFF)) {
+    if ((*(u32 *)&t->m_cur.m_steer & 0xFFFFFF) ==
+        (*(u32 *)&t->m_prev.m_steer & 0xFFFFFF)) {
       BitStreamWrite(&t->m_stream, 1, 1);
     } else {
       BitStreamWrite(&t->m_stream, 1, 0);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_04);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_05);
-      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_06);
+      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_steer);
+      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_throttle);
+      BitStreamWrite(&t->m_stream, 8, t->m_cur.m_pitch);
     }
     *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
     t->m_size = BitStreamTell(&t->m_stream);
@@ -203,30 +203,30 @@ int ReplayInputWrite(ReplayInput *t) {
  * last one; nonzero if the stream goes on. */
 int ReplayInputRead(ReplayInput *t) {
   t->m_cur.m_parity = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_08 = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_09 = BitStreamRead(&t->m_stream, 1);
-  t->m_cur.m_0A = BitStreamRead(&t->m_stream, 1);
+  t->m_cur.m_steerAxis = BitStreamRead(&t->m_stream, 1);
+  t->m_cur.m_throttleAxis = BitStreamRead(&t->m_stream, 1);
+  t->m_cur.m_pitchAxis = BitStreamRead(&t->m_stream, 1);
   if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_02 = BitStreamRead(&t->m_stream, 8);
+    t->m_cur.m_time = BitStreamRead(&t->m_stream, 8);
   }
   if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_00 = t->m_prev.m_00;
+    t->m_cur.m_held = t->m_prev.m_held;
   } else {
-    t->m_cur.m_00 = BitStreamRead(&t->m_stream, 16);
+    t->m_cur.m_held = BitStreamRead(&t->m_stream, 16);
   }
   if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_03 = t->m_prev.m_03;
+    t->m_cur.m_seqDone = t->m_prev.m_seqDone;
   } else {
-    t->m_cur.m_03 = BitStreamRead(&t->m_stream, 8);
+    t->m_cur.m_seqDone = BitStreamRead(&t->m_stream, 8);
   }
   if (BitStreamRead(&t->m_stream, 1)) {
-    t->m_cur.m_04 = t->m_prev.m_04;
-    t->m_cur.m_05 = t->m_prev.m_05;
-    t->m_cur.m_06 = t->m_prev.m_06;
+    t->m_cur.m_steer = t->m_prev.m_steer;
+    t->m_cur.m_throttle = t->m_prev.m_throttle;
+    t->m_cur.m_pitch = t->m_prev.m_pitch;
   } else {
-    t->m_cur.m_04 = BitStreamRead(&t->m_stream, 8);
-    t->m_cur.m_05 = BitStreamRead(&t->m_stream, 8);
-    t->m_cur.m_06 = BitStreamRead(&t->m_stream, 8);
+    t->m_cur.m_steer = BitStreamRead(&t->m_stream, 8);
+    t->m_cur.m_throttle = BitStreamRead(&t->m_stream, 8);
+    t->m_cur.m_pitch = BitStreamRead(&t->m_stream, 8);
   }
   *(ReplayInputWords *)&t->m_prev = *(ReplayInputWords *)&t->m_cur;
   return !BitStreamAtEnd(&t->m_stream);
@@ -241,16 +241,16 @@ int ReplayInputPlay(ReplayInput *t, ReplayControls *d, u16 *out) {
   if (!ReplayInputRead(t)) {
     return 0;
   }
-  *out = t->m_cur.m_02;
+  *out = t->m_cur.m_time;
   BikeControlsClear((BikeControls *)d);
-  d->m_00 = t->m_cur.m_00;
-  d->m_04 = t->m_cur.m_04;
-  d->m_08 = t->m_cur.m_08 != 0;
-  d->m_05 = t->m_cur.m_05;
-  d->m_09 = t->m_cur.m_09 != 0;
-  d->m_07 = t->m_cur.m_06;
-  d->m_0A = t->m_cur.m_0A != 0;
-  d->m_0D = t->m_cur.m_03;
+  d->m_held = t->m_cur.m_held;
+  d->m_steer = t->m_cur.m_steer;
+  d->m_steerAxis = t->m_cur.m_steerAxis != 0;
+  d->m_throttle = t->m_cur.m_throttle;
+  d->m_throttleAxis = t->m_cur.m_throttleAxis != 0;
+  d->m_pitch = t->m_cur.m_pitch;
+  d->m_pitchAxis = t->m_cur.m_pitchAxis != 0;
+  d->m_seqDone = t->m_cur.m_seqDone;
   while (t->m_cursor < t->m_count - 1 &&
          (&t->m_items[t->m_cursor])[1].m_a == t->m_played) {
     t->m_cursor++;
@@ -988,10 +988,10 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
   int t;
 
   v->m_handle = -1;
-  v->m_2A = 1;
+  v->m_stopped = 1;
   t = gTimerNow.m_t;
   v->m_state = 0;
-  v->m_20 = 0x1000;
+  v->m_pitch = 0x1000;
   v->m_start = t;
   if (d) {
     u16 *p;
@@ -1012,45 +1012,45 @@ void SceneSoundVoiceSetup(SceneSoundVoice *v) {
     }
     v->m_sample = *p;
     {
-      int x = d->m_30;
+      int x = d->m_pitch;
 
-      if (d->m_32) {
-        x += rand() % d->m_32;
+      if (d->m_pitchSpread) {
+        x += rand() % d->m_pitchSpread;
       }
-      v->m_20 = x;
+      v->m_pitch = x;
     }
     {
-      int x = d->m_10;
+      int x = d->m_delay;
 
-      if (d->m_14) {
-        x += rand() % d->m_14;
+      if (d->m_delaySpread) {
+        x += rand() % d->m_delaySpread;
       }
-      v->m_18 = x;
+      v->m_delay = x;
     }
     {
-      int x = d->m_18;
+      int x = d->m_hold;
 
-      if (d->m_1C) {
-        x += rand() % d->m_1C;
+      if (d->m_holdSpread) {
+        x += rand() % d->m_holdSpread;
       }
-      v->m_1C = x;
+      v->m_hold = x;
     }
     {
-      int x = d->m_pan;
+      int x = d->m_repeats;
 
-      if (d->m_panSpread) {
-        x += rand() % d->m_panSpread;
+      if (d->m_repeatSpread) {
+        x += rand() % d->m_repeatSpread;
       }
-      v->m_29 = x;
+      v->m_repeats = x;
     }
   }
-  v->m_24 = d->m_volume;
-  v->m_22 = v->m_20;
+  v->m_volume = d->m_volume;
+  v->m_curPitch = v->m_pitch;
   v->m_26 = 0x40;
   v->m_def = d;
-  v->m_2C = 0;
-  v->m_30 = 0;
-  VecZero46(&v->m_34);
+  v->m_dist = 0;
+  v->m_near = 0;
+  VecZero46(&v->m_lastPos);
 }
 
 /* The voice's volume, pitch and envelope set from its definition. */
@@ -1067,10 +1067,10 @@ void SceneSoundVoiceApply(SceneSoundVoice *v) {
     *mask = 1;
     *mask = 1 | 8;
     *mask = 1 | 8 | 0x80;
-    a.m_02 = v->m_24;
-    a.m_0C = v->m_20;
+    a.m_volume = v->m_volume;
+    a.m_pitch = v->m_pitch;
     a.m_14 = b->m_3C << 12;
-    a.m_18 = b->m_3E << 12;
+    a.m_18 = b->m_maxDist << 12;
     SndWorldSetParams(&gSndWorld, v->m_handle, &a);
   }
 }
@@ -1084,7 +1084,7 @@ void SceneSoundVoiceStart(SceneSoundVoice *v) {
   u16 f;
 
   v->m_handle = -1;
-  v->m_2A = 1;
+  v->m_stopped = 1;
   f = v->m_def->m_flags;
   if (f & 6) {
     v->m_handle =
@@ -1094,16 +1094,16 @@ void SceneSoundVoiceStart(SceneSoundVoice *v) {
   }
   SceneSoundVoiceApply(v);
   SndWorldRestart(&gSndWorld, v->m_handle);
-  v->m_2A = 0;
+  v->m_stopped = 0;
 }
 
 void SceneSoundVoiceStop(SceneSoundVoice *v) {
-  if (!v->m_2A) {
+  if (!v->m_stopped) {
     if (v->m_handle != -1) {
       SndWorldStop(&gSndWorld, v->m_handle);
       v->m_handle = -1;
     }
-    v->m_2A = 1;
+    v->m_stopped = 1;
   }
 }
 
@@ -1162,7 +1162,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       VecSubTo(&t, pos, &cam->m_pos);
       VecCopyL46(&u, &t);
       dist = VecLength(&u);
-      if ((d->m_3E << 12) < dist) {
+      if ((d->m_maxDist << 12) < dist) {
         on = 0;
       }
     }
@@ -1177,7 +1177,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
     if (!on) {
       SceneSoundVoiceStop(v);
     } else {
-      if ((d->m_flags & 1) && v->m_state == 5 && v->m_2A) {
+      if ((d->m_flags & 1) && v->m_state == 5 && v->m_stopped) {
         SceneSoundVoiceStart(v);
       }
       vol = d->m_volume;
@@ -1201,15 +1201,15 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
       case 0xFF:
         break;
       case 0:
-        if ((u32)v->m_18 < el) {
+        if ((u32)v->m_delay < el) {
           v->m_state = 2;
         }
         break;
       case 2:
         if (d->m_flags & 0x800) {
-          int lim = d->m_3A << 12;
+          int lim = d->m_nearLimit << 12;
 
-          if (lim < v->m_30 && lim >= near) {
+          if (lim < v->m_near && lim >= near) {
             v->m_state = 3;
           }
         } else {
@@ -1239,7 +1239,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         }
         vol = t;
         if (d->m_flags & 0x40) {
-          v->m_22 = v->m_20 + el * d->m_32 / d->m_attack;
+          v->m_curPitch = v->m_pitch + el * d->m_pitchSpread / d->m_attack;
         }
         if ((u32)d->m_attack < el) {
           v->m_start = now;
@@ -1254,7 +1254,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
               v->m_state = 7;
               v->m_start = now;
             }
-          } else if ((u32)v->m_1C < el) {
+          } else if ((u32)v->m_hold < el) {
             v->m_state = (d->m_flags & 0x20) ? 6 : 7;
             v->m_start = now;
           }
@@ -1262,7 +1262,7 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         if (d->m_flags & 0x1000) {
           int dd, pm, vv;
 
-          VecSubTo(&u, &v->m_34, pos);
+          VecSubTo(&u, &v->m_lastPos, pos);
           dd = VecLength(&u);
           if (dd > 0) {
             if (dd < 0x2800) {
@@ -1282,11 +1282,12 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
             }
           }
           vol = vv;
-          v->m_22 = (v->m_20 * pm) >> 12;
+          v->m_curPitch = (v->m_pitch * pm) >> 12;
         }
         if (d->m_flags & 0x200) {
-          v->m_22 = v->m_20 +
-                    d->m_32 * gSinCosTable[((el << 12) / d->m_18) & 0xFFF][0];
+          v->m_curPitch = v->m_pitch +
+                          d->m_pitchSpread *
+                              gSinCosTable[((el << 12) / d->m_hold) & 0xFFF][0];
         }
         break;
       case 6: {
@@ -1297,7 +1298,8 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
           v->m_state = 7;
         } else {
           if (d->m_flags & 0x40) {
-            v->m_22 = v->m_20 + (d->m_release - el) * d->m_32 / d->m_release;
+            v->m_curPitch = v->m_pitch + (d->m_release - el) *
+                                             d->m_pitchSpread / d->m_release;
           }
           a = (d->m_release - (int)el) * vol / d->m_release;
         }
@@ -1310,26 +1312,26 @@ void SceneSoundVoiceUpdate(SceneSoundVoice *v, int on, Vector3 *pos,
         SceneSoundVoiceStop(v);
         break;
       case 8:
-        if (el < (u32)v->m_18) {
+        if (el < (u32)v->m_delay) {
           v->m_state = 9;
         }
         break;
       case 9:
-        if (--v->m_29 > 0) {
+        if (--v->m_repeats > 0) {
           v->m_state = 3;
         } else {
           SceneSoundVoiceSetup(v);
         }
         break;
       }
-      v->m_24 = vol;
+      v->m_volume = vol;
       SceneSoundVoiceApply(v);
     }
-    v->m_2C = dist;
-    v->m_30 = near;
+    v->m_dist = dist;
+    v->m_near = near;
     v->m_wasOn = on;
     if (pos) {
-      VecCopyL46(&v->m_34, pos);
+      VecCopyL46(&v->m_lastPos, pos);
     }
   }
 }

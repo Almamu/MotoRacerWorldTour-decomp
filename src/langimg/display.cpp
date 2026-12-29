@@ -22,7 +22,7 @@
 extern "C" {
 // Read split: arrays of unknown size, used as x[0]
 extern int gDrawTime[]; // the last frame's length
-extern int D_800B8870[];
+extern int gDrawStartTime[];
 extern VSyncHook gVSyncHook[]; // a callback each vsync
 extern int gVSyncHookArg[];    // and its argument
 int DisplayEntry7(void);
@@ -97,11 +97,11 @@ void DisplayDefaults(Display *o) {
   int v;
 
   v = 6;
-  o->m_08 = v;
+  o->m_kind = v;
   v = 14;
   o->m_y = v;
   v = 1;
-  o->m_17C = v;
+  o->m_vsyncWait = v;
   o->m_front = 0;
   o->m_x = 0;
   o->m_bg[0] = 0;
@@ -145,7 +145,7 @@ int DisplaySetup(Display *o, int a, int w, int h, int e) {
   o->m_disp[1].screen.h = 256;
   o->m_disp[0].screen.h = 256;
   DisplayApplySettings(o);
-  o->m_1C = r;
+  o->m_ready = r;
   return r;
 }
 
@@ -188,7 +188,7 @@ void DisplayOnVSync(void) {
 }
 
 /* When drawing ends: how long the frame took. */
-void DisplayOnDrawSync(void) { gDrawTime[0] = VSync(1) - D_800B8870[0]; }
+void DisplayOnDrawSync(void) { gDrawTime[0] = VSync(1) - gDrawStartTime[0]; }
 
 void DisplaySetCallbacks(Display *o) {
   EnterCriticalSection();
@@ -290,7 +290,7 @@ int DisplayFlip(Display *d) {
 
   DrawSync(0);
   ok = 1;
-  if (d->m_17C) {
+  if (d->m_vsyncWait) {
     n = d->m_wait == ok ? 0 : d->m_wait;
   } else {
     n = 0;
@@ -329,7 +329,7 @@ void DisplayDrawAreas(Display *g) {
   for (i = 0; i < g->m_screens.m_n; i++) {
     Screen *e = ScreenListGet(&g->m_screens, i);
 
-    if (e->m_48) {
+    if (e->m_used) {
       Display *y = gDisplayArr[0];
 
       ((int (*)(void *, int))y->m_vt[14].m_func)(
@@ -418,8 +418,9 @@ void DisplayDrawArea(Display *g, int x, int y, int w, int h) {
 extern "C" {
 s8 gDrawBuffer_def asm("gDrawBuffer") =
     0; // frame.h's: the buffer drawn into, 0 or 1
-int gDrawTime_def[1] asm("gDrawTime") = {0};   // the last frame's length
-int D_800B8870_def[1] asm("D_800B8870") = {0}; // when the last frame started
+int gDrawTime_def[1] asm("gDrawTime") = {0}; // the last frame's length
+int D_800B8870_def[1] asm("gDrawStartTime") = {
+    0}; // when the last frame started
 VSyncHook gVSyncHook_def[1] asm("gVSyncHook") = {0}; // a callback each vsync
 int gVSyncHookArg_def[1] asm("gVSyncHookArg") = {0}; // and its argument
 }

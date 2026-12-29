@@ -29,14 +29,14 @@ struct ReplayEvent {
   u32 m_c : 14;
 };
 
-// A frame of the controls (12 bytes)
+// A frame of the controls (12 bytes): ReplayControls' fields it keeps
 struct ReplayInputFrame {
-  u16 m_00;
-  u8 m_02;
-  s8 m_03;
-  s8 m_04, m_05, m_06; // three bytes compared as one
-  s8 m_parity;         // the parity of the bike's position's bits
-  s8 m_08, m_09, m_0A;
+  u16 m_held;                      // the buttons held (Mr3RecordControls' f)
+  u8 m_time;                       // the frame's time (ReplayInputSetFrameTime)
+  s8 m_seqDone;                    // the sequence finished, or -1
+  s8 m_steer, m_throttle, m_pitch; // three bytes compared as one
+  s8 m_parity;                     // the parity of the bike's position's bits
+  s8 m_steerAxis, m_throttleAxis, m_pitchAxis;
   u8 m_0B;
 };
 
@@ -48,18 +48,18 @@ struct ReplayInputWords {
 // A bike's controls, as the recorder reads them: controls.h's BikeControls'
 // first 14 bytes, its bytes unsigned (chunk_38 passes its BikeControls cast)
 struct ReplayControls {
-  short m_00;
+  short m_held;
   u8 m_02[2];
-  u8 m_04, m_05, m_06, m_07;
-  u8 m_08, m_09, m_0A, m_0B;
-  u8 m_0C, m_0D;
+  u8 m_steer, m_throttle, m_06, m_pitch;
+  u8 m_steerAxis, m_throttleAxis, m_pitchAxis, m_0B;
+  u8 m_0C, m_seqDone;
 };
 
 // The controls' recorder (0x458 bytes)
 struct ReplayInput {
-  u32 m_recorded; // frames recorded (up to 8000)
-  u32 m_played;   // frames played
-  int m_08;
+  u32 m_recorded;    // frames recorded (up to 8000)
+  u32 m_played;      // frames played
+  int m_hasControls; // the frame's controls set (ReplayInputSetControls)
   ReplayEvent m_items[0x100]; // 0x0C
   u32 m_cursor;               // the cursor
   u32 m_count;                // the events' count
@@ -69,20 +69,21 @@ struct ReplayInput {
   int m_size;                 // its size
 };
 
-// Five values, the newest last, and the differences between them
+// A value's history: the newest two and their differences, and the change
+// between those (recorded as the change, read back as the sums)
 struct ReplayHist {
-  Vector3 m_00;
-  Vector3 m_0C;
-  Vector3 m_18;
-  Vector3 m_24;
-  Vector3 m_30;
+  Vector3 m_diff2;    // m_diff - m_lastDiff
+  Vector3 m_lastDiff; // the previous difference
+  Vector3 m_diff;     // m_value - m_last
+  Vector3 m_last;     // the previous value
+  Vector3 m_value;    // the newest
 };
 
-// A path's frame: a value, a position and an angle
+// A path's frame: its time step's change, a position and an angle
 struct ReplayPathFrame {
-  int m_00;
-  Vector3 m_04;
-  SVECTOR m_10;
+  int m_stepChange; // the step (ticks since the last frame) less the last one
+  Vector3 m_pos;
+  SVECTOR m_angles;
 };
 
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and
@@ -96,12 +97,12 @@ struct ReplayPath {
   ReplayHist m_angHist;
   ReplayPathFrame m_last;  // the last frame read
   ReplayPathFrame m_frame; // the frame read
-  int m_DC;
-  int m_E0;
-  int m_E4;
-  int m_E8;
-  int m_EC;
-  int m_F0;
+  int m_lastStep;          // the step before m_step (never read)
+  int m_step;              // the last frame's step, in ticks
+  int m_lastTime;          // the time of the frame before the last
+  int m_time;              // the last frame's (recording: the ticks so far)
+  int m_playTime; // the ticks played: m_lastTime to m_time interpolates
+  int m_F0;       // m_F0, m_F4, m_114: set to -1 or copied, never read
   int m_F4[8];
   int m_114;
 };

@@ -102,10 +102,10 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
   int mask = 0x7FC7E000;
   u_long *p = (u_long *)gPacketNext;
   u_long *ot = gOt;
-  SVECTOR *v0 = &v[q->m_00 & 0xFFFF];
-  SVECTOR *v1 = &v[q->m_00 >> 16];
-  SVECTOR *v2 = &v[q->m_04 & 0xFFFF];
-  SVECTOR *v3 = &v[q->m_04 >> 16];
+  SVECTOR *v0 = &v[q->m_p01 & 0xFFFF];
+  SVECTOR *v1 = &v[q->m_p01 >> 16];
+  SVECTOR *v2 = &v[q->m_p23 & 0xFFFF];
+  SVECTOR *v3 = &v[q->m_p23 >> 16];
   int n = gOtBuffer->m_len;
   u_long *s;
   int flags;
@@ -119,7 +119,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
   GTE_LWC2(4, 0, v3);
   GTE_LWC2(5, 4, v3);
   GTE_RTPT();
-  flags = q->m_18;
+  flags = q->m_flags;
   s = p;
   p[0] = 0x09000000;
   p[1] = code;
@@ -132,10 +132,10 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
     GTE_LWC2(1, 4, v2);
     GTE_RTPS();
     {
-      u_long a = q->m_10;
-      u_long b = q->m_0C;
-      u16 c = q->m_14;
-      u16 d = q->m_16;
+      u_long a = q->m_uv1;
+      u_long b = q->m_uv0;
+      u16 c = q->m_uv3;
+      u16 d = q->m_uv2;
 
       p[5] = a;
       p[3] = b;
@@ -172,10 +172,10 @@ static inline int Cos52(int a) { return gSinCosTable[a][0]; }
 // The matrix's second row and translation scaled by the lens (chunk_51's
 // CameraSetView)
 static inline void ScaleRow52(MATRIX *m, CameraLens *l) {
-  m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_40, 12);
-  m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_40, 12);
-  m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_40, 12);
-  m->t[1] = MULSHIFT(m->t[1], l->m_40, 12);
+  m->m[1][0] = MULSHIFT((int)m->m[1][0], l->m_yScale, 12);
+  m->m[1][1] = MULSHIFT((int)m->m[1][1], l->m_yScale, 12);
+  m->m[1][2] = MULSHIFT((int)m->m[1][2], l->m_yScale, 12);
+  m->t[1] = MULSHIFT(m->t[1], l->m_yScale, 12);
 }
 
 // The numerator read into a local before the first shifted denominator, and the
@@ -242,10 +242,10 @@ void ModelDrawSprite(int *model, MATRIX *m) {
   }
   {
     CameraLens *l = gCamera->m_lens;
-    int num = l->m_1C << 16;
-    int h = l->m_14 << 11;
-    int z3 = num / ((l->m_14 << 12) + h);
-    int z4 = num / (l->m_14 << 13);
+    int num = l->m_otLength << 16;
+    int h = l->m_curFar << 11;
+    int z3 = num / ((l->m_curFar << 12) + h);
+    int z4 = num / (l->m_curFar << 13);
     int flag;
     int sxy, ofx;
     int x, y, z;
@@ -422,10 +422,10 @@ void ModelDrawCopies(int *model, MATRIX *m) {
 
     n = h->m_00;
     do {
-      u_long a0 = q->m_08;
-      u_long a1 = q->m_0C;
-      u_long a2 = q->m_10;
-      u_long a3 = *(u_long *)&q->m_14;
+      u_long a0 = q->m_colour;
+      u_long a1 = q->m_uv0;
+      u_long a2 = q->m_uv1;
+      u_long a3 = *(u_long *)&q->m_uv3;
 
       f[0] = a0;
       f[1] = a1;
@@ -443,10 +443,10 @@ void ModelDrawCopies(int *model, MATRIX *m) {
   c = gCamera;
   {
     CameraLens *l = c->m_lens;
-    int num = l->m_1C << 16;
-    int a = l->m_14 << 11;
-    int z3 = num / ((l->m_14 << 12) + a);
-    int z4 = num / (l->m_14 << 13);
+    int num = l->m_otLength << 16;
+    int a = l->m_curFar << 11;
+    int z3 = num / ((l->m_curFar << 12) + a);
+    int z4 = num / (l->m_curFar << 13);
 
     GTE_CTC2(z3, 29);
     GTE_CTC2(z4, 30);
@@ -629,11 +629,11 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshTri *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *v2 = &v[c->m_04];
+    SVECTOR *v2 = &v[c->m_p2];
 
     if (n) {
       do {
@@ -654,16 +654,16 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
         GTE_LWC2(5, 4, v2);
         t = c++;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04];
-        flags = t->m_18;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p2];
+        flags = t->m_flags;
         GTE_CFC2(flag, 31);
         if (flag & mask) {
           continue;
         }
         GTE_NCLIP();
-        col = t->m_08;
+        col = t->m_colour;
         s = p;
         p[0] = 0x04000000;
         GTE_MFC2(opz, 24);
@@ -705,11 +705,11 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshTri *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *v2 = &v[c->m_04];
+    SVECTOR *v2 = &v[c->m_p2];
 
     if (n) {
       do {
@@ -730,16 +730,16 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
         GTE_LWC2(5, 4, v2);
         t = c++;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04];
-        flags = t->m_18;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p2];
+        flags = t->m_flags;
         GTE_CFC2(flag, 31);
         if (flag & mask) {
           continue;
         }
         GTE_NCLIP();
-        col = t->m_08;
+        col = t->m_colour;
         s = p + 2;
         p[0] = 0x06000000;
         p[2] = 0;
@@ -783,11 +783,11 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshTriG *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *v2 = &v[c->m_04];
+    SVECTOR *v2 = &v[c->m_p2];
 
     if (n) {
       do {
@@ -811,11 +811,11 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
         GTE_LWC2(5, 4, v2);
         t = c++;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04];
-        flags = t->m_18;
-        cols = t->m_08;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p2];
+        flags = t->m_flags;
+        cols = t->m_colours;
         c0 = cols[0];
         c1 = cols[1];
         c2 = cols[2];
@@ -869,11 +869,11 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshTriG *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
-    SVECTOR *v2 = &v[c->m_04];
+    SVECTOR *v2 = &v[c->m_p2];
 
     if (n) {
       do {
@@ -897,11 +897,11 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
         GTE_LWC2(5, 4, v2);
         t = c++;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04];
-        flags = t->m_18;
-        cols = t->m_08;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p2];
+        flags = t->m_flags;
+        cols = t->m_colours;
         c0 = cols[0];
         c1 = cols[1];
         c2 = cols[2];
@@ -957,10 +957,10 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshQuadG *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
-    SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
-    SVECTOR *v3 = &v[c->m_04 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
+    SVECTOR *v2 = &v[c->m_p23 & 0xFFFF];
+    SVECTOR *v3 = &v[c->m_p23 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
 
@@ -990,11 +990,11 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
         t = c++;
         w = v2;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04 & 0xFFFF];
-        v3 = &v[c->m_04 >> 16];
-        flags = t->m_18;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p23 & 0xFFFF];
+        v3 = &v[c->m_p23 >> 16];
+        flags = t->m_flags;
         GTE_CFC2(flag, 31);
         if (flag & mask) {
           continue;
@@ -1009,7 +1009,7 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
         GTE_LWC2(0, 0, w);
         GTE_LWC2(1, 4, w);
         GTE_RTPS();
-        cols = t->m_08;
+        cols = t->m_colours;
         c0 = cols[0];
         c1 = cols[1];
         c2 = cols[2];
@@ -1070,10 +1070,10 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
     u_long *p = (u_long *)gPacketNext;
     int mask = 0x7FC7E000;
     MeshQuad *c = t;
-    SVECTOR *v0 = &v[c->m_00 & 0xFFFF];
-    SVECTOR *v1 = &v[c->m_00 >> 16];
-    SVECTOR *v2 = &v[c->m_04 & 0xFFFF];
-    SVECTOR *v3 = &v[c->m_04 >> 16];
+    SVECTOR *v0 = &v[c->m_p01 & 0xFFFF];
+    SVECTOR *v1 = &v[c->m_p01 >> 16];
+    SVECTOR *v2 = &v[c->m_p23 & 0xFFFF];
+    SVECTOR *v3 = &v[c->m_p23 >> 16];
     int last = gOtBuffer->m_len;
     u_long *ot = gOt;
 
@@ -1098,11 +1098,11 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
         t = c++;
         w = v2;
         GTE_RTPT_B();
-        v0 = &v[c->m_00 & 0xFFFF];
-        v1 = &v[c->m_00 >> 16];
-        v2 = &v[c->m_04 & 0xFFFF];
-        v3 = &v[c->m_04 >> 16];
-        flags = t->m_18;
+        v0 = &v[c->m_p01 & 0xFFFF];
+        v1 = &v[c->m_p01 >> 16];
+        v2 = &v[c->m_p23 & 0xFFFF];
+        v3 = &v[c->m_p23 >> 16];
+        flags = t->m_flags;
         GTE_CFC2(flag, 31);
         if (flag & mask) {
           continue;
@@ -1117,7 +1117,7 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
         GTE_LWC2(0, 0, w);
         GTE_LWC2(1, 4, w);
         GTE_RTPS();
-        col = t->m_08;
+        col = t->m_colour;
         p[1] = col;
         GTE_CFC2(flag, 31);
         if (flag & mask) {
@@ -1249,8 +1249,8 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
     OPAQUE(mask);
     g = f;
     mask |= 0xE000;
-    i = g->m_00;
-    u32 j = g->m_04;
+    i = g->m_p01;
+    u32 j = g->m_p23;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
     SVECTOR *b = v + (i >> 16);
@@ -1277,9 +1277,9 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       g = f + 1;
       e = d;
       GTE_RTPT_N();
-      i = g->m_00;
-      j = g->m_04;
-      k = f->m_18;
+      i = g->m_p01;
+      j = g->m_p23;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
@@ -1300,7 +1300,7 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       GTE_LWC2(0, 0, e);
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
-      col = f->m_08;
+      col = f->m_colours;
       c0 = col[0];
       c1 = col[1];
       c2 = col[2];
@@ -1357,12 +1357,12 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
   if (used + n * 9 < gPacketSize) {
     int mask = 0x7FC7E000;
     FaceTriG *g = f;
-    u32 i = g->m_00;
+    u32 i = g->m_p01;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
     SVECTOR *b = v + (i >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *c = v + g->m_p2;
 
     for (; n != 0; n--) {
       int fl, z;
@@ -1374,12 +1374,12 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       GTE_RTPT_N();
-      i = g->m_00;
-      k = f->m_18;
+      i = g->m_p01;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
-      col = f->m_08;
+      c = v + g->m_p2;
+      col = f->m_colours;
       {
         u32 c0 = col[0];
         u32 c1 = col[1];
@@ -1405,9 +1405,9 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
       GTE_STSXY3(q, 8, 20, 32);
       GTE_AVSZ3_N();
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv2 = f->m_14;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv2 = f->m_uv2;
         int oz;
         int bz;
 
@@ -1450,8 +1450,8 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
     OPAQUE(mask);
     g = f;
     mask |= 0xE000;
-    i = g->m_00;
-    u32 j = g->m_04;
+    i = g->m_p01;
+    u32 j = g->m_p23;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
@@ -1477,9 +1477,9 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       g = f + 1;
       e = d;
       GTE_RTPT_N();
-      i = g->m_00;
-      j = g->m_04;
-      k = f->m_18;
+      i = g->m_p01;
+      j = g->m_p23;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
@@ -1494,10 +1494,10 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       q = p;
       p[0] = 0xC000000;
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv3 = f->m_14;
-        u16 uv2 = f->m_16;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv3 = f->m_uv3;
+        u16 uv2 = f->m_uv2;
         p[3] = uv0;
         p[6] = uv1;
         *(u16 *)&p[12] = uv3;
@@ -1508,7 +1508,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       GTE_LWC2(0, 0, e);
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
-      col = f->m_08;
+      col = f->m_colours;
       {
         c0 = col[0];
         c1 = col[1];
@@ -1564,12 +1564,12 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
   if (used + n * 7 < gPacketSize) {
     int mask = 0x7FC7E000;
     FaceTri *g = f;
-    u32 i = g->m_00;
+    u32 i = g->m_p01;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
     SVECTOR *b = v + (i >> 16);
-    SVECTOR *c = v + g->m_04;
+    SVECTOR *c = v + g->m_p2;
 
     for (; n != 0; n--) {
       int fl, z;
@@ -1580,12 +1580,12 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
       f = g;
       g = f + 1;
       GTE_RTPT_N();
-      i = g->m_00;
-      k = f->m_18;
+      i = g->m_p01;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
-      c = v + g->m_04;
-      col = f->m_08;
+      c = v + g->m_p2;
+      col = f->m_colour;
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
@@ -1595,9 +1595,9 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
       p[0] = 0x7000000;
       p[1] = col;
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv2 = f->m_14;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv2 = f->m_uv2;
         p[3] = uv0;
         p[5] = uv1;
         *(u16 *)&p[7] = uv2;
@@ -1649,8 +1649,8 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
     OPAQUE(mask);
     g = f;
     mask |= 0xE000;
-    i = g->m_00;
-    u32 j = g->m_04;
+    i = g->m_p01;
+    u32 j = g->m_p23;
     int len = gOtBuffer->m_len;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
@@ -1674,9 +1674,9 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       g = f + 1;
       e = d;
       GTE_RTPT_N();
-      i = g->m_00;
-      j = g->m_04;
-      k = f->m_18;
+      i = g->m_p01;
+      j = g->m_p23;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
@@ -1689,7 +1689,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       }
       GTE_NCLIP();
       p[0] = 0x9000000;
-      p[1] = f->m_08;
+      p[1] = f->m_colour;
       q = p;
       GTE_MFC2(s, 24);
       GTE_STSXY3(q, 8, 16, 24);
@@ -1697,10 +1697,10 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
       {
-        int uv0 = gModelPalette + f->m_0C;
-        int uv1 = f->m_10;
-        u16 uv3 = f->m_14;
-        u16 uv2 = f->m_16;
+        int uv0 = gModelPalette + f->m_uv0;
+        int uv1 = f->m_uv1;
+        u16 uv3 = f->m_uv3;
+        u16 uv2 = f->m_uv2;
         p[3] = uv0;
         p[5] = uv1;
         *(u16 *)&p[9] = uv3;
@@ -1897,9 +1897,10 @@ void ModelDraw(int *model, MATRIX *e) {
     v.vz = e->t[2];
 
     ModelEnvMapUVs(e, &v, (SVECTOR *)o->m_mesh->m_points,
-                   (u32 *)o->m_mesh->m_cells->m_20, o->m_mesh->m_pointCount);
+                   (u32 *)o->m_mesh->m_cells->m_envUVs,
+                   o->m_mesh->m_pointCount);
   }
-  ModelSetMatrix(e, o->m_08);
+  ModelSetMatrix(e, o->m_scale);
   sp = SetSp(0x1F8003F0);
   if (o->m_mesh->m_flags & 2) {
     gModelInScratch = 0;
@@ -1915,8 +1916,8 @@ void ModelDrawFT4Faces(ModelMesh *o, MATRIX *e, int d) {
 
   GTE_GET_ZSF(z3, z4);
   ModelSetMatrix(e, d);
-  k = (d >> 8) * gCamera->m_lens->m_14;
-  z = gCamera->m_lens->m_1C << 16;
+  k = (d >> 8) * gCamera->m_lens->m_curFar;
+  z = gCamera->m_lens->m_otLength << 16;
   GTE_SET_ZSF(z / (k * 3), z / (k * 4));
   ModelDrawFT4((FaceQuad *)o->m_faces, (SVECTOR *)o->m_points, o->m_faceCount);
   GTE_SET_ZSF(z3, z4);
@@ -1944,8 +1945,8 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
     OPAQUE(mask);
     g = f;
     mask |= 0xE000;
-    i = g->m_00;
-    u32 j = g->m_04;
+    i = g->m_p01;
+    u32 j = g->m_p23;
     u_long *ot = gOt;
     SVECTOR *a = v + (i & 0xFFFF);
     SVECTOR *b = v + (i >> 16);
@@ -1970,9 +1971,9 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       g = f + 1;
       e = d;
       GTE_RTPT_N();
-      i = g->m_00;
-      j = g->m_04;
-      k = f->m_18;
+      i = g->m_p01;
+      j = g->m_p23;
+      k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
@@ -1994,7 +1995,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       GTE_LWC2(1, 4, e);
       GTE_RTPS();
       {
-        u32 col = f->m_08;
+        u32 col = f->m_colour;
 
         p[3] = col;
         GTE_CFC2(m, 31);
@@ -2007,7 +2008,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
           GTE_MFC2(m, 24);
           if (m > 0) {
             if ((k >> 30) & 1) {
-              if (f->m_18 & 0x80) {
+              if (f->m_flags & 0x80) {
                 p[3] = (col >> 1) + 0x15000000;
               }
             } else {
@@ -2063,8 +2064,9 @@ void ModelDrawCells(Model *o0) {
   a = d->m_faces;
   b = d->m_points;
   p = Begin53((Frustum *)&gFrustumSmall, -1, o->m_codes);
-  FrustumSpheresVisible((Frustum *)&gFrustumSmall, (Sphere *)d->m_cells->m_10,
-                        d->m_cells->m_0B, (u8 *)0x1F800008, 16);
+  FrustumSpheresVisible((Frustum *)&gFrustumSmall,
+                        (Sphere *)d->m_cells->m_spheres,
+                        d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
   FrustumCullEnd((Frustum *)&gFrustumSmall);
   n = d->m_cells->m_count;
   sh = 0;
@@ -2085,7 +2087,7 @@ void ModelDrawCells(Model *o0) {
     e[-6] = (u32)(ot + (m * 4 - 1)) & 0xFFFFFF;
   }
   k = 25;
-  c = d->m_cells->m_0C;
+  c = d->m_cells->m_codes;
   while ((n = *p++)) {
     Draw53 f = ((Draw53 *)&gModelDrawByKindCell)[n & 0x3F];
 
@@ -2128,8 +2130,8 @@ again:
       break;
     }
   }
-  i = f->m_00;
-  j = f->m_04;
+  i = f->m_p01;
+  j = f->m_p23;
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
@@ -2152,8 +2154,8 @@ again:
     f = g + 1;
     e = d;
     GTE_RTPT_N();
-    i = f->m_00;
-    j = f->m_04;
+    i = f->m_p01;
+    j = f->m_p23;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
@@ -2165,8 +2167,8 @@ again:
     if (fl & mask) {
       continue;
     }
-    k = g->m_18;
-    col = g->m_08;
+    k = g->m_flags;
+    col = g->m_colour;
     p[0] = 0x9000000;
     p[1] = col;
     q = p;
@@ -2180,9 +2182,9 @@ again:
     GTE_STSXY3(q, 8, 16, 24);
     GTE_RTPS_N();
     {
-      int uv0 = g->m_0C;
-      int uv1 = *(int *)&g->m_10;
-      int uv2 = *(int *)&g->m_14;
+      int uv0 = g->m_uv0;
+      int uv1 = *(int *)&g->m_uv1;
+      int uv2 = *(int *)&g->m_uv3;
       int clut, tp, uv3, msk, sh;
 
       GTE_CFC2(m, 31);
@@ -2250,9 +2252,9 @@ again:
       break;
     }
   }
-  a = v + (f->m_00 & 0xFFFF);
-  b = v + (f->m_00 >> 16);
-  cc = v + f->m_04;
+  a = v + (f->m_p01 & 0xFFFF);
+  b = v + (f->m_p01 >> 16);
+  cc = v + f->m_p2;
   for (; n != 0; n--) {
     int fl, m, lvl;
     u32 k;
@@ -2267,9 +2269,9 @@ again:
     f = g + 1;
     c += 2;
     GTE_RTPT_N();
-    i = f->m_00;
-    j = f->m_04;
-    k = g->m_18;
+    i = f->m_p01;
+    j = f->m_p2;
+    k = g->m_flags;
     p[0] = 0x7000000;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
@@ -2280,15 +2282,15 @@ again:
       continue;
     }
     {
-      int uv0 = g->m_0C;
-      int uv1 = g->m_10;
-      int uv2 = *(int *)&g->m_14;
+      int uv0 = g->m_uv0;
+      int uv1 = g->m_uv1;
+      int uv2 = *(int *)&g->m_uv2;
       int clut, tp, msk, sh;
 
       GTE_STSXY3(q, 8, 16, 24);
       GTE_AVSZ3_N();
       lvl = 0;
-      col = g->m_08;
+      col = g->m_colour;
       p[1] = col;
       if (k & 0x200) {
         GTE_MFC2(lvl, 7);
@@ -2346,9 +2348,9 @@ again:
       break;
     }
   }
-  a = v + (f->m_00 & 0xFFFF);
-  b = v + (f->m_00 >> 16);
-  cc = v + f->m_04;
+  a = v + (f->m_p01 & 0xFFFF);
+  b = v + (f->m_p01 >> 16);
+  cc = v + f->m_p2;
   for (; n != 0; n--) {
     int fl, m, lvl;
     u32 k;
@@ -2364,12 +2366,12 @@ again:
     f = g + 1;
     c += 2;
     GTE_RTPT_N();
-    i = f->m_00;
-    k = g->m_18;
+    i = f->m_p01;
+    k = g->m_flags;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
-    cc = v + f->m_04;
-    col = g->m_08;
+    cc = v + f->m_p2;
+    col = g->m_colours;
     c0 = col[0];
     c1 = col[1];
     c2 = col[2];
@@ -2379,9 +2381,9 @@ again:
     }
     q = p;
     {
-      int uv0 = g->m_0C;
-      int uv1 = g->m_10;
-      int uv2 = *(int *)&g->m_14;
+      int uv0 = g->m_uv0;
+      int uv1 = g->m_uv1;
+      int uv2 = *(int *)&g->m_uv2;
       int clut, tp, msk, sh;
 
       p[0] = 0x9000000;
@@ -2488,8 +2490,8 @@ again:
       break;
     }
   }
-  i = f->m_00;
-  j = f->m_04;
+  i = f->m_p01;
+  j = f->m_p23;
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
@@ -2511,15 +2513,15 @@ again:
     f = g + 1;
     e = d;
     GTE_RTPT_N();
-    i = f->m_00;
-    j = f->m_04;
+    i = f->m_p01;
+    j = f->m_p23;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
     j >>= 16;
     j <<= 3;
     cc = (SVECTOR *)((u8 *)v + j);
-    k = g->m_18;
+    k = g->m_flags;
     GTE_CFC2(fl, 31);
     c += 2;
     if (fl & mask) {
@@ -2527,10 +2529,10 @@ again:
     }
     p[0] = 0xC000000;
     {
-      int uv0 = g->m_0C;
-      int uv1 = g->m_10;
-      u16 uv3 = g->m_14;
-      u16 uv2 = g->m_16;
+      int uv0 = g->m_uv0;
+      int uv1 = g->m_uv1;
+      u16 uv3 = g->m_uv3;
+      u16 uv2 = g->m_uv2;
 
       q = p;
       p[3] = uv0;
@@ -2547,7 +2549,7 @@ again:
     }
     GTE_STSXY3(q, 8, 20, 32);
     GTE_RTPS_N();
-    col = g->m_08;
+    col = g->m_colours;
     {
       u32 c0 = col[0];
       u32 c1 = col[1];
@@ -2560,9 +2562,9 @@ again:
       p[10] = c2;
     }
     {
-      int uv0 = g->m_0C;
-      int uv1 = g->m_10;
-      int uv2 = *(int *)&g->m_14;
+      int uv0 = g->m_uv0;
+      int uv1 = g->m_uv1;
+      int uv2 = *(int *)&g->m_uv3;
       int clut, tp, uv3, msk, sh;
 
       GTE_CFC2(m, 31);
@@ -2628,8 +2630,8 @@ again:
       break;
     }
   }
-  i = f->m_00;
-  j = f->m_04;
+  i = f->m_p01;
+  j = f->m_p23;
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
@@ -2650,9 +2652,9 @@ again:
     f = g + 1;
     e = d;
     GTE_RTPT_N();
-    i = f->m_00;
-    j = f->m_04;
-    k = g->m_18;
+    i = f->m_p01;
+    j = f->m_p23;
+    k = g->m_flags;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
@@ -2665,7 +2667,7 @@ again:
     }
     q = p;
     p[0] = 0x5000000;
-    p[1] = g->m_08;
+    p[1] = g->m_colour;
     GTE_MFC2(s, 24);
     GTE_STSXY3(q, 8, 12, 16);
     GTE_LWC2(0, 0, e);

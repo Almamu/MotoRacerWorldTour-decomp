@@ -2036,23 +2036,23 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
       int c = 0;
       int d = 0;
 
-      if (p->m_10 >= 0 && p->m_10 < s->m_colourCount) {
-        a = s->m_colours[p->m_10];
+      if (p->m_colour0 >= 0 && p->m_colour0 < s->m_colourCount) {
+        a = s->m_colours[p->m_colour0];
       }
-      if (p->m_14 >= 0 && p->m_14 < s->m_colourCount) {
-        b = s->m_colours[p->m_14];
+      if (p->m_colour1 >= 0 && p->m_colour1 < s->m_colourCount) {
+        b = s->m_colours[p->m_colour1];
       }
-      if (p->m_18 >= 0 && p->m_18 < s->m_colourCount) {
-        c = s->m_colours[p->m_18];
+      if (p->m_colour2 >= 0 && p->m_colour2 < s->m_colourCount) {
+        c = s->m_colours[p->m_colour2];
       }
-      if (p->m_1C >= 0 && p->m_1C < s->m_colourCount) {
-        d = s->m_colours[p->m_1C];
+      if (p->m_colour3 >= 0 && p->m_colour3 < s->m_colourCount) {
+        d = s->m_colours[p->m_colour3];
       }
       k = &s->m_layer;
       SceneLayerSetTiles(k, a, b, c, d);
       {
-        int x = p->m_00;
-        int y = p->m_04;
+        int x = p->m_speedX;
+        int y = p->m_speedY;
 
         k->m_speedX = x;
         k->m_speedY = y;
@@ -2063,21 +2063,21 @@ void SceneSetLayer(Scene *s, int mode, SceneLayerSet *p) {
   case 3: {
     int v[4];
 
-    v[0] = p->m_10;
-    v[1] = p->m_14;
-    v[2] = p->m_18;
-    v[3] = p->m_1C;
+    v[0] = p->m_colour0;
+    v[1] = p->m_colour1;
+    v[2] = p->m_colour2;
+    v[3] = p->m_colour3;
     k = &s->m_layer;
     SceneLayerSetColours(k, mode, &v[0], &v[1], &v[2], &v[3]);
     {
-      int a = p->m_00;
-      int b = p->m_04;
+      int a = p->m_speedX;
+      int b = p->m_speedY;
 
       k->m_speedX = a;
       k->m_speedY = b;
       {
-        int x = p->m_08;
-        int y = p->m_0C;
+        int x = p->m_cellW;
+        int y = p->m_cellH;
 
         k->m_cellW = x;
         k->m_cellH = y;
@@ -2249,10 +2249,10 @@ void SceneFrame(Scene *s) {
 
           k->m_fadeTime = el->m_seq->m_14;
           k->m_fade = 0;
-          a = NEXT21(s)->m_layerSet->m_10;
-          b = NEXT21(s)->m_layerSet->m_14;
-          c = NEXT21(s)->m_layerSet->m_18;
-          d = NEXT21(s)->m_layerSet->m_1C;
+          a = NEXT21(s)->m_layerSet->m_colour0;
+          b = NEXT21(s)->m_layerSet->m_colour1;
+          c = NEXT21(s)->m_layerSet->m_colour2;
+          d = NEXT21(s)->m_layerSet->m_colour3;
           SceneLayerFadeTo(k, &a, &b, &c, &d);
         }
         if (s->m_prev && !ZoneOf21(NEXT21(s))) {
@@ -2341,10 +2341,10 @@ void SceneFrame(Scene *s) {
 
         k->m_fadeTime = el->m_seq->m_14;
         k->m_fade = 0;
-        a = CUR21(s)->m_layerSet->m_10;
-        b = CUR21(s)->m_layerSet->m_14;
-        c = CUR21(s)->m_layerSet->m_18;
-        d = CUR21(s)->m_layerSet->m_1C;
+        a = CUR21(s)->m_layerSet->m_colour0;
+        b = CUR21(s)->m_layerSet->m_colour1;
+        c = CUR21(s)->m_layerSet->m_colour2;
+        d = CUR21(s)->m_layerSet->m_colour3;
         SceneLayerFadeTo(k, &a, &b, &c, &d);
       }
       if (!ZoneOf21(CUR21(s))) {

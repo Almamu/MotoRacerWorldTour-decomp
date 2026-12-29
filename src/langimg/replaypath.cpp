@@ -157,16 +157,16 @@ void ReplayPathReset(ReplayPath *o, int a) {
 
   o->m_ticks = 0;
   o->m_read = 0;
-  o->m_E4 = 0;
-  o->m_E8 = 0;
-  o->m_E0 = 0;
-  o->m_EC = 0;
+  o->m_lastTime = 0;
+  o->m_time = 0;
+  o->m_step = 0;
+  o->m_playTime = 0;
   VecZero(&z);
-  VecCopy(&o->m_posHist.m_30, &z);
-  VecCopyL(&o->m_posHist.m_18, &o->m_posHist.m_30);
+  VecCopy(&o->m_posHist.m_value, &z);
+  VecCopyL(&o->m_posHist.m_diff, &o->m_posHist.m_value);
   VecZero(&z);
-  VecCopy(&o->m_angHist.m_30, &z);
-  VecCopyL(&o->m_angHist.m_18, &o->m_angHist.m_30);
+  VecCopy(&o->m_angHist.m_value, &z);
+  VecCopyL(&o->m_angHist.m_diff, &o->m_angHist.m_value);
   if (a) {
     o->m_F0 = -1;
     for (i = 0; i < 8; i++) {
@@ -191,21 +191,21 @@ void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
   BitStream *s = &o->m_stream;
   int has;
 
-  has = f->m_00 != 0;
+  has = f->m_stepChange != 0;
   BitStreamWrite(s, 1, has);
   if (has) {
-    BitStreamWriteVar(s, f->m_00, 4, 7, 0x20, -1);
+    BitStreamWriteVar(s, f->m_stepChange, 4, 7, 0x20, -1);
   }
-  has = (f->m_04.vx | f->m_04.vy | f->m_04.vz | f->m_10.vx | f->m_10.vy |
-         f->m_10.vz) != 0;
+  has = (f->m_pos.vx | f->m_pos.vy | f->m_pos.vz | f->m_angles.vx |
+         f->m_angles.vy | f->m_angles.vz) != 0;
   BitStreamWrite(s, 1, has);
   if (has) {
-    BitStreamWriteVar(s, f->m_04.vx, 4, 7, 10, 0x20, -1);
-    BitStreamWriteVar(s, f->m_04.vy, 4, 7, 10, 0x20, -1);
-    BitStreamWriteVar(s, f->m_04.vz, 4, 7, 10, 0x20, -1);
-    BitStreamWriteVar(s, f->m_10.vx, 3, 5, 7, 9, 0x20, -1);
-    BitStreamWriteVar(s, f->m_10.vy, 3, 5, 7, 9, 0x20, -1);
-    BitStreamWriteVar(s, f->m_10.vz, 3, 5, 7, 9, 0x20, -1);
+    BitStreamWriteVar(s, f->m_pos.vx, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_pos.vy, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_pos.vz, 4, 7, 10, 0x20, -1);
+    BitStreamWriteVar(s, f->m_angles.vx, 3, 5, 7, 9, 0x20, -1);
+    BitStreamWriteVar(s, f->m_angles.vy, 3, 5, 7, 9, 0x20, -1);
+    BitStreamWriteVar(s, f->m_angles.vz, 3, 5, 7, 9, 0x20, -1);
   }
   o->m_written++;
 }
@@ -213,29 +213,29 @@ void ReplayPathWriteFrame(ReplayPath *o, ReplayPathFrame *f) {
 /* A frame read back, its absent parts zero. */
 void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
   if (BitStreamRead(&o->m_stream, 1)) {
-    f->m_00 = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
+    f->m_stepChange = BitStreamReadVar(&o->m_stream, 4, 7, 0x20, -1);
   } else {
-    f->m_00 = 0;
+    f->m_stepChange = 0;
   }
   if (BitStreamRead(&o->m_stream, 1)) {
-    f->m_04.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-    f->m_04.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-    f->m_04.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
-    f->m_10.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
-    f->m_10.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
-    f->m_10.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    f->m_pos.vx = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_pos.vy = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_pos.vz = BitStreamReadVar(&o->m_stream, 4, 7, 10, 0x20, -1);
+    f->m_angles.vx = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    f->m_angles.vy = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
+    f->m_angles.vz = BitStreamReadVar(&o->m_stream, 3, 5, 7, 9, 0x20, -1);
   } else {
     {
       Vector3 v;
 
       VecZero(&v);
-      VecCopyL(&f->m_04, &v);
+      VecCopyL(&f->m_pos, &v);
     }
     {
       SVECTOR sv;
 
       SVecZero(&sv);
-      f->m_10 = sv;
+      f->m_angles = sv;
     }
   }
   o->m_read++;
@@ -257,13 +257,13 @@ void ReplayPathReadFrame(ReplayPath *o, ReplayPathFrame *f) {
 static inline void FromValue47(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_24, &h->m_30);
-  VecCopyL(&h->m_0C, &h->m_18);
-  VecCopyL(&h->m_30, v);
-  VecSubToV(&t, &h->m_30, &h->m_24);
-  VecCopyL(&h->m_18, &t);
-  VecSubToV(&t, &h->m_18, &h->m_0C);
-  VecCopyL(&h->m_00, &t);
+  VecCopyL(&h->m_last, &h->m_value);
+  VecCopyL(&h->m_lastDiff, &h->m_diff);
+  VecCopyL(&h->m_value, v);
+  VecSubToV(&t, &h->m_value, &h->m_last);
+  VecCopyL(&h->m_diff, &t);
+  VecSubToV(&t, &h->m_diff, &h->m_lastDiff);
+  VecCopyL(&h->m_diff2, &t);
 }
 void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
   ReplayPathFrame f;
@@ -274,7 +274,7 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
   if (!BitStreamHasBuffer(&o->m_stream) || ReplayPathHasRoom(o)) {
     return;
   }
-  o->m_E8 += dt;
+  o->m_time += dt;
   if (o->m_ticks == 0) {
     ReplayPathFrame *pf = &f;
     register int old asm("$12"); // the original's $t4 (see above)
@@ -294,19 +294,19 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
       t.vz = a.vz;
       ReplayHistFromValue(&o->m_angHist, &t);
     }
-    VecCopyL(&f.m_04, &o->m_posHist.m_00);
+    VecCopyL(&f.m_pos, &o->m_posHist.m_diff2);
     {
       SVECTOR sv;
 
-      SVecFromL47(&sv, &o->m_angHist.m_00);
-      f.m_10 = sv;
+      SVecFromL47(&sv, &o->m_angHist.m_diff2);
+      f.m_angles = sv;
     }
-    e = o->m_E8 - o->m_E4;
-    old = o->m_E0;
-    o->m_DC = old;
-    o->m_E0 = e;
-    o->m_E4 = o->m_E8;
-    f.m_00 = e - old;
+    e = o->m_time - o->m_lastTime;
+    old = o->m_step;
+    o->m_lastStep = old;
+    o->m_step = e;
+    o->m_lastTime = o->m_time;
+    f.m_stepChange = e - old;
     ReplayPathWriteFrame(o, pf);
     o->m_ticks = 3;
   }
@@ -315,22 +315,22 @@ void ReplayPathRecord(ReplayPath *o, int dt, Vector3 pos, SVECTOR ang) {
 
 // The last frame read made the one before
 static inline void Prev47(ReplayPath *o, Vector3 *pv, Vector3 *cv) {
-  o->m_last.m_00 = o->m_frame.m_00;
+  o->m_last.m_stepChange = o->m_frame.m_stepChange;
   VecCopyL(pv, cv);
-  o->m_last.m_10 = o->m_frame.m_10;
+  o->m_last.m_angles = o->m_frame.m_angles;
 }
 
 // ReplayHistFromDiff (a history pushed, the sums from the newest change)
 static inline void Push47(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_24, &h->m_30);
-  VecCopyL(&h->m_0C, &h->m_18);
-  VecCopyL(&h->m_00, v);
-  VecAddToV(&t, &h->m_00, &h->m_0C);
-  VecCopyL(&h->m_18, &t);
-  VecAddToV(&t, &h->m_18, &h->m_24);
-  VecCopyL(&h->m_30, &t);
+  VecCopyL(&h->m_last, &h->m_value);
+  VecCopyL(&h->m_lastDiff, &h->m_diff);
+  VecCopyL(&h->m_diff2, v);
+  VecAddToV(&t, &h->m_diff2, &h->m_lastDiff);
+  VecCopyL(&h->m_diff, &t);
+  VecAddToV(&t, &h->m_diff, &h->m_last);
+  VecCopyL(&h->m_value, &t);
 }
 
 // The angle pushed through its history as a long vector
@@ -345,9 +345,9 @@ static inline void PushA47(ReplayHist *h, SVECTOR *a) {
 
 // The angle history's newest as the angle
 static inline void GetA47(SVECTOR *a, ReplayHist *h) {
-  int x = h->m_30.vx;
-  int y = h->m_30.vy;
-  int z = h->m_30.vz;
+  int x = h->m_value.vx;
+  int y = h->m_value.vy;
+  int z = h->m_value.vz;
   SVECTOR sv;
 
   sv.vx = x;
@@ -384,33 +384,34 @@ int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
   SVECTOR *ca;
 
   if (BitStreamHasBuffer(&o->m_stream) && !ReplayPathHasRoom(o)) {
-    o->m_EC += dt;
-    while (o->m_E8 < o->m_EC && !ReplayPathHasRoom(o)) {
+    o->m_playTime += dt;
+    while (o->m_time < o->m_playTime && !ReplayPathHasRoom(o)) {
       int d, e;
 
-      Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+      Prev47(o, &o->m_last.m_pos, &o->m_frame.m_pos);
       ReplayPathReadFrame(o, &o->m_frame);
-      Push47(&o->m_posHist, &o->m_frame.m_04);
-      PushA47(&o->m_angHist, &o->m_frame.m_10);
-      VecCopyL(&o->m_frame.m_04, &o->m_posHist.m_30);
-      GetA47(&o->m_frame.m_10, &o->m_angHist);
-      VecMulFix(&o->m_frame.m_04, 0x51EB8);
-      Shl47(&o->m_frame.m_10);
+      Push47(&o->m_posHist, &o->m_frame.m_pos);
+      PushA47(&o->m_angHist, &o->m_frame.m_angles);
+      VecCopyL(&o->m_frame.m_pos, &o->m_posHist.m_value);
+      GetA47(&o->m_frame.m_angles, &o->m_angHist);
+      VecMulFix(&o->m_frame.m_pos, 0x51EB8);
+      Shl47(&o->m_frame.m_angles);
       if (o->m_read == 1) {
-        Prev47(o, &o->m_last.m_04, &o->m_frame.m_04);
+        Prev47(o, &o->m_last.m_pos, &o->m_frame.m_pos);
       }
-      d = o->m_E0;
-      e = o->m_frame.m_00 + d;
-      o->m_DC = d;
-      o->m_E0 = e;
-      o->m_E4 = o->m_E8;
-      o->m_E8 += e;
+      d = o->m_step;
+      e = o->m_frame.m_stepChange + d;
+      o->m_lastStep = d;
+      o->m_step = e;
+      o->m_lastTime = o->m_time;
+      o->m_time += e;
     }
-    pv = &o->m_last.m_04;
-    cv = &o->m_frame.m_04;
-    ca = &o->m_frame.m_10;
+    pv = &o->m_last.m_pos;
+    cv = &o->m_frame.m_pos;
+    ca = &o->m_frame.m_angles;
     {
-      int k = ((o->m_EC - o->m_E4) << 12) / (o->m_E8 - o->m_E4);
+      int k =
+          ((o->m_playTime - o->m_lastTime) << 12) / (o->m_time - o->m_lastTime);
       int x, y, z;
       int px, py, pz;
       SVECTOR *pa;
@@ -430,7 +431,7 @@ int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
       x = ca->vx;
       y = ca->vy;
       z = ca->vz;
-      pa = &o->m_last.m_10;
+      pa = &o->m_last.m_angles;
       px = pa->vx;
       py = pa->vy;
       pz = pa->vz;
@@ -478,25 +479,25 @@ int ReplayPathPlay(ReplayPath *o, int dt, Vector3 *pos, SVECTOR *ang) {
 void ReplayHistFromDiff(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_24, &h->m_30);
-  VecCopyL(&h->m_0C, &h->m_18);
-  VecCopyL(&h->m_00, v);
-  VecAddToV(&t, &h->m_00, &h->m_0C);
-  VecCopyL(&h->m_18, &t);
-  VecAddToV(&t, &h->m_18, &h->m_24);
-  VecCopyL(&h->m_30, &t);
+  VecCopyL(&h->m_last, &h->m_value);
+  VecCopyL(&h->m_lastDiff, &h->m_diff);
+  VecCopyL(&h->m_diff2, v);
+  VecAddToV(&t, &h->m_diff2, &h->m_lastDiff);
+  VecCopyL(&h->m_diff, &t);
+  VecAddToV(&t, &h->m_diff, &h->m_last);
+  VecCopyL(&h->m_value, &t);
 }
 
 void ReplayHistFromValue(ReplayHist *h, Vector3 *v) {
   Vector3 t;
 
-  VecCopyL(&h->m_24, &h->m_30);
-  VecCopyL(&h->m_0C, &h->m_18);
-  VecCopyL(&h->m_30, v);
-  VecSubToV(&t, &h->m_30, &h->m_24);
-  VecCopyL(&h->m_18, &t);
-  VecSubToV(&t, &h->m_18, &h->m_0C);
-  VecCopyL(&h->m_00, &t);
+  VecCopyL(&h->m_last, &h->m_value);
+  VecCopyL(&h->m_lastDiff, &h->m_diff);
+  VecCopyL(&h->m_value, v);
+  VecSubToV(&t, &h->m_value, &h->m_last);
+  VecCopyL(&h->m_diff, &t);
+  VecSubToV(&t, &h->m_diff, &h->m_lastDiff);
+  VecCopyL(&h->m_diff2, &t);
 }
 
 /* Point a's edges, at its half width to either side of it. */

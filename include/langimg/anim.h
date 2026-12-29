@@ -15,8 +15,8 @@
 // A textured face (0x1C bytes): its three or four points' offsets in the
 // scratchpad (the fourth 0xFFFF, negative, for a triangle), its UVs and flags
 struct AnimFace {
-  u32 m_00;
-  int m_04;
+  u32 m_p01;
+  int m_p23;
   u32 m_08;
   int m_uv0Clut; // the first UV and the CLUT
   int m_uv1Page; // the second UV and the page
@@ -33,11 +33,13 @@ struct AnimPart {
   u16 m_faceCount; // how many faces
   u8 m_pointCount; // how many points
   u8 m_17;
-  u16 m_18; // how many points: in threes (low byte), then one at a time
-  u8 m_1A;  // how many points, in threes
+  u16 m_pointCounts; // how many points: in threes (low byte), then one at a
+                     // time
+  u8 m_pointTriples; // how many points, in threes
   u8 m_1B;
-  short m_1C; // the first point
-  short m_1E; // the first point projected (8 bytes each, from 0x1F800000)
+  short m_firstPoint; // the first point
+  short
+      m_firstProj; // the first point projected (8 bytes each, from 0x1F800000)
   AnimFace *m_faces;
   u32 m_matrix; // its matrix: in the scratchpad (0x1F80xxxx), or 0 for none
 };
@@ -58,10 +60,11 @@ struct AnimModel {
   u8 m_10[4];
   SVECTOR *m_points; // its points
   u8 m_18[4];
-  short m_shift; // its points' shift
-  short m_1E;
-  int m_size;  // its size
-  s8 *m_order; // the channels, in drawing order
+  short m_shift;     // its points' shift
+  short m_viewScale; // the view's translation is scaled by it (VecMulFix; the
+                     // cockpit divides it by 4 as it shifts the points by 2)
+  int m_size;        // its size
+  s8 *m_order;       // the channels, in drawing order
   AnimPart **m_parts;
   u8 m_2C[0x14];
   u16 m_faceCount; // how many faces of its own
@@ -118,7 +121,7 @@ struct Anim {
   s8 m_clutAdd; // added to the CLUTs' high bytes
   u32 m_color;  // the colour
   AnimDraw m_draw;
-  s8 m_34; // drawn twice (chunk_38's BikeDraw)
+  s8 m_twoPass; // drawn twice (chunk_38's BikeDraw), the first pass mask 1
   u8 m_35;
   short m_drawn; // how many faces were drawn
 
@@ -215,9 +218,9 @@ struct AnimObject : Anim {
   AnimTrack m_track;
   AnimTrackPlayer m_player;
   AnimObject *m_next;
-  Vector3 m_98;
-  SVECTOR m_A4;
-  int m_AC;
+  Vector3 m_basePos;    // copied to its position each frame
+  SVECTOR m_baseAngles; // and to its angles
+  int m_loop;           // the track started again once it ends
   int m_active;
 };
 

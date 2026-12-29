@@ -261,7 +261,7 @@ int CModuleGameMenuStart(CModuleGameMenu *o, int a) {
   o->m_keptPage = 0;
   o->m_keys.m_owner = o;
   *(SoundSettings *)(p + 0x40) = *(SoundSettings *)&gGameSoundSmall;
-  o->m_scene->m_layer.m_04 = 9;
+  o->m_scene->m_layer.m_screen = 9;
   o->m_scene->m_sounds = new int[21];
   o->m_scene->m_sounds[1] = 0;
   o->m_scene->m_sounds[2] = 1;
@@ -666,7 +666,7 @@ int CModuleGameMenuFrame(CModuleGameMenu *o) {
     Mr3HidePlaces(o->m_mr3);
   }
   if (o->m_display != -1) {
-    DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;
+    DisplayTableGet(&gDisplayTable, o->m_display)->m_used |= 1;
   }
   return 1;
 }

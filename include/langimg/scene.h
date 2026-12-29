@@ -91,10 +91,11 @@ struct SceneBindings {
 };
 
 // What a page's layer mode sets the scene's layer from (ScenePage::m_layerSet):
-// its scroll, and four colours (indices into Scene::m_colours, or values)
+// its scroll, the cells' size (modes 2 and 3), and four colours (indices into
+// Scene::m_colours, or values)
 struct SceneLayerSet {
-  int m_00, m_04, m_08, m_0C;
-  int m_10, m_14, m_18, m_1C;
+  int m_speedX, m_speedY, m_cellW, m_cellH;
+  int m_colour0, m_colour1, m_colour2, m_colour3;
 };
 
 // A page (0x74 bytes, Scene::m_pages)
@@ -151,8 +152,9 @@ union SceneLayerColour {
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
 // set to another (2 and 3), and the scroll
 struct SceneLayer {
-  int m_mode; // 0 off, 1 the tiles, 2 or 3 the colours
-  int m_04;   // passed to the display's fifteenth virtual before it's drawn
+  int m_mode;   // 0 off, 1 the tiles, 2 or 3 the colours
+  int m_screen; // the screen it is drawn on (selected through the display's
+                // fifteenth virtual first)
   int m_speedX, m_speedY;
   int m_scrollX, m_scrollY; // 0x10
   int m_cellW, m_cellH;     // 0x18: the colours' grid

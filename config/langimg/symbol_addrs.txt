@@ -413,6 +413,7 @@ ScreenListSelect = 0x800892DC; // type:func
 ScreenListCurrentRect = 0x80089354; // type:func
 gDisplayVtable = 0x800B77E0;
 gDrawTime = 0x800B886C;
+gDrawStartTime = 0x800B8870;
 gVSyncHook = 0x800B8874;
 gVSyncHookArg = 0x800B8878;
 gDisplay = 0x800C886C;
@@ -482,6 +483,7 @@ gModelColour = 0x800C8900;
 gModelInScratch = 0x800C8904;
 gModelDrawByKind = 0x800C8908;
 gModelDrawByKindCell = 0x800C896C;
+gDrawRefs = 0x800CBC98;
 gEnvMapIndex = 0x800CBCA0;
 gEnvMapTexture = 0x800CBCA4;
 gEnvMapLight = 0x800CBCA8;
@@ -2127,7 +2129,8 @@ gSceneSoundPlayer = 0x800C7F90;
 
 // The bikes' sounds (chunks 46-47, include/langimg/bikesound.h): a sound of
 // each of two kinds for each of the race's five bikes (gBikeSounds), on a base
-// that plays the engine by the gear, and each frame's bumps, skids and landings
+// that plays a rolling sound by the surface under the rear wheel (the tables by
+// the race's kind), and each frame's bumps, skids and landings
 // (BikeSoundsUpdate). Plain names: no class is known
 BikeSoundInit = 0x8006E054; // type:func
 BikeSoundSetup = 0x8006E088; // type:func
@@ -2151,6 +2154,12 @@ SfxStopRace = 0x8006F7D4; // type:func
 SfxBikeSetup = 0x8006F824; // type:func
 SfxBikeReset = 0x8006F858; // type:func
 SfxBikeUpdate = 0x8006F88C; // type:func
+gBikeSoundSets = 0x800C81B0;
+gBikeSurfaceSoundsKind5 = 0x800C8330;
+gBikeSurfaceSoundsKind1 = 0x800C8340;
+gBikeSurfaceSounds = 0x800C8350;
+gBikeSoundBSurfaceSounds = 0x800C8368;
+gSfxTwoPlayerPans = 0x800C838C;
 gBikeSoundAVtable = 0x800C83D8;
 gBikeSoundBVtable = 0x800C8400;
 gBikeSoundVtable = 0x800C8428;
@@ -2836,6 +2845,10 @@ WorldViewDrawFT3 = 0x8008B500; // type:func
 WorldViewDrawFT4 = 0x8008B65C; // type:func
 WorldViewDrawSectors = 0x8008B7F8; // type:func
 WorldViewStaticInit = 0x8008C78C; // type:func
+gAuthorName = 0x800C8D28;
+gWorldViewFrameLines = 0x800C8D2C;
+gWorldViewFrames = 0x800C8D30;
+gWorldViewFramesKind80 = 0x800C8D31;
 gWorldViews = 0x800CAFB8;
 gWorldView0Load = 0x800CB014;
 gWorldView1 = 0x800CB02C;

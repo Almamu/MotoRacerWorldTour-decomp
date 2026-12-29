@@ -809,7 +809,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
     break;
   }
   if (o->m_display != -1) {
-    DisplayTableGet(&gDisplayTable, o->m_display)->m_14 |= 1;
+    DisplayTableGet(&gDisplayTable, o->m_display)->m_used |= 1;
   }
   return 1;
 }
@@ -829,7 +829,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
     r = CModuleKeepSetLayout(o, 1, 1);
     if (r) {
       ModelTableSetZScales(o->m_models, 0x3C, 0x3C);
-      if (p->m_08 == 6) {
+      if (p->m_kind == 6) {
         int v;
         int a;
 
@@ -840,7 +840,7 @@ int CModuleMenuAttach(CModuleMenu *o) {
         DisplayApplySettings(p);
         p->m_hook = SceneDisp;
         p->m_hookArg = o->m_scene;
-        p->m_17C = 0;
+        p->m_vsyncWait = 0;
         r = 1;
         v = HeapLargestFree();
         a = v - 0x8000;
@@ -858,9 +858,9 @@ int CModuleMenuAttach(CModuleMenu *o) {
 void CModuleMenuDetach(CModuleMenu *o) {
   Display *p = DisplayTableGetDisplay(&gDisplayTable, o->m_display);
 
-  if (p->m_08 == 6) {
+  if (p->m_kind == 6) {
     p->m_hook = 0;
-    p->m_17C = 1;
+    p->m_vsyncWait = 1;
     p->m_clearBg = 0;
     DisplayApplySettings(p);
   }
