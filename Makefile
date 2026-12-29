@@ -108,9 +108,8 @@ LIB_cdaudio_G      := 0
 # (CONTRIBUTING.md, "Warnings").
 WARNFLAGS   := -Wall -Wno-uninitialized -Werror
 
-# Sony's PsyQ libraries: the modules no SDK release has, decompiled
-# (lib/psyq/<target>/<library>/<module>.c, included by the chunk they're in),
-# are built with the GNU toolchain Sony built them with, cygnus-2.7.2-970404's
+# Sony's PsyQ libraries: the modules, decompiled (lib/psyq/src/<library>/,
+# one source for both executables, VERSION their release), are built with the GNU toolchain Sony built them with, cygnus-2.7.2-970404's
 # cpp and cc1 and binutils 2.8's as, without maspsx (that as filled the delay
 # slots itself). PSYQ_CFLAGS are cc1's; a module's own go in its object's
 # MODULE_CFLAGS (build/<target>/%/<library>/<module>.o: MODULE_CFLAGS := ..., a
@@ -232,7 +231,7 @@ build/langimg/%/libapi/first.o: MODULE_CFLAGS := -O3
 # DecDCTinCallback, libpad PADENTRY without its first functions (and the boot
 # executable's without PadGetState), PADCMD without _padSetCmd, PADMAIN
 # without PadEnableCom and _padChkVsync, libgpu SYS without the functions the
-# executables lack (NO_<function>), libapi COUNTER without GetRCnt,
+# executables lack, libapi COUNTER without GetRCnt,
 # StartRCnt and StopRCnt (0x9C bytes between its two functions), libsnd
 # VM_N2P without note2pitch (0x4C bytes before it):
 $(foreach t,langimg sces,build/$(t)/%/libspu/spu.o): PSYQ_TEXT_PAD := 12
@@ -444,14 +443,14 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libcd/cdrom.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/cdrom_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/event.o \
-	$(BUILD)/sces/lib/psyq/sces/libcd/sys.o \
-	$(BUILD)/sces/lib/psyq/sces/libcd/bios.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/sys.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/bios.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/bios_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/iso9660.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/cdread.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/cdread2.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_002.o \
-	$(BUILD)/sces/lib/psyq/sces/libcd/c_004.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/c_004.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_005.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_005_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_007.o \
@@ -459,17 +458,17 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_009.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_010.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_011.o \
-	$(BUILD)/sces/lib/psyq/sces/libpress/libpress.o \
-	$(BUILD)/sces/lib/psyq/sces/libetc/vsync.o \
+	$(BUILD)/sces/lib/psyq/src/libpress/libpress.o \
+	$(BUILD)/sces/lib/psyq/src/libetc/vsync.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/intr.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/intr_vb.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/intr_dma.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/vmode.o \
 	$(BUILD)/sces/lib/psyq/src/libgpu/font.o \
-	$(BUILD)/sces/lib/psyq/sces/libgpu/sys.o \
+	$(BUILD)/sces/lib/psyq/src/libgpu/sys.o \
 	$(BUILD)/sces/lib/psyq/src/libgpu/sys_comm.o \
-	$(BUILD)/sces/lib/psyq/sces/libgpu/e03.o \
-	$(BUILD)/sces/lib/psyq/sces/libgpu/e04.o \
+	$(BUILD)/sces/lib/psyq/src/libgpu/e03.o \
+	$(BUILD)/sces/lib/psyq/src/libgpu/e04.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/msc00.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/reg13.o \
 	$(BUILD)/sces/lib/psyq/src/libgte/patchgte.o \
@@ -491,28 +490,28 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/input/padpoll.o \
 	$(BUILD)/sces/lib/psyq/sces/input/padcom.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/pdent2.o \
-	$(BUILD)/sces/lib/psyq/sces/libpad/padentry.o \
-	$(BUILD)/sces/lib/psyq/sces/libpad/padmain.o \
-	$(BUILD)/sces/lib/psyq/sces/libpad/padcmd.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/padentry.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/padmain.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/padcmd.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padif.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padportd.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/padseqd.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/waitrc2.o \
 	$(BUILD)/sces/lib/psyq/src/libpad/waitrc2_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_crwa.o \
-	$(BUILD)/sces/lib/psyq/sces/libspu/spu.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/spu.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/spu_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_ini.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_m.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/zerobuf.o \
-	$(BUILD)/sces/lib/psyq/sces/libspu/s_rmp0.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/s_rmp0.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_dcb.o \
-	$(BUILD)/sces/lib/psyq/sces/libspu/s_m_util.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/s_m_util.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ssend.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ssinit_c.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_i.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ssinit.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/ssinit_comm.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/ssinit_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ssquit.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_q.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/sssattr.o \
@@ -527,17 +526,17 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libsnd/miditime.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/next.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/replay.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/ssstop.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/ssstop.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/sssv.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/sstable.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/sstick.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/tempo.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/ut_key.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/ut_key.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ut_rdep.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_srmp.o \
-	$(BUILD)/sces/lib/psyq/sces/libspu/s_rmp2.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/s_rmp2.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_sra.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/ut_rev.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/ut_rev.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_sr.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ut_roff.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/ut_ron.o \
@@ -545,7 +544,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_aloc2.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_doff.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_f.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_f_comm.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/vm_f_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_g.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_g_comm.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_snv.o \
@@ -553,12 +552,12 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_srv.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_sk.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_sva.o \
-	$(BUILD)/sces/lib/psyq/sces/libspu/s_n2p.o \
+	$(BUILD)/sces/lib/psyq/src/libspu/s_n2p.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_gvex.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_init.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_m_init.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_it.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/vm_n2p.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/vm_n2p.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_no1.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_snc.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vm_nowof.o \
@@ -570,7 +569,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_m_int.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vs_vh2.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_m_m.o \
-	$(BUILD)/sces/lib/psyq/sces/libsnd/vs_vh.o \
+	$(BUILD)/sces/lib/psyq/src/libsnd/vs_vh.o \
 	$(BUILD)/sces/lib/psyq/src/libsnd/vs_vtb.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_w.o \
 	$(BUILD)/sces/lib/psyq/src/libspu/s_stsa.o \
@@ -600,7 +599,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libapi/l02.o \
 	$(BUILD)/sces/lib/psyq/src/libapi/l03.o \
 	$(BUILD)/sces/lib/psyq/src/libapi/l10.o \
-	$(BUILD)/sces/lib/psyq/sces/libapi/counter.o \
+	$(BUILD)/sces/lib/psyq/src/libapi/counter.o \
 	$(BUILD)/sces/lib/psyq/src/libc2/ctype.o \
 	$(BUILD)/sces/lib/psyq/src/libc2/bzero.o \
 	$(BUILD)/sces/lib/psyq/src/libc/bcmp.o \
@@ -617,7 +616,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libapi/a53.o \
 	$(BUILD)/sces/lib/psyq/src/libc2/sprintf.o \
 	$(BUILD)/sces/lib/psyq/src/libc/memmove.o \
-	$(BUILD)/sces/lib/psyq/sces/libc2/puts.o \
+	$(BUILD)/sces/lib/psyq/src/libc2/puts.o \
 	$(BUILD)/sces/lib/psyq/src/libc2/setjmp.o
 # Its resources: the files in src/sces/data/ as array initialisers
 # (tools/bin2c.py), which src/sces/resources.c includes.
@@ -728,12 +727,12 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libsn/op_vnew.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/toc.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/event.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libcd/sys.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libcd/bios.o \
+	$(BUILD)/langimg/lib/psyq/src/libcd/sys.o \
+	$(BUILD)/langimg/lib/psyq/src/libcd/bios.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/bios_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/iso9660.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/cdread.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libpress/libpress.o \
+	$(BUILD)/langimg/lib/psyq/src/libpress/libpress.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/c171.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/c172.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a79.o \
@@ -746,14 +745,14 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libetc/intr_vb.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/intr_dma.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/vmode.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libgpu/ext.o \
+	$(BUILD)/langimg/lib/psyq/src/libgpu/ext.o \
 	$(BUILD)/langimg/lib/psyq/src/libgpu/font.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libgpu/sys.o \
+	$(BUILD)/langimg/lib/psyq/src/libgpu/sys.o \
 	$(BUILD)/langimg/lib/psyq/src/libgpu/sys_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/msc00.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/mtx_01.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/reg13.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libgte/cstbl.o \
+	$(BUILD)/langimg/lib/psyq/src/libgte/cstbl.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/ratan.o \
 	$(BUILD)/langimg/lib/psyq/src/libgte/patchgte.o \
 	$(BUILD)/langimg/lib/psyq/langimg/input/pad.o \
@@ -773,8 +772,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/input/padvib.o \
 	$(BUILD)/langimg/lib/psyq/langimg/input/padcom.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padentry.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libpad/padmain.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libpad/padcmd.o \
+	$(BUILD)/langimg/lib/psyq/src/libpad/padmain.o \
+	$(BUILD)/langimg/lib/psyq/src/libpad/padcmd.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padif.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padportd.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padseqd.o \
@@ -782,14 +781,14 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libpad/waitrc2_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_i.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_ini.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/spu.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/spu_comm.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/spu.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/spu_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_m.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/zerobuf.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_dcb.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_q.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_sr.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_m_util.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/s_m_util.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_srv.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_sav.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_crwa.o \
@@ -799,17 +798,17 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_stm.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_itc.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_splv.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/sr_gaks.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/sr_gaks.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/sn_sva.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_n2p.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/s_n2p.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_scmv.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_sccv.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_sccm.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_srmt.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_sra.o \
 	$(BUILD)/langimg/lib/psyq/src/libspu/s_srmd.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_rmp0.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libspu/s_rmp2.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/s_rmp0.o \
+	$(BUILD)/langimg/lib/psyq/src/libspu/s_rmp2.o \
 	$(BUILD)/langimg/lib/psyq/src/heap/heap.o \
 	$(BUILD)/langimg/lib/psyq/src/heap/heap_comm.o \
 	$(BUILD)/langimg/lib/psyq/src/heap/calloc.o \
@@ -845,7 +844,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libapi/l10.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/first.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/a66.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libapi/pad.o \
+	$(BUILD)/langimg/lib/psyq/src/libapi/pad.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/chclrpad.o \
 	$(BUILD)/langimg/lib/psyq/src/libapi/patch.o \
 	$(BUILD)/langimg/lib/psyq/src/libc2/atoi.o \
@@ -867,7 +866,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libc2/sprintf.o \
 	$(BUILD)/langimg/lib/psyq/src/libc2/memchr.o \
 	$(BUILD)/langimg/lib/psyq/src/libc/memmove.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libc2/puts.o \
+	$(BUILD)/langimg/lib/psyq/src/libc2/puts.o \
 	$(BUILD)/langimg/lib/psyq/src/libc2/putchar.o \
 	$(BUILD)/langimg/lib/psyq/src/libc2/setjmp.o
 # Its 16-byte header (tools/exe_header.py) ends with a word whose meaning
@@ -923,10 +922,10 @@ debug:
 # Every source file compiled, without linking: what CI checks when it has
 # no copy of the game.
 # The PsyQ modules (docs/libraries.md): each library's modules are objects
-# of their own, which <target>_OBJECTS lists in link order. One in C
-# (lib/psyq/<target>/<library>/<module>.c, or lib/psyq/src/<library>/... for
-# one that needs none of the executable's names) or in hand-written assembly
-# (Sony's BIOS call stubs, libsn's startup, ...: <module>.s).
+# of their own, which <target>_OBJECTS lists in link order, from
+# lib/psyq/src/<library>/: C or hand-written assembly (Sony's BIOS call
+# stubs, libsn's startup, ...: <module>.s); the developers' pad layer from
+# lib/psyq/<target>/input/.
 psyq_objects = $(filter $(BUILD)/$(1)/lib/psyq/%,$($(1)_OBJECTS))
 LIB_MODULES_S := $(foreach t,$(TARGETS),$(foreach o,$(call psyq_objects,$(t)),$(if $(wildcard $(o:$(BUILD)/$(t)/%.o=%.s)),$(o))))
 LIB_MODULES_C := $(filter-out $(LIB_MODULES_S),$(foreach t,$(TARGETS),$(call psyq_objects,$(t))))

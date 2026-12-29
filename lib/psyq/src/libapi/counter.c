@@ -1,14 +1,14 @@
 /* libapi COUNTER: the root counters (SetRCnt, GetRCnt, StartRCnt, StopRCnt,
  * ResetRCnt) and the hardware's addresses and interrupt masks (.data).
- * COUNTER_LINKED_ONLY leaves SetRCnt and ResetRCnt, all the boot executable
- * has of its code (its data is all there).
+ * The boot executable's build has SetRCnt and ResetRCnt alone (its data is
+ * all there), as here.
  *
  * Adapted from psy-q-decomp's src/api/counter.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: the counter's padding as
  * named fields (cc1 2.7.2 gives the unnamed bit-fields 14 bytes, not 16),
- * casts for the addresses, COUNTER_LINKED_ONLY. */
+ * casts for the addresses, GetRCnt, StartRCnt and StopRCnt left out. */
 
 #include "../types.h"
 
@@ -57,30 +57,6 @@ s32 SetRCnt(s32 spec, s16 target, s32 flags) {
     timer[i].mode = final_mode;
     return 1;
 }
-
-#ifndef COUNTER_LINKED_ONLY
-long GetRCnt(long spec) {
-    s32 i = spec & 0xFFFF;
-    if (i >= 3) {
-        return 0;
-    }
-    return timer[i].rootCounter;
-}
-
-s32 StartRCnt(s32 spec) {
-    s32 i = spec & 0xFFFF;
-    long *mask = rcntmask;
-    intc[1] |= mask[i];
-    return i < 3;
-}
-
-long StopRCnt(long spec) {
-    s32 i = spec & 0xFFFF;
-    long *mask = rcntmask;
-    intc[1] &= ~mask[i];
-    return 1;
-}
-#endif
 
 long ResetRCnt(long spec) {
     s32 i = spec & 0xFFFF;

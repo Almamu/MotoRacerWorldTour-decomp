@@ -398,9 +398,9 @@ int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
 static inline void LanePt41(TrackGateList *r, int i, int k, Vector3 *out,
                             Vector3 *d) {
   VecCopyL(out, &r->m_gates[i].m_pos);
-  d->vx = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
+  d->vx = rcossin_tbl[(r->m_gates[i].m_heading - 0x400) & 0xFFF][1];
   d->vy = 0;
-  d->vz = gSinCosTable[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
+  d->vz = rcossin_tbl[(r->m_gates[i].m_heading - 0x400) & 0xFFF][0];
   VecMul(d, r->m_lines[k][i].m_offset << 9);
   VecShr(d, 12);
   VecAdd(out, d);
@@ -875,8 +875,6 @@ extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)
 
 extern short gAcosTable[]; // angles by cosine
-extern short D_800BF3A2[]
-                       [2]; // libgte's cosine alias (cstbl.c: gSinCosTable + 2)
 }
 
 // The bike's pitch: the angle of its last move from the vertical
@@ -1072,9 +1070,9 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             Vector3 h;
 
             QuatFromAxis(&q, &c, (short)r); // the angle as a short (sll, sra)
-            h.vx = gSinCosTable[m->m_airYaw & 0xFFF][0];
+            h.vx = rcossin_tbl[m->m_airYaw & 0xFFF][0];
             h.vy = 0;
-            h.vz = D_800BF3A2[m->m_airYaw & 0xFFF][0];
+            h.vz = rcossin_tbl[m->m_airYaw & 0xFFF][1];
             if (!(m->m_driveFlags & 0x40)) {
               QuatRotate(&q, &m->m_dir, &h);
             }
@@ -1239,8 +1237,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             }
           }
           i = (-m->m_lean * 3 / 4) & 0xFFF;
-          cs = D_800BF3A2[i][0];
-          sn = gSinCosTable[i][0];
+          cs = rcossin_tbl[i][1];
+          sn = rcossin_tbl[i][0];
           RotZ42(&r, sn, cs);
           MatMulTrans(&m->m_rot, &r, &out);
           m->m_rot = out;
@@ -1447,8 +1445,8 @@ extern short gAcosTable[]; // angles by cosine
 
 // r turned about y (the 0x1000 stored through r)
 static inline void RotY43(MATRIX *r, int l) {
-  int c = gSinCosTable[l & 0xFFF][1];
-  int s = gSinCosTable[l & 0xFFF][0];
+  int c = rcossin_tbl[l & 0xFFF][1];
+  int s = rcossin_tbl[l & 0xFFF][0];
 
   r->t[2] = 0;
   r->t[1] = 0;

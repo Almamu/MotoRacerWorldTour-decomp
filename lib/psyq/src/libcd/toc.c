@@ -1,5 +1,5 @@
-/* libcd TOC.OBJ (4.3): CdGetToc, CdGetToc2. The module that includes this
- * sets VERSION (43).
+/* libcd TOC.OBJ (4.3): CdGetToc, CdGetToc2. The build sets VERSION
+ * (43).
  *
  * psy-q-decomp (https://github.com/sozud/psy-q-decomp) has no matching
  * file for it: written here from 4.3's object, in the style of

@@ -37,3 +37,4 @@ _snd_seq_s_max:
 	.globl	_snd_seq_t_max
 _snd_seq_t_max:
 	.space	2
+	.space	12	/* nothing names them (the release's other commons) */

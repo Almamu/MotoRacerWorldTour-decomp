@@ -27,12 +27,6 @@ static u16 _svm_ftable[128] = {
 
 unsigned short SsPitchFromNote(short note, short fine, unsigned char center, unsigned char shift);
 
-#ifndef VM_N2P_LINKED_ONLY
-unsigned short note2pitch(void) {
-    return SsPitchFromNote(_svm_cur.note, 0, _svm_cur.tone_center, _svm_cur.tone_shift);
-}
-#endif
-
 unsigned short note2pitch2(unsigned short note, unsigned short fine) {
     short i = _svm_cur.fake_program * 16 + _svm_cur.tone;
 

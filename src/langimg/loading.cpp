@@ -53,11 +53,11 @@ void LoadingSpinnerDraw(void) {
   for (a = 0; a < 0x1000;) {
     int n;
 
-    l->m_xy1 = (u16)(r * gSinCosTable[a & 0xFFF][0] / 4096 + 0x1CC) |
-               ((r * gSinCosTable[a & 0xFFF][1] / 4096 + 0x1A9) << 16);
+    l->m_xy1 = (u16)(r * rcossin_tbl[a & 0xFFF][0] / 4096 + 0x1CC) |
+               ((r * rcossin_tbl[a & 0xFFF][1] / 4096 + 0x1A9) << 16);
     n = a + 0x80;
-    l->m_xy2 = (u16)(r * gSinCosTable[n & 0xFFF][0] / 4096 + 0x1CC) |
-               ((r * gSinCosTable[n & 0xFFF][1] / 4096 + 0x1A9) << 16);
+    l->m_xy2 = (u16)(r * rcossin_tbl[n & 0xFFF][0] / 4096 + 0x1CC) |
+               ((r * rcossin_tbl[n & 0xFFF][1] / 4096 + 0x1A9) << 16);
     DrawPrim(l);
     a = n;
   }

@@ -98,7 +98,7 @@ light matrix and the background colour, the position in IR, and `mvmva
 the slope's height there in MAC2/MAC3.
 
 - `CollFace::InsideLocal`: the four sides' planes in the background colour and
-  the light matrix (sines from `gSinCosTable`), the cell in V0; the fourth
+  the light matrix (sines from `rcossin_tbl`), the cell in V0; the fourth
   plane only when its bit 15 is clear. The fourth plane's three moves are
   one `asm` (as three, GCC can't fill the branch's delay slot). One
   variable for both planes' words gave the original's `$t2`. Left: the
@@ -737,7 +737,7 @@ statements in a block, in every order, the load is folded as before.
 From the background colour set first (`GTE_SET_BK` before the first
 table read, 40 aligned: the asm is a barrier and the original's table
 address comes after it): the table read through a `const` alias
-(`extern const int gSinCos04[] asm("gSinCosTable");`, 40 to 31 with the
+(`extern const int gSinCos04[] asm("rcossin_tbl");`, 40 to 31 with the
 next change) and the light matrix's first three words computed in a block
 of their own before the third table read (`int l1 = ...; u32 l0 = s >>
 16; int l2 = s1 << 16; s2 = gSinCos04[p2 & 0xFFF]; GTE_SET_LIGHT(l0, l1,
@@ -879,7 +879,7 @@ must be allocated once `$v0` (89), `$v1`, `$a2` and `$a3` are taken. That
 needs a life longer than 89's: `p2 >> 16` born first in sched1's order.
 - **The table's `la` after the first `andi`: an unsplit `la` gives the
   order.** The table declared small through an asm label (`extern const
-  int gSinCos04s asm("gSinCosTable");`, every read as
+  int gSinCos04s asm("rcossin_tbl");`, every read as
   `(&gSinCos04s)[k]`) makes the address one `la`. The order is then the
   original's (0 opcode runs out of place); `*((p & 0xFFF) + gSinCos04)`
   for the first read does the same. Both rotate every register (35

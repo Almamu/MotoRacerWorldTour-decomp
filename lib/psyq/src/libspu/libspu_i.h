@@ -24,7 +24,6 @@ void _SpuInit(s32);
 s32 _spu_read(s32 arg0, u32 size);
 void _spu_FiDMA();
 
-extern s32 D_80033098;
 extern s32 _spu_EVdma;
 extern s32 _spu_isCalled;
 extern s32 _spu_inTransfer;
@@ -35,9 +34,6 @@ s32 _spu_pitch2note(short, int, u_short);
 s32 _spu_pitch2note(u16, u16, u16);
 #endif
 
-extern s32 D_8003355C;
-extern s32 D_80033560;
-extern s8 *D_80033564;
 extern s32 _spu_mem_mode_plus;
 extern s32 _spu_mem_mode_unitM;
 
@@ -191,11 +187,7 @@ union SpuUnion {
 extern union SpuUnion *_spu_RXX;
 
 s32 _SpuIsInAllocateArea_(u32);
-extern s32 D_800330A0;
-extern s32 D_800330A4;
-extern s32 D_800330A8;
 
-extern s32 D_8003309C;
 
 void WaitEvent(s32);
 s32 _SpuIsInAllocateArea_(u32);

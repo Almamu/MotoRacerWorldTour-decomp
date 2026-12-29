@@ -5,7 +5,7 @@
 #include "input.h"
 
 extern int gInputStarted; /* started */
-extern int D_801BFD9C;
+extern int gInputStartArg;
 extern PadPorts gInputPortNumbers; /* the ports' numbers, 0x00 and 0x10 */
 extern PadBuf gInputBufs[2];
 extern PadBuf *gInputBufPtr;
@@ -37,7 +37,7 @@ int InputStart(int a, int n) {
   InputStartCom();
   gInputPortCount = n;
   gInputBufPtr = gInputBufs;
-  D_801BFD9C = a;
+  gInputStartArg = a;
   gInputStarted = 1;
   InputSetAnalogCentre(0x80, 0x80, 0x80, 0x80);
   InputSetDeadZone(0x1E, 0x1E, 0x1E, 0x1E);

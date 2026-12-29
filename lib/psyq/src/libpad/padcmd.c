@@ -6,7 +6,7 @@
  * psy-q-decomp has no libpad: written here from 4.3's PADCMD.OBJ and 4.4's
  * (VERSION), with dcb_decomp's 4.7 libpad (libpad_pdresres_2.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt) as a guide. The executables lack
- * _padSetCmd (PADCMD_NO_SETCMD). The block being read's pointer is the
+ * _padSetCmd, which the executables' builds lack. The block being read's pointer is the
  * module's .bss. */
 
 #define LIBPAD_RX volatile
@@ -29,14 +29,6 @@ void _padSetAct(PadPort *p, u_char *data, int len) {
     p->act = data;
     p->actLen = len;
 }
-
-#ifndef PADCMD_NO_SETCMD
-void _padSetCmd(PadPort *p, int cmd, u_char *data, int len) {
-    p->cmd = cmd;
-    p->data = data;
-    p->len = len;
-}
-#endif
 
 void _padSendAtLoadInfo(PadPort *p) {
     switch (p->seq) {

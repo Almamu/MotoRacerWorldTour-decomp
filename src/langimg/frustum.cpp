@@ -856,10 +856,10 @@ void Dashboard::Draw(int wide) {
 void Dashboard::DrawNeedle() {
   int i = m_angle;
   i &= 0xFFF;
-  int bx = (gSinCosTable[i][1] * m_scaleX) >> 12;
-  int ax = (gSinCosTable[i][0] * m_scaleX) >> 12;
-  int by = -((gSinCosTable[i][1] * m_scaleY) >> 12);
-  int ay = -((gSinCosTable[i][0] * m_scaleY) >> 12);
+  int bx = (rcossin_tbl[i][1] * m_scaleX) >> 12;
+  int ax = (rcossin_tbl[i][0] * m_scaleX) >> 12;
+  int by = -((rcossin_tbl[i][1] * m_scaleY) >> 12);
+  int ay = -((rcossin_tbl[i][0] * m_scaleY) >> 12);
   int len = (m_needleLen + (short)m_def.m_0E / 2) << 4;
   int tail = ((m_needleLen * 819) >> 11) << 4;
   int x1 = bx * len;
@@ -1108,7 +1108,7 @@ done:
 // The sin/cos table read as a const array (unchanging reads, which the
 // schedulers move more freely), here only: CollFace::InsideLocal's table reads
 // interleave with the address arithmetic as the original's (group D16).
-extern const int gSinCos04[] asm("gSinCosTable");
+extern const int gSinCos04[] asm("rcossin_tbl");
 
 // Workarounds (group D40), on top of the pins below (s in $t0, the light's
 // first word in $t3, the third table word in $v0 behind a barrier, the fourth
@@ -1200,7 +1200,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
 // register), and local alloc and sched order the rest otherwise.
 int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
   int p = *plane;
-  register int sc asm("$4") = *(int *)gSinCosTable[p & 0xFFF];
+  register int sc asm("$4") = *(int *)rcossin_tbl[p & 0xFFF];
   int dist = p >> 16;
   int zero = 0;
   register int da asm("$3");
@@ -1253,7 +1253,7 @@ int CollEdgeClamp(void *self, int *plane, SVECTOR *a, SVECTOR *b,
 
   CollEdgeDistances(self, plane, a, b, d);
   if (d[0] < 0) {
-    int sc = *(int *)gSinCosTable[(int)plane & 0xFFF];
+    int sc = *(int *)rcossin_tbl[(int)plane & 0xFFF];
 
     out->vx = a->vx - ((d[0] * (sc >> 16)) >> 12);
     out->vy = a->vy;
@@ -1320,7 +1320,7 @@ int CollFace::Height(Vector3 *v, Vector3 *n) {
     int s;
 
     bk0 = w >> 16;
-    s = *(int *)gSinCosTable[w & 0xFFF];
+    s = *(int *)rcossin_tbl[w & 0xFFF];
     bk1 = b[3];
     l0 = (u32)s >> 16;
     l1 = (s & 0xFFFF) | (m_plane2[0] << 16);
@@ -1403,7 +1403,7 @@ void CollFace::PushOut(Vector3 *v, Vector3 *out, Vector3 *n) {
 
     bk0 = w >> 16;
     tries = 2;
-    s = *(int *)gSinCosTable[w & 0xFFF];
+    s = *(int *)rcossin_tbl[w & 0xFFF];
     bk1 = b[3];
     l0 = (u32)s >> 16;
     l1 = (s & 0xFFFF) | (b[0] << 16);
@@ -1766,9 +1766,9 @@ static inline RaceEntry *EntryAt(Race *r, int i) {
 }
 
 static inline int PlaneOf(Vector3 *n, TrackGate *q) {
-  n->vx = gSinCosTable[q->m_heading & 0xFFF][1];
+  n->vx = rcossin_tbl[q->m_heading & 0xFFF][1];
   n->vy = 0;
-  n->vz = gSinCosTable[q->m_heading & 0xFFF][0];
+  n->vz = rcossin_tbl[q->m_heading & 0xFFF][0];
   return -VecDotFix(n, &q->m_pos);
 }
 
@@ -2130,13 +2130,13 @@ void Track::LinePos(Vector3 *out, int sec, int pt, int lane, int frac,
   b = (TrackGateList *)(ns * 20 + (int)m_lists);
   w1 = b->m_lines[lane][np].m_offset;
   w = w1 << 9;
-  r1.vx = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][1];
+  r1.vx = rcossin_tbl[a->m_gates[pt].m_heading & 0xFFF][1];
   r1.vy = 0;
   w -= w0 << 9;
-  r1.vz = gSinCosTable[a->m_gates[pt].m_heading & 0xFFF][0];
-  r2.vx = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][1];
+  r1.vz = rcossin_tbl[a->m_gates[pt].m_heading & 0xFFF][0];
+  r2.vx = rcossin_tbl[b->m_gates[np].m_heading & 0xFFF][1];
   r2.vy = 0;
-  r2.vz = gSinCosTable[b->m_gates[np].m_heading & 0xFFF][0];
+  r2.vz = rcossin_tbl[b->m_gates[np].m_heading & 0xFFF][0];
   w *= frac;
   w >>= 12;
   w += w0 << 9;
@@ -2476,18 +2476,18 @@ void Frustum::SetView(int a, int b, int c, int d) {
   }
   f = m_far;
   m_nearMinusEye = f * m_baseNear / m_farMax - m_eyeHalfWidth;
-  m_apexDist = (m_eyeHalfWidth << 13) / gSinCosTable[m_halfFov & 0xFFF][0];
+  m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
   VecSet(&t, 0, 0, -m_apexDist << 12);
   m_farHalfWidth = MULSHIFT(m_far, (int)gTanTable[b & 0xFFF], 12);
   m_midHalfWidth = MULSHIFT(f / 2, (int)gTanTable[b & 0xFFF], 12);
   m_closeHalfWidth = MULSHIFT(m_closeDist << 12, (int)gTanTable[b & 0xFFF], 12);
   m_distScale = (gTanTable[b & 0xFFF] << 8) / gTanTable[m_baseHalfFov & 0xFFF] *
                 m_farMax / v;
-  VecSet(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal0, -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   VecSet(&m_planeNormal1, 0, 0, -0x4000000);
-  VecSet(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal2, rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   if (m_lens) {
     if (!gRace || !gWidescreen) {
       m_lens->m_aspectScale = 0x1000;
@@ -2563,11 +2563,11 @@ void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e, int f,
   for (j = 0; j < 3; j++) {
     m_planes[j].m_n = &m_normals[j];
   }
-  VecSet(&m_planeNormal0, -gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal0, -rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   VecSet(&m_planeNormal1, 0, 0, -0x4000000);
-  VecSet(&m_planeNormal2, gSinCosTable[m_halfFov & 0xFFF][1] << 14, 0,
-         -gSinCosTable[m_halfFov & 0xFFF][0] << 14);
+  VecSet(&m_planeNormal2, rcossin_tbl[m_halfFov & 0xFFF][1] << 14, 0,
+         -rcossin_tbl[m_halfFov & 0xFFF][0] << 14);
   VecSet(&m_planePoint0, 0, 0, 0);
   VecSet(&m_planePoint1, 0, 0, 0);
   VecSet(&m_planePoint2, 0, 0, 0);
@@ -2610,10 +2610,9 @@ void Frustum::Transform(MATRIX *m) {
   if (m_lens) {
     int j = (m_lens->m_vFov / 2) & 0xFFF;
 
-    VecSet(&m_topNormal, 0, -gSinCosTable[j][1] << 14,
-           -gSinCosTable[j][0] << 14);
-    VecSet(&m_bottomNormal, 0, gSinCosTable[j][1] << 14,
-           -gSinCosTable[j][0] << 14);
+    VecSet(&m_topNormal, 0, -rcossin_tbl[j][1] << 14, -rcossin_tbl[j][0] << 14);
+    VecSet(&m_bottomNormal, 0, rcossin_tbl[j][1] << 14,
+           -rcossin_tbl[j][0] << 14);
   }
   GTE_SET_RT_V(m);
   pl = m_planes;
@@ -2627,7 +2626,7 @@ void Frustum::Transform(MATRIX *m) {
         -(MULSHIFT(pl->m_n->vx, p.vx, 26) + MULSHIFT(pl->m_n->vy, p.vy, 26) +
           MULSHIFT(pl->m_n->vz, p.vz, 26));
   }
-  m_apexDist = (m_eyeHalfWidth << 13) / gSinCosTable[m_halfFov & 0xFFF][0];
+  m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
   VecSet(&t, 0, 0, -m_apexDist << 12);
   w = s = m_eyeHalfWidth * 4096;
   if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameTrack != 0x10 &&

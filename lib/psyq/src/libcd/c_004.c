@@ -1,12 +1,11 @@
 /* libcd C_004.OBJ (data_ready_callback, StGetBackloc). The module that
- * includes this sets VERSION (44), and C_004_NO_BACKLOC where the
- * executable lacks StGetBackloc.
+ * build sets VERSION (44). The boot executable's build has no StGetBackloc.
  *
  * Adapted from psy-q-decomp's src/cd/c_004.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: StGetBackloc left out
- * under C_004_NO_BACKLOC. */
+ * left out. */
 
 #include "../types.h"
 
@@ -117,12 +116,3 @@ void data_ready_callback(void) {
     StFinalSector = 0;
 }
 
-#if VERSION != 33 && !defined(C_004_NO_BACKLOC)
-s32 StGetBackloc(CdlLOC *loc) {
-    if (StMode) {
-        return -1;
-    }
-    CdIntToPos(CdPosToInt(&previous_frame_location) + 1, loc);
-    return next_frameid;
-}
-#endif

@@ -24,9 +24,9 @@
  * sounds' vtables, which end their file. */
 int D_800C8450 = 0;
 
-static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
+static inline short Sin47(int a) { return rcossin_tbl[a & 0xFFF][1]; }
 
-static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
+static inline short Cos47(int a) { return rcossin_tbl[a & 0xFFF][0]; }
 
 ReplayPath::ReplayPath() {
   m_stream.Clear();
@@ -447,17 +447,17 @@ void TrackPathPoint::Edges(Vector3 *f, Vector3 *b) {
 int TrackPathPoint::Ahead(Vector3 *p) {
   int dx = p->vx - m_x;
   int dz = p->vz - m_z;
-  int s = gSinCosTable[m_angle & 0xFFF][1];
-  int c = gSinCosTable[m_angle & 0xFFF][0];
+  int s = rcossin_tbl[m_angle & 0xFFF][1];
+  int c = rcossin_tbl[m_angle & 0xFFF][0];
 
   return MULSHIFT(dx, s, 12) + MULSHIFT(dz, c, 12);
 }
 
 /* The angle's sine and cosine, and 0 between. */
 void TrackPathPoint::Dir(Vector3 *out) {
-  out->vx = gSinCosTable[m_angle & 0xFFF][1];
+  out->vx = rcossin_tbl[m_angle & 0xFFF][1];
   out->vy = 0;
-  out->vz = gSinCosTable[m_angle & 0xFFF][0];
+  out->vz = rcossin_tbl[m_angle & 0xFFF][0];
 }
 
 TrackPathPoint *TrackSection::Point(int i) { return &m_points[i]; }

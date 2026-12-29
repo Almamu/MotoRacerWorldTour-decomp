@@ -822,9 +822,9 @@ VtEntry gBikeSoundVtable[5] = {
 };
 // clang-format on
 
-static inline short Sin47(int a) { return gSinCosTable[a & 0xFFF][1]; }
+static inline short Sin47(int a) { return rcossin_tbl[a & 0xFFF][1]; }
 
-static inline short Cos47(int a) { return gSinCosTable[a & 0xFFF][0]; }
+static inline short Cos47(int a) { return rcossin_tbl[a & 0xFFF][0]; }
 
 /* A bike's sounds each frame: the listener, the engine, the bumps, the
  * skids and the wind. */

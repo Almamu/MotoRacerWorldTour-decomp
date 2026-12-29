@@ -2,8 +2,7 @@
  * its quantization and IDCT tables and the DMA and MDEC registers. The
  * executables have the functions they use, in the release's order
  * (DecDCTBufSize, which 4.7 has in an object of its own, after
- * DecDCTReset), and the release's data whole. The module that includes this
- * names the functions as its executable does (DecDCTReset, MDEC_reset, ...).
+ * DecDCTReset), and the release's data whole.
  *
  * Adapted from psy-q-decomp's src/press/libpress.c (VERSION 43)
  * (https://github.com/sozud/psy-q-decomp), which is
@@ -39,7 +38,11 @@ static u_long mdec_coef[] = {0x60000000, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x5
                              0x82756A6D, 0x95927D8A, 0xE707471C};
 
 /* The release's stamp ("Ps", the library, the version and a date). */
-static u_long __ps_libinfo__[2] __attribute__((unused)) = {LIBPRESS_LIBINFO};
+#if VERSION == 43
+static u_long __ps_libinfo__[2] __attribute__((unused)) = {0x250E7350, 0x0043539B};
+#elif VERSION == 44
+static u_long __ps_libinfo__[2] __attribute__((unused)) = {0x000E7350, 0x00440000};
+#endif
 
 void DecDCTReset(int option) {
     if (option == 0) {

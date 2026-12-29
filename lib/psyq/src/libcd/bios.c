@@ -1,15 +1,14 @@
 /* libcd BIOS.OBJ: the CD-ROM's driver (CD_init, CD_cw, CD_sync, CD_ready,
  * CD_getsector, ..., its interrupt handler, the command names and
- * attributes: .rdata, .data, .bss). The module that includes this sets
- * VERSION (43, 44), BIOS_LIBINFO to the executable's version stamp where it
- * is no release's, BIOS_NO_INITINTR and BIOS_NO_CDVOL to leave out what the
- * executable doesn't have (CD_initintr, CD_vol).
+ * attributes: .rdata, .data, .bss). The build sets VERSION (43, 44). The
+ * executables' builds have no CD_initintr, 4.4's no CD_vol; the game's 4.3
+ * build has a version stamp of its own.
  *
  * Adapted from psy-q-decomp's src/cd/bios.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: BIOS_LIBINFO, 4.4's
- * stamp, BIOS_NO_INITINTR and BIOS_NO_CDVOL. StMode, a common (PsyQ's
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: 4.4's
+ * stamp, the game's build's stamp, no CD_initintr (nor CD_vol in 4.4). StMode, a common (PsyQ's
  * XBSS), which psylink allocated right after its .bss, is bios_comm.s. Built with cygnus-2.7.2-pre970318's cc1 (Makefile), as psy-q-decomp
  * builds 4.3's. */
 
@@ -872,13 +871,10 @@ typedef struct Alarm_t {
     char *unk8;
 } Alarm_t;
 
-#if !defined(PIECE) || PIECE == 1
 static Result_t Result[3];
 static volatile Alarm_t Alarm;
 
-#if defined(BIOS_LIBINFO)
-static u8 __ps_libinfo__[] __attribute__((unused)) = {BIOS_LIBINFO};
-#elif VERSION == 36
+#if VERSION == 36
 static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x0A, 0x1A, 0xD3, 0x36, 0x10};
 #elif VERSION == 37
 static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x0C, 0xDA, 0x99, 0x37};
@@ -887,7 +883,9 @@ static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x15, 0x9C, 0x85, 0x40};
 #elif VERSION == 41
 static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x19, 0xB3, 0x5C, 0x41};
 #elif VERSION == 43
-static u8 __ps_libinfo__[] = {0x50, 0x73, 0x04, 0x25, 0x9B, 0x52, 0x43};
+/* The game's 4.3 build: a date of its own (the SDK release's object has
+ * 0x25, 0x9B, 0x52, 0x43). */
+static u8 __ps_libinfo__[] __attribute__((unused)) = {0x50, 0x73, 0x04, 0x26, 0xF4, 0x2D, 0x43, 0x10};
 #elif VERSION == 44
 static u8 __ps_libinfo__[] __attribute__((unused)) = {0x50, 0x73, 0x04, 0x00, 0x00, 0x00, 0x44};
 #endif
@@ -938,15 +936,12 @@ static int ComAttr[4][32] = {
      0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };
 
-#endif
-
 static volatile u8 *reg0 = (u8 *)0x1F801800;
 static volatile u8 *reg1 = (u8 *)0x1F801801;
 static volatile u8 *reg2 = (u8 *)0x1F801802;
 static volatile u8 *reg3 = (u8 *)0x1F801803;
 
 static volatile int *com_delay = (int *)0x1F801020;
-#if !defined(PIECE) || PIECE == 1
 static volatile SPU_RXX *spu = (SPU_RXX *)0x1F801C00;
 #if VERSION == 33
 static volatile CD_intr Intr = {0, 0, 0, 0};
@@ -1346,7 +1341,7 @@ int CD_cw(u8 com, u8 *param, u_char *result, s32 arg3) {
     return -(Intr.sync == CdlDiskError);
 }
 
-#ifndef BIOS_NO_CDVOL
+#if VERSION < 44 /* the boot executable's 4.4 build has no CD_vol */
 int CD_vol(CdlATV *vol) {
     *reg0 = 2;
     *reg2 = vol->val0;
@@ -1430,15 +1425,6 @@ inline void CD_initintr(void) {
     while (n--) {
         *p++ = 0;
     }
-    ResetCallback();
-    InterruptCallback(2, callback);
-}
-#elif !defined(BIOS_NO_INITINTR)
-void CD_initintr(void) {
-    CD_cbready = NULL;
-    CD_cbsync = NULL;
-    CD_status1 = 0;
-    CD_status = 0;
     ResetCallback();
     InterruptCallback(2, callback);
 }
@@ -1655,15 +1641,12 @@ int CD_init(void) {
 }
 #endif
 
-#endif /* PIECE == 1 */
-
 static volatile int *dv5_delay = (int *)0x1F801018;
 static volatile int *d_pcr = (int *)0x1F8010F0;
 static volatile int *d3_madr = (int *)0x1F8010B0;
 static volatile int *d3_bcr = (int *)0x1F8010B4;
 static volatile int *d3_chcr = (int *)0x1F8010B8;
 
-#if !defined(PIECE) || PIECE == 1
 int CD_datasync(int mode) {
     int ret;
 
@@ -1684,9 +1667,7 @@ int CD_datasync(int mode) {
     }
     return ret;
 }
-#endif
 
-#if !defined(PIECE) || PIECE == 2
 int CD_getsector(void *buffer, size_t size) {
     *reg0 = 0;
     *reg3 = 0x80;
@@ -1705,10 +1686,8 @@ int CD_getsector(void *buffer, size_t size) {
     *com_delay = 0x1325;
     return 0;
 }
-#endif
 
 #if VERSION >= 40
-#if !defined(PIECE) || PIECE == 3
 int CD_getsector2(void *buffer, size_t size) {
     volatile int readback;
 
@@ -1726,11 +1705,8 @@ int CD_getsector2(void *buffer, size_t size) {
     return 0;
 }
 #endif
-#endif
 
-#if !defined(PIECE) || PIECE == 1
 void CD_set_test_parmnum(int parmNum) {
     ComAttr[3][25] = parmNum;
 }
-#endif
 #endif

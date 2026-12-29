@@ -6,7 +6,7 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only its 4.x form (VERSION
  * 40 on), the two included files in it; _spu_Fr_, _spu_Fr and _spu_FgetRXXa
- * (nothing calls them) left out with SPU_LINKED_ONLY. */
+ * left out, as the executables' builds have it. */
 
 #include "libspu_i.h"
 extern int printf(char *fmt, ...);
@@ -210,20 +210,6 @@ void _spu_FiDMA(void) {
     }
 }
 
-#ifndef SPU_LINKED_ONLY
-void _spu_Fr_(s32 arg0, u16 arg1, s32 arg2) {
-    _spu_RXX->rxx.trans_addr = arg1;
-    _spu_Fw1ts();
-    _spu_RXX->rxx.spucnt |= 0x30;
-    _spu_Fw1ts();
-    _spu_FsetDelayR();
-    *_spu_madr = arg0;
-    *_spu_bcr = (arg2 << 0x10) | 0x10;
-    _spu_dma_mode = 1;
-    *_spu_chcr = 0x01000200;
-}
-#endif
-
 s32 _spu_t(s32 arg0, ...) {
     u16 var_a0;
     s32 var_a2;
@@ -317,15 +303,6 @@ u32 _spu_Fw(void *arg0, u32 arg1) {
     return arg1;
 }
 
-#ifndef SPU_LINKED_ONLY
-u32 _spu_Fr(u32 arg0, u32 arg1) {
-    _spu_t(2, _spu_tsa << _spu_mem_mode_plus);
-    _spu_t(0);
-    _spu_t(3, arg0, arg1);
-    return arg1;
-}
-#endif
-
 void _spu_FsetRXX(u32 offset, u32 value, u32 mode) {
     if (mode == 0) {
         _spu_RXX->raw[offset] = value;
@@ -358,20 +335,6 @@ u32 _spu_FsetRXXa(s32 arg0, u32 arg1) {
 
     return arg1;
 }
-
-#ifndef SPU_LINKED_ONLY
-s32 _spu_FgetRXXa(s32 arg0, s32 arg1) {
-    u16 temp_a0;
-
-    temp_a0 = _spu_RXX->raw[arg0];
-    switch (arg1) {
-    case -1:
-        return temp_a0;
-    default:
-        return temp_a0 << _spu_mem_mode_plus;
-    }
-}
-#endif
 
 void _spu_FsetPCR(s32 arg0) {
 

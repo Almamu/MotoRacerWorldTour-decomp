@@ -4,7 +4,7 @@
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: _SpuIsInAllocateArea
- * static with S_M_UTIL_SECOND_ONLY, as the executables' copy has it. */
+ * static, as the executables' builds have it. */
 
 #if VERSION == 36 || VERSION == 37
 #include "libspu_40.h"
@@ -14,10 +14,8 @@
 
 #if VERSION >= 36
 /* The executables' build of the module has only the second function, which
- * the first is inlined into: static there (S_M_UTIL_SECOND_ONLY). */
-#ifdef S_M_UTIL_SECOND_ONLY
+ * the first is inlined into: static. */
 static
-#endif
     s32 _SpuIsInAllocateArea(u32 arg0) {
     int i = 0;
 

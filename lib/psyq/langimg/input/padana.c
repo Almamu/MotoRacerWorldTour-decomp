@@ -21,12 +21,12 @@ int gInputRumbleModes = 3;
 int gInputDeadZone[2][4]; /* dead zones */
 int gInputScale[2][4];    /* divisors */
 Ana gInputAnalogState;    /* the analog stick's state */
-int D_800DE3EC;
-int gInputCentre[2][4]; /* centres */
+int gInputAnalogExtra;    /* nothing reads it */
+int gInputCentre[2][4];   /* centres */
 int gInputLastPads;
 int gInputHandlerArg;
 unsigned short gInputButtonsRead;
-unsigned short D_800DE41A[3];
+unsigned short gInputButtonsExtra[3]; /* nothing reads it */
 
 Ana *InputReadAnalog(int port) {
   PadBuf *p;

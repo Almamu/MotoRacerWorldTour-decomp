@@ -47,12 +47,12 @@ extern PadTypes
 extern int gInputDeadZone[][4];
 extern int gInputScale[][4];
 extern Ana gInputAnalogState;
-extern int D_800DE3EC;
+extern int gInputAnalogExtra;
 extern int gInputCentre[][4];
 extern int gInputLastPads;
 extern int gInputHandlerArg;
 extern unsigned short gInputButtonsRead;
-extern unsigned short D_800DE41A[3];
+extern unsigned short gInputButtonsExtra[3];
 
 PadBuf *InputPortBuf(int port);
 int InputCheckPort(int port);

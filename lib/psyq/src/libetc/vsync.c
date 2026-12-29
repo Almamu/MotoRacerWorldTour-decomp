@@ -3,7 +3,7 @@
  * Adapted from psy-q-decomp's src/etc/vsync.c
  * (https://github.com/sozud/psy-q-decomp), which is Copyright (c) 2024 the
  * psy-q-decomp contributors, MIT licence (lib/psyq/LICENSES/psy-q-decomp.txt).
- * Changes: the release's version stamp from the module including it (VSYNC_LIBINFO), the headers here. */
+ * Changes: 4.4's build's version stamp, the headers here. */
 
 #if VERSION == 26 || VERSION == 30
 #if VERSION == 26
@@ -77,8 +77,8 @@ static s32 __ps_libinfo__[2] = {0x0A067350, 0x1036D51A};
 static s32 __ps_libinfo__[2] = {0x0C067350, 0x00379BDA};
 #elif VERSION == 40
 static s32 __ps_libinfo__[2] = {0x15067350, 0x0040889C};
-#elif defined(VSYNC_LIBINFO)
-static s32 __ps_libinfo__[2] __attribute__((unused)) = {VSYNC_LIBINFO};
+#elif VERSION == 44
+static s32 __ps_libinfo__[2] __attribute__((unused)) = {0x00067350, 0x00440000};
 #elif VERSION >= 43
 static s32 __ps_libinfo__[2] __attribute__((unused)) = {0x25067350, 0x0043529B};
 #elif VERSION >= 41

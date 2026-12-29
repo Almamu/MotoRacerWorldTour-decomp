@@ -152,8 +152,8 @@ static inline void RotX61(MATRIX *m, int c, int s) {
 }
 
 static inline void RotY61(MATRIX *m, int a) {
-  int cs = gSinCosTable[a & 0xFFF][1];
-  int sn = gSinCosTable[a & 0xFFF][0];
+  int cs = rcossin_tbl[a & 0xFFF][1];
+  int sn = rcossin_tbl[a & 0xFFF][0];
 
   m->m[0][2] = sn;
   m->m[1][1] = 0x1000;
@@ -167,8 +167,8 @@ static inline void RotY61(MATRIX *m, int a) {
 }
 
 static inline void RotZ61(MATRIX *m, int a) {
-  int cs = gSinCosTable[a & 0xFFF][1];
-  int sn = gSinCosTable[a & 0xFFF][0];
+  int cs = rcossin_tbl[a & 0xFFF][1];
+  int sn = rcossin_tbl[a & 0xFFF][0];
 
   m->m[2][2] = 0x1000;
   m->m[2][0] = 0;
@@ -327,7 +327,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       int ang, y;
 
       ang = Step61(this, span,
-                   gSinCosTable[(gTrackCamFrames * m_swing) & 0xFFF][0]);
+                   rcossin_tbl[(gTrackCamFrames * m_swing) & 0xFFF][0]);
       m_yaw = ang & 0xFFF;
       RotY61(&c->m_matrix, ang & 0xFFF);
       RotX61(&r, len, d.vy);

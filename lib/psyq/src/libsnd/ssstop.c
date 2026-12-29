@@ -3,8 +3,8 @@
  * Adapted from psy-q-decomp's src/snd/ssstop.c
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
- * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: SSSTOP_LINKED_ONLY
- * leaves out SsSeqStop and SsSepStop. */
+ * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: without SsSeqStop
+ * and SsSepStop, which the boot executable's build lacks. */
 
 #include "libsnd_i.h"
 
@@ -56,12 +56,3 @@ void _SsSndStop(short sep_access_num, short seq_num) {
     score->unk5E = 127;
 }
 
-#ifndef SSSTOP_LINKED_ONLY
-void SsSeqStop(short seq_access_num) {
-    _SsSndStop(seq_access_num, 0);
-}
-
-void SsSepStop(short sep_access_num, short seq_num) {
-    _SsSndStop(sep_access_num, seq_num);
-}
-#endif

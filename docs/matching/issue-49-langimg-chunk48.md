@@ -418,7 +418,7 @@ init loop written in the function rather than through `Clear48` is worse
 
 - `TrafficCar::Update` (26 aligned, unchanged): a 60-minute `-j4` permuter run
   (base score 720, best 680): `RotZ48`'s sine passed straight from the
-  table (`RotZ48(&r, gSinCosTable[a & 0xFFF][0], cs)`), 34 aligned by
+  table (`RotZ48(&r, rcossin_tbl[a & 0xFFF][0], cs)`), 34 aligned by
   `tools/try_func.py`.
 
 ## Group D2b
@@ -483,7 +483,7 @@ needed.
 ## Group D20
 
 `TrafficCar::Update` (26 aligned, unchanged). Its differences are which saved
-register holds which address (`&r`, `&gSinCosTable[0][1]`, 0x1000,
+register holds which address (`&r`, `&rcossin_tbl[0][1]`, 0x1000,
 `m.t`, `o->m_14.t`). Pinning `pr` to `$s3`, or `m.t` and `o->t` to `$s2`
 and `$s4` inside `MulRot48`: 153 to 167 aligned, 7 to 11 instructions
 longer. Pins on saved registers change the allocation wholesale.

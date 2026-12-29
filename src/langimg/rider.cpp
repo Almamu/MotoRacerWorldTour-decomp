@@ -49,8 +49,8 @@ struct SVec08 {
 };
 
 static inline void RotY08(MATRIX *m, int a) {
-  int cs = gSinCosTable[a & 0xFFF][1];
-  int sn = gSinCosTable[a & 0xFFF][0];
+  int cs = rcossin_tbl[a & 0xFFF][1];
+  int sn = rcossin_tbl[a & 0xFFF][0];
 
   m->m[1][1] = 0x1000;
   m->m[1][0] = 0;

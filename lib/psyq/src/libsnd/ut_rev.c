@@ -4,7 +4,7 @@
  * (https://github.com/sozud/psy-q-decomp), which is
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: SsUtGetReverbType static with
- * UT_REV_FIRST_ONLY. */
+ * SsUtGetReverbType static (the boot executable's build lacks it). */
 
 #include "libsnd_i.h"
 
@@ -60,10 +60,8 @@ short SsUtSetReverbType(short type) {
 }
 
 /* The boot executable's build of the module lacks SsUtGetReverbType, and
- * the padding after it: static there, and not emitted (UT_REV_FIRST_ONLY). */
-#ifdef UT_REV_FIRST_ONLY
+ * the padding after it: static, and not emitted. */
 static
-#endif
     s16 SsUtGetReverbType(void) {
     return _svm_rattr.mode;
 }
