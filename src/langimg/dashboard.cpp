@@ -716,7 +716,7 @@ struct MapMarker {
 };
 
 extern short gProgressGauge[4]; // the gauge's ends: x, x, y, y
-extern u32 gRacerColours[];     // the racers' colours
+extern u32 gRacerColours[4];    // the racers' colours
 /* The progress gauge: a line between its ends (along x or y, whichever
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
@@ -918,13 +918,12 @@ void DashboardShow(int x, int y) {
     int g;
 
     k = (gDisplay->m_width << 12) / 320;
-    ((Dashboard *)&gDashboardSmall)
-        ->SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
+    gDashboard.SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
     r = (RaceEntry *)w[1];
     a = (int)(r->m_flags << 26) >> 27 == 1;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
-    ((Dashboard *)&gDashboardSmall)->SetPosition(x - 0x56, y - 0x2C);
-    ((Dashboard *)&gDashboardSmall)->SetRevs(b->m_revsShown);
+    gDashboard.SetPosition(x - 0x56, y - 0x2C);
+    gDashboard.SetRevs(b->m_revsShown);
     if (a) {
       int t = w[5];
       int warn = 0;
@@ -966,7 +965,7 @@ void DashboardShow(int x, int y) {
           (!(gRace->m_race->m_mode & 0xA8) || gSettingsSplitMode == 1)) {
         on = 1;
       }
-      ((Dashboard *)&gDashboardSmall)->Draw(on);
+      gDashboard.Draw(on);
     }
   }
 }
@@ -996,11 +995,7 @@ extern u32 gGameStateBits; // which markers are shown
 extern MapMarker gMapMarkers[5];
 extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
                                      int s);
-// Small aliases for MapMarkersDraw: each use its own la, the field bases its
-// own symbols
-extern int gMapMarkers_la __asm__("gMapMarkers");
-extern int gRacerColours_la __asm__("gRacerColours");
-extern int gMapDistanceShifts[]; // the distances' shifts
+extern int gMapDistanceShifts[7]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
 // MapMarkersSort sort them into a list, and draws each one the flags show as a
@@ -1039,7 +1034,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     } while (e-- != b);
     i = 0;
     k = 0;
-    m = (MapMarker *)&gMapMarkers_la;
+    m = gMapMarkers;
     do {
       if (((((u32)b->m_flags) >> 6) & 1) && b != me) {
         *bp++ = b->m_bike;
@@ -1049,8 +1044,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
         m->m_next = 0;
         m->kind = 0;
         if (b->m_index == -1) {
-          m->m_colour =
-              ((u32 *)&gRacerColours_la)[(int)(((u32)b->m_flags) << 26) >> 27];
+          m->m_colour = gRacerColours[(int)(((u32)b->m_flags) << 26) >> 27];
         } else {
           m->m_colour = 0xFF0000;
         }
@@ -1141,14 +1135,12 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 /* Was chunk_58's head: the map, its markers, the start's lights
  * (docs/matching/issue-59-langimg-chunk58.md) */
 
-// The steps' lengths (12), declared with one so they're reached through $gp.
+// The steps' lengths (12), reached through $gp (the file's _SMALL list).
 // An array: StartLights::Init's read may alias its stores into the lights and
 // stays between them, as the original's (a scalar's moves above them).
-extern short gStartLightSteps[1];
+extern short gStartLightSteps[12];
 extern int gHudContextEntry;
 extern int gHudContextFrame;
-extern int gMapMarkers_58 asm(
-    "gMapMarkers"); // declared small: its address is one `la`
 
 extern "C" {
 void MapMarkersReset(void);
@@ -1157,7 +1149,7 @@ void DashboardStaticInit(void);
 
 void MapMarkersReset(void) {
   int i = 5;
-  MapMarker *e = (MapMarker *)&gMapMarkers_58;
+  MapMarker *e = gMapMarkers;
 
   for (; i != 0; i--) {
     *(u32 *)e |= 0xF0; // who: none
@@ -1166,12 +1158,10 @@ void MapMarkersReset(void) {
 }
 
 extern "C" {
-extern int gMapDistanceShifts[]; // the distances' shifts
 // By the map's kind: the values MapMarkersDraw loads into the GTE's data
 // register 2 and control register 14
-extern int D_800C8B74[];
-extern int D_800C8B90[];
-extern int gMapDistanceShifts_s[1] asm("gMapDistanceShifts");
+extern int D_800C8B74[7];
+extern int D_800C8B90[7];
 }
 
 // A matrix's second row scaled by the projection's height scale
@@ -1184,15 +1174,13 @@ static inline void ScaleRowY(Matrix *m, CameraLens *p) {
 
 /* The bodies' markers on the map's edge, sorted by distance: each body's
  * position projected through the camera, clamped to the screen's bounds. */
-// Group X2: gMapDistanceShifts through a small one-element alias (73 -> 72
-// aligned).
 MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
   // A workaround: list pinned to the original's $s3, set at the top as there.
   // Unpinned, its life from the top puts it under &r's and &r2's pointers
   // (group D36b, 46 to 16 off).
   register MapMarker *list asm("$19") = 0;
   MotoBase *b = *bodies++;
-  int lim = 1 << gMapDistanceShifts_s[s];
+  int lim = 1 << gMapDistanceShifts[s];
   Matrix r;
   Matrix r2;
   Vector3 v;
@@ -1503,10 +1491,8 @@ void StartLights::Update(int now) {
   m_top = m_y - m_h / 2;
 }
 
-// The players' colours. Two of them: declared with its size, an 8-byte object,
-// the box's index load goes before the table's address (group D52, its last two
-// instructions)
-extern u32 gTrackBoxColours[2];
+// The HUD box's colour by track (defined below)
+extern u32 gTrackBoxColours[18];
 
 // A draw area packet for a rectangle, in the buffer being drawn, through a
 // struct: stores to a structure's fields can't reach a
@@ -1919,25 +1905,21 @@ void DashboardStaticInit(void) {
   gHudContextScreen = 0;
   w[4] = -1;
   gHudContextFrame = 0;
-  ((Dashboard *)&gDashboardSmall)->Init((DashboardDef *)&gDashboardDefSmall);
+  gDashboard.Init(&gDashboardDef);
 }
 
-/* The distances' shifts and the other tables, this file's .data (0x800C8B58),
- * under second names (the functions read them through the declarations above)
+/* The distances' shifts and the other tables, this file's .data (0x800C8B58).
  */
-int gMapDistanceShifts_tab[7] __asm__("gMapDistanceShifts") = {0,  15, 14, 14,
-                                                               15, 0,  0};
-int D_800C8B74_tab[7] __asm__("D_800C8B74") = {
-    0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
-int D_800C8B90_tab[7] __asm__("D_800C8B90") = {0x0,  0xC0, 0xC0, 0xC0,
-                                               0x8C, 0x0,  0x0};
-short gStartLightSteps_tab[12] __asm__("gStartLightSteps") = {
-    250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
+int gMapDistanceShifts[7] = {0, 15, 14, 14, 15, 0, 0};
+int D_800C8B74[7] = {0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
+int D_800C8B90[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
+short gStartLightSteps[12] = {250, 1000, 150, 1000, 150, 1000,
+                              150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)
-u32 gTrackBoxColours_tab[18] __asm__("gTrackBoxColours") = {
-    0x0,      0xD19D69, 0x0,      0x0,      0xFF8000, 0xFCAF7A,
-    0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D, 0xBE844D, 0x0,
-    0x0,      0xC8975D, 0xF3C5A2, 0xB1A1A1, 0xB88048, 0xBE844D};
+u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
+                            0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D,
+                            0xBE844D, 0x0,      0x0,      0xC8975D, 0xF3C5A2,
+                            0xB1A1A1, 0xB88048, 0xBE844D};
 
 /* This file's .sbss (0x800CBCE0-0x800CBDC0), under names of their own so the
  * order is theirs (docs/data_map.md, ".bss"): the dashboard (its fields from

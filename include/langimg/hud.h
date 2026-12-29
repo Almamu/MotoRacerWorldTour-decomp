@@ -180,14 +180,10 @@ extern "C" {
 #endif
 extern HudList *gHud;
 extern HudTextPool gHudTexts;
-// gHudTexts declared small (an int), so its address is one la (chunks 44, 45)
-extern int gHudTextsSmall asm("gHudTexts");
 extern HudText *gHudTextItems; // gHudTexts' m_items, as chunks 44-45 read it
 extern int gHudUsers;          // HudStaticInit's count of gHudTexts' users
 extern int gHudSpriteUsers;    // and of gHudSprites'
 extern HudSprite gHudSprites[4];
-// gHudSprites declared small (an int), so its address is one la (chunk_45)
-extern int gHudSpritesSmall asm("gHudSprites");
 
 void HudStaticInit(void);
 void HudStaticFini(void);

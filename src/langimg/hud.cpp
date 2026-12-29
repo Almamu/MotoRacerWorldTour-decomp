@@ -183,7 +183,7 @@ int HudText::DrawAt(Screen *a, short *h) {
 int HudText::Draw(Screen *s) { return DrawAt(s, 0); }
 
 void HudText::Release() {
-  ((HudTextPool *)&gHudTextsSmall)->Remove(m_slot);
+  gHudTexts.Remove(m_slot);
   m_text = 0;
   m_slot = -1;
 }
@@ -334,7 +334,7 @@ HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
   int r = -1;
 
   if (t) {
-    int k = ((HudTextPool *)&gHudTextsSmall)->Add(t, -1);
+    int k = gHudTexts.Add(t, -1);
 
     if (k != -1) {
       s = (HudText *)((k * 5 << 4) + (u8 *)gHudTextItems);
@@ -346,7 +346,7 @@ HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
         s->m_life = -1;
         s->m_slot = k;
       } else {
-        ((HudTextPool *)&gHudTextsSmall)->Remove(k);
+        gHudTexts.Remove(k);
       }
     }
   }
@@ -694,7 +694,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
     if (m_view) {
       len = m_view->w;
     }
-    k = ((HudTextPool *)&gHudTextsSmall)->Add(a, -1);
+    k = gHudTexts.Add(a, -1);
     if (k != -1) {
       v = &gHudTextItems[k];
       v->m_x = len;
@@ -828,7 +828,7 @@ done:
  * storage, built and destroyed here: GCC writes no initializer of its own). */
 void HudStaticFini(void) {
   if (--gHudUsers == 0) {
-    ((HudTextPool *)&gHudTextsSmall)->~HudTextPool();
+    gHudTexts.~HudTextPool();
   }
 }
 
@@ -837,10 +837,10 @@ void HudStaticInit(void) {
   HudSprite *u;
 
   if (++gHudUsers == 1) {
-    new (&gHudTextsSmall) HudTextPool;
+    new (&gHudTexts) HudTextPool;
   }
   if (++gHudSpriteUsers == 1) {
-    for (u = (HudSprite *)&gHudSpritesSmall, i = 3; i != -1; i--, u++) {
+    for (u = gHudSprites, i = 3; i != -1; i--, u++) {
       new (u) HudSprite;
     }
   }
