@@ -447,8 +447,8 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/libcd/sys.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/bios.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/bios_comm.o \
-	$(BUILD)/sces/lib/psyq/sces/libcd/iso9660.o \
-	$(BUILD)/sces/lib/psyq/sces/libcd/cdread.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/iso9660.o \
+	$(BUILD)/sces/lib/psyq/src/libcd/cdread.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/cdread2.o \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_002.o \
 	$(BUILD)/sces/lib/psyq/sces/libcd/c_004.o \
@@ -461,7 +461,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/src/libcd/c_011.o \
 	$(BUILD)/sces/lib/psyq/sces/libpress/libpress.o \
 	$(BUILD)/sces/lib/psyq/sces/libetc/vsync.o \
-	$(BUILD)/sces/lib/psyq/sces/libetc/intr.o \
+	$(BUILD)/sces/lib/psyq/src/libetc/intr.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/intr_vb.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/intr_dma.o \
 	$(BUILD)/sces/lib/psyq/src/libetc/vmode.o \
@@ -490,7 +490,7 @@ sces_OBJECTS := \
 	$(BUILD)/sces/lib/psyq/sces/input/padsel.o \
 	$(BUILD)/sces/lib/psyq/sces/input/padpoll.o \
 	$(BUILD)/sces/lib/psyq/sces/input/padcom.o \
-	$(BUILD)/sces/lib/psyq/sces/libpad/pdent2.o \
+	$(BUILD)/sces/lib/psyq/src/libpad/pdent2.o \
 	$(BUILD)/sces/lib/psyq/sces/libpad/padentry.o \
 	$(BUILD)/sces/lib/psyq/sces/libpad/padmain.o \
 	$(BUILD)/sces/lib/psyq/sces/libpad/padcmd.o \
@@ -731,8 +731,8 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/sys.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libcd/bios.o \
 	$(BUILD)/langimg/lib/psyq/src/libcd/bios_comm.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libcd/iso9660.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libcd/cdread.o \
+	$(BUILD)/langimg/lib/psyq/src/libcd/iso9660.o \
+	$(BUILD)/langimg/lib/psyq/src/libcd/cdread.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpress/libpress.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/c171.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/c172.o \
@@ -742,7 +742,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a78.o \
 	$(BUILD)/langimg/lib/psyq/src/libcard/a80.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/vsync.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libetc/intr.o \
+	$(BUILD)/langimg/lib/psyq/src/libetc/intr.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/intr_vb.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/intr_dma.o \
 	$(BUILD)/langimg/lib/psyq/src/libetc/vmode.o \
@@ -772,7 +772,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/lib/psyq/langimg/input/padtypes.o \
 	$(BUILD)/langimg/lib/psyq/langimg/input/padvib.o \
 	$(BUILD)/langimg/lib/psyq/langimg/input/padcom.o \
-	$(BUILD)/langimg/lib/psyq/langimg/libpad/padentry.o \
+	$(BUILD)/langimg/lib/psyq/src/libpad/padentry.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpad/padmain.o \
 	$(BUILD)/langimg/lib/psyq/langimg/libpad/padcmd.o \
 	$(BUILD)/langimg/lib/psyq/src/libpad/padif.o \

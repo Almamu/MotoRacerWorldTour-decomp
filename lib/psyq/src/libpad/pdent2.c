@@ -1,7 +1,6 @@
 /* libpad PDENT2: PadGetState, a port's state (4.7's object, in the boot
  * executable). The port's record comes from libpad's lookup through a
- * pointer of its data, which the module that includes this names
- * (PDENT2_PORT).
+ * pointer of its data, _padFuncPort2Info.
  *
  * Adapted from dcb_decomp's src/main/psyq/libpad_pdent2.c
  * (https://github.com/ReGame-Labs/dcb_decomp), which is
@@ -24,10 +23,10 @@ typedef struct PadPort {
     u_char unk49; /* the state */
 } PadPort;
 
-extern PadPort *(*PDENT2_PORT)(int);
+extern PadPort *(*_padFuncPort2Info)(int);
 
 int PadGetState(int port) {
-    PadPort *p = PDENT2_PORT(port);
+    PadPort *p = _padFuncPort2Info(port);
 
     if (p->cmd == 0 && p->prevCmd == 0 && (p == p->unk10 || p->unk39 == 0) && *p->unk30 == 0) {
         return p->unk49;

@@ -1,9 +1,6 @@
 /* libcd CDREAD.OBJ: CdRead, CdReadSync, their callbacks and retry, and the
  * read's state. The executables' build of it is no release's (4.4's CdRead
- * and CdReadSync, 4.3's statics but for what follows). The module that
- * includes this names the functions (CDREAD_CB_SYNC, ...) and libcd's own it
- * calls (CDREAD_CDSTATUS, ...), which have no name in the executables, and
- * EVENT's data it uses (CDREAD_MODE, CDREAD_CB).
+ * and CdReadSync, 4.3's statics but for what follows).
  *
  * Adapted from psy-q-decomp's src/cd/cdread.c (VERSION 40)
  * (https://github.com/sozud/psy-q-decomp), which is
@@ -13,7 +10,7 @@
  * its sync callback is cb_sync, which puts the caller's back and clears
  * the flag: CdRead waits for it first (2 seconds at most), and CdReadSync
  * counts a read that is still pausing as one to go. In cd_read_retry()
- * (CDREAD_RETRY), the mode is read into an int as the earlier versions'
+ * (cd_read_retry), the mode is read into an int as the earlier versions'
  * form has it, and a Setmode that fails returns the assignment. Built with
  * cygnus-2.7.2-pre970318's cc1 (Makefile). */
 
@@ -43,17 +40,17 @@ typedef struct {
 } CD_READ_ATTR;
 
 static volatile CD_READ_ATTR ReadAttr = {0};
-extern int CDREAD_MODE; /* CdReadMode's */
-extern CdlCB CDREAD_CB; /* CdReadCallback's */
+extern int CD_read_dma_mode; /* CdReadMode's */
+extern CdlCB CD_cbread; /* CdReadCallback's */
 
 int CdGetSector2(void *madr, int size);
 void CdDataSync(int mode);
 CdlCB CdSyncCallback(CdlCB func);
 int puts(const char *s);
-int CDREAD_CDSTATUS(void);
-int CDREAD_CDMODE(void);
-CdlLOC *CDREAD_CDLASTPOS(void);
-void CDREAD_CDFLUSH(void);
+int CdStatus(void);
+int CdMode(void);
+CdlLOC *CdLastPos(void);
+void CdFlush(void);
 int CdControlB(u_char com, u_char *param, u_char *result);
 int CdReady(int mode, u_char *result);
 int VSync(int mode);
@@ -73,26 +70,26 @@ int VSync(int mode);
 #define CdlComplete 2
 #define CdlDiskError 5
 
-void CDREAD_CB_DATA(void);
-int CDREAD_RETRY(int mode);
+void cb_data(void);
+int cd_read_retry(int mode);
 
-void CDREAD_CB_SYNC(u_char intr, u_char *result) {
+void cb_sync(u_char intr, u_char *result) {
     CdSyncCallback(ReadAttr.sync_callback);
     ReadAttr.busy = 0;
 }
 
-void CDREAD_CB_READ(u_char intr, u_char *result) {
+void cb_read(u_char intr, u_char *result) {
     u_long buf[3];
 
     ReadAttr.result = result;
     if (intr == CdlDataReady) {
         if (ReadAttr.remaining > 0) {
             if (ReadAttr.size == 0x200) {
-                if (CDREAD_MODE & 1) {
+                if (CD_read_dma_mode & 1) {
                     CdDataCallback(NULL);
                     CdGetSector2(buf, 3);
                     CdDataSync(0);
-                    CdDataCallback(CDREAD_CB_DATA);
+                    CdDataCallback(cb_data);
                 } else {
                     CdGetSector(buf, 3);
                 }
@@ -101,7 +98,7 @@ void CDREAD_CB_READ(u_char intr, u_char *result) {
                     ReadAttr.remaining = -1;
                 }
             }
-            if (CDREAD_MODE & 1) {
+            if (CD_read_dma_mode & 1) {
                 CdGetSector2((void *)ReadAttr.cur_buf, ReadAttr.size);
             } else {
                 CdGetSector((void *)ReadAttr.cur_buf, ReadAttr.size);
@@ -116,53 +113,53 @@ void CDREAD_CB_READ(u_char intr, u_char *result) {
 
     ReadAttr.start_time2 = VSync(-1);
     if (ReadAttr.remaining < 0) {
-        CDREAD_RETRY(1);
+        cd_read_retry(1);
     }
     if (VSync(-1) > ReadAttr.start_time + 1200) {
         ReadAttr.remaining = -1;
     }
     if (ReadAttr.remaining == 0 || VSync(-1) > ReadAttr.start_time + 1200) {
         CdReadyCallback((void (*)())ReadAttr.ready_callback);
-        if (CDREAD_MODE & 1) {
+        if (CD_read_dma_mode & 1) {
             CdDataCallback(ReadAttr.data_callback);
         }
-        CdSyncCallback(CDREAD_CB_SYNC);
+        CdSyncCallback(cb_sync);
         CdControlF(CdlPause, NULL);
         ReadAttr.busy = 1;
-        if (CDREAD_CB) {
-            CDREAD_CB(ReadAttr.remaining == 0 ? CdlComplete : CdlDiskError, result);
+        if (CD_cbread) {
+            CD_cbread(ReadAttr.remaining == 0 ? CdlComplete : CdlDiskError, result);
         }
     }
 }
 
-void CDREAD_CB_DATA(void) {
+void cb_data(void) {
     ReadAttr.cur_buf += ReadAttr.size;
     ReadAttr.remaining--;
     ReadAttr.pos++;
     if (ReadAttr.remaining == 0) {
         CdReadyCallback((void (*)())ReadAttr.ready_callback);
-        if (CDREAD_MODE & 1) {
+        if (CD_read_dma_mode & 1) {
             CdDataCallback(ReadAttr.data_callback);
         }
-        CdSyncCallback(CDREAD_CB_SYNC);
+        CdSyncCallback(cb_sync);
         CdControlF(CdlPause, NULL);
         ReadAttr.busy = 1;
-        if (CDREAD_CB != NULL) {
-            CDREAD_CB(CdlComplete, (u_char *)ReadAttr.result);
+        if (CD_cbread != NULL) {
+            CD_cbread(CdlComplete, (u_char *)ReadAttr.result);
         }
     }
 }
 
-int CDREAD_RETRY(int mode) {
+int cd_read_retry(int mode) {
     u_char param;
     int m;
 
     CdSyncCallback(NULL);
     CdReadyCallback(NULL);
-    if (CDREAD_MODE & 1) {
+    if (CD_read_dma_mode & 1) {
         CdDataCallback(NULL);
     }
-    if (CDREAD_CDSTATUS() & CdlStatShellOpen) {
+    if (CdStatus() & CdlStatShellOpen) {
         if ((VSync(-1) & 0x3F) == 0) {
             puts("CdRead: Shell open...\n");
         }
@@ -174,23 +171,23 @@ int CDREAD_RETRY(int mode) {
     if (mode) {
         puts("CdRead: retry...\n");
         CdControl(CdlPause, NULL, NULL);
-        if (CdControl(CdlSetloc, (u_char *)CDREAD_CDLASTPOS(), NULL) == 0) {
+        if (CdControl(CdlSetloc, (u_char *)CdLastPos(), NULL) == 0) {
             ReadAttr.remaining = -1;
             return ReadAttr.remaining;
         }
     }
-    CDREAD_CDFLUSH();
+    CdFlush();
     m = ReadAttr.mode;
     param = m;
-    if ((u_char)m != CDREAD_CDMODE() || mode) {
+    if ((u_char)m != CdMode() || mode) {
         if (CdControl(CdlSetmode, &param, NULL) == 0) {
             return ReadAttr.remaining = -1;
         }
     }
-    ReadAttr.pos = CdPosToInt((CdlLOC *)CDREAD_CDLASTPOS());
-    CdReadyCallback((void (*)())CDREAD_CB_READ);
-    if (CDREAD_MODE & 1) {
-        CdDataCallback(CDREAD_CB_DATA);
+    ReadAttr.pos = CdPosToInt((CdlLOC *)CdLastPos());
+    CdReadyCallback((void (*)())cb_read);
+    if (CD_read_dma_mode & 1) {
+        CdDataCallback(cb_data);
     }
     ReadAttr.cur_buf = ReadAttr.buf;
     CdControlF(CdlReadN, NULL);
@@ -229,14 +226,14 @@ int CdRead(int sectors, u_long *buf, int mode) {
     ReadAttr.num_sectors = sectors;
     ReadAttr.sync_callback = CdSyncCallback(NULL);
     ReadAttr.ready_callback = (CdlCB)CdReadyCallback(NULL);
-    if (CDREAD_MODE & 1) {
+    if (CD_read_dma_mode & 1) {
         ReadAttr.data_callback = CdDataCallback(NULL);
     }
     ReadAttr.start_time = VSync(-1);
-    if (CDREAD_CDSTATUS() & (CdlStatPlay | CdlStatSeek | CdlStatRead)) {
+    if (CdStatus() & (CdlStatPlay | CdlStatSeek | CdlStatRead)) {
         CdControlB(CdlPause, NULL, NULL);
     }
-    return CDREAD_RETRY(0) > 0;
+    return cd_read_retry(0) > 0;
 }
 
 int CdReadSync(int mode, u_char *result) {
@@ -246,7 +243,7 @@ int CdReadSync(int mode, u_char *result) {
         if (VSync(-1) > ReadAttr.start_time + 1200) {
             ret = -1;
         } else if (ReadAttr.remaining < 0 || VSync(-1) > ReadAttr.start_time2 + 60) {
-            CDREAD_RETRY(1);
+            cd_read_retry(1);
             ret = ReadAttr.num_sectors;
         } else {
             ret = ReadAttr.remaining;
