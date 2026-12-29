@@ -73,10 +73,6 @@ void Mr3SetupStaticFini(void);
 void Mr3SetupStaticInit(void);
 }
 
-// CModuleKeep::Start by its symbol, declared returning int: as module.h's
-// (void) call, the m_80 store before it takes $a2 for $v0
-int CModuleKeepStartInt(CModuleMr3 *o,
-                        Mr3RaceArgs *c) __asm__("Start__11CModuleKeepi");
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
 // base)
 static inline CobjetMotoHumain *EntryBike(RaceEntry *e) {
@@ -416,7 +412,7 @@ int CModuleMr3::Start(Mr3RaceArgs *c) {
   D_800CBE90 = m_7C;
   m_startCount = 0;
   D_800CBE94 = m_80;
-  CModuleKeepStartInt(this, c);
+  CModuleKeep::Start((int)c);
   m_race->m_laps = c->m_laps;
   {
     VtEntry *v = (VtEntry *)&m_vtable[25];
