@@ -28,6 +28,28 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$3", "$4")
+// GTE_SET_ROT_VA with each of its ten instructions an asm of its own, and
+// GTE_SET_TRANS_0 as three GTE_CTC2s: the same code, but more insns in the
+// RTL, which lengthens the lives of the loop counters set before them
+// (Particles::DrawStreaks's i, Particles::DrawLines's count,
+// SkidMarks::DrawSeen) and moves them below the camera's position and the
+// &m_prev.vz giv in global alloc's order, as in the original (group 1ak,
+// found by comparing the two twins)
+#define GTE_SET_ROT_VA_SPLIT(m)                                                \
+  __asm__ volatile("lw $3, 0(%0)" : : "r"(m) : "$3");                          \
+  __asm__ volatile("lw $4, 4(%0)" : : "r"(m) : "$4");                          \
+  __asm__("ctc2 $3, $0");                                                      \
+  __asm__("ctc2 $4, $1");                                                      \
+  __asm__ volatile("lw $3, 8(%0)" : : "r"(m) : "$3");                          \
+  __asm__ volatile("lw $4, 12(%0)" : : "r"(m) : "$4");                         \
+  __asm__("ctc2 $3, $2");                                                      \
+  __asm__ volatile("lw $3, 16(%0)" : : "r"(m) : "$3");                         \
+  __asm__("ctc2 $4, $3");                                                      \
+  __asm__("ctc2 $3, $4")
+#define GTE_SET_TRANS_0_SPLIT()                                                \
+  GTE_CTC2(0, 5);                                                              \
+  GTE_CTC2(0, 6);                                                              \
+  GTE_CTC2(0, 7)
 // The same through $a2 and $a3 (chunk_03's CobjetScreenPosition)
 #define GTE_SET_ROT_A23(m)                                                     \
   __asm__ volatile("lw $6, 0(%0)\n\tlw $7, 4(%0)\n\t"                          \
