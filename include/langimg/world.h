@@ -179,11 +179,14 @@ struct IdTable {
 };
 
 // A face's node of a PiecePool (chunk_60b's WorldViewMakePackets makes them,
-// chained by m_next; NodeListAddChain gives a chain back)
+// chained by m_next; NodeListAddChain gives a chain back): its texture, flags
+// and depth, and its packet
 struct WorldPiece {
-  int m_00; // the packet's first word (WorldViewMakePackets writes the nodes
-            // as their packets' own types)
+  struct WorldFaceTex *m_tex;
   WorldPiece *m_next;
+  int m_flags;      // 0x08: 0x10 and 0x20 from the face's 0x100 and 0x80
+  u32 m_depth;      // 0x0C
+  u32 m_packet[13]; // 0x10
 };
 
 // A sector as a view has it (0x68 bytes, its NodePool's; the sector's
