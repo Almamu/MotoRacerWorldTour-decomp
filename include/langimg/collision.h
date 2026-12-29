@@ -26,8 +26,7 @@ struct CollFace {
   short m_nb[4]; // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF:
                  // none, a wall)
   short m_plane[4];  // 0x14: the plane (its normal, x, y and z, and its offset)
-  int m_edges[3];    // 0x1C: the edges (the fourth is 0x28)
-  int m_edge3;       // bit 15: none, a triangle
+  int m_edges[4];    // 0x1C: the edges (the fourth's bit 15: none, a triangle)
   int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
   short m_plane2[4]; // 0x30: the second plane
 
