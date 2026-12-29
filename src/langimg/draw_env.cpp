@@ -1033,7 +1033,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
 
   w.SetDiff(*v, gEnvMapLight);
   c.Set(w);
-  c.SetLength64(12);
+  c.SetExactLength(12);
   w.Set(0, -0x1000, 0);
   d.SetCrossFix(w, c);
   d.Normalize();
@@ -1130,7 +1130,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     }
     b.SetDiff(a, gEnvMapLight);
     c.Set(b);
-    c.SetLength64(12);
+    c.SetExactLength(12);
     b.Set(0, -0x1000, 0);
     d.SetCrossFix(b, c);
     d.Normalize();

@@ -1359,7 +1359,7 @@ add:
   if (m_topSpeed < l) {
     l = m_topSpeed;
     r.SetLength(12);
-    r.Set(*(r.MulFix(l)));
+    r.Set(r.MulFix(l));
   }
   m_speed = l;
   m_velocity.Copy(r);
