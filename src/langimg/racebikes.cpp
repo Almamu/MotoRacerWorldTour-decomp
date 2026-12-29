@@ -2414,7 +2414,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       VecSub40(&d, mt, et);
     }
     VecRotateGte(&d, (Vector3 *)out.t);
-    VecMulFix((Vector3 *)out.t, 0x100);
+    ((Vector3 *)out.t)->MulFix(0x100);
     if (Kind40(b) == 1) {
       if (m_race->m_mode & 0xA8) {
         mode = 2;
@@ -2479,7 +2479,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
               VecSub40(&d, mt, et);
             }
             VecRotateGte(&d, (Vector3 *)po->t);
-            VecMulFix((Vector3 *)po->t, 0x100);
+            ((Vector3 *)po->t)->MulFix(0x100);
             if (m_replaying) {
               spr->m_model = &r1;
               EnvMapSetMatrix(spr);
@@ -2832,9 +2832,9 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
     h -= e;
   }
   e = f;
-  VecMulFix(&e, s);
+  e.MulFix(s);
   g2 = f;
-  VecMulFix(&g2, t);
+  g2.MulFix(t);
   a += e;
   h += g2;
   if (m->m_human == 0) {

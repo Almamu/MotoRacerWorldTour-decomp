@@ -1113,7 +1113,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         if (t.vy < -16000) {
           t.vy = t.vy * 63 / 64;
         }
-        VecSetLength(&t, 12);
+        t.SetLength(12);
         if (kind) {
           // b first: the original's b at 0x90, a at 0xA0 (D80b)
           Vector3 b, a;
@@ -1550,7 +1550,7 @@ void CModuleMr3::CameraUpdate(int i) {
       VecSubTo(&a, &c->m_pos, &c->m_lastPos);
       VecMulTo(pb, &a, t >> 6);
       VecShrTo(&d, pb, 6);
-      len = VecLength64(&d);
+      len = d.Length64();
       if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
         c->m_lastPos.Set(c->m_pos);
         if (m_camCut[i] > 0) {
@@ -1777,7 +1777,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
         d.vy = v->vy;
         d.vz = w[j].m_pos.vz - (oz << 8);
         VecSubTo31(&t, &d, &c->m_pos);
-        l = VecLength64(&t);
+        l = t.Length64();
         if (l < min) {
           min = l;
           best.Set(d);

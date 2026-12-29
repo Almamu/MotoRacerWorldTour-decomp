@@ -289,9 +289,9 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     up.Set(0, 0x1000, 0);
     VecCrossFix(&x, &up, &d);
     VecCrossFix(&up, &d, &x);
-    VecSetLength(&x, 13);
-    VecSetLength(&up, 13);
-    VecSetLength(&d, 13);
+    x.SetLength(13);
+    up.SetLength(13);
+    d.SetLength(13);
     one.Set(1, 1, 1);
     x += one;
     one.Set(1, 1, 1);

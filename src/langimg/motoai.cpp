@@ -930,7 +930,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
 
       a = m->m_aim;
       a -= m->m_pos;
-      VecSetLength(&a, 12);
+      a.SetLength(12);
       if (m->m_landFrames) {
         // &b's pointer first: its hoisted register is set before &c's, as the
         // original
@@ -939,7 +939,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         ((VecOpK *)VecDivTo)(&c, &m->m_landDir, 0x10);
         VecMulTo(pb, &c, m->m_landFrames);
         a += *pb;
-        VecSetLength(&a, 12);
+        a.SetLength(12);
         m->m_landFrames--;
       }
       if (m->m_speed > 0) {
@@ -955,7 +955,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             w.vy = m->m_frontFloorY;
             ((VecOp3 *)VecSubTo)(&s, &w, &u);
             f.Set(s);
-            VecSetLength(&f, 12);
+            f.SetLength(12);
             up.Set(0, 0x1000, 0);
             VecCrossFix(&s, &f, &up);
             VecCrossFix(&n, &s, &f);
@@ -965,7 +965,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             VecCrossFix(&d, &a, &m->m_floorUp);
             VecCrossFix(&a, &m->m_floorUp, &d);
           }
-          VecSetLength(&a, 12);
+          a.SetLength(12);
           if (m->m_jump) {
             b.vx = a.vx;
             b.vz = a.vz;
@@ -981,7 +981,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           } else {
             b.vy = (m->m_lastTurnDir.vy * 3 + a.vy) / 4;
           }
-          VecSetLength(&b, 12);
+          b.SetLength(12);
           if (!(m->m_driveFlags & 0x40)) {
             m->m_dir.Set(b);
           }
@@ -1122,7 +1122,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         b.vy = 0;
         b.vz = -m->m_lastTurnDir.vx;
         k = VecDotShift(&b, &m->m_velocity, 12);
-        VecSetLength(&b, 12);
+        b.SetLength(12);
         VecMulToK(&d, k, &b);
         ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
         ((VecOp3 *)VecSubTo)(&d, &m->m_velocity, &c);
@@ -1143,10 +1143,10 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         ((VecOp3 *)VecAddTo)(&e, &d, &c);
         m->m_speed = VecLength(&e);
         w = e;
-        VecSetLength(&w, 12);
+        w.SetLength(12);
         VecMulToK(&s, 0x20, &w);
         ((VecOp3 *)VecAddTo)(&f, &s, &m->m_dir);
-        VecSetLength(&f, 12);
+        f.SetLength(12);
         VecMulToK(&o, m->m_speed, &f);
         ((VecOpK *)VecDivTo)(&s, &o, 0x1000);
         e.Set(s);
@@ -1357,10 +1357,10 @@ void MotoAi::Bounce(Vector3 n, int k) {
   Vector3 h, d, r, t, u;
   int c, e, l;
 
-  VecSetLength(&n, 12);
+  n.SetLength(12);
   h = m_velocity;
   d = m_velocity;
-  VecSetLength(&d, 12);
+  d.SetLength(12);
   c = VecDotShift(&d, &n, 12);
   e = VecDotShift(&h, &n, 12);
   if (c < -4075) {
@@ -1374,7 +1374,7 @@ void MotoAi::Bounce(Vector3 n, int k) {
     goto add;
   } else {
     r.Set(n);
-    VecMulFix(&r, e);
+    r.MulFix(e);
     VecSubTo(&t, &h, &r);
   }
   r.Set(t);
@@ -1384,14 +1384,14 @@ add:
   l = VecLength(&r);
   if (m_topSpeed < l) {
     l = m_topSpeed;
-    VecSetLength(&r, 12);
-    r.Set(*(VecMulFix(&r, l)));
+    r.SetLength(12);
+    r.Set(*(r.MulFix(l)));
   }
   m_speed = l;
   m_velocity.Copy(r);
   m_spinTime = 300;
   m_dir.Set(m_velocity);
-  VecSetLength(&m_dir, 12);
+  m_dir.SetLength(12);
   m_spin = 0;
   SetHitVelocity(&m_velocity, 0);
 }

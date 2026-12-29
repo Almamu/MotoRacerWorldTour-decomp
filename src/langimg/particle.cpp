@@ -512,7 +512,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       Spread06(&o, d->m_spread);
       p = (Particle *)(k * 96 + (int)this);
       VecAddCopy06(&v, vel, &o);
-      VecMulShift(&v, dt * d->m_speed, 24);
+      v.MulShift(dt * d->m_speed, 24);
       Spread06(&ow, d->m_posSpread);
       {
         Vector3 q;
@@ -1274,8 +1274,8 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
 
     e.Set(m_marks[slot].m_pos);
     g.Set(m_marks[slot].m_pos);
-    VecSubScalar(&e, s);
-    VecAddScalar(&g, s);
+    e.SubScalar(s);
+    g.AddScalar(s);
   }
   VecMin(&e, &l);
   VecMax(&g, &l);

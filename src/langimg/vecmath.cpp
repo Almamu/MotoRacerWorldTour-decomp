@@ -1045,23 +1045,23 @@ void VecNormalize(Vector3 *v) {
 // function's r, b and a keeps z's copy, and the call's result through a (r =
 // a = ...) keeps x's.
 /* v scaled to a length of 1 << s. */
-void VecSetLength(Vector3 *v, int s) {
-  int len = VecLength(v);
+void Vector3::SetLength(int s) {
+  int len = VecLength(this);
   int lim;
   int t, r, a, b, c;
 
   if (len < 0) {
     len = (u32)len >> 1;
-    r = v->vx >> 1;
-    b = v->vy >> 1;
-    a = v->vz >> 1;
-    v->vx = r;
-    v->vy = b;
-    v->vz = a;
+    r = this->vx >> 1;
+    b = this->vy >> 1;
+    a = this->vz >> 1;
+    this->vx = r;
+    this->vy = b;
+    this->vz = a;
   }
   if (len) {
     lim = 1 << (30 - s);
-    a = v->vx;
+    a = this->vx;
     t = a;
     // abs written out: through Abs() the registers differ
     a = (t ^ (t >> 31)) - (t >> 31);
@@ -1070,8 +1070,8 @@ void VecSetLength(Vector3 *v, int s) {
     } else {
       r = a = MathShlDiv(t, s, len);
     }
-    b = v->vy;
-    v->vx = r;
+    b = this->vy;
+    this->vx = r;
     t = b;
     b = (t ^ (t >> 31)) - (t >> 31);
     if (b < lim) {
@@ -1079,8 +1079,8 @@ void VecSetLength(Vector3 *v, int s) {
     } else {
       r = a = MathShlDiv(t, s, len);
     }
-    c = v->vz;
-    v->vy = r;
+    c = this->vz;
+    this->vy = r;
     t = c;
     c = (t ^ (t >> 31)) - (t >> 31);
     if (c < lim) {
@@ -1088,7 +1088,7 @@ void VecSetLength(Vector3 *v, int s) {
     } else {
       r = a = MathShlDiv(t, s, len);
     }
-    v->vz = r;
+    this->vz = r;
   }
 }
 
@@ -1107,24 +1107,24 @@ int gRandSeeds[9] = {
 /* The vector scaled to a length of 1 << sh, each component shifted left by
  * sh and divided by the length (through MathShlDiv when the shift would
  * overflow). */
-void VecSetLength64(Vector3 *v, int sh) {
-  int n = VecLength64(v);
+void Vector3::SetLength64(int sh) {
+  int n = this->Length64();
   int lim;
   int x;
   int r, a, b, c;
 
   if (n < 0) {
     n = (u32)n >> 1;
-    r = v->vx >> 1;
-    b = v->vy >> 1;
-    a = v->vz >> 1;
-    v->vx = r;
-    v->vy = b;
-    v->vz = a;
+    r = this->vx >> 1;
+    b = this->vy >> 1;
+    a = this->vz >> 1;
+    this->vx = r;
+    this->vy = b;
+    this->vz = a;
   }
   if (n) {
     lim = 1 << (30 - sh);
-    a = v->vx;
+    a = this->vx;
     x = a;
     // abs written out: through Abs() the registers differ
     a = (x ^ (x >> 31)) - (x >> 31);
@@ -1133,8 +1133,8 @@ void VecSetLength64(Vector3 *v, int sh) {
     } else {
       r = a = MathShlDiv(x, sh, n);
     }
-    b = v->vy;
-    v->vx = r;
+    b = this->vy;
+    this->vx = r;
     x = b;
     b = (x ^ (x >> 31)) - (x >> 31);
     if (b < lim) {
@@ -1142,8 +1142,8 @@ void VecSetLength64(Vector3 *v, int sh) {
     } else {
       r = a = MathShlDiv(x, sh, n);
     }
-    c = v->vz;
-    v->vy = r;
+    c = this->vz;
+    this->vy = r;
     x = c;
     c = (x ^ (x >> 31)) - (x >> 31);
     if (c < lim) {
@@ -1151,7 +1151,7 @@ void VecSetLength64(Vector3 *v, int sh) {
     } else {
       r = a = MathShlDiv(x, sh, n);
     }
-    v->vz = r;
+    this->vz = r;
   }
 }
 
@@ -1200,19 +1200,19 @@ int VecLength(Vector3 *v) {
 }
 
 /* The length: the square root of the 64-bit square. */
-int VecLength64(Vector3 *v) {
+int Vector3::Length64() {
   u32 l, h, l2, h2, h3, s;
   u32 tl, th;
   int r;
 
-  SQR64(l, h, v->vx);
-  SQR64(l2, h2, v->vy);
+  SQR64(l, h, this->vx);
+  SQR64(l2, h2, this->vy);
   s = l + l2;
   h += h2;
   h2 = h;
   l = s < l;
   h2 += l;
-  SQR64(l, h3, v->vz);
+  SQR64(l, h3, this->vz);
   tl = s + l;
   do {
     h2 += h3;
@@ -1234,12 +1234,12 @@ int VecLength64(Vector3 *v) {
 // workaround: unpinned, combine merges the copy into the sum), copied
 // right after the low sum, and both high sums in do { } while (0).
 /* The squared length, or 0xFFFFFFFF past 32 bits. */
-u32 VecLengthSq(Vector3 *v) {
+u32 Vector3::LengthSq() {
   u32 l, h, l2, h2, l3, s, tl;
   register u32 r asm("$5");
 
-  SQR64(l, h, v->vx);
-  SQR64(l2, h2, v->vy);
+  SQR64(l, h, this->vx);
+  SQR64(l2, h2, this->vy);
   s = l + l2;
   do {
     h += h2;
@@ -1247,7 +1247,7 @@ u32 VecLengthSq(Vector3 *v) {
   } while (0);
   l2 = s < l;
   h2 += l2;
-  SQR64(l3, h, v->vz);
+  SQR64(l3, h, this->vz);
   tl = s + l3;
   r = tl;
   do {
@@ -1265,16 +1265,16 @@ u32 VecLengthSq(Vector3 *v) {
 // low words, r the second and the result, s the first low sum and the second
 // carry; the third's high word added in do { } while (0).
 /* The squared length shifted right by n, or 0xFFFFFFFF past 32 bits. */
-u32 VecLengthSqShr(Vector3 *v, int n) {
+u32 Vector3::LengthSqShr(int n) {
   u32 l, h0, r, h1, s, hs, k, c;
 
-  SQR64(l, h0, v->vx);
-  SQR64(r, h1, v->vy);
+  SQR64(l, h0, this->vx);
+  SQR64(r, h1, this->vy);
   s = l + r;
   hs = h0 + h1;
   k = s < l;
   hs += k;
-  SQR64(l, h0, v->vz);
+  SQR64(l, h0, this->vz);
   c = s + l;
   do {
     hs += h0;
@@ -1289,11 +1289,11 @@ u32 VecLengthSqShr(Vector3 *v, int n) {
   return r;
 }
 
-Vector3 *VecMulShift(Vector3 *v, int k, int sh) {
-  v->vx = MULSHIFT(v->vx, k, sh);
-  v->vy = MULSHIFT(v->vy, k, sh);
-  v->vz = MULSHIFT(v->vz, k, sh);
-  return v;
+Vector3 *Vector3::MulShift(int k, int sh) {
+  this->vx = MULSHIFT(this->vx, k, sh);
+  this->vy = MULSHIFT(this->vy, k, sh);
+  this->vz = MULSHIFT(this->vz, k, sh);
+  return this;
 }
 
 Vector3 *VecMulFix32(Vector3 *v, int k) {
@@ -1303,11 +1303,11 @@ Vector3 *VecMulFix32(Vector3 *v, int k) {
   return v;
 }
 
-Vector3 *VecMulFix(Vector3 *v, int k) {
-  v->vx = MULSHIFT(v->vx, k, 12);
-  v->vy = MULSHIFT(v->vy, k, 12);
-  v->vz = MULSHIFT(v->vz, k, 12);
-  return v;
+Vector3 *Vector3::MulFix(int k) {
+  this->vx = MULSHIFT(this->vx, k, 12);
+  this->vy = MULSHIFT(this->vy, k, 12);
+  this->vz = MULSHIFT(this->vz, k, 12);
+  return this;
 }
 
 Vector3 &Vector3::operator*=(int k) {
@@ -1377,15 +1377,15 @@ Vector3 &Vector3::operator+=(const Vector3 &a) {
   return *this;
 }
 
-Vector3 *VecAddScalar(Vector3 *v, int k) {
-  int x = v->vx + k;
-  int y = v->vy + k;
-  int z = v->vz + k;
+Vector3 *Vector3::AddScalar(int k) {
+  int x = this->vx + k;
+  int y = this->vy + k;
+  int z = this->vz + k;
 
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  this->vx = x;
+  this->vy = y;
+  this->vz = z;
+  return this;
 }
 
 Vector3 &Vector3::operator-=(const Vector3 &a) {
@@ -1402,15 +1402,15 @@ Vector3 &Vector3::operator-=(const Vector3 &a) {
   return *this;
 }
 
-Vector3 *VecSubScalar(Vector3 *v, int k) {
-  int x = v->vx - k;
-  int y = v->vy - k;
-  int z = v->vz - k;
+Vector3 *Vector3::SubScalar(int k) {
+  int x = this->vx - k;
+  int y = this->vy - k;
+  int z = this->vz - k;
 
-  v->vx = x;
-  v->vy = y;
-  v->vz = z;
-  return v;
+  this->vx = x;
+  this->vy = y;
+  this->vz = z;
+  return this;
 }
 
 Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b) {

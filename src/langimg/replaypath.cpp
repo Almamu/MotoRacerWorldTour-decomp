@@ -207,7 +207,7 @@ void ReplayPath::Record(int dt, Vector3 pos, SVECTOR ang) {
 
     p = pos;
     a = ang;
-    VecMulFix(&p, 0x32);
+    p.MulFix(0x32);
     a.vx >>= 4;
     a.vy >>= 4;
     a.vz >>= 4;
@@ -317,7 +317,7 @@ int ReplayPath::Play(int dt, Vector3 *pos, SVECTOR *ang) {
       PushA47(&m_angHist, &m_frame.m_angles);
       m_frame.m_pos.Set(m_posHist.m_value);
       GetA47(&m_frame.m_angles, &m_angHist);
-      VecMulFix(&m_frame.m_pos, 0x51EB8);
+      m_frame.m_pos.MulFix(0x51EB8);
       Shl47(&m_frame.m_angles);
       if (m_read == 1) {
         Prev47(this, &m_last.m_pos, &m_frame.m_pos);

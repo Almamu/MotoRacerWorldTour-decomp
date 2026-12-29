@@ -45,6 +45,17 @@ struct Vector3 {
   Vector3 &operator-=(const Vector3 &a);
   Vector3 &operator>>=(int k);
   Vector3 &operator<<=(int k);
+
+  // The math library's operations on one vector (chunks 67-68)
+  void SetLength(int s);            // to a length of 1 << s
+  void SetLength64(int sh);         // SetLength through Length64
+  int Length64();                   // through a 64-bit square
+  u32 LengthSq();                   // or 0xFFFFFFFF past 32 bits
+  u32 LengthSqShr(int n);           // the square shifted right by n
+  Vector3 *MulShift(int k, int sh); // times k, shifted right by sh
+  Vector3 *MulFix(int k);           // times k (4.12)
+  Vector3 *AddScalar(int k);        // k added to each field
+  Vector3 *SubScalar(int k);        // k taken from each field
 };
 
 #endif

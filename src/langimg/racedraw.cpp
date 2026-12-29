@@ -102,7 +102,7 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
     d2.vy = 0;
     ok = VecDotFix(&d2, &d1) > 0;
     if (ok) {
-      if (VecLengthSq(&d2) > 0x10000000) {
+      if (d2.LengthSq() > 0x10000000) {
         ok = 0;
       }
       if (ok) {

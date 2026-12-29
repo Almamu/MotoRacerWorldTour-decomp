@@ -1041,7 +1041,7 @@ void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n) {
 
   VecSubTo(&w, v, (Vector3 *)&gEnvMapLightSmall);
   c.Set(w);
-  VecSetLength64(&c, 12);
+  c.SetLength64(12);
   w.Set(0, -0x1000, 0);
   VecCrossFix(&d, &w, &c);
   VecNormalize(&d);
@@ -1138,7 +1138,7 @@ void EnvMapSetMatrix(EnvMap *o) {
     }
     VecSubTo(&b, &a, (Vector3 *)&gEnvMapLightSmall);
     c.Set(b);
-    VecSetLength64(&c, 12);
+    c.SetLength64(12);
     b.Set(0, -0x1000, 0);
     VecCrossFix(&d, &b, &c);
     VecNormalize(&d);
