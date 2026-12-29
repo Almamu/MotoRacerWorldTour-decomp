@@ -285,10 +285,9 @@ void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
  * at 0xF8, normalised, gives the turn about y (from x and z) and the tilt (y);
  * the translation cleared. */
 void Camera::LookAt(Vector3 *at) {
-  Vector3 d;
   int l;
 
-  VecSubTo(&d, at, &m_pos);
+  Vector3 d = *at - m_pos;
   d.Normalize();
   l = MathSqrt(d.vx * d.vx + d.vz * d.vz);
   if (l) {

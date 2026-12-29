@@ -2515,11 +2515,10 @@ void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
 void Anim::TreeBounds(AnimChannel *n, AnimBox *out) {
   AnimBox b;
   AnimBox *pb = &b;
-  Vector3 t;
   int sh = 12 - m_model->m_shift;
 
   PartBounds(n, pb);
-  VecShlTo(&t, &n->m_pos, sh);
+  Vector3 t = n->m_pos << sh;
   pb->m_min += t;
   pb->m_max += t;
   out->m_min.Min(pb->m_min);
@@ -2569,12 +2568,10 @@ void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
     RestoreMatrices(s);
   }
   {
-    Vector3 t;
-    Vector3 *pt = &t;
+    Vector3 t = m_chans[i].m_pos << sh;
 
-    VecShlTo(pt, &m_chans[i].m_pos, sh);
-    pb->m_min += *pt;
-    pb->m_max += *pt;
+    pb->m_min += t;
+    pb->m_max += t;
   }
   lo->Set(pb->m_min);
   hi->Set(b.m_max);

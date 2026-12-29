@@ -202,21 +202,9 @@ void MotoBase::RevsFromSpeed() {
       m_idleRevs + (0x1000 - m_idleRevs) * m_revsShown / 4096;
 }
 
-// VecShrTo returns its destination, but this caller calls it as void, through
-// VecOpK (with the pointer return, the last copy's $v0 and $v1 swap)
-
 /* 0x84 = ((0x64 - 0x78) * (gTimerFrameRate >> 6)) >> 6, per component. */
 void MotoBase::UpdateVelocity() {
-  Vector3 c;
-  Vector3 b;
-  Vector3 a;
-  Vector3 *pa = &a;
-  Vector3 *pb = &b;
-
-  VecSubTo(pa, &m_pos, (Vector3 *)&m_lastPos);
-  VecMulTo(pb, pa, gTimerFrameRate >> 6);
-  ((VecOpK *)VecShrTo)(&c, pb, 6);
-  m_moveVel.Set(c);
+  m_moveVel.Set((m_pos - m_lastPos) * (gTimerFrameRate >> 6) >> 6);
 }
 
 int MotoBase::GetSteerAngle() { return m_steerAngle; }
@@ -250,8 +238,8 @@ static inline void Mul41(Matrix *m, Vector3 *w, Vector3 *v) { m->Rotate(w, v); }
 static inline void Add41(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The cells under the object and at 0x147A to either side, pushed into its
  * states. The two turns' calls are one-call inlines, so &v is built for each
- * (its register born only at VecAddTo), with &m.t taken between the first two
- * calls and &out before the turn. */
+ * (its register born only at the sum, through pv), with &m.t taken between the
+ * first two calls and &out before the turn. */
 void MotoBase::PlaceColl(CollSurface *g) {
   Vector3 p;
   Matrix m;
@@ -264,6 +252,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Vector3 *pos;
   Vector3 *mt;
   Vector3 *po;
+  Vector3 *pv;
 
   m_justPlaced = 0;
   p = m_pos;
@@ -280,7 +269,8 @@ void MotoBase::PlaceColl(CollSurface *g) {
   Mul41(&m, &w, &v);
   mt = (Vector3 *)m.t;
   Add41(&v, mt);
-  ((VecOp3 *)VecAddTo)(po, pos, &v);
+  pv = &v;
+  po->SetSum(*pos, *pv);
   p.Set(out);
   c = g->FaceAt(&p);
   m_aheadColl->Place(c, &p);
@@ -288,7 +278,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   w2.Set(0, 0, 0x147A);
   Mul41(&m, &w2, &v);
   Add41(&v, mt);
-  VecSubTo(&out, pos, &v);
+  out.SetDiff(*pos, v);
   p.Set(out);
   c = g->FaceAt(&p);
   m_behindColl->Place(c, &p);
@@ -442,8 +432,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   dn.Normalize();
   w = m_pos;
   pu = &u;
-  VecMulTo(&d2, &dn, 2);
-  ((VecOp3 *)VecAddTo)(&u, pos, &d2);
+  d2.SetMul(dn, 2);
+  u.SetSum(*pos, d2);
   w -= u;
   w.vy = 0;
   if (d < 0) {
@@ -454,8 +444,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   u.vy = 0;
   v = *dir;
   v.vy = 0;
-  VecSubTo(&r, &m_pos, pos);
-  VecSubTo(&t, &v, &u);
+  r.SetDiff(m_pos, *pos);
+  t.SetDiff(v, u);
   dot = r.Dot(t);
   pu->Dot(w);
   len = r.Length();
@@ -541,9 +531,9 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
     dst = &m_18C;
   }
   if (other && a >= sp + 0x800) {
-    ((VecOpK *)VecShrTo)(&h, pw, 2);
+    h.SetShr(*pw, 2);
     m_avoidPush += h;
-    ((VecOpK *)VecShrTo)(&h, pw, 2);
+    h.SetShr(*pw, 2);
     *dst += h;
   } else {
     m_avoidPush += *pw;
@@ -576,12 +566,12 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
       *q >>= 8;
       px = &x;
       g.SetNeg(u);
-      ((VecOp3 *)VecAddTo)(px, &g, q);
+      px->SetSum(g, *q);
       q->Set(x);
       if (lo < len) {
         q->MulFix(((hi - len) << 12) / (hi - lo));
       }
-      ((VecOpK *)VecShrTo)(px, q, 4);
+      px->SetShr(*q, 4);
       m_avoidVelDecay.Copy(x);
     }
   }

@@ -410,7 +410,7 @@ static inline void Eye29(Matrix *m, Vector3 *off, Vector3 *t, Vector3 *v,
 
   m->Rotate(off, &w);
   w += *t;
-  VecAddTo(e, v, &w);
+  e->SetSum(*v, w);
 }
 
 /* The player's view turned by the camera's two angles, its eye placed
@@ -520,10 +520,10 @@ void CModuleMr3::CameraBody(int i) {
           y.Set(a, b, c);
         }
         o2.Apply(&p->m_offset, o2.Trans(), &w);
-        VecAddTo(px, &w, &y);
+        new (px) Vector3(w + y);
         p->m_pos.Set(x);
         h.Set(0, p->m_height, 0);
-        VecAddTo(&w, &y, &h);
+        w.SetSum(y, h);
         x.Set(w);
         p->m_at.Set(w);
         p->LookAt(px);
@@ -716,9 +716,11 @@ extern int D_800CB2F0;
 /* The camera that rides on the bike: its height eased by the bike's speed and
  * slope, the eye behind and above the bike's heading, turned about the bike
  * by the camera's angle, and kept out of the scenery. */
-// Group X2: VecAddTo and VecDivTo called as void, three copies' sources passed
-// through block-local pointers, o declared CModuleMr3 *const (291 -> 258
-// aligned); `f = 0` in no do (group X4, 257).
+// Group X2: three copies' sources passed through block-local pointers, o
+// declared CModuleMr3 *const (291 -> 258 aligned); `f = 0` in no do (group X4,
+// 257). The operators (#1517): the chase, spin and clearing sums as nested
+// expressions; where the original rebuilds the operands' addresses, the result
+// built with placement new (an inline Set* keeps them in registers).
 void Mr3CameraFollow(CModuleMr3 *const o, int i) {
   // The bike's index read first: the original loads it before o->m_race (D80b)
   int id = o->m_playerEntry[i];
@@ -851,7 +853,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             Vector3 *ps = &s;
 
             Fwd30(&t, &res);
-            ((VecOp3 *)VecAddTo)(ps, &res, &m->m_pos);
+            ps->SetSum(res, m->m_pos);
           }
           pos.Set(s);
           pos.Set(m->m_pos);
@@ -872,8 +874,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vz = z;
           }
           pe = &e;
-          ((VecOp3 *)VecAddTo)(&d, &bk->m_crashPos, &t);
-          ((VecOpK *)VecShrTo)(pe, &d, 1);
+          d.SetSum(bk->m_crashPos, t);
+          pe->SetShr(d, 1);
           pos.Set(e);
         }
       } else {
@@ -889,13 +891,13 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         a.Set(0, 0, 0xC00);
         Apply30b(&mat, &a, &b);
         h.Set(0, c->m_height, 0);
-        ((VecOp3 *)VecAddTo)(pr, &b, &h);
+        new (pr) Vector3(b + h);
         p110 = &c->m_lookOffset;
         p104 = &c->m_chase;
         p128 = &c->m_clearPush;
         p110->Set(r);
-        VecMulToK(&b, 10, &dir);
-        ((VecOp3 *)VecSubTo)(pr, &pos, &b);
+        b.SetMul(10, dir);
+        pr->SetDiff(pos, b);
         p104->Set(r);
         p128->vx = p128->vy = p128->vz = 0;
         c->m_slopeDist = 0;
@@ -1002,7 +1004,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_slopeDist = CLAMP(c->m_slopeDist, 0, 0x1000);
         d = c->m_slopeDist - c->m_offset.vz;
         fw = mb->m_baseVelocity;
-        VecMulToK(&t, 8, &dir);
+        t.SetMul(8, dir);
         fw += t;
         fw.vy = 0;
         fw.Normalize();
@@ -1040,8 +1042,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             Vector3 *pu = &at;
             Vector3 *pt = &t;
 
-            VecMulToK(pu, a + v, &fw);
-            ((VecOpK *)VecDivTo)(pt, pu, 0x1000);
+            pu->SetMul(a + v, fw);
+            pt->SetDiv(*pu, 0x1000);
           }
         }
         if (f) {
@@ -1053,20 +1055,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         }
         if (m->m_spinTime) {
           int w = (m->m_spinTime << 12) / 1000;
-          Vector3 p2, p1, p4, p3;
-          // The original's addresses of p2 and at in saved registers set before
-          // the first call, &p4 before the second: block locals in $s3, $s4 and
-          // $s2, so c (live across them) takes $s5
-          Vector3 *qat = &at;
-          Vector3 *q2 = &p2;
-          Vector3 *q4;
 
-          VecMulToK(&p1, w, p110);
-          ((VecOpK *)VecDivTo)(q2, &p1, 0x1000);
-          q4 = &p4;
-          VecMulToK(&p3, 0x1000 - w, &t);
-          ((VecOpK *)VecDivTo)(q4, &p3, 0x1000);
-          ((VecOp3 *)VecAddTo)(qat, q2, q4);
+          new (&at) Vector3(w * *p110 / 0x1000 + (0x1000 - w) * t / 0x1000);
           // The copies into m_110 and m_104 through c, not the pointer: the
           // original's first word is stored off c (sw $v0, 0x110($s5)), and
           // p110 has the fewer references that put it after pF8 ($s7, pF8 $s6)
@@ -1074,7 +1064,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         } else {
           c->m_lookOffset.Set(t);
         }
-        ((VecOp3 *)VecSubTo)(&t, &pos, p104);
+        t.SetDiff(pos, *p104);
         if (kind == 0) {
           if (t.vy > 0) {
             t.vy = 0;
@@ -1099,45 +1089,26 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         }
         t.SetLength(12);
         if (kind) {
-          // b first: the original's b at 0x90, a at 0xA0 (D80b)
-          Vector3 b, a;
-          Vector3 *pat = &at;
-          Vector3 *pb = &b;
-
-          VecMulToK(&a, 0x4650, &t);
-          ((VecOpK *)VecDivTo)(pb, &a, 0x1000);
-          ((VecOp3 *)VecSubTo)(pat, &pos, pb);
+          new (&at) Vector3(pos - 0x4650 * t / 0x1000);
           c->m_chase.Set(at);
         } else {
-          Vector3 b, a;
-          Vector3 *pat = &at;
-          Vector3 *pb = &b;
-
-          VecMulToK(&a, 0x88B8, &t);
-          ((VecOpK *)VecDivTo)(pb, &a, 0x1000);
-          ((VecOp3 *)VecSubTo)(pat, &pos, pb);
+          new (&at) Vector3(pos - 0x88B8 * t / 0x1000);
           c->m_chase.Set(at);
         }
-        {
-          Vector3 a;
-          Vector3 *pat = &at;
-
-          VecMulToK(&a, d, &t);
-          ((VecOpK *)VecDivTo)(pat, &a, 0x1000);
-          t.Set(at);
-        }
-        ((VecOp3 *)VecSubTo)(&at, &pos, &t);
+        new (&at) Vector3(d * t / 0x1000);
+        t.Set(at);
+        new (&at) Vector3(pos - t);
         pF8 = &c->m_pos;
         pF8->Set(at);
         c->m_pos.vy += 0x333;
         if (bk->m_crashing) {
-          ((VecOpK *)VecDivTo)(&at, &prev, 2);
+          at.SetDiv(prev, 2);
           c->m_lookOffset.Set(at);
         }
-        ((VecOp3 *)VecAddTo)(&at, &pos, p110);
+        at.SetSum(pos, *p110);
         c->m_pos.vy += c->m_height;
         if (c->m_yaw || c->m_swing.m_value) {
-          Vector3 dv;
+          Vector3 dv = *pF8 - pos;
           Matrix rm;
           // Unused: it takes the 8 bytes left after rm (0xC0), so ang is a new
           // slot at 0xE0 and eye at 0xE8, as the original's (D80b)
@@ -1152,16 +1123,15 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           Vector3 *pe;
           Vector3 *po3;
 
-          ((VecOp3 *)VecSubTo)(&dv, pF8, &pos);
           SVecSet(&ang, 0, c->m_yaw + c->m_swing.m_value, 0);
           Rot30(&rm, &ang);
           pe = &eye;
           Apply30b(&rm, &dv, &o1);
-          ((VecOp3 *)VecAddTo)(pe, &pos, &o1);
-          ((VecOp3 *)VecSubTo)(&o1, &pos, &at);
+          new (pe) Vector3(pos + o1);
+          o1.SetDiff(pos, at);
           po3 = &o3;
           Apply30b(&rm, &o1, &o2);
-          ((VecOp3 *)VecSubTo)(po3, &pos, &o2);
+          po3->SetDiff(pos, o2);
           at.Set(o3);
           pF8->Set(eye);
         }
@@ -1181,33 +1151,16 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             *p104 += *p128;
             e = c->m_pos;
             if (CameraKeepClear(&D_800CB2F0, c, bk->RiderBike()->m_bodyColl)) {
-              Vector3 dd, r, q, p;
-              // The three addresses set before the first call (the original's
-              // $s1, $s2, $s0): block locals that keep p128 off $s0-$s2, so it
-              // takes $s3 and m $s2
-              Vector3 *pp;
-              Vector3 *pr;
-              Vector3 *pq;
+              Vector3 dd = *pF8 - e;
+              Vector3 r;
 
-              ((VecOp3 *)VecSubTo)(&dd, pF8, &e);
               dd.vx = CLAMP(dd.vx, -0x800, 0x800);
               dd.vy = CLAMP(dd.vy, -0x800, 0x800);
               dd.vz = CLAMP(dd.vz, -0x800, 0x800);
-              pp = &p;
-              pr = &r;
-              pq = &q;
-              VecMulToK(pp, 15, p128);
-              ((VecOp3 *)VecAddTo)(pq, pp, &dd);
-              ((VecOpK *)VecDivTo)(pr, pq, 16);
+              new (&r) Vector3((15 * *p128 + dd) / 16);
               c->m_clearPush.Set(r);
             } else {
-              Vector3 r, p;
-              Vector3 *pp = &p;
-              Vector3 *pr = &r;
-
-              VecMulToK(pp, 15, p128);
-              ((VecOpK *)VecDivTo)(pr, pp, 16);
-              p128->Set(r);
+              p128->Set(15 * *p128 / 16);
             }
             *p104 += *p128;
           }
@@ -1293,25 +1246,25 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
       }
       Vector3 a, x;
       {
-        Vector3 w, d, e;
+        Vector3 w, d;
 
         // A workaround: &x through a pointer set before the turn, so it's
         // computed before Matrix::Rotate's call, in its delay slot (with o
         // const, 2 aligned without it).
         Vector3 *px = &x;
         out.Apply(&p->m_offset, out.Trans(), &w);
-        VecAddTo(px, &w, pos);
+        new (px) Vector3(w + *pos);
         // &d through a pointer set before the copy: the original computes it
         // before VecSubTo (8 to 6 aligned).
         Vector3 *pd = &d;
 
         p->m_pos.Set(x);
-        VecSubTo(&e, &p->m_pos, old);
-        VecDivTo(pd, &e, p->m_followRate);
-        VecMulToK(&w, p->m_followGain, pd);
-        VecAddTo(&x, old, &w);
+        Vector3 e = p->m_pos - *old;
+        pd->SetDiv(e, p->m_followRate);
+        w.SetMul(p->m_followGain, *pd);
+        x.SetSum(*old, w);
         p->m_pos.Set(x);
-        VecSubTo(&x, &p->m_pos, pos);
+        x.SetDiff(p->m_pos, *pos);
         x.Normalize();
         x *= -p->m_offset.vz;
         x >>= 12;
@@ -1320,7 +1273,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
       }
       {
         Matrix t2;
-        Vector3 c, up, h, f;
+        Vector3 c, up, h;
 
         ((MatOp2 *)MatRotationY)(&t2, &r);
         up.Set(0, 0, 0x2000);
@@ -1331,13 +1284,13 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         // to matching)
         register int hy asm("$2") = p->m_height;
         h.Set(0, hy, 0);
-        VecAddTo(&up, pos, &h);
-        VecAddTo(&c, &up, &a);
+        new (&up) Vector3(*pos + h);
+        c.SetSum(up, a);
         l.Set(c);
-        VecSubTo(&f, &l, &p->m_at);
-        VecMulToK(&h, 2, &f);
-        VecDivTo(&up, &h, 3);
-        VecAddTo(&c, &p->m_at, &up);
+        Vector3 f = l - p->m_at;
+        h.SetMul(2, f);
+        up.SetDiv(h, 3);
+        c.SetSum(p->m_at, up);
         l.Set(c);
         p->m_at.Set(l);
         p->LookAt(&l);
@@ -1525,15 +1478,9 @@ void CModuleMr3::CameraUpdate(int i) {
       break;
     }
     {
-      Vector3 d, b, a; // d lowest in the frame, as the original's
       int t = gTimerFrameRate;
-      int len;
-      Vector3 *pb = &b; // b's address made once, as a's; d's at each use
-
-      VecSubTo(&a, &c->m_pos, &c->m_lastPos);
-      VecMulTo(pb, &a, t >> 6);
-      VecShrTo(&d, pb, 6);
-      len = d.Length64();
+      Vector3 d = (c->m_pos - c->m_lastPos) * (t >> 6) >> 6;
+      int len = d.Length64();
       if (m_camCut[i] || mode != m_camMode[i] || len > 0xC8000) {
         c->m_lastPos.Set(c->m_pos);
         if (m_camCut[i] > 0) {
@@ -1632,8 +1579,8 @@ int CollSlide(void *o, Vector3 *v, CollPos *c) {
     d -= *v;
     pa = &a;
     pb = &b;
-    VecMulToK(pb, d.Dot(*pn), pn);
-    VecDivTo(pa, pb, 0x1000);
+    pb->SetMul(d.Dot(*pn), *pn);
+    pa->SetDiv(*pb, 0x1000);
     a.vy = 0;
     *v += *pa;
   }
@@ -1668,7 +1615,6 @@ signed char D_800C66FC_def[20] asm("D_800C66FC") = {
 TrackList *gTrackList = 0;
 // collision.h's, on its face as the char * it's read through
 void VecFromAngle(void *e, Vector3 *out, int shift);
-// VecSubTo (a - b) as this function saw it: returning nothing
 }
 
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when
@@ -1696,7 +1642,6 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   CollPos w[5];
   Vector3 best;
   Vector3 d;
-  Vector3 t;
   int on;
   int r;
   int i;
@@ -1758,7 +1703,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
         d.vx = w[j].m_pos.vx - (ox << 8);
         d.vy = v->vy;
         d.vz = w[j].m_pos.vz - (oz << 8);
-        ((VecOp3 *)VecSubTo)(&t, &d, &c->m_pos);
+        Vector3 t = d - c->m_pos;
         l = t.Length64();
         if (l < min) {
           min = l;

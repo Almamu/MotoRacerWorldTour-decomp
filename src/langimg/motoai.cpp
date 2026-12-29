@@ -425,7 +425,7 @@ void MotoAi::Slope(int *out, Track *t) {
     LanePt41(&t->m_lists[m_racePos.m_sec2], m_racePos.m_pt2, m_racePos.m_lane,
              &q, &d);
     k = (h1 - h0) * ((h0 + h1) >> 1);
-    VecSubTo(&d, &q, &p);
+    d.SetDiff(q, p);
     k /= d.Length();
     *out = k;
     if (gAiSlowAccel < k) {
@@ -528,8 +528,8 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
           m->m_targetSpeed = m->m_speed;
           a = m->m_velocity;
           pa->Normalize();
-          VecMulToK(pb, m->m_speed, pa);
-          ((VecOpK *)VecDivTo)(pc, pb, 0x1000);
+          pb->SetMul(m->m_speed, *pa);
+          pc->SetDiv(*pb, 0x1000);
           m->m_velocity.Set(c);
         } else if (!m->m_hit) {
           int k;
@@ -631,21 +631,6 @@ static inline void Next42q(TrackGateList *secs, int *s, int *pt, int q) {
   }
 }
 
-// The first gate's copy into a: its x stored on &a (off $sp, as the original's
-// sw $v1, 0x10($sp)) and y and z through pa (its reload copied into $t2).
-// Through pa->Set(*(...)) all three went through pa, reloaded twice;
-// written out in place (not an inline) the address is the gate pointer's, in
-// other registers
-static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
-  int x = s->vx;
-  int y = s->vy;
-  int z = s->vz;
-
-  a->vx = x;
-  d->vy = y;
-  d->vz = z;
-}
-
 // A drift eased back to 0 by d (by reference: read again in each branch, as
 // the original; by value its load comes first)
 static inline void Decay(long &v, const long &d) {
@@ -672,12 +657,7 @@ static inline void Decay(long &v, const long &d) {
  * towards the points ahead, its speed from their records, kept off the track's
  * sides, then moved. */
 void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
-  Vector3 a, b, c, d, e, f;
   RaceEntry *own = m->m_entry;
-  Vector3 *pd = &d;
-  Vector3 *pa = &a, *pc = &c, *pb = &b, *pf = &f;
-  int big = 0x1388000;
-  Vector3 *pe = &e;
 
   do {
     Track *t = g->m_track;
@@ -685,6 +665,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
     if (t->HasGates()) {
       m->m_lastDir.Set(m->m_dir);
       if (m->m_speed > 0) {
+        Vector3 a, b, c, d, e, f;
         int p2 = m->m_racePos.m_pt2;
         int frac = m->m_racePos.m_frac;
         int lane = m->m_racePos.m_lane;
@@ -744,11 +725,10 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         pt = p2;
         s = m->m_racePos.m_sec2;
         b.Set(t->m_lists[s].m_gates[pt].m_pos);
-        VecCopyA42(
-            &a, pa,
-            &t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1].m_pos);
-        ((VecOp3 *)VecSubTo)(pd, pa, &b);
-        pd->Length();
+        a.Set(
+            t->m_lists[m->m_racePos.m_sec1].m_gates[m->m_racePos.m_pt1].m_pos);
+        d.SetDiff(a, b);
+        d.Length();
         secs = t->m_lists;
         Next42(secs, &s, &pt);
         if (m->m_raceState == 2) {
@@ -776,10 +756,10 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         Next42(secs, &sn, &pn);
         b.Set(secs[s].m_gates[pt].m_pos);
         c.Set(t->m_lists[sn].m_gates[pn].m_pos);
-        *pc -= *pb;
-        *pc *= frac;
-        *pc >>= 12;
-        *pb += *pc;
+        c -= b;
+        c *= frac;
+        c >>= 12;
+        b += c;
         if (!m->m_far) {
           int dot;
           int h;
@@ -794,15 +774,15 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           d.Set(t->m_lists[m->m_racePos.m_sec2]
                     .m_gates[m->m_racePos.m_pt2]
                     .m_pos);
-          *pd -= a;
-          *pd *= frac;
-          *pd >>= 12;
-          *pd += a;
+          d -= a;
+          d *= frac;
+          d >>= 12;
+          d += a;
           e.vx = m->m_racePos.m_n1.vz;
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
-          ((VecOp3 *)VecSubTo)(pf, &m->m_pos, pd);
-          dot = e.Dot(*pf);
+          f.SetDiff(m->m_pos, d);
+          dot = e.Dot(f);
           hn = t->m_lists[sn].m_lines[lane][pn].m_offset;
           h = t->m_lists[s].m_lines[lane][pt].m_offset;
           hn <<= 9;
@@ -823,8 +803,8 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           lo = p->m_room << 8;
           hi = -(p->m_roomOther << 8);
           if (dot < lo && hi < dot) {
-            int q1 = big / (dot - lo);
-            int q2 = big / (dot - hi);
+            int q1 = 0x1388000 / (dot - lo);
+            int q2 = 0x1388000 / (dot - hi);
 
             h += q1 + q2;
             m->m_180.vx -= q2;
@@ -833,9 +813,9 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           if (!m->m_jump) {
             m->m_sideOffset = (m->m_sideOffset + h * 3) >> 2;
           }
-          *pe *= m->m_sideOffset;
-          *pe >>= 12;
-          b += *pe;
+          e *= m->m_sideOffset;
+          e >>= 12;
+          b += e;
           p164 = &m->m_avoidEased;
           l = p164->Length();
           p174 = &m->m_avoidPush;
@@ -854,11 +834,9 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         }
         m->m_aim.Set(b);
       }
-      VecMulTo(pb, &m->m_velocity, m->m_dt);
-      VecDivTo(&a, pb, 0x1000);
-      VecMulTo(pc, &m->m_avoidVel, m->m_dt);
-      VecDivTo(pb, pc, 0x1000);
-      a += *pb;
+      Vector3 a = m->m_velocity * m->m_dt / 0x1000;
+
+      a += m->m_avoidVel * m->m_dt / 0x1000;
       Decay(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
       Decay(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
       Decay(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
@@ -887,7 +865,7 @@ static inline int Pitch42(MotoAi *m) {
   Vector3 *pd = &d;
   int i;
 
-  ((VecOp3 *)VecSubTo)(pd, &m->m_pos, &m->m_lastPos);
+  pd->SetDiff(m->m_pos, m->m_lastPos);
   if (d.vy < 0) {
     d.vy >>= 1;
   }
@@ -935,8 +913,8 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // original
         Vector3 *pb = &b;
 
-        ((VecOpK *)VecDivTo)(&c, &m->m_landDir, 0x10);
-        VecMulTo(pb, &c, m->m_landFrames);
+        c.SetDiv(m->m_landDir, 0x10);
+        pb->SetMul(c, m->m_landFrames);
         a += *pb;
         a.SetLength(12);
         m->m_landFrames--;
@@ -952,17 +930,17 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             u.vy = m->m_rearFloorY;
             w.Set(m->m_frontPt);
             w.vy = m->m_frontFloorY;
-            ((VecOp3 *)VecSubTo)(&s, &w, &u);
+            s.SetDiff(w, u);
             f.Set(s);
             f.SetLength(12);
             up.Set(0, 0x1000, 0);
-            VecCrossFix(&s, &f, &up);
-            VecCrossFix(&n, &s, &f);
-            VecCrossFix(&d, &a, &n);
-            VecCrossFix(&a, &n, &d);
+            s.SetCrossFix(f, up);
+            n.SetCrossFix(s, f);
+            d.SetCrossFix(a, n);
+            a.SetCrossFix(n, d);
           } else {
-            VecCrossFix(&d, &a, &m->m_floorUp);
-            VecCrossFix(&a, &m->m_floorUp, &d);
+            d.SetCrossFix(a, m->m_floorUp);
+            a.SetCrossFix(m->m_floorUp, d);
           }
           a.SetLength(12);
           if (m->m_jump) {
@@ -1122,9 +1100,9 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         b.vz = -m->m_lastTurnDir.vx;
         k = b.Dot(m->m_velocity, 12);
         b.SetLength(12);
-        VecMulToK(&d, k, &b);
-        ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
-        ((VecOp3 *)VecSubTo)(&d, &m->m_velocity, &c);
+        d.SetMul(k, b);
+        c.SetDiv(d, 0x1000);
+        d.SetDiff(m->m_velocity, c);
         if (m->m_motorKind) {
           Decay(k, 0x5C2);
         } else {
@@ -1133,38 +1111,38 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         // &e in a register set before the call: the original's addiu in its
         // delay slot
         pe = &e;
-        VecMulToK(&w, k, &b);
-        ((VecOpK *)VecDivTo)(pe, &w, 0x1000);
+        w.SetMul(k, b);
+        pe->SetDiv(w, 0x1000);
         c.Set(e);
         if (abs(k) < 0x1000) {
           m->m_hit = 0;
         }
-        ((VecOp3 *)VecAddTo)(&e, &d, &c);
+        e.SetSum(d, c);
         m->m_speed = e.Length();
         w = e;
         w.SetLength(12);
-        VecMulToK(&s, 0x20, &w);
-        ((VecOp3 *)VecAddTo)(&f, &s, &m->m_dir);
+        s.SetMul(0x20, w);
+        f.SetSum(s, m->m_dir);
         f.SetLength(12);
-        VecMulToK(&o, m->m_speed, &f);
-        ((VecOpK *)VecDivTo)(&s, &o, 0x1000);
+        o.SetMul(m->m_speed, f);
+        s.SetDiv(o, 0x1000);
         e.Set(s);
         m->m_velocity.Set(e);
       } else if (m->m_onGround && !m->m_justLanded) {
         Vector3 *pb = &b;
 
-        VecMulTo(&c, &m->m_dir, m->m_speed >> 2);
-        ((VecOpK *)VecDivTo)(pb, &c, 0x400);
+        c.SetMul(m->m_dir, m->m_speed >> 2);
+        pb->SetDiv(c, 0x400);
         m->m_velocity.Set(b);
       } else if (m->m_takeoff) {
         if (!(m->m_driveFlags & 0x40)) {
           Vector3 d;
           Vector3 *pc = &c;
 
-          ((VecOp3 *)VecSubTo)(&b, &m->m_pos, &m->m_lastPos);
+          b.SetDiff(m->m_pos, m->m_lastPos);
           b.Normalize();
-          VecMulTo(&d, &b, m->m_speed >> 2);
-          ((VecOpK *)VecDivTo)(pc, &d, 0x400);
+          d.SetMul(b, m->m_speed >> 2);
+          pc->SetDiv(d, 0x400);
           m->m_288.Set(c);
           m->m_velocity.vx = m->m_288.vx;
           m->m_velocity.vz = m->m_288.vz;
@@ -1210,10 +1188,10 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           Vector3 *pd = &d;
           Vector3 e;
 
-          ((VecOp3 *)VecAddTo)(&e, &m->m_lastDir, &m->m_dir);
-          ((VecOpK *)VecDivTo)(pd, &e, 2);
+          e.SetSum(m->m_lastDir, m->m_dir);
+          pd->SetDiv(e, 2);
         }
-        VecCrossFix(&c, &m->m_dir, &b);
+        c.SetCrossFix(m->m_dir, b);
         c.Normalize();
         m->m_rot.m[0][1] = c.vx;
         m->m_rot.m[1][1] = c.vy;
@@ -1261,13 +1239,10 @@ void MotoAi::ClearPoints() {
 }
 
 void MotoAi::SetHitVelocity(Vector3 *v, int f) {
-  Vector3 b, a;
 
   m_velocity.Set(*v);
-  VecMulTo(&a, &m_velocity, m_dt);
-  VecDivTo(&b, &a, 0x1000);
-  ((VecOp3 *)VecAddTo)(&a, &m_lastPos, &b);
-  m_pos.Copy(a);
+  Vector3 step = m_velocity * m_dt / 0x1000;
+  m_pos.Copy(m_lastPos + step);
   m_hit = 1;
   if (f) {
     m_entry->m_crashAsk = -3;
@@ -1367,14 +1342,14 @@ void MotoAi::Bounce(Vector3 n, int k) {
     Vector3 *pt = &t;
 
     pu->SetNeg(h);
-    VecDivTo(pt, pu, 3);
+    pt->SetDiv(*pu, 3);
   } else if (e > 0) {
     r.Set(h);
     goto add;
   } else {
     r.Set(n);
     r.MulFix(e);
-    VecSubTo(&t, &h, &r);
+    t.SetDiff(h, r);
   }
   r.Set(t);
 add:
@@ -2210,10 +2185,10 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           pw->vz = 0xCF5;
           XfT43(&f, &w, &x, f.Trans());
           px = &x;
-          VecSubTo(&w, &m->m_pos, px);
+          w.SetDiff(m->m_pos, *px);
           // Both copies load x, y, z before their stores (D88), the original's
           m->m_rearPt.Set(w);
-          ((VecOp3 *)VecAddTo)(&w, &m->m_pos, px);
+          w.SetSum(m->m_pos, *px);
           m->m_frontPt.Set(w);
           // The wheels' floors in x, w's block, the second wheel's nested in
           // the first's, n before v: their locals then take the original's

@@ -51,7 +51,13 @@ struct Vector3 {
   // The math library's operations giving a new vector (chunk_68), returned by
   // value: an initialisation (Vector3 n = -v) or an operand builds it in
   // place, where an assignment builds a temporary and copies it
+  Vector3 operator+(const Vector3 &b) const;
+  Vector3 operator-(const Vector3 &b) const;
   Vector3 operator-() const;
+  Vector3 operator*(int k) const;
+  Vector3 operator/(int k) const;
+  Vector3 operator<<(int k) const;
+  Vector3 operator>>(int k) const;
   Vector3 Cross(const Vector3 &b) const;                  // the products whole
   Vector3 CrossShift(const Vector3 &b, int sh) const;     // sh bits of fraction
   Vector3 CrossShiftCall(const Vector3 &b, int sh) const; // CrossShift's
@@ -60,9 +66,21 @@ struct Vector3 {
   // The same, built into this, an existing vector (the result constructed in
   // place, without the copy an assignment makes)
   void SetNeg(const Vector3 &s) { new (this) Vector3(-s); }
+  void SetSum(const Vector3 &a, const Vector3 &b) { new (this) Vector3(a + b); }
+  void SetDiff(const Vector3 &a, const Vector3 &b) {
+    new (this) Vector3(a - b);
+  }
+  void SetMul(const Vector3 &s, int k) { new (this) Vector3(s * k); }
+  inline void SetMul(int k, const Vector3 &s);
+  void SetDiv(const Vector3 &s, int k) { new (this) Vector3(s / k); }
+  void SetShl(const Vector3 &s, int k) { new (this) Vector3(s << k); }
+  void SetShr(const Vector3 &s, int k) { new (this) Vector3(s >> k); }
   void SetCross(const Vector3 &a, const Vector3 &b) {
     new (this) Vector3(a.Cross(b));
   }
+  // a x b (4.12) into this: a function filling this and returning it, not
+  // a by-value result (CrashBody::Contact's load after it takes $v1, $v0 set)
+  Vector3 &SetCrossFix(const Vector3 &a, const Vector3 &b);
   void SetCrossShiftCall(const Vector3 &a, const Vector3 &b, int sh) {
     new (this) Vector3(a.CrossShiftCall(b, sh));
   }
@@ -89,5 +107,12 @@ struct Vector3 {
   int operator==(const Vector3 &b) const;
   int operator!=(const Vector3 &b) const;
 };
+
+// k times s (chunk_68's second copy of operator*, k first)
+Vector3 operator*(int k, const Vector3 &s);
+
+inline void Vector3::SetMul(int k, const Vector3 &s) {
+  new (this) Vector3(k * s);
+}
 
 #endif

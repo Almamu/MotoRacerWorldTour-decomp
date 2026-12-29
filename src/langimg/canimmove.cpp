@@ -246,7 +246,7 @@ void CanimMove::FacePath(Matrix *out, Vector3 *a, Vector3 *b) {
   pz->vx = 0;
   pz->vy = 0;
   pz->vz = 0;
-  VecSubTo(pd, b, a);
+  pd->SetDiff(*b, *a);
   if (*pd == *pz) {
     d.Set(m_dir);
   }
@@ -310,7 +310,6 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
   if (*v != m_lastPos) {
     Vector3 d;
     Vector3 p;
-    Vector3 q;
 
     d = m_lastPos;
     *v -= d;
@@ -321,7 +320,7 @@ void CanimMove::Line(Vector3 *v, SVECTOR *a) {
       p.vy = MULSHIFT(k, v->vy, 16);
       p.vz = MULSHIFT(k, v->vz, 16);
     }
-    VecAddTo(&q, &m_lastPos, &p);
+    Vector3 q = m_lastPos + p;
     m_pos.Set(q);
     *v += d;
     m_path.m_flags = (m_path.m_flags & 0xFFFF0FFF) | 0x1000;
@@ -369,9 +368,9 @@ void CanimMove::Tangents() {
   p1.Set(*a->m_pos);
   p2.Set(*b->m_pos);
   p3.Set(*c->m_pos);
-  VecSubTo(&t, &p2, &p0);
+  t.SetDiff(p2, p0);
   m_tan0.Set(t);
-  VecSubTo(&t, &p3, &p1);
+  t.SetDiff(p3, p1);
   m_tan1.Set(t);
   m_tan0 >>= 1;
   m_tan1 >>= 1;
@@ -479,9 +478,9 @@ void CanimMove::Curve(Vector3 *p0, Vector3 *p1, SVECTOR *a0, SVECTOR *a1,
     Vector3 *p1 = &s1;
     Vector3 *p3 = &s3;
     Vector3 *p2 = &s2;
-    VecAddTo(p1, &a, &b);
-    VecAddTo(p2, p1, &c);
-    VecAddTo(p3, p2, &d);
+    p1->SetSum(a, b);
+    p2->SetSum(*p1, c);
+    p3->SetSum(*p2, d);
     r.Set(s3);
     m_pos.Set(s3);
   }

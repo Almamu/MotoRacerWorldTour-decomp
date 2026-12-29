@@ -37,6 +37,9 @@ CanimVertex::~CanimVertex() {
   }
 }
 
+// The SVECTOR sums and differences below are built into the existing local
+// (a placement new: an assignment copies a temporary)
+
 /* The step started: with a key, snapped to it, or its points kept (as
  * CanimVertex::KeepState); then the base's start. */
 void CanimVertex::Start(int a, int b, int c, int d) {
@@ -55,7 +58,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
         int k = *idx--;
 
         out--;
-        ((SVecOp3 *)SVecSubTo)(&r, &pts[k], &m_offset[k]);
+        new (&r) SVECTOR(pts[k] - m_offset[k]);
         {
           short x = r.vx;
           short y = pr->vy;
@@ -72,7 +75,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
 }
 
 /* At its key at once: each point, from the last, the key's point moved by its
- * offset (SVecAddTo) into the model's points, and the key's point kept as the
+ * offset into the model's points, and the key's point kept as the
  * step's start. */
 void CanimVertex::ApplyKey() {
   if (m_key) {
@@ -87,7 +90,7 @@ void CanimVertex::ApplyKey() {
     do {
       int k = *idx--;
 
-      ((SVecOp3 *)SVecAddTo)(&a, &m_offset[k], from--);
+      new (&a) SVECTOR(m_offset[k] + *from--);
       out--;
       {
         short x = a.vx;
@@ -112,7 +115,7 @@ void CanimVertex::ApplyKey() {
 }
 
 /* Its points kept as the step's start: each, from the last, its model point (by
- * its index) less its offset (SVecSubTo). */
+ * its index) less its offset. */
 void CanimVertex::KeepState() {
   SVECTOR r;
   SVECTOR *pr = &r;
@@ -125,7 +128,7 @@ void CanimVertex::KeepState() {
     int k = *idx--;
 
     out--;
-    ((SVecOp3 *)SVecSubTo)(&r, &pts[k], &m_offset[k]);
+    new (&r) SVECTOR(pts[k] - m_offset[k]);
     {
       short x = r.vx;
       short y = pr->vy;
@@ -161,7 +164,7 @@ int CanimVertex::Update() {
         do {
           int k = *idx--;
 
-          ((SVecOp3 *)SVecAddTo)(&a, &m_offset[k], from--);
+          new (&a) SVECTOR(m_offset[k] + *from--);
           {
             short x = a.vx;
             short y = pa->vy;
@@ -188,7 +191,7 @@ int CanimVertex::Update() {
           int k = *idx--;
           SVECTOR *d;
 
-          ((SVecOp3 *)SVecSubTo)(&a, (SVECTOR *)from, (SVECTOR *)off);
+          new (&a) SVECTOR(*(SVECTOR *)from - *(SVECTOR *)off);
           {
             int y = pa->vy;
             int x = a.vx;
@@ -202,7 +205,7 @@ int CanimVertex::Update() {
             v.vz = z;
             w.vz = z;
           }
-          ((VecOpK *)VecMulTo)(&v, pw, m_progress);
+          v.SetMul(*pw, m_progress);
           from--;
           {
             int x = v.vx;
@@ -215,7 +218,7 @@ int CanimVertex::Update() {
           }
           *pw >>= 16;
           d = &pts[k];
-          ((SVecOp3 *)SVecAddTo)(pa, &m_offset[k], off);
+          new (pa) SVECTOR(m_offset[k] + *off);
           off--;
           {
             short x = a.vx;

@@ -1098,17 +1098,8 @@ void CobjetMotoHumain::Gravity() {
 
 /* The old chunk_10 (docs/source_files.md) */
 
-// Codegen: these match only declared void (their results unused;
-// vecmath.h returns the vector)
-void VecDivToV(Vector3 *d, Vector3 *s, int k) __asm__("VecDivTo");
-void VecAddToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecAddTo");
-
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-11-langimg-chunk10.md). */
-
-// VecSubTo (a - b) as this file's original saw it: returning nothing (with
-// vecmath.h's pointer return, HitWall's and Move's registers change)
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 
 /* Copies a vector, read first */
 
@@ -1154,12 +1145,14 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     a.Set(m_lastFrontWheel);
     v.Set(p0);
     a >>= 5;
-    VecSubToV(&d, &v, &a);
+    // built in d by hand: SetDiff's reference copies would keep &v out of the
+    // register it shares with the second difference
+    new (&d) Vector3(v - a);
     l0 = MathShlDiv(d.Length(), 12, speed);
     a.Set(m_lastRearWheel);
     v.Set(p1);
     a >>= 5;
-    VecSubToV(&e, &v, &a);
+    e.SetDiff(v, a);
     d.Set(e);
     if (MathShlDiv(d.Length(), 12, speed) < l0) {
       front = 0;
@@ -1219,18 +1212,18 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     d.MulFix(s + dn);
   }
   if (ForwardSpeed(0) < 0) {
-    VecSubToV(&f, &a, &d);
+    f.SetDiff(a, d);
     v.Set(f);
     v.MulFix(m_speed);
   } else if (dn < -0xFEB) {
     Vector3 *pf = &f;
 
-    VecMulToK(&g, -m_speed, &a);
-    VecDivToV(pf, &g, 0x1000);
+    g.SetMul(-m_speed, a);
+    pf->SetDiv(g, 0x1000);
     v.Set(f);
     v /= 3;
   } else {
-    VecSubToV(&f, &a, &d);
+    f.SetDiff(a, d);
     v.Set(f);
     if (v.Length() > 0x1000) {
       v.SetLength(12);
@@ -1282,7 +1275,7 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
   }
   f >>= 5;
   if (speed) {
-    VecSubToV(&i, &h, &f);
+    i.SetDiff(h, f);
     push = m_dt - MathShlDiv(i.Length(), 12, speed);
   }
   if (front) {
@@ -1297,16 +1290,16 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
   f.MulFix(m_motor->m_wheelbase);
   if (push <= 0) {
     if (front) {
-      VecSubToV(&g, &m_frontWheel, &f);
+      g.SetDiff(m_frontWheel, f);
       m_rearWheel.Set(g);
-      VecAddToV(&h, &m_frontWheel, &m_rearWheel);
-      VecDivToV(&g, &h, 2);
+      h.SetSum(m_frontWheel, m_rearWheel);
+      g.SetDiv(h, 2);
       m_nextState->m_pos.Set(g);
     } else if (back) {
-      VecAddToV(&g, &m_rearWheel, &f);
+      g.SetSum(m_rearWheel, f);
       m_frontWheel.Set(g);
-      VecAddToV(&h, &m_frontWheel, &m_rearWheel);
-      VecDivToV(&g, &h, 2);
+      h.SetSum(m_frontWheel, m_rearWheel);
+      g.SetDiv(h, 2);
       m_nextState->m_pos.Set(g);
     }
   } else {
@@ -1315,17 +1308,17 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     g.MulFix(push);
     if (front) {
       m_frontWheel += g;
-      VecSubToV(&h, &m_frontWheel, &f);
+      h.SetDiff(m_frontWheel, f);
       m_rearWheel.Set(h);
-      VecAddToV(&j, &m_frontWheel, &m_rearWheel);
-      VecDivToV(&h, &j, 2);
+      j.SetSum(m_frontWheel, m_rearWheel);
+      h.SetDiv(j, 2);
       m_nextState->m_pos.Set(h);
     } else if (back) {
       m_rearWheel += g;
-      VecAddToV(&h, &m_rearWheel, &f);
+      h.SetSum(m_rearWheel, f);
       m_frontWheel.Set(h);
-      VecAddToV(&i, &m_frontWheel, &m_rearWheel);
-      VecDivToV(&h, &i, 2);
+      i.SetSum(m_frontWheel, m_rearWheel);
+      h.SetDiv(i, 2);
       m_nextState->m_pos.Set(h);
     }
   }
@@ -1544,14 +1537,14 @@ void CobjetMotoHumain::PutBack() {
 /* The bike's two ends: its position less and plus its heading, scaled to
  * the motor's length. */
 void CobjetMotoHumain::PlaceWheels(MotoState *p) {
-  Vector3 v, w;
+  Vector3 v;
 
   v = m_heading;
   v >>= 9;
   v.MulFix(m_motor->m_halfWheelbase);
-  VecSubToV(&w, &p->m_pos, &v);
+  Vector3 w = p->m_pos - v;
   m_rearWheel.Copy(w);
-  VecAddToV(&w, &p->m_pos, &v);
+  w.SetSum(p->m_pos, v);
   m_frontWheel.Copy(w);
 }
 
@@ -2188,10 +2181,9 @@ void CobjetMotoHumain::SpeedTimers() {
       }
     }
     if (!m_done400m) {
-      Vector3 d;
       int l;
 
-      VecSubTo(&d, &m_state->m_pos, &m_lastState->m_pos);
+      Vector3 d = m_state->m_pos - m_lastState->m_pos;
       d >>= 5;
       l = d.Length64();
       if (!m_done400m) {
@@ -2810,15 +2802,14 @@ void CobjetMotoHumain::AirDrag() {
  * builds up m_slipstream, which lowers the air's drag
  * (CobjetMotoHumain::AirDrag); checked the other way round too, once. */
 void CobjetMotoHumain::Slipstream(CobjetMotoHumain *o, int again) {
-  Vector3 d, h, p;
   int s, t;
 
   if (m_inSlipstream || m_entry->m_crashing || m_motorKind ||
       m_speed <= 0x1000) {
     return;
   }
-  VecSubTo(&d, &o->m_pos, &m_pos);
-  h = o->m_baseVelocity;
+  Vector3 d = o->m_pos - m_pos;
+  Vector3 h = o->m_baseVelocity;
   h.vy = 0;
   h.SetLength(12);
   s = h.Dot(d, 12);
@@ -2828,6 +2819,7 @@ void CobjetMotoHumain::Slipstream(CobjetMotoHumain *o, int again) {
     }
     return;
   }
+  Vector3 p;
   p.vx = h.vz;
   p.vy = 0;
   p.vz = -h.vx;
@@ -3080,7 +3072,7 @@ void CobjetMotoHumain::Steer(int x, int f) {
 }
 
 void CobjetMotoHumain::Move() {
-  Vector3 v, w, u;
+  Vector3 v;
 
   v = m_velocity;
   if (m_moveScale != 0x1000) {
@@ -3103,7 +3095,7 @@ void CobjetMotoHumain::Move() {
   m_moveDir <<= 6;
   m_step.Set(v);
   v >>= 3;
-  VecAddToV(&w, &m_state->m_pos, &v);
+  Vector3 w = m_state->m_pos + v;
   m_nextState->m_pos.Set(w);
   m_lastFrontWheel.Set(m_placedFrontWheel);
   m_lastRearWheel.Set(m_placedRearWheel);
@@ -3111,12 +3103,12 @@ void CobjetMotoHumain::Move() {
     w = m_heading;
     w >>= 9;
     w.MulFix(m_motor->m_halfWheelbase);
-    VecAddToV(&u, &m_nextState->m_pos, &w);
+    Vector3 u = m_nextState->m_pos + w;
     m_frontWheel.Set(u);
     w.Set(m_heading);
     w >>= 9;
     w.MulFix(m_motor->m_wheelbase);
-    VecSubToV(&u, &m_frontWheel, &w);
+    u.SetDiff(m_frontWheel, w);
     m_rearWheel.Set(u);
   } else {
     PlaceWheels(m_nextState);
@@ -3273,7 +3265,7 @@ void CobjetMotoHumain::GroundForce() {
   if (*(int *)m_52C) {
     if (m_state->m_frontDown || m_state->m_backDown) {
       on = 1;
-      VecAddToV(&t, &m_frontNormal, &m_rearNormal);
+      t.SetSum(m_frontNormal, m_rearNormal);
       n.Set(t);
       n.vy = 0;
       n.SetLength(12);
@@ -3589,7 +3581,6 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
   Vector3 j;
   Vector3 k;
   Vector3 m;
-  Vector3 l;
   int old24C;
   int old250;
   int fast;
@@ -3631,7 +3622,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
     Vector3 *pi;
     Vector3 *pm;
 
-    VecSubToV(&d, &m_frontWheel, &m_lastFrontWheel);
+    d.SetDiff(m_frontWheel, m_lastFrontWheel);
     d >>= 5;
     e.vx = d.vz;
     e.vy = 0;
@@ -3674,7 +3665,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
       h.Set(m_frontNormal);
       h.vy = 0;
       h.SetLength(12);
-      VecSubToV(&t, &m_frontWheel, &m_lastFrontWheel);
+      t.SetDiff(m_frontWheel, m_lastFrontWheel);
       d.Set(t);
       dt = d.Dot(h, 12);
       if (dt > 0) {
@@ -3719,10 +3710,10 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
 
         pi = &i;
         pt = &t;
-        VecMulToK(pi, q, &h);
+        pi->SetMul(q, h);
       }
-      VecDivToV(pt, pi, 0x1000);
-      VecAddToV(pi, &m_frontWheel, pt);
+      pt->SetDiv(*pi, 0x1000);
+      pi->SetSum(m_frontWheel, *pt);
       m_frontWheel.Set(i);
       j = m_frontWheel;
       j >>= 5;
@@ -3739,8 +3730,8 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
       }
       y = m_nextState->m_pos.vy;
       pm = &m;
-      VecAddToV(&l, &m_rearWheel, &m_frontWheel);
-      VecDivToV(pm, &l, 2);
+      Vector3 l = m_rearWheel + m_frontWheel;
+      pm->SetDiv(l, 2);
       m_nextState->m_pos.Set(m);
       if (m_motorKind == 1) {
         m_nextState->m_pos.vy = y;
@@ -3820,15 +3811,15 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
           m_frontWheel.Set(m_lastFrontWheel);
           m_placedFrontWheel.Set(m_frontWheel);
           m_nextState->m_pos.vy += st;
-          VecSubToV(pt, &m_frontWheel, &m_nextState->m_pos);
-          VecSubToV(ph, &m_nextState->m_pos, pt);
+          pt->SetDiff(m_frontWheel, m_nextState->m_pos);
+          ph->SetDiff(m_nextState->m_pos, *pt);
           m_rearWheel.Set(h);
           m_pitchTorque.vx += st / 3;
           t.SetNeg(m_velocity);
-          VecDivToV(&h, &t, 2);
+          h.SetDiv(t, 2);
           m_velocity.Set(h);
           if (ForwardSpeed(0) < 0x4000) {
-            VecMulToK(&h, -4, &m_heading);
+            h.SetMul(-4, m_heading);
             m_velocity.Set(h);
             m_velocity >>= 9;
           }
@@ -3852,9 +3843,9 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
             h.MulFix(dd);
             pt = &t;
             pi = &i;
-            VecMulToK(&j, 3, &h);
-            VecDivToV(pi, &j, 2);
-            VecSubToV(pt, &m_velocity, pi);
+            j.SetMul(3, h);
+            pi->SetDiv(j, 2);
+            pt->SetDiff(m_velocity, *pi);
             m_velocity.Set(t);
           }
         }
@@ -3900,9 +3891,9 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
           t.MulFix(dd);
           pi = &i;
           pj = &j;
-          VecMulToK(&k, 3, &t);
-          VecDivToV(pj, &k, 2);
-          VecSubToV(pi, &m_velocity, pj);
+          k.SetMul(3, t);
+          pj->SetDiv(k, 2);
+          pi->SetDiff(m_velocity, *pj);
           h.Set(i);
         }
         if (m_nextState->m_frontDown) {
@@ -3950,7 +3941,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         m_frontGroundY = old24C;
         m_frontNormal.Set(o254);
         if (ForwardSpeed(0) > 0 && m_frontWheel.vy < m_rearWheel.vy) {
-          VecSubToV(&h, &m_lastFrontWheel, &m_frontWheel);
+          h.SetDiff(m_lastFrontWheel, m_frontWheel);
           h.vy = 0;
           if (m_frontNormal.Dot(h, 17) > 0) {
             m_frontWheel += h;
@@ -3963,7 +3954,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         m_rearGroundY = old250;
         m_rearNormal.Set(o260);
         if (m_frontWheel.vy > m_rearWheel.vy) {
-          VecSubToV(&h, &m_lastRearWheel, &m_rearWheel);
+          h.SetDiff(m_lastRearWheel, m_rearWheel);
           h.vy = 0;
           if (m_rearNormal.Dot(h, 17) > 0) {
             m_frontWheel += h;
@@ -4099,7 +4090,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
     {
       int len;
 
-      VecSubToV(&h, &m_frontWheel, &m_rearWheel);
+      h.SetDiff(m_frontWheel, m_rearWheel);
       h.vy = m_frontGroundY - m_rearGroundY;
       h >>= 5;
       len = h.Length();
@@ -4117,7 +4108,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
     if (m_motorKind && moved) {
       int a;
 
-      VecSubToV(&i, &m_frontWheel, &m_rearWheel);
+      i.SetDiff(m_frontWheel, m_rearWheel);
       t.Set(i);
       t.SetLength(17);
       t.vy >>= 5;
@@ -4553,9 +4544,8 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
           k = -2;
         }
         if (!on) {
-          Vector3 sum;
 
-          VecAddToV(&sum, &m_frontNormal, &m_rearNormal);
+          Vector3 sum = m_frontNormal + m_rearNormal;
           n.Set(sum);
           n.SetLength(12);
           if (n.vy > 0xFE0 && abs(m_frontGroundY - m_rearGroundY) < 0x4000) {
@@ -4646,9 +4636,9 @@ done:
       int h, f, g, r, t, q, u;
 
       {
-        Vector3 unused UNUSED, s;
+        Vector3 unused UNUSED;
 
-        VecAddToV(&s, &m_frontNormal, &m_rearNormal);
+        Vector3 s = m_frontNormal + m_rearNormal;
         n.Set(s);
       }
       n.SetLength(12);
@@ -4844,13 +4834,13 @@ void CobjetMotoHumain::GroundAxes(Vector3 *a, Vector3 *c) {
  * past 0 it stops there. Each new value is stored and tested in one
  * statement (`t = *p = ...`), as the original keeps it in one register. */
 void CobjetMotoHumain::SlopeDamp(int *p, int k) {
-  Vector3 a, d;
+  Vector3 a;
   int dot, v, t;
 
   a.vy = 0;
   a.vx = m_heading.vz;
   a.vz = -m_heading.vx;
-  VecAddToV(&d, &m_frontNormal, &m_rearNormal);
+  Vector3 d = m_frontNormal + m_rearNormal;
   d.SetLength(12);
   dot = a.Dot(d, 26);
   v = *p;
@@ -4898,7 +4888,7 @@ void CobjetMotoHumain::SlopeDamp(int *p, int k) {
  * as a pointer set before the two additions it takes $s0, and `&s` $s1, as the
  * original's. */
 void CobjetMotoHumain::VelocityStep() {
-  Vector3 f, a, c, pa, pc, n, pn, t, s;
+  Vector3 f, a, c, pa, pc, n, pn, t;
   int dn;
   int k = m_motor->m_mass * 1000;
   int q = k / m_frameMs;
@@ -5028,12 +5018,12 @@ void CobjetMotoHumain::VelocityStep() {
       }
     }
     pt = &t;
-    VecAddToV(&s, &pa, &pn);
-    VecAddToV(pt, &s, &pc);
+    Vector3 s = pa + pn;
+    pt->SetSum(s, pc);
     m_velocity.Set(t);
   }
   UpdateSpeed();
-  VecSubTo(&a, v, &m_lastVelocity);
+  a.SetDiff(*v, m_lastVelocity);
   c = m_heading;
   c >>= 14;
   m_accel = c.Dot(a, 17);
@@ -5437,22 +5427,17 @@ void CobjetMotoHumain::PitchStep() {
 void CobjetMotoHumain::LimitStep() {
   if (gRace->m_race->m_settings->m_discipline != 6 && m_motorKind &&
       m_nextState->m_onGround && m_speed > 0x1000) {
-    Vector3 d, e, f;
-    int a;
+    Vector3 d = m_nextState->m_pos - m_state->m_pos;
+    int a = (int)d.LengthSqShr(0x11);
+    // signed: the original shifts with sra
+    int l = (int)m_step.LengthSqShr(0x14) >> 3;
 
-    VecSubTo(&d, &m_nextState->m_pos, &m_state->m_pos);
-    int l;
-
-    a = (int)d.LengthSqShr(0x11);
-    l = (int)m_step.LengthSqShr(0x14) >>
-        3; // signed: the original shifts with sra
     if (l + 0x80 < a) {
       l = m_step.Length64();
 
-      e = d;
+      Vector3 e = d;
       VecScaleToLength(&e, l >> 3, 0x11);
-      VecAddToV(&f, &m_state->m_pos, &e);
-      m_nextState->m_pos.Set(f);
+      m_nextState->m_pos.Set(m_state->m_pos + e);
     }
   }
 }
@@ -5665,17 +5650,14 @@ static inline int Speed15(CobjetMotoHumain *b) { return b->m_speed; }
  * pad's vibration); with f, its entry's m_crashAsk set (it crashes). */
 void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
   int old = Speed15(this);
-  Vector3 u, v;
   int d;
 
   m_velocity.Set(*p);
   m_velocity <<= 5;
   UpdateSpeed();
-  VecMulTo(&v, p, m_dt);
-  VecDivTo(&u, &v, 0x1000);
+  Vector3 u = *p * m_dt / 0x1000;
   u <<= 5;
-  VecAddToV(&v, &m_lastState->m_pos, &u);
-  m_state->m_pos.Set(v);
+  m_state->m_pos.Set(m_lastState->m_pos + u);
   m_pos.Set(m_state->m_pos);
   m_pos >>= 5;
   m_matp->SetTrans(m_pos);
@@ -5963,7 +5945,7 @@ void CobjetMotoHumain::Turn() {
     m_dragScale = 0x1000 - dot * 2;
   }
   m_dragScale = CLAMP(m_dragScale, 0, 0x1000);
-  VecShrTo(&v, &h, 8);
+  v.SetShr(h, 8);
   w += v;
   w.vy = 0;
   w.SetLength64(26);
@@ -6038,10 +6020,10 @@ void CobjetMotoHumain::Turn() {
       u = &m_turnDir;
       q = &p50;
       s = &p70;
-      VecMulToK(&p80, 10 - m_highsideFrame, u);
-      VecDivTo(s, &p80, 11 - m_highsideFrame);
-      VecDivTo(&p90, &m_highsideDir, 11 - m_highsideFrame);
-      VecAddTo(q, s, &p90);
+      p80.SetMul(10 - m_highsideFrame, *u);
+      s->SetDiv(p80, 11 - m_highsideFrame);
+      p90.SetDiv(m_highsideDir, 11 - m_highsideFrame);
+      q->SetSum(*s, p90);
       u->Set(p50);
       u->SetLength64(26);
       m_highsideFrame++;

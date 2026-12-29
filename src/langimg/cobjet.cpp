@@ -428,7 +428,7 @@ static inline int CameraLod(Vector3 *pos) {
   CameraLens *l;
   int x, y, z, m, lod;
 
-  VecSubTo(&d, pos, &c->m_pos);
+  d.SetDiff(*pos, c->m_pos);
   l = c->m_lens;
   x = d.vx;
   y = d.vy;
@@ -588,7 +588,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
 
   c->m_inverse.Rotate((Vector3 *)o->m_matp->t, &v);
   v += *((Vector3 *)c->m_inverse.t);
-  ((VecOp3 *)VecAddTo)(pos, &gCamera->m_pos, &v);
+  pos->SetSum(gCamera->m_pos, v);
 }
 
 /* The translation copies field by field through locals (Matrix::SetTrans,
@@ -735,8 +735,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
 
           if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
             pos = child->m_pos;
-            ((VecOp3 *)VecAddTo)(&v, &((CobjetInterface *)this)->m_offset,
-                                 &pos);
+            v.SetSum(*(&((CobjetInterface *)this)->m_offset), pos);
             g->m_matp->SetTrans(v);
           }
           pos = *(Vector3 *)child->m_matp->t;

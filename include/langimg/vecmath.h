@@ -10,8 +10,8 @@
 // matrices (rotations, inverses, products through the GTE), quaternions,
 // random numbers, and the vectors' operators. Angles are 4096 a turn, and
 // "Fix" is 4.12 fixed point and "Shift" sh bits of fraction. The operations
-// on one object are members of Vector3, Matrix and Quaternion; a "To"
-// function left here writes its first argument.
+// on one object, and the vectors' operators, are members of Vector3, Matrix
+// and Quaternion.
 
 // A rotation (4.12): x, y, z, w
 struct Quaternion {
@@ -49,34 +49,22 @@ void RandSeed(int i, int v);
 int Rand(int i); // slot i's next number, 0 to 0x7FFF
 
 // chunk_68
-Vector3 *VecMulToK(Vector3 *d, int k, Vector3 *s);
-Vector3 *VecMulTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecDivTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecAddTo(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *VecSubTo(Vector3 *d, Vector3 *a, Vector3 *b); // a - b
-// The cross product (4.12), still a function filling d: CrashBody::Contact's
-// second call is built for a returned pointer (by value its $v0 is free and a
-// load takes it)
-Vector3 *VecCrossFix(Vector3 *d, Vector3 *a, Vector3 *b);
-Vector3 *VecShlTo(Vector3 *d, Vector3 *s, int k);
-Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k);
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a);
-SVECTOR *SVecAddTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
-SVECTOR *SVecSubTo(SVECTOR *d, SVECTOR *a, SVECTOR *b);
 
-// The "To" operators as void, for the callers that drop the result: a call
-// through ((VecOp3 *)VecSubTo) leaves v0 out of the caller's registers, as
-// the game's code was built (the pointer return moves them)
-typedef void VecOp3(Vector3 *d, Vector3 *a, Vector3 *b);
-typedef void VecOpK(Vector3 *d, Vector3 *s, int k);
-typedef void SVecOp3(SVECTOR *d, SVECTOR *a, SVECTOR *b);
-typedef void MatOp2(MATRIX *d, MATRIX *s); // MatRotationY's
+// MatRotationY as void, for the callers that drop the result: a call through
+// ((MatOp2 *)MatRotationY) leaves v0 out of the caller's registers, as the
+// game's code was built (the pointer return moves them)
+typedef void MatOp2(MATRIX *d, MATRIX *s);
 
 // d's position as shorts from s: an inline the game calls rather than inlines,
 // its body in langimg/vecmath_late.h, which a file using it includes at its end
 // (on Sony's SVECTOR, so not a member: as s's, its calls swap their registers)
 inline void PosFromVec(SVECTOR *d, Vector3 *s);
 }
+
+// Sony's SVECTOR's sum and difference (chunk_68), returned by value
+SVECTOR operator+(const SVECTOR &a, const SVECTOR &b);
+SVECTOR operator-(const SVECTOR &a, const SVECTOR &b);
 
 // The small vector and matrix helpers the original's files inline (one copy
 // per file in the binary, written by GCC)

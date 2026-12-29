@@ -1936,10 +1936,9 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
 
           dd = PlaneOf(&n, &t->m_lists[si].m_gates[pi]);
           if (n.Dot(*pos) + dd >= 0) {
-            Vector3 d;
             int l;
 
-            VecSubTo(&d, pos, &t->m_lists[si].m_gates[pi].m_pos);
+            Vector3 d = *pos - t->m_lists[si].m_gates[pi].m_pos;
             l = d.Length();
             if (l < best) {
               bs = si;

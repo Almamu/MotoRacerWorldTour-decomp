@@ -343,10 +343,6 @@ int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
 /* Was chunk_51's head: CanimSide's update, CanimVertex
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
-// The vector "To" calls go through a void type (vecmath.h's VecOpK, SVecOp3):
-// with the pointer return, CanimVertex::Update's first copy loads x and y into
-// $v0 and $v1 the other way round
-
 int CanimSide::Update() {
   int r = 0;
 

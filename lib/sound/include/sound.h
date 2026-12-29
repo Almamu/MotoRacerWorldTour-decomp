@@ -293,12 +293,6 @@ char *strncpy(char *dst, const char *src, size_t n);
 int VSync(int mode);
 int MathSqrt(int x);                           /* a square root */
 Dir *LoadFile(const char *name, int a, int b); /* loads a file */
-/* The game's vector functions (fixed point, 1.0 = 0x1000) */
-SndVector *VecSubTo(SndVector *dst, SndVector *a, SndVector *b); /* a - b */
-SndVector *VecMulTo(SndVector *dst, SndVector *v, int k);        /* v * k */
-/* v >> n. It returns dst, but this code was built with it declared void:
- * SndEmitterPlace allocates its registers otherwise. */
-void VecShrTo(SndVector *dst, SndVector *v, int n);
 
 /* The engine's uninitialized globals, in the order of its .sbss
  * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */
