@@ -601,18 +601,6 @@ void WidgetText::Select(int i, Scene *g, ScenePage *it) {
   }
 }
 
-// The scene's current view
-static inline ScenePage *View19Of(Scene *g) {
-  ScenePage *v;
-
-  if (g->m_state == 1 || g->m_state == 4) {
-    v = g->m_prev;
-  } else {
-    v = g->m_page;
-  }
-  return v;
-}
-
 /* The slider's value written into its character's letters, and its
  * view's sequence (its name and the slider's suffix) started at the
  * value's place along it. */
@@ -646,7 +634,7 @@ void WidgetStepper::Show(Scene *g) {
     char buf[0x100];
     PageEvent *r;
 
-    v = View19Of(g);
+    v = g->View();
     sprintf(buf, "%s_%s", v->m_name, (char *)m_seq);
     r = v->FindEventSeq(buf);
     if (r) {
@@ -894,7 +882,7 @@ void WidgetList::LetterDown(Scene *g) {
  * drawn unchosen, the new one's with 0 and it drawn chosen. A slider then
  * chosen is stepped up. */
 void WidgetList::FocusNext(Scene *g) {
-  ScenePage *v = View19Of(g);
+  ScenePage *v = g->View();
   int stop = 0;
   int n = 0;
   short old = m_focus;
@@ -991,19 +979,9 @@ int atoi(const char *s);
  * cursor moved on): the slot's flags read into a local, the state a short, the
  * old menu unchosen before the cursor's copy, the table read once for the new
  * menu's name. */
-static inline ScenePage *View20Of(Scene *s) {
-  ScenePage *x;
-
-  if (s->m_state == 1 || s->m_state == 4) {
-    x = s->m_prev;
-  } else {
-    x = s->m_page;
-  }
-  return x;
-}
 
 void WidgetList::FocusPrev(Scene *s) {
-  ScenePage *x = View20Of(s);
+  ScenePage *x = s->View();
   int done = 0;
   int n = 0;
   short start = m_focus;
@@ -1201,18 +1179,17 @@ static inline CobjetText *PicOf20(ScenePage *s, Cobjet *e, u32 f, u32 g) {
   return t;
 }
 
-// A variable's value by its name
-static inline int *VarFind20(ScriptVars *v, const char *name) {
-  int j;
-  int *p = 0;
+inline int *ScriptVars::Find(const char *name) {
+  int *r = 0;
+  int i;
 
-  for (j = 0; j < v->m_count; j++) {
-    if (v->m_slots[j].m_name && !stricmp(name, v->m_slots[j].m_name)) {
-      p = &v->m_values[j];
+  for (i = 0; i < m_count; i++) {
+    if (m_slots[i].m_name && !stricmp(name, m_slots[i].m_name)) {
+      r = &m_values[i];
       break;
     }
   }
-  return p;
+  return r;
 }
 
 // The scene's rules for event a: each whose condition holds sets an entry's
@@ -1312,7 +1289,7 @@ void ScenePage::RunRules(int a) {
         case 0:
           break;
         case 2: {
-          int *p = VarFind20(&m_scene->m_vars, (char *)d->m_arg);
+          int *p = m_scene->m_vars.Find((char *)d->m_arg);
 
           m_scene->m_vars.SlotOf(p)->m_set = 1;
           *p = o->Selected();
@@ -2461,28 +2438,6 @@ char gCurALSelectName[] = "_CurALSelect";
 char gCurALUnSelectName[] = "_CurALUnSelect";
 char gPageCallerFormat[] = "%s@%s";
 
-static inline int *Find21(ScriptVars *t, const char *name) {
-  int *r = 0;
-  int i;
-
-  for (i = 0; i < t->m_count; i++) {
-    if (t->m_slots[i].m_name && !stricmp(name, t->m_slots[i].m_name)) {
-      r = &t->m_values[i];
-      break;
-    }
-  }
-  return r;
-}
-
-// The value marked as used
-static inline void Use21(ScriptVars *t, int *p) {
-  ScriptSlot *e = 0;
-
-  if (p >= t->m_values && p < t->m_values + t->m_count) {
-    e = &t->m_slots[p - t->m_values];
-  }
-  e->m_set = 1;
-}
 
 // The handler named name into *out, if there is one
 static inline void FindFn21(SceneBindings *t, const char *name,
@@ -2519,11 +2474,11 @@ void Scene::Press(WidgetList *e) {
   m_pageSound = m->m_sounds[4];
   m_backSound = m->m_sounds[6];
   m->ControlsPress(cur, e, 1);
-  p = Find21(&m_vars, gCurALSelectName);
-  Use21(&m_vars, p);
+  p = m_vars.Find(gCurALSelectName);
+  m_vars.SlotOf(p)->m_set = 1;
   *p = m->Selected();
-  p = Find21(&m_vars, gCurALUnSelectName);
-  Use21(&m_vars, p);
+  p = m_vars.Find(gCurALUnSelectName);
+  m_vars.SlotOf(p)->m_set = 1;
   *p = m->Unselected();
   m_flags &= ~0x100;
   if (m->m_scripts) {
@@ -2597,11 +2552,11 @@ void Scene::BackKey(WidgetList *e) {
   if (m_depth >= 2) {
     PlaySound(3, m->m_sounds[3]);
   }
-  p = Find21(&m_vars, gCurALSelectName);
-  Use21(&m_vars, p);
+  p = m_vars.Find(gCurALSelectName);
+  m_vars.SlotOf(p)->m_set = 1;
   *p = m->Selected();
-  p = Find21(&m_vars, gCurALUnSelectName);
-  Use21(&m_vars, p);
+  p = m_vars.Find(gCurALUnSelectName);
+  m_vars.SlotOf(p)->m_set = 1;
   *p = m->Unselected();
   switch (m->m_action) {
   case -1:

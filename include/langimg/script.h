@@ -45,6 +45,11 @@ struct ScriptVars {
   int m_count;   // 0x14: how many variables
   int m_fnCount; // 0x18: how many functions
 
+  // The value of the variable named name, or 0
+  int *Find(const char *name);
+  // The function named so (the name starting with its), or 0 (scene_module.cpp)
+  ScriptFn *FindFn(const char *name);
+
   // The slot of the variable whose value is at p, or 0
   ScriptSlot *SlotOf(int *p) {
     ScriptSlot *r = 0;

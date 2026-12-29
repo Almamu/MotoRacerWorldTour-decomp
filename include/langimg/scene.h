@@ -355,6 +355,18 @@ struct Scene {
   void ResolveObjects();
   void BindScript();
   void PlaySound(int i, int j);
+
+  // The page shown: the one being left while the change runs (states 1 and 4)
+  ScenePage *View() {
+    ScenePage *v;
+
+    if (m_state == 1 || m_state == 4) {
+      v = m_prev;
+    } else {
+      v = m_page;
+    }
+    return v;
+  }
 };
 
 extern "C" {

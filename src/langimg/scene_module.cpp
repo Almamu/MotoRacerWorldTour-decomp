@@ -25,17 +25,17 @@ void Scene::ResolveObjects() {
 }
 
 // The handler named so, or 0
-static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
+inline ScriptFn *ScriptVars::FindFn(const char *name) {
   ScriptFn *r = 0;
 
-  if (t->m_fns) {
+  if (m_fns) {
     int i;
 
-    for (i = 0; i < t->m_fnCount; i++) {
-      int n = strlen(t->m_fns[i].m_name);
+    for (i = 0; i < m_fnCount; i++) {
+      int n = strlen(m_fns[i].m_name);
 
-      if (n && !strnicmp(name, t->m_fns[i].m_name, n)) {
-        r = &t->m_fns[i];
+      if (n && !strnicmp(name, m_fns[i].m_name, n)) {
+        r = &m_fns[i];
         break;
       }
     }
@@ -49,28 +49,28 @@ static inline ScriptFn *Find23(ScriptVars *t, const char *name) {
 void Scene::BindScript() {
   ScriptFn *h;
 
-  h = Find23(&m_vars, "PageDLInt");
+  h = m_vars.FindFn("PageDLInt");
   h->m_fn = ScriptPageDLInt;
   h->m_ctx = this;
-  h = Find23(&m_vars, "if");
+  h = m_vars.FindFn("if");
   h->m_fn = ScriptIf;
   h->m_ctx = this;
-  h = Find23(&m_vars, "ChangePage");
+  h = m_vars.FindFn("ChangePage");
   h->m_fn = ScriptChangePage;
   h->m_ctx = this;
-  h = Find23(&m_vars, "CondChangePage");
+  h = m_vars.FindFn("CondChangePage");
   h->m_fn = ScriptCondChangePage;
   h->m_ctx = this;
-  h = Find23(&m_vars, "GoBackPage");
+  h = m_vars.FindFn("GoBackPage");
   h->m_fn = ScriptGoBackPage;
   h->m_ctx = this;
-  h = Find23(&m_vars, gEndMenuName);
+  h = m_vars.FindFn(gEndMenuName);
   h->m_fn = ScriptEndMenu;
   h->m_ctx = this;
-  h = Find23(&m_vars, "PlaySnd");
+  h = m_vars.FindFn("PlaySnd");
   h->m_fn = ScriptPlaySnd;
   h->m_ctx = this;
-  h = Find23(&m_vars, "CondPlaySnd");
+  h = m_vars.FindFn("CondPlaySnd");
   h->m_fn = ScriptCondPlaySnd;
   h->m_ctx = this;
   ResolveObjects();
