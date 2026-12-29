@@ -69,8 +69,8 @@ int CModuleMr3::EndUpdate() {
       if ((u32)(st->m_kind - 2) < 3) {
         st->m_left = -1;
       } else if (st->m_kind == 10) {
-        HudListRemoveId(gHud, 3);
-        HudListRemoveId(gHud, 4);
+        gHud->RemoveId(3);
+        gHud->RemoveId(4);
       }
     }
     r = Mr3ScriptUpdate(m_script, this);

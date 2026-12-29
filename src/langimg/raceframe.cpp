@@ -142,7 +142,7 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     IntToStr(buf, l->m_pointsToAdd);
     FontDraw((Font *)gRaceFont1, buf, x, y, h);
   }
-  TrickMsgDraw((TrickMsg *)gTrickMsg, a, l);
+  ((TrickMsg *)gTrickMsg)->Draw(a, l);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC
@@ -515,7 +515,7 @@ char *RaceModeName(int i) {
 
 static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, char *a, int b, int img,
                                 int c, int d) {
-  return HudFeedAdd((HudFeed *)o->m_feeds[i], a, b, img, c, 0, 300, d);
+  return ((HudFeed *)o->m_feeds[i])->Add(a, b, img, c, 0, 300, d);
 }
 int CModuleMr3::Message(char *a, int b, u32 i, int k, int c, int d) {
   int r = -1;
@@ -633,11 +633,11 @@ int CModuleMr3::Frame() {
   if (!m_ended && !m_paused) {
     m_bikesStep = m_bikesState != 0;
     SPAD_STACK(0x1F800300);
-    HudListUpdate(gHud, 0);
+    gHud->Update(0);
     SPAD_STACK_END();
-    HudFeedUpdate((HudFeed *)m_feeds[0]);
+    ((HudFeed *)m_feeds[0])->Update();
     if (m_feeds[1]) {
-      HudFeedUpdate((HudFeed *)m_feeds[1]);
+      ((HudFeed *)m_feeds[1])->Update();
     }
     if (m_reset || (m_steps->m_clockOn)) {
       if (m_race->m_kind != 1) {
@@ -700,7 +700,7 @@ int CModuleMr3::Frame() {
 
           k = two;
           do {
-            RaceGapSlide((RaceGap *)gRaceGap, k);
+            ((RaceGap *)gRaceGap)->Slide(k);
           } while (--k >= 0);
         }
         if (gTrickMsg) {
@@ -708,8 +708,8 @@ int CModuleMr3::Frame() {
 
           k = two;
           do {
-            TrickMsgUpdate((TrickMsg *)gTrickMsg, k,
-                           RaceEntryAt33(m_race, m_playerEntry[k]));
+            ((TrickMsg *)gTrickMsg)
+                ->Update(k, RaceEntryAt33(m_race, m_playerEntry[k]));
           } while (--k >= 0);
         }
         if (two) {

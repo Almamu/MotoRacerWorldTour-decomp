@@ -262,7 +262,7 @@ two `$v1`. None of these change it (17 to 20 aligned):
 
 ## Group 3ai: Scene::DrawButtons matched (17 aligned to 0)
 
-Ported from chunk_44's matched `HudFeedDraw`, which ends with the same
+Ported from chunk_44's matched `HudFeed::Draw`, which ends with the same
 draw mode packet (`0xE1000240`) after a primitive: the pointer copied from
 the reloaded `gPacketNext`, the tag at `p[6]`, `p += 6`, the mode word, the
 global stored, the link made through the pointer itself

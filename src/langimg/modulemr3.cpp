@@ -31,6 +31,10 @@
 #include "langimg/vtable.h"
 #include "langimg/world.h"
 #include "match.h"
+
+// HudSprite's constructor by its symbol, for the module's signs (Mr3Part, a
+// sprite's layout) made in place
+HudSprite *HudSpriteCtor28(HudSprite *o) asm("__9HudSprite");
 #include "psyq.h"
 
 // A module's virtual calls (its vtable is m_vtable)
@@ -85,7 +89,7 @@ CModuleMr3::CModuleMr3() {
 
     i = 1;
     do {
-      HudSpriteInit((HudSprite *)e);
+      HudSpriteCtor28((HudSprite *)e);
       e++;
     } while (--i != -1);
   }
@@ -322,13 +326,13 @@ int CModuleMr3::Attach(int f) {
         bc[i] = i * h->m_rowLen + b;
       }
     }
-    m_feeds[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-    HudFeedAlloc(m_feeds[0], 0x20);
-    HudFeedSetScreen(m_feeds[0], m_feedScreen[0]);
+    m_feeds[0] = new HudFeed;
+    m_feeds[0]->Alloc(0x20);
+    m_feeds[0]->SetScreen(m_feedScreen[0]);
     if (m_race->m_mode & 0xA8) {
-      m_feeds[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
-      HudFeedAlloc(m_feeds[1], 0x20);
-      HudFeedSetScreen(m_feeds[1], m_feedScreen[1]);
+      m_feeds[1] = new HudFeed;
+      m_feeds[1]->Alloc(0x20);
+      m_feeds[1]->SetScreen(m_feedScreen[1]);
     }
     gWidescreen = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
@@ -423,7 +427,7 @@ void CModuleMr3::Detach() {
   VSync(0);
   for (i = 1; i >= 0; i--) {
     if (m_feeds[i]) {
-      HudFeedDelete(m_feeds[i], 3);
+      delete m_feeds[i];
       m_feeds[i] = 0;
     }
   }

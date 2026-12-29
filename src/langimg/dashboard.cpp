@@ -34,7 +34,7 @@ struct UInt57 {
 // The context as six words (declared with one, so reached through $gp)
 extern int gHudContext[1];
 extern u8 *gRaceFont1;
-// As an array element (TrickMsgPlace): its load then stays before the
+// As an array element (TrickMsg::Place): its load then stays before the
 // stores into the HUD, as the original's (a scalar's moves past them).
 extern u8 *gRaceFont1a[1] asm("gRaceFont1");
 extern int gRaceFont0; // the font
@@ -50,7 +50,7 @@ extern int gRaceFont0; // the font
         : "r"(ot), "r"(p));                                                    \
   } while (0)
 // The same as a statement expression: GCC allocates the asm's temporaries
-// differently (RaceGapDraw, HudContextClear)
+// differently (RaceGap::Draw, HudContextClear)
 #define ADD_PRIM57_E(ot, p)                                                    \
   ({                                                                           \
     u32 _l, _p;                                                                \
@@ -73,7 +73,7 @@ static inline void Put57(short *d, int v) { *d = v; }
 
 /* Text i placed in box w: after texture k (or none, -1), by the flags'
  * alignment. */
-void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
+void RaceGap::Place(int i, int k, Screen *w, int flags) {
   if (w->m_44 && w->m_used) {
     u8 *tex = 0;
     int width, tw, th, fh, a;
@@ -90,9 +90,9 @@ void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
     if (tex) {
       tw = tex[4] - tex[0] + 1;
       th = tex[5] - tex[1] + 1;
-      t->m_margin[i] = (tw - sw) >> 1;
+      m_margin[i] = (tw - sw) >> 1;
     } else {
-      t->m_margin[i] = 0;
+      m_margin[i] = 0;
     }
     m = w->m_align;
     width = sw;
@@ -100,36 +100,36 @@ void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags) {
       width = tw;
     }
     if ((m & 0x30) != 0x20) {
-      Put57((short *)((u8 *)t + (i << 1) + 0x04), w->x - width - 1);
-      Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_left);
+      Put57((short *)((u8 *)this + (i << 1) + 0x04), w->x - width - 1);
+      Put57((short *)((u8 *)this + (i << 1) + 0x08), w->m_left);
     } else {
-      Put57((short *)((u8 *)t + (i << 1) + 0x04), w->x + w->w + 1);
-      Put57((short *)((u8 *)t + (i << 1) + 0x08), w->m_right - width);
+      Put57((short *)((u8 *)this + (i << 1) + 0x04), w->x + w->w + 1);
+      Put57((short *)((u8 *)this + (i << 1) + 0x08), w->m_right - width);
     }
-    t->m_02[i] = 1;
+    m_02[i] = 1;
     a = flags & 0x300;
     if (!a) {
-      Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_top);
+      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_top);
     } else if (a == 0x200) {
-      Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_bottom - fh - th);
+      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_bottom - fh - th);
     } else if (a == 0x100) {
-      Put57((short *)((u8 *)t + (i << 1) + 0x0C), w->m_cy);
+      Put57((short *)((u8 *)this + (i << 1) + 0x0C), w->m_cy);
     }
-    t->m_image[i] = tex;
+    m_image[i] = tex;
   }
 }
 
 /* A time written into text i: a colour code, minutes, seconds and
  * hundredths (and a symbol when under a minute). */
-void RaceGapSetTime(RaceGap *t, int i, int v, int c) {
-  char *p = t->m_text[i];
+void RaceGap::SetTime(int i, int v, int c) {
+  char *p = m_text[i];
   int col;
   int m;
   int sec;
   int cs;
   int a;
 
-  t->m_font[i] = 0;
+  m_font[i] = 0;
   // A copy of the time: it takes $a0 (the call's argument) before the test.
   a = v;
   if (a < 0) {
@@ -171,14 +171,14 @@ void RaceGapSetTime(RaceGap *t, int i, int v, int c) {
     *p++ = ':';
     *p++ = ' ';
     p = IntToStrPad(p, cs, 2, '0');
-    t->m_timer[i] = 0xC1C;
+    m_timer[i] = 0xC1C;
   }
   *p = 0;
 }
 
 /* Value i slid back, then forward, as its countdown runs. */
-void RaceGapSlide(RaceGap *t, int i) {
-  int n = t->m_timer[i];
+void RaceGap::Slide(int i) {
+  int n = m_timer[i];
   int pad[4] UNUSED; /* the original's frame: 16 bytes it doesn't use */
 
   if (n < 0) {
@@ -188,17 +188,17 @@ void RaceGapSlide(RaceGap *t, int i) {
    * GCC narrows its load to an lhu */
   {
     int d = gTimerFrameMs;
-    t->m_timer[i] -= d;
+    m_timer[i] -= d;
   }
   if (n >= 2800) {
     n -= 2800;
     n = (n << 12) / 300;
-    t->m_x[i] = t->m_to[i] + ((t->m_from[i] - t->m_to[i]) * n >> 12);
-  } else if (t->m_timer[i] < 301) {
+    m_x[i] = m_to[i] + ((m_from[i] - m_to[i]) * n >> 12);
+  } else if (m_timer[i] < 301) {
     int q = (n << 12) / 300;
-    t->m_x[i] = t->m_from[i] + ((t->m_to[i] - t->m_from[i]) * q >> 12);
+    m_x[i] = m_from[i] + ((m_to[i] - m_from[i]) * q >> 12);
   } else {
-    t->m_x[i] = t->m_to[i];
+    m_x[i] = m_to[i];
   }
 }
 
@@ -208,22 +208,22 @@ void RaceGapSlide(RaceGap *t, int i) {
 // read and copied, sign-extended where it's packed; the font's slot taken by
 // address first (the text call's arguments in the original's order; a
 // permuter find, Group 5ad).
-void RaceGapDraw(RaceGap *l, int i) {
-  if (l->m_timer[i] >= 0) {
-    int x = l->m_x[i];
-    int y = l->m_y[i];
-    int m = l->m_margin[i];
+void RaceGap::Draw(int i) {
+  if (m_timer[i] >= 0) {
+    int x = m_x[i];
+    int y = m_y[i];
+    int m = m_margin[i];
     short r[4];
     int w;
     int left;
     int v;
     u32 *p;
 
-    if (l->m_image[i]) {
+    if (m_image[i]) {
       gSpriteMode = 4;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
-      SpriteDraw((VrmTexture *)l->m_image[i], 0x200, x, y);
+      SpriteDraw((VrmTexture *)m_image[i], 0x200, x, y);
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {
@@ -232,9 +232,9 @@ void RaceGapDraw(RaceGap *l, int i) {
       FontSetColour();
     }
     {
-      int *f = &(&gRaceFont0)[l->m_font[i]];
+      int *f = &(&gRaceFont0)[m_font[i]];
 
-      FontDraw((Font *)*f, l->m_text[i], x + m, y + 3, (short *)r);
+      FontDraw((Font *)*f, m_text[i], x + m, y + 3, (short *)r);
     }
     /* the width read, then copied (the original's lh $v0, addu $t1,
      * $v0); v kept to the end by its dead store below */
@@ -265,7 +265,7 @@ void RaceGapDraw(RaceGap *l, int i) {
     /* p not read again from gPacketNext: the asm doesn't change it */
     ADD_PRIM57_E(gOt + 1, gPacketNext);
     /* the mode packet through a pointer of its own, copied from the
-     * reloaded global (chunk_44's HudFeedDraw) */
+     * reloaded global (chunk_44's HudFeed::Draw) */
     {
       u32 *q = (u32 *)gPacketNext;
 
@@ -283,9 +283,9 @@ void RaceGapDraw(RaceGap *l, int i) {
   }
 }
 
-void RaceGapClear(RaceGap *t, int i) {
-  t->m_text[i][0] = 0;
-  t->m_timer[i] = -1;
+void RaceGap::Clear(int i) {
+  m_text[i][0] = 0;
+  m_timer[i] = -1;
 }
 
 /* Message i set to texture k and placed in box w by the flags' alignment,
@@ -293,8 +293,7 @@ void RaceGapClear(RaceGap *t, int i) {
  * pointer: its words then load with lw (a plain int read stored into a
  * short narrows to lhu), and the plain stores keep the original's copies of
  * the row (group D100). */
-void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags,
-                   int c) {
+void TrickMsg::Place(int i, int k, volatile Screen *w, int flags, int c) {
   u8 *f = (u8 *)gVrmTable[29];
   u8 *d = gRaceFont1a[0];
   u8 *t;
@@ -302,11 +301,11 @@ void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags,
 
   tw = 0;
   th = 0;
-  h->m_image[i] = (int)gVrmTable[k];
-  h->m_00[i] = 1;
-  h->m_below[i] = c;
+  m_image[i] = (int)gVrmTable[k];
+  m_00[i] = 1;
+  m_below[i] = c;
   fh = f[4] - f[0] + 2;
-  t = (u8 *)h->m_image[i];
+  t = (u8 *)m_image[i];
   if (t) {
     tw = t[4] - t[0] + 1;
     th = t[9] - t[1] + 1;
@@ -316,86 +315,86 @@ void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags,
     y = th + e;
   }
   if (c) {
-    h->m_to[i] = w->m_bottom - y - 10;
-    h->m_from[i] = w->h + 1;
-    h->m_x[i] = w->m_cx - (tw >> 1);
-    h->m_starX[i] = w->m_cx - (fh * 5 >> 1);
-    h->m_starY[i] = w->m_top + 32;
+    m_to[i] = w->m_bottom - y - 10;
+    m_from[i] = w->h + 1;
+    m_x[i] = w->m_cx - (tw >> 1);
+    m_starX[i] = w->m_cx - (fh * 5 >> 1);
+    m_starY[i] = w->m_top + 32;
   } else {
     int a = flags & 0x300;
 
     if (!a) {
-      h->m_y[i] = w->m_top;
+      m_y[i] = w->m_top;
     } else if (a == 0x200) {
-      h->m_y[i] = w->m_bottom - y;
+      m_y[i] = w->m_bottom - y;
     } else if (a == 0x100) {
-      h->m_y[i] = w->m_cy - (y >> 1);
+      m_y[i] = w->m_cy - (y >> 1);
     }
-    h->m_to[i] = w->m_left;
-    h->m_from[i] = w->x - tw;
-    h->m_starX[i] = w->m_right - fh * 5;
-    h->m_starY[i] = w->m_top;
+    m_to[i] = w->m_left;
+    m_from[i] = w->x - tw;
+    m_starX[i] = w->m_right - fh * 5;
+    m_starY[i] = w->m_top;
   }
 }
 
 /* Player i's HUD cleared. */
-void TrickMsgClear(TrickMsg *h, int i) {
-  h->m_00[i] = 0;
-  h->m_below[i] = 0;
-  h->m_from[i] = 0;
-  h->m_to[i] = 0;
-  h->m_y[i] = 0;
-  h->m_x[i] = 0;
-  h->m_starX[i] = 0;
-  h->m_starY[i] = 0;
-  h->m_value[i] = 0;
-  h->m_20[i] = 0;
-  h->m_start[i] = 0;
-  h->m_length[i] = 0;
-  h->m_text[i][0] = 0;
-  h->m_state[i] = 0;
-  h->m_image[i] = 0;
-  h->m_progress[i] = 0;
+void TrickMsg::Clear(int i) {
+  m_00[i] = 0;
+  m_below[i] = 0;
+  m_from[i] = 0;
+  m_to[i] = 0;
+  m_y[i] = 0;
+  m_x[i] = 0;
+  m_starX[i] = 0;
+  m_starY[i] = 0;
+  m_value[i] = 0;
+  m_20[i] = 0;
+  m_start[i] = 0;
+  m_length[i] = 0;
+  m_text[i][0] = 0;
+  m_state[i] = 0;
+  m_image[i] = 0;
+  m_progress[i] = 0;
 }
 
 /* How far through the trick's track, in 4096ths. */
-void TrickMsgTrickProgress(TrickMsg *h, int i, RaceEntry *b) {
+void TrickMsg::TrickProgress(int i, RaceEntry *b) {
   if (b->m_trickState) {
     AnimTrackPlayer *l = &b->m_player;
 
-    h->m_progress[i] =
+    m_progress[i] =
         ((gTimerGameTime - l->m_start) << 12) / l->m_track->m_length;
   }
 }
 
 /* Message i's slide stepped by its state at 0x7C: in from 0x04 to 0x08,
  * held, out again; its position written to 0x0C or 0x10. */
-void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
+void TrickMsg::Update(int i, RaceEntry *b) {
   int on = 1;
-  int to = h->m_to[i];
-  int from = h->m_from[i];
+  int to = m_to[i];
+  int from = m_from[i];
   int f = 0;
   int v;
 
-  if (h->m_length[i] > 0) {
-    f = ((gTimerNow.m_t - h->m_start[i]) << 12) / h->m_length[i];
+  if (m_length[i] > 0) {
+    f = ((gTimerNow.m_t - m_start[i]) << 12) / m_length[i];
   }
-  switch (h->m_state[i]) {
+  switch (m_state[i]) {
   case 1:
-    TrickMsgTrickProgress(h, i, b);
+    TrickProgress(i, b);
     if (f <= 0x1000) {
       v = from + ((to - from) * f >> 12);
     } else {
       v = to;
-      h->m_state[i] = 2;
+      m_state[i] = 2;
     }
     break;
   case 2:
     on = 0;
     if (!b->m_trickState) {
-      TrickMsgSetState(h, i, 5, 2000, 0);
+      SetState(i, 5, 2000, 0);
     } else {
-      TrickMsgTrickProgress(h, i, b);
+      TrickProgress(i, b);
     }
     break;
   case 3:
@@ -403,8 +402,8 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
   case 5:
     on = 0;
     if (f > 0x1000) {
-      TrickMsgSetTimer(h, i, 300);
-      h->m_state[i] = 6;
+      SetTimer(i, 300);
+      m_state[i] = 6;
     }
     break;
   case 6:
@@ -412,7 +411,7 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
       v = to + ((from - to) * f >> 12);
     } else {
       v = from;
-      h->m_state[i] = 0;
+      m_state[i] = 0;
     }
     break;
   case 0:
@@ -421,10 +420,10 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
     break;
   }
   if (on) {
-    if (h->m_below[i]) {
-      h->m_y[i] = v;
+    if (m_below[i]) {
+      m_y[i] = v;
     } else {
-      h->m_x[i] = v;
+      m_x[i] = v;
     }
   }
 }
@@ -432,42 +431,42 @@ void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b) {
 // The word after its jump table, the end of this file's .rodata
 extern "C" const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
 
-void TrickMsgSetTimer(TrickMsg *h, int i, int t) {
-  h->m_length[i] = t;
-  h->m_start[i] = gTimerNow.m_t;
+void TrickMsg::SetTimer(int i, int t) {
+  m_length[i] = t;
+  m_start[i] = gTimerNow.m_t;
 }
 
 /* Message k shown to player i for 300 frames. */
-void TrickMsgShow(TrickMsg *h, int i, int k) {
+void TrickMsg::Show(int i, int k) {
   TrickName *m;
 
-  TrickMsgSetTimer(h, i, 300);
-  h->m_state[i] = 1;
+  SetTimer(i, 300);
+  m_state[i] = 1;
   m = &gTrickMessages[k];
-  strncpy(h->m_text[i], m->m_name, 0x20);
-  h->m_text[i][0x1F] = 0;
-  h->m_value[i] = m->m_score;
-  if (h->m_below[i]) {
-    h->m_y[i] = h->m_from[i];
+  strncpy(m_text[i], m->m_name, 0x20);
+  m_text[i][0x1F] = 0;
+  m_value[i] = m->m_score;
+  if (m_below[i]) {
+    m_y[i] = m_from[i];
   } else {
-    h->m_x[i] = h->m_from[i];
+    m_x[i] = m_from[i];
   }
 }
 
-void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v) {
-  TrickMsgSetTimer(h, i, t);
-  h->m_value[i] = v;
-  h->m_state[i] = a;
+void TrickMsg::SetState(int i, int a, int t, int v) {
+  SetTimer(i, t);
+  m_value[i] = v;
+  m_state[i] = a;
 }
 
 /* Player i's message drawn: its text, its image with the value beside it,
  * and five stars, those past the score dimmed; whether there was one. */
-int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
+int TrickMsg::Draw(int i, RaceEntry *unused) {
   int r = 0;
 
-  if (h->m_state[i]) {
-    int x = h->m_x[i];
-    int y = h->m_y[i];
+  if (m_state[i]) {
+    int x = m_x[i];
+    int y = m_y[i];
     int k, n, step;
     u8 *img;
 
@@ -482,17 +481,17 @@ int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
       gFontColour = 0xFFFFFF;
       FontSetColour();
     }
-    FontDraw((Font *)gRaceFont1, h->m_text[i], x, y, 0);
-    if (h->m_image[i]) {
-      u8 *m = (u8 *)h->m_image[i];
+    FontDraw((Font *)gRaceFont1, m_text[i], x, y, 0);
+    if (m_image[i]) {
+      u8 *m = (u8 *)m_image[i];
       int w = (m[4] - m[0] + 1) >> 1;
       int hh = (m[9] - m[1] + 1) >> 1;
       int f;
       int v;
 
       y += 3 + *gRaceFont1;
-      v = h->m_value[i];
-      if ((u32)(h->m_state[i] - 3) >= 2 || (gRace->m_frames & 2)) {
+      v = m_value[i];
+      if ((u32)(m_state[i] - 3) >= 2 || (gRace->m_frames & 2)) {
         char buf[16];
         char *t;
 
@@ -526,12 +525,12 @@ int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused) {
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
-      SpriteDraw((VrmTexture *)h->m_image[i], 0, x, y);
+      SpriteDraw((VrmTexture *)m_image[i], 0, x, y);
     }
-    x = h->m_starX[i];
-    y = h->m_starY[i];
+    x = m_starX[i];
+    y = m_starY[i];
     img = (u8 *)gVrmTable[29];
-    n = h->m_progress[i] * 5 >> 12;
+    n = m_progress[i] * 5 >> 12;
     step = img[4] - img[0] + 3;
     for (k = 0; k < 5; k++) {
       if (n >= k) {
@@ -945,13 +944,13 @@ void DashboardShow(int x, int y) {
     int g;
 
     k = (gDisplay->m_width << 12) / 320;
-    DashboardSetScale((Dashboard *)&gDashboardSmall, k,
-                      k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
+    ((Dashboard *)&gDashboardSmall)
+        ->SetScale(k, k * ((Screen *)w[3])->m_lens.m_yScale >> 12);
     r = (RaceEntry *)w[1];
     a = (int)(r->m_flags << 26) >> 27 == 1;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
-    DashboardSetPosition((Dashboard *)&gDashboardSmall, x - 0x56, y - 0x2C);
-    DashboardSetRevs((Dashboard *)&gDashboardSmall, b->m_revsShown);
+    ((Dashboard *)&gDashboardSmall)->SetPosition(x - 0x56, y - 0x2C);
+    ((Dashboard *)&gDashboardSmall)->SetRevs(b->m_revsShown);
     if (a) {
       int t = w[5];
       int warn = 0;
@@ -993,7 +992,7 @@ void DashboardShow(int x, int y) {
           (!(gRace->m_race->m_mode & 0xA8) || gSettingsSplitMode == 1)) {
         on = 1;
       }
-      DashboardDraw((Dashboard *)&gDashboardSmall, on);
+      ((Dashboard *)&gDashboardSmall)->Draw(on);
     }
   }
 }
@@ -2043,8 +2042,7 @@ void DashboardStaticInit(void) {
   gHudContextScreen_58 = 0;
   w[4] = -1;
   gHudContextFrame = 0;
-  DashboardInit((Dashboard *)&gDashboardSmall,
-                (DashboardDef *)&gDashboardDefSmall);
+  ((Dashboard *)&gDashboardSmall)->Init((DashboardDef *)&gDashboardDefSmall);
 }
 
 /* The distances' shifts and the other tables, this file's .data (0x800C8B58),

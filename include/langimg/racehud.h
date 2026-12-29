@@ -5,7 +5,7 @@
 // racer ahead or behind (gRaceGap), the tricks' messages (gTrickMsg), both
 // objects of the level's SDF; the layouts of labels picked by the race's mode
 // and kind (gHudLayouts, chunk_56's HudLayoutFind) and what they're drawn for
-// (gHudContext). Plain names: no class is known.
+// (gHudContext). RaceGap and TrickMsg are placeholder names.
 
 #include "common.h"
 #include "langimg/race.h"
@@ -27,6 +27,12 @@ struct RaceGap {
   char m_text[2][0x20]; // 0x18
   short m_timer[2];     // 0x58: the slide's countdown (ms); < 0: hidden
   u8 *m_image[2];       // 0x5C: its texture (a VrmTexture), or 0
+
+  void Place(int i, int k, Screen *w, int flags);
+  void SetTime(int i, int v, int c);
+  void Slide(int i);
+  void Draw(int i);
+  void Clear(int i);
 };
 
 // The tricks' messages for each player (0x8C bytes): a message slid in, held
@@ -48,6 +54,16 @@ struct TrickMsg {
   char m_text[2][0x20]; // 0x3C
   int m_state[2];       // 0x7C: 0 none, 1 in, 2 held, 3-5 shown, 6 out
   int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
+
+  void Place(int i, int k, volatile Screen *w, int flags, int c);
+  void Clear(int i);
+  void TrickProgress(int i, RaceEntry *b);
+  void Update(int i, RaceEntry *b);
+  void SetTimer(int i, int t);
+  void Show(int i, int k);
+  void SetState(int i, int a, int t, int v);
+  // The third argument, which chunk_33 passes (its entry), isn't read
+  int Draw(int i, RaceEntry *unused);
 };
 
 // A trick's message (12 bytes, gTrickMessages's 24, chunk_38's data; chunk_57
@@ -154,21 +170,6 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 extern void *gRaceGap;             // a RaceGap (an SDF object)
 extern void *gTrickMsg;            // a TrickMsg (an SDF object)
 
-void RaceGapPlace(RaceGap *t, int i, int k, Screen *w, int flags);
-void RaceGapSetTime(RaceGap *t, int i, int v, int c);
-void RaceGapSlide(RaceGap *t, int i);
-void RaceGapDraw(RaceGap *l, int i);
-void RaceGapClear(RaceGap *t, int i);
-void TrickMsgPlace(TrickMsg *h, int i, int k, volatile Screen *w, int flags,
-                   int c);
-void TrickMsgClear(TrickMsg *h, int i);
-void TrickMsgTrickProgress(TrickMsg *h, int i, RaceEntry *b);
-void TrickMsgUpdate(TrickMsg *h, int i, RaceEntry *b);
-void TrickMsgSetTimer(TrickMsg *h, int i, int t);
-void TrickMsgShow(TrickMsg *h, int i, int k);
-void TrickMsgSetState(TrickMsg *h, int i, int a, int t, int v);
-// The third argument, which chunk_33 passes (its entry), isn't read
-int TrickMsgDraw(TrickMsg *h, int i, RaceEntry *unused);
 int HudLayoutIndex(void *o, int x, int b, int c);
 HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c);
 HudLabel *HudLayoutGet(HudLayout *n, int i, int force);

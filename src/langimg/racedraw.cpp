@@ -173,7 +173,7 @@ void RaceEntry::Penalty(int x) {
       if (m_index != -1) {
         HudLayout *p;
 
-        RacePanelSetLap(gRacePanel, m_index, m_penalties, 0);
+        gRacePanel->SetLap(m_index, m_penalties, 0);
         p = gRace->PlayerHudLayout(m_index);
         if (p) {
           HudLabel *q = HudLayoutGet(p, 2, 1);
@@ -361,7 +361,7 @@ int Mr3ScriptUpdate(Mr3Script *s, CModuleMr3 *o) {
       done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
       break;
     case 10:
-      done = !HudListHasId(gHud, 3) && !HudListHasId(gHud, 4);
+      done = !gHud->HasId(3) && !gHud->HasId(4);
       break;
     case 9: {
       Seq *n = o->m_seqs->m_first;
@@ -475,8 +475,8 @@ int CModuleMr3::Draw() {
     }
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
-      RaceGapPlace((RaceGap *)gRaceGap, i, f,
-                   gDisplay->m_screens.Get(m_hudScreen[i]), c);
+      ((RaceGap *)gRaceGap)
+          ->Place(i, f, gDisplay->m_screens.Get(m_hudScreen[i]), c);
     } while (--i >= 0);
   }
   if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
@@ -495,13 +495,13 @@ int CModuleMr3::Draw() {
       }
     }
     do {
-      TrickMsgPlace((TrickMsg *)gTrickMsg, i, 0x1E,
-                    gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
+      ((TrickMsg *)gTrickMsg)
+          ->Place(i, 0x1E, gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
     } while (--i >= 0);
   }
   DrawBikes(gDisplay);
   SpadStackCall((void *)Mr3DrawShadowsFn, this);
-  RacePanelUpdateRow(gRacePanel, -1, this);
+  gRacePanel->UpdateRow(-1, this);
   {
     int j;
     s8 *sel = m_playerEntry;
@@ -566,7 +566,7 @@ int CModuleMr3::Draw() {
             AnimListDraw((AnimList *)m_animList, (Camera *)s);
           }
           if (fl.b8) {
-            HudListDraw(gHud, m_viewScreen[j]);
+            gHud->Draw(m_viewScreen[j]);
           }
           if (!m_replaying && fl.b9) {
             DrawViewText(j);
@@ -575,9 +575,9 @@ int CModuleMr3::Draw() {
             }
           }
           if (fl.b8) {
-            HudListDraw(gHud, m_hudScreen[j]);
-            HudListDraw(gHud, *d4);
-            HudFeedDraw((HudFeed *)*grp);
+            gHud->Draw(m_hudScreen[j]);
+            gHud->Draw(*d4);
+            ((HudFeed *)*grp)->Draw();
           }
         }
       }
@@ -585,7 +585,7 @@ int CModuleMr3::Draw() {
   }
   i = *(int *)((char *)gDisplay + 0x34) - 1;
   do {
-    HudListDraw(gHud, i);
+    gHud->Draw(i);
   } while (--i >= 0);
   DrawText();
   if (m_paused) {
@@ -945,7 +945,7 @@ void CModuleMr3::DrawViewText(int i) {
     t0 = m_race->m_topSpeedTime[i];
     t1 = m_race->m_topSpeedShown[i];
     if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
-        RacePanelSetTopSpeed(gRacePanel, (RaceEntry *)(void *)b)) {
+        gRacePanel->SetTopSpeed((RaceEntry *)(void *)b)) {
       HudLabel *q = HudLayoutGet(sp, 11, 1);
 
       if (q) {
@@ -956,7 +956,7 @@ void CModuleMr3::DrawViewText(int i) {
       m_race->m_topSpeedShown[i] = t;
       m_hudRedraw = 1;
     }
-    RacePanelUpdateRow(gRacePanel, i, this);
+    gRacePanel->UpdateRow(i, this);
     f = sp->m_shown;
     if (!*(s8 *)gRacePanel->m_best) {
       f &= ~1;
@@ -981,10 +981,10 @@ void CModuleMr3::DrawViewText(int i) {
     ShowDashboard(i, sp);
   }
   if (gRaceGap) {
-    RaceGapDraw((RaceGap *)gRaceGap, i);
+    ((RaceGap *)gRaceGap)->Draw(i);
   }
   if (gGameMode == 0 && (m_race->m_kind == 3 || m_race->m_kind == 4)) {
-    RacePanelSetLapTime(gRacePanel, m_race);
+    gRacePanel->SetLapTime(m_race);
     DrawPoints(i, b);
   } else if (gGameMode == 2 && m_race->m_kind == 3) {
     MarkNextPoint(i);

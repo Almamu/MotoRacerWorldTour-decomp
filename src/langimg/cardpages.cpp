@@ -1333,9 +1333,9 @@ int GameSetup(void) {
   SfxInit();
   CobjetAnglesClear();
   D_800C8DC0 = 0;
-  gHud = HudListInit((HudList *)__builtin_new(0xC));
-  HudListAlloc(gHud, 0x40);
-  HudTextPoolAlloc(&gHudTexts, 0x10, 0x400);
+  gHud = new HudList;
+  gHud->Alloc(0x40);
+  gHudTexts.Alloc(0x10, 0x400);
   r = DbLoad();
   ((GameState *)&gGameStateSmall)->SetFlagPtrs();
   if (r) {

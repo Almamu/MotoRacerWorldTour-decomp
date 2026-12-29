@@ -22,7 +22,7 @@ small globals.
   the top: `while (r == -1) { if (i >= l->m_08) break; ... i++; }`, the
   array indexed (`l->m_00[i]`) so that strength reduction makes the
   pointer.
-- **A table as a scalar.** `RacePanelSetTopSpeed` reads `D_800C8AC4` with the
+- **A table as a scalar.** `RacePanel::SetTopSpeed` reads `D_800C8AC4` with the
   index's shift before the address; it's declared `extern int` and read
   through `&D_800C8AC4` and a byte offset, as in chunk_47.
 - **A binary search with two returns.** `KernTableGet` returns 3 from
@@ -37,13 +37,13 @@ small globals.
   shifted right by 4; both are `asm` macros (`GTE_SET_ROT_V`,
   `GTE_SET_TRANS_V`). The translation's is an assumption: its registers
   alternate in a way GCC's don't.
-- **Tests apart.** `RacePanelSetLapTimes` tests a time against -1 and 0 in
+- **Tests apart.** `RacePanel::SetLapTimes` tests a time against -1 and 0 in
   nested `if`s, where `&&` became one unsigned test. It stays parked on
   its registers.
-- **`count - 1` once.** `RacePanelUpdateRow` computes the riders' count less
+- **`count - 1` once.** `RacePanel::UpdateRow` computes the riders' count less
   one into a local and uses it for the clamp and the call.
-- **Strings copied from the data.** `RacePanelSetup` copies `" Laps"` or
-  `" Lap"`, `RacePanelSetRacers` a two-character string: probably `strcpy`s of
+- **Strings copied from the data.** `RacePanel::Setup` copies `" Laps"` or
+  `" Lap"`, `RacePanel::SetRacers` a two-character string: probably `strcpy`s of
   literals, turned into block moves. A `memcpy` from the data's symbols
   gets the loads and stores but not the address's registers; both stay
   parked.
@@ -70,22 +70,22 @@ small globals.
 | `RacePanelSetUnits` | matches | an index kept and two fields set from a table |
 | `ProgressGaugePlace` | matched | the race's viewport rectangle from the screens' layout (group D24: three pins and a barrier) |
 | `HudLayoutIndex`, `HudLayoutFind` | match | a table's index from a value's size in bits (the GTE's leading zeros) |
-| `RacePanelClear` | matches | the panel's strings emptied |
-| `RacePanelSetup` | matches | the panel set up |
-| `RacePanelSetRacers` | matches | how many riders are in, and a marker |
-| `RacePanelSetBest`, `RacePanelSetTopSpeed` | match | a time as text, a rider's value tested against a table by mode |
-| `RacePanelSetLapTimes` | matches | a row's three times around the rider's (the colour word pinned to `$t1`) |
-| `RacePanelSetPlace` | matches | a cell's digit, or `-` |
-| `RacePanelSetSpeed` | matches | a 4-byte string |
-| `RacePanelSetIcon` | matches | a pointer chosen by an item's kind |
-| `RacePanelSetLap` | matches | a row's number as text |
-| `RacePanelSetLapTime` | matches | the lap's time, coloured by how fast (the dashes' colour pinned to `$a3`, `OPAQUE` on the pointer) |
-| `RacePanelUpdateRow` | matches | a row of the panel, for the rider shown |
+| `RacePanel::Clear` | matches | the panel's strings emptied |
+| `RacePanel::Setup` | matches | the panel set up |
+| `RacePanel::SetRacers` | matches | how many riders are in, and a marker |
+| `RacePanel::SetBest`, `RacePanel::SetTopSpeed` | match | a time as text, a rider's value tested against a table by mode |
+| `RacePanel::SetLapTimes` | matches | a row's three times around the rider's (the colour word pinned to `$t1`) |
+| `RacePanel::SetPlace` | matches | a cell's digit, or `-` |
+| `RacePanel::SetSpeed` | matches | a 4-byte string |
+| `RacePanel::SetIcon` | matches | a pointer chosen by an item's kind |
+| `RacePanel::SetLap` | matches | a row's number as text |
+| `RacePanel::SetLapTime` | matches | the lap's time, coloured by how fast (the dashes' colour pinned to `$a3`, `OPAQUE` on the pointer) |
+| `RacePanel::UpdateRow` | matches | a row of the panel, for the rider shown |
 
 ## Second pass
 
-- **Unsized string symbols.** `RacePanelSetup`, `RacePanelSetRacers` and
-  `RacePanelSetSpeed` copy short strings from the data with `memcpy` or a
+- **Unsized string symbols.** `RacePanel::Setup`, `RacePanel::SetRacers` and
+  `RacePanel::SetSpeed` copy short strings from the data with `memcpy` or a
   struct copy. Declared with a size (`extern short D_800C8AC0[2];`), GCC
   takes the symbol for small data and loads from it directly; declared
   unsized (`extern short D_800C8AC0[];`), it builds the address in a
@@ -115,7 +115,7 @@ small globals.
   loads' order. Left: the first rectangle's width minus one reuses the
   width's `$v0` where the original takes `$a0` (and `$a1` for its y);
   locals, `short`s and chained stores make it worse.
-- `RacePanelSetLapTime` from 21 off to 5: a `do { } while (0)` around the first
+- `RacePanel::SetLapTime` from 21 off to 5: a `do { } while (0)` around the first
   dash's store gives the time and the pointer the original's registers.
   Left: the dashes' colour word is stored through `b + 0xBB` where the
   original stores through `q`'s register before moving it, with the constant
@@ -123,7 +123,7 @@ small globals.
 
 ## Fifth wave, group 4
 
-- `RacePanelSetLapTime` at 4 off: the dashes' word put in `c` and stored in a
+- `RacePanel::SetLapTime` at 4 off: the dashes' word put in `c` and stored in a
   `do { } while (0)` (`c = 0xC0C0C001; do { q->v = c; } while (0);`) puts the
   store before `q` moves on, as in the original; it's still through `b + 0xBB`
   and from `$v1` (the original `q`'s `$s0`, and `$a3`). A sweep of the `-O2`
@@ -153,13 +153,13 @@ small globals.
 
 ## Seventh wave, group 4
 
-- `RacePanelSetLapTime` (4 off): the dashes' pointer as its own variable, the
+- `RacePanel::SetLapTime` (4 off): the dashes' pointer as its own variable, the
   word stored without the `do { } while (0)`, the constant written in the
   store, `q += 4`: none better (`q += 4` the same, the rest worse).
 
 ## Wave 4, group 4 (tries, nothing kept)
 
-- `RacePanelSetLapTime` (4 off): the dashes' word stays stored through `b +
+- `RacePanel::SetLapTime` (4 off): the dashes' word stays stored through `b +
   0xBB` with the value in `$v1` whatever the form: its own variable, the
   `q` reset inside the `do`, `q += 4`, a `Packed56 *` local (in the block or
   at the top, set in both branches), a dead `b = 0;` before the store. The
@@ -171,7 +171,7 @@ small globals.
   an array (`[0]`): the original loads it with its high half in `$v0`
   and the word into `$t1`. The rest is the frame's order (the quad's
   temporary at 0x20, the colour at 0x40).
-- `RacePanelSetLapTime` (4 off): the dash case's colour word stored straight,
+- `RacePanel::SetLapTime` (4 off): the dash case's colour word stored straight,
   through a block-local, or the pointer moved on by `q += 4` all fold
   `q` into `b + 0xBB` (the original stores through `$s0`, the word in
   `$a3`). The permuter's only gain (score 45 to 35) was a pointer left
@@ -188,7 +188,7 @@ small globals.
 
 - The chunk takes `-fmove-all-movables` (the Makefile): every function
   already matched still matches, and the other parked ones are unchanged.
-- `RacePanelSetLapTimes` from 68 off (51 aligned) to 7. The original hoists the
+- `RacePanel::SetLapTimes` from 68 off (51 aligned) to 7. The original hoists the
   times' base (`run + 0x54`), `f * 32` and the -1 it compares with into
   `$s5`-`$s7`: with the flag, `run->m_54[f][t[i]]` gives the first two
   and the compare's -1 the third. Then: the row's address in a local
@@ -219,7 +219,7 @@ small globals.
 
 ## Group 4, wave 4p (tries, nothing kept)
 
-- `RacePanelSetLapTimes` (7 off): the dumps (`-da`) say why the literal form
+- `RacePanel::SetLapTimes` (7 off): the dumps (`-da`) say why the literal form
   can't give the original's `$t1`. Stored as literals, both colours are
   hoisted, but 0xFFFF01 is split into `lui`/`ori` (two sets of one
   pseudo) before local alloc, so it gets no `REG_EQUIV` and can't be
@@ -240,7 +240,7 @@ small globals.
 
 ## Group 4u (tries, nothing kept)
 
-- `RacePanelSetLapTime` (4 aligned): the dash word as a variable set at the top
+- `RacePanel::SetLapTime` (4 aligned): the dash word as a variable set at the top
   (its `lui`/`ori` then go there: 20 aligned), and `-fno-cse-follow-jumps`,
   `-fno-cse-skip-blocks`, `-fno-thread-jumps`,
   `-fno-expensive-optimizations` (no change). The original's `$a3` for
@@ -254,7 +254,7 @@ small globals.
 
 ## Group 4v (tries, nothing kept)
 
-- `RacePanelSetLapTimes` (7 off): the original saves `$s0`-`$s7` but not `$fp`,
+- `RacePanel::SetLapTimes` (7 off): the original saves `$s0`-`$s7` but not `$fp`,
   which ours gives the hoisted 0xFFFF01 when the colours are literals, so
   in the original both colours lost their registers to reload (`$t1`).
   No change: `w` as `u32`, `-fno-rerun-loop-opt`, `-fcaller-saves`,
@@ -273,10 +273,10 @@ small globals.
   load dies where `w` is born. The original's `w` in `$a0` needs `$v0`
   held across `w`'s birth. The size, the width, `x` or `y` in locals
   (any of them, or all three): no change.
-- `RacePanelSetLapTime` (4 aligned): the dash word written in the store, in a
+- `RacePanel::SetLapTime` (4 aligned): the dash word written in the store, in a
   block-local `w` (with or without the `do { } while (0)`), or in `c`
   without it: 4-8 aligned, none better.
-- `RacePanelSetLapTimes` (7 aligned): both colours as literals, or one: 18
+- `RacePanel::SetLapTimes` (7 aligned): both colours as literals, or one: 18
   aligned (they're hoisted, one into `$fp`).
 
 ## Group 4z (greedy sweeps, aligned ranking)
@@ -286,7 +286,7 @@ small globals.
   `sz` sum).
 - `ShadowInit` from 74 to 53 aligned (112 off): `wp` after `h`, the
   `m_12` store after `x` and `y`, two `do`s.
-- `ProgressGaugePlace` (5), `RacePanelSetLapTimes` (7), `RacePanelSetLapTime` (4): nothing.
+- `ProgressGaugePlace` (5), `RacePanel::SetLapTimes` (7), `RacePanel::SetLapTime` (4): nothing.
 
 ## Group 4aa (hand edits on the swept source)
 
@@ -325,15 +325,15 @@ small globals.
 
 - `ProgressGaugePlace` (5 aligned): 30 min (`-j1`), 19.3k iterations,
   nothing beat the base (score 25).
-- `RacePanelSetLapTime` (4 aligned): 30 min, 11.9k iterations, base score 45.
+- `RacePanel::SetLapTime` (4 aligned): 30 min, 11.9k iterations, base score 45.
   The 35 is the colour word stored through a `Packed56 *` local (set in
   the timed branch only, so the dashes' branch would store through an
   uninitialized pointer). Set at the top instead, it is still 4 aligned.
   The 25 adds a dead `if (b || q)` around `c = 0xC0C0C001`, also 4 by
   our count: the word stays in `$v1` (the original's `$a3`).
-- `RacePanelSetLapTimes` (7 aligned): 30 min, 16k iterations, nothing beat the
+- `RacePanel::SetLapTimes` (7 aligned): 30 min, 16k iterations, nothing beat the
   base (score 40).
-- `RacePanelSetLapTime`, a sweep of which variable holds each value (the
+- `RacePanel::SetLapTime`, a sweep of which variable holds each value (the
   combined colour word direct or in `c`, `t` or a new `w`; the dashes'
   word in `c`, `t` or `w`; the dashes' pointer `q` or a new `s`; 24
   variants): none better than 4. With a new pointer for the dashes,
@@ -351,7 +351,7 @@ to 0x20 and the calls change (138 aligned).
 
 ## Group D2 (tries, nothing kept)
 
-- `RacePanelSetLapTime` (4 off). The dashes' word is stored through `b +
+- `RacePanel::SetLapTime` (4 off). The dashes' word is stored through `b +
   0xBB` because the first CSE pass follows the jump into the dash branch
   (`-fcse-follow-jumps` and `-fcse-skip-blocks` both off store through
   `q`'s `$s0`, as the original). A second jump to the dash label (a
@@ -361,7 +361,7 @@ to 0x20 and the calls change (138 aligned).
   (rematerialised) rather than allocated. A separate variable for it, set
   at the top, before the `if` or in the branch, with or without the `do`s
   (24 variants): 4 at best.
-- `RacePanelSetLapTimes` (7 off). The colours as literals in each arm are
+- `RacePanel::SetLapTimes` (7 off). The colours as literals in each arm are
   hoisted by `-fmove-all-movables` and get `$s5` and `$fp`, the -1 losing
   its register (106 off). The original spills both colours (reloaded into
   `$t1`, the first unused register) while `$fp` stays unused, so no plain
@@ -383,13 +383,13 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
 ## Group D2b (tries, nothing kept)
 
 - The flags: `-fno-cse-follow-jumps` (with or without `-fno-cse-skip-blocks`)
-  stores `RacePanelSetLapTime`'s dashes through `$s0` as the original, but
+  stores `RacePanel::SetLapTime`'s dashes through `$s0` as the original, but
   changes three matched functions of the chunk, two of them its neighbours
-  (`KernTableGet`, `RacePanelSetIcon`, `RacePanelUpdateRow`), so the file
+  (`KernTableGet`, `RacePanel::SetIcon`, `RacePanel::UpdateRow`), so the file
   can't be cut there for it. No other flag (`-fno-caller-saves`,
   `-fno-gcse`, `-fno-rerun-cse-after-loop`, ...) changes either function's
   colour register.
-- `RacePanelSetLapTime` (4 aligned): the dashes' word in `$a3` is a pseudo
+- `RacePanel::SetLapTime` (4 aligned): the dashes' word in `$a3` is a pseudo
   live from the function's entry (it then conflicts with `$a0`-`$a2`,
   `$v0` and `$v1` of the first block, and `$a3` is the first register
   left). Two ways give it: the word as a local set at the top (`int dash =
@@ -401,7 +401,7 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
   (`b + 0xBB`, the jump-following above), but it costs an 8-byte stack
   slot the original's frame doesn't have (unions are BLKmode or
   addressable here; a bitfield struct read through `*(int *)&w` the same).
-- `RacePanelSetLapTimes` (7 aligned) is likely the same: its colours in
+- `RacePanel::SetLapTimes` (7 aligned) is likely the same: its colours in
   `$t1` are what a pseudo live from the entry would get. Not tried further.
 
 ## Group 5ag (long permuter runs)
@@ -409,7 +409,7 @@ return temporary is at 0x20 and the colour at 0x40. Variants tried:
 90 minutes each at `-j4`: 45 with the default weights, 45 with the junk
 passes off and reordering raised (`--keep-prob 0.4`).
 
-- `RacePanelSetLapTime` (4 aligned): 47.3k + 72.7k iterations. The better
+- `RacePanel::SetLapTime` (4 aligned): 47.3k + 72.7k iterations. The better
   scores (25 to 40, base 45) are all invalid: a dead `if (t || q)`
   around the colour, a `Packed56 *` set in one branch and read
   uninitialised in the other, or the store sent to `b` instead of `q`.
@@ -417,7 +417,7 @@ passes off and reordering raised (`--keep-prob 0.4`).
   top, in the branch, or in its own block) are 4 or 28.
 - `ProgressGaugePlace` (5 aligned): 70.3k + 123.5k iterations, nothing tied or
   better.
-- `RacePanelSetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
+- `RacePanel::SetLapTimes` (7 aligned): 64.7k + 84.6k iterations, ties only
   (`run = run;`, `if (1) { }`, the cell's address written out each time).
 
 ## Group D3c
@@ -448,7 +448,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
 
 ## Group D7b (tries, nothing kept)
 
-- `RacePanelSetLapTime` (4 aligned). The dashes' word declared at the
+- `RacePanel::SetLapTime` (4 aligned). The dashes' word declared at the
   top (`int w = 0xC0C0C001;`, stored in the `else`) gets the original's
   `$a3`: a two-insn constant is set twice (`lui`, `ori`), so it has no
   REG_EQUIV and `update_equiv_regs` doesn't move it into the branch; it
@@ -456,7 +456,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   `$v0`-`$a2`. But its `lui`/`ori` then stay at the top as well, and the
   saved registers swap (20 aligned). The original builds it in the
   branch, so the pseudo has to be live from the entry without being set
-  there: chunk_57's `RaceGapSetTime` has the same `$t0` puzzle.
+  there: chunk_57's `RaceGap::SetTime` has the same `$t0` puzzle.
 - `ProgressGaugePlace` (5 aligned). In the original the `m_bottom` load
   (`$v0`) and `m_bottom - 1` (`$a0`) are two quantities: local alloc
   ties a sum to its first input when that input dies there and is local
@@ -466,7 +466,7 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   registers move (16 aligned). Also tried: `h = e->m_bottom - 1;` (`int`
   or `short`), `-1 + e->m_bottom`, casts, the four stores written out,
   `v` reused for the bottom (5 to 14).
-- `RacePanelSetLapTimes` (7 aligned): `$t1` is this function's reload
+- `RacePanel::SetLapTimes` (7 aligned): `$t1` is this function's reload
   register. With the colour words written as literals, the flag hoists
   them into `$s5` and `$fp`, and the loop's -1 is then left without a
   register and reloaded through `addiu $t1, $zero, -0x1` (18 aligned).
@@ -481,17 +481,17 @@ where the original has `$s0`/`$s2`/`$s1`, and the mask's `lui`.
   e->m_bottom;`, read first or last, or through a volatile cast): 5; the
   load or the sum in `do { } while (0)`s (to make it global): 9, the
   `do`'s block boundary moves the stores.
-- `RacePanelSetLapTime` (4), `RacePanelSetLapTimes` (7): `*const` on
+- `RacePanel::SetLapTime` (4), `RacePanel::SetLapTimes` (7): `*const` on
   every subset of the pointer parameters, nested `do`s (2 and 3 deep)
   around each statement: none better.
 
 ## Group D18
 
-- `RacePanelSetLapTimes` matches, from 7 aligned, with a workaround: the
+- `RacePanel::SetLapTimes` matches, from 7 aligned, with a workaround: the
   colour word `w` (stored in each arm) as `register int w asm("$9")`.
   The original's `$t1` reads as a reload register for a constant whose
   pseudo got none; as a pseudo the word takes `$v0`.
-- `RacePanelSetLapTime` matches, from 4 aligned, with two workarounds in
+- `RacePanel::SetLapTime` matches, from 4 aligned, with two workarounds in
   the dashes' arm: the colour word `register int w asm("$7") =
   0xC0C0C001;` (a pseudo takes `$v1`), and `OPAQUE(q)` before its store
   so the store goes through `q`'s `$s0` (otherwise folded into `b +

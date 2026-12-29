@@ -127,7 +127,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
 
 /* A gate passed: its time and lap stored, then, with f, the gap to the racer
  * one place ahead kept in the hooked racer's pair and shown. other, the racer
- * at the other end of the gap, is also the place passed to RaceGapSetTime
+ * at the other end of the gap, is also the place passed to RaceGap::SetTime
  * (group D29): it then prefers the argument's $a3, which it holds from its -1
  * on, as the original's (where the -1 tests compare with it), and the lap and j
  * take $t2 and $t1. */
@@ -214,7 +214,7 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
         other = m_race->m_placeOf[other] +
                 '1'; // the place, as the call's character
         if (gRaceGap) {
-          RaceGapSetTime((RaceGap *)gRaceGap, who, dt, other);
+          ((RaceGap *)gRaceGap)->SetTime(who, dt, other);
         }
       } else {
         int x = 0;

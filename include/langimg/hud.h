@@ -6,17 +6,16 @@
 // over a number of frames; texts (their strings kept in a shared buffer,
 // gHudTexts) and sprites on it. The list of the items shown (gHud, made by
 // chunk_71), and the feeds: a row of texts per player that slide in, stay a
-// while and slide out, the ones behind moving up, over a dark box. Plain
-// names: no class is known (the items have vtables, gHudItemVtable,
-// gHudTextVtable and gHudSpriteVtable).
+// while and slide out, the ones behind moving up, over a dark box. The class
+// names are placeholders. The items have vtables (gHudItemVtable,
+// gHudTextVtable, gHudSpriteVtable) but no C++ virtual functions: the vtable
+// pointer is at 0x0C, among the fields, where GCC can't put it (after a
+// class's fields), so it's a field the constructors set and the HUD_VCALL
+// calls read.
 
 #include "common.h"
 #include "langimg/screen.h"
 #include "langimg/vtable.h"
-
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 // Calls through an item's vtable: entry 1 resets it, 2 updates it (the time),
 // 3 draws it (the screen), 4 is called when it's added, 5 releases it, 6 says
@@ -63,6 +62,18 @@ struct HudItem {
   short m_drawLevel; // and its level (gFontGrey, gSpriteLevel)
   int m_mask; // 0x44: shown while the module running has one of these bits (its
               // m_04)
+
+  // Its methods, by vtable entry where they're one (no virtuals: see above)
+  HudItem();             // the vtable, Reset
+  void Reset();          // 1
+  void Place(Screen *s); // 7: its place on the screen
+  void MoveTo(int x, int y, int t,
+              short d); // to (x, y) from t frames on, over d
+  void Added();         // 4
+  void Update(int now); // 2: the move
+  int Draw(int a);      // 3: placed, if shown
+  void Release();       // 5
+  int IsUsed();         // 6
 };
 
 // A text (0x50 bytes, gHudTextVtable)
@@ -70,11 +81,23 @@ struct HudText : HudItem {
   short m_slot; // 0x48: its string's index in gHudTexts, or -1
   short m_font; // 0x4A: its font (gVrmTable's index)
   int m_text;   // 0x4C: its string, in gHudTexts' buffer
+
+  HudText(); // HudItem's, the vtable, Reset
+  void Reset();
+  int DrawAt(int a, short *h); // 8
+  void Draw(int a);
+  void Release();
+  int IsUsed();
 };
 
 // A sprite (0x4C bytes, gHudSpriteVtable)
 struct HudSprite : HudItem {
   int m_image; // 0x48: gVrmTable's index, or -1
+
+  HudSprite(); // HudItem's, the vtable, Reset
+  void Reset();
+  int Draw(int a);
+  int IsUsed();
 };
 
 // The texts' strings (gHudTexts): its texts, and a buffer the strings are
@@ -85,6 +108,13 @@ struct HudTextPool {
   HudText *m_items;
   char *m_buf;
   char *m_end; // the buffer's free space
+
+  HudTextPool();
+  ~HudTextPool(); // Free
+  void Free();
+  void Alloc(int n, short size);
+  int Add(char *t, int len); // a text's index, or -1
+  void Remove(int k);
 };
 
 // The list of the items shown (gHud, up to 16)
@@ -92,6 +122,18 @@ struct HudList {
   HudItem **m_items;
   int m_count;
   int m_free; // the first free place, or -1
+
+  HudList();
+  void Alloc(int n);
+  int Add(int screen, HudItem *s, short id);
+  HudText *AddText(int screen, char *t, int x, int y, int col, short id);
+  void Remove(int i);
+  void RemoveId(int id);
+  int HasId(int id);
+  void Clear();
+  int FirstFree();
+  void Update(int force);
+  void Draw(int screen);
 };
 
 // A feed's place (0x24 bytes)
@@ -105,6 +147,9 @@ struct HudFeedSlot {
   int m_life; // how long it's shown
   HudFeedSlot *m_prev;
   HudFeedSlot *m_next;
+
+  HudFeedSlot();
+  void Draw(int a);
 };
 
 // A feed: a player's row of texts (0x20 bytes)
@@ -117,8 +162,26 @@ struct HudFeed {
   HudFeedSlot *m_slots; // 0x14
   HudFeedSlot *m_first; // 0x18: in their order
   HudFeedSlot *m_last;  // 0x1C
+
+  HudFeed();
+  ~HudFeed(); // Free
+  void Free();
+  void Alloc(int n);
+  void SetScreen(int screen);
+  void Draw();
+  void SlotIn(HudFeedSlot *s, int now);
+  void SlotShown(HudFeedSlot *s, int now);
+  void SlotOut(HudFeedSlot *s, int now);
+  void Update();
+  int Add(char *text, int life, int font, int col, int align, int d, int mask);
+  void Remove(HudFeedSlot *s);
+  void Clear();
+  int FirstFree();
 };
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 extern VtEntry gHudItemVtable[], gHudTextVtable[], gHudSpriteVtable[];
 extern HudList *gHud;
 extern HudTextPool gHudTexts;
@@ -131,65 +194,8 @@ extern HudSprite gHudSprites[4];
 // gHudSprites declared small (an int), so its address is one la (chunk_45)
 extern int gHudSpritesSmall asm("gHudSprites");
 
-HudItem *HudItemInit(HudItem *o);
-void HudItemReset(HudItem *o);            // 1
-void HudItemPlace(HudItem *o, Screen *s); // 7: its place on the screen
-void HudItemMoveTo(HudItem *o, int x, int y, int t,
-                   short d);             // to (x, y) from t frames on, over d
-void HudItemAdded(void);                 // 4
-void HudItemUpdate(HudItem *o, int now); // 2: the move
-int HudItemDraw(HudItem *o, int a);      // 3: placed, if shown
-void HudItemRelease(HudItem *o);         // 5
-int HudItemIsUsed(void);                 // 6
-HudText *HudTextInit(HudText *o);
-void HudTextReset(HudText *o);
-int HudTextDrawAt(HudText *o, int a, short *h); // 8
-void HudTextDraw(HudItem *o, int a);
-void HudTextRelease(HudText *o);
-int HudTextIsUsed(HudText *o);
-HudSprite *HudSpriteInit(HudSprite *o);
-void HudSpriteReset(HudSprite *o);
-int HudSpriteDraw(HudSprite *o, int a);
-int HudSpriteIsUsed(HudSprite *o);
-
-HudTextPool *HudTextPoolInit(HudTextPool *t);
-void HudTextPoolDelete(HudTextPool *t, int flags);
-void HudTextPoolFree(HudTextPool *t);
-void HudTextPoolAlloc(HudTextPool *t, int n, short size);
-int HudTextPoolAdd(HudTextPool *o, char *t, int len); // a text's index, or -1
-void HudTextPoolRemove(HudTextPool *o, int k);
+// The first of n texts not in use (their vtable entry 6), or -1
 int HudTextFirstUnused(HudText *o, int n);
-
-HudList *HudListInit(HudList *c);
-void HudListAlloc(HudList *c, int n);
-int HudListAdd(HudList *c, int screen, HudItem *s, short id);
-HudText *HudListAddText(HudList *c, int screen, char *t, int x, int y, int col,
-                        short id);
-void HudListRemove(HudList *c, int i);
-void HudListRemoveId(HudList *c, int id);
-int HudListHasId(HudList *c, int id);
-void HudListClear(HudList *c);
-int HudListFirstFree(HudList *c);
-void HudListUpdate(HudList *c, int force);
-void HudListDraw(HudList *c, int screen);
-
-HudFeedSlot *HudFeedSlotInit(HudFeedSlot *p);
-void HudFeedSlotDraw(HudFeedSlot *r, int a);
-HudFeed *HudFeedInit(HudFeed *p);
-void HudFeedDelete(HudFeed *p, int flags);
-void HudFeedFree(HudFeed *p);
-void HudFeedAlloc(HudFeed *p, int n);
-void HudFeedSetScreen(HudFeed *p, int screen);
-void HudFeedDraw(HudFeed *g);
-void HudFeedSlotIn(HudFeed *o, HudFeedSlot *s, int now);
-void HudFeedSlotShown(HudFeed *o, HudFeedSlot *s, int now);
-void HudFeedSlotOut(HudFeed *o, HudFeedSlot *s, int now);
-void HudFeedUpdate(HudFeed *o);
-int HudFeedAdd(HudFeed *o, char *text, int life, int font, int col, int align,
-               int d, int mask);
-void HudFeedRemove(HudFeed *o, HudFeedSlot *s);
-void HudFeedClear(HudFeed *s);
-int HudFeedFirstFree(HudFeed *s);
 
 void HudStaticInit(void);
 void HudStaticFini(void);

@@ -871,18 +871,18 @@ HudLayout *HudLayoutFind(HudLayoutList *l, int x, int b, int c) {
 }
 
 /* The panel's strings emptied. */
-void RacePanelClear(RacePanel *g) {
-  u8 *b = (u8 *)g;
+void RacePanel::Clear() {
+  u8 *b = (u8 *)this;
   int i;
 
   for (i = 0; i < 2; i++) {
     b[i * 32] = 0;
     b[0x10 + i * 32] = 0;
     b[0x20 + i * 32] = 0;
-    g->m_place[i][0] = 0;
-    g->m_lap[i][0] = 0;
-    g->m_topSpeed[i].m_s[0] = 0;
-    g->m_speed[i][0] = 0;
+    m_place[i][0] = 0;
+    m_lap[i][0] = 0;
+    m_topSpeed[i].m_s[0] = 0;
+    m_speed[i][0] = 0;
   }
   b[0xC8] = 0;
   b[0xB8] = 0;
@@ -894,41 +894,41 @@ void RacePanelClear(RacePanel *g) {
 }
 
 /* The panel set up: its cells, the riders' count and the laps. */
-void RacePanelSetup(RacePanel *g, CModuleMr3 *r) {
+void RacePanel::Setup(CModuleMr3 *r) {
   int i;
   int j;
 
-  RacePanelClear(g);
+  RacePanel::Clear();
   if (gGameMode == 2) {
     for (i = 0; i < 2; i++) {
-      g->m_lap[i][0] = 2;
-      g->m_lap[i][1] = 0x1C;
-      g->m_lap[i][2] = 0x20;
-      g->m_lap[i][3] = '0';
-      g->m_lap[i][4] = 0;
+      m_lap[i][0] = 2;
+      m_lap[i][1] = 0x1C;
+      m_lap[i][2] = 0x20;
+      m_lap[i][3] = '0';
+      m_lap[i][4] = 0;
     }
   } else if (gGameMode == 0) {
     for (j = 0; j < 2; j++) {
-      g->m_lap[j][0] = 0;
+      m_lap[j][0] = 0;
     }
   }
-  ((char *)g)[0xE8] = '/';
-  ((char *)g)[0xE9] = r->m_race->m_laps + '0';
+  ((char *)this)[0xE8] = '/';
+  ((char *)this)[0xE9] = r->m_race->m_laps + '0';
   if ((u32)r->m_race->m_laps >= 2) {
-    memcpy((char *)g + 0xEA, " Laps", 6);
+    memcpy((char *)this + 0xEA, " Laps", 6);
   } else {
-    memcpy((char *)g + 0xEA, " Lap", 5);
+    memcpy((char *)this + 0xEA, " Lap", 5);
   }
-  RacePanelSetRacers(g, r);
+  SetRacers(r);
   if (r->m_race->m_record) {
-    RacePanelSetBest(g, r);
+    SetBest(r);
   }
   RacePanelSetUnits(gSpeedUnits);
 }
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */
-void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
-  char *b = (char *)g;
+void RacePanel::SetRacers(CModuleMr3 *r) {
+  char *b = (char *)this;
   RaceEntry *p;
   RaceEntry *end;
   int n;
@@ -946,21 +946,21 @@ void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
   if (r->m_race->m_mode & 0xA8) {
     b[0xDA] = 0;
   } else {
-    memcpy(&g->m_mark, " \x82", 3);
+    memcpy(&m_mark, " \x82", 3);
   }
 }
 
-void RacePanelSetBest(RacePanel *p, CModuleMr3 *r) {
+void RacePanel::SetBest(CModuleMr3 *r) {
   int t = r->m_race->m_record->m_one.m_value;
 
   if (t != -1) {
-    TimeToStr(p->m_best, t, 0);
+    TimeToStr(m_best, t, 0);
   } else {
-    p->m_best[0] = 0;
+    m_best[0] = 0;
   }
 }
 
-// Each track's speed limit, for RacePanelSetTopSpeed
+// Each track's speed limit, for RacePanel::SetTopSpeed
 int D_800C8AC4[18] = {
     0x19000, 0x53555, 0x19000, 0x1638E, 0x21555, 0x21555,
     0x53555, 0x53555, 0x53555, 0x53555, 0x53555, 0x8555,
@@ -971,14 +971,14 @@ int D_800C8AC4[18] = {
 extern int D_800C8AC4_la __asm__("D_800C8AC4");
 
 /* A rider's speed, when past the mode's limit. */
-int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
+int RacePanel::SetTopSpeed(RaceEntry *w) {
   int r = 0;
   int sp = w->m_topSpeed;
   int k = w->m_index;
 
   if (*(int *)((u8 *)&D_800C8AC4_la + (gGameTrack << 2)) < sp) {
     r = 1;
-    *IntToStr(g->m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
+    *IntToStr(m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
   }
   return r;
 }
@@ -988,7 +988,7 @@ int RacePanelSetTopSpeed(RacePanel *g, RaceEntry *w) {
 // stored in each arm isn't a movable (two sets) and keeps the original's two
 // stores.
 /* A row's three times around the k-th, the k-th highlighted. */
-void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
+void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
   int t[3];
   int sel;
   int i;
@@ -996,7 +996,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
 
   sel = 2;
   if (gGameMode == sel) {
-    char *c = (char *)g + row * 16;
+    char *c = (char *)this + row * 16;
 
     if (run->m_lapTimes[f][0] != (u32)-1) {
       TimeToStr(c, run->m_lapTimes[f][0], 0);
@@ -1019,7 +1019,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
       t[0] = t[1] = t[2] = -1;
     }
     for (i = 2; i >= 0; i--) {
-      char *c = (char *)g + row * 16 + i * 32;
+      char *c = (char *)this + row * 16 + i * 32;
 
       v = -1;
       if (t[i] >= 0) {
@@ -1053,8 +1053,8 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
 }
 
 /* A grid cell: col's value as a digit (from '1'), or '-'. */
-void RacePanelSetPlace(RacePanel *g, int row, Race *t, int flag, int col) {
-  char *q = g->m_place[row];
+void RacePanel::SetPlace(int row, Race *t, int flag, int col) {
+  char *q = m_place[row];
   int v = t->m_placeOf[col];
 
   q[1] = 0;
@@ -1065,8 +1065,8 @@ void RacePanelSetPlace(RacePanel *g, int row, Race *t, int flag, int col) {
   }
 }
 
-void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
-  char *q = g->m_speed[row];
+void RacePanel::SetSpeed(int row, RaceEntry *w, int mode) {
+  char *q = m_speed[row];
   int v = 0;
 
   if ((u32)(mode - 1) < 2) {
@@ -1081,8 +1081,7 @@ void RacePanelSetSpeed(RacePanel *g, int row, RaceEntry *w, int mode) {
   }
 }
 
-void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r,
-                      int f) {
+void RacePanel::SetIcon(int k, RaceEntry *it, CModuleMr3 *r, int f) {
   void *v = 0;
   Race *run = r->m_race;
 
@@ -1106,11 +1105,11 @@ void RacePanelSetIcon(RacePanel *g, int k, RaceEntry *it, CModuleMr3 *r,
       break;
     }
   }
-  g->m_icons[k] = v;
+  m_icons[k] = v;
 }
 
-void RacePanelSetLap(RacePanel *g, int row, int v, int max) {
-  char *q = g->m_lap[row];
+void RacePanel::SetLap(int row, int v, int max) {
+  char *q = m_lap[row];
 
   if (gGameMode == 0) {
     IntToStr(q, v);
@@ -1131,8 +1130,8 @@ void RacePanelSetLap(RacePanel *g, int row, int v, int max) {
 
 // The do { } while (0) gives the time and the pointer the original's registers.
 /* The lap's time, coloured by how fast; dashes past 9999998. */
-void RacePanelSetLapTime(RacePanel *g, Race *run) {
-  char *b = (char *)g;
+void RacePanel::SetLapTime(Race *run) {
+  char *b = (char *)this;
   int t = run->m_timeLimit;
   char *q = b + 0xBB;
   int c;
@@ -1176,7 +1175,7 @@ void RacePanelSetLapTime(RacePanel *g, Race *run) {
 }
 
 /* A row of the panel, for the rider shown. */
-void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
+void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
   RaceEntry *w;
   int f;
   int k;
@@ -1199,13 +1198,13 @@ void RacePanelUpdateRow(RacePanel *g, int row, CModuleMr3 *r) {
   }
   col = w->m_lapProgress;
   if (gGameMode != 2) {
-    RacePanelSetLap(g, row, k, max);
+    SetLap(row, k, max);
   }
-  RacePanelSetLapTimes(g, row, r->m_race, k, f);
+  SetLapTimes(row, r->m_race, k, f);
   if (gGameMode != 2) {
-    RacePanelSetPlace(g, row, r->m_race, col, f);
+    SetPlace(row, r->m_race, col, f);
   }
-  RacePanelSetSpeed(g, row, (RaceEntry *)(void *)w, mode);
-  RacePanelSetIcon(g, row, (RaceEntry *)(void *)w, r, k);
-  RacePanelSetLapTime(g, r->m_race);
+  SetSpeed(row, (RaceEntry *)(void *)w, mode);
+  SetIcon(row, (RaceEntry *)(void *)w, r, k);
+  SetLapTime(r->m_race);
 }

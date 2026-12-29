@@ -154,7 +154,7 @@ changed.
     after the static initializer are chunk_46b, with `D_800C8450`, a word
     nothing reads after the vtables;
   - the trick names (0x800C72F0-0x800C751C, read by chunk_57's
-    `TrickMsgShow`) are chunk_38's file's (above), defined there;
+    `TrickMsg::Show`) are chunk_38's file's (above), defined there;
   - the language names (an unreferenced table at 0x800C8C10-0x800C8C60, after
     `gTexts`, the texts) are chunk_58's file's (the first data after
     the dashboard's file's, which its static initializer ends; that file
@@ -526,7 +526,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
 
   | `-G0` (same code) | `-G8` (differs at `-G0`) |
   | --- | --- |
-  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItemMoveTo` on) |
+  | chunk_44's `RumbleInit` to `RumbleUpdate` | `MotorConfig::ApplySetup` before is either; the HUD after (`HudItem::MoveTo` on) |
   | chunk_52's `Display::ApplySettings` to `Display::DrawArea` | `GteSetViewMatrix` to `ModelDrawSprite` (it reads chunk_51's `gViewMatrix` in one `la`) |
   | chunk_71's `MemCopyBack` to the end, chunk_72's start to `GameStateInit` | chunk_71 up to `DbLoad`; chunk_72's `LoadingSpinnerDraw`, `GameInit`, `VrmTableFill` |
   | chunk_72's `CdReadingBegin` to `CdMusicUpdate`, and `MemFill` | `func_800A22F8` (`$gp`: `D_800C9F34`) |

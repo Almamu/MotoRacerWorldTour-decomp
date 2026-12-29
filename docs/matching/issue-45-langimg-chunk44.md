@@ -24,41 +24,41 @@ in chunk_45: declared an `int`, not an array.
   the constructor on each element through a guarded loop that counts
   down to -1 while the pointer goes up:
   `i = n - 1; if (i >= 0) do { ctor(q++); } while (--i != -1);`
-  (`HudTextPoolAlloc`, `HudFeedAlloc`). A plain `for (i = n - 1; i >= 0;
+  (`HudTextPool::Alloc`, `HudFeed::Alloc`). A plain `for (i = n - 1; i >= 0;
   i--)` tested `>= 0` at the bottom instead.
-- **An `int` argument stored in a `short`.** `HudTextPoolAlloc` stores its
+- **An `int` argument stored in a `short`.** `HudTextPool::Alloc` stores its
   count unextended and uses the extended value: `int n` stored, `short k
   = n` used.
 - **The virtual call's type.** Calls through vtable slot 8 matched with a
   function returning `int` (`VCALL2`), others with `void` (`VCALLV`):
   the result's type changes the registers even when it's ignored.
-- **A loop guarded with `i > 0`.** `HudListClear` tests `i > 0` before a
+- **A loop guarded with `i > 0`.** `HudList::Clear` tests `i > 0` before a
   loop that runs down to 0, so a list of one is left alone (`i =
   n - 1; if (i > 0) do ... while (--i >= 0);`); the searches
-  `HudListHasId` and `HudListRemoveId` have the same shape.
+  `HudList::HasId` and `HudList::RemoveId` have the same shape.
 
-Parked: `HudItemPlace` (the position scaled: registers, 19 off),
-`HudItemDraw` (a key-off: one register, 8 off), `HudSpriteDraw` (a
-sound played: two loads swapped, 4 off), `HudListFirstFree` (the first free
+Parked: `HudItem::Place` (the position scaled: registers, 19 off),
+`HudItem::Draw` (a key-off: one register, 8 off), `HudSprite::Draw` (a
+sound played: two loads swapped, 4 off), `HudList::FirstFree` (the first free
 place: the original tests the first item before its loop, 21 off).
 Still asm: 13 functions of 43 to 276 instructions, among them
-`HudItemMoveTo` (the GTE's leading-zero count).
+`HudItem::MoveTo` (the GTE's leading-zero count).
 
 ## Second pass
 
-- `HudItemDraw` and `HudSpriteDraw` match: both are virtual functions that pass their second argument on untouched (`HudItemDraw(o, a)` calls the vtable's entry 7 with it), and the entry's function returns nothing.
-- `HudListFirstFree` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
-- New: `RumbleVSync` (the channels' pattern steps each frame), `HudTextDrawAt` (a text sound drawn), `HudTextPoolAdd` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `HudTextPoolRemove` (a text taken out), `HudListAddText` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `HudListUpdate` (expired sounds removed, a `do` loop) and `HudListDraw` (a player's sounds drawn) match.
-- `HudFeedDraw` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
+- `HudItem::Draw` and `HudSprite::Draw` match: both are virtual functions that pass their second argument on untouched (`HudItem::Draw(o, a)` calls the vtable's entry 7 with it), and the entry's function returns nothing.
+- `HudList::FirstFree` matches: the list's first item tested before a `do` loop counting down (`if (!*p++) { r = 0; goto done; } do {...} while (*p++);`).
+- New: `RumbleVSync` (the channels' pattern steps each frame), `HudText::DrawAt` (a text sound drawn), `HudTextPool::Add` (a text kept in the buffer: the sound's address as `(r * 5 << 4) + base`), `HudTextPool::Remove` (a text taken out), `HudList::AddText` (a text sound added: its five stores in the order x, y, colour, -1, index, found by trying all 120), `HudList::Update` (expired sounds removed, a `do` loop) and `HudList::Draw` (a player's sounds drawn) match.
+- `HudFeed::Draw` (a group drawn with a box over its view) is written and parked, 36 off: the packets' constants and `ADD_PRIM`'s registers.
 
 ## Group 3
 
-- `HudItemUpdate` (a sound's move at frame `now`: between its two ends set
-  by `HudItemMoveTo`, the position from `MULSHIFT` of the distance by the
+- `HudItem::Update` (a sound's move at frame `now`: between its two ends set
+  by `HudItem::MoveTo`, the position from `MULSHIFT` of the distance by the
   fraction done, `((now - first) << 16) / (last - first)`, with a shift of
   `s + 16`; past the end, the end, and the move cleared) matches as
   written. `Snd44`'s 0x18-0x30 are now the move's fields.
-- `HudItemMoveTo` (the move set up: from now plus a delay to plus a
+- `HudItem::MoveTo` (the move set up: from now plus a delay to plus a
   length, both ends shifted left by the larger of `30 - lzc(distance)`
   per axis, with the existing `GTE_LZC`) is parked, 6 off, registers
   only: the original takes the leading-zero count in `$v1` and 30 in
@@ -89,11 +89,11 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Second wave, group 3
 
-- `HudItemMoveTo`: the leading-zero count through an inline function or a
+- `HudItem::MoveTo`: the leading-zero count through an inline function or a
   statement expression, into the difference's own variable, as a tied
   `"0"` operand, a non-`volatile` `asm`, and `30 - lz` spelled `-lz + 30`
   or through a local 30 gave nothing better than the 6 off.
-- **`HudItemPlace`** (the sound's position on the screen, scaled when
+- **`HudItem::Place`** (the sound's position on the screen, scaled when
   it's far; parked at 19 off) matches. The second coordinate's result is
   a variable of its own, set in both arms (`if (far) c = scaled; else c =
   b;`: scaled in place, the original's copy of `b` in the other arm was
@@ -124,12 +124,12 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 4 (group 3)
 
-- `HudItemMoveTo`: 6 to 5 off with y's distance taken into a local
+- `HudItem::MoveTo`: 6 to 5 off with y's distance taken into a local
   before its test (the permuter's). The leading-zero count is still in
   `$v0` where the original has `$v1`. Not it: the count written into
   `sx`, 30 in a local, `-lz + 30`, the asm split in two, a register
   variable in `$v1` (37 off).
-- `HudFeedDraw` (36 off): the original builds the mode packet from
+- `HudFeed::Draw` (36 off): the original builds the mode packet from
   the pointer it already has in a register (`addu $v0, $t1, $zero`,
   stores at 0x24 and 0x28, then the global stored back and the second
   `ADD_PRIM` through that register), so the C is
@@ -142,7 +142,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 6 (group 3h)
 
-- `HudItemMoveTo`: 5 to 2 off with the first count's subtraction in
+- `HudItem::MoveTo`: 5 to 2 off with the first count's subtraction in
   `do { } while (0)` (`sx = 30 - lz;` alone: the `GTE_LZC` in it, or
   the whole branch, stays at 5). `tools/regprio.py` showed why it
   helps: the count (one pseudo for both branches) had 4 references over
@@ -160,7 +160,7 @@ Still asm: 13 functions of 43 to 276 instructions, among them
 
 ## Wave 8 (group 3l)
 
-`HudFeedDraw` matches (36 off). The mode packet through a pointer of
+`HudFeed::Draw` matches (36 off). The mode packet through a pointer of
 its own, copied from the reloaded `gPacketNext`: `q = (u32 *)gPacketNext;
 q[9] = 0x01000000; q += 9; q[1] = 0xE1000240; gPacketNext = (u8 *)q;`,
 then the link on `q` (34 off; one pointer for both packets gave the box
@@ -240,7 +240,7 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 
 ## Wave 17 (group 3u)
 
-- `HudItemMoveTo` matches (2 off before), and the `do` is gone. Two
+- `HudItem::MoveTo` matches (2 off before), and the `do` is gone. Two
   changes together: one variable for both distances (`dd = x - ox;` in
   the first branch, `dd = y - oy;` before the second test) and a count
   declared in each branch (`int lz;` in each block). The `.greg` showed
@@ -302,7 +302,7 @@ differences are the temporaries of the distance's scaling.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `HudFeedDraw`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
+- `HudFeed::Draw`'s `do { q += 2; } while (0)`: `q += 2` plain, `gPacketNext = (u8 *)(q + 2)`
   or `&q[2]`, `gPacketNext += 8`: 19 off; the ADD_PRIM and the step in one `do` (a macro's
   shape): 36. Kept.
 

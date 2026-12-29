@@ -6,7 +6,7 @@
 // each player: its lap, place, lap times, speed and an icon, and the race's
 // lap time, best lap, racers and laps. A colour is a code 1 and its three
 // bytes before the text, 2 a sprite. Chunks 32, 34, 36c and 37 fill it as
-// the race goes. Plain names: no class is known.
+// the race goes. RacePanel is a placeholder name.
 
 #include "common.h"
 
@@ -45,28 +45,25 @@ struct RacePanel {
   int m_units[2];   // 0xF8: each row's speed units
   void *m_icons[2]; // 0x100: each row's icon
   u8 m_108[8];
+
+  void Clear();
+  void Setup(CModuleMr3 *m); // its texts, the racers and laps
+  void SetRacers(CModuleMr3 *m);
+  void SetBest(CModuleMr3 *m);
+  int SetTopSpeed(RaceEntry *e); // 1 if past the track's limit
+  // Row row's three lap times around the k-th (the k-th highlighted), of the
+  // entry f
+  void SetLapTimes(int row, Race *r, int k, int f);
+  void SetPlace(int row, Race *r, int flag, int col);
+  void SetSpeed(int row, RaceEntry *e, int mode);
+  void SetIcon(int row, RaceEntry *e, CModuleMr3 *m, int f);
+  void SetLap(int row, int v, int max);
+  void SetLapTime(Race *r);               // coloured by how fast
+  void UpdateRow(int row, CModuleMr3 *m); // for the rider shown
 };
 
 extern RacePanel *gRacePanel; // the level's (an SDF variable)
 
-void RacePanelClear(RacePanel *p);
-void RacePanelSetup(RacePanel *p,
-                    CModuleMr3 *m); // its texts, the racers and laps
-void RacePanelSetRacers(RacePanel *p, CModuleMr3 *m);
-void RacePanelSetBest(RacePanel *p, CModuleMr3 *m);
-int RacePanelSetTopSpeed(RacePanel *p,
-                         RaceEntry *e); // 1 if past the track's limit
-// Row row's three lap times around the k-th (the k-th highlighted), of the
-// entry f
-void RacePanelSetLapTimes(RacePanel *p, int row, Race *r, int k, int f);
-void RacePanelSetPlace(RacePanel *p, int row, Race *r, int flag, int col);
-void RacePanelSetSpeed(RacePanel *p, int row, RaceEntry *e, int mode);
-void RacePanelSetIcon(RacePanel *p, int row, RaceEntry *e, CModuleMr3 *m,
-                      int f);
-void RacePanelSetLap(RacePanel *p, int row, int v, int max);
-void RacePanelSetLapTime(RacePanel *p, Race *r); // coloured by how fast
-void RacePanelUpdateRow(RacePanel *p, int row,
-                        CModuleMr3 *m); // for the rider shown
 void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text
 // The race HUD's four fonts (gRaceFont0 to gRaceFont3) from gVrmTable
 void RaceFontsInit(void);

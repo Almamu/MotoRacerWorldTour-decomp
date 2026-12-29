@@ -767,39 +767,38 @@ int SeqSetStep(SeqSet *set) {
 }
 
 /* Sets the dashboard up from its definition. */
-void DashboardInit(Dashboard *r, DashboardDef *def) {
-  r->m_def = *def;
-  r->m_34 = r->m_def.m_0A - r->m_def.m_0C;
-  r->m_needleLen = r->m_def.m_0A - r->m_def.m_0E;
-  DashboardSetRevs(r, 0);
-  r->m_bar = 0;
-  r->m_warn = 0;
-  r->m_gear = 0;
-  r->m_shift = 0;
+void Dashboard::Init(DashboardDef *def) {
+  m_def = *def;
+  m_34 = m_def.m_0A - m_def.m_0C;
+  m_needleLen = m_def.m_0A - m_def.m_0E;
+  SetRevs(0);
+  m_bar = 0;
+  m_warn = 0;
+  m_gear = 0;
+  m_shift = 0;
 }
 
-void DashboardSetScale(Dashboard *r, int x, int y) {
-  r->m_scaleX = x;
-  r->m_scaleY = y;
+void Dashboard::SetScale(int x, int y) {
+  m_scaleX = x;
+  m_scaleY = y;
 }
 
-void DashboardSetPosition(Dashboard *r, int x, int y) {
-  r->m_x = x;
-  r->m_y = y;
+void Dashboard::SetPosition(int x, int y) {
+  m_x = x;
+  m_y = y;
 }
 
 /* Sets the revs (4.12): the needle's angle goes from m_angle0 towards m_angle1.
  */
-void DashboardSetRevs(Dashboard *r, int revs) {
-  r->m_revs = revs;
-  r->m_angle =
-      r->m_def.m_angle0 - (r->m_def.m_angle0 - r->m_def.m_angle1) * revs / 4096;
+void Dashboard::SetRevs(int revs) {
+  m_revs = revs;
+  m_angle = m_def.m_angle0 - (m_def.m_angle0 - m_def.m_angle1) * revs / 4096;
 }
 
 /* Draws the dashboard: the lights, the bar, its frame (wide, or narrow), the
  * gear as text, and in the wide one its needle; in the narrow one, two more
  * pieces. */
-void DashboardDraw(Dashboard *r, int wide) {
+void Dashboard::Draw(int wide) {
   int x, y;
   int h[2];
   char buf[8];
@@ -811,14 +810,14 @@ void DashboardDraw(Dashboard *r, int wide) {
     x = 0;
     y = 0x25;
   }
-  if (r->m_warn) {
-    DashboardDrawSprite(r, 0x9A, 0x4C, 0x25, -1, 0x1000, 0xFF);
+  if (m_warn) {
+    DrawSprite(0x9A, 0x4C, 0x25, -1, 0x1000, 0xFF);
   }
-  if (r->m_shift) {
-    DashboardDrawSprite(r, 0x9A, x, y, -1, 0x1000, 0xFF);
+  if (m_shift) {
+    DrawSprite(0x9A, x, y, -1, 0x1000, 0xFF);
   }
-  DashboardDrawSprite(r, 0x99, 0xD, 0x25, -1, r->m_bar, 0xFFFFFF);
-  sprintf(buf, "%01i", r->m_gear);
+  DrawSprite(0x99, 0xD, 0x25, -1, m_bar, 0xFFFFFF);
+  sprintf(buf, "%01i", m_gear);
   gSpriteMode = 4;
   gSpriteLevel = 0x80;
   gSpriteColour = 0xFFFFFF;
@@ -836,16 +835,16 @@ void DashboardDraw(Dashboard *r, int wide) {
     /* the font through a pointer: the original reads it there */
     int *font = &gRaceFont0;
 
-    FontDraw((Font *)*font, buf, r->m_x + x - 2, r->m_y + y - 11, (short *)h);
+    FontDraw((Font *)*font, buf, m_x + x - 2, m_y + y - 11, (short *)h);
   }
   if (wide) {
-    DashboardDrawSprite(r, 0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);
-    DashboardDrawNeedle(r);
-    DashboardDrawSprite(r, 0x98, 0, 0, 0, 0x1000, 0x808080);
+    DrawSprite(0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);
+    DrawNeedle();
+    DrawSprite(0x98, 0, 0, 0, 0x1000, 0x808080);
   } else {
-    DashboardDrawSprite(r, 0x9D, 0x49, 0x24, -1, 0x1000, 0x808080);
-    DashboardDrawSprite(r, 0x9D, x - 3, y - 1, -1, 0x1000, 0x808080);
-    DashboardDrawSprite(r, 0x9C, 0xC, 0x24, -1, 0x1000, 0x404040);
+    DrawSprite(0x9D, 0x49, 0x24, -1, 0x1000, 0x808080);
+    DrawSprite(0x9D, x - 3, y - 1, -1, 0x1000, 0x808080);
+    DrawSprite(0x9C, 0xC, 0x24, -1, 0x1000, 0x404040);
   }
 }
 
@@ -853,28 +852,28 @@ void DashboardDraw(Dashboard *r, int wide) {
  * after the colour's (which keeps it in $s1, saved, as the original), the
  * colour word in a local (docs/matching/issue-5-langimg-chunk04.md). */
 /* Draws the needle: a quad turned by m_angle. */
-void DashboardDrawNeedle(Dashboard *r) {
-  int i = r->m_angle;
+void Dashboard::DrawNeedle() {
+  int i = m_angle;
   i &= 0xFFF;
-  int bx = (gSinCosTable[i][1] * r->m_scaleX) >> 12;
-  int ax = (gSinCosTable[i][0] * r->m_scaleX) >> 12;
-  int by = -((gSinCosTable[i][1] * r->m_scaleY) >> 12);
-  int ay = -((gSinCosTable[i][0] * r->m_scaleY) >> 12);
-  int len = (r->m_needleLen + (short)r->m_def.m_0E / 2) << 4;
-  int tail = ((r->m_needleLen * 819) >> 11) << 4;
+  int bx = (gSinCosTable[i][1] * m_scaleX) >> 12;
+  int ax = (gSinCosTable[i][0] * m_scaleX) >> 12;
+  int by = -((gSinCosTable[i][1] * m_scaleY) >> 12);
+  int ay = -((gSinCosTable[i][0] * m_scaleY) >> 12);
+  int len = (m_needleLen + (short)m_def.m_0E / 2) << 4;
+  int tail = ((m_needleLen * 819) >> 11) << 4;
   int x1 = bx * len;
-  int x2 = ax * r->m_def.m_needleWidth;
+  int x2 = ax * m_def.m_needleWidth;
   int y1 = ay * len;
-  int y2 = by * r->m_def.m_needleWidth;
+  int y2 = by * m_def.m_needleWidth;
   int x3 = bx * tail;
   u_long *p = (u_long *)gPacketNext;
-  int x4 = ax * r->m_def.m_needleTail;
+  int x4 = ax * m_def.m_needleTail;
   int y3 = ay * tail;
-  int y4 = by * r->m_def.m_needleTail;
-  int cx = r->m_x + 0x20;
-  int cy = r->m_y + 0x14;
+  int y4 = by * m_def.m_needleTail;
+  int cx = m_x + 0x20;
+  int cy = m_y + 0x14;
   u_long *ot;
-  u_long c = r->m_def.m_needleColor;
+  u_long c = m_def.m_needleColor;
 
   p[0] = 0x05000000;
   ot = gOt;
@@ -893,8 +892,7 @@ void DashboardDrawNeedle(Dashboard *r) {
  * (docs/matching/issue-5-langimg-chunk04.md). */
 /* Draws a texture as a sprite, its width filled to fill (4.12), then the
  * draw mode for abr (-1: opaque) and back. */
-void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill,
-                         int color) {
+void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
   u8 *t = (u8 *)gVrmTable[id];
   u_long *p;
   u_long *ot;
@@ -911,7 +909,7 @@ void DashboardDrawSprite(Dashboard *r, int id, int x, int y, int abr, int fill,
   h = t[0xB] - t[1] + 1;
   p[0] = 0x04000000;
   p[1] = color | (abr < 0 ? 0x64000000 : 0x66000000);
-  p[2] = XY(r->m_x + x, r->m_y + y);
+  p[2] = XY(m_x + x, m_y + y);
   p[3] = *(u_long *)t;
   p[4] = (h << 16) + w;
   ADD_PRIM_E(ot, p);
