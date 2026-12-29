@@ -18,31 +18,9 @@
  * operators to SVecSubTo (docs/matching/issue-69-langimg-chunk68.md). */
 
 extern "C" {
-// A sine and cosine pair
-#define ABS67(a) (((a) ^ ((a) >> 31)) - ((a) >> 31))
-#define MIN67(a, b) ((a) < (b) ? (a) : (b))
-#define MAX67(a, b) ((a) > (b) ? (a) : (b))
-// The 64-bit maths drives HI and LO by hand: the divide or multiply in one
-// asm statement, each result moved out in its own, so GCC schedules other
-// work between them (MathDiv64). A C division compiles to one insn, its
-// quotient and remainder moved out together; a 64-bit product goes through a
-// register pair.
-#define DIVU67(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define MULTU67(a, b) __asm__ volatile("multu\t%0, %1" : : "r"(a), "r"(b))
-#define MFLO67(x) __asm__ volatile("mflo %0" : "=r"(x))
-#define MFHI67(x) __asm__ volatile("mfhi %0" : "=r"(x))
-#define MULTU67_LH(lo, hi, x)                                                  \
-  __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1"          \
-                   : "=r"(lo), "=r"(hi)                                        \
-                   : "r"(x))
-extern int gRandSeeds;   // a table
+extern int gRandSeeds[]; // the random numbers' seeds, by slot
 extern u16 gAcosTable[]; // an arc cosine table
 void GameInitHook(void);
-// Codegen: MatLookAt and MatLookAlong match only with these declared void
-// (their results unused; vecmath.h has them returning d)
-void VecCrossV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecCross");
-void VecShrToV(Vector3 *d, Vector3 *s, int k) asm("VecShrTo");
-void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) asm("VecSubTo");
 }
 
 int ScriptEval(Script *s) {
@@ -225,10 +203,10 @@ int MathDiv64(u32 lo, u32 hi, u32 d) {
     if (hi >= d) {
       u32 x;
 
-      DIVU67(hi, d);
-      MFLO67(x);
+      DIVU(hi, d);
+      MFLO(x);
       q += x;
-      MFHI67(hi);
+      MFHI(hi);
       if (n) {
         if (!(hi >> 16)) {
           hi = (hi << 16) | (lo >> 16);
@@ -242,12 +220,12 @@ int MathDiv64(u32 lo, u32 hi, u32 d) {
       u32 pl, ph;
       int s;
 
-      DIVU67(hi, dh);
-      MFLO67(t);
-      MULTU67(t << 16, d);
+      DIVU(hi, dh);
+      MFLO(t);
+      MULTU(t << 16, d);
       q += t;
-      MFLO67(pl);
-      MFHI67(ph);
+      MFLO(pl);
+      MFHI(ph);
       hi -= ph;
       hi -= lo < pl;
       lo -= pl;
@@ -394,7 +372,7 @@ int MathSqrt64(u32 lo, u32 hi) {
   if (r != (u32)-1) {
     u32 m = r - 1;
 
-    MULTU67_LH(xl, xh, r);
+    SQRU64(xl, xh, r);
     xh = hi - xh;
     xh -= lo < xl;
     xl = lo - xl;
@@ -413,14 +391,14 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   Vector3 d;
   Vector3 up;
 
-  VecSubToV(&d, b, a);
+  ((VecOp3 *)VecSubTo)(&d, b, a);
   VecCopyL(&z, &d);
   VecNormalize(&z);
   VecSet(&up, 0, 0x1000, 0);
-  VecCrossV(&d, &up, &z);
+  ((VecOp3 *)VecCross)(&d, &up, &z);
   VecCopyL(&x, &d);
   VecNormalize(&x);
-  VecCrossV(&d, &z, &x);
+  ((VecOp3 *)VecCross)(&d, &z, &x);
   VecCopyL(&y, &d);
   VecNormalize(&y);
   m->t[2] = 0;
@@ -437,13 +415,6 @@ MATRIX *MatLookAt(MATRIX *m, Vector3 *a, Vector3 *b) {
   m->m[2][2] = z.vz;
   return m;
 }
-
-// A signed multiply and its low word, each its own statement (as DIVU67)
-#define MULT67(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
-// IR times IR0 (gpf 1) and the outer product of the rotation's diagonal and
-// IR (op 1), with their nops
-#define GTE_GPF67() __asm__("nop\n\tnop\n\t.word 0x4B98003D")
-#define GTE_OP67() __asm__("nop\n\tnop\n\t.word 0x4B78000C")
 
 /* The rotation matrix from three angles (4096 a turn), its products of sines
  * and cosines through the GTE's gpf and op and the multiplier. */
@@ -465,47 +436,47 @@ void MatRotation(MATRIX *m, int ax, int ay, int az) {
   e = t[az & 0xFFF];
   cz = e[1];
   sz = e[0];
-  MULT67(sx, sy);
+  MULT(sx, sy);
   GTE_MTC2(cy, 8);
   GTE_MTC2(cz, 9);
   GTE_MTC2(-sz, 10);
   GTE_MTC2(-sx, 11);
-  GTE_GPF67();
+  GTE_GPF(1);
   m->m[0][2] = sy;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   GTE_MFC2(w, 11);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(cx, 9);
-  MULT67(cx, sy);
+  MULT(cx, sy);
   GTE_MTC2(-v, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(v, 0);
   GTE_CTC2(cx, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][0] = r4;
   m->m[0][1] = r5;
   m->m[1][2] = w;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(sx, 9);
-  MULT67(cx, cy);
+  MULT(cx, cy);
   GTE_MTC2(v, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(-v, 0);
   GTE_CTC2(sx, 2);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[1][0] = r4;
   m->m[1][1] = r5;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   m->m[2][0] = r4;
   m->m[2][1] = r5;
-  MFLO67(p);
+  MFLO(p);
   m->m[2][2] = p >> 12;
 }
 
@@ -533,48 +504,48 @@ void MatRotationV(MATRIX *m, SVECTOR *r) {
   e = t[x & 0xFFF];
   cz = e[1];
   sz = e[0];
-  MULT67(sx, sy);
+  MULT(sx, sy);
   GTE_MTC2(cx, 8);
   GTE_MTC2(sy, 9);
   GTE_MTC2(sz, 10);
   GTE_MTC2(cz, 11);
-  GTE_GPF67();
+  GTE_GPF(1);
   m->m[1][2] = -sx;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   GTE_MFC2(w, 11);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(cz, 9);
-  MULT67(cy, sx);
+  MULT(cy, sx);
   GTE_MTC2(-sz, 10);
   GTE_MTC2(cy, 11);
   GTE_CTC2(sz, 0);
   GTE_CTC2(cz, 2);
   GTE_CTC2(v, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][2] = r4;
   m->m[1][0] = r5;
   m->m[1][1] = w;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
-  MFLO67(p);
+  MFLO(p);
   v = p >> 12;
   GTE_MTC2(v, 9);
-  MULT67(cx, cy);
+  MULT(cx, cy);
   GTE_MTC2(sy, 10);
   GTE_MTC2(sz, 11);
   GTE_CTC2(-sy, 0);
   GTE_CTC2(v, 2);
   GTE_CTC2(cz, 4);
-  GTE_OP67();
+  GTE_OP(1);
   m->m[0][0] = r4;
   m->m[0][1] = r5;
   GTE_MFC2(r4, 9);
   GTE_MFC2(r5, 10);
   m->m[2][0] = r4;
   m->m[2][1] = r5;
-  MFLO67(p);
+  MFLO(p);
   m->m[2][2] = p >> 12;
 }
 
@@ -696,11 +667,11 @@ MATRIX *MatLookAlong(MATRIX *m, MATRIX *s) {
   fwd.vx = s->m[2][0];
   fwd.vy = s->m[2][1];
   fwd.vz = s->m[2][2];
-  VecCrossV(&side, &up, &fwd);
+  ((VecOp3 *)VecCross)(&side, &up, &fwd);
   VecNormalize(&side);
   pu = &u;
-  VecCrossV(&t, &fwd, &side);
-  VecShrToV(pu, &t, 12);
+  ((VecOp3 *)VecCross)(&t, &fwd, &side);
+  ((VecOpK *)VecShrTo)(pu, &t, 12);
   VecCopyL(&up, &u);
   m->t[2] = 0;
   m->t[1] = 0;
@@ -781,26 +752,6 @@ SVECTOR *MatAnglesXYZ(MATRIX *m, SVECTOR *r) {
   return r;
 }
 
-// The rotation matrix times IR, unshifted, with the two nops before it (mvmva
-// 0, 0, 3, 3, 0); times IR, V0 and V1, shifted, without them (mvmva 1, 0, 3,
-// 3, 0; 1, 0, 0, 3, 0; 1, 0, 1, 3, 0)
-#define GTE_RTIR_SF0() __asm__("nop\n\tnop\n\t.word 0x4A41E012")
-#define GTE_RTIR_N() __asm__(".word 0x4A49E012")
-#define GTE_RTV0_N() __asm__(".word 0x4A486012")
-#define GTE_RTV1_N() __asm__(".word 0x4A48E012")
-// The rotation matrix from m's first 5 words, through two registers GCC picks
-// (the second listed first: $v0 and $v1 in VecRotate)
-#define GTE_SET_ROT_R(m)                                                       \
-  do {                                                                         \
-    int r0_, r1_;                                                              \
-    __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t"                        \
-                     "ctc2 %1, $0\n\tctc2 %0, $1\n\t"                          \
-                     "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t"        \
-                     "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4"             \
-                     : "=&r"(r1_), "=&r"(r0_)                                  \
-                     : "r"(m));                                                \
-  } while (0)
-
 /* The GTE's rotation matrix times n, into out: n's columns through IR, V0 and
  * V1 in turn, the products' columns packed back into rows. Returns out. */
 static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
@@ -816,7 +767,7 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
   GTE_MTC2(z, 11);
   x = (u32)x >> 16;
   z = (u32)z >> 16;
-  GTE_RTIR_N();
+  GTE_MVMVA_B(1, 0, 3, 3, 0);
   u = s[2];
   GTE_MTC2(z, 1);
   x |= u << 16;
@@ -824,14 +775,14 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
   GTE_MFC2(x, 9);
   GTE_MFC2(z, 10);
   GTE_MFC2(p, 11);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   u = (y & 0xFFFF) | (u & 0xFFFF0000);
   GTE_MTC2(u, 2);
   GTE_LWC2(3, 16, s);
   GTE_MFC2(y, 9);
   GTE_MFC2(u, 10);
   GTE_MFC2(q, 11);
-  GTE_RTV1_N();
+  GTE_MVMVA_B(1, 0, 1, 3, 0);
   d[0] = (x & 0xFFFF) | (y << 16);
   d[3] = (p & 0xFFFF) | (q << 16);
   GTE_MFC2(x, 9);
@@ -844,16 +795,6 @@ static inline MATRIX *MulRotM67(MATRIX *n, MATRIX *out) {
 
 /* The GTE's rotation matrix times n. */
 MATRIX *MatMulGte(MATRIX *n, MATRIX *out) { return MulRotM67(n, out); }
-
-// The rotation matrix from m's first 5 words, through $v1 and $a2
-#define GTE_SET_ROT_VA2(m)                                                     \
-  __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
-                   "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
-                   "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t"          \
-                   "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$3", "$6")
 
 /* m times n (m set as the GTE's rotation matrix): MulRotM67's steps, written
  * out. The matrix goes through $v1 and $a2 (GTE_SET_ROT_R picked $a3);
@@ -873,7 +814,7 @@ MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
   GTE_MTC2(z, 11);
   x = (u32)x >> 16;
   z = (u32)z >> 16;
-  GTE_RTIR_N();
+  GTE_MVMVA_B(1, 0, 3, 3, 0);
   u = s[2];
   GTE_MTC2(z, 1);
   x |= u << 16;
@@ -881,14 +822,14 @@ MATRIX *MatMul(MATRIX *m, MATRIX *n, MATRIX *out) {
   GTE_MFC2(x, 9);
   GTE_MFC2(z, 10);
   GTE_MFC2(p, 11);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   u = (y & 0xFFFF) | (u & 0xFFFF0000);
   GTE_MTC2(u, 2);
   GTE_LWC2(3, 16, s);
   GTE_MFC2(y, 9);
   GTE_MFC2(u, 10);
   GTE_MFC2(q, 11);
-  GTE_RTV1_N();
+  GTE_MVMVA_B(1, 0, 1, 3, 0);
   d[0] = (x & 0xFFFF) | (y << 16);
   d[3] = (p & 0xFFFF) | (q << 16);
   e = d;
@@ -936,13 +877,13 @@ static inline Vector3 *MulRot67(Vector3 *v, Vector3 *out) {
   GTE_MTC2(hx, 9);
   GTE_MTC2(hy, 10);
   GTE_MTC2(hz, 11);
-  GTE_RTIR_SF0();
+  GTE_MVMVA(0, 0, 3, 3, 0);
   GTE_MTC2((x & 0xFFFF) | (y << 16), 0);
   GTE_MTC2(z, 1);
   GTE_MFC2(hx, 25);
   GTE_MFC2(hy, 26);
   GTE_MFC2(hz, 27);
-  GTE_RTV0_N();
+  GTE_MVMVA_B(1, 0, 0, 3, 0);
   hx <<= 3;
   hy <<= 3;
   hz <<= 3;
@@ -1024,12 +965,13 @@ void QuatMatrix(Quaternion *q, MATRIX *m) {
 
 int RandTimeSeed(void) { return gTimerNow.m_t + 0x12345678; }
 
-void RandSeed(int i, int v) { *(int *)((u8 *)&gRandSeeds + (i << 2)) = v; }
+// The byte offset: gRandSeeds[i] = v shifts after the address load
+void RandSeed(int i, int v) { *(int *)((u8 *)gRandSeeds + (i << 2)) = v; }
 
 /* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to
  * 0x7FFF. */
 int Rand(int i) {
-  int *p = (int *)((u8 *)&gRandSeeds + (i << 2));
+  int *p = &gRandSeeds[i];
   int s = *p;
   int hi;
   int lo;
@@ -1054,16 +996,16 @@ int Rand(int i) {
 
 /* a = the smaller of a and b, by component. */
 void VecMin(Vector3 *a, Vector3 *b) {
-  a->vx = MIN67(a->vx, b->vx);
-  a->vy = MIN67(a->vy, b->vy);
-  a->vz = MIN67(a->vz, b->vz);
+  a->vx = Min(a->vx, b->vx);
+  a->vy = Min(a->vy, b->vy);
+  a->vz = Min(a->vz, b->vz);
 }
 
 /* a = the larger of a and b, by component. */
 void VecMax(Vector3 *a, Vector3 *b) {
-  a->vx = MAX67(a->vx, b->vx);
-  a->vy = MAX67(a->vy, b->vy);
-  a->vz = MAX67(a->vz, b->vz);
+  a->vx = Max(a->vx, b->vx);
+  a->vy = Max(a->vy, b->vy);
+  a->vz = Max(a->vz, b->vz);
 }
 
 /* v scaled to a length of 4096. */
@@ -1074,19 +1016,19 @@ void VecNormalize(Vector3 *v) {
     int l = (u32)len >> 12;
     int r;
 
-    if (0x3FFFF >= ABS67(v->vx)) {
+    if (0x3FFFF >= Abs(v->vx)) {
       r = (v->vx << 12) / len;
     } else {
       r = v->vx / l;
     }
     v->vx = r;
-    if (0x3FFFF >= ABS67(v->vy)) {
+    if (0x3FFFF >= Abs(v->vy)) {
       r = (v->vy << 12) / len;
     } else {
       r = v->vy / l;
     }
     v->vy = r;
-    if (0x3FFFF >= ABS67(v->vz)) {
+    if (0x3FFFF >= Abs(v->vz)) {
       r = (v->vz << 12) / len;
     } else {
       r = v->vz / l;
@@ -1121,7 +1063,8 @@ void VecSetLength(Vector3 *v, int s) {
     lim = 1 << (30 - s);
     a = v->vx;
     t = a;
-    a = ABS67(t);
+    // abs written out: through Abs() the registers differ
+    a = (t ^ (t >> 31)) - (t >> 31);
     if (a < lim) {
       r = (t << s) / len;
     } else {
@@ -1130,7 +1073,7 @@ void VecSetLength(Vector3 *v, int s) {
     b = v->vy;
     v->vx = r;
     t = b;
-    b = ABS67(t);
+    b = (t ^ (t >> 31)) - (t >> 31);
     if (b < lim) {
       r = (t << s) / len;
     } else {
@@ -1139,7 +1082,7 @@ void VecSetLength(Vector3 *v, int s) {
     c = v->vz;
     v->vy = r;
     t = c;
-    c = ABS67(t);
+    c = (t ^ (t >> 31)) - (t >> 31);
     if (c < lim) {
       r = (t << s) / len;
     } else {
@@ -1150,23 +1093,10 @@ void VecSetLength(Vector3 *v, int s) {
 }
 
 /* The table itself, this file's .data (0x800C8D98) */
-int D_800C8D98_tab[9] __asm__("gRandSeeds") = {
+int gRandSeeds[9] = {
     (int)0x89696798, (int)0xBADEBEAF, 0x39859835, 0x33243094, 0x1A3D5E7F,
     0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
 };
-
-// A square's 64 bits, as the game's asm macro: two nops before the mflo
-#define SQR64(lo, hi, x)                                                       \
-  __asm__ volatile("mult %2, %2\n\t"                                           \
-                   "nop\n\t"                                                   \
-                   "nop\n\t"                                                   \
-                   "mflo %0\n\t"                                               \
-                   "mfhi %1"                                                   \
-                   : "=r"(lo), "=r"(hi)                                        \
-                   : "r"(x))
-
-// The game's abs, as a macro: sra, xor, subu where GCC's builtin branches
-#define ABS(x) (((x) ^ ((x) >> 31)) - ((x) >> 31))
 
 // As chunk_67's VecSetLength (the same code). The original loads each value
 // into one register and copies it into another ($a1) before its abs, taken in
@@ -1196,7 +1126,8 @@ void VecSetLength64(Vector3 *v, int sh) {
     lim = 1 << (30 - sh);
     a = v->vx;
     x = a;
-    a = ABS(x);
+    // abs written out: through Abs() the registers differ
+    a = (x ^ (x >> 31)) - (x >> 31);
     if (a < lim) {
       r = (x << sh) / n;
     } else {
@@ -1205,7 +1136,7 @@ void VecSetLength64(Vector3 *v, int sh) {
     b = v->vy;
     v->vx = r;
     x = b;
-    b = ABS(x);
+    b = (x ^ (x >> 31)) - (x >> 31);
     if (b < lim) {
       r = (x << sh) / n;
     } else {
@@ -1214,7 +1145,7 @@ void VecSetLength64(Vector3 *v, int sh) {
     c = v->vz;
     v->vy = r;
     x = c;
-    c = ABS(x);
+    c = (x ^ (x >> 31)) - (x >> 31);
     if (c < lim) {
       r = (x << sh) / n;
     } else {

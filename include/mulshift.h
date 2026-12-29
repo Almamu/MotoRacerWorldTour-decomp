@@ -23,4 +23,25 @@
     r_;                                                                        \
   })
 
+// HI and LO driven by hand, as the game's math does it: the divide or the
+// multiply in one statement, each result moved out in its own, so GCC
+// schedules other work between them (vecmath's MathDiv64, MatRotation). A C
+// division compiles to one insn, its quotient and remainder moved out
+// together; a 64-bit product goes through a register pair.
+#define DIVU(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
+#define MULT(a, b) __asm__ volatile("mult\t%0, %1" : : "r"(a), "r"(b))
+#define MULTU(a, b) __asm__ volatile("multu\t%0, %1" : : "r"(a), "r"(b))
+#define MFLO(x) __asm__ volatile("mflo %0" : "=r"(x))
+#define MFHI(x) __asm__ volatile("mfhi %0" : "=r"(x))
+// A square's 64 bits, signed or unsigned, as the game's asm macro: two nops
+// before the mflo
+#define SQR64(lo, hi, x)                                                       \
+  __asm__ volatile("mult %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1"           \
+                   : "=r"(lo), "=r"(hi)                                        \
+                   : "r"(x))
+#define SQRU64(lo, hi, x)                                                      \
+  __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1"          \
+                   : "=r"(lo), "=r"(hi)                                        \
+                   : "r"(x))
+
 #endif
