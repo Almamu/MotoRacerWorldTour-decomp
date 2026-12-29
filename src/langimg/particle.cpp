@@ -1505,7 +1505,7 @@ void SkidMarks::DrawSeen(u8 *seen_) {
   u8 *seenEnd;
   SkidMark *s;
   u32 tp;
-  register u32 code asm("$25"); // pinned: $t9, as the original
+  u32 code;
   u_long
       *pk; // $a2, as the original, once advanced before the count's test (D53)
   int n;
@@ -1647,7 +1647,6 @@ again:
           z += z1;
           {
             lo = x & 0xFFFF;
-            KEEP_LIVE(dy);
             KEEP_LIVE(dy);
             xy0 = lo | (y << 16);
           }
