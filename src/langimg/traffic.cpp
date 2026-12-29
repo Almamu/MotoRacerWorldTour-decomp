@@ -362,24 +362,13 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
   return r;
 }
 
-// The identity, row by row (the diagonal first, then the row's others and its
-// translation)
-static inline void IdentMat48(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->m[0][1] = m->m[0][2] = m->t[0] = 0;
-  m->m[1][1] = 0x1000;
-  m->m[1][0] = m->m[1][2] = m->t[1] = 0;
-  m->m[2][2] = 0x1000;
-  m->m[2][0] = m->m[2][1] = m->t[2] = 0;
-}
-
 // Each row of the identity set in turn: with the three 0x1000s first, local
 // alloc gave the 0x1000 the register the original keeps 0xCDCDCDCD in.
 void TrafficCar::Reset() {
   VecZeroR(&m_pos);
   m_point = 0xCDCDCDCD;
   m_lane = 0xCDCDCDCD;
-  IdentMat48(&m_mat);
+  MatIdentity(&m_mat);
   m_speed = 0xCDCDCDCD;
   m_dist = 0xCDCDCDCD;
   m_shift = 0xCDCDCDCD;
@@ -456,16 +445,6 @@ static inline void MulRot48m(MATRIX *o, MATRIX *r, MATRIX *m, long *mt) {
   VecRotateGte((Vector3 *)r->t, (Vector3 *)mt);
   VecAdd((Vector3 *)mt, (Vector3 *)o->t);
   *o = *m;
-}
-
-static inline void SetT48(MATRIX *m, Vector3 *v) {
-  int x = v->vx;
-  int y = v->vy;
-  int z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
 }
 
 /* A car each frame: moved aside when asked (its script restarted, 1 or 2 by its
@@ -702,7 +681,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     m_mat.m[0][1] = x.vx;
     m_mat.m[1][1] = x.vy;
     m_mat.m[2][1] = x.vz;
-    SetT48(&m_mat, (Vector3 *)&p);
+    MatSetTrans(&m_mat, (Vector3 *)&p);
     VecCopyL(&m_pos, (Vector3 *)&p);
     {
       Cobjet *f = m_body;

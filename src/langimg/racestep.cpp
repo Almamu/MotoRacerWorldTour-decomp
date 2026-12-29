@@ -481,13 +481,6 @@ static inline int Abs35(int x) {
 
   return (x ^ s) - s;
 }
-// A vector turned by m and moved by its translation. Through the inline the out
-// address is the argument itself, rebuilt at each call (addiu $a2/$a0, $sp,
-// 0x38), not one register.
-static inline void Xform35(MATRIX *m, Vector3 *in, Vector3 *out) {
-  VecRotate(m, in, out);
-  VecAdd(out, (Vector3 *)m->t);
-}
 void CModuleMr3::BikeEffects() {
   int i;
   RaceEntry *b;
@@ -640,7 +633,7 @@ void CModuleMr3::BikeEffects() {
           continue;
         }
         VecSet(&h, 0, 0, 0x1800);
-        Xform35(mat, &h, &d);
+        VecTransform(mat, &h, &d);
         {
           SVECTOR e;
 

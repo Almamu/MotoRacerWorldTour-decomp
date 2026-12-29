@@ -67,18 +67,6 @@ Cobjet::~Cobjet() {
   }
 }
 
-static inline void Identity(MATRIX *m) {
-  m->m[0][0] = 0x1000;
-  m->t[0] = 0;
-  m->m[0][1] = m->m[0][2] = 0;
-  m->m[1][1] = 0x1000;
-  m->t[1] = 0;
-  m->m[1][0] = m->m[1][2] = 0;
-  m->m[2][2] = 0x1000;
-  m->t[2] = 0;
-  m->m[2][0] = m->m[2][1] = 0;
-}
-
 static inline void ClearParts(Cobjet *o) {
   o->m_lods = 0;
   o->m_lodCount = 0;
@@ -90,7 +78,7 @@ static inline void ClearParts(Cobjet *o) {
 void Cobjet::Init() {
   VecZero(&m_pos);
   m_matp = 0;
-  Identity(&m_mat);
+  MatIdentity(&m_mat);
   // the original stores m_38 and m_3C twice; as plain stores flow's dead
   // store elimination drops this first pair (nothing reads them between)
   *(short *volatile *)&m_lods = 0;
@@ -162,17 +150,6 @@ void Cobjet::SetMatrix(MATRIX *m, int own) {
 // A matrix's translation
 static inline long *MatTrans02b(MATRIX *m) { return m->t; }
 
-// A matrix's translation set, all three loads first
-static inline void SetTrans02b(MATRIX *m, Vector3 *v) {
-  long x = v->vx;
-  long y = v->vy;
-  long z = v->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 static inline void RotX02b(MATRIX *m, SVECTOR *a, int ang) {
   a->vx = ang;
   a->vy = 0;
@@ -236,9 +213,9 @@ void Cobjet::SetRotationXYZ(SVECTOR *rot, Vector3 *pos) {
     RotXYZ02b(this, rot);
   }
   if (pos) {
-    SetTrans02b(m_matp, pos);
+    MatSetTrans(m_matp, pos);
   } else if (rot) {
-    SetTrans02b(m_matp, &cur);
+    MatSetTrans(m_matp, &cur);
   }
 }
 
@@ -279,9 +256,9 @@ void Cobjet::SetRotationXZY(SVECTOR *rot, Vector3 *pos) {
     RotXZY02b(this, rot);
   }
   if (pos) {
-    SetTrans02b(m_matp, pos);
+    MatSetTrans(m_matp, pos);
   } else if (rot) {
-    SetTrans02b(m_matp, &cur);
+    MatSetTrans(m_matp, &cur);
   }
 }
 
@@ -320,7 +297,7 @@ void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
     RotZYX02b(this, rot, &mx);
   }
   if (pos) {
-    SetTrans02b(m_matp, pos);
+    MatSetTrans(m_matp, pos);
   }
 }
 
@@ -604,17 +581,6 @@ static inline void CompMatrixTo02b(MATRIX *m0, MATRIX *m1, MATRIX *out) {
   *out = tmp;
 }
 
-// A vector into a matrix's translation
-static inline void TSet02d(MATRIX *m, Vector3 *s) {
-  long x = s->vx;
-  long y = s->vy;
-  long z = s->vz;
-
-  m->t[0] = x;
-  m->t[1] = y;
-  m->t[2] = z;
-}
-
 // The object's position seen from the camera, through a vector of its own
 static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   Camera *c = gCamera;
@@ -625,7 +591,7 @@ static inline void CamPos02b(Vector3 *pos, CobjetModel *o) {
   VecAddToV(pos, &gCamera->m_pos, &v);
 }
 
-/* The translation copies field by field through locals (TSet02d, VecCopyL),
+/* The translation copies field by field through locals (MatSetTrans, VecCopyL),
  * and the vectors of the draw (tpos at 0x10, v at 0x20) declared once
  * after the matrix, so that the child block's saved matrix and position go
  * above them at 0x30 and 0x50 (docs/matching/issue-3-langimg-chunk02.md) */
@@ -717,7 +683,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            TSet02d(&gCamera->m_billboardY, &tpos);
+            MatSetTrans(&gCamera->m_billboardY, &tpos);
             DrawModel(&gCamera->m_billboardY);
           } else if (flags & 0x8000000) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
@@ -735,7 +701,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
               tpos.vy = y;
               tpos.vz = z;
             }
-            TSet02d(&gCamera->m_billboard, &tpos);
+            MatSetTrans(&gCamera->m_billboard, &tpos);
             DrawModel(&gCamera->m_billboard);
           }
         } else {
@@ -770,7 +736,7 @@ int CobjetModel::DrawTree(MATRIX *parent, int hidden) {
           if (child->m_tree && (g = child->m_tree->m_next) && g->m_matp) {
             pos = child->m_pos;
             VecAddToV(&v, &((CobjetInterface *)this)->m_offset, &pos);
-            TSet02d(g->m_matp, &v);
+            MatSetTrans(g->m_matp, &v);
           }
           pos = *(Vector3 *)child->m_matp->t;
           *child->m_matp = *m_matp;
