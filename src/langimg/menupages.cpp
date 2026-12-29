@@ -489,7 +489,7 @@ void StandShowPits(ScenePage *v, int on) {
     s->m_pitsObjects[1]->m_flags |= 2;
     v->m_groups[1].m_lists->m_count = 0;
     v->m_groups[0].m_lists->m_count = 2;
-    PageGroupShow(v, 0, 3, 0, 1, -1, 0);
+    v->GroupShow(0, 3, 0, 1, -1, 0);
   } else {
     s->m_pitsWidgets[0]->m_object->m_flags &= ~2;
     s->m_pitsWidgets[1]->m_object->m_flags &= ~2;
@@ -645,7 +645,7 @@ void MenuSrChampPreOpen(Scene *o) {
     l = ChampionshipCurrent();
     ps = ChampProgressCurrent();
     e = l->m_stages + ps->m_stage;
-    sprintf(PageObjectText(v, gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
+    sprintf(v->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
             ps->m_race + 1, e->m_races);
     q->m_nMotosType = (int)((short *)gGameBike + q->m_nMotos);
   }
@@ -897,14 +897,14 @@ void MenuStartHandle(Scene *m) {
   if (stricmp(h->m_name, "Start")) {
     return;
   }
-  b = PageFindWidget(h, "B2");
-  x = PageGroupList(h, 1, 0);
+  b = h->FindWidget("B2");
+  x = h->GroupList(1, 0);
   r = InputCountPads();
   if (r != 2) {
     ((WidgetWord *)b)->m_state = 0;
     ((WidgetWord *)b)->m_greyed = 1;
     if (x->m_focus == 2) {
-      WidgetListFocusPrev(x, m);
+      x->FocusPrev(m);
     }
     ((CobjetVFonts *)b->m_object)->m_colour = b->m_grey;
   } else {

@@ -580,7 +580,7 @@ int MotosUpdate(Scene *m, ScenePage *h) {
   p = (MotosPage *)h->m_data;
   k = d->m_curTrack[d->m_twoPlayers];
   j = ((int *)p->m_classes->m_data)[k];
-  r = WidgetSelected(p->m_list);
+  r = p->m_list->Selected();
   q->m_nMotos = r;
   q->m_nMotosType = ((int *)p->m_types->m_data)[k];
   e = p->m_digits;
@@ -640,7 +640,7 @@ void MenuMotosOpen(Scene *m) {
   if (r < 0) {
     return;
   }
-  WidgetSetSelected(p->m_list, y);
+  p->m_list->SetSelected(y);
   pic = p->m_picture;
   do {
     img = pic->m_image;
@@ -1204,9 +1204,9 @@ void MenuWorldEndDraw(Scene *m) {
     WorldPage *s = (WorldPage *)n->m_data;
     Cobjet *from = CobjetListFind(n->m_objects, gWorldBlk2Item, 6);
     Cobjet *to = CobjetListFind(n->m_objects, gWorldT0Item, 4);
-    SceneList *r = PageFindList(n, gWorldTabInt03Name);
+    SceneList *r = n->FindList(gWorldTabInt03Name);
     Cobjet *cur = CobjetListFind(n->m_objects, gWorldMotoItem, 6);
-    WidgetList *k = PageGroupList(n, 1, 0);
+    WidgetList *k = n->GroupList(1, 0);
     Cobjet *at;
     DVECTOR pt[2];
     u_long *p;
@@ -1218,9 +1218,9 @@ void MenuWorldEndDraw(Scene *m) {
     ((CobjetVFonts *)to)->m_text->m_model =
         ((CobjetVFonts *)at)->m_text->m_model;
     if (((int *)r->m_data)[k->m_focus]) {
-      PageSetSprite(n, cur, 0x442FD9B);
+      n->SetSprite(cur, 0x442FD9B);
     } else {
-      PageSetSprite(n, cur, 0x2F6FAE58);
+      n->SetSprite(cur, 0x2F6FAE58);
     }
     {
       DVECTOR *pa = &pt[0];
@@ -1293,20 +1293,20 @@ void MenuWorldOpen(Scene *m) {
   PageEvent *y;
   int k;
 
-  PageFindList(n, gWorldSelWorldName);
+  n->FindList(gWorldSelWorldName);
   s->m_shown = -1;
   if (!o->m_twoPlayers) {
     k = o->m_pageButton[6];
-    r = PageFindList(n, gWorldSelWorldName);
+    r = n->FindList(gWorldSelWorldName);
   } else {
     k = o->m_pageButton[7];
-    r = PageFindList(n, gWorldSelWorld2Name);
+    r = n->FindList(gWorldSelWorld2Name);
   }
   if (k) {
-    y = PageFindEventSeq(n, ((char (*)[32])r->m_data)[k - 1]);
+    y = n->FindEventSeq(((char (*)[32])r->m_data)[k - 1]);
     SeqStart(y->m_seq, 1, 0, -1);
   } else {
-    y = PageFindEventSeq(n, (char *)r->m_data);
+    y = n->FindEventSeq((char *)r->m_data);
     SeqStart(y->m_seq, 1, 1, -1);
   }
 }

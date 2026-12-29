@@ -85,7 +85,7 @@ globals.
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
 - **The callee's return type.** `GameMenuShowResults` (the results screen) was
   parked 2 off, the best lap's name address (`s1 + 4`) built in `$v0`
-  where the original uses `$v1`. chunk_20 defines `PageWidgetTextSelect`, the
+  where the original uses `$v1`. chunk_20 defines `ScenePage::WidgetTextSelect`, the
   call just after, returning `int`; declared so here, it matched (wave 2).
 
 ## The functions
@@ -107,7 +107,7 @@ globals.
 
 ## Group 2, wave 2
 
-`GameMenuShowResults` matches: the permuter changed `PageWidgetTextSelect`'s declared
+`GameMenuShowResults` matches: the permuter changed `ScenePage::WidgetTextSelect`'s declared
 return type, and chunk_20's definition returns `int`. Nothing else in the
 chunk calls it.
 
