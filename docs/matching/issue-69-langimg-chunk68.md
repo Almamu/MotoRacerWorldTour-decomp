@@ -587,8 +587,8 @@ small globals (`langimg.chunk_68_*`, `--small-externs=` left empty).
   `ADD_PRIM68` the load stays a load (`lw $a1, gPacketNext`; 114 aligned):
   reload's CSE can't make it a move across the clobber.
 - The step as the post-increment of an 8-byte pointer (`r = (u32 *)d++;
-  p = (u32 *)d;`), the shape of the matched `PoseBlend` and
-  `AnimSetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
+  p = (u32 *)d;`), the shape of the matched `Pose::Blend` and
+  `Anim::SetPoseListed`'s `move`/`addiu` from the copy: 2, the same code.
   There the stepped pointer is a loop's (global), here a block's.
 
 ## Group D5b: `MenuCurveDraw` (still 2 aligned)

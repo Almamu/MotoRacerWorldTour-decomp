@@ -554,7 +554,7 @@ scratch copy.
 ## Group D89 (tries, nothing kept)
 
 `SceneLayer::Draw` (82 aligned, unchanged), with `match.h` included in a
-scratch copy. The lever that unpinned chunk_62's `AnimDrawKind0` (more
+scratch copy. The lever that unpinned chunk_62's `Anim::DrawKind0` (more
 references through `KEEP_LIVE`, which ranks a value earlier in
 allocation) applied to D70's lead: the fixed kind's `py` (9231) is taken
 before `oy` (1892), `wh` (1846), `i` and `px`, so it gets `$a1` where the
@@ -602,7 +602,7 @@ scratch copy. D70's lead, the fixed kind's `py` (`$a1`, the original's
   `$a1`/`$a2`, `y0` `$a3`, `y1` `$t1`, `x1` `$t2`, `x0` `$t3`, `x1|y0`
   `$t4`, `x1|y1` `$t5`, `x0|y1` `$t6`), so a shared `py` living over them
   can only take `$t7`, which is free in the fixed kind too. (The same
-  lever as chunk_62's `AnimDrawKind0` in group D91: one face pointer for
+  lever as chunk_62's `Anim::DrawKind0` in group D91: one face pointer for
   two loops took the original's `$t0`.) Tried:
   - `px`/`py` at function scope: 100 aligned (`py` 18605, `$t1`).
   - With that, the fading kind's `y2 = (py + h2) << 16` moved after the

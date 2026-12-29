@@ -411,20 +411,20 @@ void CModuleMr3::InitShadows() {
       b->m_modelHi.vz = 0x80000000;
       b->m_modelHi.vy = 0x80000000;
       b->m_modelHi.vx = 0x80000000;
-      AnimSubtreeBounds(&b->m_anim, 0, &b->m_modelLo, &b->m_modelHi, 1);
+      b->m_anim.SubtreeBounds(0, &b->m_modelLo, &b->m_modelHi, 1);
       b->m_riderLo.vz = 0x7FFFFFFF;
       b->m_riderLo.vy = 0x7FFFFFFF;
       b->m_riderLo.vx = 0x7FFFFFFF;
       b->m_riderHi.vz = 0x80000000;
       b->m_riderHi.vy = 0x80000000;
       b->m_riderHi.vx = 0x80000000;
-      AnimChannelBounds(&b->m_anim, 0, &b->m_bikeLo, &b->m_bikeHi, 1);
-      AnimSubtreeBounds(&b->m_anim, 1, &lo, &hi, 1);
+      b->m_anim.ChannelBounds(0, &b->m_bikeLo, &b->m_bikeHi, 1);
+      b->m_anim.SubtreeBounds(1, &lo, &hi, 1);
       VecMin(&b->m_bikeLo, &lo);
       VecMax(&b->m_bikeHi, &lo);
       VecMin(&b->m_bikeLo, &hi);
       VecMax(&b->m_bikeHi, &hi);
-      AnimSubtreeBounds(&b->m_anim, 0x15, &lo, &hi, 1);
+      b->m_anim.SubtreeBounds(0x15, &lo, &hi, 1);
       VecMin(&b->m_bikeLo, &lo);
       VecMax(&b->m_bikeHi, &lo);
       VecMin(&b->m_bikeLo, &hi);
@@ -692,7 +692,7 @@ int CModuleMr3::Frame() {
         if (m_race->m_mode == 2) {
           m_script->Update(this);
         }
-        AnimListUpdate((AnimList *)m_animList, gTimerGameTime);
+        ((AnimList *)m_animList)->Update(gTimerGameTime);
         SPAD_STACK(0x1F8003F8);
         TrafficUpdate((Traffic *)m_traffic, m_track);
         SPAD_STACK_END();

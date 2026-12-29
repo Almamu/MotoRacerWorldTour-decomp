@@ -562,7 +562,7 @@ int CModuleMr3::Draw() {
             }
           }
           if (fl.b2) {
-            AnimListDraw((AnimList *)m_animList, (Camera *)s);
+            ((AnimList *)m_animList)->Draw((Camera *)s);
           }
           if (fl.b8) {
             gHud->Draw(m_viewScreen[j]);

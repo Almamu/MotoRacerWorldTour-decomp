@@ -1282,8 +1282,9 @@ void DrawStaticInit(void) { gDrawRefs++; } // the file's users' count
  * count, then on 8 the environment map (envmap.h's EnvMap, 0x38 bytes: its
  * texture gEnvMapTexture, its light gEnvMapLight and its model's matrix
  * gEnvMapModel are read by names of their own, and its m_uv by the words the
- * lit drawing reads, chunk_62's AnimDrawKind1Lit: gEnvMapUV00 to gEnvMapUVTy).
- * Read by this file's code and by others', not the fonts' after it. */
+ * lit drawing reads, chunk_62's Anim::DrawKind1Lit: gEnvMapUV00 to
+ * gEnvMapUVTy). Read by this file's code and by others', not the fonts' after
+ * it. */
 int gDrawRefs;
 extern "C" {
 int D_800CBCA0_def[6] asm("gEnvMapIndex");

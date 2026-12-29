@@ -34,17 +34,17 @@ static inline void VecCopyL62(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-void AnimTreePositions(AnimChannel *n) {
-  short f = n->m_flags;
+void AnimChannel::TreePositions() {
+  short f = m_flags;
 
   if (!(f & 0x10)) {
     if (f & 0x20) {
-      Vector3 *v = &n->m_part->m_pos;
+      Vector3 *v = &m_part->m_pos;
       Vector3 t;
       MATRIX *m;
 
       if (f & 0x40) {
-        Vector3 *b = &n->m_offset;
+        Vector3 *b = &m_offset;
         int x = v->vx;
         int y = v->vy;
         int z = v->vz;
@@ -57,18 +57,18 @@ void AnimTreePositions(AnimChannel *n) {
         t.vz = z;
         v = &t;
       }
-      m = n->m_parent->m_mat;
-      VecRotate(m, v, &n->m_pos);
-      VecAdd(&n->m_pos, (Vector3 *)m->t);
+      m = m_parent->m_mat;
+      VecRotate(m, v, &m_pos);
+      VecAdd(&m_pos, (Vector3 *)m->t);
     } else {
-      VecCopyL62(&n->m_pos, (Vector3 *)n->m_mat->t);
+      VecCopyL62(&m_pos, (Vector3 *)m_mat->t);
     }
   }
-  if (n->m_child) {
-    AnimTreePositions(n->m_child);
+  if (m_child) {
+    m_child->TreePositions();
   }
-  if (n->m_next) {
-    AnimTreePositions(n->m_next);
+  if (m_next) {
+    m_next->TreePositions();
   }
 }
 
@@ -103,7 +103,7 @@ int Length3(int x, int y, int z) {
 /* A chain of two bones bent so the third's end stays put: the middle joint
  * placed from the lengths (the bones stretched out when the end is too far),
  * the positions in 1 << (12 - k) units. */
-void IkSolveTwoBones(AnimChannel *o, int k) {
+void AnimChannel::IkSolveTwoBones(int k) {
   int s;
   int bx, by, bz;
   AnimChannel *c;
@@ -117,14 +117,14 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
   int lim; // computed before the first test, for the delay slot
   int len;
 
-  bx = o->m_ikPos.vx;
-  by = o->m_ikPos.vy;
-  bz = o->m_ikPos.vz;
+  bx = m_ikPos.vx;
+  by = m_ikPos.vy;
+  bz = m_ikPos.vz;
   s = 12 - k;
   bx <<= s;
   by <<= s;
   bz <<= s;
-  c = o->m_next;
+  c = m_next;
   dx = c->m_next->m_ikPos.vx;
   dy = c->m_next->m_ikPos.vy;
   dz = c->m_next->m_ikPos.vz;
@@ -134,7 +134,7 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
   dx -= bx;
   dy -= by;
   dz -= bz;
-  l0 = o->m_length;
+  l0 = m_length;
   l1 = c->m_length;
   d2 = SquaredLength3(dx, dy, dz);
   d = SqrtRound(d2);
@@ -148,22 +148,22 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
   }
   sum = l0 + l1;
   lim = sum - 50;
-  if (sum < d || (lim < d && (o->m_flags & 0x100))) {
+  if (sum < d || (lim < d && (m_flags & 0x100))) {
     rx = dx * l0;
     ry = dy * l0;
     rz = dz * l0;
     dx *= sum;
-    o->m_flags |= 0x100;
+    m_flags |= 0x100;
     dy *= sum;
     rx >>= 12;
-    o->m_ikDir.vx = rx;
+    m_ikDir.vx = rx;
     rx += bx;
     ry >>= 12;
-    o->m_ikDir.vy = ry;
+    m_ikDir.vy = ry;
     ry += by;
     dz *= sum;
     rz >>= 12;
-    o->m_ikDir.vz = rz;
+    m_ikDir.vz = rz;
     rz += bz;
     dx >>= 12;
     dx += bx;
@@ -184,7 +184,7 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
   }
   ll = l0 * l0;
   a = (ll - l1 * l1 + d2) / (d * 2);
-  o->m_flags &= ~0x100;
+  m_flags &= ~0x100;
   rx = c->m_ikPos.vx;
   ry = c->m_ikPos.vy;
   rz = c->m_ikPos.vz;
@@ -244,11 +244,11 @@ void IkSolveTwoBones(AnimChannel *o, int k) {
     ry >>= 12;
     rz >>= 12;
   }
-  o->m_ikDir.vx = rx;
+  m_ikDir.vx = rx;
   rx += bx;
-  o->m_ikDir.vy = ry;
+  m_ikDir.vy = ry;
   ry += by;
-  o->m_ikDir.vz = rz;
+  m_ikDir.vz = rz;
   rz += bz;
   c->m_ikPos.vx = rx;
   c->m_ikPos.vy = ry;
@@ -288,8 +288,8 @@ extern u16 gAcosTable[]; // the arc cosines, by cosine
 
 /* The bone and the next one turned (each matrix rotated by the turn from its
  * direction to the wanted one), the next one's position moved with it. */
-void IkTurnTwoBones(AnimChannel *o, int k) {
-  AnimChannel *c = o->m_next;
+void AnimChannel::IkTurnTwoBones(int k) {
+  AnimChannel *c = m_next;
   int px, py, pz;
   int bx, by, bz;
   int i;
@@ -320,9 +320,9 @@ void IkTurnTwoBones(AnimChannel *o, int k) {
   bz <<= s;
   for (i = 0; i < 2; i++) {
     if (i == 0) {
-      vx = o->m_pos.vx;
-      vy = o->m_pos.vy;
-      vz = o->m_pos.vz;
+      vx = m_pos.vx;
+      vy = m_pos.vy;
+      vz = m_pos.vz;
       vx <<= s;
       vy <<= s;
       vz <<= s;
@@ -330,9 +330,9 @@ void IkTurnTwoBones(AnimChannel *o, int k) {
       ay = by - vy;
       az = bz - vz;
       NORM62(ax, ay, az);
-      vx = o->m_ikDir.vx;
-      vy = o->m_ikDir.vy;
-      vz = o->m_ikDir.vz;
+      vx = m_ikDir.vx;
+      vy = m_ikDir.vy;
+      vz = m_ikDir.vz;
       NORM62(vx, vy, vz);
     } else {
       vx = g->m_ikPos.vx;
@@ -409,7 +409,7 @@ void IkTurnTwoBones(AnimChannel *o, int k) {
     m21 = (yz + wx) * 2;
     m22 = 0x1000 - (xx + yy) * 2;
     if (i == 0) {
-      m = o->m_mat;
+      m = m_mat;
     } else {
       m = c->m_mat;
     }
@@ -518,13 +518,13 @@ u32 SqrtRound(u32 x) {
   return r;
 }
 
-void ChanEaseOffset(AnimChannel *o, int x, int y, int z) {
-  int vx = o->m_offsetVel.vx;
-  int vy = o->m_offsetVel.vy;
-  int vz = o->m_offsetVel.vz;
-  int px = o->m_offset.vx;
-  int py = o->m_offset.vy;
-  int pz = o->m_offset.vz;
+void AnimChannel::EaseOffset(int x, int y, int z) {
+  int vx = m_offsetVel.vx;
+  int vy = m_offsetVel.vy;
+  int vz = m_offsetVel.vz;
+  int px = m_offset.vx;
+  int py = m_offset.vy;
+  int pz = m_offset.vz;
 
   x -= px;
   y -= py;
@@ -541,30 +541,30 @@ void ChanEaseOffset(AnimChannel *o, int x, int y, int z) {
   px += vx;
   py += vy;
   pz += vz;
-  o->m_offsetVel.vx = vx;
-  o->m_offsetVel.vy = vy;
-  o->m_offsetVel.vz = vz;
-  o->m_offset.vx = px;
-  o->m_offset.vy = py;
-  o->m_offset.vz = pz;
+  m_offsetVel.vx = vx;
+  m_offsetVel.vy = vy;
+  m_offsetVel.vz = vz;
+  m_offset.vx = px;
+  m_offset.vy = py;
+  m_offset.vz = pz;
 }
 
 // Identity inlines: a channel's field through one keeps its address in a
-// register for the stores (AnimSetPose)
+// register for the stores (Anim::SetPose)
 static inline SVECTOR *Ang62(SVECTOR *p) { return p; }
 static inline Vector3 *Pos62(Vector3 *p) { return p; }
 
 // (the angles' and the position's addresses through Ang62 and Pos62, and
 // the position read whole before its stores in the order y, z, x)
-void AnimSetPose(Anim *o, Pose *t) {
-  int a = (u8)o->m_count << 24; // read unsigned (lbu), as the pose's
+void Anim::SetPose(Pose *t) {
+  int a = (u8)m_count << 24; // read unsigned (lbu), as the pose's
   int b = t->m_count << 24;
   int n = (a < b ? a : b) >> 24;
   int i;
 
   for (i = 0; i < n; i++) {
-    PoseAngles *p = PoseGetAngles(t, i);
-    SVECTOR *d = Ang62(&o->m_chans[i].m_angles);
+    PoseAngles *p = t->GetAngles(i);
+    SVECTOR *d = Ang62(&m_chans[i].m_angles);
     PoseAngles q;
     int x, y, z;
 
@@ -575,15 +575,15 @@ void AnimSetPose(Anim *o, Pose *t) {
     d->vx = x << 2;
     d->vy = y << 2;
     d->vz = z << 2;
-    if (o->m_chans[i].m_flags & 0x40) {
-      PosePosition *e = PoseGetPosition(t, i);
+    if (m_chans[i].m_flags & 0x40) {
+      PosePosition *e = t->GetPosition(i);
       Vector3 v;
 
       Vector3 *dv, *sv;
       long vx, vy, vz;
 
       SetVec62(&v, e->m_x, e->m_y, e->m_z);
-      dv = Pos62(&o->m_chans[i].m_offset);
+      dv = Pos62(&m_chans[i].m_offset);
       sv = &v;
       vx = sv->vx;
       vy = sv->vy;
@@ -595,7 +595,7 @@ void AnimSetPose(Anim *o, Pose *t) {
   }
 }
 
-void AnimSetPoseListed(Anim *o, Pose *t, int on, int *ids) {
+void Anim::SetPoseListed(Pose *t, int on, int *ids) {
   if (on) {
     PosePosition dent;
     PoseAngles def;
@@ -619,8 +619,8 @@ void AnimSetPoseListed(Anim *o, Pose *t, int on, int *ids) {
     idx = t->m_angleIds;
     eidx = t->m_posIds;
     direct = t->m_direct;
-    n = (s8)o->m_count;
-    c = o->m_chans;
+    n = (s8)m_count;
+    c = m_chans;
     next = *ids++;
     do {
       PoseAngles *p;
@@ -672,7 +672,7 @@ void AnimSetPoseListed(Anim *o, Pose *t, int on, int *ids) {
   }
 }
 
-void AnimSetAnglesListed(Anim *o, Pose *t, int on, int *ids) {
+void Anim::SetAnglesListed(Pose *t, int on, int *ids) {
   if (on) {
     PoseAngles def;
     int i, next, n;
@@ -686,11 +686,11 @@ void AnimSetAnglesListed(Anim *o, Pose *t, int on, int *ids) {
     def.m_z = 0;
     i = 0;
     next = *ids++;
-    c = o->m_chans;
+    c = m_chans;
     src = t->m_angles;
     idx = t->m_angleIds;
     direct = t->m_direct;
-    n = (s8)o->m_count;
+    n = (s8)m_count;
     do {
       PoseAngles *p;
 
@@ -740,7 +740,7 @@ static inline void ZeroEnt62(PosePosition *e) {
 /* The channels listed set from the tables: their angles, and their
  * positions eased towards the 8-byte entries where both the channel's flag
  * 0x40 and the table's flag 4 are set. */
-void AnimEasePoseListed(Anim *o, Pose *t, int on, int *ids) {
+void Anim::EasePoseListed(Pose *t, int on, int *ids) {
   if (on) {
     PosePosition dent;
     PoseAngles def;
@@ -753,7 +753,7 @@ void AnimEasePoseListed(Anim *o, Pose *t, int on, int *ids) {
     s8 *eidx;
     s8 direct;
 
-    c = o->m_chans;
+    c = m_chans;
     ZeroEnt62(&dent);
     def.m_x = 0;
     def.m_y = 0;
@@ -766,7 +766,7 @@ void AnimEasePoseListed(Anim *o, Pose *t, int on, int *ids) {
     idx = t->m_angleIds;
     eidx = t->m_posIds;
     direct = t->m_direct;
-    n = (s8)o->m_count;
+    n = (s8)m_count;
     do {
       PoseAngles *p;
       PosePosition *e;
@@ -796,7 +796,7 @@ void AnimEasePoseListed(Anim *o, Pose *t, int on, int *ids) {
         int k = *fl;
 
         if ((c->m_flags & 0x40) && (k & 4)) {
-          ChanEaseOffset((AnimChannel *)c, e->m_x, e->m_y, e->m_z);
+          ((AnimChannel *)c)->EaseOffset(e->m_x, e->m_y, e->m_z);
         }
         q = *p;
         y = q.m_y;
@@ -814,13 +814,13 @@ void AnimEasePoseListed(Anim *o, Pose *t, int on, int *ids) {
   }
 }
 
-void AnimSetModel(Anim *o, AnimModel *m) {
+void Anim::SetModel(AnimModel *m) {
   int n = m->m_partCount;
   AnimPart **pp = m->m_parts;
-  int a = o->m_mats;
-  AnimChannel *c = o->m_chans;
+  int a = m_mats;
+  AnimChannel *c = m_chans;
 
-  o->m_model = m;
+  m_model = m;
   if (n) {
     do {
       AnimPart *p = *pp;
@@ -837,8 +837,8 @@ void AnimSetModel(Anim *o, AnimModel *m) {
       pp++;
     } while (--n);
   }
-  AnimLinkParents(o);
-  o->m_draw = gAnimDrawByKind[o->m_model->m_kind];
+  LinkParents();
+  m_draw = gAnimDrawByKind[m_model->m_kind];
 }
 
 // The GTE's operations as this function issues them
@@ -852,7 +852,7 @@ void AnimSetModel(Anim *o, AnimModel *m) {
 #define GTE_NCLIP_W() __asm__("nop\n\tnop\n\t.word 0x4B400006")
 #define GTE_RTPT_N() __asm__(".word 0x4A280030")
 // rtpt after one nop, as chunk_07's GTE_RTPT_1 (SkidMarksDrawSeen):
-// AnimDrawKind0's channel faces
+// Anim::DrawKind0's channel faces
 #define GTE_RTPT_1() __asm__("nop\n\t.word 0x4A280030")
 #define ADD_PRIM62(ot, p)                                                      \
   ({                                                                           \
@@ -951,8 +951,8 @@ static inline void Tr62(Vector3 *v) {
 }
 
 /* gAnimDrawByKind[0]: a kind 0 model drawn in its flat colour (chunk_63's
- * AnimDrawKind1 and AnimDrawKind1Lit draw kind 1, flat and lit; chunk_38
- * calls AnimDrawKind1 DrawShadow, picked when its m_304 is set, but nothing
+ * Anim::DrawKind1 and Anim::DrawKind1Lit draw kind 1, flat and lit; chunk_38
+ * calls Anim::DrawKind1 DrawShadow, picked when its m_304 is set, but nothing
  * in the drawing itself says shadow): the Z scale factors from
  * the model's size and depth, an ordering table of its own linked into the
  * main one, then each channel's faces projected three points at a time with
@@ -982,7 +982,7 @@ static inline void Tr62(Vector3 *v) {
 // again, the point counts in nf, the model face loop as the channel one, its
 // constants' stores plain, the uv words in zc and z kept live past the sums (47
 // aligned -> matching).
-void AnimDrawKind0(Anim *const a, MATRIX *m) {
+void Anim::DrawKind0(MATRIX *m) {
   int zsf3, zsf4;
   AnimChannel *chans;
   s8 *order;
@@ -1021,7 +1021,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
   AnimChannel *c0;
   MATRIX *mm;
   int nb;
-  int c; // the division's constant, then the packet table (as AnimDrawKind1)
+  int c; // the division's constant, then the packet table (as Anim::DrawKind1)
 
   GTE_CFC2(zsf3, 29);
   GTE_CFC2(zsf4, 30);
@@ -1034,8 +1034,8 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
   GTE_CTC2(m->t[0], 13);
   GTE_CTC2(m->t[1], 14);
   GTE_CTC2(m->t[2], 15);
-  model = a->m_model;
-  nch = (s8)a->m_count;
+  model = m_model;
+  nch = (s8)m_count;
   order = model->m_order;
   // D80b: the shift a local of its own ($v0), shifting sh, set to 0x1000 first
   // ($a1): the original's sllv right after the load (D80's k read the shift
@@ -1046,7 +1046,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     sh = 0x1000;
     sh <<= ks;
   }
-  chans = a->m_chans;
+  chans = m_chans;
   // D71d: the first channel's address early, as the original's $a3 (its
   // instruction count with it, 791)
   // D80c: as an integer sum, the scaled index first: the original's `addu $a3,
@@ -1057,14 +1057,14 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
   // D80: the negated bias in a variable set once, so sched1 sinks its load
   // below the channels' (nb's neg is raised): reload then hands its spill
   // registers out in the original's rotation (0x1199 $s7, 12 $t9)
-  nb = -a->m_depthBias;
+  nb = -m_depthBias;
   pts = (u8 *)model->m_points;
   proj = (u8 *)model->m_projected;
   size = MULSHIFT(model->m_size, 0x1199, 12);
   l = gCamera->m_lens;
   scale = sh;
   w = (scale >> 8) * l->m_curFar;
-  // The lens product, its quotients and the packet table as AnimDrawKind1's
+  // The lens product, its quotients and the packet table as Anim::DrawKind1's
   ln = l->m_otLength << 16;
   d = ln / (w * 3);
   // D80c: a workaround. s's addiu right after d's quotient, the bias after it,
@@ -1131,10 +1131,10 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
   p = (u_long *)gPacketNext;
   s->m_nearest = near - 0x80;
   s->m_otUsed = s->m_ot;
-  col = a->m_clutAdd << 24;
+  col = m_clutAdd << 24;
   len = gOtBuffer->m_len;
   ot = sub.m_otUsed;
-  colw = a->m_color;
+  colw = m_color;
   cnt = 0;
   if (nch) {
     do {
@@ -1147,7 +1147,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
       if (fl & 0x30) {
         continue;
       }
-      if ((fl & a->m_mask) != a->m_mask) {
+      if ((fl & m_mask) != m_mask) {
         continue;
       }
       Mul62((int *)c->m_mat);
@@ -1408,7 +1408,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     } while (--nch);
   }
   {
-    AnimModel *mo = a->m_model;
+    AnimModel *mo = m_model;
 
     // D71c: the channel count reused for the faces, as the original's $s4
     nch = mo->m_faceCount;
@@ -1537,7 +1537,7 @@ void AnimDrawKind0(Anim *const a, MATRIX *m) {
     }
   }
   gPacketNext = (u8 *)p;
-  a->m_drawn = cnt;
+  m_drawn = cnt;
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
 }
@@ -1691,7 +1691,7 @@ static inline void Tr63(Vector3 *v) {
  * Group D101 (docs/matching/issue-64-langimg-chunk63.md): the top block has
  * no do { } while (0)s; three of its loads go through plain pointers instead
  * of the struct's fields, so sched1 and sched2 order them as the original. */
-void AnimDrawKind1(Anim *a, MATRIX *m) {
+void Anim::DrawKind1(MATRIX *m) {
   SVECTOR *pts;
   int zsf3, zsf4;
   AnimChannel *chans;
@@ -1726,7 +1726,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   register int c asm("$4");
   int nf;
   // The negated bias set once, the bias computed from it after s's address
-  // (AnimDrawKind1Lit's form): s's addiu then comes before the bias's
+  // (Anim::DrawKind1Lit's form): s's addiu then comes before the bias's
   int nb;
   AnimFace *f;
 
@@ -1741,7 +1741,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   GTE_CTC2(m->t[0], 13);
   GTE_CTC2(m->t[1], 14);
   GTE_CTC2(m->t[2], 15);
-  model = a->m_model;
+  model = m_model;
   // A workaround: chans, pts and the shift loaded through plain pointers,
   // not as fields. A field's load (MEM_IN_STRUCT_P) at a varying address
   // can't alias the scalar stores at the scratchpad's fixed 0x3F0 and
@@ -1751,23 +1751,23 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   // alias the stores (sched1 keeps them above) and the stack's spill
   // stores (sched2 keeps them after the spills before them): chans $t8,
   // ng $t9, pts $t5, last $t8, and the loads in the original's order
-  chans = *(AnimChannel **)((u8 *)a + 8);
+  chans = *(AnimChannel **)((u8 *)this + 8);
   order = model->m_order;
   g = model->m_groups;
   ng = model->m_groupCount;
-  cc = a->m_count;
+  cc = m_count;
   ks = *(short *)((u8 *)model + 0x1C);
   pts = *(SVECTOR **)((u8 *)model + 0x14);
   spad = (u8 *)0x1F800000;
   last = ng - 1;
   i = cc + last;
-  *(int *)(spad + 0x3F0) = a->m_color | 0x24000000;
+  *(int *)(spad + 0x3F0) = m_color | 0x24000000;
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
   sc = 0x1000 << ks;
-  *(int *)(spad + 0x3F4) = a->m_color | 0x2C000000;
-  nb = -a->m_depthBias;
+  *(int *)(spad + 0x3F4) = m_color | 0x2C000000;
+  nb = -m_depthBias;
   // size is the face loop's packet size too (one variable, the original's
   // $t0 in both): the loop's references give it the priority to take $t0
   // before m does
@@ -1778,7 +1778,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   // The lens product in a variable of its own, the second quotient back
   // in it (local alloc ties them: the original's $v1), the first in d
   ln = l->m_otLength << 16;
-  // A workaround (AnimDrawKind1Lit's, group D62): s set before the
+  // A workaround (Anim::DrawKind1Lit's, group D62): s set before the
   // quotients and kept live past the ctc2s by an empty asm (no
   // instruction). Its addiu is then before the bias's, as the original's
   // (without the asm, 21 aligned)
@@ -1830,7 +1830,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
   s->m_nearest = near - 0x80;
   s->m_otUsed = s->m_ot;
   ot = sub.m_otUsed;
-  col = a->m_clutAdd << 24;
+  col = m_clutAdd << 24;
   if (i != 0) {
     int lst = last;
 
@@ -1845,7 +1845,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
         if (fl & 0x30) {
           goto faces;
         }
-        if ((fl & a->m_mask) != a->m_mask) {
+        if ((fl & m_mask) != m_mask) {
           goto faces;
         }
         cm = (int *)c->m_mat;
@@ -1908,10 +1908,10 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
       } else {
         if (i == lst) {
           g = model->m_groups;
-          f = a->m_model->m_faces;
+          f = m_model->m_faces;
         }
         nf = g->m_count;
-        if ((g->m_mask & (short)a->m_mask) != (short)a->m_mask) {
+        if ((g->m_mask & (short)m_mask) != (short)m_mask) {
           f += nf;
           nf = 0;
         } else {
@@ -2047,7 +2047,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
     }
     } while (--i >= 0);
   }
-  a->m_drawn = cnt;
+  m_drawn = cnt;
   gPacketNext = (u8 *)p;
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
@@ -2059,7 +2059,7 @@ void AnimDrawKind1(Anim *a, MATRIX *m) {
 #define GTE_RTPS_N() __asm__(".word 0x4A180001")
 #define GTE_CC_N() __asm__(".word 0x4B38041C")
 
-/* The animation drawn: AnimDrawKind1's loops with each channel's normals lit
+/* The animation drawn: Anim::DrawKind1's loops with each channel's normals lit
  * (the light's colours times the channel's matrix as the colour matrix, cc)
  * into a colour per point, and each face drawn twice when its flags ask for
  * it: once with the environment map's UVs and the lit colours, then with its
@@ -2079,7 +2079,7 @@ static inline int Lh63(short *p) { return *p; }
 static inline u16 Lhu63(u16 *p) { return *p; }
 static inline void Sh63(short *p, int v) { *p = v; }
 
-void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
+void Anim::DrawKind1Lit(MATRIX *m0) {
   register MATRIX *m asm("$20") = m0; // the original's $s4 (pin)
   SVECTOR *pts;
   int zsf3, zsf4;
@@ -2101,7 +2101,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   u_long *p;
   int nf;
   AnimFace *f;
-  int c; // the division's constant, then the packet table (as AnimDrawKind1)
+  int c; // the division's constant, then the packet table (as Anim::DrawKind1)
 
   spad = (u8 *)0x1F800000;
   GTE_CFC2(zsf3, 29);
@@ -2118,10 +2118,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   GTE_CTC2(m->t[0], 13);
   GTE_CTC2(m->t[1], 14);
   GTE_CTC2(m->t[2], 15);
-  *(int *)0x1F8003F0 = a->m_color | 0x24000000;
-  *(int *)0x1F8003F4 = a->m_color | 0x2C000000;
-  *(int *)0x1F8003F8 = ((a->m_color & 0xFEFEFE) >> 1) | 0x26000000;
-  *(int *)0x1F8003FC = ((a->m_color & 0xFEFEFE) >> 1) | 0x2E000000;
+  *(int *)0x1F8003F0 = m_color | 0x24000000;
+  *(int *)0x1F8003F4 = m_color | 0x2C000000;
+  *(int *)0x1F8003F8 = ((m_color & 0xFEFEFE) >> 1) | 0x26000000;
+  *(int *)0x1F8003FC = ((m_color & 0xFEFEFE) >> 1) | 0x2E000000;
   *(short *)0x1F8003EE = gEnvMapTexture->m_tpage + 0x20;
   // Read here, after the 0x3EE store (the pointer may alias it) and before the
   // others, as the original's (group D45)
@@ -2135,16 +2135,16 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   *(int *)0x1F8003E4 = gEnvMapUV11;
   *(short *)0x1F8003EC = e2;
   GTE_MTC2(-1, 6);
-  order = a->m_model->m_order;
-  ng = a->m_model->m_groupCount;
-  g = a->m_model->m_groups;
+  order = m_model->m_order;
+  ng = m_model->m_groupCount;
+  g = m_model->m_groups;
   {
     int t = ng - 1;
 
-    i = a->m_count + t;
+    i = m_count + t;
   }
-  sh = a->m_model->m_shift;
-  chans = a->m_chans;
+  sh = m_model->m_shift;
+  chans = m_chans;
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
@@ -2153,15 +2153,15 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   // statement: sched1 then keeps it below the other loads, the m_02 read's $a3
   // is free of it in local alloc, and both take $a3 as the original's (group
   // D47)
-  int nb = -a->m_depthBias;
-  nrms = a->m_model->m_normals;
-  pts = a->m_model->m_points;
-  // size is the face loop's packet size too, as AnimDrawKind1's
-  size = MULSHIFT(a->m_model->m_size, 0x1199, 12);
+  int nb = -m_depthBias;
+  nrms = m_model->m_normals;
+  pts = m_model->m_points;
+  // size is the face loop's packet size too, as Anim::DrawKind1's
+  size = MULSHIFT(m_model->m_size, 0x1199, 12);
   l = gCamera->m_lens;
   scale = sc;
   w = (scale >> 8) * l->m_curFar;
-  // The lens product and its quotients as AnimDrawKind1's
+  // The lens product and its quotients as Anim::DrawKind1's
   ln = l->m_otLength << 16;
   // A workaround (group D62): s set before the quotients and kept live past the
   // ctc2s by an empty asm (no instruction; KEEP_LIVE is the same here). Set
@@ -2216,7 +2216,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
   s->m_nearest = near - 0x80;
   s->m_otUsed = s->m_ot;
   ot = sub.m_otUsed;
-  col = a->m_clutAdd << 24;
+  col = m_clutAdd << 24;
   if (i != 0) {
     int lst = ng - 1;
 
@@ -2231,7 +2231,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         if (fl & 0x30) {
           goto faces;
         }
-        if ((fl & a->m_mask) != a->m_mask) {
+        if ((fl & m_mask) != m_mask) {
           goto faces;
         }
         cm = (int *)c->m_mat;
@@ -2338,10 +2338,10 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         f = c->m_part->m_faces;
       } else {
         if (i == lst) {
-          f = a->m_model->m_faces;
+          f = m_model->m_faces;
         }
         nf = g->m_count;
-        if ((g->m_mask & (short)a->m_mask) != (short)a->m_mask) {
+        if ((g->m_mask & (short)m_mask) != (short)m_mask) {
           f += nf;
           nf = 0;
         } else {
@@ -2529,7 +2529,7 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
         b = ((int)((fl << 19) & 0xC0000000)) >> 27;
         {
           // The sum's last steps in a variable set twice (group D62,
-          // AnimDrawKind1's form): the original's $v1/$v0 for them, where in
+          // Anim::DrawKind1's form): the original's $v1/$v0 for them, where in
           // one expression they stayed in z's $a3
           int y = z + b;
           y = (y - sub.m_nearest) & 0x1FF;
@@ -2548,35 +2548,35 @@ void AnimDrawKind1Lit(Anim *a, MATRIX *m0) {
     } while (--i >= 0);
   }
   gPacketNext = (u8 *)p;
-  a->m_drawn = cnt;
+  m_drawn = cnt;
   GTE_CTC2(zsf3, 29);
   GTE_CTC2(zsf4, 30);
 }
 
-AnimSavedMatrices *AnimUseScratchMatrices(Anim *a) {
+AnimSavedMatrices *Anim::UseScratchMatrices() {
   AnimSavedMatrices *s = new AnimSavedMatrices;
-  AnimScratchMatrix *b = new AnimScratchMatrix[a->m_count];
-  void **p = new void *[a->m_count];
+  AnimScratchMatrix *b = new AnimScratchMatrix[m_count];
+  void **p = new void *[m_count];
   int i;
 
   s->m_saved = p;
   s->m_scratch = b;
-  for (i = 0; i < a->m_count; i++) {
-    *p++ = a->m_chans[i].m_mat;
-    a->m_chans[i].m_mat = (MATRIX *)b++;
+  for (i = 0; i < m_count; i++) {
+    *p++ = m_chans[i].m_mat;
+    m_chans[i].m_mat = (MATRIX *)b++;
   }
-  AnimLinkParents(a);
+  LinkParents();
   return s;
 }
 
-void AnimRestoreMatrices(Anim *a, AnimSavedMatrices *s) {
+void Anim::RestoreMatrices(AnimSavedMatrices *s) {
   void **p = s->m_saved;
   int i;
 
-  for (i = 0; i < a->m_count; i++) {
-    a->m_chans[i].m_mat = (MATRIX *)*p++;
+  for (i = 0; i < m_count; i++) {
+    m_chans[i].m_mat = (MATRIX *)*p++;
   }
-  AnimLinkParents(a);
+  LinkParents();
   if (s->m_saved) {
     delete[] s->m_saved;
     s->m_saved = 0;
@@ -2590,8 +2590,8 @@ void AnimRestoreMatrices(Anim *a, AnimSavedMatrices *s) {
   }
 }
 
-void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b) {
-  AnimModel *m = a->m_model;
+void Anim::PartBounds(AnimChannel *n, AnimBox *b) {
+  AnimModel *m = m_model;
   AnimPart *p = n->m_part;
   int sh = m->m_shift;
   int k = p->m_pointCount;
@@ -2620,67 +2620,67 @@ void AnimPartBounds(Anim *a, AnimChannel *n, AnimBox *b) {
   }
 }
 
-void AnimTreeBounds(Anim *a, AnimChannel *n, AnimBox *out) {
+void Anim::TreeBounds(AnimChannel *n, AnimBox *out) {
   AnimBox b;
   AnimBox *pb = &b;
   Vector3 t;
-  int sh = 12 - a->m_model->m_shift;
+  int sh = 12 - m_model->m_shift;
 
-  AnimPartBounds(a, n, pb);
+  PartBounds(n, pb);
   VecShlTo(&t, &n->m_pos, sh);
   VecAdd(&pb->m_min, &t);
   VecAdd(&pb->m_max, &t);
   VecMin(&out->m_min, &pb->m_min);
   VecMax(&out->m_max, &pb->m_max);
   if (n->m_child) {
-    AnimTreeBounds(a, n->m_child, out);
+    TreeBounds(n->m_child, out);
   }
   if (n->m_next) {
-    AnimTreeBounds(a, n->m_next, out);
+    TreeBounds(n->m_next, out);
   }
 }
 
-void AnimSubtreeBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
+void Anim::SubtreeBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
   AnimBox b;
   AnimBox *pb = &b;
-  AnimChannel *n = &a->m_chans[i];
+  AnimChannel *n = &m_chans[i];
 
   if (pose) {
-    AnimSavedMatrices *s = AnimUseScratchMatrices(a);
+    AnimSavedMatrices *s = UseScratchMatrices();
     MATRIX m;
 
     IdentMat63(&m);
-    AnimPoseMatrices(a, &m);
-    AnimTreePositions(a->m_chans);
-    AnimRestoreMatrices(a, s);
+    PoseMatrices(&m);
+    m_chans->TreePositions();
+    RestoreMatrices(s);
   }
   SetVec63(&pb->m_min, 0x7FFFFFFF);
   SetVec63(&pb->m_max, 0x80000000);
-  AnimTreeBounds(a, n, pb);
+  TreeBounds(n, pb);
   VecCopyL63(lo, &pb->m_min);
   VecCopyL63(hi, &b.m_max);
 }
 
-void AnimChannelBounds(Anim *a, int i, Vector3 *lo, Vector3 *hi, int pose) {
+void Anim::ChannelBounds(int i, Vector3 *lo, Vector3 *hi, int pose) {
   AnimBox b;
   AnimBox *pb = &b;
-  int sh = 12 - a->m_model->m_shift;
+  int sh = 12 - m_model->m_shift;
 
-  AnimPartBounds(a, &a->m_chans[i], pb);
+  PartBounds(&m_chans[i], pb);
   if (pose) {
-    AnimSavedMatrices *s = AnimUseScratchMatrices(a);
+    AnimSavedMatrices *s = UseScratchMatrices();
     MATRIX m;
 
     IdentMat63(&m);
-    AnimPoseMatrices(a, &m);
-    AnimTreePositions(a->m_chans);
-    AnimRestoreMatrices(a, s);
+    PoseMatrices(&m);
+    m_chans->TreePositions();
+    RestoreMatrices(s);
   }
   {
     Vector3 t;
     Vector3 *pt = &t;
 
-    VecShlTo(pt, &a->m_chans[i].m_pos, sh);
+    VecShlTo(pt, &m_chans[i].m_pos, sh);
     VecAdd(&pb->m_min, pt);
     VecAdd(&pb->m_max, pt);
   }
@@ -2707,18 +2707,18 @@ static inline void Rot64(MATRIX *t, AnimChannel *c) {
   MatRotation(t, ax, ay, az);
 }
 
-void AnimPoseMatrices(Anim *a, MATRIX *root) {
-  int n = a->m_count;
-  AnimChannel *ch = a->m_chans;
-  s8 *order = a->m_model->m_order;
+void Anim::PoseMatrices(MATRIX *root) {
+  int n = m_count;
+  AnimChannel *ch = m_chans;
+  s8 *order = m_model->m_order;
 
   if (n > 0) {
     MATRIX m;
 
     MATRIX *mp = &m;
-    Vector3 *src = &a->m_pos;
+    Vector3 *src = &m_pos;
 
-    MatRotationSV_64(mp, &a->m_angles);
+    MatRotationSV_64(mp, &m_angles);
     {
       long x = src->vx;
       long y = src->vy;
@@ -2786,9 +2786,9 @@ static inline void VecCopyL64(Vector3 *d, Vector3 *s) {
 /* Each channel's position: its source turned by its owner's matrix (with the
  * offset at 0x28 when flag 0x40 is set) for flag 0x20, else its own
  * matrix's translation; none for flag 0x10. */
-void AnimPositions(Anim *a) {
-  int n = a->m_count;
-  AnimChannel *c = a->m_chans;
+void Anim::Positions() {
+  int n = m_count;
+  AnimChannel *c = m_chans;
 
   for (; n; c++, n--) {
     short f = c->m_flags;
@@ -2823,9 +2823,9 @@ void AnimPositions(Anim *a) {
   }
 }
 
-void AnimLinkParents(Anim *a) {
-  int n = a->m_count;
-  AnimChannel *p = a->m_chans;
+void Anim::LinkParents() {
+  int n = m_count;
+  AnimChannel *p = m_chans;
 
   while (n) {
     AnimChannel *c = p++;
@@ -2838,48 +2838,48 @@ void AnimLinkParents(Anim *a) {
 }
 
 /* An 8-byte entry by id, or the default. */
-PosePosition *PoseGetPosition(Pose *t, int id) {
+PosePosition *Pose::GetPosition(int id) {
   int found = 0;
   int i;
 
-  if (t->m_posCount == -1) {
-    return &t->m_positions[id];
+  if (m_posCount == -1) {
+    return &m_positions[id];
   }
-  if (t->m_posCount == 0) {
+  if (m_posCount == 0) {
     return &gPoseDefaultPosition;
   }
-  for (i = 0; i < t->m_posCount; i++) {
-    if (t->m_posIds[i] == id) {
+  for (i = 0; i < m_posCount; i++) {
+    if (m_posIds[i] == id) {
       found = 1;
       break;
     }
   }
-  return found ? &t->m_positions[i] : &gPoseDefaultPosition;
+  return found ? &m_positions[i] : &gPoseDefaultPosition;
 }
 
 /* A 4-byte entry by id, or the default. */
-PoseAngles *PoseGetAngles(Pose *t, int id) {
+PoseAngles *Pose::GetAngles(int id) {
   int found = 0;
   int i;
 
-  if (t->m_angleCount == -1) {
-    return &t->m_angles[id];
+  if (m_angleCount == -1) {
+    return &m_angles[id];
   }
-  if (t->m_angleCount == 0) {
+  if (m_angleCount == 0) {
     return &gPoseDefaultAngles;
   }
-  for (i = 0; i < t->m_angleCount; i++) {
-    if (t->m_angleIds[i] == id) {
+  for (i = 0; i < m_angleCount; i++) {
+    if (m_angleIds[i] == id) {
       found = 1;
       break;
     }
   }
-  return found ? &t->m_angles[i] : &gPoseDefaultAngles;
+  return found ? &m_angles[i] : &gPoseDefaultAngles;
 }
 
 /* A table's entries copied into another's (by id or directly), the rest
  * of its entries set to the defaults. */
-// The counts read signed (lb), as AnimSetPoseListed reads the animation's
+// The counts read signed (lb), as Anim::SetPoseListed reads the animation's
 void PoseCopy(void *dp, void *sp) {
   Pose *d = (Pose *)dp;
   Pose *s = (Pose *)sp;
@@ -2889,7 +2889,7 @@ void PoseCopy(void *dp, void *sp) {
     PosePositionsCopy(d->m_positions, s->m_positions, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
-      PosePosition *e = PoseGetPosition(s, i);
+      PosePosition *e = s->GetPosition(i);
       PosePosition *o = d->m_positions;
       int x = e->m_x;
       int y = e->m_y;
@@ -2904,7 +2904,7 @@ void PoseCopy(void *dp, void *sp) {
     PoseAnglesCopy(d->m_angles, s->m_angles, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
-      d->m_angles[i] = *PoseGetAngles(s, i);
+      d->m_angles[i] = *s->GetAngles(i);
     }
   }
   if ((s8)d->m_count != (s8)s->m_count) {
@@ -2922,7 +2922,7 @@ void PoseCopy(void *dp, void *sp) {
  * then the two by w (p weighs t * w, q (1 - t) * w, r (1 - t) * (1 - w), s
  * t * (1 - w)); angles through the GTE's interpolation, positions with
  * MULSHIFT. */
-void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
+void Pose::Blend4(int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
   // Copies of the parameters (group D90): without the parameter's REG_EQUIV t
   // ranks first ($t6) and w above ed ($fp); the declaration order is the
   // original's spill slots' (uw, f, c, da-dd)
@@ -2940,7 +2940,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
   int k2;
 
   m = q->m_count << 24;
-  k = d->m_count << 24;
+  k = m_count << 24;
   if (k < m) {
     m = k;
   }
@@ -2956,7 +2956,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
   db = q->m_direct;
   dc = r->m_direct;
   dd = s->m_direct;
-  pd = d->m_angles;
+  pd = m_angles;
   pa = p->m_angles;
   pb = q->m_angles;
   pc = r->m_angles;
@@ -2965,7 +2965,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
   ib = q->m_angleIds;
   ic = r->m_angleIds;
   ie = s->m_angleIds;
-  f = d->m_flags;
+  f = m_flags;
   z[0].m_x = 0;
   z[0].m_y = 0;
   z[0].m_z = 0;
@@ -3078,7 +3078,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     c--;
   } while (c);
   {
-    PosePosition *ed = d->m_positions;
+    PosePosition *ed = m_positions;
     PosePosition *ea = p->m_positions;
     PosePosition *eb = q->m_positions;
     PosePosition *ec = r->m_positions;
@@ -3088,7 +3088,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
     s8 *jc = r->m_posIds;
     s8 *je = s->m_posIds;
 
-    f = d->m_flags;
+    f = m_flags;
     i = 0;
     c = n;
     e.m_x = 0;
@@ -3170,7 +3170,7 @@ void PoseBlend4(Pose *d, int t0, int w0, Pose *p, Pose *q, Pose *r, Pose *s) {
  * a register's size) its stack slot is given after the positions' default,
  * which the original has after it (docs/matching_techniques.md, "Except a
  * small local whose address is taken"). */
-void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
+void Pose::Blend(unsigned int t, Pose *a, Pose *b) {
   int m, n, i, k, c;
   int da, db;
   PoseAngles *pd, *pa, *pb;
@@ -3180,7 +3180,7 @@ void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
   int k2;
 
   m = a->m_count << 24;
-  k = d->m_count << 24;
+  k = m_count << 24;
   if (k < m) {
     m = k;
   }
@@ -3198,12 +3198,12 @@ void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
   c = n;
   da = a->m_direct;
   db = b->m_direct;
-  pd = d->m_angles;
+  pd = m_angles;
   pa = a->m_angles;
   pb = b->m_angles;
   ia = a->m_angleIds;
   ib = b->m_angleIds;
-  f = d->m_flags;
+  f = m_flags;
   do {
     PoseAngles *sa, *sb;
 
@@ -3276,13 +3276,13 @@ void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
     i++;
   } while (--c);
   {
-    PosePosition *ed = d->m_positions;
+    PosePosition *ed = m_positions;
     PosePosition *ea = a->m_positions;
     PosePosition *eb = b->m_positions;
     s8 *ja = a->m_posIds;
     s8 *jb = b->m_posIds;
 
-    f = d->m_flags;
+    f = m_flags;
     i = 0;
     c = n;
     e.m_x = 0;
@@ -3352,8 +3352,8 @@ void PoseBlend(Pose *d, unsigned int t, Pose *a, Pose *b) {
 }
 
 /* The last key at or before a time, from key i on. */
-int TrackFindKey(AnimTrack *t, int i, unsigned int time) {
-  for (i++; i < t->m_keyCount && t->m_keys[i].m_time < time; i++) {
+int AnimTrack::FindKey(int i, unsigned int time) {
+  for (i++; i < m_keyCount && m_keys[i].m_time < time; i++) {
   }
   return i - 1;
 }
@@ -3361,15 +3361,15 @@ int TrackFindKey(AnimTrack *t, int i, unsigned int time) {
 /* A track started: from the pose given, or the track's first. The call written
  * in both branches: with the argument chosen first (an if or a ternary) GCC
  * neither copies the track to $v1 nor the pose to $a1 ahead of the stores. */
-void TrackStart(AnimTrackPlayer *p, AnimTrack *t, int a, int b) {
-  p->m_start = a;
-  p->m_track = t;
-  p->m_key = 0;
-  p->m_on = 1;
+void AnimTrackPlayer::Start(AnimTrack *t, int a, int b) {
+  m_start = a;
+  m_track = t;
+  m_key = 0;
+  m_on = 1;
   if (b) {
-    PoseCopy(&p->m_from, (void *)b);
+    PoseCopy(&m_from, (void *)b);
   } else {
-    PoseCopy(&p->m_from, (void *)t->m_keys);
+    PoseCopy(&m_from, (void *)t->m_keys);
   }
 }
 
@@ -3378,29 +3378,29 @@ void TrackStart(AnimTrackPlayer *p, AnimTrack *t, int a, int b) {
 /* The keys are indexed where they're used (no pointer to the first): a
  * pointer made the first address base + offset, the original's is offset +
  * base as the second's. */
-int TrackPlay(AnimTrackPlayer *p, unsigned int now) {
-  Pose *pose = &p->m_pose;
-  unsigned int t = now - p->m_start;
-  int k = TrackFindKey(p->m_track, p->m_key, t);
+int AnimTrackPlayer::Play(unsigned int now) {
+  Pose *pose = &m_pose;
+  unsigned int t = now - m_start;
+  int k = m_track->FindKey(m_key, t);
 
-  if (t < p->m_track->m_length) {
+  if (t < m_track->m_length) {
     int j = k + 1;
-    PoseKey *keys = p->m_track->m_keys;
+    PoseKey *keys = m_track->m_keys;
     unsigned int f =
         ((t - keys[k].m_time) << 12) / (keys[j].m_time - keys[k].m_time);
 
     if (t < 100) {
-      PoseBlend(pose, f, (Pose *)&keys[k], (Pose *)&keys[j]);
-      PoseBlend(pose, (t << 12) / 100, &p->m_from, pose);
+      pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
+      pose->Blend((t << 12) / 100, &m_from, pose);
     } else {
-      PoseBlend(pose, f, (Pose *)&keys[k], (Pose *)&keys[j]);
+      pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
     }
   } else {
-    PoseCopy(pose, &p->m_track->m_keys[p->m_track->m_keyCount - 1]);
-    p->m_on = 0;
+    PoseCopy(pose, &m_track->m_keys[m_track->m_keyCount - 1]);
+    m_on = 0;
   }
-  p->m_key = k;
-  return p->m_on;
+  m_key = k;
+  return m_on;
 }
 
 static inline void func_800925A8_cpy(Vector3 *d, Vector3 *s) {
@@ -3413,17 +3413,17 @@ static inline void func_800925A8_cpy(Vector3 *d, Vector3 *s) {
   d->vz = z;
 }
 
-void AnimListUpdate(AnimList *l, int a) {
+void AnimList::Update(int a) {
   AnimObject *o;
 
-  for (o = l->m_first; o; o = o->m_next) {
+  for (o = m_first; o; o = o->m_next) {
     if (o->m_active) {
       if (o->m_player.m_on) {
-        TrackPlay(&o->m_player, a);
+        o->m_player.Play(a);
       } else if (o->m_loop) {
-        TrackStart(&o->m_player, &o->m_track, a, 0);
+        o->m_player.Start(&o->m_track, a, 0);
       }
-      AnimSetPose(o, &o->m_player.m_pose);
+      o->SetPose(&o->m_player.m_pose);
       func_800925A8_cpy(&o->m_pos, &o->m_basePos);
       o->m_angles = o->m_baseAngles;
     }
@@ -3459,10 +3459,10 @@ static inline void VecSub64(Vector3 *d, Vector3 *a, Vector3 *b) {
   d->vz = az;
 }
 
-void AnimListDraw(AnimList *l, Camera *e) {
+void AnimList::Draw(Camera *e) {
   AnimObject *o;
 
-  for (o = l->m_first; o; o = o->m_next) {
+  for (o = m_first; o; o = o->m_next) {
     if (o->m_active) {
       MATRIX out, m;
       Vector3 d;
@@ -3476,7 +3476,7 @@ void AnimListDraw(AnimList *l, Camera *e) {
       mt = (Vector3 *)m.t;
       VecSub64(&d, mt, (Vector3 *)e->m_view.t);
       VecRotateGte(&d, (Vector3 *)out.t);
-      AnimPoseMatrices((Anim *)o, po);
+      ((Anim *)o)->PoseMatrices(po);
       (o->*o->m_draw)(0);
     }
   }

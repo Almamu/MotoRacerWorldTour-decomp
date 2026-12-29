@@ -295,7 +295,7 @@ may stand for however the original got at it.
   a permuter run (4,000 iterations) didn't fix it.
 - `WorldDrawObjects` stays asm: it's GCC output under heavy register pressure
   (values spilled to the stack and reloaded through `$t1`/`$t2`), like
-  chunk_62's `AnimDrawKind0` and chunk_63's `AnimDrawKind1` (through
+  chunk_62's `Anim::DrawKind0` and chunk_63's `Anim::DrawKind1` (through
   `$s7`/`$t9` and `$t5`/`$t8`).
 
 ## Group 5, wave 6

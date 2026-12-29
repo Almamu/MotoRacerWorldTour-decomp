@@ -11,7 +11,7 @@ bytes each, chunk_39's `Obj39`):
 - the entries flagged (0x10) when `FrustumContains` accepts their position;
 - the course's three lists of items unflagged;
 - each bike's two boxes reset to empty (low corners 0x7FFFFFFF, high
-  0x80000000), then updated through `AnimSubtreeBounds`, `VecMin`
+  0x80000000), then updated through `Anim::SubtreeBounds`, `VecMin`
   and `VecMax`;
 - the race's counts (bikes in, of kind 1), its reset: fields and flags
   set, the counts recomputed;

@@ -1050,7 +1050,7 @@ extern int D_800C6FD8_s asm("D_800C6FD8");
 extern int gMr3IntroSkipped;
 int IntCompare(int *a, int *b);
 extern int
-    gRiderPartIds; // the 24 parts a rider's poses set (AnimSetPoseListed)
+    gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
 extern int gCrashFallTrack_s asm("gCrashFallTrack");
@@ -1733,7 +1733,7 @@ void RaceEntry::Animate(u8 *p) {
   Anim *l = &m_anim;
   AnimTrackPlayer *pl;
 
-  AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &gRiderPartIds);
+  l->SetPoseListed((Pose *)(p + 0xE0), 0x18, &gRiderPartIds);
   m_chains = 0;
   if (now - m_neighbourTime < 250) {
     if (m_534) {
@@ -1778,22 +1778,21 @@ void RaceEntry::Animate(u8 *p) {
             } else {
               m_crash.m_fall = 1;
             }
-            TrackStart(
-                &m_player,
+            m_player.Start(
                 (AnimTrack *)
                     m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
                 now, (int)m_curPose);
           } else {
             m_crash.m_fall = 2;
-            TrackStart(&m_player, (AnimTrack *)m_riderTracks[D_800C75F6], now,
-                       (int)m_curPose);
+            m_player.Start((AnimTrack *)m_riderTracks[D_800C75F6], now,
+                           (int)m_curPose);
           }
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -3) {
           m_crashAsk = 2;
           m_crash.m_fall = 3;
-          TrackStart(&m_player, (AnimTrack *)m_riderTracks[D_800C75F7], now,
-                     (int)m_curPose);
+          m_player.Start((AnimTrack *)m_riderTracks[D_800C75F7], now,
+                         (int)m_curPose);
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
           m_crashAsk = 2;
@@ -1802,8 +1801,7 @@ void RaceEntry::Animate(u8 *p) {
           } else {
             m_crash.m_fall = 4;
           }
-          TrackStart(
-              &m_player,
+          m_player.Start(
               (AnimTrack *)
                   m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
               now, (int)m_curPose);
@@ -1829,7 +1827,7 @@ void RaceEntry::Animate(u8 *p) {
       if (k != none) {
         pl = &m_player;
         if (!m_player.m_on) {
-          TrackStart(pl, (AnimTrack *)m_riderTracks[k], now, (int)m_curPose);
+          pl->Start((AnimTrack *)m_riderTracks[k], now, (int)m_curPose);
         }
         m_startTrack = none;
       } else if (e) {
@@ -1852,8 +1850,8 @@ void RaceEntry::Animate(u8 *p) {
             m_trickTime = 0;
             m_landTime = now;
           } else if (m_trickTime && m_landTime + 100 < now) {
-            TrackStart(&m_player, (AnimTrack *)m_riderTracks[m_trick], now,
-                       (int)m_curPose);
+            m_player.Start((AnimTrack *)m_riderTracks[m_trick], now,
+                           (int)m_curPose);
             m_trickState = 1;
             m_trickSfx = 0;
             gRace->m_cameras[m_index]->m_swingState = 1;
@@ -1896,9 +1894,9 @@ void RaceEntry::Animate(u8 *p) {
   if (m_player.m_on) {
     int done;
 
-    TrackPlay(pl, now);
+    pl->Play(now);
     m_curPose = &m_player.m_pose; // the pose the track plays
-    AnimEasePoseListed((Anim *)l, m_curPose, 1, &D_800C75D0_s);
+    ((Anim *)l)->EasePoseListed(m_curPose, 1, &D_800C75D0_s);
     m_chains = pl->m_track->m_sound;
     done = !m_player.m_on;
     if (m_trickState) {
@@ -1985,9 +1983,9 @@ void RaceEntry::Animate(u8 *p) {
     m_airFrames = 0;
   }
   if (m_poseSet) {
-    AnimEasePoseListed((Anim *)l, m_curPose, 0x18, &gRiderPartIds);
+    ((Anim *)l)->EasePoseListed(m_curPose, 0x18, &gRiderPartIds);
   } else {
-    AnimSetAnglesListed((Anim *)l, m_curPose, 0x18, &gRiderPartIds);
+    ((Anim *)l)->SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
     m_poseSet = 1;
   }
 }
@@ -2345,28 +2343,28 @@ void AnimSolveChains(void *x, Anim *o, int f) {
   }
   D_800CB420 = 1;
   if (f1) {
-    IkSolveTwoBones(&o->m_chans[11], 8);
+    o->m_chans[11].IkSolveTwoBones(8);
   }
   if (f2) {
-    IkSolveTwoBones(&o->m_chans[13], 8);
+    o->m_chans[13].IkSolveTwoBones(8);
   }
   if (f4) {
-    IkSolveTwoBones(&o->m_chans[4], 8);
+    o->m_chans[4].IkSolveTwoBones(8);
   }
   if (f8) {
-    IkSolveTwoBones(&o->m_chans[6], 8);
+    o->m_chans[6].IkSolveTwoBones(8);
   }
   if (f1) {
-    IkTurnTwoBones(&o->m_chans[11], 8);
+    o->m_chans[11].IkTurnTwoBones(8);
   }
   if (f2) {
-    IkTurnTwoBones(&o->m_chans[13], 8);
+    o->m_chans[13].IkTurnTwoBones(8);
   }
   if (f4) {
-    IkTurnTwoBones(&o->m_chans[4], 8);
+    o->m_chans[4].IkTurnTwoBones(8);
   }
   if (f8) {
-    IkTurnTwoBones(&o->m_chans[6], 8);
+    o->m_chans[6].IkTurnTwoBones(8);
   }
   D_800CB420 = 2;
 }
@@ -2498,13 +2496,13 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, MATRIX *eye, int noAnim,
     if ((unsigned int)(mode - 2) < 2) {
       int sel = mode == 2;
 
-      AnimSetModel(a, m_lods->m_models[lod][sel]);
+      a->SetModel(m_lods->m_models[lod][sel]);
       FaceAnimSetFrames(Anims40(m_lods->m_faces, sel), n, f);
       a->m_clutAdd = f;
       IdentMat40(&r1);
-      AnimPoseMatrices(a, &r1);
+      a->PoseMatrices(&r1);
       if (!noAnim) {
-        AnimPositions(a);
+        a->Positions();
         if (b->m_chains) {
           AnimSolveChains(this, a, b->m_chains);
         }
@@ -2660,9 +2658,9 @@ void RaceEntry::CrashStep(int dt) {
           SVecToVec40(&u, (short *)sq->m_positions + 8);
           g = (u8 *)&m_player;
           VecShlTo(&t, &u, 12 - m_anim.m_model->m_shift);
-          TrackStart((AnimTrackPlayer *)g, (AnimTrack *)m_riderTracks[k],
-                     gTimerGameTime, 0);
-          TrackPlay((AnimTrackPlayer *)g, gTimerGameTime);
+          ((AnimTrackPlayer *)g)
+              ->Start((AnimTrack *)m_riderTracks[k], gTimerGameTime, 0);
+          ((AnimTrackPlayer *)g)->Play(gTimerGameTime);
           m_curPose = sq;
           SVecToVec40(&w, (short *)sq->m_positions + 8);
           VecShlTo(&u, &w, 12 - m_anim.m_model->m_shift);
@@ -2675,11 +2673,11 @@ void RaceEntry::CrashStep(int dt) {
           VecAdd(&w, (Vector3 *)m_crash.m_riderMatrix.t);
           VecCopyL40(&m_crash.m_riderPos, &w);
           SetTrans40(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
-          AnimSetAnglesListed(&m_anim, m_curPose, 0x18, &gRiderPartIds);
+          m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
           VecSet40(&m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {
-          TrackStart(&m_player, (AnimTrack *)m_riderTracks[k], gTimerGameTime,
-                     (int)m_crash.m_owner->m_curPose);
+          m_player.Start((AnimTrack *)m_riderTracks[k], gTimerGameTime,
+                         (int)m_crash.m_owner->m_curPose);
         } else {
           done = 1;
         }
@@ -2967,9 +2965,9 @@ void AnimListsStaticInit(void) {
   }
 }
 
-/* The lists of indices (AnimSetAnglesListed's), this file's .data (0x800C751C),
- * and the lists with their lengths, sorted by qsort; D_800C75D8, each length,
- * is a second name for gAnimSortLists + 4 */
+/* The lists of indices (Anim::SetAnglesListed's), this file's .data
+ * (0x800C751C), and the lists with their lengths, sorted by qsort; D_800C75D8,
+ * each length, is a second name for gAnimSortLists + 4 */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
 int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {

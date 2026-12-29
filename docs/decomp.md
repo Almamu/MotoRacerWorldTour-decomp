@@ -460,7 +460,7 @@ are byte-neutral, but a missed spelling breaks the link or, worse, the
 match, so don't rename by hand:
 
 ```sh
-tools/rename.py langimg func_8008D168 AnimTreePositions
+tools/rename.py langimg func_8008D168 AnimChannel::TreePositions
 tools/rename.py langimg --map names.txt --section "The animated models"
 tools/rename.py field src/langimg/anim.cpp Anim62 m_04 m_model
 tools/rename.py field --map fields.txt
@@ -609,7 +609,6 @@ header (the older chunks still have many, each with its comment):
 
 | Where | Name | For |
 |---|---|---|
-| `anim.h` | `Anim::DrawKind0`, `DrawKind1`, `DrawKind1Lit` | the draw functions as methods, so `&Anim::DrawKind1Lit` is the pointer to member `gAnimDrawByKind` holds (chunks 17, 40) |
 | `cobjet.h` | `CobjetInit`, `CobjetDelete`; `CobjetCameraMotionDelete`, `CobjetLightMotionDelete` | `Cobjet`'s constructor and destructor by their symbols (`__6Cobjet`, `_._6Cobjet`), for the plain constructors the class table's texts and HUD objects had inlined (each file making one has its own copy of their vtable and destructor); CobjetCameraMotion's and CobjetLightMotion's destructors, plain functions under their mangled names (`_._18CobjetCameraMotion`, `_._17CobjetLightMotion`) as they don't store their vtables, which GCC's would |
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFaceHeight` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
