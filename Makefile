@@ -48,18 +48,17 @@ sces_G      := 0
 
 # maspsx's flags for every object of a target compiled with it, after the
 # object's own (tools/maspsx_plus.py; docs/decomp.md, "Linking"). The game:
-# $gp at the start of its small data, 0x7FF0 below ld's _gp, and each
-# file's data in the small data (.sdata), but the CD audio library's and the
+# each file's data in the small data (.sdata), but the CD audio library's and the
 # -G0 files', which come before it (.data), and their uninitialized globals
 # .bss.
-langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --data-as-sdata
-build/langimg/lib/cdaudio/langimg/cdaudio.o: langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
+langimg_MASPSXFLAGS := --data-as-sdata
+build/langimg/lib/cdaudio/langimg/cdaudio.o: langimg_MASPSXFLAGS := --space-to-bss
 # The game's -G0 files (no $gp in their code: the rumble's, the frame's, the
 # game state's, the CD reader's, the memory card's, the timer's): their data
 # .data, in link order before the libraries', their uninitialized globals
 # .bss (docs/data_map.md, ".bss").
 langimg_G0_FILES := rumble display gamestate archive memcard_sjis memcard memcard_requests timer strutil
-$(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --gp-bias=0x7FF0 --space-to-bss
+$(foreach c,$(langimg_G0_FILES),build/langimg/src/langimg/$(c).o): langimg_MASPSXFLAGS := --space-to-bss
 $(foreach c,$(langimg_G0_FILES),$(eval langimg.$(c)_G := 0))
 
 # Per-target compiler flags (after -O2 and -G). The game's code was built with
@@ -1027,8 +1026,10 @@ clean:
 
 # Each executable: the objects in link order, with ld's default script (see
 # sces_OBJECTS). -N keeps .data right after .rodata (no page alignment).
-$(BUILD)/langimg.elf: $(langimg_OBJECTS)
-	$(LD) -EL -N -Ttext=$(langimg_LOAD) -e $(langimg_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(langimg_LDSYMS) -o $@ $(langimg_OBJECTS)
+# The game's $gp is the start of its small data, as psylink set it: gp.ld
+# (inserted into ld's default script) moves ld's _gp there.
+$(BUILD)/langimg.elf: $(langimg_OBJECTS) src/langimg/gp.ld
+	$(LD) -EL -N -Ttext=$(langimg_LOAD) -e $(langimg_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(langimg_LDSYMS) -o $@ $(langimg_OBJECTS) src/langimg/gp.ld
 
 $(BUILD)/sces.elf: $(sces_OBJECTS)
 	$(LD) -EL -N -Ttext=$(sces_LOAD) -e $(sces_ENTRY) --no-warn-rwx-segments -Map $(@:.elf=.map) $(sces_LDSYMS) -o $@ $(sces_OBJECTS)
