@@ -128,7 +128,7 @@ void Race::SortPlaces(int unused) {
               a[na++] = (lap << 29) | i;
               k->m_lapProgress = -2;
             } else if (k->m_pastLine >= 0) {
-              register int s asm("$6") = e->Point(n)->m_step * 4; // its $a2
+              int s = e->Point(n)->m_step * 4;
               int d = k->m_pastLine;
 
               d = (d << 12) / s;

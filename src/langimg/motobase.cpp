@@ -597,6 +597,9 @@ void MotoBase::KeepGround() {
 }
 
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
+// Under names of their own: RevsFromSpeed sees them as shorts (above), whose
+// addresses are one la each, set before the branches as the original's; as
+// arrays they are split %hi/%lo, which the scheduler moves into the branches
 short gRevsSpeedTables_def[6] __asm__("gRevsSpeedTables") = {
     0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
 short gRevsSpeedTable1_def[6] __asm__("gRevsSpeedTable1") = {

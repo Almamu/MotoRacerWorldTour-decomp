@@ -678,7 +678,6 @@ static inline void VecCopyA42(Vector3 *a, Vector3 *d, Vector3 *s) {
 /* Each AI bike of the run from this one steered along its lane of the track:
  * towards the points ahead, its speed from their records, kept off the track's
  * sides, then moved. */
-int VecAddI(Vector3 *v, Vector3 *a) __asm__("VecAdd");
 void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
   Vector3 a, b, c, d, e, f;
   RaceEntry *own = m->m_entry;
@@ -786,7 +785,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         VecSub(pc, pb);
         VecMul(pc, frac);
         VecShr(pc, 12);
-        VecAddI(pb, pc);
+        VecAdd(pb, pc);
         if (!m->m_far) {
           int dot;
           int h;
@@ -804,7 +803,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           VecSub(pd, &a);
           VecMul(pd, frac);
           VecShr(pd, 12);
-          VecAddI(pd, &a);
+          VecAdd(pd, &a);
           e.vx = m->m_racePos.m_n1.vz;
           e.vy = 0;
           e.vz = -m->m_racePos.m_n1.vx;
@@ -842,19 +841,19 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           }
           VecMul(pe, m->m_sideOffset);
           VecShr(pe, 12);
-          VecAddI(&b, pe);
+          VecAdd(&b, pe);
           p164 = &m->m_avoidEased;
           l = VecLength(p164);
           p174 = &m->m_avoidPush;
           if (l < VecLength(p174)) {
-            VecAddI(p164, p174);
+            VecAdd(p164, p174);
             VecShr(p164, 1);
           } else {
             VecMul(p164, 7);
-            VecAddI(p164, p174);
+            VecAdd(p164, p174);
             VecShr(p164, 3);
           }
-          VecAddI(&b, p164);
+          VecAdd(&b, p164);
         } else {
           m->m_laneOffset = 0;
           VecZero(&m->m_avoidEased);
@@ -865,13 +864,13 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
       VecDivTo(&a, pb, 0x1000);
       VecMulTo(pc, &m->m_avoidVel, m->m_dt);
       VecDivTo(pb, pc, 0x1000);
-      VecAddI(&a, pb);
+      VecAdd(&a, pb);
       DECAY42(m->m_avoidVel.vx, m->m_avoidVelDecay.vx);
       DECAY42(m->m_avoidVel.vy, m->m_avoidVelDecay.vy);
       DECAY42(m->m_avoidVel.vz, m->m_avoidVelDecay.vz);
       VecCopyL(&m->m_prevLastPos, &m->m_lastPos);
       VecCopyL(&m->m_lastPos, &m->m_pos);
-      VecAddI(&m->m_pos, &a);
+      VecAdd(&m->m_pos, &a);
     }
     m = BIKEAI(m->m_racePos.m_next);
   } while (KIND42(m->m_entry->m_flags) == 2 && own != m->m_entry);
@@ -2205,14 +2204,10 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
           // f.t through the accessor at both of its VecAdds, no variable
           // (D80c): loop.c hoists and matches the two (the original's 0x3C
           // spilled at 0xF8, its pseudo made after q.t's, so its slot is after
-          // q.t's 0xF4), and the VecRotateGte's f.t before them stays fresh The
-          // first wheel's cell = 0 here, kept there by an empty asm (D88):
-          // sched1 would sink it past x, w's last use of &m_64 ($s2), and the
-          // cell would take $s2; the original's is in VecAdd's delay slot, in
-          // $s3
+          // q.t's 0xF4), and the VecRotateGte's f.t before them stays fresh.
+          // The first wheel's cell = 0 here, in VecAdd's delay slot ($s3)
           cell = 0;
           VecAdd(MatTransVec(&f), MatTransVec(&q));
-          DELAY_SLOT_BARRIER();
         }
         {
           Vector3 x, w;

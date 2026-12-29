@@ -48,10 +48,6 @@ extern char gMr3Time1Item[];
 extern char gMr3Time2Item[];
 extern char gMr3EndRestartName[];
 extern int *gSeriesTable;
-int ChampionshipCurrent_36(void) asm("ChampionshipCurrent");
-int ChampProgressCurrent_36(void) asm("ChampProgressCurrent");
-int ChampAtLastRace_36(int a, int b) asm("ChampAtLastRace");
-int ChampAtLastStage_36(int a) asm("AtLastStage__13ChampProgress");
 }
 
 int CModuleMr3::StartIdle() {
@@ -117,18 +113,18 @@ int CModuleMr3::EndMenuRanked() {
 
       switch (gGameMode) {
       case 8: {
-        int a = ChampionshipCurrent_36();
-        int c = ChampProgressCurrent_36();
+        Championship *a = ChampionshipCurrent();
+        ChampProgress *c = ChampProgressCurrent();
         int k = gGameBonus;
         int m = gGameFlagIndex;
 
         if (k != -1) {
           m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
-        } else if (ChampAtLastRace_36(a, c)) {
+        } else if (ChampAtLastRace(a, c)) {
           if (place < 3) {
             if (m != k) {
               m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
-            } else if (ChampAtLastStage_36(c)) {
+            } else if (c->AtLastStage()) {
               m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
             } else {
               m_gameMenu->OpenMenu(gMr3EndNextReplayRetireName, 1, 0);
@@ -235,7 +231,6 @@ extern TrackClassTable gMusicRoad;
 extern TrackClassTable gMusicOffRoad;
 extern Tab36_5 gMusicRoadDemo;
 extern Tab36_5 gMusicOffRoadDemo;
-extern int gGameEntryOrder_arr[] __asm__("gGameEntryOrder");
 extern int gSlipstreamImage3;
 extern short gProgressGauge[4];
 void MapMarkersReset(CModuleMr3 *o);
@@ -284,7 +279,6 @@ static inline int OfKind36e(Race *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's
  * messages set up, the tune chosen, the bikes, cameras and racers reset; or,
  * when the replay can't start, the race's two handlers called instead. */
-extern int gGameEntryOrder_s asm("gGameEntryOrder");
 // Group X2: the entries' clearing loop stepping a pointer, gGameLastSeat and
 // gGameEntryOrder through small aliases (71 -> 55 aligned).
 void CModuleMr3::RaceReset() {
@@ -337,14 +331,14 @@ void CModuleMr3::RaceReset() {
       SetVar(gMr3SeasonFinishedName, &gRaceVarSeasonFinished, 0);
       SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished, 0);
       if (gGameMode == 8) {
-        int *p = (int *)ChampProgressCurrent_36();
-        int q = ChampionshipCurrent_36();
+        ChampProgress *p = ChampProgressCurrent();
+        Championship *q = ChampionshipCurrent();
 
-        SetVar(gMr3ChampSeasonName, &gRaceVarChampSeason, *p);
+        SetVar(gMr3ChampSeasonName, &gRaceVarChampSeason, p->m_stage);
         SetVar(gMr3SeasonFinishedName, &gRaceVarSeasonFinished,
-               ChampAtLastRace_36(q, (int)p));
+               ChampAtLastRace(q, p));
         SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished,
-               ChampAtLastStage_36((int)p));
+               p->AtLastStage());
       }
       SetVar(gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished, 0);
       if (gGameMode == 4 && gGameSeriesEntry >= *gSeriesTable - 1) {
@@ -547,7 +541,7 @@ void CModuleMr3::RaceReset() {
         a[i] = -1;
       }
       for (; i < n; i++) {
-        int k = (&gGameEntryOrder_s)[i];
+        int k = (&gGameEntryOrder)[i];
         RaceEntry *b = &m_race->m_entries[k];
         // a[i]'s address taken here, so &a's GCSE copy lives two insns in the
         // loop and loop.c hoists it (one insn: "not desirable"), and the
@@ -729,12 +723,11 @@ struct Name37 {
   int m_00; // no use as a field (only its place in the struct)
   int m_04; // no use as a field (only its place in the struct)
 };
+// gMr3MotoXItem seen as an array of unknown size: the char[8] defined above is
+// small to cc1 (-G8), and its address is then one la, not the original's split
+// %hi/%lo
+extern int D_800C6AB0_37[] asm("gMr3MotoXItem");
 extern int gMr3StaticUsers;
-extern int D_800C6AB0_37[] asm("gMr3MotoXItem"); // "n_motoX"
-extern int gRaceFont0[];                         // the fonts
-extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
-extern int
-    gGameEntryOrder_37 asm("gGameEntryOrder"); // four ints, declared small
 }
 
 static inline int Mr3CountKind(Race *r, int kind) {
@@ -760,18 +753,18 @@ void CModuleMr3::StoreEntryOrder() {
 
   if (n2 > 0) {
     do {
-      (&gGameEntryOrder_37)[n++] = m_race->m_aiEntries[i2++];
+      (&gGameEntryOrder)[n++] = m_race->m_aiEntries[i2++];
     } while (--n2);
   }
   if (n1 > 0) {
     do {
-      (&gGameEntryOrder_37)[n++] = m_race->m_humanEntries[i1++];
+      (&gGameEntryOrder)[n++] = m_race->m_humanEntries[i1++];
     } while (--n1);
   }
   k = 4 - n;
   if (k > 0) {
     do {
-      (&gGameEntryOrder_37)[n++] = -1;
+      (&gGameEntryOrder)[n++] = -1;
     } while (--k >= 0);
   }
 }
