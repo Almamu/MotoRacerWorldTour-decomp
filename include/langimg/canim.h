@@ -247,7 +247,8 @@ struct CanimTable {
   CanimBase **m_items;
 };
 
-// The vtable pointer (at 0x34), read as data (the class table's)
+// The vtable pointer (at 0x34), read as data (the class table's): GCC's
+// hidden field, which C++ has no name for
 #define CANIM_VTABLE(o) (*(int **)((char *)(o) + 0x34))
 
 extern "C" {

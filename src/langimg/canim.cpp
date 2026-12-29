@@ -522,9 +522,6 @@ out:
 
 /* Was chunk_50 (docs/matching/issue-51-langimg-chunk50.md) */
 
-// A model's faces (gModels' item, mesh.h's Model), which CanimSide sets
-#define PRIMS50(m) ((MeshFace *)((Model *)(m))->m_mesh->m_faces)
-
 static inline void Halve50(SVECTOR *v) {
   int x = v->vx;
   int y = v->vy;
@@ -905,7 +902,7 @@ void CanimSide::Start(int a, int b, int c, int d) {
       CanimPoly *poly = &m_polys[i];
       int *idx = &m_prims[i];
       u32 *c0 = poly->m_rgb;
-      MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+      MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
       CanimPoly *src = &((CanimSideKey *)m_key)->m_polys[i];
 
       do {
@@ -964,7 +961,7 @@ void CanimSide::ApplyKey() {
     int i = m_count - 1;
     CanimPoly *dst = &m_polys[i];
     CanimPoly *poly = &((CanimSideKey *)m_key)->m_polys[i];
-    MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+    MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
     int *idx = &m_prims[i];
 
     do {
@@ -1020,7 +1017,7 @@ void CanimSide::ApplyKey() {
 void CanimSide::KeepState() {
   int i = m_count - 1;
   CanimPoly *poly = &m_polys[i];
-  MeshFace *prims = PRIMS50(gModels->m_items[m_model]);
+  MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
   int *idx = &m_prims[i];
   u32 *c0 = poly->m_rgb;
 
@@ -1075,7 +1072,7 @@ int CanimSide::SetPrims(CanimSideKey *s, int *m) {
   int i = m_count - 1;
   CanimPoly *a = &s->m_polys[i];
   int *idx = &m_prims[i];
-  MeshFace *prims = PRIMS50(m);
+  MeshFace *prims = ((Model *)m)->Faces();
 
   do {
     MeshFace *p = &prims[*idx];
@@ -1133,7 +1130,7 @@ int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
   CanimPoly *b = &m_polys[i];
   CanimPoly *a = &s->m_polys[i];
   int *idx = &m_prims[i];
-  MeshFace *prims = PRIMS50(m);
+  MeshFace *prims = ((Model *)m)->Faces();
 
   do {
     MeshFace *p = &prims[*idx];
@@ -1207,11 +1204,6 @@ int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
 // with the pointer return, CanimVertex::Update's first copy loads x and y into
 // $v0 and $v1 the other way round
 
-extern "C" {
-// A model's points (gModels' item, mesh.h's Model): CanimVertex moves them
-#define POINTS51(m) ((SVECTOR *)((Model *)(m))->m_mesh->m_points)
-}
-
 int CanimSide::Update() {
   int r = 0;
 
@@ -1269,7 +1261,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
       int i = m_count - 1;
       int *idx = &m_points[i];
       SVECTOR *out = &m_start[i];
-      SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+      SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
 
       do {
         int k = *idx--;
@@ -1302,7 +1294,7 @@ void CanimVertex::ApplyKey() {
     SVECTOR *from = &((CanimVertexKey *)m_key)->m_points[i];
     SVECTOR *out = &m_start[i];
     int *idx = &m_points[i];
-    SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+    SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
 
     do {
       int k = *idx--;
@@ -1339,7 +1331,7 @@ void CanimVertex::KeepState() {
   int i = m_count - 1;
   int *idx = &m_points[i];
   SVECTOR *out = &m_start[i];
-  SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+  SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
 
   do {
     int k = *idx--;
@@ -1375,7 +1367,7 @@ int CanimVertex::Update() {
         SVECTOR *pa = &a;
         int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
-        SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+        SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
         int *idx = &m_points[i];
 
         do {
@@ -1401,7 +1393,7 @@ int CanimVertex::Update() {
         int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
         SVECTOR *off = &m_start[i];
-        SVECTOR *pts = POINTS51(gModels->m_items[m_model]);
+        SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
         int *idx = &m_points[i];
 
         do {
@@ -1463,36 +1455,35 @@ CanimKey *CanimVertex::NewKey() { return new CanimVertexKey; }
  * CanimSide and CanimVertex. */
 CanimTable *gCobjetAnims = 0;
 Cobjet *gCobjetAnimated = 0;
-// The entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-#define VT(name, sym) void name(void) asm(sym);
-VT(CanimBaseDtorVt, "_._9CanimBase")
-VT(CanimBaseNewKeyVt, "NewKey__9CanimBase")
-VT(CanimBaseUpdateVt, "Update__9CanimBase")
-VT(CanimBaseApplyKeyVt, "ApplyKey__9CanimBase")
-VT(CanimBaseKeepStateVt, "KeepState__9CanimBase")
-VT(CanimBaseStartVt, "Start__9CanimBaseiiii")
-VT(CanimMoveCameraDtorVt, "_._15CanimMoveCamera")
-VT(CanimMoveCameraUpdateVt, "Update__15CanimMoveCamera")
-VT(CanimMoveDtorVt, "_._9CanimMove")
-VT(CanimMoveNewKeyVt, "NewKey__9CanimMove")
-VT(CanimMoveUpdateVt, "Update__9CanimMove")
-VT(CanimMoveApplyKeyVt, "ApplyKey__9CanimMove")
-VT(CanimMoveKeepStateVt, "KeepState__9CanimMove")
-VT(CanimMoveStartVt, "Start__9CanimMoveiiii")
-VT(CanimSideDtorVt, "_._9CanimSide")
-VT(CanimSideNewKeyVt, "NewKey__9CanimSide")
-VT(CanimSideUpdateVt, "Update__9CanimSide")
-VT(CanimSideApplyKeyVt, "ApplyKey__9CanimSide")
-VT(CanimSideKeepStateVt, "KeepState__9CanimSide")
-VT(CanimSideStartVt, "Start__9CanimSideiiii")
-VT(CanimVertexDtorVt, "_._11CanimVertex")
-VT(CanimVertexNewKeyVt, "NewKey__11CanimVertex")
-VT(CanimVertexUpdateVt, "Update__11CanimVertex")
-VT(CanimVertexApplyKeyVt, "ApplyKey__11CanimVertex")
-VT(CanimVertexKeepStateVt, "KeepState__11CanimVertex")
-VT(CanimVertexStartVt, "Start__11CanimVertexiiii")
-#undef VT
+// The entries, the methods by their symbols: they are virtual, and C++ gives
+// a virtual method's address only through an object (&CanimBase::NewKey in a
+// table: "object missing")
+void CanimBaseDtorVt(void) asm("_._9CanimBase");
+void CanimBaseNewKeyVt(void) asm("NewKey__9CanimBase");
+void CanimBaseUpdateVt(void) asm("Update__9CanimBase");
+void CanimBaseApplyKeyVt(void) asm("ApplyKey__9CanimBase");
+void CanimBaseKeepStateVt(void) asm("KeepState__9CanimBase");
+void CanimBaseStartVt(void) asm("Start__9CanimBaseiiii");
+void CanimMoveCameraDtorVt(void) asm("_._15CanimMoveCamera");
+void CanimMoveCameraUpdateVt(void) asm("Update__15CanimMoveCamera");
+void CanimMoveDtorVt(void) asm("_._9CanimMove");
+void CanimMoveNewKeyVt(void) asm("NewKey__9CanimMove");
+void CanimMoveUpdateVt(void) asm("Update__9CanimMove");
+void CanimMoveApplyKeyVt(void) asm("ApplyKey__9CanimMove");
+void CanimMoveKeepStateVt(void) asm("KeepState__9CanimMove");
+void CanimMoveStartVt(void) asm("Start__9CanimMoveiiii");
+void CanimSideDtorVt(void) asm("_._9CanimSide");
+void CanimSideNewKeyVt(void) asm("NewKey__9CanimSide");
+void CanimSideUpdateVt(void) asm("Update__9CanimSide");
+void CanimSideApplyKeyVt(void) asm("ApplyKey__9CanimSide");
+void CanimSideKeepStateVt(void) asm("KeepState__9CanimSide");
+void CanimSideStartVt(void) asm("Start__9CanimSideiiii");
+void CanimVertexDtorVt(void) asm("_._11CanimVertex");
+void CanimVertexNewKeyVt(void) asm("NewKey__11CanimVertex");
+void CanimVertexUpdateVt(void) asm("Update__11CanimVertex");
+void CanimVertexApplyKeyVt(void) asm("ApplyKey__11CanimVertex");
+void CanimVertexKeepStateVt(void) asm("KeepState__11CanimVertex");
+void CanimVertexStartVt(void) asm("Start__11CanimVertexiiii");
 
 // clang-format off
 VtEntry gCanimBaseVtable_def[7] __asm__("_vt.9CanimBase") = {
