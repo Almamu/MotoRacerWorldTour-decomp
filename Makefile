@@ -303,6 +303,9 @@ langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
 langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
+#   bytes) small data, its address one la;
+langimg.uilist_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.frustum_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.raceframe_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.racecamera_CFLAGS := $(langimg_CFLAGS) -G1024

@@ -138,14 +138,11 @@ void UiList::Draw(int x, int y, int align) {
 }
 
 /* The faces' texture slots' textures (0x800C4900, this file's .data): each
- * slot's own, defined here under a second name. BackdropFace::SetTexturePage
- * reads it through its first entry, an extern int (ui.h): GCC takes a 4-byte
- * extern as small data (-G8) and costs its address as one instruction, which
- * gives the original's registers; the 56-byte array's own name (read as
- * gFaceTextures[v], by bytes, through a pointer, defined before or after the
- * function, declared [] or [14]) puts v in $a0 and the table's lui first. */
-int gFaceTexturesTab[14] __asm__("gFaceTextures") = {0, 1, 2, 3,  4,  5,  6,
-                                                     7, 8, 9, 10, 11, 12, 13};
+ * slot's own. Small data to cc1 (the file's -G1024, Makefile), so
+ * BackdropFace::SetTexturePage costs its address as one instruction, which
+ * gives the original's registers (at -G8 v goes to $a0, the table's lui
+ * first). */
+int gFaceTextures[14] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
 int gFarScaledObjects = 0; // cobjet.h
 // The textures, by id (the start of the game's settings; read with as many
 // types as files read it, so not in a header yet)
@@ -187,11 +184,10 @@ void BackdropFace::SetTexturePage() {
 
     m_tpage = ((t & 0x100) >> 4) | 0x102 | ((t & 0x200) << 2);
   } else if (v < 14) {
-    // The table first, so its lui fills the test's delay slot; the slots'
-    // table read by bytes from its first entry, so the index's shift
-    // comes before its la (docs/matching/issue-3-langimg-chunk02.md)
+    // The table first, so its lui fills the test's delay slot
+    // (docs/matching/issue-3-langimg-chunk02.md)
     VrmTexture **tab = (VrmTexture **)gVrmTable;
-    int i = *(int *)((u8 *)&gFaceTextures + (v << 2));
+    int i = gFaceTextures[v];
     VrmTexture *e = tab[i];
 
     if (e) {

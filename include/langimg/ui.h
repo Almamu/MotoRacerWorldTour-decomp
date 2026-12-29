@@ -77,10 +77,8 @@ struct UiList {
 #define XY(x, y) (((x) & 0xFFFF) | ((y) << 16))
 
 extern "C" {
-// The texture slots' textures (gVrmTable's ids), declared as the first
-// entry: BackdropFace::SetTexturePage reads it by bytes from there
-// (uilist.cpp)
-extern int gFaceTextures;
+// The texture slots' textures (gVrmTable's ids; uilist.cpp)
+extern int gFaceTextures[14];
 }
 
 #endif

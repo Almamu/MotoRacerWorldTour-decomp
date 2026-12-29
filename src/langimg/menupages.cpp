@@ -31,7 +31,7 @@ extern TrackClassTable gChampSetupBankByClass[];
 extern TrackClassTable gSetupBankByClass;
 extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];
-extern int gCardTaskName;
+extern char gCardTaskName[5];
 
 extern "C" {
 void StandShowPits(ScenePage *v, int a);
@@ -652,7 +652,7 @@ void MenuLectureOpen(Scene *o, int) {
   CardTask *sc = (CardTask *)o->m_page->m_data;
 
   sc->StartupBegin();
-  sc->Init((char *)&gCardTaskName, 0, gGameStatePtr, 0x15AC);
+  sc->Init(gCardTaskName, 0, gGameStatePtr, 0x15AC);
 }
 
 void MenuLectureClose(Scene *o, int) {
@@ -795,7 +795,7 @@ KeySeq gCheatSeqs_def[11] __asm__("gCheatSeqs") = {
     {0, 0, 0, 10, {0x10, 0x10, 0x80, 0x40, 0x40, 0x20, 0x2000, 0}},
 };
 int gCheatSeqCount = 11;
-char gCardTaskName_def[] __asm__("gCardTaskName") = "MRWT";
+char gCardTaskName[5] = "MRWT";
 
 /* The old chunk_70's head: the start page, the menus' bindings and the
  * settings' table, made by MenuDataStaticInit, the static initializer that ends
