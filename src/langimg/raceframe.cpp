@@ -389,15 +389,15 @@ void CModuleMr3::InitShadows() {
       b->m_riderHi.vx = 0x80000000;
       b->m_anim.ChannelBounds(0, &b->m_bikeLo, &b->m_bikeHi, 1);
       b->m_anim.SubtreeBounds(1, &lo, &hi, 1);
-      VecMin(&b->m_bikeLo, &lo);
-      VecMax(&b->m_bikeHi, &lo);
-      VecMin(&b->m_bikeLo, &hi);
-      VecMax(&b->m_bikeHi, &hi);
+      b->m_bikeLo.Min(lo);
+      b->m_bikeHi.Max(lo);
+      b->m_bikeLo.Min(hi);
+      b->m_bikeHi.Max(hi);
       b->m_anim.SubtreeBounds(0x15, &lo, &hi, 1);
-      VecMin(&b->m_bikeLo, &lo);
-      VecMax(&b->m_bikeHi, &lo);
-      VecMin(&b->m_bikeLo, &hi);
-      VecMax(&b->m_bikeHi, &hi);
+      b->m_bikeLo.Min(lo);
+      b->m_bikeHi.Max(lo);
+      b->m_bikeLo.Min(hi);
+      b->m_bikeHi.Max(hi);
     }
   }
 }

@@ -432,7 +432,6 @@ static inline void VecCopyX06(Vector3 *d, Vector3 *s) {
   d->vz = s->vz;
 }
 
-// VecMulFix32 as this function's original saw it: returning nothing
 // gParticleDefs as a small object (D55's lead, group D53): its address is built
 // with one la (lui and addiu into one register) as the original's, where the
 // array's split it in two
@@ -456,7 +455,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   if (len) {
     VecNormalize(&dir);
   }
-  VecMulFix32(&dir, step);
+  dir.MulFix32(step);
   // one more reference for strength (no instruction): above pd in global alloc,
   // $s2
   KEEP_LIVE(strength);
@@ -616,7 +615,7 @@ void Particles::Step() {
           vy -= g >> 12;
           p->m_vel.vy = vy;
         }
-        VecMulFix32(&p->m_vel, d->m_drag);
+        p->m_vel.MulFix32(d->m_drag);
         live++;
         p->m_alpha = 0x1000 - ((life * p->m_fade) >> 6);
         life -= dt;
@@ -1277,10 +1276,10 @@ void SkidMarks::Place(Matrix *m, Vector3 *pos, int w, int slot) {
     e.SubScalar(s);
     g.AddScalar(s);
   }
-  VecMin(&e, &l);
-  VecMax(&g, &l);
-  VecMin(&e, &r);
-  VecMax(&g, &r);
+  e.Min(l);
+  g.Max(l);
+  e.Min(r);
+  g.Max(r);
   {
     Vector3 *ph = &h;
 

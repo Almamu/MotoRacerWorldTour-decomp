@@ -2757,19 +2757,19 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   VecPerpYV(&a, &d);
   d.Set(a);
   VecNormalize(&d);
-  k = VecDotShift(&u, &d, 12);
+  k = u.Dot(d, 12);
   pf = &f;
   VecMulToK(&e, -k, &d);
   VecDivToV(pf, &e, 0x1000);
   a.Set(f);
-  k = VecDotShift(q, &d, 12);
+  k = q->Dot(d, 12);
   VecMulToK(&g, -k, &d);
   VecDivToV(&f, &g, 0x1000);
   h.Set(f);
   f = c;
   VecNormalize(&f);
-  s = VecDotShift(&u, &f, 12);
-  t = VecDotShift(q, &f, 12);
+  s = u.Dot(f, 12);
+  t = q->Dot(f, 12);
   hit2 = 0;
   dv = s - t;
   if ((u32)(m_info->m_category - 5) < 2) {

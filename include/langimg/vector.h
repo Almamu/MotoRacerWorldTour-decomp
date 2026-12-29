@@ -56,6 +56,12 @@ struct Vector3 {
   Vector3 *MulFix(int k);           // times k (4.12)
   Vector3 *AddScalar(int k);        // k added to each field
   Vector3 *SubScalar(int k);        // k taken from each field
+  Vector3 *MulFix32(int k);         // times k (4.12), the products in 32 bits
+  void Min(const Vector3 &b);       // the smaller of each field and b's
+  void Max(const Vector3 &b);       // the larger of each field and b's
+  int Dot(const Vector3 &b, int sh) const; // with sh bits of fraction
+  int operator==(const Vector3 &b) const;
+  int operator!=(const Vector3 &b) const;
 };
 
 #endif

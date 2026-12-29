@@ -611,8 +611,8 @@ static inline void Corner31(Vector3 *c, Matrix *p, Vector3 *v, Vector3 *lo,
                             Vector3 *hi) {
   VecRotate(p, c, v);
   *v += *((Vector3 *)p->t);
-  VecMin(lo, v);
-  VecMax(hi, v);
+  lo->Min(*v);
+  hi->Max(*v);
 }
 
 /* A bike's box from its model's eight corners, put in the frame of its forward

@@ -995,17 +995,17 @@ int Rand(int i) {
 }
 
 /* a = the smaller of a and b, by component. */
-void VecMin(Vector3 *a, Vector3 *b) {
-  a->vx = Min(a->vx, b->vx);
-  a->vy = Min(a->vy, b->vy);
-  a->vz = Min(a->vz, b->vz);
+void Vector3::Min(const Vector3 &b) {
+  vx = ::Min(vx, b.vx);
+  vy = ::Min(vy, b.vy);
+  vz = ::Min(vz, b.vz);
 }
 
 /* a = the larger of a and b, by component. */
-void VecMax(Vector3 *a, Vector3 *b) {
-  a->vx = Max(a->vx, b->vx);
-  a->vy = Max(a->vy, b->vy);
-  a->vz = Max(a->vz, b->vz);
+void Vector3::Max(const Vector3 &b) {
+  vx = ::Max(vx, b.vx);
+  vy = ::Max(vy, b.vy);
+  vz = ::Max(vz, b.vz);
 }
 
 /* v scaled to a length of 4096. */
@@ -1296,11 +1296,11 @@ Vector3 *Vector3::MulShift(int k, int sh) {
   return this;
 }
 
-Vector3 *VecMulFix32(Vector3 *v, int k) {
-  v->vx = (v->vx * k) >> 12;
-  v->vy = (v->vy * k) >> 12;
-  v->vz = (v->vz * k) >> 12;
-  return v;
+Vector3 *Vector3::MulFix32(int k) {
+  vx = (vx * k) >> 12;
+  vy = (vy * k) >> 12;
+  vz = (vz * k) >> 12;
+  return this;
 }
 
 Vector3 *Vector3::MulFix(int k) {
@@ -1471,9 +1471,9 @@ int VecDotFix(Vector3 *a, Vector3 *b) {
 }
 
 /* The dot product, with sh bits of fraction. */
-int VecDotShift(Vector3 *a, Vector3 *b, int sh) {
-  return MULSHIFT(a->vx, b->vx, sh) + MULSHIFT(a->vy, b->vy, sh) +
-         MULSHIFT(a->vz, b->vz, sh);
+int Vector3::Dot(const Vector3 &b, int sh) const {
+  return MULSHIFT(vx, b.vx, sh) + MULSHIFT(vy, b.vy, sh) +
+         MULSHIFT(vz, b.vz, sh);
 }
 
 /* The cross product. */
@@ -1534,12 +1534,12 @@ Vector3 *VecShrTo(Vector3 *d, Vector3 *s, int k) {
   return d;
 }
 
-int VecEqual(Vector3 *a, Vector3 *b) {
-  return a->vx == b->vx && a->vy == b->vy && a->vz == b->vz;
+int Vector3::operator==(const Vector3 &b) const {
+  return vx == b.vx && vy == b.vy && vz == b.vz;
 }
 
-int VecNotEqual(Vector3 *a, Vector3 *b) {
-  return a->vx != b->vx || a->vy != b->vy || a->vz != b->vz;
+int Vector3::operator!=(const Vector3 &b) const {
+  return vx != b.vx || vy != b.vy || vz != b.vz;
 }
 
 SVECTOR *SVecAdd(SVECTOR *v, SVECTOR *a) {

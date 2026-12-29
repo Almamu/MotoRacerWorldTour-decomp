@@ -1121,7 +1121,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         b.vx = m->m_lastTurnDir.vz;
         b.vy = 0;
         b.vz = -m->m_lastTurnDir.vx;
-        k = VecDotShift(&b, &m->m_velocity, 12);
+        k = b.Dot(m->m_velocity, 12);
         b.SetLength(12);
         VecMulToK(&d, k, &b);
         ((VecOpK *)VecDivTo)(&c, &d, 0x1000);
@@ -1361,8 +1361,8 @@ void MotoAi::Bounce(Vector3 n, int k) {
   h = m_velocity;
   d = m_velocity;
   d.SetLength(12);
-  c = VecDotShift(&d, &n, 12);
-  e = VecDotShift(&h, &n, 12);
+  c = d.Dot(n, 12);
+  e = h.Dot(n, 12);
   if (c < -4075) {
     Vector3 *pu = &u;
     Vector3 *pt = &t;
