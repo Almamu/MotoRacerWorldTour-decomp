@@ -97,7 +97,7 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
       z = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM_E(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + z, gPacketNext);
   }
   gPacketNext += 0x14;
   {
@@ -119,7 +119,7 @@ int SpriteDraw(VrmTexture *t, int align, int x, int y) {
       z = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM_E(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + z, gPacketNext);
   }
   gPacketNext += 8;
   return 1;
@@ -218,7 +218,7 @@ int SpriteDrawScaled(VrmTexture *t, int align, int x, int y, int sx, int sy,
       z = gOtBuffer->m_len - 1;
     }
 
-    ADD_PRIM_E(gOt + z, gPacketNext);
+    ADD_PRIM(gOt + z, gPacketNext);
   }
   gPacketNext += 0x28;
   return 1;

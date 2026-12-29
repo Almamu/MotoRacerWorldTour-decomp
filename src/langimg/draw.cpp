@@ -125,7 +125,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
       if (z >= n - 5) {
         z = n - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 10;
     }
   }
@@ -536,7 +536,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
               if (otz >= lim) {
                 otz = last - 6;
               }
-              ADD_PRIM_E(ot + otz, p);
+              ADD_PRIM(ot + otz, p);
               p += 10;
             } while (--e);
           }
@@ -622,7 +622,7 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 5;
       } while (--n);
     }
@@ -700,7 +700,7 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 7;
       } while (--n);
     }
@@ -786,7 +786,7 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 7;
       } while (--n);
     }
@@ -874,7 +874,7 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 9;
       } while (--n);
     }
@@ -983,10 +983,12 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        // The entry in a local, linked with ADD_PRIM (its do { } while (0)):
-        // with ADD_PRIM_E, p and the flags swap registers
+        // The entry in a local, the link in a do { } while (0): without its
+        // loop note, p and the flags swap registers
         e = ot + z;
-        ADD_PRIM(e, p);
+        do {
+          ADD_PRIM(e, p);
+        } while (0);
         p += 9;
       } while (--n);
     }
@@ -1081,7 +1083,7 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
         if (z >= last - 5) {
           z = last - 6;
         }
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 6;
       } while (--n);
     }
@@ -1235,7 +1237,7 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 11;
     }
     gPacketNext = (u8 *)p;
@@ -1315,7 +1317,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 10;
     }
     gPacketNext = (u8 *)p;
@@ -1438,7 +1440,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 13;
     }
     gPacketNext = (u8 *)p;
@@ -1513,7 +1515,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 8;
     }
     gPacketNext = (u8 *)p;
@@ -1624,7 +1626,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 10;
     }
     gPacketNext = (u8 *)p;
@@ -1919,7 +1921,7 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       if (z >= len - 5) {
         z = len - 6;
       }
-      ADD_PRIM_E(ot + z, p);
+      ADD_PRIM(ot + z, p);
       p += 8;
     }
     gPacketNext = (u8 *)p;
@@ -2108,7 +2110,7 @@ again:
       ((u16 *)p)[14] = uv3;
       ((u16 *)p)[18] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM_E(ot + m, p);
+      ADD_PRIM(ot + m, p);
     }
     p += 10;
   }
@@ -2208,7 +2210,7 @@ again:
       ((u16 *)p)[10] = uv1;
       ((u16 *)p)[14] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM_E(ot + m, p);
+      ADD_PRIM(ot + m, p);
     }
     p += 8;
   }
@@ -2306,7 +2308,7 @@ again:
       sh = spad[0];
       m = (int)((k << 19) & 0xC0000000) >> 30;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM_E(ot + m, p);
+      ADD_PRIM(ot + m, p);
     }
     p += 10;
   }
@@ -2457,7 +2459,7 @@ again:
       ((u16 *)p)[18] = uv3;
       ((u16 *)p)[24] = uv2;
       m = ((m + 2) << sh) + c[0] * 4 + lvl;
-      ADD_PRIM_E(ot + m, p);
+      ADD_PRIM(ot + m, p);
     }
     p += 13;
   }
@@ -2545,7 +2547,7 @@ again:
 
       m = (int)((k << 19) & 0xC0000000) >> 30;
       m = (m + 2) << sh;
-      ADD_PRIM_E(ot + m, p);
+      ADD_PRIM(ot + m, p);
     }
     p += 6;
   }

@@ -523,7 +523,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
         e[1] = 0x4000FFFF;
         e[2] = a;
         e[3] = b;
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x10;
       }
     }
@@ -537,7 +537,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
   r[2] = XY(x0, y1);
   r[3] = XY(x0, y0);
   r[4] = XY(x1, y0);
-  ADD_PRIM_E(gOt + 1, gPacketNext);
+  ADD_PRIM(gOt + 1, gPacketNext);
   gPacketNext += 0x18;
   for (i = y0; y1 < i; i -= h / 5) {
     u32 *q;

@@ -17,7 +17,7 @@ static inline int OtEntry(int z) {
   return z;
 }
 
-/* The links through ADD_PRIM_E, the sprite's entry clamped in an inline
+/* The links through ADD_PRIM, the sprite's entry clamped in an inline
  * with z in a variable (OtEntry), the quads' colours before their corners,
  * the mode packet through a pointer of its own
  * (docs/matching/issue-3-langimg-chunk02.md). */
@@ -63,13 +63,13 @@ void UiList::Draw(int x, int y, int align) {
       p[3] = XY(x1, y0);
       p[4] = XY(x0, y1);
       p[5] = XY(x1, y1);
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 0x18;
       if (abe) {
         p = (u_long *)gPacketNext;
         p[0] = 0x01000000;
         p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 8;
       }
       break;
@@ -91,13 +91,13 @@ void UiList::Draw(int x, int y, int align) {
       p[4] = XY(x1, y0);
       p[6] = XY(x0, y1);
       p[8] = XY(x1, y1);
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 0x24;
       if (abe) {
         p = (u_long *)gPacketNext;
         p[0] = 0x01000000;
         p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 8;
       }
       break;
@@ -117,7 +117,7 @@ void UiList::Draw(int x, int y, int align) {
       p[3] = *(u16 *)t | (t->m_clut << 16);
       p[4] = XY(w, h);
       p[2] = XY(x0, y0);
-      ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
+      ADD_PRIM(gOt + OtEntry(1), gPacketNext);
       gPacketNext += 0x14;
       t->m_tpage &= ~0x60;
       if (abe) {
@@ -129,7 +129,7 @@ void UiList::Draw(int x, int y, int align) {
         q[0] = 0x01000000;
         q[1] = 0xE1000200 | (t->m_tpage & 0x1FF);
       }
-      ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
+      ADD_PRIM(gOt + OtEntry(1), gPacketNext);
       gPacketNext += 8;
       break;
     }

@@ -899,10 +899,10 @@ void Particles::Draw() {
       }
     }
     GTE_MFC2(z, 7);
-    ADD_PRIM_E(ot + OtZ07(z, lim, len), p);
+    ADD_PRIM(ot + OtZ07(z, lim, len), p);
     p = q0;
     if (dbl) {
-      ADD_PRIM_E(ot + OtZ07(z, lim, len), p);
+      ADD_PRIM(ot + OtZ07(z, lim, len), p);
       p = q + 10;
     }
     n++;

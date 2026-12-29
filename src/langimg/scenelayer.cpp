@@ -137,7 +137,7 @@ void SceneLayer::Draw() {
           p[3] = *(u16 *)&t->m_u0 | (t->m_clut << 16);
           p[4] = wh;
           p[2] = (px & 0xFFFF) | (py << 16);
-          ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
+          ADD_PRIM(gOt + OtEntry(1), gPacketNext);
           gPacketNext += 0x14;
         }
       } while ((y += 2) < 6);
@@ -148,7 +148,7 @@ void SceneLayer::Draw() {
 
         p[0] = 0x01000000;
         p[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
-        ADD_PRIM_E(gOt + OtEntry(1), gPacketNext);
+        ADD_PRIM(gOt + OtEntry(1), gPacketNext);
         gPacketNext += 8;
       }
     }
@@ -182,7 +182,7 @@ void SceneLayer::Draw() {
         p[3] = x1 | y0;
         p[4] = x0 | y1;
         p[5] = x1 | y1;
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         x2 = (px + w2) & 0xFFFF;
         p = (u32 *)gPacketNext;
@@ -192,7 +192,7 @@ void SceneLayer::Draw() {
         p[3] = x2 | y0;
         p[4] = x1 | y1;
         p[5] = x2 | y1;
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         y2 = (py + h2) << 16;
         p = (u32 *)gPacketNext;
@@ -202,7 +202,7 @@ void SceneLayer::Draw() {
         p[3] = x1 | y1;
         p[4] = x0 | y2;
         p[5] = x1 | y2;
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
         p = (u32 *)gPacketNext;
         p[0] = 0x05000000;
@@ -211,7 +211,7 @@ void SceneLayer::Draw() {
         p[3] = x2 | y1;
         p[4] = x1 | y2;
         p[5] = x2 | y2;
-        ADD_PRIM_E(gOt + 1, gPacketNext);
+        ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 0x18;
       }
     }

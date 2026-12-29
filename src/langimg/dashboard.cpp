@@ -240,7 +240,7 @@ void RaceGap::Draw(int i) {
       p[5] = XY(left + (short)w, bot);
     }
     /* p not read again from gPacketNext: the asm doesn't change it */
-    ADD_PRIM_E(gOt + 1, gPacketNext);
+    ADD_PRIM(gOt + 1, gPacketNext);
     /* the mode packet through a pointer of its own, copied from the
      * reloaded global (chunk_44's HudFeed::Draw) */
     {
@@ -250,7 +250,7 @@ void RaceGap::Draw(int i) {
       q += 6;
       q[1] = 0xE1000240;
       gPacketNext = (u8 *)q;
-      ADD_PRIM_E(gOt + 1, q);
+      ADD_PRIM(gOt + 1, q);
       do { /* the pointer then takes $v0, as chunk_44's */
         q += 2;
       } while (0);
@@ -739,7 +739,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       p[0] = 0x3000000;
       p[2] = XY(x0, y0);
       p[3] = XY(x1, y0);
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 0x10;
     } else {
       p = (u32 *)gPacketNext;
@@ -747,7 +747,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       p[0] = 0x3000000;
       p[2] = XY(x0, y0);
       p[3] = XY(x0, y1);
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 0x10;
     }
     f = (Race *)g->m_race;
@@ -856,7 +856,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             pp[4] = al | (py << 16);
             pp[6] = XY(px, y0);
           }
-          ADD_PRIM_E(gOt + 1, gPacketNext);
+          ADD_PRIM(gOt + 1, gPacketNext);
           gPacketNext += 0x1C;
         } else if (y0 != y1) {
           int m = MULSHIFT(at, y1 - y0, 24);
@@ -886,7 +886,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
             pp[4] = XY(px, a);
             pp[6] = XY(x0, py);
           }
-          ADD_PRIM_E(gOt + 1, gPacketNext);
+          ADD_PRIM(gOt + 1, gPacketNext);
           gPacketNext += 0x1C;
         }
       skip:
@@ -1561,13 +1561,13 @@ void StartLightsDraw(StartLights *o) {
       // The global passed as is: a memory operand of the asm, which reload
       // copies into $t3 from the packet's $a2 (inheritance), as the original's
       // link copy; the step then gets its own copy, as the original's.
-      // ADD_PRIM_E, not ADD_PRIM: the do's loop note makes gOt's load a
-      // barrier, the copy and the table's add then tie in sched2 and the copy
-      // (later) goes after the add, a nop in the load's slot. Without the note
-      // the add outranks the copy, which fills the slot (group D37, 61 to 60
-      // aligned, 459 built: the last area still has its copy after the add, see
-      // the notes).
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      // ADD_PRIM alone, not in a do { } while (0): its loop note makes gOt's
+      // load a barrier, the copy and the table's add then tie in sched2 and the
+      // copy (later) goes after the add, a nop in the load's slot. Without the
+      // note the add outranks the copy, which fills the slot (group D37, 61 to
+      // 60 aligned, 459 built: the last area still has its copy after the add,
+      // see the notes).
+      ADD_PRIM(gOt + 1, gPacketNext);
       gSpriteMode = 5;
       gPacketNext += 12;
     }
@@ -1635,10 +1635,10 @@ void StartLightsDraw(StartLights *o) {
       pg[4] = c;
       pg[5] = d;
     }
-    // ADD_PRIM_E, and the outline's step without its `do` (group D52, 10 to 4
+    // ADD_PRIM, and the outline's step without a `do` (group D52, 10 to 4
     // aligned: the outline's constants before its pointer copy and step, as the
     // original's)
-    ADD_PRIM_E(gOt + 1, gPN58.m_next);
+    ADD_PRIM(gOt + 1, gPN58.m_next);
 
     // The box's outline: three sides as a polyline, then the fourth
     {
@@ -1658,7 +1658,7 @@ void StartLightsDraw(StartLights *o) {
     // A statement expression, and the last area's link too, without the step's
     // `do` (group D49: the last area's copy in the gOt load's delay slot); with
     // the scratch output (D52)
-    ADD_PRIM_X_E(gOt + 1, gPN58.m_next);
+    ADD_PRIM_X(gOt + 1, gPN58.m_next);
     {
       u_long *q;
 
@@ -1670,7 +1670,7 @@ void StartLightsDraw(StartLights *o) {
       q[2] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
       q[3] = (u16)o->m_left | (o->m_top << 16);
     }
-    ADD_PRIM_E(gOt + 1, gPN58.m_next);
+    ADD_PRIM(gOt + 1, gPN58.m_next);
 
     // The box, in the player's colour
     {
@@ -1686,7 +1686,9 @@ void StartLightsDraw(StartLights *o) {
       pb[3] = ((o->m_left + o->m_w) & 0xFFFF) | (o->m_top << 16);
       pb[4] = (u16)o->m_left | ((o->m_top + o->m_h) << 16);
       pb[5] = ((o->m_left + o->m_w) & 0xFFFF) | ((o->m_top + o->m_h) << 16);
-      ADD_PRIM_X(gOt + 1, gPN58.m_next); // with the scratch output (D52)
+      do {
+        ADD_PRIM_X(gOt + 1, gPN58.m_next); // with the scratch output (D52)
+      } while (0);
     }
 
     // Drawing kept to the box
@@ -1705,7 +1707,7 @@ void StartLightsDraw(StartLights *o) {
         q[2] = 0xE4000000 | (((o->m_top + o->m_h + bank) & 0x3FF) << 10) |
                ((o->m_left + o->m_w) & 0x3FF);
       }
-      ADD_PRIM_E(gOt + 1, gPacketNext);
+      ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 12;
     }
   }
@@ -1776,7 +1778,7 @@ extern "C" {}
  * original's order); 6 aligned in group D45 (m_cx and m_cy read into the
  * points' mx and my, the scales' stores without the do and before the
  * translation, the scales pinned), 31 in group D43 (the identity's store order,
- * the translation's three moves, ADD_PRIM_E and the faces' count pinned), 56 in
+ * the translation's three moves, ADD_PRIM and the faces' count pinned), 56 in
  * group D29 (one scratchpad pointer d for both loops). */
 void Mr3Pic::Draw() {
   // A workaround (group D45): the scales pinned to the original's $a2 and $a1
@@ -1852,7 +1854,7 @@ void Mr3Pic::Draw() {
         p[3] = d[a >> 16];
         p[4] = d[b & 0xFFFF];
         int z = 0 < len - 5 ? 0 : len - 6;
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 5;
       } else {
         p[0] = 0x5000000;
@@ -1863,17 +1865,17 @@ void Mr3Pic::Draw() {
         p[5] = d[b & 0xFFFF];
         p[4] = d[b >> 16];
         int z = 0 < len - 5 ? 0 : len - 6;
-        ADD_PRIM_E(ot + z, p);
+        ADD_PRIM(ot + z, p);
         p += 6;
       }
       f++;
     } while (--n);
-    // The links as statement expressions (ADD_PRIM's do counts as a loop for
-    // the allocator), and the two stores before the last: group D43, 48 to 39
+    // The links not in a do { } while (0) (a do counts as a loop for the
+    // allocator), and the two stores before the last: group D43, 48 to 39
     // aligned
     p[0] = 0x1000000;
     p[1] = 0xE1000200;
-    ADD_PRIM_E(ot, p);
+    ADD_PRIM(ot, p);
     p += 2;
     gPacketNext = (u8 *)p;
   }

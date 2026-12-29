@@ -129,12 +129,6 @@
 // Particles::DrawLines)
 #define GTE_SET_TRANS_0()                                                      \
   __asm__ volatile("ctc2 %0, $5\n\tctc2 %0, $6\n\tctc2 %0, $7" : : "r"(0))
-// The far colour (RFC, GFC, BFC) cleared, the same way (WorldView::Draw)
-#define GTE_SET_FC_0()                                                         \
-  __asm__ volatile("ctc2 %0, $21\n\tctc2 %0, $22\n\tctc2 %0, $23" : : "r"(0))
-// The depth cueing's DQA and DQB cleared, the same way (WorldView::Draw)
-#define GTE_SET_DQ_0()                                                         \
-  __asm__ volatile("ctc2 %0, $27\n\tctc2 %0, $28" : : "r"(0))
 // V0, from its words
 #define GTE_SET_V0(xy, z)                                                      \
   __asm__ volatile("mtc2 %0, $0\n\tmtc2 %1, $1" : : "r"(xy), "r"(z))
@@ -334,27 +328,6 @@
                    :                                                           \
                    : "r"(m)                                                    \
                    : "$2", "$3")
-// The rotation matrix from m's first 5 words, through two registers GCC picks
-// (the second listed first: $v0 and $v1 in VecRotate)
-#define GTE_SET_ROT_R(m)                                                       \
-  do {                                                                         \
-    int r0_, r1_;                                                              \
-    __asm__ volatile("lw %1, 0(%2)\n\tlw %0, 4(%2)\n\t"                        \
-                     "ctc2 %1, $0\n\tctc2 %0, $1\n\t"                          \
-                     "lw %1, 8(%2)\n\tlw %0, 12(%2)\n\tctc2 %1, $2\n\t"        \
-                     "lw %1, 16(%2)\n\tctc2 %0, $3\n\tctc2 %1, $4"             \
-                     : "=&r"(r1_), "=&r"(r0_)                                  \
-                     : "r"(m));                                                \
-  } while (0)
-// The rotation matrix from m's first 5 words, through $v1 and $a2
-#define GTE_SET_ROT_VA2(m)                                                     \
-  __asm__ volatile("lw $3, 0(%0)\n\tlw $6, 4(%0)\n\t"                          \
-                   "ctc2 $3, $0\n\tctc2 $6, $1\n\t"                            \
-                   "lw $3, 8(%0)\n\tlw $6, 12(%0)\n\tctc2 $3, $2\n\t"          \
-                   "lw $3, 16(%0)\n\tctc2 $6, $3\n\tctc2 $3, $4"               \
-                   :                                                           \
-                   : "r"(m)                                                    \
-                   : "$3", "$6")
 // Vectors 1 and 2 (as GTE_SET_V0)
 #define GTE_SET_V1(xy, z)                                                      \
   __asm__ volatile("mtc2 %0, $2\n\tmtc2 %1, $3" : : "r"(xy), "r"(z))
