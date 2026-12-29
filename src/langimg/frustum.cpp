@@ -2238,7 +2238,7 @@ RaceEntry *Track::LinkRing(CModuleMr3 *w) {
       }
       i = j;
     }
-    now = gTimerGameTime;
+    now = gTimer.m_gameTime;
     for (j = 0; j < n; j++) {
       MotoBase *x = list[j]->m_bike;
 

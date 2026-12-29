@@ -4,6 +4,7 @@
 #include "input.h"
 #include "langimg/archive.h"
 #include "langimg/display.h"
+#include "langimg/gamestate.h"
 #include "langimg/keyseq.h"
 #include "langimg/music.h"
 #include "langimg/sdf.h"
@@ -472,7 +473,7 @@ int MusicEnded(void) {
 }
 
 int SpeedInUnits(int x) {
-  if (gSpeedUnits) {
+  if (gGameState.m_settings.m_speedUnits) {
     return x * 36 / 0xA000;
   }
   return x * 85 / 0x26000;

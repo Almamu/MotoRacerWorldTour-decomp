@@ -80,7 +80,7 @@ void HudItem::MoveTo(int x, int y, int t, short d) {
   int dd;
   int s;
 
-  m_moveStart = gTimerRunTime + t;
+  m_moveStart = gTimer.m_runTime + t;
   m_moveEnd = m_moveStart + d;
   if (x != ox) {
     int lz;
@@ -319,7 +319,7 @@ int HudList::Add(int a, HudItem *s, short b) {
   if (m_free != -1 && s) {
     r = m_free;
     m_items[r] = s;
-    s->m_added = gTimerRunTime;
+    s->m_added = gTimer.m_runTime;
     s->m_screen = a;
     s->m_id = b;
     s->Added();
@@ -444,7 +444,7 @@ done:
  * always, 0 never), else its virtual function 2 called with the time. */
 void HudList::Update(int force) {
   if (m_items) {
-    int now = gTimerRunTime;
+    int now = gTimer.m_runTime;
     int i = m_count - 1;
     HudItem **p = &m_items[i];
 
@@ -656,7 +656,7 @@ void HudFeed::Update() {
 
   if (n > 0) {
     p = m_slots;
-    x = gTimerRunTime;
+    x = gTimer.m_runTime;
     do {
       switch (p->m_state) {
       case 0: // free

@@ -65,9 +65,9 @@ ReplayPath *ReplayPath::Copy(ReplayPath *src) {
   if (m_stream.HasBuffer() && src->m_stream.HasBuffer()) {
     m_stream.Copy(&src->m_stream);
     m_written = src->m_written;
-    m_F0 = src->m_F0;
+    m_raceTime = src->m_raceTime;
     for (i = 0; i < 8; i++) {
-      m_F4[i] = src->m_F4[i];
+      m_lapTimes[i] = src->m_lapTimes[i];
     }
     Rewind();
   }
@@ -94,7 +94,7 @@ void ReplayPath::Reset(int a) {
   m_angHist.m_value.Copy(z);
   m_angHist.m_diff.Set(m_angHist.m_value);
   if (a) {
-    m_F0 = -1;
+    m_raceTime = -1;
     for (i = 0; i < 8; i++) {
       m_114 = -1;
     }

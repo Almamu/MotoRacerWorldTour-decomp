@@ -25,7 +25,6 @@ extern char gMr3ReplayStartingName[];
 extern char gMr3ReplayBestLapName[];
 extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
-extern int gReplayPathPlayedTime, D_800CB190, D_800CB194[8];
 extern int *gPlacePoints; // the data file's root 5: points by place (300, 100,
                           // 60, 30, 0)
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[],
@@ -84,7 +83,7 @@ static inline int CountPlayers(Race *r) {
 // shorts were read off the record, 0x48(rec)), the words read through the plain
 // w so they still fold, and the first short's temporary pinned to the
 // original's $a0 (in $v0 it left $a0 to the pointer). With the pointer in $a2,
-// the m_F4 loop's -1 also goes into its entry test's delay slot, as the
+// the m_lapTimes loop's -1 also goes into its entry test's delay slot, as the
 // original's ($a2 is no longer live at the branch's target).
 // A record's fields, copied one by one
 static inline void RecordCopy(Record *d, Record *w) {
@@ -189,7 +188,7 @@ void CModuleMr3::RaceOver() {
 
   if ((m_race->m_mode & 0x100) && gReplayPathPlayed.m_written) {
     RaceGetEntry(m_race, m_race->m_kind3Entries[0])->m_time =
-        gReplayPathPlayedTime;
+        gReplayPathPlayed.m_raceTime;
   }
   if (!(m_race->m_mode & 0x3D)) {
     m_race->SortPlaces(m_replaying);
@@ -314,9 +313,9 @@ void CModuleMr3::RaceOver() {
       if (m_race->m_entries[k].m_flagBytes[1] == 3) {
         int j;
 
-        D_800CB190 = m_race->m_entries[k].m_time;
+        gReplayPathRecorded.m_raceTime = m_race->m_entries[k].m_time;
         for (j = 0; j < 8; j++) {
-          gReplayPathRecorded.m_F4[j] = m_race->m_lapTimes[k][j];
+          gReplayPathRecorded.m_lapTimes[j] = m_race->m_lapTimes[k][j];
         }
       }
     }

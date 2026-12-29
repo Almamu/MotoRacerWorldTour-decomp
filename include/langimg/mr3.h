@@ -315,7 +315,7 @@ struct CModuleMr3 : CModuleKeep {
   int m_354;    // set when made, never read
   int m_reset;  // the race was just reset (CModuleMr3::RaceReset), until the
                 // frame's end
-  int m_paused; // gTimerPaused, for the frame
+  int m_paused; // gTimer.m_paused, for the frame
   Mr3Pair m_gaps[2]; // each player's last gap to the racer ahead or behind, at
                      // a gate (racestep.cpp)
   Race *m_race;      // 0x378
