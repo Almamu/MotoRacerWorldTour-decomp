@@ -648,13 +648,12 @@ void WidgetStepper::Show(Scene *g) {
   }
 }
 
-// The handler named name, or none
-static inline void Find19(SceneBindings *t, const char *name, SceneAction **f) {
+inline void SceneBindings::FindAction(const char *name, SceneAction **f) {
   int j;
 
-  for (j = 0; j < t->m_actionCount; j++) {
-    if (!stricmp(t->m_actions[j].m_name, name)) {
-      *f = &t->m_actions[j];
+  for (j = 0; j < m_actionCount; j++) {
+    if (!stricmp(m_actions[j].m_name, name)) {
+      *f = &m_actions[j];
       break;
     }
   }
@@ -689,7 +688,7 @@ void WidgetStepper::Up(Scene *g, int mode) {
 
       g->PlaySound(0, m_sounds[0]);
       f = 0;
-      Find19(g->m_bindings, m_fn, &f);
+      g->m_bindings->FindAction(m_fn, &f);
       if (f && f->m_fn) {
         f->m_fn(g, 3, this);
       }
@@ -724,7 +723,7 @@ void WidgetStepper::Down(Scene *g, int mode) {
 
       g->PlaySound(0, m_sounds[0]);
       f = 0;
-      Find19(g->m_bindings, m_fn, &f);
+      g->m_bindings->FindAction(m_fn, &f);
       if (f && f->m_fn) {
         f->m_fn(g, 3, this);
       }
@@ -935,7 +934,7 @@ void WidgetList::FocusNext(Scene *g) {
 
     g->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
     f = 0;
-    Find19(g->m_bindings, (char *)m_widgets[old]->m_04 + 4, &f);
+    g->m_bindings->FindAction((char *)m_widgets[old]->m_04 + 4, &f);
     if (f && f->m_fn) {
       f->m_fn(g, 1, m_widgets[old]);
     }
@@ -948,7 +947,7 @@ void WidgetList::FocusNext(Scene *g) {
     m_focus = cur;
     items = m_widgets;
     f = 0;
-    Find19(g->m_bindings, (char *)items[cur]->m_04 + 4, &f);
+    g->m_bindings->FindAction((char *)items[cur]->m_04 + 4, &f);
     if (f && f->m_fn) {
       f->m_fn(g, 0, m_widgets[m_focus]);
     }
@@ -1034,7 +1033,7 @@ void WidgetList::FocusPrev(Scene *s) {
 
     s->PlaySound(7, m_widgets[m_focus]->m_sounds[7]);
     f = 0;
-    Find19(s->m_bindings, m_widgets[start]->m_name, &f);
+    s->m_bindings->FindAction(m_widgets[start]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(s, 1, m_widgets[start]);
     }
@@ -1047,7 +1046,7 @@ void WidgetList::FocusPrev(Scene *s) {
     m_focus = cur;
     items = m_widgets;
     f = 0;
-    Find19(s->m_bindings, items[cur]->m_name, &f);
+    s->m_bindings->FindAction(items[cur]->m_name, &f);
     if (f && f->m_fn) {
       f->m_fn(s, 0, m_widgets[m_focus]);
     }
@@ -1081,7 +1080,7 @@ void WidgetList::Show(ScenePage *s, int a, int b, int c, int d, int e) {
     if (o->m_action == 4) {
       SceneAction *f = 0;
 
-      Find19(s->m_scene->m_bindings, ((WidgetStepper *)o)->m_fn, &f);
+      s->m_scene->m_bindings->FindAction(((WidgetStepper *)o)->m_fn, &f);
       if (f && f->m_fn) {
         f->m_fn(s->m_scene, 3, o);
       }
@@ -1166,7 +1165,7 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
 // 0x41) or at 0x58 (g, its flag 0x40), else unset. The caller takes both from
 // the flags before its switch (the original's andi before the first case test;
 // tested here as f & 0x40, it's four instructions short).
-static inline CobjetText *PicOf20(ScenePage *s, Cobjet *e, u32 f, u32 g) {
+static inline CobjetText *TextOf(ScenePage *s, Cobjet *e, u32 f, u32 g) {
   CobjetText *t;
 
   if ((int)(PAGE_WORD_2C(s) << 6) >> 30) {
@@ -1342,7 +1341,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0:
-          PicOf20(this, e, f, g)->m_model = d->m_argi;
+          TextOf(this, e, f, g)->m_model = d->m_argi;
           break;
         case 3:
           e->m_flags = f & ~2;
@@ -1360,7 +1359,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0: {
-          CobjetText *t = PicOf20(this, e, f, g);
+          CobjetText *t = TextOf(this, e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
           t->m_model = ((int *)l->m_data)[d->m_value->Eval()];
@@ -1382,7 +1381,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0:
-          PicOf20(this, e, f, g)->m_letters = (char *)d->m_arg;
+          TextOf(this, e, f, g)->m_letters = (char *)d->m_arg;
           break;
         case 3:
           e->m_flags = f & ~2;
@@ -1400,7 +1399,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0: {
-          CobjetText *t = PicOf20(this, e, f, g);
+          CobjetText *t = TextOf(this, e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
           t->m_letters = (char *)l->m_data + d->m_value->Eval() * 32;
@@ -2023,16 +2022,14 @@ extern char gHookOpenFormat[];    // "%sOPEN"
 extern char gHookStartFormat[];   // "%sSTART"
 }
 
-static inline int Bit21(int n) { return 1 << n; }
+static inline int Bit(int n) { return 1 << n; }
 
-// The hook named name into *out, if there is one
-static inline void FindHook21(SceneBindings *t, const char *name,
-                              SceneHook **out) {
+inline void SceneBindings::FindHook(const char *name, SceneHook **out) {
   int i;
 
-  for (i = 0; i < t->m_hookCount; i++) {
-    if (!stricmp(t->m_hooks[i].m_name, name)) {
-      *out = &t->m_hooks[i];
+  for (i = 0; i < m_hookCount; i++) {
+    if (!stricmp(m_hooks[i].m_name, name)) {
+      *out = &m_hooks[i];
       break;
     }
   }
@@ -2041,7 +2038,7 @@ static inline void FindHook21(SceneBindings *t, const char *name,
 // A hook's name: an item's and its step's (in the inline's frame, used by the
 // statements after; returned through a copy, as -Wall warns about returning the
 // array's own address)
-static inline char *HookName21(const char *fmt, const char *item) {
+static inline char *HookName(const char *fmt, const char *item) {
   char name[0x40];
   char *p = name;
 
@@ -2141,7 +2138,7 @@ void Scene::Frame() {
 
         sprintf(n, gHookCloseFormat, this->m_prev->m_name);
         h = 0;
-        FindHook21(m_bindings, n, &h);
+        m_bindings->FindHook(n, &h);
         if (h && h->m_fn) {
           h->m_fn(this, (m_flags ^ 1) & 1);
         }
@@ -2215,10 +2212,10 @@ void Scene::Frame() {
       }
       CobjetAnglesClear();
       {
-        char *n = HookName21(gHookPreOpenFormat, this->m_page->m_name);
+        char *n = HookName(gHookPreOpenFormat, this->m_page->m_name);
 
         h = 0;
-        FindHook21(m_bindings, n, &h);
+        m_bindings->FindHook(n, &h);
         if (h && h->m_fn) {
           h->m_fn(this, (m_flags ^ 1) & 1);
         }
@@ -2275,10 +2272,10 @@ void Scene::Frame() {
         m_page->RunRules(5);
       }
       {
-        char *n = HookName21(gHookOpenFormat, this->m_page->m_name);
+        char *n = HookName(gHookOpenFormat, this->m_page->m_name);
 
         h = 0;
-        FindHook21(m_bindings, n, &h);
+        m_bindings->FindHook(n, &h);
         if (h && h->m_fn) {
           h->m_fn(this, (m_flags ^ 1) & 1);
         }
@@ -2313,16 +2310,16 @@ void Scene::Frame() {
       }
       m_flags = (m_flags & ~0x200) | (this->m_page->m_noBack << 9);
       {
-        char *n = HookName21(gHookStartFormat, this->m_page->m_name);
+        char *n = HookName(gHookStartFormat, this->m_page->m_name);
         SceneHook *h;
 
         h = 0;
-        FindHook21(m_bindings, n, &h);
+        m_bindings->FindHook(n, &h);
         if (h && h->m_fn) {
           h->m_fn(this, (m_flags ^ 1) & 1);
         }
       }
-      m_flags = m_flags & ~Bit21(3) & ~Bit21(2) & ~Bit21(1) & ~Bit21(0);
+      m_flags = m_flags & ~Bit(3) & ~Bit(2) & ~Bit(1) & ~Bit(0);
       break;
     }
   }
@@ -2438,20 +2435,6 @@ char gCurALSelectName[] = "_CurALSelect";
 char gCurALUnSelectName[] = "_CurALUnSelect";
 char gPageCallerFormat[] = "%s@%s";
 
-
-// The handler named name into *out, if there is one
-static inline void FindFn21(SceneBindings *t, const char *name,
-                            SceneAction **out) {
-  int i;
-
-  for (i = 0; i < t->m_actionCount; i++) {
-    if (!stricmp(t->m_actions[i].m_name, name)) {
-      *out = &t->m_actions[i];
-      break;
-    }
-  }
-}
-
 void Scene::Press(WidgetList *e) {
   ScenePage *cur;
   Widget *m;
@@ -2489,7 +2472,7 @@ void Scene::Press(WidgetList *e) {
   {
     SceneAction *h = 0;
 
-    FindFn21(m_bindings, m->m_name, &h);
+    m_bindings->FindAction(m->m_name, &h);
     if (h && h->m_fn) {
       h->m_fn(this, 2, m);
     }

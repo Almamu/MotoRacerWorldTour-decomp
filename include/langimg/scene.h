@@ -94,6 +94,13 @@ struct SceneBindings {
   int m_callbackCount;
   SceneNamed *m_data;
   int m_dataCount;
+
+  // The binding named name into *out, if there is one (scene.cpp,
+  // scene_bind.cpp)
+  void FindHook(const char *name, SceneHook **out);
+  void FindAction(const char *name, SceneAction **out);
+  void FindCallback(const char *name, SceneCallback **out);
+  void FindData(const char *name, SceneNamed **out);
 };
 
 // What a page's layer mode sets the scene's layer from (ScenePage::m_layerSet):
