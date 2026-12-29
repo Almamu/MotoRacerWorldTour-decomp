@@ -654,8 +654,9 @@ Matrix *Matrix::Inverse(Matrix *s) {
   return this;
 }
 
-/* A matrix looking along s's third column, y up. */
-Matrix *Matrix::LookAlong(Matrix *s) {
+/* A matrix looking along s's third column, y up (by value: its hidden
+ * pointer is where a member's this would be). */
+Matrix Matrix::LookAlong(Matrix *s) return m {
   Vector3 up;
   Vector3 fwd;
 
@@ -670,24 +671,23 @@ Matrix *Matrix::LookAlong(Matrix *s) {
   Vector3 t = fwd.Cross(side);
   pu->SetShr(t, 12);
   up.Set(u);
-  this->t[2] = 0;
-  this->t[1] = 0;
-  this->t[0] = 0;
-  this->m[0][0] = side.vx;
-  this->m[1][0] = side.vy;
-  this->m[2][0] = side.vz;
-  this->m[0][1] = up.vx;
-  this->m[1][1] = up.vy;
-  this->m[2][1] = up.vz;
-  this->m[0][2] = fwd.vx;
-  this->m[1][2] = fwd.vy;
-  this->m[2][2] = fwd.vz;
-  return this;
+  m.t[2] = 0;
+  m.t[1] = 0;
+  m.t[0] = 0;
+  m.m[0][0] = side.vx;
+  m.m[1][0] = side.vy;
+  m.m[2][0] = side.vz;
+  m.m[0][1] = up.vx;
+  m.m[1][1] = up.vy;
+  m.m[2][1] = up.vz;
+  m.m[0][2] = fwd.vx;
+  m.m[1][2] = fwd.vy;
+  m.m[2][2] = fwd.vz;
 }
 
 /* A rotation about y from s's direction (x and z of its third column), its
  * length approximated. */
-Matrix *MatRotationY(Matrix *m, Matrix *s) {
+Matrix MatRotationY(Matrix *s) return m {
   int x = s->m[0][2];
   int z = s->m[2][2];
   int ax = x < 0 ? -x : x;
@@ -698,21 +698,20 @@ Matrix *MatRotationY(Matrix *m, Matrix *s) {
     mx = ax;
   }
   mx = 0x1000000 / ((ax + az + mx * 2) / 3);
-  m->m[1][0] = 0;
-  m->m[0][1] = 0;
-  m->m[2][1] = 0;
-  m->m[1][2] = 0;
-  m->t[2] = 0;
-  m->t[1] = 0;
-  m->t[0] = 0;
-  m->m[1][1] = 0x1000;
+  m.m[1][0] = 0;
+  m.m[0][1] = 0;
+  m.m[2][1] = 0;
+  m.m[1][2] = 0;
+  m.t[2] = 0;
+  m.t[1] = 0;
+  m.t[0] = 0;
+  m.m[1][1] = 0x1000;
   x = x * mx >> 12;
-  m->m[2][0] = -x;
-  m->m[0][2] = x;
+  m.m[2][0] = -x;
+  m.m[0][2] = x;
   z = z * mx >> 12;
-  m->m[0][0] = z;
-  m->m[2][2] = z;
-  return m;
+  m.m[0][0] = z;
+  m.m[2][2] = z;
 }
 
 /* The angles of a rotation matrix. */

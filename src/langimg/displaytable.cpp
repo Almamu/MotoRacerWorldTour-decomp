@@ -370,14 +370,11 @@ void Camera::SetView() {
 
 /* Two matrices; the second transposed. */
 void Camera::SetLook() {
-  Matrix m;
   Matrix *p;
   short t;
 
-  m.LookAlong(&m_matrix);
-  m_billboard = m;
-  MatRotationY(&m, &m_matrix);
-  m_billboardY = m;
+  m_billboard = Matrix::LookAlong(&m_matrix);
+  m_billboardY = MatRotationY(&m_matrix);
   p = &m_billboardY;
   t = p->m[0][1];
   p->m[0][1] = p->m[1][0];

@@ -219,9 +219,8 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     x = y * 0x8CC / 4096;
     y = y * 0xCCC / 4096;
     {
-      Matrix m;
+      Matrix m = MatRotationY(&m_matrix);
 
-      ((MatOp2 *)MatRotationY)(&m, &m_matrix);
       if (m_fall == 2) {
         x >>= 1;
         y >>= 1;
@@ -240,7 +239,11 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         z.vy = 0;
         z.vz = 0;
         pl->LookAt(&z, &m_moveVelocity);
-        ((MatOp2 *)MatRotationY)(pn, pl);
+        // MatRotationY returns by value (its hidden pointer first); called
+        // here on n by that pointer, then n copied: `m = MatRotationY(pl)` (a
+        // temporary copied the same way) swaps $s2/$s3 through the function,
+        // as do n built by it, *pn assigned or the LookAt result passed on
+        ((void (*)(Matrix *, Matrix *))MatRotationY)(pn, pl);
         m = n;
         m_spin.vx = 0;
         m_spin.vz = 0;
@@ -260,12 +263,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
         bike->m_player.Start((AnimTrack *)bike->m_riderTracks[m_fallTrack],
                              gTimerGameTime, (int)m_owner->m_curPose);
       }
-      {
-        Matrix m;
-
-        ((MatOp2 *)MatRotationY)(&m, &m_matrix);
-        m_riderFrame = m;
-      }
+      m_riderFrame = MatRotationY(&m_matrix);
       {
         SVECTOR r;
         Matrix a, b;

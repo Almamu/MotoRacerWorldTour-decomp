@@ -310,13 +310,7 @@ void CModuleMr3::DrawView(int i) {
   Matrix u;
 
   gTrackVis->SetPlayer(i);
-  {
-    Matrix m;
-
-    // MatRotationY called as void (with its result the registers differ)
-    ((MatOp2 *)MatRotationY)(&m, &gCamera->m_inverse);
-    t = m;
-  }
+  t = MatRotationY(&gCamera->m_inverse);
   u = t;
   {
     Vector3 v = gCamera->m_pos;
