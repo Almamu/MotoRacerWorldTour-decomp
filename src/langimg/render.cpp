@@ -2311,7 +2311,7 @@ void ScreenUpdateLens(Screen *o) {
   }
 }
 
-/* The scale set (0x1555 when D_800C9D74 is set), then, for n > 0, the
+/* The scale set (0x1555 when gWidescreen is set), then, for n > 0, the
  * object at 0x98 (made first if there's none) given n and x through its
  * third virtual function. Returns what that returned, or 0. */
 // The scale stored in both branches (the stores cross-jumped into one, the
@@ -2321,7 +2321,7 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
   int r = 0;
   CameraLens *s = &o->m_lens;
 
-  if (D_800C9D74) {
+  if (gWidescreen) {
     s->m_aspectScale = 0x1555;
   } else {
     s->m_aspectScale = 0x1000;

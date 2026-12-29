@@ -25,7 +25,7 @@ One file, `src/langimg/chunk_35.cpp`, 0x800574EC-0x800593CC.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800C68BC` and `D_800CB3C4`.
+globals `D_800C68BC` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -570,7 +570,7 @@ write-up).
   without reload: `extern int D_800C68DC_s asm("D_800C68DC");`, read as
   `(&D_800C68DC_s)[kind]`. mips.md's `movsi` only splits an address that
   `mips_check_split` accepts, and it refuses small-data symbols. The
-  chunk's `--small-externs=D_800C68BC,D_800CB3C4` keeps maspsx from
+  chunk's `--small-externs=D_800C68BC,gReplayCaptionEntry` keeps maspsx from
   putting the alias in `$gp`, so the assembler expands the `la` to the
   original's `lui`/`addiu` in `$v1`. The chunk's cc1 `-G` is unchanged
   (the alias does it for this one table).

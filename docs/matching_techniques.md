@@ -865,7 +865,7 @@ split, so the second names went.)
 The same declaration fixes a scalar that the original loads with
 `lui`/`lw` though it's small enough for `$gp` (declared `extern int x;`,
 GCC makes it `$gp`-relative): chunk_34's `Mr3RaceOver` reads
-`gGameBonus` and `D_800C9EF4` that way, 215 to 170 aligned with both as
+`gGameBonus` and `gPlacePoints` that way, 215 to 170 aligned with both as
 tables (group X1).
 
 ### Small globals (`$gp`)

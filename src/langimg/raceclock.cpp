@@ -48,8 +48,9 @@ int Mr3ShowFinish34(CModuleMr3 *o, RaceEntry *b,
 extern char gMr3ReplayBestLapName[];
 extern char gMr3ReplayClasTourName[];
 extern char gMr3ReplayReplayName[];
-extern int D_800CAF80, D_800CB190, D_800CB194[8];
-extern int *D_800C9EF4;
+extern int gReplayPathPlayedTime, D_800CB190, D_800CB194[8];
+extern int *gPlacePoints; // the data file's root 5: points by place (300, 100,
+                          // 60, 30, 0)
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[],
     gMr3EndOfRaceStatusName[], gMr3BonusName[], gMr3UpdateTop5Name[];
 }
@@ -236,7 +237,8 @@ void Mr3RaceOver(CModuleMr3 *o) {
   int ok;
 
   if ((o->m_race->m_mode & 0x100) && gReplayPathPlayedSmall) {
-    Bike34At(o->m_race, o->m_race->m_kind3Entries[0])->m_time = D_800CAF80;
+    Bike34At(o->m_race, o->m_race->m_kind3Entries[0])->m_time =
+        gReplayPathPlayedTime;
   }
   if (!(o->m_race->m_mode & 0x3D)) {
     RaceSortPlaces(o->m_race, o->m_replaying);
@@ -343,7 +345,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
 
         if (lap != -1 &&
             (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
-          int t = D_800C9EF4[lap];
+          int t = gPlacePoints[lap];
 
           b->m_points += t;
         }

@@ -47,7 +47,7 @@ extern "C" {
 // parts (a definition there? docs/data_map.md). A workaround.
 extern int D_800CB410_lui;
 __asm__(".set D_800CB410_lui, D_800CB410");
-extern int D_800C8DBC;
+extern int gRaceSeed;
 
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c);
@@ -232,7 +232,7 @@ int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c) {
       RecHalves38((Record *)run->m_bestLap, &c->m_bestLap);
     }
     o->m_race->m_endClock = c->m_104;
-    D_800C8DBC = c->m_130;
+    gRaceSeed = c->m_130;
     r = 1;
   }
   return r;
@@ -1057,7 +1057,8 @@ extern int D_800C6FD8_s asm("D_800C6FD8");
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
-extern int D_800C7570;
+extern int
+    gRiderPartIds; // the 24 parts a rider's poses set (AnimSetPoseListed)
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
 extern int gCrashFallTrack_s asm("gCrashFallTrack");
@@ -1743,7 +1744,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
   Anim *l = &o->m_anim;
   AnimTrackPlayer *pl;
 
-  AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &D_800C7570);
+  AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &gRiderPartIds);
   o->m_chains = 0;
   if (now - o->m_neighbourTime < 250) {
     if (o->m_534) {
@@ -1998,9 +1999,9 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     o->m_airFrames = 0;
   }
   if (o->m_poseSet) {
-    AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
+    AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
   } else {
-    AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
+    AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
     o->m_poseSet = 1;
   }
 }
@@ -2262,7 +2263,7 @@ extern short gAcosTable[]; // angles by cosine
 // VecSubTo returns its destination; RaceEntryCrashEnd was built against a void
 // declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-extern int D_800C7570;
+extern int gRiderPartIds;
 }
 
 static inline void VecSet40(Vector3 *v, int x, int y, int z) {
@@ -2689,7 +2690,7 @@ void RaceEntryCrashStep(RaceEntry *p, int dt) {
           VecAdd(&w, (Vector3 *)p->m_crash.m_riderMatrix.t);
           VecCopyL40(&p->m_crash.m_riderPos, &w);
           SetTrans40(&p->m_crash.m_riderMatrix, &p->m_crash.m_riderPos);
-          AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &D_800C7570);
+          AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &gRiderPartIds);
           VecSet40(&p->m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {
           TrackStart(&p->m_player, (AnimTrack *)p->m_riderTracks[k],
@@ -2986,9 +2987,9 @@ void AnimListsStaticInit(void) {
  * is a second name for D_800C75D4 + 4 */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
-int D_800C7570_tab[24] __asm__("D_800C7570") = {0, 19, 20, 17, 18, 2,  3,  8,
-                                                9, 10, 11, 13, 12, 14, 15, 16,
-                                                4, 6,  5,  7,  27, 28, 29, 30};
+int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
+    0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
+    12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
 int D_800C75D0[1] = {1};
 // A list and its length (this file's own data: AnimListsStaticInit reads it
 // through the two ints' names above, which is what matches)
@@ -2999,7 +3000,7 @@ struct AnimChannelList {
 AnimChannelList D_800C75D4_tab[4] __asm__("D_800C75D4") = {
     {D_800C751C, 6},
     {D_800C7534, 15},
-    {D_800C7570_tab, 24},
+    {gRiderPartIds_tab, 24},
     {D_800C75D0, 1},
 };
 SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");

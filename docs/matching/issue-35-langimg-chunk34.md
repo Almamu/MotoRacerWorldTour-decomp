@@ -138,7 +138,7 @@ lap's `D_800CB190` store and the entry's `m_04 = 3000` after its
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`Mr3RaceOver`: 215 to 170 aligned with `gGameBonus` and `D_800C9EF4` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `gGameBonus` is an `int`. Still 703 off by position (923 built, 926 in the original).
+`Mr3RaceOver`: 215 to 170 aligned with `gGameBonus` and `gPlacePoints` read as one-element tables (`D_800D5FC8Arr[0]`, `D_800C9EF4Arr[0][lap]`): the original loads both with `lui`/`lw`, never `$gp`-relative, though `gGameBonus` is an `int`. Still 703 off by position (923 built, 926 in the original).
 
 ## Group X2: the newer techniques, swept over the parked functions
 
@@ -163,8 +163,8 @@ for 926); with group X2's per-block `i` (#957) 134 (680 off):
 - The ranks' `Bike34At(r, r->m_1E24[i])` (no pointer): the original adds
   the race first now (`addu $v0, $t0, $s0`).
 - The bonus loop: its own counter `j`, and the time read whole into an
-  int before the add (`int t = D_800C9EF4[lap]; b->m_0C += t;`) with
-  `D_800C9EF4` the plain `int *` again: `m_0C` is a `u16`, so `m_0C +=
+  int before the add (`int t = gPlacePoints[lap]; b->m_0C += t;`) with
+  `gPlacePoints` the plain `int *` again: `m_0C` is a `u16`, so `m_0C +=
   table[lap]` narrows the table's load to `lhu`; the original's is `lw`,
   and its pointer's `lui`/`lw` pair is one macro in the loop (the table
   form hoisted the `%hi`). Each alone is worse; together 160 to 151.

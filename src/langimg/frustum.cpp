@@ -2527,7 +2527,7 @@ void FrustumSetView(Frustum *r, int a, int b, int c, int d) {
   VecSet05(&r->m_planeNormal2, gSinCosTable[r->m_halfFov & 0xFFF][1] << 14, 0,
            -gSinCosTable[r->m_halfFov & 0xFFF][0] << 14);
   if (r->m_lens) {
-    if (!gRace || !D_800C9D74) {
+    if (!gRace || !gWidescreen) {
       r->m_lens->m_aspectScale = 0x1000;
     } else {
       r->m_lens->m_aspectScale = 0x1555;

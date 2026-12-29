@@ -47,11 +47,11 @@ extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
 extern "C" {
 // This file's data, declared before its definitions below
-extern int D_800C5A80, D_800C5AC8, D_800C5B10,
-    D_800C5B58;                                // declared small: one la each
+extern int gWorldPicIds, gWorldPic2Ids, gWorldMaskIds,
+    gWorldMask2Ids;                            // declared small: one la each
 extern TrackClassTable D_800C5BA0, D_800C5BAC; // the setup banks by class
 extern int D_800C56B0, D_800C56CC;
-extern int D_800C57EC[], D_800C57F8[];
+extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868;
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
@@ -96,8 +96,9 @@ int D_800C56CC_def[72] __asm__("D_800C56CC") = {
     0x20451315, 0x51315402, 0x22045131, 0x13154022, 0x22204513, 0x31540222,
 };
 // clang-format on
-int D_800C57EC_def[3] __asm__("D_800C57EC") = {6, 0, 5};
-int D_800C57F8_def[3] __asm__("D_800C57F8") = {60000, 60000, 60000};
+// The three demos' tracks and lengths (ms), by gGameDemoIndex
+int gDemoTracks_def[3] __asm__("gDemoTracks") = {6, 0, 5};
+int gDemoTimes_def[3] __asm__("gDemoTimes") = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern "C" {
@@ -459,17 +460,18 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     b->m_shown = -1;
     gWorldPage = b;
     for (i = 0; i < 18; i++) {
-      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[(&D_800C5A80)[i]];
-      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[(&D_800C5AC8)[i]];
-      if ((&D_800C5B10)[i] == -1) {
+      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[(&gWorldPicIds)[i]];
+      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[(&gWorldPic2Ids)[i]];
+      if ((&gWorldMaskIds)[i] == -1) {
         gWorldPage->m_masks[i] = 0;
       } else {
-        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[(&D_800C5B10)[i]];
+        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[(&gWorldMaskIds)[i]];
       }
-      if ((&D_800C5B58)[i] == -1) {
+      if ((&gWorldMask2Ids)[i] == -1) {
         gWorldPage->m_masks2[i] = 0;
       } else {
-        gWorldPage->m_masks2[i] = (PictureMask *)gVrmTable[(&D_800C5B58)[i]];
+        gWorldPage->m_masks2[i] =
+            (PictureMask *)gVrmTable[(&gWorldMask2Ids)[i]];
       }
     }
     {
@@ -709,9 +711,9 @@ int CModuleMenuDraw(CModuleMenu *o) {
 // next demo from two tables by gGameDemoIndex (clamped to 0-2), 6 quits to the
 // module the flags at 0xB4 and 0xBC pick. RaceStart is called as RaceStartI,
 // declared int (mr3.h: the global load after the call takes the original's
-// $v1). D_800C57F8 is declared 8 bytes long (-G8 small data to cc1: its address
-// one la) and D_800C57EC is the header's array (split).
-extern int D_800C57F8s[2] __asm__("D_800C57F8");
+// $v1). gDemoTimes is declared 8 bytes long (-G8 small data to cc1: its address
+// one la) and gDemoTracks is the header's array (split).
+extern int gDemoTimesS[2] __asm__("gDemoTimes");
 int CModuleMenuFrame(CModuleMenu *o) {
   int s;
 
@@ -749,16 +751,16 @@ int CModuleMenuFrame(CModuleMenu *o) {
         int k;
 
         // Two nested do { } while (0)s weigh the scaled index's set by two loop
-        // levels: with 7 references it outranks D_800C57F8's la in local alloc
-        // and keeps $v1, while the shift written first stays above D_800C57EC's
-        // lui/addiu in both schedulers.
+        // levels: with 7 references it outranks gDemoTimes's la in local alloc
+        // and keeps $v1, while the shift written first stays above
+        // gDemoTracks's lui/addiu in both schedulers.
         do {
           do {
             k = r << 2;
           } while (0);
         } while (0);
-        int c = *(int *)(k + (char *)D_800C57EC);
-        int b = *(int *)(k + (char *)D_800C57F8s);
+        int c = *(int *)(k + (char *)gDemoTracks);
+        int b = *(int *)(k + (char *)gDemoTimesS);
 
         gGameDemoTime = b;
         DemoStart(c);
@@ -877,16 +879,16 @@ void CobjetVFontsDelete_27(CobjetVFonts *o, int f) {
  * last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0) and in
  * this run. */
 // clang-format off
-int D_800C5A80_def[18] __asm__("D_800C5A80") = {
+int gWorldPicIds_def[18] __asm__("gWorldPicIds") = {
     104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
 };
-int D_800C5AC8_def[18] __asm__("D_800C5AC8") = {
+int gWorldPic2Ids_def[18] __asm__("gWorldPic2Ids") = {
     105, 106, 95, 96, 103, 111, 104, 99, 100, 101, 102, 109, 110, 107, 107, 108, 97, 98,
 };
-int D_800C5B10_def[18] __asm__("D_800C5B10") = {
+int gWorldMaskIds_def[18] __asm__("gWorldMaskIds") = {
     122, 124, 120, 117, 118, 119, 113, 129, 123, 121, 114, -1, -1, -1, -1, -1, -1, -1,
 };
-int D_800C5B58_def[18] __asm__("D_800C5B58") = {
+int gWorldMask2Ids_def[18] __asm__("gWorldMask2Ids") = {
     123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
 };
 // clang-format on

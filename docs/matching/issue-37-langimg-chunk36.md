@@ -26,7 +26,7 @@ One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
+globals `gRaceMusic`, `D_800CB3BC` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `Mr3SetVar` on the first start, the HUD's messages set up through
-`GameMenuKeysAdd`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
+`GameMenuKeysAdd`, the tune chosen (from `gRaceMusic`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,

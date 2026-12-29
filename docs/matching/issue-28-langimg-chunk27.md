@@ -86,7 +86,7 @@ global (`D_800C5868`).
 
 - `CModuleMenuFrame` from 27 to 20 off: the clamped index stored to
   `gGameDemoIndex` first and the two tables then read into locals
-  (`int b = D_800C57F8[r]; int c = D_800C57EC[r];`) before the store and
+  (`int b = gDemoTimes[r]; int c = gDemoTracks[r];`) before the store and
   the call, as the original. Left: the two tables' addresses built in the
   other order, and the global loads right after the calls in `$v0` where
   the original uses `$v1`.
@@ -136,8 +136,8 @@ fields it stores (the two words at 0x310 became an array).
 `RaceStart` declared `int` as chunk_29 declares it (its definition in
 chunk_28 is `void`; `tools/sweep.py ret`) put the global's load after the
 call in `$v1`, as the original. Left: the two tables' addresses built in
-the other order. With both in pointer locals (`int *pc = &D_800C57EC[r];
-int *pb = &D_800C57F8[r];`) the order is the original's and only the
+the other order. With both in pointer locals (`int *pc = &gDemoTracks[r];
+int *pb = &gDemoTimes[r];`) the order is the original's and only the
 registers differ (15 off): the clamp's value in `$v1` where the original
 has `$a0`, the index in `$a0` for `$v1`. The permuter's best in 15
 minutes (`r = *pc;` reusing the index for the loaded value) is 14 off;
@@ -147,7 +147,7 @@ worse.
 ## Group 2c, wave 4
 
 `CModuleMenuFrame`: the first table's address in a pointer local
-(`int *pc = &D_800C57EC[r];`, read in the call) gives the two addresses
+(`int *pc = &gDemoTracks[r];`, read in the call) gives the two addresses
 in the original's order with only registers off (15, 0 runs; 9 with
 runs as committed). The clamp's value is in `$a0`, the index in `$v1`
 and the first table's word in `$a2` in the original, `$v1`, `$a2` and
@@ -212,8 +212,8 @@ the language's number, and fills the sounds' and the stage's tables.
 - **Tables declared small.** The sound tables' four walking pointers,
   the names' destinations and the final copy's destination are built with
   one `la` each (`lui $t3; addiu $t3, $t3`, one register), which GCC
-  emits for a global it thinks small: `extern int D_800C5A80;` used as
-  `(&D_800C5A80)[i]`, `extern int gGameSetups;` as `((Name27
+  emits for a global it thinks small: `extern int gWorldPicIds;` used as
+  `(&gWorldPicIds)[i]`, `extern int gGameSetups;` as `((Name27
   *)&gGameSetups)[i]` (116 to 77 off). The strings and `gVrmTable` stay
   arrays: their `%hi` goes through another register.
 - **One `memset` returning nothing.** With both `memset`s declared
@@ -264,7 +264,7 @@ the language's number, and fills the sounds' and the stage's tables.
 
 `CModuleMenuFrame` from 9 to 8 off, every instruction in place: both
 tables declared 8 bytes long (`extern int D_800C57ECs[2]
-__asm__("D_800C57EC");` and the same for `D_800C57F8`, -G8 small data)
+__asm__("gDemoTracks");` and the same for `gDemoTimes`, -G8 small data)
 build their addresses in the original's order. Left: the scaled index is
 in `$v0` where the original shifts it in place in `$v1` (the clamped
 index is a global pseudo, so local alloc can't tie the shift to it). A
@@ -450,8 +450,8 @@ paths jumping to the call each with its own `la $a1`, where the original
 merges their tails (cross-jumping) as the second arm does.
 
 `CModuleMenuFrame` (8 off, 6 aligned): the original builds the first table's
-address (`D_800C57EC`, the call's argument) first and the second's
-(`D_800C57F8`, stored to `gGameDemoTime`) last, so the second's `addu`
+address (`gDemoTracks`, the call's argument) first and the second's
+(`gDemoTimes`, stored to `gGameDemoTime`) last, so the second's `addu`
 takes the scaled index's register (`$v1`, shifted in place); here the
 order is the other way round. With the small tables: the reads swapped
 is 14 aligned, both through pointers made in that order 18, the first
@@ -525,9 +525,9 @@ written plainly or as found; the two loads swapped in the block are 14.
 ## Group D6
 
 `func_80048494` (`CModuleMenuFrame`, 6 aligned, unchanged). The
-original computes `D_800C57EC[r]`'s address first, keeping the shift
+original computes `gDemoTracks[r]`'s address first, keeping the shift
 live (`sll $v1, $v1, 2`, `la $v0` and the sum in `$v0`), then
-`D_800C57F8[r]`'s, the shift dying in that sum (`$v1`). It then loads
+`gDemoTimes[r]`'s, the shift dying in that sum (`$v1`). It then loads
 `b` and `c`. Ours computes them in source order, `F8` first. Reading
 `c = D_800C57ECs[r];` before `b = D_800C57F8s[r];` (as declarations or
 statements) gives exactly that shape and the loads' registers. But `r`
@@ -547,12 +547,12 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 ## Group D6b
 
 - `CModuleMenuFrame` (`func_80048494`): 6 to 1 aligned. `c` is read
-  first, as group D6 found, and `D_800C57EC` is read through the
+  first, as group D6 found, and `gDemoTracks` is read through the
   header's array (split: `lui`/`addiu` as two insns) rather than the
-  small alias. `D_800C57F8` keeps its alias (one `la`). Every register
+  small alias. `gDemoTimes` keeps its alias (one `la`). Every register
   is now the original's, `r` in `$v1` included (with one `la` for
-  `D_800C57EC` it took `$a1`).
-  Left: `D_800C57EC`'s `lui`/`addiu` come before the index's `sll`.
+  `gDemoTracks` it took `$a1`).
+  Left: `gDemoTracks`'s `lui`/`addiu` come before the index's `sll`.
   The `do { } while (0)` around the store to `gGameDemoIndex` is the cause.
   Its `NOTE_INSN_LOOP_END` lands on the next insn, the `%hi`, and that
   insn becomes a scheduling barrier: the `-dR` dump shows the `sll`
@@ -568,15 +568,15 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
 ## Group D10
 
 `CModuleMenuFrame` stays at 1 aligned. I tried #923's small alias for
-`D_800C57EC`, with and without the `do`, and both tables small or split
+`gDemoTracks`, with and without the `do`, and both tables small or split
 in every combination: 2 to 14 aligned, never better. What I found:
 - **The index can be expanded first.** `*(int *)((r << 2) + (char
-  *)D_800C57EC)` emits the `sll` before the `%hi` (fold keeps the
+  *)gDemoTracks)` emits the `sll` before the `%hi` (fold keeps the
   shift as the first operand). The `do`'s barrier is then the `sll`, and
   the order of every insn is the original's. But the registers flip (14
-  aligned): the index gets `$a1` and `D_800C57F8`'s `la` gets `$v1`.
+  aligned): the index gets `$a1` and `gDemoTimes`'s `la` gets `$v1`.
   `tools/localalloc_trace.py` shows why:
-  - The index's quantity (it is tied to `D_800C57F8`'s sum, 5 refs)
+  - The index's quantity (it is tied to `gDemoTimes`'s sum, 5 refs)
     lives over `[10,20)` when the `%hi` and `%lo` come first, with the
     same priority as the `la` (2 refs over 2). It wins the tie as the
     lower quantity and gets `$v1`.
@@ -612,16 +612,16 @@ in every combination: 2 to 14 aligned, never better. What I found:
 `CModuleMenuFrame` stays at 1 aligned. Its constraints, read from
 sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
 - **sched2 needs the `sll` first in its input.** With the `sll` in its
-  register (`sll $v1, $v1, 2`), `D_800C57EC`'s `%lo`, and then its
+  register (`sll $v1, $v1, 2`), `gDemoTracks`'s `%lo`, and then its
   `%hi`, become ready in the same cycle as the `sll`, when
-  `D_800C57EC`'s sum is placed. `D_800C57F8`'s sum writes `$v1`, which
+  `gDemoTracks`'s sum is placed. `gDemoTimes`'s sum writes `$v1`, which
   the first sum reads, so it is always placed first. All three have
   priority 1 and no unit, and the class rule sees cost 1 for each, so
   the later luid is placed lower. For the `sll` to end up above them, it
   must already be above them in sched1's output. That is also what local
   alloc sees.
 - **Then local alloc gives `$v1` to the `la`.** The `sll` written first
-  (`(r << 2) + (char *)D_800C57EC`, no `do`) gives sched1 `sll`, `%hi`,
+  (`(r << 2) + (char *)gDemoTracks`, no `do`) gives sched1 `sll`, `%hi`,
   `%lo`, the first sum, the `la`, the second sum, `c`'s load, `b`'s load.
   The index's quantity (5 references) lives [6,20): 2*5/14. That is
   under the `la`'s 2*2/2, so the `la` is taken first and gets `$v1`.
@@ -630,7 +630,7 @@ sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
   the first sum, or sched2 places it above that sum.
 - **Nothing can sit between the `la` and its sum.** The only candidate
   is `c`'s load. sched1 raises every set of a once-set pseudo to the top
-  priority when it becomes ready, so `D_800C57F8`'s sum and `c`'s load
+  priority when it becomes ready, so `gDemoTimes`'s sum and `c`'s load
   tie, and the load wins on the hazard rule and goes under the sum. The
   load is ready in time because `c`'s copy to `$a0` is placed right after
   `b`'s store, which wins the cycle before on the hazard rule.
@@ -644,16 +644,16 @@ sched.c, the `-dS` dumps and `tools/localalloc_trace.py`:
 ## Group D15
 
 `CModuleMenuFrame` matches (1 aligned off). Group D12's reading said the
-scaled index needed 7 references to outrank `D_800C57F8`'s `la` for
+scaled index needed 7 references to outrank `gDemoTimes`'s `la` for
 `$v1` with the shift written first. The shift in its own variable inside
 two nested `do { } while (0)`s (`do { do { k = r << 2; } while (0); }
-while (0);`, then `*(int *)(k + (char *)D_800C57EC)` and the same for
+while (0);`, then `*(int *)(k + (char *)gDemoTracks)` and the same for
 `D_800C57F8s`) weighs its set by two loop levels more (1 to 3), and the
 store to `gGameDemoIndex` no longer needs its own `do`: with the shift first
 in the source, it is first in sched1 too. A sweep of the `do` depths
 around the store, the shift and each read (135 variants) found four
 matches, all with the shift two levels deep; one level is not enough,
-nor the plain `D_800C57F8` (15 aligned) or plain braces (14).
+nor the plain `gDemoTimes` (15 aligned) or plain braces (14).
 
 ## Group D17
 
@@ -1015,7 +1015,7 @@ asm that survives to sched2 is a volatile one, which sinks `an1`'s and
   0x800C5A80). Its `.data` is exactly the fourteen strings from
   `D_800C5994` to `D_800C5A68`, in source order: the card's two names,
   the ten class names and the two SDF formats. The word tables from
-  `D_800C5A80` stay disassembled. No other chunk_27 function has
+  `gWorldPicIds` stay disassembled. No other chunk_27 function has
   literals.
 - **The class table is D105's initializer**, `SdfClass syms[10] =
   {{"CanimVertex", (int)an0->m_vtable}, ...}`, passed to `SdfLoad`

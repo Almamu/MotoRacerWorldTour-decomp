@@ -24,7 +24,7 @@
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
 extern "C" {
-extern int D_800CB3C4;
+extern int gReplayCaptionEntry;
 }
 
 // The run's bike k, or 0
@@ -986,7 +986,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
         } else {
           on = i;
         }
-        if (D_800CB3C4 != on) {
+        if (gReplayCaptionEntry != on) {
           int f = 0;
 
           if ((u32)(r->m_settings->m_discipline - 1) < 3 && gGameTrack != 14) {
@@ -994,7 +994,7 @@ void Mr3UpdatePlaces(CModuleMr3 *race) {
           }
           GameMenuShowCaption(o->m_gameMenu, "Replay_Pilote", 3000, 0, on, 0,
                               f);
-          D_800CB3C4 = on;
+          gReplayCaptionEntry = on;
         }
       }
     }

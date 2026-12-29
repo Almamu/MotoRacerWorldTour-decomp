@@ -220,9 +220,10 @@ struct Tab36_5 {
   int m_00[5];
 };
 
-extern int D_800C8DBC;
+extern int
+    gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
 extern int D_800CB3BC;
-extern int D_800CB3C4;
+extern int gReplayCaptionEntry;
 extern int D_800CB410;
 extern char gMr3GameModeName[];
 extern char gMr3PlayingBonusName[];
@@ -241,7 +242,7 @@ extern char gMr3ScoreEndRaceName[];
 extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
-extern int D_800CB3A0;
+extern int gRaceMusic; // the race's music track, by the track's class
 extern TrackClassTable D_800C6A5C;
 extern TrackClassTable D_800C6A68;
 extern TrackClassTable D_800C6A74;
@@ -309,9 +310,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
 
   o->m_reset = 1;
   if (!o->m_replaying) {
-    D_800C8DBC = RandTimeSeed();
+    gRaceSeed = RandTimeSeed();
   }
-  RandSeed(1, D_800C8DBC);
+  RandSeed(1, gRaceSeed);
   if (!o->m_gameMenu) {
     // A workaround: the kind set first, pinned to $a1 behind OPAQUE (GCC loads
     // constant arguments in order, the runner's address first; the original
@@ -331,7 +332,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
     int music;
 
     D_800CB3BC = 0;
-    D_800CB3C4 = -1;
+    gReplayCaptionEntry = -1;
     D_800CB410 = 0;
     if (o->m_race->m_mode == 2) {
       ReplayPathClearWritten(&gReplayPathPlayedSmall);
@@ -405,7 +406,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       if (!gRaceVarFinalPosition) {
         TrackClassTable a = D_800C6A5C;
 
-        D_800CB3A0 = a.m_byClass[k3];
+        gRaceMusic = a.m_byClass[k3];
       } else {
         int a[2];
         int k = o->m_race->m_settings->m_discipline;
@@ -431,9 +432,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
         a[0] = x;
         a[1] = y;
 
-        D_800CB3A0 = *(int *)((char *)a + off);
+        gRaceMusic = *(int *)((char *)a + off);
       }
-      music = D_800CB3A0;
+      music = gRaceMusic;
     } else {
       int kind = gTrackList->m_tracks[gGameTrack].m_class;
       TrackClassTable a = D_800C6A68;
@@ -1186,11 +1187,12 @@ void MatRotationSV_37(CModuleMr3 *o, short *v) {
 /* The file's .sbss (0x800CB3A0-0x800CB3C8; docs/data_map.md, ".bss"), under
  * names of their own so the order is theirs: the music picked (an int; the 0x18
  * bytes after it nothing reads), D_800CB3BC (chunk_30 and chunk_32 read it
- * too), Mr3StaticInit's users count, D_800CB3C4 (and chunk_35). chunk_36 and
- * chunk_36b, the same file's, are objects of their own (their flags). */
+ * too), Mr3StaticInit's users count, gReplayCaptionEntry (and chunk_35).
+ * chunk_36 and chunk_36b, the same file's, are objects of their own (their
+ * flags). */
 extern "C" {
-int D_800CB3A0_def[7] asm("D_800CB3A0");
+int gRaceMusic_def[7] asm("gRaceMusic");
 int D_800CB3BC_def asm("D_800CB3BC");
 int gMr3StaticUsers_def asm("gMr3StaticUsers");
-int D_800CB3C4_def asm("D_800CB3C4");
+int gReplayCaptionEntry_def asm("gReplayCaptionEntry");
 }

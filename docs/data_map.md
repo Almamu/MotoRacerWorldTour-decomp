@@ -434,7 +434,7 @@ chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights' state (a Set58, 0x34 bytes, read by
 chunk_33 too; `D_800CB374` its `m_0C`, a second name), then on 8 the race places'
 (the music picked, an int and 0x18 bytes nothing reads, `D_800CB3BC`, the users
-count of `Mr3StaticInit`, `D_800CB3C4`), the race start-up's (the users count of
+count of `Mr3StaticInit`, `gReplayCaptionEntry`), the race start-up's (the users count of
 `Mr3SetupStaticInit`, the 0x30-byte object it constructs, `D_800CB400`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing
 reads after it.

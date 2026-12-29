@@ -349,11 +349,11 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       HudFeedAlloc(o->m_feeds[1], 0x20);
       HudFeedSetScreen(o->m_feeds[1], o->m_feedScreen[1]);
     }
-    D_800C9D74 = !gSettingsIs4_3;
+    gWidescreen = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
       CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
 
-      if (D_800C9D74) {
+      if (gWidescreen) {
         t->m_aspectScale = Ratio27(0x30000, 36);
       } else {
         t->m_aspectScale = Ratio27(0xC000, 12);
@@ -621,9 +621,10 @@ char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
 int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
-__asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, "
+__asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
+        "gWorldView1Load, "
         "D_800CB190, D_800CB194");
-SECOND_NAME("D_800CAF80", "gReplayPathPlayed + 0xF0");
+SECOND_NAME("gReplayPathPlayedTime", "gReplayPathPlayed + 0xF0");
 SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
 SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
 SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");

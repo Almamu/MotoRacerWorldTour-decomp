@@ -41,7 +41,7 @@ extern PadLayout *const D_800C9290[1];
  * reads, the heap's sizes LIBSN's startup reads (_ramsize, 2 MB, and
  * _stacksize, 4 KB; chunk_28 prints the free memory with them) and a word
  * chunk_27 and chunk_70 read, then this file's layouts and their table. */
-int D_800C8DBC = 0;
+int gRaceSeed = 0;
 int D_800C8DC0 = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
