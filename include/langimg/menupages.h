@@ -58,24 +58,19 @@ struct StandPage {
                     // and the CURVE page
   };
   int m_recompute; // the speed graph to work out (set as BDVITESSE opens)
-  // 0x1C: BDVITESSE's texts by stepper (UpdateGearing, which indexes these
-  // as arrays of 8 from m_1C, m_1C + 0x20 and m_7C): the ratio's two numbers
-  // (the parts' table's two bytes) and the gear's top speed; m_gear6* the sixth
-  // gear's, emptied with five gears (MenuBdVitesseOpen)
-  u8 m_1C[0x14];
-  CobjetText *m_gear6Ratio1;
-  u8 m_34[0x1C];
-  CobjetText *m_gear6Ratio2;
-  u8 m_54[8];
-  WidgetStepper *m_steppers[8]; // the setup's steppers
-  u8 m_7C[0x14];
-  CobjetText *m_gear6Speed;
-  CobjetText *m_bestSpeed; // the speed graph's best (UpdateGearing)
-  Widget *m_gear6Stepper;  // its state 0 with five gears (WidgetWord)
-  void *m_graphCorner0;    // the speed graph's corners' objects (its screen
-  void *m_graphCorner1;    // box, MenuBdVitesseDraw)
-  Cobjet *m_gear6Object;   // shown (flag 2) with six gears
-  int m_curveMaxX; // 0xA8: the CURVE graph's bounds (engine speed, power)
+  // 0x1C: BDVITESSE's texts by stepper (UpdateGearing): the ratio's two
+  // numbers (the parts' table's fraction) and, per gear, its top speed; the
+  // sixth gear's ([5]) emptied with five gears (MenuBdVitesseOpen)
+  CobjetText *m_ratioNum[8];
+  CobjetText *m_ratioDen[8];    // 0x3C
+  WidgetStepper *m_steppers[8]; // 0x5C: the setup's steppers
+  CobjetText *m_topSpeed[6];    // 0x7C
+  CobjetText *m_bestSpeed;      // the speed graph's best (UpdateGearing)
+  Widget *m_gear6Stepper;       // its state 0 with five gears (WidgetWord)
+  void *m_graphCorner0;  // the speed graph's corners' objects (its screen
+  void *m_graphCorner1;  // box, MenuBdVitesseDraw)
+  Cobjet *m_gear6Object; // shown (flag 2) with six gears
+  int m_curveMaxX;       // 0xA8: the CURVE graph's bounds (engine speed, power)
   int m_curveMaxY;
   int m_curveMinX;
   int m_curveMinY;
@@ -100,8 +95,7 @@ struct StandPage {
   // is asked (StandShowPits)
   Widget *m_pitsWidgets[2];
   Cobjet *m_pitsObjects[2];
-  short m_listCount; // group 1's list's count, kept while the pits show
-  u8 m_21D2[2];
+  int m_listCount; // group 1's list's count, kept while the pits show
   // The pits' questions (StandShowPits): asked (MenuActionClear), answered
   // (MenuActionPitsYes, MenuActionPitsNo: the setup put back), and shown
   int m_clearAsked;
