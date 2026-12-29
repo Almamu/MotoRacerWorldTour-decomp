@@ -159,19 +159,6 @@ extern "C" {
 extern short gBikeSoundBSurfaceSounds[16];
 }
 
-// A random number below n. A workaround: the do { } while (0) (docs/decomp.md,
-// "Steering that stays") keeps n's constant set before the call (in a saved
-// register, as the original's): plain, local alloc's update_equiv_regs moves a
-// constant set once and used once to its use, after the call.
-static inline int RandomBelow(int n) {
-  int r;
-
-  do {
-    r = rand() % n;
-  } while (0);
-  return r;
-}
-
 // The curves as if/else (each arm's shift straight into the variable, as the
 // original's; as a ?: the shift is distributed into a temporary, then copied),
 // the game's mode read into a local before the second curve, the shifted slip a
@@ -295,14 +282,19 @@ void BikeSoundB::Update(RaceEntry *b) {
     }
     now = gTimer.m_now.m_t;
     if ((u32)m_rumbleTime < (u32)now) {
-      int d;
+      // the rumble on or off for a random time; the range n is set in each
+      // arm (a variable set twice: its constant stays in a saved register
+      // across rand(), as the original's)
+      int d, n;
 
       if (m_rumbleOn ^= 1) {
-        d = RandomBelow(500);
+        n = 500;
+        d = rand() % n;
         mode = 2;
         d += 500;
       } else {
-        d = RandomBelow(6000);
+        n = 6000;
+        d = rand() % n;
         mode = 2;
         d += 4000;
       }

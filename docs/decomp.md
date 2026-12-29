@@ -1393,16 +1393,27 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
     PutShort helper. A field read stored straight into a short narrows to
     lhu when it's expanded; a getter's int comes back in a register, and
     its lw stays.
+  - Motor::SetUpshifts (#1617): `prev = x` in the `for`'s step and the
+    upshift stored as `m_upshift[g]`, not through a pointer set before the
+    loop (with an explicit first test) and a do-while around the clamp. The
+    giv loop.c makes for `m_upshift[g]` is set after the loop's first test,
+    where the original spills it.
+  - BikeSoundB::Update (#1617): the rumble's range in a variable set in
+    each arm (`n = 500; d = rand() % n;`), not a RandomBelow inline with a
+    do-while. A variable set twice gets no equivalence in local alloc, so
+    its constant is loaded before rand() into a saved register, as the
+    original's.
+  - Cockpit::Draw (#1617): the model's colour stored in each arm of the
+    surface test, not through `c` after it. Jump2 merges the three stores
+    at the join, ahead of the draw table's address, so the table's store
+    needs no do-while.
 - **Staying:**
 
 | function | what it steers | tried |
 |---|---|---|
-| Motor::SetUpshifts | `at = prev` and the clamp in a do-while: prev `$s7`, top `$fp` | the clamp as if/else, as `?:`, on prev; prev declared first; the guard folded into the for; the first loop through p; the permuter (plain-C base, 25 min) |
 | CobjetMotoHumain::SuspensionTravel | `sign = 0` kept after a's copy (with its `OPAQUE`) | goes with the `OPAQUE` |
-| RandomBelow (bikesound.cpp, BikeSoundB::Update) | the divisor's constant set before `rand()`, in a saved register (local alloc's update_equiv_regs moves a constant used once to its use) | `return rand() % n`, a `short n`, the result in a local, the sums folded into the calls |
 | BikeSoundA::Update | `smp = -1` outranks the table's address for `$s1` | `smp = -1` in an else, at its declaration, before the test |
 | CobjetList::ResolveTextures | a do-while around the body (its `continue`s the for's): its loop weight | an inline function per object (`return` for `continue`), the constants outside the loop or as literals, the do-while alone |
-| Cockpit::Draw | the table's store after the colour's | the stores swapped, the colour in each arm, the animation pointer's block around them |
 | CrashBody::Move | pn's weight in the else (with a pinned -1) | goes with the pin |
 | RaceGap::Draw, HudFeed::Draw | the packet pointer's step: the pointer `$v0` | `gPacketNext = q + 2` / `+= 8`, the step folded into the store, a pointer of its own, p reused; RaceGap's dead `v = 0` too (4 lines without) |
 | MapMarkersSort | the store before the pinned comparison | goes with the pin |
