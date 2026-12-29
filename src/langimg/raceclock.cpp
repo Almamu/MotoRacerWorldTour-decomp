@@ -304,8 +304,7 @@ void CModuleMr3::RaceOver() {
             char *nm = (char *)b->m_recordName;
             int a = b->m_grid;
 
-            if (RecordTableInsert(REC34(m_race), t, nm, a, c) &&
-                m_race->m_1E39) {
+            if ((REC34(m_race))->Insert(t, nm, a, c) && m_race->m_1E39) {
               m_race->m_1E39 = 1;
             }
           }
@@ -370,7 +369,7 @@ void CModuleMr3::RaceOver() {
     if (rec) {
       PosCopy34((Record *)m_race->m_bestLap, &rec->m_one);
     } else {
-      RecordClear((Record *)m_race->m_bestLap);
+      ((Record *)m_race->m_bestLap)->Clear();
     }
     m_race->m_endClock = m_race->m_clock;
     if (gGameMode == 8 && gGameBonus == -1 && m_race->RankOf(0) < 3 &&

@@ -55,9 +55,9 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 | `MenuWorldEndDraw` | matches | a line drawn between two picked points (group 5, wave 2) |
 | `MenuWorldDisp` to `MenuTrafficOpen` | match | the sprites' frames |
 | `GameSetup` | matches | the game set up once (wave 3) |
-| `DbFileName` to `RecordTableClearRacers` | match | the data file's name, names, entries, groups |
-| `RecordTableInsert` | matched | a name added to a group |
-| `RecordTableSetOne` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
+| `DbFileName` to `RecordTable::ClearRacers` | match | the data file's name, names, entries, groups |
+| `RecordTable::Insert` | matched | a name added to a group |
+| `RecordTable::SetOne` to `MemCopyBack` | match | an entry offered a value, the data file looked for, a backward copy |
 | `LzssDecompress` | matches | the LZ unpacker (group 5, wave 2) |
 | `OpenMainArchive` | matches | `\MR3.DAT` read |
 | `LoadFile` | matches | a file loaded, unpacked if LZSS |
@@ -135,7 +135,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   macro's registers, `$a0`/`$v1` where the original has `$a1`/`$a0`; with
   the macro's outputs swapped it's 5 off, but that breaks other matched
   packets, so `ui.h` stays.
-- `RecordTableInsert` (a name added to the 5-entry group): 80 off. The copy
+- `RecordTable::Insert` (a name added to the 5-entry group): 80 off. The copy
   loop is right through a pointer stepped down (`E71 *q = &g->m_e[j];
   q->f = q[-1].f`), which gives the original's strength-reduced field
   pointers; indexed directly, GCC expands the multiply by 12 into shifts.
@@ -155,7 +155,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   temporaries `$a0` and `$v1` (the original's are `$a1` and `$a0`).
 - `MenuSaveClose` (a menu's sound stopped) matches with the sprite read into
   a local before the flag's store (`Spr71 *p = s->m_60; m->m_A94 &= ~0x200;
-  CardTaskFree(p);`): the menu is then live while the argument is loaded, so
+  CardTask::Free(p);`): the menu is then live while the argument is loaded, so
   GCC copies it to `$a1` and the sound takes `$a0`, as in the original.
 - `MenuOptionClose` (seven words saved or restored) is one instruction off, from
   49. The block's address is one `la` in each branch through a small alias of
@@ -188,7 +188,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5, wave 5
 
-- `RecordTableInsert`: 80 to 72 off, the new entry's `m_08` stored last (a
+- `RecordTable::Insert`: 80 to 72 off, the new entry's `m_08` stored last (a
   greedy `tools/sweep.py swap` run). No `-fno-*` flag helps.
 
 ## Wave 4h
@@ -201,7 +201,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
   the local table in a variable of its own (`int j = t[...];`) before the
   cell's address. The card then gets `$a2` and the table's copy
   `$a3`-`$t1`.
-- `RecordTableInsert` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
+- `RecordTable::Insert` from 72 off (14 aligned) to 2, with `-fno-cse-follow-jumps`
   for the chunk (no other function in it changes; `-fno-cse-skip-blocks`
   too would break `GameStateChampRaceDone`, so not chunk_72b's pair). The search
   loops are written with gotos: the ascending one as `x = p->m_00; up: if
@@ -220,7 +220,7 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 5n
 
-- `RecordTableInsert` matches, from 2 off: the copy loop gets an `if (i < 4)`
+- `RecordTable::Insert` matches, from 2 off: the copy loop gets an `if (i < 4)`
   of its own around the `for`. With only the `for`'s guard, `j = 4` is
   set in the guard's block, just before its branch, and reorg fills the
   branch's delay slot with it (the nearest insn it can move); in the
@@ -228,5 +228,5 @@ small and they're declared as scalars. chunk_72's split loads (`lui $v1`,
 
 ## Group 2ac, wave 4
 
-- `RecordTableInsert`: the ascending search's `goto up` loop stays; as a
+- `RecordTable::Insert`: the ascending search's `goto up` loop stays; as a
   `for (;;)` with the two tests as `break`s, about 75 off.

@@ -18,32 +18,49 @@
 // gSpeedUnits (strutil.h); and, declared by their users (as arrays or their own
 // views, for their code), gGameChamps, gGameCurChamp, gGameRecords, gGameSeats,
 // gGameFlagPtrs and some D_ ones. The fields whose meaning isn't clear keep
-// their D_ symbols. Plain names: no class is known.
+// their D_ symbols. Record and RecordTable are placeholder names (their
+// functions methods); the rest plain names.
 
 #include "common.h"
 #include "langimg/motor.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A record (12 bytes): a value (a time; -1 for none), the initials it was
 // made with (three characters) and two more numbers
-typedef struct Record {
+struct Record {
   int m_value;
   char m_name[4];
   short m_racer; // the racer who made it (its index in the race); -1 after the
                  // race
-  short m_grid;  // its entry's m_grid (RecordTableInsert's d), -1 none
-} Record;
+  short m_grid;  // its entry's m_grid (RecordTable::Insert's d), -1 none
+
+  // The records (chunk_71)
+  Record *Init();
+  void Clear();
+  void ClearRacer();
+};
 
 // A table of the five best records, in its order, and one more set on its
 // own (0x4C bytes)
-typedef struct RecordTable {
+struct RecordTable {
   int m_lowFirst; // 1: the lower values first (times); 0: the higher
   Record m_best[5];
   Record m_one;
-} RecordTable;
+
+  RecordTable *Init();
+  void ClearBest();
+  void ClearOne();
+  void Clear();
+  void ClearRacers();
+  // A value put in the five best in its order, the records after it moved
+  // down one; 0 if it doesn't go in
+  int Insert(u32 value, char *name, int a, int b);
+  // The one record set, if it's empty or the value goes the table's way
+  int SetOne(u32 value, char *name, int a, int b);
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // A track's two tables (0x98 bytes)
 typedef struct TrackRecords {
@@ -368,20 +385,6 @@ struct TrackClassTable {
 // through it, which GCC expands inline when the pointer is typed (aligned)
 extern void *gGameStatePtr;
 
-// The records (chunk_71)
-Record *RecordInit(Record *r);
-void RecordClear(Record *r);
-void RecordClearRacer(Record *r);
-RecordTable *RecordTableInit(RecordTable *t);
-void RecordTableClearBest(RecordTable *t);
-void RecordTableClearOne(RecordTable *t);
-void RecordTableClear(RecordTable *t);
-void RecordTableClearRacers(RecordTable *t);
-// A value put in the five best in its order, the records after it moved
-// down one; 0 if it doesn't go in
-int RecordTableInsert(RecordTable *t, u32 value, char *name, int a, int b);
-// The one record set, if it's empty or the value goes the table's way
-int RecordTableSetOne(RecordTable *t, u32 value, char *name, int a, int b);
 // A record's initials set from s, if it's one to three characters (chunk_70b)
 int RecordNameSet(char *d, char *s);
 

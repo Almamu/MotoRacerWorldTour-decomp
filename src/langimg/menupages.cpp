@@ -707,8 +707,8 @@ void MenuFirstPageClose(Scene *o) {
 void MenuLectureOpen(Scene *o) {
   CardTask *sc = (CardTask *)o->m_page->m_data;
 
-  CardStartupBegin(sc);
-  CardTaskInit(sc, (char *)&gCardTaskName, 0, gGameStatePtr, 0x15AC);
+  sc->StartupBegin();
+  sc->Init((char *)&gCardTaskName, 0, gGameStatePtr, 0x15AC);
 }
 
 void MenuLectureClose(Scene *o) {
@@ -726,15 +726,15 @@ void MenuLectureClose(Scene *o) {
   if (sc->m_done) {
     Display *g;
 
-    memcpy(gGameStatePtr, CardTaskData(sc), 0x15AC);
-    o->SetState((int *)&CardTaskData(sc)->m_settings, 0x154, (u32)-1, 1, 1);
+    memcpy(gGameStatePtr, sc->Data(), 0x15AC);
+    o->SetState((int *)&sc->Data()->m_settings, 0x154, (u32)-1, 1, 1);
     g = gDisplay;
-    g->m_x = CardTaskData(sc)->m_settings.m_screenX;
-    g->m_y = CardTaskData(sc)->m_settings.m_screenY;
+    g->m_x = sc->Data()->m_settings.m_screenX;
+    g->m_y = sc->Data()->m_settings.m_screenY;
     g->ApplySettings();
     SoundSettingsApply(&p->m_sound);
   }
-  CardStartupEnd(sc);
+  sc->StartupEnd();
   p->m_pageButton[2] = 0;
   p->m_pageButton[0] = 0;
   MusicPlay(11, 1);

@@ -494,7 +494,7 @@ int Race::EntryRecord(int k) {
           t = b->m_points;
         }
         q = (void *)b->m_recordName;
-        res = RecordTableSetOne(m_record, t, (char *)q, -1, b->m_index);
+        res = m_record->SetOne(t, (char *)q, -1, b->m_index);
         if (res && m_1E39) {
           m_1E39 = 1;
         }

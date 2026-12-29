@@ -244,7 +244,7 @@ built for 926), still parked.
   `$s0`; the original's `$a1`: 37). `gGamePlaces` and `D_800CB194` read
   through small aliases (one `la`, 35 and 34), and `D_800CB190`'s store
   without its `do` (26).
-- `RecordTableInsert`'s last three arguments read into locals in the
+- `RecordTable::Insert`'s last three arguments read into locals in the
   original's order (`m_43`, `m_4C`, `m_08`): `b` then dies at the third
   load and takes `$a0` (18). Pinning `b` to `$a0` read `m_4C` off the
   table pointer loaded into `$a0` first (a miscompile), so not that.

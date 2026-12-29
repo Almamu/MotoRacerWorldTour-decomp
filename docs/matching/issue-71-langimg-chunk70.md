@@ -19,11 +19,11 @@ globals (`gMenuBindings`, `gOptionBindings`, `gCardStartupDone`, `gMenuDataRefs`
 - **Callees' return types.** Three functions loaded a pointer into `$v1`
   where ours used `$v0`, before any call. They matched once the callees
   were declared as returning what their asm returns: `CardInit`
-  (1), `CardRequestCheck` (0 or 1), `CardStartupUpdate` (0), and
+  (1), `CardRequestCheck` (0 or 1), `CardTask::StartupUpdate` (0), and
   `Scene::SetPage` (its second argument). The first was found by the
   permuter. chunk_71's parked `MenuSaveOpen` matches with the same
   declaration.
-- **A copy's result returned.** `CardTaskInit` returns `memcpy`'s
+- **A copy's result returned.** `CardTask::Init` returns `memcpy`'s
   result.
 - **A string kept across a call.** `MenuStartDraw` takes the string's
   address into a local before the call whose result is the next call's
@@ -32,7 +32,7 @@ globals (`gMenuBindings`, `gOptionBindings`, `gCardStartupDone`, `gMenuDataRefs`
   mode at bit 20; `MenuStartHandle` sets both, and only bitfields keep the
   two masks apart. Other functions use the word whole (an anonymous
   union).
-- **The demo's playback.** `CardStartupUpdate` switches on the state with an
+- **The demo's playback.** `CardTask::StartupUpdate` switches on the state with an
   empty `case 0` (the original's `< 2` test), then on the input with a
   jump table, and returns 0 once at the end.
 - **The save restored.** `MenuLoadClose` matched with the page's object
@@ -47,22 +47,22 @@ globals (`gMenuBindings`, `gOptionBindings`, `gCardStartupDone`, `gMenuDataRefs`
 | `MenuStartDraw` | matches | two calls made when a flag is set (a string and 0x100, 0x100) |
 | `MenuStartStart` to `OptionBindingsFree` | match | a callback set, a sound chosen, two modes set, two tables made and freed |
 | `MenuDataStaticInit` | matches | the settings' 15 names and values (the table through a pointer local to the `if`) |
-| `CardStartupText` to `CardStartupEnd` | match | a label, the demo started and stopped |
-| `CardStartupUpdate` | matches | the demo's playback |
-| `CardLoadUpdate` | match | the card load task: its state, then the card's result |
+| `CardTask::StartupText` to `CardTask::StartupEnd` | match | a label, the demo started and stopped |
+| `CardTask::StartupUpdate` | matches | the demo's playback |
+| `CardTask::LoadUpdate` | match | the card load task: its state, then the card's result |
 | `MenuLoadOpen` to `MenuLectureHandle` | match | a save's data in and out, the page's frame |
-| `CardTaskInit` to `CardTaskDrawGauge` | match | the buffer, buttons' states and flags, the gauge's call |
-| `CardDrawGauge` | matches | the gauge: a frame, a tick and the fill, with hand-linked packets |
+| `CardTask::Init` to `CardTask::DrawGauge` | match | the buffer, buttons' states and flags, the gauge's call |
+| `CardTask::DrawGaugeAt` | matches | the gauge: a frame, a tick and the fill, with hand-linked packets |
 | `MenuMotosDraw` | matches | empty |
 | `MotosUpdate` | matches | the selected entry's four digits |
 | `MenuMotosHandle` | matches | the digits' caller |
 | `MenuMotosOpen` | matches | the page's setup: rectangles and two rows of cells |
 | `MenuMotosClose` | matches | a flag set when a choice is 0 |
-| `CardSaveUpdate` | matches | the memory card task (group C large functions) |
+| `CardTask::SaveUpdate` | matches | the memory card task (group C large functions) |
 
 ## GPU packets
 
-`CardDrawGauge` went from 188 to 160 off: its first packet's colour word
+`CardTask::DrawGaugeAt` went from 188 to 160 off: its first packet's colour word
 (`p[6]`) written before its code word (`p[1]`) in the C, which gives the
 original's store order, and its draw modes set through an inline helper. Its draw mode blocks
 are the "GPU packets" pattern in the techniques, but with another
@@ -71,7 +71,7 @@ own register; that part isn't solved.
 
 ## Group C large functions
 
-- `CardSaveUpdate` (the memory card task: its state at 0 stepped by the
+- `CardTask::SaveUpdate` (the memory card task: its state at 0 stepped by the
   card's last result at 8, with debug `printf`s through `printf`)
   matches. Two things mattered beyond the two switches' shape:
   - the callees declared as their definitions are: `printf` and chunk_73's
@@ -86,7 +86,7 @@ own register; that part isn't solved.
 
 ## Group C, more functions
 
-- `CardLoadUpdate` (the card load task, `CardSaveUpdate`'s twin) matches.
+- `CardTask::LoadUpdate` (the card load task, `CardTask::SaveUpdate`'s twin) matches.
   The first switch has an empty `case 0` (its table starts at 0); the
   result's `< 2` is unsigned and written as the reset's test (`if
   ((u32)o->m_08 >= 2 && o->m_08 != 0x12) o->m_00 = 0; else ...`), so the
@@ -142,7 +142,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 ## Group 5, wave 8
 
-- `CardDrawGauge` from 145 off aligned to 121 (160 to 155 by position), a
+- `CardTask::DrawGaugeAt` from 145 off aligned to 121 (160 to 155 by position), a
   greedy `tools/sweep.py` pass: two `ot = gOt + 1;` split (`ot =
   gOt; ot += 1;`), the third in `do { } while (0)`, and a draw
   mode's word in one.
@@ -166,7 +166,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 ## Group 5p, wave 4
 
-- `CardDrawGauge` from 121 off aligned to 117 (155 to 151 by position):
+- `CardTask::DrawGaugeAt` from 121 off aligned to 117 (155 to 151 by position):
   the last link's depth written with a variable, `int z = 1; int n =
   gOtBuffer->len; if (z >= n) z = n - 1;`. The original compares with
   the 1 in a register (`addiu $a0, $zero, 1; slt $v0, $a0, $v1`, the
@@ -230,7 +230,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 ## Group 2x, wave 4
 
-- `CardDrawGauge` from 117 to 103 aligned (147 by position): a greedy
+- `CardTask::DrawGaugeAt` from 117 to 103 aligned (147 by position): a greedy
   `tools/sweep.py` pass, the last `gPacketNext += 8`, the fill's `p[2]` and
   the second draw mode in `do { } while (0)`, and the first fill's draw
   mode set after `ot = gOt + 1`.
@@ -251,7 +251,7 @@ first and the index added after (`e = p->m_14; e += ...;`).
 
 ## Group D33
 
-`CardDrawGauge` (103 aligned, unchanged), checked for chunk_65's
+`CardTask::DrawGaugeAt` (103 aligned, unchanged), checked for chunk_65's
 `RndDrawQuad` pattern (an asm's temporaries one register off because the
 original has a value in the register skipped). The first and third links'
 temporaries are `$a0`/`$v1` for the original's `$a1`/`$a0`, but what
@@ -267,7 +267,7 @@ next primitive through `r = p; p += 2; gPacketNext = p; r[2] = tag;`):
 
 ## Group D35b
 
-`CardDrawGauge` from 78 to 23 aligned (90 to 28 off):
+`CardTask::DrawGaugeAt` from 78 to 23 aligned (90 to 28 off):
 
 - **The first draw mode's link.** Its temporaries were `$a2`/`$a0` where the
   original has `$a3`/`$a2`. The original has the line's mode word
@@ -302,7 +302,7 @@ then take `$a0`/`$v1` (26 aligned, not kept).
 
 ## Group D35c
 
-`CardDrawGauge` matches (23 aligned to 0). What was left, piece by piece:
+`CardTask::DrawGaugeAt` matches (23 aligned to 0). What was left, piece by piece:
 
 - **The entry.** The original's sched1 put the method's load above the
   `this` adjustment into `$a0`, so the display (live over both) skips
