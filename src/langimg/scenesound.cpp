@@ -21,12 +21,13 @@
 
 extern "C" {
 
-// A word of flags
-struct Flags45 {
+// gamestate.h's D_800D5FD8, the debug bits, as its bit-fields (gamestate.h
+// declares it an int for its other readers)
+struct DebugBits {
   u32 m_b0 : 1;
   u32 m_b1 : 1;
 };
-extern Flags45 D_800D5FD8_45 __asm__("D_800D5FD8");
+extern DebugBits gDebugBitsView __asm__("D_800D5FD8");
 
 extern int D_800D13D8;
 }
@@ -74,7 +75,7 @@ int ReplayInput::Alloc(int a, int b, int c, int d, int e) {
 /* The table emptied. */
 void ReplayInput::Clear() {
   gReplayDesyncs = 0;
-  D_800D5FD8_45.m_b1 = 0;
+  gDebugBitsView.m_b1 = 0;
   m_recorded = 0;
   m_count = 0;
   m_played = 0;
@@ -89,7 +90,7 @@ void ReplayInput::Clear() {
 /* The table reset. */
 void ReplayInput::Rewind() {
   gReplayDesyncs = 0;
-  D_800D5FD8_45.m_b1 = 0;
+  gDebugBitsView.m_b1 = 0;
   m_played = 0;
   m_cursor = 0;
   m_hasControls = 0;
@@ -600,28 +601,29 @@ void SfxUnloadMenu(void) {
 
 // The sound table declared small: each address built from it is one la
 extern int gSfxBanksSmall __asm__("gSfxBanks");
-#define BANKS45 ((SfxBank *)&gSfxBanksSmall)
+static inline SfxBank *SfxBanks(void) { return (SfxBank *)&gSfxBanksSmall; }
 
 SfxBank *SfxFindBank(int a, int b, int c) {
   SfxBank *r = 0;
   u32 i;
 
   for (i = 0; i < 11; i++) {
-    if (BANKS45[i].m_kind == a && BANKS45[i].m_bike == b &&
-        (BANKS45[i].m_track == -1 || BANKS45[i].m_track == c)) {
-      r = &BANKS45[i];
+    if (SfxBanks()[i].m_kind == a && SfxBanks()[i].m_bike == b &&
+        (SfxBanks()[i].m_track == -1 || SfxBanks()[i].m_track == c)) {
+      r = &SfxBanks()[i];
       break;
     }
   }
   return r;
 }
-#undef BANKS45
 
 extern int D_800D13D8_a[] __asm__("D_800D13D8");
 // gSfxRaceNames and gSfxReverbs declared small: their addresses are one la
 extern int gSfxRaceNamesSmall __asm__("gSfxRaceNames");
 extern int gSfxReverbsSmall __asm__("gSfxReverbs");
-#define REVERBS45 ((SfxReverb *)&gSfxReverbsSmall)
+static inline SfxReverb *SfxReverbs(void) {
+  return (SfxReverb *)&gSfxReverbsSmall;
+}
 
 void SfxLoadRace(int a, int b, int c) {
   char buf[256];
@@ -639,9 +641,9 @@ void SfxLoadRace(int a, int b, int c) {
   D_800D13D8_a[0] = 2;
   D_800C7F2E = 0;
   for (i = 0; i < 10; i++) {
-    if (c == REVERBS45[i].m_track || a == REVERBS45[i].m_kind) {
-      D_800C7F2E = REVERBS45[i].m_00;
-      SndSetReverb(REVERBS45[i].m_type, REVERBS45[i].m_depth);
+    if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
+      D_800C7F2E = SfxReverbs()[i].m_00;
+      SndSetReverb(SfxReverbs()[i].m_type, SfxReverbs()[i].m_depth);
       break;
     }
   }
@@ -650,7 +652,6 @@ void SfxLoadRace(int a, int b, int c) {
   gSfxTrack = c;
   gSfxHorn = (u32)(c - 14) < 2;
 }
-#undef REVERBS45
 
 // The reverb by race kind or track (SfxLoadRace)
 // clang-format off
@@ -931,9 +932,6 @@ int SceneSounds::Start(Cobjet *s) {
 
 /* Was chunk_46's head: the scene's sounds
  * (docs/matching/issue-47-langimg-chunk46.md) */
-
-#define VCALL46(p, i)                                                          \
-  (((void (*)(void *))(p)->m_0C[i].m_func)((char *)(p) + (p)->m_0C[i].m_delta))
 
 void SceneSounds::Free(Cobjet *a) {
   u32 i;
