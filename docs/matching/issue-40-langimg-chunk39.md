@@ -75,14 +75,14 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 | `PadStart` | matches | the pause button (a `do { } while (0)`) |
 | `PadConnection` | matches | a pad's state reset and passed on |
 | `IntCompare` | matches | a comparator |
-| `RaceEntryAnimate` | matches (group 3m) | a bike's animation each frame |
-| `RaceEntryRestart` | matches | a bike's reset, then three of its fields |
-| `RaceEntryReset` | matches | a bike's reset |
+| `RaceEntry::Animate` | matches (group 3m) | a bike's animation each frame |
+| `RaceEntry::Restart` | matches | a bike's reset, then three of its fields |
+| `RaceEntry::Reset` | matches | a bike's reset |
 | `FaceAnimSetFrame` | matched (wave 14) | a sprite's frame on its primitives (the division by `asm` steps) |
 
 ## Inline helpers
 
-- `RaceEntryReset` matches (from 73 off): the cameras placed through an
+- `RaceEntry::Reset` matches (from 73 off): the cameras placed through an
   inline function whose own local is the model's position (`Cams39`), so
   its address is computed again for each of the two calls (#289's
   finding), and the channel at 0x100 reached through an inline accessor
@@ -137,7 +137,7 @@ small globals (`D_800C75F6`, `D_800C75F7`, `gMr3IntroSkipped`).
 
 ## Wave 5 (group 3f)
 
-`RaceEntryAnimate` (a bike's animation each frame: its pose, a crash's
+`RaceEntry::Animate` (a bike's animation each frame: its pose, a crash's
 and a trick's clips, the trick's name, the pose's next step) is written
 and parked, 564 instructions. The bike (`Obj39`) gained its fields
 (0x28 the pad entry, 0x2C the race, 0x360 the clip playing, 0x3E0 the
@@ -177,7 +177,7 @@ key's address, the table added last (`addu $v1, $v1, $t1`), came from
 `*(u16 *)(o + (int)tab)`; as `o + (char *)tab` (the first read's form,
 which matches) or `(char *)tab + o` GCC put the table first.
 
-`RaceEntryAnimate`: 17 to 5 off. Its three table addresses through small
+`RaceEntry::Animate`: 17 to 5 off. Its three table addresses through small
 aliases (`gCrashFallTrack`, the clip table, at both of its reads; the font
 `gDisplayTable`; `D_800C75D0`): each is one `la` in the original, which
 keeps the `lui` and `addiu` together (the font's `jal` keeps its `nop`
@@ -197,7 +197,7 @@ after. The sizes and quotient in locals (in any order, before or after
 the division), or the uv computed inside the loop for
 `-fmove-all-movables` to hoist: 44-54.
 
-`RaceEntryAnimate` (5 off): the trick table read through an `int` alias
+`RaceEntry::Animate` (5 off): the trick table read through an `int` alias
 (`&((Trick39 *)&D_800C72C0_s)[o->m_3DD]`, at one or both reads, as an
 `la`) leaves the add where it was and swaps the table and the index's
 registers (10 off); as `base + i`, `i + base`, byte offsets or the
@@ -205,7 +205,7 @@ index in a local, the same.
 
 ## Wave 9 (group 3m)
 
-`RaceEntryAnimate` matches (5 off to 0). The first scheduling pass already
+`RaceEntry::Animate` matches (5 off to 0). The first scheduling pass already
 had the trick entry's `addu` before the clip's length loads, as the
 original (`-dS`); it was the delay-slot pass that moved the `addu` into
 `bnez $fp`'s slot. The original's slot holds `now - start` from the

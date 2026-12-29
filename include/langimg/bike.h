@@ -168,7 +168,7 @@ public:
                    // limit
   short m_throttle;
   short m_landingLoss; // the speed a landing takes (4.12; below 0 it gains;
-                       // MotoShowLandingSpeed)
+                       // RaceEntry::ShowLandingSpeed)
   int m_brakeTime;
   int m_airTime;       // ms in the air
   int m_groundTime;    // ms since it landed
@@ -379,7 +379,6 @@ public:
 };
 
 extern "C" {
-void MotoShowLandingSpeed(RaceEntry *e, int v);
 
 // The bike file's vector helpers (chunk_09's head): a perpendicular in the
 // ground's plane, turns to the side, a vector's length set, a plane's y

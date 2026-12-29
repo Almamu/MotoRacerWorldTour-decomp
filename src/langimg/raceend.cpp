@@ -25,7 +25,7 @@ int Mr3EndUpdate(CModuleMr3 *o) {
 
   if (o->m_gameMenu->m_shown == 3 || o->m_gameMenu->m_keys.m_found != -1) {
     if (!(o->m_race->m_mode & 0x3D)) {
-      RaceSortPlaces(o->m_race, o->m_replaying);
+      o->m_race->SortPlaces(o->m_replaying);
     }
     GameMenuFillScore(o->m_gameMenu, o->m_race);
     run = o->m_race;

@@ -18,6 +18,8 @@ struct TrackGateList;
 struct MotoBase;
 struct MotoAi;
 
+struct CModuleMr3; // the race's module (mr3.h)
+struct Track;
 // A bike's place on the track, between two of its gates (0x6C bytes, at the
 // bike's 0x1B4; RacePosInit sets it unknown)
 struct RacePos {
@@ -90,7 +92,7 @@ struct RaceInfo {
   u8 m_11C[0x2D0];
   int m_category; // the race's category: 1-4 the motor's kind 1
                   // (MotoAi::Reset), 5-6 kind 0, where the rider does tricks
-                  // (RaceEntryAnimate)
+                  // (RaceEntry::Animate)
 };
 
 struct RaceEntry {
@@ -105,15 +107,15 @@ struct RaceEntry {
     u8 m_flagBytes[4];
   };
   u32 m_time;     // its time
-  short m_grid;   // its place on the grid (RaceSetupSeats; chunk_42's start
+  short m_grid;   // its place on the grid (Race::SetupSeats; chunk_42's start
                   // line, BikeDraw's colours)
-  short m_0A;     // its index (RaceSetupSeatBikes; BikeDraw's face frames)
+  short m_0A;     // its index (Race::SetupSeatBikes; BikeDraw's face frames)
   short m_points; // its points
   short m_pointsToAdd; // points still to add to them (chunk_35)
   int m_lapProgress;   // its lap's progress (0x1000000 a lap)
-  int m_14;            // m_lapProgress as RaceEntryLapProgress left it
+  int m_14;            // m_lapProgress as Race::EntryLapProgress left it
   // its progress through the race: m_pointsRun over the race's m_length and
-  // m_toLine, in 0x40000ths (RaceEntryLapProgress; RaceSortPlaces sorts by
+  // m_toLine, in 0x40000ths (Race::EntryLapProgress; Race::SortPlaces sorts by
   // it)
   int m_raceProgress;
   int m_pastLine;                  // how far past the line
@@ -139,14 +141,14 @@ struct RaceEntry {
   char *m_name;     // its name (chunk_24)
   int m_recordName; // its team's m_record (its address; chunk_31), the name its
                     // record is made with (chunk_34)
-  int m_team;       // its slot's (chunk_31's RaceEntrySetTeam); its team, or -1
-                    // (chunk_24)
+  int m_team; // its slot's (chunk_31's RaceEntry::SetTeam); its team, or -1
+              // (chunk_24)
   // Its shadows (shadow.h; chunk_33 makes, moves and draws them): the bike's
   // (with its rider, or alone while the rider is thrown off) and the thrown
   // rider's
   Shadow m_shadows;
   Shadow m_riderShadow;
-  Vector3 m_riderLo, m_riderHi; // the thrown rider's box (RaceEntryBox), its
+  Vector3 m_riderLo, m_riderHi; // the thrown rider's box (RaceEntry::Box), its
                                 // low and high corners
   Vector3 m_bikeLo, m_bikeHi;   // the bike's alone (its model's channel 0 and
                                 // subtrees 1 and 0x15)
@@ -160,7 +162,7 @@ struct RaceEntry {
                    // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
   s8 m_crashDone;  // the crash ended: put back on the track next frame
-  u8 m_18B;        // only cleared (RaceEntryClearState)
+  u8 m_18B;        // only cleared (RaceEntry::ClearState)
   u8 m_18C[4];
   CrashBody m_crash;     // 0x190: its rider thrown off (crashbody.h)
   SVECTOR m_crashAngles; // CobjetMotoHumain::Crash's angles, for CrashBodyStart
@@ -199,7 +201,7 @@ struct RaceEntry {
   u8 m_3DF; // no use as a field (only its place in the struct)
   void **m_riderTracks; // the rider's tracks (AnimTrack *s)
   void *m_trickText;    // the trick's points shown (a HudText)
-  int m_hits;           // bits waiting (RaceEntryAddHit, RaceEntryTakeHit)
+  int m_hits;           // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
   int m_3EC; // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its
              // first word
   u8 m_3F0[4];
@@ -211,13 +213,58 @@ struct RaceEntry {
   int m_534;             // func_80022CCC's sign by it (only ever set to 0)
   int m_smoke;           // its smoke
   int m_53C;             // only read (racestep), nothing sets it by name
-  int m_checkpoint;      // its path's point it's at (RaceEntryCheckpoints)
+  int m_checkpoint;      // its path's point it's at (RaceEntry::Checkpoints)
   int m_bestCheckpoint;  // the furthest it reached
   Vector3 m_startPos;    // its start (chunk_38 puts it back there)
   SVECTOR m_startAngles; // and its angles
   RacePath *m_path;      // its path (chunk_31)
   int m_penalties;       // its penalties (each 5 s on its time; chunk_32)
   int m_penaltyOn;       // in a penalty's zone (a penalty on entering it)
+
+  // An entry's box (m_riderLo, m_riderHi) from its model's eight corners, in
+  // the frame of its forward and up vectors, padded by pad; out gets that frame
+  // (chunk_31)
+  void Box(MATRIX *out, int pad);
+  void SetMode(int mode);
+  void ClearState();
+  void SetTeam(int k); // its team (gTeams's), or -1 for none
+  void UpdateCockpit();
+  void SetPath(RacePath *p); // its path from the start
+  // An entry's bike pushed from at by push, other the bike it hit (chunk_38)
+  void Bump(Vector3 *at, Vector3 *push, MotoBase *other);
+  // An entry's crash and its events (chunk_38, the old chunk_40): its crash's
+  // frame (dt is passed on to CrashBodyStep), started and ended (the bike put
+  // back on the track), its waiting bits cleared, set, tested and taken (the
+  // first, or -1); whether two entries are within w points of each other on the
+  // track's racing line
+  void Reset();
+  void CrashStep(int dt);
+  void CrashStart();
+  void CrashEnd();
+  void ClearHits();
+  void AddHit(int b);
+  int HasHits();
+  int TakeHit();
+  int Near(RaceEntry *b, Track *t, int w);
+  void ShowLandingSpeed(int v);
+  // The race's path of checkpoints (an entry's m_55C, chunk_32): each frame the
+  // entry passes its next point (RaceEntry::PassCheckpoint), its best counted
+  // and the point's time given to the race (RaceEntry::ReachCheckpoint, the
+  // time left in m_1DF0); done at the last point. RaceEntry::Respawn puts the
+  // bike back at its last point after its time on surface 6; RaceEntry::Penalty
+  // adds 5 s once it's x off (x over 0xF00)
+  int Checkpoints(CModuleMr3 *o);
+  int PathDone();
+  void ReachCheckpoint(int n, CModuleMr3 *o);
+  int PassCheckpoint(CModuleMr3 *o);
+  void Respawn();
+  void Penalty(int x);
+  // The module's cockpit given to the entry when it's the player's (chunk_31)
+  void SetCockpit(CModuleMr3 *o);
+  // Its bike's animation each frame from the clips at p (chunk_39), and its
+  // restart
+  void Animate(u8 *p);
+  void Restart();
 };
 // A point of a section (0x14 bytes): where the track runs, its direction there
 // and its width
@@ -225,8 +272,8 @@ struct TrackPathPoint {
   int m_x, m_z; // where it is
   u16 m_angle;  // the track's direction (0x1000 a turn): ahead is (sin, cos)
   short m_halfWidth; // half the track's width there, in 64ths
-  short m_step; // the distance to the next point, in 4ths (RaceSortPlaces: how
-                // far past it)
+  short m_step; // the distance to the next point, in 4ths (Race::SortPlaces:
+                // how far past it)
   u8 m_0E[2];
   u32 m_cams; // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28
               // odd (0x3F none)
@@ -236,7 +283,7 @@ struct TrackPathPoint {
 struct TrackSection {
   short m_id;   // its index in the track's sections
   s8 m_segment; // its segment of the lap (TrackSections' m_segStart), -1 none
-                // (an entry there has no lap progress: RaceSortPlaces)
+                // (an entry there has no lap progress: Race::SortPlaces)
   u8 m_03;
   u32 m_04; // bit 1: counted (chunk_36)
   union {
@@ -264,7 +311,7 @@ struct TrackSections {
   TrackSection *m_sections; // TrackSectionAt's
   u8 m_04[0x40];
   // The lap's segments (a section's m_segment): each one's share of the lap
-  // and where it starts (RaceEntryLapProgress; 0x1000000 a lap)
+  // and where it starts (Race::EntryLapProgress; 0x1000000 a lap)
   int m_segSpan[16];
   int m_segStart[16];
   // per gate: the seconds a series race's time limit gains there, by
@@ -277,7 +324,7 @@ struct TrackSections {
   u8 m_109;         // no use as a field (only its place in the struct)
   s8 m_count;       // 0x10A: how many sections
   s8 m_lineSegment; // the segment of the start section's points before the
-                    // line (RaceEntryLapProgress)
+                    // line (Race::EntryLapProgress)
   u8 m_10C[0xC];
 };
 // An entry's time and lap at a gate (8 bytes)
@@ -339,11 +386,11 @@ struct Race {
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_10's m_gridLap: m_toLine adds that one; chunk_37b)
   short m_length;
-  short m_racing;          // the entries racing
-  int m_rankByPoints[5];   // the entries by points (RaceRankByPoints), -1 after
-  int m_byPlace[5];        // the entries by place
-  int m_placeOf[5];        // the places by entry
-  u32 m_lapTimes[5][8];    // 0x54: each entry's (chunk_24)
+  short m_racing;        // the entries racing
+  int m_rankByPoints[5]; // the entries by points (Race::RankByPoints), -1 after
+  int m_byPlace[5];      // the entries by place
+  int m_placeOf[5];      // the places by entry
+  u32 m_lapTimes[5][8];  // 0x54: each entry's (chunk_24)
   u32 m_endLapTimes[5][8]; // the lap times, kept at the race's end (chunk_34)
   int m_endTimes[5]; // the entries' times, kept at the race's end (a replay's
                      // end puts them back: Mr3RaceOver)
@@ -363,7 +410,7 @@ struct Race {
   // when the HUD showed it (500 ms later), -1 not yet (chunk_32)
   int m_topSpeedTime[2];
   int m_topSpeedShown[2];
-  // The entries by their kind (RaceMakeBikes): the players' (kind 1), the
+  // The entries by their kind (Race::MakeBikes): the players' (kind 1), the
   // AI's (2) and kind 3's (placed where the player's of the same index is:
   // Mr3ResetEntry; chunk_37 reads more), and how many of each
   s8 m_humanEntries[2];
@@ -382,6 +429,30 @@ struct Race {
       *m_record;            // the track's one record (gamestate.h; chunk_31)
   TrackSections m_sections; // 0x1E40
   MotoBase *m_ghostBike;    // chunk_31's object, the ghost's bike (chunk_38)
+
+  // The race's entries and their bikes (chunk_31). An entry's mode (its flags'
+  // second byte, RaceEntry::SetMode; mr3.h's RaceModeName): 0 unused, 1 not
+  // started, 2 running, 3 arrived, 4 out. Race::SortPlaces puts the entries in
+  // order, m_byPlace and m_placeOf: those racing by lap and how far along it
+  // they are (Race::EntryLapProgress), then the ones done, then the others (the
+  // callers pass a second argument it doesn't read). Race::RankByPoints sorts
+  // the entries in by their points into m_18, Race::RankOf finds an entry there
+  // (or -1)
+  void ResetTimes();
+  void SortPlaces(int unused);
+  void EntryLapProgress(RaceEntry *b, TrackSection *s, int d);
+  // Each entry's kind from its seat (gamestate.h's), then its place on the grid
+  // (m_grid)
+  void SetupSeats(struct Mr3RaceArgs *c);
+  void SetupSeatBikes();     // the first seats' bikes, the players'
+  void KeepPoints(int load); // the entries' points to gGamePoints, or back
+  void MakeBikes();
+  void FreeBikes(); // the entries' bikes deleted and their shadows freed
+  int EntryRecord(
+      int k); // entry k's time or points to the track's record (kind 3)
+  void ClearRanking();
+  void RankByPoints();
+  int RankOf(int k);
 };
 // The race's module (mr3.h)
 struct CModuleMr3;
@@ -517,67 +588,17 @@ extern int gAiSlowLineScale;
 int TrackGap(Track *t, RacePos *a, RacePos *b);
 void RacePosInit(RacePos *c);
 
-// An entry's box (m_riderLo, m_riderHi) from its model's eight corners, in the
-// frame of its forward and up vectors, padded by pad; out gets that frame
-// (chunk_31)
-void RaceEntryBox(RaceEntry *b, MATRIX *out, int pad);
-// The race's entries and their bikes (chunk_31). An entry's mode (its flags'
-// second byte, RaceEntrySetMode; mr3.h's RaceModeName): 0 unused, 1 not
-// started, 2 running, 3 arrived, 4 out. RaceSortPlaces puts the entries in
-// order, m_byPlace and m_placeOf: those racing by lap and how far along it they
-// are (RaceEntryLapProgress), then the ones done, then the others (the callers
-// pass a second argument it doesn't read). RaceRankByPoints sorts the entries
-// in by their points into m_18, RaceRankOf finds an entry there (or -1)
-void RaceResetTimes(Race *r);
 int RaceCompareDown(int *a,
                     int *b); // qsort's, the words without their low 3 bits
 int RaceCompareUp(int *a, int *b);
 int RaceComparePoints(int *a,
                       int *b); // without their low 4 bits, the highest first
-void RaceSortPlaces(Race *r, int unused);
-void RaceEntryLapProgress(Race *r, RaceEntry *b, TrackSection *s, int d);
 struct Mr3RaceArgs;
-// Each entry's kind from its seat (gamestate.h's), then its place on the grid
-// (m_grid)
-void RaceSetupSeats(Race *r, struct Mr3RaceArgs *c);
-void RaceSetupSeatBikes(Race *r); // the first seats' bikes, the players'
-void RaceKeepPoints(Race *r,
-                    int load); // the entries' points to gGamePoints, or back
 MotoBase *RaceMakeBike(void *a, const char *name,
                        int kind); // by kind: 2 the AI's, 1 and 3 a human's
-void RaceMakeBikes(Race *r);
-void RaceFreeBikes(
-    Race *r); // the entries' bikes deleted and their shadows freed
-int RaceEntryRecord(
-    Race *r, int k); // entry k's time or points to the track's record (kind 3)
 int RaceTrackKind(
     int track); // the race's kind (m_1E08) for a track (gTrackTypes)
 int RaceKindOfType(int type);
-void RaceClearRanking(Race *r);
-void RaceRankByPoints(Race *r);
-int RaceRankOf(Race *r, int k);
-void RaceEntrySetMode(RaceEntry *b, int mode);
-void RaceEntryClearState(RaceEntry *b);
-void RaceEntrySetTeam(RaceEntry *b,
-                      int k); // its team (gTeams's), or -1 for none
-void RaceEntryUpdateCockpit(RaceEntry *b);
-void RaceEntrySetPath(RaceEntry *b, RacePath *p); // its path from the start
-// An entry's bike pushed from at by push, other the bike it hit (chunk_38)
-void RaceEntryBump(RaceEntry *w, Vector3 *at, Vector3 *push, MotoBase *other);
-// An entry's crash and its events (chunk_38, the old chunk_40): its crash's
-// frame (dt is passed on to CrashBodyStep), started and ended (the bike put
-// back on the track), its waiting bits cleared, set, tested and taken (the
-// first, or -1); whether two entries are within w points of each other on the
-// track's racing line
-void RaceEntryReset(RaceEntry *e);
-void RaceEntryCrashStep(RaceEntry *e, int dt);
-void RaceEntryCrashStart(RaceEntry *e);
-void RaceEntryCrashEnd(RaceEntry *e);
-void RaceEntryClearHits(RaceEntry *e);
-void RaceEntryAddHit(RaceEntry *e, int b);
-int RaceEntryHasHits(RaceEntry *e);
-int RaceEntryTakeHit(RaceEntry *e);
-int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w);
 }
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {

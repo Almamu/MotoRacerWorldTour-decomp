@@ -123,7 +123,7 @@ int Mr3EndMenuRanked(CModuleMr3 *o) {
   if (!Mr3EndUpdate(o)) {
     if (!gGameDemo) {
       VtEntry *v;
-      int place = RaceRankOf(o->m_race, 0);
+      int place = o->m_race->RankOf(0);
 
       switch (gGameMode) {
       case 8: {
@@ -333,7 +333,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
       ReplayPathClearWritten(&gReplayPathPlayedSmall);
     }
     Mr3KeepGhost(o);
-    RaceResetTimes(o->m_race);
+    o->m_race->ResetTimes();
     o->m_bikesState = 1;
     if (o->m_race->m_record) {
       RecordTableClearRacers(o->m_race->m_record);
@@ -614,7 +614,7 @@ void Mr3RaceReset(CModuleMr3 *o) {
         if ((b->m_flags & 0x7E) == 0x42) {
           int m = n++;
 
-          RaceEntrySetPath(b, &o->m_restarts->m_paths[m]);
+          b->SetPath(&o->m_restarts->m_paths[m]);
         }
       }
     }
@@ -661,9 +661,9 @@ void Mr3RaceReset(CModuleMr3 *o) {
       MapMarkersReset(a);
     }
     if (!o->m_replaying) {
-      RaceKeepPoints(o->m_race, 1);
+      o->m_race->KeepPoints(1);
     }
-    RaceSetupSeatBikes(o->m_race);
+    o->m_race->SetupSeatBikes();
     if (!o->m_replaying) {
       gGameRaceFinished = 0;
     } else if (gGameDemo) {
@@ -757,7 +757,6 @@ extern int gRaceFont0_s asm("gRaceFont0"); // the same, small to cc1: one la
 extern int
     gGameEntryOrder_37 asm("gGameEntryOrder"); // four ints, declared small
 
-void RaceEntryRestart(RaceEntry *b);
 // this chunk's copy of cobjet.h's MatRotationSV (docs/decomp.md, "Renaming")
 void MatRotationSV_37(CModuleMr3 *o, short *v);
 }
@@ -849,11 +848,11 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
   int j;
 
   if ((((u32)b->m_flags >> 6) & 1) == 0) {
-    RaceEntrySetMode(b, 0);
+    b->SetMode(0);
     return;
   }
-  RaceEntryClearState(b);
-  RaceEntrySetMode(b, 1);
+  b->ClearState();
+  b->SetMode(1);
   b->m_time = (u32)-1;
   b->m_lap = -1;
   b->m_flags &= ~0x80;
@@ -897,7 +896,7 @@ void Mr3ResetEntry(CModuleMr3 *o, RaceEntry *b, int n, int k) {
     h->m_face = nd;
     VecCopy37(&h->m_pos, &v);
   }
-  RaceEntryRestart(b);
+  b->Restart();
   SfxBikeReset(n, b);
   TrackPlaceBike(o->m_track, n, o, 1);
 }

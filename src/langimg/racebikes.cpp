@@ -293,7 +293,7 @@ int Mr3ReplayPlay(CModuleMr3 *o) {
           r = v;
           ReplayInputEvent(o->m_replayInput);
         } else {
-          RaceEntrySetMode(b, 3);
+          b->SetMode(3);
         }
         break;
       }
@@ -322,7 +322,7 @@ void Mr3ReplayCheck(CModuleMr3 *o) {
         ReplayInputCheckParity(o->m_replayInput, BIKE38(b));
         if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
           D_800D5FD8 |= 2;
-          RaceEntrySetMode(b, 3);
+          b->SetMode(3);
         }
         break;
       }
@@ -410,14 +410,14 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
           }
         }
       } else {
-        RaceEntrySetMode(b, 3);
+        b->SetMode(3);
       }
     }
   } else if (kind == one) {
     CobjetMotoHumain *m;
 
     if (o->m_race->m_settings->m_discipline == 5) {
-      RaceEntryRespawn(b);
+      b->Respawn();
     }
     m = BIKE38(b);
     if (m) {
@@ -1056,7 +1056,6 @@ short D_800C6FD8[218] = {
 extern int D_800C6FD8_s asm("D_800C6FD8");
 extern int gMr3IntroSkipped;
 int IntCompare(int *a, int *b);
-void RaceEntryRestart(RaceEntry *o);
 extern int
     gRiderPartIds; // the 24 parts a rider's poses set (AnimSetPoseListed)
 extern int D_800C75D0[];
@@ -1065,7 +1064,6 @@ extern int gCrashFallTrack_s asm("gCrashFallTrack");
 extern s8 D_800C75F6;
 extern s8 D_800C75F7;
 extern char gTrickPointsFormat[];
-void RaceEntryAnimate(RaceEntry *o, u8 *p);
 }
 
 void BikeControlsNewFrame(BikeControls *e) {
@@ -1733,158 +1731,158 @@ static inline int Held39(MotoBase *d) { return d->m_far && !d->m_14E; }
  * trick's name shown (never: show stays 0, but the original keeps the block),
  * then the pose's next step. The clip table, the font's name and D_800C75D0
  * through small aliases, one la each as the original's. */
-void RaceEntryAnimate(RaceEntry *o, u8 *p) {
-  BikeControls *e = (BikeControls *)o->m_controls;
+void RaceEntry::Animate(u8 *p) {
+  BikeControls *e = (BikeControls *)m_controls;
   u32 now = gTimerGameTime;
   int show;
   int none;
   int still;
   Vector3 v;
   char buf[0x80];
-  Anim *l = &o->m_anim;
+  Anim *l = &m_anim;
   AnimTrackPlayer *pl;
 
   AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &gRiderPartIds);
-  o->m_chains = 0;
-  if (now - o->m_neighbourTime < 250) {
-    if (o->m_534) {
-      func_80022CCC(RIDER38(o), 0x320);
+  m_chains = 0;
+  if (now - m_neighbourTime < 250) {
+    if (m_534) {
+      func_80022CCC(RIDER38(this), 0x320);
     } else {
-      func_80022CCC(RIDER38(o), -0x320);
+      func_80022CCC(RIDER38(this), -0x320);
     }
   } else {
-    func_80022CCC(RIDER38(o), 0);
+    func_80022CCC(RIDER38(this), 0);
   }
   show = 0;
-  still = o->m_bike->m_onGround;
+  still = m_bike->m_onGround;
   if (!still) {
-    o->m_airFrames++;
+    m_airFrames++;
   }
-  if (o->m_putBack) {
-    o->m_curPose = (Pose *)(p + 0x1C);
+  if (m_putBack) {
+    m_curPose = (Pose *)(p + 0x1C);
   }
-  if (o->m_crashAsk > 0) {
-    MotoBase *d = o->m_bike;
+  if (m_crashAsk > 0) {
+    MotoBase *d = m_bike;
 
-    o->m_crashAsk = 0;
+    m_crashAsk = 0;
     v = d->m_baseVelocity;
     if (d->m_human) {
       ((CobjetMotoHumain *)d)->Crash(0);
     } else {
       ((MotoAi *)d)->Crash();
     }
-    o->m_poseSet = 0;
+    m_poseSet = 0;
   } else {
     none = -1;
-    if ((u8)(o->m_crashAsk + 4) < 4) {
-      if (!o->m_crashing) {
+    if ((u8)(m_crashAsk + 4) < 4) {
+      if (!m_crashing) {
         MotoBase *d;
 
-        VecCopy39(&o->m_crash.m_velocity, &o->m_bike->m_baseVelocity);
-        if ((u8)(o->m_crashAsk + 2) < 2) {
-          o->m_crashAsk = 2;
+        VecCopy39(&m_crash.m_velocity, &m_bike->m_baseVelocity);
+        if ((u8)(m_crashAsk + 2) < 2) {
+          m_crashAsk = 2;
           if (still & 1) {
-            if (o->m_crash.m_velocity.vy & 1) {
-              o->m_crash.m_fall = 0;
+            if (m_crash.m_velocity.vy & 1) {
+              m_crash.m_fall = 0;
             } else {
-              o->m_crash.m_fall = 1;
+              m_crash.m_fall = 1;
             }
-            TrackStart(&o->m_player,
-                       (AnimTrack *)o->m_riderTracks[(
-                           (s8 *)&gCrashFallTrack_s)[o->m_crash.m_fall]],
-                       now, (int)o->m_curPose);
+            TrackStart(
+                &m_player,
+                (AnimTrack *)
+                    m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
+                now, (int)m_curPose);
           } else {
-            o->m_crash.m_fall = 2;
-            TrackStart(&o->m_player, (AnimTrack *)o->m_riderTracks[D_800C75F6],
-                       now, (int)o->m_curPose);
+            m_crash.m_fall = 2;
+            TrackStart(&m_player, (AnimTrack *)m_riderTracks[D_800C75F6], now,
+                       (int)m_curPose);
           }
-          o->m_crash.m_nextTracks = 0;
-        } else if (o->m_crashAsk == -3) {
-          o->m_crashAsk = 2;
-          o->m_crash.m_fall = 3;
-          TrackStart(&o->m_player, (AnimTrack *)o->m_riderTracks[D_800C75F7],
-                     now, (int)o->m_curPose);
-          o->m_crash.m_nextTracks = 0;
-        } else if (o->m_crashAsk == -4) {
-          o->m_crashAsk = 2;
-          if (o->m_bike->m_rz <= 0) {
-            o->m_crash.m_fall = 5;
+          m_crash.m_nextTracks = 0;
+        } else if (m_crashAsk == -3) {
+          m_crashAsk = 2;
+          m_crash.m_fall = 3;
+          TrackStart(&m_player, (AnimTrack *)m_riderTracks[D_800C75F7], now,
+                     (int)m_curPose);
+          m_crash.m_nextTracks = 0;
+        } else if (m_crashAsk == -4) {
+          m_crashAsk = 2;
+          if (m_bike->m_rz <= 0) {
+            m_crash.m_fall = 5;
           } else {
-            o->m_crash.m_fall = 4;
+            m_crash.m_fall = 4;
           }
-          TrackStart(&o->m_player,
-                     (AnimTrack *)o->m_riderTracks[(
-                         (s8 *)&gCrashFallTrack_s)[o->m_crash.m_fall]],
-                     now, (int)o->m_curPose);
-          o->m_crash.m_nextTracks = 0;
+          TrackStart(
+              &m_player,
+              (AnimTrack *)
+                  m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
+              now, (int)m_curPose);
+          m_crash.m_nextTracks = 0;
         }
-        d = o->m_bike;
-        o->m_crashAsk = 0;
+        d = m_bike;
+        m_crashAsk = 0;
         if (d->m_human) {
           ((CobjetMotoHumain *)d)->Crash(0);
         } else {
           ((MotoAi *)d)->Crash();
         }
-        o->m_poseSet = 0;
-        if (!o->m_player.m_on) {
-          o->m_crashAsk = 0;
+        m_poseSet = 0;
+        if (!m_player.m_on) {
+          m_crashAsk = 0;
         }
       } else {
-        o->m_crashAsk = 0;
+        m_crashAsk = 0;
       }
     } else {
-      int k = o->m_startTrack;
+      int k = m_startTrack;
 
       if (k != none) {
-        pl = &o->m_player;
-        if (!o->m_player.m_on) {
-          TrackStart(pl, (AnimTrack *)o->m_riderTracks[k], now,
-                     (int)o->m_curPose);
+        pl = &m_player;
+        if (!m_player.m_on) {
+          TrackStart(pl, (AnimTrack *)m_riderTracks[k], now, (int)m_curPose);
         }
-        o->m_startTrack = none;
+        m_startTrack = none;
       } else if (e) {
-        if (o->m_trickState) {
+        if (m_trickState) {
           e->m_seqDone = k;
         } else {
           if (e->m_seqDone != k) {
-            if (e->m_seqDone < o->m_3DE - 26) {
-              o->m_trick = e->m_seqDone + 26;
-              if (!still && !o->m_trickTime) {
-                if (o->m_index != k && gTrickMsg) {
-                  TrickMsgShow((TrickMsg *)gTrickMsg, o->m_index,
-                               o->m_trick - 26);
+            if (e->m_seqDone < m_3DE - 26) {
+              m_trick = e->m_seqDone + 26;
+              if (!still && !m_trickTime) {
+                if (m_index != k && gTrickMsg) {
+                  TrickMsgShow((TrickMsg *)gTrickMsg, m_index, m_trick - 26);
                 }
-                o->m_trickTime = gTimerGameTime;
+                m_trickTime = gTimerGameTime;
               }
             }
             e->m_seqDone = -1;
           }
           if (still) {
-            o->m_trickTime = 0;
-            o->m_landTime = now;
-          } else if (o->m_trickTime && o->m_landTime + 100 < now) {
-            TrackStart(&o->m_player, (AnimTrack *)o->m_riderTracks[o->m_trick],
-                       now, (int)o->m_curPose);
-            o->m_trickState = 1;
-            o->m_trickSfx = 0;
-            gRace->m_cameras[o->m_index]->m_swingState = 1;
+            m_trickTime = 0;
+            m_landTime = now;
+          } else if (m_trickTime && m_landTime + 100 < now) {
+            TrackStart(&m_player, (AnimTrack *)m_riderTracks[m_trick], now,
+                       (int)m_curPose);
+            m_trickState = 1;
+            m_trickSfx = 0;
+            gRace->m_cameras[m_index]->m_swingState = 1;
           }
         }
       }
     }
   }
-  pl = &o->m_player;
-  if (show && o->m_3DE > 26 && o->m_trick >= 26) {
+  pl = &m_player;
+  if (show && m_3DE > 26 && m_trick >= 26) {
     // the tricks from 26 on have messages
-    TrickName *t = &gTrickMessages[o->m_trick - 26];
+    TrickName *t = &gTrickMessages[m_trick - 26];
 
     if (t->m_name) {
       int id;
       Screen *f;
       HudText *x;
 
-      if (o->m_trickText) {
-        ((HudText *)o->m_trickText)->m_life = 1;
+      if (m_trickText) {
+        ((HudText *)m_trickText)->m_life = 1;
       }
       id = gRace->m_hudScreen[0];
       f = ScreenListGet(
@@ -1901,35 +1899,35 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
         x->m_life = 1000;
         x->m_align = 0x210;
         x->m_font = 0x13;
-        o->m_trickText = x;
+        m_trickText = x;
       }
       show = 0;
     }
   }
-  if (o->m_player.m_on) {
+  if (m_player.m_on) {
     int done;
 
     TrackPlay(pl, now);
-    o->m_curPose = &o->m_player.m_pose; // the pose the track plays
-    AnimEasePoseListed((Anim *)l, o->m_curPose, 1, &D_800C75D0_s);
-    o->m_chains = pl->m_track->m_sound;
-    done = !o->m_player.m_on;
-    if (o->m_trickState) {
-      TrickName *t = &gTrickMessages[o->m_trick - 26];
+    m_curPose = &m_player.m_pose; // the pose the track plays
+    AnimEasePoseListed((Anim *)l, m_curPose, 1, &D_800C75D0_s);
+    m_chains = pl->m_track->m_sound;
+    done = !m_player.m_on;
+    if (m_trickState) {
+      TrickName *t = &gTrickMessages[m_trick - 26];
       u32 start = pl->m_start;
       u32 len = pl->m_track->m_length;
       u32 el = now - start; // before the still test: the branch's delay slot
 
       if (!still) {
-        if (el > len >> 1 && !o->m_trickSfx) {
+        if (el > len >> 1 && !m_trickSfx) {
           SfxPlay(t->m_sfx, 0x7F);
-          o->m_trickSfx = 1;
+          m_trickSfx = 1;
         }
         if (done) {
-          o->m_trickPoints = t->m_score;
-          if (o->m_index != -1 && gTrickMsg) {
-            TrickMsgSetState((TrickMsg *)gTrickMsg, o->m_index, 3, 2000,
-                             o->m_trickPoints);
+          m_trickPoints = t->m_score;
+          if (m_index != -1 && gTrickMsg) {
+            TrickMsgSetState((TrickMsg *)gTrickMsg, m_index, 3, 2000,
+                             m_trickPoints);
           }
         }
       } else {
@@ -1939,78 +1937,78 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
 
         if (a < now && now < end) {
           done = 1;
-          o->m_player.m_on = 0;
-          o->m_crashAsk = -1;
+          m_player.m_on = 0;
+          m_crashAsk = -1;
         }
-        if (o->m_trickState == 1 && now >= end) {
+        if (m_trickState == 1 && now >= end) {
           int h = t->m_score >> 1;
 
-          o->m_trickPoints = h;
-          if (o->m_index != -1 && gTrickMsg) {
-            TrickMsgSetState((TrickMsg *)gTrickMsg, o->m_index, 4, 2000, h);
+          m_trickPoints = h;
+          if (m_index != -1 && gTrickMsg) {
+            TrickMsgSetState((TrickMsg *)gTrickMsg, m_index, 4, 2000, h);
           }
-          o->m_trickState++;
+          m_trickState++;
         }
       }
     }
     if (done) {
-      o->m_trickTime = 0;
-      o->m_landTime = now;
-      o->m_trickState = 0;
-      o->m_trickSfx = 0;
+      m_trickTime = 0;
+      m_landTime = now;
+      m_trickState = 0;
+      m_trickSfx = 0;
     }
-  } else if ((int)(o->m_flags << 26) >> 27 == 1) {
-    if (o->m_poseSet || !o->m_curPose) {
-      if (o->m_crashing) {
-        o->m_curPose = (Pose *)(p + 0x1C);
+  } else if ((int)(m_flags << 26) >> 27 == 1) {
+    if (m_poseSet || !m_curPose) {
+      if (m_crashing) {
+        m_curPose = (Pose *)(p + 0x1C);
       } else {
-        int k = o->m_info->m_category;
+        int k = m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
-          RiderAnimFromInput(RIDER38(o), o, (Pose *)p);
+          RiderAnimFromInput(RIDER38(this), this, (Pose *)p);
         } else {
-          RiderAnimRide(RIDER38(o), o, (Pose *)p, k != 1);
+          RiderAnimRide(RIDER38(this), this, (Pose *)p, k != 1);
         }
-        if (!o->m_crashAsk) {
-          o->m_chains = 0xF;
+        if (!m_crashAsk) {
+          m_chains = 0xF;
         }
       }
     }
   } else {
-    MotoBase *d = o->m_bike;
+    MotoBase *d = m_bike;
     int free = !d->m_far;
 
     if (free) {
-      int k = o->m_info->m_category;
+      int k = m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
-        RiderAnimHold(RIDER38(o), o, (Pose *)p);
+        RiderAnimHold(RIDER38(this), this, (Pose *)p);
       } else {
-        RiderAnimRide(RIDER38(o), o, (Pose *)p, k == 2);
-        if (!o->m_crashAsk) {
-          o->m_chains = 0xF;
+        RiderAnimRide(RIDER38(this), this, (Pose *)p, k == 2);
+        if (!m_crashAsk) {
+          m_chains = 0xF;
         }
       }
     } else if (Held39(d)) {
-      o->m_curPose = (Pose *)(p + 0x1C);
+      m_curPose = (Pose *)(p + 0x1C);
     }
   }
   if (still) {
-    o->m_airFrames = 0;
+    m_airFrames = 0;
   }
-  if (o->m_poseSet) {
-    AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
+  if (m_poseSet) {
+    AnimEasePoseListed((Anim *)l, m_curPose, 0x18, &gRiderPartIds);
   } else {
-    AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
-    o->m_poseSet = 1;
+    AnimSetAnglesListed((Anim *)l, m_curPose, 0x18, &gRiderPartIds);
+    m_poseSet = 1;
   }
 }
 
-void RaceEntryRestart(RaceEntry *o) {
-  RaceEntryReset(o);
-  o->m_putBack = 0;
-  o->m_trickText = 0;
-  o->m_trick = 0x1A;
+void RaceEntry::Restart() {
+  Reset();
+  m_putBack = 0;
+  m_trickText = 0;
+  m_trick = 0x1A;
 }
 
 // The animation's third channel
@@ -2026,40 +2024,40 @@ static inline void Cams39(RaceEntry *o, MotoBase *d) {
 
 /* A bike's state reset: its sound stopped, its controls cleared, its cameras
  * placed. */
-void RaceEntryReset(RaceEntry *o) {
+void RaceEntry::Reset() {
   Anim *l;
   AnimChannel *c;
 
-  o->m_hidden = 0;
-  o->m_neighbourTime = -10000;
-  o->m_534 = 0;
-  if (o->m_cockpit) {
-    CockpitReset((Cockpit *)o->m_cockpit, o);
+  m_hidden = 0;
+  m_neighbourTime = -10000;
+  m_534 = 0;
+  if (m_cockpit) {
+    CockpitReset((Cockpit *)m_cockpit, this);
   }
-  RiderReset(RIDER38(o));
-  o->m_poseSet = 0;
-  o->m_crashAsk = 0;
-  o->m_crashStart = 0;
-  o->m_crashing = 0;
-  o->m_crashDone = 0;
-  l = &o->m_anim;
+  RiderReset(RIDER38(this));
+  m_poseSet = 0;
+  m_crashAsk = 0;
+  m_crashStart = 0;
+  m_crashing = 0;
+  m_crashDone = 0;
+  l = &m_anim;
   Chan39Of(l)->m_flags &= ~0x1000;
   c = Chan39Of(l);
   if (!(c->m_flags & 0x1000)) {
     c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
   }
   l->m_twoPass = 0;
-  o->m_player.m_on = 0;
-  o->m_trickTime = 0;
-  o->m_landTime = 0;
-  o->m_trickState = 0;
-  o->m_trickSfx = 0;
-  o->m_trickPoints = 0;
-  if (o->m_bike) {
-    Cams39(o, o->m_bike);
+  m_player.m_on = 0;
+  m_trickTime = 0;
+  m_landTime = 0;
+  m_trickState = 0;
+  m_trickSfx = 0;
+  m_trickPoints = 0;
+  if (m_bike) {
+    Cams39(this, m_bike);
   }
-  o->m_riderShadowOn = 0;
-  o->m_smoke = -1;
+  m_riderShadowOn = 0;
+  m_smoke = -1;
 }
 
 // The division by hand: the original has the two scales' loads between its div
@@ -2262,8 +2260,8 @@ int IntCompare(int *a, int *b);
 void AnimListsStaticInit(void);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
-// VecSubTo returns its destination; RaceEntryCrashEnd was built against a void
-// declaration
+// VecSubTo returns its destination; RaceEntry::CrashEnd was built against a
+// void declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
 extern int gRiderPartIds;
 }
@@ -2629,21 +2627,21 @@ static inline void SetTrans40(MATRIX *m, Vector3 *v) {
  * timeline's address in a local before the first call. No do { } while (0)
  * around VecAdd: its loop note made the copy's first insn a barrier, so the
  * load of w.vx couldn't take &p->m_328's addiu into its delay slot. */
-void RaceEntryCrashStep(RaceEntry *p, int dt) {
+void RaceEntry::CrashStep(int dt) {
   Vector3 t, u, w, y, x;
   Vector3 *py;
   int done = 0;
 
-  if (p->m_crashStart) {
-    p->m_crashing = 1;
-    RaceEntryCrashStart(p);
+  if (m_crashStart) {
+    m_crashing = 1;
+    CrashStart();
   }
-  if (p->m_crashing) {
-    CrashBodyStep(&p->m_crash, dt);
-    CrashBodyMatrix(&p->m_crash, p->m_bike->m_matp);
-    VecCopyL40(&p->m_bike->m_lastPos, &p->m_bike->m_pos);
+  if (m_crashing) {
+    CrashBodyStep(&m_crash, dt);
+    CrashBodyMatrix(&m_crash, m_bike->m_matp);
+    VecCopyL40(&m_bike->m_lastPos, &m_bike->m_pos);
     {
-      MotoBase *o = p->m_bike;
+      MotoBase *o = m_bike;
 
       MATRIX *s = o->m_matp;
       int tx = s->t[0];
@@ -2655,48 +2653,48 @@ void RaceEntryCrashStep(RaceEntry *p, int dt) {
       t.vz = tz;
       VecCopyL40(&o->m_pos, &t);
     }
-    if (!p->m_player.m_on || p->m_crashing == -1 || p->m_crash.m_hit) {
-      s8 *q = p->m_crash.m_nextTracks;
+    if (!m_player.m_on || m_crashing == -1 || m_crash.m_hit) {
+      s8 *q = m_crash.m_nextTracks;
 
-      p->m_crash.m_hit = 0;
+      m_crash.m_hit = 0;
       if (q) {
         int k = -1;
 
         if (*q != -1) {
           k = *q;
-          p->m_crash.m_nextTracks = q + 1;
+          m_crash.m_nextTracks = q + 1;
         }
-        if (p->m_crashing == -2) {
-          p->m_crashing = -3;
+        if (m_crashing == -2) {
+          m_crashing = -3;
         }
-        if (p->m_crashing == -1) {
-          Pose *sq = &p->m_player.m_pose;
+        if (m_crashing == -1) {
+          Pose *sq = &m_player.m_pose;
           u8 *g;
 
-          p->m_crashing = -2;
+          m_crashing = -2;
           SVecToVec40(&u, (short *)sq->m_positions + 8);
-          g = (u8 *)&p->m_player;
-          VecShlTo(&t, &u, 12 - p->m_anim.m_model->m_shift);
-          TrackStart((AnimTrackPlayer *)g, (AnimTrack *)p->m_riderTracks[k],
+          g = (u8 *)&m_player;
+          VecShlTo(&t, &u, 12 - m_anim.m_model->m_shift);
+          TrackStart((AnimTrackPlayer *)g, (AnimTrack *)m_riderTracks[k],
                      gTimerGameTime, 0);
           TrackPlay((AnimTrackPlayer *)g, gTimerGameTime);
-          p->m_curPose = sq;
+          m_curPose = sq;
           SVecToVec40(&w, (short *)sq->m_positions + 8);
-          VecShlTo(&u, &w, 12 - p->m_anim.m_model->m_shift);
+          VecShlTo(&u, &w, 12 - m_anim.m_model->m_shift);
           // The sum's address taken before VecNegTo: the original's slot holds
           // its addiu.
           py = &y;
           VecNegTo(&x, &u);
           VecAddTo(py, (Vector3 *)&x, (Vector3 *)&t);
-          VecRotate(&p->m_crash.m_riderMatrix, &y, &w);
-          VecAdd(&w, (Vector3 *)p->m_crash.m_riderMatrix.t);
-          VecCopyL40(&p->m_crash.m_riderPos, &w);
-          SetTrans40(&p->m_crash.m_riderMatrix, &p->m_crash.m_riderPos);
-          AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &gRiderPartIds);
-          VecSet40(&p->m_anim.m_chans[2].m_offset, 0, 0, 0);
+          VecRotate(&m_crash.m_riderMatrix, &y, &w);
+          VecAdd(&w, (Vector3 *)m_crash.m_riderMatrix.t);
+          VecCopyL40(&m_crash.m_riderPos, &w);
+          SetTrans40(&m_crash.m_riderMatrix, &m_crash.m_riderPos);
+          AnimSetAnglesListed(&m_anim, m_curPose, 0x18, &gRiderPartIds);
+          VecSet40(&m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {
-          TrackStart(&p->m_player, (AnimTrack *)p->m_riderTracks[k],
-                     gTimerGameTime, (int)p->m_crash.m_owner->m_curPose);
+          TrackStart(&m_player, (AnimTrack *)m_riderTracks[k], gTimerGameTime,
+                     (int)m_crash.m_owner->m_curPose);
         } else {
           done = 1;
         }
@@ -2704,44 +2702,44 @@ void RaceEntryCrashStep(RaceEntry *p, int dt) {
     }
   }
   if (done) {
-    p->m_crashing = 0;
-    p->m_crashDone = 1;
+    m_crashing = 0;
+    m_crashDone = 1;
   }
 }
 
-void RaceEntryCrashStart(RaceEntry *p) {
+void RaceEntry::CrashStart() {
   MotoBase *q;
 
-  p->m_crashPosKept = 0;
-  p->m_cockpitViewSaved = p->m_cockpitView;
-  p->m_cockpitView = 0;
-  p->m_eyeViewSaved = p->m_eyeView;
-  p->m_eyeView = 0;
-  q = p->m_bike;
-  CrashBodyStart(&p->m_crash, (int)&q->m_baseVelocity, q->m_bodyColl,
-                 q->m_onGround, p, &p->m_crashAngles);
-  p->m_trickTime = 0;
+  m_crashPosKept = 0;
+  m_cockpitViewSaved = m_cockpitView;
+  m_cockpitView = 0;
+  m_eyeViewSaved = m_eyeView;
+  m_eyeView = 0;
+  q = m_bike;
+  CrashBodyStart(&m_crash, (int)&q->m_baseVelocity, q->m_bodyColl,
+                 q->m_onGround, this, &m_crashAngles);
+  m_trickTime = 0;
 }
 
 // The bike back on the track: at its start in the race's state 5, else on
 // the camera's track at its point, turned along it
-void RaceEntryCrashEnd(RaceEntry *b) {
+void RaceEntry::CrashEnd() {
   MotoBase *m;
   int ok;
 
-  b->m_crashPosKept = 0;
-  b->m_cockpitView = b->m_cockpitViewSaved;
-  b->m_eyeView = b->m_eyeViewSaved;
-  CrashBodyEnd(&b->m_crash);
-  m = b->m_bike;
+  m_crashPosKept = 0;
+  m_cockpitView = m_cockpitViewSaved;
+  m_eyeView = m_eyeViewSaved;
+  CrashBodyEnd(&m_crash);
+  m = m_bike;
   if (m->m_human) {
     CModuleMr3 *g = gRace;
 
     ok = 0;
     if (g->m_race->m_settings->m_discipline == 5) {
-      VecCopyL40(&m->m_pos, &b->m_startPos);
-      *(SVECTOR *)&b->m_bike->m_rx = b->m_startAngles;
-      if (!b->m_checkpoint) {
+      VecCopyL40(&m->m_pos, &m_startPos);
+      *(SVECTOR *)&m_bike->m_rx = m_startAngles;
+      if (!m_checkpoint) {
         ((CobjetMotoHumain *)m)->m_surface6Armed = 0;
       }
     } else if (g) {
@@ -2759,7 +2757,7 @@ void RaceEntryCrashEnd(RaceEntry *b) {
           Vector3 v, d, q, t, t2, r;
 
           v = e->m_gates[k].m_pos;
-          VecCopyL40(&b->m_bike->m_pos, &v);
+          VecCopyL40(&m_bike->m_pos, &v);
           ok = 1;
           if (k > 0) {
             q = e->m_gates[k - 1].m_pos;
@@ -2771,16 +2769,16 @@ void RaceEntryCrashEnd(RaceEntry *b) {
             VecCopyL40(&d, &t2);
           }
           VecNormalize(&d);
-          if (b->m_playerIndex) {
+          if (m_playerIndex) {
             Vector3 *pt = &t;
 
             q.vy = 0;
             q.vx = d.vz;
             q.vz = -d.vx;
-            VecMulToK(&r, b->m_playerIndex * 3, &q);
+            VecMulToK(&r, m_playerIndex * 3, &q);
             VecDivToV(pt, &r, 2);
             VecCopyL40(&q, &t);
-            VecAdd(&b->m_bike->m_pos, &q);
+            VecAdd(&m_bike->m_pos, &q);
           }
           {
             int a = gAcosTable[(d.vz + 0x1000) >> 1];
@@ -2788,41 +2786,41 @@ void RaceEntryCrashEnd(RaceEntry *b) {
             if (d.vx < 0) {
               a = -a;
             }
-            b->m_bike->m_rx = 0;
-            b->m_bike->m_ry = a;
-            b->m_bike->m_rz = 0;
+            m_bike->m_rx = 0;
+            m_bike->m_ry = a;
+            m_bike->m_rz = 0;
           }
         }
       }
     }
     ((CobjetMotoHumain *)m)->PutBack();
     if (ok && gRace) {
-      b->m_bike->m_justPlaced = 1;
+      m_bike->m_justPlaced = 1;
     }
   } else {
     ((MotoAi *)m)->PutBack();
     ((MotoAi *)m)->ResetMotion();
   }
-  RaceEntryReset(b);
+  Reset();
 }
 
-void RaceEntryClearHits(RaceEntry *p) { p->m_hits = 0; }
+void RaceEntry::ClearHits() { m_hits = 0; }
 
-void RaceEntryAddHit(RaceEntry *p, int b) { p->m_hits |= 1 << b; }
+void RaceEntry::AddHit(int b) { m_hits |= 1 << b; }
 
-int RaceEntryHasHits(RaceEntry *p) { return p->m_hits != 0; }
+int RaceEntry::HasHits() { return m_hits != 0; }
 
 /* The first bit waiting, cleared with the others; -1 if none. It tests
  * bit 0 every time round: the original's. */
-int RaceEntryTakeHit(RaceEntry *p) {
+int RaceEntry::TakeHit() {
   int r = -1;
   int i;
 
-  if (p->m_hits) {
+  if (m_hits) {
     for (i = 0; i < 8; i++) {
-      if (p->m_hits & 1) {
+      if (m_hits & 1) {
         r = i;
-        p->m_hits = 0;
+        m_hits = 0;
         break;
       }
     }
@@ -2844,7 +2842,7 @@ void VecPerpYV(Vector3 *out, Vector3 *in) __asm__("VecPerpY");
  * loads go to $v0-$a3, plain assignments (block moves through $t2-$t5) for the
  * others. hit's 0 is set after the first cross product, and f's address is
  * taken into pf after the first dot product, so it's in $s1 before the call. */
-void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
+void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   Vector3 u;  // 0x10
   Vector3 c;  // 0x20
   Vector3 d;  // 0x30
@@ -2863,7 +2861,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   int dv;
   Vector3 *pf;
 
-  m = b->m_bike;
+  m = m_bike;
   VecCopyL40(&u, &m->m_baseVelocity);
   VecAddToV(&a, &u, q);
   hit = 0;
@@ -2887,7 +2885,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   t = VecDotShift(q, &f, 12);
   hit2 = 0;
   dv = s - t;
-  if ((u32)(b->m_info->m_category - 5) < 2) {
+  if ((u32)(m_info->m_category - 5) < 2) {
     if (dv > 0x8000 && dv > s / 4) {
       hit = 1;
     } else if (dv < -0x8000 && dv < -s / 4) {
@@ -2952,7 +2950,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
 }
 
 /* Whether b is within w of a, on the same segment of the track. */
-int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w) {
+int RaceEntry::Near(RaceEntry *b, Track *t, int w) {
   int sa;
   int pa;
   int sb;
@@ -2962,7 +2960,7 @@ int RaceEntryNear(RaceEntry *a, RaceEntry *b, Track *t, int w) {
   int r = 0;
   MotoBase *ob = b->m_bike;
 
-  a->m_bike->GetPlace(&sa, &pa);
+  m_bike->GetPlace(&sa, &pa);
   ob->GetPlace(&sb, &pb);
   len = t->m_lists[sa].m_count;
   d = (pa - w / 2 + len) % len;

@@ -21,7 +21,7 @@ the run's bikes (`Bike34`, 0x568 bytes):
   of kind 1 in the race given 3 or 4 by the mode, with the places of the
   two bikes indexed at 0x1E24 and 0x1E25 (`Mr3ClockUpdate`, parked);
 - a bike's time and lap time added to (kept under 0x36EE7F), then
-  `RaceEntrySetMode(b, 3)` past `gGameDemoTime` (`Mr3EntryAddTime`);
+  `RaceEntry::SetMode(b, 3)` past `gGameDemoTime` (`Mr3EntryAddTime`);
 - a bike passing the track's next gate (`Track34` at the run's 0x1E40: the
   section and point, 4 bytes per gate at 0xE4): the gate's counter, a time
   added in mode 4, `Mr3EntryGateTime`, the lap done at gate 0

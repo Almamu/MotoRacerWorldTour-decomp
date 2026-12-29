@@ -580,7 +580,7 @@ void RiderAnimRide(RiderState *p, RaceEntry *o, Pose *an, int flag) {
     p->m_gestureOn = 1;
   }
   if (in->m_motorKind == 3) {
-    RaceEntryPenalty(o, p->m_lookBlend);
+    o->Penalty(p->m_lookBlend);
   }
   bl = p->m_lookBlend;
   if (bl < 0x1000) {

@@ -495,7 +495,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     ReplayPathAlloc((ReplayPath *)&gReplayPathRecordedSmall);
     ReplayPathClear((ReplayPath *)&gReplayPathRecordedSmall);
   }
-  RaceSetupSeats(o->m_race, c);
+  o->m_race->SetupSeats(c);
   if (!TrackHasGates(o->m_track)) {
     int k = 0;
     RaceEntry *b = o->m_race->m_entries;
@@ -506,7 +506,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
       }
     }
   }
-  RaceMakeBikes(o->m_race);
+  o->m_race->MakeBikes();
   for (int i = 0; i < 5; i++) {
     Name38 name;
     void *x;
@@ -670,7 +670,7 @@ int Mr3Start(CModuleMr3 *o, Mr3RaceArgs *c) {
     RaceEntry *b = o->m_race->m_entries;
 
     for (int i = 0; i < 5; i++, b++) {
-      RaceEntrySetCockpit(b, o);
+      b->SetCockpit(o);
     }
   }
   Mr3CountEntries(o);

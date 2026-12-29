@@ -70,7 +70,7 @@ globals `D_800C68BC` and `gReplayCaptionEntry`.
 | `Mr3RestartSounds` | matches | a call passed through |
 | `Mr3SoundsUpdate` | matches | a bike's axes from its matrix |
 | `RaceDistanceSq` | matches | a squared distance (wave 3) |
-| `Mr3Collide` | matches | the collisions (a fourth argument to RaceEntryBump) |
+| `Mr3Collide` | matches | the collisions (a fourth argument to RaceEntry::Bump) |
 | `Mr3Slipstream` | matches | two bikes' models, in order |
 | `Mr3BikeEffects` | matches (group D6b) | the bikes' sounds and smoke |
 | `Mr3BikesFrame` | matches | the race's frame of the bikes |
@@ -148,10 +148,10 @@ much worse, 42 off).
 
 ## Group 3, wave 4
 
-- **`Mr3Collide`** (the collisions) matches: chunk_40's `RaceEntryBump`
+- **`Mr3Collide`** (the collisions) matches: chunk_40's `RaceEntry::Bump`
   takes the other bike's model as a fourth argument (it saves `$a3` on
   entry and reads 0x10C, 0x59 and 0x64 through it), so the call is
-  `RaceEntryBump(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
+  `RaceEntry::Bump(b, &m->m_64, &m->m_11C, m)` and the model is in `$a3` as
   in the original. No change to the function itself.
 
 ## Wave 4 (group 3d)
@@ -278,7 +278,7 @@ race, then the row's offset). What GCC gives for each form:
   the offset folds into the reduced `j * 8 + 0x1E8` (18-20 aligned).
 The combine dump shows the row's `m_378 + 0x1E8` is never reassociated
 past `j * 8`, so the order has to come from the expression itself.
-chunk_31's `RaceResetTimes` fix (the row as `char *row = (char *)r + i *
+chunk_31's `Race::ResetTimes` fix (the row as `char *row = (char *)r + i *
 0x40`, the pairs off `row + 0x1A8`) doesn't carry over: with `n`
 constant, `row + j * 8 + 0x1A8` and `((Pair *)(row + 0x1A8))[j]` give 6-12
 aligned, and the row from `j * 8` first, 12.
@@ -470,7 +470,7 @@ Greedy sweeps on `Mr3LapRestart` (2) and `Mr3EntryGateTime` (28): nothing better
   `&m_1A8[n][j]` or `m_1A8[n] + j`, direct, or through an inline taking
   it; the run in a local or not; the second loop's index `j` or its own;
   the -1 a literal or a local (216 variants). Also chunk_31's matched
-  `RaceResetTimes` form (the race at the row as bytes, `0x1A8` added for
+  `Race::ResetTimes` form (the race at the row as bytes, `0x1A8` added for
   the pairs) and six byte-offset spellings: 6 to 19 aligned. None better.
 
 ## Group 3ak (long permuter runs, `-j4`, 90 min)

@@ -225,7 +225,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
         gReplayPathPlayedTime;
   }
   if (!(o->m_race->m_mode & 0x3D)) {
-    RaceSortPlaces(o->m_race, o->m_replaying);
+    o->m_race->SortPlaces(o->m_replaying);
   }
   if (o->m_replaying) {
     int i;
@@ -335,9 +335,9 @@ void Mr3RaceOver(CModuleMr3 *o) {
         }
         (&gGamePlaces_s)[j] = o->m_race->m_byPlace[j];
       }
-      RaceRankByPoints(o->m_race);
+      o->m_race->RankByPoints();
       Mr3SetVar(o, gMr3PointsRankingName, &gRaceVarPointsRanking,
-                RaceRankOf(o->m_race, 0));
+                o->m_race->RankOf(0));
     }
     o->m_race->m_endStatus = ok ? 2 : 1;
     Mr3SetVar(o, gMr3EndOfRaceStatusName, &gRaceVarEndOfRaceStatus,
@@ -374,7 +374,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
       RecordClear((Record *)o->m_race->m_bestLap);
     }
     o->m_race->m_endClock = o->m_race->m_clock;
-    if (gGameMode == 8 && gGameBonus == -1 && RaceRankOf(o->m_race, 0) < 3 &&
+    if (gGameMode == 8 && gGameBonus == -1 && o->m_race->RankOf(0) < 3 &&
         ChampCurrentAtLastRace()) {
       int s = GameStateFinalStage((GameState *)&gGameStateSmall);
 
@@ -608,7 +608,7 @@ int Mr3ClockUpdate(CModuleMr3 *o) {
 
         for (i = 0, b = o->m_race->m_entries; i < 5; i++, b++) {
           if ((b->m_flags & 0x7E) == 0x42) {
-            RaceEntrySetMode(b, m);
+            b->SetMode(m);
           }
         }
         if (m == 3 && (o->m_race->m_mode & 0x30)) {
@@ -656,7 +656,7 @@ int Mr3EntryAddTime(CModuleMr3 *o, int k) {
       AddTime34(p, dt);
     }
     if (gGameDemo && gGameDemoTime < o->m_race->m_clock) {
-      RaceEntrySetMode(b, 3);
+      b->SetMode(3);
     }
   }
   return 1;
@@ -739,7 +739,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
          (b->m_lap == 0 && !o->m_race->m_settings->m_lapZeroNoBest))) {
       int kind = (int)(b->m_flags << 26) >> 27;
 
-      if (kind == 1 && RaceEntryRecord(o->m_race, k)) {
+      if (kind == 1 && o->m_race->EntryRecord(k)) {
         int idx;
 
         RacePanelSetBest(gRacePanel, o);
@@ -796,12 +796,12 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
           SfxPlay(56, 127);
         }
       } else if (b->m_lap >= o->m_race->m_lapsB) {
-        RaceEntrySetMode(b, 3);
+        b->SetMode(3);
         if (len && adj) {
           b->m_time -= adj;
         }
         if (!(o->m_race->m_mode & 0x3D)) {
-          RaceSortPlaces(o->m_race, o->m_replaying);
+          o->m_race->SortPlaces(o->m_replaying);
           int p = o->m_race->m_placeOf[k];
 
           b->m_place = p;
@@ -812,7 +812,7 @@ void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
       }
     } else {
       if (b->m_lap >= o->m_race->m_lapsB) {
-        RaceEntrySetMode(b, 3);
+        b->SetMode(3);
       }
       if (b->m_index != -1) {
         if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {

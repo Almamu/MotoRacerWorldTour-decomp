@@ -464,7 +464,7 @@ void Mr3DrawShadows(CModuleMr3 *o) {
           }
           ShadowPlace(&b->m_riderShadow, &v);
         }
-        RaceEntryBox(b, &m, 0x4CC);
+        b->Box(&m, 0x4CC);
         ShadowUpdate(&b->m_shadows, b->m_bike->m_matp, &b->m_bikeLo,
                      &b->m_bikeHi);
         ShadowUpdate(&b->m_riderShadow, &m, &b->m_riderLo, &b->m_riderHi);
@@ -677,10 +677,10 @@ int Mr3Frame(CModuleMr3 *o) {
           RaceEntry *b;
 
           for (i = 0, b = o->m_race->m_entries; i < 5; b++, i++) {
-            if ((b->m_flags & 0x7E) == 0x42 && RaceEntryCheckpoints(b, o)) {
-              RaceEntrySetMode(b, 3);
+            if ((b->m_flags & 0x7E) == 0x42 && b->Checkpoints(o)) {
+              b->SetMode(3);
               if (!o->m_replaying) {
-                RaceSortPlaces(o->m_race, 0);
+                o->m_race->SortPlaces(0);
                 {
                   int p = o->m_race->m_placeOf[i];
 
@@ -904,7 +904,7 @@ int Mr3EndCrashes(CModuleMr3 *o) {
         b->m_crashStart = 0;
         b->m_crashDone = 0;
         b->m_putBack = 1;
-        RaceEntryCrashEnd((RaceEntry *)b);
+        ((RaceEntry *)b)->CrashEnd();
       }
     }
     Mr3RaceReset(o);

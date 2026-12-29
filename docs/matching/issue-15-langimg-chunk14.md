@@ -5,7 +5,7 @@ on):
 - a value shown as text with its sign (`+` in 0xFF00, `-` in 0xFF, in
   `gTextBuf`), from `SpeedInUnits`'s result, through chunk_44's
   `HudListAddText` for the bike's index at 0x43, unless the game's value at
-  0x304 is set or the mode `gGameMode` is 0 or 2 (`MotoShowLandingSpeed`);
+  0x304 is set or the mode `gGameMode` is 0 or 2 (`RaceEntry::ShowLandingSpeed`);
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length
   (`VecLength`, in 1/32) to 0x29C, limited to the value at 0x118 when
   the motion at 0x5C8 or 0x5CC has its value at 0x10 set; at 0 the value
@@ -42,7 +42,7 @@ globals.
   x : x < 1311 ? 0 : x;` in an inline function. Written as a range test,
   GCC folded it into one `sltiu`; as `if`s, it kept the value in the
   other register.
-- **Two names for one buffer.** `MotoShowLandingSpeed` writes the sign to
+- **Two names for one buffer.** `RaceEntry::ShowLandingSpeed` writes the sign to
   `gTextBuf` and prints the number after it; splat's `D_800D4799` is the
   same buffer plus 1: `sprintf(&gTextBuf + 1, ...)` gave the original's
   scheduling, the separate symbol didn't.
@@ -69,7 +69,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `MotoShowLandingSpeed` | matches | a value shown with its sign |
+| `RaceEntry::ShowLandingSpeed` | matches | a value shown with its sign |
 | `CobjetMotoHumain::Landing` | matches | the bike's landing and grip on the ground (group 1u) |
 | `CobjetMotoHumain::UpdateSpeed` | matches | the vector at 0x2A0 cut and measured |
 | `CobjetMotoHumain::ForwardSpeed` | matches | the value at 0x328 computed |

@@ -188,8 +188,9 @@ typedef struct GameState {
   // P2_NoMoto; gGameP1Bike, gGameP2Bike)
   int m_p1Bike;
   int m_p2Bike;
-  // 0x16C0: the two players' seats' bikes (RaceSetupSeatBikes; gGameSeatBikes):
-  // the settings' ChampTeam first, a championship's race's player's bike
+  // 0x16C0: the two players' seats' bikes (Race::SetupSeatBikes;
+  // gGameSeatBikes): the settings' ChampTeam first, a championship's race's
+  // player's bike
   int m_seatBikes[2];
   int m_retries;       // 0x16C8: gGameRetries
   int m_demoIndex;     // gGameDemoIndex

@@ -45,27 +45,27 @@ static inline void VecCopyL31(Vector3 *d, Vector3 *s) {
 }
 
 /* The race's tables reset. */
-void RaceResetTimes(Race *r) {
+void Race::ResetTimes() {
   int i;
   int j;
 
   for (i = 0; i < 5; i++) {
-    r->m_byPlace[i] = -1;
-    r->m_placeOf[i] = -1;
-    r->m_aiEntries[i] = -1;
+    m_byPlace[i] = -1;
+    m_placeOf[i] = -1;
+    m_aiEntries[i] = -1;
     for (j = 0; j < 8; j++) {
-      r->m_lapTimes[i][j] = (u32)-1;
+      m_lapTimes[i][j] = (u32)-1;
     }
     if (!gRace->m_replaying) {
       for (j = 0; j < 8; j++) {
-        r->m_endLapTimes[i][j] = (u32)-1;
-        r->m_endTimes[i] = -1;
+        m_endLapTimes[i][j] = (u32)-1;
+        m_endTimes[i] = -1;
       }
     }
     {
       // The loop's pointer is the race at the row (r + i * 0x40), 0x1A8 added
       // for the pairs.
-      char *row = (char *)r + i * 0x40;
+      char *row = (char *)this + i * 0x40;
 
       for (j = 0; j < 8; j++) {
         ((RaceSplit *)(row + 0x1A8))[j].m_time = -1;
@@ -74,14 +74,14 @@ void RaceResetTimes(Race *r) {
     }
   }
   for (i = 0; i < 2; i++) {
-    r->m_topSpeedTime[i] = -1;
-    r->m_topSpeedShown[i] = -1;
+    m_topSpeedTime[i] = -1;
+    m_topSpeedShown[i] = -1;
   }
-  r->m_hudRedraw = 0;
-  r->m_endStatus = 0;
-  r->m_racing = 0;
-  r->m_clock = -1;
-  r->m_replayFlags = 0;
+  m_hudRedraw = 0;
+  m_endStatus = 0;
+  m_racing = 0;
+  m_clock = -1;
+  m_replayFlags = 0;
 }
 
 /* qsort's comparisons: the words without their low bits */
@@ -109,7 +109,7 @@ int RaceCompareUp(int *a, int *b) { return (*a & ~7) - (*b & ~7); }
 /* The race's order: the bikes racing (by lap, then by where they are on
  * their segment), the ones of mode 4, then the others by distance, each
  * group sorted, into m_2C and each bike's place into m_40. */
-void RaceSortPlaces(Race *r, int unused) {
+void Race::SortPlaces(int unused) {
   int a[5];
   int b[5];
   int c[5];
@@ -126,17 +126,17 @@ void RaceSortPlaces(Race *r, int unused) {
   na = 0;
   nc = 0;
   nb = 0;
-  f4 = r->m_mode & 0xC;
-  f30 = r->m_mode & 0x30;
-  for (i = 0, k = r->m_entries; i < 5; k++, i++) {
-    r->m_placeOf[i] = -1;
+  f4 = m_mode & 0xC;
+  f30 = m_mode & 0x30;
+  for (i = 0, k = m_entries; i < 5; k++, i++) {
+    m_placeOf[i] = -1;
     if (((u32)k->m_flags >> 6) & 1) {
-      int m = k->m_flagBytes[1]; // its mode (RaceEntrySetMode)
+      int m = k->m_flagBytes[1]; // its mode (RaceEntry::SetMode)
 
       if ((u8)(m - 1) < 2) {
         if (!f4 && !f30) {
           int lap = k->m_lap + 1;
-          TrackSection *e = TrackSectionAt(&r->m_sections, k->m_sec);
+          TrackSection *e = TrackSectionAt(&m_sections, k->m_sec);
 
           if (e) {
             register int n asm("$5") = k->m_pt; // the original's $a1
@@ -158,7 +158,7 @@ void RaceSortPlaces(Race *r, int unused) {
               if (d >= 0x1000) {
                 d = 0xFFF;
               }
-              RaceEntryLapProgress((Race *)r, (RaceEntry *)k, e, d);
+              EntryLapProgress((RaceEntry *)k, e, d);
               a[na++] = (lap << 29) | (k->m_raceProgress << 3) | i;
             }
           }
@@ -183,7 +183,7 @@ void RaceSortPlaces(Race *r, int unused) {
   } else {
     cmp = RaceCompareUp;
   }
-  r->m_racing = 0;
+  m_racing = 0;
   if (na >= 2) {
     qsort(a, na, 4, (int (*)(const void *, const void *))RaceCompareDown);
   }
@@ -195,25 +195,25 @@ void RaceSortPlaces(Race *r, int unused) {
   }
   for (p = c; nc; nc--) {
     i = *p++ & 7;
-    r->m_placeOf[i] = r->m_racing;
-    r->m_byPlace[r->m_racing++] = i;
+    m_placeOf[i] = m_racing;
+    m_byPlace[m_racing++] = i;
   }
   for (p = a; na; na--) {
     i = *p++ & 7;
-    r->m_placeOf[i] = r->m_racing;
-    r->m_byPlace[r->m_racing++] = i;
+    m_placeOf[i] = m_racing;
+    m_byPlace[m_racing++] = i;
   }
   for (p = b; nb; nb--) {
     i = *p++ & 7;
-    r->m_placeOf[i] = r->m_racing;
-    r->m_byPlace[r->m_racing++] = i;
+    m_placeOf[i] = m_racing;
+    m_byPlace[m_racing++] = i;
   }
 }
 
 /* Where o is along its segment: the segment's start plus its length times the
  * fraction, plus d. The segment's number in a local (t's loaded first, compared
  * second), the distance into it taken in place, the divisor in a local. */
-void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
+void Race::EntryLapProgress(RaceEntry *o, TrackSection *s, int d) {
   int n = s->m_pointCount;
   int k = s->m_segment;
   u32 f;
@@ -222,16 +222,16 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
 
   if (n >= 2) {
     u32 pos = o->m_pt;
-    int seg = t->m_sections.m_gates[0].m_sec;
+    int seg = m_sections.m_gates[0].m_sec;
 
     if (o->m_sec == seg) {
-      u32 start = t->m_sections.m_gates[0].m_pt;
+      u32 start = m_sections.m_gates[0].m_pt;
 
       if (pos >= start) {
         pos -= start;
         f = (pos << 11) / (n - start);
       } else {
-        k = t->m_sections.m_lineSegment;
+        k = m_sections.m_lineSegment;
         f = (pos << 11) / start;
       }
     } else {
@@ -241,14 +241,14 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
     f = 0x800;
   }
   o->m_lapProgress =
-      t->m_sections.m_segStart[k] + MULSHIFT(f, t->m_sections.m_segSpan[k], 11);
+      m_sections.m_segStart[k] + MULSHIFT(f, m_sections.m_segSpan[k], 11);
   p = o->m_lapProgress +
-      MULSHIFT(d, t->m_sections.m_segSpan[k] / s->m_pointCount, 12);
+      MULSHIFT(d, m_sections.m_segSpan[k] / s->m_pointCount, 12);
   a = o->m_pointsRun;
   o->m_lapProgress = p;
   o->m_14 = p;
   if (a != -0x7FFF) {
-    int q = t->m_length + o->m_toLine;
+    int q = m_length + o->m_toLine;
 
     o->m_raceProgress = (a << 18) / q + (d << 6) / q;
   }
@@ -256,22 +256,22 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
 
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
-void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
+void Race::SetupSeats(Mr3RaceArgs *c) {
   int slot[16];
   int i, j;
 
   for (i = 4; i >= 0; i--) {
-    RaceEntry *b = &r->m_entries[i];
+    RaceEntry *b = &m_entries[i];
     RaceEntry::RaceEntryBits f;
 
     slot[i] = -1;
-    RaceEntrySetMode(b, 0);
+    b->SetMode(0);
     f = b->m_bits;
     f.m_kind = (&gGameLastSeat)[i - 4].m_kind;
     f.m_racing = (u32)f.m_kind != 0;
     b->m_bits = f;
     if (((b->m_flags << 26) >> 27) == 1) {
-      if (r->m_mode == 8 || r->m_mode == 32 || gGameMode == 3) {
+      if (m_mode == 8 || m_mode == 32 || gGameMode == 3) {
         j = i;
       } else if (gGameMode == 1) {
         j = i == 0 ? 4 : 0;
@@ -283,7 +283,7 @@ void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
     }
   }
   for (i = 4, j = 0; i >= 0; i--) {
-    RaceEntry *b = &r->m_entries[i];
+    RaceEntry *b = &m_entries[i];
 
     if (((u32)b->m_flags >> 6) & 1) {
       if (((b->m_flags << 26) >> 27) != 1) {
@@ -315,25 +315,25 @@ static inline int Count31(Race *r, int kind) {
 
 /* Each bike's slot: the first two from a table when that many bikes are in
  * mode 1. */
-void RaceSetupSeatBikes(Race *r) {
+void Race::SetupSeatBikes() {
   int i;
 
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
-      if (i < Count31(r, 1)) {
+      if (i < Count31(this, 1)) {
         (&gGameLastSeat)[i - 4].m_bike = (&gGameDemoTime)[i - 4];
         goto done;
       }
     }
     (&gGameLastSeat)[i - 4].m_bike = i;
   done:
-    r->m_entries[i].m_0A = i;
+    m_entries[i].m_0A = i;
   }
 }
 
 /* The bikes' values at 0x0C saved to, or loaded from, a table. */
-void RaceKeepPoints(Race *r, int load) {
-  RaceEntry *b = r->m_entries;
+void Race::KeepPoints(int load) {
+  RaceEntry *b = m_entries;
   int i = 0;
 
   if (load) {
@@ -394,68 +394,68 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
 }
 
 /* The bikes' objects made and named, each listed by its mode; "Moto X" too. */
-void RaceMakeBikes(Race *r) {
+void Race::MakeBikes() {
   char name[32];
-  RaceEntry *b = r->m_entries;
+  RaceEntry *b = m_entries;
   int i;
 
-  r->m_humanCount = 0;
-  r->m_kind3Count = 0;
-  r->m_aiCount = 0;
+  m_humanCount = 0;
+  m_kind3Count = 0;
+  m_aiCount = 0;
   for (i = 0; i < 2; i++) {
-    r->m_humanEntries[i] = -1;
+    m_humanEntries[i] = -1;
   }
   {
     // The byte array walked by a pointer, its -1 set before the loop.
     s8 none = -1;
     s8 *p;
 
-    for (i = 0, p = r->m_kind3Entries; i >= 0; i--) {
+    for (i = 0, p = m_kind3Entries; i >= 0; i--) {
       *p-- = none;
     }
   }
   for (i = 0; i < 5; i++) {
-    r->m_aiEntries[i] = -1;
+    m_aiEntries[i] = -1;
   }
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
       sprintf(name, "Moto %d", i + 1);
-      b->m_info = (RaceInfo *)r->m_0C;
-      b->m_bike = RaceMakeBike(r, name, (b->m_flags << 26) >> 27);
+      b->m_info = (RaceInfo *)m_0C;
+      b->m_bike = RaceMakeBike(this, name, (b->m_flags << 26) >> 27);
       if (b->m_bike) {
         int mode = (b->m_flags << 26) >> 27;
 
         if (mode == 1) {
-          r->m_humanEntries[r->m_humanCount] = i;
-          RaceEntrySetTeam(b, r->m_humanCount);
-          r->m_humanCount++;
+          m_humanEntries[m_humanCount] = i;
+          b->SetTeam(m_humanCount);
+          m_humanCount++;
         } else if (mode == 3) {
-          r->m_kind3Entries[r->m_kind3Count] = i;
-          RaceEntrySetTeam(b, r->m_kind3Count + 2);
-          r->m_kind3Count++;
+          m_kind3Entries[m_kind3Count] = i;
+          b->SetTeam(m_kind3Count + 2);
+          m_kind3Count++;
         } else if (mode == 2) {
-          r->m_aiEntries[r->m_aiCount] = i;
-          RaceEntrySetTeam(b, r->m_aiCount + 4);
-          r->m_aiCount++;
+          m_aiEntries[m_aiCount] = i;
+          b->SetTeam(m_aiCount + 4);
+          m_aiCount++;
         }
       } else {
         b->m_flags &= ~0x40;
       }
     }
   }
-  if (r->m_humanCount && r->m_mode == 0x40) {
-    MotoBase *d = RaceMakeBike(r, "Moto X", 2);
+  if (m_humanCount && m_mode == 0x40) {
+    MotoBase *d = RaceMakeBike(this, "Moto X", 2);
 
-    r->m_ghostBike = d;
+    m_ghostBike = d;
     if (d) {
       d->m_top = 1;
     }
   }
 }
 
-void RaceFreeBikes(Race *r) {
+void Race::FreeBikes() {
   int i;
-  RaceEntry *b = r->m_entries;
+  RaceEntry *b = m_entries;
 
   i = 0;
   while (i < 5) {
@@ -468,18 +468,18 @@ void RaceFreeBikes(Race *r) {
     i++;
     b++;
   }
-  if (r->m_ghostBike) {
-    delete r->m_ghostBike;
-    r->m_ghostBike = 0;
+  if (m_ghostBike) {
+    delete m_ghostBike;
+    m_ghostBike = 0;
   }
 }
 
 /* A bike's lap passed to the race's lap data, in a race of kind 3. */
-int RaceEntryRecord(Race *r, int k) {
+int Race::EntryRecord(int k) {
   int res = 0;
 
-  if (r->m_record && r->m_kind == 3) {
-    RaceEntry *b = &r->m_entries[k];
+  if (m_record && m_kind == 3) {
+    RaceEntry *b = &m_entries[k];
 
     if (((u32)b->m_flags >> 6) & 1) {
       u8 st = ((u8 *)b)[1];
@@ -488,15 +488,15 @@ int RaceEntryRecord(Race *r, int k) {
         int t;
         void *q;
 
-        if (r->m_record->m_lowFirst) {
-          t = r->m_lapTimes[k][b->m_lap];
+        if (m_record->m_lowFirst) {
+          t = m_lapTimes[k][b->m_lap];
         } else {
           t = b->m_points;
         }
         q = (void *)b->m_recordName;
-        res = RecordTableSetOne(r->m_record, t, (char *)q, -1, b->m_index);
-        if (res && r->m_1E39) {
-          r->m_1E39 = 1;
+        res = RecordTableSetOne(m_record, t, (char *)q, -1, b->m_index);
+        if (res && m_1E39) {
+          m_1E39 = 1;
         }
       }
     }
@@ -541,37 +541,37 @@ int RaceComparePoints(int *a, int *b) {
   return y - x;
 }
 
-void RaceClearRanking(Race *b) {
+void Race::ClearRanking() {
   int i;
 
   for (i = 4; i >= 0; i--) {
-    b->m_rankByPoints[i] = -1;
+    m_rankByPoints[i] = -1;
   }
 }
 
 /* The bikes that are in, ordered by their value at 0x0C. */
-void RaceRankByPoints(Race *r) {
+void Race::RankByPoints() {
   int n = 0;
   int i;
 
-  RaceClearRanking(r);
+  ClearRanking();
   for (i = 4; i >= 0; i--) {
-    if (((u32)r->m_entries[i].m_flags >> 6) & 1) {
-      r->m_rankByPoints[n++] = i | (r->m_entries[i].m_points << 8);
+    if (((u32)m_entries[i].m_flags >> 6) & 1) {
+      m_rankByPoints[n++] = i | (m_entries[i].m_points << 8);
     }
   }
   if (n >= 2) {
-    qsort(r->m_rankByPoints, n, 4,
+    qsort(m_rankByPoints, n, 4,
           (int (*)(const void *, const void *))RaceComparePoints);
   }
   for (i = n - 1; i >= 0; i--) {
-    r->m_rankByPoints[i] &= 0xF;
+    m_rankByPoints[i] &= 0xF;
   }
 }
 
-int RaceRankOf(Race *b, int k) {
+int Race::RankOf(int k) {
   int i = 4;
-  int *p = &b->m_rankByPoints[4];
+  int *p = &m_rankByPoints[4];
 
   for (; i >= 0; i--) {
     if (*p-- == k) {
@@ -583,37 +583,37 @@ found:
   return i;
 }
 
-void RaceEntrySetCockpit(RaceEntry *b, CModuleMr3 *c) {
-  if (((b->m_flags << 26) >> 27) == 1) {
-    b->m_cockpit = c->m_cockpit;
+void RaceEntry::SetCockpit(CModuleMr3 *c) {
+  if (((m_flags << 26) >> 27) == 1) {
+    m_cockpit = c->m_cockpit;
   }
 }
 
-void RaceEntrySetMode(RaceEntry *b, int v) { b->m_flagBytes[1] = v; }
+void RaceEntry::SetMode(int v) { m_flagBytes[1] = v; }
 
-void RaceEntryClearState(RaceEntry *b) {
-  b->m_18B = 0;
-  b->m_horn = 0;
-  b->m_startTrack = -1;
-  b->m_topSpeed = 0;
-  b->m_curPose = 0;
-  b->m_crashPosKept = 0;
+void RaceEntry::ClearState() {
+  m_18B = 0;
+  m_horn = 0;
+  m_startTrack = -1;
+  m_topSpeed = 0;
+  m_curPose = 0;
+  m_crashPosKept = 0;
 }
 
-void RaceEntrySetTeam(RaceEntry *b, int k) {
-  b->m_team = k;
+void RaceEntry::SetTeam(int k) {
+  m_team = k;
   if (k == -1) {
-    b->m_name = 0;
-    b->m_recordName = 0;
+    m_name = 0;
+    m_recordName = 0;
   } else {
-    b->m_name = gTeams[k].m_name;
-    b->m_recordName = (int)&gTeams[k].m_record;
+    m_name = gTeams[k].m_name;
+    m_recordName = (int)&gTeams[k].m_record;
   }
 }
 
-void RaceEntryUpdateCockpit(RaceEntry *b) {
-  if (b->m_cockpitView) {
-    CockpitUpdate((Cockpit *)b->m_cockpit, b);
+void RaceEntry::UpdateCockpit() {
+  if (m_cockpitView) {
+    CockpitUpdate((Cockpit *)m_cockpit, this);
   }
 }
 
@@ -651,7 +651,7 @@ static inline void Corner31(Vector3 *c, MATRIX *p, Vector3 *v, Vector3 *lo,
  * and up vectors; out gets that frame. The corner table is a scalar for its
  * address's one register ($s5), set after the first call, and the translation's
  * address is taken inside the first turn, after its call, as the original's. */
-void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
+void RaceEntry::Box(MATRIX *out, int pad) {
   int unused[16] UNUSED;
   int i;
   short *id;
@@ -663,9 +663,9 @@ void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
   MATRIX *pm;
   int sh;
 
-  r = o->m_crash.m_riderMatrix;
+  r = m_crash.m_riderMatrix;
   r.t[0] = r.t[1] = r.t[2] = 0;
-  VecSubTo(&u, &o->m_anim.m_chans[10].m_pos, &o->m_anim.m_chans[3].m_pos);
+  VecSubTo(&u, &m_anim.m_chans[10].m_pos, &m_anim.m_chans[3].m_pos);
   i = 0;
   id = &gBoxCornerChannels;
   Turn31(&r, &tr, &u, &w, &u);
@@ -692,15 +692,15 @@ void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
   m.t[1] = 0;
   m.t[2] = 0;
   Frame31(&m, &t, &r, &p, tr);
-  lo = &o->m_riderLo;
-  hi = &o->m_riderHi;
+  lo = &m_riderLo;
+  hi = &m_riderHi;
   SetAll31(lo, 0x7FFFFFFF);
   SetAll31(hi, 0x80000000);
   for (; i < 8; id++, i++) {
-    Corner31(&o->m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
+    Corner31(&m_anim.m_chans[*id].m_pos, &p, &v, lo, hi);
   }
   *out = m;
-  pm = &o->m_crash.m_riderMatrix;
+  pm = &m_crash.m_riderMatrix;
   {
     int tx = pm->t[0];
     int ty = pm->t[1];
@@ -713,25 +713,25 @@ void RaceEntryBox(RaceEntry *o, MATRIX *out, int pad) {
     v.vy = ty;
     v.vz = tz;
   }
-  sh = 12 - o->m_anim.m_model->m_shift;
+  sh = 12 - m_anim.m_model->m_shift;
   VecShl(lo, sh);
   VecShl(hi, sh);
-  o->m_riderLo.vx -= pad;
-  o->m_riderLo.vy -= pad;
-  o->m_riderLo.vz -= pad;
-  o->m_riderHi.vx += pad;
-  o->m_riderHi.vy += pad;
-  o->m_riderHi.vz += pad;
+  m_riderLo.vx -= pad;
+  m_riderLo.vy -= pad;
+  m_riderLo.vz -= pad;
+  m_riderHi.vx += pad;
+  m_riderHi.vy += pad;
+  m_riderHi.vz += pad;
 }
 
-void RaceEntrySetPath(RaceEntry *b, RacePath *v) {
-  b->m_bestCheckpoint = 0;
-  b->m_checkpoint = 0;
-  VecCopyL31(&b->m_startPos, &b->m_bike->m_pos);
-  b->m_startAngles = *(SVECTOR *)&b->m_bike->m_rx;
-  b->m_path = v;
-  b->m_penalties = 0;
-  b->m_penaltyOn = 1;
+void RaceEntry::SetPath(RacePath *v) {
+  m_bestCheckpoint = 0;
+  m_checkpoint = 0;
+  VecCopyL31(&m_startPos, &m_bike->m_pos);
+  m_startAngles = *(SVECTOR *)&m_bike->m_rx;
+  m_path = v;
+  m_penalties = 0;
+  m_penaltyOn = 1;
 }
 
 /* The end of the file's .data (0x800C6724): the channels at the box's corners,
