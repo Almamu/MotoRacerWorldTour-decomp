@@ -102,11 +102,11 @@ return 0 or 1, or nothing.
 - `o->m_168 = -1;` written after the zeroed fields, not with the other
   three -1s. The stores are independent, and the scheduler puts it back
   where the original has it, but the -1's pseudo is then born later and
-  the vtable table's address (`D_800C54B8`) is scheduled before the -1s,
+  the vtable table's address (`gGameMenuPadHandlers`) is scheduled before the -1s,
   as in the original. A script moving each statement of the block to
   every other place (272 orders) found it; it left the 0x12 and the
   table's address in each other's registers (5 off).
-- `D_800C54B8` declared unsized, `extern int D_800C54B8[];`: that swapped
+- `gGameMenuPadHandlers` declared unsized, `extern int gGameMenuPadHandlers[];`: that swapped
   them back.
 
 `GameMenuEntryFormatV` (4 off): an inline `strncpy` helper (for the parameter

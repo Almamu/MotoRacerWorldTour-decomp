@@ -130,8 +130,8 @@ void RaceSortPlaces(Race *r, int unused) {
   na = 0;
   nc = 0;
   nb = 0;
-  f4 = r->m_00 & 0xC;
-  f30 = r->m_00 & 0x30;
+  f4 = r->m_mode & 0xC;
+  f30 = r->m_mode & 0x30;
   for (i = 0, k = r->m_entries; i < 5; k++, i++) {
     r->m_placeOf[i] = -1;
     if (((u32)k->m_flags >> 6) & 1) {
@@ -154,7 +154,7 @@ void RaceSortPlaces(Race *r, int unused) {
               k->m_lapProgress = -2;
             } else if (k->m_pastLine >= 0) {
               register int s asm("$6") =
-                  TrackSectionPoint(e, n)->m_0C * 4; // its $a2
+                  TrackSectionPoint(e, n)->m_step * 4; // its $a2
               int d = k->m_pastLine;
 
               d = (d << 12) / s;
@@ -282,7 +282,7 @@ void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
     f.m_live = (u32)f.m_mode != 0;
     *(Bits31 *)&b->m_flags = f;
     if (((b->m_flags << 26) >> 27) == 1) {
-      if (r->m_00 == 8 || r->m_00 == 32 || gGameMode == 3) {
+      if (r->m_mode == 8 || r->m_mode == 32 || gGameMode == 3) {
         j = i;
       } else if (gGameMode == 1) {
         j = i == 0 ? 4 : 0;
@@ -454,7 +454,7 @@ void RaceMakeBikes(Race *r) {
       }
     }
   }
-  if (r->m_humanCount && r->m_00 == 0x40) {
+  if (r->m_humanCount && r->m_mode == 0x40) {
     MotoBase *d = RaceMakeBike(r, "Moto X", 2);
 
     r->m_ghostBike = d;

@@ -84,7 +84,7 @@ struct CrashBody {
   Vector3 m_riderPosFree; // 0x15C: m_riderPos before the ground pushed it
                           // (never read)
   // 0x168: the rider's next fall animations, a -1-ended list in chunk_38's
-  // D_800C75FC (a row per kind of fall: its first half on landing, its second
+  // gFallRows (a row per kind of fall: its first half on landing, its second
   // on hitting an edge), which chunk_38 plays one by one
   s8 *m_nextTracks;
   s8 m_fall;        // the kind of fall

@@ -45,7 +45,7 @@
 
 extern "C" {
 extern char gCModuleMr3Name[];
-extern int D_800C71BC;
+extern int gMr3PadHandlers;
 }
 
 /* The constructor: chunk_23's, the vtable, its members', then its fields. */
@@ -113,7 +113,7 @@ CModuleMr3 *CModuleMr3Init(CModuleMr3 *o) {
   }
   o->m_354 = 1;
   o->m_34C = 0;
-  o->m_padHandlers = (void *)&D_800C71BC;
+  o->m_padHandlers = (void *)&gMr3PadHandlers;
   o->m_C5C = 0;
   o->m_backdrop = 0;
   memset(o->m_F0, 0, 0x200);
@@ -232,7 +232,7 @@ int CModuleMr3DisplayOn(CModuleMr3 *o) {
     int i;
     Screen *t;
 
-    if (o->m_race->m_00 & 0xA8) {
+    if (o->m_race->m_mode & 0xA8) {
       n = 2;
     }
     i = n - 1;
@@ -301,7 +301,7 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
 
   if (f) {
     k = 0;
-    if (o->m_race->m_00 & 0xA8) {
+    if (o->m_race->m_mode & 0xA8) {
       k = 3;
       if (!gSettingsSplitMode) {
         k = 2;
@@ -344,16 +344,16 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     o->m_feeds[0] = HudFeedInit((HudFeed *)__builtin_new(0x20));
     HudFeedAlloc(o->m_feeds[0], 0x20);
     HudFeedSetScreen(o->m_feeds[0], o->m_feedScreen[0]);
-    if (o->m_race->m_00 & 0xA8) {
+    if (o->m_race->m_mode & 0xA8) {
       o->m_feeds[1] = HudFeedInit((HudFeed *)__builtin_new(0x20));
       HudFeedAlloc(o->m_feeds[1], 0x20);
       HudFeedSetScreen(o->m_feeds[1], o->m_feedScreen[1]);
     }
-    D_800C9D74 = !gSettingsIs4_3;
+    gWidescreen = !gSettingsIs4_3;
     for (n = 0; n < g->m_rows; n++) {
       CameraLens *t = &ScreenListGet(g, bc[n])->m_lens;
 
-      if (D_800C9D74) {
+      if (gWidescreen) {
         t->m_aspectScale = Ratio27(0x30000, 36);
       } else {
         t->m_aspectScale = Ratio27(0xC000, 12);
@@ -363,26 +363,27 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
       Race *run = o->m_race;
       World *c = o->m_world;
 
-      FrustumSetup((Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
-                   c->m_width * c->m_height, run->m_10->m_viewFar[s],
-                   run->m_10->m_viewNear[s], run->m_10->m_viewClose[s],
-                   run->m_10->m_viewFov[s], run->m_10->m_eyeHalfWidth,
-                   (int)c->m_rows, c->m_width, c->m_height);
+      FrustumSetup(
+          (Frustum *)&gFrustumSmall, c->m_mesh->m_pointCount,
+          c->m_width * c->m_height, run->m_settings->m_viewFar[s],
+          run->m_settings->m_viewNear[s], run->m_settings->m_viewClose[s],
+          run->m_settings->m_viewFov[s], run->m_settings->m_eyeHalfWidth,
+          (int)c->m_rows, c->m_width, c->m_height);
     }
     for (i = 1; i >= 0; i--) {
       Race *run = o->m_race;
 
-      FrustumSetup(&o->m_frustums[i], 0, 0, run->m_10->m_viewFar[s],
-                   run->m_10->m_viewNear[s], run->m_10->m_viewClose[s],
-                   run->m_10->m_viewFov[s], run->m_10->m_eyeHalfWidth,
-                   (int)o->m_world->m_rows, o->m_world->m_width,
-                   o->m_world->m_height);
+      FrustumSetup(
+          &o->m_frustums[i], 0, 0, run->m_settings->m_viewFar[s],
+          run->m_settings->m_viewNear[s], run->m_settings->m_viewClose[s],
+          run->m_settings->m_viewFov[s], run->m_settings->m_eyeHalfWidth,
+          (int)o->m_world->m_rows, o->m_world->m_width, o->m_world->m_height);
     }
     for (i = 2; i >= 0; i--) {
       FrustumSetup(&o->m_hudFrustums[i], 0, 0, 400, 400, 0, 80, 0, 0, 0, 0);
     }
-    ModelTableSetZScales(o->m_models, o->m_race->m_10->m_viewFar[s],
-                         o->m_race->m_10->m_modelFarFlagged);
+    ModelTableSetZScales(o->m_models, o->m_race->m_settings->m_viewFar[s],
+                         o->m_race->m_settings->m_modelFarFlagged);
     if (p->m_kind == 6) {
       DisplaySetVSyncHook(DisplayTableGetDisplay(&gDisplayTable, o->m_display),
                           (VSyncHook)RumbleVSync, 0);
@@ -392,13 +393,13 @@ int CModuleMr3Attach(CModuleMr3 *o, int f) {
     {
       int k = DisplayTableGetDisplay(&gDisplayTable, o->m_display)
                   ->m_screens.m_layout;
-      int fog = o->m_race->m_10->m_viewFov[k];
+      int fog = o->m_race->m_settings->m_viewFov[k];
       Screen *t = ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[0]);
 
       fog <<= 13;
       fog /= 360;
       BackdropSetView(o->m_backdrop, 0, t, fog);
-      if (o->m_race->m_00 & 0xA8) {
+      if (o->m_race->m_mode & 0xA8) {
         BackdropSetView(o->m_backdrop, 1,
                         ScreenListGet(&gDisplay->m_screens, o->m_viewScreen[1]),
                         fog);
@@ -620,9 +621,10 @@ char gReplayPathRecorded_def[0x118] asm("gReplayPathRecorded");
 int D_800CB1B8_def asm("D_800CB1B8");
 int gReplayPathPlayedUsers_def asm("gReplayPathPlayedUsers");
 }
-__asm__(".globl D_800CAF80, gWorldView0Load, gWorldView1, gWorldView1Load, "
+__asm__(".globl gReplayPathPlayedTime, gWorldView0Load, gWorldView1, "
+        "gWorldView1Load, "
         "D_800CB190, D_800CB194");
-SECOND_NAME("D_800CAF80", "gReplayPathPlayed + 0xF0");
+SECOND_NAME("gReplayPathPlayedTime", "gReplayPathPlayed + 0xF0");
 SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
 SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
 SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");

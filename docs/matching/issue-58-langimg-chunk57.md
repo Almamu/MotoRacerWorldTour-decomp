@@ -25,9 +25,9 @@ with it).
 ## Notes
 
 - **A table's entry through a pointer.** `TrickMsgShow` computes the
-  message's address after storing a flag. With `D_800C73F8[k]` used
+  message's address after storing a flag. With `gTrickMessages[k]` used
   directly (as an array or as a scalar), GCC computed it earlier; with
-  the entry in a local (`m = &D_800C73F8[k];`) set after that store, it
+  the entry in a local (`m = &gTrickMessages[k];`) set after that store, it
   matched.
 - **A gp global's neighbours, again.** `HudContextClear` clears
   `gHudContext` (a gp global) and the four words after it through its
@@ -265,7 +265,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 - A second sweep of chunks 57-74's parked functions declared each array
   they address (`addiu %lo(T)`) small (`T[2]` of ints, `[8]` of bytes),
   the trick from chunk_49 and chunk_46. Nothing matched; the best results
-  were `MenuConfigurationShow` (51 to 48, `D_800C9290`), `MapMarkersSort` (212 to
+  were `MenuConfigurationShow` (51 to 48, `gPadLayouts`), `MapMarkersSort` (212 to
   209, `gMapDistanceShifts`) and `CardUpdate` (826 to 820, `D_800B7BFC`).
   None of these was committed.
 

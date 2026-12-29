@@ -991,8 +991,8 @@ extern int gGameSoundSmall asm(
     "gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int gGameSettingsSmall asm(
     "gGameSettings"); // gGameState's m_settings, declared small (one la)
-extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4,
-    D_800C9EF8, gDbTexts;
+extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
+    gDemoReplays, gDbTexts;
 extern int *gTrackTypes_ asm("gTrackTypes"); // also read here as a pointer
 extern int D_800C8DC0, D_800CBF20;
 int GameSetup(void);
@@ -1519,8 +1519,8 @@ extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 extern int D_800CBF20;
 extern char *gDbFileName;
 char *DbFileName(void);
-extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4,
-    D_800C9EF8, gDbTexts;
+extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, gPlacePoints,
+    gDemoReplays, gDbTexts;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
@@ -1624,8 +1624,8 @@ int DbLoad(void) {
   t[2] = gChampionships;
   t[3] = &gSeriesTable;
   t[4] = &gTrackTypes;
-  t[5] = &D_800C9EF4;
-  t[6] = &D_800C9EF8;
+  t[5] = &gPlacePoints;
+  t[6] = &gDemoReplays;
   t[7] = &gDbTexts;
   t[8] = &gKernTables;
   t[9] = &gTrackList;
@@ -1663,9 +1663,9 @@ __asm__(".globl D_800C9D3D");
 SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
 int D_800C9D40_def[8] __asm__("D_800C9D40") = {0, -1, 0, -1, 0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
-// mr3.h's D_800C9D74 (its first byte, read as an s8)
-u8 D_800C9D74_def[12] __asm__("D_800C9D74") = {0, 0, 0, 0, 0x30, 0x75,
-                                               0, 0, 0, 0, 0,    0};
+// mr3.h's gWidescreen (its first byte, read as an s8)
+u8 gWidescreen_def[12] __asm__("gWidescreen") = {0, 0, 0, 0, 0x30, 0x75,
+                                                 0, 0, 0, 0, 0,    0};
 char gGameModeFreeStyleName[] = "FreeStyle";
 char gGameModeTrafficName[] = "Traffic";
 char gGameModeTrialName[] = "Trial";
@@ -1718,8 +1718,8 @@ int gTeamNames = 0;
 Championship *gChampionships_def[1] __asm__("gChampionships") = {0};
 int gSeriesTable = 0;
 int gTrackTypes = 0;
-int D_800C9EF4 = 0;
-int D_800C9EF8 = 0;
+int gPlacePoints = 0;
+int gDemoReplays = 0;
 int gDbTexts = 0;
 char *gDbFileName = 0;
 char gDbFileNameFormat[] = "Data\\DB_X_X.sdf";

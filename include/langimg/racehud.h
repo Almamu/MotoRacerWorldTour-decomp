@@ -50,7 +50,7 @@ struct TrickMsg {
   int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
 };
 
-// A trick's message (12 bytes, D_800C73F8's 24, chunk_38's data; chunk_57
+// A trick's message (12 bytes, gTrickMessages's 24, chunk_38's data; chunk_57
 // shows them): its name and score
 struct TrickName {
   char *m_name;
@@ -58,7 +58,7 @@ struct TrickName {
   short m_sfx; // the sound played with it (SfxPlay)
   int m_08;
 };
-extern TrickName D_800C73F8[];
+extern TrickName gTrickMessages[];
 
 // A label of a layout (0x20 bytes): its position, parents, alignment, frame,
 // timer and colours

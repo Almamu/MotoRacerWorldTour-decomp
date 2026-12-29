@@ -29,7 +29,7 @@ extern TrackClassTable gChampSetupBankByClass[];
 extern TrackClassTable gSetupBankByClass;
 extern char gMenuTrackItem[];
 extern char gMenuRaceCountFormat[];
-extern int D_800C94C8;
+extern int gCardTaskName;
 
 // The camera, its view matrix at 0x60 (cobjet.h's Camera)
 extern char gMenuIntFormat[];
@@ -707,7 +707,7 @@ void MenuLectureOpen(Scene *o) {
   CardTask *sc = (CardTask *)o->m_page->m_data;
 
   CardStartupBegin(sc);
-  CardTaskInit(sc, (char *)&D_800C94C8, 0, gGameStatePtr, 0x15AC);
+  CardTaskInit(sc, (char *)&gCardTaskName, 0, gGameStatePtr, 0x15AC);
 }
 
 void MenuLectureClose(Scene *o) {
@@ -851,7 +851,7 @@ KeySeq gCheatSeqs_def[11] __asm__("gCheatSeqs") = {
     {0, 0, 0, 10, {0x10, 0x10, 0x80, 0x40, 0x40, 0x20, 0x2000, 0}},
 };
 int gCheatSeqCount = 11;
-char D_800C94C8_def[] __asm__("D_800C94C8") = "MRWT";
+char gCardTaskName_def[] __asm__("gCardTaskName") = "MRWT";
 
 /* The old chunk_70's head: the start page, the menus' bindings and the
  * settings' table, made by MenuDataStaticInit, the static initializer that ends

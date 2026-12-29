@@ -353,7 +353,7 @@ langimg.raceframe_MASPSXFLAGS = $(MASPSXFLAGS) --div-no-checks --small-externs=$
 # ASPSX knew their sizes, maspsx is told; docs/decomp.md, "Linking"). Not compiler flags.
 # A file not listed reaches none.
 langimg.cobjet_SMALL := gCobjetAngleLast,gCobjetMatrixDepth,gCobjetRefs
-langimg.frustum_SMALL := D_800C4988,gFrustumRefs
+langimg.frustum_SMALL := gBlinkTime,gFrustumRefs
 langimg.particle_SMALL := gRandomFractionNext,gRandomFractionsRefs
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
@@ -364,10 +364,10 @@ langimg.raceslots_SMALL := D_800C5E2C,gWorldViewsUsers,gReplayPathRecordedUsers,
 langimg.racecamera_SMALL := gRaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsKind,gRaceSlotsUsers,gRaceSlots,D_800CB2DC,D_800CB2E0,D_800CB2E4,gCamViewHeights,gCamViewDistances
 langimg.racedraw_SMALL := D_800C676C,D_800CB374
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
-langimg.racestep_SMALL := D_800C68BC,D_800CB3C4
-langimg.racing_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.raceend_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4
-langimg.raceplaces_SMALL := D_800CB3A0,D_800CB3BC,D_800CB3C4,gMr3StaticUsers
+langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
+langimg.racing_SMALL := gRaceMusic,D_800CB3BC,gReplayCaptionEntry
+langimg.raceend_SMALL := gRaceMusic,D_800CB3BC,gReplayCaptionEntry
+langimg.raceplaces_SMALL := gRaceMusic,D_800CB3BC,gReplayCaptionEntry,gMr3StaticUsers
 langimg.racesetup_SMALL := gMr3SetupStaticUsers
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,D_800CB410,gAnimListsUsers,D_800CB420
 langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale

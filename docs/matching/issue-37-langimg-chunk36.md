@@ -5,7 +5,7 @@ chunk_23's kind, its vtable at 0x68) and its run's bikes:
 - the race's slots at 0xC74 (0x4C bytes each, objects with their own
   vtable at 0xC): one set from the race's values at 0x3B0 and 0x3B4,
   0xFFFFFF at 0x38, 16 at 0x3C, its fourth argument at 4 and a value from
-  `D_800C8A70` at 0x48, then passed to chunk_44's `HudListAdd`
+  `gSignImages` at 0x48, then passed to chunk_44's `HudListAdd`
   (`Mr3ShowSign`);
 - a bike's slot started when its bit 7 is set and the dot product of its
   body's vector with its section's direction is negative, or else its
@@ -26,7 +26,7 @@ One file, `src/langimg/chunk_36.cpp`, 0x800593CC-0x8005B788.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `D_800CB3A0`, `D_800CB3BC` and `D_800CB3C4`.
+globals `gRaceMusic`, `D_800CB3BC` and `gReplayCaptionEntry`.
 
 ## Notes
 
@@ -156,7 +156,7 @@ wants a cut (a chunk_36c with GCSE on).
 and parked with the original's length and frame, 802 differing, mostly
 registers. It's the race (re)started: the race's settings registered with
 `Mr3SetVar` on the first start, the HUD's messages set up through
-`GameMenuKeysAdd`, the tune chosen (from `D_800CB3A0`'s tables in a replay,
+`GameMenuKeysAdd`, the tune chosen (from `gRaceMusic`'s tables in a replay,
 otherwise at random from five tables copied from rodata by the track's
 kind), the race's flag word at `m_498` (bitfields), cameras, racers and
 bikes' slots reset, and `m_2F8` counted up. When a replay can't start,

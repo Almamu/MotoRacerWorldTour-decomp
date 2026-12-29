@@ -47,7 +47,7 @@ int D_800C8A04[23] = {
 };
 // clang-format on
 int gRacerColours[4] = {0x808080, 0x00FFFF, 0x008080, 0xC0C000};
-int D_800C8A70[1] = {-1};
+int gSignImages[1] = {-1};
 int D_800C8A74[2] = {22, 23};
 int gDashboardDef_def[13] __asm__("gDashboardDef") = {
     0x0001000C, 0x0A4F0009, 0x000F0000, 0x00020004, 0x00140008, 0x00000030, 0,
@@ -606,7 +606,7 @@ void ShadowUpdate(Shadow *c, MATRIX *m, Vector3 *lo, Vector3 *hi) {
   MATRIX r;
   int depth;
 
-  if (gRace->m_race->m_00 & 0xA8) {
+  if (gRace->m_race->m_mode & 0xA8) {
     n = 2;
   }
   TransOf56(&pos, m);
@@ -821,7 +821,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
 
   if ((D_800D49F0 >> 4) & 1) {
     d = gProgressGauge;
-    if (!(r->m_race->m_00 & 0xA8)) {
+    if (!(r->m_race->m_mode & 0xA8)) {
       e = ScreenListGet(&o->m_screens, r->m_CC[0]);
       {
         // A workaround: the bottom, the right and the height pinned to the
@@ -946,7 +946,7 @@ void RacePanelSetRacers(RacePanel *g, CModuleMr3 *r) {
     }
   } while (p-- != end);
   b[0xD9] = n + '0';
-  if (r->m_race->m_00 & 0xA8) {
+  if (r->m_race->m_mode & 0xA8) {
     b[0xDA] = 0;
   } else {
     memcpy(&g->m_mark, " \x82", 3);
@@ -1005,7 +1005,7 @@ void RacePanelSetLapTimes(RacePanel *g, int row, Race *run, int k, int f) {
       TimeToStr(c, run->m_lapTimes[f][0], 0);
     }
   } else {
-    if (run->m_10->m_lapZeroFromStart && k == -1) {
+    if (run->m_settings->m_lapZeroFromStart && k == -1) {
       k = 0;
     }
     if (k >= 0) {

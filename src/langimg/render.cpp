@@ -605,7 +605,7 @@ void BackdropDraw(Backdrop *o, int i, int half) {
     int h;
 
     *(int *)(p + 4) =
-        *(u32 *)gRace->m_race->m_10->m_bgColour; // the screen's colour
+        *(u32 *)gRace->m_race->m_settings->m_bgColour; // the screen's colour
     s = gScreen;
     {
       int t = s->w;
@@ -1836,8 +1836,8 @@ void WorldDraw(void) {
   g->m_splitLength = gRndSplitLength;
   g->m_frontScale = *(u16 *)&sc->m_lens.m_yScaleSq;
   r = gRace->m_race;
-  if (!(r->m_00 & 0xA8)) {
-    if (r->m_10->m_state == 5) {
+  if (!(r->m_mode & 0xA8)) {
+    if (r->m_settings->m_discipline == 5) {
       g->m_subdivLeft = 5;
     } else {
       int v = gRace->m_camMode[0];
@@ -2311,7 +2311,7 @@ void ScreenUpdateLens(Screen *o) {
   }
 }
 
-/* The scale set (0x1555 when D_800C9D74 is set), then, for n > 0, the
+/* The scale set (0x1555 when gWidescreen is set), then, for n > 0, the
  * object at 0x98 (made first if there's none) given n and x through its
  * third virtual function. Returns what that returned, or 0. */
 // The scale stored in both branches (the stores cross-jumped into one, the
@@ -2321,7 +2321,7 @@ int ScreenAllocOt(Screen *o, int a, int n, int x) {
   int r = 0;
   CameraLens *s = &o->m_lens;
 
-  if (D_800C9D74) {
+  if (gWidescreen) {
     s->m_aspectScale = 0x1555;
   } else {
     s->m_aspectScale = 0x1000;

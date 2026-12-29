@@ -227,12 +227,12 @@ struct DemoHeader {
   int m_124;               // gGameAiSkill's
   u8 m_128[4];
   int m_12C; // gGameLaps's
-  int m_130; // D_800C8DBC's
+  int m_130; // gRaceSeed's
 };
 
-// The level's export buffer's split (its root 47, D_800C5F28; chunk_29 defines
-// the pointer): the skid marks' part and the controls' recorder's, in 8-byte
-// units
+// The level's export buffer's split (its root 47, gMr3BufferSizes; chunk_29
+// defines the pointer): the skid marks' part and the controls' recorder's, in
+// 8-byte units
 struct Mr3BufferSizes {
   int m_00;
   int m_skidMarks;
@@ -485,11 +485,11 @@ char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
 // Empty (chunk_33); CModuleMr3Stop's first call
 void Mr3QuitHook(CModuleMr3 *o);
-// The first byte of chunk_70b's 12 (D_800C9D74, a u8[12] there, defined under
+// The first byte of chunk_70b's 12 (gWidescreen, a u8[12] there, defined under
 // a second name): CModuleMr3Attach sets it when the settings' m_108 is clear
 // (the views' lenses' ratio 0x30000 / 36, not 0xC000 / 12); chunks 03 and 65
 // read it
-extern s8 D_800C9D74;
+extern s8 gWidescreen;
 
 // The race set up and started (chunks 37-38). Its vtable's entry 2 (Mr3Setup),
 // entry 3 (Mr3Start, chunk_38, given the race's mode, laps and kind: the bikes
@@ -649,7 +649,7 @@ void Mr3RaceReset(CModuleMr3 *o);
 int Mr3StartIdle(
     CModuleMr3 *o); // the players still at the start given their idle pose
 // An entry along the track's sections (its section, point and lap; chunk_36),
-// the wrong way's sign, and sign i (D_800C8A70) shown on player s's screen for
+// the wrong way's sign, and sign i (gSignImages) shown on player s's screen for
 // ms
 int Mr3EntryFollowTrack(CModuleMr3 *o, int k, RaceEntry *b);
 void Mr3WrongWay(CModuleMr3 *o, int k, RaceEntry *b, TrackSection *s);

@@ -44,8 +44,8 @@ extern char *gTrackShortNames; // a table of names
 // The race's Mr3RaceArgs, posted to the race module: its first word, then
 // the mode, laps and track kind
 extern int gRaceArgs;
-// A track's memory budget (D_800C5FF4, one per track, this file's data): a
-// scale's four weights for each of its kinds (the screen's layout, m_38), and
+// A track's memory budget (gTrackMemBudgets, one per track, this file's data):
+// a scale's four weights for each of its kinds (the screen's layout, m_38), and
 // its sizes. Only this file reads it, so the type stays here.
 struct TrackMemBudget {
   u8 m_00[8];
@@ -84,7 +84,7 @@ extern int D_800C5E2C_far;
 SECOND_NAME("D_800C5E2C_far", "D_800C5E2C");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
-extern char D_800C5F4C[];
+extern char gEmptySuffix[];
 extern char gLevelFileName;
 extern int gRaceSlots;
 extern int gGameP1Bike_28 asm("gGameP1Bike");
@@ -99,7 +99,7 @@ extern int gGameSeatBike2_la __asm__("gGameSeatBike2");
 extern SeriesTable *gSeriesTable; // the data file's root 3 (other chunks
                                   // read it as ints)
 extern char gBikeSuffixB[];
-extern TrackMemBudget D_800C5FF4[];
+extern TrackMemBudget gTrackMemBudgets[];
 // The display's vtable: the entry at 0x60
 extern int _ramsize;
 extern int _stacksize;
@@ -127,7 +127,7 @@ char *Mr3LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = (char **)((u8 *)&gTrackShortNames + (i << 2));
   int w = D_800C5E2C_far;
-  char *s = f == 1 ? gLevelSuffix2 : D_800C5F4C;
+  char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
   sprintf(&gLevelFileName, fmt, *name, w, s, 0x73);
   return &gLevelFileName;
@@ -148,7 +148,7 @@ extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, D_800C89F8, D_800CBDB8,
-    gHudLayouts, gRaceGap, gTrickMsg, D_800C5F28, gTrackVis;
+    gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
 void CNameCtor28(void *o) asm("__5CName");
 extern "C" {
 void func_800200E4(void);
@@ -275,17 +275,19 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
   }
   {
     void *vars[51] = {
-        a + 0x74,    a + 0x78,    a + 0x70,     a + 0x7C,      a + 0x80,
-        a + 0xC6C,   a + 0xC70,   a + 0x6C,     a + 0x3E0,     a + 0x3E4,
-        a + 0x3E8,   &D_800C5E0C, &gSkidMarks,  &gSceneSounds, &gVrmTableHashes,
-        a + 0x378,   a + 0x458,   a + 0x45C,    a + 0x84,      &gRacePanel,
-        &D_800C89F8, &D_800CBDB8, &gHudLayouts, &gRaceGap,     &gTrickMsg,
-        a + 0xC64,   a + 0x498,   a + 0xC60,    a + 0x3EC,     a + 0x37C,
-        a + 0x3F4,   a + 0x390,   a + 0x388,    a + 0x38C,     a + 0x398,
-        a + 0x460,   a + 0x464,   a + 0x494,    a + 0x484,     b + 0x78,
-        b + 0x7C,    b + 0xA0,    b + 0x70,     b + 0x144,     a + 0xB0,
-        a + 0xB4,    a + 0x2FC,   &D_800C5F28,  &gTrackVis,    a + 0x3B8,
-        a + 0xAC,
+        a + 0x74,    a + 0x78,      a + 0x70,         a + 0x7C,
+        a + 0x80,    a + 0xC6C,     a + 0xC70,        a + 0x6C,
+        a + 0x3E0,   a + 0x3E4,     a + 0x3E8,        &D_800C5E0C,
+        &gSkidMarks, &gSceneSounds, &gVrmTableHashes, a + 0x378,
+        a + 0x458,   a + 0x45C,     a + 0x84,         &gRacePanel,
+        &D_800C89F8, &D_800CBDB8,   &gHudLayouts,     &gRaceGap,
+        &gTrickMsg,  a + 0xC64,     a + 0x498,        a + 0xC60,
+        a + 0x3EC,   a + 0x37C,     a + 0x3F4,        a + 0x390,
+        a + 0x388,   a + 0x38C,     a + 0x398,        a + 0x460,
+        a + 0x464,   a + 0x494,     a + 0x484,        b + 0x78,
+        b + 0x7C,    b + 0xA0,      b + 0x70,         b + 0x144,
+        a + 0xB0,    a + 0xB4,      a + 0x2FC,        &gMr3BufferSizes,
+        &gTrackVis,  a + 0x3B8,     a + 0xAC,
     };
     void **pv = vars;
     SdfExport p[1] = {{(u8 **)(a + 0x47C), (int *)(a + 0x480)}};
@@ -308,11 +310,11 @@ int RaceSlotsLoad(ModuleSlotsOwner *l) {
   return ok;
 }
 
-/* The free memory shown: D_800C5FF4 through an 8-byte alias (the index scaled
- * before the table's address), the margin 16 in a local, t scaled in a
+/* The free memory shown: gTrackMemBudgets through an 8-byte alias (the index
+ * scaled before the table's address), the margin 16 in a local, t scaled in a
  * statement of its own (it then takes $v0, and _stacksize loads after it is
  * added) and the vtable's function returning an int. */
-extern u8 D_800C5FF4s[8] __asm__("D_800C5FF4");
+extern u8 D_800C5FF4s[8] __asm__("gTrackMemBudgets");
 int RaceSlotsStart(ModuleSlotsOwner *o) {
   TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameTrack];
   CModuleMr3 *g = (CModuleMr3 *)o->m_modules[0];
@@ -622,7 +624,7 @@ int RaceChooseTrack(void) {
     gGameBike = 0;
   }
   if (ok) {
-    D_800C5E2C_far = (int)(gGameBike == 1 ? gBikeSuffixB : D_800C5F4C);
+    D_800C5E2C_far = (int)(gGameBike == 1 ? gBikeSuffixB : gEmptySuffix);
   }
   return 1;
 }
@@ -636,10 +638,10 @@ void RaceStart(void) {
   }
 }
 
-int D_800C5F28 = 0;
+int gMr3BufferSizes = 0;
 char gLevelFileFormat[] = "Data\\Final\\%s%s%s_P%c.sdf";
 char gLevelSuffix2[] = "2";
-int D_800C5F4C_def __asm__("D_800C5F4C") = 0;
+int gEmptySuffix_def __asm__("gEmptySuffix") = 0;
 char gCanimVertexClassName[] = "CanimVertex";
 char gCanimSideClassName[] = "CanimSide";
 char gCanimMoveClassName[] = "CanimMove";
@@ -652,7 +654,7 @@ char gCobjetVFontsClassName[] = "CobjetVFonts";
 char gCobjet2dVFontsClassName[] = "Cobjet2dVFonts";
 char gCobjetLightMotionClassName[] = "CobjetLightMotion";
 // clang-format off
-int D_800C5FF4_def[270] __asm__("D_800C5FF4") = {
+int gTrackMemBudgets_def[270] __asm__("gTrackMemBudgets") = {
     0x264C26C0, 0x26C026C0, 0x000101A8, 0x03200320, 0x000100BA, 0x01900190,
     0x00000000, 0x00000000, 0x00010017, 0x00460046, 0x00019778, 0x00000001,
     0x00015FB4, 0x00018690, 0x00000001, 0x264C26C0, 0x26C026C0, 0x000105B6,

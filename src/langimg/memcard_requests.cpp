@@ -4,7 +4,7 @@
 #include "match.h"
 #include "psyq.h"
 
-extern char D_800B7B60[];
+extern char gCardSlotFileFormat[];
 extern const char gCardPathFormat[]; // "%s%s%s", in .rodata (a literal this
                                      // short would go to .sdata)
 
@@ -16,9 +16,9 @@ int close(int fd);
 
 // The literals CardFileSave reads, in .rodata (defined after it, see
 // gCardPathFormat)
-extern const char D_800B7B9C[];
-extern const char D_800B7BA4[];
-extern const char D_800B7BA8[];
+extern const char gCardTitleFormat[];
+extern const char gCardStrFormat[];
+extern const char gCardSaveLogFormat[];
 
 /* A file saved: its path from the card's name, the game's directory and the
  * name; unless the flags say otherwise, the card header filled in (the
@@ -28,7 +28,7 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
   char path[0x20];
   char text[0x40];
 
-  sprintf(path, D_800B7B60, gCardNames[n], gCardPrefix[0], name);
+  sprintf(path, gCardSlotFileFormat, gCardNames[n], gCardPrefix[0], name);
   if (!(flags & 0xF)) {
     s8 *t;
     u8 *q;
@@ -38,9 +38,9 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
     int blocks;
 
     if (title) {
-      sprintf(text, D_800B7B9C, gCardTitle[0], title);
+      sprintf(text, gCardTitleFormat, gCardTitle[0], title);
     } else {
-      sprintf(text, D_800B7BA4, gCardTitle[0]);
+      sprintf(text, gCardStrFormat, gCardTitle[0]);
     }
     t = (s8 *)text;
     q = hdr + 4;
@@ -66,7 +66,7 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
     if (!(flags & 0x20)) {
       int fd;
 
-      printf(D_800B7BA8, path, (s8)hdr[3]);
+      printf(gCardSaveLogFormat, path, (s8)hdr[3]);
       fd = open(path, ((s8)hdr[3] << 16) | 0x200);
       if (fd == -1) {
         return 8;
@@ -78,11 +78,12 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
   }
   return CardFileWrite(n, path, hdr, size, flags);
 }
-extern "C" const char D_800B7B9C[8] __attribute__((section(".rodata"))) =
+extern "C" const char gCardTitleFormat[8] __attribute__((section(".rodata"))) =
     "%s :%s";
-extern "C" const char D_800B7BA4[4] __attribute__((section(".rodata"))) = "%s";
-extern "C" const char D_800B7BA8[24] __attribute__((section(".rodata"))) =
-    "save filename : %s %d\n";
+extern "C" const char gCardStrFormat[4] __attribute__((section(".rodata"))) =
+    "%s";
+extern "C" const char gCardSaveLogFormat[24]
+    __attribute__((section(".rodata"))) = "save filename : %s %d\n";
 
 extern "C" {
 int lseek(int fd, int off, int whence);
@@ -159,8 +160,8 @@ int CardFileErase(int n, char *name) {
   int r;
   int i;
 
-  sprintf(gCardSlots[0][n].m_path, D_800B7B60, gCardNames[n], gCardPrefix[0],
-          name);
+  sprintf(gCardSlots[0][n].m_path, gCardSlotFileFormat, gCardNames[n],
+          gCardPrefix[0], name);
   sprintf(path, gCardPathFormat, gCardNames[n], gCardPrefix[0], name);
   r = erase(gCardSlots[0][n].m_path);
   if (r) {
@@ -191,13 +192,13 @@ extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) =
     "bu%02x:%s";
 
 // A card's root, the next functions' format
-char D_800B7BE8_def[] asm("D_800B7BE8")
+char gCardRootFormat_def[] asm("gCardRootFormat")
     __attribute__((section(".rodata"))) = "bu%02x:";
 
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
-extern const char D_800B7BE8[];
+extern const char gCardRootFormat[];
 }
 extern "C" const char
     gCardDirPatternFormat[]; // "%s*", in .rodata (defined after its use)
@@ -235,7 +236,7 @@ int CardDirRead(int n, int *out, int mode) {
     gCardSlots[0][n].m_count = 0;
     gCardSlots[0][n].m_gameCount = 0;
     d = gCardSlots[0][n].m_dir;
-    sprintf(gCardSlots[0][n].m_path, D_800B7BE8, gCardNames[n]);
+    sprintf(gCardSlots[0][n].m_path, gCardRootFormat, gCardNames[n]);
     strcpy(gCardDirPath, gCardSlots[0][n].m_path);
     sprintf(buf, gCardDirPatternFormat, gCardSlots[0][n].m_path);
     if (firstfile(buf, d) == d) {
@@ -457,7 +458,7 @@ int format(char *name);
 }
 extern int gCardLastError[];
 extern int D_800D60BC[];
-extern "C" const char D_800B7BE8[];
+extern "C" const char gCardRootFormat[];
 extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) =
     "%d %d\n";
 // "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before
@@ -641,7 +642,7 @@ int CardUpdate(int n, int *out) {
     r = gCardSlots[0][n].m_result;
     break;
   case 13:
-    sprintf(gCardSlots[0][n].m_path, D_800B7BE8, gCardNames[n]);
+    sprintf(gCardSlots[0][n].m_path, gCardRootFormat, gCardNames[n]);
     CardEventsClear();
     CardHwReset();
     gCardSlots[0][n].m_status = format(gCardSlots[0][n].m_path);

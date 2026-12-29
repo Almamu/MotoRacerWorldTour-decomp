@@ -80,7 +80,7 @@ globals.
   the constant first, as the original; on the whole word it is the other
   way round.
 - **Names copied whole.** `GameMenuShowResults` copies 9 and 8 bytes of a name
-  to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, D_800C5064, 9)` with
+  to its buffer with `lw`, `lw`, `lb`: `memcpy(buf, gGameMenuBtnameItem, 9)` with
   the data declared `int[]` (word-aligned). As a struct of `char[8]` GCC
   used `lwl`/`lwr`, and as a 12-byte struct it copied three words.
 - **The callee's return type.** `GameMenuShowResults` (the results screen) was

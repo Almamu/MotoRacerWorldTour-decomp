@@ -47,7 +47,7 @@ extern "C" {
 // parts (a definition there? docs/data_map.md). A workaround.
 extern int D_800CB410_lui;
 __asm__(".set D_800CB410_lui, D_800CB410");
-extern int D_800C8DBC;
+extern int gRaceSeed;
 
 void RaceEntryControls(CModuleMr3 *o, int *f, RaceEntry *b);
 int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c);
@@ -101,9 +101,9 @@ int Mr3SetupBike(CModuleMr3 *o, CobjetMotoHumain *s, int kind, int k) {
     // The slot through a copy: with k itself cleared the mode took $a0, not $v1
     int slot = k;
 
-    if (o->m_race->m_00 == 8 || o->m_race->m_00 == 4 ||
-        o->m_race->m_00 == 0x20 || o->m_race->m_00 == 0x10 || gGameMode == 1 ||
-        gGameMode == 3) {
+    if (o->m_race->m_mode == 8 || o->m_race->m_mode == 4 ||
+        o->m_race->m_mode == 0x20 || o->m_race->m_mode == 0x10 ||
+        gGameMode == 1 || gGameMode == 3) {
       slot = 0;
     }
     s->m_motor = &o->m_motors[slot];
@@ -197,7 +197,7 @@ int Mr3RecordControls(CModuleMr3 *o, int f, BikeControls *c) {
   if (!o->m_replayInput) {
     return 0;
   }
-  if (!(o->m_race->m_00 & 0x54) || o->m_replaying) {
+  if (!(o->m_race->m_mode & 0x54) || o->m_replaying) {
     return 1;
   }
   i = 0;
@@ -232,7 +232,7 @@ int Mr3ReplayRestore(CModuleMr3 *o, DemoHeader *c) {
       RecHalves38((Record *)run->m_bestLap, &c->m_bestLap);
     }
     o->m_race->m_endClock = c->m_104;
-    D_800C8DBC = c->m_130;
+    gRaceSeed = c->m_130;
     r = 1;
   }
   return r;
@@ -246,7 +246,7 @@ int Mr3ReplayRecord(CModuleMr3 *o) {
   if (!o->m_replayInput) {
     return 0;
   }
-  if (!(o->m_race->m_00 & 0x54)) {
+  if (!(o->m_race->m_mode & 0x54)) {
     return 0;
   }
   if (o->m_replaying) {
@@ -368,11 +368,11 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
     o->m_race->m_replayFlags &= ~4;
     r = o->m_race;
-    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_00 & 0x102) &&
+    if (b == Bike38At(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall)) {
         r = o->m_race;
-        if (r->m_00 != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
+        if (r->m_mode != 2 || Bike38At(r, r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
           MATRIX mt;
@@ -418,7 +418,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
   } else if (kind == one) {
     CobjetMotoHumain *m;
 
-    if (o->m_race->m_10->m_state == 5) {
+    if (o->m_race->m_settings->m_discipline == 5) {
       RaceEntryRespawn(b);
     }
     m = BIKE38(b);
@@ -540,7 +540,7 @@ int RaceEntryStep(CModuleMr3 *o, RaceEntry *b) {
 
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
-          if ((r->m_00 & 0x100) || (r->m_00 == 2 && b->m_lap >= 0)) {
+          if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
             if (!ReplayPathHasRoom((ReplayPath *)&gReplayPathRecordedSmall)) {
               ReplayPathRecord((ReplayPath *)&gReplayPathRecordedSmall,
                                gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
@@ -622,7 +622,7 @@ extern "C" int gRumbleEnabled1 asm("D_800D11BC");
 
 // The configuration of index i
 static inline PadHandlers *PadConfigAt(int i) {
-  return *(PadHandlers **)((u8 *)&D_800C6FB8 + (i << 2));
+  return *(PadHandlers **)((u8 *)&gPadConfigs + (i << 2));
 }
 
 void RaceApplyOptions(void) {
@@ -1012,7 +1012,7 @@ void *D_800C6F20[38] = {(void *)D_800C6AF0,
                         0,
                         (void *)PadThrottleAxis,
                         (void *)PadFrame};
-void *D_800C6FB8_tab[8] __asm__("D_800C6FB8") = {
+void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
     (void *)D_800C6AF8, (void *)D_800C6B90, (void *)D_800C6C28,
     (void *)D_800C6CC0, (void *)D_800C6D58, (void *)D_800C6DF0,
     (void *)D_800C6E88, (void *)D_800C6F20};
@@ -1057,7 +1057,8 @@ extern int D_800C6FD8_s asm("D_800C6FD8");
 extern int D_800CB410;
 int IntCompare(int *a, int *b);
 void RaceEntryRestart(RaceEntry *o);
-extern int D_800C7570;
+extern int
+    gRiderPartIds; // the 24 parts a rider's poses set (AnimSetPoseListed)
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
 extern int gCrashFallTrack_s asm("gCrashFallTrack");
@@ -1661,7 +1662,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
               D_800CB410 = f;
             }
             f = 0;
-          } else if (o->m_race->m_00 & 0xA8) {
+          } else if (o->m_race->m_mode & 0xA8) {
             GameMenuOpenMenu(o->m_gameMenu, "PauseTwoPlayers", 3, 0);
             GameMenuClearKeys(o->m_gameMenu, 2);
           } else {
@@ -1743,7 +1744,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
   Anim *l = &o->m_anim;
   AnimTrackPlayer *pl;
 
-  AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &D_800C7570);
+  AnimSetPoseListed(l, (Pose *)(p + 0xE0), 0x18, &gRiderPartIds);
   o->m_chains = 0;
   if (now - o->m_neighbourTime < 250) {
     if (o->m_534) {
@@ -1875,7 +1876,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
   pl = &o->m_player;
   if (show && o->m_3DE > 26 && o->m_trick >= 26) {
     // the tricks from 26 on have messages
-    TrickName *t = &D_800C73F8[o->m_trick - 26];
+    TrickName *t = &gTrickMessages[o->m_trick - 26];
 
     if (t->m_name) {
       int id;
@@ -1914,7 +1915,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     o->m_chains = pl->m_track->m_sound;
     done = !o->m_player.m_on;
     if (o->m_trickState) {
-      TrickName *t = &D_800C73F8[o->m_trick - 26];
+      TrickName *t = &gTrickMessages[o->m_trick - 26];
       u32 start = pl->m_start;
       u32 len = pl->m_track->m_length;
       u32 el = now - start; // before the still test: the branch's delay slot
@@ -1963,7 +1964,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
       if (o->m_crashing) {
         o->m_curPose = (Pose *)(p + 0x1C);
       } else {
-        int k = o->m_info->m_3EC;
+        int k = o->m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
           RiderAnimFromInput(RIDER38(o), o, (Pose *)p);
@@ -1980,7 +1981,7 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     int free = !d->m_far;
 
     if (free) {
-      int k = o->m_info->m_3EC;
+      int k = o->m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
         RiderAnimHold(RIDER38(o), o, (Pose *)p);
@@ -1998,9 +1999,9 @@ void RaceEntryAnimate(RaceEntry *o, u8 *p) {
     o->m_airFrames = 0;
   }
   if (o->m_poseSet) {
-    AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
+    AnimEasePoseListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
   } else {
-    AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &D_800C7570);
+    AnimSetAnglesListed((Anim *)l, o->m_curPose, 0x18, &gRiderPartIds);
     o->m_poseSet = 1;
   }
 }
@@ -2120,12 +2121,12 @@ void FaceAnimSetFrame(FaceAnim *a, int f) {
   }
 }
 
-/* The rest of the file's data before the old chunk_40's: chunk_27's D_800C71BC,
- * the picks' second tables (chunk_38's functions read them), the tricks' table
- * (from D_800C72C0) and the tricks' names and scores (chunk_57's TrickMsgShow
- * reads them). */
-void *D_800C71BC_def[2] __asm__("D_800C71BC") = {(void *)D_800C6AF0,
-                                                 (void *)PadConnection};
+/* The rest of the file's data before the old chunk_40's: chunk_27's
+ * gMr3PadHandlers, the picks' second tables (chunk_38's functions read them),
+ * the tricks' table (from D_800C72C0) and the tricks' names and scores
+ * (chunk_57's TrickMsgShow reads them). */
+void *gMr3PadHandlers_def[2] __asm__("gMr3PadHandlers") = {
+    (void *)D_800C6AF0, (void *)PadConnection};
 void *D_800C71C4_def[15] __asm__("D_800C71C4") = {
     (void *)PadUp,        (void *)PadDown,
     (void *)PadSteerLeft, (void *)PadSteerRight,
@@ -2212,7 +2213,7 @@ char gTrickStayingAliveName[] = "STAYING ALIVE";
 char gTrickHartAttackName[] = "HART ATTACK";
 char gTrickSupermanSeatGrabName[] = "SUPERMAN SEAT GRAB";
 // clang-format off
-TrickName D_800C73F8_def[24] __asm__("D_800C73F8") = {
+TrickName D_800C73F8_def[24] __asm__("gTrickMessages") = {
     {gTrickSplitName, 100, -1, 0x100},
     {gTrickSplitXName, 150, -1, 0x100},
     {gTrickTailstandName, 100, -1, 0x100},
@@ -2262,7 +2263,7 @@ extern short gAcosTable[]; // angles by cosine
 // VecSubTo returns its destination; RaceEntryCrashEnd was built against a void
 // declaration
 void VecSubToV(Vector3 *d, Vector3 *a, Vector3 *b) __asm__("VecSubTo");
-extern int D_800C7570;
+extern int gRiderPartIds;
 }
 
 static inline void VecSet40(Vector3 *v, int x, int y, int z) {
@@ -2479,8 +2480,8 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
       if (ReplayPathHasFrames(&gReplayPathPlayedSmall) ||
           b->m_flagBytes[1] == kind) {
         r = p->m_race;
-        if ((r->m_00 & 0x100) ||
-            (r->m_00 == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
+        if ((r->m_mode & 0x100) ||
+            (r->m_mode == 2 && Player40(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
       }
@@ -2503,7 +2504,7 @@ void BikeDraw(CModuleMr3 *p, int x, RaceEntry *b, MATRIX *eye, int noAnim,
     VecRotateGte(&d, (Vector3 *)out.t);
     VecMulFix((Vector3 *)out.t, 0x100);
     if (Kind40(b) == 1) {
-      if (p->m_race->m_00 & 0xA8) {
+      if (p->m_race->m_mode & 0xA8) {
         mode = 2;
       } else {
         mode = 3;
@@ -2689,7 +2690,7 @@ void RaceEntryCrashStep(RaceEntry *p, int dt) {
           VecAdd(&w, (Vector3 *)p->m_crash.m_riderMatrix.t);
           VecCopyL40(&p->m_crash.m_riderPos, &w);
           SetTrans40(&p->m_crash.m_riderMatrix, &p->m_crash.m_riderPos);
-          AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &D_800C7570);
+          AnimSetAnglesListed(&p->m_anim, p->m_curPose, 0x18, &gRiderPartIds);
           VecSet40(&p->m_anim.m_chans[2].m_offset, 0, 0, 0);
         } else if (k >= 0) {
           TrackStart(&p->m_player, (AnimTrack *)p->m_riderTracks[k],
@@ -2735,7 +2736,7 @@ void RaceEntryCrashEnd(RaceEntry *b) {
     CModuleMr3 *g = gRace;
 
     ok = 0;
-    if (g->m_race->m_10->m_state == 5) {
+    if (g->m_race->m_settings->m_discipline == 5) {
       VecCopyL40(&m->m_pos, &b->m_startPos);
       *(SVECTOR *)&b->m_bike->m_rx = b->m_startAngles;
       if (!b->m_checkpoint) {
@@ -2884,7 +2885,7 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   t = VecDotShift(q, &f, 12);
   hit2 = 0;
   dv = s - t;
-  if ((u32)(b->m_info->m_3EC - 5) < 2) {
+  if ((u32)(b->m_info->m_category - 5) < 2) {
     if (dv > 0x8000 && dv > s / 4) {
       hit = 1;
     } else if (dv < -0x8000 && dv < -s / 4) {
@@ -2906,7 +2907,8 @@ void RaceEntryBump(RaceEntry *b, Vector3 *p, Vector3 *q, MotoBase *o) {
   s -= dv;
   t += dv;
   k = 0xAAA;
-  if (gRace->m_race->m_10->m_state == 3 || gRace->m_race->m_10->m_state == 7) {
+  if (gRace->m_race->m_settings->m_discipline == 3 ||
+      gRace->m_race->m_settings->m_discipline == 7) {
     k = 0xE00;
   }
   if (dv > 0 && !hit) {
@@ -2985,9 +2987,9 @@ void AnimListsStaticInit(void) {
  * is a second name for D_800C75D4 + 4 */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
-int D_800C7570_tab[24] __asm__("D_800C7570") = {0, 19, 20, 17, 18, 2,  3,  8,
-                                                9, 10, 11, 13, 12, 14, 15, 16,
-                                                4, 6,  5,  7,  27, 28, 29, 30};
+int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
+    0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
+    12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
 int D_800C75D0[1] = {1};
 // A list and its length (this file's own data: AnimListsStaticInit reads it
 // through the two ints' names above, which is what matches)
@@ -2998,7 +3000,7 @@ struct AnimChannelList {
 AnimChannelList D_800C75D4_tab[4] __asm__("D_800C75D4") = {
     {D_800C751C, 6},
     {D_800C7534, 15},
-    {D_800C7570_tab, 24},
+    {gRiderPartIds_tab, 24},
     {D_800C75D0, 1},
 };
 SECOND_NAME("D_800C75D8", "D_800C75D4 + 4");
@@ -3015,7 +3017,7 @@ __asm__(".globl D_800C75F6\n.globl D_800C75F7");
 SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
 SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
-s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
+s8 gFallRows_def[60] __asm__("gFallRows") = {
     0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,
     0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0x0B, 0xFF, 0x00,
     0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0x10, 0xFF, 0x00, 0x00,
@@ -3025,7 +3027,7 @@ s8 D_800C75FC_def[60] __asm__("D_800C75FC") = {
 };
 // clang-format on
 __asm__(".globl D_800C7601");
-SECOND_NAME("D_800C7601", "D_800C75FC + 5");
+SECOND_NAME("D_800C7601", "gFallRows + 5");
 char gTrickPointsFormat[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"), under

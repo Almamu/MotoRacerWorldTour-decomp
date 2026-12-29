@@ -591,7 +591,7 @@ void MotoSetMotor(CobjetMotoHumain *b) {
   b->m_topSpeed = m->m_topSpeed;
   if (gGameCheats & 4) {
     b->m_topSpeed = m->m_topSpeed + 0xE000;
-    if (gRace && gRace->m_race->m_10->m_state == 7) {
+    if (gRace && gRace->m_race->m_settings->m_discipline == 7) {
       b->m_topSpeed = m->m_topSpeed + 0x1E000;
     }
   }
@@ -1196,7 +1196,7 @@ void MotoGravity(CobjetMotoHumain *b) {
   }
   d = -b->m_motor->m_gravity * b->m_motor->m_mass / 4096;
   if (b->m_motorKind) {
-    int st = gRace->m_race->m_10->m_state;
+    int st = gRace->m_race->m_settings->m_discipline;
 
     /* two tests, not one range test */
     if (st != 6) {
@@ -2435,7 +2435,7 @@ void MotoControlsStep(CobjetMotoHumain *b) {
     b->m_boost = 0;
   }
   if (b->m_motorKind != 3) {
-    int st = gRace->m_race->m_10->m_state;
+    int st = gRace->m_race->m_settings->m_discipline;
 
     if (st != 6) {
       if (b->m_boost) {
@@ -2604,7 +2604,7 @@ void MotoDriveStep(CobjetMotoHumain *b, int x, int y) {
     if (b->m_boost && b->m_heat < 0xCCC) {
       int g = 0x2000;
 
-      if (gRace->m_race->m_10->m_state == 7) {
+      if (gRace->m_race->m_settings->m_discipline == 7) {
         g = 0xB000;
       }
       b->m_torqueBoost = g;
@@ -3408,13 +3408,13 @@ void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
     b->m_airPitch = 0;
     if (!gGameDifficulty) {
       b->m_airPitch = 1;
-    } else if (gRace->m_race->m_10->m_state == 6) {
+    } else if (gRace->m_race->m_settings->m_discipline == 6) {
       b->m_airPitch = 1;
     }
   } else {
     if (b->m_crouchReleased) {
       if (f) {
-        if (gRace->m_race->m_10->m_state == 6) {
+        if (gRace->m_race->m_settings->m_discipline == 6) {
           int a = abs(steer);
           int g, c;
 
@@ -3461,7 +3461,7 @@ void MotoAirPitch(CobjetMotoHumain *b, int steer, int f) {
     } else if (!b->m_airPitch) {
       b->m_pitchRate -= b->m_pitchRate / 8;
     }
-    if (gRace->m_race->m_10->m_state == 6 && !b->m_airPitch) {
+    if (gRace->m_race->m_settings->m_discipline == 6 && !b->m_airPitch) {
       b->m_airPitch = 1;
     }
   }
@@ -3573,7 +3573,7 @@ void MotoGroundForce(CobjetMotoHumain *b) {
   }
   flat = 0;
   s = -n.vy;
-  if (gRace->m_race->m_10->m_state == 6 && b->m_throttleHeld) {
+  if (gRace->m_race->m_settings->m_discipline == 6 && b->m_throttleHeld) {
     s += 0x1000;
     s <<= 2;
     s = Clamp1(s) - 0x1000;
@@ -4429,7 +4429,7 @@ int MotoFollowGround(CobjetMotoHumain *b, Vector3 *v, Vector3 n, int k, int f) {
     }
     y = v->vy;
     d = h - y;
-    if (gRace->m_race->m_10->m_state == 6) {
+    if (gRace->m_race->m_settings->m_discipline == 6) {
       if (d > 0x10000) {
         d -= 0x10000;
       } else {
@@ -4905,7 +4905,7 @@ void MotoLanding(CobjetMotoHumain *b, int a1, int a2) {
           on = 0;
         }
       }
-      if (gRace->m_race->m_10->m_state == 5 &&
+      if (gRace->m_race->m_settings->m_discipline == 5 &&
           (b->m_frontWheel.vy < 0x3333 || b->m_rearWheel.vy < 0x3333) &&
           b->m_airTime > 180) {
         on = 1;
@@ -5363,7 +5363,7 @@ void MotoAccelPitch(CobjetMotoHumain *b) {
       f = -0x64000;
     }
     if (!b->m_offRoad && b->m_speed > 0x1000 && b->m_boost &&
-        o < b->m_motor->m_48 && gRace->m_race->m_10->m_state != 7) {
+        o < b->m_motor->m_48 && gRace->m_race->m_settings->m_discipline != 7) {
       f += b->m_motor->m_48;
     }
     h = b->m_motor->m_14A / 2;
@@ -5542,7 +5542,7 @@ void MotoSuspensionPitch(CobjetMotoHumain *b) {
              b->m_braking && b->m_speed > 0x2000) {
     t = -0x4CC;
   }
-  if (gRace->m_race->m_10->m_state == 7 && b->m_boost) {
+  if (gRace->m_race->m_settings->m_discipline == 7 && b->m_boost) {
     t += 0x999;
   }
   if (b->m_motorKind && (u32)b->m_sinceHit < 100) {
@@ -5811,7 +5811,7 @@ void MotoPitchStep(CobjetMotoHumain *b) {
 // On the ground (not the first motor kind), the next state's move kept within
 // this frame's step (m_step, MotoMove) and a margin
 void MotoLimitStep(CobjetMotoHumain *b) {
-  if (gRace->m_race->m_10->m_state != 6 && b->m_motorKind &&
+  if (gRace->m_race->m_settings->m_discipline != 6 && b->m_motorKind &&
       b->m_nextState->m_onGround && b->m_speed > 0x1000) {
     Vector3 d, e, f;
     int a;
@@ -6065,7 +6065,7 @@ void MotoSetHitVelocity(CobjetMotoHumain *b, Vector3 *p, int f) {
   }
   b->m_bumpVolume = d;
   if (f) {
-    int k = gRace->m_race->m_10->m_state;
+    int k = gRace->m_race->m_settings->m_discipline;
 
     if (k == 3 || k == 7 || k == 8) {
       b->m_entry->m_crashAsk = -3;
@@ -6827,8 +6827,8 @@ int MotoDrift(CobjetMotoHumain *const b) {
             hi < 0x800
                 ? 0x800
                 : (hi > b->m_motor->m_pitchHigh ? b->m_motor->m_pitchHigh : hi);
-      } else if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 &&
-                 b->m_spin) {
+      } else if (gRace->m_race->m_settings->m_discipline == 7 &&
+                 b->m_spinTime > 0 && b->m_spin) {
         hi = r;
         hi =
             hi < 0x800
@@ -6919,7 +6919,8 @@ int MotoDrift(CobjetMotoHumain *const b) {
   } else {
     b->m_offRoadTime = 0;
   }
-  if (gRace->m_race->m_10->m_state == 7 && b->m_spinTime > 0 && b->m_spin) {
+  if (gRace->m_race->m_settings->m_discipline == 7 && b->m_spinTime > 0 &&
+      b->m_spin) {
     f = 1;
   }
   if (b->m_randomDrift || (*(u32 *)&b->m_boostSlide & 0xFFFFFF) ||

@@ -35,7 +35,7 @@ extern "C" {
   __asm__ volatile("multu %2, %2\n\tnop\n\tnop\n\tmflo %0\n\tmfhi %1"          \
                    : "=r"(lo), "=r"(hi)                                        \
                    : "r"(x))
-extern int D_800C8D98;   // a table
+extern int gRandSeeds;   // a table
 extern u16 gAcosTable[]; // an arc cosine table
 void GameInitHook(void);
 // Codegen: MatLookAt and MatLookAlong match only with these declared void
@@ -1050,12 +1050,12 @@ void QuatMatrix(Quaternion *q, MATRIX *m) {
 
 int RandTimeSeed(void) { return gTimerNow.m_t + 0x12345678; }
 
-void RandSeed(int i, int v) { *(int *)((u8 *)&D_800C8D98 + (i << 2)) = v; }
+void RandSeed(int i, int v) { *(int *)((u8 *)&gRandSeeds + (i << 2)) = v; }
 
 /* Slot i's next random number (Park and Miller's, by Schrage's method), 0 to
  * 0x7FFF. */
 int Rand(int i) {
-  int *p = (int *)((u8 *)&D_800C8D98 + (i << 2));
+  int *p = (int *)((u8 *)&gRandSeeds + (i << 2));
   int s = *p;
   int hi;
   int lo;
@@ -1176,7 +1176,7 @@ void VecSetLength(Vector3 *v, int s) {
 }
 
 /* The table itself, this file's .data (0x800C8D98) */
-int D_800C8D98_tab[9] __asm__("D_800C8D98") = {
+int D_800C8D98_tab[9] __asm__("gRandSeeds") = {
     (int)0x89696798, (int)0xBADEBEAF, 0x39859835, 0x33243094, 0x1A3D5E7F,
     0x45F8A6C1,      0x12345678,      0x25DF9E00, 0x45AC895F,
 };

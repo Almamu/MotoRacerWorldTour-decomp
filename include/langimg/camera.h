@@ -28,7 +28,7 @@ struct CameraLens {
   int m_vFov;        // the field of view up and down
   int m_focal;       // 0x3C: the projection distance (the GTE's H)
   int m_yScale;      // scales the view's y (BackdropDraw): the aspect
-  int m_aspectScale; // 0x1000, or 0x1555 when D_800C9D74 is set
+  int m_aspectScale; // 0x1000, or 0x1555 when gWidescreen is set
   int m_lodScale;    // LOD scale
   int m_yScaleSq;    // m_yScale squared (>> 16)
 };

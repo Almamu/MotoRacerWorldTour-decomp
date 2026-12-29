@@ -34,14 +34,14 @@ struct PadLayout {
 void MenuConfigurationShow(ConfigPage *s, Scene *m);
 // The layouts, read as a const array (MenuConfigurationShow: a load sched2 may
 // move over the stores before it, the mechanism of #940)
-extern PadLayout *const D_800C9290[1];
+extern PadLayout *const gPadLayouts[1];
 
 /* After chunk_67's data (0x800C8DBC; its file's or this one's), five words of
  * the game's: a seed chunk_36c sets (chunk_38 reads it), a word chunk_71
  * reads, the heap's sizes LIBSN's startup reads (_ramsize, 2 MB, and
  * _stacksize, 4 KB; chunk_28 prints the free memory with them) and a word
  * chunk_27 and chunk_70 read, then this file's layouts and their table. */
-int D_800C8DBC = 0;
+int gRaceSeed = 0;
 int D_800C8DC0 = 0;
 int _ramsize = 0x200000;
 int _stacksize = 0x1000;
@@ -104,7 +104,7 @@ int D_800C91F8[38] = {
     6, 0, 1, -1, 2, -1,
 };
 // clang-format on
-int *D_800C9290_def[8] __asm__("D_800C9290") = {
+int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
     D_800C8DD0, D_800C8E68, D_800C8F00, D_800C8F98,
     D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
 
@@ -171,9 +171,9 @@ void MenuConfigurationSetImages(int *d) {
 
 /* The configuration page shown, each frame (CONFIGURATIONHANDLE's): each
  * player's pad number, its vibration run while asked for (MenuActionVib), and
- * its buttons' labels in the chosen layout (D_800C9290's; type 4 a digital pad,
- * 7 an analog one, otherwise none), the vibration's widgets shown when the pad
- * can vibrate. */
+ * its buttons' labels in the chosen layout (gPadLayouts's; type 4 a digital
+ * pad, 7 an analog one, otherwise none), the vibration's widgets shown when the
+ * pad can vibrate. */
 void MenuConfigurationShow(ConfigPage *s, Scene *m) {
   ScenePage *h = m->m_page;
   int *col;
@@ -215,7 +215,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
       // emits the reduced givs' inits latest-first: the m_C0 init goes before
       // the m_E0 one, so sched1 sets $s7 before the col load
       dead = (int)&c0[i];
-      PadLayout *l = D_800C9290[sel[i]];
+      PadLayout *l = gPadLayouts[sel[i]];
       for (j = 0; j < 10; j++) {
         s->m_buttons[i * 10 + j]->m_sprite = 0;
         for (k = 0; k < 14; k++) {
@@ -227,7 +227,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
       }
     } else if (s->m_padTypes[i] == 7) {
       s->m_padType[i]->m_model = s->m_padImages[1];
-      PadLayout *l = D_800C9290[sel[i]];
+      PadLayout *l = gPadLayouts[sel[i]];
       for (j = 0; j < 10; j++) {
         s->m_buttons[i * 10 + j]->m_sprite = 0;
         found = 0;
