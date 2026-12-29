@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/display.h"
 #include "langimg/gamestate.h"
+#include "langimg/motobase.h"
 #include "langimg/mr3.h"
 #include "langimg/music.h"
 #include "langimg/race.h"
@@ -17,24 +18,6 @@
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
 extern "C" {
-struct Body34 {
-  u8 m_00[8];
-  Vector3 m_08;
-  u8 m_14[0xF8];
-  int m_10C; // the lap's length
-};
-// An entry's bike, as chunk_34 reads it (race.h's RaceEntry::m_bike is its
-// base, motobase.h's MotoBase)
-#define BIKE34(e) ((Body34 *)(e)->m_bike)
-// A record's fields, copied one by one (gamestate.h's Record)
-struct Pos34 {
-  int m_00, m_04;
-  short m_08, m_0A;
-};
-// The race's five entries' lap times, copied whole
-struct Times34x5 {
-  u32 m_t[5][8];
-};
 // module.h's GameMenuKeys, the game menu's at its m_keys
 #define LIST34(n) (&(n)->m_keys)
 // The race's records, the record to beat (race.h's m_record)
@@ -129,19 +112,20 @@ static inline int CountPlayers34(Race *r) {
 // original's $a0 (in $v0 it left $a0 to the pointer). With the pointer in $a2,
 // the m_F4 loop's -1 also goes into its entry test's delay slot, as the
 // original's ($a2 is no longer live at the branch's target).
-static inline void PosCopy34(Pos34 *d, Pos34 *w) {
-  register Pos34 *s asm("$6") = w;
+// A record's fields, copied one by one
+static inline void PosCopy34(Record *d, Record *w) {
+  register Record *s asm("$6") = w;
 
   OPAQUE(s);
   if (s) {
-    d->m_00 = w->m_00;
-    int *dn = &d->m_04;
-    int *sn = &w->m_04;
+    d->m_value = w->m_value;
+    int *dn = (int *)d->m_name;
+    int *sn = (int *)w->m_name;
     *dn = *sn;
     {
-      register short t asm("$4") = s->m_08;
+      register short t asm("$4") = s->m_racer;
 
-      d->m_08 = t;
+      d->m_racer = t;
     }
     d->m_0A = s->m_0A;
   }
@@ -167,7 +151,7 @@ void Mr3StartCountdown(CModuleMr3 *o) {
     RaceEntry *b = Bike34At(o->m_race, o->m_playerEntry[i]);
 
     if (b && b->m_bike) {
-      Vector3 v = BIKE34(b)->m_08;
+      Vector3 v = b->m_bike->m_cobjetPos;
 
       VecCopyL34(&o->m_cameras[i]->m_at, &v);
     }
@@ -370,8 +354,8 @@ void Mr3RaceOver(CModuleMr3 *o) {
         }
       }
     }
-    *(Times34x5 *)o->m_race->m_endLapTimes =
-        *(Times34x5 *)o->m_race->m_lapTimes;
+    *(DemoLapTimes *)o->m_race->m_endLapTimes =
+        *(DemoLapTimes *)o->m_race->m_lapTimes;
     {
       int j;
 
@@ -385,7 +369,7 @@ void Mr3RaceOver(CModuleMr3 *o) {
     }
     rec = REC34(o->m_race);
     if (rec) {
-      PosCopy34((Pos34 *)o->m_race->m_bestLap, (Pos34 *)&rec->m_one);
+      PosCopy34((Record *)o->m_race->m_bestLap, &rec->m_one);
     } else {
       RecordClear((Record *)o->m_race->m_bestLap);
     }
@@ -738,7 +722,7 @@ int Mr3EntryPassGate(CModuleMr3 *o, int k, RaceEntry *b) {
 
 void Mr3EntryLapDone(CModuleMr3 *o, int k, RaceEntry *b) {
   if ((u32)(b->m_flagBytes[1] - 3) >= 2) {
-    int len = BIKE34(b)->m_10C;
+    int len = b->m_bike->m_moveSpeed;
     int over = b->m_pastLine;
     int adj = 0;
 

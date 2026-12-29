@@ -258,13 +258,6 @@ void RaceEntryLapProgress(Race *t, RaceEntry *o, TrackSection *s, int d) {
   }
 }
 
-// A bike's flags word
-struct Bits31 {
-  unsigned m_0 : 1;
-  int m_mode : 5;
-  unsigned m_live : 1;
-};
-
 /* Each bike's mode from the table, then its slot: bikes in mode 1 by the
  * race's kind, the other live ones in the first free slots. */
 void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
@@ -273,14 +266,14 @@ void RaceSetupSeats(Race *r, Mr3RaceArgs *c) {
 
   for (i = 4; i >= 0; i--) {
     RaceEntry *b = &r->m_entries[i];
-    Bits31 f;
+    RaceEntry::RaceEntryBits f;
 
     slot[i] = -1;
     RaceEntrySetMode(b, 0);
-    f = *(Bits31 *)&b->m_flags;
-    f.m_mode = (&gGameLastSeat)[i - 4].m_kind;
-    f.m_live = (u32)f.m_mode != 0;
-    *(Bits31 *)&b->m_flags = f;
+    f = b->m_bits;
+    f.m_kind = (&gGameLastSeat)[i - 4].m_kind;
+    f.m_racing = (u32)f.m_kind != 0;
+    b->m_bits = f;
     if (((b->m_flags << 26) >> 27) == 1) {
       if (r->m_mode == 8 || r->m_mode == 32 || gGameMode == 3) {
         j = i;
