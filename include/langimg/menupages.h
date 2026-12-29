@@ -6,6 +6,7 @@
 #include "langimg/gamestate.h"
 #include "langimg/menu.h"
 #include "langimg/motor.h"
+#include "langimg/picture.h"
 #include "langimg/scene.h"
 
 // The menus' own pages (chunks 69-71): the code the menus' scene binds by name
@@ -28,7 +29,8 @@ struct MenuVars {
                 // too
   int m_nMotosType; // STAND: gGameBike plus twice the bank; MOTOS: a count it
                     // multiplies by
-  int m_yesNo;
+  int m_yesNo;      // the in-game menu's: set, the race is run again
+                    // (CModuleMenuFrame)
   int m_padLayouts[2];    // 0x18 (Joy1, Joy2): CONFIGURATION: the players'
                           // buttons' layouts being chosen
   int m_vitesseCouple[8]; // 0x20: the gearing's ("vitesse": gear)
@@ -103,6 +105,7 @@ struct StandPage {
   int m_pitsNo;
   int m_pitsShown;
 };
+extern StandPage *D_800C92C4; // chunk_68b's, made by the SDF file's load
 
 // The CONFIGURATION page's data (its ScenePage::m_data, D_800C8DCC): the pad
 // buttons' images (MenuConfigurationSetImages), the objects showing each
@@ -119,6 +122,28 @@ struct ConfigPage {
   int m_padImages[3];         // 0xE8: digital, analog, none
   int m_vibrationTime[2];     // 0xF4: frames left
 };
+extern ConfigPage *D_800C8DCC; // chunk_68b's, made by the SDF file's load
+// Its images from gVrmTable (CModuleMenuStart)
+void MenuConfigurationSetImages(int *images);
+
+// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
+// pages'; D_800C9CEC, 0x144 bytes, made by CModuleMenuStart): pictures drawn in
+// pairs of frames, from four tables of 18 VRM textures, a work buffer and two
+// VRAM places
+struct WorldPage {
+  BsPicture *m_pics[18];     // 0x00
+  BsPicture *m_pics2[18];    // 0x48
+  PictureMask *m_masks[18];  // 0x90: m_pics' masks
+  PictureMask *m_masks2[18]; // 0xD8: m_pics2's
+  WorkBuf m_work;            // 0x120: 0x2400 bytes
+  int m_x, m_y;              // 0x12C: where in VRAM (gVrmTable's 0x82)
+  int m_x2, m_y2;            // 0x134: and the second place (0x83)
+  int m_shown;               // 0x13C: the frame drawn (-1: none)
+  int m_next;                // 0x140: the frame to draw
+};
+// The track pages' data (chunk_70b's): made and freed by CModuleMenuStart and
+// CModuleMenuDestroy
+extern WorldPage *D_800C9CEC;
 
 // A message of the card pages: its text id
 struct CardText {

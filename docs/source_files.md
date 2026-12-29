@@ -27,7 +27,7 @@ their flags, the parts are `<file>_<part>.cpp`.
 | chunk_23 | src/langimg/scene_module.cpp (the scene's script bindings and CModule: the scene's file's end) |
 | chunk_24 | src/langimg/gamemenu.cpp (CModuleGameMenu, CModuleKeep) |
 | chunk_26 | src/langimg/modulerunner.cpp |
-| chunk_27 | src/langimg/modulemenu.cpp (CModuleMenu; chunk27.h is modulemenu.h) |
+| chunk_27 | src/langimg/modulemenu.cpp (CModuleMenu; chunk27.h was its header, gone with #99) |
 | chunk_27a | src/langimg/modulemr3.cpp (CModuleMr3) |
 | chunk_29 | src/langimg/raceslots.cpp (the race's slots, settings, texts and scales; `RaceSlotsStaticInit`) |
 | chunk_30 | src/langimg/racecamera.cpp (the race's cameras, `Mr3Camera*`) |

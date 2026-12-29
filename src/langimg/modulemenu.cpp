@@ -8,76 +8,71 @@
  * 0x800C56B0-0x800C5E0C, which ends with CModuleMenu's vtable. */
 
 #include "input.h"
+#include "langimg/canim.h"
+#include "langimg/cobjet.h"
+#include "langimg/display.h"
+#include "langimg/font.h"
+#include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/loading.h"
 #include "langimg/memcard.h"
-#include "langimg/modulemenu.h"
+#include "langimg/menupages.h"
+#include "langimg/mr3.h"
 #include "langimg/music.h"
+#include "langimg/picture.h"
+#include "langimg/rumble.h"
+#include "langimg/scene.h"
+#include "langimg/screen.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
+#include "langimg/vrm.h"
 #include "langimg/vtable.h"
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
 extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
+// A module's virtual calls (its vtable is m_vtable), and the display's (m_vt)
+#define VCALL(o, i)                                                            \
+  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
+#define VCALL1(o, i, a)                                                        \
+  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
+      (char *)(o) + (o)->m_vtable[i].m_delta, a))
+#define VCALLD(o, i)                                                           \
+  (((int (*)(void *))(o)->m_vt[i].m_func)((char *)(o) + (o)->m_vt[i].m_delta))
+#define VCALLD1(o, i, a)                                                       \
+  (((int (*)(void *, int))(o)->m_vt[i].m_func)(                                \
+      (char *)(o) + (o)->m_vt[i].m_delta, a))
+
 extern "C" {
-// A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
-struct Anim27 {
-  u8 m_00[0x34];
-  VtEntry *m_vtable;
-  u8 m_38[0x5C];
-  u8 m_94;
-};
-struct Cob27 {
-  u8 m_00[0x50];
-  VtEntry *m_vtable;
-  int m_54;
-  int m_58;
-};
-// A record with an 11-byte name at 0x17C
-struct Name27 {
-  char m_c[11];
-};
-struct Rec27 {
-  u8 m_00[0x17C];
-  Name27 m_name;
-  u8 m_187[0x11];
-};
-struct Tex27 {
-  u8 m_00;
-  u8 m_01;
-  u8 m_02[4];
-  u16 m_06;
-};
-struct Sub27 {
-  u8 m_00[0xC];
-  int m_0C;
-};
-struct Mod27 {
-  u8 m_00[8];
-  Sub27 m_08;
-};
-struct Words27 {
-  int m_00, m_04, m_08;
-};
-struct Big27 {
-  int m_00[0xAB0 / 4];
-};
+// This file's data, declared before its definitions below
 extern int D_800C5A80, D_800C5AC8, D_800C5B10,
-    D_800C5B58; // declared small: one la each
-extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18, *D_800C8DCC,
-    *D_800C92C4;
-extern int D_800C9D40;
-extern Words27 D_800C5BA0, D_800C5BAC;
-extern Big27 *gDefaultRecords;
+    D_800C5B58;                                // declared small: one la each
+extern TrackClassTable D_800C5BA0, D_800C5BAC; // the setup banks by class
 extern int D_800C56B0, D_800C56CC;
+extern int D_800C57EC[], D_800C57F8[];
+extern void *D_800C5868;
+extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
-Cob27 *CobjetCtor27(void *o) asm("__6Cobjet");
-Cob27 *CobjetInterfaceInit27(void *p) asm(
-    "__15CobjetInterface"); // cobjet.h's, on this chunk's type
-void MenuConfigurationSetImages(void *p);
+// The class table's CobjetVFonts and CobjetEnvMap (CModuleMenuStart makes one
+// of each): their vtables, a destructor each. CobjetVFonts' are this file's
+// copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
+// "A chunk's copy of a function")
+extern u8 gCobjetVFontsVtable_27[];
+void CobjetEnvMapDelete(Cobjet *o, int f) __asm__("_._12CobjetEnvMap");
+void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
+// The pages' data the SDF file's roots are loaded to (chunk_70b's)
+extern void *D_800C9C08, *D_800C9C0C, *D_800C9BF8, *D_800C9C18;
+extern int D_800C9D40;
+// The main menus' named data (gMenuBindings' m_data): CModuleMenuStart sets
+// their values. chunk_69 defines it; not in menupages.h, as a declaration there
+// comes before chunk_69's own and moves gMenuData before gMenuDataRefs in its
+// .sbss
+extern SceneNamed gMenuData[15];
+// gamestate.h's D_800D5FCC and D_800D5FD0 as the two-word array chunk_27 stores
+// through (one symbol for both stores)
+extern int D_800D5FCC_arr[2] __asm__("D_800D5FCC");
 }
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
@@ -325,31 +320,31 @@ void CModuleMenuShowRaceResult(CModuleMenu *o) {
 }
 
 // An object deleted through its virtual destructor
-#define DEL27(p)                                                               \
+#define DEL27(p, vt)                                                           \
   if (p) {                                                                     \
-    ((void (*)(void *, int))(p)->m_vtable[1].m_func)(                          \
-        (char *)(p) + (p)->m_vtable[1].m_delta, 3);                            \
+    ((void (*)(void *, int))((VtEntry *)vt(p))[1].m_func)(                     \
+        (char *)(p) + ((VtEntry *)vt(p))[1].m_delta, 3);                       \
   }
 
 // The classes' constructors, inlined
-static inline Anim27 *Move27(Anim27 *p) {
-  CanimBaseInit((CanimBase *)p);
-  p->m_vtable = (VtEntry *)&gCanimMoveVtable;
-  p->m_94 = 0;
+static inline CanimMove *Move27(CanimMove *p) {
+  CanimBaseInit(p);
+  CANIM_VTABLE(p) = &gCanimMoveVtable;
+  p->m_facePath = 0;
   return p;
 }
 
-static inline Cob27 *Fonts27(Cob27 *p) {
-  CobjetCtor27(p);
-  p->m_vtable = (VtEntry *)gCobjetVFontsVtable_27;
-  p->m_54 = 0;
-  p->m_58 = 0;
+static inline CobjetVFonts *Fonts27(CobjetVFonts *p) {
+  CobjetInit(p);
+  COBJET_VTABLE(p) = (VtEntry *)gCobjetVFontsVtable_27;
+  p->m_colour = 0;
+  p->m_text = 0;
   return p;
 }
 
-static inline Cob27 *EnvMap27(Cob27 *p) {
-  CobjetCtor27(p);
-  p->m_vtable = gCobjetEnvMapVtable;
+static inline Cobjet *EnvMap27(Cobjet *p) {
+  CobjetInit(p);
+  COBJET_VTABLE(p) = (VtEntry *)gCobjetEnvMapVtable;
   return p;
 }
 
@@ -380,8 +375,8 @@ static inline Cob27 *EnvMap27(Cob27 *p) {
 // config/langimg.yaml.
 int CModuleMenuStart(CModuleMenu *o, int *a) {
   int dbg;
-  Anim27 *an0, *an1, *an2, *an3;
-  Cob27 *c0, *c1, *c2, *c3, *c4, *c5;
+  CanimBase *an0, *an1, *an2, *an3;
+  Cobjet *c0, *c1, *c2, *c3, *c4, *c5;
 
   gDisplay = DisplayTableGetDisplay(&gDisplayTable, *a);
   CModuleKeepStart(o, (int)a);
@@ -396,37 +391,36 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     CardSetup((CardIcon *)&o->m_BC[1], "BESCES-03037O",
               "Moto Racer World Tour");
   }
-  an0 = (Anim27 *)CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
-  an1 = Move27((Anim27 *)__builtin_new(0x9C));
-  an2 = (Anim27 *)CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
-  an3 = (Anim27 *)CanimSideInit((CanimSide *)__builtin_new(0x48));
-  c0 = CobjetCtor27(__builtin_new(0x54));
-  c1 = (Cob27 *)CobjetCameraMotionInit(
-      (CobjetCameraMotion *)__builtin_new(0x60));
-  c2 = (Cob27 *)CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
-  c3 = CobjetInterfaceInit27(__builtin_new(0x74));
-  c4 = Fonts27((Cob27 *)__builtin_new(0x5C));
-  c5 = EnvMap27((Cob27 *)__builtin_new(0x58));
-  SdfClass syms[10] = {{"CanimVertex", (int)an0->m_vtable},
-                       {"CanimMove", (int)an1->m_vtable},
-                       {"CanimMoveCamera", (int)an2->m_vtable},
-                       {"CanimSide", (int)an3->m_vtable},
-                       {"Cobjet", (int)c0->m_vtable},
-                       {"CobjetCameraMotion", (int)c1->m_vtable},
-                       {"CobjetLightMotion", (int)c2->m_vtable},
-                       {"CobjetInterface", (int)c3->m_vtable},
-                       {"CobjetVFonts", (int)c4->m_vtable},
-                       {"CobjetEnvMap", (int)c5->m_vtable}};
-  DEL27(an0);
-  DEL27(an1);
-  DEL27(an2);
-  DEL27(an3);
-  DEL27(c0);
-  DEL27(c1);
-  DEL27(c3);
-  DEL27(c4);
-  DEL27(c2);
-  DEL27(c5);
+  an0 = CanimVertexInit((CanimVertex *)__builtin_new(0x4C));
+  an1 = Move27((CanimMove *)__builtin_new(0x9C));
+  an2 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
+  an3 = CanimSideInit((CanimSide *)__builtin_new(0x48));
+  c0 = CobjetInit((Cobjet *)__builtin_new(0x54));
+  c1 = CobjetCameraMotionInit((CobjetCameraMotion *)__builtin_new(0x60));
+  c2 = CobjetLightMotionInit((CobjetLightMotion *)__builtin_new(0x58));
+  c3 = CobjetInterfaceInit((CobjetInterface *)__builtin_new(0x74));
+  c4 = Fonts27((CobjetVFonts *)__builtin_new(0x5C));
+  c5 = EnvMap27((Cobjet *)__builtin_new(0x58));
+  SdfClass syms[10] = {{"CanimVertex", (int)CANIM_VTABLE(an0)},
+                       {"CanimMove", (int)CANIM_VTABLE(an1)},
+                       {"CanimMoveCamera", (int)CANIM_VTABLE(an2)},
+                       {"CanimSide", (int)CANIM_VTABLE(an3)},
+                       {"Cobjet", (int)COBJET_VTABLE(c0)},
+                       {"CobjetCameraMotion", (int)COBJET_VTABLE(c1)},
+                       {"CobjetLightMotion", (int)COBJET_VTABLE(c2)},
+                       {"CobjetInterface", (int)COBJET_VTABLE(c3)},
+                       {"CobjetVFonts", (int)COBJET_VTABLE(c4)},
+                       {"CobjetEnvMap", (int)COBJET_VTABLE(c5)}};
+  DEL27(an0, CANIM_VTABLE);
+  DEL27(an1, CANIM_VTABLE);
+  DEL27(an2, CANIM_VTABLE);
+  DEL27(an3, CANIM_VTABLE);
+  DEL27(c0, COBJET_VTABLE);
+  DEL27(c1, COBJET_VTABLE);
+  DEL27(c3, COBJET_VTABLE);
+  DEL27(c4, COBJET_VTABLE);
+  DEL27(c2, COBJET_VTABLE);
+  DEL27(c5, COBJET_VTABLE);
   CModuleMenuLoad(o, 1);
   SfxLoadMenu();
   o->m_camera = CameraInit((Camera *)__builtin_new(0x194));
@@ -458,36 +452,36 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   int b4 = o->m_fresh;
   if (b4) {
     u32 i;
-    Snd27 *b = (Snd27 *)__builtin_new(0x144);
+    WorldPage *b = (WorldPage *)__builtin_new(0x144);
 
-    WorkBufInit(&b->m_120);
-    b->m_13C = -1;
+    WorkBufInit(&b->m_work);
+    b->m_shown = -1;
     D_800C9CEC = b;
     for (i = 0; i < 18; i++) {
-      D_800C9CEC->m_00[i] = gVrmTable[(&D_800C5A80)[i]];
-      D_800C9CEC->m_48[i] = gVrmTable[(&D_800C5AC8)[i]];
+      D_800C9CEC->m_pics[i] = (BsPicture *)gVrmTable[(&D_800C5A80)[i]];
+      D_800C9CEC->m_pics2[i] = (BsPicture *)gVrmTable[(&D_800C5AC8)[i]];
       if ((&D_800C5B10)[i] == -1) {
-        D_800C9CEC->m_90[i] = 0;
+        D_800C9CEC->m_masks[i] = 0;
       } else {
-        D_800C9CEC->m_90[i] = gVrmTable[(&D_800C5B10)[i]];
+        D_800C9CEC->m_masks[i] = (PictureMask *)gVrmTable[(&D_800C5B10)[i]];
       }
       if ((&D_800C5B58)[i] == -1) {
-        D_800C9CEC->m_D8[i] = 0;
+        D_800C9CEC->m_masks2[i] = 0;
       } else {
-        D_800C9CEC->m_D8[i] = gVrmTable[(&D_800C5B58)[i]];
+        D_800C9CEC->m_masks2[i] = (PictureMask *)gVrmTable[(&D_800C5B58)[i]];
       }
     }
     {
-      Tex27 *t = (Tex27 *)gVrmTable[0x82];
+      VrmTexture *t = (VrmTexture *)gVrmTable[0x82];
 
-      D_800C9CEC->m_12C = ((t->m_06 << 6) & 0x3FF) + t->m_00;
-      D_800C9CEC->m_130 = ((t->m_06 << 4) & 0x100) + t->m_01;
-      t = (Tex27 *)gVrmTable[0x83];
-      D_800C9CEC->m_134 = ((t->m_06 << 6) & 0x3FF) + t->m_00;
-      D_800C9CEC->m_138 = ((t->m_06 << 4) & 0x100) + t->m_01;
-      WorkBufAlloc(&D_800C9CEC->m_120, 0x2400);
+      D_800C9CEC->m_x = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      D_800C9CEC->m_y = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      t = (VrmTexture *)gVrmTable[0x83];
+      D_800C9CEC->m_x2 = ((t->m_tpage << 6) & 0x3FF) + t->m_u0;
+      D_800C9CEC->m_y2 = ((t->m_tpage << 4) & 0x100) + t->m_v0;
+      WorkBufAlloc(&D_800C9CEC->m_work, 0x2400);
     }
-    MenuConfigurationSetImages(D_800C8DCC);
+    MenuConfigurationSetImages(D_800C8DCC->m_images);
     gMenuData[0].m_value = D_800C9C08;
     gMenuData[1].m_value = D_800C9C0C;
     gMenuData[2].m_value = D_800C9CEC;
@@ -507,16 +501,16 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
   MenuBindingsInit();
   SceneInit(o->m_scene, (SceneKeys *)o->m_padHandlers, gMenuBindings,
             &gGameSettingsSmall, 0x154, 1);
-  Sub27 *q = &((Mod27 *)o->m_scene->m_varBuf)->m_08;
-  Words27 t = D_800C5BA0;
+  MenuVars *q = &((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu;
+  TrackClassTable t = D_800C5BA0;
   {
     int *pt = (int *)&t;
     int k;
 
     k = gTrackList->m_tracks[gGameTrack].m_class - 1;
-    q->m_0C = -1;
+    q->m_nMotos = -1;
     if ((u32)k < 3) {
-      q->m_0C = *(int *)((char *)pt + (k << 2));
+      q->m_nMotos = *(int *)((char *)pt + (k << 2));
     }
   }
   SceneBindScript(o->m_scene);
@@ -572,7 +566,7 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     }
     goto done;
   } else {
-    Words27 u = D_800C5BAC;
+    TrackClassTable u = D_800C5BAC;
     int *pu;
     int i, j;
     // The track loop's counter in $a1 and the entries' offset in $a2, as the
@@ -581,26 +575,27 @@ int CModuleMenuStart(CModuleMenu *o, int *a) {
     register int k asm("$5");
 
     for (i = 0; i < 48; i++) {
-      ((Name27 *)&gGameSetups)[i] = ((Rec27 *)o->m_AC)[i].m_name;
+      ((MotorSetup *)&gGameSetups)[i] =
+          ((Motor *)o->m_AC)[i].m_config.m_setups[0];
     }
     for (j = 0, pu = (int *)&u; j < 16; j++) {
-      Name27 *dst;
+      MotorSetup *dst;
       int off;
 
       k = 0;
-      dst = &((Name27(*)[16]) & gGameTrackSetups)[0][j];
+      dst = &((MotorSetup(*)[16]) & gGameTrackSetups)[0][j];
       off = 0;
       for (; k < 11; k++) {
         int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_class - 1;
 
         off += sizeof(TrackInfo);
 
-        *dst =
-            ((Rec27 *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j].m_name;
+        *dst = ((Motor *)o->m_AC)[*(int *)((char *)pu + (m << 2)) * 16 + j]
+                   .m_config.m_setups[0];
         dst += 16;
       }
     }
-    *(Big27 *)&gGameRecords = *gDefaultRecords;
+    *(GameRecords *)&gGameRecords = *gDefaultRecords;
   }
 end:
   if (o->m_fresh) {
@@ -633,14 +628,14 @@ int CModuleMenuDisplayOff(CModuleMenu *o) {
 
 /* The race over: what it made freed, the settings kept. */
 void CModuleMenuDestroy(CModuleMenu *o) {
-  Snd27 *b;
+  WorldPage *b;
   Scene *a;
 
   MusicStop(0);
   SfxUnloadMenu();
   if ((b = D_800C9CEC)) {
-    WorkBufFree(&b->m_120);
-    WorkBufDelete(&b->m_120, 2);
+    WorkBufFree(&b->m_work);
+    WorkBufDelete(&b->m_work, 2);
     __builtin_delete(b);
     D_800C9CEC = 0;
   }
@@ -797,7 +792,7 @@ int CModuleMenuFrame(CModuleMenu *o) {
           RaceStartFromMenu();
         }
       }
-    } else if (((Stage27c *)o->m_scene->m_varBuf)->m_1C) {
+    } else if (((MenuVarBuf *)o->m_scene->m_varBuf)->m_menu.m_yesNo) {
       CModuleMenuQuit(o);
       D_800D5FC8 = gGameFlagIndex;
       RaceStartI();
@@ -867,18 +862,19 @@ void CModuleMenuDetach(CModuleMenu *o) {
   CModuleKeepDetach(o);
 }
 
-void CobjetEnvMapDelete(Obj27b *o, int f) { CobjetDtor27(o, f); }
+void CobjetEnvMapDelete(Cobjet *o, int f) { CobjetDelete(o, f); }
 
-void CobjetVFontsDelete_27(Obj27b *o, int f) {
-  o->m_50 = gCobjetVFontsVtable_27;
-  CobjetDtor27(o, f);
+void CobjetVFontsDelete_27(CobjetVFonts *o, int f) {
+  COBJET_VTABLE(o) = (VtEntry *)gCobjetVFontsVtable_27;
+  CobjetDelete(o, f);
 }
 
 /* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
- * (modulemenu.h), then what GCC writes at the end of the file: CModuleMenu's
- * vtable, two small ones, and chunk_26's zero table (CModuleMenuInit's m_60),
- * with chunk_35's D_800C5E09 a second name in its last bytes. 26/27 are one
- * file: chunk_26's data is before (0x800C56B0) and in this run. */
+ * (declared at the top), then what GCC writes at the end of the file:
+ * CModuleMenu's vtable, two small ones, and chunk_26's zero table
+ * (CModuleMenuInit's m_60), with chunk_35's D_800C5E09 a second name in its
+ * last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0) and in
+ * this run. */
 // clang-format off
 int D_800C5A80_def[18] __asm__("D_800C5A80") = {
     104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
@@ -893,8 +889,8 @@ int D_800C5B58_def[18] __asm__("D_800C5B58") = {
     123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
 };
 // clang-format on
-Words27 D_800C5BA0 = {1, 1, 0};
-Words27 D_800C5BAC = {2, 1, 0};
+TrackClassTable D_800C5BA0 = {{1, 1, 0}};
+TrackClassTable D_800C5BAC = {{2, 1, 0}};
 char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";

@@ -74,8 +74,7 @@ struct Page70 {
 
 extern char gCardLoadFileName[];
 extern int D_800C9C04;
-extern int D_800C9C08, D_800C9C0C, D_800C9CEC, D_800C9BF8, D_800C9C18,
-    D_800C8DCC, D_800C92C4;
+extern int D_800C9C08, D_800C9C0C, D_800C9BF8, D_800C9C18;
 extern char gMotosPagePrefix[];
 extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
     gMceCreateMessage[], gMceCloseMessage[], gMceFailureMessage[];
@@ -953,19 +952,6 @@ char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
  * in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
 extern "C" {
 
-// The WORLD pages' data (and the SR pages', the DRAGSTER, TRIAL and TRAFFIC
-// pages'): images drawn in pairs of frames
-struct Spr71 {
-  BsPicture *m_a[18];   // 0x00
-  BsPicture *m_c[18];   // 0x48
-  PictureMask *m_b[18]; // 0x90: m_a's masks
-  PictureMask *m_d[18]; // 0xD8: m_c's
-  WorkBuf m_120;
-  int m_12C, m_130, m_134, m_138;
-  int m_13C; // the frame drawn
-  int m_140; // the frame to draw
-};
-
 extern int gSndPreview;
 extern s8 gSndPreviewOn;
 extern s8 gSndPreviewMaster;
@@ -1005,9 +991,9 @@ extern int gGameSoundSmall asm(
     "gGameSound"); // gGameState's m_settings.m_sound, declared small (one la)
 extern int gGameSettingsSmall asm(
     "gGameSettings"); // gGameState's m_settings, declared small (one la)
-extern int gDefaultRecords, gTeams, gTeamNames, gSeriesTable, gTrackTypes,
-    D_800C9EF4, D_800C9EF8, gDbTexts;
-extern int *D_800C9EF0_ asm("gTrackTypes"); // also read here as a pointer
+extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4,
+    D_800C9EF8, gDbTexts;
+extern int *gTrackTypes_ asm("gTrackTypes"); // also read here as a pointer
 extern int D_800C8DC0, D_800CBF20;
 int GameSetup(void);
 
@@ -1259,7 +1245,7 @@ void MenuWorldEndDraw(Scene *m) {
     n = m->m_page;
   }
   if (!strnicmp(n->m_name, gWorldPagePrefix, 5)) {
-    Spr71 *s = (Spr71 *)n->m_data;
+    WorldPage *s = (WorldPage *)n->m_data;
     Cobjet *from = CobjetListFind(n->m_objects, gWorldBlk2Item, 6);
     Cobjet *to = CobjetListFind(n->m_objects, gWorldT0Item, 4);
     SceneList *r = PageFindList(n, gWorldTabInt03Name);
@@ -1270,7 +1256,7 @@ void MenuWorldEndDraw(Scene *m) {
     u_long *p;
 
     if (s) {
-      s->m_140 = k->m_focus;
+      s->m_next = k->m_focus;
     }
     at = k->m_widgets[k->m_focus]->m_object;
     ((CobjetVFonts *)to)->m_text->m_model =
@@ -1304,20 +1290,20 @@ void MenuWorldEndDraw(Scene *m) {
 /* The sprite's frame drawn, if it changed. */
 void MenuWorldDisp(Scene *m) {
   ScenePage *n;
-  Spr71 *s;
+  WorldPage *s;
 
   if (m->m_state == 1 || m->m_state == 4) {
     n = m->m_prev;
   } else {
     n = m->m_page;
   }
-  s = (Spr71 *)n->m_data;
+  s = (WorldPage *)n->m_data;
   if (s) {
-    int i = s->m_140;
+    int i = s->m_next;
 
-    if (i != s->m_13C) {
-      PictureShow(&s->m_120, s->m_a[i], 0, s->m_12C, s->m_130, s->m_b[i]);
-      s->m_13C = i;
+    if (i != s->m_shown) {
+      PictureShow(&s->m_work, s->m_pics[i], 0, s->m_x, s->m_y, s->m_masks[i]);
+      s->m_shown = i;
     }
   }
 }
@@ -1325,20 +1311,20 @@ void MenuWorldDisp(Scene *m) {
 /* The sprite's frame drawn from its second half, if it changed. */
 void MenuSrDisp(Scene *m) {
   ScenePage *n;
-  Spr71 *s;
+  WorldPage *s;
 
   if (m->m_state == 1 || m->m_state == 4) {
     n = m->m_prev;
   } else {
     n = m->m_page;
   }
-  s = (Spr71 *)n->m_data;
+  s = (WorldPage *)n->m_data;
   if (s) {
-    int i = s->m_140;
+    int i = s->m_next;
 
-    if (i != s->m_13C) {
-      PictureShow(&s->m_120, s->m_c[i], 0, s->m_12C, s->m_130, s->m_d[i]);
-      s->m_13C = i;
+    if (i != s->m_shown) {
+      PictureShow(&s->m_work, s->m_pics2[i], 0, s->m_x, s->m_y, s->m_masks2[i]);
+      s->m_shown = i;
     }
   }
 }
@@ -1346,13 +1332,13 @@ void MenuSrDisp(Scene *m) {
 void MenuWorldOpen(Scene *m) {
   ScenePage *n = m->m_page;
   GameSettings *o = (GameSettings *)m->m_shared;
-  Spr71 *s = (Spr71 *)n->m_data;
+  WorldPage *s = (WorldPage *)n->m_data;
   SceneList *r;
   PageEvent *y;
   int k;
 
   PageFindList(n, gWorldSelWorldName);
-  s->m_13C = -1;
+  s->m_shown = -1;
   if (!o->m_twoPlayers) {
     k = o->m_pageButton[6];
     r = PageFindList(n, gWorldSelWorldName);
@@ -1370,27 +1356,27 @@ void MenuWorldOpen(Scene *m) {
 }
 
 void MenuDragsterOpen(Scene *m) {
-  Spr71 *s = (Spr71 *)m->m_page->m_data;
+  WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_120, s->m_c[17], 1, s->m_12C, s->m_130, s->m_d[17]);
-  PictureShow(&s->m_120, s->m_c[16], 1, s->m_134, s->m_138, s->m_d[16]);
+  PictureShow(&s->m_work, s->m_pics2[17], 1, s->m_x, s->m_y, s->m_masks2[17]);
+  PictureShow(&s->m_work, s->m_pics2[16], 1, s->m_x2, s->m_y2, s->m_masks2[16]);
 }
 
 void MenuTrialOpen(Scene *m) {
-  Spr71 *s = (Spr71 *)m->m_page->m_data;
+  WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_120, s->m_c[12], 1, s->m_12C, s->m_130, s->m_d[12]);
-  PictureShow(&s->m_120, s->m_c[11], 1, s->m_134, s->m_138, s->m_d[11]);
+  PictureShow(&s->m_work, s->m_pics2[12], 1, s->m_x, s->m_y, s->m_masks2[12]);
+  PictureShow(&s->m_work, s->m_pics2[11], 1, s->m_x2, s->m_y2, s->m_masks2[11]);
 }
 
 void MenuTrafficOpen(Scene *m) {
-  Spr71 *s = (Spr71 *)m->m_page->m_data;
+  WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_120, s->m_c[15], 1, s->m_12C, s->m_130, s->m_d[15]);
-  PictureShow(&s->m_120, s->m_c[14], 1, s->m_134, s->m_138, s->m_d[14]);
+  PictureShow(&s->m_work, s->m_pics2[15], 1, s->m_x, s->m_y, s->m_masks2[15]);
+  PictureShow(&s->m_work, s->m_pics2[14], 1, s->m_x2, s->m_y2, s->m_masks2[14]);
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */
@@ -1415,7 +1401,7 @@ int GameSetup(void) {
       int i;
 
       for (i = 0; i < 0x12; i++) {
-        D_800C9EF0_[i] = gTrackList->m_tracks[i].m_class;
+        gTrackTypes_[i] = gTrackList->m_tracks[i].m_class;
       }
     }
     int t =
@@ -1533,8 +1519,8 @@ extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 extern int D_800CBF20;
 extern char *gDbFileName;
 char *DbFileName(void);
-extern int gDefaultRecords, gTeams, gTeamNames, gSeriesTable, gTrackTypes,
-    D_800C9EF4, D_800C9EF8, gDbTexts;
+extern int gTeams, gTeamNames, gSeriesTable, gTrackTypes, D_800C9EF4,
+    D_800C9EF8, gDbTexts;
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss")
 short gSndPreviewVolume;
 int D_800CBF1C;
@@ -1662,7 +1648,7 @@ int gSndPreview = -1;
 int gSndPreviewStopTime = 0;
 s8 gSndPreviewOn = 0;
 s8 gSndPreviewMaster = 0;
-int D_800C9CEC = 0;
+WorldPage *D_800C9CEC = 0;
 char gWorldPagePrefix[] = "WORLD";
 char gWorldBlk2Item[] = "f_blk2";
 char gWorldT0Item[] = "f_t0";
@@ -1677,7 +1663,9 @@ __asm__(".globl D_800C9D3D");
 SECOND_NAME("D_800C9D3D", "D_800C9D3C + 1");
 int D_800C9D40_def[8] __asm__("D_800C9D40") = {0, -1, 0, -1, 0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
-u8 D_800C9D74[12] = {0, 0, 0, 0, 0x30, 0x75, 0, 0, 0, 0, 0, 0};
+// mr3.h's D_800C9D74 (its first byte, read as an s8)
+u8 D_800C9D74_def[12] __asm__("D_800C9D74") = {0, 0, 0, 0, 0x30, 0x75,
+                                               0, 0, 0, 0, 0,    0};
 char gGameModeFreeStyleName[] = "FreeStyle";
 char gGameModeTrafficName[] = "Traffic";
 char gGameModeTrialName[] = "Trial";
@@ -1724,7 +1712,7 @@ char *gTrackShortNames[18] = {
     gTrackShortTr2, gTrackShortFSt, gTrackShortTfc, gTrackShortTf2,
     gTrackShortDr1, gTrackShortDr2,
 };
-int gDefaultRecords = 0;
+GameRecords *gDefaultRecords = 0;
 int gTeams = 0;
 int gTeamNames = 0;
 Championship *gChampionships_def[1] __asm__("gChampionships") = {0};

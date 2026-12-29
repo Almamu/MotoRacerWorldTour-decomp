@@ -6,41 +6,42 @@
  * (the old chunk_27b) and the old chunk_28's head, to CModuleMr3StaticInit, its
  * static initializer. */
 
+#include "langimg/backdrop.h"
 #include "langimg/cobjet.h"
 #include "langimg/controls.h"
 #include "langimg/display.h"
+#include "langimg/font.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
 #include "langimg/memcard.h"
-#include "langimg/modulemenu.h"
+#include "langimg/menupages.h"
+#include "langimg/mr3.h"
+#include "langimg/music.h"
+#include "langimg/picture.h"
 #include "langimg/racepanel.h"
 #include "langimg/replay.h"
 #include "langimg/rumble.h"
+#include "langimg/scene.h"
+#include "langimg/screen.h"
 #include "langimg/sdf.h"
+#include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
 #include "langimg/vtable.h"
 #include "langimg/world.h"
 #include "match.h"
+#include "psyq.h"
 
-// memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
-// it, and its code differs with the header's array
-
-extern "C" {
-// A class with its vtable at 0x34 (chunk_49's), and Cobjet's (at 0x50)
-struct Cob27 {
-  u8 m_00[0x50];
-  VtEntry *m_vtable;
-  int m_54;
-  int m_58;
-};
-// A record with an 11-byte name at 0x17C
-extern int D_800C5A80, D_800C5AC8, D_800C5B10,
-    D_800C5B58; // declared small: one la each
-Cob27 *CobjetInterfaceInit27(void *p) asm(
-    "__15CobjetInterface"); // cobjet.h's, on this chunk's type
-}
+// A module's virtual calls (its vtable is m_vtable), and the display's (m_vt)
+#define VCALL(o, i)                                                            \
+  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
+#define VCALL1(o, i, a)                                                        \
+  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
+      (char *)(o) + (o)->m_vtable[i].m_delta, a))
+#define VCALLD1(o, i, a)                                                       \
+  (((int (*)(void *, int))(o)->m_vt[i].m_func)(                                \
+      (char *)(o) + (o)->m_vt[i].m_delta, a))
 
 extern "C" {
 extern char gCModuleMr3Name[];

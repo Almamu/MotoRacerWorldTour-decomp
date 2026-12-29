@@ -376,8 +376,6 @@ extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
-
-void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d);
 }
 
 // The rotation, from a matrix's first 5 words, through $v0 and $v1
@@ -708,7 +706,7 @@ static inline void SetPl65(Vector3 *p, int x, int y, int z) {
  * is LensUpdate's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's FrustumTransform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
-void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
+void BackdropSetView(Backdrop *w, int i, Screen *v, int d) {
   CameraLens q;
   CameraLens *p = &q;
   int a, t, k, c, j;
@@ -725,8 +723,8 @@ void BackdropSetView(Backdrop *w, int i, RenderVertex *v, int d) {
   p->m_aspectScale = 0x1000;
   LensUpdate(p);
   p->m_baseFov = d;
-  p->m_width = v->m_08;
-  p->m_height = v->m_0C;
+  p->m_width = v->w;
+  p->m_height = v->h;
   a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   p->m_curFar = p->m_far;
   p->m_curNear = p->m_near;
@@ -1647,8 +1645,6 @@ extern int gSinCosTableW[] __asm__("gSinCosTable");
 struct Root66 {
   char m_00[2];
 };
-
-extern s8 D_800C9D74;
 
 #define VCALL2(o, i, a, b)                                                     \
   (((int (*)(void *, int, int))(o)->m_vt[i].m_func)(                           \
