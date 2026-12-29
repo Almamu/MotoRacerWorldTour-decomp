@@ -107,6 +107,30 @@ struct CModule {
   void SetActive(int on);
   void TakeInput(int on);
   void SetVisible(int on);
+
+  // The virtual calls, through m_vtable (its entries, above)
+  int Virtual(int i) {
+    return m_vtable[i].m_func((char *)this + m_vtable[i].m_delta);
+  }
+  int Virtual(int i, int a) {
+    return ((int (*)(void *, int))m_vtable[i].m_func)(
+        (char *)this + m_vtable[i].m_delta, a);
+  }
+  // The same, for an entry whose result isn't used (declared void: its function
+  // pointer and the vtable take other registers, CModuleGameMenu::Frame)
+  void VirtualVoid(int i, int a) {
+    ((void (*)(void *, int))m_vtable[i].m_func)(
+        (char *)this + m_vtable[i].m_delta, a);
+  }
+  // By entry (after the calls above: GCC 2 inlines a call to an inline only
+  // after that one's body)
+  int VirtualDisplayOn() { return Virtual(18); }
+  int VirtualDisplayOff() { return Virtual(19); }
+  int VirtualAttach(int a) { return Virtual(20, a); }
+  int VirtualDetach() { return Virtual(21); }
+  void VirtualSetActive(int on) { VirtualVoid(22, on); }
+  void VirtualSetVisible(int on) { VirtualVoid(23, on); }
+  void VirtualTakeInput(int on) { VirtualVoid(24, on); }
 };
 
 // chunk_24's class on CModule (its vtable gCModuleKeepVtable; no name is

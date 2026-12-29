@@ -126,8 +126,6 @@ int main(void) {
   return 0;
 }
 
-inline void *operator new(unsigned int, void *p) { return p; }
-
 /* Construction and destruction of the global CPair: GCC's _GLOBAL_.I and
  * _GLOBAL_.D, the end of the file, spelled out (the order, above). */
 void PictureBufStaticInit(void) { new (&gPictureBuf) CPair; }

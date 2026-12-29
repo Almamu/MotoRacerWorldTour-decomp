@@ -29,21 +29,9 @@
 #include "langimg/vrm.h"
 #include "langimg/vtable.h"
 
-// WorkBuf's constructor and destructor by their symbols: the world page holding
-// one is made and freed by hand (__builtin_new, __builtin_delete)
-WorkBuf *WorkBufCtor27(WorkBuf *b) asm("__7WorkBuf");
-void WorkBufDtor27(WorkBuf *b, int f) asm("_._7WorkBuf");
-
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
 extern "C" void *gCardSlotsPtr asm("gCardSlots");
-
-// A module's virtual calls (its vtable is m_vtable)
-#define VCALL(o, i)                                                            \
-  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALL1(o, i, a)                                                        \
-  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
 
 extern "C" {
 // This file's data, declared before its definitions below
@@ -52,7 +40,7 @@ extern int gWorldPicIds, gWorldPic2Ids, gWorldMaskIds,
 // By the track's class: the menus' n_motos variable, and the bikes' setup bank
 // the setups by track are copied from (as menupages' gSetupBankByClass)
 extern TrackClassTable gNMotosByClass, gTrackSetupBankByClass;
-extern int gCardIconClut, gCardIconFrame;
+extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
@@ -61,9 +49,9 @@ extern VtEntry gCobjetEnvMapVtable[] __asm__("_vt.12CobjetEnvMap");
 // of each): their vtables, a destructor each. CobjetVFonts' are this file's
 // copies of chunk_28's (_vt.12CobjetVFonts, _._12CobjetVFonts; docs/decomp.md,
 // "A chunk's copy of a function")
-extern u8 gCobjetVFontsVtable_27[];
+extern VtEntry gCobjetVFontsVtableCopy[];
 void CobjetEnvMapDelete(Cobjet *o, int f) __asm__("_._12CobjetEnvMap");
-void CobjetVFontsDelete_27(CobjetVFonts *o, int f);
+void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f);
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
@@ -99,8 +87,8 @@ int gCardIconFrame_def[72] __asm__("gCardIconFrame") = {
 };
 // clang-format on
 // The three demos' tracks and lengths (ms), by gGameDemoIndex
-int gDemoTracks_def[3] __asm__("gDemoTracks") = {6, 0, 5};
-int gDemoTimes_def[3] __asm__("gDemoTimes") = {60000, 60000, 60000};
+int gDemoTracks[3] = {6, 0, 5};
+int gDemoTimes[3] = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
 extern "C" {
@@ -253,8 +241,6 @@ struct Word26 {
   int m_value;
 };
 extern Word26 gRaceVarBonusS asm("gRaceVarBonus");
-// Scene::OpenPage declared int, by its symbol: $v1 for the 1 after it
-int SceneOpenPageI(Scene *s, char *name, int a) asm("OpenPage__5ScenePCci");
 }
 
 /* Back from a race: the race's display set from the settings, then the page for
@@ -291,52 +277,45 @@ void CModuleMenu::ShowRaceResult() {
       }
       if (((u32)gGameRaceFlags >> 2) & 1) {
         MusicPlay(16, 0);
-        SceneOpenPageI(m_scene, gResultScQuickPage, 0);
+        m_scene->OpenPage(gResultScQuickPage, 0);
         m_endCine = 1;
       } else if (gRaceVarSeasonFinished && gRaceVarPointsRanking < 3 &&
                  gRaceVarPointsRanking >= 0) {
         MusicPlay(16, 0);
-        SceneOpenPageI(m_scene, b.m[gRaceVarPointsRanking], 0);
+        m_scene->OpenPage(b.m[gRaceVarPointsRanking], 0);
       } else if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
         MusicPlay(16, 0);
-        SceneOpenPageI(m_scene, d.m[k], 0);
+        m_scene->OpenPage(d.m[k], 0);
       } else if (gRaceVarBonus != -1) {
-        SceneOpenPageI(m_scene, a.m[gRaceVarBonus], 0);
+        m_scene->OpenPage(a.m[gRaceVarBonus], 0);
       }
     }
   }
 }
 
-// An object deleted through its virtual destructor
-#define DEL27(p, vt)                                                           \
-  if (p) {                                                                     \
-    ((void (*)(void *, int))((VtEntry *)vt(p))[1].m_func)(                     \
-        (char *)(p) + ((VtEntry *)vt(p))[1].m_delta, 3);                       \
-  }
+// The classes' constructors, inlined. CanimMove's is written out (its base
+// built in place, then its vtable and field): as `new CanimMove` (its inline
+// constructor) two of the objects' registers swap
+extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
 
-// The classes' constructors, inlined. CanimMove's is written out: as `new
-// CanimMove` (its inline constructor) two of the objects' registers swap
-extern int gCanimMoveVtable27 __asm__("_vt.9CanimMove");
-CanimBase *CanimBaseCtor27(CanimBase *o) asm("__9CanimBase");
-
-static inline CanimMove *Move27(CanimMove *p) {
-  CanimBaseCtor27(p);
-  CANIM_VTABLE(p) = &gCanimMoveVtable27;
+static inline CanimMove *BuildCanimMove(CanimMove *p) {
+  new (p) CanimBase;
+  CANIM_VTABLE(p) = &gCanimMoveVtable;
   p->m_facePath = 0;
   return p;
 }
 
-static inline CobjetVFonts *Fonts27(CobjetVFonts *p) {
+static inline CobjetVFonts *BuildCobjetVFonts(CobjetVFonts *p) {
   CobjetInit(p);
-  COBJET_VTABLE(p) = (VtEntry *)gCobjetVFontsVtable_27;
+  COBJET_VTABLE(p) = gCobjetVFontsVtableCopy;
   p->m_colour = 0;
   p->m_text = 0;
   return p;
 }
 
-static inline Cobjet *EnvMap27(Cobjet *p) {
+static inline Cobjet *BuildCobjetEnvMap(Cobjet *p) {
   CobjetInit(p);
-  COBJET_VTABLE(p) = (VtEntry *)gCobjetEnvMapVtable;
+  COBJET_VTABLE(p) = gCobjetEnvMapVtable;
   return p;
 }
 
@@ -344,7 +323,7 @@ static inline Cobjet *EnvMap27(Cobjet *p) {
 // cross-jumping merges from the format's address on (the name's address set
 // first in each arm, as the original's; through an inline returning the number,
 // the name's address is set after the fallback's load)
-#define LangPrint27(name, fmt)                                                 \
+#define LANGUAGE_SPRINTF(name, fmt)                                            \
   {                                                                            \
     BootInfo *s = gBootInfo;                                                   \
                                                                                \
@@ -357,14 +336,14 @@ static inline Cobjet *EnvMap27(Cobjet *p) {
 
 /* The menus set up: the classes' vtables given to the menus' module, the
  * module loaded, the sounds' tables, the stage's tables. */
-// Lang27's pointer and the track loop's counter pinned to the original's
-// registers, the track loop's offset stepped by hand, the SDF's name and load
-// written in each arm. The class table is an initializer: GCC builds it in a
-// temporary and copies it in, and the initializer's clobber of the temporary is
-// what puts c5's store to its stack slot before the vtable's (issue-28's D105).
-// The chunk is built with -fwritable-strings (langimg's literals are .data,
-// none merged), so its literals are its own .data, at 0x800C5994 in
-// config/langimg.yaml.
+// LANGUAGE_SPRINTF's pointer and the track loop's counter pinned to the
+// original's registers, the track loop's offset stepped by hand, the SDF's name
+// and load written in each arm. The class table is an initializer: GCC builds
+// it in a temporary and copies it in, and the initializer's clobber of the
+// temporary is what puts c5's store to its stack slot before the vtable's
+// (issue-28's D105). The chunk is built with -fwritable-strings (langimg's
+// literals are .data, none merged), so its literals are its own .data, at
+// 0x800C5994 in config/langimg.yaml.
 int CModuleMenu::Start(int *a) {
   int dbg;
   CanimBase *an0, *an1, *an2, *an3;
@@ -383,15 +362,15 @@ int CModuleMenu::Start(int *a) {
     CardSetup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = new CanimVertex;
-  an1 = Move27((CanimMove *)__builtin_new(0x9C));
+  an1 = BuildCanimMove((CanimMove *)__builtin_new(0x9C));
   an2 = CanimMoveCameraInit((CanimMoveCamera *)__builtin_new(0xA0));
   an3 = new CanimSide;
   c0 = new Cobjet;
   c1 = new CobjetCameraMotion;
   c2 = new CobjetLightMotion;
   c3 = new CobjetInterface;
-  c4 = Fonts27((CobjetVFonts *)__builtin_new(0x5C));
-  c5 = EnvMap27((Cobjet *)__builtin_new(0x58));
+  c4 = BuildCobjetVFonts((CobjetVFonts *)__builtin_new(0x5C));
+  c5 = BuildCobjetEnvMap((Cobjet *)__builtin_new(0x58));
   SdfClass syms[10] = {{"CanimVertex", (int)CANIM_VTABLE(an0)},
                        {"CanimMove", (int)CANIM_VTABLE(an1)},
                        {"CanimMoveCamera", (int)CANIM_VTABLE(an2)},
@@ -402,16 +381,16 @@ int CModuleMenu::Start(int *a) {
                        {"CobjetInterface", (int)COBJET_VTABLE(c3)},
                        {"CobjetVFonts", (int)COBJET_VTABLE(c4)},
                        {"CobjetEnvMap", (int)COBJET_VTABLE(c5)}};
-  DEL27(an0, CANIM_VTABLE);
-  DEL27(an1, CANIM_VTABLE);
-  DEL27(an2, CANIM_VTABLE);
-  DEL27(an3, CANIM_VTABLE);
-  DEL27(c0, COBJET_VTABLE);
-  DEL27(c1, COBJET_VTABLE);
-  DEL27(c3, COBJET_VTABLE);
-  DEL27(c4, COBJET_VTABLE);
-  DEL27(c2, COBJET_VTABLE);
-  DEL27(c5, COBJET_VTABLE);
+  delete an0;
+  delete an1;
+  delete an2;
+  delete an3;
+  delete c0;
+  delete c1;
+  delete c3;
+  delete c4;
+  delete c2;
+  delete c5;
   Load(1);
   SfxLoadMenu();
   m_camera = new Camera;
@@ -429,12 +408,12 @@ int CModuleMenu::Start(int *a) {
     if (m_fresh) {
       static char fmt[] = "data\\final\\Menu_%d.Sdf";
 
-      LangPrint27(name, fmt);
+      LANGUAGE_SPRINTF(name, fmt);
       m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     } else {
       static char fmt[] = "data\\final\\EndM_%d.Sdf";
 
-      LangPrint27(name, fmt);
+      LANGUAGE_SPRINTF(name, fmt);
       m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     }
   }
@@ -443,9 +422,8 @@ int CModuleMenu::Start(int *a) {
   int b4 = m_fresh;
   if (b4) {
     u32 i;
-    WorldPage *b = (WorldPage *)__builtin_new(0x144);
+    WorldPage *b = new WorldPage;
 
-    WorkBufCtor27(&b->m_work);
     b->m_shown = -1;
     gWorldPage = b;
     for (i = 0; i < 18; i++) {
@@ -599,7 +577,7 @@ done:
 
 int CModuleMenu::DisplayOn() {
   Display *p = gDisplayTable.GetDisplay(m_display);
-  int r = VCALL1(this, 20, 1);
+  int r = VirtualAttach(1);
 
   if (r) {
     ((Screen *)p->SelectScreen(m_scene->m_screen))->m_camera =
@@ -609,7 +587,7 @@ int CModuleMenu::DisplayOn() {
 }
 
 int CModuleMenu::DisplayOff() {
-  int v = VCALL(this, 21);
+  int v = VirtualDetach();
   int r = 0;
 
   if (v) {
@@ -627,7 +605,7 @@ void CModuleMenu::Destroy() {
   SfxUnloadMenu();
   if ((b = gWorldPage)) {
     b->m_work.Free();
-    WorkBufDtor27(&b->m_work, 2);
+    b->m_work.~WorkBuf();
     __builtin_delete(b);
     gWorldPage = 0;
   }
@@ -698,10 +676,9 @@ int CModuleMenu::Draw() {
 
 // The game menu's step by the stage's state: 4 sets up the keys, 7 starts the
 // next demo from two tables by gGameDemoIndex (clamped to 0-2), 6 quits to the
-// module the flags at 0xB4 and 0xBC pick. RaceStart is called as RaceStartI,
-// declared int (mr3.h: the global load after the call takes the original's
-// $v1). gDemoTimes is declared 8 bytes long (-G8 small data to cc1: its address
-// one la) and gDemoTracks is the header's array (split).
+// module the flags at 0xB4 and 0xBC pick. gDemoTimes is declared 8 bytes long
+// (-G8 small data to cc1: its address one la) and gDemoTracks is the header's
+// array (split).
 extern int gDemoTimesS[2] __asm__("gDemoTimes");
 int CModuleMenu::Frame() {
   int s;
@@ -779,7 +756,7 @@ int CModuleMenu::Frame() {
             gGameP1Bike = gSettingsP1Bike;
             gGameP2Bike = gSettingsP2Bike;
           }
-          RaceStartI();
+          RaceStart();
         } else {
           RaceStartFromMenu();
         }
@@ -787,7 +764,7 @@ int CModuleMenu::Frame() {
     } else if (((MenuVarBuf *)m_scene->m_varBuf)->m_menu.m_yesNo) {
       Quit();
       gGameBonus = gGameFlagIndex;
-      RaceStartI();
+      RaceStart();
     } else {
       Quit();
       ModuleRunnerPost((ModuleMsg *)&gModuleRunnerS, 2, -1, 2, 0x11, 2,
@@ -837,7 +814,7 @@ int CModuleMenu::Attach() {
     }
   }
   if (!r) {
-    VCALL(this, 21);
+    VirtualDetach();
   }
   return r;
 }
@@ -856,8 +833,8 @@ void CModuleMenu::Detach() {
 
 void CobjetEnvMapDelete(Cobjet *o, int f) { CobjetDelete(o, f); }
 
-void CobjetVFontsDelete_27(CobjetVFonts *o, int f) {
-  COBJET_VTABLE(o) = (VtEntry *)gCobjetVFontsVtable_27;
+void CobjetVFontsDeleteCopy(CobjetVFonts *o, int f) {
+  COBJET_VTABLE(o) = gCobjetVFontsVtableCopy;
   CobjetDelete(o, f);
 }
 
@@ -887,64 +864,39 @@ char gEndCineMessage[] = "Go End Cine\n";
 char gEndCinePath[] = "data\\cineendr.dxr";
 char gAvailableMemFormat[] = "available mem : %d\n";
 
-// The entries, the methods by their symbols (a table can't take a method's
-// address as a function)
-void CModuleKeepCreateVt() asm("Create__11CModuleKeep");
-void CModuleMenuStartVt() asm("Start__11CModuleMenuPi");
-void CModuleMenuDrawVt() asm("Draw__11CModuleMenu");
-void CModuleMenuFrameVt() asm("Frame__11CModuleMenu");
-void CModuleKeepStopVt() asm("Stop__11CModuleKeep");
-void CModuleMenuDestroyVt() asm("Destroy__11CModuleMenu");
-void CModuleEntry8Vt() asm("Entry8__7CModule");
-void CModuleEntry9Vt() asm("Entry9__7CModule");
-void CModuleEntry10Vt() asm("Entry10__7CModule");
-void CModuleEntry11Vt() asm("Entry11__7CModule");
-void CModuleEntry12Vt() asm("Entry12__7CModule");
-void CModuleEntry13Vt() asm("Entry13__7CModule");
-void CModuleEntry14Vt() asm("Entry14__7CModule");
-void CModuleEntry15Vt() asm("Entry15__7CModule");
-void CModuleEntry16Vt() asm("Entry16__7CModule");
-void CModuleEntry17Vt() asm("Entry17__7CModule");
-void CModuleMenuDisplayOnVt() asm("DisplayOn__11CModuleMenu");
-void CModuleMenuDisplayOffVt() asm("DisplayOff__11CModuleMenu");
-void CModuleMenuAttachVt() asm("Attach__11CModuleMenu");
-void CModuleMenuDetachVt() asm("Detach__11CModuleMenu");
-void CModuleSetActiveVt() asm("SetActive__7CModulei");
-void CModuleSetVisibleVt() asm("SetVisible__7CModulei");
-void CModuleTakeInputVt() asm("TakeInput__7CModulei");
+// The entries: the methods' addresses; the destructor by its symbol, as C++
+// can't take a destructor's address
 void CModuleMenuDeleteVt() asm("_._11CModuleMenu");
-extern "C" {
-VtEntry gCModuleMenuVtable_def[25] __asm__("_vt.11CModuleMenu") = {
+VtEntry gCModuleMenuVtable[25] = {
     VT_NONE,
     VT_FUNC(CModuleMenuDeleteVt),
-    VT_FUNC(CModuleKeepCreateVt),
-    VT_FUNC(CModuleMenuStartVt),
-    VT_FUNC(CModuleMenuDrawVt),
-    VT_FUNC(CModuleMenuFrameVt),
-    VT_FUNC(CModuleKeepStopVt),
-    VT_FUNC(CModuleMenuDestroyVt),
-    VT_FUNC(CModuleEntry8Vt),
-    VT_FUNC(CModuleEntry9Vt),
-    VT_FUNC(CModuleEntry10Vt),
-    VT_FUNC(CModuleEntry11Vt),
-    VT_FUNC(CModuleEntry12Vt),
-    VT_FUNC(CModuleEntry13Vt),
-    VT_FUNC(CModuleEntry14Vt),
-    VT_FUNC(CModuleEntry15Vt),
-    VT_FUNC(CModuleEntry16Vt),
-    VT_FUNC(CModuleEntry17Vt),
-    VT_FUNC(CModuleMenuDisplayOnVt),
-    VT_FUNC(CModuleMenuDisplayOffVt),
-    VT_FUNC(CModuleMenuAttachVt),
-    VT_FUNC(CModuleMenuDetachVt),
-    VT_FUNC(CModuleSetActiveVt),
-    VT_FUNC(CModuleSetVisibleVt),
-    VT_FUNC(CModuleTakeInputVt),
+    VT_FUNC(&CModuleKeep::Create),
+    VT_FUNC(&CModuleMenu::Start),
+    VT_FUNC(&CModuleMenu::Draw),
+    VT_FUNC(&CModuleMenu::Frame),
+    VT_FUNC(&CModuleKeep::Stop),
+    VT_FUNC(&CModuleMenu::Destroy),
+    VT_FUNC(&CModule::Entry8),
+    VT_FUNC(&CModule::Entry9),
+    VT_FUNC(&CModule::Entry10),
+    VT_FUNC(&CModule::Entry11),
+    VT_FUNC(&CModule::Entry12),
+    VT_FUNC(&CModule::Entry13),
+    VT_FUNC(&CModule::Entry14),
+    VT_FUNC(&CModule::Entry15),
+    VT_FUNC(&CModule::Entry16),
+    VT_FUNC(&CModule::Entry17),
+    VT_FUNC(&CModuleMenu::DisplayOn),
+    VT_FUNC(&CModuleMenu::DisplayOff),
+    VT_FUNC(&CModuleMenu::Attach),
+    VT_FUNC(&CModuleMenu::Detach),
+    VT_FUNC(&CModule::SetActive),
+    VT_FUNC(&CModule::SetVisible),
+    VT_FUNC(&CModule::TakeInput),
 };
-VtEntry gCobjetEnvMapVtable_def[2] __asm__("_vt.12CobjetEnvMap") = {
-    VT_NONE, VT_FUNC(CobjetEnvMapDelete)};
-VtEntry gCobjetVFontsVtable_27_def[2] __asm__("gCobjetVFontsVtable_27") = {
-    VT_NONE, VT_FUNC(CobjetVFontsDelete_27)};
+extern "C" {
+VtEntry gCobjetEnvMapVtable[2] = {VT_NONE, VT_FUNC(CobjetEnvMapDelete)};
+VtEntry gCobjetVFontsVtableCopy[2] = {VT_NONE, VT_FUNC(CobjetVFontsDeleteCopy)};
 }
 int gMenuPadHandlers_def[77] __asm__("gMenuPadHandlers") = {0};
 __asm__(".globl D_800C5E09\n.set D_800C5E09, gMenuPadHandlers + 0x131");

@@ -193,9 +193,6 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
   return 0;
 }
 
-// gTimer built in place by the users' counter (TimerAcquire)
-inline void *operator new(unsigned int, void *p) { return p; }
-
 void TimerRelease(void) {
   if (--gTimerRefs[0] == 0) {
     gTimer.~Timer();

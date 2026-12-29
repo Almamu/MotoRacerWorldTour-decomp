@@ -628,12 +628,10 @@ void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 // the menu or for a demo; its game mode by the track (keep: the track kept as
 // the mode's own); its track, bike and laps chosen by the mode; its modules
 // posted (the race's and the game menu's, gRaceSlots their owner). RaceStart
-// chooses the track and posts them (RaceStartI: the same declared int, its
-// result read: the global load after the call then takes the original's $v1,
-// chunks 27 and 29). Back from a race, the two modules are deleted, then the
-// menu made or the next race started
-void RaceStart(void);
-int RaceStartI(void) asm("RaceStart");
+// chooses the track and posts them, returning what the last of those returned
+// (read by chunks 27 and 29). Back from a race, the two modules are deleted,
+// then the menu made or the next race started
+int RaceStart(void);
 int RaceSettingsFromMenu(void);
 // The race's settings put back from a demo's header: 0 without one
 int RaceSettingsRestore(DemoHeader *s);

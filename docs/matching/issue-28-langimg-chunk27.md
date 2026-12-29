@@ -60,7 +60,7 @@ global (`D_800C5868`).
 | `CModuleMenu::Quit` | matches | an event sent, the stage told |
 | `CModuleMenu::Attach` | matches | another object set up, a value from `HeapLargestFree` passed to it |
 | `CModuleMenu::Detach` | matches | another object's fields set |
-| `CobjetEnvMapDelete`, `CobjetVFontsDelete_27` | match | destructors of classes on `Cobjet` |
+| `CobjetEnvMapDelete`, `CobjetVFontsDeleteCopy` | match | destructors of classes on `Cobjet` |
 | `__10CModuleMr3` | matches | the constructor |
 | `CModuleMr3::SetVar` | matches | a word stored |
 | `CModuleMr3::EndRace` | matches | the race's mode checked |

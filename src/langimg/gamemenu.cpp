@@ -35,17 +35,6 @@ extern char gGameMenuEndMenuName[], gGameMenuNameFormat[],
 extern char gGameMenuNameParenFormat[], gGameMenuTwoStrFormat[],
     gGameMenuParenFormat[];
 
-#define VCALL(o, i)                                                            \
-  ((o)->m_vtable[i].m_func((char *)(o) + (o)->m_vtable[i].m_delta))
-#define VCALL1(o, i, a)                                                        \
-  (((int (*)(void *, int))(o)->m_vtable[i].m_func)(                            \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
-// The same, for a method whose result isn't used (declared void: its function
-// pointer and vtable take the other registers, CModuleGameMenu::Frame)
-#define VCALL1V(o, i, a)                                                       \
-  (((void (*)(void *, int))(o)->m_vtable[i].m_func)(                           \
-      (char *)(o) + (o)->m_vtable[i].m_delta, a))
-
 // The file's data and .sbss (defined below under names of their own), as its
 // code reads them
 extern char gGameMenuTextBuf[]; // a text buffer of 64
@@ -246,7 +235,7 @@ int CModuleGameMenu::Start(int a) {
   int r;
 
   CModuleKeepStartI(this, a);
-  r = VCALL1(this, 25, a);
+  r = Virtual(25, a);
   LoadFonts();
   CModuleGameMenu::SetupScene();
   m_mr3 = 0;
@@ -325,7 +314,7 @@ void CModuleGameMenu::LoadFonts() {
 }
 
 int CModuleGameMenu::DisplayOn() {
-  int r = VCALL1(this, 20, 1);
+  int r = VirtualAttach(1);
   Display *p = gDisplayTable.GetDisplay(m_display);
 
   if (p) {
@@ -335,7 +324,7 @@ int CModuleGameMenu::DisplayOn() {
 }
 
 int CModuleGameMenu::DisplayOff() {
-  int v = VCALL(this, 21);
+  int v = VirtualDetach();
   int r = 0;
 
   if (v) {
@@ -458,7 +447,7 @@ int CModuleGameMenu::Frame() {
     }
     l = &m_keys;
     if ((u32)(m_shown - 2) < 2) {
-      VCALL1V(this, 23, 1);
+      VirtualSetVisible(1);
     }
     l->FindCurrent();
     if (m_keys.m_found != -1) {
@@ -602,13 +591,13 @@ int CModuleGameMenu::Frame() {
         if (on) {
           SfxRestartRace();
         }
-        VCALL1V(m_mr3, 22, 1);
+        m_mr3->VirtualSetActive(1);
         Reset23(m_scene);
-        VCALL1V(this, 22, 0);
-        VCALL1V(this, 23, 0);
+        VirtualSetActive(0);
+        VirtualSetVisible(0);
         if (one) {
-          VCALL1V(m_mr3, 24, 1);
-          VCALL1V(this, 24, 0);
+          m_mr3->VirtualTakeInput(1);
+          VirtualTakeInput(0);
         }
         m_drawScene = 0;
       }
