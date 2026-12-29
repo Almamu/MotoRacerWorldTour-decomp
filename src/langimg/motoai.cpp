@@ -760,10 +760,11 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         if (m->m_jump) {
           // The point's copy carried round the loop, set before the first test
           // and at the bottom (the original's addu $a0, $s3 in both branches'
-          // slots, and addiu $s3, $a0, 1 in the step). Pinned: as a pseudo,
-          // GCSE's copy propagation saw q == pt on both edges into the loop and
-          // stepped pt in place; OPAQUE instead keeps the copy out of the slots
-          register int q asm("$4") = pt;
+          // slots, and addiu $s3, $a0, 1 in the step). A workaround: pn (set
+          // again below before its use) copied from it too, which keeps GCSE's
+          // copy propagation from stepping pt in place through q (found with
+          // the permuter)
+          int q = pn = pt;
 
           if (!(secs[s].m_lines[lane][pt].m_flags & 0x80)) {
             do {
