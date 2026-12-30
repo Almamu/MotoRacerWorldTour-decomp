@@ -137,7 +137,7 @@ start:
   while (CdReadSync(1, 0) > 0) {
   }
   hdr = (DPSHEADER *)buf;
-  if (hdr->id != 0x5044 && hdr->type != 0x53) {
+  if (hdr->id != DPSHEADER::ID_DPS && hdr->type != DPSHEADER::TYPE_DPS) {
     printf("%s is not Dps File\n", path);
     printf("ID %04x Type %04x\n", hdr->id, hdr->type);
     free(gMovieRing);
@@ -237,7 +237,8 @@ start:
             CdReady(0, 0);
             CdGetSector(gMovieRing, 0x200);
             hdr = (DPSHEADER *)gMovieRing;
-          } while (hdr->width != 0x4E45 || hdr->height != 0x44);
+          } while (hdr->width != DPSHEADER::END_WIDTH ||
+                   hdr->height != DPSHEADER::END_HEIGHT);
         }
         printf("Out cine sound\n");
         SsSetMVol(0, 0);
@@ -362,7 +363,7 @@ u_long *strNext(DECENV *dec) {
       SsSetSerialVol(0, (gMovieVolume * 2) >> 16, (gMovieVolume * 2) >> 16);
     }
   }
-  if (sector->type != 0x8001) {
+  if (sector->type != StHEADER::TYPE_MDEC) {
     printf("Not Str Header %04x %04x\n", sector->id, sector->type);
     StFreeRing(addr);
     return 0;

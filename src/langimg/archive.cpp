@@ -19,14 +19,14 @@ void CdReadingBegin(void) { gCdReading[0] = 1; }
 
 void CdReadingEnd(void) { gCdReading[0] = 0; }
 
-/* The archive's entries' size, 0x30 when it gives none. */
+/* The archive's entries' size, ENTRY_SIZE_DEFAULT when it gives none. */
 int Archive::EntrySize() {
   int r = 0;
 
   if (this) {
     r = m_entrySize;
     if (!r) {
-      r = 0x30;
+      r = ENTRY_SIZE_DEFAULT;
     }
   }
   return r;
@@ -62,8 +62,8 @@ CdlFILE *CdFindFile(CdlFILE *fp, char *name) {
 }
 
 /* size bytes read from loc into buf (allocated if none is given), the sector
- * read again twice on an error. Mode 2 reads an archive's header: its first
- * sector gives its size. */
+ * read again twice on an error. CD_READ_ARCHIVE reads an archive's header: its
+ * first sector gives its size. */
 void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf) {
   u_char param[8];
   CdlLOC pos = *loc;
@@ -106,7 +106,7 @@ retry:
       if (CdGetSector(p, 0x200) != r) {
         goto fail;
       }
-      if (mode == 2 && p == buf) {
+      if (mode == CD_READ_ARCHIVE && p == buf) {
         int len = ((Archive *)buf)->m_count * ((Archive *)buf)->EntrySize();
 
         size = len + 0x10;
@@ -161,7 +161,7 @@ ArchiveEntry *Archive::FindEntry(char *name) {
       strcpy(buf, name);
       strupr(buf);
       hash = Crc32(buf, strlen(name), 0);
-      if (m_flags & 8) {
+      if (m_flags & FLAG_SORTED) {
         u32 hi = n - 1;
         u32 lo = 0;
         u32 mid;
@@ -233,7 +233,7 @@ Archive *OpenArchive(char *name, void *buf) {
     int step;
     u8 *e;
 
-    h = (Archive *)CdReadSectors(2, &fp.pos, 0x800, buf);
+    h = (Archive *)CdReadSectors(CD_READ_ARCHIVE, &fp.pos, 0x800, buf);
     step = h->EntrySize();
     i = 0;
     if (h->m_count) {
@@ -262,7 +262,7 @@ void *Archive::LoadEntryData(ArchiveEntry *b, void *buf, int *out) {
   u32 crc;
 
 again:
-  buf = CdReadSectors(0, &b->m_loc, b->m_size, buf);
+  buf = CdReadSectors(CD_READ_DATA, &b->m_loc, b->m_size, buf);
   CrcTableToScratchpad();
   crc = Crc32(buf, b->m_size, 0);
   CrcTableReset();

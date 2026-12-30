@@ -200,7 +200,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
     dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
   }
   LoadEntry(gArchive, name, dest, 0);
-  if (*(u32 *)dest == 0x53535A4C) {
+  if (*(u32 *)dest == LZSS_MAGIC) {
     if (allocated) {
       size = ((u32 *)dest)[1];
       LzssDecompress(dest + 8, buf);
@@ -281,12 +281,12 @@ retry:
       if (CdGetSector(p, 0x200) != r) {
         goto error;
       }
-      if (mode == 2 && p == dest) {
+      if (mode == CD_READ_ARCHIVE && p == dest) {
         esize = 0;
         if (dest) {
           esize = ((Archive *)dest)->entrySize;
           if (esize == 0) {
-            esize = 0x30;
+            esize = Archive::ENTRY_SIZE_DEFAULT;
           }
         }
         size = ((Archive *)dest)->count * esize + 0x10;
@@ -332,7 +332,7 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
     esize = arc->entrySize;
     e = arc->entries;
     if (esize == 0) {
-      esize = 0x30;
+      esize = Archive::ENTRY_SIZE_DEFAULT;
     }
     stride = esize;
     count = arc->count;
@@ -343,7 +343,7 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
       strcpy(buf, name);
       StrUpper(buf);
       hash = Crc32((u8 *)buf, strlen(name), 0);
-      if (arc->flags & 8) {
+      if (arc->flags & Archive::FLAG_SORTED) {
         hi = count - 1;
         lo = 0;
         p = (ArchiveEntry *)((u8 *)e + hi * esize);
@@ -407,13 +407,13 @@ Archive *OpenArchive(char *path, void *dest) {
   gCdReading = 0;
   VSync(0);
   if (found) {
-    arc = (Archive *)CdReadSectors(2, &file.pos, 0x800, dest);
+    arc = (Archive *)CdReadSectors(CD_READ_ARCHIVE, &file.pos, 0x800, dest);
     esize = 0;
     e = arc->entries;
     if (arc) {
       esize = arc->entrySize;
       if (esize == 0) {
-        esize = 0x30;
+        esize = Archive::ENTRY_SIZE_DEFAULT;
       }
     }
     for (i = 0; i < arc->count; i++) {
@@ -440,7 +440,7 @@ void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
   if (e) {
     allocated = dest == 0;
   retry:
-    dest = CdReadSectors(0, (CdlLOC *)&e->loc, e->size, dest);
+    dest = CdReadSectors(CD_READ_DATA, (CdlLOC *)&e->loc, e->size, dest);
     if (e->crc != Crc32((u8 *)dest, e->size, 0)) {
       if (retries) {
         if (allocated) {

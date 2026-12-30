@@ -10,8 +10,10 @@
 
 /* Sector header of a movie frame (Sony's StHEADER) */
 typedef struct {
+  enum { TYPE_MDEC = 0x8001 }; /* type: a frame's MDEC data */
+
   u_short id;
-  u_short type; /* 0x8001: MDEC data */
+  u_short type; /* TYPE_MDEC */
   u_short secCount;
   u_short nSectors;
   u_long frameCount;
@@ -25,8 +27,17 @@ typedef struct {
 
 /* A .DPS file's first sector (docs/formats/dps.md) */
 typedef struct {
-  u_short id;   /* "DP" */
-  u_short type; /* "S" */
+  enum {
+    ID_DPS = 0x5044, /* id: "DP" */
+    TYPE_DPS = 0x53, /* type: "S" */
+    /* the movie's last sector (its audio's end) reads "END" where the first
+     * has width and height */
+    END_WIDTH = 0x4E45, /* "EN" */
+    END_HEIGHT = 0x44   /* "D" */
+  };
+
+  u_short id;   /* ID_DPS */
+  u_short type; /* TYPE_DPS */
   u_char unk4[0xC];
   u_short width;
   u_short height;
