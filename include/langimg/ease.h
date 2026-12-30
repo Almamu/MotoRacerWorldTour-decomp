@@ -16,6 +16,12 @@ extern "C" {
 
 // An eased value (0x1C bytes); the values are in 4096ths
 struct Ease {
+  enum {
+    ONE = 0x1000,         // 1.0: the value's limit either way
+    DEFAULT_RATE = 0x3AE, // Reset's rate
+    DEFAULT_LEAD = 0x333  // Reset's lead, 0.2 of the way
+  };
+
   int m_value;  // within -0x1000..0x1000
   int m_target; // what it's moved towards
   int m_rate;   // how fast
