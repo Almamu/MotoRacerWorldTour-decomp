@@ -557,7 +557,8 @@ the game's own classes (MotoBase, MotoAi):
   whole game changes 9 of the 71 objects (scene, gamemenu, modulemenu,
   raceplaces, racebikes, racesetup, racepanel, menupages, render), whose
   medium tables (12 bytes up) the original splits; those keep -G8 and
-  their aliases. Swept per file (-G8 to -G8192, each object compared
+  their aliases (racesetup, racepanel and raceplaces no longer: "Fields of
+  big objects", below). Swept per file (-G8 to -G8192, each object compared
   section by section with the aliases gone): cobjet, draw_env, scene,
   scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
   bytes; draw_env, scene from 12: `gEnvMapLight`; scenesound from 1024:
@@ -587,12 +588,20 @@ the game's own classes (MotoBase, MotoAi):
   declared `[]` (as 292 words it is small at -G5956 and racedraw's la
   differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp but
   not declared in a header (racepanel and racesetup, -G8, declare it one
-  word). What stays, tried: the -G8 files (raceplaces, racebikes, racesetup,
-  racepanel, gamemenu, modulemenu, menupages) read `gGameState` by its
-  second names: at -G8 their field accesses take GCC's split-address form
-  (la then offsets), and from -G12 their own medium tables lose their split
-  addresses (racesetup's 12-byte copy, racepanel's `gHudContext`, which the
-  original reaches as la plus offsets, so it is not small there); render
+  word). racesetup, racepanel and raceplaces are -G5956 too (#1617): what
+  looked like medium tables the original splits were a pointer and local
+  initializers. racesetup matches as it is. racepanel's `RacePanel::UpdateRow`
+  takes `HudContext *h = &gHudContext` after its early return (the split la
+  and two offsets), as dashboard.cpp's functions do. raceplaces' music tables
+  are `RaceReset`'s locals initialized from constants: GCC writes such a
+  constant once (the replay's, read twice, is one copy) in the file's data
+  where the function is compiled. Its address is a constant's label, which
+  is never small, so it's split at any -G. Its strings are defined before the
+  functions, so the constants follow them as in the original's data. Still
+  -G8, their second names kept: racebikes, gamemenu, modulemenu and
+  menupages. At -G8 their field accesses take GCC's split-address form (la
+  then offsets), and from -G12 their own medium tables lose their split
+  addresses; render
   keeps `gFrustumFar` (as a field the `lui` takes another register) and
   worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
   `gTimerRunTime` (as `gTimer.m_runTime` one register differs in

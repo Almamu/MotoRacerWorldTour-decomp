@@ -72,19 +72,19 @@ int CModuleMr3::EndMenu() {
   int r = 0;
 
   if (!EndUpdate()) {
-    if (!gGameDemo) {
+    if (!gGameState.m_demo) {
 
       if (m_race->m_mode & 0xA8) {
         char buf[32];
         ScenePage *h = m_gameMenu->m_scene->FindPage(gMr3EndTwoPlayersName);
 
-        sprintf(buf, gMr3IntFormat, gGameWins);
+        sprintf(buf, gMr3IntFormat, gGameState.m_wins[0]);
         m_gameMenu->SetTextNamed(h, gMr3Score1Item, buf);
-        sprintf(buf, gMr3IntFormat, gGameWins2);
+        sprintf(buf, gMr3IntFormat, gGameState.m_wins[1]);
         m_gameMenu->SetTextNamed(h, gMr3Score2Item, buf);
         m_gameMenu->OpenMenu(gMr3EndTwoPlayersName, 6, 0);
-      } else if (gGameMode != 2) {
-        if (gGameMode == 4) {
+      } else if (gGameState.m_mode != 2) {
+        if (gGameState.m_mode == 4) {
           m_gameMenu->OpenMenu(gMr3QaEliminatedName, 0, 0);
         }
       } else {
@@ -106,15 +106,15 @@ int CModuleMr3::EndMenuRanked() {
   RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[0]);
 
   if (!EndUpdate()) {
-    if (!gGameDemo) {
+    if (!gGameState.m_demo) {
       int place = m_race->RankOf(0);
 
-      switch (gGameMode) {
+      switch (gGameState.m_mode) {
       case 8: {
         Championship *a = ChampionshipCurrent();
         ChampProgress *c = ChampProgressCurrent();
-        int k = gGameBonus;
-        int m = gGameFlagIndex;
+        int k = gGameState.m_bonus;
+        int m = gGameState.m_settings.m_flagIndex;
 
         if (k != -1) {
           m_gameMenu->OpenMenu(gMr3EndReplayExitName, 1, 0);
@@ -137,7 +137,7 @@ int CModuleMr3::EndMenuRanked() {
       }
       case 4:
         if (!b->m_place) {
-          if (gGameSeriesEntry >= *gSeriesTable - 1) {
+          if (gGameState.m_seriesEntry >= *gSeriesTable - 1) {
             m_gameMenu->OpenMenu(gMr3QaEndName, 0, 0);
           } else {
             m_gameMenu->OpenMenu(gMr3EndNextReplayRetireName, 0, 0);
@@ -153,9 +153,9 @@ int CModuleMr3::EndMenuRanked() {
           Race *run;
           RaceEntry *p, *q;
 
-          sprintf(buf, gMr3IntFormat, gGameWins);
+          sprintf(buf, gMr3IntFormat, gGameState.m_wins[0]);
           m_gameMenu->SetTextNamed(h, gMr3Score1Item, buf);
-          sprintf(buf, gMr3IntFormat, gGameWins2);
+          sprintf(buf, gMr3IntFormat, gGameState.m_wins[1]);
           m_gameMenu->SetTextNamed(h, gMr3Score2Item, buf);
           run = m_race;
           p = RaceGetEntry(run, run->m_humanEntries[0]);
@@ -193,8 +193,7 @@ int CModuleMr3::EndMenuRanked() {
 int CModuleMr3::CountdownUpdate() { return 1; }
 
 extern "C" {
-// Five words, the demos' music tables (gMusicRoadDemo, gMusicOffRoadDemo:
-// the race's three, then two more), copied as a block; only this file has them
+// Five words, a demo's music (the race's three, then two more)
 struct MusicTable {
   int m_music[5];
 };
@@ -219,16 +218,41 @@ extern char gMr3ScoreTop5Name[];
 extern char gMr3ScoreChampName[];
 extern char gMr3DemoText[];
 extern int gRaceMusicPicked; // the race's music track, by the track's class
-// The race's music, picked at random: a replay's (gMusicReplay), a race's on a
-// road track (gMusicRoad) or an off-road one (gMusicOffRoad: the off-road
-// kinds, 1, 2, 4, 5 and 6), and a demo's (five each)
-extern TrackClassTable gMusicReplay;
-extern TrackClassTable gMusicRoad;
-extern TrackClassTable gMusicOffRoad;
-extern MusicTable gMusicRoadDemo;
-extern MusicTable gMusicOffRoadDemo;
 extern int gSlipstreamImage3;
 void MapMarkersReset(CModuleMr3 *o);
+}
+
+/* The file's .data (0x800C690C): its strings, several read more than once
+ * (chunk_36 and chunk_36b declare the first twelve too), declared above
+ * unsized, so not small data; then the music tables RaceReset's locals are
+ * initialized from (one copy of each, the replay's read twice), its "DEMO" and
+ * chunk_37's bike name. */
+extern "C" {
+char gMr3EndTwoPlayersName[] = "EndTwoPlayers";
+char gMr3IntFormat[] = "%d";
+char gMr3Score1Item[] = "f_score1";
+char gMr3Score2Item[] = "f_score2";
+char gMr3QaEliminatedName[] = "QA_Eliminated";
+char gMr3EndRestartReplayName[] = "EndRestartReplay";
+char gMr3EndReplayExitName[] = "EndReplayExit";
+char gMr3EndNextReplayRetireName[] = "EndNextReplayRetire";
+char gMr3QaEndName[] = "QA_End";
+char gMr3Time1Item[] = "f_time1";
+char gMr3Time2Item[] = "f_time2";
+char gMr3EndRestartName[] = "EndRestart";
+char gMr3GameModeName[] = "GameMode";
+char gMr3PlayingBonusName[] = "PlayingBonus";
+char gMr3NbPlayersName[] = "NbPlayers";
+char gMr3ChampSeasonName[] = "ChampSeason";
+char gMr3SeasonFinishedName[] = "SeasonFinished";
+char gMr3ChampFinishedName[] = "ChampFinished";
+char gMr3QuickArcadeFinishedName[] = "QuickArcadeFinished";
+char gMr3IsReplayName[] = "IsReplay";
+char gMr3ScoreResultsName[] = "Score_results";
+char gMr3ScoreEmptyName[] = "Score_empty";
+char gMr3ScoreEndRaceName[] = "Score_EndRace";
+char gMr3ScoreTop5Name[] = "Score_Top5";
+char gMr3ScoreChampName[] = "Score_Champ";
 }
 
 // How many bikes are in the race
@@ -271,8 +295,6 @@ static inline int CountOfKind(Race *r, int kind) {
 /* The race (re)started: its settings registered on the first start, the HUD's
  * messages set up, the tune chosen, the bikes, cameras and racers reset; or,
  * when the replay can't start, the race's two handlers called instead. */
-// Group X2: the entries' clearing loop stepping a pointer, gGameLastSeat and
-// gGameEntryOrder through small aliases (71 -> 55 aligned).
 void CModuleMr3::RaceReset() {
   int ok = 1;
   int i;
@@ -292,7 +314,7 @@ void CModuleMr3::RaceReset() {
     m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(kind, 5);
     m_gameMenu->m_mr3 = this;
   }
-  if (gGameDemo) {
+  if (gGameState.m_demo) {
     ok = m_demo->m_size && m_demo->m_frames > 0;
   }
   if (ok) {
@@ -312,33 +334,40 @@ void CModuleMr3::RaceReset() {
       m_race->m_record->ClearRacers();
     }
     if (!m_startCount) {
-      SetVar(gMr3GameModeName, &gRaceVarGameMode, gGameMode);
-      SetVar(gMr3PlayingBonusName, &gRaceVarPlayingBonus, gGameBonus);
-      SetVar(gMr3NbPlayersName, &gRaceVarNbPlayers,
+      SetVar(gMr3GameModeName, &gGameState.m_raceVarGameMode,
+             gGameState.m_mode);
+      SetVar(gMr3PlayingBonusName, &gGameState.m_raceVarPlayingBonus,
+             gGameState.m_bonus);
+      SetVar(gMr3NbPlayersName, &gGameState.m_raceVarNbPlayers,
              (m_race->m_mode & 0xA8) ? 2 : 1);
-      SetVar(gMr3PointsRankingName, &gRaceVarPointsRanking, -1);
-      SetVar(gMr3BonusName, &gRaceVarBonus, -1);
-      gGameFlagIndex = -1;
-      SetVar(gMr3ChampSeasonName, &gRaceVarChampSeason, -1);
-      SetVar(gMr3SeasonFinishedName, &gRaceVarSeasonFinished, 0);
-      SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished, 0);
-      if (gGameMode == 8) {
+      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking, -1);
+      SetVar(gMr3BonusName, &gGameState.m_raceVarBonus, -1);
+      gGameState.m_settings.m_flagIndex = -1;
+      SetVar(gMr3ChampSeasonName, &gGameState.m_raceVarChampSeason, -1);
+      SetVar(gMr3SeasonFinishedName, &gGameState.m_raceVarSeasonFinished, 0);
+      SetVar(gMr3ChampFinishedName, &gGameState.m_raceVarChampFinished, 0);
+      if (gGameState.m_mode == 8) {
         ChampProgress *p = ChampProgressCurrent();
         Championship *q = ChampionshipCurrent();
 
-        SetVar(gMr3ChampSeasonName, &gRaceVarChampSeason, p->m_stage);
-        SetVar(gMr3SeasonFinishedName, &gRaceVarSeasonFinished,
+        SetVar(gMr3ChampSeasonName, &gGameState.m_raceVarChampSeason,
+               p->m_stage);
+        SetVar(gMr3SeasonFinishedName, &gGameState.m_raceVarSeasonFinished,
                ChampAtLastRace(q, p));
-        SetVar(gMr3ChampFinishedName, &gRaceVarChampFinished, p->AtLastStage());
+        SetVar(gMr3ChampFinishedName, &gGameState.m_raceVarChampFinished,
+               p->AtLastStage());
       }
-      SetVar(gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished, 0);
-      if (gGameMode == 4 && gGameSeriesEntry >= *gSeriesTable - 1) {
-        SetVar(gMr3QuickArcadeFinishedName, &gRaceVarQuickArcadeFinished, 1);
+      SetVar(gMr3QuickArcadeFinishedName,
+             &gGameState.m_raceVarQuickArcadeFinished, 0);
+      if (gGameState.m_mode == 4 &&
+          gGameState.m_seriesEntry >= *gSeriesTable - 1) {
+        SetVar(gMr3QuickArcadeFinishedName,
+               &gGameState.m_raceVarQuickArcadeFinished, 1);
       }
     }
-    SetVar(gMr3IsReplayName, &gRaceVarIsReplay, m_replaying);
+    SetVar(gMr3IsReplayName, &gGameState.m_raceVarIsReplay, m_replaying);
     if (!m_replaying) {
-      SetVar(gMr3FinalPositionName, &gRaceVarFinalPosition, -1);
+      SetVar(gMr3FinalPositionName, &gGameState.m_raceVarFinalPosition, -1);
     }
     l = &m_gameMenu->m_keys;
     l->Init();
@@ -353,7 +382,7 @@ void CModuleMr3::RaceReset() {
       }
       l->Add(5, m_gameMenu->m_scene->FindPage(gMr3ScoreTop5Name), 0, -1, -1, 0,
              0, 1);
-      if (gGameMode == 8) {
+      if (gGameState.m_mode == 8) {
         l->Add(4, m_gameMenu->m_scene->FindPage(gMr3ScoreChampName), 0, 20000,
                -1, 0, 0, 1);
       }
@@ -363,8 +392,8 @@ void CModuleMr3::RaceReset() {
       int k3 = t % 3;
       int k1 = t & 1;
 
-      if (!gRaceVarFinalPosition) {
-        TrackClassTable a = gMusicReplay;
+      if (!gGameState.m_raceVarFinalPosition) {
+        TrackClassTable a = {{1, 6, 7}};
 
         gRaceMusicPicked = a.m_byClass[k3];
       } else {
@@ -397,14 +426,17 @@ void CModuleMr3::RaceReset() {
       }
       music = gRaceMusicPicked;
     } else {
-      int kind = gTrackList->m_tracks[gGameTrack].m_class;
-      TrackClassTable a = gMusicRoad;
-      TrackClassTable b = gMusicOffRoad;
-      MusicTable c = gMusicRoadDemo;
-      MusicTable d = gMusicOffRoadDemo;
-      TrackClassTable e = gMusicReplay;
+      int kind = gTrackList->m_tracks[gGameState.m_track].m_class;
+      // The race's music, picked at random: a race's on a road track (a) or an
+      // off-road one (b: the off-road kinds, 1, 2, 4, 5 and 6), a demo's (c,
+      // d) and a replay's (e)
+      TrackClassTable a = {{4, 10, 12}};
+      TrackClassTable b = {{13, 20, 21}};
+      MusicTable c = {{4, 10, 12, 8, 9}};
+      MusicTable d = {{13, 20, 21, 2, 5}};
+      TrackClassTable e = {{1, 6, 7}};
 
-      if (gGameDemo) {
+      if (gGameState.m_demo) {
         if (rand() * 2 / 32767 == 1) {
           music = e.m_byClass[rand() * 2 / 32767];
         } else {
@@ -443,7 +475,7 @@ void CModuleMr3::RaceReset() {
       ((HudFeed *)m_feeds[1])->Clear();
     }
     gHudVisibleList->Update(1);
-    if (gGameDemo) {
+    if (gGameState.m_demo) {
       HudText *t = gHudVisibleList->AddText(0, gMr3DemoText, 0, 0, 0xFFFF, 0);
 
       if (t) {
@@ -476,7 +508,7 @@ void CModuleMr3::RaceReset() {
     m_gameMenu->m_captionShown = -1;
     gTimer.Reset();
     m_race->m_timeLimit =
-        m_race->m_settings->m_timeLimits[gGameDifficulty] * 1000;
+        m_race->m_settings->m_timeLimits[gGameState.m_difficulty] * 1000;
     if (m_race->m_mode & 0x54) {
       if (m_replaying) {
         m_replayInput->Rewind();
@@ -530,7 +562,7 @@ void CModuleMr3::RaceReset() {
         a[i] = -1;
       }
       for (; i < n; i++) {
-        int k = (&gGameEntryOrder)[i];
+        int k = gGameState.m_entryOrder[i];
         RaceEntry *b = &m_race->m_entries[k];
         // a[i]'s address taken here, so &a's GCSE copy lives two insns in the
         // loop and loop.c hoists it (one insn: "not desirable"), and the
@@ -556,9 +588,8 @@ void CModuleMr3::RaceReset() {
       Race *r = m_race;
       Seat *mk;
 
-      // gGameLastSeat is the last seat (gamestate.h): each seat marked with its
-      // entry in the race
-      for (i = 4, mk = &gGameLastSeat; i >= 0; i--, mk--) {
+      // Each seat marked with its entry in the race, from the last
+      for (i = 4, mk = &gGameState.m_seats[4]; i >= 0; i--, mk--) {
         mk->m_rank = ((u32)r->m_entries[i].m_flags >> 6) & 1;
       }
       if (!m_replaying) {
@@ -626,9 +657,9 @@ void CModuleMr3::RaceReset() {
     }
     m_race->SetupSeatBikes();
     if (!m_replaying) {
-      gGameRaceFinished = 0;
-    } else if (gGameDemo) {
-      gGameRaceFinished = 1;
+      gGameState.m_raceFinished = 0;
+    } else if (gGameState.m_demo) {
+      gGameState.m_raceFinished = 1;
     }
     gParticles.Reset();
     gSkidMarks->SkidMarks::Reset();
@@ -662,39 +693,6 @@ void CModuleMr3::RaceReset() {
 // The word after its jump table, the end of this file's .rodata
 extern "C" const int D_800B76FC __attribute__((section(".rodata"))) = 0;
 
-/* The file's .data (0x800C690C): its strings, several read more than once
- * (chunk_36 and chunk_36b declare the first twelve too), the tracks' tables
- * and chunk_37's bike name: all named, declared above, so not small data. */
-char gMr3EndTwoPlayersName[] = "EndTwoPlayers";
-char gMr3IntFormat[] = "%d";
-char gMr3Score1Item[] = "f_score1";
-char gMr3Score2Item[] = "f_score2";
-char gMr3QaEliminatedName[] = "QA_Eliminated";
-char gMr3EndRestartReplayName[] = "EndRestartReplay";
-char gMr3EndReplayExitName[] = "EndReplayExit";
-char gMr3EndNextReplayRetireName[] = "EndNextReplayRetire";
-char gMr3QaEndName[] = "QA_End";
-char gMr3Time1Item[] = "f_time1";
-char gMr3Time2Item[] = "f_time2";
-char gMr3EndRestartName[] = "EndRestart";
-char gMr3GameModeName[] = "GameMode";
-char gMr3PlayingBonusName[] = "PlayingBonus";
-char gMr3NbPlayersName[] = "NbPlayers";
-char gMr3ChampSeasonName[] = "ChampSeason";
-char gMr3SeasonFinishedName[] = "SeasonFinished";
-char gMr3ChampFinishedName[] = "ChampFinished";
-char gMr3QuickArcadeFinishedName[] = "QuickArcadeFinished";
-char gMr3IsReplayName[] = "IsReplay";
-char gMr3ScoreResultsName[] = "Score_results";
-char gMr3ScoreEmptyName[] = "Score_empty";
-char gMr3ScoreEndRaceName[] = "Score_EndRace";
-char gMr3ScoreTop5Name[] = "Score_Top5";
-char gMr3ScoreChampName[] = "Score_Champ";
-TrackClassTable gMusicReplay = {{1, 6, 7}};
-TrackClassTable gMusicRoad = {{4, 10, 12}};
-TrackClassTable gMusicOffRoad = {{13, 20, 21}};
-MusicTable gMusicRoadDemo = {{4, 10, 12, 8, 9}};
-MusicTable gMusicOffRoadDemo = {{13, 20, 21, 2, 5}};
 char gMr3DemoText[] = "DEMO";
 // chunk_37's CModuleMr3::PlaceOnGrid copies it
 char gMr3MotoXItem[] = "n_motoX";
@@ -737,18 +735,18 @@ void CModuleMr3::StoreEntryOrder() {
 
   if (n2 > 0) {
     do {
-      (&gGameEntryOrder)[n++] = m_race->m_aiEntries[i2++];
+      gGameState.m_entryOrder[n++] = m_race->m_aiEntries[i2++];
     } while (--n2);
   }
   if (n1 > 0) {
     do {
-      (&gGameEntryOrder)[n++] = m_race->m_humanEntries[i1++];
+      gGameState.m_entryOrder[n++] = m_race->m_humanEntries[i1++];
     } while (--n1);
   }
   k = 4 - n;
   if (k > 0) {
     do {
-      (&gGameEntryOrder)[n++] = -1;
+      gGameState.m_entryOrder[n++] = -1;
     } while (--k >= 0);
   }
 }

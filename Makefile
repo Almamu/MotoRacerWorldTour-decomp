@@ -319,9 +319,10 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
 #   tables so but would split gGameState's or a larger table. Files whose 12-
-#   to 64-byte tables the original splits stay at -G8 (raceplaces, racebikes,
-#   racesetup, racepanel, gamemenu, modulemenu, menupages, render): their second names and aliases stay (docs/decomp.md,
-#   "Small data");
+#   to 64-byte tables the original splits stay at -G8 (racebikes, gamemenu,
+#   modulemenu, menupages, render): their second names and aliases stay
+#   (docs/decomp.md, "Small data"); racesetup, racepanel and raceplaces are
+#   -G5956 (below);
 # (bikesound with -fconserve-space too: gSndWorld and gSfxMotoSounds commons
 # built by GCC's static initializer)
 langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
@@ -433,8 +434,9 @@ langimg.raceend_SMALL := gRaceMusicPicked,gMr3IntroDone,gReplayCaptionEntry
 langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,gMr3IntroDone,gReplayCaptionEntry,__sngParticles
 # The race places' file with -fconserve-space: gParticles a common symbol, built
 # by GCC's static initializer under its sentry (__sngParticles; its elements'
-# constructor is empty, two loops of 100)
-langimg.raceplaces_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+# constructor is empty, two loops of 100); -G5956 to cc1: gGameState's fields
+# one access each (its music tables are constants, never small)
+langimg.raceplaces_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.racesetup_SMALL := __sngMr3Static
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroInterrupted,__sngAnimListsSorted,gAnimIkStage
 # The bikes' file with -fconserve-space: the sorted lists' object (empty) a
@@ -455,6 +457,8 @@ langimg.draw_env_SMALL := gModelPalette,gEnvMap
 langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
+# The race panel at -G5956 to cc1: gGameState's fields one access each
+langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
@@ -500,8 +504,9 @@ langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # The race module's start-up (racesetup) with -fconserve-space: gMr3Static a
 # common built by GCC's static initializer under its sentry (__sngMr3Static);
-# -G1024 to cc1 (maspsx keeps -G8): its address one la, as the original's
-langimg.racesetup_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
+# -G5956 to cc1 (maspsx keeps -G8): its address one la, gGameState's fields
+# one access each, as the original's
+langimg.racesetup_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 # The animations (canim.cpp and the three after it): their vtables small data
 # to cc1 (-G1024; maspsx keeps -G8), so a vtable's address is one la: the

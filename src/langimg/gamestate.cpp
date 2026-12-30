@@ -1411,56 +1411,38 @@ int gGameStateSpareValue; // nothing reads them
 int gGameStateSpareArray[8];
 }
 __asm__(
-    ".globl gGameSettings, gSettingsGameMode, gGameCurChamp, "
-    "gSettingsP1Bike, gSettingsP2Bike, gSettingsP1Gear, gGameSound, "
-    "gSettingsSplitMode, gSpeedUnits, gGameFlagIndex, gSettingsRestartMenu, "
-    "gGameStateBits, gGameSetups, gGameTrackSetups, gGameRecords, "
-    "gGameRecordsB, gGameSeats, gGameLastSeat, D_800D5E70, gGameRaceFlags, "
-    "gGameRaceFinished, gRaceVarEndOfRaceStatus, gRaceVarIsReplay, "
-    "gRaceVarGameMode, gRaceVarFinalPosition, gRaceVarPointsRanking, "
-    "gRaceVarBonus, gRaceVarBonusTrack, gRaceVarPlayingBonus, "
-    "gRaceVarChampSeason, gRaceVarSeasonFinished, gRaceVarChampFinished, "
-    "gRaceVarQuickArcadeFinished, gRaceVarNbPlayers, gGameSeriesEntry, "
+    ".globl gGameSettings, gSettingsGameMode, gGameCurChamp, gSettingsP1Bike, "
+    "gSettingsP2Bike, gGameSound, gSpeedUnits, gGameFlagIndex, "
+    "gSettingsRestartMenu, gGameSetups, gGameTrackSetups, gGameRecords, "
+    "gGameSeats, gGameRaceFlags, gGameRaceFinished, "
+    "gRaceVarEndOfRaceStatus, gRaceVarPointsRanking, gRaceVarBonus, "
+    "gRaceVarBonusTrack, gRaceVarSeasonFinished, gRaceVarChampFinished, "
     "gGameDifficulty, gGameBike, gGameTrack, gGameTwoPlayers, gGameMode, "
     "gGameLaps, gGameAiSkill, gGameP1Bike, gGameP2Bike, gGameRetries, "
     "gGameDemoIndex, gGameDemoTime, gGameDemo, gGameEntryOrder, "
-    "gGamePoints, gGameWins, gGameWins2, gGameBonus, gGameShowRecords, "
-    "gGameMenuFresh, gGameCheats, D_800D5FD8");
+    "gGamePoints, gGameBonus, gGameShowRecords, gGameMenuFresh, "
+    "gGameCheats, D_800D5FD8");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("gSettingsGameMode", "gGameState + 0x10");
 SECOND_NAME("gGameCurChamp", "gGameState + 0x7C");
 SECOND_NAME("gSettingsP1Bike", "gGameState + 0xD4");
 SECOND_NAME("gSettingsP2Bike", "gGameState + 0xD8");
-SECOND_NAME("gSettingsP1Gear", "gGameState + 0xDC");
 SECOND_NAME("gGameSound", "gGameState + 0xE4");
-SECOND_NAME("gSettingsSplitMode", "gGameState + 0x10C");
 SECOND_NAME("gSpeedUnits", "gGameState + 0x110");
 SECOND_NAME("gGameFlagIndex", "gGameState + 0x150");
 SECOND_NAME("gSettingsRestartMenu", "gGameState + 0x154");
-SECOND_NAME("gGameStateBits", "gGameState + 0x158");
 SECOND_NAME("gGameSetups", "gGameState + 0x15C");
 SECOND_NAME("gGameTrackSetups", "gGameState + 0x36C");
 SECOND_NAME("gGameRecords", "gGameState + 0xAFC");
-SECOND_NAME("gGameRecordsB", "gGameState + 0xB48");
 SECOND_NAME("gGameSeats", "gGameState + 0x15B0");
-SECOND_NAME("gGameLastSeat", "gGameState + 0x15D0");
-SECOND_NAME("D_800D5E70", "gGameState + 0x15D8");
 SECOND_NAME("gGameRaceFlags", "gGameState + 0x1628");
 SECOND_NAME("gGameRaceFinished", "gGameState + 0x162C");
 SECOND_NAME("gRaceVarEndOfRaceStatus", "gGameState + 0x1660");
-SECOND_NAME("gRaceVarIsReplay", "gGameState + 0x1664");
-SECOND_NAME("gRaceVarGameMode", "gGameState + 0x1668");
-SECOND_NAME("gRaceVarFinalPosition", "gGameState + 0x166C");
 SECOND_NAME("gRaceVarPointsRanking", "gGameState + 0x1670");
 SECOND_NAME("gRaceVarBonus", "gGameState + 0x1674");
 SECOND_NAME("gRaceVarBonusTrack", "gGameState + 0x1678");
-SECOND_NAME("gRaceVarPlayingBonus", "gGameState + 0x167C");
-SECOND_NAME("gRaceVarChampSeason", "gGameState + 0x1680");
 SECOND_NAME("gRaceVarSeasonFinished", "gGameState + 0x1684");
 SECOND_NAME("gRaceVarChampFinished", "gGameState + 0x1688");
-SECOND_NAME("gRaceVarQuickArcadeFinished", "gGameState + 0x168C");
-SECOND_NAME("gRaceVarNbPlayers", "gGameState + 0x1690");
-SECOND_NAME("gGameSeriesEntry", "gGameState + 0x1694");
 SECOND_NAME("gGameDifficulty", "gGameState + 0x1698");
 SECOND_NAME("gGameBike", "gGameState + 0x169C");
 SECOND_NAME("gGameTrack", "gGameState + 0x16A0");
@@ -1476,8 +1458,6 @@ SECOND_NAME("gGameDemoTime", "gGameState + 0x16D0");
 SECOND_NAME("gGameDemo", "gGameState + 0x16D4");
 SECOND_NAME("gGameEntryOrder", "gGameState + 0x16D8");
 SECOND_NAME("gGamePoints", "gGameState + 0x1714");
-SECOND_NAME("gGameWins", "gGameState + 0x1728");
-SECOND_NAME("gGameWins2", "gGameState + 0x172C");
 SECOND_NAME("gGameBonus", "gGameState + 0x1730");
 SECOND_NAME("gGameShowRecords", "gGameState + 0x1734");
 SECOND_NAME("gGameMenuFresh", "gGameState + 0x1738");
