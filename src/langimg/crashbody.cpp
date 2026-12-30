@@ -261,7 +261,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       if (bike->m_3DE) {
         m_fallTrack = gCrashFallTrack[m_fall];
         bike->m_player.Start((AnimTrack *)bike->m_riderTracks[m_fallTrack],
-                             gTimer.m_gameTime, (int)m_owner->m_curPose);
+                             gTimer.m_gameTime, m_owner->m_curPose);
       }
       m_riderFrame = MatRotationY(&m_matrix);
       {

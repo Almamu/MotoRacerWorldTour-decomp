@@ -267,7 +267,7 @@ struct AnimTrackPlayer {
   Pose m_pose; // the pose
   Pose m_from; // the pose it started from
 
-  void Start(AnimTrack *t, int a, int b);
+  void Start(AnimTrack *t, int time, Pose *from);
   int Play(unsigned int now);
 };
 
@@ -299,7 +299,7 @@ extern PoseAngles gPoseDefaultAngles;     // the default angles entry
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);
 u32 SqrtRound(u32 x);
-void PoseCopy(void *d, void *s);
+void PoseCopy(Pose *d, Pose *s);
 // chunk_61c's: n entries copied or cleared
 void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
 void PosePositionsClear(PosePosition *d, int n);

@@ -810,20 +810,21 @@ void Anim::SetModel(AnimModel *m) {
 }
 
 // The rotation: the light matrix times m, column by column (each variable
-// reused as the original's registers are)
-static inline void LightRotation(int *m) {
+// reused as the original's registers are); its words read through m each
+// time, since a local copy of the pointer costs DrawKind1Lit a register move
+static inline void LightRotation(const Matrix *m) {
   int a, b, c, d, e, f;
 
-  a = m[0];
-  b = m[1];
-  c = m[3];
+  a = m->Words()[0];
+  b = m->Words()[1];
+  c = m->Words()[3];
   GTE_MTC2(a, 9);
   GTE_MTC2(b >> 16, 10);
   GTE_MTC2(c, 11);
   a = (u32)a >> 16;
   c = (u32)c >> 16;
   GTE_MVMVA_B(1, 1, 3, 3, 0);
-  d = m[2];
+  d = m->Words()[2];
   GTE_MTC2(c, 1);
   a |= d << 16;
   GTE_MTC2(a, 0);
@@ -1083,8 +1084,8 @@ void Anim::DrawKind0(Matrix *m) {
       if ((fl & m_mask) != m_mask) {
         continue;
       }
-      LightRotation((int *)c->m_mat);
-      LightTranslation((Vector3 *)&((int *)c->m_mat)[5]);
+      LightRotation(c->m_mat);
+      LightTranslation(c->m_mat->Trans());
       f = c->m_part->m_faces;
       nf = c->m_part->m_faceCount;
       w0 = f->m_p01;
@@ -1636,7 +1637,7 @@ void Anim::DrawKind1(Matrix *m) {
       if (i >= ng) {
         AnimChannel *c = &chans[*order++];
         int fl = c->m_flags;
-        int *cm;
+        Matrix *cm;
         int n;
 
         if (fl & 0x30) {
@@ -1645,9 +1646,9 @@ void Anim::DrawKind1(Matrix *m) {
         if ((fl & m_mask) != m_mask) {
           goto faces;
         }
-        cm = (int *)c->m_mat;
+        cm = c->m_mat;
         LightRotation(cm);
-        LightTranslation((Vector3 *)&cm[5]);
+        LightTranslation(cm->Trans());
         GTE_CFC2(fl, 3);
         fl = (fl << 16) >> 23;
         DepthSteps((s8 *)0x1F8003D0, fl);
@@ -1712,12 +1713,12 @@ void Anim::DrawKind1(Matrix *m) {
           f += nf;
           nf = 0;
         } else {
-          u16 *cm = (u16 *)chans[g->m_chan].m_mat;
+          Matrix *cm = chans[g->m_chan].m_mat;
           int x;
 
-          x = (short)cm[6] >> 7;
+          x = cm->m[2][0] >> 7;
           DepthSteps((s8 *)0x1F8003D0, x);
-          x = (short)cm[8] >> 7;
+          x = cm->m[2][2] >> 7;
           DepthSteps((s8 *)0x1F8003D5, x);
         }
         g++;
@@ -2012,7 +2013,7 @@ void Anim::DrawKind1Lit(Matrix *m0) {
       if (i >= ng) {
         AnimChannel *c = &chans[*order++];
         int fl = c->m_flags;
-        int *cm;
+        Matrix *cm;
         int n;
 
         if (fl & 0x30) {
@@ -2021,12 +2022,12 @@ void Anim::DrawKind1Lit(Matrix *m0) {
         if ((fl & m_mask) != m_mask) {
           goto faces;
         }
-        cm = (int *)c->m_mat;
+        cm = c->m_mat;
         GTE_CTC2(m->t[0], 13);
         GTE_CTC2(m->t[1], 14);
         GTE_CTC2(m->t[2], 15);
         LightRotation(cm);
-        LightTranslation((Vector3 *)&cm[5]);
+        LightTranslation(cm->Trans());
         GTE_CTC2(LoadWord((int *)0x1F8003DC), 16);
         GTE_CTC2(LoadWord((int *)0x1F8003E0), 17);
         GTE_CTC2(LoadWord((int *)0x1F8003E4), 18);
@@ -2036,13 +2037,13 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           int x, y, z;
           int u, v;
 
-          GTE_MTC2(((u16 *)cm)[0], 9);
-          GTE_MTC2(((u16 *)cm)[3], 10);
-          GTE_MTC2(((u16 *)cm)[6], 11);
+          GTE_MTC2((u16)cm->m[0][0], 9);
+          GTE_MTC2((u16)cm->m[1][0], 10);
+          GTE_MTC2((u16)cm->m[2][0], 11);
           GTE_MVMVA(1, 2, 3, 3, 0);
-          x = (short)((u16 *)cm)[1];
-          y = (short)((u16 *)cm)[4];
-          z = (short)((u16 *)cm)[7];
+          x = cm->m[0][1];
+          y = cm->m[1][1];
+          z = cm->m[2][1];
           GTE_MFC2(u, 9);
           GTE_MFC2(v, 10);
           GTE_MTC2(x, 9);
@@ -2051,9 +2052,9 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           StoreHalf((short *)0x1F8003D0, u);
           StoreHalf((short *)0x1F8003D6, v);
           GTE_MVMVA_B(1, 2, 3, 3, 0);
-          x = (short)((u16 *)cm)[2];
-          y = (short)((u16 *)cm)[5];
-          z = (short)((u16 *)cm)[8];
+          x = cm->m[0][2];
+          y = cm->m[1][2];
+          z = cm->m[2][2];
           GTE_MFC2(u, 9);
           GTE_MFC2(v, 10);
           GTE_MTC2(x, 9);
@@ -2132,12 +2133,12 @@ void Anim::DrawKind1Lit(Matrix *m0) {
           f += nf;
           nf = 0;
         } else {
-          u16 *cm = (u16 *)chans[g->m_chan].m_mat;
+          Matrix *cm = chans[g->m_chan].m_mat;
           int x;
 
-          x = (short)cm[6] >> 7;
+          x = cm->m[2][0] >> 7;
           DepthSteps((s8 *)0x1F8003D0, x);
-          x = (short)cm[8] >> 7;
+          x = cm->m[2][2] >> 7;
           DepthSteps((s8 *)0x1F8003D5, x);
         }
         g++;
@@ -2655,9 +2656,7 @@ PoseAngles *Pose::GetAngles(int id) {
 /* A table's entries copied into another's (by id or directly), the rest
  * of its entries set to the defaults. */
 // The counts read signed (lb), as Anim::SetPoseListed reads the animation's
-void PoseCopy(void *dp, void *sp) {
-  Pose *d = (Pose *)dp;
-  Pose *s = (Pose *)sp;
+void PoseCopy(Pose *d, Pose *s) {
   int i;
 
   if (s->m_posCount == -1) {
@@ -3133,15 +3132,15 @@ int AnimTrack::FindKey(int i, unsigned int time) {
 /* A track started: from the pose given, or the track's first. The call written
  * in both branches: with the argument chosen first (an if or a ternary) GCC
  * neither copies the track to $v1 nor the pose to $a1 ahead of the stores. */
-void AnimTrackPlayer::Start(AnimTrack *t, int a, int b) {
-  m_start = a;
+void AnimTrackPlayer::Start(AnimTrack *t, int time, Pose *from) {
+  m_start = time;
   m_track = t;
   m_key = 0;
   m_on = 1;
-  if (b) {
-    PoseCopy(&m_from, (void *)b);
+  if (from) {
+    PoseCopy(&m_from, from);
   } else {
-    PoseCopy(&m_from, (void *)t->m_keys);
+    PoseCopy(&m_from, &t->m_keys[0].m_pose);
   }
 }
 
@@ -3169,7 +3168,7 @@ int AnimTrackPlayer::Play(unsigned int now) {
       pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
     }
   } else {
-    PoseCopy(pose, &m_track->m_keys[m_track->m_keyCount - 1]);
+    PoseCopy(pose, &m_track->m_keys[m_track->m_keyCount - 1].m_pose);
     m_on = 0;
   }
   m_key = k;
