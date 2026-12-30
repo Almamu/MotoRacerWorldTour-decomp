@@ -51,12 +51,6 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
     gCamTrialHeights[], gCamCross2PDist[], gCamSpeed2PDist[], gCamFree2PDist[],
     gCamFree2PHeights[], gCamTrial2PDist[], gCamTrial2PHeights[];
 
-// An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
-// base)
-static inline CobjetMotoHumain *EntryBike(RaceEntry *e) {
-  return (CobjetMotoHumain *)e->m_bike;
-}
-
 // Starts a race: the module's tables, the replay, the bikes and their places,
 // the ghost, the background colour. What matched it: the background colour
 // stored into both drawing environments as direct fields, a loop counter of its
@@ -481,7 +475,7 @@ int CModuleMr3::Start(int *args) {
       b = RaceGetEntry(m_race, i);
 
       if (b && (((u32)b->m_flags >> 6) & 1)) {
-        m = EntryBike(b);
+        m = b->RiderBike();
       }
       if (m) {
         ((Cobjet *)x)->SetMatrix(m->m_matp, 0);
@@ -506,7 +500,7 @@ int CModuleMr3::Start(int *args) {
       RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[i]);
 
       if (b) {
-        CobjetMotoHumain *m = EntryBike(b);
+        CobjetMotoHumain *m = b->RiderBike();
 
         if (run->m_settings->m_discipline >=
                 RaceSettings::DISCIPLINE_MOTOCROSS &&
@@ -537,13 +531,13 @@ int CModuleMr3::Start(int *args) {
 
     n = 0;
     i = 0;
-    motor = EntryBike(e)->m_motor;
+    motor = e->RiderBike()->m_motor;
     b = run->m_entries;
     for (; i < 5; b++, i++) {
       if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         ((MotoAi *)b->m_bike)->Setup(this, b, n);
         n++;
-        EntryBike(b)->m_topSpeed = motor->m_topSpeed;
+        b->RiderBike()->m_topSpeed = motor->m_topSpeed;
       }
     }
   }
