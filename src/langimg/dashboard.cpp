@@ -952,7 +952,7 @@ void DashboardShow(int x, int y) {
     if (gRace->m_race->m_settings->m_discipline != 5) {
       on = 0;
       if (gRace->m_race->m_settings->m_discipline != 6 &&
-          (!(gRace->m_race->m_mode & 0xA8) ||
+          (!(gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) ||
            gGameState.m_settings.m_splitMode == 1)) {
         on = 1;
       }

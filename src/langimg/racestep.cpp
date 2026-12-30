@@ -61,7 +61,7 @@ static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
 void CModuleMr3::LapRestart(int k, RaceEntry *b) {
   TrackSections *t = &m_race->m_sections;
 
-  if (m_race->m_mode == 2) {
+  if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
     RaceEntry *c;
 
     KeepGhost();
@@ -216,7 +216,8 @@ int CModuleMr3::RaceStart() {
       b->SetMode(2);
       b->m_time = 0;
       b->m_lap = -1;
-      if (m_race->m_settings->m_gridLap || (m_race->m_mode & 0x3C)) {
+      if (m_race->m_settings->m_gridLap ||
+          (m_race->m_mode & Race::MODES_STUNTS)) {
         b->m_lap = 0;
       }
       for (j = 0; j < 8; j++) {
@@ -235,7 +236,7 @@ int CModuleMr3::RaceStart() {
   }
   m_race->m_hudRedraw = 1;
   m_steps->m_17 = 1;
-  if (m_race->m_mode & 0x102) {
+  if (m_race->m_mode & Race::MODES_GHOST) {
     gMr3PlaybackPath.Rewind();
     gMr3RecordingPath.Clear();
   }
@@ -672,7 +673,7 @@ int CModuleMr3::BikesFrame() {
       }
     }
   }
-  if (!(m_race->m_mode & 0x3D)) {
+  if (!(m_race->m_mode & (Race::MODES_STUNTS | Race::MODE_TRAINING))) {
     UpdatePlaces();
   }
   SPAD_STACK(0x1F8003F8);
@@ -693,7 +694,7 @@ int CModuleMr3::BikesFrame() {
   {
     Race *r = m_race;
 
-    if (!(r->m_mode & 0x3C)) {
+    if (!(r->m_mode & Race::MODES_STUNTS)) {
       {
         int i;
         RaceEntry *b;
@@ -728,7 +729,7 @@ int CModuleMr3::BikesFrame() {
   {
     Race *r = m_race;
 
-    if (!(r->m_mode & 0x3C)) {
+    if (!(r->m_mode & Race::MODES_STUNTS)) {
       {
         int i;
         RaceEntry *b;
@@ -898,7 +899,7 @@ void CModuleMr3::UpdatePlaces() {
   int on = 0;
 
   if (!o->m_replaying) {
-    if (o->m_race->m_mode & 0x54) {
+    if (o->m_race->m_mode & Race::MODES_ONE_PLAYER) {
       on = 1;
     }
   } else {

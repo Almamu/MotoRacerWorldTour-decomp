@@ -197,7 +197,7 @@ void CModuleMr3::ShowSign(int i, int s, int a) {
 int CModuleMr3::RacingUpdate() {
   Race *r = m_race;
 
-  if (!(r->m_mode & 3)) {
+  if (!(r->m_mode & Race::MODES_TRAINING)) {
     int found, i;
     RaceEntry *b;
 

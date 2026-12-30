@@ -96,8 +96,8 @@ void Race::SortPlaces(int unused) {
   na = 0;
   nc = 0;
   nb = 0;
-  f4 = m_mode & 0xC;
-  f30 = m_mode & 0x30;
+  f4 = m_mode & MODES_TRIAL;
+  f30 = m_mode & MODES_FREESTYLE;
   for (i = 0, k = m_entries; i < 5; k++, i++) {
     m_placeOf[i] = -1;
     if (((u32)k->m_flags >> 6) & 1) {
@@ -240,7 +240,8 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
     f.m_racing = (u32)f.m_kind != 0;
     b->m_bits = f;
     if (((b->m_flags << 26) >> 27) == 1) {
-      if (m_mode == 8 || m_mode == 32 || gGameState.m_mode == 3) {
+      if (m_mode == MODE_TRIAL_2P || m_mode == MODE_FREESTYLE_2P ||
+          gGameState.m_mode == 3) {
         j = i;
       } else if (gGameState.m_mode == 1) {
         j = i == 0 ? 4 : 0;
@@ -407,7 +408,7 @@ void Race::MakeBikes() {
       }
     }
   }
-  if (m_humanCount && m_mode == 0x40) {
+  if (m_humanCount && m_mode == MODE_RACE) {
     MotoBase *d = RaceMakeBike(this, "Moto X", 2);
 
     m_ghostBike = d;

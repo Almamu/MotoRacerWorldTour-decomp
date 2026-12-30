@@ -98,7 +98,8 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
   short h[4];
   char buf[16];
 
-  if (!a || !(m_race->m_mode & 0xA8) || !gGameState.m_settings.m_splitMode) {
+  if (!a || !(m_race->m_mode & Race::MODES_TWO_PLAYERS) ||
+      !gGameState.m_settings.m_splitMode) {
     x = scr->m_left;
     y = scr->m_top;
     m = 0;
@@ -567,7 +568,7 @@ extern "C" {}
  * (CModuleMr3::BikesFrame), their paths, the HUD's lines and the cameras, the
  * countdown's sounds, the views. */
 int CModuleMr3::Frame() {
-  int two = (m_race->m_mode & 0xA8) != 0;
+  int two = (m_race->m_mode & Race::MODES_TWO_PLAYERS) != 0;
   int ran = 0;
   int a, v;
 
@@ -641,7 +642,7 @@ int CModuleMr3::Frame() {
             }
           }
         }
-        if (m_race->m_mode == 2) {
+        if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
           m_script->Update(this);
         }
         ((AnimList *)m_animList)->Update(gTimer.m_gameTime);
@@ -772,7 +773,7 @@ void CModuleMr3::CountEntries() {
     }
   } while (p-- != e2);
   m_playersRacing = m;
-  m_screens = (m_race->m_mode & 0xA8) ? 2 : 1;
+  m_screens = (m_race->m_mode & Race::MODES_TWO_PLAYERS) ? 2 : 1;
 }
 
 int CModuleMr3::FrameBegin() {
@@ -801,7 +802,8 @@ int CModuleMr3::FrameBegin() {
   // for the first
   ((int *)m_playerFlags)[1] = (((int *)m_playerFlags)[1] & ~1) | 0x3FE;
   ((int *)m_playerFlags)[0] |= 0x3FF;
-  if ((m_race->m_mode & 0xA8) && (m_steps->m_clockOn) && m_race->m_kind != 1) {
+  if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) && (m_steps->m_clockOn) &&
+      m_race->m_kind != 1) {
     gGameState.m_bits |= 0x10;
   } else {
     gGameState.m_bits &= ~0x10;

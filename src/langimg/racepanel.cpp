@@ -543,7 +543,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
   int i;
   int depth;
 
-  if (gRace->m_race->m_mode & 0xA8) {
+  if (gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     n = 2;
   }
   {
@@ -758,7 +758,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
 
   if ((gGameState.m_bits >> 4) & 1) {
     d = gProgressGauge;
-    if (!(r->m_race->m_mode & 0xA8)) {
+    if (!(r->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
       e = o->m_screens.Get(r->m_panelScreen[0]);
       {
         // A workaround: the bottom, the right and the height pinned to the
@@ -883,7 +883,7 @@ void RacePanel::SetRacers(CModuleMr3 *r) {
     }
   } while (p-- != end);
   m_racers[1] = n + '0';
-  if (r->m_race->m_mode & 0xA8) {
+  if (r->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     m_mark[0] = 0;
   } else {
     memcpy(m_mark, " \x82", 3);

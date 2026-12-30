@@ -80,7 +80,7 @@ int CModuleMr3::SetPlayerEntry(int i, int k) {
       m_race->m_topSpeedTime[i] = b->m_topSpeed;
     }
     m_race->m_topSpeedShown[i] = -1;
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       char buf[2];
 
       buf[0] = k + '1';
@@ -261,14 +261,15 @@ int CModuleMr3::CameraChooseMode(int i) {
   if (i == 0 && (c = *m_chars) &&
       (m_race->m_kind == 1 || (c->m_flags & 0x200))) {
     m_camMode[0] = 3;
-  } else if (i == 0 && (m_replaying ||
-                        ((gMr3IntroDone || x) && !(m_race->m_mode & 0xA8) &&
-                         m_race->m_mode != 2))) {
+  } else if (i == 0 &&
+             (m_replaying || ((gMr3IntroDone || x) &&
+                              !(m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+                              m_race->m_mode != Race::MODE_TRAINING_SHADOW))) {
     m_camMode[i] = 5;
   } else {
     // A workaround (the permuter): the last test in a do/while (0)
     do {
-      if ((m_race->m_mode & 0xA8) || i == 0) {
+      if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) || i == 0) {
         CameraModeFromBike(i, b);
       } else {
         r = 0;
@@ -891,7 +892,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameState.m_track == 3 &&
-            (o->m_race->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
+            (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+            !gGameState.m_settings.m_splitMode) {
           c->m_chase.vy += 0x1333;
         }
         if (gGameState.m_mode == 8) {
@@ -923,7 +925,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         prev = *p110;
         p104 = &c->m_chase;
 
-        if (o->m_race->m_mode & 0xA8) {
+        if (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
           f = !gGameState.m_settings.m_splitMode;
         }
         // k = 50 in its own arm, not set ahead: each arm a block of its own
@@ -1054,7 +1056,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_mode & 0xA8) &&
+          if ((o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
               !gGameState.m_settings.m_splitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
@@ -1062,7 +1064,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_mode & 0xA8) &&
+        } else if ((o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
                    !gGameState.m_settings.m_splitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
