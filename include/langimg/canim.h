@@ -81,7 +81,7 @@ struct CanimVertexKey : CanimKey {
 // CanimBase::m_flags
 struct CanimBits {
   int m_dir : 4;   // the keys stepped at a time, and which way (its sign)
-  int m_clock : 4; // the clock: gCanimTimeNow, gCanimTimeRun or gCanimTimeGame
+  int m_clock : 4; // the clock: CanimBase::CLOCK_*
   unsigned m_hold
       : 4; // set (Seq::TurnLinks): Cobjet::ApplyAnim leaves it alone
   unsigned m_snap : 4; // started snapped: Cobjet::ApplyAnim takes it as moved,
@@ -111,6 +111,21 @@ public:
     ORDER_BOUNCE,   // back and forth
     ORDER_RANDOM    // a random step either way
   };
+  // m_bits.m_clock: the clock it runs on
+  enum {
+    CLOCK_NOW,  // the real time (gTimer.m_now)
+    CLOCK_RUN,  // the module's run time
+    CLOCK_GAME, // the game's (the race's)
+    CLOCK_COUNT
+  };
+
+  // The clocks, set each frame (CanimClocksUpdate, CanimGameClockUpdate), and
+  // their steps, by CLOCK_*: canim.cpp's .sbss, the steps then the clocks
+  // (each array of 12 bytes on 8: the word after the steps is the
+  // alignment's). GCC writes a class's static members in the reverse of the
+  // order the class declares them.
+  static int s_clockTimes[CLOCK_COUNT];
+  static int s_clockSteps[CLOCK_COUNT];
 
   int m_id;    // 0x00: its kind (KIND_*)
   int m_play;  // 0x04: PLAY_*
@@ -280,11 +295,6 @@ struct CanimTable {
   CanimBase **m_items;
 };
 
-// The clocks an animation runs on (CanimBits::m_clock), set each frame, and
-// their steps. In this order, the order canim.cpp defines them in (its .sbss
-// follows the declarations); nothing reads D_800CB87C.
-extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
-extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
 void CanimClocksUpdate(void);    // the real time's (the module runner's frame)
 void CanimGameClockUpdate(void); // the game's (the race's frame)
 
