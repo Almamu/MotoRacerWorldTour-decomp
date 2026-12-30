@@ -337,7 +337,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
     r = m_race;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0]) &&
         (r->m_mode & Race::MODES_GHOST) && r->m_kind == kind) {
-      if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames()) {
+      if (s_ghostReplay.HasFrames()) {
         r = m_race;
         if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
@@ -346,7 +346,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Matrix mt;
           int dt = gTimer.m_frameMs;
 
-          if (((ReplayPath *)&gMr3PlaybackPathSmall)->Play(dt, &pos, &rot)) {
+          if (s_ghostReplay.Play(dt, &pos, &rot)) {
             CobjetMotoHumain *m;
             int v;
 
@@ -508,11 +508,10 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
           if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
               (r->m_mode == Race::MODE_TRAINING_SHADOW && b->m_lap >= 0)) {
-            if (!((ReplayPath *)&gMr3RecordingPathSmall)->HasRoom()) {
+            if (!s_recordingPath.HasRoom()) {
               int dt = gTimer.m_frameMs;
 
-              ((ReplayPath *)&gMr3RecordingPathSmall)
-                  ->Record(dt, m->m_pos, m->m_angles);
+              s_recordingPath.Record(dt, m->m_pos, m->m_angles);
               m_race->m_replayFlags |= 1;
             } else {
               m_race->m_replayFlags |= 2;
@@ -2199,8 +2198,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
     r = m_race;
     on = 0;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0])) {
-      if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames() ||
-          b->m_flagBytes[1] == kind) {
+      if (s_ghostReplay.HasFrames() || b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
             (r->m_mode == Race::MODE_TRAINING_SHADOW &&

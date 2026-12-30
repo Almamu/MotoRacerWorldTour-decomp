@@ -435,8 +435,8 @@ langimg.modulemenu_SMALL := D_800C5868
 # one ("erreur" and "sc.quick" read twice, stored once: docs/decomp.md, "Small
 # data"); -Wno-unused for ShowRaceResult's table copied but never read
 langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
-langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath
-langimg.raceslots_SMALL := __sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
+langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay
+langimg.raceslots_SMALL := __sngWorldViews,__sn_10CModuleMr3.s_recordingPath,__sn_10CModuleMr3.s_ghostReplay,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := _10CModuleMr3.s_slipstreamImage0,_10CModuleMr3.s_slipstreamImage1,_10CModuleMr3.s_slipstreamImage2,_10CModuleMr3.s_slipstreamImage3
@@ -517,7 +517,7 @@ langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # The race module's file (modulemr3) with -fconserve-space: the two replay
 # paths and the two WorldViews commons, built by GCC's static initializer under
-# their sentries (__sngMr3PlaybackPath, __sngMr3RecordingPath,
+# their sentries (__sn_10CModuleMr3.s_ghostReplay, __sn_10CModuleMr3.s_recordingPath,
 # __sngWorldViews), as the original's were (docs/data_map.md, "The users counts");
 # -G5956 to cc1 (maspsx keeps -G8, above): each object's address one la, as the original's
 langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956

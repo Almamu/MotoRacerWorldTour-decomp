@@ -449,10 +449,10 @@ int CModuleMr3::Start(int *args) {
   }
   m_replaying = 0;
   if (m_race->m_mode & Race::MODES_GHOST) {
-    ((ReplayPath *)&gMr3PlaybackPathSmall)->Alloc();
-    ((ReplayPath *)&gMr3PlaybackPathSmall)->ClearWritten();
-    ((ReplayPath *)&gMr3RecordingPathSmall)->Alloc();
-    ((ReplayPath *)&gMr3RecordingPathSmall)->Clear();
+    s_ghostReplay.Alloc();
+    s_ghostReplay.ClearWritten();
+    s_recordingPath.Alloc();
+    s_recordingPath.Clear();
   }
   m_race->SetupSeats(c);
   if (!m_track->HasGates()) {
