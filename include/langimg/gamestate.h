@@ -11,14 +11,12 @@
 // records' end, are what a save holds (chunks 69-71 hand gGameStatePtr and
 // 0x15AC to the card's menus, and copy a loaded save back over it).
 //
-// Many of its fields have symbols of their own, as the game's other chunks
-// read them: gGameBike, gGameTrack, gGameMode, gGameSettings, gGameSound,
+// The files built at -G5956 (Makefile) read its fields as fields. The -G8 ones
+// left (modulemenu, menupages) read some by symbols of their own, second names
+// into it (gamestate.cpp): gGameBike, gGameTrack, gGameSettings, gGameSound,
 // gGameCheats and the ones read as ints (gGameFlagIndex, gGameSetups,
-// gGameTrackSetups, gGameRaceFlags, gGamePoints and D_ ones), declared below;
-// gSpeedUnits (strutil.h); and, declared by their users (as arrays or their own
-// views, for their code), gGameChamps, gGameCurChamp, gGameRecords, gGameSeats,
-// gGameFlagPtrs and some D_ ones. The fields whose meaning isn't clear keep
-// their D_ symbols. GameState, Record and RecordTable are placeholder names
+// gGameTrackSetups, gGameRaceFlags and others), declared below; gSpeedUnits
+// (strutil.h). GameState, Record and RecordTable are placeholder names
 // (their functions methods); the rest plain names.
 
 #include "common.h"
@@ -247,11 +245,12 @@ struct GameState {
   // gGameSeatBikes): the settings' ChampTeam first, a championship's race's
   // player's bike
   int m_seatBikes[2];
-  int m_retries;       // 0x16C8: gGameRetries
-  int m_demoIndex;     // gGameDemoIndex
-  int m_demoTime;      // gGameDemoTime
-  int m_demo;          // 2 while a demo runs (DemoStart), else 0
-  int m_entryOrder[5]; // 0x16D8: gGameEntryOrder
+  int m_retries;   // 0x16C8: the race's retries (QA_ELIMINATED's RETRY off from
+                   // 3)
+  int m_demoIndex; // gGameDemoIndex
+  int m_demoTime;  // gGameDemoTime
+  int m_demo;      // 2 while a demo runs (DemoStart), else 0
+  int m_entryOrder[5]; // 0x16D8: the AI's entries then the players', -1 after
   int m_places[5];     // 0x16EC: gGamePlaces
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
   int m_points[5];     // 0x1714: by seat
@@ -310,7 +309,6 @@ extern GameState gGameState;
 // Fields read by their own symbols
 extern int gGameBike;   // m_bike: the player's bike
 extern int gGameTrack;  // m_track
-extern int gGameMode;   // m_mode
 extern int gGameCheats; // m_cheats
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
@@ -348,25 +346,14 @@ extern int gRaceVarBonus;           // m_1674
 extern int gRaceVarBonusTrack;      // m_1678
 extern int gRaceVarSeasonFinished;  // m_1684
 extern int gRaceVarChampFinished;   // m_1688
-extern int gGameDifficulty;         // m_1698
 extern int gGameTwoPlayers;         // m_twoPlayers
-extern int gGameLaps; // m_16AC: the race's laps (the track's, a series race's)
-extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
-                           // MotoAi::Setup), by the series race or bonus
-extern int gGameP1Bike;    // m_16B8
-extern int gGameP2Bike;    // m_16BC
-extern int gGameRetries;   // m_16C8: the race's retries (QA_ELIMINATED's
-                           // RETRY off from 3)
-extern int gGameDemoIndex; // m_16CC: the next demo (0-2)
-extern int gGameDemoTime;  // m_16D0: the demo's length (ms of the race's
-                           // clock; the entries stop past it)
-// m_16D8: the entries in order, the AI's then the players', -1 after
-// (CModuleMr3::StoreEntryOrder; the results and the next race read it),
-// declared small
-extern int gGameEntryOrder;
-extern int gGamePoints; // m_1714: m_points, a table of 5
-extern int gGameBonus;  // m_1730: the bonus race played (gGameFlagIndex), -1
-                        // none
+extern int gGameP1Bike;             // m_16B8
+extern int gGameP2Bike;             // m_16BC
+extern int gGameDemoIndex;          // m_16CC: the next demo (0-2)
+extern int gGameDemoTime; // m_16D0: the demo's length (ms of the race's
+                          // clock; the entries stop past it)
+extern int gGameBonus;    // m_1730: the bonus race played (gGameFlagIndex), -1
+                          // none
 // m_1734: the track's records shown while the next race loads
 // (CModuleMr3::RaceNext sets it, a race from the menu clears it:
 // TrackRecordsDraw)
@@ -380,7 +367,7 @@ extern Championship
 // A track's entry in the data file's track list (0x1C bytes)
 typedef struct TrackInfo {
   u8 m_00[0x14];
-  int m_laps;  // copied to gGameLaps for the race
+  int m_laps;  // copied to gGameState.m_laps for the race
   int m_class; // 1 to 3: a class chunks 27, 69 and 71 look a three-entry table
                // up by
 } TrackInfo;

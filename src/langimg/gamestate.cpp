@@ -1414,13 +1414,11 @@ __asm__(
     ".globl gGameSettings, gSettingsGameMode, gGameCurChamp, gSettingsP1Bike, "
     "gSettingsP2Bike, gGameSound, gSpeedUnits, gGameFlagIndex, "
     "gSettingsRestartMenu, gGameSetups, gGameTrackSetups, gGameRecords, "
-    "gGameSeats, gGameRaceFlags, gRaceVarEndOfRaceStatus, "
-    "gRaceVarPointsRanking, gRaceVarBonus, gRaceVarBonusTrack, "
-    "gRaceVarSeasonFinished, gRaceVarChampFinished, gGameDifficulty, "
-    "gGameBike, gGameTrack, gGameTwoPlayers, gGameMode, gGameLaps, "
-    "gGameAiSkill, gGameP1Bike, gGameP2Bike, gGameRetries, "
-    "gGameDemoIndex, gGameDemoTime, gGameEntryOrder, gGamePoints, "
-    "gGameBonus, gGameShowRecords, gGameMenuFresh, gGameCheats");
+    "gGameRaceFlags, gRaceVarEndOfRaceStatus, gRaceVarPointsRanking, "
+    "gRaceVarBonus, gRaceVarBonusTrack, gRaceVarSeasonFinished, "
+    "gRaceVarChampFinished, gGameBike, gGameTrack, gGameTwoPlayers, "
+    "gGameP1Bike, gGameP2Bike, gGameDemoIndex, gGameDemoTime, gGameBonus, "
+    "gGameShowRecords, gGameMenuFresh, gGameCheats");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("gSettingsGameMode", "gGameState + 0x10");
 SECOND_NAME("gGameCurChamp", "gGameState + 0x7C");
@@ -1433,7 +1431,6 @@ SECOND_NAME("gSettingsRestartMenu", "gGameState + 0x154");
 SECOND_NAME("gGameSetups", "gGameState + 0x15C");
 SECOND_NAME("gGameTrackSetups", "gGameState + 0x36C");
 SECOND_NAME("gGameRecords", "gGameState + 0xAFC");
-SECOND_NAME("gGameSeats", "gGameState + 0x15B0");
 SECOND_NAME("gGameRaceFlags", "gGameState + 0x1628");
 SECOND_NAME("gRaceVarEndOfRaceStatus", "gGameState + 0x1660");
 SECOND_NAME("gRaceVarPointsRanking", "gGameState + 0x1670");
@@ -1441,20 +1438,13 @@ SECOND_NAME("gRaceVarBonus", "gGameState + 0x1674");
 SECOND_NAME("gRaceVarBonusTrack", "gGameState + 0x1678");
 SECOND_NAME("gRaceVarSeasonFinished", "gGameState + 0x1684");
 SECOND_NAME("gRaceVarChampFinished", "gGameState + 0x1688");
-SECOND_NAME("gGameDifficulty", "gGameState + 0x1698");
 SECOND_NAME("gGameBike", "gGameState + 0x169C");
 SECOND_NAME("gGameTrack", "gGameState + 0x16A0");
 SECOND_NAME("gGameTwoPlayers", "gGameState + 0x16A4");
-SECOND_NAME("gGameMode", "gGameState + 0x16A8");
-SECOND_NAME("gGameLaps", "gGameState + 0x16AC");
-SECOND_NAME("gGameAiSkill", "gGameState + 0x16B4");
 SECOND_NAME("gGameP1Bike", "gGameState + 0x16B8");
 SECOND_NAME("gGameP2Bike", "gGameState + 0x16BC");
-SECOND_NAME("gGameRetries", "gGameState + 0x16C8");
 SECOND_NAME("gGameDemoIndex", "gGameState + 0x16CC");
 SECOND_NAME("gGameDemoTime", "gGameState + 0x16D0");
-SECOND_NAME("gGameEntryOrder", "gGameState + 0x16D8");
-SECOND_NAME("gGamePoints", "gGameState + 0x1714");
 SECOND_NAME("gGameBonus", "gGameState + 0x1730");
 SECOND_NAME("gGameShowRecords", "gGameState + 0x1734");
 SECOND_NAME("gGameMenuFresh", "gGameState + 0x1738");
