@@ -591,7 +591,7 @@ void SceneSoundData::StartUnowned(SceneSoundSet *b) {
   for (i = 0; i < n; i++) {
     SceneSoundDef *e = &m_defs[i];
 
-    if (e->m_flags & 1) {
+    if (e->m_flags & SceneSoundDef::FLAG_UNOWNED) {
       b->SceneSoundSet::Start(0, e);
     }
   }
@@ -645,7 +645,7 @@ void SceneSoundList::Trigger() {
   SceneSoundVoice *p;
 
   for (p = m_first; p; p = p->m_next) {
-    p->m_state = 2;
+    p->m_state = SceneSoundVoice::STATE_READY;
   }
 }
 
@@ -826,7 +826,7 @@ void SceneSoundVoice::Setup() {
   m_handle = -1;
   m_stopped = 1;
   t = gTimer.m_now.m_t;
-  m_state = 0;
+  m_state = STATE_DELAY;
   m_pitch = 0x1000;
   m_start = t;
   if (d) {
@@ -836,11 +836,11 @@ void SceneSoundVoice::Setup() {
     if (m_nextDef == m_bank->m_count) {
       m_nextDef = 0;
     }
-    if (d->m_flags & 0x2000) {
-      m_state = 2;
+    if (d->m_flags & SceneSoundVoiceDef::FLAG_DELAY_REPEATS) {
+      m_state = STATE_READY;
     }
-    if (d->m_flags & 0x4000) {
-      m_state = 1;
+    if (d->m_flags & SceneSoundVoiceDef::FLAG_WAIT_TRIGGER) {
+      m_state = STATE_WAIT_TRIGGER;
     }
     p = d->m_samples;
     if (d->m_sampleCount) {
@@ -976,7 +976,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     if (on && !v->m_wasOn) {
       v->Setup();
     }
-    if (d->m_flags & 0x800) {
+    if (d->m_flags & SceneSoundVoiceDef::FLAG_NEAR) {
       // the entry as a sum (indexed, the registers differ)
       Vector3 u =
           (gRace->m_race->m_entries + gSceneSoundPlayer)->m_bike->m_pos - *pos;
@@ -986,11 +986,12 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     if (!on) {
       v->Stop();
     } else {
-      if ((d->m_flags & 1) && v->m_state == 5 && v->m_stopped) {
+      if ((d->m_flags & SceneSoundVoiceDef::FLAG_RESTART) &&
+          v->m_state == STATE_HOLD && v->m_stopped) {
         v->Start();
       }
       vol = d->m_volume;
-      if (d->m_flags & 0x100) {
+      if (d->m_flags & SceneSoundVoiceDef::FLAG_TREMOLO) {
         int per = d->m_tremPeriod;
         int ph = 0;
 
@@ -1009,29 +1010,29 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
       switch (v->m_state) {
       case 0xFF:
         break;
-      case 0:
+      case STATE_DELAY:
         if ((u32)v->m_delay < el) {
-          v->m_state = 2;
+          v->m_state = STATE_READY;
         }
         break;
-      case 2:
-        if (d->m_flags & 0x800) {
+      case STATE_READY:
+        if (d->m_flags & SceneSoundVoiceDef::FLAG_NEAR) {
           int lim = d->m_nearLimit << 12;
 
           if (lim < v->m_near && lim >= near) {
-            v->m_state = 3;
+            v->m_state = STATE_START;
           }
         } else {
-          v->m_state = 3;
+          v->m_state = STATE_START;
         }
         break;
-      case 3:
+      case STATE_START:
         v->m_start = now;
-        if (d->m_flags & 0x10) {
+        if (d->m_flags & SceneSoundVoiceDef::FLAG_ATTACK) {
           vol = 0;
-          v->m_state = 4;
+          v->m_state = STATE_ATTACK;
         } else {
-          v->m_state = 5;
+          v->m_state = STATE_HOLD;
         }
         if (d->m_flags & 8) {
           v->m_26 = rand() % 128 - 0x40;
@@ -1040,35 +1041,37 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
           v->Start();
         }
         break;
-      case 4: {
+      case STATE_ATTACK: {
         int t = el * vol / d->m_attack;
 
         if (vol < t) {
           t = vol;
         }
         vol = t;
-        if (d->m_flags & 0x40) {
+        if (d->m_flags & SceneSoundVoiceDef::FLAG_PITCH_ENVELOPE) {
           v->m_curPitch = v->m_pitch + el * d->m_pitchSpread / d->m_attack;
         }
         if ((u32)d->m_attack < el) {
           v->m_start = now;
-          v->m_state = 5;
+          v->m_state = STATE_HOLD;
         }
         break;
       }
-      case 5:
-        if (!(d->m_flags & 0x80)) {
-          if (d->m_flags & 0x400) {
+      case STATE_HOLD:
+        if (!(d->m_flags & SceneSoundVoiceDef::FLAG_HOLD_ALWAYS)) {
+          if (d->m_flags & SceneSoundVoiceDef::FLAG_HOLD_SAMPLE) {
             if (!gSndWorld.IsPlaying(v->m_handle)) {
-              v->m_state = 7;
+              v->m_state = STATE_STOP;
               v->m_start = now;
             }
           } else if ((u32)v->m_hold < el) {
-            v->m_state = (d->m_flags & 0x20) ? 6 : 7;
+            v->m_state = (d->m_flags & SceneSoundVoiceDef::FLAG_RELEASE)
+                             ? STATE_RELEASE
+                             : STATE_STOP;
             v->m_start = now;
           }
         }
-        if (d->m_flags & 0x1000) {
+        if (d->m_flags & SceneSoundVoiceDef::FLAG_SPEED) {
           int dd, pm, vv;
 
           Vector3 u = v->m_lastPos - *pos;
@@ -1094,20 +1097,20 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
           vol = vv;
           v->m_curPitch = (v->m_pitch * pm) >> 12;
         }
-        if (d->m_flags & 0x200) {
+        if (d->m_flags & SceneSoundVoiceDef::FLAG_VIBRATO) {
           v->m_curPitch =
               v->m_pitch + d->m_pitchSpread *
                                rcossin_tbl[((el << 12) / d->m_hold) & 0xFFF][0];
         }
         break;
-      case 6: {
+      case STATE_RELEASE: {
         int a = 0;
 
         if ((u32)d->m_release < el) {
           v->m_start = now;
-          v->m_state = 7;
+          v->m_state = STATE_STOP;
         } else {
-          if (d->m_flags & 0x40) {
+          if (d->m_flags & SceneSoundVoiceDef::FLAG_PITCH_ENVELOPE) {
             v->m_curPitch = v->m_pitch + (d->m_release - el) *
                                              d->m_pitchSpread / d->m_release;
           }
@@ -1116,19 +1119,21 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
         vol = a;
         break;
       }
-      case 7:
+      case STATE_STOP:
         v->m_start = now;
-        v->m_state = (d->m_flags & 0x2000) ? 8 : 9;
+        v->m_state = (d->m_flags & SceneSoundVoiceDef::FLAG_DELAY_REPEATS)
+                         ? STATE_REPEAT_DELAY
+                         : STATE_REPEAT;
         v->Stop();
         break;
-      case 8:
+      case STATE_REPEAT_DELAY:
         if (el < (u32)v->m_delay) {
-          v->m_state = 9;
+          v->m_state = STATE_REPEAT;
         }
         break;
-      case 9:
+      case STATE_REPEAT:
         if (--v->m_repeats > 0) {
-          v->m_state = 3;
+          v->m_state = STATE_START;
         } else {
           v->Setup();
         }
