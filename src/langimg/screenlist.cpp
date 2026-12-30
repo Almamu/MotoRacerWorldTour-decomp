@@ -5,7 +5,6 @@
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
 
@@ -23,111 +22,13 @@
 #include "langimg/vtable.h"
 #include "stdarg.h"
 
-// gPacketNext as this part reads it (with lui: by a second name, not one of the
-// small globals; the ordering tables' code further on reads it with $gp)
-extern u8 *gPacketNext_far; // gPacketNext by its second name, not one of the
-                            // small globals
-SECOND_NAME("gPacketNext_far", "gPacketNext");
-
-/* One file (docs/source_files.md): the texts' lookup (TextsGet) and the
- * functions after it (the old chunk_58's tail;
+/* One file (docs/source_files.md): the work buffer and the pictures (the old
+ * chunk_58's tail, after trackmap.cpp;
  * docs/matching/issue-59-langimg-chunk58.md), the screens' list (the old
  * chunk_59) and the ordering tables' base class (chunk_60's head, to
  * OtBufferBase::Clear; OtBuffer is otbuffer.cpp). Its data: the texts in the
  * language played, the languages' names, the packets' buffer, and
  * OtBufferBase's vtable, which ends it. */
-
-char *TextsGet(Texts *t, int id) { return t->m_byId[id]; }
-
-void TrackMapInit(TrackMap *c, int a, int b) {
-  c->m_x = a;
-  c->m_y = b;
-  c->m_dot = (VrmTexture *)gVrmTable[33];
-  c->m_image = (VrmTexture *)gVrmTable[34];
-}
-
-/* The draw mode packet and the map's quad are linked with ADD_PRIM (not in
- * a do { } while (0)), the first followed by
- * gPacketNext_far += 8: the original keeps a copy of the packet pointer for the
- * link and bumps another. */
-void TrackMapDraw(TrackMap *m) {
-  Race *r = gRace->m_race;
-
-  if ((u32)(r->m_settings->m_discipline - 5) >= 2) {
-    if (m->m_dot) {
-      int *pl = r->m_placeOf;
-      int i = 0;
-      RaceEntry *b = r->m_entries;
-
-      for (; i < 5; b++, i++, pl++) {
-        if (((u32)b->m_flags >> 6) & 1) {
-          Vector3 w;
-          u32 col;
-          u_long *p;
-
-          Vector3 v = b->m_bike->m_pos >> 12;
-          m->m_mat.Rotate(&v, &w);
-          w += *((Vector3 *)m->m_mat.t);
-          col = 0xF04020;
-          if ((int)(b->m_flags << 26) >> 27 == 1) {
-            col = 0xFF40;
-          } else if (!*pl) {
-            col = 0xFF;
-          }
-          p = (u_long *)gPacketNext_far;
-          p[0] = 0x4000000;
-          p[1] = col | 0x64000000;
-          p[2] = XY(m->m_x + w.vx - 3, m->m_y + w.vy - 3);
-          {
-            VrmTexture *im = m->m_dot;
-            int u = im->m_u0;
-            int t = im->m_v0;
-            int c = im->m_clut;
-
-            p[4] = 0x80008;
-            p[3] = u | (t << 8) | (c << 16);
-          }
-          ADD_PRIM(gOt + 1, gPacketNext_far);
-          gPacketNext_far += 0x14;
-        }
-      }
-      {
-        DR_TPAGE *p = (DR_TPAGE *)gPacketNext_far;
-
-        p->tag = 0x1000000;
-        p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
-        ADD_PRIM(gOt + 1, gPacketNext_far);
-        gPacketNext_far += 8;
-      }
-    }
-    if (m->m_image) {
-      PacketFT4 *p = (PacketFT4 *)gPacketNext_far;
-
-      p->tag = 0x9000000;
-      p->rgbc = 0x2EFFFFFF;
-      p->x0 = m->m_x;
-      p->y0 = m->m_y;
-      p->x1 = m->m_x + 0x68;
-      p->y1 = m->m_y;
-      p->x2 = m->m_x;
-      p->y2 = m->m_y + 0x40;
-      p->x3 = m->m_x + 0x68;
-      p->y3 = m->m_y + 0x40;
-      p->uv0.b.u = m->m_image->m_u0;
-      p->uv0.b.v = m->m_image->m_v0;
-      p->uv1.b.u = m->m_image->m_u0 + 0x68;
-      p->uv1.b.v = m->m_image->m_v0;
-      p->uv2.b.u = m->m_image->m_u0;
-      p->uv2.b.v = m->m_image->m_v0 + 0x40;
-      p->uv3.b.u = m->m_image->m_u0 + 0x68;
-      p->uv3.b.v = m->m_image->m_v0 + 0x40;
-      p->uv1.h.attr = m->m_image->m_tpage;
-      p->uv0.h.attr = m->m_image->m_clut;
-      ADD_PRIM(gOt + 1, gPacketNext_far);
-      gPacketNext_far += 0x28;
-    }
-  }
-}
 
 WorkBuf::WorkBuf() {
   m_base = 0;

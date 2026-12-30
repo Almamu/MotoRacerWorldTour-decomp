@@ -322,17 +322,16 @@ A chunk is an 8 KB split, so one chunk can hold the code of several
 original files, which didn't always declare a global the same way: one
 read it through `$gp`, another as a plain global. When one chunk needs the
 same global both ways (it's one of the chunk's `--small-externs` for most
-functions, but one reads it with `lui`/`lw`), the second form goes through
-a second name for the same address, given in the chunk's source with
-`include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references
-to it are relocations against the real symbol and the link needs no
-script for it): `extern u8 *gPacketNext_far;` and
-`SECOND_NAME("gPacketNext_far", "gPacketNext");` in screenlist.cpp for the
-functions that need it. (raceslots' `gBikeSuffix_far` turned out to be the
-only way raceslots reads `gBikeSuffix`: it is plain `gBikeSuffix`, out of the
-file's small externs, #1617.) The same gives the names GCC calls a function by
-where it has another (chunk_51's `__throw`) and a
-word inside an object (racebikes.cpp's `D_800C75F6`, `"gCrashFallTrack + 2"`).
+functions, but one reads it with `lui`/`lw`), the functions that read it the
+other way are another file: trackmap.cpp (`TrackMapDraw` reads `gPacketNext`
+with `lui`, screenlist.cpp's ordering tables with `$gp`), split from
+screenlist.cpp in #1617, where it was a second name, `gPacketNext_far`.
+raceslots' `gBikeSuffix_far` was the only way that file read `gBikeSuffix`:
+it is plain `gBikeSuffix`, out of the file's small externs (#1617).
+`include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references to
+it are relocations against the real symbol and the link needs no script for
+it) still gives the names GCC calls a function by where it has another
+(chunk_51's `__throw`) and a word inside an object (racebikes.cpp's `D_800C75F6`, `"gCrashFallTrack + 2"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
