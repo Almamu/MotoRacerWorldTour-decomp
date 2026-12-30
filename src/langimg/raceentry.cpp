@@ -440,11 +440,11 @@ void Race::FreeBikes() {
   }
 }
 
-/* A bike's lap passed to the race's lap data, in a race of kind 3. */
+/* A bike's lap passed to the race's lap data, while racing. */
 int Race::EntryRecord(int k) {
   int res = 0;
 
-  if (m_record && m_kind == 3) {
+  if (m_record && m_kind == STATE_RACING) {
     RaceEntry *b = &m_entries[k];
 
     if (((u32)b->m_flags >> 6) & 1) {

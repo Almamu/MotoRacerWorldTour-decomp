@@ -497,10 +497,10 @@ void CModuleMr3::RaceReset() {
       break;
     }
     if (m_replaying) {
-      m_race->m_kind = 1;
+      m_race->m_kind = Race::STATE_INTRO;
       m_steps->m_idx = 1;
-    } else if (m_race->m_kind != 1) {
-      m_race->m_kind = 1;
+    } else if (m_race->m_kind != Race::STATE_INTRO) {
+      m_race->m_kind = Race::STATE_INTRO;
       if (!m_startCount) {
         m_steps->m_idx = 0;
       } else {

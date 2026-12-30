@@ -481,6 +481,19 @@ struct Race {
     TRACK_SPEED,
     TRACK_DRAGSTER
   };
+  // The race's state (m_kind; CModuleMr3::Frame runs the step for it)
+  enum {
+    STATE_NONE,
+    STATE_INTRO,     // before the countdown
+    STATE_COUNTDOWN, // CModuleMr3::StartCountdown
+    STATE_RACING,
+    STATE_REPLAYING,
+    STATE_OVER,         // over, no player's entry arrived: CModuleMr3::EndMenu
+    STATE_ENTRY_OUT,    // a HUD's state for its entry out
+                        // (CModuleMr3::PlayerHudLayout)
+    STATE_FINISHED,     // over, a player's entry arrived: EndMenuRanked
+    STATE_ENTRY_ARRIVED // the HUD's for its entry arrived
+  };
 
   // The race's mode (m_mode, one bit; RacePostModules picks it from the game
   // mode and the players), and the sets of them the race tests
@@ -533,7 +546,7 @@ struct Race {
   u8 m_bestLap[0xC]; // the race's best lap, a Record (gamestate.h): its time
                      // first, or -1
   int m_endClock;    // m_clock at the race's end (CModuleMr3::RaceOver)
-  int m_kind;        // the race's kind (chunk_31)
+  int m_kind;        // the race's state (STATE_*)
   int m_replayFlags; // the replay's flags (chunk_38)
   int m_endStatus;   // 2 when the players' entries are all out (mode 4), else 1
                      // (the race module's "EndOfRaceStatus" variable)

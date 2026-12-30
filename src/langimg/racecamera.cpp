@@ -262,7 +262,7 @@ int CModuleMr3::CameraChooseMode(int i) {
 
   x = m_script->Current();
   if (i == 0 && (c = *m_chars) &&
-      (m_race->m_kind == 1 || (c->m_flags & 0x200))) {
+      (m_race->m_kind == Race::STATE_INTRO || (c->m_flags & 0x200))) {
     m_camMode[0] = 3;
   } else if (i == 0 &&
              (m_replaying || ((gMr3IntroDone || x) &&

@@ -118,7 +118,7 @@ static inline void AddTime(u32 *p, u32 dt) {
 void CModuleMr3::StartCountdown() {
   int i;
 
-  m_race->m_kind = 2;
+  m_race->m_kind = Race::STATE_COUNTDOWN;
   gDisplayTable.GetDisplay(m_display);
   for (i = 0; i < 2; i++) {
     RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[i]);
@@ -136,9 +136,9 @@ void CModuleMr3::StartCountdown() {
 
 void CModuleMr3::StartRacing() {
   if (m_replaying) {
-    m_race->m_kind = 4;
+    m_race->m_kind = Race::STATE_REPLAYING;
   } else {
-    m_race->m_kind = 3;
+    m_race->m_kind = Race::STATE_RACING;
   }
   RaceStart();
 }
@@ -409,9 +409,9 @@ void CModuleMr3::RaceOver() {
     }
     m_script->Start(this, 0);
     if (gGameState.m_raceFinished) {
-      m_race->m_kind = 7;
+      m_race->m_kind = Race::STATE_FINISHED;
     } else {
-      m_race->m_kind = 5;
+      m_race->m_kind = Race::STATE_OVER;
     }
     if (!m_replaying) {
       if (!gGameState.m_raceFinished) {
@@ -483,7 +483,7 @@ void CModuleMr3::RaceOver() {
       TakeInput(0);
     }
   } else {
-    m_race->m_kind = 7;
+    m_race->m_kind = Race::STATE_FINISHED;
   }
 }
 
@@ -522,7 +522,7 @@ int CModuleMr3::NextIntroSeq() {
 }
 
 int CModuleMr3::IntroUpdate() {
-  if (m_race->m_kind == 1) {
+  if (m_race->m_kind == Race::STATE_INTRO) {
     Mr3Step *c = m_steps;
 
     if (c->m_idx == -1) {
@@ -543,7 +543,7 @@ int CModuleMr3::IntroUpdate() {
     }
   }
 done:
-  return m_race->m_kind != 1;
+  return m_race->m_kind != Race::STATE_INTRO;
 }
 
 int CModuleMr3::ClockUpdate() {
@@ -558,10 +558,11 @@ int CModuleMr3::ClockUpdate() {
   }
   if (m_race->m_clock >= 0) {
     r = 1;
-    if (m_race->m_kind == 2) {
+    if (m_race->m_kind == Race::STATE_COUNTDOWN) {
       StartRacing();
     }
-    if ((u32)(m_race->m_kind - 5) < 4) {
+    if ((m_race->m_kind >= Race::STATE_OVER &&
+         m_race->m_kind <= Race::STATE_ENTRY_ARRIVED)) {
       goto end;
     }
     m_race->m_timeLimit -= dt;
@@ -674,7 +675,8 @@ int CModuleMr3::EntryPassGate(int k, RaceEntry *b) {
         if (w >= 0) {
           int f = 0;
 
-          if ((u32)(m_race->m_kind - 3) < 2 &&
+          if ((m_race->m_kind >= Race::STATE_RACING &&
+               m_race->m_kind <= Race::STATE_REPLAYING) &&
               (!m_replaying || b->m_nextGate)) {
             f = 1;
           }
