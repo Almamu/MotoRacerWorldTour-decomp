@@ -69,7 +69,6 @@ struct RenderState {
   short m_frontScale;  // RndFaceIsFront's scale
 };
 
-extern "C" {
 void WorldDrawObjects(void);
 void WorldDraw(void);
 // v shifted so its largest component has 22 significant bits (chunk_65's)
@@ -79,6 +78,5 @@ int RndFaceIsFront(SVECTOR *a, SVECTOR *b, SVECTOR *c);
 // Block i's origin moved into the camera's frame (the GTE's translation), and
 // its first point in the mesh's points
 SVECTOR *WorldSetAnchor(int i, SVECTOR *points);
-}
 
 #endif

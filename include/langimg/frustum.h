@@ -123,9 +123,7 @@ struct Sphere {
   int m_radius;
 };
 
-extern "C" {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern Frustum gFrustum; // the world's
-}
 
 #endif

@@ -945,10 +945,8 @@ Screen *ScreenList::Get(int i) { return m_items[i]; }
 ModelTable *gModels = 0;
 
 /* (docs/matching/issue-61-langimg-chunk60.md) */
-extern "C" {
 
 extern int D_800C8C74;
-}
 
 /* The first entry that can be chosen, from the end or the start. The
  * downward search is a while (1) with its bound tested first inside, so GCC

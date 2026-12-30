@@ -10,12 +10,9 @@
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-37-langimg-chunk36.md). */
 
-extern "C" {
-
 extern int gSignImages[];
 extern int
     gWrongWaySigns[]; // not small: its address split, as the original loads it
-}
 
 int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
   if (b && (((u32)b->m_flags >> 6) & 1) && m_race->m_sections.m_count > 0) {

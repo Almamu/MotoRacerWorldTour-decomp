@@ -404,7 +404,7 @@ chunk_44c and chunk_45 up to its static initializer and finalizer, GCC's:
 chunk_48 (0x800CB850-0x800CB870: two 16-byte normals only it reads), chunk_51
 (the display table's file, which GCC's `_GLOBAL_.I.Draw__10VrmTextureiii` ends:
 `__sngDisplayTable` (its sentry), `gDisplayTable`, 0x800CBC90-0x800CBC98), chunk_54c (the
-drawing code's file, which GCC's `_GLOBAL_.I.ModelApplyColour` ends (draw_colour.cpp): `__sngEnvMap`, the sentry of `gEnvMap`,
+drawing code's file, which GCC's `_GLOBAL_.I.ModelApplyColour__FPUcUi` ends (draw_colour.cpp): `__sngEnvMap`, the sentry of `gEnvMap`,
 0x800CBC98-0x800CBC9C), chunk_61b
 (0x800CBDC8-0x800CBE58, chunk_61's and chunk_61b's interleaved words: from
 0x800CBDF8 six vectors of four words on 8, whose fourth words nothing reads:

@@ -36,15 +36,12 @@
  * is the Cobjet file's (chunk_02d). (docs/matching/issue-4-langimg-chunk03.md)
  */
 
-extern "C" {
-
 /* A blink timer: the first of this file's data (0x800C4988). The vtables of
  * the classes before cobjet.cpp's static initializer come before it and end
  * their file, so the text code from CobjetTextAlign on is another file's, and
  * this its. */
 int gBlinkTime =
     1; // ms, the scenes' blinking texts' clock (shown from 1000 to 2000)
-}
 
 /* An item's alignment flags (UiList::Draw's), from its bits 11-14. */
 int CobjetTextAlign(CobjetText *item) {
@@ -553,14 +550,11 @@ int Seq::Start(int a, int back, int c) {
  * (docs/matching/issue-5-langimg-chunk04.md)
  */
 
-extern "C" {
-
 // CollPos::Move's last two faces (a local pair, copied whole; not a layout)
 struct FacePair {
   CollFace *m_last;
   CollFace *m_prev;
 };
-}
 
 /* A sequence's frame: each entry's linked object applied
  * (Cobjet::ApplyAnim), the state set while any is running, the object
@@ -2480,7 +2474,6 @@ void Frustum::SetView(int a, int b, int c, int d) {
  * initializer and finalizer (its tail is the particles' file, chunk_07).
  * (docs/matching/issue-7-langimg- chunk06.md) */
 
-extern "C" {
 // A span of a triangle for Frustum::ScanSpan: its height and first row, which
 // half, and the frustum's values it needs
 struct TriSpan {
@@ -2500,7 +2493,6 @@ struct TriSpan {
   int m_far;
   int m_count;
 };
-}
 
 /* A frustum set up: its ranges and arrays, three planes on its own normals,
  * its frame from the angle m_halfFov. */

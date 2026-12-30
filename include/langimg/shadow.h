@@ -15,8 +15,6 @@
 #include "langimg/vector.h"
 #include "psyq.h"
 
-extern "C" {
-
 // A shadow (0x74 bytes)
 struct Shadow {
   Matrix m_mat;     // where it is, turned to the heading
@@ -46,6 +44,5 @@ struct ShadowQuad : MeshFace {
 struct ShadowPoint : SVECTOR {
   ShadowPoint() {}
 };
-}
 
 #endif

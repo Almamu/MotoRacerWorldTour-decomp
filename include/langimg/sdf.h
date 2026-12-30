@@ -9,10 +9,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A class an SDF's objects can be: its name and its vtable (0x24 bytes)
 struct SdfClass {
   // A name's size: the classes' and the SDF's strings
@@ -47,9 +43,5 @@ enum {
 void DxrRelocate(u8 *base, u32 *r);
 // A DXR loaded, relocated and run, then the system set up again
 void DxrRun(char *name);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -238,9 +238,7 @@ void AnimChannel::IkSolveTwoBones(int k) {
   c->m_ikPos.vz = rz;
 }
 
-extern "C" {
 extern u16 gAcosTable[]; // the arc cosines, by cosine
-}
 
 // A vector scaled to 1 << 15 by its length (a block: as a do { } while (0)
 // the loop notes move the arguments' moves, 116 to 101)

@@ -8,14 +8,11 @@
  * 131-byte gCdPath would be small data); its .rodata and .bss follow the one
  * file's (docs/source_files.md). */
 
-extern "C" {
-
 // A two-byte string (gCdRootPath's "\\"), copied as a block; a helper of this
 // file's, not a layout
 struct RootPath {
   char m_00[2]; // no use as a field (only its place in the struct)
 };
-}
 
 // A sector (alignment unknown, so copied as bytes)
 struct CdSector {
@@ -49,7 +46,7 @@ int CdReadVolume(void) {
 
 // The root's path, "\\": what CdReadVolume copies (an inlined strcpy), after it
 // in .rodata. Defined after the function so that it isn't folded into a copy.
-extern "C" const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
+extern const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
 
 /* The CD's shell open bit. */
 int CdShellOpen(void) {

@@ -341,12 +341,10 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 // chunk_28
 int gRndSplitLength_def[2] __asm__("gRndSplitLength") = {80, 0x400100};
 
-extern "C" {
 extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split
 extern s8 gSubdivQuadTurns[]; // the same for four vertices
 extern s8 gSubdivQuadSplit[];
-}
 
 /* Player i's backdrop drawn behind everything (the ordering table's entries
  * 0x8BB-0x8BF, past the depths'): the GTE's projection offset and distance set

@@ -20,9 +20,7 @@
  * canim.cpp, the display after it chunk_52.
  * (docs/matching/issue-52-langimg-chunk51.md) */
 
-extern "C" {
 extern int D_800C8870;
-}
 
 // A sprite of texture t at (x, y), placed by align (ALIGN_*), drawn in the
 // text's mode and colour, then its texture page
@@ -643,9 +641,7 @@ char D_800C8880[] = "";
  * before them, after the animations' clocks, is that alignment); which file's
  * they are is a guess: this one's, as the gap is the start's alignment, as
  * elsewhere. */
-extern "C" {
 int D_800CB890[0x100];
-}
 
 // With -fconserve-space (this file's flags) a common symbol, which the file's
 // static initializer and finalizer (GCC's _GLOBAL_.I.Draw__10VrmTextureiii and

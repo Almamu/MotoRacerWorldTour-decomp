@@ -9,10 +9,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A chunk's entry (12 bytes)
 struct VrmChunk {
   int m_offset; // in the descriptors (gVrmData)
@@ -65,9 +61,5 @@ extern int D_800CBE8C;       // after them in chunk_65's .sbss; nothing reads it
 VrmChunk *VrmFindChunk(int hash); // the chunk with this hash, or 0
 int VrmLoad(char *name); // a bank loaded (LoadFile), its image sent to VRAM
 int VrmFree(void);       // the bank freed
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

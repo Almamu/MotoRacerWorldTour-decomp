@@ -166,7 +166,6 @@ struct PacketTile {
   short w, h;
 };
 
-extern "C" {
 extern u8 *gPacketStart; // the GPU packets' buffer
 extern u8 *gPacketNext;  // the next free packet
 extern int gPacketSize;  // the buffer's size
@@ -178,6 +177,5 @@ extern Screen *gScreen;
 // The packets' buffer set to size bytes at start (none if 0), and emptied
 int PacketsSet(u8 *start, int size);
 int PacketsReset(void);
-}
 
 #endif

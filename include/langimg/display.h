@@ -208,9 +208,7 @@ public:
   DisplayHolder *Get(int i);
 };
 
-extern "C" {
 extern Display *gDisplay;
-}
 // Built and destroyed by displaytable.cpp's static initializer and finalizer
 // (GCC's, under its sentry: -fconserve-space)
 extern DisplayTable gDisplayTable;

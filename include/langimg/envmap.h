@@ -44,14 +44,9 @@ struct EnvMap {
 
 extern EnvMap gEnvMap; // the one the models are drawn with (draw_colour.cpp)
 
-extern "C" {
 #endif
 
 // The map's m_uv from its light and m_model, for the texture's size
 void EnvMapSetMatrix(EnvMap *o);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

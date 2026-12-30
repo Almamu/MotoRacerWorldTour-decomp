@@ -19,12 +19,10 @@
  * docs/matching/issue-53-langimg-chunk52.md) */
 
 /* The frame's globals, -G0 (see the end of the file) */
-extern "C" {
 extern int gDrawTime;        // the last frame's length
 extern int gDrawStartTime;   // when the last frame started
 extern VSyncHook gVSyncHook; // a callback each vsync
 extern int gVSyncHookArg;    // and its argument
-}
 
 /* The constructor, the one function of the game with an exception cleanup:
  * the file is built with -fexceptions (its other functions come out the
@@ -345,10 +343,8 @@ void Display::DrawArea(int x, int y, int w, int h) {
  * .data before the libraries' (0x800B8868), not the per-file small data
  * (docs/data_map.md, ".bss"). Its vtable is GCC's (_vt.7Display, .rodata,
  * after them): display.h has no #pragma interface. */
-extern "C" {
 s8 gDrawBuffer = 0;       // frame.h's: the buffer drawn into, 0 or 1
 int gDrawTime = 0;        // the last frame's length
 int gDrawStartTime = 0;   // when the last frame started
 VSyncHook gVSyncHook = 0; // a callback each vsync
 int gVSyncHookArg = 0;    // and its argument
-}

@@ -129,8 +129,6 @@ struct KeyTable {
   int Key(int i);
 };
 
-extern "C" {
-
 // Set before a text is drawn: gFontFlags (Font::ALIGN_*, ANCHOR_*,
 // BLINK_EDITING and DRAWER_*) and gFontMode (Font::MODE_*); FontSetColour
 // makes gFontPrimColour from gFontColour or gFontGrey (without MODE_SEMI_TRANS
@@ -164,6 +162,5 @@ int FontToSymbol(s8 c);
 int FontFromSymbol(s8 c);
 void FontBlinkUpdate(void);
 void FontSetColour(void);
-}
 
 #endif

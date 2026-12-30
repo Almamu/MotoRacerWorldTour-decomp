@@ -90,10 +90,6 @@ struct TrackCamVector : Vector3 {
   TrackCamVector() {}
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // The camera's state, worldview_end.cpp's .sbss (its commons, in psylink's
 // order of their names: maspsx_plus.py, "Commons")
 // The lens when the camera changed (eased from), the lens's angle
@@ -106,9 +102,5 @@ extern int gTrackCamEaseTime;
 // declared in the order the file's static initializer counts their sentries
 extern TrackCamVector gTrackCamMove, gTrackCamViewpoint, gTrackCamPrevious,
     gTrackCamEaseA, gTrackCamEaseB, gTrackCamEaseC, gTrackCamEaseD;
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

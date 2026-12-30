@@ -288,7 +288,6 @@ struct AnimList {
   void Draw(Camera *c);
 };
 
-extern "C" {
 extern AnimDraw gAnimDrawByKind[]; // by the model's kind
 // (in the order chunk_64 defines them in: its .sbss follows the declarations)
 extern int gPoseDefaultPositionRefs,
@@ -305,6 +304,7 @@ void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
 void PosePositionsClear(PosePosition *d, int n);
 void PoseAnglesCopy(PoseAngles *d, PoseAngles *s, int n);
 void PoseAnglesClear(PoseAngles *d, int n);
+extern "C" {
 void PoseInitDefaults(void);
 }
 

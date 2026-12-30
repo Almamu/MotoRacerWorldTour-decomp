@@ -292,8 +292,8 @@ Each file's data has to be exactly the original's bytes there, in order.
   `CrashBody::Start` is 141 off). The original's two files declared it
   differently, so racebikes keeps that one local declaration.
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
-  {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
-  the file doesn't already.
+  {(void *)ModelDrawF3, ...}`, the functions declared with their own
+  parameters (mesh.h has the Env set's).
 - **A string read twice but stored once** is one object, not two literals:
   a named `char x[] = "...";` (chunk_22's `gPageListName`, chunk_69's
   `gMenuBdVitesseName`), or a block-scope `static char` for the function that

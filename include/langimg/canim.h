@@ -280,7 +280,6 @@ struct CanimTable {
   CanimBase **m_items;
 };
 
-extern "C" {
 // The clocks an animation runs on (CanimBits::m_clock), set each frame, and
 // their steps. In this order, the order canim.cpp defines them in (its .sbss
 // follows the declarations); nothing reads D_800CB87C.
@@ -291,6 +290,5 @@ void CanimGameClockUpdate(void); // the game's (the race's frame)
 
 // An angle brought within half a turn of b (in 4096ths)
 void CanimAngleNear(short *a, short b);
-}
 
 #endif

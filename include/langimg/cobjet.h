@@ -235,7 +235,6 @@ struct CobjetStackMatrix : Matrix {
   CobjetStackMatrix() {}
 };
 
-extern "C" {
 // The angle cache's tables (cobjet.cpp's .sbss): the objects whose angles
 // are cached and their angles
 extern Cobjet *gCobjetAngleObjectList[10];
@@ -281,6 +280,5 @@ void ModelDrawCopies(int *model, Matrix *m);
 void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y);
 void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y);
 int CobjetTextAlign(CobjetText *item);
-}
 
 #endif
