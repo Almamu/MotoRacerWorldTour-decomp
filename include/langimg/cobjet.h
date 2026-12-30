@@ -86,10 +86,10 @@ public:
   s8 m_startSound;    // the scene's sound it starts with (Cobjet::StartSound)
   s8 m_sound;         // 0x3F: the one it makes (-1: none)
   CobjetTree *m_tree; // 0x40: its children (LightWave parenting)
-  s8 m_top; // 0x44: not anyone's child, drawn from CobjetList::Draw (-1: not
-            // known)
-  u8 m_45;
-  s8 m_drawn;          // drawn this frame
+  s8 m_top;    // 0x44: not anyone's child, drawn from CobjetList::Draw (-1: not
+               // known)
+  u8 m_unused; // 0x45: cleared by Init, never read
+  s8 m_drawn;  // drawn this frame
   u8 m_palette;        // 0x47: added to its textured polygons' CLUT
   int m_color;         // 0x48
   CobjetLink *m_links; // 0x4C: its animations
@@ -102,6 +102,8 @@ public:
   // of them, m_lod the one drawn): made room for, set from the arguments (the
   // first not -1 chosen; a and b unused), the model of the one chosen
   int AllocLods(int n);
+  // Its n levels of detail set from a list (racebikes.cpp)
+  void SetLodList(int n, int *parts);
   int SetLods(Vector3 *pos, SVECTOR *rot, int n, ...); // pos, rot unread
   Model *GetModel();
   // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
@@ -144,6 +146,9 @@ public:
 // data. Not a member: Cobjet's inline members are written out in its key
 // function's file (cobjet.cpp)
 inline void *VtableOf(Cobjet *o) { return *(void **)(&o->m_links + 1); }
+// cobjet.cpp's own inline helpers (ClearParts, RotateXYZ/XZY/ZYX, Next, First,
+// NextOf) stay file-static for the same reason: as Cobjet's inline methods
+// GCC writes each out in cobjet.cpp too (the build differs)
 
 // An object with a model to draw: Cobjet's subclasses' first fields
 class CobjetModel : public Cobjet {
@@ -179,10 +184,10 @@ struct ModelTable {
 // A list of objects (a scene's?)
 struct CobjetList {
   Cobjet **m_items;
-  int m_04; // no use as a field (only its place in the struct)
+  int m_unused04; // nothing reads or writes it as a field
   int m_count;
-  int m_0C;    // no use as a field (only its place in the struct)
-  int m_drawn; // 0x10: how many were drawn this frame
+  int m_unused0C; // nothing reads or writes it as a field
+  int m_drawn;    // 0x10: how many were drawn this frame
 
   // Its objects from start, n of them, drawn
   void Draw(int start, int n);
@@ -201,24 +206,11 @@ struct CobjetList {
   void SetFlags(int set, int clear, int from, int to);
   void FindTops();
   void ResolveTextures();
-  void ScaleModels(struct CobjetPartList *parts, int a, int b, int kind);
+  void ScaleModels(ModelTable *models, int a, int b, int kind);
   // g put in the tree in front of c (c becomes its first child), and taken
   // out again
   void InsertInterface(CobjetInterface *g, Cobjet *c);
   void RemoveInterface(CobjetInterface *g);
-};
-
-// A model part
-struct CobjetPart {
-  u8 m_00[8];
-  int m_size;   // 0x08, << 8
-  short m_zsf3; // the Z averages' scale factors, as Model's (by m_size)
-  short m_zsf4;
-};
-
-struct CobjetPartList {
-  CobjetPart **m_items;
-  int m_count;
 };
 
 // cobjet.cpp's tables' elements: an angle cache entry's angles and a matrix

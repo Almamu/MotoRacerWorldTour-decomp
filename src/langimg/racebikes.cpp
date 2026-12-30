@@ -2059,7 +2059,6 @@ extern AnimChannelList gAnimSortLists[4];
 
 extern int gAnimIkStage;
 void AnimSolveChains(CModuleMr3 *race, Anim *o, int f);
-void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 
 /* Two animations' frames set. */
@@ -2076,18 +2075,18 @@ void CModuleMr3::SetBikeLods(int i) {
 }
 
 void CModuleMr3::SetObjectLods(Cobjet *c) {
-  CobjetSetLodList(c, 2, m_race->m_info->m_parts);
+  c->SetLodList(2, m_race->m_info->m_parts);
 }
 
 /* An object's n parts set from a list. */
-void CobjetSetLodList(Cobjet *o, int n, int *parts) {
+void Cobjet::SetLodList(int n, int *parts) {
   int i;
 
-  if (o->AllocLods(n)) {
+  if (AllocLods(n)) {
     for (i = 0; i < n; i++) {
-      o->m_lods[i] = parts[i];
+      m_lods[i] = parts[i];
     }
-    o->m_flags &= ~0x12;
+    m_flags &= ~0x12;
   }
 }
 
