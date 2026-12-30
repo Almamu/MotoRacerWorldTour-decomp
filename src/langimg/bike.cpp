@@ -2272,9 +2272,10 @@ void CobjetMotoHumain::ControlsStep() {
       }
       if (gGameState.m_cheats & 4) {
         d = d * 7 / 10;
-      } else if (gGameState.m_mode == 1) {
+      } else if (gGameState.m_mode == GameState::MODE_TRAFFIC) {
         d = d * 9 / 10;
-      } else if (!gGameState.m_difficulty || gGameState.m_mode == 4) {
+      } else if (!gGameState.m_difficulty ||
+                 gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
         d = d * 8 / 10;
       }
       m_heat += d;
@@ -3400,7 +3401,8 @@ void CobjetMotoHumain::Springs() {
           int c = 0x1000;
 
           if (mo->m_usesSetup) {
-            if ((s8)kind == 2 && gGameState.m_mode == 4) {
+            if ((s8)kind == 2 &&
+                gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
               c = 0xCCC;
             } else if (!mo->m_config.m_setups[mo->m_setup].m_suspension) {
               c = 0x1333;
@@ -4378,8 +4380,8 @@ void RaceEntry::ShowLandingSpeed(int v) {
   CModuleMr3 *g = gRace;
   int k = m_index;
 
-  if (!g->m_replaying && gGameState.m_mode != 2 && gGameState.m_mode && g &&
-      k != -1) {
+  if (!g->m_replaying && gGameState.m_mode != GameState::MODE_TRIAL &&
+      gGameState.m_mode && g && k != -1) {
     char sign = '+';
     int col = 0xFF00;
     int n;
@@ -4662,7 +4664,7 @@ done:
       if (m_motorKind == two) {
         g = 0x1000;
         if (mo->m_usesSetup) {
-          if (gGameState.m_mode == 4) {
+          if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
             g = 0x4CC;
           } else {
             int e = mo->m_config.m_setups[mo->m_setup].m_suspension;

@@ -155,8 +155,8 @@ void CModuleMenu::SetupScene() {
 void CModuleMenu::CheckRaceReturn() {
   if (D_800C9D3D ||
       (gGameState.m_menuFresh &&
-       (gGameState.m_settings.m_gameMode[0] == 8 ||
-        gGameState.m_settings.m_gameMode[0] == 4) &&
+       (gGameState.m_settings.m_gameMode[0] == GameState::MODE_CHAMPIONSHIP ||
+        gGameState.m_settings.m_gameMode[0] == GameState::MODE_QUICK_ARCADE) &&
        !gGameState.m_twoPlayers && gGameState.m_raceVarEndOfRaceStatus == 1 &&
        (!(gGameState.m_raceVarBonus == -1 || gGameState.m_raceVarBonus == 0 ||
           gGameState.m_raceVarBonus == 3) ||
