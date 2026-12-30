@@ -70,10 +70,14 @@ typedef void (*VSyncHook)(int a);
 // at 0x68
 class DisplayBase {
 public:
+  // The display's kinds (m_kind, DisplayHolder's): the ports' platforms, only
+  // the PlayStation's made
+  enum { KIND_PLAYSTATION = 6 };
+
   int m_00;   // only cleared
   int m_lost; // while it's set the module runner draws none of the display's
               // modules; Restore clears it
-  int m_kind; // 6 for the PlayStation's
+  int m_kind; // KIND_PLAYSTATION
   int m_width, m_height; // DisplayBase::Setup's (the screens' size)
   int m_14, m_18;        // and its other two, never read
   int m_ready; // set up (Display::Setup's result): drawn each frame (chunk_26)
@@ -166,7 +170,7 @@ public:
 // What makes the display, of a kind, and holds it (0x20 bytes)
 class DisplayHolder {
 public:
-  int m_kind;         // 0x00: 6 for the PlayStation's
+  int m_kind;         // 0x00: DisplayBase::KIND_PLAYSTATION
   Display *m_display; // 0x04
   int m_open;         // 0x08: DisplayHolder::Open's result
   short m_x, m_y;     // 0x0C: the screen's position

@@ -130,7 +130,7 @@ int GameInit(void) {
   CdDaSetWaitCallback((void (*)(int))LoadingSpinnerDraw);
   D_800C9D3C = on;
   gMr3ModuleRunner.Tick(1);
-  g = new DisplayHolder(-1, -1, 0x200, 0x100, 6);
+  g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
   gDisplayTable.Add(g);
   g->m_display->MakeScreens(
       0xE, 2, 8, 4, g->m_display->m_width, g->m_display->m_height, on, 0x44, 2,
