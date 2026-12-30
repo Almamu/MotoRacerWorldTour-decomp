@@ -640,10 +640,10 @@ struct Track {
   int m_groupCount;       // 0x8C
   int m_groupSize[7];     // 0x90
   MotoAi *m_groups[7][5]; // 0xAC
-  // 0x138: the AI's settings, which MotoAi::Setup copies into its globals (the
-  // gAi ones below, of the same names; those marked scaled times m_aiSkill,
-  // m_aiBreakGap by 2 less it). Gaps are Track::Gap's, speeds and accelerations
-  // MotoAi's
+  // 0x138: the AI's settings, which MotoAi::Setup copies into its static
+  // members (the s_ ones, of the same names; those marked scaled times
+  // m_aiSkill, m_aiBreakGap by 2 less it). Gaps are Track::Gap's, speeds and
+  // accelerations MotoAi's
   int m_aiSlowMaxSpeed;   // scaled: drive flag 2's top speed
   int m_aiSlowLineScale;  // scaled: and its lines' speed scale
   int m_aiFollowCapGap;   // following (m_behaviour 2): past this gap no faster
@@ -723,25 +723,6 @@ struct TrackGateList {
   int m_0C;            // no use as a field (only its place in the struct)
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
-
-// chunk_42's globals (the old chunk_41's) (uninitialized, its .sbss in this
-// order: docs/data_map.md ".bss")
-extern int D_800CB428;     // Track::m_15C's copy, never read
-extern int gAiPressureMax; // the highest m_pressure on the player this frame
-// gAiFollowCapGap on: the Track's m_ai settings, as MotoAi::Setup scaled them
-extern int gAiFollowCapGap;
-extern int gAiNearMin;
-extern int gAiFollowSlowGap;
-extern int gAiNearMax, gAiPressMin, gAiPressMax, gAiSlowAccel;
-extern int gAiDrifts; // the race's category is 1 or 2 (RaceInfo::m_3EC): the AI
-                      // bikes' model follows their drift (MotoAi::Lean)
-extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiBreakGap, gAiCloseStopGap;
-extern int gAiCloseFollowGap;
-extern int D_800CB464;             // Track::m_170 scaled, never read
-extern int gAiGroupCount;          // Track::m_groupCount, never read
-extern int D_800CB46C, D_800CB470; // 1500 and 800 whatever the category, never
-                                   // read
-extern int gAiSlowLineScale;
 
 int RaceCompareDown(int *a,
                     int *b); // qsort's, the words without their low 3 bits

@@ -358,6 +358,25 @@ public:
   static void Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o);
   int AtStop(Track *t);
   static void Wheels(MotoAi *b);
+
+  // The AI's state (motoai.cpp's .sbss, 0x800CB428-0x800CB478). Declared
+  // from the last word to the first: GCC 2.91 writes a class's static members
+  // in the reverse of their declarations. The highest m_pressure on the player
+  // this frame (cleared by the frame, frustum.cpp) and, from s_followCapGap
+  // on, the Track's m_ai settings as Setup scaled them
+  static int s_slowLineScale;
+  static int s_800CB470, s_800CB46C; // 800 and 1500 whatever the category,
+                                     // never read
+  static int s_groupCount;           // Track::m_groupCount, never read
+  static int s_track170;             // Track::m_170 scaled, never read
+  static int s_closeFollowGap, s_closeStopGap, s_breakGap, s_followMargin;
+  static int s_slowMaxSpeed;
+  static int s_drifts; // the race's category is 1 to 4 (RaceInfo::m_3EC): the
+                       // AI bikes' model follows their drift (Lean)
+  static int s_slowAccel, s_pressMax, s_pressMin, s_nearMax;
+  static int s_followSlowGap, s_nearMin, s_followCapGap;
+  static int s_pressureMax;
+  static int s_track15C; // Track::m_15C's copy, never read
 };
 
 #endif
