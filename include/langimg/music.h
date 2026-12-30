@@ -8,8 +8,9 @@
 int CdMusicPlay(int *tracks, int count, int mode);
 // Stops playing, waiting for the drive if wait; 1 when it was playing
 int CdMusicStop(int wait);
-// Returns 1 (the argument, 2, isn't read); called before each play or stop
-int func_800A22D0(int a);
+// Called with 2 before each play or stop: returns 1, the argument unread (the
+// game's version does nothing)
+int CdMusicPrepare(int a);
 // The player's states run, once a frame
 void CdMusicUpdate(void);
 

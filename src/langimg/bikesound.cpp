@@ -776,7 +776,7 @@ void BikeSounds::Update(RaceEntry *b) {
     }
     m_b.Update(b);
   } else {
-    if (D_800C7F2E) {
+    if (gSfxFlagEmitters) {
       gSndWorld.unk3 = 1;
     }
     m_a.Update(b);

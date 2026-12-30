@@ -75,7 +75,7 @@ struct ScriptVars {
   int *m_values;
   ScriptSlot *m_slots;
   ScriptFn *m_fns;
-  u8 m_0C[8];
+  u8 m_pad0C[8]; // nothing reads them
   int m_count;   // 0x14: how many variables
   int m_fnCount; // 0x18: how many functions
 

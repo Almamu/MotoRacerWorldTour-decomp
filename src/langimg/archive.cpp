@@ -299,7 +299,7 @@ int CdMusicPlay(int *tracks, int count, int mode) {
 
 int CdMusicStop(int wait) { return CdDaStop(wait); }
 
-int func_800A22D0(int a) { return 1; }
+int CdMusicPrepare(int a) { return 1; }
 
 void CdMusicUpdate(void) { CdDaUpdate(); }
 

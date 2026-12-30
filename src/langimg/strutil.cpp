@@ -450,14 +450,14 @@ void DxrRun(const char *name) {
 }
 
 void MusicPlay(int a, int b) {
-  func_800A22D0(2);
+  CdMusicPrepare(2);
   CdMusicStop(0);
   gMusicTracks[0] = a + 1;
   CdMusicPlay(gMusicTracks, 1, b ? 0x101 : 0);
 }
 
 void MusicStop(int a) {
-  func_800A22D0(2);
+  CdMusicPrepare(2);
   CdMusicStop(a);
 }
 
