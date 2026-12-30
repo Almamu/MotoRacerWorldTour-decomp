@@ -804,7 +804,7 @@ void CModuleMr3::DrawText() {
     gSpriteLevel = 0x80;
     ((VrmTexture *)f)->Draw(0x20, g->m_right, g->m_top);
   }
-  t = -(m_00 & 1);
+  t = -(m_flags & 1);
   if (t && (u32)(m_race->m_clock + 5499) < 7000 && gStartLights.m_img[0]) {
     gStartLights.Draw();
   }

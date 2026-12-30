@@ -2986,7 +2986,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   `while`, `do`/`while` with a `break`, and self tail recursion all came
   out rotated.
 - **A search with its bound at the top and its result at the bottom.**
-  chunk_24's `ModuleRunnerPost` tests `i < 8` at the top of each pass and
+  chunk_24's `ModuleRunner::Post` tests `i < 8` at the top of each pass and
   loops back while nothing's found: `while (!t) { if (i >= 8) break; ...
   }` (with `t` 0 on entry GCC drops the first test of `!t`). A `goto`
   loop gave the layout but no hoisting of the loop's constants; `for
@@ -4843,7 +4843,7 @@ D71d).
   asm("memcpy");`) calls the same symbol (chunk_20's `Scene::Begin`).
 - **An index as a byte offset.** An `addu` whose operands come out the
   other way round (the array's address second) is an index scaled by hand:
-  `*(int *)((char *)q + (n << 2))` (chunk_24's `ModuleRunnerPost`, chunk_04's
+  `*(int *)((char *)q + (n << 2))` (chunk_24's `ModuleRunner::Post`, chunk_04's
   `Seq::Step`). It can also order two addresses: chunk_33's `CModuleMr3::Message`
   passes an object from an array and a table's entry, and builds the
   table's first; indexed, GCC built the object's first and every register

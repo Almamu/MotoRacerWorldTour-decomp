@@ -118,7 +118,7 @@ small globals.
   1 a player, 3 the computer's, 2 a ghost) filled by the mode `gGameMode`
   (a jump table) and the player count `gGameTwoPlayers` (a `switch`), the
   colours from `gGameP1Bike` plus 1 or 8 times `gGameBike`, then three
-  `ModuleRunnerPost` calls. The counters are initialised after the calls.
+  `ModuleRunner::Post` calls. The counters are initialised after the calls.
   Left: the original keeps the constant 1 in a saved register across
   `RaceTrackKind` for the player count's compare, which shifts everything
   after it by one instruction. A permuter run found only changes to the

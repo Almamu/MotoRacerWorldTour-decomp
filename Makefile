@@ -426,7 +426,7 @@ langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
 # and -G1024 to cc1 (maspsx keeps -G8): its address one la (Particles::Emit's)
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
-langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
+langimg.gamemenu_SMALL := gGameMenuTextBufLast,gGestionMoto
 # The game menu at -G5956 to cc1: gGameState's fields one access each; without
 # -fwritable-strings, its strings literals (docs/decomp.md, "Small data")
 langimg.gamemenu_CFLAGS := -fmove-all-movables -G5956

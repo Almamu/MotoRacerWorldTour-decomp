@@ -76,11 +76,11 @@ CModuleMenu::CModuleMenu() {
   m_scene = 0;
   m_camera = 0;
   m_motors = 0;
-  m_B0 = 0;
+  m_unreadRoot = 0;
   m_fresh = 1;
   m_endCine = 0;
   m_endCineCheat = 0;
-  m_00 |= 0x80;
+  m_flags |= 0x80;
   SetName("CModuleMenu");
 }
 
@@ -304,10 +304,10 @@ int CModuleMenu::Start(int *a) {
   Load(1);
   SfxLoadMenu();
   m_camera = new Camera;
-  void *out[15] = {&m_scene,     &m_models,  &m_anims,        &m_7C,
-                   &m_80,        &m_B0,      &m_motors,       &gMotosPage,
-                   &gMotos2Page, &gLoadPage, &gSavePage,      &gConfigPage,
-                   &gStandPage,  &m_texts,   &gVrmTableHashes};
+  void *out[15] = {&m_scene,     &m_models,     &m_anims,        &m_7C,
+                   &m_80,        &m_unreadRoot, &m_motors,       &gMotosPage,
+                   &gMotos2Page, &gLoadPage,    &gSavePage,      &gConfigPage,
+                   &gStandPage,  &m_texts,      &gVrmTableHashes};
   {
     char name[0x20];
 
@@ -661,11 +661,10 @@ int CModuleMenu::Frame() {
           Quit();
           m_endCine = 1;
           m_endCineCheat = 0;
-          ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1,
-                           ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2,
-                           &gMr3RaceArgs,
-                           CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                               CModule::FLAG_INPUT);
+          gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE,
+                                CModule::KIND_MENU, 2, &gMr3RaceArgs,
+                                CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                                    CModule::FLAG_INPUT);
           gGameState.m_settings.m_restartMenu = s;
         }
       } else {
@@ -686,10 +685,9 @@ int CModuleMenu::Frame() {
       RaceStart();
     } else {
       Quit();
-      ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                       CModule::KIND_MENU, 2, &gMr3RaceArgs,
-                       CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                           CModule::FLAG_INPUT);
+      gMr3ModuleRunner.Post(
+          2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2, &gMr3RaceArgs,
+          CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
     }
     break;
   }
@@ -700,8 +698,7 @@ int CModuleMenu::Frame() {
 }
 
 void CModuleMenu::Quit() {
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE,
-                   this);
+  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
   if (m_scene) {
     m_scene->Free(1, 1);
   }

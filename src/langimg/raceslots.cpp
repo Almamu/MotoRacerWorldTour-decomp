@@ -309,15 +309,13 @@ int DemoStart(int k) {
   gGameState.m_p1Bike = 0;
   gGameState.m_seatBikes[0] = 0;
   gMr3RaceArgs = 0;
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, ModuleMsg::WHAT_SET_SLOTS,
-                   &gMr3ModuleSlots, CModule::KIND_MR3, CModule::KIND_GAME_MENU,
-                   0);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                   CModule::KIND_MR3, 2, &gMr3RaceArgs,
-                   CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                       CModule::FLAG_INPUT);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                   CModule::KIND_GAME_MENU, 1, &gMr3RaceArgs, 0);
+  gMr3ModuleRunner.Post(1, -1, ModuleMsg::WHAT_SET_SLOTS, &gMr3ModuleSlots,
+                        CModule::KIND_MR3, CModule::KIND_GAME_MENU, 0);
+  gMr3ModuleRunner.Post(
+      2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MR3, 2, &gMr3RaceArgs,
+      CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
+  gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_GAME_MENU,
+                        1, &gMr3RaceArgs, 0);
   return 1;
 }
 
@@ -687,28 +685,23 @@ int RacePostModules(void) {
     } while (j < n1);
   }
   gMr3RaceArgs = 0;
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, ModuleMsg::WHAT_SET_SLOTS,
-                   &gMr3ModuleSlots, CModule::KIND_MR3, CModule::KIND_GAME_MENU,
-                   0);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                   CModule::KIND_MR3, 2, &gMr3RaceArgs,
-                   CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                       CModule::FLAG_INPUT);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                   CModule::KIND_GAME_MENU, 1, &gMr3RaceArgs, 0);
+  gMr3ModuleRunner.Post(1, -1, ModuleMsg::WHAT_SET_SLOTS, &gMr3ModuleSlots,
+                        CModule::KIND_MR3, CModule::KIND_GAME_MENU, 0);
+  gMr3ModuleRunner.Post(
+      2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MR3, 2, &gMr3RaceArgs,
+      CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
+  gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_GAME_MENU,
+                        1, &gMr3RaceArgs, 0);
   return 1;
 }
 
 int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE,
-                   this);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE, b);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 1, -1, ModuleMsg::WHAT_SET_SLOTS,
-                   0);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                   CModule::KIND_MENU, 2, &gMr3RaceArgs,
-                   CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                       CModule::FLAG_INPUT);
+  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
+  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, b);
+  gMr3ModuleRunner.Post(1, -1, ModuleMsg::WHAT_SET_SLOTS, 0);
+  gMr3ModuleRunner.Post(
+      2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2, &gMr3RaceArgs,
+      CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE | CModule::FLAG_INPUT);
   gGameState.m_showRecords = 0;
   return 1;
 }
@@ -716,9 +709,8 @@ int CModuleMr3::RaceQuitToMenu(CModuleGameMenu *b) {
 int CModuleMr3::RaceNext(CModuleGameMenu *b) {
   int r;
 
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE,
-                   this);
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE, b);
+  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, this);
+  gMr3ModuleRunner.Post(0, -1, ModuleMsg::WHAT_DELETE, b);
   r = ::RaceStart();
   gGameState.m_showRecords = 1;
   return r;

@@ -105,12 +105,12 @@ void Scene::PlaySound(int i, int j) {
 
 /* The constructor (GCC stores the vtable pointer first). */
 CModule::CModule() {
-  m_frames = m_kind = m_00 = 0;
+  m_frames = m_kind = m_flags = 0;
   m_life = -1;
   m_display = -1;
   m_padHandlers = 0;
   m_padEvents = 0;
-  m_f.m_b7 = 1;
+  m_f.m_firstFrame = 1;
   SetName("CModule");
 }
 
@@ -119,7 +119,7 @@ CModule::~CModule() {}
 
 int CModule::Create(int *args) {
   m_start = gMr3ModuleRunner.m_time;
-  m_f.m_b7 = 1;
+  m_f.m_firstFrame = 1;
   return 1;
 }
 

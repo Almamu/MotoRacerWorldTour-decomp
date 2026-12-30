@@ -50,8 +50,9 @@ struct CModuleFlags {
   int m_inputLatest : 1;
   int m_inputAsked : 1;
   int m_inputOn : 1;
-  int m_b6 : 1;
-  int m_b7 : 1; // set when made and started, cleared after its call 5
+  int : 1; // a bit nothing reads
+  int m_firstFrame
+      : 1; // set when made and started, cleared after its first Frame
 };
 
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
@@ -63,7 +64,7 @@ struct CModule {
     KIND_GAME_MENU,  // the in-race menu (CModuleGameMenu)
     KIND_ANY         // ModuleRunner::Find and RemoveKind: every kind
   };
-  // The flags' bits (m_00, CModuleFlags; ModuleMsg::m_moduleFlags)
+  // The flags' bits (m_flags, CModuleFlags; ModuleMsg::m_moduleFlags)
   enum { FLAG_ACTIVE = 1, FLAG_VISIBLE = 2, FLAG_INPUT = 4 };
   // The sub-kinds order the runner's list (m_sub, 0 to 4)
   enum {
@@ -74,8 +75,8 @@ struct CModule {
   CModule();
   virtual ~CModule();
   union {
-    int m_00; // the raw word behind the named views (bit 7 set as it starts)
-    u8 m_00b; // its low byte (bit 7 is m_b7)
+    int m_flags; // the raw word behind the named views (bit 7 set as it starts)
+    u8 m_flagsByte; // its low byte (bit 7 is m_firstFrame)
     CModuleFlags m_f;
   };
   int m_frames; // 0x04: frames run (CModule::Frame); the HUD items shown by its
@@ -182,7 +183,7 @@ struct GameMenuKey {
   int m_timeLeft;    // the time left
   int m_sound;       // a sound, or -1
   union {
-    int m_10; // flags
+    int m_word; // flags
     GameMenuKeyBits m_bits;
   };
 };
@@ -222,7 +223,7 @@ struct GameMenuVars {
   int m_replay;        // the race's replay played
   int m_next;          // quit, to the next race
   int m_playBonus;
-  int m_gestionMoto;  // copied to D_800CABB8 each frame
+  int m_gestionMoto;  // copied to gGestionMoto each frame
   int m_option;       // the options' page opened
   int m_previousMenu; // back to the page kept (m_keptPage)
   int m_changeTrack;  // quit, to choose another track
@@ -231,7 +232,7 @@ struct GameMenuVars {
 // The pause menu's variables' buffer (Scene::m_varBuf): two words, its own,
 // then the shared ones (the sound's settings, copied from gGameSound)
 struct GameMenuVarBuf {
-  int m_00[2]; // no use as a field (only its place in the struct)
+  int m_pad00[2]; // the scene's two words: nothing reads them through this
   GameMenuVars m_menu;
   SoundSettings m_sound; // 0x40
 };
@@ -241,7 +242,7 @@ struct GameMenuVarBuf {
 struct CModuleGameMenu : CModuleKeep {
   CModuleGameMenu();
   ~CModuleGameMenu();
-  u8 m_84[0x18];
+  u8 m_pad84[0x18];
   void *m_camera;        // Camera::Camera's (0x194 bytes)
   Scene *m_scene;        // 0xA0: the in-game menu (the level file's root 41)
   ScenePage *m_keptPage; // the page a replay was started from
@@ -255,10 +256,10 @@ struct CModuleGameMenu : CModuleKeep {
     SHOWN_KEYS     // the keys' pages
   };
 
-  int m_shown;      // 0x13C: SHOWN_*
-  s8 m_140;         // tested and cleared, never set
-  s8 m_captionFill; // the caption's page to fill: 1 each frame, -1 once
-  u8 m_142[2];
+  int m_shown;         // 0x13C: SHOWN_*
+  s8 m_resumePending;  // resumes the race like m_resume: tested and cleared,
+                       // never set
+  s8 m_captionFill;    // the caption's page to fill: 1 each frame, -1 once
   int *m_bikeSprites;  // the bikes' sprites, by bike (the results' pages)
   int m_captionArg;    // the caption's argument (an entry, the laps, a gap)
   int m_settings;      // the scene's shared word (gGameSettingsSmall's copy)
@@ -321,16 +322,16 @@ struct CModuleGameMenu : CModuleKeep {
 struct CModuleMenu : CModuleKeep {
   CModuleMenu();
   ~CModuleMenu();
-  u8 m_84[0x18];
+  u8 m_pad84[0x18];
   u8 m_texts[4];  // a word its script sets: the menus' texts (gTexts)
   void *m_camera; // Camera::Camera's (0x194 bytes): the screen's camera
   Scene *m_scene;
-  void *m_script; // its script's data (SdfLoad's)
-  int m_motors;   // the bikes' motors (a Motor array, by class and bike: the
-                  // setups are copied from them; the menu file's root 6)
-  int m_B0;       // the menu file's root 5, never read
-  int m_fresh;    // 1 when the menus start afresh, 0 back from a race
-  int m_endCine;  // the end cinematic to play as the menus quit
+  void *m_script;   // its script's data (SdfLoad's)
+  int m_motors;     // the bikes' motors (a Motor array, by class and bike: the
+                    // setups are copied from them; the menu file's root 6)
+  int m_unreadRoot; // the menu file's root 5 (the level's root 33), never read
+  int m_fresh;      // 1 when the menus start afresh, 0 back from a race
+  int m_endCine;    // the end cinematic to play as the menus quit
   int m_endCineCheat;  // the START page's cheat key 9: the menus quit to the
                        // end cinematic once faded (m_endCine)
   CardIcon m_cardIcon; // 0xC0: the save files' icon (CardSetup)
@@ -369,27 +370,24 @@ struct Race;
 // What an entry plays
 struct EntryData {
   int m_flags;
-  int m_04; // no use as a field (only its place in the struct)
+  int m_pad04; // nothing reads it
   union {
     short m_textId;
     u8 m_len; // 0x08: a text's room
   };
-  union {
-    char *m_text; // 0x0C
-    char *m_0C;   // the same pointer: the entry's text buffer, written through
-  };
+  char *m_text; // 0x0C: the entry's text buffer
 };
 
 // An entry found by name in an object list
 struct MenuEntry {
-  int m_00; // no use as a field (only its place in the struct)
+  int m_pad00; // its name: nothing reads it through this
   union {
-    int m_04; // flags
+    int m_flagsWord; // its flags (Cobjet::FLAG_*) as a word
     struct {
       unsigned m_flags : 11;
-    } m_04f;
+    } m_bits;
   };
-  u8 m_08[4];
+  u8 m_pad08[4];
   int m_colour; // its colour
   EntryData *m_data;
 };
@@ -410,8 +408,8 @@ void FrameEndHook(int a);
 
 // The runner's classes are outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
-// A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
-// m_10 once its delay has passed
+// A message (0x50 bytes; ModuleRunner::Post): free (m_free 1), or run in pass
+// m_pass once its delay has passed
 struct ModuleMsg {
   // What it does (m_what)
   enum {
@@ -525,6 +523,9 @@ struct ModuleRunner {
   int Start(CModule *x, int life, int *args);
   void SetSlots(ModuleSlotsOwner *owner, ...);
   void SetSlotsV(ModuleSlotsOwner *owner, int n, int *kinds);
+  // The first free message of the eight, set up to run in the pass after the
+  // delay (or -1): what's after what is what it does takes (ModuleMsg::WHAT_*)
+  ModuleMsg *Post(int pass, int delay, int what, ...);
   // Its messages' and slots' constructors, then no time or list; the kind
   // 0x13 modules removed, then the slots' destructor
   ModuleRunner();
@@ -534,8 +535,6 @@ struct ModuleRunner {
 extern ModuleRunner gMr3ModuleRunner;
 extern CModule *gModuleAdding; // the module being added or run
 
-ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
-                            ...);
 extern "C" {
 
 // The pad layer's poll as the modules call it (lib/psyq/langimg/input/,
