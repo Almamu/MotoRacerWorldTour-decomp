@@ -177,7 +177,7 @@ The greedy pass kept, parked: `MotoAi::Wheels` (82 to 58: `v = a; v /=
 
 ### Wave 8 (group 3l), second batch
 
-The aligned sweep kept: `Rumble::Update` (a `do` around `gRumblePattern[i] =
+The aligned sweep kept: `Rumble::Update` (a `do` around `Rumble::s_pattern[i] =
 5`, 83 to 80 aligned).
 
 ### Wave 8 (group 3l), third batch
@@ -203,8 +203,8 @@ halving done in place in `$s0`.
 ## Wave 10 (group 3n)
 
 The greedy sweep (aligned): `Rumble::Update` 69 to 66 aligned with a `do`
-around `st[2 + i]++`. Its swap of the `gRumblePattern[i] = 0` and
-`gRumbleStrength[i] = 0` stores (64) was dropped: the original stores them
+around `st[2 + i]++`. Its swap of the `Rumble::s_pattern[i] = 0` and
+`Rumble::s_strength[i] = 0` stores (64) was dropped: the original stores them
 in the C's order.
 
 `MotoAi::Wheels` (30 aligned): the clamp of `-v` through a temporary
@@ -233,10 +233,10 @@ clamp through a temporary 32-34, `v = a / 4` 52.
 - The strength's ternary as an `if`/`else` with a store in each arm
   (the original builds the address in both arms and stores once after
   the join), the landing's pulse in the original's order
-  (`gRumblePattern[i] = 5` first, then the strength from `st->m_08[i]`,
+  (`Rumble::s_pattern[i] = 5` first, then the strength from `st->m_08[i]`,
   reloaded after that store), and the earlier sweeps' `do`s dropped: 49
   to 1.
-- `any = 1` after the jump's `gRumblePattern[i] = 3`: 0.
+- `any = 1` after the jump's `Rumble::s_pattern[i] = 3`: 0.
 
 ## Wave 17 (group 3u)
 

@@ -655,7 +655,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
   int f;
 
   SfxStopRace();
-  gRumbleOn = 0;
+  Rumble::s_motorsOn = 0;
   m_shown = SHOWN_KEYS;
   if (m_keys.FindFrom(0)) {
     s = m_scene;
@@ -1145,7 +1145,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   f &= ~8;
   s->m_flags = f;
   SfxStopRace();
-  gRumbleOn = 0;
+  Rumble::s_motorsOn = 0;
   TakeInput(1);
   SetActive(1);
   SetVisible(1);

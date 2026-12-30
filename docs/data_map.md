@@ -378,7 +378,7 @@ after `CanimBase::s_clockSteps`, once `D_800CB87C`).
 before such an `.lcomm`), and the original shows it wherever a 4-byte word
 nothing reads sits before one: after the users counts (`__sngFrustum`, then
 `gFrustum` on 8; `__sngRandomFractions`, `__sngMenuData`, `__sngTimer`, the
-game state's `__sngGameState`), after `gRumbleOn` and `gRumbleStep` in the
+game state's `__sngGameState`), after `Rumble::s_motorsOn` and `Rumble::s_step` in the
 rumble's `.bss`, at the end of chunk_06's `.sbss` (chunk_07's starts on 8);
 and every 8-byte-or-larger object of the memory card's `.bss` is on 8 with no
 gap needed. So maspsx_plus.py writes `.align 3` before a definition of 8
@@ -518,7 +518,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   | chunk_72b, 72c, 73, 74: all | chunk_74's SDF functions are either, but their `"SDF0"` is `.sdata` (0x800C9F38) |
 
   and the `.data` run and the `.bss` follow those runs in link order, each
-  file's in its order: the rumble's (`gRumblePatterns`; `gRumble*` at
+  file's in its order: the rumble's (`Rumble::s_patterns`; `Rumble::s_*` at
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
   tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
