@@ -80,7 +80,8 @@ static inline CobjetMotoHumain *EntryBike(RaceEntry *e) {
 // loop,
 
 void RaceLoadSounds(void) {
-  SfxLoadRace(RaceTrackKind(gGameTrack), gGameBike, gGameTrack);
+  SfxLoadRace(RaceTrackKind(gGameState.m_track), gGameState.m_bike,
+              gGameState.m_track);
 }
 
 // The race's length: the lap's points times the laps (one fewer when the run
@@ -108,24 +109,24 @@ int CModuleMr3::RaceInit() {
   if (m_race->m_mode & 0xA8) {
     m_steps->m_idx = 7;
   }
-  ((RecordTable *)&D_800D5E70)->Clear();
-  SetVar("BonusTrack", &gRaceVarBonusTrack, -1);
-  if (gGameDemo == 2) {
+  gGameState.m_15D8.Clear();
+  SetVar("BonusTrack", &gGameState.m_raceVarBonusTrack, -1);
+  if (gGameState.m_demo == 2) {
     m_replaying = 1;
   } else {
-    if (gGameMode != 8 || !ChampProgressCurrent()->m_race) {
-      ((GameState *)&gGameStateSmall)->ClearPlaces();
+    if (gGameState.m_mode != 8 || !ChampProgressCurrent()->m_race) {
+      gGameState.ClearPlaces();
     }
     StoreEntryOrder();
     r0 = 1;
   }
-  m_race->m_settings->m_trackName = TrackName(gGameTrack);
+  m_race->m_settings->m_trackName = TrackName(gGameState.m_track);
   for (i = 1; i >= 0; i--) {
     for (j = 0; j < 9; j++) {
       HudLayout *e = gHudLayouts->Find(m_race->m_mode, j, i);
 
       if (e) {
-        if (gSettingsSplitMode == 1 && m_race->m_mode == 8) {
+        if (gGameState.m_settings.m_splitMode == 1 && m_race->m_mode == 8) {
           int f = e->m_shownU;
 
           f &= ~4;
@@ -144,7 +145,7 @@ int CModuleMr3::RaceInit() {
           e->m_shown = f;
           e->m_shown0Word = (short)f;
         }
-        if (gGameMode == 2) {
+        if (gGameState.m_mode == 2) {
           int f = e->m_shownU;
 
           f &= ~1;
@@ -156,7 +157,7 @@ int CModuleMr3::RaceInit() {
       }
     }
   }
-  if (gGameTrack == 2 && m_race->m_mode == 2) {
+  if (gGameState.m_track == 2 && m_race->m_mode == 2) {
     m_race->m_settings->m_gridLap = 0;
   }
   m_race->m_length = 0;
@@ -206,7 +207,7 @@ void CModuleMr3::PlacesLayout() {
   u8 *g = (u8 *)gVrmTable[22];
 
   m_signX = 0x800000;
-  if (gGameMode == 4 || gGameMode == 2 || !gGameMode) {
+  if (gGameState.m_mode == 4 || gGameState.m_mode == 2 || !gGameState.m_mode) {
     m_signY = 0x30;
   } else {
     m_signY = 0x20;
@@ -225,8 +226,8 @@ void CModuleMr3::PlacesLayout() {
     m_picTo.vz = (m_picTo.pad << 13) / 3 >> 12;
   } else {
     if (m_race->m_mode & 0xA8) {
-      if (gSettingsSplitMode == 1) {
-        if (!gGameMode) {
+      if (gGameState.m_settings.m_splitMode == 1) {
+        if (!gGameState.m_mode) {
           m_crouchY = 0x64;
         } else {
           m_crouchY = 0x54;
@@ -308,7 +309,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   }
   f = 0;
   if (m_race->m_mode & 0xA8) {
-    f = !gSettingsSplitMode;
+    f = !gGameState.m_settings.m_splitMode;
   }
   if (m_race->m_settings->m_discipline == 5) {
     if (f) {
@@ -383,17 +384,17 @@ int CModuleMr3::Start(int *args) {
   Race *run;
 
   gRace = (CModuleMr3 *)gModuleAdding;
-  if (gGameDemo == 2) {
+  if (gGameState.m_demo == 2) {
     if (m_demo && RaceSettingsRestore(m_demo) && ReplayRestore(m_demo)) {
       m_replayInput->m_recorded = m_demo->m_frames;
       m_replaying = r;
     }
     c->m_mode = m_demo->m_raceMode;
-    c->m_kind = RaceTrackKind(gGameTrack);
-    c->m_laps = gGameLaps;
+    c->m_kind = RaceTrackKind(gGameState.m_track);
+    c->m_laps = gGameState.m_laps;
   }
-  gGameRaceFlags = 0;
-  gGameRaceFinished = 0;
+  gGameState.m_raceFlags = 0;
+  gGameState.m_raceFinished = 0;
   gCobjetAnims = m_anims;
   gFarScaledObjects = m_objects;
   gModels = m_models;
@@ -432,19 +433,19 @@ int CModuleMr3::Start(int *args) {
     // choice in a do-while (0) for the registers (28 off without)
     do {
       if (run->m_mode & 0x103) {
-        run->m_record = (RecordTable *)&D_800D5E70; // gGameState.m_15D8
+        run->m_record = &gGameState.m_15D8;
       } else {
-        if (gGameMode == 4) {
-          run->m_record = &((TrackRecords *)&gGameRecords)[gGameTrack].m_a;
+        if (gGameState.m_mode == 4) {
+          run->m_record = &gGameState.m_records[gGameState.m_track].m_a;
         } else {
-          run->m_record = &((TrackRecords *)&gGameRecordsB)[gGameTrack].m_a;
+          run->m_record = &gGameState.m_records[gGameState.m_track].m_b;
         }
         m_race->m_1E39 = 2;
       }
       run = m_race;
     } while (0);
   }
-  if (!run->m_record || gGameDemo) {
+  if (!run->m_record || gGameState.m_demo) {
     run->m_1E39 = 0;
   }
   m_replaying = 0;
@@ -508,9 +509,10 @@ int CModuleMr3::Start(int *args) {
       if (b) {
         CobjetMotoHumain *m = EntryBike(b);
 
-        if ((u32)(run->m_settings->m_discipline - 1) < 3 && gGameTrack != 16 &&
-            gGameTrack != 17 && gGameMode != 4) {
-          m->m_automatic = (&gSettingsP1Gear)[i] == 0;
+        if ((u32)(run->m_settings->m_discipline - 1) < 3 &&
+            gGameState.m_track != 16 && gGameState.m_track != 17 &&
+            gGameState.m_mode != 4) {
+          m->m_automatic = gGameState.m_settings.m_gear[i] == 0;
         } else {
           m->m_automatic = 1;
         }

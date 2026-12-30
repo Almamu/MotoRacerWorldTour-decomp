@@ -182,7 +182,7 @@ typedef struct Seat {
 struct GameState {
   int m_00; // 0x18 once reset
   GameSettings m_settings;
-  // 0x158 (gGameStateBits as a word): bit 4 the two players' progress gauge
+  // 0x158: bit 4 the two players' progress gauge
   // drawn (set each frame by the race), bits 0-2 tested by the race's HUD
   union {
     u32 m_bits;
@@ -203,7 +203,7 @@ struct GameState {
   TrackRecords m_records[18];   // 0xAFC: by track
   int m_15AC;                   // cleared by GameState::Reset, never read
   Seat m_seats[5];              // 0x15B0
-  // 0x15D8: the record table races of flags 0x103 use (D_800D5E70; cleared as
+  // 0x15D8: the record table races of flags 0x103 use (cleared as
   // each race module starts: what those races are isn't settled)
   RecordTable m_15D8;
   u8 m_1624[4];
@@ -255,7 +255,7 @@ struct GameState {
   int m_places[5];     // 0x16EC: gGamePlaces
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
   int m_points[5];     // 0x1714: by seat
-  int m_wins[2];       // 0x1728: gGameWins
+  int m_wins[2];       // 0x1728: a two-player race's wins, by entry
   int m_bonus;         // gGameBonus
   int m_showRecords;   // 0x1734: gGameShowRecords
   int m_menuFresh;     // gGameMenuFresh
@@ -304,9 +304,6 @@ extern "C" {
 #endif
 
 extern GameState gGameState;
-// m_seats[4], the last seat: chunks 31 and 36c walk the seats from it,
-// (&gGameLastSeat)[i - 4]
-extern Seat gGameLastSeat;
 // Fields read by their own symbols
 extern int gGameBike;   // m_bike: the player's bike
 extern int gGameTrack;  // m_track
@@ -331,41 +328,27 @@ extern int gSettingsGameMode;    // m_10
 extern int gGameCurChamp;        // m_7C
 extern int gSettingsP1Bike;      // m_D4
 extern int gSettingsP2Bike;      // m_D8
-extern int gSettingsP1Gear;      // m_DC
-extern int gSettingsSplitMode;   // m_10C
 extern int gGameFlagIndex;       // m_150 (m_settings.m_14C)
 extern int gSettingsRestartMenu; // m_154 (m_settings.m_150)
 extern int
     gGameSetups; // m_15C: the player's setups (48), declared small (one la)
 extern int
     gGameTrackSetups; // m_36C: the setups by track (11 by 16), declared small
-extern int gGameRecords; // m_AFC: the records, declared small
-// m_B48: m_records[0].m_b, the tracks' second tables, read through m_a as
-// ((TrackRecords *)&gGameRecordsB)[track].m_a (races not of mode 4)
-extern int gGameRecordsB;
-extern int D_800D5E70;        // m_15D8 (its role in the menus isn't settled)
+extern int gGameRecords;      // m_AFC: the records, declared small
 extern int gGameRaceFlags;    // m_1628
 extern int gGameRaceFinished; // m_162C: m_raceFinished (a replayed demo sets
                               // it too)
 // 0x165C-0x1693: the race module's script variables, each named after the
 // variable CModuleMr3::SetVar sets it as ("UpdateTop5", "EndOfRaceStatus",
 // ...); the menus read them back after the race
-extern int gRaceVarEndOfRaceStatus;     // m_1660
-extern int gRaceVarIsReplay;            // m_1664
-extern int gRaceVarGameMode;            // m_1668
-extern int gRaceVarFinalPosition;       // m_166C
-extern int gRaceVarPointsRanking;       // m_1670
-extern int gRaceVarBonus;               // m_1674
-extern int gRaceVarBonusTrack;          // m_1678
-extern int gRaceVarPlayingBonus;        // m_167C
-extern int gRaceVarChampSeason;         // m_1680
-extern int gRaceVarSeasonFinished;      // m_1684
-extern int gRaceVarChampFinished;       // m_1688
-extern int gRaceVarQuickArcadeFinished; // m_168C
-extern int gRaceVarNbPlayers;           // m_1690
-extern int gGameSeriesEntry;            // m_seriesEntry
-extern int gGameDifficulty;             // m_1698
-extern int gGameTwoPlayers;             // m_twoPlayers
+extern int gRaceVarEndOfRaceStatus; // m_1660
+extern int gRaceVarPointsRanking;   // m_1670
+extern int gRaceVarBonus;           // m_1674
+extern int gRaceVarBonusTrack;      // m_1678
+extern int gRaceVarSeasonFinished;  // m_1684
+extern int gRaceVarChampFinished;   // m_1688
+extern int gGameDifficulty;         // m_1698
+extern int gGameTwoPlayers;         // m_twoPlayers
 extern int gGameLaps; // m_16AC: the race's laps (the track's, a series race's)
 extern int gGameAiSkill;   // m_16B4: added to the AI's skill (Track::m_aiSkill,
                            // MotoAi::Setup), by the series race or bonus
@@ -382,12 +365,8 @@ extern int gGameDemo;      // m_16D4: 2 while a demo runs (DemoStart), else 0
 // declared small
 extern int gGameEntryOrder;
 extern int gGamePoints; // m_1714: m_points, a table of 5
-// m_1728: a two-player race's wins, by entry (CModuleMr3::EntryFinished; the
-// EndTwoPlayers page's Score1 and Score2)
-extern int gGameWins;
-extern int gGameWins2; // m_172C: the second's
-extern int gGameBonus; // m_1730: the bonus race played (gGameFlagIndex), -1
-                       // none
+extern int gGameBonus;  // m_1730: the bonus race played (gGameFlagIndex), -1
+                        // none
 // m_1734: the track's records shown while the next race loads
 // (CModuleMr3::RaceNext sets it, a race from the menu clears it:
 // TrackRecordsDraw)

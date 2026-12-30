@@ -31,7 +31,7 @@ extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
 // The SDF's units table: each units' text from 0x08
 struct HudUnits {
   int m_00[2];
-  int m_units[2]; // 0x08: by gSpeedUnits
+  int m_units[2]; // 0x08: by gGameState.m_settings.m_speedUnits
 };
 extern HudUnits *gHudUnits;
 
@@ -78,7 +78,6 @@ struct PackedWord {
 struct Str4 {
   char c[4];
 };
-extern u32 gGameStateBits;
 // What ModelMesh::Part allocates its cells' arrays as (mesh.h's ModelCells;
 // only this file makes them, by size and whether they have a constructor, which
 // gives its calls): twelve bytes, no constructor
@@ -735,7 +734,7 @@ void RaceFontsInit(void) {
 }
 
 void RacePanelSetUnits(int i) {
-  gSpeedUnits = i;
+  gGameState.m_settings.m_speedUnits = i;
   gRacePanel->m_units[0] = gHudUnits->m_units[i];
   gRacePanel->m_units[1] = gHudUnits->m_units[i];
 }
@@ -758,7 +757,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
   Screen *e;
   Screen *f;
 
-  if ((gGameStateBits >> 4) & 1) {
+  if ((gGameState.m_bits >> 4) & 1) {
     d = gProgressGauge;
     if (!(r->m_race->m_mode & 0xA8)) {
       e = o->m_screens.Get(r->m_panelScreen[0]);
@@ -784,7 +783,7 @@ void ProgressGaugePlace(Display *o, CModuleMr3 *r) {
     } else {
       e = o->m_screens.Get(r->m_hudScreen[0]);
       f = o->m_screens.Get(r->m_viewScreen[0]);
-      if (gSettingsSplitMode == 1) {
+      if (gGameState.m_settings.m_splitMode == 1) {
         int w = e->m_top;
 
         v = f->x + f->w;
@@ -842,7 +841,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
   int j;
 
   RacePanel::Clear();
-  if (gGameMode == 2) {
+  if (gGameState.m_mode == 2) {
     for (i = 0; i < 2; i++) {
       m_lap[i][0] = 2;
       m_lap[i][1] = 0x1C;
@@ -850,7 +849,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
       m_lap[i][3] = '0';
       m_lap[i][4] = 0;
     }
-  } else if (gGameMode == 0) {
+  } else if (gGameState.m_mode == 0) {
     for (j = 0; j < 2; j++) {
       m_lap[j][0] = 0;
     }
@@ -866,7 +865,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
   if (r->m_race->m_record) {
     SetBest(r);
   }
-  RacePanelSetUnits(gSpeedUnits);
+  RacePanelSetUnits(gGameState.m_settings.m_speedUnits);
 }
 
 /* How many bikes are in (a flag's bit 6), and the mode's marker. */
@@ -918,7 +917,7 @@ int RacePanel::SetTopSpeed(RaceEntry *w) {
   int sp = w->m_topSpeed;
   int k = w->m_index;
 
-  if (*(int *)((u8 *)&D_800C8AC4_la + (gGameTrack << 2)) < sp) {
+  if (*(int *)((u8 *)&D_800C8AC4_la + (gGameState.m_track << 2)) < sp) {
     r = 1;
     *IntToStr(m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
   }
@@ -937,7 +936,7 @@ void RacePanel::SetLapTimes(int row, Race *run, int k, int f) {
   int v;
 
   sel = 2;
-  if (gGameMode == sel) {
+  if (gGameState.m_mode == sel) {
     char *c = m_times[0][row];
 
     if (run->m_lapTimes[f][0] != (u32)-1) {
@@ -1053,9 +1052,9 @@ void RacePanel::SetIcon(int k, RaceEntry *it, CModuleMr3 *r, int f) {
 void RacePanel::SetLap(int row, int v, int max) {
   char *q = m_lap[row];
 
-  if (gGameMode == 0) {
+  if (gGameState.m_mode == 0) {
     IntToStr(q, v);
-  } else if (gGameMode == 2) {
+  } else if (gGameState.m_mode == 2) {
     IntToStrPad(q + 2, v, 2, ' ');
   } else {
     q[1] = 0;
@@ -1115,6 +1114,7 @@ void RacePanel::SetLapTime(Race *run) {
 
 /* A row of the panel, for the rider shown. */
 void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
+  HudContext *h;
   RaceEntry *w;
   int f;
   int k;
@@ -1126,8 +1126,9 @@ void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
   if (row == -1) {
     return;
   }
-  w = gHudContext.m_entry;
-  f = gHudContext.m_index;
+  h = &gHudContext;
+  w = h->m_entry;
+  f = h->m_index;
   k = w->m_lap;
   mode = (w->m_flags << 26) >> 27;
   n = r->m_race->m_laps;
@@ -1136,11 +1137,11 @@ void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
     k = max;
   }
   col = w->m_lapProgress;
-  if (gGameMode != 2) {
+  if (gGameState.m_mode != 2) {
     SetLap(row, k, max);
   }
   SetLapTimes(row, r->m_race, k, f);
-  if (gGameMode != 2) {
+  if (gGameState.m_mode != 2) {
     SetPlace(row, r->m_race, col, f);
   }
   SetSpeed(row, (RaceEntry *)(void *)w, mode);
