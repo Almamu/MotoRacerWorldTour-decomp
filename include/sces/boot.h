@@ -40,9 +40,12 @@ struct ArchiveEntry {
 };
 
 struct Archive {
+  enum { FLAG_SORTED = 8 };           /* flags: the entries sorted by hash */
+  enum { ENTRY_SIZE_DEFAULT = 0x30 }; /* when entrySize is 0 */
+
   u32 count;
-  u16 flags;     /* bit 3: entries sorted by hash */
-  u16 entrySize; /* 0: 0x30 */
+  u16 flags;     /* FLAG_* */
+  u16 entrySize; /* 0: ENTRY_SIZE_DEFAULT */
   u32 unk8;
   u32 unkC;
   ArchiveEntry entries[1];
@@ -132,7 +135,12 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name);
 Archive *OpenArchive(char *path, void *dest);
 u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut);
 void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size);
+/* CdReadSectors' mode: CD_READ_ARCHIVE reads an archive's header, sized by
+ * its first sector */
+enum { CD_READ_DATA, CD_READ_ARCHIVE = 2 };
 void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest);
+/* LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size) */
+enum { LZSS_MAGIC = 0x53535A4C }; /* "LZSS" */
 void LzssDecompress(u8 *src, u8 *dest);
 /* The CD started: CdInit, then steps that are empty in this build: the
  * game's CdStart (chunk_72d) calls its CD audio's CdDaStart and CdDaReadToc

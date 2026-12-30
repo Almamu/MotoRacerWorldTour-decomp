@@ -25,9 +25,12 @@ struct ArchiveEntry {
 
 // An archive's header, then its entries
 struct Archive {
+  enum { FLAG_SORTED = 8 };           // m_flags: the entries sorted by hash
+  enum { ENTRY_SIZE_DEFAULT = 0x30 }; // when m_entrySize is 0
+
   u32 m_count;
-  u16 m_flags;     // 8: the entries sorted by hash
-  u16 m_entrySize; // 0: 0x30
+  u16 m_flags;     // FLAG_*
+  u16 m_entrySize; // 0: ENTRY_SIZE_DEFAULT
   int m_08;        // only written, never read
   int m_0C;        // no use as a field (only its place in the struct)
   // 0x10: the entries, EntrySize bytes apart (0x30 by default, of which
@@ -57,8 +60,9 @@ void CdReadingEnd(void);
 // name looked for on the CD, twice
 CdlFILE *CdFindFile(CdlFILE *fp, char *name);
 // size bytes read from loc into buf (allocated if none is given), retried
-// twice on an error; mode 2 reads an archive's header, sized by its first
-// sector
+// twice on an error; CD_READ_ARCHIVE reads an archive's header, sized by its
+// first sector
+enum { CD_READ_DATA, CD_READ_ARCHIVE = 2 }; // CdReadSectors' mode
 void *CdReadSectors(int mode, CdlLOC *loc, int size, void *buf);
 
 // An archive's header read, its entries' offsets made places on the CD
@@ -84,7 +88,8 @@ void OpenMainArchive(void);
 // A file of MR3.DAT read and unpacked (LZSS), into buf or a new allocation;
 // its size to *size
 void *LoadFile(char *name, void *buf, int *size);
-// LZSS data unpacked
+// LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
+enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
 void LzssDecompress(u8 *src, u8 *dst);
 // n bytes copied backwards (the packed data moved up to unpack in place)
 void MemCopyBack(u8 *d, u8 *s, int n);

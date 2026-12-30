@@ -115,7 +115,7 @@ void *LoadFile(char *name, void *buf, int *size) {
     buf = (void *)((u32)(res + avail - len - 0x800) & ~3);
   }
   gArchive[0]->LoadEntry(name, buf, 0);
-  if (*(int *)buf == 0x53535A4C) {
+  if (*(int *)buf == LZSS_MAGIC) {
     if (own) {
       len = ((int *)buf)[1];
       LzssDecompress((u8 *)buf + 8, res);
