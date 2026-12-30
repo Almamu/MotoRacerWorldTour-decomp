@@ -550,9 +550,11 @@ void SoundEnd(void) {
   SsQuit();
 }
 
-// The message the next function prints
-char gVabTransBodyFailedMessage_def[] asm("gVabTransBodyFailedMessage")
-    __attribute__((section(".rodata"))) = "VAB trans body failed\n";
+// The message MenuVabTransfer prints, in .rodata before SoundInit's literal
+// as the original's (a literal in the printf would come after it; a const
+// array, GCC 2.91's C++ writes the string out a second time as a literal)
+char gVabTransBodyFailedMessage[] __attribute__((section(".rodata"))) =
+    "VAB trans body failed\n";
 
 /* libsnd on, reverb off, and the menu sound bank's header opened. */
 int SoundInit(void) {

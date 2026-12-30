@@ -725,9 +725,9 @@ The file ends at 0x801C0A58; the zeros after it up to its 2 KB sector
 - **The game's `.bss` is one buffer.** Its C++ globals without an
   initialiser are `.data`; only a file static goes to `.bss`, and the boot
   code has one, chunk_00's decoded slice buffer (`DECENV`'s `imgbuf`),
-  defined `static` with the symbol's name as its asm name. SNMAIN's
-  table points at it as the start of `.bss`, so the name is made global
-  (`asm(".globl gSliceBuf")`).
+  movie.cpp's `static u_short gSliceBuf[0x2D00]`. SNMAIN's table points at
+  it as the start of `.bss` (ld's `ADDR(.bss)`, not its name, so it stays a
+  file static, #1816).
 - **The pad handlers** (`PadHandler`, the pad layer's `H`) are 0x98 bytes, one
   per port: the movie's table has two (`gMoviePads`, the second empty), the
   language choice's one (`gLanguagePad`).
