@@ -99,7 +99,7 @@ int main(void) {
   VSync(0);
   SoundVolumeMax();
   SsSetSerialAttr(0, 0, 1);
-  gPictureBuf.Set((int)gWorkBuf0, 0x50000);
+  gPictureBuf.Set(gWorkBuf0, 0x50000);
   PictureShow(&gPictureBuf, (BsPicture *)(gPresentsBs + 4), 1, 0, 0);
   VSync(250);
   GraphicsFlip();

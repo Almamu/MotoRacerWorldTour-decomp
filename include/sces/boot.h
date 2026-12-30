@@ -14,12 +14,12 @@
  * (gPictureBuf), set by main, which PictureShow decodes pictures in. */
 class CPair {
 public:
-  int m_base; /* the area's address */
+  u8 *m_base; /* the area */
   int m_size; /* its size in bytes */
 
   CPair();
   ~CPair();
-  void Set(int a, int b);
+  void Set(u8 *base, int size);
 };
 
 /* A BS picture past its magic (the game's picture.h has the same): its
@@ -113,7 +113,6 @@ void LanguageLeft(int *key, Choice *choice);
 void LanguageSelect(int *key, Choice *choice);
 /* A BS picture decoded with the MDEC into VRAM at x, y, buf its scratch */
 int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y);
-int MoviePlay(int a, void *movie, int c, int d); /* plays a movie (movie.h) */
 
 /* src/sces/resources.c: the language choice's sound bank (a VAB's header
  * and body) and the pictures, BSx0 files: PictureShow is given what
