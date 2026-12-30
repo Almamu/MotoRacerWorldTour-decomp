@@ -6,6 +6,7 @@
 #include "langimg/faceanim.h"
 #include "langimg/frustum.h"
 #include "langimg/gamestate.h"
+#include "langimg/hud.h"
 #include "langimg/matrix.h"
 #include "langimg/mesh.h"
 #include "langimg/module.h"
@@ -32,24 +33,6 @@ struct Mr3Pair {
   u32 m_aheadTime;
 
   Mr3Pair() { m_behind = m_ahead = -1; }
-};
-
-// A HUD sprite (0x4C bytes, chunk_44's HudSprite::HudSprite makes it): hud.h's
-// HudSprite, with its fields as chunk_36 reads them. Its own type here, as
-// mr3.h can't include hud.h (chunks 14, 27, 32, 36c, 37 and 39 declare hud.h's
-// functions their own way)
-struct Mr3Part {
-  u8 m_00[4];
-  int m_showTime; // how long it's shown
-  u8 m_08[4];
-  VtEntry *m_0C; // its vtable (HudSprite's)
-  int m_x;       // its place
-  int m_y;
-  u8 m_18[0x20];
-  int m_colour; // its colour
-  int m_align;  // its alignment
-  u8 m_40[8];
-  int m_image; // its image
 };
 
 // A box on the screen with a model drawn in it and two lines of text under it
@@ -418,10 +401,10 @@ struct CModuleMr3 : CModuleKeep {
   int m_C5C;                // cleared when made, never read
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)
-  int m_viewScale;    // GteSetViewMatrix's scale (raceframe.cpp); always 1
-  void *m_coll;       // the ground's collision surface (CollSurface)
-  World *m_world;     // the level's ground (SDF root 6)
-  Mr3Part m_signs[2]; // the signs shown, by player (CModuleMr3::ShowSign)
+  int m_viewScale;      // GteSetViewMatrix's scale (raceframe.cpp); always 1
+  void *m_coll;         // the ground's collision surface (CollSurface)
+  World *m_world;       // the level's ground (SDF root 6)
+  HudSprite m_signs[2]; // the signs shown, by player (CModuleMr3::ShowSign)
 
   // Its virtual functions in its own file (chunk_27a): its display turned on
   // and off, attached, detached (the display's hook, the rumble and the HUD

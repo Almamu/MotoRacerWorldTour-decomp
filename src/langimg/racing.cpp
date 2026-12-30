@@ -168,11 +168,7 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
         int k = b->m_index;
 
         if (m_signs[k].m_image == gWrongWaySigns[0]) {
-          // through a pointer: the index's offset plus the race, as the
-          // original adds them
-          VtEntry *v = &(m_signs + k)->m_0C[5];
-
-          ((void (*)(void *))v->m_func)((char *)&m_signs[k] + v->m_delta);
+          m_signs[k].Release();
         }
       }
     } else if (!b->m_crashing && b->m_bike->Speed() >= 0 &&
@@ -183,15 +179,15 @@ void CModuleMr3::WrongWay(int x, RaceEntry *b, TrackSection *l) {
 }
 
 void CModuleMr3::ShowSign(int i, int s, int a) {
-  Mr3Part *p = &m_signs[s];
+  HudSprite *p = &m_signs[s];
 
   p->m_x = m_signX;
   p->m_y = m_signY;
   p->m_image = gSignImages[i];
   p->m_colour = 0xFFFFFF;
-  p->m_showTime = a;
+  p->m_life = a;
   p->m_align = 0x10;
-  gHudVisibleList->Add(m_hudScreen[s], (HudItem *)p, 5);
+  gHudVisibleList->Add(m_hudScreen[s], p, 5);
 }
 
 int CModuleMr3::RacingUpdate() {
