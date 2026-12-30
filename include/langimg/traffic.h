@@ -24,7 +24,7 @@ struct Traffic;
 
 // A car (0xCC bytes)
 struct TrafficCar {
-  // Its script's steps (m_step; gTrafficScriptNext says which follows which)
+  // Its script's steps (m_step; s_scriptNext says which follows which)
   enum {
     STEP_CRUISE,         // at its lane's speed, no lights
     STEP_LEAD_IN,        // a script's first step, no lights
@@ -37,7 +37,7 @@ struct TrafficCar {
     STEP_PULL_IN,        // both indicators lit, moving to the lane before
     STEP_STOP            // both indicators and the brake light, slowing to 0
   };
-  // Its scripts (m_script; the gTrafficScript tables' rows)
+  // Its scripts (m_script; the s_script tables' rows)
   enum {
     SCRIPT_CRUISE,
     SCRIPT_TO_LANE_BEFORE,
@@ -92,6 +92,15 @@ struct TrafficCar {
              Track *t);
   void Hide();
   void Brake(int unused);
+
+  // The scripts (traffic.cpp's .data), by SCRIPT_*: their lane (from the
+  // pattern's first), the step each starts at, the step following each step,
+  // each step's distance from the script's start, and their speed
+  static int s_scriptLane[SCRIPT_COUNT];
+  static int s_scriptFirst[SCRIPT_COUNT];
+  static int s_scriptNext[SCRIPT_COUNT][11];
+  static int s_scriptDist[SCRIPT_COUNT][11];
+  static int s_scriptSpeed[SCRIPT_COUNT];
 };
 
 // The pool and its racers (0x54 bytes)
@@ -142,6 +151,14 @@ struct Traffic {
   void MakeWay(RaceEntry *w, Track *t);
   TrafficCar *NearestAhead(int *best, RaceEntry *w, Track *t);
   int BrakeBehind(RaceEntry *w, Track *t);
+
+  // The patterns (traffic.cpp's .data), by pattern: how many cars, how many
+  // lanes, each car's script (TrafficCar::SCRIPT_*, 0xFFFF none); and each
+  // lane's speed
+  static int s_patternCars[PATTERN_COUNT];
+  static int s_patternLanes[PATTERN_COUNT];
+  static int s_patternScripts[PATTERN_COUNT][4];
+  static int s_laneSpeed[4];
 };
 
 #endif

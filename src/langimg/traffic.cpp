@@ -24,17 +24,6 @@ struct Vec4Padded {
   long vx, vy, vz, pad;
 };
 
-// The scripts' and patterns' tables (traffic.h; defined below)
-extern int gTrafficLaneSpeed[4];
-extern int gTrafficScriptFirst[6];
-extern int gTrafficScriptDist[6][11];
-extern int gTrafficPatternCars[5];
-extern int gTrafficPatternLanes[5];
-extern int gTrafficPatternScripts[5][4];
-extern int gTrafficScriptSpeed[6];
-extern int gTrafficScriptLane[6];
-extern int gTrafficScriptNext[6][11];
-
 TrackSection *TrackSections::SectionAt(int i) {
   TrackSection *p = m_sections;
   TrackSection *r = 0;
@@ -464,7 +453,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         Start(SCRIPT_TO_NEXT_LANE, 0x78000, 0, 0, g, tr);
       }
       {
-        int nx = gTrafficScriptNext[m_script][m_step];
+        int nx = s_scriptNext[m_script][m_step];
 
         m_stepEnd = gTimer.m_gameTime;
         m_step = nx;
@@ -507,7 +496,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       m_stepStart = now;
       t = m_stepTimes[m_step];
       m_stepEnd = t != -1 ? now + t : t;
-      m_step = gTrafficScriptNext[m_script][m_step];
+      m_step = s_scriptNext[m_script][m_step];
       if (m_step == STEP_TO_LANE_BEFORE || m_step == STEP_PULL_IN) {
         m_lane--;
       }
@@ -552,7 +541,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         m_signal1->m_flags &= ~Cobjet::FLAG_SHOWN;
       }
     }
-    tab = gTrafficLaneSpeed;
+    tab = Traffic::s_laneSpeed;
     if (m_step == STEP_CRUISE) {
       int t = tab[m_lane - g->m_firstLane];
       int v = m_speed;
@@ -711,15 +700,15 @@ void TrafficCar::Spawn(Traffic *q, int unused, int k, MotoBase *t, int a, int n,
   m_shift = 0;
   m_point = base;
   if (k >= 0 && (k < 3 || k == 5)) {
-    m_speed = gTrafficLaneSpeed[id - q->m_firstLane];
+    m_speed = Traffic::s_laneSpeed[id - q->m_firstLane];
   } else {
     m_speed = a;
   }
-  tab = gTrafficScriptFirst[k];
+  tab = s_scriptFirst[k];
   if (!n) {
-    m_dist = t->m_racePos.m_dist + gTrafficScriptDist[k][tab] + q->m_spawnAt;
+    m_dist = t->m_racePos.m_dist + s_scriptDist[k][tab] + q->m_spawnAt;
   } else {
-    m_dist = prev[n - 1]->m_dist + gTrafficScriptDist[k][tab];
+    m_dist = prev[n - 1]->m_dist + s_scriptDist[k][tab];
   }
   Start(k, t->m_moveSpeed, n, prev, q, c);
 }
@@ -733,7 +722,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
   int span;
   int i, j;
 
-  m_step = gTrafficScriptFirst[k];
+  m_step = s_scriptFirst[k];
   m_script = k;
   m_flags |= FLAG_IN_USE;
   if (!n) {
@@ -745,14 +734,14 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     span = 1;
   }
   i = m_step;
-  j = gTrafficScriptNext[k][i];
+  j = s_scriptNext[k][i];
   if (j != i) {
     int jj;
     do {
       jj = j;
-      int d = gTrafficScriptDist[k][jj] - gTrafficScriptDist[k][i];
+      int d = s_scriptDist[k][jj] - s_scriptDist[k][i];
       int *times = m_stepTimes;
-      j = gTrafficScriptNext[k][jj];
+      j = s_scriptNext[k][jj];
       // the entry by reference (times[i] = ... adds the base and the index
       // the other way round)
       int &t = times[i];
@@ -875,7 +864,7 @@ void Traffic::Update(Track *c) {
     k = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
     d = (MotoBase *)m_racers[k]->m_bike;
     keep = 0;
-    if (d->m_moveSpeed <= gTrafficLaneSpeed[0] ||
+    if (d->m_moveSpeed <= s_laneSpeed[0] ||
         (m_racers[k]->m_flagBytes[0] >> 7)) {
       keep = 1;
     }
@@ -913,7 +902,7 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 
   if (m_enabled) {
     int ok = FreeCount(k);
-    int n = gTrafficPatternCars[k];
+    int n = s_patternCars[k];
 
     if (ok >= 2) {
       int seed = t->m_moveSpeed;
@@ -934,11 +923,11 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
         int *delay;
 
         {
-          int d = gTrafficPatternLanes[k] - 1;
+          int d = s_patternLanes[k] - 1;
 
           span = m_laneCount - d;
         }
-        delay = gTrafficScriptSpeed;
+        delay = TrafficCar::s_scriptSpeed;
         m_seed = (m_seed * 214013 + 2531011) ^ seed;
         v = abs(m_seed) % span + m_firstLane;
         for (i = 0; i < n; i++) {
@@ -946,10 +935,10 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
           int *lane;
 
           buf[i] = o;
-          lane = gTrafficScriptLane;
-          o->Spawn(this, k, gTrafficPatternScripts[k][i], t,
-                   delay[gTrafficPatternScripts[k][i]], i, buf,
-                   v + lane[gTrafficPatternScripts[k][i]], m_wave, c);
+          lane = TrafficCar::s_scriptLane;
+          o->Spawn(this, k, s_patternScripts[k][i], t,
+                   delay[s_patternScripts[k][i]], i, buf,
+                   v + lane[s_patternScripts[k][i]], m_wave, c);
         }
         m_wave++;
         r = 1;
@@ -965,11 +954,11 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 // a - b into out; declared returning nothing (as returning out,
 // Traffic::Collide's registers differ)
 
-// How many cars per pattern (gTrafficPatternCars). Declared const, so the loop
+// How many cars per pattern (s_patternCars). Declared const, so the loop
 // reads it once, and with a size of 8 bytes or less, so GCC takes it for -G8
 // small data and adds the index before loading the table's address, as the
 // original does (the address is still lui/addiu).
-extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
+extern const int gTrafficPatternCarsK[2] asm("_7Traffic.s_patternCars");
 
 /* A free car picked at random (the C library's rand), the next free one from
  * there. */
@@ -1139,11 +1128,11 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   int j;
 
   int m = 0x7FFFFFFF;
-  ids = gTrafficPatternScripts[k];
+  ids = s_patternScripts[k];
   s = ids[0];
   *lo = m;
-  j = gTrafficScriptFirst[s];
-  base = gTrafficScriptDist[s][j];
+  j = TrafficCar::s_scriptFirst[s];
+  base = TrafficCar::s_scriptDist[s][j];
   *hi = 0x80000000;
   if (*hi < base) {
     *hi = base;
@@ -1155,10 +1144,10 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
     int nx, w;
 
     s = *++ids;
-    j = gTrafficScriptFirst[s];
-    nx = gTrafficScriptNext[s][j];
+    j = TrafficCar::s_scriptFirst[s];
+    nx = TrafficCar::s_scriptNext[s][j];
     do {
-      w = base + gTrafficScriptDist[s][j];
+      w = base + TrafficCar::s_scriptDist[s][j];
       if (*hi < w) {
         *hi = w;
       }
@@ -1166,7 +1155,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
         *lo = w;
       }
       j = nx;
-      nx = gTrafficScriptNext[s][j];
+      nx = TrafficCar::s_scriptNext[s][j];
     } while (j != nx);
     w += 0x19000;
     if (*hi < w) {
@@ -1421,20 +1410,21 @@ int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
  * flat tables indexed k * 11 + i, 53 instructions differ) */
 int gTrackAroundGuard1 = 0;
 int gTrackAroundGuard2 = 0;
-int gTrafficPatternCars[5] = {1, 1, 1, 2, 2};
-int gTrafficPatternLanes[5] = {1, 2, 2, 2, 2};
-int gTrafficScriptLane[6] = {0, 1, 0, 0, 0, 1};
-int gTrafficPatternScripts[5][4] = {{0x0, 0xFFFF, 0xFFFF, 0xFFFF},
-                                    {0x1, 0xFFFF, 0xFFFF, 0xFFFF},
-                                    {0x2, 0xFFFF, 0xFFFF, 0xFFFF},
-                                    {0x0, 0x3, 0xFFFF, 0xFFFF},
-                                    {0x0, 0x4, 0xFFFF, 0xFFFF}};
-int gTrafficScriptFirst[6] = {0, 1, 1, 1, 8, 1};
-int gTrafficScriptNext[6][11] = {
+int Traffic::s_patternCars[PATTERN_COUNT] = {1, 1, 1, 2, 2};
+int Traffic::s_patternLanes[PATTERN_COUNT] = {1, 2, 2, 2, 2};
+int TrafficCar::s_scriptLane[SCRIPT_COUNT] = {0, 1, 0, 0, 0, 1};
+int Traffic::s_patternScripts[PATTERN_COUNT][4] = {
+    {0x0, 0xFFFF, 0xFFFF, 0xFFFF},
+    {0x1, 0xFFFF, 0xFFFF, 0xFFFF},
+    {0x2, 0xFFFF, 0xFFFF, 0xFFFF},
+    {0x0, 0x3, 0xFFFF, 0xFFFF},
+    {0x0, 0x4, 0xFFFF, 0xFFFF}};
+int TrafficCar::s_scriptFirst[SCRIPT_COUNT] = {0, 1, 1, 1, 8, 1};
+int TrafficCar::s_scriptNext[SCRIPT_COUNT][11] = {
     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 5, 0, 0, 0, 6, 0, 0, 0, 0, 0},
     {0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0}, {0, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0},
     {0, 8, 3, 4, 5, 6, 0, 0, 2, 0, 0}, {0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
-int gTrafficScriptDist[6][11] = {
+int TrafficCar::s_scriptDist[SCRIPT_COUNT][11] = {
     {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
     {0x96000, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0},
     {0x96000, 0x0, 0x32000, 0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
@@ -1443,8 +1433,9 @@ int gTrafficScriptDist[6][11] = {
     {0x2D000, -0x4B000, -0x28000, -0xF000, -0x5000, 0x5000, 0x23000, 0x0,
      -0x2D000, 0x0, 0x0},
     {0x64000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x32000, 0x0}};
-int gTrafficScriptSpeed[6] = {0x0, 0x28000, 0x1E000, 0x28000, 0x28000, 0x28000};
-int gTrafficLaneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
+int TrafficCar::s_scriptSpeed[SCRIPT_COUNT] = {0x0,     0x28000, 0x1E000,
+                                               0x28000, 0x28000, 0x28000};
+int Traffic::s_laneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
  * 16 bytes (a Vector3 and a word), each on 8. */
