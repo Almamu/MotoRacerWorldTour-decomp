@@ -55,6 +55,8 @@
 // the offset's sll between the or and the store as the original's
 // (workarounds). The packet linked through an inline: the ordering table's
 // entry is then read before the packet pointer, as the original's.
+// Each branch stores the new packet pointer itself (cross-jumping merges the
+// two stores), which keeps the store before the epilogue's loads.
 static inline u8 *AddPrimEntry(u_long *ot, u8 *p) {
   ADD_PRIM(ot, p);
   return p;
@@ -153,7 +155,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
 
       q = AddPrimEntry(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
-      q += 0x34;
+      rs->m_packet = q + 0x34;
     }
   } else {
     int ca;
@@ -186,15 +188,9 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
 
       q = AddPrimEntry(ot, pk);
       OPAQUE(q); // copied into $v0 before the step (workaround)
-      q += 0x28;
+      rs->m_packet = q + 0x28;
     }
   }
-  // In a do-while (0), a workaround: its loop notes keep the store before
-  // the epilogue's loads, as the original's (docs/decomp.md, "Loop-note
-  // workarounds")
-  do {
-    rs->m_packet = q;
-  } while (0);
 }
 
 /* The course drawn through the renderer: each object's part, its points from
