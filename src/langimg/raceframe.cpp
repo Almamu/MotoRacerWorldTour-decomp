@@ -35,23 +35,18 @@
  * (((u32)b->m_flags >> 6) & 1): the original shifts it down (srl), where the
  * bit-field is tested masked (andi 0x40). */
 
-extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
-    gSlipstreamImage3; // four images
-extern int gSlipstreamFrame[2];
-extern short gSlipstreamStep[2];
-extern int D_800C677C[4][2]; // where the images go
 /* The start of this chunk's .data (0x800C6770), after chunk_32's word: the two
  * flashes' timers and steps, where the images go, the four images and a table
  * nothing reads by name */
 // By player: the slipstream sprites' frame (in 4ths, to 16) and its step by the
 // strength
-int gSlipstreamFrame[2] = {0, 0};
-short gSlipstreamStep[2] = {0, 0};
-int D_800C677C[4][2] = {{15, 0}, {11, 6}, {6, 9}, {0, 13}};
-int gSlipstreamImage0 = 0;
-int gSlipstreamImage1 = 0;
-int gSlipstreamImage2 = 0;
-int gSlipstreamImage3 = 0;
+int CModuleMr3::s_slipstreamFrame[2] = {0, 0};
+short CModuleMr3::s_slipstreamStep[2] = {0, 0};
+int CModuleMr3::s_slipstreamOffsets[4][2] = {{15, 0}, {11, 6}, {6, 9}, {0, 13}};
+int CModuleMr3::s_slipstreamImage0 = 0;
+int CModuleMr3::s_slipstreamImage1 = 0;
+int CModuleMr3::s_slipstreamImage2 = 0;
+int CModuleMr3::s_slipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 
 void CModuleMr3::ShowDashboard(int i, HudLayout *layout) {
@@ -143,15 +138,15 @@ void CModuleMr3::DrawSlipstream(int i) {
   if (!on) {
     return;
   }
-  if (!gSlipstreamImage0) {
+  if (!s_slipstreamImage0) {
     int a = (int)gVrmTable[27];
     int b = (int)gVrmTable[26];
     int c = (int)gVrmTable[25];
     int d = (int)gVrmTable[24];
-    gSlipstreamImage0 = a;
-    gSlipstreamImage1 = b;
-    gSlipstreamImage2 = c;
-    gSlipstreamImage3 = d;
+    s_slipstreamImage0 = a;
+    s_slipstreamImage1 = b;
+    s_slipstreamImage2 = c;
+    s_slipstreamImage3 = d;
   }
   k = m_playerEntry[i];
   r = m_race;
@@ -171,29 +166,29 @@ void CModuleMr3::DrawSlipstream(int i) {
       int *p;
       int x;
       int y;
-      gSlipstreamStep[i] = (v & 0x1E00) >> 10;
-      gSlipstreamFrame[i] += gSlipstreamStep[i];
-      if (gSlipstreamFrame[i] >= 0x10) {
-        gSlipstreamFrame[i] = 0;
+      s_slipstreamStep[i] = (v & 0x1E00) >> 10;
+      s_slipstreamFrame[i] += s_slipstreamStep[i];
+      if (s_slipstreamFrame[i] >= 0x10) {
+        s_slipstreamFrame[i] = 0;
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
       scr = gScreen;
-      n = gSlipstreamFrame[i] >> 2;
-      imgs = &gSlipstreamImage0;
+      n = s_slipstreamFrame[i] >> 2;
+      imgs = &s_slipstreamImage0;
       p = imgs + n;
       x = scr->m_right;
       y = scr->m_top;
       do {
-        int *e = D_800C677C[n];
+        int *e = s_slipstreamOffsets[n];
         int tx = *e++ - 0x20;
         int ty = *e + 0x20;
         ((VrmTexture *)*p--)->Draw(0, x + tx, y + ty);
       } while (--n >= 0);
     } else {
-      gSlipstreamFrame[i] = 0;
-      gSlipstreamStep[i] = 0;
+      s_slipstreamFrame[i] = 0;
+      s_slipstreamStep[i] = 0;
     }
   }
 }
