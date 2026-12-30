@@ -194,13 +194,39 @@ struct MotosPicture {
 // frame by the card's results, with its messages, its gauge and two buttons
 // (CardTask is a placeholder name)
 struct CardTask {
-  int m_state;    // its step (by the task: 0 idle, 1 the card checked, ...)
-  int m_retries;  // 0x04: the request sent again, up to 6 times
-  int m_result;   // 0x08: CardUpdate's last
-  int m_progress; // 0x0C: CardUpdate's out, in thousandths (the gauge)
-  int m_timer;    // 0x10: frames, for the messages shown
-  short m_done;   // 0x14: the save or load done
-  short m_failed; // 0x16
+  // The task's steps (m_state), the load's and the save's
+  enum {
+    STATE_IDLE,             // nothing to do (done, failed or cancelled)
+    STATE_CHECK,            // the card checked (Reset), then the question
+    STATE_LOADING,          // the file loading
+    STATE_SAVING,           // the file saving
+    STATE_ASK_LOAD,         // "load?" asked
+    STATE_ASK_SAVE,         // "save?" asked (no save on the card yet)
+    STATE_ASK_OVERWRITE,    // "overwrite?" asked (erased, then saved)
+    STATE_ASK_FORMAT,       // "format?" asked (the card isn't formatted)
+    STATE_FORMAT,           // the format requested
+    STATE_FORMAT_SHOW,      // the format's message shown a frame, then
+    STATE_FORMAT_SHOWN,     // another, before STATE_FORMAT
+    STATE_UNFORMATTED = 12, // the load's card isn't formatted: wait
+    STATE_FORMATTING,       // the card formatting
+    STATE_FORMAT_NO_CARD,   // the card taken out while formatting
+    STATE_NO_CARD,          // no card: the request cancelled
+    STATE_LOAD_FAILED = 17, // the load failed after its retries
+    STATE_SAVE_FAILED,      // the save failed after its retries
+    STATE_LOADED,           // loaded: its message shown, then back
+    STATE_SAVED,            // saved: its message shown, then back
+    STATE_FORMATTED         // formatted: its message shown, then the save
+  };
+  // The buttons' answers (*m_answer)
+  enum { ANSWER_NONE, ANSWER_YES, ANSWER_NO };
+
+  int m_state;           // its step (STATE_*)
+  int m_retries;         // 0x04: the request sent again, up to 6 times
+  int m_result;          // 0x08: CardUpdate's last
+  int m_progress;        // 0x0C: CardUpdate's out, in thousandths (the gauge)
+  int m_timer;           // 0x10: frames, for the messages shown
+  short m_done;          // 0x14: the save or load done
+  short m_failed;        // 0x16
   CobjetText *m_message; // 0x18: its text id the message's
   u8 m_1C[8];
   Cobjet *m_box;        // 0x24: the message's box, shown with its flag 2

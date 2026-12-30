@@ -64,43 +64,44 @@ int CardTask::StartupUpdate() {
   if (m_running) {
     m_result = CardUpdate(0, &m_progress);
     switch (m_state) {
-    case 0:
+    case STATE_IDLE:
       break;
-    case 1:
+    case STATE_CHECK:
       if (++m_timer > 800) {
         m_done = 0;
         m_running = 0;
         Reset();
       }
-      if (CardState(0) == 0x12 && !m_failed) {
+      if (CardState(0) == CardSlot::STATE_IDLE && !m_failed) {
         CardRequestLoad(0, m_name, m_buffer, m_size);
         Reset();
-        m_state = 2;
+        m_state = STATE_LOADING;
         StartupText(5);
         HideBox();
       }
       break;
-    case 2:
+    case STATE_LOADING:
       m_timer++;
       ShowBox();
       if (m_timer > 800) {
         m_done = 0;
         m_running = 0;
       }
-      if (CardState(0) == 0x12 && m_result == 1) {
+      if (CardState(0) == CardSlot::STATE_IDLE &&
+          m_result == CardSlot::RESULT_DONE) {
         m_done = 1;
         m_running = 0;
       }
       break;
     }
     switch (m_result) {
-    case 2:
-    case 4:
-    case 7:
-    case 11:
-    case 14:
-    case 15:
-    case 17:
+    case CardSlot::RESULT_NO_CARD:
+    case CardSlot::RESULT_ERROR:
+    case CardSlot::RESULT_NOT_OPENED:
+    case CardSlot::RESULT_NOT_CLOSED:
+    case CardSlot::RESULT_NO_FILES:
+    case CardSlot::RESULT_UNFORMATTED:
+    case CardSlot::RESULT_BAD_SUM:
       m_done = 0;
       m_running = 0;
       m_failed = 1;
@@ -115,39 +116,42 @@ int CardTask::StartupUpdate() {
 void CardTask::LoadUpdate() {
   m_result = CardUpdate(0, &m_progress);
   switch (m_state) {
-  case 0:
+  case STATE_IDLE:
     break;
-  case 1:
-    if (CardState(0) == 0x12) {
-      if ((u32)m_result >= 2 && m_result != 0x12) {
-        m_state = 0;
+  case STATE_CHECK:
+    if (CardState(0) == CardSlot::STATE_IDLE) {
+      if (m_result != CardSlot::RESULT_BUSY &&
+          m_result != CardSlot::RESULT_DONE &&
+          m_result != CardSlot::RESULT_DIR_READ) {
+        m_state = STATE_IDLE;
       } else {
         Message(9);
         ShowButtons();
-        m_state = 4;
+        m_state = STATE_ASK_LOAD;
       }
     }
     break;
-  case 4:
-    if (*m_answer == 1) {
+  case STATE_ASK_LOAD:
+    if (*m_answer == ANSWER_YES) {
       Message(5);
       CardRequestLoad(0, m_name, m_buffer, m_size);
-      m_state = 2;
+      m_state = STATE_LOADING;
       HideButtons();
       m_scene->m_flags |= 0x200;
-    } else if (*m_answer == 2) {
-      m_state = 0;
+    } else if (*m_answer == ANSWER_NO) {
+      m_state = STATE_IDLE;
       HideButtons();
       m_scene->Back(1);
     }
     break;
-  case 2:
-    if (CardState(0) == 0x12 && m_result == 1) {
-      m_state = 19;
+  case STATE_LOADING:
+    if (CardState(0) == CardSlot::STATE_IDLE &&
+        m_result == CardSlot::RESULT_DONE) {
+      m_state = STATE_LOADED;
       m_timer = 0;
     }
     break;
-  case 19:
+  case STATE_LOADED:
     if (m_timer < 100) {
       m_timer++;
       HideButtons();
@@ -158,21 +162,21 @@ void CardTask::LoadUpdate() {
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 17:
+  case STATE_LOAD_FAILED:
     HideButtons();
     Message(7);
-    m_state = 0;
+    m_state = STATE_IDLE;
     m_scene->m_flags &= ~0x200;
     break;
   }
   switch (m_result) {
-  case 4:
-  case 7:
-  case 11:
-  case 17:
-    if (m_state == 2) {
+  case CardSlot::RESULT_ERROR:
+  case CardSlot::RESULT_NOT_OPENED:
+  case CardSlot::RESULT_NOT_CLOSED:
+  case CardSlot::RESULT_BAD_SUM:
+    if (m_state == STATE_LOADING) {
       if (m_retries >= 6) {
-        m_state = 17;
+        m_state = STATE_LOAD_FAILED;
         CardCancel(0);
         m_timer++;
         HideButtons();
@@ -185,24 +189,24 @@ void CardTask::LoadUpdate() {
     } else {
       HideButtons();
       Message(2);
-      m_state = 0;
+      m_state = STATE_IDLE;
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 14:
+  case CardSlot::RESULT_NO_FILES:
     HideButtons();
     Message(3);
-    m_state = 0;
+    m_state = STATE_IDLE;
     m_scene->m_flags &= ~0x200;
     break;
-  case 15:
+  case CardSlot::RESULT_UNFORMATTED:
     HideButtons();
     Message(4);
-    m_state = 12;
+    m_state = STATE_UNFORMATTED;
     m_scene->m_flags &= ~0x200;
     break;
-  case 2:
-    if (m_state == 2) {
+  case CardSlot::RESULT_NO_CARD:
+    if (m_state == STATE_LOADING) {
       if (m_timer < 100) {
         m_timer++;
         HideButtons();
@@ -212,14 +216,14 @@ void CardTask::LoadUpdate() {
       }
     } else {
       CardCancel(0);
-      m_state = 15;
+      m_state = STATE_NO_CARD;
       HideButtons();
       Message(1);
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 3:
-    if (m_state != 12) {
+  case CardSlot::RESULT_NEW_CARD:
+    if (m_state != STATE_UNFORMATTED) {
       Reset();
     }
     break;
@@ -311,13 +315,13 @@ void CardTask::Free() {
 
 void CardTask::Reset() {
   m_retries = 0;
-  m_result = 0;
+  m_result = CardSlot::RESULT_BUSY;
   m_progress = 0;
   m_timer = 0;
   m_done = 0;
   m_failed = 0;
-  *m_answer = 0;
-  m_state = 1;
+  *m_answer = ANSWER_NONE;
+  m_state = STATE_CHECK;
   CardRequestCheck(0);
   HideButtons();
   ClearWidget();
@@ -650,76 +654,76 @@ void MenuMotosClose(Scene *m, int a) {
 void CardTask::SaveUpdate() {
   m_result = CardUpdate(0, &m_progress);
   switch (m_state) {
-  case 0:
+  case STATE_IDLE:
     break;
-  case 1:
-    if (CardState(0) == 0x12) {
-      if (m_result == 14) {
+  case STATE_CHECK:
+    if (CardState(0) == CardSlot::STATE_IDLE) {
+      if (m_result == CardSlot::RESULT_NO_FILES) {
         if (CardFreeSpace(0) >= 0x2000) {
           Message(17);
           ShowButtons();
-          m_state = 5;
+          m_state = STATE_ASK_SAVE;
         } else {
           Message(15);
-          m_state = 0;
+          m_state = STATE_IDLE;
         }
       } else {
         Message(6);
         ShowButtons();
-        m_state = 6;
+        m_state = STATE_ASK_OVERWRITE;
       }
     }
     break;
-  case 7:
-    if (*m_answer == 1) {
+  case STATE_ASK_FORMAT:
+    if (*m_answer == ANSWER_YES) {
       Message(7);
-      m_state = 9;
+      m_state = STATE_FORMAT_SHOW;
       HideButtons();
       m_scene->m_flags |= 0x200;
-    } else if (*m_answer == 2) {
-      m_state = 0;
+    } else if (*m_answer == ANSWER_NO) {
+      m_state = STATE_IDLE;
       HideButtons();
       m_scene->Back(1);
     }
     break;
-  case 6:
-    if (*m_answer == 1) {
+  case STATE_ASK_OVERWRITE:
+    if (*m_answer == ANSWER_YES) {
       CardErase(0, m_name);
     }
-  case 5:
-    if (*m_answer == 1) {
+  case STATE_ASK_SAVE:
+    if (*m_answer == ANSWER_YES) {
       Message(11);
       CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
-      m_state = 3;
+      m_state = STATE_SAVING;
       HideButtons();
       m_scene->m_flags |= 0x200;
-    } else if (*m_answer == 2) {
-      m_state = 0;
+    } else if (*m_answer == ANSWER_NO) {
+      m_state = STATE_IDLE;
       HideButtons();
       m_scene->Back(1);
     }
     break;
-  case 9:
-    m_state = 10;
+  case STATE_FORMAT_SHOW:
+    m_state = STATE_FORMAT_SHOWN;
     break;
-  case 10:
-    m_state = 8;
+  case STATE_FORMAT_SHOWN:
+    m_state = STATE_FORMAT;
     break;
-  case 8:
+  case STATE_FORMAT:
     CardRequestFormat(0);
-    m_state = 13;
+    m_state = STATE_FORMATTING;
     m_timer = 0;
     break;
-  case 13:
+  case STATE_FORMATTING:
     switch (m_result) {
-    case 0:
+    case CardSlot::RESULT_BUSY:
       break;
-    case 1:
-      m_state = 21;
+    case CardSlot::RESULT_DONE:
+      m_state = STATE_FORMATTED;
       break;
     }
     break;
-  case 21:
+  case STATE_FORMATTED:
     if (m_timer < 100) {
       m_timer++;
       HideButtons();
@@ -727,18 +731,19 @@ void CardTask::SaveUpdate() {
     } else {
       Message(11);
       CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
-      m_state = 3;
+      m_state = STATE_SAVING;
       HideButtons();
       m_timer = 0;
     }
     break;
-  case 3:
-    if (CardState(0) == 0x12 && m_result == 1) {
-      m_state = 20;
+  case STATE_SAVING:
+    if (CardState(0) == CardSlot::STATE_IDLE &&
+        m_result == CardSlot::RESULT_DONE) {
+      m_state = STATE_SAVED;
       m_timer = 0;
     }
     break;
-  case 20:
+  case STATE_SAVED:
     if (m_timer < 100) {
       m_timer++;
       HideButtons();
@@ -749,45 +754,45 @@ void CardTask::SaveUpdate() {
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 18:
+  case STATE_SAVE_FAILED:
     Message(13);
     HideButtons();
-    m_state = 0;
+    m_state = STATE_IDLE;
     m_scene->m_flags &= ~0x200;
     break;
   }
   switch (m_result) {
-  case 9:
+  case 9: // no result is 9
     printf(gMceSaveErrorMessage);
     HideButtons();
     Message(13);
-    m_state = 0;
+    m_state = STATE_IDLE;
     m_scene->m_flags &= ~0x200;
     break;
-  case 16:
+  case CardSlot::RESULT_FORMAT_FAILED:
     printf(gMceFormatErrMessage);
     HideButtons();
     Message(9);
-    m_state = 0;
+    m_state = STATE_IDLE;
     m_scene->m_flags &= ~0x200;
     break;
-  case 7:
-    if (m_result == 7) {
+  case CardSlot::RESULT_NOT_OPENED:
+    if (m_result == CardSlot::RESULT_NOT_OPENED) {
       printf(gMceOpenMessage);
     }
-  case 8:
-    if (m_result == 8) {
+  case CardSlot::RESULT_NOT_CREATED:
+    if (m_result == CardSlot::RESULT_NOT_CREATED) {
       printf(gMceCreateMessage);
     }
-  case 11:
-    if (m_result == 11) {
+  case CardSlot::RESULT_NOT_CLOSED:
+    if (m_result == CardSlot::RESULT_NOT_CLOSED) {
       printf(gMceCloseMessage);
     }
-  case 4:
-    if (m_result == 4) {
+  case CardSlot::RESULT_ERROR:
+    if (m_result == CardSlot::RESULT_ERROR) {
       printf(gMceFailureMessage);
     }
-    if (m_state == 13) {
+    if (m_state == STATE_FORMATTING) {
       printf(gCardWFormatFFormat, m_timer);
       if (m_timer < 100) {
         m_timer++;
@@ -797,10 +802,10 @@ void CardTask::SaveUpdate() {
         Reset();
         m_timer = 0;
       }
-    } else if (m_state == 3) {
+    } else if (m_state == STATE_SAVING) {
       printf(gCardSaveMessage);
       if (m_retries >= 6) {
-        m_state = 18;
+        m_state = STATE_SAVE_FAILED;
         CardCancel(0);
         m_timer++;
         HideButtons();
@@ -813,22 +818,22 @@ void CardTask::SaveUpdate() {
     } else {
       HideButtons();
       Message(13);
-      m_state = 0;
+      m_state = STATE_IDLE;
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 15:
+  case CardSlot::RESULT_UNFORMATTED:
     printf(gMceNotFormatedMessage);
     ShowButtons();
     Message(5);
-    m_state = 7;
+    m_state = STATE_ASK_FORMAT;
     m_scene->m_flags &= ~0x200;
     break;
-  case 2:
+  case CardSlot::RESULT_NO_CARD:
     printf(gMceNoCardFormat, m_state);
-    if ((u32)(m_state - 13) < 2) {
+    if (m_state == STATE_FORMATTING || m_state == STATE_FORMAT_NO_CARD) {
       printf(gCardWFormatFormat, m_timer);
-      m_state = 14;
+      m_state = STATE_FORMAT_NO_CARD;
       if (m_timer < 100) {
         m_timer++;
         HideButtons();
@@ -837,21 +842,21 @@ void CardTask::SaveUpdate() {
         Reset();
         m_timer = 0;
       }
-    } else if (m_state == 3) {
+    } else if (m_state == STATE_SAVING) {
       printf(gMceCardWsFormat, 3);
       HideButtons();
       Message(14);
       m_scene->m_flags &= ~0x200;
     } else {
       CardCancel(0);
-      m_state = 15;
+      m_state = STATE_NO_CARD;
       HideButtons();
       Message(1);
       m_scene->m_flags &= ~0x200;
     }
     break;
-  case 3:
-    if (m_state != 7) {
+  case CardSlot::RESULT_NEW_CARD:
+    if (m_state != STATE_ASK_FORMAT) {
       Reset();
     }
     break;
