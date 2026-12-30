@@ -550,7 +550,7 @@ void MovieKeyStop(int *key) {
 /* Turns the MDEC's 24-bit output at out (w by h pixels) into 15-bit in
  * place, 4 rows at a time: copied to the scratchpad, then each pixel
  * through the GTE's IR-to-ORGB conversion with a 4x4 ordered dither. */
-void Rgb24To15(CPair *buf, u_long *out, int w, int h) {
+void WorkBuf::Rgb24To15(u_long *out, int w, int h) {
   u16 *q = (u16 *)out;
   u_long *s = (u_long *)q;
   u_long *sp;
@@ -598,11 +598,11 @@ void Rgb24To15(CPair *buf, u_long *out, int w, int h) {
  * integer and shift arithmetic for the original's operand order; i = 0 after
  * DecDCTReset(0) leaves the call's argument first for the delay slot after
  * bcmp. */
-/* Decodes a BS picture with the MDEC into VRAM at x, y, using buf (base,
- * size) as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
+/* Decodes a BS picture with the MDEC into VRAM at x, y, using the area
+ * as scratch: 16 pixels wide strips; an "MCOL" picture is a table of
  * separately coded strips. In 16-bit mode near-black pixels become 0
  * (transparent). Returns 1 if anything was shown. */
-int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
+int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
   RECT rect;
   int ok = 0;
   u8 *data = (u8 *)pic->data;
@@ -634,10 +634,10 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
     while (i < cols) {
       sz = DecDCTBufSize((u_long *)col) * 4;
       nw = (mode + 2) * (pic->height << 2);
-      o = (u_long *)(buf->m_base + sz + 4);
-      if (sz + nw * 4 < buf->m_size) {
-        VlcDecode((u_long *)col, (u_long *)buf->m_base);
-        DecDCTin((u_long *)buf->m_base, mode);
+      o = (u_long *)(m_base + sz + 4);
+      if (sz + nw * 4 < m_size) {
+        VlcDecode((u_long *)col, (u_long *)m_base);
+        DecDCTin((u_long *)m_base, mode);
         rect.w = 16;
         rect.y = y;
         rect.x = x + i * 16;
@@ -645,7 +645,7 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
         DecDCTout(o, nw);
         DecDCToutSync(0);
         if (mode) {
-          Rgb24To15(buf, o, 16, pic->height);
+          Rgb24To15(o, 16, pic->height);
         } else {
           p = (short *)o;
           n = nw * 2;
@@ -671,13 +671,13 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
     }
   } else {
     size = DecDCTBufSize((u_long *)data);
-    out = (u_long *)(buf->m_base + size * 4 + 4);
+    out = (u_long *)(m_base + size * 4 + 4);
     words = pic->height * 8;
-    if (size * 4 + pic->height * 32 < buf->m_size) {
+    if (size * 4 + pic->height * 32 < m_size) {
       DecDCTReset(0);
       VlcInit();
-      VlcDecode((u_long *)data, (u_long *)buf->m_base);
-      DecDCTin((u_long *)buf->m_base, 0);
+      VlcDecode((u_long *)data, (u_long *)m_base);
+      DecDCTin((u_long *)m_base, 0);
       rect.w = 16;
       rect.y = y;
       rect.h = pic->height;
@@ -695,14 +695,14 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
   return ok;
 }
 
-void CPair::Set(u8 *base, int size) {
+void WorkBuf::Set(u8 *base, int size) {
   m_base = base;
   m_size = size;
 }
 
-CPair::~CPair() {}
+WorkBuf::~WorkBuf() {}
 
-CPair::CPair() {
+WorkBuf::WorkBuf() {
   m_base = 0;
   m_size = 0;
 }
@@ -784,7 +784,7 @@ void Startup(void) {
   CdStart(0);
   gArchive = OpenArchive("\\MR3.DAT;1", (void *)0x80010008);
   LoadFile("data\\LANGIMG.DAT", (u8 *)0x800117F0, &size);
-  PictureShow(&gPictureBuf, (BsPicture *)(gLanguageBs + 4), 1, 0, 0);
+  gPictureBuf.DecodePicture((BsPicture *)(gLanguageBs + 4), 1, 0, 0);
   rect.x = 0;
   rect.y = 0;
   rect.w = 640;

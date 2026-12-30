@@ -10,23 +10,31 @@
  * GCC 2.91.66. Its free functions have C++ linkage (mangled names); only
  * the two that ctors.s lists and the input layer's are declared extern "C". */
 
-/* Placeholder name: a work area, its start and size; one global instance
- * (gPictureBuf), set by main, which PictureShow decodes pictures in. */
-class CPair {
+struct BsPicture;
+
+/* A work area, its start and size (the game's picture.h WorkBuf, a
+ * placeholder class name); one global instance (gPictureBuf), set by main,
+ * which pictures are decoded in. */
+class WorkBuf {
 public:
   u8 *m_base; /* the area */
   int m_size; /* its size in bytes */
 
-  CPair();
-  ~CPair();
+  WorkBuf();
+  ~WorkBuf();
   void Set(u8 *base, int size);
+  /* 24-bit MDEC output to 15-bit in place, dithered (the area unused) */
+  void Rgb24To15(u_long *p, int w, int h);
+  /* A BS picture decoded with the MDEC into VRAM at x, y, the area its
+   * scratch */
+  int DecodePicture(BsPicture *pic, int mode, int x, int y);
 };
 
 /* A BS picture past its magic (the game's picture.h has the same): its
  * size, then its bitstream, or "MCOL" and a table of the 16-pixel strips'
  * bitstreams */
 struct BsPicture {
-  u8 unk0[4];
+  u8 unused[4]; /* a word nothing reads */
   u16 width;
   u16 height;
   u32 data[1];
@@ -88,7 +96,7 @@ struct PadHandler {
 
 /* main (main.cpp): the pictures' work area and the two buffers it spans,
  * the movies' VLC buffers later; the game's entry point. */
-extern CPair gPictureBuf;
+extern WorkBuf gPictureBuf;
 extern u8 gWorkBuf0[];
 extern u8 gWorkBuf1[];
 #ifdef __cplusplus
@@ -116,11 +124,9 @@ void LanguageUp(int *key, Choice *choice);
 void LanguageRight(int *key, Choice *choice);
 void LanguageLeft(int *key, Choice *choice);
 void LanguageSelect(int *key, Choice *choice);
-/* A BS picture decoded with the MDEC into VRAM at x, y, buf its scratch */
-int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y);
 
 /* src/sces/resources.c: the language choice's sound bank (a VAB's header
- * and body) and the pictures, BSx0 files: PictureShow is given what
+ * and body) and the pictures, BSx0 files: DecodePicture is given what
  * follows the magic. */
 extern u_char gMenuVh[];
 extern u_char gMenuVb[];

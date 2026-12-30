@@ -1,6 +1,6 @@
 /* The VLC decoder (hand-written; the boot executable has the same code,
  * src/sces/vlc.s): a picture's MDEC bitstream decoded into the MDEC's
- * run-level codes, PictureShow's in place of libpress's DecDCTvlc.
+ * run-level codes, DecodePicture's in place of libpress's DecDCTvlc.
  *
  * VlcTableLoad(void) unpacks gVlcTable (108 run, level byte pairs) into the
  * scratchpad, two halfwords a pair: the code for +level, then for -level

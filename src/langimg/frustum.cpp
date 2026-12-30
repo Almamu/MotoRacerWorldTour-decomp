@@ -214,7 +214,7 @@ void CobjetText::DrawLetters(int page, int x, int y) {
 
         if (m_flags & CobjetText::FLAG_FROM_TEXTS) {
           if (m_model != -1) {
-            text = TextsGet(gTexts, m_model);
+            text = gTexts->Get(m_model);
           }
         } else {
           text = m_letters;

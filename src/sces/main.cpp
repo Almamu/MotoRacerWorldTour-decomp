@@ -11,7 +11,7 @@
  * isn't Startup's). */
 extern const char gMr3DatFileName[] = "\\MR3.DAT;1";
 
-/* The file's data (0x8014D3F8-0x8019D480). The global CPair is defined as
+/* The file's data (0x8014D3F8-0x8019D480). The global WorkBuf is defined as
  * plain storage: GCC 2.91.66 would write its fini (_GLOBAL_.D) before its
  * init (_GLOBAL_.I), the original has them the other way round, so the two
  * are spelled out at the end of the file (PictureBufStaticInit,
@@ -100,7 +100,7 @@ int main(void) {
   SoundVolumeMax();
   SsSetSerialAttr(0, 0, 1);
   gPictureBuf.Set(gWorkBuf0, 0x50000);
-  PictureShow(&gPictureBuf, (BsPicture *)(gPresentsBs + 4), 1, 0, 0);
+  gPictureBuf.DecodePicture((BsPicture *)(gPresentsBs + 4), 1, 0, 0);
   VSync(250);
   GraphicsFlip();
   GraphicsEnd();
@@ -117,8 +117,8 @@ int main(void) {
   GraphicsInit(0, 14, 512, 256, 1, 0x2800, 1, 1);
   GraphicsFlip();
   SetDispMask(0);
-  PictureShow(&gPictureBuf, (BsPicture *)(gTitleBs + 4), 1, 0, 0);
-  PictureShow(&gPictureBuf, (BsPicture *)(gTitleBs + 4), 1, 0, 256);
+  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 0);
+  gPictureBuf.DecodePicture((BsPicture *)(gTitleBs + 4), 1, 0, 256);
   GraphicsFlip();
   SetDispMask(1);
   GraphicsEnd();
@@ -130,8 +130,8 @@ int main(void) {
   return 0;
 }
 
-/* Construction and destruction of the global CPair: GCC's _GLOBAL_.I and
+/* Construction and destruction of the global WorkBuf: GCC's _GLOBAL_.I and
  * _GLOBAL_.D, the end of the file, spelled out (the order, above). */
-void PictureBufStaticInit(void) { new (&gPictureBuf) CPair; }
+void PictureBufStaticInit(void) { new (&gPictureBuf) WorkBuf; }
 
-void PictureBufStaticFini(void) { gPictureBuf.~CPair(); }
+void PictureBufStaticFini(void) { gPictureBuf.~WorkBuf(); }

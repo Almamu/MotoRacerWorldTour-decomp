@@ -1212,7 +1212,7 @@ void MenuWorldDisp(Scene *m) {
     int i = s->m_next;
 
     if (i != s->m_shown) {
-      PictureShow(&s->m_work, s->m_pics[i], 0, s->m_x, s->m_y, s->m_masks[i]);
+      s->m_work.DecodePicture(s->m_pics[i], 0, s->m_x, s->m_y, s->m_masks[i]);
       s->m_shown = i;
     }
   }
@@ -1233,7 +1233,7 @@ void MenuSrDisp(Scene *m) {
     int i = s->m_next;
 
     if (i != s->m_shown) {
-      PictureShow(&s->m_work, s->m_pics2[i], 0, s->m_x, s->m_y, s->m_masks2[i]);
+      s->m_work.DecodePicture(s->m_pics2[i], 0, s->m_x, s->m_y, s->m_masks2[i]);
       s->m_shown = i;
     }
   }
@@ -1269,24 +1269,24 @@ void MenuDragsterOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_work, s->m_pics2[17], 1, s->m_x, s->m_y, s->m_masks2[17]);
-  PictureShow(&s->m_work, s->m_pics2[16], 1, s->m_x2, s->m_y2, s->m_masks2[16]);
+  s->m_work.DecodePicture(s->m_pics2[17], 1, s->m_x, s->m_y, s->m_masks2[17]);
+  s->m_work.DecodePicture(s->m_pics2[16], 1, s->m_x2, s->m_y2, s->m_masks2[16]);
 }
 
 void MenuTrialOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_work, s->m_pics2[12], 1, s->m_x, s->m_y, s->m_masks2[12]);
-  PictureShow(&s->m_work, s->m_pics2[11], 1, s->m_x2, s->m_y2, s->m_masks2[11]);
+  s->m_work.DecodePicture(s->m_pics2[12], 1, s->m_x, s->m_y, s->m_masks2[12]);
+  s->m_work.DecodePicture(s->m_pics2[11], 1, s->m_x2, s->m_y2, s->m_masks2[11]);
 }
 
 void MenuTrafficOpen(Scene *m, int) {
   WorldPage *s = (WorldPage *)m->m_page->m_data;
 
   DrawSync(0);
-  PictureShow(&s->m_work, s->m_pics2[15], 1, s->m_x, s->m_y, s->m_masks2[15]);
-  PictureShow(&s->m_work, s->m_pics2[14], 1, s->m_x2, s->m_y2, s->m_masks2[14]);
+  s->m_work.DecodePicture(s->m_pics2[15], 1, s->m_x, s->m_y, s->m_masks2[15]);
+  s->m_work.DecodePicture(s->m_pics2[14], 1, s->m_x2, s->m_y2, s->m_masks2[14]);
 }
 
 /* The game's state set up once: counters, the cards, the tracks' laps. */

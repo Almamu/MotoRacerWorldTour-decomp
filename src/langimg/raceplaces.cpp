@@ -918,7 +918,7 @@ char *CModuleMr3::Text(int i) {
   char *r = 0;
 
   if (i != -1) {
-    r = TextsGet(gTexts, ((u16 *)m_textIds)[i]);
+    r = gTexts->Get(((u16 *)m_textIds)[i]);
   }
   return r;
 }
