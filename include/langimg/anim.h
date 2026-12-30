@@ -141,7 +141,7 @@ struct Anim {
   u16 m_mask; // the channels' mask (chunk_38 sets the pass being drawn)
   AnimModel *m_model;
   AnimChannel *m_chans;
-  int m_mats;        // the channels' matrices (0x20 bytes each)
+  Matrix *m_mats;    // the channels' matrices
   Vector3 m_pos;     // its position
   SVECTOR m_angles;  // its angles
   short m_depthBias; // the depth's bias

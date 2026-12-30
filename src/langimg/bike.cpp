@@ -2712,7 +2712,7 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
     return;
   }
   if ((m_holdStill || (m_state->m_00 & MotoState::BUTTON_BRAKE)) &&
-      !(*(int *)m_52C & 0xFFFF0000)) {
+      !(m_52CWord & 0xFFFF0000)) {
     Motor *m = m_motor;
     int v = m->m_brakeTop;
 
@@ -3268,7 +3268,7 @@ void CobjetMotoHumain::GroundForce() {
   int k, s, f, flat;
 
   m_groundLoad = 0;
-  if (*(int *)m_52C) {
+  if (m_52CWord) {
     if (m_state->m_frontDown || m_state->m_backDown) {
       on = 1;
       t.SetSum(m_frontNormal, m_rearNormal);
@@ -4068,7 +4068,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         m_nextState->m_backDown = 0;
       }
     }
-    if (!*(u16 *)m_52C) {
+    if (!m_52CPair) {
       if (m_motorKind == 3) {
         if (!f114) {
           int dy =

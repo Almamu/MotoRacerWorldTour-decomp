@@ -278,8 +278,12 @@ public:
                       // bike back
   s8 m_inSlipstream;  // behind another bike (CobjetMotoHumain::Slipstream;
                       // chunk_35 clears it each frame)
-  s8 m_52C[4];        // 0x52C/0x52D: a fall on the front/back wheel's landing;
-                      // 0x52E/0x52F: held at a wall
+  union {
+    s8 m_52C[4];   // 0x52C/0x52D: a fall on the front/back wheel's landing;
+                   // 0x52E/0x52F: held at a wall
+    u16 m_52CPair; // the two landing falls, tested together
+    int m_52CWord; // all four, tested together
+  };
   int m_surface6Time; // ms on surface 6 (chunk_32: put back past 2.2 s, or 0.5
                       // s)
   // The crouch, by the 0x200 button: 0x1000 up, eased down to 0 while it's held
