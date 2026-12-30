@@ -215,17 +215,18 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   if (flag) {
     st = m_jumpState;
     st0 = st;
-    if ((st == 0 && in->m_onGround) || st == 1 || st == 2) {
-      if (st0 == 0 && m_crouchSpeed <= pos.vy) {
-        m_jumpState = 1;
-        st = 1;
+    if ((st == JUMP_NONE && in->m_onGround) || st == JUMP_PUSHED ||
+        st == JUMP_EASING) {
+      if (st0 == JUMP_NONE && m_crouchSpeed <= pos.vy) {
+        m_jumpState = JUMP_PUSHED;
+        st = JUMP_PUSHED;
       }
-      if (st < 2) {
+      if (st < JUMP_EASING) {
         x2 = m_crouchSpeed += -(m_crouch * 0x1999) / 4096;
         if (x2 < 0) {
           m_crouchSpeed = x2 + -x2 / 12;
         }
-        if (m_jumpState == 1) {
+        if (m_jumpState == JUMP_PUSHED) {
           m_crouch += m_crouchSpeed * dt / 1000;
           if (m_crouch > 0) {
             m_crouch = 0;
@@ -234,19 +235,19 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       } else {
         m_crouch = m_crouchChan.Step(dt);
       }
-      if (m_jumpState == 1) {
+      if (m_jumpState == JUMP_PUSHED) {
         if (m_crouchSpeed >= 0) {
-          m_jumpState = 2;
+          m_jumpState = JUMP_EASING;
         }
         x2 = m_crouch;
         if (x2 < -0xFFF) {
-          m_jumpState = 2;
+          m_jumpState = JUMP_EASING;
           m_crouch = -0x1000;
         }
         if (!in->m_onGround) {
-          m_jumpState = 2;
+          m_jumpState = JUMP_EASING;
         }
-        if (m_jumpState == 2) {
+        if (m_jumpState == JUMP_EASING) {
           m_crouchChan.Reset(m_crouch);
           m_crouchChan.m_target = 0;
           x2 = 0x555;
@@ -256,7 +257,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
             m_crouchChan.m_rate = 0x666;
           }
         }
-      } else if (m_jumpState == 2) {
+      } else if (m_jumpState == JUMP_EASING) {
         x2 = m_crouch;
         if (x2 < -0xFFF) {
           m_crouch = -0x1000;
@@ -264,7 +265,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
         }
         if (x2 >= -0xF) {
           m_crouch = 0;
-          m_jumpState = 3;
+          m_jumpState = JUMP_DONE;
         }
       }
     } else if (in->m_onGround) {
@@ -274,7 +275,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
         m_crouch = x2 + -x2 / 4;
       }
     } else {
-      m_jumpState = 0;
+      m_jumpState = JUMP_NONE;
       m_crouchSpeed = pos.vy;
       x2 = m_crouch;
       if (x2) {
@@ -817,7 +818,7 @@ int RiderState::Reset() {
   m_lastSteer = 0;
   m_twist = 0;
   m_crouchSpeed = 0;
-  m_jumpState = 2;
+  m_jumpState = JUMP_EASING;
   m_leanChan.Reset(0);
   m_BC.Reset(0);
   m_movingChan.Reset(0);
