@@ -1134,7 +1134,7 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 // The steps' lengths (12), reached through $gp (the file's _SMALL list).
 // An array: StartLights::Init's read may alias its stores into the lights and
 // stays between them, as the original's (a scalar's moves above them).
-extern short gStartLightSteps[12];
+extern short gStartLightSteps[StartLights::STEP_COUNT];
 
 extern "C" {
 void MapMarkersReset(void);
@@ -1349,14 +1349,14 @@ MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s) {
 /* The lamps cleared: their three images, the size, the first step. */
 void StartLights::Init(int b) {
   memset(this, 0, sizeof(StartLights));
-  m_img[0] = (VrmTexture *)gVrmTable[159];
-  m_img[1] = (VrmTexture *)gVrmTable[160];
-  m_img[2] = (VrmTexture *)gVrmTable[161];
+  m_img[LAMP_OFF] = (VrmTexture *)gVrmTable[159];
+  m_img[LAMP_RED] = (VrmTexture *)gVrmTable[160];
+  m_img[LAMP_GREEN] = (VrmTexture *)gVrmTable[161];
   m_w = 150;
   m_h = 50;
-  m_len = gStartLightSteps[0];
+  m_len = gStartLightSteps[STEP_GROW];
   m_start = b;
-  m_step = 0;
+  m_step = STEP_GROW;
 }
 
 /* The start's lights stepped at time now: their lamps lit one by one, then the
@@ -1391,8 +1391,8 @@ void StartLights::Update(int now) {
   }
   if (m_progress == 0x1000) {
     m_start = now;
-    if (++m_step >= 12) {
-      m_step = 11;
+    if (++m_step >= STEP_COUNT) {
+      m_step = STEP_DONE;
     }
     {
       short *q = gStartLightSteps + m_step;
@@ -1418,49 +1418,49 @@ void StartLights::Update(int now) {
   a = -1;
   n = -1;
   switch (m_step) {
-  case 0:
+  case STEP_GROW:
     m_level[0] = 0xFF;
     m_level[1] = 0xFF;
     m_level[2] = 0xFF;
     m_level[3] = 0xFF;
     m_level[4] = 0xFF;
     m_level[5] = 0xFF;
-    m_kind[0] = 0;
-    m_kind[1] = 0;
-    m_kind[2] = 0;
-    m_kind[3] = 0;
-    m_kind[4] = 0;
-    m_kind[5] = 0;
+    m_kind[0] = LAMP_OFF;
+    m_kind[1] = LAMP_OFF;
+    m_kind[2] = LAMP_OFF;
+    m_kind[3] = LAMP_OFF;
+    m_kind[4] = LAMP_OFF;
+    m_kind[5] = LAMP_OFF;
     v = m_progress;
     m_w = (u32)(v * 75) >> 11;
     m_h = (u32)(v * 25) >> 11;
     break;
-  case 2:
-    m_kind[0] = 1;
+  case STEP_RED_1:
+    m_kind[0] = LAMP_RED;
     m_level[0] = m_progress * 255 >> 12;
     if (!m_progress) {
       a = 0x42;
       n = 0x25;
     }
     break;
-  case 4:
-    m_kind[1] = 1;
+  case STEP_RED_2:
+    m_kind[1] = LAMP_RED;
     m_level[1] = m_progress * 255 >> 12;
     if (!m_progress) {
       a = 0x42;
       n = 0x26;
     }
     break;
-  case 6:
-    m_kind[2] = 1;
+  case STEP_RED_3:
+    m_kind[2] = LAMP_RED;
     m_level[2] = m_progress * 255 >> 12;
     if (!m_progress) {
       a = 0x42;
       n = 0x27;
     }
     break;
-  case 8:
-    m_kind[5] = m_kind[4] = m_kind[3] = 2;
+  case STEP_GO:
+    m_kind[5] = m_kind[4] = m_kind[3] = LAMP_GREEN;
     {
       int l = m_progress * 255 >> 12;
 
@@ -1472,7 +1472,7 @@ void StartLights::Update(int now) {
       n = 0x28;
     }
     break;
-  case 10:
+  case STEP_SHRINK:
     v = 0x1000;
     v -= m_progress;
     m_w = (u32)(v * 75) >> 11;
@@ -1513,7 +1513,7 @@ struct PacketLink {
 };
 extern PacketLink gPacketNextLink asm("gPacketNext");
 void StartLights::Draw() {
-  if (m_step != 11) {
+  if (m_step != STEP_DONE) {
     RECT r;
     u_long *p;
 
@@ -1552,40 +1552,46 @@ void StartLights::Draw() {
       gPacketNext += 12;
     }
     gSpriteLevel = m_level[3];
-    m_img[m_kind[3]]->Draw(0x10, m_x - 0x20, m_y - 1);
+    m_img[m_kind[3]]->Draw(VrmTexture::ALIGN_CENTRE, m_x - 0x20, m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = m_level[4];
-    m_img[m_kind[4]]->Draw(0x10, m_x, m_y - 1);
+    m_img[m_kind[4]]->Draw(VrmTexture::ALIGN_CENTRE, m_x, m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = m_level[5];
-    m_img[m_kind[5]]->Draw(0x10, m_x + 0x20, m_y - 1);
+    m_img[m_kind[5]]->Draw(VrmTexture::ALIGN_CENTRE, m_x + 0x20, m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[3];
-    m_img[0]->Draw(0x10, m_x - 0x20, m_y - 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE, m_x - 0x20, m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[4];
-    m_img[0]->Draw(0x10, m_x, m_y - 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE, m_x, m_y - 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[5];
-    m_img[0]->Draw(0x10, m_x + 0x20, m_y - 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE, m_x + 0x20, m_y - 1);
     gSpriteMode = 5;
     gSpriteLevel = m_level[0];
-    m_img[m_kind[0]]->Draw(0x210, m_x - 0x20, m_y + 1);
+    m_img[m_kind[0]]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                           m_x - 0x20, m_y + 1);
     gSpriteMode = 5;
     gSpriteLevel = m_level[1];
-    m_img[m_kind[1]]->Draw(0x210, m_x, m_y + 1);
+    m_img[m_kind[1]]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                           m_x, m_y + 1);
     gSpriteMode = 5;
     gSpriteLevel = m_level[2];
-    m_img[m_kind[2]]->Draw(0x210, m_x + 0x20, m_y + 1);
+    m_img[m_kind[2]]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                           m_x + 0x20, m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[0];
-    m_img[0]->Draw(0x210, m_x - 0x20, m_y + 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                          m_x - 0x20, m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[1];
-    m_img[0]->Draw(0x210, m_x, m_y + 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                          m_x, m_y + 1);
     gSpriteMode = 0;
     gSpriteLevel = 0xFF - m_level[2];
-    m_img[0]->Draw(0x210, m_x + 0x20, m_y + 1);
+    m_img[LAMP_OFF]->Draw(VrmTexture::ALIGN_CENTRE | VrmTexture::ALIGN_BOTTOM,
+                          m_x + 0x20, m_y + 1);
 
     // A grey bar over the lights
     {
@@ -1906,8 +1912,8 @@ void DashboardStaticInit(void) {
 int gMapDistanceShifts[7] = {0, 15, 14, 14, 15, 0, 0};
 int D_800C8B74[7] = {0x0, 0x730000, 0xC00000, 0x730000, 0x730000, 0x0, 0x0};
 int D_800C8B90[7] = {0x0, 0xC0, 0xC0, 0xC0, 0x8C, 0x0, 0x0};
-short gStartLightSteps[12] = {250, 1000, 150, 1000, 150, 1000,
-                              150, 1000, 150, 1000, 250, 250};
+short gStartLightSteps[StartLights::STEP_COUNT] = {
+    250, 1000, 150, 1000, 150, 1000, 150, 1000, 150, 1000, 250, 250};
 // The HUD box's colour by track (a POLY_F4's code word)
 u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
                             0xFCAF7A, 0xB0A8A0, 0xC4AD8B, 0xCA8233, 0xBE844D,

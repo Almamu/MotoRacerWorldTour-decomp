@@ -172,17 +172,32 @@ struct HudContext {
 // The start's lights (gStartLights, 0x34 bytes; chunk_33 steps them, chunk_32
 // draws them): six lamps in two rows of three, lit one by one, then the go.
 // Their box's centre, corner and size; the images (off, then the lamps' by
-// their kinds), the lamps' kinds and levels; the step (0-11, each
+// their kinds), the lamps' kinds and levels; the step (STEP_*, each
 // gStartLightSteps's length), how far along it is (in 4096ths), when it started
 // and how long it is.
 struct StartLights {
-  short m_x, m_y;       // the centre
-  short m_left, m_top;  // 0x04
-  short m_w, m_h;       // 0x08
-  VrmTexture *m_img[3]; // 0x0C: off, red, green (gVrmTable's 159-161)
-  s8 m_kind[6];  // 0x18: the lamps' (0 off, 1 red, 2 green); the top row 3-5
-  u8 m_level[6]; // 0x1E: and their shades
-  short m_step;  // 0x24: 11 done (not drawn)
+  // The steps (m_step); the odd ones between the lamps' are waits
+  enum {
+    STEP_GROW,        // the box grows to its size
+    STEP_RED_1 = 2,   // lamp 0 lit red
+    STEP_RED_2 = 4,   // lamp 1
+    STEP_RED_3 = 6,   // lamp 2
+    STEP_GO = 8,      // lamps 3-5 lit green, 0-2 out
+    STEP_SHRINK = 10, // the box shrinks away
+    STEP_DONE,        // not drawn
+    STEP_COUNT
+  };
+  // A lamp's kind (m_kind; its image, m_img)
+  enum { LAMP_OFF, LAMP_RED, LAMP_GREEN, LAMP_KINDS };
+  enum { LAMP_COUNT = 6 };
+  short m_x, m_y;                // the centre
+  short m_left, m_top;           // 0x04
+  short m_w, m_h;                // 0x08
+  VrmTexture *m_img[LAMP_KINDS]; // 0x0C: by kind (gVrmTable's 159-161)
+  s8 m_kind[LAMP_COUNT];  // 0x18: the lamps' (LAMP_*): 0-2 the red ones, 3-5
+                          // the green
+  u8 m_level[LAMP_COUNT]; // 0x1E: and their shades
+  short m_step;           // 0x24: STEP_*
   u8 m_26[2];
   int m_progress; // 0x28
   int m_start;    // 0x2C
