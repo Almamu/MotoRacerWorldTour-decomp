@@ -26,6 +26,38 @@ struct Traffic;
 
 // A car (0xCC bytes)
 struct TrafficCar {
+  // Its script's steps (m_step; gTrafficScriptNext says which follows which)
+  enum {
+    STEP_CRUISE,         // at its lane's speed, no lights
+    STEP_LEAD_IN,        // a script's first step, no lights
+    STEP_SIGNAL_NEXT,    // m_signal1 lit, before moving to the next lane
+    STEP_TO_NEXT_LANE,   // moving across to the next lane (m_signal1 lit)
+    STEP_IN_NEXT_LANE,   // arrived, m_signal1 still lit
+    STEP_SIGNAL_BEFORE,  // m_signal2 lit, before moving to the lane before
+    STEP_TO_LANE_BEFORE, // moving across to the lane before (m_signal2 lit)
+    STEP_BRAKE = 8,      // its brake light lit
+    STEP_PULL_IN,        // both indicators lit, moving to the lane before
+    STEP_STOP            // both indicators and the brake light, slowing to 0
+  };
+  // Its scripts (m_script; the gTrafficScript tables' rows)
+  enum {
+    SCRIPT_CRUISE,
+    SCRIPT_TO_LANE_BEFORE,
+    SCRIPT_TO_NEXT_LANE,
+    SCRIPT_OVERTAKE,       // to the next lane and back
+    SCRIPT_BRAKE_OVERTAKE, // braking first, then to the next lane and back
+    SCRIPT_PULL_IN,
+    SCRIPT_COUNT,
+    SCRIPT_NONE = 7 // a free car's
+  };
+  // m_flags
+  enum {
+    FLAG_IN_USE = 1,
+    FLAG_OUT_OF_REACH = 2, // of every racer's (freed at the frame's end)
+    FLAG_MOVED_ASIDE = 4,
+    FLAG_MOVE_ASIDE = 8 // start moving aside on its next update
+  };
+
   int m_point;         // the track's point it's at (Track::Seek's hint)
   int m_lane;          // 0x04
   Vector3 m_pos;       // 0x08
@@ -37,14 +69,12 @@ struct TrafficCar {
   int m_stepStart;     // 0x44: when its step started
   int m_stepEnd;       // 0x48: when its step ends (-1: never)
   int m_stepTimes[11]; // 0x4C: each step's length (ms; -1 the last)
-  int m_step;   // 0x78: its script's step (3: to the next lane, 6 and 9: to the
-                // one before, 8 and 10: braking, 0: cruising)
-  int m_script; // 0x7C
-  int m_flags;  // 0x80: 1 in use, 2 out of every racer's reach (freed), 4 has
-                // moved aside, 8 to move aside
-  Cobjet *m_body;       // 0x84
-  Cobjet *m_signal1;    // its indicators (or 0), lit by the steps and blinking
-  Cobjet *m_signal2;    // 0x8C
+  int m_step;          // 0x78: its script's step (STEP_*)
+  int m_script;        // 0x7C: SCRIPT_*
+  int m_flags;         // 0x80: FLAG_*
+  Cobjet *m_body;      // 0x84
+  Cobjet *m_signal1;   // its indicators (or 0), lit by the steps and blinking
+  Cobjet *m_signal2;   // 0x8C
   Cobjet *m_brakeLight; // 0x90
   int m_maxX, m_maxY,
       m_maxZ; // 0x94: its box, the largest x, y and z (z: its length ahead;
@@ -68,11 +98,16 @@ struct TrafficCar {
 
 // The pool and its racers (0x54 bytes)
 struct Traffic {
+  enum {
+    PATTERN_COUNT = 5,
+    PATTERN_NONE = 6 // m_pattern: none chosen yet
+  };
+
   int m_dt;               // the frame's time (4.12 seconds)
   int m_seed;             // 0x04: the random seed
   int m_08;               // only written, never read
   int m_racerCount;       // 0x0C
-  int m_pattern;          // 0x10: the pattern to spawn next (6: none chosen)
+  int m_pattern;          // 0x10: the pattern to spawn next (or PATTERN_NONE)
   RaceEntry *m_racers[5]; // 0x14
   int m_wave;             // 0x28: counts the spawns
   int m_enabled;          // 0x2C
