@@ -5,13 +5,6 @@
  * (docs/matching_techniques.md, "The match.h macros"). Use these rather
  * than spelling the asm out, and say at the use what it fixes. */
 
-/* A second name for a symbol another object defines (the assembler's .set,
- * at file scope), so the link needs no linker script for it: references to
- * name are relocations against symbol. For the names GCC gives a call
- * where the function has another (a destructor, the exception runtime's
- * __throw). */
-#define SECOND_NAME(name, symbol) __asm__(".set " name ", " symbol)
-
 /* An empty asm statement: no instruction, but neither the scheduler nor the
  * delay slot filler (reorg) moves insns across it (RenderVertex::SubdivTri's
  * first store after the prologue's, RenderVertex::SubdivQuad's last before the
@@ -61,7 +54,6 @@
  * quotient and remainder moved out together; by a constant, to a multiply by
  * its reciprocal. */
 #define DIVU_START(a, b) __asm__ volatile("divu\t$0,%0,%1" : : "r"(a), "r"(b))
-#define DIV_START(a, b) __asm__ volatile("div\t$0,%0,%1" : : "r"(a), "r"(b))
 #define QUOTIENT_TO(x) __asm__ volatile("mflo %0" : "=r"(x))
 #define REMAINDER_TO(x) __asm__ volatile("mfhi %0" : "=r"(x))
 

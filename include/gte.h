@@ -143,14 +143,6 @@
                    "$11\n\tctc2 %4, $12"                                       \
                    :                                                           \
                    : "r"(a), "r"(b), "r"(c), "r"(d), "r"(e))
-// The light matrix's 5 words, then the background colour, in one statement
-#define GTE_SET_LIGHT_BK(a, b, c, d, e, r, g, bl)                              \
-  __asm__ volatile("ctc2 %0, $8\n\tctc2 %1, $9\n\tctc2 %2, $10\n\tctc2 %3, "   \
-                   "$11\n\tctc2 %4, $12\n\t"                                   \
-                   "ctc2 %5, $13\n\tctc2 %6, $14\n\tctc2 %7, $15"              \
-                   :                                                           \
-                   : "r"(a), "r"(b), "r"(c), "r"(d), "r"(e), "r"(r), "r"(g),   \
-                     "r"(bl))
 // MAC1 and MAC3
 #define GTE_GET_MAC13(x, z)                                                    \
   __asm__ volatile("mfc2 %0, $25\n\tmfc2 %1, $27" : "=r"(x), "=r"(z))
@@ -187,11 +179,8 @@
 #define GTE_SQR(sf) GTE_CMD("sqr " #sf)
 #define GTE_SQR_B(sf) GTE_CMD_B("sqr " #sf)
 #define GTE_OP(sf) GTE_CMD("op " #sf)
-#define GTE_OP_B(sf) GTE_CMD_B("op " #sf)
 #define GTE_GPF(sf) GTE_CMD("gpf " #sf)
-#define GTE_GPF_B(sf) GTE_CMD_B("gpf " #sf)
 #define GTE_GPL(sf) GTE_CMD("gpl " #sf)
-#define GTE_GPL_B(sf) GTE_CMD_B("gpl " #sf)
 
 #define GTE_RTPS() GTE_CMD("rtps")
 #define GTE_RTPS_B() GTE_CMD_B("rtps")
@@ -202,11 +191,8 @@
 // Depth cueing of the colour in RGB with the one in RFC/GFC/BFC (here
 // register 28's), by IR0 (DPCL); of RGB itself (DPCS)
 #define GTE_DPCL() GTE_CMD("dpcl")
-#define GTE_DPCL_B() GTE_CMD_B("dpcl")
 #define GTE_DPCS() GTE_CMD("dpcs")
-#define GTE_DPCS_B() GTE_CMD_B("dpcs")
 // The colour matrix times IR plus the background colour, times RGB (CC)
-#define GTE_CC() GTE_CMD("cc")
 #define GTE_CC_B() GTE_CMD_B("cc")
 #define GTE_CC_1() GTE_CMD_1("cc")
 // The average of three or four Z values (SZ1-SZ3, SZ0-SZ3) into OTZ (register

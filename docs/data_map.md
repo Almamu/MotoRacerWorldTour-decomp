@@ -609,8 +609,7 @@ through the old chunk_07 and 07b) with the old chunk_07c's, which builds `gRando
 
 Converted (`.bss`): chunk_01b (0x800CC4C8-0x800CC698, a global, then file statics; the
 words nothing reads keep placeholders), raceplaces (`gParticles`,
-0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0, its
-two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
+0x800CC698-0x800D11A8), chunk_46 (`gSndWorld`, 0x800D11D0-0x800D2ED0), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
 `__sngFrustum`, `gFrustum` on 8), chunk_07 (0x800CA960-0x800CAB68: `__sngRandomFractions`,
