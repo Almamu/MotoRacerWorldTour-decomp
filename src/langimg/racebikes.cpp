@@ -910,10 +910,9 @@ BikeComboTable gBikeCombos = {
 };
 extern int gReplayIntroSkipFlag;
 int IntCompare(const void *a, const void *b);
-extern int
-    gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
-extern int D_800C75D0[];
-extern int D_800C75D0_s asm("D_800C75D0");
+// the 24 parts a rider's poses set (Anim::SetPoseListed)
+extern int gRiderPartIds[24];
+extern int D_800C75D0[1];
 extern char gTrickPointsFormat[];
 
 void BikeControls::NewFrame() {
@@ -1570,7 +1569,7 @@ void RaceEntry::Animate(Pose *p) {
   Anim *l = &m_anim;
   AnimTrackPlayer *pl;
 
-  l->SetPoseListed(&p[8], 0x18, &gRiderPartIds);
+  l->SetPoseListed(&p[8], 0x18, gRiderPartIds);
   m_chains = 0;
   if (now - m_neighbourTime < 250) {
     if (m_534) {
@@ -1728,7 +1727,7 @@ void RaceEntry::Animate(Pose *p) {
 
     pl->Play(now);
     m_curPose = &m_player.m_pose; // the pose the track plays
-    ((Anim *)l)->EasePoseListed(m_curPose, 1, &D_800C75D0_s);
+    ((Anim *)l)->EasePoseListed(m_curPose, 1, D_800C75D0);
     m_chains = pl->m_track->m_sound;
     done = !m_player.m_on;
     if (m_trickState) {
@@ -1816,9 +1815,9 @@ void RaceEntry::Animate(Pose *p) {
     m_airFrames = 0;
   }
   if (m_poseSet) {
-    ((Anim *)l)->EasePoseListed(m_curPose, 0x18, &gRiderPartIds);
+    ((Anim *)l)->EasePoseListed(m_curPose, 0x18, gRiderPartIds);
   } else {
-    ((Anim *)l)->SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
+    ((Anim *)l)->SetAnglesListed(m_curPose, 0x18, gRiderPartIds);
     m_poseSet = 1;
   }
 }
@@ -2062,7 +2061,6 @@ extern int gAnimIkStage;
 void AnimSolveChains(CModuleMr3 *race, Anim *o, int f);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
-extern int gRiderPartIds;
 
 /* Two animations' frames set. */
 void FaceAnim::SetFrames(int f, int g) {
@@ -2421,7 +2419,7 @@ void RaceEntry::CrashStep(CollSurface *surface) {
           w += *((Vector3 *)m_crash.m_riderMatrix.t);
           m_crash.m_riderPos.Set(w);
           m_crash.m_riderMatrix.SetTrans(m_crash.m_riderPos);
-          m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
+          m_anim.SetAnglesListed(m_curPose, 0x18, gRiderPartIds);
           m_anim.m_chans[2].m_offset.Set(0, 0, 0);
         } else if (k >= 0) {
           m_player.Start(m_riderTracks[k], gTimer.m_gameTime,
@@ -2712,14 +2710,13 @@ struct AnimListsSort {
  * (0x800C751C), and the lists with their lengths, sorted by qsort */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
-int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
-    0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
-    12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
+int gRiderPartIds[24] = {0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
+                         12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
 int D_800C75D0[1] = {1};
 AnimChannelList gAnimSortLists[4] = {
     {D_800C751C, 6},
     {D_800C7534, 15},
-    {gRiderPartIds_tab, 24},
+    {gRiderPartIds, 24},
     {D_800C75D0, 1},
 };
 

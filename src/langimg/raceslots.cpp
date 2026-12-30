@@ -17,6 +17,7 @@
 #include "langimg/music.h"
 #include "langimg/racehud.h"
 #include "langimg/racepanel.h"
+#include "langimg/render.h"
 #include "langimg/replay.h"
 #include "langimg/rumble.h"
 #include "langimg/scenesound.h"
@@ -74,11 +75,10 @@ extern char gMr3LevelFileName[0x100]; // its buffer
 extern SeriesTable *gSeriesTable;     // the data file's root 3 (other chunks
                                       // read it as ints)
 extern char gBikeSuffixB[];
-extern TrackMemBudget gTrackMemBudgets[];
+extern TrackMemBudget gTrackMemBudgets[18];
 // The display's vtable: the entry at 0x60
 extern int _ramsize;
 extern int _stacksize;
-extern int gRndSplitLength;
 extern char gMemUsedFormat[];
 
 // The four values of a screen, then a sound set from them
@@ -221,13 +221,13 @@ int RaceSlots::Load() {
   return ok;
 }
 
-/* The free memory shown: gTrackMemBudgets through an 8-byte alias (the index
- * scaled before the table's address), the margin 16 in a local, t scaled in a
- * statement of its own (it then takes $v0, and _stacksize loads after it is
- * added) and the vtable's function returning an int. */
-extern u8 D_800C5FF4s[8] __asm__("gTrackMemBudgets");
+/* The free memory shown: gTrackMemBudgets (declared with its size, small data
+ * to cc1's -G5956: the index scaled before the table's address), the margin 16
+ * in a local, t scaled in a statement of its own (it then takes $v0, and
+ * _stacksize loads after it is added) and the vtable's function returning an
+ * int. */
 int RaceSlots::Start() {
-  TrackMemBudget *e = &((TrackMemBudget *)D_800C5FF4s)[gGameState.m_track];
+  TrackMemBudget *e = &gTrackMemBudgets[gGameState.m_track];
   CModuleMr3 *g = (CModuleMr3 *)m_modules[0];
   int n, s;
   int m = 16;
