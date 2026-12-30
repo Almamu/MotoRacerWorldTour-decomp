@@ -48,14 +48,14 @@ void Cockpit::Update(RaceEntry *r) {
     int kind, c, beep;
 
     k = strlen((char *)str);
-    for (; i < 3; i++) {
+    for (; i < SPEED_DIGITS; i++) {
       k--;
       m_digits[i].SetFrame(k >= 0 ? str[k] - '0' : 0);
     }
     m_units->SetFrame(gGameState.m_settings.m_speedUnits == 0);
     me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
     m = CockpitBike(me);
-    m_heatGauge->SetFrame(m->m_heat * 10 / 4097);
+    m_heatGauge->SetFrame(m->m_heat * HEAT_STEPS / 4097);
     c = (gCockpitBlink + 1) & 7;
     gCockpitBlink = c;
     k = m->m_overheated && !(c < 3);
@@ -78,19 +78,19 @@ void Cockpit::Update(RaceEntry *r) {
     }
     kind = CockpitBike(me)->m_gearShown;
     if (b->m_braking) {
-      PoseTo(&m_poses[2]);
+      PoseTo(&m_poses[POSE_BRAKE]);
       m_shiftSteps = 0;
     } else if (!m_shiftSteps) {
       if (kind != m_gear) {
         m_gear = kind;
         if (kind) {
-          m_shiftSteps = 3;
+          m_shiftSteps = SHIFT_STEPS;
         }
       } else {
         if (b->m_throttleHeld) {
-          PoseTo(&m_poses[1]);
+          PoseTo(&m_poses[POSE_THROTTLE]);
         } else {
-          PoseTo(&m_poses[0]);
+          PoseTo(&m_poses[POSE_IDLE]);
         }
       }
     }
@@ -101,10 +101,10 @@ void Cockpit::Update(RaceEntry *r) {
     switch (m_shiftSteps) {
     case 1:
     case 3:
-      PoseTo(&m_poses[3]);
+      PoseTo(&m_poses[POSE_SHIFT]);
       break;
     case 2:
-      PoseTo(&m_poses[4]);
+      PoseTo(&m_poses[POSE_SHIFT_MID]);
       break;
     }
     if (m_blendT == 0x1000) {
@@ -200,8 +200,8 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     Vector3 d;
     Matrix id;
 
-    *m_model.m_chans[3].m_mat = m_mats[0];
-    *m_model.m_chans[5].m_mat = m_mats[1];
+    *m_model.m_chans[CHAN_BAR].m_mat = m_mats[0];
+    *m_model.m_chans[CHAN_REVS].m_mat = m_mats[1];
     *m_model.m_chans[7].m_mat = m_mats[2];
     {
       u16 k = r->m_grid;
@@ -330,11 +330,11 @@ void Cockpit::ResetPose(RaceEntry *r) {
     m_shiftSteps = 0;
     m_gear = CockpitBike(r)->m_gearShown;
     if (b->m_braking) {
-      m_to = &m_poses[2];
+      m_to = &m_poses[POSE_BRAKE];
     } else {
       int z = !b->m_throttleHeld;
 
-      m_to = z ? &m_poses[0] : &m_poses[1];
+      m_to = z ? &m_poses[POSE_IDLE] : &m_poses[POSE_THROTTLE];
       m_blendT = one;
     }
   }
