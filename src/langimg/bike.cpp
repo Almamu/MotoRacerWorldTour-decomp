@@ -2514,7 +2514,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
         t = t < 0 ? 0 : t > 0x1000 ? 0x1000 : t;
         f = MULSHIFT(hi - lo, t, 12);
         f += lo;
-        if (m_offRoad & 2) {
+        if (m_offRoad & OFF_ROAD_LOOSE) {
           f = MULSHIFT(f, 0x4CC, 12);
         }
         if (m_brakeTime > 400) {
@@ -2859,11 +2859,11 @@ void CobjetMotoHumain::GroundDrag() {
   } else {
     f = m_motor->m_rollingResistance * 3;
   }
-  if (m_offRoad & 1) {
+  if (m_offRoad & OFF_ROAD_LOW_GRIP) {
     if (abs(ForwardSpeed(0)) > 0xF000) {
       f += MULSHIFT(0x36B0, abs(ForwardSpeed(0)), 12) / (m_topSpeed / 4096);
     }
-  } else if (m_offRoad & 2) {
+  } else if (m_offRoad & OFF_ROAD_LOOSE) {
     if (m_motorKind == 2) {
       if (abs(ForwardSpeed(0)) > 0x7000) {
         f += MULSHIFT(0xFA0, abs(ForwardSpeed(0)), 12) / (m_topSpeed / 4096);
@@ -2876,7 +2876,7 @@ void CobjetMotoHumain::GroundDrag() {
   if (m_motorKind == 2) {
     int dot = m_heading.Dot(m_velocity, 31);
 
-    if (m_offRoad & 2 && m_speed > 0x3000 && dot < 0x333) {
+    if (m_offRoad & OFF_ROAD_LOOSE && m_speed > 0x3000 && dot < 0x333) {
       m_sidewaysTime += m_frameMs;
       if (m_sidewaysTime > 150) {
         m_entry->m_crashAsk = -4;
@@ -2967,7 +2967,7 @@ void CobjetMotoHumain::GroundDrag() {
       // The motor read from the bike again: GCSE then shares that load with mo,
       // and its m_20 is loaded again, as the original (mo->m_20 is shared)
       if (!(m_motor->m_flags & 1)) {
-        if (m_offRoad & 2) {
+        if (m_offRoad & OFF_ROAD_LOOSE) {
           m_looseGroundTime += m_frameMs;
         } else if (m_looseGroundTime > 0) {
           m_looseGroundTime -= m_frameMs;
@@ -2977,7 +2977,7 @@ void CobjetMotoHumain::GroundDrag() {
         m_looseGroundTime = m_looseGroundTime < 0     ? 0
                             : m_looseGroundTime > 300 ? 300
                                                       : m_looseGroundTime;
-        if (m_offRoad & 2 || m_looseGroundTime >= 300) {
+        if (m_offRoad & OFF_ROAD_LOOSE || m_looseGroundTime >= 300) {
           m_looseGroundTime = 300;
           f = MULSHIFT(m_groundLoad, m_motor->m_looseGrip, 12) / 4096;
         } else if (m_looseGroundTime <= 0) {
@@ -5449,12 +5449,12 @@ void CobjetMotoHumain::SurfaceGrip() {
 
     switch (r) {
     case 1:
-      m_offRoad = 1;
+      m_offRoad = OFF_ROAD_LOW_GRIP;
       g = 0x4CC;
       break;
     case 3:
       if (gGameState.m_track != 8) {
-        m_offRoad = 3;
+        m_offRoad = OFF_ROAD_LOW_GRIP | OFF_ROAD_LOOSE;
         g = 0x333;
         break;
       }
@@ -5465,7 +5465,7 @@ void CobjetMotoHumain::SurfaceGrip() {
       break;
     case 2:
     case 5:
-      m_offRoad = 2;
+      m_offRoad = OFF_ROAD_LOOSE;
       g = 0x333;
       break;
     default:
@@ -5503,7 +5503,7 @@ void CobjetMotoHumain::SurfaceGrip() {
       m_frontOnSurface4 = 1;
       break;
     case 5:
-      m_offRoad = 2;
+      m_offRoad = OFF_ROAD_LOOSE;
       break;
     }
   }
@@ -5720,7 +5720,7 @@ int CobjetMotoHumain::Wobble() {
   }
   r = 0;
   if (m_motorKind == 0) {
-    if ((m_offRoad & 2) || (m_offRoad & 1)) {
+    if ((m_offRoad & OFF_ROAD_LOOSE) || (m_offRoad & OFF_ROAD_LOW_GRIP)) {
       int k = (m_speed * 2) / (m_topSpeed / 4096);
 
       if (k > 0x1000) {
@@ -6409,7 +6409,7 @@ int CobjetMotoHumain::Drift() {
       hi = m_leanDriftRange;
       lo = hi;
     } else {
-      if ((m_offRoad & 2) || (m_offRoad & 1)) {
+      if ((m_offRoad & OFF_ROAD_LOOSE) || (m_offRoad & OFF_ROAD_LOW_GRIP)) {
         hi = r;
         hi = hi < 0x800
                  ? 0x800
@@ -6496,7 +6496,7 @@ int CobjetMotoHumain::Drift() {
     }
   }
   f = 0;
-  if ((m_offRoad & 2) || (m_offRoad & 1)) {
+  if ((m_offRoad & OFF_ROAD_LOOSE) || (m_offRoad & OFF_ROAD_LOW_GRIP)) {
     if (m_offRoadTime >= 0x97) {
       f = 1;
     }
@@ -6679,7 +6679,7 @@ void CobjetMotoHumain::UpdateObject() {
     int f = m_state->m_frontDown != 0;
 
     if (m_state->m_backDown) {
-      f |= 2;
+      f |= GROUND_BACK;
     }
     m_onGround = f;
   }
@@ -6710,7 +6710,7 @@ void CobjetMotoHumain::UpdateObject() {
   }
   m_revs = s;
   m_revsShown = (m_revsShown + s) / 2;
-  if (m_motorKind != 1 && m_onGround == 3) {
+  if (m_motorKind != 1 && m_onGround == GROUND_BOTH) {
     m_hudSpeed = m_forwardSpeed;
   } else {
     m_hudSpeed = m_moveSpeed;
