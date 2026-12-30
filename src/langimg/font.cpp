@@ -39,11 +39,11 @@ int Font::KernPair(u8 a, u8 b) {
 // pointer to it (its width read as m_glyphs[i].m_width hoists &m_glyphs out of
 // the loop: 8 off), and the glyph's spacing as in Font::TextSizeKerned (see
 // there).
-int Font::LineWidthKerned(char *s) {
+int Font::LineWidthKerned(const char *s) {
   u8 prev = 0;
   int w = 0;
   int c;
-  u8 *p = (u8 *)s;
+  const char *p = s;
 
   while ((c = *p++) != 0) {
     switch (c) {
@@ -110,13 +110,13 @@ int Font::LineWidthKerned(char *s) {
 // arms the other way round (or `==`), the branch's slot stays empty and the arm
 // after it ends in a jump; this way reorg fills the slot from the other arm, as
 // the original does.
-int Font::TextSizeKerned(char *s, u32 *size, short *first) {
+int Font::TextSizeKerned(const char *s, u32 *size, short *first) {
   u8 prev = 0;
   u16 w = 0;
   u16 h = 0;
   u16 max = 0;
   int c;
-  u8 *p = (u8 *)s;
+  const char *p = s;
 
   if (first) {
     *first = 0;
@@ -219,9 +219,9 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 // constants' registers. The kerning's add in a `do` is a workaround, not the
 // original's shape (its loop weight raises the glyph index; without: 46 off):
 // docs/decomp.md, "Loop-note workarounds".
-int Font::DrawKerned(char *t, int x, int y) {
+int Font::DrawKerned(const char *t, int x, int y) {
   Font *f = this;
-  u8 *s;
+  const char *s;
   int cy, w, h, x0, y0, maxw, maxh, lh, pal, flags, mode, spc;
   int sp, col, cx;
   u8 prev;
@@ -242,12 +242,12 @@ int Font::DrawKerned(char *t, int x, int y) {
   flags = s_flags;
   mode = s_mode;
   sp = s_spacing;
-  s = (u8 *)t;
+  s = t;
   if (!flags) {
     cx = x;
     cy = y;
   } else {
-    f->TextSizeKerned((char *)s, &size, &first);
+    f->TextSizeKerned(s, &size, &first);
     cy = y;
     w = size >> 16;
     h = size & 0xFFFF;
@@ -301,10 +301,10 @@ int Font::DrawKerned(char *t, int x, int y) {
         cx = x;
         break;
       case ALIGN_CENTRE:
-        cx = x + ((w >> 1) - (f->LineWidthKerned((char *)s) >> 1));
+        cx = x + ((w >> 1) - (f->LineWidthKerned(s) >> 1));
         break;
       case ALIGN_RIGHT:
-        cx = x + (w - f->LineWidthKerned((char *)s));
+        cx = x + (w - f->LineWidthKerned(s));
         break;
       }
       switch (flags & ANCHOR_X_MASK) {
@@ -453,11 +453,11 @@ int Font::DrawKerned(char *t, int x, int y) {
 // $a1); the icon's corner bytes read into locals first; the spacing as two
 // loads, then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
 // height's word last (they are spilled in the original's slots).
-void Font::Draw(char *text, int x, int y, short *r) {
-  u8 *str = (u8 *)text;
+void Font::Draw(const char *text, int x, int y, short *r) {
+  const char *str = text;
   int h;
   int x0;
-  u8 *s;
+  const char *s;
 
   if (!this) {
     return;
@@ -475,7 +475,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
     int fs;
 
     if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
-      int w = TextWidth((char *)s);
+      int w = TextWidth(s);
 
       if (flags & ANCHOR_X_MIDDLE) {
         w >>= 1;
@@ -594,8 +594,8 @@ void Font::Draw(char *text, int x, int y, short *r) {
  * skips $a1, which the parameter prefers. The loop is entered at its test, at
  * the bottom, as Font::Draw's (see there); the glyph through a pointer
  * to it (gl[k] adds the index first: 1 off). */
-int Font::TextWidth(char *str) {
-  u8 *s = (u8 *)str;
+int Font::TextWidth(const char *str) {
+  const char *s = str;
   int w;
   int c;
   int first;
@@ -791,7 +791,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
   int wd;
   int pal;
   u8 prev = 0;
-  u8 *s;
+  char *s;
   short cx;
   short i;
   int c;
@@ -800,13 +800,13 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
   pal = (s_palette != -1 ? s_palette : m_palette) << 16;
   g = &m_glyphs['W' - m_first];
   wd = g->m_width;
-  s = (u8 *)t;
+  s = t;
 
   if (!s_flags) {
     cx = x;
     cy = y;
   } else {
-    short w = strlen((char *)s) * wd;
+    short w = strlen(s) * wd;
     int h;
     int flags;
 
@@ -935,7 +935,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 // switch on an unsigned value and a third empty case, which keeps GCC from
 // dropping the empty case 0x1000; the four arguments are passed through to
 // Font::DrawKerned
-int Font::DrawText(char *t, int x, int y) {
+int Font::DrawText(const char *t, int x, int y) {
   int r;
 
   s_box.w = 0;
