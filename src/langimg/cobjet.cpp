@@ -492,7 +492,7 @@ void CobjetModel::DrawModel(Matrix *m) {
       gEnvMap.m_texture = (VrmTexture *)m_texture;
       gEnvMap.m_index = -1;
     }
-    ModelDraw(model, m);
+    model->Draw(m);
   }
 }
 
@@ -688,7 +688,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
 
             m_lod = lod;
-            ModelDrawSprite(gModels->m_items[m_lods[lod]], mat);
+            gModels->m_items[m_lods[lod]]->DrawSprite(mat);
           } else if (flags & FLAG_BILLBOARD_UPRIGHT) {
             {
               long x = mat->t[0];
@@ -705,8 +705,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
 
             m_lod = lod;
-            ModelDrawCopies(gModels->m_items[m_lods[lod]],
-                            &gCamera->m_billboardY);
+            gModels->m_items[m_lods[lod]]->DrawCopies(&gCamera->m_billboardY);
           } else {
             {
               long x = mat->t[0];

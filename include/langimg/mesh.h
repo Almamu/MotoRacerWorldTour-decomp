@@ -26,23 +26,26 @@ struct MeshQuad {
   u16 m_uv3;    // UV3
   u16 m_uv2;    // UV2
   int m_flags;  // bits 11-12: the depth's bias
+
+  // Drawn on its own with the points v, its packet's code (a sprite's quad)
+  void Draw(SVECTOR *v, u_long code);
 };
 // A flat triangle: its points' indices, its colour and flags
 struct MeshTri {
-  u_long m_p01;    // points 0 and 1
-  u16 m_p2;        // point 2
-  u16 m_06;        // never read (a quad's fourth point)
-  u_long m_colour; // the colour and code
-  u8 m_0C[0xC];
-  int m_flags; // as FaceTri's
+  u_long m_p01;        // points 0 and 1
+  u16 m_p2;            // point 2
+  u16 m_p3;            // never read (a quad's fourth point)
+  u_long m_colour;     // the colour and code
+  u8 m_unusedUVs[0xC]; // a textured face's UVs' place, not read
+  int m_flags;         // as FaceTri's
 };
 // A Gouraud-shaded triangle: as MeshTri, its three colours through a pointer
 struct MeshTriG {
-  u_long m_p01;      // points 0 and 1
-  u16 m_p2;          // point 2
-  u16 m_06;          // never read
-  u_long *m_colours; // the colours (and code)
-  u8 m_0C[0xC];
+  u_long m_p01;        // points 0 and 1
+  u16 m_p2;            // point 2
+  u16 m_p3;            // never read
+  u_long *m_colours;   // the colours (and code)
+  u8 m_unusedUVs[0xC]; // a textured face's UVs' place, not read
   int m_flags;
 };
 // A Gouraud-shaded quad: as MeshQuad, its four colours through a pointer
@@ -50,7 +53,7 @@ struct MeshQuadG {
   u_long m_p01; // points 0 and 1
   u_long m_p23; // points 2 and 3
   u_long *m_colours;
-  u8 m_0C[0xC];
+  u8 m_unusedUVs[0xC]; // a textured face's UVs' place, not read
   int m_flags;
 };
 
@@ -66,12 +69,12 @@ struct MeshQuadG {
 struct FaceTri {
   u32 m_p01;    // the first two points
   u16 m_p2;     // the third
-  u16 m_06;     // never read (a quad's fourth point)
+  u16 m_p3;     // never read (a quad's fourth point)
   u32 m_colour; // the colour and code
   int m_uv0;    // the first UV and the CLUT
   int m_uv1;    // the second and the page
   u16 m_uv2;    // the third
-  u16 m_16;     // never read (a quad's fourth UV)
+  u16 m_uv3;    // never read (a quad's fourth UV)
   // m_flags (every face's): bits 11-12 the depth's bias, in 32 entries
   // (signed), bit TWO_SIDED_BIT drawn from behind, FLAG_DARK_BEHIND
   enum {
@@ -84,12 +87,12 @@ struct FaceTri {
 struct FaceTriG {
   u32 m_p01;
   u16 m_p2;
-  u16 m_06; // never read
+  u16 m_p3; // never read
   u32 *m_colours;
   int m_uv0;
   int m_uv1;
   u16 m_uv2;
-  u16 m_16; // never read
+  u16 m_uv3; // never read
   u32 m_flags;
 };
 // A quad: its four points' indices (in pairs), its packet's words, its flags
@@ -165,7 +168,7 @@ struct MeshFace {
 // only allocated and freed here (ModelMesh::Part, ~ModelCells): no reader
 // tells what they hold.
 struct ModelCells {
-  void *m_00; // a mesh of copies (ModelDrawCopies): per group, 16 words, each
+  void *m_00; // a mesh of copies (Model::DrawCopies): per group, 16 words, each
               // part's run of positions (the first, and << 16 the length)
   void *m_04; // m_08 items of 12 bytes (kind 5); the copies' positions
   u16 m_08;   // how many m_04
@@ -188,7 +191,7 @@ struct ModelCells {
 };
 
 // A model's mesh (0x2C bytes): its faces and points. chunk_56's shadows
-// keep one of their own (shadow.h, ModelDrawFT4Faces)
+// keep one of their own (shadow.h, ModelMesh::DrawFT4Faces)
 struct ModelMesh {
   short m_faceCount; // 0x00
   u8 m_02[2];
@@ -198,13 +201,12 @@ struct ModelMesh {
     FLAG_CELLS = 2,     // drawn by cells (m_cells)
     FLAG_ENV_MAP = 4    // environment mapped
   };
-  u8 m_flags; // 0x06: FLAG_*
-  u8 m_07;
+  u8 m_flags;   // 0x06: FLAG_*
   Vector3 m_08; // zeroed by ModelMesh::Reset (the bounding sphere's centre?)
   int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
   SVECTOR *m_points;   // 0x18: its points
   void *m_faces;       // 0x1C: its faces (mesh.h's, by kind)
-  int m_20;            // only cleared (ModelMesh::Reset)
+  int m_unused20;      // only cleared (ModelMesh::Reset)
   void *m_24;          // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
 
@@ -217,12 +219,14 @@ struct ModelMesh {
   // chunk_56's: one of the cells' arrays (kind 1-8; kind 0, freeing only: the
   // cells themselves) allocated if missing, or freed
   void Part(int kind, int alloc);
+  // chunk_52a's: its faces drawn as textured quads by matrix e (chunk_56's
+  // shadows)
+  void DrawFT4Faces(Matrix *e, int d);
 };
 
-// A model (gModels' items; cobjet.h's ModelDraw and the others draw it)
+// A model (gModels' items)
 struct Model {
-  short m_00; // never read
-  u8 m_02[2];
+  short m_unused00;  // never read or written
   ModelMesh *m_mesh; // 0x04
   int m_scale; // ModelSetMatrix's scale (ModelTable::SetZScales: m_zsf3/4 by
                // it)
@@ -232,14 +236,20 @@ struct Model {
   // Its mesh's faces and points
   MeshFace *Faces() { return (MeshFace *)m_mesh->m_faces; }
   SVECTOR *Points() { return m_mesh->m_points; }
+  // Drawn by the matrix: by cells or by faces (by its mesh's flags), as a
+  // sprite, or as copies (draw.cpp; ModelDrawCells, plain, below)
+  void Draw(Matrix *e);
+  void DrawSprite(Matrix *m);
+  void DrawCopies(Matrix *m);
+  void DrawFaces();
 };
+// Its cells drawn: plain, its register pin ($v0) set from the argument
+void ModelDrawCells(Model *o);
 
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
 // matrix e and the eye v, and the model's colour applied to a packet
 void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void ModelApplyColour(u8 *p, u32 c);
-// chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
-void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d);
 // chunk_54c's environment-mapped drawers (gModelDrawByKind's Env set)
 void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n);
 void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n);

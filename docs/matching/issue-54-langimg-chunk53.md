@@ -1,19 +1,19 @@
 # The game's chunk_53: drawing models through the GTE (#54)
 
 Code that draws a model (`Obj53`: its description at 4, its codes at 0x10)
-with a matrix, called from chunk_02b's `ModelDraw(model, m)`; most of
+with a matrix, called from chunk_02b's `model->Draw(m)`; most of
 it is GTE code that splat marks hand-written:
 - a model drawn: `ModelEnvMapUVs` with the matrix's translation when the
   description's flag 4 is set, the GTE's matrices set (`ModelSetMatrix`),
   the stack moved to the scratchpad (`SetSp(0x1F8003F0)`), then
-  `ModelDrawCells` (flag 2) or `ModelDrawFaces`, and the stack put back
-  (`ModelDraw`);
+  `ModelDrawCells` (flag 2) or `Model::DrawFaces`, and the stack put back
+  (`Model::Draw`);
 - the GTE's rotation and translation from the camera's view times the
   matrix (into the scratchpad at 0x1F8003E0), the translation scaled by the
   second argument through `MULSHIFT` unless it's 0x80000 (`ModelSetMatrix`,
   parked);
 - the same with the Z averages' scale factors set from the camera's lens
-  and the scale for `ModelDrawFT4`, then put back (`ModelDrawFT4Faces`);
+  and the scale for `ModelDrawFT4`, then put back (`ModelMesh::DrawFT4Faces`);
 - an ordering table of `16 << n` entries (n from the model data's count)
   taken from the packet buffer `gPacketNext`, cleared and linked into the
   frame's table, then the model's codes run through the table of
@@ -31,11 +31,11 @@ globals `gModelPalette`, `gModelColour` and `gModelInScratch`.
 
 ## Notes
 
-- **A vector copied field by field.** `ModelDraw` copies the matrix's
+- **A vector copied field by field.** `Model::Draw` copies the matrix's
   translation to a local with three loads into `$v0`-`$a0` (`v.x =
   e->t[0]; ...`); as a struct copy GCC used `$t0`-`$t2`.
 - **Reading the Z scale factors in one statement** (`GTE_GET_ZSF`, new in
-  `include/gte.h`). `ModelDrawFT4Faces` saves ZSF3 and ZSF4 in `$s2` and `$s3`
+  `include/gte.h`). `ModelMesh::DrawFT4Faces` saves ZSF3 and ZSF4 in `$s2` and `$s3`
   around its call: with two `GTE_CFC2`s, or one `asm` listing its outputs
   in order, GCC swapped the two saved registers. Listing ZSF4's output
   first (the macro does) gave the original's.
@@ -53,7 +53,7 @@ globals `gModelPalette`, `gModelColour` and `gModelInScratch`.
     table entry is read as `e[-6]` from `gOt + (len + base)`, as
     the original's load offset.
 - **Still asm.** `ModelDrawG4Semi`, `ModelDrawGT3`, `ModelDrawGT4`,
-  `ModelDrawFT3`, `ModelDrawFT4`, `ModelDrawFaces`, `ModelDrawF4Semi`,
+  `ModelDrawFT3`, `ModelDrawFT4`, `Model::DrawFaces`, `ModelDrawF4Semi`,
   `ModelDrawFT4Cell`, `ModelDrawFT3Cell` and `ModelDrawGT3Cell` (127 to 178
   instructions each) are GTE code (`mtc2`/`ctc2`/`cop2`) marked
   hand-written; not tried (they are C: see "Group 4" below).
@@ -67,10 +67,10 @@ globals `gModelPalette`, `gModelColour` and `gModelInScratch`.
 | `ModelDrawGT4` | matches | shaded textured quads (third wave: the mask in two asms) |
 | `ModelDrawFT3` | matches | flat textured triangles (second wave) |
 | `ModelDrawFT4` | matches | flat textured quads (third wave: the mask in two asms) |
-| `ModelDrawFaces` | matches | the model's codes run from the scratchpad (second wave) |
+| `Model::DrawFaces` | matches | the model's codes run from the scratchpad (second wave) |
 | `ModelSetMatrix` | matches | the GTE's matrices |
-| `ModelDraw` | matches | a model drawn |
-| `ModelDrawFT4Faces` | matches | the same with the Z scale factors |
+| `Model::Draw` | matches | a model drawn |
+| `ModelMesh::DrawFT4Faces` | matches | the same with the Z scale factors |
 | `ModelDrawF4Semi` | matches | flat quads behind a draw mode (third wave: the mask in two asms) |
 | `ModelDrawCells` | matches | the model's codes run (the first cull call through an inline, two register variables) |
 | `ModelDrawFT4Cell` | matches | flat textured quads by visible cell, mipmapped UVs (third wave) |
@@ -131,8 +131,8 @@ they were found:
    has it, and the mask (declared first in the block) lands before the
    face pointer's copy. That put the instructions in order (0 runs out of
    place, 23 off) and took `ModelDrawGT3` from 127 off to the same 28 as
-   `ModelDrawFT3`. The chunk's matched functions (`ModelDraw`,
-   `ModelDrawFT4Faces`) don't change with it; the parked `ModelSetMatrix` and
+   `ModelDrawFT3`. The chunk's matched functions (`Model::Draw`,
+   `ModelMesh::DrawFT4Faces`) don't change with it; the parked `ModelSetMatrix` and
    `ModelDrawCells` stay where they were (68, 76).
 2. **`ADD_PRIM53` as a statement expression** (ui.h's `ADD_PRIM_E`):
    the `do { } while (0)` counts as a loop for the register weights, and
@@ -154,7 +154,7 @@ The remaining loops of chunk_53 and chunk_54 should take the same three.
 
 ### The quads and the code table (second wave, batch 2)
 
-- **`ModelDrawFaces` matches.** It's C, not GTE code: the model's
+- **`Model::DrawFaces` matches.** It's C, not GTE code: the model's
   vertices (two words each) and faces (`Face28`, seven words, which GCC
   copies through `$t5`, `$t6`, `$t3`, `$t4`) are copied to the
   scratchpad when they fit and the model isn't the one copied last, then

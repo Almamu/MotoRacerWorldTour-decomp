@@ -230,7 +230,7 @@ void ModelMesh::Reset() {
   z.Zero();
   m_08.Copy(z);
   m_radius = 0;
-  m_20 = 0;
+  m_unused20 = 0;
   m_cells = 0;
 }
 
@@ -706,7 +706,7 @@ void Shadow::Draw(int i) {
     gModelPalette = 0;
     // 0x30 entries (0xC0 bytes) before this frame's table
     gOt = gOtBuffer->Ot() - 0x30;
-    ModelDrawFT4Faces(&m_mesh, &m_mat, 0x100000);
+    m_mesh.DrawFT4Faces(&m_mat, 0x100000);
     gOt = gOtBuffer->Ot();
   }
 }

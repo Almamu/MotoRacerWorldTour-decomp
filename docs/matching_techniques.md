@@ -206,7 +206,7 @@ are shared).
 The flag can apply to part of a chunk only: chunk_52's mesh drawers keep
 their packet tags and masks in saved registers (with the flag all six
 matched), but the flag breaks chunk_52's matched `Display::DrawAreas`, whose
-`%hi` it hoists. The chunk was cut at `ModelDrawCopies`, the first of them,
+`%hi` it hoists. The chunk was cut at `Model::DrawCopies`, the first of them,
 into chunk_52b with the flag (`config/langimg.yaml`, the Makefile), as
 chunk_02 was cut for its compiler.
 chunk_54 was cut the same way at `EnvMapSetMatrix` into chunk_54b: its drawing
@@ -954,7 +954,7 @@ pointers whose address the loop pass hoists: chunk_53's code loops keep
 it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
 gModelDrawByKind;` and `((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F]` matched
-`ModelDrawFaces` (and fixed the table in the parked `ModelDrawCells`).
+`Model::DrawFaces` (and fixed the table in the parked `ModelDrawCells`).
 That was the files' -G8: since draw.cpp and motobase.cpp give cc1 -G1024,
 their sized tables are small data to it too, one `la` each, and
 `gModelDrawByKind` and `gRevsSpeedTables` are declared as the tables they
@@ -3617,7 +3617,7 @@ shows what was rolled.
   = (m->m_2A0 * 2 + v) / 3;` (chunk_42's `MotoAi::Turn`, 29 to 8
   aligned; `* 8` in the read's statement, 11; `v * 8` in the sum, 23).
 - **A value split into more statements to raise its priority.**
-  chunk_52b's `ModelDrawCopies` computes each position's offset from the
+  chunk_52b's `Model::DrawCopies` computes each position's offset from the
   camera, `(pp->vx - cx) >> 5`, for the next copy while the GTE turns
   this one, so `x`, `y` and `z` live across the whole loop. As one
   expression each, global alloc gives the loop's pointers the low
@@ -4101,7 +4101,7 @@ shows what was rolled.
   otherwise right, one more use of the other pseudo flips them; for a
   pointer only read by an asm, splitting the asm in two (the same
   instructions, the operand in each) is that use. chunk_52b's
-  `ModelDrawCopies`'s light matrix (a workaround, commented: 10 off to
+  `Model::DrawCopies`'s light matrix (a workaround, commented: 10 off to
   matching).
 - **How a subtraction is associated.** `x - 10 - y` folds to
   `x - (y + 10)`; `x - (10 + y)` gives the original's `addiu -10`, `subu`
@@ -4253,7 +4253,7 @@ D71d).
   stack slot that takes a register's value at a loop's exit (`sw $t6,
   0x48($sp)` after the loop, the loop stepping `$t6`) is a variable
   assigned the loop's pointer there, not the pointer itself: a spilled
-  pseudo has no register anywhere. chunk_52b's `ModelDrawCopies` fills the
+  pseudo has no register anywhere. chunk_52b's `Model::DrawCopies` fills the
   scratchpad in two loops and keeps the end in that slot; written with
   one `d` through both loops, `d` took a saved register for the whole
   function (226 off). With `e` for the first loop, `d = e;`, `f = d` for
@@ -4987,7 +4987,7 @@ D71d).
 - **A macro's `do { } while (0)`.** A bare `asm` macro turned into
   `do { asm(...); } while (0)` moves registers the way the permuter's
   `do { } while (0)` finds do. chunk_52's `GTE_SET_ROT_V` wrapped like
-  that put `ModelDrawSprite`'s camera in the original's register (38 to 16
+  that put `Model::DrawSprite`'s camera in the original's register (38 to 16
   off with the rest, wave 3). Try it on a parked function's `asm` macros
   first.
 - **Keep an address out of a branch's delay slot.** The first scheduling
@@ -6582,7 +6582,7 @@ three first. Moving the three reads into the same `do` (after the ctc2s)
 gave the original's order, 126 instructions again and 22 by position (group
 1y). The same function's lens took `$v0` only with the Z scale's 1.5 half
 in a variable of its own (`int h = l->m_14 << 14; zsf3 = num / ((l->m_14 <<
-15) + h);`, as chunk_52b's matched `ModelDrawCopies`). A `* 0x1800` that
+15) + h);`, as chunk_52b's matched `Model::DrawCopies`). A `* 0x1800` that
 GCC builds as `(x * 3) << 11` where the original has `sll 12`, `sll 11`,
 `addu` is the same pattern: `int h = p->m_14 << 11; a = num / ((p->m_14 <<
 12) + h);` (chunk_58's `MapMarkersSort`, from chunk_52's `Display::DrawArea`;
@@ -6991,7 +6991,7 @@ chunk_43's `MotoAi::Ground`, chunk_06's `Particles::Emit`, chunk_16's
 life stretched over the insns next to it (so that sched2 has room), and
 gives it a register none of them use. A value with one reference (an
 asm's unused output, a remainder) goes last, so it takes what its
-neighbours leave: chunk_52's `ModelDrawSprite` has its last `MULSHIFT`
+neighbours leave: chunk_52's `Model::DrawSprite` has its last `MULSHIFT`
 right before `GTE_SET_ROT_VA`, whose `$v1`/`$a0` clobbers then reached the
 `MULSHIFT`'s unused temporary, which took `$a3` for the original's `$v1`
 (found by clobbering one register at a time: with `$4` alone it took
@@ -9323,7 +9323,7 @@ it, as the original's (found by the permuter; issue #1589).
 | Macro | What | Case |
 |---|---|---|
 | `DELAY_SLOT_BARRIER()` | An empty `asm`: no instruction, but neither the scheduler nor reorg moves insns across it. | `RenderVertex::FaceOnScreen` (chunk_65): the `return 1` after the last test stays in the `jr`'s slot, the branch's slot a `nop`, as the original's. `RenderVertex::SplitEdge`, `RenderVertex::SubdivTri`: the first statements stay after the prologue's stores; `RenderVertex::SubdivQuad`: the last stores before the epilogue's loads. chunk_04's `CollPos::Move` (group D23): the first call's arguments after all ten saves (7 to 4 aligned); the parameters' copies are emitted before the body, so they still move up among the saves, and copying them into locals after the barrier gives the original's prologue; matched (group D23b) with `t` copied behind `OPAQUE` and `v` pinned to the original's `$s5` with no `OPAQUE` (Register allocation, "A pinned copy of a parameter that doesn't take"). |
-| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `Font::TextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `ModelDrawSprite`: an insn of its own between two neighbours ("An insn between two neighbours"). |
+| `OPAQUE(x)` | An empty `asm` that reads and writes `x`: GCC no longer knows what it holds. | chunk_55's `Font::TextWidth`: the string's copy out of `$a1` at the entry (Register allocation, "A parameter copied out of its register at entry"); chunk_52's `Model::DrawSprite`: an insn of its own between two neighbours ("An insn between two neighbours"). |
 | `CLOBBER_REG(r)` | An empty `asm` that clobbers register `r`: GCC forgets what it held. | chunk_65's subdivisions: the original moves a parameter's copy into `$a3` (`$a2`) again for a call, where GCC sees the argument register still holds it and drops the move. chunk_43's `MotoAi::Lean` (group D20d): a global pseudo that prefers `$a0` (it is shifted from a byte loaded into `$a0`) takes `$a0` where the original's takes `$v1`; `CLOBBER_REG("$4")` while it is live makes `$a0` conflict with it, and it takes `$v1`. chunk_34's `CModuleMr3::RaceOver` (group D34b): the race pointer, kept from `$a0` the same way, takes the original's `$t0` ("A global pseudo kept off a register"). |
 | `KEEP_LIVE(x)` | An empty volatile `asm` that reads `x`: no instruction, `x` stays live up to it. | chunk_43's `MotoAi::PickLane` (group D28): the lane index read again after its `<< 2`, so local alloc doesn't tie the two (Register allocation, "A local tied to what it's computed into"). |
 | `KEEP_LIVE_G(x)` | `KEEP_LIVE` with a `"g"` operand: reload may give the asm `x`'s stack slot, or for a pseudo set once to a symbol the symbol itself, so it never loads `x` for it: no instruction where `KEEP_LIVE` costs a `lui`/`addiu`. | chunk_31's `CollProbeFloor` (group D60): the four table pointers kept live past the second loop, so loop.c builds both loops' givs from them and reload rematerialises them through `$t6` ("Keeping a constant pointer live without a load"). |
@@ -9433,11 +9433,11 @@ it, as the original's (found by the permuter; issue #1589).
   expressions swapped `$v1` and `$a0`; the quotients in locals first,
   then `GTE_CTC2(a, 29); GTE_CTC2(b, 30);`, matched.
 - **Outputs listed in reverse for the saved registers.** chunk_53's
-  `ModelDrawFT4Faces` saves the Z scale factors (`cfc2` from 29 and 30) in
+  `ModelMesh::DrawFT4Faces` saves the Z scale factors (`cfc2` from 29 and 30) in
   `$s2` and `$s3` across a call; two `GTE_CFC2`s, or one statement with
   its outputs in order, swapped them. `GTE_GET_ZSF(a, b)` reads both in
   one statement with `b`'s output listed first, which gave the original's.
-- **Three values moved one statement each.** chunk_52's `ModelDrawSprite`
+- **Three values moved one statement each.** chunk_52's `Model::DrawSprite`
   reads MAC1-3 and sets them as the translation: with `GTE_GET_MAC(x, y,
   z); GTE_SET_TRANS(x, y, z);` (three outputs born in one insn, three
   inputs dying in one) local alloc gave them `$a1`, `$a0`, `$v1`, with any
@@ -9589,7 +9589,7 @@ it, as the original's (found by the permuter; issue #1589).
   `include/mulshift.h`, a chunk's own `GTE_` defines, `ADD_PRIM`),
   preprocess the base against empty stand-ins for those headers, so the
   macros stay calls, and prepend the real headers and defines to
-  `compile.sh` (the second wave's group 3 did chunk_52's `ModelDrawSprite`
+  `compile.sh` (the second wave's group 3 did chunk_52's `Model::DrawSprite`
   and chunk_51's `SpriteDraw` so).
 - **`abs` as a macro.** `sra`, `xor`, `subu` is `((x ^ (x >> 31)) - (x
   >> 31))`; GCC's `abs()` branches (chunk_68's `ABS`).
@@ -9681,7 +9681,7 @@ it, as the original's (found by the permuter; issue #1589).
   `nop` between them that the original doesn't have (chunk_52b's
   `ModelDrawG4`). `tools/maspsx_plus.py` now looks only at `swc2`'s base
   register.
-- **The mesh drawers** (chunk_52's `ModelDrawQuad`, chunk_52b's six: flat,
+- **The mesh drawers** (chunk_52's `MeshQuad::Draw`, chunk_52b's six: flat,
   Gouraud, semi-transparent triangles and quads) are C around single GTE
   instructions: `GTE_LWC2` for the points, `GTE_RTPT` or `GTE_RTPT_B`
   (without the two `nop`s, where the loop's own pointer steps fill the
