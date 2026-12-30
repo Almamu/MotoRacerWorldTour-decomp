@@ -160,7 +160,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
   m_moveVelocity.Set(m_velocity);
   m_velocity.vy = 0;
   m_spin = *rot;
-  if (m_fall == 3) {
+  if (m_fall == FALL_THROWN) {
     m_spin.vx = 0x66;
     m_spin.vz = -0x12E;
   } else {
@@ -181,7 +181,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
       m_matrix.Rotate(&p->m_body, &t);
       t += *((Vector3 *)m_matrix.t);
       p->m_placed.Set(t);
-      if (touch && (p->m_flags & 1)) {
+      if (touch && (p->m_flags & CrashPoint::FLAG_START_TOUCHING)) {
         p->m_touches = 1;
       } else {
         p->m_touches = 0;
@@ -221,14 +221,14 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
     {
       Matrix m = MatRotationY(&m_matrix);
 
-      if (m_fall == 2) {
+      if (m_fall == FALL_AIR) {
         x >>= 1;
         y >>= 1;
-      } else if (m_fall == 3) {
+      } else if (m_fall == FALL_THROWN) {
         x = 0x5000;
         y = 0x4000;
         m_riderPos.vy += 0x400;
-      } else if ((u8)(m_fall - 4) < 2) {
+      } else if (m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) {
         Matrix n, l;
         Vector3 z;
         Matrix *pl = &l;
@@ -610,14 +610,14 @@ void CrashBody::Contact() {
     if (n >= 3) {
       m_startTouching = 0;
     } else if (n == 1) {
-      if ((pts[0]->m_flags & 1) == 0) {
+      if ((pts[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
     } else if (n == 2) {
-      if ((pts[1]->m_flags & 1) == 0) {
+      if ((pts[1]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
-      if ((pts[0]->m_flags & 1) == 0) {
+      if ((pts[0]->m_flags & CrashPoint::FLAG_START_TOUCHING) == 0) {
         m_startTouching = 0;
       }
     }
@@ -1178,7 +1178,7 @@ void CrashBody::Move() {
     // copy of PRE's register, which copy propagation then puts in the turn's
     // uses (group D78b).
     OPAQUE(sp);
-    if ((u8)(m_fall - 4) < 2) {
+    if (m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) {
       int u;
 
       e.vx = m_moveVelocity.vx;
@@ -1242,8 +1242,9 @@ void CrashBody::Move() {
 
       // Two empty arms, then the landing: the 2 is kept in $a1 for both its
       // tests and c == 2's arm comes first, as the original's (group D63)
-      if (c == 2 && hit == 1) {
-      } else if ((u8)(m_fall - 4) < 2 && hit == 1) {
+      if (c == FALL_AIR && hit == 1) {
+      } else if ((m_fall == FALL_SLIDE || m_fall == FALL_SLIDE_OTHER) &&
+                 hit == 1) {
       } else {
         if (hit == 2) {
           m_nextTracks = gFallRows[c][0];

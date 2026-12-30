@@ -36,6 +36,11 @@ struct CrashGround {
 
 // A point of the body (0x54 bytes)
 struct CrashPoint {
+  // m_flags
+  enum {
+    FLAG_START_TOUCHING = 1 // it touches the ground when the crash starts
+  };
+
   int m_touches;    // touches the ground
   Vector3 m_body;   // in the body
   Vector3 m_placed; // placed
@@ -43,12 +48,22 @@ struct CrashPoint {
   int m_28; // only read (a divisor of the crash's spin); nothing sets it by
             // name
   u8 m_2C[4];
-  int m_flags;          // flags: 1 touches at the start
+  int m_flags;          // FLAG_*
   CrashGround m_ground; // 0x34
 };
 
 // The body (0x174 bytes)
 struct CrashBody {
+  // m_fall, chosen by RaceEntry from m_crashAsk
+  enum {
+    FALL_GROUND,       // on the ground (one of two, at random)
+    FALL_GROUND_OTHER, // the other
+    FALL_AIR,          // in the air
+    FALL_THROWN,       // thrown off (a hit, a wheelie, a hard landing)
+    FALL_SLIDE,        // sliding sideways, the bike rolled one way (m_rz > 0)
+    FALL_SLIDE_OTHER   // or the other
+  };
+
   CrashPoint *m_points;  // its points
   s8 m_count;            // how many
   u8 m_05;               // no use as a field (only its place in the struct)
@@ -90,7 +105,7 @@ struct CrashBody {
   // gFallRows (a row per kind of fall: its first half on landing, its second
   // on hitting an edge), which chunk_38 plays one by one
   s8 *m_nextTracks;
-  s8 m_fall;        // the kind of fall
+  s8 m_fall;        // the kind of fall (FALL_*)
   s8 m_hit;         // set on a hit (chunk_17b): chunk_38 moves to the next step
   u8 m_16E;         // no use as a field (only its place in the struct)
   u8 m_touchSpeedY; // m_velocity.vy's low byte when more points touched (never
