@@ -16,10 +16,8 @@
 
 /* The cockpit view (cockpit.h; docs/matching/issue-18-langimg-chunk17.md). */
 
-extern "C" {
 /* The overheat light's frames (cockpit.h), the file's data (0x800C4D78) */
 int gCockpitBlink = 0;
-}
 
 // A racer's bike, the cockpit's
 static inline CobjetMotoHumain *CockpitBike(RaceEntry *e) {

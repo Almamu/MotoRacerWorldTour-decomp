@@ -515,14 +515,7 @@ void VecShiftTo22Bits(Vector3 *v) {
 
 /* (docs/matching/issue-67-langimg-chunk66.md) */
 
-extern "C" {
-
-void VecFromAngle(short *a, Vector3 *v, int s);
-}
-
-extern "C" {
 extern u16 gRndSplitLength;
-}
 
 /* Whether the face a, b, c faces the camera (WorldDrawObjects' test where a
  * point is off the screen and NCLIP can't tell): its normal (the cross product

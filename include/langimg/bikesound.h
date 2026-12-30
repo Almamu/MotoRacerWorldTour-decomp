@@ -98,10 +98,6 @@ struct BikeSounds {
   void Update(RaceEntry *b);
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 // The race's bikes' (five)
 extern BikeSounds gSfxMotoSounds[5];
@@ -109,14 +105,12 @@ extern int gSfxRaceSelectedBike; // the race's bike, as SfxLoadRace was given it
 
 void SfxRestartRace(void);
 void SfxStopRace(void);
-void SfxBikeSetup(int i);
+// Player i's bike sound set up for the race; b is its entry, which it
+// doesn't read
+void SfxBikeSetup(int i, RaceEntry *b);
 // Bike i's sounds reset (BikeSounds::Reset), and its frame: d, its distance
 // from the listener, stops them past 0x96000
 void SfxBikeReset(int i, RaceEntry *b);
 void SfxBikeUpdate(int i, RaceEntry *b, int d);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

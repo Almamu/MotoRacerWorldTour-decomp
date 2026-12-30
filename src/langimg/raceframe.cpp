@@ -35,8 +35,6 @@
  * (((u32)b->m_flags >> 6) & 1): the original shifts it down (srl), where the
  * bit-field is tested masked (andi 0x40). */
 
-extern "C" {
-
 extern int gMr3MessageLines[];
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
     gSlipstreamImage3; // four images
@@ -56,7 +54,6 @@ int gSlipstreamImage1 = 0;
 int gSlipstreamImage2 = 0;
 int gSlipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
-}
 
 void CModuleMr3::ShowDashboard(int i, void *unused) {
   if (!m_reset) {
@@ -561,8 +558,6 @@ void CModuleMr3::DrawCrouch(Display *g, int i, int a) {
   img->DrawScaled(VrmTexture::ALIGN_RIGHT | VrmTexture::ALIGN_BOTTOM, x + 0x21,
                   s->m_top + m_crouchY, 0x1000, w, 0);
 }
-
-extern "C" {}
 
 /* The race's frame: its state, then (unless paused) the bikes' frame
  * (CModuleMr3::BikesFrame), their paths, the HUD's lines and the cameras, the

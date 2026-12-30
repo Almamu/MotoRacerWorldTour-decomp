@@ -147,9 +147,6 @@ struct ReplayPath {
   ~ReplayPath(); // freed
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 extern int
     gReplayDesyncs; // the frames played where the bike wasn't where it was
 extern ReplayPath gMr3PlaybackPath, gMr3RecordingPath;
@@ -166,9 +163,5 @@ struct ReplayDemoSeats {
 struct ReplayDemoWords {
   int m_w[5]; // copied as one
 };
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

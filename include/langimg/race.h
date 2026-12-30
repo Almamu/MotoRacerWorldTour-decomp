@@ -10,8 +10,6 @@
 #include "langimg/vector.h"
 #include "psyq.h"
 
-extern "C" {
-
 // A race entry (0x568 bytes; Race::m_entries)
 struct RaceEntry;
 struct TrackGateList;
@@ -756,7 +754,6 @@ MotoBase *RaceMakeBike(void *a, const char *name,
 int RaceTrackKind(
     int track); // the race's kind (m_1E08) for a track (gTrackTypes)
 int RaceKindOfType(int type);
-}
 
 static inline RaceEntry *RaceGetEntry(Race *r, int i) {
   RaceEntry *e = 0;

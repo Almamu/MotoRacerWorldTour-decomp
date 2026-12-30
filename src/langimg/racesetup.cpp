@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/anim.h"
 #include "langimg/bike.h"
+#include "langimg/bikesound.h"
 #include "langimg/cobjet.h"
 #include "langimg/controls.h"
 #include "langimg/display.h"
@@ -36,8 +37,6 @@
  */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
-extern "C" {
-
 extern int gMr3MotoXItem[]; // "n_motoX"
 extern int gDbTexts;
 
@@ -52,11 +51,6 @@ extern int gCamCrossDist[], gCamCrossHeights[], gCamSpeedDist[],
     gCamSpeedHeights[], gCamFreeDist[], gCamFreeHeights[], gCamTrialDist[],
     gCamTrialHeights[], gCamCross2PDist[], gCamSpeed2PDist[], gCamFree2PDist[],
     gCamFree2PHeights[], gCamTrial2PDist[], gCamTrial2PHeights[];
-}
-
-extern "C" {
-void SfxBikeSetup(int i, struct RaceEntry *b);
-}
 
 // An entry's bike, a CobjetMotoHumain (race.h's m_bike is the bikes' common
 // base)
@@ -655,7 +649,5 @@ int CModuleMr3::Start(int *args) {
  * the two scales CModuleMr3::PlacesLayout writes (CModuleMr3::ShowPlace, the
  * file before's, reads them), then 8 bytes nothing reads. */
 Mr3Static gMr3Static; // nothing reads it (#162)
-extern "C" {
 int gRacePicAspects[2];
 int gRaceSetupSpare[2];
-}

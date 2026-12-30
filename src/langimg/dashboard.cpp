@@ -404,7 +404,7 @@ void TrickMsg::Update(int i, RaceEntry *b) {
 }
 
 // The word after its jump table, the end of this file's .rodata
-extern "C" const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
+extern const int D_800B78B8 __attribute__((section(".rodata"))) = 0;
 
 void TrickMsg::SetTimer(int i, int t) {
   m_length[i] = t;
@@ -712,7 +712,7 @@ extern u32 gRacerColours[4];    // the racers' colours
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, ProgressGaugePlace instead. */
-extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
+void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
   int x0 = gProgressGauge[0];
   int x1 = gProgressGauge[1];
   int y0 = gProgressGauge[2];
@@ -989,15 +989,14 @@ void PauseTextDraw(void) {
 }
 
 extern MapMarker gMapMarkers[5];
-extern "C" MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies,
-                                     int s);
+MapMarker *MapMarkersSort(MapMarker *m, Camera *c, MotoBase **bodies, int s);
 extern int gMapDistanceShifts[7]; // the distances' shifts
 
 // The map's edge markers: fills a marker for each racer shown (not `me`), has
 // MapMarkersSort sort them into a list, and draws each one the flags show as a
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
-extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
+void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
   u32 fl = gGameState.m_bits;
   int edge = fl >> 1;
   edge &= 1;
@@ -1136,8 +1135,8 @@ extern "C" void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
 // stays between them, as the original's (a scalar's moves above them).
 extern short gStartLightSteps[StartLights::STEP_COUNT];
 
-extern "C" {
 void MapMarkersReset(void);
+extern "C" {
 void DashboardStaticInit(void);
 }
 
@@ -1151,12 +1150,10 @@ void MapMarkersReset(void) {
   }
 }
 
-extern "C" {
 // By the map's kind: the values MapMarkersDraw loads into the GTE's data
 // register 2 and control register 14
 extern int D_800C8B74[7];
 extern int D_800C8B90[7];
-}
 
 // A matrix's second row scaled by the projection's height scale
 static inline void ScaleRowY(Matrix *m, CameraLens *p) {
@@ -1757,7 +1754,6 @@ void Mr3Pic::Update() {
 
 // A flat model shown on the screen, and its two lines of text (0x5C bytes,
 // chunk_32's Cam32)
-extern "C" {}
 
 /* A model drawn flat, scaled to its box on the screen: its points turned
  * into the scratchpad, its faces into flat triangles and quads, then its
@@ -1929,7 +1925,6 @@ u32 gTrackBoxColours[18] = {0x0,      0xD19D69, 0x0,      0x0,      0xFF8000,
  * clears), the gauge's ends, the HUD's layouts, on 8 the four fonts, the five
  * map markers, and the word chunk_29's script binds next to the list (with a
  * word nothing reads after it). */
-extern "C" {
 Dashboard gDashboard;
 HudContext gHudContext;
 short gProgressGauge[4];    // x, x, y, y
@@ -1938,4 +1933,3 @@ Font *gRaceFont0[4];        // the fonts
 MapMarker gMapMarkers[5];
 int D_800CBDB8;
 int D_800CBDBC;
-}

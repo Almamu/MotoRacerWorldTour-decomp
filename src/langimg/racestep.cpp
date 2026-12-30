@@ -23,8 +23,6 @@
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */
 
-extern "C" {}
-
 // A bike back at the start, with racer n's times cleared
 static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
                                 int n) {
@@ -647,9 +645,7 @@ void CModuleMr3::BikeEffects() {
   }
 }
 
-extern "C" {
 extern s8 D_800C5E09;
-}
 
 /* The race's frame: the camera, then the bikes' updates in turn, several on the
  * scratchpad's stack. */

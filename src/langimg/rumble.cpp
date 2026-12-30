@@ -142,7 +142,6 @@ void Rumble::Update(int i, RaceEntry *e) {
 /* The rumble's file is built with -G0, as the original was: no $gp in its
  * code, its initialized data in .data before the libraries' (0x800B8788),
  * its uninitialized globals in .bss (0x800D11A8; docs/data_map.md, ".bss"). */
-extern "C" {
 int gRumblePatterns[Rumble::PATTERN_FULL + 1][Rumble::PATTERN_STEPS] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 0},
     {0, 1, 1, 0, 0, 1, 0, 0}, {0, 1, 0, 0, 0, 1, 0, 1},
@@ -157,4 +156,3 @@ int gRumbleStep;
 // Nothing reads it: it pads this file's .bss to 8, where chunk_46's gSndWorld
 // starts (ASPSX aligned it; ld can't: docs/data_map.md, ".bss")
 int D_800D11CC;
-}

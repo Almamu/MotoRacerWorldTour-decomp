@@ -21,7 +21,7 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__10CModuleMr3
     .word _GLOBAL_.I.Mr3LevelFileName__Fiii
     .word _GLOBAL_.I.StartIdle__10CModuleMr3
-    .word _GLOBAL_.I.RaceLoadSounds
+    .word _GLOBAL_.I.RaceLoadSounds__Fv
     .word _GLOBAL_.I.ResetBike__10CModuleMr3i
     .word _GLOBAL_.I.__7HudItem
     .word _GLOBAL_.I.__9BikeSound
@@ -39,7 +39,7 @@ dlabel __DTOR_LIST__
     .word _GLOBAL_.D.gBlinkTime
     .word _GLOBAL_.D.__12ModuleRunner
     .word _GLOBAL_.D.__10CModuleMr3
-    .word _GLOBAL_.D.RaceLoadSounds
+    .word _GLOBAL_.D.RaceLoadSounds__Fv
     .word _GLOBAL_.D.__7HudItem
     .word _GLOBAL_.D.__9BikeSound
     .word _GLOBAL_.D.Draw__10VrmTextureiii

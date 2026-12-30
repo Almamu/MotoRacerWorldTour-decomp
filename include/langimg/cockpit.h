@@ -17,10 +17,6 @@
 #include "langimg/vector.h"
 #include "psyq.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct RaceEntry;
 struct Camera;
 
@@ -85,9 +81,5 @@ struct Cockpit {
 void CockpitAngles(short *a, short *b, short *c);
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

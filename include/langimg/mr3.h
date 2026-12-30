@@ -21,7 +21,6 @@
 // the rest of its vtable (chunks 27-38), and chunks 04-05 sort the race's
 // entries through it.
 
-extern "C" {
 // A player's last gap at a gate (12 bytes, chunk_35's; its first two bytes are
 // set to -1)
 struct Mr3Pair {
@@ -140,7 +139,6 @@ struct TrackBumps {
   u8 *m_maps[8];
   u8 m_bySurface[8];
 };
-}
 
 // An object (0x30 bytes) of an unknown class: its flags, a mesh and a buffer it
 // owns. Its only instance is racesetup.cpp's file-scope gMr3Static, built and
@@ -162,8 +160,6 @@ struct Mr3Static {
   Mr3Static();  // chunk_58 (screenlist.cpp)
   ~Mr3Static(); // its mesh and buffer freed
 };
-
-extern "C" {
 
 // The level's bike models (CModuleMr3::m_lods, one of its SDF roots): what
 // CModuleMr3::BikeDraw (chunk_38) draws by detail and selection, and the
@@ -273,7 +269,6 @@ struct Mr3Restarts {
   int m_count;
   RacePath *m_paths;
 };
-}
 
 struct CModuleMr3 : CModuleKeep {
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
@@ -626,8 +621,6 @@ struct CModuleMr3 : CModuleKeep {
                 int draw);
 };
 
-extern "C" {
-
 // The race's module while its Start, Draw or Frame runs
 // (chunk_38's CModuleMr3::Start, chunk_32's CModuleMr3::Draw, its draw, and
 // chunk_33's CModuleMr3::Frame, its frame): each sets it to gModuleAdding first
@@ -699,6 +692,5 @@ int RaceDistanceSq(Vector3 *a, Vector3 *b); // in 64ths, each axis clamped
 // An entry's bike's model parts, or an object's, set from the race's m_0C
 // (chunk_38)
 struct Cobjet;
-}
 
 #endif

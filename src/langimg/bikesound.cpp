@@ -19,8 +19,6 @@
 /* The sound entries' classes and their manager
  * (docs/matching/issue-47-langimg-chunk46.md) */
 
-extern "C" {
-
 // sfx.h's and bikesound.h's: commons (-fconserve-space), the static
 // initializer building the objects in this order (the sound world, then the
 // bikes' sounds); in .sbss in psylink's order of their names (maspsx_plus.py,
@@ -30,12 +28,9 @@ int gSfxRaceTrack;
 SndWorld gSndWorld;
 BikeSounds gSfxMotoSounds[5];
 int gSfxRaceSelectedBike;
-}
-extern "C" {
 
 extern short gBikeSurfaceSoundsKind5[8], gBikeSurfaceSoundsKind1[8],
     gBikeSurfaceSounds[12];
-}
 
 BikeSound::BikeSound() { Setup(); }
 
@@ -154,10 +149,8 @@ void BikeSoundB::Stop() {
   SndWorldStopVoice(&m_voices[VOICE_SKID]);
 }
 
-extern "C" {
 // The second kind's sounds by surface
 extern short gBikeSoundBSurfaceSounds[16];
-}
 
 // The curves as if/else (each arm's shift straight into the variable, as the
 // original's; as a ?: the shift is distributed into a temporary, then copied),
@@ -397,10 +390,8 @@ struct BikeSoundSet {
   SampleList m_20; // the idle sound's
   SampleList m_28; // the skid's
 };
-extern "C" {
 // The sets by mode and bike
 extern BikeSoundSet gBikeSoundSets[4][2];
-}
 
 // A list's next sample (-1 when empty), the index stepped round
 static inline int NextSample(SampleList *l, s8 *ix) {
@@ -731,10 +722,8 @@ short gBikeSoundBSurfaceSounds[16] = {85, 86, 86, 86, 85, 85, 85, 85,
 
 /* Was chunk_47 (docs/matching/issue-48-langimg-chunk47.md) */
 
-extern "C" {
 extern int gSfxTwoPlayerPans[2];
 extern s8 D_800C8388;
-}
 
 // The sine and cosine tables' lookups (a 12-bit angle)
 /* The file's data, after the old chunk_46's: chunk_47's variables, then the
@@ -918,7 +907,7 @@ void SfxStopRace(void) {
   SceneSoundStopAll();
 }
 
-void SfxBikeSetup(int i) { gSfxMotoSounds[i].Setup(); }
+void SfxBikeSetup(int i, RaceEntry *) { gSfxMotoSounds[i].Setup(); }
 
 void SfxBikeReset(int i, RaceEntry *x) { gSfxMotoSounds[i].Reset(); }
 

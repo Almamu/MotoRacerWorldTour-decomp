@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A section's grid: each row a run-length list, or (negative) empty
 struct TrackVisGrid {
   u16 m_width; // a row's length
@@ -48,9 +44,5 @@ int TrackVisSectionCell(TrackVisSection *m, short *pos);
 void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out);
 
 extern TrackVis *gTrackVis;
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

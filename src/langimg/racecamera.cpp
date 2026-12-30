@@ -36,13 +36,11 @@
 /* Classes on Cobjet and CName, their globals
  * (docs/matching/issue-30-langimg-chunk29.md) */
 
-extern "C" {
 extern int *gCameraViewDistances;
 extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
 extern int gCamCollider;
 // A scale's four weights for each of its kinds, and its sizes
-}
 
 static inline s8 *PlayerEntries(CModuleMr3 *g) { return g->m_playerEntry; }
 
@@ -436,9 +434,7 @@ void CModuleMr3::CameraAtPoint(int i) {
   p->LookAt(&v);
 }
 
-extern "C" {
 extern char gNothingToTrackText[];
-}
 
 // The bodies the players follow
 static inline CobjetMotoHumain **RaceBodies(CModuleMr3 *g) {
@@ -677,9 +673,7 @@ static inline void ForwardPoint(Matrix *t, Vector3 *out) {
   ApplyTrans(t, &w, out);
 }
 
-extern "C" {
 extern int gCamCollider;
-}
 
 // v kept between lo and hi
 
@@ -1586,7 +1580,6 @@ struct P31 {
 
   P31() {}
 };
-extern "C" {
 // A probe's offset, in 256ths
 struct ProbeOffset {
   signed char x, y, z;
@@ -1602,8 +1595,6 @@ extern const signed char D_800C66FC[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
                                            1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
 // collision.h's, on its face as the char * it's read through
-void VecFromAngle(void *e, Vector3 *out, int shift);
-}
 
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when
  * the centre one is under the floor (v raised to it), bit 1 when a side one hit
@@ -1643,7 +1634,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
-      VecFromAngle(&w[i].m_face->m_edges[k], &w[i].m_14, 12);
+      VecFromAngle((short *)&w[i].m_face->m_edges[k], &w[i].m_14, 12);
     }
   }
   if (one) {

@@ -28,6 +28,10 @@ struct Quaternion {
 // The sines and cosines by angle (4.12; 4096 entries, a turn): [a][0] the sine,
 // [a][1] the cosine (data, 0x800BF3A0)
 extern short rcossin_tbl[][2];
+// A vector on x and z from an angle (*a, an index of rcossin_tbl; negative:
+// none, the zero vector), with s bits of fraction (plane.cpp). The callers'
+// angles are a collision face's edges' low halves (collision.h's m_edges)
+void VecFromAngle(short *a, Vector3 *v, int s);
 // The tangents by angle (4096 entries; chunk_71b's data)
 extern short gTanTable[];
 extern "C" {

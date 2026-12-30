@@ -307,10 +307,6 @@ void CrashBody::GetMatrix(Matrix *out) { *out = m_matrix; }
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-19-langimg-chunk18.md). */
 
-extern "C" {
-void VecFromAngle(void *e, Vector3 *out, int shift); // not in a header yet
-}
-
 static inline int AbsInt(int x) { return x < 0 ? -x : x; }
 
 // The matrix is reached through a pointer (its translation at 0x14), the
@@ -371,8 +367,8 @@ void CrashBody::Collide(int dt) {
             a.vy = h;
           }
         } else {
-          VecFromAngle(&p->m_ground.m_face->m_edges[r], &p->m_ground.m_normal,
-                       14);
+          VecFromAngle((short *)&p->m_ground.m_face->m_edges[r],
+                       &p->m_ground.m_normal, 14);
           hit = 1;
         }
         c.SetDiff(b, a);
@@ -421,8 +417,6 @@ void CrashBody::Collide(int dt) {
     m->t[2] = z;
   }
 }
-
-extern "C" {}
 
 // The shape's spin as a rotation into r. Group D74: as an inline, &r is built
 // again at the call (written in the case, CSE keeps it in a saved register for
@@ -921,11 +915,9 @@ void CrashBody::End() {
   m_groundFrames = 0;
 }
 
-extern "C" {
 // The bodies' rows (chunk_38's data): per kind of fall, the tracks of its
 // first half (on landing) and of its second
 extern s8 gFallRows[][2][5];
-}
 
 static inline void RotationXYZOf(Matrix *m, SVECTOR *v) {
   m->RotationXYZ(v->vx, v->vy, v->vz);
@@ -1130,7 +1122,7 @@ void CrashBody::Move() {
       // and the hit block's n $s2 (group D78b)
       // (docs/decomp.md, "Steering that stays")
       do {
-        VecFromAngle(&m_ground.m_face->m_edges[r], pn, 14);
+        VecFromAngle((short *)&m_ground.m_face->m_edges[r], pn, 14);
         hit = 1;
       } while (0);
     }

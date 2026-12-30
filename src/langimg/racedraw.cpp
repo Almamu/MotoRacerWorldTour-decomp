@@ -30,8 +30,6 @@
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-33-langimg-chunk32.md). */
 
-extern "C" {
-
 /* The file's .data (0x800C675C): a header's colours nothing reads, then a
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
@@ -39,7 +37,6 @@ int D_800C676C = 0;
 
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
-}
 
 int RaceEntry::Checkpoints(CModuleMr3 *o) {
   int n = PassCheckpoint(o);

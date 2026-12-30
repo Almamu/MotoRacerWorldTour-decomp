@@ -13,14 +13,11 @@
 #include "common.h"
 #include "langimg/race.h"
 
-extern "C" {
-
 // Whether pos lies between points a and b
 int TrackPointsAround(Vector3 pos, TrackPathPoint *a, TrackPathPoint *b);
 // The last point of *pe at or behind x, from *pi on (deep: into the next or
 // previous section); *pr how far x is ahead of it, *pflag set past the end
 int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
                          Vector3 *x, int *pr, int *pflag);
-}
 
 #endif

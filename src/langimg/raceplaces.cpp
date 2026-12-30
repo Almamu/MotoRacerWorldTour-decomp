@@ -31,12 +31,9 @@
  * split addresses; docs/matching/issue-37-langimg-chunk36.md):
  * CModuleMr3::EndMenuRanked matches only with it. */
 
-extern "C" {
-
 extern int
     gWrongWaySigns[]; // not small: its address split, as the original loads it
 extern int *gSeriesTable;
-}
 
 int CModuleMr3::StartIdle() {
   int i;
@@ -181,7 +178,6 @@ int CModuleMr3::EndMenuRanked() {
 
 int CModuleMr3::CountdownUpdate() { return 1; }
 
-extern "C" {
 // Five words, a demo's music (the race's three, then two more)
 struct MusicTable {
   int m_music[5];
@@ -194,15 +190,13 @@ extern int gReplayCaptionEntry;
 extern char gMr3BonusName[];
 extern int gRaceMusicPicked; // the race's music track, by the track's class
 extern int gSlipstreamImage3;
-void MapMarkersReset(CModuleMr3 *o);
-}
+void MapMarkersReset(void);
 
 /* The file's .data (0x800C690C): its strings, several read more than once
  * (chunk_36 and chunk_36b declare the first twelve too), declared above
  * unsized, so not small data; then the music tables RaceReset's locals are
  * initialized from (one copy of each, the replay's read twice), its "DEMO" and
  * chunk_37's bike name. */
-extern "C" {}
 
 // How many bikes are in the race
 static inline int CountInRace(Race *r) {
@@ -600,7 +594,7 @@ void CModuleMr3::RaceReset() {
         a->ClearPlace(i);
         a = this;
       }
-      MapMarkersReset(a);
+      MapMarkersReset();
     }
     if (!m_replaying) {
       m_race->KeepPoints(1);
@@ -641,14 +635,13 @@ void CModuleMr3::RaceReset() {
 }
 
 // The word after its jump table, the end of this file's .rodata
-extern "C" const int D_800B76FC __attribute__((section(".rodata"))) = 0;
+extern const int D_800B76FC __attribute__((section(".rodata"))) = 0;
 
 // chunk_37's CModuleMr3::PlaceOnGrid copies it
 char gMr3MotoXItem[] = "n_motoX";
 
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 
-extern "C" {
 // gMr3MotoXItem's eight bytes, copied as a block (CModuleMr3::PlaceOnGrid);
 // only this file copies them so
 struct ItemNameCopy {
@@ -659,7 +652,6 @@ struct ItemNameCopy {
 // small to cc1 (-G8), and its address is then one la, not the original's split
 // %hi/%lo
 extern int D_800C6AB0_37[] asm("gMr3MotoXItem");
-}
 
 static inline int Mr3CountKind(Race *r, int kind) {
   int n = 0;

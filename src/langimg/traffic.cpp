@@ -18,7 +18,6 @@
  * (docs/matching/issue-49-langimg-chunk48.md,
  * docs/matching/issue-50-langimg-chunk49.md) */
 
-extern "C" {
 // A vector with its padding, 16 bytes
 struct Vec4Padded {
   long vx, vy, vz, pad;
@@ -34,7 +33,6 @@ extern int gTrafficPatternScripts[5][4];
 extern int gTrafficScriptSpeed[6];
 extern int gTrafficScriptLane[6];
 extern int gTrafficScriptNext[6][11];
-}
 
 TrackSection *TrackSections::SectionAt(int i) {
   TrackSection *p = m_sections;
@@ -279,14 +277,12 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
   return found;
 }
 
-extern "C" {
 // Two local statics' guards and the statics, the planes' normals (their
 // constructors empty, so only the guards are set). The normals are small data
 // (-G1024), so their addresses are one la each (with split addresses the second
 // guard's delay slot takes the lui)
 extern int gTrackAroundGuard1, gTrackAroundGuard2;
 extern int gTrackAroundNormal1[4], gTrackAroundNormal2[4];
-}
 
 static inline Vector3 *SetVec(Vector3 *v, int x, int y, int z) {
   v->vx = x;
@@ -968,13 +964,11 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 // a - b into out; declared returning nothing (as returning out,
 // Traffic::Collide's registers differ)
 
-extern "C" {
 // How many cars per pattern (gTrafficPatternCars). Declared const, so the loop
 // reads it once, and with a size of 8 bytes or less, so GCC takes it for -G8
 // small data and adds the index before loading the table's address, as the
 // original does (the address is still lui/addiu).
 extern const int gTrafficPatternCarsK[2] asm("gTrafficPatternCars");
-}
 
 /* A free car picked at random (the C library's rand), the next free one from
  * there. */
@@ -1453,7 +1447,5 @@ int gTrafficLaneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
  * 16 bytes (a Vector3 and a word), each on 8. */
-extern "C" {
 int gTrackAroundNormal1[4];
 int gTrackAroundNormal2[4];
-}
