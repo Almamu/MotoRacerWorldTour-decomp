@@ -26,6 +26,25 @@ struct Camera;
 
 // The cockpit view (0x1AC bytes)
 struct Cockpit {
+  // m_poses
+  enum {
+    POSE_IDLE,     // no throttle
+    POSE_THROTTLE, // the throttle held
+    POSE_BRAKE,    // braking
+    POSE_SHIFT,    // a gear change's first and last step
+    POSE_SHIFT_MID // and its middle one
+  };
+  // The model's channels that m_mats drive
+  enum {
+    CHAN_BAR = 3, // the handlebar (m_mats[0])
+    CHAN_REVS = 5 // the rev needle (m_mats[1])
+  };
+  enum {
+    SPEED_DIGITS = 3, // m_digits
+    HEAT_STEPS = 10,  // m_heatGauge's frames
+    SHIFT_STEPS = 3   // a gear change's poses (m_shiftSteps)
+  };
+
   int m_on;
   int m_eyeY, m_eyeZ; // 0x04: the eye's offset, turned by the bike's matrix
   int m_pitch;        // 0x0C: the view's pitch
@@ -46,8 +65,7 @@ struct Cockpit {
   int m_blendT;     // 0x128: 0x1000 once there
   int m_shiftSteps; // 0x12C: a gear change's poses left (3, 2, 1)
   int m_gear;       // 0x130: the gear shown when it last changed
-  // 0x134: the model's channels 3, 5 and 7: the handlebar, the rev needle, and
-  // one more
+  // 0x134: the model's channels CHAN_BAR, CHAN_REVS and 7 (its use unknown)
   Matrix m_mats[3];
   SVECTOR
   m_angles; // 0x194: the model's angles, from the bike's (CockpitAngles)
