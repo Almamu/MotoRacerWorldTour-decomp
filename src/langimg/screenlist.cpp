@@ -1009,7 +1009,7 @@ int ScreenList::CurrentRect(RECT *a) {
 void Screen::Delete() { FreeOt(); }
 
 // The projection's derived values: its focal length, the half-height and the
-// field of view's angle (as chunk_65's LensUpdate)
+// field of view's angle (as chunk_65's CameraLens::Update)
 void LensSetup(CameraLens *p) {
   int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
   int t;

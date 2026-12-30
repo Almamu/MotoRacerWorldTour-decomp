@@ -54,15 +54,15 @@ other functions are the same with it or without).
   definition", even before `common.h`). To permute such a function, the
   base declares `Rnd65 *g_rnd65;` (pycparser doesn't read the `asm`) and
   `compile.sh` puts the `register ... asm("$25")` back with `sed`.
-- **The factor's shift.** `LensUpdate` multiplies by `a * 2` with the
+- **The factor's shift.** `CameraLens::Update` multiplies by `a * 2` with the
   shift on `a` (`sll $a1, $a1, 1; mult $a2, $a1`): `t * (a << 1)`
   matched; `t * (a * 2)` doubled `t` instead.
 - **An edge loop counted down from `n - 1`.** `RenderVertex::DrawEdges` draws the
   edges between consecutive vertices, then the closing one: `n--; do {
   ...; p++; } while (--n);` matched.
-- **The projection's body twice.** `Backdrop::SetView` calls `LensUpdate`
+- **The projection's body twice.** `Backdrop::SetView` calls `CameraLens::Update`
   on a projection of its own, changes three fields, and then repeats
-  `LensUpdate`'s body in place, its last stores after the planes it
+  `CameraLens::Update`'s body in place, its last stores after the planes it
   computes. As an inline function GCC called it (`jal`) instead of
   inlining it; written out, the order of the stores is what's left.
 - **Flags read and combined first.** The subdivisions test the vertices'
@@ -111,7 +111,7 @@ other functions are the same with it or without).
 | `Backdrop::DrawTris` | matches | faces of three points |
 | `Backdrop::DrawQuads` | matches | faces of four points |
 | `Backdrop::SetView` | matches | a view's planes (Group 5ae) |
-| `LensUpdate` | matches | a camera's projection |
+| `CameraLens::Update` | matches | a camera's projection |
 | `RenderVertex::SubdivTri` | matches | a triangle subdivided (wave 2) |
 | `RenderVertex::SubdivQuad` | matches | a quadrangle subdivided (wave 2) |
 | `RenderVertex::FaceOnScreen` | matches | a face's bounds tested (group 5, wave 2) |

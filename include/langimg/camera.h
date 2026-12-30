@@ -6,8 +6,8 @@
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
 
-// The camera's projection (LensUpdate derives the m_cur ones, m_vFov, m_focal
-// and the y scales from the rest; angles 0x1000 a turn)
+// The camera's projection (CameraLens::Update derives the m_cur ones, m_vFov,
+// m_focal and the y scales from the rest; angles 0x1000 a turn)
 struct CameraLens {
   int m_far;   // the far distance (Frustum::SetLens)
   int m_near;  // the near one
@@ -31,6 +31,8 @@ struct CameraLens {
   int m_aspectScale; // 0x1000, or 0x1555 when gWidescreen is set
   int m_lodScale;    // LOD scale
   int m_yScaleSq;    // m_yScale squared (>> 16)
+
+  void Update(); // the m_cur ones and the derived values (chunk_65)
 };
 
 // The camera (0x194 bytes; chunk_51's Camera::Camera). The view matrices are
@@ -50,7 +52,7 @@ struct Camera {
     VIEW_LAST = 5,
     VIEW_COUNT
   };
-  // How m_swing eases (m_swingState; Mr3CameraFollow)
+  // How m_swing eases (m_swingState; CModuleMr3::CameraFollow)
   enum {
     SWING_NONE,
     SWING_TRICK,      // a trick started: swung out to a quarter turn
@@ -110,8 +112,7 @@ extern Camera *gCamera; // the camera in use
 // CModuleMr3::UseCamera; chunk_51)
 extern Matrix *gViewMatrix;
 
-void LensUpdate(CameraLens *p);
-// The same, chunk_60's: a new screen's lens set up (chunk_59)
+// CameraLens::Update's code, chunk_60's: a new screen's lens set up (chunk_59)
 void LensSetup(CameraLens *p);
 // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m
 // 0: the view's), the translation scaled (1.0 is 0x100000)

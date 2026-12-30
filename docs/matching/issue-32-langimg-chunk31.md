@@ -87,7 +87,7 @@ globals.
 | `Race::SetupSeats` | matches | the bikes' modes and slots |
 | `Race::SetupSeatBikes` | parked | the bikes' slots: where the constant 1 is set (4 off) |
 | `Race::KeepPoints` | matches | the bikes' values saved to or loaded from a table |
-| `RaceMakeBike` | matches | an object made by kind, placed and named |
+| `Race::MakeBike` | matches | an object made by kind, placed and named |
 | `Race::MakeBikes` | matches | the bikes' objects made and listed by mode |
 | `Race::FreeBikes` | matches | the bikes' objects freed |
 | `Race::EntryRecord` | matches | a bike's lap passed on, in a race of kind 3 |

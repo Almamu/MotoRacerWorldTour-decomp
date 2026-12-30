@@ -639,7 +639,7 @@ static inline void SetPlane(Vector3 *p, int x, int y, int z) {
 }
 
 /* A view's five planes from a projection of its own. The projection's body
- * is LensUpdate's written out: as an inline function GCC called it. The
+ * is CameraLens::Update's written out: as an inline function GCC called it. The
  * angle is read back from the projection, as chunk_06's Frustum::Transform does
  * (from a register, GCC folds the / 2 into ratan2's * 2). */
 void Backdrop::SetView(int i, Screen *v, int d) {
@@ -657,7 +657,7 @@ void Backdrop::SetView(int i, Screen *v, int d) {
   p->m_baseFov = 0x2AA;
   p->m_fov = 0x2AA;
   p->m_aspectScale = 0x1000;
-  LensUpdate(p);
+  p->Update();
   p->m_baseFov = d;
   p->m_width = v->w;
   p->m_height = v->h;
@@ -688,22 +688,22 @@ void Backdrop::SetView(int i, Screen *v, int d) {
   p->m_lodScale = c;
 }
 
-void LensUpdate(CameraLens *p) {
-  int a = p->m_aspectNum * p->m_aspectScale / p->m_aspectDen;
+void CameraLens::Update() {
+  int a = m_aspectNum * m_aspectScale / m_aspectDen;
   int t;
 
-  p->m_curFar = p->m_far;
-  p->m_curNear = p->m_near;
-  p->m_curWidth = p->m_width;
-  p->m_curFov = p->m_fov;
-  p->m_curHeight = p->m_height;
-  p->m_yScale = a;
-  t = (p->m_width << 12) / (gTanTable[(p->m_fov / 2) & 0xFFF] * 2);
-  p->m_focal = t;
-  p->m_vFov = ratan2(p->m_height << 12, t * (a << 1)) * 2;
-  p->m_yScaleSq = (p->m_yScale * p->m_yScale) >> 16;
-  p->m_lodScale = (gTanTable[(p->m_curFov / 2) & 0xFFF] << 8) /
-                  gTanTable[(p->m_baseFov / 2) & 0xFFF];
+  m_curFar = m_far;
+  m_curNear = m_near;
+  m_curWidth = m_width;
+  m_curFov = m_fov;
+  m_curHeight = m_height;
+  m_yScale = a;
+  t = (m_width << 12) / (gTanTable[(m_fov / 2) & 0xFFF] * 2);
+  m_focal = t;
+  m_vFov = ratan2(m_height << 12, t * (a << 1)) * 2;
+  m_yScaleSq = (m_yScale * m_yScale) >> 16;
+  m_lodScale = (gTanTable[(m_curFov / 2) & 0xFFF] << 8) /
+               gTanTable[(m_baseFov / 2) & 0xFFF];
 }
 
 // The original moves c into $a2 again for RenderVertex::FaceOnScreen

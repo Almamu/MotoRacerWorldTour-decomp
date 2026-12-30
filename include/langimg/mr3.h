@@ -281,13 +281,13 @@ struct Mr3Restarts {
 struct CModuleMr3 : CModuleKeep {
   // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
   enum {
-    CAM_BODY,    // a body's (m_bodies): the entry isn't a player's
-    CAM_FOLLOW,  // following the bike (Mr3CameraFollow)
-    CAM_CHASE,   // a chase camera kept at its distance (Mr3CameraChase)
-    CAM_OBJECT,  // an object's (the intro's characters, m_chars)
-    CAM_POINT,   // about a point (m_camPointX-Z)
-    CAM_TRACK,   // the track's cameras (m_trackCam)
-    CAM_PATH,    // along the track camera's path
+    CAM_BODY,   // a body's (m_bodies): the entry isn't a player's
+    CAM_FOLLOW, // following the bike (CModuleMr3::CameraFollow)
+    CAM_CHASE,  // a chase camera kept at its distance (CModuleMr3::CameraChase)
+    CAM_OBJECT, // an object's (the intro's characters, m_chars)
+    CAM_POINT,  // about a point (m_camPointX-Z)
+    CAM_TRACK,  // the track's cameras (m_trackCam)
+    CAM_PATH,   // along the track camera's path
     CAM_COCKPIT, // the cockpit's (Cockpit::PlaceCamera)
     CAM_EYE,     // from the rider's eyes
     CAM_REAR     // looking back (BikeControls::m_rearView)
@@ -463,7 +463,8 @@ struct CModuleMr3 : CModuleKeep {
   void CameraModeFromBike(int i, RaceEntry *b);
   int CameraChooseMode(int i); // 0 when player i's camera isn't shown
   // Each mode's update: CAM_TRACK's (0 when no track camera sees the bike),
-  // CAM_OBJECT's, CAM_POINT's, CAM_BODY's, CAM_REAR's, CAM_EYE's, CAM_PATH's
+  // CAM_OBJECT's, CAM_POINT's, CAM_BODY's, CAM_REAR's, CAM_EYE's, CAM_PATH's,
+  // CAM_FOLLOW's and CAM_CHASE's
   int CameraTrack(int i);
   void CameraObject(int i);
   void CameraAtPoint(int i);
@@ -471,6 +472,8 @@ struct CModuleMr3 : CModuleKeep {
   void CameraRearView(int i);
   void CameraEyeView(int i);
   void CameraPath(int i);
+  void CameraFollow(int i);
+  void CameraChase(int i);
   void CameraUpdate(int i);
   // The players' views (chunk_30): a camera's look and view matrices set and a
   // frustum turned to its matrix (o unread); each shown player's (m_488's bit
@@ -684,8 +687,6 @@ extern char *gBikeSuffix;
 // number, in gTextWork. It takes Mr3LevelFileName's arguments (the mode and the
 // two players' flag) but reads only the number
 char *Mr3VrmFileName(int i, int mode, int twoPlayers);
-void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
-void Mr3CameraChase(CModuleMr3 *const o, int i);  // 2
 // The race launched (chunk_29): its settings from a save (chunk_37b's), from
 // the menu or for a demo; its game mode by the track (keep: the track kept as
 // the mode's own); its track, bike and laps chosen by the mode; its modules

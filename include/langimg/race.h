@@ -608,6 +608,9 @@ struct Race {
   void SetupSeatBikes();     // the first seats' bikes, the players'
   void KeepPoints(int load); // the entries' points to gGamePoints, or back
   void MakeBikes();
+  // An object made, placed and named by kind: 2 the AI's, 1 and 3 a human's
+  // (the race unread)
+  MotoBase *MakeBike(const char *name, int kind);
   void FreeBikes(); // the entries' bikes deleted and their shadows freed
   int EntryRecord(
       int k); // entry k's time or points to the track's record (kind 3)
@@ -736,8 +739,6 @@ int RaceCompareUp(const void *a, const void *b);
 // without their low 4 bits, the highest first
 int RaceComparePoints(const void *a, const void *b);
 struct Mr3RaceArgs;
-MotoBase *RaceMakeBike(Race *race, const char *name,
-                       int kind); // by kind: 2 the AI's, 1 and 3 a human's
 int RaceTrackKind(
     int track); // the race's kind (m_1E08) for a track (gTrackTypes)
 int RaceKindOfType(int type);

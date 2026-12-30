@@ -363,7 +363,7 @@ first `if`, it is hoisted too, but its set moves to the preheader's front
 (and the object, now in the outer block, may stop sharing a slot); set
 after that `if` (maybe never executed), a user variable used in other
 blocks is not moved and keeps a register of its own. chunk_42's `MotoAi::Turn`, 3 off to matching.
-The same pointer outside a loop (chunk_30's `Mr3CameraFollow`, no
+The same pointer outside a loop (chunk_30's `CModuleMr3::CameraFollow`, no
 `-fmove-all-movables`) also stays in a saved register when a call sits
 between set and use. The reverse, an address the original hoists that
 ours rebuilds at each use, isn't given by a pointer local or an inline's
@@ -489,7 +489,7 @@ put the load in the arms' blocks. An arm with no code of its own (`k =
 50; if (!t) { } else if ...`) is an edge straight to the join, and PRE
 puts the load at the join instead, for every path. Setting the value in
 the arm (`if (!t) { k = 50; } else if ...`) gives it a block. chunk_30's
-`Mr3CameraFollow` (group D71b): with the kind 0 arms' reads of `c->m_158`
+`CModuleMr3::CameraFollow` (group D71b): with the kind 0 arms' reads of `c->m_158`
 hoisted into one local, the original's 1178 instructions (1173 before), and
 the variable whose life that lengthened then spilled as the original's.
 
@@ -499,7 +499,7 @@ edge. When the original's arms of a chain all jump to one block holding
 the load, and the arms that already have the value jump past that block,
 write the block yourself: the value in one variable, set early in the
 arms that read it (ending in `goto join;`), and `h = c->m_158;` after
-the chain, just before `join:`. chunk_30's `Mr3CameraFollow` (group D71c):
+the chain, just before `join:`. chunk_30's `CModuleMr3::CameraFollow` (group D71c):
 three copies of the load down to the original's one block (85 to 81 with
 `f`'s 0 moved).
 
@@ -1572,7 +1572,7 @@ hazard`). Group 3u's readings:
   their place: 90 of the `do`s, 31 of the pins and all of the barriers made
   the function worse without them. Eleven `do`s and four pins could go at no
   cost, and were dropped. Two of those removals helped: a pin in
-  `Mr3Pic::Draw` (60 to 58) and a `do` in `Mr3CameraFollow` (258 to 257). None of the functions matched. Rerun the sweep
+  `Mr3Pic::Draw` (60 to 58) and a `do` in `CModuleMr3::CameraFollow` (258 to 257). None of the functions matched. Rerun the sweep
   after a function's code changes, since hand edits made after a sweep can
   leave its workarounds unneeded.
 - chunk_28's `RaceSlots::Load` (group D5b): within a priority, stores (the
@@ -2030,9 +2030,9 @@ on the i386 cc1plus) and read its return; `reg_base_value[regno]` is the
 base it found. Group X2 tried `T *const` on each pointer parameter of
 every parked function: it finds chunk_05's `TrackPlaceBike` (`Track
 *const t`, 13 aligned to 0, the change that matched it in #943, where
-the parameter is spilled) and gains 1 or 2 in `Mr3CameraFollow` and
+the parameter is spilled) and gains 1 or 2 in `CModuleMr3::CameraFollow` and
 `Anim::DrawKind0`; nothing else moves.
-Worth trying again once a function is close: chunk_30's `Mr3CameraChase`
+Worth trying again once a function is close: chunk_30's `CModuleMr3::CameraChase`
 didn't move with it at 111 aligned (X2), but at 4 (group D26b) `CModuleMr3
 *const o` gave the original's tail: `o + i * 4` copied into `$s7` in the
 load delay slot after `lw 0x408` (ours after the store, one `nop` more),
@@ -2198,7 +2198,7 @@ at the cost of a second test.
   carries its own source line, so the two never compare equal, and the
   empty asm emits nothing. With it after the copy, the `j` loses the copy
   from its delay slot. In one arm only, the other arm's tail still merges
-  into it. chunk_30's `Mr3CameraFollow` (group D80, 81 to 76 aligned):
+  into it. chunk_30's `CModuleMr3::CameraFollow` (group D80, 81 to 76 aligned):
   both clamps are then the original's instruction for instruction. Inline
   helpers taking the bounds change the clamp's shape (80-88).
 
@@ -3789,7 +3789,7 @@ shows what was rolled.
   into locals in that order first (`y = q.m_y; z = q.m_z; x = q.m_x;`),
   then store; written as three `d->vx = q.m_x << 2` statements GCC
   extracts them in store order.
-- **Which factor carries the shift.** chunk_65's `LensUpdate`
+- **Which factor carries the shift.** chunk_65's `CameraLens::Update`
   multiplies `t` by `a` doubled, the shift on `a` (`sll $a1, $a1, 1;
   mult $a2, $a1`): `t * (a << 1)` gave it; GCC moved the `* 2` of `t *
   (a * 2)` onto `t`.
@@ -4542,7 +4542,7 @@ D71d).
   gave the frame (and the vectors' uses in the draw branches and the child
   block are the same variables); 103 aligned to matching with the copies
   below.
-  chunk_30's `Mr3CameraChase` was 0x10 short with the vectors declared at
+  chunk_30's `CModuleMr3::CameraChase` was 0x10 short with the vectors declared at
   the top of their blocks: the original has two vectors at 0x80 and 0x90,
   over the turn's matrix `o1` (gone by then) and under the next block's.
   `Vector3 a, x;` declared right after `o1`'s block, in the block that
@@ -4602,7 +4602,7 @@ D71d).
   takes a free slot of exactly its size first, else the smallest bigger
   one, and splits that only when 8 bytes or more would be left. The part
   taken counts as 16 (rounded to 8), so the last vector put in a freed
-  region can take its whole remainder. chunk_30's `Mr3CameraFollow`: a block of
+  region can take its whole remainder. chunk_30's `CModuleMr3::CameraFollow`: a block of
   `MATRIX t; Vector3 s, res, w;` leaves 68 over 80 bytes, and the next
   block's fourth vector got the last 20, 0x80-0xA0, which moved every
   later block's locals up 16 bytes. With `w` an inline's local (16 bytes,
@@ -5362,7 +5362,7 @@ compile differently, and the original's shows which:
   call's arguments).
 chunk_32's `CModuleMr3::DrawBikes` (group D41) had struct assignments where the
 original's loads are the inline's (172 to 131 aligned); chunk_30's
-`Mr3CameraFollow` had the inline where the original reads the matrix's
+`CModuleMr3::CameraFollow` had the inline where the original reads the matrix's
 translation word by word (`lw $t0, 0x1C($v0)`, 257 to 238): a pseudo in
 `$t0` there is also what moves every reload register of the function up
 by one, as in "Reload registers shifted by one" below.
@@ -5432,7 +5432,7 @@ A vector copied with its first load folded and the next two through an
 address register (`lw 0x64($v1)`, then `addiu $v0, $v1, 0x64; lw
 0x4($v0)`) is an inline that reads all three fields before storing them,
 called with the fields' addresses: `VecCopyL(&d->v, &s->v)` (chunk_41's
-`MotoBase::CopyColl`, chunk_31's `RaceEntry::SetPath` and `RaceMakeBike`; chunk_32's
+`MotoBase::CopyColl`, chunk_31's `RaceEntry::SetPath` and `Race::MakeBike`; chunk_32's
 `RaceEntry::PassCheckpoint` stores each field as it reads it). Struct
 assignment, `memcpy` and pointer locals fold every offset. When the
 stores go through a matrix's address with the translation's offset
@@ -5909,7 +5909,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   Group X2 tried a `void` alias for every header callee whose value a
   parked function drops: chunk_13's `CobjetMotoHumain::GroundContacts` went from 56 to
   23 aligned with `VecNegTo`, `VecDivTo`, `VecSubTo` and `VecAddTo` all
-  through aliases (each alone 43 to 52), chunk_30's `Mr3CameraFollow` from
+  through aliases (each alone 43 to 52), chunk_30's `CModuleMr3::CameraFollow` from
   291 to 273 with `VecAddTo` alone. On a function full of vector calls,
   try them all, then each.
   Virtual calls too: chunk_24's `CModuleGameMenu::Frame` calls four methods whose
@@ -6983,7 +6983,7 @@ references (unchanged, or worse with `"=m"`: 59 to 311). chunk_07's
 `CollFace::InsideLocal` (5): unchanged. chunk_64's `Pose::Blend4` has no
 GTE macro reading memory. chunk_18's `CrashBody::Move`/`CrashBody::Contact`,
 chunk_43's `MotoAi::Ground`, chunk_06's `Particles::Emit`, chunk_16's
-`CobjetMotoHumain::Turn` and chunk_30's `Mr3CameraFollow` have no GTE code at all (no
+`CobjetMotoHumain::Turn` and chunk_30's `CModuleMr3::CameraFollow` have no GTE code at all (no
 `cop2` instruction in their `.s`).
 
 **An insn between two neighbours: local alloc's widened lives.** Under
@@ -7608,7 +7608,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   blocks, with the register used for other things in between, declare it
   once above both and set it in each: one global pseudo, dead in the gap
   (global alloc doesn't count the gap, so its priority is high for its
-  references). chunk_30's `Mr3CameraFollow` (group D71, 238 to 163
+  references). chunk_30's `CModuleMr3::CameraFollow` (group D71, 238 to 163
   aligned): three camera pointers so, the earlier block's locals down to
   the original's two, and the bike pointer back in `$s2`. It read worse
   alone (327); the other registers it moved then came back one at a time
