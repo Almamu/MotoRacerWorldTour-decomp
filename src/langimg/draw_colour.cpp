@@ -10,7 +10,6 @@
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
-#include "match.h"
 #include "psyq.h"
 
 /* The model's colour applied to the packets drawn since prim: each packet's
@@ -49,8 +48,3 @@ void ModelApplyColour(u8 *prim, u32 c) {
  * is empty, so the initializer is the sentry's count alone (was chunk_55's
  * first function). */
 EnvMap gEnvMap;
-// The map's fields racebikes.cpp stores by names of their own (envmap.h)
-__asm__(".globl gEnvMapIndex, gEnvMapTexture, gEnvMapModel");
-SECOND_NAME("gEnvMapIndex", "gEnvMap");
-SECOND_NAME("gEnvMapTexture", "gEnvMap + 4");
-SECOND_NAME("gEnvMapModel", "gEnvMap + 0x14");

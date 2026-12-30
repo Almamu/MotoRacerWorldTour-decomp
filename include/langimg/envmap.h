@@ -47,21 +47,6 @@ extern EnvMap gEnvMap; // the one the models are drawn with (draw_colour.cpp)
 extern "C" {
 #endif
 
-// gEnvMap's fields by names of their own (draw_colour.cpp's second names), for
-// racebikes.cpp's CModuleMr3::BikeDraw. At its -G5956 (or -G56) the field form
-// (gEnvMap.m_index = 0x9E; gEnvMap.m_texture = ...; spr = &gEnvMap) gives the
-// original's instructions but for one swap: the texture takes $a0 and the 0x9E
-// $v1 (sched1 puts the texture's load first, so the 0x9E's shorter life wins
-// local alloc). Tried (#1617): ~60 forms (statement orders, spr before or
-// after, through spr, the texture or the index in a local of every integer
-// type, an index variable reused from the function, an inline
-// EnvMap::SetTexture(int), the do-whiles kept, which add a nop) and the
-// permuter for 55 min on a reduced copy (its only score 0 reused the colour's
-// switch variable, which in BikeDraw changes nothing)
-extern int gEnvMapIndex;           // m_index
-extern VrmTexture *gEnvMapTexture; // m_texture
-extern Matrix *gEnvMapModel;       // m_model
-
 // The map's m_uv from its light and m_model, for the texture's size
 void EnvMapSetMatrix(EnvMap *o);
 
