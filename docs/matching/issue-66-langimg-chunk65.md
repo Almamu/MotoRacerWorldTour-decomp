@@ -313,7 +313,7 @@ may stand for however the original got at it.
 ## Wave 4h
 
 - `RenderVertex::MidVertex` (19 off): reading `a`'s depth before the rest (`z =
-  a->m_04s[0];` first, then `z = (z + b->m_04s[0]) >> 1;` after `y`) gives
+  a->m_zDepth[0];` first, then `z = (z + b->m_zDepth[0]) >> 1;` after `y`) gives
   the original's instruction order exactly (0 runs out of place) and the
   x half's registers, but 29 registers differ, so it isn't committed. In
   the original the pitch `y` is computed in `$a2`, so the copy of `m` out
@@ -379,7 +379,7 @@ move it.
 - `WorldDrawObjects` matches, from 42 off aligned. In order of what each
   took off: the first point's word and depth read into two locals (the
   depth `u16`, the original's `lhu`) before their stores (35, then 34);
-  the texture's halves stored lows first (`v[0..2].m_10b[0]`, then the
+  the texture's halves stored lows first (`v[0..2].m_uvBytes[0]`, then the
   `>> 8`s) with `c >> 16` read into a local before `if (quad)` (the
   original computes it before the branch: 29); the four-point flag's mask
   in a variable of its own (`u32 q = fl & 0xC; quad = q == 0xC;`): written
@@ -398,7 +398,7 @@ move it.
   down to its first use by sched1 (`.sched` dump: insn 9 after the
   loads), so `$a2` isn't free for `y` and the halves take the next
   registers. `__asm__ volatile("" : : "r"(m));` at the top keeps the copy
-  first: 9 aligned with `z = a->m_04s[0];` read first (wave 4h's order).
+  first: 9 aligned with `z = a->m_zDepth[0];` read first (wave 4h's order).
   Left: `z`, set twice, has two lifetimes, so it goes to global alloc
   (`$t2`, after the locals `c2`/`w2` took `$t0`/`$t1`); a separate
   variable for `a`'s depth (or `z += ...; z >>= 1;`) is local but sched1
@@ -409,9 +409,9 @@ move it.
 
 - `RenderVertex::MidVertex` matches, from 18 off aligned. The depth's sum in a
   variable of its own, declared after `y`'s and halved after the pitch
-  (`int z = a->m_04s[0] + b->m_04s[0]; y <<= 16; x &= 0xFFFF; y += x; z
+  (`int z = a->m_zDepth[0] + b->m_zDepth[0]; y <<= 16; x &= 0xFFFF; y += x; z
   >>= 1;`): one lifetime, so local alloc gives it `$t0`, and sched1 loads
-  `a`'s depth fifth as the original does (`z = a->m_04s[0];` first and `z
+  `a`'s depth fifth as the original does (`z = a->m_zDepth[0];` first and `z
   = (z + ...) >> 1` later is two lifetimes and goes global; `z += ...; z
   >>= 1;` is local but its load moves up). With that, a plain
   `DELAY_SLOT_BARRIER()` at the top keeps the copy of `m` out of `$a2`

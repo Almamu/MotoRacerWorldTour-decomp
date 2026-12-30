@@ -11,14 +11,6 @@
 // the depths' (0x8BB-0x8BF), its faces clipped against its own view planes.
 // No class is known for it, so the names are plain.
 
-// Its models by level of detail
-struct BackdropModels {
-  u8 m_00[0x38];
-  short *m_models; // the models (gModels' indices) by level of detail
-  s8 m_lodCount;   // 0x3C: how many (Cobjet's layout: m_lodCount, m_lod)
-  s8 m_lod;        // the one drawn
-};
-
 // A face of its models (28 bytes): its points' indices first, as
 // Backdrop::DrawTris/Quads read them, then its colour (or with Gouraud shading
 // the colours' address), texture and flags, as Backdrop::DrawFace reads them
@@ -61,7 +53,7 @@ struct BackdropClipVertex {
 };
 // Backdrop::DrawFace's packets: a 3-byte link and a length, then words
 struct BackdropPolyGT3 {
-  u8 m_00[3];
+  u8 addr[3]; // the link to the next packet (P_TAG's addr)
   u8 len;
   int c0, xy0;
   u16 uv0, clut;
@@ -71,7 +63,7 @@ struct BackdropPolyGT3 {
   u16 uv2, pad;
 };
 struct BackdropPolyFT3 {
-  u8 m_00[3];
+  u8 addr[3]; // the link to the next packet (P_TAG's addr)
   u8 len;
   int c0, xy0;
   u16 uv0, clut;
@@ -81,20 +73,21 @@ struct BackdropPolyFT3 {
   u16 uv2, pad;
 };
 struct BackdropPolyG3 {
-  u8 m_00[3];
+  u8 addr[3]; // the link to the next packet (P_TAG's addr)
   u8 len;
   int c0, xy0, c1, xy1, c2, xy2;
 };
 struct BackdropPolyF3 {
-  u8 m_00[3];
+  u8 addr[3]; // the link to the next packet (P_TAG's addr)
   u8 len;
   int c0, xy0, xy1, xy2;
 };
 
+class Cobjet; // cobjet.h
 struct Screen;
 struct Backdrop {
-  BackdropModels *m_lod;
-  int m_divXZ; // Backdrop::Matrix: the camera's offset from it, scaled by
+  Cobjet *m_object; // the scene's object whose models it draws (by its LODs)
+  int m_divXZ;      // Backdrop::Matrix: the camera's offset from it, scaled by
                // m_scaleXZ (x, z) and m_scaleY (y), times m_mul over m_divXZ
                // (x, z) and m_divY (y)
   int m_divY;
@@ -122,7 +115,7 @@ struct Backdrop {
 };
 
 // The polygon a of n points clipped against a plane (each point's distance to
-// it in m_10's high half) into b: the new count (hand-written,
+// it in m_uvd.h.d) into b: the new count (hand-written,
 // clip_polygon_plane.s)
 extern "C" int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b,
                                 int n);

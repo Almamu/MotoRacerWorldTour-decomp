@@ -91,25 +91,25 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   OPAQUE(c);
   OPAQUE(d);
   {
-    int za = a->m_04s[1];
-    int zb = b->m_04s[1];
-    int zc = c->m_04s[1];
-    int zd = d->m_04s[1];
+    int za = a->m_zDepth[1];
+    int zb = b->m_zDepth[1];
+    int zc = c->m_zDepth[1];
+    int zd = d->m_zDepth[1];
 
     GTE_MTC2(za, 17);
     GTE_MTC2(zb, 18);
     GTE_MTC2(zc, 19);
     GTE_MTC2(zd, 16);
   }
-  xy0 = a->m_0C;
-  xy1 = b->m_0C;
+  xy0 = a->m_screenWord;
+  xy1 = b->m_screenWord;
   GTE_AVSZ4();
   uv0 = a->m_uv;
   uv1 = b->m_uv;
   uv3 = c->m_uv;
   uv2 = d->m_uv;
-  xy3 = c->m_0C;
-  xy2 = d->m_0C;
+  xy3 = c->m_screenWord;
+  xy2 = d->m_screenWord;
   uv0 = (uv0 & 0xFF) | ((uv0 >> 8) & 0xFF00) | (rs->m_clut << 16);
   uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (rs->m_tpage << 16);
   uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
@@ -291,14 +291,14 @@ void WorldDrawObjects(void) {
       int w0 = *(int *)&p0->vx;
       u16 z0 = p0->vz;
 
-      *(int *)&v[0].m_00 = w0;
-      v[0].m_04s[0] = z0;
+      *(int *)&v[0].m_posWord = w0;
+      v[0].m_zDepth[0] = z0;
       p3 = &pts[idx[(k >> 24) & 0xFF]];
       v[0].ProjectVertex(p1);
       v[1].ProjectVertex(p2);
       v[2].ProjectVertex(p3);
-      all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
-      any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
+      all = (s8)(v[0].m_uvBytes[1] & v[1].m_uvBytes[1] & v[2].m_uvBytes[1]);
+      any = (s8)(v[0].m_uvBytes[1] | v[1].m_uvBytes[1] | v[2].m_uvBytes[1]);
       fl = f->m_flags;
       {
         u32 q = fl & 0xC;
@@ -309,7 +309,7 @@ void WorldDrawObjects(void) {
       if (quad) {
         v[3].ProjectVertex(p3);
         {
-          int t3 = v[3].m_10b[1];
+          int t3 = v[3].m_uvBytes[1];
 
           all = (s8)(all & t3);
           any = (s8)(any | t3);
@@ -322,7 +322,7 @@ void WorldDrawObjects(void) {
       if (one) {
         if (quad) {
           if (!any) {
-            int sxy = v[0].m_0C;
+            int sxy = v[0].m_screenWord;
             int m;
 
             GTE_MFC2(m, 24);
@@ -402,17 +402,17 @@ void WorldDrawObjects(void) {
         c = t->m_uv23;
         rs->m_clut = a >> 16;
         rs->m_tpage = b >> 16;
-        v[0].m_10b[0] = a;
-        v[1].m_10b[0] = b;
-        v[2].m_10b[0] = c;
-        v[0].m_10b[2] = a >> 8;
-        v[1].m_10b[2] = b >> 8;
-        v[2].m_10b[2] = c >> 8;
+        v[0].m_uvBytes[0] = a;
+        v[1].m_uvBytes[0] = b;
+        v[2].m_uvBytes[0] = c;
+        v[0].m_uvBytes[2] = a >> 8;
+        v[1].m_uvBytes[2] = b >> 8;
+        v[2].m_uvBytes[2] = c >> 8;
         u32 c3 = c >> 16;
 
         if (quad) {
-          v[3].m_10b[0] = c3;
-          v[3].m_10b[2] = c >> 24;
+          v[3].m_uvBytes[0] = c3;
+          v[3].m_uvBytes[2] = c >> 24;
           RenderVertex::SubdivQuad(&v[0], &v[1], &v[2], &v[3]);
           v[0].DrawEdges(4);
         } else {
@@ -439,28 +439,28 @@ void RenderVertex::DrawEdge(RenderVertex *b) {
   int c, w, z, p;
 
   w = m_colour;
-  c = m_0C;
+  c = m_screenWord;
   z = m_uv;
   q[0].m_colour = w;
   q[3].m_colour = w;
   q[0].m_uv = z;
   q[3].m_uv = z;
-  q[0].m_0C = c - 0x10000;
-  q[3].m_0C = c + 0x10000;
-  p = m_04 + 0xA000000;
-  q[0].m_04 = p;
-  q[3].m_04 = p;
+  q[0].m_screenWord = c - 0x10000;
+  q[3].m_screenWord = c + 0x10000;
+  p = m_zWord + 0xA000000;
+  q[0].m_zWord = p;
+  q[3].m_zWord = p;
   w = b->m_colour;
-  c = b->m_0C;
+  c = b->m_screenWord;
   z = b->m_uv;
-  p = b->m_04 + 0xA000000;
-  q[1].m_04 = p;
-  q[2].m_04 = p;
+  p = b->m_zWord + 0xA000000;
+  q[1].m_zWord = p;
+  q[2].m_zWord = p;
   q[1].m_colour = w;
-  q[1].m_0C = c - 0x10000;
+  q[1].m_screenWord = c - 0x10000;
   q[1].m_uv = z;
   q[2].m_colour = w;
-  q[2].m_0C = c + 0x10000;
+  q[2].m_screenWord = c + 0x10000;
   q[2].m_uv = z;
   q[0].DrawQuad(&q[1], &q[2], &q[3]);
 }
@@ -470,12 +470,12 @@ void RenderVertex::DrawEdges(int n) {
 
   n--;
   do {
-    if (!(p[0].m_10b[1] | p[1].m_10b[1])) {
+    if (!(p[0].m_uvBytes[1] | p[1].m_uvBytes[1])) {
       p->DrawEdge(p + 1);
     }
     p++;
   } while (--n);
-  if (!(m_10b[1] | p->m_10b[1])) {
+  if (!(m_uvBytes[1] | p->m_uvBytes[1])) {
     DrawEdge(p);
   }
 }

@@ -359,7 +359,7 @@ void Backdrop::Draw(int i, int half) {
   DVECTOR a;
   Matrix mat;
 
-  if (m_lod) {
+  if (m_object) {
     int h, ofx, ofy;
     RaceEntry *e;
     int n;
@@ -435,7 +435,7 @@ void Backdrop::Draw(int i, int half) {
       }
     }
     {
-      BackdropModels *l = m_lod;
+      Cobjet *l = m_object;
       int v;
 
       n = l->m_lodCount;
@@ -444,7 +444,7 @@ void Backdrop::Draw(int i, int half) {
         v = n - 1;
       }
       l->m_lod = v;
-      mdl = gModels->m_items[l->m_models[v]];
+      mdl = gModels->m_items[l->m_lods[v]];
     }
     ms = mdl->m_mesh;
     pts = ms->m_points;
@@ -724,9 +724,9 @@ void RenderVertex::SubdivTri(RenderVertex *a, RenderVertex *b,
   k = 0;
   save = rs->m_freeVtx;
   rs->m_subdivLeft--;
-  fa = a->m_10b[3];
-  fb = b->m_10b[3];
-  fc = c->m_10b[3];
+  fa = a->m_uvBytes[3];
+  fb = b->m_uvBytes[3];
+  fc = c->m_uvBytes[3];
   all = fc & (fa & fb);
   any = fc | (fa | fb);
   if (all) {
@@ -809,8 +809,10 @@ void RenderVertex::SubdivQuad(RenderVertex *a, RenderVertex *b, RenderVertex *c,
   k = 0;
   save = rs->m_freeVtx;
   rs->m_subdivLeft--;
-  all = d->m_10b[3] & (c->m_10b[3] & (a->m_10b[3] & b->m_10b[3]));
-  any = d->m_10b[3] | (c->m_10b[3] | (a->m_10b[3] | b->m_10b[3]));
+  all =
+      d->m_uvBytes[3] & (c->m_uvBytes[3] & (a->m_uvBytes[3] & b->m_uvBytes[3]));
+  any =
+      d->m_uvBytes[3] | (c->m_uvBytes[3] | (a->m_uvBytes[3] | b->m_uvBytes[3]));
   if (all) {
     goto done;
   }
@@ -907,44 +909,44 @@ int RenderVertex::FaceOnScreen(RenderVertex *b, RenderVertex *c,
   register RenderState *rs asm("$25");
   int lo, hi, lo2, hi2;
 
-  lo = hi = m_0Cs[0];
-  if (b->m_0Cs[0] < lo) {
-    lo = b->m_0Cs[0];
+  lo = hi = m_screen[0];
+  if (b->m_screen[0] < lo) {
+    lo = b->m_screen[0];
   }
-  if (hi < b->m_0Cs[0]) {
-    hi = b->m_0Cs[0];
+  if (hi < b->m_screen[0]) {
+    hi = b->m_screen[0];
   }
-  if (c->m_0Cs[0] < lo) {
-    lo = c->m_0Cs[0];
+  if (c->m_screen[0] < lo) {
+    lo = c->m_screen[0];
   }
-  if (hi < c->m_0Cs[0]) {
-    hi = c->m_0Cs[0];
+  if (hi < c->m_screen[0]) {
+    hi = c->m_screen[0];
   }
-  if (d->m_0Cs[0] < lo) {
-    lo = d->m_0Cs[0];
+  if (d->m_screen[0] < lo) {
+    lo = d->m_screen[0];
   }
-  if (hi < d->m_0Cs[0]) {
-    hi = d->m_0Cs[0];
+  if (hi < d->m_screen[0]) {
+    hi = d->m_screen[0];
   }
   if (hi >= rs->m_x0 && rs->m_x1 >= lo) {
-    lo2 = hi2 = m_0Cs[1];
-    if (b->m_0Cs[1] < lo2) {
-      lo2 = b->m_0Cs[1];
+    lo2 = hi2 = m_screen[1];
+    if (b->m_screen[1] < lo2) {
+      lo2 = b->m_screen[1];
     }
-    if (hi2 < b->m_0Cs[1]) {
-      hi2 = b->m_0Cs[1];
+    if (hi2 < b->m_screen[1]) {
+      hi2 = b->m_screen[1];
     }
-    if (c->m_0Cs[1] < lo2) {
-      lo2 = c->m_0Cs[1];
+    if (c->m_screen[1] < lo2) {
+      lo2 = c->m_screen[1];
     }
-    if (hi2 < c->m_0Cs[1]) {
-      hi2 = c->m_0Cs[1];
+    if (hi2 < c->m_screen[1]) {
+      hi2 = c->m_screen[1];
     }
-    if (d->m_0Cs[1] < lo2) {
-      lo2 = d->m_0Cs[1];
+    if (d->m_screen[1] < lo2) {
+      lo2 = d->m_screen[1];
     }
-    if (hi2 < d->m_0Cs[1]) {
-      hi2 = d->m_0Cs[1];
+    if (hi2 < d->m_screen[1]) {
+      hi2 = d->m_screen[1];
     }
     if (hi2 < rs->m_y0) {
       return 0;
@@ -971,13 +973,13 @@ RenderVertex *RenderVertex::SplitEdge(RenderVertex *b) {
 
   DELAY_SLOT_BARRIER();
   d = 0x400;
-  if (!m_10c[3] && !b->m_10c[3]) {
-    int dx = m_0Cs[0] - b->m_0Cs[0];
-    int dy = m_0Cs[1] - b->m_0Cs[1];
-    int z = m_04s[1];
+  if (!m_uvSigned[3] && !b->m_uvSigned[3]) {
+    int dx = m_screen[0] - b->m_screen[0];
+    int dy = m_screen[1] - b->m_screen[1];
+    int z = m_zDepth[1];
 
-    if (b->m_04s[1] < z) {
-      z = b->m_04s[1];
+    if (b->m_zDepth[1] < z) {
+      z = b->m_zDepth[1];
     }
     if (dx < 0) {
       dx = -dx;
@@ -1010,9 +1012,9 @@ void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   int d;
 
   DELAY_SLOT_BARRIER();
-  x = (m_00s[0] + b->m_00s[0]) >> 1;
-  y = (m_00s[1] + b->m_00s[1]) >> 1;
-  int z = m_04s[0] + b->m_04s[0];
+  x = (m_pos[0] + b->m_pos[0]) >> 1;
+  y = (m_pos[1] + b->m_pos[1]) >> 1;
+  int z = m_zDepth[0] + b->m_zDepth[0];
   y <<= 16;
   x &= 0xFFFF;
   y += x;
@@ -1024,24 +1026,24 @@ void RenderVertex::MidVertex(RenderVertex *b, RenderVertex *m) {
   c2 = b->m_uv;
   w = m_colour;
   w2 = b->m_colour;
-  m->m_00 = y;
-  m->m_04s[0] = z;
+  m->m_posWord = y;
+  m->m_zDepth[0] = z;
   m->m_uv = (c + c2) >> 1;
   m->m_colour = ((w + w2) & 0xFEFEFE) >> 1;
   GTE_CFC2(g, 31);
   f = g >> 13;
   GTE_SWC2(14, 0xC, m);
   GTE_MFC2(d, 19);
-  m->m_04s[1] = d;
+  m->m_zDepth[1] = d;
   if ((int)(f & 0x3F) > 0) {
-    m->m_10b[1] = 2;
+    m->m_uvBytes[1] = 2;
   } else {
-    m->m_10b[1] = 0;
+    m->m_uvBytes[1] = 0;
   }
   if ((int)(f & 0x3C) > 0) {
-    m->m_10b[3] = 2;
+    m->m_uvBytes[3] = 2;
   } else {
-    m->m_10b[3] = 0;
+    m->m_uvBytes[3] = 0;
   }
   DELAY_SLOT_BARRIER();
 }
