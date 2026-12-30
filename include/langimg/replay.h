@@ -109,10 +109,12 @@ struct ReplayPathFrame {
 // The path's recorder (0x118 bytes): its bit stream, and the positions' and
 // angles' histories
 struct ReplayPath {
-  int m_written;      // frames written
-  int m_read;         // frames read
-  BitStream m_stream; // 0x08
-  int m_ticks;        // ticks to the next frame
+  enum { FRAME_TICKS = 3 };   // a frame recorded every FRAME_TICKS ticks
+  enum { NO_RACE_TIME = -1 }; // m_raceTime: not recorded in a race
+  int m_written;              // frames written
+  int m_read;                 // frames read
+  BitStream m_stream;         // 0x08
+  int m_ticks;                // ticks to the next frame
   ReplayHist m_posHist;
   ReplayHist m_angHist;
   ReplayPathFrame m_last;  // the last frame read
@@ -121,9 +123,9 @@ struct ReplayPath {
   int m_step;              // the last frame's step, in ticks
   int m_lastTime;          // the time of the frame before the last
   int m_time;              // the last frame's (recording: the ticks so far)
-  int m_playTime;    // the ticks played: m_lastTime to m_time interpolates
-  int m_raceTime;    // the race's time the path was recorded in (-1 none;
-                     // CModuleMr3::RaceOver gives it to the replayed entry)
+  int m_playTime; // the ticks played: m_lastTime to m_time interpolates
+  int m_raceTime; // the race's time the path was recorded in (or NO_RACE_TIME;
+                  // CModuleMr3::RaceOver gives it to the replayed entry)
   int m_lapTimes[8]; // its lap times (only written, never read)
   int m_114;         // only written (-1), never read
 
