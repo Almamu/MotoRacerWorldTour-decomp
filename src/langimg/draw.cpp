@@ -362,8 +362,8 @@ void ModelDrawCopies(Model *model, Matrix *m) {
     d = (s8 *)f;
   }
   gFrustum.CullBegin(0);
-  gFrustum.SpheresVisible((Sphere *)h->m_cells->m_spheres,
-                          h->m_cells->m_sphereCount, (u8 *)d, 16);
+  gFrustum.SpheresVisible(h->m_cells->m_spheres, h->m_cells->m_sphereCount,
+                          (u8 *)d, 16);
   gFrustum.CullEnd();
   c = gCamera;
   {
@@ -1082,7 +1082,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
 void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n);
-typedef void (*CellDrawFn)(int a, int b, int n, int c);
+typedef void (*CellDrawFn)(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 extern int gModelDrawByKindCell; // the drawing functions (ModelDrawCells's),
                                  // declared small as gModelDrawByKind
 typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
@@ -1613,7 +1613,7 @@ void ModelDrawFaces(Model *o) {
   GTE_CTC2(o->m_zsf3, 29);
   GTE_CTC2(o->m_zsf4, 30);
   d = o->m_mesh;
-  v = (SVECTOR *)d->m_points;
+  v = d->m_points;
   nv = d->m_pointCount;
   f = (FaceQuad *)d->m_faces;
   sz = nv * 8;
@@ -1750,8 +1750,7 @@ void ModelDraw(Model *o, Matrix *e) {
     v.vy = e->t[1];
     v.vz = e->t[2];
 
-    ModelEnvMapUVs(e, &v, (SVECTOR *)o->m_mesh->m_points,
-                   (u32 *)o->m_mesh->m_cells->m_envUVs,
+    ModelEnvMapUVs(e, &v, o->m_mesh->m_points, o->m_mesh->m_cells->m_envUVs,
                    o->m_mesh->m_pointCount);
   }
   ModelSetMatrix(e, o->m_scale);
@@ -1773,7 +1772,7 @@ void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d) {
   k = (d >> 8) * gCamera->m_lens->m_curFar;
   z = gCamera->m_lens->m_otLength << 16;
   GTE_SET_ZSF(z / (k * 3), z / (k * 4));
-  ModelDrawFT4((FaceQuad *)o->m_faces, (SVECTOR *)o->m_points, o->m_faceCount);
+  ModelDrawFT4((FaceQuad *)o->m_faces, o->m_points, o->m_faceCount);
   GTE_SET_ZSF(z3, z4);
 }
 
@@ -1904,18 +1903,21 @@ void ModelDrawCells(Model *o0) {
   // the loop's pointer doesn't share (a saved register more), and the object's
   // copy takes the pointer's register.
   register Model *o asm("$2") = o0;
-  int z3, z4, a, b, sh, n, m, c, k;
+  int z3, z4, sh, n, m, k;
+  FaceQuad *a;
+  SVECTOR *b;
+  s8 *c;
   ModelMesh *d;
   register u16 *p asm("$18");
   int *ot;
 
   GTE_GET_ZSF(z3, z4);
   d = o->m_mesh;
-  a = d->m_faces;
+  a = (FaceQuad *)d->m_faces;
   b = d->m_points;
   p = CullBeginFor(&gFrustum, -1, o->m_codes);
-  gFrustum.SpheresVisible((Sphere *)d->m_cells->m_spheres,
-                          d->m_cells->m_sphereCount, (u8 *)0x1F800008, 16);
+  gFrustum.SpheresVisible(d->m_cells->m_spheres, d->m_cells->m_sphereCount,
+                          (u8 *)0x1F800008, 16);
   gFrustum.CullEnd();
   n = d->m_cells->m_count;
   sh = 0;
@@ -1944,7 +1946,7 @@ void ModelDrawCells(Model *o0) {
     if (f) {
       f(a, b, n, c);
     }
-    a += n * 28;
+    a += n;
     c += n * 2;
     if (!--k) {
       break;

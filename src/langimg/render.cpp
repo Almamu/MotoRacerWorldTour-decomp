@@ -447,7 +447,7 @@ void Backdrop::Draw(int i, int half) {
       mdl = gModels->m_items[l->m_models[v]];
     }
     ms = mdl->m_mesh;
-    pts = (SVECTOR *)ms->m_points;
+    pts = ms->m_points;
     if (ms->m_faceCount) {
       int k = ms->m_pointCount;
       SVECTOR *p = pts;

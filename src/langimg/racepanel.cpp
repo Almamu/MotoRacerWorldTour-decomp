@@ -175,7 +175,7 @@ ModelCells::ModelCells() { memset(this, 0, sizeof(ModelCells)); }
 
 ModelCells::~ModelCells() {
   if (m_codes) {
-    delete[] (u8 *)m_codes;
+    delete[] m_codes;
     m_codes = 0;
   }
   if (m_28) {
@@ -191,7 +191,7 @@ ModelCells::~ModelCells() {
     m_2C = 0;
   }
   if (m_spheres) {
-    delete[] (u8 *)m_spheres;
+    delete[] m_spheres;
     m_spheres = 0;
   }
   if (m_00) {
@@ -203,7 +203,7 @@ ModelCells::~ModelCells() {
     m_04 = 0;
   }
   if (m_envUVs) {
-    delete[] (u8 *)m_envUVs;
+    delete[] m_envUVs;
     m_envUVs = 0;
   }
   if (m_18) {
@@ -237,7 +237,7 @@ void ModelMesh::Reset() {
 void ModelMesh::Free() {
   if (m_flags & FLAG_OWN_FACES) {
     if (m_faces) {
-      __builtin_vec_delete((void *)m_faces);
+      __builtin_vec_delete(m_faces);
       m_faces = 0;
     }
     m_flags &= ~FLAG_OWN_FACES;
@@ -288,13 +288,13 @@ void ModelMesh::Part(int kind, int alloc) {
     case 4:
       m = m_cells;
       if (!m->m_spheres && m->m_sphereCount) {
-        m->m_spheres = (int)new Ctor16[m->m_sphereCount];
+        m->m_spheres = new Sphere[m->m_sphereCount];
       }
       break;
     case 6:
       m = m_cells;
       if (!m->m_envUVs && m_pointCount) {
-        m->m_envUVs = (int)new int[m_pointCount];
+        m->m_envUVs = new u32[m_pointCount];
       }
       break;
     case 7:
@@ -339,13 +339,13 @@ void ModelMesh::Part(int kind, int alloc) {
         break;
       case 4:
         if (m->m_spheres) {
-          delete[] (u8 *)m->m_spheres;
+          delete[] m->m_spheres;
           m_cells->m_spheres = 0;
         }
         break;
       case 6:
         if (m->m_envUVs) {
-          delete[] (u8 *)m->m_envUVs;
+          delete[] m->m_envUVs;
           m_cells->m_envUVs = 0;
         }
         break;
@@ -400,23 +400,12 @@ static inline void UnturnedAt(Shadow *c, Vector3 *p) {
 
 /* A camera at p with a quad of four textured squares in grey n: nine
  * vertices, the texture's corners split in two each way. */
-// A colour word, four bytes. Four-aligned it is SImode, a pseudo (ADDRESSOF)
-// until its address escapes, and its stack slot comes after the rest of the
-// frame: 0x40, above the calls' returned temporary at 0x20, as in the original.
+// The colour (a MeshColour, SImode): its stack slot comes after the rest of the
+// frame, 0x40, above the calls' returned temporary at 0x20, as in the original.
 // As a u8[4] (BLKmode) it gets its slot at its declaration, 0x20, and every
 // copy's offsets move (51 aligned; group D19).
-struct ShadowColour {
-  u8 r, g, b, a;
-} __attribute__((aligned(4)));
-// A colour: grey g and code a
-static inline void SetGrey(ShadowColour *c, u8 g, int a) {
-  c->a = a;
-  c->r = g;
-  c->g = g;
-  c->b = g;
-}
 int Shadow::Init(Vector3 *p, int n) {
-  ShadowColour col;
+  MeshColour col;
   VrmTexture *t;
   int w, h, wp, hp;
   int i, j, k, x, y;
@@ -424,24 +413,24 @@ int Shadow::Init(Vector3 *p, int n) {
   UnturnedAt(this, p);
   m_mesh.m_pointCount = 9;
   m_mesh.m_faceCount = 4;
-  m_mesh.m_faces = (int)new ShadowQuad[4];
-  m_mesh.m_points = (int)new ShadowPoint[m_mesh.m_pointCount];
+  m_mesh.m_faces = new ShadowQuad[4];
+  m_mesh.m_points = new ShadowPoint[m_mesh.m_pointCount];
   if (!m_mesh.m_faces || !m_mesh.m_points) {
     Free();
     return 0;
   }
-  SetGrey(&col, n, 0x2E);
+  col.SetGrey(n, 0x2E);
   {
     // A workaround: the last argument pinned to $v1, the original's (it reuses
     // the register of the 1 stored before it; as a pseudo the 3 takes $v0, free
     // after the colour's bytes).
     register int h asm("$3") = 3;
 
-    Quads()[0] = MeshFace::Quad(0x51, (int *)&col, 0, 1, 4, h);
+    Quads()[0] = MeshFace::Quad(0x51, &col, 0, 1, 4, h);
   }
-  Quads()[1] = MeshFace::Quad(0x51, (int *)&col, 1, 2, 5, 4);
-  Quads()[2] = MeshFace::Quad(0x51, (int *)&col, 3, 4, 7, 6);
-  Quads()[3] = MeshFace::Quad(0x51, (int *)&col, 4, 5, 8, 7);
+  Quads()[1] = MeshFace::Quad(0x51, &col, 1, 2, 5, 4);
+  Quads()[2] = MeshFace::Quad(0x51, &col, 3, 4, 7, 6);
+  Quads()[3] = MeshFace::Quad(0x51, &col, 4, 5, 8, 7);
   t = (VrmTexture *)gVrmTable[37];
   k = 0;
   w = ((t->m_u3 - t->m_u0 + 1) << 8) / 2;
@@ -476,11 +465,11 @@ int Shadow::Init(Vector3 *p, int n) {
 
 void Shadow::Free() {
   if (m_mesh.m_faces) {
-    __builtin_vec_delete((void *)m_mesh.m_faces);
+    __builtin_vec_delete(m_mesh.m_faces);
     m_mesh.m_faces = 0;
   }
   if (m_mesh.m_points) {
-    __builtin_vec_delete((void *)m_mesh.m_points);
+    __builtin_vec_delete(m_mesh.m_points);
     m_mesh.m_points = 0;
   }
   m_mesh.m_pointCount = 0;
@@ -655,7 +644,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     {
       // The mesh's field read here, not Points(): through the inline the
       // stores after it swap $v1 and $a0
-      register SVECTOR *q asm("$4") = (SVECTOR *)m_mesh.m_points;
+      register SVECTOR *q asm("$4") = m_mesh.m_points;
 
       q[2].vx = sx;
     }
