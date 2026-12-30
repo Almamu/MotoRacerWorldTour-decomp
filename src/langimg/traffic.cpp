@@ -19,9 +19,9 @@
  * (docs/matching/issue-49-langimg-chunk48.md,
  * docs/matching/issue-50-langimg-chunk49.md) */
 
-// A vector with its padding, 16 bytes
-struct Vec4Padded {
-  long vx, vy, vz, pad;
+// A vector with its padding, 16 bytes (an SDK VECTOR's stack slot)
+struct Vec4Padded : Vector3 {
+  long pad;
 };
 
 TrackSection *TrackSections::SectionAt(int i) {
@@ -272,7 +272,7 @@ int TrackFindPointBehind(void *o, int deep, TrackSection **pe, int *pi,
 // (-G1024), so their addresses are one la each (with split addresses the second
 // guard's delay slot takes the lui)
 extern int gTrackAroundGuard1, gTrackAroundGuard2;
-extern int gTrackAroundNormal1[4], gTrackAroundNormal2[4];
+extern Vec4Padded gTrackAroundNormal1, gTrackAroundNormal2;
 
 static inline Vector3 *SetVec(Vector3 *v, int x, int y, int z) {
   v->vx = x;
@@ -322,10 +322,10 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
       if (!gTrackAroundGuard2) {
         gTrackAroundGuard2 = 1;
       }
-      p1.m_n = (Vector3 *)&gTrackAroundNormal1;
+      p1.m_n = &gTrackAroundNormal1;
       p1.Set(&n1, &f1);
       if (p1.DistXZ(&p) <= 0) {
-        p2.m_n = (Vector3 *)&gTrackAroundNormal2;
+        p2.m_n = &gTrackAroundNormal2;
         p2.Set(&n2, &b1);
         r = p2.DistXZ(&p) >= 0;
       }
@@ -576,8 +576,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       pos -= tr->m_lapLength;
     }
     z = 0;
-    tr->Seek(m_dist, pos, (Vector3 *)&p, (Vector3 *)&d, &z, (int *)this,
-             m_lane);
+    tr->Seek(m_dist, pos, &p, &d, &z, &m_point, m_lane);
     m_dist = pos;
     switch (m_step) {
     case STEP_TO_NEXT_LANE:
@@ -591,7 +590,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       m_shift = 0;
       break;
     }
-    m_coll.Move((Vector3 *)&p);
+    m_coll.Move(&p);
     switch ((u32)m_coll.m_face->m_surface & 7) {
     case 7:
       col = 0x6A797E;
@@ -630,12 +629,11 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       } else if (m_shift < 0) {
         m_shift = 0;
       }
-      tr->Seek(m_dist, pos, (Vector3 *)&q, (Vector3 *)&s, &z, (int *)this,
-               m_lane + 1);
-      *((Vector3 *)&q) -= *((Vector3 *)&p);
-      *((Vector3 *)&q) *= m_shift;
-      *((Vector3 *)&q) >>= 12;
-      *((Vector3 *)&p) += *((Vector3 *)&q);
+      tr->Seek(m_dist, pos, &q, &s, &z, &m_point, m_lane + 1);
+      q -= p;
+      q *= m_shift;
+      q >>= 12;
+      p += q;
     }
     m_mat.m[0][2] = d.vx;
     m_mat.m[1][2] = d.vy;
@@ -643,17 +641,17 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     q.vx = d.vz;
     q.vy = 0;
     q.vz = -d.vx;
-    ((Vector3 *)&q)->Normalize();
+    q.Normalize();
     m_mat.m[0][0] = q.vx;
     m_mat.m[1][0] = q.vy;
     m_mat.m[2][0] = q.vz;
-    ((Vector3 *)&x)->SetCrossFix(*((Vector3 *)&d), *((Vector3 *)&q));
-    ((Vector3 *)&x)->Normalize();
+    x.SetCrossFix(d, q);
+    x.Normalize();
     m_mat.m[0][1] = x.vx;
     m_mat.m[1][1] = x.vy;
     m_mat.m[2][1] = x.vz;
-    m_mat.SetTrans(*((Vector3 *)&p));
-    m_pos.Set(*((Vector3 *)&p));
+    m_mat.SetTrans(p);
+    m_pos.Set(p);
     {
       Cobjet *f = m_body;
       Vector3 *v = &m_pos;
@@ -767,7 +765,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     if (tr->m_lapLength < pos) {
       pos -= tr->m_lapLength;
     }
-    tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
+    tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, &m_point, m_lane);
     m_coll.m_lastFace = m_coll.m_face;
     m_coll.m_face = 0;
     m_coll.m_pos.Set(v);
@@ -1015,12 +1013,12 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
       if (d > 0) {
         int speed = 0x14000;
         Vector3 v;
-        short *m = e->m_mat.m[0];
+        Matrix *m = &e->m_mat;
         int k = e->m_speed;
 
-        v.vx = m[2];
-        v.vy = m[5];
-        v.vz = m[8];
+        v.vx = m->m[0][2];
+        v.vy = m->m[1][2];
+        v.vz = m->m[2][2];
         v *= k;
         v >>= 12;
         w->Avoid(&e->m_pos, &v, k, speed, 0, d);
@@ -1433,5 +1431,5 @@ int Traffic::s_laneSpeed[4] = {0x1E000, 0x28000, 0x0, 0x0};
 
 /* This file's .sbss (0x800CB850; docs/data_map.md, ".bss"): two normals of
  * 16 bytes (a Vector3 and a word), each on 8. */
-int gTrackAroundNormal1[4];
-int gTrackAroundNormal2[4];
+Vec4Padded gTrackAroundNormal1;
+Vec4Padded gTrackAroundNormal2;
