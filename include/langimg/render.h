@@ -14,22 +14,22 @@
 // A vertex, 20 bytes
 struct RenderVertex {
   union {
-    int m_00;       // only written, never read
-    short m_00s[2]; // its position: x, y
+    int m_posWord;  // only written, never read
+    short m_pos[2]; // its position: x, y
   };
   union {
-    int m_04;       // the word view of m_04s, moved whole
-    short m_04s[2]; // 0: its z, 1: its depth
+    int m_zWord;       // the word view of m_zDepth, moved whole
+    short m_zDepth[2]; // 0: its z, 1: its depth
   };
   int m_colour;
   union {
-    int m_0C;       // the word view of m_0Cs, moved whole
-    short m_0Cs[2]; // its screen position
+    int m_screenWord;  // the word view of m_screen, moved whole
+    short m_screen[2]; // its screen position
   };
   union {
     int m_uv;
-    u8 m_10b[4]; // 1 and 3: flags
-    s8 m_10c[4]; // the same bytes signed: [3] tested for 0 before a split
+    u8 m_uvBytes[4];  // 1 and 3: flags
+    s8 m_uvSigned[4]; // the same bytes signed: [3] tested for 0 before a split
   };
 
   // A triangle and a quad subdivided: static, the recursion steps its first
@@ -62,7 +62,7 @@ struct RenderState {
   short m_depthBias; // added to the depth
   s8 m_gouraud;
   s8 m_semiTrans;
-  u8 m_1C;         // no use as a field (only its place in the struct)
+  u8 m_unused1C;   // no use as a field (only its place in the struct)
   s8 m_subdivLeft; // the subdivisions left
   short m_centreX; // the screen's centre (its m_centreX)
   short m_centreY;

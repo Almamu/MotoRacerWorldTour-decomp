@@ -22,8 +22,8 @@ void RenderVertex::ProjectVertex(SVECTOR *p) {
     int t = *(int *)&p->vx;
     u16 h = p->vz;
 
-    this[1].m_00 = t;
-    this[1].m_04s[0] = h;
+    this[1].m_posWord = t;
+    this[1].m_zDepth[0] = h;
   }
   GTE_CFC2(f, 31);
   GTE_SWC2(14, 0xC, this);
@@ -31,7 +31,7 @@ void RenderVertex::ProjectVertex(SVECTOR *p) {
   GTE_MFC2(d, 19);
   a = (f & 0x3F) ? 2 : 0;
   b = (f & 0x3C) ? 2 : 0;
-  m_04s[1] = d;
-  m_10b[1] = a;
-  m_10b[3] = b;
+  m_zDepth[1] = d;
+  m_uvBytes[1] = a;
+  m_uvBytes[3] = b;
 }
