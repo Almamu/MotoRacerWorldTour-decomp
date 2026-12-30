@@ -74,8 +74,8 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     `CModule::Draw` (its strings, then `_vt.7CModule`, the end of the file:
     chunk_23 now), and from `GameMenuOptionKey` the game menu's module, one file
     with the old chunk_24 and chunk_25: their strings in one run
-    (0x800C4F70-0x800C53E8; the three read each other's: `gGameMenuEndMenuName`,
-    `gGameMenuNumberItemFormat`, `gGameMenuNameItemFormat`, ...), then the vtables of CModuleGameMenu, a
+    (0x800C4F70-0x800C53E8; the three share literals: "EndMenu",
+    "f_%d (1)", "f_name%d (1)", ...), then the vtables of CModuleGameMenu, a
     zero table `gGameMenuPadHandlers` and CModuleKeep's vtable (0x800C53E8-0x800C56B0),
     what GCC writes at the end of a file. They are one source now, chunk_24
     (0x8003FF70-0x800452BC; chunk_25 is gone). The three had declared the

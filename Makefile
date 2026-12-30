@@ -423,9 +423,9 @@ langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
-# The game menu at -G5956 to cc1: gGameState's fields one access each (its
-# strings declared unsized, never small)
-langimg.gamemenu_CFLAGS := $(langimg_CFLAGS) -G5956
+# The game menu at -G5956 to cc1: gGameState's fields one access each; without
+# -fwritable-strings, its strings literals (docs/decomp.md, "Small data")
+langimg.gamemenu_CFLAGS := -fmove-all-movables -G5956
 langimg.modulerunner_SMALL := gMr3ModuleRunner,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 # The main menus at -G5956 to cc1 and without -fwritable-strings: their
@@ -445,8 +445,9 @@ langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,gMr3IntroDone,gReplay
 # The race places' file with -fconserve-space: gParticles a common symbol, built
 # by GCC's static initializer under its sentry (__sngParticles; its elements'
 # constructor is empty, two loops of 100); -G5956 to cc1: gGameState's fields
-# one access each (its music tables are constants, never small)
-langimg.raceplaces_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
+# one access each (its music tables are constants, never small); without
+# -fwritable-strings, its strings literals
+langimg.raceplaces_CFLAGS := -fmove-all-movables -fconserve-space -G5956
 langimg.racesetup_SMALL := __sngMr3Static
 langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gReplayIntroSkipFlag,__sngAnimListsSorted,gAnimIkStage
 # The bikes' file with -fconserve-space: the sorted lists' object (empty) a
@@ -471,6 +472,9 @@ langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0
 langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
+# The screens' list at -G5956 to cc1, without -fwritable-strings: the
+# languages' names literals (docs/decomp.md, "Small data")
+langimg.screenlist_CFLAGS := -fmove-all-movables -G5956
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
 langimg.worldview_cam_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint
 langimg.worldview_end_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint,__sngTrackCamPrevious,__sngTrackCamMove,__sngTrackCamEaseA,__sngTrackCamEaseB,__sngTrackCamEaseC,__sngTrackCamEaseD,__sngTrackCamViewpoint
