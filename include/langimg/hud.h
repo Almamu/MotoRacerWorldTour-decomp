@@ -50,11 +50,11 @@ public:
   int m_moveShift;            // 0x30
   short m_sx, m_sy;           // 0x34: its place on the screen
   int m_colour;               // 0x38
-  int m_align; // 0x3C: a text's gFontFlags (Font::ANCHOR_*), an image's
+  int m_align; // 0x3C: a text's Font::s_flags (Font::ANCHOR_*), an image's
                // VrmTexture::Draw align (VrmTexture::ALIGN_*, the same bits)
-  short m_drawMode;  // 0x40: the drawing mode (a text's gFontMode, a sprite's
-                     // gSpriteMode)
-  short m_drawLevel; // and its level (gFontGrey, gSpriteLevel)
+  short m_drawMode; // 0x40: the drawing mode (a text's Font::s_mode, a sprite's
+                    // gSpriteMode)
+  short m_drawLevel; // and its level (Font::s_grey, gSpriteLevel)
   int m_mask; // 0x44: shown while the module running has one of these bits (its
               // m_04)
 

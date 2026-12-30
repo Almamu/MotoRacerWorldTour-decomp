@@ -17,7 +17,7 @@ One file, `src/langimg/chunk_55.cpp`, 0x8007F294-0x80081270.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals from `gFontFlags` on.
+globals from `Font::s_flags` on.
 
 ## Notes
 
@@ -96,7 +96,7 @@ Two of the functions with nine saved registers, both parked:
   keeps it in `$t0`, which moves the constants and the spacing along
   (88 off).
 - `Font::Draw` draws a text, a sprite a glyph (codes 1 and 2 for a
-  colour and an icon, gFontFlags's flags for its alignment), and gives
+  colour and an icon, Font::s_flags's flags for its alignment), and gives
   back its box. As `Font::TextWidth`, the loop isn't one to GCC in the
   original (nothing hoisted under `-fmove-all-movables`): a `goto` gives
   that. Left: the original's frame of 0x48 (the last glyph and the
@@ -116,9 +116,9 @@ Two of the functions with nine saved registers, both parked:
 ## Seventh wave, group 4
 
 - `Font::DrawKerned` (a text drawn with kerning: aligned first by
-  `Font::TextSizeKerned`'s measure and gFontFlags's flags, each line again by
+  `Font::TextSizeKerned`'s measure and Font::s_flags's flags, each line again by
   `Font::LineWidthKerned`'s width at a newline, a sprite per glyph and a space's
-  glyph when the font has one; its box to gFontBoxX..gFontBoxH and
+  glyph when the font has one; its box to Font::s_box and
   returned) written from m2c's draft and parked at 351 off, the
   instructions in the original's order but for the saved registers. What
   shaped it: the cases in the order `'\n'`, `'\t'`, `' '`, default (the
@@ -178,7 +178,7 @@ Two of the functions with nine saved registers, both parked:
   original's instructions there (`sra $v1, $a1, 16`, `subu` in the slot,
   `sra $v1, $a1, 17`); only the flags' copy into `$a3` for the 0x300 test
   is then missing, which shifts the rest (484 off counted), so it isn't
-  kept. Reading `gFontFlags` again for any of the four tests, or `flags`
+  kept. Reading `Font::s_flags` again for any of the four tests, or `flags`
   unsigned or short, doesn't give the copy.
 - `gVrmTable` declared small (`[1]`) moves `Font::TextWidth`'s icon index
   before the table's address, which the original doesn't do (the count
@@ -188,7 +188,7 @@ Two of the functions with nine saved registers, both parked:
 
 - `Font::DrawEditing` (27 to 16 off): the flags' copy into `$a3` comes from
   assigning `flags` a second time from the same global, at the 0x300 test:
-  `if ((flags = gFontFlags) & 0x300)`. CSE turns the second read into a
+  `if ((flags = Font::s_flags) & 0x300)`. CSE turns the second read into a
   copy from the first load's register, so the 0x300 test reads the copy
   and the 0x100 test inside it the first load's register, as in the
   original. With the x alignment as `int d = w; if (flags & 0x10) d = w >>
@@ -242,8 +242,8 @@ Two of the functions with nine saved registers, both parked:
   the original's `$t0` and the constants and the spacing follow (to 43
   off, 3 aligned; found by inserting `OPAQUE(v)` after each statement for
   each variable). The last 3: the glyph's spacing written
-  `!(gFontSpacing != -1) ? f->m_04 : gFontSpacing` (a permuter find). With
-  `gFontSpacing != -1 ? gFontSpacing : f->m_04`, or `== -1` with the arms the
+  `!(Font::s_spacing != -1) ? f->m_04 : Font::s_spacing` (a permuter find). With
+  `Font::s_spacing != -1 ? Font::s_spacing : f->m_04`, or `== -1` with the arms the
   other way round, the branch's slot stays a `nop` and the `f->m_04` arm
   ends in a jump over the other; negated, reorg fills the branch's slot
   with the other arm's add and drops the jump, as the original.
@@ -265,8 +265,8 @@ Two of the functions with nine saved registers, both parked:
   from the font as a `u8` (`u8 g = ((u8 *)f)[(c - f->m_02) * 4 +
   0x1A];`): with an `int` it's added straight into `w`, with a `u8` the
   sum is made in `$v0` and copied, as the original; and that case's
-  spacing as `Font::TextSizeKerned`'s, `gFontSpacing == -1 ? f->m_04 :
-  gFontSpacing`.
+  spacing as `Font::TextSizeKerned`'s, `Font::s_spacing == -1 ? f->m_04 :
+  Font::s_spacing`.
 - `OPAQUE(s)` gone from both: a pointer walked in place of the parameter
   (`u8 *p = s; while ((c = *p++) != 0)`) does what it did (the string no
   longer kept in `$a1`).
@@ -296,7 +296,7 @@ Two of the functions with nine saved registers, both parked:
     packet moves to `$t1`, the table to `$t3` and the colour to `$t4`, as
     in the original (137 to 83);
   - the spacing set from the font first and overridden after the palette
-    (`sp = f->m_04; ... if (gFontSpacing != -1) sp = gFontSpacing;`): with the
+    (`sp = f->m_04; ... if (Font::s_spacing != -1) sp = Font::s_spacing;`): with the
     loop's values' priorities as the original's, the last glyph and the
     height's word are left without registers (83 to 78);
   - the glyph table's address set after the height's word (it then takes
@@ -304,7 +304,7 @@ Two of the functions with nine saved registers, both parked:
     `int` (`sra`, not `srl`) and the end's mode bits or'd first (74).
 - Left: the two spill slots swapped (the declaration order changes
   nothing), `x0` and the space's width swap `$t9` and `$s0`, the spacing's
-  two loads (the original loads `gFontSpacing` into `$a1` early and the
+  two loads (the original loads `Font::s_spacing` into `$a1` early and the
   font's into `$a0`, copied to `$t6` in the delay slot; with both in
   locals it's 83 to 88), code 1's colour built in `$t4` with `s += 3` in
   the jump's delay slot, and the `0xE1000200` constants loaded before the
@@ -323,7 +323,7 @@ Two of the functions with nine saved registers, both parked:
     differ only by live length (two references each), so the order they're
     set in decides it: the last glyph first, the glyph table, the colour,
     then the height's word (73);
-  - the spacing's two loads: `e = gFontSpacing;` and `fs = f->m_04;` each in
+  - the spacing's two loads: `e = Font::s_spacing;` and `fs = f->m_04;` each in
     a local, then `sp = fs; if (e != -1) sp = e;` (the ternary gives the
     same): the original's `addu $t6, $a0` in the delay slot and `addu $t6,
     $a1` after it (70).
@@ -582,7 +582,7 @@ A script applied each of the day's transformations (a macro's or a sweep's `do {
   t_;` (27 to 20). With the block plain it's 28, and with `t_ |= ...` 22.
 
 Left: the x0/first/space/ys rotation (15 instructions) and, in the
-closing packet after the loop, `gFontMode` and the tpage in each other's
+closing packet after the loop, `Font::s_mode` and the tpage in each other's
 registers (5). The same locals there change nothing. Moving `x0 = x;` or
 `ys` and dropping the space's `do` were worse. `tools/sweep.py greedy`
 and `swap`, and X1's `xform.py` greedy, found nothing more.

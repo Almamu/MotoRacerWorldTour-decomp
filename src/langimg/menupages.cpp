@@ -782,7 +782,7 @@ void MenuStartDraw(Scene *) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
 
-    gFontFlags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
+    Font::s_flags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
     ((Font *)h)->DrawText(s, 0x100, 0x100);
   }
 }

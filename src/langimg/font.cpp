@@ -56,7 +56,7 @@ int Font::LineWidthKerned(char *s) {
       if (m_first <= ' ') {
         FontGlyph *g = &m_glyphs[c - m_first];
 
-        w += g->m_width + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
+        w += g->m_width + (s_spacing == -1 ? m_spacing : s_spacing);
       } else {
         w += m_space;
       }
@@ -93,7 +93,7 @@ int Font::LineWidthKerned(char *s) {
           }
           g = &m_glyphs[i];
         }
-        w += g->m_width + (!(gFontSpacing != -1) ? m_spacing : gFontSpacing);
+        w += g->m_width + (!(s_spacing != -1) ? m_spacing : s_spacing);
       }
       prev = c;
     }
@@ -106,10 +106,10 @@ int Font::LineWidthKerned(char *s) {
  * height in the bottom, and the first line's width. */
 // Walked through a copy of the string (it isn't kept in $a1 then, so the
 // previous character goes to $t0, not $a1), and the glyph's spacing as
-// `!(gFontSpacing != -1) ? f->m_04 : gFontSpacing`: with `!=` and the arms the
-// other way round (or `==`), the branch's slot stays empty and the arm after it
-// ends in a jump; this way reorg fills the slot from the other arm, as the
-// original does.
+// `!(Font::s_spacing != -1) ? f->m_04 : Font::s_spacing`: with `!=` and the
+// arms the other way round (or `==`), the branch's slot stays empty and the arm
+// after it ends in a jump; this way reorg fills the slot from the other arm, as
+// the original does.
 int Font::TextSizeKerned(char *s, u32 *size, short *first) {
   u8 prev = 0;
   u16 w = 0;
@@ -140,7 +140,7 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
       if (m_first <= ' ') {
         FontGlyph *g = &m_glyphs[c - m_first];
 
-        w += g->m_width + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
+        w += g->m_width + (s_spacing == -1 ? m_spacing : s_spacing);
       } else {
         w += m_space;
       }
@@ -177,7 +177,7 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
           }
           g = &m_glyphs[i];
         }
-        w += g->m_width + (!(gFontSpacing != -1) ? m_spacing : gFontSpacing);
+        w += g->m_width + (!(s_spacing != -1) ? m_spacing : s_spacing);
       }
       prev = c;
     }
@@ -194,9 +194,9 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
   return 1;
 }
 
-/* A text drawn at x, y with kerning, line by line: aligned by gFontFlags's
+/* A text drawn at x, y with kerning, line by line: aligned by s_flags's
  * flags (measured first), a sprite each glyph; its place and size to
- * gFontBoxX..gFontBoxH, its size returned (width in the low half). */
+ * s_box, its size returned (width in the low half). */
 // The original's registers come from global alloc's order: each case advances
 // the pen and the line width itself (as TextSizeKerned's cases add to the
 // width; the jump pass merges the three copies after allocation, but their
@@ -237,11 +237,11 @@ int Font::DrawKerned(char *t, int x, int y) {
   maxw = 0;
   maxh = 0;
   first = 0;
-  pal = (gFontPalette != -1 ? gFontPalette : f->m_palette) << 16;
-  col = gFontPrimColour;
-  flags = gFontFlags;
-  mode = gFontMode;
-  sp = gFontSpacing;
+  pal = (s_palette != -1 ? s_palette : f->m_palette) << 16;
+  col = s_primColour;
+  flags = s_flags;
+  mode = s_mode;
+  sp = s_spacing;
   s = (u8 *)t;
   if (!flags) {
     cx = x;
@@ -426,16 +426,16 @@ int Font::DrawKerned(char *t, int x, int y) {
     KEEP_LIVE(hold);
     OPAQUE(q);
     DELAY_SLOT_BARRIER();
-    gFontBoxX = x0;
-    gFontBoxY = y0;
+    s_box.x = x0;
+    s_box.y = y0;
     gPacketNext = (u8 *)(q + 2);
   }
-  gFontBoxW = w;
-  gFontBoxH = h;
+  s_box.w = w;
+  s_box.h = h;
   return w | h << 16;
 }
 
-/* A text drawn at x, y (aligned by gFontFlags's flags): a sprite each glyph,
+/* A text drawn at x, y (aligned by s_flags's flags): a sprite each glyph,
  * code 1 and three bytes its colour, code 2 and a byte an icon; the box it
  * took to r. */
 // The loop is entered at its test (`goto next`, the test at the bottom): a
@@ -465,7 +465,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
   h = m_height;
   s = str;
   if (s) {
-    int flags = gFontFlags;
+    int flags = s_flags;
     u32 *gl;
     int hy, col, first, last, sp, pal, ys, space;
     u_long *ot;
@@ -491,13 +491,13 @@ void Font::Draw(char *text, int x, int y, short *r) {
     first = m_first;
     last = first + m_count - 1;
     gl = m_glyphWords;
-    col = gFontPrimColour;
+    col = s_primColour;
     hy = m_height << 16;
     space = m_space;
-    e = gFontSpacing;
+    e = s_spacing;
     fs = m_spacing;
     ys = y << 16;
-    pal = (gFontPalette != -1 ? gFontPalette : m_palette) << 16;
+    pal = (s_palette != -1 ? s_palette : m_palette) << 16;
     col |= (GPU_SPRT << GPU_CODE_SHIFT);
     sp = fs;
     if (e != -1) {
@@ -567,7 +567,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
       }
     }
     {
-      u32 md = (gFontMode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+      u32 md = (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
       u32 tp = m_tpage & 0x19F;
 
       p[1] = (tp | md) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
@@ -617,8 +617,8 @@ int Font::TextWidth(char *str) {
   last = first + m_count - 1;
   gl = m_glyphs;
   sp = m_spacing;
-  if (gFontSpacing != -1) {
-    sp = gFontSpacing;
+  if (s_spacing != -1) {
+    sp = s_spacing;
   }
   space += sp;
   goto next;
@@ -712,15 +712,15 @@ int FontFromSymbol(s8 c) {
 
 /* Up by 32 to past 128, then down by 32 to below 0. */
 void FontBlinkUpdate(void) {
-  if (!gFontBlinkFalling) {
-    gFontBlink += 32;
-    if (gFontBlink > 128) {
-      gFontBlinkFalling = 1;
+  if (!Font::s_blinkFalling) {
+    Font::s_blinkGrey += 32;
+    if (Font::s_blinkGrey > 128) {
+      Font::s_blinkFalling = 1;
     }
   } else {
-    gFontBlink -= 32;
-    if (gFontBlink < 0) {
-      gFontBlinkFalling = 0;
+    Font::s_blinkGrey -= 32;
+    if (Font::s_blinkGrey < 0) {
+      Font::s_blinkFalling = 0;
     }
   }
 }
@@ -736,52 +736,52 @@ static inline int OtClampZ(int z) {
 // has the code ored into b << 16 first.
 static inline u32 NoFold(u32 k) { return k; }
 
-// A sprite's colour and code from the mode's flags: gFontColour's three bytes,
-// or gFontGrey's grey (by the flags' low bits, one or two of its channels);
-// GPU_SEMI_TRANS in the semi-transparent code
+// A sprite's colour and code from the mode's flags: Font::s_colour's three
+// bytes, or Font::s_grey's grey (by the flags' low bits, one or two of its
+// channels); GPU_SEMI_TRANS in the semi-transparent code
 static inline void SetSpriteColour(u32 *p) {
-  u8 m = gFontMode;
+  u8 m = Font::s_mode;
 
   if (m & Font::MODE_COLOUR) {
     if (m & Font::MODE_SEMI_TRANS) {
-      p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) |
+      p[1] = (((u8 *)&Font::s_colour)[2] << 16) |
+             ((((u8 *)&Font::s_colour)[1] << 8) |
               NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-             *(u8 *)&gFontColour;
+             *(u8 *)&Font::s_colour;
     } else {
-      p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) |
+      p[1] = (((u8 *)&Font::s_colour)[2] << 16) |
+             ((((u8 *)&Font::s_colour)[1] << 8) |
               NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
-             *(u8 *)&gFontColour;
+             *(u8 *)&Font::s_colour;
     }
   } else if (m & Font::MODE_SEMI_TRANS) {
-    p[1] = (gFontGrey << 16) |
-           ((gFontGrey << 8) |
+    p[1] = (Font::s_grey << 16) |
+           ((Font::s_grey << 8) |
             NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
-           gFontGrey;
+           Font::s_grey;
   } else {
     switch (m & Font::MODE_RATE_MASK) {
     case 0:
-      p[1] = (gFontGrey << 16) |
-             ((gFontGrey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
-             gFontGrey;
+      p[1] = (Font::s_grey << 16) |
+             ((Font::s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
+             Font::s_grey;
       break;
     case 1:
-      p[1] =
-          (gFontGrey << 8) | (gFontGrey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
+      p[1] = (Font::s_grey << 8) |
+             (Font::s_grey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
       break;
     case 2:
-      p[1] = (gFontGrey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+      p[1] = (Font::s_grey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     case 3:
-      p[1] = (gFontGrey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
+      p[1] = (Font::s_grey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     }
   }
 }
 
 /* A text in the font's fixed width ('W''s), each glyph centred in its cell,
- * aligned by gFontFlags's flags; the n-th character is the one being edited:
+ * aligned by s_flags's flags; the n-th character is the one being edited:
  * *a's choice put in the text
  * (*a set from it first unless *b is -1 or n), blinking when flag 0x8000 is
  * set. *b = n. */
@@ -797,12 +797,12 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
   int c;
   FontGlyph *g;
 
-  pal = (gFontPalette != -1 ? gFontPalette : m_palette) << 16;
+  pal = (s_palette != -1 ? s_palette : m_palette) << 16;
   g = &m_glyphs['W' - m_first];
   wd = g->m_width;
   s = (u8 *)t;
 
-  if (!gFontFlags) {
+  if (!s_flags) {
     cx = x;
     cy = y;
   } else {
@@ -812,7 +812,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 
     cx = x;
     cy = y;
-    flags = gFontFlags;
+    flags = s_flags;
     h = m_height;
     if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
       int d = w;
@@ -822,7 +822,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
       }
       cx -= d;
     }
-    if ((flags = gFontFlags) & 0x300) {
+    if ((flags = s_flags) & 0x300) {
       int d = h;
 
       if (flags & ANCHOR_Y_MIDDLE) {
@@ -832,7 +832,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     }
   }
   i = 0;
-  grey = gFontGrey;
+  grey = s_grey;
   while ((c = *s++) != 0) {
     if (i == n) {
       if (*b != -1 && *b != n) {
@@ -840,8 +840,8 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
       }
       c = (u8)FontFromSymbol(*a);
       s[-1] = c;
-      if (gFontFlags & BLINK_EDITING) {
-        gFontGrey = gFontBlink + 0x40;
+      if (s_flags & BLINK_EDITING) {
+        s_grey = s_blinkGrey + 0x40;
       }
     }
     switch (c) {
@@ -907,10 +907,10 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
       prev = c;
     }
     }
-    gFontGrey = grey;
+    s_grey = grey;
   }
   m_tpage &= ~GPU_DRAW_RATE;
-  m_tpage |= (gFontMode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
+  m_tpage |= (s_mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   {
     u32 *p = (u32 *)gPacketNext;
     int len;
@@ -938,12 +938,12 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 int Font::DrawText(char *t, int x, int y) {
   int r;
 
-  gFontBoxW = 0;
-  gFontBoxH = 0;
-  gFontBoxX = 0;
-  gFontBoxY = 0;
+  s_box.w = 0;
+  s_box.h = 0;
+  s_box.x = 0;
+  s_box.y = 0;
   r = 0;
-  switch ((u32)(gFontFlags & DRAWER_MASK)) {
+  switch ((u32)(s_flags & DRAWER_MASK)) {
   case DRAWER_KERNED:
     r = DrawKerned(t, x, y);
     break;
@@ -957,32 +957,32 @@ int Font::DrawText(char *t, int x, int y) {
 
 /* The colour from the mode's flags. */
 void FontSetColour(void) {
-  u8 f = gFontMode;
-  int c = gFontColour;
+  u8 f = Font::s_mode;
+  int c = Font::s_colour;
 
   if (f & Font::MODE_COLOUR) {
     c &= (f & Font::MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
   } else if (f & Font::MODE_SEMI_TRANS) {
-    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (gFontGrey << 16) |
-        (gFontGrey << 8) | gFontGrey;
+    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (Font::s_grey << 16) |
+        (Font::s_grey << 8) | Font::s_grey;
   } else {
     f &= Font::MODE_RATE_MASK;
     switch (f) {
     case 0:
-      c = (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;
+      c = (Font::s_grey << 16) | (Font::s_grey << 8) | Font::s_grey;
       break;
     case 1:
-      c = gFontGrey;
+      c = Font::s_grey;
       break;
     case 2:
-      c = gFontGrey << 8;
+      c = Font::s_grey << 8;
       break;
     case 3:
-      c = gFontGrey << 16;
+      c = Font::s_grey << 16;
       break;
     }
   }
-  gFontPrimColour = c;
+  Font::s_primColour = c;
 }
 
 KeyTable::KeyTable() {
@@ -1040,17 +1040,17 @@ void KeyTable::RemoveAt(int i) {
 
 /* The fonts' settings, this file's .data (0x800C89D0), and the fonts' table.
  */
-int gFontFlags = 0;
-u8 gFontMode = 0;
-u8 gFontGrey = 0;
-int gFontColour = 0;
-int gFontPrimColour = 0;
-int gFontSpacing = -1;
-short gFontPalette = -1;
+int Font::s_flags = 0;
+u8 Font::s_mode = 0;
+u8 Font::s_grey = 0;
+int Font::s_colour = 0;
+int Font::s_primColour = 0;
+int Font::s_spacing = -1;
+short Font::s_palette = -1;
 KeyTable *gFontTable = 0;
-int gFontBlink = 0;
-int gFontBlinkFalling = 0;
+int Font::s_blinkGrey = 0;
+int Font::s_blinkFalling = 0;
 
 /* The file's .sbss (0x800CBCD8-0x800CBCE0; docs/data_map.md, ".bss"): the last
  * text's box */
-short gFontBoxX, gFontBoxY, gFontBoxW, gFontBoxH;
+RECT Font::s_box;

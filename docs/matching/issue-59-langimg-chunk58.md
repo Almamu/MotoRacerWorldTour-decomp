@@ -976,7 +976,7 @@ fields in:
   before, `left`'s load comes first and is taken last, and `gScreen`'s is
   ready a cycle later, once `m_34`'s move has gone below it. Tried before it: the four arguments in locals in
   every order (6), `gScreen` in a local set once (6) or set twice (the
-  load floats above the `gFontFlags` store: 8 to 35), `vz` into a
+  load floats above the `Font::s_flags` store: 8 to 35), `vz` into a
   variable set twice (`m_34` then right, `vz` first: 2 to 18).
 
 No new workaround: the scales' and the counts' pins from groups D19,

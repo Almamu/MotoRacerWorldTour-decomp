@@ -104,19 +104,19 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     y = scr->m_top;
     m = 0x20;
   }
-  gFontFlags = m;
-  if (gFontMode != 8 || gFontGrey) {
-    gFontMode = 8;
-    gFontGrey = 0;
+  Font::s_flags = m;
+  if (Font::s_mode != 8 || Font::s_grey) {
+    Font::s_mode = 8;
+    Font::s_grey = 0;
     FontSetColour();
   }
-  if (gFontColour != 0xFFFFFF) {
-    gFontColour = 0xFFFFFF;
+  if (Font::s_colour != 0xFFFFFF) {
+    Font::s_colour = 0xFFFFFF;
     FontSetColour();
   }
   gRaceFont0[1]->Draw(Text(0x32), x, y, h);
-  if (gFontColour != 0xFFFF) {
-    gFontColour = 0xFFFF;
+  if (Font::s_colour != 0xFFFF) {
+    Font::s_colour = 0xFFFF;
     FontSetColour();
   }
   y += h[3];
