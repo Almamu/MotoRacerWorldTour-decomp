@@ -53,7 +53,7 @@ extern const char gCdRootPath[4] __attribute__((section(".rodata"))) = "\\";
 int CdShellOpen(void) {
   u32 res[8];
 
-  CdControlB(1, 0, (u_char *)res); // CdlNop
+  CdControlB(CdlNop, 0, (u_char *)res);
   return (res[0] >> 4) & 1;
 }
 
@@ -65,20 +65,20 @@ int CdReadRaw(int pos, u32 *buf, int n) {
   int i = 0;
   int r;
 
-  param[0] = 0x80;                    // CdlModeSpeed
-  if (!CdControlB(0xE, param, res)) { // CdlSetmode
+  param[0] = CdlModeSpeed;
+  if (!CdControlB(CdlSetmode, param, res)) {
     return 0;
   }
   CdIntToPos(pos, &loc);
-  if (!CdControlB(6, (u_char *)&loc, res)) { // CdlReadN
+  if (!CdControlB(CdlReadN, (u_char *)&loc, res)) {
     return 0;
   }
   do {
     r = CdReady(0, res);
-    if (r == 5) { // CdlDiskError
+    if (r == CdlDiskError) {
       return 0;
     }
-    if (r == 1) { // CdlDataReady
+    if (r == CdlDataReady) {
       if (!CdGetSector(buf, 0x200)) {
         return 0;
       }
@@ -86,7 +86,7 @@ int CdReadRaw(int pos, u32 *buf, int n) {
       i++;
     }
   } while (i < n);
-  return CdControlB(9, 0, res) != 0; // CdlPause
+  return CdControlB(CdlPause, 0, res) != 0;
 }
 
 /* A CD read, tried 20 times: the drive started again when its shell was
