@@ -8,10 +8,6 @@
 #include "common.h"
 #include "psyq.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // An archive's entry
 struct ArchiveEntry {
   u32 m_crc;  // CRC-32 of the stored data
@@ -88,9 +84,5 @@ void *LoadFile(char *name, void *buf, int *size);
 void LzssDecompress(u8 *src, u8 *dst);
 // n bytes copied backwards (the packed data moved up to unpack in place)
 void MemCopyBack(u8 *d, u8 *s, int n);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

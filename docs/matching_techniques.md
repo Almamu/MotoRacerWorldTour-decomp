@@ -10061,7 +10061,7 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   file. Until the chunks follow the original files such data is spelled
   out (`gMr3DatFileName` was, after `Startup`; it opens `chunk_01` now, the
   file after it). The same for strings nothing uses at
-  all (`lib/cdaudio`'s "Pause Play", ...): an `extern "C" const char`
+  all (`lib/cdaudio`'s "Pause Play", ...): an `extern const char`
   array after the function whose strings they follow; while that function
   is parked, inside its `NON_MATCHING` block, because its `.s` carries
   them (splat migrates unreferenced `.rodata` to the function before it).

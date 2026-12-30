@@ -233,7 +233,7 @@ int SndQuit(void) {
 /* Loads the sound bank: relocates its directory, numbers the VAB's
  * samples in SPU memory, sends them there and frees them. */
 int SndLoadBank(const char *name) {
-  Dir *dir = LoadFile(name, 0, 0);
+  Dir *dir = (Dir *)LoadFile((char *)name, 0, 0);
   u8 *vab;
   u16 *p;
   int n;
@@ -1002,13 +1002,11 @@ int SndStart(int id) {
  * listener after it reads none of them), in sound.h's order (docs/data_map.md,
  * ".bss"). The voices and the slots are on 8: the word after gSndVoicesPlaying
  * is the slots' alignment. */
-extern "C" {
 int gSndVoicesOn, gSndSerial, gSndVoicesReserved, gSndKeyOff;
 s8 gSndKeyStatus[24];
 Voice gSndVoices[24];
 int gSndVoicesPlaying;
 SoundSlot gSndSlots[30];
-}
 
 /* The engine's globals, this file's .data (0x800C46F0, where $gp points): at
  * the end, after the functions that read them through sound.h's declarations.

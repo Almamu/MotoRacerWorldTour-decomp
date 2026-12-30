@@ -10,10 +10,6 @@
  * GCC 2.91.66, split addresses, no $gp (docs/libraries.md). Plain names, with C
  * linkage. */
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // The player's state: 0 idle; 9 a track to start, 11 playing; 10 and 13 fading
 // out before the next (12, 14), 7 fading out to stop, 15 going on after a pause
 extern volatile int gCdDaState;
@@ -59,9 +55,5 @@ int CdDaWait(void);
 void CdDaRecover(void);
 void CdDaMono(void);   // CD audio in mono, each channel to both speakers
 void CdDaStereo(void); // in stereo, each channel to its own speaker
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

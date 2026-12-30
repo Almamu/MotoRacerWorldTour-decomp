@@ -11,7 +11,7 @@
  * SndNote) and the notes played, panned or placed in 3D; and its world
  * (sndworld.cpp): the note map, the 64 emitters (handles), the sounds played
  * on them and the bank loaded, heard by the listener (sndlistener.cpp).
- * The engine's plain names (Snd...) are declared with C linkage; the world's,
+ * The engine's functions (Snd...) are plain functions; the world's,
  * its emitters' and listeners' are their methods (sndworld.h). Some keep
  * placeholders. */
 
@@ -124,10 +124,6 @@ typedef struct {
   u8 *samples; /* the VAB's samples, freed once in SPU memory */
 } Dir;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* libspu's */
 typedef struct {
   short left;
@@ -157,6 +153,9 @@ typedef struct {
   unsigned short adsr1;
   unsigned short adsr2;
 } SpuVoiceAttr;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define SPU_VOICE_VOLL (1 << 0)
 #define SPU_VOICE_VOLR (1 << 1)
@@ -188,8 +187,13 @@ void SpuSetCommonCDMix(long cd_mix);
 void *memset(void *p, int c, size_t n);
 char *strncpy(char *dst, const char *src, size_t n);
 int VSync(int mode);
-int MathSqrt(int x);                           /* a square root */
-Dir *LoadFile(const char *name, int a, int b); /* loads a file */
+#ifdef __cplusplus
+}
+#endif
+int MathSqrt(int x); /* a square root */
+/* The game's (archive.h): a file of MR3.DAT read and unpacked, into buf or
+ * a new allocation */
+void *LoadFile(char *name, void *buf, int *size);
 
 /* The engine's uninitialized globals, in the order of its .sbss
  * (0x800C9F48-0x800CA350, defined by chunk_00c: docs/data_map.md, ".bss") */
@@ -291,9 +295,5 @@ SoundSlot *SndSlotOf(u32 handle);
 
 /* sndworld.cpp: the 3D sounds' emitters and listeners */
 int stricmp(const char *a, const char *b); /* strcmp */
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

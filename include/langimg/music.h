@@ -4,10 +4,6 @@
 /* The music: the game's wrappers of lib/cdaudio's player (chunk_72d), and on
  * them one CD track played, stopped, and whether it has ended (chunk_74c). */
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // count tracks of a list played (mode: 0x100 to loop them); 1
 int CdMusicPlay(int *tracks, int count, int mode);
 // Stops playing, waiting for the drive if wait; 1 when it was playing
@@ -25,9 +21,5 @@ void MusicPlay(int n, int loop);
 void MusicStop(int wait);
 // Whether the music has stopped (its end, or a stop); the flag is cleared
 int MusicEnded(void);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
