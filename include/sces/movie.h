@@ -51,10 +51,6 @@ typedef struct {
   int isdone;        /* the whole frame is decoded */
 } DECENV;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 extern u_long *gMovieVlcBuf0; /* VLC buffer 0 */
 extern u_long *gMovieVlcBuf1; /* VLC buffer 1 */
 extern u_long *gMovieRing;    /* streaming ring buffer */
@@ -80,8 +76,14 @@ extern int gMovieSkipped;
 extern int gMovieFramesShown;    /* frames shown */
 extern CdlLOC gMovieLoc;         /* where the movie's frames start */
 extern PadHandler gMoviePads[2]; /* the pads' during a movie */
+#ifdef __cplusplus
+extern "C" {
+#endif
 int InputBothButtons(
     void); /* returns the pad bits (the movie loop ignores them) */
+#ifdef __cplusplus
+}
+#endif
 
 void strKickCD(CdlLOC *loc, int mode);
 void strSync(DECENV *dec, int mode);
@@ -100,10 +102,12 @@ void MovieScreenInit(int w, int h);
 void Rgb24To15(CPair *buf, u_long *p, int w,
                int h); /* 24-bit MDEC output to 15-bit, dithered */
 void MovieKeyStop(int *key);
+#ifdef __cplusplus
+extern "C" {
+#endif
 void VlcDecode(u_long *in, u_long *out);
 void DecDCTReset(int mode);
 void VlcInit(void);
-
 #ifdef __cplusplus
 }
 #endif

@@ -77,17 +77,19 @@ struct PadHandler {
   PadCallback anaAny;
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 /* main (main.cpp): the pictures' work area and the two buffers it spans,
  * the movies' VLC buffers later; the game's entry point. */
 extern CPair gPictureBuf;
 extern u8 gWorkBuf0[];
 extern u8 gWorkBuf1[];
+#ifdef __cplusplus
+extern "C" {
+#endif
 void PictureBufStaticInit(void); /* gPictureBuf's construction (_GLOBAL_.I) */
 void PictureBufStaticFini(void); /* and destruction (_GLOBAL_.D) */
+#ifdef __cplusplus
+}
+#endif
 /* The game's entry point: LANGIMG.DAT's first word. The game loads at a
  * fixed address and main reads it through this constant pointer (an extern
  * symbol puts the address in another register). */
@@ -174,6 +176,9 @@ int GraphicsEnd(void);
 void VramClear(void);
 void GraphicsDrawSyncCb(void);
 void GraphicsVSyncCb(void);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* The libraries' functions the signatures don't name, by their use */
 void CdSetDebug(int mode); /* libcd, near CdInit */
@@ -185,7 +190,6 @@ void InputSetStopAtFirst(int a); /* libpad */
 void InputSetModes(int a);       /* libpad */
 void InputQuit(void);            /* libpad */
 int StopCallback(void);          /* libetc */
-
 #ifdef __cplusplus
 }
 #endif
