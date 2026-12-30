@@ -48,12 +48,9 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 
 void CModuleMr3::ResetBike(int k) {
   Race *r = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(r, k);
   CobjetMotoHumain *s;
 
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
   s = b->RiderBike();
   if (b->m_controls) {
     ((BikeControls *)b->m_controls)->Clear();
@@ -96,12 +93,9 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
 int CModuleMr3::PlaceBike(int k) {
   int ok = 0;
   Race *r = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(r, k);
   CobjetMotoHumain *s;
 
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
   s = b->RiderBike();
   if (*b->m_info->m_100) {
     int kind = (int)((u32)b->m_flags << 26) >> 27;
@@ -1491,11 +1485,8 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
     e->m_horn = v != 0;
     if (v == 0xFF) {
       Race *r = o->m_race;
-      RaceEntry *b = 0;
+      RaceEntry *b = RaceGetEntry(r, k);
 
-      if (k >= 0) {
-        b = &r->m_entries[k];
-      }
       b->m_horn = 1;
       ((Traffic *)o->m_traffic)->MakeWay(b, o->m_track);
     }
