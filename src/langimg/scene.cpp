@@ -48,7 +48,7 @@ void WidgetControl::ListStep(ScenePage *s, int dir, Widget *it) {
 
     if (p) {
       if (m_own) {
-        m_index = it->m_04[0];
+        m_index = it->m_index;
       } else if (dir > 0) {
         int last;
 
@@ -312,10 +312,11 @@ int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
             }
           }
         }
-        e = x->GroupShow(it->m_num.m_row, 1, it->m_num.m_0F, 0, -1, 1);
+        e = x->GroupShow(it->m_num.m_row, 1, it->m_num.m_keepFocused, 0, -1, 1);
         x->m_groups[it->m_num.m_row].m_value = v;
         x->RunRules(PageRule::PHASE_LIST_CHANGED);
-        x->GroupShow(it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_focus, 1);
+        x->GroupShow(it->m_num.m_row, 0, 0, !it->m_num.m_carryFocus, e->m_focus,
+                     1);
         x->m_scene->PlaySound(5, m_sounds[5]);
       }
       break;
@@ -1651,10 +1652,10 @@ WidgetList *ScenePage::GroupList(int g, int a) {
         same = 0;
         if (m_groups[i].m_lists && m_groups[i].m_value >= 0) {
           for (j = 0; j < m_groups[g].m_count; j++) {
-            if (m_groups[g].m_lists[j].m_04 != -1 &&
+            if (m_groups[g].m_lists[j].m_forFocus != -1 &&
                 m_groups[g].m_lists[j].m_forValue == m_groups[i].m_value) {
               any = 1;
-              if (m_groups[g].m_lists[j].m_04 ==
+              if (m_groups[g].m_lists[j].m_forFocus ==
                   m_groups[i]
                       .m_lists[m_groups[g].m_lists[j].m_forValue]
                       .m_focus) {

@@ -23,8 +23,8 @@
 struct MenuVars {
   int m_curSelectTrack; // the track (STAND, set from gGameTrack)
   int m_oldSelectTrack;
-  int m_goMotos2Mode; // MOTOS compares it with its page's m_08 (its close sets
-                      // the copy's to 1)
+  int m_goMotos2Mode; // MOTOS compares it with its page's m_titleModels (its
+                      // close sets the copy's to 1)
   int m_nMotos; // STAND: the setup bank (by the track's class); MOTOS sets it
                 // too
   int m_nMotosType; // STAND: gGameBike plus twice the bank; MOTOS: a count it
@@ -40,7 +40,7 @@ struct MenuVars {
 };
 // The scene's variables' buffer (Scene::m_varBuf): two words, then the menu's
 struct MenuVarBuf {
-  int m_00[2]; // no use as a field (only its place in the struct)
+  int m_pad00[2]; // the scene's two words: nothing reads them through this
   MenuVars m_menu;
 };
 
@@ -51,7 +51,6 @@ struct StandPage {
   Motor *m_motors;    // by setup bank, bike and (gGameP1Bike) the series
   Motor *m_motor;     // the player's (set as STAND opens)
   MotorSetup m_setup; // the player's setup, as the page opened
-  u8 m_13;            // no use as a field (only its place in the struct)
   union {
     short m_bank;
     int m_bankWord; // the track's setup bank, read as a word by StandShowStats
@@ -77,20 +76,20 @@ struct StandPage {
   int m_speeds[0x21]; // the speeds sampled
   // 0x13C: nothing of this page's (the SR pages' code reading these offsets
   // has a WorldPage)
-  u8 m_13C[0x1EBC];
+  u8 m_pad13C[0x1EBC];
   MotorStats m_stats[6];     // by setup bank and units
   WidgetStepper *m_engine;   // 0x2160: the CURVE page's engine choice (from 1)
   Cobjet *m_curveCorners[2]; // the graph's corners
   CobjetText *m_curvePower;  // 0x216C: the peak's power, in hp
   CobjetText *m_curveRpm;    // and engine speed
   CobjetText *m_curveRedline;
-  int m_graphTop;         // the graph's top value
-  int m_graphBottom;      // its bottom value
-  CobjetText *m_2180[11]; // the measures' lines
-  int m_unitTexts[2];     // the units' names, kph and mph
+  int m_graphTop;                 // the graph's top value
+  int m_graphBottom;              // its bottom value
+  CobjetText *m_measureTexts[11]; // the measures' lines
+  int m_unitTexts[2];             // the units' names, kph and mph
   int m_topSpeedLabel; // the measures' labels' text ids: the top speed's time
-  u8 m_21B8[4];
-  int m_dist1Label; // and the speed at the first distance (StandShowStats)
+  u8 m_pad21B8[4];     // nothing reads them
+  int m_dist1Label;    // and the speed at the first distance (StandShowStats)
   // The pits' question's two answers and two objects, shown (flag 2) while it
   // is asked (StandShowPits)
   Widget *m_pitsWidgets[2];
@@ -157,7 +156,7 @@ extern char gMenuIntFormat[]; // "%d"
 // A message of the card pages: its text id
 struct CardText {
   u16 m_text;
-  u16 m_02; // never read
+  u16 m_pad02; // nothing reads it
 };
 
 // The MOTOS pages' data (their ScenePage::m_data): the title's three texts
@@ -168,7 +167,9 @@ struct CardText {
 // texts
 struct MotosPicture;
 struct MotosPage {
-  int m_00, m_04, m_08;        // the title's text models
+  // The title's text models (MenuMotosOpen): with two players, [0] when
+  // m_goMotos2Mode is theirs, else [1]; [2] with one
+  int m_titleModels[3];
   SceneList *m_classes;        // 0x0C: words, by track
   SceneList *m_types;          // 0x10: words, by track
   SceneList *m_digits[6];      // 0x14: bytes
@@ -184,13 +185,13 @@ struct MotosPage {
 // The bike's picture's objects (their classes aren't known): the image's
 // rectangle and the picture's own
 struct MotosImage {
-  u8 m_00[0x18];
-  RECT *m_rect; // 0x18
+  u8 m_pad00[0x18]; // nothing of these is read
+  RECT *m_rect;     // 0x18
 };
 struct MotosPicture {
-  u8 m_00[0x20];
+  u8 m_pad00[0x20];    // nothing of these is read
   MotosImage *m_image; // 0x20
-  u8 m_24[0x58];
+  u8 m_pad24[0x58];
   RECT m_rect; // 0x7C
 };
 
@@ -232,17 +233,17 @@ struct CardTask {
   short m_done;          // 0x14: the save or load done
   short m_failed;        // 0x16
   CobjetText *m_message; // 0x18: its text id the message's
-  u8 m_1C[8];
-  Cobjet *m_box;        // 0x24: the message's box, shown with FLAG_SHOWN
-  Widget *m_buttons[2]; // 0x28: the two answers (m_answer 1 and 2)
-  int *m_widgetState;   // a widget's first word: its state (bits 16-19) cleared
-                        // (CardTask::ClearWidget)
-  u8 *m_buffer;         // 0x34: the save's data at 0x400 (a GameState)
-  int m_size;           // 0x38
-  char *m_name;         // 0x3C: the file's
-  char *m_title;        // 0x40: the save's title (CardRequestSave's)
-  Scene *m_scene;       // 0x44
-  u8 m_48[4];
+  u8 m_pad1C[8];         // nothing reads them
+  Cobjet *m_box;         // 0x24: the message's box, shown with FLAG_SHOWN
+  Widget *m_buttons[2];  // 0x28: the two answers (m_answer 1 and 2)
+  int *m_widgetState; // a widget's first word: its state (bits 16-19) cleared
+                      // (CardTask::ClearWidget)
+  u8 *m_buffer;       // 0x34: the save's data at 0x400 (a GameState)
+  int m_size;         // 0x38
+  char *m_name;       // 0x3C: the file's
+  char *m_title;      // 0x40: the save's title (CardRequestSave's)
+  Scene *m_scene;     // 0x44
+  u8 m_pad48[4];      // nothing reads them
   int *m_answer;      // 0x4C: 1 or 2 when a button's pressed
   CardText *m_texts;  // 0x50: by message
   int m_running;      // 0x54: the start-up load runs

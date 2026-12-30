@@ -608,17 +608,17 @@ void MenuMotosOpen(Scene *m, int) {
   if (d->m_twoPlayers == 1) {
     if (q->m_goMotos2Mode == d->m_twoPlayers) {
       l = p->m_title;
-      v = p->m_00;
+      v = p->m_titleModels[0];
     } else {
       l = p->m_title;
-      v = p->m_04;
+      v = p->m_titleModels[1];
       do {
         y = d->m_bike[1];
       } while (0);
     }
   } else {
     l = p->m_title;
-    v = p->m_08;
+    v = p->m_titleModels[2];
   }
   l->m_model = v;
   r = MotosUpdate(m, h);
@@ -1554,9 +1554,11 @@ char gWorldTabInt03Name[] = "TabInt03";
 char gWorldMotoItem[] = "f_MOTO";
 char gWorldSelWorldName[] = "SelWorld";
 char gWorldSelWorld2Name[] = "SelWorld2";
-int D_800C9D34[2] = {-1, 0};
+int D_800C9D34[2] = {-1, 0}; // nothing reads it
 
-s8 D_800C9D3C = 0;
+s8 D_800C9D3C = 0; // set to 1 by GameInit; nothing reads it
+// While set, CModuleMenu starts as back from a race (m_fresh 0) but opens no
+// race's page; nothing sets it
 s8 D_800C9D3D = 0;
 int gDefaultLanguage[8] = {0, -1, 0, -1, 0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
