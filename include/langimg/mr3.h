@@ -196,7 +196,25 @@ struct Mr3BikeModels {
 struct CobjetMotoHumain;
 struct CModuleMr3;
 struct Mr3ScriptStep {
-  int m_kind; // 0 to 10
+  // What the step does (Mr3Script's Start, Update and EndStep)
+  enum {
+    KIND_WAIT,        // m_length ms (or until the intro's skipped)
+    KIND_HIDE_PLACES, // the places hidden
+    // the first player's entry arrived first: the AI drives its bike (the
+    // ghost's) for m_length ms, to the victory music
+    KIND_VICTORY_LAP,
+    KIND_VICTORY_LAP_END, // on from KIND_VICTORY_LAP, then the bike given back
+    KIND_AUTOPILOT,       // as KIND_VICTORY_LAP whatever its place, no music
+    KIND_STOP_BIKES,      // the first player's entry arrived: the bikes stopped
+                          // while the camera swings
+    KIND_NOTHING,
+    KIND_SEQ,       // the steps' sequence 8 run to its end
+    KIND_WAIT_OVER, // m_length ms, then until the race is over
+    KIND_WAIT_SEQS, // until the sequences have ended
+    KIND_WAIT_HUD   // until the HUD's texts 3 and 4 are gone
+  };
+
+  int m_kind; // KIND_*
   int m_left;
   int m_length;
   RaceEntry *m_entry;

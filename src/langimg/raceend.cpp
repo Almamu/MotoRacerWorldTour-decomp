@@ -66,9 +66,10 @@ int CModuleMr3::EndUpdate() {
     Mr3ScriptStep *st = m_script->Current();
 
     if (!busy && st) {
-      if ((u32)(st->m_kind - 2) < 3) {
+      if (st->m_kind >= Mr3ScriptStep::KIND_VICTORY_LAP &&
+          st->m_kind <= Mr3ScriptStep::KIND_AUTOPILOT) {
         st->m_left = -1;
-      } else if (st->m_kind == 10) {
+      } else if (st->m_kind == Mr3ScriptStep::KIND_WAIT_HUD) {
         gHudVisibleList->RemoveId(3);
         gHudVisibleList->RemoveId(4);
       }
