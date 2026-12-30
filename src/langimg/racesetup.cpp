@@ -88,7 +88,7 @@ void RaceLoadSounds(void) {
 static inline void SetRaceLength(Race *r) {
   int n = r->m_laps;
 
-  if (r->m_mode != 2 && r->m_settings->m_gridLap) {
+  if (r->m_mode != Race::MODE_TRAINING_SHADOW && r->m_settings->m_gridLap) {
     n--;
   }
   r->m_length *= n;
@@ -105,7 +105,7 @@ int CModuleMr3::RaceInit() {
 
   m_race->m_kind = 1;
   m_steps->m_idx = 0;
-  if (m_race->m_mode & 0xA8) {
+  if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     m_steps->m_idx = 7;
   }
   gGameState.m_15D8.Clear();
@@ -125,7 +125,8 @@ int CModuleMr3::RaceInit() {
       HudLayout *e = gHudLayouts->Find(m_race->m_mode, j, i);
 
       if (e) {
-        if (gGameState.m_settings.m_splitMode == 1 && m_race->m_mode == 8) {
+        if (gGameState.m_settings.m_splitMode == 1 &&
+            m_race->m_mode == Race::MODE_TRIAL_2P) {
           int f = e->m_shownU;
 
           f &= ~4;
@@ -136,7 +137,8 @@ int CModuleMr3::RaceInit() {
           e->m_shown = f;
           e->m_shown0Word = (short)f;
         }
-        if (m_race->m_laps == 1 || (m_race->m_mode & 2)) {
+        if (m_race->m_laps == 1 ||
+            (m_race->m_mode & Race::MODE_TRAINING_SHADOW)) {
           int f = e->m_shownU;
 
           f &= ~0x80;
@@ -156,7 +158,7 @@ int CModuleMr3::RaceInit() {
       }
     }
   }
-  if (gGameState.m_track == 2 && m_race->m_mode == 2) {
+  if (gGameState.m_track == 2 && m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
     m_race->m_settings->m_gridLap = 0;
   }
   m_race->m_length = 0;
@@ -214,7 +216,7 @@ void CModuleMr3::PlacesLayout() {
   for (i = 2; i >= 0; i--) {
     gRacePicAspects[i] = (m_pics[i].m_w << 12) / -m_pics[i].m_h;
   }
-  if (m_race->m_mode == 2) {
+  if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
     m_picTo.pad = t->m_innerH >> 1;
     m_picTo.vy = t->m_innerH >> 2;
     m_picFrom.pad = 4;
@@ -224,7 +226,7 @@ void CModuleMr3::PlacesLayout() {
     m_picFrom.vx = 0;
     m_picTo.vz = (m_picTo.pad << 13) / 3 >> 12;
   } else {
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       if (gGameState.m_settings.m_splitMode == 1) {
         if (!gGameState.m_mode) {
           m_crouchY = 0x64;
@@ -307,7 +309,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
     m_hudCameras[i] = new Camera;
   }
   f = 0;
-  if (m_race->m_mode & 0xA8) {
+  if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     f = !gGameState.m_settings.m_splitMode;
   }
   if (m_race->m_settings->m_discipline == 5) {
@@ -358,16 +360,16 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   m_world->m_visA = (WorldCell **)new u8[0x12C];
   m_world->m_visB = (WorldCell **)new u8[0xAF0];
   m_world->m_visC = (WorldCell **)new u8[0x14];
-  if (!(m_race->m_mode & 0xA8)) {
+  if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
     gSkidMarks->Alloc((SkidNode *)m_buffer, gMr3BufferSizes->m_skidMarks << 3);
   }
-  if (m_race->m_mode & 0x54) {
+  if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
     m_replayInput->Alloc(
         0x3000, FirstReplaySize(this), ((int *)m_replaySizes)[1] << 1,
         (int)((u8 *)m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }
-  SfxSetTwoPlayers((m_race->m_mode & 0xA8) != 0);
+  SfxSetTwoPlayers((m_race->m_mode & Race::MODES_TWO_PLAYERS) != 0);
   return 1;
 }
 
@@ -427,11 +429,11 @@ int CModuleMr3::Start(int *args) {
   m_race->m_1E39 = 0;
   m_race->m_record = 0;
   run = m_race;
-  if (!(run->m_mode & 0xA8)) {
+  if (!(run->m_mode & Race::MODES_TWO_PLAYERS)) {
     // A workaround (docs/decomp.md, "Loop-note workarounds"): the record's
     // choice in a do-while (0) for the registers (28 off without)
     do {
-      if (run->m_mode & 0x103) {
+      if (run->m_mode & Race::MODES_SOLO) {
         run->m_record = &gGameState.m_15D8;
       } else {
         if (gGameState.m_mode == 4) {
@@ -448,7 +450,7 @@ int CModuleMr3::Start(int *args) {
     run->m_1E39 = 0;
   }
   m_replaying = 0;
-  if (m_race->m_mode & 0x102) {
+  if (m_race->m_mode & Race::MODES_GHOST) {
     ((ReplayPath *)&gMr3PlaybackPathSmall)->Alloc();
     ((ReplayPath *)&gMr3PlaybackPathSmall)->ClearWritten();
     ((ReplayPath *)&gMr3RecordingPathSmall)->Alloc();

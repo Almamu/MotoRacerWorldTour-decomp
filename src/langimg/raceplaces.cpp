@@ -62,7 +62,7 @@ int CModuleMr3::EndMenu() {
   if (!EndUpdate()) {
     if (!gGameState.m_demo) {
 
-      if (m_race->m_mode & 0xA8) {
+      if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         char buf[32];
         ScenePage *h = m_gameMenu->m_scene->FindPage("EndTwoPlayers");
 
@@ -135,7 +135,7 @@ int CModuleMr3::EndMenuRanked() {
         }
         break;
       default:
-        if (m_race->m_mode & 0xA8) {
+        if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
           char buf[32];
           ScenePage *h = m_gameMenu->m_scene->FindPage("EndTwoPlayers");
           Race *run;
@@ -148,7 +148,7 @@ int CModuleMr3::EndMenuRanked() {
           run = m_race;
           p = RaceGetEntry(run, run->m_humanEntries[0]);
           q = RaceGetEntry(run, run->m_humanEntries[1]);
-          if (run->m_mode == 0x20) {
+          if (run->m_mode == Race::MODE_FREESTYLE_2P) {
             IntToStr(buf, p->m_points);
             m_gameMenu->SetTextNamed(h, "f_time1", buf);
             IntToStr(buf, q->m_points);
@@ -160,7 +160,7 @@ int CModuleMr3::EndMenuRanked() {
             m_gameMenu->SetTextNamed(h, "f_time2", buf);
           }
           m_gameMenu->OpenMenu("EndTwoPlayers", 2, 0);
-        } else if (m_race->m_mode & 0x54) {
+        } else if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
           m_gameMenu->OpenMenu("EndRestartReplay", 2, 0);
         } else {
           m_gameMenu->OpenMenu("EndRestart", 2, 0);
@@ -272,7 +272,7 @@ void CModuleMr3::RaceReset() {
     gMr3IntroDone = 0;
     gReplayCaptionEntry = -1;
     gReplayIntroSkipFlag = 0;
-    if (m_race->m_mode == 2) {
+    if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
       ((ReplayPath *)&gMr3PlaybackPathSmall)->ClearWritten();
     }
     KeepGhost();
@@ -286,7 +286,7 @@ void CModuleMr3::RaceReset() {
       SetVar("PlayingBonus", &gGameState.m_raceVarPlayingBonus,
              gGameState.m_bonus);
       SetVar("NbPlayers", &gGameState.m_raceVarNbPlayers,
-             (m_race->m_mode & 0xA8) ? 2 : 1);
+             (m_race->m_mode & Race::MODES_TWO_PLAYERS) ? 2 : 1);
       SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking, -1);
       SetVar(gMr3BonusName, &gGameState.m_raceVarBonus, -1);
       gGameState.m_settings.m_flagIndex = -1;
@@ -317,12 +317,12 @@ void CModuleMr3::RaceReset() {
     }
     l = &m_gameMenu->m_keys;
     l->Init();
-    if (!(m_race->m_mode & 0xA8) && !m_replaying) {
+    if (!(m_race->m_mode & Race::MODES_TWO_PLAYERS) && !m_replaying) {
       l->Add(2, m_gameMenu->m_scene->FindPage("Score_results"), 0, 20000, 14, 0,
              1, 1);
       l->Add(1, m_gameMenu->m_scene->FindPage("Score_empty"), 0, 5000, -1, 1, 0,
              1);
-      if (CountInRace(m_race) >= 2 || (m_race->m_mode & 0x102)) {
+      if (CountInRace(m_race) >= 2 || (m_race->m_mode & Race::MODES_GHOST)) {
         l->Add(3, m_gameMenu->m_scene->FindPage("Score_EndRace"), 0, 20000, 15,
                0, 1, 1);
       }
@@ -455,7 +455,7 @@ void CModuleMr3::RaceReset() {
     gTimer.Reset();
     m_race->m_timeLimit =
         m_race->m_settings->m_timeLimits[gGameState.m_difficulty] * 1000;
-    if (m_race->m_mode & 0x54) {
+    if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
       if (m_replaying) {
         m_replayInput->Rewind();
       } else {
@@ -614,7 +614,7 @@ void CModuleMr3::RaceReset() {
       ((Traffic *)m_traffic)->Traffic::Reset(m_race);
     }
     RestartSounds();
-    if (m_race->m_mode & 0x30) {
+    if (m_race->m_mode & Race::MODES_FREESTYLE) {
       Race *r = m_race;
       // The first entry set in the loop's init: at its declaration, its add
       // comes before the counter's clear
@@ -761,7 +761,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     ((MotoAi *)s)->Reset(this);
   }
   PlaceBike(n);
-  if (!(m_race->m_mode & 0x3C)) {
+  if (!(m_race->m_mode & Race::MODES_STUNTS)) {
     RaceEntryFindSection(b);
     b->m_pointsRun = -0x7FFF;
     b->m_toLine = 0;
@@ -839,7 +839,7 @@ void CModuleMr3::KeepGhost() {
   RaceEntry *b;
   int k;
 
-  if (r->m_mode & 0x102) {
+  if (r->m_mode & Race::MODES_GHOST) {
     b = 0;
     if (r->m_humanEntries[0] >= 0) {
       b = &r->m_entries[r->m_humanEntries[0]];
@@ -859,7 +859,7 @@ void CModuleMr3::ShowGhost() {
   int i;
   RaceEntry *b;
 
-  if (m_race->m_mode & 0x102) {
+  if (m_race->m_mode & Race::MODES_GHOST) {
     if (gMr3PlaybackPathSmall) {
       for (i = 0; i < 1; i++) {
         b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
@@ -924,7 +924,7 @@ void CModuleMr3::ShowPlace(u32 i, int k) {
   if (i < 3 && k != -1) {
     t = (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[k]);
     m_picTo.vz = (m_picTo.pad * gRacePicAspects[i]) >> 12;
-    if (m_race->m_mode == 2) {
+    if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
       m_picTo.vx = t->m_innerW >> 3;
     } else {
       m_picTo.vx = (t->m_innerW - m_picTo.vz) >> 1;

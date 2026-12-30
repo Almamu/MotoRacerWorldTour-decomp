@@ -24,7 +24,7 @@ int CModuleMr3::EndUpdate() {
   Race *run;
 
   if (m_gameMenu->m_shown == 3 || m_gameMenu->m_keys.m_found != -1) {
-    if (!(m_race->m_mode & 0x3D)) {
+    if (!(m_race->m_mode & (Race::MODES_STUNTS | Race::MODE_TRAINING))) {
       m_race->SortPlaces(m_replaying);
     }
     m_gameMenu->FillScore(m_race);

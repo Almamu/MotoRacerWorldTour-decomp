@@ -630,60 +630,60 @@ int RacePostModules(void) {
     gRaceArgsLaps = 1;
     n1 = 1;
     if (gGameState.m_twoPlayers == n1) {
-      gRaceArgsMode = 2;
+      gRaceArgsMode = Race::MODE_TRAINING_SHADOW;
       n2 = 1;
     } else {
       gRaceArgsMode = n1;
     }
     break;
   case 6:
-    gRaceArgsMode = 0x100;
+    gRaceArgsMode = Race::MODE_TIME_ATTACK;
     n1 = 1;
     n2 = 1;
     break;
   case 9:
-    gRaceArgsMode = 2;
+    gRaceArgsMode = Race::MODE_TRAINING_SHADOW;
     n1 = 1;
     n2 = 1;
     break;
   case 1:
     if (gGameState.m_twoPlayers == 1) {
-      gRaceArgsMode = 0x80;
+      gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
-      gRaceArgsMode = 0x40;
+      gRaceArgsMode = Race::MODE_RACE;
       n3 = 1;
     }
     break;
   case 3:
   case 7:
     if (gGameState.m_twoPlayers == 1) {
-      gRaceArgsMode = 0x80;
+      gRaceArgsMode = Race::MODE_RACE_2P;
       break;
     }
   case 8:
-    gRaceArgsMode = 0x40;
+    gRaceArgsMode = Race::MODE_RACE;
     n3 = 4;
     break;
   case 4:
     if (gGameState.m_twoPlayers == 1) {
-      gRaceArgsMode = 0x80;
+      gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
       n3 = gGameState.m_aiCount;
-      gRaceArgsMode = 0x40;
+      gRaceArgsMode = Race::MODE_RACE;
     }
     break;
   case 2:
     if (gGameState.m_twoPlayers == 1) {
-      gRaceArgsMode = 8;
+      gRaceArgsMode = Race::MODE_TRIAL_2P;
     } else {
-      gRaceArgsMode = 4;
+      gRaceArgsMode = Race::MODE_TRIAL;
     }
     break;
   case 0:
     if (gGameState.m_twoPlayers == 1) {
-      gRaceArgsMode = 0x20;
+      gRaceArgsMode = Race::MODE_FREESTYLE_2P;
     } else {
-      gRaceArgsMode = 0x10;
+      gRaceArgsMode = Race::MODE_FREESTYLE;
     }
     break;
   default:

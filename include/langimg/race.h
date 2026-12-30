@@ -434,8 +434,30 @@ struct RaceSettings {
   char *m_lengthMiles; // and in miles
 };
 struct Race {
-  int m_mode; // the race's mode bits (the level's, docs/formats/sdf.md root
-              // 15): 0x40 one player, 0xA8 two players, 0x3C stunts
+  // The race's mode (m_mode, one bit; RacePostModules picks it from the game
+  // mode and the players), and the sets of them the race tests
+  enum {
+    MODE_TRAINING = 0x01,        // training, one player alone
+    MODE_TRAINING_SHADOW = 0x02, // training against a shadow (or two players')
+    MODE_TRIAL = 0x04,
+    MODE_TRIAL_2P = 0x08,
+    MODE_FREESTYLE = 0x10,
+    MODE_FREESTYLE_2P = 0x20,
+    MODE_RACE = 0x40, // a race against the AI (single race, quick arcade,
+                      // championship, traffic, dragster)
+    MODE_RACE_2P = 0x80,
+    MODE_TIME_ATTACK = 0x100, // against the track's ghost
+    MODES_TRAINING = MODE_TRAINING | MODE_TRAINING_SHADOW,
+    MODES_TRIAL = MODE_TRIAL | MODE_TRIAL_2P,
+    MODES_FREESTYLE = MODE_FREESTYLE | MODE_FREESTYLE_2P,
+    MODES_STUNTS = MODES_TRIAL | MODES_FREESTYLE,
+    MODES_ONE_PLAYER = MODE_TRIAL | MODE_FREESTYLE | MODE_RACE,
+    MODES_TWO_PLAYERS = MODE_TRIAL_2P | MODE_FREESTYLE_2P | MODE_RACE_2P,
+    MODES_GHOST = MODE_TRAINING_SHADOW | MODE_TIME_ATTACK, // a kind 3 entry
+    MODES_SOLO = MODES_GHOST | MODE_TRAINING // one player against the clock
+  };
+
+  int m_mode; // the race's mode (the level's, docs/formats/sdf.md root 15)
   union {
     int m_laps;
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)

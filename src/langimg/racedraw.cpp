@@ -70,7 +70,7 @@ int RaceEntry::PathDone() {
 void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   Race *r = o->m_race;
 
-  if (!(r->m_mode & 0xA8) && m_path) {
+  if (!(r->m_mode & Race::MODES_TWO_PLAYERS) && m_path) {
     r->m_timeLimit = m_path->m_points[n].m_14[gGameState.m_difficulty];
     SfxPlay(0x45, 0x7F);
   }
@@ -113,7 +113,8 @@ int RaceEntry::PassCheckpoint(CModuleMr3 *o) {
             m_startAngles = pt[1].m_angles;
           }
           if (gGameState.m_track == 11 && m_checkpoint == 3 &&
-              m_playerIndex == 1 && gRace && (gRace->m_race->m_mode & 0xA8)) {
+              m_playerIndex == 1 && gRace &&
+              (gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS)) {
             m_startAngles.vy = 0;
           }
         }
@@ -213,7 +214,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
         break;
       case 2:
       case 4:
-        if (!o->m_replaying && !(o->m_race->m_mode & 0x102)) {
+        if (!o->m_replaying && !(o->m_race->m_mode & Race::MODES_GHOST)) {
           Race *rr = o->m_race;
           RaceEntry *b = 0;
 
@@ -254,7 +255,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
       case 5: {
         Race *rr = o->m_race;
 
-        if (!(rr->m_mode & 0xA8)) {
+        if (!(rr->m_mode & Race::MODES_TWO_PLAYERS)) {
           RaceEntry *b = 0;
 
           if (rr->m_humanEntries[0] >= 0) {
@@ -442,7 +443,7 @@ int CModuleMr3::Draw() {
   if (gRaceGap && !((s8 *)gRaceGap)[2]) {
     int f;
 
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       f = -1;
       i = 1;
     } else {
@@ -460,7 +461,7 @@ int CModuleMr3::Draw() {
 
     c = 0;
     {
-      int m = m_race->m_mode & 0xA8;
+      int m = m_race->m_mode & Race::MODES_TWO_PLAYERS;
 
       i = m != 0;
       if (m && gGameState.m_settings.m_splitMode == 1) {
@@ -525,7 +526,8 @@ int CModuleMr3::Draw() {
             sys = gDisplay;
             a = 0;
             if (gGameState.m_settings.m_splitMode == 1 &&
-                (m_race->m_mode == 0x20 || m_race->m_mode == 8)) {
+                (m_race->m_mode == Race::MODE_FREESTYLE_2P ||
+                 m_race->m_mode == Race::MODE_TRIAL_2P)) {
               a = 1;
             }
             DrawCrouch(sys, j, a);
@@ -546,7 +548,8 @@ int CModuleMr3::Draw() {
           }
           if (!m_replaying && fl.b9) {
             DrawViewText(j);
-            if (m_race->m_kind < 4 && !(m_race->m_mode & 0xA8) && m_map) {
+            if (m_race->m_kind < 4 &&
+                !(m_race->m_mode & Race::MODES_TWO_PLAYERS) && m_map) {
               TrackMapDraw(m_map);
             }
           }
@@ -654,7 +657,8 @@ void CModuleMr3::DrawBikes(Display *s) {
           int l = 4;
           int old;
 
-          if (i != 1 || m_race->m_mode != 2 || b->m_flagBytes[1] != 3) {
+          if (i != 1 || m_race->m_mode != Race::MODE_TRAINING_SHADOW ||
+              b->m_flagBytes[1] != 3) {
             int hit = m_frustums[j].Frustum::Contains(
                 &b->m_bike->m_pos, 0x3000, m_world->m_viewDistance, &depth);
 
@@ -787,7 +791,8 @@ void CModuleMr3::DrawText() {
     gFontGrey = 0;
     FontSetColour();
   }
-  if (gGameState.m_mode == 4 || gGameState.m_mode == 0 || m_race->m_mode == 4) {
+  if (gGameState.m_mode == 4 || gGameState.m_mode == 0 ||
+      m_race->m_mode == Race::MODE_TRIAL) {
     DrawTimeLeft();
   }
   if (m_replaying) {
@@ -835,7 +840,8 @@ void CModuleMr3::DrawTimeLeft() {
       if (gGameState.m_mode == 4) {
         x += 0x1C;
       }
-      if ((r->m_mode & 0xA8) && !gGameState.m_settings.m_splitMode) {
+      if ((r->m_mode & Race::MODES_TWO_PLAYERS) &&
+          !gGameState.m_settings.m_splitMode) {
         x = gScreen->m_cy;
         y = 0x110;
       }
@@ -858,7 +864,7 @@ HudLayout *CModuleMr3::PlayerHudLayout(int i) {
   if (k >= 0) {
     b = &((RaceEntry *)r->m_entries)[k];
   }
-  if (r->m_mode & 0xA8) {
+  if (r->m_mode & Race::MODES_TWO_PLAYERS) {
     int v;
 
     if (b->m_flagBytes[1] == 3) {
@@ -955,7 +961,8 @@ void CModuleMr3::DrawViewText(int i) {
   } else if (gGameState.m_mode == 2 && m_race->m_kind == 3) {
     MarkNextPoint(i);
   }
-  if (m_race->m_mode == 8 && (m = gGameState.m_settings.m_splitMode) == 1) {
+  if (m_race->m_mode == Race::MODE_TRIAL_2P &&
+      (m = gGameState.m_settings.m_splitMode) == 1) {
     HudLabel *q = sp->Get(8, 0);
 
     if (q) {
