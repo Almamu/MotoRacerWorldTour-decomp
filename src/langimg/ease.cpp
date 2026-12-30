@@ -22,8 +22,8 @@ void Ease::Reset(int a) {
   m_lastTarget = a;
   m_from = 0;
   m_to = 0;
-  m_rate = 0x3AE;
-  m_lead = 0x333;
+  m_rate = DEFAULT_RATE;
+  m_lead = DEFAULT_LEAD;
 }
 
 // The chunk's -fno-gcse keeps the last test's sums apart from the one after it;
@@ -43,7 +43,7 @@ int Ease::Step(int dt) {
       m_from = cur;
       m_to = tgt;
       m_lastTarget = tgt;
-      back = (tgt - cur) * m_lead / 4096;
+      back = (tgt - cur) * m_lead / ONE;
       if ((back > 0 && !(cur < cur - back)) ||
           (back < 0 && !(cur - back < cur))) {
         m_from = m_value - back;
@@ -74,7 +74,7 @@ int Ease::Step(int dt) {
       }
     }
     {
-      int v = cur < -0x1000 ? -0x1000 : cur > 0x1000 ? 0x1000 : cur;
+      int v = cur < -ONE ? -ONE : cur > ONE ? ONE : cur;
 
       m_value = v;
       cur = v;
