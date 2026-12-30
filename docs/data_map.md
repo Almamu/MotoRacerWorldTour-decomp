@@ -616,9 +616,8 @@ words nothing reads keep placeholders), raceplaces (`gParticles`,
 two inner names `SECOND_NAME`s), chunk_65 (the CD volume,
 0x800D2ED0-0x800D4788, file statics, its root record
 `gCdVolume + 0x9C`). And `.sbss`: chunk_03, the frustum's file (0x800CA7D0-0x800CA960:
-`__sngFrustum`, `gFrustum` on 8; `gFrustumFar`, `gFrustumFarMax` and
-`gFrustumBaseHalfFov`, which three -G8 files read, are three of its words,
-`SECOND_NAME`s), chunk_07 (0x800CA960-0x800CAB68: `__sngRandomFractions`,
+`__sngFrustum`, `gFrustum` on 8; `gFrustumFar`, which render_world.cpp
+(-G8) reads, is its `m_far`, a `SECOND_NAME`), chunk_07 (0x800CA960-0x800CAB68: `__sngRandomFractions`,
 `gRandomFractions` on 8).
 
 The game's `.bss` is all from C now (0x800CC4C8-0x800D6150); the
