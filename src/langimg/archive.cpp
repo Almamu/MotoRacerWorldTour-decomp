@@ -16,9 +16,6 @@
 /* The CD reader and MR3.DAT (-G0; archive.h) (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
-extern "C" {
-void CdSetDebug(int a);
-}
 void CdReadingBegin(void) { gCdReading[0] = 1; }
 
 void CdReadingEnd(void) { gCdReading[0] = 0; }

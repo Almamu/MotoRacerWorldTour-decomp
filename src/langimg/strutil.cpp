@@ -11,6 +11,7 @@
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "mulshift.h"
+#include <libapi.h>
 #include <libcd.h>
 #include <libetc.h>
 #include <libgpu.h>
@@ -32,9 +33,6 @@
  * helpers.s. (docs/matching/issue-75-langimg-chunk74.md) */
 
 extern "C" {
-
-void StopCallback(void);
-void FlushCache(void);
 // libgcc's exception handling, empty: display.cpp's constructor (the one
 // function built with -fexceptions) calls these by GCC's names
 void __throw(void);

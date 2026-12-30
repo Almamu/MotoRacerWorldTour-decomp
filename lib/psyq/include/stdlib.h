@@ -16,6 +16,8 @@ int free(void *p);
  * block's size, and a block resized (shrunk in place, or moved) */
 unsigned int HeapLargestFree(void);
 void *realloc(void *p, unsigned int n);
+void *calloc(unsigned int n, unsigned int size);
+int atoi(const char *s);
 
 int rand(void); /* 0 to 0x7FFF */
 int abs(int x);

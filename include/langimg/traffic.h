@@ -20,7 +20,6 @@
 #include "langimg/race.h"
 #include "langimg/vector.h"
 
-extern "C" {
 struct Traffic;
 
 // A car (0xCC bytes)
@@ -144,6 +143,5 @@ struct Traffic {
   TrafficCar *NearestAhead(int *best, RaceEntry *w, Track *t);
   int BrakeBehind(RaceEntry *w, Track *t);
 };
-}
 
 #endif

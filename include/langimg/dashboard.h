@@ -56,14 +56,7 @@ struct Dashboard {
   void DrawSprite(int id, int x, int y, int abr, int fill, int color);
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 extern Dashboard gDashboard;
 extern DashboardDef gDashboardDef;
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

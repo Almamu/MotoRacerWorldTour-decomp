@@ -9,10 +9,6 @@
 #include "common.h"
 #include "langimg/vector.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A plane: its normal, and its distance with the normal's side in the top
 // bit (set: the normal taken the other way)
 struct Plane {
@@ -26,9 +22,5 @@ struct Plane {
   int DistXZ(Vector3 *v);           // v's distance from it, on x and z only
   int Dist(Vector3 *v);             // v's distance from it
 };
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

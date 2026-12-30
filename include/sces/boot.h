@@ -3,12 +3,12 @@
 
 #include "common.h"
 #include <libcd.h>
+#include <libetc.h>
 #include <libgpu.h>
 
 /* The boot executable's own code (src/sces/*.cpp) is C++, built with
- * GCC 2.91.66. Its free functions are declared extern "C" here so their
- * names (the build's symbols) stay plain; that doesn't change the code
- * they compile to. */
+ * GCC 2.91.66. Its free functions have C++ linkage (mangled names); only
+ * the two that ctors.s lists and the input layer's are declared extern "C". */
 
 /* Placeholder name: a work area, its start and size; one global instance
  * (gPictureBuf), set by main, which PictureShow decodes pictures in. */
@@ -189,16 +189,13 @@ void GraphicsVSyncCb(void);
 extern "C" {
 #endif
 
-/* The libraries' functions the signatures don't name, by their use */
-void CdSetDebug(int mode); /* libcd, near CdInit */
-void DrawPrim(void *prim); /* libgpu: DrawPrim, by its use */
+/* The input layer's (lib/psyq/sces/input), as the code calls it */
 int InputPoll(PadHandler *h,
               void *arg);     /* returns a value (the movie loop ignores it) */
 void InputInit(int a, int b); /* libpad */
 void InputSetStopAtFirst(int a); /* libpad */
 void InputSetModes(int a);       /* libpad */
 void InputQuit(void);            /* libpad */
-int StopCallback(void);          /* libetc */
 #ifdef __cplusplus
 }
 #endif

@@ -108,6 +108,7 @@ DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
 DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
 void SetDrawOffset(DR_OFFSET *p, u_short *ofs);
 void SetDispMask(int mask);
+void DrawPrim(void *p);
 
 #ifdef __cplusplus
 }

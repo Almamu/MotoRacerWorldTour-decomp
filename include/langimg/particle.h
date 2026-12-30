@@ -8,7 +8,6 @@
 // The particles (chunk_07 emits, moves and draws them): the
 // set of them, gParticles, of the kinds in gParticleDefs, spread by the table
 // of random fractions. Particles is a placeholder name.
-extern "C" {
 
 // What a particle is
 struct ParticleDef {
@@ -91,7 +90,6 @@ struct Particles {
 extern Particles gParticles;
 extern ParticleDef gParticleDefs[]; // the particles' kinds
 extern u16 gRandomFractionNext;     // the next random fraction taken
-}
 
 // 256 random 4.12 fractions, made by its constructor (gRandomFractions, built
 // by particle.cpp's static initializer)

@@ -119,7 +119,6 @@ void MovieKeyStop(int *key);
 extern "C" {
 #endif
 void VlcDecode(u_long *in, u_long *out);
-void DecDCTReset(int mode);
 void VlcInit(void);
 #ifdef __cplusplus
 }

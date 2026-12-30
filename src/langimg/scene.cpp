@@ -23,6 +23,7 @@
 #include <libgpu.h>
 #include <libgte.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
@@ -986,11 +987,6 @@ extern const int D_800B7304 __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_20, from WidgetList::FocusPrev: the widget lists, the pages and
  * the scene's first functions. (docs/matching/issue-21-langimg-chunk20.md) */
-
-extern "C" {
-
-int atoi(const char *s);
-}
 
 /* The group's cursor moved back to the previous menu that can be chosen (as its
  * mode says at the start); the old menu's handler called with 1, the new one's
