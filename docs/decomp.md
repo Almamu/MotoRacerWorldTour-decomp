@@ -586,9 +586,10 @@ the game's own classes (MotoBase, MotoAi):
   each byte store into `m_seats` (a volatile stood in), traffic's time read
   stays above the car's stores. Two declarations mattered: `gVrmTable` is
   declared `[]` (as 292 words it is small at -G5956 and racedraw's la
-  differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp but
-  not declared in a header (racepanel and racesetup, -G8, declare it one
-  word). racesetup, racepanel and raceplaces are -G5956 too (#1617): what
+  differs), and `gRaceFont0` is a `Font *[4]` defined in dashboard.cpp
+  (declared in racepanel.h, #1617: racepanel and racesetup at -G5956 read it
+  as the table, `RaceFontsInit`'s four `$gp` stores `gRaceFont0[0]` to
+  `[3]`; `gRaceFont1` to `gRaceFont3`, second names, are gone). racesetup, racepanel and raceplaces are -G5956 too (#1617): what
   looked like medium tables the original splits were a pointer and local
   initializers. racesetup matches as it is. racepanel's `RacePanel::UpdateRow`
   takes `HudContext *h = &gHudContext` after its early return (the split la
@@ -609,8 +610,7 @@ the game's own classes (MotoBase, MotoAi):
   keeps `gFrustumFar` (as a field the `lui` takes another register) and
   worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
   `gTimerRunTime` (as `gTimer.m_runTime` one register differs in
-  CameraTrack); racepanel keeps `gRaceFont1` to `gRaceFont3` (as the table at
-  -G8, RaceFontsInit's four `$gp` stores become an la and offsets). hud,
+  CameraTrack). hud,
   modulerunner and frustum (-G1024) read `gTimer`'s fields as fields;
   raceplaces' `gTimerNowWord` stays (as `gTimer.m_nowWord` the -G8 la of
   gTimer is kept in a register for the offset, where the original builds
@@ -888,7 +888,7 @@ original's calls (`P31`, `ZeroInt`,
 A few globals no header declares yet are read by two or more files, each with
 the type its code matches with (an `int` where another reads an array, so
 `-G8` takes it for small data; a `u16` table another reads as `short`, which
-picks `lhu` or `lh`): `gRaceFont0`-`gRaceFont3`, `gProgressGauge`,
+picks `lhu` or `lh`): `gProgressGauge`,
 `gAcosTable`, `gGameStateBits`, `gDefaultLanguage`, `gHudUnits`, `gRndSplitLength`,
 `gSeriesTable`, `gTrackTypes`, `gTrackShortNames`, `gGameChamps` and the
 menu pages' `gMotosPage`, `gMotos2Page`, `gLoadPage`, `gSavePage`. Each file's

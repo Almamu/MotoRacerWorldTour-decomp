@@ -464,9 +464,8 @@ The rest (the last disassembled runs, once every file was cut):
   the file first declares them: the dashboard (`gDashboard`, 0x4A bytes), then
   on 8 the HUD's context, which its static initializer clears (`gHudContext`),
   the gauge's ends (four shorts on 8), the HUD's layouts
-  `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, a table of four;
-  `gRaceFont1` to `gRaceFont3`, which the -G8 race panel reads, second names:
-  the word before is their alignment), the five map markers (`gMapMarkers`, 16 bytes each),
+  `gHudLayouts`, on 8 the four fonts (`gRaceFont0`, a table of four, which
+  racepanel.h declares: the word before is its alignment), the five map markers (`gMapMarkers`, 16 bytes each),
   `D_800CBDB8` and a word nothing reads, `D_800CBDBC`. `D_800CBDB8` is read
   only by chunk_29, whose race script binds it next to `gHudLayouts` and the
   race panel's globals, so it is put with them in this file rather than in

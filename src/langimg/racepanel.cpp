@@ -27,7 +27,6 @@
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
 extern "C" {
-extern int gRaceFont0, gRaceFont1, gRaceFont2, gRaceFont3;
 // The SDF's units table: each units' text from 0x08
 struct HudUnits {
   int m_00[2];
@@ -727,10 +726,10 @@ void Shadow::Draw(int i) {
 }
 
 void RaceFontsInit(void) {
-  gRaceFont0 = (int)gVrmTable[19];
-  gRaceFont1 = (int)gVrmTable[18];
-  gRaceFont2 = (int)gVrmTable[17];
-  gRaceFont3 = (int)gVrmTable[20];
+  gRaceFont0[0] = (Font *)gVrmTable[19];
+  gRaceFont0[1] = (Font *)gVrmTable[18];
+  gRaceFont0[2] = (Font *)gVrmTable[17];
+  gRaceFont0[3] = (Font *)gVrmTable[20];
 }
 
 void RacePanelSetUnits(int i) {

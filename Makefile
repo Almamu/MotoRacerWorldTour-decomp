@@ -459,10 +459,10 @@ langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
 langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
-langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
+langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0
 # The race panel at -G5956 to cc1: gGameState's fields one access each
 langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956
-langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps
+langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gStartLightSteps
 langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNext,D_800C8C74,gPacketSize
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
 langimg.worldview_cam_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint

@@ -14,6 +14,7 @@
 #include "langimg/particle.h"
 #include "langimg/picture.h"
 #include "langimg/race.h"
+#include "langimg/racepanel.h"
 #include "langimg/screen.h"
 #include "langimg/seq.h"
 #include "langimg/sprite.h"
@@ -553,8 +554,6 @@ int Seq::Start(int a, int back, int c) {
 
 extern "C" {
 
-extern int gRaceFont0; // the font
-
 // CollPos::Move's last two faces (a local pair, copied whole; not a layout)
 struct FacePair {
   CollFace *m_last;
@@ -831,9 +830,9 @@ void Dashboard::Draw(int wide) {
   }
   {
     /* the font through a pointer: the original reads it there */
-    int *font = &gRaceFont0;
+    Font **font = gRaceFont0;
 
-    ((Font *)*font)->Draw(buf, m_x + x - 2, m_y + y - 11, (short *)h);
+    (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, (short *)h);
   }
   if (wide) {
     DrawSprite(0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);

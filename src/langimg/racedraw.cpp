@@ -37,7 +37,6 @@ extern "C" {
  * word this file reads with $gp; chunk_33's data follows (one file?) */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
-extern Font *gRaceFont0[4]; // the race HUD's fonts (dashboard.cpp)
 
 void MapMarkersReset(void);
 void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);

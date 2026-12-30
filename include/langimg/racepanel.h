@@ -14,6 +14,7 @@
 extern "C" {
 #endif
 
+struct Font;
 struct RaceEntry;
 struct Race;
 struct CModuleMr3;
@@ -65,7 +66,8 @@ struct RacePanel {
 extern RacePanel *gRacePanel; // the level's (an SDF variable)
 
 void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text
-// The race HUD's four fonts (gRaceFont0 to gRaceFont3) from gVrmTable
+// The race HUD's four fonts, from gVrmTable (RaceFontsInit; dashboard.cpp's)
+extern Font *gRaceFont0[4];
 void RaceFontsInit(void);
 
 #ifdef __cplusplus
