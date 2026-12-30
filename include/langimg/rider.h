@@ -19,6 +19,14 @@ struct Pose;
 
 // A rider's pose state (RaceEntry::m_3EC to 0x52F, as chunk_38 passes it)
 struct RiderState {
+  // m_jumpState: the rider's crouch at a landing
+  enum {
+    JUMP_NONE,   // none yet (cleared in the air)
+    JUMP_PUSHED, // pushed down by m_crouchSpeed
+    JUMP_EASING, // eased back (m_crouchChan)
+    JUMP_DONE    // back up
+  };
+
   u8 m_00[0xC];
   int m_holding; // RiderState::AnimHold: holding the pose, until m_holdUntil
   int m_10;      // only cleared (RiderState::Reset)
@@ -39,9 +47,7 @@ struct RiderState {
   int m_twist;       // the joint's z turn from the steering (+-0x555)
   int m_crouchSpeed; // the crouch's speed: the bike's in y off the ground, then
                      // sprung
-  // the crouch's state: 1 pushed by m_crouchSpeed, 2 eased back (m_crouchChan),
-  // 3 done
-  int m_jumpState;
+  int m_jumpState;   // the crouch's state (JUMP_*)
   Ease m_throttleChan; // RiderState::AnimFromInput: the throttle's blend, to
                        // the speed / 24
   Ease m_crouchChan;   // the crouch eased back after a landing
