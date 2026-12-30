@@ -329,7 +329,7 @@ int Font::DrawKerned(char *t, int x, int y) {
 
         p[0] = 0x04000000;
         p[1] = col | 0x64000000;
-        p[3] = *(u16 *)g | pal;
+        p[3] = g->m_uv | pal;
         p[4] = g->m_width | f->m_height << 16;
         p[2] = (cx & 0xFFFF) | cy << 16;
         ADD_PRIM(ot + 1, p);
@@ -378,7 +378,7 @@ int Font::DrawKerned(char *t, int x, int y) {
       }
       p[0] = 0x04000000;
       p[1] = col | 0x64000000;
-      p[3] = *(u16 *)g | pal;
+      p[3] = g->m_uv | pal;
       p[4] = g->m_width | f->m_height << 16;
       p[2] = (cx & 0xFFFF) | cy << 16;
       ADD_PRIM(ot + 1, p);
@@ -463,7 +463,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
   s = str;
   if (s) {
     int flags = gFontFlags;
-    FontGlyph *gl;
+    u32 *gl;
     int hy, col, first, last, sp, pal, ys, space;
     u_long *ot;
     u32 *p;
@@ -487,7 +487,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
     x0 = x;
     first = m_first;
     last = first + m_count - 1;
-    gl = m_glyphs;
+    gl = m_glyphWords;
     col = gFontPrimColour;
     hy = m_height << 16;
     space = m_space;
@@ -507,11 +507,11 @@ void Font::Draw(char *text, int x, int y, short *r) {
     goto next;
     for (;;) {
       if (c >= first && c <= last) {
-        FontGlyph *gp = &gl[c - first];
+        u32 *gp = &gl[c - first];
         int g;
         int w;
 
-        g = *(int *)gp; // the glyph as a word: its corner (the UV) and width
+        g = *gp; // its UV in the low half, its width above
         p[0] = 0x04000000;
         p[1] = col;
         p[2] = (x & 0xFFFF) | ys;
@@ -846,7 +846,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 
         p[0] = 0x04000000;
         SetSpriteColour(p);
-        p[3] = *(u16 *)g | pal;
+        p[3] = g->m_uv | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
         ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
@@ -886,7 +886,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
         p = (u32 *)gPacketNext;
         p[0] = 0x04000000;
         SetSpriteColour(p);
-        p[3] = *(u16 *)g | pal;
+        p[3] = g->m_uv | pal;
         p[4] = g->m_width | m_height << 16;
         p[2] = ((cx - (g->m_width >> 1)) & 0xFFFF) | cy << 16;
         ADD_PRIM(gOt + OtClampZ(1), gPacketNext);
