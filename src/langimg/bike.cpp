@@ -2959,14 +2959,14 @@ void CobjetMotoHumain::GroundDrag() {
   } else {
     Motor *mo = m_motor;
 
-    if (mo->m_flags & 1 && m_leanState) {
+    if (mo->m_flags & Motor::FLAG_LEAN_KICK && m_leanState) {
       if (m_speed <= 0x9FFF) {
         f = MULSHIFT(m_groundLoad, mo->m_looseGrip, 12) / 4096;
       }
     } else {
       // The motor read from the bike again: GCSE then shares that load with mo,
       // and its m_20 is loaded again, as the original (mo->m_20 is shared)
-      if (!(m_motor->m_flags & 1)) {
+      if (!(m_motor->m_flags & Motor::FLAG_LEAN_KICK)) {
         if (m_offRoad & OFF_ROAD_LOOSE) {
           m_looseGroundTime += m_frameMs;
         } else if (m_looseGroundTime > 0) {
@@ -3062,7 +3062,7 @@ void CobjetMotoHumain::TurnMove(Vector3 *v) {
 // motor's flag 2, then the turn it makes
 void CobjetMotoHumain::Steer(int x, int f) {
   m_yawStep = 0;
-  if (m_motor->m_flags & 2) {
+  if (m_motor->m_flags & Motor::FLAG_ANALOG_STEER) {
     SteerAnalog(x, f);
   } else {
     SteerDigital(x, f);
@@ -5790,7 +5790,7 @@ void CobjetMotoHumain::SteerDigital(int x, int f) {
     return;
   }
   if (fl & MotoState::BUTTON_RIGHT) {
-    if (m_motorKind != 1 || (m->m_flags & 0x10)) {
+    if (m_motorKind != 1 || (m->m_flags & Motor::FLAG_QUICK_REVERSE)) {
       if (m_steer < 0) {
         m_steer = -m_steer;
       }
@@ -5808,7 +5808,7 @@ void CobjetMotoHumain::SteerDigital(int x, int f) {
     }
     m_steer = k;
   } else if (fl & MotoState::BUTTON_LEFT) {
-    if (m_motorKind != 1 || (m->m_flags & 0x10)) {
+    if (m_motorKind != 1 || (m->m_flags & Motor::FLAG_QUICK_REVERSE)) {
       if (m_steer > 0) {
         m_steer = -m_steer;
       }
@@ -5956,7 +5956,7 @@ void CobjetMotoHumain::Turn() {
     }
     q = m_motor->m_turnRateLow + (p - m_motor->m_turnRateLow) * t / 4096;
   }
-  if ((m_motor->m_flags & 1) && m_leanState != LEAN_NONE &&
+  if ((m_motor->m_flags & Motor::FLAG_LEAN_KICK) && m_leanState != LEAN_NONE &&
       m_leanState != LEAN_OFF_ROAD) {
     q = q * 0x4CC / 4096;
   } else {
@@ -6257,7 +6257,7 @@ void CobjetMotoHumain::Turn() {
       y = y * m_speed / 40960;
     }
     y = CLAMP(y, -m_motor->m_maxLean, m_motor->m_maxLean);
-    if (m_motor->m_flags & 1) {
+    if (m_motor->m_flags & Motor::FLAG_LEAN_KICK) {
       m_leanKickEase.Step(m_frameMs);
       m_lean = y;
       if (m_leanKickEase.m_value) {
@@ -6280,7 +6280,7 @@ void CobjetMotoHumain::Turn() {
         abs(dl) >= 0x99A) {
       m_entry->m_crashAsk = -4;
     }
-    if (m_motor->m_flags & 1) {
+    if (m_motor->m_flags & Motor::FLAG_LEAN_KICK) {
       m_yawOffset = m_leanKickEase.m_value * m_leanKick / 4096;
     } else {
       m_yawOffset = 0;
@@ -6290,8 +6290,8 @@ void CobjetMotoHumain::Turn() {
     if (m_spinTime) {
       dl = dl * (0x1000 - (m_spinTime << 12) / 1000) / 4096;
     }
-    if ((m_motor->m_flags & 1) && m_leanState != LEAN_NONE &&
-        m_leanState != LEAN_OFF_ROAD) {
+    if ((m_motor->m_flags & Motor::FLAG_LEAN_KICK) &&
+        m_leanState != LEAN_NONE && m_leanState != LEAN_OFF_ROAD) {
       dl = CLAMP(dl, -0x80, 0x80);
     }
     dl <<= 4;
@@ -6385,7 +6385,7 @@ int CobjetMotoHumain::Drift() {
     hi = m_motor->m_pitchHigh;
   } else if (m_motorKind == 0) {
 
-    if (m_motor->m_flags & 1) {
+    if (m_motor->m_flags & Motor::FLAG_LEAN_KICK) {
       int tgt = 0;
       int st = (s8)m_leanState;
 
@@ -6424,7 +6424,7 @@ int CobjetMotoHumain::Drift() {
       lo = m_motor->m_pitchLow;
     }
   }
-  if ((m_motor->m_flags & 4) && r > 0x1000) {
+  if ((m_motor->m_flags & Motor::FLAG_RANDOM_DRIFT) && r > 0x1000) {
     m_randomDriftTimer -= m_frameMs;
     if (m_randomDriftTimer <= 0) {
       m_randomDriftTimer = (m_pos.vx + m_pos.vz) % 1000;

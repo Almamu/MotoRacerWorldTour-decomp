@@ -82,10 +82,20 @@ struct Motor {
   int m_powerLo, m_powerLoSlope; // 0x10: the power below m_peakRpm: a line, lo
                                  // + rpm * slope
   int m_powerHi, m_powerHiSlope; // 0x18: and above it
-  // 0x20: bit 0 the lean kick (CobjetMotoHumain::Turn) and the turn slowed
-  // while leaning; bits 1-3 read only as switches of the physics; bit 4: the
-  // steering reverses at once on kind 1 too (CobjetMotoHumain::SteerDigital)
-  int m_flags;
+  // m_flags
+  enum {
+    // the lean kick (CobjetMotoHumain::Turn) and the turn slowed
+    // while leaning
+    FLAG_LEAN_KICK = 0x1,
+    FLAG_ANALOG_STEER = 0x2, // steered by the stick (CobjetMotoHumain::Steer)
+    FLAG_RANDOM_DRIFT = 0x4, // drifts at random times (CobjetMotoHumain::Drift)
+    // 0x8: a switch of the turn's physics, its use unclear
+    // the steering reverses at once on kind 1 too
+    // (CobjetMotoHumain::SteerDigital)
+    FLAG_QUICK_REVERSE = 0x10
+  };
+
+  int m_flags;         // 0x20: FLAG_*
   s8 m_kind;           // 0x24: its kind
   s8 m_gears;          // 0x25
   short m_idle;        // 0x26: the idle engine speed (the torque's lowest)
