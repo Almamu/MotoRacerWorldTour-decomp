@@ -75,7 +75,7 @@ class HudText : public HudItem {
 public:
   short m_slot; // 0x48: its string's index in gHudTextObjects, or -1
   short m_font; // 0x4A: its font (gVrmTable's index)
-  int m_text;   // 0x4C: its string, in gHudTextObjects' buffer
+  char *m_text; // 0x4C: its string, in gHudTextObjects' buffer
 
   HudText(); // HudItem's, Reset
   virtual void Reset();
@@ -112,7 +112,7 @@ struct HudTextPool {
   ~HudTextPool(); // Free
   void Free();
   void Alloc(int n, short size);
-  int Add(char *t, int len); // a text's index, or -1
+  int Add(const char *t, int len); // a text's index, or -1
   void Remove(int k);
 };
 
@@ -125,7 +125,7 @@ struct HudList {
   HudList();
   void Alloc(int n);
   int Add(int screen, HudItem *s, short id);
-  HudText *AddText(int screen, char *t, int x, int y, int col, short id);
+  HudText *AddText(int screen, const char *t, int x, int y, int col, short id);
   void Remove(int i);
   void RemoveId(int id);
   int HasId(int id);
@@ -179,7 +179,8 @@ struct HudFeed {
   void SlotShown(HudFeedSlot *s, int now);
   void SlotOut(HudFeedSlot *s, int now);
   void Update();
-  int Add(char *text, int life, int font, int col, int align, int d, int mask);
+  int Add(const char *text, int life, int font, int col, int align, int d,
+          int mask);
   void Remove(HudFeedSlot *s);
   void Clear();
   int FirstFree();
