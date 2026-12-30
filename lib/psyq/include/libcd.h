@@ -44,6 +44,7 @@ int CdReadyCallback(void (*func)(int status, u_char *result));
 CdlFILE *CdSearchFile(CdlFILE *fp, char *name);
 int CdPosToInt(CdlLOC *p);
 CdlLOC *CdIntToPos(int i, CdlLOC *p);
+void CdSetDebug(int level);
 
 /* streaming */
 void StCdInterrupt(void);

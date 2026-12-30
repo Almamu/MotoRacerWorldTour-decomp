@@ -728,7 +728,7 @@ copy a constant from a register that already holds it: 2.91.66 never did,
 How they matched: [docs/matching/issue-97-psyq-input.md](matching/issue-97-psyq-input.md).
 
 `lib/psyq/include/` declares what the executables' own code calls, in one
-header per library as the SDK has them (`libapi.h`, `libetc.h`, `libgpu.h`,
+header per library as the SDK has them (`libapi.h`, `libcard.h`, `libetc.h`, `libgpu.h`,
 `libgte.h` and `inline_c.h`, `libcd.h`, `libsnd.h`, `libspu.h`, `libpress.h`,
 and the libc's `stdio.h`, `stdlib.h`, `string.h`, `memory.h`, `stddef.h`,
 `stdarg.h`, `sys/types.h`), written from their use and Sony's documented

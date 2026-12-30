@@ -225,7 +225,7 @@ struct Mr3RaceArgs {
 // The race's arguments the menu and race modules post (raceslots.cpp's .sbss,
 // a Mr3RaceArgs's words, posted by gMr3RaceArgs's address: gMr3RaceArgs the
 // display, then the race's mode, its laps and its course's kind)
-extern "C" int gMr3RaceArgs, gRaceArgsMode, gRaceArgsLaps, gRaceArgsCourseKind;
+extern int gMr3RaceArgs, gRaceArgsMode, gRaceArgsLaps, gRaceArgsCourseKind;
 
 // The level's demo header (its root 46, the module's m_demo; 0x134 bytes): the
 // settings and results of the race its demo replay was recorded in, put back

@@ -16,10 +16,6 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // What it points at, declared so race.h can embed it (race.h includes it)
 struct RaceEntry;
 struct CollFace;
@@ -131,9 +127,5 @@ struct CrashBody {
 // The rider's fall animation (RaceEntry::m_3E0's track) by the kind of fall
 // (chunk_38's data)
 extern s8 gCrashFallTrack[];
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

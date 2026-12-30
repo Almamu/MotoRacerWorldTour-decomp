@@ -30,9 +30,6 @@ struct LineG3Words {
   u32 m_c2;
   u32 m_xy2;
 };
-extern "C" {
-void DrawPrim(void *p);
-}
 void GameInitHook(void);
 extern s8 D_800C9D3C;
 void RaceFlagsClear(u32 *p) { *p = 0; }

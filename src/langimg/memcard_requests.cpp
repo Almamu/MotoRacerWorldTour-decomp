@@ -2,18 +2,14 @@
 #include "langimg/memcard.h"
 #include "langimg/strutil.h"
 #include "match.h"
+#include <libapi.h>
+#include <libcard.h>
 #include <stdio.h>
 #include <string.h>
 
 extern char gCardSlotFileFormat[];
 extern const char gCardPathFormat[]; // "%s%s%s", in .rodata (a literal this
                                      // short would go to .sdata)
-
-extern "C" {
-int erase(char *name);
-int open(char *name, int mode);
-int close(int fd);
-}
 
 // The literals CardFileSave reads, in .rodata (defined after it, see
 // gCardPathFormat)
@@ -84,11 +80,6 @@ extern const char gCardTitleFormat[8] __attribute__((section(".rodata"))) =
 extern const char gCardStrFormat[4] __attribute__((section(".rodata"))) = "%s";
 extern const char gCardSaveLogFormat[24] __attribute__((section(".rodata"))) =
     "save filename : %s %d\n";
-
-extern "C" {
-int lseek(int fd, int off, int whence);
-int read(int fd, void *buf, int n);
-}
 
 /* A file read from the card, in two steps: flags 0 opens it and starts the
  * read (the events cleared unless flags has 0x10); flags 1 polls the read's
@@ -446,14 +437,6 @@ void CardCancel(int n) {
 
 void CardSetGameOnly(int v) { gCardGameOnly[0] = v; }
 
-extern "C" {
-int _card_info(int chan);
-int _card_clear(int chan);
-int _card_load(int chan);
-int _card_read(int chan, int block, u8 *buf);
-int _card_chan(void);
-int format(char *name);
-}
 extern int gCardLastError[];
 extern const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
 // "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before

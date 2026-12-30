@@ -892,7 +892,7 @@ relocated fields masked.
 ### Headers
 
 The SDK's functions and types are declared by `lib/psyq/include/`'s headers,
-split as the SDK's are: `libapi.h`, `libetc.h`, `libgpu.h` (with the GPU's
+split as the SDK's are: `libapi.h`, `libcard.h`, `libetc.h`, `libgpu.h` (with the GPU's
 packet codes), `libgte.h`, `libcd.h`, `libsnd.h`, `libspu.h`, `libpress.h`,
 the libc's `stdio.h`, `stdlib.h`, `string.h`, `memory.h`, `stddef.h`,
 `stdarg.h`, `sys/types.h`, and `inline_c.h` (the GTE's instructions as the

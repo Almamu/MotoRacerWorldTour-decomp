@@ -10,6 +10,7 @@ int VSync(int mode);
 int VSyncCallback(void (*f)(void));
 void *InterruptCallback(int irq, void (*f)());
 void ResetCallback(void);
+void StopCallback(void);
 int SetVideoMode(long mode);
 
 #ifdef __cplusplus

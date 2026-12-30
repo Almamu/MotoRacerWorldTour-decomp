@@ -7,17 +7,11 @@
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
 #include <libapi.h>
+#include <libcard.h>
 #include <stdio.h>
 
 /* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */
-
-extern "C" {
-int _card_chan(void);
-int TestEvent(int ev);
-int DisableEvent(int ev);
-int CloseEvent(int ev);
-}
 
 void CardSwOnIoe(void) {
   int ch = _card_chan();
@@ -161,13 +155,6 @@ int CardHwResult(void) { return gCardHwResult[0]; }
 char gCardSlotFileFormat[] __attribute__((section(".rodata"))) = "bu%02x:%s%s";
 char D_800B7B6C[] __attribute__((section(".rodata"))) = "";
 
-extern "C" {
-int open(char *name, int mode);
-int close(int fd);
-int lseek(int fd, int off, int whence);
-int read(int fd, void *buf, int n);
-}
-
 /* A file read from card n, a sector of 0x800 bytes at a time, each ending
  * with the sum of what came before: flags 0 opens it and starts on the first
  * sector; flags 1 polls the sector's read, checks its sum, starts on the next
@@ -251,10 +238,6 @@ int CardFileRead(int n, char *name, int *buf, int size, int flags) {
     close(gCardRdFd[0]);
   }
   return r;
-}
-
-extern "C" {
-int write(int fd, void *buf, int n);
 }
 
 /* A file written to card n, 0x7FC bytes at a time, each block with the sum

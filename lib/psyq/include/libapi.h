@@ -12,6 +12,19 @@ void ExitCriticalSection(void);
 long OpenEvent(unsigned long desc, long spec, long mode, void (*func)(void));
 long EnableEvent(long event);
 long SetSp(long sp); /* the stack pointer set, the old one returned */
+long TestEvent(long event);
+long DisableEvent(long event);
+long CloseEvent(long event);
+void FlushCache(void);
+
+/* The BIOS's files (the memory cards': "bu00:..."): a descriptor, or -1 */
+long open(char *name, unsigned long mode);
+long close(long fd);
+long lseek(long fd, long offset, long whence);
+long read(long fd, void *buf, long n);
+long write(long fd, void *buf, long n);
+long erase(char *name);
+long format(char *name);
 
 #ifdef __cplusplus
 }

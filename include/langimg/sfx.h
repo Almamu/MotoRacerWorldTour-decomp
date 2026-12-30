@@ -11,6 +11,7 @@
 #include "common.h"
 #include "langimg/vector.h"
 #include "sndworld.h"
+#include <libspu.h>
 
 // A race's bank (gSfxBanks): its file's name, what it's for, and its names
 struct SfxBank {
@@ -60,13 +61,6 @@ extern char *gSfxVolumeGroups[6]; // the five groups' names
 void SndSetReverb(int type, int depth); // the reverb
 void SndSetGroupVolume(const char *group, int vol);
 void SndSetOutput(int mode);
-#ifdef __cplusplus
-extern "C" {
-#endif
-void SpuSetCommonMasterVolume(short left, short right);
-#ifdef __cplusplus
-}
-#endif
 
 void SfxInit(void);
 void SfxQuit(void);
