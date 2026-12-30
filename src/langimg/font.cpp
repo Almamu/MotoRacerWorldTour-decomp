@@ -33,9 +33,10 @@ int Font::KernPair(u8 a, u8 b) {
 
 /* A string's width with its kerning, up to the end of its line. */
 // Walked through a copy of the string, so the string isn't kept in $a1 and the
-// previous character takes $a3, as the original; the space's glyph width read
-// from the font as a byte, and the glyph's spacing as in Font::TextSizeKerned
-// (see there).
+// previous character takes $a3, as the original; the space's glyph through a
+// pointer to it (its width read as m_glyphs[i].m_width hoists &m_glyphs out of
+// the loop: 8 off), and the glyph's spacing as in Font::TextSizeKerned (see
+// there).
 int Font::LineWidthKerned(char *s) {
   u8 prev = 0;
   int w = 0;
@@ -51,9 +52,9 @@ int Font::LineWidthKerned(char *s) {
       break;
     case ' ':
       if (m_first <= ' ') {
-        u8 g = ((u8 *)this)[(c - m_first) * 4 + 0x1A];
+        FontGlyph *g = &m_glyphs[c - m_first];
 
-        w += g + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
+        w += g->m_width + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
       } else {
         w += m_space;
       }
@@ -66,14 +67,14 @@ int Font::LineWidthKerned(char *s) {
 
         if (m_pairs) {
           if (m_kern) {
-            int base = ((m_count * m_count) & ~3) + 4;
+            int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
               s8 *kt = m_kerns;
 
               w += kt[prev - m_first + m_count * i];
             }
-            g = (FontGlyph *)((u8 *)&m_glyphs[i] + base);
+            g = &m_glyphs[i] + (table >> 2);
           } else {
             if (prev) {
               w += KernPair(prev, c);
@@ -135,9 +136,9 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
       break;
     case ' ':
       if (m_first <= ' ') {
-        int g = ((u8 *)this)[(c - m_first) * 4 + 0x1A];
+        FontGlyph *g = &m_glyphs[c - m_first];
 
-        w += g + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
+        w += g->m_width + (gFontSpacing == -1 ? m_spacing : gFontSpacing);
       } else {
         w += m_space;
       }
@@ -150,14 +151,14 @@ int Font::TextSizeKerned(char *s, u32 *size, short *first) {
 
         if (m_pairs) {
           if (m_kern) {
-            int base = ((m_count * m_count) & ~3) + 4;
+            int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
               s8 *kt = m_kerns;
 
               w += kt[prev - m_first + m_count * i];
             }
-            g = (FontGlyph *)((u8 *)&m_glyphs[i] + base);
+            g = &m_glyphs[i] + (table >> 2);
           } else {
             if (prev) {
               w += KernPair(prev, c);
@@ -349,7 +350,7 @@ int Font::DrawKerned(char *t, int x, int y) {
       }
       if (f->m_pairs) {
         if (f->m_kern) {
-          int base = ((f->m_count * f->m_count) & ~3) + 4;
+          int table = ((f->m_count * f->m_count) & ~3) + 4; // its size in bytes
 
           if (prev) {
             s8 *kt = f->m_kerns;
@@ -358,7 +359,7 @@ int Font::DrawKerned(char *t, int x, int y) {
               cx += kt[prev - f->m_first + f->m_count * i];
             } while (0);
           }
-          g = (FontGlyph *)((u8 *)&f->m_glyphs[i] + base);
+          g = &f->m_glyphs[i] + (table >> 2);
         } else {
           if (prev) {
             cx += f->KernPair(prev, c);
@@ -442,12 +443,12 @@ int Font::DrawKerned(char *t, int x, int y) {
 // at its top, loop.c hoists the constants. Code 1's colour stays in a
 // do { } while (0) (a workaround, docs/decomp.md, "Loop-note workarounds"):
 // without its notes sched moves the skip's add into the load's delay slot and
-// the lui after it (4 off). Through a byte pointer the glyph table's base goes
-// first in the addu. The icon's closing packet sets its mode word before its
-// tag; the last packet's two halves in locals put the mode in $a0. The
-// string copied to a local past the font's test (the parameter stays in $a1);
-// the icon's corner bytes read into locals first; the spacing as two loads,
-// then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
+// the lui after it (4 off). The glyph through a pointer to it (as gl[i] the
+// index goes first in the addu). The icon's closing packet sets its mode word
+// before its tag; the last packet's two halves in locals put the mode in $a0.
+// The string copied to a local past the font's test (the parameter stays in
+// $a1); the icon's corner bytes read into locals first; the spacing as two
+// loads, then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
 // height's word last (they are spilled in the original's slots).
 void Font::Draw(char *text, int x, int y, short *r) {
   u8 *str = (u8 *)text;
@@ -506,11 +507,11 @@ void Font::Draw(char *text, int x, int y, short *r) {
     goto next;
     for (;;) {
       if (c >= first && c <= last) {
+        FontGlyph *gp = &gl[c - first];
         int g;
         int w;
-        int i = (c - first) * 4;
 
-        g = *(int *)((u8 *)gl + i);
+        g = *(int *)gp; // the glyph as a word: its corner (the UV) and width
         p[0] = 0x04000000;
         p[1] = col;
         p[2] = (x & 0xFFFF) | ys;
@@ -587,8 +588,8 @@ void Font::Draw(char *text, int x, int y, short *r) {
  * tests and walks the copy, the width in $a1. A plain copy is coalesced with
  * the parameter (or CSE has the tests read the parameter), and the width then
  * skips $a1, which the parameter prefers. The loop is entered at its test, at
- * the bottom, as Font::Draw's (see there); the glyph's offset scaled apart
- * (gl[k] adds the index first: 1 off). */
+ * the bottom, as Font::Draw's (see there); the glyph through a pointer
+ * to it (gl[k] adds the index first: 1 off). */
 int Font::TextWidth(char *str) {
   u8 *s = (u8 *)str;
   int w;
@@ -619,10 +620,10 @@ int Font::TextWidth(char *str) {
   goto next;
   for (;;) {
     if (c >= first && c <= last) {
-      int o = (c - first) * 4;
+      FontGlyph *g = &gl[c - first];
 
       w += sp;
-      w += ((FontGlyph *)((u8 *)gl + o))->m_width;
+      w += g->m_width;
     } else if (c == ' ') {
       w += space;
     } else if (c == 1) {
@@ -865,14 +866,14 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
 
         if (m_pairs) {
           if (m_kern) {
-            int base = ((m_count * m_count) & ~3) + 4;
+            int table = ((m_count * m_count) & ~3) + 4; // its size in bytes
 
             if (prev) {
               s8 *kt = m_kerns;
 
               cx += kt[prev - m_first + m_count * k];
             }
-            g = (FontGlyph *)((u8 *)&m_glyphs[k] + base);
+            g = &m_glyphs[k] + (table >> 2);
           } else {
             if (prev) {
               cx += KernPair(prev, c);
