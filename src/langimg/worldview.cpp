@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gpu.h"
 #include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/display.h"
@@ -513,11 +514,11 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
   }
   do {
     u32 fl = f->m_flags;
-    u32 q = fl & 0xC;
-    int k = q == 0xC;
+    u32 q = fl & WorldFace::FLAG_QUAD;
+    int k = q == WorldFace::FLAG_QUAD;
     WorldFaceTex *uv;
 
-    if (fl & 0x10) {
+    if (fl & WorldFace::FLAG_SHADED) {
       k |= 2;
     }
     uv = (WorldFaceTex *)(m_mesh->m_faceSet->m_textures + f->m_texture);
@@ -538,14 +539,15 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
         fail = 1;
         goto done;
       }
-      code = (fl & 0x40) ? 0x26 : 0x24;
+      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_FT3 | GPU_SEMI_TRANS
+                                               : GPU_POLY_FT3;
       w = f->m_points;
       if (full) {
         c0 = f->m_colour;
       } else {
         c0 = uv->m_colors[0];
       }
-      c0 |= code << 24;
+      c0 |= code << GPU_CODE_SHIFT;
       m = (int)((fl << 30) & 0xC0000000) >> 9;
       u0 = uv->m_uv0;
       u1 = uv->m_uv1;
@@ -555,8 +557,8 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       pk[3] = u0;
       pk[5] = u1;
       ((u16 *)pk)[14] = u2;
-      if (fl & 0x100) {
-        m |= 0x10;
+      if (fl & WorldFace::FLAG_TWO_SIDED) {
+        m |= WorldPiece::FLAG_TWO_SIDED;
       }
       if (fl & 0x80) {
         m |= 0x20;
@@ -588,14 +590,15 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
         fail = 1;
         goto done;
       }
-      code = (fl & 0x40) ? 0x2E : 0x2C;
+      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_FT4 | GPU_SEMI_TRANS
+                                               : GPU_POLY_FT4;
       w = f->m_points;
       if (full) {
         c0 = f->m_colour;
       } else {
         c0 = uv->m_colors[0];
       }
-      c0 |= code << 24;
+      c0 |= code << GPU_CODE_SHIFT;
       m = (int)((fl << 30) & 0xC0000000) >> 9;
       u0 = uv->m_uv0;
       u1 = uv->m_uv1;
@@ -607,8 +610,8 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       pk[5] = u1;
       ((u16 *)pk)[18] = u2;
       ((u16 *)pk)[14] = u3;
-      if (fl & 0x100) {
-        m |= 0x10;
+      if (fl & WorldFace::FLAG_TWO_SIDED) {
+        m |= WorldPiece::FLAG_TWO_SIDED;
       }
       if (fl & 0x80) {
         m |= 0x20;
@@ -641,7 +644,8 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
         fail = 1;
         goto done;
       }
-      code = (fl & 0x40) ? 0x36 : 0x34;
+      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_GT3 | GPU_SEMI_TRANS
+                                               : GPU_POLY_GT3;
       w = f->m_points;
       c = uv->m_colors;
       if (full) {
@@ -649,7 +653,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       }
       m = (int)((fl << 30) & 0xC0000000) >> 9;
       c0 = c[0];
-      c0 |= code << 24;
+      c0 |= code << GPU_CODE_SHIFT;
       c1 = c[1];
       c2 = c[2];
       u0 = uv->m_uv0;
@@ -662,8 +666,8 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       pk[1] = c0;
       pk[4] = c1;
       pk[7] = c2;
-      if (fl & 0x100) {
-        m |= 0x10;
+      if (fl & WorldFace::FLAG_TWO_SIDED) {
+        m |= WorldPiece::FLAG_TWO_SIDED;
       }
       if (fl & 0x80) {
         m |= 0x20;
@@ -696,14 +700,15 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
         fail = 1;
         goto done;
       }
-      code = (fl & 0x40) ? 0x3E : 0x3C;
+      code = (fl & WorldFace::FLAG_SEMI_TRANS) ? GPU_POLY_GT4 | GPU_SEMI_TRANS
+                                               : GPU_POLY_GT4;
       w = f->m_points;
       c = uv->m_colors;
       if (full) {
         c = (u32 *)f->m_colour;
       }
       c0 = c[0];
-      c0 |= code << 24;
+      c0 |= code << GPU_CODE_SHIFT;
       m = (int)((fl << 30) & 0xC0000000) >> 9;
       c1 = c[1];
       c2 = c[2];
@@ -721,8 +726,8 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       pk[4] = c1;
       pk[10] = c2;
       pk[7] = c3;
-      if (fl & 0x100) {
-        m |= 0x10;
+      if (fl & WorldFace::FLAG_TWO_SIDED) {
+        m |= WorldPiece::FLAG_TWO_SIDED;
       }
       if (fl & 0x80) {
         m |= 0x20;
