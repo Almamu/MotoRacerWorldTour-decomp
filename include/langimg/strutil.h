@@ -7,7 +7,7 @@
 // (chunk_74, empty) is psyq.h's.
 
 #include "common.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 #ifdef __cplusplus
 extern "C" {

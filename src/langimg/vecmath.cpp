@@ -1,6 +1,5 @@
 #include "langimg/vecmath.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/display.h"
 #include "langimg/frame.h"
@@ -11,6 +10,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The script's evaluator, the math, matrices and vectors: the old chunk_67
  * (transposes, inverses, angles, minima;

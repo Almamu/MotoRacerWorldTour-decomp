@@ -1,11 +1,11 @@
 #include "langimg/font.h"
 #include "common.h"
-#include "gpu.h"
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
 #include "match.h"
+#include <libgpu.h>
 
 // A word stored anywhere
 struct PackedUInt {

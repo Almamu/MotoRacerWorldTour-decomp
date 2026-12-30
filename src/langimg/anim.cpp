@@ -1,6 +1,5 @@
 #include "langimg/anim.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/backdrop.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
@@ -9,6 +8,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines

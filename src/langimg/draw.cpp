@@ -1,6 +1,4 @@
 #include "common.h"
-#include "gpu.h"
-#include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
@@ -13,6 +11,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
+#include <libgpu.h>
 
 /* The drawing code: a model's meshes and faces drawn through the GTE, by kind
  * of primitive. One original file (docs/source_files.md), built as two objects
@@ -287,10 +287,10 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 extern "C" {}
 
 // The light matrix, through $v0 and $v1, in two statements (workaround). As one
-// asm (gte.h's GTE_SET_LIGHT_M) the view and r are block-local pseudos of 3
-// uses each, and sched1 puts r's set after the call's first two argument moves,
-// so r lives two insns shorter and local alloc gives it $s1, the view's in the
-// original (the regprio dumps; no order of the C changes it). Two asm
+// asm (inline_c.h's GTE_SET_LIGHT_M) the view and r are block-local pseudos of
+// 3 uses each, and sched1 puts r's set after the call's first two argument
+// moves, so r lives two insns shorter and local alloc gives it $s1, the view's
+// in the original (the regprio dumps; no order of the C changes it). Two asm
 // statements give the view a fourth use, as the original's priorities need.
 #define SET_LIGHT_V2(m)                                                        \
   ({                                                                           \

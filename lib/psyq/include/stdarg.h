@@ -1,5 +1,5 @@
-#ifndef STDARG_H
-#define STDARG_H
+#ifndef _STDARG_H
+#define _STDARG_H
 
 /* PsyQ's stdarg, by the address of the last named argument (the code
  * keeps that argument in its stack slot, CobjetSetLods). */

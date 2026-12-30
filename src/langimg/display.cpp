@@ -1,6 +1,5 @@
 #include "langimg/display.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
@@ -10,6 +9,7 @@
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The display (_vt.7Display, Display*): its constructor, set-up,
  * environments, the vsync and drawsync callbacks, its frame. One original file

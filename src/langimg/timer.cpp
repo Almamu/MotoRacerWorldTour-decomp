@@ -7,7 +7,7 @@
 #include "langimg/strutil.h"
 #include "match.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* The timer: the clock, gTimer and its frames' times, up to the file's
  * static initializer, GCC's (docs/source_files.md). Built with -G0, as the

@@ -1,7 +1,5 @@
 #include "langimg/frustum.h"
 #include "common.h"
-#include "gpu.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
 #include "langimg/collision.h"
@@ -25,6 +23,8 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include "mulshift.h"
+#include <inline_c.h>
+#include <libgpu.h>
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from

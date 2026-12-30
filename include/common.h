@@ -3,6 +3,8 @@
 
 #include "asm_macros.h"
 
+#include <stddef.h>
+
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;
@@ -18,8 +20,6 @@ typedef signed int s32;
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef unsigned int size_t;
 
 /* PsyQ's libc (libc2) */
 size_t strlen(const char *s);

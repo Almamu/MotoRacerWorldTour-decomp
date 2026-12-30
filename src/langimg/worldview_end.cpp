@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/display.h"
 #include "langimg/frame.h"
 #include "langimg/race.h"
@@ -9,6 +8,7 @@
 #include "langimg/world.h"
 #include "match.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* chunk_61 from TrackCamSet::AtPoint to the static initializer that ends the
  * file of chunk_60b and chunk_61, built without

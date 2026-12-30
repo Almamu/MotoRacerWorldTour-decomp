@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
@@ -11,7 +10,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <stdarg.h>
 
 /* The display table's file (docs/source_files.md): textured sprites, a camera's
  * motion, the display base class and the table of displays, up to

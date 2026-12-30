@@ -14,7 +14,7 @@
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* The game menu's module: CModuleGameMenu, its entries' texts and the results
  * pages. One file of the original (docs/data_map.md): its strings in one run,

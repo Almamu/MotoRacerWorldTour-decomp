@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
 #include "langimg/screen.h"
@@ -7,6 +6,7 @@
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
@@ -19,7 +19,7 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* One file (docs/source_files.md): the work buffer and the pictures (the old
  * chunk_58's tail, after trackmap.cpp;

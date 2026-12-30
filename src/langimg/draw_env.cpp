@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
@@ -7,6 +6,7 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the
  * double-drawn loops (the old chunk_54c) and the lit sprites (the old

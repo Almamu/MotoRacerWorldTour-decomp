@@ -85,7 +85,7 @@ compares every track (docs/disc.md).
 The code is what the game's developers would have written: C++ classes,
 methods, operators and plain C, no inline asm. `tools/asm_count.py --check`
 (in `make check` and `tools/verify.sh`) counts every `__asm__` and `asm(` in
-`src/` and `include/` (statements, register variables, asm-labelled second
+`src/`, `include/` and `lib/psyq/include/` (statements, register variables, asm-labelled second
 declarations) and fails when the count is above `config/asm_count.txt`. The
 count only goes down: when a change removes some, run `tools/asm_count.py
 --update` and commit the lower number. A method is called as a method, not

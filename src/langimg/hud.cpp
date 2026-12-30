@@ -1,6 +1,5 @@
 #include "langimg/hud.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
@@ -15,6 +14,7 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
+#include <inline_c.h>
 
 /* The game's code built with GCC 2.91.66: the HUD, its items, texts, sprites
  * and feed. One original file (docs/source_files.md): the old chunk_44c and

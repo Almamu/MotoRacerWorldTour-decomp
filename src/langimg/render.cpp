@@ -1,7 +1,5 @@
 #include "langimg/render.h"
 #include "common.h"
-#include "gpu.h"
-#include "gte.h"
 #include "langimg/anim.h"
 #include "langimg/archive.h"
 #include "langimg/backdrop.h"
@@ -20,7 +18,9 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <libgpu.h>
+#include <stdarg.h>
 
 /* The backdrop (the old chunk_64's tail, after the animations' file's deferred
  * inlines; docs/matching/issue-65-langimg-chunk64.md) and chunk_65's head: the

@@ -1,6 +1,5 @@
 #include "cdaudio.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/bikesound.h"
 #include "langimg/replay.h"
 #include "langimg/scenesound.h"
@@ -11,6 +10,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The game's code built with GCC 2.91.66: the replay paths (ReplayPath*,
  * ReplayHist*, ...). One original file (docs/source_files.md): it starts after

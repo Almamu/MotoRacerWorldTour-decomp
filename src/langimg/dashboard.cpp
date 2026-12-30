@@ -1,6 +1,5 @@
 #include "langimg/dashboard.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
@@ -19,6 +18,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old
  * chunk_57 and chunk_58's head, up to DashboardStaticInit, its static
