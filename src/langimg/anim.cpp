@@ -1106,7 +1106,7 @@ void Anim::DrawKind0(Matrix *m) {
         GTE_LWC2(5, 4, pts + i2);
         i3 = w1 >> 16;
         // D91: rtpt after one nop, and the flags read after it between the
-        // next face's two words, as the original's (with KEEP_LIVE(ff) below)
+        // next face's two words, as the original's
         GTE_RTPT_1();
         w0 = f[1].m_p01;
         ff = f->m_flags;
@@ -1255,14 +1255,6 @@ void Anim::DrawKind0(Matrix *m) {
             }
           }
         }
-        // D91: a workaround. ff kept live to the face's end: its priority
-        // (24 references over 75 insns) went over the packet's 0x24 giv
-        // (12500) once its load moved after the rtpt, and the two swapped
-        // in $a2/$a3 (164 aligned without). D93: twice, so ff (30 references,
-        // 9917) also goes over the quad arm's ms (9643) and takes the
-        // original's $a3, ms $t0 (76 aligned with one)
-        KEEP_LIVE(ff);
-        KEEP_LIVE(ff);
         // A workaround (D71c; docs/decomp.md, "Loop-note workarounds"): the
         // do-while (0)'s loop depth raises cnt's weighted references (12 to 16)
         // over the channel pointer's, so cnt takes $t8 and the pointer is
