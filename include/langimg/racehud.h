@@ -97,8 +97,7 @@ union HudFrames {
 // A label of a layout (0x20 bytes): its position, parents, alignment, frame,
 // timer and colours
 struct HudLabel {
-  short m_x, m_y;
-  short m_04, m_06;    // its size
+  RECT m_rect;         // where it is and its size (Font::Draw's)
   HudFrames *m_frames; // 0x08
   struct {
     int x : 10;

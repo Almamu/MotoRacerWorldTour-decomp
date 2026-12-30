@@ -80,7 +80,7 @@ public:
   HudText(); // HudItem's, Reset
   virtual void Reset();
   // Drawn with its font, h given its rectangle; 0 without a font
-  virtual int DrawAt(Screen *s, short *h);
+  virtual int DrawAt(Screen *s, RECT *h);
   virtual int Draw(Screen *s); // DrawAt, virtually, without a rectangle
   virtual void Release();      // its string out of gHudTextObjects
   virtual int IsUsed() { return m_text != 0; }
@@ -147,8 +147,7 @@ struct HudFeedSlot {
   HudText *m_item;
   int m_state; // STATE_*
   int m_x;     // where it goes
-  // its rectangle, as the text's drawing gives it (m_10 its width)
-  short m_0C, m_0E, m_10, m_12;
+  RECT m_rect; // its rectangle, as the text's drawing gives it
   int m_number;
   int m_life; // how long it's shown
   HudFeedSlot *m_prev;

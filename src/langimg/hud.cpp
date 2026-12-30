@@ -160,7 +160,7 @@ void HudText::Reset() {
 
 /* A text drawn: its colour and its mode set when they changed, then its text
  * with the font picked by the value at 0x4A; 0 without a font. */
-int HudText::DrawAt(Screen *a, short *h) {
+int HudText::DrawAt(Screen *a, RECT *h) {
   int r = 0;
   Font *font = (Font *)gVrmTable[m_font];
 
@@ -512,7 +512,7 @@ HudFeedSlot::HudFeedSlot() {
   m_life = 0;
 }
 
-void HudFeedSlot::Draw(Screen *s) { m_item->DrawAt(s, &m_0C); }
+void HudFeedSlot::Draw(Screen *s) { m_item->DrawAt(s, &m_rect); }
 
 HudFeed::HudFeed() {
   m_screen = -1;
@@ -579,7 +579,7 @@ void HudFeed::Draw() {
     } while (e);
     h->GetRect(&r);
     r.h += r.y;
-    r.w = m_last->m_0C + m_last->m_10;
+    r.w = m_last->m_rect.x + m_last->m_rect.w;
     p = (u32 *)gPacketNext;
     grey = 0x808080; // in a variable: loaded before the code word
     p[0] = 0x08000000;
@@ -639,14 +639,14 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
           p->m_state <= HudFeedSlot::STATE_SHOWN) {
         HudText *w = p->m_item;
 
-        p->m_x = p->m_x - (10 + s->m_10);
+        p->m_x = p->m_x - (10 + s->m_rect.w);
         p->m_item->MoveTo(p->m_x, w->m_y, 0, 90);
       }
     }
     if (s == m_last && s == m_first) {
       m_nextX = 0;
     } else {
-      m_nextX = m_nextX - (10 + s->m_10);
+      m_nextX = m_nextX - (10 + s->m_rect.w);
     }
   }
 }
@@ -722,10 +722,10 @@ int HudFeed::Add(const char *a, int b, int c, int d, int e, int f, int g) {
       s->m_x = x;
       s->m_state = HudFeedSlot::STATE_IN;
       s->m_life = b;
-      s->m_12 = 0;
-      s->m_10 = 0;
-      s->m_0E = 0;
-      s->m_0C = 0;
+      s->m_rect.h = 0;
+      s->m_rect.w = 0;
+      s->m_rect.y = 0;
+      s->m_rect.x = 0;
       s->m_next = 0;
       s->m_prev = m_last;
       if (m_last) {
@@ -740,11 +740,11 @@ int HudFeed::Add(const char *a, int b, int c, int d, int e, int f, int g) {
         f = 0;
       }
       s->m_item->MoveTo(x, s->m_item->m_y, 0, (short)f);
-      p->m_10 =
+      p->m_rect.w =
           ((Font *)gVrmTable[p->m_item->m_font])->TextWidth(p->m_item->m_text);
       m_nextX = 0;
       if (p) {
-        m_nextX = p->m_x + p->m_10 + 10;
+        m_nextX = p->m_x + p->m_rect.w + 10;
       }
     }
   }

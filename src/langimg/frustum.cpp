@@ -796,7 +796,7 @@ void Dashboard::SetRevs(int revs) {
  * pieces. */
 void Dashboard::Draw(int wide) {
   int x, y;
-  short h[4]; // the text's rectangle (unread)
+  RECT h; // the text's rectangle (unread)
   char buf[8];
 
   if (wide) {
@@ -831,7 +831,7 @@ void Dashboard::Draw(int wide) {
     /* the font through a pointer: the original reads it there */
     Font **font = gRaceFont0;
 
-    (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, h);
+    (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, &h);
   }
   if (wide) {
     DrawSprite(0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);

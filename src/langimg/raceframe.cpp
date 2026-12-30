@@ -85,7 +85,7 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
   int x;
   int y;
   int m;
-  short h[4];
+  RECT h;
   char buf[16];
 
   if (!a || !(m_race->m_mode & Race::MODES_TWO_PLAYERS) ||
@@ -108,18 +108,18 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     Font::s_colour = 0xFFFFFF;
     FontSetColour();
   }
-  gRaceFont0[1]->Draw(Text(0x32), x, y, h);
+  gRaceFont0[1]->Draw(Text(0x32), x, y, &h);
   if (Font::s_colour != 0xFFFF) {
     Font::s_colour = 0xFFFF;
     FontSetColour();
   }
-  y += h[3];
+  y += h.h;
   IntToStr(buf, l->m_points);
-  gRaceFont0[3]->Draw(buf, x, y, h);
+  gRaceFont0[3]->Draw(buf, x, y, &h);
   if (l->m_pointsToAdd > 0) {
-    y += h[3];
+    y += h.h;
     IntToStr(buf, l->m_pointsToAdd);
-    gRaceFont0[1]->Draw(buf, x, y, h);
+    gRaceFont0[1]->Draw(buf, x, y, &h);
   }
   gTrickMsg->Draw(a, l);
 }
@@ -577,9 +577,9 @@ int CModuleMr3::Frame() {
     SPAD_STACK(0x1F800300);
     gHudVisibleList->Update(0);
     SPAD_STACK_END();
-    ((HudFeed *)m_feeds[0])->Update();
+    m_feeds[0]->Update();
     if (m_feeds[1]) {
-      ((HudFeed *)m_feeds[1])->Update();
+      m_feeds[1]->Update();
     }
     if (m_reset || (m_steps->m_clockOn)) {
       if (m_race->m_kind != Race::STATE_INTRO) {

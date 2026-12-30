@@ -453,7 +453,7 @@ int Font::DrawKerned(const char *t, int x, int y) {
 // $a1); the icon's corner bytes read into locals first; the spacing as two
 // loads, then `sp = fs; if (e != -1) sp = e;`; the last glyph set first and the
 // height's word last (they are spilled in the original's slots).
-void Font::Draw(const char *text, int x, int y, short *r) {
+void Font::Draw(const char *text, int x, int y, RECT *r) {
   const char *str = text;
   int h;
   int x0;
@@ -580,10 +580,10 @@ void Font::Draw(const char *text, int x, int y, short *r) {
     x0 = x;
   }
   if (r) {
-    r[0] = x0;
-    r[1] = y;
-    r[2] = x - x0;
-    r[3] = h;
+    r->x = x0;
+    r->y = y;
+    r->w = x - x0;
+    r->h = h;
   }
 }
 
