@@ -54,7 +54,7 @@ int gSlipstreamImage2 = 0;
 int gSlipstreamImage3 = 0;
 int D_800C67AC[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 
-void CModuleMr3::ShowDashboard(int i, void *unused) {
+void CModuleMr3::ShowDashboard(int i, HudLayout *layout) {
   if (!m_reset) {
     DashboardShow(gScreen->m_right, gScreen->m_bottom);
   }
@@ -461,11 +461,11 @@ char *RaceModeName(int i) {
   return "ERROR";
 }
 
-static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, char *a, int b, int img,
-                                int c, int d) {
-  return ((HudFeed *)o->m_feeds[i])->Add(a, b, img, c, 0, 300, d);
+static inline int Mr3MessageAdd(CModuleMr3 *o, u32 i, const char *a, int b,
+                                int img, int c, int d) {
+  return o->m_feeds[i]->Add(a, b, img, c, 0, 300, d);
 }
-int CModuleMr3::Message(char *a, int b, u32 i, int k, int c, int d) {
+int CModuleMr3::Message(const char *a, int b, u32 i, int k, int c, int d) {
   int r = -1;
 
   if (i < 2 && m_feeds[i]) {
@@ -851,7 +851,7 @@ int CModuleMr3::EndCrashes() {
         b->m_crashStart = 0;
         b->m_crashDone = 0;
         b->m_putBack = 1;
-        ((RaceEntry *)b)->CrashEnd();
+        b->CrashEnd();
       }
     }
     RaceReset();

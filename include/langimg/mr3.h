@@ -546,14 +546,14 @@ struct CModuleMr3 : CModuleKeep {
   void MarkObjects();
   void InitShadows();
   void DrawShadows();
-  void ShowDashboard(int i, void *s);
+  void ShowDashboard(int i, struct HudLayout *layout);
   void MarkNextPoint(int i);
   void DrawPoints(int i, RaceEntry *b);
   void DrawSlipstream(int i);
   void DrawCrouch(struct Display *g, int i, int a);
   // A message on player i's feed for ms, with the image of its kind (0-4,
   // s_messageLines): the feed's line, or -1
-  int Message(char *s, int ms, u32 i, int kind, int colour, int d);
+  int Message(const char *s, int ms, u32 i, int kind, int colour, int d);
   // The race's states (the race's m_1E08, chunks 33-36c): 1 the intro's
   // sequences (CModuleMr3::IntroUpdate, CModuleMr3::NextIntroSeq), 2 the
   // countdown (CModuleMr3::StartCountdown), 3 racing (4 in a replay:
@@ -618,7 +618,9 @@ struct CModuleMr3 : CModuleKeep {
   void RaceEntryControls(struct MotoState *s, RaceEntry *b);
   int RecordControls(int f, BikeControls *c);
   int RaceEntryStep(RaceEntry *b);
-  void BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim, int mode,
+  // (eye: the view's camera; prev: the camera of the view that drew it
+  // before, its pose then kept)
+  void BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev, int mode,
                 int draw);
   // The race script's variables' and sequences' names (raceclock.cpp's data,
   // in this order; declared unsized, so none is taken for small data)

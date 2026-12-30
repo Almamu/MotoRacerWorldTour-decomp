@@ -2309,7 +2309,7 @@ static inline FaceAnim *LodFaces(FaceAnim (*a)[2], int s) { return a[s]; }
 
 /* A bike drawn: its animation through its pointer to member (twice with a
  * shadow), or its model alone. */
-void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
+void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
                           int mode, int draw) {
   int on = 1;
   Anim *a = &b->m_anim;
@@ -2342,7 +2342,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     Vector3 d;
 
     r1 = *b->BikeObject()->m_matp;
-    m6 = eye[3];
+    m6 = eye->m_view;
     m6.Mul(&r1, &out);
     {
       Vector3 *mt, *et;
@@ -2368,7 +2368,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       a->m_clutAdd = f;
       r1.Identity();
       a->PoseMatrices(&r1);
-      if (!noAnim) {
+      if (!prev) {
         a->Positions();
         if (b->m_chains) {
           AnimSolveChains(this, a, b->m_chains);
@@ -2413,7 +2413,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
             Matrix *po = &out;
 
             r1 = b->m_crash.m_riderMatrix;
-            m6 = eye[3];
+            m6 = eye->m_view;
             m6.Mul(&r1, po);
             {
               Vector3 *mt, *et;
