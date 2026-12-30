@@ -104,6 +104,15 @@ struct RaceInfo {
 };
 
 struct RaceEntry {
+  // Its trick (m_trickState)
+  enum {
+    TRICK_NONE,
+    TRICK_PLAYING,    // its trick's track playing
+    TRICK_HALF_POINTS // half its points given (landed early)
+  };
+  // The rider's tracks from this one on are the tricks (gTrickMessages)
+  enum { FIRST_TRICK_TRACK = 26 };
+
   union {
     int m_flags; // & 0x7E: its kind
     struct RaceEntryBits {
@@ -189,8 +198,7 @@ struct RaceEntry {
   u8 m_eyeViewSaved;
   s8 m_horn;   // sound the horn (set with Traffic::MakeWay; chunk_46 plays it)
   s8 m_hidden; // not drawn, nor its shadows (a track camera's flag 4)
-  s8 m_trickState; // 0 none, 1 its trick's track playing, 2 half its points
-                   // given (landed early)
+  s8 m_trickState; // TRICK_*
   s8 m_startTrack; // a rider track to start (chunk_38), or -1
   // 0x328: its drawn model (chunk_38's CModuleMr3::BikeDraw draws it; chunk_43
   // writes its channels' angles)
@@ -206,8 +214,9 @@ struct RaceEntry {
   u32 m_trickTime;     // when the trick was asked for (in the air), or 0
   s8 m_chains; // the chains to solve (CModuleMr3::BikeDraw's AnimSolveChains):
                // the track's sound byte, 0xF riding
-  s8 m_trick;  // its trick's rider track (26 + the trick)
-  s8 m_3DE;    // 26 + a bound on the trick asked for (nothing writes it)
+  s8 m_trick;  // its trick's rider track (FIRST_TRICK_TRACK + the trick)
+  s8 m_3DE;    // FIRST_TRICK_TRACK + a bound on the trick asked for (nothing
+               // writes it)
   u8 m_3DF;    // no use as a field (only its place in the struct)
   void **m_riderTracks; // the rider's tracks (AnimTrack *s)
   void *m_trickText;    // the trick's points shown (a HudText)

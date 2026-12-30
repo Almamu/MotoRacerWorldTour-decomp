@@ -1777,11 +1777,12 @@ void RaceEntry::Animate(Pose *p) {
           e->m_seqDone = k;
         } else {
           if (e->m_seqDone != k) {
-            if (e->m_seqDone < m_3DE - 26) {
-              m_trick = e->m_seqDone + 26;
+            if (e->m_seqDone < m_3DE - FIRST_TRICK_TRACK) {
+              m_trick = e->m_seqDone + FIRST_TRICK_TRACK;
               if (!still && !m_trickTime) {
                 if (m_index != k && gTrickMsg) {
-                  ((TrickMsg *)gTrickMsg)->Show(m_index, m_trick - 26);
+                  ((TrickMsg *)gTrickMsg)
+                      ->Show(m_index, m_trick - FIRST_TRICK_TRACK);
                 }
                 m_trickTime = gTimer.m_gameTime;
               }
@@ -1794,7 +1795,7 @@ void RaceEntry::Animate(Pose *p) {
           } else if (m_trickTime && m_landTime + 100 < now) {
             m_player.Start((AnimTrack *)m_riderTracks[m_trick], now,
                            (int)m_curPose);
-            m_trickState = 1;
+            m_trickState = TRICK_PLAYING;
             m_trickSfx = 0;
             gRace->m_cameras[m_index]->m_swingState = 1;
           }
@@ -1803,9 +1804,9 @@ void RaceEntry::Animate(Pose *p) {
     }
   }
   pl = &m_player;
-  if (show && m_3DE > 26 && m_trick >= 26) {
+  if (show && m_3DE > FIRST_TRICK_TRACK && m_trick >= FIRST_TRICK_TRACK) {
     // the tricks from 26 on have messages
-    TrickName *t = &gTrickMessages[m_trick - 26];
+    TrickName *t = &gTrickMessages[m_trick - FIRST_TRICK_TRACK];
 
     if (t->m_name) {
       int id;
@@ -1842,7 +1843,7 @@ void RaceEntry::Animate(Pose *p) {
     m_chains = pl->m_track->m_sound;
     done = !m_player.m_on;
     if (m_trickState) {
-      TrickName *t = &gTrickMessages[m_trick - 26];
+      TrickName *t = &gTrickMessages[m_trick - FIRST_TRICK_TRACK];
       u32 start = pl->m_start;
       u32 len = pl->m_track->m_length;
       u32 el = now - start; // before the still test: the branch's delay slot
@@ -1868,7 +1869,7 @@ void RaceEntry::Animate(Pose *p) {
           m_player.m_on = 0;
           m_crashAsk = -1;
         }
-        if (m_trickState == 1 && now >= end) {
+        if (m_trickState == TRICK_PLAYING && now >= end) {
           int h = t->m_score >> 1;
 
           m_trickPoints = h;
@@ -1882,7 +1883,7 @@ void RaceEntry::Animate(Pose *p) {
     if (done) {
       m_trickTime = 0;
       m_landTime = now;
-      m_trickState = 0;
+      m_trickState = TRICK_NONE;
       m_trickSfx = 0;
     }
   } else if ((int)(m_flags << 26) >> 27 == 1) {
@@ -1936,7 +1937,7 @@ void RaceEntry::Restart() {
   Reset();
   m_putBack = 0;
   m_trickText = 0;
-  m_trick = 0x1A;
+  m_trick = FIRST_TRICK_TRACK;
 }
 
 // The animation's third channel
@@ -1978,7 +1979,7 @@ void RaceEntry::Reset() {
   m_player.m_on = 0;
   m_trickTime = 0;
   m_landTime = 0;
-  m_trickState = 0;
+  m_trickState = TRICK_NONE;
   m_trickSfx = 0;
   m_trickPoints = 0;
   if (m_bike) {
