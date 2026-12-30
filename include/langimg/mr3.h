@@ -615,7 +615,7 @@ struct CModuleMr3 : CModuleKeep {
   int Start(int *args);
   // An entry's controls from its pad (or the replay) into f, and recorded
   // (chunk_38); its physics step; its bike drawn (chunk_40)
-  void RaceEntryControls(int *f, RaceEntry *b);
+  void RaceEntryControls(struct MotoState *s, RaceEntry *b);
   int RecordControls(int f, BikeControls *c);
   int RaceEntryStep(RaceEntry *b);
   void BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim, int mode,

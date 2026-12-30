@@ -388,7 +388,7 @@ void Race::MakeBikes() {
   for (i = 0; i < 5; i++, b++) {
     if (((u32)b->m_flags >> 6) & 1) {
       sprintf(name, "Moto %d", i + 1);
-      b->m_info = (RaceInfo *)m_0C;
+      b->m_info = m_info;
       b->m_bike = RaceMakeBike(this, name, (b->m_flags << 26) >> 27);
       if (b->m_bike) {
         int mode = (b->m_flags << 26) >> 27;
