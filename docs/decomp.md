@@ -1244,6 +1244,12 @@ grows).
 Gone (no byte changed): CollEdgeDistances' two, CollFace::Height's,
 Frustum::ScanSpan's, BackdropDrawFace's.
 
+RenderVertex::DrawQuad's is gone too (#1617): each branch stores its new
+packet pointer (`rs->m_packet = q + 0x34;`, `+ 0x28`), and cross-jumping
+merges the two stores into the join block, where the store stays before the
+epilogue's loads as the original's (one store after the if/else is
+scheduled after them: 7 off).
+
 SubdivTri, SubdivQuad, SplitEdge, MidVertex, CollPos::Move and
 InsideLocal's second are `DELAY_SLOT_BARRIER()` again since #1604 (the
 same barrier, not a loop); what was tried without it is in their rows.
@@ -1254,7 +1260,6 @@ same barrier, not a loop); what was tried without it is in their rows.
 | RenderVertex::SubdivQuad | the last stores before the epilogue's loads | 13 | `return;` at the end, `x = x + 1` for the `++` |
 | RenderVertex::SplitEdge | `d = 0x400` after the prologue (a `nop` in the load's delay slot, as the original) | 13 | the default in an `else` (54 off) |
 | RenderVertex::MidVertex | m's copy out of `$a2` first | 18 | |
-| RenderVertex::DrawQuad | the packet pointer's store before the epilogue's loads | 7 | |
 | Backdrop::Draw | the faces' loop one level deeper: the list's address, the view, the model and the planes' 1 in the original's registers | 16 | the end test in the `for`'s condition, the model without its copy (158) |
 | CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | |
 | CollFace::PushOut (two) | `i = tries` and `n->vy = y` weighed: i and y in `$t1`/`$t2` | 13 / 12 | every declaration order, the normal's words without x/y/z (43-50), the permuter (25 min, C base: best 15, noise) |
