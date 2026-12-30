@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct Font;
 struct RaceEntry;
 struct Race;
@@ -69,9 +65,5 @@ void RacePanelSetUnits(int i); // gSpeedUnits, and each row's units' text
 // The race HUD's four fonts, from gVrmTable (RaceFontsInit; dashboard.cpp's)
 extern Font *gRaceFont0[4];
 void RaceFontsInit(void);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

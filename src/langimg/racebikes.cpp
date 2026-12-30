@@ -4,7 +4,7 @@
 // the 8-byte table as small data and reaches it through $gp. crashbody.cpp
 // sees only the unsized one, so the two files compile it differently, as the
 // original's did (docs/decomp.md).
-extern "C" s8 gCrashFallTrack[8];
+extern s8 gCrashFallTrack[8];
 #include "input.h"
 #include "langimg/anim.h"
 #include "langimg/bike.h"
@@ -38,8 +38,6 @@ extern "C" s8 gCrashFallTrack[8];
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-39-langimg-chunk38.md). */
 
-extern "C" {
-
 // The records tables (0x98 bytes a track), declared small: each addressed as
 // one la Reached with lui here and with $gp by the old chunk_39's code (its
 // --small-externs), so a second name for the lui: ASPSX reached a symbol with
@@ -48,9 +46,6 @@ extern "C" {
 extern int gReplayIntroSkipFlag_lui;
 __asm__(".set gReplayIntroSkipFlag_lui, gReplayIntroSkipFlag");
 extern int gRaceSeed;
-
-void VecFromAngle(void *e, Vector3 *out, int shift);
-}
 
 void CModuleMr3::ResetBike(int k) {
   Race *r = m_race;
@@ -548,12 +543,12 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
       p0.Set(*pa);
       i = m->m_aheadColl->Move(&p0);
       if (i >= 0) {
-        VecFromAngle(&m->m_aheadColl->m_face->m_edges[i], &n0, 26);
+        VecFromAngle((short *)&m->m_aheadColl->m_face->m_edges[i], &n0, 26);
       }
       p1.Set(c);
       j = m->m_behindColl->Move(&p1);
       if (j >= 0) {
-        VecFromAngle(&m->m_behindColl->m_face->m_edges[j], &n1, 26);
+        VecFromAngle((short *)&m->m_behindColl->m_face->m_edges[j], &n1, 26);
       }
       if (i < 0 && j < 0) {
         goto out;
@@ -667,7 +662,6 @@ void BikeControls::Clear() {
  * chunk_39's functions and the picks by index (read through the declarations
  * above) */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-extern "C" {}
 int gPadPort0[1] = {0};
 int gPadPort1[1] = {1};
 // The eight pad configurations (pad2.h's H tables), by the settings' pad
@@ -987,7 +981,6 @@ PadHandlers *gPadConfigs[8] = {
 /* Entries of 0x330 bytes and their flags
  * (docs/matching/issue-40-langimg-chunk39.md) */
 
-extern "C" {
 /* The table, the first of this file's .data (0x800C6FD8), before the
  * functions' literals */
 BikeComboTable gBikeCombos = {
@@ -1026,7 +1019,6 @@ extern int
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
 extern char gTrickPointsFormat[];
-}
 
 void BikeControls::NewFrame() {
   u16 v = m_axisCur;
@@ -2184,14 +2176,12 @@ struct AnimChannelList {
 // The lists to sort (this file's data, below)
 extern AnimChannelList gAnimSortLists[4];
 
-extern "C" {
 extern int gAnimIkStage;
 void AnimSolveChains(void *x, Anim *o, int f);
 int IntCompare(int *a, int *b);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 extern int gRiderPartIds;
-}
 
 static inline void SVecZeroBack(short *v) {
   v[2] = 0;
@@ -2886,10 +2876,8 @@ char gTrickPointsFormat[] = "%s: %d PTS";
  * of their names (maspsx_plus.py, "Commons"): gReplayIntroSkipFlag, a word
  * nothing reads, the sentry, the object, the chains' solve step
  * (AnimSolveChains: 1 while it solves them, 2 after), a word nothing reads. */
-extern "C" {
 int gReplayIntroSkipFlag;
 int gMotoUnusedLong;
 int gAnimIkStage;
 int gBikesUnused;
-}
 AnimListsSort gAnimListsSorted;

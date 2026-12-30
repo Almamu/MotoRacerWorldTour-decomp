@@ -17,10 +17,6 @@
 #include "langimg/cobjet.h"
 #include "langimg/vector.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A voice's definition: its samples and the spreads of its values
 struct SceneSoundVoiceDef {
   // m_flags' bits (2 and 4, either: placed in the world, off past m_maxDist
@@ -130,10 +126,6 @@ struct SceneSoundDef {
   u8 *m_banks;   // a SceneSoundBank for each voice
 };
 
-#ifdef __cplusplus
-}
-#endif
-
 struct SndWorld;
 
 // A sound playing (0xC bytes): what for, and its voices
@@ -203,10 +195,6 @@ struct SceneSounds {
   void Trigger(int k);
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 extern SceneSounds *gSceneSounds;
 extern int gSceneSoundPlayer; // the set being updated, or -1
 
@@ -216,9 +204,5 @@ void SceneSoundSetupAll(void);
 void SceneSoundStopAll(void);
 // Set i's sounds placed for the camera that hears them (a player's)
 void SceneSoundUpdate(int i, Camera *cam);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -291,16 +291,12 @@ struct WorldView {
   void DrawFT4(WorldPiece *p);
 };
 
-extern "C" {
 // The players' views (modulemr3.cpp's)
 extern WorldView gWorldViews[2];
-}
 
-extern "C" {
 // A strip's n points (indices idx into pts) projected into the scratchpad
 void WorldViewProject(int *pts, short *idx, int n);
 // The hand-written drawers of a strip's list of faces' nodes
 // (src/langimg/worldview_draw.s)
-}
 
 #endif

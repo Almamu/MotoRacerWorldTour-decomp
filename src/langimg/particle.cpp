@@ -624,9 +624,7 @@ void Particles::Step() {
 
 /* The old chunk_07 */
 
-extern "C" {
 void func_800200E4(void);
-}
 
 /* Matched in group D103 after many rounds of register work (groups 1p-1am,
  * D19-D98 in docs/matching/issue-8-langimg-chunk07.md): the pins, do-whiles and
@@ -1745,8 +1743,6 @@ done:
 }
 
 /* The old chunk_07c */
-
-extern "C" {}
 
 /* particle.h's: the end of the particles' and skid marks' file (from chunk_06's
  * Particles::Reset), its uninitialized globals (docs/data_map.md, ".bss"). The

@@ -106,9 +106,6 @@ inline CollFace *CollSurface::FaceAt(Vector3 *p) {
   return c;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 // a and b's distances from an edge, whether it's between them; a over a - b;
 // a towards b by t (4.12); a moved onto the edge (when behind it) or where a to
 // b crosses it
@@ -126,8 +123,5 @@ int CollSlide(void *self, Vector3 *v, CollPos *c);
 // A camera's position kept above the floor and off the walls, walked from c
 // (its bike's walker, or its crashed rider's ground; chunks 29-30)
 int CameraKeepClear(void *self, struct Camera *cam, CollPos *c);
-#ifdef __cplusplus
-}
-#endif
 
 #endif

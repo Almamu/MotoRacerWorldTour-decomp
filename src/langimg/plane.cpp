@@ -8,10 +8,6 @@
 /* A vector from an angle, and the planes (was render_world.cpp's, the end of
  * chunk_66). */
 
-extern "C" {
-void VecFromAngle(short *a, Vector3 *v, int s);
-}
-
 /* A vector from an angle's sine and cosine, with s bits of fraction. */
 void VecFromAngle(short *a, Vector3 *v, int s) {
   int t = 0;

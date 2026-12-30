@@ -33,7 +33,6 @@
 
 // The race's modules' slots owner (module.h's RaceSlots), this file's
 extern RaceSlots gMr3ModuleSlots;
-extern "C" {
 // The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
 // with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
 // addiu together), as the original's
@@ -57,7 +56,6 @@ struct TrackMemBudget {
   int Size();
   int Scale(int x, int y, int z);
 };
-}
 
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
@@ -65,11 +63,9 @@ struct TrackMemBudget {
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
-extern "C" {
 extern char gMr3LevelFileName[0x100]; // its buffer
-}
-extern SeriesTable *gSeriesTable; // the data file's root 3 (other chunks
-                                  // read it as ints)
+extern SeriesTable *gSeriesTable;     // the data file's root 3 (other chunks
+                                      // read it as ints)
 extern char gBikeSuffixB[];
 extern TrackMemBudget gTrackMemBudgets[];
 // The display's vtable: the entry at 0x60
@@ -116,8 +112,8 @@ extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
 extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
     gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
-extern "C" {
 void func_800200E4(void);
+extern "C" {
 void memsetVoid(void *p, int c, unsigned int n) asm("memset");
 }
 
@@ -551,7 +547,7 @@ int RaceChooseTrack(void) {
 }
 
 // The word after its jump table
-extern "C" const int D_800B7544 __attribute__((section(".rodata"))) = 0;
+extern const int D_800B7544 __attribute__((section(".rodata"))) = 0;
 
 int RaceStart(void) {
   int r = RaceChooseTrack();
@@ -774,10 +770,8 @@ char *TrackPictureFileName(int k) {
   return b;
 }
 
-extern "C" {
 extern char gRecordTimeFormat[], gRecordShortFormat[], gRecordNoTimeText[],
     gRecordNoShortText[];
-}
 
 // The records' formats, named: TrackRecordsDraw reads two of them twice, and
 // the data has each once (the file's literals aren't merged)
@@ -918,11 +912,9 @@ inline int TrackMemBudget::Scale(int x, int y, int z) {
  * (on 8). The file is built with -fconserve-space (the Makefile), so each is
  * a common symbol, which psylink allocated in the order of their names
  * (maspsx_plus.py, "Commons"). */
-extern "C" {
 char gMr3LevelFileName[0x100];
 int gMr3RaceArgs;
 int gRaceArgsMode;
 int gRaceArgsLaps;
 int gRaceArgsCourseKind;
-}
 RaceSlots gMr3ModuleSlots;

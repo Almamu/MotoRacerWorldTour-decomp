@@ -10,10 +10,6 @@
 #include "langimg/ease.h"
 #include "langimg/vector.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct RaceEntry;
 struct Pose;
 
@@ -94,9 +90,5 @@ struct RiderState {
 // RaceEntry::m_534) for 250 ms after the racer's neighbour changed (m_530),
 // else 0: what it was for isn't known
 void func_80022CCC(RiderState *p, int v);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -22,7 +22,6 @@
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
-extern "C" {
 // The SDF's units table: each units' text from 0x08
 struct HudUnits {
   int m_00[2];
@@ -88,7 +87,6 @@ struct Ctor16 {
   int m_00[4]; // no use as a field (only its place in the struct)
   Ctor16() {}
 };
-}
 
 /* key's index in the list, or -1. */
 int KeyTable::Find(int key) {

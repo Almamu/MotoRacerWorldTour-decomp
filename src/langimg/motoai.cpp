@@ -440,10 +440,7 @@ void MotoAi::Slope(int *out, Track *t) {
 /* Was chunk_42: more of a bike's model
  * (docs/matching/issue-43-langimg-chunk42.md). */
 
-extern "C" {
-
 extern int gAiSlowMaxSpeed, gAiFollowMargin, gAiSlowLineScale;
-}
 
 /* Each bike of the run from this one: its target speed from the track's
  * sections (or the leader's), then its speed towards it. */
@@ -851,11 +848,9 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
   } while (m->m_entry->Kind() == 2 && own != m->m_entry);
 }
 
-extern "C" {
 // A rotation as a quaternion (chunk_67's Quat67)
 
 extern short gAcosTable[]; // angles by cosine
-}
 
 // The bike's pitch: the angle of its last move from the vertical
 // &d through a pointer: the original keeps it in $s0 for both calls. The index
@@ -1309,12 +1304,9 @@ void MotoAi::ResetMotion() {
 /* Was chunk_43: the model's motion (docs/matching/issue-44-langimg-chunk43.md).
  */
 
-extern "C" {
-
 extern int gAiNearMin, gAiNearMax;
 extern int gAiPressureMax, gAiFollowCapGap, gAiFollowSlowGap, gAiPressMin,
     gAiPressMax, gAiBreakGap, gAiCloseStopGap, gAiCloseFollowGap;
-}
 
 void MotoAi::Crash() { m_entry->m_crashStart = 1; }
 
@@ -1414,9 +1406,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   m_318.Zero();
 }
 
-extern "C" {
 extern short gAcosTable[]; // angles by cosine
-}
 
 // r turned about y (the 0x1000 stored through r)
 static inline void SetRotY(Matrix *r, int l) {
@@ -1949,12 +1939,9 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
   } while ((int)(m->m_entry->m_flags << 26) >> 27 == 2 && own != m->m_entry);
 }
 
-extern "C" {
-void VecFromAngle(void *e, Vector3 *out, int shift);
 // VecAddTo as a void function (D88): declared returning its pointer, the call
 // sets $v0, which keeps x, w's first copy's pointer out of $v0 in local alloc
 // (the original's $v0)
-}
 
 // Matched in group D88 from D80c's 52 aligned; the shapes each pass found are
 // in docs/matching (issue-44-langimg-chunk43.md, groups D14 to D88).
@@ -2098,7 +2085,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       p.Set(m->m_pos);
       k = m->m_bodyColl->Move(&p);
       if (k >= 0) {
-        VecFromAngle(&m->m_bodyColl->m_face->m_edges[k], &n, 0x1A);
+        VecFromAngle((short *)&m->m_bodyColl->m_face->m_edges[k], &n, 0x1A);
       }
       if (k != -1) {
         m->Bounce(n, 0x666);
@@ -2279,8 +2266,6 @@ int MotoAi::AtStop(Track *t) {
 }
 
 /* Was chunk_44's head (docs/matching/issue-45-langimg-chunk44.md). */
-
-extern "C" {}
 
 // The getter's call through WithBarAngle sets its argument before the sum and
 // the halving, as the original; called directly, the move comes out last before

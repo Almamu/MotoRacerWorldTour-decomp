@@ -34,9 +34,7 @@
 
 #include "psyq.h"
 
-extern "C" {
 extern char gCModuleMr3Name[];
-}
 
 /* The constructor: chunk_23's, the vtable pointer, its members' (the rumble,
  * the gaps, the frustums, the mesh, the signs), then its fields. */
@@ -338,11 +336,9 @@ int CModuleMr3::Attach(int f) {
  * crash on the next race frame (racestep.cpp clears it); nothing sets either.
  * Then a word the old chunk_28 reads, the skid marks and the race module
  * (gRace, mr3.h), which most of the game reads. */
-extern "C" {
 int gMenuPadHandlers[76] = {0};
 s8 D_800C5E08 = 0;
 s8 D_800C5E09 = 0;
-}
 int D_800C5E0C = 0;
 SkidMarks *gSkidMarks = 0;
 CModuleMr3 *gRace = 0;
@@ -450,7 +446,5 @@ char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 ReplayPath gMr3PlaybackPath;
 ReplayPath gMr3RecordingPath;
 WorldView gWorldViews[2];
-extern "C" {
 int gReplayPathUnusedPair[2];
 int gReplayPathUnused;
-}

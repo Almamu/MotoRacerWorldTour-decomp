@@ -1991,10 +1991,8 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
-extern "C" {
 extern int gTextWork_la __asm__("gTextWork"); // the text shown, declared small:
                                               // its address built at each use
-}
 
 /* Copies a vector, read first */
 
@@ -5082,9 +5080,7 @@ void CobjetMotoHumain::AccelPitch() {
 /* After the file's data: a word nothing reads, then CobjetMotoHumain's vtable
  * (GCC's) (0x800C4D5C), whose constructor and destructor are chunk_09's:
  * chunk_09 to chunk_14 look like one file, its vtable at the end. */
-extern "C" {
 int D_800C4D5C = 0;
-}
 
 /* The old chunk_15 (docs/source_files.md) */
 

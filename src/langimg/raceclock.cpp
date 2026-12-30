@@ -18,8 +18,6 @@
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
-extern "C" {
-
 extern char gMr3ReplayPresentName[];
 extern char gMr3ReplayStartingName[];
 extern char gMr3ReplayBestLapName[];
@@ -29,7 +27,6 @@ extern int *gPlacePoints; // the data file's root 5: points by place (300, 100,
                           // 60, 30, 0)
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[],
     gMr3EndOfRaceStatusName[], gMr3BonusName[], gMr3UpdateTop5Name[];
-}
 
 // The file's strings, named: chunk_36c reads three of them ("FinalPosition",
 // "PointsRanking", "Bonus"), and they're this file's data, before chunk_35's.

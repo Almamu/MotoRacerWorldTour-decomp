@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct RaceEntry;
 
 // Two counters for each player
@@ -54,9 +50,5 @@ extern int gRumblePatterns[][Rumble::PATTERN_STEPS]; // the patterns' first
                                                      // motor's values by step
 
 void RumbleVSync(void); // each frame: the pads' motors set from their patterns
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

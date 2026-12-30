@@ -15,10 +15,6 @@
 #include "common.h"
 #include "input.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct CModuleMr3;
 
 // The button sequences (racebikes.cpp's gBikeCombos, BikeControls::Combos):
@@ -176,9 +172,5 @@ void PadNone1(void);
 void PadNone2(void);
 void PadStart(int *st, CModuleMr3 *o,
               int *i); // a choice in a list, else the pause menu
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -12,8 +12,6 @@
 #include "langimg/screen.h"
 #include "langimg/vrm.h"
 
-extern "C" {
-
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
 struct RaceGap {
@@ -227,6 +225,5 @@ struct Display;
 struct CModuleMr3;
 void ProgressGaugePlace(Display *d, CModuleMr3 *r);
 void ProgressGaugeDraw(CModuleMr3 *r, Display *d);
-}
 
 #endif

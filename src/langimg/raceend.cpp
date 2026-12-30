@@ -8,10 +8,8 @@
  * split addresses; docs/matching/issue-37-langimg-chunk36.md); chunk_36c goes
  * on from CModuleMr3::StartIdle. */
 
-extern "C" {
 extern int
     gWrongWaySigns[]; // not small: its address split, as the original loads it
-}
 
 /* The run's list searched for each player's entry (the first entry tested, then
  * the other four counted down: a rotated `while` with an exit) and its value

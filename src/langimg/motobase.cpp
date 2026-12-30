@@ -16,12 +16,9 @@
  * end of the file). Its data is the three tables of speeds and the class's
  * vtable (0x800C7644-0x800C7684). */
 
-extern "C" {
-
 extern short gRevsSpeedTables; // three tables of speeds, by kind
 extern short gRevsSpeedTable1;
 extern short gRevsSpeedTable2;
-}
 
 static inline void SVecZeroBack(short *v) {
   v[2] = 0;

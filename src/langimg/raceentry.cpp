@@ -15,11 +15,9 @@
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md)
  */
 
-extern "C" {
 extern int *gTrackTypes;
 extern short gBoxCornerChannels; // the channels at the box's corners (eight; a
                                  // scalar for its address in one register)
-}
 
 /* The race's tables reset. */
 void Race::ResetTimes() {
