@@ -416,7 +416,7 @@ void DxrRelocate(u8 *base, u32 *r) {
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */
-void DxrRun(char *name) {
+void DxrRun(const char *name) {
   u32 *ov;
   u8 *code;
   Display *g;

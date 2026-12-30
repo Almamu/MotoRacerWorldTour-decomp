@@ -69,7 +69,7 @@ void LoadingSpinnerDraw(void) {
 }
 
 /* A picture shown full screen: the named one, or the default one. */
-void ShowPicture(int x, char *name) {
+void ShowPicture(int x, const char *name) {
   WorkBuf b;
   RECT r;
   void *work;

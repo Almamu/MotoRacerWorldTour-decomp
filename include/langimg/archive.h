@@ -83,7 +83,7 @@ int CdReadRawRetry(int pos, u32 *buf, int n);
 void OpenMainArchive(void);
 // A file of MR3.DAT read and unpacked (LZSS), into buf or a new allocation;
 // its size to *size
-void *LoadFile(char *name, void *buf, int *size);
+void *LoadFile(const char *name, void *buf, int *size);
 // LZSS data unpacked (from after its header: LZSS_MAGIC, the unpacked size)
 enum { LZSS_MAGIC = 0x53535A4C }; // "LZSS"
 void LzssDecompress(u8 *src, u8 *dst);

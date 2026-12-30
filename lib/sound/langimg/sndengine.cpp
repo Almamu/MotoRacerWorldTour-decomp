@@ -238,7 +238,7 @@ int SndQuit(void) {
 /* Loads the sound bank: relocates its directory, numbers the VAB's
  * samples in SPU memory, sends them there and frees them. */
 int SndLoadBank(const char *name) {
-  Dir *dir = (Dir *)LoadFile((char *)name, 0, 0);
+  Dir *dir = (Dir *)LoadFile(name, 0, 0);
   u8 *vab;
   u16 *p;
   int n;

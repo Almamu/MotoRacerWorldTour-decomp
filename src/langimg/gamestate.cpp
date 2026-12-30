@@ -100,7 +100,7 @@ void LzssDecompress(u8 *src, u8 *dst) {
 
 void OpenMainArchive(void) { gArchive[0] = OpenArchive("\\MR3.DAT;1", 0); }
 
-void *LoadFile(char *name, void *buf, int *size) {
+void *LoadFile(const char *name, void *buf, int *size) {
   u8 *res;
   int len = gArchive[0]->FindEntry(name)->m_size;
   int own = 0;
