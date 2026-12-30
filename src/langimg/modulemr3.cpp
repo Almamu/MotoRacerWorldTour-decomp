@@ -54,7 +54,7 @@ CModuleMr3::CModuleMr3() {
       e++;
     } while (--i != -1);
   }
-  m_kind = 0x10;
+  m_kind = KIND_MR3;
   m_gameMenu = 0;
   m_paused = 0;
   for (k = 0; k < 2; k++) {

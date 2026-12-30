@@ -174,7 +174,7 @@ CModuleGameMenu::CModuleGameMenu() {
   m_display = -1;
   m_captionTime = -1;
   m_scene = 0;
-  m_kind = 0x12;
+  m_kind = KIND_GAME_MENU;
   m_padHandlers = (void *)gGameMenuPadHandlers;
   m_140 = 0;
   m_drawScene = 0;
