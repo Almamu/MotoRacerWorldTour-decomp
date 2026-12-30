@@ -171,11 +171,11 @@ int read(int fd, void *buf, int n);
  * with the sum of what came before: flags 0 opens it and starts on the first
  * sector; flags 1 polls the sector's read, checks its sum, starts on the next
  * (or tries again up to four times) and gives the progress in thousandths.
- * Returns 0 while reading, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
- * opened). */
+ * Returns a CardSlot::RESULT_*: BUSY while reading, DONE, NO_CARD, ERROR,
+ * BAD_SUM or NOT_OPENED. */
 int CardFileRead(int n, char *name, int *buf, int size, int flags) {
   char path[0x20];
-  int r = 0;
+  int r = CardSlot::RESULT_BUSY;
   int *fd;
   u32 sum;
 
@@ -196,27 +196,27 @@ int CardFileRead(int n, char *name, int *buf, int size, int flags) {
       gCardSum[0] = 0;
       goto next;
     }
-    r = 7;
+    r = CardSlot::RESULT_NOT_OPENED;
     break;
   case 1:
     switch (gCardSwResult[0]) {
     case -1:
-      r = 0;
+      r = CardSlot::RESULT_BUSY;
       break;
     case 3:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       break;
     case 1:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       goto retry;
     case 2:
-      r = 2;
+      r = CardSlot::RESULT_NO_CARD;
       break;
     case 0: {
       sum = Crc32(gCardRdBuf[0], 0x7FC, gCardSum[0]);
 
       if (sum != ((CardSector *)gCardRdBuf[0])->m_sum) {
-        r = 0x11;
+        r = CardSlot::RESULT_BAD_SUM;
       retry:
         if (gCardRdTries[0]) {
           gCardRdTries[0]--;
@@ -233,10 +233,10 @@ int CardFileRead(int n, char *name, int *buf, int size, int flags) {
         CardSwReset();
         gCardRdStart[0] = gCardHwCounts[0];
         lseek(gCardRdFd[0], gCardRdPos[0], 0);
-        r = 0;
+        r = CardSlot::RESULT_BUSY;
         read(gCardRdFd[0], gCardRdBuf[0], 0x800);
       } else {
-        r = 1;
+        r = CardSlot::RESULT_DONE;
       }
       break;
     }
@@ -246,7 +246,7 @@ int CardFileRead(int n, char *name, int *buf, int size, int flags) {
     }
     break;
   }
-  if (r && r != 7) {
+  if (r && r != CardSlot::RESULT_NOT_OPENED) {
     close(gCardRdFd[0]);
   }
   return r;
@@ -260,11 +260,11 @@ int write(int fd, void *buf, int n);
  * of what came before and read back to check it: flags 0 opens it and starts
  * on the first block; flags 1 polls the write or the read, moves on (or
  * tries again up to four times) and gives the progress in thousandths.
- * Returns 0 while writing, 1 when done, 2, 4, 0x11 (a bad sum) or 7 (not
- * opened). */
+ * Returns a CardSlot::RESULT_*: BUSY while writing, DONE, NO_CARD, ERROR,
+ * BAD_SUM or NOT_OPENED. */
 int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
   u32 sum = 0;
-  int r = 0;
+  int r = CardSlot::RESULT_BUSY;
   int *fd;
 
   switch (flags & 0xF) {
@@ -281,21 +281,21 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
       gCardSum[0] = 0;
       goto next;
     }
-    r = 7;
+    r = CardSlot::RESULT_NOT_OPENED;
     break;
   case 1:
     switch (gCardSwResult[0]) {
     case -1:
-      r = 0;
+      r = CardSlot::RESULT_BUSY;
       break;
     case 3:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       break;
     case 1:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       goto retry;
     case 2:
-      r = 2;
+      r = CardSlot::RESULT_NO_CARD;
       break;
     case 0:
       if (!gCardWrCheck[0]) {
@@ -304,14 +304,14 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
         CardSwReset();
         gCardWrStart[0] = gCardHwCounts[0];
         lseek(gCardWrFd[0], gCardWrPos[0], 0);
-        r = 0;
+        r = CardSlot::RESULT_BUSY;
         read(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
         gCardWrCheck[0] = 1;
       } else {
         sum =
             Crc32(gCardSlots[0][n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
         if (sum != gCardSlots[0][n].m_block.m_sector.m_sum) {
-          r = 0x11;
+          r = CardSlot::RESULT_BAD_SUM;
         retry:
           if (gCardWrTries[0]) {
             gCardWrTries[0]--;
@@ -338,14 +338,14 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
             *d++ = *s++;
           } while (d < &gCardSlots[0][n].m_block.m_sector.m_sum);
         }
-          r = 0;
+          r = CardSlot::RESULT_BUSY;
           gCardSlots[0][n].m_block.m_sector.m_sum = sum;
           CardSwReset();
           gCardWrStart[0] = gCardHwCounts[0];
           lseek(gCardWrFd[0], gCardWrPos[0], 0);
           write(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
         } else {
-          r = 1;
+          r = CardSlot::RESULT_DONE;
         }
       }
       break;
@@ -355,7 +355,7 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
     }
     break;
   }
-  if (r && r != 7) {
+  if (r && r != CardSlot::RESULT_NOT_OPENED) {
     close(gCardWrFd[0]);
   }
   return r;
