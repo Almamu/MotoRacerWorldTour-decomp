@@ -327,7 +327,7 @@ void TrickMsg::Clear(int i) {
   m_start[i] = 0;
   m_length[i] = 0;
   m_text[i][0] = 0;
-  m_state[i] = 0;
+  m_state[i] = STATE_NONE;
   m_image[i] = 0;
   m_progress[i] = 0;
 }
@@ -355,41 +355,41 @@ void TrickMsg::Update(int i, RaceEntry *b) {
     f = ((gTimer.m_now.m_t - m_start[i]) << 12) / m_length[i];
   }
   switch (m_state[i]) {
-  case 1:
+  case STATE_IN:
     TrickProgress(i, b);
     if (f <= 0x1000) {
       v = from + ((to - from) * f >> 12);
     } else {
       v = to;
-      m_state[i] = 2;
+      m_state[i] = STATE_TRICK;
     }
     break;
-  case 2:
+  case STATE_TRICK:
     on = 0;
     if (!b->m_trickState) {
-      SetState(i, 5, 2000, 0);
+      SetState(i, STATE_MISSED, 2000, 0);
     } else {
       TrickProgress(i, b);
     }
     break;
-  case 3:
-  case 4:
-  case 5:
+  case STATE_SCORED:
+  case STATE_HALF_SCORED:
+  case STATE_MISSED:
     on = 0;
     if (f > 0x1000) {
       SetTimer(i, 300);
-      m_state[i] = 6;
+      m_state[i] = STATE_OUT;
     }
     break;
-  case 6:
+  case STATE_OUT:
     if (f <= 0x1000) {
       v = to + ((from - to) * f >> 12);
     } else {
       v = from;
-      m_state[i] = 0;
+      m_state[i] = STATE_NONE;
     }
     break;
-  case 0:
+  case STATE_NONE:
   default:
     on = 0;
     break;
@@ -416,7 +416,7 @@ void TrickMsg::Show(int i, int k) {
   TrickName *m;
 
   SetTimer(i, 300);
-  m_state[i] = 1;
+  m_state[i] = STATE_IN;
   m = &gTrickMessages[k];
   strncpy(m_text[i], m->m_name, 0x20);
   m_text[i][0x1F] = 0;
@@ -466,7 +466,8 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
 
       y += 3 + gRaceFont0[1]->m_height;
       v = m_value[i];
-      if ((u32)(m_state[i] - 3) >= 2 || (gRace->m_frames & 2)) {
+      if ((m_state[i] != STATE_SCORED && m_state[i] != STATE_HALF_SCORED) ||
+          (gRace->m_frames & 2)) {
         char buf[16];
         char *t;
 

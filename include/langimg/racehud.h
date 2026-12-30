@@ -38,6 +38,17 @@ struct RaceGap {
 // The tricks' messages for each player (0x8C bytes): a message slid in, held
 // and out again, with an image and how far the trick is through as five stars
 struct TrickMsg {
+  // A message's state (m_state)
+  enum {
+    STATE_NONE,
+    STATE_IN,          // sliding in
+    STATE_TRICK,       // held while the trick goes on
+    STATE_SCORED,      // the trick done: its score shown (blinking)
+    STATE_HALF_SCORED, // done late: half its score (blinking)
+    STATE_MISSED,      // no score
+    STATE_OUT          // sliding out
+  };
+
   u8 m_00[2];
   s8 m_below[2]; // under its screen rather than beside it
   short m_from[2];
@@ -52,7 +63,7 @@ struct TrickMsg {
   int m_start[2];       // 0x2C: when its state was set
   int m_length[2];      // 0x34: how long it lasts
   char m_text[2][0x20]; // 0x3C
-  int m_state[2];       // 0x7C: 0 none, 1 in, 2 held, 3-5 shown, 6 out
+  int m_state[2];       // 0x7C: STATE_*
   int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
 
   void Place(int i, int k, Screen *w, int flags, int c);
