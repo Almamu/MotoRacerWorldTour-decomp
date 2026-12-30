@@ -10,9 +10,38 @@
 
 extern "C" {
 // A script's value or operation (8 bytes): the value or its address, the
-// operation, the value's kind (1 a function, 2 a variable's address, 3 and
-// 4 a constant)
+// operation and the value's kind
 struct ScriptOp {
+  // The operations, run on the value stack (binary ones pop two and push one)
+  enum {
+    OP_PUSH,       // push the value (m_kind says how to read it)
+    OP_CALL,       // call the function (m_value a ScriptFn) on the top values
+    OP_NEGATE,     // -a
+    OP_NOT,        // !a
+    OP_MUL,        // a * b
+    OP_DIV,        // a / b, 0 when b is 0
+    OP_MOD,        // a % b
+    OP_SUB,        // a - b
+    OP_ADD,        // a + b
+    OP_LESS,       // a < b
+    OP_GREATER,    // a > b
+    OP_LESS_EQ,    // a <= b
+    OP_GREATER_EQ, // a >= b
+    OP_NOT_EQUAL,  // a != b
+    OP_EQUAL,      // a == b
+    OP_AND,        // a && b
+    OP_OR,         // a || b
+    OP_DEREF,      // *a
+    OP_ASSIGN      // store the top value in the first operand and end
+  };
+  // What a pushed value is
+  enum {
+    KIND_FUNCTION = 1, // m_value is a ScriptFn
+    KIND_VARIABLE,     // m_value is a variable's address, pushed by value
+    KIND_POINTER,      // m_value is an address, pushed as it is
+    KIND_CONSTANT      // m_value is the value
+  };
+
   int m_value;
   u16 m_op;
   u16 m_kind;
@@ -62,6 +91,13 @@ struct ScriptVars {
 };
 // A script: its operations and variables
 struct Script {
+  // Why Eval stopped (m_error)
+  enum {
+    ERROR_NONE,
+    ERROR_BAD_ASSIGN = 3, // OP_ASSIGN's target can't be written
+    ERROR_UNSET = 4       // an operand is a variable not yet written
+  };
+
   ScriptOp *m_ops;
   int m_error;   // the error
   int m_opCount; // how many operations

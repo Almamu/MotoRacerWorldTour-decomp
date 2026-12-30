@@ -33,15 +33,18 @@ int Script::Eval() {
   int k;
 
   for (i = 0; i < m_opCount; i++) {
-    if (m_ops[i].m_op != 0 && m_ops[i].m_op != 18) {
-      if (ents[n - 1].m_kind == 2) {
+    if (m_ops[i].m_op != ScriptOp::OP_PUSH &&
+        m_ops[i].m_op != ScriptOp::OP_ASSIGN) {
+      if (ents[n - 1].m_kind == ScriptOp::KIND_VARIABLE) {
         ScriptSlot *sl = m_vars->SlotOf((int *)ents[n - 1].m_value);
 
         if (sl && !sl->m_set) {
           goto unset;
         }
       }
-      if ((u32)(m_ops[i].m_op - 2) >= 2 && ents[n - 2].m_kind == 2) {
+      if (m_ops[i].m_op != ScriptOp::OP_NEGATE &&
+          m_ops[i].m_op != ScriptOp::OP_NOT &&
+          ents[n - 2].m_kind == ScriptOp::KIND_VARIABLE) {
         ScriptSlot *sl = m_vars->SlotOf((int *)ents[n - 2].m_value);
 
         if (sl && !sl->m_set) {
@@ -50,13 +53,13 @@ int Script::Eval() {
       }
     }
     switch (m_ops[i].m_op) {
-    case 0:
+    case ScriptOp::OP_PUSH:
       switch (m_ops[i].m_kind) {
-      case 2:
+      case ScriptOp::KIND_VARIABLE:
         v = *(int *)m_ops[i].m_value;
         break;
-      case 3:
-      case 4:
+      case ScriptOp::KIND_POINTER:
+      case ScriptOp::KIND_CONSTANT:
         v = m_ops[i].m_value;
         break;
       }
@@ -64,11 +67,11 @@ int Script::Eval() {
       ents[n] = m_ops[i];
       n++;
       break;
-    case 17:
+    case ScriptOp::OP_DEREF:
       vals[n - 1] = *(int *)vals[n - 1];
       break;
-    case 1:
-      if (m_ops[i].m_kind == 1) {
+    case ScriptOp::OP_CALL:
+      if (m_ops[i].m_kind == ScriptOp::KIND_FUNCTION) {
         ScriptFn *f = (ScriptFn *)m_ops[i].m_value;
         int r = f->m_fn(f->m_ctx, (int *)((n << 2) + (int)vals), f->m_argc);
         int k;
@@ -78,27 +81,27 @@ int Script::Eval() {
         n = k - ((ScriptFn *)m_ops[i].m_value)->m_argc;
       }
       break;
-    case 18:
+    case ScriptOp::OP_ASSIGN:
       k = ents[0].m_kind;
-      if (k == 3) {
+      if (k == ScriptOp::KIND_POINTER) {
         ents[0].m_value = vals[n - 2];
       }
       t = k;
-      if (t == 2) {
+      if (t == ScriptOp::KIND_VARIABLE) {
         goto set;
       }
-      if (t == 3) {
+      if (t == ScriptOp::KIND_POINTER) {
       set:
         int x = vals[n - 1];
         ScriptSlot *sl;
 
-        ents[0].m_op = 0;
+        ents[0].m_op = ScriptOp::OP_PUSH;
         switch (ents[0].m_kind) {
-        case 2:
-        case 3:
+        case ScriptOp::KIND_VARIABLE:
+        case ScriptOp::KIND_POINTER:
           *(int *)ents[0].m_value = x;
           break;
-        case 4:
+        case ScriptOp::KIND_CONSTANT:
           ents[0].m_value = x;
           break;
         }
@@ -108,21 +111,21 @@ int Script::Eval() {
         }
         return *(int *)ents[0].m_value;
       }
-      m_error = 3;
+      m_error = ERROR_BAD_ASSIGN;
       return 0;
-    case 8:
+    case ScriptOp::OP_ADD:
       vals[n - 2] = vals[n - 2] + vals[n - 1];
       n--;
       break;
-    case 7:
+    case ScriptOp::OP_SUB:
       vals[n - 2] = vals[n - 2] - vals[n - 1];
       n--;
       break;
-    case 4:
+    case ScriptOp::OP_MUL:
       vals[n - 2] = vals[n - 2] * vals[n - 1];
       n--;
       break;
-    case 5:
+    case ScriptOp::OP_DIV:
       if (!vals[n - 1]) {
         vals[n - 2] = 0;
       } else {
@@ -130,49 +133,49 @@ int Script::Eval() {
       }
       n--;
       break;
-    case 6:
+    case ScriptOp::OP_MOD:
       vals[n - 2] = vals[n - 2] % vals[n - 1];
       n--;
       break;
-    case 14:
+    case ScriptOp::OP_EQUAL:
       vals[n - 2] = vals[n - 2] == vals[n - 1];
       n--;
       break;
-    case 13:
+    case ScriptOp::OP_NOT_EQUAL:
       vals[n - 2] = vals[n - 2] != vals[n - 1];
       n--;
       break;
-    case 15:
+    case ScriptOp::OP_AND:
       vals[n - 2] = vals[n - 2] && vals[n - 1];
       n--;
       break;
-    case 16:
+    case ScriptOp::OP_OR:
       vals[n - 2] = vals[n - 2] || vals[n - 1];
       n--;
       break;
-    case 3:
+    case ScriptOp::OP_NOT:
       if (vals[n - 1]) {
         vals[n - 1] = 0;
       } else {
         vals[n - 1] = 1;
       }
       break;
-    case 2:
+    case ScriptOp::OP_NEGATE:
       vals[n - 1] = -vals[n - 1];
       break;
-    case 9:
+    case ScriptOp::OP_LESS:
       vals[n - 2] = vals[n - 2] < vals[n - 1];
       n--;
       break;
-    case 10:
+    case ScriptOp::OP_GREATER:
       vals[n - 2] = vals[n - 2] > vals[n - 1];
       n--;
       break;
-    case 11:
+    case ScriptOp::OP_LESS_EQ:
       vals[n - 2] = vals[n - 2] <= vals[n - 1];
       n--;
       break;
-    case 12:
+    case ScriptOp::OP_GREATER_EQ:
       vals[n - 2] = vals[n - 2] >= vals[n - 1];
       n--;
       break;
@@ -180,7 +183,7 @@ int Script::Eval() {
   }
   return vals[0];
 unset:
-  m_error = 4;
+  m_error = ERROR_UNSET;
   return 0;
 }
 

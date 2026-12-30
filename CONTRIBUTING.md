@@ -136,6 +136,24 @@ git merge -X ours <reformat>                # the reformat's lines are now the b
 git merge origin/main
 ```
 
+### Named constants
+
+Don't leave magic numbers where the value has a meaning: an opcode, a
+state, a mode, a flag bit, an error code, a table's size. Name it.
+
+- A set of related values (states, kinds, opcodes, error codes) is an
+  `enum` in the class it belongs to, with `UPPER_CASE` names sharing a
+  prefix: `ScriptOp::OP_ADD`, `ScriptOp::KIND_VARIABLE`,
+  `Script::ERROR_UNSET`. Use a free `enum` only when no class owns it.
+- Flag bits are enum values too (`FLAG_X = 0x10`), tested as
+  `m_flags & FLAG_X`.
+- A lone size or limit is a `const int` or an enum value, not a `#define`.
+- Keep a field's type as it is: an enum constant is compared with or
+  stored in the field (a `u16 m_op` stays `u16`), so the layout and the
+  loads don't change.
+- Names come from what the code does with the value. If its meaning
+  isn't clear, leave the number and say what's known in a comment.
+
 ### Warnings
 
 Every compiler builds with `-Wall -Wno-uninitialized -Werror` (the
