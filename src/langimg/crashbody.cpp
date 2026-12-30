@@ -156,7 +156,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
   m_startPos.Set(bike->m_bike->m_pos);
   m_startAngles = RacerBike(m_owner)->m_angles;
   m_matrix = *RacerBike(m_owner)->m_matp;
-  m_C0 = 0;
+  m_unusedC0 = 0;
   m_startY = m_matrix.t[1];
   m_moveVelocity.Set(m_velocity);
   m_velocity.vy = 0;
@@ -422,9 +422,7 @@ void CrashBody::Collide(CollSurface *surface) {
 // The shape's spin as a rotation into r. Group D74: as an inline, &r is built
 // again at the call (written in the case, CSE keeps it in a saved register for
 // the inline's uses as well).
-static inline void SpinRotation(Matrix *r, CrashBody *o) {
-  r->Rotation(&o->m_spin);
-}
+inline void CrashBody::SpinRotation(Matrix *r) { r->Rotation(&m_spin); }
 
 // The shape turned by its spin about its centre (CrashBody::Contact's case 0),
 // r, d and rc the case's. Group D53: as an inline, &r and &rc are built again
@@ -435,13 +433,13 @@ static inline void SpinRotation(Matrix *r, CrashBody *o) {
 // first, from the case, and d's address passed again as dv (set in the case
 // after that call, so it doesn't cross it): d's address in a saved register for
 // the VecSubTo, as the original's.
-static inline void TurnBySpin(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
-                              Vector3 *dv) {
+inline void CrashBody::TurnBySpin(Matrix *r, Vector3 *d, Vector3 *rc,
+                                  Vector3 *dv) {
   Matrix n;
   Vector3 *c;
   Vector3 *t;
 
-  c = &o->m_centrePlaced;
+  c = &m_centrePlaced;
   r->t[0] = r->t[1] = r->t[2] = 0;
   r->Rotate(c, rc);
   t = (Vector3 *)r->t;
@@ -451,27 +449,27 @@ static inline void TurnBySpin(CrashBody *o, Matrix *r, Vector3 *d, Vector3 *rc,
   // frame, as the original's (through t, t's register takes them; the same in
   // PivotAbout and PivotStart)
   ((Vector3 *)r->t)->Set(*d);
-  r->Mul(&o->m_matrix, &n);
-  ((Vector3 *)o->m_matrix.t)->RotateGte((Vector3 *)n.t);
+  r->Mul(&m_matrix, &n);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)n.t);
   *((Vector3 *)n.t) += *t;
-  o->m_matrix = n;
+  m_matrix = n;
 }
 
 // The shape's spin as a matrix
-static inline void SpinMatrix(Matrix *d, CrashBody *o) {
+inline void CrashBody::SpinMatrix(Matrix *d) {
   Matrix r;
 
-  r.Rotation(&o->m_spin);
+  r.Rotation(&m_spin);
   r.t[0] = r.t[1] = r.t[2] = 0;
   *d = r;
 }
 
 // The shape's spin given a turn by q
-static inline void KickSpin(CrashBody *o, Quaternion *q, Matrix *m) {
+inline void CrashBody::KickSpin(Quaternion *q, Matrix *m) {
   q->ToMatrix(m);
-  o->m_spin.vx *= 3;
-  o->m_spin.vy *= 3;
-  o->m_spin.vz *= 3;
+  m_spin.vx *= 3;
+  m_spin.vy *= 3;
+  m_spin.vz *= 3;
   // The angles added in. Group D74b: the spin's x and y read through a (set
   // after the call) between the call and the angles' copy, z first after it:
   // the original's loads, ahead of the copy, and its stores after all three
@@ -487,7 +485,7 @@ static inline void KickSpin(CrashBody *o, Quaternion *q, Matrix *m) {
       SVECTOR w;
 
       m->AnglesXYZ(&w);
-      a = &o->m_spin;
+      a = &m_spin;
       x = a->vx;
       y = a->vy;
       d = w;
@@ -500,9 +498,9 @@ static inline void KickSpin(CrashBody *o, Quaternion *q, Matrix *m) {
     a->vy = y;
     a->vz = z;
   }
-  o->m_spin.vx = o->m_spin.vx >> 2;
-  o->m_spin.vy = o->m_spin.vy >> 2;
-  o->m_spin.vz = o->m_spin.vz >> 2;
+  m_spin.vx = m_spin.vx >> 2;
+  m_spin.vy = m_spin.vy >> 2;
+  m_spin.vz = m_spin.vz >> 2;
 }
 
 // The pivot's two halves (the default case's): r.t = c - (r c), returning &r.t;
@@ -523,11 +521,11 @@ static inline Vector3 *PivotAbout(Matrix *r, Vector3 *c, Vector3 *d,
   return t;
 }
 
-static inline void PivotApply(CrashBody *o, Matrix *r, Matrix *n, Vector3 *t) {
-  r->Mul(&o->m_matrix, n);
-  ((Vector3 *)o->m_matrix.t)->RotateGte((Vector3 *)n->t);
+inline void CrashBody::PivotApply(Matrix *r, Matrix *n, Vector3 *t) {
+  r->Mul(&m_matrix, n);
+  ((Vector3 *)m_matrix.t)->RotateGte((Vector3 *)n->t);
   *((Vector3 *)n->t) += *t;
-  o->m_matrix = *n;
+  m_matrix = *n;
 }
 
 // The first half of the pivot about pts[0]'s contact point (cases 1 and 2, r.t
@@ -631,9 +629,9 @@ void CrashBody::Contact() {
     Vector3 *dv;
 
     // dv set after the rotation's call: it takes $s0 ahead of c
-    SpinRotation(&r, this);
+    SpinRotation(&r);
     dv = &d;
-    TurnBySpin(this, &r, &d, &rc, dv);
+    TurnBySpin(&r, &d, &rc, dv);
   }
     sp = &m_velocity;
     break;
@@ -671,11 +669,12 @@ void CrashBody::Contact() {
         f.SetCrossFix(e, a);
         f.Normalize();
         k = f.Dot(vel) * 0x66 >> 12 << 12;
-        q.FromAxis(
-            &e,
-            (short)(0x1000 -
-                    ((k / ((pts[0]->m_28 + pts[1]->m_28) >> 1) << 12) / 12868 &
-                     0xFFF)));
+        q.FromAxis(&e,
+                   (short)(0x1000 -
+                           ((k / ((pts[0]->m_inertia + pts[1]->m_inertia) >> 1)
+                             << 12) /
+                                12868 &
+                            0xFFF)));
         {
           Matrix r;
           Vector3 *t;
@@ -683,9 +682,9 @@ void CrashBody::Contact() {
           {
             Matrix *pr = &r;
 
-            KickSpin(this, &q, pr);
+            KickSpin(&q, pr);
           }
-          SpinMatrix(&r, this);
+          SpinMatrix(&r);
           {
             Vector3 d, rc;
 
@@ -697,7 +696,7 @@ void CrashBody::Contact() {
           {
             Matrix n;
 
-            PivotApply(this, &r, &n, t);
+            PivotApply(&r, &n, t);
           }
         }
         pts[0]->m_touches = 0;
@@ -727,7 +726,7 @@ void CrashBody::Contact() {
     int k;
     sp = &m_velocity;
     k = sp->Dot(t) * 0x66 >> 12 << 12;
-    k /= pts[0]->m_28;
+    k /= pts[0]->m_inertia;
     k = (k << 12) / 12868;
     if (k > 0x1000) {
       k = 0x1000;
@@ -740,9 +739,9 @@ void CrashBody::Contact() {
       {
         Matrix *pr = &r;
 
-        KickSpin(this, &q, pr);
+        KickSpin(&q, pr);
       }
-      SpinMatrix(&r, this);
+      SpinMatrix(&r);
       {
         Vector3 d, rc;
 
@@ -753,7 +752,7 @@ void CrashBody::Contact() {
       {
         Matrix n;
 
-        PivotApply(this, &r, &n, t);
+        PivotApply(&r, &n, t);
       }
     }
     pts[0]->m_touches = 0;
@@ -807,7 +806,7 @@ void CrashBody::Contact() {
         Matrix r;
         Vector3 *t;
 
-        SpinRotation(&r, this);
+        SpinRotation(&r);
         {
           Vector3 d, rc;
 
@@ -818,7 +817,7 @@ void CrashBody::Contact() {
         {
           Matrix n;
 
-          PivotApply(this, &r, &n, t);
+          PivotApply(&r, &n, t);
         }
       }
     }
@@ -943,14 +942,14 @@ static inline void ZeroTransEach(Matrix *m) {
 static inline void RotationOf(Matrix *m, SVECTOR *a) { m->Rotation(a); }
 
 // The product's translation turned and moved by the shape's: nt and
-// m_riderFrame.t passed fresh, as the original's; mt (o->m_riderMatrix.t) the
+// m_riderFrame.t passed fresh, as the original's; mt (m_riderMatrix.t) the
 // caller's, kept in a spill slot (group D61)
-static inline void AddRiderFrame(Vector3 *nt, Vector3 *mt, CrashBody *o) {
+inline void CrashBody::AddRiderFrame(Vector3 *nt, Vector3 *mt) {
   mt->RotateGte(nt);
-  *nt += *((Vector3 *)o->m_riderFrame.t);
+  *nt += *((Vector3 *)m_riderFrame.t);
 }
 
-// The fall's step; &o->m_riderPos taken at the add, where the original computes
+// The fall's step; &m_riderPos taken at the add, where the original computes
 // it (and spills it). Group D74: b's address set through *pb, the caller's
 // pointer (as a pointer of the inline's own, integrate puts the constant
 // address in at each use), so it is one pseudo in $s3 for both calls, kept for
@@ -968,13 +967,13 @@ static inline Vector3 FallDelta(Vector3 *sp, Vector3 **pb) {
   return *(*pb) >> 12;
 }
 
-static inline void FallStep(CrashBody *o, Vector3 *sp, Vector3 **pb) {
-  o->m_riderPos += FallDelta(sp, pb);
+inline void CrashBody::FallStep(Vector3 *sp, Vector3 **pb) {
+  m_riderPos += FallDelta(sp, pb);
 }
 
-static inline void AimRider(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
-                            SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
-                            Pose *r, Matrix *m, Vector3 *pe) {
+inline void CrashBody::AimRider(Vector3 *pos, Vector3 *e, Vector3 *a,
+                                SVECTOR *u, Vector3 *b, Vector3 *c, Vector3 *d,
+                                Pose *r, Matrix *m, Vector3 *pe) {
   SVECTOR w;
   Vector3 f, g;
 
@@ -1006,8 +1005,8 @@ static inline void AimRider(CrashBody *o, Vector3 *pos, Vector3 *e, Vector3 *a,
   e->Set(g);
   m->Apply(e, pg);
   *pg += *pf;
-  o->m_riderMatrix.SetTrans(*pe);
-  o->m_riderMatrix.Apply(&g, pos);
+  m_riderMatrix.SetTrans(*pe);
+  m_riderMatrix.Apply(&g, pos);
 }
 
 // |v| < k, branchless. A workaround: the field and the test pinned to $v1 and
@@ -1045,7 +1044,7 @@ void CrashBody::Move() {
     m_moveVelocity.vz = 0;
   }
   m_moveVelocity.vy -= 0x7F8;
-  FallStep(this, sp, &p20);
+  FallStep(sp, &p20);
   {
     Matrix n, m;
 
@@ -1053,7 +1052,7 @@ void CrashBody::Move() {
     m.t[0] = m.t[1] = m.t[2] = 0;
     m_riderMatrix = m;
     m_riderFrame.Mul(&m_riderMatrix, &n);
-    AddRiderFrame((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t, this);
+    AddRiderFrame((Vector3 *)n.t, (Vector3 *)m_riderMatrix.t);
     m_riderMatrix = n;
   }
   {
@@ -1092,7 +1091,7 @@ void CrashBody::Move() {
     // &e as a constant, so the inline's field stores fold to 0x24($sp).., while
     // CSE gives its calls p20's $s3, still holding sp+0x20 from the fall
     // (groups D74, D77)
-    AimRider(this, &pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
+    AimRider(&pos, &e, &a, &u, &b, &c, &d, r, pm, &m_riderPos);
   }
   Vector3 last = pos;
   m_riderPosFree.Set(pos);
