@@ -74,7 +74,7 @@ void CModuleGameMenu::ClearKeys(int a) {
  * around the first strncpy (its length then tested in $v0 and copied to $a2 for
  * the call the branches share). */
 MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e,
-                                         const char *fmt, char *ap) {
+                                         const char *fmt, va_list ap) {
 
   if (e) {
     EntryData *d = e->m_data;
@@ -177,7 +177,7 @@ CModuleGameMenu::CModuleGameMenu() {
   m_captionTime = -1;
   m_scene = 0;
   m_kind = KIND_GAME_MENU;
-  m_padHandlers = (void *)gGameMenuPadHandlers;
+  m_padHandlers = gGameMenuPadHandlers;
   m_140 = 0;
   m_drawScene = 0;
   m_captionArg = 0;
@@ -370,9 +370,7 @@ int CModuleGameMenu::Draw() {
 static inline int Bit(int n) { return 1 << n; }
 
 // The scene back to mode 0 and its flags 0 to 3 off
-static inline void SceneReset(void *p) {
-  Scene *t = (Scene *)p;
-
+static inline void SceneReset(Scene *t) {
   t->m_state = 0;
   t->m_prev = 0;
   t->m_flags = t->m_flags & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3);
@@ -442,7 +440,7 @@ int CModuleGameMenu::Frame() {
       GameMenuKey *r = &m_keys.m_keys[m_keys.m_found];
 
       m_scene->ClearHistory();
-      m_scene->SetPage((ScenePage *)r->m_page, 0);
+      m_scene->SetPage(r->m_page, 0);
       reset = 1;
       SceneReset(m_scene);
       r->m_timeLeft = r->m_length;
@@ -529,7 +527,7 @@ int CModuleGameMenu::Frame() {
       done = 1;
       on = 0;
     } else if (k2C) {
-      m_scene->SetPage((ScenePage *)m_keptPage, 0);
+      m_scene->SetPage(m_keptPage, 0);
     } else if (!k34) {
       if (k00) {
         m_mr3->m_replaying = 0;
@@ -544,7 +542,7 @@ int CModuleGameMenu::Frame() {
         m_mr3->m_replaying = one;
         m_mr3->m_restart = one;
         done = 1;
-        m_keptPage = (int)m_scene->m_page;
+        m_keptPage = m_scene->m_page;
       } else if (!k04) {
         if (k0C || m_140) {
           done = 1;
@@ -695,7 +693,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
         t->m_0C[0] = i + '1';
         sprintf(buf, "f_name%d (1)", i + 1);
         e = (MenuEntry *)d->m_objects->Find(buf, -1);
-        e->m_data->m_0C = (char *)l->m_name;
+        e->m_data->m_0C = l->m_name;
         if (((s8 *)l->m_name)[0]) { // read signed, as the original
           e->m_04f.m_flags |= Cobjet::FLAG_SHOWN;
         } else {
@@ -733,7 +731,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       } else {
         e->m_04f.m_flags |= Cobjet::FLAG_SHOWN;
       }
-      t->m_0C = (char *)l->m_name;
+      t->m_0C = l->m_name;
       d->WidgetTextSelect("btname", on, 1);
       memcpy(buf, "f_btime", 8);
       e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
@@ -1078,7 +1076,7 @@ void CModuleGameMenu::FillChamp(Race *r, ScenePage *d) {
   }
 }
 
-void CModuleGameMenu::OpenPage(char *name, int idx) {
+void CModuleGameMenu::OpenPage(const char *name, int idx) {
   ScenePage *d;
   MenuEntry *a, *b;
   Scene *s;
@@ -1151,7 +1149,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   SetVisible(1);
 }
 
-void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
+void CModuleGameMenu::OpenMenu(const char *name, int idx, int unused) {
   OpenPage(name, idx);
   m_shown = SHOWN_MENU;
   SfxStopRace();
@@ -1159,8 +1157,8 @@ void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
 
 /* As CModuleGameMenu::OpenPage, from outside: skipped within 2000 of the last
  * one (unless forced) or while busy. */
-void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
-                                  int g) {
+void CModuleGameMenu::ShowCaption(const char *name, int x, int y, int e,
+                                  int force, int g) {
   Scene *s;
   int f, b;
   int on;
@@ -1718,7 +1716,7 @@ void GameMenuKeys::Init() {
 }
 
 /* An entry added; returns its index. */
-int GameMenuKeys::Add(int key, void *a, int f, int b, int c, int x, int y,
+int GameMenuKeys::Add(int key, ScenePage *a, int f, int b, int c, int x, int y,
                       int z) {
   if (m_count < 5) {
     GameMenuKey *e = &m_keys[m_count];
@@ -1726,7 +1724,7 @@ int GameMenuKeys::Add(int key, void *a, int f, int b, int c, int x, int y,
     // The plain fields' stores between the bitfields' keep the flags word
     // stored three times, as the original (GCC drops a word's store when the
     // next one follows).
-    e->m_page = (int)a;
+    e->m_page = a;
     e->m_bits.m_e = 1;
     e->m_bits.m_key = key;
     e->m_bits.m_f = f;
@@ -1770,7 +1768,7 @@ int GameMenuKeys::FindNext() {
 }
 
 int GameMenuKeys::FindCurrent() {
-  int k = (int)m_owner->m_scene->m_page;
+  ScenePage *k = m_owner->m_scene->m_page;
   int i = -1;
 
   if (k) {
