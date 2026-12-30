@@ -721,11 +721,11 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     b->m_pointsRun = -0x7FFF;
     b->m_toLine = 0;
   }
-  s->PlaceColl((CollSurface *)m_coll);
+  s->PlaceColl(m_coll);
   if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     CollFace *nd = 0;
     Vector3 v = s->m_pos;
-    CollSurface *g = (CollSurface *)m_coll;
+    CollSurface *g = m_coll;
     CollPos *h;
     int i = g->FindFace(&v, 0, 0);
 

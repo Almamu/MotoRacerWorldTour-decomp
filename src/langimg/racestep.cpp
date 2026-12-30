@@ -78,7 +78,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     c->m_startTrack = -1;
     c->m_bike->m_pos.Set(b->m_bike->m_pos);
     c->m_bike->m_lastPos.Set(c->m_bike->m_pos);
-    c->m_bike->PlaceColl((CollSurface *)m_coll);
+    c->m_bike->PlaceColl(m_coll);
     m_script->Set(0, Mr3ScriptStep::KIND_WAIT, 5000, 0, 0);
     m_script->Set(1, Mr3ScriptStep::KIND_HIDE_PLACES, -1, 0, 0);
     m_script->Start(this, 0);
@@ -564,10 +564,10 @@ void CModuleMr3::BikeEffects() {
               if (AbsXor(pos->vy - vel->vy) >= 0x334) {
                 b->m_smoke = -1;
               } else {
-                b->m_smoke = pl->Add(b->m_smoke, (int)mm, pos, c);
+                b->m_smoke = pl->Add(b->m_smoke, mm, pos, c);
               }
             } else {
-              b->m_smoke = pl->Start((int)mm, pos, c);
+              b->m_smoke = pl->Start(mm, pos, c);
             }
           }
         }
@@ -796,7 +796,7 @@ int CModuleMr3::BikesFrame() {
           m_replayInput->AddEvent(2, 0);
         }
         SPAD_STACK(0x1F8003F8);
-        b->CrashStep((int)m_coll);
+        b->CrashStep(m_coll);
         SPAD_STACK_END();
       }
     }
@@ -883,7 +883,7 @@ int CModuleMr3::AiFrame() {
         break;
       }
       MotoAi::Steer(m, this);
-      MotoAi::Ground(m, (CollSurface *)m_coll, this);
+      MotoAi::Ground(m, m_coll, this);
       MotoAi::Turn(m, this);
       MotoAi::Wheels(m);
       MotoAi::Lean(m, c);

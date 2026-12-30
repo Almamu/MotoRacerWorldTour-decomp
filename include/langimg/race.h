@@ -278,7 +278,7 @@ struct RaceEntry {
   // first, or -1); whether two entries are within w points of each other on the
   // track's racing line
   void Reset();
-  void CrashStep(int dt);
+  void CrashStep(CollSurface *surface);
   void CrashStart();
   void CrashEnd();
   void ClearHits();
