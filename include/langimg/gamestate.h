@@ -405,7 +405,7 @@ typedef struct SeriesTable {
   int m_count;
   SeriesRace *m_races;
 } SeriesTable;
-int RankCompare(int *a, int *b);
+int RankCompare(const void *a, const void *b);
 Championship *ChampionshipGet(int i);
 Championship *ChampionshipCurrent(void);
 ChampProgress *ChampProgressGet(int i);
