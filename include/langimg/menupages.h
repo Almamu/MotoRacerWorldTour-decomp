@@ -240,7 +240,7 @@ struct CardTask {
   u8 *m_buffer;         // 0x34: the save's data at 0x400 (a GameState)
   int m_size;           // 0x38
   char *m_name;         // 0x3C: the file's
-  int m_title;          // 0x40: the save's title (CardRequestSave's)
+  char *m_title;        // 0x40: the save's title (CardRequestSave's)
   Scene *m_scene;       // 0x44
   u8 m_48[4];
   int *m_answer;      // 0x4C: 1 or 2 when a button's pressed
@@ -252,7 +252,7 @@ struct CardTask {
 
   void StartupBegin();
   void StartupEnd();
-  void *Init(char *name, int title, void *data, int size);
+  void *Init(char *name, char *title, void *data, int size);
   GameState *Data();
   void Free();
   void Reset();

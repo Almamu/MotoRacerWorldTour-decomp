@@ -101,8 +101,9 @@ void Cobjet::Init() {
  * game's other plain functions (docs/matching/issue-3-langimg-chunk02.md). */
 
 /* Sets up the object's parts (Cobjet::AllocLods) and the n part numbers that
- * follow; m_3D is the first that isn't -1. */
-int Cobjet::SetLods(int a, int b, int n, ...) {
+ * follow; m_3D is the first that isn't -1. The position and rotation given
+ * aren't read. */
+int Cobjet::SetLods(Vector3 *pos, SVECTOR *rot, int n, ...) {
   int r = 0;
   int i;
   int j;

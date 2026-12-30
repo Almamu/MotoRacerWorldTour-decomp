@@ -115,24 +115,24 @@ void Cockpit::Update(RaceEntry *r) {
   }
 }
 
-void CockpitAngles(short *a, short *b, short *c) {
+void CockpitAngles(SVECTOR *a, SVECTOR *out, short *pitch) {
   int t;
 
-  a[0] >>= 1;
-  a[2] >>= 1;
-  if (a[2] > 400) {
-    a[2] = 400;
+  a->vx >>= 1;
+  a->vz >>= 1;
+  if (a->vz > 400) {
+    a->vz = 400;
   }
-  if (a[2] < -400) {
-    a[2] = -400;
+  if (a->vz < -400) {
+    a->vz = -400;
   }
-  b[0] = a[0];
-  b[1] = a[1];
-  b[2] = a[2] = -a[2];
-  a[2] = a[2] * 7 / 8;
-  t = *c;
-  t = (t * 2 + a[0]) / 3;
-  *c = a[0] = t;
+  out->vx = a->vx;
+  out->vy = a->vy;
+  out->vz = a->vz = -a->vz;
+  a->vz = a->vz * 7 / 8;
+  t = *pitch;
+  t = (t * 2 + a->vx) / 3;
+  *pitch = a->vx = t;
 }
 
 // A matrix turned about x by ang, times the transpose of r1, into out
@@ -170,7 +170,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     Matrix r1, out;
 
     a = b->m_angles;
-    CockpitAngles(&a.vx, &m_angles.vx, &b->m_cockpitPitch);
+    CockpitAngles(&a, &m_angles, &b->m_cockpitPitch);
     r1.RotationYXZ(&a);
     {
       Matrix m2;

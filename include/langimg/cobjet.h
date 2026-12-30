@@ -102,7 +102,7 @@ public:
   // of them, m_lod the one drawn): made room for, set from the arguments (the
   // first not -1 chosen; a and b unused), the model of the one chosen
   int AllocLods(int n);
-  int SetLods(int a, int b, int n, ...);
+  int SetLods(Vector3 *pos, SVECTOR *rot, int n, ...); // pos, rot unread
   Model *GetModel();
   // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
   // matrix's translation) and angles

@@ -111,7 +111,8 @@ struct CrashBody {
   u8 m_lastGroundFrames; // m_groundFrames in the last frame
   u8 m_groundFrames;     // frames on the ground (to 0xFF)
 
-  void Start(int unused, CollPos *ground, int touch, RaceEntry *owner,
+  // Set up on its bike (the bike's velocity given isn't read)
+  void Start(Vector3 *velocity, CollPos *ground, int touch, RaceEntry *owner,
              SVECTOR *rot);
   void Step(int a);
   // Its matrix (the first 0x20 bytes) copied out, to the bike's model's

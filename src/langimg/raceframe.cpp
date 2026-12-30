@@ -215,7 +215,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
     WorldCell *e = *z;
     int k;
     Cobjet **q;
-    if (test && !gTrackVis->Cell(&e->m_x)) {
+    if (test && !gTrackVis->Cell(e)) {
       *z = 0;
       continue;
     }

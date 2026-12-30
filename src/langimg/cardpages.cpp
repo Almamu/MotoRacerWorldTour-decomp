@@ -292,7 +292,7 @@ void MenuLectureHandle(Scene *m) {
   }
 }
 
-void *CardTask::Init(char *a, int b, void *c, int n) {
+void *CardTask::Init(char *a, char *b, void *c, int n) {
   void *r;
 
   m_name = a;
@@ -698,7 +698,7 @@ void CardTask::SaveUpdate() {
   case STATE_ASK_SAVE:
     if (*m_answer == ANSWER_YES) {
       Message(11);
-      CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+      CardRequestSave(0, m_name, m_title, m_buffer, m_size);
       m_state = STATE_SAVING;
       HideButtons();
       m_scene->m_flags |= 0x200;
@@ -735,7 +735,7 @@ void CardTask::SaveUpdate() {
       Message(8);
     } else {
       Message(11);
-      CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+      CardRequestSave(0, m_name, m_title, m_buffer, m_size);
       m_state = STATE_SAVING;
       HideButtons();
       m_timer = 0;
@@ -817,7 +817,7 @@ void CardTask::SaveUpdate() {
         Message(13);
         m_scene->m_flags &= ~0x200;
       } else {
-        CardRequestSave(0, m_name, (char *)m_title, m_buffer, m_size);
+        CardRequestSave(0, m_name, m_title, m_buffer, m_size);
         m_retries++;
       }
     } else {
