@@ -197,7 +197,8 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
       } else {
         int x = 0;
 
-        if ((u32)(m_race->m_settings->m_discipline - 1) < 3 &&
+        if ((u32)(m_race->m_settings->m_discipline -
+                  RaceSettings::DISCIPLINE_MOTOCROSS) < 3 &&
             gGameState.m_track != 14) {
           x = gGameState.m_track != 15;
         }
@@ -516,9 +517,9 @@ void CModuleMr3::BikeEffects() {
       vel = &m->m_lastRearPos;
       if (m->m_braking && (f & 2)) {
         switch (m_race->m_settings->m_discipline) {
-        case 1:
-        case 2:
-        case 6:
+        case RaceSettings::DISCIPLINE_MOTOCROSS:
+        case RaceSettings::DISCIPLINE_SUPERCROSS:
+        case RaceSettings::DISCIPLINE_FREESTYLE:
           // A workaround: the do { } while (0) weighs this use of dr as a
           // loop's, so dr's priority (3 * 10 / 73) beats b's (4 * 29 / 327) and
           // dr takes $s5 before b, as the original. Without it b takes $s5 (11
@@ -529,10 +530,10 @@ void CModuleMr3::BikeEffects() {
             }
           } while (0);
           break;
-        case 3:
+        case RaceSettings::DISCIPLINE_SPEED:
         case 4:
-        case 7:
-        case 8:
+        case RaceSettings::DISCIPLINE_DRAGSTER:
+        case RaceSettings::DISCIPLINE_TRAFFIC:
           if (dr < -0x1000 && !kind) {
             int s = D_800C68BC[0];
 
@@ -617,9 +618,9 @@ void CModuleMr3::BikeEffects() {
         h.Set(k);
         mat->Rotate(&h, &h);
         switch (m_race->m_settings->m_discipline) {
-        case 1:
-        case 2:
-        case 6:
+        case RaceSettings::DISCIPLINE_MOTOCROSS:
+        case RaceSettings::DISCIPLINE_SUPERCROSS:
+        case RaceSettings::DISCIPLINE_FREESTYLE:
           k.SetNeg(*ang);
           h.Set(k);
           if (g > 0x2000) {
@@ -627,10 +628,10 @@ void CModuleMr3::BikeEffects() {
           }
           gParticles.Emit(9, pos, vel, &h, s);
           break;
-        case 3:
+        case RaceSettings::DISCIPLINE_SPEED:
         case 4:
-        case 7:
-        case 8: {
+        case RaceSettings::DISCIPLINE_DRAGSTER:
+        case RaceSettings::DISCIPLINE_TRAFFIC: {
           int id = D_800C68DC[kind];
 
           if (id < 0) {
@@ -933,7 +934,8 @@ void CModuleMr3::UpdatePlaces() {
         if (gReplayCaptionEntry != on) {
           int f = 0;
 
-          if ((u32)(r->m_settings->m_discipline - 1) < 3 &&
+          if ((u32)(r->m_settings->m_discipline -
+                    RaceSettings::DISCIPLINE_MOTOCROSS) < 3 &&
               gGameState.m_track != 14) {
             f = gGameState.m_track != 15;
           }

@@ -211,7 +211,9 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_behaviour = BEHAVIOUR_START;
   m_starting = 1;
   if (g->m_track->m_startLines && m_entry) {
-    if (m_raceState == 3 || m_raceState == 7 || m_raceState == 8) {
+    if (m_raceState == RaceSettings::DISCIPLINE_SPEED ||
+        m_raceState == RaceSettings::DISCIPLINE_DRAGSTER ||
+        m_raceState == RaceSettings::DISCIPLINE_TRAFFIC) {
       switch (g->m_track->m_startLines) {
       case 1:
         m_racePos.m_lane = 0;
@@ -382,7 +384,7 @@ int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
     v = (s * ((v - b) >> 2) >> 10) + b;
   }
   r = v;
-  if (m_raceState == 7) {
+  if (m_raceState == RaceSettings::DISCIPLINE_DRAGSTER) {
     r <<= 1;
   }
   if (m_driveFlags & DRIVE_HALF_LINE) {
@@ -677,7 +679,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         int sn;
         int pn;
 
-        if (m->m_raceState == 2) {
+        if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
           TrackLine *r1 = &t->m_lists[m->m_racePos.m_sec1]
                                .m_lines[lane][m->m_racePos.m_pt1];
           TrackLine *r2 = &t->m_lists[m->m_racePos.m_sec2].m_lines[lane][p2];
@@ -733,7 +735,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
         d.Length();
         secs = t->m_lists;
         NextGate(secs, &s, &pt);
-        if (m->m_raceState == 2) {
+        if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
           NextGate(secs, &s, &pt);
           NextGate(secs, &s, &pt);
         }
@@ -790,10 +792,10 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
           hn <<= 9;
           h <<= 9;
           h += (hn - h) * frac >> 12;
-          if (m->m_raceState == 7) {
+          if (m->m_raceState == RaceSettings::DISCIPLINE_DRAGSTER) {
             h = (h + m->m_laneOffset * 7);
             h >>= 3;
-          } else if (m->m_raceState == 2) {
+          } else if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
             h = (h + m->m_laneOffset * 3);
             h >>= 2;
           } else {
@@ -925,7 +927,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         if (m->m_onGround) {
           Vector3 d;
 
-          if ((u32)(m->m_raceState - 1) < 2) {
+          if ((u32)(m->m_raceState - RaceSettings::DISCIPLINE_MOTOCROSS) < 2) {
             Vector3 u, w, f, s, n, up;
 
             u.Set(m->m_rearPt);
@@ -1078,7 +1080,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
               int s = m->m_driftYaw << 12;
               int l = s >> 12;
 
-              if (m->m_raceState == 2) {
+              if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
                 l = s >> 13;
               }
               // one test, the original's two slts into one register
@@ -1147,7 +1149,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           m->m_288.Set(c);
           m->m_velocity.vx = m->m_288.vx;
           m->m_velocity.vz = m->m_288.vz;
-          if (m->m_raceState == 2) {
+          if (m->m_raceState == RaceSettings::DISCIPLINE_SUPERCROSS) {
             m->m_288.vy = m->m_288.vy * 3 / 2;
           }
           m->m_294 = 0;
@@ -1155,7 +1157,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
           m->m_288.vy = 0;
         }
       } else if (m->m_288.vy) {
-        if (m->m_raceState == 1) {
+        if (m->m_raceState == RaceSettings::DISCIPLINE_MOTOCROSS) {
           m->m_288 >>= 2;
           m->m_294 = 0;
           m->m_velocity.vy += m->m_288.vy;
@@ -1495,7 +1497,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         } else {
           l = (l << 10) >> 12;
         }
-        if (m->m_raceState != 2 && l) {
+        if (m->m_raceState != RaceSettings::DISCIPLINE_SUPERCROSS && l) {
           Matrix r, out;
 
           SetRotY(&r, l);
@@ -1623,7 +1625,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
       // is in $v1).
       CLOBBER_REG("$4");
       r0 = v;
-      if (m->m_raceState == 7) {
+      if (m->m_raceState == RaceSettings::DISCIPLINE_DRAGSTER) {
         r0 <<= 1;
       }
       {
@@ -1633,7 +1635,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         if (b < v2) {
           v2 = (k * ((v2 - b) >> 2) >> 10) + b;
         }
-        if (m->m_raceState == 7) {
+        if (m->m_raceState == RaceSettings::DISCIPLINE_DRAGSTER) {
           v2 <<= 1;
         }
         if (v2 < r0 && m->m_speed >= r0 - 0x14000) {
@@ -1709,8 +1711,9 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
             m->m_behaviour = BEHAVIOUR_FOLLOW_CLOSE;
           }
         } else if (nb->Kind() == 2 &&
-                   (m->m_raceState == 3 || m->m_raceState == 7 ||
-                    m->m_raceState == 8)) {
+                   (m->m_raceState == RaceSettings::DISCIPLINE_SPEED ||
+                    m->m_raceState == RaceSettings::DISCIPLINE_DRAGSTER ||
+                    m->m_raceState == RaceSettings::DISCIPLINE_TRAFFIC)) {
           MotoAi *n = (MotoAi *)nb->m_bike;
 
           if (n->m_group < m->m_group) {
@@ -1858,19 +1861,19 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
     if (m->m_bodyColl->m_face) {
       m->m_surface = m->m_bodyColl->m_face->m_surface;
     }
-    if (h->m_discipline == 3) {
+    if (h->m_discipline == RaceSettings::DISCIPLINE_SPEED) {
       u32 k = m->m_surface;
 
       if (k && k != 4 && k != 6 && k != 7) {
         m->m_driveFlags |= (DRIVE_HALF_LINE | DRIVE_SLOWED);
       }
-    } else if (h->m_discipline == 1) {
+    } else if (h->m_discipline == RaceSettings::DISCIPLINE_MOTOCROSS) {
       u32 k = m->m_surface;
 
       if (k && k != 6 && k != 7) {
         m->m_driveFlags |= DRIVE_HALF_LINE;
       }
-    } else if (h->m_discipline == 2) {
+    } else if (h->m_discipline == RaceSettings::DISCIPLINE_SUPERCROSS) {
       u32 k = m->m_surface;
 
       if (k >= 2 && k != 6 && k != 7 && k != 4) {
@@ -1903,7 +1906,7 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
       MotoAi *n = (MotoAi *)m->m_racePos.m_next->m_bike;
       int done = 0;
 
-      if ((u32)(m->m_raceState - 1) >= 2) {
+      if ((u32)(m->m_raceState - RaceSettings::DISCIPLINE_MOTOCROSS) >= 2) {
         if (m->m_behaviour == BEHAVIOUR_FOLLOW ||
             m->m_behaviour == BEHAVIOUR_FOLLOW_CLOSE) {
           if (m->m_target == n) {
@@ -2024,15 +2027,17 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         m->m_floorUp >>= 14;
       }
     }
-    if (m->m_raceState == 3 || m->m_raceState == 7 || m->m_raceState == 8) {
-      m->m_onGround = 3;
+    if (m->m_raceState == RaceSettings::DISCIPLINE_SPEED ||
+        m->m_raceState == RaceSettings::DISCIPLINE_DRAGSTER ||
+        m->m_raceState == RaceSettings::DISCIPLINE_TRAFFIC) {
+      m->m_onGround = MotoBase::GROUND_BOTH;
     } else if (!m->m_jump) {
       int was = m->m_onGround;
 
       // vy on the left: the original loads it first
       if (!(m->m_pos.vy > m->m_floorY) ||
           ((m->m_driveFlags & DRIVE_NO_JUMP) && was)) {
-        m->m_onGround = 3;
+        m->m_onGround = MotoBase::GROUND_BOTH;
       } else {
         m->m_onGround = 0;
       }
@@ -2324,7 +2329,9 @@ void MotoAi::Wheels(MotoAi *b) {
           s3 = 800;
         }
         st = b->m_raceState;
-        if (st != 3 && st != 7 && st != 8) {
+        if (st != RaceSettings::DISCIPLINE_SPEED &&
+            st != RaceSettings::DISCIPLINE_DRAGSTER &&
+            st != RaceSettings::DISCIPLINE_TRAFFIC) {
           // A workaround: the turn pinned to the original's $a0, its product
           // built in a pseudo (pinned, it is built in $a0 throughout).
           register int a asm("$4");

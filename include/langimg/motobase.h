@@ -275,7 +275,8 @@ public:
                            // ring): the takeoff's is the highest
   int m_velNext;           // the ring's next entry
   int m_velCount;          // and how many it has had
-  int m_raceState; // the race's state (RaceSettings::m_state, at its setup)
+  int m_raceState; // the race's discipline (RaceSettings::DISCIPLINE_*, at
+                   // its setup)
   int m_pitchMove; // eased from its pitch's change (MotoAi::Wheels): its
                    // model's channel's z position
   int m_pitchTurn; // its channel's x angle
