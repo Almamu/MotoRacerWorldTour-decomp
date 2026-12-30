@@ -278,9 +278,9 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (racecamera's `D_800C66ED`, `gCamProbeOffsets`'
-  byte 1, read alone) can't be defined in C beside the object: it's a second
-  name, `SECOND_NAME("D_800C66ED", "gCamProbeOffsets + 1")` (match.h). Most
+- **A name inside a global** (racebikes' `D_800C7601`, `gFallRows`'
+  byte 5, read alone) can't be defined in C beside the object: it's a second
+  name, `SECOND_NAME("D_800C7601", "gFallRows + 5")` (match.h). Most
   were the reading file's -G: a field of an object as big as its -G or
   smaller is one `lw $x, sym+off` to cc1, which ASPSX expands with its own
   `lui` into $x (render_world's `gFrustum.m_far`, #1617).
@@ -329,7 +329,7 @@ script for it): `extern int gBikeSuffix_far;` and
 `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
-word inside an object (racecamera.cpp's `D_800C66ED`, `"gCamProbeOffsets + 1"`).
+word inside an object (racebikes.cpp's `D_800C7601`, `"gFallRows + 5"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -641,6 +641,14 @@ the game's own classes (MotoBase, MotoAi):
   before the call, racebikes' replay record `gTimer.m_frameMs` likewise (as
   the arguments themselves one register differs), raceplaces the bit-field
   `gTimer.m_now.m_t >> 9` (was the word `gTimerNowWord`, shifted).
+  racecamera's probe offsets are one table of 3-byte `ProbeOffset`s read as
+  `gCamProbeOffsets[i].x`, `.y`, `.z` (#1617: the second names `D_800C66ED`,
+  `D_800C66EE`, the const asm-label aliases and CollProbeFloor's four
+  `KEEP_LIVE_G`s gone). The original defined the table, and the race kinds'
+  flags `D_800C66FC` after it, `const`: the reads are unchanging, so sched2
+  moves the second loop's byte loads over the stores, and at the file's
+  -G5956 a const table is small data like any other, so it stays in the
+  file's data.
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
