@@ -148,7 +148,7 @@ void UiList::Draw(int x, int y, int align) {
  * gives the original's registers (at -G8 v goes to $a0, the table's lui
  * first). */
 int gFaceTextures[14] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
-int gFarScaledObjects = 0; // cobjet.h
+CobjetList *gFarScaledObjects = 0; // cobjet.h
 // The textures, by id (the start of the game's settings; read with as many
 // types as files read it, so not in a header yet)
 

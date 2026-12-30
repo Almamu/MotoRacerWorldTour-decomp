@@ -472,7 +472,7 @@ int CModuleMr3::Start(int *args) {
     CobjetMotoHumain *m;
 
     name[9] = '1' + i;
-    x = ((CobjetList *)m_objects)->Find(name, 10);
+    x = m_objects->Find(name, 10);
     if (x) {
       RaceEntry *b;
 
@@ -554,14 +554,14 @@ int CModuleMr3::Start(int *args) {
                 0);
   }
   m_track->GroupAi(this);
-  m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
+  m_freeSlot = m_objects->FreeSlot();
   {
     RaceEntry *b = m_race->m_entries;
 
     for (int i = 0; i < 5; i++, b++) {
       if (b->m_bike) {
-        ((CobjetList *)m_objects)->Set(m_freeSlot, (Cobjet *)b->m_bike);
-        m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
+        m_objects->Set(m_freeSlot, (Cobjet *)b->m_bike);
+        m_freeSlot = m_objects->FreeSlot();
       }
     }
   }
@@ -569,8 +569,8 @@ int CModuleMr3::Start(int *args) {
     // A workaround (docs/decomp.md, "Loop-note workarounds"): the ghost bike's
     // add in a do-while (0) for the registers (84 off without)
     do {
-      ((CobjetList *)m_objects)->Set(m_freeSlot, (Cobjet *)m_race->m_ghostBike);
-      m_freeSlot = ((CobjetList *)m_objects)->FreeSlot();
+      m_objects->Set(m_freeSlot, (Cobjet *)m_race->m_ghostBike);
+      m_freeSlot = m_objects->FreeSlot();
     } while (0);
   }
   {

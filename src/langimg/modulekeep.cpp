@@ -62,7 +62,7 @@ int CModuleKeep::Draw() {
 int CModuleKeep::Frame() {
   RestoreKeptGlobals(this);
   if ((m_00b >> 7) && m_objects) {
-    ((CobjetList *)m_objects)->FindTops();
+    m_objects->FindTops();
   }
   m_frames++;
   return 1;

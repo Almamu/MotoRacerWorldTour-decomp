@@ -341,7 +341,7 @@ void CModuleMr3::CameraObject(int i) {
   }
   if (a && a->m_target != -1) {
     int k = a->m_target;
-    CobjetList *objs = (CobjetList *)m_objects;
+    CobjetList *objs = m_objects;
     void *o = 0;
 
     if (k >= 0) {

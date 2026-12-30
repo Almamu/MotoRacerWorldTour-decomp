@@ -268,7 +268,7 @@ extern ModelTable *gModels;
 // A list of objects whose models are scaled with the lens' far distance
 // (chunk_03's Frustum::SetView), as a CobjetList *; the modules keep and put it
 // back (module.h's CModuleKeep m_74) but nothing sets it but to 0
-extern int gFarScaledObjects;
+extern CobjetList *gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument
 void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
 void ModelDraw(Model *model, Matrix *m);

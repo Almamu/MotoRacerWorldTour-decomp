@@ -752,7 +752,7 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
     *(ItemNameCopy *)name = *(ItemNameCopy *)s_motoXItem;
     name[6] = k + '0';
     name[7] = 0;
-    f = (MotoBase *)((CobjetList *)m_objects)->Find(name, 7);
+    f = (MotoBase *)m_objects->Find(name, 7);
     if (f) {
       s->m_matp->Copy(*f->m_matp);
     }
