@@ -103,13 +103,13 @@ struct Font {
 
   void SetKerning(u16 table, u16 scale);
   int KernPair(u8 a, u8 b);
-  int LineWidthKerned(char *s);
-  int TextSizeKerned(char *s, u32 *size, short *first);
-  int DrawKerned(char *s, int x, int y);
-  void Draw(char *s, int x, int y, short *r);
-  int TextWidth(char *s);
+  int LineWidthKerned(const char *s);
+  int TextSizeKerned(const char *s, u32 *size, short *first);
+  int DrawKerned(const char *s, int x, int y);
+  void Draw(const char *s, int x, int y, short *r);
+  int TextWidth(const char *s);
   int DrawEditing(char *s, int x, int y, int n, s8 *a, int *b);
-  int DrawText(char *s, int x, int y);
+  int DrawText(const char *s, int x, int y);
 };
 
 // A kerning table of the language's file (root 8: MR3, CENTURGI, CENTURYG): by
