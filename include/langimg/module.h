@@ -71,7 +71,7 @@ struct CModule {
   int m_sub;    // 0x14: its sub-kind
   int m_display;     // 0x18: the display it's on, or -1
   char m_name[0x40]; // 0x1C
-  int m_id; // 0x5C: numbered by CModule::TakeInput (from gModuleNextId)
+  int m_id; // 0x5C: numbered by CModule::TakeInput (the runner's m_nextId)
   void *m_padHandlers; // 0x60: its pad handlers (InputPoll)
   int m_padEvents;     // the events InputPoll returned this frame
 
@@ -340,13 +340,6 @@ extern "C" {
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
 // known (chunk_68b defines them)
 extern int D_800CBE90, D_800CBE94;
-// gMr3ModuleRunner's m_nextId, m_time and m_list under names of their own
-// (chunk_26 defines them)
-extern int gModuleNextId; // the next m_id
-// gMr3ModuleRunner's m_time, declared
-// small (an int): CModule::Create reads it $gp-relative
-extern int gModuleTime;
-extern struct ModuleNode *gModuleList; // every named object
 
 // The game menu's own (chunk_24): the entries of its scene's pages, found by
 // name and given texts (CModuleGameMenu::SetTextNamed to

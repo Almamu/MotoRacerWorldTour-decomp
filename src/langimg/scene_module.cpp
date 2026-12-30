@@ -117,7 +117,7 @@ CModule::CModule() {
 CModule::~CModule() {}
 
 int CModule::Create(int *args) {
-  m_start = gModuleTime;
+  m_start = gMr3ModuleRunner.m_time;
   m_f.m_b7 = 1;
   return 1;
 }
@@ -162,7 +162,7 @@ void CModule::TakeInput(int on) {
   if (on) {
     m_f.m_inputAsked = 1;
     m_f.m_inputOn = on;
-    m_id = gModuleNextId++;
+    m_id = gMr3ModuleRunner.m_nextId++;
   }
 }
 

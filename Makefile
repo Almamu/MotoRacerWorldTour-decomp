@@ -327,6 +327,10 @@ langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the modules' base (scene_module) at -G1024: CModule reads the runner's
+#   (gMr3ModuleRunner, 0x2B8 bytes) m_time and m_nextId, each one unsplit
+#   access as the original's;
+langimg.scene_module_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the animations (anim) at -G1024: the lit drawing reads gEnvMap's fields
 #   (56 bytes), each one unsplit access (its own lui) as the original's;
 langimg.anim_CFLAGS := $(langimg_CFLAGS) -G1024
@@ -422,7 +426,7 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 # The game menu at -G5956 to cc1: gGameState's fields one access each (its
 # strings declared unsized, never small)
 langimg.gamemenu_CFLAGS := $(langimg_CFLAGS) -G5956
-langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
+langimg.modulerunner_SMALL := gMr3ModuleRunner,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 # The main menus at -G5956 to cc1 and without -fwritable-strings: their
 # literals are .sdata at -G5956, in order of first use, and identical ones are

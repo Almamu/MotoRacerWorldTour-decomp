@@ -336,7 +336,7 @@ extern u8 gModuleUnread; // cleared every frame, read nowhere
 }
 
 /* A frame of the named objects: those of the list whose time is up taken out;
- * for every object (gModuleList) its value at 0x64 from InputPoll while bit 2
+ * for every object (m_list) its value at 0x64 from InputPoll while bit 2
  * is set; bit 3 moved to the highest-numbered (0x5C) with bit 4; each other
  * object with bit 3 tested against each one (InputNoneHeld), bit 2 then copied
  * from bit 5 and every bit 4 cleared, the object's bit 2 handled
@@ -375,7 +375,7 @@ int ModuleRunner::Frame() {
       }
     } while ((l = l->m_next));
   }
-  all = gModuleList;
+  all = gMr3ModuleRunner.m_list;
   if (all) {
     n = all;
     do {
@@ -426,7 +426,7 @@ int ModuleRunner::Frame() {
               do {
                 (k ? k->m_obj : 0)->m_f.m_inputAsked = 0;
               } while ((k = k->m_next));
-              gModuleNextId = 0;
+              gMr3ModuleRunner.m_nextId = 0;
             }
             if (x->m_f.m_input < 0) {
               InputReleaseAll(x->m_padHandlers, x);
@@ -792,17 +792,12 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
  * (__sngMr3ModuleRunner) and destroyed by its finalizer; psylink allocated them
  * in the order of their names (maspsx_plus.py, "Commons"). 8 bytes nothing
  * reads follow the runner; gModuleUnread, cleared every frame, is read
- * nowhere. The names other chunks read three of its
- * fields by (m_nextId, m_time, m_list) are second names, not separate globals:
- * the constructor and methods reach them through this (the constructor clears
- * this + 0x2A0, m_nextId). */
+ * nowhere. The runner is small data to ASPSX here (the Makefile's _SMALL): its
+ * m_nextId and m_list are read through $gp, as the original's (its address is
+ * one la: ASPSX never makes an la $gp-relative). */
 ModuleRunner gMr3ModuleRunner;
 extern "C" {
 int gModuleUnusedPair[2];
 CModule *gModuleAdding;
 u8 gModuleUnread;
 }
-__asm__(".globl gModuleNextId, gModuleTime, gModuleList");
-SECOND_NAME("gModuleNextId", "gMr3ModuleRunner + 0x2A0");
-SECOND_NAME("gModuleTime", "gMr3ModuleRunner + 0x2AC");
-SECOND_NAME("gModuleList", "gMr3ModuleRunner + 0x2B4");
