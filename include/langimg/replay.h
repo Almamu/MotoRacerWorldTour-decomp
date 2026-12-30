@@ -17,6 +17,7 @@
 #include <libgte.h>
 
 struct CobjetMotoHumain;
+struct BikeControls; // controls.h
 
 // An event: three values packed into a word (13 bits: the frame, 5, 14)
 struct ReplayEvent {
@@ -27,7 +28,7 @@ struct ReplayEvent {
   int Set(u32 a, u32 b, u32 c);
 };
 
-// A frame of the controls (12 bytes): ReplayControls' fields it keeps
+// A frame of the controls (12 bytes): the BikeControls fields it keeps
 struct ReplayInputFrame {
   u16 m_held;   // the buttons held (CModuleMr3::RecordControls' f)
   u8 m_time;    // the frame's time (ReplayInput::SetFrameTime)
@@ -43,18 +44,6 @@ struct ReplayInputWords {
   int m_00, m_04, m_08; // no use as a field (only its place in the struct)
 };
 
-// A bike's controls, as the recorder reads them: controls.h's BikeControls'
-// first 14 bytes, its bytes unsigned (chunk_38 passes its BikeControls cast)
-struct ReplayControls {
-  short m_held;
-  u8 m_02[2];
-  u8 m_steer, m_throttle, m_06,
-      m_pitch; // no use as a field (only its place in the struct)
-  u8 m_steerAxis, m_throttleAxis, m_pitchAxis,
-      m_0B;           // no use as a field (only its place in the struct)
-  u8 m_0C, m_seqDone; // no use as a field (only its place in the struct)
-};
-
 // The controls' recorder (0x458 bytes)
 struct ReplayInput {
   u32 m_recorded;    // frames recorded (up to 8000)
@@ -68,17 +57,17 @@ struct ReplayInput {
   BitStream m_stream;         // 0x42C
   int m_size;                 // its size
 
-  int Alloc(int a, int b, int c, BitStreamBlock *d, int e);
+  int Alloc(int a, u32 *words, int c, BitStreamBlock *d, int e);
   void Clear();
   void Rewind();
   ReplayEvent *Event(); // at the cursor, or 0
   int AddEvent(u32 b, u32 c);
   int SetFrameTime(short ms); // the frame's time, into m_cur
-  int SetControls(int a, ReplayControls *d);
+  int SetControls(int a, BikeControls *d);
   int Record();
   int Write();
   int Read();
-  int Play(ReplayControls *d, u16 *out);
+  int Play(BikeControls *d, short *out);
   void SetParity(CobjetMotoHumain *s);  // the bike's, into the frame
   int CheckParity(CobjetMotoHumain *s); // 1 if it differs
 

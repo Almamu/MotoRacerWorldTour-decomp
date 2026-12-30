@@ -283,10 +283,10 @@ void CModuleMr3::PlacesLayout() {
 
 void CModuleMr3::SetupRaceEnd() {}
 
-// The first of the race's two sizes, read through an inline so that the call's
-// stack arguments are loaded after it
-static inline int FirstReplaySize(CModuleMr3 *o) {
-  return ((int *)o->m_replaySizes)[0];
+// The recorder's words, read through an inline so that the call's stack
+// arguments are loaded after it
+static inline u32 *ReplayWords(CModuleMr3 *o) {
+  return o->m_replayWords->m_words;
 }
 
 // The race set up. The chunk's -fmove-all-movables keeps the loop's 4 in $s7 as
@@ -363,7 +363,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   }
   if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
     m_replayInput->Alloc(
-        0x3000, FirstReplaySize(this), ((int *)m_replaySizes)[1] << 1,
+        0x3000, ReplayWords(this), m_replayWords->m_pairs << 1,
         (BitStreamBlock *)(m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }

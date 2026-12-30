@@ -54,8 +54,8 @@ ReplayInput::~ReplayInput() {
   m_stream.Free();
 }
 
-int ReplayInput::Alloc(int a, int b, int c, BitStreamBlock *d, int e) {
-  int r = m_stream.Alloc(a, (u32 *)b, c, d, e);
+int ReplayInput::Alloc(int a, u32 *words, int c, BitStreamBlock *d, int e) {
+  int r = m_stream.Alloc(a, words, c, d, e);
 
   m_stream.Rewind();
   return r;
@@ -117,7 +117,7 @@ int ReplayInput::SetFrameTime(short s) {
   return 1;
 }
 
-int ReplayInput::SetControls(int a, ReplayControls *d) {
+int ReplayInput::SetControls(int a, BikeControls *d) {
   if (m_recorded >= 8000) {
     return 0;
   }
@@ -221,7 +221,7 @@ int ReplayInput::Read() {
 
 /* The next entry's settings read back; the cursor past the entries of the
  * same time. */
-int ReplayInput::Play(ReplayControls *d, u16 *out) {
+int ReplayInput::Play(BikeControls *d, short *out) {
   if (m_played >= m_recorded) {
     return 0;
   }
@@ -229,7 +229,7 @@ int ReplayInput::Play(ReplayControls *d, u16 *out) {
     return 0;
   }
   *out = m_cur.m_time;
-  ((BikeControls *)d)->Clear();
+  d->Clear();
   d->m_held = m_cur.m_held;
   d->m_steer = m_cur.m_steer;
   d->m_steerAxis = m_cur.m_steerAxis != 0;
