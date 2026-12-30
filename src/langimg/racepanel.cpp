@@ -367,34 +367,34 @@ void ModelMesh::Part(int kind, int alloc) {
 }
 
 // The camera at p, unturned (Shadow::Place's body)
-static inline void UnturnedAt(Shadow *c, Vector3 *p) {
-  c->m_mat.m[0][0] = 0x1000;
-  c->m_mat.t[0] = 0;
-  c->m_mat.m[0][2] = 0;
-  c->m_mat.m[0][1] = 0;
-  c->m_mat.m[1][1] = 0x1000;
-  c->m_mat.t[1] = 0;
-  c->m_mat.m[1][2] = 0;
-  c->m_mat.m[1][0] = 0;
-  c->m_mat.m[2][2] = 0x1000;
-  c->m_mat.t[2] = 0;
-  c->m_mat.m[2][1] = 0;
-  c->m_mat.m[2][0] = 0;
+inline void Shadow::UnturnedAt(Vector3 *p) {
+  m_mat.m[0][0] = 0x1000;
+  m_mat.t[0] = 0;
+  m_mat.m[0][2] = 0;
+  m_mat.m[0][1] = 0;
+  m_mat.m[1][1] = 0x1000;
+  m_mat.t[1] = 0;
+  m_mat.m[1][2] = 0;
+  m_mat.m[1][0] = 0;
+  m_mat.m[2][2] = 0x1000;
+  m_mat.t[2] = 0;
+  m_mat.m[2][1] = 0;
+  m_mat.m[2][0] = 0;
   {
     int x = p->vx;
     int y = p->vy;
     int z = p->vz;
 
-    c->m_mat.t[0] = x;
-    c->m_mat.t[1] = y;
-    c->m_mat.t[2] = z;
+    m_mat.t[0] = x;
+    m_mat.t[1] = y;
+    m_mat.t[2] = z;
   }
   {
-    CollPos *u = &c->m_coll;
+    CollPos *u = &m_coll;
 
     memset(u, 0, sizeof(*u));
     u->m_lastFace = (CollFace *)-1;
-    c->m_coll.m_pos.Set(*p);
+    m_coll.m_pos.Set(*p);
   }
 }
 
@@ -410,7 +410,7 @@ int Shadow::Init(Vector3 *p, int n) {
   int w, h, wp, hp;
   int i, j, k, x, y;
 
-  UnturnedAt(this, p);
+  UnturnedAt(p);
   m_mesh.m_pointCount = 9;
   m_mesh.m_faceCount = 4;
   m_mesh.m_faces = new ShadowQuad[4];

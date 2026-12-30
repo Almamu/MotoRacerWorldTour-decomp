@@ -1724,8 +1724,8 @@ void Track::Update(CModuleMr3 *w) {
       MotoBase *x = e->m_bike;
 
       x->m_avoidPush.SetAll(0);
-      x->m_18C.SetAll(0);
-      x->m_180.SetAll(0);
+      x->m_sidePush.SetAll(0);
+      x->m_sidePushOther.SetAll(0);
       e = x->m_racePos.m_next;
       x->m_avoidSpeed = 0x1000;
     } while (e != m_ringFirst);

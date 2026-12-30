@@ -1552,7 +1552,7 @@ int IntCompare(const void *a, const void *b) {
 }
 
 // The model held (0x14D) and not let go (0x14E)
-static inline int IsFar(MotoBase *d) { return d->m_far && !d->m_14E; }
+inline int MotoBase::IsFar() { return m_far && !m_14E; }
 
 /* A bike's animation each frame: its pose, a crash's and a trick's clips, the
  * trick's name shown (never: show stays 0, but the original keeps the block),
@@ -1807,7 +1807,7 @@ void RaceEntry::Animate(Pose *p) {
           m_chains = 0xF;
         }
       }
-    } else if (IsFar(d)) {
+    } else if (d->IsFar()) {
       m_curPose = &p[1];
     }
   }

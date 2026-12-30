@@ -416,6 +416,10 @@ public:
   void PlaceAt(Vector3 *p, SVECTOR *r);
   int ShouldShiftUp();
   void PlaceFrom(CobjetMotoHumain *s);
+  // The ground's normal (m_floorNormal) turned back by its heading, into v
+  // (m and rr the caller's; rider.cpp's inline, defined there so bike.cpp,
+  // the vtable's file, doesn't write it out)
+  void FloorNormalTurned(Vector3 *v, Matrix *m, Vector3 *rr);
 
   CobjetMotoHumain();
   virtual ~CobjetMotoHumain();
