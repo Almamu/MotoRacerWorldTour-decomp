@@ -46,6 +46,14 @@ struct AnimPart {
   u32 m_matrix; // its matrix: in the scratchpad (0x1F80xxxx), or 0 for none
 };
 
+// The scratchpad while a model is drawn (Anim::DrawKind1): its points
+// projected, then the faces' code and colour words
+struct AnimScratch {
+  u8 m_proj[0x3F0]; // the points projected (AnimPart::m_firstProj)
+  int m_triCode;    // 0x3F0: the triangles' (POLY_FT3's)
+  int m_quadCode;   // 0x3F4: the quads' (POLY_FT4's)
+};
+
 // The model's other faces, in groups: how many, a channel and a mask
 struct AnimFaceGroup {
   short m_count;
