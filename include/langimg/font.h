@@ -10,10 +10,10 @@
 // and alignment set in globals before drawing; and the small table of keys
 // and values the menus keep their fonts in (gFontTable).
 
-// A glyph: its corner in the texture page and its size
+// A glyph: its corner in the texture page (u in the low byte, v in the high:
+// a sprite's UV) and its size
 struct FontGlyph {
-  u8 m_u;
-  u8 m_v;
+  u16 m_uv;
   u8 m_width;
   u8 m_height;
 };
@@ -46,6 +46,7 @@ struct Font {
   u16 m_tpage;   // its texture page
   union {
     FontGlyph m_glyphs[1]; // after the pairs or the table, if any
+    u32 m_glyphWords[1];   // the glyphs as words (Font::Draw reads them so)
     FontPair m_pairList[1];
     // With m_pairs and m_kern: the count * count kernings (by second, then
     // first character), the glyphs after them on a word
