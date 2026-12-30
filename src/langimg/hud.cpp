@@ -27,7 +27,7 @@
 HudItem::HudItem() { Reset(); }
 
 void HudItem::Reset() {
-  m_kind = 1;
+  m_kind = KIND_TEXT;
   m_colour = 0xFFFF;
   m_align = 0;
   m_drawMode = 8;
@@ -150,7 +150,7 @@ HudText::HudText() { Reset(); }
 
 void HudText::Reset() {
   HudItem::Reset();
-  m_kind = 1;
+  m_kind = KIND_TEXT;
   m_font = 0x12;
   m_text = 0;
   m_slot = -1;
@@ -276,7 +276,7 @@ HudSprite::HudSprite() { Reset(); }
 
 void HudSprite::Reset() {
   HudItem::Reset();
-  m_kind = 2;
+  m_kind = KIND_SPRITE;
   m_image = -1;
 }
 
@@ -502,7 +502,7 @@ void HudList::Draw(int id) {
 
 HudFeedSlot::HudFeedSlot() {
   m_item = 0;
-  m_state = 0;
+  m_state = STATE_FREE;
   m_number = -1;
   m_prev = 0;
   m_next = 0;
@@ -567,7 +567,8 @@ void HudFeed::Draw() {
       int k = e->m_state;
 
       if (k) {
-        if (k != 2 || (e->m_item->m_mask & gModuleAdding->m_frames)) {
+        if (k != HudFeedSlot::STATE_SHOWN ||
+            (e->m_item->m_mask & gModuleAdding->m_frames)) {
           e->Draw((Screen *)h);
         }
       }
@@ -611,7 +612,7 @@ void HudFeed::SlotIn(HudFeedSlot *r, int a) {
   if (r->m_item->m_moveEnd == r->m_item->m_moveStart) {
     r->m_item->m_added = a;
     r->m_item->m_life = r->m_life;
-    r->m_state = 2;
+    r->m_state = HudFeedSlot::STATE_SHOWN;
   }
 }
 
@@ -627,10 +628,11 @@ void HudFeed::SlotShown(HudFeedSlot *s, int x) {
   s->m_item->Update(x);
   v = s->m_item;
   if (v->m_added + v->m_life < x) {
-    s->m_state = 3;
+    s->m_state = HudFeedSlot::STATE_OUT;
     v->MoveTo(v->m_x, v->m_y + 30, 0, 150);
     for (p = s->m_next; p; p = p->m_next) {
-      if ((u32)(p->m_state - 1) < 2) {
+      if (p->m_state >= HudFeedSlot::STATE_IN &&
+          p->m_state <= HudFeedSlot::STATE_SHOWN) {
         HudText *w = p->m_item;
 
         p->m_x = p->m_x - (10 + s->m_10);
@@ -663,15 +665,15 @@ void HudFeed::Update() {
     x = gTimer.m_runTime;
     do {
       switch (p->m_state) {
-      case 0: // free
+      case HudFeedSlot::STATE_FREE:
         break;
-      case 1:
+      case HudFeedSlot::STATE_IN:
         SlotIn(p, x);
         break;
-      case 2:
+      case HudFeedSlot::STATE_SHOWN:
         SlotShown(p, x);
         break;
-      case 3:
+      case HudFeedSlot::STATE_OUT:
         SlotOut(p, x);
         break;
       }
@@ -714,7 +716,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
       r = m_serial++;
       s->m_number = r;
       s->m_x = x;
-      s->m_state = 1;
+      s->m_state = HudFeedSlot::STATE_IN;
       s->m_life = b;
       s->m_12 = 0;
       s->m_10 = 0;
@@ -748,7 +750,7 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
 /* A slot released and taken out of the list. */
 void HudFeed::Remove(HudFeedSlot *s) {
   if (s->m_state) {
-    s->m_state = 0;
+    s->m_state = HudFeedSlot::STATE_FREE;
     s->m_item->Release();
     if (s->m_prev) {
       s->m_prev->m_next = s->m_next;
