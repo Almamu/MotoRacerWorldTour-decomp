@@ -4,7 +4,6 @@
 #include "common.h"
 #include "langimg/gamestate.h"
 #include "langimg/memcard.h"
-#include "langimg/vtable.h"
 #include "stdarg.h"
 
 // The modules (chunks 23-27): CModule, their base (chunk_23), and the game's

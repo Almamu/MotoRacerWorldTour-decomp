@@ -2,7 +2,6 @@
 #define LANGIMG_FRAME_H
 
 #include "common.h"
-#include "langimg/vtable.h"
 #include "psyq.h"
 
 // The frame's drawing state: the GPU packets' buffer, the ordering tables,

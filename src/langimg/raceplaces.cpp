@@ -26,7 +26,6 @@
 #include "langimg/track.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
-#include "langimg/vtable.h"
 #include "match.h"
 
 /* chunk_36 from CModuleMr3::StartIdle on, with GCSE again (GCC 2.91.66, -G8,

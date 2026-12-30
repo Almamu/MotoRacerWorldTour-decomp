@@ -26,7 +26,6 @@
 #include "langimg/trackvis.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
-#include "langimg/vtable.h"
 #include "psyq.h"
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses

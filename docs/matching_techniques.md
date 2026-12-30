@@ -10025,8 +10025,10 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   Until the classes are real, a vtable is a table of those structs in C,
   defined after the chunk's other data (chunk_60's `_vt.8OtBuffer`,
   chunk_46's bike sounds'). All of these are real virtuals now (#1561);
-  `include/langimg/vtable.h`'s `VtEntry` remains only for a few hand reads
-  of a vtable.
+  `include/langimg/vtable.h`'s `VtEntry` remains only for display.h's
+  `DISPLAY_VT`, CardTask::DrawGaugeAt's SelectScreen call with its method
+  pinned to `$v0` (a plain `g->SelectScreen(0)` leaves 11 of its 217
+  instructions different).
 - **A symbol inside an array, read apart.** Where splat has labels inside one
   object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`),
   the original read the array's elements through $gp: the array is small

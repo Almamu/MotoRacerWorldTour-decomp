@@ -19,7 +19,6 @@
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
-#include "langimg/vtable.h"
 #include "stdarg.h"
 
 /* One file (docs/source_files.md): the work buffer and the pictures (the old
