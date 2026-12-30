@@ -1994,9 +1994,6 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
 /* The game's code built with GCC 2.91.66: more of the bike
  * (docs/matching/issue-12-langimg-chunk11.md). */
 
-extern int gTextWork_la __asm__("gTextWork"); // the text shown, declared small:
-                                              // its address built at each use
-
 /* Copies a vector, read first */
 
 /* The automatic gearbox: the engine speed asked for from the motion (clamped
@@ -2190,11 +2187,10 @@ void CobjetMotoHumain::SpeedTimers() {
       m_done400m = 1;
       m_time400m = t;
       if ((u8)m_motorKind < 2 && gRace && !gRace->m_replaying) {
-        sprintf((char *)&gTextWork_la, "400m DA: %ds%02d  %dkm/h", t / 1000,
-                t % 1000 / 10, sp * 36 / 40960);
+        sprintf(&gTextWork, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
+                sp * 36 / 40960);
         if (gRace && m_entry->m_index != -1) {
-          gRace->Message((char *)&gTextWork_la, 4000, m_entry->m_index, 1,
-                         0xFFFF00, -1);
+          gRace->Message(&gTextWork, 4000, m_entry->m_index, 1, 0xFFFF00, -1);
         }
       }
     }

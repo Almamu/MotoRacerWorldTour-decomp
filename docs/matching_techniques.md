@@ -1066,6 +1066,11 @@ in the original, where ours splits it. Declared small through an asm label
 from 75 to 70 aligned and comes out the original's length (336). The same
 for `gRandomFractions` (`RandomFraction`) makes it worse (76 alone, 71 with both).
 It is not committed: the function was being worked on by hand at the time.
+With particle.cpp's -G1024 (later) the table's own declaration does it, if
+it is sized where the object is first declared: particle.h's `extern
+ParticleDef gParticleDefs[14]` (cc1 marks a symbol small when it first makes
+its RTL, at the header's declaration; an unsized one there stays split even
+with the sized definition before the uses, #1816).
 
 ### Divisions
 

@@ -88,8 +88,8 @@ struct Particles {
 };
 
 extern Particles gParticles;
-extern ParticleDef gParticleDefs[]; // the particles' kinds
-extern u16 gRandomFractionNext;     // the next random fraction taken
+extern ParticleDef gParticleDefs[14]; // the particles' kinds
+extern u16 gRandomFractionNext;       // the next random fraction taken
 
 // 256 random 4.12 fractions, made by its constructor (gRandomFractions, built
 // by particle.cpp's static initializer)

@@ -429,10 +429,6 @@ static inline void VecCopyPinned(Vector3 *d, Vector3 *s) {
   d->vz = s->vz;
 }
 
-// gParticleDefs as a small object (D55's lead, group D53): its address is built
-// with one la (lui and addiu into one register) as the original's, where the
-// array's split it in two
-extern int gParticleDefsSmall __asm__("gParticleDefs");
 /* Particles of a kind along a segment: a step apart, as many a step as
  * the strength gives, spread around it and moving at a velocity. */
 void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
@@ -442,7 +438,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
   // (group D53): the kind's offset is then a pseudo before theirs, and reload
   // gives it the first spill slot (0x80), then the step, len and n, as the
   // original
-  ParticleDef *pd = &((ParticleDef *)&gParticleDefsSmall)[kind];
+  ParticleDef *pd = &gParticleDefs[kind];
   u32 t;
   int s;
 
@@ -496,7 +492,7 @@ void Particles::Emit(int kind, Vector3 *to, Vector3 *from, Vector3 *vel,
       // and reload spills it there (0x90), as the original; set at the outer
       // loop's top, CSE shared it with the copy's &pos
       Vector3 *pp = &pos;
-      ParticleDef *d = &((ParticleDef *)&gParticleDefsSmall)[kind];
+      ParticleDef *d = &gParticleDefs[kind];
 
       // dt first (its divisor's constant is hoisted before the table's), then k
       // read before the spread (group D102): egcs's anti_dependence lets a
