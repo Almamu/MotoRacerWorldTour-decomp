@@ -1723,31 +1723,35 @@ void RaceEntry::Animate(Pose *p) {
           m_crashAsk = 2;
           if (still & 1) {
             if (m_crash.m_velocity.vy & 1) {
-              m_crash.m_fall = 0;
+              m_crash.m_fall = CrashBody::FALL_GROUND;
             } else {
-              m_crash.m_fall = 1;
+              m_crash.m_fall = CrashBody::FALL_GROUND_OTHER;
             }
             m_player.Start(
                 (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]],
                 now, (int)m_curPose);
           } else {
-            m_crash.m_fall = 2;
-            m_player.Start((AnimTrack *)m_riderTracks[gCrashFallTrack[2]], now,
-                           (int)m_curPose);
+            m_crash.m_fall = CrashBody::FALL_AIR;
+            m_player.Start(
+                (AnimTrack *)
+                    m_riderTracks[gCrashFallTrack[CrashBody::FALL_AIR]],
+                now, (int)m_curPose);
           }
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -3) {
           m_crashAsk = 2;
-          m_crash.m_fall = 3;
-          m_player.Start((AnimTrack *)m_riderTracks[gCrashFallTrack[3]], now,
-                         (int)m_curPose);
+          m_crash.m_fall = CrashBody::FALL_THROWN;
+          m_player.Start(
+              (AnimTrack *)
+                  m_riderTracks[gCrashFallTrack[CrashBody::FALL_THROWN]],
+              now, (int)m_curPose);
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
           m_crashAsk = 2;
           if (m_bike->m_rz <= 0) {
-            m_crash.m_fall = 5;
+            m_crash.m_fall = CrashBody::FALL_SLIDE_OTHER;
           } else {
-            m_crash.m_fall = 4;
+            m_crash.m_fall = CrashBody::FALL_SLIDE;
           }
           m_player.Start(
               (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
@@ -1861,7 +1865,9 @@ void RaceEntry::Animate(Pose *p) {
         if (done) {
           m_trickPoints = t->m_score;
           if (m_index != -1 && gTrickMsg) {
-            ((TrickMsg *)gTrickMsg)->SetState(m_index, 3, 2000, m_trickPoints);
+            ((TrickMsg *)gTrickMsg)
+                ->SetState(m_index, TrickMsg::STATE_SCORED, 2000,
+                           m_trickPoints);
           }
         }
       } else {
@@ -1879,7 +1885,8 @@ void RaceEntry::Animate(Pose *p) {
 
           m_trickPoints = h;
           if (m_index != -1 && gTrickMsg) {
-            ((TrickMsg *)gTrickMsg)->SetState(m_index, 4, 2000, h);
+            ((TrickMsg *)gTrickMsg)
+                ->SetState(m_index, TrickMsg::STATE_HALF_SCORED, 2000, h);
           }
           m_trickState++;
         }
