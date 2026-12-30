@@ -191,7 +191,6 @@ extern int
     gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
 extern int gMr3IntroDone;
 extern int gReplayCaptionEntry;
-extern char gMr3BonusName[];
 extern int gRaceMusicPicked; // the race's music track, by the track's class
 extern int gSlipstreamImage3;
 void MapMarkersReset(void);
@@ -281,8 +280,8 @@ void CModuleMr3::RaceReset() {
              gGameState.m_bonus);
       SetVar("NbPlayers", &gGameState.m_raceVarNbPlayers,
              (m_race->m_mode & Race::MODES_TWO_PLAYERS) ? 2 : 1);
-      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking, -1);
-      SetVar(gMr3BonusName, &gGameState.m_raceVarBonus, -1);
+      SetVar(s_pointsRankingName, &gGameState.m_raceVarPointsRanking, -1);
+      SetVar(s_bonusName, &gGameState.m_raceVarBonus, -1);
       gGameState.m_settings.m_flagIndex = -1;
       SetVar("ChampSeason", &gGameState.m_raceVarChampSeason, -1);
       SetVar("SeasonFinished", &gGameState.m_raceVarSeasonFinished, 0);
@@ -307,7 +306,7 @@ void CModuleMr3::RaceReset() {
     }
     SetVar("IsReplay", &gGameState.m_raceVarIsReplay, m_replaying);
     if (!m_replaying) {
-      SetVar(gMr3FinalPositionName, &gGameState.m_raceVarFinalPosition, -1);
+      SetVar(s_finalPositionName, &gGameState.m_raceVarFinalPosition, -1);
     }
     l = &m_gameMenu->m_keys;
     l->Init();

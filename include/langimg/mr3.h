@@ -552,7 +552,7 @@ struct CModuleMr3 : CModuleKeep {
   void DrawSlipstream(int i);
   void DrawCrouch(struct Display *g, int i, int a);
   // A message on player i's feed for ms, with the image of its kind (0-4,
-  // gMr3MessageLines): the feed's line, or -1
+  // s_messageLines): the feed's line, or -1
   int Message(char *s, int ms, u32 i, int kind, int colour, int d);
   // The race's states (the race's m_1E08, chunks 33-36c): 1 the intro's
   // sequences (CModuleMr3::IntroUpdate, CModuleMr3::NextIntroSeq), 2 the
@@ -620,6 +620,14 @@ struct CModuleMr3 : CModuleKeep {
   int RaceEntryStep(RaceEntry *b);
   void BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim, int mode,
                 int draw);
+  // The race script's variables' and sequences' names (raceclock.cpp's data,
+  // in this order; declared unsized, so none is taken for small data)
+  static char s_finalPositionName[], s_pointsRankingName[],
+      s_endOfRaceStatusName[], s_bonusName[], s_updateTop5Name[];
+  static char s_replayPresentName[], s_replayStartingName[],
+      s_replayBestLapName[], s_replayClasTourName[], s_replayReplayName[];
+  // The panel images Message gives a message, by kind (raceframe.cpp's data)
+  static int s_messageLines[];
 };
 
 // The race's module while its Start, Draw or Frame runs
@@ -637,7 +645,6 @@ extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
-extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 // The bike's suffix in the level's file names ("b" for the second bike, or
 // none; modulemr3.cpp's)
 extern char *gBikeSuffix;

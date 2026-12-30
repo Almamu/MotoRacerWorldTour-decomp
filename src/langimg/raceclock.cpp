@@ -18,29 +18,23 @@
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-35-langimg-chunk34.md). */
 
-extern char gMr3ReplayPresentName[];
-extern char gMr3ReplayStartingName[];
-extern char gMr3ReplayBestLapName[];
-extern char gMr3ReplayClasTourName[];
-extern char gMr3ReplayReplayName[];
 extern int *gPlacePoints; // the data file's root 5: points by place (300, 100,
                           // 60, 30, 0)
-extern char gMr3FinalPositionName[], gMr3PointsRankingName[],
-    gMr3EndOfRaceStatusName[], gMr3BonusName[], gMr3UpdateTop5Name[];
 
-// The file's strings, named: chunk_36c reads three of them ("FinalPosition",
-// "PointsRanking", "Bonus"), and they're this file's data, before chunk_35's.
-// The extern declarations above come first, so none is taken for small data.
-char gMr3FinalPositionName[] = "FinalPosition";
-char gMr3PointsRankingName[] = "PointsRanking";
-char gMr3EndOfRaceStatusName[] = "EndOfRaceStatus";
-char gMr3BonusName[] = "Bonus";
-char gMr3UpdateTop5Name[] = "UpdateTop5";
-char gMr3ReplayPresentName[] = "Replay_Present";
-char gMr3ReplayStartingName[] = "Replay_Starting";
-char gMr3ReplayBestLapName[] = "Replay_BestLap";
-char gMr3ReplayClasTourName[] = "Replay_ClasTour";
-char gMr3ReplayReplayName[] = "Replay_Replay";
+// The file's strings, CModuleMr3's static members: raceplaces.cpp reads three
+// of them ("FinalPosition", "PointsRanking", "Bonus"), and they're this file's
+// data, before chunk_35's. Their declarations (mr3.h) are unsized, so none is
+// taken for small data.
+char CModuleMr3::s_finalPositionName[] = "FinalPosition";
+char CModuleMr3::s_pointsRankingName[] = "PointsRanking";
+char CModuleMr3::s_endOfRaceStatusName[] = "EndOfRaceStatus";
+char CModuleMr3::s_bonusName[] = "Bonus";
+char CModuleMr3::s_updateTop5Name[] = "UpdateTop5";
+char CModuleMr3::s_replayPresentName[] = "Replay_Present";
+char CModuleMr3::s_replayStartingName[] = "Replay_Starting";
+char CModuleMr3::s_replayBestLapName[] = "Replay_BestLap";
+char CModuleMr3::s_replayClasTourName[] = "Replay_ClasTour";
+char CModuleMr3::s_replayReplayName[] = "Replay_Replay";
 
 // How many bikes are in the race
 static inline int CountBikes(Race *r) {
@@ -225,7 +219,7 @@ void CModuleMr3::RaceOver() {
       if (m_race->m_humanEntries[0] != -1) {
         k = m_race->m_placeOf[m_race->m_humanEntries[0]];
       }
-      SetVar(gMr3FinalPositionName, &gGameState.m_raceVarFinalPosition, k);
+      SetVar(s_finalPositionName, &gGameState.m_raceVarFinalPosition, k);
     }
     m_replayInput->AddEvent(9, 0);
     gGameState.m_raceFinished = !ok;
@@ -301,11 +295,11 @@ void CModuleMr3::RaceOver() {
         gGameState.m_places[j] = m_race->m_byPlace[j];
       }
       m_race->RankByPoints();
-      SetVar(gMr3PointsRankingName, &gGameState.m_raceVarPointsRanking,
+      SetVar(s_pointsRankingName, &gGameState.m_raceVarPointsRanking,
              m_race->RankOf(0));
     }
     m_race->m_endStatus = ok ? 2 : 1;
-    SetVar(gMr3EndOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
+    SetVar(s_endOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
            m_race->m_endStatus);
     if ((m_race->m_mode & Race::MODE_TIME_ATTACK) &&
         gMr3RecordingPath.m_written) {
@@ -359,7 +353,7 @@ void CModuleMr3::RaceOver() {
         }
       }
       if (s != -1 && *gGameState.m_flagPtrs[s] == 0) {
-        SetVar(gMr3BonusName, &gGameState.m_raceVarBonus, s);
+        SetVar(s_bonusName, &gGameState.m_raceVarBonus, s);
         gGameState.m_settings.m_flagIndex = s;
       }
     }
@@ -435,7 +429,7 @@ void CModuleMr3::RaceOver() {
         GameMenuKey *e;
         GameMenuKey *f;
 
-        SetVar(gMr3UpdateTop5Name, &gGameState.m_raceVarUpdateTop5,
+        SetVar(s_updateTop5Name, &gGameState.m_raceVarUpdateTop5,
                m_race->m_1E39);
         n = m_gameMenu;
         if (n->m_keys.m_count > 0) {
@@ -501,9 +495,9 @@ int CModuleMr3::NextIntroSeq() {
         int x = m_steps->m_seqs[k]->m_duration;
 
         if (k == 2) {
-          m_gameMenu->ShowCaption(gMr3ReplayPresentName, x, 1, 0, 0, 1);
+          m_gameMenu->ShowCaption(s_replayPresentName, x, 1, 0, 0, 1);
         } else if (k == 7) {
-          m_gameMenu->ShowCaption(gMr3ReplayStartingName, x, 1, 0, 1, 1);
+          m_gameMenu->ShowCaption(s_replayStartingName, x, 1, 0, 1, 1);
         }
       }
       m_camCut[0] = 2;
@@ -745,7 +739,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
         i--;
       } while (i >= 0);
       if (m_race->m_lapTimes[k][b->m_lap] < best) {
-        m_gameMenu->ShowCaption(gMr3ReplayBestLapName, 5000, 1, k, 0, 1);
+        m_gameMenu->ShowCaption(s_replayBestLapName, 5000, 1, k, 0, 1);
       }
     }
     {
@@ -788,10 +782,10 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
       if (b->m_index != -1) {
         if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
-          m_gameMenu->ShowCaption(gMr3ReplayClasTourName, 7000, 0, b->m_lap, 0,
+          m_gameMenu->ShowCaption(s_replayClasTourName, 7000, 0, b->m_lap, 0,
                                   1);
         } else {
-          m_gameMenu->ShowCaption(gMr3ReplayReplayName, 3000, 1, k, 0, 1);
+          m_gameMenu->ShowCaption(s_replayReplayName, 3000, 1, k, 0, 1);
         }
       }
     }
