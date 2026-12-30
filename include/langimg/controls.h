@@ -87,8 +87,8 @@ struct BikeControls {
 // then the digital buttons' 15, and the analog pad's 16 buttons, 4 axes and its
 // any-change handler. gPadConfigs points to the eight configurations
 // (gPadConfig0 to gPadConfig7); RaceApplyOptions copies the chosen ones' halves
-// into the players' tables (gMr3PadHandlers, which the race module polls, and
-// D_800C7254)
+// into the players' tables (gMr3PadHandlers, the first of which the race
+// module polls)
 struct PadDigitalHandlers {
   void *m_f[15];
 };
@@ -101,12 +101,11 @@ struct PadHandlers {
   PadDigitalHandlers m_digital;
   PadAnalogHandlers m_analog;
 };
-// The eight configurations, declared with 8 bytes: small data to GCC (-G8),
-// so the table's address is one la, as the original's
-extern PadHandlers *gPadConfigs[2];
-// The players' tables' halves (each table's defined in parts, chunk_38's data)
-extern PadDigitalHandlers gP1DigitalHandlers, gP2DigitalHandlers;
-extern PadAnalogHandlers gP1AnalogHandlers, gP2AnalogHandlers;
+// The eight configurations
+extern PadHandlers *gPadConfigs[8];
+// The players' tables (chunk_38's data), declared unsized: not small data,
+// their halves' addresses split as the original's
+extern PadHandlers gMr3PadHandlers[];
 // The game's options into the players' pad handlers (their configurations) and
 // vibration, and the ports polled (one or two players)
 void RaceApplyOptions(void);

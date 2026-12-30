@@ -1421,7 +1421,7 @@ __asm__(
     "gGameLaps, gGameAiSkill, gGameP1Bike, gGameP2Bike, gGameRetries, "
     "gGameDemoIndex, gGameDemoTime, gGameDemo, gGameEntryOrder, "
     "gGamePoints, gGameBonus, gGameShowRecords, gGameMenuFresh, "
-    "gGameCheats, D_800D5FD8");
+    "gGameCheats");
 SECOND_NAME("gGameSettings", "gGameState + 0x4");
 SECOND_NAME("gSettingsGameMode", "gGameState + 0x10");
 SECOND_NAME("gGameCurChamp", "gGameState + 0x7C");
@@ -1462,4 +1462,3 @@ SECOND_NAME("gGameBonus", "gGameState + 0x1730");
 SECOND_NAME("gGameShowRecords", "gGameState + 0x1734");
 SECOND_NAME("gGameMenuFresh", "gGameState + 0x1738");
 SECOND_NAME("gGameCheats", "gGameState + 0x173C");
-SECOND_NAME("D_800D5FD8", "gGameState + 0x1740");

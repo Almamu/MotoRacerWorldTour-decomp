@@ -264,6 +264,9 @@ struct GameState {
   // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
   // 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
   // what they stand for isn't shown
+  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
+  // 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
+  // what they stand for isn't shown
   union {
     int m_debugBits;
     struct {
@@ -374,10 +377,6 @@ extern int gGameShowRecords;
 // m_1738: the menu module started fresh (CModuleMenu::Start), read and cleared
 // as it comes back from a race (CModuleMenu::CheckRaceReturn)
 extern int gGameMenuFresh;
-// m_1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit 0
-// blinks, bit 1 set by the bikes' code, cleared by the scene's sounds); what
-// they stand for isn't shown
-extern int D_800D5FD8;
 extern Championship
     *gChampionships[]; // the data file's (a pointer), read as an array
 
