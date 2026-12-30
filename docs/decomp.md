@@ -332,10 +332,9 @@ with `lui`, screenlist.cpp's ordering tables with `$gp`), split from
 screenlist.cpp in #1617, where it was a second name, `gPacketNext_far`.
 raceslots' `gBikeSuffix_far` was the only way that file read `gBikeSuffix`:
 it is plain `gBikeSuffix`, out of the file's small externs (#1617).
-`include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references to
-it are relocations against the real symbol and the link needs no script for
-it) still gives the names GCC calls a function by where it has another
-(chunk_51's `__throw`).
+No second names (the assembler's `.set`) are left: `__throw` and
+`terminate` are real functions (strutil.cpp), and match.h's `SECOND_NAME`
+is gone (#1727).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -1040,8 +1039,7 @@ tools/exe_header.py psx-exe build/sces.elf build/sces.img build/sces.bin \
   sectors; the game's 16-byte header ends with a word whose meaning isn't
   known).
 - Every name the code uses is defined by an object: the end of `.bss` the
-  startup code clears up to is `ld`'s `_end`; second names come from
-  `SECOND_NAME`; the BIOS's low memory (`0x80000004`) is a number in the
+  startup code clears up to is `ld`'s `_end`; the BIOS's low memory (`0x80000004`) is a number in the
   startup code (`__main`'s constructor count is `ld`'s, `<target>_LDSYMS`).
   chunk_52's `.gcc_except_table` is removed from its object (the
   Makefile's `OBJ_REMOVE`): `ld`'s own script would put it between
@@ -1217,16 +1215,8 @@ from growing; config/asm_count.txt holds main's.
   - Many are in C++ methods, which the permuter takes only through a C
     rewrite (docs/workflow.md).
 - **Second names into objects** (`SECOND_NAME`, `.globl`, `*Small` views):
-  - gGameState's fields (gamestate.cpp), gTimer's (timer.cpp),
-    gMr3ModuleRunner's, gFrustum's, the HUD's and the dashboard's. The -G8
-    readers in other files reach these words as small data (one `la` or
-    `lw` through `$gp`). A field of the large object would be a split
-    address in the reader.
-  - The objects' own methods reach the same words as offsets from `this`
-    (`GameState::Reset` stores this+0x173C, the Timer constructor
-    this+0x40). So they are one object, not separate globals.
-  - The original must have had an alias C can't write: a symbol inside an
-    object, declared small to its readers.
+  all gone. They were the reading files' -G and declarations' sizes, not
+  aliases (#1617, #1685), and `SECOND_NAME` itself was removed (#1727).
 - **Data under a second name for order or storage** (`_def`, `_tab`):
   - .bss is written in the order of first declaration. Where a header
     declares the globals out of the file's order, or another file's header

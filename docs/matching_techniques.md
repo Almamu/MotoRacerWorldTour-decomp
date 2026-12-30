@@ -123,8 +123,8 @@ exception rethrown (`__throw`), `terminate()` if that throws. Only
 `extern "C"` function can't throw: `Display::Defaults` is a method), and only
 with a real base class whose destructor has GCC's mangled name (an asm
 label on the destructor loses the cleanup): `Display` on `DisplayBase`,
-both real classes since #1471; `__throw` and `terminate__Fv` are second
-names (`SECOND_NAME`) of the game's functions. The regions' table (three words each, ended by -1, -1)
+both real classes since #1471; `__throw` and `terminate` are the game's
+own empty functions (strutil.cpp). The regions' table (three words each, ended by -1, -1)
 is the 8 words at the start of the game's `.text` (`src/langimg/text_table.s`,
 hand-written relative to `Display::Display`; the object's `.gcc_except_table` is
 removed from the object, the Makefile's `OBJ_REMOVE`).
@@ -8231,10 +8231,9 @@ two (or two merged into one).
   it `$gp`-relative) but one function reads or stores it with `lui` and
   `lw`/`sw` (or the `lui $at` store form), the chunk holds code from two
   original files that declared it differently. An `__asm__` alias doesn't
-  help (maspsx decides by the symbol's name, which stays the same); a
-  second name does: `extern int gBikeSuffix_far;` and
-  `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` (`include/match.h`, the
-  assembler's `.set`) in the chunk, used by those functions. chunk_28's `Mr3LevelFileName` (6 off
+  help (maspsx decides by the symbol's name, which stays the same); the
+  fix is the declaration each file sees (its size, or the file's -G), not a
+  second name (raceslots' `gBikeSuffix`, #1617). chunk_28's `Mr3LevelFileName` (6 off
   to 0) and `RaceChooseTrack` (316 instructions, matched with it, small
   `__asm__` aliases for three tables whose addresses are one `la`, the
   first branch's stores in the original's order and a zero word after its
@@ -10025,10 +10024,9 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   its other data, as `{delta, index, function}` entries after an empty one.
   Until the classes are real, a vtable is a table of those structs in C,
   defined after the chunk's other data (chunk_60's `_vt.8OtBuffer`,
-  chunk_46's bike sounds'). `include/langimg/vtable.h`'s `VtEntry` with
-  `VT_NONE` and `VT_FUNC(fn)` (the function as a `void *`) serves any class;
-  a mangled name goes in an asm label (`VtEntry gCobjetVtable[2]
-  __asm__("_vt.6Cobjet")`, chunk_02d).
+  chunk_46's bike sounds'). All of these are real virtuals now (#1561);
+  `include/langimg/vtable.h`'s `VtEntry` remains only for a few hand reads
+  of a vtable.
 - **A symbol inside an array, read apart.** Where splat has labels inside one
   object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`),
   the original read the array's elements through $gp: the array is small
@@ -10117,8 +10115,8 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   `gPoseDefault*`: anim.h reordered). In `.bss` instead: a `-G0` file's,
   a file static over 8 bytes (`.lcomm`: chunk_65's CD volume) and the two
   globals over 0x1000 bytes (maspsx_plus.py's `SBSS_MAX`: `gParticles`,
-  `gSndWorld`). A name the code reads for a word inside one is a
-  `SECOND_NAME` (chunk_06's `gFrustumFar`, `gFrustum + 0x15C`). One of 8
+  `gSndWorld`). A word inside one is read as its field
+  (chunk_06's `gFrustum.m_far`). One of 8
   bytes or more is aligned to 8, as ASPSX did, so a word nothing reads
   before it is padding, not a variable (chunk_06's after `gFrustumRefs`).
 - **Finding a `-G0` file: compile it both ways.** A `-G8` file's function

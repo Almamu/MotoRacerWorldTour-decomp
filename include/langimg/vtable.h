@@ -12,7 +12,4 @@ struct VtEntry {
   int (*m_func)(void *self);
 };
 
-#define VT_NONE {0, 0, 0}
-#define VT_FUNC(fn) {0, 0, (int (*)(void *))(fn)}
-
 #endif
