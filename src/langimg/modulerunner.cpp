@@ -93,22 +93,22 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int what, ...) {
     case ModuleMsg::WHAT_NONE:
       break;
     case ModuleMsg::WHAT_DELETE:
-      t->m_module = (CModule *)va_arg(ap, int);
+      t->m_module = va_arg(ap, CModule *);
       break;
     case ModuleMsg::WHAT_CREATE:
       t->m_kind = va_arg(ap, int);
       t->m_subKind = va_arg(ap, int);
-      t->m_arg = (int *)va_arg(ap, int);
+      t->m_arg = va_arg(ap, int *);
       t->m_moduleFlags = va_arg(ap, int);
       break;
     case ModuleMsg::WHAT_SET_DISPLAY:
     case ModuleMsg::WHAT_SET_SUB:
     case ModuleMsg::WHAT_SET_LIFE:
-      t->m_module = (CModule *)va_arg(ap, int);
-      t->m_arg = (int *)va_arg(ap, int);
+      t->m_module = va_arg(ap, CModule *);
+      t->m_value = va_arg(ap, int);
       break;
     case ModuleMsg::WHAT_SET_SLOTS:
-      t->m_slotsOwner = (ModuleSlotsOwner *)va_arg(ap, int);
+      t->m_slotsOwner = va_arg(ap, ModuleSlotsOwner *);
       t->m_slotCount = 0;
       if (t->m_slotsOwner) {
         int *q = t->m_slotKinds;
@@ -116,6 +116,8 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int what, ...) {
       more:
         x = va_arg(ap, int);
         if (x) {
+          // the byte offset added to the array's address (matching: q[n]
+          // gives the addu its operands the other way round)
           *(int *)((char *)q + (t->m_slotCount++ << 2)) = x;
           goto more;
         }
@@ -204,16 +206,16 @@ int ModuleRunner::RunMessages() {
             int j;
 
             for (j = 0; j < a->m_count; j++) {
-              if (c == ((int *)a->m_kinds)[j]) {
+              if (c == a->m_kinds[j]) {
                 k = j;
                 break;
               }
             }
             if (k >= 0) {
               if (x->Create(m->m_arg)) {
-                m_slots.m_modules[k] = (int)x;
+                m_slots.m_modules[k] = x;
                 x = 0;
-                m_slots.m_args[k] = (int)m->m_arg;
+                m_slots.m_args[k] = m->m_arg;
                 m_slots.m_passes[k] = m->m_pass;
                 m_slots.m_flags[k] = m->m_moduleFlags;
                 m->m_what = ModuleMsg::WHAT_SLOT_MADE;
@@ -255,13 +257,13 @@ int ModuleRunner::RunMessages() {
           m->m_what = ModuleMsg::WHAT_NONE;
           break;
         case ModuleMsg::WHAT_SET_DISPLAY:
-          m->m_module->SetDisplay((int)m->m_arg);
+          m->m_module->SetDisplay(m->m_value);
           break;
         case ModuleMsg::WHAT_SET_SUB:
-          m->m_module->m_sub = (int)m->m_arg;
+          m->m_module->m_sub = m->m_value;
           break;
         case ModuleMsg::WHAT_SET_LIFE:
-          m->m_module->m_life = (int)m->m_arg;
+          m->m_module->m_life = m->m_value;
           break;
         }
         if (m->m_what != ModuleMsg::WHAT_SLOT_MADE &&
@@ -282,12 +284,12 @@ int ModuleRunner::RunMessages() {
               for (; pass < PASS_COUNT; pass++) {
                 for (i = 0; i < m_slots.m_count; i++) {
                   if (m_slots.m_passes[i] == pass) {
-                    CModule *x = (CModule *)m_slots.m_modules[i];
+                    CModule *x = m_slots.m_modules[i];
 
                     if (ok && gMr3ModuleRunner.Add(x, m_slots.m_passes[i], -1,
-                                                   (int *)m_slots.m_args[i])) {
+                                                   m_slots.m_args[i])) {
                       n++;
-                      if (x->SetDisplay(*(int *)m_slots.m_args[i])) {
+                      if (x->SetDisplay(*m_slots.m_args[i])) {
                         x->m_00 = m_slots.m_flags[i] | 0x80;
                       } else {
                         Remove(x);
@@ -769,9 +771,9 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
     int *q;
 
     m_slots.m_kinds = (int *)__builtin_vec_new(sz);
-    m_slots.m_modules = (int *)__builtin_vec_new(sz);
+    m_slots.m_modules = (CModule **)__builtin_vec_new(sz);
     memset(m_slots.m_modules, 0, sz);
-    m_slots.m_args = (int *)__builtin_vec_new(sz);
+    m_slots.m_args = (int **)__builtin_vec_new(sz);
     memset(m_slots.m_args, 0, sz);
     m_slots.m_passes = (int *)__builtin_vec_new(sz);
     memset(m_slots.m_passes, 0, sz);
