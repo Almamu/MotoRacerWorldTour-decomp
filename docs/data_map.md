@@ -389,7 +389,7 @@ a word that only pads the end of one (the CD audio library's `D_800CC694`)
 stays a placeholder.
 
 Converted: chunk_42 (0x800CB428-0x800CB478, 20 words the old chunk_41-43 read,
-declared in race.h), canim (the animations' file: the clocks, 0x800CB870-0x800CB88C),
+MotoAi's static members since #1731), canim (the animations' file: the clocks, 0x800CB870-0x800CB88C),
 chunk_62 (the animations' file: the default pose entries and their users, 0x800CBE58-0x800CBE6C),
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' file:
 `gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46

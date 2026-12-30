@@ -1718,7 +1718,7 @@ void Track::Update(CModuleMr3 *w) {
   }
   GroupBehind(m_ringFirst);
   RankGroups();
-  gAiPressureMax = 0;
+  MotoAi::s_pressureMax = 0;
   e = m_ringFirst;
   if (e->m_bike->m_racePos.m_next) {
     do {
