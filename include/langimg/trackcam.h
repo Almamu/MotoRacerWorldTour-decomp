@@ -16,6 +16,13 @@ struct CModuleMr3;
 struct RaceEntry;
 struct TrackSections;
 
+// The camera's vectors (TrackCam's static members): Vector3 with an empty
+// constructor, each object built by the views' file's static initializer (its
+// sentry's count alone); the same as frustum.h's FrustumVector
+struct TrackCamVector : Vector3 {
+  TrackCamVector() {}
+};
+
 // A camera of the track
 struct TrackCam {
   // m_flags
@@ -55,6 +62,19 @@ struct TrackCam {
   short m_rollMin, m_rollMax; // 0x72: MODE_SWING's roll at each end
   short m_either; // 0x76: in front of either plane will do (else both)
 
+  // The camera's state, worldview_end.cpp's .sbss (its commons, in psylink's
+  // order of their names: maspsx_plus.py, "Commons"; the names keep it).
+  // The lens when the camera changed (eased from), the lens's angle
+  // (Frustum::SetView's) and the frames since the camera changed
+  static short s_prevLens, s_lensAngle;
+  static int s_sinceChange;
+  // The eye's move in the last frame, the eye (where the camera looks from),
+  // the last frame's eye and the eye's easing in (the cubic s_eyeEaseA t^3 +
+  // s_eyeEaseB t^2 + s_eyeEaseC t + s_eyeEaseD, t the frames since it began),
+  // defined in the order the file's static initializer counts their sentries
+  static TrackCamVector s_eyeMove, s_viewPosition, s_previousEye, s_eyeEaseA,
+      s_eyeEaseB, s_eyeEaseC, s_eyeEaseD;
+
   // Whether v is in c's zone: in front of both its planes, or of either
   int InZone(Vector3 *v);
   // c entered: its easing in set up from the view's move, or the view put there
@@ -82,25 +102,5 @@ struct TrackCamSet {
   // nearest
   TrackCam *Nearest(CModuleMr3 *g, Vector3 *v, int n);
 };
-
-// The camera's vectors (below): Vector3 with an empty constructor, each object
-// built by the views' file's static initializer (its sentry's count alone);
-// the same as frustum.h's FrustumVector
-struct TrackCamVector : Vector3 {
-  TrackCamVector() {}
-};
-
-// The camera's state, worldview_end.cpp's .sbss (its commons, in psylink's
-// order of their names: maspsx_plus.py, "Commons")
-// The lens when the camera changed (eased from), the lens's angle
-// (Frustum::SetView's) and the frames since the camera changed
-extern short gTrackCamLensEaseFrom, gTrackCamLensNow;
-extern int gTrackCamEaseTime;
-// The camera's vectors: the eye's move in the last frame, the eye (where the
-// camera looks from), the last frame's eye and the eye's easing in (the cubic
-// EaseA t^3 + EaseB t^2 + EaseC t + EaseD, t the frames since it began),
-// declared in the order the file's static initializer counts their sentries
-extern TrackCamVector gTrackCamMove, gTrackCamViewpoint, gTrackCamPrevious,
-    gTrackCamEaseA, gTrackCamEaseB, gTrackCamEaseC, gTrackCamEaseD;
 
 #endif

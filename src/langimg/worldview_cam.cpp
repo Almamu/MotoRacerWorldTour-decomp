@@ -67,48 +67,48 @@ static inline void SetEye(Vector3 *s) {
   int y = s->vy;
   int z = s->vz;
 
-  gTrackCamViewpoint.vx = x;
-  gTrackCamViewpoint.vy = y;
-  gTrackCamViewpoint.vz = z;
+  TrackCam::s_viewPosition.vx = x;
+  TrackCam::s_viewPosition.vy = y;
+  TrackCam::s_viewPosition.vz = z;
 }
 
 /* A plane entered: its easing in set up from the camera's move and where it
  * looks from, or the camera put there at once. The cubic and quadratic terms
  * are each one nested expression; the second built in place in r. */
 void TrackCam::Enter() {
-  gTrackCamEaseTime = 0;
-  gTrackCamLensEaseFrom = gTrackCamLensNow;
+  s_sinceChange = 0;
+  s_prevLens = s_lensAngle;
   if (m_flags & FLAG_EASE_IN) {
     int n = m_easeTime;
     int n2 = n * n;
     int n3 = n2 * n;
 
     m_flags |= FLAG_EASING;
-    Vector3 r = gTrackCamMove * n + (gTrackCamViewpoint << 1) - (m_pos << 1);
-    gTrackCamEaseA.Set(r);
-    gTrackCamEaseA /= n3 >> 8;
-    new (&r) Vector3(m_pos * 3 - (gTrackCamMove * m_easeTime << 1) -
-                     gTrackCamViewpoint * 3);
-    gTrackCamEaseB.Set(r);
-    gTrackCamEaseB /= n2;
-    gTrackCamEaseC.Set(gTrackCamMove);
-    gTrackCamEaseD.Set(gTrackCamViewpoint);
+    Vector3 r = s_eyeMove * n + (s_viewPosition << 1) - (m_pos << 1);
+    s_eyeEaseA.Set(r);
+    s_eyeEaseA /= n3 >> 8;
+    new (&r)
+        Vector3(m_pos * 3 - (s_eyeMove * m_easeTime << 1) - s_viewPosition * 3);
+    s_eyeEaseB.Set(r);
+    s_eyeEaseB /= n2;
+    s_eyeEaseC.Set(s_eyeMove);
+    s_eyeEaseD.Set(s_viewPosition);
   } else {
     Vector3 r;
 
     r.Set(0, 0, 0);
-    gTrackCamLensNow = m_lensMax;
+    s_lensAngle = m_lensMax;
     m_flags &= ~FLAG_EASING;
-    gTrackCamMove.Set(r);
-    gTrackCamViewpoint.Set(m_pos);
+    s_eyeMove.Set(r);
+    s_viewPosition.Set(m_pos);
   }
 }
 
 // And read
 static inline void GetEye(int *d) {
-  int x = gTrackCamViewpoint.vx;
-  int y = gTrackCamViewpoint.vy;
-  int z = gTrackCamViewpoint.vz;
+  int x = TrackCam::s_viewPosition.vx;
+  int y = TrackCam::s_viewPosition.vy;
+  int z = TrackCam::s_viewPosition.vz;
 
   d[0] = x;
   d[1] = y;
@@ -184,73 +184,72 @@ static inline int YawAt(TrackCam *o, int span, int s) {
 // docs/matching/issue-62-langimg-chunk61.md)
 void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
                       CModuleMr3 *g) {
-  Vector3 old = gTrackCamViewpoint;
+  Vector3 old = s_viewPosition;
   int f;
 
   SetEye(&m_pos);
   if (m_flags & FLAG_EASE_IN) {
-    if (gTrackCamEaseTime < m_easeTime) {
+    if (s_sinceChange < m_easeTime) {
       Vector3 a;
-      int n2 = gTrackCamEaseTime * gTrackCamEaseTime;
+      int n2 = s_sinceChange * s_sinceChange;
 
-      a.vx = gTrackCamEaseA.vx;
-      a.vy = gTrackCamEaseA.vy;
-      a.vz = gTrackCamEaseA.vz;
-      a *= n2 * gTrackCamEaseTime >> 8;
-      a += gTrackCamEaseB * n2;
-      a += gTrackCamEaseC * gTrackCamEaseTime;
-      a += gTrackCamEaseD;
-      gTrackCamViewpoint.vx = a.vx;
-      gTrackCamViewpoint.vy = a.vy;
-      gTrackCamViewpoint.vz = a.vz;
+      a.vx = s_eyeEaseA.vx;
+      a.vy = s_eyeEaseA.vy;
+      a.vz = s_eyeEaseA.vz;
+      a *= n2 * s_sinceChange >> 8;
+      a += s_eyeEaseB * n2;
+      a += s_eyeEaseC * s_sinceChange;
+      a += s_eyeEaseD;
+      s_viewPosition.vx = a.vx;
+      s_viewPosition.vy = a.vy;
+      s_viewPosition.vz = a.vz;
     } else {
       m_flags &= ~FLAG_EASING;
     }
   }
   GetEye((int *)&c->m_pos);
-  gTrackCamMove.vx = gTrackCamViewpoint.vx;
-  gTrackCamMove.vy = gTrackCamViewpoint.vy;
-  gTrackCamMove.vz = gTrackCamViewpoint.vz;
-  gTrackCamMove -= gTrackCamPrevious;
-  gTrackCamPrevious.vx = gTrackCamViewpoint.vx;
-  gTrackCamPrevious.vy = gTrackCamViewpoint.vy;
-  gTrackCamPrevious.vz = gTrackCamViewpoint.vz;
+  s_eyeMove.vx = s_viewPosition.vx;
+  s_eyeMove.vy = s_viewPosition.vy;
+  s_eyeMove.vz = s_viewPosition.vz;
+  s_eyeMove -= s_previousEye;
+  s_previousEye.vx = s_viewPosition.vx;
+  s_previousEye.vy = s_viewPosition.vy;
+  s_previousEye.vz = s_viewPosition.vz;
   if (m_mode == MODE_FOLLOW_LENS || m_mode == MODE_LAG_LENS) {
     Vector3 d = *v;
     int ang;
 
-    d -= gTrackCamViewpoint;
+    d -= s_viewPosition;
     ang = ratan2(0x5000, d.Length());
     if (m_flags & FLAG_EASE_IN) {
-      if (gTrackCamEaseTime < m_easeTime) {
-        ang = (ang * gTrackCamEaseTime +
-               gTrackCamLensNow * (m_easeTime - gTrackCamEaseTime)) /
-              m_easeTime;
+      if (s_sinceChange < m_easeTime) {
+        ang =
+            (ang * s_sinceChange + s_lensAngle * (m_easeTime - s_sinceChange)) /
+            m_easeTime;
       } else {
-        ang = gTrackCamLensNow;
+        ang = s_lensAngle;
       }
     } else if (m_mode == MODE_LAG_LENS) {
-      ang = gTrackCamLensNow + (ang - gTrackCamLensNow) / m_lensLag;
+      ang = s_lensAngle + (ang - s_lensAngle) / m_lensLag;
     }
     if (m_lensMax < ang) {
-      gTrackCamLensNow = m_lensMax;
+      s_lensAngle = m_lensMax;
     } else {
-      gTrackCamLensNow = ang;
+      s_lensAngle = ang;
     }
   } else if (m_flags & FLAG_EASE_IN) {
-    if (gTrackCamLensNow > m_lensMax || m_easeTime < gTrackCamEaseTime) {
-      gTrackCamLensNow = m_lensMax;
+    if (s_lensAngle > m_lensMax || m_easeTime < s_sinceChange) {
+      s_lensAngle = m_lensMax;
     } else {
-      gTrackCamLensNow =
-          (m_lensMax * gTrackCamEaseTime +
-           gTrackCamLensEaseFrom * (m_easeTime - gTrackCamEaseTime)) /
-          m_easeTime;
+      s_lensAngle = (m_lensMax * s_sinceChange +
+                     s_prevLens * (m_easeTime - s_sinceChange)) /
+                    m_easeTime;
     }
   } else {
-    gTrackCamLensNow = m_lensMax;
+    s_lensAngle = m_lensMax;
   }
-  if (gTrackCamLensNow < 100) {
-    gTrackCamLensNow = 100;
+  if (s_lensAngle < 100) {
+    s_lensAngle = 100;
   }
   switch (m_mode) {
   case MODE_FOLLOW_LENS:
@@ -301,8 +300,8 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
     if (len) {
       int ang, y;
 
-      ang = YawAt(this, span,
-                  rcossin_tbl[(gTrackCamEaseTime * m_swing) & 0xFFF][0]);
+      ang =
+          YawAt(this, span, rcossin_tbl[(s_sinceChange * m_swing) & 0xFFF][0]);
       m_yaw = ang & 0xFFF;
       MatSetRotY(&c->m_matrix, ang & 0xFFF);
       MatSetRotX(&r, len, d.vy);
@@ -320,9 +319,9 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   }
   c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
   f = gFrustum.m_farMax + gFrustum.m_farMax / 2;
-  gFrustum.SetView(f, gTrackCamLensNow, 0x800, 0);
-  gRace->m_frustums->SetView(f, gTrackCamLensNow, 0x800, 0);
-  gTrackCamEaseTime++;
+  gFrustum.SetView(f, s_lensAngle, 0x800, 0);
+  gRace->m_frustums->SetView(f, s_lensAngle, 0x800, 0);
+  s_sinceChange++;
   if (m_flags & FLAG_HIDE_BIKE) {
     b->m_hidden = 1;
   } else {
