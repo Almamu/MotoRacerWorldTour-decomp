@@ -47,10 +47,10 @@ int gBlinkTime =
 }
 
 /* An item's alignment flags (UiList::Draw's), from its bits 11-14. */
-int CobjetTextAlign(int *item) {
+int CobjetTextAlign(CobjetText *item) {
   int r = 0;
 
-  switch ((*(u32 *)item >> 11) & 0xF) {
+  switch (((u32)item->m_flags >> 11) & 0xF) {
   case 0:
     r = 0;
     break;
@@ -191,11 +191,11 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy) {
  * returning int (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's text at (x, y) if on screen, by its kind (plain, shadowed,
  * boxed, blinking) or typed out; page is its colour, halved. */
-void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
+void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
   int saved = gDisplay->m_screens.m_cur;
 
   if (gFontTable) {
-    Font *font = (Font *)gFontTable->Key(((u32)prim[0] >> 8) & 7);
+    Font *font = (Font *)gFontTable->Key(((u32)prim->m_flags >> 8) & 7);
 
     if (font) {
       u8 *c = (u8 *)&page;
@@ -204,24 +204,24 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
       c[1] >>= 1;
       c[2] >>= 1;
       c[3] >>= 1;
-      if ((prim[0] & 0xF8) != 0xF8) {
-        gDisplay->SelectScreen((prim[0] << 24) >> 27);
+      if ((prim->m_flags & 0xF8) != 0xF8) {
+        gDisplay->SelectScreen((prim->m_flags << 24) >> 27);
       }
       if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w &&
           y < gScreen->h) {
         void *text = 0;
 
-        if (prim[0] & 0x40000) {
-          if (((short *)prim)[4] != -1) {
-            text = TextsGet(gTexts, ((short *)prim)[4]);
+        if (prim->m_flags & 0x40000) {
+          if (prim->m_model != -1) {
+            text = TextsGet(gTexts, prim->m_model);
           }
         } else {
-          text = (void *)prim[3];
+          text = prim->m_letters;
         }
         if (text && *(s8 *)text) {
-          int align = CobjetTextAlign(prim) | (((u32)prim[0] >> 15) & 7);
+          int align = CobjetTextAlign(prim) | (((u32)prim->m_flags >> 15) & 7);
 
-          if (!(prim[0] & 0x400000)) {
+          if (!(prim->m_flags & 0x400000)) {
             int col;
 
             if (gFontMode != 8 || gFontGrey != 0x80) {
@@ -235,7 +235,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
               gFontColour = col;
               FontSetColour();
             }
-            switch (((u32)prim[0] >> 25) & 0xF) {
+            switch (((u32)prim->m_flags >> 25) & 0xF) {
             case 0:
             case 2:
               font->DrawText((char *)text, x, y);
@@ -315,17 +315,17 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
             int n;
             int k;
 
-            if (prim[0] & 0x800000) {
+            if (prim->m_flags & 0x800000) {
               u8 m;
 
               gFontFlags = align | 0x8000;
-              m = ((u8 *)prim)[0x13];
+              m = prim->m_13;
               if (gFontMode != m || gFontGrey != 0x80) {
                 gFontMode = m;
                 gFontGrey = 0x80;
                 FontSetColour();
               }
-              n = ((u8 *)prim)[0x10];
+              n = prim->m_which;
             } else {
               if (gFontMode != 8 || gFontGrey != 0x80) {
                 gFontMode = 8;
@@ -339,9 +339,9 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
               }
               n = -1;
             }
-            k = ((u8 *)prim)[0x11];
-            font->DrawEditing((char *)text, x, y, n, (s8 *)prim + 0x12, &k);
-            ((u8 *)prim)[0x11] = k;
+            k = prim->m_11;
+            font->DrawEditing((char *)text, x, y, n, (s8 *)&prim->m_letter, &k);
+            prim->m_11 = k;
           }
         }
       }
@@ -355,21 +355,21 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
  * in both branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
  * frame for kind 6), or a list of items; page is its colour, halved. */
-void CobjetTextDrawItem(int *prim, int page, int x, int y) {
+void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
   int saved;
   int align;
   u8 *c;
 
   saved = gDisplay->m_screens.m_cur;
-  if ((prim[0] & 0xF8) != 0xF8) {
-    gDisplay->SelectScreen((prim[0] << 24) >> 27);
+  if ((prim->m_flags & 0xF8) != 0xF8) {
+    gDisplay->SelectScreen((prim->m_flags << 24) >> 27);
   }
   if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
-    if (!(prim[0] & 0x380000)) {
+    if (!(prim->m_flags & 0x380000)) {
       gSpriteMode = 8;
       gSpriteLevel = 0x80;
     } else {
-      gSpriteMode = (((prim[0] << 10) >> 29) - 1) | 0xC;
+      gSpriteMode = (((prim->m_flags << 10) >> 29) - 1) | 0xC;
       gSpriteLevel = 0x80;
     }
     c = (u8 *)&page;
@@ -379,12 +379,12 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
     c[3] >>= 1;
     gSpriteColour = page;
     align = CobjetTextAlign(prim);
-    if (!(prim[0] & 7)) {
-      VrmTexture *t = (VrmTexture *)prim[2];
+    if (!(prim->m_flags & 7)) {
+      VrmTexture *t = prim->m_texture;
 
       if (t) {
         t->Draw(align, x, y);
-        if ((prim[0] & 0x1E000000) == 0x6000000) {
+        if ((prim->m_flags & 0x1E000000) == 0x6000000) {
           int x0 = x;
           int y0 = y;
           int w = t->m_u1 - t->m_u0 + 1;
@@ -454,7 +454,7 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
         }
       }
     } else {
-      ((UiList *)prim[2])->Draw(x, y, align);
+      prim->m_list->Draw(x, y, align);
     }
   }
   gDisplay->SelectScreen(saved);
@@ -463,21 +463,21 @@ void CobjetTextDrawItem(int *prim, int page, int x, int y) {
 /* Draws a flat text at its position (its flags' bits 11-21 x, 22-31 y), in
  * its colour or its text's. */
 void Cobjet2dVFonts::Draw() {
-  int *prim = (int *)m_text;
+  CobjetText *prim = m_text;
   u32 f;
   int page;
 
   if (prim && ((f = m_flags) & 2)) {
     /* the page tested twice and the prim read again: the original's
      * shape (found by the permuter) */
-    page = prim[1];
+    page = prim->m_colour;
     if (m_colour) {
-      page = m_colour ? m_colour : prim[1];
+      page = m_colour ? m_colour : prim->m_colour;
     }
-    if ((((int *)m_text)[0] & 7) == 1) {
-      CobjetTextDrawLetters((int *)m_text, page, (f >> 11) & 0x7FF, f >> 22);
+    if ((m_text->m_flags & 7) == 1) {
+      CobjetTextDrawLetters(m_text, page, (f >> 11) & 0x7FF, f >> 22);
     } else {
-      CobjetTextDrawItem((int *)m_text, page, (f >> 11) & 0x7FF, f >> 22);
+      CobjetTextDrawItem(m_text, page, (f >> 11) & 0x7FF, f >> 22);
     }
   }
 }
