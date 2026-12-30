@@ -572,7 +572,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
     GTE_MTC2(0, 1);
     GTE_RTPS();
     GTE_MFC2(sxy, 14);
-    if ((m_prim->m_flags & 7) == 1) {
+    if ((m_prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
       CobjetTextDrawLetters(m_prim, page, (short)sxy, sxy >> 16);
     } else {
       CobjetTextDrawItem(m_prim, page, (short)sxy, sxy >> 16);
@@ -1389,7 +1389,7 @@ void CobjetList::ResolveTextures() {
       } else {
         continue;
       }
-      if (!(prim->m_flags & 7)) {
+      if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
         if (gVrmChunks && !(prim->m_flags & done)) {
           VrmChunk *b = VrmFindChunk(prim->m_sprite);
 
@@ -1398,7 +1398,8 @@ void CobjetList::ResolveTextures() {
           }
           prim->m_flags |= done;
         }
-      } else if ((prim->m_flags & 7) == 2) {
+      } else if ((prim->m_flags & CobjetText::KIND_MASK) ==
+                 CobjetText::KIND_LIST) {
         prim->m_list->Resolve();
       }
     } while (0);

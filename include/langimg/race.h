@@ -27,6 +27,8 @@ struct Track;
 // A bike's place on the track, between two of its gates (0x6C bytes, at the
 // bike's 0x1B4; RacePos::Unset sets it unknown)
 struct RacePos {
+  // what Unset fills its fields with (a debug fill)
+  enum { UNSET = (int)0xCDCDCDCD };
   RaceEntry *m_next; // around the ring of racing entries, by distance
   RaceEntry *m_prev;
   RaceEntry *m_lastPrev; // m_prev last frame
@@ -49,7 +51,7 @@ struct RacePos {
   int m_groupRank;       // its place among its AI group
   int m_placed;          // set once its gates are found
 
-  void Unset(); // its gates, planes and section unknown (0xCDCDCDCD)
+  void Unset(); // its gates, planes and section unknown (UNSET)
 };
 
 // A point of an entry's path (32 bytes; chunks 31-33): where it goes and its

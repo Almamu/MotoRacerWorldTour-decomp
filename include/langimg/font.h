@@ -38,8 +38,9 @@ struct Font {
     ANCHOR_X_MASK = 0xF0,
     ANCHOR_Y_MIDDLE = 0x100, // y is the text's middle
     ANCHOR_Y_BOTTOM = 0x200, // y is its bottom
-    BLINK_EDITING = 0x8000,  // Font::DrawEditing's character blinks
-    DRAWER_KERNED = 0,       // Font::DrawText's drawer: Font::DrawKerned
+    ANCHOR_Y_MASK = 0xF00,
+    BLINK_EDITING = 0x8000, // Font::DrawEditing's character blinks
+    DRAWER_KERNED = 0,      // Font::DrawText's drawer: Font::DrawKerned
     DRAWER_MASK = 0xF000
   };
   // gFontMode
