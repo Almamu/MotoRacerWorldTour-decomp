@@ -20,6 +20,7 @@
 struct RaceEntry;
 struct CollFace;
 struct CollPos;
+struct CollSurface;
 
 // Where a point is on the ground: a CollPos's face and position (collision.h;
 // CollPos::Move keeps those), then the ground's normal under it
@@ -114,11 +115,11 @@ struct CrashBody {
   // Set up on its bike (the bike's velocity given isn't read)
   void Start(Vector3 *velocity, CollPos *ground, int touch, RaceEntry *owner,
              SVECTOR *rot);
-  void Step(int a);
+  void Step(CollSurface *surface);
   // Its matrix (the first 0x20 bytes) copied out, to the bike's model's
   void GetMatrix(Matrix *out);
-  // dt (the step's time) is passed on but not used
-  void Collide(int dt);
+  // The race's surface is passed on but not used
+  void Collide(CollSurface *surface);
   void Contact();
   void Place();
   void End();

@@ -1613,7 +1613,7 @@ out:
 
   lookup:
     g = 0;
-    gs = (CollSurface *)gRace->m_coll;
+    gs = gRace->m_coll;
     r = gs->FindFace(v, t->m_face, 0);
     if (r != -1) {
       g = gs->m_faces + r;

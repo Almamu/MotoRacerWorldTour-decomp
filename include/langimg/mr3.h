@@ -412,7 +412,7 @@ struct CModuleMr3 : CModuleKeep {
   Backdrop *m_backdrop;     // the sky (backdrop.h, chunks 64-65)
   TrackBumps *m_bumps;      // the track's bumps (chunk_38)
   int m_viewScale;      // GteSetViewMatrix's scale (raceframe.cpp); always 1
-  void *m_coll;         // the ground's collision surface (CollSurface)
+  CollSurface *m_coll;  // the ground's collision surface
   World *m_world;       // the level's ground (SDF root 6)
   HudSprite m_signs[2]; // the signs shown, by player (CModuleMr3::ShowSign)
 

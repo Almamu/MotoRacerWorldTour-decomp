@@ -1347,14 +1347,14 @@ void SkidMarks::Advance() {
 
 /* Adds a position at the cursors: a node and a slot. Returns the handle,
  * the node's index and the slot's. */
-int SkidMarks::Start(int a, Vector3 *pos, int c) {
+int SkidMarks::Start(Matrix *m, Vector3 *pos, int c) {
   int r;
 
   FreeNode(m_nextNode);
   FreeMark(m_nextMark);
   m_marks[m_nextMark].m_pos.Set(*pos);
   m_marks[m_nextMark].m_size = 0;
-  Place((Matrix *)a, pos, c, m_nextMark);
+  Place(m, pos, c, m_nextMark);
   m_nodes[m_nextNode].m_mark = m_nextMark;
   m_marks[m_nextMark].m_first = m_nextNode;
   r = (m_nextNode << 16) | m_nextMark;
@@ -1367,7 +1367,7 @@ int SkidMarks::Start(int a, Vector3 *pos, int c) {
 
 /* Adds a node to a handle's slot, linked to the handle's node. Returns
  * the new handle, or -1. */
-int SkidMarks::Add(int handle, int a, Vector3 *pos, int c) {
+int SkidMarks::Add(int handle, Matrix *m, Vector3 *pos, int c) {
   if (handle != -1) {
     int i = handle >> 16;
     int slot = m_nodes[i].m_mark;
@@ -1378,7 +1378,7 @@ int SkidMarks::Add(int handle, int a, Vector3 *pos, int c) {
       FreeNode(m_nextNode);
       m_nodes[i].Link(m_nextNode - i);
       m_nodes[m_nextNode].m_mark = slot;
-      Place((Matrix *)a, pos, c, slot);
+      Place(m, pos, c, slot);
       m_marks[slot].m_first = m_nextNode;
       handle = (m_nextNode << 16) | slot;
       Advance();

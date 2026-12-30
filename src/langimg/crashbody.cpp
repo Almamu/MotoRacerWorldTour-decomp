@@ -120,9 +120,9 @@ void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out) {
 
 /* One frame of the body: moved, its points pushed out of the ground, turned
  * about those that touch, and placed again. */
-void CrashBody::Step(int a) {
+void CrashBody::Step(CollSurface *surface) {
   Move();
-  Collide(a);
+  Collide(surface);
   Contact();
   Place();
 }
@@ -315,7 +315,7 @@ static inline int AbsInt(int x) { return x < 0 ? -x : x; }
 // and the hit flag is set after its call. Each axis of the push keeps the
 // larger in size of the old and the new, written out (as an inline taking
 // both the registers of the old and the new were swapped).
-void CrashBody::Collide(int dt) {
+void CrashBody::Collide(CollSurface *surface) {
   Matrix *m = &m_matrix;
   Vector3 pos, acc, a, b, c, d;
   int moved, iter;

@@ -419,12 +419,12 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       back >>= 5;
       hit = RaceEntryHitWalls(b);
       if (m->m_justPlaced && hit) {
-        m->PlaceColl((CollSurface *)gRace->m_coll);
+        m->PlaceColl(gRace->m_coll);
       }
       i = m->m_frontColl->Move(&front);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl((CollSurface *)gRace->m_coll);
+          m->PlaceColl(gRace->m_coll);
           front.Set(m->m_frontWheel);
           front >>= 5;
           m->m_frontColl->Move(&front);
@@ -450,7 +450,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       i = m->m_rearColl->Move(&back);
       if (i != -1) {
         if (m->m_justPlaced && i >= 0) {
-          m->PlaceColl((CollSurface *)gRace->m_coll);
+          m->PlaceColl(gRace->m_coll);
           front.Set(m->m_frontWheel);
           front >>= 5;
           back.Set(m->m_rearWheel);
@@ -479,7 +479,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       at = m->m_pos;
       i = m->m_bodyColl->Move(&at);
       if (m->m_justPlaced && i >= 0) {
-        m->PlaceColl((CollSurface *)gRace->m_coll);
+        m->PlaceColl(gRace->m_coll);
         front.Set(m->m_frontWheel);
         front >>= 5;
         back.Set(m->m_rearWheel);
@@ -2365,7 +2365,7 @@ static inline Vector3 PoseRoot(Pose *sq) return d {
  * load of w.vx couldn't take &p->m_328's addiu into its delay slot. The
  * vectors are block-local: the first block's t and the rider's t share slot 0,
  * each built in place without its address in a register. */
-void RaceEntry::CrashStep(int dt) {
+void RaceEntry::CrashStep(CollSurface *surface) {
   int done = 0;
 
   if (m_crashStart) {
@@ -2373,7 +2373,7 @@ void RaceEntry::CrashStep(int dt) {
     CrashStart();
   }
   if (m_crashing) {
-    m_crash.Step(dt);
+    m_crash.Step(surface);
     m_crash.GetMatrix(m_bike->m_matp);
     m_bike->m_lastPos.Set(m_bike->m_pos);
     {

@@ -82,8 +82,8 @@ struct SkidMarks {
   void Place(Matrix *m, Vector3 *pos, int w, int slot);
   // A mark started at pos (a is the wheel's matrix), and a node added to a
   // handle's: the new handle (-1 when the handle's node was reused)
-  int Start(int a, Vector3 *pos, int c);
-  int Add(int handle, int a, Vector3 *pos, int c);
+  int Start(Matrix *m, Vector3 *pos, int c);
+  int Add(int handle, Matrix *m, Vector3 *pos, int c);
   // Drawn: the marks seen (a sphere around each, in front of the camera and
   // within the frustum) flagged in the scratchpad, then drawn
   void Draw();
