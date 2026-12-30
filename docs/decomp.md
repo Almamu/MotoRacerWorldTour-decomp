@@ -278,13 +278,17 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (racebikes' `D_800C75F6`, `gCrashFallTrack`'s
-  byte 2, read alone through $gp) can't be defined in C beside the object:
-  it's a second name, `SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2")`
-  (match.h). Most
-  were the reading file's -G: a field of an object as big as its -G or
+- **A name inside a global** (an old splat label for one byte or field of
+  an object, read through $gp) is the object's element or field read
+  plainly. Most were the reading file's -G: a field of an object as big as its -G or
   smaller is one `lw $x, sym+off` to cc1, which ASPSX expands with its own
-  `lui` into $x (render_world's `gFrustum.m_far`, #1617).
+  `lui` into $x (render_world's `gFrustum.m_far`, #1617). The last two,
+  racebikes' `D_800C75F6` and `D_800C75F7` (`gCrashFallTrack[2]` and `[3]`),
+  were a declaration's size: racebikes declares the array `s8
+  gCrashFallTrack[8]` ahead of crashbody.h's unsized one, so to its cc1 the
+  array is small data, while crashbody sees it unsized (sized in the header,
+  `CrashBody::Start` is 141 off). The original's two files declared it
+  differently, so racebikes keeps that one local declaration.
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
@@ -331,7 +335,7 @@ it is plain `gBikeSuffix`, out of the file's small externs (#1617).
 `include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references to
 it are relocations against the real symbol and the link needs no script for
 it) still gives the names GCC calls a function by where it has another
-(chunk_51's `__throw`) and a word inside an object (racebikes.cpp's `D_800C75F6`, `"gCrashFallTrack + 2"`).
+(chunk_51's `__throw`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -660,18 +664,17 @@ the game's own classes (MotoBase, MotoAi):
   as `[i].m_list` and `[i].m_n`, and the crash shapes are
   `gFallRows[6][2][5]`, which crashbody reads as `[c][0]` and `[c][1]`
   (#1617: `D_800C75D8` and `D_800C7601` gone). worldview_cam calls
-  `gFrustum.SetView` (`gFrustumSmall` gone). racebikes keeps `D_800C75F6`
+  `gFrustum.SetView` (`gFrustumSmall` gone). racebikes' `D_800C75F6`
   and `D_800C75F7` (`gCrashFallTrack`'s bytes 2 and 3, which the original
-  reads through $gp): the first declaration, crashbody.h's, is unsized, so
-  to racebikes' cc1 the array isn't small. A sized first declaration in
-  racebikes (`s8 gCrashFallTrack[8]`, before crashbody.h) with
-  `gCrashFallTrack` among racebikes' small externs gives `RaceEntry::Animate`
-  as the original's, `gCrashFallTrack[2]`, `[3]` and `[m_crash.m_fall]`
-  plain (#1617). Declared `[8]` in crashbody.h instead, crashbody (-G1024)
-  sees it small too and `CrashBody::Start` is 141 off (its `la` scheduled
-  as one instruction). So the two files declared it differently: racebikes,
-  which defines it, sized; crashbody not. Left for a decision, since
-  declarations go in headers once.
+  reads through $gp) are gone too: crashbody.h's declaration is unsized, so
+  racebikes declares `s8 gCrashFallTrack[8]` before its includes, with
+  `gCrashFallTrack` among its small externs, and `RaceEntry::Animate` reads
+  `gCrashFallTrack[2]`, `[3]` and `[m_crash.m_fall]` plainly. Declared `[8]`
+  in crashbody.h instead, crashbody (-G1024) sees it small too and
+  `CrashBody::Start` is 141 off (its `la` scheduled as one instruction). So
+  the two files declared it differently: racebikes, which defines it, sized;
+  crashbody not. This is the one declaration kept out of a header, by
+  decision.
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
