@@ -225,7 +225,7 @@ ModelMesh::ModelMesh() { Reset(); }
 void ModelMesh::Reset() {
   Vector3 z;
 
-  m_flags = 1;
+  m_flags = FLAG_OWN_FACES;
   m_faces = 0;
   m_24 = 0;
   m_points = 0;
@@ -239,12 +239,12 @@ void ModelMesh::Reset() {
 }
 
 void ModelMesh::Free() {
-  if (m_flags & 1) {
+  if (m_flags & FLAG_OWN_FACES) {
     if (m_faces) {
       __builtin_vec_delete((void *)m_faces);
       m_faces = 0;
     }
-    m_flags &= ~1;
+    m_flags &= ~FLAG_OWN_FACES;
   }
   Part(0, 0);
   if (m_24) {

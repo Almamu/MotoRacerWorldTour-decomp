@@ -288,7 +288,7 @@ void ModelTable::SetZScales(int a, int b) {
         int p = v->m_scale >> 8;
         int k;
 
-        if (v->m_mesh->m_flags & 2) {
+        if (v->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
           k = p * b;
           v->m_zsf3 = 0x8000000 / (k * 3);
           ((Model *)m_items[i])->m_zsf4 = 0x8000000 / (k * 4);

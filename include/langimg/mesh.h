@@ -31,8 +31,7 @@ struct MeshTri {
   u16 m_06;        // never read (a quad's fourth point)
   u_long m_colour; // the colour and code
   u8 m_0C[0xC];
-  int m_flags; // bit 30: drawn from behind, bit 7: darker from behind, bits
-               // 11-12: the depth's bias
+  int m_flags; // as FaceTri's
 };
 // A Gouraud-shaded triangle: as MeshTri, its three colours through a pointer
 struct MeshTriG {
@@ -70,8 +69,13 @@ struct FaceTri {
   int m_uv1;    // the second and the page
   u16 m_uv2;    // the third
   u16 m_16;     // never read (a quad's fourth UV)
-  u32 m_flags; // flags: bits 11-12 the depth's bias, in 32 entries (signed), 30
-               // two-sided
+  // m_flags (every face's): bits 11-12 the depth's bias, in 32 entries
+  // (signed), bit TWO_SIDED_BIT drawn from behind, FLAG_DARK_BEHIND
+  enum {
+    FLAG_DARK_BEHIND = 0x80, // darker from behind
+    TWO_SIDED_BIT = 30
+  };
+  u32 m_flags;
 };
 // A shaded triangle: its three colours (and the code) through a pointer
 struct FaceTriG {
@@ -168,8 +172,12 @@ struct ModelMesh {
   short m_faceCount; // 0x00
   u8 m_02[2];
   short m_pointCount; // 0x04
-  u8 m_flags; // 0x06: 1 its faces are its own (ModelMesh::Free deletes them), 2
-              // drawn by cells, 4 environment mapped
+  enum {
+    FLAG_OWN_FACES = 1, // its faces are its own (ModelMesh::Free deletes them)
+    FLAG_CELLS = 2,     // drawn by cells (m_cells)
+    FLAG_ENV_MAP = 4    // environment mapped
+  };
+  u8 m_flags; // 0x06: FLAG_*
   u8 m_07;
   Vector3 m_08; // zeroed by ModelMesh::Reset (the bounding sphere's centre?)
   int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)

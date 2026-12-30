@@ -89,8 +89,8 @@ void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n) {
       r->tag = 0x4000000;
       GTE_MFC2(s, 24);
       if (s < 0) {
-        if ((k >> 30) & 1) {
-          if (k & 0x80) {
+        if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+          if (k & FaceTri::FLAG_DARK_BEHIND) {
             col = (col >> 1) + 0x10000000;
           }
         } else {
@@ -222,8 +222,8 @@ void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n) {
         GTE_NCLIP();
         GTE_MFC2(m, 24);
         if (m >= -12) {
-          if ((k >> 30) & 1) {
-            if (k & 0x80) {
+          if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+            if (k & FaceTri::FLAG_DARK_BEHIND) {
               r->rgbc = (col >> 1) + 0x14000000;
             }
           } else {
@@ -334,8 +334,8 @@ void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n) {
       r->rgb2 = c2;
       GTE_MFC2(s, 24);
       if (s < 0) {
-        if ((k >> 30) & 1) {
-          if (k & 0x80) {
+        if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+          if (k & FaceTri::FLAG_DARK_BEHIND) {
             r->rgbc0 = (c0 >> 1) + 0x18000000;
             r->rgb1 = c1 >> 1;
             r->rgb2 = c2 >> 1;
@@ -466,8 +466,8 @@ void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n) {
         GTE_NCLIP();
         GTE_MFC2(m, 24);
         if (m >= -12) {
-          if ((k >> 30) & 1) {
-            if (k & 0x80) {
+          if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+            if (k & FaceTri::FLAG_DARK_BEHIND) {
               c0 = (c0 >> 1) + 0x1C000000;
               c1 >>= 1;
               c2 >>= 1;
@@ -583,7 +583,7 @@ void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n) {
         r->uv1.both = uv1;
         r->uv2.h.uv = uv2;
       }
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(s, 24);
         if (s < 0) {
           continue;
@@ -714,7 +714,7 @@ void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n) {
       }
       GTE_SWC2(14, 32, r3);
       GTE_SWC2(14, 32, q);
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         if (s < 0) {
           GTE_NCLIP();
           GTE_MFC2(m, 24);
@@ -820,7 +820,7 @@ void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n) {
       r->rgbc0 = c0;
       r->rgb1 = c1;
       r->rgb2 = c2;
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(s, 24);
         if (s < 0) {
           continue;
@@ -969,7 +969,7 @@ void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n) {
       }
       GTE_SWC2(14, 44, r2);
       GTE_SWC2(14, 32, q);
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         if (s < 0) {
           GTE_NCLIP();
           GTE_MFC2(m, 24);
