@@ -85,9 +85,11 @@ is built and destroyed by the initialiser and finaliser GCC writes for
 static objects, and its destructor takes the in-charge flag. GCC 2.91.66
 writes the finaliser first, the original has the initialiser first
 (`PictureBufStaticInit`, then `PictureBufStaticFini`, the end of `chunk_01`), so the two
-are spelled out and the object is defined as plain storage. The free
-functions are declared `extern "C"` in `include/sces/*.h` only to keep
-their placeholder names plain.
+are spelled out and the object is defined as plain storage. Its free
+functions have C++ linkage like the game's ("C++ names", "Linkage"):
+only `PictureBufStaticInit` and `PictureBufStaticFini`, which `ctors.s`
+lists, and the libraries' and `vlc.s`'s functions are declared `extern
+"C"`.
 
 The VLC decoder at 0x801365F8-0x80136B4C is hand-written assembly (it
 counts leading zeros with the GTE, the game has the same code), so it's
@@ -367,6 +369,15 @@ byte. So a class's functions are written as its methods whatever its name
   (`MotoBase::ResetDrive`, whose workaround steps its pointer). A name that
   another class in the chain also has is called qualified
   (`MotoBase::Reset()` from MotoAi's).
+- **Linkage.** A free function has C++ linkage (`SoundInit__Fv`): `extern
+  "C"` is only where C linkage is needed, for a function defined outside
+  C++ (the SDK's, whose headers in `lib/psyq/include/` wrap their own
+  declarations; the `.s` files' and the C libraries') or one that a C or
+  `.s` object names (`ctors.s`'s `DashboardStaticInit`, `PoseInitDefaults`,
+  `PictureBufStaticInit`/`Fini`; `printf`; libgcc's `__throw`). Variables
+  aren't mangled by g++ 2.x, so their declarations don't need it either. A
+  function's declarations must agree on its parameters' types, as its
+  mangled name has them (#1727).
 - **Inheritance.** A class whose layout starts with another's derives from it:
   `MotoBase` from `Cobjet`, `MotoAi` and `CobjetMotoHumain` from `MotoBase`.
   The base's fields keep its names (`Cobjet::m_pos` where the bike has its own

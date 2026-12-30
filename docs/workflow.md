@@ -34,7 +34,8 @@ Change the function in its source file (`src/<target>/` or
 - Declare what it uses in a header, with real types: a small global with
   its type (`extern int x;`, so it's `$gp`-relative), callees with the
   return type the code shows.
-- Placeholder names keep C linkage (`extern "C"`) in `.cpp` chunks.
+- Free functions have C++ linkage: `extern "C"` only for functions defined
+  outside C++ or named by a C or `.s` object (docs/decomp.md, "Linkage").
 
 ## 3. Compare it
 
