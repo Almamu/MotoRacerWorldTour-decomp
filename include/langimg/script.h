@@ -8,13 +8,15 @@
 // (chunks 20-21) run them for their conditions and values. No class is
 // known, so the names are plain.
 
+struct ScriptFn;
+
 // A script's value or operation (8 bytes): the value or its address, the
 // operation and the value's kind
 struct ScriptOp {
   // The operations, run on the value stack (binary ones pop two and push one)
   enum {
     OP_PUSH,       // push the value (m_kind says how to read it)
-    OP_CALL,       // call the function (m_value a ScriptFn) on the top values
+    OP_CALL,       // call the function (m_fn) on the top values
     OP_NEGATE,     // -a
     OP_NOT,        // !a
     OP_MUL,        // a * b
@@ -35,13 +37,17 @@ struct ScriptOp {
   };
   // What a pushed value is
   enum {
-    KIND_FUNCTION = 1, // m_value is a ScriptFn
-    KIND_VARIABLE,     // m_value is a variable's address, pushed by value
-    KIND_POINTER,      // m_value is an address, pushed as it is
+    KIND_FUNCTION = 1, // m_fn is the function
+    KIND_VARIABLE,     // m_address is a variable's, pushed by value
+    KIND_POINTER,      // m_address is an address, pushed as it is
     KIND_CONSTANT      // m_value is the value
   };
 
-  int m_value;
+  union {
+    int m_value;    // the value
+    int *m_address; // or the address
+    ScriptFn *m_fn; // or the function
+  };
   u16 m_op;
   u16 m_kind;
   ScriptOp() {

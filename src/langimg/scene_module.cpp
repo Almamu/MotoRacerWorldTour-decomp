@@ -105,7 +105,7 @@ void Scene::PlaySound(int i, int j) {
 
 /* The constructor (GCC stores the vtable pointer first). */
 CModule::CModule() {
-  m_frames = m_kind = *(int *)this = 0;
+  m_frames = m_kind = m_00 = 0;
   m_life = -1;
   m_display = -1;
   m_padHandlers = 0;
