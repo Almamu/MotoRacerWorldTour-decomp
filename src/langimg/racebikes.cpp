@@ -1802,7 +1802,7 @@ void RaceEntry::Animate(Pose *p) {
                            (int)m_curPose);
             m_trickState = TRICK_PLAYING;
             m_trickSfx = 0;
-            gRace->m_cameras[m_index]->m_swingState = 1;
+            gRace->m_cameras[m_index]->m_swingState = Camera::SWING_TRICK;
           }
         }
       }

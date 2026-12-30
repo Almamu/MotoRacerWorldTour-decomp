@@ -54,7 +54,7 @@ CModuleMr3::CModuleMr3() {
     m_camPointX[k] = 0x15;
     m_camPointY[k] = -0x5B;
     m_camPointZ[k] = -0xFB;
-    m_camMode[k] = 4;
+    m_camMode[k] = CAM_POINT;
     m_camCut[k] = 1;
     m_bodies[k] = 0;
     m_cameras[k] = 0;

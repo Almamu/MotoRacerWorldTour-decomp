@@ -6,7 +6,7 @@ run's 0x1E24, when that bike is of kind 1 in the race:
 - the camera's matrix from the bike's model's angles at 0x70 and the value
   at 0x15A (through chunk_17's `CockpitAngles`), its translation cleared,
   its position the model's at 0x64 plus a vector (0, 0x1000, 0) turned by
-  a second matrix (`CModuleMr3::CameraMode8`);
+  a second matrix (`CModuleMr3::CameraEyeView`);
 - the camera along the race's path at 0x45C: its position the path's at
   0xC, a turn about y by the path's angle at 0x68 and one about z
   interpolated between the path's values at 0x72 and 0x74 by that angle,
@@ -41,7 +41,7 @@ globals.
 - **The index read before the run.** Both functions load the racer's
   index at 0x470 before the run's pointer: `int k = o->m_470[i];` first.
 - **Parked at first** (both match now, see the last section).
-  - `CModuleMr3::CameraMode8`: the original needs a saved register less: it keeps
+  - `CModuleMr3::CameraEyeView`: the original needs a saved register less: it keeps
     the angles' and the second matrix's addresses in one register and
     recomputes the last vector's address; GCC keeps each in its own (a
     frame of 0xA0 against 0x98, 119 off).
@@ -56,7 +56,7 @@ globals.
 
 | Function | State | Notes |
 |---|---|---|
-| `CModuleMr3::CameraMode8` | matches | a camera from its bike |
+| `CModuleMr3::CameraEyeView` | matches | a camera from its bike |
 | `Mr3CameraFollow` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
 | `Mr3CameraChase` | matches | the camera that follows a bike from behind (group D26b) |
 | `CModuleMr3::CameraPath` | matches | a camera along the path |
@@ -79,7 +79,7 @@ globals.
   int`, passed as `&gFrustum`) so that its address is one `la` the
   scheduler leaves out of a branch's delay slot ("One address unsplit" in
   the techniques).
-- `CModuleMr3::CameraMode8` matches with #289's finding, written like chunk_17's
+- `CModuleMr3::CameraEyeView` matches with #289's finding, written like chunk_17's
   `Cockpit::PlaceCamera`: the transposed matrix is an inline function's own
   local (its address computed straight into `$a0`), the offset vector and
   its result belong to a second inline function, and the second matrix is

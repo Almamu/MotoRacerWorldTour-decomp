@@ -226,7 +226,7 @@ int VrmTexture::DrawScaled(int align, int x, int y, int sx, int sy,
 /* The constructor: its ease's, its defaults. */
 Camera::Camera() {
   Defaults();
-  m_viewKind = 3;
+  m_viewKind = VIEW_DEFAULT;
 }
 
 /* An object's defaults: its matrix the identity, its vectors cleared, its
@@ -251,7 +251,7 @@ void Camera::Defaults() {
   m_followGain = 2;
   m_height = 0x1800;
   m_slopeDist = 0;
-  m_swingState = 0;
+  m_swingState = SWING_NONE;
   m_swing.Reset(0);
   m_lens = 0;
 }
@@ -276,7 +276,7 @@ void Camera::SetMotion(int *src, int *t1, int *t2, int i) {
   m_height = t1[i];
   m_offset.vz = -t2[i];
   m_slopeDist = 0;
-  m_swingState = 0;
+  m_swingState = SWING_NONE;
   m_swing.Reset(0);
 }
 

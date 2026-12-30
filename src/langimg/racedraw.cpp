@@ -265,7 +265,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           }
           if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
             r = 1;
-            o->m_cameras[0]->m_swingState = 6;
+            o->m_cameras[0]->m_swingState = Camera::SWING_WON;
             o->m_bikesState = 0;
             SfxStopRace();
           }
@@ -387,7 +387,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
       }
       break;
     case Mr3ScriptStep::KIND_STOP_BIKES:
-      if (!o->m_cameras[0]->m_swingState) {
+      if (o->m_cameras[0]->m_swingState == Camera::SWING_NONE) {
         done = 1;
       }
       break;
@@ -764,7 +764,7 @@ void CModuleMr3::DrawBikes(Display *s) {
               }
               z = b->m_hidden == 0;
               if (b->m_index == j) {
-                if ((u32)(m_camMode[j] - 8) < 2) {
+                if ((u32)(m_camMode[j] - CAM_EYE) < 2) { // CAM_EYE or CAM_REAR
                   goto next;
                 }
                 if (b->m_cockpitView) {

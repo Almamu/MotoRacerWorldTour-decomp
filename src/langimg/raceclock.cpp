@@ -384,7 +384,7 @@ void CModuleMr3::RaceOver() {
         m_script->Set(2, Mr3ScriptStep::KIND_WAIT_OVER, 1000, 0, 0);
       } else {
         m_keptView = m_cameras[0]->m_viewKind;
-        SetCameraView(0, 3);
+        SetCameraView(0, Camera::VIEW_DEFAULT);
         if (m_race->m_mode == Race::MODE_FREESTYLE) {
           i = 1;
           m_script->Set(0, Mr3ScriptStep::KIND_WAIT, 3000, 0, 0);

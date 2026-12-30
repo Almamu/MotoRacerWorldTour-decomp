@@ -276,6 +276,19 @@ struct Mr3Restarts {
 }
 
 struct CModuleMr3 : CModuleKeep {
+  // The players' cameras' modes (m_camMode; CModuleMr3::CameraUpdate)
+  enum {
+    CAM_BODY,    // a body's (m_bodies): the entry isn't a player's
+    CAM_FOLLOW,  // following the bike (Mr3CameraFollow)
+    CAM_CHASE,   // a chase camera kept at its distance (Mr3CameraChase)
+    CAM_OBJECT,  // an object's (the intro's characters, m_chars)
+    CAM_POINT,   // about a point (m_camPointX-Z)
+    CAM_TRACK,   // the track's cameras (m_trackCam)
+    CAM_PATH,    // along the track camera's path
+    CAM_COCKPIT, // the cockpit's (Cockpit::PlaceCamera)
+    CAM_EYE,     // from the rider's eyes
+    CAM_REAR     // looking back (BikeControls::m_rearView)
+  };
   CModuleMr3();
   ~CModuleMr3();
   int *m_drawCount; // how many objects to draw from m_objects (racedraw.cpp;
@@ -426,18 +439,13 @@ struct CModuleMr3 : CModuleKeep {
   virtual int SetupRace(Mr3RaceArgs *c);
   virtual void FreeBikes();
   // The players' cameras (chunk_30). Player i follows entry k
-  // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind (0 to 5:
-  // 1 the cockpit, 0 on the bike, 2 and up the chase views' distances
-  // gCameraViewDistances and heights gCamViewHeights) set, stepped back or
-  // reset, and its pitch and yaw (m_camPitch, m_camYaw; m_410 written, never
-  // read), its point (m_camPointX-Z) and distance (m_camDistance) kept by
-  // player. Each frame (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate)
-  // the camera's mode (m_camMode) is chosen: from the bike
-  // (CModuleMr3::CameraModeFromBike: 9 when it can go on, 7 the cockpit, 8 on
-  // the bike, 1 following, 0 a body), 3 an object's, 5 the track's cameras;
-  // then its mode's update runs (Mr3CameraFollow is mode 1's, the rest are
-  // named by their mode, or for what they do: 2 a chase camera kept at its
-  // distance, 6 along the track camera's path, 4 about a point)
+  // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind
+  // (Camera::VIEW_*) set, stepped back or reset, and its pitch and yaw
+  // (m_camPitch, m_camYaw; m_410 written, never read), its point
+  // (m_camPointX-Z) and distance (m_camDistance) kept by player. Each frame
+  // (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate) the camera's mode
+  // (m_camMode) is chosen: from the bike (CModuleMr3::CameraModeFromBike), an
+  // object's or the track's cameras (CAM_*); then its mode's update runs
   int SetPlayerEntry(int i, int k);
   void CamerasReset();
   void SetCameraAngles(int i, int pitch, int yaw, int c);
@@ -448,13 +456,15 @@ struct CModuleMr3 : CModuleKeep {
   void CamerasUpdate();
   void CameraModeFromBike(int i, RaceEntry *b);
   int CameraChooseMode(int i); // 0 when player i's camera isn't shown
-  int CameraTrack(int i);      // mode 5: 0 when no track camera sees the bike
-  void CameraObject(int i);    // 3
-  void CameraAtPoint(int i);   // 4
-  void CameraBody(int i);      // 0
-  void CameraMode9(int i);
-  void CameraMode8(int i);
-  void CameraPath(int i); // 6
+  // Each mode's update: CAM_TRACK's (0 when no track camera sees the bike),
+  // CAM_OBJECT's, CAM_POINT's, CAM_BODY's, CAM_REAR's, CAM_EYE's, CAM_PATH's
+  int CameraTrack(int i);
+  void CameraObject(int i);
+  void CameraAtPoint(int i);
+  void CameraBody(int i);
+  void CameraRearView(int i);
+  void CameraEyeView(int i);
+  void CameraPath(int i);
   void CameraUpdate(int i);
   // The players' views (chunk_30): a camera's look and view matrices set and a
   // frustum turned to its matrix (o unread); each shown player's (m_488's bit

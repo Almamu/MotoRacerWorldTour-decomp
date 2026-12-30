@@ -31,8 +31,8 @@
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */
 
-// What the code from CModuleMr3::SetPlayerEntry to CModuleMr3::CameraMode9 (the
-// old chunk_29's tail) declares
+// What the code from CModuleMr3::SetPlayerEntry to CModuleMr3::CameraRearView
+// (the old chunk_29's tail) declares
 
 /* Classes on Cobjet and CName, their globals
  * (docs/matching/issue-30-langimg-chunk29.md) */
@@ -111,9 +111,10 @@ void CModuleMr3::SetCameraAngles(int i, int a, int b, int c) {
 
 void CModuleMr3::SetCameraDistance(int i, int v) { m_camDistance[i] = v; }
 
-/* The player's choice stepped back (from 0 to 5), unless their bike is busy. */
+/* The player's choice stepped back (from VIEW_EYE, round to VIEW_LAST), unless
+ * their bike is busy. */
 void CModuleMr3::CameraPrevView(int i) {
-  if (m_kind == 0x10 && !m_replaying) {
+  if (m_kind == KIND_MR3 && !m_replaying) {
     int k = m_playerEntry[i];
     Race *r = m_race;
     RaceEntry *b = RaceGetEntry(r, k);
@@ -121,8 +122,8 @@ void CModuleMr3::CameraPrevView(int i) {
     if (!b->Crashed()) {
       Camera *p = m_cameras[i];
 
-      if (--p->m_viewKind < 0) {
-        p->m_viewKind = 5;
+      if (--p->m_viewKind < Camera::VIEW_EYE) {
+        p->m_viewKind = Camera::VIEW_LAST;
       }
       SetCameraView(i, p->m_viewKind);
     }
@@ -136,17 +137,17 @@ void CModuleMr3::SetCameraView(int i, int c) {
   RaceEntry *b = RaceGetEntry(r, k);
   int m;
 
-  if (c >= 0) {
-    m = 5;
-    if (c < 6) {
+  if (c >= Camera::VIEW_EYE) {
+    m = Camera::VIEW_LAST;
+    if (c < Camera::VIEW_COUNT) {
       m = c;
     }
   } else {
-    m = 0;
+    m = Camera::VIEW_EYE;
   }
   p->m_viewKind = m;
   switch (m) {
-  case 1:
+  case Camera::VIEW_COCKPIT:
     p->m_height = 0x1AE1;
     b->m_cockpitView = m;
     b->m_eyeView = 0;
@@ -157,8 +158,8 @@ void CModuleMr3::SetCameraView(int i, int c) {
       b->m_cockpit->ResetPose(b);
       break;
     }
-    p->m_viewKind = 0;
-  case 0:
+    p->m_viewKind = Camera::VIEW_EYE;
+  case Camera::VIEW_EYE:
     p->m_height = 0x1AE1;
     b->m_eyeView = 1;
     b->m_cockpitView = 0;
@@ -167,16 +168,16 @@ void CModuleMr3::SetCameraView(int i, int c) {
             RaceSettings::DISCIPLINE_FREESTYLE) {
       break;
     }
-    p->m_viewKind = 5;
+    p->m_viewKind = Camera::VIEW_LAST;
   default:
     SetCameraDistance(i, gCameraViewDistances[p->m_viewKind]);
     p->m_height = gCamViewHeights[p->m_viewKind];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
-  case 2:
-    SetCameraDistance(i, gCameraViewDistances[2]);
-    p->m_height = gCamViewHeights[2];
+  case Camera::VIEW_CHASE:
+    SetCameraDistance(i, gCameraViewDistances[Camera::VIEW_CHASE]);
+    p->m_height = gCamViewHeights[Camera::VIEW_CHASE];
     b->m_cockpitView = 0;
     b->m_eyeView = 0;
     break;
@@ -221,34 +222,35 @@ void CModuleMr3::CamerasUpdate() {
   }
 }
 
-/* The player's state from their bike: 9 when it can go on, else 7, 8 or 1; 0
- * when it isn't racing. */
+/* The player's camera's mode from their bike: CAM_REAR when it looks back,
+ * else by its view (CAM_COCKPIT, CAM_EYE or CAM_FOLLOW); CAM_BODY when it
+ * isn't a player's. */
 void CModuleMr3::CameraModeFromBike(int i, RaceEntry *b) {
   if (b->m_cockpitView) {
     if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER && b->m_controls &&
         b->m_controls->m_rearView && !b->Crashed()) {
-      m_camMode[i] = 9;
+      m_camMode[i] = CAM_REAR;
     } else {
-      m_camMode[i] = 7;
+      m_camMode[i] = CAM_COCKPIT;
     }
   } else if (b->m_eyeView) {
     if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER && b->m_controls &&
         b->m_controls->m_rearView && !b->Crashed()) {
-      m_camMode[i] = 9;
+      m_camMode[i] = CAM_REAR;
     } else {
-      m_camMode[i] = 8;
+      m_camMode[i] = CAM_EYE;
     }
   } else if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER) {
     if (b->m_controls) {
       if (b->m_controls->m_rearView && !b->Crashed()) {
-        m_camMode[i] = 9;
+        m_camMode[i] = CAM_REAR;
       } else {
-        m_camMode[i] = 1;
+        m_camMode[i] = CAM_FOLLOW;
       }
     }
   } else {
     m_bodies[i] = (int)b->m_bike;
-    m_camMode[i] = 0;
+    m_camMode[i] = CAM_BODY;
   }
 }
 
@@ -263,12 +265,12 @@ int CModuleMr3::CameraChooseMode(int i) {
   x = m_script->Current();
   if (i == 0 && (c = *m_chars) &&
       (m_race->m_kind == Race::STATE_INTRO || (c->m_flags & 0x200))) {
-    m_camMode[0] = 3;
+    m_camMode[0] = CAM_OBJECT;
   } else if (i == 0 &&
              (m_replaying || ((gMr3IntroDone || x) &&
                               !(m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
                               m_race->m_mode != Race::MODE_TRAINING_SHADOW))) {
-    m_camMode[i] = 5;
+    m_camMode[i] = CAM_TRACK;
   } else {
     // A workaround (the permuter): the last test in a do/while (0)
     do {
@@ -550,7 +552,7 @@ static inline void HalfTurn(Matrix *m, long *t, Matrix *out, Matrix *r) {
   *((Vector3 *)out->t) += *((Vector3 *)t);
 }
 
-void CModuleMr3::CameraMode9(int i) {
+void CModuleMr3::CameraRearView(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
   RaceEntry *b = RaceGetEntry(m_race, (s8)m_race->m_humanEntries[k]);
@@ -622,7 +624,7 @@ static inline void func_8004D560_offset(Matrix *m, Vector3 *t, Vector3 *pos) {
   *pos += res;
 }
 
-void CModuleMr3::CameraMode8(int i) {
+void CModuleMr3::CameraEyeView(int i) {
   int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
   RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
@@ -754,15 +756,17 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
       pos = m->m_pos;
       dir = m->m_forwardAxis;
       c->m_yaw = o->m_camYaw[i];
-      if (c->m_swingState == 0 && m->m_leanStepped) {
-        c->m_swingState = 3;
-      } else if (c->m_swingState == 3 && !m->m_leanStepped) {
-        c->m_swingState = 5;
+      if (c->m_swingState == Camera::SWING_NONE && m->m_leanStepped) {
+        c->m_swingState = Camera::SWING_LEAN;
+      } else if (c->m_swingState == Camera::SWING_LEAN && !m->m_leanStepped) {
+        c->m_swingState = Camera::SWING_RETURN;
       }
-      if ((c->m_swingState == 0 || c->m_swingState == 5) && m->m_sideLook) {
-        c->m_swingState = 4;
-      } else if (c->m_swingState == 4 && !m->m_sideLook) {
-        c->m_swingState = 5;
+      if ((c->m_swingState == Camera::SWING_NONE ||
+           c->m_swingState == Camera::SWING_RETURN) &&
+          m->m_sideLook) {
+        c->m_swingState = Camera::SWING_SIDE_LOOK;
+      } else if (c->m_swingState == Camera::SWING_SIDE_LOOK && !m->m_sideLook) {
+        c->m_swingState = Camera::SWING_RETURN;
       }
       r = 0;
       if (gRace->m_race->m_settings->m_discipline ==
@@ -776,55 +780,55 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swing.Step(gTimer.m_frameMs);
       } else {
         switch (c->m_swingState) {
-        case 4:
+        case Camera::SWING_SIDE_LOOK:
           c->m_swing.m_target = m->m_sideLook;
           c->m_swing.m_rate = 0x3D7;
           c->m_swing.m_lead = 0xCC;
           c->m_swing.Step(gTimer.m_frameMs);
           break;
-        case 3:
+        case Camera::SWING_LEAN:
           c->m_swing.m_target = m->m_cheatLean;
           c->m_swing.m_rate = 0x47A;
           c->m_swing.m_lead = 0x200;
           c->m_swing.Step(gTimer.m_frameMs);
           break;
-        case 5:
+        case Camera::SWING_RETURN:
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0xCC;
           c->m_swing.Step(gTimer.m_frameMs);
           if (abs(c->m_swing.m_value) < 8) {
             c->m_swing.Reset(0);
-            c->m_swingState = 0;
+            c->m_swingState = Camera::SWING_NONE;
           }
           break;
-        case 1:
+        case Camera::SWING_TRICK:
           c->m_swing.m_target = 0x400;
           c->m_swing.m_rate = 0x451;
           c->m_swing.m_lead = 0x800;
           c->m_swing.Step(gTimer.m_frameMs);
           if (turning || c->m_swing.m_value >= c->m_swing.m_target) {
-            c->m_swingState = 2;
+            c->m_swingState = Camera::SWING_TRICK_BACK;
           }
           break;
-        case 2:
+        case Camera::SWING_TRICK_BACK:
           c->m_swing.m_target = 0;
           c->m_swing.m_rate = 0x28F;
           c->m_swing.m_lead = 0x100;
           c->m_swing.Step(gTimer.m_frameMs);
           if (c->m_swing.m_value < 8) {
             c->m_swing.Reset(0);
-            c->m_swingState = 0;
+            c->m_swingState = Camera::SWING_NONE;
           }
           break;
-        case 6:
+        case Camera::SWING_WON:
           c->m_swing.m_target = 0x1000;
           c->m_swing.m_rate = 0x199;
           c->m_swing.m_lead = 0x100;
           c->m_swing.Step(gTimer.m_frameMs);
           if (c->m_swing.m_value >= 0x1000) {
             c->m_swing.Reset(0);
-            c->m_swingState = 0;
+            c->m_swingState = Camera::SWING_NONE;
           }
           break;
         }
@@ -892,7 +896,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_slopeDist = 0;
         m->m_placed = 0;
         p110->Set(0, 0, 0);
-        c->m_swingState = 0;
+        c->m_swingState = Camera::SWING_NONE;
         c->m_swing.Reset(0);
         o->m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameState.m_track == 3 &&
@@ -1400,14 +1404,14 @@ void CModuleMr3::CameraUpdate(int i) {
     far = gFrustum.m_far;
   again:
     switch (m_camMode[i]) {
-    case 1:
+    case CAM_FOLLOW:
       if (m_paused) {
         break;
       }
       SetFogViews(this, i, far, fog);
       Mr3CameraFollow(this, i);
       break;
-    case 7:
+    case CAM_COCKPIT:
       if (m_paused) {
         break;
       }
@@ -1417,14 +1421,14 @@ void CModuleMr3::CameraUpdate(int i) {
         ((Cockpit *)b->m_cockpit)->PlaceCamera(b, (Camera *)c);
       }
       break;
-    case 8:
+    case CAM_EYE:
       if (m_paused) {
         break;
       }
       SetFogViews(this, i, far, fog);
-      CameraMode8(i);
+      CameraEyeView(i);
       break;
-    case 5:
+    case CAM_TRACK:
       if (m_paused) {
         break;
       }
@@ -1432,33 +1436,33 @@ void CModuleMr3::CameraUpdate(int i) {
         goto again;
       }
       break;
-    case 3:
+    case CAM_OBJECT:
       if (!((int *)m_chars)[i]) {
         break;
       }
       SetFogViews(this, i, far, fog);
       CameraObject(i);
       break;
-    case 4:
+    case CAM_POINT:
       SetFogViews(this, i, far, fog);
       CameraAtPoint(i);
       break;
-    case 0:
+    case CAM_BODY:
       SetFogViews(this, i, far, fog);
       CameraBody(i);
       break;
-    case 9:
+    case CAM_REAR:
       SetFogViews(this, i, far, fog);
-      CameraMode9(i);
+      CameraRearView(i);
       break;
-    case 2:
+    case CAM_CHASE:
       if (m_paused) {
         break;
       }
       SetFogViews(this, i, far, fog);
       Mr3CameraChase(this, i);
       break;
-    case 6:
+    case CAM_PATH:
       SetFogViews(this, i, far, fog);
       CameraPath(i);
       break;
