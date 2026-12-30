@@ -278,9 +278,9 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (`gTimerFrameMs`, `gTimer`'s word at 0x18,
-  read alone through `$gp`) can't be defined in C beside the object: it's a
-  second name, `SECOND_NAME("gTimerFrameMs", "gTimer + 0x18")` (match.h).
+- **A name inside a global** (`gFrustumFar`, `gFrustum`'s word at 0x15C,
+  read alone) can't be defined in C beside the object: it's a second name,
+  `SECOND_NAME("gFrustumFar", "gFrustum + 0x15C")` (match.h).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
@@ -325,7 +325,7 @@ script for it): `extern int gBikeSuffix_far;` and
 `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
-word inside an object (timer.cpp's `gTimerFrameMs`, `"gTimer + 0x18"`).
+word inside an object (frustum.cpp's `gFrustumFar`, `"gFrustum + 0x15C"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -627,13 +627,12 @@ the game's own classes (MotoBase, MotoAi):
   GTE reads, none gives it; from -G384, where gFrustum is small, the file's
   131-byte `gCdPath` is too and `CdReadVolume`'s registers change), while
   worldview_cam (-G1024) and raceplaces (-G5956) read `gFrustum.m_far`,
-  `m_farMax` and `m_baseHalfFov` as fields (#1617); racecamera keeps
-  `gTimerRunTime` (as `gTimer.m_runTime` one register differs in
-  CameraTrack). hud,
-  modulerunner and frustum (-G1024) read `gTimer`'s fields as fields;
-  raceplaces' `gTimerNowWord` stays (as `gTimer.m_nowWord` the -G8 la of
-  gTimer is kept in a register for the offset, where the original builds
-  `gTimerNow`'s address on its own).
+  `m_farMax` and `m_baseHalfFov` as fields (#1617); every file
+  reads `gTimer`'s fields as fields (#1617: timer.cpp's six second names
+  gone): racecamera's `CameraTrack` reads `gTimer.m_runTime` into a local
+  before the call, racebikes' replay record `gTimer.m_frameMs` likewise (as
+  the arguments themselves one register differs), raceplaces the bit-field
+  `gTimer.m_now.m_t >> 9` (was the word `gTimerNowWord`, shifted).
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
@@ -781,7 +780,7 @@ tools/rename.py field --map fields.txt
 ```
 
 A **symbol** rename (lines of `OLD NEW` in a `--map`) replaces the word (a
-member access `gTimerNow.m_t`, a cast or an asm string included, but not a
+member access `gTimer.m_now`, a cast or an asm string included, but not a
 piece of a mangled name like `_vt.6Cobjet`; `tools/rename.py selftest`
 checks these) in the target's sources and headers (the hand-written `.s`
 files among them), in `docs/` and in the Makefile. The names are the
@@ -929,8 +928,6 @@ header (the older chunks still have many, each with its comment):
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
-| `timer.h` | `gTimerNowWord` | `gTimerNow` read as the word, its time and flag together (chunks 28, 36c) |
-| chunk_48 | `gTimerGameTimeBox` | `gTimerGameTime` read as a struct's field, so `TrafficCar::Start`'s load stays above the object's stores |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |

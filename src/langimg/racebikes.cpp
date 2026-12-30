@@ -158,9 +158,9 @@ void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
   }
   o->RecordControls(*f_p, c);
   if (o->m_race->m_kind) {
-    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   } else {
-    (b->RiderBike())->SetFrameTime(gTimerFrameMs);
+    (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   }
 }
 
@@ -233,7 +233,7 @@ int CModuleMr3::ReplayRecord() {
 
     if (((u32)b->m_flags >> 6) & 1 &&
         (int)((u32)b->m_flags << 26) >> 27 == one) {
-      int t = gTimerFrameMs;
+      int t = gTimer.m_frameMs;
 
       if (t) {
         m_replayInput->SetParity(b->RiderBike());
@@ -289,7 +289,7 @@ void CModuleMr3::ReplayCheck() {
 
       if (((u32)b->m_flags >> 6) & 1 &&
           (int)((u32)b->m_flags << 26) >> 27 == one) {
-        if (!gTimerFrameMs) {
+        if (!gTimer.m_frameMs) {
           continue;
         }
         m_replayInput->CheckParity(b->RiderBike());
@@ -342,7 +342,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Vector3 pos;
           SVECTOR rot;
           Matrix mt;
-          int dt = gTimerFrameMs;
+          int dt = gTimer.m_frameMs;
 
           if (((ReplayPath *)&gReplayPathPlaySmall)->Play(dt, &pos, &rot)) {
             CobjetMotoHumain *m;
@@ -506,8 +506,10 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
           if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
             if (!((ReplayPath *)&gReplayPathRecordSmall)->HasRoom()) {
+              int dt = gTimer.m_frameMs;
+
               ((ReplayPath *)&gReplayPathRecordSmall)
-                  ->Record(gTimerFrameMs, m->m_pos, *(SVECTOR *)&m->m_rx);
+                  ->Record(dt, m->m_pos, *(SVECTOR *)&m->m_rx);
               m_race->m_replayFlags |= 1;
             } else {
               m_race->m_replayFlags |= 2;
@@ -1088,12 +1090,12 @@ void BikeControls::Key(int key, int st) {
         m_count = 32;
       }
       m_keys[m_newest].m_key = key;
-      m_keys[m_newest].m_pressed = gTimerFrames;
+      m_keys[m_newest].m_pressed = gTimer.m_frames;
       m_keys[m_newest].m_releaseTime = -1;
     }
   } else if (st == 0) {
     if (held) {
-      r->m_releaseTime = gTimerFrames;
+      r->m_releaseTime = gTimer.m_frames;
     }
   }
 }
@@ -1115,7 +1117,7 @@ void BikeControls::Combos() {
   m_seqDone = -1;
   best = -1;
   most = 0;
-  now = gTimerFrames;
+  now = gTimer.m_frames;
   for (i = 23; i >= 0; i--) {
     u32 n = m_combos[i].m_entered;
     int key;
@@ -1236,7 +1238,7 @@ void BikeControls::Buttons(Ev *p) {
 
     for (j = 0; j < 32; j++) {
       if (m_keys[j].m_releaseTime == -1) {
-        m_keys[j].m_releaseTime = gTimerFrames;
+        m_keys[j].m_releaseTime = gTimer.m_frames;
       }
     }
   } else {
@@ -1665,7 +1667,7 @@ static inline int IsFar(MotoBase *d) { return d->m_far && !d->m_14E; }
  * through small aliases, one la each as the original's. */
 void RaceEntry::Animate(Pose *p) {
   BikeControls *e = (BikeControls *)m_controls;
-  u32 now = gTimerGameTime;
+  u32 now = gTimer.m_gameTime;
   int show;
   int none;
   int still;
@@ -1782,7 +1784,7 @@ void RaceEntry::Animate(Pose *p) {
                 if (m_index != k && gTrickMsg) {
                   ((TrickMsg *)gTrickMsg)->Show(m_index, m_trick - 26);
                 }
-                m_trickTime = gTimerGameTime;
+                m_trickTime = gTimer.m_gameTime;
               }
             }
             e->m_seqDone = -1;
@@ -2531,8 +2533,8 @@ void RaceEntry::CrashStep(int dt) {
           Vector3 u, w;
 
           ((AnimTrackPlayer *)g)
-              ->Start((AnimTrack *)m_riderTracks[k], gTimerGameTime, 0);
-          ((AnimTrackPlayer *)g)->Play(gTimerGameTime);
+              ->Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime, 0);
+          ((AnimTrackPlayer *)g)->Play(gTimer.m_gameTime);
           m_curPose = sq;
           SVecWiden(&w, (short *)sq->m_positions + 8);
           new (&u) Vector3(w << 12 - m_anim.m_model->m_shift);
@@ -2544,7 +2546,7 @@ void RaceEntry::CrashStep(int dt) {
           m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
           m_anim.m_chans[2].m_offset.Set(0, 0, 0);
         } else if (k >= 0) {
-          m_player.Start((AnimTrack *)m_riderTracks[k], gTimerGameTime,
+          m_player.Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime,
                          (int)m_crash.m_owner->m_curPose);
         } else {
           done = 1;

@@ -70,7 +70,7 @@ struct Mr3Pic {
   void *m_font1, *m_font2; // their fonts
   SVECTOR m_boxFrom;       // m_box moves from here
   SVECTOR m_boxTo;         // to here
-  int m_moveStart;         // when it started moving (gTimerRunTime)
+  int m_moveStart;         // when it started moving (gTimer.m_runTime)
   int m_moveTime;          // how long it takes
   short m_progress;        // how far along, in 4096ths
   short m_owner; // whose it is (the module's m_hudScreen, chunks 32 and 37)
