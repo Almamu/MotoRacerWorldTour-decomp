@@ -918,7 +918,6 @@ header (the older chunks still have many, each with its comment):
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
-| chunk_38 | `gRumbleEnabled0`, `gRumbleEnabled1` | rumble.h's `gRumbleEnabled[0]` and `[1]` (`D_800D11BC`) as two words, for `RaceApplyOptions`'s registers |
 | `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61). Left to the files not tried yet (worldview_cam, particle, modulemr3, draw): frustum, raceframe and racecamera use `gFrustum` at -G1024, raceplaces at -G8 as it is |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72). raceclock uses `gGameState` and its fields at -G8192 (0x1744 bytes); the other files not tried yet |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |

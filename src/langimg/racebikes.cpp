@@ -574,16 +574,12 @@ out:
   return r;
 }
 
-// rumble.h's gRumbleEnabled[0] and [1] as two words: written through the array,
-// the stores' addresses are built apart and RaceApplyOptions's registers change
-extern "C" int gRumbleEnabled0 asm("gRumbleEnabled");
-extern "C" int gRumbleEnabled1 asm("D_800D11BC");
-
 // The configuration of index i
 static inline PadHandlers *PadConfigAt(int i) { return gPadConfigs[i]; }
 
 void RaceApplyOptions(void) {
-  gRumbleEnabled0 = ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
+  gRumbleEnabled[0] =
+      ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0] != -1) {
     PadDigitalHandlers *d = &gP1DigitalHandlers;
 
@@ -597,7 +593,7 @@ void RaceApplyOptions(void) {
              ->m_analog;
   }
   if (((GameState *)gGameStatePtr)->m_twoPlayers) {
-    gRumbleEnabled1 =
+    gRumbleEnabled[1] =
         ((GameState *)gGameStatePtr)->m_settings.m_padVibration[1];
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       PadDigitalHandlers *d = &gP2DigitalHandlers;
