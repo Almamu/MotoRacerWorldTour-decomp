@@ -39,15 +39,8 @@ void Race::ResetTimes() {
         m_endTimes[i] = -1;
       }
     }
-    {
-      // The loop's pointer is the race at the row (r + i * 0x40), 0x1A8 added
-      // for the pairs.
-      char *row = (char *)this + i * 0x40;
-
-      for (j = 0; j < 8; j++) {
-        ((RaceSplit *)(row + 0x1A8))[j].m_time = -1;
-        ((RaceSplit *)(row + 0x1A8))[j].m_lap = 0;
-      }
+    for (j = 0; j < 8; j++) {
+      m_splits[i][j].Clear();
     }
   }
   for (i = 0; i < 2; i++) {

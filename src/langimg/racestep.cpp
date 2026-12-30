@@ -207,12 +207,6 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
   }
 }
 
-// A gate's time cleared, through its address
-static inline void ClearSplit(RaceSplit *p) {
-  p->m_time = -1;
-  p->m_lap = 0;
-}
-
 int CModuleMr3::RaceStart() {
   int i, j;
   RaceEntry *b = m_race->m_entries;
@@ -229,7 +223,7 @@ int CModuleMr3::RaceStart() {
         m_race->m_lapTimes[i][j] = (u32)-1;
       }
       for (j = 0; j < 8; j++) {
-        ClearSplit(&m_race->m_splits[i][j]);
+        m_race->m_splits[i][j].Clear();
       }
     }
   }
