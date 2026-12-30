@@ -454,7 +454,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       t->SetMarginTop(0);
       t->SetMarginRight(0);
       t->SetMarginBottom(0);
-      t->m_align = 0x110;
+      t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     }
     for (i = 0; i < m_leadCount; i++) {
       t = ScreenList::Get(i);
@@ -473,7 +473,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       t->SetAbove(0, 0);
       t->SetRight(0, 0);
       t->SetBelow(0, 0);
-      t->m_align = 0x110;
+      t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
       t->m_used = 1;
     }
     switch (mode) {
@@ -504,13 +504,13 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
             t->SetMarginLeft(w + 12);
             t->SetLeft(0, 0);
             t->SetWidth(0x8000);
-            t->m_align = 0x100;
+            t->m_align = Font::ANCHOR_Y_MIDDLE;
           } else {
             t->SetMarginLeft(w);
             t->SetLeft(first, 0);
             t->SetMarginRight(w + 12);
             t->SetRight(0, 0);
-            t->m_align = 0x120;
+            t->m_align = Font::ANCHOR_X_RIGHT | Font::ANCHOR_Y_MIDDLE;
           }
           if (i < 2) {
             t->SetMarginBottom(8);
@@ -565,7 +565,8 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           t->SetMarginRight(w + 12);
           t->SetPrev(0);
           t->m_used = 1;
-          t->m_align = !row ? 0x10 : 0x210;
+          t->m_align = !row ? Font::ANCHOR_X_MIDDLE
+                            : Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
           if (i < 2) {
             if (row == 1) {
               t->SetMarginBottom(8);
@@ -646,7 +647,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
         // gets no register
         register int two asm("$18") = 2;
 
-        t->m_align = 0x110;
+        t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
         if (i < 2) {
           t->SetMarginBottom(8);
           t->SetBelow(0, 0);
@@ -687,7 +688,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
         t->SetMarginTop(h + 8);
         t->SetMarginBottom(h + 8);
         t->SetPrev(prev);
-        t->m_align = 0x110;
+        t->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
         prev = t;
       }
       break;

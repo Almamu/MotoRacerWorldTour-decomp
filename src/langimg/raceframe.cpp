@@ -559,7 +559,8 @@ void CModuleMr3::DrawCrouch(Display *g, int i, int a) {
   if (!i && a) {
     x = s->m_left;
   }
-  img->DrawScaled(0x220, x + 0x21, s->m_top + m_crouchY, 0x1000, w, 0);
+  img->DrawScaled(VrmTexture::ALIGN_RIGHT | VrmTexture::ALIGN_BOTTOM, x + 0x21,
+                  s->m_top + m_crouchY, 0x1000, w, 0);
 }
 
 extern "C" {}

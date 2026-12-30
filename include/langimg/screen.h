@@ -26,8 +26,8 @@ struct Screen {
   int m_depthPlaced;                    // 0x3C, its depth up to date
   int m_40, m_44; // m_44 set at each layout (ScreenList::SetLayout)
   int m_used;     // 0x48: the layout uses it (chosen, drawn into)
-  int m_align;    // 0x4C: its texts' alignment (as HudText's m_align: 0x10,
-                  // 0x20 across, 0x100, 0x200 down; 0x110 centred)
+  int m_align;    // 0x4C: its texts' anchor (Font::ANCHOR_*, as HudText's
+                  // m_align)
   Screen *m_prev; // 0x50, the one its depth is placed after
   Screen *m_nbLeft, *m_nbRight, *m_nbAbove, *m_nbBelow; // 0x54, its neighbours
   int m_width, m_height;                                // 0x64

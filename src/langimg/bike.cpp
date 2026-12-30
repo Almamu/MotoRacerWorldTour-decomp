@@ -4410,7 +4410,7 @@ void RaceEntry::ShowLandingSpeed(int v) {
                                    0x38, col, k + 1);
       if (t) {
         t->m_font = 18;
-        t->m_align = 16;
+        t->m_align = Font::ANCHOR_X_MIDDLE;
         t->m_life = 2000;
         t->m_mask = 2;
       }
