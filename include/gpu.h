@@ -20,8 +20,12 @@ enum {
   GPU_TILE = 0x60,
   GPU_SPRT = 0x64,
 
-  GPU_DRAW_MODE = 0xE1, // the texture page, rate, dithering
-  GPU_CODE_SHIFT = 24   // a code's place in its word
+  GPU_DRAW_MODE = 0xE1,        // the texture page, rate, dithering
+  GPU_DRAW_RATE = 0x60,        // the draw mode's semi-transparency rate bits
+  GPU_DRAW_RATE_SHIFT = 5,     // and their place
+  GPU_DRAW_DITHER = 0x200,     // the draw mode's dithering
+  GPU_DRAW_TO_DISPLAY = 0x400, // the draw mode's drawing to the shown area
+  GPU_CODE_SHIFT = 24          // a code's place in its word
 };
 
 #endif

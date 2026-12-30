@@ -1,5 +1,6 @@
 #include "langimg/frustum.h"
 #include "common.h"
+#include "gpu.h"
 #include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
@@ -905,7 +906,8 @@ void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
   p = (u_long *)gPacketNext;
   h = t[0xB] - t[1] + 1;
   p[0] = 0x04000000;
-  p[1] = color | (abr < 0 ? 0x64000000 : 0x66000000);
+  p[1] = color | (abr < 0 ? (GPU_SPRT << GPU_CODE_SHIFT)
+                          : ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT));
   p[2] = XY(m_x + x, m_y + y);
   p[3] = *(u_long *)t;
   p[4] = (h << 16) + w;
@@ -920,7 +922,7 @@ void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
   ADD_PRIM(ot, p);
   p += 2;
   p[0] = 0x01000000;
-  p[1] = 0xE1000200;
+  p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   ADD_PRIM(ot, p);
   p += 2;
   gPacketNext = (u8 *)p;

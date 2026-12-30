@@ -1,5 +1,6 @@
 #include "langimg/font.h"
 #include "common.h"
+#include "gpu.h"
 #include "langimg/frame.h"
 #include "langimg/loading.h"
 #include "langimg/ui.h"
@@ -328,7 +329,7 @@ int Font::DrawKerned(char *t, int x, int y) {
         g = &f->m_glyphs[c - f->m_first];
 
         p[0] = 0x04000000;
-        p[1] = col | 0x64000000;
+        p[1] = col | (GPU_SPRT << GPU_CODE_SHIFT);
         p[3] = g->m_uv | pal;
         p[4] = g->m_width | f->m_height << 16;
         p[2] = (cx & 0xFFFF) | cy << 16;
@@ -377,7 +378,7 @@ int Font::DrawKerned(char *t, int x, int y) {
         g = &f->m_glyphs[i];
       }
       p[0] = 0x04000000;
-      p[1] = col | 0x64000000;
+      p[1] = col | (GPU_SPRT << GPU_CODE_SHIFT);
       p[3] = g->m_uv | pal;
       p[4] = g->m_width | f->m_height << 16;
       p[2] = (cx & 0xFFFF) | cy << 16;
@@ -392,10 +393,10 @@ int Font::DrawKerned(char *t, int x, int y) {
     prev = c;
   }
   {
-    u32 md = (mode & MODE_RATE_MASK) << 5;
+    u32 md = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
     u32 tp = f->m_tpage & 0x19F;
 
-    p[1] = (tp | md) | 0xE1000200;
+    p[1] = (tp | md) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   }
   p[0] = 0x01000000;
   ADD_PRIM(ot + 1, p);
@@ -411,7 +412,8 @@ int Font::DrawKerned(char *t, int x, int y) {
     h = maxh;
   }
   p[0] = 0x01000000;
-  u32 v = (mode & MODE_RATE_MASK) << 5 | 0xE1000200;
+  u32 v = (mode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT |
+          (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   p[1] = v;
   {
     // a copy of p, made opaque after ADD_PRIM; $v0 held across it (see above)
@@ -495,7 +497,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
     fs = m_spacing;
     ys = y << 16;
     pal = (gFontPalette != -1 ? gFontPalette : m_palette) << 16;
-    col |= 0x64000000;
+    col |= (GPU_SPRT << GPU_CODE_SHIFT);
     sp = fs;
     if (e != -1) {
       sp = e;
@@ -526,7 +528,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
       } else if (c == CHAR_COLOUR) {
         // the do's loop notes: a workaround (see above)
         do {
-          col = 0x64000000;
+          col = (GPU_SPRT << GPU_CODE_SHIFT);
           col |= ((PackedUInt *)(s - 1))->v >> 8;
         } while (0);
         s += 3;
@@ -541,7 +543,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
           int b0 = m->m_v2;
           int t0 = m->m_v0;
 
-          p[1] = 0x64808080;
+          p[1] = (GPU_SPRT << GPU_CODE_SHIFT) | 0x808080; // the neutral colour
           p[3] = *(u16 *)m | m->m_clut << 16;
           w = r0 - l0 + 1;
           mh = b0 - t0 + 1;
@@ -550,7 +552,8 @@ void Font::Draw(char *text, int x, int y, short *r) {
           ADD_PRIM(ot, p);
           p += 5;
           x += w + 1;
-          p[1] = (m->m_tpage & 0x19F) | 0xE1000200;
+          p[1] = (m->m_tpage & 0x19F) |
+                 (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
           p[0] = 0x01000000;
           ADD_PRIM(ot, p);
           p += 2;
@@ -563,10 +566,10 @@ void Font::Draw(char *text, int x, int y, short *r) {
       }
     }
     {
-      u32 md = (gFontMode & MODE_RATE_MASK) << 5;
+      u32 md = (gFontMode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
       u32 tp = m_tpage & 0x19F;
 
-      p[1] = (tp | md) | 0xE1000200;
+      p[1] = (tp | md) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     }
     p[0] = 0x01000000;
     ADD_PRIM(ot, p);
@@ -728,43 +731,49 @@ static inline int OtClampZ(int z) {
 }
 
 // A constant fold can't move to the outside of an expression: an inline call.
-// Written plainly, (b << 16) | ((g << 8) | 0x64000000) | r has the code ored
-// into b << 16 first.
+// Written plainly, (b << 16) | ((g << 8) | (GPU_SPRT << GPU_CODE_SHIFT)) | r
+// has the code ored into b << 16 first.
 static inline u32 NoFold(u32 k) { return k; }
 
 // A sprite's colour and code from the mode's flags: gFontColour's three bytes,
 // or gFontGrey's grey (by the flags' low bits, one or two of its channels);
-// 0x66 the semi-transparent code
+// GPU_SEMI_TRANS in the semi-transparent code
 static inline void SetSpriteColour(u32 *p) {
   u8 m = gFontMode;
 
   if (m & Font::MODE_COLOUR) {
     if (m & Font::MODE_SEMI_TRANS) {
       p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x66000000)) |
+             ((((u8 *)&gFontColour)[1] << 8) |
+              NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
              *(u8 *)&gFontColour;
     } else {
       p[1] = (((u8 *)&gFontColour)[2] << 16) |
-             ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x64000000)) |
+             ((((u8 *)&gFontColour)[1] << 8) |
+              NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
              *(u8 *)&gFontColour;
     }
   } else if (m & Font::MODE_SEMI_TRANS) {
-    p[1] =
-        (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x66000000)) | gFontGrey;
+    p[1] = (gFontGrey << 16) |
+           ((gFontGrey << 8) |
+            NoFold(((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT))) |
+           gFontGrey;
   } else {
     switch (m & Font::MODE_RATE_MASK) {
     case 0:
-      p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x64000000)) |
+      p[1] = (gFontGrey << 16) |
+             ((gFontGrey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT))) |
              gFontGrey;
       break;
     case 1:
-      p[1] = (gFontGrey << 8) | (gFontGrey | NoFold(0x64000000));
+      p[1] =
+          (gFontGrey << 8) | (gFontGrey | NoFold((GPU_SPRT << GPU_CODE_SHIFT)));
       break;
     case 2:
-      p[1] = (gFontGrey << 8) | NoFold(0x64000000);
+      p[1] = (gFontGrey << 8) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     case 3:
-      p[1] = (gFontGrey << 16) | NoFold(0x64000000);
+      p[1] = (gFontGrey << 16) | NoFold((GPU_SPRT << GPU_CODE_SHIFT));
       break;
     }
   }
@@ -899,15 +908,16 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     }
     gFontGrey = grey;
   }
-  m_tpage &= ~0x60;
-  m_tpage |= (gFontMode & MODE_RATE_MASK) << 5;
+  m_tpage &= ~GPU_DRAW_RATE;
+  m_tpage |= (gFontMode & MODE_RATE_MASK) << GPU_DRAW_RATE_SHIFT;
   {
     u32 *p = (u32 *)gPacketNext;
     int len;
     int z;
 
     p[0] = 0x01000000;
-    p[1] = (m_tpage & 0x1FF) | 0xE1000200;
+    p[1] =
+        (m_tpage & 0x1FF) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     len = gOtBuffer->m_len;
     z = 1;
     if (!(len > z)) {
@@ -952,7 +962,8 @@ void FontSetColour(void) {
   if (f & Font::MODE_COLOUR) {
     c &= (f & Font::MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
   } else if (f & Font::MODE_SEMI_TRANS) {
-    c = 0x66000000 | (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;
+    c = ((GPU_SPRT | GPU_SEMI_TRANS) << GPU_CODE_SHIFT) | (gFontGrey << 16) |
+        (gFontGrey << 8) | gFontGrey;
   } else {
     f &= Font::MODE_RATE_MASK;
     switch (f) {
