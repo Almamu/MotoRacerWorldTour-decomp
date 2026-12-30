@@ -144,14 +144,14 @@ void CModuleMr3::StartRacing() {
 }
 
 void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
-  if ((int)(b->m_flags << 26) >> 27 == 1) {
+  if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     if (b->m_place >= 2) {
       b->m_startTrack = 24;
     } else if (b->m_place >= 4) {
       b->m_startTrack = 23;
     }
   }
-  if ((int)(b->m_flags << 26) >> 27 == 1) {
+  if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     int lim = !(m_race->m_mode & Race::MODES_TWO_PLAYERS) << 1;
 
     if (lim >= b->m_place) {
@@ -213,7 +213,9 @@ void CModuleMr3::RaceOver() {
         RaceEntry *e = m_race->m_entries;
 
         for (; j < 5; j++, e++) {
-          if ((e->m_flags & 0x7E) == 0x42 && e->m_flagBytes[1] != 4) {
+          if (e->m_bits.m_racing &&
+              e->m_bits.m_kind == RaceEntry::KIND_PLAYER &&
+              e->m_flagBytes[1] != RaceEntry::MODE_ELIMINATED) {
             ok = 0;
           }
         }
@@ -257,7 +259,7 @@ void CModuleMr3::RaceOver() {
       for (i = CountPlayers(m_race) - 1; i >= 0; i--) {
         RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[i]);
 
-        if (b->m_flagBytes[1] == 3) {
+        if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
           int t;
 
           if (m_race->m_record->m_lowFirst) {
@@ -293,7 +295,8 @@ void CModuleMr3::RaceOver() {
         int lap = m_race->m_placeOf[j];
 
         if (lap != -1 &&
-            (b->m_flagBytes[1] == 3 || (int)(b->m_flags << 26) >> 27 != 1)) {
+            (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED ||
+             (int)(b->m_flags << 26) >> 27 != RaceEntry::KIND_PLAYER)) {
           int t = gPlacePoints[lap];
 
           b->m_points += t;
@@ -311,7 +314,7 @@ void CModuleMr3::RaceOver() {
         gMr3RecordingPath.m_written) {
       int k = m_race->m_humanEntries[0];
 
-      if (m_race->m_entries[k].m_flagBytes[1] == 3) {
+      if (m_race->m_entries[k].m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
         int j;
 
         gMr3RecordingPath.m_raceTime = m_race->m_entries[k].m_time;
@@ -577,7 +580,8 @@ int CModuleMr3::ClockUpdate() {
         RaceEntry *b;
 
         for (i = 0, b = m_race->m_entries; i < 5; i++, b++) {
-          if ((b->m_flags & 0x7E) == 0x42) {
+          if (b->m_bits.m_racing &&
+              b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
             b->SetMode(m);
           }
         }
@@ -611,7 +615,7 @@ end:
 int CModuleMr3::EntryAddTime(int k) {
   RaceEntry *b = RaceGetEntry(m_race, k);
 
-  if (b && b->m_flagBytes[1] == 2) {
+  if (b && b->m_flagBytes[1] == RaceEntry::MODE_RUNNING) {
     u32 dt = gTimer.m_rawMs;
     u32 *p;
 
@@ -626,7 +630,7 @@ int CModuleMr3::EntryAddTime(int k) {
       AddTime(p, dt);
     }
     if (gGameState.m_demo && gGameState.m_demoTime < m_race->m_clock) {
-      b->SetMode(3);
+      b->SetMode(RaceEntry::MODE_ARRIVED);
     }
   }
   return 1;
@@ -765,7 +769,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
           SfxPlay(56, 127);
         }
       } else if (b->m_lap >= m_race->m_lapsB) {
-        b->SetMode(3);
+        b->SetMode(RaceEntry::MODE_ARRIVED);
         if (len && adj) {
           b->m_time -= adj;
         }
@@ -781,7 +785,7 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
     } else {
       if (b->m_lap >= m_race->m_lapsB) {
-        b->SetMode(3);
+        b->SetMode(RaceEntry::MODE_ARRIVED);
       }
       if (b->m_index != -1) {
         if (b->m_lap > 0 && ((u8)b->m_lap & 1)) {
@@ -793,7 +797,8 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
       }
     }
   }
-  if (b->m_flagBytes[1] == 3 && (m_race->m_mode & Race::MODES_TRAINING) &&
+  if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED &&
+      (m_race->m_mode & Race::MODES_TRAINING) &&
       b == RaceGetEntry(m_race, m_race->m_humanEntries[0])) {
     LapRestart(k, b);
   }

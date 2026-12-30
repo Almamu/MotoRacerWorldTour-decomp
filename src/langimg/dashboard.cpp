@@ -899,7 +899,7 @@ void DashboardShow(int x, int y) {
   HudContext *w = &gHudContext;
   RaceEntry *s = w->m_entry;
 
-  if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
+  if (s && (int)(s->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER &&
       (!s->m_cockpitView ||
        gRace->m_race->m_settings->m_discipline ==
            RaceSettings::DISCIPLINE_MOTOCROSS ||
@@ -913,7 +913,7 @@ void DashboardShow(int x, int y) {
     k = (gDisplay->m_width << 12) / 320;
     gDashboard.SetScale(k, k * w->m_screen->m_lens.m_yScale >> 12);
     r = w->m_entry;
-    a = (int)(r->m_flags << 26) >> 27 == 1;
+    a = (int)(r->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER;
     b = (CobjetMotoHumain *)r->m_bike; // kind 1: the human's
     gDashboard.SetPosition(x - 0x56, y - 0x2C);
     gDashboard.SetRevs(b->m_revsShown);

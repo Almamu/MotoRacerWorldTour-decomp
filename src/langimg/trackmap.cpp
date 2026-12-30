@@ -46,7 +46,7 @@ void TrackMapDraw(TrackMap *m) {
           m->m_mat.Rotate(&v, &w);
           w += *((Vector3 *)m->m_mat.t);
           col = TrackMap::DOT_COLOUR;
-          if ((int)(b->m_flags << 26) >> 27 == 1) {
+          if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
             col = TrackMap::PLAYER_DOT_COLOUR;
           } else if (!*pl) {
             col = TrackMap::LEADER_DOT_COLOUR;

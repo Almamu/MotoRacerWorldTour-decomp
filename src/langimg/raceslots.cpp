@@ -696,17 +696,17 @@ int RacePostModules(void) {
     int k1 = n1 - 1, k3 = n3 - 1, k2 = n2 - 1;
 
     for (; k1 >= 0; k1--) {
-      gGameState.m_seats[i++].m_kind = 1;
+      gGameState.m_seats[i++].m_kind = RaceEntry::KIND_PLAYER;
     }
     for (; k2 >= 0; k2--) {
-      gGameState.m_seats[i++].m_kind = 3;
+      gGameState.m_seats[i++].m_kind = RaceEntry::KIND_GHOST;
     }
     for (; k3 >= 0; k3--) {
-      gGameState.m_seats[i++].m_kind = 2;
+      gGameState.m_seats[i++].m_kind = RaceEntry::KIND_AI;
     }
   }
   for (; i < 5; i++) {
-    gGameState.m_seats[i].m_kind = 0;
+    gGameState.m_seats[i].m_kind = RaceEntry::KIND_NONE;
   }
   m = 8;
   if ((u32)(gRaceArgsCourseKind - 3) < 2 || gRaceArgsCourseKind == 6) {

@@ -30,7 +30,7 @@ static inline void RestartRacer(CModuleMr3 *o, RaceEntry *b, TrackSections *t,
                                 int n) {
   int j;
 
-  b->SetMode(2);
+  b->SetMode(RaceEntry::MODE_RUNNING);
   b->m_nextGate = 1;
   if (t->m_lastGate <= 0) {
     b->m_nextGate = 0;
@@ -213,7 +213,7 @@ int CModuleMr3::RaceStart() {
 
   for (i = 0; i < 5; b++, i++) {
     if (((u32)b->m_flags >> 6) & 1) {
-      b->SetMode(2);
+      b->SetMode(RaceEntry::MODE_RUNNING);
       b->m_time = 0;
       b->m_lap = -1;
       if (m_race->m_settings->m_gridLap ||
@@ -356,10 +356,11 @@ void CModuleMr3::Collide() {
   }
   a = m_race->m_entries;
   for (k = 0; k < 4; k++, a++) {
-    if ((((u32)a->m_flags >> 6) & 1) && (int)(a->m_flags << 26) >> 27 != 3) {
+    if ((((u32)a->m_flags >> 6) & 1) &&
+        (int)(a->m_flags << 26) >> 27 != RaceEntry::KIND_GHOST) {
       for (i = k + 1, b = &m_race->m_entries[i]; i < 5; i++, b++) {
         if ((((u32)b->m_flags >> 6) & 1) &&
-            (int)(b->m_flags << 26) >> 27 != 3) {
+            (int)(b->m_flags << 26) >> 27 != RaceEntry::KIND_GHOST) {
           MotoBase *p = a->m_bike;
           MotoBase *q = b->m_bike;
 
@@ -736,7 +737,8 @@ int CModuleMr3::BikesFrame() {
 
         for (i = 0, b = r->m_entries; i < 5; b++, i++) {
           if ((((u32)b->m_flags >> 6) & 1) &&
-              (u32)(b->m_flagBytes[1] - 3) >= 2) {
+              (b->m_flagBytes[1] < RaceEntry::MODE_ARRIVED ||
+               b->m_flagBytes[1] > RaceEntry::MODE_ELIMINATED)) {
             EntryPassGate(i, b);
           }
         }
@@ -827,7 +829,7 @@ int CModuleMr3::BikesFrame() {
       RaceEntry *b;
 
       for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
-        if ((b->m_flags & 0x7E) == 0x42) {
+        if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
           m_rumble.Update(n, b);
           n++;
         }
@@ -844,7 +846,7 @@ int CModuleMr3::AiFrame() {
   if (c->m_enabled) {
     RaceEntry *b = c->m_ringFirst->m_bike->m_racePos.m_next;
 
-    if (b && (int)(b->m_flags << 26) >> 27 == 2) {
+    if (b && (int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_AI) {
       MotoAi *m = (MotoAi *)b->m_bike;
       int st, v;
 
@@ -855,7 +857,7 @@ int CModuleMr3::AiFrame() {
         RaceEntry *p = m_race->m_entries;
 
         for (i = 0; i < 5; i++, p++) {
-          if ((p->m_flags & 0x7E) == 0x44) {
+          if (p->m_bits.m_racing && p->m_bits.m_kind == RaceEntry::KIND_AI) {
             ((Traffic *)m_traffic)->Avoid(p->m_bike, c);
           }
         }
@@ -868,14 +870,14 @@ int CModuleMr3::AiFrame() {
         v = 0;
       }
       switch (b->m_flagBytes[1]) {
-      case 1:
+      case RaceEntry::MODE_NOT_STARTED:
         MotoAi::Speeds(m, 0, c);
         break;
-      case 2:
+      case RaceEntry::MODE_RUNNING:
         MotoAi::Speeds(m, v, c);
         break;
-      case 3:
-      case 4:
+      case RaceEntry::MODE_ARRIVED:
+      case RaceEntry::MODE_ELIMINATED:
         MotoAi::Speeds(m, v, c);
         break;
       default:

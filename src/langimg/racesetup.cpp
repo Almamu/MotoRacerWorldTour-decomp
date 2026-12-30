@@ -467,7 +467,7 @@ int CModuleMr3::Start(int *args) {
     RaceEntry *b = m_race->m_entries;
 
     for (; k < 5; k++, b++) {
-      if ((b->m_flags & 0x7E) == 0x44) {
+      if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         b->m_flags &= ~0x40;
       }
     }
@@ -547,7 +547,7 @@ int CModuleMr3::Start(int *args) {
     motor = EntryBike(e)->m_motor;
     b = run->m_entries;
     for (; i < 5; b++, i++) {
-      if ((b->m_flags & 0x7E) == 0x44) {
+      if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_AI) {
         ((MotoAi *)b->m_bike)->Setup(this, b, n);
         n++;
         EntryBike(b)->m_topSpeed = motor->m_topSpeed;
@@ -608,7 +608,7 @@ int CModuleMr3::Start(int *args) {
     RaceEntry *b = m_race->m_entries;
 
     for (; i < 5; i++, b++) {
-      if ((b->m_flags & 0x7E) == 0x42) {
+      if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
         b->m_controls = &m_controls[n];
         n++;
       }
