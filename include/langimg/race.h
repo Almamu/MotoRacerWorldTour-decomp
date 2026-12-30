@@ -74,7 +74,10 @@ struct RacePath {
 struct Team {
   char *m_name;
   int m_04; // no use as a field (only its place in the struct)
-  int m_record;
+  union {
+    char m_initials[4]; // its riders' records' initials
+    int m_initialsWord; // the same, copied as one word
+  };
   int m_text;
   int m_riders;
 };
@@ -172,9 +175,9 @@ struct RaceEntry {
   s8 m_playerIndex; // its player's index (chunk_42)
   s8 m_pastEnd;     // its section is the track's end (TrackFindPointBehind's)
   u8 m_46[2];
-  char *m_name;     // its name (chunk_24)
-  int m_recordName; // its team's m_record (its address; chunk_31), the name its
-                    // record is made with (chunk_34)
+  char *m_name;       // its name (chunk_24)
+  char *m_recordName; // its team's m_initials (chunk_31), the name its
+                      // record is made with (chunk_34)
   int m_team; // its slot's (chunk_31's RaceEntry::SetTeam); its team, or -1
               // (chunk_24)
   // Its shadows (shadow.h; chunk_33 makes, moves and draws them): the bike's
@@ -724,13 +727,13 @@ struct TrackGateList {
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 
-int RaceCompareDown(int *a,
-                    int *b); // qsort's, the words without their low 3 bits
-int RaceCompareUp(int *a, int *b);
-int RaceComparePoints(int *a,
-                      int *b); // without their low 4 bits, the highest first
+// qsort's, the words without their low 3 bits
+int RaceCompareDown(const void *a, const void *b);
+int RaceCompareUp(const void *a, const void *b);
+// without their low 4 bits, the highest first
+int RaceComparePoints(const void *a, const void *b);
 struct Mr3RaceArgs;
-MotoBase *RaceMakeBike(void *a, const char *name,
+MotoBase *RaceMakeBike(Race *race, const char *name,
                        int kind); // by kind: 2 the AI's, 1 and 3 a human's
 int RaceTrackKind(
     int track); // the race's kind (m_1E08) for a track (gTrackTypes)

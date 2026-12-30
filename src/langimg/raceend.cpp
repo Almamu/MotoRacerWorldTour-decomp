@@ -55,7 +55,7 @@ int CModuleMr3::EndUpdate() {
         }
 
         if (found) {
-          gTeams[k].m_record = found->m_nameWord;
+          gTeams[k].m_initialsWord = found->m_nameWord;
           run = m_race;
         }
       }

@@ -1218,7 +1218,7 @@ int GameMenuCompareTotals(const void *a, const void *b) {
     int kind = (b)->m_bits.m_kind;                                             \
     if (kind == 1) {                                                           \
       char *nm = (b)->m_name;                                                  \
-      int no = (b)->m_recordName;                                              \
+      char *no = (b)->m_recordName;                                            \
       o->SetText(d, e, "%s (%s)", nm, no);                                     \
     } else {                                                                   \
       o->SetText(d, e, (b)->m_name);                                           \
