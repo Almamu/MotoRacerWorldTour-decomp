@@ -38,8 +38,8 @@ extern HudUnits *gHudUnits;
  * 0x800C8B58), one file? */
 RacePanel *gRacePanel = 0;
 HudUnits *gHudUnits = 0;
-void *gRaceGap = 0;
-void *gTrickMsg = 0;
+RaceGap *gRaceGap = 0;
+TrickMsg *gTrickMsg = 0;
 // clang-format off
 int D_800C8A04[23] = {
     0x0000FF, 0x00FF00, 0xFF0000, 0xFFFF00, 0xFF00FF, 0x00FFFF, 0x000080, 0x008000,

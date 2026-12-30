@@ -19,6 +19,7 @@ struct MotoAi;
 struct CobjetMotoHumain;
 struct Cobjet;
 struct RiderState;
+struct HudText;
 
 struct CModuleMr3; // the race's module (mr3.h)
 struct Track;
@@ -237,11 +238,11 @@ struct RaceEntry {
   s8 m_3DE;    // FIRST_TRICK_TRACK + a bound on the trick asked for (nothing
                // writes it)
   u8 m_3DF;    // no use as a field (only its place in the struct)
-  void **m_riderTracks; // the rider's tracks (AnimTrack *s)
-  void *m_trickText;    // the trick's points shown (a HudText)
-  int m_hits;           // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
-  int m_3EC; // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its
-             // first word
+  AnimTrack **m_riderTracks; // the rider's tracks
+  HudText *m_trickText;      // the trick's points shown
+  int m_hits; // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
+  int m_3EC;  // 0x3EC-0x52F: the rider's state (rider.h's RiderState), from its
+              // first word
   u8 m_3F0[4];
   int m_poseSet; // m_anim set to a pose once (eased from then on)
   u8 m_3F8[0x102];
