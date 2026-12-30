@@ -581,12 +581,12 @@ void MenuFirstPageOpen(Scene *o, int) {
 
 void MenuFirstPageDisp(Scene *o) {
   if (!o->m_state) {
-    int a = (int)gVrmTable[112];
+    BsPicture *a = (BsPicture *)gVrmTable[112];
     char *p = new char[0x7000];
     WorkBuf b;
 
     b.Set(p, 0x7000);
-    PictureShow(&b, (BsPicture *)a, 1, 0, gDrawBuffer << 8, 0);
+    PictureShow(&b, a, 1, 0, gDrawBuffer << 8, 0);
     if (p) {
       delete[] p;
     }
