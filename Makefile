@@ -319,9 +319,9 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
 #   tables so but would split gGameState's or a larger table. Files whose 12-
-#   to 64-byte tables the original splits stay at -G8 (gamemenu, modulemenu,
-#   menupages, render): their second names and aliases stay (docs/decomp.md,
-#   "Small data"); racesetup, racepanel, raceplaces and racebikes are -G5956
+#   to 64-byte tables the original splits stay at -G8 (modulemenu, menupages,
+#   render): their second names and aliases stay (docs/decomp.md, "Small
+#   data"); racesetup, racepanel, raceplaces, racebikes and gamemenu are -G5956
 #   (below);
 # (bikesound with -fconserve-space too: gSndWorld and gSfxMotoSounds commons
 # built by GCC's static initializer)
@@ -421,6 +421,9 @@ langimg.particle_SMALL := gRandomFractionNext,__sngRandomFractions
 langimg.particle_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.scene_SMALL := gSceneOverlayOn,gSceneKeyTaken
 langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
+# The game menu at -G5956 to cc1: gGameState's fields one access each (its
+# strings declared unsized, never small)
+langimg.gamemenu_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecord,__sngReplayPathPlay

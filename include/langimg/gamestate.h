@@ -250,7 +250,7 @@ struct GameState {
   int m_retries;       // 0x16C8: gGameRetries
   int m_demoIndex;     // gGameDemoIndex
   int m_demoTime;      // gGameDemoTime
-  int m_demo;          // gGameDemo
+  int m_demo;          // 2 while a demo runs (DemoStart), else 0
   int m_entryOrder[5]; // 0x16D8: gGameEntryOrder
   int m_places[5];     // 0x16EC: gGamePlaces
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
@@ -337,10 +337,8 @@ extern int
     gGameSetups; // m_15C: the player's setups (48), declared small (one la)
 extern int
     gGameTrackSetups; // m_36C: the setups by track (11 by 16), declared small
-extern int gGameRecords;      // m_AFC: the records, declared small
-extern int gGameRaceFlags;    // m_1628
-extern int gGameRaceFinished; // m_162C: m_raceFinished (a replayed demo sets
-                              // it too)
+extern int gGameRecords;   // m_AFC: the records, declared small
+extern int gGameRaceFlags; // m_1628
 // 0x165C-0x1693: the race module's script variables, each named after the
 // variable CModuleMr3::SetVar sets it as ("UpdateTop5", "EndOfRaceStatus",
 // ...); the menus read them back after the race
@@ -362,7 +360,6 @@ extern int gGameRetries;   // m_16C8: the race's retries (QA_ELIMINATED's
 extern int gGameDemoIndex; // m_16CC: the next demo (0-2)
 extern int gGameDemoTime;  // m_16D0: the demo's length (ms of the race's
                            // clock; the entries stop past it)
-extern int gGameDemo;      // m_16D4: 2 while a demo runs (DemoStart), else 0
 // m_16D8: the entries in order, the AI's then the players', -1 after
 // (CModuleMr3::StoreEntryOrder; the results and the next race read it),
 // declared small
