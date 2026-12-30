@@ -634,7 +634,7 @@ void CModuleMr3::CameraEyeView(int i) {
     SVECTOR a, d;
     Matrix r;
 
-    a = *(SVECTOR *)&m->m_rx;
+    a = m->m_angles;
     CockpitAngles((short *)&a, (short *)&d, &m->m_cockpitPitch);
     r.RotationYXZ(&a);
     func_8004D560_set(c, &r);

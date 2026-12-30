@@ -147,7 +147,8 @@ public:
   Vector3 m_moveDir;
   Vector3 m_step;
   Ease m_steerChan;
-  int m_yaw; // its heading's angle (radians, 16 fraction bits; m_ry from it)
+  int m_yaw; // its heading's angle (radians, 16 fraction bits; m_angles.vy from
+             // it)
   int m_lastYaw;
   int m_lean;
   int m_lastLean;    // m_lean in the last frame
@@ -218,8 +219,8 @@ public:
                        // CobjetMotoHumain::Slipstream, less air drag)
   int m_slide;         // its turned velocity across the heading
                        // (CobjetMotoHumain::Turn)
-  int m_leanExtra; // added to the lean in m_rz (chunk_08 crouches by it); only
-                   // cleared here
+  int m_leanExtra;     // added to the lean in m_angles.vz (chunk_08 crouches by
+                       // it); only cleared here
   int m_448; // m_448-m_450 and m_458: only cleared (CobjetMotoHumain::Reset)
   int m_44C; // only written, never read
   int m_450; // only written, never read

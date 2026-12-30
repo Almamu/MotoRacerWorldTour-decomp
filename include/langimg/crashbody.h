@@ -56,8 +56,8 @@ struct CrashBody {
     FALL_GROUND_OTHER, // the other
     FALL_AIR,          // in the air
     FALL_THROWN,       // thrown off (a hit, a wheelie, a hard landing)
-    FALL_SLIDE,        // sliding sideways, the bike rolled one way (m_rz > 0)
-    FALL_SLIDE_OTHER   // or the other
+    FALL_SLIDE, // sliding sideways, the bike rolled one way (m_angles.vz > 0)
+    FALL_SLIDE_OTHER // or the other
   };
 
   CrashPoint *m_points;  // its points

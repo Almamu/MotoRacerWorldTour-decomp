@@ -348,8 +348,8 @@ MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
   if (o) {
     ((Cobjet *)o)->SetLods((int)&v, (int)&r, 0);
     o->m_pos.Set(v);
-    *(SVECTOR *)&o->m_rx = r;
-    ((Cobjet *)o)->SetRotationXYZ((SVECTOR *)&o->m_rx, &o->m_pos);
+    o->m_angles = r;
+    ((Cobjet *)o)->SetRotationXYZ(&o->m_angles, &o->m_pos);
     ((CName *)o)->Set(name);
     (&o->m_bodyColl)[0] = new CollPos;
     (&o->m_bodyColl)[1] = new CollPos;
@@ -694,7 +694,7 @@ void RaceEntry::SetPath(RacePath *v) {
   m_bestCheckpoint = 0;
   m_checkpoint = 0;
   m_startPos.Set(m_bike->m_pos);
-  m_startAngles = *(SVECTOR *)&m_bike->m_rx;
+  m_startAngles = m_bike->m_angles;
   m_path = v;
   m_penalties = 0;
   m_penaltyOn = 1;

@@ -79,7 +79,7 @@ static inline void ShortVecCopy(ShortVec *d, SVECTOR *s) {
 static inline void FloorNormalTurned(CobjetMotoHumain *in, Vector3 *v,
                                      Matrix *m, Vector3 *rr) {
   v->Set(in->m_floorNormal);
-  SetRotY(m, -in->m_ry);
+  SetRotY(m, -in->m_angles.vy);
   rr->Zero();
   ((Vector3 *)m->t)->Zero();
   m->Rotate(v, rr);
@@ -97,8 +97,8 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
   Matrix *pm;
 
   ShortVecToVec(a, (ShortVec *)&((PosePositions *)o->m_pose.m_positions)->m_18);
-  SVecSet(s1, 0, in->m_ry, in->m_rz);
-  SVecSet(s2, in->m_rx, in->m_ry, in->m_rz);
+  SVecSet(s1, 0, in->m_angles.vy, in->m_angles.vz);
+  SVecSet(s2, in->m_angles.vx, in->m_angles.vy, in->m_angles.vz);
   m1->Rotation(s1);
   t = &in->m_pos;
   ((Vector3 *)m1->t)->SetAll(0);
@@ -132,9 +132,9 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   Vector3 z;
   int dt = gTimer.m_frameMs;
   int speed = in->m_forwardSpeed;
-  int lean = in->m_rx;
+  int lean = in->m_angles.vx;
   int rot = (in->m_groundPitch << 12) / 25736;
-  int steer = in->m_rz;
+  int steer = in->m_angles.vz;
   int slide;
   int on;
   int x, x2, x3b, x4, x5, x6, x7, y7, x8, x9, x10;
@@ -642,7 +642,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   k = abs(in->m_forwardSpeed);
   speed = k;
   k /= 24;
-  lean = in->m_rx;
+  lean = in->m_angles.vx;
   if (k > 0x1000) {
     k = 0x1000;
   }
@@ -663,9 +663,9 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
   if (w < 0) {
     w = 0;
   }
-  st = in->m_rz;
+  st = in->m_angles.vz;
   zz = (short)st;
-  SVecSet(&ang, in->m_rx, in->m_ry, zz);
+  SVecSet(&ang, in->m_angles.vx, in->m_angles.vy, zz);
   RotationOf(&m, &ang);
   ((Vector3 *)m.t)->SetAll(0);
   ((Vector3 *)m.t)->Set(in->m_pos);
@@ -764,7 +764,7 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
 void RiderState::AnimHold(RaceEntry *o, Pose *a) {
   CobjetMotoHumain *in = o->RiderBike();
   int x = in->m_forwardSpeed;
-  int y = in->m_rx;
+  int y = in->m_angles.vx;
 
   if (m_holding || (ABS(x) < m_holdSpeed && ABS(y) < m_holdTurn)) {
     if (!m_holding) {
@@ -778,7 +778,7 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
     PoseCopy(&o->m_pose, &a[7]);
     o->m_curPose = &o->m_pose;
   } else {
-    int lean = in->m_rz;
+    int lean = in->m_angles.vz;
     int t = (abs(lean) << 12) / m_leanRange;
 
     if (t > 0x1000) {

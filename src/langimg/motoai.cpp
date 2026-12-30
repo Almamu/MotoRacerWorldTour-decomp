@@ -59,8 +59,8 @@ static inline void AddVec(Vector3 *v, Vector3 *t) { *v += *t; }
 /* The constructor: the base's, the vtable, eight elements with empty
  * constructors, its fields. */
 MotoAi::MotoAi() {
-  int *v;
-  short *w;
+  Vector3 *v;
+  SVECTOR *w;
   u8 *q;
   int j;
 
@@ -69,16 +69,16 @@ MotoAi::MotoAi() {
   do {
     q += 4;
   } while (--j != -1);
-  v = (int *)&m_pos;
-  w = &m_rx;
+  v = &m_pos;
+  w = &m_angles;
   m_human = 0;
   m_5A = 0;
-  v[0] = 0;
-  v[1] = 0;
-  v[2] = 0;
-  w[0] = 0;
-  w[1] = 0;
-  w[2] = 0;
+  v->vx = 0;
+  v->vy = 0;
+  v->vz = 0;
+  w->vx = 0;
+  w->vy = 0;
+  w->vz = 0;
   UpdateMatrix();
   s_drifts = 0;
 }
@@ -103,11 +103,11 @@ static inline void RotFromAngles(MotoAi *o) {
   SVECTOR b;
   Matrix m5;
   SVECTOR c;
-  short *p = &o->m_rx;
+  SVECTOR *p = &o->m_angles;
 
-  o->m_pitch = p[0];
-  o->m_yaw = p[1];
-  o->m_lean = p[2];
+  o->m_pitch = p->vx;
+  o->m_yaw = p->vy;
+  o->m_lean = p->vz;
   RotationNoTrans(&m3, &a, 0, o->m_yaw, 0);
   RotationNoTrans(&m4, &b, -o->m_pitch, 0, 0);
   m3.Mul(&m4, &m2);
@@ -1379,7 +1379,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   int v;
 
   m_pos.Set(s->m_pos);
-  *(SVECTOR *)&m_rx = *(SVECTOR *)&s->m_rx; // the angles and their pad
+  m_angles = s->m_angles; // the angles and their pad
   cd->m_next = cs->m_next;
   cd->m_prev = cs->m_prev;
   cd->m_lastPrev = cs->m_lastPrev;
@@ -1403,7 +1403,7 @@ void MotoAi::Copy(MotoAi *s, CModuleMr3 *g) {
   cd->m_place = cs->m_place;
   cd->m_groupRank = cs->m_groupRank;
   cd->m_placed = cs->m_placed;
-  SetRotationXYZ((SVECTOR *)&m_rx, &m_pos);
+  SetRotationXYZ(&m_angles, &m_pos);
   MotoBase::CopyColl(s);
   Reset(g);
   UpdateMatrix();
@@ -1527,9 +1527,9 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
     }
     m->RevsFromSpeed();
     m->UpdateVelocity();
-    m->m_rx = -m->m_dir.vy >> 2;
-    m->m_ry = m->m_yaw;
-    m->m_rz = m->m_lean;
+    m->m_angles.vx = -m->m_dir.vy >> 2;
+    m->m_angles.vy = m->m_yaw;
+    m->m_angles.vz = m->m_lean;
     if (m->m_onGround) {
       m->m_pos.vy = m->m_floorY;
     }

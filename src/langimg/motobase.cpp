@@ -21,10 +21,10 @@ extern short gRevsSpeedTables; // three tables of speeds, by kind
 extern short gRevsSpeedTable1;
 extern short gRevsSpeedTable2;
 
-static inline void SVecZeroBack(short *v) {
-  v[2] = 0;
-  v[1] = 0;
-  v[0] = 0;
+static inline void SVecZeroBack(SVECTOR *v) {
+  v->vz = 0;
+  v->vy = 0;
+  v->vx = 0;
 }
 
 /* The constructor: Cobjet's, the vtable, its fields. */
@@ -44,7 +44,7 @@ MotoBase::MotoBase() {
   m_cockpitPitch = 0;
   m_flags |= 0x1000000;
   m_pos.SetAll(0);
-  SVecZeroBack(&m_rx);
+  SVecZeroBack(&m_angles);
   Reset();
 }
 
@@ -258,7 +258,7 @@ void MotoBase::PlaceColl(CollSurface *g) {
   pos = &m_pos;
   c = g->FaceAt(&p);
   m_bodyColl->Place(c, &p);
-  r.Rotation((SVECTOR *)&m_rx);
+  r.Rotation(&m_angles);
   r.t[2] = 0;
   r.t[1] = 0;
   r.t[0] = 0;
@@ -375,8 +375,8 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
             break;
           }
           {
-            int *pos = (int *)&p->m_pos;
-            u8 *vel = (u8 *)&p->m_baseVelocity;
+            Vector3 *pos = &p->m_pos;
+            Vector3 *vel = &p->m_baseVelocity;
             int sp = p->m_moveSpeed;
 
             o->Avoid(pos, vel, sp, k, p, d);
@@ -394,8 +394,8 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
             break;
           }
           {
-            int *pos = (int *)&p->m_pos;
-            u8 *vel = (u8 *)&p->m_baseVelocity;
+            Vector3 *pos = &p->m_pos;
+            Vector3 *vel = &p->m_baseVelocity;
             int sp = p->m_moveSpeed;
 
             o->Avoid(pos, vel, sp, k, p, d);
@@ -413,11 +413,9 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
 
 /* Another bike close by (at pos, heading dir, at speed a, d along the track):
  * this one's push away from it and its speed limit behind it. */
-void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
+void MotoBase::Avoid(Vector3 *pos, Vector3 *dir, int a, int k, MotoBase *other,
                      int d) {
   Vector3 dn, w, u, d2, v, r, t, e, n, side, f, h, x;
-  Vector3 *pos = (Vector3 *)pos_p;
-  Vector3 *dir = (Vector3 *)dir_p;
   int dot, sa, sp, len, s1, flag, lim, hi, lo;
   Vector3 *dst;
   Vector3 *pw;
