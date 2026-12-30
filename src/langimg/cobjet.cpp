@@ -972,9 +972,9 @@ int Cobjet::ApplyAnim(CanimMove *e) {
     }
     if (ok) {
       switch (e->m_id) {
-      case 3:
-      case 4:
-      case 5:
+      case CanimBase::KIND_MOVE:
+      case CanimBase::KIND_MOVE_CAMERA:
+      case 5: // another CanimMove kind, none set in this game
         if (!m_matp) {
           Vector3 *p = &e->m_pos;
 
