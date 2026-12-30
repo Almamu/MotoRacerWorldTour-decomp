@@ -131,9 +131,9 @@ void BikeSound::Update(RaceEntry *b) {
 void BikeSoundB::Setup() {
   BikeSound::Setup();
   m_voices[0] = -1;
-  m_voices[1] = -1;
-  m_voices[2] = -1;
-  m_voices[3] = -1;
+  m_voices[VOICE_ENGINE] = -1;
+  m_voices[VOICE_RUMBLE] = -1;
+  m_voices[VOICE_SKID] = -1;
   Reset();
 }
 
@@ -149,9 +149,9 @@ void BikeSoundB::Reset() {
 void BikeSoundB::Stop() {
   BikeSound::Stop();
   SndWorldStopVoice(&m_voices[0]);
-  SndWorldStopVoice(&m_voices[1]);
-  SndWorldStopVoice(&m_voices[2]);
-  SndWorldStopVoice(&m_voices[3]);
+  SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
+  SndWorldStopVoice(&m_voices[VOICE_RUMBLE]);
+  SndWorldStopVoice(&m_voices[VOICE_SKID]);
 }
 
 extern "C" {
@@ -256,8 +256,8 @@ void BikeSoundB::Update(RaceEntry *b) {
     pitch = lo;
   }
   if (!vol) {
-    SndWorldStopVoice(&m_voices[1]);
-    SndWorldStopVoice(&m_voices[2]);
+    SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
+    SndWorldStopVoice(&m_voices[VOICE_RUMBLE]);
   } else {
     int now;
 
@@ -267,16 +267,16 @@ void BikeSoundB::Update(RaceEntry *b) {
       mode = 3;
     }
     k = gSndWorld.NoteLoop(0x4A);
-    if (m_voices[1] == -1) {
+    if (m_voices[VOICE_ENGINE] == -1) {
       int f = (r->m_human != 0) << 8;
       int h = gSndWorld.Play(0x4A, f);
 
-      m_voices[1] = h;
+      m_voices[VOICE_ENGINE] = h;
       gSndWorld.SetLoop(h, k);
-      gSndWorld.Restart(m_voices[1]);
+      gSndWorld.Restart(m_voices[VOICE_ENGINE]);
       if (f) {
-        h = gSndWorld.PlayPaired(0x68, 0x200, m_voices[1]);
-        m_voices[2] = h;
+        h = gSndWorld.PlayPaired(0x68, 0x200, m_voices[VOICE_ENGINE]);
+        m_voices[VOICE_RUMBLE] = h;
         gSndWorld.Restart(h);
       }
     }
@@ -300,8 +300,8 @@ void BikeSoundB::Update(RaceEntry *b) {
       }
       m_rumbleTime = now + d;
     }
-    gSndWorld.SetPitch(m_voices[2], m_rumbleOn << 12);
-    gSndWorld.SetVolumePitch(m_voices[1], vol, pitch + m_24);
+    gSndWorld.SetPitch(m_voices[VOICE_RUMBLE], m_rumbleOn << 12);
+    gSndWorld.SetVolumePitch(m_voices[VOICE_ENGINE], vol, pitch + m_24);
   }
   sk = slip >> 4;
   m_20 = mode;
@@ -327,7 +327,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     int id = gBikeSoundBSurfaceSounds[surf];
 
     if ((s8)m_lastSurface != surf) {
-      SndWorldStopVoice(&m_voices[3]);
+      SndWorldStopVoice(&m_voices[VOICE_SKID]);
       if (id == 0x55) {
         int h = gSndWorld.Play(0x63, 0);
 
@@ -335,24 +335,24 @@ void BikeSoundB::Update(RaceEntry *b) {
         gSndWorld.Restart(h);
       }
     }
-    if (m_voices[3] == -1) {
+    if (m_voices[VOICE_SKID] == -1) {
       int h = gSndWorld.Play(id, 0);
 
-      m_voices[3] = h;
+      m_voices[VOICE_SKID] = h;
       gSndWorld.Restart(h);
     }
-    gSndWorld.SetVolumePitch(m_voices[3], vol, pitch);
+    gSndWorld.SetVolumePitch(m_voices[VOICE_SKID], vol, pitch);
   } else {
-    SndWorldStopVoice(&m_voices[3]);
+    SndWorldStopVoice(&m_voices[VOICE_SKID]);
   }
 }
 
 void BikeSoundA::Setup() {
   BikeSound::Setup();
-  m_voices[0] = -1;
-  m_voices[1] = -1;
-  m_voices[2] = -1;
-  m_voices[3] = -1;
+  m_voices[VOICE_IDLE] = -1;
+  m_voices[VOICE_ENGINE] = -1;
+  m_voices[VOICE_RUN] = -1;
+  m_voices[VOICE_SKID] = -1;
   m_voices[4] = -1;
   m_28 = 0;
   m_wasInAir = 3;
@@ -374,10 +374,10 @@ void BikeSoundA::Reset() {
 
 void BikeSoundA::Stop() {
   BikeSound::Stop();
-  SndWorldStopVoice(&m_voices[0]);
-  SndWorldStopVoice(&m_voices[1]);
-  SndWorldStopVoice(&m_voices[2]);
-  SndWorldStopVoice(&m_voices[3]);
+  SndWorldStopVoice(&m_voices[VOICE_IDLE]);
+  SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
+  SndWorldStopVoice(&m_voices[VOICE_RUN]);
+  SndWorldStopVoice(&m_voices[VOICE_SKID]);
   SndWorldStopVoice(&m_voices[4]);
 }
 
@@ -497,14 +497,14 @@ void BikeSoundA::Update(RaceEntry *b) {
     run = 1;
   }
   if (!eng) {
-    SndWorldStopVoice(&m_voices[1]);
+    SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
   } else {
     int pt;
 
     if (shift || !m_wasInAir) {
-      SndWorldStopVoice(&m_voices[1]);
+      SndWorldStopVoice(&m_voices[VOICE_ENGINE]);
     }
-    if (m_voices[1] == -1) {
+    if (m_voices[VOICE_ENGINE] == -1) {
       int smp;
       int h;
       SampleList *l;
@@ -540,11 +540,11 @@ void BikeSoundA::Update(RaceEntry *b) {
         *ix = i;
       }
       h = gSndWorld.Play(0x4A, 0);
-      m_voices[1] = h;
+      m_voices[VOICE_ENGINE] = h;
       if (smp != -1) {
         gSndWorld.SetLoop(h, smp);
       }
-      gSndWorld.Restart(m_voices[1]);
+      gSndWorld.Restart(m_voices[VOICE_ENGINE]);
     }
     pt = 0x1000;
     if (gSfxRaceKind != 3) {
@@ -562,47 +562,47 @@ void BikeSoundA::Update(RaceEntry *b) {
         pt = 0xC00;
       }
     }
-    gSndWorld.SetPitch(m_voices[1], pt);
+    gSndWorld.SetPitch(m_voices[VOICE_ENGINE], pt);
   }
   if (!skid) {
-    SndWorldStopVoice(&m_voices[3]);
-  } else if (m_voices[3] == -1) {
+    SndWorldStopVoice(&m_voices[VOICE_SKID]);
+  } else if (m_voices[VOICE_SKID] == -1) {
     int smp = NextSample(&set->m_28, &m_sampleNext[5]);
     int h = gSndWorld.Play(0x53, 0);
 
-    m_voices[3] = h;
+    m_voices[VOICE_SKID] = h;
     if (smp != -1) {
       gSndWorld.SetLoop(h, smp);
     }
-    gSndWorld.Restart(m_voices[3]);
+    gSndWorld.Restart(m_voices[VOICE_SKID]);
   }
   if (!run) {
-    SndWorldStopVoice(&m_voices[2]);
+    SndWorldStopVoice(&m_voices[VOICE_RUN]);
   } else {
-    if (m_voices[2] == -1) {
+    if (m_voices[VOICE_RUN] == -1) {
       int smp = NextSample(&set->m_20, &m_sampleNext[4]);
       int h;
 
       m_idleLength = gSndWorld.NoteLength(0x4E) - 1000;
       h = gSndWorld.Play(0x4E, 0);
-      m_voices[2] = h;
+      m_voices[VOICE_RUN] = h;
       if (smp != -1) {
         gSndWorld.SetLoop(h, smp);
       }
-      gSndWorld.Restart(m_voices[2]);
+      gSndWorld.Restart(m_voices[VOICE_RUN]);
       m_idleStart = gTimer.m_now.m_t;
     }
-    if (m_voices[2] != -1 &&
+    if (m_voices[VOICE_RUN] != -1 &&
         (u32)m_idleLength < (u32)(gTimer.m_now.m_t - m_idleStart)) {
       idle = 1;
     }
   }
   if (!idle) {
-    SndWorldStopVoice(&m_voices[0]);
-  } else if (m_voices[0] == -1) {
+    SndWorldStopVoice(&m_voices[VOICE_IDLE]);
+  } else if (m_voices[VOICE_IDLE] == -1) {
     int h = gSndWorld.Play(0x48, 0);
 
-    m_voices[0] = h;
+    m_voices[VOICE_IDLE] = h;
     gSndWorld.Restart(h);
   }
   m_wasInAir = air;

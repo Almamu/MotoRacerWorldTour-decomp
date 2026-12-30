@@ -36,6 +36,13 @@ struct BikeSound {
 // The second kind (0x30 bytes), defined before the first: GCC writes the
 // vtables in reverse definition order, the original has the first kind's first
 struct BikeSoundB : BikeSound {
+  // m_voices (0 is only cleared and stopped)
+  enum {
+    VOICE_ENGINE = 1,
+    VOICE_RUMBLE, // sound 0x68, paired with the engine's
+    VOICE_SKID    // the skid's, by the surface
+  };
+
   int m_voices[4];  // its voices
   int m_20;         // the mode last picked (2 or 3), never read
   int m_24;         // added to the pitch, only ever 0
@@ -50,6 +57,14 @@ struct BikeSoundB : BikeSound {
 
 // The first kind (0x40 bytes)
 struct BikeSoundA : BikeSound {
+  // m_voices (4 is only cleared and stopped)
+  enum {
+    VOICE_IDLE,
+    VOICE_ENGINE,
+    VOICE_RUN, // the engine's sample by gear and speed
+    VOICE_SKID
+  };
+
   int m_voices[5]; // its voices
   int m_idleStart; // when the idle sound started
   u8 m_28;         // m_28, m_2A, m_2C: cleared by the setup; m_2C last kept the
