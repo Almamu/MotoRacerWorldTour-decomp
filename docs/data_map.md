@@ -263,7 +263,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
   declaration the code had: `SceneHook gOptionHooks_def[] asm("gOptionHooks")
   = {...};` after `extern SceneHook gOptionHooks[];` (chunk_70), the same for
   a global declared as a scalar but defined as an array (chunk_45c's
-  `gSfxVolumes`, chunk_46's (was chunk_47's) `gSfxTwoPlayerPans`, chunk_56's `D_800C8AC4_la`,
+  `gSfxVolumes`, chunk_46's (was chunk_47's) `gSfxTwoPlayerPans`,
   chunk_35's tables).
 - **Words the disassembly named as symbols.** A small number some code
   loads as an address was a symbol there (`.word D_13`, in gSfxRaceNames):

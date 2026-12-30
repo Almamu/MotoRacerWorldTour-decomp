@@ -1504,8 +1504,9 @@ found yet, the byte offset stays, commented at the site:
 
 | Site | What differs as a typed access | Tried |
 |---|---|---|
-| TrafficCar::Start (traffic.cpp), the step times' store in the loop | `u[i]`: the sum's operands swap (1 instruction); `m_stepTimes[i]`: the preheader's two copies swap registers (2) | `*(u + i)`, `i[u]`, `(*u)[i]` through `int (*)[11]`, `this`-copy's `->m_stepTimes[i]`, an unsigned index, `&m_stepTimes[i]` before or at the store (45 off), `u += i`, the quotient in its own local, declaration orders |
-| PointAndDir (traffic.cpp, inlined twice in Traffic::MakeWay), the section | `&t->m_lists[l->m_sec1]`: the sum lands in the base's register, not the index's (38 instructions) | `t->m_lists + i`, a copy of the base or of the index first, a reference, declared before or after the gate's index, `i[t->m_lists]` |
+| Race::ResetTimes (raceentry.cpp), the splits' rows | `m_splits[i][j]` through a row pointer: the outer pointer starts at the splits, not at the race, and the inner one adds 0x1A8 then 0x1AC (3 instructions) | `m_splits[i][j]` (78 off), a row pointer, a reference to the row, `*(m_splits + i)`, `m_splits[0] + i * 8`, `RaceSplit (*)[8]`, the pointer stepped (53), a flat index (62), `this` copied (78); the permuter 1.2 hours on the row pointer's form (score 415, not lowered) |
+| ModuleRunnerPost (modulerunner.cpp), the slot kinds' store | `q[t->m_slotCount++] = x`: the sum's operands swap (1 instruction) | `*(q + n)`, `n[q]`, a reference or pointer to the entry (6), the count in a local (14), `t->m_slotKinds[...]` without `q` (19), a while or for loop for the goto (21), `q` declared in the loop (19); the permuter 0.7 hours (score 30, not lowered) |
+| CobjetMotoHumain::EngineSpeedStep (bike.cpp), the gear's ratio | `rp[m_gear]`: the ratios' base and the index swap $v0 and $v1 (3 instructions) | `d = m_gear; rp[d]` (3), a reference (3-4), `m->m_ratio[m_gear]` (9); the permuter 0.6 hours (score 35, not lowered) |
 
 ## Shifting
 

@@ -906,9 +906,6 @@ int D_800C8AC4[18] = {
     0x53555, 0x53555, 0x53555, 0x53555, 0x53555, 0x8555,
     0x8555,  0x1BC71, 0x378E3, 0x378E3, 0x8AE38, 0x8AE38,
 };
-// The same table declared as one int: small data to GCC (-G8), so its address
-// is an unsplit la (lui and addiu together), as the original's
-extern int D_800C8AC4_la __asm__("D_800C8AC4");
 
 /* A rider's speed, when past the mode's limit. */
 int RacePanel::SetTopSpeed(RaceEntry *w) {
@@ -916,7 +913,7 @@ int RacePanel::SetTopSpeed(RaceEntry *w) {
   int sp = w->m_topSpeed;
   int k = w->m_index;
 
-  if (*(int *)((u8 *)&D_800C8AC4_la + (gGameState.m_track << 2)) < sp) {
+  if (D_800C8AC4[gGameState.m_track] < sp) {
     r = 1;
     *IntToStr(m_topSpeed[k].m_s, SpeedInUnits(sp)) = 0;
   }
