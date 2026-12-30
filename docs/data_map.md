@@ -352,12 +352,14 @@ definition that is only `.space` in `.sbss` (in `.bss` for a `-G0` file).
 So a chunk owns its part of `.sbss` with plain definitions,
 
 ```c
-// canim.h, in the order of the original's .sbss
-extern int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
-extern int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+// canim.h: CanimBase's, the original's .sbss in the reverse order (GCC
+// writes a class's uninitialized static members in the reverse of the
+// class's order of declaring them, whatever the definitions' order)
+static int s_clockTimes[CLOCK_COUNT];
+static int s_clockSteps[CLOCK_COUNT];
 // canim.cpp
-int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
-int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+int CanimBase::s_clockSteps[CLOCK_COUNT];
+int CanimBase::s_clockTimes[CLOCK_COUNT];
 ```
 
 each defined in its own file, which emits its `.sbss` where the
@@ -367,8 +369,9 @@ is the layout's: a header that declares them in another order (anim.h had
 `gPoseDefaultPosition` before its users count) is put in the original's.
 A small one stays small data for `$gp` within the chunk's `--small-externs`.
 A label nothing reads (the disassembly sized the one before it to cover it) is a
-variable of its own (`D_800CB87C`), unless it's the 4 bytes before an
-object of 8 bytes or more on an 8-byte boundary: alignment (below).
+variable of its own, unless it's the 4 bytes before an
+object of 8 bytes or more on an 8-byte boundary: alignment (below; the word
+after `CanimBase::s_clockSteps`, once `D_800CB87C`).
 
 **Alignment: 8 bytes or more on 8.** ASPSX aligned an uninitialized global
 (a common or `.lcomm`) of 8 bytes or more to 8 (maspsx writes `.align 3`

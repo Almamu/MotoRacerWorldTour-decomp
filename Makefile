@@ -463,7 +463,7 @@ langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C
 langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike,gSceneSoundPlayer,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
 langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
 langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
-langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,_9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
@@ -526,7 +526,7 @@ langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # -G5956 to cc1 (maspsx keeps -G8): its address one la, gGameState's fields
 # one access each, as the original's
 langimg.racesetup_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
-langimg.canim_SMALL := gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
+langimg.canim_SMALL := _9CanimBase.s_clockSteps,_9CanimBase.s_clockTimes
 # The animations (canim.cpp and the three after it): their vtables small data
 # to cc1 (-G1024; maspsx keeps -G8), so a vtable's address is one la: the
 # order CanimMoveCamera's constructor loads its two in, as the original.

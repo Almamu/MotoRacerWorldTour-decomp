@@ -25,8 +25,8 @@
 
 // The clocks (canim.h; uninitialized: this file's .sbss, docs/data_map.md
 // ".bss")
-int gCanimStepNow, gCanimStepRun, gCanimStepGame, D_800CB87C;
-int gCanimTimeNow, gCanimTimeRun, gCanimTimeGame;
+int CanimBase::s_clockSteps[CLOCK_COUNT];
+int CanimBase::s_clockTimes[CLOCK_COUNT];
 
 CanimKey::CanimKey() {
   m_next = 0;
@@ -51,7 +51,7 @@ CanimBase::CanimBase() {
   m_1C = 0;
   m_bits.m_hold = 0;
   m_bits.m_16 = 0;
-  m_bits.m_clock = 0;
+  m_bits.m_clock = CLOCK_NOW;
 }
 
 /* The destructor: the ring of keys and m_1C deleted (GCC writes the delete
@@ -80,14 +80,15 @@ CanimBase::~CanimBase() {
 }
 
 void CanimClocksUpdate(void) {
-  gCanimTimeNow = gTimer.m_now.m_t;
-  gCanimTimeRun = gTimer.m_runTime;
-  gCanimStepRun = gCanimStepNow = gTimer.m_elapsed;
+  CanimBase::s_clockTimes[CanimBase::CLOCK_NOW] = gTimer.m_now.m_t;
+  CanimBase::s_clockTimes[CanimBase::CLOCK_RUN] = gTimer.m_runTime;
+  CanimBase::s_clockSteps[CanimBase::CLOCK_RUN] =
+      CanimBase::s_clockSteps[CanimBase::CLOCK_NOW] = gTimer.m_elapsed;
 }
 
 void CanimGameClockUpdate(void) {
-  gCanimTimeGame = gTimer.m_gameTime;
-  gCanimStepGame = gTimer.m_frameMs;
+  CanimBase::s_clockTimes[CanimBase::CLOCK_GAME] = gTimer.m_gameTime;
+  CanimBase::s_clockSteps[CanimBase::CLOCK_GAME] = gTimer.m_frameMs;
 }
 
 CanimKey *CanimBase::NewKey() { return 0; }
@@ -96,7 +97,7 @@ void CanimBase::Start(int dflt, int dir, int e, int sub) {
   CanimKey *l;
   int v;
 
-  m_startTime = (&gCanimTimeNow)[m_bits.m_clock];
+  m_startTime = s_clockTimes[m_bits.m_clock];
   if (sub != -1) {
     m_startTime -= sub;
   }
@@ -249,7 +250,7 @@ CobjetLink::~CobjetLink() {
  * division's), and the direction is read in the test at each use (as a local it
  * took a copy and other registers). */
 int CanimBase::Update() {
-  int now = (&gCanimTimeNow)[m_bits.m_clock];
+  int now = s_clockTimes[m_bits.m_clock];
   int called = 0;
   int again;
   int r;

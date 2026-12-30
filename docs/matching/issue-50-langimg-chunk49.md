@@ -31,7 +31,8 @@ globals.
   nodes with an explicit `if (n) delete n;` (GCC doesn't test for this
   type), and sets the ring's first node before testing it.
 - **A chained assignment's order.** `gCanimStepRun = gCanimStepNow = x;` stores
-  `gCanimStepNow` first. Written the other way round, the two stores
+  `gCanimStepNow` first (now `CanimBase::s_clockSteps[CLOCK_RUN] =
+  s_clockSteps[CLOCK_NOW] = x;`). Written the other way round, the two stores
   swapped and the image differed by two bytes, which `try_func` doesn't
   see: it compares instructions, not their relocations.
 - **A loop's body moved out.** `CanimBase::NextKey` steps `n` times from the
