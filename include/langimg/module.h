@@ -393,13 +393,10 @@ struct MenuEntry {
   EntryData *m_data;
 };
 
-// An event: its kind, its scene
-struct SceneEvent {
-  int m_00; // only tested for 0 (an event with none is skipped)
-  Scene *m_scene;
-};
-
-void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b);
+// The game menu's key 12 handler (a SceneKeyFn: scene.h)
+struct Ev;
+struct ScenePlayer;
+void GameMenuOptionKey(Ev *ev, CModule *module, ScenePlayer *p);
 int GameMenuCompareTotals(const void *a, const void *b);
 
 // Empty (chunk_74); ModuleRunner::Frame calls it with 0 at the frame's end

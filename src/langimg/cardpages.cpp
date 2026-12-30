@@ -904,10 +904,10 @@ extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 void SndPreviewStop(void);
 char *RecordNameInit(char *p);
 extern char gCardSaveFileName[];
-void ScreenPosKeyLeft(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyRight(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyUp(int *key, int x, ScenePlayer *p);
-void ScreenPosKeyDown(int *key, int x, ScenePlayer *p);
+void ScreenPosKeyLeft(Ev *ev, CModule *module, ScenePlayer *p);
+void ScreenPosKeyRight(Ev *ev, CModule *module, ScenePlayer *p);
+void ScreenPosKeyUp(Ev *ev, CModule *module, ScenePlayer *p);
+void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *p);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
@@ -965,9 +965,9 @@ void MenuSaveDraw(Scene *m) {
   }
 }
 
-void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
-  int code = *key;
+  int code = ev->val;
   Display *g = gDisplay;
   GameSettings *o = (GameSettings *)m->m_shared;
 
@@ -980,9 +980,9 @@ void ScreenPosKeyLeft(int *key, int x, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
-  int code = *key;
+  int code = ev->val;
   Display *g = gDisplay;
   GameSettings *o = (GameSettings *)m->m_shared;
 
@@ -995,9 +995,9 @@ void ScreenPosKeyRight(int *key, int x, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
-  int code = *key;
+  int code = ev->val;
   Display *g = gDisplay;
   GameSettings *o = (GameSettings *)m->m_shared;
 
@@ -1010,9 +1010,9 @@ void ScreenPosKeyUp(int *key, int x, ScenePlayer *c) {
   }
 }
 
-void ScreenPosKeyDown(int *key, int x, ScenePlayer *c) {
+void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *m = c->m_scene;
-  int code = *key;
+  int code = ev->val;
   Display *g = gDisplay;
   GameSettings *o = (GameSettings *)m->m_shared;
 

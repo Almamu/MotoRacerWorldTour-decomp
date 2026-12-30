@@ -112,7 +112,7 @@ int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
     D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
 void GameSetup(void);
 int MenuCurveEase(int a, int b, int c, int d, int e);
-void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
+void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k);
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
  * __main (the constructor list) first by itself, as the boot executable's main.
@@ -282,7 +282,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
 
 /* A player's pad type changed (the scene's pad-type key): the layout being
  * chosen kept for the old type, and the new type's put in its place. */
-void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
+void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k) {
   Scene *m = k->m_scene;
   ScenePage *h;
   MenuVarBuf *src;
@@ -308,7 +308,7 @@ void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
   } else {
     d->m_padLayouts[n + 1] = src->m_menu.m_padLayouts[i];
   }
-  x = *v;
+  x = ev->val;
   s->m_padTypes[i] = x;
   if (x != ConfigPage::PAD_ANALOG) {
     q->m_padLayouts[i] = d->m_padLayouts[i];
