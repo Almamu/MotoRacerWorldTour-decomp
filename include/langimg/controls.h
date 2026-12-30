@@ -89,15 +89,10 @@ struct BikeControls {
   int m_count;                       // how many
   int m_198; // a bit per sequence: its last key taken from the record before
              // the newest
-  // The axes' buttons as an event of the pad layer's (pad2.h's Ev: its cur and
-  // old at 0x08 and 0x0E, these m_axisCur and m_axisOld): set this frame, then
-  // kept as the last frame's
-  int m_19C;
-  u8 m_1A0[4];
-  u16 m_axisCur; // bits set this frame
-  u16 m_1A6;     // only written, never read
-  u16 m_1A8;     // only written, never read
-  u16 m_axisOld; // the last frame's
+  // The axes' buttons as an event of the pad layer's: its cur the bits set
+  // this frame, its old the last frame's (its val, pressed and released only
+  // cleared, its port untouched)
+  Ev m_axisEvent;
   ControlsCombo m_combos[BikeComboTable::COMBO_COUNT];
   u8 m_32C[4];
 
@@ -118,15 +113,16 @@ struct BikeControls {
 // (gPadConfig0 to gPadConfig7); RaceApplyOptions copies the chosen ones' halves
 // into the players' tables (gMr3PadHandlers, the first of which the race
 // module polls)
+typedef void (*PadEventHandler)(Ev *ev, CModuleMr3 *o, int *i);
 struct PadDigitalHandlers {
-  void *m_f[15];
+  PadEventHandler m_f[15];
 };
 struct PadAnalogHandlers {
-  void *m_f[21];
+  PadEventHandler m_f[21];
 };
 struct PadHandlers {
   int *m_id;
-  void *m_type;
+  PadEventHandler m_type;
   PadDigitalHandlers m_digital;
   PadAnalogHandlers m_analog;
 };
@@ -144,33 +140,33 @@ void RaceApplyOptions(void);
 // ring's newest record of a key, a key pressed or let go, the sequences
 // followed, and a pad event's buttons passed on
 
-// The pad's handlers (st: the event's value; i: the player). PadFrame, each
-// frame's (the axes past 85 as keys, then the buttons), and
+// The pad's handlers (ev: the event, its value first; i: the player). PadFrame,
+// each frame's (the axes past 85 as keys, then the buttons), and
 // BikeControls::Buttons take the whole event
-void PadFrame(Ev *e, CModuleMr3 *o, int *i);
-void PadConnection(int *st, CModuleMr3 *o,
+void PadFrame(Ev *ev, CModuleMr3 *o, int *i);
+void PadConnection(Ev *ev, CModuleMr3 *o,
                    int *i); // the pad's type: none pauses
-void PadUp(int *st, CModuleMr3 *o, int *i);
-void PadDown(int *st, CModuleMr3 *o, int *i);
-void PadSteerLeft(int *st, CModuleMr3 *o, int *i);
-void PadSteerRight(int *st, CModuleMr3 *o, int *i);
-void PadThrottle(int *st, CModuleMr3 *o, int *i);
-void PadBrake(int *st, CModuleMr3 *o, int *i);
-void PadBoost(int *st, CModuleMr3 *o, int *i);
-void PadGearUp(int *st, CModuleMr3 *o, int *i);
-void PadGearDown(int *st, CModuleMr3 *o, int *i);
-void PadRearView(int *st, CModuleMr3 *o, int *i);
-void PadView(int *st, CModuleMr3 *o,
+void PadUp(Ev *ev, CModuleMr3 *o, int *i);
+void PadDown(Ev *ev, CModuleMr3 *o, int *i);
+void PadSteerLeft(Ev *ev, CModuleMr3 *o, int *i);
+void PadSteerRight(Ev *ev, CModuleMr3 *o, int *i);
+void PadThrottle(Ev *ev, CModuleMr3 *o, int *i);
+void PadBrake(Ev *ev, CModuleMr3 *o, int *i);
+void PadBoost(Ev *ev, CModuleMr3 *o, int *i);
+void PadGearUp(Ev *ev, CModuleMr3 *o, int *i);
+void PadGearDown(Ev *ev, CModuleMr3 *o, int *i);
+void PadRearView(Ev *ev, CModuleMr3 *o, int *i);
+void PadView(Ev *ev, CModuleMr3 *o,
              int *i); // the next camera view (races of kinds 2-3)
-void PadHorn(int *st, CModuleMr3 *o,
+void PadHorn(Ev *ev, CModuleMr3 *o,
              int *i); // the traffic makes way (Traffic::MakeWay)
-void PadSteerAxis(int *st, CModuleMr3 *o, int *i);
-void PadThrottleAxis(int *st, CModuleMr3 *o, int *i);
-void PadPitchAxis(int *st, CModuleMr3 *o, int *i);
-void PadNone0(void); // empty
-void PadNone1(void);
-void PadNone2(void);
-void PadStart(int *st, CModuleMr3 *o,
+void PadSteerAxis(Ev *ev, CModuleMr3 *o, int *i);
+void PadThrottleAxis(Ev *ev, CModuleMr3 *o, int *i);
+void PadPitchAxis(Ev *ev, CModuleMr3 *o, int *i);
+void PadNone0(Ev *ev, CModuleMr3 *o, int *i); // empty
+void PadNone1(Ev *ev, CModuleMr3 *o, int *i);
+void PadNone2(Ev *ev, CModuleMr3 *o, int *i);
+void PadStart(Ev *ev, CModuleMr3 *o,
               int *i); // a choice in a list, else the pause menu
 
 #endif

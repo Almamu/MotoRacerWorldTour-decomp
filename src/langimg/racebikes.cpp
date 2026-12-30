@@ -658,7 +658,7 @@ void BikeControls::Clear() {
     m_combos[i].m_lastRelease = -1;
   }
   m_198 = 0;
-  m_axisCur = 0;
+  m_axisEvent.cur = 0;
   NewFrame();
 }
 
@@ -670,315 +670,208 @@ int gPadPort0[1] = {0};
 int gPadPort1[1] = {1};
 // The eight pad configurations (pad2.h's H tables), by the settings' pad
 // layout: gPadConfigs points at them; each starts with its port's word
-void *gPadConfig0[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadView,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadGearDown,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadGearUp,
-                         (void *)PadView,
-                         (void *)PadHorn,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadHorn,
-                         0,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         0,
-                         0,
-                         (void *)PadFrame};
-void *gPadConfig1[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadGearDown,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadGearUp,
-                         (void *)PadView,
-                         (void *)PadHorn,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadView,
-                         0,
-                         0,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         0,
-                         0,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadFrame};
-void *gPadConfig2[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadView,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         (void *)PadBoost,
-                         (void *)PadGearUp,
-                         (void *)PadHorn,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadView,
-                         0,
-                         0,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadFrame};
-void *gPadConfig3[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadView,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadHorn,
-                         (void *)PadGearDown,
-                         (void *)PadGearUp,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadView,
-                         0,
-                         0,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         0,
-                         (void *)PadGearUp,
-                         0,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadHorn,
-                         (void *)PadBoost,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         (void *)PadFrame};
-void *gPadConfig4[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadRearView,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadBoost,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadView,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadView,
-                         0,
-                         0,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadFrame};
-void *gPadConfig5[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadBrake,
-                         (void *)PadRearView,
-                         (void *)PadView,
-                         (void *)PadThrottle,
-                         (void *)PadGearDown,
-                         (void *)PadHorn,
-                         (void *)PadGearUp,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadGearDown,
-                         0,
-                         0,
-                         (void *)PadGearUp,
-                         (void *)PadView,
-                         (void *)PadHorn,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         0,
-                         0,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         (void *)PadFrame};
-void *gPadConfig6[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadBrake,
-                         (void *)PadGearDown,
-                         (void *)PadGearUp,
-                         (void *)PadThrottle,
-                         (void *)PadView,
-                         (void *)PadHorn,
-                         (void *)PadRearView,
-                         (void *)PadBoost,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadView,
-                         0,
-                         0,
-                         (void *)PadRearView,
-                         (void *)PadGearDown,
-                         (void *)PadBoost,
-                         (void *)PadGearUp,
-                         (void *)PadHorn,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         0,
-                         0,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         (void *)PadFrame};
-void *gPadConfig7[38] = {(void *)gPadPort0,
-                         (void *)PadConnection,
-                         (void *)PadUp,
-                         (void *)PadDown,
-                         (void *)PadSteerLeft,
-                         (void *)PadSteerRight,
-                         (void *)PadRearView,
-                         (void *)PadThrottle,
-                         (void *)PadBrake,
-                         (void *)PadView,
-                         (void *)PadHorn,
-                         (void *)PadGearDown,
-                         (void *)PadBoost,
-                         (void *)PadGearUp,
-                         (void *)PadStart,
-                         (void *)PadNone2,
-                         (void *)PadFrame,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         0,
-                         (void *)PadGearDown,
-                         (void *)PadBoost,
-                         (void *)PadGearUp,
-                         (void *)PadHorn,
-                         0,
-                         0,
-                         (void *)PadRearView,
-                         (void *)PadView,
-                         (void *)PadSteerAxis,
-                         (void *)PadPitchAxis,
-                         0,
-                         (void *)PadThrottleAxis,
-                         (void *)PadFrame};
-PadHandlers *gPadConfigs[8] = {
-    (PadHandlers *)gPadConfig0, (PadHandlers *)gPadConfig1,
-    (PadHandlers *)gPadConfig2, (PadHandlers *)gPadConfig3,
-    (PadHandlers *)gPadConfig4, (PadHandlers *)gPadConfig5,
-    (PadHandlers *)gPadConfig6, (PadHandlers *)gPadConfig7};
+PadHandlers gPadConfig0 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadView, PadThrottle,
+      PadBrake, PadRearView, PadGearDown, PadHorn, PadGearUp, PadBoost,
+      PadStart, PadNone2, PadFrame}},
+    {{0,        0,         0,       0,       PadGearDown,  PadThrottle,
+      PadBrake, PadGearUp, PadView, PadHorn, PadRearView,  PadBoost,
+      PadStart, PadNone2,  PadHorn, 0,       PadSteerAxis, PadPitchAxis,
+      0,        0,         PadFrame}}};
+PadHandlers gPadConfig1 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadGearDown, PadThrottle,
+      PadBrake, PadGearUp, PadView, PadHorn, PadRearView, PadBoost, PadStart,
+      PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      PadView,
+      0,
+      0,
+      PadRearView,
+      PadGearDown,
+      PadHorn,
+      PadGearUp,
+      PadBoost,
+      PadStart,
+      PadNone2,
+      0,
+      0,
+      PadSteerAxis,
+      PadPitchAxis,
+      0,
+      PadThrottleAxis,
+      PadFrame}}};
+PadHandlers gPadConfig2 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadView, PadThrottle,
+      PadBrake, PadRearView, PadGearDown, PadBoost, PadGearUp, PadHorn,
+      PadStart, PadNone2, PadFrame}},
+    {{PadUp,
+      PadDown,
+      PadSteerLeft,
+      PadSteerRight,
+      PadView,
+      0,
+      0,
+      PadRearView,
+      PadGearDown,
+      PadHorn,
+      PadGearUp,
+      PadBoost,
+      PadStart,
+      PadNone2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      PadThrottleAxis,
+      PadFrame}}};
+PadHandlers gPadConfig3 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadView, PadThrottle,
+      PadBrake, PadRearView, PadBoost, PadHorn, PadGearDown, PadGearUp,
+      PadStart, PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      PadView,
+      0,
+      0,
+      PadRearView,
+      PadGearDown,
+      0,
+      PadGearUp,
+      0,
+      PadStart,
+      PadNone2,
+      PadHorn,
+      PadBoost,
+      0,
+      PadThrottleAxis,
+      PadSteerAxis,
+      PadPitchAxis,
+      PadFrame}}};
+PadHandlers gPadConfig4 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadRearView, PadThrottle,
+      PadBrake, PadBoost, PadGearDown, PadHorn, PadGearUp, PadView, PadStart,
+      PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      0,
+      PadView,
+      0,
+      0,
+      PadGearDown,
+      PadHorn,
+      PadGearUp,
+      PadBoost,
+      PadStart,
+      PadNone2,
+      PadRearView,
+      PadBoost,
+      PadSteerAxis,
+      PadPitchAxis,
+      0,
+      PadThrottleAxis,
+      PadFrame}}};
+PadHandlers gPadConfig5 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadBrake, PadRearView,
+      PadView, PadThrottle, PadGearDown, PadHorn, PadGearUp, PadBoost, PadStart,
+      PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      PadGearDown,
+      0,
+      0,
+      PadGearUp,
+      PadView,
+      PadHorn,
+      PadRearView,
+      PadBoost,
+      PadStart,
+      PadNone2,
+      0,
+      0,
+      0,
+      PadThrottleAxis,
+      PadSteerAxis,
+      PadPitchAxis,
+      PadFrame}}};
+PadHandlers gPadConfig6 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadBrake, PadGearDown,
+      PadGearUp, PadThrottle, PadView, PadHorn, PadRearView, PadBoost, PadStart,
+      PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      PadView,
+      0,
+      0,
+      PadRearView,
+      PadGearDown,
+      PadBoost,
+      PadGearUp,
+      PadHorn,
+      PadStart,
+      PadNone2,
+      0,
+      0,
+      0,
+      PadThrottleAxis,
+      PadSteerAxis,
+      PadPitchAxis,
+      PadFrame}}};
+PadHandlers gPadConfig7 = {
+    gPadPort0,
+    PadConnection,
+    {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadRearView, PadThrottle,
+      PadBrake, PadView, PadHorn, PadGearDown, PadBoost, PadGearUp, PadStart,
+      PadNone2, PadFrame}},
+    {{0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      PadGearDown,
+      PadBoost,
+      PadGearUp,
+      PadHorn,
+      0,
+      0,
+      PadRearView,
+      PadView,
+      PadSteerAxis,
+      PadPitchAxis,
+      0,
+      PadThrottleAxis,
+      PadFrame}}};
+PadHandlers *gPadConfigs[8] = {&gPadConfig0, &gPadConfig1, &gPadConfig2,
+                               &gPadConfig3, &gPadConfig4, &gPadConfig5,
+                               &gPadConfig6, &gPadConfig7};
 
 /* Was chunk_39 (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -1017,7 +910,7 @@ BikeComboTable gBikeCombos = {
     24,
 };
 extern int gReplayIntroSkipFlag;
-int IntCompare(int *a, int *b);
+int IntCompare(const void *a, const void *b);
 extern int
     gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int D_800C75D0[];
@@ -1025,18 +918,18 @@ extern int D_800C75D0_s asm("D_800C75D0");
 extern char gTrickPointsFormat[];
 
 void BikeControls::NewFrame() {
-  u16 v = m_axisCur;
+  u16 v = m_axisEvent.cur;
 
-  m_axisCur = 0;
-  m_1A6 = 0;
-  m_1A8 = 0;
-  m_19C = 0;
-  m_axisOld = v;
+  m_axisEvent.cur = 0;
+  m_axisEvent.pressed = 0;
+  m_axisEvent.released = 0;
+  m_axisEvent.val = 0;
+  m_axisEvent.old = v;
 }
 
 void BikeControls::Press(int bits, int st) {
   if (st == KEY_PRESSED) {
-    m_axisCur |= bits;
+    m_axisEvent.cur |= bits;
   }
 }
 
@@ -1255,10 +1148,10 @@ void BikeControls::Buttons(Ev *p) {
   }
 }
 
-void PadSteerLeft(int *st, CModuleMr3 *o, int *i) {
+void PadSteerLeft(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     e->m_steerAxis = 0;
     e->m_steerButtons = 1;
@@ -1277,10 +1170,10 @@ void PadSteerLeft(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
+void PadSteerRight(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     e->m_steerAxis = 0;
     e->m_steerButtons = 1;
@@ -1330,7 +1223,7 @@ void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
     } else if (e->m_pitch >= 85) {
       e->Press(0x40, BikeControls::KEY_PRESSED);
     }
-    e->Buttons((Ev *)&e->m_19C);
+    e->Buttons(&e->m_axisEvent);
     t.pressed = 0;
     t.released = 0;
     t.val = 0;
@@ -1344,10 +1237,10 @@ void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadUp(int *st, CModuleMr3 *o, int *i) {
+void PadUp(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     if (v == BikeControls::KEY_PRESSED) {
       e->m_pitch = -0x7F;
@@ -1362,10 +1255,10 @@ void PadUp(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadDown(int *st, CModuleMr3 *o, int *i) {
+void PadDown(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     if (v == BikeControls::KEY_PRESSED) {
       e->m_pitch = 0x7F;
@@ -1380,10 +1273,10 @@ void PadDown(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadThrottle(int *st, CModuleMr3 *o, int *i) {
+void PadThrottle(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     e->m_throttleAxis = 0;
     if (v == BikeControls::KEY_PRESSED) {
@@ -1396,10 +1289,10 @@ void PadThrottle(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadBrake(int *st, CModuleMr3 *o, int *i) {
+void PadBrake(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     e->m_throttleAxis = 0;
     if (v == BikeControls::KEY_PRESSED) {
@@ -1412,10 +1305,10 @@ void PadBrake(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadBoost(int *st, CModuleMr3 *o, int *i) {
+void PadBoost(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     if (v == BikeControls::KEY_PRESSED) {
       e->m_held |= BikeControls::BUTTON_BOOST;
@@ -1427,10 +1320,10 @@ void PadBoost(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadGearUp(int *st, CModuleMr3 *o, int *i) {
+void PadGearUp(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     if (v == BikeControls::KEY_PRESSED) {
       e->m_held |= BikeControls::BUTTON_GEAR_UP;
@@ -1442,10 +1335,10 @@ void PadGearUp(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadGearDown(int *st, CModuleMr3 *o, int *i) {
+void PadGearDown(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     if (v == BikeControls::KEY_PRESSED) {
       e->m_held |= BikeControls::BUTTON_GEAR_DOWN;
@@ -1457,10 +1350,10 @@ void PadGearDown(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadRearView(int *st, CModuleMr3 *o, int *i) {
+void PadRearView(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int v = *st;
+    int v = ev->val;
 
     e->Press(0x2000, v);
     // 0xFE: another of the pad layer's values, meaning unclear
@@ -1468,10 +1361,10 @@ void PadRearView(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadView(int *st, CModuleMr3 *o, int *i) {
+void PadView(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     int k = *i;
-    int v = *st;
+    int v = ev->val;
 
     o->m_controls[k].Press(0x1000, v);
     if (!o->m_replaying && (u32)(o->m_race->m_kind - 2) < 2 &&
@@ -1481,11 +1374,11 @@ void PadView(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadHorn(int *st, CModuleMr3 *o, int *i) {
+void PadHorn(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     int k = *i;
     BikeControls *e = &o->m_controls[k];
-    int v = *st;
+    int v = ev->val;
 
     e->Press(0x100, v);
     e->m_horn = v != 0;
@@ -1499,10 +1392,10 @@ void PadHorn(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadSteerAxis(int *st, CModuleMr3 *o, int *i) {
+void PadSteerAxis(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
     BikeControls *e = &o->m_controls[*i];
-    int x = *st;
+    int x = ev->val;
 
     e->m_steerAxis = 1;
     e->m_steerButtons = 0;
@@ -1520,9 +1413,9 @@ void PadSteerAxis(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadThrottleAxis(int *st, CModuleMr3 *o, int *i) {
+void PadThrottleAxis(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
-    int x = *st;
+    int x = ev->val;
     BikeControls *e = &o->m_controls[*i];
     u16 f = e->m_axisHeld &
             ~(BikeControls::BUTTON_THROTTLE | BikeControls::BUTTON_BRAKE);
@@ -1547,9 +1440,9 @@ void PadThrottleAxis(int *st, CModuleMr3 *o, int *i) {
 
 /* A value from -98 to 98 scaled to a byte; past 21 either way, a direction's
  * bit. */
-void PadPitchAxis(int *st, CModuleMr3 *o, int *i) {
+void PadPitchAxis(Ev *ev, CModuleMr3 *o, int *i) {
   if (o) {
-    int x = *st;
+    int x = ev->val;
     BikeControls *e = &o->m_controls[*i];
     u16 f =
         e->m_axisHeld & ~(BikeControls::BUTTON_UP | BikeControls::BUTTON_DOWN);
@@ -1567,16 +1460,16 @@ void PadPitchAxis(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadNone0(void) {}
+void PadNone0(Ev *ev, CModuleMr3 *o, int *i) {}
 
-void PadNone1(void) {}
+void PadNone1(Ev *ev, CModuleMr3 *o, int *i) {}
 
-void PadNone2(void) {}
+void PadNone2(Ev *ev, CModuleMr3 *o, int *i) {}
 
 /* Start pressed: a choice made when a list is up; else the pause menu, by the
  * race's kind. */
-void PadStart(int *st, CModuleMr3 *o, int *i) {
-  if (o && *st == BikeControls::KEY_PRESSED) {
+void PadStart(Ev *ev, CModuleMr3 *o, int *i) {
+  if (o && ev->val == BikeControls::KEY_PRESSED) {
     CModuleGameMenu *m = o->m_gameMenu;
     int none = m->m_keys.m_found;
 
@@ -1633,25 +1526,25 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
   }
 }
 
-void PadConnection(int *st, CModuleMr3 *o, int *i) {
-  int buf[4];
+void PadConnection(Ev *ev, CModuleMr3 *o, int *i) {
+  Ev press;
 
   if (o) {
     if (i && o->m_controls) {
-      ((BikeControls *)&o->m_controls[*i])->Clear();
+      o->m_controls[*i].Clear();
     }
-    if (*st == 0) {
-      memset(buf, 0, sizeof(buf));
-      buf[0] = 0xFF;
+    if (ev->val == 0) {
+      memset(&press, 0, sizeof(press));
+      press.val = 0xFF;
       o->m_gameMenu->m_resumeWait = 0;
-      PadStart(buf, o, i);
+      PadStart(&press, o, i);
     }
   }
 }
 
-int IntCompare(int *a, int *b) {
-  int x = *a;
-  int y = *b;
+int IntCompare(const void *a, const void *b) {
+  int x = *(const int *)a;
+  int y = *(const int *)b;
   int r = -1;
 
   if (x >= y) {
@@ -2058,62 +1951,58 @@ void FaceAnim::SetFrame(int f) {
  * the tricks' table (from D_800C72C0) and the tricks' names and scores
  * (chunk_57's TrickMsg::Show reads them). */
 PadHandlers gMr3PadHandlers[2] = {
-    {(int *)gPadPort0,
-     (void *)PadConnection,
-     {{(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
-       (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
-       (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
-       (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart,
-       0, (void *)PadFrame}},
+    {gPadPort0,
+     PadConnection,
+     {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadView, PadThrottle,
+       PadBrake, PadRearView, PadGearDown, PadHorn, PadGearUp, PadBoost,
+       PadStart, 0, PadFrame}},
      {{0,
        0,
        0,
        0,
        0,
-       (void *)PadThrottle,
-       (void *)PadBrake,
+       PadThrottle,
+       PadBrake,
        0,
-       (void *)PadGearDown,
-       (void *)PadHorn,
-       (void *)PadGearUp,
-       (void *)PadBoost,
-       (void *)PadStart,
+       PadGearDown,
+       PadHorn,
+       PadGearUp,
+       PadBoost,
+       PadStart,
        0,
        0,
        0,
-       (void *)PadSteerAxis,
-       (void *)PadPitchAxis,
+       PadSteerAxis,
+       PadPitchAxis,
        0,
-       (void *)PadThrottleAxis,
-       (void *)PadFrame}}},
-    {(int *)gPadPort1,
-     (void *)PadConnection,
-     {{(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
-       (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
-       (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
-       (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart,
-       0, (void *)PadFrame}},
+       PadThrottleAxis,
+       PadFrame}}},
+    {gPadPort1,
+     PadConnection,
+     {{PadUp, PadDown, PadSteerLeft, PadSteerRight, PadView, PadThrottle,
+       PadBrake, PadRearView, PadGearDown, PadHorn, PadGearUp, PadBoost,
+       PadStart, 0, PadFrame}},
      {{0,
        0,
        0,
        0,
        0,
-       (void *)PadThrottle,
-       (void *)PadBrake,
+       PadThrottle,
+       PadBrake,
        0,
-       (void *)PadNone0,
-       (void *)PadHorn,
-       (void *)PadNone1,
-       (void *)PadBoost,
-       (void *)PadStart,
+       PadNone0,
+       PadHorn,
+       PadNone1,
+       PadBoost,
+       PadStart,
        0,
        0,
        0,
-       (void *)PadSteerAxis,
-       (void *)PadPitchAxis,
+       PadSteerAxis,
+       PadPitchAxis,
        0,
-       (void *)PadThrottleAxis,
-       (void *)PadFrame}}},
+       PadThrottleAxis,
+       PadFrame}}},
 };
 // The word after the second table (nothing here reads it)
 void *D_800C72EC[1] = {(void *)2};
@@ -2181,7 +2070,6 @@ extern AnimChannelList gAnimSortLists[4];
 
 extern int gAnimIkStage;
 void AnimSolveChains(CModuleMr3 *race, Anim *o, int f);
-int IntCompare(int *a, int *b);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 extern int gRiderPartIds;
@@ -2833,8 +2721,7 @@ struct AnimListsSort {
     u32 i;
 
     for (i = 0; i < 4; i++) {
-      qsort(gAnimSortLists[i].m_list, gAnimSortLists[i].m_n, 4,
-            (int (*)(const void *, const void *))IntCompare);
+      qsort(gAnimSortLists[i].m_list, gAnimSortLists[i].m_n, 4, IntCompare);
     }
   }
 };
