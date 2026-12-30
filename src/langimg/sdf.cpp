@@ -61,7 +61,7 @@ int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms,
       rel = p;
       imp = rel + nrel;
       strs = (char *)(imp + nimp);
-      ents = (int *)(strs + nstr * 32);
+      ents = (int *)(strs + nstr * SdfClass::NAME_LENGTH);
       ok = (int)buf;
     }
   }
@@ -73,7 +73,7 @@ int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms,
       int j;
 
       for (j = 0; j < nsyms; j++) {
-        if (!strcmp(strs + k * 32, syms[j].m_name)) {
+        if (!strcmp(strs + k * SdfClass::NAME_LENGTH, syms[j].m_name)) {
           found = 1;
           *(int *)(base + imp[i]) = syms[j].m_vtable;
           break;
