@@ -64,7 +64,7 @@ void RaceEntry::ReachCheckpoint(int n, CModuleMr3 *o) {
   Race *r = o->m_race;
 
   if (!(r->m_mode & Race::MODES_TWO_PLAYERS) && m_path) {
-    r->m_timeLimit = m_path->m_points[n].m_14[gGameState.m_difficulty];
+    r->m_timeLimit = m_path->m_points[n].m_timeLimits[gGameState.m_difficulty];
     SfxPlay(0x45, 0x7F);
   }
 }

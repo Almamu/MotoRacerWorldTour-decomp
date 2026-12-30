@@ -85,7 +85,7 @@ int CModuleMr3::EntryFollowTrack(int x, RaceEntry *b) {
       }
     } else {
       for (;;) {
-        if ((e->m_04 >> 1) & 1) {
+        if ((e->m_flags >> 1) & 1) {
           if (!first) {
             first = e;
           }
@@ -201,7 +201,7 @@ int CModuleMr3::RacingUpdate() {
       if ((((u32)b->m_flags >> 6) & 1) && (u32)(b->m_flagBytes[1] - 1) < 2) {
         int k = (int)(b->m_flags << 26) >> 27;
 
-        if (k == 1 || k == 3 || m_race->m_1E38) {
+        if (k == 1 || k == 3 || m_race->m_aiKeepsRacing) {
           found = 1;
         }
       }

@@ -105,7 +105,7 @@ int CModuleMr3::PlaceBike(int k) {
   CobjetMotoHumain *s;
 
   s = b->RiderBike();
-  if (*b->m_info->m_100) {
+  if (*b->m_info->m_placeOnTrack) {
     int kind = (int)((u32)b->m_flags << 26) >> 27;
 
     if (kind == 2) {
@@ -2187,7 +2187,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
 
   gAnimDrawByKind[1] = m_replaying ? &Anim::DrawKind1Lit : &Anim::DrawKind1;
   f = b->m_grid & 7;
-  n = b->m_0A;
+  n = b->m_number;
   kind = EntryKind(b);
   lod = 0;
   if (kind == 3) {

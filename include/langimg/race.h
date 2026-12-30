@@ -57,10 +57,11 @@ struct RacePos {
 // times
 struct RacePathPoint {
   Vector3 m_pos;
-  SVECTOR m_angles; // the bike's there (chunk_32 puts it back with them)
-  u16 m_14[4];      // chunk_32 reads the time limit from it, by gGameDifficulty
-  int *
-      m_1C; // what shows it (chunk_33 sets and clears bit 1 of its second word)
+  SVECTOR m_angles;    // the bike's there (chunk_32 puts it back with them)
+  u16 m_timeLimits[4]; // chunk_32 reads the time limit from it, by
+                       // gGameDifficulty
+  int *m_marker; // what shows it (chunk_33 sets and clears bit 1 of its second
+                 // word)
 };
 // An entry's path: its points (chunk_31 sets it)
 struct RacePath {
@@ -74,7 +75,7 @@ struct RacePath {
 // (chunk_24)
 struct Team {
   char *m_name;
-  int m_04; // no use as a field (only its place in the struct)
+  int m_pad04; // no use as a field (only its place in the struct)
   union {
     char m_initials[4]; // its riders' records' initials
     int m_initialsWord; // the same, copied as one word
@@ -88,20 +89,20 @@ extern Team *gTeams;
 // (chunk_24)
 struct TeamName {
   char *m_name;
-  u8 m_04[8];
+  u8 m_pad04[8];
 };
 extern TeamName *gTeamNames;
 
 // What the race's m_info points to, and each entry's m_info (chunk_31 copies
 // it): only these fields are read. Plain name: what it is isn't known
 struct RaceInfo {
-  u8 m_00[0x100];
-  s8 *m_100; // its byte set: an entry is placed on the track
-             // (CModuleMr3::PlaceBike)
-  u8 m_104[0x10];
+  u8 m_pad00[0x100];
+  s8 *m_placeOnTrack; // its byte set: an entry is placed on the track
+                      // (CModuleMr3::PlaceBike)
+  u8 m_pad104[0x10];
   int m_parts[2]; // 0x114: the bikes' parts, by detail
                   // (CModuleMr3::SetObjectLods)
-  u8 m_11C[0x2D0];
+  u8 m_pad11C[0x2D0];
   int m_category; // the race's category: 1-4 the motor's kind 1
                   // (MotoAi::Reset), 5-6 kind 0, where the rider does tricks
                   // (RaceEntry::Animate)
@@ -136,22 +137,25 @@ struct RaceEntry {
   union {
     int m_flags; // & 0x7E: its kind
     struct RaceEntryBits {
-      unsigned m_b0 : 1;
+      unsigned : 1;
       int m_kind : 5; // 1 and 3: a CobjetMotoHumain (chunk_31), 2: the AI's
       unsigned m_racing : 1; // bit 6: in the race (placed on the track)
       unsigned m_back : 1;   // bit 7: going the wrong way (chunk_36)
     } m_bits;
     u8 m_flagBytes[4];
   };
-  u32 m_time;   // its time
-  short m_grid; // its place on the grid (Race::SetupSeats; chunk_42's start
-                // line, CModuleMr3::BikeDraw's colours)
-  short m_0A;   // its index (Race::SetupSeatBikes; CModuleMr3::BikeDraw's face
-                // frames)
-  short m_points;      // its points
+  u32 m_time;     // its time
+  short m_grid;   // its place on the grid (Race::SetupSeats; chunk_42's start
+                  // line, CModuleMr3::BikeDraw's colours)
+  short m_number; // its number, 0-4 (Race::SetupSeatBikes;
+                  // CModuleMr3::BikeDraw's face frames)
+  short m_points; // its points
   short m_pointsToAdd; // points still to add to them (chunk_35)
   int m_lapProgress;   // its lap's progress (0x1000000 a lap)
-  int m_14;            // m_lapProgress as Race::EntryLapProgress left it
+  // m_lapProgress as Race::EntryLapProgress left it, kept while m_lapProgress
+  // holds a negative blink code (-1 to -3): the map's marker is drawn there
+  // (MapMarkersDraw), -1 none
+  int m_lastLapProgress;
   // its progress through the race: m_pointsRun over the race's m_length and
   // m_toLine, in 0x40000ths (Race::EntryLapProgress; Race::SortPlaces sorts by
   // it)
@@ -169,13 +173,12 @@ struct RaceEntry {
   // Its distance from the start line, in points (chunk_36): from the start to
   // the line, and run since (-0x7FFF before it's known)
   short m_toLine, m_pointsRun;
-  s8 m_lap;         // its lap (-1 before the start)
-  s8 m_place;       // its place
-  s8 m_nextGate;    // the next gate
-  s8 m_index;       // its index in the race
-  s8 m_playerIndex; // its player's index (chunk_42)
-  s8 m_pastEnd;     // its section is the track's end (TrackFindPointBehind's)
-  u8 m_46[2];
+  s8 m_lap;           // its lap (-1 before the start)
+  s8 m_place;         // its place
+  s8 m_nextGate;      // the next gate
+  s8 m_index;         // its index in the race
+  s8 m_playerIndex;   // its player's index (chunk_42)
+  s8 m_pastEnd;       // its section is the track's end (TrackFindPointBehind's)
   char *m_name;       // its name (chunk_24)
   char *m_recordName; // its team's m_initials (chunk_31), the name its
                       // record is made with (chunk_34)
@@ -200,8 +203,8 @@ struct RaceEntry {
                    // MotoAi::Crash)
   s8 m_crashing;   // the rider is thrown off (m_crash); -1 to -3 getting up
   s8 m_crashDone;  // the crash ended: put back on the track next frame
-  u8 m_18B;        // only cleared (RaceEntry::ClearState)
-  u8 m_18C[4];
+  u8 m_18B;        // only cleared (RaceEntry::ClearState), never read
+  u8 m_pad18C[4];
   CrashBody m_crash; // 0x190: its rider thrown off (crashbody.h)
   SVECTOR
   m_crashAngles;      // CobjetMotoHumain::Crash's angles, for CrashBody::Start
@@ -227,7 +230,7 @@ struct RaceEntry {
   Pose m_pose;              // 0x3A8: the rider's pose (chunk_08's)
   Pose *m_curPose; // 0x3C4: the pose m_anim is set to (m_pose, or the track's)
   int m_lod[2];    // by player: the detail it was last drawn at (chunk_32)
-  u8 m_3D0;        // no use as a field (only its place in the struct)
+  u8 m_pad3D0;     // no use as a field (only its place in the struct)
   s8 m_trickSfx;   // the trick's sound played (half-way through it)
   short m_trickPoints; // the trick's points, added to m_pointsToAdd
   u32 m_landTime;      // the last time it was on the ground
@@ -237,7 +240,6 @@ struct RaceEntry {
   s8 m_trick;  // its trick's rider track (FIRST_TRICK_TRACK + the trick)
   s8 m_3DE;    // FIRST_TRICK_TRACK + a bound on the trick asked for (nothing
                // writes it)
-  u8 m_3DF;    // no use as a field (only its place in the struct)
   AnimTrack **m_riderTracks; // the rider's tracks
   HudText *m_trickText;      // the trick's points shown
   int m_hits; // bits waiting (RaceEntry::AddHit, RaceEntry::TakeHit)
@@ -246,8 +248,9 @@ struct RaceEntry {
   u8 m_3F0[4];
   int m_poseSet; // m_anim set to a pose once (eased from then on)
   u8 m_3F8[0x102];
-  short m_4FA; // only read (CModuleMr3::BikeDraw's half pose test), nothing
-               // sets it by name
+  // RiderState::m_lookBlend (0x1000 looking ahead) read through the entry
+  // (CobjetMotoHumain::Springs: the half springs while the rider looks back)
+  short m_lookBlend;
   u8 m_4FC[0x34];
   int m_neighbourTime;   // when its neighbour last changed
   int m_534;             // func_80022CCC's sign by it (only ever set to 0)
@@ -327,9 +330,8 @@ struct TrackPathPoint {
   short m_halfWidth; // half the track's width there, in 64ths
   short m_step; // the distance to the next point, in 4ths (Race::SortPlaces:
                 // how far past it)
-  u8 m_0E[2];
-  u32 m_cams; // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28
-              // odd (0x3F none)
+  u32 m_cams;   // the track cameras (trackcam.h) by lap: bits 15-21 even, 22-28
+                // odd (0x3F none)
 
   // Point p's edges, at its half width to either side (f at its angle + 0x400,
   // b the other way); either may be 0
@@ -345,14 +347,13 @@ struct TrackSection {
   short m_id;   // its index in the track's sections
   s8 m_segment; // its segment of the lap (TrackSections' m_segStart), -1 none
                 // (an entry there has no lap progress: Race::SortPlaces)
-  u8 m_03;
-  u32 m_04; // bit 1: counted (chunk_36)
+  u32 m_flags;  // bit 1: counted (chunk_36)
   union {
     int m_pointCount;  // how many points
     u16 m_pointCountH; // the same read as a halfword (chunk_37b's sum of them)
   };
   TrackPathPoint *m_points; // its points
-  u8 m_10[0x40];
+  u8 m_pad10[0x40];
   struct TrackSection *m_next; // the next section
   struct TrackSection *m_prev; // the previous one
   struct TrackSectionLink {
@@ -382,7 +383,7 @@ struct TrackPoint {
 // timed at, each a point of a section
 struct TrackSections {
   TrackSection *m_sections; // TrackSections::SectionAt's
-  u8 m_04[0x40];
+  u8 m_pad04[0x40];
   // The lap's segments (a section's m_segment): each one's share of the lap
   // and where it starts (Race::EntryLapProgress; 0x1000000 a lap)
   int m_segSpan[16];
@@ -393,13 +394,13 @@ struct TrackSections {
   s8 m_gateInfo[8][4];
   TrackPoint m_gates[8]; // 0xE4: the gates (0: the start line)
   u8 m_startGate;        // the gate an entry starts at (chunk_37)
-  u8 m_105[3];
+  u8 m_pad105[3];
   s8 m_lastGate;    // 0x108: the last gate
-  u8 m_109;         // no use as a field (only its place in the struct)
+  u8 m_pad109;      // no use as a field (only its place in the struct)
   s8 m_count;       // 0x10A: how many sections
   s8 m_lineSegment; // the segment of the start section's points before the
                     // line (Race::EntryLapProgress)
-  u8 m_10C[0xC];
+  u8 m_pad10C[0xC];
 
   // Section i of the track (0 for -1 or no sections)
   TrackSection *SectionAt(int i);
@@ -437,14 +438,14 @@ struct RaceSettings {
     DISCIPLINE_TRAFFIC = 8
   };
 
-  u8 m_00[0x4D8];
+  u8 m_pad00[0x4D8];
   // 0x4D8: the time before the line (lap -1) is lap 0's
   // (CModuleMr3::EntryAddTime; the HUD's lap times)
   int m_lapZeroFromStart;
   // lap 0 isn't a best lap (cleared as an entry ends it in race kinds 1 and
   // 2: chunk_34)
   int m_lapZeroNoBest;
-  u8 m_4E0[4];
+  u8 m_pad4E0[4];
   // the run from the grid to the line is lap 0 (the entries start at lap 0,
   // the line ahead; else at lap -1, behind it, and the race is a lap longer:
   // SetRaceLength); cleared for track 2 in race kind 2
@@ -467,7 +468,7 @@ struct RaceSettings {
   int m_focal;        // the views' focal length (CModuleMr3::m_focal)
   int m_558;          // copied to the module's m_454 (a Screen's unnamed m_F4)
   int m_camPitch;     // 0x55C: the cameras' pitch (CModuleMr3::CameraDefaults)
-  u8 m_560[4];
+  u8 m_pad560[4];
   int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
                        // (chunk_24)
@@ -569,10 +570,13 @@ struct Race {
   int m_humanCount;
   int m_kind3Count;
   int m_aiCount;
-  s8 m_1E38; // AI entries alone keep the race going (CModuleMr3::RacingUpdate);
-             // only read, so 0
-  s8 m_1E39; // the "UpdateTop5" variable's value: 0 at the start, and the
-             // records' inserts set it to 1 only once it isn't 0, so it stays 0
+  // AI entries alone keep the race going (CModuleMr3::RacingUpdate); only
+  // read, so 0
+  s8 m_aiKeepsRacing;
+  // The "UpdateTop5" variable's value: 0 without a record table (a demo, or
+  // none for the race), 2 with one (CModuleMr3::RaceSetup), 1 once an entry's
+  // time went into it (CModuleMr3::RaceOver)
+  s8 m_updateTop5;
   short m_hudRedraw; // set as the race starts: the HUD drawn anew (the module's
                      // m_hudRedraw)
   struct RecordTable
@@ -622,18 +626,18 @@ struct CModuleMr3;
 // places on it. Its AI entries (kind 0x44) are grouped by their m_group
 // (motobase.h), 5 a group. Track is a placeholder name.
 struct Track {
-  int m_00; // only written, never read
-  u8 m_04[0xC];
+  int m_00; // only written (Track::GroupAi clears it), never read
+  u8 m_pad04[0xC];
   int m_linesPerGate; // racing lines per gate list
   int m_startLines;   // lines the bikes are spread over at the start
-  u8 m_18[0xC];
+  u8 m_pad18[0xC];
   int m_listCount;
   TrackGateList *m_lists; // 0x28: list 0 is the lap
   int m_lapLength;
-  u8 m_30[4];
+  u8 m_pad30[4];
   int m_enabled;     // 0x34
   int m_aiLookAhead; // how far ahead the AI looks for bikes (chunk_41)
-  u8 m_3C[0x38];
+  u8 m_pad3C[0x38];
   RaceEntry *m_ringFirst; // the ring's first (the player)
   int m_groupBehind;      // the highest AI group behind the player
   int m_playerPlace;      // 0x7C
@@ -662,12 +666,12 @@ struct Track {
                           // its first is this far behind the leader
   int m_aiSlowAccel;      // scaled: flag 2's acceleration (and the slope's cap)
   int m_aiFollowMargin;   // flag 0x20: over m_target's speed
-  int m_15C;              // copied to D_800CB428, never read
+  int m_15C;              // copied to MotoAi::s_track15C, never read
   int m_aiNearMax;        // the player's bike nearer than these gaps: not
   int m_aiNearMin;        // m_far (MotoAi::PickLane)
   int m_aiPressMax; // scaled: the gaps it presses the player within, ahead
   int m_aiPressMin; // and behind (m_pressure)
-  int m_170;        // scaled into D_800CB464, never read
+  int m_170;        // scaled into MotoAi::s_track170, never read
   int m_aiSkill[3]; // by gGameDifficulty: the AI's settings' scale (4.12)
   int m_magic;      // 0x12345678 (Track::GroupAi), never read
   int m_rivalRange; // how near a rival counts
@@ -711,14 +715,14 @@ struct TrackGate {
 
 // A racing line's record at a gate (0x20 bytes)
 struct TrackLine {
-  u8 m_00[6];
+  u8 m_pad00[6];
   s8 m_lean;   // the lean, in 1/8ths (chunk_42)
   s8 m_offset; // 0x07: across the track, from the gate (x 512)
-  u8 m_08[6];
+  u8 m_pad08[6];
   u8 m_height; // the line's height there, in 2048ths, eased between gates
                // (MotoAi::Slope)
   u8 m_flags;  // bit 7: a stop (chunk_42)
-  u8 m_10[0x10];
+  u8 m_pad10[0x10];
 };
 
 // A gate list (0x14 bytes)
@@ -726,7 +730,7 @@ struct TrackGateList {
   int m_count;         // its gates
   TrackGate *m_gates;  // 0x04
   TrackLine **m_lines; // 0x08: its racing lines (null-terminated)
-  int m_0C;            // no use as a field (only its place in the struct)
+  int m_pad0C;         // no use as a field
   int m_rejoin;        // 0x10: the gate of list 0 it rejoins (-1 for list 0)
 };
 

@@ -219,7 +219,7 @@ void Race::EntryLapProgress(RaceEntry *o, TrackSection *s, int d) {
       MULSHIFT(d, m_sections.m_segSpan[k] / s->m_pointCount, 12);
   a = o->m_pointsRun;
   o->m_lapProgress = p;
-  o->m_14 = p;
+  o->m_lastLapProgress = p;
   if (a != -0x7FFF) {
     int q = m_length + o->m_toLine;
 
@@ -302,7 +302,7 @@ void Race::SetupSeatBikes() {
     }
     (&gGameState.m_seats[4])[i - 4].m_bike = i;
   done:
-    m_entries[i].m_0A = i;
+    m_entries[i].m_number = i;
   }
 }
 
@@ -464,8 +464,8 @@ int Race::EntryRecord(int k) {
         }
         q = b->m_recordName;
         res = m_record->SetOne(t, q, -1, b->m_index);
-        if (res && m_1E39) {
-          m_1E39 = 1;
+        if (res && m_updateTop5) {
+          m_updateTop5 = 1;
         }
       }
     }

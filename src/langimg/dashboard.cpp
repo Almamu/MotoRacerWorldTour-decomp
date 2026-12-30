@@ -779,7 +779,7 @@ void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
           col = 0xFF0000;
         }
         int at1 = r->m_lapProgress;
-        int at2 = r->m_14;
+        int at2 = r->m_lastLapProgress;
         // A workaround: the original loads the first position into $v0, copies
         // it into the test's $v1 and negates the load (addu $v1, $v0, $zero); a
         // plain copy is folded, and the negation then reads the copy (group
