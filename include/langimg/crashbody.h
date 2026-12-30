@@ -26,7 +26,7 @@ struct CollSurface;
 // CollPos::Move keeps those), then the ground's normal under it
 struct CrashGround {
   CollFace *m_face;
-  int m_04; // only written, never read
+  CollFace *m_lastFace; // its CollPos's (only written, never read)
   Vector3 m_pos;
   Vector3 m_normal; // 0x14: CollFace::Height's
 };

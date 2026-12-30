@@ -768,7 +768,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
       pos -= tr->m_lapLength;
     }
     tr->Seek(pos, pos, &v, (Vector3 *)&m, &z, (int *)this, m_lane);
-    m_coll.m_lastFace = (int)m_coll.m_face;
+    m_coll.m_lastFace = m_coll.m_face;
     m_coll.m_face = 0;
     m_coll.m_pos.Set(v);
     g->m_seed = g->m_seed * 214013 + 2531011;

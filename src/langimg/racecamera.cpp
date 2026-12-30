@@ -1630,7 +1630,7 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
     if (k >= 0) {
-      VecFromAngle((short *)&w[i].m_face->m_edges[k], &w[i].m_14, 12);
+      VecFromAngle(&w[i].m_face->m_edgeParts[k], &w[i].m_14, 12);
     }
   }
   if (one) {

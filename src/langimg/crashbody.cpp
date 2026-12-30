@@ -188,7 +188,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
         p->m_touches = 0;
       }
       p->m_ground.m_face = ground->m_face;
-      p->m_ground.m_04 = ground->m_lastFace;
+      p->m_ground.m_lastFace = ground->m_lastFace;
       p->m_ground.m_pos.Set(p->m_placed);
     }
   }
@@ -281,7 +281,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
         m_ground.m_pos.Set(t);
       }
       m_ground.m_face = ground->m_face;
-      m_ground.m_04 = ground->m_lastFace;
+      m_ground.m_lastFace = ground->m_lastFace;
       m_riderMatrix = m_matrix;
       m_touching = 0;
       m_touchingMore = 0;
@@ -368,7 +368,7 @@ void CrashBody::Collide(CollSurface *surface) {
             a.vy = h;
           }
         } else {
-          VecFromAngle((short *)&p->m_ground.m_face->m_edges[r],
+          VecFromAngle(&p->m_ground.m_face->m_edgeParts[r],
                        &p->m_ground.m_normal, 14);
           hit = 1;
         }
@@ -1123,7 +1123,7 @@ void CrashBody::Move() {
       // and the hit block's n $s2 (group D78b)
       // (docs/decomp.md, "Steering that stays")
       do {
-        VecFromAngle((short *)&m_ground.m_face->m_edges[r], pn, 14);
+        VecFromAngle(&m_ground.m_face->m_edgeParts[r], pn, 14);
         hit = 1;
       } while (0);
     }

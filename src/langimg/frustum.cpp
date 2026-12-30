@@ -1553,7 +1553,7 @@ int CollPos::Move(Vector3 *v0) {
     int i;
     int m = 0;
 
-    i = *(short *)&cur->m_edges[3] < 0 ? 2 : 3;
+    i = cur->m_edgeParts[3].m_angle < 0 ? 2 : 3;
     do {
       if (d[i] < m) {
         int nb = cur->m_nb[i];
