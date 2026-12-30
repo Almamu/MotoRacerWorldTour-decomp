@@ -412,7 +412,7 @@ void CModuleMr3::RaceReset() {
       mb->m_lastSecondSeq = 0;
     }
     m_steps->m_clockOn = 0;
-    m_steps->m_17 = 0;
+    m_steps->m_stepRunning = 0;
     if (m_feeds[0]) {
       ((HudFeed *)m_feeds[0])->Clear();
     }

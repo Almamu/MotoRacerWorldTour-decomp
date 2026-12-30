@@ -741,9 +741,9 @@ void CModuleMr3::CountEntries() {
   int m;
   int one;
 
-  m_318 = r->m_mode;
-  m_31C = r->m_kind;
-  m_320 = r->m_laps;
+  m_keptMode = r->m_mode;
+  m_keptKind = r->m_kind;
+  m_keptLaps = r->m_laps;
   n = 0;
   end = &r->m_entries[0];
   p = &r->m_entries[4];

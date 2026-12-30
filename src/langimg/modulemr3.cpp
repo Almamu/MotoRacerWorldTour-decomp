@@ -49,7 +49,7 @@ CModuleMr3::CModuleMr3() {
   for (k = 0; k < 2; k++) {
     m_camPitch[k] = 0;
     m_camYaw[k] = 0;
-    m_410[k] = 0;
+    m_camRoll[k] = 0;
     m_camDistance[k] = 0x7000;
     m_camPointX[k] = 0x15;
     m_camPointY[k] = -0x5B;

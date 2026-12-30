@@ -121,7 +121,7 @@ void CModuleMr3::StartCountdown() {
     }
   }
   m_steps->m_clockOn = 1;
-  m_steps->m_17 = 0;
+  m_steps->m_stepRunning = 0;
   m_hudRedraw |= 1;
 }
 

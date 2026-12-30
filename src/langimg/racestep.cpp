@@ -235,7 +235,7 @@ int CModuleMr3::RaceStart() {
     m_steps->m_seqs[9]->Start(1, 0, -1);
   }
   m_race->m_hudRedraw = 1;
-  m_steps->m_17 = 1;
+  m_steps->m_stepRunning = 1;
   if (m_race->m_mode & Race::MODES_GHOST) {
     s_ghostReplay.Rewind();
     s_recordingPath.Clear();
