@@ -1725,13 +1725,13 @@ void RaceEntry::Animate(Pose *p) {
             }
             m_player.Start(
                 (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]],
-                now, (int)m_curPose);
+                now, m_curPose);
           } else {
             m_crash.m_fall = CrashBody::FALL_AIR;
             m_player.Start(
                 (AnimTrack *)
                     m_riderTracks[gCrashFallTrack[CrashBody::FALL_AIR]],
-                now, (int)m_curPose);
+                now, m_curPose);
           }
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -3) {
@@ -1740,7 +1740,7 @@ void RaceEntry::Animate(Pose *p) {
           m_player.Start(
               (AnimTrack *)
                   m_riderTracks[gCrashFallTrack[CrashBody::FALL_THROWN]],
-              now, (int)m_curPose);
+              now, m_curPose);
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
           m_crashAsk = 2;
@@ -1751,7 +1751,7 @@ void RaceEntry::Animate(Pose *p) {
           }
           m_player.Start(
               (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
-              (int)m_curPose);
+              m_curPose);
           m_crash.m_nextTracks = 0;
         }
         d = m_bike;
@@ -1774,7 +1774,7 @@ void RaceEntry::Animate(Pose *p) {
       if (k != none) {
         pl = &m_player;
         if (!m_player.m_on) {
-          pl->Start((AnimTrack *)m_riderTracks[k], now, (int)m_curPose);
+          pl->Start((AnimTrack *)m_riderTracks[k], now, m_curPose);
         }
         m_startTrack = none;
       } else if (e) {
@@ -1798,8 +1798,7 @@ void RaceEntry::Animate(Pose *p) {
             m_trickTime = 0;
             m_landTime = now;
           } else if (m_trickTime && m_landTime + 100 < now) {
-            m_player.Start((AnimTrack *)m_riderTracks[m_trick], now,
-                           (int)m_curPose);
+            m_player.Start((AnimTrack *)m_riderTracks[m_trick], now, m_curPose);
             m_trickState = TRICK_PLAYING;
             m_trickSfx = 0;
             gRace->m_cameras[m_index]->m_swingState = Camera::SWING_TRICK;
@@ -2556,7 +2555,7 @@ void RaceEntry::CrashStep(int dt) {
           m_anim.m_chans[2].m_offset.Set(0, 0, 0);
         } else if (k >= 0) {
           m_player.Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime,
-                         (int)m_crash.m_owner->m_curPose);
+                         m_crash.m_owner->m_curPose);
         } else {
           done = 1;
         }
