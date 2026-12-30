@@ -24,9 +24,9 @@ void Rumble::Reset() {
   int i;
 
   for (i = 0; i < 2; i++) {
-    gRumblePattern[i] = 0;
-    m_since[i] = 0x4B;
-    m_fade[i] = 6;
+    gRumblePattern[i] = PATTERN_NONE;
+    m_since[i] = NO_JOLT;
+    m_fade[i] = FADE_STEPS + 1;
   }
 }
 
@@ -56,7 +56,7 @@ void RumbleVSync(void) {
       InputRumble(i, 0);
     }
   }
-  gRumbleStep = (gRumbleStep + 1) & 7;
+  gRumbleStep = (gRumbleStep + 1) & (Rumble::PATTERN_STEPS - 1);
 }
 
 /* Player i's pad vibration picked each frame, while it's on: its pattern
@@ -73,11 +73,11 @@ void Rumble::Update(int i, RaceEntry *e) {
   }
   any = 0;
   if (!e->m_crashing) {
-    m_since[i] = 75;
-    gRumblePattern[i] = 0;
+    m_since[i] = NO_JOLT;
+    gRumblePattern[i] = PATTERN_NONE;
     gRumbleStrength[i] = 0;
   }
-  if (e->m_crashing && m_since[i] == 75) {
+  if (e->m_crashing && m_since[i] == NO_JOLT) {
     any = 1;
     lvl = 0x6F;
     gRumblePattern[i] = 5;
@@ -87,37 +87,38 @@ void Rumble::Update(int i, RaceEntry *e) {
   if (b->OffRoad()) {
     if (b->m_moveSpeed > 0x5000) {
       gRumblePattern[i] = b->m_moveSpeed / 81920 + 1;
-      gRumblePattern[i] = gRumblePattern[i] < 0   ? 0
-                          : gRumblePattern[i] > 6 ? 6
-                                                  : gRumblePattern[i];
+      gRumblePattern[i] = gRumblePattern[i] < PATTERN_NONE ? PATTERN_NONE
+                          : gRumblePattern[i] > PATTERN_FULL
+                              ? PATTERN_FULL
+                              : gRumblePattern[i];
       any = 1;
     } else {
-      gRumblePattern[i] = 0;
+      gRumblePattern[i] = PATTERN_NONE;
       any = 0;
     }
   }
-  if (b->m_landed && m_since[i] == 75) {
+  if (b->m_landed && m_since[i] == NO_JOLT) {
     gRumblePattern[i] = 3;
     any = 1;
     m_fade[i] = 2;
     gRumbleStrength[i] = lvl;
   }
-  if (m_fade[i] < 5 && m_since[i] == 75) {
+  if (m_fade[i] < FADE_STEPS && m_since[i] == NO_JOLT) {
     gRumblePattern[i] = 5;
     gRumbleStrength[i] = lvl - m_fade[i] * 2;
     m_fade[i]++;
     any = 1;
   }
-  if (m_since[i] < 75) {
+  if (m_since[i] < NO_JOLT) {
     // Read through a pointer to the entry's crash, as the original does (read
     // from e, the loads take other registers)
     CrashBody *q = &e->m_crash;
 
     if (q->m_touchingMore) {
-      gRumblePattern[i] = 6;
+      gRumblePattern[i] = PATTERN_FULL;
       m_fade[i] = 3;
     } else if (m_fade[i] <= 0) {
-      gRumblePattern[i] = 0;
+      gRumblePattern[i] = PATTERN_NONE;
     }
     if (q->m_touching) {
       gRumbleStrength[i] = 0x40;
@@ -127,14 +128,14 @@ void Rumble::Update(int i, RaceEntry *e) {
     m_since[i]++;
     any = 1;
     if (--gRumblePattern[i] <= 0) {
-      gRumblePattern[i] = 0;
+      gRumblePattern[i] = PATTERN_NONE;
     }
-    if (m_since[i] == 75) {
+    if (m_since[i] == NO_JOLT) {
       m_fade[i] = 0;
     }
   }
   if (!any) {
-    gRumblePattern[i] = 0;
+    gRumblePattern[i] = PATTERN_NONE;
   }
 }
 
@@ -142,7 +143,7 @@ void Rumble::Update(int i, RaceEntry *e) {
  * code, its initialized data in .data before the libraries' (0x800B8788),
  * its uninitialized globals in .bss (0x800D11A8; docs/data_map.md, ".bss"). */
 extern "C" {
-int gRumblePatterns[7][8] = {
+int gRumblePatterns[Rumble::PATTERN_FULL + 1][Rumble::PATTERN_STEPS] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 0},
     {0, 1, 1, 0, 0, 1, 0, 0}, {0, 1, 0, 0, 0, 1, 0, 1},
     {1, 1, 0, 1, 0, 1, 0, 1}, {0, 1, 1, 1, 0, 0, 0, 1},

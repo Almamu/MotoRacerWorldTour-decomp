@@ -17,7 +17,7 @@ void BitStream::Clear() {
   m_halfCount = 0;
   m_owned = 0;
   m_size = 0;
-  m_mode = 0;
+  m_mode = MODE_CLOSED;
   Rewind();
 }
 
@@ -103,12 +103,12 @@ void BitStream::Open(int mode) {
   }
   Rewind();
   m_mode = mode;
-  if (mode == 2) {
+  if (mode == MODE_WRITE) {
     SetWord(0);
   }
 }
 
-void BitStream::Close() { m_mode = 0; }
+void BitStream::Close() { m_mode = MODE_CLOSED; }
 
 void BitStream::SetWord(u32 v) {
   if (!AtEnd()) {
@@ -183,7 +183,7 @@ int BitStream::Read(int n) {
 /* s copied into d. */
 void BitStream::Copy(BitStream *s) {
   if (s->HasBuffer()) {
-    Open(2);
+    Open(MODE_WRITE);
     s->Rewind();
     while (!AtEnd()) {
       SetWord(s->GetWord());

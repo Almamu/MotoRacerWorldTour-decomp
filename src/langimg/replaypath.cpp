@@ -104,12 +104,12 @@ void ReplayPath::Reset(int a) {
 void ReplayPath::Clear() {
   Reset(1);
   m_written = 0;
-  m_stream.Open(2);
+  m_stream.Open(BitStream::MODE_WRITE);
 }
 
 void ReplayPath::Rewind() {
   Reset(0);
-  m_stream.Open(1);
+  m_stream.Open(BitStream::MODE_READ);
 }
 
 /* A frame written: each part a bit (present or not), then its values. */

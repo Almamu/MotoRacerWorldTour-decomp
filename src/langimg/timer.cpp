@@ -27,7 +27,7 @@ Timer::Timer() {
   m_frameRate = 0;
   m_fps = 0;
   m_avgFps = 0;
-  m_nowWord &= 0xC0000000;
+  m_nowWord &= ~TIME_MASK;
   m_histPos = 0;
   m_nowWord |= 0x40000000;
   memset(m_hist, 0, sizeof(m_hist));
@@ -58,8 +58,8 @@ void Timer::Reset() {
   m_histPos = 0;
   m_08 = 1;
   m_0C = 0;
-  for (i = 0; i < 4; i++) {
-    m_hist[i] = 0x23;
+  for (i = 0; i < HISTORY; i++) {
+    m_hist[i] = RESTART_FRAME_MS;
   }
   m_frames = 0;
 }
@@ -68,8 +68,8 @@ void Timer::Start() {
   int e;
   int r;
 
-  m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
-  m_last = m_now.m_t - 0x23;
+  m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
+  m_last = m_now.m_t - RESTART_FRAME_MS;
   e = m_now.m_t - m_last;
   if (e > 0) {
     r = e > 0x7FFFFFFF ? 0x7FFFFFFF : e;
@@ -92,11 +92,11 @@ void Timer::Update() {
     m_togglePause = 0;
   }
   if (m_first) {
-    m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
-    m_last = m_now.m_t - 0x23;
+    m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
+    m_last = m_now.m_t - RESTART_FRAME_MS;
   } else {
     m_last = m_now.m_t;
-    m_nowWord = (m_nowWord & 0xC0000000) | (ClockUpdate() & 0x3FFFFFFF);
+    m_nowWord = (m_nowWord & ~TIME_MASK) | (ClockUpdate() & TIME_MASK);
   }
   e = m_now.m_t - m_last;
   if (e > 0) {
@@ -115,11 +115,11 @@ void Timer::Update() {
   }
   q = m_hist;
   m_hist[m_histPos] = m_elapsed;
-  if (++m_histPos >= 4) {
+  if (++m_histPos >= HISTORY) {
     m_histPos = 0;
   }
   m_avgFps = 0;
-  for (i = 0; i < 4; i++) {
+  for (i = 0; i < HISTORY; i++) {
     m_avgFps += q[i];
   }
   if (m_avgFps) {
@@ -136,8 +136,8 @@ void Timer::EndFrame(int n) {
   if (!m_paused) {
     m_frames++;
     if (m_restart) {
-      m_frameMs = 0x23;
-      m_rawMs = 0x23;
+      m_frameMs = RESTART_FRAME_MS;
+      m_rawMs = RESTART_FRAME_MS;
     } else {
       m_frameMs = m_elapsed;
       m_rawMs = m_now.m_t - m_last;
@@ -146,11 +146,11 @@ void Timer::EndFrame(int n) {
       m_frameMs = n;
       m_rawMs = n;
     }
-    if (m_frameMs > 0x42) {
-      m_frameMs = 0x42;
+    if (m_frameMs > MAX_FRAME_MS) {
+      m_frameMs = MAX_FRAME_MS;
     }
-    if (m_frameMs < 0x14) {
-      m_frameMs = 0x14;
+    if (m_frameMs < MIN_FRAME_MS) {
+      m_frameMs = MIN_FRAME_MS;
     }
     m_frameRate = 0x3E8000 / m_frameMs;
   } else {

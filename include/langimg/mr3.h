@@ -119,6 +119,14 @@ struct Mr3Step {
 struct VrmTexture;
 struct Backdrop;
 struct TrackMap {
+  enum {
+    WIDTH = 0x68, // the map's image, in pixels
+    HEIGHT = 0x40,
+    DOT_COLOUR = 0xF04020,      // a racer's dot (BGR)
+    PLAYER_DOT_COLOUR = 0xFF40, // a player's
+    LEADER_DOT_COLOUR = 0xFF    // the leader's
+  };
+
   short m_x, m_y;
   Matrix m_mat;        // 0x04: the track to the map
   VrmTexture *m_dot;   // 0x24: the racers' dot
