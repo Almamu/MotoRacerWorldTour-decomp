@@ -12,6 +12,8 @@
 #include "langimg/screen.h"
 #include "langimg/vrm.h"
 
+struct Camera;
+
 // The gap's time for each player (0x64 bytes): where it slides from and to,
 // its text (TimeSplit's, with colour codes) and an image beside it
 struct RaceGap {
@@ -22,9 +24,9 @@ struct RaceGap {
   short m_y[2];    // 0x0C
   short m_x[2];    // 0x10: where it is now
   short m_margin[2];
-  char m_text[2][0x20]; // 0x18
-  short m_timer[2];     // 0x58: the slide's countdown (ms); < 0: hidden
-  u8 *m_image[2];       // 0x5C: its texture (a VrmTexture), or 0
+  char m_text[2][0x20];   // 0x18
+  short m_timer[2];       // 0x58: the slide's countdown (ms); < 0: hidden
+  VrmTexture *m_image[2]; // 0x5C: its texture, or 0
 
   void Place(int i, int k, Screen *w, int flags);
   void SetTime(int i, int v, int c);
@@ -56,13 +58,13 @@ struct TrickMsg {
   short m_value[2];
   short m_starX[2]; // 0x18: the stars'
   short m_starY[2];
-  short m_20[2];        // only written, never read
-  int m_progress[2];    // 0x24: how far through the trick's track (4096ths)
-  int m_start[2];       // 0x2C: when its state was set
-  int m_length[2];      // 0x34: how long it lasts
-  char m_text[2][0x20]; // 0x3C
-  int m_state[2];       // 0x7C: STATE_*
-  int m_image[2];       // 0x84: its texture (a VrmTexture), or 0
+  short m_20[2];          // only written, never read
+  int m_progress[2];      // 0x24: how far through the trick's track (4096ths)
+  int m_start[2];         // 0x2C: when its state was set
+  int m_length[2];        // 0x34: how long it lasts
+  char m_text[2][0x20];   // 0x3C
+  int m_state[2];         // 0x7C: STATE_*
+  VrmTexture *m_image[2]; // 0x84: its texture, or 0
 
   void Place(int i, int k, Screen *w, int flags, int c);
   void Clear(int i);
@@ -212,9 +214,12 @@ extern HudLayoutList *gHudLayouts; // an SDF variable
 extern void *gRaceGap;             // a RaceGap (an SDF object)
 extern void *gTrickMsg;            // a TrickMsg (an SDF object)
 
-int HudContextSet(int race, int entry, int index, int screen, int player,
-                  int frame);
+int HudContextSet(Race *race, RaceEntry *entry, int index, Screen *screen,
+                  int player, int frame);
 void HudContextClear(void);
+// The map's markers (chunk_57): all cleared, and drawn for camera c
+void MapMarkersReset(void);
+void MapMarkersDraw(Race *r, Camera *c, RaceEntry *b, int s);
 void DashboardShow(int x, int y);
 void PauseTextDraw(void);
 extern StartLights gStartLights; // the start's lights (racedraw.cpp)

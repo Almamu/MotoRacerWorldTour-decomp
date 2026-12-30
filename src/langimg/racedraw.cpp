@@ -35,9 +35,6 @@
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 int D_800C676C = 0;
 
-void MapMarkersReset(void);
-void MapMarkersDraw(Race *r, int a, RaceEntry *b, int s);
-
 int RaceEntry::Checkpoints(CModuleMr3 *o) {
   int n = PassCheckpoint(o);
   int r = 0;
@@ -520,7 +517,7 @@ int CModuleMr3::Draw() {
               if (n >= 0) {
                 b = &r->m_entries[n];
               }
-              MapMarkersDraw(r, (int)m_cameras[j], b, r->m_trackKind);
+              MapMarkersDraw(r, m_cameras[j], b, r->m_trackKind);
             }
             sys = gDisplay;
             a = 0;
@@ -909,7 +906,7 @@ void CModuleMr3::DrawViewText(int i) {
   if (n >= 0) {
     b = &r->m_entries[n];
   }
-  if (!HudContextSet((int)r, (int)b, n, (int)gScreen, i, m_frames)) {
+  if (!HudContextSet(r, b, n, gScreen, i, m_frames)) {
     return;
   }
   sp = PlayerHudLayout(i);

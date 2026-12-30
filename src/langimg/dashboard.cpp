@@ -46,21 +46,21 @@ static inline void PutShort(short *d, int v) { *d = v; }
  * alignment. */
 void RaceGap::Place(int i, int k, Screen *w, int flags) {
   if (w->m_44 && w->m_used) {
-    u8 *tex = 0;
+    VrmTexture *tex = 0;
     int width, tw, th, fh, a;
     int m;
     int sw; // the text's width, the call's result in its own variable
 
     if (k != -1) {
-      tex = (u8 *)gVrmTable[k];
+      tex = (VrmTexture *)gVrmTable[k];
     }
     sw = gRaceFont0[0]->TextWidth("1  00 : 00");
     tw = 0;
     th = 0;
     fh = gRaceFont0[1]->m_height;
     if (tex) {
-      tw = tex[4] - tex[0] + 1;
-      th = tex[5] - tex[1] + 1;
+      tw = tex->m_u1 - tex->m_u0 + 1;
+      th = tex->m_v1 - tex->m_v0 + 1;
       m_margin[i] = (tw - sw) >> 1;
     } else {
       m_margin[i] = 0;
@@ -197,7 +197,7 @@ void RaceGap::Draw(int i) {
       gSpriteMode = 4;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
-      ((VrmTexture *)m_image[i])->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
+      m_image[i]->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
     }
     Font::s_flags = 0;
     if (Font::s_mode != 8 || Font::s_grey) {
@@ -273,21 +273,21 @@ void RaceGap::Clear(int i) {
  * ints load with lw (a field read stored straight into a short narrows to
  * lhu). */
 void TrickMsg::Place(int i, int k, Screen *w, int flags, int c) {
-  u8 *f = (u8 *)gVrmTable[29];
+  VrmTexture *f = (VrmTexture *)gVrmTable[29];
   Font *d = gRaceFont0[1];
-  u8 *t;
+  VrmTexture *t;
   int fh, tw, th, y;
 
   tw = 0;
   th = 0;
-  m_image[i] = (int)gVrmTable[k];
+  m_image[i] = (VrmTexture *)gVrmTable[k];
   m_00[i] = 1;
   m_below[i] = c;
-  fh = f[4] - f[0] + 2;
-  t = (u8 *)m_image[i];
+  fh = f->m_u1 - f->m_u0 + 2;
+  t = m_image[i];
   if (t) {
-    tw = t[4] - t[0] + 1;
-    th = t[9] - t[1] + 1;
+    tw = t->m_u1 - t->m_u0 + 1;
+    th = t->m_v2 - t->m_v0 + 1;
   }
   {
     int e = d->m_height + 3;
@@ -447,7 +447,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
     int x = m_x[i];
     int y = m_y[i];
     int k, n, step;
-    u8 *img;
+    VrmTexture *img;
 
     r = 1;
     Font::s_flags = 0;
@@ -462,9 +462,9 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
     }
     gRaceFont0[1]->Draw(m_text[i], x, y, 0);
     if (m_image[i]) {
-      u8 *m = (u8 *)m_image[i];
-      int w = (m[4] - m[0] + 1) >> 1;
-      int hh = (m[9] - m[1] + 1) >> 1;
+      VrmTexture *m = m_image[i];
+      int w = (m->m_u1 - m->m_u0 + 1) >> 1;
+      int hh = (m->m_v2 - m->m_v0 + 1) >> 1;
       int f;
       int v;
 
@@ -502,13 +502,13 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
-      ((VrmTexture *)m_image[i])->Draw(0, x, y);
+      m_image[i]->Draw(0, x, y);
     }
     x = m_starX[i];
     y = m_starY[i];
-    img = (u8 *)gVrmTable[29];
+    img = (VrmTexture *)gVrmTable[29];
     n = m_progress[i] * 5 >> 12;
-    step = img[4] - img[0] + 3;
+    step = img->m_u1 - img->m_u0 + 3;
     for (k = 0; k < 5; k++) {
       if (n >= k) {
         gSpriteMode = 0;
@@ -517,7 +517,7 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
         gSpriteMode = 4;
         gSpriteLevel = 0x80;
       }
-      ((VrmTexture *)img)->Draw(0, x, y);
+      img->Draw(0, x, y);
       x += step;
     }
   }
@@ -669,14 +669,14 @@ void HudLayout::Draw(int first, int last, int stored) {
  * store is to an array element: as a scalar's, the scheduler (it runs
  * backwards) took it for one no store through w can reach and moved it
  * after the others, where the original stores it first. */
-int HudContextSet(int a, int b, int c, int d, int e, int f) {
+int HudContextSet(Race *a, RaceEntry *b, int c, Screen *d, int e, int f) {
   int r;
   HudContext *w = &gHudContext;
 
-  gHudContext.m_race = (Race *)a;
-  w->m_entry = (RaceEntry *)b;
+  gHudContext.m_race = a;
+  w->m_entry = b;
   w->m_index = c;
-  w->m_screen = (Screen *)d;
+  w->m_screen = d;
   w->m_player = e;
   w->m_frame = f;
   r = 0;
@@ -973,21 +973,21 @@ void DashboardShow(int x, int y) {
 
 void PauseTextDraw(void) {
   if (gTimer.m_now.m_t & 0x100) {
-    int font;
-    int h[2];
+    Font *font;
+    RECT r;
 
     Font::s_flags = 0x110;
-    font = (int)gVrmTable[18];
+    font = (Font *)gVrmTable[18];
     if (Font::s_colour != 0xFFFF) {
       Font::s_colour = 0xFFFF;
       FontSetColour();
     }
     sprintf(&gTextWork, "PAUSE");
-    if (gDisplay->m_screens.CurrentRect((RECT *)h)) {
+    if (gDisplay->m_screens.CurrentRect(&r)) {
       int x = gScreen->m_cx;
       int y = gScreen->m_innerH;
 
-      ((Font *)font)->Draw(&gTextWork, x, y / 2, 0);
+      font->Draw(&gTextWork, x, y / 2, 0);
     }
   }
 }
@@ -1000,7 +1000,7 @@ extern int gMapDistanceShifts[7]; // the distances' shifts
 // MapMarkersSort sort them into a list, and draws each one the flags show as a
 // small triangle (a POLY_F3 and a draw mode packet). One pointer, m, walks the
 // markers and then the list.
-void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
+void MapMarkersDraw(Race *f, Camera *a, RaceEntry *me, int s) {
   u32 fl = gGameState.m_bits;
   int edge = fl >> 1;
   edge &= 1;
@@ -1055,7 +1055,7 @@ void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
     } while (i <= n - 1);
     *bp = 0;
     if (k > 0) {
-      list = MapMarkersSort(gMapMarkers, (Camera *)a, bodies, s);
+      list = MapMarkersSort(gMapMarkers, a, bodies, s);
     }
     for (m = list; m; m = m->m_next) {
       int bit = 1 << m->kind;
@@ -1149,7 +1149,7 @@ void MapMarkersReset(void) {
   MapMarker *e = gMapMarkers;
 
   for (; i != 0; i--) {
-    *(u32 *)e |= 0xF0; // who: none
+    e->who = 0xF; // none
     e++;
   }
 }
