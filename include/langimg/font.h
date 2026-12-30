@@ -131,9 +131,10 @@ struct KernTables : NameList {
   KernTable *Table(int i) { return (KernTable *)m_items[i]; }
 };
 
-// A table of keys (0 for none) and their values (KeyTable a placeholder name)
+// A table of fonts (0 for none) and their values (gFontTable; KeyTable a
+// placeholder name)
 struct KeyTable {
-  int *m_keys;
+  Font **m_keys;
   int *m_values;
   int m_count;
 
@@ -141,11 +142,11 @@ struct KeyTable {
   ~KeyTable(); // Free
   void Free();
   void Alloc(int n);
-  int Add(int key, int value);
+  int Add(Font *key, int value);
   void RemoveAt(int i);
-  int Find(int key);
+  int Find(Font *key);
   int FirstFree();
-  int Key(int i);
+  Font *Key(int i);
 };
 
 // The fonts' table (the menus' modules fill it; chunk_03 draws a text in its

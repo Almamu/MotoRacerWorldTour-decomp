@@ -780,10 +780,10 @@ void MenuStartHandle(Scene *m) {
 void MenuStartDraw(Scene *) {
   if (gGameState.m_cheats & (1 << GameState::CHEAT_BUILD_TEXT)) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
-    int h = gFontTable->Key(1);
+    Font *h = gFontTable->Key(1);
 
     Font::s_flags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
-    ((Font *)h)->DrawText(s, 0x100, 0x100);
+    h->DrawText(s, 0x100, 0x100);
   }
 }
 

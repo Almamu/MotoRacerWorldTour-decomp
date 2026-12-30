@@ -1011,7 +1011,7 @@ void KeyTable::Free() {
 
 void KeyTable::Alloc(int n) {
   if (n > 0) {
-    m_keys = new int[n];
+    m_keys = new Font *[n];
     m_values = new int[n];
     if (m_keys) {
       memset(m_keys, 0, n * 4);
@@ -1020,7 +1020,7 @@ void KeyTable::Alloc(int n) {
   }
 }
 
-int KeyTable::Add(int k, int v) {
+int KeyTable::Add(Font *k, int v) {
   int i;
 
   Find(k);
