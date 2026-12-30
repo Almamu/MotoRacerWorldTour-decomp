@@ -361,6 +361,9 @@ struct BootInfo {
   };
 };
 extern BootInfo *gBootInfo; // 0x80010000 (chunk_71b's data)
+// [0]: the language when the boot executable hasn't run (cardpages.cpp's; the
+// other words nothing reads)
+extern int gDefaultLanguage[8];
 
 // The records of all the tracks, as the default ones are copied over
 // GameState::m_records whole (chunk_27)

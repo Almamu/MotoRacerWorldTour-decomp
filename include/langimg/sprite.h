@@ -12,12 +12,18 @@
 
 // How the next sprites are drawn: bits 0-1 the semi-transparency mode (or,
 // opaque and not coloured, the one channel gSpriteLevel lights: 1 red, 2 green,
-// 3 blue), bit 2 semi-transparent, bit 3 coloured by gSpriteRed-gSpriteBlue
-// rather than grey at gSpriteLevel
+// 3 blue), bit 2 semi-transparent, bit 3 coloured by gSpriteColour rather
+// than grey at gSpriteLevel
 extern u8 gSpriteMode;
 extern u8 gSpriteLevel; // the grey level (0x80 the texture's own colours)
-extern u8 gSpriteRed, gSpriteGreen, gSpriteBlue;
-// The three as one word (0xBBGGRR), as most callers set them
-extern int gSpriteColour asm("gSpriteRed");
+// The colour the sprites are drawn in: its three channels, or the three as
+// one word (0xBBGGRR), as most callers set them
+union SpriteColour {
+  struct {
+    u8 m_red, m_green, m_blue;
+  } m_rgb;
+  int m_word;
+};
+extern SpriteColour gSpriteColour;
 
 #endif

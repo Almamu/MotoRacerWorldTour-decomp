@@ -14,9 +14,8 @@ struct KeySeq {
   u16 m_keys[8]; // its keys, 0 at the end
 };
 
-extern int
-    gCheatSeqs; // the cheats' sequences (declared small: its address is one la)
-extern int gCheatSeqCount; // and their count
+extern KeySeq gCheatSeqs[11]; // the cheats' sequences (menupages.cpp's)
+extern int gCheatSeqCount;    // and their count
 
 // Feeds key to n sequences; the longest one completed's value, or -1 (the
 // last argument is unused)

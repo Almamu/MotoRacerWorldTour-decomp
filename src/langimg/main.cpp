@@ -33,9 +33,6 @@ struct PadLayout {
 };
 
 void MenuConfigurationShow(ConfigPage *s, Scene *m);
-// The layouts, read as a const array (MenuConfigurationShow: a load sched2 may
-// move over the stores before it, the mechanism of #940)
-extern PadLayout *const gPadLayouts[1];
 
 /* After chunk_67's data (0x800C8DBC; its file's or this one's), five words of
  * the game's: a seed chunk_36c sets (chunk_38 reads it), a word chunk_71
@@ -105,11 +102,11 @@ int D_800C91F8[38] = {
     6, 0, 1, -1, 2, -1,
 };
 // clang-format on
-// Defined under another name: the reads need the const [1] view above (a const
-// definition goes to .rodata; one of [8] moves MenuConfigurationShow's slots)
-int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
-    D_800C8DD0, D_800C8E68, D_800C8F00, D_800C8F98,
-    D_800C9030, D_800C90C8, D_800C9160, D_800C91F8};
+// The layouts by pad type
+PadLayout *gPadLayouts[8] = {(PadLayout *)D_800C8DD0, (PadLayout *)D_800C8E68,
+                             (PadLayout *)D_800C8F00, (PadLayout *)D_800C8F98,
+                             (PadLayout *)D_800C9030, (PadLayout *)D_800C90C8,
+                             (PadLayout *)D_800C9160, (PadLayout *)D_800C91F8};
 void GameSetup(void);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(Ev *ev, CModule *module, ScenePlayer *k);

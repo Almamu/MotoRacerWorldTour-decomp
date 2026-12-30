@@ -378,7 +378,7 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
     c[1] >>= 1;
     c[2] >>= 1;
     c[3] >>= 1;
-    gSpriteColour = page;
+    gSpriteColour.m_word = page;
     align = CobjetTextAlign(prim);
     if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
       VrmTexture *t = prim->m_texture;
@@ -816,7 +816,7 @@ void Dashboard::Draw(int wide) {
   sprintf(buf, "%01i", m_gear);
   gSpriteMode = 4;
   gSpriteLevel = 0x80;
-  gSpriteColour = 0xFFFFFF;
+  gSpriteColour.m_word = 0xFFFFFF;
   Font::s_flags = 0;
   if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey) {
     Font::s_mode = Font::MODE_COLOUR;

@@ -33,20 +33,19 @@
 #include "langimg/vrm.h"
 
 // This file's data, declared before its definitions below
-extern int gCardIconClut, gCardIconFrame; // declared small: one la each
-extern int gDemoTracks[], gDemoTimes[];
+// gDemoTracks unsized (its address split, as the original's), gDemoTimes sized
+// (small data to cc1: its address one la)
+extern int gDemoTracks[], gDemoTimes[3];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
-extern int gDefaultLanguage;
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
  * chunk's strings (26/27 interleave: one file) */
-int gCardIconClut_def[7] __asm__("gCardIconClut") = {
-    0x36957BBC, 0x49265E2F, 0x0FBC2483, 0x73384D47,
-    0x55CB6271, 0x2D070A9C, 0x7FFF25D5};
+int gCardIconClut[7] = {0x36957BBC, 0x49265E2F, 0x0FBC2483, 0x73384D47,
+                        0x55CB6271, 0x2D070A9C, 0x7FFF25D5};
 // clang-format off
-int gCardIconFrame_def[72] __asm__("gCardIconFrame") = {
+int gCardIconFrame[72] = {
     0x6987DDDD, 0xDDDD7896, 0x333380DD, 0xDD086333, 0x3333320D, 0xD0233323,
     0x3551518D, 0xD81555D8, 0x45454537, 0x73533453, 0x45454538, 0x84151453,
     0x45454539, 0x99533453, 0x44444436, 0x644B3443, 0x33333336, 0x63333333,
@@ -230,19 +229,6 @@ void CModuleMenu::ShowRaceResult() {
   }
 }
 
-// CanimMove built by hand: its base in place, then its vtable and field. As
-// `new CanimMove` (GCC's implicit constructor, inlined; placement new, an
-// inline helper, the locals in any order: tried) CanimVertex's and
-// CanimMoveCamera's registers swap (s5/s6)
-extern int gCanimMoveVtable __asm__("_vt.9CanimMove");
-
-static inline CanimMove *BuildCanimMove(CanimMove *p) {
-  new (p) CanimBase;
-  VtableOf(p) = &gCanimMoveVtable;
-  p->m_path.m_facePath = 0;
-  return p;
-}
-
 // The SDF file's name for the language: a sprintf in each arm, which
 // cross-jumping merges from the format's address on (the name's address set
 // first in each arm, as the original's; through an inline returning the number,
@@ -254,7 +240,7 @@ static inline CanimMove *BuildCanimMove(CanimMove *p) {
     if (s && s->m_magic == 0x12345670) {                                       \
       sprintf(name, fmt, s->m_language);                                       \
     } else {                                                                   \
-      sprintf(name, fmt, gDefaultLanguage);                                    \
+      sprintf(name, fmt, gDefaultLanguage[0]);                                 \
     }                                                                          \
   }
 
@@ -279,14 +265,14 @@ int CModuleMenu::Start(int *a) {
   dbg = gGameState.m_settings.m_restartMenu != 0;
   if (m_fresh) {
     m_cardIcon.m_frames = 1;
-    m_cardIcon.m_clut = (CardClut *)&gCardIconClut;
-    m_cardIcon.m_frame[0] = (CardFrame *)&gCardIconFrame;
-    m_cardIcon.m_frame[1] = (CardFrame *)&gCardIconFrame;
-    m_cardIcon.m_frame[2] = (CardFrame *)&gCardIconFrame;
+    m_cardIcon.m_clut = (CardClut *)gCardIconClut;
+    m_cardIcon.m_frame[0] = (CardFrame *)gCardIconFrame;
+    m_cardIcon.m_frame[1] = (CardFrame *)gCardIconFrame;
+    m_cardIcon.m_frame[2] = (CardFrame *)gCardIconFrame;
     CardSetup(&m_cardIcon, "BESCES-03037O", "Moto Racer World Tour");
   }
   an0 = new CanimVertex;
-  an1 = BuildCanimMove((CanimMove *)__builtin_new(0x9C));
+  an1 = new CanimMove;
   an2 = new CanimMoveCamera;
   an3 = new CanimSide;
   c0 = new Cobjet;
@@ -608,10 +594,7 @@ int CModuleMenu::Draw() {
 
 // The game menu's step by the stage's state: 4 sets up the keys, 7 starts the
 // next demo from two tables by gGameDemoIndex (clamped to 0-2), 6 quits to the
-// module the flags at 0xB4 and 0xBC pick. gDemoTimes is declared 8 bytes long
-// (-G8 small data to cc1: its address one la) and gDemoTracks is the header's
-// array (split).
-extern int gDemoTimesS[2] __asm__("gDemoTimes");
+// module the flags at 0xB4 and 0xBC pick.
 int CModuleMenu::Frame() {
   int s;
 
@@ -659,7 +642,7 @@ int CModuleMenu::Frame() {
           } while (0);
         } while (0);
         int c = *(int *)(k + (char *)gDemoTracks);
-        int b = *(int *)(k + (char *)gDemoTimesS);
+        int b = *(int *)(k + (char *)gDemoTimes);
 
         gGameState.m_demoTime = b;
         DemoStart(c);

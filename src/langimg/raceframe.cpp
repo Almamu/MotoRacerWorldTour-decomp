@@ -173,7 +173,7 @@ void CModuleMr3::DrawSlipstream(int i) {
       }
       gSpriteMode = 0;
       gSpriteLevel = 0x80;
-      gSpriteColour = 0xFFFFFF;
+      gSpriteColour.m_word = 0xFFFFFF;
       scr = gScreen;
       n = s_slipstreamFrame[i] >> 2;
       imgs = &s_slipstreamImage0;

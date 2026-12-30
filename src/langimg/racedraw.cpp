@@ -799,7 +799,7 @@ void CModuleMr3::DrawText() {
     int f;
 
     gSpriteMode = 4;
-    gSpriteColour = 0xFFFFFF;
+    gSpriteColour.m_word = 0xFFFFFF;
     f = (int)gVrmTable[21];
     gSpriteLevel = 0x80;
     ((VrmTexture *)f)->Draw(0x20, g->m_right, g->m_top);

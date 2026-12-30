@@ -660,7 +660,7 @@ void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c) {
 
   v = o->View();
   p = (GameSettings *)o->m_shared;
-  k = KeySeqFeed(it->cur, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
+  k = KeySeqFeed(it->cur, gCheatSeqs, gCheatSeqCount, -1);
   if (k != -1) {
     switch (k) {
     case GameState::CHEAT_ALL_TRACKS: {
@@ -724,7 +724,7 @@ char gMenuRaceCountFormat[] = "%d/%d";
 SceneBindings *gMenuBindings = 0;
 SceneBindings *gOptionBindings = 0;
 // The cheats' sequences (keyseq.h): each a value and its keys
-KeySeq gCheatSeqs_def[11] __asm__("gCheatSeqs") = {
+KeySeq gCheatSeqs[11] = {
     {0, 0, 0, 0, {0x40, 0x10, 0x10, 0x20, 0x1000, 0x8000, 0x200, 0}},
     {0, 0, 0, 1, {0x80, 0x20, 0x80, 0x20, 0x8000, 0x2000, 0, 0}},
     {0, 0, 0, 2, {0x20, 0x80, 0x40, 0x10, 0x2000, 0x10, 0x40, 0}},

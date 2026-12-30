@@ -762,23 +762,12 @@ virtual calls. What it took and what stays:
   defined before mr3.h, so GCC writes them after CModuleMenu's (last class
   first) and their destructors at the file's end (EnvMap's synthesized one,
   then VFonts' inline `~CobjetVFonts() {}`, which stores the vtable pointer).
-  CModuleMenu::Start still builds its CanimMove by hand (CanimBase's
-  constructor, then the vtable, `_vt.9CanimMove` by its symbol, and the
-  field): `new CanimMove` swaps the registers of CanimVertex's and
-  CanimMoveCamera's objects (s5/s6), with placement new, an inline helper,
-  temporaries and every order of the locals' declarations (tried). Why
-  (#1561, the dumps): GCC splits the vtable's address (`high`/`lo_sum`, it
-  is 64 bytes, over -G8) where the "declared small" `int` is one insn, so
-  CanimVertex's object lives 196 insns to CanimMoveCamera's 195 with 5
-  references each, and global alloc ranks it lower (510 to 512). Tried
-  too: an explicit inline constructor (empty, or setting the field with
-  CanimMovePath's constructor gone; in the class or after it), `-G16` to
-  `-G1024` for the file (the vtable is small from -G64 and the registers
-  come right, but the 12-byte `gNMotosByClass` copy and the 24-byte formats
-  become small too: 29 to 570 off), `-mno-split-addresses` (557 off),
-  CanimVertex's `new` in a `do { } while (0)` (the registers right, the
-  loop note keeps the `addu` out of the delay slot: 2 off), its `delete`
-  or CanimMoveCamera's or the others in one (20 to 32).
+  CModuleMenu::Start's CanimMove is a plain `new CanimMove`: built by hand
+  before (CanimBase's constructor, `_vt.9CanimMove` through an asm-labelled
+  `int`, the field), as with -G8 GCC split the vtable's address and
+  CanimVertex's and CanimMoveCamera's registers swapped (#1561); at the
+  file's -G5956 the 64-byte vtable is small data, one insn, and the
+  registers come right (#1816).
 
 The race's slots (raceslots.cpp, module.h) are GCC's too (#1561):
 
@@ -971,7 +960,7 @@ A few globals no header declares yet are read by two or more files, each with
 the type its code matches with (an `int` where another reads an array, so
 `-G8` takes it for small data; a `u16` table another reads as `short`, which
 picks `lhu` or `lh`): `gProgressGauge`,
-`gAcosTable`, `gGameStateBits`, `gDefaultLanguage`, `gHudUnits`, `gRndSplitLength`,
+`gAcosTable`, `gGameStateBits`, `gHudUnits`, `gRndSplitLength`,
 `gSeriesTable`, `gTrackTypes`, `gTrackShortNames`, `gGameChamps` and the
 menu pages' `gMotosPage`, `gMotos2Page`, `gLoadPage`, `gSavePage`. Each file's
 declaration is its view; one header type for each needs the readers' codegen
@@ -986,7 +975,6 @@ header (the older chunks still have many, each with its comment):
 | chunk_30 | `CollFaceHeight30` | collision.h's `CollFace::Height` on a face read as a `char *` |
 | raceslots.cpp | `CobjetCameraMotionInit_28`, `CobjetLightMotionInit_28` | cobjet.h's constructors declared untyped (`void *`) |
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
-| menupages.cpp, cardpages.cpp | `gCheatSeqs_def`, `gDefaultLanguage_def` | tables defined under a second name, read by the file through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files); menupages has no -G for it ("Small data") |
 | scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
@@ -994,7 +982,6 @@ header (the older chunks still have many, each with its comment):
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |
 | motobase.cpp, motoai.cpp, bike.cpp | `MotoBaseDtorVt`, `MotoBaseBounceVt`, ... | the bikes' vtables' entries, their methods by their symbols |
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
-| modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers, as GCC's split address of the vtable gives CanimVertex's object one more insn of life (the tries under "The class table's copies") |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `Rumble::s_motorsOn` and `Rumble::s_step` read as arrays (their addresses built apart); as words, the functions' registers change |
