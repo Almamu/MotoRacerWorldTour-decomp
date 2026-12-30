@@ -47,8 +47,10 @@ int CModuleMr3::StartIdle() {
   for (i = 0; i < 5; b++, i++) {
     if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
         (int)(b->m_flags << 26) >> 27 == 1 &&
-        gRace->m_race->m_settings->m_discipline != 6 &&
-        gRace->m_race->m_settings->m_discipline != 5 &&
+        gRace->m_race->m_settings->m_discipline !=
+            RaceSettings::DISCIPLINE_FREESTYLE &&
+        gRace->m_race->m_settings->m_discipline !=
+            RaceSettings::DISCIPLINE_TRIAL &&
         m_race->m_clock < -4000 && !b->m_player.m_on) {
       b->m_startTrack = 25;
     }
@@ -354,8 +356,11 @@ void CModuleMr3::RaceReset() {
 
         // The pair stored at the join, as the original interleaves the stores
         // with the index's sll and the address (group D37).
-        // The off-road kinds (gMusicOffRoad)
-        if (k == 1 || k == 2 || k == 4 || k == 5 || k == 6) {
+        // The off-road kinds (gMusicOffRoad; 4 is another off-road one)
+        if (k == RaceSettings::DISCIPLINE_MOTOCROSS ||
+            k == RaceSettings::DISCIPLINE_SUPERCROSS || k == 4 ||
+            k == RaceSettings::DISCIPLINE_TRIAL ||
+            k == RaceSettings::DISCIPLINE_FREESTYLE) {
           x = 2;
           y = 5;
         } else {
@@ -374,8 +379,8 @@ void CModuleMr3::RaceReset() {
     } else {
       int kind = gTrackList->m_tracks[gGameState.m_track].m_class;
       // The race's music, picked at random: a race's on a road track (a) or an
-      // off-road one (b: the off-road kinds, 1, 2, 4, 5 and 6), a demo's (c,
-      // d) and a replay's (e)
+      // off-road one (b: the off-road kinds, RaceSettings' disciplines), a
+      // demo's (c, d) and a replay's (e)
       TrackClassTable a = {{4, 10, 12}};
       TrackClassTable b = {{13, 20, 21}};
       MusicTable c = {{4, 10, 12, 8, 9}};
@@ -388,7 +393,10 @@ void CModuleMr3::RaceReset() {
         } else {
           int k = rand() * 4 / 32767;
 
-          if (kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6) {
+          if (kind == RaceSettings::DISCIPLINE_MOTOCROSS ||
+              kind == RaceSettings::DISCIPLINE_SUPERCROSS || kind == 4 ||
+              kind == RaceSettings::DISCIPLINE_TRIAL ||
+              kind == RaceSettings::DISCIPLINE_FREESTYLE) {
             music = d.m_music[k];
           } else {
             music = c.m_music[k];
@@ -397,7 +405,10 @@ void CModuleMr3::RaceReset() {
       } else {
         int k = rand() * 2 / 32767;
 
-        if (kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6) {
+        if (kind == RaceSettings::DISCIPLINE_MOTOCROSS ||
+            kind == RaceSettings::DISCIPLINE_SUPERCROSS || kind == 4 ||
+            kind == RaceSettings::DISCIPLINE_TRIAL ||
+            kind == RaceSettings::DISCIPLINE_FREESTYLE) {
           music = b.m_byClass[k];
         } else {
           music = a.m_byClass[k];

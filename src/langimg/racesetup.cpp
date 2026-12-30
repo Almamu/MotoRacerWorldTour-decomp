@@ -315,7 +315,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     f = !gGameState.m_settings.m_splitMode;
   }
-  if (m_race->m_settings->m_discipline == 5) {
+  if (m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
     if (f) {
       gCameraViewDistances = gCamTrial2PDist;
       gCamViewHeights = gCamTrial2PHeights;
@@ -323,7 +323,8 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
       gCameraViewDistances = gCamTrialDist;
       gCamViewHeights = gCamTrialHeights;
     }
-  } else if (m_race->m_settings->m_discipline == 6) {
+  } else if (m_race->m_settings->m_discipline ==
+             RaceSettings::DISCIPLINE_FREESTYLE) {
     if (f) {
       gCameraViewDistances = gCamFree2PDist;
       gCamViewHeights = gCamFree2PHeights;
@@ -331,7 +332,8 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
       gCameraViewDistances = gCamFreeDist;
       gCamViewHeights = gCamFreeHeights;
     }
-  } else if ((u32)(m_race->m_trackKind - 5) < 2) {
+  } else if (m_race->m_trackKind == Race::TRACK_SPEED ||
+             m_race->m_trackKind == Race::TRACK_DRAGSTER) {
     if (f) {
       gCameraViewDistances = gCamSpeed2PDist;
       gCamViewHeights = gCamSpeedHeights;
@@ -513,7 +515,9 @@ int CModuleMr3::Start(int *args) {
       if (b) {
         CobjetMotoHumain *m = EntryBike(b);
 
-        if ((u32)(run->m_settings->m_discipline - 1) < 3 &&
+        if (run->m_settings->m_discipline >=
+                RaceSettings::DISCIPLINE_MOTOCROSS &&
+            run->m_settings->m_discipline <= RaceSettings::DISCIPLINE_SPEED &&
             gGameState.m_track != 16 && gGameState.m_track != 17 &&
             gGameState.m_mode != GameState::MODE_QUICK_ARCADE) {
           m->m_automatic = gGameState.m_settings.m_gear[i] == 0;

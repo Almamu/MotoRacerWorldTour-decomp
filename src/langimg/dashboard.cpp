@@ -900,8 +900,11 @@ void DashboardShow(int x, int y) {
   RaceEntry *s = w->m_entry;
 
   if (s && (int)(s->m_flags << 26) >> 27 == 1 &&
-      (!s->m_cockpitView || gRace->m_race->m_settings->m_discipline == 1 ||
-       gRace->m_race->m_settings->m_discipline == 2)) {
+      (!s->m_cockpitView ||
+       gRace->m_race->m_settings->m_discipline ==
+           RaceSettings::DISCIPLINE_MOTOCROSS ||
+       gRace->m_race->m_settings->m_discipline ==
+           RaceSettings::DISCIPLINE_SUPERCROSS)) {
     int k, a, f, on;
     RaceEntry *r;
     CobjetMotoHumain *b;
@@ -949,9 +952,11 @@ void DashboardShow(int x, int y) {
       gDashboard.m_gear = gear;
       gDashboard.m_shift = 0;
     }
-    if (gRace->m_race->m_settings->m_discipline != 5) {
+    if (gRace->m_race->m_settings->m_discipline !=
+        RaceSettings::DISCIPLINE_TRIAL) {
       on = 0;
-      if (gRace->m_race->m_settings->m_discipline != 6 &&
+      if (gRace->m_race->m_settings->m_discipline !=
+              RaceSettings::DISCIPLINE_FREESTYLE &&
           (!(gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) ||
            gGameState.m_settings.m_splitMode == 1)) {
         on = 1;

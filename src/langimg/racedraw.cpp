@@ -140,7 +140,8 @@ void RaceEntry::Respawn() {
 }
 
 void RaceEntry::Penalty(int x) {
-  if (gRace->m_race->m_settings->m_discipline == 5) {
+  if (gRace->m_race->m_settings->m_discipline ==
+      RaceSettings::DISCIPLINE_TRIAL) {
     int on = m_penaltyOn;
     int was = on;
 
@@ -534,8 +535,11 @@ int CModuleMr3::Draw() {
             {
               int kind = m_race->m_settings->m_discipline;
 
-              if (kind != 1 && kind != 2 && kind != 4 && kind != 5 &&
-                  kind != 6) {
+              // not off road (4 is another off-road discipline)
+              if (kind != RaceSettings::DISCIPLINE_MOTOCROSS &&
+                  kind != RaceSettings::DISCIPLINE_SUPERCROSS && kind != 4 &&
+                  kind != RaceSettings::DISCIPLINE_TRIAL &&
+                  kind != RaceSettings::DISCIPLINE_FREESTYLE) {
                 DrawSlipstream(j);
               }
             }
@@ -938,7 +942,7 @@ void CModuleMr3::DrawViewText(int i) {
     } else {
       f |= 3;
     }
-    if (m_race->m_settings->m_discipline != 7 ||
+    if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_DRAGSTER ||
         !gRacePanel->m_topSpeed[i].m_first) {
       f &= ~0x200;
       f &= ~0x400;

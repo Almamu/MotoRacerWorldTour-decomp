@@ -472,28 +472,28 @@ int Race::EntryRecord(int k) {
 int RaceTrackKind(int i) { return RaceKindOfType(gTrackTypes[i]); }
 
 int RaceKindOfType(int k) {
-  int r = 0;
+  int r = Race::TRACK_NONE;
 
   switch (k) {
   case 0:
     break;
-  case 1:
-    r = 1;
+  case RaceSettings::DISCIPLINE_MOTOCROSS:
+    r = Race::TRACK_MOTOCROSS;
     break;
-  case 5:
-    r = 3;
+  case RaceSettings::DISCIPLINE_TRIAL:
+    r = Race::TRACK_TRIAL;
     break;
-  case 6:
-    r = 4;
+  case RaceSettings::DISCIPLINE_FREESTYLE:
+    r = Race::TRACK_FREESTYLE;
     break;
-  case 2:
-    r = 2;
+  case RaceSettings::DISCIPLINE_SUPERCROSS:
+    r = Race::TRACK_SUPERCROSS;
     break;
-  case 3:
-    r = 5;
+  case RaceSettings::DISCIPLINE_SPEED:
+    r = Race::TRACK_SPEED;
     break;
-  case 7:
-    r = 6;
+  case RaceSettings::DISCIPLINE_DRAGSTER:
+    r = Race::TRACK_DRAGSTER;
     break;
   }
   return r;
