@@ -35,7 +35,6 @@
  * (((u32)b->m_flags >> 6) & 1): the original shifts it down (srl), where the
  * bit-field is tested masked (andi 0x40). */
 
-extern int gMr3MessageLines[];
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2,
     gSlipstreamImage3; // four images
 extern int gSlipstreamFrame[2];
@@ -480,9 +479,9 @@ int CModuleMr3::Message(char *a, int b, u32 i, int k, int c, int d) {
       r = 0;
     }
     c &= 0xFFFFFF;
-    // The feed's line by reference (passed as gMr3MessageLines[r], GCC
+    // The feed's line by reference (passed as s_messageLines[r], GCC
     // builds m_feeds[i]'s address first)
-    int &line = gMr3MessageLines[r];
+    int &line = s_messageLines[r];
     r = Mr3MessageAdd(this, i, a, b, line, c, d);
   }
   return r;
@@ -863,4 +862,4 @@ int CModuleMr3::EndCrashes() {
 
 /* After the file's strings: the panel images Mr3MessageAdd is given, by
  * kind (0x800C6804) */
-int gMr3MessageLines[5] = {0x10, 0x13, 0x12, 0x11, 0x14};
+int CModuleMr3::s_messageLines[5] = {0x10, 0x13, 0x12, 0x11, 0x14};
