@@ -48,7 +48,7 @@ void CanimSide::Start(int a, int b, int c, int d) {
       CanimPoly *poly = &m_polys[i];
       int *idx = &m_prims[i];
       u32 *c0 = poly->m_rgb;
-      MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
+      MeshFace *prims = gModels->m_items[m_model]->Faces();
       CanimPoly *src = &((CanimSideKey *)m_key)->m_polys[i];
 
       do {
@@ -107,7 +107,7 @@ void CanimSide::ApplyKey() {
     int i = m_count - 1;
     CanimPoly *dst = &m_polys[i];
     CanimPoly *poly = &((CanimSideKey *)m_key)->m_polys[i];
-    MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
+    MeshFace *prims = gModels->m_items[m_model]->Faces();
     int *idx = &m_prims[i];
 
     do {
@@ -163,7 +163,7 @@ void CanimSide::ApplyKey() {
 void CanimSide::KeepState() {
   int i = m_count - 1;
   CanimPoly *poly = &m_polys[i];
-  MeshFace *prims = ((Model *)gModels->m_items[m_model])->Faces();
+  MeshFace *prims = gModels->m_items[m_model]->Faces();
   int *idx = &m_prims[i];
   u32 *c0 = poly->m_rgb;
 
@@ -214,11 +214,11 @@ void CanimSide::KeepState() {
 }
 
 /* The model's primitives given the key's polygons' colours and UVs. */
-int CanimSide::SetPrims(CanimSideKey *s, int *m) {
+int CanimSide::SetPrims(CanimSideKey *s, Model *m) {
   int i = m_count - 1;
   CanimPoly *a = &s->m_polys[i];
   int *idx = &m_prims[i];
-  MeshFace *prims = ((Model *)m)->Faces();
+  MeshFace *prims = m->Faces();
 
   do {
     MeshFace *p = &prims[*idx];
@@ -271,12 +271,12 @@ int CanimSide::SetPrims(CanimSideKey *s, int *m) {
 // addresses (((u8 *)&a->m_rgb[k])[j]), which keeps a + k * 4 + 8 for the first
 // byte and a + k * 4 for the others, as the original. b is declared and stepped
 // before a, which gives its pointers the original's registers.
-int CanimSide::BlendPrims(CanimSideKey *s, int *m) {
+int CanimSide::BlendPrims(CanimSideKey *s, Model *m) {
   int i = m_count - 1;
   CanimPoly *b = &m_polys[i];
   CanimPoly *a = &s->m_polys[i];
   int *idx = &m_prims[i];
-  MeshFace *prims = ((Model *)m)->Faces();
+  MeshFace *prims = m->Faces();
 
   do {
     MeshFace *p = &prims[*idx];
@@ -354,7 +354,7 @@ int CanimSide::Update() {
     CanimSideKey *b = (CanimSideKey *)m_endKey;
 
     if (a || b) {
-      int *t = gModels->m_items[m_model];
+      Model *t = gModels->m_items[m_model];
 
       if (!a) {
         a = b;

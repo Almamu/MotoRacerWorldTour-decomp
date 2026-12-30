@@ -286,7 +286,7 @@ void ModelTable::SetZScales(int a, int b) {
   if (m_items && m_count > 0) {
     i = 0;
     do {
-      Model *v = (Model *)m_items[i];
+      Model *v = m_items[i];
 
       if (v && v->m_mesh) {
         int p = v->m_scale >> 8;
@@ -295,11 +295,11 @@ void ModelTable::SetZScales(int a, int b) {
         if (v->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
           k = p * b;
           v->m_zsf3 = 0x8000000 / (k * 3);
-          ((Model *)m_items[i])->m_zsf4 = 0x8000000 / (k * 4);
+          m_items[i]->m_zsf4 = 0x8000000 / (k * 4);
         } else {
           k = p * a;
           v->m_zsf3 = 0x8000000 / (k * 3);
-          ((Model *)m_items[i])->m_zsf4 = 0x8000000 / (k * 4);
+          m_items[i]->m_zsf4 = 0x8000000 / (k * 4);
         }
       }
     } while (++i < m_count);

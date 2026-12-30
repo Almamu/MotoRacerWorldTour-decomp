@@ -52,7 +52,7 @@ void CanimVertex::Start(int a, int b, int c, int d) {
       int i = m_count - 1;
       int *idx = &m_points[i];
       SVECTOR *out = &m_start[i];
-      SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
+      SVECTOR *pts = gModels->m_items[m_model]->Points();
 
       do {
         int k = *idx--;
@@ -85,7 +85,7 @@ void CanimVertex::ApplyKey() {
     SVECTOR *from = &((CanimVertexKey *)m_key)->m_points[i];
     SVECTOR *out = &m_start[i];
     int *idx = &m_points[i];
-    SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
+    SVECTOR *pts = gModels->m_items[m_model]->Points();
 
     do {
       int k = *idx--;
@@ -122,7 +122,7 @@ void CanimVertex::KeepState() {
   int i = m_count - 1;
   int *idx = &m_points[i];
   SVECTOR *out = &m_start[i];
-  SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
+  SVECTOR *pts = gModels->m_items[m_model]->Points();
 
   do {
     int k = *idx--;
@@ -158,7 +158,7 @@ int CanimVertex::Update() {
         SVECTOR *pa = &a;
         int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
-        SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
+        SVECTOR *pts = gModels->m_items[m_model]->Points();
         int *idx = &m_points[i];
 
         do {
@@ -184,7 +184,7 @@ int CanimVertex::Update() {
         int i = m_count - 1;
         SVECTOR *from = &src->m_points[i];
         SVECTOR *off = &m_start[i];
-        SVECTOR *pts = ((Model *)gModels->m_items[m_model])->Points();
+        SVECTOR *pts = gModels->m_items[m_model]->Points();
         int *idx = &m_points[i];
 
         do {

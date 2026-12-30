@@ -484,7 +484,7 @@ void CobjetModel::DrawModel(Matrix *m) {
   m_lod = lod;
   gModelColour = m_color;
   {
-    int *model = gModels->m_items[m_lods[lod]];
+    Model *model = gModels->m_items[m_lods[lod]];
 
     if (m_flags & FLAG_ENV_MAPPED) {
       gEnvMap.m_texture = (VrmTexture *)m_texture;
@@ -900,8 +900,8 @@ int Cobjet::AllocLods(int n) {
 }
 
 /* The model of the object's current part, or 0. */
-int *Cobjet::GetModel() {
-  int *r = 0;
+Model *Cobjet::GetModel() {
+  Model *r = 0;
 
   if (m_lodCount > 0) {
     r = gModels->m_items[m_lods[m_lod]];
