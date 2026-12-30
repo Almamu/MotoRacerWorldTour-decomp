@@ -101,7 +101,7 @@ extern const char retryMsg[];
  * pad cut it short or the stream says so, 0 when it ran to its end and -1
  * when it couldn't be played. It starts over when a frame doesn't come.
  * Unless keepScreen, it sets up the movie screen first. */
-int MoviePlay(int id, void *movies, int unused, int keepScreen) {
+int MoviePlay(int id, MovieEntry *movies, int unused, int keepScreen) {
   CdlFILE file;
   u_long buf[0x200];
   DPSHEADER *hdr;
@@ -114,7 +114,7 @@ int MoviePlay(int id, void *movies, int unused, int keepScreen) {
   gMovieStopped = 0;
   gMovieSkipped = 0;
   gMovieId = id;
-  gMovieTable = (MovieEntry *)movies;
+  gMovieTable = movies;
   gMovieRing = (u_long *)malloc(0x10000);
   if (gMovieRing == 0) {
     printf("No Memory to play movie %s \n", gMovieTable[id].name);
@@ -696,9 +696,9 @@ int PictureShow(CPair *buf, BsPicture *pic, int mode, int x, int y) {
   return ok;
 }
 
-void CPair::Set(int a, int b) {
-  m_base = a;
-  m_size = b;
+void CPair::Set(u8 *base, int size) {
+  m_base = base;
+  m_size = size;
 }
 
 CPair::~CPair() {}

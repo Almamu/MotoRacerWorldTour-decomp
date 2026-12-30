@@ -105,6 +105,9 @@ int strNextVlc(DECENV *dec);
  * (a function pointer type spelled inside extern "C" is a different type). */
 typedef void (*StrCallback)(void);
 
+/* Plays movie id of the table movies (unused: a value never read; unless
+ * keepScreen, the movie screen set up first) */
+int MoviePlay(int id, MovieEntry *movies, int unused, int keepScreen);
 void strInit(CdlLOC *loc, int unused, StrCallback callback, int mode);
 void strSetDefDecEnv(DECENV *dec, int x0, int y0, int x1, int y1, int w, int h);
 void MovieShowBuffer(int id);
