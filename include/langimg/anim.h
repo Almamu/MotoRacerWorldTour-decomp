@@ -89,20 +89,29 @@ struct AnimModel {
 // A channel (0x80 bytes) and a node of the channels' tree: its child, its
 // parent and its sibling
 struct AnimChannel {
+  // m_flags' bits
+  enum {
+    FLAG_NO_POSITION = 0x10,        // no position of its own
+    FLAG_FROM_PARENT = 0x20,        // placed by its parent's matrix
+    FLAG_OFFSET = 0x40,             // m_offset added to its part's position
+    FLAG_STRETCHED = 0x100,         // its two-bone chain fully stretched
+    FLAG_MATRIX_SET = 0x400,        // m_mat's rotation set by hand, not posed
+    FLAG_PARENT_MATRIX_SET = 0x1000 // m_parentMat set by hand, not linked
+  };
+
   AnimChannel *m_child;
   AnimChannel *m_parent;
   AnimChannel *m_next;
-  Matrix *m_parentMat; // its parent's matrix (unless flag 0x1000)
+  Matrix *m_parentMat; // its parent's matrix (unless FLAG_PARENT_MATRIX_SET)
   Matrix *m_mat;
   SVECTOR m_angles;
   Vector3 m_pos;    // its position
-  Vector3 m_offset; // added to its part's position (flag 0x40)
+  Vector3 m_offset; // added to its part's position (FLAG_OFFSET)
   u8 m_34[2];
-  u16 m_flags; // flags: 0x10 no position, 0x20 placed by its parent, 0x100
-               // stretched
+  u16 m_flags; // FLAG_*
   u8 m_38[4];
   AnimPart *m_part;
-  short m_40[3]; // cleared with m_offsetVel (flag 0x40), never read
+  short m_40[3]; // cleared with m_offsetVel (FLAG_OFFSET), never read
   u8 m_46[2];
   Vector3 m_offsetVel; // the offset's motion
   Vector3 m_ikPos;     // a chain's bone: its position
@@ -207,6 +216,9 @@ struct PoseAngles {
 // A pose (0x1C bytes): each channel's angles and position, by id or indexed
 // directly, with a default for a missing id
 struct Pose {
+  // A channel's flag byte (m_flags; 1 is set too, meaning unclear)
+  enum { FLAG_EASE_POSITION = 4 }; // its position eased (EaseOffset)
+
   u8 m_count;      // how many channels (read signed in places: (s8))
   s8 m_posCount;   // how many position entries (-1: indexed directly)
   s8 m_angleCount; // how many angles entries (-1: indexed directly)
@@ -215,7 +227,7 @@ struct Pose {
   s8 *m_angleIds; // the angles entries' ids
   s8 *m_posIds;   // the position entries' ids
   PosePosition *m_positions;
-  s8 *m_flags; // a flag byte per channel (1 set, 4 its position too, eased)
+  s8 *m_flags; // a flag byte per channel
   u8 m_18[4];
 
   PosePosition *GetPosition(int id);
@@ -245,6 +257,8 @@ struct AnimTrack {
 
 // What plays a track
 struct AnimTrackPlayer {
+  enum { BLEND_IN_TIME = 100 }; // how long it blends in from m_from
+
   int m_on;    // on
   int m_start; // when it started
   AnimTrack *m_track;

@@ -26,13 +26,13 @@ struct GtePoint {
 void AnimChannel::TreePositions() {
   short f = m_flags;
 
-  if (!(f & 0x10)) {
-    if (f & 0x20) {
+  if (!(f & FLAG_NO_POSITION)) {
+    if (f & FLAG_FROM_PARENT) {
       Vector3 *v = &m_part->m_pos;
       Vector3 t;
       Matrix *m;
 
-      if (f & 0x40) {
+      if (f & FLAG_OFFSET) {
         Vector3 *b = &m_offset;
         int x = v->vx;
         int y = v->vy;
@@ -131,12 +131,12 @@ void AnimChannel::IkSolveTwoBones(int k) {
   }
   sum = l0 + l1;
   lim = sum - 50;
-  if (sum < d || (lim < d && (m_flags & 0x100))) {
+  if (sum < d || (lim < d && (m_flags & FLAG_STRETCHED))) {
     rx = dx * l0;
     ry = dy * l0;
     rz = dz * l0;
     dx *= sum;
-    m_flags |= 0x100;
+    m_flags |= FLAG_STRETCHED;
     dy *= sum;
     rx >>= 12;
     m_ikDir.vx = rx;
@@ -167,7 +167,7 @@ void AnimChannel::IkSolveTwoBones(int k) {
   }
   ll = l0 * l0;
   a = (ll - l1 * l1 + d2) / (d * 2);
-  m_flags &= ~0x100;
+  m_flags &= ~FLAG_STRETCHED;
   rx = c->m_ikPos.vx;
   ry = c->m_ikPos.vy;
   rz = c->m_ikPos.vz;
@@ -543,7 +543,7 @@ void Anim::SetPose(Pose *t) {
     d->vx = x << 2;
     d->vy = y << 2;
     d->vz = z << 2;
-    if (m_chans[i].m_flags & 0x40) {
+    if (m_chans[i].m_flags & AnimChannel::FLAG_OFFSET) {
       PosePosition *e = t->GetPosition(i);
       Vector3 v;
 
@@ -623,7 +623,7 @@ void Anim::SetPoseListed(Pose *t, int on, int *ids) {
         c->m_angles.vx = x << 2;
         c->m_angles.vy = y << 2;
         c->m_angles.vz = z << 2;
-        if (c->m_flags & 0x40) {
+        if (c->m_flags & AnimChannel::FLAG_OFFSET) {
           int x = e->m_x;
           int y = e->m_y;
           int z = e->m_z;
@@ -681,7 +681,7 @@ void Anim::SetAnglesListed(Pose *t, int on, int *ids) {
         c->m_angles.vx = x << 2;
         c->m_angles.vy = y << 2;
         c->m_angles.vz = z << 2;
-        if (c->m_flags & 0x40) {
+        if (c->m_flags & AnimChannel::FLAG_OFFSET) {
           c->m_40[0] = 0;
           c->m_40[1] = 0;
           c->m_40[2] = 0;
@@ -763,7 +763,8 @@ void Anim::EasePoseListed(Pose *t, int on, int *ids) {
 
         int k = *fl;
 
-        if ((c->m_flags & 0x40) && (k & 4)) {
+        if ((c->m_flags & AnimChannel::FLAG_OFFSET) &&
+            (k & Pose::FLAG_EASE_POSITION)) {
           ((AnimChannel *)c)->EaseOffset(e->m_x, e->m_y, e->m_z);
         }
         q = *p;
@@ -2528,7 +2529,8 @@ void Anim::PoseMatrices(Matrix *root) {
       short f = c->m_flags;
       Matrix t;
 
-      if (!(f & 0x30)) {
+      if (!(f &
+            (AnimChannel::FLAG_NO_POSITION | AnimChannel::FLAG_FROM_PARENT))) {
         Matrix *pm = (Matrix *)c->m_parentMat;
         Matrix *out;
         Matrix *dst;
@@ -2538,7 +2540,7 @@ void Anim::PoseMatrices(Matrix *root) {
         if (!pm) {
           pm = &m;
         }
-        if (f & 0x400) {
+        if (f & AnimChannel::FLAG_MATRIX_SET) {
           out = (Matrix *)c->m_mat;
         } else {
           PartRotation(&t, c);
@@ -2548,7 +2550,7 @@ void Anim::PoseMatrices(Matrix *root) {
         x = p->m_pos.vx;
         y = p->m_pos.vy;
         z = p->m_pos.vz;
-        if (f & 0x40) {
+        if (f & AnimChannel::FLAG_OFFSET) {
           x += c->m_offset.vx;
           y += c->m_offset.vy;
           z += c->m_offset.vz;
@@ -2566,8 +2568,8 @@ void Anim::PoseMatrices(Matrix *root) {
 }
 
 /* Each channel's position: its source turned by its owner's matrix (with the
- * offset at 0x28 when flag 0x40 is set) for flag 0x20, else its own
- * matrix's translation; none for flag 0x10. */
+ * offset when FLAG_OFFSET is set) for FLAG_FROM_PARENT, else its own
+ * matrix's translation; none for FLAG_NO_POSITION. */
 void Anim::Positions() {
   int n = m_count;
   AnimChannel *c = m_chans;
@@ -2575,15 +2577,15 @@ void Anim::Positions() {
   for (; n; c++, n--) {
     short f = c->m_flags;
 
-    if (f & 0x10) {
+    if (f & AnimChannel::FLAG_NO_POSITION) {
       continue;
     }
-    if (f & 0x20) {
+    if (f & AnimChannel::FLAG_FROM_PARENT) {
       Vector3 t;
       Vector3 *v = &c->m_part->m_pos;
       Matrix *m;
 
-      if (f & 0x40) {
+      if (f & AnimChannel::FLAG_OFFSET) {
         long x = v->vx;
         long y = v->vy;
         long z = v->vz;
@@ -2612,7 +2614,7 @@ void Anim::LinkParents() {
   while (n) {
     AnimChannel *c = p++;
 
-    if (!(c->m_flags & 0x1000)) {
+    if (!(c->m_flags & AnimChannel::FLAG_PARENT_MATRIX_SET)) {
       c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
     }
     n--;
@@ -3153,7 +3155,8 @@ void AnimTrackPlayer::Start(AnimTrack *t, int a, int b) {
 }
 
 /* A track played to a time: the pose between its two keys, blended in
- * from where it started over the first 100; at its end, its last key. */
+ * from where it started over the first BLEND_IN_TIME; at its end, its last key.
+ */
 /* The keys are indexed where they're used (no pointer to the first): a
  * pointer made the first address base + offset, the original's is offset +
  * base as the second's. */
@@ -3168,9 +3171,9 @@ int AnimTrackPlayer::Play(unsigned int now) {
     unsigned int f =
         ((t - keys[k].m_time) << 12) / (keys[j].m_time - keys[k].m_time);
 
-    if (t < 100) {
+    if (t < BLEND_IN_TIME) {
       pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
-      pose->Blend((t << 12) / 100, &m_from, pose);
+      pose->Blend((t << 12) / BLEND_IN_TIME, &m_from, pose);
     } else {
       pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
     }
