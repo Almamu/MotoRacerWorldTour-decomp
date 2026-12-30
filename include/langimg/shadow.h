@@ -33,8 +33,9 @@ struct Shadow {
   void Update(Matrix *m, Vector3 *lo, Vector3 *hi);
   void FitGround();
   void Draw(int i);
-  // Its quads, as its mesh keeps them
+  // Its quads and points, as its mesh keeps them
   MeshFace *Quads() { return (MeshFace *)m_mesh.m_faces; }
+  SVECTOR *Points() { return (SVECTOR *)m_mesh.m_points; }
 };
 
 // Its quads and points as new[] makes them (their constructors empty, as the

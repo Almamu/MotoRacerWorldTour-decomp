@@ -8,17 +8,8 @@
 #include "langimg/vecmath.h"
 #include "mulshift.h"
 
-#define IABS(x) ((x) < 0 ? -(x) : (x))
-
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
-
-extern "C" {
-
-// What the pose follows: the entry's bike (race.h types RaceEntry::m_bike as
-// its view)
-#define POSE_BIKE(e) ((CobjetMotoHumain *)(e)->m_bike)
-}
 
 // What a pose's angles (anim.h's Pose::m_angles) point at, for
 // RiderState::AnimFromInput: its entries (PoseAngles), 10 bits each, the one at
@@ -134,7 +125,7 @@ static inline void PlaceJoint(RaceEntry *o, CobjetMotoHumain *in, Vector3 *a,
  * joint's x limit (the permuter's) gives its x/y clamps the original's
  * $a1/$a2. */
 void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
-  CobjetMotoHumain *in = POSE_BIKE(o);
+  CobjetMotoHumain *in = o->RiderBike();
   Vector3 pos;
   Vector3 z;
   int dt = gTimer.m_frameMs;
@@ -371,7 +362,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
     m_crouchWeight = -m_bounceSpeed.vy;
   }
   if (in->m_human) {
-    CobjetMotoHumain *b = POSE_BIKE(o);
+    CobjetMotoHumain *b = o->RiderBike();
 
     if (in->m_motorKind == 3) {
       m_crouchWeight -= b->m_crouchRate / 2;
@@ -379,7 +370,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
       m_crouchWeight -= b->m_crouchRate / 3;
     }
   } else {
-    m_crouchWeight -= POSE_BIKE(o)->m_leanExtra / 3;
+    m_crouchWeight -= o->RiderBike()->m_leanExtra / 3;
   }
   x7 = m_crouchWeight;
   y7 = x7 < 0 ? 0 : x7 > 0x1000 ? 0x1000 : x7;
@@ -490,7 +481,7 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
         in->m_moveSpeed < m_holdSpeed && abs(rot) < m_holdTurn) {
       hold = !in->m_throttleHeld;
     }
-    if (POSE_BIKE(o)->m_crouchRate) {
+    if (o->RiderBike()->m_crouchRate) {
       hold = 0;
     }
   } else if (in->m_onGround == MotoBase::GROUND_BOTH && as < m_holdSpeed &&
@@ -623,7 +614,7 @@ static inline void RotationOf(Matrix *m, SVECTOR *s) { m->Rotation(s); }
  * moved by d, clamped to m_126..m_130; the channel at 0xD8 then blends m_134
  * in. */
 void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
-  CobjetMotoHumain *in = POSE_BIKE(o);
+  CobjetMotoHumain *in = o->RiderBike();
   SVECTOR ang;
   Matrix m;
   Matrix m2;
@@ -769,11 +760,11 @@ void RiderState::AnimFromInput(RaceEntry *o, Pose *an) {
 /* Holds a pose while the input stays small, for m_holdMs; or blends
  * towards the side the input leans to. */
 void RiderState::AnimHold(RaceEntry *o, Pose *a) {
-  CobjetMotoHumain *in = POSE_BIKE(o);
+  CobjetMotoHumain *in = o->RiderBike();
   int x = in->m_forwardSpeed;
   int y = in->m_rx;
 
-  if (m_holding || (IABS(x) < m_holdSpeed && IABS(y) < m_holdTurn)) {
+  if (m_holding || (ABS(x) < m_holdSpeed && ABS(y) < m_holdTurn)) {
     if (!m_holding) {
       int now = gTimer.m_gameTime;
 

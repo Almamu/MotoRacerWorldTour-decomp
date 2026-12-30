@@ -19,10 +19,6 @@
 #include "langimg/vrm.h"
 #include "match.h"
 
-// A shadow's points and quads (its mesh keeps them as ints)
-#define SHADOW_POINTS(c) ((SVECTOR *)(c)->m_mesh.m_points)
-#define SHADOW_QUADS(c) ((ShadowQuad *)(c)->m_mesh.m_faces)
-
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */
 
@@ -457,23 +453,23 @@ int Shadow::Init(Vector3 *p, int n) {
     for (i = 0; i < 2; k++, i++) {
       x = t->m_u0 + ((i * w) >> 8);
       y = t->m_v0 + ((j * h) >> 8);
-      SHADOW_QUADS(this)[k].m_tex.m_tpage = t->m_tpage + 0x40;
-      SHADOW_QUADS(this)[k].m_tex.m_clut = t->m_clut;
-      SHADOW_QUADS(this)[k].m_tex.m_u0 = x;
-      SHADOW_QUADS(this)[k].m_tex.m_v0 = y;
-      SHADOW_QUADS(this)[k].m_tex.m_u1 = x + wp - 1;
-      SHADOW_QUADS(this)[k].m_tex.m_v1 = y;
-      SHADOW_QUADS(this)[k].m_tex.m_u2 = x + wp - 1;
+      Quads()[k].m_tex.m_tpage = t->m_tpage + 0x40;
+      Quads()[k].m_tex.m_clut = t->m_clut;
+      Quads()[k].m_tex.m_u0 = x;
+      Quads()[k].m_tex.m_v0 = y;
+      Quads()[k].m_tex.m_u1 = x + wp - 1;
+      Quads()[k].m_tex.m_v1 = y;
+      Quads()[k].m_tex.m_u2 = x + wp - 1;
       {
         // A workaround: the quads' pointer, loaded again for this store, pinned
         // to $v0 as the original's (as a pseudo, $a0 and the next two loads
         // rotate).
-        register ShadowQuad *q asm("$2") = SHADOW_QUADS(this);
+        register MeshFace *q asm("$2") = Quads();
 
         q[k].m_tex.m_v2 = y + hp - 1;
       }
-      SHADOW_QUADS(this)[k].m_tex.m_u3 = x;
-      SHADOW_QUADS(this)[k].m_tex.m_v3 = y + hp - 1;
+      Quads()[k].m_tex.m_u3 = x;
+      Quads()[k].m_tex.m_v3 = y + hp - 1;
     }
   }
   return 1;
@@ -650,32 +646,34 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
     }
     sx = x0 + x1 + x2;
     v = mx - sx;
-    SHADOW_POINTS(this)[0].vx = v;
-    SHADOW_POINTS(this)[3].vx = v;
-    SHADOW_POINTS(this)[6].vx = v;
-    SHADOW_POINTS(this)[1].vx = mx;
-    SHADOW_POINTS(this)[4].vx = mx;
-    SHADOW_POINTS(this)[7].vx = mx;
+    Points()[0].vx = v;
+    Points()[3].vx = v;
+    Points()[6].vx = v;
+    Points()[1].vx = mx;
+    Points()[4].vx = mx;
+    Points()[7].vx = mx;
     sx += mx;
     {
-      register SVECTOR *q asm("$4") = SHADOW_POINTS(this);
+      // The mesh's field read here, not Points(): through the inline the
+      // stores after it swap $v1 and $a0
+      register SVECTOR *q asm("$4") = (SVECTOR *)m_mesh.m_points;
 
       q[2].vx = sx;
     }
-    SHADOW_POINTS(this)[5].vx = sx;
-    SHADOW_POINTS(this)[8].vx = sx;
+    Points()[5].vx = sx;
+    Points()[8].vx = sx;
     sz = z0 + z1 + z2;
     register int vz asm("$7") = mz - sz;
     sz += mz;
-    SHADOW_POINTS(this)[0].vz = sz;
-    SHADOW_POINTS(this)[1].vz = sz;
-    SHADOW_POINTS(this)[2].vz = sz;
-    SHADOW_POINTS(this)[3].vz = mz;
-    SHADOW_POINTS(this)[4].vz = mz;
-    SHADOW_POINTS(this)[5].vz = mz;
-    SHADOW_POINTS(this)[6].vz = vz;
-    SHADOW_POINTS(this)[7].vz = vz;
-    SHADOW_POINTS(this)[8].vz = vz;
+    Points()[0].vz = sz;
+    Points()[1].vz = sz;
+    Points()[2].vz = sz;
+    Points()[3].vz = mz;
+    Points()[4].vz = mz;
+    Points()[5].vz = mz;
+    Points()[6].vz = vz;
+    Points()[7].vz = vz;
+    Points()[8].vz = vz;
     if (!seen) {
       m_coll.m_face = 0;
     }
@@ -687,7 +685,7 @@ void Shadow::Update(Matrix *m, Vector3 *lo, Vector3 *hi) {
 void Shadow::FitGround() {
   CollPos *g = &m_coll;
   int n = m_mesh.m_pointCount;
-  SVECTOR *p = SHADOW_POINTS(this);
+  SVECTOR *p = Points();
   int x;
   int y;
   int z;
