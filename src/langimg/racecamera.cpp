@@ -1590,24 +1590,19 @@ struct P31 {
   P31() {}
 };
 extern "C" {
-// The five probes' offsets, in 256ths: x, y and z by 3 bytes
-extern signed char gCamProbeOffsets[], D_800C66ED, D_800C66EE[];
-// The race kinds' flags, by track: const (its reads are unchanging, so sched2
-// may move them over stores), small so its address is one la
-extern const signed char D_800C66FC_s[4] asm("D_800C66FC");
-// The x and z offsets again, const (their reads unchanging), for the second
-// loop
-extern const signed char gCamProbeOffsetsC[] asm("gCamProbeOffsets");
-extern const signed char D_800C66EE_c[] asm("D_800C66EE");
-/* The start of the file's .data (0x800C66EC): the probes' offsets (one array,
- * D_800C66ED and D_800C66EE second names), the race kinds' flags and a level
- * pointer chunk_27, 28, 36c, 69 and 71 read */
-signed char gCamProbeOffsets_def[16] asm("gCamProbeOffsets") = {
-    0, -11, 0, 8, 0, 8, -8, 0, 8, -8, 0, -8, 8, 0, -8, 0};
-SECOND_NAME("D_800C66ED", "gCamProbeOffsets + 1");
-SECOND_NAME("D_800C66EE", "gCamProbeOffsets + 2");
-signed char D_800C66FC_def[20] asm("D_800C66FC") = {
-    0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
+// A probe's offset, in 256ths
+struct ProbeOffset {
+  signed char x, y, z;
+};
+/* The start of the file's .data (0x800C66EC): the probes' offsets, the race
+ * kinds' flags by track and a level pointer chunk_27, 28, 36c, 69 and 71 read.
+ * The two tables are const: their reads are unchanging, so sched2 may move
+ * them over stores (CollProbeFloor), and at the file's -G5956 they are small
+ * data all the same, so they stay in this file's data */
+extern const ProbeOffset gCamProbeOffsets[5] = {
+    {0, -11, 0}, {8, 0, 8}, {-8, 0, 8}, {-8, 0, -8}, {8, 0, -8}};
+extern const signed char D_800C66FC[20] = {0, 0, 0, 0, 1, 1, 0, 1, 1, 1,
+                                           1, 1, 1, 1, 1, 1, 1, 1, 0, 0};
 TrackList *gTrackList = 0;
 // collision.h's, on its face as the char * it's read through
 void VecFromAngle(void *e, Vector3 *out, int shift);
@@ -1615,23 +1610,15 @@ void VecFromAngle(void *e, Vector3 *out, int shift);
 
 /* v kept on the floor: five probes around it walked to their cells; bit 0 when
  * the centre one is under the floor (v raised to it), bit 1 when a side one hit
- * a wall (v moved to the nearest, n its plane). What makes it match: the race
- * kind's flag read from a const array (an unchanging read, which sched2 lifts
- * over the spill stores), VecSubTo declared void (its v0 set no longer blocks
- * d.vz's register), D_800C66ED and the flags declared small (their addresses
- * whole in one register), the walkers' array a class with its constructor and
- * destructor (the loops are GCC's), the copies field by field (a block move
- * takes $t7-$t9 as spill registers, the original reloads everything through
- * $t6), the constant 1 tested (a pseudo that reload rematerialises), separate
- * counters for the loops, min and found declared in the second's block, the
- * tables through pointers. The second loop reads the x and z offsets from const
- * aliases of the tables (unchanging reads: sched2 may move the byte loads over
- * d's and found's stores, which a read through a pointer conflicts with) and
- * its own pointers to them, set from the same aliases (the same symbol name, so
- * CSE gives the loop's givs the pointers as their base) and, like the first
- * loop's px and pz, kept live past it by KEEP_LIVE_G: spilled pseudos set to a
- * symbol, which reload rematerialises through $t6 for the givs as the original
- * does. */
+ * a wall (v moved to the nearest, n its plane). What makes it match: the
+ * tables const (the race kind's flag and the second loop's offsets are
+ * unchanging reads, which sched2 lifts over the spill stores and over d's and
+ * found's), VecSubTo declared void (its v0 set no longer blocks d.vz's
+ * register), the walkers' array a class with its constructor and destructor
+ * (the loops are GCC's), the copies field by field (a block move takes $t7-$t9
+ * as spill registers, the original reloads everything through $t6), the
+ * constant 1 tested (a pseudo that reload rematerialises), separate counters
+ * for the loops, min and found declared in the second's block. */
 int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   int hit[5];
   P31 pos[5];
@@ -1643,24 +1630,18 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   int i;
   int y;
   int one;
-  signed char *px;
-  signed char *py;
-  signed char *pz;
   int j;
 
-  px = gCamProbeOffsets;
-  py = &D_800C66ED;
-  pz = D_800C66EE;
   r = 0;
   one = 1;
-  on = D_800C66FC_s[gGameState.m_track];
+  on = D_800C66FC[gGameState.m_track];
   for (i = 0; i < 5; i++) {
     int k;
 
     pos[i].v.Set(*v);
-    pos[i].v.vx += px[i * 3] << 8;
-    pos[i].v.vy += py[i * 3] << 8;
-    pos[i].v.vz += pz[i * 3] << 8;
+    pos[i].v.vx += gCamProbeOffsets[i].x << 8;
+    pos[i].v.vy += gCamProbeOffsets[i].y << 8;
+    pos[i].v.vz += gCamProbeOffsets[i].z << 8;
     w[i].CopyFrom(c);
     k = w[i].Move(&pos[i].v);
     hit[i] = k >= 0;
@@ -1682,18 +1663,13 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
   if (on) {
     u32 min;
     int found;
-    signed char *qz;
-    signed char *qx;
-
-    qz = (signed char *)D_800C66EE_c;
-    qx = (signed char *)gCamProbeOffsetsC;
     min = (u32)-1;
     found = 0;
     for (j = 1; j < 5; j++) {
       if (hit[j]) {
         u32 l;
-        signed char ox = gCamProbeOffsetsC[j * 3];
-        signed char oz = D_800C66EE_c[j * 3];
+        signed char ox = gCamProbeOffsets[j].x;
+        signed char oz = gCamProbeOffsets[j].z;
 
         found = 1;
         d.vx = w[j].m_pos.vx - (ox << 8);
@@ -1710,11 +1686,6 @@ int CollProbeFloor(void *o, Vector3 *v, CollPos *c, Vector3 *n) {
         }
       }
     }
-    // The four table pointers live up to here, without a load (see above)
-    KEEP_LIVE_G(pz);
-    KEEP_LIVE_G(qz);
-    KEEP_LIVE_G(qx);
-    KEEP_LIVE_G(px);
     if (found) {
       r |= 2;
       v->vx = best.vx;
