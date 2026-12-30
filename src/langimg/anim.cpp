@@ -785,7 +785,7 @@ void Anim::EasePoseListed(Pose *t, int on, int *ids) {
 void Anim::SetModel(AnimModel *m) {
   int n = m->m_partCount;
   AnimPart **pp = m->m_parts;
-  int a = m_mats;
+  Matrix *a = m_mats;
   AnimChannel *c = m_chans;
 
   m_model = m;
@@ -798,8 +798,8 @@ void Anim::SetModel(AnimModel *m) {
       if ((w >> 16) == 0x1F80) {
         c->m_mat = (Matrix *)w;
       } else if (w) {
-        c->m_mat = (Matrix *)a;
-        a += 0x20;
+        c->m_mat = a;
+        a++;
       }
       c++;
       pp++;
