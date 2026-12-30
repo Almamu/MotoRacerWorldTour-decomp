@@ -198,7 +198,7 @@ int RaceSlots::Load() {
         &a->m_chars,       &a->m_script,      &a->m_map,
         &b->m_models,      &b->m_7C,          &b->m_scene,
         &b->m_anims,       &b->m_bikeSprites, &a->m_B0,
-        &a->m_replaySizes, &a->m_demo,        &gMr3BufferSizes,
+        &a->m_replayWords, &a->m_demo,        &gMr3BufferSizes,
         &gTrackVis,        &a->m_pics,        &a->m_restarts,
     };
     void **pv = vars;

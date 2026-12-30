@@ -67,6 +67,13 @@ struct Mr3Pic {
 };
 // A player's flags (the module's m_playerFlags): chunk_30's camera is live
 // while b0 is set, and chunk_32 reads b0-b9
+// The level's buffer for the controls' recorder (its root 45): ReplayInput::
+// Alloc's words (0: allocated) and their count, in pairs
+struct Mr3ReplayWords {
+  u32 *m_words;
+  int m_pairs;
+};
+
 struct Mr3Flags {
   u32 b0 : 1;
   u32 b1 : 1;
@@ -290,12 +297,12 @@ struct CModuleMr3 : CModuleKeep {
   int *m_drawCount; // how many objects to draw from m_objects (racedraw.cpp;
                     // the level's root 18)
   u8 m_88[0x14];
-  Rumble m_rumble;         // 0x9C: the pads' vibration (rumble.h)
-  Mr3Restarts *m_restarts; // 0xAC: the level's root 50
-  int m_B0;                // the level's root 44, never read
-  int m_replaySizes; // the level's root 45: two sizes, the controls' recorder's
-                     // (ReplayInput::Alloc's b and c, CModuleMr3::SetupRace)
-  CModuleGameMenu *m_gameMenu; // the game menu's (its m_mr3 is this module)
+  Rumble m_rumble;               // 0x9C: the pads' vibration (rumble.h)
+  Mr3Restarts *m_restarts;       // 0xAC: the level's root 50
+  int m_B0;                      // the level's root 44, never read
+  Mr3ReplayWords *m_replayWords; // the level's root 45: the controls'
+                                 // recorder's words (CModuleMr3::SetupRace)
+  CModuleGameMenu *m_gameMenu;   // the game menu's (its m_mr3 is this module)
   // The players' screens, by player (each a row of the display's screens,
   // CModuleMr3::Attach): the 3D view (+7), the HUD's texts and sprites (+3),
   // the feed (+2); m_CC (+0) and m_DC (+6) aren't read for the race

@@ -180,7 +180,7 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
   b = m_race->m_entries;
   do {
     if ((b->m_flags & 0x7E) == 0x42) {
-      m_replayInput->SetControls(f, (ReplayControls *)c);
+      m_replayInput->SetControls(f, c);
       break;
     }
     b++;
@@ -264,7 +264,7 @@ int CModuleMr3::ReplayPlay() {
       if (((u32)b->m_flags >> 6) & 1 &&
           (int)((u32)b->m_flags << 26) >> 27 == one) {
         if (!gReplayIntroSkipFlag_lui &&
-            m_replayInput->Play((ReplayControls *)b->m_controls, (u16 *)&v)) {
+            m_replayInput->Play(b->m_controls, &v)) {
           r = v;
           m_replayInput->Event();
         } else {

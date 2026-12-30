@@ -100,7 +100,7 @@ CModuleMr3::CModuleMr3() {
   m_script = 0;
   m_map = 0;
   m_B0 = 0;
-  m_replaySizes = 0;
+  m_replayWords = 0;
   m_demo = 0;
 }
 
