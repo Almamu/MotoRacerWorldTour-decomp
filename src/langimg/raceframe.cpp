@@ -568,9 +568,9 @@ int CModuleMr3::Frame() {
   int a, v;
 
   if (!m_replaying) {
-    gRumbleOn = 1;
+    Rumble::s_motorsOn = 1;
   } else {
-    gRumbleOn = 0;
+    Rumble::s_motorsOn = 0;
   }
   gRace = (CModuleMr3 *)gModuleAdding;
   this->CModuleKeep::Frame();

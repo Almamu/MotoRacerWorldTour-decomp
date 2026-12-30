@@ -584,7 +584,7 @@ out:
 static inline PadHandlers *PadConfigAt(int i) { return gPadConfigs[i]; }
 
 void RaceApplyOptions(void) {
-  gRumbleEnabled[0] =
+  Rumble::s_enabled[0] =
       ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0] != -1) {
     PadDigitalHandlers *d = &gMr3PadHandlers[0].m_digital;
@@ -599,7 +599,7 @@ void RaceApplyOptions(void) {
              ->m_analog;
   }
   if (((GameState *)gGameStatePtr)->m_twoPlayers) {
-    gRumbleEnabled[1] =
+    Rumble::s_enabled[1] =
         ((GameState *)gGameStatePtr)->m_settings.m_padVibration[1];
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
       PadDigitalHandlers *d = &gMr3PadHandlers[1].m_digital;

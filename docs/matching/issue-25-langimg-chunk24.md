@@ -6,7 +6,7 @@ vtable at 0x68):
   (`CModuleGameMenu::OpenPage`): two entries' flag 2 set or cleared by the game mode
   `gGameMode`, two objects' fields by the value `gGameRetries`, the
   object's call with an index (`CModuleGameMenu::SetMr3TextNamed`), the scene's state at
-  0xA90-0xA94 cleared, `gRumbleOn` cleared, then three of the object's
+  0xA90-0xA94 cleared, `Rumble::s_motorsOn` cleared, then three of the object's
   virtual functions (the vtable's entries 24, 22 and 23) called with 1;
   `CModuleGameMenu::OpenMenu` does that, then sets 0x13C to 1;
 - the same lookup from outside (`CModuleGameMenu::ShowCaption`): unless the object's

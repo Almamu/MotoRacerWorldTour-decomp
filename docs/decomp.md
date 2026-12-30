@@ -997,7 +997,7 @@ header (the older chunks still have many, each with its comment):
 | `replay.h` | `gMr3PlaybackPathSmall`, `gMr3RecordingPathSmall` | `gMr3PlaybackPath` and `gMr3RecordingPath` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
-| chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
+| chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `Rumble::s_motorsOn` and `Rumble::s_step` read as arrays (their addresses built apart); as words, the functions' registers change |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72). raceclock uses `gGameState` and its fields at -G8192 (0x1744 bytes); the other files not tried yet |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
 | chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
