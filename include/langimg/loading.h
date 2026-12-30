@@ -34,7 +34,7 @@ int CdStart(int a);
 // 32 lines out from (460, 425), their length swinging with gSpinnerSize
 void LoadingSpinnerDraw(void);
 // A picture (name, else gDefaultPicture) shown full screen
-void ShowPicture(int x, char *name);
+void ShowPicture(int x, const char *name);
 // Empty (the main loop calls it)
 void func_800A1B4C(void);
 // The VRAM bank's chunks found by their ids (chunk_72's gVrmTableHashes) into

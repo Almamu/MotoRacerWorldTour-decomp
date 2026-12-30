@@ -1225,7 +1225,7 @@ VrmChunk *VrmFindChunk(int hash) {
  * globals, since h's base is the call's $v0). The entries' pointer e is set
  * only once: as a pseudo set once, sched1 raises its priority, and it goes
  * under DrawSync's $a0 = 0 as the original's. */
-int VrmLoad(char *name) {
+int VrmLoad(const char *name) {
   int size;
   int *h = (int *)LoadFile(name, 0, &size);
   char *a;

@@ -28,7 +28,7 @@ int SdfRelocate(u8 *base, int *offs, int n) {
 /* A module loaded and linked: its exports given out, its relocations done,
  * its imports looked up by name, and its entry points given out; 0 when any
  * of it fails. */
-int SdfLoad(char *name, void **out, int n, SdfClass *syms, int nsyms,
+int SdfLoad(const char *name, void **out, int n, SdfClass *syms, int nsyms,
             SdfExport *exps, int unused) {
   int ok = 0;
   u8 *base = 0;

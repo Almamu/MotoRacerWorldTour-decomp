@@ -27,8 +27,8 @@ struct SdfExport {
 int SdfRelocate(u8 *base, int *offs, int n);
 // name loaded and linked, its n roots to *out[i]; 0 when any of it fails
 // (the last argument is unused)
-int SdfLoad(char *name, void **out, int n, SdfClass *classes, int nclasses,
-            SdfExport *exps, int unused);
+int SdfLoad(const char *name, void **out, int n, SdfClass *classes,
+            int nclasses, SdfExport *exps, int unused);
 // A DXR's relocations: each entry an offset (a word's, its low bits the
 // kind), DXR_RELOC_END at the end
 enum {
@@ -42,6 +42,6 @@ enum {
 // A DXR's code relocated
 void DxrRelocate(u8 *base, u32 *r);
 // A DXR loaded, relocated and run, then the system set up again
-void DxrRun(char *name);
+void DxrRun(const char *name);
 
 #endif
