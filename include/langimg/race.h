@@ -88,8 +88,8 @@ struct TeamName {
 };
 extern TeamName *gTeamNames;
 
-// What the race's m_0C points to, and each entry's m_2C (chunk_31 copies it):
-// only these fields are read. Plain name: what it is isn't known
+// What the race's m_info points to, and each entry's m_info (chunk_31 copies
+// it): only these fields are read. Plain name: what it is isn't known
 struct RaceInfo {
   u8 m_00[0x100];
   s8 *m_100; // its byte set: an entry is placed on the track
@@ -156,7 +156,7 @@ struct RaceEntry {
   short m_sec, m_pt;               // its section and point
   short m_lastSec, m_lastPt;       // last frame's
   struct BikeControls *m_controls; // its player's controls (controls.h)
-  RaceInfo *m_info;                // the race's (Race::m_0C; chunk_31)
+  RaceInfo *m_info;                // the race's (Race::m_info; chunk_31)
   MotoBase *m_bike;
   int m_topSpeed; // the highest speed it reached (chunk_35;
                   // RacePanel::SetTopSpeed)
@@ -525,9 +525,9 @@ struct Race {
     int m_laps;
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
   };
-  int m_trackKind; // the discipline in the game's numbering (TRACK_*;
-                   // RaceTrackKind's, Mr3RaceArgs::m_kind)
-  int m_0C; // the bikes' data (the level's; each entry's m_info, a RaceInfo)
+  int m_trackKind;  // the discipline in the game's numbering (TRACK_*;
+                    // RaceTrackKind's, Mr3RaceArgs::m_kind)
+  RaceInfo *m_info; // the bikes' data (the level's; each entry's m_info)
   RaceSettings *m_settings; // the track's settings (the level's)
   // the race's length in points: the lap's sections' points times the laps
   // (one fewer with m_10's m_gridLap: m_toLine adds that one; chunk_37b)

@@ -125,23 +125,23 @@ int CModuleMr3::PlaceBike(int k) {
  * (m_kind, at 0x1E08) that compile alike: cross-jumping merges them after
  * flow, so the kind's load stays, unused, as in the original;
  * the flags are written through the parameter itself but for the 2 of modes 3
- * and 4, and the parameters are copied into locals in the order b, o, f (all
+ * and 4, and the parameters are copied into locals in the order b, o, s (all
  * the permuter's). */
-void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
+void CModuleMr3::RaceEntryControls(MotoState *s_p, RaceEntry *b_p) {
   RaceEntry *b = b_p;
   CModuleMr3 *o = this;
-  int *f = f_p;
-  BikeControls *c = (BikeControls *)b->m_controls;
+  MotoState *s = s_p;
+  BikeControls *c = b->m_controls;
 
-  *f_p = (short)(c->m_axisHeld | c->m_held);
+  s_p->m_00 = (short)(c->m_axisHeld | c->m_held);
   c->m_axisHeld = 0;
-  if ((*f_p & 4) && c->m_steer >= 0) {
-    *f_p &= ~4;
+  if ((s_p->m_00 & 4) && c->m_steer >= 0) {
+    s_p->m_00 &= ~4;
   }
-  if ((*f_p & 8) && c->m_steer <= 0) {
-    *f_p &= ~8;
+  if ((s_p->m_00 & 8) && c->m_steer <= 0) {
+    s_p->m_00 &= ~8;
   }
-  if (!(*f_p & 0xC)) {
+  if (!(s_p->m_00 & 0xC)) {
     c->m_steer = 0;
   }
   switch (b->m_flagBytes[1]) {
@@ -149,16 +149,16 @@ void CModuleMr3::RaceEntryControls(int *f_p, RaceEntry *b_p) {
   case 2:
     break;
   case 1:
-    *f_p |= 2;
+    s_p->m_00 |= 2;
     break;
   case 3:
   case 4:
-    *f = 2;
+    s->m_00 = 2;
     c->m_throttleAxis = 0;
     c->m_throttle = -0x7F;
     break;
   }
-  o->RecordControls(*f_p, c);
+  o->RecordControls(s_p->m_00, c);
   if (o->m_race->m_kind) {
     (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   } else {
@@ -395,7 +395,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
       Vector3 front, back, nf, nb, at;
       Vector3 *n;
 
-      RaceEntryControls((int *)m->m_state, b);
+      RaceEntryControls(m->m_state, b);
       m->FrameStart();
       c = (BikeControls *)b->m_controls;
       m->DriveStep(-c->m_throttle, c->m_throttleAxis);
@@ -2180,7 +2180,7 @@ struct AnimChannelList {
 extern AnimChannelList gAnimSortLists[4];
 
 extern int gAnimIkStage;
-void AnimSolveChains(void *x, Anim *o, int f);
+void AnimSolveChains(CModuleMr3 *race, Anim *o, int f);
 int IntCompare(int *a, int *b);
 void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
@@ -2198,15 +2198,15 @@ void FaceAnim::SetFrames(int f, int g) {
   this[1].SetFrame(g);
 }
 
-/* Entry i's bike's model parts set from the race's m_0C. Its address is written
- * as the array's plus i: m_entries[i] adds the race's address to the index, the
- * original the other way round. */
+/* Entry i's bike's model parts set from the race's m_info. Its address is
+ * written as the array's plus i: m_entries[i] adds the race's address to the
+ * index, the original the other way round. */
 void CModuleMr3::SetBikeLods(int i) {
-  SetObjectLods((Cobjet *)(m_race->m_entries + i)->m_bike);
+  SetObjectLods((m_race->m_entries + i)->m_bike);
 }
 
 void CModuleMr3::SetObjectLods(Cobjet *c) {
-  CobjetSetLodList(c, 2, (*(RaceInfo **)&m_race->m_0C)->m_parts);
+  CobjetSetLodList(c, 2, m_race->m_info->m_parts);
 }
 
 /* An object's n parts set from a list. */
@@ -2226,7 +2226,7 @@ void CobjetSetLodList(Cobjet *o, int n, int *parts) {
 /* The wheels' and parts' positions for the flags (1, 2, 4, 8) kept for the
  * next frame, then the parts' two-bone chains (the channels 11, 13, 4 and 6)
  * solved and turned. */
-void AnimSolveChains(void *x, Anim *o, int f) {
+void AnimSolveChains(CModuleMr3 *race, Anim *o, int f) {
   int f1 = f & 1;
   int f2, f4, f8;
 
@@ -2468,10 +2468,10 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 }
 
 // A short vector widened, all three loads first
-static inline void SVecWiden(Vector3 *d, short *s) {
-  int x = s[0];
-  int y = s[1];
-  int z = s[2];
+static inline void SVecWiden(Vector3 *d, PosePosition *s) {
+  int x = s->m_x;
+  int y = s->m_y;
+  int z = s->m_z;
 
   d->vx = x;
   d->vy = y;
@@ -2481,7 +2481,7 @@ static inline void SVecWiden(Vector3 *d, short *s) {
 // A pose's root position, widened (built in the caller's temporary, so the
 // shift's result goes straight into a fresh vector in the first slot)
 static inline Vector3 PoseRoot(Pose *sq) return d {
-  SVecWiden(&d, (short *)sq->m_positions + 8);
+  SVecWiden(&d, &sq->m_positions[2]);
 }
 
 /* A bike's crash steps. The crash state is re-read through its byte field (its
@@ -2544,7 +2544,7 @@ void RaceEntry::CrashStep(int dt) {
               ->Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime, 0);
           ((AnimTrackPlayer *)g)->Play(gTimer.m_gameTime);
           m_curPose = sq;
-          SVecWiden(&w, (short *)sq->m_positions + 8);
+          SVecWiden(&w, &sq->m_positions[2]);
           new (&u) Vector3(w << 12 - m_anim.m_model->m_shift);
           Vector3 y = -u + t;
           m_crash.m_riderMatrix.Rotate(&y, &w);
