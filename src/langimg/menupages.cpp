@@ -200,10 +200,8 @@ void MenuBdVitesseDraw(Scene *o) {
   if (stricmp(v->m_name, gMenuBdVitesseName)) {
     return;
   }
-  CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_graphCorner0,
-                       (long *)&c[0]);
-  CobjetScreenPosition(&gCamera->m_view, (Cobjet *)g->m_graphCorner1,
-                       (long *)&c[2]);
+  CobjetScreenPosition(&gCamera->m_view, g->m_graphCorner0, (long *)&c[0]);
+  CobjetScreenPosition(&gCamera->m_view, g->m_graphCorner1, (long *)&c[2]);
   x0 = c[0];
   y0 = c[1];
   x1 = c[2];

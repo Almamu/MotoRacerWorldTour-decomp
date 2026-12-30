@@ -497,7 +497,7 @@ int CModuleMr3::Draw() {
           DrawView(j);
           MarkObjects();
           if (fl.b4 && *m_drawCount > 0) {
-            ((CobjetList *)m_objects)->Draw(0, *m_drawCount);
+            m_objects->Draw(0, *m_drawCount);
           }
           if (fl.b9 && m_race->m_kind == Race::STATE_RACING) {
             int a;

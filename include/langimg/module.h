@@ -32,6 +32,7 @@
 // FreeBikes.
 
 struct ScenePage;
+struct CobjetList; // cobjet.h
 struct Race;
 struct MenuEntry;
 struct CModuleMr3;
@@ -134,9 +135,9 @@ struct CModule {
 // ends its file (modulekeep.cpp), after the vtable's other functions
 struct CModuleKeep : CModule {
   CModuleKeep();
-  struct SeqSet *m_seqs;      // its sequences (seq.h; chunks 32, 34, 36c)
-  struct CanimTable *m_anims; // gCobjetAnims's (canim.h)
-  int m_objects;              // gFarScaledObjects's: its objects (a CobjetList)
+  struct SeqSet *m_seqs;       // its sequences (seq.h; chunks 32, 34, 36c)
+  struct CanimTable *m_anims;  // gCobjetAnims's (canim.h)
+  CobjetList *m_objects;       // its objects (gFarScaledObjects while it runs)
   struct ModelTable *m_models; // gModels' (cobjet.h)
   int m_7C;                    // D_800CBE90's
   int m_80;                    // D_800CBE94's

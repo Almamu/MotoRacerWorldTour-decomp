@@ -222,7 +222,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
     // signed, as the original reads it (lh): bit 15, the visited mark, is clear
     // here
     k = (short)e->m_count;
-    q = (Cobjet **)e->m_objects;
+    q = e->m_objects;
     for (; k; k--) {
       Cobjet *x = *q++;
       if (x && x != last) {
@@ -236,7 +236,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
 }
 
 void CModuleMr3::MarkObjects() {
-  CobjetList *l = (CobjetList *)m_objects;
+  CobjetList *l = m_objects;
   int n = l->m_count;
   Cobjet **p = l->m_items;
   Vector3 v;

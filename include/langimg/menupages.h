@@ -67,10 +67,10 @@ struct StandPage {
   CobjetText *m_topSpeed[6];    // 0x7C
   CobjetText *m_bestSpeed;      // the speed graph's best (UpdateGearing)
   Widget *m_gear6Stepper;       // its state 0 with five gears (WidgetWord)
-  void *m_graphCorner0;  // the speed graph's corners' objects (its screen
-  void *m_graphCorner1;  // box, MenuBdVitesseDraw)
-  Cobjet *m_gear6Object; // shown (Cobjet::FLAG_SHOWN) with six gears
-  int m_curveMaxX;       // 0xA8: the CURVE graph's bounds (engine speed, power)
+  Cobjet *m_graphCorner0; // the speed graph's corners' objects (its screen
+  Cobjet *m_graphCorner1; // box, MenuBdVitesseDraw)
+  Cobjet *m_gear6Object;  // shown (Cobjet::FLAG_SHOWN) with six gears
+  int m_curveMaxX; // 0xA8: the CURVE graph's bounds (engine speed, power)
   int m_curveMaxY;
   int m_curveMinX;
   int m_curveMinY;

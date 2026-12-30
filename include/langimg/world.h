@@ -15,10 +15,10 @@
 // calls need it: docs/decomp.md, "C++ names")
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {
-  short m_x, m_z;   // its place on the grid (x, z)
-  void **m_objects; // the Cobjets in it
-  u16 m_count;      // how many (bit 15: visited, at run time)
-  short m_sector;   // its sector, or -1
+  short m_x, m_z;     // its place on the grid (x, z)
+  Cobjet **m_objects; // the objects in it
+  u16 m_count;        // how many (bit 15: visited, at run time)
+  short m_sector;     // its sector, or -1
 };
 
 // A sector (16 bytes): a batch of the ground's faces, on one block
