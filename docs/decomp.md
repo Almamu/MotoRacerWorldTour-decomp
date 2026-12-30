@@ -296,7 +296,8 @@ Each file's data has to be exactly the original's bytes there, in order.
 - **Strings in tables.** A table's literals are written out just before
   it, but a string in a table twice, or in two tables, is one object there:
   that table's strings are named arrays defined before it (chunk_70's
-  `gMenuHooks`, chunk_45c's sound names). Vtables are data too, written at
+  `gMenuHooks`; chunk_45c's sound names were, until scenesound was built
+  without -fwritable-strings, which merges them). Vtables are data too, written at
   the end of the file: a table of `{0, 0, fn}` entries in C (chunk_58,
   chunk_46).
 - **The map**, and the tool that lists who uses each label
@@ -625,7 +626,7 @@ the game's own classes (MotoBase, MotoAi):
   one la each). The SDF names, the end movie's message and path and the
   memory message are literals at their calls. The table copied and never
   read (`c`, the original's copy) needs `-Wno-unused` (the original wasn't
-  built with `-Wall`). raceplaces, gamemenu and screenlist are built the
+  built with `-Wall`). raceplaces, gamemenu, screenlist and scenesound are built the
   same way: their strings, named before only so that one read twice is one
   object or to keep their order, are plain literals. With that, no second
   name into gGameState is left:
