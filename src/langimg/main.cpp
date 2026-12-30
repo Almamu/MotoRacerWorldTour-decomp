@@ -532,8 +532,8 @@ void MenuCurveDraw(Scene *m) {
   }
   r = (u32 *)gPacketNext;
   r[0] = 0x05000000;
-  r[5] = 0x55555555;
-  r[1] = 0x4800FF00;
+  r[5] = GPU_POLYLINE_END;
+  r[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | 0xFF00);
   r[2] = XY(x0, y1);
   r[3] = XY(x0, y0);
   r[4] = XY(x1, y0);
@@ -545,14 +545,14 @@ void MenuCurveDraw(Scene *m) {
     register u32 *r asm("$6");
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
-    q[1] = 0x4200FF00;
+    q[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFF00);
     q[2] = XY(x0 - 2, i);
     q[3] = XY(x1, i);
     ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
     p += 4;
-    p[1] = 0xE1000200;
+    p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     {
       unsigned long *ot = gOt + 1;
 
@@ -580,14 +580,14 @@ void MenuCurveDraw(Scene *m) {
     register u32 *r asm("$6");
     q = (u32 *)gPacketNext;
     q[0] = 0x03000000;
-    q[1] = 0x4200FF00;
+    q[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFF00);
     q[2] = XY(i, y0 - 2);
     q[3] = XY(i, y1);
     ADD_PRIM(gOt + 1, gPacketNext);
     p = (u32 *)gPacketNext;
     p[4] = 0x01000000;
     p += 4;
-    p[1] = 0xE1000200;
+    p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     {
       unsigned long *ot = gOt + 1;
 

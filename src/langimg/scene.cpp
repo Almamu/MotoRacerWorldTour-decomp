@@ -20,6 +20,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
+#include <libgpu.h>
 #include <libgte.h>
 #include <stdio.h>
 #include <string.h>
@@ -3366,7 +3367,8 @@ void Scene::DrawButtons() {
         p = (u32 *)gPacketNext;
         p[6] = 0x01000000;
         p += 6;
-        p[1] = 0xE1000240;
+        p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+                2 << GPU_DRAW_RATE_SHIFT);
         gPacketNext = (u8 *)p;
         ADD_PRIM(gOt + 1, p);
         do {

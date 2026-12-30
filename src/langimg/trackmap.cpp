@@ -72,7 +72,8 @@ void TrackMapDraw(TrackMap *m) {
         DR_TPAGE *p = (DR_TPAGE *)gPacketNext;
 
         p->tag = 0x1000000;
-        p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
+        p->code[0] = (m->m_dot->m_tpage & 0x1FF) |
+                     (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
         ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += sizeof(DR_TPAGE);
       }

@@ -107,7 +107,8 @@ int VrmTexture::Draw(int align, int x, int y) {
     u_long *q = (u_long *)gPacketNext;
 
     q[0] = 0x01000000;
-    q[1] = (m_tpage & 0x1FF) | 0xE1000200;
+    q[1] =
+        (m_tpage & 0x1FF) | (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
   }
   {
     int z = 1;

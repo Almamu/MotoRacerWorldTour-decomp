@@ -245,7 +245,8 @@ void RaceGap::Draw(int i) {
 
       q[6] = 0x01000000;
       q += 6;
-      q[1] = 0xE1000240;
+      q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+              2 << GPU_DRAW_RATE_SHIFT);
       gPacketNext = (u8 *)q;
       ADD_PRIM(gOt + 1, q);
       /* A workaround: the step in a do { } while (0), whose loop weight
@@ -1092,7 +1093,7 @@ void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
           register u32 *r asm("$4") = (u32 *)gPacketNext;
           r[5] = 0x01000000;
           r += 5;
-          r[1] = 0xE1000200;
+          r[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
           {
             unsigned long *ot = gOt + 1;
 
@@ -1115,7 +1116,7 @@ void MapMarkersDraw(Race *f, int a, RaceEntry *me, int s) {
           register u32 *r asm("$4") = (u32 *)gPacketNext;
           r[5] = 0x01000000;
           r += 5;
-          r[1] = 0xE1000200;
+          r[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
           {
             unsigned long *ot = gOt + 1;
 
@@ -1635,7 +1636,7 @@ void StartLights::Draw() {
       q = p + 6;
       gPacketNextLink.m_next = (u8 *)q;
       p[6] = 0x06000000;
-      q[6] = 0x55555555;
+      q[6] = GPU_POLYLINE_END;
       q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
       q[2] = (u16)m_left | (m_top << 16);
       q[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
@@ -1653,7 +1654,7 @@ void StartLights::Draw() {
       q = p + 7;
       gPacketNextLink.m_next = (u8 *)q;
       p[7] = 0x03000000;
-      q[1] = 0x40FFFFFF;
+      q[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
       q[2] = (u16)m_left | ((m_top + m_h) << 16);
       q[3] = (u16)m_left | (m_top << 16);
     }
@@ -1860,7 +1861,7 @@ void Mr3Pic::Draw() {
     // allocator), and the two stores before the last: group D43, 48 to 39
     // aligned
     p[0] = 0x1000000;
-    p[1] = 0xE1000200;
+    p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
     ADD_PRIM(ot, p);
     p += 2;
     gPacketNext = (u8 *)p;

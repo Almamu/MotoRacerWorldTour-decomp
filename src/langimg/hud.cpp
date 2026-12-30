@@ -596,7 +596,8 @@ void HudFeed::Draw() {
     q = (u32 *)gPacketNext;
     q[9] = 0x01000000;
     q += 9;
-    q[1] = 0xE1000240;
+    q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+            2 << GPU_DRAW_RATE_SHIFT);
     gPacketNext = (u8 *)q;
     ADD_PRIM(gOt + 1, q);
     // A workaround: the step in a do { } while (0), whose loop weight gives

@@ -222,8 +222,8 @@ void MenuBdVitesseDraw(Scene *o) {
   pf[0] = 0x05000000;
   // The last word stored second: the 0x55555555 is then built first, in $a1,
   // and the packet takes $a2, as the original (group D82)
-  pf[5] = 0x55555555;
-  pf[1] = 0x4800FF00;
+  pf[5] = GPU_POLYLINE_END;
+  pf[1] = (GPU_LINE_F3 << GPU_CODE_SHIFT | 0xFF00);
   pf[2] = XY(x0, y1);
   one = 1;
   pf[3] = XY(x0, y0);
@@ -276,7 +276,7 @@ void MenuBdVitesseDraw(Scene *o) {
       y = y0 - d;
       u32 *q1 = (u32 *)gPacketNext; // the line's packet: the original's $a1
       q1[0] = 0x03000000;
-      q1[1] = 0x4200FFFF;
+      q1[1] = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0xFFFF);
       q1[2] = XY(lx, ly);
       q1[3] = XY(x, y);
       ADD_PRIM(gOt + 1, gPacketNext);
@@ -286,7 +286,8 @@ void MenuBdVitesseDraw(Scene *o) {
       u32 *q2 = (u32 *)gPacketNext;
       q2[4] = 0x01000000;
       q2 += 4;
-      q2[1] = 0xE1000220;
+      q2[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+               1 << GPU_DRAW_RATE_SHIFT);
       {
         unsigned long *ot = gOt + 1;
 
