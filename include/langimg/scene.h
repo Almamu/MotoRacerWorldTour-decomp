@@ -26,12 +26,43 @@ extern "C" {
 // A rule of a page (0x54 bytes, ScenePage::m_rules): what it does to the object
 // named m_object when the page reaches phase m_phase and m_cond holds
 struct PageRule {
-  char m_object[0x20]; // the object (or widget, kind 4) it applies to
-  Script *m_cond;      // 0x20: when, or none
+  // What it sets (m_kind; tools/menu_script.py's ITEM_KINDS): each from m_arg
+  // or m_value, or (_LIST) from a list's selection
+  enum {
+    KIND_VISIBILITY,
+    KIND_VISIBILITY_LIST,
+    KIND_SEQUENCE, // a sequence started
+    KIND_SEQUENCE_LIST,
+    KIND_WIDGET_STATE,
+    KIND_SCRIPT, // m_value run
+    KIND_MODEL,
+    KIND_MODEL_LIST,
+    KIND_TEXT,
+    KIND_TEXT_LIST,
+    KIND_VALUE,
+    KIND_VALUE_LIST,
+    KIND_SPRITE,
+    KIND_SPRITE_LIST
+  };
+  // When (m_phase; ScenePage::RunRules' a)
+  enum {
+    PHASE_FRAME,           // each frame the page is shown
+    PHASE_CHANGE,          // the page change starts
+    PHASE_CLOSING_FORWARD, // the page left starts closing, going forward
+    PHASE_CLOSING_BACK,    // or back
+    PHASE_OPENING_FORWARD, // the page starts opening, going forward
+    PHASE_OPENING_BACK,    // or back
+    PHASE_CLOSING,         // the page left starts closing (either way)
+    PHASE_OPENING,         // the page starts opening (either way)
+    PHASE_LIST_CHANGED     // a list's or a group's selection changed
+  };
+
+  char
+      m_object[0x20]; // the object (or widget, KIND_WIDGET_STATE) it applies to
+  Script *m_cond;     // 0x20: when, or none
   int m_sub; // 0x24: its sub-kind (3 hide, 4 show, 5 show if, 9-11 rotate, ...)
-  int m_phase; // 0x28: 0 each frame, 1 the page change starts, 2-7 the pages
-               // closed and opened, 8 a list's selection changed
-  int m_kind;  // 0x2C: 0 to 13 (tools/menu_script.py's ITEM_KINDS)
+  int m_phase; // 0x28: PHASE_*
+  int m_kind;  // 0x2C: KIND_*
   union {
     s8 m_arg[0x20]; // a sequence's, list's, variable's or sprite's name, or a
                     // number
@@ -42,8 +73,16 @@ struct PageRule {
 
 // An event of a page (0x34 bytes, ScenePage::m_events): a sequence it plays
 struct PageEvent {
-  int m_type; // 1 opened going forward, 2 closed going forward, 3 and 4 going
-              // back, 5 a list's selection
+  // When it plays (m_type)
+  enum {
+    TYPE_OPEN_FORWARD = 1, // the page opened going forward (from m_name)
+    TYPE_CLOSE_FORWARD,    // closed going forward (to m_name)
+    TYPE_OPEN_BACK,        // and the same going back
+    TYPE_CLOSE_BACK,
+    TYPE_LIST // a list's selection (m_name the entry)
+  };
+
+  int m_type;      // TYPE_*
   s8 m_name[0x20]; // the other page's (or the list entry's)
   Script *m_cond;  // 0x24
   int m_back;      // 0x28: played backwards
