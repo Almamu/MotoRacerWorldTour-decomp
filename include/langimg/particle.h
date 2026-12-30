@@ -60,9 +60,15 @@ struct Particle {
   Particle() {}
 };
 struct Particles {
-  Particle m_lines[100]; // lines queued for the frame (their two positions)
+  enum {
+    LINE_COUNT = 100, // m_lines' size
+    ITEM_COUNT = 100  // m_items'
+  };
+
+  Particle m_lines[LINE_COUNT]; // lines queued for the frame (their two
+                                // positions)
   int m_nlines;
-  Particle m_items[100];
+  Particle m_items[ITEM_COUNT];
   short m_next;  // 0x4B04: the slot the next one goes in
   short m_4B06;  // no use as a field (only its place in the struct)
   int m_streaks; // 0x4B08: drawn as streaks (Particles::DrawStreaks) too

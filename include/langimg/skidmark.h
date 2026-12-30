@@ -66,8 +66,10 @@ struct SkidMark {
 
 // The pool: its nodes and marks, and the next of each to be (re)used
 struct SkidMarks {
+  enum { MARK_COUNT = 200 }; // m_marks' size
+
   SkidNode *m_nodes;
-  SkidMark m_marks[200];
+  SkidMark m_marks[MARK_COUNT];
   short m_12C4; // no use as a field (only its place in the struct)
   short m_count;
   short m_nextNode;
