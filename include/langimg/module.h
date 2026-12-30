@@ -420,9 +420,9 @@ struct ModuleMsg {
     WHAT_NONE,        // nothing
     WHAT_DELETE,      // m_module stopped and deleted
     WHAT_CREATE,      // a module of m_kind made, for a slot or added
-    WHAT_SET_DISPLAY, // m_module put on the display m_arg
-    WHAT_SET_SUB,     // m_module's sub-kind set to m_arg
-    WHAT_SET_LIFE,    // m_module's life set to m_arg
+    WHAT_SET_DISPLAY, // m_module put on the display m_value
+    WHAT_SET_SUB,     // m_module's sub-kind set to m_value
+    WHAT_SET_LIFE,    // m_module's life set to m_value
     WHAT_SLOT_MADE,   // a slot's module made (counted, then WHAT_NONE)
     WHAT_SLOT_GONE,   // a slot's module deleted (counted, then WHAT_NONE)
     WHAT_SET_SLOTS    // the runner's slots set (m_slotsOwner, m_slotKinds)
@@ -436,7 +436,10 @@ struct ModuleMsg {
   CModule *m_module; // the module
   int m_kind;        // the kind to make
   int m_subKind;     // its sub-kind
-  int *m_arg;        // its setup's argument
+  union {
+    int *m_arg;  // its setup's argument (WHAT_CREATE)
+    int m_value; // the display, sub-kind or life set (WHAT_SET_*)
+  };
   int m_moduleFlags;
   struct ModuleSlotsOwner *m_slotsOwner; // the slots' owner (8)
   int m_slotCount;                       // how many of m_30
@@ -454,10 +457,10 @@ struct ModuleNode {
 // What the slots tell: the modules made for them, and their arguments. Its
 // vtable pointer follows its data (0x10)
 struct ModuleSlotsOwner {
-  int m_level;    // the level file, as SdfLoad loaded it (freed at the stop)
-  int *m_modules; // the modules made, by slot
-  int *m_args;    // their arguments
-  int m_count;    // how many
+  int m_level; // the level file, as SdfLoad loaded it (freed at the stop)
+  CModule **m_modules; // the modules made, by slot
+  int **m_args;        // their arguments
+  int m_count;         // how many
 
   ModuleSlotsOwner() {
     m_level = 0;
@@ -487,10 +490,10 @@ struct RaceSlots : ModuleSlotsOwner {
 // The slots: a kind each, and the module made for it
 struct ModuleSlots {
   ModuleSlotsOwner *m_owner;
-  int *m_kinds;   // the kinds
-  int *m_modules; // the modules made
-  int *m_args;    // their arguments
-  int *m_passes;  // their passes
+  int *m_kinds;        // the kinds
+  CModule **m_modules; // the modules made
+  int **m_args;        // their arguments
+  int *m_passes;       // their passes
   int *m_flags;
   int m_count;    // how many
   ModuleSlots();  // empty
