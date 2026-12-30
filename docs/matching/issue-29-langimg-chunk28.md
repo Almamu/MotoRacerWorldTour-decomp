@@ -76,7 +76,7 @@ small globals.
   table's pointer after each call came out in `$v1` instead of `$v0` (6
   off).
 - `DemoStart` matches as written: the settings reset and three of
-  chunk_25's `ModuleRunnerPost` items, its repeated constants in saved
+  chunk_25's `ModuleRunner::Post` items, its repeated constants in saved
   registers.
 - `RaceSettingsFromMenu` (the cards' settings copied out) is still asm: through a
   struct for `gGameState` GCC keeps one base for every field and the

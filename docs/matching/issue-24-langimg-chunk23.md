@@ -152,7 +152,7 @@ C++ references (`int &k34 = k->m_34;`, thirteen spilled pointers in the
 original's stack order); the scene's reset as an inline whose four flag
 clears go through `Bit23(n)` (four `and`s); a second pointer to the
 names (`names = v`, the one tested, kept on the stack); the flag 0x40 from
-a local set to 1 when the state is 1 or 3; `D_800CABB8` small (added to
+a local set to 1 when the state is 1 or 3; `gGestionMoto` small (added to
 the chunk's `--small-externs`, `%gp_rel` in the original). `Named` got
 the list at 0xA8, the records at 0xB0 and `m_130`, `m_140` became
 signed (`lb`), `NamedOwner` its vtable and fields to 0x494, `Scene` its

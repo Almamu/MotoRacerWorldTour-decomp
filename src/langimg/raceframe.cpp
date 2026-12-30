@@ -799,7 +799,7 @@ int CModuleMr3::FrameBegin() {
   } else {
     gGameState.m_bits &= ~0x10;
   }
-  if (m_00b >> 7) { // m_f.m_b7, read unsigned
+  if (m_flagsByte >> 7) { // m_f.m_b7, read unsigned
     (&gFrustum)->ClearCells();
     NextIntroSeq();
   }

@@ -1318,10 +1318,10 @@ int GameSetup(void) {
     gGameState.m_demo = 0;
     gGameState.m_bonus = -1;
     gCardPagesDisplay = t;
-    r = ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
-                         CModule::KIND_MENU, 2, &gCardPagesDisplay,
-                         CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
-                             CModule::FLAG_INPUT) != 0;
+    r = gMr3ModuleRunner.Post(2, -1, ModuleMsg::WHAT_CREATE, CModule::KIND_MENU,
+                              2, &gCardPagesDisplay,
+                              CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                                  CModule::FLAG_INPUT) != 0;
   }
   return r;
 }

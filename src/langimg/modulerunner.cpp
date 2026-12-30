@@ -19,9 +19,9 @@
 // An int that starts at 0: ModuleRunner::SetSlots' new[] of them (a vector new
 // with a constructor, so the count is kept before them)
 struct ZeroInt {
-  int m_00; // only written, never read
+  int m_value; // only written, never read
 
-  ZeroInt() { m_00 = 0; }
+  ZeroInt() { m_value = 0; }
 };
 
 /* The constructor: the eight messages' and the slots' (GCC's), then its
@@ -66,7 +66,8 @@ ModuleMsg::ModuleMsg() {
 }
 
 /* The first free item of eight, set up: its values by what it does follow. */
-ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int what, ...) {
+ModuleMsg *ModuleRunner::Post(int a, int b, int what, ...) {
+  ModuleMsg *p = m_msgs;
   ModuleMsg *t = 0;
   va_list ap;
   int i = 0;
@@ -233,7 +234,7 @@ int ModuleRunner::RunMessages() {
             if (x->Create(m->m_arg)) {
               if (gMr3ModuleRunner.Add(x, m->m_subKind, -1, m->m_arg)) {
                 if (x->SetDisplay(*m->m_arg)) {
-                  x->m_00 = m->m_moduleFlags | 0x80;
+                  x->m_flags = m->m_moduleFlags | 0x80;
                 } else {
                   Remove(x);
                   x = 0;
@@ -290,7 +291,7 @@ int ModuleRunner::RunMessages() {
                                                    m_slots.m_args[i])) {
                       n++;
                       if (x->SetDisplay(*m_slots.m_args[i])) {
-                        x->m_00 = m_slots.m_flags[i] | 0x80;
+                        x->m_flags = m_slots.m_flags[i] | 0x80;
                       } else {
                         Remove(x);
                       }
@@ -452,7 +453,7 @@ int ModuleRunner::Frame() {
         b = x->m_f.m_active; // read into a local: andi, negu, beqz
         if (b) {
           x->Frame();
-          x->m_f.m_b7 = 0;
+          x->m_f.m_firstFrame = 0;
         }
         gModuleAdding = 0;
       }
