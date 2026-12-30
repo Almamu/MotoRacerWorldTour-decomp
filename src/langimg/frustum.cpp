@@ -2365,11 +2365,6 @@ void Frustum::SetLens(CameraLens *s) {
   }
 }
 
-extern "C" {
-extern u16 gWorldView1Load;
-extern u16 gWorldView0Load;
-}
-
 /* A frustum's view set up: its distance a (eased by the screen's size and
  * kept within the frustum's range), its angle b, its frame and the planes'
  * values from them. */
@@ -2381,11 +2376,11 @@ void Frustum::SetView(int a, int b, int c, int d) {
   int f;
 
   if (gRace && !gRace->m_34C) {
-    u32 k = gWorldView1Load;
+    u32 k = gWorldViews[1].m_load;
     int m;
 
-    if (k < gWorldView0Load) {
-      k = gWorldView0Load;
+    if (k < gWorldViews[0].m_load) {
+      k = gWorldViews[0].m_load;
     }
     if (k == 0x119) {
       k = 0x80;

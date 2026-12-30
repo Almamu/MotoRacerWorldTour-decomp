@@ -13,11 +13,6 @@
 
 // The classes are declared outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
-extern "C" {
-// The second player's view (modulemr3.cpp's second name in gWorldViews)
-extern int gWorldView1;
-}
-
 // A cell of the grid (12 bytes): its objects and its sector
 struct WorldCell {
   short m_x, m_z;   // its place on the grid (x, z)
@@ -254,9 +249,8 @@ struct WorldView {
   PiecePool m_shaded; // 0x4C: the shaded faces' (0x44 bytes)
   // From 0x5C, cleared each frame: the load (WorldView::Draw), then half the
   // flat and the shaded nodes in use
-  short
-      m_load; // the most of the pools' shares in use (281: all) and the frame's
-              // times' (chunk_03's Frustum::SetView shortens the view by it)
+  u16 m_load; // the most of the pools' shares in use (281: all) and the
+              // frame's times' (Frustum::SetView shortens the view by it)
   u16 m_flatHalf;
   u16 m_shadedHalf;
   short m_62[5];  // cleared each frame, never read
@@ -286,6 +280,11 @@ struct WorldView {
   void DrawFT3(WorldPiece *p);
   void DrawFT4(WorldPiece *p);
 };
+
+extern "C" {
+// The players' views (modulemr3.cpp's)
+extern WorldView gWorldViews[2];
+}
 
 extern "C" {
 // A strip's n points (indices idx into pts) projected into the scratchpad

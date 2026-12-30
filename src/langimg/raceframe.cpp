@@ -294,11 +294,6 @@ void CModuleMr3::ScanGround() {
   }
 }
 
-extern "C" {
-extern int gWorldViews; // the players' WorldViews (world.h), declared small:
-                        // its address is an la
-}
-
 /* A player's view drawn: the camera's matrix for the frustum, then, by the
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
@@ -322,7 +317,7 @@ void CModuleMr3::DrawView(int i) {
 
     SpadStackCall((void *)&CModuleMr3::ScanGround, this);
     GteSetViewMatrix(0, m_viewScale);
-    (&((WorldView *)&gWorldViews)[i])->BeginFrame();
+    gWorldViews[i].BeginFrame();
     sp = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visA, m_world->m_countA);
     SetSp(sp);
@@ -330,14 +325,14 @@ void CModuleMr3::DrawView(int i) {
     sp2 = SetSp(0x1F8003F0);
     MarkCells(m_world->m_visB, m_world->m_countB);
     for (j = 0; j < m_world->m_countB; j++) {
-      (&((WorldView *)&gWorldViews)[i])->AddSector(m_world->m_visB[j], 0);
+      gWorldViews[i].AddSector(m_world->m_visB[j], 0);
     }
     MarkCells(m_world->m_visC, m_world->m_countC);
     for (j = 0; j < m_world->m_countC; j++) {
-      (&((WorldView *)&gWorldViews)[i])->AddSector(m_world->m_visC[j], 1);
+      gWorldViews[i].AddSector(m_world->m_visC[j], 1);
     }
     SetSp(sp2);
-    (&((WorldView *)&gWorldViews)[i])->Draw();
+    gWorldViews[i].Draw();
   }
   if ((f >> 1) & 1) {
     Vector3 v;

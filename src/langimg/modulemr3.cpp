@@ -360,7 +360,6 @@ CModuleMr3 *gRace = 0;
  * initializer and finalizer (GCC's). Its data follows the three words above
  * (0x800C5E18-0x800C5F28: the colours, then CModuleMr3's vtable). */
 
-extern int gWorldView1; // the second
 // The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
 // with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
 // addiu together), as the original's
@@ -456,8 +455,7 @@ char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
 /* The .sbss of CModuleMr3's file (0x800CAE90-0x800CB1C0; docs/data_map.md,
  * ".bss"): the two replay paths (0x118 bytes each) and the pair of views,
  * commons built by GCC's static initializer under their sentries (__sn<name>),
- * in psylink's order of their names (maspsx_plus.py, "Commons"). Other chunks
- * read words inside them by names of their own (second names).
+ * in psylink's order of their names (maspsx_plus.py, "Commons").
  * gReplayPathUnusedPair and gReplayPathUnused are words nothing reads. */
 ReplayPath gReplayPathPlay;
 ReplayPath gReplayPathRecord;
@@ -466,9 +464,3 @@ extern "C" {
 int gReplayPathUnusedPair[2];
 int gReplayPathUnused;
 }
-__asm__(".globl gReplayPathPlayTime, gWorldView0Load, gWorldView1, "
-        "gWorldView1Load");
-SECOND_NAME("gReplayPathPlayTime", "gReplayPathPlay + 0xF0");
-SECOND_NAME("gWorldView0Load", "gWorldViews + 0x5C");
-SECOND_NAME("gWorldView1", "gWorldViews + 0x74");
-SECOND_NAME("gWorldView1Load", "gWorldViews + 0xD0");
