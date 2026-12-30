@@ -287,8 +287,7 @@ int CModuleMr3::Attach(int f) {
           c->m_mesh->m_pointCount, c->m_width * c->m_height,
           run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
           run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
-          run->m_settings->m_eyeHalfWidth, (int)c->m_rows, c->m_width,
-          c->m_height);
+          run->m_settings->m_eyeHalfWidth, c->m_rows, c->m_width, c->m_height);
     }
     for (i = 1; i >= 0; i--) {
       Race *run = m_race;
@@ -296,8 +295,8 @@ int CModuleMr3::Attach(int f) {
       m_frustums[i].Setup(
           0, 0, run->m_settings->m_viewFar[s], run->m_settings->m_viewNear[s],
           run->m_settings->m_viewClose[s], run->m_settings->m_viewFov[s],
-          run->m_settings->m_eyeHalfWidth, (int)m_world->m_rows,
-          m_world->m_width, m_world->m_height);
+          run->m_settings->m_eyeHalfWidth, m_world->m_rows, m_world->m_width,
+          m_world->m_height);
     }
     for (i = 2; i >= 0; i--) {
       m_hudFrustums[i].Setup(0, 0, 400, 400, 0, 80, 0, 0, 0, 0);

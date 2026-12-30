@@ -1997,7 +1997,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       int k;
 
       v = m->m_pos;
-      k = g->FindFace(&v, (int)m->m_bodyColl->m_face, 0);
+      k = g->FindFace(&v, m->m_bodyColl->m_face, 0);
       if (k != -1) {
         cell = &g->m_faces[k];
       }
@@ -2201,7 +2201,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
             int k;
 
             v = m->m_rearPt;
-            k = g->FindFace(&v, (int)m->m_frontColl->m_face, 0);
+            k = g->FindFace(&v, m->m_frontColl->m_face, 0);
             if (k != -1) {
               cell = &g->m_faces[k];
             }
@@ -2236,7 +2236,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               int k;
 
               v = m->m_frontPt;
-              k = g->FindFace(&v, (int)m->m_rearColl->m_face, 0);
+              k = g->FindFace(&v, m->m_rearColl->m_face, 0);
               if (k != -1) {
                 cell = &g->m_faces[k];
               }
