@@ -287,8 +287,7 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
             PictureRgb24To15(d, out, 16, h->m_height);
           } else if (q = (u16 *)out, mk) {
             int w = h->m_width >> 4;
-            u16 *src =
-                (u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h->m_height - 2) * w + 13;
+            u16 *src = &mk->m_words[i] + (h->m_height - 2) * w + 13;
             int j;
 
             for (j = 0; j < words / 8; j++) {
