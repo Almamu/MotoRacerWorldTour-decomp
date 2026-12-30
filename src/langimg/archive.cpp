@@ -309,8 +309,6 @@ void CdMusicUpdate(void) { CdDaUpdate(); }
 /* The CD reader's file, built with -G0 as the original was (no $gp in its
  * code): its uninitialized globals in .bss (0x800D6000; docs/data_map.md,
  * ".bss"). */
-extern "C" {
 CdReadHook *
     gCdReadHook_def[1] asm("gCdReadHook"); // called on what CdReadSectors read
 int D_800D6004;                            // nothing reads it
-}

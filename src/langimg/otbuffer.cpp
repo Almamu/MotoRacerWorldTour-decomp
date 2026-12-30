@@ -53,7 +53,5 @@ int OtBuffer::Clear() {
 
 /* frame.h's (uninitialized: this file's .sbss, docs/data_map.md ".bss"): the
  * ordering tables' code sets them */
-extern "C" {
 u_long *gOt;
 OtBuffer *gOtBuffer;
-}

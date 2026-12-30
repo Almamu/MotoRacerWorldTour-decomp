@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A face as the animation writes it: its texture coordinates and CLUT, the
 // halves of mesh.h's MeshQuad's words
 struct FaceAnimFace {
@@ -50,9 +46,5 @@ struct FaceAnim {
   // Frames f and g set on this one and the next (this[1])
   void SetFrames(int f, int g);
 };
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

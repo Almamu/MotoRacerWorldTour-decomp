@@ -84,7 +84,6 @@ TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
  * this order: their constructor is empty, so it's their sentries' counts
  * alone. worldview_cam.cpp reads their x, y and z as small words, one by one
  * through $gp. */
-extern "C" {
 short gTrackCamLensEaseFrom;
 short gTrackCamLensNow;
 int gTrackCamEaseTime;
@@ -95,4 +94,3 @@ TrackCamVector gTrackCamEaseA;
 TrackCamVector gTrackCamEaseB;
 TrackCamVector gTrackCamEaseC;
 TrackCamVector gTrackCamEaseD;
-}

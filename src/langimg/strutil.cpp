@@ -547,7 +547,6 @@ int KeySeqFeed(int key, KeySeq *s, int n, int unused) {
 
 /* Their data, .data after the timer's (0x800BC93C), and .bss (0x800D6148), in
  * this order (docs/data_map.md, ".bss"). */
-extern "C" {
 /* strutil.h (chunk_74): each character's folded case */
 u8 gCaseFold[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B,
@@ -624,4 +623,3 @@ u32 *gCrcTable[1] = {gCrcTableData};
 unsigned int D_800BCE40 = 0xEF5E4084;
 
 int gMusicTracks[2];
-}

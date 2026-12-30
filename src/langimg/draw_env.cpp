@@ -20,17 +20,6 @@
  * p and the face's own after it at r. p is the cursor through the packets'
  * buffer: it links the map's, then the face's, then steps past both. */
 
-extern "C" {
-void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
-void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
-void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n);
-void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n);
-void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n);
-void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n);
-void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n);
-void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n);
-}
-
 /* A model's flat triangles (POLY_F3), each drawn twice as ModelDrawFT3Env's, a
  * face seen from behind kept when two-sided and its colour halved (plus 0x10
  * in the code byte: semi-transparent) with flag 0x80. */

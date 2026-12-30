@@ -22,9 +22,7 @@
  * data is the old chunk_53's (0x800C88FC), the drawing loops by kind.
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
-extern "C" {
 void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
-}
 
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
@@ -276,16 +274,12 @@ void ModelDrawSprite(int *model, Matrix *m) {
  * code built with -fmove-all-movables
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
-extern "C" {
 void ModelDrawF3(MeshTri *t, SVECTOR *v, int n);
 void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n);
 void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n);
 void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n);
 void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n);
 void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
-}
-
-extern "C" {}
 
 // The light matrix, through $v0 and $v1, in two statements (workaround). As one
 // asm (inline_c.h's GTE_SET_LIGHT_M) the view and r are block-local pseudos of
@@ -1083,7 +1077,6 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
 /* The game's code built with GCC 2.91.66, mostly GTE code marked
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
-extern "C" {
 void ModelSetMatrix(Matrix *e, int a);
 void ModelDrawCells(Model *o);
 void ModelDrawFaces(Model *o);
@@ -1100,14 +1093,11 @@ typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
 extern int gModelDrawByKind;
 
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-}
 
-extern "C" {
 void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n);
 void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n);
 void ModelDrawFT3Cell(FaceTri *f, SVECTOR *v, int n, s8 *c);
 void ModelDrawGT3Cell(FaceTriG *f, SVECTOR *v, int n, s8 *c);
-}
 
 /* A model's shaded quads (POLY_G4) behind a draw mode (its transparency from
  * the face's flags) projected, culled and added to the ordering table;
@@ -2286,11 +2276,7 @@ again:
  * (-fno-gcse) and ModelEnvMapUVs, EnvMapSetMatrix and ModelApplyColour (unsplit
  * addresses) are the file's second object, chunk_54c. */
 
-extern "C" {}
-
-extern "C" {
 void ModelDrawGT4Cell(FaceQuadG *f, SVECTOR *v, int n, s8 *c);
-}
 
 /* A model's shaded textured quads (POLY_GT4) seen from the camera's cell, as
  * chunk_53's ModelDrawFT4Cell with four colours (the last two swapped, as the
@@ -2426,9 +2412,7 @@ again:
   gPacketNext = (u8 *)p;
 }
 
-extern "C" {
 void ModelDrawF4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-}
 
 /* A model's flat quads (POLY_F4) seen from the camera's cell, as chunk_53's
  * ModelDrawFT4Cell without the texture: the depth's bias only, no code. */
@@ -2513,24 +2497,6 @@ again:
 /* The drawing functions by face kind and the UVs' and colour's words, this
  * file's .data (0x800C88FC); the tables defined under second names, read
  * through the one-int declarations above */
-extern "C" {
-void ModelDrawF3();
-void ModelDrawF3Semi();
-void ModelDrawG3();
-void ModelDrawG3Semi();
-void ModelDrawF4();
-void ModelDrawG4();
-void ModelDrawF3Env();
-void ModelDrawG3Env();
-void ModelDrawF4Env();
-void ModelDrawG4Env();
-void ModelDrawFT3Env();
-void ModelDrawGT3Env();
-void ModelDrawFT4Env();
-void ModelDrawGT4Env();
-void ModelDrawF4Cell();
-void ModelDrawGT4Cell();
-}
 int gModelPalette = 0;
 int gModelColour = 0x808080;
 int gModelInScratch = 0;

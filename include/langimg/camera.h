@@ -105,7 +105,6 @@ struct Camera {
   // MatRotationY transposed)
   void SetLook();
 };
-extern "C" {
 extern Camera *gCamera; // the camera in use
 // The view matrix in use (a camera's m_viewRot: Camera::SetView's, chunk_30's
 // CModuleMr3::UseCamera; chunk_51)
@@ -117,6 +116,5 @@ void LensSetup(CameraLens *p);
 // chunk_52a's: the GTE's matrix, the view's (gViewMatrix) or m's through it (m
 // 0: the view's), the translation scaled (1.0 is 0x100000)
 void GteSetViewMatrix(Matrix *m, int scale);
-}
 
 #endif

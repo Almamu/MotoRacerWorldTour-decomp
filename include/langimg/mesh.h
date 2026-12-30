@@ -215,16 +215,21 @@ struct Model {
   SVECTOR *Points() { return (SVECTOR *)m_mesh->m_points; }
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from
 // matrix e and the eye v, and the model's colour applied to a packet
 void ModelEnvMapUVs(Matrix *e, Vector3 *v, SVECTOR *a, u32 *b, int n);
 void ModelApplyColour(u8 *p, u32 c);
 // chunk_52a's: a mesh's textured quads drawn by matrix e (chunk_56's shadows)
 void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d);
+// chunk_54c's environment-mapped drawers (gModelDrawByKind's Env set)
+void ModelDrawF3Env(FaceTri *f, SVECTOR *v, int n);
+void ModelDrawFT3Env(FaceTri *f, SVECTOR *v, int n);
+void ModelDrawG3Env(FaceTriG *f, SVECTOR *v, int n);
+void ModelDrawGT3Env(FaceTriG *f, SVECTOR *v, int n);
+void ModelDrawF4Env(FaceQuad *f, SVECTOR *v, int n);
+void ModelDrawFT4Env(FaceQuad *f, SVECTOR *v, int n);
+void ModelDrawG4Env(FaceQuadG *f, SVECTOR *v, int n);
+void ModelDrawGT4Env(FaceQuadG *f, SVECTOR *v, int n);
 
 // The model drawers' state (chunk_52a's .data), which the callers set before
 // drawing
@@ -234,9 +239,5 @@ extern int gModelColour;  // the colour the model's packets are tinted to
                           // (0x808080 none)
 extern int
     gModelInScratch; // the model whose points the scratchpad holds (0: none)
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

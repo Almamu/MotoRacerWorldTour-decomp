@@ -11,8 +11,8 @@
  * scheduler can move other instructions around it but GCC can't split the
  * constant (chunk_35's CModuleMr3::BikesFrame, docs/matching_techniques.md). */
 
-extern "C" {
 extern int gSpadStackSave[]; // $sp while on the scratchpad's stack
+extern "C" {
 // f called with the arguments that follow on the scratchpad's stack, $sp and
 // $ra saved by hand (hand-written, src/langimg/helpers.s)
 void SpadStackCall(void *f, ...);

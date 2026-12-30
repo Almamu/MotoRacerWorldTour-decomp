@@ -8,7 +8,6 @@
 // (chunks 20-21) run them for their conditions and values. No class is
 // known, so the names are plain.
 
-extern "C" {
 // A script's value or operation (8 bytes): the value or its address, the
 // operation and the value's kind
 struct ScriptOp {
@@ -106,6 +105,5 @@ struct Script {
   // The value its operations leave (m_error set on an error; vecmath.cpp)
   int Eval();
 };
-}
 
 #endif

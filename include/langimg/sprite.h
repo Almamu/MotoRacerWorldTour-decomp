@@ -10,10 +10,6 @@
 #include "common.h"
 #include "langimg/ui.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // How the next sprites are drawn: bits 0-1 the semi-transparency mode (or,
 // opaque and not coloured, the one channel gSpriteLevel lights: 1 red, 2 green,
 // 3 blue), bit 2 semi-transparent, bit 3 coloured by gSpriteRed-gSpriteBlue
@@ -23,9 +19,5 @@ extern u8 gSpriteLevel; // the grey level (0x80 the texture's own colours)
 extern u8 gSpriteRed, gSpriteGreen, gSpriteBlue;
 // The three as one word (0xBBGGRR), as most callers set them
 extern int gSpriteColour asm("gSpriteRed");
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

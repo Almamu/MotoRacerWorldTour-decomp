@@ -198,10 +198,8 @@ int TimeSplit(u32 ms, int *m, int *sec, int *cs) {
  * ".bss"). The names other chunks read gTimer's fields by are second names
  * (their readers, -G8 files, declare them ints, small data: one la or lw each,
  * where gTimer's fields are split). */
-extern "C" {
 /* timer.h: the clock (chunk_74) */
 int gClockMs[1] = {0};
-}
 
 // With -fconserve-space (this file's flags) a common symbol, which the file's
 // static initializer and finalizer (GCC's _GLOBAL_.I and _GLOBAL_.D, the

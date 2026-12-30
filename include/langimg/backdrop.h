@@ -113,14 +113,14 @@ struct Backdrop {
   void Draw(int i, int half);
 };
 
-extern "C" {
 void BackdropDrawFace(void *o, BackdropFace *f);
 // A model's n triangles (quads) from face f on, their points v
 void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n);
 void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n);
 // The polygon a of n points clipped against a plane (each point's distance to
-// it in m_10's high half) into b: the new count (hand-written)
-int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b, int n);
-}
+// it in m_10's high half) into b: the new count (hand-written,
+// clip_polygon_plane.s)
+extern "C" int ClipPolygonPlane(BackdropClipVertex *a, BackdropClipVertex *b,
+                                int n);
 
 #endif

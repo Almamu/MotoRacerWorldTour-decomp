@@ -185,15 +185,8 @@ struct HudFeed {
   int FirstFree();
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 extern HudList *gHudVisibleList;
 extern HudTextPool gHudTextObjects;
 extern HudSprite gHudSprites[4];
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

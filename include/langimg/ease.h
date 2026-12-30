@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // An eased value (0x1C bytes); the values are in 4096ths
 struct Ease {
   enum {
@@ -37,9 +33,5 @@ struct Ease {
   // The value moved towards its target for dt ms; the new value
   int Step(int dt);
 };
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

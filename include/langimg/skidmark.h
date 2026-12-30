@@ -13,9 +13,6 @@
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 #define SKID_NONE -32000
 
 // A node (0x38 bytes): linked to others by their distance in the array
@@ -95,9 +92,5 @@ struct SkidMarks {
 };
 
 extern SkidMarks *gSkidMarks;
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
