@@ -31,12 +31,12 @@ TrackCam *TrackCamSet::AtPoint(CModuleMr3 *g, int time, RaceEntry *r,
     u32 w = t->m_sections[r->m_sec].m_points[r->m_pt].m_cams;
 
     k = (int)(w << 3) >> 25;
-    if ((k & 0x3F) != 0x3F) {
+    if ((k & CAM_NONE) != CAM_NONE) {
       goto found;
     }
     k = (int)(w << 10) >> 25;
   }
-  if ((k & 0x3F) == 0x3F) {
+  if ((k & CAM_NONE) == CAM_NONE) {
     goto none;
   }
 found:

@@ -18,6 +18,20 @@ struct TrackSections;
 
 // A camera of the track
 struct TrackCam {
+  // m_flags
+  enum {
+    FLAG_EASE_IN = 1,   // the lens eases in over m_easeTime frames
+    FLAG_HIDE_BIKE = 4, // sets the bike's m_hidden
+    FLAG_EASING = 0x20  // easing in
+  };
+  // m_mode: how it looks at the bike
+  enum {
+    MODE_FOLLOW_LENS, // the lens follows the distance
+    MODE_FIXED_LENS,  // the lens at m_lensMax
+    MODE_SWING,       // swings between m_yawMin and m_yawMax
+    MODE_LAG_LENS = 4 // the lens follows the distance, lagging
+  };
+
   u8 m_00[0xC];
   Vector3 m_pos; // 0x0C: where it looks from
   u8 m_18[0x14];
@@ -27,19 +41,18 @@ struct TrackCam {
   int m_d1;
   u8 m_4C[8];
   TrackCam *m_next; // 0x54
-  int m_flags;  // 0x58: 1 eases in, 0x20 easing in, 4 sets the bike's m_hidden
-  int m_skip;   // 0x5C: the players (bits) it doesn't apply to
-  short m_mode; // 0x60: 0 and 4 the lens follows the distance (4 lagging), 2
-                // swings
+  int m_flags;      // 0x58: FLAG_*
+  int m_skip;       // 0x5C: the players (bits) it doesn't apply to
+  short m_mode;     // 0x60: MODE_*
   short m_easeTime; // 0x62: how many frames it eases in
-  short m_swing;    // 0x64: mode 2's swing, a step of the sine each frame
-  short m_lensLag;  // 0x66: mode 4's lens, the divisor it lags by
-  short m_yaw;      // 0x68: the angle mode 2 got to
+  short m_swing;    // 0x64: MODE_SWING's swing, a step of the sine each frame
+  short m_lensLag;  // 0x66: MODE_LAG_LENS's lens, the divisor it lags by
+  short m_yaw;      // 0x68: the angle MODE_SWING got to
   short m_yawMax;   // 0x6A: and the two it swings between
   short m_yawMin;
   short m_lensMax; // 0x6E: the lens's angle at most
   short m_70;      // no use as a field (only its place in the struct)
-  short m_rollMin, m_rollMax; // 0x72: mode 2's roll at each end
+  short m_rollMin, m_rollMax; // 0x72: MODE_SWING's roll at each end
   short m_either; // 0x76: in front of either plane will do (else both)
 
   // Whether v is in c's zone: in front of both its planes, or of either
@@ -54,6 +67,9 @@ struct TrackCam {
 // The track's cameras (CModuleMr3's m_458): their list, the one in use, and
 // by number (TrackPathPoint's m_cams)
 struct TrackCamSet {
+  // A track point's camera id (its m_cams, one for each lap's parity): none
+  enum { CAM_NONE = 0x3F };
+
   u8 m_00[4];
   TrackCam *m_list;
   TrackCam *m_current;
