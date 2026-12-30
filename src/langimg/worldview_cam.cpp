@@ -23,13 +23,13 @@ void WorldView::DrawSectors() {
   GTE_CTC2(a, 29);
   GTE_CTC2(b, 30);
   odd = m_frame & 1;
-  for (p = (WorldViewSector *)m_sectors.m_used; p != 0; p = p->m_next) {
+  for (p = m_sectors.m_used; p != 0; p = p->m_next) {
     if (p->m_frame == m_frame && p->m_done[odd]) {
       WorldViewBlock *s = p->m_block;
       GTE_CTC2(s->m_view.vx, 5);
       GTE_CTC2(s->m_view.vy, 6);
       GTE_CTC2(s->m_view.vz, 7);
-      WorldViewProject((int *)s->m_points, p->m_indices, p->m_pointCount);
+      WorldViewProject(s->m_points, p->m_indices, p->m_pointCount);
       if (p->m_ft3[odd]) {
         DrawFT3(p->m_ft3[odd]);
       }
@@ -105,14 +105,14 @@ void TrackCam::Enter() {
 }
 
 // And read
-static inline void GetEye(int *d) {
+static inline void GetEye(Vector3 *d) {
   int x = TrackCam::s_viewPosition.vx;
   int y = TrackCam::s_viewPosition.vy;
   int z = TrackCam::s_viewPosition.vz;
 
-  d[0] = x;
-  d[1] = y;
-  d[2] = z;
+  d->vx = x;
+  d->vy = y;
+  d->vz = z;
 }
 
 static inline void MatSetRotX(Matrix *m, int c, int s) {
@@ -207,7 +207,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
       m_flags &= ~FLAG_EASING;
     }
   }
-  GetEye((int *)&c->m_pos);
+  GetEye(&c->m_pos);
   s_eyeMove.vx = s_viewPosition.vx;
   s_eyeMove.vy = s_viewPosition.vy;
   s_eyeMove.vz = s_viewPosition.vz;

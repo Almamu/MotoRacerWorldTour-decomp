@@ -64,10 +64,13 @@ struct WorldFace {
     FLAG_TWO_SIDED = 0x100
   };
 
-  u16 m_flags;   // FLAG_*; the depth's bias in the low two bits
-  u16 m_texture; // its texture's offset into the set's m_textures
-  u32 m_points;  // its points, a byte each (indices into the sector's)
-  u32 m_colour;  // its colour (or its colours' address), when wide
+  u16 m_flags;      // FLAG_*; the depth's bias in the low two bits
+  u16 m_texture;    // its texture's offset into the set's m_textures
+  u32 m_points;     // its points, a byte each (indices into the sector's)
+  union {           // when wide:
+    u32 m_colour;   // its colour
+    u32 *m_colours; // or, shaded, its colours' address
+  };
 };
 
 // A face's texture: its points' UVs (the CLUT and the texture page in the first
@@ -136,11 +139,12 @@ struct World {
 
 // A pool of the sectors' entries (0x68 bytes each, WorldViewSector)
 struct NodePool {
-  int m_used;  // the entries in use (the newest; they're linked both ways)
-  u8 *m_items; // 0x04
-  u8 **m_free; // 0x08
-  short m_freeCount; // how many free
-  short m_count;     // how many
+  WorldViewSector *m_used;  // the entries in use (the newest; they're linked
+                            // both ways)
+  WorldViewSector *m_items; // 0x04
+  WorldViewSector **m_free; // 0x08
+  short m_freeCount;        // how many free
+  short m_count;            // how many
 
   void Alloc(int n);
   NodePool();  // zeroed
@@ -173,10 +177,10 @@ struct PiecePool {
 struct WorldViewBlock {
   WorldViewBlock *m_next;
   WorldViewBlock
-      *m_prev;  // the older (WorldView::PlacePoints walks them from the newest)
-  u8 *m_points; // 0x08: the mesh's points from the block's (8 bytes each)
-  Vector3 m_pos;  // 0x0C: its origin (x, 0, z, 20.12)
-  Vector3 m_view; // 0x18: from the camera, turned (the strips' translation)
+      *m_prev; // the older (WorldView::PlacePoints walks them from the newest)
+  SVECTOR *m_points; // 0x08: the mesh's points from the block's
+  Vector3 m_pos;     // 0x0C: its origin (x, 0, z, 20.12)
+  Vector3 m_view;    // 0x18: from the camera, turned (the strips' translation)
   WorldViewBlock() {}
 };
 
@@ -188,7 +192,7 @@ struct IdRef {
 
 // The blocks in use (0x20 bytes): one item each, made with its first reference
 struct IdTable {
-  u8 *m_points;            // the mesh's points (8 bytes each)
+  SVECTOR *m_points;       // the mesh's points
   WorldBlock *m_blocks;    // 0x04
   IdRef *m_refs;           // 0x08: per block
   WorldViewBlock *m_items; // 0x0C
@@ -198,7 +202,7 @@ struct IdTable {
   short m_nfree;
   short m_blockCount; // 0x1C
 
-  void Alloc(int n, int m, int a, int x);
+  void Alloc(int n, int m, WorldBlock *blocks, SVECTOR *points);
   IdTable();  // zeroed
   ~IdTable(); // Free
   void Free();
@@ -269,7 +273,8 @@ struct WorldView {
   u16 m_sectorsMost; // 0x70
   u8 m_72[2];
 
-  void Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k, int l);
+  void Setup(int a, int b, int c, int e, int f, WorldMesh *g, WorldBlock *k,
+             int l);
   WorldView();  // its pools' and table's constructors, then zeroed
   ~WorldView(); // Free, then its members' destructors
   void Free();
@@ -295,7 +300,7 @@ struct WorldView {
 extern WorldView gWorldViews[2];
 
 // A strip's n points (indices idx into pts) projected into the scratchpad
-void WorldViewProject(int *pts, short *idx, int n);
+void WorldViewProject(SVECTOR *pts, short *idx, int n);
 // The hand-written drawers of a strip's list of faces' nodes
 // (src/langimg/worldview_draw.s)
 

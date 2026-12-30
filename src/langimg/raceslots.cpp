@@ -86,7 +86,7 @@ static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
   int d = e->Scale(n, e->m_18[e->m_38], 0x7C);
 
   v->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
-           (int)g->m_world->m_blocks, f);
+           g->m_world->m_blocks, f);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
