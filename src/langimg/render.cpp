@@ -82,7 +82,7 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 /* A face drawn: its points transformed, clipped against the four planes in the
    scratchpad at 0x1F800010 (dropped if all are out), projected and drawn as a
    fan of triangles. */
-void BackdropDrawFace(void *o, BackdropFace *f) {
+void BackdropDrawFace(Backdrop *o, BackdropFace *f) {
   BackdropClipVertex a[9];
   BackdropClipVertex b[9];
   BackdropClipVertex *v, *w, *t;
@@ -125,7 +125,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
   a[3].m_uvd.h.uv = f->m_uv3;
   gour = fl & BackdropFace::FLAG_GOURAUD;
   if (gour) {
-    int *c = (int *)f->m_color;
+    int *c = f->m_colors;
     int c0 = c[0];
     int c1 = c[1];
     a[0].m_color = c0 & 0xF7FFFFFF;
@@ -538,8 +538,7 @@ void Backdrop::Draw(int i, int half) {
     Screen *s;
     int h;
 
-    p->rgbc.both =
-        *(u32 *)gRace->m_race->m_settings->m_bgColour; // the screen's colour
+    p->rgbc.both = gRace->m_race->m_settings->m_bgRgb; // the screen's colour
     s = gScreen;
     {
       int t = s->w;
@@ -570,7 +569,7 @@ void Backdrop::Draw(int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n) {
+void BackdropDrawTris(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 
@@ -581,6 +580,8 @@ void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n) {
 
     f++;
     i1 = f->m_p01;
+    // m_p2 read through the word's address: f->m_p2 schedules the load
+    // elsewhere (the build differs)
     i2 = *(u16 *)&f->m_p2w;
     i0 = i1 & 0xFFFF;
     i1 >>= 16;
@@ -598,7 +599,7 @@ void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n) {
 }
 
 /* As BackdropDrawTris, with four points. */
-void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n) {
+void BackdropDrawQuads(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 

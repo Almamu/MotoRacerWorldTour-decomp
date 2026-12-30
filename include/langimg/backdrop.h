@@ -28,7 +28,10 @@ struct BackdropFace {
     u16 m_p2; // the third
     int m_p2w;
   };
-  int m_color;
+  union {
+    int m_color;   // its colour
+    int *m_colors; // with Gouraud shading, its points' colours
+  };
   u16 m_uv0; // the texture coordinates of the first point
   u16 m_clut;
   u16 m_uv1;
@@ -113,10 +116,10 @@ struct Backdrop {
   void Draw(int i, int half);
 };
 
-void BackdropDrawFace(void *o, BackdropFace *f);
+void BackdropDrawFace(Backdrop *o, BackdropFace *f);
 // A model's n triangles (quads) from face f on, their points v
-void BackdropDrawTris(void *o, SVECTOR *v, BackdropFace *f, int n);
-void BackdropDrawQuads(void *o, SVECTOR *v, BackdropFace *f, int n);
+void BackdropDrawTris(Backdrop *o, SVECTOR *v, BackdropFace *f, int n);
+void BackdropDrawQuads(Backdrop *o, SVECTOR *v, BackdropFace *f, int n);
 // The polygon a of n points clipped against a plane (each point's distance to
 // it in m_10's high half) into b: the new count (hand-written,
 // clip_polygon_plane.s)
