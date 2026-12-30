@@ -3359,7 +3359,7 @@ void CobjetMotoHumain::Springs() {
   int s;
 
   if ((u8)(m_motorKind - 1) < 2 && m_speed <= 0x1000) {
-    half = m_entry->m_4FA < 0x1000;
+    half = m_entry->m_lookBlend < 0x1000;
   }
   m = m_state;
   if (m->m_frontDown) {

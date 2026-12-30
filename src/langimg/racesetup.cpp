@@ -424,7 +424,7 @@ int CModuleMr3::Start(int *args) {
       m_hudCameras[k]->m_pos.Set(v);
     }
   }
-  m_race->m_1E39 = 0;
+  m_race->m_updateTop5 = 0;
   m_race->m_record = 0;
   run = m_race;
   if (!(run->m_mode & Race::MODES_TWO_PLAYERS)) {
@@ -439,13 +439,13 @@ int CModuleMr3::Start(int *args) {
         } else {
           run->m_record = &gGameState.m_records[gGameState.m_track].m_b;
         }
-        m_race->m_1E39 = 2;
+        m_race->m_updateTop5 = 2;
       }
       run = m_race;
     } while (0);
   }
   if (!run->m_record || gGameState.m_demo) {
-    run->m_1E39 = 0;
+    run->m_updateTop5 = 0;
   }
   m_replaying = 0;
   if (m_race->m_mode & Race::MODES_GHOST) {

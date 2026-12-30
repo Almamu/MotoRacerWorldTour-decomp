@@ -699,7 +699,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   b->m_flags &= ~0x80;
   b->m_nextGate = m_race->m_sections.m_startGate;
   b->m_lapProgress = -3;
-  b->m_14 = -1;
+  b->m_lastLapProgress = -1;
   b->m_raceProgress = -1;
   if (!m_replaying) {
     b->m_place = -1;

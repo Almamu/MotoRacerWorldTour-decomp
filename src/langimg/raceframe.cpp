@@ -67,7 +67,7 @@ void CModuleMr3::MarkNextPoint(int i) {
     if (t) {
       j = t->m_count - 1;
       do {
-        int *e = t->m_points[j].m_1C;
+        int *e = t->m_points[j].m_marker;
         if (e) {
           if (j == b->m_checkpoint + 1) {
             e[1] |= 2;

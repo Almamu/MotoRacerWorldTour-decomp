@@ -31,7 +31,7 @@ int CModuleMr3::EndUpdate() {
   } else {
     run = m_race;
     busy = 0;
-    if (run->m_1E39 == 1) {
+    if (run->m_updateTop5 == 1) {
       int k;
 
       for (k = 1; k >= 0; k--) {

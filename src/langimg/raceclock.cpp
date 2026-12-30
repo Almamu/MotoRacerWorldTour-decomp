@@ -263,8 +263,8 @@ void CModuleMr3::RaceOver() {
             char *nm = b->m_recordName;
             int a = b->m_grid;
 
-            if (m_race->m_record->Insert(t, nm, a, c) && m_race->m_1E39) {
-              m_race->m_1E39 = 1;
+            if (m_race->m_record->Insert(t, nm, a, c) && m_race->m_updateTop5) {
+              m_race->m_updateTop5 = 1;
             }
           }
         }
@@ -430,7 +430,7 @@ void CModuleMr3::RaceOver() {
         GameMenuKey *f;
 
         SetVar(s_updateTop5Name, &gGameState.m_raceVarUpdateTop5,
-               m_race->m_1E39);
+               m_race->m_updateTop5);
         n = m_gameMenu;
         if (n->m_keys.m_count > 0) {
           if (gGameState.m_bonus != -1) {
@@ -466,7 +466,7 @@ void CModuleMr3::RaceOver() {
           }
           f = m_gameMenu->m_keys.Find(5);
           if (f) {
-            f->m_bits.m_e = m_race->m_1E39 == 1;
+            f->m_bits.m_e = m_race->m_updateTop5 == 1;
           }
         }
       }
