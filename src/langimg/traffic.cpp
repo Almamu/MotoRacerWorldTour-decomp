@@ -954,12 +954,6 @@ int Traffic::Spawn(int k, MotoBase *t, Track *c, int side) {
 // a - b into out; declared returning nothing (as returning out,
 // Traffic::Collide's registers differ)
 
-// How many cars per pattern (s_patternCars). Declared const, so the loop
-// reads it once, and with a size of 8 bytes or less, so GCC takes it for -G8
-// small data and adds the index before loading the table's address, as the
-// original does (the address is still lui/addiu).
-extern const int gTrafficPatternCarsK[2] asm("_7Traffic.s_patternCars");
-
 /* A free car picked at random (the C library's rand), the next free one from
  * there. */
 TrafficCar *Traffic::FreeCar(Traffic *r) {
@@ -1140,7 +1134,7 @@ void Traffic::PatternSpan(int k, int *lo, int *hi) {
   if (base < *lo) {
     *lo = base;
   }
-  for (i = 1; i < gTrafficPatternCarsK[k]; i++) {
+  for (i = 1; i < s_patternCars[k]; i++) {
     int nx, w;
 
     s = *++ids;
@@ -1410,7 +1404,7 @@ int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
  * flat tables indexed k * 11 + i, 53 instructions differ) */
 int gTrackAroundGuard1 = 0;
 int gTrackAroundGuard2 = 0;
-int Traffic::s_patternCars[PATTERN_COUNT] = {1, 1, 1, 2, 2};
+const int Traffic::s_patternCars[PATTERN_COUNT] = {1, 1, 1, 2, 2};
 int Traffic::s_patternLanes[PATTERN_COUNT] = {1, 2, 2, 2, 2};
 int TrafficCar::s_scriptLane[SCRIPT_COUNT] = {0, 1, 0, 0, 0, 1};
 int Traffic::s_patternScripts[PATTERN_COUNT][4] = {

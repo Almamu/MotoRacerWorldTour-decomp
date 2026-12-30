@@ -249,10 +249,11 @@ Each file's data has to be exactly the original's bytes there, in order.
   A chunk with no literals of its own in the run defines its tables at the
   end of the file, after the functions, which keep reading them through
   their declarations. Where a function reads a table through a smaller
-  declaration (`extern int gTrafficPatternCars;`, for an unsplit `la`), the table
-  is defined under a second name, `int gTrafficPatternCars_tab[5]
-  __asm__("gTrafficPatternCars") = {...};` (chunks 48, 53, 58, 67); an unsized
-  `extern int x[];` can simply be completed (chunk_65's `gSubdiv*`).
+  declaration (for an unsplit `la`), the table is defined under a second
+  name (racebikes.cpp's `gRiderPartIds_tab`). An unsized `extern int x[];` can simply be completed
+  (chunk_65's `gSubdiv*`). Built with a large `-G` (traffic.cpp's -G1024),
+  a table's address is one `la` without a smaller second declaration
+  (`Traffic::s_patternCars`, `const` as it's only read, #1731).
 - **Who defines a global** is told by where it sits, not by who reads it:
   the data between two of a chunk's own is that file's too. lib/sound's
   engine globals (0x800C46F0-0x800C48D0, read by chunks 00, 00b and 01 in
@@ -985,9 +986,7 @@ header (the older chunks still have many, each with its comment):
 | chunk_20, chunk_19 | `ScenePage::Bits` (scene.h; not an alias) | `ScenePage`'s word at 0x2C read and shifted, not its bit-fields: a test of `m_flat` compiles to a mask |
 | menupages.cpp, cardpages.cpp | `gCheatSeqs_def`, `gDefaultLanguage_def` | tables defined under a second name, read by the file through a declaration of 8 bytes or less (one `la`): a table and a small declaration of one name can't be in one file, and an unsized one (`extern T x[];`) is never small to GCC (checked on test files); menupages has no -G for it ("Small data") |
 | scene.cpp | `gSceneKeyTakenUnsized` | `gSceneKeyTaken` (8 bytes, small) unsized for `SceneKeyClear`, which builds its address with `lui`; declared unsized for the whole file, the other functions' stores to it lose `$gp` |
-| memcard_requests.cpp | `D_800B7BFC_r` | `"%d %d\n"` read through an unsized second name: read as its own 8-byte array, GCC addresses it from `.rodata` and `CardUpdate`'s literals after it move 8 bytes on |
 | chunk_74 | `gDisplayArr` | `gDisplay` read as an array, as chunk_52 reads it: `ClockUpdate` and `DxrRun` don't match with the pointer |
-| chunk_27 | `gCardSlotsPtr` | memcard.h's `gCardSlots` (an array, as chunks 72c and 73 read it) as the pointer chunk_27 allocates and frees |
 | `timer.h` | `gTimerSmall` | `gTimer` declared small (an `int`), so its address is one `la` (chunks 25, 33) |
 | `display.h` | `DISPLAY_VT` | a display's vtable pointer, for the one virtual call still written by hand (cardpages.cpp's `CardTask::DrawGaugeAt`, its function pinned to `$v0`). `gDisplay->SelectScreen(0)` (through a local, a `DisplayBase *`, an argument variable, its result tested, a pointer to member) keeps the display in `$v0` and puts the `this` adjustment before the function's load: 11 instructions off |
 | otbuffer.cpp | `OtBuffer::Clear`'s register variable `r`, pinned to `$3` | the original loads `gPacketNext` into `$v1` for the test, GCC into `$v0`: a test, a bool, `?:`, an if, a variable (reused or not), `-G1024` and the permuter don't give it (moved from screenlist.cpp with the file split) |

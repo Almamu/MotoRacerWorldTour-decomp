@@ -32,10 +32,6 @@
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
 
-// memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
-// it, and its code differs with the header's array
-extern void *gCardSlotsPtr asm("gCardSlots");
-
 // This file's data, declared before its definitions below
 extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
@@ -461,7 +457,7 @@ int CModuleMenu::Start(int *a) {
   m_scene->m_eventSounds[7] = -1;
   m_scene->m_eventSounds[8] = -1;
   SoundSettingsApply(&gGameState.m_settings.m_sound);
-  gCardSlotsPtr = __builtin_new(0x46CC);
+  gCardSlots = new CardSlot;
   InputSetPortCount(2);
   if (dbg) {
     if (gGameState.m_settings.m_restartMenu == 10) {
@@ -550,9 +546,9 @@ void CModuleMenu::Destroy() {
     __builtin_vec_delete(D_800C5868);
     D_800C5868 = 0;
   }
-  if (gCardSlotsPtr) {
-    __builtin_delete(gCardSlotsPtr);
-    gCardSlotsPtr = 0;
+  if (gCardSlots) {
+    delete gCardSlots;
+    gCardSlots = 0;
   }
   if (m_camera) {
     __builtin_delete(m_camera);

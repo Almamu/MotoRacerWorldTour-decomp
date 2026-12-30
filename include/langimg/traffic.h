@@ -155,7 +155,7 @@ struct Traffic {
   // The patterns (traffic.cpp's .data), by pattern: how many cars, how many
   // lanes, each car's script (TrafficCar::SCRIPT_*, 0xFFFF none); and each
   // lane's speed
-  static int s_patternCars[PATTERN_COUNT];
+  static const int s_patternCars[PATTERN_COUNT]; // only read
   static int s_patternLanes[PATTERN_COUNT];
   static int s_patternScripts[PATTERN_COUNT][4];
   static int s_laneSpeed[4];

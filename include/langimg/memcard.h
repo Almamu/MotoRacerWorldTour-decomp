@@ -158,7 +158,7 @@ extern int gCardHwEvTimeout[], gCardSwEvTimeout[], gCardHwEvIoe[],
 extern char *gCardTitle[];   // the saves' title's start
 extern int gCardInfoTries[]; // _card_info's polls left
 extern volatile int gCardSwResult[];
-extern CardSlot *gCardSlots[]; // the slots (one, allocated by chunk_27)
+extern CardSlot *gCardSlots; // the slots (allocated by chunk_27)
 extern volatile int gCardSwCounts[];
 extern int gCardHwEvError[];
 extern u32 gCardSum[];
