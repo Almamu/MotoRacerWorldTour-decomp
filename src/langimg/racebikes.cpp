@@ -76,9 +76,12 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
     // The slot through a copy: with k itself cleared the mode took $a0, not $v1
     int slot = k;
 
-    if (m_race->m_mode == 8 || m_race->m_mode == 4 || m_race->m_mode == 0x20 ||
-        m_race->m_mode == 0x10 || gGameState.m_mode == 1 ||
-        gGameState.m_mode == 3) {
+    if (m_race->m_mode == Race::MODE_TRIAL_2P ||
+        m_race->m_mode == Race::MODE_TRIAL ||
+        m_race->m_mode == Race::MODE_FREESTYLE_2P ||
+        m_race->m_mode == Race::MODE_FREESTYLE ||
+        gGameState.m_mode == GameState::MODE_TRAFFIC ||
+        gGameState.m_mode == GameState::MODE_DRAGSTER) {
       slot = 0;
     }
     s->m_motor = &m_motors[slot];
@@ -171,7 +174,7 @@ int CModuleMr3::RecordControls(int f, BikeControls *c) {
   if (!m_replayInput) {
     return 0;
   }
-  if (!(m_race->m_mode & 0x54) || m_replaying) {
+  if (!(m_race->m_mode & Race::MODES_ONE_PLAYER) || m_replaying) {
     return 1;
   }
   i = 0;
@@ -220,7 +223,7 @@ int CModuleMr3::ReplayRecord() {
   if (!m_replayInput) {
     return 0;
   }
-  if (!(m_race->m_mode & 0x54)) {
+  if (!(m_race->m_mode & Race::MODES_ONE_PLAYER)) {
     return 0;
   }
   if (m_replaying) {
@@ -333,11 +336,11 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
 
     m_race->m_replayFlags &= ~4;
     r = m_race;
-    if (b == RaceGetEntry(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
-        r->m_kind == kind) {
+    if (b == RaceGetEntry(r, r->m_kind3Entries[0]) &&
+        (r->m_mode & Race::MODES_GHOST) && r->m_kind == kind) {
       if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames()) {
         r = m_race;
-        if (r->m_mode != 2 ||
+        if (r->m_mode != Race::MODE_TRAINING_SHADOW ||
             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
           Vector3 pos;
           SVECTOR rot;
@@ -504,7 +507,8 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
 
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
-          if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
+          if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
+              (r->m_mode == Race::MODE_TRAINING_SHADOW && b->m_lap >= 0)) {
             if (!((ReplayPath *)&gMr3RecordingPathSmall)->HasRoom()) {
               int dt = gTimer.m_frameMs;
 
@@ -1606,13 +1610,14 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
             gReplayIntroSkipFlag = f;
           }
           f = 0;
-        } else if (o->m_race->m_mode & 0xA8) {
+        } else if (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
           o->m_gameMenu->OpenMenu("PauseTwoPlayers", 3, 0);
           o->m_gameMenu->ClearKeys(2);
         } else {
           o->m_gameMenu->ClearKeys(1);
           if (gGameState.m_bonus != none ||
-              (gGameState.m_mode != 8 && gGameState.m_mode != 4)) {
+              (gGameState.m_mode != GameState::MODE_CHAMPIONSHIP &&
+               gGameState.m_mode != GameState::MODE_QUICK_ARCADE)) {
             o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
           } else {
             o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
@@ -1970,9 +1975,9 @@ void RaceEntry::Reset() {
   m_crashing = 0;
   m_crashDone = 0;
   l = &m_anim;
-  Chan39Of(l)->m_flags &= ~0x1000;
+  Chan39Of(l)->m_flags &= ~AnimChannel::FLAG_PARENT_MATRIX_SET;
   c = Chan39Of(l);
-  if (!(c->m_flags & 0x1000)) {
+  if (!(c->m_flags & AnimChannel::FLAG_PARENT_MATRIX_SET)) {
     c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
   }
   l->m_twoPass = 0;
@@ -2324,8 +2329,8 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
-        if ((r->m_mode & 0x100) ||
-            (r->m_mode == 2 &&
+        if ((r->m_mode & Race::MODE_TIME_ATTACK) ||
+            (r->m_mode == Race::MODE_TRAINING_SHADOW &&
              RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0)) {
           on = 1;
         }
@@ -2349,7 +2354,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     d.RotateGte((Vector3 *)out.t);
     ((Vector3 *)out.t)->MulFix(0x100);
     if (EntryKind(b) == 1) {
-      if (m_race->m_mode & 0xA8) {
+      if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         mode = 2;
       } else {
         mode = 3;
