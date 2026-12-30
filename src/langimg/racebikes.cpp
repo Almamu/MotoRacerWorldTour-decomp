@@ -385,7 +385,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
   } else if (kind == one) {
     CobjetMotoHumain *m;
 
-    if (m_race->m_settings->m_discipline == 5) {
+    if (m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
       b->Respawn();
     }
     m = b->RiderBike();
@@ -2390,7 +2390,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
         // and 6; k, the surface, then holds the map's texture index (one
         // variable for both: the 0x9E then takes $a0 and the texture $v1, as
         // the original's)
-        if ((unsigned int)(m_race->m_trackKind - 5) < 2) {
+        if ((unsigned int)(m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
           k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
           switch (k) {
           case 7:
@@ -2453,7 +2453,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
 
       gModelInScratch = 0;
       i = lod * 2 + mode;
-      if ((unsigned int)(m_race->m_trackKind - 5) < 2) {
+      if ((unsigned int)(m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
         int k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
 
         switch (k) {
@@ -2604,7 +2604,7 @@ void RaceEntry::CrashEnd() {
     CModuleMr3 *g = gRace;
 
     ok = 0;
-    if (g->m_race->m_settings->m_discipline == 5) {
+    if (g->m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
       m->m_pos.Set(m_startPos);
       *(SVECTOR *)&m_bike->m_rx = m_startAngles;
       if (!m_checkpoint) {
@@ -2768,8 +2768,10 @@ void RaceEntry::Bump(Vector3 *p, Vector3 *q, MotoBase *o) {
   s -= dv;
   t += dv;
   k = 0xAAA;
-  if (gRace->m_race->m_settings->m_discipline == 3 ||
-      gRace->m_race->m_settings->m_discipline == 7) {
+  if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_SPEED ||
+      gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_DRAGSTER) {
     k = 0xE00;
   }
   if (dv > 0 && !hit) {

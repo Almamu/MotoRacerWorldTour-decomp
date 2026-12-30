@@ -493,7 +493,8 @@ void CobjetMotoHumain::SetMotor() {
   m_topSpeed = m->m_topSpeed;
   if (gGameState.m_cheats & 4) {
     m_topSpeed = m->m_topSpeed + 0xE000;
-    if (gRace && gRace->m_race->m_settings->m_discipline == 7) {
+    if (gRace && gRace->m_race->m_settings->m_discipline ==
+                     RaceSettings::DISCIPLINE_DRAGSTER) {
       m_topSpeed = m->m_topSpeed + 0x1E000;
     }
   }
@@ -1073,8 +1074,8 @@ void CobjetMotoHumain::Gravity() {
     int st = gRace->m_race->m_settings->m_discipline;
 
     /* two tests, not one range test */
-    if (st != 6) {
-      if (st != 5) {
+    if (st != RaceSettings::DISCIPLINE_FREESTYLE) {
+      if (st != RaceSettings::DISCIPLINE_TRIAL) {
         if (m_flatTakeoff) {
           d = d * 80 / 100;
         } else {
@@ -2246,12 +2247,12 @@ void CobjetMotoHumain::ControlsStep() {
   if (m_motorKind != 3) {
     int st = gRace->m_race->m_settings->m_discipline;
 
-    if (st != 6) {
+    if (st != RaceSettings::DISCIPLINE_FREESTYLE) {
       if (m_boost) {
         if (!m_slipstream) {
           if (m_motorKind) {
             d = m_frameMs * 3 / 2;
-          } else if (st == 7) {
+          } else if (st == RaceSettings::DISCIPLINE_DRAGSTER) {
             d = m_frameMs * 2 / 3;
           } else {
             d = m_frameMs;
@@ -2413,7 +2414,8 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
     if (m_boost && m_heat < 0xCCC) {
       int g = 0x2000;
 
-      if (gRace->m_race->m_settings->m_discipline == 7) {
+      if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_DRAGSTER) {
         g = 0xB000;
       }
       m_torqueBoost = g;
@@ -3146,13 +3148,15 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
     m_airPitch = 0;
     if (!gGameState.m_difficulty) {
       m_airPitch = 1;
-    } else if (gRace->m_race->m_settings->m_discipline == 6) {
+    } else if (gRace->m_race->m_settings->m_discipline ==
+               RaceSettings::DISCIPLINE_FREESTYLE) {
       m_airPitch = 1;
     }
   } else {
     if (m_crouchReleased) {
       if (f) {
-        if (gRace->m_race->m_settings->m_discipline == 6) {
+        if (gRace->m_race->m_settings->m_discipline ==
+            RaceSettings::DISCIPLINE_FREESTYLE) {
           int a = abs(steer);
           int g, c;
 
@@ -3199,7 +3203,9 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
     } else if (!m_airPitch) {
       m_pitchRate -= m_pitchRate / 8;
     }
-    if (gRace->m_race->m_settings->m_discipline == 6 && !m_airPitch) {
+    if (gRace->m_race->m_settings->m_discipline ==
+            RaceSettings::DISCIPLINE_FREESTYLE &&
+        !m_airPitch) {
       m_airPitch = 1;
     }
   }
@@ -3312,7 +3318,9 @@ void CobjetMotoHumain::GroundForce() {
   }
   flat = 0;
   s = -n.vy;
-  if (gRace->m_race->m_settings->m_discipline == 6 && m_throttleHeld) {
+  if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_FREESTYLE &&
+      m_throttleHeld) {
     s += 0x1000;
     s <<= 2;
     s = Clamp1(s) - 0x1000;
@@ -4139,7 +4147,8 @@ int CobjetMotoHumain::FollowGround(Vector3 *v, Vector3 n, int k, int f) {
     }
     y = v->vy;
     d = h - y;
-    if (gRace->m_race->m_settings->m_discipline == 6) {
+    if (gRace->m_race->m_settings->m_discipline ==
+        RaceSettings::DISCIPLINE_FREESTYLE) {
       if (d > 0x10000) {
         d -= 0x10000;
       } else {
@@ -4592,7 +4601,8 @@ void CobjetMotoHumain::Landing(int a1, int a2) {
           on = 0;
         }
       }
-      if (gRace->m_race->m_settings->m_discipline == 5 &&
+      if (gRace->m_race->m_settings->m_discipline ==
+              RaceSettings::DISCIPLINE_TRIAL &&
           (m_frontWheel.vy < 0x3333 || m_rearWheel.vy < 0x3333) &&
           m_airTime > 180) {
         on = 1;
@@ -5051,7 +5061,8 @@ void CobjetMotoHumain::AccelPitch() {
     }
     if (!m_offRoad && m_speed > 0x1000 && m_boost &&
         o < m_motor->m_boostPitch &&
-        gRace->m_race->m_settings->m_discipline != 7) {
+        gRace->m_race->m_settings->m_discipline !=
+            RaceSettings::DISCIPLINE_DRAGSTER) {
       f += m_motor->m_boostPitch;
     }
     h = m_motor->m_cogHeight / 2;
@@ -5156,7 +5167,9 @@ void CobjetMotoHumain::SuspensionPitch() {
              m_speed > 0x2000) {
     t = -0x4CC;
   }
-  if (gRace->m_race->m_settings->m_discipline == 7 && m_boost) {
+  if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_DRAGSTER &&
+      m_boost) {
     t += 0x999;
   }
   if (m_motorKind && (u32)m_sinceHit < 100) {
@@ -5423,8 +5436,9 @@ void CobjetMotoHumain::PitchStep() {
 // On the ground (not the first motor kind), the next state's move kept within
 // this frame's step (m_step, CobjetMotoHumain::Move) and a margin
 void CobjetMotoHumain::LimitStep() {
-  if (gRace->m_race->m_settings->m_discipline != 6 && m_motorKind &&
-      m_nextState->m_onGround && m_speed > 0x1000) {
+  if (gRace->m_race->m_settings->m_discipline !=
+          RaceSettings::DISCIPLINE_FREESTYLE &&
+      m_motorKind && m_nextState->m_onGround && m_speed > 0x1000) {
     Vector3 d = m_nextState->m_pos - m_state->m_pos;
     int a = (int)d.LengthSq(0x11);
     // signed: the original shifts with sra
@@ -5670,7 +5684,9 @@ void CobjetMotoHumain::SetHitVelocity(Vector3 *p, int f) {
   if (f) {
     int k = gRace->m_race->m_settings->m_discipline;
 
-    if (k == 3 || k == 7 || k == 8) {
+    if (k == RaceSettings::DISCIPLINE_SPEED ||
+        k == RaceSettings::DISCIPLINE_DRAGSTER ||
+        k == RaceSettings::DISCIPLINE_TRAFFIC) {
       m_entry->m_crashAsk = -3;
     } else {
       m_entry->m_crashAsk = -2;
@@ -6414,7 +6430,8 @@ int CobjetMotoHumain::Drift() {
         hi = hi < 0x800
                  ? 0x800
                  : (hi > m_motor->m_pitchHigh ? m_motor->m_pitchHigh : hi);
-      } else if (gRace->m_race->m_settings->m_discipline == 7 &&
+      } else if (gRace->m_race->m_settings->m_discipline ==
+                     RaceSettings::DISCIPLINE_DRAGSTER &&
                  m_spinTime > 0 && m_spin) {
         hi = r;
         hi = hi < 0x800
@@ -6504,8 +6521,9 @@ int CobjetMotoHumain::Drift() {
   } else {
     m_offRoadTime = 0;
   }
-  if (gRace->m_race->m_settings->m_discipline == 7 && m_spinTime > 0 &&
-      m_spin) {
+  if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_DRAGSTER &&
+      m_spinTime > 0 && m_spin) {
     f = 1;
   }
   if (m_randomDrift || (*(u32 *)&m_boostSlide & 0xFFFFFF) || m_wheelspin) {

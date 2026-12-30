@@ -323,18 +323,18 @@ void MotoBase::AvoidBikes(MotoBase *o, CModuleMr3 *g) {
   int k;
 
   switch (g->m_race->m_settings->m_discipline) {
-  case 1:
+  case RaceSettings::DISCIPLINE_MOTOCROSS:
   case 4:
     k = 0x3000;
     break;
-  case 2:
-  case 5:
-  case 6:
+  case RaceSettings::DISCIPLINE_SUPERCROSS:
+  case RaceSettings::DISCIPLINE_TRIAL:
+  case RaceSettings::DISCIPLINE_FREESTYLE:
     k = 0x4000;
     break;
-  case 3:
-  case 7:
-  case 8:
+  case RaceSettings::DISCIPLINE_SPEED:
+  case RaceSettings::DISCIPLINE_DRAGSTER:
+  case RaceSettings::DISCIPLINE_TRAFFIC:
     k = 0x2000;
     break;
   }
@@ -469,7 +469,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   if (e.Dot(w) < 0) {
     int l = e.Length();
 
-    if (gRace->m_race->m_settings->m_discipline == 7) {
+    if (gRace->m_race->m_settings->m_discipline ==
+        RaceSettings::DISCIPLINE_DRAGSTER) {
       lim = l;
       lim <<= 3;
     } else {
@@ -545,7 +546,8 @@ void MotoBase::Avoid(int *pos_p, u8 *dir_p, int a, int k, MotoBase *other,
   hi = 0x2000;
   lo = 0x1000;
   if (other && other->m_human) {
-    if (gRace->m_race->m_settings->m_discipline == 2) {
+    if (gRace->m_race->m_settings->m_discipline ==
+        RaceSettings::DISCIPLINE_SUPERCROSS) {
       hi = 0x2800;
     } else {
       hi = 0x4000;

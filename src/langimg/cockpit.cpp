@@ -276,7 +276,7 @@ void Cockpit::Draw(RaceEntry *r, Camera *e) {
     a->PoseMatrices(&id);
     // The model's colour by the ground, stored in each arm (jump2 merges the
     // stores at the join, ahead of the table's address)
-    if ((unsigned int)(gRace->m_race->m_trackKind - 5) < 2) {
+    if ((unsigned int)(gRace->m_race->m_trackKind - Race::TRACK_SPEED) < 2) {
       int k = (CockpitBike(r))->RearSurface() & 7;
 
       switch (k) {
