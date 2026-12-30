@@ -293,9 +293,13 @@ $(PSYQ_NO_RETURN): MODULE_CFLAGS += -Wno-return-type
 langimg.scene_bind_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.raceend_CFLAGS := $(langimg_CFLAGS) -fno-gcse
 langimg.ease_CFLAGS := $(langimg_CFLAGS) -fno-gcse
-# (draw_env with -fconserve-space too: gEnvMap a common symbol built by GCC's
-# static initializer under its sentry, __sngEnvMap)
-langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024 -fconserve-space
+langimg.draw_env_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024
+# (and the drawing code's last function, ModelApplyColour, in a file of its
+# own, draw_colour, without the first scheduling pass: the original computes
+# its colour in source order, which that pass interleaves (docs/
+# source_files.md); with -fconserve-space: gEnvMap a common symbol built by
+# GCC's static initializer under its sentry, __sngEnvMap)
+langimg.draw_colour_CFLAGS := $(langimg_CFLAGS) -fno-gcse -G1024 -fconserve-space -fno-schedule-insns
 # - the timer (timer, -G0) with -fconserve-space: gTimer a common symbol,
 #   built by the file's static initializer under GCC's sentry (`if
 #   (++__sngTimer == 1)`), as the original's was (docs/data_map.md, "The users
@@ -444,7 +448,8 @@ langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBike
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
-langimg.draw_env_SMALL := gModelPalette,gEnvMap,__sngEnvMap
+langimg.draw_env_SMALL := gModelPalette,gEnvMap
+langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0,gRaceFont1,gRaceFont2,gRaceFont3
 langimg.dashboard_SMALL := gDashboard,gHudContext,gProgressGauge,gProgressGaugeX1,gProgressGaugeY0,gProgressGaugeY1,gRaceFont0,gRaceFont1,gStartLightSteps
@@ -844,6 +849,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/display.o \
 	$(BUILD)/langimg/src/langimg/draw.o \
 	$(BUILD)/langimg/src/langimg/draw_env.o \
+	$(BUILD)/langimg/src/langimg/draw_colour.o \
 	$(BUILD)/langimg/src/langimg/font.o \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
 	$(BUILD)/langimg/src/langimg/dashboard.o \

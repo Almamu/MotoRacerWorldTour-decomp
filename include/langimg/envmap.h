@@ -38,16 +38,16 @@ struct EnvMap {
   // and v (the GTE's light matrix), t the texture's centre
   Matrix m_uv;
 
-  // Empty: gEnvMap's static initializer (draw_env.cpp) is its sentry's count
+  // Empty: gEnvMap's static initializer (draw_colour.cpp) is its sentry's count
   EnvMap() {}
 };
 
-extern EnvMap gEnvMap; // the one the models are drawn with (draw_env.cpp)
+extern EnvMap gEnvMap; // the one the models are drawn with (draw_colour.cpp)
 
 extern "C" {
 #endif
 
-// gEnvMap's fields by names of their own (draw_env.cpp's second names), for
+// gEnvMap's fields by names of their own (draw_colour.cpp's second names), for
 // the two -G8 files (gEnvMap isn't small data there), where a field of the
 // whole comes out otherwise: racebikes.cpp's stores (each its own lui, as
 // separate symbols give; through gEnvMap GCC shares the address with the

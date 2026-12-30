@@ -26,7 +26,7 @@ dlabel __CTOR_LIST__
     .word _GLOBAL_.I.__7HudItem
     .word _GLOBAL_.I.__9BikeSound
     .word _GLOBAL_.I.Draw__10VrmTextureiii
-    .word _GLOBAL_.I.ModelDrawF3Env
+    .word _GLOBAL_.I.ModelApplyColour
     .word DashboardStaticInit
     .word _GLOBAL_.I.AtPoint__11TrackCamSetP10CModuleMr3iP9RaceEntryP13TrackSections
     .word PoseInitDefaults
