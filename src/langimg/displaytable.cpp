@@ -25,27 +25,26 @@ extern "C" {
 extern int D_800C8870;
 }
 
-// A sprite of texture t at (x, y), placed by align (0x10/0x20 centred/right,
-// 0x100/0x200 middle/bottom), drawn in the text's mode and colour, then its
-// texture page
+// A sprite of texture t at (x, y), placed by align (ALIGN_*), drawn in the
+// text's mode and colour, then its texture page
 int VrmTexture::Draw(int align, int x, int y) {
   int w = m_u1 - m_u0 + 1;
   int h = m_v2 - m_v0 + 1;
   u_long *p;
 
-  switch (align & 0xF0) {
-  case 0x10:
+  switch (align & ALIGN_ACROSS) {
+  case ALIGN_CENTRE:
     x -= w / 2;
     break;
-  case 0x20:
+  case ALIGN_RIGHT:
     x -= w;
     break;
   }
-  switch (align & 0xF00) {
-  case 0x100:
+  switch (align & ALIGN_DOWN) {
+  case ALIGN_MIDDLE:
     y -= h / 2;
     break;
-  case 0x200:
+  case ALIGN_BOTTOM:
     y -= h;
     break;
   }
@@ -147,19 +146,19 @@ int VrmTexture::DrawScaled(int align, int x, int y, int sx, int sy,
     w = (m_u1 - m_u0 + 1) * sx / 4096;
     h = (m_v2 - m_v0 + 1) * sy / 4096;
   }
-  switch (align & 0xF0) {
-  case 0x10:
+  switch (align & ALIGN_ACROSS) {
+  case ALIGN_CENTRE:
     x -= w / 2;
     break;
-  case 0x20:
+  case ALIGN_RIGHT:
     x -= w;
     break;
   }
-  switch (align & 0xF00) {
-  case 0x100:
+  switch (align & ALIGN_DOWN) {
+  case ALIGN_MIDDLE:
     y -= h / 2;
     break;
-  case 0x200:
+  case ALIGN_BOTTOM:
     y -= h;
     break;
   }
@@ -533,14 +532,14 @@ DisplayHolder::DisplayHolder(int x, int y, int w, int h, int kind) {
   m_open = Open();
 }
 
-/* The display made, for kind 6, and set up; deleted if that fails or it isn't
- * ready. */
+/* The display made, for KIND_PLAYSTATION, and set up; deleted if that fails or
+ * it isn't ready. */
 int DisplayHolder::Open() {
   int r = 0;
   Display *o;
 
   m_opening = 1;
-  if (m_kind == 6) {
+  if (m_kind == DisplayBase::KIND_PLAYSTATION) {
     m_display = new Display;
   }
   o = m_display;

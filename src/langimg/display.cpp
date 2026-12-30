@@ -44,7 +44,7 @@ Display::~Display() { Display::Close(); }
 void Display::Defaults() {
   int v;
 
-  v = 6;
+  v = KIND_PLAYSTATION;
   m_kind = v;
   v = 14;
   m_y = v;

@@ -32,10 +32,20 @@ struct VrmTexture {
   u8 m_u2, m_v2;
   u8 m_u3, m_v3;
 
+  // Draw's and DrawScaled's align: where (x, y) is on the sprite, across
+  // (ALIGN_ACROSS's bits) and down (ALIGN_DOWN's); 0 is its top left
+  enum {
+    ALIGN_CENTRE = 0x10, // centred on x
+    ALIGN_RIGHT = 0x20,  // left of x
+    ALIGN_ACROSS = 0xF0,
+    ALIGN_MIDDLE = 0x100, // centred on y
+    ALIGN_BOTTOM = 0x200, // above y
+    ALIGN_DOWN = 0xF00
+  };
+
   // Drawn at (x, y) as a sprite (sprite.h; chunk_51's), at its size, or
-  // scaled by sx and sy (4.12; by their inverse when scaled). align's 0x10
-  // centres it on x, 0x20 puts it left of x, 0x100 centres it on y, 0x200
-  // puts it above y. Each returns 1
+  // scaled by sx and sy (4.12; by their inverse when scaled), placed by align
+  // (ALIGN_*). Each returns 1
   int Draw(int align, int x, int y);
   int DrawScaled(int align, int x, int y, int sx, int sy, int scaled);
 };
