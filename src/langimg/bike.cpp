@@ -1026,11 +1026,11 @@ void CobjetMotoHumain::FrameStart() {
 
     m_steerDir = 0;
     m_steerHeld = 0;
-    if (h & 0xC) {
+    if (h & (MotoState::BUTTON_LEFT | MotoState::BUTTON_RIGHT)) {
       m_steerHeld = 1;
-      if (h & 4) {
+      if (h & MotoState::BUTTON_LEFT) {
         m_steerDir = -1;
-      } else if (h & 8) {
+      } else if (h & MotoState::BUTTON_RIGHT) {
         m_steerDir = 1;
       }
     }
@@ -5789,7 +5789,7 @@ void CobjetMotoHumain::SteerDigital(int x, int f) {
     m_steer = MULSHIFT((x << 12) / 127, m->m_steerScale, 12);
     return;
   }
-  if (fl & 8) {
+  if (fl & MotoState::BUTTON_RIGHT) {
     if (m_motorKind != 1 || (m->m_flags & 0x10)) {
       if (m_steer < 0) {
         m_steer = -m_steer;
@@ -5807,7 +5807,7 @@ void CobjetMotoHumain::SteerDigital(int x, int f) {
       k = v;
     }
     m_steer = k;
-  } else if (fl & 4) {
+  } else if (fl & MotoState::BUTTON_LEFT) {
     if (m_motorKind != 1 || (m->m_flags & 0x10)) {
       if (m_steer > 0) {
         m_steer = -m_steer;
