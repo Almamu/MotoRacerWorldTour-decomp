@@ -137,8 +137,8 @@ void CModuleMenu::SetupScene() {
   m_scene->m_images[8] = gVrmTable[65];
   m_scene->m_images[9] = gVrmTable[66];
   m_scene->m_font = gVrmTable[49];
-  m_scene->m_BC = (int)gVrmTable[50];
-  m_scene->m_C0 = &gGameState.m_settings.m_language;
+  m_scene->m_secondFont = (int)gVrmTable[50];
+  m_scene->m_language = &gGameState.m_settings.m_language;
   m_scene->m_okX = 50;
   m_scene->m_backX = 240;
   m_scene->m_nextX = 400;
@@ -603,7 +603,7 @@ int CModuleMenu::Frame() {
   {
     Scene *a = m_scene;
 
-    a->m_04 = m_padEvents;
+    a->m_inputEvents = m_padEvents;
     s = a->m_state;
   }
   switch (s) {

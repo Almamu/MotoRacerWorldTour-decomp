@@ -97,7 +97,8 @@ struct SceneList {
   SceneList *m_next;
   char m_name[0x20];
   union {
-    u32 m_24; // bits 24-25: its entries are 32-byte strings
+    u32 m_word; // all of it: its entries are 32-byte strings if bit 24 or 25 is
+                // set
     struct {
       int m_count : 24; // how many entries
       unsigned m_hi : 8;
@@ -172,17 +173,18 @@ struct ScenePage {
   unsigned m_state : 8; // 0x2E: the scene's state while it's shown
                         // (Scene::STATE_SHOWN or STATE_TYPING)
   int m_flat : 2;       // its objects are flat (a level's 2D menu)
-  unsigned m_2C_26 : 2;
+  unsigned : 2;         // bits nothing reads
   int m_views
       : 2; // the players' views but one: (m_views + 1) * 3 widget groups
-  unsigned m_2C_30 : 2;
-  unsigned m_30_0 : 4;   // 0x30: its caller's name taken from the widget's list
+  unsigned : 2;
+  unsigned m_callerFromList
+      : 4;               // 0x30: its caller's name taken from the widget's list
   unsigned m_layer : 4;  // the layer's mode (Scene::m_layer)
   unsigned m_noBack : 1; // no back button (Scene::FLAG_NO_BACK)
   unsigned m_30_9
       : 1; // its back button's text is the scene's m_backText, not m_title
   unsigned m_title : 16; // its title's text id
-  unsigned m_30_26 : 6;
+  unsigned : 6;
   SceneLayerSet *m_layerSet; // 0x34
   CobjetList *m_objects;     // 0x38
   PageRule *m_rules;         // 0x3C
@@ -217,6 +219,10 @@ struct ScenePage {
   u32 Bits() { return ((u32 *)&m_fog)[1]; }
   // Its layer's mode, as an int (Scene::Frame tests it so)
   int Layer() { return m_layer; }
+
+private:
+  // RunRules' text of an object (scene.cpp)
+  inline CobjetText *TextOf(Cobjet *e, u32 f, u32 g);
 };
 
 // A colour of the layer: its word (a GPU packet's) or its bytes
@@ -336,10 +342,12 @@ struct Scene {
     FLAG_NO_BACK = 0x200      // no back button (ScenePage::m_noBack)
   };
 
-  u8 m_00[4];
-  int m_04;     // 0 while the time limit runs
-  int m_screen; // 0x08: the screen it's drawn to
-  int m_fog;    // 0x0C: the fog's distance
+  u8 m_pad00[4];     // nothing reads these
+  int m_inputEvents; // the module's pad events this frame
+                     // (CModule::m_padEvents): any restarts the time limit's
+                     // clock
+  int m_screen;      // 0x08: the screen it's drawn to
+  int m_fog;         // 0x0C: the fog's distance
   // While typing (STATE_TYPING), a key held up or down: how long since it was
   // pressed (its letter repeats once 800 ms have passed), then the time to the
   // next step
@@ -348,18 +356,18 @@ struct Scene {
   int m_okText;     // 0x18: text ids: the OK button's,
   int m_nextText;   // 0x1C: the next one's (shown when a list has the focus)
   int m_backText;   // 0x20: and the back button's (unless the page has its own)
-  u8 m_24[0x14];
+  u8 m_pad24[0x14];
   Frustum *m_frustum;       // 0x38: its view frustum (made by Scene::Init)
   ScenePlayer m_players[2]; // 0x3C
-  u8 m_4C[0x10];
+  u8 m_pad4C[0x10];
   SceneBindings *m_bindings; // 0x5C
   CobjetList *m_overlay;     // 0x60: objects drawn over the page's
   SeqSet m_seqs;             // 0x64
   ScriptVars m_vars;         // 0x74: its script's variables and functions
   void *m_images[10]; // 0x90: the buttons' images (m_image picks the OK one)
   void *m_font;       // 0xB8
-  int m_BC;           // only written, never read
-  int *m_C0;          // only written, never read
+  int m_secondFont;   // the menu's second font (an image), only written
+  int *m_language;    // the settings' language, only written
   int m_buttonBand;   // 0xC4: a band drawn under the buttons
   int m_okX;          // 0xC8: the buttons' x's
   int m_backX;        // 0xCC
@@ -369,7 +377,7 @@ struct Scene {
   int *m_colours;     // 0x148: a table of colours (SceneLayerSet's indices)
   int m_colourCount;  // 0x14C: its size
   int m_light;        // 0x150: a light's index, or -1
-  u8 m_154[8];
+  u8 m_pad154[8];
   int *m_sounds;      // 0x15C: by a widget's sound (Scene::PlaySound)
   int *m_eventSounds; // 0x160: by the event, for a widget's sound of -1
   int m_pageSound;    // 0x164: the page opened's (from the widget pressed)
@@ -378,9 +386,9 @@ struct Scene {
   int m_timeLimit;    // 0x170: or -1
   int m_time;         // 0x174
   int m_image;        // 0x178: which of m_images is the OK button's
-  u8 m_17C[0x8F4];
+  u8 m_pad17C[0x8F4];
   int m_pageCount; // 0xA70
-  u8 m_A74[8];
+  u8 m_padA74[8];
   ScenePage *m_pages;    // 0xA7C
   ScenePage *m_page;     // 0xA80: the current one
   ScenePage *m_prev;     // 0xA84: the one being left, while m_state is
@@ -396,7 +404,7 @@ struct Scene {
   // Scene::SaveState
   int *m_shared; // 0xA98: in m_varBuf, after m_localWords + 2 words
   u8 *m_varBuf;  // 0xA9C
-  u8 m_AA0[4];
+  u8 m_padAA0[4];
   u8 *m_varSaved;   // 0xAA4: m_varBuf's copy as the page opened (back restores
                     // it)
   int *m_sharedSrc; // 0xAA8
@@ -443,6 +451,10 @@ struct Scene {
   void ResolveObjects();
   void BindScript();
   void PlaySound(int i, int j);
+
+  // Back to STATE_SHOWN, no page being left, and the page change's and
+  // leaving's flags off (gamemenu.cpp, CModuleGameMenu::Frame)
+  inline void Reset();
 
   // The page shown: the one being left while the change runs (STATE_CLOSING
   // and STATE_OPEN_DONE)

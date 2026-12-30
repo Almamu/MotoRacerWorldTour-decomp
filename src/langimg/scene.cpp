@@ -1159,7 +1159,7 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
     SceneList *l = FindList((char *)d->m_arg);
     int k = d->m_value->Eval();
 
-    if (!(l->m_24 & 0x3000000)) {
+    if (!(l->m_word & 0x3000000)) {
       v = l->m_words[k];
     } else {
       v = atoi(l->m_names[k]);
@@ -1183,10 +1183,10 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
 // 0x41) or at 0x58 (g, its flag 0x40), else unset. The caller takes both from
 // the flags before its switch (the original's andi before the first case test;
 // tested here as f & 0x40, it's four instructions short).
-static inline CobjetText *TextOf(ScenePage *s, Cobjet *e, u32 f, u32 g) {
+inline CobjetText *ScenePage::TextOf(Cobjet *e, u32 f, u32 g) {
   CobjetText *t;
 
-  if ((int)(s->Bits() << 6) >> 30) {
+  if ((int)(Bits() << 6) >> 30) {
     if (f & 0x41) {
       t = ((Cobjet2dVFonts *)e)->m_text;
     }
@@ -1360,7 +1360,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0:
-          TextOf(this, e, f, g)->m_model = d->m_argi;
+          TextOf(e, f, g)->m_model = d->m_argi;
           break;
         case 3:
           e->m_flags = f & ~2;
@@ -1378,7 +1378,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0: {
-          CobjetText *t = TextOf(this, e, f, g);
+          CobjetText *t = TextOf(e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
           t->m_model = l->m_words[d->m_value->Eval()];
@@ -1400,7 +1400,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0:
-          TextOf(this, e, f, g)->m_letters = (char *)d->m_arg;
+          TextOf(e, f, g)->m_letters = (char *)d->m_arg;
           break;
         case 3:
           e->m_flags = f & ~2;
@@ -1418,7 +1418,7 @@ void ScenePage::RunRules(int a) {
 
         switch (d->m_sub) {
         case 0: {
-          CobjetText *t = TextOf(this, e, f, g);
+          CobjetText *t = TextOf(e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
           t->m_letters = l->m_names[d->m_value->Eval()];
@@ -2107,7 +2107,7 @@ void Scene::Frame() {
     break;
   }
   if (m_timeLimit != -1) {
-    if (m_04 == 0) {
+    if (m_inputEvents == 0) {
       m_time += gTimer.m_elapsed;
     } else {
       m_time = 0;
@@ -2497,7 +2497,7 @@ void Scene::Press(WidgetList *e) {
   }
   switch (m->m_action) {
   case Widget::ACTION_PAGE:
-    if (!cur->m_30_0) {
+    if (!cur->m_callerFromList) {
       strcpy((char *)cur->m_caller, m->m_name);
     } else {
       strcpy((char *)cur->m_caller, m->SelectedName(cur));
@@ -2562,7 +2562,7 @@ void Scene::BackKey(WidgetList *e) {
   case Widget::ACTION_BACK:
   case Widget::ACTION_LEAVE:
     BackOne();
-    if (!cur->m_30_0) {
+    if (!cur->m_callerFromList) {
       strcpy((char *)cur->m_caller, m->m_name);
     } else {
       strcpy((char *)cur->m_caller, m->SelectedName(cur));
