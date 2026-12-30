@@ -28,15 +28,27 @@ public:
 
 class CNamed : public CName {
 public:
-  // m_flags
+  // m_flags (bits 0x100 and 0x100000 also keep CobjetModel::DrawTree from
+  // drawing it, 0x100 unless it moved: their meaning isn't known)
   enum {
-    FLAG_SHOWN = 2 // drawn (cleared to hide it)
+    FLAG_FLAT = 1,                  // a flat 2D object (Cobjet2dVFonts)
+    FLAG_SHOWN = 2,                 // drawn (cleared to hide it)
+    FLAG_VISIBLE = 0x10,            // visible this frame (drawn if also shown)
+    FLAG_BILLBOARD = 0x20,          // its model faces the camera
+    FLAG_PRIM = 0x40,               // a prim (CobjetModel::m_prim)
+    FLAG_MOVED = 0x200,             // moved by an animation
+    FLAG_BILLBOARD_UPRIGHT = 0x400, // a billboard turned about y only
+    FLAG_CHILD_OFFSET = 0x1000, // its child placed by CobjetInterface::m_offset
+    FLAG_ENV_MAPPED = 0x2000,   // its texture is an environment map
+    FLAG_ON_CAMERA = 0x20000,   // placed in the camera's space
+    FLAG_SHARED_MATRIX = 0x40000, // m_matp is another's matrix
+    FLAG_SPRITE = 0x200000,       // its model drawn as a sprite
+    FLAG_NO_MODEL = 0x2000000,    // its model isn't drawn
+    FLAG_COPIES = 0x8000000,      // its model drawn as copies (ModelDrawCopies)
+    FLAG_ALWAYS_DRAWN = 0x10000000, // drawn even when not visible or shown
+    KIND_SHIFT = 30 // bits 30-31: a kind (CobjetList::ScaleModels)
   };
 
-  // 1: a flat 2D object (Cobjet2dVFonts); 0x10 visible this frame (drawn with
-  // 2: 0x12 both); 0x40 a prim (CobjetModel::m_prim); 0x200 moved; 0x1000 its
-  // child placed by CobjetInterface::m_offset; 0x20000 on the camera; 0x40000
-  // another's matrix; bits 30-31 a kind (CobjetList::ScaleModels)
   int m_flags;
 
   CNamed();
