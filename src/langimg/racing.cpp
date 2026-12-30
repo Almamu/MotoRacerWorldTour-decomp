@@ -218,5 +218,6 @@ int CModuleMr3::RacingUpdate() {
       RaceOver();
     }
   }
-  return m_race->m_kind != 3 && m_race->m_kind != 4;
+  return m_race->m_kind != Race::STATE_RACING &&
+         m_race->m_kind != Race::STATE_REPLAYING;
 }

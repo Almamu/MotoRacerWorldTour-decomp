@@ -343,7 +343,8 @@ int Mr3Script::Update(CModuleMr3 *o) {
     switch (p->m_kind) {
     case Mr3ScriptStep::KIND_WAIT_OVER:
       p->m_left -= gTimer.m_elapsed;
-      done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
+      done = p->m_left < 0 && (o->m_race->m_kind >= Race::STATE_OVER &&
+                               o->m_race->m_kind <= Race::STATE_ENTRY_ARRIVED);
       break;
     case Mr3ScriptStep::KIND_WAIT_HUD:
       done = !gHudVisibleList->HasId(3) && !gHudVisibleList->HasId(4);
@@ -507,7 +508,7 @@ int CModuleMr3::Draw() {
           if (fl.b4 && *m_drawCount > 0) {
             ((CobjetList *)m_objects)->Draw(0, *m_drawCount);
           }
-          if (fl.b9 && m_race->m_kind == 3) {
+          if (fl.b9 && m_race->m_kind == Race::STATE_RACING) {
             int a;
             Display *sys;
 
@@ -553,7 +554,7 @@ int CModuleMr3::Draw() {
           }
           if (!m_replaying && fl.b9) {
             DrawViewText(j);
-            if (m_race->m_kind < 4 &&
+            if (m_race->m_kind < Race::STATE_REPLAYING &&
                 !(m_race->m_mode & Race::MODES_TWO_PLAYERS) && m_map) {
               TrackMapDraw(m_map);
             }
@@ -713,7 +714,7 @@ void CModuleMr3::DrawBikes(Display *s) {
               }
               // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
               // == 1 into andi 0x3E and a compare with 2
-              if ((m_race->m_kind == 4 &&
+              if ((m_race->m_kind == Race::STATE_REPLAYING &&
                    (int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) ||
                   b->m_crashing ||
                   (n == 1 && gGameState.m_mode == GameState::MODE_FREESTYLE)) {
@@ -824,7 +825,7 @@ void CModuleMr3::DrawText() {
 void CModuleMr3::DrawTimeLeft() {
   Race *r = m_race;
 
-  if (r->m_kind == 3) {
+  if (r->m_kind == Race::STATE_RACING) {
     int f = -1;
 
     if (r->m_timeLimit < 2000) {
@@ -876,9 +877,9 @@ HudLayout *CModuleMr3::PlayerHudLayout(int i) {
     int v;
 
     if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
-      v = 8;
+      v = Race::STATE_ENTRY_ARRIVED;
     } else if (b->m_flagBytes[1] == RaceEntry::MODE_ELIMINATED) {
-      v = 6;
+      v = Race::STATE_ENTRY_OUT;
     } else {
       v = r->m_kind;
     }
@@ -964,11 +965,12 @@ void CModuleMr3::DrawViewText(int i) {
     ((RaceGap *)gRaceGap)->Draw(i);
   }
   if (gGameState.m_mode == GameState::MODE_FREESTYLE &&
-      (m_race->m_kind == 3 || m_race->m_kind == 4)) {
+      (m_race->m_kind == Race::STATE_RACING ||
+       m_race->m_kind == Race::STATE_REPLAYING)) {
     gRacePanel->SetLapTime(m_race);
     DrawPoints(i, b);
   } else if (gGameState.m_mode == GameState::MODE_TRIAL &&
-             m_race->m_kind == 3) {
+             m_race->m_kind == Race::STATE_RACING) {
     MarkNextPoint(i);
   }
   if (m_race->m_mode == Race::MODE_TRIAL_2P &&

@@ -1028,7 +1028,7 @@ void RacePanel::SetIcon(int k, RaceEntry *it, CModuleMr3 *r, int f) {
       v = "NOT STARTED";
       break;
     case 3:
-      if (run->m_kind == 3) {
+      if (run->m_kind == Race::STATE_RACING) {
         v = "FINISHED";
       }
       break;

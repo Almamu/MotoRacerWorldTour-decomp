@@ -103,7 +103,7 @@ int CModuleMr3::RaceInit() {
   int j, k;
   Race *r;
 
-  m_race->m_kind = 1;
+  m_race->m_kind = Race::STATE_INTRO;
   m_steps->m_idx = 0;
   if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
     m_steps->m_idx = 7;

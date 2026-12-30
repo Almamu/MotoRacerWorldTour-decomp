@@ -62,7 +62,7 @@ int CModuleMr3::EndUpdate() {
       }
     }
   }
-  if (run->m_kind == 7 || run->m_kind == 5) {
+  if (run->m_kind == Race::STATE_FINISHED || run->m_kind == Race::STATE_OVER) {
     Mr3ScriptStep *st = m_script->Current();
 
     if (!busy && st) {

@@ -214,7 +214,7 @@ void CModuleMr3::MarkCells(WorldCell **z, int n) {
   }
   s = *(Cobjet **)m_chars; // the first player's character (chunk_38's)
   skip = 0;
-  if (s && (m_race->m_kind == 1 || (s->m_flags & 0x200))) {
+  if (s && (m_race->m_kind == Race::STATE_INTRO || (s->m_flags & 0x200))) {
     skip = 1;
   }
   test &= 1;
@@ -594,26 +594,26 @@ int CModuleMr3::Frame() {
       ((HudFeed *)m_feeds[1])->Update();
     }
     if (m_reset || (m_steps->m_clockOn)) {
-      if (m_race->m_kind != 1) {
+      if (m_race->m_kind != Race::STATE_INTRO) {
         ClockUpdate();
       }
       m_hudRedraw |= m_race->m_hudRedraw || m_reset;
       switch (m_race->m_kind) {
-      case 1:
+      case Race::STATE_INTRO:
         break;
-      case 2:
+      case Race::STATE_COUNTDOWN:
         CountdownUpdate();
         break;
-      case 3:
-      case 4:
+      case Race::STATE_RACING:
+      case Race::STATE_REPLAYING:
         RacingUpdate();
         break;
-      case 5:
-      case 6:
+      case Race::STATE_OVER:
+      case Race::STATE_ENTRY_OUT:
         EndMenu();
         break;
-      case 7:
-      case 8:
+      case Race::STATE_FINISHED:
+      case Race::STATE_ENTRY_ARRIVED:
         EndMenuRanked();
         break;
       }
@@ -703,7 +703,8 @@ int CModuleMr3::Frame() {
       Race *r = m_race;
       int t = r->m_clock;
 
-      if ((u32)(r->m_kind - 2) < 2) {
+      if ((r->m_kind >= Race::STATE_COUNTDOWN &&
+           r->m_kind <= Race::STATE_RACING)) {
         if (t < -5499 || !gStartLights.m_img[0]) {
           gStartLights.Init(t);
         } else if ((u32)(t + 5499) < 7000) {
@@ -711,7 +712,7 @@ int CModuleMr3::Frame() {
         }
       }
     }
-    if (m_race->m_kind == 1) {
+    if (m_race->m_kind == Race::STATE_INTRO) {
       IntroUpdate();
     }
     SPAD_STACK(0x1F8003F8);
@@ -805,7 +806,7 @@ int CModuleMr3::FrameBegin() {
   ((int *)m_playerFlags)[1] = (((int *)m_playerFlags)[1] & ~1) | 0x3FE;
   ((int *)m_playerFlags)[0] |= 0x3FF;
   if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) && (m_steps->m_clockOn) &&
-      m_race->m_kind != 1) {
+      m_race->m_kind != Race::STATE_INTRO) {
     gGameState.m_bits |= 0x10;
   } else {
     gGameState.m_bits &= ~0x10;

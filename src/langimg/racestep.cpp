@@ -864,7 +864,8 @@ int CModuleMr3::AiFrame() {
       }
       MotoAi::Behave(m, b, this, m_race->m_settings, c);
       st = m_race->m_kind;
-      if (st == 5 || st == 7 || st == 3 || st == 4) {
+      if (st == Race::STATE_OVER || st == Race::STATE_FINISHED ||
+          st == Race::STATE_RACING || st == Race::STATE_REPLAYING) {
         v = 0xFF;
       } else {
         v = 0;
