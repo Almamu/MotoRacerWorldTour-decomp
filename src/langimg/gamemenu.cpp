@@ -213,8 +213,8 @@ void CModuleGameMenu::SetupScene() {
   m_scene->m_images[7] = gVrmTable[64];
   m_scene->m_images[8] = gVrmTable[65];
   m_scene->m_images[9] = gVrmTable[66];
-  m_scene->m_C0 = &gGameState.m_settings.m_language;
-  m_scene->m_BC = (int)gVrmTable[16];
+  m_scene->m_language = &gGameState.m_settings.m_language;
+  m_scene->m_secondFont = (int)gVrmTable[16];
   m_scene->m_font = gVrmTable[19];
   m_scene->m_okX = 0x5A;
   m_scene->m_backX = 0x109;
@@ -377,11 +377,12 @@ int CModuleGameMenu::Draw() {
 
 static inline int Bit(int n) { return 1 << n; }
 
-// The scene back to mode 0 and its flags 0 to 3 off
-static inline void SceneReset(Scene *t) {
-  t->m_state = 0;
-  t->m_prev = 0;
-  t->m_flags = t->m_flags & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3);
+// The flags cleared one at a time: as Scene's FLAG_* constants they fold into
+// one mask, and the original has an and per bit
+inline void Scene::Reset() {
+  m_state = STATE_SHOWN;
+  m_prev = 0;
+  m_flags = m_flags & ~Bit(0) & ~Bit(1) & ~Bit(2) & ~Bit(3);
 }
 
 /* The menu's frame: by the scene's mode, the key's record started (mode 0) or
@@ -404,7 +405,7 @@ int CModuleGameMenu::Frame() {
   {
     Scene *a = (Scene *)m_scene;
 
-    a->m_04 = m_padEvents;
+    a->m_inputEvents = m_padEvents;
     mode = a->m_state;
   }
   {
@@ -450,7 +451,7 @@ int CModuleGameMenu::Frame() {
       m_scene->ClearHistory();
       m_scene->SetPage(r->m_page, 0);
       reset = 1;
-      SceneReset(m_scene);
+      m_scene->Reset();
       r->m_timeLeft = r->m_length;
       if (r->m_10 & 0xC00) {
         SfxStopRace();
@@ -527,7 +528,7 @@ int CModuleGameMenu::Frame() {
       reset = 1;
       m_keys.m_loopAfter = -1;
       if (m_keys.FindNext()) {
-        SceneReset(m_scene);
+        m_scene->Reset();
       } else {
         done = 1;
       }
@@ -586,7 +587,7 @@ int CModuleGameMenu::Frame() {
           SfxRestartRace();
         }
         m_mr3->SetActive(1);
-        SceneReset(m_scene);
+        m_scene->Reset();
         SetActive(0);
         SetVisible(0);
         if (one) {
