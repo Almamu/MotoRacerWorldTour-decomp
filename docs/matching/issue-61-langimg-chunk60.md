@@ -128,7 +128,7 @@ and `WorldView::AddSector` are as far off with it as before (41 and 121).
   `WorldView::DrawSectors`, through a register variable on `$t2` as the
   original's; then the view's half sizes and their maxima, and the size
   its far plane needs (`gWorldViewFrameLines`, from the setting `gWorldViewFrames` or
-  `gWorldViewFramesKind80`). What it took: the first difference computed twice
+  `gWorldViewFramesRace2P`). What it took: the first difference computed twice
   (`o->m_5E = (o->m_40 - o->m_3E) / 2;` then `d = o->m_40 - o->m_3E;`,
   the original's copy), the two sizes read back as `u16` locals after
   their differences and sign-extended into `int`s that are tested and
