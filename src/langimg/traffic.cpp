@@ -362,14 +362,14 @@ void TrafficCar::Reset() {
   m_stepStart = 0xCDCDCDCD;
   memset(m_stepTimes, 0xCD, 0x2C);
   m_step = 0xCDCD;
-  m_script = 7;
+  m_script = SCRIPT_NONE;
   m_flags = 0;
   m_wave = 0;
   Hide();
 }
 
 static inline int EnterLane(TrafficCar *o) {
-  if (o->m_step == 3) {
+  if (o->m_step == TrafficCar::STEP_TO_NEXT_LANE) {
     o->m_lane++;
     return 1;
   }
@@ -448,7 +448,7 @@ static inline void MulIntoAt(Matrix *o, Matrix *r, Matrix *m, long *mt) {
 // the next point read in a variable of its own, from 90.
 void TrafficCar::Update(Traffic *g, Track *tr) {
 
-  if (!(m_flags & 1)) {
+  if (!(m_flags & FLAG_IN_USE)) {
     return;
   }
   {
@@ -459,12 +459,12 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
     int z;
     int *tab;
 
-    if (m_flags & 8) {
-      m_flags &= ~8;
+    if (m_flags & FLAG_MOVE_ASIDE) {
+      m_flags &= ~FLAG_MOVE_ASIDE;
       if (m_lane - g->m_firstLane > 0) {
-        Start(1, 0x78000, 0, 0, g, tr);
+        Start(SCRIPT_TO_LANE_BEFORE, 0x78000, 0, 0, g, tr);
       } else {
-        Start(2, 0x78000, 0, 0, g, tr);
+        Start(SCRIPT_TO_NEXT_LANE, 0x78000, 0, 0, g, tr);
       }
       {
         int nx = gTrafficScriptNext[m_script][m_step];
@@ -474,15 +474,15 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       }
     }
     if (m_brakeLight) {
-      m_brakeLight->m_flags &= ~2;
+      m_brakeLight->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
     if (m_signal2) {
-      m_signal2->m_flags &= ~2;
+      m_signal2->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
     if (m_signal1) {
-      m_signal1->m_flags &= ~2;
+      m_signal1->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
-    m_body->m_flags |= 2;
+    m_body->m_flags |= Cobjet::FLAG_SHOWN;
     for (i = 0; i < g->m_racerCount; i++) {
       int half = tr->m_lapLength >> 1;
       int dd = m_dist - g->m_racers[i]->m_bike->m_racePos.m_dist;
@@ -495,7 +495,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       }
 
       if (dd < g->m_reachAhead && g->m_reachBehind < dd) {
-        m_flags &= ~2;
+        m_flags &= ~FLAG_OUT_OF_REACH;
       }
     }
     while (m_stepEnd < now) {
@@ -511,51 +511,52 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       t = m_stepTimes[m_step];
       m_stepEnd = t != -1 ? now + t : t;
       m_step = gTrafficScriptNext[m_script][m_step];
-      if (m_step == 6 || m_step == 9) {
+      if (m_step == STEP_TO_LANE_BEFORE || m_step == STEP_PULL_IN) {
         m_lane--;
       }
     }
     switch ((u32)m_step) {
-    case 0:
-      m_flags &= ~4;
+    case STEP_CRUISE:
+      m_flags &= ~FLAG_MOVED_ASIDE;
       break;
-    case 8:
+    case STEP_BRAKE:
       if (m_brakeLight) {
-        m_brakeLight->m_flags |= 2;
+        m_brakeLight->m_flags |= Cobjet::FLAG_SHOWN;
       }
       break;
-    case 2:
-    case 3:
-    case 4:
+    case STEP_SIGNAL_NEXT:
+    case STEP_TO_NEXT_LANE:
+    case STEP_IN_NEXT_LANE:
       if (m_signal1) {
-        m_signal1->m_flags |= 2;
+        m_signal1->m_flags |= Cobjet::FLAG_SHOWN;
       }
       break;
-    case 10:
+    case STEP_STOP:
       if (m_brakeLight) {
-        m_brakeLight->m_flags |= 2;
+        m_brakeLight->m_flags |= Cobjet::FLAG_SHOWN;
       }
-    case 9:
+    case STEP_PULL_IN:
       if (m_signal1) {
-        m_signal1->m_flags |= 2;
+        m_signal1->m_flags |= Cobjet::FLAG_SHOWN;
       }
-    case 5:
-    case 6:
+    case STEP_SIGNAL_BEFORE:
+    case STEP_TO_LANE_BEFORE:
       if (m_signal2) {
-        m_signal2->m_flags |= 2;
+        m_signal2->m_flags |= Cobjet::FLAG_SHOWN;
       }
       break;
     }
+    // The indicators blink: off every other 256 ms
     if (now & 0x100) {
       if (m_signal2) {
-        m_signal2->m_flags &= ~2;
+        m_signal2->m_flags &= ~Cobjet::FLAG_SHOWN;
       }
       if (m_signal1) {
-        m_signal1->m_flags &= ~2;
+        m_signal1->m_flags &= ~Cobjet::FLAG_SHOWN;
       }
     }
     tab = gTrafficLaneSpeed;
-    if (m_step == 0) {
+    if (m_step == STEP_CRUISE) {
       int t = tab[m_lane - g->m_firstLane];
       int v = m_speed;
       int step = (g->m_dt * 0x7000) >> 12;
@@ -564,7 +565,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
         if (step < v - t) {
           m_speed = v - step;
           if (m_brakeLight) {
-            m_brakeLight->m_flags |= 2;
+            m_brakeLight->m_flags |= Cobjet::FLAG_SHOWN;
           }
         } else {
           m_speed = t;
@@ -574,7 +575,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
       } else {
         m_speed = t;
       }
-    } else if (m_step == 10) {
+    } else if (m_step == STEP_STOP) {
       m_speed -= (g->m_dt * 0x1E000) >> 12;
       if (m_speed < 0) {
         m_speed = 0;
@@ -593,11 +594,11 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
              m_lane);
     m_dist = pos;
     switch (m_step) {
-    case 3:
+    case STEP_TO_NEXT_LANE:
       m_shift = ((now - m_stepStart) << 12) / (m_stepEnd - m_stepStart);
       break;
-    case 6:
-    case 9:
+    case STEP_TO_LANE_BEFORE:
+    case STEP_PULL_IN:
       m_shift = ((m_stepEnd - now) << 12) / (m_stepEnd - m_stepStart);
       break;
     default:
@@ -633,7 +634,7 @@ void TrafficCar::Update(Traffic *g, Track *tr) {
 
       a = (sn * 17) >> 11;
       b = (sn * 81) >> 12;
-      if (m_step == 3) {
+      if (m_step == STEP_TO_NEXT_LANE) {
         a = -a;
         b = -b;
       }
@@ -706,7 +707,7 @@ void TrafficCar::Spawn(Traffic *q, int unused, int k, MotoBase *t, int a, int n,
   int tab;
   int base;
 
-  m_flags &= ~4;
+  m_flags &= ~FLAG_MOVED_ASIDE;
   m_wave = b;
   base = t->m_racePos.m_pt1;
   m_lane = id;
@@ -737,7 +738,7 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
 
   m_step = gTrafficScriptFirst[k];
   m_script = k;
-  m_flags |= 1;
+  m_flags |= FLAG_IN_USE;
   if (!n) {
     span = m_speed;
   } else {
@@ -797,9 +798,11 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
       m_brakeLight->m_palette = col;
     }
   }
-  m_body->m_flags |= 2;
+  m_body->m_flags |= Cobjet::FLAG_SHOWN;
 }
 
+// Bit 4 is cleared along with FLAG_SHOWN; what it means for a Cobjet isn't
+// known
 void TrafficCar::Hide() {
   m_body->m_flags &= ~6;
   if (m_signal1) {
@@ -814,8 +817,8 @@ void TrafficCar::Hide() {
 }
 
 void TrafficCar::Brake(int unused) {
-  m_step = 10;
-  m_stepTimes[10] = 1000;
+  m_step = STEP_STOP;
+  m_stepTimes[STEP_STOP] = 1000;
   m_stepEnd = gTimer.m_gameTime;
 }
 
@@ -829,7 +832,7 @@ void Traffic::Reset(Race *r) {
     m_dt = 0;
     m_08 = 1;
     first = r->m_entries;
-    m_pattern = 6;
+    m_pattern = PATTERN_NONE;
     b = &r->m_entries[4];
     do {
       // The flags' bit 6 read unsigned (srl): this chunk's original has them as
@@ -869,7 +872,7 @@ void Traffic::Update(Track *c) {
 
     m_dt = (gTimer.m_frameMs << 12) / 1000;
     for (i = 0; i < m_carCount; i++) {
-      m_cars[i].m_flags |= 2;
+      m_cars[i].m_flags |= TrafficCar::FLAG_OUT_OF_REACH;
     }
     m_seed = m_seed * 214013 + 2531011;
     k = ((m_seed >> 16) & 0x7FFF) % m_racerCount;
@@ -885,20 +888,23 @@ void Traffic::Update(Track *c) {
       }
     }
     if (!d->m_racePos.m_sec1) {
-      if (m_pattern == 6) {
+      if (m_pattern == PATTERN_NONE) {
         m_seed = m_seed * 214013 + 2531011;
-        m_pattern = ((m_seed >> 16) & 0x7FFF) % 5;
+        m_pattern = ((m_seed >> 16) & 0x7FFF) % PATTERN_COUNT;
       }
       if (Spawn(m_pattern, d, c, keep)) {
-        m_pattern = 6;
+        m_pattern = PATTERN_NONE;
       }
     }
     for (i = 0; i < m_carCount; i++) {
       m_cars[i].Update(this, c);
     }
     for (i = 0; i < m_carCount; i++) {
-      if ((m_cars[i].m_flags & 3) == 3) {
-        m_cars[i].m_flags &= ~3;
+      if ((m_cars[i].m_flags &
+           (TrafficCar::FLAG_IN_USE | TrafficCar::FLAG_OUT_OF_REACH)) ==
+          (TrafficCar::FLAG_IN_USE | TrafficCar::FLAG_OUT_OF_REACH)) {
+        m_cars[i].m_flags &=
+            ~(TrafficCar::FLAG_IN_USE | TrafficCar::FLAG_OUT_OF_REACH);
         m_cars[i].Hide();
       }
     }
@@ -985,7 +991,7 @@ TrafficCar *Traffic::FreeCar(Traffic *r) {
   b = m_cars;
   i = start;
   do {
-    if ((&b[i])->m_flags & 1) {
+    if ((&b[i])->m_flags & TrafficCar::FLAG_IN_USE) {
       i++;
       if (i == n) {
         i = 0;
@@ -1003,7 +1009,7 @@ int Traffic::FreeCount(int unused) {
   int n = 0;
 
   for (i = 0; i < m_carCount; i++) {
-    if (m_cars[i].m_flags & 1) {
+    if (m_cars[i].m_flags & TrafficCar::FLAG_IN_USE) {
       continue;
     }
     n++;
@@ -1019,7 +1025,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
   for (i = 0; i < m_carCount; i++) {
     TrafficCar *e = &m_cars[i];
 
-    if (e->m_flags & 1) {
+    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
       int d = e->m_dist + e->m_maxZ * 2 - w->m_racePos.m_dist;
 
       if (d < 0) {
@@ -1060,7 +1066,7 @@ void Traffic::Collide(RaceEntry *w) {
   for (i = 0; i < m_carCount; i++) {
     TrafficCar *e = &m_cars[i];
 
-    if (e->m_flags & 1) {
+    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
       ModelMesh *ref = ((Model *)e->m_body->GetModel())->m_mesh;
       Vector3 pos;
 
@@ -1089,11 +1095,11 @@ void Traffic::Collide(RaceEntry *w) {
           int ahead, c, lim2;
 
           switch (e->m_step) {
-          case 3:
+          case TrafficCar::STEP_TO_NEXT_LANE:
             hi = 0x3000;
             lo = -0x1000;
             break;
-          case 6:
+          case TrafficCar::STEP_TO_LANE_BEFORE:
             hi = -0x1000;
             lo = 0x3000;
             break;
@@ -1192,7 +1198,7 @@ int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
     TrafficCar *e = &m_cars[i];
 
     if (e != skip && e->m_wave != skipv && (kind == -1 || e->m_lane == kind) &&
-        (e->m_flags & 1)) {
+        (e->m_flags & TrafficCar::FLAG_IN_USE)) {
       int a = lo - m;
       int b;
 
@@ -1273,8 +1279,9 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
   int best;
   TrafficCar *e;
 
-  if (m_enabled && (e = NearestAhead(&best, w, t)) && !e->m_step &&
-      !(e->m_flags & 4) &&
+  if (m_enabled && (e = NearestAhead(&best, w, t)) &&
+      e->m_step == TrafficCar::STEP_CRUISE &&
+      !(e->m_flags & TrafficCar::FLAG_MOVED_ASIDE) &&
       IsClear(e->m_dist, e->m_dist, t, 0x1E000, 0, e, -1, -1)) {
     MotoBase *m = w->m_bike;
     RacePos *l = &m->m_racePos;
@@ -1306,7 +1313,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
       }
     }
     if (i == m_laneCount && best < m_nearest) {
-      e->m_flags |= 0xC;
+      e->m_flags |= TrafficCar::FLAG_MOVED_ASIDE | TrafficCar::FLAG_MOVE_ASIDE;
     }
   }
 }
@@ -1322,7 +1329,7 @@ TrafficCar *Traffic::NearestAhead(int *best, RaceEntry *w, Track *t) {
   for (i = 0; i < m_carCount; i++) {
     TrafficCar *e = &m_cars[i];
 
-    if (e->m_flags & 1) {
+    if (e->m_flags & TrafficCar::FLAG_IN_USE) {
       int d = e->m_dist;
 
       d -= w->m_bike->m_racePos.m_dist;
@@ -1360,7 +1367,7 @@ int Traffic::BrakeBehind(RaceEntry *b, Track *c) {
     TrafficCar *e = m_cars;
 
     for (i = 0; i < m_carCount; i++, e++) {
-      if (!(e->m_flags & 1)) {
+      if (!(e->m_flags & TrafficCar::FLAG_IN_USE)) {
         continue;
       }
       {

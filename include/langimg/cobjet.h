@@ -28,6 +28,11 @@ public:
 
 class CNamed : public CName {
 public:
+  // m_flags
+  enum {
+    FLAG_SHOWN = 2 // drawn (cleared to hide it)
+  };
+
   // 1: a flat 2D object (Cobjet2dVFonts); 0x10 visible this frame (drawn with
   // 2: 0x12 both); 0x40 a prim (CobjetModel::m_prim); 0x200 moved; 0x1000 its
   // child placed by CobjetInterface::m_offset; 0x20000 on the camera; 0x40000
