@@ -259,10 +259,11 @@ void CModuleMr3::RaceReset() {
     // A workaround: the kind set first, pinned to $a1 behind OPAQUE (GCC loads
     // constant arguments in order, the runner's address first; the original
     // sets $a1 first).
-    register int kind asm("$5") = 0x12;
+    register int kind asm("$5") = CModule::KIND_GAME_MENU;
 
     OPAQUE(kind);
-    m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(kind, 5);
+    m_gameMenu =
+        (CModuleGameMenu *)gMr3ModuleRunner.Find(kind, CModule::SUB_ANY);
     m_gameMenu->m_mr3 = this;
   }
   if (gGameState.m_demo) {
