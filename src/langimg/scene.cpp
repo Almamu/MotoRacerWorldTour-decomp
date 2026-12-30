@@ -309,7 +309,7 @@ int Widget::ControlsFocus(ScenePage *x, WidgetList *r, int a, int b) {
         }
         e = x->GroupShow(it->m_num.m_row, 1, it->m_num.m_0F, 0, -1, 1);
         x->m_groups[it->m_num.m_row].m_value = v;
-        x->RunRules(8);
+        x->RunRules(PageRule::PHASE_LIST_CHANGED);
         x->GroupShow(it->m_num.m_row, 0, 0, !it->m_num.m_0E, e->m_focus, 1);
         x->m_scene->PlaySound(5, m_sounds[5]);
       }
@@ -1216,7 +1216,7 @@ void ScenePage::RunRules(int a) {
         continue;
       }
       switch (d->m_kind) {
-      case 0: {
+      case PageRule::KIND_VISIBILITY: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         switch (d->m_sub) {
@@ -1249,7 +1249,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 1: {
+      case PageRule::KIND_VISIBILITY_LIST: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         switch (d->m_sub) {
@@ -1273,7 +1273,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 2:
+      case PageRule::KIND_SEQUENCE:
         if (d->m_sub == 1) {
           PageEvent *el = FindEventSeq((char *)d->m_arg);
 
@@ -1282,7 +1282,7 @@ void ScenePage::RunRules(int a) {
           }
         }
         break;
-      case 3:
+      case PageRule::KIND_SEQUENCE_LIST:
         if (d->m_sub == 1) {
           SceneList *l = FindList((char *)d->m_arg);
           PageEvent *el = FindEventSeq(l->m_names[d->m_value->Eval()]);
@@ -1292,7 +1292,7 @@ void ScenePage::RunRules(int a) {
           }
         }
         break;
-      case 4: {
+      case PageRule::KIND_WIDGET_STATE: {
         Widget *o = FindWidget(d->m_object);
 
         switch (d->m_sub) {
@@ -1342,10 +1342,10 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 5:
+      case PageRule::KIND_SCRIPT:
         d->m_value->Eval();
         break;
-      case 6: {
+      case PageRule::KIND_MODEL: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
@@ -1363,7 +1363,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 7: {
+      case PageRule::KIND_MODEL_LIST: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
@@ -1385,7 +1385,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 8: {
+      case PageRule::KIND_TEXT: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
@@ -1403,7 +1403,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 9: {
+      case PageRule::KIND_TEXT_LIST: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
         u32 f = e->m_flags;
         u32 g = f & 0x40;
@@ -1425,7 +1425,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 10: {
+      case PageRule::KIND_VALUE: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         if (d->m_sub == 0) {
@@ -1433,7 +1433,7 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 11: {
+      case PageRule::KIND_VALUE_LIST: {
         Cobjet *e = m_objects->Find(d->m_object, strlen(d->m_object));
 
         if (d->m_sub == 0) {
@@ -1444,12 +1444,12 @@ void ScenePage::RunRules(int a) {
         }
         break;
       }
-      case 12:
+      case PageRule::KIND_SPRITE:
         if (d->m_sub == 0) {
           SetSpriteNamed(d->m_object, d->m_argi);
         }
         break;
-      case 13:
+      case PageRule::KIND_SPRITE_LIST:
         if (d->m_sub == 0) {
           SceneList *l = FindList((char *)d->m_arg);
 
@@ -1673,7 +1673,7 @@ PageEvent *ScenePage::FindEvent(int kind, const s8 *name) {
   int i;
 
   if (name) {
-    if (kind != 5) {
+    if (kind != PageEvent::TYPE_LIST) {
       if (!name[0]) {
         for (i = 0; i < m_eventCount; i++) {
           if (!m_events[i].m_name[0] && m_events[i].m_type == kind &&
@@ -2081,7 +2081,7 @@ void Scene::Frame() {
     it = this->m_page;
   }
   if (m_state == STATE_SHOWN) {
-    m_page->RunRules(0);
+    m_page->RunRules(PageRule::PHASE_FRAME);
   }
   m_page->ScenePage::ShowSteppers(this);
   gSceneKeyTaken[0] = 0;
@@ -2131,7 +2131,7 @@ void Scene::Frame() {
     switch (m_state) {
     case STATE_SHOWN: {
       m_state = STATE_CLOSING;
-      cur->RunRules(1);
+      cur->RunRules(PageRule::PHASE_CHANGE);
       started = 0;
       if (m_prev) {
         int kind;
@@ -2149,10 +2149,10 @@ void Scene::Frame() {
           h->m_fn(this, (m_flags ^ FLAG_BACK_ONE) & FLAG_BACK_ONE);
         }
         if ((m_flags & FLAG_BACK_ONE) == 0) {
-          kind = 2;
+          kind = PageEvent::TYPE_CLOSE_FORWARD;
           name = this->m_prev->m_caller;
         } else {
-          kind = 4;
+          kind = PageEvent::TYPE_CLOSE_BACK;
           name = this->m_prev->m_caller;
         }
         el = m_prev->FindEvent(kind, name);
@@ -2180,11 +2180,11 @@ void Scene::Frame() {
         if (m_prev && !m_prev->Layer()) {
           SetLayer(0, this->m_prev->m_layerSet);
         }
-        m_page->RunRules(6);
+        m_page->RunRules(PageRule::PHASE_CLOSING);
         if ((m_flags & FLAG_BACK_ONE) == 0) {
-          m_page->RunRules(2);
+          m_page->RunRules(PageRule::PHASE_CLOSING_FORWARD);
         } else {
-          m_page->RunRules(3);
+          m_page->RunRules(PageRule::PHASE_CLOSING_BACK);
         }
         if (started) {
           break;
@@ -2235,12 +2235,12 @@ void Scene::Frame() {
         int kind;
 
         if ((m_flags & FLAG_BACK_ONE) == 0) {
-          kind = 1;
+          kind = PageEvent::TYPE_OPEN_FORWARD;
           if (m_prev) {
             name = this->m_prev->m_caller;
           }
         } else {
-          kind = 3;
+          kind = PageEvent::TYPE_OPEN_BACK;
           name = this->m_page->m_caller;
         }
         if (m_page) {
@@ -2257,7 +2257,7 @@ void Scene::Frame() {
           m_flags |= FLAG_OPEN_SEQ;
         }
       }
-      m_page->RunRules(7);
+      m_page->RunRules(PageRule::PHASE_OPENING);
       // The layer's mode SceneLayer::MODE_COLOURS or MODE_COLOURS_UNDRAWN
       // (the two compares, or a range test, build differently)
       if (m_page && (u32)(this->m_page->m_layer - 2) < 2 && el) {
@@ -2275,9 +2275,9 @@ void Scene::Frame() {
         SetLayer(SceneLayer::MODE_OFF, this->m_page->m_layerSet);
       }
       if ((m_flags & FLAG_BACK_ONE) == 0) {
-        m_page->RunRules(4);
+        m_page->RunRules(PageRule::PHASE_OPENING_FORWARD);
       } else {
-        m_page->RunRules(5);
+        m_page->RunRules(PageRule::PHASE_OPENING_BACK);
       }
       {
         char *n = HookName(gHookOpenFormat, this->m_page->m_name);
@@ -2516,7 +2516,7 @@ void Scene::Press(WidgetList *e) {
     break;
   case Widget::ACTION_SET:
     cur->GroupShow(((WidgetSet *)m)->m_shownGroup, 1, 0, 1, -1, 1);
-    cur->RunRules(8);
+    cur->RunRules(PageRule::PHASE_LIST_CHANGED);
     cur->m_groups[((WidgetSet *)m)->m_groupIndex].m_value =
         ((WidgetSet *)m)->m_groupIndex;
     cur->GroupShow(((WidgetSet *)m)->m_shownGroup, 0, 0, 1, -1, 1);
