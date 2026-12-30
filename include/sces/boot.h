@@ -45,11 +45,16 @@ struct Archive {
   enum { ENTRY_SIZE_DEFAULT = 0x30 }; /* when entrySize is 0 */
 
   u32 count;
-  u16 flags;     /* FLAG_* */
-  u16 entrySize; /* 0: ENTRY_SIZE_DEFAULT */
-  u32 unk8;
-  u32 unkC;
+  u16 flags;       /* FLAG_* */
+  u16 entrySize;   /* 0: ENTRY_SIZE_DEFAULT */
+  u32 reserved[2]; /* 0 in the file; [0] cleared again once opened */
   ArchiveEntry entries[1];
+
+  /* The entry with this name (any case), by its hash; 0 if none */
+  ArchiveEntry *FindEntry(const char *name);
+  /* An entry read into dest (allocated when 0), read again once if its CRC
+   * is wrong; its size to *size */
+  void *LoadEntry(const char *name, void *dest, u32 *size);
 };
 
 /* The language choice (Startup): the pad layer passes it to the language
@@ -131,10 +136,8 @@ extern int gCdReading;                  /* a CD read is going on */
 extern void (**gCdReadHook)(void *buf); /* a hook on what CdReadSectors reads */
 u32 Crc32(u8 *p, s32 len, u32 crc);
 char *StrUpper(char *s);
-ArchiveEntry *FindEntry(Archive *arc, const char *name);
 Archive *OpenArchive(char *path, void *dest);
 u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut);
-void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size);
 /* CdReadSectors' mode: CD_READ_ARCHIVE reads an archive's header, sized by
  * its first sector */
 enum { CD_READ_DATA, CD_READ_ARCHIVE = 2 };
@@ -164,9 +167,11 @@ int MenuVabTransfer(void);
 
 /* The graphics (system.cpp): double-buffered environments, an ordering
  * table and a primitive buffer. */
-extern int D_8019DA50;
+extern int gDrawStartTime;     /* the frame's start (vblanks); never set */
 extern int gDrawSyncTime;      /* vblanks the last frame's drawing took */
 extern volatile int gBufferId; /* the buffer being shown */
+/* Placeholders: cleared by GraphicsEnd (DA68 by GraphicsInit too), nothing
+ * reads them */
 extern int D_8019DA60;
 extern int D_8019DA64;
 extern int D_8019DA68;
@@ -174,9 +179,9 @@ extern void *gOtBuf;
 extern void *gPrimBuf;
 extern DRAWENV gDrawEnv[2];
 extern DISPENV gDispEnv[2];
-extern int gInterlaced; /* 1: interlaced (h > 256) */
-extern int gOtSize;     /* the ordering table's size */
-extern void *D_8019DA70;
+extern int gInterlaced;  /* 1: interlaced (h > 256) */
+extern int gOtSize;      /* the ordering table's size */
+extern void *D_8019DA70; /* placeholder: a copy of gOtBuf nothing reads */
 int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
                  int primCount, int clear);
 void GraphicsFlip(void);

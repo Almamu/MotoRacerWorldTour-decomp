@@ -250,7 +250,7 @@ Archive *OpenArchive(char *name, void *buf) {
     }
   }
   if (h) {
-    h->m_08 = 0;
+    h->m_reserved[0] = 0;
   }
   return h;
 }

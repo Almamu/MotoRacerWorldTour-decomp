@@ -96,7 +96,7 @@ char gSeqTable[0xB0] = {0}; /* SS_SEQ_TABSIZ for one sequence */
 int D_8019DA44 = 1;
 int D_8019DA48 = 100;
 int D_8019DA4C = 0;
-int D_8019DA50 = 0;
+int gDrawStartTime = 0;
 int gDrawSyncTime = 0;
 int D_8019DA58 = 0;
 volatile int gBufferId = 0;
@@ -200,7 +200,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
   u8 *d, *s, *to;
   u32 n;
 
-  e = FindEntry(gArchive, name);
+  e = gArchive->FindEntry(name);
   allocated = 0;
   size = e->size;
   if (dest == 0) {
@@ -209,7 +209,7 @@ u8 *LoadFile(const char *name, u8 *dest, u32 *sizeOut) {
     buf = (u8 *)malloc(avail);
     dest = (u8 *)((u32)(buf + avail - size - 0x800) & ~3);
   }
-  LoadEntry(gArchive, name, dest, 0);
+  gArchive->LoadEntry(name, dest, 0);
   if (*(u32 *)dest == LZSS_MAGIC) {
     if (allocated) {
       size = ((u32 *)dest)[1];
@@ -325,12 +325,12 @@ end:
 
 /* Looks an entry up by name: a leading backslash dropped, upper-cased,
  * CRC-32 hashed, then a binary search when the entries are sorted. */
-ArchiveEntry *FindEntry(Archive *arc, const char *name) {
+ArchiveEntry *Archive::FindEntry(const char *name) {
   char buf[512];
   ArchiveEntry *found = 0;
   ArchiveEntry *e;
   ArchiveEntry *p;
-  u32 count;
+  u32 n;
   u32 esize;
   u32 stride;
   u32 hash;
@@ -338,23 +338,23 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
   u32 hi;
   u32 mid;
 
-  if (arc) {
-    esize = arc->entrySize;
-    e = arc->entries;
+  if (this) {
+    esize = entrySize;
+    e = entries;
     if (esize == 0) {
       esize = Archive::ENTRY_SIZE_DEFAULT;
     }
     stride = esize;
-    count = arc->count;
+    n = count;
     if (*name == '\\') {
       name++;
     }
-    if (count) {
+    if (n) {
       strcpy(buf, name);
       StrUpper(buf);
       hash = Crc32((u8 *)buf, strlen(name), 0);
-      if (arc->flags & Archive::FLAG_SORTED) {
-        hi = count - 1;
+      if (flags & Archive::FLAG_SORTED) {
+        hi = n - 1;
         lo = 0;
         p = (ArchiveEntry *)((u8 *)e + hi * esize);
         if (hash >= e->hash && p->hash >= hash) {
@@ -383,7 +383,7 @@ ArchiveEntry *FindEntry(Archive *arc, const char *name) {
             found = e;
             break;
           }
-          if (--count == 0) {
+          if (--n == 0) {
             break;
           }
           e = (ArchiveEntry *)((u8 *)e + esize);
@@ -433,19 +433,19 @@ Archive *OpenArchive(char *path, void *dest) {
     }
   }
   if (arc) {
-    arc->unk8 = 0;
+    arc->reserved[0] = 0;
   }
   return arc;
 }
 
-/* Reads an entry of arc into dest (allocated when 0), checking its CRC;
+/* Reads an entry into dest (allocated when 0), checking its CRC;
  * one retry. */
-void *LoadEntry(Archive *arc, const char *name, void *dest, u32 *size) {
+void *Archive::LoadEntry(const char *name, void *dest, u32 *size) {
   ArchiveEntry *e;
   int retries;
   int allocated;
 
-  e = FindEntry(arc, name);
+  e = FindEntry(name);
   retries = 1;
   if (e) {
     allocated = dest == 0;
@@ -727,7 +727,7 @@ void VramClear(void) {
   DrawSync(0);
 }
 
-/* Vblanks since D_8019DA50. */
-void GraphicsDrawSyncCb(void) { gDrawSyncTime = VSync(1) - D_8019DA50; }
+/* The frame's drawing time: vblanks since gDrawStartTime. */
+void GraphicsDrawSyncCb(void) { gDrawSyncTime = VSync(1) - gDrawStartTime; }
 
 void GraphicsVSyncCb(void) {}

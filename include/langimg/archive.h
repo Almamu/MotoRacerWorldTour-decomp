@@ -25,10 +25,9 @@ struct Archive {
   enum { ENTRY_SIZE_DEFAULT = 0x30 }; // when m_entrySize is 0
 
   u32 m_count;
-  u16 m_flags;     // FLAG_*
-  u16 m_entrySize; // 0: ENTRY_SIZE_DEFAULT
-  int m_08;        // only written, never read
-  int m_0C;        // no use as a field (only its place in the struct)
+  u16 m_flags;       // FLAG_*
+  u16 m_entrySize;   // 0: ENTRY_SIZE_DEFAULT
+  int m_reserved[2]; // 0 in the file; [0] cleared again once opened
   // 0x10: the entries, EntrySize bytes apart (0x30 by default, of which
   // ArchiveEntry is the start)
   ArchiveEntry m_entries[1];
