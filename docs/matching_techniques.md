@@ -2823,14 +2823,14 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   constant; for fields of a struct pointer `r = &f->a[i]` the adds come
   out nested (`(plus (plus f 744) 56)`), and two such forms don't relate,
   so each field gets a pointer of its own ("giv at 250 combined with giv
-  at 254" lists the ones that did). chunk_57's `ProgressGaugeDraw` is the case
+  at 254" lists the ones that did). chunk_57's `CModuleMr3::ProgressGaugeDraw` is the case
   (its three pointers, one serving three fields: the next point).
   More exactly, `express_from` needs the first giv's add to be a
   constant: any giv whose add holds a register (the array's base `f`,
   or a pointer behind `OPAQUE` added to `i * size`) can't take another.
   A racer pointer stepped by the `for` (`r--`) makes the fields `r +
   const` and the first pass combines them as the original does (the
-  field read last takes the others), but in `ProgressGaugeDraw` the second
+  field read last takes the others), but in `CModuleMr3::ProgressGaugeDraw` the second
   pass then reduces two of them again off the new pointer (group D26).
 - **A giv left unreduced by the second pass: its biv stepped in two
   places.** strength_reduce takes `add_cost` (4 on this target) off each
@@ -2844,7 +2844,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   one increment), the original's pointer was stepped in two places: each
   path to the loop's end with its own `r--` (cross-jumping merges the
   tails afterwards, so the original shows one step). chunk_57's
-  `ProgressGaugeDraw` (group D70): the racer drawn through `skip: r--;
+  `CModuleMr3::ProgressGaugeDraw` (group D70): the racer drawn through `skip: r--;
   continue;`, the racer not in the race through an `r--` after its `if`;
   the first pass's three-field giv is then `3 * 62 * (9 - 8) = 186`
   (reduced), the second pass's two `2 * 62 * (6 - 8)` (left), the
@@ -8433,7 +8433,7 @@ two (or two merged into one).
   it, and the function matched (group D24). So when pins leave only an
   order wrong, fence the insn that sank with a barrier rather than give
   up the pins.
-  chunk_57's `ProgressGaugeDraw` (group D94) the same way round: the pinned
+  chunk_57's `CModuleMr3::ProgressGaugeDraw` (group D94) the same way round: the pinned
   `a & 0xFFFF` (`$a1`) went above the colour's `or`, which sched1
   raised to just above its store; the `or` computed into a local before
   a barrier, and the rest after it, matched. A constant made first in
@@ -8594,7 +8594,7 @@ two (or two merged into one).
   register that ours skips, find who prefers it (`;; N preferences:` in
   the `.greg` dump of `tools/regprio.py --keep`), and keep a block local
   that sits in that register live over part of its life. chunk_57's
-  `ProgressGaugeDraw` (group D73): the half width `h` skipped `$v1` for `b`;
+  `CModuleMr3::ProgressGaugeDraw` (group D73): the half width `h` skipped `$v1` for `b`;
   the product's copy (`int m = MULSHIFT(...)`, local, in `$v1`) behind
   `KEEP_LIVE(m)` after `w = b - a` makes `$v1` a conflict of `b`, and `h`
   takes `$v1` as the original's (with a `KEEP_LIVE(w)` making `y` skip
@@ -8615,7 +8615,7 @@ two (or two merged into one).
   `floor_log2(refs) * refs / live`). Each `KEEP_LIVE` in a loop adds two
   references, so it may overshoot the next pseudo down as well; moving
   the variable's first read one block later (after an `if`) shortens the
-  life by the few insns needed. chunk_57's `ProgressGaugeDraw` (group D75):
+  life by the few insns needed. chunk_57's `CModuleMr3::ProgressGaugeDraw` (group D75):
   `side` with `KEEP_LIVE(side)` at the arms' join (`skip:`) fell from
   7692 to 3830, below `b` (4286) but also below the racer pointer
   (3879); read after the colour's test, 4000, and `b`, `side` and the

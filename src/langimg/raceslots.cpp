@@ -107,7 +107,7 @@ char *Mr3LevelFileName(int i, int x, int f) {
   return gMr3LevelFileName;
 }
 
-extern int D_800C5E0C, D_800CBDB8, gMr3BufferSizes;
+extern int D_800CBDB8, gMr3BufferSizes;
 struct HudUnits;
 extern HudUnits *gHudUnits; // racepanel.cpp's
 void func_800200E4(void);
@@ -190,7 +190,7 @@ int RaceSlots::Load() {
         &a->m_objects,     &a->m_models,      &a->m_anims,
         &a->m_7C,          &a->m_80,          &a->m_coll,
         &a->m_world,       &a->m_seqs,        &a->m_animList,
-        &a->m_lods,        &a->m_cockpit,     &D_800C5E0C,
+        &a->m_lods,        &a->m_cockpit,     &gLevelRoot11,
         &gSkidMarks,       &gSceneSounds,     &gVrmTableHashes,
         &a->m_race,        &a->m_trackCams,   &a->m_trackCam,
         &a->m_drawCount,   &gRacePanel,       &gHudUnits,

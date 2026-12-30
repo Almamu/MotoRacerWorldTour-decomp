@@ -716,7 +716,7 @@ extern u32 gRacerColours[4];    // the racers' colours
  * differ) and a mark for each racer in the race where it is along it, in
  * its colour (red for the others), shown while the clock has its lap's bit;
  * with both ends the same, ProgressGaugePlace instead. */
-void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
+void CModuleMr3::ProgressGaugeDraw(Display *v) {
   int x0 = gProgressGauge[0];
   int x1 = gProgressGauge[1];
   int y0 = gProgressGauge[2];
@@ -745,7 +745,7 @@ void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       ADD_PRIM(gOt + 1, gPacketNext);
       gPacketNext += 0x10;
     }
-    f = (Race *)g->m_race;
+    f = (Race *)m_race;
     // The racer's pointer stepped in two places (the racer drawn, through skip,
     // and not in the race): loop.c counts each step against a giv of it, so the
     // first pass reduces only m_10's address with m_38's and m_43's off it (all
@@ -894,7 +894,7 @@ void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       r--;
     }
   } else {
-    ProgressGaugePlace(v, g);
+    ProgressGaugePlace(v, this);
   }
 }
 

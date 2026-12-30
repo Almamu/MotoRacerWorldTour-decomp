@@ -69,7 +69,7 @@ with it).
 | `HudLayout::Draw` | matches | a screen's labels drawn (group 5, wave 4i) |
 | `HudContextSet` | matches | six globals set (two volatile stores, group 5, wave 4i) |
 | `HudContextClear` | matches | the globals cleared |
-| `ProgressGaugeDraw` | matched | the progress gauge (group D94) |
+| `CModuleMr3::ProgressGaugeDraw` | matched | the progress gauge (group D94) |
 | `DashboardShow` | matches | the dashboard |
 | `PauseTextDraw` | matches | a text drawn while bit 8 of the clock is set |
 | `MapMarkersDraw` | matches | the map's edge markers (group D32) |
@@ -156,7 +156,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Group 5, wave 4
 
-- `ProgressGaugeDraw` (the progress gauge) is written and parked, 189 off. It
+- `CModuleMr3::ProgressGaugeDraw` (the progress gauge) is written and parked, 189 off. It
   draws a line between the gauge's ends (`gProgressGauge`-`gProgressGaugeY1`, along
   x or along y) and, for each racer in the race, a triangle where its
   position puts it along the line (`MULSHIFT(at, len, 24)`). The triangle
@@ -213,7 +213,7 @@ tests. A second linker symbol, `gRaceFont0_far`, gives the font table its
 
 ## Group 5, wave 7
 
-- `ProgressGaugeDraw` (189 off): the per-function flag sweep (#428's method:
+- `CModuleMr3::ProgressGaugeDraw` (189 off): the per-function flag sweep (#428's method:
   about thirty `-f` flags, `-O1`, `-mno-split-addresses` and GCC 2.95.2)
   gives no drop worth a cut; most flags make it worse.
 
@@ -397,7 +397,7 @@ each kept swap checked to keep the meaning):
   copied into `width` just before `if (tex)` (where the original copies
   it, `addu $a3, $v0` in the branch's delay slot): the copy stays, but in
   a third register (`$t1`, then `$t0`), 13 aligned.
-- `ProgressGaugeDraw` (156 aligned): the original's loop steps three pointers
+- `CModuleMr3::ProgressGaugeDraw` (156 aligned): the original's loop steps three pointers
   (`$t5` the racer, `$t4` its 0x14, `$t3` its 0x10, all `-0x568`) and
   reads 0x38 and 0x43 off the 0x10 one (`lw 0x28($t3)`, `lb 0x33($t3)`):
   loop combined those two address givs into the 0x10 giv. Ours has a
@@ -407,7 +407,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5v
 
-- `ProgressGaugeDraw` from 156 aligned to 94. The lap's two positions read
+- `CModuleMr3::ProgressGaugeDraw` from 156 aligned to 94. The lap's two positions read
   into locals before the test (`at = r->m_10; int at2 = r->m_14;`, then
   `bit = 1 << -at; at = at2;` in the branch), as the original loads both
   there: 146. The second read as `f->m_2E8[i].m_14` instead of through
@@ -448,7 +448,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5v, third batch (greedy `tools/sweep.py` passes, each swap read)
 
-- `ProgressGaugeDraw` 94 to 78 aligned: the mark's colour word and first
+- `CModuleMr3::ProgressGaugeDraw` 94 to 78 aligned: the mark's colour word and first
   corner stored after their neighbours, the second arm's colour word in a
   `do { } while (0)`. `RaceGap::Place`: nothing better (10).
 
@@ -473,7 +473,7 @@ each kept swap checked to keep the meaning):
   the registers move (61 aligned): the original copies `w` to `$t0`
   after `i * 4` (block-local, `$t0`) dies, ours keeps `w` out of `$t0`
   and `$t1` (its conflicts in `-dg` include both).
-- `ProgressGaugeDraw` (78 aligned), the racers' loop read with `-dL`: the
+- `CModuleMr3::ProgressGaugeDraw` (78 aligned), the racers' loop read with `-dL`: the
   index's multiply by 0x568 is a chain of shift-and-add givs, and each
   field's address a giv of its own (`r`, `+0x10`, `+0x14`, `+0x38`,
   `+0x43`: five pointers; the original has three, with `+0x38` and
@@ -494,7 +494,7 @@ each kept swap checked to keep the meaning):
 
 ## Group 5x
 
-- `ProgressGaugeDraw` (78 aligned) with `-dL`: the `+0x10`, `+0x38` and
+- `CModuleMr3::ProgressGaugeDraw` (78 aligned) with `-dL`: the `+0x10`, `+0x38` and
   `+0x43` fields are three DEST_ADDR givs, and the racer pointer `r` the
   only DEST_REG one; loop.c's `combine_givs` won't combine others into a
   DEST_REG giv used once, so none combine (the original's `0x28` and
@@ -655,7 +655,7 @@ each kept swap checked to keep the meaning):
   `Set57`: 22 aligned but one instruction short), and nested inlines for
   the row's copies (`Put57` of 0x04 then `Set57`, or a row pointer
   local): 22 to 44. Not committed.
-- `ProgressGaugeDraw` (78 aligned; base score 4525): a 35-minute `-j1` run
+- `CModuleMr3::ProgressGaugeDraw` (78 aligned; base score 4525): a 35-minute `-j1` run
   (16,200 iterations, best 3930) read the second lap position through a
   pointer to the racers' array (`(*rs)[i].m_14`, 133 aligned) and
   computed the default `y0 - (w >> 1)` before the side's tests; the
@@ -671,7 +671,7 @@ each kept swap checked to keep the meaning):
   inline for 0x04 then 0x1C (with or without 0x18), or the four stores
   in field order (0x08, 0x04, 0x18, 0x1C), all lose the copies (108 to
   109 built, 27 to 44 aligned).
-- `ProgressGaugeDraw` (78 aligned): no matched sibling (`ProgressGaugePlace`,
+- `CModuleMr3::ProgressGaugeDraw` (78 aligned): no matched sibling (`ProgressGaugePlace`,
   its other half, is parked in chunk_56). The original's racer loop
   steps three pointers (+0, +0x10 also used for +0x38 and +0x43, +0x14);
   reading any of the fields through `f->m_2E8[i]` instead of `r` (all 63
@@ -780,7 +780,7 @@ or `neg`, a coprocessor move (`mtc2`, `mfc2`, `ctc2`, `cfc2`) or uses
 function */` means"). GTE moves and `MULSHIFT`'s `sub` (`ori $x, $zero,
 0x20; sub`) come from C's `asm` macros, so the marker alone says nothing.
 
-- `ProgressGaugeDraw`: two `sub`s, `MULSHIFT`'s (0x8008492C, 0x800849FC). The
+- `CModuleMr3::ProgressGaugeDraw`: two `sub`s, `MULSHIFT`'s (0x8008492C, 0x800849FC). The
   frame is GCC's: `$ra` in the top slot, then `$fp` and `$s7` down to
   `$s0`, stored in that order except for the registers the scheduler moves
   up to before their first write. (`$s0`, `$s4`, `$s1`, `$s2` first, each
@@ -849,7 +849,7 @@ Tried, none better:
 So the copy to `$v0` before the join's `+ 8` is still open. chunk_68 has
 the same copy-then-step (`STEP_FROM_COPY68`, an asm there).
 
-## Group D26: `ProgressGaugeDraw` (78 aligned, unchanged), the loop pass read again
+## Group D26: `CModuleMr3::ProgressGaugeDraw` (78 aligned, unchanged), the loop pass read again
 
 Why the original's `+0x10` pointer serves 0x28 and 0x33 and ours makes a
 pointer per field: egcs's `express_from` (used by `combine_givs`) gives
@@ -879,7 +879,7 @@ pass; not found.
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`ProgressGaugeDraw`: still 78 aligned without the `do` around the tile's `p[1] = col | 0x30000000`, its only one.
+`CModuleMr3::ProgressGaugeDraw`: still 78 aligned without the `do` around the tile's `p[1] = col | 0x30000000`, its only one.
 
 ## Group D28
 
@@ -1009,7 +1009,7 @@ taken (aligned counts by `tools/try_func.py --aligned`):
   Copying `q = r` before the second link (inside its block, before or after
   the `gPacketNext` store) put `q` in the asm's input instead (37-51).
 
-## Group D36: `ProgressGaugeDraw` (78 aligned, unchanged)
+## Group D36: `CModuleMr3::ProgressGaugeDraw` (78 aligned, unchanged)
 
 - The racers' three pointers stepped by the `for` (`r`, `u8 *q =
   (u8 *)&r->m_10`, `int *s = &r->m_14`, each `-= sizeof(Rider57)`), the
@@ -1056,7 +1056,7 @@ place of `Put57`, every subset: 13 at best (the 0x1C store); a plain
 0x04 store narrows its load to `lhu` and the later rows reuse its
 pointer (42).
 
-## Group D43: `ProgressGaugeDraw` (78 aligned, unchanged)
+## Group D43: `CModuleMr3::ProgressGaugeDraw` (78 aligned, unchanged)
 
 The lap's bit computed after the second position's test (`int b = -at;
 at = at2; if (at < 0) continue; bit = 1 << b;`, as the original's `sllv`
@@ -1084,7 +1084,7 @@ a reversed-argument inline (12).
 
 ## Group D49 (tries, nothing kept)
 
-`ProgressGaugeDraw` (78 aligned, unchanged). #1077's check, each cached
+`CModuleMr3::ProgressGaugeDraw` (78 aligned, unchanged). #1077's check, each cached
 local written as a plain read at every use: `f` (`g->m_race` cast at
 each read) 157, `r` (`&f->m_2E8[i]`) 78, `side` (`r->m_38` at its three
 tests) 81, combined 81-162 (`f` plain builds 250-254 instructions for 255: the
@@ -1112,7 +1112,7 @@ The permuter from there (the `hw` form), stopped after 20 minutes at
 
 ## Group D58 (read only)
 
-`ProgressGaugeDraw` (78 aligned, unchanged): reread groups 5v, 5x and 5af;
+`CModuleMr3::ProgressGaugeDraw` (78 aligned, unchanged): reread groups 5v, 5x and 5af;
 nothing new tried within the time. What blocks it is still loop.c: the
 original's `+0x10` pointer looks like a DEST_REG giv with three uses
 (`0x0`, `0x28`, `0x33` off it), and every source form tried makes the
@@ -1164,7 +1164,7 @@ stays after the load (it is in the 0x10 statement in the original).
   goes through a copy of it; `q` lives to the 0x10 store, so local alloc
   gives it `$t0` and `w`, `i` and the rest move a register.
 
-## Group D70: `ProgressGaugeDraw` (78 to 55 aligned)
+## Group D70: `CModuleMr3::ProgressGaugeDraw` (78 to 55 aligned)
 
 Still parked, 254 instructions for 255 (260 before), 151 off by position.
 
@@ -1217,7 +1217,7 @@ instruction short; and in the first arm `w` (`$a1`, the original's
 `col` (`$t1`/`$t0`): global alloc takes `w` (24000) before `c` (21818).
 `c`'s copy before `a` or with `w` declared apart: 55.
 
-## Group D73: `ProgressGaugeDraw` (55 to 46 aligned)
+## Group D73: `CModuleMr3::ProgressGaugeDraw` (55 to 46 aligned)
 
 Still parked, now the original's 255 instructions (254 before), 50 off
 by position (151).
@@ -1252,7 +1252,7 @@ second), so the halves' registers differ; the second arm's `a` and `w`
 (`$a0`/`$a1` for `$a1`/`$a0`: `a` prefers `$a0`, its `sll`'s, and `w`
 skips it) and `x` (`$a2` for `$t1`).
 
-## Group D75: `ProgressGaugeDraw` (46 to 38 aligned)
+## Group D75: `CModuleMr3::ProgressGaugeDraw` (46 to 38 aligned)
 
 Still parked, 255 instructions, 49 off by position (50).
 
@@ -1301,7 +1301,7 @@ original's `lw`, `sra`, `subu` order there but moves more registers
 called in the second `do`, 31; the parameter pinned to `$a3` inside the
 inline changes nothing.
 
-## Group D81: `ProgressGaugeDraw` (34 to 16 aligned)
+## Group D81: `CModuleMr3::ProgressGaugeDraw` (34 to 16 aligned)
 
 Still parked, 255 instructions (32 off by position).
 
@@ -1343,7 +1343,7 @@ the original's early copy of the row. chunk_69's and chunk_52's matches
 round: removing a `do` cleared it. Here the `do`s are what make loop.c's
 row copies.
 
-## Group D81b: `ProgressGaugeDraw` (16 to 10 aligned)
+## Group D81b: `CModuleMr3::ProgressGaugeDraw` (16 to 10 aligned)
 
 Still parked, 255 instructions (15 off by position, 2 runs out of place).
 
@@ -1413,7 +1413,7 @@ the row's stretched (`fake_birth`) lifetime.
   through an `r` row pointer 16-20, `OPAQUE(q)` 15-22): none under 11.
   Not kept, since neither arm got below 11; both arms together 20.
 
-## Group D84: `ProgressGaugeDraw` (10 aligned, unchanged)
+## Group D84: `CModuleMr3::ProgressGaugeDraw` (10 aligned, unchanged)
 
 Tries on the first arm's halves and the second arm's `x`. None kept.
 
@@ -1441,7 +1441,7 @@ Tries on the first arm's halves and the second arm's `x`. None kept.
   `$a0` (or `y` must not prefer it). The C hasn't produced those
   preferences yet.
 
-## Group D87: `ProgressGaugeDraw` (10 to 6 aligned)
+## Group D87: `CModuleMr3::ProgressGaugeDraw` (10 to 6 aligned)
 
 Still parked, 255 instructions (11 off by position, 2 runs out of place).
 
@@ -1471,7 +1471,7 @@ Still parked, 255 instructions (11 off by position, 2 runs out of place).
   the second's `a`: 108 (the prologue's registers move); the first's
   `a` shared with the second's `w`: 24.
 
-## Group D87b: `ProgressGaugeDraw` (6 to 1 aligned)
+## Group D87b: `CModuleMr3::ProgressGaugeDraw` (6 to 1 aligned)
 
 Still parked, 255 instructions (2 off by position: two instructions
 swapped).
@@ -1503,7 +1503,7 @@ swapped).
   it went on from after the `;` it had handled, so the next
   statement's `;` check was skipped. It now looks again from that `;`.
 
-## Group D94: `ProgressGaugeDraw` (1 aligned to matching)
+## Group D94: `CModuleMr3::ProgressGaugeDraw` (1 aligned to matching)
 
 - **What was left**: the pinned `al` (`a & 0xFFFF` in `$a1`) went
   above the colour's `or $v0, $t0, $s5`. Read in `-fsched-verbose=5`:

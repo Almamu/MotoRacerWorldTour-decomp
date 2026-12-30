@@ -338,9 +338,9 @@ int CModuleMr3::Attach(int f) {
  * Then a word the old chunk_28 reads, the skid marks and the race module
  * (gRace, mr3.h), which most of the game reads. */
 int gMenuPadHandlers[76] = {0};
-s8 D_800C5E08 = 0;
-s8 D_800C5E09 = 0;
-int D_800C5E0C = 0;
+s8 gMr3SpareFlag = 0;     // nothing reads or writes it by name
+s8 gForcePlayerCrash = 0; // the player's bike crashes next frame (a debug flag)
+int gLevelRoot11 = 0;     // the level's root 11, exported into, never read
 SkidMarks *gSkidMarks = 0;
 CModuleMr3 *gRace = 0;
 
