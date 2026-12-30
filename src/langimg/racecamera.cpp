@@ -896,14 +896,14 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             !gGameState.m_settings.m_splitMode) {
           c->m_chase.vy += 0x1333;
         }
-        if (gGameState.m_mode == 8) {
+        if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
           if (gGameState.m_track == 10) {
             c->m_chase.vy += 0x1666;
           } else {
             c->m_chase.vy += 0x999;
           }
         }
-        if (gGameState.m_mode == 2) {
+        if (gGameState.m_mode == GameState::MODE_TRIAL) {
           c->m_chase.vy += 0x1999;
         }
       }

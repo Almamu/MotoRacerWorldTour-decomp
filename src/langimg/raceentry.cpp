@@ -241,9 +241,9 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
     b->m_bits = f;
     if (((b->m_flags << 26) >> 27) == 1) {
       if (m_mode == MODE_TRIAL_2P || m_mode == MODE_FREESTYLE_2P ||
-          gGameState.m_mode == 3) {
+          gGameState.m_mode == GameState::MODE_DRAGSTER) {
         j = i;
-      } else if (gGameState.m_mode == 1) {
+      } else if (gGameState.m_mode == GameState::MODE_TRAFFIC) {
         j = i == 0 ? 4 : 0;
       } else {
         j = (s8)(&gGameState.m_seats[4])[i - 4].m_colour; // read signed (lb)

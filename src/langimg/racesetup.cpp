@@ -113,7 +113,8 @@ int CModuleMr3::RaceInit() {
   if (gGameState.m_demo == 2) {
     m_replaying = 1;
   } else {
-    if (gGameState.m_mode != 8 || !ChampProgressCurrent()->m_race) {
+    if (gGameState.m_mode != GameState::MODE_CHAMPIONSHIP ||
+        !ChampProgressCurrent()->m_race) {
       gGameState.ClearPlaces();
     }
     StoreEntryOrder();
@@ -146,7 +147,7 @@ int CModuleMr3::RaceInit() {
           e->m_shown = f;
           e->m_shown0Word = (short)f;
         }
-        if (gGameState.m_mode == 2) {
+        if (gGameState.m_mode == GameState::MODE_TRIAL) {
           int f = e->m_shownU;
 
           f &= ~1;
@@ -208,7 +209,9 @@ void CModuleMr3::PlacesLayout() {
   u8 *g = (u8 *)gVrmTable[22];
 
   m_signX = 0x800000;
-  if (gGameState.m_mode == 4 || gGameState.m_mode == 2 || !gGameState.m_mode) {
+  if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||
+      gGameState.m_mode == GameState::MODE_TRIAL ||
+      gGameState.m_mode == GameState::MODE_FREESTYLE) {
     m_signY = 0x30;
   } else {
     m_signY = 0x20;
@@ -228,7 +231,7 @@ void CModuleMr3::PlacesLayout() {
   } else {
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       if (gGameState.m_settings.m_splitMode == 1) {
-        if (!gGameState.m_mode) {
+        if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
           m_crouchY = 0x64;
         } else {
           m_crouchY = 0x54;
@@ -436,7 +439,7 @@ int CModuleMr3::Start(int *args) {
       if (run->m_mode & Race::MODES_SOLO) {
         run->m_record = &gGameState.m_15D8;
       } else {
-        if (gGameState.m_mode == 4) {
+        if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
           run->m_record = &gGameState.m_records[gGameState.m_track].m_a;
         } else {
           run->m_record = &gGameState.m_records[gGameState.m_track].m_b;
@@ -512,7 +515,7 @@ int CModuleMr3::Start(int *args) {
 
         if ((u32)(run->m_settings->m_discipline - 1) < 3 &&
             gGameState.m_track != 16 && gGameState.m_track != 17 &&
-            gGameState.m_mode != 4) {
+            gGameState.m_mode != GameState::MODE_QUICK_ARCADE) {
           m->m_automatic = gGameState.m_settings.m_gear[i] == 0;
         } else {
           m->m_automatic = 1;

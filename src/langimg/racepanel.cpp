@@ -840,7 +840,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
   int j;
 
   RacePanel::Clear();
-  if (gGameState.m_mode == 2) {
+  if (gGameState.m_mode == GameState::MODE_TRIAL) {
     for (i = 0; i < 2; i++) {
       m_lap[i][0] = 2;
       m_lap[i][1] = 0x1C;
@@ -848,7 +848,7 @@ void RacePanel::Setup(CModuleMr3 *r) {
       m_lap[i][3] = '0';
       m_lap[i][4] = 0;
     }
-  } else if (gGameState.m_mode == 0) {
+  } else if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
     for (j = 0; j < 2; j++) {
       m_lap[j][0] = 0;
     }
@@ -1048,9 +1048,9 @@ void RacePanel::SetIcon(int k, RaceEntry *it, CModuleMr3 *r, int f) {
 void RacePanel::SetLap(int row, int v, int max) {
   char *q = m_lap[row];
 
-  if (gGameState.m_mode == 0) {
+  if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
     IntToStr(q, v);
-  } else if (gGameState.m_mode == 2) {
+  } else if (gGameState.m_mode == GameState::MODE_TRIAL) {
     IntToStrPad(q + 2, v, 2, ' ');
   } else {
     q[1] = 0;
@@ -1133,11 +1133,11 @@ void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
     k = max;
   }
   col = w->m_lapProgress;
-  if (gGameState.m_mode != 2) {
+  if (gGameState.m_mode != GameState::MODE_TRIAL) {
     SetLap(row, k, max);
   }
   SetLapTimes(row, r->m_race, k, f);
-  if (gGameState.m_mode != 2) {
+  if (gGameState.m_mode != GameState::MODE_TRIAL) {
     SetPlace(row, r->m_race, col, f);
   }
   SetSpeed(row, (RaceEntry *)(void *)w, mode);

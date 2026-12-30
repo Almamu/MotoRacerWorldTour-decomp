@@ -326,7 +326,7 @@ int DemoStart(int k) {
   gGameState.m_demo = 2;
   gGameState.m_laps = 1;
   gGameState.m_bike = 0;
-  gGameState.m_mode = 7;
+  gGameState.m_mode = GameState::MODE_SINGLE_RACE;
   gGameState.m_twoPlayers = 0;
   gGameState.m_difficulty = 0;
   gGameState.m_aiSkill = 0;
@@ -361,9 +361,9 @@ int RaceSettingsFromMenu(void) {
   gGameState.m_twoPlayers = k;
   gGameState.m_mode = gGameState.m_settings.m_gameMode[k];
   gGameState.m_aiSkill = 0;
-  if (gGameState.m_mode == 4) {
+  if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
     gGameState.SeriesStart();
-  } else if (gGameState.m_mode == 8) {
+  } else if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
     int n = t->m_curChamp;
 
     // pointer arithmetic: the table's address is set up apart (an index
@@ -397,31 +397,31 @@ void GameModeForTrack(int k, int f) {
   case 8:
   case 9:
   case 10:
-    gGameState.m_mode = 7;
+    gGameState.m_mode = GameState::MODE_SINGLE_RACE;
     break;
   case 11:
   case 12:
     if (f) {
       gGameState.m_settings.m_curTrack[3] = k;
     }
-    gGameState.m_mode = 2;
+    gGameState.m_mode = GameState::MODE_TRIAL;
     break;
   case 13:
-    gGameState.m_mode = 0;
+    gGameState.m_mode = GameState::MODE_FREESTYLE;
     break;
   case 14:
   case 15:
     if (f) {
       gGameState.m_settings.m_curTrack[4] = k;
     }
-    gGameState.m_mode = 1;
+    gGameState.m_mode = GameState::MODE_TRAFFIC;
     break;
   case 16:
   case 17:
     if (f) {
       gGameState.m_settings.m_curTrack[2] = k;
     }
-    gGameState.m_mode = 3;
+    gGameState.m_mode = GameState::MODE_DRAGSTER;
     break;
   }
 }
@@ -430,7 +430,7 @@ int RaceChooseTrack(void) {
   GameSettings *t = &gGameState.m_settings;
   int ok = 1;
 
-  if (gGameState.m_mode == 8) {
+  if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
     Championship *l = ChampionshipCurrent();
     ChampProgress *c = ChampProgressCurrent();
     ChampStage *e = &l->m_stages[c->m_stage];
@@ -471,7 +471,7 @@ int RaceChooseTrack(void) {
       gGameState.m_aiSkill = 0;
     }
     gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
-  } else if (gGameState.m_mode == 4) {
+  } else if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
     SeriesRace *k = &gSeriesTable->m_races[gGameState.m_seriesEntry];
 
     gGameState.m_track = k->m_track;
@@ -488,16 +488,16 @@ int RaceChooseTrack(void) {
     if (gGameState.m_twoPlayers == ok) {
       GameModeForTrack(t->m_curTrack[1], 1);
     }
-    if (!gGameState.m_mode) {
+    if (gGameState.m_mode == GameState::MODE_FREESTYLE) {
       gGameState.m_track = 13;
       gGameState.m_p1Bike = 0;
-    } else if (gGameState.m_mode == 2) {
+    } else if (gGameState.m_mode == GameState::MODE_TRIAL) {
       gGameState.m_p1Bike = 0;
       gGameState.m_track = t->m_curTrack[3];
     } else if (gGameState.m_mode == ok) {
       gGameState.m_p1Bike = 0;
       gGameState.m_track = t->m_curTrack[4];
-    } else if (gGameState.m_mode == 3) {
+    } else if (gGameState.m_mode == GameState::MODE_DRAGSTER) {
       gGameState.m_p1Bike = 0;
       gGameState.m_track = t->m_curTrack[2];
     } else {
@@ -512,7 +512,7 @@ int RaceChooseTrack(void) {
       i = 1;
     }
     gGameState.m_bike = t->m_category[gGameState.m_twoPlayers][i];
-    if (gGameState.m_mode == 9) {
+    if (gGameState.m_mode == GameState::MODE_TRAINING_SHADOW) {
       gGameState.m_laps = 1;
     } else {
       gGameState.m_laps = gTrackList->m_tracks[gGameState.m_track].m_laps;
@@ -626,7 +626,7 @@ int RacePostModules(void) {
     break;
   }
   switch (gGameState.m_mode) {
-  case 5:
+  case GameState::MODE_TRAINING:
     gRaceArgsLaps = 1;
     n1 = 1;
     if (gGameState.m_twoPlayers == n1) {
@@ -636,17 +636,17 @@ int RacePostModules(void) {
       gRaceArgsMode = n1;
     }
     break;
-  case 6:
+  case GameState::MODE_TIME_ATTACK:
     gRaceArgsMode = Race::MODE_TIME_ATTACK;
     n1 = 1;
     n2 = 1;
     break;
-  case 9:
+  case GameState::MODE_TRAINING_SHADOW:
     gRaceArgsMode = Race::MODE_TRAINING_SHADOW;
     n1 = 1;
     n2 = 1;
     break;
-  case 1:
+  case GameState::MODE_TRAFFIC:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
@@ -654,17 +654,17 @@ int RacePostModules(void) {
       n3 = 1;
     }
     break;
-  case 3:
-  case 7:
+  case GameState::MODE_DRAGSTER:
+  case GameState::MODE_SINGLE_RACE:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_RACE_2P;
       break;
     }
-  case 8:
+  case GameState::MODE_CHAMPIONSHIP:
     gRaceArgsMode = Race::MODE_RACE;
     n3 = 4;
     break;
-  case 4:
+  case GameState::MODE_QUICK_ARCADE:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_RACE_2P;
     } else {
@@ -672,14 +672,14 @@ int RacePostModules(void) {
       gRaceArgsMode = Race::MODE_RACE;
     }
     break;
-  case 2:
+  case GameState::MODE_TRIAL:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_TRIAL_2P;
     } else {
       gRaceArgsMode = Race::MODE_TRIAL;
     }
     break;
-  case 0:
+  case GameState::MODE_FREESTYLE:
     if (gGameState.m_twoPlayers == 1) {
       gRaceArgsMode = Race::MODE_FREESTYLE_2P;
     } else {
@@ -798,7 +798,7 @@ void TrackRecordsDraw(int a) {
     d->Flip();
     ShowPicture(0, name);
     d->BeginFrame();
-    if (gGameState.m_mode == 4) {
+    if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
       b = &((TrackRecords *)&gGameState.m_records[0])[gGameState.m_track];
     } else {
       b = &((TrackRecords *)&gGameState.m_records[0].m_b)[gGameState.m_track];

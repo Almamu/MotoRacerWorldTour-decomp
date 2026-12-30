@@ -177,6 +177,21 @@ typedef struct Seat {
 
 // The game's state (0x1744 bytes)
 struct GameState {
+  // The game mode (m_mode; GameSettings::m_gameMode, cardpages.cpp's
+  // gGameModeNames)
+  enum {
+    MODE_FREESTYLE,
+    MODE_TRAFFIC,
+    MODE_TRIAL,
+    MODE_DRAGSTER,
+    MODE_QUICK_ARCADE, // a series of races (SeriesStart)
+    MODE_TRAINING,
+    MODE_TIME_ATTACK,
+    MODE_SINGLE_RACE,
+    MODE_CHAMPIONSHIP,
+    MODE_TRAINING_SHADOW // training against a shadow
+  };
+
   int m_00; // 0x18 once reset
   GameSettings m_settings;
   // 0x158: bit 4 the two players' progress gauge
@@ -231,7 +246,7 @@ struct GameState {
   int m_bike;        // 0x169C: the player's bike (gGameBike)
   int m_track;       // 0x16A0: the current track
   int m_twoPlayers;  // 0x16A4
-  int m_mode;        // 0x16A8: 8 a championship
+  int m_mode;        // 0x16A8: the game mode (MODE_*)
   int m_laps;        // 0x16AC: the race's laps (the track's, a series race's)
   int m_aiCount;     // 0x16B0: the AI's seats (a series race's)
   int m_aiSkill;     // 0x16B4: added to the AI's skill (Track::m_aiSkill,

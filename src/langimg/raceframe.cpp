@@ -623,7 +623,7 @@ int CModuleMr3::Frame() {
         SPAD_STACK(0x1F8003F8);
         gParticles.Step();
         SPAD_STACK_END();
-        if (gGameState.m_mode == 2) {
+        if (gGameState.m_mode == GameState::MODE_TRIAL) {
           int i;
           RaceEntry *b;
 

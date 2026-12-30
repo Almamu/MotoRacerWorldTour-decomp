@@ -709,7 +709,8 @@ void CModuleMr3::DrawBikes(Display *s) {
               // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
               // == 1 into andi 0x3E and a compare with 2
               if ((m_race->m_kind == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
-                  b->m_crashing || (n == 1 && !gGameState.m_mode)) {
+                  b->m_crashing ||
+                  (n == 1 && gGameState.m_mode == GameState::MODE_FREESTYLE)) {
                 l = 3;
               }
             }
@@ -791,7 +792,8 @@ void CModuleMr3::DrawText() {
     gFontGrey = 0;
     FontSetColour();
   }
-  if (gGameState.m_mode == 4 || gGameState.m_mode == 0 ||
+  if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||
+      gGameState.m_mode == GameState::MODE_FREESTYLE ||
       m_race->m_mode == Race::MODE_TRIAL) {
     DrawTimeLeft();
   }
@@ -837,7 +839,7 @@ void CModuleMr3::DrawTimeLeft() {
       }
       y = 0x10;
       x = gScreen->m_top;
-      if (gGameState.m_mode == 4) {
+      if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
         x += 0x1C;
       }
       if ((r->m_mode & Race::MODES_TWO_PLAYERS) &&
@@ -955,10 +957,12 @@ void CModuleMr3::DrawViewText(int i) {
   if (gRaceGap) {
     ((RaceGap *)gRaceGap)->Draw(i);
   }
-  if (gGameState.m_mode == 0 && (m_race->m_kind == 3 || m_race->m_kind == 4)) {
+  if (gGameState.m_mode == GameState::MODE_FREESTYLE &&
+      (m_race->m_kind == 3 || m_race->m_kind == 4)) {
     gRacePanel->SetLapTime(m_race);
     DrawPoints(i, b);
-  } else if (gGameState.m_mode == 2 && m_race->m_kind == 3) {
+  } else if (gGameState.m_mode == GameState::MODE_TRIAL &&
+             m_race->m_kind == 3) {
     MarkNextPoint(i);
   }
   if (m_race->m_mode == Race::MODE_TRIAL_2P &&
