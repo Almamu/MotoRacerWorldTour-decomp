@@ -21,6 +21,8 @@ struct RaceEntry;
 struct CollFace;
 struct CollPos;
 struct CollSurface;
+struct Quaternion;
+struct Pose;
 
 // Where a point is on the ground: a CollPos's face and position (collision.h;
 // CollPos::Move keeps those), then the ground's normal under it
@@ -42,10 +44,10 @@ struct CrashPoint {
   Vector3 m_body;   // in the body
   Vector3 m_placed; // placed
   Vector3 m_groundNormal;
-  int m_28; // only read (a divisor of the crash's spin); nothing sets it by
-            // name
-  u8 m_2C[4];
-  int m_flags;          // FLAG_*
+  int m_inertia;    // what the crash's spin is divided by at a contact (only
+                    // read; where the points are set isn't known)
+  u8 m_unused2C[4]; // nothing reads or writes them
+  int m_flags;      // FLAG_*
   CrashGround m_ground; // 0x34
 };
 
@@ -63,7 +65,7 @@ struct CrashBody {
 
   CrashPoint *m_points;  // its points
   s8 m_count;            // how many
-  u8 m_05;               // no use as a field (only its place in the struct)
+  u8 m_unused05;         // no use as a field (only its place in the struct)
   s8 m_lastTouching;     // how many touched last frame
   u8 m_still;            // moved under 1000 in the frame
   SVECTOR m_spin;        // its spin
@@ -78,12 +80,12 @@ struct CrashBody {
   int m_startY;           // its height at the start
   Matrix m_matrix;        // where it is
   Matrix m_riderFrame; // the bike's heading at the start (its matrix's y turn)
-  u8 m_A0[0x20];
-  u8 m_C0;                    // cleared at the start, never read
-  s8 m_startTouching;         // its points touched at the start
-  s8 m_touching;              // touching
-  s8 m_touchingMore;          // touching more points than last frame
-  int m_fallTrack;            // the rider's fall animation (gCrashFallTrack's)
+  u8 m_unusedA0[0x20]; // nothing reads or writes them
+  u8 m_unusedC0;       // cleared at the start, never read
+  s8 m_startTouching;  // its points touched at the start
+  s8 m_touching;       // touching
+  s8 m_touchingMore;   // touching more points than last frame
+  int m_fallTrack;     // the rider's fall animation (gCrashFallTrack's)
   Vector3 m_lastMoveVelocity; // m_moveVelocity and m_speed in the last frame
   Vector3 m_moveVelocity; // CrashBody::Move's speed, m_velocity at the start
   int m_lastSpeed;
@@ -104,7 +106,7 @@ struct CrashBody {
   s8 *m_nextTracks;
   s8 m_fall;        // the kind of fall (FALL_*)
   s8 m_hit;         // set on a hit (chunk_17b): chunk_38 moves to the next step
-  u8 m_16E;         // no use as a field (only its place in the struct)
+  u8 m_unused16E;   // no use as a field (only its place in the struct)
   u8 m_touchSpeedY; // m_velocity.vy's low byte when more points touched (never
                     // read)
   u8 m_bounces;     // its landings on the ground
@@ -124,6 +126,18 @@ struct CrashBody {
   void Place();
   void End();
   void Move();
+
+private:
+  // crashbody.cpp's inlines (Move's and Contact's steps, described there)
+  void SpinRotation(Matrix *r);
+  void TurnBySpin(Matrix *r, Vector3 *d, Vector3 *rc, Vector3 *dv);
+  void SpinMatrix(Matrix *d);
+  void KickSpin(Quaternion *q, Matrix *m);
+  void PivotApply(Matrix *r, Matrix *n, Vector3 *t);
+  void AddRiderFrame(Vector3 *nt, Vector3 *mt);
+  void FallStep(Vector3 *sp, Vector3 **pb);
+  void AimRider(Vector3 *pos, Vector3 *e, Vector3 *a, SVECTOR *u, Vector3 *b,
+                Vector3 *c, Vector3 *d, Pose *r, Matrix *m, Vector3 *pe);
 };
 
 // The rider's fall animation (RaceEntry::m_3E0's track) by the kind of fall
