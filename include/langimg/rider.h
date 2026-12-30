@@ -23,9 +23,9 @@ struct RiderState {
     JUMP_DONE    // back up
   };
 
-  u8 m_00[0xC];
-  int m_holding; // RiderState::AnimHold: holding the pose, until m_holdUntil
-  int m_10;      // only cleared (RiderState::Reset)
+  u8 m_unused00[0xC];
+  int m_holding;  // RiderState::AnimHold: holding the pose, until m_holdUntil
+  int m_unused10; // only cleared (RiderState::Reset)
   u32 m_holdUntil;
   Vector3 m_lastBikePos; // RiderState::AnimFromInput: the bike's position in
                          // the last frame
@@ -48,30 +48,30 @@ struct RiderState {
                        // the speed / 24
   Ease m_crouchChan;   // the crouch eased back after a landing
   Ease m_leanChan;     // follows the steering: blends the turning animations
-  Ease m_BC;           // only reset
+  Ease m_unusedBC;     // only reset
   Ease m_movingChan;   // RiderState::AnimFromInput: pose 11's blend, to 0 when
                        // slow without the throttle
   int m_shake;         // the road's shake: random, by the speed on the ground
-  int m_F8, m_FC, m_100; // only cleared
-  int m_crouchWeight;    // the crouch's blend (0 to 0x1000)
-  int m_108;             // only cleared
+  int m_unusedF8, m_unusedFC, m_unused100; // only cleared
+  int m_crouchWeight;                      // the crouch's blend (0 to 0x1000)
+  int m_unused108;                         // only cleared
   // RiderState::AnimRide's gesture: on (m_gestureOn) once the entry's flag byte
   // 1 is 1, its player's index * 200 + 2600 ms into the race, it blends poses 8
   // to 15 over a second (m_gestureMs), then holds pose 15 (m_gestureHeld)
   s8 m_gestureHeld, m_gestureOn;
   short m_lookBlend; // 0x1000 looking ahead, down to 0 looking back
   int m_gestureMs;
-  u8 m_114[4];
+  u8 m_unused114[4];
   u16 m_leanRange; // RiderState::AnimHold: the lean that blends a side's pose
                    // whole
-  u8 m_11A[4];
+  u8 m_unused11A[4];
   // the joint's turn by the lean, below 0 and above, and its shift in y and z
   // (below 0 only)
   short m_leanTurnNeg, m_leanTurnPos, m_leanShiftY, m_leanShiftZ;
   short m_jointMaxX, m_jointMaxY, m_jointMaxZ; // the joint's position's bounds
   short m_jointMinX, m_jointMinY, m_jointMinZ;
   u16 m_bounceScale; // the bounce's scale
-  u8 m_134[8];
+  u8 m_unused134[8];
   u16 m_holdSpeed, m_holdTurn; // the limits to hold at (the speed, the turn)
   u16 m_holdMs;                // how long
   s8 m_lookSide; // the side the rider looks back to (-1, 1; 0 not chosen)
@@ -84,11 +84,10 @@ struct RiderState {
   void AnimHold(struct RaceEntry *o, struct Pose *a);
   // The state reset; 1
   int Reset();
+  // Empty in the shipped game. chunk_38 passes a turn of 0x320 or -0x320 (by
+  // RaceEntry::m_534) for 250 ms after the racer's neighbour changed, else 0:
+  // what it was for isn't known
+  void SetNeighbourTurn(int turn);
 };
-
-// Empty in the shipped game. chunk_38 passes 0x320 or -0x320 (by
-// RaceEntry::m_534) for 250 ms after the racer's neighbour changed (m_530),
-// else 0: what it was for isn't known
-void func_80022CCC(RiderState *p, int v);
 
 #endif

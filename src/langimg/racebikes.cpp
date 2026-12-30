@@ -1573,12 +1573,12 @@ void RaceEntry::Animate(Pose *p) {
   m_chains = 0;
   if (now - m_neighbourTime < 250) {
     if (m_534) {
-      func_80022CCC(Rider(), 0x320);
+      Rider()->SetNeighbourTurn(0x320);
     } else {
-      func_80022CCC(Rider(), -0x320);
+      Rider()->SetNeighbourTurn(-0x320);
     }
   } else {
-    func_80022CCC(Rider(), 0);
+    Rider()->SetNeighbourTurn(0);
   }
   show = 0;
   still = m_bike->m_onGround;

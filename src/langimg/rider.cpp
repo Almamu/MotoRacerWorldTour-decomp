@@ -306,8 +306,8 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   }
   amp = 0x200;
   n = 10;
-  m_FC = 0;
-  m_F8 = 0;
+  m_unusedFC = 0;
+  m_unusedF8 = 0;
   lim = 0x100;
   if (!flag) {
     amp = 0x400;
@@ -798,7 +798,7 @@ int RiderState::Reset() {
 
   z.Zero();
   m_holding = 0;
-  m_10 = 0;
+  m_unused10 = 0;
   m_holdUntil = 0;
   m_lastBikePos.Copy(z);
   z.Zero();
@@ -813,16 +813,16 @@ int RiderState::Reset() {
   m_crouchSpeed = 0;
   m_jumpState = JUMP_EASING;
   m_leanChan.Reset(0);
-  m_BC.Reset(0);
+  m_unusedBC.Reset(0);
   m_movingChan.Reset(0);
   m_crouchChan.Reset(0);
   m_throttleChan.Reset(0);
   m_shake = 0;
-  m_F8 = 0;
-  m_FC = 0;
-  m_100 = 0;
+  m_unusedF8 = 0;
+  m_unusedFC = 0;
+  m_unused100 = 0;
   m_crouchWeight = 0;
-  m_108 = 0;
+  m_unused108 = 0;
   m_stillTime = 0xFB;
   m_lookBlend = 0;
   m_lookSide = 0;
@@ -832,7 +832,7 @@ int RiderState::Reset() {
   return 1;
 }
 
-void func_80022CCC(RiderState *p, int v) {}
+void RiderState::SetNeighbourTurn(int turn) {}
 
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

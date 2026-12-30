@@ -46,7 +46,7 @@ into locals inside the macro made others worse. The macro is `volatile`
 | `RiderState::AnimFromInput` | matches | the rider's pose from the input: the angles' z in `zz`, reused later (group 1l) |
 | `RiderState::AnimHold` | matches | the pose held or blended (wave 4) |
 | `RiderState::Reset` | matches | the pose's reset |
-| `func_80022CCC`, `MatRotationSV_08`, `PosFromVec_08` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
+| `RiderState::SetNeighbourTurn`, `MatRotationSV_08`, `PosFromVec_08` | match | empty; an `SVECTOR`'s values passed to a matrix function; a vector to an `SVECTOR` |
 | `VecPerpY`, `VecTurnSide`, `VecTurnLimited` | match | a vector turned a quarter about y; turns about y and about the side |
 | `VecCrossYShift` | matches | the cross product's y |
 | `PlaneY` | matches | a point's y on a plane through 0 (the normal passed by value) |
