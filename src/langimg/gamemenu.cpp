@@ -15,6 +15,7 @@
 #include "langimg/screen.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/trackvis.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,12 +29,18 @@
  * declared the entry functions with their own structs, one struct now.
  * CModuleKeep's methods are the next file's (modulekeep.cpp). */
 
-// The file's data and .sbss (defined below under names of their own), as its
-// code reads them
-extern char gGameMenuTextBuf[]; // a text buffer of 64
-extern char gGameMenuTextBuf_la __asm__("gGameMenuTextBuf");
-extern char gGameMenuTextBufLast; // its last byte
-extern int D_800CABB8;
+/* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
+ * ".bss"), in this order: gTrackVis (which the race's files read), two words
+ * nothing reads, a 63-byte buffer and the byte after it
+ * (CModuleGameMenu::EntryFormatV: its last byte, through $gp), and the bike
+ * management option (CModuleGameMenu::Frame). Defined sized here, ahead of
+ * their uses: the buffer's address is then one la to cc1 (-G5956), as the
+ * original's. */
+TrackVis *gTrackVis;
+int gGameMenuUnusedWords[2]; // nothing reads them
+char gGameMenuTextBuf[0x3F];
+char gGameMenuTextBufLast;
+int D_800CABB8;
 extern int gGameMenuPadHandlers[]; // unsized, so its address is split as the
                                    // original (modulekeep.cpp)
 
@@ -84,7 +91,7 @@ MenuEntry *CModuleGameMenu::EntryFormatV(ScenePage *h, MenuEntry *e,
     if (d->m_flags & 0x40000) {
       return e;
     }
-    buf = &gGameMenuTextBuf_la;
+    buf = gGameMenuTextBuf;
     gGameMenuTextBufLast = 0;
     buf[d->m_len] = 0;
     StrFormatV(buf, fmt, ap);
@@ -1224,16 +1231,6 @@ int GameMenuCompareTotals(const void *a, const void *b) {
     }                                                                          \
   }
 
-// The game state declared 8 bytes long, as -G8 small data: GCC adds the slot's
-// index before the table's address, as the original (934 off to 540). A seat is
-// read as the first seat of the state 8 bytes on per index
-// (SeatState(i)->m_seats[0]): the original keeps the base without 0x15B0 and
-// folds 0x15B1 into each load (115 to 113 aligned)
-extern Seat gGameStateBySeat[1] __asm__("gGameState");
-static inline GameState *SeatState(int i) {
-  return (GameState *)&gGameStateBySeat[i];
-}
-
 // Group D61 (101 -> 56 aligned): first declared after the first loop, the stack
 // arguments in locals, the sprites' entries as block locals. Group D63 (56 -> 1
 // aligned): one e for every arm, the run's time split in an if/else, n = 0
@@ -1435,16 +1432,14 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     int c = p->m_ahead;
     RaceEntry *b0 = r->EntryAt(a);
     RaceEntry *b1 = r->EntryAt(c);
-    GameState *sa;
     EntryData *t;
 
     e = (MenuEntry *)d->m_objects->Find("f_name1 (1)", -1);
     SET_BIKE_NAME(this, d, e, b0);
     e = (MenuEntry *)d->m_objects->Find("f_name2 (1)", -1);
     SET_BIKE_NAME(this, d, e, b1);
-    sa = SeatState(a);
-    SetListText(d, "f_team1 (1)", sa->m_seats[0].m_bike);
-    SetListText(d, "f_team2 (1)", SeatState(c)->m_seats[0].m_bike);
+    SetListText(d, "f_team1 (1)", gGameState.m_seats[a].m_bike);
+    SetListText(d, "f_team2 (1)", gGameState.m_seats[c].m_bike);
     // The sprites' entries as block locals: they don't live across a call, so
     // they stay in $a3, as the original's; e (the names' and the time's) takes
     // $s1 (group D61)
@@ -1453,7 +1448,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
 
       if (m_captionSprite) {
         e->m_04 |= 2;
-        d->SetSprite((Cobjet *)e, m_bikeSprites[sa->m_seats[0].m_bike]);
+        d->SetSprite((Cobjet *)e, m_bikeSprites[gGameState.m_seats[a].m_bike]);
       } else {
         e->m_04 &= ~2;
       }
@@ -1463,8 +1458,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
 
       if (m_captionSprite) {
         e->m_04 |= 2;
-        d->SetSprite((Cobjet *)e,
-                     m_bikeSprites[SeatState(c)->m_seats[0].m_bike]);
+        d->SetSprite((Cobjet *)e, m_bikeSprites[gGameState.m_seats[c].m_bike]);
       } else {
         e->m_04 &= ~2;
       }
@@ -1490,7 +1484,6 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       int mn, sec, cs;
       e = (MenuEntry *)d->m_objects->Find("f_beslap (1)", -1);
       MenuEntry *e5;
-      GameState *sl;
 
       e->m_04f.m_flags &= ~Cobjet::FLAG_SHOWN;
       if (!gGameState.m_demo) {
@@ -1513,14 +1506,14 @@ void CModuleGameMenu::FillResultPages(Race *r) {
           }
         }
       }
-      sl = SeatState(i);
-      SetListText(d, "f_team (1)", sl->m_seats[0].m_bike);
+      SetListText(d, "f_team (1)", gGameState.m_seats[i].m_bike);
       {
         MenuEntry *e = (MenuEntry *)d->m_objects->Find("f_ecurie1 (1)", -1);
 
         if (m_captionSprite) {
           e->m_04 |= 2;
-          d->SetSprite((Cobjet *)e, m_bikeSprites[sl->m_seats[0].m_bike]);
+          d->SetSprite((Cobjet *)e,
+                       m_bikeSprites[gGameState.m_seats[i].m_bike]);
         } else {
           e->m_04 &= ~2;
         }
@@ -1625,12 +1618,9 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     char *buf6;
 
     if (m_captionSprite) {
-      // the slot's address first: it takes $v1 and the flags $v0, as the
-      // original's
-      GameState *g = SeatState(i);
 
       e->m_04 |= 2;
-      d->SetSprite((Cobjet *)e, m_bikeSprites[g->m_seats[0].m_bike]);
+      d->SetSprite((Cobjet *)e, m_bikeSprites[gGameState.m_seats[i].m_bike]);
     } else {
       e->m_04 &= ~2;
     }
@@ -1824,13 +1814,3 @@ char gGameMenuEmptyText[] = "";
 /* GCC writes CModuleGameMenu's vtable here, at the end of the file's data
    (the original's file ends here: CModuleKeep's file follows, modulekeep.cpp).
  */
-
-/* The .sbss of the game menu's file (0x800CAB68-0x800CABC0; docs/data_map.md,
- * ".bss"), in this order, under names of their own so the order is theirs:
- * gTrackVis (which chunk_29 and chunk_33 read), a 63-byte buffer and the byte
- * after it (CModuleGameMenu::EntryFormatV), and two words
- * (CModuleGameMenu::Frame). */
-int gTrackVis_def[4] asm("gTrackVis");
-char gGameMenuTextBuf_def[0x3F] asm("gGameMenuTextBuf");
-char gGameMenuTextBufLast_def asm("gGameMenuTextBufLast");
-int D_800CABB8_def[2] asm("D_800CABB8");
