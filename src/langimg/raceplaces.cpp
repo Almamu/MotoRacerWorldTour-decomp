@@ -192,7 +192,6 @@ extern int
 extern int gMr3IntroDone;
 extern int gReplayCaptionEntry;
 extern int gRaceMusicPicked; // the race's music track, by the track's class
-void MapMarkersReset(void);
 
 /* The file's .data (0x800C690C): its strings, several read more than once
  * (chunk_36 and chunk_36b declare the first twelve too), declared above
