@@ -22,8 +22,6 @@
  * data is the old chunk_53's (0x800C88FC), the drawing loops by kind.
  * (docs/matching/issue-53-langimg-chunk52.md) */
 
-void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code);
-
 // The camera times m (its translation through the camera first) as an inline
 // taking the camera, with `s = &t` after it: the parameter's copy to $a0 goes
 // in the first call's delay slot.
@@ -65,14 +63,14 @@ void GteSetViewMatrix(Matrix *m, int scale) {
  * projected, the quad dropped when the GTE flags an error, linked at its
  * average depth (biased by the quad's bits 11-12, kept below the table's last
  * five entries). */
-void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
+void MeshQuad::Draw(SVECTOR *v, u_long code) {
   int mask = 0x7FC7E000;
   u_long *p = (u_long *)gPacketNext;
   u_long *ot = gOt;
-  SVECTOR *v0 = &v[q->m_p01 & 0xFFFF];
-  SVECTOR *v1 = &v[q->m_p01 >> 16];
-  SVECTOR *v2 = &v[q->m_p23 & 0xFFFF];
-  SVECTOR *v3 = &v[q->m_p23 >> 16];
+  SVECTOR *v0 = &v[m_p01 & 0xFFFF];
+  SVECTOR *v1 = &v[m_p01 >> 16];
+  SVECTOR *v2 = &v[m_p23 & 0xFFFF];
+  SVECTOR *v3 = &v[m_p23 >> 16];
   int n = gOtBuffer->m_len;
   u_long *s;
   int flags;
@@ -86,7 +84,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
   GTE_LWC2(4, 0, v3);
   GTE_LWC2(5, 4, v3);
   GTE_RTPT();
-  flags = q->m_flags;
+  flags = m_flags;
   s = p;
   p[0] = 0x09000000;
   p[1] = code;
@@ -99,10 +97,10 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
     GTE_LWC2(1, 4, v2);
     GTE_RTPS();
     {
-      u_long a = q->m_uv1;
-      u_long b = q->m_uv0;
-      u16 c = q->m_uv3;
-      u16 d = q->m_uv2;
+      u_long a = m_uv1;
+      u_long b = m_uv0;
+      u16 c = m_uv3;
+      u16 d = m_uv2;
 
       p[5] = a;
       p[3] = b;
@@ -156,7 +154,7 @@ static inline void ScaleRowByLens(Matrix *m, CameraLens *l) {
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position,
  * turned by where it lands on the screen, as bright as m faces the camera
  * (nothing when it faces away). */
-void ModelDrawSprite(Model *o, Matrix *m) {
+void Model::DrawSprite(Matrix *m) {
   int za, zb;
   Camera *c;
   Matrix *ci;
@@ -261,7 +259,7 @@ void ModelDrawSprite(Model *o, Matrix *m) {
       pc[1] = v;
       pc[2] = v;
     }
-    ModelDrawQuad((MeshQuad *)o->m_mesh->m_faces, o->Points(), *(u_long *)col);
+    ((MeshQuad *)m_mesh->m_faces)->Draw(Points(), *(u_long *)col);
   }
   GTE_SET_ZSF(za, zb);
 }
@@ -305,8 +303,8 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad,
  * the groups the camera sees found, and each seen part's quad (POLY_FT4) drawn
  * at each of its positions, moved there with the GTE's translation. */
-void ModelDrawCopies(Model *model, Matrix *m) {
-  ModelMesh *h = model->m_mesh;
+void Model::DrawCopies(Matrix *m) {
+  ModelMesh *h = m_mesh;
   s8 *d; // the scratchpad past the points: the quads, then the seen flags
   u_long *e = (u_long *)0x1F800000;
   u_long *s = (u_long *)h->m_points;
@@ -546,7 +544,7 @@ void ModelDrawCopies(Model *model, Matrix *m) {
 /* n flat triangles (POLY_F3) drawn, when the buffer has room: each projected,
  * dropped when the GTE flags an error or when it faces away (unless its bit 30
  * says otherwise; bit 7 then halves its colour), linked at its average depth as
- * ModelDrawQuad's. */
+ * MeshQuad::Draw's. */
 void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
   int used = gPacketNext - gPacketStart + 4;
 
@@ -1076,8 +1074,6 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
  * hand-written (docs/matching/issue-54-langimg-chunk53.md). */
 
 void ModelSetMatrix(Matrix *e, int a);
-void ModelDrawCells(Model *o);
-void ModelDrawFaces(Model *o);
 void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
@@ -1086,7 +1082,7 @@ typedef void (*CellDrawFn)(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 // The drawing functions by kind (ModelDrawCells's)
 extern CellDrawFn gModelDrawByKindCell[25];
 typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
-// The drawing loops by kind (ModelDrawFaces's)
+// The drawing loops by kind (Model::DrawFaces's)
 extern FaceDrawFn gModelDrawByKind[25];
 
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
@@ -1593,13 +1589,13 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
   }
 }
 
-/* A model drawn from its codes (ModelDraw's, without flag 2): the Z
+/* A model drawn from its codes (Model::Draw's, without flag 2): the Z
  * averages' scale factors set from the model, its vertices and faces copied
  * to the scratchpad when they fit (and the model isn't the one copied last),
  * the codes run through the table gModelDrawByKind (at most 25), the factors
  * put back and the model's colour applied to the packets drawn
  * (ModelApplyColour) unless it's neutral. */
-void ModelDrawFaces(Model *o) {
+void Model::DrawFaces() {
   u8 *pk = (u8 *)gPacketNext;
   int z3, z4, k, n, nv, sz, same;
   ModelMesh *d;
@@ -1609,25 +1605,25 @@ void ModelDrawFaces(Model *o) {
   u16 *c;
 
   GTE_GET_ZSF(z3, z4);
-  GTE_CTC2(o->m_zsf3, 29);
-  GTE_CTC2(o->m_zsf4, 30);
-  d = o->m_mesh;
+  GTE_CTC2(m_zsf3, 29);
+  GTE_CTC2(m_zsf4, 30);
+  d = m_mesh;
   v = d->m_points;
   nv = d->m_pointCount;
   f = (FaceQuad *)d->m_faces;
   sz = nv * 8;
-  c = o->m_codes;
+  c = m_codes;
   if (sz < 0x378) {
     int *s = (int *)v;
     int *t = (int *)0x1F800000;
     int nf;
 
-    same = gModelInScratch == o;
+    same = gModelInScratch == this;
     v = (SVECTOR *)0x1F800000;
     if (!same) {
       int i;
 
-      gModelInScratch = o;
+      gModelInScratch = this;
       i = nv;
       do {
         int a = s[0];
@@ -1739,31 +1735,31 @@ void ModelSetMatrix(Matrix *e, int scale) {
   GTE_SET_TRANS(x, y, z);
 }
 
-void ModelDraw(Model *o, Matrix *e) {
+void Model::Draw(Matrix *e) {
   int sp;
 
-  if (o->m_mesh->m_flags & ModelMesh::FLAG_ENV_MAP) {
+  if (m_mesh->m_flags & ModelMesh::FLAG_ENV_MAP) {
     Vector3 v;
 
     v.vx = e->t[0];
     v.vy = e->t[1];
     v.vz = e->t[2];
 
-    ModelEnvMapUVs(e, &v, o->m_mesh->m_points, o->m_mesh->m_cells->m_envUVs,
-                   o->m_mesh->m_pointCount);
+    ModelEnvMapUVs(e, &v, m_mesh->m_points, m_mesh->m_cells->m_envUVs,
+                   m_mesh->m_pointCount);
   }
-  ModelSetMatrix(e, o->m_scale);
+  ModelSetMatrix(e, m_scale);
   sp = SetSp(0x1F8003F0);
-  if (o->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
+  if (m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
-    ModelDrawCells(o);
+    ModelDrawCells(this);
   } else {
-    ModelDrawFaces(o);
+    DrawFaces();
   }
   SetSp(sp);
 }
 
-void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d) {
+void ModelMesh::DrawFT4Faces(Matrix *e, int d) {
   int z3, z4, k, z;
 
   GTE_GET_ZSF(z3, z4);
@@ -1771,7 +1767,7 @@ void ModelDrawFT4Faces(ModelMesh *o, Matrix *e, int d) {
   k = (d >> 8) * gCamera->m_lens->m_curFar;
   z = gCamera->m_lens->m_otLength << 16;
   GTE_SET_ZSF(z / (k * 3), z / (k * 4));
-  ModelDrawFT4((FaceQuad *)o->m_faces, o->m_points, o->m_faceCount);
+  ModelDrawFT4((FaceQuad *)m_faces, m_points, m_faceCount);
   GTE_SET_ZSF(z3, z4);
 }
 

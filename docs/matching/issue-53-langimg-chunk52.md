@@ -57,9 +57,9 @@ globals.
 | `Display::DrawAreas` | matches | the entries drawn |
 | `Display::DrawArea` | matches | the drawing area's two packets (group D82) |
 | `GteSetViewMatrix` | matches | the GTE's matrix (group 4u: the camera's product as an inline) |
-| `ModelDrawQuad` | matches | a textured quad (`POLY_FT4`) |
-| `ModelDrawSprite` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
-| `ModelDrawCopies` | matches | a mesh with lighting (chunk_52b) |
+| `MeshQuad::Draw` | matches | a textured quad (`POLY_FT4`) |
+| `Model::DrawSprite` | matches | a sprite in 3D (wave 4m: an `OPAQUE` between the scaling and the rotation) |
+| `Model::DrawCopies` | matches | a mesh with lighting (chunk_52b) |
 | `ModelDrawF3`, `ModelDrawF3Semi`, `ModelDrawG3`, `ModelDrawG3Semi`, `ModelDrawG4`, `ModelDrawF4` | match | chunk_52b |
 
 ## Second pass
@@ -105,24 +105,24 @@ second argument, not a temporary.
 
 ## Group 3: the mesh drawers, and chunk_52b
 
-The functions from `ModelDrawQuad` on draw a mesh's faces, one function per
+The functions from `MeshQuad::Draw` on draw a mesh's faces, one function per
 kind of primitive. Each takes the faces (`MeshQuad`, `MeshTri`, `MeshTriG`,
 `MeshQuadG`, now in `include/langimg/mesh.h`: two 16-bit point indices per
 word, the colour or a pointer to the colours, flags at 0x18), the mesh's
-`SVECTOR`s and a count (or, for `ModelDrawQuad`, one quad and its colour
+`SVECTOR`s and a count (or, for `MeshQuad::Draw`, one quad and its colour
 code). They project the points with the GTE, drop a face the GTE flags
 (`0x7FC7E000`) or that faces away (unless its bit 30 is set; bit 7 then
 halves its colours), and link the packet at the average depth plus a bias
 from bits 11-12, kept below the table's last five entries.
 
-- `ModelDrawQuad` (a textured quad, `POLY_FT4`) matches in chunk_52. The
+- `MeshQuad::Draw` (a textured quad, `POLY_FT4`) matches in chunk_52. The
   flags' mask goes in a local set first, the packet pointer is copied for
   the `swc2`s (`s = p;`), the UVs are read into locals before they're
   stored, and the bias is computed step by step into its own variable
   before OTZ is read.
 - The loops after it keep their packet tags, colour codes and
   `0xC0000000` in saved registers: `-fmove-all-movables`, which breaks
-  chunk_52's matched `Display::DrawAreas`. The chunk is cut at `ModelDrawCopies`:
+  chunk_52's matched `Display::DrawAreas`. The chunk is cut at `Model::DrawCopies`:
   **chunk_52b** (0x8007A198-0x8007B3C0, `src/langimg/chunk_52b.cpp`) has the
   flag. Its functions are this issue's.
 - `ModelDrawF3` (flat triangles, `POLY_F3`), `ModelDrawF3Semi` (the same
@@ -149,13 +149,13 @@ from bits 11-12, kept below the table's last five entries.
     followed by `swc2 $12, ...` (GTE register 12); maspsx took that for a
     read of `$t4` and put in a `nop`. `tools/maspsx_plus.py` now reads only
     `swc2`'s base register.
-- Still asm: `ModelDrawSprite` (a sprite in 3D, 247 instructions, which
-  calls `ModelDrawQuad`) and `ModelDrawCopies` (a mesh with lighting, 332
+- Still asm: `Model::DrawSprite` (a sprite in 3D, 247 instructions, which
+  calls `MeshQuad::Draw`) and `Model::DrawCopies` (a mesh with lighting, 332
   instructions, chunk_52b's first function).
 
 ## Second wave, group 3
 
-- **`ModelDrawSprite`** (a sprite in 3D: the model's quad drawn facing the
+- **`Model::DrawSprite`** (a sprite in 3D: the model's quad drawn facing the
   camera at a matrix's position, turned by where its centre lands on the
   screen, as bright as the matrix faces the camera, nothing when it faces
   away) is written and parked, 38 off, registers only (from 213 off with
@@ -164,7 +164,7 @@ from bits 11-12, kept below the table's last five entries.
   matrix, then builds a rotation from the sine table scaled the way
   chunk_51's `Camera::SetView` scales the view (an inline, `ScaleRow52`, on
   a matrix whose translation is never set: the original multiplies the
-  uninitialised word too) and calls `ModelDrawQuad`. What it took:
+  uninitialised word too) and calls `MeshQuad::Draw`. What it took:
   - the camera's inverse matrix through a pointer taken before the call
     (`ci = &c->m_20;`, the camera's register reused for it);
   - the position's difference in three statements, then the copies into
@@ -186,7 +186,7 @@ from bits 11-12, kept below the table's last five entries.
 
 ## Third wave, group 3
 
-- `ModelDrawSprite` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
+- `Model::DrawSprite` from 38 to 16 off. `GTE_SET_ROT_V` is now wrapped in
   `do { } while (0)` (it was a bare `asm`), which put the camera in `$a1`,
   as in the original (`GteSetViewMatrix`, its other user, stays at 9). The
   lens's numerator is read into a local before the first shifted
@@ -248,7 +248,7 @@ the camera into `$s0`.
 
 ## Wave 4, group 4k
 
-- `ModelDrawSprite` from 16 to 6 off. The angle kept in the screen
+- `Model::DrawSprite` from 16 to 6 off. The angle kept in the screen
   position's variable (`ofx >>= 16; sxy = (short)sxy; sxy = ((sxy - ofx)
   << 2) & 0xFFF;`, `t` gone) puts it in `$a1` with the screen position, as
   in the original (16 to 10). MAC1-3 read and set one register at a time
@@ -260,7 +260,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4l
 
-- `ModelDrawSprite` (6 off, unchanged): the last `MULSHIFT`'s second
+- `Model::DrawSprite` (6 off, unchanged): the last `MULSHIFT`'s second
   temporary is an unused asm output, so local alloc places it last, by
   the scheduling-widened lifetime (a block-local quantity's life is
   stretched by an insn each way under `INSN_SCHEDULING`): in ours every
@@ -278,7 +278,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4m
 
-- `ModelDrawSprite` matches (from 6 off): `OPAQUE(k);` (match.h) between
+- `Model::DrawSprite` matches (from 6 off): `OPAQUE(k);` (match.h) between
   `ScaleRow52` and `GTE_SET_ROT_VA`. The brightness is live there and
   used after, so the asm stays; it is one more insn between the last
   `MULSHIFT` and the rotation's address and asm, so the temporary's
@@ -302,7 +302,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4o (tries, nothing kept)
 
-- `ModelDrawSprite`'s `OPAQUE(k)` (an insn between the last `MULSHIFT` and
+- `Model::DrawSprite`'s `OPAQUE(k)` (an insn between the last `MULSHIFT` and
   `GTE_SET_ROT_VA`) stays. Without it: 6 off. Replacements tried, all
   worse (22 to 85 off): the byte `v = k` (or an `int` copy of `k`) moved
   before or after `GTE_SET_ROT_VA`, the colour block opened before it, the
@@ -321,7 +321,7 @@ the camera into `$s0`.
   the original's order without the copy, 109 off but 106 aligned (the
   registers before it move). The registers from the start (`x` and `y`
   copied into `$t2`/`$t1`, the buffer's byte in `$a1`) are unexplained.
-- `ModelDrawCopies` (chunk_52b, 332 instructions) is still unwritten: it
+- `Model::DrawCopies` (chunk_52b, 332 instructions) is still unwritten: it
   copies two tables into the scratchpad, sets the GTE's light and
   projection from the camera and draws each part's quads with `rtpt`,
   `rtps` and `avsz4` in a three-deep loop, spilling through `$s6` (its
@@ -329,7 +329,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 4r
 
-- **`ModelDrawCopies` is compiled C** (chunk_52b, 332 instructions; written
+- **`Model::DrawCopies` is compiled C** (chunk_52b, 332 instructions; written
   and parked, 28 off). The verdict: everything spilled goes through one
   register, `$s6` (saved, and used for nothing else), each stack slot
   reloaded at its use and written back (`lw $s6, 0x50($sp); addiu $s6,
@@ -342,7 +342,7 @@ the camera into `$s0`.
   and their quads' colours and UVs (16 bytes each) to the scratchpad, asks
   `Frustum::SpheresVisible` which groups of copies the camera sees (a byte each,
   after the quads), sets the projection from the camera's lens as
-  `ModelDrawSprite` does, the light matrix from the view and the rotation
+  `Model::DrawSprite` does, the light matrix from the view and the rotation
   from view times the model's matrix, then for each seen group and each
   part draws the part's quad (`POLY_FT4`) at each of its run of
   positions: the position less the camera's, `>> 5`, turned by the light
@@ -382,7 +382,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 5
 
-- **`ModelDrawCopies` from 28 off to 10** (try_func.py says 14: it also
+- **`Model::DrawCopies` from 28 off to 10** (try_func.py says 14: it also
   counts the four GTE words, the same in both): the camera's translation
   read with `a`'s three words first, then `b = view->t;` and `x -= b[0];
   ...`. `b` then takes `c`'s `$s0` and is set after `b[0]` is read as
@@ -400,7 +400,7 @@ the camera into `$s0`.
 
 ## Group 4, wave 6
 
-- **`ModelDrawCopies` matches** (chunk_52b's only function, so the chunk is
+- **`Model::DrawCopies` matches** (chunk_52b's only function, so the chunk is
   done), with one workaround: the light matrix set by two asm statements
   (`SET_LIGHT_V2`, the same instructions as gte.h's `GTE_SET_LIGHT_M`).
   The last 10 instructions were the view matrix and `r` in each other's
@@ -464,7 +464,7 @@ the camera into `$s0`.
 
 ## Group 3ae (workarounds reviewed, none removed)
 
-- `ModelDrawSprite`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
+- `Model::DrawSprite`'s `OPAQUE(k)`: without it 6 off; `&r` through a local pointer (6), `v = k`
   or `pc[3] = 0x2E` moved above `GTE_SET_ROT_VA`, or the `k` clamp moved there: 64 to 172
   off. Kept.
 
@@ -484,7 +484,7 @@ the camera into `$s0`.
 
 A script applied each of the day's transformations (a macro's or a sweep's `do { } while (0)` as a plain block or dropped, struct-order stores, chained assignments split or joined, a global read as a one-element table or through a one-field struct alias, each local's type) one at a time to every parked function, then greedily combined the ones that helped. Here:
 
-`Display::DrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (Font::DrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `ModelDrawQuad`, the macro's other user, is unchanged. Left: registers.
+`Display::DrawArea`: 91 to 58 aligned with `ADD_PRIM52` a plain block (Font::DrawEditing's finding), except the first branch's second link, which keeps a `do` (written as a `do` around that one call: 58 with it, 80 with every link a block). The matched `MeshQuad::Draw`, the macro's other user, is unchanged. Left: registers.
 
 ## Group D9b
 

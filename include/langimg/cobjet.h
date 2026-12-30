@@ -44,7 +44,7 @@ public:
     FLAG_SHARED_MATRIX = 0x40000, // m_matp is another's matrix
     FLAG_SPRITE = 0x200000,       // its model drawn as a sprite
     FLAG_NO_MODEL = 0x2000000,    // its model isn't drawn
-    FLAG_COPIES = 0x8000000,      // its model drawn as copies (ModelDrawCopies)
+    FLAG_COPIES = 0x8000000, // its model drawn as copies (Model::DrawCopies)
     FLAG_ALWAYS_DRAWN = 0x10000000, // drawn even when not visible or shown
     KIND_SHIFT = 30 // bits 30-31: a kind (CobjetList::ScaleModels)
   };
@@ -263,8 +263,5 @@ extern ModelTable *gModels;
 extern CobjetList *gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument
 void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
-void ModelDraw(Model *model, Matrix *m);
-void ModelDrawSprite(Model *model, Matrix *m);
-void ModelDrawCopies(Model *model, Matrix *m);
 
 #endif

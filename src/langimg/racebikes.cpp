@@ -2327,7 +2327,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Camera *eye, Camera *prev,
       b->BikeObject()->m_palette = f;
       o = b->BikeObject();
       gModelPalette = o->m_palette << 24;
-      ModelDraw(gModels->m_items[o->m_lods[i]], o->m_matp);
+      gModels->m_items[o->m_lods[i]]->Draw(o->m_matp);
     }
   }
 }
