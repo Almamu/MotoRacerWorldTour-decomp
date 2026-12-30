@@ -17,7 +17,6 @@ extern u8 gCaseFold[];      // 256 bytes: each character's folded case
 extern u32 gCrcTableData[]; // the CRC-32 table (256 words)
 extern u32 *gCrcTable[]; // the table in use: gCrcTableData, or its copy in the
                          // scratchpad
-extern int gSpeedUnits;  // the units speeds are shown in (the settings' option)
 
 // Compared through gCaseFold: 0 when equal
 int stricmp(const char *a, const char *b);

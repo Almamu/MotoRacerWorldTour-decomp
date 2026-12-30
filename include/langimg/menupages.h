@@ -246,7 +246,7 @@ extern "C" {
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 // The main menus' named data (gMenuBindings' m_data): CModuleMenu::Start sets
 // their values
-extern SceneNamed gMenuData[15];
+extern SceneNamed gMenuData[];
 extern SceneBindings
     *gMenuBindings; // the main menus' (made by MenuBindingsInit)
 extern SceneBindings

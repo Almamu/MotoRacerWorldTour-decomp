@@ -36,21 +36,12 @@ extern "C" void *gCardSlotsPtr asm("gCardSlots");
 
 extern "C" {
 // This file's data, declared before its definitions below
-extern int gWorldPicIds, gWorldPic2Ids, gWorldMaskIds,
-    gWorldMask2Ids; // declared small: one la each
-// By the track's class: the menus' n_motos variable, and the bikes' setup bank
-// the setups by track are copied from (as menupages' gSetupBankByClass)
-extern TrackClassTable gNMotosByClass, gTrackSetupBankByClass;
 extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
 extern void *D_800C5868; // only freed at the stop: nothing sets it
-extern char gEndCineMessage[], gEndCinePath[], gAvailableMemFormat[];
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
-// gamestate.h's gGameShowRecords and gGameMenuFresh as the two-word array
-// chunk_27 stores through (one symbol for both stores)
-extern int gGameShowRecords_arr[2] __asm__("gGameShowRecords");
 }
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
@@ -154,7 +145,7 @@ void CModuleMenu::SetupScene() {
   m_scene->m_images[9] = gVrmTable[66];
   m_scene->m_font = gVrmTable[49];
   m_scene->m_BC = (int)gVrmTable[50];
-  m_scene->m_C0 = &gGameSettingsSmall;
+  m_scene->m_C0 = &gGameState.m_settings.m_language;
   m_scene->m_okX = 50;
   m_scene->m_backX = 240;
   m_scene->m_nextX = 400;
@@ -163,15 +154,18 @@ void CModuleMenu::SetupScene() {
 
 void CModuleMenu::CheckRaceReturn() {
   if (D_800C9D3D ||
-      (gGameMenuFresh && (gSettingsGameMode == 8 || gSettingsGameMode == 4) &&
-       !gGameTwoPlayers && gRaceVarEndOfRaceStatus == 1 &&
-       (!(gRaceVarBonus == -1 || gRaceVarBonus == 0 || gRaceVarBonus == 3) ||
-        (gGameRaceFlags & 0xD)))) {
+      (gGameState.m_menuFresh &&
+       (gGameState.m_settings.m_gameMode[0] == 8 ||
+        gGameState.m_settings.m_gameMode[0] == 4) &&
+       !gGameState.m_twoPlayers && gGameState.m_raceVarEndOfRaceStatus == 1 &&
+       (!(gGameState.m_raceVarBonus == -1 || gGameState.m_raceVarBonus == 0 ||
+          gGameState.m_raceVarBonus == 3) ||
+        (gGameState.m_raceFlags & 0xD)))) {
     m_fresh = 0;
   } else {
     m_fresh = 1;
   }
-  gGameMenuFresh = 0;
+  gGameState.m_menuFresh = 0;
 }
 
 extern "C" {
@@ -182,51 +176,10 @@ struct PageNames {
 struct Names3 {
   char *m[3];
 };
-extern PageNames gResultPagesByMode;
-extern Names3 gResultPagesByPlace, gResultQuickPages, gResultChampPages;
-extern char gResultScQuickPage[];
 /* After the menu's strings (0x800C5868): chunk_27's word (read with $gp
- * there), then the scenes' names and their tables, named: "erreur" is in the
- * first table twice */
+ * there); ShowRaceResult's literals and tables follow it (the file is built
+ * without -fwritable-strings: "erreur", twice in the first table, is one) */
 void *D_800C5868 = 0;
-char gResultErreurPage[] = "erreur";
-char gResultSc500Page[] = "sc.500";
-char gResultScDragPage[] = "sc.drag";
-char gResultSc250Page[] = "sc.250";
-char gResultScFreestylePage[] = "sc.freestyle";
-char gResultScTrafficPage[] = "sc.traffic";
-char gResultScTrialPage[] = "sc.trial";
-char gResultScDrag2Page[] = "sc.drag2";
-char gResultScTraffic2Page[] = "sc.traffic2";
-char gResultScTrial2Page[] = "sc.trial2";
-PageNames gResultPagesByMode = {
-    {gResultErreurPage, gResultSc500Page, gResultScDragPage, gResultErreurPage,
-     gResultSc250Page, gResultScFreestylePage, gResultScTrafficPage,
-     gResultScTrialPage, gResultScDrag2Page, gResultScTraffic2Page,
-     gResultScTrial2Page}};
-char gResultScGoldPage[] = "sc.Gold";
-char gResultScSilverPage[] = "sc.Silver";
-char gResultScBronzePage[] = "sc.Bronze";
-Names3 gResultPagesByPlace = {
-    {gResultScGoldPage, gResultScSilverPage, gResultScBronzePage}};
-char gResultScQuickPage[] = "sc.quick";
-char gResultScQuick2Page[] = "sc.quick2";
-char gResultScQuick3Page[] = "sc.quick3";
-Names3 gResultQuickPages = {
-    {gResultScQuickPage, gResultScQuick2Page, gResultScQuick3Page}};
-char gResultScCoursePage[] = "sc.course";
-char gResultScCrossPage[] = "sc.cross";
-char gResultScWorldtourPage[] = "sc.worldtour";
-Names3 gResultChampPages = {
-    {gResultScCoursePage, gResultScCrossPage, gResultScWorldtourPage}};
-// gRaceVarBonus again, as a struct's field: GCC 2 assumes a store through a
-// struct pointer can't change a plain scalar global, so it kept gRaceVarBonus's
-// value across the stores through e; the original reads it again, as it does a
-// field of a global struct
-struct IntWord {
-  int m_value;
-};
-extern IntWord gRaceVarBonusS asm("gRaceVarBonus");
 }
 
 /* Back from a race: the race's display set from the settings, then the page for
@@ -235,45 +188,51 @@ extern IntWord gRaceVarBonusS asm("gRaceVarBonus");
 void CModuleMenu::ShowRaceResult() {
   if (!D_800C9D3D) {
     MenuVars *e = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
-    PageNames a = gResultPagesByMode;
-    Names3 b = gResultPagesByPlace;
-    Names3 c = gResultQuickPages; // copied, never read
-    Names3 d = gResultChampPages;
+    PageNames a = {{"erreur", "sc.500", "sc.drag", "erreur", "sc.250",
+                    "sc.freestyle", "sc.traffic", "sc.trial", "sc.drag2",
+                    "sc.traffic2", "sc.trial2"}};
+    Names3 b = {{"sc.Gold", "sc.Silver", "sc.Bronze"}};
+    Names3 c = {{"sc.quick", "sc.quick2", "sc.quick3"}}; // copied, never read
+    Names3 d = {{"sc.course", "sc.cross", "sc.worldtour"}};
 
     if (!m_fresh) {
       int k;
 
       e->m_vitesseCouple[1] = 0;
       k = -1;
-      if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
-        k = gGameCurChamp;
+      if (gGameState.m_raceVarChampFinished &&
+          gGameState.m_raceVarPointsRanking < 3) {
+        k = gGameState.m_settings.m_curChamp;
       }
-      e->m_oldSelectTrack = gRaceVarBonusTrack;
-      e->m_goMotos2Mode = gRaceVarBonus;
-      e->m_nMotos = gRaceVarPointsRanking;
+      e->m_oldSelectTrack = gGameState.m_raceVarBonusTrack;
+      e->m_goMotos2Mode = gGameState.m_raceVarBonus;
+      e->m_nMotos = gGameState.m_raceVarPointsRanking;
       e->m_nMotosType = k;
-      if (gRaceVarBonusS.m_value != -1 && gRaceVarBonusS.m_value != 1 &&
-          gRaceVarBonusS.m_value != 4) {
+      if (gGameState.m_raceVarBonus != -1 && gGameState.m_raceVarBonus != 1 &&
+          gGameState.m_raceVarBonus != 4) {
         e->m_yesNo = 1;
       } else {
         e->m_yesNo = 0;
       }
-      if (k == 2 && gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
+      if (k == 2 && gGameState.m_raceVarChampFinished &&
+          gGameState.m_raceVarPointsRanking < 3) {
         m_endCine = 1;
       }
-      if (((u32)gGameRaceFlags >> 2) & 1) {
+      if (((u32)gGameState.m_raceFlags >> 2) & 1) {
         MusicPlay(16, 0);
-        m_scene->OpenPage(gResultScQuickPage, 0);
+        m_scene->OpenPage("sc.quick", 0);
         m_endCine = 1;
-      } else if (gRaceVarSeasonFinished && gRaceVarPointsRanking < 3 &&
-                 gRaceVarPointsRanking >= 0) {
+      } else if (gGameState.m_raceVarSeasonFinished &&
+                 gGameState.m_raceVarPointsRanking < 3 &&
+                 gGameState.m_raceVarPointsRanking >= 0) {
         MusicPlay(16, 0);
-        m_scene->OpenPage(b.m[gRaceVarPointsRanking], 0);
-      } else if (gRaceVarChampFinished && gRaceVarPointsRanking < 3) {
+        m_scene->OpenPage(b.m[gGameState.m_raceVarPointsRanking], 0);
+      } else if (gGameState.m_raceVarChampFinished &&
+                 gGameState.m_raceVarPointsRanking < 3) {
         MusicPlay(16, 0);
         m_scene->OpenPage(d.m[k], 0);
-      } else if (gRaceVarBonus != -1) {
-        m_scene->OpenPage(a.m[gRaceVarBonus], 0);
+      } else if (gGameState.m_raceVarBonus != -1) {
+        m_scene->OpenPage(a.m[gGameState.m_raceVarBonus], 0);
       }
     }
   }
@@ -325,7 +284,7 @@ int CModuleMenu::Start(int *a) {
   gDisplay = gDisplayTable.GetDisplay(*a);
   CModuleKeep::Start(a);
   CheckRaceReturn();
-  dbg = gSettingsRestartMenu != 0;
+  dbg = gGameState.m_settings.m_restartMenu != 0;
   if (m_fresh) {
     m_cardIcon.m_frames = 1;
     m_cardIcon.m_clut = (CardClut *)&gCardIconClut;
@@ -379,14 +338,10 @@ int CModuleMenu::Start(int *a) {
     // call Each format a static array: one copy for both sprintfs (writable
     // literals aren't merged)
     if (m_fresh) {
-      static char fmt[] = "data\\final\\Menu_%d.Sdf";
-
-      LANGUAGE_SPRINTF(name, fmt);
+      LANGUAGE_SPRINTF(name, "data\\final\\Menu_%d.Sdf");
       m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     } else {
-      static char fmt[] = "data\\final\\EndM_%d.Sdf";
-
-      LANGUAGE_SPRINTF(name, fmt);
+      LANGUAGE_SPRINTF(name, "data\\final\\EndM_%d.Sdf");
       m_script = (void *)SdfLoad(name, out, 15, syms, 10, 0, 0);
     }
   }
@@ -394,24 +349,38 @@ int CModuleMenu::Start(int *a) {
   VrmTableFill();
   int b4 = m_fresh;
   if (b4) {
+    // The world map's pictures and masks by track (-1: none)
+    // clang-format off
+    static int pics[18] = {
+        104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
+    };
+    static int pics2[18] = {
+        105, 106, 95, 96, 103, 111, 104, 99, 100, 101, 102, 109, 110, 107, 107, 108, 97, 98,
+    };
+    static int masks[18] = {
+        122, 124, 120, 117, 118, 119, 113, 129, 123, 121, 114, -1, -1, -1, -1, -1, -1, -1,
+    };
+    static int masks2[18] = {
+        123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
+    };
+    // clang-format on
     u32 i;
     WorldPage *b = new WorldPage;
 
     b->m_shown = -1;
     gWorldPage = b;
     for (i = 0; i < 18; i++) {
-      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[(&gWorldPicIds)[i]];
-      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[(&gWorldPic2Ids)[i]];
-      if ((&gWorldMaskIds)[i] == -1) {
+      gWorldPage->m_pics[i] = (BsPicture *)gVrmTable[pics[i]];
+      gWorldPage->m_pics2[i] = (BsPicture *)gVrmTable[pics2[i]];
+      if (masks[i] == -1) {
         gWorldPage->m_masks[i] = 0;
       } else {
-        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[(&gWorldMaskIds)[i]];
+        gWorldPage->m_masks[i] = (PictureMask *)gVrmTable[masks[i]];
       }
-      if ((&gWorldMask2Ids)[i] == -1) {
+      if (masks2[i] == -1) {
         gWorldPage->m_masks2[i] = 0;
       } else {
-        gWorldPage->m_masks2[i] =
-            (PictureMask *)gVrmTable[(&gWorldMask2Ids)[i]];
+        gWorldPage->m_masks2[i] = (PictureMask *)gVrmTable[masks2[i]];
       }
     }
     {
@@ -442,14 +411,14 @@ int CModuleMenu::Start(int *a) {
     gMenuData[14].m_value = gWorldPage;
   }
   MenuBindingsInit();
-  m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings, &gGameSettingsSmall,
-                0x154, 1);
+  m_scene->Init((SceneKeys *)m_padHandlers, gMenuBindings,
+                &gGameState.m_settings.m_language, 0x154, 1);
   MenuVars *q = &((MenuVarBuf *)m_scene->m_varBuf)->m_menu;
-  TrackClassTable t = gNMotosByClass;
+  TrackClassTable t = {{1, 1, 0}};
   {
     int k;
 
-    k = gTrackList->m_tracks[gGameTrack].m_class - 1;
+    k = gTrackList->m_tracks[gGameState.m_track].m_class - 1;
     q->m_nMotos = -1;
     if ((u32)k < 3) {
       q->m_nMotos = t.m_byClass[k];
@@ -495,20 +464,20 @@ int CModuleMenu::Start(int *a) {
   m_scene->m_eventSounds[6] = -1;
   m_scene->m_eventSounds[7] = -1;
   m_scene->m_eventSounds[8] = -1;
-  SoundSettingsApply((SoundSettings *)&gGameSoundSmall);
+  SoundSettingsApply(&gGameState.m_settings.m_sound);
   gCardSlotsPtr = __builtin_new(0x46CC);
   InputSetPortCount(2);
   if (dbg) {
-    if (gSettingsRestartMenu == 10) {
+    if (gGameState.m_settings.m_restartMenu == 10) {
       goto end;
     }
-    m_scene->Begin(&gGameSettingsSmall, 0x154, m_fresh);
+    m_scene->Begin(&gGameState.m_settings.m_language, 0x154, m_fresh);
     if (m_fresh) {
       MusicPlay(11, 1);
     }
     goto done;
   } else {
-    TrackClassTable u = gTrackSetupBankByClass;
+    TrackClassTable u = {{2, 1, 0}};
     int *pu;
     int i, j;
     // The track loop's counter in $a1 and the entries' offset in $a2, as the
@@ -517,15 +486,14 @@ int CModuleMenu::Start(int *a) {
     register int k asm("$5");
 
     for (i = 0; i < 48; i++) {
-      ((MotorSetup *)&gGameSetups)[i] =
-          ((Motor *)m_motors)[i].m_config.m_setups[0];
+      gGameState.m_setups[i] = ((Motor *)m_motors)[i].m_config.m_setups[0];
     }
     for (j = 0, pu = (int *)&u; j < 16; j++) {
       MotorSetup *dst;
       int off;
 
       k = 0;
-      dst = &((MotorSetup(*)[16]) & gGameTrackSetups)[0][j];
+      dst = &gGameState.m_trackSetups[0][j];
       off = 0;
       for (; k < 11; k++) {
         int m = ((TrackInfo *)(off + (u32)gTrackList->m_tracks))->m_class - 1;
@@ -537,7 +505,7 @@ int CModuleMenu::Start(int *a) {
         dst += 16;
       }
     }
-    *(GameRecords *)&gGameRecords = *gDefaultRecords;
+    *(GameRecords *)gGameState.m_records = *gDefaultRecords;
   }
 end:
   if (m_fresh) {
@@ -617,9 +585,9 @@ void CModuleMenu::Destroy() {
   m_7C = 0;
   m_80 = 0;
   m_scene = 0;
-  gGameShowRecords_arr[0] = 1;
+  gGameState.m_showRecords = 1;
   if (m_fresh) {
-    gGameShowRecords_arr[1] = 1;
+    gGameState.m_menuFresh = 1;
   }
   if (!m_endCine) {
     TrackRecordsDraw(m_fresh == 0);
@@ -633,8 +601,8 @@ void CModuleMenu::Destroy() {
   D_800CBE90 = m_7C;
   D_800CBE94 = m_80;
   if (m_endCine) {
-    printf(gEndCineMessage);
-    DxrRun(gEndCinePath);
+    printf("Go End Cine\n");
+    DxrRun("data\\cineendr.dxr");
     TrackRecordsDraw(1);
     m_endCine = 0;
   }
@@ -671,9 +639,9 @@ int CModuleMenu::Frame() {
     break;
   case 7: {
     Quit();
-    gSettingsRestartMenu = 10;
+    gGameState.m_settings.m_restartMenu = 10;
     {
-      int v = gGameDemoIndex;
+      int v = gGameState.m_demoIndex;
       int r;
 
       if (v >= 0) {
@@ -684,7 +652,7 @@ int CModuleMenu::Frame() {
       } else {
         r = 0;
       }
-      gGameDemoIndex = r;
+      gGameState.m_demoIndex = r;
       {
         int k;
 
@@ -701,12 +669,12 @@ int CModuleMenu::Frame() {
         int c = *(int *)(k + (char *)gDemoTracks);
         int b = *(int *)(k + (char *)gDemoTimesS);
 
-        gGameDemoTime = b;
+        gGameState.m_demoTime = b;
         DemoStart(c);
       }
     }
-    if (++gGameDemoIndex >= 3) {
-      gGameDemoIndex = 0;
+    if (++gGameState.m_demoIndex >= 3) {
+      gGameState.m_demoIndex = 0;
     }
     break;
   }
@@ -720,14 +688,14 @@ int CModuleMenu::Frame() {
           m_endCineCheat = 0;
           ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
                            &gMr3RaceArgs, 7);
-          gSettingsRestartMenu = s;
+          gGameState.m_settings.m_restartMenu = s;
         }
       } else {
         Quit();
-        if ((u32)(gSettingsRestartMenu - 4) < 2) {
-          if (gSettingsRestartMenu == 4) {
-            gGameP1Bike = gSettingsP1Bike;
-            gGameP2Bike = gSettingsP2Bike;
+        if ((u32)(gGameState.m_settings.m_restartMenu - 4) < 2) {
+          if (gGameState.m_settings.m_restartMenu == 4) {
+            gGameState.m_p1Bike = gGameState.m_settings.m_bike[0];
+            gGameState.m_p2Bike = gGameState.m_settings.m_bike[1];
           }
           RaceStart();
         } else {
@@ -736,7 +704,7 @@ int CModuleMenu::Frame() {
       }
     } else if (((MenuVarBuf *)m_scene->m_varBuf)->m_menu.m_yesNo) {
       Quit();
-      gGameBonus = gGameFlagIndex;
+      gGameState.m_bonus = gGameState.m_settings.m_flagIndex;
       RaceStart();
     } else {
       Quit();
@@ -781,7 +749,7 @@ int CModuleMenu::Attach(int f) {
         r = 1;
         v = HeapLargestFree();
         a = v - 0x8000;
-        printf(gAvailableMemFormat, v);
+        printf("available mem : %d\n", v);
         p->AllocPackets((a / 2) & ~3);
       }
     }
@@ -804,31 +772,13 @@ int CModuleMenu::Detach() {
   return CModuleKeep::Detach();
 }
 
-/* The rest of the file's .data (0x800C5A80): the menu's tables, its strings
- * (declared at the top), then what GCC writes at the end of the file:
+/* The rest of the file's .data (0x800C5A80): Start's literals, statics and
+ * constants and the other functions' literals, in order of first use; then
+ * what GCC writes at the end of the file:
  * CModuleMenu's vtable, two small ones, and chunk_26's zero table
  * (CModuleMenu::CModuleMenu's m_60), with chunk_35's D_800C5E09 a second name
  * in its last bytes. 26/27 are one file: chunk_26's data is before (0x800C56B0)
  * and in this run. */
-// clang-format off
-int gWorldPicIds_def[18] __asm__("gWorldPicIds") = {
-    104, 106, 102, 99, 100, 101, 95, 111, 105, 103, 96, 97, 97, 107, 109, 98, 107, 110,
-};
-int gWorldPic2Ids_def[18] __asm__("gWorldPic2Ids") = {
-    105, 106, 95, 96, 103, 111, 104, 99, 100, 101, 102, 109, 110, 107, 107, 108, 97, 98,
-};
-int gWorldMaskIds_def[18] __asm__("gWorldMaskIds") = {
-    122, 124, 120, 117, 118, 119, 113, 129, 123, 121, 114, -1, -1, -1, -1, -1, -1, -1,
-};
-int gWorldMask2Ids_def[18] __asm__("gWorldMask2Ids") = {
-    123, 124, 113, 114, 121, 129, 122, 117, 118, 119, 120, -1, -1, -1, -1, -1, -1, -1,
-};
-// clang-format on
-TrackClassTable gNMotosByClass = {{1, 1, 0}};
-TrackClassTable gTrackSetupBankByClass = {{2, 1, 0}};
-char gEndCineMessage[] = "Go End Cine\n";
-char gEndCinePath[] = "data\\cineendr.dxr";
-char gAvailableMemFormat[] = "available mem : %d\n";
 
 /* GCC writes the file's vtables here, at the end of its data: CModuleMenu's,
    then CobjetEnvMap's and CobjetVFonts' (envmap.h and cobjettext.h are
