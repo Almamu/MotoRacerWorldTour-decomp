@@ -445,10 +445,10 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       t->m_camera = 0;
       t->m_44 = 1;
       t->m_used = 0;
-      t->SetWidth(0x7FFFFFFF);
-      t->SetHeight(0x7FFFFFFF);
-      t->SetX(0x7FFFFFFF);
-      t->SetY(0x7FFFFFFF);
+      t->SetWidth(Screen::UNSET);
+      t->SetHeight(Screen::UNSET);
+      t->SetX(Screen::UNSET);
+      t->SetY(Screen::UNSET);
       t->SetMarginLeft(0);
       t->SetMarginTop(0);
       t->SetMarginRight(0);

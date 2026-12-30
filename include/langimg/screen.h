@@ -11,11 +11,12 @@
 // one being drawn. Its methods are chunk_65's (0x80095xxx).
 //
 // Its rectangle is laid out in an area (Screen::Place): against its neighbours,
-// each with a gap, or else by its position and size, each 0x7FFFFFFF when
+// each with a gap, or else by its position and size, each UNSET when
 // unset and, at most 1.0 (16.16), a fraction of the area; then its margins
 // give its inner edges. Its depth is placed after the one before it
 // (Screen::PlaceDepth). A setter clears m_placed.
 struct Screen {
+  enum { UNSET = 0x7FFFFFFF };          // a position or size not set
   int x, y;                             // its position
   int w, h;                             // its size
   int m_areaW, m_areaH;                 // 0x10, the area it's laid out in

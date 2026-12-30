@@ -1,5 +1,6 @@
 #include "langimg/render.h"
 #include "common.h"
+#include "gpu.h"
 #include "gte.h"
 #include "langimg/anim.h"
 #include "langimg/archive.h"
@@ -96,7 +97,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
   int e;
 
   fl = f->m_flags;
-  n = ((fl >> 27) & 3) + 1;
+  n = ((fl >> BackdropFace::POINTS_SHIFT) & 3) + 1;
   k = n;
   v = a;
   GTE_LWC2(0, 0, *pts);
@@ -122,7 +123,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
   a[1].m_uvd.h.uv = f->m_uv1;
   a[2].m_uvd.h.uv = f->m_uv2;
   a[3].m_uvd.h.uv = f->m_uv3;
-  gour = fl & 4;
+  gour = fl & BackdropFace::FLAG_GOURAUD;
   if (gour) {
     int *c = (int *)f->m_color;
     int c0 = c[0];
@@ -205,7 +206,7 @@ void BackdropDrawFace(void *o, BackdropFace *f) {
   tp = f->m_tpage;
   cl = f->m_clut;
   ot0 = gOt;
-  if (fl & 1) {
+  if (fl & BackdropFace::FLAG_TEXTURED) {
     if (gour) {
       do {
         u8 *rr;
@@ -560,7 +561,7 @@ void Backdrop::Draw(int i, int half) {
       p->h = (short)h / 2;
     }
     p->tag = 0x3000000;
-    p->rgbc.b.code = 0x60;
+    p->rgbc.b.code = GPU_TILE;
     ADD_PRIM(gOt + 0x8BF, gPacketNext);
     gPacketNext += 0x10;
   }
