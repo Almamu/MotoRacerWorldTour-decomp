@@ -113,14 +113,14 @@ void ShowPicture(int x, const char *name) {
 
 /* The game started: its state, the GTE, the sound, the loading spinner, the
  * display and its primitives' layout. */
-// The state's address is one `la` (gGameStateSmall, declared small), which
-// can't go into GameState::Reset's delay slot: the 1 kept in $s0 goes there.
+// The state's address is one `la` (small data to cc1 at -G5956), which can't
+// go into GameState::Reset's delay slot: the 1 kept in $s0 goes there.
 int GameInit(void) {
   DisplayHolder *g;
   int on = 1;
 
   GameInitHook();
-  ((GameState *)&gGameStateSmall)->Reset();
+  gGameState.Reset();
   ResetCallback();
   InitGeom();
   InputInit(0, 2);

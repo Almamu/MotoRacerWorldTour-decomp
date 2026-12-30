@@ -34,7 +34,7 @@ extern short rcossin_tbl[][2];
 struct CollEdge; // collision.h
 void VecFromAngle(const CollEdge *e, Vector3 *v, int s);
 // The tangents by angle (4096 entries; chunk_71b's data)
-extern short gTanTable[];
+extern short gTanTable[4096];
 extern "C" {
 // libgte's: v rotated by the GTE's rotation matrix into out, which it returns
 // (PsyQ's VECTOR *, on the game's vectors)

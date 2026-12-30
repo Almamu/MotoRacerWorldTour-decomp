@@ -327,9 +327,6 @@ struct GameState {
 };
 
 extern GameState gGameState;
-// gGameState declared small (an int), so its address is one la (chunks 27, 28,
-// 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
-extern int gGameStateSmall asm("gGameState");
 extern Championship
     *gChampionships[]; // the data file's (a pointer), read as an array
 
