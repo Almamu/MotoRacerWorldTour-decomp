@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sound.h"
+#include <libgte.h>
 
 /* Empty in the shipped game: SndWorld::Init calls it first, and each
  * listener's SndListener::Init after. */

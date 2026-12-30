@@ -2,7 +2,8 @@
 #define SCES_BOOT_H
 
 #include "common.h"
-#include "psyq.h"
+#include <libcd.h>
+#include <libgpu.h>
 
 /* The boot executable's own code (src/sces/*.cpp) is C++, built with
  * GCC 2.91.66. Its free functions are declared extern "C" here so their

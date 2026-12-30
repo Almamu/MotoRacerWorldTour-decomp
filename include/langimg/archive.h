@@ -6,7 +6,7 @@
 // executable's copy of the same code (include/sces/boot.h).
 
 #include "common.h"
-#include "psyq.h"
+#include <libcd.h>
 
 // An archive's entry
 struct ArchiveEntry {

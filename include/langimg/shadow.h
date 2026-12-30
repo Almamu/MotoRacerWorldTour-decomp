@@ -13,7 +13,7 @@
 #include "langimg/matrix.h"
 #include "langimg/mesh.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 extern "C" {
 

@@ -2,7 +2,6 @@
 #define CDAUDIO_H
 
 #include "common.h"
-#include "psyq.h"
 
 /* The game's CD audio (cdaudio.cpp): the music tracks played from the CD, a
  * list of them played, faded and stopped, their volume and mixing, and the

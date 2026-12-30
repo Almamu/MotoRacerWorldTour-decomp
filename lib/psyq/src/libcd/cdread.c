@@ -14,7 +14,8 @@
  * form has it, and a Setmode that fails returns the assignment. Built with
  * cygnus-2.7.2-pre970318's cc1 (Makefile). */
 
-#include "psyq.h"
+#include <libcd.h>
+#include <libetc.h>
 
 #ifndef NULL
 #define NULL 0

@@ -9,8 +9,8 @@
 #include "langimg/timer.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
 
 /* The script's evaluator, the math, matrices and vectors: the old chunk_67
  * (transposes, inverses, angles, minima;

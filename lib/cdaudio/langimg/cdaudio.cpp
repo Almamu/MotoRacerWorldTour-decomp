@@ -1,6 +1,10 @@
 #include "cdaudio.h"
 #include "common.h"
 #include "sound.h"
+#include <libapi.h>
+#include <libcd.h>
+#include <libetc.h>
+#include <stdio.h>
 
 int CdShellOpen(void); /* the game's (archive.h) */
 extern "C" {

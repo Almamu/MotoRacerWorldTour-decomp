@@ -7,7 +7,6 @@
 #include "langimg/matrix.h"
 #include "langimg/race.h"
 #include "langimg/vector.h"
-#include "psyq.h"
 
 /* A bike's base class (chunk_41, from its constructor to MatRotationSV
  * (0x80064310); docs/source_files.md), MotoBase being a placeholder name: the

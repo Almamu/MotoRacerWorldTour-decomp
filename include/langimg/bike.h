@@ -10,6 +10,7 @@
 #include "langimg/motobase.h"
 #include "langimg/motor.h"
 #include "langimg/mr3.h"
+#include <libgte.h>
 
 // CobjetMotoHumain's vtable is GCC's, in bike.cpp's data (docs/decomp.md,
 // "Vtables").

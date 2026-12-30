@@ -14,8 +14,10 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <memory.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 

@@ -12,7 +12,8 @@
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <string.h>
 
 /* The cockpit view (cockpit.h; docs/matching/issue-18-langimg-chunk17.md). */
 

@@ -19,7 +19,6 @@
 #include "langimg/motobase.h"
 #include "langimg/race.h"
 #include "langimg/vector.h"
-#include "psyq.h"
 
 extern "C" {
 struct Traffic;

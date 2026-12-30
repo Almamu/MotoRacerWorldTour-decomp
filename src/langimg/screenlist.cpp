@@ -5,8 +5,12 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgpu.h>
+#include <libgte.h>
+#include <libpress.h>
+#include <memory.h>
+#include <stdlib.h>
 
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"

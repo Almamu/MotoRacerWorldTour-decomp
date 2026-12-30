@@ -8,6 +8,7 @@
 #include "langimg/motor.h"
 #include "langimg/picture.h"
 #include "langimg/scene.h"
+#include <libgpu.h>
 
 // The menus' own pages (chunks 69-71): the code the menus' scene binds by name
 // (scene.h's SceneBindings: the main menus' table, gMenuBindings, and the

@@ -5,7 +5,8 @@
 #include "langimg/camera.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <sys/types.h>
 
 // The animated models (chunks 62-64): a model's parts, each posed by one of
 // the animation's channels; poses (each channel's angles and position, by

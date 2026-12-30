@@ -11,7 +11,10 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "psyq.h"
+#include <libetc.h>
+#include <libgpu.h>
+#include <libgte.h>
+#include <stdlib.h>
 
 /* The loading screen's file (loading.h): the spinner, a picture shown full
  * screen, GameInit and the VRAM bank's table (docs/source_files.md;

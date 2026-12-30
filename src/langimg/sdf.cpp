@@ -6,8 +6,9 @@
 #include "langimg/module.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
-#include "psyq.h"
 #include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* Small helpers: strings, relocations, a global object
  * (docs/matching/issue-75-langimg-chunk74.md) */

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/archive.h"
-#include "psyq.h"
+#include <libcd.h>
+#include <memory.h>
 
 /* The CD volume: its descriptor read and kept, the path from its root, and
  * the raw sector reads (was render_world.cpp's, the middle of chunk_66). A

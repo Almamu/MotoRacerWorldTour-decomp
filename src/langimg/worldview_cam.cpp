@@ -6,8 +6,8 @@
 #include "langimg/timer.h"
 #include "langimg/trackcam.h"
 #include "langimg/vecmath.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
 
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
 void WorldView::DrawSectors() {

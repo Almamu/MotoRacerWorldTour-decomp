@@ -19,7 +19,10 @@
 #include "langimg/timer.h"
 #include "langimg/ui.h"
 #include "match.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <libgte.h>
+#include <stdio.h>
+#include <string.h>
 
 /* The memory card's pages and their task, after the static initializer that
  * ends the menus' file (chunk_69): the old chunk_70's tail

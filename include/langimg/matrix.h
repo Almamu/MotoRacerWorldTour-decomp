@@ -2,7 +2,7 @@
 #define LANGIMG_MATRIX_H
 
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // A rotation and translation: libgte's MATRIX (passed to libgte as one), with
 // the game's small helpers as inline members. The math library's operations

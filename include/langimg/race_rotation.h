@@ -3,6 +3,7 @@
 #pragma interface
 
 #include "langimg/matrix.h"
+#include <libgte.h>
 
 // Matrix::Rotation (vecmath_late.h's) for the race's file that racestep.cpp
 // and raceplaces.cpp are parts of here: the original's one copy of the inline

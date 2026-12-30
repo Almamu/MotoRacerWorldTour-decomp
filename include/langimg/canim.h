@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // The scene's animations (canim.cpp), what an object's links (Cobjet::m_links)
 // index in gCobjetAnims. CanimVertex, CanimSide, CanimMove and CanimMoveCamera

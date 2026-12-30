@@ -26,6 +26,10 @@
 #include "langimg/track.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
+#include <libgte.h>
+#include <memory.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* chunk_36 from CModuleMr3::StartIdle on, with GCSE again (GCC 2.91.66, -G8,
  * split addresses; docs/matching/issue-37-langimg-chunk36.md):

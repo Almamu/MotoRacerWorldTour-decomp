@@ -8,6 +8,7 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
+#include <libgte.h>
 
 /* The game's code built with GCC 2.91.66: a bike's model object's base class,
  * the class CobjetMotoHumain derives from (docs/source_files.md). One original

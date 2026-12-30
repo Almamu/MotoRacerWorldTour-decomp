@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/scene.h"
 #include "langimg/strutil.h"
+#include <stdio.h>
 
 /* chunk_22's last function, built with -fno-gcse
  * (docs/matching/issue-23-langimg-chunk22.md). */

@@ -12,7 +12,7 @@
 #include "common.h"
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // A face (0x38 bytes). Its edges and split are `distance << 16 | angle` (12
 // bits, 4096 a turn): a position is inside when it's in front of all of them

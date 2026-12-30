@@ -11,7 +11,6 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
 #include <stdarg.h>
 

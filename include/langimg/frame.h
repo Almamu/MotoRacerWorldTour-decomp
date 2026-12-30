@@ -2,7 +2,7 @@
 #define LANGIMG_FRAME_H
 
 #include "common.h"
-#include "psyq.h"
+#include <sys/types.h>
 
 // The frame's drawing state: the GPU packets' buffer, the ordering tables,
 // and the screen being drawn to (screen.h). Each frame builds its packets from

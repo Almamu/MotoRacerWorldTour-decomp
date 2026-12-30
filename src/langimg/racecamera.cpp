@@ -25,7 +25,8 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <stdlib.h>
 
 /* The game's code built with GCC 2.91.66: the race's cameras
  * (docs/matching/issue-31-langimg-chunk30.md). */

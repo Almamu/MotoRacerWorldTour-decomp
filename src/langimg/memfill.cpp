@@ -5,7 +5,6 @@
 #include "langimg/loading.h"
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
 
 /* func_800A22F8, a file of its own (-G8 between two -G0 files), and MemFill
  * (docs/source_files.md; docs/matching/issue-73-langimg-chunk72.md) */

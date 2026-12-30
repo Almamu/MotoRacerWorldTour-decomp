@@ -8,7 +8,7 @@
 #include "langimg/shadow.h"
 #include "langimg/timer.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 extern "C" {
 

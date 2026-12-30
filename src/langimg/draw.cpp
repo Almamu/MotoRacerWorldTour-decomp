@@ -10,9 +10,10 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libapi.h>
 #include <libgpu.h>
+#include <libgte.h>
 
 /* The drawing code: a model's meshes and faces drawn through the GTE, by kind
  * of primitive. One original file (docs/source_files.md), built as two objects

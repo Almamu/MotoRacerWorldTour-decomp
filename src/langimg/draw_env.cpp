@@ -5,8 +5,9 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
+#include <sys/types.h>
 
 /* The drawing code's end (docs/source_files.md; its start is chunk_52a): the
  * double-drawn loops (the old chunk_54c) and the lit sprites (the old

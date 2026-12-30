@@ -17,9 +17,9 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
 #include <libgpu.h>
+#include <libgte.h>
 #include <stdarg.h>
 
 /* The backdrop (the old chunk_64's tail, after the animations' file's deferred

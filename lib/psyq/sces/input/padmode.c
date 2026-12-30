@@ -4,6 +4,7 @@
  * says. */
 
 #include "input.h"
+#include <libetc.h>
 
 extern int gInputPorts[2]; /* the ports' numbers */
 

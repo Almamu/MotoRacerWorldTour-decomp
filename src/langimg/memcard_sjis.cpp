@@ -1,6 +1,6 @@
 #include "common.h"
 #include "langimg/memcard.h"
-#include "psyq.h"
+#include <stdio.h>
 
 /* chunk_72's CharToSjis, built with -fno-cse-follow-jumps
  * -fno-cse-skip-blocks (docs/matching/issue-73-langimg-chunk72.md). */

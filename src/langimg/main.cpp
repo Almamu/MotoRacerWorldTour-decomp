@@ -14,7 +14,8 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <stdio.h>
 
 /* main (which LIBSN's startup calls), the heap's sizes, and the menus' code
  * after it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md)

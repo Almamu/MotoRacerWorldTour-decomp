@@ -3,7 +3,8 @@
 
 #include "common.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <sys/types.h>
 
 // The world's renderer (chunks 65-66): WorldDraw sets its state up in the
 // scratchpad, WorldDrawObjects projects, culls and bounds each object's faces

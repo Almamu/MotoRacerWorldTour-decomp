@@ -18,6 +18,8 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include <inline_c.h>
+#include <libgte.h>
+#include <memory.h>
 
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */

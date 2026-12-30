@@ -6,6 +6,7 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include <libgpu.h>
+#include <string.h>
 
 // A word stored anywhere
 struct PackedUInt {

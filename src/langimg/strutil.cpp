@@ -11,8 +11,12 @@
 #include "langimg/sfx.h"
 #include "langimg/timer.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libcd.h>
+#include <libetc.h>
+#include <libgpu.h>
 #include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them

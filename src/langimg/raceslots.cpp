@@ -26,7 +26,10 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* Classes on Cobjet and CName, their globals
  * (docs/matching/issue-30-langimg-chunk29.md) */

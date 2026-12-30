@@ -9,9 +9,11 @@
  * Copyright (c) 2024 the psy-q-decomp contributors, MIT licence
  * (lib/psyq/LICENSES/psy-q-decomp.txt). Changes: only the functions the
  * executables have (no DecDCTGetEnv, DecDCTPutEnv, DecDCTinSync,
- * DecDCTinCallback), the types written with psyq.h's. */
+ * DecDCTinCallback), the types written with lib/psyq/include's. */
 
-#include "psyq.h"
+#include <libetc.h>
+#include <libpress.h>
+#include <stdio.h>
 
 int DMACallback(int dma, void (*func)());
 

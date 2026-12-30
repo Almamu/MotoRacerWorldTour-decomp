@@ -6,7 +6,8 @@
 #include "langimg/loading.h"
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
+#include <libapi.h>
+#include <stdio.h>
 
 /* The memory cards, from CardSwOnIoe on: chunk_72 is cut on both sides of
  * CharToSjis (chunk_72b, docs/matching/issue-73-langimg-chunk72.md). */

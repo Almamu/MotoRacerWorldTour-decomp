@@ -10,8 +10,8 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
 #include <stdarg.h>
 
 /* The animations' last file (canim.cpp): CanimVertex, a model's points;

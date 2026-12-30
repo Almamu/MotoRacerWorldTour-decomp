@@ -2,7 +2,8 @@
 #include "langimg/memcard.h"
 #include "langimg/strutil.h"
 #include "match.h"
-#include "psyq.h"
+#include <stdio.h>
+#include <string.h>
 
 extern char gCardSlotFileFormat[];
 extern const char gCardPathFormat[]; // "%s%s%s", in .rodata (a literal this

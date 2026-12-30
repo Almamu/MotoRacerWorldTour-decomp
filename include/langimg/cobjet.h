@@ -6,7 +6,7 @@
 #include "langimg/canim.h"
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // Cobjet and its subclasses' names are the game's (its class table, chunks
 // 27-28; docs/formats/sdf.md); CName, CNamed, CobjetLink and CobjetModel are

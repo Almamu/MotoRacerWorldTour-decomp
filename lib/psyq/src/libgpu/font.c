@@ -14,7 +14,8 @@
  * types written out here. Built with cygnus-2.7.2-pre970318's cc1
  * (Makefile). */
 
-#include "psyq.h"
+#include <string.h>
+#include <sys/types.h>
 
 #define LOW(x) (*(int *)&(x))
 

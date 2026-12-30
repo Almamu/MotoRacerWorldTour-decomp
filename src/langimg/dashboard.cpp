@@ -17,8 +17,11 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgpu.h>
+#include <libgte.h>
+#include <stdio.h>
+#include <string.h>
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old
  * chunk_57 and chunk_58's head, up to DashboardStaticInit, its static

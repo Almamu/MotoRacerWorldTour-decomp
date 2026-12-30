@@ -14,6 +14,7 @@
 #include "langimg/replay.h"
 #include "langimg/rumble.h"
 #include "langimg/world.h"
+#include <libgte.h>
 
 // CModuleMr3, the race's module (kind 0x10, 0xD0C bytes), on CModuleKeep
 // (module.h). chunk_27 has its constructor (it names the object

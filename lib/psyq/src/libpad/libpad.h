@@ -5,7 +5,7 @@
 #ifndef LIBPAD_H
 #define LIBPAD_H
 
-#include "psyq.h"
+#include <sys/types.h>
 
 #ifndef NULL
 #define NULL 0

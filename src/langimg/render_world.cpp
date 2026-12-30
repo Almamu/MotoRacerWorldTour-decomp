@@ -18,10 +18,13 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libapi.h>
 #include <libgpu.h>
+#include <libgte.h>
 #include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* The renderer's last part, after RenderVertex::ProjectVertex's file
  * (render_vertex.cpp, built without delayed branches): the quads' drawing, the

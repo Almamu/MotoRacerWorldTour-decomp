@@ -10,9 +10,9 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
 #include <stdarg.h>
+#include <stdlib.h>
 
 /* The scene's animations (canim.h), the first of their four files
  * (docs/source_files.md): CanimBase and its keys, the clocks (its .sbss), the

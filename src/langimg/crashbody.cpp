@@ -13,7 +13,7 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libgte.h>
 
 /* The track's visibility sections (trackvis.h) and the crash body (crashbody.h)
  * (docs/matching/issue-18-langimg-chunk17.md). */

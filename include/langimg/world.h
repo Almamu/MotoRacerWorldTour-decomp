@@ -3,7 +3,7 @@
 
 #include "common.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // The level's ground ("world", SDF root 6, the race module's m_world;
 // docs/formats/sdf.md, "World"): one mesh, split into blocks (points with an

@@ -5,6 +5,7 @@
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
+#include <sys/types.h>
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-3-langimg-chunk02.md, issue-4-langimg-chunk03.md). */

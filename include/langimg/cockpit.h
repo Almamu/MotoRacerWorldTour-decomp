@@ -15,7 +15,7 @@
 #include "langimg/faceanim.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 #ifdef __cplusplus
 extern "C" {
