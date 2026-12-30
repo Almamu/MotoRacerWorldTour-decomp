@@ -1,4 +1,10 @@
 #include "common.h"
+
+// Sized here, ahead of crashbody.h's unsized declaration, so this file treats
+// the 8-byte table as small data and reaches it through $gp. crashbody.cpp
+// sees only the unsized one, so the two files compile it differently, as the
+// original's did (docs/decomp.md).
+extern "C" s8 gCrashFallTrack[8];
 #include "input.h"
 #include "langimg/anim.h"
 #include "langimg/bike.h"
@@ -1015,14 +1021,6 @@ extern int
     gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
-// gCrashFallTrack as small data: crashbody.h's declaration is unsized, so cc1
-// doesn't see it small here. A sized declaration before crashbody.h (and the
-// array among the file's small externs) gives the original's code with
-// gCrashFallTrack[2], [3] and [m_crash.m_fall]; sized in crashbody.h,
-// crashbody's CrashBody::Start changes (docs/decomp.md, #1617)
-extern int gCrashFallTrack_s asm("gCrashFallTrack");
-extern s8 D_800C75F6;
-extern s8 D_800C75F7;
 extern char gTrickPointsFormat[];
 }
 
@@ -1718,19 +1716,18 @@ void RaceEntry::Animate(Pose *p) {
               m_crash.m_fall = 1;
             }
             m_player.Start(
-                (AnimTrack *)
-                    m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
+                (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]],
                 now, (int)m_curPose);
           } else {
             m_crash.m_fall = 2;
-            m_player.Start((AnimTrack *)m_riderTracks[D_800C75F6], now,
+            m_player.Start((AnimTrack *)m_riderTracks[gCrashFallTrack[2]], now,
                            (int)m_curPose);
           }
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -3) {
           m_crashAsk = 2;
           m_crash.m_fall = 3;
-          m_player.Start((AnimTrack *)m_riderTracks[D_800C75F7], now,
+          m_player.Start((AnimTrack *)m_riderTracks[gCrashFallTrack[3]], now,
                          (int)m_curPose);
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
@@ -1741,9 +1738,8 @@ void RaceEntry::Animate(Pose *p) {
             m_crash.m_fall = 4;
           }
           m_player.Start(
-              (AnimTrack *)
-                  m_riderTracks[((s8 *)&gCrashFallTrack_s)[m_crash.m_fall]],
-              now, (int)m_curPose);
+              (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
+              (int)m_curPose);
           m_crash.m_nextTracks = 0;
         }
         d = m_bike;
@@ -2844,15 +2840,11 @@ AnimChannelList gAnimSortLists[4] = {
 };
 
 /* The file's last data (0x800C75F4): the poses its tricks start (chunk_17
- * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
- * names), chunk_18's crash shapes (per kind of fall, the tracks of its two
- * halves, each to -1) and a format. The file ends with
- * its static initializer (gAnimListsSorted's): the three tables of speeds and
- * the vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
+ * reads them too), chunk_18's crash shapes (per kind of fall, the tracks of its
+ * two halves, each to -1) and a format. The file ends with its static
+ * initializer (gAnimListsSorted's): the three tables of speeds and the vtables
+ * after are the next files' (chunk_41, chunk_42, the HUD's). */
 s8 gCrashFallTrack[8] = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
-__asm__(".globl D_800C75F6\n.globl D_800C75F7");
-SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
-SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
 s8 gFallRows[6][2][5] = {
     {{0x01, 0x02, 0xFF, 0x00, 0x00}, {0x03, 0x04, 0x05, 0xFF, 0x00}},

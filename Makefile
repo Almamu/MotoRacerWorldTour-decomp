@@ -451,7 +451,7 @@ langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,gMr3IntroDone,gReplay
 # -fwritable-strings, its strings literals
 langimg.raceplaces_CFLAGS := -fmove-all-movables -fconserve-space -G5956
 langimg.racesetup_SMALL := __sngMr3Static
-langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gReplayIntroSkipFlag,__sngAnimListsSorted,gAnimIkStage
+langimg.racebikes_SMALL := gCrashFallTrack,gReplayIntroSkipFlag,__sngAnimListsSorted,gAnimIkStage
 # The bikes' file with -fconserve-space: the sorted lists' object (empty) a
 # common symbol, built by GCC's static initializer under its sentry
 # (__sngAnimListsSorted); -G5956 to cc1: gGameState's fields one access each

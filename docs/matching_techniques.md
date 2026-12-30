@@ -10030,12 +10030,11 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   a mangled name goes in an asm label (`VtEntry gCobjetVtable[2]
   __asm__("_vt.6Cobjet")`, chunk_02d).
 - **A symbol inside an array, read apart.** Where splat has labels inside one
-  object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`,
-  which GCC aligns to 4 as an array, so they can't be arrays of their own),
-  the array is defined whole and the inner labels are second names,
-  `.globl` so a `$gp` access (`%gp_rel(D_800C75F6)`) relocates
-  against the symbol: `__asm__(".globl D_800C75F6");
-  SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");`.
+  object (`D_800C75F6` and `D_800C75F7` in chunk_38's 8-byte `gCrashFallTrack`),
+  the original read the array's elements through $gp: the array is small
+  data to that file. Declaring it sized (`s8 gCrashFallTrack[8]`) before
+  the header's unsized declaration, and listing it among the file's small
+  externs, gives `gCrashFallTrack[2]` as the original's `$gp` load.
 - **Short literals and small variables in the chunk's `.data`.** With
   `-G8`, GCC puts a literal of 8 bytes or less (`"%d KMH"`) and an
   initialized variable that small in `.sdata`, the rest in `.data`. The
