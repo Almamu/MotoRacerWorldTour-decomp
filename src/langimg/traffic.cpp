@@ -753,12 +753,12 @@ void TrafficCar::Start(int k, int a, int n, TrafficCar **prev, Traffic *q,
     do {
       jj = j;
       int d = gTrafficScriptDist[k][jj] - gTrafficScriptDist[k][i];
-      // the times' base read again, and the entry a byte offset from it:
-      // as u[i] (or m_stepTimes[i]), the sum's operands or the preheader's
-      // copies swap (1-2 instructions)
-      int *u = m_stepTimes;
+      int *times = m_stepTimes;
       j = gTrafficScriptNext[k][jj];
-      *(int *)((u8 *)u + (i << 2)) = d * 1000 / span;
+      // the entry by reference (times[i] = ... adds the base and the index
+      // the other way round)
+      int &t = times[i];
+      t = d * 1000 / span;
       i = jj;
     } while (j != jj);
   }
@@ -1245,15 +1245,10 @@ int Traffic::IsClear(int lo, int hi, Track *t, int m, int racers,
   return 1;
 }
 
-// The point l is at on its section into v, and its direction (scaled by row k's
-// byte) into d, added to v
-static inline void PointAndDir(Track *t, RacePos *l, Vector3 *v, Vector3 *d,
-                               int k) {
-  // The section as an int sum, the scaled index first: the original adds the
-  // table's base to the index's register (&t->m_28[...] adds it the other way
-  // and moves five registers)
-  TrackGateList *sec = (TrackGateList *)(l->m_sec1 * 20 + (int)t->m_lists);
-  int j = l->m_pt1;
+// Point j of section sec into v, and its direction (scaled by line k's offset)
+// into d, added to v (motoai.cpp's LanePoint)
+static inline void PointAndDir(TrackGateList *sec, int j, Vector3 *v,
+                               Vector3 *d, int k) {
   {
     int x = sec->m_gates[j].m_pos.vx;
     int y = sec->m_gates[j].m_pos.vy;
@@ -1289,7 +1284,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
     int len;
     int i;
 
-    PointAndDir(t, l, &v, &d, e->m_lane);
+    PointAndDir(&t->m_lists[l->m_sec1], l->m_pt1, &v, &d, e->m_lane);
     pd = &d;
     pd->SetDiff(v, *((Vector3 *)pos));
     len = pd->Length();
@@ -1297,7 +1292,7 @@ void Traffic::MakeWay(RaceEntry *w, Track *t) {
       if (i == e->m_lane) {
         continue;
       }
-      PointAndDir(t, l, &v, &d, m_firstLane + i);
+      PointAndDir(&t->m_lists[l->m_sec1], l->m_pt1, &v, &d, m_firstLane + i);
       {
         // Its own pointer, set once in the loop: hoisted into pd's $s0 while
         // the direction's &d stay sp + 0x38 (pd itself set here, set twice,

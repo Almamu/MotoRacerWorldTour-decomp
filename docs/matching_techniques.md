@@ -10040,7 +10040,9 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   as `lui %hi` and `addiu %lo` apart, where the original has an unsplit
   `la` (as for a 4-byte `extern int`). The function reads it through
   `extern int D_800C8AC4_la __asm__("D_800C8AC4");`, a one-int
-  declaration of the same symbol (`RacePanel::SetTopSpeed`).
+  declaration of the same symbol (`RacePanel::SetTopSpeed`). Since
+  racepanel is built at -G5956 the table itself is small data, and the
+  function indexes it (`D_800C8AC4[gGameState.m_track]`).
 - **A table built in a temporary and copied is one initializer.** When
   an array's initializer reads memory through pointers and the array's
   address is taken, GCC builds it in a stack temporary and copies it in
