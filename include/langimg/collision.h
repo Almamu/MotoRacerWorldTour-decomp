@@ -31,7 +31,7 @@ struct CollFace {
   short m_plane2[4]; // 0x30: the second plane
 
   int FindNearFace(Vector3 *v, int n, CollFace *f);
-  int FindIn(Vector3 *v, int n, int prev); // the first of n, or -1
+  int FindIn(Vector3 *v, int n, CollFace *prev); // the first of n, or -1
   int Contains(Vector3 *v);
   // A position in the face's coordinates (0 when out of reach) and back
   int ToLocal(Vector3 *v, SVECTOR *c);
@@ -42,6 +42,13 @@ struct CollFace {
   // pushed back out of the floor along it
   int Height(Vector3 *v, Vector3 *n);
   void PushOut(Vector3 *v, Vector3 *out, Vector3 *n);
+  // a and b's distances from an edge, whether it's between them; a over a -
+  // b; a towards b by t (4.12); a moved onto the edge (when behind it) or where
+  // a to b crosses it. The face itself is unread
+  int EdgeDistances(int *edge, SVECTOR *a, SVECTOR *b, long *d);
+  int EdgeRatio(int a, int b);
+  void Lerp(int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
+  int EdgeClamp(int *edge, SVECTOR *a, SVECTOR *b, SVECTOR *out);
 };
 
 // The surface: its faces and their lookup grid
@@ -56,7 +63,7 @@ struct CollSurface {
 
   // The face holding a position: from the previous one's neighbours, else
   // (unless exact) through the grid (or all of them); -1 if none
-  int FindFace(Vector3 *v, int prev, int exact);
+  int FindFace(Vector3 *v, CollFace *prev, int exact);
   inline CollFace *FaceAt(Vector3 *p); // the face at p, or 0 (below)
 };
 
@@ -106,13 +113,6 @@ inline CollFace *CollSurface::FaceAt(Vector3 *p) {
   return c;
 }
 
-// a and b's distances from an edge, whether it's between them; a over a - b;
-// a towards b by t (4.12); a moved onto the edge (when behind it) or where a to
-// b crosses it
-int CollEdgeDistances(void *self, int *edge, SVECTOR *a, SVECTOR *b, long *d);
-int CollEdgeRatio(void *self, int a, int b);
-void CollLerp(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out);
-int CollEdgeClamp(void *self, int *edge, SVECTOR *a, SVECTOR *b, SVECTOR *out);
 // chunk_30's (self unread: its callers pass gCamCollider). v kept on the floor:
 // five probes around it walked from c to their faces; bit 0 when the centre one
 // is under the floor (v raised onto it), bit 1 when a side one is against a

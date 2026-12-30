@@ -13,6 +13,8 @@
  * static initializer. Frustum is a placeholder name. */
 
 struct Sphere;
+struct WorldCell; // world.h
+struct WorldRow;  // world.h
 
 // The frustum's planes' vectors: Vector3 with the empty constructor its
 // constructor runs over their arrays (the original's loops)
@@ -30,15 +32,15 @@ struct Frustum {
   int m_pointCount; // 0x08: their sizes
   int m_cellCount;
   u8 m_10[0xC];
-  int m_rows;      // the ground's rows (world.h's World::m_rows)
-  int m_gridWidth; // the ground's cells across (x)
-  int m_gridDepth; // and along (z)
+  WorldRow **m_rows; // the ground's rows (world.h's World::m_rows)
+  int m_gridWidth;   // the ground's cells across (x)
+  int m_gridDepth;   // and along (z)
   // 0x28: where Frustum::ScanSpan lists the cells it covers (the caller's
   // visible lists, world.h's m_visA-m_visC): the first two triangles' in A, the
   // others' in B
-  int m_listA;
-  int m_listB;
-  int m_listC;
+  WorldCell **m_listA;
+  WorldCell **m_listB;
+  WorldCell **m_listC;
   // 0x34: the three planes' normals in its own frame (the two sides at the
   // field of view, and between them the eye's plane, facing back), which
   // Frustum::Transform turns into m_normals; then (0x58) the top and bottom
@@ -91,8 +93,8 @@ struct Frustum {
   // half-angle b, its frame and its planes from them
   void SetView(int a, int b, int c, int d);
   // Its ranges and cell arrays, and three planes on its own normals
-  void Setup(int n0, int n1, int a, int b, int c, int d, int e, int f, int g,
-             int h);
+  void Setup(int n0, int n1, int a, int b, int c, int d, int e, WorldRow **f,
+             int g, int h);
   void Free();
   void ClearCells();
   // Placed by the view's matrix: its planes and its outline on the ground
@@ -106,9 +108,10 @@ struct Frustum {
   // Frustum::SphereVisible for n spheres, stride bytes apart, into out
   void SpheresVisible(Sphere *s, int n, u8 *out, int stride);
   // The ground cells its outline covers, as six triangles
-  void ScanGround(int a, int b, int c, int *d, int *e, int *f);
-  int ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
-                    Vector3 *tris, int n);
+  void ScanGround(WorldCell **a, WorldCell **b, WorldCell **c, int *d, int *e,
+                  int *f);
+  int ScanTriangles(WorldCell **a, WorldCell **b, WorldCell **c, int *pa,
+                    int *pb, int *pc, Vector3 *tris, int n);
   // A span of a triangle's rows (s) between its edges xa and xb, their
   // slopes sa and sb
   void ScanSpan(int *xa, int sa, int *xb, int sb, struct TriSpan *s);

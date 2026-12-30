@@ -267,9 +267,9 @@ void CModuleMr3::ScanGround() {
   int k;
   WorldCell **p;
 
-  (&gFrustum)->ScanGround((int)m_world->m_visA, (int)m_world->m_visB,
-                          (int)m_world->m_visC, &m_world->m_countA,
-                          &m_world->m_countB, &m_world->m_countC);
+  (&gFrustum)->ScanGround(m_world->m_visA, m_world->m_visB, m_world->m_visC,
+                          &m_world->m_countA, &m_world->m_countB,
+                          &m_world->m_countC);
   k = m_world->m_countA;
   p = m_world->m_visA;
   while (k--) {

@@ -210,7 +210,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
       }
       if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w &&
           y < gScreen->h) {
-        void *text = 0;
+        char *text = 0;
 
         if (prim->m_flags & CobjetText::FLAG_FROM_TEXTS) {
           if (prim->m_model != -1) {
@@ -219,7 +219,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
         } else {
           text = prim->m_letters;
         }
-        if (text && *(s8 *)text) {
+        if (text && *(s8 *)text) { // read signed, as the original
           int align = CobjetTextAlign(prim) | (((u32)prim->m_flags >> 15) & 7);
 
           if (!(prim->m_flags & CobjetText::FLAG_TYPED)) {
@@ -239,19 +239,19 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
             switch (((u32)prim->m_flags >> CobjetText::STYLE_SHIFT) & 0xF) {
             case CobjetText::STYLE_PLAIN:
             case CobjetText::STYLE_PLAIN_2:
-              font->DrawText((char *)text, x, y);
+              font->DrawText(text, x, y);
               break;
             case CobjetText::STYLE_SHADOWED:
-              font->DrawText((char *)text, x, y);
+              font->DrawText(text, x, y);
               if (Font::s_colour) {
                 Font::s_colour = 0;
                 FontSetColour();
               }
-              font->DrawText((char *)text, x + font->m_height / 9,
+              font->DrawText(text, x + font->m_height / 9,
                              y + font->m_height / 10);
               break;
             case CobjetText::STYLE_BOXED: {
-              int r = font->DrawText((char *)text, x, y);
+              int r = font->DrawText(text, x, y);
               int x0 = x - 2;
               int y0 = y + 1;
               int w = r & 0xFFFF;
@@ -303,7 +303,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
             }
             case CobjetText::STYLE_BLINKING:
               if (gBlinkTime > 1000) {
-                font->DrawText((char *)text, x, y);
+                font->DrawText(text, x, y);
                 if (gBlinkTime > 2000) {
                   gBlinkTime = 0;
                 }
@@ -341,7 +341,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               n = -1;
             }
             k = prim->m_11;
-            font->DrawEditing((char *)text, x, y, n, (s8 *)&prim->m_letter, &k);
+            font->DrawEditing(text, x, y, n, (s8 *)&prim->m_letter, &k);
             prim->m_11 = k;
           }
         }
@@ -796,7 +796,7 @@ void Dashboard::SetRevs(int revs) {
  * pieces. */
 void Dashboard::Draw(int wide) {
   int x, y;
-  int h[2];
+  short h[4]; // the text's rectangle (unread)
   char buf[8];
 
   if (wide) {
@@ -831,7 +831,7 @@ void Dashboard::Draw(int wide) {
     /* the font through a pointer: the original reads it there */
     Font **font = gRaceFont0;
 
-    (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, (short *)h);
+    (*font)->Draw(buf, m_x + x - 2, m_y + y - 11, h);
   }
   if (wide) {
     DrawSprite(0x9B, 0x1B, 0x12, -1, 0x1000, 0x808080);
@@ -948,8 +948,8 @@ int CollFace::Contains(Vector3 *v) {
 
 /* The set's grid a position is in: CollFace::FindNearFace's, else (unless
  * exact) the first through the index, or -1. */
-int CollSurface::FindFace(Vector3 *v, int a, int exact) {
-  int r = m_faces->FindNearFace(v, m_count, (CollFace *)a);
+int CollSurface::FindFace(Vector3 *v, CollFace *a, int exact) {
+  int r = m_faces->FindNearFace(v, m_count, a);
   int x;
   int z;
   int i;
@@ -985,7 +985,7 @@ int CollSurface::FindFace(Vector3 *v, int a, int exact) {
  * blocks the jump straight to i = -1 or is dropped on the call's exit. The
  * arguments copied to locals declared after i put the prologue in the
  * original's order. */
-int CollFace::FindIn(Vector3 *v, int n, int a) {
+int CollFace::FindIn(Vector3 *v, int n, CollFace *a) {
   int i = 0;
   CollFace *p = this;
   Vector3 *w = v;
@@ -1192,7 +1192,7 @@ int CollFace::InsideLocal(SVECTOR *c, int *d) {
 // original's registers. As pseudos, combine folds *(int *)b into
 // GTE_SET_LIGHT's asm as a memory operand (loaded by reload, in an address
 // register), and local alloc and sched order the rest otherwise.
-int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
+int CollFace::EdgeDistances(int *plane, SVECTOR *a, SVECTOR *b, long *d) {
   int p = *plane;
   register int sc asm("$4") = *(int *)rcossin_tbl[p & 0xFFF];
   int dist = p >> 16;
@@ -1222,7 +1222,7 @@ int CollEdgeDistances(void *self, int *plane, SVECTOR *a, SVECTOR *b, long *d) {
 }
 
 /* a over a - b, 4.12; 0 if they're equal. */
-int CollEdgeRatio(void *self, int a, int b) {
+int CollFace::EdgeRatio(int a, int b) {
   if (a == b) {
     return 0;
   }
@@ -1230,7 +1230,7 @@ int CollEdgeRatio(void *self, int a, int b) {
 }
 
 /* From a towards b by t (4.12). */
-void CollLerp(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
+void CollFace::Lerp(int t, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
   out->vx = a->vx + (b->vx - a->vx) * t / 4096;
   out->vy = a->vy + (b->vy - a->vy) * t / 4096;
   out->vz = a->vz + (b->vz - a->vz) * t / 4096;
@@ -1239,11 +1239,10 @@ void CollLerp(void *self, int t, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
 /* Where a to b crosses the plane: a moved along it when a is behind, the
  * interpolation otherwise. The plane's angle is taken from the pointer
  * itself, as the original does. */
-int CollEdgeClamp(void *self, int *plane, SVECTOR *a, SVECTOR *b,
-                  SVECTOR *out) {
+int CollFace::EdgeClamp(int *plane, SVECTOR *a, SVECTOR *b, SVECTOR *out) {
   long d[2];
 
-  CollEdgeDistances(self, plane, a, b, d);
+  EdgeDistances(plane, a, b, d);
   if (d[0] < 0) {
     int sc = *(int *)rcossin_tbl[(int)plane & 0xFFF];
 
@@ -1251,7 +1250,7 @@ int CollEdgeClamp(void *self, int *plane, SVECTOR *a, SVECTOR *b,
     out->vy = a->vy;
     out->vz = a->vz - ((d[0] * (short)sc) >> 12);
   } else {
-    CollLerp(self, CollEdgeRatio(self, d[0], d[1]), a, b, out);
+    Lerp(EdgeRatio(d[0], d[1]), a, b, out);
   }
   return 1;
 }
@@ -1597,7 +1596,7 @@ int CollPos::Move(Vector3 *v0) {
       cur = next;
     } else {
       cur->ToLocal(&t->m_pos, &p);
-      CollEdgeClamp(cur, &cur->m_edges[k], &p, &c, &q);
+      cur->EdgeClamp(&cur->m_edges[k], &p, &c, &q);
       cur->FromLocal(&q, &t->m_pos);
       VEC_COPY_P(v, &t->m_pos);
       goto out;
@@ -1615,7 +1614,7 @@ out:
   lookup:
     g = 0;
     gs = (CollSurface *)gRace->m_coll;
-    r = gs->FindFace(v, (int)t->m_face, 0);
+    r = gs->FindFace(v, t->m_face, 0);
     if (r != -1) {
       g = gs->m_faces + r;
     }
@@ -2500,8 +2499,8 @@ struct TriSpan {
 
 /* A frustum set up: its ranges and arrays, three planes on its own normals,
  * its frame from the angle m_halfFov. */
-void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e, int f,
-                    int g, int h) {
+void Frustum::Setup(int n0, int n1, int a, int b, int c, int d, int e,
+                    WorldRow **f, int g, int h) {
   Plane *p, *q;
   int i, j;
 
@@ -2731,7 +2730,8 @@ void Frustum::SpheresVisible(Sphere *s, int n, u8 *out, int stride) {
 
 /* The frustum's outline as six triangles on the ground, scaled down by
  * m_eyeHalfWidth, handed to Frustum::ScanTriangles with the other arguments. */
-void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
+void Frustum::ScanGround(WorldCell **a, WorldCell **b, WorldCell **c, int *d,
+                         int *e, int *f) {
   Vector3 t[6][3];
   int i = 18;
 
@@ -2784,17 +2784,17 @@ void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
 /* The frustum's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the frustum's last row, its two halves
  * handed to Frustum::ScanSpan with their edges' slopes (16.12, x per z); what
- * that adds to the frustum's lists (m_listA to m_listC) is added (in quarters)
- * to *pa, *pb and *pc, and their sum returned. */
-int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
-                           Vector3 *tris, int n) {
+ * that adds to the frustum's lists (m_listA to m_listC) is counted into *pa,
+ * *pb and *pc, and their sum returned. */
+int Frustum::ScanTriangles(WorldCell **a, WorldCell **b, WorldCell **c, int *pa,
+                           int *pb, int *pc, Vector3 *tris, int n) {
   TriSpan s;
   int xa, xb;
   int zmax;
   int x0, z0, x1, z1, x2, z2;
   int sa, sb;
   int h, z;
-  int c0, c1, c2;
+  WorldCell **c0, **c1, **c2;
   int ret;
 
   m_listA = a;
@@ -2957,9 +2957,9 @@ int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
         ScanSpan(&xa, sa, &xb, sb, &s);
       }
     }
-    *pa += (m_listA - c0) >> 2;
-    *pb += (m_listB - c1) >> 2;
-    *pc += (m_listC - c2) >> 2;
+    *pa += m_listA - c0;
+    *pb += m_listB - c1;
+    *pc += m_listC - c2;
     ret = *pa + *pb + *pc;
     if (s.m_count) {
       s.m_count--;
@@ -3000,14 +3000,14 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
   int ha, hb;
   int w;
   WorldCell **la, **lb;
-  int m30;
+  WorldCell **m30;
   WorldCell *cells;
 
   ha = sa / 2;
   xa = *pxa;
   xb = *pxb;
-  la = (WorldCell **)m_listA;
-  lb = (WorldCell **)m_listB;
+  la = m_listA;
+  lb = m_listB;
   w = m_gridWidth << 12;
   cells = gRace->m_world->m_cells;
   c.m_runs = (s8 *)buf;
@@ -3062,7 +3062,7 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
             rp = (WorldRow **)(s->m_z / 4096);
             x0 /= 4096;
             x1 /= 4096;
-            rp = (WorldRow **)((int)rp * 4 + m_rows);
+            rp = (WorldRow **)((int)rp * 4 + (int)m_rows);
             n = x1 - x0;
             if (*rp != 0) {
               // skip set first (sched keeps the copy above the constants, as
@@ -3276,8 +3276,8 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
       xb += sb - MULSHIFT(sb, k, 12);
     }
   }
-  m_listA = (int)la;
-  m_listB = (int)lb;
+  m_listA = la;
+  m_listB = lb;
   m_listC = m30;
   *pxa = xa;
   *pxb = xb;
