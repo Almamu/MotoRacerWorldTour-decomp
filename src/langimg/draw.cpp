@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gpu.h"
 #include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
@@ -672,7 +673,9 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
         s = p + 2;
         p[0] = 0x06000000;
         p[2] = 0;
-        p[1] = (flags & 0x60) + 0xE1000600;
+        p[1] =
+            (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                       GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
         GTE_MFC2(opz, 24);
         if (opz < 0) {
           if ((flags >> 30 & 1) != 1) {
@@ -838,7 +841,9 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
         s = p + 2;
         p[0] = 0x08000000;
         p[2] = 0;
-        p[1] = (flags & 0x60) + 0xE1000600;
+        p[1] =
+            (flags & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                       GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
         p[3] = c0;
         p[5] = c1;
         p[7] = c2;
@@ -1166,7 +1171,8 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       q = p + 2;
       p[0] = 0xA000000;
       p[2] = 0;
-      p[1] = (k & 0x60) + 0xE1000600;
+      p[1] = (k & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                    GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
       GTE_MFC2(s, 24);
       GTE_STSXY3(q, 8, 16, 24);
       GTE_LWC2(0, 0, e);
@@ -1843,7 +1849,8 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       q = p + 2;
       p[0] = 0x7000000;
       p[2] = 0;
-      p[1] = (k & 0x60) + 0xE1000600;
+      p[1] = (k & GPU_DRAW_RATE) + (GPU_DRAW_MODE << GPU_CODE_SHIFT |
+                                    GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
       GTE_MFC2(s, 24);
       GTE_STSXY3(q, 8, 12, 16);
       GTE_LWC2(0, 0, e);
