@@ -430,8 +430,8 @@ reads after it.
 chunk_24, 26, 28, 29 and 30 (0x800CAB68-0x800CB368, once the files were cut
 as docs/source_files.md has them): the game menu's (`gTrackVis`, a buffer
 and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
-bytes, whose fields `gModuleNextId`, `gModuleTime` and `gModuleList` are second
-names, `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
+bytes, its fields read as fields: small data in its own file, where its
+`m_nextId` and `m_list` are read through `$gp`), `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their sentries:
 `__sngReplayPathPlay`, `__sngReplayPathRecord`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
 the race's slots owner, `gMr3ModuleSlots`, and its sentry, `__sngMr3ModuleSlots`) and the race players' words.

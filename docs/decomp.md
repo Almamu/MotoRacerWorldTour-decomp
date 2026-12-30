@@ -480,10 +480,13 @@ Those still hand-written, and what was tried:
   by-value or NRV-function form, which adds a copy); the angles from a
   function returning by value fold the zero x the original reads back. The
   original likely had Vector3 and SVECTOR-like constructors.
-- modulerunner.cpp's `gModuleList` (gMr3ModuleRunner + 0x2B4, the runner's
-  m_list): `ModuleRunner::Frame` reads it through `$gp`, which ASPSX did only
-  for a symbol it knew small: `gMr3ModuleRunner.m_list` there is a split
-  lui/lw (maspsx: gMr3ModuleRunner is 0x2B8 bytes), so the second name stays.
+- (#1617) modulerunner.cpp's `gModuleList`, `gModuleNextId` and
+  `gModuleTime` are gone: `ModuleRunner::Frame` reads `gMr3ModuleRunner.m_list`
+  through `$gp` with the runner in modulerunner's `_SMALL` (ASPSX reached a
+  common's words through `$gp` whatever its size, maspsx_plus.py; its `la`
+  stays lui/addiu, as ASPSX never wrote an `la` from `$gp`), and scene_module
+  at -G1024 reads `gMr3ModuleRunner.m_time` and `m_nextId` as unsplit
+  accesses (lui), the original's.
 - dashboard.cpp's `DashboardStaticInit` (no sentry: the file has no
   -fconserve-space) clears gHudContext and calls `Dashboard::Init` on
   gDashboard. Tried: `HudContext()` and `Dashboard()` (Init from
