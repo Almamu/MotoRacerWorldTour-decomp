@@ -78,7 +78,7 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
       m_from[i] = w->X() + w->Width() + 1;
       m_to[i] = w->Right() - width;
     }
-    m_02[i] = 1;
+    m_placed[i] = 1;
     a = flags & 0x300;
     if (!a) {
       m_y[i] = w->Top();
@@ -281,7 +281,7 @@ void TrickMsg::Place(int i, int k, Screen *w, int flags, int c) {
   tw = 0;
   th = 0;
   m_image[i] = (VrmTexture *)gVrmTable[k];
-  m_00[i] = 1;
+  m_placed[i] = 1;
   m_below[i] = c;
   fh = f->m_u1 - f->m_u0 + 2;
   t = m_image[i];
@@ -318,7 +318,7 @@ void TrickMsg::Place(int i, int k, Screen *w, int flags, int c) {
 
 /* Player i's HUD cleared. */
 void TrickMsg::Clear(int i) {
-  m_00[i] = 0;
+  m_placed[i] = 0;
   m_below[i] = 0;
   m_from[i] = 0;
   m_to[i] = 0;
@@ -327,7 +327,7 @@ void TrickMsg::Clear(int i) {
   m_starX[i] = 0;
   m_starY[i] = 0;
   m_value[i] = 0;
-  m_20[i] = 0;
+  m_unused20[i] = 0;
   m_start[i] = 0;
   m_length[i] = 0;
   m_text[i][0] = 0;
@@ -573,14 +573,14 @@ void HudLayout::Draw(int first, int last, int stored) {
     if (!o || !(fr = o->m_frames)) {
       continue;
     }
-    if (o->m_0C.fl || !stored) {
+    if (o->m_place.fl || !stored) {
       HudLabel *q;
       int a, w, p, ax, ay;
 
-      x = o->m_0C.bx;
-      y = o->m_10;
-      p = o->m_14.px;
-      ax = o->m_18.ax;
+      x = o->m_place.bx;
+      y = o->m_baseY;
+      p = o->m_links.px;
+      ax = o->m_style.ax;
       if (p != -1 && (q = m_labels[p]) != 0) {
         a = q->m_rect.x;
         w = q->m_rect.w;
@@ -595,8 +595,8 @@ void HudLayout::Draw(int first, int last, int stored) {
         x += w;
       }
       x += a;
-      p = o->m_14.py;
-      ay = o->m_18.ay;
+      p = o->m_links.py;
+      ay = o->m_style.ay;
       if (p != -1 && (q = m_labels[p]) != 0) {
         a = q->m_rect.y;
         w = q->m_rect.h;
@@ -611,16 +611,16 @@ void HudLayout::Draw(int first, int last, int stored) {
         y += w;
       }
       y += a;
-      o->m_0C.x = x;
-      o->m_0C.y = y;
+      o->m_place.x = x;
+      o->m_place.y = y;
     } else {
-      x = o->m_0C.x;
-      y = o->m_0C.y;
+      x = o->m_place.x;
+      y = o->m_place.y;
     }
     {
-      int k = o->m_18.frame * gHudContext.m_player;
+      int k = o->m_style.frame * gHudContext.m_player;
 
-      if (o->m_18.ind) {
+      if (o->m_style.ind) {
         f = fr->m_texts[k];
       } else {
         f = &fr->m_chars[k];
@@ -633,16 +633,16 @@ void HudLayout::Draw(int first, int last, int stored) {
       int *tab = &D_800C8A04;
       u32 c, rgb;
 
-      if (o->m_1C.timer > 0) {
-        o->m_1C.timer -= gTimer.m_elapsed;
-        if (o->m_1C.timer > 0) {
+      if (o->m_timing.timer > 0) {
+        o->m_timing.timer -= gTimer.m_elapsed;
+        if (o->m_timing.timer > 0) {
           goto c1;
         }
       }
-      c = o->m_1C.c2 & 0x1F;
+      c = o->m_timing.c2 & 0x1F;
       goto have;
     c1:
-      c = o->m_1C.c1 & 0x1F;
+      c = o->m_timing.c1 & 0x1F;
     have:
       rgb = tab[c] & 0xFFFFFF;
       if (rgb != (u32)Font::s_colour) {
@@ -650,15 +650,15 @@ void HudLayout::Draw(int first, int last, int stored) {
         FontSetColour();
       }
     }
-    Font::s_flags = o->m_14.z2 | o->m_14.z1;
-    if (o->m_1C.timer > 0 && !(o->m_1C.mask & mask)) {
+    Font::s_flags = o->m_links.z2 | o->m_links.z1;
+    if (o->m_timing.timer > 0 && !(o->m_timing.mask & mask)) {
       continue;
     }
     {
       int ox = gScreen->m_left;
       int oy = gScreen->m_top;
 
-      gRaceFont0[o->m_18.font]->Draw(f, x + ox, y + oy, &o->m_rect);
+      gRaceFont0[o->m_style.font]->Draw(f, x + ox, y + oy, &o->m_rect);
       o->m_rect.x -= ox;
       o->m_rect.y -= oy;
     }

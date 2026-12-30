@@ -86,7 +86,7 @@ public:
   // the PlayStation's made
   enum { KIND_PLAYSTATION = 6 };
 
-  int m_00;   // only cleared
+  int m_unused00; // only cleared
   int m_lost; // while it's set the module runner draws none of the display's
               // modules; Restore clears it
   int m_kind; // KIND_PLAYSTATION
@@ -96,7 +96,7 @@ public:
   int m_20;    // only written, never read
   int m_packetsSize;    // 0x24: a frame's
   u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
-  int m_2C;             // allocated above this size (0x800)
+  int m_minPacketsSize; // AllocPackets allocates only above it (0x800)
   ScreenList m_screens; // 0x30
 
   DisplayBase();
@@ -148,7 +148,6 @@ public:
   int m_x, m_y;      // 0x160: the screen's position
   int m_168;         // only written, never read
   u8 m_bg[3];        // 0x16C: the background's colour
-  u8 m_16F;          // no use as a field (only its place in the struct)
   int m_peak;        // 0x170: the most packets a frame built (bytes)
   int (*m_hook)(void *a); // 0x174: called before drawing; 0 skips it
   void *m_hookArg;        // 0x178

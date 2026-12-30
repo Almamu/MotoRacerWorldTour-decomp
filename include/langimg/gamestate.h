@@ -159,7 +159,6 @@ typedef struct Seat {
   u8 m_colour;
   s8 m_bike;  // the bike
   s8 m_rank;  // ranked by GameState::Rank
-  u8 m_03;    // no use as a field (only its place in the struct)
   int m_kind; // its entry's kind (RaceEntry::KIND_*; RacePostModules): the
               // AI's gGameAiCount of them, a ghost in training and time attack
 
@@ -220,12 +219,12 @@ struct GameState {
   MotorSetup m_trackSetups[11]
                           [16]; // 0x36C: or 16 by track (m_settings.m_byTrack)
   TrackRecords m_records[18];   // 0xAFC: by track
-  int m_15AC;                   // cleared by GameState::Reset, never read
+  int m_unused15AC;             // cleared by GameState::Reset, never read
   Seat m_seats[5];              // 0x15B0
   // 0x15D8: the record table races of flags 0x103 use (cleared as
   // each race module starts: what those races are isn't settled)
   RecordTable m_15D8;
-  u8 m_1624[4];
+  u8 m_unused1624[4]; // nothing reads or writes them
   u32 m_raceFlags; // 0x1628: after a race, 1 on the podium, 2 not, 4 the last
                    // done, 8 the championship's last stage
   int m_raceFinished;  // 0x162C: a player's entry arrived (not all out:

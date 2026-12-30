@@ -18,10 +18,10 @@ union CardTitle {
 
 // The save icon: how many frames, its palette and its frames
 struct CardClut {
-  char m_00[0x20]; // no use as a field (only its place in the struct)
+  char m_colours[0x20]; // 16 colours (copied whole, not as a field)
 };
 struct CardFrame {
-  char m_00[0x80]; // no use as a field (only its place in the struct)
+  char m_pixels[0x80]; // 16 by 16, 4 bits each (copied whole)
 };
 struct CardIcon {
   int m_frames;
@@ -31,11 +31,11 @@ struct CardIcon {
 
 // A card file's header (the BIOS's: its first sector)
 struct CardHeader {
-  char m_magic[2];  // "SC"
-  u8 m_iconFlag;    // 0x10 plus the icon's frame count
-  u8 m_blocks;      // the file's size, in 8 KB blocks
-  u8 m_title[0x40]; // in Shift-JIS
-  u8 m_44[0x1C];    // zeroed
+  char m_magic[2];     // "SC"
+  u8 m_iconFlag;       // 0x10 plus the icon's frame count
+  u8 m_blocks;         // the file's size, in 8 KB blocks
+  u8 m_title[0x40];    // in Shift-JIS
+  u8 m_reserved[0x1C]; // zeroed
   CardClut m_clut;
   CardFrame m_frames[3];
 };
@@ -43,13 +43,13 @@ struct CardHeader {
 // A file of the directory: what firstfile and nextfile give (a DIRENTRY),
 // then its title and its header's first 0x200 bytes (0x268 bytes)
 struct CardFile {
-  char m_name[0x18]; // its name
-  int m_size;        // its size
-  u8 m_1C[0xC];
+  char m_name[0x18];       // its name
+  int m_size;              // its size
+  u8 m_direntryRest[0xC];  // the DIRENTRY's next, head and system words
   CardTitle m_title;       // its title, from the header (empty until read)
   u8 m_header[4];          // its header's first 0x200 bytes are read here
   CardTitle m_headerTitle; // (the header's title)
-  u8 m_AC[0x1BC];
+  u8 m_headerRest[0x1BC];  // the rest of the header's 0x200 bytes
 };
 
 // A sector as written: 0x7FC bytes, then the sum of what came before
@@ -126,7 +126,8 @@ struct CardSlot {
   int m_free;      // the free space, in bytes
   int m_count;     // how many files
   int m_gameCount; // how many of them are the game's
-  int m_46C8;      // 1 from the start and once cleared, 0 once loaded
+  int m_dirStale;  // 1 from the start and once cleared, 0 as the directory
+                   // is loaded
 };
 
 // memcard_requests.cpp's uninitialized globals, in the order of its .bss (GCC

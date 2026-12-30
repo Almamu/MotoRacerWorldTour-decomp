@@ -200,7 +200,7 @@ int Display::Clear(RECT *r) {
 }
 
 int Display::AllocPackets(int n) {
-  if (m_2C < n) {
+  if (m_minPacketsSize < n) {
     u8 *p = (u8 *)malloc(n * 2);
 
     if (p) {

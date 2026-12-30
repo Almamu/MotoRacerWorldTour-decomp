@@ -76,22 +76,22 @@ struct Font {
   static RECT s_box;
 
   u8 m_height;
-  u8 m_count;   // its glyphs
-  u8 m_first;   // the first glyph's character
-  u8 m_03;      // no use as a field (only its place in the struct)
-  s8 m_spacing; // added after every glyph
-  u8 m_lineGap; // added to the height between lines (signed)
-  u8 m_space;   // a space's width
+  u8 m_count;    // its glyphs
+  u8 m_first;    // the first glyph's character
+  u8 m_unused03; // nothing reads or writes it as a field
+  s8 m_spacing;  // added after every glyph
+  u8 m_lineGap;  // added to the height between lines (signed)
+  u8 m_space;    // a space's width
   // With m_pairs: a table of count * count kernings before the glyphs (else
   // m_pairs pairs); without: the language's kerning table it uses
   // (gKernTables), unless m_kernScale is 0xFFFF
   u8 m_kern;
-  u16 m_pairs;     // the kerning pairs before the glyphs
-  u16 m_kernScale; // what the kerning table's values are divided by (times the
-                   // height)
-  u8 m_0C[8];
-  u16 m_palette; // its CLUT
-  u16 m_tpage;   // its texture page
+  u16 m_pairs;      // the kerning pairs before the glyphs
+  u16 m_kernScale;  // what the kerning table's values are divided by (times the
+                    // height)
+  u8 m_unused0C[8]; // nothing reads or writes them as a field
+  u16 m_palette;    // its CLUT
+  u16 m_tpage;      // its texture page
   union {
     FontGlyph m_glyphs[1]; // after the pairs or the table, if any
     u32 m_glyphWords[1];   // the glyphs as words (Font::Draw reads them so)
@@ -120,8 +120,8 @@ struct KernSpan {
   s8 m_kern;
 };
 struct KernTable {
-  u8 m_00[0x30]; // its name at 4
-  u8 *m_counts;  // each first character's spans
+  u8 m_header[0x30]; // its name at 4 (read as a NameItem's)
+  u8 *m_counts;      // each first character's spans
   KernSpan **m_spans;
 
   // The kerning of the pair (a, b): a binary search of a's spans for b

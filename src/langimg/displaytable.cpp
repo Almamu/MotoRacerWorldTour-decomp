@@ -385,15 +385,16 @@ void Camera::SetLook() {
   p->m[2][1] = t;
 }
 
-/* The constructor: the vtable, m_2C, its screens' constructor, the rest. */
-DisplayBase::DisplayBase() : m_2C(0x800) {
+/* The constructor: the vtable, m_minPacketsSize, its screens' constructor, the
+ * rest. */
+DisplayBase::DisplayBase() : m_minPacketsSize(0x800) {
   m_ready = 0;
   m_18 = 0;
   m_kind = 0;
   m_width = 0;
   m_height = 0;
   m_14 = 0;
-  m_00 = 0;
+  m_unused00 = 0;
   m_lost = 0;
   m_packets = 0;
   m_packetsSize = 0;
@@ -447,7 +448,7 @@ int DisplayBase::Unlock() { return 0; }
 int DisplayBase::AllocPackets(int n) {
   int r = 0;
 
-  if (m_2C < n) {
+  if (m_minPacketsSize < n) {
     void *m = malloc(n);
 
     if (m) {

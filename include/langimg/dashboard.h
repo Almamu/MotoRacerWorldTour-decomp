@@ -10,10 +10,10 @@
 
 // Its definition (0x34 bytes, gDashboardDef)
 struct DashboardDef {
-  int m_00;       // no use as a field (only its place in the struct)
-  short m_04;     // no use as a field (only its place in the struct)
-  short m_angle0; // 0x06: the needle's angle at no revs
-  short m_angle1; // 0x08: and at the most (4.12 between)
+  int m_unused00;   // nothing reads or writes it as a field
+  short m_unused04; // nothing reads or writes it as a field
+  short m_angle0;   // 0x06: the needle's angle at no revs
+  short m_angle1;   // 0x08: and at the most (4.12 between)
   // 0x0A-0x0E: three lengths: m_34 is m_0A - m_0C (never read), m_needleLen
   // m_0A - m_0E; nothing else reads them
   u16 m_0A;
@@ -21,10 +21,10 @@ struct DashboardDef {
   u16 m_0E;            // (m_0A's; also half of it added to the needle)
   short m_needleWidth; // 0x10
   short m_needleTail;  // 0x12
-  int m_14;            // no use as a field (only its place in the struct)
-  int m_18;            // no use as a field (only its place in the struct)
+  int m_unused14;      // nothing reads or writes it as a field
+  int m_unused18;      // nothing reads or writes it as a field
   int m_needleColor;   // 0x1C
-  int m_20[5];         // no use as a field (only its place in the struct)
+  int m_unused20[5];   // nothing reads or writes them as a field
 };
 
 // The dashboard (0x50 bytes): its definition and its state. chunk_57 sets its
