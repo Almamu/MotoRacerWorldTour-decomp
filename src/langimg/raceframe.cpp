@@ -491,10 +491,10 @@ int CModuleMr3::Message(char *a, int b, u32 i, int k, int c, int d) {
       r = 0;
     }
     c &= 0xFFFFFF;
-    // The image's index scaled by hand: indexed, GCC built m_310's address
-    // first.
-    r = Mr3MessageAdd(this, i, a, b,
-                      *(int *)((u8 *)gMr3MessageLines + (r << 2)), c, d);
+    // The feed's line by reference (passed as gMr3MessageLines[r], GCC
+    // builds m_feeds[i]'s address first)
+    int &line = gMr3MessageLines[r];
+    r = Mr3MessageAdd(this, i, a, b, line, c, d);
   }
   return r;
 }
@@ -822,17 +822,16 @@ int CModuleMr3::FrameBegin() {
   return 1;
 }
 
-// Seq's flags word (m_state to m_count) read whole: the original shifts m_mode
-// out of it and compares that, where the bit-field is compared masked (and
-// 0xFC0, 0x80)
-static inline u32 SeqFlagsWord(Seq *s) { return *(u32 *)((char *)s + 0x18); }
-
 int CModuleMr3::StartSeqs() {
   Seq *s;
 
   PlacesLayout();
   for (s = m_seqs->m_first; s; s = s->m_next) {
-    if (((SeqFlagsWord(s) >> 6) & 0x3F) == 2) { // m_mode
+    // the mode in a variable of its own: shifted out and compared (read in
+    // the if, it's compared masked)
+    int mode = s->m_mode;
+
+    if (mode == 2) {
       s->Start(1, 0, -1);
     }
   }
