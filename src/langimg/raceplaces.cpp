@@ -686,39 +686,6 @@ void CModuleMr3::StoreEntryOrder() {
   }
 }
 
-// A matrix copied as three groups of words, each group loaded before it is
-// stored: the rotation in 3 and 2 words, the translation in 3
-static inline void MatCopyGrouped(Matrix *d, Matrix *s) {
-  int *dw = (int *)d;
-  int *sw = (int *)s;
-
-  {
-    int a = sw[0];
-    int b = sw[1];
-    int c = sw[2];
-
-    dw[0] = a;
-    dw[1] = b;
-    dw[2] = c;
-  }
-  {
-    int a = sw[3];
-    int b = sw[4];
-
-    dw[3] = a;
-    dw[4] = b;
-  }
-  {
-    int a = sw[5];
-    int b = sw[6];
-    int c = sw[7];
-
-    dw[5] = a;
-    dw[6] = b;
-    dw[7] = c;
-  }
-}
-
 void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   MotoBase *s;
   int j;
@@ -789,7 +756,7 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
     name[7] = 0;
     f = (MotoBase *)((CobjetList *)m_objects)->Find(name, 7);
     if (f) {
-      MatCopyGrouped(s->m_matp, f->m_matp);
+      s->m_matp->Copy(*f->m_matp);
     }
   }
   s->m_pos.Set(*((Vector3 *)s->m_matp->t));

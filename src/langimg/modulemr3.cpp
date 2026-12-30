@@ -95,7 +95,7 @@ CModuleMr3::CModuleMr3() {
   m_startAngles = 0;
   m_3F0 = 0;
   m_buffer = 0;
-  m_480 = 0;
+  m_bufferSize = 0;
   m_controls = new BikeControls[2];
   m_script = 0;
   m_map = 0;

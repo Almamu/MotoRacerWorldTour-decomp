@@ -15,14 +15,18 @@
 #include "langimg/loading.h"
 #include "langimg/mr3.h"
 #include "langimg/music.h"
+#include "langimg/racehud.h"
 #include "langimg/racepanel.h"
 #include "langimg/replay.h"
 #include "langimg/rumble.h"
+#include "langimg/scenesound.h"
 #include "langimg/screen.h"
 #include "langimg/sdf.h"
 #include "langimg/sfx.h"
+#include "langimg/skidmark.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include "langimg/trackvis.h"
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
@@ -113,8 +117,9 @@ extern char gCanimVertexClassName[], gCanimSideClassName[],
     gCobjetHudClassName[], gCobjetCameraMotionClassName[],
     gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
     gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
-extern int D_800C5E0C, gSkidMarks, gSceneSounds, gHudUnits, D_800CBDB8,
-    gHudLayouts, gRaceGap, gTrickMsg, gMr3BufferSizes, gTrackVis;
+extern int D_800C5E0C, D_800CBDB8, gMr3BufferSizes;
+struct HudUnits;
+extern HudUnits *gHudUnits; // racepanel.cpp's
 void func_800200E4(void);
 extern "C" {
 void memsetVoid(void *p, int c, unsigned int n) asm("memset");
@@ -145,9 +150,9 @@ void memsetVoid(void *p, int c, unsigned int n) asm("memset");
 int RaceSlots::Load() {
   SdfClassList cls;
   int ok = 0;
-  u8 *a =
-      (u8 *)m_modules[0]; // the modules made: the race's and the game menu's
-  u8 *b = (u8 *)m_modules[1];
+  // the modules made: the race's and the game menu's
+  CModuleMr3 *a = (CModuleMr3 *)m_modules[0];
+  CModuleGameMenu *b = (CModuleGameMenu *)m_modules[1];
 
   VrmLoad(Mr3VrmFileName(gGameState.m_track, gGameState.m_mode,
                          gGameState.m_twoPlayers));
@@ -209,22 +214,26 @@ int RaceSlots::Load() {
   }
   {
     void *vars[51] = {
-        a + 0x74,    a + 0x78,      a + 0x70,         a + 0x7C,
-        a + 0x80,    a + 0xC6C,     a + 0xC70,        a + 0x6C,
-        a + 0x3E0,   a + 0x3E4,     a + 0x3E8,        &D_800C5E0C,
-        &gSkidMarks, &gSceneSounds, &gVrmTableHashes, a + 0x378,
-        a + 0x458,   a + 0x45C,     a + 0x84,         &gRacePanel,
-        &gHudUnits,  &D_800CBDB8,   &gHudLayouts,     &gRaceGap,
-        &gTrickMsg,  a + 0xC64,     a + 0x498,        a + 0xC60,
-        a + 0x3EC,   a + 0x37C,     a + 0x3F4,        a + 0x390,
-        a + 0x388,   a + 0x38C,     a + 0x398,        a + 0x460,
-        a + 0x464,   a + 0x494,     a + 0x484,        b + 0x78,
-        b + 0x7C,    b + 0xA0,      b + 0x70,         b + 0x144,
-        a + 0xB0,    a + 0xB4,      a + 0x2FC,        &gMr3BufferSizes,
-        &gTrackVis,  a + 0x3B8,     a + 0xAC,
+        &a->m_objects,     &a->m_models,      &a->m_anims,
+        &a->m_7C,          &a->m_80,          &a->m_coll,
+        &a->m_world,       &a->m_seqs,        &a->m_animList,
+        &a->m_lods,        &a->m_cockpit,     &D_800C5E0C,
+        &gSkidMarks,       &gSceneSounds,     &gVrmTableHashes,
+        &a->m_race,        &a->m_trackCams,   &a->m_trackCam,
+        &a->m_drawCount,   &gRacePanel,       &gHudUnits,
+        &D_800CBDB8,       &gHudLayouts,      &gRaceGap,
+        &gTrickMsg,        &a->m_bumps,       &a->m_steps,
+        &a->m_backdrop,    &a->m_track,       &a->m_textIds,
+        &a->m_traffic,     &a->m_aiTunings,   &a->m_motors,
+        &a->m_38C,         &a->m_startAngles, &a->m_460,
+        &a->m_chars,       &a->m_script,      &a->m_map,
+        &b->m_models,      &b->m_7C,          &b->m_scene,
+        &b->m_anims,       &b->m_bikeSprites, &a->m_B0,
+        &a->m_replaySizes, &a->m_demo,        &gMr3BufferSizes,
+        &gTrackVis,        &a->m_pics,        &a->m_restarts,
     };
     void **pv = vars;
-    SdfExport p[1] = {{(u8 **)(a + 0x47C), (int *)(a + 0x480)}};
+    SdfExport p[1] = {{&a->m_buffer, &a->m_bufferSize}};
 
     if (!(gTimer.m_nowWord & 0x40000000)) {
       RECT r;
