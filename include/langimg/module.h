@@ -232,9 +232,15 @@ struct CModuleGameMenu : CModuleKeep {
   int m_keptPage;      // the page a replay was started from (ScenePage *)
   GameMenuKeys m_keys; // 0xA8
   CModuleMr3 *m_mr3;   // the race's module
-  // 0x13C: what's shown: 0 nothing, 1 a menu (CModuleGameMenu::OpenMenu), 2 a
-  // caption (CModuleGameMenu::ShowCaption), 3 the keys' pages
-  int m_shown;
+  // What's shown (m_shown)
+  enum {
+    SHOWN_NONE,
+    SHOWN_MENU,    // a menu (OpenMenu)
+    SHOWN_CAPTION, // a caption (ShowCaption)
+    SHOWN_KEYS     // the keys' pages
+  };
+
+  int m_shown;      // 0x13C: SHOWN_*
   s8 m_140;         // tested and cleared, never set
   s8 m_captionFill; // the caption's page to fill: 1 each frame, -1 once
   u8 m_142[2];
