@@ -1482,9 +1482,17 @@ dead `if`, which doesn't count; Scene::DrawButtons 101 min, 360, nothing
 better; Particles::DrawStreaks, DrawLines and SkidMarks::DrawSeen 34 min
 each (130, 130, 140), nothing better. Every candidate below the base was a
 fake construct (an inserted inline call, a dead branch, a pointer to a
-field). Particles::DrawStreaks' shifts, Particles::Draw's `fg`/`fr` and
-Anim::DrawKind0's `z1` have permuter directories but no runs yet (the CPU
-was paused).
+field). After the pause, re-measured on main (the same counts) and run
+again at `-j1`: Scene::DrawButtons 177 + 80 min more, 360 to 340;
+Particles::DrawStreaks' lens 118 + 80 min, 130 to 115; DrawLines' lens 118
+min, 130 to 60, by `k / (k = lens->m_curFar << 13)` (k reused as the
+divisor, which changes the value: it doesn't count, and no plain reuse of
+`k` for the divisor, the second quotient or `code`/`tag`/`len`/`cx` gets
+under 11); SkidMarks::DrawSeen's lens 120 min, 140 to 120; DrawStreaks' first
+point's shifts 120 min, 300 to 110; Particles::Draw's `fg`/`fr` 141 min, 170
+to 70; Anim::DrawKind0's `z1` 115 min, 115, nothing better (its base is now
+the method's 6 off: as a free function the method's `this` needs `Anim
+*const self`, without the const it built 29 off). None reached 0.
 
 `ScreenList::Place`'s count read through a volatile cast is gone (#1617):
 the update loops read the count before clearing `m_ots`, not after (after
