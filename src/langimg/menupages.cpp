@@ -28,9 +28,10 @@
 
 // This file's data (below): the setup banks by track class
 extern TrackClassTable gChampSetupBankByClass[];
-extern TrackClassTable gSetupBankByClass;
+extern TrackClassTable gSetupBankByClass[];
 extern char gMenuTrackItem[];
-extern char gMenuRaceCountFormat[];
+extern char gMenuRaceCountFormat[], gMenuBdVitesseName[],
+    gMenuSpeedRangeFormat[];
 extern char gCardTaskName[5];
 
 extern "C" {
@@ -332,7 +333,7 @@ void StandShowStats(Scene *o) {
 
   d->m_config.ApplySetup(d->m_setup, d);
   d->SimAccel(s->m_speeds, 16, 2000);
-  r = &s->m_stats[s->m_bankWord + gSpeedUnits * 3];
+  r = &s->m_stats[s->m_bankWord + gGameState.m_settings.m_speedUnits * 3];
   r->m_speed1Time = 0;
   r->m_speed2Time = 0;
   r->m_dist1Time = 0;
@@ -346,21 +347,25 @@ void StandShowStats(Scene *o) {
   r->m_dist2Time /= 10;
   r->m_topSpeedTime /= 10;
   r->m_rangeTime /= 10;
-  sprintf(s->m_2180[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
-          TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
+  sprintf(
+      s->m_2180[8]->m_letters, gMenuSpeedRangeFormat, r->m_speed1,
+      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(0, r->m_speed1Time);
-  sprintf(s->m_2180[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
-          TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
+  sprintf(
+      s->m_2180[9]->m_letters, gMenuSpeedRangeFormat, r->m_speed2,
+      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(1, r->m_speed2Time);
   s->ShowTime(2, r->m_dist1Time);
   s->ShowTime(3, r->m_dist2Time);
-  sprintf(s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
-          TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
+  sprintf(
+      s->m_2180[10]->m_letters, "%d - %d %s", r->m_rangeLo, r->m_rangeHi,
+      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   s->ShowTime(4, r->m_rangeTime);
   // The original's format has a 0 flag a string doesn't take: called through
   // its address, which -Wall's format check doesn't follow (the same call)
-  (&sprintf)(s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
-             TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
+  (&sprintf)(
+      s->m_2180[5]->m_letters, "%d %02s", SpeedInUnits(r->m_topSpeed),
+      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
   if (r->m_topSpeedTime) {
     a = TextsGet(gTexts, s->m_topSpeedLabel);
     sprintf(s->m_2180[6]->m_letters, "%s %d.%02ds", a, r->m_topSpeedTime / 100,
@@ -370,9 +375,9 @@ void StandShowStats(Scene *o) {
             TextsGet(gTexts, s->m_topSpeedLabel));
   }
   n = SpeedInUnits(r->m_dist1Speed);
-  sprintf(s->m_2180[7]->m_letters, "%s %d %s",
-          TextsGet(gTexts, s->m_dist1Label), n,
-          TextsGet(gTexts, s->m_unitTexts[!gSpeedUnits]));
+  sprintf(
+      s->m_2180[7]->m_letters, "%s %d %s", TextsGet(gTexts, s->m_dist1Label), n,
+      TextsGet(gTexts, s->m_unitTexts[!gGameState.m_settings.m_speedUnits]));
 }
 
 /* The view's four items shown (flag 2) or hidden, and its layout's two
@@ -437,16 +442,16 @@ void MenuStandOpen(Scene *o, int) {
   ScenePage *v = o->m_page;
   MenuVars *q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   StandPage *s = (StandPage *)v->m_data;
-  TrackClassTable t = gSetupBankByClass;
+  TrackClassTable t = gSetupBankByClass[0];
 
   if (!s->m_motor) {
     Motor *d = s->m_motors;
-    int k = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
+    int k = t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
 
     s->m_bankWord = k;
-    d += gGameP1Bike + gGameBike * 8 + k * 16;
+    d += gGameState.m_p1Bike + gGameState.m_bike * 8 + k * 16;
     s->m_motor = d;
-    d->m_config.m_setups[1] = *((GameState *)&gGameStateSmall)->CurrentSetup();
+    d->m_config.m_setups[1] = *gGameState.CurrentSetup();
     q->m_tiresType = (u8)s->m_motor->m_config.m_setups[1].m_tyres;
     q->m_suspensionType = (u8)s->m_motor->m_config.m_setups[1].m_suspension;
     MusicPlay(3, 1);
@@ -479,7 +484,7 @@ void MenuStandClose(Scene *o, int f) {
 
     sc->m_motor->m_config.m_setups[1].m_tyres = q->m_tiresType;
     sc->m_motor->m_config.m_setups[1].m_suspension = q->m_suspensionType;
-    d = ((GameState *)&gGameStateSmall)->CurrentSetup();
+    d = gGameState.CurrentSetup();
     *d = sc->m_motor->m_config.m_setups[1];
     sc->m_motor = 0;
     MusicPlay(11, 1);
@@ -510,8 +515,8 @@ void MenuActionClear(Scene *o, int s, Widget *) {
   }
 }
 
-/* The record set up for the current track (gGameTrack): its number in the
- * screen and the record, its value from the table by the track's laps, an
+/* The record set up for the current track (gGameState.m_track): its number in
+ * the screen and the record, its value from the table by the track's laps, an
  * entry's line printed into the screen's text. */
 // The record's address is kept in one saved register, as the original's: h
 // is cleared after the first call (a dead store, deleted later), so CSE
@@ -536,15 +541,16 @@ void MenuSrChampPreOpen(Scene *o, int) {
     ChampProgress *ps;
     ChampStage *e;
 
-    q->m_curSelectTrack = sc->m_next = gGameTrack;
+    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
     sc->m_shown = -1;
-    q->m_nMotos = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
+    q->m_nMotos =
+        t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
     l = ChampionshipCurrent();
     ps = ChampProgressCurrent();
     e = l->m_stages + ps->m_stage;
     sprintf(v->ObjectText(gMenuTrackItem)->m_letters, gMenuRaceCountFormat,
             ps->m_race + 1, e->m_races);
-    q->m_nMotosType = gGameBike + q->m_nMotos * 2;
+    q->m_nMotosType = gGameState.m_bike + q->m_nMotos * 2;
   }
 }
 
@@ -565,11 +571,12 @@ void MenuSrSinglePreOpen(Scene *o, int) {
   if (sc) {
     TrackClassTable t = gChampSetupBankByClass[0];
 
-    q->m_curSelectTrack = sc->m_next = gGameTrack;
+    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
     sc->m_shown = -1;
-    q->m_nMotos = t.m_byClass[gTrackList->m_tracks[gGameTrack].m_class - 1];
-    q->m_curSelectTrack = sc->m_next = gGameTrack;
-    q->m_nMotosType = gGameBike + q->m_nMotos * 2;
+    q->m_nMotos =
+        t.m_byClass[gTrackList->m_tracks[gGameState.m_track].m_class - 1];
+    q->m_curSelectTrack = sc->m_next = gGameState.m_track;
+    q->m_nMotosType = gGameState.m_bike + q->m_nMotos * 2;
   }
 }
 
@@ -704,7 +711,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
       w->m_endCineCheat = 1;
       break;
     default:
-      gGameCheats ^= 1 << k;
+      gGameState.m_cheats ^= 1 << k;
       break;
     }
   }
@@ -727,7 +734,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
  * two bindings' pointers (read with $gp there), the cheats' sequences and the
  * card file's name. chunk_70's words among this file's: 69/70 interleave, one
  * file? */
-TrackClassTable gSetupBankByClass = {{2, 1, 0}};
+TrackClassTable gSetupBankByClass[1] = {{{2, 1, 0}}};
 TrackClassTable gChampSetupBankByClass[1] = {{{1, 1, 0}}};
 char gMenuTrackItem[] = "f_track (1)";
 char gMenuRaceCountFormat[] = "%d/%d";
@@ -790,7 +797,7 @@ void MenuStartHandle(Scene *m) {
 }
 
 void MenuStartDraw(Scene *) {
-  if (gGameCheats & 2) {
+  if (gGameState.m_cheats & 2) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
 
@@ -806,7 +813,7 @@ void MenuStartStart(Scene *m, int) {
 void MenuScOpen(Scene *, int) {
   int k;
 
-  if (gRaceVarBonus == 1 || gRaceVarBonus == 4) {
+  if (gGameState.m_raceVarBonus == 1 || gGameState.m_raceVarBonus == 4) {
     k = 0x13;
   } else {
     k = 0x12;

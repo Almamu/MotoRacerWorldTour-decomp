@@ -318,11 +318,9 @@ langimg.gamestate_CFLAGS := $(langimg_G0_CFLAGS) -fconserve-space
 #   gFrustum and the HUD's objects are small data and their fields are written
 #   as fields; gSndWorld (0x1D00 bytes) isn't, nor gVrmTable (declared with no
 #   size). At -G1024 the files that read gTimer, gFrustum and their own
-#   tables so but would split gGameState's or a larger table. Files whose 12-
-#   to 64-byte tables the original splits stay at -G8 (modulemenu, menupages,
-#   render): their second names and aliases stay (docs/decomp.md, "Small
-#   data"); racesetup, racepanel, raceplaces, racebikes and gamemenu are -G5956
-#   (below);
+#   tables so but would split gGameState's or a larger table. render stays
+#   at -G8 (docs/decomp.md, "Small data"); racesetup, racepanel, raceplaces,
+#   racebikes, gamemenu, modulemenu and menupages are -G5956 (below);
 # (bikesound with -fconserve-space too: gSndWorld and gSfxMotoSounds commons
 # built by GCC's static initializer)
 langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
@@ -426,6 +424,11 @@ langimg.gamemenu_SMALL := gGameMenuTextBufLast,D_800CABB8
 langimg.gamemenu_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.modulerunner_SMALL := gModuleNextId,gModuleList,gModuleAdding,gModuleUnread,__sngMr3ModuleRunner
 langimg.modulemenu_SMALL := D_800C5868
+# The main menus at -G5956 to cc1 and without -fwritable-strings: their
+# literals are .sdata at -G5956, in order of first use, and identical ones are
+# one ("erreur" and "sc.quick" read twice, stored once: docs/decomp.md, "Small
+# data"); -Wno-unused for ShowRaceResult's table copied but never read
+langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecord,__sngReplayPathPlay
 langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecord,__sngReplayPathPlay,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
@@ -476,8 +479,9 @@ langimg.render_vertex_CFLAGS := $(langimg_CFLAGS) -fno-delayed-branch
 langimg.render_world_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
 langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardStartupDone,__sngMenuData
 # The menus pages' file with -fconserve-space: the settings' table (its pages
-# variables) built by GCC's static initializer under its sentry (__sngMenuData)
-langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space
+# variables) built by GCC's static initializer under its sentry
+# (__sngMenuData); -G5956 to cc1: gGameState's fields one access each
+langimg.menupages_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.cardpages_SMALL := gMenuBindings,gOptionBindings,gCardStartupDone,gMenuDataRefs,gSndPreview,gSndPreviewStopTime,gSndPreviewOn,gSndPreviewMaster,gDbFileName,gSndPreviewVolume,gCardPagesDisplay
 langimg.loading_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34
 langimg.memcard_sjis_SMALL := gSpinnerSize,gSpinnerStep,gVrmTableHashes,D_800C9F34

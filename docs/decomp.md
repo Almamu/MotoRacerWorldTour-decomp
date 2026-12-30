@@ -557,7 +557,7 @@ the game's own classes (MotoBase, MotoAi):
   whole game changes 9 of the 71 objects (scene, gamemenu, modulemenu,
   raceplaces, racebikes, racesetup, racepanel, menupages, render), whose
   medium tables (12 bytes up) the original splits; those keep -G8 and
-  their aliases (racesetup, racepanel, raceplaces, racebikes and gamemenu no longer: "Fields of
+  their aliases (none of the 7 game files now, render still: "Fields of
   big objects", below). Swept per file (-G8 to -G8192, each object compared
   section by section with the aliases gone): cobjet, draw_env, scene,
   scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
@@ -568,9 +568,9 @@ the game's own classes (MotoBase, MotoAi):
   order, where at -G8 GCC shares `gEnvMap`'s address and second names
   (`gEnvMapUV00` to `gEnvMapUVTy`) and a reordering stood in. scene's
   `gPageListName` (9 bytes) is defined after its two readers, so they don't
-  see it small. menupages can't: `MenuStartCheatKey` reads the 352-byte
-  `gCheatSeqs` as one `la`, but from -G12 its 10-byte strings and
-  `gMenuData` lose their split addresses.
+  see it small. menupages (`MenuStartCheatKey` reads the 352-byte
+  `gCheatSeqs` as one `la`) is -G5956 since #1617, its 10-byte strings and
+  `gMenuData` declared `[]` ("Fields of big objects", below).
 - **Fields of big objects through second names (#1561).** Once `$gp`
   relocations were worked out against the real base (`src/langimg/gp.ld`,
   "Linking"), a `$gp` field access at any offset assembles, and the second
@@ -603,10 +603,22 @@ the game's own classes (MotoBase, MotoAi):
   gMr3PadHandlers[2]`, declared `[]` in controls.h, so its halves'
   addresses stay split (they were four objects before). gamemenu too: its
   strings are all declared `[]` before their definitions, as it did for its
-  short ones, so they stay split. Still -G8, their second names kept:
-  modulemenu and menupages. At -G8 their field accesses take GCC's split-address form (la
-  then offsets), and from -G12 their own medium tables lose their split
-  addresses; render
+  short ones, so they stay split. menupages the same way (its two strings
+  read before their definitions, and `gSetupBankByClass` declared `[]` as
+  `gChampSetupBankByClass` already was), and `gMenuData` is declared `[]` in
+  menupages.h. modulemenu is -G5956 **without** `-fwritable-strings`. Its
+  data is literals and constants in the order of their first use. GCC
+  shares identical literals only without that flag, and two strings the
+  original reads twice but stores once show it: "erreur" (twice in
+  `ShowRaceResult`'s first table) and "sc.quick" (its third table's first
+  entry, and the page opened after a race of flag 4). `ShowRaceResult`'s
+  four tables and `Start`'s two setup tables are locals initialized from
+  constants. The world map's four id tables are `Start`'s statics (small,
+  one la each). The SDF names, the end movie's message and path and the
+  memory message are literals at their calls. The table copied and never
+  read (`c`, the original's copy) needs `-Wno-unused` (the original wasn't
+  built with `-Wall`). With that, no second name into gGameState is left:
+  gamestate.cpp's 57 are gone (#1617). render
   keeps `gFrustumFar` (as a field the `lui` takes another register) and
   worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
   `gTimerRunTime` (as `gTimer.m_runTime` one register differs in

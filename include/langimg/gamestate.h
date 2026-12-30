@@ -11,13 +11,9 @@
 // records' end, are what a save holds (chunks 69-71 hand gGameStatePtr and
 // 0x15AC to the card's menus, and copy a loaded save back over it).
 //
-// The files built at -G5956 (Makefile) read its fields as fields. The -G8 ones
-// left (modulemenu, menupages) read some by symbols of their own, second names
-// into it (gamestate.cpp): gGameBike, gGameTrack, gGameSettings, gGameSound,
-// gGameCheats and the ones read as ints (gGameFlagIndex, gGameSetups,
-// gGameTrackSetups, gGameRaceFlags and others), declared below; gSpeedUnits
-// (strutil.h). GameState, Record and RecordTable are placeholder names
-// (their functions methods); the rest plain names.
+// Its readers are built at -G5956 (Makefile): gGameState is small data to cc1
+// there and each of its fields is one access. GameState, Record and RecordTable
+// are placeholder names (their functions methods); the rest plain names.
 
 #include "common.h"
 #include "langimg/motor.h"
@@ -247,17 +243,21 @@ struct GameState {
   int m_seatBikes[2];
   int m_retries;   // 0x16C8: the race's retries (QA_ELIMINATED's RETRY off from
                    // 3)
-  int m_demoIndex; // gGameDemoIndex
-  int m_demoTime;  // gGameDemoTime
+  int m_demoIndex; // the next demo (0-2)
+  int m_demoTime;  // the demo's length (ms of the race's clock; the
+                   // entries stop past it)
   int m_demo;      // 2 while a demo runs (DemoStart), else 0
   int m_entryOrder[5]; // 0x16D8: the AI's entries then the players', -1 after
   int m_places[5];     // 0x16EC: gGamePlaces
   int m_ranks[5];      // 0x1700: the seats ranked, the first first
   int m_points[5];     // 0x1714: by seat
   int m_wins[2];       // 0x1728: a two-player race's wins, by entry
-  int m_bonus;         // gGameBonus
-  int m_showRecords;   // 0x1734: gGameShowRecords
-  int m_menuFresh;     // gGameMenuFresh
+  int m_bonus;         // the bonus race played (m_flagIndex), -1 none
+  int m_showRecords;   // 0x1734: the track's records shown while the next
+                       // race loads (CModuleMr3::RaceNext sets it, a race
+                       // from the menu clears it: TrackRecordsDraw)
+  int m_menuFresh;     // the menu module started fresh (CModuleMenu::Start),
+                       // read and cleared as it comes back from a race
   int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START
                 // page's keys
   // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
@@ -306,61 +306,9 @@ extern "C" {
 #endif
 
 extern GameState gGameState;
-// Fields read by their own symbols
-extern int gGameBike;   // m_bike: the player's bike
-extern int gGameTrack;  // m_track
-extern int gGameCheats; // m_cheats
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
 extern int gGameStateSmall asm("gGameState");
-// m_settings and its m_sound declared small (ints): their address one la
-extern int gGameSettingsSmall asm("gGameSettings");
-extern int gGameSoundSmall asm("gGameSound");
-// Fields read by their own symbols, second names into gGameState, by the -G8
-// files (raceplaces, racebikes, racesetup, racepanel, gamemenu, modulemenu,
-// menupages): there gGameState isn't small data and the field's own symbol is
-// the original's code; the files built at -G5956 read the fields (Makefile,
-// docs/decomp.md "Small data"). As ints, or arrays where every reader reads
-// one; the D_ ones' meaning isn't clear; by their offset in gGameState. The
-// settings' (gSettings*) take the menus' variables' names (GameSettings).
-// Readers that read one as something else declare that view under another name,
-// the symbol as its asm name
-extern int gSettingsGameMode;    // m_10
-extern int gGameCurChamp;        // m_7C
-extern int gSettingsP1Bike;      // m_D4
-extern int gSettingsP2Bike;      // m_D8
-extern int gGameFlagIndex;       // m_150 (m_settings.m_14C)
-extern int gSettingsRestartMenu; // m_154 (m_settings.m_150)
-extern int
-    gGameSetups; // m_15C: the player's setups (48), declared small (one la)
-extern int
-    gGameTrackSetups; // m_36C: the setups by track (11 by 16), declared small
-extern int gGameRecords;   // m_AFC: the records, declared small
-extern int gGameRaceFlags; // m_1628
-// 0x165C-0x1693: the race module's script variables, each named after the
-// variable CModuleMr3::SetVar sets it as ("UpdateTop5", "EndOfRaceStatus",
-// ...); the menus read them back after the race
-extern int gRaceVarEndOfRaceStatus; // m_1660
-extern int gRaceVarPointsRanking;   // m_1670
-extern int gRaceVarBonus;           // m_1674
-extern int gRaceVarBonusTrack;      // m_1678
-extern int gRaceVarSeasonFinished;  // m_1684
-extern int gRaceVarChampFinished;   // m_1688
-extern int gGameTwoPlayers;         // m_twoPlayers
-extern int gGameP1Bike;             // m_16B8
-extern int gGameP2Bike;             // m_16BC
-extern int gGameDemoIndex;          // m_16CC: the next demo (0-2)
-extern int gGameDemoTime; // m_16D0: the demo's length (ms of the race's
-                          // clock; the entries stop past it)
-extern int gGameBonus;    // m_1730: the bonus race played (gGameFlagIndex), -1
-                          // none
-// m_1734: the track's records shown while the next race loads
-// (CModuleMr3::RaceNext sets it, a race from the menu clears it:
-// TrackRecordsDraw)
-extern int gGameShowRecords;
-// m_1738: the menu module started fresh (CModuleMenu::Start), read and cleared
-// as it comes back from a race (CModuleMenu::CheckRaceReturn)
-extern int gGameMenuFresh;
 extern Championship
     *gChampionships[]; // the data file's (a pointer), read as an array
 
