@@ -10101,14 +10101,17 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   stays in its register. Same address, same symbol: CSE shares the `%hi`
   and the loads with the array form (an `__asm__` alias of the symbol gets
   a `lui` of its own). chunk_73's `CardUpdate`, from 4 instructions long
-  to matching in two states.
+  to matching in two states. (#1731: `gCardSlots` was a scalar pointer all
+  along, 4 bytes, the word after it the next array's alignment to 8:
+  declared so, every reader and chunk_27's allocation match without the
+  casts or a second name.)
 - **`const` arrays in C++ copied into literals.** A `const char x[] =
   "..."` defined before the function that reads it is folded: the function
   reads a `$LC` copy of the string, and the array is emitted besides, so
   `.rodata` has the string twice. Define it after its use, or write the
-  literal in the call (an 8-byte string goes to `.sdata` as a literal:
-  define the array and read it through an unsized `__asm__` alias, as
-  chunk_73's `D_800B7BFC_r`).
+  literal in the call (chunk_73's `"%d %d\n"`, once read through an
+  `__asm__` alias of an array, is a plain literal in `CardUpdate`'s call
+  since #1731: in the -G0 file it stays in `.rodata`).
 - **Uninitialized globals: `.sbss`, in declaration order.** A chunk owns
   its part of `.sbss` by defining its globals without an initializer
   (`int x;`, not `int x = 0;`, which is data): GCC writes them at the end

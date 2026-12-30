@@ -289,12 +289,11 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
         gCardWrStart[0] = gCardHwCounts[0];
         lseek(gCardWrFd[0], gCardWrPos[0], 0);
         r = CardSlot::RESULT_BUSY;
-        read(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
+        read(gCardWrFd[0], gCardSlots[n].m_block.m_sector.m_data, 0x800);
         gCardWrCheck[0] = 1;
       } else {
-        sum =
-            Crc32(gCardSlots[0][n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
-        if (sum != gCardSlots[0][n].m_block.m_sector.m_sum) {
+        sum = Crc32(gCardSlots[n].m_block.m_sector.m_data, 0x7FC, gCardSum[0]);
+        if (sum != gCardSlots[n].m_block.m_sector.m_sum) {
           r = CardSlot::RESULT_BAD_SUM;
         retry:
           if (gCardWrTries[0]) {
@@ -307,27 +306,27 @@ int CardFileWrite(int n, char *path, u8 *hdr, int size, int flags) {
             goto rewrite;
           }
         } else if (--gCardWrLeft[0]) {
-          gCardSum[0] = gCardSlots[0][n].m_block.m_sector.m_sum;
+          gCardSum[0] = gCardSlots[n].m_block.m_sector.m_sum;
           gCardWrSrc[0] += 0x7FC;
           gCardWrPos[0] += 0x800;
         next:
           gCardWrTries[0] = 4;
           sum = Crc32(gCardWrSrc[0], 0x7FC, gCardSum[0]);
         rewrite: {
-          u32 *d = gCardSlots[0][n].m_block.m_sector.m_data;
+          u32 *d = gCardSlots[n].m_block.m_sector.m_data;
           u32 *s = (u32 *)gCardWrSrc[0];
 
           gCardWrCheck[0] = 0;
           do {
             *d++ = *s++;
-          } while (d < &gCardSlots[0][n].m_block.m_sector.m_sum);
+          } while (d < &gCardSlots[n].m_block.m_sector.m_sum);
         }
           r = CardSlot::RESULT_BUSY;
-          gCardSlots[0][n].m_block.m_sector.m_sum = sum;
+          gCardSlots[n].m_block.m_sector.m_sum = sum;
           CardSwReset();
           gCardWrStart[0] = gCardHwCounts[0];
           lseek(gCardWrFd[0], gCardWrPos[0], 0);
-          write(gCardWrFd[0], gCardSlots[0][n].m_block.m_sector.m_data, 0x800);
+          write(gCardWrFd[0], gCardSlots[n].m_block.m_sector.m_data, 0x800);
         } else {
           r = CardSlot::RESULT_DONE;
         }
