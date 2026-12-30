@@ -234,7 +234,9 @@ int HudTextPool::Add(char *t, int len) {
       len = strlen(t);
     }
     if (r != -1 && len < (int)(m_buf + m_size - m_end)) {
-      ((HudText *)((r * 5 << 4) + (u8 *)m_items))->m_text = (int)m_end;
+      HudText *s = &m_items[r];
+
+      s->m_text = (int)m_end;
       strcpy(m_end, t);
       m_end += len + 1;
     }

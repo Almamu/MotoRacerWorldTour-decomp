@@ -418,7 +418,8 @@ struct RaceSettings {
   int m_camMotion[7]; // the cameras' motion (Camera::SetMotion's table entry)
   int m_focal;        // the views' focal length (CModuleMr3::m_focal)
   int m_558;          // copied to the module's m_454 (a Screen's unnamed m_F4)
-  u8 m_55C[8];
+  int m_camPitch;     // 0x55C: the cameras' pitch (CModuleMr3::CameraDefaults)
+  u8 m_560[4];
   int m_timeLimits[4]; // the time limits, in seconds, by gGameDifficulty
   char *m_trackName;   // the track's name (chunk_37b), then three more texts
                        // (chunk_24)

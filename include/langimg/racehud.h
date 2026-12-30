@@ -76,12 +76,19 @@ struct TrickName {
 };
 extern TrickName gTrickMessages[];
 
+// A label's frames, by the player: its texts in a row (a frame's characters
+// each), or pointers to them (the label's ind)
+union HudFrames {
+  char m_chars[1];
+  char *m_texts[1];
+};
+
 // A label of a layout (0x20 bytes): its position, parents, alignment, frame,
 // timer and colours
 struct HudLabel {
   short m_x, m_y;
-  short m_04, m_06; // its size
-  void *m_08;       // its frames
+  short m_04, m_06;    // its size
+  HudFrames *m_frames; // 0x08
   struct {
     int x : 10;
     int y : 10;

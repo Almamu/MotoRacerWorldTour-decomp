@@ -361,8 +361,11 @@ CModuleMr3 *gRace = 0;
  * initializer and finalizer (GCC's). Its data follows the three words above
  * (0x800C5E18-0x800C5F28: the colours, then CModuleMr3's vtable). */
 
-extern int gWorldView1;        // the second
-extern char *gTrackShortNames; // names, by number
+extern int gWorldView1; // the second
+// The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
+// with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
+// addiu together), as the original's
+extern char *gTrackShortNames[2];
 extern char *gBikeSuffix;
 extern char gVrmFileFormat[];
 
@@ -436,8 +439,7 @@ void CModuleMr3::Destroy() {
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
 char *Mr3VrmFileName(int i, int, int) {
-  sprintf(&gTextBuff, gVrmFileFormat,
-          *(char **)((u8 *)&gTrackShortNames + (i << 2)), gBikeSuffix);
+  sprintf(&gTextBuff, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
   return &gTextBuff;
 }
 

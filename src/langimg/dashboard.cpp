@@ -562,14 +562,14 @@ void HudLayout::Draw(int first, int last, int stored) {
     HudLabel *o;
     int x, y;
     char *f;
-    void *fr;
+    HudFrames *fr;
 
     if ((m_shown >> i) & 1) {
     } else {
       continue;
     }
     o = m_labels[i];
-    if (!o || !(fr = o->m_08)) {
+    if (!o || !(fr = o->m_frames)) {
       continue;
     }
     if (o->m_0C.fl || !stored) {
@@ -620,9 +620,9 @@ void HudLayout::Draw(int first, int last, int stored) {
       int k = o->m_18.frame * gHudContext.m_player;
 
       if (o->m_18.ind) {
-        f = *(char **)((char *)fr + (k << 2));
+        f = fr->m_texts[k];
       } else {
-        f = (char *)fr + k;
+        f = &fr->m_chars[k];
       }
     }
     if (!f) {

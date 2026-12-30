@@ -34,7 +34,10 @@
 // The race's modules' slots owner (module.h's RaceSlots), this file's
 extern RaceSlots gMr3ModuleSlots;
 extern "C" {
-extern char *gTrackShortNames; // a table of names
+// The tracks' short names, by number (cardpages.cpp's, 18 of them), declared
+// with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
+// addiu together), as the original's
+extern char *gTrackShortNames[2];
 // A track's memory budget (gTrackMemBudgets, one per track, this file's data):
 // a scale's four weights for each of its kinds (the screen's layout, m_38), and
 // its sizes. Only this file reads it, so the type stays here.
@@ -99,7 +102,7 @@ static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
 
 char *Mr3LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
-  char **name = (char **)((u8 *)&gTrackShortNames + (i << 2));
+  char **name = &gTrackShortNames[i];
   int w = gBikeSuffix_far;
   char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
@@ -761,7 +764,7 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
   char *b = &gTextBuff;
-  char *n = (&gTrackShortNames)[k];
+  char *n = gTrackShortNames[k];
 
   memcpy(&gTextBuff, "Data\\Final\\", 12);
   strcat(b, n);

@@ -373,8 +373,8 @@ void MotoAi::Setup(CModuleMr3 *g, RaceEntry *b, int k) {
 }
 
 int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
-  int v = ((TrackLine *)((j << 5) + (u8 *)t->m_lists[i].m_lines[k]))->m_height
-          << 11;
+  TrackLine *l = &t->m_lists[i].m_lines[k][j];
+  int v = l->m_height << 11;
   int b = m_lineBase;
   int r;
 
@@ -1601,18 +1601,19 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
     {
       // m_lineBase is copied into b before the first test (then its load and
       // m_lineScale's come first, as the original's), and r0 holds it and then
-      // the first speed. A workaround: each row's element addressed as bytes,
-      // row + (pt
-      // << 5), which gives the original's addu operand order (row first) and
-      // the registers after it.
+      // the first speed. Each line's point is taken as a pointer, then its
+      // height: the original's addu operand order (row first) and the
+      // registers after it.
       int k;
       int r0, b, v, v2;
 
       r0 = m->m_lineBase;
       k = m->m_lineScale;
-      v = ((u8 *)c->m_lists[m->m_racePos.m_sec1].m_lines[m->m_racePos.m_lane] +
-           (m->m_racePos.m_pt1 << 5))[0xE]
-          << 11;
+      {
+        TrackLine *l = &c->m_lists[m->m_racePos.m_sec1]
+                            .m_lines[m->m_racePos.m_lane][m->m_racePos.m_pt1];
+        v = l->m_height << 11;
+      }
       b = r0;
       if (b < v) {
         v = (k * ((v - b) >> 2) >> 10) + b;
@@ -1626,10 +1627,9 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         r0 <<= 1;
       }
       {
-        v2 = ((u8 *)c->m_lists[m->m_racePos.m_sec2]
-                  .m_lines[m->m_racePos.m_lane] +
-              (m->m_racePos.m_pt2 << 5))[0xE]
-             << 11;
+        TrackLine *l = &c->m_lists[m->m_racePos.m_sec2]
+                            .m_lines[m->m_racePos.m_lane][m->m_racePos.m_pt2];
+        v2 = l->m_height << 11;
         if (b < v2) {
           v2 = (k * ((v2 - b) >> 2) >> 10) + b;
         }
@@ -2089,7 +2089,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       p.Set(m->m_pos);
       k = m->m_bodyColl->Move(&p);
       if (k >= 0) {
-        VecFromAngle((u8 *)m->m_bodyColl->m_face + (k * 4 + 0x1C), &n, 0x1A);
+        VecFromAngle(&m->m_bodyColl->m_face->m_edges[k], &n, 0x1A);
       }
       if (k != -1) {
         m->Bounce(n, 0x666);

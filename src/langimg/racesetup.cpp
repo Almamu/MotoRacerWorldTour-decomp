@@ -599,7 +599,7 @@ int CModuleMr3::Start(int *args) {
 
     for (; i < 5; i++, b++) {
       if ((b->m_flags & 0x7E) == 0x42) {
-        b->m_controls = (BikeControls *)((u8 *)m_controls + n * 0x330);
+        b->m_controls = &m_controls[n];
         n++;
       }
     }
