@@ -56,8 +56,15 @@ struct WorldMesh {
 // A face of the ground (8 bytes, 12 when the set's m_wide is 1: with its colour
 // word, or its colours' address when shaded)
 struct WorldFace {
-  u16 m_flags;   // 0xC four points, 0x10 shaded, 0x40 semi-transparent, 0x100
-                 // two-sided; the depth's bias in the low two bits
+  // m_flags (0x80 is copied to its piece's 0x20: its meaning isn't known)
+  enum {
+    FLAG_QUAD = 0xC, // both bits: four points
+    FLAG_SHADED = 0x10,
+    FLAG_SEMI_TRANS = 0x40,
+    FLAG_TWO_SIDED = 0x100
+  };
+
+  u16 m_flags;   // FLAG_*; the depth's bias in the low two bits
   u16 m_texture; // its texture's offset into the set's m_textures
   u32 m_points;  // its points, a byte each (indices into the sector's)
   u32 m_colour;  // its colour (or its colours' address), when wide
@@ -206,7 +213,10 @@ struct IdTable {
 struct WorldPiece {
   struct WorldFaceTex *m_tex;
   WorldPiece *m_next;
-  int m_flags;      // 0x08: 0x10 and 0x20 from the face's 0x100 and 0x80
+  // m_flags
+  enum { FLAG_TWO_SIDED = 0x10 };
+
+  int m_flags;      // 0x08: FLAG_TWO_SIDED and 0x20 from the face's flags
   u32 m_depth;      // 0x0C
   u32 m_packet[13]; // 0x10
 };
