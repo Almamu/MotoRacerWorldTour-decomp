@@ -424,8 +424,8 @@ void CModuleMr3::Destroy() {
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
 char *Mr3VrmFileName(int i, int, int) {
-  sprintf(&gTextWork, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
-  return &gTextWork;
+  sprintf(gTextWork, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
+  return gTextWork;
 }
 
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in

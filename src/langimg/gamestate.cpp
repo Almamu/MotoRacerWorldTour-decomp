@@ -22,10 +22,6 @@
  * records, settings and championships (gamestate.h;
  * docs/matching/issue-72-langimg-chunk71.md) */
 
-// gTrackList read as an array: its load split (lui, lw %lo), as
-// GameStateCurrentName's is
-extern TrackList *gTrackListArr[] asm("gTrackList");
-
 extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
@@ -189,7 +185,7 @@ MotorSetup *GameState::CurrentSetup() {
     r = &m_trackSetups[k][m_p1Bike + m_bike * 8];
   } else {
     int t[3] = {2, 1, 0};
-    int j = t[gTrackListArr[0]->m_tracks[k].m_class - 1];
+    int j = t[gTrackList->m_tracks[k].m_class - 1];
 
     r = &m_setups[m_p1Bike + m_bike * 8 + j * 16];
   }
@@ -931,7 +927,7 @@ short gAcosTable[4096] = {
     40,   35,   28,   20,
 };
 /* Tangents by angle (chunks 05, 60, 65, 66) */
-short gTanTable_def[4096] asm("gTanTable") = {
+short gTanTable[4096] = {
     0,      6,      12,     18,     25,     31,     37,     43,     50,
     56,     62,     69,     75,     81,     87,     94,     100,    106,
     113,    119,    125,    131,    138,    144,    150,    157,    163,
@@ -1397,9 +1393,8 @@ int gGameFlagSpare[3] = {
     1, 0, 1};         /* chunk_72: where a card's m_flagPtrs[0] and [3] point */
 Archive *gArchive[1]; // MR3.DAT
 int gArchiveUnusedLong; // nothing reads it
-// A text built to be drawn (chunks 11-57), under a name of its own: font.h
-// declares it a char (small, its readers' address one la)
-char gTextWork_def[0x100] asm("gTextWork");
+// A text built to be drawn (chunks 11-57)
+char gTextWork[0x100];
 // The game's state, built by the file's static initializer (GameState's
 // members' constructors) under its sentry, __sngGameState
 GameState gGameState;

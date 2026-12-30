@@ -154,9 +154,9 @@ struct KeyTable {
 extern KeyTable *gFontTable;
 // The language file's kerning tables (its root 8)
 extern KernTables *gKernTables;
-// A text built to be drawn (0x100 bytes, chunk_71b's; chunks 9-57), declared a
-// char: small, its address one la
-extern char gTextWork;
+// A text built to be drawn (chunk_71b's; chunks 9-57): small data to its
+// readers (-G5956), its address one la
+extern char gTextWork[0x100];
 int FontToSymbol(s8 c);
 int FontFromSymbol(s8 c);
 void FontBlinkUpdate(void);

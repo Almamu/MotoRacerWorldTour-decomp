@@ -357,6 +357,8 @@ langimg.bike_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.raceentry_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.motoai_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.main_CFLAGS := $(langimg_CFLAGS) -G5956
+# (loading at -G5956 too: GameInit builds gGameState's address as one la)
+langimg.loading_CFLAGS := $(langimg_CFLAGS) -G5956
 langimg.cockpit_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the HUD (hud: gHudTextObjects, gHudSprites) and the dashboard (dashboard:
 #   gDashboard, gDashboardDef, the map's tables) at -G1024, the HUD with

@@ -2187,10 +2187,10 @@ void CobjetMotoHumain::SpeedTimers() {
       m_done400m = 1;
       m_time400m = t;
       if ((u8)m_motorKind < 2 && gRace && !gRace->m_replaying) {
-        sprintf(&gTextWork, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
+        sprintf(gTextWork, "400m DA: %ds%02d  %dkm/h", t / 1000, t % 1000 / 10,
                 sp * 36 / 40960);
         if (gRace && m_entry->m_index != -1) {
-          gRace->Message(&gTextWork, 4000, m_entry->m_index, 1, 0xFFFF00, -1);
+          gRace->Message(gTextWork, 4000, m_entry->m_index, 1, 0xFFFF00, -1);
         }
       }
     }
@@ -4388,7 +4388,7 @@ void RaceEntry::ShowLandingSpeed(int v) {
       col = 0xFF;
       sign = '-';
     }
-    gTextWork = sign;
+    gTextWork[0] = sign;
     n = SpeedInUnits(v);
     // km/h or mph, read through gGameStatePtr (as the original: a load, not a
     // la)
@@ -4396,15 +4396,15 @@ void RaceEntry::ShowLandingSpeed(int v) {
       if (n < 6) {
         return;
       }
-      sprintf(&gTextWork + 1, "%d KMH", n);
+      sprintf(&gTextWork[1], "%d KMH", n);
     } else if (n >= 4) {
-      sprintf(&gTextWork + 1, "%d MPH", n);
+      sprintf(&gTextWork[1], "%d MPH", n);
     }
     if (n >= 6) {
       HudText *t;
 
       gHudVisibleList->RemoveId(k + 1);
-      t = gHudVisibleList->AddText(gRace->m_hudScreen[k], &gTextWork, 0x800000,
+      t = gHudVisibleList->AddText(gRace->m_hudScreen[k], gTextWork, 0x800000,
                                    0x38, col, k + 1);
       if (t) {
         t->m_font = 18;

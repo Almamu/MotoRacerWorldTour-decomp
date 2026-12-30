@@ -595,11 +595,11 @@ void Mr3DrawCheatBits(void) {
     m = 8;
     i = 0;
     {
-      char *d = &gTextWork;
+      char *d = gTextWork;
 
       *d = 0;
       while (i < 4) {
-        char *p = &(&gTextWork)[i];
+        char *p = &(gTextWork)[i];
         char c = '0';
 
         if (gGameState.m_debugBits & m) {
@@ -609,7 +609,7 @@ void Mr3DrawCheatBits(void) {
         *p = c;
         {
           int j = i + 1;
-          (&gTextWork)[j] = 0;
+          (gTextWork)[j] = 0;
           i = j;
         }
       }
@@ -623,7 +623,7 @@ void Mr3DrawCheatBits(void) {
       int x = gScreen->m_left + 0x1E;
       int y = gScreen->m_bottom;
 
-      ((Font *)gVrmTable[19])->Draw(&gTextWork, x, y, 0);
+      ((Font *)gVrmTable[19])->Draw(gTextWork, x, y, 0);
     }
   }
 }

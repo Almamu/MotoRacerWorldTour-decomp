@@ -726,10 +726,10 @@ int CModuleMr3::RaceNext(CModuleGameMenu *b) {
 
 /* "Data\\Final\\", a name from the table, ".bs". */
 char *TrackPictureFileName(int k) {
-  char *b = &gTextWork;
+  char *b = gTextWork;
   char *n = gTrackShortNames[k];
 
-  memcpy(&gTextWork, "Data\\Final\\", 12);
+  memcpy(gTextWork, "Data\\Final\\", 12);
   strcat(b, n);
   strcat(b, ".bs");
   return b;

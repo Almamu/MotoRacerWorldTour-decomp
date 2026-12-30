@@ -518,8 +518,9 @@ Those still hand-written, and what was tried:
   without -fconserve-space: the original builds gHudContext first with
   gDashboard first in .sbss (as commons, -fconserve-space, each would get a
   sentry the original's initializer hasn't).
-- gamestate.cpp's `gTextWork` keeps its definition under a name of its own:
-  font.h declares it a char (small, one `la` in its readers).
+- gamestate.cpp's `gTextWork` is font.h's `char gTextWork[0x100]`: its
+  readers are all built at -G5956, where the sized buffer is small data (one
+  `la`), as the `char` it was declared as before (#1816).
 
 The mangled names come from the build: `build/langimg.sym` (or `nm
 build/langimg.elf`) after `make`, at the function's address. For
@@ -985,7 +986,6 @@ header (the older chunks still have many, each with its comment):
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `Rumble::s_motorsOn` and `Rumble::s_step` read as arrays (their addresses built apart); as words, the functions' registers change |
-| `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72). raceclock uses `gGameState` and its fields at -G8192 (0x1744 bytes); the other files not tried yet |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
 | chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
 | chunk_24 | `gGameStateBySeat` | `gGameState` as an array of one 8-byte `Seat` (-G8 small data), so `GameMenuFillResultPages`'s seats are read 8 bytes on per index |
