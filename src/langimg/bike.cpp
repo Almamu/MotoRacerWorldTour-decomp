@@ -305,7 +305,7 @@ void Motor::SetUpshifts() {
     return;
   }
   top = m_topSpeed;
-  if (gGameState.m_cheats & 4) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
     top += 0xE000;
   }
   for (i = 0; i < 6; i++) {
@@ -424,7 +424,7 @@ int Motor::SimAccel(int *out, int dt, int n) {
   int top = m_topSpeed;
   int i, g, rpm, v;
 
-  if (gGameState.m_cheats & 4) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
     top += 0xE000;
   }
   i = 0;
@@ -490,7 +490,7 @@ void CobjetMotoHumain::SetMotor() {
   Motor *m = m_motor;
 
   m_topSpeed = m->m_topSpeed;
-  if (gGameState.m_cheats & 4) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
     m_topSpeed = m->m_topSpeed + 0xE000;
     if (gRace && gRace->m_race->m_settings->m_discipline ==
                      RaceSettings::DISCIPLINE_DRAGSTER) {
@@ -938,11 +938,11 @@ void CobjetMotoHumain::YawFromHeading() {
 void CobjetMotoHumain::FrameStart() {
   int f;
 
-  if (!(gGameState.m_cheats & 8)) {
+  if (!(gGameState.m_cheats & (1 << GameState::CHEAT_LEAN))) {
     m_cheatLean = 0;
   }
   if (m_speed < 0x1000 && ((f = m_state->m_00) & 0xA3) == 0xA2) {
-    if (gGameState.m_cheats & 8) {
+    if (gGameState.m_cheats & (1 << GameState::CHEAT_LEAN)) {
       if (f & 4) {
         if (!m_leanStepHeld) {
           m_leanStepped = 1;
@@ -1593,7 +1593,7 @@ int CobjetMotoHumain::EngineTorque(int x) {
   if (m_overheated) {
     t /= 8;
   }
-  if (gGameState.m_cheats & 4) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
     t = MULSHIFT(t, x < 0xC00 ? x * 4 : 0x3000, 12);
   }
   return t;
@@ -1931,7 +1931,7 @@ void CobjetMotoHumain::LimitDrive(short *ratio) {
       }
     }
   }
-  if (!(gGameState.m_cheats & 4)) {
+  if (!(gGameState.m_cheats & (1 << GameState::CHEAT_TURBO))) {
     int cur = m_drive;
     int lim = m_tractionLimit;
 
@@ -2270,7 +2270,7 @@ void CobjetMotoHumain::ControlsStep() {
       } else if (m_engineSpeed >= 0xFE8) {
         d = m_frameMs;
       }
-      if (gGameState.m_cheats & 4) {
+      if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
         d = d * 7 / 10;
       } else if (gGameState.m_mode == GameState::MODE_TRAFFIC) {
         d = d * 9 / 10;
@@ -2349,7 +2349,7 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
   int up;
   int f;
 
-  if (gGameState.m_cheats & 0x10) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TIMERS)) {
     SpeedTimers();
   }
   if (m_motorKind == 3) {
@@ -2772,7 +2772,7 @@ void CobjetMotoHumain::AirDrag() {
     int k = m_motor->m_drag;
     int d;
 
-    if (gGameState.m_cheats & 4) {
+    if (gGameState.m_cheats & (1 << GameState::CHEAT_TURBO)) {
       k = k * 5 / 3;
     }
     d = MULSHIFT(MULSHIFT(m_speed, m_speed, 12), k, 12) / 4096;

@@ -84,7 +84,7 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     m_script->Set(1, Mr3ScriptStep::KIND_HIDE_PLACES, -1, 0, 0);
     m_script->Start(this, 0);
   }
-  if (gGameState.m_cheats & 0x10) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_TIMERS)) {
     int lap = b->m_lap;
 
     if (lap == 1) {
