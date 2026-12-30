@@ -9980,6 +9980,11 @@ place by a top-level `__asm__(".include ...")` (chunk_65's
   no value: an explicit `memset` declared returning `void *` sets `$v0`,
   which moved a neighbour's register; one declared `void` (an asm alias of
   `memset`) doesn't. chunk_28's `RaceSlots::Load`.
+  Since #1731 `RaceSlots::Load` is written as the original was: an array
+  `SdfClass cls[11] = {{"CanimVertex", ...}, ...}` initialised in place
+  (each element cleared, its name copied, the tail cleared by GCC's own
+  `memset`s), its literals in `.data` after the level file's data, defined
+  just before it.
 - **A C++ struct's aggregate initializer clears it first.** `Pair p = {a,
   b};` in C++ is a `memset` of the whole struct, then the stores, even
   with every field given: C++ puts the class's own name in its field list,
