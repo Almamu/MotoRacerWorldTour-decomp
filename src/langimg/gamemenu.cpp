@@ -1121,7 +1121,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
         switch (r->m_kind) {
         case 2:
         case 3:
-          *(int *)r->m_value = 0;
+          *r->m_address = 0;
           break;
         case 4:
           r->m_value = 0;
