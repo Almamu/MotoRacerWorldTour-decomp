@@ -64,9 +64,59 @@ struct CardSector {
 
 // A memory card slot (0x46CC bytes): its state, and the request it runs
 struct CardSlot {
-  int m_state;        // the request's step (CardUpdate's cases): 0x12 idle
-  int m_result;       // what CardUpdate returns
-  int m_status;       // the last event's (CardSwResult, CardHwResult)
+  // The request's steps (m_state, CardUpdate's cases): each call starts a
+  // BIOS operation or polls the one started
+  enum {
+    STATE_CHECK,         // ask the card's status (CardRequestCheck)
+    STATE_CHECK_WAIT,    // wait for it
+    STATE_CLEAR,         // clear the new card's flag
+    STATE_CLEAR_WAIT,    // wait for it
+    STATE_LOAD_DIR,      // load the card's directory
+    STATE_LOAD_DIR_WAIT, // wait for it
+    STATE_READ_DIR,      // list the files, start reading the first header
+    STATE_READ_DIR_WAIT, // read the headers' titles
+    STATE_LOAD_WAIT,     // read the file's sectors
+    STATE_LOAD,          // open the file to load (CardRequestLoad)
+    STATE_SAVE,          // create the file to save (CardRequestSave)
+    STATE_SAVE_EXISTING, // open the file to save, already there
+    STATE_SAVE_WAIT,     // write the file's sectors
+    STATE_FORMAT,        // format the card (CardRequestFormat)
+    STATE_FORMAT_WAIT,   // only polls the card (nothing sets it)
+    STATE_FORMAT_CHECK,  // the format's first block read: the result
+    STATE_INFO,          // ask the card's status again (nothing sets it)
+    STATE_INFO_WAIT,     // wait for it, to STATE_CHECK_WAIT unless done
+    STATE_IDLE           // no request: poll the card's status
+  };
+  // What CardUpdate returns (m_result), and the file and directory
+  // functions
+  enum {
+    RESULT_BUSY,            // still running
+    RESULT_DONE,            // done (or cancelled)
+    RESULT_NO_CARD,         // the card didn't answer
+    RESULT_NEW_CARD,        // a card was put in
+    RESULT_ERROR,           // the card or the BIOS gave an error
+    RESULT_NOT_OPENED = 7,  // the file couldn't be opened
+    RESULT_NOT_CREATED,     // the file couldn't be created
+    RESULT_NOT_CLOSED = 11, // the file created couldn't be closed
+    RESULT_NO_FILES = 0xE,  // the directory read found no files
+    RESULT_UNFORMATTED,     // the card isn't formatted
+    RESULT_FORMAT_FAILED,   // the format failed
+    RESULT_BAD_SUM,         // a sector's sum didn't match
+    RESULT_DIR_READ         // the directory read is done
+  };
+  // The card's events (m_status, CardSwResult, CardHwResult): which handler
+  // ran last
+  enum {
+    EVENT_NONE = -1, // none since the reset
+    EVENT_IOE,       // the operation is done
+    EVENT_ERROR,     // it failed
+    EVENT_TIMEOUT,   // no card
+    EVENT_NEW_CARD   // a new card
+  };
+
+  int m_state;        // the request's step (STATE_*)
+  int m_result;       // what CardUpdate returns (RESULT_*)
+  int m_status;       // the last event's (EVENT_*)
   char *m_text;       // a load's file name, a save's title
   char *m_saveName;   // a save's file name
   u8 *m_buf;          // the data loaded or saved
@@ -154,7 +204,8 @@ int CardFileReadAll(char *name, int *buf, int size, int flags);
 // A file erased and taken out of the directory
 int CardFileErase(int n, char *name);
 // The directory read: mode 0 lists the files and reads their headers, mode
-// 1 polls, mode 2 lists only. 0x12 when done, 0xE with no files
+// 1 polls, mode 2 lists only. RESULT_DIR_READ when done, RESULT_NO_FILES with
+// no files
 int CardDirRead(int n, int *out, int mode);
 
 // The slots: set up, and the requests put on an idle one; CardUpdate runs

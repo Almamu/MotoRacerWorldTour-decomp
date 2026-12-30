@@ -69,10 +69,10 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
       printf(gCardSaveLogFormat, path, (s8)h->m_blocks);
       fd = open(path, ((s8)h->m_blocks << 16) | 0x200);
       if (fd == -1) {
-        return 8;
+        return CardSlot::RESULT_NOT_CREATED;
       }
       if (close(fd) == -1) {
-        return 11;
+        return CardSlot::RESULT_NOT_CLOSED;
       }
     }
   }
@@ -93,10 +93,10 @@ int read(int fd, void *buf, int n);
 /* A file read from the card, in two steps: flags 0 opens it and starts the
  * read (the events cleared unless flags has 0x10); flags 1 polls the read's
  * event, tries again up to four times on an error and gives the progress in
- * thousandths. Returns 0 while reading, 1 when done, 2, 4 or 7 (not opened)
- * on errors. */
+ * thousandths. Returns a CardSlot::RESULT_*: BUSY while reading, DONE,
+ * NO_CARD, ERROR or NOT_OPENED. */
 int CardFileReadAll(char *name, int *buf, int size, int flags) {
-  int r = 0;
+  int r = CardSlot::RESULT_BUSY;
   int *fd;
 
   switch (flags & 0xF) {
@@ -114,21 +114,21 @@ int CardFileReadAll(char *name, int *buf, int size, int flags) {
       CardSwReset();
       lseek(gCardAllFd[0], 0, 0);
       read(gCardAllFd[0], gCardAllBuf[0], gCardAllSize[0]);
-      r = 0;
+      r = CardSlot::RESULT_BUSY;
     } else {
-      r = 7;
+      r = CardSlot::RESULT_NOT_OPENED;
     }
     break;
   case 1:
     switch (gCardSwResult[0]) {
     case -1:
-      r = 0;
+      r = CardSlot::RESULT_BUSY;
       break;
     case 3:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       break;
     case 1:
-      r = 4;
+      r = CardSlot::RESULT_ERROR;
       if (gCardAllTries[0]) {
         gCardAllTries[0]--;
         gCardAllEvents[0] += gCardAllSize[0] / 0x80;
@@ -136,10 +136,10 @@ int CardFileReadAll(char *name, int *buf, int size, int flags) {
       }
       break;
     case 2:
-      r = 2;
+      r = CardSlot::RESULT_NO_CARD;
       break;
     case 0:
-      r = 1;
+      r = CardSlot::RESULT_DONE;
       break;
     }
     if (buf) {
@@ -147,7 +147,7 @@ int CardFileReadAll(char *name, int *buf, int size, int flags) {
     }
     break;
   }
-  if (r && r != 7) {
+  if (r && r != CardSlot::RESULT_NOT_OPENED) {
     close(gCardAllFd[0]);
   }
   return r;
@@ -221,10 +221,11 @@ static inline int CardDirMore(void) {
  * files (only the game's when gCardGameOnly is set), counts the free space and
  * starts reading the first file's header; mode 1 polls that read, keeps the
  * title and starts on the next file's, and gives the progress in
- * thousandths. Returns 0x12 when done, 0xE with no files. */
+ * thousandths. Returns RESULT_DIR_READ when done, RESULT_NO_FILES with no
+ * files. */
 int CardDirRead(int n, int *out, int mode) {
   char buf[0x20];
-  int r = 0;
+  int r = CardSlot::RESULT_BUSY;
 
   switch (mode) {
   case 0:
@@ -268,10 +269,10 @@ int CardDirRead(int n, int *out, int mode) {
               buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header,
               0x200, 0);
         } else {
-          r = 0x12;
+          r = CardSlot::RESULT_DIR_READ;
         }
       } else {
-        r = 0xE;
+        r = CardSlot::RESULT_NO_FILES;
       }
     } else {
       if (gCardSlots[0][n].m_count) {
@@ -283,10 +284,10 @@ int CardDirRead(int n, int *out, int mode) {
               buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header,
               0x200, 0);
         } else {
-          r = 0x12;
+          r = CardSlot::RESULT_DIR_READ;
         }
       } else {
-        r = 0xE;
+        r = CardSlot::RESULT_NO_FILES;
       }
     }
     break;
@@ -301,7 +302,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && CardDirMore()) {
+      if (r == CardSlot::RESULT_DONE && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
@@ -312,7 +313,7 @@ int CardDirRead(int n, int *out, int mode) {
               buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header,
               0x200, 0x10);
         } else {
-          r = 0x12;
+          r = CardSlot::RESULT_DIR_READ;
         }
       }
     } else {
@@ -322,7 +323,7 @@ int CardDirRead(int n, int *out, int mode) {
 
         gCardDirCount[0] = c;
       }
-      if (r == 1 && CardDirMore()) {
+      if (r == CardSlot::RESULT_DONE && CardDirMore()) {
         gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_title =
             gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_headerTitle;
         gCardDirIndex[0]++;
@@ -333,7 +334,7 @@ int CardDirRead(int n, int *out, int mode) {
               buf, (int *)gCardSlots[0][n].m_dir[gCardDirIndex[0]].m_header,
               0x200, 0x10);
         } else {
-          r = 0x12;
+          r = CardSlot::RESULT_DIR_READ;
         }
       }
     }
@@ -354,9 +355,9 @@ int CardInit(void) {
   int i;
 
   for (i = 0; i < 1; i++) {
-    gCardSlots[0][i].m_state = 0x12;
-    gCardSlots[0][i].m_result = 0;
-    gCardSlots[0][i].m_status = -1;
+    gCardSlots[0][i].m_state = CardSlot::STATE_IDLE;
+    gCardSlots[0][i].m_result = CardSlot::RESULT_BUSY;
+    gCardSlots[0][i].m_status = CardSlot::EVENT_NONE;
     gCardSlots[0][i].m_46C8 = 1;
   }
   CardEventsOpen();
@@ -378,36 +379,36 @@ int CardSetup(CardIcon *a, char *b, char *c) {
 
 /* Slot n's request cleared, if it's idle. */
 int CardRequestCheck(int n) {
-  if (gCardSlots[0][n].m_state == 0x12) {
-    gCardSlots[0][n].m_state = 0;
-    gCardSlots[0][n].m_result = 0;
+  if (gCardSlots[0][n].m_state == CardSlot::STATE_IDLE) {
+    gCardSlots[0][n].m_state = CardSlot::STATE_CHECK;
+    gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-/* A request 9 on slot n, if it's idle. */
+/* A load (STATE_LOAD) on slot n, if it's idle. */
 int CardRequestLoad(int n, char *a, u8 *b, int c) {
-  if (gCardSlots[0][n].m_state == 0x12) {
+  if (gCardSlots[0][n].m_state == CardSlot::STATE_IDLE) {
     gCardSlots[0][n].m_text = a;
     gCardSlots[0][n].m_buf = b;
     gCardSlots[0][n].m_size = c;
-    gCardSlots[0][n].m_state = 9;
-    gCardSlots[0][n].m_result = 0;
+    gCardSlots[0][n].m_state = CardSlot::STATE_LOAD;
+    gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
 }
 
-/* A request 10 on slot n, if it's idle. */
+/* A save (STATE_SAVE) on slot n, if it's idle. */
 int CardRequestSave(int n, char *a, char *b, u8 *c, int d) {
-  if (gCardSlots[0][n].m_state == 0x12) {
+  if (gCardSlots[0][n].m_state == CardSlot::STATE_IDLE) {
     gCardSlots[0][n].m_saveName = a;
     gCardSlots[0][n].m_text = b;
     gCardSlots[0][n].m_buf = c;
     gCardSlots[0][n].m_size = d;
-    gCardSlots[0][n].m_state = 10;
-    gCardSlots[0][n].m_result = 0;
+    gCardSlots[0][n].m_state = CardSlot::STATE_SAVE;
+    gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
@@ -415,11 +416,11 @@ int CardRequestSave(int n, char *a, char *b, u8 *c, int d) {
 
 int CardErase(int n, char *name) { return CardFileErase(n, name); }
 
-/* A request 13 on slot n, if it's idle. */
+/* A format (STATE_FORMAT) on slot n, if it's idle. */
 int CardRequestFormat(int n) {
-  if (gCardSlots[0][n].m_state == 0x12) {
-    gCardSlots[0][n].m_state = 13;
-    gCardSlots[0][n].m_result = 0;
+  if (gCardSlots[0][n].m_state == CardSlot::STATE_IDLE) {
+    gCardSlots[0][n].m_state = CardSlot::STATE_FORMAT;
+    gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
     return 1;
   }
   return 0;
@@ -427,22 +428,22 @@ int CardRequestFormat(int n) {
 
 int CardFreeSpace(int n) { return gCardSlots[0][n].m_free; }
 
-/* Slot n's state, 8 and 9 as 9, 10 and 12 as 10. */
+/* Slot n's state, a load's steps as STATE_LOAD, a save's as STATE_SAVE. */
 int CardState(int n) {
   switch (gCardSlots[0][n].m_state) {
-  case 8:
-  case 9:
-    return 9;
-  case 10:
-  case 12:
-    return 10;
+  case CardSlot::STATE_LOAD_WAIT:
+  case CardSlot::STATE_LOAD:
+    return CardSlot::STATE_LOAD;
+  case CardSlot::STATE_SAVE:
+  case CardSlot::STATE_SAVE_WAIT:
+    return CardSlot::STATE_SAVE;
   }
   return gCardSlots[0][n].m_state;
 }
 
 void CardCancel(int n) {
-  gCardSlots[0][n].m_result = 1;
-  gCardSlots[0][n].m_state = 0x12;
+  gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+  gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
 }
 
 void CardSetGameOnly(int v) { gCardGameOnly[0] = v; }
@@ -464,182 +465,184 @@ extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) =
 // move 8 bytes on (tried)
 extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 
-// (*(CardSlot **)gCardSlots)[n] in states 6 and 17: read through a cast
-// pointer, not as the array's element, the base is a scalar to GCC 2.91's
-// alias rules (not MEM_IN_STRUCT_P), so the field stores after the test
-// don't make it load the base again, as the original's don't. Case 9 is
-// written before case 8 and state 15's cases in their code's order (2/3, 0,
-// 1/5): the original's blocks are in that order
+// (*(CardSlot **)gCardSlots)[n] in STATE_READ_DIR and STATE_INFO_WAIT: read
+// through a cast pointer, not as the array's element, the base is a scalar to
+// GCC 2.91's alias rules (not MEM_IN_STRUCT_P), so the field stores after the
+// test don't make it load the base again, as the original's don't. STATE_LOAD
+// is written before STATE_LOAD_WAIT and STATE_FORMAT_CHECK's cases in their
+// code's order (TIMEOUT/NEW_CARD, IOE, ERROR/5): the original's blocks are in
+// that order
 /* A memory card slot's state machine stepped: the request it's running
  * moved on a step; returns the slot's result (the card's status when idle). */
 int CardUpdate(int n, int *out) {
   int r;
 
   switch (gCardSlots[0][n].m_state) {
-  case 0:
+  case CardSlot::STATE_CHECK:
     CardSwReset();
     gCardInfoTries[0] = 30;
     if (!_card_info(gCardNames[n])) {
-      gCardSlots[0][n].m_result = 4;
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     } else {
-      gCardSlots[0][n].m_result = 0;
-      gCardSlots[0][n].m_state = 1;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
+      gCardSlots[0][n].m_state = CardSlot::STATE_CHECK_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 1:
-    if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+  case CardSlot::STATE_CHECK_WAIT:
+    if ((gCardSlots[0][n].m_status = CardSwResult()) != CardSlot::EVENT_NONE) {
       switch (gCardSlots[0][n].m_status) {
-      case 0:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 2;
+      case CardSlot::EVENT_IOE:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_CLEAR;
         break;
-      case 1:
-        gCardSlots[0][n].m_result = 4;
-        gCardSlots[0][n].m_state = 0x12;
+      case CardSlot::EVENT_ERROR:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         break;
-      case 2:
+      case CardSlot::EVENT_TIMEOUT:
         CardSwReset();
         _card_info(gCardNames[n]);
         if (--gCardInfoTries[0] < 0) {
-          gCardSlots[0][n].m_result = 2;
-          gCardSlots[0][n].m_state = 0x12;
+          gCardSlots[0][n].m_result = CardSlot::RESULT_NO_CARD;
+          gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         }
         break;
-      case 3:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 2;
+      case CardSlot::EVENT_NEW_CARD:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_CLEAR;
         break;
       }
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 2:
+  case CardSlot::STATE_CLEAR:
     CardHwReset();
     if (!_card_clear(gCardNames[n])) {
-      gCardSlots[0][n].m_result = 4;
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     } else {
-      gCardSlots[0][n].m_result = 0;
-      gCardSlots[0][n].m_state = 3;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
+      gCardSlots[0][n].m_state = CardSlot::STATE_CLEAR_WAIT;
       gCardSlots[0][n].m_46C8 = 1;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 3:
-    if ((gCardSlots[0][n].m_status = CardHwResult()) != -1) {
+  case CardSlot::STATE_CLEAR_WAIT:
+    if ((gCardSlots[0][n].m_status = CardHwResult()) != CardSlot::EVENT_NONE) {
       switch (gCardSlots[0][n].m_status) {
-      case 0:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 4;
+      case CardSlot::EVENT_IOE:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_LOAD_DIR;
         break;
-      case 1:
-      case 3:
-        gCardSlots[0][n].m_result = 4;
-        gCardSlots[0][n].m_state = 0x12;
+      case CardSlot::EVENT_ERROR:
+      case CardSlot::EVENT_NEW_CARD:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         break;
-      case 2:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 4;
+      case CardSlot::EVENT_TIMEOUT:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_LOAD_DIR;
         break;
       }
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 4:
+  case CardSlot::STATE_LOAD_DIR:
     CardEventsClear();
     CardSwReset();
     gCardSlots[0][n].m_46C8 = 0;
     if (!_card_load(gCardNames[n])) {
-      gCardSlots[0][n].m_result = 4;
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     } else {
-      gCardSlots[0][n].m_result = 0;
-      gCardSlots[0][n].m_state = 5;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
+      gCardSlots[0][n].m_state = CardSlot::STATE_LOAD_DIR_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 5:
-    if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+  case CardSlot::STATE_LOAD_DIR_WAIT:
+    if ((gCardSlots[0][n].m_status = CardSwResult()) != CardSlot::EVENT_NONE) {
       switch (gCardSlots[0][n].m_status) {
-      case 0:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 6;
+      case CardSlot::EVENT_IOE:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_READ_DIR;
         break;
-      case 1:
-        gCardSlots[0][n].m_result = 4;
-        gCardSlots[0][n].m_state = 0x12;
+      case CardSlot::EVENT_ERROR:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         break;
-      case 2:
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 6;
+      case CardSlot::EVENT_TIMEOUT:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_READ_DIR;
         break;
-      case 3:
-        gCardSlots[0][n].m_result = 0xF;
-        gCardSlots[0][n].m_state = 0x12;
+      case CardSlot::EVENT_NEW_CARD:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_UNFORMATTED;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         break;
       }
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 6:
+  case CardSlot::STATE_READ_DIR:
     if ((gCardSlots[0][n].m_result = CardDirRead(n, out, 0)) != 0xE) {
       *out = 0;
-      gCardSlots[0][n].m_state = 7;
+      gCardSlots[0][n].m_state = CardSlot::STATE_READ_DIR_WAIT;
     }
-    if ((*(CardSlot **)gCardSlots)[n].m_result == 0xE) {
-      (*(CardSlot **)gCardSlots)[n].m_state = 0x12;
+    if ((*(CardSlot **)gCardSlots)[n].m_result == CardSlot::RESULT_NO_FILES) {
+      (*(CardSlot **)gCardSlots)[n].m_state = CardSlot::STATE_IDLE;
     }
     r = (*(CardSlot **)gCardSlots)[n].m_result;
     break;
-  case 7:
-    if ((gCardSlots[0][n].m_result = CardDirRead(n, out, 1)) == 0x12) {
-      gCardSlots[0][n].m_state = 0x12;
+  case CardSlot::STATE_READ_DIR_WAIT:
+    if ((gCardSlots[0][n].m_result = CardDirRead(n, out, 1)) ==
+        CardSlot::RESULT_DIR_READ) {
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 9:
+  case CardSlot::STATE_LOAD:
     if ((gCardSlots[0][n].m_result = CardFileRead(
              n, gCardSlots[0][n].m_text, (int *)gCardSlots[0][n].m_buf,
              gCardSlots[0][n].m_size, 0)) == 0) {
       *out = 0;
-      gCardSlots[0][n].m_state = 8;
+      gCardSlots[0][n].m_state = CardSlot::STATE_LOAD_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 8:
+  case CardSlot::STATE_LOAD_WAIT:
     if ((gCardSlots[0][n].m_result = CardFileRead(n, 0, out, 0, 1)) != 0) {
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 10:
+  case CardSlot::STATE_SAVE:
     if ((gCardSlots[0][n].m_result = CardFileSave(
              n, gCardSlots[0][n].m_saveName, gCardSlots[0][n].m_text,
              gCardSlots[0][n].m_buf, gCardSlots[0][n].m_size, 0)) == 0) {
       *out = 0;
-      gCardSlots[0][n].m_state = 0xC;
+      gCardSlots[0][n].m_state = CardSlot::STATE_SAVE_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 11:
+  case CardSlot::STATE_SAVE_EXISTING:
     if ((gCardSlots[0][n].m_result = CardFileSave(
              n, gCardSlots[0][n].m_saveName, gCardSlots[0][n].m_text,
              gCardSlots[0][n].m_buf, gCardSlots[0][n].m_size, 0x20)) == 0) {
       *out = 0;
-      gCardSlots[0][n].m_state = 0xC;
+      gCardSlots[0][n].m_state = CardSlot::STATE_SAVE_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 12:
+  case CardSlot::STATE_SAVE_WAIT:
     if ((gCardSlots[0][n].m_result = CardFileSave(n, 0, 0, (u8 *)out, 0, 1)) !=
         0) {
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 13:
+  case CardSlot::STATE_FORMAT:
     sprintf(gCardSlots[0][n].m_path, gCardRootFormat, gCardNames[n]);
     CardEventsClear();
     CardHwReset();
@@ -648,82 +651,82 @@ int CardUpdate(int n, int *out) {
     if (gCardHwCounts[0] != 0x24 && gCardHwCounts[0] != 0x48 &&
         !gCardHwResult[0]) {
       memset(gCardSlots[0][n].m_block.m_raw, 0, 0x2000);
-      gCardSlots[0][n].m_status = 1;
-      gCardSlots[0][n].m_result = 4;
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_status = CardSlot::EVENT_ERROR;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     } else {
       printf("Format pOK\n");
       gCardSlots[0][n].m_status = gCardHwResult[0];
       switch (gCardSlots[0][n].m_status) {
-      case 2:
-      case 3:
-        gCardSlots[0][n].m_result = 2;
-        gCardSlots[0][n].m_state = 0x12;
+      case CardSlot::EVENT_TIMEOUT:
+      case CardSlot::EVENT_NEW_CARD:
+        gCardSlots[0][n].m_result = CardSlot::RESULT_NO_CARD;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
         printf("Format No card\n");
         break;
-      case 0:
+      case CardSlot::EVENT_IOE:
         CardHwReset();
         if (!_card_read(gCardNames[n], 0,
                         (u8 *)gCardSlots[0][n].m_block.m_raw)) {
-          gCardSlots[0][n].m_result = 4;
-          gCardSlots[0][n].m_state = 0x12;
+          gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+          gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
           printf("Format Error\n");
         } else {
-          gCardSlots[0][n].m_result = 0;
-          gCardSlots[0][n].m_state = 0xF;
+          gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
+          gCardSlots[0][n].m_state = CardSlot::STATE_FORMAT_CHECK;
         }
         break;
       }
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 14:
+  case CardSlot::STATE_FORMAT_WAIT:
     CardHwResult();
     break;
-  case 15:
+  case CardSlot::STATE_FORMAT_CHECK:
     CardHwResult();
     switch (gCardSlots[0][n].m_status) {
-    case 2:
-    case 3:
-      gCardSlots[0][n].m_result = 2;
-      gCardSlots[0][n].m_state = 0x12;
+    case CardSlot::EVENT_TIMEOUT:
+    case CardSlot::EVENT_NEW_CARD:
+      gCardSlots[0][n].m_result = CardSlot::RESULT_NO_CARD;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
       break;
-    case 0:
-      gCardSlots[0][n].m_result = 1;
-      gCardSlots[0][n].m_state = 0x12;
+    case CardSlot::EVENT_IOE:
+      gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
       break;
-    case 1:
-    case 5:
-      gCardSlots[0][n].m_result = 0x10;
-      gCardSlots[0][n].m_state = 0x12;
+    case CardSlot::EVENT_ERROR:
+    case 5: // no event gives 5
+      gCardSlots[0][n].m_result = CardSlot::RESULT_FORMAT_FAILED;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
       break;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 16:
+  case CardSlot::STATE_INFO:
     CardSwReset();
     if (!_card_info(gCardNames[n])) {
-      gCardSlots[0][n].m_result = 4;
-      gCardSlots[0][n].m_state = 0x12;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_ERROR;
+      gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
     } else {
-      gCardSlots[0][n].m_result = 0;
-      gCardSlots[0][n].m_state = 0x11;
+      gCardSlots[0][n].m_result = CardSlot::RESULT_BUSY;
+      gCardSlots[0][n].m_state = CardSlot::STATE_INFO_WAIT;
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 17:
-    if ((gCardSlots[0][n].m_status = CardSwResult()) != -1) {
+  case CardSlot::STATE_INFO_WAIT:
+    if ((gCardSlots[0][n].m_status = CardSwResult()) != CardSlot::EVENT_NONE) {
       if ((*(CardSlot **)gCardSlots)[n].m_status) {
-        (*(CardSlot **)gCardSlots)[n].m_result = 0;
-        (*(CardSlot **)gCardSlots)[n].m_state = 1;
+        (*(CardSlot **)gCardSlots)[n].m_result = CardSlot::RESULT_BUSY;
+        (*(CardSlot **)gCardSlots)[n].m_state = CardSlot::STATE_CHECK_WAIT;
       } else {
-        gCardSlots[0][n].m_result = 1;
-        gCardSlots[0][n].m_state = 0x12;
+        gCardSlots[0][n].m_result = CardSlot::RESULT_DONE;
+        gCardSlots[0][n].m_state = CardSlot::STATE_IDLE;
       }
     }
     r = gCardSlots[0][n].m_result;
     break;
-  case 18:
+  case CardSlot::STATE_IDLE:
     if (gCardPollFrames[0] > 10) {
       gCardPollFrames[0] = 0;
       D_800D60BC[0] = 30;
@@ -732,26 +735,26 @@ int CardUpdate(int n, int *out) {
     } else {
       gCardSlots[0][n].m_status = CardSwResult();
       switch (gCardSlots[0][n].m_status) {
-      case -1:
-        r = 0;
+      case CardSlot::EVENT_NONE:
+        r = CardSlot::RESULT_BUSY;
         break;
-      case 0:
-        r = 1;
+      case CardSlot::EVENT_IOE:
+        r = CardSlot::RESULT_DONE;
         gCardLastError[0] = 0;
         break;
-      case 1:
-        r = 4;
+      case CardSlot::EVENT_ERROR:
+        r = CardSlot::RESULT_ERROR;
         printf("ERROR:[%d,%d](%d)\n", gCardChan[0], _card_chan(),
                gCardLastError[0]);
         gCardLastError[0] = 0;
         break;
-      case 2:
-        r = 2;
+      case CardSlot::EVENT_TIMEOUT:
+        r = CardSlot::RESULT_NO_CARD;
         break;
-      case 3:
-        r = 1;
+      case CardSlot::EVENT_NEW_CARD:
+        r = CardSlot::RESULT_DONE;
         if (gCardChan[0] == (int)gCardNames[n]) {
-          r = 3;
+          r = CardSlot::RESULT_NEW_CARD;
         }
         break;
       }
@@ -759,7 +762,7 @@ int CardUpdate(int n, int *out) {
     gCardPollFrames[0]++;
     break;
   }
-  if (gCardSlots[0][n].m_state != 0x12) {
+  if (gCardSlots[0][n].m_state != CardSlot::STATE_IDLE) {
     gCardLastError[0] = 0;
   }
   return r;
