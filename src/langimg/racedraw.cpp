@@ -318,7 +318,7 @@ int Mr3Script::EndStep(CModuleMr3 *o) {
     }
   }
   if (r) {
-    gMr3IntroDone = 1;
+    CModuleMr3::s_introDone = 1;
   }
   return r;
 }
