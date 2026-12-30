@@ -139,7 +139,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
 
   MotoBase::Reset();
   ClearPoints();
-  m_groundEvent = 0;
+  m_groundEvent = GROUND_NONE;
   m_groundRate = 0;
   m_lastGroundRate = 0;
   m_groundLevel = 0x1000;
@@ -169,7 +169,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_launchVy = 0;
   m_pitchMove = 0;
   m_pitchTurn = 0;
-  m_jump = 0;
+  m_jump = JUMP_NONE;
   m_jumpGate = -1;
   m->Identity();
   m->t[0] = m->t[1] = m->t[2] = 0;
@@ -208,7 +208,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
       m_pos.vy = m_bodyColl->m_face->Height(&p, 0);
     }
   }
-  m_behaviour = 6;
+  m_behaviour = BEHAVIOUR_START;
   m_starting = 1;
   if (g->m_track->m_startLines && m_entry) {
     if (m_raceState == 3 || m_raceState == 7 || m_raceState == 8) {
@@ -385,7 +385,7 @@ int MotoAi::LineSpeed(int i, int j, int k, int s, int max, Track *t) {
   if (m_raceState == 7) {
     r <<= 1;
   }
-  if (m_driveFlags & 1) {
+  if (m_driveFlags & DRIVE_HALF_LINE) {
     r >>= 1;
   }
   if (max < r) {
@@ -457,14 +457,14 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
       int s;
       int bit;
 
-      if (m->m_driveFlags & 8) {
+      if (m->m_driveFlags & DRIVE_STOP) {
         s = 0;
       } else {
         int s1, s2;
 
         s1 = 0;
         s2 = 0;
-        if ((m->m_driveFlags & 0x202) != two) {
+        if ((m->m_driveFlags & (DRIVE_SLOW | DRIVE_PLAYER_PACE)) != two) {
           int v;
 
           s1 = m->LineSpeed(m->m_racePos.m_sec1, m->m_racePos.m_pt1,
@@ -475,7 +475,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
                            t);
           s1 += (v - s1) * m->m_racePos.m_frac >> 12;
         }
-        if (m->m_driveFlags & 0x202) {
+        if (m->m_driveFlags & (DRIVE_SLOW | DRIVE_PLAYER_PACE)) {
           int v;
 
           s2 = m->LineSpeed(m->m_racePos.m_sec1, m->m_racePos.m_pt1,
@@ -486,7 +486,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
                            gAiSlowMaxSpeed, t);
           s2 += (v - s2) * m->m_racePos.m_frac >> 12;
         }
-        if (m->m_driveFlags & 0x200) {
+        if (m->m_driveFlags & DRIVE_PLAYER_PACE) {
           int l = t->m_ringFirst->AiBike()->m_moveSpeed;
           int k = gAiPressureMax >> 2;
 
@@ -502,14 +502,14 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
         } else if (s1 < s2) {
           s1 = s2;
         }
-        if (m->m_driveFlags & 4) {
+        if (m->m_driveFlags & DRIVE_CAP_TARGET) {
           int l = m->m_target->m_moveSpeed;
 
           if (l < s1) {
             s1 = l;
           }
         }
-        if (m->m_driveFlags & 0x20) {
+        if (m->m_driveFlags & DRIVE_TARGET_MARGIN) {
           int l = m->m_target->m_moveSpeed + gAiFollowMargin;
 
           if (l < s1) {
@@ -521,7 +521,7 @@ void MotoAi::Speeds(MotoAi *m, int mask, Track *t) {
       m->m_targetSpeed = s;
       bit = 1 << m->m_entry->m_playerIndex;
       if (mask & bit) {
-        if (m->m_driveFlags & 0x400) {
+        if (m->m_driveFlags & DRIVE_SLOWED) {
           if (0x19000 < m->m_speed) {
             m->m_speed -= (m->m_speed - 0x19000) >> 2;
           } else {
@@ -686,7 +686,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
 
           if (m->m_jump) {
             if (f2 & 0x80) {
-              m->m_jump = -2;
+              m->m_jump = JUMP_ENDED;
               m->m_justLanded = 0;
               m->m_takeoff = 0;
               m->m_36C = 1;
@@ -696,7 +696,7 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
               m->m_takeoff = 0;
             }
           } else if (!(f2 & 0x80) && (f1 & 0x80) && m->m_jumpGate != p2 &&
-                     !(m->m_driveFlags & 0x80)) {
+                     !(m->m_driveFlags & DRIVE_NO_JUMP)) {
             // The bound worked on in place in one local, as the original keeps
             // it in r2's $a1; the * 3200 written as GCC splits it (* 25, << 7),
             // so the shift's result lands there too
@@ -714,13 +714,13 @@ void MotoAi::Steer(MotoAi *m, CModuleMr3 *g) {
 
             if (m->m_moveSpeed >= lim) {
               m->m_takeoff = 1;
-              m->m_jump = 1;
+              m->m_jump = JUMP_FLYING;
               m->m_easeAirPitch = 1;
               m->m_easeAirYaw = 1;
               m->m_jumpGate = p2;
               m->m_onGround = 0;
               m->m_landFrames = 0;
-              m->m_groundEvent = 2;
+              m->m_groundEvent = GROUND_JUMPED;
             }
           }
         }
@@ -961,7 +961,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             b.vy = (m->m_lastTurnDir.vy * 3 + a.vy) / 4;
           }
           b.SetLength(12);
-          if (!(m->m_driveFlags & 0x40)) {
+          if (!(m->m_driveFlags & DRIVE_NO_TURN)) {
             m->m_dir.Set(b);
           }
           m->m_velHistory[m->m_velNext].Set(m->m_velocity);
@@ -1052,14 +1052,14 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
             h.vx = rcossin_tbl[m->m_airYaw & 0xFFF][0];
             h.vy = 0;
             h.vz = rcossin_tbl[m->m_airYaw & 0xFFF][1];
-            if (!(m->m_driveFlags & 0x40)) {
+            if (!(m->m_driveFlags & DRIVE_NO_TURN)) {
               q.Rotate(&m->m_dir, &h);
             }
           }
           m->m_pitch = r;
         }
         if (m->m_speed > 0x1000) {
-          if (m->m_driveFlags & 0x100) {
+          if (m->m_driveFlags & DRIVE_NO_LEAN) {
             m->m_lean >>= 1;
             if (m->m_lean == -1) {
               m->m_lean = 0;
@@ -1137,7 +1137,7 @@ void MotoAi::Turn(MotoAi *m, CModuleMr3 *g) {
         pb->SetDiv(c, 0x400);
         m->m_velocity.Set(b);
       } else if (m->m_takeoff) {
-        if (!(m->m_driveFlags & 0x40)) {
+        if (!(m->m_driveFlags & DRIVE_NO_TURN)) {
           Vector3 *pc = &c;
 
           b.SetDiff(m->m_pos, m->m_lastPos);
@@ -1260,7 +1260,7 @@ void MotoAi::ResetMotion() {
   Vector3 *v;
 
   m_groundLevel = 0x1000;
-  m_groundEvent = 0;
+  m_groundEvent = GROUND_NONE;
   m_groundRate = 0;
   m_lastGroundRate = 0;
   m_speed = 0;
@@ -1287,7 +1287,7 @@ void MotoAi::ResetMotion() {
   m_launchVy = 0;
   m_pitchMove = 0;
   m_pitchTurn = 0;
-  m_jump = 0;
+  m_jump = JUMP_NONE;
   m_slopeAccel = 0;
   m_accelNow = 0;
   m_airPitch = 0;
@@ -1299,7 +1299,7 @@ void MotoAi::ResetMotion() {
   m_easeAirYaw = 0;
   gAiPressureMax = 0;
   m_targetSpeed = 0;
-  m_behaviour = 0;
+  m_behaviour = BEHAVIOUR_LINE;
   v->Zero();
   m_sideOffset = 0;
   m_driveFlags = 0;
@@ -1485,7 +1485,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
         int l = m->m_driftYaw;
         int k = 0;
 
-        if (!(m->m_driveFlags & 0x100)) {
+        if (!(m->m_driveFlags & DRIVE_NO_LEAN)) {
           if (d < -0x18) {
             k = -0x2AA;
           } else if (d > 0x18) {
@@ -1505,7 +1505,7 @@ void MotoAi::Lean(MotoAi *m, Track *c) {
           m->m_driftRot = m->m_rot;
         }
         m->m_driftYaw = l;
-        if (m->m_driveFlags & 0x100) {
+        if (m->m_driveFlags & DRIVE_NO_LEAN) {
           m->m_yawOffset = 0;
         } else {
           m->m_yawOffset = l;
@@ -1655,14 +1655,14 @@ void MotoAi::Accel(int max) {
     int d = m_racePos.m_dist - m_racePos.m_lastDist;
 
     if (d >= 0 && d < m_startDist) {
-      m_behaviour = 6;
+      m_behaviour = BEHAVIOUR_START;
     } else {
       m_starting = 0;
     }
   }
-  if (m_behaviour == 6) {
+  if (m_behaviour == BEHAVIOUR_START) {
     top = m_startAccel;
-  } else if (m_driveFlags & 0x202) {
+  } else if (m_driveFlags & (DRIVE_SLOW | DRIVE_PLAYER_PACE)) {
     top = gAiSlowAccel;
   } else {
     top = m_accel0;
@@ -1687,26 +1687,26 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
   do {
     if (m->m_racePos.m_place != -1) {
       if (c->m_finalStretch) {
-        m->m_behaviour = 4;
+        m->m_behaviour = BEHAVIOUR_FINISHED;
         m->m_target = 0;
-      } else if (m->m_behaviour == 6) {
+      } else if (m->m_behaviour == BEHAVIOUR_START) {
         int d = m->m_racePos.m_dist - m->m_racePos.m_lastDist;
 
         if (d < 0) {
           d += c->m_lapLength;
         }
         if (d >= m->m_startDist) {
-          m->m_behaviour = 0;
+          m->m_behaviour = BEHAVIOUR_LINE;
         }
       } else {
         RaceEntry *nb = m->m_racePos.m_next;
 
-        if (m->m_behaviour == 3) {
+        if (m->m_behaviour == BEHAVIOUR_HELD) {
           if (c->Gap(&m->m_racePos, &m->m_target->m_racePos) < 0) {
-            m->m_behaviour = 0;
+            m->m_behaviour = BEHAVIOUR_LINE;
             m->m_target = 0;
           } else if (!m->AtStop(c)) {
-            m->m_behaviour = 5;
+            m->m_behaviour = BEHAVIOUR_FOLLOW_CLOSE;
           }
         } else if (nb->Kind() == 2 &&
                    (m->m_raceState == 3 || m->m_raceState == 7 ||
@@ -1717,19 +1717,21 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
             int d = c->Gap(&m->m_racePos, &n->m_racePos);
 
             if (d < gAiCloseFollowGap && d > 0) {
-              m->m_behaviour = 5;
+              m->m_behaviour = BEHAVIOUR_FOLLOW_CLOSE;
               m->m_target = n;
             }
           }
         }
-        if (m->m_behaviour == 5 && m->AtStop(c) &&
+        if (m->m_behaviour == BEHAVIOUR_FOLLOW_CLOSE && m->AtStop(c) &&
             c->Gap(&m->m_racePos, &m->m_target->m_racePos) <
                 gAiCloseFollowGap) {
-          m->m_behaviour = 3;
+          m->m_behaviour = BEHAVIOUR_HELD;
         }
-        if (m->m_behaviour != 3 && m->m_behaviour != 6 && m->m_behaviour != 5 &&
-            m->m_behaviour != 8) {
-          m->m_behaviour = 0;
+        if (m->m_behaviour != BEHAVIOUR_HELD &&
+            m->m_behaviour != BEHAVIOUR_START &&
+            m->m_behaviour != BEHAVIOUR_FOLLOW_CLOSE &&
+            m->m_behaviour != BEHAVIOUR_TRAFFIC_STOP) {
+          m->m_behaviour = BEHAVIOUR_LINE;
           m->m_target = 0;
           if (m->m_racePos.m_place < c->m_playerPlace ||
               c->m_playerPlace == -1) {
@@ -1739,19 +1741,19 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
                 gAiBreakGap < c->Gap(&lead->m_racePos,
                                      &c->m_groups[m->m_group][0]->m_racePos)) {
               if (m->m_breakTime > 0) {
-                m->m_behaviour = 1;
+                m->m_behaviour = BEHAVIOUR_BREAK_AWAY;
                 m->m_target = lead;
                 m->m_breakTime -= gTimer.m_frameMs;
               }
             }
           } else if (m->m_racePos.m_place == c->m_playerPlace + 1) {
-            m->m_behaviour = 2;
+            m->m_behaviour = BEHAVIOUR_FOLLOW;
             m->m_target = lead;
           }
         }
-        if (m->m_behaviour == 0 &&
+        if (m->m_behaviour == BEHAVIOUR_LINE &&
             m->m_racePos.m_groupRank + 1 < c->m_groupSize[m->m_group]) {
-          m->m_behaviour = 2;
+          m->m_behaviour = BEHAVIOUR_FOLLOW;
           m->m_target =
               (((MotoAi *)c->m_groups[m->m_group][m->m_racePos.m_groupRank + 1])
                    ->m_entry)
@@ -1765,7 +1767,7 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
             int j = i + 1;
 
             if (i == 0 && j < c->m_groupSize[k]) {
-              m->m_behaviour = 5;
+              m->m_behaviour = BEHAVIOUR_FOLLOW_CLOSE;
               m->m_target = ((MotoAi *)c->m_groups[k][j])->m_entry->AiBike();
             }
           }
@@ -1774,50 +1776,50 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
     }
     m->m_driveFlags = 0;
     switch (m->m_behaviour) {
-    case 8:
-      m->m_behaviour = 0;
-      m->m_driveFlags |= 8;
+    case BEHAVIOUR_TRAFFIC_STOP:
+      m->m_behaviour = BEHAVIOUR_LINE;
+      m->m_driveFlags |= DRIVE_STOP;
       break;
-    case 6:
-      m->m_driveFlags |= 0x40;
+    case BEHAVIOUR_START:
+      m->m_driveFlags |= DRIVE_NO_TURN;
       break;
-    case 7:
-      m->m_driveFlags |= 0x200;
+    case BEHAVIOUR_PRESS:
+      m->m_driveFlags |= DRIVE_PLAYER_PACE;
       break;
-    case 4:
-      m->m_driveFlags |= 2;
+    case BEHAVIOUR_FINISHED:
+      m->m_driveFlags |= DRIVE_SLOW;
       break;
-    case 1:
-      m->m_driveFlags |= 1;
+    case BEHAVIOUR_BREAK_AWAY:
+      m->m_driveFlags |= DRIVE_HALF_LINE;
       break;
-    case 2: {
+    case BEHAVIOUR_FOLLOW: {
       int d = c->Gap(&m->m_racePos, &m->m_target->m_racePos);
 
       if (gAiFollowSlowGap < d) {
-        m->m_driveFlags |= 2;
+        m->m_driveFlags |= DRIVE_SLOW;
       } else if (m->m_target->m_entry->Kind() == 1) {
-        m->m_driveFlags = 2;
+        m->m_driveFlags = DRIVE_SLOW;
       } else if (gAiFollowCapGap < d) {
-        m->m_driveFlags |= 4;
+        m->m_driveFlags |= DRIVE_CAP_TARGET;
       } else {
-        m->m_driveFlags |= 1;
+        m->m_driveFlags |= DRIVE_HALF_LINE;
       }
       break;
     }
-    case 5: {
+    case BEHAVIOUR_FOLLOW_CLOSE: {
       int d = c->Gap(&m->m_racePos, &m->m_target->m_racePos);
 
       if (d <= gAiCloseFollowGap) {
         if (gAiCloseStopGap < d) {
-          m->m_driveFlags |= 0x14;
+          m->m_driveFlags |= (DRIVE_CAP_TARGET | DRIVE_CLOSE);
         } else {
-          m->m_driveFlags |= 0x18;
+          m->m_driveFlags |= (DRIVE_STOP | DRIVE_CLOSE);
         }
         break;
       }
     }
-    case 3:
-      m->m_driveFlags |= 0x12;
+    case BEHAVIOUR_HELD:
+      m->m_driveFlags |= (DRIVE_SLOW | DRIVE_CLOSE);
       break;
     }
     gAiPressureMax = 0;
@@ -1848,9 +1850,9 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       }
     }
     if (gAiPressureMax) {
-      m->m_behaviour = 7;
+      m->m_behaviour = BEHAVIOUR_PRESS;
       m->m_target = lead;
-      m->m_driveFlags |= 0x200;
+      m->m_driveFlags |= DRIVE_PLAYER_PACE;
     }
     m->m_surface = 0;
     if (m->m_bodyColl->m_face) {
@@ -1860,21 +1862,21 @@ void MotoAi::Behave(MotoAi *m, RaceEntry *b, CModuleMr3 *o, RaceSettings *h,
       u32 k = m->m_surface;
 
       if (k && k != 4 && k != 6 && k != 7) {
-        m->m_driveFlags |= 0x401;
+        m->m_driveFlags |= (DRIVE_HALF_LINE | DRIVE_SLOWED);
       }
     } else if (h->m_discipline == 1) {
       u32 k = m->m_surface;
 
       if (k && k != 6 && k != 7) {
-        m->m_driveFlags |= 1;
+        m->m_driveFlags |= DRIVE_HALF_LINE;
       }
     } else if (h->m_discipline == 2) {
       u32 k = m->m_surface;
 
       if (k >= 2 && k != 6 && k != 7 && k != 4) {
-        m->m_driveFlags |= 1;
+        m->m_driveFlags |= DRIVE_HALF_LINE;
       } else if (k == 4) {
-        m->m_driveFlags |= 0x180;
+        m->m_driveFlags |= (DRIVE_NO_JUMP | DRIVE_NO_LEAN);
       }
     }
     m = (MotoAi *)m->m_racePos.m_next->m_bike;
@@ -1902,12 +1904,14 @@ void MotoAi::PickLane(MotoAi *m, Track *c) {
       int done = 0;
 
       if ((u32)(m->m_raceState - 1) >= 2) {
-        if (m->m_behaviour == 2 || m->m_behaviour == 5) {
+        if (m->m_behaviour == BEHAVIOUR_FOLLOW ||
+            m->m_behaviour == BEHAVIOUR_FOLLOW_CLOSE) {
           if (m->m_target == n) {
             k = n->m_racePos.m_lane;
             done = 1;
           }
-        } else if ((u32)m->m_behaviour < 2) {
+        } else if (m->m_behaviour == BEHAVIOUR_LINE ||
+                   m->m_behaviour == BEHAVIOUR_BREAK_AWAY) {
           TrackLine **rows = c->m_lists[m->m_racePos.m_sec1].m_lines;
 
           if (abs((rows[k][m->m_racePos.m_pt1].m_offset -
@@ -2026,7 +2030,8 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       int was = m->m_onGround;
 
       // vy on the left: the original loads it first
-      if (!(m->m_pos.vy > m->m_floorY) || ((m->m_driveFlags & 0x80) && was)) {
+      if (!(m->m_pos.vy > m->m_floorY) ||
+          ((m->m_driveFlags & DRIVE_NO_JUMP) && was)) {
         m->m_onGround = 3;
       } else {
         m->m_onGround = 0;
@@ -2043,14 +2048,14 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         m->m_landDir.Set(m->m_dir);
         m->m_294 = 0;
         m->m_288.vy = 0;
-        m->m_groundEvent = 1;
+        m->m_groundEvent = GROUND_LANDED;
       }
     } else if (!(m->m_floorY < m->m_pos.vy)) {
       m->m_pos.vy = m->m_floorY;
       m->m_294 = 1;
     }
-    if (m->m_jump == -2) {
-      m->m_jump = 0;
+    if (m->m_jump == JUMP_ENDED) {
+      m->m_jump = JUMP_NONE;
     }
     if (m->m_onGround) {
       TrackBumps *h;
@@ -2093,7 +2098,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       }
       if (k != -1) {
         m->Bounce(n, 0x666);
-        m->m_jump = 0;
+        m->m_jump = JUMP_NONE;
       }
     }
     {

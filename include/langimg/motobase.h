@@ -180,6 +180,37 @@ public:
 // lean
 class MotoAi : public MotoBase {
 public:
+  // What it does (m_behaviour, MotoAi::Behave)
+  enum {
+    BEHAVIOUR_LINE,         // its racing line
+    BEHAVIOUR_BREAK_AWAY,   // break away ahead of the player
+    BEHAVIOUR_FOLLOW,       // follow m_target
+    BEHAVIOUR_HELD,         // held behind m_target at a stop
+    BEHAVIOUR_FINISHED,     // the race is over
+    BEHAVIOUR_FOLLOW_CLOSE, // follow m_target closely
+    BEHAVIOUR_START,        // the start, until it has run m_startDist
+    BEHAVIOUR_PRESS,        // press the player
+    BEHAVIOUR_TRAFFIC_STOP  // a traffic car ahead (Traffic::Collide): stop
+  };
+  // How it drives (m_driveFlags, by m_behaviour and the surface)
+  enum {
+    DRIVE_HALF_LINE = 1,        // half the racing lines' speeds
+    DRIVE_SLOW = 2,             // the slow settings' speeds and acceleration
+    DRIVE_CAP_TARGET = 4,       // no faster than m_target
+    DRIVE_STOP = 8,             // a target speed of 0
+    DRIVE_CLOSE = 0x10,         // following m_target closely; never read
+    DRIVE_TARGET_MARGIN = 0x20, // no faster than m_target plus a margin
+    DRIVE_NO_TURN = 0x40,       // the start
+    DRIVE_NO_JUMP = 0x80,       // kept on the floor at the line's jumps
+    DRIVE_NO_LEAN = 0x100,
+    DRIVE_PLAYER_PACE = 0x200, // the player's speed, plus a boost
+    DRIVE_SLOWED = 0x400       // slowed to 0x19000
+  };
+  // m_jump
+  enum { JUMP_ENDED = -2, JUMP_NONE = 0, JUMP_FLYING = 1 };
+  // m_groundEvent
+  enum { GROUND_NONE, GROUND_LANDED, GROUND_JUMPED };
+
   Vector3
       m_rearPt; // its wheels' points, 0xCF5 behind and ahead (MotoAi::Ground)
   Vector3 m_frontPt;
@@ -228,7 +259,7 @@ public:
   int m_airYaw;
   int m_easeAirPitch; // set at a jump: the pitch eased in the air
   int m_easeAirYaw;   // and the yaw, until it's reached
-  int m_starting; // at the start: m_behaviour 6 until it has run m_startDist
+  int m_starting; // at the start: BEHAVIOUR_START until it has run m_startDist
   Vector3 m_velHistory[8]; // its velocity in the last frames on the floor (a
                            // ring): the takeoff's is the highest
   int m_velNext;           // the ring's next entry
@@ -237,8 +268,7 @@ public:
   int m_pitchMove; // eased from its pitch's change (MotoAi::Wheels): its
                    // model's channel's z position
   int m_pitchTurn; // its channel's x angle
-  int m_jump;      // 1 in a jump (MotoAi::Steer, the line's gates with bit 7),
-                   // -2 at its end, 0 none
+  int m_jump;      // JUMP_*: at the line's gates with bit 7 (MotoAi::Steer)
   int m_jumpGate;  // the gate it jumped at (-1 none)
   Vector3 m_aim;   // the point it steers to (MotoAi::Steer)
   int m_playerGap; // how far it is ahead of the player's bike; never read
@@ -247,16 +277,16 @@ public:
   int m_driftYaw;  // the model turned by a sharp turn (MotoAi::Lean, when
                    // drifting)
   int m_428;
-  int m_surface;     // the surface under it (MotoAi::Behave)
-  int m_pressure;    // how close it is to the player's bike, one place apart
-                     // (4.12)
-  int m_targetSpeed; // the speed it aims for (MotoAi::Speeds)
-  int m_breakTime;   // ms left of its break away ahead of the player (state 1)
-  int m_pressTime;   // ms left pressing the player (state 7)
-  int m_groundLevel; // 0x1000 on the floor, 0 in the air, by m_groundEvent
-  int m_groundRate;  // its change (4.12 a s); only kept in m_lastGroundRate
+  int m_surface;        // the surface under it (MotoAi::Behave)
+  int m_pressure;       // how close it is to the player's bike, one place apart
+                        // (4.12)
+  int m_targetSpeed;    // the speed it aims for (MotoAi::Speeds)
+  int m_breakTime;      // ms left of its break away ahead of the player
+  int m_pressTime;      // ms left pressing the player
+  int m_groundLevel;    // 0x1000 on the floor, 0 in the air, by m_groundEvent
+  int m_groundRate;     // its change (4.12 a s); only kept in m_lastGroundRate
   int m_lastGroundRate; // never read
-  int m_groundEvent;    // 1 landed, 2 jumped
+  int m_groundEvent;    // GROUND_*
   int m_settings;       // its index in the race module's AI settings (m_390)
   int m_dt;             // the frame's length (s, 4.12)
   int m_frameMs;        // and in ms; never read
@@ -273,19 +303,11 @@ public:
   int m_pressSecs;
   int m_behindBoost; // added to the player's speed when it presses from behind
   int m_aheadBoost;  // and from ahead
-  int m_startAccel;  // the acceleration at the start (m_behaviour 6)
+  int m_startAccel;  // the acceleration at the start (BEHAVIOUR_START)
   int m_startDist;   // the start's distance
-  // What it does (MotoAi::Behave): 0 its line, 1 break away ahead of the
-  // player, 2 follow m_target, 3 held behind m_target at a stop, 4 the race
-  // over, 5 follow m_target closely, 6 the start, 7 press the player, 8 set by
-  // the traffic (chunk_48)
-  int m_behaviour;
-  // And how (by m_behaviour and the surface): 1 half the lines' speeds, 2 the
-  // slow settings' speeds, 4 no faster than m_target, 8 stopped, 0x20
-  // m_target's speed plus a margin, 0x40 no turning (the start), 0x100 no lean,
-  // 0x200 the player's pace, 0x400 slowed to 0x19000 (bits 0x10, 0x80 also set)
-  int m_driveFlags;
-  MotoAi *m_target; // the bike it follows or presses
+  int m_behaviour;   // BEHAVIOUR_*
+  int m_driveFlags;  // DRIVE_*
+  MotoAi *m_target;  // the bike it follows or presses
 
   // Its methods (chunk_42): the constructor and destructor, its matrix from
   // its angles, its reset (its lane from the race's kind), its settings by the

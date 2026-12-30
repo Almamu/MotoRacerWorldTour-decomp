@@ -1109,7 +1109,8 @@ void Traffic::Collide(RaceEntry *w) {
           lim2 = c < -e->m_minZ ? -e->m_minZ : c > 0x19000 ? 0x19000 : c;
           if (ahead > 0 && d2.vz >= -lim2 && d2.vz <= e->m_maxZ &&
               d2.vx <= e->m_maxX + lo && d2.vx >= e->m_minX - hi) {
-            ((MotoAi *)m)->m_behaviour = 8; // an AI bike (m_human clear)
+            ((MotoAi *)m)->m_behaviour =
+                MotoAi::BEHAVIOUR_TRAFFIC_STOP; // an AI bike (m_human clear)
           }
         }
         if (d2.vx <= e->m_maxX && d2.vx >= e->m_minX && d2.vz <= e->m_maxZ &&
