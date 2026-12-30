@@ -112,6 +112,22 @@ struct RaceEntry {
   };
   // The rider's tracks from this one on are the tricks (gTrickMessages)
   enum { FIRST_TRICK_TRACK = 26 };
+  // Its kind (m_bits.m_kind; a Seat's m_kind too)
+  enum {
+    KIND_NONE,
+    KIND_PLAYER, // a CobjetMotoHumain, a player's
+    KIND_AI,     // the AI's
+    KIND_GHOST   // a CobjetMotoHumain replaying a run (training with a
+                 // shadow, time attack)
+  };
+  // Its mode (m_flagBytes[1]; RaceModeName's names)
+  enum {
+    MODE_UNUSED,
+    MODE_NOT_STARTED,
+    MODE_RUNNING,
+    MODE_ARRIVED,
+    MODE_ELIMINATED
+  };
 
   union {
     int m_flags; // & 0x7E: its kind

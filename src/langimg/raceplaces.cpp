@@ -45,8 +45,9 @@ int CModuleMr3::StartIdle() {
   RaceEntry *b = m_race->m_entries;
 
   for (i = 0; i < 5; b++, i++) {
-    if ((((u32)b->m_flags >> 6) & 1) && b->m_flagBytes[1] == 1 &&
-        (int)(b->m_flags << 26) >> 27 == 1 &&
+    if ((((u32)b->m_flags >> 6) & 1) &&
+        b->m_flagBytes[1] == RaceEntry::MODE_NOT_STARTED &&
+        (int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER &&
         gRace->m_race->m_settings->m_discipline !=
             RaceSettings::DISCIPLINE_FREESTYLE &&
         gRace->m_race->m_settings->m_discipline !=
@@ -514,7 +515,8 @@ void CModuleMr3::RaceReset() {
       int n;
       int a[5];
 
-      n = CountOfKind(m_race, 1) + CountOfKind(m_race, 2);
+      n = CountOfKind(m_race, RaceEntry::KIND_PLAYER) +
+          CountOfKind(m_race, RaceEntry::KIND_AI);
       for (i = 4; i != 0; i--) {
         a[i] = -1;
       }
@@ -534,7 +536,7 @@ void CModuleMr3::RaceReset() {
           ResetEntry(b, k, i);
         }
       }
-      n = CountOfKind(m_race, 3);
+      n = CountOfKind(m_race, RaceEntry::KIND_GHOST);
       for (i = 0; i < n; i++) {
         int k = m_race->m_kind3Entries[i];
 
@@ -561,7 +563,7 @@ void CModuleMr3::RaceReset() {
       int j;
 
       for (j = 0; j < 5; j++, b++) {
-        if ((b->m_flags & 0x7E) == 0x42) {
+        if (b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
           int m = n++;
 
           b->SetPath(&m_restarts->m_paths[m]);
@@ -685,8 +687,8 @@ void CModuleMr3::StoreEntryOrder() {
   int i1 = 0;
   int i2 = 0;
   int n = 0;
-  int n1 = Mr3CountKind(m_race, 1);
-  int n2 = Mr3CountKind(m_race, 2);
+  int n1 = Mr3CountKind(m_race, RaceEntry::KIND_PLAYER);
+  int n2 = Mr3CountKind(m_race, RaceEntry::KIND_AI);
   int k;
 
   if (n2 > 0) {
@@ -745,11 +747,11 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   int j;
 
   if ((((u32)b->m_flags >> 6) & 1) == 0) {
-    b->SetMode(0);
+    b->SetMode(RaceEntry::MODE_UNUSED);
     return;
   }
   b->ClearState();
-  b->SetMode(1);
+  b->SetMode(RaceEntry::MODE_NOT_STARTED);
   b->m_time = (u32)-1;
   b->m_lap = -1;
   b->m_flags &= ~0x80;
@@ -766,9 +768,9 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
   }
   s = b->m_bike;
   PlaceOnGrid(b, n, k);
-  if ((int)(b->m_flags << 26) >> 27 == 1) {
+  if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     ((CobjetMotoHumain *)s)->Reset();
-  } else if ((int)(b->m_flags << 26) >> 27 == 2) {
+  } else if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_AI) {
     ((MotoAi *)s)->Reset(this);
   }
   PlaceBike(n);
@@ -778,7 +780,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
     b->m_toLine = 0;
   }
   s->PlaceColl((CollSurface *)m_coll);
-  if ((int)(b->m_flags << 26) >> 27 == 1) {
+  if ((int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     CollFace *nd = 0;
     Vector3 v = s->m_pos;
     CollSurface *g = (CollSurface *)m_coll;
@@ -856,7 +858,7 @@ void CModuleMr3::KeepGhost() {
       b = &r->m_entries[r->m_humanEntries[0]];
     }
     k = r->m_placeOf[r->m_kind3Entries[0]];
-    if (b->m_flagBytes[1] == 3) {
+    if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
       if (!gMr3PlaybackPathSmall ||
           ((ReplayPath *)&gMr3PlaybackPathSmall)->HasRoom() || k > 0) {
         ((ReplayPath *)&gMr3PlaybackPathSmall)

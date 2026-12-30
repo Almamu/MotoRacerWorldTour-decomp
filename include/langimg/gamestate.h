@@ -164,8 +164,8 @@ typedef struct Seat {
   s8 m_bike;  // the bike
   s8 m_rank;  // ranked by GameState::Rank
   u8 m_03;    // no use as a field (only its place in the struct)
-  int m_kind; // 1 a player, 2 the AI's (gGameAiCount of them), 3 the second
-              // bike of modes 5, 6 and 9, 0 none (RacePostModules)
+  int m_kind; // its entry's kind (RaceEntry::KIND_*; RacePostModules): the
+              // AI's gGameAiCount of them, a ghost in training and time attack
 
   Seat();       // cleared
   void Clear(); // no bike, kind or rank

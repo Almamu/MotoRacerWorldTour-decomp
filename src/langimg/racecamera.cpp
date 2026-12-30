@@ -225,20 +225,20 @@ void CModuleMr3::CamerasUpdate() {
  * when it isn't racing. */
 void CModuleMr3::CameraModeFromBike(int i, RaceEntry *b) {
   if (b->m_cockpitView) {
-    if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
+    if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER && b->m_controls &&
         b->m_controls->m_rearView && !b->Crashed()) {
       m_camMode[i] = 9;
     } else {
       m_camMode[i] = 7;
     }
   } else if (b->m_eyeView) {
-    if (((b->m_flags << 26) >> 27) == 1 && b->m_controls &&
+    if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER && b->m_controls &&
         b->m_controls->m_rearView && !b->Crashed()) {
       m_camMode[i] = 9;
     } else {
       m_camMode[i] = 8;
     }
-  } else if (((b->m_flags << 26) >> 27) == 1) {
+  } else if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER) {
     if (b->m_controls) {
       if (b->m_controls->m_rearView && !b->Crashed()) {
         m_camMode[i] = 9;
@@ -555,7 +555,7 @@ void CModuleMr3::CameraMode9(int i) {
   CobjetMotoHumain *m = 0;
   RaceEntry *b = RaceGetEntry(m_race, (s8)m_race->m_humanEntries[k]);
 
-  if (b && (b->m_flags & 0x7E) == 0x42) {
+  if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = (CobjetMotoHumain *)b->m_bike;
   }
   if (m) {
@@ -628,7 +628,7 @@ void CModuleMr3::CameraMode8(int i) {
   RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
   Camera *c;
 
-  if (b && (b->m_flags & 0x7E) == 0x42) {
+  if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
   }
   c = m_cameras[i];
@@ -719,7 +719,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
   CobjetMotoHumain *mb;
   RaceEntry *bk;
 
-  if (b && (b->m_flags & 0x7E) == 0x42) {
+  if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
   }
   mb = m;
@@ -1210,7 +1210,7 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
   CobjetMotoHumain *m = 0;
   RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[k]);
 
-  if (b && (b->m_flags & 0x7E) == 0x42) {
+  if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
   }
   if (m) {
@@ -1336,7 +1336,7 @@ void CModuleMr3::CameraPath(int i) {
   CobjetMotoHumain *m = 0;
   RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
 
-  if (b && (b->m_flags & 0x7E) == 0x42) {
+  if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
   }
   if (m) {

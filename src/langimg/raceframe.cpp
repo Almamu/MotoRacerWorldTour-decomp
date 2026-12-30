@@ -164,7 +164,7 @@ void CModuleMr3::DrawSlipstream(int i) {
   if (k >= 0) {
     b = &r->m_entries[k];
   }
-  if (b && (int)(b->m_flags << 26) >> 27 == 1) {
+  if (b && (int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) {
     int v = ((CobjetMotoHumain *)b->m_bike)->m_slipstream;
     if (v > 0x1000) {
       v = 0x1000;
@@ -628,8 +628,10 @@ int CModuleMr3::Frame() {
           RaceEntry *b;
 
           for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
-            if ((b->m_flags & 0x7E) == 0x42 && b->Checkpoints(this)) {
-              b->SetMode(3);
+            if (b->m_bits.m_racing &&
+                b->m_bits.m_kind == RaceEntry::KIND_PLAYER &&
+                b->Checkpoints(this)) {
+              b->SetMode(RaceEntry::MODE_ARRIVED);
               if (!m_replaying) {
                 m_race->SortPlaces(0);
                 {

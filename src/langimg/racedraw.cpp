@@ -222,7 +222,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           if (rr->m_humanEntries[0] >= 0) {
             b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
           }
-          if (b->m_flagBytes[1] == 3 &&
+          if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED &&
               (!b->m_place || kind == Mr3ScriptStep::KIND_AUTOPILOT) &&
               rr->m_ghostBike) {
             CobjetMotoHumain *nb, *old;
@@ -263,7 +263,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           if (rr->m_humanEntries[0] >= 0) {
             b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
           }
-          if (b->m_flagBytes[1] == 3) {
+          if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
             r = 1;
             o->m_cameras[0]->m_swingState = 6;
             o->m_bikesState = 0;
@@ -663,7 +663,7 @@ void CModuleMr3::DrawBikes(Display *s) {
           int old;
 
           if (i != 1 || m_race->m_mode != Race::MODE_TRAINING_SHADOW ||
-              b->m_flagBytes[1] != 3) {
+              b->m_flagBytes[1] != RaceEntry::MODE_ARRIVED) {
             int hit = m_frustums[j].Frustum::Contains(
                 &b->m_bike->m_pos, 0x3000, m_world->m_viewDistance, &depth);
 
@@ -713,7 +713,8 @@ void CModuleMr3::DrawBikes(Display *s) {
               }
               // The kind as shifts, not m_f.m_kind: GCC folds the bitfield's
               // == 1 into andi 0x3E and a compare with 2
-              if ((m_race->m_kind == 4 && (int)(b->m_flags << 26) >> 27 == 1) ||
+              if ((m_race->m_kind == 4 &&
+                   (int)(b->m_flags << 26) >> 27 == RaceEntry::KIND_PLAYER) ||
                   b->m_crashing ||
                   (n == 1 && gGameState.m_mode == GameState::MODE_FREESTYLE)) {
                 l = 3;
@@ -874,9 +875,9 @@ HudLayout *CModuleMr3::PlayerHudLayout(int i) {
   if (r->m_mode & Race::MODES_TWO_PLAYERS) {
     int v;
 
-    if (b->m_flagBytes[1] == 3) {
+    if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
       v = 8;
-    } else if (b->m_flagBytes[1] == 4) {
+    } else if (b->m_flagBytes[1] == RaceEntry::MODE_ELIMINATED) {
       v = 6;
     } else {
       v = r->m_kind;

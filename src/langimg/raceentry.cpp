@@ -103,7 +103,7 @@ void Race::SortPlaces(int unused) {
     if (((u32)k->m_flags >> 6) & 1) {
       int m = k->m_flagBytes[1]; // its mode (RaceEntry::SetMode)
 
-      if ((u8)(m - 1) < 2) {
+      if (m == RaceEntry::MODE_NOT_STARTED || m == RaceEntry::MODE_RUNNING) {
         if (!f4 && !f30) {
           int lap = k->m_lap + 1;
           TrackSection *e = m_sections.SectionAt(k->m_sec);
@@ -132,7 +132,7 @@ void Race::SortPlaces(int unused) {
             }
           }
         }
-      } else if ((u8)m == 3) {
+      } else if ((u8)m == RaceEntry::MODE_ARRIVED) {
         int v, w;
 
         if (f30) {
@@ -142,7 +142,8 @@ void Race::SortPlaces(int unused) {
         }
         w = v | i;
         c[nc++] = w;
-      } else if ((u8)m == 4 || (u8)m == 1) {
+      } else if ((u8)m == RaceEntry::MODE_ELIMINATED ||
+                 (u8)m == RaceEntry::MODE_NOT_STARTED) {
         b[nb++] = (k->m_time << 3) | i;
       }
     }
@@ -234,12 +235,12 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
     RaceEntry::RaceEntryBits f;
 
     slot[i] = -1;
-    b->SetMode(0);
+    b->SetMode(RaceEntry::MODE_UNUSED);
     f = b->m_bits;
     f.m_kind = (&gGameState.m_seats[4])[i - 4].m_kind;
     f.m_racing = (u32)f.m_kind != 0;
     b->m_bits = f;
-    if (((b->m_flags << 26) >> 27) == 1) {
+    if (((b->m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER) {
       if (m_mode == MODE_TRIAL_2P || m_mode == MODE_FREESTYLE_2P ||
           gGameState.m_mode == GameState::MODE_DRAGSTER) {
         j = i;
@@ -256,7 +257,7 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
     RaceEntry *b = &m_entries[i];
 
     if (((u32)b->m_flags >> 6) & 1) {
-      if (((b->m_flags << 26) >> 27) != 1) {
+      if (((b->m_flags << 26) >> 27) != RaceEntry::KIND_PLAYER) {
         while (j < 8 && slot[j] != -1) {
           j++;
         }
@@ -549,7 +550,7 @@ found:
 }
 
 void RaceEntry::SetCockpit(CModuleMr3 *c) {
-  if (((m_flags << 26) >> 27) == 1) {
+  if (((m_flags << 26) >> 27) == RaceEntry::KIND_PLAYER) {
     m_cockpit = c->m_cockpit;
   }
 }
