@@ -19,6 +19,9 @@ struct BitStreamBlock {
 
 // A bit stream (0x28 bytes)
 struct BitStream {
+  // How it's open (m_mode)
+  enum { MODE_CLOSED, MODE_READ, MODE_WRITE };
+
   u32 *m_words;           // 0x00, its words
   BitStreamBlock *m_blks; // its blocks
   u32 *m_word;            // 0x08, the word at the position
@@ -28,7 +31,7 @@ struct BitStream {
   int m_wordCount;        // 0x18, the words, from the start
   int m_halfCount;        // the halves, from the start
   int m_size;             // 0x20, the size in bytes
-  short m_mode;           // 0x24, 2 when written to, 1 when read
+  short m_mode;           // 0x24: MODE_*
   s8 m_owned;             // the words are its own, to free
   s8 m_bit;               // the bit of the word at the position
 
@@ -44,7 +47,7 @@ struct BitStream {
   int Tell();      // the bytes before the position
   int Left();      // the bytes after it
   void
-  Open(int mode); // opened from the start (2: written, its first word cleared)
+  Open(int mode); // opened from the start (written: its first word cleared)
   void Close();   // closed
   void SetWord(u32 v);      // the word at the position set
   u32 GetWord();            // the word at the position

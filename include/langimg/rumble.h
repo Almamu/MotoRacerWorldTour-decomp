@@ -18,8 +18,16 @@ struct RaceEntry;
 
 // Two counters for each player
 struct Rumble {
-  int m_since[2]; // the frames since a jolt began, up to 75 (75: none)
-  int m_fade[2];  // the steps of a landing's fading jolt, up to 5
+  enum {
+    NO_JOLT = 75,   // m_since's frames a jolt lasts, and its value with none
+    FADE_STEPS = 5, // the steps of a landing's fading jolt
+    PATTERN_NONE = 0,
+    PATTERN_FULL = 6, // every step on (the patterns denser up to it)
+    PATTERN_STEPS = 8 // a pattern's steps
+  };
+
+  int m_since[2]; // the frames since a jolt began, up to NO_JOLT
+  int m_fade[2];  // the steps of a landing's fading jolt, up to FADE_STEPS
 
   // Not a real constructor: CModuleMr3's constructor calls it after storing
   // its vtable field, which a member's constructor would precede
@@ -40,9 +48,10 @@ extern int
 extern int gRumbleOn;  // the motors run (else they're stopped)
 extern int gRumbleEnabled[2]; // each pad's vibration on (2)
 extern int
-    gRumblePattern[];   // each pad's pattern (2; 0: none, 1-6 by the speed)
-extern int gRumbleStep; // the patterns' step, counting to 8
-extern int gRumblePatterns[][8]; // the patterns' first motor's values by step
+    gRumblePattern[]; // each pad's pattern (2; 1 to PATTERN_FULL by the speed)
+extern int gRumbleStep; // the patterns' step, counting to PATTERN_STEPS
+extern int gRumblePatterns[][Rumble::PATTERN_STEPS]; // the patterns' first
+                                                     // motor's values by step
 
 void RumbleVSync(void); // each frame: the pads' motors set from their patterns
 

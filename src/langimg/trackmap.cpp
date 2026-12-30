@@ -44,11 +44,11 @@ void TrackMapDraw(TrackMap *m) {
           Vector3 v = b->m_bike->m_pos >> 12;
           m->m_mat.Rotate(&v, &w);
           w += *((Vector3 *)m->m_mat.t);
-          col = 0xF04020;
+          col = TrackMap::DOT_COLOUR;
           if ((int)(b->m_flags << 26) >> 27 == 1) {
-            col = 0xFF40;
+            col = TrackMap::PLAYER_DOT_COLOUR;
           } else if (!*pl) {
-            col = 0xFF;
+            col = TrackMap::LEADER_DOT_COLOUR;
           }
           p = (u_long *)gPacketNext;
           p[0] = 0x4000000;
@@ -73,7 +73,7 @@ void TrackMapDraw(TrackMap *m) {
         p->tag = 0x1000000;
         p->code[0] = (m->m_dot->m_tpage & 0x1FF) | 0xE1000200;
         ADD_PRIM(gOt + 1, gPacketNext);
-        gPacketNext += 8;
+        gPacketNext += sizeof(DR_TPAGE);
       }
     }
     if (m->m_image) {
@@ -83,24 +83,24 @@ void TrackMapDraw(TrackMap *m) {
       p->rgbc = 0x2EFFFFFF;
       p->x0 = m->m_x;
       p->y0 = m->m_y;
-      p->x1 = m->m_x + 0x68;
+      p->x1 = m->m_x + TrackMap::WIDTH;
       p->y1 = m->m_y;
       p->x2 = m->m_x;
-      p->y2 = m->m_y + 0x40;
-      p->x3 = m->m_x + 0x68;
-      p->y3 = m->m_y + 0x40;
+      p->y2 = m->m_y + TrackMap::HEIGHT;
+      p->x3 = m->m_x + TrackMap::WIDTH;
+      p->y3 = m->m_y + TrackMap::HEIGHT;
       p->uv0.b.u = m->m_image->m_u0;
       p->uv0.b.v = m->m_image->m_v0;
-      p->uv1.b.u = m->m_image->m_u0 + 0x68;
+      p->uv1.b.u = m->m_image->m_u0 + TrackMap::WIDTH;
       p->uv1.b.v = m->m_image->m_v0;
       p->uv2.b.u = m->m_image->m_u0;
-      p->uv2.b.v = m->m_image->m_v0 + 0x40;
-      p->uv3.b.u = m->m_image->m_u0 + 0x68;
-      p->uv3.b.v = m->m_image->m_v0 + 0x40;
+      p->uv2.b.v = m->m_image->m_v0 + TrackMap::HEIGHT;
+      p->uv3.b.u = m->m_image->m_u0 + TrackMap::WIDTH;
+      p->uv3.b.v = m->m_image->m_v0 + TrackMap::HEIGHT;
       p->uv1.h.attr = m->m_image->m_tpage;
       p->uv0.h.attr = m->m_image->m_clut;
       ADD_PRIM(gOt + 1, gPacketNext);
-      gPacketNext += 0x28;
+      gPacketNext += sizeof(PacketFT4);
     }
   }
 }
