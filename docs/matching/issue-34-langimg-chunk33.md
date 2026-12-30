@@ -25,7 +25,7 @@ One file, `src/langimg/chunk_33.cpp`, 0x800536F4-0x800554E0.
 ## The settings
 
 GCC 2.91.66, `-G8`, split addresses, divisions without checks, small
-globals `gSlipstreamImage0`, `gSlipstreamImage1`, `gSlipstreamImage2` and `gSlipstreamImage3`;
+globals `CModuleMr3::s_slipstreamImage0`, `CModuleMr3::s_slipstreamImage1`, `CModuleMr3::s_slipstreamImage2` and `CModuleMr3::s_slipstreamImage3`;
 `-fmove-all-movables` and maspsx's `--jtbl-align=2` since wave 2 (below).
 
 ## Notes
@@ -175,7 +175,7 @@ without the copy into `w`, 29-31. The permuter (5000 iterations from the
 6-off base) found nothing.
 
 The greedy pass kept, parked: `CModuleMr3::DrawSlipstream` (93 to 88: `p =
-&gSlipstreamImage0; p += n;`, a `do` around `gSpriteLevel = 0x80`, the two flag
+&CModuleMr3::s_slipstreamImage0; p += n;`, a `do` around `gSpriteLevel = 0x80`, the two flag
 stores swapped).
 
 ### Wave 8 (group 3l), second batch
@@ -205,7 +205,7 @@ out of its `do { } while (0)`, which the other changes made unneeded.
 ## Wave 10 (group 3n)
 
 `CModuleMr3::DrawSlipstream` (89 off) tried: the loop's table row through one
-pointer (`int *e = D_800C677C[n];`), a base pointer local, a `for`, and
+pointer (`int *e = CModuleMr3::s_slipstreamOffsets[n];`), a base pointer local, a `for`, and
 a `goto` loop. The original indexes the table from `n` in each pass
 (`sll $v0, $s0, 3` in the back branch's delay slot, the base hoisted to
 `$s4`); GCC strength-reduces both reads (`-dL`: "giv ... reduced"). The
@@ -216,7 +216,7 @@ a `goto` loop. The original indexes the table from `n` in each pass
 
 `CModuleMr3::DrawSlipstream`: 46 to 8 aligned (89 to 11 off), scheduling only now.
 - The table row through one pointer bumped between its words (`int *e =
-  D_800C677C[n]; int tx = *e++ - 0x20; int ty = *e + 0x20;`): GCC no
+  CModuleMr3::s_slipstreamOffsets[n]; int tx = *e++ - 0x20; int ty = *e + 0x20;`): GCC no
   longer strength-reduces the two reads, so the row's address is
   rebuilt from `n` each pass (`sll $v0, $s0, 3` in the back branch's
   delay slot) off one hoisted base, and the frame and saved registers
@@ -226,17 +226,17 @@ a `goto` loop. The original indexes the table from `n` in each pass
   original sign-extends the 1-bit field (`negu`) before testing it;
   `!o->m_00a`, `== 0` and `(int)` casts fold it to the `andi`.
 - The speed's step stored and then added in two statements
-  (`gSlipstreamStep[i] = (v & 0x1E00) >> 10; gSlipstreamFrame[i] += gSlipstreamStep[i];`)
+  (`CModuleMr3::s_slipstreamStep[i] = (v & 0x1E00) >> 10; CModuleMr3::s_slipstreamFrame[i] += CModuleMr3::s_slipstreamStep[i];`)
   in place of the chained assignment in a `do { } while (0)` (30 to 13
   aligned): GCC adds the stored value without reloading it, as the
   original.
-- No `do` around the brightness's store, `p = &gSlipstreamImage0 + n` in one
+- No `do` around the brightness's store, `p = &CModuleMr3::s_slipstreamImage0 + n` in one
   expression, the screen's load before `n`, and the brightness's store
   before the colour's (the greedy sweep's swap, 12 to 8).
 
 Left: the table's base is built in `$v0` and copied to `$s4` where the
 original builds it in `$s4`, and the colour's store, the screen's load
-and `&gSlipstreamImage0` come in a different order. Not it: every order of the
+and `&CModuleMr3::s_slipstreamImage0` come in a different order. Not it: every order of the
 six statements from the mode's store to `p` (359 variants), the base in
 a local (`int (*tab)[2]` or `int *` with `n * 2`) set at four places
 (9-18), `-fno-move-all-movables`, `-fno-strength-reduce`.
@@ -244,16 +244,16 @@ a local (`int (*tab)[2]` or `int *` with `n * 2`) set at four places
 ## Wave 12 (group 3p)
 
 `CModuleMr3::DrawSlipstream`: 8 to 6 aligned (11 to 9 off). The images' table
-declared with one row (`extern int D_800C677C[1][2];`, an 8-byte
+declared with one row (`extern int CModuleMr3::s_slipstreamOffsets[1][2];`, an 8-byte
 object): GCC loads its address as one `la`, both halves in `$s4`, as
 the original does, where the full-size array split it with the high half in
 `$v0` (matching_techniques.md, "Why the scalar declaration works").
 Left: the stores to the brightness and colour, the screen's load and
-`&gSlipstreamImage0` come in another order, so `&gSlipstreamImage0` takes `$v0` where
+`&CModuleMr3::s_slipstreamImage0` come in another order, so `&CModuleMr3::s_slipstreamImage0` takes `$v0` where
 the original has `$a0`. Not it: every order of the mode, brightness and
 colour stores, the screen's load, `n` and `p` (the source order doesn't
 change the schedule at all), the three stores through an inline (with
-`int` or `u8` parameters), `p` as `n + &gSlipstreamImage0`, `&(&gSlipstreamImage0)[n]`,
+`int` or `u8` parameters), `p` as `n + &CModuleMr3::s_slipstreamImage0`, `&(&CModuleMr3::s_slipstreamImage0)[n]`,
 by bytes, or through an alias `int[1]`, `[2]`, `[4]` or `[]`; the
 swap, `do` and split sweeps find nothing.
 
@@ -275,7 +275,7 @@ before the loop (the three stores to `gSpriteMode`, `gSpriteLevel` and
 `gSpriteRed`, `scr`, `n`) give 6 or worse. The scheduler places the
 stores the same way whatever their order (they are to distinct globals).
 The difference is `gSpriteLevel`'s store: the original's comes last, so
-0x80 holds `$v0` and `&gSlipstreamImage0` takes `$a0`.
+0x80 holds `$v0` and `&CModuleMr3::s_slipstreamImage0` takes `$a0`.
 
 ## Group 3v
 
@@ -317,10 +317,10 @@ A greedy sweep (aligned) on `CModuleMr3::DrawSlipstream` (6): nothing better.
 
 `CModuleMr3::DrawSlipstream` matched. A permuter run (`-j1`, 30 min, 19.8k
 iterations, base score 280) found score 0 in 54 variants, all the same
-change: `&gSlipstreamImage0` assigned to a pointer local before `p = ... + n`.
-Written plainly as `imgs = &gSlipstreamImage0; p = imgs + n;` (with `imgs`
+change: `&CModuleMr3::s_slipstreamImage0` assigned to a pointer local before `p = ... + n`.
+Written plainly as `imgs = &CModuleMr3::s_slipstreamImage0; p = imgs + n;` (with `imgs`
 declared in the block) it matches. With the address as its own
 statement, the `lui`/`addiu` pair is a pseudo of its own that sched1
 places earlier, before the text's brightness and colour stores, as the
-original does. Spelled as `p = &gSlipstreamImage0; p += n;` it gets worse (8
-aligned), and `&(&gSlipstreamImage0)[n]` stays at 6.
+original does. Spelled as `p = &CModuleMr3::s_slipstreamImage0; p += n;` it gets worse (8
+aligned), and `&(&CModuleMr3::s_slipstreamImage0)[n]` stays at 6.

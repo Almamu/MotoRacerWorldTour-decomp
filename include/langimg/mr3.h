@@ -551,6 +551,19 @@ struct CModuleMr3 : CModuleKeep {
   void DrawPoints(int i, RaceEntry *b);
   void DrawSlipstream(int i);
   void DrawCrouch(struct Display *g, int i, int a);
+
+  // The slipstream's sprites (DrawSlipstream; raceframe.cpp's .data): by
+  // player, their frame (in 4ths, to 16; -1 at RaceReset) and its step by the
+  // strength, where each of the four images goes, and the images (gVrmTable's,
+  // got at the first draw, cleared at RaceReset). The images are four objects,
+  // walked from the first's address: an array (16 bytes, not small data to
+  // cc1 at -G8) moves DrawSlipstream's address load (9 instructions differ)
+  static int s_slipstreamFrame[2];
+  static short s_slipstreamStep[2];
+  static int s_slipstreamOffsets[4][2];
+  static int s_slipstreamImage0, s_slipstreamImage1, s_slipstreamImage2,
+      s_slipstreamImage3;
+
   // A message on player i's feed for ms, with the image of its kind (0-4,
   // s_messageLines): the feed's line, or -1
   int Message(char *s, int ms, u32 i, int kind, int colour, int d);
@@ -641,10 +654,8 @@ extern int gMr3IntroDone,
     gReplayIntroSkipFlag;      // gReplayIntroSkipFlag: a kind-4 replay's intro
                                // skipped (the panels end)
 extern int gRacePicAspects[2]; // the pictures' aspects (w / -h)
-extern int gSlipstreamFrame[2];
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
-extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 // The bike's suffix in the level's file names ("b" for the second bike, or
 // none; modulemr3.cpp's)
 extern char *gBikeSuffix;

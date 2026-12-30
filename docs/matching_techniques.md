@@ -4235,11 +4235,11 @@ D71d).
 - **A global's address in a pointer local of its own, then the index
   added.** When the original's `lui`/`addiu` of a table comes earlier than
   ours (before stores that come before it in the source), take the
-  address in its own statement: `imgs = &gSlipstreamImage0; p = imgs + n;`
-  instead of `p = &gSlipstreamImage0 + n;`. The address is then a pseudo of its
+  address in its own statement: `imgs = &CModuleMr3::s_slipstreamImage0; p = imgs + n;`
+  instead of `p = &CModuleMr3::s_slipstreamImage0 + n;`. The address is then a pseudo of its
   own, which sched1 can place among the earlier stores. chunk_33's
   `CModuleMr3::DrawSlipstream` (6 aligned to matching; found by the permuter).
-  `p = &gSlipstreamImage0; p += n;` does not do it (8 aligned).
+  `p = &CModuleMr3::s_slipstreamImage0; p += n;` does not do it (8 aligned).
 - **Each loop on a pointer of its own, the shared one set after it.** A
   stack slot that takes a register's value at a loop's exit (`sw $t6,
   0x48($sp)` after the loop, the loop stepping `$t6`) is a variable

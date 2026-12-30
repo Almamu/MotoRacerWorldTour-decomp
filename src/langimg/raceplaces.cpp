@@ -192,7 +192,6 @@ extern int
 extern int gMr3IntroDone;
 extern int gReplayCaptionEntry;
 extern int gRaceMusicPicked; // the race's music track, by the track's class
-extern int gSlipstreamImage3;
 void MapMarkersReset(void);
 
 /* The file's .data (0x800C690C): its strings, several read more than once
@@ -565,7 +564,7 @@ void CModuleMr3::RaceReset() {
     }
     gRacePanel->Setup(this);
     for (i = 1; i >= 0; i--) {
-      gSlipstreamFrame[i] = -1;
+      s_slipstreamFrame[i] = -1;
       if (gRaceGap) {
         ((RaceGap *)gRaceGap)->Clear(i);
       }
@@ -573,10 +572,10 @@ void CModuleMr3::RaceReset() {
         ((TrickMsg *)gTrickMsg)->Clear(i);
       }
     }
-    gSlipstreamImage3 = 0;
-    gSlipstreamImage2 = 0;
-    gSlipstreamImage1 = 0;
-    gSlipstreamImage0 = 0;
+    s_slipstreamImage3 = 0;
+    s_slipstreamImage2 = 0;
+    s_slipstreamImage1 = 0;
+    s_slipstreamImage0 = 0;
     memset(gProgressGauge, 0, 8);
     {
       // A pin, as the Seq::ResetLinks loop's: the argument set before the loop
