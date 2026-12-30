@@ -71,7 +71,7 @@ void ReplayInput::Clear() {
   memset(&m_cur, 0, 12);
   memset(&m_prev, 0, 12);
   m_hasControls = 0;
-  m_stream.Open(2);
+  m_stream.Open(BitStream::MODE_WRITE);
 }
 
 /* The table reset. */
@@ -83,7 +83,7 @@ void ReplayInput::Rewind() {
   m_hasControls = 0;
   memset(&m_cur, 0, 12);
   memset(&m_prev, 0, 12);
-  m_stream.Open(1);
+  m_stream.Open(BitStream::MODE_READ);
 }
 
 /* The entry at the cursor, or 0 past the end. */
