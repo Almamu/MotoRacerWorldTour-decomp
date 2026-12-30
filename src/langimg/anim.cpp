@@ -1518,7 +1518,7 @@ void Anim::DrawKind1(Matrix *m) {
   AnimModel *model;
   s8 *order;
   AnimFaceGroup *g;
-  u8 *spad;
+  AnimScratch *spad;
   int i;
   // sh: the clamped quotient; k: the quotient's copy (set in two blocks,
   // so a global pseudo)
@@ -1557,31 +1557,24 @@ void Anim::DrawKind1(Matrix *m) {
   GTE_CTC2(m->t[1], 14);
   GTE_CTC2(m->t[2], 15);
   model = m_model;
-  // A workaround: chans, pts and the shift loaded through plain pointers,
-  // not as fields. A field's load (MEM_IN_STRUCT_P) at a varying address
-  // can't alias the scalar stores at the scratchpad's fixed 0x3F0 and
-  // 0x3F4, so sched1 sank chans and pts (births: set once, no use in the
-  // block) to the block's end, and the spill registers rotated the wrong
-  // way (ng $t8, last $t9, chans $t5, pts $t8). As plain loads they may
-  // alias the stores (sched1 keeps them above) and the stack's spill
-  // stores (sched2 keeps them after the spills before them): chans $t8,
-  // ng $t9, pts $t5, last $t8, and the loads in the original's order
-  chans = *(AnimChannel **)((u8 *)this + 8);
+  // The face codes are the scratchpad's fields: as scalar stores at a fixed
+  // address no field load could alias them, and sched1 sank chans and pts
+  chans = m_chans;
   order = model->m_order;
   g = model->m_groups;
   ng = model->m_groupCount;
   cc = m_count;
-  ks = *(short *)((u8 *)model + 0x1C);
-  pts = *(SVECTOR **)((u8 *)model + 0x14);
-  spad = (u8 *)0x1F800000;
+  ks = model->m_shift;
+  pts = model->m_points;
+  spad = (AnimScratch *)0x1F800000;
   last = ng - 1;
   i = cc + last;
-  *(int *)(spad + 0x3F0) = m_color | 0x24000000;
+  spad->m_triCode = m_color | 0x24000000;
   // The scale computed here and copied into its own variable where it's
   // first used (the original's addu $t2/$t1 there): CSE keeps the copy as
   // scale lives past the depth clamp's branches.
   sc = 0x1000 << ks;
-  *(int *)(spad + 0x3F4) = m_color | 0x2C000000;
+  spad->m_quadCode = m_color | 0x2C000000;
   nb = -m_depthBias;
   // size is the face loop's packet size too (one variable, the original's
   // $t0 in both): the loop's references give it the priority to take $t0
@@ -1771,7 +1764,7 @@ void Anim::DrawKind1(Matrix *m) {
         if (i1 < 0) {
           GTE_NCLIP();
           q = p;
-          p[1] = *(int *)(spad + 0x3F0);
+          p[1] = spad->m_triCode;
           GTE_MFC2(ms, 24);
           if (ms <= 0) {
             continue;
@@ -1807,7 +1800,7 @@ void Anim::DrawKind1(Matrix *m) {
           vd = sp + i1;
           GTE_LWC2(13, 0, vd);
           GTE_CMD("nclip");
-          p[1] = *(int *)(spad + 0x3F4);
+          p[1] = spad->m_quadCode;
           if (ms <= 0) {
             int ms2;
 
