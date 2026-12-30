@@ -104,7 +104,7 @@ void CModuleMr3::CamerasReset() {
 void CModuleMr3::SetCameraAngles(int i, int a, int b, int c) {
   m_camPitch[i] = a;
   m_camYaw[i] = b;
-  m_410[i] = c;
+  m_camRoll[i] = c;
 }
 
 void CModuleMr3::SetCameraDistance(int i, int v) { m_camDistance[i] = v; }

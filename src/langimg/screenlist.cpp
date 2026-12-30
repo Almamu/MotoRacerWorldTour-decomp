@@ -255,22 +255,22 @@ int PictureShow(WorkBuf *d, BsPicture *h, int mode, int x, int y,
 }
 
 Mr3Static::Mr3Static() {
-  m_00.m_a = 1;
-  m_28 = 0;
-  m_04 = 0;
+  m_flags.m_a = 1;
+  m_buffer = 0;
+  m_mesh = 0;
   m_08 = 0;
-  m_00.m_b = 0;
-  m_00.m_c = 0;
+  m_flags.m_b = 0;
+  m_flags.m_c = 0;
 }
 
 Mr3Static::~Mr3Static() {
-  if (m_28) {
-    operator delete(m_28);
-    m_28 = 0;
+  if (m_buffer) {
+    operator delete(m_buffer);
+    m_buffer = 0;
   }
-  if (m_04) {
-    delete m_04;
-    m_04 = 0;
+  if (m_mesh) {
+    delete m_mesh;
+    m_mesh = 0;
   }
 }
 

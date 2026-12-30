@@ -291,7 +291,7 @@ int RaceSettingsRestore(DemoHeader *s) {
     gGameState.m_p1Bike = (s8)s->m_seats.m_seat[0].m_colour;
     gGameState.m_seatBikes[0] = s->m_seats.m_seat[0].m_bike;
     *(ReplayDemoSeats *)gGameState.m_seats = s->m_seats;
-    *(ReplayDemoWords *)gGameState.m_entryOrder = s->m_2C;
+    *(ReplayDemoWords *)gGameState.m_entryOrder = s->m_entryOrder;
   }
   return r;
 }

@@ -96,8 +96,8 @@ struct Mr3Step {
   // bits 21-22: sequence 10 started, a second before the start
   // (CModuleMr3::ClockUpdate)
   unsigned m_lastSecondSeq : 2;
-  unsigned m_17 : 2; // set as the race's step starts, cleared with the clock's
-                     // start and the end; never read
+  unsigned m_stepRunning : 2; // set as the race's step starts, cleared with the
+                              // clock's start and the end; never read
   unsigned m_clockOn : 2;
   int m_idx : 5; // the step, -1 for none (bits 27-31)
   Seq *m_seqs[11];
@@ -159,11 +159,11 @@ struct Mr3Static {
     unsigned m_b : 2;
     unsigned m_c : 2;
     unsigned m_d : 16;
-  } m_00;
-  ModelMesh *m_04; // deleted with it
-  int m_08;        // only written, never read
-  u8 m_0C[0x1C];
-  void *m_28; // only freed (and cleared): nothing allocates it by name
+  } m_flags;
+  ModelMesh *m_mesh; // deleted with it
+  int m_08;          // only written, never read
+  u8 m_pad0C[0x1C];
+  void *m_buffer; // only freed (and cleared): nothing allocates it by name
 
   Mr3Static();  // chunk_58 (screenlist.cpp)
   ~Mr3Static(); // its mesh and buffer freed
@@ -173,9 +173,9 @@ struct Mr3Static {
 // CModuleMr3::BikeDraw (chunk_38) draws by detail and selection, and the
 // rider's poses RaceEntry::Animate reads
 struct Mr3BikeModels {
-  u8 m_00[4];
+  u8 m_pad00[4];
   Pose m_poses[9]; // 0x04: [1] the pose put back, [8] the one set by ids
-  u8 m_100[0x190];
+  u8 m_pad100[0x190];
   struct AnimModel *m_models[1][2]; // by detail, then selection
   FaceAnim m_faces[2][2];           // 0x298: the faces' animations
 };
@@ -241,14 +241,14 @@ struct DemoLapTimes {
   u32 m_times[5][8]; // the race's m_endLapTimes
 };
 struct DemoHeader {
-  u8 m_00[4];
-  ReplayDemoSeats m_seats;    // 0x04: gGameSeats'
-  ReplayDemoWords m_2C;       // gGameEntryOrder's
-  DemoLapTimes m_lapTimes;    // 0x40
-  int m_track;                // 0xE0: gGameTrack's
-  int m_mode;                 // gGameMode's
-  int m_raceMode;             // 0xE8: Mr3RaceArgs::m_mode's
-  int m_twoPlayers;           // gGameTwoPlayers'
+  u8 m_pad00[4];
+  ReplayDemoSeats m_seats;      // 0x04: gGameSeats'
+  ReplayDemoWords m_entryOrder; // gGameEntryOrder's
+  DemoLapTimes m_lapTimes;      // 0x40
+  int m_track;                  // 0xE0: gGameTrack's
+  int m_mode;                   // gGameMode's
+  int m_raceMode;               // 0xE8: Mr3RaceArgs::m_mode's
+  int m_twoPlayers;             // gGameTwoPlayers'
   int m_frames;               // 0xF0: the controls' recorder's frames recorded
   int m_size;                 // 0xF4: the replay buffer's size (0: no demo)
   Record m_bestLap;           // 0xF8: the race's m_bestLap
@@ -257,7 +257,7 @@ struct DemoHeader {
   int m_bike;                 // 0x11C: gGameBike's
   int m_difficulty;           // gGameDifficulty's
   int m_aiSkill;              // gGameAiSkill's
-  u8 m_128[4];
+  u8 m_pad128[4];
   int m_laps;     // gGameLaps's
   int m_randSeed; // the race's random seed (gRaceSeed's)
 };
@@ -266,7 +266,7 @@ struct DemoHeader {
 // defines the pointer): the skid marks' part and the controls' recorder's, in
 // 8-byte units
 struct Mr3BufferSizes {
-  int m_00; // no use as a field (only its place in the struct)
+  int m_pad00; // no use as a field (only its place in the struct)
   int m_skidMarks;
   int m_replay;
 };
@@ -296,7 +296,7 @@ struct CModuleMr3 : CModuleKeep {
   ~CModuleMr3();
   int *m_drawCount; // how many objects to draw from m_objects (racedraw.cpp;
                     // the level's root 18)
-  u8 m_88[0x14];
+  u8 m_pad88[0x14];
   Rumble m_rumble;               // 0x9C: the pads' vibration (rumble.h)
   Mr3Restarts *m_restarts;       // 0xAC: the level's root 50
   int m_B0;                      // the level's root 44, never read
@@ -325,19 +325,19 @@ struct CModuleMr3 : CModuleKeep {
   struct ReplayInput *m_replayInput; // its recorder of the controls (replay.h)
   int m_keptView; // the first player's view kept over a replay, or -1
   struct HudFeed *m_feeds[2]; // the players' HUD feeds (hud.h)
-  int m_318; // chunk_33's copies of the race's flags, kind and laps (written,
-             // never read)
-  int m_31C;
-  int m_320;           // only written, never read
+  int m_keptMode; // chunk_33's copies of the race's mode, kind and laps
+                  // (written, never read)
+  int m_keptKind;
+  int m_keptLaps;      // only written, never read
   int m_racing;        // the entries racing
   int m_playersRacing; // the players' (kind 1) racing
   int m_screens; // the screens: 2 with two players (the race's flags & 0xA8)
-  u8 m_330[0x14];
+  u8 m_pad330[0x14];
   int m_freeSlot; // the objects' list's free slot (chunk_37b, as it adds the
                   // bikes)
   int m_ended; // set once the race is over (CModuleMr3::Stop): no more frames
   int m_34C;   // chunk_03 tests it; only cleared
-  u8 m_350[4];
+  u8 m_pad350[4];
   int m_354;    // set when made, never read
   int m_reset;  // the race was just reset (CModuleMr3::RaceReset), until the
                 // frame's end
@@ -380,13 +380,12 @@ struct CModuleMr3 : CModuleKeep {
   int m_camDistance[2];
   int m_camPitch[2];
   int m_camYaw[2];
-  int m_410[2]; // only written, never read
+  int m_camRoll[2]; // the third angle: only written, never read
   int m_camPointX[2];
   int m_camPointY[2];
   int m_camPointZ[2];
   int m_camMode[2];
   s8 m_camCut[2];
-  u8 m_43A[2];
   Camera *m_cameras[2]; // the players' cameras (chunk_30)
   // The HUD screens' cameras (by player, then screen 2's), placed at a matrix
   // and a position (chunk_37b's CModuleMr3::Start)
@@ -402,7 +401,6 @@ struct CModuleMr3 : CModuleKeep {
   int m_lastPlace[2];  // by player: chunk_35 keeps the first player's place,
                        // chunk_29 clears them
   s8 m_playerEntry[2]; // the players' entries (chunk_17)
-  u8 m_472[2];
   struct MotoBase *m_bodies[2]; // the bodies the players' cameras follow
                                 // (chunk_30)
   u8 *m_buffer;     // the skid marks' and the replay's memory (chunk_37b)
@@ -449,7 +447,7 @@ struct CModuleMr3 : CModuleKeep {
   // The players' cameras (chunk_30). Player i follows entry k
   // (CModuleMr3::SetPlayerEntry, -1 for none); its camera's view kind
   // (Camera::VIEW_*) set, stepped back or reset, and its pitch and yaw
-  // (m_camPitch, m_camYaw; m_410 written, never read), its point
+  // (m_camPitch, m_camYaw; m_camRoll written, never read), its point
   // (m_camPointX-Z) and distance (m_camDistance) kept by player. Each frame
   // (CModuleMr3::CamerasUpdate, CModuleMr3::CameraUpdate) the camera's mode
   // (m_camMode) is chosen: from the bike (CModuleMr3::CameraModeFromBike), an
