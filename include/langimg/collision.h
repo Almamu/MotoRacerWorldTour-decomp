@@ -65,7 +65,7 @@ struct CollFace {
 struct CollSurface {
   short m_count;
   CollFace *m_faces;
-  u8 m_08[0x10];
+  u8 m_pad08[0x10];
   int m_w; // 0x18: the grid's size
   int m_d;
   int m_cell;          // 0x20: a grid cell's size (in position >> 12)
@@ -84,8 +84,8 @@ struct CollPos {
   CollFace *m_lastFace; // the face before: set to m_face before it changes
                         // (-1 for a shadow's camera)
   Vector3 m_pos;        // 0x08
-  Vector3 m_14; // the face's side plane hit (chunk_30's CollProbeFloor);
-                // otherwise only copied with the rest
+  Vector3 m_sidePlane; // the face's side plane hit (chunk_30's CollProbeFloor);
+                       // otherwise only copied with the rest
 
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
@@ -100,7 +100,7 @@ struct CollPos {
     m_face = s->m_face;
     m_lastFace = s->m_lastFace;
     m_pos.Set(s->m_pos);
-    m_14.Set(s->m_14);
+    m_sidePlane.Set(s->m_sidePlane);
   }
   // Given face c (its old one kept as the last) and position p
   void Place(CollFace *c, Vector3 *p) {

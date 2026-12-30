@@ -39,14 +39,14 @@ struct TrackCam {
     MODE_LAG_LENS = 4 // the lens follows the distance, lagging
   };
 
-  u8 m_00[0xC];
+  u8 m_pad00[0xC];
   Vector3 m_pos; // 0x0C: where it looks from
-  u8 m_18[0x14];
+  u8 m_pad18[0x14];
   Vector3 m_n0; // 0x2C: the zone's two planes, their normals and distances
   int m_d0;
   Vector3 m_n1;
   int m_d1;
-  u8 m_4C[8];
+  u8 m_pad4C[8];
   TrackCam *m_next; // 0x54
   int m_flags;      // 0x58: FLAG_*
   int m_skip;       // 0x5C: the players (bits) it doesn't apply to
@@ -58,7 +58,7 @@ struct TrackCam {
   short m_yawMax;   // 0x6A: and the two it swings between
   short m_yawMin;
   short m_lensMax; // 0x6E: the lens's angle at most
-  short m_70;      // no use as a field (only its place in the struct)
+  short m_pad70;   // no use as a field (only its place in the struct)
   short m_rollMin, m_rollMax; // 0x72: MODE_SWING's roll at each end
   short m_either; // 0x76: in front of either plane will do (else both)
 
@@ -90,7 +90,7 @@ struct TrackCamSet {
   // A track point's camera id (its m_cams, one for each lap's parity): none
   enum { CAM_NONE = 0x3F };
 
-  u8 m_00[4];
+  u8 m_pad00[4];
   TrackCam *m_list;
   TrackCam *m_current;
   TrackCam **m_byId;

@@ -36,12 +36,11 @@ struct ReplayInputFrame {
   s8 m_steer, m_throttle, m_pitch; // three bytes compared as one
   s8 m_parity;                     // the parity of the bike's position's bits
   s8 m_steerAxis, m_throttleAxis, m_pitchAxis;
-  u8 m_0B; // no use as a field (only its place in the struct)
 };
 
 // The same 12 bytes as words
 struct ReplayInputWords {
-  int m_00, m_04, m_08; // no use as a field (only its place in the struct)
+  int m_words[3]; // no use as a field (the struct is copied whole)
 };
 
 // The controls' recorder (0x458 bytes)

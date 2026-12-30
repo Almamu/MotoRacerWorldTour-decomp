@@ -23,7 +23,7 @@
 // in the file that makes it (modulemenu.cpp)
 class CobjetEnvMap : public Cobjet {
 public:
-  int m_54;
+  int m_pad54; // nothing reads or writes it by name
 };
 
 // The map's state (0x38 bytes)

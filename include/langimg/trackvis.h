@@ -14,8 +14,7 @@ struct WorldCell;
 
 // A section's grid: each row a run-length list, or (negative) empty
 struct TrackVisGrid {
-  u16 m_width; // a row's length
-  u8 m_02[2];
+  u16 m_width;   // a row's length
   short *m_rows; // each row's offset in the runs
   u8 *m_runs;    // the runs: a count, then each a length and 0 or 0xFF
 };

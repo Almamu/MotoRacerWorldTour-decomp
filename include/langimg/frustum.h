@@ -31,7 +31,7 @@ struct Frustum {
   int *m_cellMarks;
   int m_pointCount; // 0x08: their sizes
   int m_cellCount;
-  u8 m_10[0xC];
+  u8 m_pad10[0xC];
   WorldRow **m_rows; // the ground's rows (world.h's World::m_rows)
   int m_gridWidth;   // the ground's cells across (x)
   int m_gridDepth;   // and along (z)
@@ -53,7 +53,7 @@ struct Frustum {
   FrustumVector m_framePoints[3];
   FrustumVector m_normals[3]; // 0x94: the planes' normals
   Plane *m_planes;            // 0xB8: 3 planes
-  u8 m_BC[4];
+  u8 m_padBC[4];
   Vector3
       m_apex; // 0xC0: where its sides meet, m_apexDist behind the eye, placed
   Vector3 m_outline[9]; // 0xCC: an outline on the ground (x, z)
@@ -74,7 +74,7 @@ struct Frustum {
   // m_closeHalfWidth wide, and m_far is at least past it
   int m_closeDist;
   int m_far;
-  u8 m_160[4];
+  u8 m_pad160[4];
   int m_eyeHalfWidth; // 0x164: its half-width at the eye (Frustum::Setup)
   int m_farMax;
   int m_baseFarHalfWidth; // 0x16C: m_farHalfWidth as Frustum::Setup set it

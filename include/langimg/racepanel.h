@@ -37,11 +37,11 @@ struct RacePanel {
   char m_best[16];    // 0xC8: the best lap's time
   char m_racers[2];   // 0xD8: "/" and the racers' count
   char m_mark[3];     // 0xDA: the mode's marker
-  u8 m_DD[0xB];
+  u8 m_padDD[0xB];
   char m_laps[16];  // 0xE8: "/" and the laps' count, then " laps" or " lap"
   int m_units[2];   // 0xF8: each row's speed units
   void *m_icons[2]; // 0x100: each row's icon
-  u8 m_108[8];
+  u8 m_108[8];      // only cleared (RacePanel::Clear)
 
   void Clear();
   void Setup(CModuleMr3 *m); // its texts, the racers and laps
