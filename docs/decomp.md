@@ -1281,6 +1281,14 @@ merges the two stores into the join block, where the store stays before the
 epilogue's loads as the original's (one store after the if/else is
 scheduled after them: 7 off).
 
+Frustum::ScanTriangles' is gone too (#1617), and with it the empty asm that
+gave z2 one more reference: the second half's `xb = x1;` comes before its
+`z = z1;`, which gives z0, z1 and z2 the original's `$s3`, `$s4` and `$s2`,
+and `d0` is a plain declaration in the `if`. Found by the permuter (fake
+structure off, 30 min from the base without the do-while and the asm: 190 to
+20, the order as one of its changes; the rest was noise). Without the order
+it is 28 off, and swapping the loads of x1 and z1 instead gets to 2.
+
 SubdivTri, SubdivQuad, SplitEdge, MidVertex, CollPos::Move and
 InsideLocal's second are `DELAY_SLOT_BARRIER()` again since #1604 (the
 same barrier, not a loop); what was tried without it is in their rows.
@@ -1295,7 +1303,6 @@ same barrier, not a loop); what was tried without it is in their rows.
 | CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | |
 | CollFace::PushOut (two) | `i = tries` and `n->vy = y` weighed: i and y in `$t1`/`$t2` | 13 / 12 | every declaration order, the normal's words without x/y/z (43-50), the permuter (25 min, C base: best 15, noise) |
 | CollPos::Move | memset's arguments after the saves | 15 | |
-| Frustum::ScanTriangles | the far half's cut `d0` weighed | 28 | `d0` inside the `if` or inlined (47), `xa = x0; xa += ...` (47) |
 
 Whether the RenderVertex functions were hand-written assembly (#1561,
 h-last). They use `$t9` as the RenderState across calls, have
