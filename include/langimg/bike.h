@@ -28,9 +28,21 @@
 // The bike's state in a frame (0x24 bytes): the bike keeps the last, this
 // frame's and the next (built by the physics)
 struct MotoState {
+  // m_00: the buttons held (RaceEntry::m_held, set by the pad's events)
+  enum {
+    BUTTON_THROTTLE = 0x1,
+    BUTTON_BRAKE = 0x2,
+    BUTTON_LEFT = 0x4,
+    BUTTON_RIGHT = 0x8,
+    BUTTON_GEAR_UP = 0x10,
+    BUTTON_GEAR_DOWN = 0x20,
+    BUTTON_BOOST = 0x80,
+    BUTTON_UP = 0x100,
+    BUTTON_DOWN = 0x200 // the crouch
+  };
+
   union {
-    int m_00; // the buttons: 1 throttle, 2 brake, 4/8 steer, 0x10/0x20 shift
-              // up/down
+    int m_00; // the buttons (BUTTON_*)
     u8 m_bytes[4];
   };
   Vector3 m_pos;
@@ -41,6 +53,29 @@ struct MotoState {
 // CobjetMotoHumain (0x5D4 bytes), on motobase.h's MotoBase
 class CobjetMotoHumain : public MotoBase {
 public:
+  // m_clutch
+  enum {
+    CLUTCH_IN,        // driving
+    CLUTCH_ENGAGING,  // the drive coming back after a change
+    CLUTCH_NEUTRAL,   // in neutral (the shift dropped)
+    CLUTCH_SHIFT_UP,  // a gear change up under way
+    CLUTCH_SHIFT_DOWN // and down
+  };
+  // m_leanState
+  enum {
+    LEAN_NONE,
+    LEAN_KICKED, // kicked out
+    LEAN_BACK,   // coming back
+    LEAN_OFF_ROAD
+  };
+  // m_crouchState
+  enum {
+    CROUCH_UP,
+    CROUCH_GOING_DOWN,
+    CROUCH_RISING,     // coming back up
+    CROUCH_RISING_SLOW // coming back up slowly
+  };
+
   Vector3 m_frontWheel;
   Vector3 m_rearWheel;
   int m_frontGroundY;
@@ -68,7 +103,7 @@ public:
   int m_drive;
   int m_tractionLimit;
   int m_shift;        // gears to change by
-  int m_clutch;       // the gearbox's state
+  int m_clutch;       // the gearbox's state (CLUTCH_*)
   int m_sinceShift;   // ms since a gear change began
   int m_sinceUpshift; // ms since the last upshift (the automatic box downshifts
                       // after 1 s)
@@ -201,9 +236,9 @@ public:
   int m_offRoadTime;      // ms off the road (m_offRoad & 3): a drift past 0x97
   int m_offWheelsTime;    // ms not on both wheels
   int m_dragScale;        // m_drag.vx's scale (CobjetMotoHumain::Turn)
-  s8 m_leanState; // CobjetMotoHumain::LeanStep (a motor with m_20 & 1): 0, 1
-                  // kicked out, 2 back, 3 off road
-  s8 m_lastLeanState;      // the last one
+  s8 m_leanState;         // CobjetMotoHumain::LeanStep (a motor with m_20 & 1):
+                          // LEAN_*
+  s8 m_lastLeanState;     // the last one
   short m_leanStateFrames; // the frames in it
   int m_leanStateTime;     // ms in it
   int m_leanDriftRange;    // the drift's range in a lean state
@@ -249,7 +284,7 @@ public:
   // (or m_crouchForced) and back up; chunk_08's rider crouches by it, and
   // chunk_33 reads it, its rate and the rate at the take-off
   Ease m_crouch;
-  int m_crouchState; // 0 up, 1 going down, 2 coming back, 3 coming back slowly
+  int m_crouchState; // CROUCH_*
   int m_crouchRate;  // its speed
   int m_takeoffCrouchRate;
   int m_lastCrouchRate;    // m_crouchRate in the last frame
