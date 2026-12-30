@@ -49,6 +49,7 @@ public:
 
 // Every object of a scene (docs/formats/sdf.md, 0x54 bytes).
 class Cobjet;
+struct CobjetText; // cobjettext.h
 
 // What Cobjet::m_tree points to: its first child and its next sibling
 struct CobjetTree {
@@ -129,8 +130,8 @@ inline void *VtableOf(Cobjet *o) { return *(void **)(&o->m_links + 1); }
 // An object with a model to draw: Cobjet's subclasses' first fields
 class CobjetModel : public Cobjet {
 public:
-  int m_texture; // the texture page, or 0 for the prim's own?
-  int *m_prim;   // 0x58: flags (& 7: its kind), then the page
+  int m_texture;      // the texture page, or 0 for the prim's own?
+  CobjetText *m_prim; // 0x58
 
   // Drawn: its model (its level of detail from its distance to the camera) or
   // its prim, and it with its tree (its matrix on the matrix stack): whether
@@ -260,9 +261,9 @@ void ModelDrawCopies(int *model, Matrix *m);
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of
 // 2D items, ui.h's); its alignment (UiListDraw's) from its bits 11-14
-void CobjetTextDrawLetters(int *prim, int page, int x, int y);
-void CobjetTextDrawItem(int *prim, int page, int x, int y);
-int CobjetTextAlign(int *item);
+void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y);
+void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y);
+int CobjetTextAlign(CobjetText *item);
 }
 
 #endif

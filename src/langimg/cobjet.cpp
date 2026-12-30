@@ -508,7 +508,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
   long *a;
   long *b;
   CameraLens *l;
-  int *prim;
+  CobjetText *prim;
   int page;
   int zsf3, zsf4;
   int tx, ty, tz;
@@ -553,9 +553,9 @@ void CobjetModel::DrawPrim(Matrix *m) {
   GTE_CTC2(ty, 6);
   GTE_CTC2(tz, 7);
   prim = m_prim;
-  page = prim[1];
+  page = prim->m_colour;
   if (m_texture) {
-    page = m_texture ? m_texture : prim[1];
+    page = m_texture ? m_texture : prim->m_colour;
   }
   GTE_MTC2(0xFF00FF00, 0);
   GTE_MTC2(0, 1);
@@ -572,7 +572,7 @@ void CobjetModel::DrawPrim(Matrix *m) {
     GTE_MTC2(0, 1);
     GTE_RTPS();
     GTE_MFC2(sxy, 14);
-    if ((m_prim[0] & 7) == 1) {
+    if ((m_prim->m_flags & 7) == 1) {
       CobjetTextDrawLetters(m_prim, page, (short)sxy, sxy >> 16);
     } else {
       CobjetTextDrawItem(m_prim, page, (short)sxy, sxy >> 16);
@@ -1357,7 +1357,7 @@ void CobjetList::ResolveTextures() {
     int magic = 0x534B4C42;
 
     Cobjet *o = m_items[i];
-    int *prim;
+    CobjetText *prim;
 
     if (!o) {
       continue;
@@ -1370,7 +1370,7 @@ void CobjetList::ResolveTextures() {
         if (!(o->m_flags & 0x40)) {
           continue;
         }
-        prim = *(int **)&o->m_pos.vz;
+        prim = ((Cobjet2dVFonts *)o)->m_text;
       } else if (o->m_flags & 0x2000) {
         VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_texture);
 
@@ -1383,17 +1383,17 @@ void CobjetList::ResolveTextures() {
       } else {
         continue;
       }
-      if (!(prim[0] & 7)) {
-        if (gVrmChunks && !(prim[0] & done)) {
-          VrmChunk *b = VrmFindChunk(prim[2]);
+      if (!(prim->m_flags & 7)) {
+        if (gVrmChunks && !(prim->m_flags & done)) {
+          VrmChunk *b = VrmFindChunk(prim->m_sprite);
 
           if (b && b->m_tag == magic) {
-            prim[2] = (int)(gVrmData + b->m_offset);
+            prim->m_sprite = (int)(gVrmData + b->m_offset);
           }
-          prim[0] |= done;
+          prim->m_flags |= done;
         }
-      } else if ((prim[0] & 7) == 2) {
-        ((UiList *)prim[2])->Resolve();
+      } else if ((prim->m_flags & 7) == 2) {
+        prim->m_list->Resolve();
       }
     } while (0);
   }

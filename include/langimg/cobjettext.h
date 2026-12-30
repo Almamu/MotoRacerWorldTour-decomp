@@ -14,22 +14,30 @@ struct CobjetTextBits {
   unsigned m_page : 4; // the colour page
   unsigned m_hi : 3;
 };
+struct VrmTexture;
+struct UiList;
 struct CobjetText {
   union {
-    int m_flags; // & 7: its kind (1 letters), 0x400000 typed into, 0x800000
-                 // being typed
+    // & 7: its kind (0 a sprite, 1 letters, 2 a list), bits 3-7 its screen
+    // (0xF8 any), 8-10 its font, 11-14 its alignment, 0x40000 its text from
+    // gTexts, 0x400000 typed into, 0x800000 being typed
+    int m_flags;
     CobjetTextBits m_bits;
   };
-  u8 m_04[4];
+  int m_colour; // 0x04: halved when drawn (its object's colour, if any, first)
   union {
-    short m_model; // a draw item's index
-    int m_sprite;  // a sprite's texture
+    short m_model;         // a draw item's index; letters: their text's id in
+                           // gTexts (or -1)
+    int m_sprite;          // a sprite's texture: its chunk's hash, then (once
+                           // found) the texture
+    VrmTexture *m_texture; // the sprite's texture
+    UiList *m_list;        // kind 2's items
   };
   char *m_letters; // 0x0C
   u8 m_which;      // 0x10: the letter typed
-  u8 m_11;         // only written, never read
-  u8 m_letter;     // 0x12
-  u8 m_13;         // only written, never read
+  u8 m_11;         // the letter drawn being typed (Font::DrawEditing's *b)
+  u8 m_letter;     // 0x12: the letter chosen for it
+  u8 m_13;         // the font mode while it's typed
 };
 
 // A flat object (Cobjet2dVFonts' base, a name for it by Cobjet2dVFonts'): a
