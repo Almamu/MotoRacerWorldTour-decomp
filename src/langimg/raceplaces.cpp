@@ -640,21 +640,13 @@ void CModuleMr3::RaceReset() {
 // The word after its jump table, the end of this file's .rodata
 extern const int D_800B76FC __attribute__((section(".rodata"))) = 0;
 
-// chunk_37's CModuleMr3::PlaceOnGrid copies it
-char gMr3MotoXItem[] = "n_motoX";
-
 /* chunk_37's head (docs/matching/issue-38-langimg-chunk37.md) */
 
-// gMr3MotoXItem's eight bytes, copied as a block (CModuleMr3::PlaceOnGrid);
-// only this file copies them so
+// CModuleMr3::s_motoXItem's eight bytes, copied as a block (PlaceOnGrid)
 struct ItemNameCopy {
   int m_00; // no use as a field (only its place in the struct)
   int m_04; // no use as a field (only its place in the struct)
 };
-// gMr3MotoXItem seen as an array of unknown size: the char[8] defined above is
-// small to cc1 (-G8), and its address is then one la, not the original's split
-// %hi/%lo
-extern int D_800C6AB0_37[] asm("gMr3MotoXItem");
 
 static inline int Mr3CountKind(Race *r, int kind) {
   int n = 0;
@@ -793,7 +785,7 @@ void CModuleMr3::PlaceOnGrid(RaceEntry *b, int n, int k) {
 
   if (b->m_flags & 1) {
     name[0] = 0;
-    *(ItemNameCopy *)name = *(ItemNameCopy *)D_800C6AB0_37;
+    *(ItemNameCopy *)name = *(ItemNameCopy *)s_motoXItem;
     name[6] = k + '0';
     name[7] = 0;
     f = (MotoBase *)((CobjetList *)m_objects)->Find(name, 7);
@@ -1049,3 +1041,8 @@ int gMr3UnusedBuf[5];
 int gMr3IntroDone;
 int gReplayCaptionEntry;
 Particles gParticles;
+
+// The bikes' objects' names, n_motoX with X the place (PlaceOnGrid). Defined
+// after its use: declared unsized (mr3.h), it isn't small data to cc1 (-G5956)
+// there, and its address is split %hi/%lo as the original's
+char CModuleMr3::s_motoXItem[] = "n_motoX";

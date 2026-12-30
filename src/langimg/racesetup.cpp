@@ -37,7 +37,6 @@
  */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 
-extern int gMr3MotoXItem[]; // "n_motoX"
 extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)

@@ -628,6 +628,8 @@ struct CModuleMr3 : CModuleKeep {
       s_replayBestLapName[], s_replayClasTourName[], s_replayReplayName[];
   // The panel images Message gives a message, by kind (raceframe.cpp's data)
   static int s_messageLines[];
+  // The bikes' objects' name ("n_motoX", the place in X; raceplaces.cpp)
+  static char s_motoXItem[];
 };
 
 // The race's module while its Start, Draw or Frame runs
