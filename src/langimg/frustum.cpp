@@ -318,7 +318,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
             if (prim->m_flags & 0x800000) {
               u8 m;
 
-              gFontFlags = align | 0x8000;
+              gFontFlags = align | Font::BLINK_EDITING;
               m = prim->m_13;
               if (gFontMode != m || gFontGrey != 0x80) {
                 gFontMode = m;

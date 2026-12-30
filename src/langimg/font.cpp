@@ -249,29 +249,29 @@ int Font::DrawKerned(char *t, int x, int y) {
     cy = y;
     w = size >> 16;
     h = size & 0xFFFF;
-    switch ((u32)(flags & 0xF)) {
-    case 0:
+    switch ((u32)(flags & ALIGN_MASK)) {
+    case ALIGN_LEFT:
       cx = x;
       break;
-    case 1:
+    case ALIGN_CENTRE:
       cx = x + (w >> 1) - (first >> 1);
       break;
-    case 2:
+    case ALIGN_RIGHT:
       cx = x + (w - first);
       break;
     }
-    if (flags & 0x30) {
+    if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
       int d = w;
 
-      if (flags & 0x10) {
+      if (flags & ANCHOR_X_MIDDLE) {
         d >>= 1;
       }
       cx -= d;
     }
-    if (flags & 0x300) {
+    if (flags & (ANCHOR_Y_MIDDLE | ANCHOR_Y_BOTTOM)) {
       int d = h;
 
-      if (flags & 0x100) {
+      if (flags & ANCHOR_Y_MIDDLE) {
         d >>= 1;
       }
       cy = y - d;
@@ -294,22 +294,22 @@ int Font::DrawKerned(char *t, int x, int y) {
     switch (c) {
     case '\n':
       cy += lh;
-      switch ((u32)(flags & 0xF)) {
-      case 0:
+      switch ((u32)(flags & ALIGN_MASK)) {
+      case ALIGN_LEFT:
         cx = x;
         break;
-      case 1:
+      case ALIGN_CENTRE:
         cx = x + ((w >> 1) - (f->LineWidthKerned((char *)s) >> 1));
         break;
-      case 2:
+      case ALIGN_RIGHT:
         cx = x + (w - f->LineWidthKerned((char *)s));
         break;
       }
-      switch (flags & 0xF0) {
-      case 0x10:
+      switch (flags & ANCHOR_X_MASK) {
+      case ANCHOR_X_MIDDLE:
         cx -= w >> 1;
         break;
-      case 0x20:
+      case ANCHOR_X_RIGHT:
         cx -= w;
         break;
       }
@@ -392,7 +392,7 @@ int Font::DrawKerned(char *t, int x, int y) {
     prev = c;
   }
   {
-    u32 md = (mode & 3) << 5;
+    u32 md = (mode & MODE_RATE_MASK) << 5;
     u32 tp = f->m_tpage & 0x19F;
 
     p[1] = (tp | md) | 0xE1000200;
@@ -411,7 +411,7 @@ int Font::DrawKerned(char *t, int x, int y) {
     h = maxh;
   }
   p[0] = 0x01000000;
-  u32 v = (mode & 3) << 5 | 0xE1000200;
+  u32 v = (mode & MODE_RATE_MASK) << 5 | 0xE1000200;
   p[1] = v;
   {
     // a copy of p, made opaque after ADD_PRIM; $v0 held across it (see above)
@@ -471,16 +471,16 @@ void Font::Draw(char *text, int x, int y, short *r) {
     int e;
     int fs;
 
-    if (flags & 0x30) {
+    if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
       int w = TextWidth((char *)s);
 
-      if (flags & 0x10) {
+      if (flags & ANCHOR_X_MIDDLE) {
         w >>= 1;
       }
       x -= w;
     }
-    if (flags & 0x300) {
-      int d = (flags & 0x100) ? h >> 1 : h;
+    if (flags & (ANCHOR_Y_MIDDLE | ANCHOR_Y_BOTTOM)) {
+      int d = (flags & ANCHOR_Y_MIDDLE) ? h >> 1 : h;
 
       y -= d;
     }
@@ -523,14 +523,14 @@ void Font::Draw(char *text, int x, int y, short *r) {
         x += w + sp;
       } else if (c == ' ') {
         x += space;
-      } else if (c == 1) {
+      } else if (c == CHAR_COLOUR) {
         // the do's loop notes: a workaround (see above)
         do {
           col = 0x64000000;
           col |= ((PackedUInt *)(s - 1))->v >> 8;
         } while (0);
         s += 3;
-      } else if (c == 2) {
+      } else if (c == CHAR_ICON) {
         VrmTexture *m = (VrmTexture *)gVrmTable[*s++]; // an icon
 
         p[0] = 0x04000000;
@@ -563,7 +563,7 @@ void Font::Draw(char *text, int x, int y, short *r) {
       }
     }
     {
-      u32 md = (gFontMode & 3) << 5;
+      u32 md = (gFontMode & MODE_RATE_MASK) << 5;
       u32 tp = m_tpage & 0x19F;
 
       p[1] = (tp | md) | 0xE1000200;
@@ -626,9 +626,9 @@ int Font::TextWidth(char *str) {
       w += g->m_width;
     } else if (c == ' ') {
       w += space;
-    } else if (c == 1) {
+    } else if (c == CHAR_COLOUR) {
       s += 3;
-    } else if (c == 2) {
+    } else if (c == CHAR_ICON) {
       VrmTexture *i = (VrmTexture *)gVrmTable[*s++]; // an icon
 
       w++;
@@ -738,8 +738,8 @@ static inline u32 NoFold(u32 k) { return k; }
 static inline void SetSpriteColour(u32 *p) {
   u8 m = gFontMode;
 
-  if (m & 8) {
-    if (m & 4) {
+  if (m & Font::MODE_COLOUR) {
+    if (m & Font::MODE_SEMI_TRANS) {
       p[1] = (((u8 *)&gFontColour)[2] << 16) |
              ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x66000000)) |
              *(u8 *)&gFontColour;
@@ -748,11 +748,11 @@ static inline void SetSpriteColour(u32 *p) {
              ((((u8 *)&gFontColour)[1] << 8) | NoFold(0x64000000)) |
              *(u8 *)&gFontColour;
     }
-  } else if (m & 4) {
+  } else if (m & Font::MODE_SEMI_TRANS) {
     p[1] =
         (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x66000000)) | gFontGrey;
   } else {
-    switch (m & 3) {
+    switch (m & Font::MODE_RATE_MASK) {
     case 0:
       p[1] = (gFontGrey << 16) | ((gFontGrey << 8) | NoFold(0x64000000)) |
              gFontGrey;
@@ -804,10 +804,10 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     cy = y;
     flags = gFontFlags;
     h = m_height;
-    if (flags & 0x30) {
+    if (flags & (ANCHOR_X_MIDDLE | ANCHOR_X_RIGHT)) {
       int d = w;
 
-      if (flags & 0x10) {
+      if (flags & ANCHOR_X_MIDDLE) {
         d = w >> 1;
       }
       cx -= d;
@@ -815,7 +815,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     if ((flags = gFontFlags) & 0x300) {
       int d = h;
 
-      if (flags & 0x100) {
+      if (flags & ANCHOR_Y_MIDDLE) {
         d >>= 1;
       }
       cy -= d;
@@ -830,7 +830,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
       }
       c = (u8)FontFromSymbol(*a);
       s[-1] = c;
-      if (gFontFlags & 0x8000) {
+      if (gFontFlags & BLINK_EDITING) {
         gFontGrey = gFontBlink + 0x40;
       }
     }
@@ -900,7 +900,7 @@ int Font::DrawEditing(char *t, int x, int y, int n, s8 *a, int *b) {
     gFontGrey = grey;
   }
   m_tpage &= ~0x60;
-  m_tpage |= (gFontMode & 3) << 5;
+  m_tpage |= (gFontMode & MODE_RATE_MASK) << 5;
   {
     u32 *p = (u32 *)gPacketNext;
     int len;
@@ -932,8 +932,8 @@ int Font::DrawText(char *t, int x, int y) {
   gFontBoxX = 0;
   gFontBoxY = 0;
   r = 0;
-  switch ((u32)(gFontFlags & 0xF000)) {
-  case 0:
+  switch ((u32)(gFontFlags & DRAWER_MASK)) {
+  case DRAWER_KERNED:
     r = DrawKerned(t, x, y);
     break;
   case 0x1000:
@@ -949,12 +949,12 @@ void FontSetColour(void) {
   u8 f = gFontMode;
   int c = gFontColour;
 
-  if (f & 8) {
-    c &= (f & 4) ? 0x2FFFFFF : 0xFFFFFF;
-  } else if (f & 4) {
+  if (f & Font::MODE_COLOUR) {
+    c &= (f & Font::MODE_SEMI_TRANS) ? 0x2FFFFFF : 0xFFFFFF;
+  } else if (f & Font::MODE_SEMI_TRANS) {
     c = 0x66000000 | (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;
   } else {
-    f &= 3;
+    f &= Font::MODE_RATE_MASK;
     switch (f) {
     case 0:
       c = (gFontGrey << 16) | (gFontGrey << 8) | gFontGrey;

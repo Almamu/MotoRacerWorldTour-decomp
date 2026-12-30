@@ -27,6 +27,34 @@ struct FontPair {
 
 // A font (a .Vrm's FNTS chunk)
 struct Font {
+  // gFontFlags: how a text is placed
+  enum {
+    ALIGN_LEFT, // each line of the text aligned on the widest
+    ALIGN_CENTRE,
+    ALIGN_RIGHT,
+    ALIGN_MASK = 0xF,
+    ANCHOR_X_MIDDLE = 0x10, // x is the text's middle
+    ANCHOR_X_RIGHT = 0x20,  // x is its right
+    ANCHOR_X_MASK = 0xF0,
+    ANCHOR_Y_MIDDLE = 0x100, // y is the text's middle
+    ANCHOR_Y_BOTTOM = 0x200, // y is its bottom
+    BLINK_EDITING = 0x8000,  // Font::DrawEditing's character blinks
+    DRAWER_KERNED = 0,       // Font::DrawText's drawer: Font::DrawKerned
+    DRAWER_MASK = 0xF000
+  };
+  // gFontMode
+  enum {
+    MODE_RATE_MASK = 3, // the semi-transparency's rate (and the grey's channels
+                        // without MODE_SEMI_TRANS and MODE_COLOUR)
+    MODE_SEMI_TRANS = 4,
+    MODE_COLOUR = 8 // gFontColour, not gFontGrey
+  };
+  // A text's control characters
+  enum {
+    CHAR_COLOUR = 1, // the next three bytes are the colour from here on
+    CHAR_ICON = 2    // the next byte is an icon's gVrmTable index
+  };
+
   u8 m_height;
   u8 m_count;   // its glyphs
   u8 m_first;   // the first glyph's character
@@ -102,14 +130,11 @@ struct KeyTable {
 
 extern "C" {
 
-// Set before a text is drawn: gFontFlags' low four bits align each line of a
-// text (0 left, 1 centred, 2 right on the widest), 0x10 and 0x20 put x at the
-// middle or the right, 0x100 and 0x200 y at the middle or the bottom, 0x8000
-// makes Font::DrawEditing's character blink, and 0xF000 picks Font::DrawText's
-// drawer. gFontMode's bits 0-1 are the semi-transparency's rate; FontSetColour
-// makes gFontPrimColour from gFontColour (bit 3; with bit 2 semi-transparent)
-// or gFontGrey (bit 2 semi-transparent, else bits 0-1: grey, or only red, green
-// or blue). gFontSpacing and gFontPalette override the font's, or are -1.
+// Set before a text is drawn: gFontFlags (Font::ALIGN_*, ANCHOR_*,
+// BLINK_EDITING and DRAWER_*) and gFontMode (Font::MODE_*); FontSetColour
+// makes gFontPrimColour from gFontColour or gFontGrey (without MODE_SEMI_TRANS
+// the mode's low bits pick grey, or only red, green or blue). gFontSpacing and
+// gFontPalette override the font's, or are -1.
 extern int gFontFlags;
 extern u8 gFontMode;
 extern u8 gFontGrey;
