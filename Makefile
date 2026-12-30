@@ -441,9 +441,9 @@ langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCo
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := _10CModuleMr3.s_slipstreamImage0,_10CModuleMr3.s_slipstreamImage1,_10CModuleMr3.s_slipstreamImage2,_10CModuleMr3.s_slipstreamImage3
 langimg.racestep_SMALL := D_800C68BC,gReplayCaptionEntry
-langimg.racing_SMALL := gRaceMusicPicked,gMr3IntroDone,gReplayCaptionEntry
-langimg.raceend_SMALL := gRaceMusicPicked,gMr3IntroDone,gReplayCaptionEntry
-langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,gMr3IntroDone,gReplayCaptionEntry,__sngParticles
+langimg.racing_SMALL := gRaceMusicPicked,_10CModuleMr3.s_introDone,gReplayCaptionEntry
+langimg.raceend_SMALL := gRaceMusicPicked,_10CModuleMr3.s_introDone,gReplayCaptionEntry
+langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,_10CModuleMr3.s_introDone,gReplayCaptionEntry,__sngParticles
 # The race places' file with -fconserve-space: gParticles a common symbol, built
 # by GCC's static initializer under its sentry (__sngParticles; its elements'
 # constructor is empty, two loops of 100); -G5956 to cc1: gGameState's fields

@@ -423,7 +423,7 @@ construction under (-fconserve-space), then `gCobjetAngles` on 8).
 chunk_32, 36c, 37b and 38 (0x800CB368-0x800CB428, once chunk_37 was cut at
 `RaceLoadSounds`): chunk_32's start lights (`gStartLights`, a StartLights, 0x34 bytes, read by
 chunk_33 too), then on 8 the race places'
-(the music picked, an int and 0x18 bytes nothing reads, `gMr3IntroDone`,
+(the music picked, an int and 0x18 bytes nothing reads, `CModuleMr3::s_introDone`,
 `__sngParticles`, the sentry of `gParticles`, `gReplayCaptionEntry`), the race start-up's (`__sngMr3Static`,
 the sentry of `gMr3Static`, the 0x30-byte object GCC's static initializer constructs, `gRacePicAspects`'s two scales,
 8 bytes nothing reads) and the race's three words, each with a word nothing

@@ -189,7 +189,6 @@ struct MusicTable {
 
 extern int
     gRaceSeed; // the race's random seed (RandTimeSeed; a replay keeps it)
-extern int gMr3IntroDone;
 extern int gReplayCaptionEntry;
 extern int gRaceMusicPicked; // the race's music track, by the track's class
 void MapMarkersReset(void);
@@ -261,7 +260,7 @@ void CModuleMr3::RaceReset() {
     GameMenuKeys *l;
     int music;
 
-    gMr3IntroDone = 0;
+    s_introDone = 0;
     gReplayCaptionEntry = -1;
     gReplayIntroSkipFlag = 0;
     if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
@@ -997,14 +996,14 @@ char *CModuleMr3::TrackName(int i) {
  * (__sngParticles): its two arrays' loops of 100, with nothing in them. In
  * .sbss (0x800CB3A0-0x800CB3C8) the music picked, 0x18 bytes nothing reads (a
  * word, then 0x14 bytes on 8: something of 8 bytes or more, which ASPSX put on
- * 8, as the file's .sbss starts on 8), gMr3IntroDone (chunk_30 and chunk_32
- * read it too), the sentry, gReplayCaptionEntry (and chunk_35); gParticles,
- * over SBSS_MAX bytes, in .bss. chunk_36 and chunk_36b, the same file's, are
- * objects of their own (their flags). */
+ * 8, as the file's .sbss starts on 8), CModuleMr3::s_introDone (chunk_30 and
+ * chunk_32 read it too), the sentry, gReplayCaptionEntry (and chunk_35);
+ * gParticles, over SBSS_MAX bytes, in .bss. chunk_36 and chunk_36b, the same
+ * file's, are objects of their own (their flags). */
 int gRaceMusicPicked;
 int gRaceUnused;
 int gMr3UnusedBuf[5];
-int gMr3IntroDone;
+int CModuleMr3::s_introDone;
 int gReplayCaptionEntry;
 Particles gParticles;
 

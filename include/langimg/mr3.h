@@ -645,6 +645,9 @@ struct CModuleMr3 : CModuleKeep {
   static int s_messageLines[];
   // The bikes' objects' name ("n_motoX", the place in X; raceplaces.cpp)
   static char s_motoXItem[];
+  // The race's intro is over (raceplaces.cpp's .sbss: a common, the name
+  // keeps psylink's order; Mr3Script::EndStep sets it)
+  static int s_introDone;
 };
 
 // The race's module while its Start, Draw or Frame runs
@@ -654,10 +657,9 @@ struct CModuleMr3 : CModuleKeep {
 extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
-extern int gMr3IntroDone,
-    gReplayIntroSkipFlag;      // gReplayIntroSkipFlag: a kind-4 replay's intro
-                               // skipped (the panels end)
-extern int gRacePicAspects[2]; // the pictures' aspects (w / -h)
+extern int gReplayIntroSkipFlag; // a kind-4 replay's intro skipped (the
+                                 // panels end)
+extern int gRacePicAspects[2];   // the pictures' aspects (w / -h)
 extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
 // The bike's suffix in the level's file names ("b" for the second bike, or

@@ -265,7 +265,7 @@ int CModuleMr3::CameraChooseMode(int i) {
       (m_race->m_kind == Race::STATE_INTRO || (c->m_flags & 0x200))) {
     m_camMode[0] = CAM_OBJECT;
   } else if (i == 0 &&
-             (m_replaying || ((gMr3IntroDone || x) &&
+             (m_replaying || ((s_introDone || x) &&
                               !(m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
                               m_race->m_mode != Race::MODE_TRAINING_SHADOW))) {
     m_camMode[i] = CAM_TRACK;
