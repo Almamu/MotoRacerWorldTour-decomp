@@ -638,7 +638,7 @@ void MenuMotosOpen(Scene *m, int) {
 }
 
 void MenuMotosClose(Scene *m, int a) {
-  MenuVars *p = (MenuVars *)&m->m_varSaved[2];
+  MenuVars *p = (MenuVars *)(m->m_varSaved + 8);
 
   if (!a) {
     p->m_goMotos2Mode = 1;
@@ -1035,7 +1035,7 @@ void MenuScreenPosClose(Scene *m, int b) {
   m->m_light = 0x84;
   g = gDisplay;
   if (!b) {
-    o = (GameSettings *)(m->m_varSaved + m->m_localWords + 2);
+    o = (GameSettings *)(m->m_varSaved + m->m_localWords * 4 + 8);
   } else {
     o = (GameSettings *)m->m_shared;
   }
@@ -1101,7 +1101,7 @@ void MenuSoundClose(Scene *m, int b) {
   GameSettings *p;
 
   if (!b) {
-    p = (GameSettings *)(m->m_varSaved + m->m_localWords + 2);
+    p = (GameSettings *)(m->m_varSaved + m->m_localWords * 4 + 8);
   } else {
     p = (GameSettings *)m->m_shared;
   }
