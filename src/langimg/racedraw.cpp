@@ -378,7 +378,7 @@ int Mr3Script::Update(CModuleMr3 *o) {
     case 0:
     case 2:
       p->m_left -= gTimer.m_elapsed;
-      if (gMr3IntroInterrupted || p->m_left < 0) {
+      if (gReplayIntroSkipFlag || p->m_left < 0) {
         done = 1;
       }
       break;
@@ -575,7 +575,7 @@ int CModuleMr3::Draw() {
 }
 
 /* Bit 0 of the debug bits blinks (cleared every 64 frames, set 32 frames
- * later), and its bits 3 to 0 are written into gTextBuff as a string of '0's
+ * later), and its bits 3 to 0 are written into gTextWork as a string of '0's
  * and '1's and drawn. The digit's address is taken before its test, from the
  * text's own name (d, a copy of it, clears the first byte), and the next byte's
  * index is a variable of its own; the call's coordinates are read into locals
@@ -595,11 +595,11 @@ void Mr3DrawCheatBits(void) {
     m = 8;
     i = 0;
     {
-      char *d = &gTextBuff;
+      char *d = &gTextWork;
 
       *d = 0;
       while (i < 4) {
-        char *p = &(&gTextBuff)[i];
+        char *p = &(&gTextWork)[i];
         char c = '0';
 
         if (gGameState.m_debugBits & m) {
@@ -609,7 +609,7 @@ void Mr3DrawCheatBits(void) {
         *p = c;
         {
           int j = i + 1;
-          (&gTextBuff)[j] = 0;
+          (&gTextWork)[j] = 0;
           i = j;
         }
       }
@@ -623,7 +623,7 @@ void Mr3DrawCheatBits(void) {
       int x = gScreen->m_left + 0x1E;
       int y = gScreen->m_bottom;
 
-      ((Font *)gVrmTable[19])->Draw(&gTextBuff, x, y, 0);
+      ((Font *)gVrmTable[19])->Draw(&gTextWork, x, y, 0);
     }
   }
 }

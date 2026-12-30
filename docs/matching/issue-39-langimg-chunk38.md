@@ -121,8 +121,8 @@ global (`gMr3SetupStaticUsers`).
   ghost's model, the run's list, the racers' names "n_curmotoX" with their
   number, the bikes' values through chunk_41's `MotoAi::Setup`, the HUD's
   colours) is written in full and parked: 609 instructions against 614,
-  529 off. The original rebuilds the tables' addresses (`gReplayPathPlay`,
-  `gReplayPathRecord`) for each call where GCC keeps them in saved registers,
+  529 off. The original rebuilds the tables' addresses (`gMr3PlaybackPath`,
+  `gMr3RecordingPath`) for each call where GCC keeps them in saved registers,
   keeps the cameras' copy loop in temporaries, and has the race and its
   argument in other saved registers. What came right:
   - the name copied as an 11-byte struct from `gMr3CurMotoXItem` (in `.data`),
@@ -138,9 +138,9 @@ global (`gMr3SetupStaticUsers`).
 ## Small tables
 
 - `CModuleMr3::Start` from 529 to 504 off, and now the original's size (614
-  instructions): the tables `gReplayPathPlay` and `gReplayPathRecord` declared as
-  small objects (`extern int gReplayPathPlay, gReplayPathRecord;`, passed as
-  `&gReplayPathPlay`), so each address is one `la` that GCC builds again for
+  instructions): the tables `gMr3PlaybackPath` and `gMr3RecordingPath` declared as
+  small objects (`extern int gMr3PlaybackPath, gMr3RecordingPath;`, passed as
+  `&gMr3PlaybackPath`), so each address is one `la` that GCC builds again for
   each call instead of keeping it in a saved register. Left: the race and
   its argument in other saved registers from the start (`$s4`/`$s1`
   against `$s2`/`$s0`; copying the parameters into locals changed

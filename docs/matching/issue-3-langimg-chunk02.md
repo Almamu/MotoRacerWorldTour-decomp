@@ -279,7 +279,7 @@ addresses, chunk_02d goes on from `CobjetAnglesCached` as chunk_02b is built
 closer with split addresses).
 
 In chunk_02c, from 12 off: the permuter (score 135 to 60) put the second
-table's pointer before the copy (`p = &gCobjetAngleObjs[i]; gCobjetAngles[i] = *v;
+table's pointer before the copy (`p = &gCobjetAngleObjectList[i]; gCobjetAngles[i] = *v;
 *p = o;`), which left the copy's `lui` scheduled above the index's `lw`
 (2 off). The angle table as a scalar, `extern SVECTOR D_800CA780s
 asm("gCobjetAngles");` written `(&D_800CA780s)[i] = *v`, puts it after, as

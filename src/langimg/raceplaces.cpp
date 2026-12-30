@@ -323,9 +323,9 @@ void CModuleMr3::RaceReset() {
 
     gMr3IntroDone = 0;
     gReplayCaptionEntry = -1;
-    gMr3IntroInterrupted = 0;
+    gReplayIntroSkipFlag = 0;
     if (m_race->m_mode == 2) {
-      ((ReplayPath *)&gReplayPathPlaySmall)->ClearWritten();
+      ((ReplayPath *)&gMr3PlaybackPathSmall)->ClearWritten();
     }
     KeepGhost();
     m_race->ResetTimes();
@@ -901,10 +901,10 @@ void CModuleMr3::KeepGhost() {
     }
     k = r->m_placeOf[r->m_kind3Entries[0]];
     if (b->m_flagBytes[1] == 3) {
-      if (!gReplayPathPlaySmall ||
-          ((ReplayPath *)&gReplayPathPlaySmall)->HasRoom() || k > 0) {
-        ((ReplayPath *)&gReplayPathPlaySmall)
-            ->Copy((ReplayPath *)&gReplayPathRecordSmall);
+      if (!gMr3PlaybackPathSmall ||
+          ((ReplayPath *)&gMr3PlaybackPathSmall)->HasRoom() || k > 0) {
+        ((ReplayPath *)&gMr3PlaybackPathSmall)
+            ->Copy((ReplayPath *)&gMr3RecordingPathSmall);
       }
     }
   }
@@ -915,7 +915,7 @@ void CModuleMr3::ShowGhost() {
   RaceEntry *b;
 
   if (m_race->m_mode & 0x102) {
-    if (gReplayPathPlaySmall) {
+    if (gMr3PlaybackPathSmall) {
       for (i = 0; i < 1; i++) {
         b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;

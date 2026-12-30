@@ -66,8 +66,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
 
     KeepGhost();
     ShowGhost();
-    gReplayPathPlay.Rewind();
-    gReplayPathRecord.Clear();
+    gMr3PlaybackPath.Rewind();
+    gMr3RecordingPath.Clear();
     c = RaceGetEntry(m_race, m_race->m_kind3Entries[0]);
     b->m_toLine = 0;
     b->m_pointsRun = 0;
@@ -242,8 +242,8 @@ int CModuleMr3::RaceStart() {
   m_race->m_hudRedraw = 1;
   m_steps->m_17 = 1;
   if (m_race->m_mode & 0x102) {
-    gReplayPathPlay.Rewind();
-    gReplayPathRecord.Clear();
+    gMr3PlaybackPath.Rewind();
+    gMr3RecordingPath.Clear();
   }
   return 1;
 }

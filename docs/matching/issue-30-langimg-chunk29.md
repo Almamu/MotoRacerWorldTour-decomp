@@ -35,7 +35,7 @@ small globals.
 - **A string copied from the data.** `TrackPictureFileName` copies `"Data\Final\"`
   with a 12-byte `memcpy` from the string's symbol (a block move through
   address registers). It matched with the buffer declared a scalar and
-  its address taken into a local first (`char *b = &gTextBuff;`), the
+  its address taken into a local first (`char *b = &gTextWork;`), the
   `memcpy` naming the symbol itself.
 - **A callee's result returned.** `CModuleMr3::RaceNext` stores 1 through `$v1`
   because `$v0` holds `RaceStart`'s result, which it returns.

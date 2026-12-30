@@ -29,7 +29,7 @@ int gSfxRaceKind;
 int gSfxRaceTrack;
 SndWorld gSndWorld;
 BikeSounds gSfxMotoSounds[5];
-int gSfxBikeNo;
+int gSfxRaceSelectedBike;
 }
 extern "C" {
 
@@ -239,7 +239,7 @@ void BikeSoundB::Update(RaceEntry *b) {
     hi = 0x2999;
   } else {
     lo = 0x599;
-    if (!gSfxBikeNo) {
+    if (!gSfxRaceSelectedBike) {
       lo = 0x666;
       hi = 0x1E66;
     } else {

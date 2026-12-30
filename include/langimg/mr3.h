@@ -617,7 +617,7 @@ extern CModuleMr3 *gRace;
 // The race module's files' globals that more than one of them reads, each
 // defined in one of them (its own declaration kept there, docs/data_map.md)
 extern int gMr3IntroDone,
-    gMr3IntroInterrupted;      // gMr3IntroInterrupted: a kind-4 replay's intro
+    gReplayIntroSkipFlag;      // gReplayIntroSkipFlag: a kind-4 replay's intro
                                // skipped (the panels end)
 extern int gRacePicAspects[2]; // the pictures' aspects (w / -h)
 extern int gSlipstreamFrame[2];
@@ -627,7 +627,7 @@ extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
 
 // The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by
-// number, in gTextBuff. It takes Mr3LevelFileName's arguments (the mode and the
+// number, in gTextWork. It takes Mr3LevelFileName's arguments (the mode and the
 // two players' flag) but reads only the number
 char *Mr3VrmFileName(int i, int mode, int twoPlayers);
 void Mr3CameraFollow(CModuleMr3 *const o, int i); // 1
@@ -648,7 +648,7 @@ int DemoStart(int k);
 void GameModeForTrack(int k, int keep);
 int RaceChooseTrack(void);
 int RacePostModules(void);
-// The track's picture's file name (Data\Final\<name>.bs, in gTextBuff) and its
+// The track's picture's file name (Data\Final\<name>.bs, in gTextWork) and its
 // records drawn (or, with a set, its picture shown)
 char *TrackPictureFileName(int k);
 void TrackRecordsDraw(int a);
@@ -665,7 +665,7 @@ extern s8 gWidescreen;
 // (CModuleMr3::SetupRace, chunk_37: the mode and laps, the cameras, the
 // buffers). The places' boxes (m_pics) show the first three riders' places as
 // they finish. m_replaying is set while a replay is played (m_replayInput its
-// recorder of the controls); the ghost is gReplayPathPlay (replay.h).
+// recorder of the controls); the ghost is gMr3PlaybackPath (replay.h).
 struct CobjetMotoHumain;
 void RaceLoadSounds(void);
 void Mr3DrawCheatBits(void);
