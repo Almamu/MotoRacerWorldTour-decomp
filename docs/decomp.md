@@ -1330,6 +1330,13 @@ Gone, as what they stood for:
   cross-jumping makes one tail of the two, and the references counted in
   both arms give the original's registers. SetZScales' two nested
   do-whiles, its `k = p; k *= b;` and its `$a0` pin are gone with them.
+- **The depth bias as one expression.** `ModelDrawG4`'s link was in a
+  do-while (0), or p and the flags swapped registers. Its bias written as
+  the file's later functions write theirs, `(int)((flags << 19) &
+  0xC0000000) >> 25` and not three steps on `bias`, gives the original's
+  registers with a plain `ADD_PRIM` (#1617). The five other quads and
+  triangles that had the three steps take the same expression (no byte
+  changes).
 - **Not needed:** the first in `Scene::DrawButtons` (around `q[5]`), and
   `GteSetViewMatrix`'s `GTE_SET_ROT_V_DO` (plain `GTE_SET_ROT_V`).
 
@@ -1343,7 +1350,6 @@ padding-inserting mutations off):
 | function | the do-while around | objdump lines off without it | also tried |
 |---|---|---:|---|
 | Anim::DrawKind0 (3) | `cnt++` twice, `z1`'s load | 130, 12 (the first two) | among KEEP_LIVEs, which stay |
-| ModelDrawG4 | `ADD_PRIM(e, p)` | 26 | ADD_PRIM as a do-while macro everywhere (17 files off), permuter |
 | ModelDrawSprite | `GTE_SET_ROT_V` (`GTE_SET_ROT_V_DO`) | 22 | the camera in a local or `c`, the rotation's address in a variable |
 | ModelEnvMapUVs | `e->MulGte(rp)` | 20 ($s0/$s1) | draw.cpp's CompView inline, the pointers' order, `&r`, permuter |
 | Particles::Draw (2) | `last`'s store; `fg`/`fr` | 479, 10 | (pins around them stay) |

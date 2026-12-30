@@ -117,9 +117,7 @@ void ModelDrawQuad(MeshQuad *q, SVECTOR *v, u_long code) {
 
       GTE_SWC2(14, 32, s);
       GTE_AVSZ4();
-      bias = flags << 19;
-      bias &= 0xC0000000;
-      bias >>= 25;
+      bias = (int)((flags << 19) & 0xC0000000) >> 25;
       GTE_MFC2(otz, 7);
       z = bias + otz;
       if (z >= n - 5) {
@@ -613,9 +611,7 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
         GTE_SWC2(13, 12, s);
         GTE_SWC2(14, 16, s);
         GTE_AVSZ3();
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
@@ -691,9 +687,7 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
         GTE_SWC2(14, 16, s);
         GTE_AVSZ3();
         s[1] = col;
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
@@ -777,9 +771,7 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
         GTE_SWC2(13, 16, s);
         GTE_SWC2(14, 24, s);
         GTE_AVSZ3();
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
@@ -865,9 +857,7 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
         GTE_SWC2(13, 16, s);
         GTE_SWC2(14, 24, s);
         GTE_AVSZ3();
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
@@ -974,20 +964,14 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
         p[3] = c1;
         p[5] = c3;
         p[7] = c2;
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
           z = last - 6;
         }
-        // A workaround (docs/decomp.md, "Loop-note workarounds"): the link in a
-        // do-while (0); without its loop notes p and the flags swap registers
         e = ot + z;
-        do {
-          ADD_PRIM(e, p);
-        } while (0);
+        ADD_PRIM(e, p);
         p += 9;
       } while (--n);
     }
@@ -1074,9 +1058,7 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
           }
         }
         GTE_AVSZ4();
-        bias = flags << 19;
-        bias &= 0xC0000000;
-        bias >>= 25;
+        bias = (int)((flags << 19) & 0xC0000000) >> 25;
         GTE_MFC2(otz, 7);
         z = bias + otz;
         if (z >= last - 5) {
