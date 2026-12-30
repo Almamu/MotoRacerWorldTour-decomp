@@ -1015,6 +1015,11 @@ extern int
     gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
 extern int D_800C75D0[];
 extern int D_800C75D0_s asm("D_800C75D0");
+// gCrashFallTrack as small data: crashbody.h's declaration is unsized, so cc1
+// doesn't see it small here. A sized declaration before crashbody.h (and the
+// array among the file's small externs) gives the original's code with
+// gCrashFallTrack[2], [3] and [m_crash.m_fall]; sized in crashbody.h,
+// crashbody's CrashBody::Start changes (docs/decomp.md, #1617)
 extern int gCrashFallTrack_s asm("gCrashFallTrack");
 extern s8 D_800C75F6;
 extern s8 D_800C75F7;
@@ -2273,24 +2278,6 @@ static inline int EntryKind(RaceEntry *b) {
   return k;
 }
 
-static inline int SurfaceColour(CModuleMr3 *p, RaceEntry *b) {
-  int c = 0x808080;
-
-  if ((unsigned int)(p->m_race->m_trackKind - 5) < 2) {
-    int k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
-
-    switch (k) {
-    case 7:
-      c = 0x6A797E;
-      break;
-    case 6:
-      c = 0x346A7C;
-      break;
-    }
-  }
-  return c;
-}
-
 // a - b, all six loads first
 static inline Vector3 *VecDiff(Vector3 *d, Vector3 *a, Vector3 *b) {
   long ax = a->vx;
@@ -2380,25 +2367,31 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       }
       if (draw) {
         EnvMap *spr;
+        int k;
+        int c = 0x808080;
 
-        int v;
-
-        // A workaround: in two do { } while (0)s the clut's value weighs two
-        // loops deep (local alloc's priority 2 * 4 / 6, the 0x9E's 2 / 2), so
-        // it takes $v1 before the 0x9E does, as the original's. Plain, the 0x9E
-        // takes $v1 and the value $a0. One do is not enough, and with the load
-        // alone inside, the clut's lui can't move above the colour's store.
-        do {
-          do {
-            a->m_color = SurfaceColour(this, b);
-            v = (int)gVrmTable[158];
-          } while (0);
-        } while (0);
-        gEnvMapIndex = 0x9E;
-        gEnvMapTexture = (VrmTexture *)v;
-        spr = (EnvMap *)&gEnvMapIndex;
+        // The colour by the rear wheel's surface on the tracks of kinds 5
+        // and 6; k, the surface, then holds the map's texture index (one
+        // variable for both: the 0x9E then takes $a0 and the texture $v1, as
+        // the original's)
+        if ((unsigned int)(m_race->m_trackKind - 5) < 2) {
+          k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
+          switch (k) {
+          case 7:
+            c = 0x6A797E;
+            break;
+          case 6:
+            c = 0x346A7C;
+            break;
+          }
+        }
+        a->m_color = c;
+        k = 0x9E;
+        gEnvMap.m_index = k;
+        gEnvMap.m_texture = (VrmTexture *)gVrmTable[k];
+        spr = &gEnvMap;
         if (m_replaying) {
-          gEnvMapModel = b->BikeObject()->m_matp;
+          gEnvMap.m_model = b->BikeObject()->m_matp;
           EnvMapSetMatrix(spr);
         }
         if (a->m_twoPass) {
@@ -2439,12 +2432,23 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
       }
     } else {
       int i;
-      int c;
+      int c = 0x808080;
       Cobjet *o;
 
       gModelInScratch = 0;
       i = lod * 2 + mode;
-      c = SurfaceColour(this, b);
+      if ((unsigned int)(m_race->m_trackKind - 5) < 2) {
+        int k = ((MotoBase *)b->m_bike)->RearSurface() & 7;
+
+        switch (k) {
+        case 7:
+          c = 0x6A797E;
+          break;
+        case 6:
+          c = 0x346A7C;
+          break;
+        }
+      }
       b->BikeObject()->m_color = c;
       b->BikeObject()->m_palette = f;
       o = b->BikeObject();
