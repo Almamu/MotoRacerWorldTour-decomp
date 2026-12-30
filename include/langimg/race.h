@@ -387,6 +387,12 @@ struct TrackSections {
 struct RaceSplit {
   int m_time; // the time at the gate
   int m_lap;  // the lap
+
+  // no time yet, at lap 0
+  void Clear() {
+    m_time = -1;
+    m_lap = 0;
+  }
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {

@@ -3265,12 +3265,17 @@ more, the rest lines up (412 off).
 **A row's offset added inside the loop.** When the original's loop
 pointer is the struct at the row (`r + i * 0x40`, set up as `addu $t2,
 $a0, $zero` among the other loop pointers) and the field's offsets are
-added in the inner loop's setup (`addiu $a1, $t2, 0x1A8`), compute the
-row in the body and index from it: `char *row = (char *)r + i * 0x40;`
-then `((Pair31 *)(row + 0x1A8))[j]`. `r->m_1A8[i]` or `(char *)r + i *
-0x40 + 0x1A8` folds the offset into the giv (`r + 0x1A8`), and a byte
-pointer bumped by 0x40 is set up before the loop's counter. chunk_31's
-`Race::ResetTimes`, 3 off to 0.
+added in the inner loop's setup (`addiu $a1, $t2, 0x1A8`), the element was
+cleared through an inline that takes it: `m_splits[i][j].Clear()`, a
+`RaceSplit` method setting both fields. The inline's `this` is the
+element's address, which GCC builds as the race plus the row and column,
+then the array's offset, so the outer loop reduces `r + i * 0x40` alone.
+Written out, `m_splits[i][j].m_time = -1` folds the offset into the giv
+(`r + 0x1A8`) and the row isn't reduced (78 off); so did a row pointer, a
+reference to the row, the pointer stepped and a flat index. Before #1617
+the match was `char *row = (char *)r + i * 0x40;` then `((RaceSplit *)(row
++ 0x1A8))[j]`. chunk_31's `Race::ResetTimes`; CModuleMr3::RaceStart
+clears its rows with the same method.
 
 **A field reloaded at a loop's top.** A wrap loop on a `short` field
 (`while (b->m_72 > sp && n < 100) b->m_72 -= t;`) can carry the stored
@@ -5019,7 +5024,8 @@ A loop over a 2-D table whose element address is rebuilt each pass (row,
 then column, then the table's offset: `sll`, `addu`, `addu`, `addiu
 0x1A8`) with both fields stored through it, where GCC strength-reduces the
 index into a counter and stores at `0x1A8`/`0x1AC` from it, clears the
-element through an inline taking its address (chunk_35's `ClearSplit`).
+element through an inline taking it (chunk_35's `ClearSplit`, now
+`RaceSplit::Clear`).
 
 **Stack slots of block locals, temporaries and inlines (C++).** In the
 C++ chunks a block's local struct is freed at the block's end, and a later
