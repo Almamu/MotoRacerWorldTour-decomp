@@ -1394,6 +1394,17 @@ These became plain C:
 - `CModuleMr3::RaceEntryControls`: the original loads the race's kind and
   never uses it. That was a volatile read. It is two arms on the kind that
   compile alike: cross-jumping merges them after flow and leaves the load.
+  Settled in #1617 (racebikes at -G5956): the test is on the kind being
+  non-zero (`== 3` leaves its constant's `li`, 2 off), and the call with its
+  arguments is made in each arm (after the join, the frame time's `lui`
+  takes `$v0` for `$a1`: 2 off, as a `?:` choosing the bike, or the time or
+  the bike chosen into a local first). One call alone, or a `?:` on the
+  time (folded), loses the load (78 off). As a switch with a `case 0` and a
+  `default`, `if (...) { ...; return; }`, or the test negated, the bytes are
+  the same. Since the arms are identical in the original's code, what made
+  them differ in its source (a debug-only line, a constant that was 0 in
+  this build) can't be told from the bytes; the if/else as written is the
+  plainest form that gives them.
 
 These stay (instructions off without the workaround; what was tried):
 

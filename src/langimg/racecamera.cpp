@@ -116,11 +116,8 @@ void CModuleMr3::CameraPrevView(int i) {
   if (m_kind == 0x10 && !m_replaying) {
     int k = m_playerEntry[i];
     Race *r = m_race;
-    RaceEntry *b = 0;
+    RaceEntry *b = RaceGetEntry(r, k);
 
-    if (k >= 0) {
-      b = &r->m_entries[k];
-    }
     if (!b->Crashed()) {
       Camera *p = m_cameras[i];
 
@@ -136,12 +133,9 @@ void CModuleMr3::SetCameraView(int i, int c) {
   Camera *p = m_cameras[i];
   int k = m_playerEntry[i];
   Race *r = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(r, k);
   int m;
 
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
   if (c >= 0) {
     m = 5;
     if (c < 6) {
@@ -259,13 +253,10 @@ int CModuleMr3::CameraChooseMode(int i) {
   int r = 1;
   int k = m_playerEntry[i];
   Race *rc = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(rc, k);
   Mr3ScriptStep *x;
   Cobjet *c;
 
-  if (k >= 0) {
-    b = &rc->m_entries[k];
-  }
   x = m_script->Current();
   if (i == 0 && (c = *m_chars) &&
       (m_race->m_kind == 1 || (c->m_flags & 0x200))) {
@@ -291,11 +282,8 @@ int CModuleMr3::CameraTrack(int i) {
   int r = 0;
   int k = m_playerEntry[i];
   Race *rc = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(rc, k);
 
-  if (k >= 0) {
-    b = &rc->m_entries[k];
-  }
   if (b) {
     CobjetMotoHumain *m = (CobjetMotoHumain *)b->m_bike;
 

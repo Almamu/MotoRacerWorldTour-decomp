@@ -68,13 +68,10 @@ void CModuleMr3::ShowDashboard(int i, void *unused) {
 void CModuleMr3::MarkNextPoint(int i) {
   int k = m_playerEntry[i];
   Race *r = m_race;
-  RaceEntry *b = 0;
+  RaceEntry *b = RaceGetEntry(r, k);
   RacePath *t;
   int j;
 
-  if (k >= 0) {
-    b = &r->m_entries[k];
-  }
   if (b) {
     t = b->m_path;
     if (t) {
