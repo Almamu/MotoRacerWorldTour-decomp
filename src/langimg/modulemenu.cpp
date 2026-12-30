@@ -34,9 +34,8 @@
 
 // memcard.h's gCardSlots as a plain pointer: chunk_27 allocates and frees
 // it, and its code differs with the header's array
-extern "C" void *gCardSlotsPtr asm("gCardSlots");
+extern void *gCardSlotsPtr asm("gCardSlots");
 
-extern "C" {
 // This file's data, declared before its definitions below
 extern int gCardIconClut, gCardIconFrame; // declared small: one la each
 extern int gDemoTracks[], gDemoTimes[];
@@ -44,7 +43,6 @@ extern void *D_800C5868; // only freed at the stop: nothing sets it
 // The pages' data the SDF file's roots are loaded to (chunk_70b's)
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
 extern int gDefaultLanguage;
-}
 
 /* The start of the file's .data (0x800C56B0): chunk_27's tables, before this
  * chunk's strings (26/27 interleave: one file) */
@@ -72,10 +70,8 @@ int gDemoTracks[3] = {6, 0, 5};
 int gDemoTimes[3] = {60000, 60000, 60000};
 
 // chunk_26's tail's declarations (CModuleMenu's constructor and first methods)
-extern "C" {
 extern u8 gMenuPadHandlers[];
 extern s8 D_800C9D3D;
-}
 
 CModuleMenu::CModuleMenu() {
   m_life = -1;
@@ -170,7 +166,6 @@ void CModuleMenu::CheckRaceReturn() {
   gGameState.m_menuFresh = 0;
 }
 
-extern "C" {
 // Tables of names, copied to the stack (this file's own data)
 struct PageNames {
   char *m[11];
@@ -182,7 +177,6 @@ struct Names3 {
  * there); ShowRaceResult's literals and tables follow it (the file is built
  * without -fwritable-strings: "erreur", twice in the first table, is one) */
 void *D_800C5868 = 0;
-}
 
 /* Back from a race: the race's display set from the settings, then the page for
  * the mode played opened (the podium's, a championship stage's, the quick

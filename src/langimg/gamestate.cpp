@@ -22,7 +22,6 @@
  * records, settings and championships (gamestate.h;
  * docs/matching/issue-72-langimg-chunk71.md) */
 
-extern "C" {
 // gTrackList read as an array: its load split (lui, lw %lo), as
 // GameStateCurrentName's is
 extern TrackList *gTrackListArr[] asm("gTrackList");
@@ -31,7 +30,6 @@ extern int gSeriesStartEntry[];
 extern int
     *gSeriesTable[]; // an array: its address is taken apart (lui, then lw %lo)
 extern int gGameFlagSpare[]; // where m_flagPtrs[0] and [3] point
-}
 /* n bytes copied backwards. */
 void MemCopyBack(u8 *d, u8 *s, int n) {
   d += n;
@@ -587,7 +585,6 @@ int ChampProgress::AtLastStage() { return m_stage >= 2; }
  * names, not separate globals: GameState's methods, called on &gGameState,
  * reach all of it through this (Reset stores this + 0x173C and + 0x1740,
  * ClearWins this + 0x172C), so the original's object was one struct too. */
-extern "C" {
 // archive.h: a CD read is going on (chunk_72d)
 int gCdReading[2] = {0, 0};
 /* An arc cosine table (chunks 40, 42, 43, 62, 67) */
@@ -1410,4 +1407,3 @@ char gTextWork_def[0x100] asm("gTextWork");
 GameState gGameState;
 int gGameStateSpareValue; // nothing reads them
 int gGameStateSpareArray[8];
-}

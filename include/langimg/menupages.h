@@ -15,7 +15,6 @@
 // in-game options', gOptionBindings), and the memory card pages' task, a page's
 // data (ScenePage::m_data) on the load, save and start-up load pages.
 
-extern "C" {
 // The main menus' own script variables (the scene's m_varBuf + 8, and
 // m_varSaved + 8 their copy as the page opened). Named as the menus' files
 // (Menu_N.Sdf) name them, after their first two (_CurALSelect,
@@ -194,7 +193,6 @@ struct MotosPicture {
   u8 m_24[0x58];
   RECT m_rect; // 0x7C
 };
-}
 
 // The memory card pages' task (a page's data): a save or a load stepped each
 // frame by the card's results, with its messages, its gauge and two buttons
@@ -271,8 +269,6 @@ struct CardTask {
   void Message(int i);
   void DrawGaugeAt(int x, int y, int w);
 };
-
-extern "C" {
 
 // The pages the menus' scripts name (gMenuData), their types unknown
 extern void *gMotosPage, *gMotos2Page, *gLoadPage, *gSavePage;
@@ -355,6 +351,5 @@ void MenuSoundHandle(Scene *m);
 void MenuStartDraw(Scene *m);
 void MenuStartHandle(Scene *m);
 void MenuOptionHandle(Scene *m);
-}
 
 #endif

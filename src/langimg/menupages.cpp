@@ -36,11 +36,9 @@ extern char gMenuRaceCountFormat[], gMenuBdVitesseName[],
     gMenuSpeedRangeFormat[];
 extern char gCardTaskName[5];
 
-extern "C" {
 void StandShowPits(ScenePage *v, int a);
 void StandShowStats(Scene *o);
 void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
-}
 
 // Matches with k++ at the body's end rather than in the for, and with k
 // stepped after the last section too: that dead set is still there when GCSE
@@ -747,12 +745,8 @@ char gCardTaskName[5] = "MRWT";
  * settings' table, built by the static initializer that ends the file
  * (docs/matching/issue-71-langimg-chunk70.md) */
 
-extern "C" {
-
-void MenuStartCheatKey();
 // (uninitialized: this file's .sbss, in this order, docs/data_map.md ".bss";
 // gMenuData aligned to 8)
-}
 
 void MenuStartHandle(Scene *m) {
   ScenePage *h = m->m_page;

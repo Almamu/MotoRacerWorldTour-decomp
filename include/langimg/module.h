@@ -356,7 +356,6 @@ struct CModuleMenu : CModuleKeep {
   int Detach();
 };
 
-extern "C" {
 // The two globals CModuleKeep keeps copies of (m_7C, m_80) with no other user
 // known (chunk_68b defines them)
 extern int D_800CBE90, D_800CBE94;
@@ -410,7 +409,6 @@ void FrameEndHook(int a);
 // that run, sorted by their sub-kind, and the messages that make, start and
 // delete them. Each frame (ModuleRunner::Frame) it ticks, runs the messages,
 // stops the modules whose time is up, and calls the rest.
-}
 
 // The runner's classes are outside extern "C" (their destructors' member
 // calls need it: docs/decomp.md, "C++ names")
@@ -532,12 +530,12 @@ struct ModuleRunner {
   ~ModuleRunner();
 };
 
-extern "C" {
 extern ModuleRunner gMr3ModuleRunner;
 extern CModule *gModuleAdding; // the module being added or run
 
 ModuleMsg *ModuleRunnerPost(ModuleMsg *msgs, int pass, int delay, int what,
                             ...);
+extern "C" {
 
 // The pad layer's poll as the modules call it (lib/psyq/langimg/input/,
 // pad2.h): the module's pad handlers (m_padHandlers) and the module, which the

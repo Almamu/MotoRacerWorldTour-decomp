@@ -27,8 +27,6 @@
  * declared the entry functions with their own structs, one struct now.
  * CModuleKeep's methods are the next file's (modulekeep.cpp). */
 
-extern "C" {
-
 // The file's data and .sbss (defined below under names of their own), as its
 // code reads them
 extern char gGameMenuTextBuf[]; // a text buffer of 64
@@ -37,7 +35,6 @@ extern char gGameMenuTextBufLast; // its last byte
 extern int D_800CABB8;
 extern int gGameMenuPadHandlers[]; // unsized, so its address is split as the
                                    // original (modulekeep.cpp)
-}
 
 void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
   Scene *s = b->m_scene;
@@ -1834,9 +1831,7 @@ char gGameMenuEmptyText[] = "";
  * gTrackVis (which chunk_29 and chunk_33 read), a 63-byte buffer and the byte
  * after it (CModuleGameMenu::EntryFormatV), and two words
  * (CModuleGameMenu::Frame). */
-extern "C" {
 int gTrackVis_def[4] asm("gTrackVis");
 char gGameMenuTextBuf_def[0x3F] asm("gGameMenuTextBuf");
 char gGameMenuTextBufLast_def asm("gGameMenuTextBufLast");
 int D_800CABB8_def[2] asm("D_800CABB8");
-}

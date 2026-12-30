@@ -33,8 +33,6 @@
  * chunk_71's functions are the file's end, to DbLoad: one object, built with
  * the game's flags. */
 
-extern "C" {
-
 extern char gCardLoadFileName[];
 extern int gCardStartupDone;
 extern char gMotosPagePrefix[];
@@ -43,7 +41,6 @@ extern char gMceSaveErrorMessage[], gMceFormatErrMessage[], gMceOpenMessage[],
 extern char gCardWFormatFFormat[], gCardSaveMessage[], gMceNotFormatedMessage[],
     gMceNoCardFormat[], gCardWFormatFormat[], gMceCardWsFormat[];
 int MotosUpdate(Scene *m, ScenePage *h);
-}
 
 void CardTask::StartupText(int i) {
   m_startupMessage->m_model = m_texts[i].m_text;
@@ -893,7 +890,6 @@ char gMceCardWsFormat[] = "MCE_CARDWS(%d)\n";
  * CardTask::SaveUpdate is above) to RecordTable::ClearRacers: the screen
  * position, the sound options and preview, the world pages and the records; the
  * file goes on in chunk_71 (docs/matching/issue-72-langimg-chunk71.md). */
-extern "C" {
 
 extern int gSndPreview;
 extern s8 gSndPreviewOn;
@@ -922,7 +918,6 @@ extern int gSndPreviewStopTime;
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
-}
 
 void MenuSaveOpen(Scene *m, int) {
   CardTask *s = (CardTask *)m->m_page->m_data;
@@ -1414,8 +1409,6 @@ void RecordTable::ClearRacers() {
  * (RecordTable::Insert, RecordTable::SetOne) and the data file (DbLoad), then
  * the file's data and .sbss (docs/matching/issue-72-langimg-chunk71.md) */
 
-extern "C" {
-
 extern short gSndPreviewVolume;
 extern int D_800CBF1C; // after it in this file's .sbss; nothing reads it
 extern int gCardPagesDisplay;
@@ -1431,7 +1424,6 @@ extern int gSndPreviewStopTime;
 extern char gWorldSelWorldName[], gWorldSelWorld2Name[];
 extern char gWorldPagePrefix[], gWorldBlk2Item[], gWorldT0Item[],
     gWorldTabInt03Name[], gWorldMotoItem[];
-}
 
 /* A value put in the group's table of five in its order, the entries after
  * it moved down one; 0 if it doesn't go in. */

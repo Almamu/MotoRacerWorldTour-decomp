@@ -21,7 +21,6 @@
  * after it: the old chunk_68's tail (docs/matching/issue-69-langimg-chunk68.md)
  */
 
-extern "C" {
 // A pad's buttons' layout (D_800C8DD0's eight, this file's data, 38 words):
 // which of the ten slots each button's image goes in, digital then analog.
 // Only this file reads them, so the type stays here.
@@ -114,7 +113,6 @@ int *gPadLayouts_def[8] __asm__("gPadLayouts") = {
 void GameSetup(void);
 int MenuCurveEase(int a, int b, int c, int d, int e);
 void MenuConfigurationPadType(int *v, int a, ScenePlayer *k);
-}
 
 /* The game's start: the libraries, the cards, then the main loop. GCC calls
  * __main (the constructor list) first by itself, as the boot executable's main.
@@ -445,9 +443,7 @@ int MenuCurveEase(int a, int b, int c, int d, int e) {
   return (v * t + 0x800) / 4096 + d;
 }
 
-extern "C" {
 extern char gMenuIntFormat[];
-}
 
 // Each tick's two packets go through pointers of their own, declared in the
 // loop (q for the tick's line, p from the draw mode on, r the copy for the next
@@ -467,7 +463,7 @@ extern char gMenuIntFormat[];
 // where the original reads the global again.
 /* CURVEDRAW: a graph of the three points of the lap: the curve through them,
  * eased, in a frame with ticks. */
-extern "C" void MenuCurveDraw(Scene *m) {
+void MenuCurveDraw(Scene *m) {
   StandPage *s = (StandPage *)m->m_page->m_data;
   short c[4];
   int buf[256];
@@ -624,6 +620,4 @@ char gMenuIntFormat[] = "%d";
  * game modules' start functions set from their module (m_7C, m_80: chunk_24,
  * 27, 28, 37b) and nothing reads. Between the VRAM bank's file and the menus'
  * file; main's file is the guess. */
-extern "C" {
 int D_800CBE90, D_800CBE94;
-}

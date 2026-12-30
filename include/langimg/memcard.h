@@ -10,10 +10,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A card file's title (0x40 bytes of Shift-JIS)
 union CardTitle {
   u8 m_c[0x40];
@@ -234,9 +230,5 @@ extern SjisRange gSjisRanges[];
 extern u16 gSjisPunct[]; // the punctuation's glyphs
 // A character's Shift-JIS code (chunk_72b)
 int CharToSjis(int ch);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

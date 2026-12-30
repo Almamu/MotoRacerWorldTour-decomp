@@ -333,9 +333,7 @@ int ModuleRunner::RunMessages() {
   return 1;
 }
 
-extern "C" {
 extern u8 gModuleUnread; // cleared every frame, read nowhere
-}
 
 /* A frame of the named objects: those of the list whose time is up taken out;
  * for every object (m_list) its value at 0x64 from InputPoll while bit 2
@@ -800,8 +798,6 @@ void ModuleRunner::SetSlotsV(ModuleSlotsOwner *first, int n, int *rest) {
  * m_nextId and m_list are read through $gp, as the original's (its address is
  * one la: ASPSX never makes an la $gp-relative). */
 ModuleRunner gMr3ModuleRunner;
-extern "C" {
 int gModuleUnusedPair[2];
 CModule *gModuleAdding;
 u8 gModuleUnread;
-}

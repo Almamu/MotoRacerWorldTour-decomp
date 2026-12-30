@@ -981,7 +981,7 @@ void WidgetList::FocusNext(Scene *g) {
 }
 
 // The word after its jump table, the end of this file's .rodata
-extern "C" const int D_800B7304 __attribute__((section(".rodata"))) = 0;
+extern const int D_800B7304 __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_20, from WidgetList::FocusPrev: the widget lists, the pages and
  * the scene's first functions. (docs/matching/issue-21-langimg-chunk20.md) */
@@ -1472,7 +1472,7 @@ void ScenePage::RunRules(int a) {
 }
 
 // The word after its jump tables, the end of this file's .rodata
-extern "C" const int D_800B73C4 __attribute__((section(".rodata"))) = 0;
+extern const int D_800B73C4 __attribute__((section(".rodata"))) = 0;
 
 void ScenePage::SetSprite(Cobjet *e, int id) {
   CobjetText *t;
@@ -1759,14 +1759,12 @@ void Scene::Begin(int *src, unsigned int size, int c) {
  * found by name, and its buffers (docs/matching/issue-22-langimg-chunk21.md).
  */
 
-extern "C" {
 extern char gCurALSelectName[], gCurALUnSelectName[];
 extern char gPageCallerFormat[];
 
 extern char gCamMotionName[];
 extern int gSceneOverlayOn;
 extern int gBlinkTime;
-}
 
 void Scene::SetState(int *src, unsigned int size, unsigned int size2, int reuse,
                      int copy) {
@@ -2030,7 +2028,6 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
   }
 }
 // and item in each other's registers.
-extern "C" {
 extern int
     gSceneKeyTaken[2]; // by player: its press or back key handled this frame
 extern char gLightMotionName[];   // "LightMotion"
@@ -2040,7 +2037,6 @@ extern char gNullSeqName[];       // "NULL"
 extern char gHookPreOpenFormat[]; // "%sPREOPEN"
 extern char gHookOpenFormat[];    // "%sOPEN"
 extern char gHookStartFormat[];   // "%sSTART"
-}
 
 inline void SceneBindings::FindHook(const char *name, SceneHook **out) {
   int i;
@@ -2581,7 +2577,7 @@ void Scene::BackKey(WidgetList *e) {
 }
 
 // The word after its jump table, the end of this file's .rodata
-extern "C" const int D_800B73DC __attribute__((section(".rodata"))) = 0;
+extern const int D_800B73DC __attribute__((section(".rodata"))) = 0;
 
 /* The old chunk_22, from SceneDisp, to the scene's records (chunk_22b,
  * -fno-gcse) (docs/matching/issue-23-langimg-chunk22.md). */

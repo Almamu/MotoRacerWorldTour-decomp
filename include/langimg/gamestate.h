@@ -55,10 +55,6 @@ struct RecordTable {
   int SetOne(u32 value, char *name, int a, int b);
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A track's two tables (0x98 bytes)
 typedef struct TrackRecords {
   RecordTable m_a, m_b;
@@ -170,10 +166,6 @@ typedef struct Seat {
   Seat();       // cleared
   void Clear(); // no bike, kind or rank
 } Seat;
-
-#ifdef __cplusplus
-}
-#endif
 
 // The game's state (0x1744 bytes)
 struct GameState {
@@ -334,10 +326,6 @@ struct GameState {
   int FinalStage();
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 extern GameState gGameState;
 // gGameState declared small (an int), so its address is one la (chunks 27, 28,
 // 29, 34, 37, 38, 69, 71, 72: as the 0x1744-byte struct, their code differs)
@@ -426,9 +414,5 @@ int ChampAtLastRace(Championship *c, ChampProgress *p);
 int ChampCurrentAtLastRace(void);
 // chunk_72's: m_raceFlags cleared (GameState::RaceDone)
 void RaceFlagsClear(u32 *p);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
