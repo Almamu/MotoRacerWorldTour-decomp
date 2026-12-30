@@ -40,7 +40,6 @@ static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 extern "C" {
 
 extern int gMr3MotoXItem[]; // "n_motoX"
-extern int gRaceFont0;      // the fonts, a table declared small to cc1: one la
 extern int gDbTexts;
 
 // mr3.h's (chunk_29 defines it as an int)
@@ -259,17 +258,17 @@ void CModuleMr3::PlacesLayout() {
   m_picFont2 = 2;
   s = (int)Text(0x37);
   {
-    int *f = &(&gRaceFont0)[m_picFont1];
+    Font **f = &gRaceFont0[m_picFont1];
 
-    m_picLinesFrom.vx = -((Font *)*f)->TextWidth((char *)s);
+    m_picLinesFrom.vx = -(*f)->TextWidth((char *)s);
   }
   i = 2;
   m_picLinesFrom.vy = m_picLinesTo.vy = m_picTo.vy + m_picTo.pad + 2;
   m_picLinesTo.pad = m_picTo.vy;
-  m_picLinesFrom.pad = -(*(u8 *)(&gRaceFont0)[m_picFont2] * 2);
+  m_picLinesFrom.pad = -(gRaceFont0[m_picFont2]->m_height * 2);
   for (; i >= 0; i--) {
-    m_pics[i].m_font1 = (void *)(&gRaceFont0)[m_picFont1];
-    m_pics[i].m_font2 = (void *)(&gRaceFont0)[m_picFont2];
+    m_pics[i].m_font1 = gRaceFont0[m_picFont1];
+    m_pics[i].m_font2 = gRaceFont0[m_picFont2];
     m_pics[i].m_line1 = (char *)s;
     m_pics[i].m_line2Dx = 0;
     if (i >= 3) {

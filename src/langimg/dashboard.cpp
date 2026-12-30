@@ -8,6 +8,7 @@
 #include "langimg/loading.h"
 #include "langimg/mr3.h"
 #include "langimg/racehud.h"
+#include "langimg/racepanel.h"
 #include "langimg/screen.h"
 #include "langimg/sfx.h"
 #include "langimg/sprite.h"
@@ -30,11 +31,6 @@
 struct PackedInt {
   int v;
 } __attribute__((packed));
-
-// The race HUD's fonts (RaceFontsInit). Not in racehud.h: racepanel and
-// racesetup (-G8) declare the table as one word, so cc1 takes it for small
-// data and their addresses of it stay one la each.
-extern Font *gRaceFont0[4];
 
 // A draw mode packet: its tag and the mode word
 static inline void SetDrawModePacket(u32 *p, u32 mode) {
@@ -1928,10 +1924,3 @@ MapMarker gMapMarkers[5];
 int D_800CBDB8;
 int D_800CBDBC;
 }
-// clang-format off
-__asm__(
-    ".globl gRaceFont1, gRaceFont2, gRaceFont3");
-// clang-format on
-SECOND_NAME("gRaceFont1", "gRaceFont0 + 4");
-SECOND_NAME("gRaceFont2", "gRaceFont0 + 8");
-SECOND_NAME("gRaceFont3", "gRaceFont0 + 0xC");

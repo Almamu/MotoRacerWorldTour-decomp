@@ -14,6 +14,7 @@
 #include "langimg/particle.h"
 #include "langimg/race.h"
 #include "langimg/racehud.h"
+#include "langimg/racepanel.h"
 #include "langimg/render.h"
 #include "langimg/rumble.h"
 #include "langimg/screen.h"
@@ -27,8 +28,6 @@
 #include "langimg/vecmath.h"
 #include "langimg/vtable.h"
 #include "psyq.h"
-
-extern Font *gRaceFont0[4]; // the race HUD's fonts (dashboard.cpp)
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
  * (docs/matching/issue-34-langimg-chunk33.md).
