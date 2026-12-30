@@ -77,9 +77,11 @@ struct SceneHook {
   void (*m_fn)(Scene *s, int back);
 };
 struct SceneAction {
+  // Why it's called (m_fn's why)
+  enum { WHY_FOCUSED, WHY_LEFT, WHY_PRESSED, WHY_STEPPED };
+
   char *m_name;
-  void (*m_fn)(Scene *s, int why,
-               Widget *w); // why: 0 focused, 1 left, 2 pressed, 3 stepped
+  void (*m_fn)(Scene *s, int why, Widget *w); // why: WHY_*
 };
 struct SceneCallback {
   char *m_name;

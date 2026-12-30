@@ -14,9 +14,19 @@
 // A widget's control (WidgetControl::m_next's list): what it does on its
 // trigger
 struct WidgetControl {
-  int m_type;    // 1 a colour, 2 a cursor object, 3 a list selector, 4 a value
-                 // selector, 5 forward to another widget
-  int m_trigger; // 0 on focus, 1 on losing it, 2 on press
+  // What it does (m_type)
+  enum {
+    TYPE_COLOUR = 1, // the widget's text coloured
+    TYPE_CURSOR,     // a cursor object moved onto the widget
+    TYPE_LIST,       // a list selector stepped
+    TYPE_VALUE,      // a widget group's value stepped
+    TYPE_FORWARD     // passed on to another group's widget
+  };
+  // When (m_trigger)
+  enum { TRIGGER_FOCUS, TRIGGER_LEAVE, TRIGGER_PRESS };
+
+  int m_type;    // TYPE_*
+  int m_trigger; // TRIGGER_*
   WidgetControl *m_next;
   union {
     char m_name[0x20]; // types 2 and 3: an object's or a named list's name
@@ -33,7 +43,7 @@ struct WidgetControl {
       s8 m_0E;          // no use as a field (only its place in the struct)
       s8 m_0F;          // no use as a field (only its place in the struct)
       int m_row;        // the widget group
-      int m_wrap;       // 0x14: 0 wraps round, 1 and 2 stop at the ends
+      int m_wrap;       // 0x14: how it stops at the ends (WidgetList::WRAP_*)
       Script *m_script; // 0x18: its value at the start
     } m_num;            // type 4
   };
@@ -41,7 +51,7 @@ struct WidgetControl {
   s8 m_index;     // 0x2C
   s8 m_prevIndex; // last frame's
   s8 m_scroll;
-  s8 m_listWrap;      // 0x2F: 0 wraps round, 1 stops and signals, 2 stops
+  s8 m_listWrap;      // 0x2F: WidgetList::WRAP_*
   s8 m_own;           // 0x30: the index is the widget's own (its m_04[0])
   s8 m_scrollIsIndex; // m_scroll is the index
   s8 m_backwards;     // the last step was backwards
@@ -55,10 +65,20 @@ struct WidgetControl {
 // A widget (0x48 bytes, more by its action: WidgetPage, WidgetSet, WidgetBack,
 // WidgetStepper, WidgetText)
 struct Widget {
-  short m_action; // -1 its scripts only, 0 a page opened, 1 a group's value
-                  // set, 2 back, 3 leave, 4 a value stepped, 5 a text typed in
-  u16 m_flags;    // & 0xF: its state (0 can't be focused, 1 can be pressed)
-  u8 m_04[4];     // [0]: its index
+  // What pressing it does (m_action), besides its scripts
+  enum {
+    ACTION_SCRIPTS = -1, // its scripts only
+    ACTION_PAGE,         // a page opened (WidgetPage)
+    ACTION_SET,          // a group's value set (WidgetSet)
+    ACTION_BACK,         // back some pages (WidgetBack)
+    ACTION_LEAVE,        // the scene left
+    ACTION_STEP,         // a value stepped (WidgetStepper)
+    ACTION_TEXT          // a text typed in (WidgetText)
+  };
+
+  short m_action;    // ACTION_*
+  u16 m_flags;       // & 0xF: its state (0 can't be focused, 1 can be pressed)
+  u8 m_04[4];        // [0]: its index
   char m_name[0x20]; // 0x08: also its action's binding
                      // (SceneBindings::m_actions)
   Cobjet *m_object;  // 0x28: a CobjetVFonts, or (flags bit 0) a Cobjet2dVFonts
@@ -89,23 +109,23 @@ struct WidgetWord {
   int m_greyed : 2; // its colour is m_grey
   unsigned m_hi : 10;
 };
-// Action 0: the page named m_page opened
+// ACTION_PAGE: the page named m_page opened
 struct WidgetPage : Widget {
   char m_page[0x20]; // 0x48
   s8 m_suffix;       // 0x68: the current page's caller's "_suffix" appended
   u8 m_69;           // no use as a field (only its place in the struct)
   s8 m_replace;      // 0x6A: the current page replaced in the history
 };
-// Action 1: widget group m_48's value set (docs/formats/sdf.md)
+// ACTION_SET: widget group m_48's value set (docs/formats/sdf.md)
 struct WidgetSet : Widget {
   int m_groupIndex;
   int m_shownGroup;
 };
-// Action 2: back m_count pages
+// ACTION_BACK: back m_count pages
 struct WidgetBack : Widget {
   int m_count; // 0x48
 };
-// Action 4: a variable stepped between two bounds
+// ACTION_STEP: a variable stepped between two bounds
 struct WidgetStepper : Widget {
   int *m_var; // 0x48
   int m_min;
@@ -116,13 +136,12 @@ struct WidgetStepper : Widget {
   char m_fn[0x20]; // 0x78: the binding called when it steps
                    // (SceneBindings::m_actions)
 
-  // chunk_18: its value shown; stepped up or down (mode: 0 wraps round, 1
-  // stops, 2 holds at the ends)
+  // chunk_18: its value shown; stepped up or down (mode: WidgetList::WRAP_*)
   void Show(Scene *g);
   void Up(Scene *g, int mode);
   void Down(Scene *g, int mode);
 };
-// Action 5: a text typed in, letter by letter (its object's CobjetText)
+// ACTION_TEXT: a text typed in, letter by letter (its object's CobjetText)
 struct WidgetText : Widget {
   u8 m_48[4];
   int m_count;      // 0x4C: how many letters
@@ -145,8 +164,16 @@ struct WidgetListKey {
   unsigned m_c : 4;
 };
 struct WidgetList {
-  int m_wrap; // how the focus moves: 0 wraps round, 1 and 2 stop at the ends,
-              // -1 stays
+  // How a step past the last (or first) entry ends (m_wrap, and the controls'
+  // and steppers' own)
+  enum {
+    WRAP_FIXED = -1, // it doesn't move
+    WRAP_ROUND,      // round to the other end
+    WRAP_STOP,       // held at the end, and the step dropped
+    WRAP_HOLD        // held at the end
+  };
+
+  int m_wrap; // how the focus moves: WRAP_*
   short m_04; // shown while list m_06 of another group has the focus m_04
   short m_forValue;
   short m_count; // 0x08
