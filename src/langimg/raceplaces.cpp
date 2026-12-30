@@ -263,7 +263,7 @@ void CModuleMr3::RaceReset() {
     gReplayCaptionEntry = -1;
     gReplayIntroSkipFlag = 0;
     if (m_race->m_mode == Race::MODE_TRAINING_SHADOW) {
-      ((ReplayPath *)&gMr3PlaybackPathSmall)->ClearWritten();
+      s_ghostReplay.ClearWritten();
     }
     KeepGhost();
     m_race->ResetTimes();
@@ -801,10 +801,8 @@ void CModuleMr3::KeepGhost() {
     }
     k = r->m_placeOf[r->m_kind3Entries[0]];
     if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
-      if (!gMr3PlaybackPathSmall ||
-          ((ReplayPath *)&gMr3PlaybackPathSmall)->HasRoom() || k > 0) {
-        ((ReplayPath *)&gMr3PlaybackPathSmall)
-            ->Copy((ReplayPath *)&gMr3RecordingPathSmall);
+      if (!s_ghostReplay.m_written || s_ghostReplay.HasRoom() || k > 0) {
+        s_ghostReplay.Copy(&s_recordingPath);
       }
     }
   }
@@ -815,7 +813,7 @@ void CModuleMr3::ShowGhost() {
   RaceEntry *b;
 
   if (m_race->m_mode & Race::MODES_GHOST) {
-    if (gMr3PlaybackPathSmall) {
+    if (s_ghostReplay.m_written) {
       for (i = 0; i < 1; i++) {
         b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;

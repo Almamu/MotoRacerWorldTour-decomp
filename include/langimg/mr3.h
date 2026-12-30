@@ -653,6 +653,10 @@ struct CModuleMr3 : CModuleKeep {
   // The race's intro is over (raceplaces.cpp's .sbss: a common, the name
   // keeps psylink's order; Mr3Script::EndStep sets it)
   static int s_introDone;
+  // The replay paths (replay.h; modulemr3.cpp's commons, their names in
+  // psylink's order with their sentries'): the ghost played back, and the
+  // player's path recorded
+  static ReplayPath s_ghostReplay, s_recordingPath;
 };
 
 // The race's module while its Start, Draw or Frame runs
@@ -710,7 +714,7 @@ extern s8 gWidescreen;
 // (CModuleMr3::SetupRace, chunk_37: the mode and laps, the cameras, the
 // buffers). The places' boxes (m_pics) show the first three riders' places as
 // they finish. m_replaying is set while a replay is played (m_replayInput its
-// recorder of the controls); the ghost is gMr3PlaybackPath (replay.h).
+// recorder of the controls); the ghost is CModuleMr3::s_ghostReplay.
 struct CobjetMotoHumain;
 void RaceLoadSounds(void);
 void Mr3DrawCheatBits(void);

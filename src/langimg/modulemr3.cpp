@@ -375,8 +375,8 @@ int CModuleMr3::Detach() {
 void CModuleMr3::Stop() {
   QuitHook();
   gFrustum.Free();
-  gMr3PlaybackPath.Free();
-  gMr3RecordingPath.Free();
+  s_ghostReplay.Free();
+  s_recordingPath.Free();
   if (m_world->m_visA) {
     delete[] (u8 *)m_world->m_visA;
     m_world->m_visA = 0;
@@ -444,8 +444,8 @@ char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
  * commons built by GCC's static initializer under their sentries (__sn<name>),
  * in psylink's order of their names (maspsx_plus.py, "Commons").
  * gReplayPathUnusedPair and gReplayPathUnused are words nothing reads. */
-ReplayPath gMr3PlaybackPath;
-ReplayPath gMr3RecordingPath;
+ReplayPath CModuleMr3::s_ghostReplay;
+ReplayPath CModuleMr3::s_recordingPath;
 WorldView gWorldViews[2];
 int gReplayPathUnusedPair[2];
 int gReplayPathUnused;

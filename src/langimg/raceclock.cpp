@@ -177,9 +177,9 @@ void CModuleMr3::EntryFinished(RaceEntry *b, int k) {
 void CModuleMr3::RaceOver() {
   int ok;
 
-  if ((m_race->m_mode & Race::MODE_TIME_ATTACK) && gMr3PlaybackPath.m_written) {
+  if ((m_race->m_mode & Race::MODE_TIME_ATTACK) && s_ghostReplay.m_written) {
     RaceGetEntry(m_race, m_race->m_kind3Entries[0])->m_time =
-        gMr3PlaybackPath.m_raceTime;
+        s_ghostReplay.m_raceTime;
   }
   if (!(m_race->m_mode & (Race::MODES_STUNTS | Race::MODE_TRAINING))) {
     m_race->SortPlaces(m_replaying);
@@ -302,15 +302,15 @@ void CModuleMr3::RaceOver() {
     SetVar(s_endOfRaceStatusName, &gGameState.m_raceVarEndOfRaceStatus,
            m_race->m_endStatus);
     if ((m_race->m_mode & Race::MODE_TIME_ATTACK) &&
-        gMr3RecordingPath.m_written) {
+        s_recordingPath.m_written) {
       int k = m_race->m_humanEntries[0];
 
       if (m_race->m_entries[k].m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
         int j;
 
-        gMr3RecordingPath.m_raceTime = m_race->m_entries[k].m_time;
+        s_recordingPath.m_raceTime = m_race->m_entries[k].m_time;
         for (j = 0; j < 8; j++) {
-          gMr3RecordingPath.m_lapTimes[j] = m_race->m_lapTimes[k][j];
+          s_recordingPath.m_lapTimes[j] = m_race->m_lapTimes[k][j];
         }
       }
     }

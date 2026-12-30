@@ -435,7 +435,7 @@ and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
 bytes, its fields read as fields: small data in its own file, where its
 `m_nextId` and `m_list` are read through `$gp`), `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their sentries:
-`__sngMr3PlaybackPath`, `__sngMr3RecordingPath`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
+`__sn_10CModuleMr3.s_ghostReplay`, `__sn_10CModuleMr3.s_recordingPath`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
 the race's slots owner, `gMr3ModuleSlots`, and its sentry, `__sngMr3ModuleSlots`) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
