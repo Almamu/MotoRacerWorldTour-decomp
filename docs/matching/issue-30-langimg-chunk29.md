@@ -55,7 +55,7 @@ small globals.
 
 ## Group B, more functions
 
-- **`CModuleMr3::CameraMode9`** (a camera behind its bike, turned half a turn) is
+- **`CModuleMr3::CameraRearView`** (a camera behind its bike, turned half a turn) is
   written and parked, 33 off. Its frame (0x90, an unused 0x20 at 0x10 the
   original reserves too), its slots and its calls are the original's: the
   half turn and the product in an inline function (their addresses
@@ -91,7 +91,7 @@ small globals.
 | `CModuleMr3::CameraObject` | matches | a player's view from their current object |
 | `CModuleMr3::CameraAtPoint` | matches | the player's view turned by the camera's angles, its eye placed |
 | `CModuleMr3::CameraBody` | matches | the same from a followed body |
-| `CModuleMr3::CameraMode9` | matches | a camera behind a bike (group 2, wave 4) |
+| `CModuleMr3::CameraRearView` | matches | a camera behind a bike (group 2, wave 4) |
 
 ## Fourth pass
 
@@ -198,7 +198,7 @@ nothing.
 
 ## Group 2, wave 4
 
-`CModuleMr3::CameraMode9` matches (33 off before). The half turn's two matrices
+`CModuleMr3::CameraRearView` matches (33 off before). The half turn's two matrices
 are the caller's, in a block around the call, passed into `Turn29`; its
 angle is a local of a small inline of its own, `Rot29(r, 0x800)`; and the
 product's copy back into the view's matrix is the caller's (`p->m_00 =

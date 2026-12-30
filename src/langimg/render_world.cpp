@@ -688,14 +688,15 @@ void WorldDraw(void) {
   g->m_splitLength = gRndSplitLength;
   g->m_frontScale = *(u16 *)&sc->m_lens.m_yScaleSq;
   r = gRace->m_race;
-  if (!(r->m_mode & 0xA8)) {
-    if (r->m_settings->m_discipline == 5) {
+  if (!(r->m_mode & Race::MODES_TWO_PLAYERS)) {
+    if (r->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
       g->m_subdivLeft = 5;
     } else {
       int v = gRace->m_camMode[0];
 
-      if (v < 9) {
-        if (!(v < 7)) {
+      // CAM_COCKPIT or CAM_EYE
+      if (v < CModuleMr3::CAM_REAR) {
+        if (!(v < CModuleMr3::CAM_COCKPIT)) {
           g->m_subdivLeft = 5;
         }
       }

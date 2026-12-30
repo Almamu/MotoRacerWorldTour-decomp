@@ -40,6 +40,27 @@ struct CameraLens {
 // what the race's players' cameras (CModuleMr3's m_cameras, chunk_30) follow
 // their bike by. Camera is a placeholder name.
 struct Camera {
+  // The player's choice of view (m_viewKind; CModuleMr3::SetCameraView)
+  enum {
+    VIEW_EYE,     // from the rider's eyes (RaceEntry::m_eyeView)
+    VIEW_COCKPIT, // the cockpit's (RaceEntry::m_cockpitView)
+    // the chase views, by their distances and heights (gCameraViewDistances,
+    // gCamViewHeights): from VIEW_CHASE, nearest, to VIEW_LAST
+    VIEW_CHASE,
+    VIEW_DEFAULT, // a chase view: the one it's made with, and the replays'
+    VIEW_LAST = 5,
+    VIEW_COUNT
+  };
+  // How m_swing eases (m_swingState; Mr3CameraFollow)
+  enum {
+    SWING_NONE,
+    SWING_TRICK,      // a trick started: swung out to a quarter turn
+    SWING_TRICK_BACK, // then back
+    SWING_LEAN,       // to the rider's lean (CobjetMotoHumain::m_cheatLean)
+    SWING_SIDE_LOOK,  // to the side looked at (CobjetMotoHumain::m_sideLook)
+    SWING_RETURN,     // back to none
+    SWING_WON         // the race won: swung round a full turn
+  };
   Matrix m_matrix;        // its matrix
   Matrix m_inverse;       // its inverse
   Matrix m_viewRot;       // the view (the one in use)
@@ -60,10 +81,9 @@ struct Camera {
   int m_yaw;
   Vector3 m_offset; // 0x148: from the bike (0, 0, 0x7000 by default; vz the
                     // view's distance, negated)
-  int m_viewKind;   // 0x154: the player's choice of view, 0 to 5 (3 when made)
+  int m_viewKind;   // 0x154: the player's choice of view (VIEW_*)
   int m_slopeDist;  // 0x158: more distance by the slope (0-0x1000)
-  int m_swingState; // 0x15C: how m_swing eases (chunk_30's Mr3CameraFollow; 6
-                    // once the race is won)
+  int m_swingState; // 0x15C: how m_swing eases (SWING_*)
   Ease m_swing;     // 0x160
   int m_17C, m_180, m_184; // a motion table entry's first three, never read
   int m_followRate;        // how fast it follows
