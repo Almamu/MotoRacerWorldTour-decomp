@@ -664,7 +664,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
   k = KeySeqFeed(it->cur, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
   if (k != -1) {
     switch (k) {
-    case 5: {
+    case GameState::CHEAT_ALL_TRACKS: {
       int i;
 
       for (i = 0; i < 18; i++) {
@@ -672,11 +672,11 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
       }
       break;
     }
-    case 6:
+    case GameState::CHEAT_BONUS_BIKES:
       p->m_flags[7] = 1;
       p->m_flags[8] = 1;
       break;
-    case 8: {
+    case GameState::CHEAT_ALL_STAGES: {
       u32 i;
 
       for (i = 0; i < 3; i++) {
@@ -687,10 +687,10 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
         p->m_champ[i].m_place[2] = 0;
       }
     }
-    case 7:
+    case GameState::CHEAT_WORLD_TOUR:
       p->m_thirdChamp = 1;
       break;
-    case 9:
+    case GameState::CHEAT_END_CINE:
       o->m_flags |= Scene::FLAG_LEAVE;
       w->m_endCineCheat = 1;
       break;
@@ -781,7 +781,7 @@ void MenuStartHandle(Scene *m) {
 }
 
 void MenuStartDraw(Scene *) {
-  if (gGameState.m_cheats & 2) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_BUILD_TEXT)) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
 

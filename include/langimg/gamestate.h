@@ -191,6 +191,21 @@ struct GameState {
     MODE_CHAMPIONSHIP,
     MODE_TRAINING_SHADOW // training against a shadow
   };
+  // The START page's cheats (gCheatSeqs' values, MenuStartCheatKey): most
+  // toggle their bit in m_cheats (1 << CHEAT_*), the unlocks act once
+  enum {
+    CHEAT_SLOW_AI,     // the AI's bikes accelerate a third as fast
+    CHEAT_BUILD_TEXT,  // the build's version and date on the START page
+    CHEAT_TURBO,       // the bikes' top speed, torque and grip raised
+    CHEAT_LEAN,        // the bike leaned in steps when still (m_cheatLean)
+    CHEAT_TIMERS,      // the speed and distance timers, the first lap's time
+    CHEAT_ALL_TRACKS,  // every track's and mode's flag set
+    CHEAT_BONUS_BIKES, // the two bonus bikes' flags set
+    CHEAT_WORLD_TOUR,  // the third championship opened
+    CHEAT_ALL_STAGES,  // every championship's stages opened (and the third)
+    CHEAT_END_CINE,    // the menu left for the end cinematic
+    CHEAT_DEBUG_BITS   // m_debugBits shown (Mr3DrawCheatBits)
+  };
 
   int m_00; // 0x18 once reset
   GameSettings m_settings;
@@ -276,13 +291,13 @@ struct GameState {
                        // from the menu clears it: TrackRecordsDraw)
   int m_menuFresh;     // the menu module started fresh (CModuleMenu::Start),
                        // read and cleared as it comes back from a race
-  int m_cheats; // 0x173C: a bit per cheat or debug switch, toggled by the START
-                // page's keys
-  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
-  // 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
+  int m_cheats; // 0x173C: a bit per cheat or debug switch (1 << CHEAT_*),
+                // toggled by the START page's keys
+  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS:
+  // bit 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
   // what they stand for isn't shown
-  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with cheat 0x400: bit
-  // 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
+  // 0x1740: debug bits (Mr3DrawCheatBits shows bits 0-3 with CHEAT_DEBUG_BITS:
+  // bit 0 blinks, bit 1 set by the bikes' code, cleared by the scene's sounds);
   // what they stand for isn't shown
   union {
     int m_debugBits;

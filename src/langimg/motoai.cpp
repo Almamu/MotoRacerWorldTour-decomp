@@ -1675,7 +1675,7 @@ void MotoAi::Accel(int max) {
   } else {
     m_accelNow = ((-(top * 2) / 3 << 12) / max * m_speed >> 12) + top;
   }
-  if (gGameState.m_cheats & 1) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_SLOW_AI)) {
     m_accelNow /= 3;
   }
 }

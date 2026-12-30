@@ -590,7 +590,7 @@ int CModuleMr3::Draw() {
  * first.
  */
 void Mr3DrawCheatBits(void) {
-  if (gGameState.m_cheats & 0x400) {
+  if (gGameState.m_cheats & (1 << GameState::CHEAT_DEBUG_BITS)) {
     int c = ++D_800C676C;
     int m;
     int i;
