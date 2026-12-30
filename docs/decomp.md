@@ -248,12 +248,14 @@ Each file's data has to be exactly the original's bytes there, in order.
   function after it in the data (chunk_56's `D_800C8AC4`).
   A chunk with no literals of its own in the run defines its tables at the
   end of the file, after the functions, which keep reading them through
-  their declarations. Where a function reads a table through a smaller
-  declaration (for an unsplit `la`), the table is defined under a second
-  name (racebikes.cpp's `gRiderPartIds_tab`). An unsized `extern int x[];` can simply be completed
+  their declarations. An unsized `extern int x[];` can simply be completed
   (chunk_65's `gSubdiv*`). Built with a large `-G` (traffic.cpp's -G1024),
   a table's address is one `la` without a smaller second declaration
-  (`Traffic::s_patternCars`, `const` as it's only read, #1731).
+  (`Traffic::s_patternCars`, `const` as it's only read, #1731): the tables
+  once defined under second names and read through a scalar's declaration
+  (racebikes' `gRiderPartIds`, draw's `gModelDrawByKind`, motobase's
+  `gRevsSpeedTables`, raceslots' `gTrackMemBudgets`) are declared with their
+  sizes, small data to their files' -G1024 or -G5956 (#1816).
 - **Who defines a global** is told by where it sits, not by who reads it:
   the data between two of a chunk's own is that file's too. lib/sound's
   engine globals (0x800C46F0-0x800C48D0, read by chunks 00, 00b and 01 in

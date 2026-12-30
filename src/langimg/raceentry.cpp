@@ -20,8 +20,7 @@
  */
 
 extern int *gTrackTypes;
-extern short gBoxCornerChannels; // the channels at the box's corners (eight; a
-                                 // scalar for its address in one register)
+extern short gBoxCornerChannels[8]; // the channels at the box's corners
 
 /* The race's tables reset. */
 void Race::ResetTimes() {
@@ -634,7 +633,7 @@ void RaceEntry::Box(Matrix *out, int pad) {
   r.t[0] = r.t[1] = r.t[2] = 0;
   u.SetDiff(m_anim.m_chans[10].m_pos, m_anim.m_chans[3].m_pos);
   i = 0;
-  id = &gBoxCornerChannels;
+  id = gBoxCornerChannels;
   TurnAndMove(&r, &tr, &u, &w, &u);
   u.vy = 0;
   u.Normalize();
@@ -703,8 +702,7 @@ void RaceEntry::SetPath(RacePath *v) {
 
 /* The end of the file's .data (0x800C6724): the channels at the box's corners,
  * a string nothing reads and a table nothing reads by name */
-short gBoxCornerChannels_def[8] asm("gBoxCornerChannels") = {3,  10, 27, 28,
-                                                             29, 30, 5,  7};
+short gBoxCornerChannels[8] = {3, 10, 27, 28, 29, 30, 5, 7};
 char gPathJoinFormat[] = "%s\\%s";
 short D_800C673C[16] = {0x100, 0x138, 0x13C, 0x140, 0x144, 0x148, 0x14C, 0x150,
                         0x154, 0x170, 0x11C, 0x120, 0x124, 0x128, 0x12C, 0x130};

@@ -17,9 +17,9 @@
  * end of the file). Its data is the three tables of speeds and the class's
  * vtable (0x800C7644-0x800C7684). */
 
-extern short gRevsSpeedTables; // three tables of speeds, by kind
-extern short gRevsSpeedTable1;
-extern short gRevsSpeedTable2;
+extern short gRevsSpeedTables[6]; // three tables of speeds, by kind
+extern short gRevsSpeedTable1[6];
+extern short gRevsSpeedTable2[8];
 
 static inline void SVecZeroBack(SVECTOR *v) {
   v->vz = 0;
@@ -182,11 +182,11 @@ void MotoBase::RevsFromSpeed() {
   }
   i = 1;
   if (m_motorKind == 0) {
-    t = &gRevsSpeedTables;
+    t = gRevsSpeedTables;
   } else if (m_motorKind == 1) {
-    t = &gRevsSpeedTable1;
+    t = gRevsSpeedTable1;
   } else {
-    t = &gRevsSpeedTable2;
+    t = gRevsSpeedTable2;
   }
   while (*t < v) {
     t++;
@@ -586,15 +586,9 @@ void MotoBase::KeepGround() {
 }
 
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
-// Under names of their own: RevsFromSpeed sees them as shorts (above), whose
-// addresses are one la each, set before the branches as the original's; as
-// arrays they are split %hi/%lo, which the scheduler moves into the branches
-short gRevsSpeedTables_def[6] __asm__("gRevsSpeedTables") = {
-    0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
-short gRevsSpeedTable1_def[6] __asm__("gRevsSpeedTable1") = {
-    0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
-short gRevsSpeedTable2_def[8] __asm__("gRevsSpeedTable2") = {
-    0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
+short gRevsSpeedTables[6] = {0x07D7, 0x0999, 0x0B85, 0x0D47, 0x0F33, 0x1000};
+short gRevsSpeedTable1[6] = {0x0666, 0x0999, 0x0B85, 0x0DEB, 0x1000, 0x0000};
+short gRevsSpeedTable2[8] = {0x0666, 0x08CC, 0x0C00, 0x0EB8, 0x1000, 0, 0, 0};
 
 // The bodies of the inlines called above: their copies end the file
 #include "langimg/vecmath_late.h"

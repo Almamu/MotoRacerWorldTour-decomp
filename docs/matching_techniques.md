@@ -955,6 +955,10 @@ it in a saved register built as `lui $s5` / `addiu $s5, $s5` (one `la`);
 as an array GCC split it with the high half in `$v0`. `extern int
 gModelDrawByKind;` and `((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F]` matched
 `ModelDrawFaces` (and fixed the table in the parked `ModelDrawCells`).
+That was the files' -G8: since draw.cpp and motobase.cpp give cc1 -G1024,
+their sized tables are small data to it too, one `la` each, and
+`gModelDrawByKind` and `gRevsSpeedTables` are declared as the tables they
+are (#1816).
 The sign of it can be a delay slot: with split addresses the filler puts a
 `lui` from the branch target in a `bnez` slot, which one `la` can't fill.
 **Case:** chunk_48's `TrackPointsAround` sets two planes' normals to two

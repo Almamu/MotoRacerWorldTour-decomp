@@ -337,9 +337,9 @@ int D_800CBE8C;
  * end); render_world.cpp's data follows (docs/data_map.md;
  * docs/matching/issue-66-langimg-chunk65.md, issue-67-langimg-chunk66.md). */
 static int sColours[4] UNUSED = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
-// The render state's split length: read as a u16 (below), set as an int by
-// chunk_28
-int gRndSplitLength_def[2] __asm__("gRndSplitLength") = {80, 0x400100};
+int gRndSplitLength = 80;
+// A word after it nothing reads
+static int sRndSplitUnused UNUSED = 0x400100;
 
 extern s8 gSubdivTriTurns[];  // by the new vertices: the turns
 extern s8 gSubdivTriSplit[];  // and the split

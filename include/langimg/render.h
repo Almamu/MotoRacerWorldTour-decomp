@@ -70,6 +70,10 @@ struct RenderState {
   short m_frontScale;  // RndFaceIsFront's scale
 };
 
+// Edges longer than this are split (RenderState::m_splitLength; the race's
+// setup sets it: 80, 190 with two views)
+extern int gRndSplitLength;
+
 void WorldDrawObjects(void);
 void WorldDraw(void);
 // v shifted so its largest component has 22 significant bits (chunk_65's)

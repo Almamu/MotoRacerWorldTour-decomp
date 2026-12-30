@@ -1083,12 +1083,11 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n);
 void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n);
 void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n);
 typedef void (*CellDrawFn)(FaceQuad *f, SVECTOR *v, int n, s8 *c);
-extern int gModelDrawByKindCell; // the drawing functions (ModelDrawCells's),
-                                 // declared small as gModelDrawByKind
+// The drawing functions by kind (ModelDrawCells's)
+extern CellDrawFn gModelDrawByKindCell[25];
 typedef void (*FaceDrawFn)(FaceQuad *f, SVECTOR *v, int n);
-// The drawing loops by kind (ModelDrawFaces's). Declared small, so its address
-// is one la: as a table GCC splits it, the high half in another register
-extern int gModelDrawByKind;
+// The drawing loops by kind (ModelDrawFaces's)
+extern FaceDrawFn gModelDrawByKind[25];
 
 void ModelDrawFT4Cell(FaceQuad *f, SVECTOR *v, int n, s8 *c);
 
@@ -1659,7 +1658,7 @@ void ModelDrawFaces(Model *o) {
   p = c;
   k = 25;
   while ((n = *p++)) {
-    FaceDrawFn g = ((FaceDrawFn *)&gModelDrawByKind)[n & 0x3F];
+    FaceDrawFn g = gModelDrawByKind[n & 0x3F];
 
     n >>= 6;
     if (g) {
@@ -1940,7 +1939,7 @@ void ModelDrawCells(Model *o0) {
   k = 25;
   c = d->m_cells->m_codes;
   while ((n = *p++)) {
-    CellDrawFn f = ((CellDrawFn *)&gModelDrawByKindCell)[n & 0x3F];
+    CellDrawFn f = gModelDrawByKindCell[n & 0x3F];
 
     n >>= 6;
     if (f) {
@@ -2494,60 +2493,57 @@ again:
 }
 
 /* The drawing functions by face kind and the UVs' and colour's words, this
- * file's .data (0x800C88FC); the tables defined under second names, read
- * through the one-int declarations above */
+ * file's .data (0x800C88FC) */
 int gModelPalette = 0;
 int gModelColour = 0x808080;
 Model *gModelInScratch = 0;
-void *gModelDrawByKind_def[25] __asm__("gModelDrawByKind") = {
-    0,
-    0,
-    0,
-    0,
-    0,
-    (void *)ModelDrawF3,
-    (void *)ModelDrawF3Semi,
-    (void *)ModelDrawG3,
-    (void *)ModelDrawG3Semi,
-    (void *)ModelDrawF4,
-    (void *)ModelDrawF4Semi,
-    (void *)ModelDrawG4,
-    (void *)ModelDrawG4Semi,
-    (void *)ModelDrawFT3,
-    (void *)ModelDrawGT3,
-    (void *)ModelDrawFT4,
-    (void *)ModelDrawGT4,
-    (void *)ModelDrawF3Env,
-    (void *)ModelDrawG3Env,
-    (void *)ModelDrawF4Env,
-    (void *)ModelDrawG4Env,
-    (void *)ModelDrawFT3Env,
-    (void *)ModelDrawGT3Env,
-    (void *)ModelDrawFT4Env,
-    (void *)ModelDrawGT4Env};
-void *gModelDrawByKindCell_def[25] __asm__("gModelDrawByKindCell") = {
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    (void *)ModelDrawF4Cell,
-    0,
-    0,
-    0,
-    (void *)ModelDrawFT3Cell,
-    (void *)ModelDrawGT3Cell,
-    (void *)ModelDrawFT4Cell,
-    (void *)ModelDrawGT4Cell,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0};
+FaceDrawFn gModelDrawByKind[25] = {0,
+                                   0,
+                                   0,
+                                   0,
+                                   0,
+                                   (FaceDrawFn)ModelDrawF3,
+                                   (FaceDrawFn)ModelDrawF3Semi,
+                                   (FaceDrawFn)ModelDrawG3,
+                                   (FaceDrawFn)ModelDrawG3Semi,
+                                   (FaceDrawFn)ModelDrawF4,
+                                   (FaceDrawFn)ModelDrawF4Semi,
+                                   (FaceDrawFn)ModelDrawG4,
+                                   (FaceDrawFn)ModelDrawG4Semi,
+                                   (FaceDrawFn)ModelDrawFT3,
+                                   (FaceDrawFn)ModelDrawGT3,
+                                   (FaceDrawFn)ModelDrawFT4,
+                                   (FaceDrawFn)ModelDrawGT4,
+                                   (FaceDrawFn)ModelDrawF3Env,
+                                   (FaceDrawFn)ModelDrawG3Env,
+                                   (FaceDrawFn)ModelDrawF4Env,
+                                   (FaceDrawFn)ModelDrawG4Env,
+                                   (FaceDrawFn)ModelDrawFT3Env,
+                                   (FaceDrawFn)ModelDrawGT3Env,
+                                   (FaceDrawFn)ModelDrawFT4Env,
+                                   (FaceDrawFn)ModelDrawGT4Env};
+CellDrawFn gModelDrawByKindCell[25] = {0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       (CellDrawFn)ModelDrawF4Cell,
+                                       0,
+                                       0,
+                                       0,
+                                       (CellDrawFn)ModelDrawFT3Cell,
+                                       (CellDrawFn)ModelDrawGT3Cell,
+                                       (CellDrawFn)ModelDrawFT4Cell,
+                                       (CellDrawFn)ModelDrawGT4Cell,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0,
+                                       0};
