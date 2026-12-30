@@ -180,7 +180,7 @@ CModuleGameMenu::CModuleGameMenu() {
   m_drawScene = 0;
   m_captionArg = 0;
   m_captionFill = 0;
-  m_shown = 0;
+  m_shown = SHOWN_NONE;
   m_resumeWait = 0;
   m_keysCleared = 0;
   m_keysToSet = 0;
@@ -421,10 +421,10 @@ int CModuleGameMenu::Frame() {
   case 0: {
     GameMenuKeys *l;
 
-    if (m_shown == 1) {
+    if (m_shown == SHOWN_MENU) {
       SfxStopRace();
     }
-    if (m_shown == 3) {
+    if (m_shown == SHOWN_KEYS) {
       GameMenuKey *c = m_keys.Current();
 
       if (c && (c->m_10 & ~0xFFF) == 0x4000) {
@@ -432,7 +432,7 @@ int CModuleGameMenu::Frame() {
       }
     }
     l = &m_keys;
-    if ((u32)(m_shown - 2) < 2) {
+    if (m_shown == SHOWN_CAPTION || m_shown == SHOWN_KEYS) {
       SetVisible(1);
     }
     l->FindCurrent();
@@ -455,8 +455,8 @@ int CModuleGameMenu::Frame() {
         }
       }
       m_keys.m_found = -1;
-      m_shown = 3;
-    } else if (m_shown == 3) {
+      m_shown = SHOWN_KEYS;
+    } else if (m_shown == SHOWN_KEYS) {
       GameMenuKey *c = l->Current();
 
       if (c && !m_mr3->m_paused) {
@@ -515,7 +515,7 @@ int CModuleGameMenu::Frame() {
 
     quit = 0;
     D_800CABB8 = gestion;
-    if (m_shown == 3) {
+    if (m_shown == SHOWN_KEYS) {
       reset = 1;
       m_keys.m_loopAfter = -1;
       if (m_keys.FindNext()) {
@@ -523,7 +523,7 @@ int CModuleGameMenu::Frame() {
       } else {
         done = 1;
       }
-    } else if (m_shown == 2) {
+    } else if (m_shown == SHOWN_CAPTION) {
       done = 1;
       on = 0;
     } else if (k2C) {
@@ -591,7 +591,7 @@ int CModuleGameMenu::Frame() {
     m_scene->m_state = 0;
     m_scene->m_prev = 0;
     m_scene->ClearHistory();
-    m_shown = 0;
+    m_shown = SHOWN_NONE;
     m_scene->SetKey(0, 0, 0);
     m_scene->SetKey(0, 1, 0);
     k34 = 0;
@@ -615,12 +615,12 @@ int CModuleGameMenu::Frame() {
     int b = 0;
     Scene *s = (Scene *)m_scene;
 
-    if (m_shown == 1 || m_shown == 3) {
+    if (m_shown == SHOWN_MENU || m_shown == SHOWN_KEYS) {
       b = 1;
     }
     s->m_flags = (s->m_flags & ~0x40) | (b << 6);
   }
-  if (m_shown == 3) {
+  if (m_shown == SHOWN_KEYS) {
     GameMenuKey *c = m_keys.Current();
 
     if (c && (c->m_10 & ~0xFFF) == 0x1000) {
@@ -654,10 +654,10 @@ void CModuleGameMenu::ShowResults(Race *r) {
 
   SfxStopRace();
   gRumbleOn = 0;
-  m_shown = 3;
+  m_shown = SHOWN_KEYS;
   if (m_keys.FindFrom(0)) {
     s = m_scene;
-    m_shown = 3;
+    m_shown = SHOWN_KEYS;
     s->m_state = 0;
     s->m_prev = 0;
     f = s->m_flags;
@@ -756,7 +756,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
     FillScore(r);
     return;
   }
-  m_shown = 0;
+  m_shown = SHOWN_NONE;
 }
 
 void CModuleGameMenu::FillScore(Race *r) {
@@ -1149,7 +1149,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
 
 void CModuleGameMenu::OpenMenu(char *name, int idx, int unused) {
   OpenPage(name, idx);
-  m_shown = 1;
+  m_shown = SHOWN_MENU;
   SfxStopRace();
 }
 
@@ -1195,7 +1195,7 @@ void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
   m_captionArg = e;
   m_captionTime = x;
   m_captionFill = y ? -1 : 1;
-  m_shown = 2;
+  m_shown = SHOWN_CAPTION;
   m_captionSprite = g;
 }
 
@@ -1259,7 +1259,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   } else {
     d = s->m_page;
   }
-  if (m_shown != 2 || !d || m_f.m_visible >= 0) {
+  if (m_shown != SHOWN_CAPTION || !d || m_f.m_visible >= 0) {
     return;
   }
   if (m_captionTime < 0 || (m_captionTime -= gTimer.m_frameMs) < 0) {
