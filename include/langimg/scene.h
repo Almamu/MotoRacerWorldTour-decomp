@@ -129,16 +129,16 @@ struct ScenePage {
              // culled
   int m_ruleCount : 8;  // 0x2C
   int m_eventCount : 8; // 0x2D
-  unsigned m_state
-      : 8; // 0x2E: the scene's state while it's shown (5 a text typed in)
-  int m_flat : 2; // its objects are flat (a level's 2D menu)
+  unsigned m_state : 8; // 0x2E: the scene's state while it's shown
+                        // (Scene::STATE_SHOWN or STATE_TYPING)
+  int m_flat : 2;       // its objects are flat (a level's 2D menu)
   unsigned m_2C_26 : 2;
   int m_views
       : 2; // the players' views but one: (m_views + 1) * 3 widget groups
   unsigned m_2C_30 : 2;
   unsigned m_30_0 : 4;   // 0x30: its caller's name taken from the widget's list
   unsigned m_layer : 4;  // the layer's mode (Scene::m_layer)
-  unsigned m_noBack : 1; // no back button (Scene::m_flags' 0x200)
+  unsigned m_noBack : 1; // no back button (Scene::FLAG_NO_BACK)
   unsigned m_30_9
       : 1; // its back button's text is the scene's m_backText, not m_title
   unsigned m_title : 16; // its title's text id
@@ -275,11 +275,38 @@ struct SceneStart {
 
 // The scene (at least 0xAC0 bytes)
 struct Scene {
+  // Where it is in showing its pages (m_state, and ScenePage::m_state)
+  enum {
+    STATE_SHOWN,     // the page shown, its widgets used
+    STATE_CLOSING,   // the page left (m_prev) running its closing sequences
+    STATE_OPENING,   // the new page running its opening sequences
+    STATE_OPENED,    // the module set its keys: the change ends next frame
+    STATE_OPEN_DONE, // the sequences ended; the module sets its keys and
+                     // STATE_OPENED
+    STATE_TYPING,    // a text typed in (WidgetText)
+    STATE_LEFT,      // the scene left (FLAG_LEAVE)
+    STATE_TIMED_OUT  // its time limit ran out (FLAG_TIMED_OUT)
+  };
+  // m_flags' bits
+  enum {
+    FLAG_BACK_ONE = 1,        // back one page (BackOne): the variables restored
+    FLAG_BACK_JUMP = 2,       // back some pages (Back): not kept in the history
+    FLAG_LEAVE = 4,           // the scene to be left
+    FLAG_TIMED_OUT = 8,       // its time limit ran out
+    FLAG_FREED = 0x10,        // Free done
+    FLAG_OPEN_SEQ = 0x20,     // the page's opening event's sequence started
+    FLAG_BUTTONS = 0x40,      // the buttons drawn
+    FLAG_WAIT_RELEASE = 0x80, // the keys ignored until released (nothing in
+                              // the code sets it)
+    FLAG_PAGE_ASKED = 0x100,  // a page change asked for (by the script)
+    FLAG_NO_BACK = 0x200      // no back button (ScenePage::m_noBack)
+  };
+
   u8 m_00[4];
   int m_04;     // 0 while the time limit runs
   int m_screen; // 0x08: the screen it's drawn to
   int m_fog;    // 0x0C: the fog's distance
-  // While typing (state 5), a key held up or down: how long since it was
+  // While typing (STATE_TYPING), a key held up or down: how long since it was
   // pressed (its letter repeats once 800 ms have passed), then the time to the
   // next step
   int m_holdTime;   // 0x10
@@ -322,13 +349,13 @@ struct Scene {
   u8 m_A74[8];
   ScenePage *m_pages;    // 0xA7C
   ScenePage *m_page;     // 0xA80: the current one
-  ScenePage *m_prev;     // 0xA84: the one being left, while m_state is 1 or 4
+  ScenePage *m_prev;     // 0xA84: the one being left, while m_state is
+                         // STATE_CLOSING or STATE_OPEN_DONE
   ScenePage **m_history; // 0xA88
   int m_depth;           // 0xA8C: how many pages in it
-  int m_state; // 0xA90: 0 shown, 1 closing, 2 opening, 3 opened, 4, 5 typing, 6
-               // left, 7 timed out
-  int m_flags; // 0xA94: 1 going back, 2, 4 leave, 8 timed out, 0x10 freed,
-               // 0x100 the page change asked for, 0x200 no back button
+  int m_state; // 0xA90: STATE_* (the keys' handlers also test an 8, which
+               // nothing sets)
+  int m_flags; // 0xA94: FLAG_*
   // The script's variables (Scene::SetState): a buffer of two words, the menu's
   // own (m_localWords of them, at m_varBuf + 8), then the shared ones, copied
   // from m_sharedSrc (the menus' GameSettings) and saved back to it by
@@ -383,11 +410,12 @@ struct Scene {
   void BindScript();
   void PlaySound(int i, int j);
 
-  // The page shown: the one being left while the change runs (states 1 and 4)
+  // The page shown: the one being left while the change runs (STATE_CLOSING
+  // and STATE_OPEN_DONE)
   ScenePage *View() {
     ScenePage *v;
 
-    if (m_state == 1 || m_state == 4) {
+    if (m_state == STATE_CLOSING || m_state == STATE_OPEN_DONE) {
       v = m_prev;
     } else {
       v = m_page;

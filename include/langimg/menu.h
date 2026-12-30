@@ -76,8 +76,11 @@ struct Widget {
     ACTION_TEXT          // a text typed in (WidgetText)
   };
 
+  // m_flags' state (WidgetWord::m_state): 0 it can't be focused
+  enum { STATE_BITS = 0xF, STATE_PRESSABLE = 1 };
+
   short m_action;    // ACTION_*
-  u16 m_flags;       // & 0xF: its state (0 can't be focused, 1 can be pressed)
+  u16 m_flags;       // & STATE_BITS: its state (0 can't be focused)
   u8 m_04[4];        // [0]: its index
   char m_name[0x20]; // 0x08: also its action's binding
                      // (SceneBindings::m_actions)
