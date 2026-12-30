@@ -77,11 +77,11 @@ IdTable::IdTable() { memset(this, 0, 0x20); }
 // Free, then GCC's test of the delete flag
 IdTable::~IdTable() { IdTable::Free(); }
 
-void IdTable::Alloc(int n, int m, int a, int x) {
-  m_blocks = (WorldBlock *)a;
+void IdTable::Alloc(int n, int m, WorldBlock *blocks, SVECTOR *points) {
+  m_blocks = blocks;
   m_n = n;
   m_blockCount = m;
-  m_points = (u8 *)x;
+  m_points = points;
   m_refs = (IdRef *)__builtin_vec_new(m * sizeof(IdRef));
   m_free = (short *)__builtin_vec_new(n * sizeof(short));
   m_items = new WorldViewBlock[n];
@@ -139,7 +139,7 @@ WorldViewBlock *IdTable::Ref(int i) {
     r->m_n = 1;
     o->m_refs[i].m_item = k;
     t = &o->m_items[k];
-    t->m_points = o->m_points + o->m_blocks[i].m_idx * 8;
+    t->m_points = o->m_points + o->m_blocks[i].m_idx;
     t->m_pos.vx = o->m_blocks[i].m_x << 12;
     t->m_pos.vy = 0;
     t->m_pos.vz = o->m_blocks[i].m_z << 12;
@@ -177,8 +177,8 @@ NodePool::~NodePool() { NodePool::Free(); }
 
 void NodePool::Alloc(int n) {
   m_count = n;
-  m_items = (u8 *)calloc(n, 0x68);
-  m_free = (u8 **)calloc(n, 4);
+  m_items = (WorldViewSector *)calloc(n, sizeof(WorldViewSector));
+  m_free = (WorldViewSector **)calloc(n, sizeof(WorldViewSector *));
   NodePool::Reset();
 }
 
@@ -198,14 +198,14 @@ void NodePool::Free() {
 
 /* Every item free. */
 void NodePool::Reset() {
-  u8 *e = m_items;
+  WorldViewSector *e = m_items;
   int i;
 
   m_used = 0;
   m_freeCount = m_count;
   for (i = 0; i < m_count; i++) {
     m_free[i] = e;
-    e += 0x68;
+    e++;
   }
 }
 
@@ -216,11 +216,11 @@ WorldView::WorldView() { memset(this, 0, 0x74); }
 /* The destructor: freed, then the members' destructors (GCC's, in reverse). */
 WorldView::~WorldView() { WorldView::Free(); }
 
-void WorldView::Setup(int a, int b, int c, int e, int f, WorldMesh *g, int k,
-                      int l) {
+void WorldView::Setup(int a, int b, int c, int e, int f, WorldMesh *g,
+                      WorldBlock *k, int l) {
   m_index = l;
   m_mesh = g;
-  m_blocks.IdTable::Alloc(b < a ? b : a, a, k, (int)g->m_points);
+  m_blocks.IdTable::Alloc(b < a ? b : a, a, k, g->m_points);
   m_sectors.NodePool::Alloc(b);
   m_flat.PiecePool::Alloc(c, 0x38);
   m_shaded.PiecePool::Alloc(e, 0x44);
@@ -343,7 +343,7 @@ void PiecePool::NodeListAddChain(WorldPiece *n) {
  * parity, and those two frames old freed. */
 void WorldView::ReleaseOld() {
   int frame = m_frame;
-  WorldViewSector *e = (WorldViewSector *)m_sectors.m_used;
+  WorldViewSector *e = m_sectors.m_used;
   int par = frame & 1;
 
   if (e) {
@@ -394,9 +394,9 @@ void WorldView::ReleaseOld() {
         if (e->m_prev) {
           e->m_prev->m_next = e->m_next;
         } else {
-          m_sectors.m_used = (int)e->m_next;
+          m_sectors.m_used = e->m_next;
         }
-        p->m_free[p->m_freeCount++] = (u8 *)e;
+        p->m_free[p->m_freeCount++] = e;
       }
       e = next;
     } while (e);
@@ -413,13 +413,13 @@ static inline WorldViewSector *TakeSector(NodePool *p) {
   if (!p->m_freeCount) {
     return 0;
   }
-  n = (WorldViewSector *)p->m_free[--p->m_freeCount];
+  n = p->m_free[--p->m_freeCount];
   n->m_prev = 0;
-  n->m_next = (WorldViewSector *)p->m_used;
+  n->m_next = p->m_used;
   if (p->m_used) {
-    ((WorldViewSector *)p->m_used)->m_prev = n;
+    p->m_used->m_prev = n;
   }
-  p->m_used = (int)n;
+  p->m_used = n;
   return n;
 }
 
@@ -648,7 +648,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       w = f->m_points;
       c = uv->m_colors;
       if (full) {
-        c = (u32 *)f->m_colour;
+        c = f->m_colours;
       }
       m = (int)((fl << 30) & 0xC0000000) >> 9;
       c0 = c[0];
@@ -704,7 +704,7 @@ void WorldView::MakePackets(WorldViewSector *e, WorldFace *f, int n) {
       w = f->m_points;
       c = uv->m_colors;
       if (full) {
-        c = (u32 *)f->m_colour;
+        c = f->m_colours;
       }
       c0 = c[0];
       c0 |= code << GPU_CODE_SHIFT;
@@ -769,7 +769,7 @@ done:
 /* The entries of this frame not done yet for its parity, done. */
 void WorldView::BuildPending() {
   int par = m_frame & 1;
-  WorldViewSector *p = (WorldViewSector *)m_sectors.m_used;
+  WorldViewSector *p = m_sectors.m_used;
 
   while (p) {
     if (p->m_frame == m_frame && !p->m_done[par]) {
@@ -833,14 +833,14 @@ void WorldView::PlacePoints() {
  * screen position and depth, 8 bytes apart from 0x1F800000. The loop is entered
  * at its projection (the goto): each pass stores the last point's results and
  * loads the next one while the GTE works, as the original does. */
-void WorldViewProject(int *pts, short *idx, int n) {
+void WorldViewProject(SVECTOR *pts, short *idx, int n) {
   int *q;
-  int *p;
+  SVECTOR *p;
   int i, x, y;
 
   n -= 2;
   i = *idx++;
-  p = &pts[i * 2];
+  p = &pts[i];
   GTE_LWC2(0, 0, p);
   GTE_LWC2(1, 4, p);
   i = *idx++;
@@ -852,12 +852,12 @@ void WorldViewProject(int *pts, short *idx, int n) {
     GTE_MTC2(x, 0);
     GTE_MTC2(y, 1);
   start:
-    p = &pts[i * 2];
+    p = &pts[i];
     GTE_RTPS_B();
     i = *idx++;
     n--;
-    x = p[0];
-    y = *(u16 *)&p[1];
+    x = *(int *)&p->vx; // vx and vy as one word, the GTE's VXY0
+    y = (u16)p->vz;
     q += 2;
   } while (n != -1);
   GTE_MTC2(x, 0);

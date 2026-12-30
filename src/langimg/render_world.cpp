@@ -256,7 +256,7 @@ void WorldDrawObjects(void) {
     WorldCell *o = *list++;
     WorldSector *pa;
     int nf;
-    u8 *f;
+    WorldFace *f; // 8 or 12 bytes each (step)
     short *idx;
     int j;
 
@@ -267,7 +267,7 @@ void WorldDrawObjects(void) {
       continue;
     }
     pa = &gm->m_world->m_sectors[o->m_sector];
-    f = faces + pa->m_firstFace * step;
+    f = (WorldFace *)(faces + pa->m_firstFace * step);
     idx = &gm->m_world->m_indices[pa->m_firstIndex];
     nf = pa->m_faceCount;
     if (pa->m_block != last) {
@@ -279,7 +279,7 @@ void WorldDrawObjects(void) {
       continue;
     }
     do {
-      int k = ((int *)f)[1];
+      int k = f->m_points;
       SVECTOR *p0 = &pts[idx[k & 0xFF]];
       SVECTOR *p1 = &pts[idx[(k >> 8) & 0xFF]];
       SVECTOR *p2 = &pts[idx[(k >> 16) & 0xFF]];
@@ -299,7 +299,7 @@ void WorldDrawObjects(void) {
       v[2].ProjectVertex(p3);
       all = (s8)(v[0].m_10b[1] & v[1].m_10b[1] & v[2].m_10b[1]);
       any = (s8)(v[0].m_10b[1] | v[1].m_10b[1] | v[2].m_10b[1]);
-      fl = ((WorldFace *)f)->m_flags;
+      fl = f->m_flags;
       {
         u32 q = fl & 0xC;
 
@@ -371,11 +371,11 @@ void WorldDrawObjects(void) {
         rs->m_semiTrans = fl & 0x40;
         rs->m_gouraud = sh;
         rs->m_depthBias = (int)(fl << 30) >> 25;
-        t = (WorldFaceTex *)(texs + ((u16 *)f)[1]);
+        t = (WorldFaceTex *)(texs + f->m_texture);
         if (sh) {
-          int *cs = (int *)t->m_colors;
+          u32 *cs = t->m_colors;
           if (wide) {
-            cs = *(int **)(f + 8);
+            cs = f->m_colours;
           }
           int c0 = cs[0];
           int c1 = cs[1];
@@ -388,7 +388,7 @@ void WorldDrawObjects(void) {
         } else {
           int col;
           if (wide) {
-            col = *(int *)(f + 8);
+            col = f->m_colour;
           } else {
             col = t->m_colors[0];
           }
@@ -422,7 +422,7 @@ void WorldDrawObjects(void) {
       }
     next:
       j++;
-      f += step;
+      f = (WorldFace *)((u8 *)f + step);
     } while (j < nf);
   }
   gPacketNext = rs->m_packet;
