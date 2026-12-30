@@ -1289,6 +1289,16 @@ structure off, 30 min from the base without the do-while and the asm: 190 to
 20, the order as one of its changes; the rest was noise). Without the order
 it is 28 off, and swapping the loads of x1 and z1 instead gets to 2.
 
+RenderVertex::DrawQuad's two `DELAY_SLOT_BARRIER()`s (the colour word's
+`sll` after its store, and the FT4's after the `or`) stay with its pins:
+alone they are 47 and 10 off, both 40. With the ordering table's entry as
+`&rs->m_ot[z]` (no `$a0` pin and no byte offset) the barriers, the `hold`
+pin and its KEEP_LIVE make no difference: 19 off, the entry's `sll` in `$v0`
+and ADD_PRIM's temporaries one register over. Permuter (#1617), fake
+structure off: about 4 h over four bases (all three removed 645 to 515;
+the barriers removed 585 to 245; `&rs->m_ot[z]` 480 to 340, twice), every
+best a dead store of `q` or of the packet pointer.
+
 SubdivTri, SubdivQuad, SplitEdge, MidVertex, CollPos::Move and
 InsideLocal's second are `DELAY_SLOT_BARRIER()` again since #1604 (the
 same barrier, not a loop); what was tried without it is in their rows.
@@ -1298,10 +1308,10 @@ same barrier, not a loop); what was tried without it is in their rows.
 | RenderVertex::SubdivTri | `k = 0` after the prologue's saves (else sched2 moves `$s0`'s save and the set up) | 7 | `int k = 0`, the file's `-fno-*` flags (`-fno-schedule-insns`/`2`, `-fno-gcse`, `-fno-regmove`, `-fno-caller-saves`, ...), `-fexceptions` with a scoped object |
 | RenderVertex::SubdivQuad | the last stores before the epilogue's loads | 13 | `return;` at the end, `x = x + 1` for the `++` |
 | RenderVertex::SplitEdge | `d = 0x400` after the prologue (a `nop` in the load's delay slot, as the original) | 13 | the default in an `else` (54 off) |
-| RenderVertex::MidVertex | m's copy out of `$a2` first | 18 | |
-| Backdrop::Draw | the faces' loop one level deeper: the list's address, the view, the model and the planes' 1 in the original's registers | 16 | the end test in the `for`'s condition, the model without its copy (158) |
-| CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | |
-| CollFace::PushOut (two) | `i = tries` and `n->vy = y` weighed: i and y in `$t1`/`$t2` | 13 / 12 | every declaration order, the normal's words without x/y/z (43-50), the permuter (25 min, C base: best 15, noise) |
+| RenderVertex::MidVertex | m's copy out of `$a2` first | 18 | the permuter on the 2.91 build without either barrier (#1617): 4.1 h from 535, best 190 with the `GTE_SWC2` moved after the flags (a store after them keeps the `j` to `jr ra; nop`, but the `swc2` is then last: 15 off with the top barrier, 33 without); 1.6 h from the flags as a 0 store and an `if` (300), best 255, noise. By hand: the flags as `0` then `if`, `g >> 13` at the test, `x` read in two steps, a pointer to the flag bytes, `?:`, `switch`, early returns (4-30 off) |
+| Backdrop::Draw | the faces' loop one level deeper: the list's address, the view, the model and the planes' 1 in the original's registers | 16 | the end test in the `for`'s condition, the model without its copy (158); a `while`, `j = 0` in the `for`, `f` in its init (24), a copy of `this` for the calls, the codes through a `u16 *` (indexed or `*codes++`), the model's copy earlier, the switch on `(c & 0x3F) - 5`: all 16 (`this` and the codes' pointer swap `$s4`/`$s5`). Permuter (#1617), 3 h from the base without the do-while: 350, nothing better |
+| CollFace::InsideLocal (two) | the third colour's pinned set after the other two; the third word's load after the second word's and/or | 34 / 30 | the empty do-while: permuter (#1617) 2.5 h from the base without it, 255 to 90 (taking `s`'s address: noise) |
+| CollFace::PushOut (two) | `i = tries` and `n->vy = y` weighed: i and y in `$t1`/`$t2` | 13 / 12 | every declaration order, the normal's words without x/y/z (43-50), the permuter (25 min, C base: best 15, noise). On main both removed is 13 (the first alone, 13; the second alone, 12): `this` and `tries` swap `$t6`/`$t7`. `i = tries` before or after x/z, `tries = 2` as an initializer, `tries` from a `?:` (13-24). Permuter (#1617) 3 h from both removed: 75 to 65 (`tries` reused for `m_y >> 8`: noise) |
 | CollPos::Move | memset's arguments after the saves | 15 | |
 
 Whether the RenderVertex functions were hand-written assembly (#1561,
