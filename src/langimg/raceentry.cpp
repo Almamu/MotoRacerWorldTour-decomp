@@ -129,7 +129,7 @@ void Race::SortPlaces(int unused) {
               if (d >= 0x1000) {
                 d = 0xFFF;
               }
-              EntryLapProgress((RaceEntry *)k, e, d);
+              EntryLapProgress(k, e, d);
               a[na++] = (lap << 29) | (k->m_raceProgress << 3) | i;
             }
           }

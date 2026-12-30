@@ -216,7 +216,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           RaceEntry *b = 0;
 
           if (rr->m_humanEntries[0] >= 0) {
-            b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
+            b = &rr->m_entries[rr->m_humanEntries[0]];
           }
           if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED &&
               (!b->m_place || kind == Mr3ScriptStep::KIND_AUTOPILOT) &&
@@ -257,7 +257,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           RaceEntry *b = 0;
 
           if (rr->m_humanEntries[0] >= 0) {
-            b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
+            b = &rr->m_entries[rr->m_humanEntries[0]];
           }
           if (b->m_flagBytes[1] == RaceEntry::MODE_ARRIVED) {
             r = 1;
@@ -518,7 +518,7 @@ int CModuleMr3::Draw() {
               n = sel[j];
               r = m_race;
               if (n >= 0) {
-                b = &((RaceEntry *)r->m_entries)[n];
+                b = &r->m_entries[n];
               }
               MapMarkersDraw(r, (int)m_cameras[j], b, r->m_trackKind);
             }
@@ -652,7 +652,7 @@ void CModuleMr3::DrawBikes(Display *s) {
 
     if (m_playerFlags[j].b0 && (p = m_cameras[j])) {
       int i;
-      RaceEntry *b = (RaceEntry *)m_race->m_entries;
+      RaceEntry *b = m_race->m_entries;
 
       for (i = 0; i < 5; b++, i++) {
         if (((u32)b->m_flags >> 6) & 1) {
@@ -737,14 +737,14 @@ void CModuleMr3::DrawBikes(Display *s) {
     RaceEntry *b;
 
     m_drawnCount = 0;
-    b = (RaceEntry *)m_race->m_entries;
+    b = m_race->m_entries;
     for (i = 0; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
-        void *prev = 0;
+        Camera *prev = 0;
 
         for (j = 0; j < 2; j++) {
           if (m_playerFlags[j].b0) {
-            void *mdl;
+            Camera *mdl;
 
             if (key != m_viewScreen[j]) {
               key = m_viewScreen[j];
@@ -764,13 +764,13 @@ void CModuleMr3::DrawBikes(Display *s) {
                   goto next;
                 }
                 if (b->m_cockpitView) {
-                  ((Cockpit *)b->m_cockpit)->Draw(b, (Camera *)mdl);
-                  BikeDraw(i, b, (Matrix *)mdl, (int)prev, 3, 0);
+                  ((Cockpit *)b->m_cockpit)->Draw(b, mdl);
+                  BikeDraw(i, b, mdl, prev, 3, 0);
                   goto next;
                 }
               }
               if (lv[j][i] != 4) {
-                BikeDraw(i, b, (Matrix *)mdl, (int)prev, lv[j][i], z);
+                BikeDraw(i, b, mdl, prev, lv[j][i], z);
               }
             next:
               prev = mdl;
@@ -867,7 +867,7 @@ HudLayout *CModuleMr3::PlayerHudLayout(int i) {
   RaceEntry *b = 0;
 
   if (k >= 0) {
-    b = &((RaceEntry *)r->m_entries)[k];
+    b = &r->m_entries[k];
   }
   if (r->m_mode & Race::MODES_TWO_PLAYERS) {
     int v;
@@ -907,7 +907,7 @@ void CModuleMr3::DrawViewText(int i) {
   n = m_playerEntry[i];
   b = 0;
   if (n >= 0) {
-    b = &((RaceEntry *)r->m_entries)[n];
+    b = &r->m_entries[n];
   }
   if (!HudContextSet((int)r, (int)b, n, (int)gScreen, i, m_frames)) {
     return;
@@ -921,8 +921,7 @@ void CModuleMr3::DrawViewText(int i) {
     t = gTimer.m_now.m_t;
     t0 = m_race->m_topSpeedTime[i];
     t1 = m_race->m_topSpeedShown[i];
-    if (t0 != -1 && t1 == -1 && t - t0 > 500 &&
-        gRacePanel->SetTopSpeed((RaceEntry *)(void *)b)) {
+    if (t0 != -1 && t1 == -1 && t - t0 > 500 && gRacePanel->SetTopSpeed(b)) {
       HudLabel *q = sp->Get(11, 1);
 
       if (q) {

@@ -1138,7 +1138,7 @@ void RacePanel::UpdateRow(int row, CModuleMr3 *r) {
   if (gGameState.m_mode != GameState::MODE_TRIAL) {
     SetPlace(row, r->m_race, col, f);
   }
-  SetSpeed(row, (RaceEntry *)(void *)w, mode);
-  SetIcon(row, (RaceEntry *)(void *)w, r, k);
+  SetSpeed(row, w, mode);
+  SetIcon(row, w, r, k);
   SetLapTime(r->m_race);
 }
