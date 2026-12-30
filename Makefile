@@ -477,6 +477,7 @@ langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNex
 # The screens' list at -G5956 to cc1, without -fwritable-strings: the
 # languages' names literals (docs/decomp.md, "Small data")
 langimg.screenlist_CFLAGS := -fmove-all-movables -G5956
+langimg.trackmap_CFLAGS := -fmove-all-movables -G5956
 langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
 langimg.worldview_cam_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint
 langimg.worldview_end_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint,__sngTrackCamPrevious,__sngTrackCamMove,__sngTrackCamEaseA,__sngTrackCamEaseB,__sngTrackCamEaseC,__sngTrackCamEaseD,__sngTrackCamViewpoint
@@ -879,6 +880,7 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/font.o \
 	$(BUILD)/langimg/src/langimg/racepanel.o \
 	$(BUILD)/langimg/src/langimg/dashboard.o \
+	$(BUILD)/langimg/src/langimg/trackmap.o \
 	$(BUILD)/langimg/src/langimg/screenlist.o \
 	$(BUILD)/langimg/src/langimg/otbuffer.o \
 	$(BUILD)/langimg/src/langimg/worldview.o \
