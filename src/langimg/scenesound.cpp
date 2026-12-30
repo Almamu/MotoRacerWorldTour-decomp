@@ -658,7 +658,7 @@ void SceneSoundList::Update(Camera *cam) {
     int f = 1;
 
     if (c) {
-      f = c->m_flags & 2;
+      f = c->m_flags & Cobjet::FLAG_SHOWN;
       d = &c->m_pos;
     }
     p->SceneSoundVoice::Update(f, d, cam);

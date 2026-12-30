@@ -751,12 +751,13 @@ int WidgetList::Active(int flag) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & Widget::STATE_BITS && e->m_object->m_flags & 2) {
+    if (e->m_flags & Widget::STATE_BITS &&
+        e->m_object->m_flags & Cobjet::FLAG_SHOWN) {
       int ok = 1;
       CobjetText *c;
 
       if (e->m_action == Widget::ACTION_TEXT) {
-        if (e->m_object->m_flags & 1) {
+        if (e->m_object->m_flags & Cobjet::FLAG_FLAT) {
           c = ((Cobjet2dVFonts *)e->m_object)->m_text;
         } else {
           c = ((CobjetVFonts *)e->m_object)->m_text;
@@ -766,7 +767,8 @@ int WidgetList::Active(int flag) {
         }
       }
       if (e->ControlsFocus(0, 0, 0, 1) || e->m_action == Widget::ACTION_STEP ||
-          (e->m_action == Widget::ACTION_TEXT && c->m_flags & 0x400000 &&
+          (e->m_action == Widget::ACTION_TEXT &&
+           c->m_flags & CobjetText::FLAG_TYPED &&
            ((WidgetText *)e)->m_which != -1)) {
         if (ok) {
           n++;
@@ -804,7 +806,8 @@ void WidgetList::TextNext(Scene *g) {
       } else {
         c = ((CobjetVFonts *)s)->m_text;
       }
-      if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
+      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          c->m_flags & CobjetText::FLAG_TYPED &&
           ((WidgetText *)e)->m_which != -1) {
         ((WidgetText *)e)->Next(g);
       }
@@ -827,7 +830,8 @@ void WidgetList::TextPrev(Scene *g) {
       } else {
         c = ((CobjetVFonts *)s)->m_text;
       }
-      if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
+      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          c->m_flags & CobjetText::FLAG_TYPED &&
           ((WidgetText *)e)->m_which != -1) {
         ((WidgetText *)e)->Prev(g);
       }
@@ -852,7 +856,8 @@ void WidgetList::LetterUp(Scene *g) {
       } else {
         c = ((CobjetVFonts *)s)->m_text;
       }
-      if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
+      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          c->m_flags & CobjetText::FLAG_TYPED &&
           ((WidgetText *)e)->m_which != -1) {
         e->Widget::LetterUp();
         g->PlaySound(-1, 8);
@@ -877,7 +882,8 @@ void WidgetList::LetterDown(Scene *g) {
       } else {
         c = ((CobjetVFonts *)s)->m_text;
       }
-      if (e->m_object->m_flags & 2 && c->m_flags & 0x400000 &&
+      if (e->m_object->m_flags & Cobjet::FLAG_SHOWN &&
+          c->m_flags & CobjetText::FLAG_TYPED &&
           ((WidgetText *)e)->m_which != -1) {
         e->Widget::LetterDown();
         g->PlaySound(-1, 8);
@@ -1222,19 +1228,20 @@ void ScenePage::RunRules(int a) {
         switch (d->m_sub) {
         case 0:
           e->m_lods[0] = -1;
-          e->m_flags = (e->m_flags | 2) & ~0x2000000;
+          e->m_flags =
+              (e->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
           break;
         case 3:
-          e->m_flags &= ~2;
+          e->m_flags &= ~Cobjet::FLAG_SHOWN;
           break;
         case 4:
-          e->m_flags |= 2;
+          e->m_flags |= Cobjet::FLAG_SHOWN;
           break;
         case 5:
           if (m_rules[i].m_value->Eval()) {
-            e->m_flags |= 2;
+            e->m_flags |= Cobjet::FLAG_SHOWN;
           } else {
-            e->m_flags &= ~2;
+            e->m_flags &= ~Cobjet::FLAG_SHOWN;
           }
           break;
         case 9:
@@ -1257,13 +1264,14 @@ void ScenePage::RunRules(int a) {
           FindList((char *)d->m_arg);
           d->m_value->Eval();
           e->m_lods[0] = -1;
-          e->m_flags = (e->m_flags | 2) & ~0x2000000;
+          e->m_flags =
+              (e->m_flags | Cobjet::FLAG_SHOWN) & ~Cobjet::FLAG_NO_MODEL;
           break;
         case 3:
-          e->m_flags &= ~2;
+          e->m_flags &= ~Cobjet::FLAG_SHOWN;
           break;
         case 4:
-          e->m_flags |= 2;
+          e->m_flags |= Cobjet::FLAG_SHOWN;
           break;
         case 9:
         case 10:
@@ -3316,10 +3324,11 @@ void Scene::DrawButtons() {
                   e->m_action == Widget::ACTION_TEXT) {
                 CobjetText *w;
 
-                w = (e->m_object->m_flags & 1)
+                w = (e->m_object->m_flags & Cobjet::FLAG_FLAT)
                         ? ((Cobjet2dVFonts *)e->m_object)->m_text
                         : ((CobjetVFonts *)e->m_object)->m_text;
-                if ((e->m_object->m_flags & 2) && (w->m_flags & 0x400000) &&
+                if ((e->m_object->m_flags & Cobjet::FLAG_SHOWN) &&
+                    (w->m_flags & CobjetText::FLAG_TYPED) &&
                     ((WidgetText *)e)->m_which > 0) {
                   found2 = 1;
                 }
