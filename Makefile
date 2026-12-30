@@ -328,6 +328,9 @@ langimg.bikesound_CFLAGS := $(langimg_CFLAGS) -G5956 -fconserve-space
 # - the scene (scene) and the drawing code's tail (draw_env, above) at -G1024
 #   too: the environment map's light (gEnvMapLight, 12 bytes) one la;
 langimg.scene_CFLAGS := $(langimg_CFLAGS) -G1024
+# - the animations (anim) at -G1024: the lit drawing reads gEnvMap's fields
+#   (56 bytes), each one unsplit access (its own lui) as the original's;
+langimg.anim_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
 langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G5956
@@ -447,7 +450,7 @@ langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRac
 langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBikeNo,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
-langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch,gEnvMapTexture
+langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
 langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
 langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH

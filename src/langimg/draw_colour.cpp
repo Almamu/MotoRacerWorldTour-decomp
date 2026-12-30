@@ -49,14 +49,8 @@ void ModelApplyColour(u8 *prim, u32 c) {
  * is empty, so the initializer is the sentry's count alone (was chunk_55's
  * first function). */
 EnvMap gEnvMap;
-// The map's fields other files read by names of their own (envmap.h)
-__asm__(".globl gEnvMapIndex, gEnvMapTexture, gEnvMapModel, gEnvMapUV00, "
-        "gEnvMapUV02, gEnvMapUV11, gEnvMapUVTx, gEnvMapUVTy");
+// The map's fields racebikes.cpp stores by names of their own (envmap.h)
+__asm__(".globl gEnvMapIndex, gEnvMapTexture, gEnvMapModel");
 SECOND_NAME("gEnvMapIndex", "gEnvMap");
 SECOND_NAME("gEnvMapTexture", "gEnvMap + 4");
 SECOND_NAME("gEnvMapModel", "gEnvMap + 0x14");
-SECOND_NAME("gEnvMapUV00", "gEnvMap + 0x18");
-SECOND_NAME("gEnvMapUV02", "gEnvMap + 0x1C");
-SECOND_NAME("gEnvMapUV11", "gEnvMap + 0x20");
-SECOND_NAME("gEnvMapUVTx", "gEnvMap + 0x2C");
-SECOND_NAME("gEnvMapUVTy", "gEnvMap + 0x30");
