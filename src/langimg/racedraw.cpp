@@ -436,7 +436,7 @@ int CModuleMr3::Draw() {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   this->CModuleKeep::Draw();
-  if (gRaceGap && !((s8 *)gRaceGap)[2]) {
+  if (gRaceGap && !gRaceGap->m_02[0]) {
     int f;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
@@ -448,11 +448,10 @@ int CModuleMr3::Draw() {
     }
     c = 0x100; // c, the flag below, is live here: $s4, not f's $s3
     do {
-      ((RaceGap *)gRaceGap)
-          ->Place(i, f, gDisplay->m_screens.Get(m_hudScreen[i]), c);
+      gRaceGap->Place(i, f, gDisplay->m_screens.Get(m_hudScreen[i]), c);
     } while (--i >= 0);
   }
-  if (gTrickMsg && !((s8 *)gTrickMsg)[0]) {
+  if (gTrickMsg && !gTrickMsg->m_00[0]) {
     int w;
 
     c = 0;
@@ -468,8 +467,7 @@ int CModuleMr3::Draw() {
       }
     }
     do {
-      ((TrickMsg *)gTrickMsg)
-          ->Place(i, 0x1E, gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
+      gTrickMsg->Place(i, 0x1E, gDisplay->m_screens.Get(m_hudScreen[i]), w, c);
     } while (--i >= 0);
   }
   DrawBikes(gDisplay);
@@ -954,7 +952,7 @@ void CModuleMr3::DrawViewText(int i) {
     ShowDashboard(i, sp);
   }
   if (gRaceGap) {
-    ((RaceGap *)gRaceGap)->Draw(i);
+    gRaceGap->Draw(i);
   }
   if (gGameState.m_mode == GameState::MODE_FREESTYLE &&
       (m_race->m_kind == Race::STATE_RACING ||

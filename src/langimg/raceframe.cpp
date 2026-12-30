@@ -121,7 +121,7 @@ void CModuleMr3::DrawPoints(int a, RaceEntry *l) {
     IntToStr(buf, l->m_pointsToAdd);
     gRaceFont0[1]->Draw(buf, x, y, h);
   }
-  ((TrickMsg *)gTrickMsg)->Draw(a, l);
+  gTrickMsg->Draw(a, l);
 }
 
 // The table row read through one pointer bumped between its two words keeps GCC
@@ -645,7 +645,7 @@ int CModuleMr3::Frame() {
 
           k = two;
           do {
-            ((RaceGap *)gRaceGap)->Slide(k);
+            gRaceGap->Slide(k);
           } while (--k >= 0);
         }
         if (gTrickMsg) {
@@ -653,8 +653,7 @@ int CModuleMr3::Frame() {
 
           k = two;
           do {
-            ((TrickMsg *)gTrickMsg)
-                ->Update(k, RaceGetEntry(m_race, m_playerEntry[k]));
+            gTrickMsg->Update(k, RaceGetEntry(m_race, m_playerEntry[k]));
           } while (--k >= 0);
         }
         if (two) {

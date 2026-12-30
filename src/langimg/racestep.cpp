@@ -191,7 +191,7 @@ void CModuleMr3::EntryGateTime(int k, RaceEntry *b, int g, int f) {
         other = m_race->m_placeOf[other] +
                 '1'; // the place, as the call's character
         if (gRaceGap) {
-          ((RaceGap *)gRaceGap)->SetTime(who, dt, other);
+          gRaceGap->SetTime(who, dt, other);
         }
       } else {
         int x = 0;

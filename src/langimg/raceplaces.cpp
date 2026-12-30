@@ -564,10 +564,10 @@ void CModuleMr3::RaceReset() {
     for (i = 1; i >= 0; i--) {
       s_slipstreamFrame[i] = -1;
       if (gRaceGap) {
-        ((RaceGap *)gRaceGap)->Clear(i);
+        gRaceGap->Clear(i);
       }
       if (gTrickMsg) {
-        ((TrickMsg *)gTrickMsg)->Clear(i);
+        gTrickMsg->Clear(i);
       }
     }
     s_slipstreamImage3 = 0;

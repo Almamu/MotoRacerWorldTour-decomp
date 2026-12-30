@@ -18,7 +18,7 @@ struct Camera;
 // its text (TimeSplit's, with colour codes) and an image beside it
 struct RaceGap {
   s8 m_font[2];    // the font's index (gRaceFont0 on)
-  u8 m_02[2];      // set once placed
+  s8 m_02[2];      // set once placed
   short m_from[2]; // 0x04: x, slid from
   short m_to[2];   // 0x08: and to
   short m_y[2];    // 0x0C
@@ -49,7 +49,7 @@ struct TrickMsg {
     STATE_OUT          // sliding out
   };
 
-  u8 m_00[2];
+  s8 m_00[2];
   s8 m_below[2]; // under its screen rather than beside it
   short m_from[2];
   short m_to[2];
@@ -211,8 +211,8 @@ struct StartLights {
 extern HudContext gHudContext;     // what the HUD is drawn for
 extern short gProgressGauge[4];    // the progress gauge's ends: x0, x1, y0, y1
 extern HudLayoutList *gHudLayouts; // an SDF variable
-extern void *gRaceGap;             // a RaceGap (an SDF object)
-extern void *gTrickMsg;            // a TrickMsg (an SDF object)
+extern RaceGap *gRaceGap;          // a RaceGap (an SDF object)
+extern TrickMsg *gTrickMsg;        // a TrickMsg (an SDF object)
 
 int HudContextSet(Race *race, RaceEntry *entry, int index, Screen *screen,
                   int player, int frame);

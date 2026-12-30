@@ -1616,24 +1616,19 @@ void RaceEntry::Animate(Pose *p) {
             } else {
               m_crash.m_fall = CrashBody::FALL_GROUND_OTHER;
             }
-            m_player.Start(
-                (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]],
-                now, m_curPose);
+            m_player.Start(m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
+                           m_curPose);
           } else {
             m_crash.m_fall = CrashBody::FALL_AIR;
-            m_player.Start(
-                (AnimTrack *)
-                    m_riderTracks[gCrashFallTrack[CrashBody::FALL_AIR]],
-                now, m_curPose);
+            m_player.Start(m_riderTracks[gCrashFallTrack[CrashBody::FALL_AIR]],
+                           now, m_curPose);
           }
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -3) {
           m_crashAsk = 2;
           m_crash.m_fall = CrashBody::FALL_THROWN;
-          m_player.Start(
-              (AnimTrack *)
-                  m_riderTracks[gCrashFallTrack[CrashBody::FALL_THROWN]],
-              now, m_curPose);
+          m_player.Start(m_riderTracks[gCrashFallTrack[CrashBody::FALL_THROWN]],
+                         now, m_curPose);
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
           m_crashAsk = 2;
@@ -1642,9 +1637,8 @@ void RaceEntry::Animate(Pose *p) {
           } else {
             m_crash.m_fall = CrashBody::FALL_SLIDE;
           }
-          m_player.Start(
-              (AnimTrack *)m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
-              m_curPose);
+          m_player.Start(m_riderTracks[gCrashFallTrack[m_crash.m_fall]], now,
+                         m_curPose);
           m_crash.m_nextTracks = 0;
         }
         d = m_bike;
@@ -1667,7 +1661,7 @@ void RaceEntry::Animate(Pose *p) {
       if (k != none) {
         pl = &m_player;
         if (!m_player.m_on) {
-          pl->Start((AnimTrack *)m_riderTracks[k], now, m_curPose);
+          pl->Start(m_riderTracks[k], now, m_curPose);
         }
         m_startTrack = none;
       } else if (e) {
@@ -1679,8 +1673,7 @@ void RaceEntry::Animate(Pose *p) {
               m_trick = e->m_seqDone + FIRST_TRICK_TRACK;
               if (!still && !m_trickTime) {
                 if (m_index != k && gTrickMsg) {
-                  ((TrickMsg *)gTrickMsg)
-                      ->Show(m_index, m_trick - FIRST_TRICK_TRACK);
+                  gTrickMsg->Show(m_index, m_trick - FIRST_TRICK_TRACK);
                 }
                 m_trickTime = gTimer.m_gameTime;
               }
@@ -1691,7 +1684,7 @@ void RaceEntry::Animate(Pose *p) {
             m_trickTime = 0;
             m_landTime = now;
           } else if (m_trickTime && m_landTime + 100 < now) {
-            m_player.Start((AnimTrack *)m_riderTracks[m_trick], now, m_curPose);
+            m_player.Start(m_riderTracks[m_trick], now, m_curPose);
             m_trickState = TRICK_PLAYING;
             m_trickSfx = 0;
             gRace->m_cameras[m_index]->m_swingState = Camera::SWING_TRICK;
@@ -1711,7 +1704,7 @@ void RaceEntry::Animate(Pose *p) {
       HudText *x;
 
       if (m_trickText) {
-        ((HudText *)m_trickText)->m_life = 1;
+        m_trickText->m_life = 1;
       }
       id = gRace->m_hudScreen[0];
       f = (&gDisplayTable.GetDisplay(gRace->m_display)->m_screens)->Get(id);
@@ -1753,9 +1746,8 @@ void RaceEntry::Animate(Pose *p) {
         if (done) {
           m_trickPoints = t->m_score;
           if (m_index != -1 && gTrickMsg) {
-            ((TrickMsg *)gTrickMsg)
-                ->SetState(m_index, TrickMsg::STATE_SCORED, 2000,
-                           m_trickPoints);
+            gTrickMsg->SetState(m_index, TrickMsg::STATE_SCORED, 2000,
+                                m_trickPoints);
           }
         }
       } else {
@@ -1773,8 +1765,7 @@ void RaceEntry::Animate(Pose *p) {
 
           m_trickPoints = h;
           if (m_index != -1 && gTrickMsg) {
-            ((TrickMsg *)gTrickMsg)
-                ->SetState(m_index, TrickMsg::STATE_HALF_SCORED, 2000, h);
+            gTrickMsg->SetState(m_index, TrickMsg::STATE_HALF_SCORED, 2000, h);
           }
           m_trickState++;
         }
@@ -2422,8 +2413,7 @@ void RaceEntry::CrashStep(int dt) {
           Vector3 t = PoseRoot(sq) << 12 - m_anim.m_model->m_shift;
           Vector3 u, w;
 
-          ((AnimTrackPlayer *)g)
-              ->Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime, 0);
+          ((AnimTrackPlayer *)g)->Start(m_riderTracks[k], gTimer.m_gameTime, 0);
           ((AnimTrackPlayer *)g)->Play(gTimer.m_gameTime);
           m_curPose = sq;
           SVecWiden(&w, &sq->m_positions[2]);
@@ -2436,7 +2426,7 @@ void RaceEntry::CrashStep(int dt) {
           m_anim.SetAnglesListed(m_curPose, 0x18, &gRiderPartIds);
           m_anim.m_chans[2].m_offset.Set(0, 0, 0);
         } else if (k >= 0) {
-          m_player.Start((AnimTrack *)m_riderTracks[k], gTimer.m_gameTime,
+          m_player.Start(m_riderTracks[k], gTimer.m_gameTime,
                          m_crash.m_owner->m_curPose);
         } else {
           done = 1;
