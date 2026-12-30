@@ -440,7 +440,8 @@ short gSfxVolumes[8] = {0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0x3F, 0};
 SceneSounds *gSceneSounds = 0;
 s8 gSfxHorn = 0;
 s8 gSfxTwoPlayers = 0;
-s8 D_800C7F2E = 0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
+s8 gSfxFlagEmitters =
+    0; // the track's reverb entry's first byte (sfx.h's SfxReverb)
 
 void SfxInit(void) {
   gSndWorld.InitSpu();
@@ -500,10 +501,10 @@ void SfxLoadRace(int a, int b, int c) {
   }
   SfxAddVolume(0, 0);
   gSndWorld.nListeners = 2;
-  D_800C7F2E = 0;
+  gSfxFlagEmitters = 0;
   for (i = 0; i < 10; i++) {
     if (c == SfxReverbs()[i].m_track || a == SfxReverbs()[i].m_kind) {
-      D_800C7F2E = SfxReverbs()[i].m_00;
+      gSfxFlagEmitters = SfxReverbs()[i].m_flagEmitters;
       SndSetReverb(SfxReverbs()[i].m_type, SfxReverbs()[i].m_depth);
       break;
     }
@@ -884,7 +885,7 @@ void SceneSoundVoice::Setup() {
   }
   m_volume = d->m_volume;
   m_curPitch = m_pitch;
-  m_26 = 0x40;
+  m_pan = 0x40;
   m_def = d;
   m_dist = 0;
   m_near = 0;
@@ -902,7 +903,7 @@ void SceneSoundVoice::Apply() {
     a.mask |= 8;
     a.pitch = m_pitch;
     a.mask |= 0x80;
-    a.unk14 = b->m_3C << 12;
+    a.unk14 = b->m_minDist << 12;
     a.unk18 = b->m_maxDist << 12;
     gSndWorld.SetParams(m_handle, &a);
   }
@@ -960,7 +961,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
     int vol;
     int start;
 
-    v->m_26 = d->m_38;
+    v->m_pan = d->m_pan;
     start = v->m_start;
     ListenFrom(&gSndWorld, pos);
     now = gTimer.m_now.m_t;
@@ -1037,7 +1038,7 @@ void SceneSoundVoice::Update(int on, Vector3 *pos, Camera *cam) {
           v->m_state = STATE_HOLD;
         }
         if (d->m_flags & 8) {
-          v->m_26 = rand() % 128 - 0x40;
+          v->m_pan = rand() % 128 - 0x40;
         }
         if (on) {
           v->Start();

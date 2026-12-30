@@ -25,8 +25,8 @@ struct SfxBank {
 
 // A race's reverb, by its kind or track (gSfxReverbs, 5 bytes)
 struct SfxReverb {
-  u8 m_00; // copied to D_800C7F2E (the bike sounds then set gSndWorld's
-           // m_03); what the flag selects isn't shown
+  u8 m_flagEmitters; // copied to gSfxFlagEmitters: the bikes' sounds then set
+                     // gSndWorld's unk3 (their emitters flagged 0x100000)
   s8 m_kind;
   s8 m_track;
   s8 m_type;  // the reverb's type
@@ -34,11 +34,11 @@ struct SfxReverb {
 };
 
 extern int gSfxRaceKind; // the race's, as SfxLoadRace was given them
-// Set by SfxLoadRace: the reverb found for the race's track or kind (its m_00),
-// which SfxBikeUpdate passes on to the bikes' sounds; gSfxHorn, tracks 14 and
-// 15 (SfxBikeUpdate plays the horn, sound 0x67, there when an entry asks:
-// PadHorn, chunk_38)
-extern s8 D_800C7F2E;
+// Set by SfxLoadRace: the reverb found for the race's track or kind (its
+// m_flagEmitters), which SfxBikeUpdate passes on to the bikes' sounds;
+// gSfxHorn, tracks 14 and 15 (SfxBikeUpdate plays the horn, sound 0x67, there
+// when an entry asks: PadHorn, chunk_38)
+extern s8 gSfxFlagEmitters;
 extern s8 gSfxHorn;
 // A two-player race (SfxSetTwoPlayers; CModuleMr3::Start): each player's bike
 // sounds panned to their side (gSfxTwoPlayerPans, 14 and 114; 0x40, the centre,

@@ -9,7 +9,8 @@
 #include "langimg/cobjet.h"
 #include "langimg/strutil.h"
 
-// An entry of a sequence: an object, its linked entry, and its m_3F
+// An entry of a sequence: an object, its linked entry, and its sound
+// (Cobjet::m_sound)
 struct SeqEntry {
   int m_obj : 12;
   int m_link : 12; // -1: none
@@ -31,20 +32,20 @@ public:
   unsigned m_mode : 6;
   int m_count : 20;
 
-  // Started: its objects' flags and m_3F set, its linked entries restarted,
+  // Started: its objects' flags and sounds set, its linked entries restarted,
   // forwards or (back) backwards; whether it has entries
   int Start(int a, int back, int c);
   // A frame: each entry's linked object applied; its objects reset once it
   // stops. Its state
   int Step();
-  int FlagObjects(int set, int clear); // on its objects' m_04
-  void ResetLinks(int id);             // m_2C cleared, for id (-1: all)
+  int FlagObjects(int set, int clear); // on its objects' m_flags
+  void ResetLinks(int id);             // m_nextKey cleared, for id (-1: all)
   void TurnLinks(int dir, int id);     // their direction set
 };
 
-// The sequences (a list along Seq::m_0C)
+// The sequences (a list along Seq::m_next)
 struct SeqSet {
-  int m_00; // no use as a field (only its place in the struct)
+  int m_pad00; // nothing reads it
   Seq *m_first;
   int m_results;     // this frame's Seq::Step results, or'ed
   int m_lastResults; // last frame's

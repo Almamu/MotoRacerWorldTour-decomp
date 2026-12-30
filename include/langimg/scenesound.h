@@ -3,7 +3,7 @@
 
 // The scene's sounds (chunks 45c-46): sounds defined by the scene's data
 // (gSceneSounds, one of chunk_28's SDF roots), started for an object
-// (Cobjet::m_3F is the one it makes, cobjet.h's SceneSoundStart and
+// (Cobjet::m_sound is the one it makes, cobjet.h's SceneSoundStart and
 // SceneSoundStop) or on their own, in each of the two players' sets. A sound
 // playing is a list of voices, each going through its definitions in turn
 // with their values spread at random, and stepped each frame through its
@@ -21,7 +21,7 @@
 struct SceneSoundVoiceDef {
   // m_flags' bits (2 and 4, either: placed in the world, off past m_maxDist
   // from the camera, 4 dropping the engine's 0x800 mode bit; 8: the voice's
-  // m_26, never read, at random)
+  // m_pan, never read, at random)
   enum {
     FLAG_RESTART = 1,            // started again if stopped while holding
     FLAG_ATTACK = 0x10,          // an attack (its volume from 0)
@@ -37,12 +37,11 @@ struct SceneSoundVoiceDef {
     FLAG_WAIT_TRIGGER = 0x4000   // it waits for its list's Trigger
   };
 
-  u8 m_00[8];
+  u8 m_pad00[8];     // nothing reads them
   u16 *m_samples;    // the samples
   s8 m_sampleCount;  // how many
   s8 m_repeats;      // how many times it plays (the voice's m_repeats)
   s8 m_repeatSpread; // its spread
-  u8 m_0F;           // no use as a field (only its place in the struct)
   int m_delay;       // 0x10: before it starts (and between repeats)
   int m_delaySpread; // its spread
   int m_hold;        // how long it holds (and FLAG_VIBRATO's period)
@@ -55,12 +54,13 @@ struct SceneSoundVoiceDef {
   short m_pitch;       // 0x30: the pitch (0x1000 as recorded)
   short m_pitchSpread; // its spread, and how far FLAG_PITCH_ENVELOPE and
                        // FLAG_VIBRATO move it
-  u8 m_34[2];
-  short m_volume;    // the volume
-  u16 m_38;          // copied to the voice's m_26, which nothing reads
-  short m_nearLimit; // FLAG_NEAR: it starts once the player's bike is nearer
-  short m_3C;        // passed to the engine with m_maxDist (SndParams' m_14)
-  short m_maxDist;   // flags 6: off past it (<< 12) from the camera
+  u8 m_pad34[2];       // nothing reads them
+  short m_volume;      // the volume
+  u16 m_pan;           // copied to the voice's m_pan, which nothing reads
+  short m_nearLimit;   // FLAG_NEAR: it starts once the player's bike is nearer
+  short m_minDist; // the engine's distance below m_maxDist (SndParams' unk14,
+                   // with m_maxDist's unk18, << 12 both)
+  short m_maxDist; // flags 6: off past it (<< 12) from the camera
 };
 
 // A voice's definitions, played in turn (8 bytes)
@@ -99,14 +99,14 @@ struct SceneSoundVoice {
                     // FLAG_SPEED), but
                     // never passed on
   u16 m_volume;     // this frame's
-  short m_26;   // written (0x40, the definition's m_38, or at random), never
-                // read
-  u8 m_state;   // STATE_*
-  s8 m_repeats; // times left
-  s8 m_stopped; // not playing
-  s8 m_wasOn;   // it played last time
-  int m_dist;   // last frame's distance from the camera
-  int m_near;   // and from the player's bike (FLAG_NEAR)
+  short m_pan;      // its pan, presumably: 0x40 (the centre), the definition's
+                    // m_pan, or at random (flag 8); never read
+  u8 m_state;       // STATE_*
+  s8 m_repeats;     // times left
+  s8 m_stopped;     // not playing
+  s8 m_wasOn;       // it played last time
+  int m_dist;       // last frame's distance from the camera
+  int m_near;       // and from the player's bike (FLAG_NEAR)
   Vector3 m_lastPos; // last frame's position (FLAG_SPEED's speed)
 
   void Setup(); // from its bank's next definition
@@ -120,7 +120,7 @@ struct SceneSoundVoice {
 struct SceneSoundDef {
   enum { FLAG_UNOWNED = 1 }; // m_flags: started on its own
 
-  int m_00;      // no use as a field (only its place in the struct)
+  int m_pad00;   // nothing reads it
   short m_count; // its voices
   u16 m_flags;   // FLAG_UNOWNED
   u8 *m_banks;   // a SceneSoundBank for each voice
@@ -158,11 +158,11 @@ struct SceneSoundSet {
 
 // A group of the engine's sounds by name, and their handles (0x40 bytes)
 struct SceneSoundGroup {
-  int m_00;             // no use as a field (only its place in the struct)
+  int m_pad00;          // nothing reads it
   const char **m_names; // the names
   short *m_handles;     // their handles
   s8 m_count;           // the count
-  u8 m_0D[0x33];
+  u8 m_pad0D[0x33];     // nothing reads them
 };
 
 // What the scene's data defines
@@ -181,7 +181,7 @@ struct SceneSoundData {
 struct SceneSounds {
   SceneSoundSet m_sets[2];
   SceneSoundData *m_data;
-  int m_984;     // no use as a field (only its place in the struct)
+  int m_pad984;  // nothing reads it
   short *m_byId; // by the engine's sound id, the sound, or -1
 
   void Resolve(SndWorld *a);
