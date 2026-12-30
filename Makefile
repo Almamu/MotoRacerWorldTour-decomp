@@ -485,6 +485,7 @@ langimg.anim_SMALL := gPoseDefaultPositionRefs,gPoseDefaultAnglesRefs,gPoseDefau
 # with them on (docs/source_files.md)
 langimg.render_vertex_CFLAGS := $(langimg_CFLAGS) -fno-delayed-branch
 langimg.render_world_SMALL := gRndSplitLength,gVrm,gVrmChunks,gVrmData,gVrmChunkCount
+langimg.render_world_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.menupages_SMALL := gCheatSeqCount,gMenuBindings,gOptionBindings,gCardStartupDone,__sngMenuData
 # The menus pages' file with -fconserve-space: the settings' table (its pages
 # variables) built by GCC's static initializer under its sentry
@@ -887,6 +888,9 @@ langimg_OBJECTS := \
 	$(BUILD)/langimg/src/langimg/render.o \
 	$(BUILD)/langimg/src/langimg/render_vertex.o \
 	$(BUILD)/langimg/src/langimg/render_world.o \
+	$(BUILD)/langimg/src/langimg/cd.o \
+	$(BUILD)/langimg/src/langimg/bitstream.o \
+	$(BUILD)/langimg/src/langimg/plane.o \
 	$(BUILD)/langimg/src/langimg/vecmath.o \
 	$(BUILD)/langimg/src/langimg/main.o \
 	$(BUILD)/langimg/src/langimg/menupages.o \

@@ -278,9 +278,12 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (`gFrustumFar`, `gFrustum`'s word at 0x15C,
-  read alone) can't be defined in C beside the object: it's a second name,
-  `SECOND_NAME("gFrustumFar", "gFrustum + 0x15C")` (match.h).
+- **A name inside a global** (racecamera's `D_800C66ED`, `gCamProbeOffsets`'
+  byte 1, read alone) can't be defined in C beside the object: it's a second
+  name, `SECOND_NAME("D_800C66ED", "gCamProbeOffsets + 1")` (match.h). Most
+  were the reading file's -G: a field of an object as big as its -G or
+  smaller is one `lw $x, sym+off` to cc1, which ASPSX expands with its own
+  `lui` into $x (render_world's `gFrustum.m_far`, #1617).
 - **A table of function pointers** (chunk_53's drawers) is `void *x[] =
   {(void *)ModelDrawF3, ...}`, the functions declared `extern "C"` where
   the file doesn't already.
@@ -325,7 +328,7 @@ script for it): `extern int gBikeSuffix_far;` and
 `SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
 functions that need it. The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
-word inside an object (frustum.cpp's `gFrustumFar`, `"gFrustum + 0x15C"`).
+word inside an object (racecamera.cpp's `D_800C66ED`, `"gCamProbeOffsets + 1"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -626,12 +629,11 @@ the game's own classes (MotoBase, MotoAi):
   same way: their strings, named before only so that one read twice is one
   object or to keep their order, are plain literals. With that, no second
   name into gGameState is left:
-  gamestate.cpp's 57 are gone (#1617). render
-  keeps `gFrustumFar` (as a field the `lui` takes another register: `s >>=
-  12` apart, through a `Frustum *`, `(u32)`, `/ 4096` or read before the
-  GTE reads, none gives it; from -G384, where gFrustum is small, the file's
-  131-byte `gCdPath` is too and `CdReadVolume`'s registers change), while
-  worldview_cam (-G1024) and raceplaces (-G5956) read `gFrustum.m_far`,
+  gamestate.cpp's 57 are gone (#1617). render_world
+  (-G1024) reads `gFrustum.m_far` as a field too: the CD volume, the bit
+  streams and the planes, chunk_66's end, are files of their own (cd.cpp,
+  bitstream.cpp, plane.cpp at -G8), so the 131-byte `gCdPath` stays big data
+  (#1617); worldview_cam (-G1024) and raceplaces (-G5956) read `gFrustum.m_far`,
   `m_farMax` and `m_baseHalfFov` as fields (#1617); every file
   reads `gTimer`'s fields as fields (#1617: timer.cpp's six second names
   gone): racecamera's `CameraTrack` reads `gTimer.m_runTime` into a local
