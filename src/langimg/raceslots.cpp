@@ -103,52 +103,26 @@ char *Mr3LevelFileName(int i, int x, int f) {
   return gMr3LevelFileName;
 }
 
-// The eleven classes, copied as one (the original's copy of its array: a
-// wrapper for the copy only, so it stays here)
-struct SdfClassList {
-  SdfClass m_e[11];
-};
-// A string of n bytes, copied as a block (byte-aligned: lwl/lwr)
-template <int N> struct Chars {
-  char m_c[N];
-};
-extern char gCanimVertexClassName[], gCanimSideClassName[],
-    gCanimMoveClassName[], gCanimMoveCameraClassName[], gCobjetClassName[],
-    gCobjetHudClassName[], gCobjetCameraMotionClassName[],
-    gCobjetMotoHumainClassName[], gCobjetVFontsClassName[],
-    gCobjet2dVFontsClassName[], gCobjetLightMotionClassName[];
 extern int D_800C5E0C, D_800CBDB8, gMr3BufferSizes;
 struct HudUnits;
 extern HudUnits *gHudUnits; // racepanel.cpp's
 void func_800200E4(void);
-extern "C" {
-void memsetVoid(void *p, int c, unsigned int n) asm("memset");
-}
 
-// A class's entry, its name copied as n bytes and the rest cleared: a macro,
-// as an inline function keeps a temporary (the frame grows by 8, checked);
-// memsetVoid, memset declared void, for the tail's clear (the original's
-// $v0/$v1, below)
-#define SET_CLASS_ENTRY(e, s, n, v)                                            \
-  memset(&(e), 0, sizeof(SdfClass));                                           \
-  *(Chars<n> *)(e).m_name = *(Chars<n> *)(s);                                  \
-  memsetVoid((e).m_name + (n), 0, 0x20 - (n));                                 \
-  (e).m_vtable = (int)(v);
+/* The level file's data, then the loader's: its literals (the classes' names)
+ * follow it in .data. */
+int gMr3BufferSizes = 0;
+char gLevelFileFormat[] = "Data\\Final\\%s%s%s_P%c.sdf";
+char gLevelSuffix2[] = "2";
+char gEmptySuffix[4] = "";
 
-/* The class names are byte copies from the strings in .data plus memsets
- * (the original's `char m_name[0x20] = "..."` initializers, whose literals
- * are in the disassembled .data): the element's clear through a memset
- * returning void * and the tail's through one returning void gave the
- * original's $v0 and $v1. o11 is declared first: global alloc ties o1 and
- * o11 (5 references over 214 insns each) and takes the lower pseudo first,
- * and the original has o11 in $s7, o1 in $fp. The export is an array of one
- * (SdfLoad takes a list and its count, as for the variables and the
- * classes): as an array its initializer starts with a clobber, which keeps
- * the element's memset arguments where the original has them (group D105). */
 /* The level's loader: each class's vtable taken from a made object (then
- * deleted), the 51 variables it may set, and the level read. */
+ * deleted), the 51 variables it may set, and the level read. The classes are
+ * an array initialised in place, each element cleared, its name copied and the
+ * rest of the name cleared. o11 is declared first: global alloc ties o1 and o11
+ * (5 references over 214 insns each) and takes the lower pseudo first, and the
+ * original has o11 in $s7, o1 in $fp. The export is an array of one (SdfLoad
+ * takes a list and its count, as for the variables and the classes). */
 int RaceSlots::Load() {
-  SdfClassList cls;
   int ok = 0;
   // the modules made: the race's and the game menu's
   CModuleMr3 *a = (CModuleMr3 *)m_modules[0];
@@ -183,23 +157,20 @@ int RaceSlots::Load() {
     o9 = new CobjetVFonts;
     o10 = new Cobjet2dVFonts;
     o11 = new CobjetLightMotion;
-    {
-      SdfClassList t;
+    SdfClass cls[11] = {
+        {"CanimVertex", (int)VtableOf(o1)},
+        {"CanimSide", (int)VtableOf(o3)},
+        {"CanimMove", (int)VtableOf(o2)},
+        {"CanimMoveCamera", (int)VtableOf(o4)},
+        {"Cobjet", (int)VtableOf(o5)},
+        {"CobjetHud", (int)VtableOf(o6)},
+        {"CobjetCameraMotion", (int)VtableOf(o7)},
+        {"CobjetMotoHumain", (int)VtableOf(o8)},
+        {"CobjetVFonts", (int)VtableOf(o9)},
+        {"Cobjet2dVFonts", (int)VtableOf(o10)},
+        {"CobjetLightMotion", (int)VtableOf(o11)},
+    };
 
-      SET_CLASS_ENTRY(t.m_e[0], gCanimVertexClassName, 12, VtableOf(o1));
-      SET_CLASS_ENTRY(t.m_e[1], gCanimSideClassName, 10, VtableOf(o3));
-      SET_CLASS_ENTRY(t.m_e[2], gCanimMoveClassName, 10, VtableOf(o2));
-      SET_CLASS_ENTRY(t.m_e[3], gCanimMoveCameraClassName, 16, VtableOf(o4));
-      SET_CLASS_ENTRY(t.m_e[4], gCobjetClassName, 7, VtableOf(o5));
-      SET_CLASS_ENTRY(t.m_e[5], gCobjetHudClassName, 10, VtableOf(o6));
-      SET_CLASS_ENTRY(t.m_e[6], gCobjetCameraMotionClassName, 19, VtableOf(o7));
-      SET_CLASS_ENTRY(t.m_e[7], gCobjetMotoHumainClassName, 17, VtableOf(o8));
-      SET_CLASS_ENTRY(t.m_e[8], gCobjetVFontsClassName, 13, VtableOf(o9));
-      SET_CLASS_ENTRY(t.m_e[9], gCobjet2dVFontsClassName, 15, VtableOf(o10));
-      SET_CLASS_ENTRY(t.m_e[10], gCobjetLightMotionClassName, 18,
-                      VtableOf(o11));
-      cls = t;
-    }
     delete o1;
     delete o3;
     delete o2;
@@ -211,8 +182,6 @@ int RaceSlots::Load() {
     delete o9;
     delete o10;
     delete o11;
-  }
-  {
     void *vars[51] = {
         &a->m_objects,     &a->m_models,      &a->m_anims,
         &a->m_7C,          &a->m_80,          &a->m_coll,
@@ -244,8 +213,7 @@ int RaceSlots::Load() {
       r.h = 0x200;
       ClearImage(&r, 0, 0, 0);
     }
-    if ((m_level = SdfLoad(gMr3LevelFileName, pv, 0x33, cls.m_e, 0xB, p, 1)) !=
-        0) {
+    if ((m_level = SdfLoad(gMr3LevelFileName, pv, 0x33, cls, 0xB, p, 1)) != 0) {
       ok = 1;
     }
   }
@@ -570,21 +538,6 @@ int RaceStart(void) {
   return r;
 }
 
-int gMr3BufferSizes = 0;
-char gLevelFileFormat[] = "Data\\Final\\%s%s%s_P%c.sdf";
-char gLevelSuffix2[] = "2";
-char gEmptySuffix[4] = "";
-char gCanimVertexClassName[] = "CanimVertex";
-char gCanimSideClassName[] = "CanimSide";
-char gCanimMoveClassName[] = "CanimMove";
-char gCanimMoveCameraClassName[] = "CanimMoveCamera";
-char gCobjetClassName[] = "Cobjet";
-char gCobjetHudClassName[] = "CobjetHud";
-char gCobjetCameraMotionClassName[] = "CobjetCameraMotion";
-char gCobjetMotoHumainClassName[] = "CobjetMotoHumain";
-char gCobjetVFontsClassName[] = "CobjetVFonts";
-char gCobjet2dVFontsClassName[] = "Cobjet2dVFonts";
-char gCobjetLightMotionClassName[] = "CobjetLightMotion";
 // clang-format off
 TrackMemBudget gTrackMemBudgets[18] = {
     {{0xC0, 0x26, 0x4C, 0x26, 0xC0, 0x26, 0xC0, 0x26}, {424, 1, 800, 800}, {186, 1, 400, 400}, {0, 0, 0, 0}, {23, 1, 70, 70}, {104312, 1, 90036, 99984}, 1},
