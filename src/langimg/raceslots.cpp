@@ -62,8 +62,6 @@ struct TrackMemBudget {
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
-extern int gWorldViews; // the two WorldViews (world.h): declared small, so its
-                        // address is an la
 extern int gBikeSuffix;
 extern int
     gBikeSuffixW[] asm("gBikeSuffix"); // the same word, read the other way
@@ -89,15 +87,14 @@ extern char gMemUsedFormat[];
 
 // The four values of a screen, then a sound set from them
 static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
-                              void *snd, int f) {
+                              WorldView *v, int f) {
   int a = e->Scale(n, e->m_20[e->m_38], 0x92);
   int b = e->Scale(n, e->m_08[e->m_38], 0x3C);
   int c = e->Scale(n, e->m_10[e->m_38], 0x48);
   int d = e->Scale(n, e->m_18[e->m_38], 0x7C);
 
-  ((WorldView *)snd)
-      ->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
-              (int)g->m_world->m_blocks, f);
+  v->Setup(g->m_world->m_blockCount, a, b, c, d, g->m_world->m_mesh,
+           (int)g->m_world->m_blocks, f);
 }
 
 char *Mr3LevelFileName(int i, int x, int f) {
@@ -279,10 +276,10 @@ int RaceSlots::Start() {
            (u32)(_ramsize - m - n + t + s + _stacksize + 0x3FF) >> 10);
   }
   n -= s;
-  ShowBudget(e, n, g, &gWorldViews, 0);
+  ShowBudget(e, n, g, &gWorldViews[0], 0);
   gRndSplitLength = 80;
   if (e->m_38) {
-    ShowBudget(e, n, g, &gWorldView1, 1);
+    ShowBudget(e, n, g, &gWorldViews[1], 1);
     gRndSplitLength = 190;
   }
   n = HeapLargestFree() - m;
@@ -300,8 +297,8 @@ int RaceSlots::Stop() {
 int RaceSlots::End() {
   Display *d;
 
-  ((WorldView *)&gWorldViews)->WorldView::Free();
-  ((WorldView *)&gWorldView1)->WorldView::Free();
+  gWorldViews[0].Free();
+  gWorldViews[1].Free();
   TrackRecordsDraw(0);
   VrmFree();
   d = gDisplay;
