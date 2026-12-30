@@ -33,10 +33,11 @@ struct BsPicture {
   unsigned long m_data[1];
 };
 
-// A picture's mask: a bit per pixel, rows from the bottom
+// A picture's mask: from 0x34 its halfwords, 13 before the bits (a bit per
+// pixel, a halfword per 16-pixel strip, rows from the bottom)
 struct PictureMask {
-  u8 m_00[0x4E];
-  u16 m_bits[1];
+  u8 m_00[0x34];
+  u16 m_words[1];
 };
 
 // The language's texts (gTexts, the file loaded): their table at 8
