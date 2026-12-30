@@ -335,8 +335,8 @@ void CardTask::ClearWidget() {
 }
 
 void CardTask::ShowButtons() {
-  m_buttons[0]->m_object->m_flags |= 2;
-  m_buttons[1]->m_object->m_flags |= 2;
+  m_buttons[0]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
+  m_buttons[1]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
   *(int *)m_buttons[0] = (*(int *)m_buttons[0] & 0xFFF0FFFF) | 0x10000;
   *(int *)m_buttons[1] = (*(int *)m_buttons[1] & 0xFFF0FFFF) | 0x10000;
   m_scene->SetButtonImage();
@@ -344,16 +344,16 @@ void CardTask::ShowButtons() {
 }
 
 void CardTask::HideButtons() {
-  m_buttons[0]->m_object->m_flags &= ~2;
-  m_buttons[1]->m_object->m_flags &= ~2;
+  m_buttons[0]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
+  m_buttons[1]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
   *(int *)m_buttons[0] &= 0xFFF0FFFF;
   *(int *)m_buttons[1] &= 0xFFF0FFFF;
   m_scene->SetButtonImage();
 }
 
-void CardTask::HideBox() { m_box->m_flags &= ~2; }
+void CardTask::HideBox() { m_box->m_flags &= ~Cobjet::FLAG_SHOWN; }
 
-void CardTask::ShowBox() { m_box->m_flags |= 2; }
+void CardTask::ShowBox() { m_box->m_flags |= Cobjet::FLAG_SHOWN; }
 
 void CardTask::Message(int i) {
   ShowBox();

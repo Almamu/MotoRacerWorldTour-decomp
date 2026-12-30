@@ -181,7 +181,7 @@ void MotoAi::Reset(CModuleMr3 *g) {
   m_accelNow = 0;
   m_airPitch = 0;
   m_playerGap = 0;
-  m_aim.Set(0xCDCDCDCD, 0xCDCDCDCD, 0xCDCDCDCD);
+  m_aim.Set(RacePos::UNSET, RacePos::UNSET, RacePos::UNSET);
   m_pitchDrop = 0;
   m_driftYaw = 0;
   m_driftRot.Identity();

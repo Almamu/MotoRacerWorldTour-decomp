@@ -186,7 +186,7 @@ void CModuleMr3::ShowSign(int i, int s, int a) {
   p->m_image = gSignImages[i];
   p->m_colour = 0xFFFFFF;
   p->m_life = a;
-  p->m_align = 0x10;
+  p->m_align = VrmTexture::ALIGN_CENTRE;
   gHudVisibleList->Add(m_hudScreen[s], p, 5);
 }
 

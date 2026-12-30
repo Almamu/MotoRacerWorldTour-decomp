@@ -352,14 +352,14 @@ int TrackPointsAround(Vector3 p, TrackPathPoint *a, TrackPathPoint *b) {
 // alloc gave the 0x1000 the register the original keeps 0xCDCDCDCD in.
 void TrafficCar::Reset() {
   m_pos.SetAll(0);
-  m_point = 0xCDCDCDCD;
-  m_lane = 0xCDCDCDCD;
+  m_point = RacePos::UNSET;
+  m_lane = RacePos::UNSET;
   m_mat.Identity();
-  m_speed = 0xCDCDCDCD;
-  m_dist = 0xCDCDCDCD;
-  m_shift = 0xCDCDCDCD;
-  m_stepEnd = 0xCDCDCDCD;
-  m_stepStart = 0xCDCDCDCD;
+  m_speed = RacePos::UNSET;
+  m_dist = RacePos::UNSET;
+  m_shift = RacePos::UNSET;
+  m_stepEnd = RacePos::UNSET;
+  m_stepStart = RacePos::UNSET;
   memset(m_stepTimes, 0xCD, 0x2C);
   m_step = 0xCDCD;
   m_script = SCRIPT_NONE;

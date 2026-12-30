@@ -204,7 +204,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
     } else {
       InputRumble(i, 0);
     }
-    s->m_buttonsShown[i]->m_flags |= 2;
+    s->m_buttonsShown[i]->m_flags |= Cobjet::FLAG_SHOWN;
     if (s->m_padTypes[i] == ConfigPage::PAD_DIGITAL) {
       s->m_padType[i]->m_model = s->m_padImages[0];
       // A workaround: a dead copy of the m_C0 address (flow deletes it, after
@@ -251,17 +251,17 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
       }
     } else {
       s->m_padType[i]->m_model = s->m_padImages[2];
-      s->m_buttonsShown[i]->m_flags &= ~2;
+      s->m_buttonsShown[i]->m_flags &= ~Cobjet::FLAG_SHOWN;
       for (j = 0; j < 10; j++) {
         s->m_buttons[j + i * 10]->m_sprite = 0;
       }
     }
     if (InputCanRumble(i)) {
-      s->m_vibration[i][0]->m_flags |= 2;
-      s->m_vibration[i][1]->m_flags |= 2;
+      s->m_vibration[i][0]->m_flags |= Cobjet::FLAG_SHOWN;
+      s->m_vibration[i][1]->m_flags |= Cobjet::FLAG_SHOWN;
     } else {
-      s->m_vibration[i][0]->m_flags &= ~2;
-      s->m_vibration[i][1]->m_flags &= ~2;
+      s->m_vibration[i][0]->m_flags &= ~Cobjet::FLAG_SHOWN;
+      s->m_vibration[i][1]->m_flags &= ~Cobjet::FLAG_SHOWN;
     }
   }
   found += dead; // keeps `dead` through CSE (the counter is used)
