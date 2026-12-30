@@ -263,21 +263,21 @@ void *CdReadSectors(int mode, CdlLOC *loc, u32 size, void *dest) {
 retry:
   n = sectors;
   p = (u8 *)dest;
-  param[0] = 0x80;
-  CdControlB(0x0E, param, 0);
-  CdControl(0x06, (u_char *)&pos, 0);
+  param[0] = 0x80;                    // CdlModeSpeed
+  CdControlB(0x0E, param, 0);         // CdlSetmode
+  CdControl(0x06, (u_char *)&pos, 0); // CdlReadN
   while (--n != -1) {
     r = CdReady(0, 0);
-    if (r == 5) {
+    if (r == 5) { // CdlDiskError
     error:
       if (retries == 0) {
         break;
       }
-      CdControlB(0x09, 0, 0);
+      CdControlB(0x09, 0, 0); // CdlPause
       retries--;
       goto retry;
     }
-    if (r == 1) {
+    if (r == 1) { // CdlDataReady
       if (CdGetSector(p, 0x200) != r) {
         goto error;
       }
@@ -300,7 +300,7 @@ retry:
       p += 0x800;
     }
   }
-  CdControlB(0x09, 0, 0);
+  CdControlB(0x09, 0, 0); // CdlPause
   if (gCdReadHook) {
     (*gCdReadHook)(dest);
   }

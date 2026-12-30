@@ -116,9 +116,9 @@ int MoviePlay(int id, void *movies, int unused, int keepScreen) {
 retry:
   StopCallbacks();
   SsSetSerialVol(0, 0, 0);
-  param[0] = 0x80;
-  CdControlB(0x0E, param, 0);
-  CdControlB(0x09, 0, 0);
+  param[0] = 0x80;            // CdlModeSpeed
+  CdControlB(0x0E, param, 0); // CdlSetmode
+  CdControlB(0x09, 0, 0);     // CdlPause
   printf(retryMsg);
 start:
   gMovieVolume = 0x4D0000;
@@ -132,7 +132,7 @@ start:
     free(gMovieRing);
     return -1;
   }
-  CdControlB(0x15, (u_char *)&file, 0);
+  CdControlB(0x15, (u_char *)&file, 0); // CdlSeekL
   CdRead(1, buf, 0x80);
   while (CdReadSync(1, 0) > 0) {
   }
@@ -229,8 +229,8 @@ start:
       }
       if (gMovieEnding == 1) {
         StopCallbacks();
-        param[0] = 0x48;
-        CdControlB(0x0E, param, 0);
+        param[0] = 0x48;            // CdlModeRT | CdlModeSF
+        CdControlB(0x0E, param, 0); // CdlSetmode
         printf("Wait END\n");
         if (gMovieTable[id].unk10 == 1) {
           do {
@@ -251,9 +251,9 @@ start:
     }
   }
   SsSetSerialVol(0, 0, 0);
-  param[0] = 0x80;
-  CdControlB(0x0E, param, 0);
-  CdControlB(0x09, 0, 0);
+  param[0] = 0x80;            // CdlModeSpeed
+  CdControlB(0x0E, param, 0); // CdlSetmode
+  CdControlB(0x09, 0, 0);     // CdlPause
   SsSetMVol(127, 127);
   free(gMovieRing);
   return skipped;
@@ -399,8 +399,8 @@ void strKickCD(CdlLOC *loc, int mode) {
 
   filter.file = 1;
   filter.chan = 1;
-  CdControlB(0x0D, (u_char *)&filter, result);
-  CdControlB(0x15, (u_char *)loc, 0);
+  CdControlB(0x0D, (u_char *)&filter, result); // CdlSetfilter
+  CdControlB(0x15, (u_char *)loc, 0);          // CdlSeekL
   if (mode == 1) {
     while (CdRead2(0x168) == 0) {
     }
