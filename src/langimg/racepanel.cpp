@@ -366,14 +366,6 @@ void ModelMesh::Part(int kind, int alloc) {
   }
 }
 
-// A colour: grey g and code a
-static inline void SetGrey(u8 *c, u8 g, int a) {
-  c[3] = a;
-  c[0] = g;
-  c[1] = g;
-  c[2] = g;
-}
-
 // The camera at p, unturned (Shadow::Place's body)
 static inline void UnturnedAt(Shadow *c, Vector3 *p) {
   c->m_mat.m[0][0] = 0x1000;
@@ -416,6 +408,13 @@ static inline void UnturnedAt(Shadow *c, Vector3 *p) {
 struct ShadowColour {
   u8 r, g, b, a;
 } __attribute__((aligned(4)));
+// A colour: grey g and code a
+static inline void SetGrey(ShadowColour *c, u8 g, int a) {
+  c->a = a;
+  c->r = g;
+  c->g = g;
+  c->b = g;
+}
 int Shadow::Init(Vector3 *p, int n) {
   ShadowColour col;
   VrmTexture *t;
@@ -431,7 +430,7 @@ int Shadow::Init(Vector3 *p, int n) {
     Free();
     return 0;
   }
-  SetGrey((u8 *)&col, n, 0x2E);
+  SetGrey(&col, n, 0x2E);
   {
     // A workaround: the last argument pinned to $v1, the original's (it reuses
     // the register of the 1 stored before it; as a pseudo the 3 takes $v0, free
