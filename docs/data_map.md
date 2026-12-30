@@ -442,8 +442,9 @@ file (chunk_51) before `__sngDisplayTable` (its sentry) and `gDisplayTable`. Tha
 guess, the animations' file before it being the other candidate; the word
 is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
 code's file (chunk_54c): `__sngEnvMap`, then on 8 the environment map
-(`gEnvMap`, envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8; the two -G8
-files read its fields by second names, `gEnvMapIndex` to `gEnvMapUVTy`). These are read by
+(`gEnvMap`, envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8; racebikes.cpp,
+-G8, stores three of its fields by second names, `gEnvMapIndex`,
+`gEnvMapTexture` and `gEnvMapModel`). These are read by
 chunk_54c and by other files' code, but not by the fonts after them. Then
 the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
 

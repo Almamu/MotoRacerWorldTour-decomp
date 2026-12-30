@@ -48,22 +48,12 @@ extern "C" {
 #endif
 
 // gEnvMap's fields by names of their own (draw_colour.cpp's second names), for
-// the two -G8 files (gEnvMap isn't small data there), where a field of the
-// whole comes out otherwise: racebikes.cpp's stores (each its own lui, as
-// separate symbols give; through gEnvMap GCC shares the address with the
-// pointer to the whole that follows, (EnvMap *)&gEnvMapIndex) and anim.cpp's
-// lit drawing (below)
+// racebikes.cpp (-G8: gEnvMap isn't small data there), whose stores each get
+// their own lui only as separate symbols (through gEnvMap GCC shares the
+// address with the pointer to the whole that follows, (EnvMap *)&gEnvMapIndex)
 extern int gEnvMapIndex;           // m_index
 extern VrmTexture *gEnvMapTexture; // m_texture
 extern Matrix *gEnvMapModel;       // m_model
-// m_uv's words chunk_62's lit drawing copies to the scratchpad, by names of
-// their own (through one symbol GCC shares the address's lui and the loads come
-// out in another order)
-extern int gEnvMapUV00; // m[0][0] and m[0][1]
-extern int gEnvMapUV02; // m[0][2] and m[1][0]
-extern int gEnvMapUV11; // m[1][1] and m[1][2]
-extern u16 gEnvMapUVTx; // t[0]'s low half
-extern u16 gEnvMapUVTy; // t[1]'s low half
 
 // The map's m_uv from its light and m_model, for the texture's size
 void EnvMapSetMatrix(EnvMap *o);

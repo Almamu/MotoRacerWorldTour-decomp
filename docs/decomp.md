@@ -561,7 +561,11 @@ the game's own classes (MotoBase, MotoAi):
   section by section with the aliases gone): cobjet, draw_env, scene,
   scenesound and uilist match from -G1024 (cobjet's matrix stack, 1024
   bytes; draw_env, scene from 12: `gEnvMapLight`; scenesound from 1024:
-  `gSfxRaceNames`; uilist from 56: `gFaceTextures`) and take it. scene's
+  `gSfxRaceNames`; uilist from 56: `gFaceTextures`) and take it. So does
+  anim (#1617): from -G56 `Anim::DrawKind1Lit` reads `gEnvMap`'s fields
+  (`gEnvMap.m_uv.t[0]`, ...) each with its own `lui`, in the source's
+  order, where at -G8 GCC shares `gEnvMap`'s address and second names
+  (`gEnvMapUV00` to `gEnvMapUVTy`) and a reordering stood in. scene's
   `gPageListName` (9 bytes) is defined after its two readers, so they don't
   see it small. menupages can't: `MenuStartCheatKey` reads the 352-byte
   `gCheatSeqs` as one `la`, but from -G12 its 10-byte strings and

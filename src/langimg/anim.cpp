@@ -1931,18 +1931,14 @@ void Anim::DrawKind1Lit(Matrix *m0) {
   *(int *)0x1F8003F4 = m_color | 0x2C000000;
   *(int *)0x1F8003F8 = ((m_color & 0xFEFEFE) >> 1) | 0x26000000;
   *(int *)0x1F8003FC = ((m_color & 0xFEFEFE) >> 1) | 0x2E000000;
-  *(short *)0x1F8003EE = gEnvMapTexture->m_tpage + 0x20;
-  // Read here, after the 0x3EE store (the pointer may alias it) and before the
-  // others, as the original's (group D45)
-  u16 e2 = gEnvMapTexture->m_clut;
-  *(short *)0x1F8003E8 = gEnvMapUVTx;
-  // Before the 0x3DC and 0x3E0 stores: the four then come out in the original's
-  // order
-  *(short *)0x1F8003EA = gEnvMapUVTy;
-  *(int *)0x1F8003DC = gEnvMapUV00;
-  *(int *)0x1F8003E0 = gEnvMapUV02;
-  *(int *)0x1F8003E4 = gEnvMapUV11;
-  *(short *)0x1F8003EC = e2;
+  *(short *)0x1F8003EE = gEnvMap.m_texture->m_tpage + 0x20;
+  *(short *)0x1F8003EC = gEnvMap.m_texture->m_clut;
+  *(short *)0x1F8003E8 = gEnvMap.m_uv.t[0];
+  *(short *)0x1F8003EA = gEnvMap.m_uv.t[1];
+  // The UV rows as the GTE's control words (two halves each), loaded below
+  *(int *)0x1F8003DC = *(int *)&gEnvMap.m_uv.m[0][0];
+  *(int *)0x1F8003E0 = *(int *)&gEnvMap.m_uv.m[0][2];
+  *(int *)0x1F8003E4 = *(int *)&gEnvMap.m_uv.m[1][1];
   GTE_MTC2(-1, 6);
   order = m_model->m_order;
   ng = m_model->m_groupCount;
