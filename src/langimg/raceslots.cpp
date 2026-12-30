@@ -232,7 +232,7 @@ int RaceSlots::Start() {
   int n, s;
   int m = 16;
 
-  e->m_38 = gDisplayTable.GetDisplay(*(int *)m_args[0])->m_screens.m_layout;
+  e->m_38 = gDisplayTable.GetDisplay(*m_args[0])->m_screens.m_layout;
   n = HeapLargestFree() - m;
   s = g->m_world->m_blockCount << 2;
   if (e->m_38) {

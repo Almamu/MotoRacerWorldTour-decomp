@@ -106,7 +106,7 @@ struct Font {
   int LineWidthKerned(const char *s);
   int TextSizeKerned(const char *s, u32 *size, short *first);
   int DrawKerned(const char *s, int x, int y);
-  void Draw(const char *s, int x, int y, short *r);
+  void Draw(const char *s, int x, int y, RECT *r);
   int TextWidth(const char *s);
   int DrawEditing(char *s, int x, int y, int n, s8 *a, int *b);
   int DrawText(const char *s, int x, int y);

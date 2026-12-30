@@ -187,7 +187,7 @@ void RaceGap::Draw(int i) {
     int x = m_x[i];
     int y = m_y[i];
     int m = m_margin[i];
-    short r[4];
+    RECT r;
     int w;
     int left;
     int v;
@@ -208,24 +208,24 @@ void RaceGap::Draw(int i) {
     {
       Font **f = &gRaceFont0[m_font[i]];
 
-      (*f)->Draw(m_text[i], x + m, y + 3, (short *)r);
+      (*f)->Draw(m_text[i], x + m, y + 3, &r);
     }
     /* the width read, then copied (the original's lh $v0, addu $t1,
      * $v0); v kept to the end by its dead store below */
-    v = r[2];
+    v = r.w;
     w = v;
     OPAQUE(v); /* a workaround: the sum and the test then read v, not w */
     if (v < v + m * 2) {
-      r[2] = v + m * 2;
+      r.w = v + m * 2;
       w = v + m * 2;
     }
     left = x;
-    if (r[0] < left) {
-      left = r[0];
+    if (r.x < left) {
+      left = r.x;
     }
     {
       int top = y;
-      int bot = y + r[3] + 6;
+      int bot = y + r.h + 6;
 
       p = (u32 *)gPacketNext;
       p[0] = 0x05000000;
@@ -582,8 +582,8 @@ void HudLayout::Draw(int first, int last, int stored) {
       p = o->m_14.px;
       ax = o->m_18.ax;
       if (p != -1 && (q = m_labels[p]) != 0) {
-        a = q->m_x;
-        w = q->m_04;
+        a = q->m_rect.x;
+        w = q->m_rect.w;
       } else {
         a = 0;
         w = sc->m_innerW;
@@ -598,8 +598,8 @@ void HudLayout::Draw(int first, int last, int stored) {
       p = o->m_14.py;
       ay = o->m_18.ay;
       if (p != -1 && (q = m_labels[p]) != 0) {
-        a = q->m_y;
-        w = q->m_06;
+        a = q->m_rect.y;
+        w = q->m_rect.h;
       } else {
         a = 0;
         w = sc->m_innerH;
@@ -658,9 +658,9 @@ void HudLayout::Draw(int first, int last, int stored) {
       int ox = gScreen->m_left;
       int oy = gScreen->m_top;
 
-      gRaceFont0[o->m_18.font]->Draw(f, x + ox, y + oy, (short *)o);
-      o->m_x -= ox;
-      o->m_y -= oy;
+      gRaceFont0[o->m_18.font]->Draw(f, x + ox, y + oy, &o->m_rect);
+      o->m_rect.x -= ox;
+      o->m_rect.y -= oy;
     }
   }
 }
