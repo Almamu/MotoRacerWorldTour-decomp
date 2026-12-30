@@ -81,7 +81,7 @@ void CanimMove::Start(int dflt, int dir, int e, int sub) {
       g = 1;
     }
     k->m_bits.m_turns = g;
-    if (k->m_bits.m_kind == 1) {
+    if (k->m_bits.m_kind == CanimMoveKey::KIND_CURVE) {
       Tangents();
       if (!m_path.m_facePath) {
         AngleTangents();
@@ -175,7 +175,7 @@ int CanimMove::Update() {
         // curve test's delay slot)
         Vector3 *w = &m_pos;
         {
-          int curve = k->m_bits.m_kind == 1;
+          int curve = k->m_bits.m_kind == CanimMoveKey::KIND_CURVE;
 
           if (curve) {
             Curve(&p0, &p1, &a0, &a1, k);
@@ -530,7 +530,7 @@ void CanimMove::KeepState() {
 
 /* The camera's move: no target. */
 CanimMoveCamera::CanimMoveCamera() {
-  m_id = 4;
+  m_id = KIND_MOVE_CAMERA;
   m_target = -1;
 }
 

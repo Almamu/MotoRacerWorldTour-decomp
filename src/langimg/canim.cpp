@@ -37,8 +37,8 @@ CanimKey::CanimKey() {
 }
 
 CanimBase::CanimBase() {
-  m_play = 1;
-  m_order = 1;
+  m_play = PLAY_RUN;
+  m_order = ORDER_NEXT;
   m_keys = 0;
   m_bits.m_dir = 1;
   m_duration = 0;
@@ -192,9 +192,9 @@ CanimKey *CanimBase::NextKey() {
   r = 0;
 
   switch (mode) {
-  case 1:
+  case ORDER_NEXT:
     break;
-  case 2: {
+  case ORDER_BOUNCE: {
     CanimKey *c = m_key;
 
     if ((c->m_last && m_bits.m_dir > 0) ||
@@ -205,7 +205,7 @@ CanimKey *CanimBase::NextKey() {
     }
     break;
   }
-  case 3:
+  case ORDER_RANDOM:
     n = Rand(5) & 0xF;
     m_bits.m_dir = (Rand(5) & 2) - 1;
     break;
@@ -243,9 +243,9 @@ CobjetLink::~CobjetLink() {
  * over, on to the next key (snapped to the run's start at its end, in order 1),
  * started again through its vtable, the progress in 16.16; again while it's
  * past the end. 1 while it runs. */
-/* The 1 compared with m_order is a user variable set before the test of f
- * (loop.c then leaves it in the loop, set again in the test's delay slot), the
- * duration is in t (read again after the calls, its one register the
+/* The ORDER_NEXT compared with m_order is a user variable set before the test
+ * of f (loop.c then leaves it in the loop, set again in the test's delay slot),
+ * the duration is in t (read again after the calls, its one register the
  * division's), and the direction is read in the test at each use (as a local it
  * took a copy and other registers). */
 int CanimBase::Update() {
@@ -275,12 +275,12 @@ int CanimBase::Update() {
         int one;
 
         m_key = m_nextKey;
-        one = 1;
+        one = ORDER_NEXT;
         if (f && m_order == one) {
           Seek(0, &rest, 0);
           ApplyKey();
         }
-        if (m_play == 2 || (m_play == 1 && !f)) {
+        if (m_play == PLAY_ALWAYS || (m_play == PLAY_RUN && !f)) {
           Start(m_duration, 0, called, rest);
         } else {
           m_endKey = m_nextKey;

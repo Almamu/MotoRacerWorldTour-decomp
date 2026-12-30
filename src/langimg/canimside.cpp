@@ -21,7 +21,7 @@
 CanimSideKey::CanimSideKey() { m_polys = 0; }
 
 CanimSide::CanimSide() {
-  m_id = 1;
+  m_id = KIND_SIDE;
   m_model = -1;
   m_keys = 0;
   m_prims = 0;

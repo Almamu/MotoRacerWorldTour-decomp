@@ -29,11 +29,17 @@ struct CanimKey {
 
 // CanimMove's key (0x20 bytes): a position and angles
 struct CanimMoveKeyBits {
-  unsigned m_kind : 8;  // 1: the step from it is a curve
+  unsigned m_kind : 8;  // how the step from it goes (CanimMoveKey::KIND_*)
   unsigned m_moves : 2; // its position differs from the one before it
   unsigned m_turns : 2; // and its angles
 };
 struct CanimMoveKey : CanimKey {
+  // m_bits.m_kind
+  enum {
+    KIND_LINE,     // a straight line
+    KIND_CURVE = 1 // a curve through the keys around it
+  };
+
   Vector3 *m_pos; // 0x14
   SVECTOR *m_ang; // 0x18
   union {
@@ -85,12 +91,30 @@ struct CanimBits {
 
 class CanimBase {
 public:
-  int m_id;   // 0x00: its kind: 1 CanimSide, 2 CanimVertex, 3-5 CanimMove's (4
-              // CanimMoveCamera)
-  int m_play; // 0x04: at a key, it goes on: 0 never, 1 to the end of the run (1
-              // when made), 2 always
-  int m_order; // 0x08: the next key: 1 the next by m_dir, 2 back and forth, 3
-               // at random
+  // m_id: its kind (3 to 5 all CanimMove's, Cobjet::ApplyAnim; no CanimMove of
+  // this game sets 3 or 5)
+  enum {
+    KIND_SIDE = 1,    // CanimSide
+    KIND_VERTEX,      // CanimVertex
+    KIND_MOVE,        // CanimMove
+    KIND_MOVE_CAMERA, // CanimMoveCamera
+  };
+  // m_play: at a key, whether it goes on
+  enum {
+    PLAY_NEVER,
+    PLAY_RUN,   // to the end of the run (when made)
+    PLAY_ALWAYS // around the ring again
+  };
+  // m_order: which key is next
+  enum {
+    ORDER_NEXT = 1, // the next by m_dir (when made)
+    ORDER_BOUNCE,   // back and forth
+    ORDER_RANDOM    // a random step either way
+  };
+
+  int m_id;    // 0x00: its kind (KIND_*)
+  int m_play;  // 0x04: PLAY_*
+  int m_order; // 0x08: ORDER_*
   union {
     int m_flags; // 0x0C
     CanimBits m_bits;
