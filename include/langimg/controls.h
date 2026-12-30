@@ -24,8 +24,13 @@ struct CModuleMr3;
 // The button sequences (racebikes.cpp's gBikeCombos, BikeControls::Combos):
 // each up to 8 keys (ControlsKey::m_key's bits), 0-terminated
 struct BikeComboTable {
-  u16 m_keys[24][9];
-  int m_count; // 24, as many as there are (nothing reads it)
+  enum {
+    COMBO_COUNT = 24, // the sequences
+    COMBO_KEYS = 9    // a sequence's keys and its 0
+  };
+
+  u16 m_keys[COMBO_COUNT][COMBO_KEYS];
+  int m_count; // COMBO_COUNT, as many as there are (nothing reads it)
 };
 extern BikeComboTable gBikeCombos;
 
@@ -47,9 +52,29 @@ struct ControlsCombo {
 };
 
 struct BikeControls {
-  u16 m_held;     // the buttons held: 1 throttle, 2 brake, 4/8 steer, 0x10/0x20
-                  // gear up/down, 0x80 boost, 0x100/0x200 up/down (bike.h's
-                  // MotoState)
+  // The buttons held (m_held, m_axisHeld; bike.h's MotoState takes them)
+  enum {
+    BUTTON_THROTTLE = 1,
+    BUTTON_BRAKE = 2,
+    BUTTON_LEFT = 4,
+    BUTTON_RIGHT = 8,
+    BUTTON_GEAR_UP = 0x10,
+    BUTTON_GEAR_DOWN = 0x20,
+    BUTTON_BOOST = 0x80,
+    BUTTON_UP = 0x100,
+    BUTTON_DOWN = 0x200
+  };
+  // A button's event value from the pad layer (Press, Key, the handlers)
+  enum { KEY_RELEASED = 0, KEY_PRESSED = 0xFF };
+  // The ring of keys, and how the sequences take them (in frames)
+  enum {
+    KEY_RING_SIZE = 32,
+    KEY_RELEASE_GRACE = 2, // a key let go this recently still counts
+    KEY_MAX_AGE = 6,       // a key pressed longer ago doesn't
+    COMBO_TIMEOUT = 14     // a sequence with no key for this long is dropped
+  };
+
+  u16 m_held;     // the buttons held: BUTTON_*
   u16 m_axisHeld; // the same set by the axes
   s8 m_steer;     // the steering, -0x7F to 0x7F
   s8 m_throttle;  // the throttle (-0x7F) or the brakes (0x7F)
@@ -63,9 +88,9 @@ struct BikeControls {
   s8 m_seqDone;      // the sequence finished this frame, -1 when none
   s8 m_horn;     // the horn held (a finished sequence counts when it's let go)
   s8 m_lastHorn; // the last frame's m_0E
-  ControlsKey m_keys[32]; // a ring
-  int m_newest;           // its newest
-  int m_count;            // how many
+  ControlsKey m_keys[KEY_RING_SIZE]; // a ring
+  int m_newest;                      // its newest
+  int m_count;                       // how many
   int m_198; // a bit per sequence: its last key taken from the record before
              // the newest
   // The axes' buttons as an event of the pad layer's (pad2.h's Ev: its cur and
@@ -77,7 +102,7 @@ struct BikeControls {
   u16 m_1A6;     // only written, never read
   u16 m_1A8;     // only written, never read
   u16 m_axisOld; // the last frame's
-  ControlsCombo m_combos[24];
+  ControlsCombo m_combos[BikeComboTable::COMBO_COUNT];
   u8 m_32C[4];
 
   BikeControls(); // cleared (Clear)
