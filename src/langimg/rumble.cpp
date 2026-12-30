@@ -157,7 +157,3 @@ int gRumbleStep;
 // starts (ASPSX aligned it; ld can't: docs/data_map.md, ".bss")
 int D_800D11CC;
 }
-// gRumbleEnabled[1], as racebikes.cpp reads it: a small int there (-G8), one
-// lw
-__asm__(".globl D_800D11BC");
-SECOND_NAME("D_800D11BC", "gRumbleEnabled + 4");
