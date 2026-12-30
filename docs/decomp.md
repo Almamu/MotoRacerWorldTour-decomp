@@ -1281,8 +1281,9 @@ delay slots and these prologue/epilogue orders. The checks:
   an early return, `s8` stores or `?:`. `-fno-delayed-branch` can't: its
   second `blez $v0` has `addiu $v0, $zero, 2` in the slot, which only
   reorg's fill from the fall-through writes. 2.8.1 and 2.95.2 return too;
-  PsyQ's 2.7.2 (C) keeps the `j`, with other registers. It stays C here,
-  with its barriers, while the 2.7.2 build is tried.
+  PsyQ's 2.7.2 (C) keeps the `j`, with other registers and the first
+  `blez`'s slot filled otherwise; the permuter on that build (3 hours) got
+  no closer than 195 from 760. It stays C here, with its barriers.
 - The `$t9` state as a file-scope global register variable
   (`register RenderState *rs asm("$25")`): g++ 2.91.66 refuses one in any
   C++ file ("global register variable follows a function definition", even
@@ -1317,6 +1318,26 @@ with the bank stored to `gVrm` first and `h` read back from it), and the
 unused frame locals of Frustum::SetView (`int u[2]`: without it the frame is
 8 bytes smaller, 15 off) and Frustum::Transform (`volatile int u`, before the
 spill slot).
+
+Tried in #1617, without each construct, and none of it matched:
+- **Hand variants (aligned counts):**
+  - FaceOnScreen's tail as `>=` with `return 1`, one `&&`, nested ifs, a `goto one`, a `?:` and two plain `return 0`s: 3-13 off. The original's fall-through is the `return 1` with its own `return 0` after it, and GCC lays them out the other way.
+  - SubdivQuad's end with the two stores swapped or `++rs->m_subdivLeft`: 13 off, as before.
+  - VrmLoad's plain stores in every order: the count from `h[0]`, the entries as `h + 2` at the store, `gVrm` last, `*(h + 1)`. All 21-22 off.
+  - SetView's frame with `t` as `int[4]` or `int[5]`, a second Vector3, or `Vector3::Make` at its use: 36-71.
+- **Transform:** without its local, only the spill slot moves (0xC4 to 0xC0, 2 off). No local of the code's would take its place.
+- **The permuter:** about 3 hours each, the fake-structure passes off (`perm_ins_block`, `perm_empty_stmt`, `perm_pad_var_decl`, `perm_var_cond_block`, masks, zero tricks, dummy commas, self-assignments, `perm_sameline`, `perm_remove_ast`), the reorders raised. Methods ran as extern "C" copies under their mangled names. Base score to best:
+  - FaceOnScreen 360 to 120 (its `none:` label moved inside the `hi2` block);
+  - SplitEdge 320 to 160 (a copy of `rs`);
+  - SubdivTri 530 to 85 (`CLOBBER_REG` moved);
+  - SubdivQuad 315, nothing better;
+  - CobjetScreenPosition 95 to 40 (`&m` for `q`);
+  - CollPos::Move 3005 to 770;
+  - InsideLocal 710 to 315;
+  - VrmLoad 735 to 75 (a pointer to `h[1]` for its load);
+  - MidVertex built as C by PsyQ's 2.7.2: 760 to 195, noise.
+
+  None of the bests is plain code that gives the bytes.
 
 #### The race, the modules and the menus (#1561)
 
