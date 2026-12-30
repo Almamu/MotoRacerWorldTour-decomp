@@ -33,15 +33,15 @@ struct WidgetControl {
     int m_forward[2];  // type 5: the widget list ([0]) and its group ([1])
                        // pressed too
     struct {
-      int m_value;  // the colour
-      short m_10h;  // no use as a field (only its place in the struct)
-      short m_page; // 0x12: its colour page
-    } m_col;        // type 1
+      int m_value;   // the colour
+      short m_pad10; // nothing reads it
+      short m_page;  // 0x12: its colour page
+    } m_col;         // type 1
     struct {
       s8 m_lo;
       s8 m_hi;
-      s8 m_0E;          // no use as a field (only its place in the struct)
-      s8 m_0F;          // no use as a field (only its place in the struct)
+      s8 m_carryFocus;  // the group's new list takes the old one's focus
+      s8 m_keepFocused; // the old list's focused widget isn't hidden
       int m_row;        // the widget group
       int m_wrap;       // 0x14: how it stops at the ends (WidgetList::WRAP_*)
       Script *m_script; // 0x18: its value at the start
@@ -52,10 +52,9 @@ struct WidgetControl {
   s8 m_prevIndex; // last frame's
   s8 m_scroll;
   s8 m_listWrap;      // 0x2F: WidgetList::WRAP_*
-  s8 m_own;           // 0x30: the index is the widget's own (its m_04[0])
+  s8 m_own;           // 0x30: the index is the widget's own (its m_index)
   s8 m_scrollIsIndex; // m_scroll is the index
   s8 m_backwards;     // the last step was backwards
-  u8 m_33;            // no use as a field (only its place in the struct)
   Script *m_init;     // 0x34: its index, at the start
 
   // chunk_18: the list selector stepped by dir
@@ -81,7 +80,8 @@ struct Widget {
 
   short m_action;    // ACTION_*
   u16 m_flags;       // & STATE_BITS: its state (0 can't be focused)
-  u8 m_04[4];        // [0]: its index
+  u8 m_index;        // its index (WidgetControl::m_own)
+  u8 m_pad05[3];     // nothing reads them
   char m_name[0x20]; // 0x08: also its action's binding
                      // (SceneBindings::m_actions)
   Cobjet *m_object;  // 0x28: a CobjetVFonts, or (flags bit 0) a Cobjet2dVFonts
@@ -91,7 +91,7 @@ struct Widget {
   int m_grey;     // 0x38: its colour when greyed out
   s8 m_sounds[8]; // 0x3C: by the event (Scene::PlaySound's i), or -1 for the
                   // scene's
-  u8 m_44[4];
+  u8 m_pad44[4];  // nothing reads them
 
   // chunk_19: the widgets' controls, values and focus
   void ControlsPress(ScenePage *p, WidgetList *l, int a);
@@ -116,10 +116,10 @@ struct WidgetWord {
 struct WidgetPage : Widget {
   char m_page[0x20]; // 0x48
   s8 m_suffix;       // 0x68: the current page's caller's "_suffix" appended
-  u8 m_69;           // no use as a field (only its place in the struct)
+  u8 m_pad69;        // nothing reads it
   s8 m_replace;      // 0x6A: the current page replaced in the history
 };
-// ACTION_SET: widget group m_48's value set (docs/formats/sdf.md)
+// ACTION_SET: widget group m_groupIndex's value set (docs/formats/sdf.md)
 struct WidgetSet : Widget {
   int m_groupIndex;
   int m_shownGroup;
@@ -146,7 +146,7 @@ struct WidgetStepper : Widget {
 };
 // ACTION_TEXT: a text typed in, letter by letter (its object's CobjetText)
 struct WidgetText : Widget {
-  u8 m_48[4];
+  u8 m_pad48[4];    // nothing reads them
   int m_count;      // 0x4C: how many letters
   int m_which;      // 0x50: the one typed, or -1
   int m_saved;      // 0x54
@@ -161,10 +161,10 @@ struct WidgetText : Widget {
 // A list of widgets (0x24 bytes), the focus moving through them
 struct WidgetListKey {
   unsigned m_key : 10; // the key that presses its focused widget
-  unsigned m_b : 2;
+  unsigned : 2;        // bits nothing reads
   int m_players
       : 16; // ScenePlayer::m_bit's of the players it takes the keys of
-  unsigned m_c : 4;
+  unsigned : 4;
 };
 struct WidgetList {
   // How a step past the last (or first) entry ends (m_wrap, and the controls'
@@ -176,8 +176,9 @@ struct WidgetList {
     WRAP_HOLD        // held at the end
   };
 
-  int m_wrap; // how the focus moves: WRAP_*
-  short m_04; // shown while list m_06 of another group has the focus m_04
+  int m_wrap;       // how the focus moves: WRAP_*
+  short m_forFocus; // shown while list m_forValue of another group has this
+                    // focus (or -1)
   short m_forValue;
   short m_count; // 0x08
   short m_focus; // 0x0A
