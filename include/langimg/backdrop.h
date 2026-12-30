@@ -20,8 +20,8 @@ struct BackdropModels {
 };
 
 // A face of its models (28 bytes): its points' indices first, as
-// BackdropDrawTris/Quads read them, then its colour (or with Gouraud shading
-// the colours' address), texture and flags, as BackdropDrawFace reads them
+// Backdrop::DrawTris/Quads read them, then its colour (or with Gouraud shading
+// the colours' address), texture and flags, as Backdrop::DrawFace reads them
 struct BackdropFace {
   int m_p01; // its first two points (16 bits each)
   union {
@@ -59,7 +59,7 @@ struct BackdropClipVertex {
     } h;
   } m_uvd; // its UV and distance
 };
-// BackdropDrawFace's packets: a 3-byte link and a length, then words
+// Backdrop::DrawFace's packets: a 3-byte link and a length, then words
 struct BackdropPolyGT3 {
   u8 m_00[3];
   u8 len;
@@ -114,12 +114,13 @@ struct Backdrop {
   void SetView(int i, Screen *s, int fov);
   void GetMatrix(Matrix *m);
   void Draw(int i, int half);
+  // Face f drawn, its points' addresses in the scratchpad
+  void DrawFace(BackdropFace *f);
+  // A model's n triangles (quads) from face f on, their points v
+  void DrawTris(SVECTOR *v, BackdropFace *f, int n);
+  void DrawQuads(SVECTOR *v, BackdropFace *f, int n);
 };
 
-void BackdropDrawFace(Backdrop *o, BackdropFace *f);
-// A model's n triangles (quads) from face f on, their points v
-void BackdropDrawTris(Backdrop *o, SVECTOR *v, BackdropFace *f, int n);
-void BackdropDrawQuads(Backdrop *o, SVECTOR *v, BackdropFace *f, int n);
 // The polygon a of n points clipped against a plane (each point's distance to
 // it in m_10's high half) into b: the new count (hand-written,
 // clip_polygon_plane.s)

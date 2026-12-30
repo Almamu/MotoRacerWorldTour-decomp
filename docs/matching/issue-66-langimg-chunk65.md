@@ -3,7 +3,7 @@
 A renderer that draws faces through the GTE (coprocessor 2) and
 subdivides the ones that need it:
 - faces of three and four points (28 bytes each, the points' indices
-  first) passed to chunk_64's `BackdropDrawFace` unless all their points
+  first) passed to chunk_64's `Backdrop::DrawFace` unless all their points
   share a flag in the scratchpad's table at 0x1F800030, the points'
   addresses written to the scratchpad first;
 - a camera's projection (`Proj65`): copies of its fields, an angle from
@@ -82,7 +82,7 @@ other functions are the same with it or without).
     (7 off).
   - `RenderVertex::SplitEdge` (an edge split): the two vertices in swapped
     registers and the default length set earlier (13 off).
-  - `BackdropDrawTris` and `BackdropDrawQuads` (faces of three and four
+  - `Backdrop::DrawTris` and `Backdrop::DrawQuads` (faces of three and four
     points): the original steps the face pointer in the loop's delay
     slot from one face before the first; written as `for (i = n; i; i--,
     f++)` the rest is registers and the order of the index loads (28 and
@@ -108,8 +108,8 @@ other functions are the same with it or without).
 | Function | State | Notes |
 |---|---|---|
 | `Backdrop::Draw` | matches | the backdrop drawn (group 5, wave 5) |
-| `BackdropDrawTris` | matches | faces of three points |
-| `BackdropDrawQuads` | matches | faces of four points |
+| `Backdrop::DrawTris` | matches | faces of three points |
+| `Backdrop::DrawQuads` | matches | faces of four points |
 | `Backdrop::SetView` | matches | a view's planes (Group 5ae) |
 | `LensUpdate` | matches | a camera's projection |
 | `RenderVertex::SubdivTri` | matches | a triangle subdivided (wave 2) |
@@ -204,7 +204,7 @@ neither schedules across nor fills delay slots across (`include/match.h`):
   the original's `$t0`/`$t1` (13 off before).
 
 The same barrier at the top or the end of the other parked functions
-(`BackdropDrawTris`, `BackdropDrawQuads`, `Backdrop::SetView`, `RenderVertex::MidVertex`,
+(`Backdrop::DrawTris`, `Backdrop::DrawQuads`, `Backdrop::SetView`, `RenderVertex::MidVertex`,
 `RenderVertex::DrawEdge`, `VecShiftTo22Bits`, `RenderVertex::DrawQuad`) changed nothing or made
 them worse. These functions all read the state through `$t9`; the barrier
 may stand for however the original got at it.
@@ -227,7 +227,7 @@ may stand for however the original got at it.
   as field copies from the vertices already filled (`q[3].m_08 =
   q[0].m_08;`), or with chained assignments, the loads and stores came in
   another order.
-- `BackdropDrawTris` (faces of three points) is still parked, from 28 off to 39
+- `Backdrop::DrawTris` (faces of three points) is still parked, from 28 off to 39
   but with the original's loop: the face pointer stepped at the top of the
   body from one before the first (`f--; while (n) { f++; ...; n--; }`), which
   gives the `addiu` before the loop and in the back branch's delay slot.
@@ -243,7 +243,7 @@ may stand for however the original got at it.
 
 ## Group 5, wave 4
 
-- `BackdropDrawTris` (faces of three points) matches, from 28 off. It keeps
+- `Backdrop::DrawTris` (faces of three points) matches, from 28 off. It keeps
   wave 3's loop (the face pointer from one before the first, stepped at
   the top) and adds three changes:
   - The count is read first (`int i = n;` before the clip table), which
@@ -256,7 +256,7 @@ may stand for however the original got at it.
     (`i1 = f->m_00; i0 = i1 & 0xFFFF; i1 >>= 16;`), a permuter run's hint,
     and the clip flags are read into locals before they're and-ed (`c0 =
     clip[i0]; ...; if (!(c0 & c1 & c2))`).
-- `BackdropDrawQuads` (faces of four points) matches, from 44 off, with the same
+- `Backdrop::DrawQuads` (faces of four points) matches, from 44 off, with the same
   loop and reads: each word is read into the second index of its pair and
   shifted in place, and the four flags are read into locals. Its second
   word needs no cast (`f->m_04w`, an `int`).
@@ -272,7 +272,7 @@ may stand for however the original got at it.
   it projects the model's points into the scratchpad with their clip flags
   (`rtps` with no `nop`s), copies the view's planes there, makes the light
   matrix from the rotation, draws the faces by kind (chunk_65's
-  `BackdropDrawTris` and `BackdropDrawQuads`), puts everything back and fills the
+  `Backdrop::DrawTris` and `Backdrop::DrawQuads`), puts everything back and fills the
   screen behind it. What it took:
   - The first product and the translation turn as an inline taking
     pointers (`Comp65(pm, &cam->m_00, &t)`, CompMatrix's steps), with `pm =
