@@ -2635,8 +2635,9 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
   }
   {
     // A workaround: an unused volatile local for the frame's last 8 bytes
-    // (plain, or as int[2], or without it, DriveStep's registers differ;
-    // docs/decomp.md, "Steering that stays")
+    // (plain, as int[2] or without it the frame is 8 bytes smaller: an
+    // unused local in a nested block gets no slot; docs/decomp.md,
+    // "Steering that stays")
     volatile int unused UNUSED;
     short r = ratio;
     short c = m_driveShare;

@@ -1289,7 +1289,11 @@ dashboard.cpp's arrow it's the colour word's `or`, against the pinned
 `$a1` set. In racepanel.cpp's gauge rectangle it's the left's load,
 against the pinned bottom and right. With those three unpinned, every
 order of the loads, with the stores as now or `d[2] = d[3] = b - 1`, is
-10 off. With the stores straight from the fields, 355-357.
+10 off. With the stores straight from the fields, 355-357. Through the
+file's SetRect inline (as the other arm), with no pins and no barrier: 5
+off, only the right's and the height's registers (#1617; every order of
+the arguments and temporaries, Screen's getters for the reads: 5 or
+48-52; the permuter on it, 45 min, nothing below the base).
 
 Other steering in the two files, kept: VrmLoad's two volatile stores (the
 count's and the entries' after `h[1]`'s load; plain stores: 21 off, also
@@ -1429,15 +1433,15 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 | function | what it steers | tried |
 |---|---|---|
 | CobjetMotoHumain::SuspensionTravel | `sign = 0` kept after a's copy (with its `OPAQUE`) | goes with the `OPAQUE` |
-| BikeSoundA::Update | `smp = -1` outranks the table's address for `$s1` | `smp = -1` in an else, at its declaration, before the test |
-| CobjetList::ResolveTextures | a do-while around the body (its `continue`s the for's): its loop weight | an inline function per object (`return` for `continue`), the constants outside the loop or as literals, the do-while alone |
+| BikeSoundA::Update | `smp = -1` outranks the table's address for `$s1` (9 off without) | `smp = -1` in an else, at its declaration, before the test; the file's NextSample inline for the pick (245 off: the -1 is set before the list's choice in the original); #1617: the locals in every declaration order, `m_voices[1] = h = Play(...)`; the permuter (fake-structure passes off), 30 min, nothing below the base |
+| CobjetList::ResolveTextures | a do-while around the body (its `continue`s the for's): its loop weight (17 off without) | an inline function per object (`return` for `continue`), the constants outside the loop or as literals, the do-while alone; #1617: the body without it as a block (17), the loop as a `while` with `i++` in the read (18); the permuter on the plain base, 45 min (nothing below the base score) |
 | CrashBody::Move | pn's weight in the else (with a pinned -1) | goes with the pin |
-| RaceGap::Draw, HudFeed::Draw | the packet pointer's step: the pointer `$v0` | `gPacketNext = q + 2` / `+= 8`, the step folded into the store, a pointer of its own, p reused; RaceGap's dead `v = 0` too (4 lines without) |
+| RaceGap::Draw, HudFeed::Draw | the packet pointer's step: the pointer `$v0` (19 off without) | `gPacketNext = q + 2` / `+= 8`, the step folded into the store, a pointer of its own, p reused; RaceGap's dead `v = 0` too (4 lines without); #1617: a shared inline for the mode packet (by pointer, returning the next, 17), `q[9]`/`&q[11]` indexing (13), q taken before the first ADD_PRIM (32), gPacketNext stepped itself (29-33). RaceGap's width as `sum = r[2] + m * 2; w = r[2]; if (w < sum) ...` needs neither the dead store nor its OPAQUE once the step is in its do-while (14 off, w `$t2` for `$t1`); the permuter on that (no do-while, 30 off), 35 min (best 315 of 390: a reused variable, noise) |
 | MapMarkersSort | the store before the pinned comparison | goes with the pin |
-| MotoBase::AvoidBikes | four levels weigh t's set: t `$s1`, o `$s2` | one track pointer for all three (t, ta, track), without the levels |
-| RiderState::AnimRide | st5's 0 after dy's sum; the x clamp's weight | `st5` as if/else either way, as `?:`, set before the sum |
+| MotoBase::AvoidBikes | four levels weigh t's set: t `$s1`, o `$s2` (22 off without) | one track pointer for all three (t, ta, track), without the levels; #1617: the two loops written plainly through t (77 off: the original's `a0 = t` copies sit in the branches' delay slots, which only the separate ta/track copies give), the loops in an inline taking the track (77), `Kind()` for the test, t's declaration first or initialised; the permuter on the plain base, 55 min (best 35 of 140, a changed call: noise) |
+| RiderState::AnimRide | st5's 0 after dy's sum (3 off without); the x clamp's weight (457 off without: the twist's `?:` clamp above then takes another layout) | `st5` as if/else either way, as `?:`, set before the sum; #1617: st5's 0 set in x9's arms (545), before x9 (550), `flag == 0`, `-(steer / 3)`; the twist clamp as if/else chains (7-9 off with the x clamp's do-while kept, 19-21 without: then px/py swap `$a1`/`$a2`), as `>= -0x555` first (454) |
 | SndStart (sndengine.cpp) | two empty ones, with the pinned serial and flags | go with the pins and `OPAQUE` |
-| CobjetMotoHumain::DriveStep, Cobjet (cobjet.cpp:955), RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without |
+| CobjetMotoHumain::DriveStep, Cobjet::ApplyAnim, RaceGap::Slide | unused locals for the frame's size | DriveStep's plain, as int[2], without; #1617: without, only the frame differs (DriveStep 18 lines: the saves' offsets; the old note that registers differ was wrong). An unused array or struct in a nested block gets no slot (DriveStep's needs the last 8 bytes, so a late block's), one at the function's top does (lowest offsets); a volatile always does. ApplyAnim's matches with `Matrix m` as well (0x20 bytes), but nothing reads it either. Slide is a leaf with a 16-byte frame and no saves: an inline passing a local by address, a reference parameter, an interpolation inline don't give it (26 off) |
 
 **font.cpp** (15 before, 2 stay). Converted: FontSetColour's two (the
 colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on
