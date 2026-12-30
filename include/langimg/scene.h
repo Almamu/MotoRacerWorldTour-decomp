@@ -22,7 +22,6 @@ struct WidgetGroup;
 struct WidgetList;
 struct Scene;
 
-extern "C" {
 // A rule of a page (0x54 bytes, ScenePage::m_rules): what it does to the object
 // named m_object when the page reaches phase m_phase and m_cond holds
 struct PageRule {
@@ -155,7 +154,6 @@ struct SceneLayerSet {
   int m_speedX, m_speedY, m_cellW, m_cellH;
   int m_colour0, m_colour1, m_colour2, m_colour3;
 };
-}
 
 // A page (0x74 bytes, Scene::m_pages)
 struct ScenePage {
@@ -218,14 +216,11 @@ struct ScenePage {
   int Layer() { return m_layer; }
 };
 
-extern "C" {
-
 // A colour of the layer: its word (a GPU packet's) or its bytes
 union SceneLayerColour {
   int w;
   u8 c[4];
 };
-}
 
 // The scene's layer behind it (0x70 bytes; chunk_61c's functions): four tiled
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
@@ -280,8 +275,6 @@ struct SceneLayer {
   void Fade();
 };
 
-extern "C" {
-
 // A player's context for its keys' handlers (Scene::m_players)
 struct ScenePlayer {
   int m_bit; // 1 or 2 (a widget list's players are a mask of these)
@@ -310,7 +303,6 @@ struct SceneStart {
   ScenePage *m_page;
   ScenePage **m_history;
 };
-}
 
 // The scene (at least 0xAC0 bytes)
 struct Scene {
@@ -463,8 +455,6 @@ struct Scene {
   }
 };
 
-extern "C" {
-
 // chunk_22: the script's functions, the keys' handlers, the buttons drawn
 int SceneDisp(Scene *s);
 int ScriptPageDLInt(void *ctx, int *sp, int n);
@@ -487,6 +477,5 @@ void SceneKeyDown(int *key, int x, ScenePlayer *p);
 extern char gEndMenuName[], gGoBackName[];
 
 // chunk_22b, chunk_23
-}
 
 #endif

@@ -78,12 +78,11 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
   }
   return CardFileWrite(n, path, hdr, size, flags);
 }
-extern "C" const char gCardTitleFormat[8] __attribute__((section(".rodata"))) =
+extern const char gCardTitleFormat[8] __attribute__((section(".rodata"))) =
     "%s :%s";
-extern "C" const char gCardStrFormat[4] __attribute__((section(".rodata"))) =
-    "%s";
-extern "C" const char gCardSaveLogFormat[24]
-    __attribute__((section(".rodata"))) = "save filename : %s %d\n";
+extern const char gCardStrFormat[4] __attribute__((section(".rodata"))) = "%s";
+extern const char gCardSaveLogFormat[24] __attribute__((section(".rodata"))) =
+    "save filename : %s %d\n";
 
 extern "C" {
 int lseek(int fd, int off, int whence);
@@ -185,24 +184,22 @@ int CardFileErase(int n, char *name) {
   return r;
 }
 
-extern "C" const char gCardPathFormat[8] __attribute__((section(".rodata"))) =
+extern const char gCardPathFormat[8] __attribute__((section(".rodata"))) =
     "%s%s%s";
 // Unused (it follows the format above)
-extern "C" const char D_800B7BDC[] __attribute__((section(".rodata"))) =
+extern const char D_800B7BDC[] __attribute__((section(".rodata"))) =
     "bu%02x:%s";
 
 // A card's root, the next functions' format
-extern "C" {
 char gCardRootFormat[] __attribute__((section(".rodata"))) = "bu%02x:";
-}
 
 extern "C" {
 CardFile *firstfile(char *name, CardFile *d);
 CardFile *nextfile(CardFile *d);
 }
-extern "C" const char
+extern const char
     gCardDirPatternFormat[]; // "%s*", in .rodata (defined after its use)
-extern "C" const char gCardDirPathFormat[]; // "%s%s"
+extern const char gCardDirPathFormat[]; // "%s%s"
 
 // The polls' test of the index against the count, as the original compares it:
 // the index loaded into $v1 and a copy of the count in $v0 (in the load's delay
@@ -345,10 +342,10 @@ int CardDirRead(int n, int *out, int mode) {
   }
   return r;
 }
-extern "C" const char gCardDirPatternFormat[4]
-    __attribute__((section(".rodata"))) = "%s*";
-extern "C" const char gCardDirPathFormat[8]
-    __attribute__((section(".rodata"))) = "%s%s";
+extern const char gCardDirPatternFormat[4] __attribute__((section(".rodata"))) =
+    "%s*";
+extern const char gCardDirPathFormat[8] __attribute__((section(".rodata"))) =
+    "%s%s";
 
 /* The slots made idle. */
 int CardInit(void) {
@@ -457,13 +454,12 @@ int _card_chan(void);
 int format(char *name);
 }
 extern int gCardLastError[];
-extern "C" const char D_800B7BFC[8] __attribute__((section(".rodata"))) =
-    "%d %d\n";
+extern const char D_800B7BFC[8] __attribute__((section(".rodata"))) = "%d %d\n";
 // "%d %d\n" in .rodata (a literal this short goes to .sdata), defined before
 // CardUpdate's literals and read through an unsized alias: read as the 8-byte
 // array above, it's addressed from .rodata and CardUpdate's literals after it
 // move 8 bytes on (tried)
-extern "C" const char D_800B7BFC_r[] __asm__("D_800B7BFC");
+extern const char D_800B7BFC_r[] __asm__("D_800B7BFC");
 
 // (*(CardSlot **)gCardSlots)[n] in STATE_READ_DIR and STATE_INFO_WAIT: read
 // through a cast pointer, not as the array's element, the base is a scalar to
@@ -774,7 +770,6 @@ int CardUpdate(int n, int *out) {
  * .data before the libraries' (0x800BC898), its uninitialized globals .bss
  * (0x800D6008), in this order (docs/data_map.md, ".bss"; the definitions
  * under names of their own, as words, so the order is theirs). */
-extern "C" {
 int gCardGameOnly[1] = {0}; /* list only the game's files */
 /* The cards' ports, printed as "bu%02x" (memcard.h's gCardNames) */
 int gCardNames[8] = {0x00, 0x01, 0x02, 0x03, 0x10, 0x11, 0x12, 0x13};
@@ -840,4 +835,3 @@ int D_800D60BC[1];
 volatile int gCardHwResult[2];
 volatile int gCardHwCounts[4];
 char *gCardPrefix[2];
-}

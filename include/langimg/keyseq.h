@@ -6,10 +6,6 @@
 
 #include "common.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 struct KeySeq {
   int m_pos;     // how many keys matched
   int m_held;    // the key matched is still held
@@ -25,9 +21,5 @@ extern int gCheatSeqCount; // and their count
 // Feeds key to n sequences; the longest one completed's value, or -1 (the
 // last argument is unused)
 int KeySeqFeed(int key, KeySeq *s, int n, int unused);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
