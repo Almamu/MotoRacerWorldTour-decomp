@@ -295,11 +295,11 @@ void CModuleGameMenu::LoadFonts() {
   ((Font *)gVrmTable[19])->SetKerning(v, 1000);
   gFontTable = new KeyTable;
   gFontTable->Alloc(5);
-  gFontTable->Add((int)gVrmTable[17], 0);
-  gFontTable->Add((int)gVrmTable[18], 0);
-  gFontTable->Add((int)gVrmTable[19], 0);
-  gFontTable->Add((int)gVrmTable[16], 0);
-  gFontTable->Add((int)gVrmTable[20], 0);
+  gFontTable->Add((Font *)gVrmTable[17], 0);
+  gFontTable->Add((Font *)gVrmTable[18], 0);
+  gFontTable->Add((Font *)gVrmTable[19], 0);
+  gFontTable->Add((Font *)gVrmTable[16], 0);
+  gFontTable->Add((Font *)gVrmTable[20], 0);
   m_scene->SetupEnd();
   CModuleGameMenu::SetupScene();
 }

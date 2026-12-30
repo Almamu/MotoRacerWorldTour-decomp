@@ -91,7 +91,7 @@ struct Ctor16 {
 };
 
 /* key's index in the list, or -1. */
-int KeyTable::Find(int key) {
+int KeyTable::Find(Font *key) {
   int r = -1;
   int i;
 
@@ -130,7 +130,7 @@ int KeyTable::FirstFree() {
   return r;
 }
 
-int KeyTable::Key(int i) { return m_keys[i]; }
+Font *KeyTable::Key(int i) { return m_keys[i]; }
 
 /* The value at (x, y): a binary search of x's spans for y. */
 int KernTable::Get(short x, short y) {

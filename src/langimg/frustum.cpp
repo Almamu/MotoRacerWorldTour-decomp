@@ -196,7 +196,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
   int saved = gDisplay->m_screens.m_cur;
 
   if (gFontTable) {
-    Font *font = (Font *)gFontTable->Key(((u32)prim->m_flags >> 8) & 7);
+    Font *font = gFontTable->Key(((u32)prim->m_flags >> 8) & 7);
 
     if (font) {
       u8 *c = (u8 *)&page;

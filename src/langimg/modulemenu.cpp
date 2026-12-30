@@ -107,10 +107,10 @@ void CModuleMenu::Load(int f) {
     ((Font *)gVrmTable[49])->SetKerning(v, 1000);
     gFontTable = new KeyTable;
     gFontTable->Alloc(4);
-    gFontTable->Add((int)gVrmTable[48], 0);
-    gFontTable->Add((int)gVrmTable[47], 0);
-    gFontTable->Add((int)gVrmTable[49], 0);
-    gFontTable->Add((int)gVrmTable[50], 0);
+    gFontTable->Add((Font *)gVrmTable[48], 0);
+    gFontTable->Add((Font *)gVrmTable[47], 0);
+    gFontTable->Add((Font *)gVrmTable[49], 0);
+    gFontTable->Add((Font *)gVrmTable[50], 0);
     m_scene->m_colourCount = 6;
     st = m_scene;
     st->m_colours = (int *)__builtin_vec_new(st->m_colourCount * 4);
