@@ -535,32 +535,32 @@ void Backdrop::Draw(int i, int half) {
     GTE_CTC2(h, 26);
   }
   {
-    u8 *p = gPacketNext;
+    PacketTile *p = (PacketTile *)gPacketNext;
     Screen *s;
     int h;
 
-    *(int *)(p + 4) =
+    p->rgbc.both =
         *(u32 *)gRace->m_race->m_settings->m_bgColour; // the screen's colour
     s = gScreen;
     {
       int t = s->w;
-      ((short *)p)[6] = t;
+      p->w = t;
     }
     h = s->h;
-    ((short *)p)[7] = h;
+    p->h = h;
     {
       int t = s->x;
-      ((short *)p)[4] = t;
+      p->x0 = t;
     }
     {
       int t = s->y;
-      ((short *)p)[5] = t;
+      p->y0 = t;
     }
     if (half) {
-      ((short *)p)[7] = (short)h / 2;
+      p->h = (short)h / 2;
     }
-    *(int *)p = 0x3000000;
-    p[7] = 0x60;
+    p->tag = 0x3000000;
+    p->rgbc.b.code = 0x60;
     ADD_PRIM(gOt + 0x8BF, gPacketNext);
     gPacketNext += 0x10;
   }

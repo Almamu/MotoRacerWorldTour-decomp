@@ -153,6 +153,19 @@ struct PacketGT4 {
   short x3, y3;
   PacketUv uv3;
 };
+// A colour word whose code is also set alone
+union PacketColour {
+  u_long both;
+  struct {
+    u8 r, g, b, code;
+  } b;
+};
+struct PacketTile {
+  u_long tag;
+  PacketColour rgbc;
+  short x0, y0;
+  short w, h;
+};
 
 extern "C" {
 extern u8 *gPacketStart; // the GPU packets' buffer

@@ -194,7 +194,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
   int saved = gDisplay->m_screens.m_cur;
 
   if (gFontTable) {
-    u8 *font = (u8 *)gFontTable->Key(((u32)prim[0] >> 8) & 7);
+    Font *font = (Font *)gFontTable->Key(((u32)prim[0] >> 8) & 7);
 
     if (font) {
       u8 *c = (u8 *)&page;
@@ -237,19 +237,19 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
             switch (((u32)prim[0] >> 25) & 0xF) {
             case 0:
             case 2:
-              ((Font *)font)->DrawText((char *)text, x, y);
+              font->DrawText((char *)text, x, y);
               break;
             case 1:
-              ((Font *)font)->DrawText((char *)text, x, y);
+              font->DrawText((char *)text, x, y);
               if (gFontColour) {
                 gFontColour = 0;
                 FontSetColour();
               }
-              ((Font *)font)
-                  ->DrawText((char *)text, x + font[0] / 9, y + font[0] / 10);
+              font->DrawText((char *)text, x + font->m_height / 9,
+                             y + font->m_height / 10);
               break;
             case 3: {
-              int r = ((Font *)font)->DrawText((char *)text, x, y);
+              int r = font->DrawText((char *)text, x, y);
               int x0 = x - 2;
               int y0 = y + 1;
               int w = r & 0xFFFF;
@@ -301,7 +301,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
             }
             case 5:
               if (gBlinkTime > 1000) {
-                ((Font *)font)->DrawText((char *)text, x, y);
+                font->DrawText((char *)text, x, y);
                 if (gBlinkTime > 2000) {
                   gBlinkTime = 0;
                 }
@@ -339,8 +339,7 @@ void CobjetTextDrawLetters(int *prim, int page, int x, int y) {
               n = -1;
             }
             k = ((u8 *)prim)[0x11];
-            ((Font *)font)
-                ->DrawEditing((char *)text, x, y, n, (s8 *)prim + 0x12, &k);
+            font->DrawEditing((char *)text, x, y, n, (s8 *)prim + 0x12, &k);
             ((u8 *)prim)[0x11] = k;
           }
         }
@@ -605,7 +604,7 @@ int Seq::Step() {
         int t = ((u32)(o->m_flags & 0xC0000000) >> 30) - 1;
 
         if (t >= 0) {
-          int *p = (int *)((char *)seen + (t << 2));
+          int *p = &seen[t];
 
           if (!*p) {
             *p = 1;
