@@ -576,9 +576,9 @@ void CobjetModel::DrawPrim(Matrix *m) {
     GTE_RTPS();
     GTE_MFC2(sxy, 14);
     if ((m_prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
-      CobjetTextDrawLetters(m_prim, page, (short)sxy, sxy >> 16);
+      m_prim->DrawLetters(page, (short)sxy, sxy >> 16);
     } else {
-      CobjetTextDrawItem(m_prim, page, (short)sxy, sxy >> 16);
+      m_prim->DrawItem(page, (short)sxy, sxy >> 16);
     }
   }
 }
