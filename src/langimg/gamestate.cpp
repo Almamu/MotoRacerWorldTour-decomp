@@ -196,78 +196,76 @@ MotorSetup *GameState::CurrentSetup() {
   return r;
 }
 
-/* The settings' defaults: words of the block from 0 to 0x150 (the
- * championships' progress, past the first 15), the three blocks of five reset
- * between them. */
+/* The settings' defaults, field by field in their order (the pages' buttons
+ * left as they are), the championships' progress reset after m_champTeam. */
 void GameSettings::Defaults() {
-  int *w = (int *)this;
   unsigned int i;
 
-  w[0] = 0;
-  w[1] = 2;
-  w[2] = 0;
-  w[3] = 7;
-  w[4] = 7;
-  w[5] = 0;
-  w[6] = 0;
-  w[7] = 16;
-  w[9] = 14;
-  w[8] = 11;
-  w[10] = 0;
-  w[12] = 0;
-  w[11] = 0;
-  w[13] = 0;
-  w[14] = 0;
+  m_language = 0;
+  m_difficulty = 2;
+  m_twoPlayers = 0;
+  m_gameMode[0] = 7;
+  m_gameMode[1] = 7;
+  m_curTrack[0] = 0;
+  m_curTrack[1] = 0;
+  m_curTrack[2] = 16;
+  m_curTrack[4] = 14;
+  m_curTrack[3] = 11;
+  m_category[0][0] = 0;
+  m_category[1][0] = 0;
+  m_category[0][1] = 0;
+  m_category[1][1] = 0;
+  m_champTeam = 0;
   for (i = 0; i < 3; i++) {
     m_champ[i].Clear();
   }
-  w[31] = 0;
-  w[30] = 0;
-  w[32] = 0;
-  w[33] = 1;
-  w[34] = 1;
-  w[35] = 0;
-  w[36] = 0;
-  w[37] = 1;
-  w[38] = 1;
-  w[39] = 0;
-  w[40] = 0;
-  w[41] = 0;
-  w[42] = 0;
-  w[43] = 0;
-  w[44] = 0;
-  w[45] = 0;
-  w[46] = 0;
-  w[47] = 0;
-  w[48] = 0;
-  w[49] = 0;
-  w[50] = 0;
-  w[51] = 0;
-  w[52] = 0;
-  w[53] = 0;
-  w[54] = 0;
-  w[55] = 0;
-  w[56] = 1;
-  w[57] = 100;
-  w[58] = 60;
-  w[59] = 100;
-  w[60] = 100;
-  w[61] = 100;
-  w[62] = 100;
-  w[63] = 0;
-  w[64] = 14;
-  w[65] = 1;
-  w[66] = 0;
-  w[67] = 1;
-  w[68] = 1;
-  w[69] = -1;
-  w[70] = -1;
-  w[71] = -1;
-  w[72] = -1;
-  w[73] = 0;
-  w[74] = 0;
-  w[83] = -1;
-  w[84] = 0;
+  m_thirdChamp = 0;
+  m_curChamp = 0;
+  m_tracks[0] = 0;
+  m_tracks[1] = 1;
+  m_tracks[2] = 1;
+  m_tracks[3] = 0;
+  m_tracks[4] = 0;
+  m_tracks[5] = 1;
+  m_tracks[6] = 1;
+  m_tracks[7] = 0;
+  m_tracks[8] = 0;
+  m_tracks[9] = 0;
+  m_tracks[10] = 0;
+  m_flags[0] = 0;
+  m_flags[1] = 0;
+  m_flags[2] = 0;
+  m_flags[3] = 0;
+  m_flags[4] = 0;
+  m_flags[5] = 0;
+  m_flags[6] = 0;
+  m_flags[7] = 0;
+  m_flags[8] = 0;
+  m_bike[0] = 0;
+  m_bike[1] = 0;
+  m_gear[0] = 0;
+  m_gear[1] = 0;
+  m_sound.m_mode = 1;
+  m_sound.m_volume[0] = 100;
+  m_sound.m_volume[1] = 60;
+  m_sound.m_volume[2] = 100;
+  m_sound.m_volume[3] = 100;
+  m_sound.m_volume[4] = 100;
+  m_sound.m_volume[5] = 100;
+  m_screenX = 0;
+  m_screenY = 14;
+  m_is4_3 = 1;
+  m_splitMode = 0;
+  m_speedUnits = 1;
+  m_byTrack = 1;
+  m_padLayouts[0] = -1;
+  m_padLayouts[1] = -1;
+  m_padLayouts[2] = -1;
+  m_padLayouts[3] = -1;
+  m_padVibration[0] = 0;
+  m_padVibration[1] = 0;
+  m_flagIndex = -1;
+  m_restartMenu = 0;
 }
 
 GameSettings::GameSettings() { Defaults(); }
@@ -468,9 +466,9 @@ void GameState::ClearPlaces() {
 }
 
 /* A sort's comparison, ignoring the low 4 bits. */
-int RankCompare(int *a, int *b) {
-  int x = *a & ~15;
-  int y = *b & ~15;
+int RankCompare(const void *a, const void *b) {
+  int x = *(const int *)a & ~15;
+  int y = *(const int *)b & ~15;
 
   return y - x;
 }
@@ -495,7 +493,7 @@ void GameState::Rank() {
     }
   }
   if (n >= 2) {
-    qsort(m_ranks, n, 4, (int (*)(const void *, const void *))RankCompare);
+    qsort(m_ranks, n, sizeof(m_ranks[0]), RankCompare);
   }
   for (i = n - 1; i >= 0; i--) {
     m_ranks[i] &= 0xF;
