@@ -57,14 +57,16 @@ void Race::ResetTimes() {
 }
 
 /* qsort's comparisons: the words without their low bits */
-int RaceCompareDown(int *a, int *b) {
-  int x = *a & ~7;
-  int y = *b & ~7;
+int RaceCompareDown(const void *a, const void *b) {
+  int x = *(const int *)a & ~7;
+  int y = *(const int *)b & ~7;
 
   return y - x;
 }
 
-int RaceCompareUp(int *a, int *b) { return (*a & ~7) - (*b & ~7); }
+int RaceCompareUp(const void *a, const void *b) {
+  return (*(const int *)a & ~7) - (*(const int *)b & ~7);
+}
 
 // The mode is read into an int and compared as a u8 (the original's andi 0xFF
 // before the tests of 3, 4 and 1). The lists are indexed by their counts
@@ -89,7 +91,7 @@ void Race::SortPlaces(int unused) {
   int i;
   int f4, f30;
   int *p;
-  int (*cmp)(int *, int *);
+  int (*cmp)(const void *, const void *);
   RaceEntry *k;
 
   memset(a, 0, sizeof(a));
@@ -157,13 +159,13 @@ void Race::SortPlaces(int unused) {
   }
   m_racing = 0;
   if (na >= 2) {
-    qsort(a, na, 4, (int (*)(const void *, const void *))RaceCompareDown);
+    qsort(a, na, 4, RaceCompareDown);
   }
   if (nb >= 2) {
-    qsort(b, nb, 4, (int (*)(const void *, const void *))RaceCompareDown);
+    qsort(b, nb, 4, RaceCompareDown);
   }
   if (nc >= 2) {
-    qsort(c, nc, 4, (int (*)(const void *, const void *))cmp);
+    qsort(c, nc, 4, cmp);
   }
   for (p = c; nc; nc--) {
     i = *p++ & 7;
@@ -324,7 +326,7 @@ void Race::KeepPoints(int load) {
 }
 
 /* An object of a kind made, placed and named, with its five parts. */
-MotoBase *RaceMakeBike(void *a, const char *name, int kind) {
+MotoBase *RaceMakeBike(Race *race, const char *name, int kind) {
   MotoBase *o = 0;
   Vector3 v;
   SVECTOR r;
@@ -450,19 +452,19 @@ int Race::EntryRecord(int k) {
     RaceEntry *b = &m_entries[k];
 
     if (((u32)b->m_flags >> 6) & 1) {
-      u8 st = ((u8 *)b)[1];
+      u8 st = b->m_flagBytes[1];
 
       if (st != 4 && st != 0) {
         int t;
-        void *q;
+        char *q;
 
         if (m_record->m_lowFirst) {
           t = m_lapTimes[k][b->m_lap];
         } else {
           t = b->m_points;
         }
-        q = (void *)b->m_recordName;
-        res = m_record->SetOne(t, (char *)q, -1, b->m_index);
+        q = b->m_recordName;
+        res = m_record->SetOne(t, q, -1, b->m_index);
         if (res && m_1E39) {
           m_1E39 = 1;
         }
@@ -502,9 +504,9 @@ int RaceKindOfType(int k) {
   return r;
 }
 
-int RaceComparePoints(int *a, int *b) {
-  int x = *a & ~15;
-  int y = *b & ~15;
+int RaceComparePoints(const void *a, const void *b) {
+  int x = *(const int *)a & ~15;
+  int y = *(const int *)b & ~15;
 
   return y - x;
 }
@@ -529,8 +531,7 @@ void Race::RankByPoints() {
     }
   }
   if (n >= 2) {
-    qsort(m_rankByPoints, n, 4,
-          (int (*)(const void *, const void *))RaceComparePoints);
+    qsort(m_rankByPoints, n, 4, RaceComparePoints);
   }
   for (i = n - 1; i >= 0; i--) {
     m_rankByPoints[i] &= 0xF;
@@ -575,7 +576,7 @@ void RaceEntry::SetTeam(int k) {
     m_recordName = 0;
   } else {
     m_name = gTeams[k].m_name;
-    m_recordName = (int)&gTeams[k].m_record;
+    m_recordName = gTeams[k].m_initials;
   }
 }
 

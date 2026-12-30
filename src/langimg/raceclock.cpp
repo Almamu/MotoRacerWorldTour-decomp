@@ -260,7 +260,7 @@ void CModuleMr3::RaceOver() {
           }
           if (t > 0) {
             int c = b->m_index;
-            char *nm = (char *)b->m_recordName;
+            char *nm = b->m_recordName;
             int a = b->m_grid;
 
             if (m_race->m_record->Insert(t, nm, a, c) && m_race->m_1E39) {
