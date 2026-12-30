@@ -136,12 +136,12 @@ int Cobjet::SetLods(int a, int b, int n, ...) {
   return r;
 }
 
-/* Points the object at a matrix; flag 0x40000 when it isn't its own. */
+/* Points the object at a matrix; FLAG_SHARED_MATRIX when it isn't its own. */
 void Cobjet::SetMatrix(Matrix *m, int own) {
   if (own) {
-    m_flags &= ~0x40000;
+    m_flags &= ~FLAG_SHARED_MATRIX;
   } else {
-    m_flags |= 0x40000;
+    m_flags |= FLAG_SHARED_MATRIX;
   }
   m_matp = m;
 }
@@ -308,7 +308,7 @@ void Cobjet::SetRotationZYX(SVECTOR *rot, Vector3 *pos) {
 /* Points the object at its own matrix. */
 void Cobjet::UseOwnMatrix() {
   m_matp = &m_mat;
-  m_flags &= ~0x40000;
+  m_flags &= ~FLAG_SHARED_MATRIX;
 }
 
 /* The object's position (its matrix's translation). The two identical
@@ -484,7 +484,7 @@ void CobjetModel::DrawModel(Matrix *m) {
   {
     int *model = gModels->m_items[m_lods[lod]];
 
-    if (m_flags & 0x2000) {
+    if (m_flags & FLAG_ENV_MAPPED) {
       gEnvMap.m_texture = (VrmTexture *)m_texture;
       gEnvMap.m_index = -1;
     }
@@ -618,7 +618,8 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
   gCobjetMatrixDepth++;
   flags = m_flags;
   if (!hidden) {
-    if (!(flags & 2) && (!m_tree || (!m_tree->m_first && !m_tree->m_next))) {
+    if (!(flags & FLAG_SHOWN) &&
+        (!m_tree || (!m_tree->m_first && !m_tree->m_next))) {
       m_drawn = 1;
     } else if ((flags & 0x300) == 0x100 || (flags & 0x100000)) {
       m_drawn = 1;
@@ -627,7 +628,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
   if (!m_drawn) {
     Camera *c;
 
-    if ((flags & 0x20000) && (c = gCamera)) {
+    if ((flags & FLAG_ON_CAMERA) && (c = gCamera)) {
       Matrix *m = m_matp;
 
       mat = &gCobjetMatrixStack[gCobjetMatrixDepth];
@@ -662,27 +663,29 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
     Vector3 v;
 
     draw = 0;
-    if (((flags & 0x12) == 0x12 || (flags & 0x10000000)) && !hidden) {
+    if (((flags & (FLAG_VISIBLE | FLAG_SHOWN)) == (FLAG_VISIBLE | FLAG_SHOWN) ||
+         (flags & FLAG_ALWAYS_DRAWN)) &&
+        !hidden) {
       draw = 1;
     }
     vis = 0;
     if (m_lods && m_lod != -1 && m_lods[m_lod] != -1) {
-      if (!(flags & 0x2000000)) {
+      if (!(flags & FLAG_NO_MODEL)) {
         vis = 1;
       }
     }
     if (draw) {
       r = 1;
-      if (flags & 0x40) {
+      if (flags & FLAG_PRIM) {
         DrawPrim(mat);
       } else if (vis) {
-        if (flags & 0x20) {
-          if (flags & 0x200000) {
+        if (flags & FLAG_BILLBOARD) {
+          if (flags & FLAG_SPRITE) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
 
             m_lod = lod;
             ModelDrawSprite(gModels->m_items[m_lods[lod]], mat);
-          } else if (flags & 0x400) {
+          } else if (flags & FLAG_BILLBOARD_UPRIGHT) {
             {
               long x = mat->t[0];
               long y = mat->t[1];
@@ -694,7 +697,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
             }
             gCamera->m_billboardY.SetTrans(tpos);
             DrawModel(&gCamera->m_billboardY);
-          } else if (flags & 0x8000000) {
+          } else if (flags & FLAG_COPIES) {
             int lod = m_lodCount > 0 ? 0 : m_lodCount - 1;
 
             m_lod = lod;
@@ -737,7 +740,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       }
       child = (CobjetModel *)m_tree->m_first;
       if (child) {
-        if (flags & 0x1000) {
+        if (flags & FLAG_CHILD_OFFSET) {
           Matrix save = *child->m_matp;
           Vector3 pos;
           Cobjet *g;
@@ -764,7 +767,7 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
       }
     }
     m_drawn = 1;
-    m_flags &= ~0x10;
+    m_flags &= ~FLAG_VISIBLE;
   }
   gCobjetMatrixDepth--;
   return r;
@@ -784,8 +787,11 @@ void CobjetList::ScaleModels(CobjetPartList *parts, int a, int b, int kind) {
   for (i = 0; i < m_count; i++) {
     Cobjet *o = m_items[i];
 
+    // 0x2800D841: FLAG_FLAT, FLAG_PRIM, FLAG_CHILD_OFFSET and bits whose
+    // meaning isn't known
     if (o && !(o->m_flags & 0x2800D841) &&
-        (o->m_flags & 0xC0000000) == (u32)(kind << 30) && o->m_lods) {
+        (o->m_flags & 0xC0000000) == (u32)(kind << Cobjet::KIND_SHIFT) &&
+        o->m_lods) {
       int k;
 
       for (k = 0; k < o->m_lodCount; k++) {
@@ -814,7 +820,7 @@ void CobjetList::FindTops() {
   p = m_items;
   do {
     o = *p;
-    if (o && !(o->m_flags & 1)) {
+    if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
       o->m_top = -1;
     }
     p++;
@@ -823,7 +829,7 @@ void CobjetList::FindTops() {
   p = m_items;
   do {
     o = *p;
-    if (o && !(o->m_flags & 1)) {
+    if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
       o->SetTop(1, 0);
     }
     p++;
@@ -856,7 +862,7 @@ void CobjetList::Draw(int start, int n) {
     p = m_items + start;
     do {
       o = *p;
-      if (o && !(o->m_flags & 1)) {
+      if (o && !(o->m_flags & Cobjet::FLAG_FLAT)) {
         o->m_drawn = 0;
       }
       p++;
@@ -865,7 +871,7 @@ void CobjetList::Draw(int start, int n) {
     p = m_items + start;
     do {
       o = *p;
-      if (o && o->m_top && !(o->m_flags & 1)) {
+      if (o && o->m_top && !(o->m_flags & Cobjet::FLAG_FLAT)) {
         if (((CobjetModel *)o)->DrawTree(0, 0)) {
           m_drawn++;
         }
@@ -959,7 +965,7 @@ int Cobjet::ApplyAnim(CanimMove *e) {
   if (!(e->m_flags & 0xF00)) {
     gCobjetAnimated = this;
     if (e->m_flags & 0xF000) {
-      m_flags |= 0x200;
+      m_flags |= FLAG_MOVED;
       ok = 1;
     } else {
       ok = e->Update();
@@ -973,19 +979,19 @@ int Cobjet::ApplyAnim(CanimMove *e) {
           Vector3 *p = &e->m_pos;
 
           if ((e->m_path.m_flags << 16) >> 28) { /* bits 12-15, signed */
-            m_flags |= 0x200;
+            m_flags |= FLAG_MOVED;
             m_matp->t[0] = p->vx;
             m_matp->t[1] = p->vy;
             m_matp->t[2] = p->vz;
           }
           if (e->m_turnFlags << 8) { /* bits 0-23 */
             SetAngles(&e->m_ang);
-            m_flags |= 0x200;
+            m_flags |= FLAG_MOVED;
           }
         }
         break;
       default:
-        m_flags |= 0x200;
+        m_flags |= FLAG_MOVED;
         break;
       }
       e->m_flags &= ~0xF000;
@@ -1366,19 +1372,19 @@ void CobjetList::ResolveTextures() {
      * for's), for its loop weight on the registers (found by the permuter;
      * docs/decomp.md, "Steering that stays") */
     do {
-      if (o->m_flags & 1) {
-        if (!(o->m_flags & 0x40)) {
+      if (o->m_flags & Cobjet::FLAG_FLAT) {
+        if (!(o->m_flags & Cobjet::FLAG_PRIM)) {
           continue;
         }
         prim = ((Cobjet2dVFonts *)o)->m_text;
-      } else if (o->m_flags & 0x2000) {
+      } else if (o->m_flags & Cobjet::FLAG_ENV_MAPPED) {
         VrmChunk *b = VrmFindChunk(((CobjetModel *)o)->m_texture);
 
         if (b && b->m_tag == magic) {
           ((CobjetModel *)o)->m_texture = (int)(gVrmData + b->m_offset);
         }
         continue;
-      } else if (o->m_flags & 0x40) {
+      } else if (o->m_flags & Cobjet::FLAG_PRIM) {
         prim = ((CobjetModel *)o)->m_prim;
       } else {
         continue;
