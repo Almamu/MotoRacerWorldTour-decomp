@@ -1159,7 +1159,7 @@ void ScenePage::RuleRotate(PageRule *d, Cobjet *x) {
     int k = d->m_value->Eval();
 
     if (!(l->m_24 & 0x3000000)) {
-      v = ((int *)l->m_data)[k];
+      v = l->m_words[k];
     } else {
       v = atoi(l->m_names[k]);
     }
@@ -1380,7 +1380,7 @@ void ScenePage::RunRules(int a) {
           CobjetText *t = TextOf(this, e, f, g);
           SceneList *l = FindList((char *)d->m_arg);
 
-          t->m_model = ((int *)l->m_data)[d->m_value->Eval()];
+          t->m_model = l->m_words[d->m_value->Eval()];
           break;
         }
         case 3:
@@ -1446,8 +1446,7 @@ void ScenePage::RunRules(int a) {
         if (d->m_sub == 0) {
           SceneList *l = FindList((char *)d->m_arg);
 
-          ((CobjetVFonts *)e)->m_colour =
-              ((int *)l->m_data)[d->m_value->Eval()];
+          ((CobjetVFonts *)e)->m_colour = l->m_words[d->m_value->Eval()];
         }
         break;
       }
@@ -1460,7 +1459,7 @@ void ScenePage::RunRules(int a) {
         if (d->m_sub == 0) {
           SceneList *l = FindList((char *)d->m_arg);
 
-          SetSpriteNamed(d->m_object, ((int *)l->m_data)[d->m_value->Eval()]);
+          SetSpriteNamed(d->m_object, l->m_words[d->m_value->Eval()]);
         }
         break;
       }
@@ -2618,7 +2617,7 @@ int ScriptPageDLInt(void *ctx, int *sp, int) {
   sprintf(buf, "TabInt%02d", sp[-2]);
   it = v->FindList(buf);
   if (it) {
-    r = ((int *)it->m_data)[i];
+    r = it->m_words[i];
   }
   return r;
 }
