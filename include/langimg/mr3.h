@@ -625,6 +625,9 @@ extern int gReplayCaptionEntry;
 extern int *gCamViewHeights, *gCameraViewDistances; // racecamera.cpp's
 extern int gSlipstreamImage0, gSlipstreamImage1, gSlipstreamImage2;
 extern char gMr3FinalPositionName[], gMr3PointsRankingName[];
+// The bike's suffix in the level's file names ("b" for the second bike, or
+// none; modulemr3.cpp's)
+extern char *gBikeSuffix;
 
 // The level's VRM file's name (Data\Final\<name><suffix>.Vrm): its name by
 // number, in gTextWork. It takes Mr3LevelFileName's arguments (the mode and the

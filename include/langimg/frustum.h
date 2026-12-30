@@ -126,8 +126,6 @@ struct Sphere {
 extern "C" {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern Frustum gFrustum; // the world's
-// gFrustum declared small (an int), so its address is one la
-extern int gFrustumSmall asm("gFrustum");
 }
 
 #endif

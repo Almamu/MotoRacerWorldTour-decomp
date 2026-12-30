@@ -62,13 +62,6 @@ struct TrackMemBudget {
 // What the code from Mr3LevelFileName to RaceStart (the old chunk_28's tail)
 // declares
 
-extern int gBikeSuffix;
-extern int
-    gBikeSuffixW[] asm("gBikeSuffix"); // the same word, read the other way
-// The same word again under a second name: not one of the chunk's small
-// globals, so maspsx reads it with lui/lw, as Mr3LevelFileName does
-extern int gBikeSuffix_far;
-SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");
 extern char gLevelFileFormat[];
 extern char gLevelSuffix2[];
 extern char gEmptySuffix[];
@@ -100,7 +93,7 @@ static inline void ShowBudget(TrackMemBudget *e, int n, CModuleMr3 *g,
 char *Mr3LevelFileName(int i, int x, int f) {
   char *fmt = gLevelFileFormat;
   char **name = &gTrackShortNames[i];
-  int w = gBikeSuffix_far;
+  char *w = gBikeSuffix;
   char *s = f == 1 ? gLevelSuffix2 : gEmptySuffix;
 
   sprintf(gMr3LevelFileName, fmt, *name, w, s, 0x73);
@@ -549,8 +542,7 @@ int RaceChooseTrack(void) {
     gGameState.m_bike = 0;
   }
   if (ok) {
-    gBikeSuffix_far =
-        (int)(gGameState.m_bike == 1 ? gBikeSuffixB : gEmptySuffix);
+    gBikeSuffix = gGameState.m_bike == 1 ? gBikeSuffixB : gEmptySuffix;
   }
   return 1;
 }

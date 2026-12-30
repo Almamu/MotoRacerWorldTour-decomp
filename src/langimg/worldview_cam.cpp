@@ -320,7 +320,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   }
   c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
   f = gFrustum.m_farMax + gFrustum.m_farMax / 2;
-  ((Frustum *)&gFrustumSmall)->SetView(f, gTrackCamLensNow, 0x800, 0);
+  gFrustum.SetView(f, gTrackCamLensNow, 0x800, 0);
   gRace->m_frustums->SetView(f, gTrackCamLensNow, 0x800, 0);
   gTrackCamEaseTime++;
   if (m_flags & 4) {

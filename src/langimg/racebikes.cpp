@@ -2164,9 +2164,13 @@ int D_800C7518 = 24; // the count
 
 /* Was chunk_40 (docs/matching/issue-41-langimg-chunk40.md) */
 
-// The lists to sort: their words and how many, in pairs
-extern int *gAnimSortLists;
-extern int D_800C75D8;
+// A list and its length
+struct AnimChannelList {
+  int *m_list;
+  int m_n;
+};
+// The lists to sort (this file's data, below)
+extern AnimChannelList gAnimSortLists[4];
 
 extern "C" {
 extern int gAnimIkStage;
@@ -2823,39 +2827,31 @@ struct AnimListsSort {
     u32 i;
 
     for (i = 0; i < 4; i++) {
-      qsort((&gAnimSortLists)[i * 2], (&D_800C75D8)[i * 2], 4,
+      qsort(gAnimSortLists[i].m_list, gAnimSortLists[i].m_n, 4,
             (int (*)(const void *, const void *))IntCompare);
     }
   }
 };
 
 /* The lists of indices (Anim::SetAnglesListed's), this file's .data
- * (0x800C751C), and the lists with their lengths, sorted by qsort; D_800C75D8,
- * each length, is a second name for gAnimSortLists + 4 */
+ * (0x800C751C), and the lists with their lengths, sorted by qsort */
 int D_800C751C[6] = {0, 1, 21, 22, 23, 24};
 int D_800C7534[15] = {3, 10, 2, 8, 9, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16};
 int gRiderPartIds_tab[24] __asm__("gRiderPartIds") = {
     0,  19, 20, 17, 18, 2, 3, 8, 9,  10, 11, 13,
     12, 14, 15, 16, 4,  6, 5, 7, 27, 28, 29, 30};
 int D_800C75D0[1] = {1};
-// A list and its length (this file's own data: AnimListsSort reads it
-// through the two ints' names above, which is what matches)
-struct AnimChannelList {
-  int *m_list;
-  int m_n;
-};
-AnimChannelList gAnimSortLists_tab[4] __asm__("gAnimSortLists") = {
+AnimChannelList gAnimSortLists[4] = {
     {D_800C751C, 6},
     {D_800C7534, 15},
     {gRiderPartIds_tab, 24},
     {D_800C75D0, 1},
 };
-SECOND_NAME("D_800C75D8", "gAnimSortLists + 4");
 
 /* The file's last data (0x800C75F4): the poses its tricks start (chunk_17
  * reads them too; D_800C75F6 and D_800C75F7, read with $gp, are second
- * names), chunk_18's crash shapes (6 rows of two 5-byte halves; D_800C7601,
- * the second halves, a second name) and a format. The file ends with
+ * names), chunk_18's crash shapes (per kind of fall, the tracks of its two
+ * halves, each to -1) and a format. The file ends with
  * its static initializer (gAnimListsSorted's): the three tables of speeds and
  * the vtables after are the next files' (chunk_41, chunk_42, the HUD's). */
 s8 gCrashFallTrack[8] = {0x00, 0x06, 0x0C, 0x11, 0x0C, 0x06, 0x00, 0x00};
@@ -2863,17 +2859,15 @@ __asm__(".globl D_800C75F6\n.globl D_800C75F7");
 SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2");
 SECOND_NAME("D_800C75F7", "gCrashFallTrack + 3");
 // clang-format off
-s8 gFallRows[60] = {
-    0x01, 0x02, 0xFF, 0x00, 0x00, 0x03, 0x04, 0x05, 0xFF, 0x00,
-    0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0x0B, 0xFF, 0x00,
-    0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0x10, 0xFF, 0x00, 0x00,
-    0x12, 0x13, 0xFF, 0x00, 0x00, 0x14, 0x15, 0x16, 0xFF, 0x00,
-    0x0D, 0x0E, 0xFF, 0x00, 0x00, 0x0F, 0xFF, 0x10, 0xFF, 0x00,
-    0x07, 0x08, 0xFF, 0x00, 0x00, 0x09, 0x0A, 0xFF, 0x00, 0x00,
+s8 gFallRows[6][2][5] = {
+    {{0x01, 0x02, 0xFF, 0x00, 0x00}, {0x03, 0x04, 0x05, 0xFF, 0x00}},
+    {{0x07, 0x08, 0xFF, 0x00, 0x00}, {0x09, 0x0A, 0x0B, 0xFF, 0x00}},
+    {{0x0D, 0x0E, 0xFF, 0x00, 0x00}, {0x0F, 0x10, 0xFF, 0x00, 0x00}},
+    {{0x12, 0x13, 0xFF, 0x00, 0x00}, {0x14, 0x15, 0x16, 0xFF, 0x00}},
+    {{0x0D, 0x0E, 0xFF, 0x00, 0x00}, {0x0F, 0xFF, 0x10, 0xFF, 0x00}},
+    {{0x07, 0x08, 0xFF, 0x00, 0x00}, {0x09, 0x0A, 0xFF, 0x00, 0x00}},
 };
 // clang-format on
-__asm__(".globl D_800C7601");
-SECOND_NAME("D_800C7601", "gFallRows + 5");
 char gTrickPointsFormat[] = "%s: %d PTS";
 
 /* The file's .sbss (0x800CB410-0x800CB428; docs/data_map.md, ".bss"): the

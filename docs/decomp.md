@@ -278,9 +278,10 @@ Each file's data has to be exactly the original's bytes there, in order.
   0x800C8D44 starts a file that holds `gRndSplitLength`,
   chunk_65's tables and `gScreen` and `gVrm`: chunk_65 and the old chunk_66 are
   one file, one source now (chunk_66 matches with chunk_65's flags).
-- **A name inside a global** (racebikes' `D_800C7601`, `gFallRows`'
-  byte 5, read alone) can't be defined in C beside the object: it's a second
-  name, `SECOND_NAME("D_800C7601", "gFallRows + 5")` (match.h). Most
+- **A name inside a global** (racebikes' `D_800C75F6`, `gCrashFallTrack`'s
+  byte 2, read alone through $gp) can't be defined in C beside the object:
+  it's a second name, `SECOND_NAME("D_800C75F6", "gCrashFallTrack + 2")`
+  (match.h). Most
   were the reading file's -G: a field of an object as big as its -G or
   smaller is one `lw $x, sym+off` to cc1, which ASPSX expands with its own
   `lui` into $x (render_world's `gFrustum.m_far`, #1617).
@@ -325,11 +326,13 @@ functions, but one reads it with `lui`/`lw`), the second form goes through
 a second name for the same address, given in the chunk's source with
 `include/match.h`'s `SECOND_NAME` (the assembler's `.set`, so references
 to it are relocations against the real symbol and the link needs no
-script for it): `extern int gBikeSuffix_far;` and
-`SECOND_NAME("gBikeSuffix_far", "gBikeSuffix");` in chunk_27a (the old chunk_28) for the
-functions that need it. The same gives the names GCC calls a function by
+script for it): `extern u8 *gPacketNext_far;` and
+`SECOND_NAME("gPacketNext_far", "gPacketNext");` in screenlist.cpp for the
+functions that need it. (raceslots' `gBikeSuffix_far` turned out to be the
+only way raceslots reads `gBikeSuffix`: it is plain `gBikeSuffix`, out of the
+file's small externs, #1617.) The same gives the names GCC calls a function by
 where it has another (chunk_51's `__throw`) and a
-word inside an object (racebikes.cpp's `D_800C7601`, `"gFallRows + 5"`).
+word inside an object (racebikes.cpp's `D_800C75F6`, `"gCrashFallTrack + 2"`).
 No symbol is given an address by hand: every name is an object's, a second
 name's or ld's.
 
@@ -648,7 +651,16 @@ the game's own classes (MotoBase, MotoAi):
   flags `D_800C66FC` after it, `const`: the reads are unchanging, so sched2
   moves the second loop's byte loads over the stores, and at the file's
   -G5956 a const table is small data like any other, so it stays in the
-  file's data.
+  file's data. racebikes' `gAnimSortLists` is an `AnimChannelList[4]` read
+  as `[i].m_list` and `[i].m_n`, and the crash shapes are
+  `gFallRows[6][2][5]`, which crashbody reads as `[c][0]` and `[c][1]`
+  (#1617: `D_800C75D8` and `D_800C7601` gone). worldview_cam calls
+  `gFrustum.SetView` (`gFrustumSmall` gone). racebikes keeps `D_800C75F6`
+  and `D_800C75F7` (`gCrashFallTrack`'s bytes 2 and 3, which the original
+  reads through $gp): the first declaration, crashbody.h's, is unsized, so
+  to racebikes' cc1 the array isn't small. Declared `[8]` there, crashbody
+  (-G1024) also sees it as small: `RaceEntry::Animate` is then 418 off and
+  `CrashBody::Start` 141 off.
 - **The entries.** A class that declares no destructor gets GCC's
   synthesized one, which doesn't store the vtable pointer, only calls the
   base's: `_._15CanimMoveCamera`, `_._18CobjetCameraMotion`. GCC writes it
@@ -953,7 +965,6 @@ header (the older chunks still have many, each with its comment):
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
-| `frustum.h` | `gFrustumSmall` | `gFrustum` declared small (an `int`), so its address is one `la` (chunks 06, 28, 30, 33, 36c, 52b, 53, 61). Left to the files not tried yet (worldview_cam, particle, modulemr3, draw): frustum, raceframe and racecamera use `gFrustum` at -G1024, raceplaces at -G8 as it is |
 | `gamestate.h` | `gGameStateSmall` | `gGameState` declared small (an `int`), so its address is one `la` (chunks 27, 28, 29, 34, 37, 38, 69, 71, 72). raceclock uses `gGameState` and its fields at -G8192 (0x1744 bytes); the other files not tried yet |
 | `gamestate.h` | `gGameStatePtr` (`void *`) | not an alias: the pointer to `gGameState` is declared `void *`, as chunks 69-70's `memcpy` through it is expanded inline when it's typed |
 | chunks 28, 71; chunk_71; chunk_29 | `gGameSettingsSmall`; `gGameSoundSmall`; `gGameRecordsSmall` | the game state's fields `gGameSettings`, `gGameSound` and `gGameRecords` declared small (an `int`), so each address is one `la` |
