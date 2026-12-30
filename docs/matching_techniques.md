@@ -2797,7 +2797,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   last and the other pointer's field last before it; and a copy of the
   stepped pointer after the stores (`r = pk;` for `ADD_PRIM`, a `mult 1
   add 0` giv) becomes the first pass's target and gets a stepped register
-  of its own (chunk_64's `BackdropDrawFace`: `r = pk;` between the loads and
+  of its own (chunk_64's `Backdrop::DrawFace`: `r = pk;` between the loads and
   the texture stores, the stores in the order `uv0, uv1, uv2, tpage,
   clut`, gave the original's three pointers in all four loops; with the
   loaded values as block locals it then matched).
@@ -2805,7 +2805,7 @@ $v1, 2` (chunk_70's `CardTask::DrawGaugeAt`, 121 aligned to 117).
   `&ot[abr + 0x8BE]` is folded into `abr * 4 + 0x22F8` (the multiply
   distributed); an original that adds first and then shifts (`addiu
   0x8BE`, `sll 2`, `addu`) had the index in a variable: `e = abr + 0x8BE;
-  ADD_PRIM(&ot[e], r);` (chunk_64's `BackdropDrawFace`, 122 to 118
+  ADD_PRIM(&ot[e], r);` (chunk_64's `Backdrop::DrawFace`, 122 to 118
   aligned).
 - **Which field's address loop.c leaves out of a combined pointer.**
   Reading five neighbouring `u16`s of a stepped struct pointer, loop.c
@@ -5692,7 +5692,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   its own. An anonymous union with the word keeps the other functions'
   `int` uses as they were.
 - **A union member's load can be scheduled late.** chunk_65's
-  `BackdropDrawTris` reads a face's third index from a `u16` in an anonymous
+  `Backdrop::DrawTris` reads a face's third index from a `u16` in an anonymous
   union (`f->m_04`). GCC put that load after the first scratchpad store,
   and the original has it right after the first word's `lw`, in its delay
   slot. Read through a cast of the union's other member (`*(u16
@@ -7403,7 +7403,7 @@ the equal value. The local has to be read: with no use the 1 is made
 again at the compare (212 to 61 off).
 
 **A saved register that holds nothing across a call is a reload
-register.** chunk_64's `BackdropDrawFace` loads the first point's address
+register.** chunk_64's `Backdrop::DrawFace` loads the first point's address
 and, later, a plane's first word into `$s7` and uses each at once; no
 call is in between. `-dg` (`gccdump.greg`) shows the load as a reload
 insn (a high insn number) into hard register 23: the pseudo got no
@@ -7832,7 +7832,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
   registers (`$v0`, `$v1`, `$a0`) and its pointers and counters (givs, a
   count live through the function) come after, the original's values are
   local alloc's, which runs before global alloc. chunk_64's
-  `BackdropDrawFace` stored each packet's colours, positions and texture
+  `Backdrop::DrawFace` stored each packet's colours, positions and texture
   coordinates through three reused `e0, e1, e2` (each set three times,
   "dies in 3 places": global, and ranked below the packet's giv, which
   then took `$a0`); three fresh block locals per group (`{ int e0 =
@@ -7846,7 +7846,7 @@ insn), the `sll` is first, as the original's. Either alone was worse
 - **Global alloc's pass 0 only reuses registers.** `find_reg` first
   tries only hard registers some pseudo or local alloc already used
   (`regs_used_so_far`), and skips the ones a conflicting pseudo prefers.
-  So a change in one loop moves registers in another: in `BackdropDrawFace`
+  So a change in one loop moves registers in another: in `Backdrop::DrawFace`
   the Gouraud packet's giv took `$a2` only while some other loop's local
   had used `$a2`, and with the vertex count preferring `$a2` (the clip
   call's argument) it took `$a3`, and the count `$a2`. When a value's

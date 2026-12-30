@@ -489,7 +489,7 @@ each kept swap checked to keep the meaning):
   functions of chunks 58 to 64 found nothing better: `Anim::DrawKind1`
   (163 aligned), `Anim::DrawKind1Lit` (177; its only finds by position swap
   `GTE_AVSZ3_W()` after the `mfc2` of OTZ, which changes what it reads:
-  rejected), `BackdropDrawFace` (122), `SceneLayer::Draw` (145),
+  rejected), `Backdrop::DrawFace` (122), `SceneLayer::Draw` (145),
   `StartLights::Draw` (119).
 
 ## Group 5x

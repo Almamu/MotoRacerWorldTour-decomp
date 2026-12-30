@@ -73,7 +73,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `PosFromVec` | matches | a vector's words to shorts |
 | `Backdrop::Matrix` | matches | the backdrop's matrix from the camera (Group 4 pass) |
 | `ClipPolygonPlane` | hand-written | a polygon clipped against the near plane (Group 4 pass) |
-| `BackdropDrawFace` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
+| `Backdrop::DrawFace` | matches | a face transformed, clipped against four planes, projected and drawn as a fan (Group 4ad) |
 
 ## Second pass
 
@@ -151,7 +151,7 @@ inline doing all six loads first (`VecSub64`).
   which GCC doesn't do across `asm volatile`, and the quotient is rounded
   to a multiple of 64 by the sign of the dividend, not of the quotient:
   not GCC's division by 64. Only temporaries, no frame.
-- `BackdropDrawFace` (313 instructions, its caller: the vertices
+- `Backdrop::DrawFace` (313 instructions, its caller: the vertices
   transformed, clipped by `ClipPolygonPlane` and drawn) is still asm.
 
 ## Group 4: the pose blend, `-fmove-all-movables`
@@ -211,7 +211,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5q: the face drawer
 
-- **`BackdropDrawFace` is GCC output, not hand-written**: GCC's prologue and
+- **`Backdrop::DrawFace` is GCC output, not hand-written**: GCC's prologue and
   epilogue (`$ra` then `$s7` down to `$s0`), `nop`s in load delay slots,
   the GTE moves and `ADD_PRIM` as `asm`s, the packet stores through
   strength-reduced pointers. Parked at 161 aligned (312 instructions).
@@ -281,7 +281,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 5v
 
-- `BackdropDrawFace` from 161 aligned to 122 (greedy `tools/sweep.py`: the
+- `Backdrop::DrawFace` from 161 aligned to 122 (greedy `tools/sweep.py`: the
   first `lwc2`, a packet's length and a colour's read in `do { } while
   (0)`, the count's reset after the vertex pointer, the Gouraud packet's
   length and its third colour each stored after the next read).
@@ -292,7 +292,7 @@ inline doing all six loads first (`VecSub64`).
 
 ## Group 4ac
 
-- `BackdropDrawFace` from 122 aligned to 118: the ordering table entry's
+- `Backdrop::DrawFace` from 122 aligned to 118: the ordering table entry's
   index in a variable of its own in each loop (`e = abr + 0x8BE;
   ADD_PRIM(&ot0[e], r);`). As `&ot0[abr + 0x8BE]` fold distributes the
   `* 4` and each preheader computes `abr * 4 + 0x22F8`; the original adds
@@ -323,12 +323,12 @@ inline doing all six loads first (`VecSub64`).
   `$t0`, count `$t1`, `pk + 0xE` `$t2`, `v + 0x24` `$t3`, the entry
   `$t4`, clut `$t5`, tpage `$t6`, length `$t7`.
 - Dropping the sweep's `do { } while (0)`s one at a time
-  (`BackdropDrawFace`'s three, `Pose::Blend4`'s six) makes each worse: they
+  (`Backdrop::DrawFace`'s three, `Pose::Blend4`'s six) makes each worse: they
   stay.
 
 ## Group 4ad
 
-- `BackdropDrawFace` matches, from 118 aligned. Starting from #709's lead
+- `Backdrop::DrawFace` matches, from 118 aligned. Starting from #709's lead
   (`r = pk;` between the loads and the texture stores, the stores `uv0,
   uv1, uv2, tpage, clut`, fields through `((GT3_64 *)pk)->`), the
   registers came from local alloc: each group of three loads in fresh

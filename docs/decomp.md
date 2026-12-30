@@ -1153,7 +1153,7 @@ They're assembled by GNU `as` alone (no maspsx), with `.set noreorder` and
 `.set noat`: every delay slot and load delay `nop` is written out, and the
 instructions GCC never emits (`addi`, `add`, `sub`, `neg`) are what make
 them hand-written. `ClipPolygonPlane` sits between two of chunk_65's C
-functions (`Backdrop::Matrix` and `BackdropDrawFace`, one file with the data
+functions (`Backdrop::Matrix` and `Backdrop::DrawFace`, one file with the data
 after them), where no object of its own can go; chunk_65.cpp assembles it
 in its place with a top-level `__asm__(".include ...")`. `tools/chunks.py
 check` makes sure every `.s` in `src/` is linked or included by a source.
@@ -1274,7 +1274,7 @@ grows).
 #### render.cpp, render_world.cpp, frustum.cpp (#1561)
 
 Gone (no byte changed): CollEdgeDistances' two, CollFace::Height's,
-Frustum::ScanSpan's, BackdropDrawFace's.
+Frustum::ScanSpan's, Backdrop::DrawFace's.
 
 RenderVertex::DrawQuad's is gone too (#1617): each branch stores its new
 packet pointer (`rs->m_packet = q + 0x34;`, `+ 0x28`), and cross-jumping

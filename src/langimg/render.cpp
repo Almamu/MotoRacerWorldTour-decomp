@@ -82,7 +82,7 @@ __asm__(".include \"src/langimg/clip_polygon_plane.s\"");
 /* A face drawn: its points transformed, clipped against the four planes in the
    scratchpad at 0x1F800010 (dropped if all are out), projected and drawn as a
    fan of triangles. */
-void BackdropDrawFace(Backdrop *o, BackdropFace *f) {
+void Backdrop::DrawFace(BackdropFace *f) {
   BackdropClipVertex a[9];
   BackdropClipVertex b[9];
   BackdropClipVertex *v, *w, *t;
@@ -511,13 +511,13 @@ void Backdrop::Draw(int i, int half) {
           case 2:
           case 8:
           case 9:
-            BackdropDrawTris(this, pts, f, c);
+            DrawTris(pts, f, c);
             break;
           case 4:
           case 6:
           case 10:
           case 11:
-            BackdropDrawQuads(this, pts, f, c);
+            DrawQuads(pts, f, c);
             break;
           }
           f += c;
@@ -569,7 +569,7 @@ void Backdrop::Draw(int i, int half) {
  * The pointer starts one face before the first, the third index is read
  * through a cast (through the union's u16 its load came after the first
  * store), and the clip flags are read into locals before they're and-ed. */
-void BackdropDrawTris(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
+void Backdrop::DrawTris(SVECTOR *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 
@@ -593,13 +593,13 @@ void BackdropDrawTris(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
     c1 = clip[i1];
     c2 = clip[i2];
     if (!(c0 & c1 & c2)) {
-      BackdropDrawFace(o, f);
+      DrawFace(f);
     }
   }
 }
 
-/* As BackdropDrawTris, with four points. */
-void BackdropDrawQuads(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
+/* As DrawTris, with four points. */
+void Backdrop::DrawQuads(SVECTOR *v, BackdropFace *f, int n) {
   int i = n;
   u8 *clip = (u8 *)0x1F800030;
 
@@ -625,7 +625,7 @@ void BackdropDrawQuads(Backdrop *o, SVECTOR *v, BackdropFace *f, int n) {
     c2 = clip[i2];
     c3 = clip[i3];
     if (!(c0 & c1 & c2 & c3)) {
-      BackdropDrawFace(o, f);
+      DrawFace(f);
     }
   }
 }
