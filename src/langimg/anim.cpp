@@ -271,7 +271,6 @@ void AnimChannel::IkTurnTwoBones(int k) {
   int dot;
   int h;
   int sn;
-  u8 *tab;
   int d_;
   int len;
   int xx, yy, zz, xy, xz, yz, wx, wy, wz;
@@ -339,17 +338,15 @@ void AnimChannel::IkTurnTwoBones(int k) {
       int cy = az * vx - ax * vz;
       int cz = ax * vy - ay * vx;
 
-      h = (gAcosTable[(dot + 0x40000) >> 7] * 2) &
-          0x3FFC;              // half the angle, in bytes
-      tab = (u8 *)rcossin_tbl; // the sines' (the permuter's find)
-      dot = *(short *)((u8 *)rcossin_tbl + h + 2); // the cosine
+      h = (gAcosTable[(dot + 0x40000) >> 7] >> 1) & 0xFFF; // half the angle
+      dot = rcossin_tbl[h][1];                             // its cosine
       len = Length3(cx, cy, cz) >> 12;
       if (len) {
         cx /= len;
         cy /= len;
         cz /= len;
       }
-      sn = *(short *)(tab + h);
+      sn = rcossin_tbl[h][0]; // its sine
       cx *= sn;
       cy *= sn;
       cz *= sn;
