@@ -69,7 +69,7 @@ struct StandPage {
   Widget *m_gear6Stepper;       // its state 0 with five gears (WidgetWord)
   void *m_graphCorner0;  // the speed graph's corners' objects (its screen
   void *m_graphCorner1;  // box, MenuBdVitesseDraw)
-  Cobjet *m_gear6Object; // shown (flag 2) with six gears
+  Cobjet *m_gear6Object; // shown (Cobjet::FLAG_SHOWN) with six gears
   int m_curveMaxX;       // 0xA8: the CURVE graph's bounds (engine speed, power)
   int m_curveMaxY;
   int m_curveMinX;
@@ -122,7 +122,8 @@ struct ConfigPage {
   CobjetText *m_buttons[20];  // 0x60: ten per player, a button's image each
   CobjetText *m_padType[2];   // 0xB0: the pad's image (m_padImages')
   CobjetText *m_padNumber[2]; // 0xB8
-  Cobjet *m_buttonsShown[2];  // 0xC0: its flag 2 the buttons shown
+  Cobjet
+      *m_buttonsShown[2]; // 0xC0: shown (Cobjet::FLAG_SHOWN) with the buttons
   Cobjet *m_vibration[2][2];  // 0xC8: shown when the pad can vibrate
   WidgetStepper *m_layout[2]; // 0xD8: the buttons' layout chosen
   int m_padTypes[2];          // 0xE0: PAD_*, or another (none)
@@ -233,7 +234,7 @@ struct CardTask {
   short m_failed;        // 0x16
   CobjetText *m_message; // 0x18: its text id the message's
   u8 m_1C[8];
-  Cobjet *m_box;        // 0x24: the message's box, shown with its flag 2
+  Cobjet *m_box;        // 0x24: the message's box, shown with FLAG_SHOWN
   Widget *m_buttons[2]; // 0x28: the two answers (m_answer 1 and 2)
   int *m_widgetState;   // a widget's first word: its state (bits 16-19) cleared
                         // (CardTask::ClearWidget)
