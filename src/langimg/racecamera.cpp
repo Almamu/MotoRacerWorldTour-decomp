@@ -247,7 +247,7 @@ void CModuleMr3::CameraModeFromBike(int i, RaceEntry *b) {
       }
     }
   } else {
-    m_bodies[i] = (int)b->m_bike;
+    m_bodies[i] = b->m_bike;
     m_camMode[i] = CAM_BODY;
   }
 }
@@ -437,11 +437,6 @@ void CModuleMr3::CameraAtPoint(int i) {
 
 extern char gNothingToTrackText[];
 
-// The bodies the players follow
-static inline CobjetMotoHumain **RaceBodies(CModuleMr3 *g) {
-  return (CobjetMotoHumain **)g->m_bodies;
-}
-
 // in turned about y by the player's first angle into o1, then about x by
 // the second into out, the translations carried along
 static inline void TurnByPlayerAngles(Camera *p, Matrix *in, Matrix *o1,
@@ -473,7 +468,7 @@ void CModuleMr3::CameraBody(int i) {
   // g->m_474 + i, GCC adds 0x474 to the shifted index.
   int k = i << 2;
   u8 *b0 = (u8 *)m_bodies;
-  CobjetMotoHumain **pb = (CobjetMotoHumain **)(b0 + k);
+  MotoBase **pb = (MotoBase **)(b0 + k);
 
   if (*pb) {
     CModuleMr3 *t = this;
@@ -1431,7 +1426,7 @@ void CModuleMr3::CameraUpdate(int i) {
       }
       break;
     case CAM_OBJECT:
-      if (!((int *)m_chars)[i]) {
+      if (!m_chars[i]) {
         break;
       }
       SetFogViews(this, i, far, fog);
