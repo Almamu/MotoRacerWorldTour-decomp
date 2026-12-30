@@ -33,7 +33,7 @@ extern BikeComboTable gBikeCombos;
 struct ControlsKey {
   int m_key;         // its bit (the pad's: 0x10 up, 0x20 right, 0x40 down, 0x80
                      // left...)
-  int m_pressed;     // when it was pressed (gTimerFrames)
+  int m_pressed;     // when it was pressed (gTimer.m_frames)
   int m_releaseTime; // when it was let go, -1 while held
 };
 

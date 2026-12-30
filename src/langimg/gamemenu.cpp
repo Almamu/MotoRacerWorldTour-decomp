@@ -499,7 +499,7 @@ int CModuleGameMenu::Frame() {
         int end = 0;
 
         if ((f & 0xC0) && c->m_timeLeft >= 0) {
-          c->m_timeLeft -= gTimerElapsed;
+          c->m_timeLeft -= gTimer.m_elapsed;
           end = c->m_timeLeft < 0;
         }
         if ((f & 0x30) && MusicEnded()) {
@@ -1224,7 +1224,7 @@ void CModuleGameMenu::ShowCaption(char *name, int x, int y, int e, int force,
   int f, b;
   int on;
 
-  if (m_captionShown != -1 && gTimerGameTime - m_captionShown <= 2000 &&
+  if (m_captionShown != -1 && gTimer.m_gameTime - m_captionShown <= 2000 &&
       !force) {
     return;
   }
@@ -1364,8 +1364,8 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   if (m_shown != 2 || !d || m_f.m_visible >= 0) {
     return;
   }
-  if (m_captionTime < 0 || (m_captionTime -= gTimerFrameMs) < 0) {
-    m_captionShown = gTimerGameTime;
+  if (m_captionTime < 0 || (m_captionTime -= gTimer.m_frameMs) < 0) {
+    m_captionShown = gTimer.m_gameTime;
     m_scene->OpenPage(gGameMenuEndMenuName, 0);
     return;
   }

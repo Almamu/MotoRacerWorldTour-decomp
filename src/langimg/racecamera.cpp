@@ -305,7 +305,9 @@ int CModuleMr3::CameraTrack(int i) {
       Vector3 v;
 
       if (rc->m_sections.m_count) {
-        c = m_trackCams->AtPoint(this, gTimerRunTime, b, &rc->m_sections);
+        int t = gTimer.m_runTime;
+
+        c = m_trackCams->AtPoint(this, t, b, &rc->m_sections);
       } else {
         int n = 0;
 

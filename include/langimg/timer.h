@@ -5,8 +5,7 @@
 // display's frame length, and gTimer, which times each frame from it: its
 // real length, the game's frame length (35 ms after a restart, clamped to
 // 20-66 ms), the game's time (their sum), the frame rates, and a pause.
-// Its fields are read elsewhere through their own symbols (gTimerNow,
-// gTimerFrameMs, ...). Timer is a placeholder name.
+// Timer is a placeholder name.
 
 #include "common.h"
 
@@ -62,15 +61,6 @@ extern "C" {
 
 extern int gClockMs[]; // the clock (read split: an array used as [0])
 extern Timer gTimer;
-// gTimer's fields, as other chunks read them
-extern int gTimerRunTime;
-extern int gTimerGameTime;
-extern int gTimerFrameMs;
-extern int gTimerFrames;
-// gTimerNow read as the word it is, its time and flag together (chunks 28,
-// 36c: their shifts and masks of the word don't match as the bit-fields)
-extern int gTimerNowWord asm("gTimerNow");
-extern int gTimerElapsed;
 
 // The clock advanced by the display's last frame (its lines, 64 us each)
 int ClockUpdate(void);

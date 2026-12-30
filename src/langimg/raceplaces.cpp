@@ -388,7 +388,7 @@ void CModuleMr3::RaceReset() {
       }
     }
     if (m_replaying) {
-      int t = (gTimerNowWord << 2) >> 11;
+      int t = gTimer.m_now.m_t >> 9;
       int k3 = t % 3;
       int k1 = t & 1;
 

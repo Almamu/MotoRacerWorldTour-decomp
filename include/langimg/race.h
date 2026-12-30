@@ -463,8 +463,8 @@ struct Race {
   int m_replayFlags; // the replay's flags (chunk_38)
   int m_endStatus;   // 2 when the players' entries are all out (mode 4), else 1
                      // (the race module's "EndOfRaceStatus" variable)
-  // by player: when its entry's top speed last rose (gTimerNow), -1 none; and
-  // when the HUD showed it (500 ms later), -1 not yet (chunk_32)
+  // by player: when its entry's top speed last rose (gTimer.m_now), -1 none;
+  // and when the HUD showed it (500 ms later), -1 not yet (chunk_32)
   int m_topSpeedTime[2];
   int m_topSpeedShown[2];
   // The entries by their kind (Race::MakeBikes): the players' (kind 1), the
