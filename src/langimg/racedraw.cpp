@@ -201,19 +201,19 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
 
       p->m_left = p->m_length;
       switch (kind) {
-      case 1:
-      case 8:
-      case 9:
-      case 10:
+      case Mr3ScriptStep::KIND_HIDE_PLACES:
+      case Mr3ScriptStep::KIND_WAIT_OVER:
+      case Mr3ScriptStep::KIND_WAIT_SEQS:
+      case Mr3ScriptStep::KIND_WAIT_HUD:
         r = 1;
         // falls through (with a break, GCC lays the cases out differently)
-      case 0:
+      case Mr3ScriptStep::KIND_WAIT:
         if (p->m_left >= 0) {
           r = 1;
         }
         break;
-      case 2:
-      case 4:
+      case Mr3ScriptStep::KIND_VICTORY_LAP:
+      case Mr3ScriptStep::KIND_AUTOPILOT:
         if (!o->m_replaying && !(o->m_race->m_mode & Race::MODES_GHOST)) {
           Race *rr = o->m_race;
           RaceEntry *b = 0;
@@ -221,11 +221,12 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           if (rr->m_humanEntries[0] >= 0) {
             b = &((RaceEntry *)rr->m_entries)[rr->m_humanEntries[0]];
           }
-          if (b->m_flagBytes[1] == 3 && (!b->m_place || kind == 4) &&
+          if (b->m_flagBytes[1] == 3 &&
+              (!b->m_place || kind == Mr3ScriptStep::KIND_AUTOPILOT) &&
               rr->m_ghostBike) {
             CobjetMotoHumain *nb, *old;
 
-            if (kind == 2) {
+            if (kind == Mr3ScriptStep::KIND_VICTORY_LAP) {
               MusicPlay(14, 0);
             }
             old = (CobjetMotoHumain *)b->m_bike;
@@ -241,10 +242,10 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
           }
         }
         break;
-      case 3: {
+      case Mr3ScriptStep::KIND_VICTORY_LAP_END: {
         Mr3ScriptStep *q = &m_steps[m_cur];
 
-        if (q->m_kind == 2) {
+        if (q->m_kind == Mr3ScriptStep::KIND_VICTORY_LAP) {
           p->m_entry = q->m_entry;
           p->m_bike = q->m_bike;
           p->m_left = p->m_length;
@@ -252,7 +253,7 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
         }
         break;
       }
-      case 5: {
+      case Mr3ScriptStep::KIND_STOP_BIKES: {
         Race *rr = o->m_race;
 
         if (!(rr->m_mode & Race::MODES_TWO_PLAYERS)) {
@@ -270,10 +271,10 @@ int Mr3Script::Start(CModuleMr3 *o, int i) {
         }
         break;
       }
-      case 7:
+      case Mr3ScriptStep::KIND_SEQ:
         r = o->m_seqs->Start(o->m_steps->m_seqs[8], 1, 0, -1) != 0;
         break;
-      case 6:
+      case Mr3ScriptStep::KIND_NOTHING:
         break;
       }
       if (!r) {
@@ -293,17 +294,17 @@ int Mr3Script::EndStep(CModuleMr3 *o) {
 
     r = 1;
     switch (p->m_kind) {
-    case 0:
-    case 1:
-    case 2:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
+    case Mr3ScriptStep::KIND_WAIT:
+    case Mr3ScriptStep::KIND_HIDE_PLACES:
+    case Mr3ScriptStep::KIND_VICTORY_LAP:
+    case Mr3ScriptStep::KIND_NOTHING:
+    case Mr3ScriptStep::KIND_SEQ:
+    case Mr3ScriptStep::KIND_WAIT_OVER:
+    case Mr3ScriptStep::KIND_WAIT_SEQS:
+    case Mr3ScriptStep::KIND_WAIT_HUD:
       break;
-    case 3:
-    case 4: {
+    case Mr3ScriptStep::KIND_VICTORY_LAP_END:
+    case Mr3ScriptStep::KIND_AUTOPILOT: {
       RaceEntry *b = p->m_entry;
       CobjetMotoHumain *n, *old;
 
@@ -317,7 +318,7 @@ int Mr3Script::EndStep(CModuleMr3 *o) {
                  CModuleMr3 *))&CobjetMotoHumain::PlaceFrom)(n, old, o);
       break;
     }
-    case 5:
+    case Mr3ScriptStep::KIND_STOP_BIKES:
       o->m_bikesState = 1;
       break;
     }
@@ -339,14 +340,14 @@ int Mr3Script::Update(CModuleMr3 *o) {
 
     r = 1;
     switch (p->m_kind) {
-    case 8:
+    case Mr3ScriptStep::KIND_WAIT_OVER:
       p->m_left -= gTimer.m_elapsed;
       done = p->m_left < 0 && (u32)(o->m_race->m_kind - 5) < 4;
       break;
-    case 10:
+    case Mr3ScriptStep::KIND_WAIT_HUD:
       done = !gHudVisibleList->HasId(3) && !gHudVisibleList->HasId(4);
       break;
-    case 9: {
+    case Mr3ScriptStep::KIND_WAIT_SEQS: {
       Seq *n = o->m_seqs->m_first;
       int found = 0;
 
@@ -363,12 +364,12 @@ int Mr3Script::Update(CModuleMr3 *o) {
       done = !found;
       break;
     }
-    case 1:
+    case Mr3ScriptStep::KIND_HIDE_PLACES:
       o->HidePlaces();
       done = 1;
       break;
-    case 3:
-    case 4:
+    case Mr3ScriptStep::KIND_VICTORY_LAP_END:
+    case Mr3ScriptStep::KIND_AUTOPILOT:
       p->m_left -= gTimer.m_elapsed;
       if (p->m_left < 0) {
         done = 1;
@@ -376,26 +377,26 @@ int Mr3Script::Update(CModuleMr3 *o) {
         SfxStopRace();
       }
       break;
-    case 0:
-    case 2:
+    case Mr3ScriptStep::KIND_WAIT:
+    case Mr3ScriptStep::KIND_VICTORY_LAP:
       p->m_left -= gTimer.m_elapsed;
       if (gReplayIntroSkipFlag || p->m_left < 0) {
         done = 1;
       }
       break;
-    case 5:
+    case Mr3ScriptStep::KIND_STOP_BIKES:
       if (!o->m_cameras[0]->m_swingState) {
         done = 1;
       }
       break;
-    case 7:
+    case Mr3ScriptStep::KIND_SEQ:
       // m_state << 30: the original tests the two bits with sll; written
       // !m_state, GCC uses andi
       if (!o->m_steps->m_seqs[8] || !(o->m_steps->m_seqs[8]->m_state << 30)) {
         done = 1;
       }
       break;
-    case 6:
+    case Mr3ScriptStep::KIND_NOTHING:
       break;
     }
     if (done) {

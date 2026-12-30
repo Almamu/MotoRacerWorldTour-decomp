@@ -372,37 +372,37 @@ void CModuleMr3::RaceOver() {
     }
     i = 0;
     if (m_replaying) {
-      m_script->Set(i, 0, 5000, 0, 0);
+      m_script->Set(i, Mr3ScriptStep::KIND_WAIT, 5000, 0, 0);
     } else {
       if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
-        m_script->Set(0, 0, 5000, 0, 0);
-        m_script->Set(1, 1, -1, 0, 0);
+        m_script->Set(0, Mr3ScriptStep::KIND_WAIT, 5000, 0, 0);
+        m_script->Set(1, Mr3ScriptStep::KIND_HIDE_PLACES, -1, 0, 0);
         i = 3;
-        m_script->Set(2, 8, 1000, 0, 0);
+        m_script->Set(2, Mr3ScriptStep::KIND_WAIT_OVER, 1000, 0, 0);
       } else {
         m_keptView = m_cameras[0]->m_viewKind;
         SetCameraView(0, 3);
         if (m_race->m_mode == Race::MODE_FREESTYLE) {
           i = 1;
-          m_script->Set(0, 0, 3000, 0, 0);
+          m_script->Set(0, Mr3ScriptStep::KIND_WAIT, 3000, 0, 0);
         } else if (!(m_race->m_mode &
                      (Race::MODES_STUNTS | Race::MODE_TRAINING))) {
           int n = CountBikes(m_race);
 
           i = 1;
           if (n >= 2 && !gGameState.m_raceVarFinalPosition) {
-            m_script->Set(0, 2, 18000, 0, 0);
+            m_script->Set(0, Mr3ScriptStep::KIND_VICTORY_LAP, 18000, 0, 0);
             i = 2;
-            m_script->Set(1, 3, 1000, 0, 0);
+            m_script->Set(1, Mr3ScriptStep::KIND_VICTORY_LAP_END, 1000, 0, 0);
           } else {
-            m_script->Set(0, 4, 18000, 0, 0);
+            m_script->Set(0, Mr3ScriptStep::KIND_AUTOPILOT, 18000, 0, 0);
           }
         }
-        m_script->Set(i++, 7, -1, 0, 0);
-        m_script->Set(i++, 0, 1000, 0, 0);
+        m_script->Set(i++, Mr3ScriptStep::KIND_SEQ, -1, 0, 0);
+        m_script->Set(i++, Mr3ScriptStep::KIND_WAIT, 1000, 0, 0);
       }
-      m_script->Set(i++, 9, -1, 0, 0);
-      m_script->Set(i, 10, -1, 0, 0);
+      m_script->Set(i++, Mr3ScriptStep::KIND_WAIT_SEQS, -1, 0, 0);
+      m_script->Set(i, Mr3ScriptStep::KIND_WAIT_HUD, -1, 0, 0);
     }
     m_script->Start(this, 0);
     if (gGameState.m_raceFinished) {

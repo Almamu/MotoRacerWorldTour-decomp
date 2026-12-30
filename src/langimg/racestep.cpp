@@ -80,8 +80,8 @@ void CModuleMr3::LapRestart(int k, RaceEntry *b) {
     c->m_bike->m_pos.Set(b->m_bike->m_pos);
     c->m_bike->m_lastPos.Set(c->m_bike->m_pos);
     c->m_bike->PlaceColl((CollSurface *)m_coll);
-    m_script->Set(0, 0, 5000, 0, 0);
-    m_script->Set(1, 1, -1, 0, 0);
+    m_script->Set(0, Mr3ScriptStep::KIND_WAIT, 5000, 0, 0);
+    m_script->Set(1, Mr3ScriptStep::KIND_HIDE_PLACES, -1, 0, 0);
     m_script->Start(this, 0);
   }
   if (gGameState.m_cheats & 0x10) {
