@@ -74,11 +74,12 @@ int CModuleMr3::SetupBike(CobjetMotoHumain *s, int kind, int k) {
     int slot = k;
 
     if (m_race->m_mode == 8 || m_race->m_mode == 4 || m_race->m_mode == 0x20 ||
-        m_race->m_mode == 0x10 || gGameMode == 1 || gGameMode == 3) {
+        m_race->m_mode == 0x10 || gGameState.m_mode == 1 ||
+        gGameState.m_mode == 3) {
       slot = 0;
     }
     s->m_motor = &m_motors[slot];
-    n = ((GameState *)&gGameStateSmall)->CurrentSetup();
+    n = gGameState.CurrentSetup();
     if (n) {
       s->m_motor->m_config.m_setups[1] = *n;
       s->m_motor->m_setup = 1;
@@ -293,7 +294,7 @@ void CModuleMr3::ReplayCheck() {
         }
         m_replayInput->CheckParity(b->RiderBike());
         if (gReplayDesyncs > 0x28 && b->m_flagBytes[1] == two) {
-          D_800D5FD8 |= 2;
+          gGameState.m_debugBits |= 2;
           b->SetMode(3);
         }
         break;
@@ -581,13 +582,13 @@ void RaceApplyOptions(void) {
   gRumbleEnabled[0] =
       ((GameState *)gGameStatePtr)->m_settings.m_padVibration[0];
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0] != -1) {
-    PadDigitalHandlers *d = &gP1DigitalHandlers;
+    PadDigitalHandlers *d = &gMr3PadHandlers[0].m_digital;
 
     *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[0])
              ->m_digital;
   }
   if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2] != -1) {
-    PadAnalogHandlers *d = &gP1AnalogHandlers;
+    PadAnalogHandlers *d = &gMr3PadHandlers[0].m_analog;
 
     *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[2])
              ->m_analog;
@@ -596,13 +597,13 @@ void RaceApplyOptions(void) {
     gRumbleEnabled[1] =
         ((GameState *)gGameStatePtr)->m_settings.m_padVibration[1];
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
-      PadDigitalHandlers *d = &gP2DigitalHandlers;
+      PadDigitalHandlers *d = &gMr3PadHandlers[1].m_digital;
 
       *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1])
                ->m_digital;
     }
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
-      PadAnalogHandlers *d = &gP2AnalogHandlers;
+      PadAnalogHandlers *d = &gMr3PadHandlers[1].m_analog;
 
       *d = PadConfigAt(((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3])
                ->m_analog;
@@ -610,10 +611,10 @@ void RaceApplyOptions(void) {
     InputSetPortCount(2);
   } else {
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[1] != -1) {
-      memset(&gP2DigitalHandlers, 0, sizeof(PadDigitalHandlers));
+      memset(&gMr3PadHandlers[1].m_digital, 0, sizeof(PadDigitalHandlers));
     }
     if (((GameState *)gGameStatePtr)->m_settings.m_padLayouts[3] != -1) {
-      memset(&gP2AnalogHandlers, 0, sizeof(PadAnalogHandlers));
+      memset(&gMr3PadHandlers[1].m_analog, 0, sizeof(PadAnalogHandlers));
     }
     InputSetPortCount(1);
   }
@@ -969,10 +970,11 @@ void *gPadConfig7[38] = {(void *)gPadPort0,
                          0,
                          (void *)PadThrottleAxis,
                          (void *)PadFrame};
-void *gPadConfigs_tab[8] __asm__("gPadConfigs") = {
-    (void *)gPadConfig0, (void *)gPadConfig1, (void *)gPadConfig2,
-    (void *)gPadConfig3, (void *)gPadConfig4, (void *)gPadConfig5,
-    (void *)gPadConfig6, (void *)gPadConfig7};
+PadHandlers *gPadConfigs[8] = {
+    (PadHandlers *)gPadConfig0, (PadHandlers *)gPadConfig1,
+    (PadHandlers *)gPadConfig2, (PadHandlers *)gPadConfig3,
+    (PadHandlers *)gPadConfig4, (PadHandlers *)gPadConfig5,
+    (PadHandlers *)gPadConfig6, (PadHandlers *)gPadConfig7};
 
 /* Was chunk_39 (docs/matching/issue-40-langimg-chunk39.md) */
 
@@ -1304,7 +1306,7 @@ void PadSteerRight(int *st, CModuleMr3 *o, int *i) {
 void PadFrame(Ev *p, CModuleMr3 *o, int *i) {
   BikeControls *e;
 
-  if (gGameDemo && p->cur) {
+  if (gGameState.m_demo && p->cur) {
     o->EndRace();
     o->TakeInput(0);
     o->SetVisible(0);
@@ -1608,7 +1610,8 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
           o->m_gameMenu->ClearKeys(2);
         } else {
           o->m_gameMenu->ClearKeys(1);
-          if (gGameBonus != none || (gGameMode != 8 && gGameMode != 4)) {
+          if (gGameState.m_bonus != none ||
+              (gGameState.m_mode != 8 && gGameState.m_mode != 4)) {
             o->m_gameMenu->OpenMenu("PauseWithRestart", 3, 0);
           } else {
             o->m_gameMenu->OpenMenu("PauseRetire", 3, 0);
@@ -2044,67 +2047,67 @@ void FaceAnim::SetFrame(int f) {
 }
 
 /* The rest of the file's data before the old chunk_40's: chunk_27's
- * gMr3PadHandlers, the picks' second tables (chunk_38's functions read them),
+ * gMr3PadHandlers, the players' pad handlers (chunk_38's functions read them),
  * the tricks' table (from D_800C72C0) and the tricks' names and scores
  * (chunk_57's TrickMsg::Show reads them). */
-void *gMr3PadHandlers[2] = {(void *)gPadPort0, (void *)PadConnection};
-PadDigitalHandlers gP1DigitalHandlers = {
-    {(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
-     (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
-     (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
-     (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart, 0,
-     (void *)PadFrame}};
-PadAnalogHandlers gP1AnalogHandlers = {{0,
-                                        0,
-                                        0,
-                                        0,
-                                        0,
-                                        (void *)PadThrottle,
-                                        (void *)PadBrake,
-                                        0,
-                                        (void *)PadGearDown,
-                                        (void *)PadHorn,
-                                        (void *)PadGearUp,
-                                        (void *)PadBoost,
-                                        (void *)PadStart,
-                                        0,
-                                        0,
-                                        0,
-                                        (void *)PadSteerAxis,
-                                        (void *)PadPitchAxis,
-                                        0,
-                                        (void *)PadThrottleAxis,
-                                        (void *)PadFrame}};
-// The second player's table (controls.h): its id and its handler for the
-// pad's type, then its halves
-void *D_800C7254[2] = {(void *)gPadPort1, (void *)PadConnection};
-PadDigitalHandlers gP2DigitalHandlers = {
-    {(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
-     (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
-     (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
-     (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart, 0,
-     (void *)PadFrame}};
-PadAnalogHandlers gP2AnalogHandlers = {{0,
-                                        0,
-                                        0,
-                                        0,
-                                        0,
-                                        (void *)PadThrottle,
-                                        (void *)PadBrake,
-                                        0,
-                                        (void *)PadNone0,
-                                        (void *)PadHorn,
-                                        (void *)PadNone1,
-                                        (void *)PadBoost,
-                                        (void *)PadStart,
-                                        0,
-                                        0,
-                                        0,
-                                        (void *)PadSteerAxis,
-                                        (void *)PadPitchAxis,
-                                        0,
-                                        (void *)PadThrottleAxis,
-                                        (void *)PadFrame}};
+PadHandlers gMr3PadHandlers[2] = {
+    {(int *)gPadPort0,
+     (void *)PadConnection,
+     {{(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
+       (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
+       (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
+       (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart,
+       0, (void *)PadFrame}},
+     {{0,
+       0,
+       0,
+       0,
+       0,
+       (void *)PadThrottle,
+       (void *)PadBrake,
+       0,
+       (void *)PadGearDown,
+       (void *)PadHorn,
+       (void *)PadGearUp,
+       (void *)PadBoost,
+       (void *)PadStart,
+       0,
+       0,
+       0,
+       (void *)PadSteerAxis,
+       (void *)PadPitchAxis,
+       0,
+       (void *)PadThrottleAxis,
+       (void *)PadFrame}}},
+    {(int *)gPadPort1,
+     (void *)PadConnection,
+     {{(void *)PadUp, (void *)PadDown, (void *)PadSteerLeft,
+       (void *)PadSteerRight, (void *)PadView, (void *)PadThrottle,
+       (void *)PadBrake, (void *)PadRearView, (void *)PadGearDown,
+       (void *)PadHorn, (void *)PadGearUp, (void *)PadBoost, (void *)PadStart,
+       0, (void *)PadFrame}},
+     {{0,
+       0,
+       0,
+       0,
+       0,
+       (void *)PadThrottle,
+       (void *)PadBrake,
+       0,
+       (void *)PadNone0,
+       (void *)PadHorn,
+       (void *)PadNone1,
+       (void *)PadBoost,
+       (void *)PadStart,
+       0,
+       0,
+       0,
+       (void *)PadSteerAxis,
+       (void *)PadPitchAxis,
+       0,
+       (void *)PadThrottleAxis,
+       (void *)PadFrame}}},
+};
 // The word after the second table (nothing here reads it)
 void *D_800C72EC[1] = {(void *)2};
 char gTrickSplitName[] = "SPLIT";

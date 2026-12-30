@@ -36,7 +36,6 @@
 
 extern "C" {
 extern char gCModuleMr3Name[];
-extern int gMr3PadHandlers;
 }
 
 /* The constructor: chunk_23's, the vtable pointer, its members' (the rumble,
@@ -75,7 +74,7 @@ CModuleMr3::CModuleMr3() {
   }
   m_354 = 1;
   m_34C = 0;
-  m_padHandlers = (void *)&gMr3PadHandlers;
+  m_padHandlers = (void *)gMr3PadHandlers;
   m_C5C = 0;
   m_backdrop = 0;
   memset(m_F0, 0, 0x200);

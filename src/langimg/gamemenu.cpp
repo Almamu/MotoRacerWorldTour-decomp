@@ -25,14 +25,35 @@
  * CModuleKeep's methods are the next file's (modulekeep.cpp). */
 
 extern "C" {
-// The file's short strings (8 bytes or less) declared unsized before their
-// definitions: the compiler then takes them as not small data (-G8), its code
-// addressing them with lui/addiu
+// The file's strings declared unsized before their definitions: the compiler
+// then takes them as not small data at any -G (the file is -G5956 to cc1), its
+// code addressing them with lui/addiu
 extern char gGameMenuEndMenuName[], gGameMenuNameFormat[],
     gGameMenuValueFormat[], gGameMenuBtnameName[], gGameMenuIntFormat[],
     gGameMenuIntStrFormat[];
 extern char gGameMenuNameParenFormat[], gGameMenuTwoStrFormat[],
     gGameMenuParenFormat[];
+extern char gGameMenuScoreResultsName[], gGameMenuScoreTop5Name[],
+    gGameMenuNbItem[], gGameMenuNumberItemFormat[], gGameMenuNameItemFormat[],
+    gGameMenuScoreItemFormat[], gGameMenuTimeFormat[], gGameMenuNoTimeText[],
+    gGameMenuPheukItem[], gGameMenuLabel1Item[], gGameMenuLabel2Item[],
+    gGameMenuLabel3Item[], gGameMenuValue1Item[], gGameMenuValue2Item[],
+    gGameMenuValue3Item[], gGameMenuFond2Item[], gGameMenuFond3Item[],
+    gGameMenuOvItemFormat[], gGameMenuReplayReplayName[], gGameMenuBeslapItem[],
+    gGameMenuNamedTimeFormat[], gGameMenuBandbas2Item[], gGameMenuReslapItem[],
+    gGameMenuReplayClastourName[], gGameMenuPosItemFormat[],
+    gGameMenuTempsItemFormat[], gGameMenuNum1Item[], gGameMenuNum2Item[],
+    gGameMenuCircuiItem[], gGameMenuReplayDifpilotName[], gGameMenuName1Item[],
+    gGameMenuName2Item[], gGameMenuTeam1Item[], gGameMenuTeam2Item[],
+    gGameMenuEcurie1Item[], gGameMenuEcurie2Item[], gGameMenu9c419136Item[],
+    gGameMenuDbe1ebe6Item[], gGameMenu02b4d698Item[],
+    gGameMenuShortTimeFormat[], gGameMenuReplayPiloteName[],
+    gGameMenuTeamItem[], gGameMenuRankItem[], gGameMenuAgeItem[],
+    gGameMenuPaysItem[], gGameMenuBandhautItem[], gGameMenuReplayPresentName[],
+    gGameMenuBestLapFormat[], gGameMenuLapItem[], gGameMenuKlmItem[],
+    gGameMenuTrackItem[], gGameMenuReplayBestlapName[],
+    gGameMenuReplayStartingName[], gGameMenuOvalItemFormat[],
+    gGameMenuEmptyText[];
 
 // The file's data and .sbss (defined below under names of their own), as its
 // code reads them
@@ -214,7 +235,7 @@ void CModuleGameMenu::SetupScene() {
   m_scene->m_images[7] = gVrmTable[64];
   m_scene->m_images[8] = gVrmTable[65];
   m_scene->m_images[9] = gVrmTable[66];
-  m_scene->m_C0 = &gGameSettingsSmall;
+  m_scene->m_C0 = &gGameState.m_settings.m_language;
   m_scene->m_BC = (int)gVrmTable[16];
   m_scene->m_font = gVrmTable[19];
   m_scene->m_okX = 0x5A;
@@ -242,7 +263,7 @@ int CModuleGameMenu::Start(int *args) {
   m_mr3 = 0;
   m_keptPage = 0;
   m_keys.m_owner = this;
-  p->m_sound = *(SoundSettings *)&gGameSoundSmall;
+  p->m_sound = gGameState.m_settings.m_sound;
   m_scene->m_layer.m_screen = 9;
   m_scene->m_sounds = new int[21];
   m_scene->m_sounds[1] = 0;
@@ -282,7 +303,7 @@ int CModuleGameMenu::InitScene(int *args) {
   gDisplayTable.GetDisplay(*args);
   m_scene->m_screen = 9;
   OptionBindingsInit();
-  m_settings = gGameSettingsSmall;
+  m_settings = gGameState.m_settings.m_language;
   m_scene->Init((SceneKeys *)m_padHandlers, gOptionBindings, &m_settings, 4, 1);
   m_scene->Begin(&m_settings, 4, 1);
   m_scene->BindScript();
@@ -363,7 +384,7 @@ void CModuleGameMenu::Stop() {
 }
 
 void CModuleGameMenu::FreeScene() {
-  if (gSettingsRestartMenu == 10) {
+  if (gGameState.m_settings.m_restartMenu == 10) {
     m_scene->Free(1, 0);
   }
 }
@@ -548,7 +569,7 @@ int CModuleGameMenu::Frame() {
         done = 1;
         m_mr3->m_restart = one;
       } else if (k08) {
-        gGameRetries++;
+        gGameState.m_retries++;
         m_mr3->m_replaying = 0;
         done = 1;
         m_mr3->m_restart = one;
@@ -565,13 +586,13 @@ int CModuleGameMenu::Frame() {
           m_keysCleared = 0;
         } else if (k30) {
           quit = 1;
-          gSettingsRestartMenu = 4;
+          gGameState.m_settings.m_restartMenu = 4;
         } else if (k10) {
           quit = 1;
         } else if (k14) {
-          gGameRaceFinished = 0;
+          gGameState.m_raceFinished = 0;
           if (m_mr3->m_race->m_mode & 0xA8) {
-            gSettingsRestartMenu = 6;
+            gGameState.m_settings.m_restartMenu = 6;
           }
           quit = 1;
         }
@@ -653,11 +674,6 @@ int CModuleGameMenu::Frame() {
 /* Was chunk_24: the results pages (docs/matching/issue-25-langimg-chunk24.md).
  */
 
-extern "C" {
-// gGameState's m_seats (gamestate.h: its users declare it)
-extern Seat gGameSeats[];
-}
-
 int CModuleGameMenu::Attach(int f) { return 1; }
 
 int CModuleGameMenu::Detach() { return 1; }
@@ -711,7 +727,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       int i, on;
 
       if (c) {
-        if (gGameSettingsSmall == 5) {
+        if (gGameState.m_settings.m_language == 5) {
           c->m_04 &= ~2;
         } else {
           c->m_04 |= 2;
@@ -758,7 +774,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       memcpy(buf, gGameMenuBtnameItem, 9);
       e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
       t = e->m_data;
-      if (!res->m_lowFirst || gGameMode == 2) {
+      if (!res->m_lowFirst || gGameState.m_mode == 2) {
         e->m_04f.m_flags &= ~2;
       } else {
         e->m_04f.m_flags |= 2;
@@ -767,7 +783,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       d->WidgetTextSelect(gGameMenuBtnameName, on, 1);
       memcpy(buf, gGameMenuBtimeItem, 8);
       e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
-      if (res->m_lowFirst && gGameMode != 2) {
+      if (res->m_lowFirst && gGameState.m_mode != 2) {
         e->m_04f.m_flags |= 2;
         if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
           SetText(d, e, gGameMenuTimeFormat, mn, sec, cs);
@@ -778,7 +794,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
         e->m_04f.m_flags &= ~2;
       }
       e = (MenuEntry *)d->m_objects->Find(gGameMenuPheukItem, -1);
-      if (!res->m_lowFirst || gGameMode == 2) {
+      if (!res->m_lowFirst || gGameState.m_mode == 2) {
         e->m_04f.m_flags &= ~2;
       } else {
         e->m_04f.m_flags |= 2;
@@ -1072,7 +1088,7 @@ void CModuleGameMenu::FillChamp(Race *r, ScenePage *d) {
     if (k != -1) {
       RaceEntry *x;
 
-      t = &gGameSeats[k];
+      t = &gGameState.m_seats[k];
       x = 0;
       if (k >= 0) {
         x = &r->m_entries[k];
@@ -1136,7 +1152,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   b = (MenuEntry *)d->m_objects->Find("fonda (1)", -1);
   if (b) {
     if (a) {
-      if (gGameMode == 8) {
+      if (gGameState.m_mode == 8) {
         a->m_04 &= ~2;
         b->m_04 |= 2;
       } else {
@@ -1154,7 +1170,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
     Widget *q = d->FindWidget("Retire");
 
     if (p && q) {
-      if (gGameRetries >= 3) {
+      if (gGameState.m_retries >= 3) {
         ScriptOp *r;
 
         ((WidgetWord *)p)->m_state = 0;
@@ -1576,7 +1592,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       GameState *sl;
 
       e->m_04f.m_flags &= ~2;
-      if (!gGameDemo) {
+      if (!gGameState.m_demo) {
         int k = m_mr3->m_race->m_laps - 1;
         u32 best = (u32)-1;
 
@@ -1648,7 +1664,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
   } else if (!strcmp(d->m_name, gGameMenuReplayPresentName)) {
     e = (MenuEntry *)d->m_objects->Find(gGameMenuBeslapItem, -1);
 
-    if (~r->BestLapTime() && gGameTrack != 13) {
+    if (~r->BestLapTime() && gGameState.m_track != 13) {
       s8 *t = (s8 *)m_mr3->Text(0x2E);
 
       TimeToStr(&gTextBuff, r->BestLapTime(), 0);
@@ -1662,7 +1678,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       e->m_04f.m_flags &= ~2;
     }
     e = (MenuEntry *)d->m_objects->Find(gGameMenuLapItem, -1);
-    if (gGameMode == 2 || gGameMode == 0) {
+    if (gGameState.m_mode == 2 || gGameState.m_mode == 0) {
       e->m_04f.m_flags &= ~2;
     } else {
       s8 *t;
@@ -1689,7 +1705,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       }
       SetText(d, e, &gTextBuff);
     }
-    if (gSpeedUnits) {
+    if (gGameState.m_settings.m_speedUnits) {
       SetTextNamed(d, gGameMenuKlmItem, r->m_settings->m_lengthKm);
     } else {
       SetTextNamed(d, gGameMenuKlmItem, r->m_settings->m_lengthMiles);
@@ -1758,7 +1774,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       e3[i]->m_04f.m_flags &= ~2;
     }
     for (i = 0; i < 5; i++) {
-      int k = (&gGameEntryOrder)[i];
+      int k = gGameState.m_entryOrder[i];
 
       if (k != -1) {
         RaceEntry *b = r->EntryAt(k);
