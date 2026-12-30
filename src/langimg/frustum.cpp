@@ -2775,10 +2775,10 @@ void Frustum::ScanGround(int a, int b, int c, int *d, int *e, int *f) {
 }
 
 /* zmax declared before the vertices, the cut's z0 - zmax in its own local
- * and the do-while (0) around it came from the permuter and sweeps (the
- * do-while a workaround: docs/decomp.md, "Loop-note workarounds");
- * the far half's cut is its own local (d) too
- * (docs/matching/issue-7-langimg-chunk06.md). */
+ * and the far half's cut its own local (d) too
+ * (docs/matching/issue-7-langimg-chunk06.md). The second half's edge start
+ * (xb = x1) is set before its z: that order gives z0, z1 and z2 the
+ * original's $s3, $s4 and $s2 (#1617). */
 /* The frustum's ground triangles walked: each one's vertices turned so the
  * first is the farthest (z), cut at the frustum's last row, its two halves
  * handed to Frustum::ScanSpan with their edges' slopes (16.12, x per z); what
@@ -2837,9 +2837,6 @@ int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
       z1 = z2;
       z2 = tz;
     }
-    // one more reference to z2, so that z0 (its priority otherwise the
-    // higher by a hair) takes the original's $s3 and z2 $s2
-    __asm__("" : : "r"(z2));
     if (z1 >= z2) {
       if (z2 < z0 && zmax >= z2) {
         sa = ((x2 - x0) << 6) / (z2 - z0) << 6;
@@ -2877,17 +2874,15 @@ int Frustum::ScanTriangles(int a, int b, int c, int *pa, int *pb, int *pc,
           } else {
             sb = ((x2 - x1) << 6) / h << 6;
           }
-          z = z1;
           xb = x1;
+          z = z1;
           if (zmax < z) {
             z = zmax - z;
-            do {
-              int d0 = zmax - z0;
+            int d0 = zmax - z0;
 
-              if (h < -0x1000) {
-                xa = x0 + MULSHIFT(sa, d0, 12);
-              }
-            } while (0);
+            if (h < -0x1000) {
+              xa = x0 + MULSHIFT(sa, d0, 12);
+            }
             xb = x1 + MULSHIFT(sb, z, 12);
             h -= z;
             z = zmax;
