@@ -176,10 +176,10 @@ struct GameMenuKeyBits {
 
 // What a key starts (GameMenuKeys' m_keys, by m_found)
 struct GameMenuKey {
-  int m_page;     // the page it opens (a ScenePage *), or 0
-  int m_length;   // how long it lasts (m_timeLeft starts at it), or -1
-  int m_timeLeft; // the time left
-  int m_sound;    // a sound, or -1
+  ScenePage *m_page; // the page it opens, or 0
+  int m_length;      // how long it lasts (m_timeLeft starts at it), or -1
+  int m_timeLeft;    // the time left
+  int m_sound;       // a sound, or -1
   union {
     int m_10; // flags
     GameMenuKeyBits m_bits;
@@ -199,7 +199,7 @@ struct GameMenuKeys {
 
   // The game menu's keys (chunk_24)
   void Init();
-  int Add(int key, void *a, int f, int b, int c, int x, int y, int z);
+  int Add(int key, ScenePage *a, int f, int b, int c, int x, int y, int z);
   int FindFrom(int i);
   int FindNext();
   int FindCurrent();
@@ -241,11 +241,11 @@ struct CModuleGameMenu : CModuleKeep {
   CModuleGameMenu();
   ~CModuleGameMenu();
   u8 m_84[0x18];
-  void *m_camera;      // Camera::Camera's (0x194 bytes)
-  Scene *m_scene;      // 0xA0: the in-game menu (the level file's root 41)
-  int m_keptPage;      // the page a replay was started from (ScenePage *)
-  GameMenuKeys m_keys; // 0xA8
-  CModuleMr3 *m_mr3;   // the race's module
+  void *m_camera;        // Camera::Camera's (0x194 bytes)
+  Scene *m_scene;        // 0xA0: the in-game menu (the level file's root 41)
+  ScenePage *m_keptPage; // the page a replay was started from
+  GameMenuKeys m_keys;   // 0xA8
+  CModuleMr3 *m_mr3;     // the race's module
   // What's shown (m_shown)
   enum {
     SHOWN_NONE,
@@ -294,7 +294,7 @@ struct CModuleGameMenu : CModuleKeep {
   void LoadFonts();
   MenuEntry *SetText(struct ScenePage *d, MenuEntry *e, const char *fmt, ...);
   MenuEntry *EntryFormatV(struct ScenePage *d, MenuEntry *e, const char *fmt,
-                          char *ap);
+                          va_list ap);
   void FreeScene();
   int Create(int *args);
   int IsGameMenu();  // 1
@@ -308,11 +308,11 @@ struct CModuleGameMenu : CModuleKeep {
   void FillEndRace(struct Race *r, struct ScenePage *d);
   void FillTop5(struct Race *r, struct ScenePage *d);
   void FillChamp(struct Race *r, struct ScenePage *d);
-  void OpenPage(char *name, int idx);
+  void OpenPage(const char *name, int idx);
   // CModuleGameMenu::OpenPage, then the race's sounds stopped; its callers
   // (chunks 36c, 38) pass a fourth argument, 0, it doesn't read
-  void OpenMenu(char *name, int idx, int unused);
-  void ShowCaption(char *name, int x, int y, int e, int force, int g);
+  void OpenMenu(const char *name, int idx, int unused);
+  void ShowCaption(const char *name, int x, int y, int e, int force, int g);
   void FillResultPages(struct Race *r);
 };
 
