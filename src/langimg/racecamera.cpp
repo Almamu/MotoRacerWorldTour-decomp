@@ -151,8 +151,9 @@ void CModuleMr3::SetCameraView(int i, int c) {
     b->m_cockpitView = m;
     b->m_eyeView = 0;
     if (b->m_cockpit && b->m_cockpit->m_on &&
-        m_race->m_settings->m_discipline != 5 &&
-        m_race->m_settings->m_discipline != 6) {
+        m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
+        m_race->m_settings->m_discipline !=
+            RaceSettings::DISCIPLINE_FREESTYLE) {
       b->m_cockpit->ResetPose(b);
       break;
     }
@@ -161,7 +162,9 @@ void CModuleMr3::SetCameraView(int i, int c) {
     p->m_height = 0x1AE1;
     b->m_eyeView = 1;
     b->m_cockpitView = 0;
-    if ((u32)(m_race->m_settings->m_discipline - 5) >= 2) {
+    if (m_race->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
+        m_race->m_settings->m_discipline !=
+            RaceSettings::DISCIPLINE_FREESTYLE) {
       break;
     }
     p->m_viewKind = 5;
@@ -762,7 +765,8 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->m_swingState = 5;
       }
       r = 0;
-      if (gRace->m_race->m_settings->m_discipline == 5) {
+      if (gRace->m_race->m_settings->m_discipline ==
+          RaceSettings::DISCIPLINE_TRIAL) {
         r = o->m_replaying != 0;
       }
       if (r) {

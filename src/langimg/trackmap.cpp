@@ -29,7 +29,8 @@ void TrackMapInit(TrackMap *c, int a, int b) {
 void TrackMapDraw(TrackMap *m) {
   Race *r = gRace->m_race;
 
-  if ((u32)(r->m_settings->m_discipline - 5) >= 2) {
+  if (r->m_settings->m_discipline != RaceSettings::DISCIPLINE_TRIAL &&
+      r->m_settings->m_discipline != RaceSettings::DISCIPLINE_FREESTYLE) {
     if (m->m_dot) {
       int *pl = r->m_placeOf;
       int i = 0;

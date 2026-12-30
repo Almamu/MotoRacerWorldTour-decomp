@@ -396,6 +396,18 @@ struct RaceSplit {
 };
 // The race's settings (what its m_10 points at)
 struct RaceSettings {
+  // The track's discipline (m_discipline; a track's type, gTrackTypes, is in
+  // the same numbering). 4 is another off-road one, its name unknown
+  enum {
+    DISCIPLINE_MOTOCROSS = 1,
+    DISCIPLINE_SUPERCROSS = 2,
+    DISCIPLINE_SPEED = 3,
+    DISCIPLINE_TRIAL = 5,
+    DISCIPLINE_FREESTYLE = 6,
+    DISCIPLINE_DRAGSTER = 7,
+    DISCIPLINE_TRAFFIC = 8
+  };
+
   u8 m_00[0x4D8];
   // 0x4D8: the time before the line (lap -1) is lap 0's
   // (CModuleMr3::EntryAddTime; the HUD's lap times)
@@ -416,8 +428,7 @@ struct RaceSettings {
   int m_viewNear[4];
   int m_viewClose[4];
   int m_viewFov[4];
-  int m_discipline; // 0x52C: the database's: 1 motocross, 2 supercross, 3
-                    // speed, 5 trial, 6 freestyle, 7 dragster, 8 traffic
+  int m_discipline; // 0x52C: the database's (DISCIPLINE_*)
   int m_eyeHalfWidth;
   u8 m_bgColour[4];   // the display's background (chunk_37b reads its bytes;
                       // chunk_65 the word, the screen's)
@@ -434,6 +445,18 @@ struct RaceSettings {
   char *m_lengthMiles; // and in miles
 };
 struct Race {
+  // The discipline in the game's numbering (m_trackKind; RaceKindOfType maps
+  // RaceSettings' to it); speed and dragster pick the cameras' tables
+  enum {
+    TRACK_NONE, // traffic
+    TRACK_MOTOCROSS,
+    TRACK_SUPERCROSS,
+    TRACK_TRIAL,
+    TRACK_FREESTYLE,
+    TRACK_SPEED,
+    TRACK_DRAGSTER
+  };
+
   // The race's mode (m_mode, one bit; RacePostModules picks it from the game
   // mode and the players), and the sets of them the race tests
   enum {
@@ -462,10 +485,8 @@ struct Race {
     int m_laps;
     s8 m_lapsB; // its low byte (chunk_34 compares an s8 lap with it)
   };
-  int m_trackKind; // the discipline in the game's numbering (RaceTrackKind's,
-                   // Mr3RaceArgs::m_kind): 1 motocross, 2 supercross, 3 trial,
-                   // 4 freestyle, 5 speed, 6 dragster (5 and 6 pick the
-                   // cameras' tables)
+  int m_trackKind; // the discipline in the game's numbering (TRACK_*;
+                   // RaceTrackKind's, Mr3RaceArgs::m_kind)
   int m_0C; // the bikes' data (the level's; each entry's m_info, a RaceInfo)
   RaceSettings *m_settings; // the track's settings (the level's)
   // the race's length in points: the lap's sections' points times the laps
