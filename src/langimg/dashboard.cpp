@@ -196,7 +196,7 @@ void RaceGap::Draw(int i) {
     if (m_image[i]) {
       gSpriteMode = 4;
       gSpriteLevel = 0x80;
-      gSpriteColour = 0xFFFFFF;
+      gSpriteColour.m_word = 0xFFFFFF;
       m_image[i]->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
     }
     Font::s_flags = 0;

@@ -50,11 +50,11 @@ int VrmTexture::Draw(int align, int x, int y) {
   p[0] = 0x04000000;
   if (gSpriteMode & 8) {
     if (gSpriteMode & 4) {
-      p[1] =
-          0x66000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
+      p[1] = 0x66000000 | (gSpriteColour.m_rgb.m_blue << 16) |
+             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     } else {
-      p[1] =
-          0x64000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
+      p[1] = 0x64000000 | (gSpriteColour.m_rgb.m_blue << 16) |
+             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     }
   } else if (gSpriteMode & 4) {
     int b = gSpriteLevel;
@@ -167,11 +167,11 @@ int VrmTexture::DrawScaled(int align, int x, int y, int sx, int sy,
   p[0] = 0x09000000;
   if (gSpriteMode & 8) {
     if (gSpriteMode & 4) {
-      p[1] =
-          0x66000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
+      p[1] = 0x66000000 | (gSpriteColour.m_rgb.m_blue << 16) |
+             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     } else {
-      p[1] =
-          0x64000000 | (gSpriteBlue << 16) | (gSpriteGreen << 8) | gSpriteRed;
+      p[1] = 0x64000000 | (gSpriteColour.m_rgb.m_blue << 16) |
+             (gSpriteColour.m_rgb.m_green << 8) | gSpriteColour.m_rgb.m_red;
     }
   } else if (gSpriteMode & 4) {
     int b = gSpriteLevel;
@@ -624,9 +624,7 @@ u8 gSpriteMode = 0;
 u8 gSpriteLevel = 0x80;
 u8 D_800C885E = 0;
 u8 D_800C885F = 0;
-u8 gSpriteRed = 0;
-u8 gSpriteGreen = 0;
-u8 gSpriteBlue = 0;
+SpriteColour gSpriteColour = {{0, 0, 0}};
 Camera *gCamera = 0;
 Matrix *gViewMatrix = 0;
 Display *gDisplay = 0;

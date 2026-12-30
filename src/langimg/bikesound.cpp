@@ -54,14 +54,14 @@ void BikeSound::Stop() {
 }
 
 // The voices' bank through a second name for its address (gSndWorldB: with one
-// name CSE kept the first call's high half in $s1 for the later ones, which
-// pushed the saved registers one along; the file's -G1024 doesn't make the
-// 0x1D00 bytes small, and -G8192 changes Stop's and others' order). The entry
-// read once after the three arms (with it
-// read in each arm, the scheduler kept that load ahead of the speed's sign,
-// which then took a register the original leaves free), the speed's absolute
-// value a variable of its own, and the -1 in a local kept in $s0 for the second
-// test.
+// name CSE shares the address with SndWorldStopVoice's inlined gSndWorld and
+// keeps the first call's high half in $s1 for the later ones (61 of 121 off),
+// which pushes the saved registers one along; the file's -G5956 doesn't make
+// the 0x1D00 bytes small, and -G8192 changes Stop's and others' order). The
+// entry read once after the three arms (with it read in each arm, the scheduler
+// kept that load ahead of the speed's sign, which then took a register the
+// original leaves free), the speed's absolute value a variable of its own, and
+// the -1 in a local kept in $s0 for the second test.
 extern SndWorld gSndWorldB asm("gSndWorld");
 /* The rolling sound: by the surface under the rear wheel
  * (MotoBase::RearSurface; the table by the race's kind), its volume from the

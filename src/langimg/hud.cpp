@@ -288,7 +288,7 @@ int HudSprite::Draw(Screen *a) {
   if (HudItem::Draw(a)) {
     gSpriteMode = m_drawMode;
     gSpriteLevel = m_drawLevel;
-    gSpriteColour = m_colour;
+    gSpriteColour.m_word = m_colour;
     r = ((VrmTexture *)gVrmTable[m_image])->Draw(m_align, m_sx, m_sy);
     if (!r) {
       Release();

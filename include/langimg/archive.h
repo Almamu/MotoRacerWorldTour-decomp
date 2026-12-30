@@ -47,9 +47,9 @@ struct Archive {
 typedef void (*CdReadHook)(void *buf);
 
 // Read as arrays of unknown size, used as [0] (their addresses taken apart)
-extern int gCdReading[];          // a CD read is going on
-extern CdReadHook *gCdReadHook[]; // called on what CdReadSectors read
-extern Archive *gArchive[];       // MR3.DAT
+extern int gCdReading[];           // a CD read is going on
+extern CdReadHook *gCdReadHook[1]; // called on what CdReadSectors read
+extern Archive *gArchive[];        // MR3.DAT
 
 void CdReadingBegin(void);
 void CdReadingEnd(void);

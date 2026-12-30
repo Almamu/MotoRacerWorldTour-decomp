@@ -911,7 +911,6 @@ void ScreenPosKeyDown(Ev *ev, CModule *module, ScenePlayer *p);
 
 extern char *gDbFileName;
 extern char gDbFileNameFormat[];
-extern u8 gDefaultLanguage;
 char *DbFileName(void);
 extern int gTeams, gTeamNames, gSeriesTable, gPlacePoints, gDemoReplays,
     gDbTexts;
@@ -1339,7 +1338,7 @@ char *DbFileName(void) {
     if (gBootInfo && gBootInfo->m_magic == 0x12345670) {
       v = gBootInfo->m_languageB;
     } else {
-      v = gDefaultLanguage;
+      v = (u8)gDefaultLanguage[0];
     }
     gDbFileName[10] = v + '0';
   }
@@ -1559,10 +1558,7 @@ int D_800C9D34[2] = {-1, 0};
 
 s8 D_800C9D3C = 0;
 s8 D_800C9D3D = 0;
-// Defined under another name: DbFileName reads its first byte through a u8
-// declaration (small to GCC, one la); one of the array splits the address
-int gDefaultLanguage_def[8] __asm__("gDefaultLanguage") = {0, -1, 0, -1,
-                                                           0, -1, 0, -1};
+int gDefaultLanguage[8] = {0, -1, 0, -1, 0, -1, 0, -1};
 int gSeriesStartEntry[5] = {-1, -1, -1, -1, -1};
 s8 gWidescreen = 0;
 int D_800C9D78 = 30000; // no code names these two
