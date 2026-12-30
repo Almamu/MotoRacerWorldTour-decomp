@@ -39,8 +39,8 @@ struct RacePanel {
                       // at 7)
   char m_best[16];    // 0xC8: the best lap's time
   char m_racers[2];   // 0xD8: "/" and the racers' count
-  short m_mark;       // 0xDA: the mode's marker (a 3-byte string)
-  u8 m_DC[0xC];
+  char m_mark[3];     // 0xDA: the mode's marker
+  u8 m_DD[0xB];
   char m_laps[16];  // 0xE8: "/" and the laps' count, then " laps" or " lap"
   int m_units[2];   // 0xF8: each row's speed units
   void *m_icons[2]; // 0x100: each row's icon
