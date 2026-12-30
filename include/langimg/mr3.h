@@ -175,10 +175,12 @@ struct Mr3Static {
 extern "C" {
 
 // The level's bike models (CModuleMr3::m_lods, one of its SDF roots): what
-// CModuleMr3::BikeDraw (chunk_38) draws by detail and selection, and the poses
-// RaceEntry::Animate reads (from 4)
+// CModuleMr3::BikeDraw (chunk_38) draws by detail and selection, and the
+// rider's poses RaceEntry::Animate reads
 struct Mr3BikeModels {
-  u8 m_00[0x290];
+  u8 m_00[4];
+  Pose m_poses[9]; // 0x04: [1] the pose put back, [8] the one set by ids
+  u8 m_100[0x190];
   struct AnimModel *m_models[1][2]; // by detail, then selection
   FaceAnim m_faces[2][2];           // 0x298: the faces' animations
 };

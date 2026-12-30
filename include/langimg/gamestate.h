@@ -22,7 +22,10 @@
 // made with (three characters) and two more numbers
 struct Record {
   int m_value;
-  char m_name[4];
+  union {
+    char m_name[4]; // its maker's initials
+    int m_nameWord; // the same, copied as one word
+  };
   short m_racer; // the racer who made it (its index in the race); -1 after the
                  // race
   short m_grid;  // its entry's m_grid (RecordTable::Insert's d), -1 none

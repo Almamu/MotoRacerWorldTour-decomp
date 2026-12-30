@@ -8991,7 +8991,10 @@ two (or two merged into one).
   `-fmove-all-movables` hoisted the array's `%hi` out of the loop (then
   rematerialized through `$t8`); through `extern int D_800C6FD8_s
   asm("D_800C6FD8");` (read as `(u16 *)&D_800C6FD8_s`) it's one `la` in
-  the loop, as the original's. But a small alias whose address has a
+  the loop, as the original's. (Since racebikes is built at -G5956 the
+  table is small data itself: `gBikeCombos.m_keys[i][n]`, a struct's
+  two-dimensional member indexed, adds the row's and the key's offsets
+  first and the table's address last, as the original.) But a small alias whose address has a
   constant offset folded in (`((short *)&x)[i + 0x800]`) is a constant the
   loop pass hoists after all (chunk_42's `MotoAi::Turn`).
 - **The base of an indexed address through an accessor.** When the
