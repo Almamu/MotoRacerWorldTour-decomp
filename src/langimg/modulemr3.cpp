@@ -39,21 +39,10 @@ extern char gCModuleMr3Name[];
 }
 
 /* The constructor: chunk_23's, the vtable pointer, its members' (the rumble,
- * the gaps, the frustums, the mesh; the signs, HudSprites, in its body), then
- * its fields. */
+ * the gaps, the frustums, the mesh, the signs), then its fields. */
 CModuleMr3::CModuleMr3() {
-  int i;
   int k;
 
-  {
-    Mr3Part *e = m_signs;
-
-    i = 1;
-    do {
-      new (e) HudSprite;
-      e++;
-    } while (--i != -1);
-  }
   m_kind = KIND_MR3;
   m_gameMenu = 0;
   m_paused = 0;

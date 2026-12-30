@@ -478,9 +478,7 @@ void CModuleMr3::RaceReset() {
       (&((BikeControls *)m_controls)[i])->Clear();
     }
     for (i = 1; i >= 0; i--) {
-      VtEntry *v = &m_signs[i].m_0C[5];
-
-      ((void (*)(void *))v->m_func)((char *)&m_signs[i] + v->m_delta);
+      m_signs[i].Release();
     }
     switch (gDisplayTable.GetDisplay(m_display)->m_screens.m_layout) {
     case -1:
