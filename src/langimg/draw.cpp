@@ -600,10 +600,10 @@ void ModelDrawF3(MeshTri *t, SVECTOR *v, int n) {
         p[0] = 0x04000000;
         GTE_MFC2(opz, 24);
         if (opz < 0) {
-          if ((flags >> 30 & 1) != 1) {
+          if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
-          if (flags & 0x80) {
+          if (flags & FaceTri::FLAG_DARK_BEHIND) {
             col = (col >> 1) + 0x10000000;
           }
         }
@@ -678,10 +678,10 @@ void ModelDrawF3Semi(MeshTri *t, SVECTOR *v, int n) {
                                        GPU_DRAW_TO_DISPLAY | GPU_DRAW_DITHER);
         GTE_MFC2(opz, 24);
         if (opz < 0) {
-          if ((flags >> 30 & 1) != 1) {
+          if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
-          if (flags & 0x80) {
+          if (flags & FaceTri::FLAG_DARK_BEHIND) {
             col = (col >> 1) + 0x11000000;
           }
         }
@@ -761,10 +761,10 @@ void ModelDrawG3(MeshTriG *t, SVECTOR *v, int n) {
         p[5] = c2;
         GTE_MFC2(opz, 24);
         if (opz < 0) {
-          if ((flags >> 30 & 1) != 1) {
+          if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
-          if (flags & 0x80) {
+          if (flags & FaceTri::FLAG_DARK_BEHIND) {
             p[1] = (c0 >> 1) + 0x18000000;
             p[3] = c1 >> 1;
             p[5] = c2 >> 1;
@@ -849,10 +849,10 @@ void ModelDrawG3Semi(MeshTriG *t, SVECTOR *v, int n) {
         p[7] = c2;
         GTE_MFC2(opz, 24);
         if (opz < 0) {
-          if ((flags >> 30 & 1) != 1) {
+          if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
             continue;
           }
-          if (flags & 0x80) {
+          if (flags & FaceTri::FLAG_DARK_BEHIND) {
             p[3] = (c0 >> 1) + 0x19000000;
             p[5] = c1 >> 1;
             p[7] = c2 >> 1;
@@ -953,10 +953,10 @@ void ModelDrawG4(MeshQuadG *t, SVECTOR *v, int n) {
           GTE_NCLIP();
           GTE_MFC2(opz2, 24);
           if (opz2 >= -12) {
-            if ((flags >> 30 & 1) != 1) {
+            if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
               continue;
             }
-            if (flags & 0x80) {
+            if (flags & FaceTri::FLAG_DARK_BEHIND) {
               c0 = (c0 >> 1) + 0x1C000000;
               c1 >>= 1;
               c2 >>= 1;
@@ -1054,10 +1054,10 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n) {
           GTE_NCLIP();
           GTE_MFC2(opz2, 24);
           if (opz2 >= -12) {
-            if ((flags >> 30 & 1) != 1) {
+            if ((flags >> FaceTri::TWO_SIDED_BIT & 1) != 1) {
               continue;
             }
-            if (flags & 0x80) {
+            if (flags & FaceTri::FLAG_DARK_BEHIND) {
               p[1] = (col >> 1) + 0x14000000;
             }
           }
@@ -1192,8 +1192,8 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
         GTE_NCLIP();
         GTE_MFC2(m, 24);
         if (m >= -12) {
-          if ((k >> 30) & 1) {
-            if (k & 0x80) {
+          if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+            if (k & FaceTri::FLAG_DARK_BEHIND) {
               c0 = (c0 >> 1) + 0x1D000000;
               c1 >>= 1;
               c2 >>= 1;
@@ -1274,7 +1274,7 @@ void ModelDrawGT3(FaceTriG *f, SVECTOR *v, int n) {
         p[1] = c0;
         p[4] = c1;
       }
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(fl, 24);
         if (fl < 0) {
           continue;
@@ -1393,7 +1393,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
           continue;
         }
         GTE_SWC2(14, 44, q);
-        if (!((k >> 30) & 1)) {
+        if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
           if (s < 0) {
             GTE_NCLIP();
             GTE_MFC2(m, 24);
@@ -1475,7 +1475,7 @@ void ModelDrawFT3(FaceTri *f, SVECTOR *v, int n) {
         p[5] = uv1;
         *(u16 *)&p[7] = uv2;
       }
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         GTE_MFC2(fl, 24);
         if (fl < 0) {
           continue;
@@ -1579,7 +1579,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
         continue;
       }
       GTE_SWC2(14, 32, q);
-      if (!((k >> 30) & 1)) {
+      if (!((k >> FaceTri::TWO_SIDED_BIT) & 1)) {
         if (s < 0) {
           GTE_NCLIP();
           GTE_MFC2(m, 24);
@@ -1755,7 +1755,7 @@ void ModelDraw(int *model, Matrix *e) {
   Model *o = (Model *)model;
   int sp;
 
-  if (o->m_mesh->m_flags & 4) {
+  if (o->m_mesh->m_flags & ModelMesh::FLAG_ENV_MAP) {
     Vector3 v;
 
     v.vx = e->t[0];
@@ -1768,7 +1768,7 @@ void ModelDraw(int *model, Matrix *e) {
   }
   ModelSetMatrix(e, o->m_scale);
   sp = SetSp(0x1F8003F0);
-  if (o->m_mesh->m_flags & 2) {
+  if (o->m_mesh->m_flags & ModelMesh::FLAG_CELLS) {
     gModelInScratch = 0;
     ModelDrawCells(o);
   } else {
@@ -1869,8 +1869,8 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
           GTE_NCLIP();
           GTE_MFC2(m, 24);
           if (m > 0) {
-            if ((k >> 30) & 1) {
-              if (f->m_flags & 0x80) {
+            if ((k >> FaceTri::TWO_SIDED_BIT) & 1) {
+              if (f->m_flags & FaceTri::FLAG_DARK_BEHIND) {
                 p[3] = (col >> 1) + 0x15000000;
               }
             } else {
