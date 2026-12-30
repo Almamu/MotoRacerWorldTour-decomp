@@ -35,8 +35,8 @@ ModuleRunner::ModuleRunner() {
   m_frames = 0;
 }
 
-/* The destructor: the kind 0x13 modules removed, then the slots'. */
-ModuleRunner::~ModuleRunner() { RemoveKind(0x13); }
+/* The destructor: every kind's modules removed, then the slots'. */
+ModuleRunner::~ModuleRunner() { RemoveKind(CModule::KIND_ANY); }
 
 /* The timer ticked, and the frame's time and the first kept. */
 void ModuleRunner::Tick(int a) {
@@ -64,15 +64,15 @@ ModuleMsg::ModuleMsg() {
   m_free = 1;
 }
 
-/* The first free item of eight, set up: its values by its kind follow. */
-ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
+/* The first free item of eight, set up: its values by what it does follow. */
+ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int what, ...) {
   ModuleMsg *t = 0;
   va_list ap;
   int i = 0;
   int x;
 
   while (!t) {
-    if (i >= 8) {
+    if (i >= ModuleRunner::MSG_COUNT) {
       break;
     }
     if (p->m_free == 1) {
@@ -81,32 +81,32 @@ ModuleMsg *ModuleRunnerPost(ModuleMsg *p, int a, int b, int kind, ...) {
     p++;
     i++;
   }
-  va_start(ap, kind);
+  va_start(ap, what);
   if (t) {
     t->m_free = 0;
-    t->m_what = kind;
+    t->m_what = what;
     t->m_delay = b;
     t->m_pass = a;
     t->m_postTime = gTimer.m_now.m_t;
-    switch (kind) {
-    case 0:
+    switch (what) {
+    case ModuleMsg::WHAT_NONE:
       break;
-    case 1:
+    case ModuleMsg::WHAT_DELETE:
       t->m_module = (CModule *)va_arg(ap, int);
       break;
-    case 2:
+    case ModuleMsg::WHAT_CREATE:
       t->m_kind = va_arg(ap, int);
       t->m_subKind = va_arg(ap, int);
       t->m_arg = (int *)va_arg(ap, int);
       t->m_moduleFlags = va_arg(ap, int);
       break;
-    case 3:
-    case 4:
-    case 5:
+    case ModuleMsg::WHAT_SET_DISPLAY:
+    case ModuleMsg::WHAT_SET_SUB:
+    case ModuleMsg::WHAT_SET_LIFE:
       t->m_module = (CModule *)va_arg(ap, int);
       t->m_arg = (int *)va_arg(ap, int);
       break;
-    case 8:
+    case ModuleMsg::WHAT_SET_SLOTS:
       t->m_slotsOwner = (ModuleSlotsOwner *)va_arg(ap, int);
       t->m_slotCount = 0;
       if (t->m_slotsOwner) {
@@ -139,7 +139,7 @@ int ModuleRunner::RunMessages() {
     int all;
 
     do {
-      for (i = 0; i < 8; i++) {
+      for (i = 0; i < MSG_COUNT; i++) {
         ModuleMsg *m = &((ModuleMsg *)this)[i];
 
         if (m->m_free || m->m_pass != pass) {
@@ -149,12 +149,12 @@ int ModuleRunner::RunMessages() {
           continue;
         }
         switch (m->m_what) {
-        case 0:
+        case ModuleMsg::WHAT_NONE:
           break;
-        case 8:
+        case ModuleMsg::WHAT_SET_SLOTS:
           SetSlotsV(m->m_slotsOwner, m->m_slotCount, m->m_slotKinds);
           break;
-        case 1: {
+        case ModuleMsg::WHAT_DELETE: {
           int k = -1;
 
           if (m_slots.m_owner) {
@@ -170,7 +170,7 @@ int ModuleRunner::RunMessages() {
             }
             if (k != -1) {
               x->Stop();
-              m->m_what = 7;
+              m->m_what = ModuleMsg::WHAT_SLOT_GONE;
               m->m_module = 0;
             }
           }
@@ -181,18 +181,18 @@ int ModuleRunner::RunMessages() {
           }
           break;
         }
-        case 2: {
+        case ModuleMsg::WHAT_CREATE: {
           CModule *x;
           int k;
 
           switch (m->m_kind) {
-          case 0x10:
+          case CModule::KIND_MR3:
             x = new CModuleMr3;
             break;
-          case 0x11:
+          case CModule::KIND_MENU:
             x = new CModuleMenu;
             break;
-          case 0x12:
+          case CModule::KIND_GAME_MENU:
             x = new CModuleGameMenu;
             break;
           }
@@ -215,7 +215,7 @@ int ModuleRunner::RunMessages() {
                 m_slots.m_args[k] = (int)m->m_arg;
                 m_slots.m_passes[k] = m->m_pass;
                 m_slots.m_flags[k] = m->m_moduleFlags;
-                m->m_what = 6;
+                m->m_what = ModuleMsg::WHAT_SLOT_MADE;
               } else {
                 m_slots.m_count--;
                 if (!x) {
@@ -245,25 +245,26 @@ int ModuleRunner::RunMessages() {
           }
           break;
         }
-        case 6:
+        case ModuleMsg::WHAT_SLOT_MADE:
           made++;
-          m->m_what = 0;
+          m->m_what = ModuleMsg::WHAT_NONE;
           break;
-        case 7:
+        case ModuleMsg::WHAT_SLOT_GONE:
           gone++;
-          m->m_what = 0;
+          m->m_what = ModuleMsg::WHAT_NONE;
           break;
-        case 3:
+        case ModuleMsg::WHAT_SET_DISPLAY:
           m->m_module->SetDisplay((int)m->m_arg);
           break;
-        case 4:
+        case ModuleMsg::WHAT_SET_SUB:
           m->m_module->m_sub = (int)m->m_arg;
           break;
-        case 5:
+        case ModuleMsg::WHAT_SET_LIFE:
           m->m_module->m_life = (int)m->m_arg;
           break;
         }
-        if ((u32)(m->m_what - 6) >= 2) {
+        if (m->m_what != ModuleMsg::WHAT_SLOT_MADE &&
+            m->m_what != ModuleMsg::WHAT_SLOT_GONE) {
           m->m_free = 1;
         }
       }
@@ -277,7 +278,7 @@ int ModuleRunner::RunMessages() {
               int n = 0; // the slots' modules added
 
               pass = 0;
-              for (; pass < 5; pass++) {
+              for (; pass < PASS_COUNT; pass++) {
                 for (i = 0; i < m_slots.m_count; i++) {
                   if (m_slots.m_passes[i] == pass) {
                     CModule *x = (CModule *)m_slots.m_modules[i];
@@ -318,7 +319,7 @@ int ModuleRunner::RunMessages() {
       for (all = 1, i = 0; all; i++) {
         ModuleMsg *m;
 
-        if (i >= 8) {
+        if (i >= MSG_COUNT) {
           break;
         }
         m = &((ModuleMsg *)this)[i];
@@ -327,7 +328,7 @@ int ModuleRunner::RunMessages() {
       i = 0;
     } while (!all);
     pass++;
-  } while (pass < 5);
+  } while (pass < PASS_COUNT);
   return 1;
 }
 
@@ -507,8 +508,8 @@ int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
     ModuleNode *first;
     ModuleNode *prev;
 
-    if (sub == 5) {
-      sub = 4;
+    if (sub == CModule::SUB_ANY) {
+      sub = CModule::SUB_LAST;
     }
     x->m_sub = sub;
     n = m_list;
@@ -570,7 +571,8 @@ int ModuleRunner::Add(CModule *x, int sub, int s, int *args) {
   return r;
 }
 
-/* The first in the list of a kind (0x13: any) and a sub-kind (5: any). */
+/* The first in the list of a kind (KIND_ANY: any) and a sub-kind (SUB_ANY:
+ * any). */
 CModule *ModuleRunner::Find(int kind, int sub) {
   CModule *r = 0;
   ModuleNode *n = m_list;
@@ -578,7 +580,8 @@ CModule *ModuleRunner::Find(int kind, int sub) {
   while (n && !r) {
     CModule *x = n->m_obj;
 
-    if ((kind == 0x13 || x->m_kind == kind) && (sub == 5 || x->m_sub == sub)) {
+    if ((kind == CModule::KIND_ANY || x->m_kind == kind) &&
+        (sub == CModule::SUB_ANY || x->m_sub == sub)) {
       r = x;
     } else {
       n = n->m_next;
@@ -645,14 +648,14 @@ int ModuleRunner::Remove(CModule *x) {
   return 1;
 }
 
-/* The list's objects of a kind (0x13: all) stopped and deleted. */
+/* The list's objects of a kind (KIND_ANY: all) stopped and deleted. */
 int ModuleRunner::RemoveKind(int kind) {
   ModuleNode *n = m_list;
 
   while (n) {
     ModuleNode *next = n->m_next;
 
-    if (kind == 0x13 || n->m_obj->m_kind == kind) {
+    if (kind == CModule::KIND_ANY || n->m_obj->m_kind == kind) {
       n->m_obj->ClearDisplay();
       n->m_obj->Stop();
       Remove(n->m_obj);

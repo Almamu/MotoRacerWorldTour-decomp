@@ -78,7 +78,7 @@ extern s8 D_800C9D3D;
 CModuleMenu::CModuleMenu() {
   m_life = -1;
   m_display = -1;
-  m_kind = 0x11;
+  m_kind = KIND_MENU;
   m_padHandlers = gMenuPadHandlers;
   m_scene = 0;
   m_camera = 0;
@@ -686,8 +686,11 @@ int CModuleMenu::Frame() {
           Quit();
           m_endCine = 1;
           m_endCineCheat = 0;
-          ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
-                           &gMr3RaceArgs, 7);
+          ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1,
+                           ModuleMsg::WHAT_CREATE, CModule::KIND_MENU, 2,
+                           &gMr3RaceArgs,
+                           CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                               CModule::FLAG_INPUT);
           gGameState.m_settings.m_restartMenu = s;
         }
       } else {
@@ -708,8 +711,10 @@ int CModuleMenu::Frame() {
       RaceStart();
     } else {
       Quit();
-      ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, 2, 0x11, 2,
-                       &gMr3RaceArgs, 7);
+      ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 2, -1, ModuleMsg::WHAT_CREATE,
+                       CModule::KIND_MENU, 2, &gMr3RaceArgs,
+                       CModule::FLAG_ACTIVE | CModule::FLAG_VISIBLE |
+                           CModule::FLAG_INPUT);
     }
     break;
   }
@@ -720,7 +725,8 @@ int CModuleMenu::Frame() {
 }
 
 void CModuleMenu::Quit() {
-  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, 1, this);
+  ModuleRunnerPost(gMr3ModuleRunner.m_msgs, 0, -1, ModuleMsg::WHAT_DELETE,
+                   this);
   if (m_scene) {
     m_scene->Free(1, 1);
   }

@@ -56,6 +56,21 @@ struct CModuleFlags {
 
 // The base (0x6C bytes: its data, then the vtable pointer GCC puts after it)
 struct CModule {
+  // The kinds the runner makes (m_kind, ModuleMsg::WHAT_CREATE's)
+  enum {
+    KIND_MR3 = 0x10, // the race (CModuleMr3)
+    KIND_MENU,       // the menus (CModuleMenu)
+    KIND_GAME_MENU,  // the in-race menu (CModuleGameMenu)
+    KIND_ANY         // ModuleRunner::Find and RemoveKind: every kind
+  };
+  // The flags' bits (m_00, CModuleFlags; ModuleMsg::m_moduleFlags)
+  enum { FLAG_ACTIVE = 1, FLAG_VISIBLE = 2, FLAG_INPUT = 4 };
+  // The sub-kinds order the runner's list (m_sub, 0 to 4)
+  enum {
+    SUB_LAST = 4, // the last (ModuleRunner::Add puts SUB_ANY here)
+    SUB_ANY       // ModuleRunner::Find: every sub-kind
+  };
+
   CModule();
   virtual ~CModule();
   union {
@@ -67,7 +82,7 @@ struct CModule {
                 // bits (hud.h, m_mask)
   int m_start;  // 0x08: when it started
   int m_life;   // 0x0C: how long it lasts, or -1
-  int m_kind;   // 0x10
+  int m_kind;   // 0x10: KIND_*
   int m_sub;    // 0x14: its sub-kind
   int m_display;     // 0x18: the display it's on, or -1
   char m_name[0x40]; // 0x1C
@@ -397,12 +412,24 @@ void FrameEndHook(int a);
 // A message (0x50 bytes; ModuleRunnerPost): free (m_00 1), or run in pass
 // m_10 once its delay has passed
 struct ModuleMsg {
-  int m_free;     // 1: free
-  int m_delay;    // its delay, or -1
-  int m_postTime; // when it was posted
-  int m_what; // what: 1 a module stopped and deleted, 2 one made, 8 the slots
-              // set
-  int m_pass; // the pass it runs in
+  // What it does (m_what)
+  enum {
+    WHAT_NONE,        // nothing
+    WHAT_DELETE,      // m_module stopped and deleted
+    WHAT_CREATE,      // a module of m_kind made, for a slot or added
+    WHAT_SET_DISPLAY, // m_module put on the display m_arg
+    WHAT_SET_SUB,     // m_module's sub-kind set to m_arg
+    WHAT_SET_LIFE,    // m_module's life set to m_arg
+    WHAT_SLOT_MADE,   // a slot's module made (counted, then WHAT_NONE)
+    WHAT_SLOT_GONE,   // a slot's module deleted (counted, then WHAT_NONE)
+    WHAT_SET_SLOTS    // the runner's slots set (m_slotsOwner, m_slotKinds)
+  };
+
+  int m_free;        // 1: free
+  int m_delay;       // its delay, or -1
+  int m_postTime;    // when it was posted
+  int m_what;        // what it does (WHAT_*)
+  int m_pass;        // the pass it runs in
   CModule *m_module; // the module
   int m_kind;        // the kind to make
   int m_subKind;     // its sub-kind
@@ -468,7 +495,12 @@ struct ModuleSlots {
 };
 
 struct ModuleRunner {
-  ModuleMsg m_msgs[8];
+  enum {
+    MSG_COUNT = 8, // the messages (m_msgs)
+    PASS_COUNT = 5 // the passes the messages run in (ModuleMsg::m_pass)
+  };
+
+  ModuleMsg m_msgs[MSG_COUNT];
   ModuleSlots m_slots; // 0x280
   int m_frames;        // frames run
   int m_nextId;        // the next module's m_id
