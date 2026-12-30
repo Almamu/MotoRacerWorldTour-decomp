@@ -143,8 +143,6 @@ static inline void RelativeAngles(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
   a->AnglesXYZ(out);
 }
 
-static inline void MarkChannel(AnimChannel *c) { c->m_flags |= 0x1000; }
-
 // The shape set up on its bike: placed at the bike's matrix, its points with it
 void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
                       RaceEntry *bike, SVECTOR *rot) {
@@ -196,7 +194,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
     Anim *s = &m_owner->m_anim;
 
     s->m_chans[2].m_parentMat = &m_channelMatrix;
-    MarkChannel(&s->m_chans[2]);
+    s->m_chans[2].MarkParentMatrixSet();
     s->m_twoPass = 1;
   }
   m_channelMatrix.Identity();
@@ -889,16 +887,14 @@ void CrashBody::Place() {
   m_centrePlaced.Set(t);
 }
 
-static inline AnimChannel *Chan18Of(Anim *a) { return &a->m_chans[2]; }
-
 /* The body let go: the rider's channel 2 hooked to its parent's matrix again,
  * and the bike put on its ground. */
 void CrashBody::End() {
   Anim *a = &m_owner->m_anim;
   AnimChannel *c;
 
-  Chan18Of(a)->m_flags &= ~0x1000;
-  c = Chan18Of(a);
+  a->RiderChannel()->m_flags &= ~0x1000;
+  c = a->RiderChannel();
   if (!(c->m_flags & 0x1000)) {
     c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
   }

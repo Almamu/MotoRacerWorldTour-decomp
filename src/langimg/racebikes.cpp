@@ -1829,9 +1829,6 @@ void RaceEntry::Restart() {
   m_trick = FIRST_TRICK_TRACK;
 }
 
-// The animation's third channel
-static inline AnimChannel *Chan39Of(Anim *l) { return &l->m_chans[2]; }
-
 // Both cameras placed at a model's position
 static inline void PlaceShadows(RaceEntry *o, MotoBase *d) {
   Vector3 v = ((Cobjet *)d)->m_pos;
@@ -1859,8 +1856,8 @@ void RaceEntry::Reset() {
   m_crashing = 0;
   m_crashDone = 0;
   l = &m_anim;
-  Chan39Of(l)->m_flags &= ~AnimChannel::FLAG_PARENT_MATRIX_SET;
-  c = Chan39Of(l);
+  l->RiderChannel()->m_flags &= ~AnimChannel::FLAG_PARENT_MATRIX_SET;
+  c = l->RiderChannel();
   if (!(c->m_flags & AnimChannel::FLAG_PARENT_MATRIX_SET)) {
     c->m_parentMat = c->m_parent ? c->m_parent->m_mat : 0;
   }
@@ -2346,11 +2343,9 @@ static inline void SVecWiden(Vector3 *d, PosePosition *s) {
   d->vz = z;
 }
 
-// A pose's root position, widened (built in the caller's temporary, so the
+// The pose's root position, widened (built in the caller's temporary, so the
 // shift's result goes straight into a fresh vector in the first slot)
-static inline Vector3 PoseRoot(Pose *sq) return d {
-  SVecWiden(&d, &sq->m_positions[2]);
-}
+inline Vector3 Pose::RootPosition() return d { SVecWiden(&d, &m_positions[2]); }
 
 /* A bike's crash steps. The crash state is re-read through its byte field (its
  * sign extension), the shape's position copied field by field, the translation
@@ -2405,7 +2400,7 @@ void RaceEntry::CrashStep(CollSurface *surface) {
 
           m_crashing = -2;
           g = (u8 *)&m_player;
-          Vector3 t = PoseRoot(sq) << 12 - m_anim.m_model->m_shift;
+          Vector3 t = sq->RootPosition() << 12 - m_anim.m_model->m_shift;
           Vector3 u, w;
 
           ((AnimTrackPlayer *)g)->Start(m_riderTracks[k], gTimer.m_gameTime, 0);

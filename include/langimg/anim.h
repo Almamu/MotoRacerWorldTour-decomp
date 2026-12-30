@@ -20,26 +20,24 @@
 struct AnimFace {
   u32 m_p01;
   int m_p23;
-  u32 m_08;      // never read
-  int m_uv0Clut; // the first UV and the CLUT
-  int m_uv1Page; // the second UV and the page
-  u32 m_uv23;    // the third UV (and the fourth's, a quad's)
-  u32 m_flags;   // flags: 0x40000-0x200000 the points to keep (bits 14-16 and
-                 // 22-24 index the depths' table), 11-12 a bias
+  u32 m_unused08; // never read
+  int m_uv0Clut;  // the first UV and the CLUT
+  int m_uv1Page;  // the second UV and the page
+  u32 m_uv23;     // the third UV (and the fourth's, a quad's)
+  u32 m_flags;    // flags: 0x40000-0x200000 the points to keep (bits 14-16 and
+                  // 22-24 index the depths' table), 11-12 a bias
 };
 
 // A model's part: where its channel puts it, and its points and faces
 struct AnimPart {
   Vector3 m_pos;     // its position
   short m_angles[3]; // its angles
-  u8 m_12[2];
+  u8 m_unused12[2];
   u16 m_faceCount;    // how many faces
   u8 m_pointCount;    // how many points
-  u8 m_17;            // no use as a field (only its place in the struct)
   u16 m_pointCounts;  // how many points: in threes (low byte), then one at a
                       // time
   u8 m_pointTriples;  // how many points, in threes
-  u8 m_1B;            // no use as a field (only its place in the struct)
   short m_firstPoint; // the first point
   short
       m_firstProj; // the first point projected (8 bytes each, from 0x1F800000)
@@ -65,23 +63,23 @@ struct AnimFaceGroup {
 // A model: its parts, points and faces
 struct AnimModel {
   short m_partCount; // how many parts
-  u8 m_02[8];
+  u8 m_unused02[8];
   short m_kind;         // how it's drawn (gAnimDrawByKind)
   SVECTOR *m_projected; // its points, projected
-  u8 m_10[4];
+  u8 m_unused10[4];
   SVECTOR *m_points; // its points
-  u8 m_18[4];
+  u8 m_unused18[4];
   short m_shift;     // its points' shift
   short m_viewScale; // the view's translation is scaled by it (VecMulFix; the
                      // cockpit divides it by 4 as it shifts the points by 2)
   int m_size;        // its size
   s8 *m_order;       // the channels, in drawing order
   AnimPart **m_parts;
-  u8 m_2C[0x14];
+  u8 m_unused2C[0x14];
   u16 m_faceCount; // how many faces of its own
-  u8 m_42[0xA];
+  u8 m_unused42[0xA];
   AnimFace *m_faces; // the grouped faces
-  u8 m_50[0x1C];
+  u8 m_unused50[0x1C];
   int m_groupCount; // how many groups
   AnimFaceGroup *m_groups;
   u32 *m_normals; // the points' normals, 10 bits each
@@ -108,23 +106,24 @@ struct AnimChannel {
   SVECTOR m_angles;
   Vector3 m_pos;    // its position
   Vector3 m_offset; // added to its part's position (FLAG_OFFSET)
-  u8 m_34[2];
+  u8 m_unused34[2];
   u16 m_flags; // FLAG_*
-  u8 m_38[4];
+  u8 m_unused38[4];
   AnimPart *m_part;
-  short m_40[3]; // cleared with m_offsetVel (FLAG_OFFSET), never read
-  u8 m_46[2];
+  short m_unused40[3]; // cleared with m_offsetVel (FLAG_OFFSET), never read
   Vector3 m_offsetVel; // the offset's motion
   Vector3 m_ikPos;     // a chain's bone: its position
   Vector3 m_ikDir;     // towards the next
-  u8 m_6C[4];
+  u8 m_unused6C[4];
   int m_length; // its length
-  u8 m_74[0xC];
+  u8 m_unused74[0xC];
 
   void TreePositions();
   void IkSolveTwoBones(int k);
   void IkTurnTwoBones(int k);
   void EaseOffset(int x, int y, int z);
+  // m_parentMat set by hand (FLAG_PARENT_MATRIX_SET)
+  void MarkParentMatrixSet() { m_flags |= FLAG_PARENT_MATRIX_SET; }
 };
 
 struct Anim;
@@ -137,7 +136,6 @@ typedef void (Anim::*AnimDraw)(Matrix *m);
 // An animation: its channels, posing a model
 struct Anim {
   s8 m_count; // how many channels
-  u8 m_01;    // no use as a field (only its place in the struct)
   u16 m_mask; // the channels' mask (chunk_38 sets the pass being drawn)
   AnimModel *m_model;
   AnimChannel *m_chans;
@@ -145,13 +143,12 @@ struct Anim {
   Vector3 m_pos;     // its position
   SVECTOR m_angles;  // its angles
   short m_depthBias; // the depth's bias
-  u8 m_26;           // no use as a field (only its place in the struct)
+  u8 m_unused26;     // no use as a field (only its place in the struct)
   s8 m_clutAdd;      // added to the CLUTs' high bytes
   u32 m_color;       // the colour
   AnimDraw m_draw;
   s8 m_twoPass; // drawn twice (chunk_38's CModuleMr3::BikeDraw), the first pass
                 // mask 1
-  u8 m_35;      // no use as a field (only its place in the struct)
   short m_drawn; // how many faces were drawn
 
   // The draw functions, for pointers to them (gAnimDrawByKind)
@@ -173,14 +170,16 @@ struct Anim {
   void PoseMatrices(Matrix *root);
   void Positions();
   void LinkParents();
+  // The channel the rider's body hangs from (2: CrashBody moves it)
+  AnimChannel *RiderChannel() { return &m_chans[2]; }
 };
 
 // The model's own ordering table
 struct AnimOt {
   u_long *m_ot;     // its 0x200 entries, from gPacketNext, linked into gOt
   u_long *m_otUsed; // m_ot again: the one drawn into
-  int m_08, m_0C;   // set to 0x100 and 0x80, never read
-  int m_nearest;    // its nearest depth
+  int m_unused08, m_unused0C; // set to 0x100 and 0x80, never read
+  int m_nearest;              // its nearest depth
 };
 
 // A box: its lowest and highest corners
@@ -192,7 +191,7 @@ struct AnimBox {
 // 32 bytes per channel, from Anim::UseScratchMatrices's new[] (its empty
 // constructor is the original's: new[] then counts the elements)
 struct AnimScratchMatrix {
-  int m_00[8]; // no use as a field (only its place in the struct)
+  int m_words[8]; // a channel's matrix (32 bytes), no use as a field
   AnimScratchMatrix() {}
 };
 // The channels' matrices, kept while they point to the scratch ones
@@ -204,6 +203,12 @@ struct AnimSavedMatrices {
 // A pose's position entry: three shorts and a pad
 struct PosePosition { // m_pad never read
   short m_x, m_y, m_z, m_pad;
+
+  void Zero() {
+    m_x = 0;
+    m_y = 0;
+    m_z = 0;
+  }
 };
 
 // A pose's angles entry: three angles packed in 10 bits each
@@ -229,10 +234,14 @@ struct Pose {
   s8 *m_posIds;   // the position entries' ids
   PosePosition *m_positions;
   s8 *m_flags; // a flag byte per channel
-  u8 m_18[4];
+  u8 m_unused18[4];
 
   PosePosition *GetPosition(int id);
   PoseAngles *GetAngles(int id);
+  // s's entries copied in (by id or directly), the rest set to the defaults
+  void CopyFrom(Pose *s);
+  // Its root position (entry 2), widened (racebikes.cpp)
+  Vector3 RootPosition();
 
   void Blend4(int t, int w, Pose *p, Pose *q, Pose *r, Pose *s);
   void Blend(unsigned int t, Pose *a, Pose *b);
@@ -246,11 +255,10 @@ struct PoseKey {
 
 // A track: its keys
 struct AnimTrack {
-  int m_00;              // never read
+  int m_unused00;        // never read
   int m_keyCount;        // how many keys
   unsigned int m_length; // how long
   u8 m_sound;            // a trick's sound (chunk_38)
-  u8 m_0D[3];
   PoseKey *m_keys;
 
   int FindKey(int i, unsigned int time);
@@ -299,7 +307,6 @@ extern PoseAngles gPoseDefaultAngles;     // the default angles entry
 int SquaredLength3(int x, int y, int z);
 int Length3(int x, int y, int z);
 u32 SqrtRound(u32 x);
-void PoseCopy(Pose *d, Pose *s);
 // chunk_61c's: n entries copied or cleared
 void PosePositionsCopy(PosePosition *d, PosePosition *s, int n);
 void PosePositionsClear(PosePosition *d, int n);
