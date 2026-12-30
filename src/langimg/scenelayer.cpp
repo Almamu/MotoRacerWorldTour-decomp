@@ -267,7 +267,8 @@ void SceneLayer::Fade() {
   }
 }
 
-MeshFace MeshFace::Quad(int a, int *b, u16 x, u16 y, u16 w, u16 h) {
+MeshFace MeshFace::Quad(int a, const MeshColour *b, u16 x, u16 y, u16 w,
+                        u16 h) {
   return MeshFace(a, b, x, y, w, h);
 }
 

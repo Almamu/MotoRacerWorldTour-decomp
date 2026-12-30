@@ -8,6 +8,8 @@
 #include <libgte.h>
 #include <sys/types.h>
 
+struct Sphere; // frustum.h
+
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the
 // points' indices (16 bits each) into the mesh's SVECTORs, the colours or UVs,
 // and the flags (bit 30: drawn from behind, bit 7: darker from behind, bits
@@ -116,26 +118,43 @@ struct FaceQuadG {
 // A quad as chunk_56's shadows and chunk_61c's MeshFaceInit build one: its
 // points' indices, its colour and code, its texture's 12 bytes and its flags
 // (the same 0x1C bytes as MeshQuad)
+// A face's colour and code, by byte. Four-aligned it is SImode (copied as a
+// word), a pseudo until its address escapes (the race panel's shadow keeps it
+// on the stack after the rest of the frame, as the original)
+struct MeshColour {
+  u8 r, g, b, a;
+
+  // grey g and code c
+  void SetGrey(u8 g, int c) {
+    a = c;
+    r = g;
+    this->g = g;
+    b = g;
+  }
+} __attribute__((aligned(4)));
+
 struct MeshFace {
   u16 m_points[4];
   union {
-    int m_colour;   // 0x08: the colour (and the code)
-    u32 *m_colours; // or (flags 0x20004) its corners' colours (CanimSide)
-    u8 m_rgb[4];    // the colour's bytes
+    int m_colour;      // 0x08: the colour (and the code)
+    u32 *m_colours;    // or (flags 0x20004) its corners' colours (CanimSide)
+    u8 m_rgb[4];       // the colour's bytes
+    MeshColour m_rgba; // the same, as one
   };
   VrmTexture m_tex; // 0x0C
   u32 m_flags; // 0x18: the code it's made with, | 0x18000000 once it has its
                // points
 
   MeshFace() {}
-  MeshFace(int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3) {
-    m_colour = *col;
+  MeshFace(int code, const MeshColour *col, u16 p0, u16 p1, u16 p2, u16 p3) {
+    m_rgba = *col;
     m_flags = code;
     SetPoints(p0, p1, p2, p3);
   }
   // chunk_61c's: a quad, its code, colour (*col) and points, returned by value
   // (the race panel's shadow copies it after the call)
-  static MeshFace Quad(int code, int *col, u16 p0, u16 p1, u16 p2, u16 p3);
+  static MeshFace Quad(int code, const MeshColour *col, u16 p0, u16 p1, u16 p2,
+                       u16 p3);
   void SetPoints(u16 p0, u16 p1, u16 p2, u16 p3); // and its points alone
 };
 
@@ -151,16 +170,17 @@ struct ModelCells {
   void *m_04; // m_08 items of 12 bytes (kind 5); the copies' positions
   u16 m_08;   // how many m_04
   u8 m_count; // 0x0A
-  u8 m_sphereCount; // how many spheres
-  int m_codes;      // the faces' codes (a u16 each)
-  int m_spheres;    // the spheres (16 bytes each, kind 4)
+  u8 m_sphereCount;  // how many spheres
+  s8 *m_codes;       // the faces' codes: two bytes each, the depth's and the
+                     // cell's
+  Sphere *m_spheres; // the spheres (kind 4)
   u8 m_14[4];
-  void *m_18;   // kind 7
-  void *m_1C;   // kind 8
-  int m_envUVs; // ModelEnvMapUVs's: a word per point (kind 6)
-  void *m_24;   // 12 bytes per face (kind 1)
-  void *m_28;   // a word per face (kind 2)
-  void *m_2C;   // 12 bytes per face (kind 3)
+  void *m_18;    // kind 7
+  void *m_1C;    // kind 8
+  u32 *m_envUVs; // ModelEnvMapUVs's: a word per point (kind 6)
+  void *m_24;    // 12 bytes per face (kind 1)
+  void *m_28;    // a word per face (kind 2)
+  void *m_2C;    // 12 bytes per face (kind 3)
 
   // chunk_56's: made zeroed, and deleted with its arrays
   ModelCells();
@@ -182,10 +202,10 @@ struct ModelMesh {
   u8 m_07;
   Vector3 m_08; // zeroed by ModelMesh::Reset (the bounding sphere's centre?)
   int m_radius; // 0x14: its bounding sphere's (chunk_18's fog culls by it)
-  int m_points; // 0x18: its points (SVECTORs)
-  int m_faces;  // 0x1C: its faces (mesh.h's, by kind)
-  int m_20;     // only cleared (ModelMesh::Reset)
-  void *m_24;   // freed with the mesh, never set or read here
+  SVECTOR *m_points;   // 0x18: its points
+  void *m_faces;       // 0x1C: its faces (mesh.h's, by kind)
+  int m_20;            // only cleared (ModelMesh::Reset)
+  void *m_24;          // freed with the mesh, never set or read here
   ModelCells *m_cells; // 0x28
 
   // chunk_56's: a mesh made empty, reset, its arrays freed, and destroyed
@@ -211,7 +231,7 @@ struct Model {
 
   // Its mesh's faces and points
   MeshFace *Faces() { return (MeshFace *)m_mesh->m_faces; }
-  SVECTOR *Points() { return (SVECTOR *)m_mesh->m_points; }
+  SVECTOR *Points() { return m_mesh->m_points; }
 };
 
 // chunk_54c's: an environment-mapped mesh's UVs (n points a, into b) from

@@ -124,6 +124,8 @@ struct Frustum {
 struct Sphere {
   Vector3 m_pos;
   int m_radius;
+
+  Sphere() {} // empty: ModelMesh::Part's array of them runs it
 };
 
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
