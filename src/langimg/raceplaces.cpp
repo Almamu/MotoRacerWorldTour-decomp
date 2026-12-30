@@ -611,7 +611,7 @@ void CModuleMr3::RaceReset() {
         }
       }
     }
-    (&gFrustum)->SetView(gFrustumFarMax, gFrustumBaseHalfFov, 0x800, 0);
+    gFrustum.SetView(gFrustum.m_farMax, gFrustum.m_baseHalfFov, 0x800, 0);
     for (i = 1; i >= 0; i--) {
       m_frustums[i].SetView(m_frustums[i].m_farMax, m_frustums[i].m_baseHalfFov,
                             0x800, 0);

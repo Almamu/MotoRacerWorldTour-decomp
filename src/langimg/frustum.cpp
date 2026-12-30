@@ -3295,13 +3295,9 @@ void Frustum::ScanSpan(int *pxa, int sa, int *pxb, int sb, TriSpan *s) {
 /* The end of the frustum's file: its uninitialized global (docs/data_map.md,
  * ".bss"). The file is built with -fconserve-space (the Makefile), so it is a
  * common symbol, built by GCC's static initializer and destroyed by its
- * finalizer under its sentry (__sngFrustum, before it; gFrustum on 8). Other
- * files read four of its words by names of their own, through $gp: those stay
- * second names (they're Frustum::SetView's and Setup's fields). */
+ * finalizer under its sentry (__sngFrustum, before it; gFrustum on 8). The
+ * render's file (render_world.cpp, -G8) reads m_far by a name of its own,
+ * gFrustumFar: a second name (see frustum.h). */
 Frustum gFrustum;
-__asm__(".globl gFrustumFar, gFrustumFarMax, gFrustumDistScale, "
-        "gFrustumBaseHalfFov");
+__asm__(".globl gFrustumFar");
 SECOND_NAME("gFrustumFar", "gFrustum + 0x15C");
-SECOND_NAME("gFrustumFarMax", "gFrustum + 0x168");
-SECOND_NAME("gFrustumDistScale", "gFrustum + 0x170");
-SECOND_NAME("gFrustumBaseHalfFov", "gFrustum + 0x174");

@@ -622,8 +622,12 @@ the game's own classes (MotoBase, MotoAi):
   read (`c`, the original's copy) needs `-Wno-unused` (the original wasn't
   built with `-Wall`). With that, no second name into gGameState is left:
   gamestate.cpp's 57 are gone (#1617). render
-  keeps `gFrustumFar` (as a field the `lui` takes another register) and
-  worldview_cam its `gFrustum*` names (no -G matches); racecamera keeps
+  keeps `gFrustumFar` (as a field the `lui` takes another register: `s >>=
+  12` apart, through a `Frustum *`, `(u32)`, `/ 4096` or read before the
+  GTE reads, none gives it; from -G384, where gFrustum is small, the file's
+  131-byte `gCdPath` is too and `CdReadVolume`'s registers change), while
+  worldview_cam (-G1024) and raceplaces (-G5956) read `gFrustum.m_far`,
+  `m_farMax` and `m_baseHalfFov` as fields (#1617); racecamera keeps
   `gTimerRunTime` (as `gTimer.m_runTime` one register differs in
   CameraTrack). hud,
   modulerunner and frustum (-G1024) read `gTimer`'s fields as fields;

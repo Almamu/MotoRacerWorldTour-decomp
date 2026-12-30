@@ -9,10 +9,6 @@
 #include "langimg/vecmath.h"
 #include "psyq.h"
 
-extern int gFrustumFarMax;
-
-extern "C" {}
-
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
 void WorldView::DrawSectors() {
   int zsf3, zsf4;
@@ -21,7 +17,7 @@ void WorldView::DrawSectors() {
   WorldViewSector *p;
 
   GTE_GET_ZSF(zsf3, zsf4);
-  far = gFrustumFar >> 12;
+  far = gFrustum.m_far >> 12;
   a = 0x8000000 / (far * 3 << 11);
   b = 0x8000000 / (far << 13);
   GTE_CTC2(a, 29);
@@ -323,7 +319,7 @@ void TrackCam::Update(Camera *c, void *m, RaceEntry *b, Vector3 *v,
   }
   }
   c->m_matrix.t[0] = c->m_matrix.t[1] = c->m_matrix.t[2] = 0;
-  f = gFrustumFarMax + gFrustumFarMax / 2;
+  f = gFrustum.m_farMax + gFrustum.m_farMax / 2;
   ((Frustum *)&gFrustumSmall)->SetView(f, gTrackCamLensNow, 0x800, 0);
   gRace->m_frustums->SetView(f, gTrackCamLensNow, 0x800, 0);
   gTrackCamEaseTime++;
