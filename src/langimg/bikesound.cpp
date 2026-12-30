@@ -796,7 +796,8 @@ void BikeSounds::Update(RaceEntry *b) {
   if (m->m_human) {
     s8 f = m->m_onGround;
 
-    if (!(m_lastOnGround & 1) && (f & 1)) {
+    if (!(m_lastOnGround & MotoBase::GROUND_FRONT) &&
+        (f & MotoBase::GROUND_FRONT)) {
       int sp = -m->m_frontRiseSpeed;
       int v;
 

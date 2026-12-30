@@ -89,8 +89,8 @@ public:
   int m_dt;                // the frame's length in s (4.12)
   int m_dt2;               // and twice it
   short m_frameMs;         // in ms
-  short m_looseGroundTime; // ms on loose ground (m_offRoad & 2), 0-300: the
-                           // grip's blend
+  short m_looseGroundTime; // ms on loose ground (m_offRoad & OFF_ROAD_LOOSE),
+                           // 0-300: the grip's blend
   int m_speed;             // its speed
   Vector3 m_velocity; // (1/32 units; MotoBase::m_baseVelocity is it in units)
   Vector3
@@ -233,7 +233,7 @@ public:
   int m_randomDrift; // a random drift above the top speed (a motor with m_20 &
                      // 4)
   int m_randomDriftTimer; // ms until m_randomDrift is drawn again
-  int m_offRoadTime;      // ms off the road (m_offRoad & 3): a drift past 0x97
+  int m_offRoadTime;      // ms off the road (any m_offRoad): a drift past 0x97
   int m_offWheelsTime;    // ms not on both wheels
   int m_dragScale;        // m_drag.vx's scale (CobjetMotoHumain::Turn)
   s8 m_leanState;         // CobjetMotoHumain::LeanStep (a motor with m_20 & 1):

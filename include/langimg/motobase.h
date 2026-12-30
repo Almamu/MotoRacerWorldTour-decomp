@@ -22,6 +22,18 @@ struct CModuleMr3;
 
 class MotoBase : public Cobjet {
 public:
+  // m_onGround: the wheels on the ground
+  enum {
+    GROUND_FRONT = 0x1,
+    GROUND_BACK = 0x2,
+    GROUND_BOTH = GROUND_FRONT | GROUND_BACK
+  };
+  // m_offRoad: the ground's kind off the road (CobjetMotoHumain::SurfaceGrip)
+  enum {
+    OFF_ROAD_LOW_GRIP = 0x1, // the grip cut to 0x4CC (surface 1)
+    OFF_ROAD_LOOSE = 0x2     // loose ground: the grip cut to 0x333
+  };
+
   RaceEntry *m_entry; // its race entry
   s8 m_motorKind;     // the motor's kind
   s8 m_human; // the human player's bike, CobjetMotoHumain (its constructor sets
@@ -108,12 +120,11 @@ public:
   s8 m_far; // far from the player's bike, ahead or behind (MotoAi::PickLane):
             // the AI's passes skip it
   s8 m_14E; // only cleared; m_far without it holds the rider's pose (chunk_38)
-  s8 m_offRoad; // the ground under it by its grip
-                // (CobjetMotoHumain::SurfaceGrip): 0 the road, 1-3 off it
+  s8 m_offRoad; // the ground under it by its grip (OFF_ROAD_*; 0 the road)
   u8 m_lastRearSurface; // the surface under the back wheel in the last frame
   u8 m_pad151[0x3];
   int m_groundPitch;    // the ground's slope between the wheels (radians, 4.12)
-  s8 m_onGround;        // on the ground (chunk_42)
+  s8 m_onGround;        // the wheels on the ground (GROUND_*)
   u8 m_lastOnGround;    // m_onGround in the last frame
   short m_cockpitPitch; // the cockpit view's pitch, smoothed (cockpit.h's
                         // CockpitAngles)

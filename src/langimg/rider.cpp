@@ -486,14 +486,14 @@ void RiderState::AnimRide(RaceEntry *o, Pose *an, int flag) {
   as = abs(speed);
   hold = 0;
   if (in->m_human) {
-    if (in->m_onGround == 3 && as < m_holdSpeed &&
+    if (in->m_onGround == MotoBase::GROUND_BOTH && as < m_holdSpeed &&
         in->m_moveSpeed < m_holdSpeed && abs(rot) < m_holdTurn) {
       hold = !in->m_throttleHeld;
     }
     if (POSE_BIKE(o)->m_crouchRate) {
       hold = 0;
     }
-  } else if (in->m_onGround == 3 && as < m_holdSpeed &&
+  } else if (in->m_onGround == MotoBase::GROUND_BOTH && as < m_holdSpeed &&
              in->m_moveSpeed < m_holdSpeed && abs(rot) < m_holdTurn) {
     hold = 1;
   }

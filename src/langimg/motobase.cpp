@@ -86,7 +86,7 @@ void MotoBase::Reset() {
   m_frontPos.SetAll(0);
   m_floorNormal.Set(0, 0x1000, 0);
   m_forwardAxis.Set(0, 0x1000, 0);
-  m_onGround = 3;
+  m_onGround = GROUND_BOTH;
   m_groundHistory = 0;
   m_groundCount = 0;
   m_groundPitch = 0;
@@ -126,7 +126,7 @@ void MotoBase::ResetDrive(MotoBase *o) {
   o--;
   o->m_idleRevs = 0x199;
   o->m_revsShown = o->m_hudSpeed = 0x199;
-  o->m_onGround = 3;
+  o->m_onGround = GROUND_BOTH;
   o->m_frontRiseSpeed = 0;
   o->m_accel = 0;
   o->m_offRoad = 0;
@@ -585,7 +585,7 @@ void MotoBase::KeepGround() {
     m_groundCount = 16;
   }
   m_groundHistory <<= 2;
-  m_groundHistory |= m_onGround & 3;
+  m_groundHistory |= m_onGround & GROUND_BOTH;
 }
 
 /* The file's data (0x800C7644): the three tables of speeds, then the vtable. */
