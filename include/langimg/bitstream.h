@@ -11,9 +11,9 @@
 
 // A block: 16 bytes, a word kept in its two halfwords at 6 and 0x0E
 struct BitStreamBlock {
-  u8 m_00[6];
-  u16 m_lo; // 0x06, the word's low half
-  u8 m_08[6];
+  u8 m_unused00[6]; // nothing reads or writes them
+  u16 m_lo;         // 0x06, the word's low half
+  u8 m_unused08[6];
   u16 m_hi; // 0x0E, its high half
 };
 

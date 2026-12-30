@@ -719,9 +719,9 @@ void CModuleMr3::EntryLapDone(int k, RaceEntry *b) {
             HudLabel *x = q->Get(1, 1);
 
             if (x) {
-              x->m_1C.mask = 4;
-              x->m_1C.timer = 5000;
-              x->m_1C.c1 = 0;
+              x->m_timing.mask = 4;
+              x->m_timing.timer = 5000;
+              x->m_timing.c1 = 0;
             }
           }
         }

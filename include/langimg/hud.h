@@ -20,10 +20,10 @@ class HudObject {
 public:
   enum { KIND_TEXT = 1, KIND_SPRITE };
 
-  u8 m_kind;   // KIND_*
-  u8 m_01;     // no use as a field (only its place in the struct)
-  u8 m_screen; // 0x02: the screen it's drawn on
-  s8 m_id;     // 0x03: the caller's, to find it again
+  u8 m_kind;     // KIND_*
+  u8 m_unused01; // nothing reads or writes it as a field
+  u8 m_screen;   // 0x02: the screen it's drawn on
+  s8 m_id;       // 0x03: the caller's, to find it again
   int m_life; // 0x04: how long it's shown (0: until removed; -1: removed at the
               // next update)
   int m_added; // 0x08: when it was added

@@ -280,7 +280,7 @@ void GameState::Reset() {
   m_00 = 0x18;
   m_demoIndex = 0;
   m_demo = 0;
-  m_15AC = 0;
+  m_unused15AC = 0;
   m_cheats = 0;
   m_debugBits = 0;
 }

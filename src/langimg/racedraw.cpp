@@ -155,9 +155,9 @@ void RaceEntry::Penalty(int x) {
           HudLabel *q = p->Get(2, 1);
 
           if (q) {
-            q->m_1C.mask = 1;
-            q->m_1C.timer = 1000;
-            q->m_1C.c1 = 0;
+            q->m_timing.mask = 1;
+            q->m_timing.timer = 1000;
+            q->m_timing.c1 = 0;
           }
         }
       }
@@ -436,7 +436,7 @@ int CModuleMr3::Draw() {
 
   gRace = (CModuleMr3 *)gModuleAdding;
   this->CModuleKeep::Draw();
-  if (gRaceGap && !gRaceGap->m_02[0]) {
+  if (gRaceGap && !gRaceGap->m_placed[0]) {
     int f;
 
     if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
@@ -451,7 +451,7 @@ int CModuleMr3::Draw() {
       gRaceGap->Place(i, f, gDisplay->m_screens.Get(m_hudScreen[i]), c);
     } while (--i >= 0);
   }
-  if (gTrickMsg && !gTrickMsg->m_00[0]) {
+  if (gTrickMsg && !gTrickMsg->m_placed[0]) {
     int w;
 
     c = 0;
@@ -920,9 +920,9 @@ void CModuleMr3::DrawViewText(int i) {
       HudLabel *q = sp->Get(11, 1);
 
       if (q) {
-        q->m_1C.mask = 2;
-        q->m_1C.timer = 500;
-        q->m_1C.c1 = 0;
+        q->m_timing.mask = 2;
+        q->m_timing.timer = 500;
+        q->m_timing.c1 = 0;
       }
       m_race->m_topSpeedShown[i] = t;
       m_hudRedraw = 1;
@@ -969,13 +969,13 @@ void CModuleMr3::DrawViewText(int i) {
 
     if (q) {
       if (i == m) {
-        q->m_14.z1 = 0;
-        q->m_18.ax = 0;
+        q->m_links.z1 = 0;
+        q->m_style.ax = 0;
       } else {
-        q->m_14.z1 = 0x20;
-        q->m_18.ax = 0x20;
+        q->m_links.z1 = 0x20;
+        q->m_style.ax = 0x20;
       }
-      q->m_0C.fl = 1;
+      q->m_place.fl = 1;
     }
   }
   HudContextClear();

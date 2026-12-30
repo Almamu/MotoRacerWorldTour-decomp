@@ -18,7 +18,7 @@ struct Camera;
 // its text (TimeSplit's, with colour codes) and an image beside it
 struct RaceGap {
   s8 m_font[2];    // the font's index (gRaceFont0 on)
-  s8 m_02[2];      // set once placed
+  s8 m_placed[2];  // set once placed (CModuleMr3::Draw places it until then)
   short m_from[2]; // 0x04: x, slid from
   short m_to[2];   // 0x08: and to
   short m_y[2];    // 0x0C
@@ -49,8 +49,8 @@ struct TrickMsg {
     STATE_OUT          // sliding out
   };
 
-  s8 m_00[2];
-  s8 m_below[2]; // under its screen rather than beside it
+  s8 m_placed[2]; // set once placed, cleared by Clear
+  s8 m_below[2];  // under its screen rather than beside it
   short m_from[2];
   short m_to[2];
   short m_y[2]; // 0x0C
@@ -58,7 +58,7 @@ struct TrickMsg {
   short m_value[2];
   short m_starX[2]; // 0x18: the stars'
   short m_starY[2];
-  short m_20[2];          // only written, never read
+  short m_unused20[2];    // cleared by Clear, never read
   int m_progress[2];      // 0x24: how far through the trick's track (4096ths)
   int m_start[2];         // 0x2C: when its state was set
   int m_length[2];        // 0x34: how long it lasts
@@ -81,9 +81,9 @@ struct TrickMsg {
 // shows them): its name and score
 struct TrickName {
   char *m_name;
-  u16 m_score; // read unsigned (chunks 38, 57)
-  short m_sfx; // the sound played with it (SfxPlay)
-  int m_08;    // no use as a field (only its place in the struct)
+  u16 m_score;    // read unsigned (chunks 38, 57)
+  short m_sfx;    // the sound played with it (SfxPlay)
+  int m_unused08; // nothing reads or writes it as a field
 };
 extern TrickName gTrickMessages[];
 
@@ -104,27 +104,27 @@ struct HudLabel {
     int y : 10;
     int bx : 10; // its x before alignment
     int fl : 2;
-  } m_0C;
-  int m_10; // its y before alignment
+  } m_place;
+  int m_baseY; // its y before alignment
   struct {
     int px : 6; // the parents by index, or -1
     int py : 6;
     int z1 : 10;
     int z2 : 10;
-  } m_14;
+  } m_links;
   struct {
     int ax : 10; // its alignment flags
     int ay : 10;
     int font : 4;
     int frame : 6;
     int ind : 2; // the frames through pointers
-  } m_18;
+  } m_style;
   struct {
     int mask : 6;
     int timer : 16;
     int c1 : 5; // its colours, timed and not
     int c2 : 5;
-  } m_1C;
+  } m_timing;
 };
 
 // A layout: its labels, those it shows, and a parent whose labels fill the
@@ -150,8 +150,8 @@ struct HudLayout {
 // The layouts, by the race mode's bit, the race's kind (9) and the player (2)
 struct HudLayoutList {
   HudLayout **m_layouts;
-  int m_04; // no use as a field (only its place in the struct)
-  int m_08; // no use as a field (only its place in the struct)
+  int m_unused04; // nothing reads or writes it as a field
+  int m_unused08; // nothing reads or writes it as a field
 
   // A layout's index and the layout for the race mode x, kind b and player c
   int Index(int x, int b, int c);
@@ -197,10 +197,9 @@ struct StartLights {
                           // the green
   u8 m_level[LAMP_COUNT]; // 0x1E: and their shades
   short m_step;           // 0x24: STEP_*
-  u8 m_26[2];
-  int m_progress; // 0x28
-  int m_start;    // 0x2C
-  int m_len;      // 0x30
+  int m_progress;         // 0x28
+  int m_start;            // 0x2C
+  int m_len;              // 0x30
 
   void Init(int now);   // cleared, the first step from now
   void Update(int now); // stepped at time now

@@ -42,7 +42,7 @@ int CardFileSave(int n, char *name, char *title, u8 *hdr, int size, int flags) {
     t = (s8 *)text;
     q = h->m_title;
     MemFill(q, 0, 0x40);
-    MemFill(h->m_44, 0, 0x1C);
+    MemFill(h->m_reserved, 0, 0x1C);
     blocks = (size + 0x1FFF) / 0x2000;
     h->m_magic[0] = 'S';
     h->m_magic[1] = 'C';
@@ -347,7 +347,7 @@ int CardInit(void) {
     gCardSlots[i].m_state = CardSlot::STATE_IDLE;
     gCardSlots[i].m_result = CardSlot::RESULT_BUSY;
     gCardSlots[i].m_status = CardSlot::EVENT_NONE;
-    gCardSlots[i].m_46C8 = 1;
+    gCardSlots[i].m_dirStale = 1;
   }
   CardEventsOpen();
   CardEventsClear();
@@ -495,7 +495,7 @@ int CardUpdate(int n, int *out) {
     } else {
       gCardSlots[n].m_result = CardSlot::RESULT_BUSY;
       gCardSlots[n].m_state = CardSlot::STATE_CLEAR_WAIT;
-      gCardSlots[n].m_46C8 = 1;
+      gCardSlots[n].m_dirStale = 1;
     }
     r = gCardSlots[n].m_result;
     break;
@@ -522,7 +522,7 @@ int CardUpdate(int n, int *out) {
   case CardSlot::STATE_LOAD_DIR:
     CardEventsClear();
     CardSwReset();
-    gCardSlots[n].m_46C8 = 0;
+    gCardSlots[n].m_dirStale = 0;
     if (!_card_load(gCardNames[n])) {
       gCardSlots[n].m_result = CardSlot::RESULT_ERROR;
       gCardSlots[n].m_state = CardSlot::STATE_IDLE;
