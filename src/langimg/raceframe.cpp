@@ -286,8 +286,8 @@ void CModuleMr3::ScanGround() {
  * player's flags, the course's items (in three lists, with their sounds)
  * and the bike's position for the overlay. */
 void CModuleMr3::DrawView(int i) {
-  u32 f = ((u32 *)m_playerFlags)[i]; // through a pointer: i * 4 + the array,
-                                     // as the original adds them
+  u32 f = (&m_playerFlagWords[0])[i]; // through a pointer: i * 4 + the
+                                      // array, as the original adds them
   Matrix t;
   Matrix u;
 
@@ -388,7 +388,7 @@ void CModuleMr3::DrawShadows() {
   RaceEntry *b;
   Vector3 v;
   Matrix m;
-  int *f;
+  u32 *f;
   int *c;
   int one;
 
@@ -420,8 +420,7 @@ void CModuleMr3::DrawShadows() {
       }
     }
   }
-  for (j = 0, c = m_viewScreen, f = (int *)m_playerFlags; j < 2;
-       c++, j++, f++) {
+  for (j = 0, c = m_viewScreen, f = m_playerFlagWords; j < 2; c++, j++, f++) {
     if (*f & 1) {
       Display *g = gDisplay;
       g->SelectScreen(*c);
@@ -786,13 +785,14 @@ int CModuleMr3::FrameBegin() {
   if (m_reset) {
     StartSeqs();
   }
+  // From 3, as the original: the fourth word cleared is m_F0's first
   for (i = 3; i >= 0; i--) {
-    ((int *)m_kindSeen)[i] = 0; // one per object kind (chunk_03)
+    m_kindSeen[i] = 0;
   }
   // The players' flags as words: b0 cleared and b1-b9 set for the second, b0-b9
   // for the first
-  ((int *)m_playerFlags)[1] = (((int *)m_playerFlags)[1] & ~1) | 0x3FE;
-  ((int *)m_playerFlags)[0] |= 0x3FF;
+  m_playerFlagWords[1] = (m_playerFlagWords[1] & ~1) | 0x3FE;
+  m_playerFlagWords[0] |= 0x3FF;
   if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) && (m_steps->m_clockOn) &&
       m_race->m_kind != Race::STATE_INTRO) {
     gGameState.m_bits |= 0x10;
