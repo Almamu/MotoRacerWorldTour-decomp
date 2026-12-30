@@ -443,7 +443,7 @@ is the alignment of chunk_51's start, as at chunk_07c's. Then the drawing
 code's file (chunk_54c): `__sngEnvMap`, then on 8 the environment map
 (`gEnvMap`, envmap.h's `EnvMap`, 0x38 bytes, to 0x800CBCD8). These are read by
 chunk_54c and by other files' code, but not by the fonts after them. Then
-the fonts' box (chunk_55, `gFontBoxX` to `gFontBoxH`).
+the fonts' box (chunk_55, `Font::s_box`).
 
 The rest (the last disassembled runs, once every file was cut):
 

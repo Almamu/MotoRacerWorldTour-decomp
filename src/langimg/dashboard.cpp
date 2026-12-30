@@ -199,10 +199,10 @@ void RaceGap::Draw(int i) {
       gSpriteColour = 0xFFFFFF;
       ((VrmTexture *)m_image[i])->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
     }
-    gFontFlags = 0;
-    if (gFontMode != 8 || gFontGrey) {
-      gFontMode = 8;
-      gFontGrey = 0;
+    Font::s_flags = 0;
+    if (Font::s_mode != 8 || Font::s_grey) {
+      Font::s_mode = 8;
+      Font::s_grey = 0;
       FontSetColour();
     }
     {
@@ -450,14 +450,14 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
     u8 *img;
 
     r = 1;
-    gFontFlags = 0;
-    if (gFontMode != 8 || gFontGrey) {
-      gFontMode = 8;
-      gFontGrey = 0;
+    Font::s_flags = 0;
+    if (Font::s_mode != 8 || Font::s_grey) {
+      Font::s_mode = 8;
+      Font::s_grey = 0;
       FontSetColour();
     }
-    if (gFontColour != 0xFFFFFF) {
-      gFontColour = 0xFFFFFF;
+    if (Font::s_colour != 0xFFFFFF) {
+      Font::s_colour = 0xFFFFFF;
       FontSetColour();
     }
     gRaceFont0[1]->Draw(m_text[i], x, y, 0);
@@ -493,9 +493,9 @@ int TrickMsg::Draw(int i, RaceEntry *unused) {
             strcpy(t, u);
           }
         }
-        gFontFlags = 0x110;
-        if (gFontColour != 0xFF) {
-          gFontColour = 0xFF;
+        Font::s_flags = 0x110;
+        if (Font::s_colour != 0xFF) {
+          Font::s_colour = 0xFF;
           FontSetColour();
         }
         gRaceFont0[f]->Draw(buf, x + w, y + hh, 0);
@@ -645,12 +645,12 @@ void HudLayout::Draw(int first, int last, int stored) {
       c = o->m_1C.c1 & 0x1F;
     have:
       rgb = tab[c] & 0xFFFFFF;
-      if (rgb != (u32)gFontColour) {
-        gFontColour = rgb;
+      if (rgb != (u32)Font::s_colour) {
+        Font::s_colour = rgb;
         FontSetColour();
       }
     }
-    gFontFlags = o->m_14.z2 | o->m_14.z1;
+    Font::s_flags = o->m_14.z2 | o->m_14.z1;
     if (o->m_1C.timer > 0 && !(o->m_1C.mask & mask)) {
       continue;
     }
@@ -976,10 +976,10 @@ void PauseTextDraw(void) {
     int font;
     int h[2];
 
-    gFontFlags = 0x110;
+    Font::s_flags = 0x110;
     font = (int)gVrmTable[18];
-    if (gFontColour != 0xFFFF) {
-      gFontColour = 0xFFFF;
+    if (Font::s_colour != 0xFFFF) {
+      Font::s_colour = 0xFFFF;
       FontSetColour();
     }
     sprintf(&gTextWork, "PAUSE");
@@ -1876,18 +1876,18 @@ void Mr3Pic::Draw() {
     x = a + l;
     y = b + t;
   }
-  if (gFontMode != 8 || gFontGrey != 0) {
-    gFontMode = 8;
-    gFontGrey = 0;
+  if (Font::s_mode != 8 || Font::s_grey != 0) {
+    Font::s_mode = 8;
+    Font::s_grey = 0;
     FontSetColour();
   }
-  if (gFontColour != 0x808080) {
-    gFontColour = 0x808080;
+  if (Font::s_colour != 0x808080) {
+    Font::s_colour = 0x808080;
     FontSetColour();
   }
-  gFontFlags = 16;
+  Font::s_flags = 16;
   ((Font *)m_font1)->Draw(m_line1, x, y, 0);
-  gFontFlags = 0;
+  Font::s_flags = 0;
   {
     // left read before the call: sched1 then places gScreen's load between
     // m_font2 and m_line2, as the original (group D47)

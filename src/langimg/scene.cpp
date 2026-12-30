@@ -3270,10 +3270,10 @@ void Scene::DrawButtons() {
       } else {
         v = m_page;
       }
-      gFontFlags = 0x100;
-      if (gFontMode || gFontGrey != 0x80) {
-        gFontMode = 0;
-        gFontGrey = 0x80;
+      Font::s_flags = 0x100;
+      if (Font::s_mode || Font::s_grey != 0x80) {
+        Font::s_mode = 0;
+        Font::s_grey = 0x80;
         FontSetColour();
       }
       gSpriteMode = 0;

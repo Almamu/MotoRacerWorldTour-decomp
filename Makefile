@@ -468,7 +468,7 @@ langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,g
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
 langimg.draw_env_SMALL := gModelPalette,gEnvMap
 langimg.draw_colour_SMALL := gEnvMap,__sngEnvMap
-langimg.font_SMALL := gFontFlags,gFontMode,gFontGrey,gFontColour,gFontPrimColour,gFontSpacing,gFontPalette,gFontBlink,gFontBlinkFalling,gFontBoxX,gFontBoxY,gFontBoxW,gFontBoxH
+langimg.font_SMALL := _4Font.s_flags,_4Font.s_mode,_4Font.s_grey,_4Font.s_colour,_4Font.s_primColour,_4Font.s_spacing,_4Font.s_palette,_4Font.s_blinkGrey,_4Font.s_blinkFalling,_4Font.s_box
 langimg.racepanel_SMALL := gRacePanel,gHudUnits,gProgressGauge,gRaceFont0
 # The race panel at -G5956 to cc1: gGameState's fields one access each
 langimg.racepanel_CFLAGS := $(langimg_CFLAGS) -G5956

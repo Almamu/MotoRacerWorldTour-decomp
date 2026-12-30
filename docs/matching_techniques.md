@@ -2219,8 +2219,8 @@ at the cost of a second test.
   the target, the outer `?:` writes it straight and only the inner arms
   go through a temporary.
 - **A `?:` whose test is negated.** chunk_55's `Font::TextSizeKerned` adds a
-  glyph's spacing, `gFontSpacing` unless it is -1, then the font's. The
-  original's branch has the `gFontSpacing` arm's add in its delay slot and
+  glyph's spacing, `Font::s_spacing` unless it is -1, then the font's. The
+  original's branch has the `Font::s_spacing` arm's add in its delay slot and
   goes straight to the join; the `f->m_04` arm follows with no jump.
   `x != -1 ? x : f->m_04`, or `x == -1 ? f->m_04 : x`, leave the slot a
   `nop` and end the first arm in a jump over the other;
@@ -6790,11 +6790,11 @@ there (a workaround; the original's arms were presumably different in
 the source and became the same).
 
 **A global read again into the same variable gives a copy.** chunk_55's
-`Font::DrawEditing` loads `gFontFlags` into `$a0` for its first tests and
+`Font::DrawEditing` loads `Font::s_flags` into `$a0` for its first tests and
 copies it to `$a3` for a later one, the tests after that reading `$a0`
-again. `flags = gFontFlags;` once, a second variable, or the global read
+again. `flags = Font::s_flags;` once, a second variable, or the global read
 again in place all use one register; assigning `flags` again where the
-copy is read, `if ((flags = gFontFlags) & 0x300)`, gives the copy: CSE
+copy is read, `if ((flags = Font::s_flags) & 0x300)`, gives the copy: CSE
 turns the second read into a copy from the first load's register, and
 the later tests go back to that register (27 to 16 off). A field works
 the same: chunk_45's `Ease::Step` copies its target (`o->m_18`, in

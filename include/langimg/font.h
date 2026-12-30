@@ -3,12 +3,13 @@
 
 #include "common.h"
 #include "langimg/strutil.h"
+#include <libgpu.h>
 
 // The fonts and their texts (chunk_55; docs/formats/vrm.md, "FNTS"): a font's
 // glyphs drawn as sprites, measured, kerned (by pairs or a table after the
 // glyphs, or by a kerning table of the language's file), the text's colour
-// and alignment set in globals before drawing; and the small table of keys
-// and values the menus keep their fonts in (gFontTable).
+// and alignment set in Font's static members before drawing; and the small
+// table of keys and values the menus keep their fonts in (gFontTable).
 
 // A glyph: its corner in the texture page (u in the low byte, v in the high:
 // a sprite's UV) and its size
@@ -27,7 +28,7 @@ struct FontPair {
 
 // A font (a .Vrm's FNTS chunk)
 struct Font {
-  // gFontFlags: how a text is placed
+  // s_flags: how a text is placed
   enum {
     ALIGN_LEFT, // each line of the text aligned on the widest
     ALIGN_CENTRE,
@@ -43,18 +44,36 @@ struct Font {
     DRAWER_KERNED = 0,      // Font::DrawText's drawer: Font::DrawKerned
     DRAWER_MASK = 0xF000
   };
-  // gFontMode
+  // s_mode
   enum {
     MODE_RATE_MASK = 3, // the semi-transparency's rate (and the grey's channels
                         // without MODE_SEMI_TRANS and MODE_COLOUR)
     MODE_SEMI_TRANS = 4,
-    MODE_COLOUR = 8 // gFontColour, not gFontGrey
+    MODE_COLOUR = 8 // s_colour, not s_grey
   };
   // A text's control characters
   enum {
     CHAR_COLOUR = 1, // the next three bytes are the colour from here on
     CHAR_ICON = 2    // the next byte is an icon's gVrmTable index
   };
+
+  // The fonts' settings (font.cpp's .data), set before a text is drawn:
+  // s_flags (ALIGN_*, ANCHOR_*, BLINK_EDITING and DRAWER_*) and s_mode
+  // (MODE_*); FontSetColour makes s_primColour from s_colour or s_grey
+  // (without MODE_SEMI_TRANS the mode's low bits pick grey, or only red, green
+  // or blue). s_spacing and s_palette override the font's, or are -1.
+  static int s_flags;
+  static u8 s_mode;
+  static u8 s_grey;
+  static int s_colour;
+  static int s_primColour;
+  static int s_spacing;
+  static short s_palette;
+  // The editing character's grey, up and down (FontBlinkUpdate)
+  static int s_blinkGrey;
+  static int s_blinkFalling;
+  // Where DrawKerned's last text went, and its size (font.cpp's .sbss)
+  static RECT s_box;
 
   u8 m_height;
   u8 m_count;   // its glyphs
@@ -129,35 +148,14 @@ struct KeyTable {
   int Key(int i);
 };
 
-// Set before a text is drawn: gFontFlags (Font::ALIGN_*, ANCHOR_*,
-// BLINK_EDITING and DRAWER_*) and gFontMode (Font::MODE_*); FontSetColour
-// makes gFontPrimColour from gFontColour or gFontGrey (without MODE_SEMI_TRANS
-// the mode's low bits pick grey, or only red, green or blue). gFontSpacing and
-// gFontPalette override the font's, or are -1.
-extern int gFontFlags;
-extern u8 gFontMode;
-extern u8 gFontGrey;
-extern int gFontColour;
-extern int gFontPrimColour;
-extern int gFontSpacing;
-extern short gFontPalette;
 // The fonts' table (the menus' modules fill it; chunk_03 draws a text in its
 // i-th key)
 extern KeyTable *gFontTable;
-// The editing character's grey, up and down (FontBlinkUpdate)
-extern int gFontBlink;
-extern int gFontBlinkFalling;
 // The language file's kerning tables (its root 8)
 extern KernTables *gKernTables;
 // A text built to be drawn (0x100 bytes, chunk_71b's; chunks 9-57), declared a
 // char: small, its address one la
 extern char gTextWork;
-// Where Font::DrawKerned's last text went, and its size
-extern short gFontBoxX;
-extern short gFontBoxY;
-extern short gFontBoxW;
-extern short gFontBoxH;
-
 int FontToSymbol(s8 c);
 int FontFromSymbol(s8 c);
 void FontBlinkUpdate(void);

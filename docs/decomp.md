@@ -1589,7 +1589,7 @@ crashbody, cockpit, cobjet, dashboard, hud, bikesound, sndengine, movie):
 
 **font.cpp** (15 before, 2 stay). Converted: FontSetColour's two (the
 colour as one expression, `0x66000000 | g << 16 | g << 8 | g` on
-gFontGrey), DrawKerned's packet pointer (read after the line's height:
+Font::s_grey), DrawKerned's packet pointer (read after the line's height:
 `x0 = cx; y0 = cy; lh = ...; p = gPacketNext;`), Font::Draw's icon end
 packet's two (its mode word set before its tag, no temporaries). In #1617:
 Font::Draw's other five and Font::TextWidth's one, the goto loops as real

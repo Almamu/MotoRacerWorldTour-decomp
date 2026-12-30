@@ -785,8 +785,8 @@ char gRecordNoShortText[] = "       --";
 
 // The text's colour, set if it changed
 static inline void SetTextColour(int c) {
-  if (gFontColour != c) {
-    gFontColour = c;
+  if (Font::s_colour != c) {
+    Font::s_colour = c;
     FontSetColour();
   }
 }
@@ -813,10 +813,10 @@ void TrackRecordsDraw(int a) {
     } else {
       b = &((TrackRecords *)&gGameState.m_records[0].m_b)[gGameState.m_track];
     }
-    gFontFlags = 0;
-    if (gFontMode != 8 || gFontGrey) {
-      gFontMode = 8;
-      gFontGrey = 0;
+    Font::s_flags = 0;
+    if (Font::s_mode != 8 || Font::s_grey) {
+      Font::s_mode = 8;
+      Font::s_grey = 0;
       FontSetColour();
     }
     gDisplay->SelectScreen(0);

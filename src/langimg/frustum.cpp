@@ -225,15 +225,15 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
           if (!(prim->m_flags & CobjetText::FLAG_TYPED)) {
             int col;
 
-            if (gFontMode != Font::MODE_COLOUR || gFontGrey != 0x80) {
-              gFontMode = Font::MODE_COLOUR;
-              gFontGrey = 0x80;
+            if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey != 0x80) {
+              Font::s_mode = Font::MODE_COLOUR;
+              Font::s_grey = 0x80;
               FontSetColour();
             }
-            gFontFlags = align;
+            Font::s_flags = align;
             col = page & 0xFFFFFF;
-            if (col != gFontColour) {
-              gFontColour = col;
+            if (col != Font::s_colour) {
+              Font::s_colour = col;
               FontSetColour();
             }
             switch (((u32)prim->m_flags >> CobjetText::STYLE_SHIFT) & 0xF) {
@@ -243,8 +243,8 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               break;
             case CobjetText::STYLE_SHADOWED:
               font->DrawText((char *)text, x, y);
-              if (gFontColour) {
-                gFontColour = 0;
+              if (Font::s_colour) {
+                Font::s_colour = 0;
                 FontSetColour();
               }
               font->DrawText((char *)text, x + font->m_height / 9,
@@ -319,23 +319,23 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
             if (prim->m_flags & CobjetText::FLAG_TYPING) {
               u8 m;
 
-              gFontFlags = align | Font::BLINK_EDITING;
+              Font::s_flags = align | Font::BLINK_EDITING;
               m = prim->m_13;
-              if (gFontMode != m || gFontGrey != 0x80) {
-                gFontMode = m;
-                gFontGrey = 0x80;
+              if (Font::s_mode != m || Font::s_grey != 0x80) {
+                Font::s_mode = m;
+                Font::s_grey = 0x80;
                 FontSetColour();
               }
               n = prim->m_which;
             } else {
-              if (gFontMode != Font::MODE_COLOUR || gFontGrey != 0x80) {
-                gFontMode = Font::MODE_COLOUR;
-                gFontGrey = 0x80;
+              if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey != 0x80) {
+                Font::s_mode = Font::MODE_COLOUR;
+                Font::s_grey = 0x80;
                 FontSetColour();
               }
-              gFontFlags = align;
-              if (page != gFontColour) {
-                gFontColour = page;
+              Font::s_flags = align;
+              if (page != Font::s_colour) {
+                Font::s_colour = page;
                 FontSetColour();
               }
               n = -1;
@@ -817,14 +817,14 @@ void Dashboard::Draw(int wide) {
   gSpriteMode = 4;
   gSpriteLevel = 0x80;
   gSpriteColour = 0xFFFFFF;
-  gFontFlags = 0;
-  if (gFontMode != Font::MODE_COLOUR || gFontGrey) {
-    gFontMode = Font::MODE_COLOUR;
-    gFontGrey = 0;
+  Font::s_flags = 0;
+  if (Font::s_mode != Font::MODE_COLOUR || Font::s_grey) {
+    Font::s_mode = Font::MODE_COLOUR;
+    Font::s_grey = 0;
     FontSetColour();
   }
-  if (gFontColour != 0xFFFF) {
-    gFontColour = 0xFFFF;
+  if (Font::s_colour != 0xFFFF) {
+    Font::s_colour = 0xFFFF;
     FontSetColour();
   }
   {

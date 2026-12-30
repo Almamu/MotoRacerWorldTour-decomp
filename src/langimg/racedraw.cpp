@@ -620,8 +620,8 @@ void Mr3DrawCheatBits(void) {
       }
     }
     gDisplay->SelectScreen(0);
-    if (gFontColour != 0xFFFF) {
-      gFontColour = 0xFFFF;
+    if (Font::s_colour != 0xFFFF) {
+      Font::s_colour = 0xFFFF;
       FontSetColour();
     }
     {
@@ -790,9 +790,9 @@ void CModuleMr3::DrawText() {
   int t;
   Screen *g = gDisplay->SelectScreen(10);
 
-  if (gFontMode != 8 || gFontGrey != 0) {
-    gFontMode = 8;
-    gFontGrey = 0;
+  if (Font::s_mode != 8 || Font::s_grey != 0) {
+    Font::s_mode = 8;
+    Font::s_grey = 0;
     FontSetColour();
   }
   if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE ||
@@ -834,9 +834,9 @@ void CModuleMr3::DrawTimeLeft() {
     if (m_frames & f) {
       int x, y, w;
 
-      if (gFontMode != 8 || gFontGrey != 0x80) {
-        gFontMode = 8;
-        gFontGrey = 0x80;
+      if (Font::s_mode != 8 || Font::s_grey != 0x80) {
+        Font::s_mode = 8;
+        Font::s_grey = 0x80;
         FontSetColour();
         r = m_race;
       }
@@ -850,7 +850,7 @@ void CModuleMr3::DrawTimeLeft() {
         x = gScreen->m_cy;
         y = 0x110;
       }
-      gFontFlags = y;
+      Font::s_flags = y;
       w = gScreen->m_cx;
       {
         // The font read through a pointer: as the plain global GCC loads it
@@ -891,9 +891,9 @@ void CModuleMr3::DrawViewText(int i) {
   HudLayout *sp;
   int k;
 
-  if (gFontMode != 8 || gFontGrey != 0) {
-    gFontMode = 8;
-    gFontGrey = 0;
+  if (Font::s_mode != 8 || Font::s_grey != 0) {
+    Font::s_mode = 8;
+    Font::s_grey = 0;
     FontSetColour();
   }
   gDisplay->SelectScreen(m_hudScreen[i]);
@@ -951,8 +951,8 @@ void CModuleMr3::DrawViewText(int i) {
     }
     sp->m_shown = f;
     sp->Draw(0, 16, !m_hudRedraw);
-    if ((gFontPrimColour & 0xFFFFFF) != gFontColour) {
-      gFontColour = gFontPrimColour & 0xFFFFFF;
+    if ((Font::s_primColour & 0xFFFFFF) != Font::s_colour) {
+      Font::s_colour = Font::s_primColour & 0xFFFFFF;
       FontSetColour();
     }
     ShowDashboard(i, sp);
