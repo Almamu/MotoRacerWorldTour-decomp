@@ -22,7 +22,7 @@ CanimVertexKey::CanimVertexKey() { m_points = 0; }
 CanimVertex::CanimVertex() { Clear(); }
 
 void CanimVertex::Clear() {
-  m_id = 2;
+  m_id = KIND_VERTEX;
   m_model = -1;
   m_keys = 0;
   m_points = 0;
