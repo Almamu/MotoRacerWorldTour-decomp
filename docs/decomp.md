@@ -569,7 +569,9 @@ the game's own classes (MotoBase, MotoAi):
   anim (#1617): from -G56 `Anim::DrawKind1Lit` reads `gEnvMap`'s fields
   (`gEnvMap.m_uv.t[0]`, ...) each with its own `lui`, in the source's
   order, where at -G8 GCC shares `gEnvMap`'s address and second names
-  (`gEnvMapUV00` to `gEnvMapUVTy`) and a reordering stood in. scene's
+  (`gEnvMapUV00` to `gEnvMapUVTy`) and a reordering stood in. racebikes'
+  `BikeDraw` keeps `gEnvMapIndex`, `gEnvMapTexture` and `gEnvMapModel`
+  (envmap.h has the tries: as fields one $v1/$a0 swap). scene's
   `gPageListName` (9 bytes) is defined after its two readers, so they don't
   see it small. menupages (`MenuStartCheatKey` reads the 352-byte
   `gCheatSeqs` as one `la`) is -G5956 since #1617, its 10-byte strings and
@@ -934,7 +936,6 @@ header (the older chunks still have many, each with its comment):
 | `canim.h` | `CanimMoveCameraInit`, `CanimMoveCameraDelete` | CanimMoveCamera's constructor and destructor, plain functions under their mangled names (`__15CanimMoveCamera`, `_._15CanimMoveCamera`): GCC's constructor schedules its second vtable address before the return address's load (the vtables declared as `int`s, their addresses taken, don't), and the destructor doesn't store its vtable. The other animations' constructors, destructors and virtual functions are real; their vtables are `VtEntry` tables naming them by their symbols |
 | modulemenu.cpp | `gCanimMoveVtable` | CanimMove's inline constructor written out (`BuildCanimMove`, its base built by placement new): as `new CanimMove` two of `CModuleMenu::Start`'s objects swap registers, as GCC's split address of the vtable gives CanimVertex's object one more insn of life (the tries under "The class table's copies") |
 | `replay.h` | `gReplayPathPlaySmall`, `gReplayPathRecordSmall` | `gReplayPathPlay` and `gReplayPathRecord` declared small (an `int`), so each address is one `la` (chunks 36c, 37b, 38; as `ReplayPath`s, chunk_36c's `Mr3KeepGhost` keeps an address in a register) |
-| cockpit.cpp | `gEnvMap17` | envmap.h's `gEnvMapIndex` (an `int`) as the `EnvMap` it starts, which `Cockpit::Draw` fills |
 | scenesound.cpp | `gDebugBitsView` | gamestate.h's `D_800D5FD8` (the game state's word at 0x1740) as its bit-fields |
 | chunk_46 | `gSndWorldB` | `gSndWorld` under a second name in `BikeSound::Update`, so CSE doesn't keep its address's high half across the calls |
 | chunk_44 | `gRumbleOnArr`, `gRumbleStepArr` | rumble.h's `gRumbleOn` and `gRumbleStep` read as arrays (their addresses built apart); as words, the functions' registers change |
