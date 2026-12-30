@@ -1540,6 +1540,20 @@ found yet, the byte offset stays, commented at the site:
 | Race::ResetTimes (raceentry.cpp), the splits' rows | `m_splits[i][j]` through a row pointer: the outer pointer starts at the splits, not at the race, and the inner one adds 0x1A8 then 0x1AC (3 instructions) | `m_splits[i][j]` (78 off), a row pointer, a reference to the row, `*(m_splits + i)`, `m_splits[0] + i * 8`, `RaceSplit (*)[8]`, the pointer stepped (53), a flat index (62), `this` copied (78); the permuter 1.2 hours on the row pointer's form (score 415, not lowered) |
 | ModuleRunnerPost (modulerunner.cpp), the slot kinds' store | `q[t->m_slotCount++] = x`: the sum's operands swap (1 instruction) | `*(q + n)`, `n[q]`, a reference or pointer to the entry (6), the count in a local (14), `t->m_slotKinds[...]` without `q` (19), a while or for loop for the goto (21), `q` declared in the loop (19); the permuter 0.7 hours (score 30, not lowered) |
 | CobjetMotoHumain::EngineSpeedStep (bike.cpp), the gear's ratio | `rp[m_gear]`: the ratios' base and the index swap $v0 and $v1 (3 instructions) | `d = m_gear; rp[d]` (3), a reference (3-4), `m->m_ratio[m_gear]` (9); the permuter 0.6 hours (score 35, not lowered) |
+| ModelDrawCopies (draw.cpp), the seen flags' cursor | `d` walks the scratchpad: the copied points, the quads, then the flags SpheresVisible writes, read a byte at a time as `*(signed char *)d` and stepped by `(u8 *)d + 1`. A cursor of the flags' own type changes reg-alloc: the original spills `d` and `quads` apart (two stack slots from one value) | a `u8 *seen` in place of `d` from the start (347 off), an `s8 *seen` taken from `d` before the draw loop (187 off). Permuter not run (CPU paused) |
+| Font::Draw (font.cpp), the glyph as one word | `*(int *)gp`: the glyph's corner is the sprite's UV word and its width is the byte above it, read in one `lw`. Field reads load the bytes one by one | a union of the four bytes and a `u32` inside FontGlyph (g++ 2.91 rejects anonymous structs); the glyph pointer itself replaced the byte offset |
+| PictureShow (screenlist.cpp), the mask's row | `(u16 *)((u8 *)mk + (i * 2 + 0x34)) + (h - 2) * w + 13`: the original sums `i * 2 + 0x34` first, then the row, then 26 | helper G: `&mk->m_bits[i + (h - 2) * w]` and its orders (157-165 off). Permuter not run (CPU paused) |
+| Particles::Emit (particle.cpp), the slot | `p = (Particle *)(k * 96 + (int)this)`, then `+ 0x2584`: the two-step address of the D81/D102 workaround (see the site) | `&m_items[k]` (the groups' tries, see the site's comment). Permuter not run in this round (CPU paused) |
+| CobjetTextDrawLetters and CobjetTextDrawItem (frustum.cpp), the colour halved | `u8 *c = (u8 *)&page; c[0] >>= 1; ...`: the colour word's four bytes halved in place | not tried (a byte view of a word parameter, `CVECTOR *` would be the same cast) |
+| Anim::DrawKind0 and AnimChannel::IkTurnTwoBones (anim.cpp): `(*order << 7) + (u32)chans`, `*(short *)((u8 *)rcossin_tbl + h + 2)` | the D80c integer sum puts the scaled index first in the `addu` (`&chans[*order]` adds the other way, 1 off); the cosine read at a byte offset of the half angle (the permuter's find, see the sites) | the groups' tries at the sites; not run again in this round (CPU paused) |
+| RenderVertex::DrawQuad (render_world.cpp): `((u8 *)p)[3]`, `((u16 *)p)[18]` and `(u8 *)rs->m_ot + z4` | the packet written as words, its length byte and UV halves at their offsets, beside register pins and barriers that other #1617 helpers work on | not tried as POLY_GT4/POLY_FT4 fields while the pins stay |
+
+The graphics code's buffer walks keep their pointer steps, on pointers of the
+buffer's type: the packet stream (a packet of one kind followed by another,
+`(PacketF3 *)(p + 1)` in draw_env.cpp, the steps by a packet's size in
+particle.cpp and anim.cpp, `gPacketNext = (u8 *)p` at the end of each
+drawer), Frustum::SpheresVisible's stride, and the models' faces that hold
+their points' byte offsets (Anim::DrawKind1's `sp + a1`).
 
 ## Shifting
 
