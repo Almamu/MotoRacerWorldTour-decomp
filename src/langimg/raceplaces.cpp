@@ -733,7 +733,7 @@ void CModuleMr3::ResetEntry(RaceEntry *b, int n, int k) {
       nd = &g->m_faces[i];
     }
     h = s->m_bodyColl;
-    h->m_lastFace = (int)h->m_face;
+    h->m_lastFace = h->m_face;
     h->m_face = nd;
     h->m_pos.Set(v);
   }

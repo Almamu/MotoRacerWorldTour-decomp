@@ -393,7 +393,7 @@ static inline void UnturnedAt(Shadow *c, Vector3 *p) {
     CollPos *u = &c->m_coll;
 
     memset(u, 0, sizeof(*u));
-    u->m_lastFace = -1;
+    u->m_lastFace = (CollFace *)-1;
     c->m_coll.m_pos.Set(*p);
   }
 }
@@ -514,7 +514,7 @@ void Shadow::Place(Vector3 *p) {
     CollPos *u = &m_coll;
 
     memset(u, 0, sizeof(*u));
-    u->m_lastFace = -1;
+    u->m_lastFace = (CollFace *)-1;
     m_coll.m_pos.Set(*p);
   }
 }

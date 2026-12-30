@@ -14,8 +14,15 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
-// A face (0x38 bytes). Its edges and split are `distance << 16 | angle` (12
-// bits, 4096 a turn): a position is inside when it's in front of all of them
+// A face's edge by halves: its angle (12 bits, 4096 a turn; bit 15 set: none)
+// and its distance
+struct CollEdge {
+  short m_angle;
+  short m_distance;
+};
+
+// A face (0x38 bytes). Its edges and split are `distance << 16 | angle`
+// (CollEdge): a position is inside when it's in front of all of them
 struct CollFace {
   int m_x;
   union {
@@ -25,8 +32,11 @@ struct CollFace {
   int m_z;
   short m_nb[4]; // 0x0C: the neighbours behind each edge, as offsets (-0x7FFF:
                  // none, a wall)
-  short m_plane[4];  // 0x14: the plane (its normal, x, y and z, and its offset)
-  int m_edges[4];    // 0x1C: the edges (the fourth's bit 15: none, a triangle)
+  short m_plane[4]; // 0x14: the plane (its normal, x, y and z, and its offset)
+  union {
+    int m_edges[4]; // 0x1C: the edges (the fourth's bit 15: none, a triangle)
+    CollEdge m_edgeParts[4]; // the same, by halves
+  };
   int m_split;       // 0x2C: the split edge (bit 15: none, one plane)
   short m_plane2[4]; // 0x30: the second plane
 
@@ -71,11 +81,11 @@ struct CollSurface {
 // inside it. The bike keeps one for its body and each wheel (bike.h)
 struct CollPos {
   CollFace *m_face;
-  int m_lastFace; // the face before (a CollFace *): set to m_face before it
-                  // changes
-  Vector3 m_pos;  // 0x08
-  Vector3 m_14;   // the face's side plane hit (chunk_30's CollProbeFloor);
-                  // otherwise only copied with the rest
+  CollFace *m_lastFace; // the face before: set to m_face before it changes
+                        // (-1 for a shadow's camera)
+  Vector3 m_pos;        // 0x08
+  Vector3 m_14; // the face's side plane hit (chunk_30's CollProbeFloor);
+                // otherwise only copied with the rest
 
   // Its constructor (made with no face) and destructor (chunk_04)
   CollPos();
@@ -97,7 +107,7 @@ struct CollPos {
     CollFace *old = m_face;
 
     m_face = c;
-    m_lastFace = (int)old;
+    m_lastFace = old;
     m_pos.Set(*p);
   }
 };

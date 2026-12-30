@@ -1,5 +1,6 @@
 #include "langimg/plane.h"
 #include "common.h"
+#include "langimg/collision.h"
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
 #include "mulshift.h"
@@ -8,11 +9,11 @@
  * chunk_66). */
 
 /* A vector from an angle's sine and cosine, with s bits of fraction. */
-void VecFromAngle(short *a, Vector3 *v, int s) {
+void VecFromAngle(const CollEdge *e, Vector3 *v, int s) {
   int t = 0;
 
-  if (*a >= 0) {
-    t = *(int *)rcossin_tbl[*a]; // the pair read as one word
+  if (e->m_angle >= 0) {
+    t = *(int *)rcossin_tbl[e->m_angle]; // the pair read as one word
   }
   v->vx = ((t >> 16) << 18) >> (30 - s);
   v->vy = 0;

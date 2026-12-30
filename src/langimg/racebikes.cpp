@@ -547,12 +547,12 @@ int CModuleMr3::RaceEntryHitWalls(RaceEntry *b) {
       p0.Set(*pa);
       i = m->m_aheadColl->Move(&p0);
       if (i >= 0) {
-        VecFromAngle((short *)&m->m_aheadColl->m_face->m_edges[i], &n0, 26);
+        VecFromAngle(&m->m_aheadColl->m_face->m_edgeParts[i], &n0, 26);
       }
       p1.Set(c);
       j = m->m_behindColl->Move(&p1);
       if (j >= 0) {
-        VecFromAngle((short *)&m->m_behindColl->m_face->m_edges[j], &n1, 26);
+        VecFromAngle(&m->m_behindColl->m_face->m_edgeParts[j], &n1, 26);
       }
       if (i < 0 && j < 0) {
         goto out;

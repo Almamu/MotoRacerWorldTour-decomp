@@ -2016,7 +2016,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
         v.vy = y;
         m->m_floorY = y;
         st = m->m_bodyColl;
-        st->m_lastFace = (int)st->m_face;
+        st->m_lastFace = st->m_face;
         st->m_face = (CollFace *)c;
         st->m_pos.Set(v);
         m->m_floorUp >>= 14;
@@ -2094,7 +2094,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
       p.Set(m->m_pos);
       k = m->m_bodyColl->Move(&p);
       if (k >= 0) {
-        VecFromAngle((short *)&m->m_bodyColl->m_face->m_edges[k], &n, 0x1A);
+        VecFromAngle(&m->m_bodyColl->m_face->m_edgeParts[k], &n, 0x1A);
       }
       if (k != -1) {
         m->Bounce(n, 0x666);
@@ -2224,7 +2224,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
               v.vy = y;
               m->m_rearFloorY = y;
               st = m->m_frontColl;
-              st->m_lastFace = (int)st->m_face;
+              st->m_lastFace = st->m_face;
               st->m_face = (CollFace *)c;
               st->m_pos.Set(v);
             }
@@ -2255,7 +2255,7 @@ void MotoAi::Ground(MotoAi *m, CollSurface *g, CModuleMr3 *o) {
                 v.vy = y;
                 m->m_frontFloorY = y;
                 st = m->m_rearColl;
-                st->m_lastFace = (int)st->m_face;
+                st->m_lastFace = st->m_face;
                 st->m_face = (CollFace *)c;
                 st->m_pos.Set(v);
               }
