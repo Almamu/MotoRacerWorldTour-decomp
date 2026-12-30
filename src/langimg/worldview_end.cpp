@@ -83,14 +83,15 @@ TrackCam *TrackCamSet::Nearest(CModuleMr3 *g, Vector3 *v, int b) {
  * object of 8 bytes or more). GCC's static initializer builds the vectors, in
  * this order: their constructor is empty, so it's their sentries' counts
  * alone. worldview_cam.cpp reads their x, y and z as small words, one by one
- * through $gp. */
-short gTrackCamLensEaseFrom;
-short gTrackCamLensNow;
-int gTrackCamEaseTime;
-TrackCamVector gTrackCamMove;
-TrackCamVector gTrackCamViewpoint;
-TrackCamVector gTrackCamPrevious;
-TrackCamVector gTrackCamEaseA;
-TrackCamVector gTrackCamEaseB;
-TrackCamVector gTrackCamEaseC;
-TrackCamVector gTrackCamEaseD;
+ * through $gp. The camera's state, TrackCam's static members: their
+ * names (_8TrackCam.s_...) keep the commons' order. */
+short TrackCam::s_prevLens;
+short TrackCam::s_lensAngle;
+int TrackCam::s_sinceChange;
+TrackCamVector TrackCam::s_eyeMove;
+TrackCamVector TrackCam::s_viewPosition;
+TrackCamVector TrackCam::s_previousEye;
+TrackCamVector TrackCam::s_eyeEaseA;
+TrackCamVector TrackCam::s_eyeEaseB;
+TrackCamVector TrackCam::s_eyeEaseC;
+TrackCamVector TrackCam::s_eyeEaseD;
