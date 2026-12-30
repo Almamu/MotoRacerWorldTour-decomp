@@ -381,40 +381,36 @@ u32 Crc32(const void *src, int n, u32 crc) {
   return crc;
 }
 
-/* Relocates code: each entry an offset and its type (a word, a hi16, a
- * lo16, a jump's target), -1 at the end. */
-/* Relocates code: each entry an offset and its type (a word, a hi16, a
- * lo16, a jump's target), -1 at the end. */
-/* Relocates code: each entry an offset and its type (a word, a hi16, a
- * lo16, a jump's target), -1 at the end. */
+/* Relocates code: each entry an offset and its kind (DXR_RELOC_*), up to
+ * DXR_RELOC_END. */
 void DxrRelocate(u8 *base, u32 *r) {
   u32 e = *r;
   u32 t;
 
-  if (e == (u32)-1) {
+  if (e == (u32)DXR_RELOC_END) {
     return;
   }
   do {
-    u8 *p = base + (e & ~3);
+    u8 *p = base + (e & ~DXR_RELOC_KINDS);
 
     r++;
-    switch (e & 3) {
-    case 0:
+    switch (e & DXR_RELOC_KINDS) {
+    case DXR_RELOC_WORD:
       *(u32 *)p += (u32)base;
       break;
-    case 1:
+    case DXR_RELOC_HI16:
       *(u16 *)p = ((u32)base + *r++ + 0x8000) >> 16;
       break;
-    case 2:
+    case DXR_RELOC_LO16:
       *(u16 *)p += (u32)base;
       break;
-    case 3:
+    case DXR_RELOC_JUMP:
       *(u32 *)p += ((u32)base << 4) >> 6;
       break;
     }
     t = *r;
     e = t;
-  } while (t != (u32)-1);
+  } while (t != (u32)DXR_RELOC_END);
 }
 
 /* Loads an overlay, relocates it and runs it, then resets the system. */

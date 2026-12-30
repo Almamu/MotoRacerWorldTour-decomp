@@ -15,7 +15,9 @@ extern "C" {
 
 // A class an SDF's objects can be: its name and its vtable (0x24 bytes)
 struct SdfClass {
-  char m_name[0x20];
+  // A name's size: the classes' and the SDF's strings
+  enum { NAME_LENGTH = 0x20 };
+  char m_name[NAME_LENGTH];
   int m_vtable;
 };
 
@@ -31,8 +33,17 @@ int SdfRelocate(u8 *base, int *offs, int n);
 // (the last argument is unused)
 int SdfLoad(char *name, void **out, int n, SdfClass *classes, int nclasses,
             SdfExport *exps, int unused);
-// A DXR's code relocated: each entry an offset and its kind (a word, a
-// hi16, a lo16, a jump's target), -1 at the end
+// A DXR's relocations: each entry an offset (a word's, its low bits the
+// kind), DXR_RELOC_END at the end
+enum {
+  DXR_RELOC_WORD, // a word: base added
+  DXR_RELOC_HI16, // a hi16: the next entry the address's low half (its lo16)
+  DXR_RELOC_LO16, // a lo16: base added
+  DXR_RELOC_JUMP, // a jump's target: base's word index added
+  DXR_RELOC_KINDS = 3, // the kind's bits
+  DXR_RELOC_END = -1
+};
+// A DXR's code relocated
 void DxrRelocate(u8 *base, u32 *r);
 // A DXR loaded, relocated and run, then the system set up again
 void DxrRun(char *name);
