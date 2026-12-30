@@ -129,24 +129,24 @@ void MenuBdVitesseOpen(Scene *o, int) {
     s->m_ratioDen[5]->m_letters[0] = 0;
     s->m_topSpeed[5]->m_letters[0] = 0;
     ((WidgetWord *)s->m_gear6Stepper)->m_state = 0;
-    s->m_gear6Object->m_flags &= ~2;
+    s->m_gear6Object->m_flags &= ~Cobjet::FLAG_SHOWN;
   } else {
-    ((WidgetWord *)s->m_gear6Stepper)->m_state = 1;
-    s->m_gear6Object->m_flags |= 2;
+    ((WidgetWord *)s->m_gear6Stepper)->m_state = Widget::STATE_PRESSABLE;
+    s->m_gear6Object->m_flags |= Cobjet::FLAG_SHOWN;
   }
   for (i = 0; i < 6; i++) {
     s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[i] - 1;
     *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_gearbox[i];
-    MenuActionPignon(o, 3, s->m_steppers[k]);
+    MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
     k++;
   }
   s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[6] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_finalDrive;
-  MenuActionPignon(o, 3, s->m_steppers[k]);
+  MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
   k++;
   s->m_steppers[k]->m_max = d->m_config.m_parts->m_choices[7] - 1;
   *s->m_steppers[k]->m_var = (u8)d->m_config.m_setups[1].m_wheel;
-  MenuActionPignon(o, 3, s->m_steppers[k]);
+  MenuActionPignon(o, SceneAction::WHY_STEPPED, s->m_steppers[k]);
   s->m_setup = d->m_config.m_setups[1];
   s->m_recompute = 1;
 }
@@ -157,11 +157,7 @@ void MenuBdVitesseClose(Scene *o, int f) {
   StandPage *sc;
   Motor *d;
 
-  if (o->m_state == 1 || o->m_state == 4) {
-    v = o->m_prev;
-  } else {
-    v = o->m_page;
-  }
+  v = o->View();
   sc = (StandPage *)v->m_data;
   d = sc->m_motor;
   if (!f) {
@@ -386,18 +382,18 @@ void StandShowPits(ScenePage *v, int on) {
   StandPage *s = (StandPage *)v->m_data;
 
   if (on) {
-    s->m_pitsWidgets[0]->m_object->m_flags |= 2;
-    s->m_pitsWidgets[1]->m_object->m_flags |= 2;
-    s->m_pitsObjects[0]->m_flags |= 2;
-    s->m_pitsObjects[1]->m_flags |= 2;
+    s->m_pitsWidgets[0]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
+    s->m_pitsWidgets[1]->m_object->m_flags |= Cobjet::FLAG_SHOWN;
+    s->m_pitsObjects[0]->m_flags |= Cobjet::FLAG_SHOWN;
+    s->m_pitsObjects[1]->m_flags |= Cobjet::FLAG_SHOWN;
     v->m_groups[1].m_lists->m_count = 0;
     v->m_groups[0].m_lists->m_count = 2;
     v->GroupShow(0, 3, 0, 1, -1, 0);
   } else {
-    s->m_pitsWidgets[0]->m_object->m_flags &= ~2;
-    s->m_pitsWidgets[1]->m_object->m_flags &= ~2;
-    s->m_pitsObjects[0]->m_flags &= ~2;
-    s->m_pitsObjects[1]->m_flags &= ~2;
+    s->m_pitsWidgets[0]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
+    s->m_pitsWidgets[1]->m_object->m_flags &= ~Cobjet::FLAG_SHOWN;
+    s->m_pitsObjects[0]->m_flags &= ~Cobjet::FLAG_SHOWN;
+    s->m_pitsObjects[1]->m_flags &= ~Cobjet::FLAG_SHOWN;
     v->m_groups[1].m_lists->m_count = s->m_listCount;
     v->m_groups[0].m_lists->m_count = 0;
   }
@@ -471,11 +467,7 @@ void MenuStandClose(Scene *o, int f) {
   StandPage *sc;
   MenuVars *q;
 
-  if (o->m_state == 1 || o->m_state == 4) {
-    v = o->m_prev;
-  } else {
-    v = o->m_page;
-  }
+  v = o->View();
   q = &((MenuVarBuf *)o->m_varBuf)->m_menu;
   sc = (StandPage *)v->m_data;
   StandShowPits(v, 0);
@@ -494,7 +486,7 @@ void MenuStandClose(Scene *o, int f) {
 void MenuActionPitsYes(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
-  if (s == 2) {
+  if (s == SceneAction::WHY_PRESSED) {
     sc->m_pitsYes = 1;
   }
 }
@@ -502,7 +494,7 @@ void MenuActionPitsYes(Scene *o, int s, Widget *) {
 void MenuActionPitsNo(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
-  if (s == 2) {
+  if (s == SceneAction::WHY_PRESSED) {
     sc->m_pitsNo = 1;
   }
 }
@@ -510,7 +502,7 @@ void MenuActionPitsNo(Scene *o, int s, Widget *) {
 void MenuActionClear(Scene *o, int s, Widget *) {
   StandPage *sc = (StandPage *)o->m_page->m_data;
 
-  if (s == 2) {
+  if (s == SceneAction::WHY_PRESSED) {
     sc->m_clearAsked = 1;
   }
 }
@@ -583,7 +575,7 @@ void MenuSrSinglePreOpen(Scene *o, int) {
 void MenuFirstPageOpen(Scene *o, int) {
   o->m_timeLimit = 20000;
   o->m_time = 0;
-  o->m_flags &= ~0x40;
+  o->m_flags &= ~Scene::FLAG_BUTTONS;
 }
 
 void MenuFirstPageDisp(Scene *o) {
@@ -620,11 +612,7 @@ void MenuLectureClose(Scene *o, int) {
   CardTask *sc;
   GameSettings *p;
 
-  if (o->m_state == 1 || o->m_state == 4) {
-    v = o->m_prev;
-  } else {
-    v = o->m_page;
-  }
+  v = o->View();
   sc = (CardTask *)v->m_data;
   p = (GameSettings *)o->m_shared;
   if (sc->m_done) {
@@ -643,7 +631,7 @@ void MenuLectureClose(Scene *o, int) {
   p->m_pageButton[0] = 0;
   MusicPlay(11, 1);
   o->ClearHistory();
-  o->m_flags |= 0x40;
+  o->m_flags |= Scene::FLAG_BUTTONS;
   SfxPlay(12, 0x7F);
 }
 
@@ -651,7 +639,7 @@ void MenuActionClearChamp(Scene *o, int s, Widget *) {
   GameSettings *p = (GameSettings *)o->m_shared;
   u32 i;
 
-  if (s == 2) {
+  if (s == SceneAction::WHY_PRESSED) {
     p->m_thirdChamp = 0;
     for (i = 0; i < 3; i++) {
       p->m_champ[i].m_stage = 0;
@@ -671,11 +659,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
   GameSettings *p;
   int k;
 
-  if (o->m_state == 1 || o->m_state == 4) {
-    v = o->m_prev;
-  } else {
-    v = o->m_page;
-  }
+  v = o->View();
   p = (GameSettings *)o->m_shared;
   k = KeySeqFeed(it->cur, (KeySeq *)&gCheatSeqs, gCheatSeqCount, -1);
   if (k != -1) {
@@ -707,7 +691,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
       p->m_thirdChamp = 1;
       break;
     case 9:
-      o->m_flags |= 4;
+      o->m_flags |= Scene::FLAG_LEAVE;
       w->m_endCineCheat = 1;
       break;
     default:
@@ -788,7 +772,7 @@ void MenuStartHandle(Scene *m) {
     }
     ((CobjetVFonts *)b->m_object)->m_colour = b->m_grey;
   } else {
-    ((WidgetWord *)b)->m_state = 1;
+    ((WidgetWord *)b)->m_state = Widget::STATE_PRESSABLE;
     ((WidgetWord *)b)->m_greyed = 0;
     if (x->m_focus != 2) {
       ((CobjetVFonts *)b->m_object)->m_colour = 0x7F7F7F;
@@ -801,7 +785,7 @@ void MenuStartDraw(Scene *) {
     char *s = "Beta V 0.50e \nAug 25 2000-17:01:47.";
     int h = gFontTable->Key(1);
 
-    gFontFlags = 0x210;
+    gFontFlags = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
     ((Font *)h)->DrawText(s, 0x100, 0x100);
   }
 }
