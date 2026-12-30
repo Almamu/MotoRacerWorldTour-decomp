@@ -575,7 +575,7 @@ int Seq::Step() {
   if ((e = m_entries)) {
     seen = 0;
     if (gRace) {
-      seen = (int *)gRace->m_kindSeen; // 4 flags, one per object type
+      seen = gRace->m_kindSeen; // a flag per object kind
     }
     for (; e; e = e->m_next) {
       Cobjet *o = 0;

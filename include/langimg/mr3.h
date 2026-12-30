@@ -303,9 +303,10 @@ struct CModuleMr3 : CModuleKeep {
   int m_hudScreen[2];
   int m_panelScreen[2];
   int m_feedScreen[2];
-  int m_DC[2];        // only written, never read
-  u8 m_kindSeen[0xC]; // a flag per object kind, cleared each frame (chunk_03)
-  u8 m_F0[0x200];     // cleared when made, never read
+  int m_DC[2];       // only written, never read
+  int m_kindSeen[3]; // a flag per object kind (Seq::Step: the object flags' top
+                     // bits 1-3), cleared each frame
+  u8 m_F0[0x200];    // cleared when made, never read
   struct BikeControls *m_controls; // the two players' controls
   int m_restart;    // the race to be reset (the game menu's restart, chunk_24):
                     // CModuleMr3::EndCrashes does it
@@ -400,7 +401,10 @@ struct CModuleMr3 : CModuleKeep {
   u8 *m_buffer;     // the skid marks' and the replay's memory (chunk_37b)
   int m_bufferSize; // its size (the level's export with it; never read)
   TrackMap *m_map;  // the track's map
-  Mr3Flags m_playerFlags[2]; // the players' flags
+  union {
+    Mr3Flags m_playerFlags[2]; // the players' flags
+    u32 m_playerFlagWords[2];  // the same, as words (set and tested at once)
+  };
   int m_hudRedraw;     // the HUD's labels drawn anew, not their stored packets
                        // (HudLayout::Draw's stored)
   Mr3Script *m_script; // 0x494
