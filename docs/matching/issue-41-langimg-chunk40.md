@@ -74,7 +74,7 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `FaceAnimSetFrames` | matches | two animations' frames |
-| `CModuleMr3::SetBikeLods`, `CModuleMr3::SetObjectLods`, `CobjetSetLodList` | match | a bike's object's parts set from a list |
+| `CModuleMr3::SetBikeLods`, `CModuleMr3::SetObjectLods`, `Cobjet::SetLodList` | match | a bike's object's parts set from a list |
 | `AnimSolveChains` | matches | the parts' positions kept, their nodes updated |
 | `CModuleMr3::BikeDraw` | matches (group D6) | a bike drawn |
 | `RaceEntry::CrashStep` | matches (group D25) | a bike's crash steps |

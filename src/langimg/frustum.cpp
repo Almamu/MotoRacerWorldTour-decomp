@@ -2445,7 +2445,7 @@ void Frustum::SetView(int a, int b, int c, int d) {
   if (m_far != v) {
     m_far = v;
     if (gFarScaledObjects) {
-      gFarScaledObjects->ScaleModels((CobjetPartList *)gModels, v >> 12, c, d);
+      gFarScaledObjects->ScaleModels(gModels, v >> 12, c, d);
     }
   }
   f = m_far;

@@ -88,7 +88,7 @@ void Cobjet::Init() {
   m_sound = -1;
   m_startSound = -1;
   m_links = 0;
-  m_45 = 0;
+  m_unused = 0;
   m_drawn = 0;
   m_top = 0;
   ClearParts(this);
@@ -374,9 +374,10 @@ void CobjetAnglesCache(Cobjet *o, SVECTOR *v) {
 }
 
 /* The angle cache's last entry and the matrix stack's depth, the file's .data
- * (0x800C493C; D_800C4940 isn't read) */
+ * (0x800C493C), and between them a word nothing reads (0x5F6D, "m_" in
+ * ASCII) */
 int gCobjetAngleLast = 0;
-int D_800C4940 = 0x5F6D;
+int gCobjetUnusedWord = 0x5F6D;
 int gCobjetMatrixDepth = -1;
 
 /* An object's angles from the cache, newest first; 0 if not there. */
@@ -777,15 +778,15 @@ int CobjetModel::DrawTree(Matrix *parent, int hidden) {
 }
 
 /* Scales the parts that the list's objects of a kind use. */
-void CobjetList::ScaleModels(CobjetPartList *parts, int a, int b, int kind) {
+void CobjetList::ScaleModels(ModelTable *models, int a, int b, int kind) {
   s8 used[256];
   int n;
   int i;
 
-  if (!parts) {
+  if (!models) {
     return;
   }
-  n = parts->m_count;
+  n = models->m_count;
   memset(used, 0, n);
   for (i = 0; i < m_count; i++) {
     Cobjet *o = m_items[i];
@@ -804,10 +805,10 @@ void CobjetList::ScaleModels(CobjetPartList *parts, int a, int b, int kind) {
   }
   for (i = 0; i < n; i++) {
     if (used[i]) {
-      int v = (parts->m_items[i]->m_size >> 8) * a;
+      int v = (models->m_items[i]->m_scale >> 8) * a;
 
-      parts->m_items[i]->m_zsf3 = (b << 16) / (v * 3);
-      parts->m_items[i]->m_zsf4 = (b << 16) / (v * 4);
+      models->m_items[i]->m_zsf3 = (b << 16) / (v * 3);
+      models->m_items[i]->m_zsf4 = (b << 16) / (v * 4);
     }
   }
 }
