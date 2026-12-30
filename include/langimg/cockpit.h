@@ -45,13 +45,12 @@ struct Cockpit {
   int m_eyeY, m_eyeZ; // 0x04: the eye's offset, turned by the bike's matrix
   int m_pitch;        // 0x0C: the view's pitch
   short m_revGain;    // 0x10: the rev needle's angle per rev
-  u8 m_12[6];
+  u8 m_pad12[6];
   Vector3
       m_barAxis; // 0x18: the axes the handlebar and the rev needle turn about
   Vector3 m_revAxis; // 0x24
-  u8 m_30[0xC];
+  u8 m_pad30[0xC];
   short m_barAngle; // 0x3C: the handlebar's angle, smoothed
-  u8 m_3E[2];
   Anim m_model;     // 0x40: the cockpit's model
   Pose m_poses[5];  // 0x78: its poses: none, the throttle, the brake, then a
                     // gear change's two

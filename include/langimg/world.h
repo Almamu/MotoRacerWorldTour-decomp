@@ -36,20 +36,20 @@ struct WorldSector {
 // A block (12 bytes): the origin its points are relative to
 struct WorldBlock {
   short m_x, m_z;
-  short m_04;  // never read (the block is placed at y 0: IdTable::Ref)
+  short m_y;   // never read (the block is placed at y 0: IdTable::Ref)
   short m_idx; // 0x06
-  int m_08;    // never read
+  int m_pad08; // never read
 };
 
 // The ground's mesh (docs/formats/sdf.md, "Meshes"), as the world's draw item
 // holds it
 struct WorldFaceSet;
 struct WorldMesh {
-  u8 m_00[4];
+  u8 m_pad00[4];
   short m_pointCount; // how many points
-  u8 m_06[0x12];
+  u8 m_pad06[0x12];
   SVECTOR *m_points; // 0x18: its points
-  u8 m_1C[0xC];
+  u8 m_pad1C[0xC];
   WorldFaceSet *m_faceSet; // 0x28: its faces and textures
 };
 
@@ -87,9 +87,8 @@ struct WorldFaceTex {
 
 // The mesh's faces and their textures
 struct WorldFaceSet {
-  u8 m_00[0x16];
+  u8 m_pad00[0x16];
   u8 m_wide;      // 1: each face has a colour word at 8 (12 bytes, not 8)
-  u8 m_17;        // no use as a field (only its place in the struct)
   u8 *m_faces;    // 0x18: the faces (WorldFace, 8 or 12 bytes each)
   u8 *m_textures; // 0x1C: the textures (WorldFaceTex), by the faces' offsets
 };
@@ -97,18 +96,18 @@ struct WorldFaceSet {
 // A row of the grid (World::m_rows'): its runs of cells (filled when
 // positive, empty when negative), how many, and its first cell's index
 struct WorldRow {
-  u8 m_00; // no use as a field (only its place in the struct)
+  u8 m_pad00; // no use as a field (only its place in the struct)
   u8 m_n;
-  u8 m_02[4];
+  u8 m_pad02[4];
   u16 m_base;
   s8 *m_runs;
 };
 
 struct World {
-  u8 m_00[4];
+  u8 m_pad00[4];
   WorldRow **m_rows; // 0x04: the grid's rows, by z (0: no cells in it)
   int m_width;       // its width, in cells
-  u8 m_0C[4];
+  u8 m_pad0C[4];
   int m_height; // 0x10: its height
   int m_cellCount;
   int m_countC; // 0x18: how many cells are in each visible list (at run time)
@@ -120,15 +119,15 @@ struct World {
   WorldCell **m_visA;
   int m_cellDiagonal; // a cell's diagonal, in 32nds
   int m_viewDistance; // how far objects are seen (10 times m_34)
-  u8 m_3C[4];
+  u8 m_pad3C[4];
   int m_indexCount;  // how many point indices
   int m_blockCount;  // how many blocks
   int m_sectorCount; // how many sectors
-  u8 m_4C[4];
+  u8 m_pad4C[4];
   WorldSector *m_sectors; // 0x50
   WorldBlock *m_blocks;
   short *m_indices; // 0x58: the sectors' point indices
-  u8 m_5C[4];       // the ground's draw item, from here (0x2C bytes)
+  u8 m_pad5C[4];    // the ground's draw item, from here (0x2C bytes)
   WorldMesh *m_mesh;
 };
 
@@ -159,7 +158,6 @@ struct PiecePool {
   short m_size;
   short m_nfree;
   short m_n;
-  u8 m_06[2];
   u8 **m_free;
   u8 *m_items; // 0x0C
 
@@ -248,15 +246,14 @@ struct WorldViewSector {
   u8 *m_faces;      // 0x38: its faces (12 or 8 bytes each, by the model)
   WorldViewSector **m_owner; // 0x3C: the sector's entry pointing at it
   short m_id;                // 0x40: its block's
-  u8 m_42[0x26];
+  u8 m_pad42[0x26];
 };
 
 struct WorldView {
   int m_index; // which of the sectors' two entries is its own (WorldSector's
                // m_views)
-  WorldMesh *m_mesh; // 0x04: the ground's
-  u16 m_frame;       // 0x08
-  u8 m_0A[2];
+  WorldMesh *m_mesh;  // 0x04: the ground's
+  u16 m_frame;        // 0x08
   IdTable m_blocks;   // 0x0C
   NodePool m_sectors; // 0x2C
   PiecePool m_flat;   // 0x3C: the flat faces' nodes (0x38 bytes)
@@ -271,7 +268,6 @@ struct WorldView {
   u16 m_flatMost; // 0x6C: the most nodes in use, of each pool
   u16 m_shadedMost;
   u16 m_sectorsMost; // 0x70
-  u8 m_72[2];
 
   void Setup(int a, int b, int c, int e, int f, WorldMesh *g, WorldBlock *k,
              int l);

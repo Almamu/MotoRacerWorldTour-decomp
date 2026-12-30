@@ -94,7 +94,7 @@ struct BikeControls {
   // cleared, its port untouched)
   Ev m_axisEvent;
   ControlsCombo m_combos[BikeComboTable::COMBO_COUNT];
-  u8 m_32C[4];
+  u8 m_pad32C[4];
 
   BikeControls(); // cleared (Clear)
   void Clear();
