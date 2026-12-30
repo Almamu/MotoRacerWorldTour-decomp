@@ -751,7 +751,7 @@ int WidgetList::Active(int flag) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & 0xF && e->m_object->m_flags & 2) {
+    if (e->m_flags & Widget::STATE_BITS && e->m_object->m_flags & 2) {
       int ok = 1;
       CobjetText *c;
 
@@ -795,7 +795,7 @@ void WidgetList::TextNext(Scene *g) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & 0xF && e->m_action == Widget::ACTION_TEXT) {
+    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
       Cobjet *s = e->m_object;
       CobjetText *c;
 
@@ -818,7 +818,7 @@ void WidgetList::TextPrev(Scene *g) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & 0xF && e->m_action == Widget::ACTION_TEXT) {
+    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
       Cobjet *s = e->m_object;
       CobjetText *c;
 
@@ -843,7 +843,7 @@ void WidgetList::LetterUp(Scene *g) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & 0xF && e->m_action == Widget::ACTION_TEXT) {
+    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
       Cobjet *s = e->m_object;
       CobjetText *c;
 
@@ -868,7 +868,7 @@ void WidgetList::LetterDown(Scene *g) {
   for (i = 0; i < m_count; i++) {
     Widget *e = m_widgets[i];
 
-    if (e->m_flags & 0xF && e->m_action == Widget::ACTION_TEXT) {
+    if (e->m_flags & Widget::STATE_BITS && e->m_action == Widget::ACTION_TEXT) {
       Cobjet *s = e->m_object;
       CobjetText *c;
 
@@ -934,7 +934,8 @@ void WidgetList::FocusNext(Scene *g) {
       st = *sl->m_lods;
     }
     n++;
-    if (m_widgets[m_focus]->m_flags & 0xF && (fl & 2 || st == -1)) {
+    if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
+        (fl & 2 || st == -1)) {
       break;
     }
   }
@@ -1033,7 +1034,8 @@ void WidgetList::FocusPrev(Scene *s) {
       v = *e->m_lods;
     }
     n++;
-    if (m_widgets[m_focus]->m_flags & 0xF && (fl & 2 || v == -1)) {
+    if (m_widgets[m_focus]->m_flags & Widget::STATE_BITS &&
+        (fl & 2 || v == -1)) {
       break;
     }
   }
@@ -2256,6 +2258,8 @@ void Scene::Frame() {
         }
       }
       m_page->RunRules(7);
+      // The layer's mode SceneLayer::MODE_COLOURS or MODE_COLOURS_UNDRAWN
+      // (the two compares, or a range test, build differently)
       if (m_page && (u32)(this->m_page->m_layer - 2) < 2 && el) {
         int a, b, c, d;
 
@@ -2268,7 +2272,7 @@ void Scene::Frame() {
         k->FadeTo(&a, &b, &c, &d);
       }
       if (!m_page->Layer()) {
-        SetLayer(0, this->m_page->m_layerSet);
+        SetLayer(SceneLayer::MODE_OFF, this->m_page->m_layerSet);
       }
       if ((m_flags & FLAG_BACK_ONE) == 0) {
         m_page->RunRules(4);
@@ -2458,7 +2462,7 @@ void Scene::Press(WidgetList *e) {
     return;
   }
   m = e->m_widgets[e->m_focus];
-  if ((m->m_flags & 0xF) != 1) {
+  if ((m->m_flags & Widget::STATE_BITS) != Widget::STATE_PRESSABLE) {
     return;
   }
   m_pageSound = m->m_sounds[4];
@@ -3282,7 +3286,9 @@ void Scene::DrawButtons() {
       for (i = 0; i < (v->m_views + 1) * 3; i++) {
         WidgetList *o = v->GroupList(i, 0);
 
-        if (o && o->m_count && (o->m_widgets[o->m_focus]->m_flags & 0xF) == 1) {
+        if (o && o->m_count &&
+            (o->m_widgets[o->m_focus]->m_flags & Widget::STATE_BITS) ==
+                Widget::STATE_PRESSABLE) {
           found = 1;
         }
       }
@@ -3306,7 +3312,8 @@ void Scene::DrawButtons() {
             for (j = 0; j < o->m_count; j++) {
               Widget *e = o->m_widgets[j];
 
-              if ((e->m_flags & 0xF) && e->m_action == Widget::ACTION_TEXT) {
+              if ((e->m_flags & Widget::STATE_BITS) &&
+                  e->m_action == Widget::ACTION_TEXT) {
                 CobjetText *w;
 
                 w = (e->m_object->m_flags & 1)
