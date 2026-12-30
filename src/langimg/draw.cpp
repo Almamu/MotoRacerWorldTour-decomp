@@ -313,7 +313,7 @@ extern "C" {}
  * at each of its positions, moved there with the GTE's translation. */
 void ModelDrawCopies(int *model, Matrix *m) {
   ModelMesh *h = (ModelMesh *)model[1];
-  u_long *d;
+  s8 *d; // the scratchpad past the points: the quads, then the seen flags
   u_long *e = (u_long *)0x1F800000;
   u_long *s = (u_long *)h->m_points;
   int n = h->m_faceCount;
@@ -345,10 +345,10 @@ void ModelDrawCopies(int *model, Matrix *m) {
     e += 8;
     s += 8;
   } while (--n);
-  d = e;
+  d = (s8 *)e;
   quads = e;
   {
-    u_long *f = d;
+    u_long *f = (u_long *)d;
     MeshQuad *q = (MeshQuad *)h->m_faces;
 
     n = h->m_faceCount;
@@ -365,7 +365,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
       f += 4;
       q++;
     } while (--n);
-    d = f;
+    d = (s8 *)f;
   }
   gFrustum.CullBegin(0);
   gFrustum.SpheresVisible((Sphere *)h->m_cells->m_spheres,
@@ -432,7 +432,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
     cz = gCamera->m_pos.vz;
 
     do {
-      if (*(signed char *)d) {
+      if (*d) {
         u_long *w = grp;
         u_long *q = quads;
         int k = parts;
@@ -543,7 +543,7 @@ void ModelDrawCopies(int *model, Matrix *m) {
         } while (--k);
       }
       grp += 16;
-      d = (u_long *)((u8 *)d + 1);
+      d++;
     } while (--n);
     gPacketNext = (u8 *)p;
   }
