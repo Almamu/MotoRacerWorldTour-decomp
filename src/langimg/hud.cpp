@@ -162,7 +162,7 @@ void HudText::Reset() {
  * with the font picked by the value at 0x4A; 0 without a font. */
 int HudText::DrawAt(Screen *a, short *h) {
   int r = 0;
-  int font = (int)gVrmTable[m_font];
+  Font *font = (Font *)gVrmTable[m_font];
 
   if (font) {
     r = 1;
@@ -177,7 +177,7 @@ int HudText::DrawAt(Screen *a, short *h) {
         Font::s_grey = m_drawLevel;
         FontSetColour();
       }
-      ((Font *)font)->Draw((char *)m_text, m_sx, m_sy, h);
+      font->Draw(m_text, m_sx, m_sy, h);
     }
   }
   return r;
@@ -227,7 +227,7 @@ void HudTextPool::Alloc(int n, short m) {
 
 /* A text kept for the first text whose virtual function 6 returns 0: copied
  * into the buffer's free space when it fits; the text's index, or -1. */
-int HudTextPool::Add(char *t, int len) {
+int HudTextPool::Add(const char *t, int len) {
   int r = -1;
 
   if (t && m_buf) {
@@ -238,7 +238,7 @@ int HudTextPool::Add(char *t, int len) {
     if (r != -1 && len < (int)(m_buf + m_size - m_end)) {
       HudText *s = &m_items[r];
 
-      s->m_text = (int)m_end;
+      s->m_text = m_end;
       strcpy(m_end, t);
       m_end += len + 1;
     }
@@ -258,13 +258,13 @@ void HudTextPool::Remove(int k) {
       HudText *e;
       char *d, *f;
 
-      n = strlen((char *)s->m_text) + 1;
+      n = strlen(s->m_text) + 1;
       for (i = 0, e = m_items; i < m_count; i++, e++) {
-        if (i != k && (u32)s->m_text < (u32)e->m_text) {
+        if (i != k && s->m_text < e->m_text) {
           e->m_text -= n;
         }
       }
-      for (d = (char *)s->m_text, f = d + n; d < m_end; d++, f++) {
+      for (d = s->m_text, f = d + n; d < m_end; d++, f++) {
         *d = *f;
       }
     }
@@ -334,7 +334,8 @@ int HudList::Add(int a, HudItem *s, short b) {
 
 /* A text shown: its string kept in gHudTextObjects' buffer, the text added to
  * the list, given its position and colour; 0 when either is full. */
-HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
+HudText *HudList::AddText(int a, const char *t, int x, int y, int col,
+                          short h) {
   HudText *s = 0;
   int r = -1;
 
@@ -342,7 +343,7 @@ HudText *HudList::AddText(int a, char *t, int x, int y, int col, short h) {
     int k = gHudTextObjects.Add(t, -1);
 
     if (k != -1) {
-      s = (HudText *)((k * 5 << 4) + (u8 *)gHudTextObjects.m_items);
+      s = &gHudTextObjects.m_items[k];
       r = HudList::Add(a, s, h);
       if (r != -1) {
         s->m_x = x;
@@ -556,14 +557,14 @@ void HudFeed::Draw() {
   HudFeedSlot *e = m_first;
 
   if (e) {
-    int h = (int)gDisplay->SelectScreen(m_screen);
+    Screen *h = gDisplay->SelectScreen(m_screen);
     RECT r;
     u32 *p;
     u32 grey;
     u32 *q;
 
     if (!m_view) {
-      m_view = (Screen *)h;
+      m_view = h;
     }
     do {
       int k = e->m_state;
@@ -571,12 +572,12 @@ void HudFeed::Draw() {
       if (k) {
         if (k != HudFeedSlot::STATE_SHOWN ||
             (e->m_item->m_mask & gModuleAdding->m_frames)) {
-          e->Draw((Screen *)h);
+          e->Draw(h);
         }
       }
       e = e->m_next;
     } while (e);
-    ((Screen *)h)->GetRect(&r);
+    h->GetRect(&r);
     r.h += r.y;
     r.w = m_last->m_0C + m_last->m_10;
     p = (u32 *)gPacketNext;
@@ -687,7 +688,7 @@ void HudFeed::Update() {
 
 /* A text added at the end of the feed (its string kept in gHudTextObjects),
  * sliding in from the screen's right edge over d frames; its number, or -1. */
-int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
+int HudFeed::Add(const char *a, int b, int c, int d, int e, int f, int g) {
   int r = -1;
   int i = HudFeed::FirstFree();
   HudFeedSlot *s;
@@ -739,8 +740,8 @@ int HudFeed::Add(char *a, int b, int c, int d, int e, int f, int g) {
         f = 0;
       }
       s->m_item->MoveTo(x, s->m_item->m_y, 0, (short)f);
-      p->m_10 = ((Font *)gVrmTable[p->m_item->m_font])
-                    ->TextWidth((char *)p->m_item->m_text);
+      p->m_10 =
+          ((Font *)gVrmTable[p->m_item->m_font])->TextWidth(p->m_item->m_text);
       m_nextX = 0;
       if (p) {
         m_nextX = p->m_x + p->m_10 + 10;
