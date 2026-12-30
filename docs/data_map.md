@@ -66,7 +66,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     ends inside chunk_03, with `MatRotationSV` (its deferred inline, called
     from the old chunk_02b): chunk_03's head is chunk_02d's now. `gBlinkTime`,
     after the vtables, is the next file's: chunk_03's text code from
-    `CobjetTextAlign` on reads it (with $gp), and defines it;
+    `CobjetText::Align` on reads it (with $gp), and defines it;
   - chunk_09's vtable (CobjetMotoHumain's, its constructor and destructor
     chunk_09's) sits after chunk_14's data, a word nothing reads before it:
     09 to 14 look like one file; chunk_14 defines both;

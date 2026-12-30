@@ -18,7 +18,7 @@ struct VrmTexture;
 struct UiList;
 struct CobjetText {
   // m_flags: its kind (KIND_*), bits 3-7 its screen (SCREEN_ANY: any), 8-10
-  // its font, 11-14 its alignment (CobjetTextAlign), 15-17 its lines'
+  // its font, 11-14 its alignment (Align), 15-17 its lines'
   // (Font::ALIGN_*), 19-21 a sprite's semi-transparency (its rate plus one; 0
   // opaque), FLAG_*, and from STYLE_SHIFT how it's drawn (STYLE_*)
   enum {
@@ -58,9 +58,17 @@ struct CobjetText {
   };
   char *m_letters; // 0x0C
   u8 m_which;      // 0x10: the letter typed
-  u8 m_11;         // the letter drawn being typed (Font::DrawEditing's *b)
+  u8 m_lastWhich;  // the letter typed when last drawn (Font::DrawEditing's *b)
   u8 m_letter;     // 0x12: the letter chosen for it
-  u8 m_13;         // the font mode while it's typed
+  u8 m_typingFontMode; // the font mode while it's typed
+
+  // Drawn at (x, y) when on screen, in the colour page (halved), as letters
+  // (kind 1: plain, shadowed, boxed, blinking, or typed out) or as its item (a
+  // sprite, framed for its kind 6, or a list of 2D items, ui.h's); its
+  // alignment (UiList::Draw's) from its bits 11-14 (frustum.cpp)
+  void DrawLetters(int page, int x, int y);
+  void DrawItem(int page, int x, int y);
+  int Align();
 };
 
 // A flat object (Cobjet2dVFonts' base, a name for it by Cobjet2dVFonts'): a
@@ -92,7 +100,7 @@ public:
 // A HUD object of a level (0x64 bytes): its fields past Cobjet unknown
 class CobjetHud : public Cobjet {
 public:
-  u8 m_54[0x10];
+  u8 m_unread[0x10]; // 0x54: nothing reads or writes them
 };
 
 // A text in a menu scene (0x5C bytes, its flags' 0x40): its colour and what it

@@ -266,12 +266,5 @@ void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
 void ModelDraw(Model *model, Matrix *m);
 void ModelDrawSprite(Model *model, Matrix *m);
 void ModelDrawCopies(Model *model, Matrix *m);
-// A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
-// colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
-// or typed out) or as its item (a sprite, framed for its kind 6, or a list of
-// 2D items, ui.h's); its alignment (UiListDraw's) from its bits 11-14
-void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y);
-void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y);
-int CobjetTextAlign(CobjetText *item);
 
 #endif

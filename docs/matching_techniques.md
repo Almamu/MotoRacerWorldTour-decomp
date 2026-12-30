@@ -895,7 +895,7 @@ the file defined. chunk_03 is the same with `gBlinkTime` and `gCobjetRefs`.
 `-G8` matters even where nothing is small: GCC then emits a global it
 might reach through `$gp` as one `lw` macro, so the loads look unsplit
 whatever the address mode, and only `-G8` with split addresses matched
-all of chunk_03 (`CobjetTextAlign`'s jump table needs split addresses;
+all of chunk_03 (`CobjetText::Align`'s jump table needs split addresses;
 `-G0` with split addresses broke the global loads). `--small-externs=gCobjetAngleLast,gCobjetMatrixDepth` (a per-chunk
 maspsx flag) makes only those small. Both GCC versions emit `.extern`
 with sizes, so this isn't the compiler's doing.
@@ -1160,7 +1160,7 @@ the top block took the original's place.
   with a `do { } while (0)` around the next store, whose loop notes end
   the block too but also change local-alloc's priorities); the permuter
   found it. The same after an `if`/`else` that sets a global: chunk_03's
-  `CobjetTextDrawItem` stores `gSpriteMode` (8 or a computed value) and then
+  `CobjetText::DrawItem` stores `gSpriteMode` (8 or a computed value) and then
   `gSpriteLevel = 0x80`, both before the halving of a stack word; written
   once after the `if`, GCC scheduled the halving's first `lbu` above both
   stores. `gSpriteLevel = 0x80;` in both arms gave the original's order,
@@ -3815,7 +3815,7 @@ shows what was rolled.
 - **`x - 1 - w` folds to `x - (w + 1)`.** GCC adds the two subtrahends
   first (`addiu $v1, $a2, 1; subu $t2, $s3, $v1`). An original that
   subtracts in source order (`addiu $v1, $s3, -1; subu $t2, $v1, $a2`) is
-  `x0 = x - 1; x0 -= w;`: chunk_03's `CobjetTextDrawItem` went from 154 to 87 off
+  `x0 = x - 1; x0 -= w;`: chunk_03's `CobjetText::DrawItem` went from 154 to 87 off
   with it. Don't take `x - (1 - w)` for it because it scores better: that
   ends in an `addu` and means something else.
 - **Each step its own statement, for a long function's registers.**
@@ -5977,7 +5977,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
   declared returning `int` instead of `void`, each loads the table into
   `$v1` and the function into `$v0` as the original (48 to 10 aligned).
   The same drawing state's call in chunk_03 (`DRAW_SET`, entry 14) was
-  the last 8 off of `CobjetTextDrawLetters`, and took `CobjetTextDrawItem` from 68 to
+  the last 8 off of `CobjetText::DrawLetters`, and took `CobjetText::DrawItem` from 68 to
   60 aligned: when a vtable call has the table in `$v0` and the function
   in `$v1`, try the entry returning `int` first.
 - **`$v1` where you have `$v0`, before any call: the callee returns

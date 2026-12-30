@@ -600,7 +600,7 @@ void WidgetText::Select(int i, Scene *g, ScenePage *it) {
     }
     c->m_flags |= 0x800000;
     c->m_which = i;
-    c->m_13 = m_firstLetter;
+    c->m_typingFontMode = m_firstLetter;
     c->m_letter = FontToSymbol(c->m_letters[i]);
   } else if (c->m_flags & 0x800000) {
     if (it) {
@@ -610,7 +610,7 @@ void WidgetText::Select(int i, Scene *g, ScenePage *it) {
     }
     c->m_flags &= ~0x800000;
     c->m_which = 0;
-    c->m_11 = 0;
+    c->m_lastWhich = 0;
     m_which = -1;
   }
 }
