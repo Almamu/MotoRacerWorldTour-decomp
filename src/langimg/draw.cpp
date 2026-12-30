@@ -1135,11 +1135,8 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
     int len;
     SVECTOR *c;
 
-    // the last vertex's offset computed in j's register, as the original's
-    j >>= 16;
-    j <<= 3;
     len = gOtBuffer->m_len;
-    c = (SVECTOR *)((u8 *)v + j);
+    c = v + (j >> 16);
 
     for (; n != 0; n--) {
       u32 c0, c1, c2, c3;
@@ -1155,14 +1152,12 @@ void ModelDrawG4Semi(FaceQuadG *f, SVECTOR *v, int n) {
       e = d;
       GTE_RTPT_B();
       i = g->m_p01;
-      j = g->m_p23;
+      u32 j = g->m_p23;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
-      j >>= 16;
-      j <<= 3;
-      c = (SVECTOR *)((u8 *)v + j);
+      c = v + (j >> 16);
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
@@ -1336,10 +1331,7 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
     SVECTOR *d = v + (j & 0xFFFF);
     SVECTOR *c;
 
-    // the last vertex's offset computed in j's register, as the original's
-    j >>= 16;
-    j <<= 3;
-    c = (SVECTOR *)((u8 *)v + j);
+    c = v + (j >> 16);
 
     for (; n != 0; n--) {
       u32 c0, c1, c2, c3;
@@ -1355,14 +1347,12 @@ void ModelDrawGT4(FaceQuadG *f, SVECTOR *v, int n) {
       e = d;
       GTE_RTPT_B();
       i = g->m_p01;
-      j = g->m_p23;
+      u32 j = g->m_p23;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
-      j >>= 16;
-      j <<= 3;
-      c = (SVECTOR *)((u8 *)v + j);
+      c = v + (j >> 16);
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
@@ -1535,10 +1525,7 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
     SVECTOR *d = v + (j & 0xFFFF);
     SVECTOR *c;
 
-    // the last vertex's offset computed in j's register, as the original's
-    j >>= 16;
-    j <<= 3;
-    c = (SVECTOR *)((u8 *)v + j);
+    c = v + (j >> 16);
 
     for (; n != 0; n--) {
       int fl, z, m, s;
@@ -1552,14 +1539,12 @@ void ModelDrawFT4(FaceQuad *f, SVECTOR *v, int n) {
       e = d;
       GTE_RTPT_B();
       i = g->m_p01;
-      j = g->m_p23;
+      u32 j = g->m_p23;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
-      j >>= 16;
-      j <<= 3;
-      c = (SVECTOR *)((u8 *)v + j);
+      c = v + (j >> 16);
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
@@ -1829,11 +1814,8 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
     int len;
     SVECTOR *c;
 
-    // the last vertex's offset computed in j's register, as the original's
-    j >>= 16;
-    j <<= 3;
     len = gOtBuffer->m_len;
-    c = (SVECTOR *)((u8 *)v + j);
+    c = v + (j >> 16);
 
     for (; n != 0; n--) {
       int fl, z, m, s;
@@ -1847,14 +1829,12 @@ void ModelDrawF4Semi(FaceQuad *f, SVECTOR *v, int n) {
       e = d;
       GTE_RTPT_B();
       i = g->m_p01;
-      j = g->m_p23;
+      u32 j = g->m_p23;
       k = f->m_flags;
       a = v + (i & 0xFFFF);
       b = v + (i >> 16);
       d = v + (j & 0xFFFF);
-      j >>= 16;
-      j <<= 3;
-      c = (SVECTOR *)((u8 *)v + j);
+      c = v + (j >> 16);
       GTE_CFC2(fl, 31);
       if (fl & mask) {
         continue;
@@ -2009,9 +1989,7 @@ again:
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
-  j >>= 16;
-  j <<= 3;
-  cc = (SVECTOR *)((u8 *)v + j);
+  cc = v + (j >> 16);
   for (; n != 0; n--) {
     int fl, m, lvl;
     u32 k;
@@ -2029,13 +2007,11 @@ again:
     e = d;
     GTE_RTPT_B();
     i = f->m_p01;
-    j = f->m_p23;
+    u32 j = f->m_p23;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
-    j >>= 16;
-    j <<= 3;
-    cc = (SVECTOR *)((u8 *)v + j);
+    cc = v + (j >> 16);
     GTE_CFC2(fl, 31);
     c += 2;
     if (fl & mask) {
@@ -2338,9 +2314,7 @@ again:
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
-  j >>= 16;
-  j <<= 3;
-  cc = (SVECTOR *)((u8 *)v + j);
+  cc = v + (j >> 16);
   for (; n != 0; n--) {
     int fl, m, lvl;
     u32 k;
@@ -2357,13 +2331,11 @@ again:
     e = d;
     GTE_RTPT_B();
     i = f->m_p01;
-    j = f->m_p23;
+    u32 j = f->m_p23;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
-    j >>= 16;
-    j <<= 3;
-    cc = (SVECTOR *)((u8 *)v + j);
+    cc = v + (j >> 16);
     k = g->m_flags;
     GTE_CFC2(fl, 31);
     c += 2;
@@ -2478,9 +2450,7 @@ again:
   a = v + (i & 0xFFFF);
   b = v + (i >> 16);
   d = v + (j & 0xFFFF);
-  j >>= 16;
-  j <<= 3;
-  cc = (SVECTOR *)((u8 *)v + j);
+  cc = v + (j >> 16);
   for (; n != 0; n--) {
     int fl, m, s;
     u32 k;
@@ -2496,14 +2466,12 @@ again:
     e = d;
     GTE_RTPT_B();
     i = f->m_p01;
-    j = f->m_p23;
+    u32 j = f->m_p23;
     k = g->m_flags;
     a = v + (i & 0xFFFF);
     b = v + (i >> 16);
     d = v + (j & 0xFFFF);
-    j >>= 16;
-    j <<= 3;
-    cc = (SVECTOR *)((u8 *)v + j);
+    cc = v + (j >> 16);
     GTE_CFC2(fl, 31);
     if (fl & mask) {
       continue;
