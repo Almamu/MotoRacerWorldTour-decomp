@@ -7,8 +7,8 @@
 // and a check that the bike is where it was (the parity of its position's
 // bits); and ReplayPath, a bike's position and angle every third tick, as
 // the changes of their second differences, played back between the last two
-// frames read. chunk_38 records and plays them (gReplayPathRecord,
-// gReplayPathPlay). The class names are placeholders.
+// frames read. chunk_38 records and plays them (gMr3RecordingPath,
+// gMr3PlaybackPath). The class names are placeholders.
 
 #include "common.h"
 #include "langimg/bitstream.h"
@@ -150,10 +150,10 @@ extern "C" {
 #endif
 extern int
     gReplayDesyncs; // the frames played where the bike wasn't where it was
-extern ReplayPath gReplayPathPlay, gReplayPathRecord;
+extern ReplayPath gMr3PlaybackPath, gMr3RecordingPath;
 // The same declared small (an int), so each address is one la (chunks 36c, 37b)
-extern int gReplayPathPlaySmall asm("gReplayPathPlay");
-extern int gReplayPathRecordSmall asm("gReplayPathRecord");
+extern int gMr3PlaybackPathSmall asm("gMr3PlaybackPath");
+extern int gMr3RecordingPathSmall asm("gMr3RecordingPath");
 
 int VecBitParity(Vector3 v);
 

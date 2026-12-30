@@ -433,8 +433,8 @@ langimg.modulemenu_SMALL := D_800C5868
 # one ("erreur" and "sc.quick" read twice, stored once: docs/decomp.md, "Small
 # data"); -Wno-unused for ShowRaceResult's table copied but never read
 langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
-langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngReplayPathRecord,__sngReplayPathPlay
-langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngReplayPathRecord,__sngReplayPathPlay,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
+langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath
+langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3
@@ -448,7 +448,7 @@ langimg.raceplaces_SMALL := gRaceMusicPicked,gMr3UnusedBuf,gMr3IntroDone,gReplay
 # one access each (its music tables are constants, never small)
 langimg.raceplaces_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.racesetup_SMALL := __sngMr3Static
-langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gMr3IntroInterrupted,__sngAnimListsSorted,gAnimIkStage
+langimg.racebikes_SMALL := D_800C75F6,D_800C75F7,gReplayIntroSkipFlag,__sngAnimListsSorted,gAnimIkStage
 # The bikes' file with -fconserve-space: the sorted lists' object (empty) a
 # common symbol, built by GCC's static initializer under its sentry
 # (__sngAnimListsSorted); -G5956 to cc1: gGameState's fields one access each
@@ -456,10 +456,10 @@ langimg.racebikes_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 langimg.motobase_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motoai_SMALL := D_800CB428,gAiPressureMax,gAiFollowCapGap,gAiNearMin,gAiFollowSlowGap,gAiNearMax,gAiPressMin,gAiPressMax,gAiSlowAccel,gAiDrifts,gAiSlowMaxSpeed,gAiFollowMargin,gAiBreakGap,gAiCloseStopGap,gAiCloseFollowGap,D_800CB464,gAiGroupCount,D_800CB46C,D_800CB470,gAiSlowLineScale
 langimg.motorsetup_SMALL := gHudTextObjects
-langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxBikeNo
-langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxBikeNo,gSceneSoundPlayer,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
-langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBikeNo,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
-langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxBikeNo,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
+langimg.ease_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
+langimg.scenesound_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike,gSceneSoundPlayer,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
+langimg.bikesound_SMALL := gSfxMotoSounds,gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
+langimg.replaypath_SMALL := gSceneSounds,gSceneSoundPlayer,gSfxRaceKind,gSfxRaceSelectedBike,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,D_800C8388,__sngSndWorld,__sngSfxMotoSounds
 langimg.traffic_SMALL := gTrackAroundGuard1,gTrackAroundGuard2,gCanimStepNow,gCanimStepRun,gCanimStepGame,gCanimTimeNow,gCanimTimeRun,gCanimTimeGame
 langimg.displaytable_SMALL := gSpriteMode,gSpriteLevel,gSpriteRed,gSpriteGreen,gSpriteBlue,gViewMatrix,D_800C8870,__sngDisplayTable,gDisplayTable
 langimg.draw_SMALL := gModelPalette,gModelColour,gModelInScratch
@@ -509,7 +509,7 @@ langimg.cobjet_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G1024
 langimg.raceslots_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
 # The race module's file (modulemr3) with -fconserve-space: the two replay
 # paths and the two WorldViews commons, built by GCC's static initializer under
-# their sentries (__sngReplayPathPlay, __sngReplayPathRecord,
+# their sentries (__sngMr3PlaybackPath, __sngMr3RecordingPath,
 # __sngWorldViews), as the original's were (docs/data_map.md, "The users counts");
 # -G5956 to cc1 (maspsx keeps -G8, above): each object's address one la, as the original's
 langimg.modulemr3_CFLAGS := $(langimg_CFLAGS) -fconserve-space -G5956
@@ -527,7 +527,7 @@ langimg.canimmove_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimside_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.canimvertex_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.cockpit_SMALL := gCockpitBlink
-langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxBikeNo
+langimg.hud_SMALL := gReplayDesyncs,gSceneSounds,gSfxHorn,gSfxTwoPlayers,D_800C7F2E,gHudTextObjects,__sngHudSprites,__sngHudTextObjects,gSfxRaceKind,gSfxRaceTrack,gSfxRaceSelectedBike
 CHUNK_SETTINGS = $(foreach t,$(TARGETS),$(addprefix $(t).,$(basename $(notdir $(wildcard src/$(t)/*.c src/$(t)/*.cpp lib/*/$(t)/*.c lib/*/$(t)/*.cpp)))))
 
 # -O2; the C++ has no exceptions (but display, whose CFLAGS come after) and no RTTI.

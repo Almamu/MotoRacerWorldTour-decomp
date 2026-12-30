@@ -1403,7 +1403,7 @@ Archive *gArchive[1]; // MR3.DAT
 int gArchiveUnusedLong; // nothing reads it
 // A text built to be drawn (chunks 11-57), under a name of its own: font.h
 // declares it a char (small, its readers' address one la)
-char gTextBuf_def[0x100] asm("gTextBuff");
+char gTextWork_def[0x100] asm("gTextWork");
 // The game's state, built by the file's static initializer (GameState's
 // members' constructors) under its sentry, __sngGameState
 GameState gGameState;

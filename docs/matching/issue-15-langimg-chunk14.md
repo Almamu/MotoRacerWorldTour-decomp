@@ -3,7 +3,7 @@
 More functions on the bike (`Bike`, `include/langimg/bike.h`, chunk_09
 on):
 - a value shown as text with its sign (`+` in 0xFF00, `-` in 0xFF, in
-  `gTextBuff`), from `SpeedInUnits`'s result, through chunk_44's
+  `gTextWork`), from `SpeedInUnits`'s result, through chunk_44's
   `HudList::AddText` for the bike's index at 0x43, unless the game's value at
   0x304 is set or the mode `gGameMode` is 0 or 2 (`RaceEntry::ShowLandingSpeed`);
 - the vector at 0x2A0 cut to 0 within 1310 on each axis, its length
@@ -43,8 +43,8 @@ globals.
   GCC folded it into one `sltiu`; as `if`s, it kept the value in the
   other register.
 - **Two names for one buffer.** `RaceEntry::ShowLandingSpeed` writes the sign to
-  `gTextBuff` and prints the number after it; splat's `D_800D4799` is the
-  same buffer plus 1: `sprintf(&gTextBuff + 1, ...)` gave the original's
+  `gTextWork` and prints the number after it; splat's `D_800D4799` is the
+  same buffer plus 1: `sprintf(&gTextWork + 1, ...)` gave the original's
   scheduling, the separate symbol didn't.
 - **An assignment and its result in one statement.** `CobjetMotoHumain::ForwardSpeed`
   stores the shifted dot product to 0x328 before setting 0x324: `b->m_328

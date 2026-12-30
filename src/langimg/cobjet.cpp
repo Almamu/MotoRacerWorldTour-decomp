@@ -346,14 +346,14 @@ void Cobjet::GetAngles(SVECTOR *out) {
  * (__sngCobjetAngles), then the stack's 32. */
 CobjetAngles gCobjetAngles[10];
 static CobjetStackMatrix gCobjetMatrixStack[32];
-Cobjet *gCobjetAngleObjs[10];
+Cobjet *gCobjetAngleObjectList[10];
 
 /* Empties the angle cache. */
 void CobjetAnglesClear(void) {
   int i;
 
   for (i = 9; i >= 0; i--) {
-    gCobjetAngleObjs[i] = 0;
+    gCobjetAngleObjectList[i] = 0;
   }
   gCobjetAngleLast = -1;
 }
@@ -365,7 +365,7 @@ void CobjetAnglesCache(Cobjet *o, SVECTOR *v) {
   if (++gCobjetAngleLast >= 10) {
     gCobjetAngleLast = 0;
   }
-  p = &gCobjetAngleObjs[gCobjetAngleLast];
+  p = &gCobjetAngleObjectList[gCobjetAngleLast];
   gCobjetAngles[gCobjetAngleLast] = *v;
   *p = o;
 }
@@ -383,7 +383,7 @@ int CobjetAnglesCached(Cobjet *o, SVECTOR *out) {
 
   if (i >= 0) {
     do {
-      if (gCobjetAngleObjs[i] == o) {
+      if (gCobjetAngleObjectList[i] == o) {
         *out = gCobjetAngles[i];
         return 1;
       }

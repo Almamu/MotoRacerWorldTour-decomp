@@ -11,7 +11,7 @@ bytes each):
   run's list at 0x1E40 looked up, the grid node at its position
   recorded;
 - the bike at the run's 0x1E2B flagged (0x40) or unflagged by
-  `gReplayPathPlay`, and a call when the bike at 0x1E24 is in state 3;
+  `gMr3PlaybackPath`, and a call when the bike at 0x1E24 is in state 3;
 - a call by a bike's state (4 or 3).
 
 The race's three cameras (chunk_58's `Cam58`, 0x5C bytes): each reset

@@ -41,7 +41,7 @@ extern "C" {
 extern int *gCameraViewDistances;
 extern int *gCamViewHeights;
 // collision.h's CameraKeepClear's self (never read)
-extern int gCamCollObj;
+extern int gCamCollider;
 // A scale's four weights for each of its kinds, and its sizes
 }
 
@@ -383,7 +383,7 @@ void CModuleMr3::CameraObject(int i) {
     p->m_pos.Set(v);
     // flag 0x1000000: read as a bike (its walker)
     if (c->m_flags & 0x1000000) {
-      CameraKeepClear(&gCamCollObj, p, ((CobjetMotoHumain *)c)->m_bodyColl);
+      CameraKeepClear(&gCamCollider, p, ((CobjetMotoHumain *)c)->m_bodyColl);
     }
   }
 }
@@ -685,7 +685,7 @@ static inline void ForwardPoint(Matrix *t, Vector3 *out) {
 }
 
 extern "C" {
-extern int gCamCollObj;
+extern int gCamCollider;
 }
 
 // v kept between lo and hi
@@ -1141,14 +1141,15 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           p128 = &c->m_clearPush;
           if (bk->m_crashing) {
             // the crashed rider's ground: a CollPos's layout
-            CameraKeepClear(&gCamCollObj, c, (CollPos *)&bk->m_crash.m_ground);
+            CameraKeepClear(&gCamCollider, c, (CollPos *)&bk->m_crash.m_ground);
             p128->vx = p128->vy = p128->vz = 0;
           } else {
             Vector3 e;
 
             *p104 += *p128;
             e = c->m_pos;
-            if (CameraKeepClear(&gCamCollObj, c, bk->RiderBike()->m_bodyColl)) {
+            if (CameraKeepClear(&gCamCollider, c,
+                                bk->RiderBike()->m_bodyColl)) {
               Vector3 dd = *pF8 - e;
               Vector3 r;
 
@@ -1508,10 +1509,10 @@ char gNothingToTrackText[] = "NOTHING TO TRACK";
 /* The file's uninitialized globals, its .sbss (0x800CB2F0-0x800CB368;
  * docs/data_map.md, ".bss"). The file is built with -fconserve-space (the
  * Makefile): each is a common symbol, in psylink's order of their names
- * (maspsx_plus.py, "Commons"). gCamCollObj is the object the collision helpers
+ * (maspsx_plus.py, "Commons"). gCamCollider is the object the collision helpers
  * get as their self (unread). The 0x6C bytes after the view's tables nothing
  * reads (a word, then 0x68 bytes on 8). */
-int gCamCollObj;
+int gCamCollider;
 int *gCamViewHeights;
 int *gCameraViewDistances;
 int gCameraViewUnusedInt;

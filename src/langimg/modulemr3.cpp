@@ -388,8 +388,8 @@ int CModuleMr3::Detach() {
 void CModuleMr3::Stop() {
   QuitHook();
   gFrustum.Free();
-  gReplayPathPlay.Free();
-  gReplayPathRecord.Free();
+  gMr3PlaybackPath.Free();
+  gMr3RecordingPath.Free();
   if (m_world->m_visA) {
     delete[] (u8 *)m_world->m_visA;
     m_world->m_visA = 0;
@@ -437,8 +437,8 @@ void CModuleMr3::Destroy() {
 void CModuleMr3::FreeBikes() { m_race->FreeBikes(); }
 
 char *Mr3VrmFileName(int i, int, int) {
-  sprintf(&gTextBuff, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
-  return &gTextBuff;
+  sprintf(&gTextWork, gVrmFileFormat, gTrackShortNames[i], gBikeSuffix);
+  return &gTextWork;
 }
 
 /* The file's .data (0x800C5E18), all named (this chunk's strings are in
@@ -457,8 +457,8 @@ char gVrmFileFormat[] = "Data\\Final\\%s%s.Vrm";
  * commons built by GCC's static initializer under their sentries (__sn<name>),
  * in psylink's order of their names (maspsx_plus.py, "Commons").
  * gReplayPathUnusedPair and gReplayPathUnused are words nothing reads. */
-ReplayPath gReplayPathPlay;
-ReplayPath gReplayPathRecord;
+ReplayPath gMr3PlaybackPath;
+ReplayPath gMr3RecordingPath;
 WorldView gWorldViews[2];
 extern "C" {
 int gReplayPathUnusedPair[2];

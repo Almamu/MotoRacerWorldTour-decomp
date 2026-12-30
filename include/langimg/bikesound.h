@@ -90,7 +90,7 @@ extern "C" {
 // chunk_46's .sbss, in this order (docs/data_map.md, ".bss")
 // The race's bikes' (five)
 extern BikeSounds gSfxMotoSounds[5];
-extern int gSfxBikeNo; // the race's bike, as SfxLoadRace was given it
+extern int gSfxRaceSelectedBike; // the race's bike, as SfxLoadRace was given it
 
 void SfxRestartRace(void);
 void SfxStopRace(void);

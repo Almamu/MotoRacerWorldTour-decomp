@@ -972,12 +972,12 @@ void PauseTextDraw(void) {
       gFontColour = 0xFFFF;
       FontSetColour();
     }
-    sprintf(&gTextBuff, "PAUSE");
+    sprintf(&gTextWork, "PAUSE");
     if (gDisplay->m_screens.CurrentRect((RECT *)h)) {
       int x = gScreen->m_cx;
       int y = gScreen->m_innerH;
 
-      ((Font *)font)->Draw(&gTextBuff, x, y / 2, 0);
+      ((Font *)font)->Draw(&gTextWork, x, y / 2, 0);
     }
   }
 }

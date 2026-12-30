@@ -1406,11 +1406,11 @@ void CModuleGameMenu::FillResultPages(Race *r) {
         s8 *t = (s8 *)m_mr3->Text(0x4C);
 
         if (t && *t) {
-          char *p = IntToStr(&gTextBuff, n);
+          char *p = IntToStr(&gTextWork, n);
 
           *p = ' ';
           strcpy(p + 1, (char *)t);
-          SetText(d, e, &gTextBuff);
+          SetText(d, e, &gTextWork);
         } else {
           e->m_04f.m_flags &= ~2;
         }
@@ -1461,7 +1461,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     SetTextNamed(d, gGameMenuNum1Item, gGameMenuIntFormat, laps);
     SetTextNamed(d, gGameMenuNum2Item, gGameMenuIntFormat, r->m_laps);
     SetTextNamed(d, gGameMenuCircuiItem, r->m_settings->m_trackName);
-    strupr(&gTextBuff);
+    strupr(&gTextWork);
     // n = 0 after the calls: scheduled after the first call's arguments, as the
     // original's
     n = 0;
@@ -1667,11 +1667,11 @@ void CModuleGameMenu::FillResultPages(Race *r) {
     if (~r->BestLapTime() && gGameState.m_track != 13) {
       s8 *t = (s8 *)m_mr3->Text(0x2E);
 
-      TimeToStr(&gTextBuff, r->BestLapTime(), 0);
+      TimeToStr(&gTextWork, r->BestLapTime(), 0);
       if (t && *t) {
-        SetText(d, e, gGameMenuTwoStrFormat, t, &gTextBuff);
+        SetText(d, e, gGameMenuTwoStrFormat, t, &gTextWork);
       } else {
-        SetText(d, e, gGameMenuBestLapFormat, &gTextBuff);
+        SetText(d, e, gGameMenuBestLapFormat, &gTextWork);
       }
       e->m_04f.m_flags |= 2;
     } else {
@@ -1687,7 +1687,7 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       // set into a pseudo, it is the one already in $s2 for a later
       // call's stack argument, as the original's (113 to 108
       // aligned, the original's 1551 instructions)
-      char *buf = &gTextBuff;
+      char *buf = &gTextWork;
 
       if ((u32)r->m_laps < 2) {
         t = (s8 *)m_mr3->Text(0x4B);
@@ -1703,19 +1703,19 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       } else {
         *buf = 0;
       }
-      SetText(d, e, &gTextBuff);
+      SetText(d, e, &gTextWork);
     }
     if (gGameState.m_settings.m_speedUnits) {
       SetTextNamed(d, gGameMenuKlmItem, r->m_settings->m_lengthKm);
     } else {
       SetTextNamed(d, gGameMenuKlmItem, r->m_settings->m_lengthMiles);
     }
-    strcpy(&gTextBuff, r->m_settings->m_country);
-    strupr(&gTextBuff);
-    SetTextNamed(d, gGameMenuPaysItem, gGameMenuParenFormat, &gTextBuff);
-    strcpy(&gTextBuff, r->m_settings->m_trackName);
-    strupr(&gTextBuff);
-    SetTextNamed(d, gGameMenuTrackItem, &gTextBuff);
+    strcpy(&gTextWork, r->m_settings->m_country);
+    strupr(&gTextWork);
+    SetTextNamed(d, gGameMenuPaysItem, gGameMenuParenFormat, &gTextWork);
+    strcpy(&gTextWork, r->m_settings->m_trackName);
+    strupr(&gTextWork);
+    SetTextNamed(d, gGameMenuTrackItem, &gTextWork);
   } else if (!strcmp(d->m_name, gGameMenuReplayBestlapName)) {
     int i = m_captionArg;
     RaceEntry *b = r->EntryAt(i);
@@ -1746,8 +1746,8 @@ void CModuleGameMenu::FillResultPages(Race *r) {
         best = t;
       }
     }
-    gTextBuff = 0;
-    buf6 = &gTextBuff;
+    gTextWork = 0;
+    buf6 = &gTextWork;
     if (best != (u32)-1) {
       TimeToStr(buf6, best, 0);
       SetTextNamed(d, gGameMenuBeslapItem, buf6)->m_04f.m_flags |= 2;

@@ -130,7 +130,7 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     vtable (0x800C7684) chunk_42's (the derived class: chunk_41's tail to
     chunk_44's head), then the HUD's three, which its file defines (`hud.cpp`)
     (docs/source_files.md: deferred inlines end those files). The merge
-    had one snag: chunk_38 read `gMr3IntroInterrupted` with lui, chunk_39 with $gp
+    had one snag: chunk_38 read `gReplayIntroSkipFlag` with lui, chunk_39 with $gp
     (its `--small-externs`), one symbol and one file. ASPSX reached a symbol
     with lui until it knew its size, so it must have learned this one's
     between the two parts (a definition there, `.comm` or `.lcomm`?).
@@ -395,7 +395,7 @@ chunk_62 (the animations' file: the default pose entries and their users, 0x800C
 chunk_65 (the VRAM bank's entries, 0x800CBE80-0x800CBE90), chunk_69 (the menus' file:
 `gMenuData` and its users count, 0x800CBE98-0x800CBF18), chunk_46
 (0x800CB5D0-0x800CB850: `gSfxRaceKind` and `gSfxRaceTrack`, which sfx.h now
-declares first, the users counts, `gSfxMotoSounds`, then `gSfxBikeNo`, declared
+declares first, the users counts, `gSfxMotoSounds`, then `gSfxRaceSelectedBike`, declared
 in bikesound.h after them: the race's bike, which picks the bikes' sounds),
 chunk_71 (0x800CBF18-0x800CBF24: `gSndPreviewVolume`, a short, then a word
 nothing reads, `D_800CBF1C`, then `gCardPagesDisplay`), the HUD's file (`hud.cpp`, the old
@@ -414,7 +414,7 @@ the "unread" labels there were their padding and fourth words) and chunk_72
 `VrmTableFill` fills 163; one array fits the space with no padding, and
 every chunk reads its entries as `gVrmTable[n]`), chunk_02d (the matrix
 stack's file, 0x800CA350-0x800CA7D0: `gCobjetMatrixStack`,
-`gCobjetAngleObjs`, ten pointers, the tenth what splat called `D_800CA774`,
+`gCobjetAngleObjectList`, ten pointers, the tenth what splat called `D_800CA774`,
 `__sngCobjetAngles`, the sentry GCC's static initializer counts the angles'
 construction under (-fconserve-space), then `gCobjetAngles` on 8).
 
@@ -433,7 +433,7 @@ and its last byte, two words), the module runner's (`gMr3ModuleRunner`, 0x2B8
 bytes, its fields read as fields: small data in its own file, where its
 `m_nextId` and `m_list` are read through `$gp`), `gModuleUnusedPair`, `gModuleAdding`, `gModuleUnread`, its sentry `__sngMr3ModuleRunner`), CModuleMr3's (the two replay
 paths and the pair of 0x74-byte objects, with their sentries:
-`__sngReplayPathPlay`, `__sngReplayPathRecord`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
+`__sngMr3PlaybackPath`, `__sngMr3RecordingPath`, `__sngWorldViews`), the race texts' (`Mr3LevelFileName`'s buffer, words,
 the race's slots owner, `gMr3ModuleSlots`, and its sentry, `__sngMr3ModuleSlots`) and the race players' words.
 
 0x800CB88C-0x800CBCE0 (once the files from chunk_51 to chunk_55 were cut): a
@@ -522,7 +522,7 @@ words, its `.sbss` 0x400-byte arrays). What's settled, each in link order:
   0x800D11A8), the frame's (`gDrawBuffer`, `gDrawTime`, `gVSyncHook`: only
   chunk_52 reads the last three), the game state's (`gCdReading`, the math
   tables, `gGameStatePtr`, `gBootInfo`, `gGameFlagSpare`; `gArchive`, the
-  sentry `__sngGameState`, `gTextBuff`, `gGameState` at 0x800D4788), the CD
+  sentry `__sngGameState`, `gTextWork`, `gGameState` at 0x800D4788), the CD
   reader's (`gCdReadHook`, 0x800D6000), the memory card's (`gCardGameOnly`
   to `gCardPollFrames`; `gCardRdFd` to `gCardPrefix`, 0x800D6008), the
   timer's (`gClockMs`; `__sngTimer`, `gTimer`, 0x800D60E0) and what follows

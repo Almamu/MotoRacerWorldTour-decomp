@@ -39,8 +39,8 @@ extern "C" {
 // --small-externs), so a second name for the lui: ASPSX reached a symbol with
 // lui until it knew its size, and evidently learned this one's between the two
 // parts (a definition there? docs/data_map.md). A workaround.
-extern int gMr3IntroSkipped_lui;
-__asm__(".set gMr3IntroSkipped_lui, gMr3IntroInterrupted");
+extern int gReplayIntroSkipFlag_lui;
+__asm__(".set gReplayIntroSkipFlag_lui, gReplayIntroSkipFlag");
 extern int gRaceSeed;
 
 void VecFromAngle(void *e, Vector3 *out, int shift);
@@ -261,7 +261,7 @@ int CModuleMr3::ReplayPlay() {
     do {
       if (((u32)b->m_flags >> 6) & 1 &&
           (int)((u32)b->m_flags << 26) >> 27 == one) {
-        if (!gMr3IntroSkipped_lui &&
+        if (!gReplayIntroSkipFlag_lui &&
             m_replayInput->Play((ReplayControls *)b->m_controls, (u16 *)&v)) {
           r = v;
           m_replayInput->Event();
@@ -335,7 +335,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
     r = m_race;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0]) && (r->m_mode & 0x102) &&
         r->m_kind == kind) {
-      if (((ReplayPath *)&gReplayPathPlaySmall)->HasFrames()) {
+      if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames()) {
         r = m_race;
         if (r->m_mode != 2 ||
             RaceGetEntry(r, r->m_humanEntries[0])->m_lap >= 0) {
@@ -344,7 +344,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
           Matrix mt;
           int dt = gTimer.m_frameMs;
 
-          if (((ReplayPath *)&gReplayPathPlaySmall)->Play(dt, &pos, &rot)) {
+          if (((ReplayPath *)&gMr3PlaybackPathSmall)->Play(dt, &pos, &rot)) {
             CobjetMotoHumain *m;
             int v;
 
@@ -505,10 +505,10 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
         if (r->m_kind == 3 ||
             ((unsigned int)(r->m_kind - 5) < 4 && m->m_forwardSpeed > 0)) {
           if ((r->m_mode & 0x100) || (r->m_mode == 2 && b->m_lap >= 0)) {
-            if (!((ReplayPath *)&gReplayPathRecordSmall)->HasRoom()) {
+            if (!((ReplayPath *)&gMr3RecordingPathSmall)->HasRoom()) {
               int dt = gTimer.m_frameMs;
 
-              ((ReplayPath *)&gReplayPathRecordSmall)
+              ((ReplayPath *)&gMr3RecordingPathSmall)
                   ->Record(dt, m->m_pos, *(SVECTOR *)&m->m_rx);
               m_race->m_replayFlags |= 1;
             } else {
@@ -1015,7 +1015,7 @@ BikeComboTable gBikeCombos = {
     },
     24,
 };
-extern int gMr3IntroInterrupted;
+extern int gReplayIntroSkipFlag;
 int IntCompare(int *a, int *b);
 extern int
     gRiderPartIds; // the 24 parts a rider's poses set (Anim::SetPoseListed)
@@ -1602,7 +1602,7 @@ void PadStart(int *st, CModuleMr3 *o, int *i) {
 
         if (o->m_replaying) {
           if (o->m_race->m_kind == 4) {
-            gMr3IntroInterrupted = f;
+            gReplayIntroSkipFlag = f;
           }
           f = 0;
         } else if (o->m_race->m_mode & 0xA8) {
@@ -2335,7 +2335,7 @@ void CModuleMr3::BikeDraw(int x, RaceEntry *b, Matrix *eye, int noAnim,
     r = m_race;
     on = 0;
     if (b == RaceGetEntry(r, r->m_kind3Entries[0])) {
-      if (((ReplayPath *)&gReplayPathPlaySmall)->HasFrames() ||
+      if (((ReplayPath *)&gMr3PlaybackPathSmall)->HasFrames() ||
           b->m_flagBytes[1] == kind) {
         r = m_race;
         if ((r->m_mode & 0x100) ||
@@ -2880,11 +2880,11 @@ char gTrickPointsFormat[] = "%s: %d PTS";
  * file is built with -fconserve-space (the Makefile), so each is a common
  * symbol, the sorted lists' object (empty) built by GCC's static initializer
  * under its sentry (__sngAnimListsSorted); psylink allocated them in the order
- * of their names (maspsx_plus.py, "Commons"): gMr3IntroInterrupted, a word
+ * of their names (maspsx_plus.py, "Commons"): gReplayIntroSkipFlag, a word
  * nothing reads, the sentry, the object, the chains' solve step
  * (AnimSolveChains: 1 while it solves them, 2 after), a word nothing reads. */
 extern "C" {
-int gMr3IntroInterrupted;
+int gReplayIntroSkipFlag;
 int gMotoUnusedLong;
 int gAnimIkStage;
 int gBikesUnused;
