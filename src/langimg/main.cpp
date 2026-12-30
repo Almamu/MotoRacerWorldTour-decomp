@@ -205,7 +205,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
       InputRumble(i, 0);
     }
     s->m_buttonsShown[i]->m_flags |= 2;
-    if (s->m_padTypes[i] == 4) {
+    if (s->m_padTypes[i] == ConfigPage::PAD_DIGITAL) {
       s->m_padType[i]->m_model = s->m_padImages[0];
       // A workaround: a dead copy of the m_C0 address (flow deletes it, after
       // loop). It is now the m_C0 giv latest in the body (the third arm's
@@ -223,7 +223,7 @@ void MenuConfigurationShow(ConfigPage *s, Scene *m) {
           }
         }
       }
-    } else if (s->m_padTypes[i] == 7) {
+    } else if (s->m_padTypes[i] == ConfigPage::PAD_ANALOG) {
       s->m_padType[i]->m_model = s->m_padImages[1];
       PadLayout *l = gPadLayouts[sel[i]];
       for (j = 0; j < 10; j++) {
@@ -304,14 +304,14 @@ void MenuConfigurationPadType(int *v, int a, ScenePlayer *k) {
   q = &src->m_menu;
   i = n - 1;
   d = (GameSettings *)m->m_shared;
-  if (s->m_padTypes[i] != 7) {
+  if (s->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
     d->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
   } else {
     d->m_padLayouts[n + 1] = src->m_menu.m_padLayouts[i];
   }
   x = *v;
   s->m_padTypes[i] = x;
-  if (x != 7) {
+  if (x != ConfigPage::PAD_ANALOG) {
     q->m_padLayouts[i] = d->m_padLayouts[i];
     s->m_layout[i]->m_max = 7;
   } else {
@@ -339,7 +339,7 @@ void MenuConfigurationStart(Scene *m, int) {
   q->m_padLayouts[1] = d->m_padLayouts[1];
   for (i = 0; i < n; i++) {
     s->m_padTypes[i] = (s8)o->type[i];
-    if ((s8)o->type[i] != 7) {
+    if ((s8)o->type[i] != ConfigPage::PAD_ANALOG) {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[i];
     } else {
       src->m_menu.m_padLayouts[i] = d->m_padLayouts[2 + i];
@@ -375,7 +375,7 @@ void MenuConfigurationClose(Scene *m, int b) {
     ConfigPage *s = (ConfigPage *)h->m_data;
 
     for (i = 0; i < 2; i++) {
-      if (s->m_padTypes[i] != 7) {
+      if (s->m_padTypes[i] != ConfigPage::PAD_ANALOG) {
         d->m_padLayouts[i] = src->m_menu.m_padLayouts[i];
       } else {
         d->m_padLayouts[2 + i] = src->m_menu.m_padLayouts[i];

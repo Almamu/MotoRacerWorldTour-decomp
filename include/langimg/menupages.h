@@ -114,6 +114,10 @@ extern StandPage *gStandPage; // chunk_68b's, made by the SDF file's load
 // buttons' images (MenuConfigurationSetImages), the objects showing each
 // player's buttons, pad and vibration, and its pad's type
 struct ConfigPage {
+  // The pads' types (m_padTypes: the input's, the high nibble of the pad's
+  // data)
+  enum { PAD_DIGITAL = 4, PAD_ANALOG = 7 };
+
   int m_images[24];           // the buttons' textures (gVrmTable's)
   CobjetText *m_buttons[20];  // 0x60: ten per player, a button's image each
   CobjetText *m_padType[2];   // 0xB0: the pad's image (m_padImages')
@@ -121,7 +125,7 @@ struct ConfigPage {
   Cobjet *m_buttonsShown[2];  // 0xC0: its flag 2 the buttons shown
   Cobjet *m_vibration[2][2];  // 0xC8: shown when the pad can vibrate
   WidgetStepper *m_layout[2]; // 0xD8: the buttons' layout chosen
-  int m_padTypes[2];          // 0xE0: 4 digital, 7 analog
+  int m_padTypes[2];          // 0xE0: PAD_*, or another (none)
   int m_padImages[3];         // 0xE8: digital, analog, none
   int m_vibrationTime[2];     // 0xF4: frames left
 };
