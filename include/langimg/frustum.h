@@ -45,7 +45,7 @@ struct Frustum {
   // field of view, and between them the eye's plane, facing back), which
   // Frustum::Transform turns into m_normals; then (0x58) the top and bottom
   // planes' normals (y down), at half the lens' vertical field of view
-  // (LensUpdate's m_vFov), as chunk_65's view planes 3 and 4:
+  // (CameraLens::Update's m_vFov), as chunk_65's view planes 3 and 4:
   // Frustum::Transform sets them, but they're never made planes
   FrustumVector m_frameNormals[5];
   // 0x70: a point of each plane in its own frame (0, at the eye), placed by

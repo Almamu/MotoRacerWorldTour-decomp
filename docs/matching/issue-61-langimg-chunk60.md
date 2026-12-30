@@ -58,7 +58,7 @@ had `-fno-rerun-cse-after-loop` too (Group 5, wave 6), dropped in Group 5ad.
 
 ## Third pass
 
-- `LensSetup` matches: it is chunk_65's matched `LensUpdate` (a
+- `LensSetup` matches: it is chunk_65's matched `CameraLens::Update` (a
   projection's focal length, half-height and angle, through `ratan2` and
   the table `gTanTable`) on this file's `Proj60`, written the same way.
 

@@ -19,12 +19,12 @@ run's 0x1E24, when that bike is of kind 1 in the race:
   5 function tried until it gives a mode, then the camera's speed at 0xEC
   from its move unless it was cut (0x438), its mode changed or it moved
   too far;
-- the camera that follows a bike from behind (`Mr3CameraChase`) and the
-  camera that rides on the bike (`Mr3CameraFollow`).
+- the camera that follows a bike from behind (`CModuleMr3::CameraChase`) and the
+  camera that rides on the bike (`CModuleMr3::CameraFollow`).
 
 One file, `src/langimg/chunk_30.cpp`, 0x8004D560-0x8004F6C8.
 
-5 functions, all matching (`Mr3CameraFollow` the last, group D80b).
+5 functions, all matching (`CModuleMr3::CameraFollow` the last, group D80b).
 
 ## The settings
 
@@ -49,7 +49,7 @@ globals.
     address (`sp+0x5C`) again for each of its two calls; GCC keeps it in
     a saved register (a frame of 0x80 against 0x78, 149 off), the stack
     slots and the two rotations' stores otherwise as the original's.
-- **Still asm.** `Mr3CameraFollow` (1185 instructions) and `Mr3CameraChase`
+- **Still asm.** `CModuleMr3::CameraFollow` (1185 instructions) and `CModuleMr3::CameraChase`
   (285, with `$fp` and a 0x130 frame), not tried.
 
 ## The functions
@@ -57,8 +57,8 @@ globals.
 | Function | State | Notes |
 |---|---|---|
 | `CModuleMr3::CameraEyeView` | matches | a camera from its bike |
-| `Mr3CameraFollow` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
-| `Mr3CameraChase` | matches | the camera that follows a bike from behind (group D26b) |
+| `CModuleMr3::CameraFollow` | matches | the camera that rides on the bike, 1178 instructions (group D80b) |
+| `CModuleMr3::CameraChase` | matches | the camera that follows a bike from behind (group D26b) |
 | `CModuleMr3::CameraPath` | matches | a camera along the path |
 | `CModuleMr3::CameraUpdate` | matches | each camera by its mode |
 
@@ -96,7 +96,7 @@ globals.
 
 ## Group 2
 
-`Mr3CameraChase` (the camera behind a bike: the bike's matrix turned by the
+`CModuleMr3::CameraChase` (the camera behind a bike: the bike's matrix turned by the
 camera's two angles, the eye from its offset eased towards the last one and
 kept at its distance, then aimed above the bike) is written and parked,
 206 off. It is chunk_29's `CModuleMr3::CameraBody` with more after it, and is
@@ -110,7 +110,7 @@ blocks differently, and the registers follow from that.
 
 ## Group 3, wave 4
 
-`Mr3CameraFollow` (the camera on the bike, 1178 instructions; until now asm)
+`CModuleMr3::CameraFollow` (the camera on the bike, 1178 instructions; until now asm)
 is written and parked: all its 63 calls in the original's order, 1161
 instructions, a frame of 0x168 (the original's 0x170). It eases the
 camera's height (`m_158`, 0 to 0x1000) by the bike's slope and speed,
@@ -149,14 +149,14 @@ returning the vector by value added copies.
 ### Wave 8 (group 3l), third batch
 
 The safe sweep (`do`s, splits and return types only, aligned) kept:
-`Mr3CameraChase` (179 to 126 aligned: a `do` around the up vector's
-`SetVec30` and others, `VecShr` returning `int`), `Mr3CameraFollow`
+`CModuleMr3::CameraChase` (179 to 126 aligned: a `do` around the up vector's
+`SetVec30` and others, `VecShr` returning `int`), `CModuleMr3::CameraFollow`
 (469 to 319 aligned).
 
 ## Wave 10 (group 3n)
 
-The greedy sweep (aligned): `Mr3CameraChase` 116 to 111 aligned with a
-`do` around `a = c` (the struct copy). On `Mr3CameraFollow` it went from
+The greedy sweep (aligned): `CModuleMr3::CameraChase` 116 to 111 aligned with a
+`do` around `a = c` (the struct copy). On `CModuleMr3::CameraFollow` it went from
 273 to 234 aligned, but its best swap put `VecCopyL30(p110, &r)` before
 the `VecAddTo(&r, ...)` that sets `r`; without that swap the rest
 was worse than nothing (282-284), so none of it was kept.
@@ -173,17 +173,17 @@ tried (only `a, d, b` was better than before, 39 aligned).
 
 ## Group 3y (greedy sweeps, aligned)
 
-- `Mr3CameraFollow`: 273 to 270 aligned with `VecDivTo` declared
+- `CModuleMr3::CameraFollow`: 273 to 270 aligned with `VecDivTo` declared
   `void` (no call in the chunk uses its result). The sweep's path to 234
   starts with a swap that copies `r` to `m_110` before the
   `VecAddTo` that sets it; the original stores `m_110` from the
   call's result (0x3C550), so it was dropped, and without it the rest of
   that path is worse (282).
-- `Mr3CameraChase` (111): nothing better.
+- `CModuleMr3::CameraChase` (111): nothing better.
 
 ## Group 3ad (#706 and #704 sweeps)
 
-`Mr3CameraFollow` is the one function of chunks 30-44 whose original passes
+`CModuleMr3::CameraFollow` is the one function of chunks 30-44 whose original passes
 a saved register where ours rebuilds the stack address (16 such places,
 aligned): there the original holds each call's destination in a saved
 register set before an earlier call, and ours the source. In the `kind`
@@ -193,20 +193,20 @@ original's `addiu $s2, $sp, 0x80` before the first call there (#706's
 pointer set before the previous call), but the arms' other registers swap
 and the frame is still 0x168, so the whole is worse (270 to 281 aligned):
 not kept. The lead stands for when the frame matches. No GTE macro in the
-chunk (#704 doesn't apply). `Mr3CameraChase`'s differences of this kind
+chunk (#704 doesn't apply). `CModuleMr3::CameraChase`'s differences of this kind
 are the frame's slots, not a rebuilt address.
 
 ## Group X2: the newer techniques, swept over the parked functions
 
 A script applied each transformation that matched or moved a parked function since group X1 one at a time to every parked function, measured with `tools/try_func.py --aligned`, then greedily combined the ones that helped. The transformations were: a `void` alias for a callee whose value is dropped, header callees included (#940); a table read through a `const` array alias (#940); a small asm-label alias, or an unsized one that splits the address (#923, #904); per-block declarations (#936); pointer-stepped loops (#926); no local for a member pointer (#931); a constant set first and then or'd in (#946); an `&` argument passed through a block-local pointer (#944); the statement before an `if` moved into it (#934); and a pointer parameter declared `T *const` (#947). Moving a statement into an `if` only counted where the value isn't used when the `if` isn't taken. Results here:
 
-`Mr3CameraFollow`: 291 to 258 aligned. `VecAddTo` and `VecDivTo` are called as `void` (291 to 273 and 265). Three `VecCopyL30` sources (`e`, `at`, `r`) are passed through block-local pointers, and `o` is declared `CModuleMr3 *const`. After that, X1's transformations add one `do` as a block (257), which isn't kept.
+`CModuleMr3::CameraFollow`: 291 to 258 aligned. `VecAddTo` and `VecDivTo` are called as `void` (291 to 273 and 265). Three `VecCopyL30` sources (`e`, `at`, `r`) are passed through block-local pointers, and `o` is declared `CModuleMr3 *const`. After that, X1's transformations add one `do` as a block (257), which isn't kept.
 
-`Mr3CameraChase`: 112 to 111 aligned, with `MatRotationY` called as `void`.
+`CModuleMr3::CameraChase`: 112 to 111 aligned, with `MatRotationY` called as `void`.
 
 ## Group D14
 
-`Mr3CameraFollow` (read at 291 aligned, before group X2's 258). `--fields`: the original's
+`CModuleMr3::CameraFollow` (read at 291 aligned, before group X2's 258). `--fields`: the original's
 copies into `m_110`, `m_104` and `m_128` store their first word at the
 field's offset off `c` (`sw $v0, 0x110($s5)`) and the other two through
 the saved pointer (`sw $v1, 4($s7)`), six times where ours stores all
@@ -218,7 +218,7 @@ the block's uses through `&c->m_...` 399-415. One at a time, only the
 second `m_104` copy (line 544) gains (289): kept out, too small to
 judge with the frame still 8 bytes short.
 
-## Group D22b: `Mr3CameraFollow` (no change, 258 aligned)
+## Group D22b: `CModuleMr3::CameraFollow` (no change, 258 aligned)
 
 66 opcode runs, most of them one or two instructions: calls' argument
 copies in other slots, and the `m_3F4` block's pointers. The original sets
@@ -231,7 +231,7 @@ Tried next: one function-level pair of pointers, assigned in both blocks,
 so the spilled `&c->m_104` is one pseudo over the whole function. That is
 worse: 394 aligned with both blocks, 266 with only the second.
 
-## Group D26: `Mr3CameraChase` (111 to 6 aligned)
+## Group D26: `CModuleMr3::CameraChase` (111 to 6 aligned)
 
 The frame first. The original's 0x130 bytes, read from the calls'
 addresses: `r` at 0x10, the turned matrix `t` then `bp` at 0x30, `op`
@@ -273,9 +273,9 @@ store (each of the three stores in a `do`: 60 to 67).
 
 A script removed each `do { } while (0)`, register pin and `OPAQUE`/`DELAY_SLOT_BARRIER`/`CLOBBER_REG` from every parked function, one at a time, then every subset of a function's `do`s (six or fewer) and a greedy combination, measured with `tools/try_func.py --aligned`. Removals that leave the count where it was are dropped too: the plainer code is closer to the original's. Results here:
 
-`Mr3CameraFollow`: 258 to 257 aligned (1054 to 1008 by position) without the `do` around `f = 0`. Its other three `do`s are still needed.
+`CModuleMr3::CameraFollow`: 258 to 257 aligned (1054 to 1008 by position) without the `do` around `f = 0`. Its other three `do`s are still needed.
 
-## Group D26b: `Mr3CameraChase` matches (6 aligned to 0)
+## Group D26b: `CModuleMr3::CameraChase` matches (6 aligned to 0)
 
 The `do { } while (0)` around the first `Apply30` is no longer needed
 (6 without it, also found by group X4's sweep) and went. Then `o`
@@ -291,7 +291,7 @@ into `register int hy asm("$2")` for the original's `$v0` (2 to 0).
 Removed singly after the match: the `&d` pointer is still needed (33),
 the `MatRotationYV` void alias too (8).
 
-## Group D41: `Mr3CameraFollow` (257 to 238 aligned)
+## Group D41: `CModuleMr3::CameraFollow` (257 to 238 aligned)
 
 Every reload register in the build was one below the original's (`sll
 $t0, $s7, 2` for `sll $t1, $s6, 2` at 0xEC, and so on through the
@@ -311,7 +311,7 @@ swap read `h` before `SetVec30` set it. Left: global alloc, as before
 (`c` and `m` in `$s5`/`$s2`, the race flag and `&c->m_104` spilled, the
 scale-then-divide pairs' addresses in saved registers).
 
-## Group D44: `Mr3CameraFollow` (238 aligned, no change kept)
+## Group D44: `CModuleMr3::CameraFollow` (238 aligned, no change kept)
 
 Read against the original's registers (aligned by opcode, operand
 pairs tallied): `c` `$s5`, `bk` `$fp` as ours; the original has `m` in
@@ -341,7 +341,7 @@ Tried:
   registers and `b` is at 0xB0 for the original's 0x90 (249). The `m_F0`
   block's `&at` and `&p2` through pointers the same way: 240-246.
 
-## Group D59: `Mr3CameraFollow` (238 aligned, no change kept)
+## Group D59: `CModuleMr3::CameraFollow` (238 aligned, no change kept)
 
 D44's reading (the camera pointers global in the original, set in both
 blocks) tried as written, every combination of the three:
@@ -358,7 +358,7 @@ Every one of these moves the registers of the whole function (the
 smallest change is ~90 aligned), so the allocation isn't reachable one
 pointer at a time from here.
 
-## Group D71: `Mr3CameraFollow` (238 to 163 aligned)
+## Group D71: `CModuleMr3::CameraFollow` (238 to 163 aligned)
 
 Fixed one register at a time, each from the pseudo furthest from the
 original's order in `tools/regprio.py` (read against the original's
@@ -406,7 +406,7 @@ life (an `f` live from earlier, or from the entry, would explain it;
 nothing in the C reads it there), and a few vector addresses are set in
 other places (the `m_3F4` block's `&b`/`&r`, the `kind` arms').
 
-## Group D71b: `Mr3CameraFollow` (163 to 93 aligned)
+## Group D71b: `CModuleMr3::CameraFollow` (163 to 93 aligned)
 
 - **Why `f` spills.** `f` is read twice, the second time (`if (f)
   t.vy += ...`) after the `a`/`q` block, so it is live across that
@@ -434,7 +434,7 @@ store, the `kind` arms' `&at` and `b`'s slot (0x90 in the original, a
 variable of the enclosing block's), and the `m_3F4` block's argument
 order.
 
-## Group D71b, second pass: `Mr3CameraFollow` (93 to 85 aligned)
+## Group D71b, second pass: `CModuleMr3::CameraFollow` (93 to 85 aligned)
 
 - **`f = 0` where the original stores it** (at the top of the block after
   the `m_3F4` block) is now also the allocation the original has: `f`
@@ -459,7 +459,7 @@ order.
   block for the `kind` arms' `b` and the next block's `a` (the original's
   0x90 for both): 177-189, every register moves.
 
-## Group D71c: `Mr3CameraFollow` (85 to 81 aligned)
+## Group D71c: `CModuleMr3::CameraFollow` (85 to 81 aligned)
 
 - **The chain's shared load: a `goto`.** The original's non-kind-0 arms
   all jump to one block that loads `c->m_158` (`lw $a2`) before the `f`
@@ -483,7 +483,7 @@ built), but the shape is different (82). A temporary of its own, or the
 ternary spelled out: no change (81). Also left are the kind arms' and the
 `m_3F4` block's vector-address order.
 
-## Group D71d: `Mr3CameraFollow` (notes, nothing kept, 81 aligned)
+## Group D71d: `CModuleMr3::CameraFollow` (notes, nothing kept, 81 aligned)
 
 - **What jump2 merges.** After reload (`-dg`) the kind 1 arm's clamp reads
   `v1 = 200` (hoisted above `slt 201`), `beqz` to the join, `v1 = a1`, a
@@ -506,7 +506,7 @@ ternary spelled out: no change (81). Also left are the kind arms' and the
   but its two-instruction tail still merges into the kind != 0 arm's
   (`a1 = v1; j`). Nesting the two arms under `kind != 0` reads 100.
 
-## Group D80: `Mr3CameraFollow` (81 to 76 aligned)
+## Group D80: `CModuleMr3::CameraFollow` (81 to 76 aligned)
 
 - **What keeps the two clamps apart.** jump2's cross-jumping compares
   the insns before two jumps to the same label (`find_cross_jump`). It
@@ -531,7 +531,7 @@ ternary spelled out: no change (81). Also left are the kind arms' and the
   after `ang` 163. The kind arms' and the `m_3F4` block's vector
   addresses are as before.
 
-## Group D80b: `Mr3CameraFollow` matches (76 aligned to 0)
+## Group D80b: `CModuleMr3::CameraFollow` matches (76 aligned to 0)
 
 The missing instruction was a stack-slot problem, and fixing the slots
 showed what else the original's source looked like.

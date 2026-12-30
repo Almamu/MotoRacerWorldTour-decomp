@@ -896,7 +896,7 @@ a file includes the ones it uses (`#include <libgpu.h>`).
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
 `cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
-`gCamera`, `LensUpdate`), `anim.h` (the animated models of chunks 62-64:
+`gCamera`, `CameraLens::Update`), `anim.h` (the animated models of chunks 62-64:
 their models, channels, poses and tracks, and every function of the
 subsystem), `backdrop.h` (chunks 64-65's backdrop, its models' faces) and
 `render.h` (the world's renderer of chunks 65-66: its vertex and its state
@@ -1215,7 +1215,7 @@ from growing; config/asm_count.txt holds main's.
   - Every helper swept all of them.
   - The permuter ran 30-45 min on the C functions with the fewest
     differences (MenuCurveDraw, ProgressGaugeDraw, MapMarkersSort,
-    RndFaceIsFront, WorldDraw, CardDirRead, Mr3CameraChase, the frustum's
+    RndFaceIsFront, WorldDraw, CardDirRead, CModuleMr3::CameraChase, the frustum's
     six, motoai's PickLane/Lean/Ground/Wheels, MathDiv64). That freed 9 sites
     (AvoidBikes, Steer, Wheels, CanimMove::Update, DrawArea, three in
     frustum.cpp, one in anim.cpp); the rest got no closer than 25-1140.

@@ -726,7 +726,7 @@ wheel's `cell = 0` at the `x, w` block's top):
 On the 90 build: a pointer to `x` for its last two uses (`VecSubTo`,
 `VecAddTo`), set before or after `VecRotate`, is folded by CSE (no
 change); `w` through a pointer for its three calls, 120. chunk_30's
-`Mr3CameraFollow` (group D71b there) found that the original used an
+`CModuleMr3::CameraFollow` (group D71b there) found that the original used an
 enclosing block's vector as a product's temporary where the C had a
 block local, which put that address in a saved register and moved the
 slots. Not tried here: whether a temporary of this function (the

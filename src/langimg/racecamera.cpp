@@ -702,11 +702,11 @@ extern int gCamCollider;
 // 257). The operators (#1517): the chase, spin and clearing sums as nested
 // expressions; where the original rebuilds the operands' addresses, the result
 // built with placement new (an inline Set* keeps them in registers).
-void Mr3CameraFollow(CModuleMr3 *const o, int i) {
-  // The bike's index read first: the original loads it before o->m_race (D80b)
-  int id = o->m_playerEntry[i];
+void CModuleMr3::CameraFollow(int i) {
+  // The bike's index read first: the original loads it before m_race (D80b)
+  int id = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[id]);
+  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[id]);
   CobjetMotoHumain *mb;
   RaceEntry *bk;
 
@@ -714,11 +714,11 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
     m = b->RiderBike();
   }
   mb = m;
-  bk = RaceGetEntry(o->m_race, o->m_playerEntry[i]);
+  bk = RaceGetEntry(m_race, m_playerEntry[i]);
   if (m) {
-    Camera *c = o->m_cameras[i];
+    Camera *c = m_cameras[i];
 
-    if (!o->m_paused) {
+    if (!m_paused) {
       Matrix mat = MatRotationY(m->m_matp);
       int turning;
       int kind;
@@ -744,7 +744,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
       slope = m->m_accel;
       pos = m->m_pos;
       dir = m->m_forwardAxis;
-      c->m_yaw = o->m_camYaw[i];
+      c->m_yaw = m_camYaw[i];
       if (c->m_swingState == Camera::SWING_NONE && m->m_leanStepped) {
         c->m_swingState = Camera::SWING_LEAN;
       } else if (c->m_swingState == Camera::SWING_LEAN && !m->m_leanStepped) {
@@ -760,7 +760,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
       r = 0;
       if (gRace->m_race->m_settings->m_discipline ==
           RaceSettings::DISCIPLINE_TRIAL) {
-        r = o->m_replaying != 0;
+        r = m_replaying != 0;
       }
       if (r) {
         c->m_swing.m_target = speed >= 0x3000 ? 0x199 : 0x2AA;
@@ -887,9 +887,9 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         p110->Set(0, 0, 0);
         c->m_swingState = Camera::SWING_NONE;
         c->m_swing.Reset(0);
-        o->m_camCut[i] = 1;
+        m_camCut[i] = 1;
         if (!bk->m_playerIndex && gGameState.m_track == 3 &&
-            (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+            (m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
             !gGameState.m_settings.m_splitMode) {
           c->m_chase.vy += 0x1333;
         }
@@ -922,7 +922,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         prev = *p110;
         p104 = &c->m_chase;
 
-        if (o->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
+        if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
           f = !gGameState.m_settings.m_splitMode;
         }
         // k = 50 in its own arm, not set ahead: each arm a block of its own
@@ -1053,7 +1053,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
             t.vy = 0;
           }
         } else if (kind == 3) {
-          if ((o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+          if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
               !gGameState.m_settings.m_splitMode) {
             if (t.vy > 0) {
               t.vy = t.vy * 3 / 4;
@@ -1061,7 +1061,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
           } else if (t.vy > 0) {
             t.vy = t.vy * 15 / 16;
           }
-        } else if ((o->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+        } else if ((m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
                    !gGameState.m_settings.m_splitMode) {
           if (t.vy > 0 || !turning) {
             t.vy = t.vy * 3 / 4;
@@ -1154,7 +1154,7 @@ void Mr3CameraFollow(CModuleMr3 *const o, int i) {
         c->LookAt(&at);
       }
     }
-    c->m_offset.vz = -o->m_camDistance[i];
+    c->m_offset.vz = -m_camDistance[i];
   }
 }
 
@@ -1198,16 +1198,16 @@ static inline void TurnByCameraAngles(Camera *p, Matrix *in, Matrix *o1,
 // *const (the tail's copy of o + i * 4 into $s7 scheduled into the load's delay
 // slot, and &x set in the first Matrix::Rotate's delay slot) and the workaround
 // on &x and the pin on m_190 below.
-void Mr3CameraChase(CModuleMr3 *const o, int i) {
-  int k = o->m_playerEntry[i];
+void CModuleMr3::CameraChase(int i) {
+  int k = m_playerEntry[i];
   CobjetMotoHumain *m = 0;
-  RaceEntry *b = RaceGetEntry(o->m_race, o->m_race->m_humanEntries[k]);
+  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[k]);
 
   if (b && b->m_bits.m_racing && b->m_bits.m_kind == RaceEntry::KIND_PLAYER) {
     m = b->RiderBike();
   }
   if (m) {
-    Camera *p = o->m_cameras[i];
+    Camera *p = m_cameras[i];
     Matrix r;
     Vector3 *pos;
     Vector3 *old;
@@ -1275,9 +1275,9 @@ void Mr3CameraChase(CModuleMr3 *const o, int i) {
         p->LookAt(&l);
       }
     }
-    p->m_pitch = o->m_camPitch[i];
-    p->m_yaw = o->m_camYaw[i];
-    p->m_offset.vz = -o->m_camDistance[i];
+    p->m_pitch = m_camPitch[i];
+    p->m_yaw = m_camYaw[i];
+    p->m_offset.vz = -m_camDistance[i];
   }
 }
 
@@ -1398,7 +1398,7 @@ void CModuleMr3::CameraUpdate(int i) {
         break;
       }
       SetFogViews(this, i, far, fog);
-      Mr3CameraFollow(this, i);
+      CameraFollow(i);
       break;
     case CAM_COCKPIT:
       if (m_paused) {
@@ -1449,7 +1449,7 @@ void CModuleMr3::CameraUpdate(int i) {
         break;
       }
       SetFogViews(this, i, far, fog);
-      Mr3CameraChase(this, i);
+      CameraChase(i);
       break;
     case CAM_PATH:
       SetFogViews(this, i, far, fog);

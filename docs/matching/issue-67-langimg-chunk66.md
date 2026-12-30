@@ -78,7 +78,7 @@ with `lui`/`addiu`), divisions without checks, five small globals
 
 - `Screen::UpdateLens` matches: the view's projection (at 0xA0) given the
   view's two sizes, then chunk_65's projection maths through an inline
-  function (`Proj66Set`, the body of `LensUpdate`), the result passed
+  function (`Proj66Set`, the body of `CameraLens::Update`), the result passed
   to the owner at 0x9C. The two sizes are read into locals before either
   is stored (`int x = o->m_08; int y = o->m_0C;`), as the original's
   loads; stored as read, the first store came before the second load.

@@ -325,7 +325,7 @@ void Race::KeepPoints(int load) {
 }
 
 /* An object of a kind made, placed and named, with its five parts. */
-MotoBase *RaceMakeBike(Race *race, const char *name, int kind) {
+MotoBase *Race::MakeBike(const char *name, int kind) {
   MotoBase *o = 0;
   Vector3 v;
   SVECTOR r;
@@ -390,7 +390,7 @@ void Race::MakeBikes() {
     if (((u32)b->m_flags >> 6) & 1) {
       sprintf(name, "Moto %d", i + 1);
       b->m_info = m_info;
-      b->m_bike = RaceMakeBike(this, name, (b->m_flags << 26) >> 27);
+      b->m_bike = MakeBike(name, (b->m_flags << 26) >> 27);
       if (b->m_bike) {
         int mode = (b->m_flags << 26) >> 27;
 
@@ -413,7 +413,7 @@ void Race::MakeBikes() {
     }
   }
   if (m_humanCount && m_mode == MODE_RACE) {
-    MotoBase *d = RaceMakeBike(this, "Moto X", 2);
+    MotoBase *d = MakeBike("Moto X", 2);
 
     m_ghostBike = d;
     if (d) {
