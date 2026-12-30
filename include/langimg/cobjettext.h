@@ -17,11 +17,34 @@ struct CobjetTextBits {
 struct VrmTexture;
 struct UiList;
 struct CobjetText {
+  // m_flags: its kind (KIND_*), bits 3-7 its screen (SCREEN_ANY: any), 8-10
+  // its font, 11-14 its alignment (CobjetTextAlign), 15-17 its lines'
+  // (Font::ALIGN_*), 19-21 a sprite's semi-transparency (its rate plus one; 0
+  // opaque), FLAG_*, and from STYLE_SHIFT how it's drawn (STYLE_*)
+  enum {
+    KIND_SPRITE,
+    KIND_LETTERS,
+    KIND_LIST,
+    KIND_MASK = 7,
+    SCREEN_ANY = 0xF8,
+    FLAG_FROM_TEXTS = 0x40000, // its letters gTexts' text m_model
+    SEMI_TRANS_MASK = 0x380000,
+    FLAG_TYPED = 0x400000,  // letters typed into (Font::DrawEditing)
+    FLAG_TYPING = 0x800000, // being typed (the letter blinks)
+    STYLE_SHIFT = 25,
+    STYLE_MASK = 0x1E000000
+  };
+  // How it's drawn (m_flags from STYLE_SHIFT)
+  enum {
+    STYLE_PLAIN,
+    STYLE_SHADOWED, // letters: drawn again in black, down and right
+    STYLE_PLAIN_2,  // letters: as STYLE_PLAIN
+    STYLE_BOXED,    // a white frame round it
+    STYLE_HIDDEN,   // letters: not drawn
+    STYLE_BLINKING  // letters: shown one second in two
+  };
   union {
-    // & 7: its kind (0 a sprite, 1 letters, 2 a list), bits 3-7 its screen
-    // (0xF8 any), 8-10 its font, 11-14 its alignment, 0x40000 its text from
-    // gTexts, 0x400000 typed into, 0x800000 being typed
-    int m_flags;
+    int m_flags; // KIND_*, FLAG_* and the fields above
     CobjetTextBits m_bits;
   };
   int m_colour; // 0x04: halved when drawn (its object's colour, if any, first)
@@ -31,7 +54,7 @@ struct CobjetText {
     int m_sprite;          // a sprite's texture: its chunk's hash, then (once
                            // found) the texture
     VrmTexture *m_texture; // the sprite's texture
-    UiList *m_list;        // kind 2's items
+    UiList *m_list;        // KIND_LIST's items
   };
   char *m_letters; // 0x0C
   u8 m_which;      // 0x10: the letter typed

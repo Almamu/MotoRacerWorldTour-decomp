@@ -55,28 +55,28 @@ int CobjetTextAlign(CobjetText *item) {
     r = 0;
     break;
   case 1:
-    r = 0x10;
+    r = Font::ANCHOR_X_MIDDLE;
     break;
   case 2:
-    r = 0x20;
+    r = Font::ANCHOR_X_RIGHT;
     break;
   case 3:
-    r = 0x100;
+    r = Font::ANCHOR_Y_MIDDLE;
     break;
   case 4:
-    r = 0x110;
+    r = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     break;
   case 5:
-    r = 0x120;
+    r = Font::ANCHOR_X_RIGHT | Font::ANCHOR_Y_MIDDLE;
     break;
   case 6:
-    r = 0x200;
+    r = Font::ANCHOR_Y_BOTTOM;
     break;
   case 7:
-    r = 0x210;
+    r = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
     break;
   case 8:
-    r = 0x220;
+    r = Font::ANCHOR_X_RIGHT | Font::ANCHOR_Y_BOTTOM;
     break;
   }
   return r;
@@ -204,14 +204,14 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
       c[1] >>= 1;
       c[2] >>= 1;
       c[3] >>= 1;
-      if ((prim->m_flags & 0xF8) != 0xF8) {
+      if ((prim->m_flags & CobjetText::SCREEN_ANY) != CobjetText::SCREEN_ANY) {
         gDisplay->SelectScreen((prim->m_flags << 24) >> 27);
       }
       if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w &&
           y < gScreen->h) {
         void *text = 0;
 
-        if (prim->m_flags & 0x40000) {
+        if (prim->m_flags & CobjetText::FLAG_FROM_TEXTS) {
           if (prim->m_model != -1) {
             text = TextsGet(gTexts, prim->m_model);
           }
@@ -221,11 +221,11 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
         if (text && *(s8 *)text) {
           int align = CobjetTextAlign(prim) | (((u32)prim->m_flags >> 15) & 7);
 
-          if (!(prim->m_flags & 0x400000)) {
+          if (!(prim->m_flags & CobjetText::FLAG_TYPED)) {
             int col;
 
-            if (gFontMode != 8 || gFontGrey != 0x80) {
-              gFontMode = 8;
+            if (gFontMode != Font::MODE_COLOUR || gFontGrey != 0x80) {
+              gFontMode = Font::MODE_COLOUR;
               gFontGrey = 0x80;
               FontSetColour();
             }
@@ -235,12 +235,12 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               gFontColour = col;
               FontSetColour();
             }
-            switch (((u32)prim->m_flags >> 25) & 0xF) {
-            case 0:
-            case 2:
+            switch (((u32)prim->m_flags >> CobjetText::STYLE_SHIFT) & 0xF) {
+            case CobjetText::STYLE_PLAIN:
+            case CobjetText::STYLE_PLAIN_2:
               font->DrawText((char *)text, x, y);
               break;
-            case 1:
+            case CobjetText::STYLE_SHADOWED:
               font->DrawText((char *)text, x, y);
               if (gFontColour) {
                 gFontColour = 0;
@@ -249,7 +249,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               font->DrawText((char *)text, x + font->m_height / 9,
                              y + font->m_height / 10);
               break;
-            case 3: {
+            case CobjetText::STYLE_BOXED: {
               int r = font->DrawText((char *)text, x, y);
               int x0 = x - 2;
               int y0 = y + 1;
@@ -258,16 +258,16 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               u_long *p;
               int code;
 
-              switch (align & 0xF0) {
-              case 0x10:
+              switch (align & Font::ANCHOR_X_MASK) {
+              case Font::ANCHOR_X_MIDDLE:
                 w /= 2;
-              case 0x20:
+              case Font::ANCHOR_X_RIGHT:
                 x0 -= w;
               }
-              switch (align & 0xF00) {
-              case 0x100:
+              switch (align & Font::ANCHOR_Y_MASK) {
+              case Font::ANCHOR_Y_MIDDLE:
                 h /= 2;
-              case 0x200:
+              case Font::ANCHOR_Y_BOTTOM:
                 y0 -= h;
               }
               {
@@ -300,7 +300,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               gPacketNext += 0x1C;
               break;
             }
-            case 5:
+            case CobjetText::STYLE_BLINKING:
               if (gBlinkTime > 1000) {
                 font->DrawText((char *)text, x, y);
                 if (gBlinkTime > 2000) {
@@ -308,14 +308,14 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
                 }
               }
               break;
-            case 4:
+            case CobjetText::STYLE_HIDDEN:
               break;
             }
           } else {
             int n;
             int k;
 
-            if (prim->m_flags & 0x800000) {
+            if (prim->m_flags & CobjetText::FLAG_TYPING) {
               u8 m;
 
               gFontFlags = align | Font::BLINK_EDITING;
@@ -327,8 +327,8 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
               }
               n = prim->m_which;
             } else {
-              if (gFontMode != 8 || gFontGrey != 0x80) {
-                gFontMode = 8;
+              if (gFontMode != Font::MODE_COLOUR || gFontGrey != 0x80) {
+                gFontMode = Font::MODE_COLOUR;
                 gFontGrey = 0x80;
                 FontSetColour();
               }
@@ -354,18 +354,18 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
  * flipped corners' x - 1 in a temporary of each case, and gSpriteLevel stored
  * in both branches (docs/matching/issue-4-langimg-chunk03.md). */
 /* Draws a prim's 2D item at (x, y) if on screen: a texture (with a white
- * frame for kind 6), or a list of items; page is its colour, halved. */
+ * frame when STYLE_BOXED), or a list of items; page is its colour, halved. */
 void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
   int saved;
   int align;
   u8 *c;
 
   saved = gDisplay->m_screens.m_cur;
-  if ((prim->m_flags & 0xF8) != 0xF8) {
+  if ((prim->m_flags & CobjetText::SCREEN_ANY) != CobjetText::SCREEN_ANY) {
     gDisplay->SelectScreen((prim->m_flags << 24) >> 27);
   }
   if (x >= gScreen->x && y >= gScreen->y && x < gScreen->w && y < gScreen->h) {
-    if (!(prim->m_flags & 0x380000)) {
+    if (!(prim->m_flags & CobjetText::SEMI_TRANS_MASK)) {
       gSpriteMode = 8;
       gSpriteLevel = 0x80;
     } else {
@@ -379,12 +379,13 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
     c[3] >>= 1;
     gSpriteColour = page;
     align = CobjetTextAlign(prim);
-    if (!(prim->m_flags & 7)) {
+    if ((prim->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_SPRITE) {
       VrmTexture *t = prim->m_texture;
 
       if (t) {
         t->Draw(align, x, y);
-        if ((prim->m_flags & 0x1E000000) == 0x6000000) {
+        if ((prim->m_flags & CobjetText::STYLE_MASK) ==
+            CobjetText::STYLE_BOXED << CobjetText::STYLE_SHIFT) {
           int x0 = x;
           int y0 = y;
           int w = t->m_u1 - t->m_u0 + 1;
@@ -393,13 +394,13 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
           int code;
           int xh, xf, yh, yf;
 
-          switch (align & 0xF0) {
-          case 0x10:
+          switch (align & Font::ANCHOR_X_MASK) {
+          case Font::ANCHOR_X_MIDDLE:
             w /= 2;
             xh = x - 1;
             x0 = xh - w;
             break;
-          case 0x20:
+          case Font::ANCHOR_X_RIGHT:
             xf = x - 1;
             x0 = xf - w;
             w = 0;
@@ -408,13 +409,13 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
             x0 = x - 1;
             break;
           }
-          switch (align & 0xF00) {
-          case 0x100:
+          switch (align & Font::ANCHOR_Y_MASK) {
+          case Font::ANCHOR_Y_MIDDLE:
             h /= 2;
             yh = y - 1;
             y0 = yh - h;
             break;
-          case 0x200:
+          case Font::ANCHOR_Y_BOTTOM:
             yf = y - 1;
             y0 = yf - h;
             h = 0;
@@ -474,7 +475,7 @@ void Cobjet2dVFonts::Draw() {
     if (m_colour) {
       page = m_colour ? m_colour : prim->m_colour;
     }
-    if ((m_text->m_flags & 7) == 1) {
+    if ((m_text->m_flags & CobjetText::KIND_MASK) == CobjetText::KIND_LETTERS) {
       CobjetTextDrawLetters(m_text, page, (f >> 11) & 0x7FF, f >> 22);
     } else {
       CobjetTextDrawItem(m_text, page, (f >> 11) & 0x7FF, f >> 22);
@@ -819,8 +820,8 @@ void Dashboard::Draw(int wide) {
   gSpriteLevel = 0x80;
   gSpriteColour = 0xFFFFFF;
   gFontFlags = 0;
-  if (gFontMode != 8 || gFontGrey) {
-    gFontMode = 8;
+  if (gFontMode != Font::MODE_COLOUR || gFontGrey) {
+    gFontMode = Font::MODE_COLOUR;
     gFontGrey = 0;
     FontSetColour();
   }
@@ -874,7 +875,7 @@ void Dashboard::DrawNeedle() {
 
   p[0] = 0x05000000;
   ot = gOt;
-  p[1] = c | 0x28000000;
+  p[1] = c | (GPU_POLY_F4 << GPU_CODE_SHIFT);
   ot++;
   p[2] = XY(cx + ((x1 - x2 + 0x8000) >> 16), cy + ((y1 + y2 + 0x8000) >> 16));
   p[3] = XY(cx + ((x1 + x2 + 0x8000) >> 16), cy + ((y1 - y2 + 0x8000) >> 16));
@@ -915,7 +916,7 @@ void Dashboard::DrawSprite(int id, int x, int y, int abr, int fill, int color) {
   p[0] = 0x01000000;
   {
     u_long tp = ((VrmTexture *)t)->m_tpage & 0x1FF;
-    u_long m = ((abr & 3) << 9) | 0xE1000000;
+    u_long m = ((abr & 3) << 9) | (GPU_DRAW_MODE << GPU_CODE_SHIFT);
     p[1] = tp | m;
   }
   ADD_PRIM(ot, p);
@@ -1648,6 +1649,7 @@ void Track::GroupAi(CModuleMr3 *w) {
   for (j = 0; j < 5; j++) {
     RaceEntry *e = RaceGetEntry(r, j);
 
+    // racing (bit 6) and RaceEntry::KIND_AI (bits 1-5): one test of both
     if ((e->m_flags & 0x7E) == 0x44) {
       MotoAi *x = (MotoAi *)e->m_bike;
       int k = x->m_group;
@@ -1664,7 +1666,7 @@ int Track::HasGates() { return m_lists != 0; }
 /* The old chunk_05, from Track::Reset: the track and the frustum's first
  * functions. (docs/matching/issue-6-langimg-chunk05.md) */
 
-/* Sorts the race's entries of kind 0x44 by their m_474, and resets the
+/* Sorts the race's AI entries racing by their m_474, and resets the
  * rest. */
 void Track::Reset(CModuleMr3 *w) {
   int count[7];
@@ -1679,6 +1681,7 @@ void Track::Reset(CModuleMr3 *w) {
   for (j = 0; j < 5; j++) {
     RaceEntry *e = RaceGetEntry(r, j);
 
+    // racing (bit 6) and RaceEntry::KIND_AI (bits 1-5): one test of both
     if ((e->m_flags & 0x7E) == 0x44) {
       MotoAi *x = (MotoAi *)e->m_bike;
       int k = x->m_group;
@@ -1817,7 +1820,8 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
         p->m_sec1 = p->m_sec2;
         p->m_pt1 = p->m_pt2;
         p->m_pt2++;
-        if (p->m_sec1 == 1 && (e->m_flags << 26 >> 27) == 1) {
+        if (p->m_sec1 == 1 &&
+            (e->m_flags << 26 >> 27) == RaceEntry::KIND_PLAYER) {
           int lim = -1;
 
           if (gGameState.m_track == 2 || gGameState.m_track == 0) {
@@ -1896,7 +1900,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           t->m_ringFirst = e;
           t->m_playerPlace = ++j;
           o = p->m_ahead;
-          if (o && (o->m_flags << 26 >> 27) == 2) {
+          if (o && (o->m_flags << 26 >> 27) == RaceEntry::KIND_AI) {
             MotoAi *ox = (MotoAi *)o->m_bike;
             int kk = ox->m_group;
 
@@ -2164,7 +2168,8 @@ void Track::GroupBehind(RaceEntry *e) {
        x = x->m_bike->m_racePos.m_behind) {
     int k = x->m_bits.m_kind;
 
-    if (k == 2 && m_groupBehind < ((MotoAi *)x->m_bike)->m_group) {
+    if (k == RaceEntry::KIND_AI &&
+        m_groupBehind < ((MotoAi *)x->m_bike)->m_group) {
       m_groupBehind = ((MotoAi *)x->m_bike)->m_group;
     }
   }
@@ -2303,24 +2308,24 @@ int Track::Gap(RacePos *a, RacePos *b) {
 
 /* A vector not set yet */
 static inline void VecUnset(Vector3 *v) {
-  v->vx = 0xCDCDCDCD;
-  v->vy = 0xCDCDCDCD;
-  v->vz = 0xCDCDCDCD;
+  v->vx = RacePos::UNSET;
+  v->vy = RacePos::UNSET;
+  v->vz = RacePos::UNSET;
 }
 
 void RacePos::Unset() {
   RacePos *c = this;
   VecUnset(&c->m_n1);
-  c->m_d1 = 0xCDCDCDCD;
-  c->m_s1 = 0xCDCDCDCD;
-  c->m_frac = 0xCDCDCDCD;
+  c->m_d1 = RacePos::UNSET;
+  c->m_s1 = RacePos::UNSET;
+  c->m_frac = RacePos::UNSET;
   VecUnset(&c->m_n2);
-  c->m_d2 = 0xCDCDCDCD;
-  c->m_s2 = 0xCDCDCDCD;
-  c->m_sec1 = 0xCDCDCDCD;
-  c->m_pt1 = 0xCDCDCDCD;
-  c->m_sec2 = 0xCDCDCDCD;
-  c->m_pt2 = 0xCDCDCDCD;
+  c->m_d2 = RacePos::UNSET;
+  c->m_s2 = RacePos::UNSET;
+  c->m_sec1 = RacePos::UNSET;
+  c->m_pt1 = RacePos::UNSET;
+  c->m_sec2 = RacePos::UNSET;
+  c->m_pt2 = RacePos::UNSET;
   c->m_next = 0;
   c->m_prev = 0;
   c->m_lastPrev = 0;
@@ -2404,7 +2409,7 @@ void Frustum::SetView(int a, int b, int c, int d) {
     m = m_farMax;
     if (gRace->m_replaying) {
       v = CLAMP(v, m / 2, m + m / 2);
-    } else if (gRace->m_race->m_mode == 0x80) {
+    } else if (gRace->m_race->m_mode == Race::MODE_RACE_2P) {
       if (!gGameState.m_settings.m_splitMode) {
         v = CLAMP(v, m / 3, m * 3 / 4);
       } else {
@@ -2602,8 +2607,8 @@ void Frustum::Transform(Matrix *m) {
   m_apexDist = (m_eyeHalfWidth << 13) / rcossin_tbl[m_halfFov & 0xFFF][0];
   t.Set(0, 0, -m_apexDist << 12);
   w = s = m_eyeHalfWidth * 4096;
-  if (gRace && !(gRace->m_race->m_mode & 0xA8) && gGameState.m_track != 0x10 &&
-      gGameState.m_track != 8) {
+  if (gRace && !(gRace->m_race->m_mode & Race::MODES_TWO_PLAYERS) &&
+      gGameState.m_track != 0x10 && gGameState.m_track != 8) {
     w = s + (s >> 1);
   }
   c.vy = d.vy = b.vy = a.vy = 0;
