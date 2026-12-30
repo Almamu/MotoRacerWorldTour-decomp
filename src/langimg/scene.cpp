@@ -1946,10 +1946,10 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
   SceneLayer *k;
 
   switch (mode) {
-  case 0:
-    m_layer.m_mode = 0;
+  case SceneLayer::MODE_OFF:
+    m_layer.m_mode = SceneLayer::MODE_OFF;
     break;
-  case 1:
+  case SceneLayer::MODE_TILES:
     if (m_colours) {
       int a = 0;
       int b = 0;
@@ -1979,8 +1979,8 @@ void Scene::SetLayer(int mode, SceneLayerSet *p) {
       }
     }
     break;
-  case 2:
-  case 3: {
+  case SceneLayer::MODE_COLOURS:
+  case SceneLayer::MODE_COLOURS_UNDRAWN: {
     int v[4];
 
     v[0] = p->m_colour0;

@@ -20,7 +20,7 @@ void SceneLayer::SetTiles(int a, int b, int c, int d) {
   m_tiles[0] = a;
   m_tiles[1] = b;
   m_tiles[2] = c;
-  m_mode = 1;
+  m_mode = MODE_TILES;
   m_tiles[3] = d;
 }
 
@@ -97,12 +97,12 @@ void SceneLayer::Draw() {
   int ox, oy;
   int px, py;
 
-  if (m_mode == 0) {
+  if (m_mode == MODE_OFF) {
     return;
   }
   gDisplay->SelectScreen(m_screen);
   switch (m_mode) {
-  case 1: {
+  case MODE_TILES: {
     if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       break;
     }
@@ -123,7 +123,7 @@ void SceneLayer::Draw() {
           u32 *p = (u32 *)gPacketNext;
 
           p[0] = 0x04000000;
-          if (m_blend & 4) {
+          if (m_blend & BLEND_SEMI_TRANSPARENT) {
             u32 b2 = m_tint[2] << 16;
             u32 c = (m_tint[1] << 8) | 0x66000000;
 
@@ -142,7 +142,7 @@ void SceneLayer::Draw() {
         }
       } while ((y += 2) < 6);
       t->m_tpage &= ~0x60;
-      t->m_tpage |= (*(u16 *)&m_blend & 3) << 5;
+      t->m_tpage |= (*(u16 *)&m_blend & BLEND_TILES) << 5;
       {
         u32 *p = (u32 *)gPacketNext;
 
@@ -154,7 +154,7 @@ void SceneLayer::Draw() {
     }
     break;
   }
-  case 2: {
+  case MODE_COLOURS: {
     u32 *p;
     int w2, ch, h2, ny, nx;
 
@@ -226,10 +226,10 @@ void SceneLayer::Update() {
   int h;
   int s;
 
-  if (m_mode == 0) {
+  if (m_mode == MODE_OFF) {
     return;
   }
-  if (m_mode == 1) {
+  if (m_mode == MODE_TILES) {
     if (!m_tiles[0] || !m_tiles[1] || !m_tiles[2] || !m_tiles[3]) {
       return;
     }

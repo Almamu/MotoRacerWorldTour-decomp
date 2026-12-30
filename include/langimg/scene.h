@@ -190,7 +190,20 @@ union SceneLayerColour {
 // images scrolled (mode 1), or a grid of quads in four colours faded from one
 // set to another (2 and 3), and the scroll
 struct SceneLayer {
-  int m_mode;   // 0 off, 1 the tiles, 2 or 3 the colours
+  // What it shows (m_mode)
+  enum {
+    MODE_OFF,
+    MODE_TILES,          // the four tiled images
+    MODE_COLOURS,        // the grid of colours
+    MODE_COLOURS_UNDRAWN // the colours faded and scrolled, not drawn
+  };
+  // m_blend's bits
+  enum {
+    BLEND_TILES = 3,           // the tiles' blending (their pages' mode)
+    BLEND_SEMI_TRANSPARENT = 4 // the tiles drawn semi-transparent
+  };
+
+  int m_mode;   // what it shows (MODE_*)
   int m_screen; // the screen it is drawn on (selected through the display's
                 // fifteenth virtual first)
   int m_speedX, m_speedY;
@@ -206,7 +219,7 @@ struct SceneLayer {
     int m_fade;       // 0x58: how far, 16.16
     short m_fadeH[2]; // [1]: its whole part
   };
-  int m_blend;    // 0x5C: & 3 the tiles' blending, & 4 semi-transparent
+  int m_blend;    // 0x5C: BLEND_* bits
   int m_tiles[4]; // 0x60: the tiles' images (where in VRAM, a VrmTexture,
                   // chunk_61c)
 
