@@ -478,7 +478,7 @@ langimg.screenlist_SMALL := gStartLightSteps,gHudContext,gPacketStart,gPacketNex
 # languages' names literals (docs/decomp.md, "Small data")
 langimg.screenlist_CFLAGS := -fmove-all-movables -G5956
 langimg.trackmap_CFLAGS := -fmove-all-movables -G5956
-langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesKind80
+langimg.worldview_SMALL := gPacketStart,gPacketNext,D_800C8C74,gPacketSize,gWorldViewFrameLines,gWorldViewFrames,gWorldViewFramesRace2P
 langimg.worldview_cam_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint
 langimg.worldview_end_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,gTrackCamEaseTime,gTrackCamPrevious,gTrackCamMove,gTrackCamEaseA,gTrackCamEaseB,gTrackCamEaseC,gTrackCamEaseD,gTrackCamViewpoint,__sngTrackCamPrevious,__sngTrackCamMove,__sngTrackCamEaseA,__sngTrackCamEaseB,__sngTrackCamEaseC,__sngTrackCamEaseD,__sngTrackCamViewpoint
 langimg.scenelayer_SMALL := gTrackCamLensEaseFrom,gTrackCamLensNow,D_800CBDCC,gTrackCamEaseTime,D_800CBDD4,gTrackCamLastX,gTrackCamLastY,gTrackCamLastZ,D_800CBDE4,D_800CBDE8,D_800CBDEC,D_800CBDF0,D_800CBDF4,gTrackCamMoveX,gTrackCamMoveY,gTrackCamMoveZ,gTrackCamCubicX,gTrackCamCubicY,gTrackCamCubicZ,gTrackCamQuadX,gTrackCamQuadY,gTrackCamQuadZ,gTrackCamLinearX,gTrackCamLinearY,gTrackCamLinearZ,gTrackCamStartX,gTrackCamStartY,gTrackCamStartZ,gTrackCamEyeX,gTrackCamEyeY,gTrackCamEyeZ

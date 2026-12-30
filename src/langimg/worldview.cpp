@@ -23,11 +23,12 @@ int D_800C8D0C[4] = {0xFF4040, 0x4040FF, 0x40FF40, 0xA0A0A0};
 char *gAuthorName = "C.LOISEL";
 
 // The view's load (WorldView::Draw): the lines a frame may take (the frames it
-// takes, 3, by the race's kind: 0x80's own, times 312 lines, less 78)
+// takes, 3, by the race's mode: Race::MODE_RACE_2P's own, times 312 lines,
+// less 78)
 int gWorldViewFrameLines = 858;
 s8 gWorldViewFrames = 3;
-s8 gWorldViewFramesKind80 = 3;
-PiecePool::PiecePool() { memset(this, 0, 0x10); }
+s8 gWorldViewFramesRace2P = 3;
+PiecePool::PiecePool() { memset(this, 0, sizeof(PiecePool)); }
 
 // Free, then GCC's test of the delete flag
 PiecePool::~PiecePool() { PiecePool::Free(); }
@@ -171,7 +172,7 @@ void IdTable::Release(int i) {
   }
 }
 
-NodePool::NodePool() { memset(this, 0, 0x10); }
+NodePool::NodePool() { memset(this, 0, sizeof(NodePool)); }
 
 // Free, then GCC's test of the delete flag
 NodePool::~NodePool() { NodePool::Free(); }
@@ -302,8 +303,8 @@ void WorldView::Draw() {
   if (t < b) {
     t = b;
   }
-  if (gRace->m_race->m_mode == 0x80) {
-    f = gWorldViewFramesKind80;
+  if (gRace->m_race->m_mode == Race::MODE_RACE_2P) {
+    f = gWorldViewFramesRace2P;
   } else {
     f = gWorldViewFrames;
   }
