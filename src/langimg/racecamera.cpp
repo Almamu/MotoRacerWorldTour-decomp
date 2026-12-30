@@ -54,7 +54,7 @@ int CModuleMr3::SetPlayerEntry(int i, int k) {
   if (*pk != (s8)-1) {
     b = &m_race->m_entries[*pk];
     b->m_index = -1;
-    b->m_align = 0x110;
+    b->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
   }
   *pk = k;
   m_lastPlace[i] = -1;
@@ -67,7 +67,7 @@ int CModuleMr3::SetPlayerEntry(int i, int k) {
       b->m_index = i;
       b->m_align = e->m_align;
     } else {
-      b->m_align = 0x110;
+      b->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     }
   } else {
     b = 0;
@@ -525,7 +525,7 @@ void CModuleMr3::CameraBody(int i) {
                                           0x800000, 0x800000, 0xFFFF, 0);
 
     if (b) {
-      b->m_align = 0x110;
+      b->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
     }
   }
 }

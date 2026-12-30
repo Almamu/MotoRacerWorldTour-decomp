@@ -1,4 +1,5 @@
 #include "common.h"
+#include "gpu.h"
 #include "gte.h"
 #include "langimg/anim.h"
 #include "langimg/archive.h"
@@ -6,6 +7,7 @@
 #include "langimg/bitstream.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
+#include "langimg/font.h"
 #include "langimg/frame.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
@@ -109,7 +111,7 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   uv1 = (uv1 & 0xFF) | ((uv1 >> 8) & 0xFF00) | (rs->m_tpage << 16);
   uv3 = (uv3 & 0xFF) | ((uv3 >> 8) & 0xFF00);
   uv2 = (uv2 & 0xFF) | ((uv2 >> 8) & 0xFF00);
-  code = rs->m_semiTrans ? 2 : 0;
+  code = rs->m_semiTrans ? GPU_SEMI_TRANS : 0;
   {
     int bias = rs->m_depthBias;
     int o;
@@ -125,14 +127,14 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
   }
   if (rs->m_gouraud) {
     p = (u_long *)rs->m_packet;
-    code |= 0x3C;
+    code |= GPU_POLY_GT4;
     ((u8 *)p)[3] = 0xC;
     {
       int ca = a->m_colour;
       int cb = b->m_colour;
       int cc = c->m_colour;
       int cd = d->m_colour;
-      int c24 = code << 24;
+      int c24 = code << GPU_CODE_SHIFT;
 
       p[2] = xy0;
       p[5] = xy1;
@@ -166,9 +168,9 @@ void RenderVertex::DrawQuad(RenderVertex *b0, RenderVertex *c0,
     ((u8 *)p)[3] = nine;
     register int hold asm("$3") =
         nine; // $v1 held over the shift (workaround, see above)
-    code |= 0x2C;
+    code |= GPU_POLY_FT4;
     ca = a->m_colour;
-    c24 = code << 24;
+    c24 = code << GPU_CODE_SHIFT;
     p[2] = xy0;
     KEEP_LIVE(hold);
     p[4] = xy1;
@@ -768,10 +770,10 @@ int NameList::Find(const char *name) {
 /* The constructor. */
 void Screen::Init() {
   m_44 = 1;
-  x = 0x7FFFFFFF;
-  y = 0x7FFFFFFF;
-  w = 0x7FFFFFFF;
-  h = 0x7FFFFFFF;
+  x = UNSET;
+  y = UNSET;
+  w = UNSET;
+  h = UNSET;
   m_areaW = 0;
   m_areaH = 0;
   m_centreX = 0;
@@ -789,10 +791,10 @@ void Screen::Init() {
   m_nbRight = 0;
   m_nbAbove = 0;
   m_nbBelow = 0;
-  m_posX = 0x7FFFFFFF;
-  m_posY = 0x7FFFFFFF;
-  m_width = 0x7FFFFFFF;
-  m_height = 0x7FFFFFFF;
+  m_posX = UNSET;
+  m_posY = UNSET;
+  m_width = UNSET;
+  m_height = UNSET;
   m_gapLeft = 0;
   m_gapRight = 0;
   m_gapAbove = 0;
@@ -801,7 +803,7 @@ void Screen::Init() {
   m_marginRight = 0;
   m_marginTop = 0;
   m_marginBottom = 0;
-  m_align = 0x110;
+  m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
   m_camera = 0;
   m_focal = 0x276000;
   m_F4 = 0x276000;
@@ -947,7 +949,7 @@ int Screen::PlaceDepth() {
 }
 
 /* Placed against its neighbours (m_54 left, m_58 right, m_5C above, m_60
- * below) or by its sizes and positions (0x7FFFFFFF when unset), then its
+ * below) or by its sizes and positions (or UNSET), then its
  * edges and centre; m_38 cleared if a neighbour isn't placed yet. */
 // A size: absolute above 1.0 (16.16), else a fraction of the whole, stored in
 // *out. Storing in each arm (not returning the value) makes a later read of the
@@ -993,7 +995,7 @@ int Screen::Place() {
         goto fail_x;
       }
       rc.x = m_gapLeft + (a->x + a->w);
-      if (m_width != 0x7FFFFFFF) {
+      if (m_width != UNSET) {
         rc.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rc.w = m_areaW - m_gapRight - rc.x;
@@ -1007,10 +1009,10 @@ int Screen::Place() {
     if (c) {
       if (c->m_placed) {
         e = c->x - m_gapRight;
-        if (m_width != 0x7FFFFFFF) {
+        if (m_width != UNSET) {
           SizeStore(&rc.w, m_width, &m_areaW, 0);
           rc.x = e - rc.w + 1;
-        } else if (m_posX != 0x7FFFFFFF) {
+        } else if (m_posX != UNSET) {
           SizeStore(&rc.x, m_posX, &m_areaW, 1);
           rc.w = e - rc.x + 1;
         } else {
@@ -1024,13 +1026,13 @@ int Screen::Place() {
     } else {
       int x;
 
-      if (m_posX != 0x7FFFFFFF) {
+      if (m_posX != UNSET) {
         x = SizeFrom(m_posX, &m_areaW, 1);
       } else {
         x = m_gapLeft;
       }
       rc.x = x;
-      if (m_width != 0x7FFFFFFF) {
+      if (m_width != UNSET) {
         rc.w = SizeFrom(m_width, &m_areaW, 0);
       } else {
         rc.w = m_areaW - m_gapRight - x;
@@ -1053,7 +1055,7 @@ int Screen::Place() {
           goto fail_y;
         }
         rc.y = m_gapAbove + (a->y + a->h);
-        if (m_height != 0x7FFFFFFF) {
+        if (m_height != UNSET) {
           rc.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rc.h = m_areaH - m_gapBelow - rc.y;
@@ -1068,10 +1070,10 @@ int Screen::Place() {
         if (c->m_placed) {
           int f = c->y - m_gapBelow;
 
-          if (m_height != 0x7FFFFFFF) {
+          if (m_height != UNSET) {
             SizeStore(&rc.h, m_height, &m_areaH, 0);
             rc.y = f - rc.h + 1;
-          } else if (m_posY != 0x7FFFFFFF) {
+          } else if (m_posY != UNSET) {
             SizeStore(&rc.y, m_posY, &m_areaH, 1);
             rc.h = f - rc.y + 1;
           } else {
@@ -1085,13 +1087,13 @@ int Screen::Place() {
       } else {
         int y;
 
-        if (m_posY != 0x7FFFFFFF) {
+        if (m_posY != UNSET) {
           y = SizeFrom(m_posY, &m_areaH, 1);
         } else {
           y = m_gapAbove;
         }
         rc.y = y;
-        if (m_height != 0x7FFFFFFF) {
+        if (m_height != UNSET) {
           rc.h = SizeFrom(m_height, &m_areaH, 0);
         } else {
           rc.h = m_areaH - m_gapBelow - y;
