@@ -575,12 +575,12 @@ static inline void MatrixOfAngles(CobjetMotoHumain *b) {
   Matrix mz;
   SVECTOR rz;
 
-  TurnY(&my, &ry, b->m_ry);
-  TurnX(&mx, &rx, b->m_rx);
+  TurnY(&my, &ry, b->m_angles.vy);
+  TurnX(&mx, &rx, b->m_angles.vx);
   my.Mul(&mx, &m);
   ((Vector3 *)mx.t)->RotateGte((Vector3 *)m.t);
   *m.Trans() += *((Vector3 *)my.t);
-  TurnZ(&mz, &rz, -b->m_rz);
+  TurnZ(&mz, &rz, -b->m_angles.vz);
   m.Mul(&mz, &a);
   ((Vector3 *)mz.t)->RotateGte((Vector3 *)a.t);
   *((Vector3 *)a.t) += *m.Trans();
@@ -633,11 +633,11 @@ void CobjetMotoHumain::Place() {
   m_rearPos >>= 5;
   m_frontPos >>= 5;
   ResetSuspension();
-  x = MULSHIFT((int)m_rx, 0x6488, 12);
+  x = MULSHIFT((int)m_angles.vx, 0x6488, 12);
   m_pitch = x;
-  y = MULSHIFT((int)m_ry, 0x6488, 12) << 4;
+  y = MULSHIFT((int)m_angles.vy, 0x6488, 12) << 4;
   m_yaw = y;
-  z = MULSHIFT((int)m_rz, 0x6488, 12);
+  z = MULSHIFT((int)m_angles.vz, 0x6488, 12);
   m_lean = z;
   m_lastLean = z;
   m_lastYaw = y;
@@ -839,9 +839,9 @@ static inline void MatColumnZ(Vector3 *v, Matrix *m) {
 void CobjetMotoHumain::UpdateAngles() {
   int d, ad;
 
-  m_rx = (m_pitch << 12) / 0x6488;
-  m_ry = (((m_yaw >> 4) + m_yawOffset) << 12) / 0x6488;
-  m_rz = (m_lean << 12) / 0x6488;
+  m_angles.vx = (m_pitch << 12) / 0x6488;
+  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / 0x6488;
+  m_angles.vz = (m_lean << 12) / 0x6488;
   if (!m_motorKind && !m_yawOffset) {
     d = m_yaw - m_lastYaw;
     ad = abs(d);
@@ -886,7 +886,7 @@ void CobjetMotoHumain::UpdateAngles() {
       Vector3 t;
     } p;
 
-    SVecSet(&p.r, m_rx, m_ry, -m_rz);
+    SVecSet(&p.r, m_angles.vx, m_angles.vy, -m_angles.vz);
     m.RotationYXZ(&p.r);
     p.t.Zero();
     m.SetTrans(p.t);
@@ -6605,7 +6605,7 @@ void CobjetMotoHumain::PlaceAt(Vector3 *p, SVECTOR *r) {
   u16 e;
 
   m_pos.Set(*p);
-  *(SVECTOR *)&m_rx = *r;
+  m_angles = *r;
   Place();
   UpdateSpeed();
   e = m_motor->m_idle;
@@ -6638,7 +6638,7 @@ void CobjetMotoHumain::PlaceFrom(CobjetMotoHumain *s) {
   m_pos.Set(s->m_pos);
   s->m_matp->AnglesYXZ(&a);
   r = a;
-  *(SVECTOR *)&m_rx = r;
+  m_angles = r;
   LinkCopy(&m_racePos, &s->m_racePos);
   Place();
   m_lastPos.Set(s->m_lastPos);
@@ -6739,8 +6739,8 @@ void CobjetMotoHumain::UpdateObject() {
   }
   m_barAngle = m_steerEased;
   m_stepped = 1;
-  m_rz = ((m_lean + m_leanExtra) << 12) / 25736;
-  m_rx = (m_pitch << 12) / 25736;
+  m_angles.vz = ((m_lean + m_leanExtra) << 12) / 25736;
+  m_angles.vx = (m_pitch << 12) / 25736;
   m_frontRiseSpeed =
       ((m_frontWheel.vy - m_lastFrontWheel.vy) >> 5) * 1000 / m_frameMs;
   i = 0;
@@ -6761,25 +6761,25 @@ void CobjetMotoHumain::UpdateObject() {
       i++;
     }
   }
-  m_ry = (((m_yaw >> 4) + m_yawOffset) << 12) / 25736;
+  m_angles.vy = (((m_yaw >> 4) + m_yawOffset) << 12) / 25736;
   n = 0;
   sp = 0x3243;
-  if (m_ry > sp) {
-    while (m_ry > sp && n < 100) {
-      m_ry -= sp * 2;
+  if (m_angles.vy > sp) {
+    while (m_angles.vy > sp && n < 100) {
+      m_angles.vy -= sp * 2;
       n++;
     }
   }
-  if (m_ry < -sp) {
+  if (m_angles.vy < -sp) {
     int t = sp * 2;
 
-    while (m_ry < -sp && n < 200) {
-      m_ry += t;
+    while (m_angles.vy < -sp && n < 200) {
+      m_angles.vy += t;
       n++;
     }
   }
   rp = &r;
-  SVecSet(rp, m_rx, m_ry, -m_rz);
+  SVecSet(rp, m_angles.vx, m_angles.vy, -m_angles.vz);
   m_mat.RotationYXZ(rp);
   *m_matp = m_mat;
   m_matp->SetTrans(m_pos);

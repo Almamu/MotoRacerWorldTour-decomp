@@ -153,7 +153,7 @@ void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
   m_ownerGround = ground;
   m_owner = bike;
   m_startPos.Set(bike->m_bike->m_pos);
-  m_startAngles = *(SVECTOR *)&RacerBike(m_owner)->m_rx;
+  m_startAngles = RacerBike(m_owner)->m_angles;
   m_matrix = *RacerBike(m_owner)->m_matp;
   m_C0 = 0;
   m_startY = m_matrix.t[1];

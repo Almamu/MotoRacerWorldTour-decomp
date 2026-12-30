@@ -53,10 +53,7 @@ public:
                    // MotoBase::PlaceColl
   u8 m_pad62[0x2];
   Vector3 m_pos;
-  short m_rx;
-  short m_ry;
-  short m_rz; // its angles
-  u8 m_pad76[0x2];
+  SVECTOR m_angles; // its angles (its pad unused)
   Vector3 m_lastPos;
   Vector3 m_moveVel; // the last frame's move by the frame rate
                      // (MotoBase::UpdateVelocity)
@@ -85,8 +82,8 @@ public:
   short m_spin;     // and the turn left, spent into m_yaw
                     // (CobjetMotoHumain::SpinStep)
   int m_accel;
-  int m_yawOffset; // added to m_ry (the human's lean kick, the AI's lean),
-                   // spent into its yaw by a wall hit
+  int m_yawOffset; // added to m_angles.vy (the human's lean kick, the AI's
+                   // lean), spent into its yaw by a wall hit
   Vector3 m_floorNormal; // the ground's normal
                          // (CobjetMotoHumain::m_groundNormal kept at landing)
   int m_stepped;   // set after each physics step, cleared by the resets; never
@@ -180,7 +177,7 @@ public:
   // Each AI bike from this one in turn: the bikes close ahead and behind
   // avoided (Avoid: its push away from one and its speed behind it)
   static void AvoidBikes(MotoBase *o, CModuleMr3 *g);
-  void Avoid(int *p, u8 *q, int a, int k, MotoBase *other, int d);
+  void Avoid(Vector3 *pos, Vector3 *dir, int a, int k, MotoBase *other, int d);
   void KeepGround(); // m_onGround shifted into m_groundHistory (m_groundCount
                      // counts)
 };
@@ -233,7 +230,8 @@ public:
   Vector3 m_288; // m_288's y, m_294: a bounce off the floor (MotoAi::Turn,
                  // MotoAi::Ground); not clear
   int m_294;
-  int m_pitch; // its angles, as ints (m_rx, m_ry, m_rz from them)
+  int m_pitch; // its angles, as ints (m_angles.vx, m_angles.vy, m_angles.vz
+               // from them)
   int m_yaw;
   int m_lean;
   Matrix m_rot;      // its matrix, from its angles and direction

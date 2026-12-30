@@ -1023,7 +1023,7 @@ void Traffic::Avoid(MotoBase *w, Track *t) {
         v.vz = m[8];
         v *= k;
         v >>= 12;
-        w->Avoid((int *)&e->m_pos, (u8 *)&v, k, speed, 0, d);
+        w->Avoid(&e->m_pos, &v, k, speed, 0, d);
       }
     }
   }

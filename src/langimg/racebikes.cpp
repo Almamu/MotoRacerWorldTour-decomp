@@ -354,10 +354,10 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
             m = b->RiderBike();
             mt.RotationYXZ(&rot);
             ((Vector3 *)mt.t)->Set(pos);
-            *(SVECTOR *)&m->m_rx = rot;
-            m->m_rx = rot.vx;
-            m->m_ry = rot.vy;
-            m->m_rz = -rot.vz;
+            m->m_angles = rot;
+            m->m_angles.vx = rot.vx;
+            m->m_angles.vy = rot.vy;
+            m->m_angles.vz = -rot.vz;
             m->m_pos.Set(pos);
             *(Matrix *)m->m_matp = mt;
             Vector3 d = m->m_pos - m->m_lastPos;
@@ -512,7 +512,7 @@ int CModuleMr3::RaceEntryStep(RaceEntry *b) {
               int dt = gTimer.m_frameMs;
 
               ((ReplayPath *)&gMr3RecordingPathSmall)
-                  ->Record(dt, m->m_pos, *(SVECTOR *)&m->m_rx);
+                  ->Record(dt, m->m_pos, m->m_angles);
               m_race->m_replayFlags |= 1;
             } else {
               m_race->m_replayFlags |= 2;
@@ -1637,7 +1637,7 @@ void RaceEntry::Animate(Pose *p) {
           m_crash.m_nextTracks = 0;
         } else if (m_crashAsk == -4) {
           m_crashAsk = 2;
-          if (m_bike->m_rz <= 0) {
+          if (m_bike->m_angles.vz <= 0) {
             m_crash.m_fall = CrashBody::FALL_SLIDE_OTHER;
           } else {
             m_crash.m_fall = CrashBody::FALL_SLIDE;
@@ -2074,12 +2074,6 @@ void CobjetSetLodList(Cobjet *o, int n, int *parts);
 extern short gAcosTable[]; // angles by cosine
 extern int gRiderPartIds;
 
-static inline void SVecZeroBack(short *v) {
-  v[2] = 0;
-  v[1] = 0;
-  v[0] = 0;
-}
-
 /* Two animations' frames set. */
 void FaceAnim::SetFrames(int f, int g) {
   SetFrame(f);
@@ -2487,7 +2481,7 @@ void RaceEntry::CrashEnd() {
     ok = 0;
     if (g->m_race->m_settings->m_discipline == RaceSettings::DISCIPLINE_TRIAL) {
       m->m_pos.Set(m_startPos);
-      *(SVECTOR *)&m_bike->m_rx = m_startAngles;
+      m_bike->m_angles = m_startAngles;
       if (!m_checkpoint) {
         ((CobjetMotoHumain *)m)->m_surface6Armed = 0;
       }
@@ -2535,9 +2529,9 @@ void RaceEntry::CrashEnd() {
             if (d.vx < 0) {
               a = -a;
             }
-            m_bike->m_rx = 0;
-            m_bike->m_ry = a;
-            m_bike->m_rz = 0;
+            m_bike->m_angles.vx = 0;
+            m_bike->m_angles.vy = a;
+            m_bike->m_angles.vz = 0;
           }
         }
       }

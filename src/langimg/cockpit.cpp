@@ -169,7 +169,7 @@ void Cockpit::PlaceCamera(RaceEntry *r, Camera *c) {
     SVECTOR a;
     Matrix r1, out;
 
-    a = *(SVECTOR *)&b->m_rx;
+    a = b->m_angles;
     CockpitAngles(&a.vx, &m_angles.vx, &b->m_cockpitPitch);
     r1.RotationYXZ(&a);
     {
