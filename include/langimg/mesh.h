@@ -199,8 +199,7 @@ struct ModelMesh {
   void Part(int kind, int alloc);
 };
 
-// A model (gModels' items; cobjet.h's ModelDraw and the others take it as an
-// int *)
+// A model (gModels' items; cobjet.h's ModelDraw and the others draw it)
 struct Model {
   short m_00; // never read
   u8 m_02[2];
@@ -237,7 +236,7 @@ extern int gModelPalette; // added to each face's first UV word, moving its CLUT
                           // (a palette << 24)
 extern int gModelColour;  // the colour the model's packets are tinted to
                           // (0x808080 none)
-extern int
-    gModelInScratch; // the model whose points the scratchpad holds (0: none)
+extern Model *gModelInScratch; // the model whose points the scratchpad holds
+                               // (0: none)
 
 #endif

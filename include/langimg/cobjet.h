@@ -67,6 +67,7 @@ public:
 // Every object of a scene (docs/formats/sdf.md, 0x54 bytes).
 class Cobjet;
 struct CobjetText; // cobjettext.h
+struct Model;      // mesh.h
 
 // What Cobjet::m_tree points to: its first child and its next sibling
 struct CobjetTree {
@@ -102,7 +103,7 @@ public:
   // first not -1 chosen; a and b unused), the model of the one chosen
   int AllocLods(int n);
   int SetLods(int a, int b, int n, ...);
-  int *GetModel();
+  Model *GetModel();
   // Its matrix: another's (own 0: flag 0x40000) or its own; its position (the
   // matrix's translation) and angles
   void SetMatrix(Matrix *m, int own);
@@ -164,9 +165,9 @@ class CobjetInterface;
 // The texts and HUD objects (cobjettext.h)
 #include "langimg/cobjettext.h"
 
-// The models (mesh.h's Model, as ints: ModelDraw takes them so) and how many
+// The models (mesh.h's) and how many
 struct ModelTable {
-  int **m_items;
+  Model **m_items;
   int m_count;
 
   // chunk_58's: each model's Z averages' scale factors (m_zsf3, m_zsf4) from
@@ -270,9 +271,9 @@ extern ModelTable *gModels;
 extern int gFarScaledObjects;
 // Where an object is on screen: plain, the object being its second argument
 void CobjetScreenPosition(Matrix *view, Cobjet *o, long *sxy);
-void ModelDraw(int *model, Matrix *m);
-void ModelDrawSprite(int *model, Matrix *m);
-void ModelDrawCopies(int *model, Matrix *m);
+void ModelDraw(Model *model, Matrix *m);
+void ModelDrawSprite(Model *model, Matrix *m);
+void ModelDrawCopies(Model *model, Matrix *m);
 // A text's (CobjetText, as words): drawn at (x, y) when on screen, in the
 // colour page (halved), as letters (kind 1: plain, shadowed, boxed, blinking,
 // or typed out) or as its item (a sprite, framed for its kind 6, or a list of

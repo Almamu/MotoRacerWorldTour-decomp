@@ -444,7 +444,7 @@ void Backdrop::Draw(int i, int half) {
         v = n - 1;
       }
       l->m_lod = v;
-      mdl = (Model *)gModels->m_items[l->m_models[v]];
+      mdl = gModels->m_items[l->m_models[v]];
     }
     ms = mdl->m_mesh;
     pts = (SVECTOR *)ms->m_points;

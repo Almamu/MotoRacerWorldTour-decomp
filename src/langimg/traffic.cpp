@@ -1045,7 +1045,7 @@ void Traffic::Collide(RaceEntry *w) {
     TrafficCar *e = &m_cars[i];
 
     if (e->m_flags & TrafficCar::FLAG_IN_USE) {
-      ModelMesh *ref = ((Model *)e->m_body->GetModel())->m_mesh;
+      ModelMesh *ref = e->m_body->GetModel()->m_mesh;
       Vector3 pos;
 
       pos.vx = e->m_mat.t[0];

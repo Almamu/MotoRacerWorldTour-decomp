@@ -156,8 +156,7 @@ static inline void ScaleRowByLens(Matrix *m, CameraLens *l) {
 /* A sprite in 3D: the model's quad drawn facing the camera at m's position,
  * turned by where it lands on the screen, as bright as m faces the camera
  * (nothing when it faces away). */
-void ModelDrawSprite(int *model, Matrix *m) {
-  Model *o = (Model *)model;
+void ModelDrawSprite(Model *o, Matrix *m) {
   int za, zb;
   Camera *c;
   Matrix *ci;
@@ -262,8 +261,7 @@ void ModelDrawSprite(int *model, Matrix *m) {
       pc[1] = v;
       pc[2] = v;
     }
-    ModelDrawQuad((MeshQuad *)o->m_mesh->m_faces,
-                  (SVECTOR *)o->m_mesh->m_points, *(u_long *)col);
+    ModelDrawQuad((MeshQuad *)o->m_mesh->m_faces, o->Points(), *(u_long *)col);
   }
   GTE_SET_ZSF(za, zb);
 }
@@ -307,8 +305,8 @@ void ModelDrawF4(MeshQuad *t, SVECTOR *v, int n);
 /* A mesh's copies drawn: its parts' points and quads copied to the scratchpad,
  * the groups the camera sees found, and each seen part's quad (POLY_FT4) drawn
  * at each of its positions, moved there with the GTE's translation. */
-void ModelDrawCopies(int *model, Matrix *m) {
-  ModelMesh *h = (ModelMesh *)model[1];
+void ModelDrawCopies(Model *model, Matrix *m) {
+  ModelMesh *h = model->m_mesh;
   s8 *d; // the scratchpad past the points: the quads, then the seen flags
   u_long *e = (u_long *)0x1F800000;
   u_long *s = (u_long *)h->m_points;
@@ -1625,12 +1623,12 @@ void ModelDrawFaces(Model *o) {
     int *t = (int *)0x1F800000;
     int nf;
 
-    same = gModelInScratch == (int)o;
+    same = gModelInScratch == o;
     v = (SVECTOR *)0x1F800000;
     if (!same) {
       int i;
 
-      gModelInScratch = (int)o;
+      gModelInScratch = o;
       i = nv;
       do {
         int a = s[0];
@@ -1742,8 +1740,7 @@ void ModelSetMatrix(Matrix *e, int scale) {
   GTE_SET_TRANS(x, y, z);
 }
 
-void ModelDraw(int *model, Matrix *e) {
-  Model *o = (Model *)model;
+void ModelDraw(Model *o, Matrix *e) {
   int sp;
 
   if (o->m_mesh->m_flags & ModelMesh::FLAG_ENV_MAP) {
@@ -2499,7 +2496,7 @@ again:
  * through the one-int declarations above */
 int gModelPalette = 0;
 int gModelColour = 0x808080;
-int gModelInScratch = 0;
+Model *gModelInScratch = 0;
 void *gModelDrawByKind_def[25] __asm__("gModelDrawByKind") = {
     0,
     0,

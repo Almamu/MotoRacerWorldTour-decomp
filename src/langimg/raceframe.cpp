@@ -250,7 +250,7 @@ void CModuleMr3::MarkObjects() {
   for (; n; n--) {
     Cobjet *e = *p++;
     if (e && (e->m_flags & 0xE) == 2) {
-      Model *x = (Model *)e->GetModel();
+      Model *x = e->GetModel();
       if (x) {
         ModelMesh *y = x->m_mesh;
         v = e->m_pos;

@@ -6,6 +6,8 @@
 #include "langimg/vector.h"
 #include <libgte.h>
 
+struct Model; // mesh.h
+
 // The scene's animations (canim.cpp), what an object's links (Cobjet::m_links)
 // index in gCobjetAnims. CanimVertex, CanimSide, CanimMove and CanimMoveCamera
 // are the game's names (its class table, chunks 27-28); their base, CanimBase,
@@ -261,8 +263,8 @@ public:
   // Its model's primitives (m: its model, of gModels) given the key k's
   // polygons, or the polygons m_progress of the way from its state to the
   // key's
-  int SetPrims(CanimSideKey *k, int *m);
-  int BlendPrims(CanimSideKey *k, int *m);
+  int SetPrims(CanimSideKey *k, Model *m);
+  int BlendPrims(CanimSideKey *k, Model *m);
 };
 
 // A model's points moved along keys (0x4C bytes)

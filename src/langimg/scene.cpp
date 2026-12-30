@@ -1916,7 +1916,7 @@ void Scene::Draw(int state) {
             Cobjet *o = *oo;
 
             if (o && !(o->m_flags & 1)) {
-              Model *e = (Model *)o->GetModel();
+              Model *e = o->GetModel();
 
               if (e) {
                 ModelMesh *m = e->m_mesh;
