@@ -71,8 +71,8 @@ int CModuleMr3::EndMenu() {
         sprintf(buf, "%d", gGameState.m_wins[1]);
         m_gameMenu->SetTextNamed(h, "f_score2", buf);
         m_gameMenu->OpenMenu("EndTwoPlayers", 6, 0);
-      } else if (gGameState.m_mode != 2) {
-        if (gGameState.m_mode == 4) {
+      } else if (gGameState.m_mode != GameState::MODE_TRIAL) {
+        if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
           m_gameMenu->OpenMenu("QA_Eliminated", 0, 0);
         }
       } else {
@@ -98,7 +98,7 @@ int CModuleMr3::EndMenuRanked() {
       int place = m_race->RankOf(0);
 
       switch (gGameState.m_mode) {
-      case 8: {
+      case GameState::MODE_CHAMPIONSHIP: {
         Championship *a = ChampionshipCurrent();
         ChampProgress *c = ChampProgressCurrent();
         int k = gGameState.m_bonus;
@@ -123,7 +123,7 @@ int CModuleMr3::EndMenuRanked() {
         }
         break;
       }
-      case 4:
+      case GameState::MODE_QUICK_ARCADE:
         if (!b->m_place) {
           if (gGameState.m_seriesEntry >= *gSeriesTable - 1) {
             m_gameMenu->OpenMenu("QA_End", 0, 0);
@@ -293,7 +293,7 @@ void CModuleMr3::RaceReset() {
       SetVar("ChampSeason", &gGameState.m_raceVarChampSeason, -1);
       SetVar("SeasonFinished", &gGameState.m_raceVarSeasonFinished, 0);
       SetVar("ChampFinished", &gGameState.m_raceVarChampFinished, 0);
-      if (gGameState.m_mode == 8) {
+      if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
         ChampProgress *p = ChampProgressCurrent();
         Championship *q = ChampionshipCurrent();
 
@@ -305,7 +305,7 @@ void CModuleMr3::RaceReset() {
       }
       SetVar("QuickArcadeFinished", &gGameState.m_raceVarQuickArcadeFinished,
              0);
-      if (gGameState.m_mode == 4 &&
+      if (gGameState.m_mode == GameState::MODE_QUICK_ARCADE &&
           gGameState.m_seriesEntry >= *gSeriesTable - 1) {
         SetVar("QuickArcadeFinished", &gGameState.m_raceVarQuickArcadeFinished,
                1);
@@ -328,7 +328,7 @@ void CModuleMr3::RaceReset() {
       }
       l->Add(5, m_gameMenu->m_scene->FindPage("Score_Top5"), 0, -1, -1, 0, 0,
              1);
-      if (gGameState.m_mode == 8) {
+      if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
         l->Add(4, m_gameMenu->m_scene->FindPage("Score_Champ"), 0, 20000, -1, 0,
                0, 1);
       }

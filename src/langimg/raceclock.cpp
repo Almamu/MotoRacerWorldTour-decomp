@@ -277,7 +277,7 @@ void CModuleMr3::RaceOver() {
         }
       }
     }
-    int champ = gGameState.m_mode == 8;
+    int champ = gGameState.m_mode == GameState::MODE_CHAMPIONSHIP;
 
     if (champ && gGameState.m_bonus == -1) {
       int j = 0;
@@ -340,8 +340,9 @@ void CModuleMr3::RaceOver() {
       ((Record *)m_race->m_bestLap)->Clear();
     }
     m_race->m_endClock = m_race->m_clock;
-    if (gGameState.m_mode == 8 && gGameState.m_bonus == -1 &&
-        m_race->RankOf(0) < 3 && ChampCurrentAtLastRace()) {
+    if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP &&
+        gGameState.m_bonus == -1 && m_race->RankOf(0) < 3 &&
+        ChampCurrentAtLastRace()) {
       int s = gGameState.FinalStage();
 
       if (gGameState.m_difficulty == 2) {
@@ -567,7 +568,8 @@ int CModuleMr3::ClockUpdate() {
       if (m_race->m_mode == Race::MODE_FREESTYLE ||
           m_race->m_mode == Race::MODE_FREESTYLE_2P) {
         m = 3;
-      } else if (m_race->m_mode == Race::MODE_TRIAL || gGameState.m_mode == 4) {
+      } else if (m_race->m_mode == Race::MODE_TRIAL ||
+                 gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
         m = 4;
       }
       if (m) {
@@ -660,7 +662,7 @@ int CModuleMr3::EntryPassGate(int k, RaceEntry *b) {
         {
           int v = e[gGameState.m_difficulty];
 
-          if (!k && gGameState.m_mode == 4) {
+          if (!k && gGameState.m_mode == GameState::MODE_QUICK_ARCADE) {
             m_race->m_timeLimit += v * 1000;
           }
         }

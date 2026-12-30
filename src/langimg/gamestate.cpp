@@ -182,7 +182,7 @@ MotorSetup *GameState::CurrentSetup() {
   if (k >= 11) {
     return 0;
   }
-  if (!m_settings.m_restartMenu || m_mode == 4) {
+  if (!m_settings.m_restartMenu || m_mode == MODE_QUICK_ARCADE) {
   none:
     return 0;
   }
@@ -296,9 +296,9 @@ int GameState::RaceDone() {
   int r = 0;
 
   RaceFlagsClear(&m_raceFlags);
-  if (m_mode == 8 || m_bonus != -1) {
+  if (m_mode == MODE_CHAMPIONSHIP || m_bonus != -1) {
     r = ChampRaceDone();
-  } else if (m_mode == 4) {
+  } else if (m_mode == MODE_QUICK_ARCADE) {
     r = SeriesNext();
   }
   return r;
@@ -333,7 +333,7 @@ int GameState::ChampRaceDone() {
   fd = m_bonus;
   if (fd != -1) {
     m_bonus = -1;
-    m_mode = 8;
+    m_mode = MODE_CHAMPIONSHIP;
   } else if (m_raceFinished) {
     int dir = t->m_curChamp;
     Championship *d = ChampionshipGet(dir);
@@ -414,7 +414,7 @@ int GameState::SeriesStart() {
 int GameState::SeriesNext() {
   int r = 0;
 
-  if (m_mode == 4) {
+  if (m_mode == MODE_QUICK_ARCADE) {
     if (m_raceFinished) {
       int n = m_seriesEntry;
 
@@ -533,7 +533,7 @@ void GameState::SetFlagPtrs() {
 int GameState::FinalStage() {
   int r = -1;
 
-  if (m_mode == 8) {
+  if (m_mode == MODE_CHAMPIONSHIP) {
     Championship *d = ChampionshipCurrent();
     ChampProgress *p = ChampProgressCurrent();
 
