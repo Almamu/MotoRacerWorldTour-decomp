@@ -68,7 +68,8 @@ void RaceGap::Place(int i, int k, Screen *w, int flags) {
     if (width < tw) {
       width = tw;
     }
-    if ((m & 0x30) != 0x20) {
+    if ((m & (Font::ANCHOR_X_MIDDLE | Font::ANCHOR_X_RIGHT)) !=
+        Font::ANCHOR_X_RIGHT) {
       m_from[i] = w->X() - width - 1;
       m_to[i] = w->Left();
     } else {
@@ -194,7 +195,7 @@ void RaceGap::Draw(int i) {
       gSpriteMode = 4;
       gSpriteLevel = 0x80;
       gSpriteColour = 0xFFFFFF;
-      ((VrmTexture *)m_image[i])->Draw(0x200, x, y);
+      ((VrmTexture *)m_image[i])->Draw(VrmTexture::ALIGN_BOTTOM, x, y);
     }
     gFontFlags = 0;
     if (gFontMode != 8 || gFontGrey) {

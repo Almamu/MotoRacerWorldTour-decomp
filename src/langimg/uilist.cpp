@@ -21,27 +21,27 @@ static inline int OtEntry(int z) {
  * with z in a variable (OtEntry), the quads' colours before their corners,
  * the mode packet through a pointer of its own
  * (docs/matching/issue-3-langimg-chunk02.md). */
-/* Draws a list of 2D items at (x, y), aligned by align (0x10 centred,
- * 0x20 right; 0x100 middle, 0x200 bottom), at the ordering table's
+/* Draws a list of 2D items at (x, y), aligned by align (VrmTexture::ALIGN_*,
+ * as a sprite), at the ordering table's
  * entry 1. */
 void UiList::Draw(int x, int y, int align) {
   int i;
 
   x += gScreen->x;
   y += gScreen->y;
-  switch (align & 0xF0) {
-  case 0x10:
+  switch (align & VrmTexture::ALIGN_ACROSS) {
+  case VrmTexture::ALIGN_CENTRE:
     x -= w / 2;
     break;
-  case 0x20:
+  case VrmTexture::ALIGN_RIGHT:
     x -= w;
     break;
   }
-  switch (align & 0xF00) {
-  case 0x100:
+  switch (align & VrmTexture::ALIGN_DOWN) {
+  case VrmTexture::ALIGN_MIDDLE:
     y -= h / 2;
     break;
-  case 0x200:
+  case VrmTexture::ALIGN_BOTTOM:
     y -= h;
     break;
   }

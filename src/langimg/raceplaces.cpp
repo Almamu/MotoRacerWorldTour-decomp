@@ -911,7 +911,7 @@ int CModuleMr3::ShowFinish(RaceEntry *e, int index) {
         p->m_drawLevel = 0;
         p->m_mask = v;
         p->m_life = 0;
-        p->m_align = 0x110;
+        p->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
       }
     } else if (t == 3) {
       v = j;

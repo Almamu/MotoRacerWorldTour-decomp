@@ -14,6 +14,7 @@ extern "C" s8 gCrashFallTrack[8];
 #include "langimg/display.h"
 #include "langimg/envmap.h"
 #include "langimg/faceanim.h"
+#include "langimg/font.h"
 #include "langimg/gamestate.h"
 #include "langimg/hud.h"
 #include "langimg/loading.h"
@@ -1832,7 +1833,7 @@ void RaceEntry::Animate(Pose *p) {
       }
       if (x) {
         x->m_life = 1000;
-        x->m_align = 0x210;
+        x->m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_BOTTOM;
         x->m_font = 0x13;
         m_trickText = x;
       }
