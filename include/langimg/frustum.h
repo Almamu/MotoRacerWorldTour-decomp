@@ -126,11 +126,6 @@ struct Sphere {
 extern "C" {
 // The frustum's file's .sbss (chunk_03), in this order (gFrustum aligned to 8)
 extern Frustum gFrustum; // the world's
-// gFrustum's m_far, as render_world.cpp (-G8) reads it: as gFrustum.m_far
-// the split address's lui takes $a0 for the original's $v1 (WorldDrawObjects);
-// at -G384 and up (Frustum small to cc1) the file's gCdPath (131 bytes) is
-// small too and CdReadVolume's registers change
-extern int gFrustumFar;
 // gFrustum declared small (an int), so its address is one la
 extern int gFrustumSmall asm("gFrustum");
 }
