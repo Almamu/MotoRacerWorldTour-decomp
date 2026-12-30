@@ -70,10 +70,14 @@ enum {
   GPU_POLY_GT3 = 0x34,
   GPU_POLY_G4 = 0x38,
   GPU_POLY_GT4 = 0x3C,
+  GPU_LINE_F2 = 0x40, // a flat line, two points
+  GPU_LINE_F4 = 0x4C, // a flat polyline, four points ended by 0x55555555
   GPU_TILE = 0x60,
   GPU_SPRT = 0x64,
 
-  GPU_DRAW_MODE = 0xE1,        // the texture page, rate, dithering
+  GPU_DRAW_MODE = 0xE1,              // the texture page, rate, dithering
+  GPU_DRAW_AREA_TOP_LEFT = 0xE3,     // the drawing area's top left corner
+  GPU_DRAW_AREA_BOTTOM_RIGHT = 0xE4, // and its bottom right
   GPU_DRAW_RATE = 0x60,        // the draw mode's semi-transparency rate bits
   GPU_DRAW_RATE_SHIFT = 5,     // and their place
   GPU_DRAW_DITHER = 0x200,     // the draw mode's dithering

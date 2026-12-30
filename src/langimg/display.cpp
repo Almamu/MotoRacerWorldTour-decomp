@@ -307,14 +307,16 @@ void Display::DrawArea(int x, int y, int w, int h) {
     u_long tag = 0x01000000;
     p = (u_long *)gPacketNext;
     p[0] = tag;
-    p[1] = 0xE3000000 | (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
+    p[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
+           (((y + (buf << 8)) & 0x3FF) << 10) | (x & 0x3FF);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     u_long *q1 = (u_long *)gPacketNext;
     q1[2] = tag;
     q1 += 2;
     gPacketNext = (u8 *)q1;
-    q1[1] = 0xE4000000 | (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
+    q1[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+            (((y1 + (buf << 8)) & 0x3FF) << 10) | (x1 & 0x3FF);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     gPacketNext += 8;
@@ -322,14 +324,16 @@ void Display::DrawArea(int x, int y, int w, int h) {
     u_long tag2 = 0x01000000;
     p = (u_long *)gPacketNext;
     p[0] = tag2;
-    p[1] = 0xE3000000 | ((y & 0x3FF) << 10) | (x & 0x3FF);
+    p[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT | ((y & 0x3FF) << 10) |
+           (x & 0x3FF);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     u_long *q2 = (u_long *)gPacketNext;
     q2[2] = tag2;
     q2 += 2;
     gPacketNext = (u8 *)q2;
-    q2[1] = 0xE4000000 | ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
+    q2[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+            ((y1 & 0x3FF) << 10) | (x1 & 0x3FF);
     ADD_PRIM(OtEntry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     gPacketNext += 8;
