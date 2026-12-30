@@ -68,7 +68,6 @@ extern u_long *gMovieVlcBuf0; /* VLC buffer 0 */
 extern u_long *gMovieVlcBuf1; /* VLC buffer 1 */
 extern u_long *gMovieRing;    /* streaming ring buffer */
 extern int gMovieEnding;
-extern u_short gSliceBuf[]; /* decoded slice buffer */
 extern DISPENV gMovieDisp[2];
 extern DRAWENV gMovieDraw[2];
 extern DECENV gMovieDec; /* the decoding environment */
