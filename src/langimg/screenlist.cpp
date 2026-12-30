@@ -237,15 +237,8 @@ void PictureRgb24To15(WorkBuf *bf, u_long *p, int w, int h) {
  * chunk_37 set it), then the languages' names, in Latin-1, and their table,
  * which nothing reads. */
 Texts *gTexts = 0;
-char gLanguageEnglishName[] = "English";
-char gLanguageFrancaisName[] = "Fran\347ais";
-char gLanguageDeutschName[] = "Deutsch";
-char gLanguageItalianoName[] = "Italiano";
-char gLanguageEspanolName[] = "Espa\361ol";
-char gLanguageSvenskaName[] = "Svenska";
-char *gLanguageNames[6] = {gLanguageEnglishName, gLanguageFrancaisName,
-                           gLanguageDeutschName, gLanguageItalianoName,
-                           gLanguageEspanolName, gLanguageSvenskaName};
+char *gLanguageNames[6] = {"English",  "Fran\347ais", "Deutsch",
+                           "Italiano", "Espa\361ol",  "Svenska"};
 
 /* A movie frame decoded and loaded: by strips (a bitstream each, with the
  * mask or colour key applied), or in one piece. */

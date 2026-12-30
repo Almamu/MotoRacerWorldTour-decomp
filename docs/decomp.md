@@ -622,7 +622,10 @@ the game's own classes (MotoBase, MotoAi):
   one la each). The SDF names, the end movie's message and path and the
   memory message are literals at their calls. The table copied and never
   read (`c`, the original's copy) needs `-Wno-unused` (the original wasn't
-  built with `-Wall`). With that, no second name into gGameState is left:
+  built with `-Wall`). raceplaces, gamemenu and screenlist are built the
+  same way: their strings, named before only so that one read twice is one
+  object or to keep their order, are plain literals. With that, no second
+  name into gGameState is left:
   gamestate.cpp's 57 are gone (#1617). render
   keeps `gFrustumFar` (as a field the `lui` takes another register: `s >>=
   12` apart, through a `Frustum *`, `(u32)`, `/ 4096` or read before the
