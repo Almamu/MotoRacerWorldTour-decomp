@@ -23,7 +23,6 @@
 #include "langimg/timer.h"
 #include "langimg/trackcam.h"
 #include "langimg/vecmath.h"
-#include "langimg/vtable.h"
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
