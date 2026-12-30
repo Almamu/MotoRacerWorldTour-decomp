@@ -1,4 +1,5 @@
 #include "common.h"
+#include "input.h"
 #include "langimg/bikesound.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
@@ -36,11 +37,11 @@ extern int D_800CABB8;
 extern int gGameMenuPadHandlers[]; // unsized, so its address is split as the
                                    // original (modulekeep.cpp)
 
-void GameMenuOptionKey(SceneEvent *ev, int a, SceneEvent *b) {
-  Scene *s = b->m_scene;
+void GameMenuOptionKey(Ev *ev, CModule *module, ScenePlayer *p) {
+  Scene *s = p->m_scene;
   int i;
 
-  if (!ev->m_00) {
+  if (!ev->val) {
     GameMenuVars *q = &((GameMenuVarBuf *)s->m_varBuf)->m_menu;
     ScenePage *page;
 
@@ -479,7 +480,7 @@ int CModuleGameMenu::Frame() {
       int i;
 
       for (i = 0; i < m_keysSet; i++) {
-        m_scene->SetKey(12, i, (SceneKeyFn)GameMenuOptionKey);
+        m_scene->SetKey(12, i, GameMenuOptionKey);
       }
       m_keysSet = 0;
       m_keysDelay = -1;

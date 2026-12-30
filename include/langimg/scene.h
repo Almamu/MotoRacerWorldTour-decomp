@@ -6,6 +6,9 @@
 #include "langimg/script.h"
 #include "langimg/seq.h"
 
+struct CModule; // module.h
+struct Ev;      // the pad layer's event (input.h)
+
 // The scene a module shows (CModuleGameMenu's m_A0, CModuleMenu's and
 // CModuleMr3's m_A4: module.h): the menus' "UI manager" (docs/formats/sdf.md,
 // "Menu pages and scripts"), root 0 of a menu scene and root 41 of a level
@@ -280,9 +283,9 @@ struct ScenePlayer {
   int m_bit; // 1 or 2 (a widget list's players are a mask of these)
   Scene *m_scene;
 };
-// A key handler: the pad layer's event (its first word the key's value), the
-// module, and the player's context
-typedef void (*SceneKeyFn)(int *key, int x, ScenePlayer *p);
+// A key handler: the pad layer's event, the module the scene is the menu of,
+// and the player's context
+typedef void (*SceneKeyFn)(Ev *ev, CModule *module, ScenePlayer *p);
 // A player's key handlers (0x98 bytes, Scene::m_keys): the game's pad layer's
 // table of handlers for a port (lib/psyq/langimg/input/pad2.h's H), which it
 // calls with the module (CModule::m_60 is the module's two)
@@ -465,13 +468,13 @@ int ScriptGoBackPage(void *ctx, int *sp, int n);
 int ScriptEndMenu(void *ctx, int *sp, int n);
 int ScriptPlaySnd(void *ctx, int *sp, int n);
 int ScriptCondPlaySnd(void *ctx, int *sp, int n);
-void SceneKeyClear(int *key, int x, ScenePlayer *p);
-void SceneKeyPress(int *key, int x, ScenePlayer *p);
-void SceneKeyBack(int *key, int x, ScenePlayer *p);
-void SceneKeyLeft(int *key, int x, ScenePlayer *p);
-void SceneKeyRight(int *key, int x, ScenePlayer *p);
-void SceneKeyUp(int *key, int x, ScenePlayer *p);
-void SceneKeyDown(int *key, int x, ScenePlayer *p);
+void SceneKeyClear(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyPress(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyBack(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyLeft(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyRight(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyUp(Ev *ev, CModule *module, ScenePlayer *p);
+void SceneKeyDown(Ev *ev, CModule *module, ScenePlayer *p);
 
 // The script's names of its functions EndMenu and GoBack (chunk_18)
 extern char gEndMenuName[], gGoBackName[];

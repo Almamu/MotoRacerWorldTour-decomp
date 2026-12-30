@@ -1,4 +1,5 @@
 #include "common.h"
+#include "input.h"
 #include "langimg/camera.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
@@ -1313,16 +1314,16 @@ void ScenePage::RunRules(int a) {
           break;
         }
         case 3:
-          *(u32 *)o &= 0xFFF0FFFF;
+          ((WidgetWord *)o)->m_state = 0;
           break;
         case 4:
-          *(u32 *)o = (*(u32 *)o & 0xFFF0FFFF) | 0x10000;
+          ((WidgetWord *)o)->m_state = Widget::STATE_PRESSABLE;
           break;
         case 6:
-          *(u32 *)o = (*(u32 *)o & 0xFFCFFFFF) | 0x100000;
+          ((WidgetWord *)o)->m_greyed = 1;
           break;
         case 7:
-          *(u32 *)o &= 0xFFCFFFFF;
+          ((WidgetWord *)o)->m_greyed = 0;
           break;
         case 8: {
           u32 w = (*(u32 *)o & 0xFFCFFFFF) |
@@ -2742,7 +2743,7 @@ int ScriptCondPlaySnd(void *ctx, int *sp, int) {
   return r;
 }
 
-void SceneKeyClear(int *key, int x, ScenePlayer *p) {
+void SceneKeyClear(Ev *ev, CModule *module, ScenePlayer *p) {
   int i = p->m_bit;
 
   // A workaround (docs/decomp.md, "Loop-note workarounds"): the load before the
@@ -2756,7 +2757,7 @@ void SceneKeyClear(int *key, int x, ScenePlayer *p) {
 /* Once per player (gSceneKeyTaken): with the key 0xFF in mode 5, the view's
  * three entries' letters stepped up; in mode 0, the entries whose number
  * is the key started. */
-void SceneKeyPress(int *p, int x, ScenePlayer *c) {
+void SceneKeyPress(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -2775,7 +2776,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
     return;
   }
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_WAIT_RELEASE) {
     if (k) {
       return;
@@ -2817,7 +2818,7 @@ void SceneKeyPress(int *p, int x, ScenePlayer *c) {
 /* As SceneKeyPress, unless the flag 0x200 is set: the letters stepped
  * down, or Scene::BackKey for each entry and again for those whose number
  * (0xFE for 0xFF) is the key. */
-void SceneKeyBack(int *p, int x, ScenePlayer *c) {
+void SceneKeyBack(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int i;
@@ -2832,7 +2833,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
   }
   i = 0;
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_NO_BACK) {
     return;
   }
@@ -2884,7 +2885,7 @@ void SceneKeyBack(int *p, int x, ScenePlayer *c) {
   gSceneKeyTaken[c->m_bit - 1] = 1;
 }
 
-void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
+void SceneKeyLeft(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int f;
@@ -2898,7 +2899,7 @@ void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
     v = g->m_page;
   }
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_WAIT_RELEASE) {
     if (k) {
       return;
@@ -2929,7 +2930,7 @@ void SceneKeyLeft(int *p, int x, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyRight(int *p, int x, ScenePlayer *c) {
+void SceneKeyRight(Ev *ev, CModule *module, ScenePlayer *c) {
   Scene *g = c->m_scene;
   ScenePage *v;
   int f;
@@ -2943,7 +2944,7 @@ void SceneKeyRight(int *p, int x, ScenePlayer *c) {
     v = g->m_page;
   }
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_WAIT_RELEASE) {
     if (k) {
       return;
@@ -2974,7 +2975,7 @@ void SceneKeyRight(int *p, int x, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyUp(int *p, int x, ScenePlayer *c) {
+void SceneKeyUp(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -2990,7 +2991,7 @@ void SceneKeyUp(int *p, int x, ScenePlayer *c) {
     v = g->m_page;
   }
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_WAIT_RELEASE) {
     if (k) {
       return;
@@ -3065,7 +3066,7 @@ void SceneKeyUp(int *p, int x, ScenePlayer *c) {
   g->SetButtonImage();
 }
 
-void SceneKeyDown(int *p, int x, ScenePlayer *c) {
+void SceneKeyDown(Ev *ev, CModule *module, ScenePlayer *c) {
   ScenePlayer *cc = c;
   Scene *g = cc->m_scene;
   ScenePage *v;
@@ -3081,7 +3082,7 @@ void SceneKeyDown(int *p, int x, ScenePlayer *c) {
     v = g->m_page;
   }
   f = g->m_flags;
-  k = *p;
+  k = ev->val;
   if (f & Scene::FLAG_WAIT_RELEASE) {
     if (k) {
       return;

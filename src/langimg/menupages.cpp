@@ -38,7 +38,7 @@ extern char gCardTaskName[5];
 
 void StandShowPits(ScenePage *v, int a);
 void StandShowStats(Scene *o);
-void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c);
+void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c);
 
 // Matches with k++ at the body's end rather than in the for, and with k
 // stepped after the last section too: that dead set is still there when GCSE
@@ -654,7 +654,7 @@ void MenuActionClearChamp(Scene *o, int s, Widget *) {
 
 /* A script's cheat: its code looked up in gCheatSeqs's list, then the
  * matching effect (or a debug flag toggled), and a flash. */
-void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
+void MenuStartCheatKey(Ev *it, CModule *module, ScenePlayer *c) {
   Scene *o = c->m_scene;
   ScenePage *v;
   GameSettings *p;
@@ -693,7 +693,7 @@ void MenuStartCheatKey(Ev *it, CModuleMenu *w, ScenePlayer *c) {
       break;
     case GameState::CHEAT_END_CINE:
       o->m_flags |= Scene::FLAG_LEAVE;
-      w->m_endCineCheat = 1;
+      ((CModuleMenu *)module)->m_endCineCheat = 1;
       break;
     default:
       gGameState.m_cheats ^= 1 << k;
@@ -787,9 +787,7 @@ void MenuStartDraw(Scene *) {
   }
 }
 
-void MenuStartStart(Scene *m, int) {
-  m->SetKey(0x15, 0, (SceneKeyFn)MenuStartCheatKey);
-}
+void MenuStartStart(Scene *m, int) { m->SetKey(0x15, 0, MenuStartCheatKey); }
 
 void MenuScOpen(Scene *, int) {
   int k;
