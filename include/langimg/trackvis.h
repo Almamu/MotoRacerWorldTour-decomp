@@ -10,6 +10,8 @@
 
 #include "common.h"
 
+struct WorldCell;
+
 // A section's grid: each row a run-length list, or (negative) empty
 struct TrackVisGrid {
   u16 m_width; // a row's length
@@ -37,10 +39,10 @@ struct TrackVis {
 
   void SetPlayer(int i);
   void Follow(int v);
-  int Cell(short *pos);
+  int Cell(WorldCell *c); // the map's cell at a world cell's place
 };
 
-int TrackVisSectionCell(TrackVisSection *m, short *pos);
+int TrackVisSectionCell(TrackVisSection *m, WorldCell *c);
 void TrackVisUnpackRow(TrackVisGrid *r, int row, u8 *out);
 
 extern TrackVis *gTrackVis;

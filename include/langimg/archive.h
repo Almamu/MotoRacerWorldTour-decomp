@@ -36,12 +36,12 @@ struct Archive {
   // The entries' size (0x30 when the header gives none)
   int EntrySize();
   // The entry with this name (any case), by its hash
-  ArchiveEntry *FindEntry(char *name);
+  ArchiveEntry *FindEntry(const char *name);
   // An entry read into buf (allocated if none is given), read again once if
   // its CRC is wrong; its size to *out
   void *LoadEntryData(ArchiveEntry *e, void *buf, int *out);
   // The same, by name
-  void *LoadEntry(char *name, void *buf, int *out);
+  void *LoadEntry(const char *name, void *buf, int *out);
 };
 
 typedef void (*CdReadHook)(void *buf);

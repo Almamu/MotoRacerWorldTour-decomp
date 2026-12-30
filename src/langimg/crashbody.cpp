@@ -11,6 +11,7 @@
 #include "langimg/timer.h"
 #include "langimg/trackvis.h"
 #include "langimg/vecmath.h"
+#include "langimg/world.h"
 #include "match.h"
 #include "mulshift.h"
 #include <libgte.h>
@@ -23,9 +24,9 @@ static inline CobjetMotoHumain *RacerBike(RaceEntry *e) {
   return (CobjetMotoHumain *)e->m_bike;
 }
 
-/* A map's cell at a position; its row is unpacked into the scratchpad
- * (its number at 0x1F800000, the cells from 0x1F800004). */
-int TrackVisSectionCell(TrackVisSection *m, short *pos) {
+/* A map's cell at a world cell's place; its row is unpacked into the
+ * scratchpad (its number at 0x1F800000, the cells from 0x1F800004). */
+int TrackVisSectionCell(TrackVisSection *m, WorldCell *c) {
   int sh = 4;
   u8 *cells;
   int x;
@@ -35,8 +36,8 @@ int TrackVisSectionCell(TrackVisSection *m, short *pos) {
     sh = 3;
   }
   cells = (u8 *)0x1F800004;
-  x = pos[0] >> sh;
-  y = pos[1] >> sh;
+  x = c->m_x >> sh;
+  y = c->m_z >> sh;
   if (cells[-4] != y) {
     TrackVisUnpackRow(&m->m_grid, y, (u8 *)0x1F800004);
     *(u8 *)0x1F800000 = y;
@@ -71,11 +72,11 @@ void TrackVis::Follow(int v) {
   }
 }
 
-int TrackVis::Cell(short *pos) {
-  TrackVisSection *c = m_sections[m_player];
+int TrackVis::Cell(WorldCell *c) {
+  TrackVisSection *s = m_sections[m_player];
 
-  if (c) {
-    return TrackVisSectionCell(c, pos);
+  if (s) {
+    return TrackVisSectionCell(s, c);
   }
   return 1;
 }
@@ -145,8 +146,8 @@ static inline void RelativeAngles(SVECTOR *out, Matrix *a, Matrix *b, Matrix *m,
 static inline void MarkChannel(AnimChannel *c) { c->m_flags |= 0x1000; }
 
 // The shape set up on its bike: placed at the bike's matrix, its points with it
-void CrashBody::Start(int unused, CollPos *ground, int touch, RaceEntry *bike,
-                      SVECTOR *rot) {
+void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
+                      RaceEntry *bike, SVECTOR *rot) {
   int i;
 
   m_nextTracks = 0;

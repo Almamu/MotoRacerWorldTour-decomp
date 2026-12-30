@@ -78,7 +78,7 @@ struct Cockpit {
   void PoseTo(Pose *t);
 };
 
-void CockpitAngles(short *a, short *b, short *c);
+void CockpitAngles(SVECTOR *a, SVECTOR *out, short *pitch);
 
 extern int gCockpitBlink; // the overheat light's frames, 0-7
 

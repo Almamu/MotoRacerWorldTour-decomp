@@ -348,7 +348,7 @@ MotoBase *RaceMakeBike(Race *race, const char *name, int kind) {
     break;
   }
   if (o) {
-    ((Cobjet *)o)->SetLods((int)&v, (int)&r, 0);
+    ((Cobjet *)o)->SetLods(&v, &r, 0);
     o->m_pos.Set(v);
     o->m_angles = r;
     ((Cobjet *)o)->SetRotationXYZ(&o->m_angles, &o->m_pos);

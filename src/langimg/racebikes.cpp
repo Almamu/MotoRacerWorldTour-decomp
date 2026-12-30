@@ -2449,7 +2449,7 @@ void RaceEntry::CrashStart() {
   m_eyeViewSaved = m_eyeView;
   m_eyeView = 0;
   q = m_bike;
-  m_crash.Start((int)&q->m_baseVelocity, q->m_bodyColl, q->m_onGround, this,
+  m_crash.Start(&q->m_baseVelocity, q->m_bodyColl, q->m_onGround, this,
                 &m_crashAngles);
   m_trickTime = 0;
 }

@@ -630,7 +630,7 @@ void CModuleMr3::CameraEyeView(int i) {
     Matrix r;
 
     a = m->m_angles;
-    CockpitAngles((short *)&a, (short *)&d, &m->m_cockpitPitch);
+    CockpitAngles(&a, &d, &m->m_cockpitPitch);
     r.RotationYXZ(&a);
     func_8004D560_set(c, &r);
     c->m_pos.Set(m->m_pos);

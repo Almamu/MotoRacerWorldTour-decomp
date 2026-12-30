@@ -145,7 +145,7 @@ out:
  * load into it. The first probe goes straight into x and the loop is an if
  * around a for (;;). */
 /* The entry with this name (any case), by its hash. */
-ArchiveEntry *Archive::FindEntry(char *name) {
+ArchiveEntry *Archive::FindEntry(const char *name) {
   char buf[0x200];
   ArchiveEntry *r = 0;
 
@@ -155,7 +155,7 @@ ArchiveEntry *Archive::FindEntry(char *name) {
     u32 n = m_count;
     u32 hash;
 
-    if (*(s8 *)name == '\\') {
+    if (*(const s8 *)name == '\\') {
       name++;
     }
     if (n) {
@@ -284,7 +284,7 @@ again:
   return buf;
 }
 
-void *Archive::LoadEntry(char *name, void *buf, int *out) {
+void *Archive::LoadEntry(const char *name, void *buf, int *out) {
   ArchiveEntry *b = FindEntry(name);
 
   if (b) {
