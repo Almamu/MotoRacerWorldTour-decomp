@@ -18,7 +18,9 @@
 // pure: GCC writes no vtable of its own and no store of one.
 class HudObject {
 public:
-  u8 m_kind;   // 1 a text, 2 a sprite
+  enum { KIND_TEXT = 1, KIND_SPRITE };
+
+  u8 m_kind;   // KIND_*
   u8 m_01;     // no use as a field (only its place in the struct)
   u8 m_screen; // 0x02: the screen it's drawn on
   s8 m_id;     // 0x03: the caller's, to find it again
@@ -134,8 +136,15 @@ struct HudList {
 
 // A feed's place (0x24 bytes)
 struct HudFeedSlot {
+  enum {
+    STATE_FREE,
+    STATE_IN, // sliding in
+    STATE_SHOWN,
+    STATE_OUT // sliding out
+  };
+
   HudText *m_item;
-  int m_state; // 0 free, 1 sliding in, 2 shown, 3 sliding out
+  int m_state; // STATE_*
   int m_x;     // where it goes
   // its rectangle, as the text's drawing gives it (m_10 its width)
   short m_0C, m_0E, m_10, m_12;
