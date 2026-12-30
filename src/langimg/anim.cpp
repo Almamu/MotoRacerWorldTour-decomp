@@ -681,9 +681,9 @@ void Anim::SetAnglesListed(Pose *t, int on, int *ids) {
         c->m_angles.vy = y << 2;
         c->m_angles.vz = z << 2;
         if (c->m_flags & AnimChannel::FLAG_OFFSET) {
-          c->m_40[0] = 0;
-          c->m_40[1] = 0;
-          c->m_40[2] = 0;
+          c->m_unused40[0] = 0;
+          c->m_unused40[1] = 0;
+          c->m_unused40[2] = 0;
           c->m_offsetVel.vx = 0;
           c->m_offsetVel.vy = 0;
           c->m_offsetVel.vz = 0;
@@ -694,14 +694,6 @@ void Anim::SetAnglesListed(Pose *t, int on, int *ids) {
       i++;
     } while (--n);
   }
-}
-
-// An entry zeroed: its first value at its offset, the others through its
-// address
-static inline void ZeroPosition(PosePosition *e) {
-  e->m_x = 0;
-  e->m_y = 0;
-  e->m_z = 0;
 }
 
 /* The channels listed set from the tables: their angles, and their
@@ -721,7 +713,7 @@ void Anim::EasePoseListed(Pose *t, int on, int *ids) {
     s8 direct;
 
     c = m_chans;
-    ZeroPosition(&dent);
+    dent.Zero();
     def.m_x = 0;
     def.m_y = 0;
     def.m_z = 0;
@@ -1053,8 +1045,8 @@ void Anim::DrawKind0(Matrix *m) {
     GTE_CTC2(a4, 30);
   }
   near = ((sz - r) * k) >> 12;
-  s->m_08 = 0x100;
-  s->m_0C = 0x80;
+  s->m_unused08 = 0x100;
+  s->m_unused0C = 0x80;
   c = (int)gPacketNext;
   s->m_ot = (u_long *)c;
   gPacketNext = (u8 *)((u_long *)c + 0x200);
@@ -1614,8 +1606,8 @@ void Anim::DrawKind1(Matrix *m) {
     GTE_CTC2(a4, 30);
   }
   near = ((sz - r) * k) >> 12;
-  s->m_08 = 0x100;
-  s->m_0C = 0x80;
+  s->m_unused08 = 0x100;
+  s->m_unused0C = 0x80;
   c = (int)gPacketNext;
   s->m_ot = (u_long *)c;
   gPacketNext = (u8 *)((u_long *)c + 0x200);
@@ -1990,8 +1982,8 @@ void Anim::DrawKind1Lit(Matrix *m0) {
     GTE_CTC2(a4, 30);
   }
   near = ((sz - r) * k) >> 12;
-  s->m_08 = 0x100;
-  s->m_0C = 0x80;
+  s->m_unused08 = 0x100;
+  s->m_unused0C = 0x80;
   c = (int)gPacketNext;
   s->m_ot = (u_long *)c;
   gPacketNext = (u8 *)((u_long *)c + 0x200);
@@ -2656,15 +2648,15 @@ PoseAngles *Pose::GetAngles(int id) {
 /* A table's entries copied into another's (by id or directly), the rest
  * of its entries set to the defaults. */
 // The counts read signed (lb), as Anim::SetPoseListed reads the animation's
-void PoseCopy(Pose *d, Pose *s) {
+void Pose::CopyFrom(Pose *s) {
   int i;
 
   if (s->m_posCount == -1) {
-    PosePositionsCopy(d->m_positions, s->m_positions, (s8)s->m_count);
+    PosePositionsCopy(m_positions, s->m_positions, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
       PosePosition *e = s->GetPosition(i);
-      PosePosition *o = d->m_positions;
+      PosePosition *o = m_positions;
       int x = e->m_x;
       int y = e->m_y;
       int z = e->m_z;
@@ -2675,17 +2667,16 @@ void PoseCopy(Pose *d, Pose *s) {
     }
   }
   if (s->m_angleCount == -1) {
-    PoseAnglesCopy(d->m_angles, s->m_angles, (s8)s->m_count);
+    PoseAnglesCopy(m_angles, s->m_angles, (s8)s->m_count);
   } else {
     for (i = 0; i < (s8)s->m_count; i++) {
-      d->m_angles[i] = *s->GetAngles(i);
+      m_angles[i] = *s->GetAngles(i);
     }
   }
-  if ((s8)d->m_count != (s8)s->m_count) {
-    PosePositionsClear(d->m_positions + (s8)s->m_count,
-                       (s8)d->m_count - (s8)s->m_count);
-    PoseAnglesClear(d->m_angles + (s8)s->m_count,
-                    (s8)d->m_count - (s8)s->m_count);
+  if ((s8)m_count != (s8)s->m_count) {
+    PosePositionsClear(m_positions + (s8)s->m_count,
+                       (s8)m_count - (s8)s->m_count);
+    PoseAnglesClear(m_angles + (s8)s->m_count, (s8)m_count - (s8)s->m_count);
   }
 }
 
@@ -3138,9 +3129,9 @@ void AnimTrackPlayer::Start(AnimTrack *t, int time, Pose *from) {
   m_key = 0;
   m_on = 1;
   if (from) {
-    PoseCopy(&m_from, from);
+    m_from.CopyFrom(from);
   } else {
-    PoseCopy(&m_from, &t->m_keys[0].m_pose);
+    m_from.CopyFrom(&t->m_keys[0].m_pose);
   }
 }
 
@@ -3168,7 +3159,7 @@ int AnimTrackPlayer::Play(unsigned int now) {
       pose->Blend(f, (Pose *)&keys[k], (Pose *)&keys[j]);
     }
   } else {
-    PoseCopy(pose, &m_track->m_keys[m_track->m_keyCount - 1].m_pose);
+    pose->CopyFrom(&m_track->m_keys[m_track->m_keyCount - 1].m_pose);
     m_on = 0;
   }
   m_key = k;

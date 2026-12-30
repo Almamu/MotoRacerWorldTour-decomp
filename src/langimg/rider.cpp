@@ -775,7 +775,7 @@ void RiderState::AnimHold(RaceEntry *o, Pose *a) {
     } else if ((u32)gTimer.m_gameTime > m_holdUntil) {
       m_holding = 0;
     }
-    PoseCopy(&o->m_pose, &a[7]);
+    o->m_pose.CopyFrom(&a[7]);
     o->m_curPose = &o->m_pose;
   } else {
     int lean = in->m_angles.vz;

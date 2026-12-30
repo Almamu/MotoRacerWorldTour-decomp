@@ -60,7 +60,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 | `Anim::Positions` | matches | each channel's position |
 | `Anim::LinkParents` | matches | channels refreshed |
 | `Pose::GetPosition`, `Pose::GetAngles` | match | an entry by id, or the default |
-| `PoseCopy` | matches | a table copied into another |
+| `Pose::CopyFrom` | matches | a table copied into another |
 | `Pose::Blend4` | matches | four poses blended into one (group D96; registers and spills: D71-D92) |
 | `Pose::Blend` | matches | two poses blended (second wave: the default as two entries) |
 | `AnimTrack::FindKey` | matches | the last key at or before a time |
@@ -85,7 +85,7 @@ globals `gPoseDefaultPositionRefs`, `gPoseDefaultAnglesRefs` and `gPoseDefaultAn
 
 ## Group C follow-up
 
-- `PoseCopy`: a table's entries copied into another's (all at once
+- `Pose::CopyFrom`: a table's entries copied into another's (all at once
   when a count is -1, else one by one by id through `Pose::GetPosition` and
   `Pose::GetAngles`), the rest set to the defaults (`PosePositionsClear`,
   `PoseAnglesClear`). The 8-byte entries are copied with the table's base
@@ -179,7 +179,7 @@ inline doing all six loads first (`VecSub64`).
   entries' stack slots are swapped; they come out right only with
   another form of those loads (`int w = sa->m_04; int x = ...; int bx =
   ...; int dx = bx - x;`), which rotates three registers instead.
-- `AnimTrackPlayer::Start` matches: the call to `PoseCopy` written in both
+- `AnimTrackPlayer::Start` matches: the call to `Pose::CopyFrom` written in both
   branches (`if (b) f(..., b); else f(..., t->m_10);`). With the argument
   chosen first, as an `if` or a ternary, GCC didn't copy the track to
   `$v1` and the pose to `$a1` ahead of the stores.
