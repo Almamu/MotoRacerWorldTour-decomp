@@ -106,14 +106,16 @@ CModuleMr3::CModuleMr3() {
 
 void CModuleMr3::SetVar(const char *name, int *var, int value) { *var = value; }
 
-static inline int func_80048CFC_is8(void) { return gGameState.m_mode == 8; }
+static inline int InChampionship(void) {
+  return gGameState.m_mode == GameState::MODE_CHAMPIONSHIP;
+}
 
 void CModuleMr3::EndRace() {
   if (gGameState.m_demo == 0) {
     if (m_race->m_record) {
       ((RecordTable *)m_race->m_record)->ClearRacers();
     }
-    if (func_80048CFC_is8() && gGameState.m_bonus == -1) {
+    if (InChampionship() && gGameState.m_bonus == -1) {
       m_race->KeepPoints(0);
       gGameState.Rank();
     }
@@ -151,7 +153,7 @@ int CModuleMr3::DisplayOn() {
     int i;
     Screen *t;
 
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       n = 2;
     }
     i = n - 1;
@@ -219,7 +221,7 @@ int CModuleMr3::Attach(int f) {
 
   if (f) {
     k = 0;
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       k = 3;
       if (!gGameState.m_settings.m_splitMode) {
         k = 2;
@@ -262,7 +264,7 @@ int CModuleMr3::Attach(int f) {
     m_feeds[0] = new HudFeed;
     m_feeds[0]->Alloc(0x20);
     m_feeds[0]->SetScreen(m_feedScreen[0]);
-    if (m_race->m_mode & 0xA8) {
+    if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
       m_feeds[1] = new HudFeed;
       m_feeds[1]->Alloc(0x20);
       m_feeds[1]->SetScreen(m_feedScreen[1]);
@@ -316,7 +318,7 @@ int CModuleMr3::Attach(int f) {
       fog <<= 13;
       fog /= 360;
       m_backdrop->SetView(0, t, fog);
-      if (m_race->m_mode & 0xA8) {
+      if (m_race->m_mode & Race::MODES_TWO_PLAYERS) {
         m_backdrop->SetView(1, gDisplay->m_screens.Get(m_viewScreen[1]), fog);
       }
     }

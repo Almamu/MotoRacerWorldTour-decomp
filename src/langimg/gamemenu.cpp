@@ -556,7 +556,7 @@ int CModuleGameMenu::Frame() {
           quit = 1;
         } else if (k14) {
           gGameState.m_raceFinished = 0;
-          if (m_mr3->m_race->m_mode & 0xA8) {
+          if (m_mr3->m_race->m_mode & Race::MODES_TWO_PLAYERS) {
             gGameState.m_settings.m_restartMenu = 6;
           }
           quit = 1;
@@ -724,7 +724,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       memcpy(buf, "f_btname", 9);
       e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
       t = e->m_data;
-      if (!res->m_lowFirst || gGameState.m_mode == 2) {
+      if (!res->m_lowFirst || gGameState.m_mode == GameState::MODE_TRIAL) {
         e->m_04f.m_flags &= ~2;
       } else {
         e->m_04f.m_flags |= 2;
@@ -733,7 +733,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
       d->WidgetTextSelect("btname", on, 1);
       memcpy(buf, "f_btime", 8);
       e = (MenuEntry *)d->m_objects->Find(buf, strlen(buf));
-      if (res->m_lowFirst && gGameState.m_mode != 2) {
+      if (res->m_lowFirst && gGameState.m_mode != GameState::MODE_TRIAL) {
         e->m_04f.m_flags |= 2;
         if (TimeSplit(l->m_value, &mn, &sec, &cs)) {
           SetText(d, e, "%2d:%02d:%02d", mn, sec, cs);
@@ -744,7 +744,7 @@ void CModuleGameMenu::ShowResults(Race *r) {
         e->m_04f.m_flags &= ~2;
       }
       e = (MenuEntry *)d->m_objects->Find("f_pheuk (1)", -1);
-      if (!res->m_lowFirst || gGameState.m_mode == 2) {
+      if (!res->m_lowFirst || gGameState.m_mode == GameState::MODE_TRIAL) {
         e->m_04f.m_flags &= ~2;
       } else {
         e->m_04f.m_flags |= 2;
@@ -818,7 +818,7 @@ void CModuleGameMenu::FillResults(Race *r, ScenePage *d) {
           n++;
         }
       } while (p-- != e0);
-      if (n >= 2 && !(r->m_mode & 0x3D)) {
+      if (n >= 2 && !(r->m_mode & (Race::MODE_TRAINING | Race::MODES_STUNTS))) {
         int place = r->m_placeOf[k];
 
         if (place >= 3) {
@@ -827,25 +827,25 @@ void CModuleGameMenu::FillResults(Race *r, ScenePage *d) {
           f[0] = 1;
         }
       }
-      if (r->m_mode != 0x10 && r->m_mode != 4) {
+      if (r->m_mode != Race::MODE_FREESTYLE && r->m_mode != Race::MODE_TRIAL) {
         if (TimeToStr(buf, b->m_time, 0)) {
           SetMr3Text(d, tm, 0x24)->m_04f.m_flags |= 2;
           SetText(d, tn, buf)->m_04f.m_flags |= 2;
           f[1] = 1;
         }
       }
-      if (r->m_mode == 0x10) {
+      if (r->m_mode == Race::MODE_FREESTYLE) {
         SetMr3Text(d, bl, 0x2B)->m_04f.m_flags |= 2;
         SetText(d, bn, "%d %s", b->m_points, m_mr3->Text(0x31))
             ->m_04f.m_flags |= 2;
         f[2] = 1;
-      } else if (r->m_mode == 4) {
+      } else if (r->m_mode == Race::MODE_TRIAL) {
         if (TimeToStr(buf, b->m_time, 0)) {
           SetMr3Text(d, bl, 0x24)->m_04f.m_flags |= 2;
           SetText(d, bn, buf)->m_04f.m_flags |= 2;
           f[2] = 1;
         }
-      } else if (!(r->m_mode & 0x3C)) {
+      } else if (!(r->m_mode & Race::MODES_STUNTS)) {
         u32 best = (u32)-1;
         int i;
 
@@ -1089,7 +1089,7 @@ void CModuleGameMenu::OpenPage(char *name, int idx) {
   b = (MenuEntry *)d->m_objects->Find("fonda (1)", -1);
   if (b) {
     if (a) {
-      if (gGameState.m_mode == 8) {
+      if (gGameState.m_mode == GameState::MODE_CHAMPIONSHIP) {
         a->m_04 &= ~2;
         b->m_04 |= 2;
       } else {
@@ -1574,7 +1574,8 @@ void CModuleGameMenu::FillResultPages(Race *r) {
       e->m_04f.m_flags &= ~2;
     }
     e = (MenuEntry *)d->m_objects->Find("f_lap (1)", -1);
-    if (gGameState.m_mode == 2 || gGameState.m_mode == 0) {
+    if (gGameState.m_mode == GameState::MODE_TRIAL ||
+        gGameState.m_mode == GameState::MODE_FREESTYLE) {
       e->m_04f.m_flags &= ~2;
     } else {
       s8 *t;
