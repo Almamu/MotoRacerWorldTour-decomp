@@ -12,10 +12,6 @@
 #include "langimg/vector.h"
 #include "sndworld.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // A race's bank (gSfxBanks): its file's name, what it's for, and its names
 struct SfxBank {
   int m_name; // data\sounds\<this>.snd
@@ -62,9 +58,15 @@ extern char *gSfxVolumeGroups[6]; // the five groups' names
 // The sound engine's functions (lib/sound) the game calls besides its world's
 // methods (sndworld.h; the engine's sound.h clashes with the game's headers)
 void SndSetReverb(int type, int depth); // the reverb
-void SndSetGroupVolume(void *group, int vol);
+void SndSetGroupVolume(const char *group, int vol);
 void SndSetOutput(int mode);
+#ifdef __cplusplus
+extern "C" {
+#endif
 void SpuSetCommonMasterVolume(short left, short right);
+#ifdef __cplusplus
+}
+#endif
 
 void SfxInit(void);
 void SfxQuit(void);
@@ -86,7 +88,6 @@ short SfxGetVolume(int ch);
 short SfxAddVolume(int ch, int d);
 
 #ifdef __cplusplus
-}
 
 // The voice *v stopped, if there is one (then -1)
 inline void SndWorldStopVoice(int *v) {

@@ -10,7 +10,6 @@
 // one at the end of each file that uses them (docs/source_files.md, "Deferred
 // inlines end a file").
 
-extern "C" {
 inline void PosFromVec(SVECTOR *d, Vector3 *s) {
   short x = s->vx;
   short y = s->vy;
@@ -19,7 +18,6 @@ inline void PosFromVec(SVECTOR *d, Vector3 *s) {
   d->vx = x;
   d->vy = y;
   d->vz = z;
-}
 }
 
 inline void Matrix::Rotation(SVECTOR *r) {

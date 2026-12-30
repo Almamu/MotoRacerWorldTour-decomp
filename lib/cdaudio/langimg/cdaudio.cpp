@@ -2,8 +2,8 @@
 #include "common.h"
 #include "sound.h"
 
+int CdShellOpen(void); /* the game's (archive.h) */
 extern "C" {
-int CdShellOpen(void);             /* the game's (archive.h) */
 int CD_sync(int mode, u8 *result); /* libcd's */
 }
 
@@ -223,8 +223,8 @@ int CdDaStop(int wait) {
 
 /* Strings nothing in the executable uses (code compiled out, or in
  * another file): spelled out where they are. */
-extern "C" const char gCdDaPausePlayMessage[] = "Pause Play\n";
-extern "C" const char gCdDaUnpausePlayMessage[] = "UnPause Play\n";
+extern const char gCdDaPausePlayMessage[] = "Pause Play\n";
+extern const char gCdDaUnpausePlayMessage[] = "UnPause Play\n";
 
 /* Sets the CD volume. */
 void CdDaSetVolume(int vol) {
@@ -299,11 +299,11 @@ void CdDaRecover(void) {
 
 /* Strings nothing in the executable uses (code compiled out, or in
  * another file): spelled out where they are. */
-extern "C" const char gCdDaSetmodeErrorMessage[] = "CdlSetmode Error\n";
-extern "C" const char gCdDaReadNErrorMessage[] = "CdlReadN Error\n";
-extern "C" const char gCdDaReadyErrorMessage[] = "CdReady Error\n";
-extern "C" const char gCdDaGetSectorErrorFormat[] = "CdGetSector Error %d/%d\n";
-extern "C" const char gCdDaPauseErrorMessage[] = "CdlPause Error\n";
+extern const char gCdDaSetmodeErrorMessage[] = "CdlSetmode Error\n";
+extern const char gCdDaReadNErrorMessage[] = "CdlReadN Error\n";
+extern const char gCdDaReadyErrorMessage[] = "CdReady Error\n";
+extern const char gCdDaGetSectorErrorFormat[] = "CdGetSector Error %d/%d\n";
+extern const char gCdDaPauseErrorMessage[] = "CdlPause Error\n";
 
 /* Reads the disc's table of contents. */
 int CdDaReadToc(void) { return gCdDaTocCount = CdGetToc(gCdDaToc); }

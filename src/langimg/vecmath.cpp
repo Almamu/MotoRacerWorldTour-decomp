@@ -17,11 +17,9 @@
  * docs/matching/issue-68-langimg-chunk67.md) and chunk_68's head, the vectors'
  * operators to SVecSubTo (docs/matching/issue-69-langimg-chunk68.md). */
 
-extern "C" {
 extern int gRandSeeds[]; // the random numbers' seeds, by slot
 extern u16 gAcosTable[]; // an arc cosine table
 void GameInitHook(void);
-}
 
 int Script::Eval() {
   int vals[256];

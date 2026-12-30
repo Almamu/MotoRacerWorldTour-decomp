@@ -9,10 +9,6 @@
 #include "common.h"
 #include "stdarg.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 extern u8 gCaseFold[];      // 256 bytes: each character's folded case
 extern u32 gCrcTableData[]; // the CRC-32 table (256 words)
 extern u32 *gCrcTable[]; // the table in use: gCrcTableData, or its copy in the
@@ -69,9 +65,5 @@ u32 Crc32(const void *p, int n, u32 crc);
 
 // A speed in the units shown (gSpeedUnits)
 int SpeedInUnits(int x);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

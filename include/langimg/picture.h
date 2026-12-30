@@ -46,10 +46,6 @@ struct Texts {
   char **m_byId;
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 extern Texts
     *gTexts; // the texts in the language played (chunks 27 and 37 set it)
 
@@ -62,6 +58,9 @@ void PictureRgb24To15(WorkBuf *b, unsigned long *p, int w, int h);
 // black, or the mask's set bits, transparent); 1 if anything was shown
 int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y,
                 PictureMask *mask);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // The game's own VLC decoder, PictureShow's in place of libpress's DecDCTvlc
 // (hand-written, src/langimg/vlc.s): its table (gVlcTable, pairs of bytes)
@@ -69,7 +68,6 @@ int PictureShow(WorkBuf *b, BsPicture *pic, int mode, int x, int y,
 // codes
 void VlcTableLoad(void);
 void VlcDecode(u_long *bs, u_long *buf);
-
 #ifdef __cplusplus
 }
 #endif

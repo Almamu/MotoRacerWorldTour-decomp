@@ -17,7 +17,6 @@
  * screen, GameInit and the VRAM bank's table (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */
 
-extern "C" {
 // A three-point Gouraud line (LINE_G3) as words
 struct LineG3Words {
   u32 m_tag;
@@ -28,10 +27,11 @@ struct LineG3Words {
   u32 m_c2;
   u32 m_xy2;
 };
+extern "C" {
 void DrawPrim(void *p);
+}
 void GameInitHook(void);
 extern s8 D_800C9D3C;
-}
 void RaceFlagsClear(u32 *p) { *p = 0; }
 
 /* The loading spinner: 32 lines out from (460, 425), their length
@@ -176,7 +176,5 @@ int D_800C9F34 = 1;
 /* Before it on 8 (the word at 0x800CBF24 is the alignment of this file's .sbss,
  * as at chunk_07c's start): 0x108 bytes nothing reads (docs/data_map.md,
  * ".bss") */
-extern "C" {
 int D_800CBF28[66];
 void *gVrmTable[292];
-}
