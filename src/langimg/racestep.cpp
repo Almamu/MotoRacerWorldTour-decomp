@@ -755,7 +755,7 @@ int CModuleMr3::BikesFrame() {
     for (i = 0, b = m_race->m_entries; i < 5; b++, i++) {
       if (((u32)b->m_flags >> 6) & 1) {
         SPAD_STACK(0x1F8003F8);
-        b->Animate((u8 *)m_lods + 4);
+        b->Animate(m_lods->m_poses);
         SPAD_STACK_END();
         if (i == pl && !m_replaying) {
           if (b->m_trickState) {

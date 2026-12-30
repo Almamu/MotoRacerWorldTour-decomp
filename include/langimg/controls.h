@@ -4,7 +4,7 @@
 // A player's controls (chunk_38, 0x330 bytes; the race module's m_2F0 holds one
 // a player, each entry's m_28 points to its own): the buttons held and the
 // axes, as the pad's handlers set them, and a ring of the keys pressed, which
-// the button sequences (the tricks' combinations, D_800C6FD8) follow.
+// the button sequences (the tricks' combinations, gBikeCombos) follow.
 // CModuleMr3::RaceEntryControls hands them to the bike each frame; the replay
 // records them (replay.h's ReplayControls is the same bytes as the recorder
 // reads them). The handlers (pad2.h's H tables: the chunk's gPadConfig0 to
@@ -20,6 +20,14 @@ extern "C" {
 #endif
 
 struct CModuleMr3;
+
+// The button sequences (racebikes.cpp's gBikeCombos, BikeControls::Combos):
+// each up to 8 keys (ControlsKey::m_key's bits), 0-terminated
+struct BikeComboTable {
+  u16 m_keys[24][9];
+  int m_count; // 24, as many as there are (nothing reads it)
+};
+extern BikeComboTable gBikeCombos;
 
 // A key of the ring (12 bytes)
 struct ControlsKey {

@@ -1473,7 +1473,7 @@ int RecordTable::Insert(u32 a, char *name, int d, int e) {
           Record *q = &m_best[j];
 
           q->m_value = q[-1].m_value;
-          *(int *)q->m_name = *(int *)q[-1].m_name;
+          q->m_nameWord = q[-1].m_nameWord;
           q->m_racer = q[-1].m_racer;
           q->m_grid = q[-1].m_grid;
         }
@@ -1481,6 +1481,8 @@ int RecordTable::Insert(u32 a, char *name, int d, int e) {
       m_best[i].m_grid = d;
       m_best[i].m_value = a;
       m_best[i].m_racer = e;
+      // the name's word stored through m_name: as m_nameWord (the union's
+      // member) the stores are scheduled otherwise (94 instructions)
       *(int *)m_best[i].m_name = *(int *)name;
     }
   }
@@ -1497,7 +1499,7 @@ int RecordTable::SetOne(u32 a, char *name, int d, int e) {
     m_one.m_value = a;
     m_one.m_grid = d;
     m_one.m_racer = e;
-    *(int *)m_one.m_name = *(int *)name;
+    m_one.m_nameWord = *(int *)name;
     r = 1;
   }
   return r;

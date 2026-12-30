@@ -272,9 +272,9 @@ struct RaceEntry {
   void Penalty(int x);
   // The module's cockpit given to the entry when it's the player's (chunk_31)
   void SetCockpit(CModuleMr3 *o);
-  // Its bike's animation each frame from the clips at p (chunk_39), and its
-  // restart
-  void Animate(u8 *p);
+  // Its bike's animation each frame from the poses p (the level's bike
+  // models' m_poses; chunk_39), and its restart
+  void Animate(Pose *p);
   void Restart();
   // Its kind (m_bits.m_kind) shifted out of the word: the bit-field's read
   // schedules otherwise
