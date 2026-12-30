@@ -395,10 +395,10 @@ struct CModuleMr3 : CModuleKeep {
                        // chunk_29 clears them
   s8 m_playerEntry[2]; // the players' entries (chunk_17)
   u8 m_472[2];
-  int m_bodies[2]; // the bodies the players' cameras follow (chunk_30)
-  int m_buffer;    // the skid marks' and the replay's memory (chunk_37b)
-  int m_480;       // cleared when made, never read
-  TrackMap *m_map; // the track's map
+  int m_bodies[2];  // the bodies the players' cameras follow (chunk_30)
+  u8 *m_buffer;     // the skid marks' and the replay's memory (chunk_37b)
+  int m_bufferSize; // its size (the level's export with it; never read)
+  TrackMap *m_map;  // the track's map
   Mr3Flags m_playerFlags[2]; // the players' flags
   int m_hudRedraw;     // the HUD's labels drawn anew, not their stored packets
                        // (HudLayout::Draw's stored)

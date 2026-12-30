@@ -196,7 +196,8 @@ int CModuleMr3::RaceInit() {
 // loops, set to 2 for the second just after the m_3CC.vx call (the original's
 // in its delay slot).
 void CModuleMr3::PlacesLayout() {
-  int i, s;
+  int i;
+  char *s;
   Screen *t =
       (&gDisplayTable.GetDisplay(m_display)->m_screens)->Get(m_hudScreen[0]);
   u8 *g = (u8 *)gVrmTable[22];
@@ -254,11 +255,11 @@ void CModuleMr3::PlacesLayout() {
   }
   m_picFont1 = 2;
   m_picFont2 = 2;
-  s = (int)Text(0x37);
+  s = Text(0x37);
   {
     Font **f = &gRaceFont0[m_picFont1];
 
-    m_picLinesFrom.vx = -(*f)->TextWidth((char *)s);
+    m_picLinesFrom.vx = -(*f)->TextWidth(s);
   }
   i = 2;
   m_picLinesFrom.vy = m_picLinesTo.vy = m_picTo.vy + m_picTo.pad + 2;
@@ -267,7 +268,7 @@ void CModuleMr3::PlacesLayout() {
   for (; i >= 0; i--) {
     m_pics[i].m_font1 = gRaceFont0[m_picFont1];
     m_pics[i].m_font2 = gRaceFont0[m_picFont2];
-    m_pics[i].m_line1 = (char *)s;
+    m_pics[i].m_line1 = s;
     m_pics[i].m_line2Dx = 0;
     if (i >= 3) {
       m_pics[i].m_line2 = Text(0x36);
@@ -364,7 +365,7 @@ int CModuleMr3::SetupRace(Mr3RaceArgs *c) {
   if (m_race->m_mode & Race::MODES_ONE_PLAYER) {
     m_replayInput->Alloc(
         0x3000, FirstReplaySize(this), ((int *)m_replaySizes)[1] << 1,
-        (int)((u8 *)m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
+        (BitStreamBlock *)(m_buffer + (gMr3BufferSizes->m_skidMarks << 3)),
         gMr3BufferSizes->m_replay << 3);
   }
   SfxSetTwoPlayers((m_race->m_mode & Race::MODES_TWO_PLAYERS) != 0);

@@ -54,8 +54,8 @@ ReplayInput::~ReplayInput() {
   m_stream.Free();
 }
 
-int ReplayInput::Alloc(int a, int b, int c, int d, int e) {
-  int r = m_stream.Alloc(a, (u32 *)b, c, (BitStreamBlock *)d, e);
+int ReplayInput::Alloc(int a, int b, int c, BitStreamBlock *d, int e) {
+  int r = m_stream.Alloc(a, (u32 *)b, c, d, e);
 
   m_stream.Rewind();
   return r;

@@ -68,7 +68,7 @@ struct ReplayInput {
   BitStream m_stream;         // 0x42C
   int m_size;                 // its size
 
-  int Alloc(int a, int b, int c, int d, int e);
+  int Alloc(int a, int b, int c, BitStreamBlock *d, int e);
   void Clear();
   void Rewind();
   ReplayEvent *Event(); // at the cursor, or 0
