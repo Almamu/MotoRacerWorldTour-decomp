@@ -18,7 +18,8 @@
 #include "langimg/timer.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <stdlib.h>
 
 /* The game's code built with GCC 2.91.66: more of the race
  * (docs/matching/issue-36-langimg-chunk35.md). */

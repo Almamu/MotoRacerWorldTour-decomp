@@ -5,7 +5,6 @@
 #include "langimg/ease.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
 
 // The camera's projection (LensUpdate derives the m_cur ones, m_vFov, m_focal
 // and the y scales from the rest; angles 0x1000 a turn)

@@ -12,7 +12,9 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include <inline_c.h>
+#include <libgte.h>
 #include <stdarg.h>
+#include <string.h>
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
  * the matrix stack, to GCC's static initializer and

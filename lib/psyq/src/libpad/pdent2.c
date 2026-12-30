@@ -8,7 +8,7 @@
  * (lib/psyq/LICENSES/dcb_decomp.txt). Changes: only the fields of its PadPort
  * this reads, the lookup's name. */
 
-#include "psyq.h"
+#include <sys/types.h>
 
 typedef struct PadPort {
     u_char unk0[0x10];

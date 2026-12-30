@@ -5,7 +5,8 @@
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <sys/types.h>
 
 // The faces of a mesh as chunk_52's and chunk_52b's drawers take them: the
 // points' indices (16 bits each) into the mesh's SVECTORs, the colours or UVs,

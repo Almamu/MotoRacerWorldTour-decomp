@@ -3,6 +3,8 @@
  * the memory cards. Not Sony's code; GCC 2.91.66 (docs/libraries.md). */
 
 #include "input.h"
+#include <libapi.h>
+#include <libetc.h>
 
 /* Its data, as the original laid it out: .data (0x800C3BB0-0x800C3C54), then
  * .bss (0x800DE2F8-0x800DE378: uninitialized globals, which maspsx puts in

@@ -6,6 +6,7 @@
 // texts in the language played, looked up by id.
 
 #include "common.h"
+#include <sys/types.h>
 
 // A work buffer: its memory, its size, whether the memory is its own (a
 // placeholder class name)

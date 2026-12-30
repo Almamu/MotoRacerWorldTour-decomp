@@ -18,7 +18,7 @@
  * SetDrawEnv2 with it; SetDrawStp, LoadImage2, StoreImage2, MoveImage2,
  * DrawOTag2 and their DMA callback (4.4's _GPU_ResetCallback) added; no
  * _qlog; get_alarm's one message; SetTexWindow, SetPriority, SetDrawStp and
- * SetDrawMode in 4.3's only; the types written out here (psyq.h's
+ * SetDrawMode in 4.3's only; the types written out here (libgpu.h's
  * declarations of these functions are the game's). Built with
  * cygnus-2.7.2-pre970318's cc1 (Makefile): 970404's allocates the registers
  * of SetGraphQueue, DrawOTag, _otc, _dws and _drs otherwise.

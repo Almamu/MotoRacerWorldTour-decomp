@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/frame.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
+#include <sys/types.h>
 
 // A 2D item: a flat or gouraud quad, or a sprite
 struct UiItem {

@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/camera.h"
 #include "langimg/frame.h"
-#include "psyq.h"
+#include <libgpu.h>
 
 // A screen (a view drawn to): its rectangle, its ordering tables, its camera
 // and the camera's lens (the camera's m_lens points at it). gScreen is the

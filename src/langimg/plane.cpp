@@ -3,7 +3,6 @@
 #include "langimg/vecmath.h"
 #include "langimg/vector.h"
 #include "mulshift.h"
-#include "psyq.h"
 
 /* A vector from an angle, and the planes (was render_world.cpp's, the end of
  * chunk_66). */

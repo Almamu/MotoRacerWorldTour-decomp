@@ -9,6 +9,7 @@
 #include "langimg/sfx.h"
 #include "langimg/strutil.h"
 #include "langimg/timer.h"
+#include <string.h>
 /* The scene's script bindings and CModule, the modules' base (module.h): one
  * file of the original, ending with CModule's vtable. The game menu's module
  * that followed it is chunk_24's (docs/data_map.md;

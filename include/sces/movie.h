@@ -1,8 +1,10 @@
 #ifndef SCES_MOVIE_H
 #define SCES_MOVIE_H
 
-#include "psyq.h"
 #include "sces/boot.h"
+#include <libcd.h>
+#include <libgpu.h>
+#include <libpress.h>
 
 /* The movie player (CINE\*.DPS, docs/formats/dps.md). It's Sony's
  * cd/MOVIE sample adapted: the functions keep the sample's names, and its

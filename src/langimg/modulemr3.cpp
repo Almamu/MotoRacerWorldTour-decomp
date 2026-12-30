@@ -32,7 +32,9 @@
 #include "langimg/world.h"
 #include "match.h"
 
-#include "psyq.h"
+#include <libetc.h>
+#include <memory.h>
+#include <stdio.h>
 
 extern char gCModuleMr3Name[];
 

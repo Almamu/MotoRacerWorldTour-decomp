@@ -2,6 +2,7 @@
 #define LANGIMG_VECMATH_LATE_H
 
 #include "langimg/vecmath.h"
+#include <libgte.h>
 
 // The bodies of Matrix::Rotation and PosFromVec, which a file
 // includes after its code. The calls before an inline's body stay calls, so

@@ -9,7 +9,8 @@
 #include "langimg/track.h"
 #include "langimg/vecmath.h"
 #include "match.h"
-#include "psyq.h"
+#include <memory.h>
+#include <stdlib.h>
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses: the track's
  * walks to a place and the Traffic mode's cars (traffic.h). One original file

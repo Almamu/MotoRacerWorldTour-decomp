@@ -9,8 +9,8 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
 
 /* The game's code built with GCC 2.91.66: the replay paths (ReplayPath*,
  * ReplayHist*, ...). One original file (docs/source_files.md): it starts after

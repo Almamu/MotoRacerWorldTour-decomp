@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // The math library (chunks 67-68): 64-bit division and square roots,
 // matrices (rotations, inverses, products through the GTE), quaternions,

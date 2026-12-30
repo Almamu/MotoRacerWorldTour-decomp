@@ -8,7 +8,7 @@
  * psy-q-decomp has no libpad: written here from 4.3's WAITRC2.OBJ (4.4's is the
  * same), in its style. */
 
-#include "psyq.h"
+#include <sys/types.h>
 
 #define RC2_COUNT ((volatile u_short *)0x1F801120)
 #define RC2_MODE ((volatile u_short *)0x1F801124)

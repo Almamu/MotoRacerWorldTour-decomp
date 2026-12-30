@@ -5,6 +5,7 @@
 
 #include "langimg/render.h"
 #include <inline_c.h>
+#include <libgte.h>
 
 /* A vertex projected from its own position (V0 from its first two words): the
  * screen position at 0x0C, the depth at 6, the flags at 0x11 and 0x13 from the

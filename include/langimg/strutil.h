@@ -4,7 +4,7 @@
 // The game's small library (chunk_74, and chunk_72's MemFill): strings
 // compared through a case-folding table, numbers and times as text, a small
 // vsprintf, CRC-32, and the speeds in the units chosen. The game's printf
-// (chunk_74, empty) is psyq.h's.
+// (chunk_74, empty) is stdio.h's.
 
 #include "common.h"
 #include <stdarg.h>

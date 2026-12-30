@@ -8,8 +8,11 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libapi.h>
+#include <libetc.h>
+#include <libgpu.h>
+#include <stdlib.h>
 
 /* The display (_vt.7Display, Display*): its constructor, set-up,
  * environments, the vsync and drawsync callbacks, its frame. One original file

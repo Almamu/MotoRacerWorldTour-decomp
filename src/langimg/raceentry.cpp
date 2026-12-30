@@ -11,6 +11,10 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
+#include <libgte.h>
+#include <memory.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* A bike's state, the race's bikes (docs/matching/issue-32-langimg-chunk31.md)
  */

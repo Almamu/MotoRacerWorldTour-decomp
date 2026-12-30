@@ -12,6 +12,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
+#include <libgte.h>
+#include <sys/types.h>
 
 /* The particles' and skid marks' file (docs/source_files.md), GCC 2.91.66, -G8,
  * split addresses, -fmove-all-movables: from chunk_06's Particles::Reset to

@@ -12,8 +12,9 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgte.h>
+#include <stdlib.h>
 
 /* The game's code built with GCC 2.91.66: the AI's bike, motobase.h's MotoAi,
  * on chunk_41's MotoBase (docs/source_files.md). One original file: chunk_41's

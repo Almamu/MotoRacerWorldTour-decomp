@@ -25,6 +25,10 @@
 #include "mulshift.h"
 #include <inline_c.h>
 #include <libgpu.h>
+#include <libgte.h>
+#include <memory.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from

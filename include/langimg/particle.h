@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "langimg/cobjet.h"
+#include <stdlib.h>
 
 // The particles (chunk_07 emits, moves and draws them): the
 // set of them, gParticles, of the kinds in gParticleDefs, spread by the table

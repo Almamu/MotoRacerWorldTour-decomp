@@ -9,7 +9,7 @@
  * style of dcb_decomp's 4.7 libpad (its PadGetState, libpad_pdent2.c, MIT,
  * lib/psyq/LICENSES/dcb_decomp.txt). */
 
-#include "psyq.h"
+#include <sys/types.h>
 
 typedef struct PadPort {
     u_short *modes; /* 0x00: the modes' IDs */

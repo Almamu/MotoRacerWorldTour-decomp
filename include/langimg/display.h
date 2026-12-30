@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/frame.h"
 #include "langimg/vtable.h"
-#include "psyq.h"
+#include <libgpu.h>
 #include <stdarg.h>
 
 // The display (chunks 51-52) and its list of screens (chunk_60). gDisplay

@@ -9,9 +9,10 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgpu.h>
 #include <stdarg.h>
+#include <stdlib.h>
 
 /* The display table's file (docs/source_files.md): textured sprites, a camera's
  * motion, the display base class and the table of displays, up to

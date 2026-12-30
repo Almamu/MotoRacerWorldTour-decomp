@@ -8,7 +8,6 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
-#include "psyq.h"
 #include <inline_c.h>
 
 /* What follows the static initializer that ends chunk_61b's file: the layers

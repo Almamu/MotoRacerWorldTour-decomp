@@ -12,7 +12,6 @@
 #include "common.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
 
 #ifdef __cplusplus
 extern "C" {

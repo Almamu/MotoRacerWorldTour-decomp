@@ -13,7 +13,6 @@
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
 
 #ifdef __cplusplus
 #include "langimg/cobjet.h"

@@ -20,7 +20,9 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <stdio.h>
+#include <string.h>
 
 /* The scene's file (docs/source_files.md), up to its records: the controls,
  * the widgets, the pages and the scene, from WidgetControl::ListStep (after

@@ -1,6 +1,6 @@
 #include "common.h"
-#include "psyq.h"
 #include "sound.h"
+#include <libetc.h>
 
 /* Four colours that start the data of several files (a header's static table,
  * unused; docs/decomp.md, "Data"): this file's .data starts with them

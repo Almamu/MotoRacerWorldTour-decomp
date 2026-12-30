@@ -20,7 +20,9 @@
 #include "langimg/ui.h"
 #include "langimg/vecmath.h"
 #include "match.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <memory.h>
+#include <stdio.h>
 
 /* The menus' pages (the old chunk_69;
  * docs/matching/issue-70-langimg-chunk69.md) and their bindings (the old

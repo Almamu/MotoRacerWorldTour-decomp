@@ -6,7 +6,7 @@
 #include "langimg/picture.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
+#include <libgpu.h>
 
 /* The texts' lookup and the track's map (the head of the old chunk_58's tail,
  * before screenlist.cpp). This file reads gPacketNext with lui/lw: it isn't

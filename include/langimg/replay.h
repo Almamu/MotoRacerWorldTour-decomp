@@ -14,7 +14,7 @@
 #include "langimg/bitstream.h"
 #include "langimg/gamestate.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 struct CobjetMotoHumain;
 

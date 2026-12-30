@@ -737,5 +737,4 @@ its functions in `extern "C"`, as Sony's do. A library's modules adapted from
 psy-q-decomp keep their own headers next to them (`lib/psyq/src/libcd/libcd.h`,
 `libspu/libspu.h`, `libsnd/libsnd.h`), found first by a quoted include from
 their directory; the game's code includes the SDK's with angle brackets.
-`psyq.h` still includes them all for the files not yet moved to the ones
-they use.
+Each file includes the ones it uses.

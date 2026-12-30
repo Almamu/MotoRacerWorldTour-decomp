@@ -6,7 +6,7 @@
 #include "langimg/sdf.h"
 #include "langimg/strutil.h"
 #include "match.h"
-#include "psyq.h"
+#include <memory.h>
 #include <stdarg.h>
 
 /* The timer: the clock, gTimer and its frames' times, up to the file's

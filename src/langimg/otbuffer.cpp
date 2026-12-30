@@ -1,6 +1,7 @@
 #include "common.h"
 #include "langimg/frame.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <stdlib.h>
 
 /* The ordering tables that allocate their tables (OtBuffer; chunk_60's, after
  * the base class's screenlist.cpp): its constructor, its sizes set and its

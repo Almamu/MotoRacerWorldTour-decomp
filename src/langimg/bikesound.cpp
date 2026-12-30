@@ -13,8 +13,8 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <stdlib.h>
 
 /* The sound entries' classes and their manager
  * (docs/matching/issue-47-langimg-chunk46.md) */

@@ -3,8 +3,6 @@
 #ifndef INPUT_H
 #define INPUT_H
 
-#include "psyq.h"
-
 /* A controller's buffer as PadInitDirect fills it (34 bytes per port). */
 typedef struct {
   char status;        /* 0 when a controller answered */

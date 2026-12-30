@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-// A position or a direction: three words (psyq.h's VECTOR without the pad).
+// A position or a direction: three words (libgte's VECTOR without the pad).
 // Its small helpers are inline members; the math library's operations
 // (vecmath.h) are functions on it.
 struct Vector3 {

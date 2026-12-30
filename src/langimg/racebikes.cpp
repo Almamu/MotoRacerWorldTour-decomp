@@ -1,4 +1,8 @@
 #include "common.h"
+#include <libgte.h>
+#include <memory.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 // Sized here, ahead of crashbody.h's unsized declaration, so this file treats
 // the 8-byte table as small data and reaches it through $gp. crashbody.cpp

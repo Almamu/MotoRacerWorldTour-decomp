@@ -1,6 +1,10 @@
 #include "common.h"
 #include "sces/boot.h"
 #include "sces/movie.h"
+#include <libcd.h>
+#include <libetc.h>
+#include <libgpu.h>
+#include <libsnd.h>
 
 /* An unreferenced copy of the path, the file's first .rodata: something
  * compiled out used it (identical literals are merged within a file, so it

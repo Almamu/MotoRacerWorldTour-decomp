@@ -1,6 +1,11 @@
 #include "common.h"
 #include "match.h"
 #include "sound.h"
+#include <libetc.h>
+#include <libgte.h>
+#include <libspu.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* The sound engine (docs/source_files.md, docs/libraries.md): GCC 2.91.66,
  * -G1024, split addresses, -fmove-all-movables; the old chunk_00, 00b (the

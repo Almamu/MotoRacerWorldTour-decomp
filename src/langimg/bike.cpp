@@ -18,7 +18,10 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
+#include <libgte.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* The bike file (docs/source_files.md), GCC 2.91.66, -G8, split addresses,
  * -fmove-all-movables -fwritable-strings: from VecPerpY (after the rider's

@@ -4,7 +4,7 @@
 #include "common.h"
 #include "langimg/matrix.h"
 #include "langimg/vector.h"
-#include "psyq.h"
+#include <libgte.h>
 
 // The backdrop (chunks 64-65): the scenery behind everything, the race's
 // object at 0xC60. Drawn per player into the ordering table's entries past

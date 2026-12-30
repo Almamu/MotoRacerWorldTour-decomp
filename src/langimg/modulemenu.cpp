@@ -1,5 +1,7 @@
 #include "common.h"
-#include "psyq.h"
+#include <libgpu.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 /* CModuleMenu's file (docs/source_files.md), from its constructor (the old
  * chunk_26's tail) to GCC's destructors of the class table's CobjetEnvMap and

@@ -7,7 +7,11 @@
 #include "langimg/music.h"
 #include "langimg/strutil.h"
 #include "langimg/vrm.h"
-#include "psyq.h"
+#include <libcd.h>
+#include <libetc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* The CD reader and MR3.DAT (-G0; archive.h) (docs/source_files.md;
  * docs/matching/issue-73-langimg-chunk72.md) */

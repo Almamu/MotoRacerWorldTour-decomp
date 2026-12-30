@@ -7,8 +7,9 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include "mulshift.h"
-#include "psyq.h"
 #include <inline_c.h>
+#include <libgpu.h>
+#include <libgte.h>
 
 /* The animations' poses and drawing: one file (docs/source_files.md), the old
  * chunk_62, chunk_63 and chunk_64's head, to the deferred inlines

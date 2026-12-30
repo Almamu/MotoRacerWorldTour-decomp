@@ -9,7 +9,6 @@
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
-#include "psyq.h"
 #include <inline_c.h>
 
 /* The model's colour applied to the packets drawn since prim: each packet's

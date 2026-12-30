@@ -1,6 +1,16 @@
 #include "common.h"
 #include "sces/boot.h"
 #include "sces/movie.h"
+#include <libapi.h>
+#include <libcd.h>
+#include <libetc.h>
+#include <libgpu.h>
+#include <libgte.h>
+#include <libsnd.h>
+#include <libspu.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* The file's data (0x8019D480-0x8019DB74), in the original's order. Every
  * global has an initialiser: GCC writes those without one after the rest,
@@ -660,7 +670,7 @@ int GraphicsInit(int x, int y, int w, int h, int mode, int otSize,
   }
   SetDispMask(1);
   gOtSize = otSize;
-  // malloc called as returning int, as GraphicsInit was built (with psyq.h's
+  // malloc called as returning int, as GraphicsInit was built (with stdlib.h's
   // void * the registers after the two calls differ)
   gOtBuf = (void *)((int (*)(u32))malloc)(otSize * 2);
   if (gOtBuf == 0) {

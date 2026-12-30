@@ -5,9 +5,10 @@
 #include "langimg/mr3.h"
 #include "langimg/screen.h"
 #include "langimg/vecmath.h"
-#include "psyq.h"
 #include <inline_c.h>
 #include <libgpu.h>
+#include <memory.h>
+#include <stdlib.h>
 
 /* The views: chunk_60's tail (from PiecePool::PiecePool), the old chunk_60b and
  * chunk_60c. The first object of a file that chunk_61 and chunk_61b (to its

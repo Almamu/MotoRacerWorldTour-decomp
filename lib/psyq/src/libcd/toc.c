@@ -5,7 +5,8 @@
  * file for it: written here from 4.3's object, in the style of
  * psy-q-decomp's src/cd files (MIT licence, lib/psyq/LICENSES/psy-q-decomp.txt). */
 
-#include "psyq.h"
+#include <libcd.h>
+#include <stdio.h>
 
 #define CdlGetTN 0x13
 #define CdlGetTD 0x14

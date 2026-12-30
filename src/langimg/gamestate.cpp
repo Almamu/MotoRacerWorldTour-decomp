@@ -15,7 +15,8 @@
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "psyq.h"
+#include <memory.h>
+#include <stdlib.h>
 
 /* The memory card menus, the data file, the archive and the game state's
  * records, settings and championships (gamestate.h;

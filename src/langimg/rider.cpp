@@ -7,6 +7,8 @@
 #include "langimg/timer.h"
 #include "langimg/vecmath.h"
 #include "mulshift.h"
+#include <libgte.h>
+#include <stdlib.h>
 
 /* The game's code built with GCC 2.91.66
  * (docs/matching/issue-9-langimg-chunk08.md). */
