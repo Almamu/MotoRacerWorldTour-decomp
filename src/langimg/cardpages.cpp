@@ -402,8 +402,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     u_long *s = (u_long *)gPacketNext;
 
     s[0] = 0x06000000;
-    s[6] = 0x55555555;
-    s[1] = 0x4E808000;
+    s[6] = GPU_POLYLINE_END;
+    s[1] = ((GPU_LINE_F4 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT | 0x808000);
     s[2] = XY(x, y - 7);
     s[3] = XY(x + 0x1AE, y - 7);
     s[4] = XY(x + 0x1AE, y + 5);
@@ -423,7 +423,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     d = (u_long *)gPacketNext;
     d[7] = 0x01000000;
     d += 7;
-    d[1] = 0xE1000220;
+    d[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+            1 << GPU_DRAW_RATE_SHIFT);
     {
       u_long *ot = gOt + 1;
 
@@ -436,7 +437,7 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     // life starts next to the link and r's two insns later, so the link's
     // temporaries skip $a0/$a1 for the original's $a3/$a2; m's three OPAQUEs
     // give it the higher priority, so it takes $a0 before r.
-    m = 0x42000000;
+    m = ((GPU_LINE_F2 | GPU_SEMI_TRANS) << GPU_CODE_SHIFT);
     OPAQUE(m);
     r = d;
     OPAQUE(r);
@@ -466,7 +467,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
     d = (u_long *)gPacketNext;
     d[4] = 0x01000000;
     d += 4;
-    d[1] = 0xE1000220;
+    d[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+            1 << GPU_DRAW_RATE_SHIFT);
     {
       u_long *ot = gOt + 1;
 
@@ -493,7 +495,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
       q = (u_long *)gPacketNext;
       q[6] = 0x01000000;
       q += 6;
-      q[1] = 0xE1000220;
+      q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+              1 << GPU_DRAW_RATE_SHIFT);
       {
         u_long *ot = gOt + 1;
 
@@ -516,7 +519,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
       q = (u_long *)gPacketNext;
       q[6] = 0x01000000;
       q += 6;
-      q[1] = 0xE1000220;
+      q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+              1 << GPU_DRAW_RATE_SHIFT);
       {
         u_long *ot = gOt + 1;
 
@@ -530,7 +534,8 @@ void CardTask::DrawGaugeAt(int x, int y, int w) {
   DELAY_SLOT_BARRIER();
   p = *(u_long *volatile *)&gPacketNext;
   p[0] = 0x01000000;
-  p[1] = 0xE1000220;
+  p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER |
+          1 << GPU_DRAW_RATE_SHIFT);
   {
     int z = 1;
     int n = gOtBuffer->m_len;
@@ -1186,8 +1191,8 @@ void MenuWorldEndDraw(Scene *m) {
       CobjetScreenPosition(&gCamera->m_view, at, (long *)pb);
       p = (u_long *)gPacketNext;
       p[0] = 0x06000000;
-      p[6] = 0x55555555;
-      p[1] = 0x4CFFFFFF;
+      p[6] = GPU_POLYLINE_END;
+      p[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
       p[2] = ((pt[1].vx - 2) & 0xFFFF) | ((pb->vy - 1) << 16);
       p[3] = ((pb->vy - 1) << 16) | 0x118;
       p[4] = (pa->vy << 16) | 0x118;

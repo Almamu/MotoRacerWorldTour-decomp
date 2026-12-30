@@ -9,6 +9,7 @@
 #include "langimg/vecmath.h"
 #include "match.h"
 #include <inline_c.h>
+#include <libgpu.h>
 
 /* What follows the static initializer that ends chunk_61b's file: the layers
  * (called from the scene's code), a rectangle and the copies the poses use (the
@@ -146,7 +147,8 @@ void SceneLayer::Draw() {
         u32 *p = (u32 *)gPacketNext;
 
         p[0] = 0x01000000;
-        p[1] = (t->m_tpage & 0x1FF) | 0xE1000200;
+        p[1] = (t->m_tpage & 0x1FF) |
+               (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER);
         ADD_PRIM(gOt + OtEntry(1), gPacketNext);
         gPacketNext += 8;
       }

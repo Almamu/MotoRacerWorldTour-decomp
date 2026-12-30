@@ -71,6 +71,7 @@ enum {
   GPU_POLY_G4 = 0x38,
   GPU_POLY_GT4 = 0x3C,
   GPU_LINE_F2 = 0x40, // a flat line, two points
+  GPU_LINE_F3 = 0x48, // a flat polyline, three points ended by 0x55555555
   GPU_LINE_F4 = 0x4C, // a flat polyline, four points ended by 0x55555555
   GPU_TILE = 0x60,
   GPU_SPRT = 0x64,
@@ -82,7 +83,9 @@ enum {
   GPU_DRAW_RATE_SHIFT = 5,     // and their place
   GPU_DRAW_DITHER = 0x200,     // the draw mode's dithering
   GPU_DRAW_TO_DISPLAY = 0x400, // the draw mode's drawing to the shown area
-  GPU_CODE_SHIFT = 24          // a code's place in its word
+  GPU_CODE_SHIFT = 24,         // a code's place in its word
+
+  GPU_POLYLINE_END = 0x55555555 // the word after a polyline's last point
 };
 
 #ifdef __cplusplus

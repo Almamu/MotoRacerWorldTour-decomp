@@ -282,7 +282,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
                 u_long *q;
                 u_long *p2;
 
-                code = 0x40FFFFFF;
+                code = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
                 p = (u_long *)gPacketNext;
                 p[0] = 0x03000000;
                 p[1] = code;
@@ -293,7 +293,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
                 q = p2 + 4;
                 gPacketNext = (u8 *)q;
                 q[0] = 0x06000000;
-                q[6] = 0x55555555;
+                q[6] = GPU_POLYLINE_END;
                 q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
                 q[2] = xy0;
                 q[3] = (x0 & 0xFFFF) | (y1 << 16);
@@ -436,7 +436,7 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
             u_long *q;
             u_long *p2;
 
-            code = 0x40FFFFFF;
+            code = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
             p = (u_long *)gPacketNext;
             p[0] = 0x03000000;
             p[1] = code;
@@ -447,7 +447,7 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
             q = p2 + 4;
             gPacketNext = (u8 *)q;
             q[0] = 0x06000000;
-            q[6] = 0x55555555;
+            q[6] = GPU_POLYLINE_END;
             q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
             q[2] = xy0;
             q[3] = (x0 & 0xFFFF) | (y1 << 16);

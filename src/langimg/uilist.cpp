@@ -5,6 +5,7 @@
 #include "langimg/screen.h"
 #include "langimg/ui.h"
 #include "langimg/vrm.h"
+#include <libgpu.h>
 #include <sys/types.h>
 
 /* The game's code built with GCC 2.91.66, -G8, split addresses
@@ -69,7 +70,8 @@ void UiList::Draw(int x, int y, int align) {
       if (abe) {
         p = (u_long *)gPacketNext;
         p[0] = 0x01000000;
-        p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
+        p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+               (((it->semi - 1) & 3) << 5);
         ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 8;
       }
@@ -97,7 +99,8 @@ void UiList::Draw(int x, int y, int align) {
       if (abe) {
         p = (u_long *)gPacketNext;
         p[0] = 0x01000000;
-        p[1] = 0xE1000200 | (((it->semi - 1) & 3) << 5);
+        p[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+               (((it->semi - 1) & 3) << 5);
         ADD_PRIM(gOt + 1, gPacketNext);
         gPacketNext += 8;
       }
@@ -128,7 +131,8 @@ void UiList::Draw(int x, int y, int align) {
         u_long *q = (u_long *)gPacketNext;
 
         q[0] = 0x01000000;
-        q[1] = 0xE1000200 | (t->m_tpage & 0x1FF);
+        q[1] = (GPU_DRAW_MODE << GPU_CODE_SHIFT | GPU_DRAW_DITHER) |
+               (t->m_tpage & 0x1FF);
       }
       ADD_PRIM(gOt + OtEntry(1), gPacketNext);
       gPacketNext += 8;

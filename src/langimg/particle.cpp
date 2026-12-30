@@ -12,6 +12,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include <inline_c.h>
+#include <libgpu.h>
 #include <libgte.h>
 #include <sys/types.h>
 
@@ -942,7 +943,7 @@ void Particles::DrawStreaks() {
     int h = lens->m_curFar << 11;
     GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
-  code = 0x40FFFFFF;
+  code = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
   ot = gOt;
   p = (u_long *)gPacketNext;
   len = gOtBuffer->m_len;
@@ -1047,7 +1048,7 @@ void Particles::DrawLines() {
     int h = lens->m_curFar << 11;
     GTE_SET_ZSF(k / ((lens->m_curFar << 12) + h), k / (lens->m_curFar << 13));
   }
-  code = 0x40FFFFFF;
+  code = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFFFF);
   len = gOtBuffer->m_len;
   p = (u_long *)gPacketNext;
   ot = gOt;
