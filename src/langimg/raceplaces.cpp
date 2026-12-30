@@ -26,7 +26,6 @@
 #include "langimg/track.h"
 #include "langimg/traffic.h"
 #include "langimg/vecmath.h"
-#include "match.h"
 
 /* chunk_36 from CModuleMr3::StartIdle on, with GCSE again (GCC 2.91.66, -G8,
  * split addresses; docs/matching/issue-37-langimg-chunk36.md):
@@ -255,14 +254,8 @@ void CModuleMr3::RaceReset() {
   }
   RandSeed(1, gRaceSeed);
   if (!m_gameMenu) {
-    // A workaround: the kind set first, pinned to $a1 behind OPAQUE (GCC loads
-    // constant arguments in order, the runner's address first; the original
-    // sets $a1 first).
-    register int kind asm("$5") = CModule::KIND_GAME_MENU;
-
-    OPAQUE(kind);
-    m_gameMenu =
-        (CModuleGameMenu *)gMr3ModuleRunner.Find(kind, CModule::SUB_ANY);
+    m_gameMenu = (CModuleGameMenu *)gMr3ModuleRunner.Find(
+        CModule::KIND_GAME_MENU, CModule::SUB_ANY);
     m_gameMenu->m_mr3 = this;
   }
   if (gGameState.m_demo) {
