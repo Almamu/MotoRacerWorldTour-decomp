@@ -9,8 +9,8 @@
  * at file scope), so the link needs no linker script for it: references to
  * name are relocations against symbol. For a global one chunk needs both as
  * one of its small ($gp) externs and not (maspsx goes by the name:
- * gBikeSuffix_far in chunk_27a), and for the names GCC gives a call where the
- * function has another (a destructor, the exception runtime's __throw). */
+ * screenlist.cpp's gPacketNext_far), and for the names GCC gives a call where
+ * the function has another (a destructor, the exception runtime's __throw). */
 #define SECOND_NAME(name, symbol) __asm__(".set " name ", " symbol)
 
 /* An empty asm statement: no instruction, but neither the scheduler nor the

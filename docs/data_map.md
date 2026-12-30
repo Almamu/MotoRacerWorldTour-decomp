@@ -121,8 +121,8 @@ or short; `tools/diff_func.py` shows a function the definitions changed.
     before's), owning 0x800C6AE0-0x800C7644. Its tail
     (0x800C75F4) is the tricks' start poses (chunk_17 reads them too;
     `D_800C75F6` and `D_800C75F7`, which chunk_38 reads with $gp, are second
-    names in one 8-byte array), chunk_18's crash shapes (6 rows of two 5-byte
-    halves, `D_800C7601` the second halves' name) and `"%s: %d PTS"`. The
+    names in one 8-byte array), chunk_18's crash shapes (`gFallRows[6][2][5]`,
+    two 5-byte halves per kind of fall) and `"%s: %d PTS"`. The
     file ends there (its code with its static initializer, GCC's):
     the three tables of speeds and a vtable after it (0x800C7644-0x800C7684)
     are the next file's, chunk_41 (a bike model's base class, from

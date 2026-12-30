@@ -364,7 +364,6 @@ CModuleMr3 *gRace = 0;
 // with 8 bytes: small data to GCC (-G8), so its address is one la (lui and
 // addiu together), as the original's
 extern char *gTrackShortNames[2];
-extern char *gBikeSuffix;
 extern char gVrmFileFormat[];
 
 int CModuleMr3::Detach() {

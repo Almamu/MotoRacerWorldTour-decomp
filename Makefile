@@ -436,7 +436,7 @@ langimg.modulemenu_SMALL := D_800C5868
 # data"); -Wno-unused for ShowRaceResult's table copied but never read
 langimg.modulemenu_CFLAGS := -fmove-all-movables -G5956 -Wno-unused
 langimg.modulemr3_SMALL := D_800C5868,gBikeSuffix,__sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath
-langimg.raceslots_SMALL := gBikeSuffix,__sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
+langimg.raceslots_SMALL := __sngWorldViews,__sngMr3RecordingPath,__sngMr3PlaybackPath,gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances,gCameraReserved
 langimg.racecamera_SMALL := gMr3RaceArgs,gRaceArgsMode,gRaceArgsLaps,gRaceArgsCourseKind,__sngMr3ModuleSlots,gMr3ModuleSlots,gCamViewHeights,gCameraViewDistances
 langimg.racedraw_SMALL := D_800C676C,gStartLights
 langimg.raceframe_SMALL := gSlipstreamImage0,gSlipstreamImage1,gSlipstreamImage2,gSlipstreamImage3

@@ -922,9 +922,9 @@ void CrashBody::End() {
 }
 
 extern "C" {
-extern s8
-    gFallRows[]; // the bodies' rows (chunk_38's data, two 5-byte halves each)
-extern s8 D_800C7601[];
+// The bodies' rows (chunk_38's data): per kind of fall, the tracks of its
+// first half (on landing) and of its second
+extern s8 gFallRows[][2][5];
 }
 
 static inline void RotationXYZOf(Matrix *m, SVECTOR *v) {
@@ -1223,7 +1223,7 @@ void CrashBody::Move() {
           !ABS_LESS(m_moveVelocity.vz, 3001) && *m_nextTracks != -1 &&
           m_owner->m_crashing == -2) {
         m_hit = hit;
-        m_nextTracks = D_800C7601 + m_fall * 10;
+        m_nextTracks = gFallRows[m_fall][1];
       }
       if (m_nextTracks && ABS_LESS(m_moveVelocity.vx, 1000) &&
           ABS_LESS(m_moveVelocity.vz, 1000) && *m_nextTracks != -1) {
@@ -1246,9 +1246,9 @@ void CrashBody::Move() {
       } else if ((u8)(m_fall - 4) < 2 && hit == 1) {
       } else {
         if (hit == 2) {
-          m_nextTracks = gFallRows + c * 10;
+          m_nextTracks = gFallRows[c][0];
         } else {
-          m_nextTracks = D_800C7601 + c * 10;
+          m_nextTracks = gFallRows[c][1];
         }
         m_owner->m_crashing = -1;
       }
