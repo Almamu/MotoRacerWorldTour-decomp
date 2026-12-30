@@ -1,6 +1,5 @@
 #include "langimg/canim.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
 #include "langimg/display.h"
@@ -12,7 +11,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <stdarg.h>
 
 /* The scene's animations (canim.h), the first of their four files
  * (docs/source_files.md): CanimBase and its keys, the clocks (its .sbss), the

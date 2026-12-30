@@ -1,7 +1,5 @@
 #include "langimg/frustum.h"
 #include "common.h"
-#include "gpu.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/cobjet.h"
 #include "langimg/collision.h"
@@ -25,6 +23,8 @@
 #include "langimg/vrm.h"
 #include "match.h"
 #include "mulshift.h"
+#include <inline_c.h>
+#include <libgpu.h>
 
 /* One file of the original (docs/source_files.md): the texts, the sequences,
  * the dashboard, the collisions, the track and the frustum, from
@@ -290,7 +290,7 @@ void CobjetTextDrawLetters(CobjetText *prim, int page, int x, int y) {
                 gPacketNext = (u8 *)q;
                 q[0] = 0x06000000;
                 q[6] = 0x55555555;
-                q[1] = 0x4CFFFFFF;
+                q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
                 q[2] = xy0;
                 q[3] = (x0 & 0xFFFF) | (y1 << 16);
                 q[4] = x1 | (y1 << 16);
@@ -444,7 +444,7 @@ void CobjetTextDrawItem(CobjetText *prim, int page, int x, int y) {
             gPacketNext = (u8 *)q;
             q[0] = 0x06000000;
             q[6] = 0x55555555;
-            q[1] = 0x4CFFFFFF;
+            q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
             q[2] = xy0;
             q[3] = (x0 & 0xFFFF) | (y1 << 16);
             q[4] = x1 | (y1 << 16);

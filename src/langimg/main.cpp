@@ -523,7 +523,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
         u32 *e = (u32 *)gPacketNext;
 
         e[0] = 0x03000000;
-        e[1] = 0x4000FFFF;
+        e[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
         e[2] = a;
         e[3] = b;
         ADD_PRIM(gOt + 1, gPacketNext);
@@ -571,7 +571,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
 
       *t = 0x03000000;
     }
-    p[1] = 0x4000FF00;
+    p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
     p[2] = XY(x0 - 2, i);
     p[3] = XY(x0 + 2, i);
     ADD_PRIM(gOt + 1, gPacketNext);
@@ -606,7 +606,7 @@ extern "C" void MenuCurveDraw(Scene *m) {
 
       *t = 0x03000000;
     }
-    p[1] = 0x4000FF00;
+    p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
     p[2] = XY(i, y0 - 2);
     p[3] = XY(i, y0 + 2);
     ADD_PRIM(gOt + 1, gPacketNext);

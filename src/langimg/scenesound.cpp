@@ -1,7 +1,6 @@
 #include "langimg/scenesound.h"
 #include "cdaudio.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/bikesound.h"
 #include "langimg/cobjet.h"
@@ -16,6 +15,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* (docs/matching/issue-46-langimg-chunk45.md) */
 

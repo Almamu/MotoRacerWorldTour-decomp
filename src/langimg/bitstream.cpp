@@ -1,7 +1,7 @@
 #include "langimg/bitstream.h"
 #include "common.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* The bit streams (was render_world.cpp's, chunk_66 after the CD volume). */
 

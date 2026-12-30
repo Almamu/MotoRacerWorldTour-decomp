@@ -4,7 +4,6 @@
 #include "langimg/sfx.h"
 
 #include "cdaudio.h"
-#include "gte.h"
 #include "langimg/bikesound.h"
 #include "langimg/gamestate.h"
 #include "langimg/motobase.h"
@@ -15,6 +14,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The sound entries' classes and their manager
  * (docs/matching/issue-47-langimg-chunk46.md) */

@@ -6,11 +6,11 @@
  * interleaves; no other function of the drawing code builds with the flag. */
 
 #include "common.h"
-#include "gte.h"
 #include "langimg/envmap.h"
 #include "langimg/frame.h"
 #include "langimg/mesh.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The model's colour applied to the packets drawn since prim: each packet's
  * first colour depth-cued (DPCL, IR0 0) towards it, as 15 bits. */

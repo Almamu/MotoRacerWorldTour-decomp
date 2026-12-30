@@ -7,7 +7,7 @@
 #include "langimg/timer.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* The module runner's file (docs/source_files.md): what runs the modules
  * (module.h), from ModuleRunner::ModuleRunner (the old chunk_24's tail) to

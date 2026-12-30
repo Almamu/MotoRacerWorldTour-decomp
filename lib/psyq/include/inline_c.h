@@ -1,5 +1,5 @@
-#ifndef GTE_H
-#define GTE_H
+#ifndef _INLINE_C_H_
+#define _INLINE_C_H_
 
 // The GTE (coprocessor 2), as the game's code drives it: single moves with
 // registers GCC chooses, constants loaded through one register variable,

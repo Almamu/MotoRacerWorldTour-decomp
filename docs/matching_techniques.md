@@ -5914,7 +5914,7 @@ came closest; with one pointer, CSE made the others `px + 1` (chunk_31's
 - **A varargs argument copied.** chunk_65's `BitStream::ReadVar` keeps its
   last named argument in its slot and a copy in a register: `int w = n;`
   then `w = va_arg(ap, int);`.
-- **Variadic functions, PsyQ's way.** `include/stdarg.h` is PsyQ's:
+- **Variadic functions, PsyQ's way.** `lib/psyq/include/stdarg.h` is PsyQ's:
   `va_start` takes the address of the last named argument, which keeps
   the named arguments in their stack slots as the original does. GCC's own
   (`__builtin_next_arg`) didn't (`Cobjet::SetLods`).
@@ -7007,7 +7007,7 @@ translation as three `GTE_CTC2`s (instead of `GTE_SET_TRANS`'s three
 inputs, which all die at once) then let the three reads stay in source
 order with the original's `$v0`/`$v1` for `ty` and `tz` (7 off to 0, and a
 sweep `do` dropped). When a register is lost next to a multi-operand
-`gte.h` macro, try it as single moves before reaching for `OPAQUE`.
+`inline_c.h` macro, try it as single moves before reaching for `OPAQUE`.
 chunk_04's `CollFace::PushOut` (eight `ctc2`s in one asm, two of the inputs
 in each other's registers) matched with the light matrix's five as
 `GTE_CTC2`s, after which the zeroing order and a load order that the one
@@ -9321,7 +9321,7 @@ it, as the original's (found by the permuter; issue #1589).
 
 ### The GTE and other inline assembly
 
-`include/gte.h` has the GTE (coprocessor 2) as the game's code drives it
+`lib/psyq/include/inline_c.h` has the GTE (coprocessor 2) as the game's code drives it
 (`CobjetModel::DrawPrim`):
 
 - **Single moves** (`GTE_CTC2`, `GTE_MTC2`, `GTE_MFC2`, `GTE_CFC2`): one
@@ -9576,7 +9576,7 @@ it, as the original's (found by the permuter; issue #1589).
   but the sums didn't reuse them (21 off, from 14). Still about 18 instructions off in registers (four parked).
   To permute such a function, prepend the macro in `compile.sh` and leave
   the call in `base.c`: pycparser sees a call to an undeclared function.
-  For a chunk's whole set of `asm` macros at once (`include/gte.h`,
+  For a chunk's whole set of `asm` macros at once (`lib/psyq/include/inline_c.h`,
   `include/mulshift.h`, a chunk's own `GTE_` defines, `ADD_PRIM`),
   preprocess the base against empty stand-ins for those headers, so the
   macros stay calls, and prepend the real headers and defines to

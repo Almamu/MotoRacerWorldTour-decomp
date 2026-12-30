@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/backdrop.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
@@ -13,7 +12,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <stdarg.h>
 
 /* The animations' third file (canim.cpp): CanimSide, a model's polygons'
  * texture coordinates and colours; its data is its vtable. */

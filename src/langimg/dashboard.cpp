@@ -1,6 +1,5 @@
 #include "langimg/dashboard.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/bike.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
@@ -19,6 +18,7 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* The dashboard and the map (docs/source_files.md): one original file, the old
  * chunk_57 and chunk_58's head, up to DashboardStaticInit, its static
@@ -726,7 +726,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
     v->SelectScreen(12);
     if (x0 != x1) {
       p = (u32 *)gPacketNext;
-      p[1] = 0x4000FFFF;
+      p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
       p[0] = 0x3000000;
       p[2] = XY(x0, y0);
       p[3] = XY(x1, y0);
@@ -734,7 +734,7 @@ extern "C" void ProgressGaugeDraw(CModuleMr3 *g, Display *v) {
       gPacketNext += 0x10;
     } else {
       p = (u32 *)gPacketNext;
-      p[1] = 0x4000FFFF;
+      p[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFFFF);
       p[0] = 0x3000000;
       p[2] = XY(x0, y0);
       p[3] = XY(x0, y1);
@@ -1532,11 +1532,12 @@ void StartLights::Draw() {
 
         ((AreaPacket *)pa)->m_00 = 0x02000000;
         bank = gDrawBuffer << 8;
-        ((AreaPacket *)pa)->m_04 =
-            0xE3000000 | (((r.y + bank) & 0x3FF) << 10) | (r.x & 0x3FF);
-        ((AreaPacket *)pa)->m_08 = 0xE4000000 |
-                                   (((r.y + r.h + bank) & 0x3FF) << 10) |
-                                   ((r.x + r.w) & 0x3FF);
+        ((AreaPacket *)pa)->m_04 = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
+                                   (((r.y + bank) & 0x3FF) << 10) |
+                                   (r.x & 0x3FF);
+        ((AreaPacket *)pa)->m_08 =
+            GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+            (((r.y + r.h + bank) & 0x3FF) << 10) | ((r.x + r.w) & 0x3FF);
       }
       // The global passed as is: a memory operand of the asm, which reload
       // copies into $t3 from the packet's $a2 (inheritance), as the original's
@@ -1635,7 +1636,7 @@ void StartLights::Draw() {
       gPacketNextLink.m_next = (u8 *)q;
       p[6] = 0x06000000;
       q[6] = 0x55555555;
-      q[1] = 0x4CFFFFFF;
+      q[1] = (GPU_LINE_F4 << GPU_CODE_SHIFT | 0xFFFFFF);
       q[2] = (u16)m_left | (m_top << 16);
       q[3] = ((m_left + m_w) & 0xFFFF) | (m_top << 16);
       q[4] = ((m_left + m_w) & 0xFFFF) | ((m_top + m_h) << 16);
@@ -1687,8 +1688,10 @@ void StartLights::Draw() {
       {
         int bank = gDrawBuffer << 8;
 
-        q[1] = 0xE3000000 | (((m_top + bank) & 0x3FF) << 10) | (m_left & 0x3FF);
-        q[2] = 0xE4000000 | (((m_top + m_h + bank) & 0x3FF) << 10) |
+        q[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
+               (((m_top + bank) & 0x3FF) << 10) | (m_left & 0x3FF);
+        q[2] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+               (((m_top + m_h + bank) & 0x3FF) << 10) |
                ((m_left + m_w) & 0x3FF);
       }
       ADD_PRIM(gOt + 1, gPacketNext);

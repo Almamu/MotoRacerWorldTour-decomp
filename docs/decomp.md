@@ -891,6 +891,15 @@ relocated fields masked.
 
 ### Headers
 
+The SDK's functions and types are declared by `lib/psyq/include/`'s headers,
+split as the SDK's are: `libapi.h`, `libetc.h`, `libgpu.h` (with the GPU's
+packet codes), `libgte.h`, `libcd.h`, `libsnd.h`, `libspu.h`, `libpress.h`,
+the libc's `stdio.h`, `stdlib.h`, `string.h`, `memory.h`, `stddef.h`,
+`stdarg.h`, `sys/types.h`, and `inline_c.h` (the GTE's instructions as the
+game's code drives it). Each wraps its functions in `extern "C"` itself, as
+Sony's do; they're written from their use (no Sony header is copied in), and
+a file includes the ones it uses (`#include <libgpu.h>`).
+
 A class, struct, function or global is declared once, in its subsystem's
 header under `include/<target>/` (#99), and the chunks include it:
 `cobjet.h` (chunks 02-03's `Cobjet`, the scene's objects, its subclasses and the lists of them, `CobjetList`), `vector.h` (`Vector3`), `camera.h` (the camera and its lens,
@@ -1180,7 +1189,7 @@ from growing; config/asm_count.txt holds main's.
 | `SECOND_NAME` (`.set`) | 153 | 124 |
 | register variables pinned | 156 | 139 |
 | asm statements in code | 29 | 21 |
-| asm macros defined (gte.h, match.h, mulshift.h, ui.h, per file) | 179 | 72 |
+| asm macros defined (gte.h, now inline_c.h, match.h, mulshift.h, ui.h, per file) | 179 | 72 |
 | `OPAQUE` / `KEEP_LIVE` (+`_G`) / `DELAY_SLOT_BARRIER` / `CLOBBER_REG` / `RETURN_V0` | 48 / 35 / 21 / 5 / 3 | 46 / 33 / 20 / 5 / 3 |
 | `#define`s in src/ | 225 | 31 |
 | `#define`s in include/ (not counting guards; gte.h gained the per-file GTE copies) | 75 | 113 |
@@ -1188,8 +1197,9 @@ from growing; config/asm_count.txt holds main's.
 
 ### What stays, by reason
 
-- **The GTE, through `include/gte.h`.** These macros are the game's
-  equivalent of Sony's `inline_c.h`/`gtemac.h`: commands by mnemonic (no
+- **The GTE, through `lib/psyq/include/inline_c.h`.** These macros have the
+  role of Sony's `inline_c.h`/`gtemac.h` (the SDK header the file is named
+  after), as the game's code drives the GTE: commands by mnemonic (no
   `.word` encodings), and register moves. Each is defined once and used by
   every file. They stay by design.
 - **Asm the original wrote by hand inside C:**
@@ -1608,7 +1618,7 @@ off.
 `ABS`/`CLAMP` (common.h) and racebikes'/crashbody's `ABS_LESS` stay
 macros: an inline function reads its argument once, and the code differs.
 Likewise ui.h's `XY` (like the SDK's `setXY0`), screenlist's and movie.cpp's
-`DITHER_*` loop bodies, gte.h's `SPLIT_HALVES` (anim's LightTranslation and
+`DITHER_*` loop bodies, inline_c.h's `SPLIT_HALVES` (anim's LightTranslation and
 worldview's RotateSplit, one shared copy since #1617) and `NORMALIZE_15`
 (they change their arguments in place), `SET_CLASS_ENTRY`, `LANGUAGE_SPRINTF`, `SET_BIKE_NAME`,
 `VEC_COPY` and the vtable-shape macros `CANIM_VTABLE`/`COBJET_VTABLE`. Each
@@ -1690,7 +1700,8 @@ padding.
 | `config/disc.sha1`             | SHA-1 of the original disc's tracks (`make disc`)     |
 | `src/<target>/`                | one source file per chunk of the executable's own code, and its hand-written assembly (`*.s`) |
 | `lib/<library>/`               | libraries built apart: their chunks (`<target>/`) and headers (`include/`); [libraries.md](libraries.md) |
-| `include/`                     | headers; `asm_macros.h` and the `.inc` files (the assembler macros: `glabel`, the GTE instructions); `match.h`, the named workarounds |
+| `include/`                     | the game's headers; `common.h` (its types), `asm_macros.h` and the `.inc` files (the assembler macros: `glabel`, the GTE instructions); `match.h`, the named workarounds |
+| `lib/psyq/include/`            | the SDK's headers as the game uses them, one per library as the SDK has them (`libgte.h`, `libgpu.h`, `libcd.h`, ..., `string.h`, `stdarg.h`, `inline_c.h`'s GTE macros), written from use; [libraries.md](libraries.md) |
 | `build/<target>.elf`, `.map`, `.sym` | the linked executable, ld's link map and the symbol list (`make`): the original's addresses |
 | `tools/chunks.py`              | progress from the build: status, the badges, the report; `check` |
 | `tools/diff_func.py`           | one function of the build against the original (needs `extracted/`) |

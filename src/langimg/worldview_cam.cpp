@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/camera.h"
 #include "langimg/frustum.h"
 #include "langimg/mr3.h"
@@ -8,6 +7,7 @@
 #include "langimg/trackcam.h"
 #include "langimg/vecmath.h"
 #include "psyq.h"
+#include <inline_c.h>
 
 /* A view's strips drawn, with the Z averages' scales set from the far plane. */
 void WorldView::DrawSectors() {

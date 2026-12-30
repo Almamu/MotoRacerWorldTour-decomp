@@ -247,7 +247,7 @@ void MenuBdVitesseDraw(Scene *o) {
         gPacketNext; // each row's tick in a block-local: the original's $a0
 
     q[0] = 0x03000000;
-    q[1] = 0x4000FF00;
+    q[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
     q[2] = XY(x0 - 2, x);
     q[3] = XY(x0 + 2, x);
     // The link as a plain block: the do's NOTE_INSN_LOOP_END made the divide
@@ -261,7 +261,7 @@ void MenuBdVitesseDraw(Scene *o) {
         gPacketNext; // each row's tick in a block-local: the original's $a0
 
     q[0] = 0x03000000;
-    q[1] = 0x4000FF00;
+    q[1] = (GPU_LINE_F2 << GPU_CODE_SHIFT | 0xFF00);
     q[2] = XY(x, y0 - 2);
     q[3] = XY(x, y0 + 2);
     ADD_PRIM(gOt + 1, gPacketNext);

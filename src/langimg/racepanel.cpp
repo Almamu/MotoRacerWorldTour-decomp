@@ -1,6 +1,5 @@
 #include "langimg/racepanel.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/dashboard.h"
 #include "langimg/display.h"
 #include "langimg/font.h"
@@ -18,6 +17,7 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
+#include <inline_c.h>
 
 /* Tables, a character grid, a list's lookups
  * (docs/matching/issue-57-langimg-chunk56.md) */

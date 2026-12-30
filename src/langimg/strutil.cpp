@@ -12,7 +12,7 @@
 #include "langimg/timer.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 // Divisions with HI and LO driven by hand: the divide in one asm statement,
 // each result moved out in its own, so GCC schedules other work between them

@@ -7,7 +7,7 @@
 // (chunk_74, empty) is psyq.h's.
 
 #include "common.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 extern u8 gCaseFold[];      // 256 bytes: each character's folded case
 extern u32 gCrcTableData[]; // the CRC-32 table (256 words)

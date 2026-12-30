@@ -11,7 +11,7 @@ asm. Without BASE.c, base.c is made from the chunk (NAME parked under
 #ifdef NON_MATCHING, or a scratch copy that has its C), preprocessed with
 the chunk's own includes and flattened to what the parser takes:
 
-  - the macros whose body is asm (gte.h's GTE_*, MULSHIFT, match.h's,
+  - the macros whose body is asm (inline_c.h's GTE_*, MULSHIFT, match.h's,
     a chunk's own) stay calls: compile.sh defines them again (prelude.h);
   - what the parser can't read but the compiler needs (extern "C" blocks,
     classes, asm labels on declarations, asm statements, register
@@ -181,9 +181,11 @@ def prelude(macros, used):
 
 
 def asm_macro_prelude():
-    """Every asm macro of include/ (for a hand-written base)."""
+    """Every asm macro of include/ and lib/psyq/include/ (for a hand-written
+    base)."""
     macros = {}
-    for h in sorted((ROOT / "include").rglob("*.h")):
+    for h in sorted((ROOT / "include").rglob("*.h")) + sorted(
+            (ROOT / "lib" / "psyq" / "include").rglob("*.h")):
         split_asm_macros(h.read_text(), macros)
     return prelude(macros, [n for n, (_, a) in macros.items() if a])
 

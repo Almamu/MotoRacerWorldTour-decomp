@@ -1,6 +1,5 @@
 #include "langimg/cobjet.h"
 #include "common.h"
-#include "gte.h"
 #include "langimg/display.h"
 #include "langimg/envmap.h"
 #include "langimg/font.h"
@@ -12,7 +11,8 @@
 #include "langimg/vecmath.h"
 #include "langimg/vrm.h"
 #include "match.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <stdarg.h>
 
 /* The Cobjet file (docs/source_files.md): CName, Cobjet, the angle cache and
  * the matrix stack, to GCC's static initializer and

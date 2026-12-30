@@ -2,7 +2,7 @@
 #include "langimg/cobjet.h"
 #include "langimg/display.h"
 #include "langimg/module.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 /* CModuleKeep (chunk_24's end, docs/source_files.md): the modules' class that
  * keeps its own copies of five globals. A file of its own: its data, the game

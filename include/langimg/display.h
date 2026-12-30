@@ -5,7 +5,7 @@
 #include "langimg/frame.h"
 #include "langimg/vtable.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <stdarg.h>
 
 // The display (chunks 51-52) and its list of screens (chunk_60). gDisplay
 // is the PlayStation's: a base class, DisplayBase, and the one that drives

@@ -1,5 +1,4 @@
 #include "common.h"
-#include "gte.h"
 #include "langimg/canim.h"
 #include "langimg/cobjet.h"
 #include "langimg/cobjetmotion.h"
@@ -12,7 +11,8 @@
 #include "match.h"
 #include "mulshift.h"
 #include "psyq.h"
-#include "stdarg.h"
+#include <inline_c.h>
+#include <stdarg.h>
 
 /* The animations' second file (canim.cpp): CanimMove and CanimMoveCamera,
  * to CanimAngleNear and CanimMoveCamera's synthesized destructor, which GCC
