@@ -47,7 +47,7 @@ void Cockpit::Update(RaceEntry *r) {
       m_digits[i].SetFrame(k >= 0 ? str[k] - '0' : 0);
     }
     m_units->SetFrame(gGameState.m_settings.m_speedUnits == 0);
-    me = RaceGetEntry(gRace->m_race, gRace->m_playerEntry[0]);
+    me = gRace->m_race->EntryAt(gRace->m_playerEntry[0]);
     m = me->RiderBike();
     m_heatGauge->SetFrame(m->m_heat * HEAT_STEPS / 4097);
     c = (gCockpitBlink + 1) & 7;

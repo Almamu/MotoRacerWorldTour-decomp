@@ -833,7 +833,7 @@ void Traffic::Reset(Race *r) {
       RaceEntry **p = m_racers;
 
       do {
-        b = RaceGetEntry(r, k++);
+        b = r->EntryAt(k++);
         if (((u32)b->m_flags >> 6) & 1) {
           *p++ = b;
           i++;

@@ -1644,7 +1644,7 @@ void Track::GroupAi(CModuleMr3 *w) {
   }
   r = w->m_race;
   for (j = 0; j < 5; j++) {
-    RaceEntry *e = RaceGetEntry(r, j);
+    RaceEntry *e = r->EntryAt(j);
 
     // racing (bit 6) and RaceEntry::KIND_AI (bits 1-5): one test of both
     if ((e->m_flags & 0x7E) == 0x44) {
@@ -1676,7 +1676,7 @@ void Track::Reset(CModuleMr3 *w) {
   }
   r = w->m_race;
   for (j = 0; j < 5; j++) {
-    RaceEntry *e = RaceGetEntry(r, j);
+    RaceEntry *e = r->EntryAt(j);
 
     // racing (bit 6) and RaceEntry::KIND_AI (bits 1-5): one test of both
     if ((e->m_flags & 0x7E) == 0x44) {
@@ -1749,15 +1749,6 @@ void Track::Update(CModuleMr3 *w) {
  * reloads above them, and post-reload CSE copies $t2 for the rival's
  * call). */
 // The plane through a track point, across its heading: its normal and distance
-// An entry by its index, or none: as RaceGetEntry, with the null set first
-static inline RaceEntry *EntryAt(Race *r, int i) {
-  RaceEntry *e = 0;
-
-  if (i >= 0) {
-    e = &r->m_entries[i];
-  }
-  return e;
-}
 
 static inline int PlaneOf(Vector3 *n, TrackGate *q) {
   n->vx = rcossin_tbl[q->m_heading & 0xFFF][1];
@@ -1883,13 +1874,13 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
         if (j >= r->m_racing) {
           p->m_behind = 0;
         } else {
-          p->m_behind = EntryAt(r, r->m_byPlace[j]);
+          p->m_behind = r->EntryAt(r->m_byPlace[j]);
         }
         j -= 2;
         if (j < 0) {
           p->m_ahead = 0;
         } else {
-          p->m_ahead = EntryAt(r, r->m_byPlace[j]);
+          p->m_ahead = r->EntryAt(r->m_byPlace[j]);
         }
         if ((e->m_flags << 26 >> 27) == 1) {
           RaceEntry *o;

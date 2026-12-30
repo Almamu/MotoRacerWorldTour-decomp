@@ -71,13 +71,13 @@ void RaceLoadSounds(void) {
 
 // The race's length: the lap's points times the laps (one fewer when the run
 // from the grid is lap 0)
-static inline void SetRaceLength(Race *r) {
-  int n = r->m_laps;
+inline void Race::LengthFromLaps() {
+  int n = m_laps;
 
-  if (r->m_mode != Race::MODE_TRAINING_SHADOW && r->m_settings->m_gridLap) {
+  if (m_mode != Race::MODE_TRAINING_SHADOW && m_settings->m_gridLap) {
     n--;
   }
-  r->m_length *= n;
+  m_length *= n;
 }
 
 // The race started: the sprites' flags by mode, the laps to run, the bikes
@@ -159,7 +159,7 @@ int CModuleMr3::RaceInit() {
       e = e->m_next;
     } while (e != h);
     r = run = m_race;
-    SetRaceLength(r);
+    r->LengthFromLaps();
     r = m_race;
   }
   {
@@ -470,7 +470,7 @@ int CModuleMr3::Start(int *args) {
 
       // m's 0 set here, not before the test: see the comment above
       m = 0;
-      b = RaceGetEntry(m_race, i);
+      b = m_race->EntryAt(i);
 
       if (b && (((u32)b->m_flags >> 6) & 1)) {
         m = b->RiderBike();
@@ -495,7 +495,7 @@ int CModuleMr3::Start(int *args) {
 
     run = m_race;
     for (; i < 2; i++) {
-      RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[i]);
+      RaceEntry *b = run->EntryAt(run->m_humanEntries[i]);
 
       if (b) {
         CobjetMotoHumain *m = b->RiderBike();
@@ -514,7 +514,7 @@ int CModuleMr3::Start(int *args) {
     }
   }
   if (run->m_ghostBike) {
-    RaceEntry *b = RaceGetEntry(run, run->m_humanEntries[0]);
+    RaceEntry *b = run->EntryAt(run->m_humanEntries[0]);
 
     ((CobjetMotoHumain *)run->m_ghostBike)->m_entry = b;
     SetupBike((CobjetMotoHumain *)m_race->m_ghostBike, 2, b->m_grid);
@@ -525,7 +525,7 @@ int CModuleMr3::Start(int *args) {
     Motor *motor;
     RaceEntry *b;
 
-    RaceEntry *e = RaceGetEntry(run, run->m_humanEntries[0]);
+    RaceEntry *e = run->EntryAt(run->m_humanEntries[0]);
 
     n = 0;
     i = 0;

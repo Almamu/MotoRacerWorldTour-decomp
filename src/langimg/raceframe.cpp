@@ -58,7 +58,7 @@ void CModuleMr3::ShowDashboard(int i, HudLayout *layout) {
 void CModuleMr3::MarkNextPoint(int i) {
   int k = m_playerEntry[i];
   Race *r = m_race;
-  RaceEntry *b = RaceGetEntry(r, k);
+  RaceEntry *b = r->EntryAt(k);
   RacePath *t;
   int j;
 
@@ -325,7 +325,7 @@ void CModuleMr3::DrawView(int i) {
   if ((f >> 1) & 1) {
     Vector3 v;
 
-    ((Cobjet *)RaceGetEntry(m_race, m_playerEntry[i])->m_bike)->GetPosition(&v);
+    ((Cobjet *)m_race->EntryAt(m_playerEntry[i])->m_bike)->GetPosition(&v);
     SpadStackCall((void *)&Backdrop::Draw, m_backdrop, i, 0);
   }
 }
@@ -652,11 +652,11 @@ int CModuleMr3::Frame() {
 
           k = two;
           do {
-            gTrickMsg->Update(k, RaceGetEntry(m_race, m_playerEntry[k]));
+            gTrickMsg->Update(k, m_race->EntryAt(m_playerEntry[k]));
           } while (--k >= 0);
         }
         if (two) {
-          RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[1]);
+          RaceEntry *b = m_race->EntryAt(m_playerEntry[1]);
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);
@@ -665,7 +665,7 @@ int CModuleMr3::Frame() {
           }
         }
         {
-          RaceEntry *b = RaceGetEntry(m_race, m_playerEntry[0]);
+          RaceEntry *b = m_race->EntryAt(m_playerEntry[0]);
 
           if (b) {
             b->m_bike->GetPlace(&a, &v);

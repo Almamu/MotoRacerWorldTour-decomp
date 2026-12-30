@@ -271,22 +271,6 @@ void Race::SetupSeats(Mr3RaceArgs *c) {
   }
 }
 
-// How many bikes of the kind are in the race
-static inline int CountKind(Race *r, int kind) {
-  int n = 0;
-  RaceEntry *end = &r->m_entries[0];
-  RaceEntry *p = &r->m_entries[4];
-
-  do {
-    if (((u32)p->m_flags >> 6) & 1) {
-      if (((p->m_flags << 26) >> 27) == kind) {
-        n++;
-      }
-    }
-  } while (p-- != end);
-  return n;
-}
-
 /* Each bike's slot: the first two from a table when that many bikes are in
  * mode 1. */
 void Race::SetupSeatBikes() {
@@ -294,7 +278,7 @@ void Race::SetupSeatBikes() {
 
   for (i = 4; i >= 0; i--) {
     if (i < 2) {
-      if (i < CountKind(this, 1)) {
+      if (i < CountKind(RaceEntry::KIND_PLAYER)) {
         (&gGameState.m_seats[4])[i - 4].m_bike =
             (&gGameState.m_demoTime)[i - 4];
         goto done;

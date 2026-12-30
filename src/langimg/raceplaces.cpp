@@ -93,7 +93,7 @@ int CModuleMr3::EndMenu() {
 
 int CModuleMr3::EndMenuRanked() {
   int r = 0;
-  RaceEntry *b = RaceGetEntry(m_race, m_race->m_humanEntries[0]);
+  RaceEntry *b = m_race->EntryAt(m_race->m_humanEntries[0]);
 
   if (!EndUpdate()) {
     if (!gGameState.m_demo) {
@@ -148,8 +148,8 @@ int CModuleMr3::EndMenuRanked() {
           sprintf(buf, "%d", gGameState.m_wins[1]);
           m_gameMenu->SetTextNamed(h, "f_score2", buf);
           run = m_race;
-          p = RaceGetEntry(run, run->m_humanEntries[0]);
-          q = RaceGetEntry(run, run->m_humanEntries[1]);
+          p = run->EntryAt(run->m_humanEntries[0]);
+          q = run->EntryAt(run->m_humanEntries[1]);
           if (run->m_mode == Race::MODE_FREESTYLE_2P) {
             IntToStr(buf, p->m_points);
             m_gameMenu->SetTextNamed(h, "f_time1", buf);
@@ -197,38 +197,6 @@ extern int gRaceMusicPicked; // the race's music track, by the track's class
  * unsized, so not small data; then the music tables RaceReset's locals are
  * initialized from (one copy of each, the replay's read twice), its "DEMO" and
  * chunk_37's bike name. */
-
-// How many bikes are in the race
-static inline int CountInRace(Race *r) {
-  int n = 0;
-  RaceEntry *b;
-
-  // The first bike first: the original sets the end pointer before the walk's
-  RaceEntry *e = r->m_entries;
-
-  b = &r->m_entries[4];
-  do {
-    if (((u32)b->m_flags >> 6) & 1) {
-      n++;
-    }
-  } while (b-- != e);
-  return n;
-}
-// How many bikes of a kind are in the race, the end pointer set before the
-// walk's start as the original's
-static inline int CountOfKind(Race *r, int kind) {
-  int n = 0;
-  RaceEntry *b;
-  RaceEntry *e = r->m_entries;
-
-  b = &r->m_entries[4];
-  do {
-    if ((((u32)b->m_flags >> 6) & 1) && (int)(b->m_flags << 26) >> 27 == kind) {
-      n++;
-    }
-  } while (b-- != e);
-  return n;
-}
 
 // Group D46 matched it: the race read as o->m_race everywhere from the 1E08
 // test on (no r), so GCSE's PRE register for it covers the 1E08 test, the 1DF4
@@ -312,7 +280,7 @@ void CModuleMr3::RaceReset() {
              1, 1);
       l->Add(1, m_gameMenu->m_scene->FindPage("Score_empty"), 0, 5000, -1, 1, 0,
              1);
-      if (CountInRace(m_race) >= 2 || (m_race->m_mode & Race::MODES_GHOST)) {
+      if (m_race->CountRacing() >= 2 || (m_race->m_mode & Race::MODES_GHOST)) {
         l->Add(3, m_gameMenu->m_scene->FindPage("Score_EndRace"), 0, 20000, 15,
                0, 1, 1);
       }
@@ -500,8 +468,8 @@ void CModuleMr3::RaceReset() {
       int n;
       int a[5];
 
-      n = CountOfKind(m_race, RaceEntry::KIND_PLAYER) +
-          CountOfKind(m_race, RaceEntry::KIND_AI);
+      n = m_race->CountKind(RaceEntry::KIND_PLAYER) +
+          m_race->CountKind(RaceEntry::KIND_AI);
       for (i = 4; i != 0; i--) {
         a[i] = -1;
       }
@@ -521,11 +489,11 @@ void CModuleMr3::RaceReset() {
           ResetEntry(b, k, i);
         }
       }
-      n = CountOfKind(m_race, RaceEntry::KIND_GHOST);
+      n = m_race->CountKind(RaceEntry::KIND_GHOST);
       for (i = 0; i < n; i++) {
         int k = m_race->m_kind3Entries[i];
 
-        ResetEntry(RaceGetEntry(m_race, k), k, a[m_race->m_humanEntries[i]]);
+        ResetEntry(m_race->EntryAt(k), k, a[m_race->m_humanEntries[i]]);
       }
     }
     if (!m_replaying) {
@@ -608,7 +576,7 @@ void CModuleMr3::RaceReset() {
     gParticles.Reset();
     gSkidMarks->SkidMarks::Reset();
     m_startCount++;
-    if (RaceGetEntry(m_race, m_race->m_humanEntries[0])) {
+    if (m_race->EntryAt(m_race->m_humanEntries[0])) {
       ((Traffic *)m_traffic)->Traffic::Reset(m_race);
     }
     RestartSounds();
@@ -645,25 +613,12 @@ struct ItemNameCopy {
   int m_04; // no use as a field (only its place in the struct)
 };
 
-static inline int Mr3CountKind(Race *r, int kind) {
-  int n = 0;
-  RaceEntry *end = &r->m_entries[0];
-  RaceEntry *p = &r->m_entries[4];
-
-  do {
-    if (((u32)p->m_flags >> 6) & 1 && (int)(p->m_flags << 26) >> 27 == kind) {
-      n++;
-    }
-  } while (p-- != end);
-  return n;
-}
-
 void CModuleMr3::StoreEntryOrder() {
   int i1 = 0;
   int i2 = 0;
   int n = 0;
-  int n1 = Mr3CountKind(m_race, RaceEntry::KIND_PLAYER);
-  int n2 = Mr3CountKind(m_race, RaceEntry::KIND_AI);
+  int n1 = m_race->CountKind(RaceEntry::KIND_PLAYER);
+  int n2 = m_race->CountKind(RaceEntry::KIND_AI);
   int k;
 
   if (n2 > 0) {
@@ -815,12 +770,12 @@ void CModuleMr3::ShowGhost() {
   if (m_race->m_mode & Race::MODES_GHOST) {
     if (s_ghostReplay.m_written) {
       for (i = 0; i < 1; i++) {
-        b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
+        b = m_race->EntryAt(m_race->m_kind3Entries[i]);
         b->m_flags |= 0x40;
       }
     } else {
       for (i = 0; i < 1; i++) {
-        b = RaceGetEntry(m_race, m_race->m_kind3Entries[i]);
+        b = m_race->EntryAt(m_race->m_kind3Entries[i]);
         b->m_flags &= ~0x40;
       }
     }
