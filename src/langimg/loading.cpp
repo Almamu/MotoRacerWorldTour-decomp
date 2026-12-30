@@ -133,9 +133,10 @@ int GameInit(void) {
   g = new DisplayHolder(-1, -1, 0x200, 0x100, DisplayBase::KIND_PLAYSTATION);
   gDisplayTable.Add(g);
   g->m_display->MakeScreens(
-      0xE, 2, 8, 4, g->m_display->m_width, g->m_display->m_height, on, 0x44, 2,
-      0, 2, 0, 7, on, 2, on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2,
-      0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
+      0xE, 2, 8, 4, g->m_display->m_width, g->m_display->m_height, on,
+      ScreenList::MAKE_OT | ScreenList::MAKE_OT_SECOND, 2, 0, 2, 0, 7, on, 2,
+      on, 2, on, 2, on, 2, on, 2, on, 2, on, 7, on, 2, 0, 2, 0, 2, 0, 2, 0, 2,
+      0, 2, 0, 2, 0, 7, on, 2, 0, 2, 0, 2, 0, 0x800, 0xC0);
   gDisplay = g->m_display;
   SetGeomScreen(0x100);
   OpenMainArchive();

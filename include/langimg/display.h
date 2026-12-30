@@ -23,6 +23,18 @@
 // makes them: m_leadCount screens first, then m_rows rows of m_rowLen (a
 // player's row of screens: player i's first is m_leadCount + i * m_rowLen).
 struct ScreenList {
+  // Make's fl: what it does and which arguments follow, by screen
+  enum {
+    MAKE_DEPTH = 2,        // each screen's depth (Screen::SetDepth)
+    MAKE_OT = 4,           // each screen's ordering table's size (AllocOt)
+    MAKE_NO_SCREENS = 8,   // the screens not made (NewScreen)
+    MAKE_BACKWARDS = 0x10, // the screens made from the last one
+    MAKE_OT_SECOND = 0x40  // and its second value, after MAKE_OT's
+  };
+  // m_layout: SetLayout's modes (0 to 3, by the race's screens; their
+  // meaning isn't named yet), or none
+  enum { LAYOUT_NONE = -1 };
+
   int m_n;           // m_leadCount + m_rows * m_rowLen
   int m_leadCount;   // the screens before the rows
   int m_rowLen;      // 0x08
@@ -32,8 +44,8 @@ struct ScreenList {
   int m_screenCount; // how many m_24 holds
   int m_20;          // only written, never read
   Screen *m_screens; // the screens themselves
-  int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), -1
-                // none
+  int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), or
+                // LAYOUT_NONE
   int m_otKind; // passed to Screen::AllocOt; 1: the screens' tables linked
                 // (ScreenList::LinkOts)
   OtBuffer *m_ots; // the ordering tables Display::Flip draws

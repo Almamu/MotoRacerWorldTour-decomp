@@ -315,7 +315,7 @@ ScreenList::ScreenList() {
   m_n = 0;
   m_items = 0;
   m_screens = 0;
-  m_layout = -1;
+  m_layout = LAYOUT_NONE;
   m_ots = 0;
 }
 
@@ -357,10 +357,10 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
     m_h = h;
     m_ots = 0;
     m_otKind = k;
-    if (!(fl & 8)) {
+    if (!(fl & MAKE_NO_SCREENS)) {
       j = 0;
       st = 1;
-      if (fl & 0x10) {
+      if (fl & MAKE_BACKWARDS) {
         st = -1;
         j = m_n - 1;
       }
@@ -378,31 +378,31 @@ int ScreenList::Make(int a, int b, int c, int n, int w, int h, int k, int fl,
     for (i = 0; i < m_leadCount; i++) {
       Screen *t = At(i);
 
-      if (fl & 4) {
+      if (fl & MAKE_OT) {
         v = va_arg(ap, int);
         x = 0;
-        if (fl & 0x40) {
+        if (fl & MAKE_OT_SECOND) {
           x = va_arg(ap, int);
         }
         t->AllocOt(m_otKind, v, x);
       }
-      if (fl & 2) {
+      if (fl & MAKE_DEPTH) {
         t->SetDepth(va_arg(ap, int));
       }
     }
     if (ap) {
       for (i = 0; i < m_rowLen; i++) {
-        if (fl & 4) {
+        if (fl & MAKE_OT) {
           v = va_arg(ap, int);
           x = 0;
-          if (fl & 0x40) {
+          if (fl & MAKE_OT_SECOND) {
             x = va_arg(ap, int);
           }
           for (y = 0; y < m_rows; y++) {
             (GetAt(y, i))->AllocOt(m_otKind, v, x);
           }
         }
-        if (fl & 2) {
+        if (fl & MAKE_DEPTH) {
           x = va_arg(ap, int);
           for (y = 0; y < m_rows; y++) {
             (GetAt(y, i))->SetDepth(x);
@@ -693,13 +693,13 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       break;
     case -1:
     default:
-      m_layout = -1;
+      m_layout = LAYOUT_NONE;
       break;
     }
   } else {
     r = 1;
   }
-  if (m_layout != -1) {
+  if (m_layout != LAYOUT_NONE) {
     r = Place(0, 0, 0);
   }
 out:
