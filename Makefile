@@ -336,7 +336,9 @@ langimg.scene_module_CFLAGS := $(langimg_CFLAGS) -G1024
 langimg.anim_CFLAGS := $(langimg_CFLAGS) -G1024
 # - the scene's sounds (scenesound) at -G1024: its tables (the banks, the
 #   sounds' names, the reverbs, the volumes) small data, each address one la;
-langimg.scenesound_CFLAGS := $(langimg_CFLAGS) -G5956
+#   without -fwritable-strings, the sounds' names literals (docs/decomp.md,
+#   "Small data");
+langimg.scenesound_CFLAGS := -fmove-all-movables -G5956
 langimg.cardpages_CFLAGS := $(langimg_CFLAGS) -G5956
 # - the UI lists (uilist) at -G1024: the faces' textures (gFaceTextures, 56
 #   bytes) small data, its address one la;

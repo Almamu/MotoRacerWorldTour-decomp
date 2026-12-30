@@ -284,272 +284,152 @@ int ReplayInput::CheckParity(CobjetMotoHumain *s) {
 }
 
 /* The sound effects' names by bank: the names every race adds, the bikes'
-   two sets, the menu's, and the banks. The strings are named, each defined
-   before its table: some are in several tables (gSfxMenuNames has most of
-   gSfxRaceNames' first names, the bike sets share "accel" and "decel") or
-   twice in one (gSfxBanks' "traffic"), and the file's literals aren't merged
-   (-fwritable-strings). */
-char gSfxBackName[] = "back";
-char gSfxCancelName[] = "cancel";
-char gSfxClackName[] = "clack";
-char gSfxContinueName[] = "continue";
-char gSfxDeplettName[] = "deplett";
-char gSfxFocusName[] = "focus";
-char gSfxSelectName[] = "select";
-char gSfxTicticName[] = "tictic";
-char gSfxLand1Name[] = "land1";
-char gSfxLand2Name[] = "land2";
-char gSfxChoc1Name[] = "choc1";
-char gSfxChoc2Name[] = "choc2";
-char gSfxChocGraveName[] = "choc_grave";
-char gSfxRoulemanName[] = "rouleman";
-char gSfxDerapName[] = "derap";
-char gSfxCrashName[] = "crash";
-char gSfxWheelName[] = "wheel";
-char gSfxWheel2Name[] = "wheel2";
-char gSfxWheel3Name[] = "wheel3";
-char gSfxBrake1Name[] = "brake1";
-char gSfxBrake2Name[] = "brake2";
-char gSfxHerbeName[] = "herbe";
-char gSfxVibreName[] = "vibre";
-char gSfxTerreName[] = "terre";
-char gSfxPontBoisName[] = "pont_bois";
-char gSfxCrissName[] = "criss";
-char gSfxHornName[] = "horn";
-char gSfxLfoName[] = "lfo";
-char gSfxCri1Name[] = "cri1";
-char gSfxCri2Name[] = "cri2";
-char gSfxCri3Name[] = "cri3";
-char gSfxCri4Name[] = "cri4";
-char gSfxChutePiloteName[] = "chute_pilote";
-char gSfxGlisseName[] = "glisse";
-char gSfxStartName[] = "start";
-char gSfxStart2Name[] = "start2";
-char gSfxAlarmName[] = "alarm";
-char gSfxCheckpointName[] = "checkpoint";
-char gSfxFinishName[] = "finish";
-char gSfxIdleName[] = "idle";
-char gSfxIdle2Name[] = "idle2";
-char gSfxB18Name[] = "b18";
-char gSfxB19Name[] = "b19";
-char gSfxB20Name[] = "b20";
-char gSfxB21Name[] = "b21";
-char gSfxB22Name[] = "b22";
-char gSfxB23Name[] = "b23";
-char gSfxB24Name[] = "b24";
-char gSfxB25Name[] = "b25";
-char gSfxB26Name[] = "b26";
-char gSfxB27Name[] = "b27";
-char gSfxB28Name[] = "b28";
-char gSfxB29Name[] = "b29";
-char gSfxB30Name[] = "b30";
-char gSfxB31Name[] = "b31";
-char gSfxB32Name[] = "b32";
-char gSfxB33Name[] = "b33";
-char gSfxB34Name[] = "b34";
-char gSfxB35Name[] = "b35";
-char gSfxB36Name[] = "b36";
-char gSfxB37Name[] = "b37";
-char gSfxB38Name[] = "b38";
-char gSfxB39Name[] = "b39";
-char gSfxB40Name[] = "b40";
-char gSfxB41Name[] = "b41";
-char gSfxThreeName[] = "three";
-char gSfxTwoName[] = "two";
-char gSfxOneName[] = "one";
-char gSfxGoName[] = "go";
-char gSfxTimeoutName[] = "timeout";
-char gSfxTryagainName[] = "tryagain";
-char gSfxWrongwayName[] = "wrongway";
-char gSfxRacecompletedName[] = "racecompleted";
-char gSfxRaceoverName[] = "raceover";
-char gSfxBestlapName[] = "bestlap";
-char gSfxFinallapName[] = "finallap";
-char gSfxGameoverName[] = "gameover";
-char gSfxNewrecordName[] = "newrecord";
-char gSfxYouwinName[] = "youwin";
-char gSfxYouloseName[] = "youlose";
-char gSfxWinnerName[] = "winner";
-char gSfxTopspeedName[] = "topspeed";
-char gSfxA6Name[] = "a6";
-char gSfxA47Name[] = "a47";
-char gSfxA17Name[] = "a17";
-char gSfxA45Name[] = "a45";
-char gSfxA46Name[] = "a46";
-char gSfxA54Name[] = "a54";
-char gSfxA60Name[] = "a60";
-char gSfxA58Name[] = "a58";
-char gSfxA57Name[] = "a57";
-char gSfxA56Name[] = "a56";
-char gSfxA55Name[] = "a55";
-char gSfxA59Name[] = "a59";
+   two sets, the menu's, and the banks. Some names are in several tables
+   (gSfxMenuNames has most of gSfxRaceNames' first names, the bike sets share
+   "accel" and "decel") or twice in one (gSfxBanks' "traffic"): one object
+   each, as the file is built without -fwritable-strings (identical literals
+   merged, written where first used). */
 // clang-format off
 NoteDef gSfxRaceNames[94] = {
-    {gSfxBackName, 0},
-    {gSfxCancelName, 1},
-    {gSfxClackName, 2},
-    {gSfxContinueName, 3},
-    {gSfxDeplettName, 4},
-    {gSfxFocusName, 5},
-    {gSfxSelectName, 7},
-    {gSfxTicticName, 10},
-    {gSfxLand1Name, 96},
-    {gSfxLand2Name, 97},
-    {gSfxChoc1Name, 92},
-    {gSfxChoc2Name, 93},
-    {gSfxChocGraveName, 94},
-    {gSfxRoulemanName, 95},
-    {gSfxDerapName, 84},
-    {gSfxCrashName, 87},
-    {gSfxWheelName, 88},
-    {gSfxWheel2Name, 89},
-    {gSfxWheel3Name, 90},
-    {gSfxBrake1Name, 85},
-    {gSfxBrake2Name, 86},
-    {gSfxHerbeName, 98},
-    {gSfxVibreName, 100},
-    {gSfxTerreName, 101},
-    {gSfxPontBoisName, 102},
-    {gSfxCrissName, 99},
-    {gSfxHornName, 103},
-    {gSfxLfoName, 104},
-    {gSfxCri1Name, 105},
-    {gSfxCri2Name, 106},
-    {gSfxCri3Name, 107},
-    {gSfxCri4Name, 108},
-    {gSfxChutePiloteName, 109},
-    {gSfxGlisseName, 110},
-    {gSfxStartName, 66},
-    {gSfxStart2Name, 67},
-    {gSfxAlarmName, 68},
-    {gSfxCheckpointName, 69},
-    {gSfxFinishName, 70, 1},
-    {gSfxIdleName, 72},
-    {gSfxIdle2Name, 73},
-    {gSfxB18Name, 13},
-    {gSfxB19Name, 14},
-    {gSfxB20Name, 15},
-    {gSfxB21Name, 16},
-    {gSfxB22Name, 17},
-    {gSfxB23Name, 18},
-    {gSfxB24Name, 19},
-    {gSfxB25Name, 20},
-    {gSfxB26Name, 21},
-    {gSfxB27Name, 22},
-    {gSfxB28Name, 23},
-    {gSfxB29Name, 24},
-    {gSfxB30Name, 25},
-    {gSfxB31Name, 26},
-    {gSfxB32Name, 27},
-    {gSfxB33Name, 28},
-    {gSfxB34Name, 29},
-    {gSfxB35Name, 30},
-    {gSfxB36Name, 31},
-    {gSfxB37Name, 32},
-    {gSfxB38Name, 33},
-    {gSfxB39Name, 34},
-    {gSfxB40Name, 35},
-    {gSfxB41Name, 36},
-    {gSfxThreeName, 37},
-    {gSfxTwoName, 38},
-    {gSfxOneName, 39},
-    {gSfxGoName, 40},
-    {gSfxTimeoutName, 41},
-    {gSfxTryagainName, 42},
-    {gSfxWrongwayName, 43},
-    {gSfxRacecompletedName, 47},
-    {gSfxRaceoverName, 48},
-    {gSfxBestlapName, 52},
-    {gSfxFinallapName, 56},
-    {gSfxGameoverName, 57},
-    {gSfxNewrecordName, 58},
-    {gSfxYouwinName, 53},
-    {gSfxYouloseName, 54},
-    {gSfxWinnerName, 45},
-    {gSfxTopspeedName, 44},
-    {gSfxA6Name, 55},
-    {gSfxA47Name, 51},
-    {gSfxA17Name, 46},
-    {gSfxA45Name, 49},
-    {gSfxA46Name, 50},
-    {gSfxA54Name, 63},
-    {gSfxA60Name, 59},
-    {gSfxA58Name, 60},
-    {gSfxA57Name, 61},
-    {gSfxA56Name, 62},
-    {gSfxA55Name, 64},
-    {gSfxA59Name, 65},
+    {"back", 0},
+    {"cancel", 1},
+    {"clack", 2},
+    {"continue", 3},
+    {"deplett", 4},
+    {"focus", 5},
+    {"select", 7},
+    {"tictic", 10},
+    {"land1", 96},
+    {"land2", 97},
+    {"choc1", 92},
+    {"choc2", 93},
+    {"choc_grave", 94},
+    {"rouleman", 95},
+    {"derap", 84},
+    {"crash", 87},
+    {"wheel", 88},
+    {"wheel2", 89},
+    {"wheel3", 90},
+    {"brake1", 85},
+    {"brake2", 86},
+    {"herbe", 98},
+    {"vibre", 100},
+    {"terre", 101},
+    {"pont_bois", 102},
+    {"criss", 99},
+    {"horn", 103},
+    {"lfo", 104},
+    {"cri1", 105},
+    {"cri2", 106},
+    {"cri3", 107},
+    {"cri4", 108},
+    {"chute_pilote", 109},
+    {"glisse", 110},
+    {"start", 66},
+    {"start2", 67},
+    {"alarm", 68},
+    {"checkpoint", 69},
+    {"finish", 70, 1},
+    {"idle", 72},
+    {"idle2", 73},
+    {"b18", 13},
+    {"b19", 14},
+    {"b20", 15},
+    {"b21", 16},
+    {"b22", 17},
+    {"b23", 18},
+    {"b24", 19},
+    {"b25", 20},
+    {"b26", 21},
+    {"b27", 22},
+    {"b28", 23},
+    {"b29", 24},
+    {"b30", 25},
+    {"b31", 26},
+    {"b32", 27},
+    {"b33", 28},
+    {"b34", 29},
+    {"b35", 30},
+    {"b36", 31},
+    {"b37", 32},
+    {"b38", 33},
+    {"b39", 34},
+    {"b40", 35},
+    {"b41", 36},
+    {"three", 37},
+    {"two", 38},
+    {"one", 39},
+    {"go", 40},
+    {"timeout", 41},
+    {"tryagain", 42},
+    {"wrongway", 43},
+    {"racecompleted", 47},
+    {"raceover", 48},
+    {"bestlap", 52},
+    {"finallap", 56},
+    {"gameover", 57},
+    {"newrecord", 58},
+    {"youwin", 53},
+    {"youlose", 54},
+    {"winner", 45},
+    {"topspeed", 44},
+    {"a6", 55},
+    {"a47", 51},
+    {"a17", 46},
+    {"a45", 49},
+    {"a46", 50},
+    {"a54", 63},
+    {"a60", 59},
+    {"a58", 60},
+    {"a57", 61},
+    {"a56", 62},
+    {"a55", 64},
+    {"a59", 65},
 };
-char gSfxAccelName[] = "accel";
-char gSfxDecelName[] = "decel";
-char gSfxAccel2Name[] = "accel2";
-char gSfxDecel2Name[] = "decel2";
-char gSfxFreeWheelName[] = "freeWheel";
 NoteDef gSfxDirtBikeNames[5] = {
-    {gSfxAccelName, 74},
-    {gSfxDecelName, 78},
-    {gSfxAccel2Name, 75},
-    {gSfxDecel2Name, 79},
-    {gSfxFreeWheelName, 83},
+    {"accel", 74},
+    {"decel", 78},
+    {"accel2", 75},
+    {"decel2", 79},
+    {"freeWheel", 83},
 };
-char gSfxAcc2Name[] = "acc2";
-char gSfxAcc3Name[] = "acc3";
-char gSfxAcc4Name[] = "acc4";
-char gSfxDec2Name[] = "dec2";
-char gSfxDec3Name[] = "dec3";
-char gSfxDec4Name[] = "dec4";
 NoteDef gSfxRoadBikeNames[8] = {
-    {gSfxAccelName, 74},
-    {gSfxAcc2Name, 75},
-    {gSfxAcc3Name, 76},
-    {gSfxAcc4Name, 77},
-    {gSfxDecelName, 78},
-    {gSfxDec2Name, 79},
-    {gSfxDec3Name, 80},
-    {gSfxDec4Name, 81},
+    {"accel", 74},
+    {"acc2", 75},
+    {"acc3", 76},
+    {"acc4", 77},
+    {"decel", 78},
+    {"dec2", 79},
+    {"dec3", 80},
+    {"dec4", 81},
 };
-char gSfxGlassbrkName[] = "glassbrk";
-char gSfxSelect2Name[] = "select2";
-char gSfxTitleName[] = "title";
-char gSfxVent1Name[] = "vent1";
-char gSfxMrwtName[] = "mrwt";
 NoteDef gSfxMenuNames[13] = {
-    {gSfxBackName, 0},
-    {gSfxCancelName, 1},
-    {gSfxClackName, 2},
-    {gSfxContinueName, 3},
-    {gSfxDeplettName, 4},
-    {gSfxFocusName, 5},
-    {gSfxGlassbrkName, 6},
-    {gSfxSelectName, 7},
-    {gSfxSelect2Name, 11},
-    {gSfxTitleName, 8},
-    {gSfxVent1Name, 9},
-    {gSfxTicticName, 10},
-    {gSfxMrwtName, 12},
+    {"back", 0},
+    {"cancel", 1},
+    {"clack", 2},
+    {"continue", 3},
+    {"deplett", 4},
+    {"focus", 5},
+    {"glassbrk", 6},
+    {"select", 7},
+    {"select2", 11},
+    {"title", 8},
+    {"vent1", 9},
+    {"tictic", 10},
+    {"mrwt", 12},
 };
-char gSfxBankTrafficName[] = "traffic";
-char gSfxBankCross1Name[] = "cross1";
-char gSfxBankCross2Name[] = "cross2";
-char gSfxBankScross1Name[] = "scross1";
-char gSfxBankScross2Name[] = "scross2";
-char gSfxBankFstyleName[] = "fstyle";
-char gSfxBankTrialName[] = "trial";
-char gSfxBankSpeed1Name[] = "speed1";
-char gSfxBankSpeed2Name[] = "speed2";
-char gSfxBankDragsterName[] = "dragster";
 SfxBank gSfxBanks[11] = {
-    {(int)gSfxBankTrafficName, 5, 0, 14, 8, gSfxRoadBikeNames},
-    {(int)gSfxBankTrafficName, 5, 0, 15, 8, gSfxRoadBikeNames},
-    {(int)gSfxBankCross1Name, 1, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankCross2Name, 1, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankScross1Name, 2, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankScross2Name, 2, 1, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankFstyleName, 4, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankTrialName, 3, 0, -1, 5, gSfxDirtBikeNames},
-    {(int)gSfxBankSpeed1Name, 5, 0, -1, 8, gSfxRoadBikeNames},
-    {(int)gSfxBankSpeed2Name, 5, 1, -1, 8, gSfxRoadBikeNames},
-    {(int)gSfxBankDragsterName, 6, 0, -1, 8, gSfxRoadBikeNames},
+    {(int)"traffic", 5, 0, 14, 8, gSfxRoadBikeNames},
+    {(int)"traffic", 5, 0, 15, 8, gSfxRoadBikeNames},
+    {(int)"cross1", 1, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)"cross2", 1, 1, -1, 5, gSfxDirtBikeNames},
+    {(int)"scross1", 2, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)"scross2", 2, 1, -1, 5, gSfxDirtBikeNames},
+    {(int)"fstyle", 4, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)"trial", 3, 0, -1, 5, gSfxDirtBikeNames},
+    {(int)"speed1", 5, 0, -1, 8, gSfxRoadBikeNames},
+    {(int)"speed2", 5, 1, -1, 8, gSfxRoadBikeNames},
+    {(int)"dragster", 6, 0, -1, 8, gSfxRoadBikeNames},
 };
 // clang-format on
 
