@@ -24,6 +24,35 @@ typedef struct {
   char name[16];
 } CdlFILE;
 
+/* The drive's commands (CdControl's com), the modes CdlSetmode sets and
+ * CdRead/CdRead2 read in, and what CdReady and CdSync return */
+enum {
+  CdlNop = 0x01,
+  CdlPlay = 0x03,
+  CdlReadN = 0x06,
+  CdlPause = 0x09,
+  CdlSetfilter = 0x0D,
+  CdlSetmode = 0x0E,
+  CdlSeekL = 0x15
+};
+
+enum {
+  CdlModeDA = 0x01,    /* CD-DA played */
+  CdlModeAP = 0x02,    /* paused at the track's end */
+  CdlModeSF = 0x08,    /* the ADPCM's subheader filter on */
+  CdlModeSize1 = 0x20, /* 2340-byte sectors */
+  CdlModeRT = 0x40,    /* ADPCM played */
+  CdlModeSpeed = 0x80, /* double speed */
+  CdlModeStream = 0x100
+};
+
+enum {
+  CdlNoIntr = 0x00,
+  CdlDataReady = 0x01,
+  CdlComplete = 0x02,
+  CdlDiskError = 0x05
+};
+
 #ifdef __cplusplus
 extern "C" {
 #endif

@@ -75,7 +75,7 @@ void CdDaUpdate(void) {
     return;
   }
   status = CD_sync(1, 0);
-  if (status == 5) {
+  if (status == CdlDiskError) {
     gCdDaStatus = 8;
     if (CdShellOpen()) {
       gCdDaShellOpen = 1;
@@ -87,29 +87,29 @@ void CdDaUpdate(void) {
     }
     return;
   }
-  if (status != 2) {
+  if (status != CdlComplete) {
     return;
   }
   if (gCdDaState == 9) {
     SET_CD_VOLUME(gCdDaVolume);
-    param[0] = 3;
-    CdControlB(0xE, param, result);
-    CdControlF(3, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
+    param[0] = CdlModeDA | CdlModeAP;
+    CdControlB(CdlSetmode, param, result);
+    CdControlF(CdlPlay, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
     gCdDaState = 11;
   }
   if (gCdDaState == 10) {
     SET_CD_VOLUME(gCdDaFadeVolume >> 16);
     if (!(gCdDaFadeStep < gCdDaFadeSteps)) {
-      CdControlF(9, 0);
+      CdControlF(CdlPause, 0);
       gCdDaState = 12;
     }
     gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
     gCdDaFadeStep++;
   } else if (gCdDaState == 12) {
     SET_CD_VOLUME(gCdDaVolume);
-    param[0] = 3;
-    CdControlB(0xE, param, result);
-    CdControlF(3, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
+    param[0] = CdlModeDA | CdlModeAP;
+    CdControlB(CdlSetmode, param, result);
+    CdControlF(CdlPlay, (u8 *)&gCdDaToc[gCdDaTracks[gCdDaTrack]]);
     gCdDaState = 11;
   }
   if (gCdDaState == 7) {
@@ -117,9 +117,9 @@ void CdDaUpdate(void) {
       SET_CD_VOLUME(gCdDaFadeVolume >> 16);
     }
     if (!(gCdDaFadeStep < gCdDaFadeSteps) || !gCdDaVolume) {
-      param[0] = 0x80;
-      CdControlB(0xE, param, result);
-      CdControlF(9, 0);
+      param[0] = CdlModeSpeed;
+      CdControlB(CdlSetmode, param, result);
+      CdControlF(CdlPause, 0);
       gCdDaState = 0;
     }
     gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
@@ -128,7 +128,7 @@ void CdDaUpdate(void) {
   if (gCdDaState == 13) {
     SET_CD_VOLUME(gCdDaFadeVolume >> 16);
     if (!(gCdDaFadeStep < gCdDaFadeSteps)) {
-      CdControlF(9, 0);
+      CdControlF(CdlPause, 0);
       gCdDaState = 14;
     }
     gCdDaFadeVolume -= (gCdDaVolume << 16) / gCdDaFadeSteps;
@@ -136,7 +136,7 @@ void CdDaUpdate(void) {
   }
   if (gCdDaState == 15) {
     SET_CD_VOLUME(gCdDaVolume);
-    CdControlF(3, 0);
+    CdControlF(CdlPlay, 0);
     gCdDaState = 11;
   }
 }
@@ -144,7 +144,7 @@ void CdDaUpdate(void) {
 /* The drive's callback: notes errors and, at the end of a track, goes on
  * to the next one (or back to the first when looping). */
 void CdDaReady(int status, u8 *result) {
-  if (status == 5) {
+  if (status == CdlDiskError) {
     gCdDaStatus = 8;
     if (result[0] & 0x10) {
       gCdDaShellOpen = 1;
@@ -157,7 +157,7 @@ void CdDaReady(int status, u8 *result) {
   }
   if (status == 4 && gCdDaState == 11) {
     gCdDaEndedFlag = 1;
-    CdControlF(9, 0);
+    CdControlF(CdlPause, 0);
     if (gCdDaTrack < gCdDaTrackCount - 1) {
       gCdDaTrack++;
       gCdDaState = 9;
@@ -333,7 +333,7 @@ void CdDaStart(void (*f)(int)) {
 void CdDaEnd(void) {
   gCdDaOn = 0;
   gCdDaErrorCallback = 0;
-  CdControlB(9, 0, 0);
+  CdControlB(CdlPause, 0, 0);
   EnterCriticalSection();
   InterruptCallback(2, 0);
   ExitCriticalSection();
