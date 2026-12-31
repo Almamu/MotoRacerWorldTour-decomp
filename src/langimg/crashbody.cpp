@@ -252,7 +252,7 @@ void CrashBody::Start(Vector3 *velocity, CollPos *ground, int touch,
         m.Apply(&v, &w);
         m_moveVelocity.Set(w);
       }
-      if (bike->m_3DE) {
+      if (bike->m_riderTrackCount) {
         m_fallTrack = gCrashFallTrack[m_fall];
         bike->m_player.Start((AnimTrack *)bike->m_riderTracks[m_fallTrack],
                              gTimer.m_gameTime, m_owner->m_curPose);

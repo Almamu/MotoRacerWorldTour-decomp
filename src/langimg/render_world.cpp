@@ -800,7 +800,7 @@ void Screen::Init() {
   m_align = Font::ANCHOR_X_MIDDLE | Font::ANCHOR_Y_MIDDLE;
   m_camera = 0;
   m_focal = 0x276000;
-  m_F4 = 0x276000;
+  m_unusedF4 = 0x276000;
   m_depth = 0;
   m_depthScale = 0;
   m_depthStart = 0x1000;

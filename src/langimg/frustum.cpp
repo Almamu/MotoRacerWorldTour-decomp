@@ -1638,7 +1638,7 @@ void Track::GroupAi(CModuleMr3 *w) {
   int i;
   int j;
 
-  m_00 = 0;
+  m_unused00 = 0;
   for (i = 0; i < 7; i++) {
     m_groupSize[i] = 0;
   }
@@ -1780,11 +1780,11 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
       TrackGateList *s2 = &t->m_lists[p->m_sec2];
       Vector3 *n2;
 
-      p->m_s1 = p->m_d1 + n1->Dot(*pos);
+      p->m_s1 = p->m_n1Offset + n1->Dot(*pos);
       n2 = &p->m_n2;
       while (p->m_s1 < 0) {
         p->m_n2.Set(p->m_n1);
-        p->m_d2 = p->m_d1;
+        p->m_n2Offset = p->m_n1Offset;
         p->m_pt2 = p->m_pt1;
         p->m_sec2 = p->m_sec1;
         if (--p->m_pt1 < 0) {
@@ -1794,17 +1794,17 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           }
           p->m_pt1 = s1->m_count - 1;
         }
-        p->m_d1 = PlaneOf(&p->m_n1, &s1->m_gates[p->m_pt1]);
-        p->m_s1 = p->m_d1 + p->m_n1.Dot(*pos);
+        p->m_n1Offset = PlaneOf(&p->m_n1, &s1->m_gates[p->m_pt1]);
+        p->m_s1 = p->m_n1Offset + p->m_n1.Dot(*pos);
       }
       n2 = &p->m_n2;
-      p->m_s2 = -(p->m_d2 + n2->Dot(*pos));
+      p->m_s2 = -(p->m_n2Offset + n2->Dot(*pos));
       while (p->m_s2 <= 0) {
         Vector3 *m1 = &p->m_n1;
         int k = -1;
 
         m1->Set(p->m_n2);
-        p->m_d1 = p->m_d2;
+        p->m_n1Offset = p->m_n2Offset;
         p->m_sec1 = p->m_sec2;
         p->m_pt1 = p->m_pt2;
         p->m_pt2++;
@@ -1841,15 +1841,15 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
             if ((p->m_pt1 = p->m_pt2 - 1) < 0) {
               p->m_pt1 = t->m_lists->m_count - 1;
             }
-            p->m_d1 =
+            p->m_n1Offset =
                 PlaneOf(&p->m_n1, &t->m_lists[p->m_sec1].m_gates[p->m_pt1]);
           }
         }
         s2 = &t->m_lists[p->m_sec2];
         s1 = &t->m_lists[p->m_sec1];
-        p->m_d2 = PlaneOf(&p->m_n2, &s2->m_gates[p->m_pt2]);
-        p->m_s2 = -(p->m_d2 + p->m_n2.Dot(*pos));
-        p->m_s1 = p->m_d1 + m1->Dot(*pos);
+        p->m_n2Offset = PlaneOf(&p->m_n2, &s2->m_gates[p->m_pt2]);
+        p->m_s2 = -(p->m_n2Offset + p->m_n2.Dot(*pos));
+        p->m_s1 = p->m_n1Offset + m1->Dot(*pos);
       }
       {
         int d;
@@ -1940,7 +1940,7 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
       }
       p->m_sec1 = bs;
       p->m_pt1 = bp;
-      p->m_d1 = PlaneOf(&p->m_n1, &t->m_lists[bs].m_gates[bp]);
+      p->m_n1Offset = PlaneOf(&p->m_n1, &t->m_lists[bs].m_gates[bp]);
       p->m_pt2 = p->m_pt1 + 1;
       p->m_sec2 = p->m_sec1;
       if (p->m_pt2 >= t->m_lists[p->m_sec2].m_count) {
@@ -1951,7 +1951,8 @@ void Track::PlaceBike(int i, CModuleMr3 *w, int again) {
           p->m_sec2 = 0;
         }
       }
-      p->m_d2 = PlaneOf(&p->m_n2, &t->m_lists[p->m_sec2].m_gates[p->m_pt2]);
+      p->m_n2Offset =
+          PlaneOf(&p->m_n2, &t->m_lists[p->m_sec2].m_gates[p->m_pt2]);
       p->m_placed = 1;
       PlaceBike(i, w, again);
     }
@@ -2238,7 +2239,7 @@ RaceEntry *Track::LinkRing(CModuleMr3 *w) {
 
       if (a && a == b && now - list[j]->m_neighbourTime > 10000) {
         list[j]->m_neighbourTime = now;
-        list[j]->m_534 = 0;
+        list[j]->m_neighbourTurnPositive = 0;
       }
       list[j]->m_bike->m_racePos.m_lastPrev = list[j]->m_bike->m_racePos.m_prev;
     }
@@ -2303,11 +2304,11 @@ static inline void VecUnset(Vector3 *v) {
 void RacePos::Unset() {
   RacePos *c = this;
   VecUnset(&c->m_n1);
-  c->m_d1 = RacePos::UNSET;
+  c->m_n1Offset = RacePos::UNSET;
   c->m_s1 = RacePos::UNSET;
   c->m_frac = RacePos::UNSET;
   VecUnset(&c->m_n2);
-  c->m_d2 = RacePos::UNSET;
+  c->m_n2Offset = RacePos::UNSET;
   c->m_s2 = RacePos::UNSET;
   c->m_sec1 = RacePos::UNSET;
   c->m_pt1 = RacePos::UNSET;
@@ -2321,7 +2322,7 @@ void RacePos::Unset() {
   c->m_placed = 0;
   c->m_lastDist = 0;
   c->m_dist = 0;
-  c->m_58 = 0;
+  c->m_unused58 = 0;
   c->m_lastPrev = 0;
   c->m_lane = 0;
   c->m_ahead = 0;

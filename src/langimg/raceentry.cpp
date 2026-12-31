@@ -544,7 +544,7 @@ void RaceEntry::SetCockpit(CModuleMr3 *c) {
 void RaceEntry::SetMode(int v) { m_flagBytes[1] = v; }
 
 void RaceEntry::ClearState() {
-  m_18B = 0;
+  m_unused18B = 0;
   m_horn = 0;
   m_startTrack = -1;
   m_topSpeed = 0;

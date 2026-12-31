@@ -41,7 +41,7 @@ struct Screen {
   CameraLens m_lens; // 0xA0 (its m_focal, the focal length, is the GTE's
                      // projection distance)
   int m_focal;       // the focal length, << 12
-  int m_F4;          // only written, never read
+  int m_unusedF4; // only written (0x276000, then the race module's), never read
   short m_centreX, m_centreY;   // its centre (the renderer's)
   short m_centreX2, m_centreY2; // again, never read
   int m_depth;                  // 0x100, its depth's size

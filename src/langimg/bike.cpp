@@ -3348,8 +3348,8 @@ void CobjetMotoHumain::ResetSuspension() {
 
 /* The springs: each wheel's (front with the motion's 0x14 and 0x1C, rear with
  * 0x18 and 0x20) stiffness and damping, raised by the motor's tuning entry,
- * two thirds of it for a slow bike whose owner's value at 0x4FA is under
- * 0x1000, into the force's y at 0x2F8; then the value at 0x554's change
+ * two thirds of it for a slow bike whose rider looks back (m_lookBlend under
+ * 0x1000), into the force's y at 0x2F8; then the value at 0x554's change
  * against 0x55C pushes it too, and kind 3 bikes in the air get a push along
  * their heading. */
 void CobjetMotoHumain::Springs() {
@@ -3359,7 +3359,7 @@ void CobjetMotoHumain::Springs() {
   int s;
 
   if ((u8)(m_motorKind - 1) < 2 && m_speed <= 0x1000) {
-    half = m_entry->m_lookBlend < 0x1000;
+    half = m_entry->m_rider.m_lookBlend < 0x1000;
   }
   m = m_state;
   if (m->m_frontDown) {
@@ -5886,11 +5886,11 @@ inline void RacePos::CopyFrom(RacePos *s) {
   m_ahead = s->m_ahead;
   m_behind = s->m_behind;
   m_n1.Set(s->m_n1);
-  m_d1 = s->m_d1;
+  m_n1Offset = s->m_n1Offset;
   m_s1 = s->m_s1;
   m_frac = s->m_frac;
   m_n2.Set(s->m_n2);
-  m_d2 = s->m_d2;
+  m_n2Offset = s->m_n2Offset;
   m_s2 = s->m_s2;
   m_sec1 = s->m_sec1;
   m_pt1 = s->m_pt1;
@@ -5898,7 +5898,7 @@ inline void RacePos::CopyFrom(RacePos *s) {
   m_pt2 = s->m_pt2;
   m_lastDist = s->m_lastDist;
   m_dist = s->m_dist;
-  m_58 = s->m_58;
+  m_unused58 = s->m_unused58;
   m_lane = s->m_lane;
   m_place = s->m_place;
   m_groupRank = s->m_groupRank;

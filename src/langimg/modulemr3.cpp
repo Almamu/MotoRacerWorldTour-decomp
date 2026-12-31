@@ -87,7 +87,7 @@ CModuleMr3::CModuleMr3() {
   m_replaying = 0;
   m_viewScale = 1;
   m_focal = 0x1000;
-  m_454 = 0x1000;
+  m_unused454 = 0x1000;
   m_aiTunings = 0;
   m_384 = 0;
   m_motors = 0;
@@ -161,7 +161,7 @@ int CModuleMr3::DisplayOn() {
       t = (Screen *)p->SelectScreen(m_viewScreen[i]);
       m_frustums[i].SetLens(&t->m_lens);
       t->m_focal = m_focal;
-      t->m_F4 = m_454;
+      t->m_unusedF4 = m_unused454;
       t->m_camera = m_cameras[i];
       i--;
     } while (i >= 0);

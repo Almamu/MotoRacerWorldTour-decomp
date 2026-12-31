@@ -1572,13 +1572,13 @@ void RaceEntry::Animate(Pose *p) {
   l->SetPoseListed(&p[8], 0x18, gRiderPartIds);
   m_chains = 0;
   if (now - m_neighbourTime < 250) {
-    if (m_534) {
-      Rider()->SetNeighbourTurn(0x320);
+    if (m_neighbourTurnPositive) {
+      m_rider.SetNeighbourTurn(0x320);
     } else {
-      Rider()->SetNeighbourTurn(-0x320);
+      m_rider.SetNeighbourTurn(-0x320);
     }
   } else {
-    Rider()->SetNeighbourTurn(0);
+    m_rider.SetNeighbourTurn(0);
   }
   show = 0;
   still = m_bike->m_onGround;
@@ -1598,7 +1598,7 @@ void RaceEntry::Animate(Pose *p) {
     } else {
       ((MotoAi *)d)->Crash();
     }
-    m_poseSet = 0;
+    m_rider.m_poseSet = 0;
   } else {
     none = -1;
     if ((u8)(m_crashAsk + 4) < 4) {
@@ -1646,7 +1646,7 @@ void RaceEntry::Animate(Pose *p) {
         } else {
           ((MotoAi *)d)->Crash();
         }
-        m_poseSet = 0;
+        m_rider.m_poseSet = 0;
         if (!m_player.m_on) {
           m_crashAsk = 0;
         }
@@ -1667,7 +1667,7 @@ void RaceEntry::Animate(Pose *p) {
           e->m_seqDone = k;
         } else {
           if (e->m_seqDone != k) {
-            if (e->m_seqDone < m_3DE - FIRST_TRICK_TRACK) {
+            if (e->m_seqDone < m_riderTrackCount - FIRST_TRICK_TRACK) {
               m_trick = e->m_seqDone + FIRST_TRICK_TRACK;
               if (!still && !m_trickTime) {
                 if (m_index != k && gTrickMsg) {
@@ -1692,7 +1692,8 @@ void RaceEntry::Animate(Pose *p) {
     }
   }
   pl = &m_player;
-  if (show && m_3DE > FIRST_TRICK_TRACK && m_trick >= FIRST_TRICK_TRACK) {
+  if (show && m_riderTrackCount > FIRST_TRICK_TRACK &&
+      m_trick >= FIRST_TRICK_TRACK) {
     // the tricks from 26 on have messages
     TrickName *t = &gTrickMessages[m_trick - FIRST_TRICK_TRACK];
 
@@ -1776,16 +1777,16 @@ void RaceEntry::Animate(Pose *p) {
       m_trickSfx = 0;
     }
   } else if ((int)(m_flags << 26) >> 27 == 1) {
-    if (m_poseSet || !m_curPose) {
+    if (m_rider.m_poseSet || !m_curPose) {
       if (m_crashing) {
         m_curPose = &p[1];
       } else {
         int k = m_info->m_category;
 
         if ((u32)(k - 5) < 2) {
-          Rider()->AnimFromInput(this, (Pose *)p);
+          m_rider.AnimFromInput(this, (Pose *)p);
         } else {
-          Rider()->AnimRide(this, (Pose *)p, k != 1);
+          m_rider.AnimRide(this, (Pose *)p, k != 1);
         }
         if (!m_crashAsk) {
           m_chains = 0xF;
@@ -1800,9 +1801,9 @@ void RaceEntry::Animate(Pose *p) {
       int k = m_info->m_category;
 
       if ((u32)(k - 5) < 2) {
-        Rider()->AnimHold(this, (Pose *)p);
+        m_rider.AnimHold(this, (Pose *)p);
       } else {
-        Rider()->AnimRide(this, (Pose *)p, k == 2);
+        m_rider.AnimRide(this, (Pose *)p, k == 2);
         if (!m_crashAsk) {
           m_chains = 0xF;
         }
@@ -1814,11 +1815,11 @@ void RaceEntry::Animate(Pose *p) {
   if (still) {
     m_airFrames = 0;
   }
-  if (m_poseSet) {
+  if (m_rider.m_poseSet) {
     ((Anim *)l)->EasePoseListed(m_curPose, 0x18, gRiderPartIds);
   } else {
     ((Anim *)l)->SetAnglesListed(m_curPose, 0x18, gRiderPartIds);
-    m_poseSet = 1;
+    m_rider.m_poseSet = 1;
   }
 }
 
@@ -1845,12 +1846,12 @@ void RaceEntry::Reset() {
 
   m_hidden = 0;
   m_neighbourTime = -10000;
-  m_534 = 0;
+  m_neighbourTurnPositive = 0;
   if (m_cockpit) {
     ((Cockpit *)m_cockpit)->Reset(this);
   }
-  Rider()->Reset();
-  m_poseSet = 0;
+  m_rider.Reset();
+  m_rider.m_poseSet = 0;
   m_crashAsk = 0;
   m_crashStart = 0;
   m_crashing = 0;
