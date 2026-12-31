@@ -626,7 +626,7 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
     int green;
     int blue;
 
-    strips = pic->width >> 4; // WORKBUF_STRIP_WIDTH's
+    strips = pic->width >> 4; // WORK_BUF_STRIP_WIDTH's
     bitstream =
         (u8 *)(&pic->data[strips] + 1); // past MCOL and the strips' sizes
     DecDCTReset(0);
@@ -639,14 +639,14 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
       if (runLevelBytes + stripWords * 4 < m_size) {
         VlcDecode((u_long *)bitstream, (u_long *)m_base);
         DecDCTin((u_long *)m_base, mode);
-        rect.w = WORKBUF_STRIP_WIDTH;
+        rect.w = WORK_BUF_STRIP_WIDTH;
         rect.y = y;
-        rect.x = x + i * WORKBUF_STRIP_WIDTH;
+        rect.x = x + i * WORK_BUF_STRIP_WIDTH;
         rect.h = pic->height;
         DecDCTout(stripOut, stripWords);
         DecDCToutSync(0);
         if (mode) {
-          Rgb24To15(stripOut, WORKBUF_STRIP_WIDTH, pic->height);
+          Rgb24To15(stripOut, WORK_BUF_STRIP_WIDTH, pic->height);
         } else {
           pixel = (short *)stripOut;
           count = stripWords * 2;
@@ -680,10 +680,11 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y) {
       VlcInit();
       VlcDecode((u_long *)data, (u_long *)m_base);
       DecDCTin((u_long *)m_base, DECODE_15BIT);
-      rect.w = WORKBUF_STRIP_WIDTH;
+      rect.w = WORK_BUF_STRIP_WIDTH;
       rect.y = y;
       rect.h = pic->height;
-      for (rect.x = x; rect.x < x + pic->width; rect.x += WORKBUF_STRIP_WIDTH) {
+      for (rect.x = x; rect.x < x + pic->width;
+           rect.x += WORK_BUF_STRIP_WIDTH) {
         DecDCTout(out, words);
         DecDCToutSync(0);
         LoadImage(&rect, out);

@@ -44,7 +44,7 @@ Display::~Display() { Display::Close(); }
 void Display::Defaults() {
   int value;
 
-  value = KIND_PLAYSTATION;
+  value = DISPLAY_BASE_KIND_PLAYSTATION;
   m_kind = value;
   value = 14; // lines down from the top
   m_y = value;
@@ -66,18 +66,18 @@ void Display::Defaults() {
 }
 
 /* The display set up for width by height: two drawing and two display
- * buffers, one above the other up to BUFFER_HEIGHT lines high, in the same
- * place above that (interlaced, 0x15C set). */
+ * buffers, one above the other up to DISPLAY_BUFFER_HEIGHT lines high, in the
+ * same place above that (interlaced, 0x15C set). */
 int Display::Setup(int unused, int width, int height, int depth) {
   int ready = DisplayBase::Setup(unused, width, height, depth);
 
   ResetGraph(3); // libgpu's mode 3: reset, the environments kept
   SetGraphDebug(0);
   SetCallbacks();
-  if (height <= BUFFER_HEIGHT) {
+  if (height <= DISPLAY_BUFFER_HEIGHT) {
     SetDefDrawEnv(&m_draw[0], 0, 0, width, height);
-    SetDefDrawEnv(&m_draw[1], 0, BUFFER_HEIGHT, width, height);
-    SetDefDispEnv(&m_disp[0], 0, BUFFER_HEIGHT, width, height);
+    SetDefDrawEnv(&m_draw[1], 0, DISPLAY_BUFFER_HEIGHT, width, height);
+    SetDefDispEnv(&m_disp[0], 0, DISPLAY_BUFFER_HEIGHT, width, height);
     SetDefDispEnv(&m_disp[1], 0, 0, width, height);
     m_front = 0;
   } else {
@@ -187,13 +187,13 @@ int Display::Clear(RECT *rect) {
     area.x = 0;
     area.y = 0;
     area.w = m_disp[0].disp.w;
-    area.h = VRAM_HEIGHT;
+    area.h = DISPLAY_VRAM_HEIGHT;
     ClearImage(&area, 0, 0, 0);
     area.x = 0;
-    area.y = VRAM_HEIGHT - 2;
+    area.y = DISPLAY_VRAM_HEIGHT - 2;
     area.w = m_disp[0].disp.w;
     area.h = 1;
-    MoveImage(&area, 0, VRAM_HEIGHT - 1);
+    MoveImage(&area, 0, DISPLAY_VRAM_HEIGHT - 1);
   } else {
     ClearImage(rect, 0, 0, 0);
   }
@@ -248,10 +248,10 @@ int Display::Flip() {
   }
   lines = VSync(lines); // the horizontal blanks since the last
   m_vsync = lines;
-  m_frameLen = m_wait * LINES_PER_FRAME;
+  m_frameLen = m_wait * DISPLAY_LINES_PER_FRAME;
   if (m_frameLen < lines) {
-    m_frameLen =
-        (lines + LINES_PER_FRAME - 1) / LINES_PER_FRAME * LINES_PER_FRAME;
+    m_frameLen = (lines + DISPLAY_LINES_PER_FRAME - 1) /
+                 DISPLAY_LINES_PER_FRAME * DISPLAY_LINES_PER_FRAME;
   }
   m_drawTime = gDrawTime;
   PutDrawEnv(&m_draw[gDrawBuffer]);
@@ -312,7 +312,7 @@ void Display::DrawArea(int x, int y, int width, int height) {
     packet = (u_long *)gPacketNext;
     packet[0] = tag;
     packet[1] = GPU_DRAW_AREA_TOP_LEFT << GPU_CODE_SHIFT |
-                (((y + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
+                (((y + buffer * DISPLAY_BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
                  << GPU_AREA_Y_SHIFT) |
                 (x & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
@@ -321,10 +321,11 @@ void Display::DrawArea(int x, int y, int width, int height) {
     corner[2] = tag;
     corner += 2;
     gPacketNext = (u8 *)corner;
-    corner[1] = GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
-                (((bottom + buffer * BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
-                 << GPU_AREA_Y_SHIFT) |
-                (right & GPU_AREA_COORD_MASK);
+    corner[1] =
+        GPU_DRAW_AREA_BOTTOM_RIGHT << GPU_CODE_SHIFT |
+        (((bottom + buffer * DISPLAY_BUFFER_HEIGHT) & GPU_AREA_COORD_MASK)
+         << GPU_AREA_Y_SHIFT) |
+        (right & GPU_AREA_COORD_MASK);
     ADD_PRIM(OtBuffer::Entry(gOt, gOtBuffer->m_len + gOtBuffer->m_margin - 1),
              gPacketNext);
     gPacketNext += 2 * sizeof(u_long);

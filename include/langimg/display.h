@@ -19,6 +19,9 @@
 // slot: a module on display i (its m_18) gets it with
 // gDisplayTable.GetDisplay(i).
 
+// m_otKind: the screens' tables linked (LinkOts)
+#define SCREEN_LIST_OT_LINKED 1
+
 // The screens drawn to, and the one selected (Select). chunk_59
 // makes them: m_leadCount screens first, then m_rows rows of m_rowLen (a
 // player's row of screens: player i's first is m_leadCount + i * m_rowLen).
@@ -40,7 +43,6 @@ struct ScreenList {
     LAYOUT_ABOVE_BELOW, // two rows, one above the other
     LAYOUT_SIDE_BY_SIDE // two rows side by side
   };
-  enum { OT_LINKED = 1 }; // m_otKind: the screens' tables linked (LinkOts)
 
   int m_n;           // m_leadCount + m_rows * m_rowLen
   int m_leadCount;   // the screens before the rows
@@ -53,7 +55,7 @@ struct ScreenList {
   Screen *m_screens; // the screens themselves
   int m_layout; // 0x28: the screens' layout (ScreenList::SetLayout's mode), or
                 // LAYOUT_NONE
-  int m_otKind; // passed to Screen::AllocOt; OT_LINKED
+  int m_otKind; // passed to Screen::AllocOt; SCREEN_LIST_OT_LINKED
   OtBuffer *m_ots; // the ordering tables Display::Flip draws
   int m_cur;       // 0x34
 
@@ -86,28 +88,28 @@ struct ScreenList {
 // What's called each vertical blank (gVSyncHook, chunk_52's)
 typedef void (*VSyncHook)(int a);
 
+// The display's kinds (m_kind, DisplayHolder's): the ports' platforms, only
+// the PlayStation's made
+#define DISPLAY_BASE_KIND_PLAYSTATION 6
+#define DISPLAY_BASE_MIN_PACKETS_SIZE 0x800 // m_minPacketsSize
+
 // The base class (gDisplayTable's file): its fields, then the vtable pointer
 // at 0x68
 class DisplayBase {
 public:
-  // The display's kinds (m_kind, DisplayHolder's): the ports' platforms, only
-  // the PlayStation's made
-  enum { KIND_PLAYSTATION = 6 };
-
   int m_unused00; // only cleared
   int m_lost; // while it's set the module runner draws none of the display's
               // modules; Restore clears it
-  int m_kind; // KIND_PLAYSTATION
+  int m_kind; // DISPLAY_BASE_KIND_PLAYSTATION
   int m_width, m_height; // DisplayBase::Setup's (the screens' size)
   int m_depth;           // its colour depth (16), never read
   int m_unusedSetupArg;  // DisplayBase::Setup's first (0), never read
   int m_ready; // set up (Display::Setup's result): drawn each frame (chunk_26)
-  int m_unused20;    // only cleared
-  int m_packetsSize; // 0x24: a frame's
-  u8 *m_packets;     // 0x28: the packets' buffer (both frames' halves)
-  enum { MIN_PACKETS_SIZE = 0x800 }; // m_minPacketsSize
-  int m_minPacketsSize;              // AllocPackets allocates only above it
-  ScreenList m_screens;              // 0x30
+  int m_unused20;       // only cleared
+  int m_packetsSize;    // 0x24: a frame's
+  u8 *m_packets;        // 0x28: the packets' buffer (both frames' halves)
+  int m_minPacketsSize; // AllocPackets allocates only above it
+  ScreenList m_screens; // 0x30
 
   DisplayBase();
   virtual ~DisplayBase();
@@ -145,14 +147,15 @@ public:
 // whose registers g->SelectScreen(0) doesn't give (cardpages.cpp)
 #define DISPLAY_VT(d) (*(VtEntry **)((u8 *)(d) + 0x68))
 
+// the two buffers' lines, one above the other up to it
+#define DISPLAY_BUFFER_HEIGHT 256
+#define DISPLAY_VRAM_HEIGHT 512 // VRAM's lines (Clear)
+// PAL's horizontal blanks a vertical blank (Flip)
+#define DISPLAY_LINES_PER_FRAME 312
+
 // The PlayStation's (chunk_52, 0x184 bytes)
 class Display : public DisplayBase {
 public:
-  enum {
-    BUFFER_HEIGHT = 256, // the two buffers' lines, one above the other up to it
-    VRAM_HEIGHT = 512,   // VRAM's lines (Clear)
-    LINES_PER_FRAME = 312 // PAL's horizontal blanks a vertical blank (Flip)
-  };
   DRAWENV m_draw[2]; // 0x6C: each buffer's
   DISPENV m_disp[2]; // 0x124
   int m_wait;        // 0x14C: the frames each takes
@@ -202,7 +205,7 @@ public:
 // What makes the display, of a kind, and holds it (0x20 bytes)
 class DisplayHolder {
 public:
-  int m_kind;         // 0x00: DisplayBase::KIND_PLAYSTATION
+  int m_kind;         // 0x00: DISPLAY_BASE_KIND_PLAYSTATION
   Display *m_display; // 0x04
   int m_open;         // 0x08: DisplayHolder::Open's result
   short m_x, m_y;     // 0x0C: the screen's position
@@ -216,11 +219,12 @@ public:
   int Open();
 };
 
+#define DISPLAY_TABLE_MAX_DISPLAYS 1
+
 // The holders, one slot (gDisplayTable)
 class DisplayTable {
 public:
-  enum { MAX_DISPLAYS = 1 };
-  DisplayHolder *m_items[MAX_DISPLAYS];
+  DisplayHolder *m_items[DISPLAY_TABLE_MAX_DISPLAYS];
 
   DisplayTable();
   ~DisplayTable();

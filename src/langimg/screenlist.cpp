@@ -155,7 +155,7 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y,
   u_long *data = pic->m_data;
 
   if (!bcmp(data, "MCOL", 4)) {
-    int strips = pic->m_width >> 4; // STRIP_WIDTH's
+    int strips = pic->m_width >> 4; // WORK_BUF_STRIP_WIDTH's
     u_long *bitstream = pic->m_data + strips + 1;
     int i;
 
@@ -177,14 +177,14 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y,
 
           VlcDecode(bitstream, (u_long *)m_base);
           DecDCTin((u_long *)m_base, mode);
-          rect.w = STRIP_WIDTH;
+          rect.w = WORK_BUF_STRIP_WIDTH;
           rect.y = y;
-          rect.x = x + i * STRIP_WIDTH;
+          rect.x = x + i * WORK_BUF_STRIP_WIDTH;
           rect.h = pic->m_height;
           DecDCTout(out, words);
           DecDCToutSync(0);
           if (mode) {
-            Rgb24To15(out, STRIP_WIDTH, pic->m_height);
+            Rgb24To15(out, WORK_BUF_STRIP_WIDTH, pic->m_height);
           } else if (pixel = (u16 *)out, mask) {
             int maskStride = pic->m_width >> 4;
             u16 *maskWord =
@@ -195,7 +195,7 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y,
               int bits = Swap16(*maskWord);
               int k;
 
-              for (k = 0; k < STRIP_WIDTH; k++, pixel++) {
+              for (k = 0; k < WORK_BUF_STRIP_WIDTH; k++, pixel++) {
                 if (bits & 0x8000) { // the strip's next pixel, from the left
                   *pixel = 0;
                 }
@@ -244,10 +244,11 @@ int WorkBuf::DecodePicture(BsPicture *pic, int mode, int x, int y,
       VlcTableLoad();
       VlcDecode(data, (u_long *)m_base);
       DecDCTin((u_long *)m_base, DECODE_15BIT);
-      rect.w = STRIP_WIDTH;
+      rect.w = WORK_BUF_STRIP_WIDTH;
       rect.y = y;
       rect.h = pic->m_height;
-      for (rect.x = x; rect.x < x + pic->m_width; rect.x += STRIP_WIDTH) {
+      for (rect.x = x; rect.x < x + pic->m_width;
+           rect.x += WORK_BUF_STRIP_WIDTH) {
         DecDCTout(out, words);
         DecDCToutSync(0);
         LoadImage(&rect, out);
@@ -454,10 +455,10 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
       screen->m_camera = 0;
       screen->m_drawn = 1;
       screen->m_used = 0;
-      screen->SetWidth(Screen::UNSET);
-      screen->SetHeight(Screen::UNSET);
-      screen->SetX(Screen::UNSET);
-      screen->SetY(Screen::UNSET);
+      screen->SetWidth(SCREEN_UNSET);
+      screen->SetHeight(SCREEN_UNSET);
+      screen->SetX(SCREEN_UNSET);
+      screen->SetY(SCREEN_UNSET);
       screen->SetMarginLeft(0);
       screen->SetMarginTop(0);
       screen->SetMarginRight(0);
@@ -511,7 +512,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
           if (row == 0) {
             screen->SetMarginLeft(marginX + 12);
             screen->SetLeft(0, 0);
-            screen->SetWidth(Screen::WHOLE / 2);
+            screen->SetWidth(SCREEN_WHOLE / 2);
             screen->m_align = Font::ANCHOR_Y_MIDDLE;
           } else {
             screen->SetMarginLeft(marginX);
@@ -616,7 +617,7 @@ int ScreenList::SetLayout(int force, int mode, va_list ap) {
               screen->SetHeight(tileHeight << 16);
             }
           } else if (i == 7) {
-            screen->SetHeight(Screen::WHOLE / 2);
+            screen->SetHeight(SCREEN_WHOLE / 2);
             if (row == 0) {
               screen->SetMarginTop(8);
               screen->SetAbove(0, 0);
@@ -908,7 +909,7 @@ int ScreenList::ClearOts() {
 /* The tag searched for is read first (`end`, masked), then the new link, then
  * the list's start: in that order the loads take the original's registers. */
 int ScreenList::LinkOts() {
-  if (m_n > 0 && m_otKind == OT_LINKED) {
+  if (m_n > 0 && m_otKind == SCREEN_LIST_OT_LINKED) {
     int lastIndex = ScreenList::Find(1);
 
     if (lastIndex > 0) {

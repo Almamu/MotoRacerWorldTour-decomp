@@ -20,15 +20,14 @@ struct TimerTime {
 #define TIMER_NO_FPS 999             // m_avgFps with no frames counted yet
 #define TIMER_LINE_US 64             // a display line's length, in microseconds
 
+#define TIMER_HISTORY 4           // the frames m_avgFps is over
+#define TIMER_RESTART_FRAME_MS 35 // a frame's length after a restart
+#define TIMER_MIN_FRAME_MS 20     // m_frameMs' clamp
+#define TIMER_MAX_FRAME_MS 66
+#define TIMER_TIME_MASK 0x3FFFFFFF // m_now's time (m_t) in m_nowWord
+
 // 0x60 bytes
 struct Timer {
-  enum {
-    HISTORY = 4,           // the frames m_avgFps is over
-    RESTART_FRAME_MS = 35, // a frame's length after a restart
-    MIN_FRAME_MS = 20,     // m_frameMs' clamp
-    MAX_FRAME_MS = 66,
-    TIME_MASK = 0x3FFFFFFF // m_now's time (m_t) in m_nowWord
-  };
 
   int m_last;    // the clock at the last frame (35 ms back after a restart)
   int m_runTime; // real time, not paused
@@ -37,12 +36,12 @@ struct Timer {
   int m_unused08;
   int m_unused0C;
   int m_prevGameTime;
-  int m_gameTime;      // the game's time: its frames' lengths added up
-  int m_frameMs;       // this frame's length for the game (20 to 66, 0 paused)
-  int m_frames;        // frames counted, not paused
-  int m_fps;           // 1000 / m_elapsed (16.16)
-  int m_avgFps;        // over the last HISTORY frames (16.16)
-  int m_hist[HISTORY]; // the last frames' lengths
+  int m_gameTime; // the game's time: its frames' lengths added up
+  int m_frameMs;  // this frame's length for the game (20 to 66, 0 paused)
+  int m_frames;   // frames counted, not paused
+  int m_fps;      // 1000 / m_elapsed (16.16)
+  int m_avgFps;   // over the last TIMER_HISTORY frames (16.16)
+  int m_hist[TIMER_HISTORY]; // the last frames' lengths
   int m_histPos;
   union {
     TimerTime m_now; // the clock

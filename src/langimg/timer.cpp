@@ -25,7 +25,7 @@ Timer::Timer() {
   m_frameRate = 0;
   m_fps = 0;
   m_avgFps = 0;
-  m_nowWord &= ~TIME_MASK;
+  m_nowWord &= ~TIMER_TIME_MASK;
   m_histPos = 0;
   m_nowWord |= TIMER_NOW_FLAG;
   memset(m_hist, 0, sizeof(m_hist));
@@ -56,8 +56,8 @@ void Timer::Reset() {
   m_histPos = 0;
   m_unused08 = 1;
   m_unused0C = 0;
-  for (i = 0; i < HISTORY; i++) {
-    m_hist[i] = RESTART_FRAME_MS;
+  for (i = 0; i < TIMER_HISTORY; i++) {
+    m_hist[i] = TIMER_RESTART_FRAME_MS;
   }
   m_frames = 0;
 }
@@ -66,8 +66,9 @@ void Timer::Start() {
   int elapsed;
   int clamped;
 
-  m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
-  m_last = m_now.m_t - RESTART_FRAME_MS;
+  m_nowWord =
+      (m_nowWord & ~TIMER_TIME_MASK) | (UpdateClock() & TIMER_TIME_MASK);
+  m_last = m_now.m_t - TIMER_RESTART_FRAME_MS;
   elapsed = m_now.m_t - m_last;
   if (elapsed > 0) {
     clamped = elapsed > TIMER_MAX_ELAPSED ? TIMER_MAX_ELAPSED : elapsed;
@@ -90,11 +91,13 @@ void Timer::Update() {
     m_togglePause = 0;
   }
   if (m_first) {
-    m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
-    m_last = m_now.m_t - RESTART_FRAME_MS;
+    m_nowWord =
+        (m_nowWord & ~TIMER_TIME_MASK) | (UpdateClock() & TIMER_TIME_MASK);
+    m_last = m_now.m_t - TIMER_RESTART_FRAME_MS;
   } else {
     m_last = m_now.m_t;
-    m_nowWord = (m_nowWord & ~TIME_MASK) | (UpdateClock() & TIME_MASK);
+    m_nowWord =
+        (m_nowWord & ~TIMER_TIME_MASK) | (UpdateClock() & TIMER_TIME_MASK);
   }
   elapsed = m_now.m_t - m_last;
   if (elapsed > 0) {
@@ -113,15 +116,15 @@ void Timer::Update() {
   }
   history = m_hist;
   m_hist[m_histPos] = m_elapsed;
-  if (++m_histPos >= HISTORY) {
+  if (++m_histPos >= TIMER_HISTORY) {
     m_histPos = 0;
   }
   m_avgFps = 0;
-  for (i = 0; i < HISTORY; i++) {
+  for (i = 0; i < TIMER_HISTORY; i++) {
     m_avgFps += history[i];
   }
   if (m_avgFps) {
-    m_avgFps = FIXED16(HISTORY * SECONDS(1)) / m_avgFps;
+    m_avgFps = FIXED16(TIMER_HISTORY * SECONDS(1)) / m_avgFps;
   } else {
     m_avgFps = TIMER_NO_FPS;
   }
@@ -135,8 +138,8 @@ void Timer::EndFrame(int frameMs) {
   if (!m_paused) {
     m_frames++;
     if (m_restart) {
-      m_frameMs = RESTART_FRAME_MS;
-      m_rawMs = RESTART_FRAME_MS;
+      m_frameMs = TIMER_RESTART_FRAME_MS;
+      m_rawMs = TIMER_RESTART_FRAME_MS;
     } else {
       m_frameMs = m_elapsed;
       m_rawMs = m_now.m_t - m_last;
@@ -145,11 +148,11 @@ void Timer::EndFrame(int frameMs) {
       m_frameMs = frameMs;
       m_rawMs = frameMs;
     }
-    if (m_frameMs > MAX_FRAME_MS) {
-      m_frameMs = MAX_FRAME_MS;
+    if (m_frameMs > TIMER_MAX_FRAME_MS) {
+      m_frameMs = TIMER_MAX_FRAME_MS;
     }
-    if (m_frameMs < MIN_FRAME_MS) {
-      m_frameMs = MIN_FRAME_MS;
+    if (m_frameMs < TIMER_MIN_FRAME_MS) {
+      m_frameMs = TIMER_MIN_FRAME_MS;
     }
     m_frameRate = FIXED(SECONDS(1)) / m_frameMs;
   } else {

@@ -11,6 +11,8 @@
 struct BsPicture;
 struct PictureMask;
 
+#define WORK_BUF_STRIP_WIDTH 16 // a picture's strips' pixels across
+
 // A work buffer: its memory, its size, whether the memory is its own (a
 // placeholder class name)
 class WorkBuf {
@@ -29,7 +31,6 @@ public:
 
   // DecodePicture's modes (libpress's DecDCTin's)
   enum { DECODE_15BIT, DECODE_24BIT };
-  enum { STRIP_WIDTH = 16 }; // a picture's strips' pixels across
 
   // A decoded strip's 24-bit pixels (width by height) made 15-bit in place,
   // dithered

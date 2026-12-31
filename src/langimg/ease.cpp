@@ -21,8 +21,8 @@ void Ease::Reset(int value) {
   m_lastTarget = value;
   m_from = 0;
   m_to = 0;
-  m_rate = DEFAULT_RATE;
-  m_lead = DEFAULT_LEAD;
+  m_rate = EASE_DEFAULT_RATE;
+  m_lead = EASE_DEFAULT_LEAD;
 }
 
 // The chunk's -fno-gcse keeps the last test's sums apart from the one after it;
