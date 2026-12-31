@@ -133,15 +133,15 @@ void CModuleMr3::RaceEntryControls(MotoState *s_p, RaceEntry *b_p) {
   MotoState *s = s_p;
   BikeControls *c = b->m_controls;
 
-  s_p->m_00 = (short)(c->m_axisHeld | c->m_held);
+  s_p->m_buttons = (short)(c->m_axisHeld | c->m_held);
   c->m_axisHeld = 0;
-  if ((s_p->m_00 & 4) && c->m_steer >= 0) {
-    s_p->m_00 &= ~4;
+  if ((s_p->m_buttons & 4) && c->m_steer >= 0) {
+    s_p->m_buttons &= ~4;
   }
-  if ((s_p->m_00 & 8) && c->m_steer <= 0) {
-    s_p->m_00 &= ~8;
+  if ((s_p->m_buttons & 8) && c->m_steer <= 0) {
+    s_p->m_buttons &= ~8;
   }
-  if (!(s_p->m_00 & 0xC)) {
+  if (!(s_p->m_buttons & 0xC)) {
     c->m_steer = 0;
   }
   switch (b->m_flagBytes[1]) {
@@ -149,16 +149,16 @@ void CModuleMr3::RaceEntryControls(MotoState *s_p, RaceEntry *b_p) {
   case 2:
     break;
   case 1:
-    s_p->m_00 |= 2;
+    s_p->m_buttons |= 2;
     break;
   case 3:
   case 4:
-    s->m_00 = 2;
+    s->m_buttons = 2;
     c->m_throttleAxis = 0;
     c->m_throttle = -0x7F;
     break;
   }
-  o->RecordControls(s_p->m_00, c);
+  o->RecordControls(s_p->m_buttons, c);
   if (o->m_race->m_kind) {
     (b->RiderBike())->SetFrameTime(gTimer.m_frameMs);
   } else {

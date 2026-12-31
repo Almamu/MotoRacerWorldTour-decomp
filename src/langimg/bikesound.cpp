@@ -134,8 +134,8 @@ void BikeSoundB::Setup() {
 
 void BikeSoundB::Reset() {
   BikeSound::Reset();
-  m_20 = 1;
-  m_24 = 0;
+  m_lastMode = 1;
+  m_pitchAdd = 0;
   m_rumbleTime = 0;
   m_rumbleOn = 0;
   Stop();
@@ -294,10 +294,10 @@ void BikeSoundB::Update(RaceEntry *b) {
       m_rumbleTime = now + d;
     }
     gSndWorld.SetPitch(m_voices[VOICE_RUMBLE], m_rumbleOn << 12);
-    gSndWorld.SetVolumePitch(m_voices[VOICE_ENGINE], vol, pitch + m_24);
+    gSndWorld.SetVolumePitch(m_voices[VOICE_ENGINE], vol, pitch + m_pitchAdd);
   }
   sk = slip >> 4;
-  m_20 = mode;
+  m_lastMode = mode;
   if (sk > 0) {
     if (sk < 0xCCC) {
       vol = sk * 127 / 0xCCC;
@@ -347,10 +347,10 @@ void BikeSoundA::Setup() {
   m_voices[VOICE_RUN] = -1;
   m_voices[VOICE_SKID] = -1;
   m_voices[4] = -1;
-  m_28 = 0;
+  m_unused28 = 0;
   m_wasInAir = 3;
-  m_2C = 0;
-  m_2A = 0;
+  m_lastVy = 0;
+  m_unused2A = 0;
   m_idleLength = 0;
   m_sampleNext[0] = 0;
   m_sampleNext[1] = 0;
@@ -480,7 +480,7 @@ void BikeSoundA::Update(RaceEntry *b) {
   set = &gBikeSoundSets[k][bk];
   if ((rpm < r->m_idleRevs + 0x98 && !c149) || b->m_crashing) {
     idle = 1;
-  } else if ((u32)(gTimer.m_now.m_t - m_34) >= 0x33 && !air) {
+  } else if ((u32)(gTimer.m_now.m_t - m_gripTime) >= 0x33 && !air) {
     skid = 1;
   } else if (c149) {
     eng = 1;
@@ -597,7 +597,7 @@ void BikeSoundA::Update(RaceEntry *b) {
     gSndWorld.Restart(h);
   }
   m_wasInAir = air;
-  m_2C = q.vy;
+  m_lastVy = q.vy;
 }
 
 void BikeSounds::Setup() {

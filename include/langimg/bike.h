@@ -43,7 +43,7 @@ struct MotoState {
   };
 
   union {
-    int m_00; // the buttons (BUTTON_*)
+    int m_buttons; // the buttons (BUTTON_*)
     u8 m_bytes[4];
   };
   Vector3 m_pos;
@@ -155,11 +155,10 @@ public:
   s8 m_airBraked;    // braked in the air: a landing soon after loses speed
   s8 m_briefOffRoad; // the front off road (surfaces 1-3) within 300 ms of the
                      // road
-  u8 m_pad3A6[0x2];
-  int m_sinceRoad; // ms since the front was last on the road
-                   // (CobjetMotoHumain::Landing, mode 0)
-  int m_yawStep;   // this frame's turn (CobjetMotoHumain::TurnMove turns a slow
-                   // bike's move by it)
+  int m_sinceRoad;   // ms since the front was last on the road
+                     // (CobjetMotoHumain::Landing, mode 0)
+  int m_yawStep; // this frame's turn (CobjetMotoHumain::TurnMove turns a slow
+                 // bike's move by it)
   int m_pitch;
   int m_lastPitch;          // m_pitch in the last frame
   Vector3 m_groundNormal;   // the ground's normal under the higher wheel
@@ -178,8 +177,8 @@ public:
   short m_gear;     // the gear
   int m_steerEased; // m_steerAngle eased (m_barAngle from it)
   int m_pitchRate;  // with 0x404 and 0x408, zeroed as a vector
-  int m_404;        // only cleared
-  int m_408;        // no use as a field (only its place in the struct)
+  int m_unused404;  // only cleared
+  int m_unused408;  // no use as a field (only its place in the struct)
   s8 m_holdStill; // braked to a stop (or placed): the brakes held on until the
                   // throttle
   s8 m_frontOnSurface1; // the front on surface 1 (MotoBase::FrontSurface): no
@@ -192,7 +191,7 @@ public:
   s8 m_crouchReleased; // the 0x200 button let go since the ground: the air
                        // pitch follows it
   s8 m_leanStepHeld;   // the steering held since m_cheatLean's last step
-  u8 m_pad413[0x1];
+  u8 m_unused413[0x1];
   s8 m_shiftHeld;    // a shift button held since m_sideLook's last toggle
   s8 m_crouchForced; // braking on a slope (modes 1 and 2): m_crouch held on
   s8 m_sideSlopeOn;  // m_sideSlope pushed the front this frame
@@ -221,18 +220,19 @@ public:
                        // (CobjetMotoHumain::Turn)
   int m_leanExtra;     // added to the lean in m_angles.vz (chunk_08 crouches by
                        // it); only cleared here
-  int m_448; // m_448-m_450 and m_458: only cleared (CobjetMotoHumain::Reset)
-  int m_44C; // only written, never read
-  int m_450; // only written, never read
+  int m_unused448;     // m_448-m_450 and m_458: only cleared
+                       // (CobjetMotoHumain::Reset)
+  int m_unused44C;     // only written, never read
+  int m_unused450;     // only written, never read
   int m_drifting;    // m_drift's target is up (off road, a spin, a slide, ...)
-  int m_458;         // only written, never read
+  int m_unused458;   // only written, never read
   Vector3 m_turnDir; // where the steering turns the velocity
                      // (CobjetMotoHumain::Turn)
   int m_steerRate;
   int m_steer;
   int m_moveScale;   // the frame's move scaled by it (CobjetMotoHumain::Move),
                      // 0x1000 whole
-  int m_474;         // only cleared (CobjetMotoHumain::TurnReset)
+  int m_unused474;   // only cleared (CobjetMotoHumain::TurnReset)
   int m_randomDrift; // a random drift above the top speed (a motor with m_20 &
                      // 4)
   int m_randomDriftTimer; // ms until m_randomDrift is drawn again
@@ -254,9 +254,9 @@ public:
   s8 m_boostSlide;      // the boost held leaned at speed
   s8 m_brakeSlide;      // a braking slide, until the velocity lines up with the
                         // heading
-  s8 m_highside; // a slide ended at speed: thrown to the side over 11 frames,
-                 // then a fall
-  u8 m_4DB;      // only set (1, CobjetMotoHumain::Reset)
+  s8 m_highside;  // a slide ended at speed: thrown to the side over 11 frames,
+                  // then a fall
+  u8 m_unused4DB; // only set (1, CobjetMotoHumain::Reset)
   int m_sidewaysTime; // ms at speed with the velocity well off the heading (a
                       // fall past it)
   Ease m_wobble;
@@ -280,10 +280,10 @@ public:
   s8 m_inSlipstream;  // behind another bike (CobjetMotoHumain::Slipstream;
                       // chunk_35 clears it each frame)
   union {
-    s8 m_52C[4];   // 0x52C/0x52D: a fall on the front/back wheel's landing;
+    s8 m_falls[4]; // 0x52C/0x52D: a fall on the front/back wheel's landing;
                    // 0x52E/0x52F: held at a wall
-    u16 m_52CPair; // the two landing falls, tested together
-    int m_52CWord; // all four, tested together
+    u16 m_landingFalls; // the two landing falls, tested together
+    int m_fallsWord;    // all four, tested together
   };
   int m_surface6Time; // ms on surface 6 (chunk_32: put back past 2.2 s, or 0.5
                       // s)

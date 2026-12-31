@@ -158,8 +158,8 @@ void VecScaleToLength(Vector3 *v, int len, int shift) {
 }
 
 /* The motor's derived constants, from its definition: two moments
- * (m_pitchInertia and m_F0, from m_bodyLength and m_cogOffset by m_mass),
- * halves and tenths of a few others, the wheel's circumference and its
+ * (m_pitchInertia and m_pitchInertiaBase, from m_bodyLength and m_cogOffset by
+ * m_mass), halves and tenths of a few others, the wheel's circumference and its
  * inverse (from m_wheelRadius), the inertias, the curve's two lines (from
  * m_power0, m_peakPower at m_peakRpm and m_powerRedline at m_redline); then
  * the gears (Motor::SetUpshifts). */
@@ -175,8 +175,8 @@ void Motor::Init() {
   m_pitchInertia += MULSHIFT((int)m_cogHeight, (int)m_cogHeight, 12);
   b = mass * m_cogOffset;
   m_pitchInertia += MULSHIFT(b, m_cogOffset, 12);
-  m_F0 = MULSHIFT(a, m_bodyLength, 12) / 12;
-  m_F0 += MULSHIFT(b, m_cogOffset, 12);
+  m_pitchInertiaBase = MULSHIFT(a, m_bodyLength, 12) / 12;
+  m_pitchInertiaBase += MULSHIFT(b, m_cogOffset, 12);
   r = m_wheelRadius;
   c = r * 25734;
   m_halfWheelbase = m_wheelbase / 2;
@@ -742,19 +742,19 @@ void CobjetMotoHumain::Reset() {
   m_looseGroundTime = 0;
   TurnReset();
   m_leanExtra = 0;
-  m_448 = 0;
-  m_44C = 0;
-  m_450 = 0;
+  m_unused448 = 0;
+  m_unused44C = 0;
+  m_unused450 = 0;
   m_drifting = 0;
-  m_458 = 0;
+  m_unused458 = 0;
   m_faceHeight = 1;
   m_onSurface6 = 0;
   m_surface6Armed = 0;
   m_surface6Time = 0;
-  m_52C[0] = 0;
-  m_52C[1] = 0;
-  m_52C[2] = 0;
-  m_52C[3] = 0;
+  m_falls[0] = 0;
+  m_falls[1] = 0;
+  m_falls[2] = 0;
+  m_falls[3] = 0;
   m_crouchState = CROUCH_UP;
   m_crouchRate = 0;
   m_lastCrouchRate = 0;
@@ -785,7 +785,7 @@ void CobjetMotoHumain::Reset() {
   m_highsideFrame = 0;
   m_highsideDir.Zero();
   m_wheelspin = 0;
-  m_4DB = 1;
+  m_unused4DB = 1;
   m_slipstream = 0;
   m_inSlipstream = 0;
   m_tyreGrip = 0;
@@ -803,7 +803,7 @@ void CobjetMotoHumain::Reset() {
 }
 
 void CobjetMotoHumain::StateClear(MotoState *m) {
-  m->m_00 = 0;
+  m->m_buttons = 0;
   m->m_pos.Zero();
   m->m_onGround = 1;
   m->m_frontDown = 1;
@@ -944,7 +944,7 @@ void CobjetMotoHumain::FrameStart() {
   if (!(gGameState.m_cheats & (1 << GameState::CHEAT_LEAN))) {
     m_cheatLean = 0;
   }
-  if (m_speed < 0x1000 && ((f = m_state->m_00) & 0xA3) == 0xA2) {
+  if (m_speed < 0x1000 && ((f = m_state->m_buttons) & 0xA3) == 0xA2) {
     if (gGameState.m_cheats & (1 << GameState::CHEAT_LEAN)) {
       if (f & 4) {
         if (!m_leanStepHeld) {
@@ -982,7 +982,7 @@ void CobjetMotoHumain::FrameStart() {
   } else {
     m_leanStepHeld = 0;
     if (m_motorKind == 3) {
-      int g = m_state->m_00;
+      int g = m_state->m_buttons;
 
       if (g & MotoState::BUTTON_GEAR_DOWN) {
         if (!m_shiftHeld) {
@@ -1025,7 +1025,7 @@ void CobjetMotoHumain::FrameStart() {
     m_60 = v;
   }
   {
-    int h = m_state->m_00;
+    int h = m_state->m_buttons;
 
     m_steerDir = 0;
     m_steerHeld = 0;
@@ -1315,7 +1315,7 @@ int CobjetMotoHumain::HitWall(int front, int back, Vector3 n0, Vector3 n1,
     }
   }
   if (m_yawOffset) {
-    m_404 = 0;
+    m_unused404 = 0;
     m_yaw += m_yawOffset * 16;
     m_yawOffset = 0;
   }
@@ -1519,10 +1519,10 @@ void CobjetMotoHumain::PutBack() {
   m_brakeSlide = 0;
   m_boostSlide = 0;
   m_highside = 0;
-  m_52C[0] = 0;
-  m_52C[1] = 0;
-  m_52C[2] = 0;
-  m_52C[3] = 0;
+  m_falls[0] = 0;
+  m_falls[1] = 0;
+  m_falls[2] = 0;
+  m_falls[3] = 0;
   m_entry->m_penaltyOn = 1;
 }
 
@@ -2081,14 +2081,14 @@ void CobjetMotoHumain::Gearbox() {
   } else {
     MotoState *a = m_state;
 
-    if ((a->m_00 & MotoState::BUTTON_GEAR_UP) &&
-        !(m_lastState->m_00 & MotoState::BUTTON_GEAR_UP)) {
+    if ((a->m_buttons & MotoState::BUTTON_GEAR_UP) &&
+        !(m_lastState->m_buttons & MotoState::BUTTON_GEAR_UP)) {
       if (m_sinceShiftPress > 50) {
         ShiftUp();
       }
       m_sinceShiftPress = 0;
-    } else if ((m_state->m_00 & MotoState::BUTTON_GEAR_DOWN) &&
-               !(m_lastState->m_00 & MotoState::BUTTON_GEAR_DOWN)) {
+    } else if ((m_state->m_buttons & MotoState::BUTTON_GEAR_DOWN) &&
+               !(m_lastState->m_buttons & MotoState::BUTTON_GEAR_DOWN)) {
       if (m_sinceShiftPress > 50) {
         ShiftDown();
       }
@@ -2212,7 +2212,7 @@ void CobjetMotoHumain::ControlsStep() {
   m_lastThrottleHeld = m_throttleHeld;
   m_lastBraking = m_braking;
   m_lastBoost = m_boost;
-  if ((m_state->m_00 &
+  if ((m_state->m_buttons &
        (MotoState::BUTTON_THROTTLE | MotoState::BUTTON_BRAKE)) ==
       MotoState::BUTTON_THROTTLE) {
     if (!m_throttleHeld && !m_clutchIn) {
@@ -2223,7 +2223,7 @@ void CobjetMotoHumain::ControlsStep() {
     m_throttleHeld = 0;
   }
   m_throttleOn = m_throttleHeld;
-  if (m_state->m_00 & MotoState::BUTTON_BRAKE) {
+  if (m_state->m_buttons & MotoState::BUTTON_BRAKE) {
     m_braking = 1;
     m_brakeTime += m_frameMs;
   } else {
@@ -2231,7 +2231,7 @@ void CobjetMotoHumain::ControlsStep() {
     m_brakeTime = 0;
   }
   m_boost = m_state->m_bytes[0] >> 7;
-  if ((m_state->m_00 &
+  if ((m_state->m_buttons &
        (MotoState::BUTTON_THROTTLE | MotoState::BUTTON_BRAKE)) !=
       MotoState::BUTTON_THROTTLE) {
     m_boost = 0;
@@ -2361,9 +2361,9 @@ void CobjetMotoHumain::DriveStep(int x, int y) {
   }
   ratio = 0x1000;
   m_gearTopSpeed = m_topSpeed;
-  if (m_state->m_00 & MotoState::BUTTON_THROTTLE && m_braking) {
-    if (!(m_lastState->m_00 & MotoState::BUTTON_THROTTLE) && m_lastBraking &&
-        !m_clutchIn) {
+  if (m_state->m_buttons & MotoState::BUTTON_THROTTLE && m_braking) {
+    if (!(m_lastState->m_buttons & MotoState::BUTTON_THROTTLE) &&
+        m_lastBraking && !m_clutchIn) {
       m_brakeThrottle = 1;
     }
   } else {
@@ -2707,8 +2707,8 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
   if (!m_state->m_onGround || !f) {
     return;
   }
-  if ((m_holdStill || (m_state->m_00 & MotoState::BUTTON_BRAKE)) &&
-      !(m_52CWord & 0xFFFF0000)) {
+  if ((m_holdStill || (m_state->m_buttons & MotoState::BUTTON_BRAKE)) &&
+      !(m_fallsWord & 0xFFFF0000)) {
     Motor *m = m_motor;
     int v = m->m_brakeTop;
 
@@ -2730,17 +2730,17 @@ void CobjetMotoHumain::SimpleDrive(int x, int y) {
   }
   if (m_boost) {
     f = m_motor->m_boostForce;
-  } else if (m_state->m_00 & MotoState::BUTTON_THROTTLE) {
+  } else if (m_state->m_buttons & MotoState::BUTTON_THROTTLE) {
     f = m_motor->m_4C;
     if (y) {
       f = f * x / 127;
     }
   } else {
-    if (!m_52C[2]) {
+    if (!m_falls[2]) {
       return;
     }
     f = 600;
-    if (m_state->m_00 & MotoState::BUTTON_BRAKE) {
+    if (m_state->m_buttons & MotoState::BUTTON_BRAKE) {
       m_pitchTorque.vx += 3000;
     }
   }
@@ -3126,7 +3126,7 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
   int i;
 
   if (m->m_onGround) {
-    if (m->m_00 & MotoState::BUTTON_DOWN) {
+    if (m->m_buttons & MotoState::BUTTON_DOWN) {
       m_crouchReleased = 0;
     } else {
       m_crouchReleased = 1;
@@ -3136,7 +3136,7 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
       return;
     }
   }
-  if (!(m->m_00 & MotoState::BUTTON_DOWN)) {
+  if (!(m->m_buttons & MotoState::BUTTON_DOWN)) {
     m_crouchReleased = 1;
   }
   if (m_lastState->m_onGround) {
@@ -3181,13 +3181,13 @@ void CobjetMotoHumain::AirPitch(int steer, int f) {
         }
         goto tail;
       }
-      if (m_state->m_00 & MotoState::BUTTON_DOWN) {
+      if (m_state->m_buttons & MotoState::BUTTON_DOWN) {
         m_airPitch = 0;
         m_pitchRate = (m_pitchRate - 0x1000) / 2;
         goto tail;
       }
     }
-    if (m_state->m_00 & MotoState::BUTTON_UP) {
+    if (m_state->m_buttons & MotoState::BUTTON_UP) {
       m_airPitch = 0;
       m_pitchRate = (m_pitchRate + 0x1000) / 2;
       goto tail;
@@ -3264,7 +3264,7 @@ void CobjetMotoHumain::GroundForce() {
   int k, s, f, flat;
 
   m_groundLoad = 0;
-  if (m_52CWord) {
+  if (m_fallsWord) {
     if (m_state->m_frontDown || m_state->m_backDown) {
       on = 1;
       t.SetSum(m_frontNormal, m_rearNormal);
@@ -3788,7 +3788,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         int g = m_frontGroundY - m_frontWheel.vy;
 
         if (ForwardSpeed(0) > 0x1000 && g > 0x10000 && st * 2 < g &&
-            !m_52C[3]) {
+            !m_falls[3]) {
           f114 = 1;
           fast = 1;
         }
@@ -3851,7 +3851,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
           }
         }
         UpdateSpeed();
-        m_52C[2] = 0;
+        m_falls[2] = 0;
       }
       fast = 0;
       if (m_rearNormal.vy < 0x555) {
@@ -3872,7 +3872,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         int g = m_rearGroundY - m_rearWheel.vy;
 
         if (ForwardSpeed(0) < -0x1000 && g > 0x10000 && st * 2 < g &&
-            !m_52C[2]) {
+            !m_falls[2]) {
           f118 = 1;
           fast = 1;
         }
@@ -3913,32 +3913,32 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         int s0 = m_frontNormal.Dot(m_heading, 26);
         int sp = ForwardSpeed(0);
 
-        if (s0 > 0 && (sp > 0 || m_52C[2])) {
+        if (s0 > 0 && (sp > 0 || m_falls[2])) {
           if (m_state->m_onGround) {
-            m_52C[2] = 1;
+            m_falls[2] = 1;
           }
         } else {
-          m_52C[2] = 0;
+          m_falls[2] = 0;
         }
-      } else if (m_52C[2] && m_frontWheel.vy <= m_frontGroundY &&
+      } else if (m_falls[2] && m_frontWheel.vy <= m_frontGroundY &&
                  m_frontGroundY - 0xAAAA < m_frontWheel.vy) {
-        m_52C[2] = 0;
+        m_falls[2] = 0;
       }
       if (m_rearNormal.vy < 0x400) {
         if (m_rearNormal.Dot(m_heading, 26) < 0) {
           int sp = ForwardSpeed(0);
 
           if (m_state->m_onGround && sp < 0x1000 && sp >= -0x1FFF) {
-            m_52C[3] = 1;
+            m_falls[3] = 1;
           }
         } else {
-          m_52C[3] = 0;
+          m_falls[3] = 0;
         }
-      } else if (m_52C[3] && m_rearWheel.vy <= m_rearGroundY &&
+      } else if (m_falls[3] && m_rearWheel.vy <= m_rearGroundY &&
                  m_rearGroundY - 0xAAAA < m_rearWheel.vy) {
-        m_52C[3] = 0;
+        m_falls[3] = 0;
       }
-      if (m_52C[2] && old24C < m_frontGroundY) {
+      if (m_falls[2] && old24C < m_frontGroundY) {
         m_frontGroundY = old24C;
         m_frontNormal.Set(o254);
         if (ForwardSpeed(0) > 0 && m_frontWheel.vy < m_rearWheel.vy) {
@@ -3951,7 +3951,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
           }
         }
       }
-      if (m_52C[3] && old250 < m_rearGroundY) {
+      if (m_falls[3] && old250 < m_rearGroundY) {
         m_rearGroundY = old250;
         m_rearNormal.Set(o260);
         if (m_frontWheel.vy > m_rearWheel.vy) {
@@ -4064,7 +4064,7 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
         m_nextState->m_backDown = 0;
       }
     }
-    if (!m_52CPair) {
+    if (!m_landingFalls) {
       if (m_motorKind == 3) {
         if (!f114) {
           int dy =
@@ -4077,16 +4077,16 @@ void CobjetMotoHumain::GroundContacts(Vector3 *p0, Vector3 *n0, Vector3 *p1,
       } else if (m_nextState->m_backDown || m_nextState->m_frontDown) {
         m_nextState->m_pos.vy = (m_rearWheel.vy + m_frontWheel.vy) / 2;
       }
-    } else if (m_52C[0] && m_nextState->m_frontDown) {
+    } else if (m_falls[0] && m_nextState->m_frontDown) {
       m_entry->m_crashAsk = -1;
-      m_52C[0] = 0;
-      m_52C[2] = 0;
-      m_52C[3] = 0;
-    } else if (m_52C[1] && m_nextState->m_backDown) {
+      m_falls[0] = 0;
+      m_falls[2] = 0;
+      m_falls[3] = 0;
+    } else if (m_falls[1] && m_nextState->m_backDown) {
       m_entry->m_crashAsk = -2;
-      m_52C[1] = 0;
-      m_52C[2] = 0;
-      m_52C[3] = 0;
+      m_falls[1] = 0;
+      m_falls[2] = 0;
+      m_falls[3] = 0;
     }
     {
       int len;
@@ -4279,7 +4279,7 @@ void CobjetMotoHumain::CrouchStep(int a, int c) {
 
     m_crouch.m_rate = 0x428;
     m_crouch.m_lead = 0x249;
-    on = (m_state->m_00 & MotoState::BUTTON_DOWN) != 0;
+    on = (m_state->m_buttons & MotoState::BUTTON_DOWN) != 0;
     old = m_crouch.m_value;
     if (on && c && a < 63) {
       on = 0;
@@ -5396,7 +5396,7 @@ void CobjetMotoHumain::PitchStep() {
   while (m_pitch > lim) {
     m_pitch = lim;
     if (m_motorKind) {
-      m_52C[0] = 1;
+      m_falls[0] = 1;
     }
     if (m_pitchRate > 0) {
       m_pitchRate = 0;
@@ -5405,7 +5405,7 @@ void CobjetMotoHumain::PitchStep() {
   while (m_pitch < -lim) {
     m_pitch = -lim;
     if (m_motorKind == 3) {
-      m_52C[1] = 1;
+      m_falls[1] = 1;
     }
   }
   d = m_pitch - old;
@@ -5617,7 +5617,7 @@ void CobjetMotoHumain::PoseParts(RaceEntry *r, int draw) {
   }
   if (m_nextState->m_backDown) {
     m_rearWheelRate = (m_wheelSpeed << 8) / (m_motor->m_rearRadius >> 4);
-  } else if (m_state->m_00 & MotoState::BUTTON_BRAKE) {
+  } else if (m_state->m_buttons & MotoState::BUTTON_BRAKE) {
     m_rearWheelRate = 0;
   }
   m_rearWheelAngle += m_rearWheelRate * m_dt / 4096;
@@ -5707,7 +5707,7 @@ void CobjetMotoHumain::TurnReset() {
   m_steerRate = 0;
   m_steer = 0;
   m_moveScale = 0x1000;
-  m_474 = 0;
+  m_unused474 = 0;
   m_randomDrift = 0;
   m_randomDriftTimer = 0;
   m_offRoadTime = 0;
@@ -5790,7 +5790,7 @@ void CobjetMotoHumain::SteerAnalog(int x, int f) {
 
 void CobjetMotoHumain::SteerDigital(int x, int f) {
   Motor *m = m_motor;
-  int fl = m_state->m_00;
+  int fl = m_state->m_buttons;
   int a = m->m_steerReturn / 256;
   int c = m->m_steerAccel / 256;
   int d = m->m_steerRateMax / 256;
@@ -5997,7 +5997,7 @@ void CobjetMotoHumain::Turn() {
   a = 0;
   if (m_wheelspin) {
     a = 0x1000 - (m_throttleTime << 12) / 4000;
-    if (m_state->m_00 & MotoState::BUTTON_LEFT) {
+    if (m_state->m_buttons & MotoState::BUTTON_LEFT) {
       a = -a;
     }
     a = MULSHIFT(a, m_motor->m_steerScale, 12);
@@ -6498,7 +6498,7 @@ int CobjetMotoHumain::Drift() {
     if (m_state->m_onGround) {
       if (m_speed > 0x400 && m_boost && abs(m_lean) >= 0x334) {
         m_boostSlide = 1;
-      } else if (!(m_state->m_00 & MotoState::BUTTON_BOOST) ||
+      } else if (!(m_state->m_buttons & MotoState::BUTTON_BOOST) ||
                  !m_throttleHeld) {
         if (m_boostSlide) {
           m_boostSlide = 0;
